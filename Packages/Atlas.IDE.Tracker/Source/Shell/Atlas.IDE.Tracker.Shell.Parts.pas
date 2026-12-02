@@ -364,7 +364,7 @@ begin
   GIssuesRef := nil;
   if GWelcome <> nil then
   begin
-    GWelcome.Release;
+    GWelcome.Detach;
   end;
   GWelcome := nil;
   GWelcomeRef := nil;
@@ -420,13 +420,13 @@ begin
   GTestsRef := nil;
   if GTestsActions <> nil then
   begin
-    GTestsActions.Release;
+    GTestsActions.Detach;
   end;
   GTestsActions := nil;
   GTestsActionsRef := nil;
   if GTestsWelcome <> nil then
   begin
-    GTestsWelcome.Release;
+    GTestsWelcome.Detach;
   end;
   GTestsWelcome := nil;
   GTestsWelcomeRef := nil;

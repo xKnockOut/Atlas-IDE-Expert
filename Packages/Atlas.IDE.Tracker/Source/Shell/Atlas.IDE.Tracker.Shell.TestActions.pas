@@ -35,19 +35,18 @@ type
     constructor Create(ALink: TAtlasTrackerWelcomeLink; const AAccess: IAtlasCiAccess; const AMessage: TProc<string>);
     /// <summary>Beim Stoppen: die Verbindung zur Willkommensseite loslassen; „Projekt öffnen“ ist danach
     /// wirkungslos.</summary>
-    procedure Release;
+    procedure Detach;
     procedure OpenTest(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
     procedure RerunFailed(const ARow: TAtlasTestRow; const ATests: TArray<string>);
     procedure Debug(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
-    /// <summary>„Vergleichen“ (#1779): Kennt das Modul Tests erwartet und erhalten des Fehlschlags AItem? Nur
-    /// lokale Fehlschläge; False ohne Modul.</summary>
+    /// <inheritdoc/>
     function CanCompare(const AItem: TAtlasTestFailureItem): Boolean;
-    /// <summary>Fenster „Erwartet und erhalten“ des Fehlschlags AItem über das Modul Tests.</summary>
+    /// <inheritdoc/>
     procedure Compare(const AItem: TAtlasTestFailureItem);
     procedure OpenProject(const ARow: TAtlasTestRow);
-    /// <summary>Seite des Builds ANumber; nur Web-Adressen aus der eingetragenen Adresse.</summary>
+    /// <inheritdoc/>
     procedure OpenBuildPage(const AJob: TAtlasCiJob; ANumber: Integer);
-    /// <summary>Job aus der .atlas von AProject ohne Branch (Zugang hinterlegen).</summary>
+    /// <inheritdoc/>
     function JobOfProject(const AProject: string): TAtlasCiJob;
   end;
 
@@ -146,7 +145,7 @@ begin
   Result := Supports(BorlandIDEServices, IOTAModuleServices, mModules) and (mModules.FindModule(AFileName) <> nil);
 end;
 
-procedure TAtlasTestResultsActions.Release;
+procedure TAtlasTestResultsActions.Detach;
 begin
   FLink := nil;
 end;

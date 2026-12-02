@@ -33,28 +33,28 @@ type
     function BoardService: IAtlasWelcomeBoard;
   public
     constructor Create(const ALookup: TAtlasTrackerWelcomeLookup);
-    /// <summary>Projekte des Bereichs „Projekte“ in dessen Reihenfolge; leer ohne Willkommensseite.</summary>
+    /// <inheritdoc/>
     function Projects: TArray<TAtlasWelcomeProject>;
-    /// <summary>Dort gewähltes Projekt; '' ohne.</summary>
+    /// <inheritdoc/>
     function Selected: string;
-    /// <summary>Anzeigename von AProject aus der Liste, sonst der Dateiname ohne Endung; '' ohne Projekt.</summary>
+    /// <inheritdoc/>
     function NameOf(const AProject: string): string;
-    /// <summary>AProject öffnen: über die Willkommensseite, ohne sie direkt in der IDE.</summary>
+    /// <inheritdoc/>
     procedure Open(const AProject: string);
-    /// <summary>Stand der Versionsverwaltung von AProject neu abfragen (nach „Beginnen“).</summary>
+    /// <inheritdoc/>
     procedure Refresh(const AProject: string);
-    /// <summary>Branch und Art der Versionsverwaltung von AProject aus der Zusammenfassung.</summary>
+    /// <inheritdoc/>
     function VcsOf(const AProject: string): TAtlasProjectVcs;
-    /// <summary>Gespeicherte Zusammenfassung von AProject; False ohne.</summary>
+    /// <inheritdoc/>
     function LoadSummary(const AProject: string; out ASummary: TAtlasProjectSummary): Boolean;
-    /// <summary>Zusammenfassung von AProject lesen, mit AChange ändern und speichern.</summary>
+    /// <inheritdoc/>
     procedure UpdateSummary(const AProject: string; const AChange: TAtlasTrackerSummaryChange);
-    /// <summary>Inhalt der Kachel AId geändert.</summary>
+    /// <inheritdoc/>
     procedure TileChanged(const AId: string);
-    /// <summary>Titel oder Schalter der Kachel AId geändert.</summary>
+    /// <inheritdoc/>
     procedure TileInfoChanged(const AId: string);
     /// <summary>Haken lösen (beim Stoppen des Moduls); danach wirkungslos.</summary>
-    procedure Release;
+    procedure Detach;
     /// <summary>Findet die Dienste der Willkommensseite bei jedem Gebrauch neu in der Registry.</summary>
     class function RegistryLookup: TAtlasTrackerWelcomeLookup; static;
   end;
@@ -255,7 +255,7 @@ begin
   end;
 end;
 
-procedure TAtlasTrackerWelcomeLink.Release;
+procedure TAtlasTrackerWelcomeLink.Detach;
 begin
   FLookup := Default(TAtlasTrackerWelcomeLookup);
 end;
