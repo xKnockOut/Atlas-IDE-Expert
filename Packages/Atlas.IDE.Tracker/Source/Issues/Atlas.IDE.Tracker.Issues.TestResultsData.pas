@@ -1,8 +1,9 @@
 ﻿unit Atlas.IDE.Tracker.Issues.TestResultsData;
 
 // Daten der Kachel „Testergebnisse“ (#763): Projekte der Willkommensseite,
-// ihre Zusammenfassungen aus Base samt Branch (#571) und die Jobs aus der
-// .atlas (#486); liest beides höchstens alle cCacheMs neu. Eigene Unit neben
+// ihre Zusammenfassungen aus Base samt Branch (#571; beides über
+// IAtlasTrackerWelcome) und die Jobs aus der .atlas (#486, über TeamOf);
+// liest beides höchstens alle cCacheMs neu. Eigene Unit neben
 // Atlas.IDE.Tracker.Issues.IdeTestResults (Quelle und Abfrage). Hauptthread.
 
 interface
@@ -10,11 +11,15 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Tracker.Issues.TestResults,
-  Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink;
+  Atlas.IDE.Tracker.Issues.Contract.Welcome;
 
 type
+  /// <summary>Stand der .atlas für AProject (.dproj); leer, wenn die Einstellung TeamFile aus ist.</summary>
+  TAtlasTestResultsTeamLookup = reference to function(const AProject: string): TAtlasTeamSettings;
+
   /// <summary>Projekte, Zusammenfassungen und Jobs der Kachel; liest .atlas und Zusammenfassungen höchstens alle
   /// cCacheMs neu. Hauptthread.</summary>
   TAtlasTestResultsData = class
@@ -31,7 +36,8 @@ type
       Tick: UInt64;
     end;
   private
-    FLink: TAtlasTrackerWelcomeLink;
+    FLink: IAtlasTrackerWelcome;
+    FTeamOf: TAtlasTestResultsTeamLookup;
     FQuerying: TDictionary<string, Boolean>;
     FJobs: TDictionary<string, TCachedJob>;
     FSummaries: TDictionary<string, TCachedSummary>;
@@ -40,7 +46,7 @@ type
     function JobOf(const AProject, ABranch: string): TAtlasCiJob;
     function ReadJob(const AProject, ABranch: string): TAtlasCiJob;
   public
-    constructor Create(ALink: TAtlasTrackerWelcomeLink);
+    constructor Create(const ALink: IAtlasTrackerWelcome; const ATeamOf: TAtlasTestResultsTeamLookup);
     destructor Destroy; override;
     /// <summary>Normierter Pfad als Schlüssel.</summary>
     class function KeyOf(const AProject: string): string; static;
@@ -50,9 +56,9 @@ type
     procedure Forget(const AProject: string);
     /// <summary>Abfrage der Projekte AProjects läuft bzw. ist fertig.</summary>
     procedure SetQuerying(const AProjects: TArray<string>; AQuerying: Boolean);
+    /// <summary>Verbindung zur Willkommensseite und .atlas loslassen (Stop); danach keine Projekte.</summary>
+    procedure Release;
     property Selected: string read FSelected write FSelected;
-    /// <summary>Verbindung zur Willkommensseite; nil nach Stop.</summary>
-    property Link: TAtlasTrackerWelcomeLink read FLink write FLink;
   end;
 
 implementation
@@ -61,19 +67,19 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Projects.Summary.Json,
   Atlas.IDE.Tracker.Issues.TestFetch,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.TeamFile,
-  Atlas.IDE.Projects.Summaries;
+  Atlas.Plugin.Settings.Access;
 
 { TAtlasTestResultsData }
 
-constructor TAtlasTestResultsData.Create(ALink: TAtlasTrackerWelcomeLink);
+constructor TAtlasTestResultsData.Create(const ALink: IAtlasTrackerWelcome;
+  const ATeamOf: TAtlasTestResultsTeamLookup);
 begin
   inherited Create;
   FLink := ALink;
+  FTeamOf := ATeamOf;
   FQuerying := TDictionary<string, Boolean>.Create;
   FJobs := TDictionary<string, TCachedJob>.Create;
   FSummaries := TDictionary<string, TCachedSummary>.Create;
@@ -98,12 +104,16 @@ begin
   begin
     Exit(mCached.Summary);
   end;
-  if not TAtlasProjectSummaries.Load(TAtlasIdeProjectSummaries.Folder, AProject, Result) then
+  if (FLink = nil) or not FLink.LoadSummary(AProject, Result) then
   begin
     Result := TAtlasProjectSummary.Create(AProject);
   end;
   // Branch frisch aus dieser Sitzung, sonst der gespeicherte.
-  mVcs := TAtlasTrackerWelcomeLink.VcsOf(AProject);
+  mVcs := TAtlasProjectVcs.Empty;
+  if FLink <> nil then
+  begin
+    mVcs := FLink.VcsOf(AProject);
+  end;
   if mVcs.Branch <> '' then
   begin
     Result.Vcs := mVcs;
@@ -135,8 +145,12 @@ var
   mTeam: TAtlasTeamSettings;
 begin
   Result := TAtlasTestFetchPlan.NoJob;
+  if not Assigned(FTeamOf) then
+  begin
+    Exit;
+  end;
   try
-    mTeam := TAtlasIdeTeamFile.ForProject(AProject);
+    mTeam := FTeamOf(AProject);
     Result := TAtlasTestFetchPlan.JobOf(mTeam.Ci, TAtlasSettings.Current.WelcomePageTestsCiProvider, ABranch);
   except
     // .atlas nicht lesbar: ohne Build-Server.
@@ -149,7 +163,7 @@ end;
 
 class function TAtlasTestResultsData.KeyOf(const AProject: string): string;
 begin
-  Result := TAtlasProjectSummaries.NormalizedPath(AProject);
+  Result := SummaryNormalizedPath(AProject);
 end;
 
 function TAtlasTestResultsData.Projects(ACi: Boolean): TArray<TAtlasTestProject>;
@@ -176,6 +190,12 @@ begin
     mItem.Querying := FQuerying.ContainsKey(KeyOf(mProject.Project));
     Result := Result + [mItem];
   end;
+end;
+
+procedure TAtlasTestResultsData.Release;
+begin
+  FLink := nil;
+  FTeamOf := nil;
 end;
 
 procedure TAtlasTestResultsData.Forget(const AProject: string);

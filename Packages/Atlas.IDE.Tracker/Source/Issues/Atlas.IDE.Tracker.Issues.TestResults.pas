@@ -32,7 +32,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Tracker.Issues.Contract.TestResults;
 
 type
@@ -505,6 +505,7 @@ begin
     Result.Name := NameOfPath(AProject.Project);
   end;
   Result.Job := AProject.Job;
+  Result.ProviderCaption := ProviderCaption(AProject.Job.Provider);
   Result.HasCi := ACiEnabled and AProject.Job.Configured;
   Result.Ci := TAtlasProjectCi.Empty;
   Result.CiLevel := TAtlasTestLevel.Unknown;

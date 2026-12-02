@@ -246,8 +246,8 @@ begin
     mTile.Status := TAtlasSprintTileStatus.Failed;
     mTile.Stale := True;
     mTile.Error := TAtlasCiFetchError.Unauthorized;
-    Assert.AreEqual(TAtlasTrackerSprintView.ErrorText(TAtlasCiFetchError.Unauthorized),
-      TAtlasTrackerSprintView.NoticeText(mTile));
+    mTile.ErrorText := 'Token ungültig';
+    Assert.AreEqual('Token ungültig', TAtlasTrackerSprintView.NoticeText(mTile));
     Assert.AreEqual('', TAtlasTrackerSprintView.StatusText(mTile));
     // Mit Stand: lädt bzw. „Stand vom … · Grund“.
     mTile := Running;
@@ -258,10 +258,11 @@ begin
     mTile.Loading := False;
     mTile.Stale := True;
     mTile.Error := TAtlasCiFetchError.Network;
+    mTile.ErrorText := 'nicht erreichbar';
     mTile.Sprint.Fetched := EncodeDateTime(2026, 10, 28, 8, 12, 0, 0);
     Assert.AreEqual('Stand vom ' + FormatDateTime('dd.mm. hh:nn', TTimeZone.Local.ToLocalTime(mTile.Sprint.Fetched),
       FormatSettings) +
-      ' · ' + TAtlasTrackerSprintView.ErrorText(TAtlasCiFetchError.Network),
+      ' · nicht erreichbar',
       TAtlasTrackerSprintView.StatusText(mTile));
   finally
     TAtlasStrings.Language := mSaved;

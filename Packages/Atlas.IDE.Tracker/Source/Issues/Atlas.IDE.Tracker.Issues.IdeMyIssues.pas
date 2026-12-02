@@ -116,7 +116,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
+  Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesServices,
   Atlas.IDE.Tracker.Issues.IssueCommands,
@@ -143,12 +143,13 @@ type
     FQuery: TAtlasIdeIssuesQuery;
     FStarter: TAtlasIdeIssueStart;
     FTitle: TAtlasIdeIssuesTitle;
+    FRules: IAtlasMyIssuesRules;
     /// <summary>Bei „Alle“: das Projekt der Gruppe mit AIssue gilt für die folgende Aktion.</summary>
     procedure FocusIssue(const AIssue: TAtlasTrackerIssue);
   public
     /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer, lebt
     /// bis nach Stop). AMessage: Zeile in die Meldungsansicht.</summary>
-    constructor Create(AWelcome: TAtlasTrackerWelcomeLink; const AMessage: TProc<string>);
+    constructor Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Dienste, Statuszeile und Takt anmelden; die Hooks (Context.Hooks) vorher setzen.</summary>
     procedure Start; overload;
@@ -166,6 +167,8 @@ type
     function ViewOf(const AProject: string): TAtlasIssuesView;
     { Für die Kachel (IAtlasIssuesSource über Atlas.IDE.Tracker.Adapters.MyIssues) }
     function View: TAtlasIssuesView;
+    /// <summary>Regeln für die Ansicht (IAtlasIssuesSource.Rules).</summary>
+    function Rules: IAtlasMyIssuesRules;
     procedure Shown;
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart); overload;
     procedure Browse(const AIssue: TAtlasTrackerIssue);
@@ -196,7 +199,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Templates,
@@ -204,7 +206,9 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
-  Atlas.IDE.Tracker.Issues.MyIssues;
+  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.MyIssuesRules,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cRowActions: array[TAtlasIssueAction] of TAtlasIssueRowAction = (TAtlasIssueRowAction.Continue,
@@ -226,7 +230,7 @@ end;
 
 { TAtlasIdeIssues }
 
-constructor TAtlasIdeIssues.Create(AWelcome: TAtlasTrackerWelcomeLink; const AMessage: TProc<string>);
+constructor TAtlasIdeIssues.Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
 begin
   inherited Create;
   FContext := TAtlasIdeIssuesContext.Create(AWelcome, AMessage);
@@ -236,6 +240,12 @@ begin
   FQuery := TAtlasIdeIssuesQuery.Create(FContext, FServices, FStatus);
   FStarter := TAtlasIdeIssueStart.Create(FContext, FServices, FStatus);
   FTitle := TAtlasIdeIssuesTitle.Create(FContext, FServices);
+  FRules := TAtlasMyIssuesRules.Create;
+end;
+
+function TAtlasIdeIssues.Rules: IAtlasMyIssuesRules;
+begin
+  Result := FRules;
 end;
 
 destructor TAtlasIdeIssues.Destroy;
@@ -440,7 +450,7 @@ begin
   end;
   FContext.Selection.AddChoices(Result);
   // Anderes Projekt oder Punkt (#1271): Titel „Meine Issues · <Projekt>“ nachziehen, nicht mitten im Zeichnen.
-  if TAtlasTrackerIssuesText.TitleText(Result.ProjectName, Length(Result.Unseen) > 0) <> FTitle.Last then
+  if TAtlasMyIssuesMessages.TitleText(Result.ProjectName, Length(Result.Unseen) > 0) <> FTitle.Last then
   begin
     FTitle.Queue;
   end;

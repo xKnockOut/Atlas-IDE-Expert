@@ -227,6 +227,7 @@ type
     cMonoFont = 'Consolas';
   private
     FSource: IAtlasIssuesSource;
+    FRules: IAtlasMyIssuesRules;
     FBox: TAtlasStyledCanvas;
     FView: TAtlasIssuesView;
     FPainter: TAtlasTrackerIssuesPainter;
@@ -253,11 +254,17 @@ type
     procedure ClickAt(const AHit: TAtlasIssuesHit; ABrowse: Boolean); overload;
     /// <summary>„Beginnen“ nutzbar: Quelle da, keine laufende Aktion.</summary>
     function CanStart: Boolean;
+    /// <summary>Zeile AIndex bietet „Prüfen …“ statt „Beginnen“ (#2126); False ohne Quelle.</summary>
+    function Reviews(AIndex: Integer): Boolean;
+    /// <summary>Felder der Zeile AIssue (Labels bzw. Zustand, Priorität, Sprint); leer ohne Quelle.</summary>
+    function Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
     /// <summary>AAction mit der Quelle nach dem eigenen Ereignis; nichts ohne Quelle.</summary>
     procedure Send(const AAction: TAtlasIssuesAction);
     /// <summary>AAction mit der Quelle und dem Issue der Zeile AIndex.</summary>
     procedure SendIssue(AIndex: Integer; const AAction: TAtlasIssuesItemAction);
     property Source: IAtlasIssuesSource read FSource write SetSource;
+    /// <summary>Regeln der Quelle; nil ohne Quelle.</summary>
+    property Rules: IAtlasMyIssuesRules read FRules;
     property View: TAtlasIssuesView read FView;
     property PaintBox: TAtlasStyledCanvas read FBox;
     property Painter: TAtlasTrackerIssuesPainter read FPainter;
@@ -274,10 +281,8 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;
 
@@ -366,7 +371,7 @@ var
 begin
   ACanvas.Font.Assign(FOwner.Font);
   mText := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStart);
-  if TAtlasTrackerReview.Reviews(FOwner.View, FOwner.View.Items[AIndex]) then
+  if FOwner.Reviews(AIndex) then
   begin
     mText := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand);
   end;
@@ -445,7 +450,7 @@ begin
     PaintChip(mLine, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesActive),
       TAtlasUiTheme.SystemColor(FOwner, clHighlight), True, mChip);
   end;
-  for mField in TAtlasMyIssues.Fields(mItem) do
+  for mField in FOwner.Fields(mItem) do
   begin
     PaintChip(mLine, mField, TAtlasUiTheme.SystemColor(FOwner, clGrayText), False, mChip);
   end;
@@ -860,7 +865,7 @@ begin
   begin
     mItem := FOwner.View.Items[AIndex];
     mReopened := FOwner.View.ReopenOf(mItem.Key, mReopen);
-    if (Length(TAtlasMyIssues.Fields(mItem)) > 0) or (mItem.PullRequest.Number > 0) or
+    if (Length(FOwner.Fields(mItem)) > 0) or (mItem.PullRequest.Number > 0) or
       SameText(mItem.Key, FOwner.View.Active.Key) or mReopened then
     begin
       Inc(Result, Scaled(TAtlasTrackerIssuesView.cChipLineHeight));
@@ -1220,7 +1225,27 @@ end;
 procedure TAtlasTrackerIssuesView.SetSource(const AValue: IAtlasIssuesSource);
 begin
   FSource := AValue;
+  FRules := nil;
+  if FSource <> nil then
+  begin
+    FRules := FSource.Rules;
+  end;
   SourceChanged(FSource);
+end;
+
+function TAtlasTrackerIssuesView.Reviews(AIndex: Integer): Boolean;
+begin
+  Result := (FRules <> nil) and (AIndex >= 0) and (AIndex < Length(FView.Items)) and
+    FRules.Reviews(FView, FView.Items[AIndex]);
+end;
+
+function TAtlasTrackerIssuesView.Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
+begin
+  Result := nil;
+  if FRules <> nil then
+  begin
+    Result := FRules.Fields(AIssue);
+  end;
 end;
 
 function TAtlasTrackerIssuesView.BodyHeight: Integer;
@@ -1283,7 +1308,7 @@ begin
   if mKey <> FHintKey then
   begin
     FHintKey := mKey;
-    FBox.Hint := TAtlasTrackerIssuesText.HintAt(FView, mHit);
+    FBox.Hint := TAtlasTrackerIssuesText.HintAt(FRules, FView, mHit);
     Application.CancelHint;
   end;
 end;
@@ -1329,7 +1354,7 @@ begin
       end);
   end
   else if (AHit.Kind = TAtlasIssuesHitKind.Start) and CanStart and
-    not TAtlasTrackerReview.Reviews(FView, FView.Items[AHit.Index]) then
+    not Reviews(AHit.Index) then
   begin
     mMode := FView.Options.Start;
     SendIssue(AHit.Index,
@@ -1351,7 +1376,7 @@ begin
   // Wieder geöffnet (#2127): Weiterarbeiten, Gelesen, Grund in der Vorschau; „Prüfen …“ (#2126) im Prüfzustand.
   case AHit.Kind of
     TAtlasIssuesHitKind.Start:
-      if TAtlasTrackerReview.Reviews(FView, FView.Items[AHit.Index]) then
+      if Reviews(AHit.Index) then
       begin
         mAction := TAtlasIssueAction.Review;
       end

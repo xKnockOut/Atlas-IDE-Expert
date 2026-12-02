@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Texts.Tests;
 
 // Texte des GitHub-Anbieters im Tracker (#2135): jede Id in beiden Sprachen, gleiche Platzhalter; Meldungen zu
-// Status im Projekt (#2134), verknüpftem Branch (#2138) und Pull Request beim Beenden (#2136).
+// Status im Projekt (#2134), verknüpftem Branch (#2138) und Pull Request beim Beenden (#2136). Dazu die Texte, die
+// der Root selbst bildet (#3093): Build-Ergebnis im Hinweis „rot geworden“, Titel und Kurztext von „Meine Issues“.
 
 interface
 
@@ -28,10 +29,24 @@ type
     procedure PullLinesAndProblem;
   end;
 
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasTrackerMessagesTests = class
+  public
+    /// <summary>Build-Ergebnis für den Hinweis „rot geworden“ (#763).</summary>
+    [Test]
+    procedure BuildTextFollowsOutcome;
+    /// <summary>Titel und Kurztext von „Meine Issues“ für Kachel und Statusfeld (#765, #1271).</summary>
+    [Test]
+    procedure IssuesTitleAndTile;
+  end;
+
 implementation
 
 uses
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
@@ -195,7 +210,64 @@ begin
   mLines := nil;
 end;
 
+{ TAtlasTrackerMessagesTests }
+
+function Build(AOutcome: TAtlasCiOutcome; APassed, AFailed: Integer): TAtlasCiBuild;
+begin
+  Result := TAtlasCiBuild.Empty;
+  Result.Number := 7;
+  Result.Outcome := AOutcome;
+  Result.TestsKnown := (APassed > 0) or (AFailed > 0);
+  Result.Passed := APassed;
+  Result.Failed := AFailed;
+end;
+
+procedure TAtlasTrackerMessagesTests.BuildTextFollowsOutcome;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('2 fehlgeschlagen', TAtlasTestResultsMessages.BuildText(Build(TAtlasCiOutcome.Unstable, 5, 2)));
+    Assert.AreEqual('alle 400 ok', TAtlasTestResultsMessages.BuildText(Build(TAtlasCiOutcome.Success, 400, 0)));
+    Assert.AreEqual('instabil', TAtlasTestResultsMessages.BuildText(Build(TAtlasCiOutcome.Unstable, 0, 0)));
+    Assert.AreEqual('Build fehlgeschlagen', TAtlasTestResultsMessages.BuildText(Build(TAtlasCiOutcome.Failure, 0, 0)));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('all 400 passed', TAtlasTestResultsMessages.BuildText(Build(TAtlasCiOutcome.Success, 400, 0)));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasTrackerMessagesTests.IssuesTitleAndTile;
+var
+  mSaved: TAtlasLanguage;
+  mView: TAtlasIssuesView;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Meine Issues · Atlas', TAtlasMyIssuesMessages.TitleText('Atlas', False));
+    Assert.AreEqual('● Meine Issues', TAtlasMyIssuesMessages.TitleText('', True));
+    mView := Default(TAtlasIssuesView);
+    mView.Tracker := 'GitHub';
+    SetLength(mView.Items, 2);
+    mView.Items[0] := TAtlasTrackerIssue.Empty;
+    mView.Items[1] := TAtlasTrackerIssue.Empty;
+    Assert.AreEqual('GitHub · 2 offen', TAtlasMyIssuesMessages.TileText(mView));
+    mView.Active.Key := 'ATL-123';
+    Assert.AreEqual('ATL-123 · 2 offen', TAtlasMyIssuesMessages.TileText(mView));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('My issues', TAtlasMyIssuesMessages.TitleText('', False));
+  finally
+    TAtlasStrings.Language := mSaved;
+    mView := Default(TAtlasIssuesView);
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasGitHubStringsTests);
+  TDUnitX.RegisterTestFixture(TAtlasTrackerMessagesTests);
 
 end.

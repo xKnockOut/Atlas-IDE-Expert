@@ -21,9 +21,11 @@ type
   TAtlasSprintTile = record
     Status: TAtlasSprintTileStatus;
     Sprint: TAtlasSprintView;
-    /// <summary>Der Stand ist alt (ohne Netz bzw. Fehler); AError nennt den Grund.</summary>
+    /// <summary>Der Stand ist alt (ohne Netz bzw. Fehler); Error nennt den Grund.</summary>
     Stale: Boolean;
     Error: TAtlasCiFetchError;
+    /// <summary>Grund zu Error als Text für die Kachel („keine Antwort in 15 s“ …).</summary>
+    ErrorText: string;
     Loading: Boolean;
     /// <summary>issues.sprint.burndown bzw. issues.sprint.compare.</summary>
     Burndown: Boolean;

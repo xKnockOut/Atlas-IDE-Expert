@@ -848,6 +848,7 @@ Atlas.UI.SymbolPath.Strings.Tests
 Atlas.UI.Tests.Strings.Tests
 Atlas.IDE.Tracker.Shell.Texts.Tests
 Atlas.IDE.Tracker.Issues.Texts.Tests
+Atlas.IDE.Tracker.Issues.TestResults.Tests
 Atlas.UI.Undo.Strings.Tests
 Atlas.UI.VersionControl.Strings.Tests
 Atlas.UI.Welcome.Strings.Tests

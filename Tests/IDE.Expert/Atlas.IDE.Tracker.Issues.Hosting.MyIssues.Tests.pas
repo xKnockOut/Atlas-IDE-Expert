@@ -82,7 +82,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
-  Atlas.Core.Tracker.TestSupport;
+  Atlas.Core.Tracker.TestSupport,
+  Atlas.IDE.Tracker.Issues.MyIssuesRules;
 
 type
   /// <summary>Quelle des Bereichs für die Tests; merkt sich die Aufrufe.</summary>
@@ -92,6 +93,7 @@ type
     Calls: TArray<string>;
     Login: Boolean;
     function View: TAtlasIssuesView;
+    function Rules: IAtlasMyIssuesRules;
     procedure Shown;
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     procedure Browse(const AIssue: TAtlasTrackerIssue);
@@ -145,6 +147,11 @@ end;
 function TFakeIssues.View: TAtlasIssuesView;
 begin
   Result := FView;
+end;
+
+function TFakeIssues.Rules: IAtlasMyIssuesRules;
+begin
+  Result := TAtlasMyIssuesRules.Create;
 end;
 
 procedure TFakeIssues.Shown;
@@ -236,6 +243,7 @@ var
   mSaved: TAtlasLanguage;
   mView: TAtlasIssuesView;
   mPull: TAtlasTrackerPullRequest;
+  mRules: IAtlasMyIssuesRules;
 begin
   mSaved := TAtlasStrings.Language;
   try
@@ -264,10 +272,12 @@ begin
     Assert.AreNotEqual<TColor>(TAtlasTrackerIssuesText.ChecksColor(TAtlasTrackerChecks.Failure),
       TAtlasTrackerIssuesText.ChecksColor(TAtlasTrackerChecks.Success), 'rot ist nicht grün');
     // Hinweis auf „Beginnen“ mit dem Branch nach Muster (Abnahme: feature/753-atlas-bereiche-und).
-    Assert.AreEqual('Branch: feature/753-atlas-bereiche-und', TAtlasTrackerIssuesText.StartHint(mView,
+    mRules := TAtlasMyIssuesRules.Create;
+    Assert.AreEqual('Branch: feature/753-atlas-bereiche-und', TAtlasTrackerIssuesText.StartHint(mRules, mView,
       mView.Items[0]));
     mView.Options.Start := TAtlasIssueStart.Remember;
-    Assert.AreEqual('Merkt #753 als aktuelles Issue', TAtlasTrackerIssuesText.StartHint(mView, mView.Items[0]));
+    Assert.AreEqual('Merkt #753 als aktuelles Issue', TAtlasTrackerIssuesText.StartHint(mRules, mView,
+      mView.Items[0]));
     // Kurztext wie die Kachel: „ATL-123 · 3 offen“.
     Assert.AreEqual('GitHub · 2 offen', TAtlasTrackerIssuesText.TileText(mView));
     mView.Active.Key := 'ATL-123';
@@ -873,7 +883,7 @@ begin
     mFrame.Source := mSource;
     mFrame.UpdateContent;
     Assert.AreEqual(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewHint),
-      TAtlasTrackerIssuesText.HintAt(mFake.FView, TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 1)));
+      TAtlasTrackerIssuesText.HintAt(mFrame.Rules, mFake.FView, TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 1)));
     mFake.Calls := nil;
     mFrame.ClickAt(TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 0));
     mFrame.ClickAt(TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 1));

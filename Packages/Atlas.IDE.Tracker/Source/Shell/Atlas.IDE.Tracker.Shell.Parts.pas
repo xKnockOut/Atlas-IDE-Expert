@@ -73,7 +73,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
   Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.IdeTestResults,
-  Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
+  Atlas.IDE.Tracker.Shell.WelcomeLink,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -94,6 +94,11 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
   Atlas.IDE.Tracker.Shell.IssueServices,
+  Atlas.IDE.Tracker.Issues.Contract.Welcome,
+  Atlas.IDE.Tracker.Issues.Contract.TestResults,
+  Atlas.IDE.Tracker.Shell.TestActions,
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.IDE.Base.Core.MouseHistory,
   Atlas.IDE.Tracker.Issues.Hosting.IssueWindow,
@@ -122,6 +127,7 @@ var
   GIssueLinks: TAtlasIdeCodeLinks;
   GBlameIssues: TAtlasIdeBlameLinks;
   GWelcome: TAtlasTrackerWelcomeLink;
+  GWelcomeRef: IAtlasTrackerWelcome;
   GIssues: TAtlasIdeIssues;
   GIssuesRef: IInterface;
   /// <summary>Zugang zum Tracker von Install bis Uninstall; der Transport liest ihn im Hintergrund.</summary>
@@ -137,6 +143,9 @@ var
   /// <summary>„Testergebnisse“ (#763) mit eigener Verbindung zur Willkommensseite, solange TestResults läuft.
   /// </summary>
   GTestsWelcome: TAtlasTrackerWelcomeLink;
+  GTestsWelcomeRef: IAtlasTrackerWelcome;
+  GTestsActions: TAtlasTestResultsActions;
+  GTestsActionsRef: IAtlasTestResultsActions;
   GTests: TAtlasIdeTestResults;
   GTestsRef: IInterface;
   GTestsRegistrations: TArray<IAtlasRegistration>;
@@ -324,7 +333,7 @@ function CreateIssues: TAtlasIdeIssues;
 var
   mHooks: TAtlasIdeIssuesHooks;
 begin
-  Result := TAtlasIdeIssues.Create(GWelcome, IssuesMessage);
+  Result := TAtlasIdeIssues.Create(GWelcomeRef, IssuesMessage);
   mHooks := Default(TAtlasIdeIssuesHooks);
   mHooks.Provider := ProviderOf;
   mHooks.Transport := TransportOf;
@@ -340,6 +349,7 @@ end;
 procedure StartMyIssues;
 begin
   GWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
+  GWelcomeRef := GWelcome;
   GIssues := CreateIssues;
   GIssuesRef := GIssues as IInterface;
   GIssues.Start;
@@ -392,9 +402,10 @@ begin
   GIssuesRef := nil;
   if GWelcome <> nil then
   begin
-    GWelcome.Release;
+    GWelcome.Detach;
   end;
-  FreeAndNil(GWelcome);
+  GWelcome := nil;
+  GWelcomeRef := nil;
 end;
 
 function MyIssuesStarted: Boolean;
@@ -402,11 +413,28 @@ begin
   Result := SessionAvailable;
 end;
 
+/// <summary>Stand der .atlas eines Projekts für „Testergebnisse“.</summary>
+function TestsTeamOf(const AProject: string): TAtlasTeamSettings;
+begin
+  Result := TAtlasIdeTeamFile.ForProject(AProject);
+end;
+
 // „Testergebnisse“ (#763): Kachel und Zuhörer der Zusammenfassungen; abgefragt wird erst beim Anzeigen.
 procedure StartTestResults;
+var
+  mServices: TAtlasTestResultsServices;
 begin
   GTestsWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
-  GTests := TAtlasIdeTestResults.Create(GTestsWelcome, GCiAccess, NewIssueMessage);
+  GTestsWelcomeRef := GTestsWelcome;
+  GTestsActions := TAtlasTestResultsActions.Create(GTestsWelcome, GCiAccess, NewIssueMessage);
+  GTestsActionsRef := GTestsActions;
+  mServices := Default(TAtlasTestResultsServices);
+  mServices.Welcome := GTestsWelcomeRef;
+  mServices.Access := GCiAccess;
+  mServices.Actions := GTestsActionsRef;
+  mServices.TeamOf := TestsTeamOf;
+  mServices.Message := NewIssueMessage;
+  GTests := TAtlasIdeTestResults.Create(mServices);
   GTestsRef := GTests;
   GTests.Start;
   GTestsRegistrations := TAtlasTrackerAdapters.ProvideTests(GScope, GTests);
@@ -428,11 +456,18 @@ begin
   end;
   GTests := nil;
   GTestsRef := nil;
+  if GTestsActions <> nil then
+  begin
+    GTestsActions.Detach;
+  end;
+  GTestsActions := nil;
+  GTestsActionsRef := nil;
   if GTestsWelcome <> nil then
   begin
-    GTestsWelcome.Release;
+    GTestsWelcome.Detach;
   end;
-  FreeAndNil(GTestsWelcome);
+  GTestsWelcome := nil;
+  GTestsWelcomeRef := nil;
 end;
 
 function TestResultsStarted: Boolean;

@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Contract.MyIssuesView;
 
 // Vertrag der Kachel „Meine Issues“ zwischen IDE und Oberfläche (#765, #1443): was
-// die Kachel auslöst (IAtlasIssuesSource) und die Aktionen an einer Zeile. Die
+// die Kachel auslöst (IAtlasIssuesSource), die Aktionen an einer Zeile und die
+// Regeln, die die Ansicht zum Zeichnen braucht (IAtlasMyIssuesRules, #3093). Die
 // Quelle setzt Atlas.IDE.Tracker.Adapters.MyIssues um, gezeichnet wird in
 // Atlas.IDE.Tracker.Issues.Hosting.MyIssues.
 
@@ -20,9 +21,22 @@ type
   TAtlasIssueAction = (Continue, Dismiss, Reason, Review);
   {$SCOPEDENUMS OFF}
 
+  /// <summary>Regeln für die Ansicht „Meine Issues“, berechnet im Root.</summary>
+  IAtlasMyIssuesRules = interface
+    ['{7E2A5C93-4B1D-4F86-9C3A-1D8B6E40F27C}']
+    /// <summary>Zeile AIssue bietet „Prüfen …“ statt „Beginnen“ (#2126).</summary>
+    function Reviews(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): Boolean;
+    /// <summary>Felder einer Zeile: GitHub die Labels, YouTrack Zustand, Priorität und Sprint.</summary>
+    function Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
+    /// <summary>Branch, den „Beginnen“ für AIssue anlegt; '' = „Beginnen“ merkt das Issue nur.</summary>
+    function StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
+  end;
+
   IAtlasIssuesSource = interface(IAtlasShownSource)
     ['{8D3F6A21-5C4B-4E97-A1D8-2B7E9C05F364}']
     function View: TAtlasIssuesView;
+    /// <summary>Regeln für die Ansicht; nie nil.</summary>
+    function Rules: IAtlasMyIssuesRules;
     // Shown (IAtlasShownSource): Der Bereich wird gezeigt: bei Bedarf den Tracker im Hintergrund fragen.
     /// <summary>„Beginnen“ mit AMode (Branch anlegen oder nur merken).</summary>
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);

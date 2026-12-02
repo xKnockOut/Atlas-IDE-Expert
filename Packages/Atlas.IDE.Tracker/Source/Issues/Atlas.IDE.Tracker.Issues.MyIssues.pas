@@ -178,7 +178,7 @@ type
     cDueMinutes = 10;
     cFetchTimeoutMs = 5000;
     /// <summary>Höchstens so viele Issues fragt und zeigt der Bereich.</summary>
-    cMaxItems = 10;
+    cMaxItems = cAtlasIssuesMaxItems;
     cHookYes = 'yes';
     cHookNo = 'no';
     cHookForeign = 'foreign';

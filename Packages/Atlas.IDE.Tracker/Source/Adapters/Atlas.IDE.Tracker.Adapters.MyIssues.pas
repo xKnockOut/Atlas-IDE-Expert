@@ -23,6 +23,7 @@ type
   public
     constructor Create(AIssues: TAtlasIdeIssues);
     function View: TAtlasIssuesView;
+    function Rules: IAtlasMyIssuesRules;
     procedure Shown;
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     procedure Browse(const AIssue: TAtlasTrackerIssue);
@@ -55,6 +56,11 @@ end;
 function TAtlasIssuesSourceAdapter.View: TAtlasIssuesView;
 begin
   Result := FIssues.View;
+end;
+
+function TAtlasIssuesSourceAdapter.Rules: IAtlasMyIssuesRules;
+begin
+  Result := FIssues.Rules;
 end;
 
 procedure TAtlasIssuesSourceAdapter.Shown;

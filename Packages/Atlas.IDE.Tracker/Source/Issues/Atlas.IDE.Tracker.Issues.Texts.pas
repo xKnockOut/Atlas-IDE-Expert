@@ -9,7 +9,8 @@ interface
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 {$SCOPEDENUMS ON}
 
@@ -99,23 +100,37 @@ type
     WelcomeIssuesRememberedPrefix, WelcomeIssuesStartFailed, WelcomeIssuesInvalidName, WelcomeIssuesStarting,
     WelcomeIssuesNotStarted, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
     WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone, IssueNotifyOpen,
-    IssueNotifyMoreText, IssueNotifySettings);
+    IssueNotifyMoreText, IssueNotifySettings, WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStatusTile);
 
   TAtlasMyIssuesMessages = class
+  public const
+    /// <summary>Vor dem Titel der Kachel, solange ein Issue neue Änderungen hat (#1271).</summary>
+    cUnseenMark = '● ';
   public
     class function Text(AId: TAtlasMyIssuesMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMyIssuesMessageId; const AArgs: array of const): string; static;
+    /// <summary>Titel der Kachel: „Meine Issues · Projekt“, ohne Projekt „Meine Issues“; mit Punkt davor, wenn
+    /// AUnseen.</summary>
+    class function TitleText(const AProjectName: string; AUnseen: Boolean): string; static;
+    /// <summary>Kurztext „ATL-123 · 3 offen“ (Statusfeld); ohne aktuelles Issue „3 offen“ mit dem Anbieter.
+    /// </summary>
+    class function TileText(const AView: TAtlasIssuesView): string; static;
   end;
 
   TAtlasTestResultsMessageId = (WelcomeTestsTitle, CiLoginNoServer, NotificationsBuildServerRed, CiLoginSaved,
-    CiLoginRemoved, CiLoginFailed, CiLoginIncomplete);
+    CiLoginRemoved, CiLoginFailed, CiLoginIncomplete, WelcomeTestsFailed, WelcomeTestsAllPassed,
+    WelcomeTestsBuildSuccess, WelcomeTestsBuildFailure, WelcomeTestsBuildUnstable, WelcomeTestsBuildAborted,
+    WelcomeTestsBuildNotBuilt, WelcomeTestsBuildUnknown, WelcomeTestsBrowse);
 
   TAtlasTestResultsMessages = class
   public
     class function Text(AId: TAtlasTestResultsMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTestResultsMessageId; const AArgs: array of const): string; static;
+    /// <summary>Ergebnis eines Builds für den Hinweis „rot geworden“: „2 fehlgeschlagen“, „alle 57 ok“,
+    /// „instabil“ …</summary>
+    class function BuildText(const ABuild: TAtlasCiBuild): string; static;
   end;
 
   TAtlasTimeMessageId = (TimeStatusPaused, TimeStatusHint, TimeMenuPause, TimeMenuResume, TimeMenuReset,
@@ -202,7 +217,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  System.Math;
 
 const
   cBoardMessages: array[TAtlasLanguage, TAtlasBoardMessageId] of string = (
@@ -567,7 +583,10 @@ const
      'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?',
      'Öffnen',
      'Sie tragen in „Meine Issues“ einen Punkt, bis sie geöffnet wurden.',
-     'Tracker-Einstellungen …'),
+     'Tracker-Einstellungen …',
+     'Meine Issues',
+     'Meine Issues · %s',
+     '%s · %d offen'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -607,7 +626,10 @@ const
      'The branch %s no longer exists (merged or deleted). Create it again from the base?',
      'Open',
      'They carry a dot in “My issues” until you open them.',
-     'Tracker settings…'));
+     'Tracker settings…',
+     'My issues',
+     'My issues · %s',
+     '%s · %d open'));
 
 { TAtlasMyIssuesMessages }
 
@@ -621,6 +643,38 @@ begin
   Result := Format(cMyIssuesMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
+class function TAtlasMyIssuesMessages.TitleText(const AProjectName: string; AUnseen: Boolean): string;
+begin
+  if AProjectName = '' then
+  begin
+    Result := Text(TAtlasMyIssuesMessageId.WelcomeIssuesTitle);
+  end
+  else
+  begin
+    Result := Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesTitleProject, [AProjectName]);
+  end;
+  if AUnseen then
+  begin
+    Result := cUnseenMark + Result;
+  end;
+end;
+
+class function TAtlasMyIssuesMessages.TileText(const AView: TAtlasIssuesView): string;
+var
+  mHead: string;
+begin
+  mHead := AView.Active.Key;
+  if mHead = '' then
+  begin
+    mHead := AView.Tracker;
+  end;
+  if mHead = '' then
+  begin
+    mHead := Text(TAtlasMyIssuesMessageId.WelcomeIssuesTitle);
+  end;
+  Result := Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStatusTile, [mHead, AView.OpenCount]);
+end;
+
 const
   cTestResultsMessages: array[TAtlasLanguage, TAtlasTestResultsMessageId] of string = (
     ('Testergebnisse',
@@ -629,14 +683,32 @@ const
      'Build-Server: Zugang im Anmeldespeicher von Windows gespeichert.',
      'Build-Server: Zugang aus dem Anmeldespeicher von Windows entfernt.',
      'Build-Server: Der Anmeldespeicher von Windows hat den Zugang nicht übernommen.',
-     'Build-Server: Benutzer und API-Token angeben (beide leer entfernt den Zugang).'),
+     'Build-Server: Benutzer und API-Token angeben (beide leer entfernt den Zugang).',
+     '%d fehlgeschlagen',
+     'alle %d ok',
+     'erfolgreich',
+     'Build fehlgeschlagen',
+     'instabil',
+     'abgebrochen',
+     'nicht gebaut',
+     'Ergebnis unbekannt',
+     'Im Browser'),
     ('Test results',
      'Build server: the active project names no server in its .atlas (section “ci”, “url”).',
      '%s #%d red: %s',
      'Build server: access stored in the Windows Credential Manager.',
      'Build server: access removed from the Windows Credential Manager.',
      'Build server: the Windows Credential Manager did not accept the access.',
-     'Build server: enter user and API token (both empty removes the access).'));
+     'Build server: enter user and API token (both empty removes the access).',
+     '%d failed',
+     'all %d passed',
+     'succeeded',
+     'build failed',
+     'unstable',
+     'aborted',
+     'not built',
+     'result unknown',
+     'In browser'));
 
 { TAtlasTestResultsMessages }
 
@@ -648,6 +720,45 @@ end;
 class function TAtlasTestResultsMessages.Fmt(AId: TAtlasTestResultsMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cTestResultsMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasTestResultsMessages.BuildText(const ABuild: TAtlasCiBuild): string;
+begin
+  if ABuild.TestsKnown and ((ABuild.Failed > 0) or (Length(ABuild.Failures) > 0)) then
+  begin
+    Exit(Fmt(TAtlasTestResultsMessageId.WelcomeTestsFailed, [Max(ABuild.Failed, Integer(Length(ABuild.Failures)))]));
+  end;
+  case ABuild.Outcome of
+    TAtlasCiOutcome.Success:
+      begin
+        if ABuild.TestsKnown and (ABuild.Passed > 0) then
+        begin
+          Result := Fmt(TAtlasTestResultsMessageId.WelcomeTestsAllPassed, [ABuild.Passed]);
+        end
+        else
+        begin
+          Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildSuccess);
+        end;
+      end;
+    TAtlasCiOutcome.Failure:
+      begin
+        Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildFailure);
+      end;
+    TAtlasCiOutcome.Unstable:
+      begin
+        Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildUnstable);
+      end;
+    TAtlasCiOutcome.Aborted:
+      begin
+        Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildAborted);
+      end;
+    TAtlasCiOutcome.NotBuilt:
+      begin
+        Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildNotBuilt);
+      end;
+  else
+    Result := Text(TAtlasTestResultsMessageId.WelcomeTestsBuildUnknown);
+  end;
 end;
 
 const
