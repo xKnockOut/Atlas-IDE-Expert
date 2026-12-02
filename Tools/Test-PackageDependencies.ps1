@@ -317,8 +317,9 @@ try {
             '"Atlas.Plugin.Lsp.Contract -> Atlas.Core.Probe.Providers.*"')))
     }
 
-    # Ein Package, das noch Schichtnamen trägt: das erste in "layerPackages" außer Base.
-    $Layered = @(Get-LayerPackages | Where-Object { $_ -ne 'Atlas.IDE.Base' })[0]
+    # Ein Package, das noch Schichtnamen trägt: das erste in "layerPackages" außer Base, sonst Base selbst (seit alle
+    # Module umgestellt sind, #3093).
+    $Layered = @(@(Get-LayerPackages | Where-Object { $_ -ne 'Atlas.IDE.Base' }) + 'Atlas.IDE.Base')[0]
     Test-Fails 'Umgestelltes Package trägt noch Schichtnamen' "trägt einen Schichtnamen; $Layered steht nicht mehr in `"layerPackages`"" {
         Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne $Layered })
     }
@@ -356,13 +357,16 @@ try {
     }
 
     # Ein Modul aus "layerPackages" hat Schichtnamen; die Rollenmatrix liest sie als Base, die Modulgrenze fängt es.
-    # Die Unit kommt aus dem Package, das noch Schichtnamen trägt, damit der Fall Umstellungen anderer Module übersteht.
-    $LayeredUnit = @(Get-ChildItem -Path (Join-Path $CopyRoot "Packages/$Layered/Source") -Recurse -File -Filter '*.pas' |
-        Where-Object { $_.BaseName -like 'Atlas.Core.*' -or $_.BaseName -like 'Atlas.UI.*' } |
-        Sort-Object BaseName | ForEach-Object { $_.BaseName })[0]
-    Test-Fails 'Umgestelltes Modul verwendet ein Modul mit Schichtnamen' "uses $LayeredUnit – Modulgrenze" {
-        Switch-Package 'Atlas.IDE.Help'
-        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @($LayeredUnit)
+    # Seit alle Module umgestellt sind (nur noch Base in "layerPackages", #3093), gibt es den Fall nicht mehr.
+    if ($Layered -ne 'Atlas.IDE.Base') {
+        # Die Unit kommt aus dem Package, das noch Schichtnamen trägt (übersteht Umstellungen anderer Module).
+        $LayeredUnit = @(Get-ChildItem -Path (Join-Path $CopyRoot "Packages/$Layered/Source") -Recurse -File -Filter '*.pas' |
+            Where-Object { $_.BaseName -like 'Atlas.Core.*' -or $_.BaseName -like 'Atlas.UI.*' } |
+            Sort-Object BaseName | ForEach-Object { $_.BaseName })[0]
+        Test-Fails 'Umgestelltes Modul verwendet ein Modul mit Schichtnamen' "uses $LayeredUnit – Modulgrenze" {
+            Switch-Package 'Atlas.IDE.Help'
+            Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @($LayeredUnit)
+        }
     }
 
     Test-Fails 'Zeile der Zuordnung für eine Unit mit Package im Namen' 'Atlas.IDE.Help.Topics.Links trägt sein Package im Namen' {
