@@ -126,6 +126,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Prompts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Time.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Host.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Attach.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Keys.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Links.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Paths.pas"/>
@@ -211,7 +212,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Workflow.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Access.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.Access.pas"/>
-        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Attach.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeAttach.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BlameLinks.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BlameScope.pas"/>

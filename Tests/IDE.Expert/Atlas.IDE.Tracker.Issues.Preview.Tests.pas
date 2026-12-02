@@ -67,7 +67,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.Keys;
+  Atlas.IDE.Tracker.Issues.Contract.Keys,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
   /// <summary>Shell, die nur mitschreibt.</summary>
@@ -348,13 +349,13 @@ end;
 
 procedure TAtlasIssuePreviewTests.SafeFileNames;
 begin
-  Assert.AreEqual('log.txt', TAtlasIssuePreview.SafeFileName('log.txt'));
-  Assert.AreEqual('boese.exe', TAtlasIssuePreview.SafeFileName('..\..\Windows\boese.exe'));
-  Assert.AreEqual('passwd', TAtlasIssuePreview.SafeFileName('../../etc/passwd'));
-  Assert.AreEqual('a_b_.txt', TAtlasIssuePreview.SafeFileName('a:b?.txt'));
-  Assert.AreEqual('bashrc', TAtlasIssuePreview.SafeFileName('.bashrc'));
-  Assert.AreEqual('anhang', TAtlasIssuePreview.SafeFileName(' .. '));
-  Assert.AreEqual(Integer(120), Integer(Length(TAtlasIssuePreview.SafeFileName(StringOfChar('x', 300)))));
+  Assert.AreEqual('log.txt', TAtlasAttachFile.SafeFileName('log.txt'));
+  Assert.AreEqual('boese.exe', TAtlasAttachFile.SafeFileName('..\..\Windows\boese.exe'));
+  Assert.AreEqual('passwd', TAtlasAttachFile.SafeFileName('../../etc/passwd'));
+  Assert.AreEqual('a_b_.txt', TAtlasAttachFile.SafeFileName('a:b?.txt'));
+  Assert.AreEqual('bashrc', TAtlasAttachFile.SafeFileName('.bashrc'));
+  Assert.AreEqual('anhang', TAtlasAttachFile.SafeFileName(' .. '));
+  Assert.AreEqual(Integer(120), Integer(Length(TAtlasAttachFile.SafeFileName(StringOfChar('x', 300)))));
 end;
 
 procedure TAtlasIssuePreviewTests.BrowseOnlyAllowedThroughShell;

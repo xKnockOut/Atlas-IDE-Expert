@@ -121,7 +121,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
-  Atlas.IDE.Tracker.Issues.Hosting.Attach,
+  Atlas.IDE.Tracker.Issues.IdeAttach,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Checklist;
 

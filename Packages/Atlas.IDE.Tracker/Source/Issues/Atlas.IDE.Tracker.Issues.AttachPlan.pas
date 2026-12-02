@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Tracker.Issues.AttachPlan;
 
-// Entscheidungen von „An Issue anhängen …“ (#1276) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.Hosting.Attach)
+// Entscheidungen von „An Issue anhängen …“ (#1276) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.IdeAttach)
 // ruft nur noch Dialog, Hintergrund-Thread, Zwischenablage und Browser:
 // - ob es etwas zu senden gibt;
 // - welche Meldung nach dem Senden erscheint (abgebrochen still, Fehler mit bzw. ohne hochgeladene Dateien,

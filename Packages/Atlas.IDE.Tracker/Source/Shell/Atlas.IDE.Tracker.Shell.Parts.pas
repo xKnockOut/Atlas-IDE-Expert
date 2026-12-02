@@ -83,7 +83,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Host,
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs;
+  Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
+  Atlas.IDE.Tracker.Issues.Hosting.AttachDialog;
 
 const
   // Zusatzfeld der Zeiterfassung im Statusfeld (#1267).
@@ -573,6 +574,7 @@ begin
   Result.Time := TAtlasTimeDialogs.Create;
   Result.Workflow := TAtlasWorkflowDialogs.Create;
   Result.Links := TAtlasLinkDialogs.Create;
+  Result.Attach := TAtlasAttachDialogs.Create;
 end;
 
 { TAtlasTrackerParts }

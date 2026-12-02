@@ -28,8 +28,8 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.Graphics,
-  Atlas.IDE.Tracker.Issues.Attach,
-  Atlas.IDE.Tracker.Issues.Hosting.Capture;
+  Atlas.IDE.Tracker.Issues.Hosting.Capture,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
   /// <summary>Was die Gruppe anbieten kann; die IDE-Schicht füllt es.</summary>
@@ -52,6 +52,10 @@ type
     /// <summary>Weitere Dateien, vorgewählt und gemeinsam abwählbar, etwa die eines Absturzfalls (#1355).
     /// </summary>
     Extra: TArray<TAtlasAttachFile>;
+    /// <summary>Vorgabe für „nur die letzten N Zeilen“.</summary>
+    LogLines: Integer;
+    /// <summary>Ende einer Protokolldatei lesen; nil = keine lesbar.</summary>
+    ReadLog: TAtlasAttachLogRead;
     class function Empty: TAtlasAttachSourcesInput; static;
   end;
 
@@ -151,6 +155,8 @@ const
   cGroupHeight = 248;
   /// <summary>Vorgabe für die größte Breite eines Bilds in Pixeln.</summary>
   cMaxImageWidth = 1920;
+  /// <summary>Vorgabe für „nur die letzten N Zeilen“ ohne Angabe der Steuerung.</summary>
+  cDefaultLogLines = 200;
   // Maße der Zeilen in der Gruppe bei 96 dpi.
   cFirstRow = 22;
   cCheckWidth = 300;
@@ -193,16 +199,18 @@ begin
   Result := Default(TAtlasAttachSourcesInput);
   Result.MaxImageWidth := cMaxImageWidth;
   Result.RaiseProgram := True;
+  Result.LogLines := cDefaultLogLines;
 end;
 
 /// <summary>Ende der Logdatei ALog als Anhang (ALines Zeilen, &lt;= 0 = alle); False, wenn sie fehlt oder nicht
 /// lesbar ist.</summary>
-function LogAttachment(const ALog: string; ALines: Integer; out AFile: TAtlasAttachFile): Boolean;
+function LogAttachment(const AInput: TAtlasAttachSourcesInput; const ALog: string; ALines: Integer;
+  out AFile: TAtlasAttachFile): Boolean;
 var
   mText: string;
 begin
   AFile := Default(TAtlasAttachFile);
-  Result := TAtlasAttachLog.ReadTail(ALog, ALines, TAtlasAttachLog.cMaxBytes, mText);
+  Result := Assigned(AInput.ReadLog) and AInput.ReadLog(ALog, ALines, mText);
   if not Result then
   begin
     Exit;
@@ -245,17 +253,18 @@ begin
   Result := ACache;
 end;
 
-function LogLineCount(const AParts: TAtlasAttachSourceParts): Integer;
+function LogLineCount(const AInput: TAtlasAttachSourcesInput; const AParts: TAtlasAttachSourceParts): Integer;
 begin
   Result := 0;
   if AParts.LogLines.Checked then
   begin
-    Result := StrToIntDef(AParts.LogCount.Text, TAtlasAttachLog.cDefaultLines);
+    Result := StrToIntDef(AParts.LogCount.Text, AInput.LogLines);
   end;
 end;
 
 /// <summary>Gewählte Logdatei anhängen; nicht lesbar (fehlt, gesperrt): nur der Hinweis, kein Dialog.</summary>
-procedure AddLog(const AParts: TAtlasAttachSourceParts; var AFiles: TAtlasAttachFiles);
+procedure AddLog(const AInput: TAtlasAttachSourcesInput; const AParts: TAtlasAttachSourceParts;
+  var AFiles: TAtlasAttachFiles);
 var
   mLog: string;
   mFile: TAtlasAttachFile;
@@ -266,7 +275,7 @@ begin
   begin
     Exit;
   end;
-  if LogAttachment(mLog, LogLineCount(AParts), mFile) then
+  if LogAttachment(AInput, mLog, LogLineCount(AInput, AParts), mFile) then
   begin
     AFiles := AFiles + [mFile];
   end
@@ -401,7 +410,7 @@ begin
   FParts.LogCount.Parent := AGroup;
   FParts.LogCount.NumbersOnly := True;
   TAtlasControlScaling.Place(FParts.LogCount, cCountLeft, ARow - cBoxRaise, cCountWidth, cBoxHeight);
-  FParts.LogCount.Text := IntToStr(TAtlasAttachLog.cDefaultLines);
+  FParts.LogCount.Text := IntToStr(FInput.LogLines);
   FParts.LogCount.OnChange := Changed;
   Inc(ARow, cRow);
   FParts.LogInfo := AddInfo(FDialog, AGroup, ARow);
@@ -558,7 +567,7 @@ end;
 procedure TAtlasAttachSources.Collect(var AFiles: TAtlasAttachFiles);
 begin
   AddImages(AFiles);
-  AddLog(FParts, AFiles);
+  AddLog(FInput, FParts, AFiles);
   AddNotes(AFiles);
 end;
 

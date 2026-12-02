@@ -24,8 +24,8 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.NewIssue,
-  Atlas.IDE.Tracker.Issues.Attach,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue;
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssue,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 { TAtlasIdeIssueCreation }
 

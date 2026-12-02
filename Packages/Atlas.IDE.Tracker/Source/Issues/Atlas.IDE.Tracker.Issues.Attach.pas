@@ -30,41 +30,12 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasAttachKind = (Screenshot, Form, LogFile, DebugNote, Exceptions);
 {$SCOPEDENUMS OFF}
-
-  TAtlasAttachFile = record
-    Kind: TAtlasAttachKind;
-    /// <summary>Dateiname beim Tracker, z. B. "bildschirmfoto.png".</summary>
-    Name: string;
-    /// <summary>Überschrift im Kommentar und Zeile im Dialog, z. B. "app.log (letzte 200 Zeilen)"; '' = Name.
-    /// </summary>
-    Caption: string;
-    MimeType: string;
-    Data: TBytes;
-    /// <summary>Bild (PNG) aus AData.</summary>
-    class function CreateImage(AKind: TAtlasAttachKind; const AName: string; const AData: TBytes): TAtlasAttachFile;
-      static;
-    /// <summary>Text als UTF-8; MIME-Typ nach der Endung (.md = text/markdown, sonst text/plain).</summary>
-    class function CreateText(AKind: TAtlasAttachKind; const AName, AText: string): TAtlasAttachFile; static;
-    function Size: Int64;
-    function IsImage: Boolean;
-    function IsMarkdown: Boolean;
-    function Text: string;
-    function DisplayName: string;
-    /// <summary>Gleiche Namen (ohne Groß/klein) bekommen -2, -3 … vor der Endung; unzulässige Zeichen werden „_“.
-    /// </summary>
-    class function UniqueNames(const AFiles: TArray<TAtlasAttachFile>): TArray<TAtlasAttachFile>; static;
-    /// <summary>Name wie TAtlasIssuePreview.SafeFileName, dazu ohne Klammern und Leerzeichen (Markdown-Verweise).
-    /// </summary>
-    class function SafeName(const AName: string): string; static;
-  end;
-
-  TAtlasAttachFiles = TArray<TAtlasAttachFile>;
 
   TAtlasAttachMultipart = record
   public const
@@ -100,17 +71,6 @@ type
     /// <summary>Einträge aus issues.attach.logFiles (getrennt durch „;“ oder Zeilenumbruch): eingesetzt, relativ
     /// zum Projektordner, mit * und ? die neueste passende Datei; nur vorhandene Dateien, ohne Doppelte.</summary>
     class function Candidates(const AList, AProjectFile: string): TArray<string>; static;
-  end;
-
-  TAtlasAttachImage = record
-  public const
-    cMinWidth = 320;
-    cMaxWidth = 7680;
-  public
-    /// <summary>Breite höchstens AMaxWidth (auf MinWidth..MaxWidth begrenzt), Seitenverhältnis bleibt. True, wenn
-    /// verkleinert werden muss.</summary>
-    class function ScaledSize(AWidth, AHeight, AMaxWidth: Integer; out ANewWidth, ANewHeight: Integer): Boolean;
-      static;
   end;
 
   TAtlasAttachComment = record
@@ -182,7 +142,7 @@ type
       ATimeoutMs: Integer; out AResponse: TAtlasCiResponse): Boolean; static;
   end;
 
-  TAtlasAttachTemp = class
+  TAtlasAttachTemp = class(TInterfacedObject, IAtlasAttachTemp)
   public const
     /// <summary>Ordner älter als so viele Stunden gelten als Rest eines abgestürzten Laufs.</summary>
     cStaleHours = 24;
@@ -234,118 +194,6 @@ const
   cTextBlockOverhead = 32;
   /// <summary>Rücklage je Text beim Kürzen (Rahmen und Kürzungszeichen „…“).</summary>
   cTextBudgetReserve = 64;
-
-{ TAtlasAttachFile }
-
-class function TAtlasAttachFile.CreateImage(AKind: TAtlasAttachKind; const AName: string;
-  const AData: TBytes): TAtlasAttachFile;
-begin
-  Result := Default(TAtlasAttachFile);
-  Result.Kind := AKind;
-  Result.Name := SafeName(AName);
-  Result.MimeType := 'image/png';
-  Result.Data := AData;
-end;
-
-class function TAtlasAttachFile.CreateText(AKind: TAtlasAttachKind; const AName, AText: string): TAtlasAttachFile;
-const
-  cMarkdownType = 'text/markdown; charset=utf-8';
-  cTextType = 'text/plain; charset=utf-8';
-begin
-  Result := Default(TAtlasAttachFile);
-  Result.Kind := AKind;
-  Result.Name := SafeName(AName);
-  if SameText(ExtractFileExt(Result.Name), '.md') then
-  begin
-    Result.MimeType := cMarkdownType;
-  end
-  else
-  begin
-    Result.MimeType := cTextType;
-  end;
-  Result.Data := TEncoding.UTF8.GetBytes(AText);
-end;
-
-function TAtlasAttachFile.Size: Int64;
-begin
-  Result := Length(Data);
-end;
-
-function TAtlasAttachFile.IsImage: Boolean;
-begin
-  Result := MimeType.StartsWith('image/', True);
-end;
-
-function TAtlasAttachFile.IsMarkdown: Boolean;
-begin
-  Result := MimeType.StartsWith('text/markdown', True);
-end;
-
-function TAtlasAttachFile.Text: string;
-begin
-  Result := '';
-  if not IsImage then
-  begin
-    Result := TEncoding.UTF8.GetString(Data);
-  end;
-end;
-
-function TAtlasAttachFile.DisplayName: string;
-begin
-  Result := Caption;
-  if Result = '' then
-  begin
-    Result := Name;
-  end;
-end;
-
-class function TAtlasAttachFile.UniqueNames(const AFiles: TArray<TAtlasAttachFile>): TArray<TAtlasAttachFile>;
-var
-  mIndex, mNumber: Integer;
-  mSeen: TDictionary<string, Boolean>;
-  mBase, mExt, mName: string;
-begin
-  Result := Copy(AFiles);
-  mSeen := TDictionary<string, Boolean>.Create;
-  try
-    for mIndex := 0 to High(Result) do
-    begin
-      mName := SafeName(Result[mIndex].Name);
-      mExt := ExtractFileExt(mName);
-      mBase := Copy(mName, 1, Length(mName) - Length(mExt));
-      mNumber := 1;
-      while mSeen.ContainsKey(LowerCase(mName)) do
-      begin
-        Inc(mNumber);
-        mName := mBase + '-' + IntToStr(mNumber) + mExt;
-      end;
-      mSeen.Add(LowerCase(mName), True);
-      Result[mIndex].Name := mName;
-    end;
-  finally
-    mSeen.Free;
-  end;
-end;
-
-class function TAtlasAttachFile.SafeName(const AName: string): string;
-var
-  mIndex: Integer;
-begin
-  // Regeln für Dateinamen wie beim Laden von Anhängen (#1264) …
-  Result := TAtlasIssuePreview.SafeFileName(AName);
-  // … dazu Zeichen, die einen Markdown-Verweis ![](Name) beenden; Leerzeichen trennen dort die Adresse vom Titel.
-  for mIndex := 1 to Length(Result) do
-  begin
-    if CharInSet(Result[mIndex], ['(', ')', '[', ']']) then
-    begin
-      Result[mIndex] := '_';
-    end
-    else if Result[mIndex] = ' ' then
-    begin
-      Result[mIndex] := '-';
-    end;
-  end;
-end;
 
 { TAtlasAttachMultipart }
 
@@ -630,37 +478,6 @@ begin
     end;
   finally
     mSeen.Free;
-  end;
-end;
-
-{ TAtlasAttachImage }
-
-class function TAtlasAttachImage.ScaledSize(AWidth, AHeight, AMaxWidth: Integer; out ANewWidth,
-  ANewHeight: Integer): Boolean;
-var
-  mMax: Integer;
-begin
-  ANewWidth := AWidth;
-  ANewHeight := AHeight;
-  mMax := AMaxWidth;
-  if mMax < cMinWidth then
-  begin
-    mMax := cMinWidth;
-  end;
-  if mMax > cMaxWidth then
-  begin
-    mMax := cMaxWidth;
-  end;
-  Result := (AWidth > mMax) and (AHeight > 0);
-  if not Result then
-  begin
-    Exit;
-  end;
-  ANewWidth := mMax;
-  ANewHeight := Round(Int64(AHeight) * mMax / AWidth);
-  if ANewHeight < 1 then
-  begin
-    ANewHeight := 1;
   end;
 end;
 

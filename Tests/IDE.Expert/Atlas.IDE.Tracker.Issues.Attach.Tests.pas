@@ -88,7 +88,8 @@ uses
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.Tests.TempFolder,
-  Atlas.Core.Tracker.TestSupport;
+  Atlas.Core.Tracker.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
   /// <summary>Transport mit festen Antworten auf POST; merkt sich Adressen, Inhaltstypen und Rümpfe.</summary>

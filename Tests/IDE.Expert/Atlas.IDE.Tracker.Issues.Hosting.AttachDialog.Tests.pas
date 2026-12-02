@@ -56,7 +56,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Capture,
   Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
   Atlas.IDE.Tracker.Issues.Files,
-  Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
+  Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 function Input: TAtlasAttachDialogInput;
 begin
@@ -119,7 +120,7 @@ end;
 
 procedure TAtlasAttachDialogTests.SourcesWithoutDataAreDisabled;
 var
-  mTemp: TAtlasAttachTemp;
+  mTemp: IAtlasAttachTemp;
   mDialog: TAtlasAttachDialog;
 begin
   mTemp := TAtlasAttachTemp.Create(FDir);
@@ -145,14 +146,14 @@ begin
       mDialog.Free;
     end;
   finally
-    mTemp.Free;
+    mTemp := nil;
   end;
 end;
 
 procedure TAtlasAttachDialogTests.DebugNoteAndExceptionsAreListed;
 var
   mInput: TAtlasAttachDialogInput;
-  mTemp: TAtlasAttachTemp;
+  mTemp: IAtlasAttachTemp;
   mDialog: TAtlasAttachDialog;
   mFiles: TAtlasAttachFiles;
 begin
@@ -191,7 +192,7 @@ begin
       mDialog.Free;
     end;
   finally
-    mTemp.Free;
+    mTemp := nil;
   end;
   mFiles := nil;
 end;
@@ -199,7 +200,7 @@ end;
 procedure TAtlasAttachDialogTests.ImagesScaledWithUniqueNames;
 var
   mInput: TAtlasAttachDialogInput;
-  mTemp: TAtlasAttachTemp;
+  mTemp: IAtlasAttachTemp;
   mDialog: TAtlasAttachDialog;
   mForm, mShot: TBitmap;
   mFiles: TAtlasAttachFiles;
@@ -232,7 +233,7 @@ begin
       mDialog.Free;
     end;
   finally
-    mTemp.Free;
+    mTemp := nil;
     mForm.Free;
     mShot.Free;
   end;
@@ -242,7 +243,7 @@ end;
 procedure TAtlasAttachDialogTests.LogFileLastLines;
 var
   mInput: TAtlasAttachDialogInput;
-  mTemp: TAtlasAttachTemp;
+  mTemp: IAtlasAttachTemp;
   mDialog: TAtlasAttachDialog;
   mLines: TStringList;
   mLog: string;
@@ -285,7 +286,7 @@ begin
       mDialog.Free;
     end;
   finally
-    mTemp.Free;
+    mTemp := nil;
   end;
   mFiles := nil;
 end;
@@ -293,7 +294,7 @@ end;
 procedure TAtlasAttachDialogTests.MissingLogShowsHint;
 var
   mInput: TAtlasAttachDialogInput;
-  mTemp: TAtlasAttachTemp;
+  mTemp: IAtlasAttachTemp;
   mDialog: TAtlasAttachDialog;
 begin
   mInput := Input;
@@ -310,13 +311,13 @@ begin
       mDialog.Free;
     end;
   finally
-    mTemp.Free;
+    mTemp := nil;
   end;
 end;
 
 procedure TAtlasAttachDialogTests.SendNeedsKeyAndContent;
 var
-  mTemp: TAtlasAttachTemp;
+  mTemp: IAtlasAttachTemp;
   mDialog: TAtlasAttachDialog;
   mInput: TAtlasAttachDialogInput;
 begin
@@ -347,13 +348,13 @@ begin
       mDialog.Free;
     end;
   finally
-    mTemp.Free;
+    mTemp := nil;
   end;
 end;
 
 procedure TAtlasAttachDialogTests.TextSetsCheck;
 var
-  mTemp: TAtlasAttachTemp;
+  mTemp: IAtlasAttachTemp;
   mDialog: TAtlasAttachDialog;
   mLog: string;
 begin
@@ -378,7 +379,7 @@ begin
       mDialog.Free;
     end;
   finally
-    mTemp.Free;
+    mTemp := nil;
   end;
   mLog := '';
 end;

@@ -11,9 +11,9 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.IssuesContext,
-  Atlas.IDE.Tracker.Issues.IssuesServices;
+  Atlas.IDE.Tracker.Issues.IssuesServices,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
   TAtlasIdeIssueCommands = class
@@ -72,11 +72,12 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.IDE.Tracker.Issues.Hosting.IssuePreview,
-  Atlas.IDE.Tracker.Issues.Hosting.Attach,
+  Atlas.IDE.Tracker.Issues.IdeAttach,
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Keys;
+  Atlas.IDE.Tracker.Issues.Contract.Keys,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasIdeIssueCommands }
 
@@ -136,7 +137,7 @@ begin
       mProvider := FContext.ActiveTarget(mTarget);
       if mProvider = nil then
       begin
-        FContext.Messages.Say(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewNoTracker));
+        FContext.Messages.Say(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewNoTracker));
         Exit;
       end;
       mInput := '';
@@ -287,7 +288,7 @@ begin
       mProvider := FContext.ActiveTarget(mTarget);
       if mProvider = nil then
       begin
-        FContext.Messages.Say(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewNoTracker));
+        FContext.Messages.Say(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewNoTracker));
         Exit;
       end;
       // Das aktuelle Issue vorwählen, wenn es zum selben Tracker gehört.

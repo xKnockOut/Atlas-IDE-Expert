@@ -50,7 +50,8 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  System.Win.ComObj;
+  System.Win.ComObj,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 const
   /// <summary>Anhänge laden länger als eine Abfrage: das Zeitlimit der Vorschau mal diesen Faktor.</summary>
@@ -332,8 +333,8 @@ begin
     mFolder := TPath.Combine(TPath.Combine(TPath.Combine(TPath.GetTempPath, 'Atlas'), 'issues'),
       TAtlasTrackerIssueCache.SafeName(FContext.Current.Key));
     StartAttachment(Self, mDownload, mUrl,
-      TPath.Combine(mFolder, TAtlasIssuePreview.SafeFileName(AAttachment.Name)),
-      TAtlasIssuePreview.SafeFileName(AAttachment.Name));
+      TPath.Combine(mFolder, TAtlasAttachFile.SafeFileName(AAttachment.Name)),
+      TAtlasAttachFile.SafeFileName(AAttachment.Name));
   end;
 end;
 

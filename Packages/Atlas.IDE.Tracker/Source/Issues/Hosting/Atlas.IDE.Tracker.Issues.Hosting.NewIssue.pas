@@ -39,8 +39,8 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.NewIssue,
-  Atlas.IDE.Tracker.Issues.Attach,
-  Atlas.IDE.Tracker.Issues.IdeMyIssues;
+  Atlas.IDE.Tracker.Issues.IdeMyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
   TAtlasIdeNewIssue = class

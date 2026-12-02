@@ -98,7 +98,8 @@ uses
   Atlas.IDE.Tracker.Issues.FlowMap,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
-  Atlas.IDE.Tracker.Issues.Contract.Flow;
+  Atlas.IDE.Tracker.Issues.Contract.Flow,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
   TAtlasYouTrackTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,

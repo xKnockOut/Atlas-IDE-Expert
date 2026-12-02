@@ -9,7 +9,7 @@
 //   Wird erst mit „Senden“ übertragen:  Name | Größe
 //                                                  [Senden] [Abbrechen]
 // - Die Liste zeigt genau die Dateien, die gesendet werden; sie liegen
-//   zugleich im Ordner des Laufs (TAtlasAttachTemp), Doppelklick öffnet eine
+//   zugleich im Ordner des Laufs (IAtlasAttachTemp), Doppelklick öffnet eine
 //   zur Kontrolle. Gesendet wird nichts im Dialog: Die IDE-Schicht liest nach
 //   „Senden“ Key, Files, Comment und WithComment.
 // - Text im Kommentar setzt den Haken davor.
@@ -23,9 +23,9 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Hosting.AttachSources,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
   /// <summary>Was der Dialog anbieten kann; die IDE-Schicht füllt es.</summary>
@@ -42,6 +42,8 @@ type
     KeyOf: TFunc<string, string>;
     /// <summary>Was die Gruppe „Was anhängen?“ anbietet.</summary>
     Sources: TAtlasAttachSourcesInput;
+    /// <summary>Datei mit dem zugeordneten Programm öffnen; nil = nichts.</summary>
+    OpenFile: TProc<string>;
     class function Empty: TAtlasAttachDialogInput; static;
   end;
 
@@ -61,7 +63,7 @@ type
     cDialogWidth = 680;
   private
     FInput: TAtlasAttachDialogInput;
-    FTemp: TAtlasAttachTemp;
+    FTemp: IAtlasAttachTemp;
     FSources: TAtlasAttachSources;
     FFiles: TAtlasAttachFiles;
     FPaths: TArray<string>;
@@ -94,7 +96,7 @@ type
   public
     /// <summary>ATemp: Ordner dieses Laufs (bleibt beim Aufrufer, der ihn nach Senden oder Abbrechen leert).
     /// </summary>
-    constructor CreateFor(AOwner: TComponent; const AInput: TAtlasAttachDialogInput; ATemp: TAtlasAttachTemp);
+    constructor CreateFor(AOwner: TComponent; const AInput: TAtlasAttachDialogInput; const ATemp: IAtlasAttachTemp);
     destructor Destroy; override;
     /// <summary>Gewählte Kennung; '' = ungültig.</summary>
     function Key: string;
@@ -112,16 +114,29 @@ type
     property Sources: TAtlasAttachSources read FSources;
   end;
 
+  /// <summary>„An Issue anhängen“ als Fenster (IAtlasAttachDialogs); die Quellen der IDE sammelt es selbst.
+  /// </summary>
+  TAtlasAttachDialogs = class(TInterfacedObject, IAtlasAttachDialogs)
+  public
+    function LaunchProject: string;
+    function Ask(const AAsk: TAtlasAttachAsk; out AAnswer: TAtlasAttachAnswer): Boolean;
+    function CopyImages(const AImages: TAtlasAttachFiles; AGap: Integer): Integer;
+  end;
+
 implementation
 
 uses
   System.UITypes,
   Vcl.ExtCtrls,
-  Atlas.IDE.Tracker.Issues.Files,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Vcl.Graphics,
+  Vcl.Clipbrd,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.Vcl.Theme.Scaling;
+  Atlas.Vcl.Theme.Scaling,
+  Atlas.IDE.Tracker.Issues.Hosting.Capture,
+  Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources;
 
 const
   // Maße bei 96 dpi.
@@ -158,7 +173,7 @@ end;
 { TAtlasAttachDialog }
 
 constructor TAtlasAttachDialog.CreateFor(AOwner: TComponent; const AInput: TAtlasAttachDialogInput;
-  ATemp: TAtlasAttachTemp);
+  const ATemp: IAtlasAttachTemp);
 begin
   inherited CreateDialog(AOwner, '', 0);
   FInput := AInput;
@@ -376,9 +391,9 @@ begin
     Exit;
   end;
   mIndex := FParts.List.Selected.Index;
-  if (mIndex >= 0) and (mIndex < Length(FPaths)) and (FPaths[mIndex] <> '') then
+  if (mIndex >= 0) and (mIndex < Length(FPaths)) and (FPaths[mIndex] <> '') and Assigned(FInput.OpenFile) then
   begin
-    TAtlasTrackerFiles.Shell.Open(FPaths[mIndex]);
+    FInput.OpenFile(FPaths[mIndex]);
   end;
 end;
 
@@ -391,7 +406,7 @@ begin
 end;
 
 /// <summary>Der Ordner des Laufs enthält genau die Dateien von AFiles; Ergebnis: ihre Pfade.</summary>
-function WriteTemp(ATemp: TAtlasAttachTemp; const AFiles: TAtlasAttachFiles): TArray<string>;
+function WriteTemp(const ATemp: IAtlasAttachTemp; const AFiles: TAtlasAttachFiles): TArray<string>;
 var
   mFile: TAtlasAttachFile;
 begin
@@ -497,6 +512,106 @@ end;
 class function TAtlasAttachDialog.SizeText(ABytes: Int64): string;
 begin
   Result := FormatFloat('#,##0.0', ABytes / cBytesPerKilobyte, FormatSettings) + ' KB';
+end;
+
+{ TAtlasAttachDialogs }
+
+function TAtlasAttachDialogs.LaunchProject: string;
+begin
+  Result := TAtlasIdeAttachSources.LaunchProject;
+end;
+
+/// <summary>Eingaben des Dialogs aus AAsk und den Quellen der IDE: Prozess, Debug-Notiz, Exceptions und Bild des
+/// Formulars (ohne es weiter; der Rest des Dialogs bleibt nutzbar).</summary>
+function DialogInput(const AAsk: TAtlasAttachAsk): TAtlasAttachDialogInput;
+begin
+  Result := TAtlasAttachDialogInput.Empty;
+  Result.Tracker := AAsk.Tracker;
+  Result.CanUpload := AAsk.CanUpload;
+  Result.Issues := AAsk.Issues;
+  Result.Key := AAsk.Key;
+  Result.KeyOf := AAsk.KeyOf;
+  Result.OpenFile := AAsk.OpenFile;
+  Result.Sources.LogFiles := AAsk.LogFiles;
+  Result.Sources.LogLines := AAsk.LogLines;
+  Result.Sources.ReadLog := AAsk.ReadLog;
+  Result.Sources.MaxImageWidth := AAsk.MaxImageWidth;
+  Result.Sources.RaiseProgram := AAsk.RaiseProgram;
+  Result.Sources.Extra := AAsk.Extra;
+  Result.Sources.ProcessId := TAtlasIdeAttachSources.ProcessId;
+  TAtlasIdeAttachSources.DebugNote(Result.Sources.DebugNote, Result.Sources.DebugNoteName);
+  Result.Sources.ExceptionsText := TAtlasIdeAttachSources.ExceptionsText(Result.Sources.ExceptionCount);
+  try
+    Result.Sources.FormImage := TAtlasIdeAttachSources.DesignerImage(Result.Sources.FormName);
+  except
+    on E: Exception do
+    begin
+      Result.Sources.FormImage := nil;
+      TAtlasGuard.Report(TAtlasFeature.Tracker, E);
+    end;
+  end;
+end;
+
+function TAtlasAttachDialogs.Ask(const AAsk: TAtlasAttachAsk; out AAnswer: TAtlasAttachAnswer): Boolean;
+var
+  mInput: TAtlasAttachDialogInput;
+  mDialog: TAtlasAttachDialog;
+begin
+  AAnswer := Default(TAtlasAttachAnswer);
+  mInput := DialogInput(AAsk);
+  try
+    mDialog := TAtlasAttachDialog.CreateFor(nil, mInput, AAsk.Temp);
+  finally
+    // Der Dialog hat eine Kopie des Formularbilds.
+    mInput.Sources.FormImage.Free;
+    mInput.Sources.FormImage := nil;
+  end;
+  try
+    Result := mDialog.ShowModal = mrOk;
+    if Result then
+    begin
+      AAnswer.Key := mDialog.Key;
+      AAnswer.Files := mDialog.Files;
+      AAnswer.Comment := mDialog.CommentText;
+      AAnswer.WithComment := mDialog.WithComment;
+    end;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+function TAtlasAttachDialogs.CopyImages(const AImages: TAtlasAttachFiles; AGap: Integer): Integer;
+var
+  mBitmaps: TArray<TBitmap>;
+  mBitmap, mStacked: TBitmap;
+  mImage: TAtlasAttachFile;
+begin
+  mBitmaps := nil;
+  try
+    for mImage in AImages do
+    begin
+      mBitmap := TAtlasAttachImages.FromPng(mImage.Data);
+      if mBitmap <> nil then
+      begin
+        mBitmaps := mBitmaps + [mBitmap];
+      end;
+    end;
+    mStacked := TAtlasAttachImages.Stacked(mBitmaps, AGap);
+    try
+      if mStacked <> nil then
+      begin
+        Clipboard.Assign(mStacked);
+      end;
+    finally
+      mStacked.Free;
+    end;
+    Result := Length(mBitmaps);
+  finally
+    for mBitmap in mBitmaps do
+    begin
+      mBitmap.Free;
+    end;
+  end;
 end;
 
 end.

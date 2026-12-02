@@ -12,7 +12,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.IDE.Tracker.Issues.Contract.Links;
+  Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
   /// <summary>Fenster des Trackers; nil = keins.</summary>
@@ -30,6 +31,8 @@ type
     Workflow: IAtlasWorkflowDialogs;
     /// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint; nil = still (Abbrechen).</summary>
     Links: IAtlasLinkDialogs;
+    /// <summary>Dialog „An Issue anhängen …“ und Zwischenablage; nil = still (Abbrechen, nichts kopiert).</summary>
+    Attach: IAtlasAttachDialogs;
   end;
 
   TAtlasTrackerViews = class
@@ -57,6 +60,8 @@ type
     /// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint; ohne Fenster die stille Fassung (nie nil).
     /// </summary>
     class function Links: IAtlasLinkDialogs; static;
+    /// <summary>Dialog „An Issue anhängen …“; ohne Fenster die stille Fassung (nie nil).</summary>
+    class function Attach: IAtlasAttachDialogs; static;
   end;
 
 implementation
@@ -116,6 +121,32 @@ type
     function AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
       out ADontAsk: Boolean): TAtlasSprintAnswer;
   end;
+
+  /// <summary>Ohne Fenster: kein Projekt, Dialog abgebrochen, nichts kopiert.</summary>
+  TSilentAttach = class(TInterfacedObject, IAtlasAttachDialogs)
+  public
+    function LaunchProject: string;
+    function Ask(const AAsk: TAtlasAttachAsk; out AAnswer: TAtlasAttachAnswer): Boolean;
+    function CopyImages(const AImages: TAtlasAttachFiles; AGap: Integer): Integer;
+  end;
+
+{ TSilentAttach }
+
+function TSilentAttach.LaunchProject: string;
+begin
+  Result := '';
+end;
+
+function TSilentAttach.Ask(const AAsk: TAtlasAttachAsk; out AAnswer: TAtlasAttachAnswer): Boolean;
+begin
+  AAnswer := Default(TAtlasAttachAnswer);
+  Result := False;
+end;
+
+function TSilentAttach.CopyImages(const AImages: TAtlasAttachFiles; AGap: Integer): Integer;
+begin
+  Result := 0;
+end;
 
 { TSilentLinks }
 
@@ -314,6 +345,15 @@ begin
   if Result = nil then
   begin
     Result := TSilentLinks.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.Attach: IAtlasAttachDialogs;
+begin
+  Result := FWindows.Attach;
+  if Result = nil then
+  begin
+    Result := TSilentAttach.Create;
   end;
 end;
 

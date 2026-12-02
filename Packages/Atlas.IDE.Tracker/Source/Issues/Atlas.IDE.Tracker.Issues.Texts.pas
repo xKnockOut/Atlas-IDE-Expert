@@ -36,13 +36,16 @@ type
 
   TAtlasIssueMessageId = (IssuePreviewStale, IssuePreviewStaleOffline, IssueLinkWorking, IssueSubtaskCreated,
     IssueSubtaskNotLinked, IssueSubtaskFailed, IssueLinkAdded, IssueLinkFailed, IssuePreviewErrorToken,
-    IssuePreviewErrorNetwork, IssuePreviewErrorTimeout, IssuePreviewErrorInvalid);
+    IssuePreviewErrorNetwork, IssuePreviewErrorTimeout, IssuePreviewErrorInvalid, IssuePreviewNoTracker, IssueFetchNotFound,
+    IssueFetchConfig);
 
   TAtlasIssueMessages = class
   public
     class function Text(AId: TAtlasIssueMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasIssueMessageId; const AArgs: array of const): string; static;
+    /// <summary>Grund, warum AKey nicht geladen werden konnte.</summary>
+    class function FetchError(AError: TAtlasCiFetchError; const AKey: string): string; static;
   end;
 
   TAtlasWorkflowMessageId = (TrackerWriteNotConfigured, TrackerStartSynced, TrackerStartFailed, TrackerEndSent,
@@ -151,6 +154,16 @@ type
     class function LinkError(AError: TAtlasCiFetchError): string; static;
   end;
 
+  TAtlasAttachMessageId = (AttachCommentFailed, AttachFailed, AttachDoneComment, AttachDone, AttachCommented,
+    AttachPasteHint, AttachBusy, AttachSending);
+
+  TAtlasAttachMessages = class
+  public
+    class function Text(AId: TAtlasAttachMessageId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasAttachMessageId; const AArgs: array of const): string; static;
+  end;
+
 implementation
 
 uses
@@ -234,7 +247,10 @@ const
      'Kein Zugang zum Tracker oder Token abgelehnt.',
      'Tracker nicht erreichbar.',
      'Keine Antwort innerhalb von 10 s.',
-     'Unerwartete Antwort des Trackers.'),
+     'Unerwartete Antwort des Trackers.',
+     'Für das aktive Projekt ist kein Issue-Tracker eingetragen (.atlas, Abschnitt tracker).',
+     'Issue %s nicht gefunden.',
+     'Kein Issue-Tracker eingetragen.'),
     ('As of %s',
      'As of %s · %s',
      'Sending to the tracker…',
@@ -246,7 +262,10 @@ const
      'No access to the tracker or token rejected.',
      'Tracker unreachable.',
      'No answer within 10 s.',
-     'Unexpected answer from the tracker.'));
+     'Unexpected answer from the tracker.',
+     'No issue tracker is set for the active project (.atlas, section tracker).',
+     'Issue %s not found.',
+     'No issue tracker set.'));
 
 { TAtlasIssueMessages }
 
@@ -258,6 +277,24 @@ end;
 class function TAtlasIssueMessages.Fmt(AId: TAtlasIssueMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cIssueMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasIssueMessages.FetchError(AError: TAtlasCiFetchError; const AKey: string): string;
+begin
+  case AError of
+    TAtlasCiFetchError.Unauthorized:
+      Result := Text(TAtlasIssueMessageId.IssuePreviewErrorToken);
+    TAtlasCiFetchError.NotFound:
+      Result := Fmt(TAtlasIssueMessageId.IssueFetchNotFound, [AKey]);
+    TAtlasCiFetchError.Timeout:
+      Result := Text(TAtlasIssueMessageId.IssuePreviewErrorTimeout);
+    TAtlasCiFetchError.NotConfigured, TAtlasCiFetchError.UnknownProvider:
+      Result := Text(TAtlasIssueMessageId.IssueFetchConfig);
+    TAtlasCiFetchError.Invalid, TAtlasCiFetchError.Server:
+      Result := Text(TAtlasIssueMessageId.IssuePreviewErrorInvalid);
+  else
+    Result := Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork);
+  end;
 end;
 
 const
@@ -903,6 +940,37 @@ begin
   else
     Result := Text(TAtlasGitHubMessageId.LinkErrorUnreachable);
   end;
+end;
+
+const
+  cAttachMessages: array[TAtlasLanguage, TAtlasAttachMessageId] of string = (
+    ('Dateien an %s angehängt, der Kommentar fehlgeschlagen: %s',
+     'Anhängen an %s fehlgeschlagen: %s',
+     'An %s angehängt: %d Dateien und ein Kommentar.',
+     'An %s angehängt: %d Dateien.',
+     'Kommentar an %s geschrieben.',
+     'In GitHub mit Strg+V einfügen: %d Bild(er) liegen in der Zwischenablage. Der Browser öffnet %s.',
+     'Das Anhängen läuft noch.',
+     'Anhänge an %s werden gesendet …'),
+    ('Files attached to %s, the comment failed: %s',
+     'Attaching to %s failed: %s',
+     'Attached to %s: %d files and a comment.',
+     'Attached to %s: %d files.',
+     'Comment written to %s.',
+     'Paste in GitHub with Ctrl+V: %d image(s) are on the clipboard. The browser opens %s.',
+     'Attaching is still running.',
+     'Sending attachments to %s …'));
+
+{ TAtlasAttachMessages }
+
+class function TAtlasAttachMessages.Text(AId: TAtlasAttachMessageId): string;
+begin
+  Result := cAttachMessages[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasAttachMessages.Fmt(AId: TAtlasAttachMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cAttachMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.

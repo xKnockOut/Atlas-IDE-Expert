@@ -1430,6 +1430,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Prompts in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Prompts.pas',
   Atlas.IDE.Tracker.Issues.Contract.Time in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Time.pas',
   Atlas.IDE.Tracker.Issues.Contract.Host in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Host.pas',
+  Atlas.IDE.Tracker.Issues.Contract.Attach in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Attach.pas',
   Atlas.IDE.Tracker.Issues.Contract.Keys in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Keys.pas',
   Atlas.IDE.Tracker.Issues.Contract.Links in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Links.pas',
   Atlas.IDE.Tracker.Issues.Contract.Paths in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Paths.pas',

@@ -133,8 +133,6 @@ type
       ASucceeded: Boolean): TAtlasIssueLoadStep; static;
     /// <summary>ALink öffnen; APreview: die Vorschau läuft und ist eingeschaltet.</summary>
     class function LinkOpen(const ALink: TAtlasTrackerLink; APreview: Boolean): TAtlasIssueLinkOpen; static;
-    /// <summary>Dateiname für einen Anhang (ohne Pfadteile und verbotene Zeichen).</summary>
-    class function SafeFileName(const AName: string): string; static;
   end;
 
 implementation
@@ -151,8 +149,6 @@ const
   cMaxAgeDays = 31;
   cDaysPerMonth = 30;
   cDaysPerYear = 365;
-  /// <summary>Höchstlänge des Dateinamens eines Anhangs.</summary>
-  cMaxFileNameLength = 120;
 
 { TAtlasIssueHistoryEntry }
 
@@ -462,35 +458,6 @@ begin
   else
     Result := TAtlasIssueFix.None;
   end;
-end;
-
-class function TAtlasIssuePreview.SafeFileName(const AName: string): string;
-var
-  mIndex: Integer;
-begin
-  // Letzter Teil nach / bzw. \, unabhängig vom Trennzeichen des Systems.
-  Result := Trim(AName);
-  Result := Copy(Result, LastDelimiter('/\', Result) + 1, MaxInt);
-  for mIndex := 1 to Length(Result) do
-  begin
-    if CharInSet(Result[mIndex], ['<', '>', ':', '"', '|', '?', '*']) or (Result[mIndex] < ' ') then
-    begin
-      Result[mIndex] := '_';
-    end;
-  end;
-  while (Result <> '') and CharInSet(Result[Length(Result)], ['.', ' ']) do
-  begin
-    Delete(Result, Length(Result), 1);
-  end;
-  while (Result <> '') and (Result[1] = '.') do
-  begin
-    Delete(Result, 1, 1);
-  end;
-  if Result = '' then
-  begin
-    Result := 'anhang';
-  end;
-  Result := Copy(Result, 1, cMaxFileNameLength);
 end;
 
 end.
