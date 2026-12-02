@@ -32,11 +32,11 @@ uses
   Vcl.Controls,
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.WhyHere,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.Forecast,
   Atlas.IDE.Debugger.Debug.ValueRequest,
-  Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter;
+  Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter,
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -58,7 +58,7 @@ type
   private
     FSession: TAtlasWhyHereSessionFunc;
     FRun: TAtlasWhyHereRunner;
-    FWhy: TAtlasWhyHere;
+    FWhy: IAtlasWhyHere;
     FForecast: TAtlasIdeDebugForecast;
     FValues: TAtlasIdeDebugValueRequest;
     FEvents: TEvents;
@@ -109,8 +109,6 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.Forecast,
-  Atlas.IDE.Debugger.Debug.WhyHereFlow,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
@@ -162,7 +160,7 @@ begin
   FSession := ASession;
   FRun := ARun;
   FIndex := -1;
-  FWhy := TAtlasWhyHere.Create;
+  FWhy := TAtlasDebugWhyHereSlot.Get.NewWhyHere();
   FForecast := TAtlasIdeDebugForecast.Create;
   FValues := TAtlasIdeDebugValueRequest.Create(cDeferredTimeoutMs);
   FHits := TDictionary<Integer, TRect>.Create;
@@ -194,7 +192,7 @@ begin
   end;
   FEventsRef := nil;
   FreeAndNil(FValues);
-  FreeAndNil(FWhy);
+  FWhy := nil;
   FreeAndNil(FForecast);
   FreeAndNil(FHits);
   FreeAndNil(FStyle);
@@ -308,7 +306,7 @@ begin
   end
   else
   begin
-    mStarted := TAtlasSettings.Current.DebugWhyHere and TAtlasWhyHere.ReadAnswerText(AAnswer, mBlocks) and
+    mStarted := TAtlasSettings.Current.DebugWhyHere and TAtlasDebugWhyHereSlot.Get.WhyHereReadAnswerText(AAnswer, mBlocks) and
       (Length(mBlocks) > 0);
     if mStarted then
     begin
@@ -406,11 +404,11 @@ begin
   mAsked := False;
   if TAtlasSettings.Current.DebugWhyHere then
   begin
-    mAsked := FRun(TAtlasWhyHere.cCommand, TAtlasWhyHere.Arguments(mUri, FLine,
+    mAsked := FRun(cAtlasWhyHereCommand, TAtlasDebugWhyHereSlot.Get.WhyHereArguments(mUri, FLine,
       TAtlasSettings.Current.DebugWhyHereDepth), cRequestTimeoutMs, AnswerTo(mRequest, False));
   end;
   // Vorhersage (#2169): eigene Anfrage im selben Halt.
-  if FForecast.Wanted and FRun(TAtlasForecast.cCommand, TAtlasIdeDebugForecast.Arguments(mUri, FLine),
+  if FForecast.Wanted and FRun(cAtlasForecastCommand, TAtlasIdeDebugForecast.Arguments(mUri, FLine),
     cRequestTimeoutMs, AnswerTo(mRequest, True)) then
   begin
     mAsked := True;
@@ -439,7 +437,7 @@ begin
   try
     mLine := Context.LogicalLineNum - 1;
     FForecast.PaintDimmed(Rect, Context);
-    mText := TAtlasWhyHereFlow.LineText(FWhy.LineText(Context.FileName, mLine, WhyHereTexts),
+    mText := TAtlasDebugWhyHereSlot.Get.WhyHereLineText(FWhy.LineText(Context.FileName, mLine, WhyHereTexts),
       FForecast.LineText(Context.FileName, mLine));
     if (mText = '') or (mLine < 0) or (mLine > High(FLines)) or not TAtlasDebugLineEnd.Matches(Context, FLines[mLine])
       then
@@ -501,7 +499,7 @@ begin
   mGoOn := True;
   mStartedAt := TAtlasTicks.Now;
   while mGoOn and (TAtlasTicks.Since(mStartedAt) < cSliceMs) and
-    TAtlasWhyHereFlow.NextOf(FWhy, FForecast.Model, mRef, mForecast) do
+    TAtlasDebugWhyHereSlot.Get.WhyHereNextOf(FWhy, FForecast.Model, mRef, mForecast) do
   begin
     mGoOn := EvaluateOne(mRef, mForecast);
     mChanged := True;
@@ -510,7 +508,7 @@ begin
   begin
     Exit;
   end;
-  if not FValues.Busy and not TAtlasWhyHereFlow.NextOf(FWhy, FForecast.Model, mRef, mForecast) then
+  if not FValues.Busy and not TAtlasDebugWhyHereSlot.Get.WhyHereNextOf(FWhy, FForecast.Model, mRef, mForecast) then
   begin
     FTimer.Enabled := False;
     FProgress.Phase := TAtlasStopPhase.Idle;
@@ -571,7 +569,7 @@ begin
             Exit;
           end;
           mInstance := TAtlasIdeDebugWhyHere.FInstance;
-          case TAtlasWhyHereFlow.Click(Length(mInstance.FWhy.CallsAt(ALine)),
+          case TAtlasDebugWhyHereSlot.Get.WhyHereClick(Length(mInstance.FWhy.CallsAt(ALine)),
             mInstance.FForecast.LineText(mInstance.FFileName, ALine)) of
             TAtlasWhyHereClick.Calls:
               mInstance.AskCalls(ALine);

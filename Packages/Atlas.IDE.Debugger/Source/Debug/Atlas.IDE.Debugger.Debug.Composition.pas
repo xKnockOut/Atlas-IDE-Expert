@@ -25,7 +25,8 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.Note,
   Atlas.IDE.Debugger.Debug.Composition.Session,
   Atlas.IDE.Debugger.Debug.Composition.StopProgress,
-  Atlas.IDE.Debugger.Debug.Composition.Threads;
+  Atlas.IDE.Debugger.Debug.Composition.Threads,
+  Atlas.IDE.Debugger.Debug.Composition.WhyHere;
 
 procedure UseDebugLogic;
 begin
@@ -41,10 +42,12 @@ begin
   UseStopProgressLogic;
   UseElapsedLogic;
   UseNoteLogic;
+  UseWhyHereLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseWhyHereLogic;
   ReleaseNoteLogic;
   ReleaseElapsedLogic;
   ReleaseStopProgressLogic;

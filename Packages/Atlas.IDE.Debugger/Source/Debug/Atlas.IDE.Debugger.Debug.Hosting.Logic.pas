@@ -21,7 +21,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Note,
   Atlas.IDE.Debugger.Debug.Contract.Session,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -75,6 +76,9 @@ type
 
   /// <summary>Logik: Note.</summary>
   TAtlasDebugNoteSlot = TAtlasDebugLogic<TAtlasDebugNoteLogic>;
+
+  /// <summary>Logik: WhyHere.</summary>
+  TAtlasDebugWhyHereSlot = TAtlasDebugLogic<TAtlasDebugWhyHereLogic>;
 
 implementation
 

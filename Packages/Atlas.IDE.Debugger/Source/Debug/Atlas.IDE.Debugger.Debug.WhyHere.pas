@@ -20,66 +20,26 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasWhyHereState = (Pending, Value, Failed, Skipped);
-  TAtlasWhyHereTruth = (Unknown, IsFalse, IsTrue);
-  {$SCOPEDENUMS OFF}
+  TAtlasWhyHereState = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereState;
+  TAtlasWhyHereTruth = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereTruth;
 
-  TAtlasWhyHerePart = record
-    /// <summary>and, or, xor, not, compare oder value.</summary>
-    Kind: string;
-    Operator_: string;
-    Text: string;
-    Parent: Integer;
-    /// <summary>Enthält einen Aufruf; wird erst nach Allow ausgewertet.</summary>
-    Call: Boolean;
-    /// <summary>Aufruf vom Benutzer freigegeben.</summary>
-    Allowed: Boolean;
-    State: TAtlasWhyHereState;
-    Value: string;
-  end;
+  TAtlasWhyHerePart = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHerePart;
 
-  TAtlasWhyHereBlock = record
-    /// <summary>if, while, repeat, for, forIn, case oder with.</summary>
-    Kind: string;
-    /// <summary>Zeile (ab 0), an deren Ende der Text steht.</summary>
-    Line: Integer;
-    Branch: string;
-    Descending: Boolean;
-    Parts: TArray<TAtlasWhyHerePart>;
-  end;
+  TAtlasWhyHereBlock = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereBlock;
 
-  TAtlasWhyHereBlocks = TArray<TAtlasWhyHereBlock>;
+  TAtlasWhyHereBlocks = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereBlocks;
 
-  /// <summary>Wörter der Anzeige, von der Oberfläche in der Sprache der IDE.</summary>
-  TAtlasWhyHereTexts = record
-    /// <summary>Kurzschluss: Teil nicht ausgewertet, weil schon entschieden („nicht nötig“).</summary>
-    NotNeeded: string;
-    /// <summary>Aufruf, noch nicht ausgewertet („‹Aufruf›“).</summary>
-    NotEvaluated: string;
-    /// <summary>Auswertung gescheitert („?“).</summary>
-    Failed: string;
-    /// <summary>else-Zweig eines if bzw. case („else-Zweig“).</summary>
-    ElseBranch: string;
-    /// <summary>for: „von“ in „I = 3 von 7“.</summary>
-    Of_: string;
-  end;
+  TAtlasWhyHereTexts = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereTexts;
 
-  /// <summary>Ein Teil, den das Plugin auswerten soll.</summary>
-  TAtlasWhyHereRef = record
-    Block: Integer;
-    Part: Integer;
-    Expression: string;
-    /// <summary>Freigegebener Aufruf: mit Nebenwirkungen auswerten.</summary>
-    SideEffects: Boolean;
-  end;
+  TAtlasWhyHereRef = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereRef;
 
-  TAtlasWhyHere = class
+  TAtlasWhyHere = class(TInterfacedObject, IAtlasWhyHere)
   public const
-    cCommand = 'atlas.server.enclosingConditions';
+    cCommand = cAtlasWhyHereCommand;
     /// <summary>Längere Werte werden gekürzt.</summary>
     cMaxValueLength = 40;
   private

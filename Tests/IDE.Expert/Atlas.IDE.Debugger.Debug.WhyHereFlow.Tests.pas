@@ -26,6 +26,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere,
   Atlas.IDE.Debugger.Debug.WhyHere,
   Atlas.IDE.Debugger.Debug.Forecast,
   Atlas.IDE.Debugger.Debug.WhyHereFlow;
@@ -42,54 +43,40 @@ const
 
 procedure TAtlasWhyHereFlowTests.WhyHereBeforeForecast;
 var
-  mWhy: TAtlasWhyHere;
-  mForecast: TAtlasForecast;
+  mWhy: IAtlasWhyHere;
+  mForecast: IAtlasForecast;
   mBlocks: TAtlasWhyHereBlocks;
   mBranches: TArray<TAtlasForecastBranches>;
   mRef: TAtlasWhyHereRef;
   mIsForecast: Boolean;
 begin
-  mWhy := nil;
-  mForecast := nil;
-  try
-    mWhy := TAtlasWhyHere.Create;
-    mForecast := TAtlasForecast.Create;
-    Assert.IsTrue(TAtlasWhyHere.ReadAnswerText(cWhy, mBlocks));
-    mWhy.Start(cFile, mBlocks);
-    Assert.IsTrue(TAtlasForecast.ReadAnswerText(cForecast, mBlocks, mBranches));
-    mForecast.Start(cFile, mBlocks, mBranches);
-    Assert.IsTrue(TAtlasWhyHereFlow.NextOf(mWhy, mForecast, mRef, mIsForecast));
-    Assert.IsFalse(mIsForecast);
-    Assert.AreEqual('Aktiv', mRef.Expression);
-    mWhy.Put(mRef, 'True', True);
-    Assert.IsTrue(TAtlasWhyHereFlow.NextOf(mWhy, mForecast, mRef, mIsForecast));
-    Assert.IsTrue(mIsForecast);
-    Assert.AreEqual('Fertig', mRef.Expression);
-    mForecast.Put(mRef, 'False', True);
-    Assert.IsFalse(TAtlasWhyHereFlow.NextOf(mWhy, mForecast, mRef, mIsForecast));
-  finally
-    mForecast.Free;
-    mWhy.Free;
-  end;
+  mWhy := TAtlasWhyHere.Create;
+  mForecast := TAtlasForecast.Create;
+  Assert.IsTrue(TAtlasWhyHere.ReadAnswerText(cWhy, mBlocks));
+  mWhy.Start(cFile, mBlocks);
+  Assert.IsTrue(TAtlasForecast.ReadAnswerText(cForecast, mBlocks, mBranches));
+  mForecast.Start(cFile, mBlocks, mBranches);
+  Assert.IsTrue(TAtlasWhyHereFlow.NextOf(mWhy, mForecast, mRef, mIsForecast));
+  Assert.IsFalse(mIsForecast);
+  Assert.AreEqual('Aktiv', mRef.Expression);
+  mWhy.Put(mRef, 'True', True);
+  Assert.IsTrue(TAtlasWhyHereFlow.NextOf(mWhy, mForecast, mRef, mIsForecast));
+  Assert.IsTrue(mIsForecast);
+  Assert.AreEqual('Fertig', mRef.Expression);
+  mForecast.Put(mRef, 'False', True);
+  Assert.IsFalse(TAtlasWhyHereFlow.NextOf(mWhy, mForecast, mRef, mIsForecast));
 end;
 
 procedure TAtlasWhyHereFlowTests.NothingPending;
 var
-  mWhy: TAtlasWhyHere;
-  mForecast: TAtlasForecast;
+  mWhy: IAtlasWhyHere;
+  mForecast: IAtlasForecast;
   mRef: TAtlasWhyHereRef;
   mIsForecast: Boolean;
 begin
-  mWhy := nil;
-  mForecast := nil;
-  try
-    mWhy := TAtlasWhyHere.Create;
-    mForecast := TAtlasForecast.Create;
-    Assert.IsFalse(TAtlasWhyHereFlow.NextOf(mWhy, mForecast, mRef, mIsForecast));
-  finally
-    mForecast.Free;
-    mWhy.Free;
-  end;
+  mWhy := TAtlasWhyHere.Create;
+  mForecast := TAtlasForecast.Create;
+  Assert.IsFalse(TAtlasWhyHereFlow.NextOf(mWhy, mForecast, mRef, mIsForecast));
 end;
 
 procedure TAtlasWhyHereFlowTests.LineTextJoinsBoth;
