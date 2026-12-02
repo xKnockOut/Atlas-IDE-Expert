@@ -33,6 +33,10 @@ type
     /// AnsiString); bei unbekanntem Argument bleiben alle.</summary>
     [Test]
     procedure AmbiguousOverloadsGiveAllCandidates;
+    /// <summary>Ein Aufzählungswert als Argument hat den Typ seiner Aufzählung: Er wählt die Überladung wie dcc.
+    /// </summary>
+    [Test]
+    procedure EnumArgumentChoosesOverload;
     [Test]
     procedure ParameterTypeAliasFitsItsBaseType;
     [Test]
@@ -156,10 +160,15 @@ const
     '  TKundeHelper = class helper for TKunde'#10 +
     '    function Anrede: string;'#10 +
     '  end;'#10 +
+    '  TModus = (mDruck, mVorschau);'#10 +
+    'procedure Zeige(Wert: Integer; Anzahl: Integer); overload;'#10 +
+    'procedure Zeige(Modus: TModus; Anzahl: Integer); overload;'#10 +
     'implementation'#10 +
     'procedure TKunde.Schuetzt; begin end;'#10 +
     'function TKunde.Kopie: TKunde; begin Result := Self; end;'#10 +
     'function TKundeHelper.Anrede: string; begin Result := ''''; end;'#10 +
+    'procedure Zeige(Wert: Integer; Anzahl: Integer); begin end;'#10 +
+    'procedure Zeige(Modus: TModus; Anzahl: Integer); begin end;'#10 +
     'end.';
 
   // Rumpf einer Routine in Haupt; Kopf mit allen Variablen der Tests.
@@ -279,6 +288,22 @@ begin
   Assert.AreEqual('Integer', mResults[0].ParamTypes[0]);
   // Typ des Arguments unbekannt: beide gleich gut, also beide.
   Assert.AreEqual(2, Integer(Length(ResolveAllAt(cSource, 'IntToStr(Unbekannt)'))));
+  mResults := nil;
+end;
+
+procedure TNameResolverLanguageFeatureTests.EnumArgumentChoosesOverload;
+const
+  cSource = cHead + '  Zeige(mDruck, 1);'#10'  Zeige(I, 1);' + cTail;
+var
+  mResults: TArray<TResolvedSymbol>;
+begin
+  mResults := ResolveAllAt(cSource, 'Zeige(mDruck');
+  Assert.AreEqual(1, Integer(Length(mResults)));
+  Assert.AreEqual('TModus', mResults[0].ParamTypes[0]);
+  // Negativ: eine Ganzzahl wählt nie die Überladung mit TModus.
+  mResults := ResolveAllAt(cSource, 'Zeige(I');
+  Assert.AreEqual(1, Integer(Length(mResults)));
+  Assert.AreEqual('Integer', mResults[0].ParamTypes[0]);
   mResults := nil;
 end;
 
