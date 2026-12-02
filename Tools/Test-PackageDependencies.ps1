@@ -249,33 +249,33 @@ try {
         Add-BoundaryRow 'Verstoß' 'Atlas.Plugin.Projects.VersionControl' 'Atlas.IDE.Tracker' 'Probe'
     }
     Test-Passes 'Adapter implementiert einen fremden Contract' {
-        Add-Implementer 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Adapters.Probe' 'Atlas.Core.Undo.Contract' 'IAtlasUndoTarget'
+        Add-Implementer 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Adapters.Probe' 'Atlas.Core.Updates.Contract' 'IAtlasVersionSource'
     }
 
     Test-Passes 'Provider implementiert den eigenen Contract' {
-        Add-Implementer 'Atlas.IDE.Base' 'Core/Undo' 'Atlas.Core.Undo.Providers.Probe' 'Atlas.Core.Undo.Contract' 'IAtlasUndoTarget'
+        Add-Implementer 'Atlas.IDE.Base' 'Core/Updates' 'Atlas.Core.Updates.Providers.Probe' 'Atlas.Core.Updates.Contract' 'IAtlasVersionSource'
     }
 
     Test-Fails 'Adapter implementiert den eigenen Contract' 'eigener Contract, das ist die Rolle Providers' {
-        Add-Implementer 'Atlas.IDE.Base' 'Core/Undo' 'Atlas.Core.Undo.Adapters.Probe' 'Atlas.Core.Undo.Contract' 'IAtlasUndoTarget'
+        Add-Implementer 'Atlas.IDE.Base' 'Core/Updates' 'Atlas.Core.Updates.Adapters.Probe' 'Atlas.Core.Updates.Contract' 'IAtlasVersionSource'
     }
 
     Test-Fails 'Provider implementiert einen fremden Contract' 'fremdes Feature, das ist die Rolle Adapters' {
-        Add-Implementer 'Atlas.IDE.Base' 'Core/Files' 'Atlas.Core.Files.Providers.Probe' 'Atlas.Core.Undo.Contract' 'IAtlasUndoTarget'
+        Add-Implementer 'Atlas.IDE.Base' 'Core/Files' 'Atlas.Core.Files.Providers.Probe' 'Atlas.Core.Updates.Contract' 'IAtlasVersionSource'
     }
 
     Test-Fails 'Unit ohne Rolle implementiert einen fremden Contract' 'gehört in eine Unit Atlas.IDE.Undo.Adapters.*' {
-        Add-Implementer 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Probe' 'Atlas.Core.Undo.Contract' 'IAtlasUndoTarget'
+        Add-Implementer 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Probe' 'Atlas.Core.Updates.Contract' 'IAtlasVersionSource'
     }
 
     Test-Fails 'Composition implementiert einen fremden Contract' 'gehört in eine Unit Atlas.IDE.Undo.Adapters.*' {
-        Add-Implementer 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Composition.Probe' 'Atlas.Core.Undo.Contract' 'IAtlasUndoTarget'
+        Add-Implementer 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Composition.Probe' 'Atlas.Core.Updates.Contract' 'IAtlasVersionSource'
     }
 
     Test-Fails 'Unit ohne Rolle implementiert einen fremden Contract über einen Alias' 'gehört in eine Unit Atlas.IDE.Undo.Adapters.*' {
         Add-Assigned 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Probe' @()
         Set-CopyText "$Source/IDE/Undo/Atlas.IDE.Undo.Probe.pas" ("unit Atlas.IDE.Undo.Probe;`r`n`r`ninterface`r`n`r`n" +
-            "uses`r`n  Atlas.Core.Undo.Contract;`r`n`r`ntype`r`n  IAtlasUndoProbe = IAtlasUndoTarget;`r`n`r`n" +
+            "uses`r`n  Atlas.Core.Updates.Contract;`r`n`r`ntype`r`n  IAtlasUndoProbe = IAtlasVersionSource;`r`n`r`n" +
             "  TProbe = class(TInterfacedObject, IAtlasUndoProbe)`r`n  end;`r`n`r`nimplementation`r`n`r`nend.`r`n")
     }
 
