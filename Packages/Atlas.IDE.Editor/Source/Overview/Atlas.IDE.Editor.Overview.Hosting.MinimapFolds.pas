@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.MinimapFolds;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapFolds;
 
 // Faltung für die Minimap (#873): Die Open Tools API meldet gefaltete
 // Bereiche nicht. PaintLine (plsEndPaint) merkt sich je gemalter
@@ -11,7 +11,7 @@ interface
 uses
   System.Types,
   ToolsAPI.Editor,
-  Atlas.Core.Editor.Minimap;
+  Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 
 type
   TAtlasIdeMinimapFolds = class

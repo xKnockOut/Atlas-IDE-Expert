@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.MinimapNotice;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapNotice;
 
 // Hinweis „Zwei Minimaps sichtbar“ der Minimap (#873): Ist neben der
 // Atlas-Minimap ein sichtbares Steuerelement mit „Minimap“ im Klassennamen im
@@ -47,11 +47,11 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Core.Editor.Minimap,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Overview.Hosting.Texts,
   Atlas.Vcl.Popup.Window,
-  Atlas.UI.Editor.Minimap,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapView,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Settings;
 
@@ -115,11 +115,11 @@ var
   mTitle, mText: string;
 begin
   mTitle := TAtlasStrings.Text(TAtlasTextId.MinimapNoticeTitle);
-  mText := TAtlasEditorStrings.Text(TAtlasEditorTextId.MinimapNoticeText);
-  mAction.Caption := TAtlasEditorStrings.Text(TAtlasEditorTextId.MinimapHideIde);
+  mText := TAtlasOverviewTexts.Text(TAtlasOverviewTextId.MinimapNoticeText);
+  mAction.Caption := TAtlasOverviewTexts.Text(TAtlasOverviewTextId.MinimapHideIde);
   mAction.Run := FOnHideIde;
   mActions := [mAction];
-  mAction.Caption := TAtlasEditorStrings.Text(TAtlasEditorTextId.MinimapTurnOff);
+  mAction.Caption := TAtlasOverviewTexts.Text(TAtlasOverviewTextId.MinimapTurnOff);
   mAction.Run := FOnTurnOff;
   mActions := mActions + [mAction];
   if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cMinimap, TAtlasNotificationSeverity.Info,
@@ -156,8 +156,8 @@ begin
   end;
   FNotice.Colors := TAtlasIdeStyle.Colors;
   FNotice.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.BottomRight), 1, '', 10);
-  FNotice.ShowNotice(ATitle, AText, [TAtlasEditorStrings.Text(TAtlasEditorTextId.MinimapHideIde),
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.MinimapTurnOff)], mArea);
+  FNotice.ShowNotice(ATitle, AText, [TAtlasOverviewTexts.Text(TAtlasOverviewTextId.MinimapHideIde),
+    TAtlasOverviewTexts.Text(TAtlasOverviewTextId.MinimapTurnOff)], mArea);
 end;
 
 class function TAtlasIdeMinimapNotice.IdeMinimap(AParent: TWinControl): TControl;

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Minimap;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.Minimap;
 
 // Minimap neben der Scrollleiste (#873, experimentell) in der IDE:
 // - Jedes Editorfenster bekommt neben dem Editor einen Streifen
@@ -14,11 +14,11 @@
 //   (gemeinsam mit Gliederung, Brotkrumen und mitlaufendem Kopf), Marken über
 //   TAtlasIdeOverviewRuler.CollectMarks (Befunde, Treffer des markierten
 //   Texts, Änderungen).
-// - Faltung: Atlas.IDE.Editor.MinimapFolds (aus den gemalten Zeilen).
+// - Faltung: Atlas.IDE.Editor.Overview.Hosting.MinimapFolds (aus den gemalten Zeilen).
 // - Ziehen setzt die oberste Zeile (SetTopLeft), ein Klick springt
 //   (TAtlasIdeNavigation) oder scrollt nur (editor.minimap.clickJumps).
 // - Minimap der IDE: Hinweis „Zwei Minimaps sichtbar“ über
-//   Atlas.IDE.Editor.MinimapNotice.
+//   Atlas.IDE.Editor.Overview.Hosting.MinimapNotice.
 // - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
 //   IDE und Abbau übernimmt TAtlasEditorBarHost (#1248).
 // editor.minimap oder experimental.enabled aus: alle Streifen weg, kein
@@ -56,8 +56,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Outline.Contract,
   Atlas.Plugin.Editor.Overview,
-  Atlas.Core.Editor.Minimap,
-  Atlas.UI.Editor.Minimap,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapView,
   Atlas.ToolsApi.EditorBars.Host,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -65,9 +65,9 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.Editor.OverviewRuler,
-  Atlas.IDE.Editor.MinimapFolds,
-  Atlas.IDE.Editor.MinimapNotice;
+  Atlas.IDE.Editor.Overview.Hosting.Ruler,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapFolds,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapNotice;
 
 const
   cTickMs = 100;

@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Minimap.Tests;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapModel.Tests;
 
 // Minimap (#873): Auswertung der Einstellungen, Umrechnung Mausposition ↔
 // Zeile mit Faltung und Stauchung, Lage und Höhe des Schiebers, Ziel beim
@@ -57,7 +57,7 @@ uses
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,
-  Atlas.Core.Editor.Minimap;
+  Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 
 function Node(const AName: string; AKind: Integer; ACategory: TAtlasOutlineCategory;
   AStart, AStop, AParent: Integer): TAtlasOutlineNode;

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.OverviewRuler;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.Ruler;
 
 // Übersichtsleiste an der Scrollleiste (#519) in der IDE:
 // - Jedes Editorfenster bekommt rechts neben dem Editor (und damit neben
@@ -24,7 +24,7 @@
 //   TAtlasEditorBarHost (#1248).
 // Minimap der IDE: Die Open Tools API bietet für sie keine Zeichen-Ereignisse,
 // deshalb ein eigener Streifen (docs/architektur/Plugin-Editor.md). Die Minimap (#873)
-// sammelt ihre Marken über CollectMarks (Atlas.IDE.Editor.OverviewMarks). Nur im Hauptthread.
+// sammelt ihre Marken über CollectMarks (Atlas.IDE.Editor.Overview.Hosting.Marks). Nur im Hauptthread.
 
 interface
 
@@ -59,9 +59,9 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.SelectionMatches,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.Overview.Hosting.Texts,
   Atlas.Vcl.Popup.TitledTip,
-  Atlas.UI.Editor.OverviewRuler,
+  Atlas.IDE.Editor.Overview.Hosting.RulerView,
   Atlas.ToolsApi.EditorBars.Host,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -69,7 +69,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.OverviewMarks;
+  Atlas.IDE.Editor.Overview.Hosting.Marks;
 
 const
   cTickMs = 200;
@@ -417,7 +417,7 @@ begin
     HoverEnd;
     Exit;
   end;
-  mTitle := TAtlasEditorStrings.Fmt(TAtlasEditorTextId.OverviewLine, [FHoverLine + 1]);
+  mTitle := TAtlasOverviewTexts.Fmt(TAtlasOverviewTextId.OverviewLine, [FHoverLine + 1]);
   mText := Trim(TAtlasEditorBuffer.LineText(mView, FHoverLine + 1));
   if Length(mText) > cMaxPreview then
   begin

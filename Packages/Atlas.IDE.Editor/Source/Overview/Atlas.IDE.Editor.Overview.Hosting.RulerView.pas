@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Editor.OverviewRuler;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.RulerView;
 
 // Übersichtsleiste (#519), Darstellung: ein schmaler Streifen rechts neben
 // der Scrollleiste des Editors. Er zeigt die ganze Datei: der sichtbare

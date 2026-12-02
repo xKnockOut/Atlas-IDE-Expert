@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.Editor.Minimap;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 
 // Minimap neben der Scrollleiste (#873, experimentell), ohne VCL und OTA:
 // - Options liest die Einstellungen editor.minimap.* (Darstellung, Breite,

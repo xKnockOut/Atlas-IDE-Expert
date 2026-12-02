@@ -1,0 +1,59 @@
+﻿unit Atlas.IDE.Editor.Overview.Composition;
+
+// Setzt das Feature Übersichtsleiste und Minimap zusammen: Die Lesezeichen der Module (#1455) reicht die Shell
+// des Moduls als Methodenreferenz herein (sie fragt die Modul-Registry von Base); sie gehen an das Einsammeln der
+// Marken. Leiste und Minimap starten danach und stoppen in umgekehrter Reihenfolge.
+
+interface
+
+uses
+  Atlas.IDE.Editor.Overview.Contract;
+
+type
+  TAtlasOverviewComposition = record
+  public
+    /// <summary>Quelle der Modul-Lesezeichen setzen, dann Übersichtsleiste (#519) und Minimap (#873) anlegen.
+    /// </summary>
+    class procedure Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks); static;
+    class procedure Uninstall; static;
+    /// <summary>editor.overviewRuler*, editor.minimap* neu lesen.</summary>
+    class procedure ApplySettings; static;
+    class procedure ThemeChanged; static;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Editor.Overview.Hosting.Marks,
+  Atlas.IDE.Editor.Overview.Hosting.Ruler,
+  Atlas.IDE.Editor.Overview.Hosting.Minimap;
+
+{ TAtlasOverviewComposition }
+
+class procedure TAtlasOverviewComposition.Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks);
+begin
+  TAtlasIdeOverviewMarks.Install(AModuleBookmarks);
+  TAtlasIdeOverviewRuler.Install;
+  TAtlasIdeMinimap.Install;
+end;
+
+class procedure TAtlasOverviewComposition.Uninstall;
+begin
+  TAtlasIdeMinimap.Uninstall;
+  TAtlasIdeOverviewRuler.Uninstall;
+  TAtlasIdeOverviewMarks.Uninstall;
+end;
+
+class procedure TAtlasOverviewComposition.ApplySettings;
+begin
+  TAtlasIdeOverviewRuler.ApplySettings;
+  TAtlasIdeMinimap.ApplySettings;
+end;
+
+class procedure TAtlasOverviewComposition.ThemeChanged;
+begin
+  TAtlasIdeOverviewRuler.ThemeChanged;
+  TAtlasIdeMinimap.ThemeChanged;
+end;
+
+end.
