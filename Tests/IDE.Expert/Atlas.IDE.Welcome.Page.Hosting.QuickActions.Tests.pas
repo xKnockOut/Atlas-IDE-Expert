@@ -12,7 +12,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.QuickActions,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions,

@@ -25,7 +25,7 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,

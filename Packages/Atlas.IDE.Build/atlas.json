@@ -81,8 +81,6 @@
       "layerPackages": [
         "Atlas.IDE.Base",
         "Atlas.IDE.Analysis",
-        "Atlas.IDE.Debugger",
-        "Atlas.IDE.Designer",
         "Atlas.IDE.Editor"
       ],
       "frameworks": [
@@ -175,8 +173,6 @@
       "layerPackages": [
         "Atlas.IDE.Base",
         "Atlas.IDE.Analysis",
-        "Atlas.IDE.Debugger",
-        "Atlas.IDE.Designer",
         "Atlas.IDE.Editor"
       ],
       "frameworks": [

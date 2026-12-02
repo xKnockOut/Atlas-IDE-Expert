@@ -505,7 +505,7 @@ $PluginLock = @(
     [pscustomobject]@{
         Name    = 'SelectedControls'
         Folder  = 'Packages/Atlas.IDE.Designer'
-        Home    = 'TAtlasDesignerAccess.Siblings/SelectedSiblings in Atlas.IDE.Designer.Access'
+        Home    = 'TAtlasDesignerAccess.Siblings/SelectedSiblings in Atlas.IDE.Designer.Forms.Hosting.Access'
         Allowed = @{}
     }
     [pscustomobject]@{
@@ -529,8 +529,8 @@ $PluginLock = @(
         Folder  = 'Packages/Atlas.IDE.Debugger'
         Home    = 'TAtlasMessageSink.Say in Atlas.Plugin.Notifications.MessageSink'
         Allowed = @{
-            'Atlas.IDE.Debug.AsyncOrigin:TAtlasIdeDebugAsyncOrigin.Report'  = 'zeigt den Ursprung als Meldung oder in der Ergebnisliste'
-            'Atlas.IDE.Debug.ReattachWait:TAtlasIdeReattachWaiter.Report'   = 'meldet einen gefundenen Prozess, keine Textzeile'
+            'Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin:TAtlasIdeDebugAsyncOrigin.Report'  = 'zeigt den Ursprung als Meldung oder in der Ergebnisliste'
+            'Atlas.IDE.Debugger.Debug.Hosting.ReattachWait:TAtlasIdeReattachWaiter.Report'   = 'meldet einen gefundenen Prozess, keine Textzeile'
         }
     }
     [pscustomobject]@{
@@ -629,7 +629,7 @@ $PluginLock = @(
         Allowed = @{
             'Atlas.ToolsApi.Files.Service:TAtlasIdeFiles.ActiveProjectFile'             = 'die eine Fassung'
             'Atlas.IDE.Foundation.StartOptions:TAtlasIdeStartOptions.ActiveProject'   = 'nur .dproj (Startoptionen)'
-            'Atlas.IDE.Debug.MethodBreakpoints:TAtlasIdeMethodBreakpoints.ActiveProject' = 'Projekt der Projektgruppe zur aktiven Datei'
+            'Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints:TAtlasIdeMethodBreakpoints.ActiveProject' = 'Projekt der Projektgruppe zur aktiven Datei'
             'Atlas.Common.Index.IdeProject:TIdeProjects.ActiveProject'             = 'Server: gemeldetes Projekt der IDE, kein ToolsAPI'
         }
     }

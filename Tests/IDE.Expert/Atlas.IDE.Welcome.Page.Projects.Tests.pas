@@ -61,7 +61,7 @@ uses
   System.SysUtils,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Settings.History,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.Projects,
   Atlas.Core.Settings.Contract,
   Atlas.Core.Projects.TestSupport;

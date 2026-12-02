@@ -1,0 +1,91 @@
+﻿unit Atlas.IDE.Debugger.Debug.Contract.Memory;
+
+// Speicherverlauf (#858) als Vertrag für Logik und Hosting (#3093): Reihen, Messungen, Marken, Zuwachs, der Verlauf
+// IAtlasMemoryTimeline und die Logik TAtlasDebugMemoryLogic. Gerechnet wird in
+// Atlas.IDE.Debugger.Debug.MemoryTimeline; das Hosting erreicht sie über TAtlasDebugMemorySlot
+// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+
+interface
+
+uses
+  System.SysUtils;
+
+type
+  {$SCOPEDENUMS ON}
+  TAtlasMemorySeries = (PrivateBytes, WorkingSet, Handles, GdiObjects, UserObjects);
+  TAtlasMemoryMarkKind = (Stop, Exception, Custom);
+  {$SCOPEDENUMS OFF}
+
+  TAtlasMemoryValues = array[TAtlasMemorySeries] of Int64;
+
+  TAtlasMemorySample = record
+    /// <summary>Millisekunden seit Beginn der Sitzung.</summary>
+    AtMs: Int64;
+    Values: TAtlasMemoryValues;
+  end;
+
+  TAtlasMemoryMark = record
+    AtMs: Int64;
+    Kind: TAtlasMemoryMarkKind;
+    Name: string;
+  end;
+
+  TAtlasMemoryGrowth = record
+    /// <summary>False, wenn im Bereich weniger als zwei Messungen liegen.</summary>
+    Valid: Boolean;
+    FromMs: Int64;
+    ToMs: Int64;
+    Deltas: TAtlasMemoryValues;
+    function DurationMs: Int64;
+  end;
+
+
+  /// <summary>Verlauf der Messungen einer Sitzung mit Marken.</summary>
+  IAtlasMemoryTimeline = interface
+    ['{8F14D6B2-0C3A-4E59-B7A1-3D92E5C0F481}']
+    procedure Clear;
+    procedure AddSample(const ASample: TAtlasMemorySample);
+    procedure AddMark(AAtMs: Int64; AKind: TAtlasMemoryMarkKind; const AName: string);
+    /// <summary>Zuwachs zwischen der ersten Messung ab AFromMs und der letzten bis AToMs (Reihenfolge egal).
+    /// </summary>
+    function Growth(AFromMs, AToMs: Int64): TAtlasMemoryGrowth;
+    /// <summary>Größter Wert der Reihe; 0 ohne Messung.</summary>
+    function MaxOf(ASeries: TAtlasMemorySeries): Int64;
+    /// <summary>Verlauf als CSV (Komma, Punkt als Dezimaltrenner) mit Kopfzeile.</summary>
+    function ToCsv: string;
+    function GetCount: Integer;
+    function GetSample(AIndex: Integer): TAtlasMemorySample;
+    function GetMarkCount: Integer;
+    function GetMark(AIndex: Integer): TAtlasMemoryMark;
+    property Count: Integer read GetCount;
+    property Samples[AIndex: Integer]: TAtlasMemorySample read GetSample; default;
+    property MarkCount: Integer read GetMarkCount;
+    property Marks[AIndex: Integer]: TAtlasMemoryMark read GetMark;
+  end;
+
+  /// <summary>Neuer, leerer Verlauf.</summary>
+  TAtlasMemoryNewTimeline = reference to function: IAtlasMemoryTimeline;
+  /// <summary>Bytes lesbar (KB, MB, GB).</summary>
+  TAtlasMemoryBytesText = reference to function(AValue: Int64; const AFormat: TFormatSettings): string;
+  /// <summary>Wert einer Reihe lesbar; Signed mit Vorzeichen.</summary>
+  TAtlasMemoryValueText = reference to function(ASeries: TAtlasMemorySeries; AValue: Int64;
+    const AFormat: TFormatSettings): string;
+
+  /// <summary>Logik des Speicherverlaufs für das Hosting.</summary>
+  TAtlasDebugMemoryLogic = record
+    NewTimeline: TAtlasMemoryNewTimeline;
+    Bytes: TAtlasMemoryBytesText;
+    Value: TAtlasMemoryValueText;
+    Signed: TAtlasMemoryValueText;
+  end;
+
+implementation
+
+{ TAtlasMemoryGrowth }
+
+function TAtlasMemoryGrowth.DurationMs: Int64;
+begin
+  Result := ToMs - FromMs;
+end;
+
+end.
