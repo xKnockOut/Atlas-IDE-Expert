@@ -1,8 +1,7 @@
 ﻿unit Atlas.IDE.Editor.MultiCursor.Composition;
 
 // Setzt die Befehle des Features „Mehrere Einfügemarken“ (#589) aus dem Hosting zusammen (TAtlasMultiCursorActions);
-// Install meldet das Hosting an und setzt sie in TAtlasEditorFeatureActions, Uninstall leert sie und meldet das Hosting
-// ab.
+// Install meldet das Hosting an, Uninstall meldet es ab. Die Befehle setzt die Shell.
 
 interface
 
@@ -16,10 +15,9 @@ type
   public
     /// <summary>Befehle des Hostings.</summary>
     class function Actions: TAtlasMultiCursorActions; static;
-    /// <summary>Mehrere Einfügemarken (#589; ABusy: gesperrt, AStatus: Statusfeld) anmelden und die Befehle
-    /// setzen.</summary>
+    /// <summary>Mehrere Einfügemarken (#589; ABusy: gesperrt, AStatus: Statusfeld) anmelden.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc); static;
-    /// <summary>Befehle leeren, Hosting abmelden.</summary>
+    /// <summary>Hosting abmelden.</summary>
     class procedure Uninstall; static;
     /// <summary>Markierung umschließen (#672; ABusy: gesperrt) anmelden; nach dem Mitziehen von Bezeichnern.</summary>
     class procedure InstallWrap(const ABusy: TFunc<Boolean>); static;
@@ -30,8 +28,6 @@ type
 implementation
 
 uses
-  ToolsAPI,
-  Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.MultiCursor.Hosting.Wrap,
   Atlas.IDE.Editor.MultiCursor.Providers.Rules;
 
@@ -47,13 +43,8 @@ begin
     end;
   Result.Modified :=
     procedure(AView: IInterface)
-    var
-      mView: IOTAEditView;
     begin
-      if Supports(AView, IOTAEditView, mView) then
-      begin
-        TAtlasIdeMultiCursor.EditorModified(mView);
-      end;
+      TAtlasIdeMultiCursor.ViewModified(AView);
     end;
   Result.TryNext :=
     function: Boolean
@@ -76,12 +67,10 @@ class procedure TAtlasMultiCursorComposition.Install(const ABusy: TFunc<Boolean>
   const AStatus: TAtlasMultiCursorStatusProc);
 begin
   TAtlasIdeMultiCursor.Install(ABusy, AStatus, TAtlasMultiCursorRules.New);
-  TAtlasEditorFeatureActions.MultiCursor := Actions;
 end;
 
 class procedure TAtlasMultiCursorComposition.Uninstall;
 begin
-  TAtlasEditorFeatureActions.MultiCursor := Default(TAtlasMultiCursorActions);
   TAtlasIdeMultiCursor.Uninstall;
 end;
 

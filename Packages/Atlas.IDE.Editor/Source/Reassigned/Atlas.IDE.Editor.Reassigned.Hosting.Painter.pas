@@ -36,6 +36,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Reassigned,
+  Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Editor.Reassigned.Contract,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Diagnostics.Deadline,
@@ -68,6 +69,7 @@ type
   private
     FSession: TAtlasReassignedSessionFunc;
     FMarks: IAtlasReassignedMarks;
+    FElements: IAtlasEditorElements;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
@@ -105,11 +107,13 @@ type
     class function IsSource(const AFileName: string): Boolean; static;
     class procedure Invalidate; static;
   public
-    constructor Create(const ASession: TAtlasReassignedSessionFunc; const AMarks: IAtlasReassignedMarks);
+    constructor Create(const ASession: TAtlasReassignedSessionFunc; const AMarks: IAtlasReassignedMarks;
+      const AElements: IAtlasEditorElements);
     destructor Destroy; override;
-    /// <summary>AMarks rechnet Antwort, Bereich, Argumente und Linie.</summary>
-    class procedure Install(const ASession: TAtlasReassignedSessionFunc; const AMarks: IAtlasReassignedMarks);
-      static;
+    /// <summary>AMarks rechnet Antwort, Bereich, Argumente und Linie; AElements: gezeichnete Elemente und
+    /// Ausblenden (#628).</summary>
+    class procedure Install(const ASession: TAtlasReassignedSessionFunc; const AMarks: IAtlasReassignedMarks;
+      const AElements: IAtlasEditorElements); static;
     class procedure Uninstall; static;
     class function Installed: Boolean; static;
   end;
@@ -127,7 +131,7 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorElements.Access,
+  Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.PaintedLine;
 
@@ -146,13 +150,14 @@ end;
 { TAtlasIdeReassigned }
 
 constructor TAtlasIdeReassigned.Create(const ASession: TAtlasReassignedSessionFunc;
-  const AMarks: IAtlasReassignedMarks);
+  const AMarks: IAtlasReassignedMarks; const AElements: IAtlasEditorElements);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
   FSession := ASession;
   FMarks := AMarks;
+  FElements := AElements;
   FIndex := -1;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
   FEvents := TEvents.Create;
@@ -388,7 +393,7 @@ begin
         mCanvas.LineTo(mPart.X2, mPart.Y2);
       end;
       mMark := TRect.Create(mFirst.Left, mBaseline - 2 * mStep, Max(mLast.Left, mFirst.Left + 1), ARect.Bottom);
-      TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.Reassigned, AContext.FileName,
+      FElements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.Reassigned, AContext.FileName,
         AContext.LogicalLineNum - 1, AText), mMark, AContext.EditView.TopRow, ARect.Height);
     end;
   finally
@@ -415,7 +420,7 @@ begin
     // Nur, wenn die Zeile im Editor dem gefragten Stand entspricht (sonst kommt nach der Tipp-Pause eine neue
     // Antwort).
     if not TAtlasPaintedLine.Resolve(Stage, BeforeEvent, Context, FShownFile, FLines, mLine) or
-      TAtlasEditorElements.FileHidden(TAtlasDrawnElement.Reassigned, Context.FileName) then
+      FElements.FileHidden(TAtlasDrawnElement.Reassigned, Context.FileName) then
     begin
       Exit;
     end;
@@ -518,11 +523,11 @@ begin
 end;
 
 class procedure TAtlasIdeReassigned.Install(const ASession: TAtlasReassignedSessionFunc;
-  const AMarks: IAtlasReassignedMarks);
+  const AMarks: IAtlasReassignedMarks; const AElements: IAtlasEditorElements);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeReassigned.Create(ASession, AMarks);
+    FInstance := TAtlasIdeReassigned.Create(ASession, AMarks, AElements);
   end;
 end;
 

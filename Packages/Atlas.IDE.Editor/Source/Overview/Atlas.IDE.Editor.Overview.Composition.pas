@@ -7,14 +7,17 @@
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Editor.Overview.Contract;
 
 type
   TAtlasOverviewComposition = record
   public
-    /// <summary>Quelle der Modul-Lesezeichen setzen, dann Übersichtsleiste (#519) und Minimap (#873) anlegen.
-    /// </summary>
-    class procedure Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks); static;
+    /// <summary>Quellen der Modul-Lesezeichen, Befunde und Änderungen setzen, dann Übersichtsleiste (#519) und
+    /// Minimap (#873) anlegen.</summary>
+    class procedure Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks; const AProblems: IAtlasProblemStore;
+      const ALineChanges: IAtlasLineChangesLookup); static;
     class procedure Uninstall; static;
     /// <summary>editor.overviewRuler*, editor.minimap* neu lesen.</summary>
     class procedure ApplySettings; static;
@@ -30,9 +33,10 @@ uses
 
 { TAtlasOverviewComposition }
 
-class procedure TAtlasOverviewComposition.Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks);
+class procedure TAtlasOverviewComposition.Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks;
+  const AProblems: IAtlasProblemStore; const ALineChanges: IAtlasLineChangesLookup);
 begin
-  TAtlasIdeOverviewMarks.Install(AModuleBookmarks);
+  TAtlasIdeOverviewMarks.Install(AModuleBookmarks, AProblems, ALineChanges);
   TAtlasIdeOverviewRuler.Install;
   TAtlasIdeMinimap.Install;
 end;

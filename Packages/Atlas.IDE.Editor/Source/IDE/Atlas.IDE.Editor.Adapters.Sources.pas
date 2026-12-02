@@ -1,9 +1,9 @@
 ﻿unit Atlas.IDE.Editor.Adapters.Sources;
 
 // Parameter-Hint der Editor-Features (TAtlasEditorFeatureSet) als Quelle für den CodeInsight-Manager
-// (Atlas.IDE.Base.Foundation.CodeInsight). Composition.Sources meldet ihn an, die Anbindungen nehmen das vor ihrem
-// Abbau zurück. Die Vervollständigung stellt ihre Schnittstellen selbst bereit
-// (Atlas.IDE.Editor.Completion.Hosting.Feature). Nur im Hauptthread.
+// (Atlas.IDE.Base.Foundation.CodeInsight) und das Ende der Sitzung an die Features (IAtlasCodeInsightSessionClient).
+// Composition.Sources meldet beides an, die Anbindungen nehmen das vor ihrem Abbau zurück. Die Vervollständigung
+// stellt ihre Schnittstellen selbst bereit (Atlas.IDE.Editor.Completion.Hosting.Feature). Nur im Hauptthread.
 
 interface
 
@@ -21,6 +21,17 @@ type
     function Open: Boolean;
   end;
 
+  /// <summary>Ende der Sitzung an AClosing und AClosed weitergeben (IAtlasCodeInsightSessionClient).</summary>
+  TAtlasSessionClientAdapter = class(TInterfacedObject, IAtlasCodeInsightSessionClient)
+  private
+    FClosing: TProc;
+    FClosed: TProc;
+  public
+    constructor Create(const AClosing, AClosed: TProc);
+    procedure SessionClosing;
+    procedure SessionClosed;
+  end;
+
 implementation
 
 { TAtlasSignatureSourceAdapter }
@@ -34,6 +45,25 @@ end;
 function TAtlasSignatureSourceAdapter.Open: Boolean;
 begin
   Result := FOpen();
+end;
+
+{ TAtlasSessionClientAdapter }
+
+constructor TAtlasSessionClientAdapter.Create(const AClosing, AClosed: TProc);
+begin
+  inherited Create;
+  FClosing := AClosing;
+  FClosed := AClosed;
+end;
+
+procedure TAtlasSessionClientAdapter.SessionClosing;
+begin
+  FClosing();
+end;
+
+procedure TAtlasSessionClientAdapter.SessionClosed;
+begin
+  FClosed();
 end;
 
 end.

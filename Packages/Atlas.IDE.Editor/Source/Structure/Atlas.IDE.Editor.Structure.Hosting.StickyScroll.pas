@@ -67,6 +67,7 @@ interface
 uses
   ToolsAPI,
   ToolsAPI.Editor,
+  Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Editor.Structure.Contract;
 
 type
@@ -78,9 +79,9 @@ type
     FState: TObject;
     FDefinitionJump: TAtlasStickyJump;
   public
-    /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren); die Entscheidungen trifft APlan.
-    /// </summary>
-    class procedure Install(const APlan: IAtlasStickyPlan); static;
+    /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren); die Entscheidungen trifft APlan,
+    /// AElements kennt die in .atlas ausgeblendeten Elemente (#628).</summary>
+    class procedure Install(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements); static;
     class procedure Uninstall; static;
     /// <summary>Einstellung geändert: Editor neu zeichnen.</summary>
     class procedure ApplySettings; static;
@@ -129,7 +130,6 @@ uses
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
@@ -166,6 +166,8 @@ type
   private
     /// <summary>Entscheidungen des Kopfs (Rechnung im Root des Features).</summary>
     FPlan: IAtlasStickyPlan;
+    /// <summary>Ausgeblendete Elemente (#628).</summary>
+    FElements: IAtlasEditorElements;
     FFileName: string;
     FStamp: Cardinal;
     FNodes: TAtlasOutlineNodes;
@@ -266,7 +268,7 @@ type
     function HeaderAt(const AFileName: string; ATopRow, AX, AY: Integer; out ARow: TAtlasStickyRow): Boolean;
     procedure EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
   public
-    constructor Create(const APlan: IAtlasStickyPlan);
+    constructor Create(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements);
     destructor Destroy; override;
     procedure ApplySettings;
     procedure ThemeChanged;
@@ -304,12 +306,13 @@ end;
 
 { TStickyState }
 
-constructor TStickyState.Create(const APlan: IAtlasStickyPlan);
+constructor TStickyState.Create(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
   FPlan := APlan;
+  FElements := AElements;
   FIndex := -1;
   FRowsTop := -1;
   FPaintedTop := -1;
@@ -632,12 +635,12 @@ begin
   Result := nil;
   mSettings := TAtlasEditorSettings.Current;
   if (ARow.Line < 0) or (ARow.Line > High(FPairs)) or (ARow.Line > High(FLines)) or not mSettings.PairColors or
-    TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairColors, FFileName) then
+    FElements.FileHidden(TAtlasDrawnElement.PairColors, FFileName) then
   begin
     Exit;
   end;
   Result := TAtlasPairs.Spans(ARow.Text, FLines[ARow.Line], FPairs[ARow.Line],
-    mSettings.PairOwners and not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairOwners, FFileName));
+    mSettings.PairOwners and not FElements.FileHidden(TAtlasDrawnElement.PairOwners, FFileName));
 end;
 
 procedure TStickyData.ReadSyntax;
@@ -702,12 +705,12 @@ begin
   mSettings := TAtlasEditorSettings.Current;
   if not (mSettings.PairColors and mSettings.PairGuides) or (Length(FBlocks) = 0) or
     TAtlasStickyPaint.NoEditor(AContext) or
-    TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairGuides, FFileName) then
+    FElements.FileHidden(TAtlasDrawnElement.PairGuides, FFileName) then
   begin
     Exit;
   end;
   EnsureGuides(TAtlasEditorBuffer.TabWidth(AContext.EditView.Buffer),
-    mSettings.PairOwners and not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairOwners, FFileName));
+    mSettings.PairOwners and not FElements.FileHidden(TAtlasDrawnElement.PairOwners, FFileName));
   mPaint := TAtlasStickyPaint.GuidePaintOf(AContext, ARect, ABack, mSettings);
   // Erste Zeile unter dem Kopf: Nur Linien, die dort weiterlaufen, reichen in den Kopf.
   mBelow := FRowsTop + Length(FRows);
@@ -972,11 +975,11 @@ begin
     end;
 end;
 
-class procedure TAtlasIdeStickyScroll.Install(const APlan: IAtlasStickyPlan);
+class procedure TAtlasIdeStickyScroll.Install(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements);
 begin
   if FState = nil then
   begin
-    FState := TStickyState.Create(APlan);
+    FState := TStickyState.Create(APlan, AElements);
     TAtlasIdeEditorCover.SetCovers(StickyCovers());
   end;
 end;

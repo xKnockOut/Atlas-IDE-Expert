@@ -1,34 +1,32 @@
 ﻿unit Atlas.IDE.Editor.ExpressionType.Composition;
 
 // Setzt die Befehle des Features „Typ des Ausdrucks“ (#689) aus dem Hosting zusammen (TAtlasExpressionTypeActions);
-// Install meldet das Hosting an und setzt sie in TAtlasEditorFeatureActions, Uninstall leert sie und meldet das Hosting
-// ab.
+// Install meldet das Hosting mit Sitzung und Meldungsansicht aus der Shell an, Uninstall meldet es ab. Die Befehle
+// setzt die Shell.
 
 interface
 
 uses
-  Atlas.IDE.Editor.ExpressionType.Contract;
+  System.SysUtils,
+  Atlas.IDE.Editor.ExpressionType.Contract,
+  Atlas.IDE.Editor.ExpressionType.Hosting.Command;
 
 type
   TAtlasExpressionTypeComposition = record
   public
     /// <summary>Befehle des Hostings.</summary>
     class function Actions: TAtlasExpressionTypeActions; static;
-    /// <summary>Typ des markierten Ausdrucks (#689) anmelden (Fehler in der Meldungsansicht) und die Befehle
-    /// setzen.</summary>
-    class procedure Install; static;
-    /// <summary>Befehle leeren, Hosting abmelden.</summary>
+    /// <summary>Typ des markierten Ausdrucks (#689) anmelden: ASession liefert die laufende Sitzung, AMessage
+    /// schreibt Fehler in die Meldungsansicht.</summary>
+    class procedure Install(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>); static;
+    /// <summary>Hosting abmelden.</summary>
     class procedure Uninstall; static;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Editor.ExpressionType.Hosting.Command,
-  Atlas.IDE.Editor.Commands.FeatureActions,
-  Atlas.IDE.Editor.ExpressionType.Providers.Answer,
-  Atlas.IDE.Foundation.Host,
-  Atlas.ToolsApi.Windows.Messages;
+  Atlas.IDE.Editor.ExpressionType.Providers.Answer;
 
 { TAtlasExpressionTypeComposition }
 
@@ -52,16 +50,14 @@ begin
     end;
 end;
 
-class procedure TAtlasExpressionTypeComposition.Install;
+class procedure TAtlasExpressionTypeComposition.Install(const ASession: TAtlasExpressionTypeSessionFunc;
+  const AMessage: TProc<string>);
 begin
-  TAtlasIdeExpressionType.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(),
-    TAtlasExpressionTypeAnswers.New);
-  TAtlasEditorFeatureActions.ExpressionType := Actions;
+  TAtlasIdeExpressionType.Install(ASession, AMessage, TAtlasExpressionTypeAnswers.New);
 end;
 
 class procedure TAtlasExpressionTypeComposition.Uninstall;
 begin
-  TAtlasEditorFeatureActions.ExpressionType := Default(TAtlasExpressionTypeActions);
   TAtlasIdeExpressionType.Uninstall;
 end;
 

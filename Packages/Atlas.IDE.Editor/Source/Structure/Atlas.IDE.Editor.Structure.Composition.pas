@@ -9,7 +9,8 @@
 interface
 
 uses
-  ToolsAPI,
+  Atlas.IDE.Base.Foundation.EditorElements,
+  Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Editor.Structure.Contract;
 
 type
@@ -20,8 +21,9 @@ type
   private class var
     FPairs: TObject;
   public
-    /// <summary>Mitlaufenden Kopf anlegen (TAtlasIdeOutlineCache vorher installieren).</summary>
-    class procedure Install; static;
+    /// <summary>Mitlaufenden Kopf anlegen (TAtlasIdeOutlineCache vorher installieren); AElements kennt die
+    /// ausgeblendeten Elemente.</summary>
+    class procedure Install(const AElements: IAtlasEditorElements); static;
     class procedure Uninstall; static;
     /// <summary>editor.stickyScroll* neu lesen.</summary>
     class procedure ApplySettings; static;
@@ -30,12 +32,9 @@ type
     class procedure SetDefinitionJump(const AJump: TAtlasStructureJump); static;
     /// <summary>Der Kopf für den CodeInsight-Manager (Adapter IAtlasStickyHeader des Moduls).</summary>
     class function HeaderSource: TAtlasStickyHeaderSource; static;
-    /// <summary>Was der Kopf von AView am Mauspunkt AX, AY in Spalte AColumn (1-basiert) zeigt; bei Source die Stelle
-    /// ALine (1-basiert), AIndex (0-basiert).</summary>
-    class function SourceAt(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine,
-      AIndex: Integer): TAtlasStickyHit; static;
-    /// <summary>Paarfarben und Blocklinien im Editor (#514).</summary>
-    class procedure StartPairs; static;
+    /// <summary>Paarfarben und Blocklinien im Editor (#514); AElements: gezeichnete Elemente, AProblems: Befunde.
+    /// </summary>
+    class procedure StartPairs(const AElements: IAtlasEditorElements; const AProblems: IAtlasProblemStore); static;
     class procedure StopPairs; static;
     class function PairsStarted: Boolean; static;
   end;
@@ -51,12 +50,12 @@ uses
 
 { TAtlasStructureComposition }
 
-class procedure TAtlasStructureComposition.Install;
+class procedure TAtlasStructureComposition.Install(const AElements: IAtlasEditorElements);
 var
   mPlan: IAtlasStickyPlan;
 begin
   mPlan := TAtlasStickyPlanProvider.Create;
-  TAtlasIdeStickyScroll.Install(mPlan);
+  TAtlasIdeStickyScroll.Install(mPlan, AElements);
 end;
 
 class procedure TAtlasStructureComposition.Uninstall;
@@ -104,17 +103,12 @@ begin
     end;
 end;
 
-class function TAtlasStructureComposition.SourceAt(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine,
-  AIndex: Integer): TAtlasStickyHit;
-begin
-  Result := TAtlasIdeStickyScroll.SourceAt(AView, AX, AY, AColumn, ALine, AIndex);
-end;
-
-class procedure TAtlasStructureComposition.StartPairs;
+class procedure TAtlasStructureComposition.StartPairs(const AElements: IAtlasEditorElements;
+  const AProblems: IAtlasProblemStore);
 begin
   if FPairs = nil then
   begin
-    FPairs := TAtlasEditorPairs.Create;
+    FPairs := TAtlasEditorPairs.Create(AElements, AProblems);
   end;
 end;
 

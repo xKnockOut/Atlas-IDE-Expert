@@ -39,6 +39,7 @@ uses
   Atlas.Plugin.Editor.GutterColumn,
   Atlas.Plugin.Lsp.Session,
   Atlas.Vcl.Popup.TitledTip,
+  Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Editor.Gutter.Hosting.ColumnState;
 
 type
@@ -90,6 +91,7 @@ type
     FLinks: TArray<TProc>;
     FRows: TDictionary<Integer, TRow>;
     FState: TAtlasIdeGutterColumnState;
+    FElements: IAtlasEditorElements;
     // Überfahren.
     FHover: TRow;
     FHovering: Boolean;
@@ -119,10 +121,11 @@ type
     procedure OpenActions(const ARow: TRow);
     function ActionsAction(const ARow: TRow): TProc;
   public
-    /// <summary>ASession: laufende Sitzung oder nil; AOpenActions: Code-Aktionen am Cursor anbieten; AApply:
-    /// eine Code-Aktion anwenden.</summary>
-    constructor Create(const ASession: TAtlasGutterColumnSessionFunc; const AOpenActions: TProc;
-      const AApply: TAtlasGutterColumnApplyProc);
+    /// <summary>AState: Stand der Spalte (Sitzung und Befunde; die Spalte gibt ihn frei); AOpenActions: Code-Aktionen
+    /// am Cursor anbieten; AApply: eine Code-Aktion anwenden; AElements: gezeichnete Elemente und Ausblenden (#628).
+    /// </summary>
+    constructor Create(AState: TAtlasIdeGutterColumnState; const AOpenActions: TProc;
+      const AApply: TAtlasGutterColumnApplyProc; const AElements: IAtlasEditorElements);
     destructor Destroy; override;
   end;
 
@@ -142,7 +145,6 @@ uses
   Atlas.IDE.Editor.Gutter.Hosting.Texts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Gutter.Columns,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
@@ -397,17 +399,18 @@ end;
 
 { TAtlasIdeGutterColumn }
 
-constructor TAtlasIdeGutterColumn.Create(const ASession: TAtlasGutterColumnSessionFunc; const AOpenActions: TProc;
-  const AApply: TAtlasGutterColumnApplyProc);
+constructor TAtlasIdeGutterColumn.Create(AState: TAtlasIdeGutterColumnState; const AOpenActions: TProc;
+  const AApply: TAtlasGutterColumnApplyProc; const AElements: IAtlasEditorElements);
 var
   mEditors: INTACodeEditorServices;
 begin
   inherited Create;
   FOpenActions := AOpenActions;
   FApply := AApply;
+  FElements := AElements;
   FIndex := -1;
   FColumn := -1;
-  FState := TAtlasIdeGutterColumnState.Create(ASession);
+  FState := AState;
   FRows := TDictionary<Integer, TRow>.Create;
   FTip := TAtlasTitledTip.Create(nil);
   FTip.GuardFeature := TAtlasFeature.GutterColumn;
@@ -570,7 +573,7 @@ begin
   end;
   // In .atlas ausgeblendet (#628): ganze Datei oder diese Codezeile.
   if (Result.Symbol <> TAtlasGutterSymbol.None) and
-    TAtlasEditorElements.Hidden(TAtlasDrawnElement.GutterColumn, AContext.FileName, ALineText) then
+    FElements.Hidden(TAtlasDrawnElement.GutterColumn, AContext.FileName, ALineText) then
   begin
     Result.Symbol := TAtlasGutterSymbol.None;
   end;
@@ -628,8 +631,8 @@ begin
     if mRow.Symbol <> TAtlasGutterSymbol.None then
     begin
       PaintCell(Context.Canvas, mRow.Rect, mRow.Symbol);
-      TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.GutterColumn, Context.FileName,
-        mRow.Line, mLineText), mRow.Rect, mRow.TopRow, mRow.Rect.Height);
+      FElements.Painted(TAtlasGutterPanel.HideTarget(Context.FileName, mRow.Line, mLineText), mRow.Rect, mRow.TopRow,
+        mRow.Rect.Height);
     end;
   except
     // Zeichnen darf die IDE nie stören.

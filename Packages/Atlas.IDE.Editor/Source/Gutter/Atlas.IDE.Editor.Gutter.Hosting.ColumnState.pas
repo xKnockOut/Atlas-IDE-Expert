@@ -24,7 +24,8 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Editor.GutterColumn,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Lsp.BackgroundRequest;
+  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.IDE.Base.Foundation.Problems;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -52,6 +53,7 @@ type
     cActionTries = 2;
   private
     FSession: TAtlasGutterColumnSessionFunc;
+    FProblemStore: IAtlasProblemStore;
     FRequest: TAtlasBackgroundRequest;
     FOptions: TAtlasGutterColumnOptions;
     // Oberer Editor und Tipp-Pause.
@@ -88,7 +90,8 @@ type
     procedure ActionFetched(AOk: Boolean; const AFileName, ALineText: string; ALine: Integer;
       const AFound: TArray<TLspCodeAction>);
   public
-    constructor Create(const ASession: TAtlasGutterColumnSessionFunc);
+    /// <summary>AProblems: Befunde der Dateien (Base).</summary>
+    constructor Create(const ASession: TAtlasGutterColumnSessionFunc; const AProblems: IAtlasProblemStore);
     destructor Destroy; override;
     /// <summary>Welche Arten die Spalte zeigt, aus den Einstellungen.</summary>
     procedure ReadOptions;
@@ -126,7 +129,6 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks,
-  Atlas.IDE.Workbench.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Refresh,
@@ -137,10 +139,12 @@ uses
 
 { TAtlasIdeGutterColumnState }
 
-constructor TAtlasIdeGutterColumnState.Create(const ASession: TAtlasGutterColumnSessionFunc);
+constructor TAtlasIdeGutterColumnState.Create(const ASession: TAtlasGutterColumnSessionFunc;
+  const AProblems: IAtlasProblemStore);
 begin
   inherited Create;
   FSession := ASession;
+  FProblemStore := AProblems;
   FRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.GutterColumn);
   FAction.Line := -1;
   FCaretLine := -1;
@@ -369,8 +373,8 @@ begin
     Exit;
   end;
   // Neue Diagnosen: neu zeichnen, damit die Symbole folgen.
-  if TAtlasEditorProblems.Available and SameText(FProblemsFile, AView.Buffer.FileName) and
-    (TAtlasEditorProblems.Version <> FProblemsVersion) then
+  if FProblemStore.Available and SameText(FProblemsFile, AView.Buffer.FileName) and
+    (FProblemStore.Version <> FProblemsVersion) then
   begin
     TAtlasIdeEditorRefresh.RepaintTop;
   end;
@@ -391,16 +395,16 @@ var
   mVersion: Integer;
 begin
   Result := nil;
-  if not TAtlasEditorProblems.Available then
+  if not FProblemStore.Available then
   begin
     Exit;
   end;
-  mVersion := TAtlasEditorProblems.Version;
+  mVersion := FProblemStore.Version;
   if not SameText(FProblemsFile, AFileName) or (FProblemsVersion <> mVersion) then
   begin
     FProblemsFile := AFileName;
     FProblemsVersion := mVersion;
-    FProblems := TAtlasEditorProblems.ForFile(AFileName);
+    FProblems := FProblemStore.ForFile(AFileName);
   end;
   Result := FProblems;
 end;
@@ -412,10 +416,10 @@ var
 begin
   // Marken folgen ihrer Zeile sofort (#1818): die Zuordnung, die der Zeichner der Befunde angemeldet hat.
   mTracked := nil;
-  if TAtlasEditorProblems.Available and TAtlasEditorSettings.TrackLinesOn then
+  if FProblemStore.Available and TAtlasEditorSettings.TrackLinesOn then
   begin
     mTracked := TAtlasIdeLineTracker.Current(AFileName, TAtlasLineTracking.cProblems,
-      TAtlasEditorProblems.Stamp(AFileName));
+      FProblemStore.Stamp(AFileName));
   end;
   if not TAtlasIdeLineTracker.SourceAt(mTracked, ALine, mSource) then
   begin

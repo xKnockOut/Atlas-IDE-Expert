@@ -25,6 +25,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Unwrap.Contract,
   Atlas.IDE.Editor.Unwrap.Hosting.Window,
   Atlas.Plugin.Notifications.MessageSink,
@@ -45,6 +46,7 @@ type
   private
     FSession: TAtlasUnwrapSessionFunc;
     FAnswers: IAtlasUnwrapAnswers;
+    FCodeEdits: IAtlasCodeEdits;
     FMessage: TAtlasMessageSink;
     FHooks: TAtlasIdeCaretPopupHooks;
     FWindow: TAtlasUnwrapWindow;
@@ -71,12 +73,13 @@ type
     procedure Close; override;
   public
     constructor Create(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
-      const AAnswers: IAtlasUnwrapAnswers);
+      const AAnswers: IAtlasUnwrapAnswers; const ACodeEdits: IAtlasCodeEdits);
     destructor Destroy; override;
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die
-    /// Meldungsansicht, AAnswers liest Antworten und rechnet Vorschau und Änderung.</summary>
+    /// Meldungsansicht, AAnswers liest Antworten und rechnet Vorschau und Änderung, ACodeEdits wendet sie an.
+    /// </summary>
     class procedure Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
-      const AAnswers: IAtlasUnwrapAnswers); static;
+      const AAnswers: IAtlasUnwrapAnswers; const ACodeEdits: IAtlasCodeEdits); static;
     class procedure Uninstall; static;
     /// <summary>keys.unwrap an und Atlas an?</summary>
     class function Enabled: Boolean; static;
@@ -109,19 +112,18 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.CodeEdits.Access,
-  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Editor.PaintedLine,
   Atlas.ToolsApi.Editor.Caret;
 
 { TAtlasIdeUnwrap }
 
 constructor TAtlasIdeUnwrap.Create(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
-  const AAnswers: IAtlasUnwrapAnswers);
+  const AAnswers: IAtlasUnwrapAnswers; const ACodeEdits: IAtlasCodeEdits);
 begin
   inherited Create;
   FSession := ASession;
   FAnswers := AAnswers;
+  FCodeEdits := ACodeEdits;
   FMessage := TAtlasMessageSink.Create(AMessage);
   FPreview := -1;
   FHooks := TAtlasIdeCaretPopupHooks.Create(TAtlasFeature.Unwrap, KeyDown, Close, PaintLine);
@@ -351,7 +353,7 @@ begin
   end;
   FWriting := True;
   try
-    mOutcome := TAtlasCodeEdits.Apply(FAnswers.EditOf(mEntry, FFileName), TAtlasUnopenedPolicy.OpenInEditor,
+    mOutcome := FCodeEdits.Apply(FAnswers.EditOf(mEntry, FFileName), TAtlasUnopenedPolicy.OpenInEditor,
       TAtlasStrings.Text(TAtlasTextId.UnwrapCommand));
   finally
     FWriting := False;
@@ -382,11 +384,11 @@ begin
 end;
 
 class procedure TAtlasIdeUnwrap.Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
-  const AAnswers: IAtlasUnwrapAnswers);
+  const AAnswers: IAtlasUnwrapAnswers; const ACodeEdits: IAtlasCodeEdits);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeUnwrap.Create(ASession, AMessage, AAnswers);
+    FInstance := TAtlasIdeUnwrap.Create(ASession, AMessage, AAnswers, ACodeEdits);
   end;
 end;
 

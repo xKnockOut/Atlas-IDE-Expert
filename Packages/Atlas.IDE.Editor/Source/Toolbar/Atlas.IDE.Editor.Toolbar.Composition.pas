@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Editor.Toolbar.Composition;
 
 // Setzt das Feature Editorleiste zusammen: Rechnung und Rücksprungpunkte (Providers) und die Dienste des Moduls
-// (TAtlasToolbarHooks) gehen ins Hosting; die Befehle des Hostings gehen als TAtlasToolbarActions an Menü, Tasten
-// und Befehlspalette (TAtlasEditorFeatureActions.Toolbar, beim Abbauen wieder leer). Den Dialog „Leiste anpassen“
+// (TAtlasToolbarHooks) gehen ins Hosting; die Befehle des Hostings (TAtlasToolbarActions) setzt die Shell für Menü,
+// Tasten und Befehlspalette. Den Dialog „Leiste anpassen“
 // reicht NewCustomizer der Optionsseite.
 
 interface
@@ -14,8 +14,7 @@ uses
 type
   TAtlasToolbarComposition = record
   public
-    /// <summary>Leiste anlegen (auch ohne sichtbare Leiste: Abschnittssprünge und Rücksprung), Befehle setzen.
-    /// </summary>
+    /// <summary>Leiste anlegen (auch ohne sichtbare Leiste: Abschnittssprünge und Rücksprung).</summary>
     class procedure Install(const AHooks: TAtlasToolbarHooks); static;
     class procedure Uninstall; static;
     /// <summary>editor.toolbar* neu lesen.</summary>
@@ -30,7 +29,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Toolbar.Providers.Plan,
   Atlas.IDE.Editor.Toolbar.Hosting.Service,
   Atlas.IDE.Editor.Toolbar.Hosting.Customizer;
@@ -45,12 +43,10 @@ begin
   mPlan := TAtlasToolbarPlanProvider.Create;
   mPoints := TAtlasReturnPointsProvider.Create;
   TAtlasIdeEditorToolbar.Install(AHooks, mPlan, mPoints);
-  TAtlasEditorFeatureActions.Toolbar := Actions;
 end;
 
 class procedure TAtlasToolbarComposition.Uninstall;
 begin
-  TAtlasEditorFeatureActions.Toolbar := Default(TAtlasToolbarActions);
   TAtlasIdeEditorToolbar.Uninstall;
 end;
 
