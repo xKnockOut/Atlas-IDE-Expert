@@ -36,8 +36,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.Guides,
-  Atlas.IDE.Base.Outline.Hosting.NavigationOptionPlan,
-  Atlas.Plugin.Settings.Access;
+  Atlas.IDE.Base.Outline.Hosting.NavigationOptionPlan;
 
 const
   cMarker = 'IdeNavigationToolbarHidden';

@@ -179,6 +179,7 @@ contains
   Atlas.ToolsApi.Gutter.Columns in '..\Atlas.ToolsApi\Source\Gutter\Atlas.ToolsApi.Gutter.Columns.pas',
   Atlas.ToolsApi.Keys.Hook in '..\Atlas.ToolsApi\Source\Keys\Atlas.ToolsApi.Keys.Hook.pas',
   Atlas.ToolsApi.Theme.Style in '..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Style.pas',
+  Atlas.ToolsApi.Ide.Registry in '..\Atlas.ToolsApi\Source\Ide\Atlas.ToolsApi.Ide.Registry.pas',
   Atlas.ToolsApi.Theme.Symbol in '..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas',
   Atlas.ToolsApi.Windows.DockPlan in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas',
   Atlas.ToolsApi.Windows.DockWindow in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas',

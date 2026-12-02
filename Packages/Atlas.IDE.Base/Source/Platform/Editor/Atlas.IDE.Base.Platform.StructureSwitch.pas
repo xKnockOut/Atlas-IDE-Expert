@@ -59,6 +59,7 @@ uses
   System.Classes,
   System.Win.Registry,
   ToolsAPI,
+  Atlas.ToolsApi.Ide.Registry,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Guides,
   Atlas.IDE.Base.Platform.CodeInsightKeys,
@@ -188,14 +189,8 @@ end;
 
 /// <summary>Registrierungsschlüssel der IDE; '' ohne IDE.</summary>
 function BaseKey: string;
-var
-  mServices: IOTAServices;
 begin
-  Result := '';
-  if Supports(BorlandIDEServices, IOTAServices, mServices) then
-  begin
-    Result := mServices.GetBaseRegistryKey;
-  end;
+  Result := TAtlasIdeRegistry.BaseKey;
 end;
 
 /// <summary>Unterschlüssel von Code Insight, die AValueName schon tragen (#1246).</summary>

@@ -208,7 +208,8 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.Vcl.Popup.Area,
-  Atlas.IDE.Base.Core.Modules.Answer;
+  Atlas.IDE.Base.Core.Modules.Answer,
+  Atlas.ToolsApi.Ide.Registry;
 
 { TAtlasServerRequest }
 
@@ -564,14 +565,8 @@ begin
 end;
 
 class function TAtlasIdeHost.BaseRegistryKey: string;
-var
-  mServices: IOTAServices;
 begin
-  Result := '';
-  if Supports(BorlandIDEServices, IOTAServices, mServices) then
-  begin
-    Result := mServices.GetBaseRegistryKey;
-  end;
+  Result := TAtlasIdeRegistry.BaseKey;
 end;
 
 end.

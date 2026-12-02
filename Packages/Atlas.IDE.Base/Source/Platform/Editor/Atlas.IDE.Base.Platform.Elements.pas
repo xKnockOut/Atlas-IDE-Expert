@@ -36,8 +36,6 @@ uses
   Vcl.AppEvnts,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Plugin.Editor.Elements,
-  Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Editor.Contract;
@@ -134,6 +132,8 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Editor.Elements,
+  Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.Editor.Refresh;
 
 { TAtlasIdeElements.TEvents }

@@ -225,6 +225,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Gutter\Atlas.ToolsApi.Gutter.Columns.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Keys\Atlas.ToolsApi.Keys.Hook.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Style.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Ide\Atlas.ToolsApi.Ide.Registry.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
