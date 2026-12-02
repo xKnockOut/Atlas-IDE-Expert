@@ -87,7 +87,6 @@
         "Atlas.IDE.Debugger",
         "Atlas.IDE.Designer",
         "Atlas.IDE.Editor",
-        "Atlas.IDE.Search",
         "Atlas.IDE.Tracker"
       ],
       "frameworks": [
@@ -189,7 +188,6 @@
         "Atlas.IDE.Debugger",
         "Atlas.IDE.Designer",
         "Atlas.IDE.Editor",
-        "Atlas.IDE.Search",
         "Atlas.IDE.Tracker"
       ],
       "frameworks": [

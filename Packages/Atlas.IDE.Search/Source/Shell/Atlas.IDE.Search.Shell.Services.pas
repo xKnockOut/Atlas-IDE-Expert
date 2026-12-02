@@ -1,0 +1,76 @@
+﻿unit Atlas.IDE.Search.Shell.Services;
+
+// Setzt die Dienste der Atlas-Suche (#877, #878, Ersetzen #893) und von „Units suchen“ (#777) zusammen: Logik der
+// Features hinter ihren Verträgen und die Änderungen in Puffern bzw. Dateien über TAtlasIdeWorkspaceEdit. Nur die
+// Composition ruft diese Unit; Fenster und Befehle bekommen die Dienste als Record.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Search.Find.Hosting.Services,
+  Atlas.IDE.Search.UnitSearch.Hosting.Actions;
+
+/// <summary>Logik und Puffertext für die Atlas-Suche.</summary>
+function SearchFindServices: TAtlasFindServices;
+/// <summary>Logik, Sitzung, Meldungen, Serverbefehle und Änderungen für „Units suchen“.</summary>
+function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
+  const ARunAsync: TAtlasUnitSearchCommandAsync): TAtlasUnitSearchServices;
+
+implementation
+
+uses
+  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Logic,
+  Atlas.IDE.Search.UnitSearch.Contract,
+  Atlas.IDE.Search.UnitSearch.Logic;
+
+/// <summary>Änderungen der Suche in die Puffer bzw. Dateien (#397, #721); '' oder der Fehler.</summary>
+function ApplySearchEdit(const AEdit: TLspWorkspaceEdit; const AAction: string): string;
+begin
+  Result := TAtlasIdeWorkspaceEdit.Apply(AEdit, TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits),
+    AAction).Error;
+end;
+
+function CurrentText(AFileName: string): string;
+begin
+  Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+end;
+
+function ApplyWorkspaceEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+  const AAction: string): TAtlasWorkspaceEditResult;
+begin
+  Result := TAtlasIdeWorkspaceEdit.Apply(AEdit, APolicy, AAction);
+end;
+
+function SearchFindServices: TAtlasFindServices;
+var
+  mLogic: IAtlasFindLogic;
+begin
+  mLogic := TAtlasFindLogic.Create(ApplySearchEdit);
+  Result := Default(TAtlasFindServices);
+  Result.Logic := mLogic;
+  Result.CurrentText := CurrentText;
+end;
+
+function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
+  const ARunAsync: TAtlasUnitSearchCommandAsync): TAtlasUnitSearchServices;
+var
+  mLogic: IAtlasUnitSearchLogic;
+begin
+  mLogic := TAtlasUnitSearchLogic.Create;
+  Result := Default(TAtlasUnitSearchServices);
+  Result.SessionOf := ASessionOf;
+  Result.Message := AMessage;
+  Result.RunAsync := ARunAsync;
+  Result.ApplyEdit := ApplyWorkspaceEdit;
+  Result.Logic := mLogic;
+end;
+
+end.
