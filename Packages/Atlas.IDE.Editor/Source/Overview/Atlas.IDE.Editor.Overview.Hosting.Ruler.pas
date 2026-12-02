@@ -68,7 +68,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Overview.Hosting.Marks;
 
 const

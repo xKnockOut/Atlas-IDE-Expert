@@ -111,7 +111,7 @@ uses
   System.Win.Registry,
   ToolsAPI,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorSettings.Reader;
+  Atlas.Plugin.Editor.Settings;
 
 const
   /// <summary>Namen im Farbschema des Editors (Editor\Highlight\…), wie die IDE sie schreibt.</summary>

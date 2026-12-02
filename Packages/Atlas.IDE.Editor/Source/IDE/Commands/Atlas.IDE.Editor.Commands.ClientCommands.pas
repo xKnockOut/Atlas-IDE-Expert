@@ -43,7 +43,7 @@ uses
   System.Generics.Collections,
   Vcl.Clipbrd,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.Refactoring.ChangeSignatureAction,
   Atlas.IDE.Editor.Refactoring.MoveClassAction,
