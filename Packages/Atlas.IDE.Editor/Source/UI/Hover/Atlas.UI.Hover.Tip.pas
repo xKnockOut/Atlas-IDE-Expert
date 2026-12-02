@@ -171,18 +171,24 @@ type
     property SignatureParams: Boolean read FOptions.SignatureParams write FOptions.SignatureParams;
   end;
 
+  /// <summary>Ereignisse von TAtlasHoverTip (Klicks auf Klickflächen und Verweise der Doku).</summary>
+  TAtlasHoverTipEvents = record
+    Link: TAtlasHoverRefEvent;
+    Path: TAtlasHoverIndexEvent;
+    Back: TNotifyEvent;
+    SourceLine: TAtlasHoverIndexEvent;
+    Action: TAtlasHoverActionEvent;
+    Url: TAtlasHoverUrlEvent;
+    ProblemAction: TAtlasHoverProblemActionEvent;
+    DebugFix: TAtlasHoverIndexEvent;
+    DebugAction: TAtlasHoverIndexEvent;
+    DebugRow: TAtlasHoverDebugRowEvent;
+  end;
+
   /// <summary>Tooltip mit Maus, Tastatur im Befund-Hover und Ereignissen.</summary>
   TAtlasHoverTip = class(TAtlasHoverTipView)
   private
-    FOnLink: TAtlasHoverRefEvent;
-    FOnPath: TAtlasHoverIndexEvent;
-    FOnBack: TNotifyEvent;
-    FOnAction: TAtlasHoverActionEvent;
-    FOnUrl: TAtlasHoverUrlEvent;
-    FOnProblemAction: TAtlasHoverProblemActionEvent;
-    FOnDebugFix: TAtlasHoverIndexEvent;
-    FOnDebugAction: TAtlasHoverIndexEvent;
-    FOnDebugRow: TAtlasHoverDebugRowEvent;
+    FEvents: TAtlasHoverTipEvents;
     /// <summary>Klick in die Doku: Verweis, Link oder Beginn einer Markierung.</summary>
     procedure DocMouseDown(AShift: TShiftState; AX, AY: Integer);
     /// <summary>Schalter der published-Mitglieder (#110): schaltet um und passt die Höhe an.</summary>
@@ -192,7 +198,9 @@ type
     function FireProblemAction(AHit: Integer): Boolean;
     /// <summary>Klick auf die Klickfläche AHit (Index in FLayout.Hits).</summary>
     procedure FireHit(AHit: Integer; AShift: TShiftState);
-    procedure FireDebugHit(const AHit: TAtlasHoverHit);
+    /// <summary>Klickflächen mit Index: Pfad, Zeilenangabe (#3331), Korrektur, Aktion und Zeile am Debug-Wert.
+    /// </summary>
+    procedure FireIndexHit(const AHit: TAtlasHoverHit);
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
@@ -224,22 +232,24 @@ type
     function ToggleDebugSelection(AExpand: Boolean): Boolean;
     /// <summary>Index der gewählten Zeile in View.DebugValue.Rows; -1: der Wert selbst.</summary>
     function DebugSelectedIndex: Integer;
-    property OnLink: TAtlasHoverRefEvent read FOnLink write FOnLink;
-    property OnPath: TAtlasHoverIndexEvent read FOnPath write FOnPath;
-    property OnBack: TNotifyEvent read FOnBack write FOnBack;
-    property OnAction: TAtlasHoverActionEvent read FOnAction write FOnAction;
+    property OnLink: TAtlasHoverRefEvent read FEvents.Link write FEvents.Link;
+    property OnPath: TAtlasHoverIndexEvent read FEvents.Path write FEvents.Path;
+    property OnBack: TNotifyEvent read FEvents.Back write FEvents.Back;
+    /// <summary>Klick auf eine Zeilenangabe (#3331); Index ist die Zeile (0-basiert).</summary>
+    property OnSourceLine: TAtlasHoverIndexEvent read FEvents.SourceLine write FEvents.SourceLine;
+    property OnAction: TAtlasHoverActionEvent read FEvents.Action write FEvents.Action;
     /// <summary>Klick auf einen Link (href) in der Doku.</summary>
-    property OnUrl: TAtlasHoverUrlEvent read FOnUrl write FOnUrl;
+    property OnUrl: TAtlasHoverUrlEvent read FEvents.Url write FEvents.Url;
     /// <summary>Aktion unter einem uses-Hinweis (#621).</summary>
-    property OnProblemAction: TAtlasHoverProblemActionEvent read FOnProblemAction write FOnProblemAction;
+    property OnProblemAction: TAtlasHoverProblemActionEvent read FEvents.ProblemAction write FEvents.ProblemAction;
     /// <summary>Klick auf eine Korrektur unter „kein Zugriff“ (#840); AIndex in View.DebugValue.Note.Fixes.
     /// </summary>
-    property OnDebugFix: TAtlasHoverIndexEvent read FOnDebugFix write FOnDebugFix;
+    property OnDebugFix: TAtlasHoverIndexEvent read FEvents.DebugFix write FEvents.DebugFix;
     /// <summary>Klick auf eine Aktion unter dem Wert (#526); AIndex in View.DebugValue.Actions.</summary>
-    property OnDebugAction: TAtlasHoverIndexEvent read FOnDebugAction write FOnDebugAction;
+    property OnDebugAction: TAtlasHoverIndexEvent read FEvents.DebugAction write FEvents.DebugAction;
     /// <summary>Klick oder Rechtsklick auf eine Zeile des aufgeklappten Werts (#895); AIndex in
     /// View.DebugValue.Rows, -1 der Wert.</summary>
-    property OnDebugRow: TAtlasHoverDebugRowEvent read FOnDebugRow write FOnDebugRow;
+    property OnDebugRow: TAtlasHoverDebugRowEvent read FEvents.DebugRow write FEvents.DebugRow;
   end;
 
 /// <summary>Wählt die Schrift AFace in ACanvas; Kleinere Schrift für Beschriftungen (UI) bzw. Abschnittstitel
@@ -516,11 +526,11 @@ begin
   mIndex := FLayout.HitAt(Point(X, Y));
   // Rechtsklick auf eine Zeile des Debug-Werts (#895): wählen und ihre Aktionen anbieten.
   if (Button = mbRight) and (mIndex >= 0) and (FLayout.Hits[mIndex].Kind = TAtlasHoverHitKind.DebugRow) and
-    Assigned(FOnDebugRow) then
+    Assigned(FEvents.DebugRow) then
   begin
     FDebugSelectedRow := FLayout.Hits[mIndex].Index + 1;
     Invalidate;
-    FOnDebugRow(Self, FLayout.Hits[mIndex].Index, True);
+    FEvents.DebugRow(Self, FLayout.Hits[mIndex].Index, True);
     Exit;
   end;
   if Button <> mbLeft then
@@ -926,12 +936,12 @@ begin
     end
     else if mLink.Kind = TAtlasDocLinkKind.Url then
     begin
-      if Assigned(FOnUrl) then
+      if Assigned(FEvents.Url) then
       begin
-        FOnUrl(Self, mLink.Url);
+        FEvents.Url(Self, mLink.Url);
       end;
     end
-    else if Assigned(FOnLink) then
+    else if Assigned(FEvents.Link) then
     begin
       // Wie Typnamen der Deklaration (#588): Klick zeigt den Typ, Strg+Klick springt hin.
       mRef := Default(TAtlasHoverTypeRef);
@@ -940,7 +950,7 @@ begin
       mRef.FileName := mLink.Target.FileName;
       mRef.Line := mLink.Target.Line;
       mRef.Character := mLink.Target.Character;
-      FOnLink(Self, mRef, ssCtrl in AShift);
+      FEvents.Link(Self, mRef, ssCtrl in AShift);
     end;
     Exit;
   end;
@@ -969,13 +979,13 @@ var
   mProblemAction: TAtlasHoverProblemAction;
 begin
   Result := (AHit >= 0) and (AHit <= High(FLayout.Hits)) and
-    (FLayout.Hits[AHit].Kind = TAtlasHoverHitKind.ProblemAction) and Assigned(FOnProblemAction);
+    (FLayout.Hits[AHit].Kind = TAtlasHoverHitKind.ProblemAction) and Assigned(FEvents.ProblemAction);
   if not Result then
   begin
     Exit;
   end;
   TAtlasHoverProblemActionCode.Decode(FLayout.Hits[AHit].Index, mProblemIndex, mProblemAction, mItem);
-  FOnProblemAction(Self, mProblemIndex, mProblemAction, mItem);
+  FEvents.ProblemAction(Self, mProblemIndex, mProblemAction, mItem);
 end;
 
 procedure TAtlasHoverTip.FireHit(AHit: Integer; AShift: TShiftState);
@@ -985,60 +995,66 @@ begin
   mHit := FLayout.Hits[AHit];
   case mHit.Kind of
     TAtlasHoverHitKind.Link:
-      if Assigned(FOnLink) then
+      if Assigned(FEvents.Link) then
       begin
-        FOnLink(Self, FView.Data.Links[mHit.Index].Target, ssCtrl in AShift);
+        FEvents.Link(Self, FView.Data.Links[mHit.Index].Target, ssCtrl in AShift);
       end;
     TAtlasHoverHitKind.Ancestor:
-      if Assigned(FOnLink) then
+      if Assigned(FEvents.Link) then
       begin
-        FOnLink(Self, FView.Data.Ancestors[mHit.Index], ssCtrl in AShift);
-      end;
-    TAtlasHoverHitKind.Path:
-      if Assigned(FOnPath) then
-      begin
-        FOnPath(Self, mHit.Index);
+        FEvents.Link(Self, FView.Data.Ancestors[mHit.Index], ssCtrl in AShift);
       end;
     TAtlasHoverHitKind.Back:
-      if Assigned(FOnBack) then
+      if Assigned(FEvents.Back) then
       begin
-        FOnBack(Self);
+        FEvents.Back(Self);
       end;
     TAtlasHoverHitKind.Action:
-      if Assigned(FOnAction) then
+      if Assigned(FEvents.Action) then
       begin
-        FOnAction(Self, TAtlasHoverAction(mHit.Index));
+        FEvents.Action(Self, TAtlasHoverAction(mHit.Index));
       end;
     TAtlasHoverHitKind.ProblemAction:
       FireProblemAction(AHit);
     // Schalter und Abschnitte der published-Mitglieder (#110).
     TAtlasHoverHitKind.Published:
       TogglePublished(TAtlasHoverPublishedToggle(mHit.Index));
-    TAtlasHoverHitKind.DebugFix, TAtlasHoverHitKind.DebugAction, TAtlasHoverHitKind.DebugRow:
-      FireDebugHit(mHit);
+    TAtlasHoverHitKind.Path, TAtlasHoverHitKind.SourceLine, TAtlasHoverHitKind.DebugFix,
+    TAtlasHoverHitKind.DebugAction, TAtlasHoverHitKind.DebugRow:
+      FireIndexHit(mHit);
   end;
 end;
 
-procedure TAtlasHoverTip.FireDebugHit(const AHit: TAtlasHoverHit);
+procedure TAtlasHoverTip.FireIndexHit(const AHit: TAtlasHoverHit);
+var
+  mEvent: TAtlasHoverIndexEvent;
 begin
-  // Vorschläge und Aktionen am Debug-Wert.
-  if (AHit.Kind = TAtlasHoverHitKind.DebugFix) and Assigned(FOnDebugFix) then
-  begin
-    FOnDebugFix(Self, AHit.Index);
-  end
-  else if (AHit.Kind = TAtlasHoverHitKind.DebugAction) and Assigned(FOnDebugAction) then
-  begin
-    FOnDebugAction(Self, AHit.Index);
-  end
-  else if AHit.Kind = TAtlasHoverHitKind.DebugRow then
+  if AHit.Kind = TAtlasHoverHitKind.DebugRow then
   begin
     // Zeile wählen, dann auf- bzw. zuklappen, „auswerten“ oder „weitere …“ (#895).
     FDebugSelectedRow := AHit.Index + 1;
     Invalidate;
-    if Assigned(FOnDebugRow) then
+    if Assigned(FEvents.DebugRow) then
     begin
-      FOnDebugRow(Self, AHit.Index, False);
+      FEvents.DebugRow(Self, AHit.Index, False);
     end;
+    Exit;
+  end;
+  case AHit.Kind of
+    TAtlasHoverHitKind.Path:
+      mEvent := FEvents.Path;
+    TAtlasHoverHitKind.SourceLine:
+      mEvent := FEvents.SourceLine;
+    TAtlasHoverHitKind.DebugFix:
+      mEvent := FEvents.DebugFix;
+    TAtlasHoverHitKind.DebugAction:
+      mEvent := FEvents.DebugAction;
+  else
+    mEvent := nil;
+  end;
+  if Assigned(mEvent) then
+  begin
+    mEvent(Self, AHit.Index);
   end;
 end;
 
@@ -1089,10 +1105,10 @@ end;
 
 function TAtlasHoverTip.ApplyFix: Boolean;
 begin
-  Result := HasFix and Assigned(FOnProblemAction);
+  Result := HasFix and Assigned(FEvents.ProblemAction);
   if Result then
   begin
-    FOnProblemAction(Self, FLayout.FixProblem, TAtlasHoverProblemAction.Fix, 0);
+    FEvents.ProblemAction(Self, FLayout.FixProblem, TAtlasHoverProblemAction.Fix, 0);
   end;
 end;
 
@@ -1242,10 +1258,10 @@ begin
     mExpandable := FView.DebugValue.Rows[mIndex].Expandable;
     mExpanded := FView.DebugValue.Rows[mIndex].Expanded;
   end;
-  Result := mExpandable and (mExpanded <> AExpand) and Assigned(FOnDebugRow);
+  Result := mExpandable and (mExpanded <> AExpand) and Assigned(FEvents.DebugRow);
   if Result then
   begin
-    FOnDebugRow(Self, mIndex, False);
+    FEvents.DebugRow(Self, mIndex, False);
   end;
 end;
 

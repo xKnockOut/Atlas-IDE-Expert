@@ -4,7 +4,7 @@
 Delphi bricht bei `cNamen: array[TAufzaehlung] of string = ('a', 'b')` ab, wenn die Zahl der Elemente nicht zur
 Aufzählung passt (E2072). Unter FPC fällt das nur auf, wenn die Unit dort übersetzt wird; Plugin-Units mit VCL
 übersetzt die CI aber nur mit Delphi. Wer der Aufzählung einen Wert hinzufügt und eine der Namenslisten vergisst,
-merkt es erst beim Delphi-Bau (Hilfe-Fensterliste, Namenslisten in Atlas.UI.Editor.Hide).
+merkt es erst beim Delphi-Bau (Hilfe-Fensterliste, Namenslisten in Atlas.IDE.Editor.Hide.Hosting.Popup).
 
 Das Skript liest alle .pas-Dateien unter Application, Packages und Tests, sammelt die Aufzählungstypen und prüft
 jede Konstante der Form `<Name>: array[<Index>] of <Typ> = (…)`:

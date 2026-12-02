@@ -9,6 +9,8 @@
 //     nichts bestimmt oder "smartIndent" aus ist.
 //   - [uri, line, options, "column"]: nur die Spalte einer Anweisung am
 //     Anfang von line (Einfügen, #1832). Antwort {"column": Zahl} oder null.
+//   - [uri, line, options, "begin"]: line enthält nur das eben getippte begin
+//     (#3322); Antwort wie nach Enter, null, wenn es bleibt.
 // Die Logik liegt in Editing.SmartIndent.
 
 interface
@@ -31,6 +33,8 @@ type
     cCommand = 'atlas.server.smartIndent';
     /// <summary>Viertes Argument: nur die Spalte.</summary>
     cColumnMode = 'column';
+    /// <summary>Viertes Argument: begin getippt.</summary>
+    cBeginMode = 'begin';
   public
     /// <summary>Optionen aus den Einstellungen ASettings und dem Formatstil AStyle; False bei abgeschaltetem
     /// Hauptschalter.</summary>
@@ -147,6 +151,14 @@ begin
   if (AArguments.Count > 3) and (AArguments.Items[3].Value = cColumnMode) then
   begin
     Exit(ColumnJson(mDocument.Text, mLine, mOptions));
+  end;
+  if (AArguments.Count > 3) and (AArguments.Items[3].Value = cBeginMode) then
+  begin
+    if not TSmartIndent.TypedBegin(mDocument.Text, mLine, mOptions, mResult) then
+    begin
+      Exit(TJSONNull.Create);
+    end;
+    Exit(ResultJson(mResult));
   end;
   if not TSmartIndent.AfterEnter(mDocument.Text, mLine, mOptions, mResult) then
   begin

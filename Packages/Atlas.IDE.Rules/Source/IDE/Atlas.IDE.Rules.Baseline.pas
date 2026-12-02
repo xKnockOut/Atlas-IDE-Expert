@@ -52,13 +52,13 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Verdict,
   Atlas.Core.Projects.Baseline,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Projects.Summaries,
-  Atlas.IDE.Build.LastMessages,
+  Atlas.IDE.Compile.LastMessages,
   Atlas.UI.Rules.Strings,
   Atlas.ToolsApi.Files.Service;
 

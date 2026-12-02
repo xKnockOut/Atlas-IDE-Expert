@@ -934,7 +934,7 @@ end;
 
 procedure TUnresolvedNamesTests.ParameterUsesNestedTypeOfMethodClass;
 begin
-  // Wie Atlas.IDE.Editor.GutterColumn: TAtlasIdeGutterColumn.TPanel neben Vcl.ExtCtrls.TPanel.
+  // Wie Atlas.IDE.Editor.Gutter.Hosting.Column: TAtlasIdeGutterColumn.TPanel neben Vcl.ExtCtrls.TPanel.
   FIndex.AddUnit(TIndexExtractor.ExtractText(
     'unit Fremd;'#10 +
     'interface'#10 +
