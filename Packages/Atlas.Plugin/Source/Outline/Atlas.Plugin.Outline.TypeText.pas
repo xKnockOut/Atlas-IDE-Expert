@@ -194,6 +194,9 @@ begin
 end;
 
 procedure TTokenizer.Add(const AText: string; ALine, ACharacter: Integer; AWord: Boolean);
+const
+  // Erste Puffergröße; danach verdoppelt.
+  cFirstCapacity = 64;
 var
   mToken: TAtlasTypeToken;
 begin
@@ -211,7 +214,7 @@ begin
   // Wachsen in Schritten: Anhängen kopierte bei jedem Wort alle vorigen.
   if FCount = Length(FTokens) then
   begin
-    SetLength(FTokens, FCount * 2 + 64);
+    SetLength(FTokens, FCount * 2 + cFirstCapacity);
   end;
   FTokens[FCount] := mToken;
   Inc(FCount);
