@@ -10,7 +10,12 @@
 interface
 
 uses
-  System.JSON;
+  System.JSON,
+  Atlas.Plugin.Projects.Contract.Summary;
+
+const
+  /// <summary>Reihen mit einer Nachkommastelle in der Datei; die übrigen sind ganze Zahlen.</summary>
+  cSummaryTrendDecimals: array[TAtlasTrendSeries] of Boolean = (False, False, False, True, True);
 
 /// <summary>Unbekannte Felder aus AOriginal (darf nil sein) an ATarget anhängen.</summary>
 procedure KeepUnknown(ATarget, AOriginal: TJSONObject; const AKeys: array of string);
@@ -32,6 +37,9 @@ function SummaryKeyOf(const AProject: string): string;
 /// <summary>AFolder\&lt;schlüssel&gt;.json; AFolder ist der Ordner "projects"
 /// (%LOCALAPPDATA%\Atlas\projects).</summary>
 function SummaryFileFor(const AFolder, AProject: string): string;
+/// <summary>Liegt AFileName in AFolder oder darunter? Groß- und Kleinschreibung egal, „/“ wie „\“; False, wenn
+/// eins von beiden leer ist.</summary>
+function SummaryInFolder(const AFileName, AFolder: string): Boolean;
 
 implementation
 
@@ -162,6 +170,23 @@ end;
 function SummaryFileFor(const AFolder, AProject: string): string;
 begin
   Result := IncludeTrailingPathDelimiter(AFolder) + SummaryKeyOf(AProject) + '.json';
+end;
+
+function SummaryInFolder(const AFileName, AFolder: string): Boolean;
+var
+  mFolder, mFileName: string;
+begin
+  mFolder := StringReplace(Trim(AFolder), '/', '\', [rfReplaceAll]);
+  mFileName := StringReplace(Trim(AFileName), '/', '\', [rfReplaceAll]);
+  if (mFolder = '') or (mFileName = '') then
+  begin
+    Exit(False);
+  end;
+  if mFolder[Length(mFolder)] <> '\' then
+  begin
+    mFolder := mFolder + '\';
+  end;
+  Result := SameText(Copy(mFileName, 1, Length(mFolder)), mFolder);
 end;
 
 end.
