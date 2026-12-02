@@ -42,13 +42,13 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Phases,
+  Atlas.IDE.Debugger.Debug.Contract.Session,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   /// <summary>Grund eines Halts (aus Atlas.IDE.Debugger.Debug.Contract).</summary>
   TAtlasDebugStop = Atlas.IDE.Debugger.Debug.Contract.TAtlasDebugStop;
-  /// <summary>Filter für Halte (aus Atlas.IDE.Debugger.Debug.Phases).</summary>
+  /// <summary>Filter für Halte (aus Atlas.IDE.Debugger.Debug.Contract).</summary>
   TAtlasIdeDebugStopFilter = TAtlasDebugStopFilter;
 
   {$SCOPEDENUMS ON}
@@ -111,7 +111,7 @@ type
     FNotifierIndex: Integer;
     FTarget: IAtlasDebugTarget;
     FNewEvaluator: TAtlasDebugEvaluatorFactory;
-    FPhases: TAtlasDebugPhases;
+    FPhases: IAtlasDebugPhases;
     FProject: string;
     FConfiguration: string;
     FPlatform: string;
@@ -121,7 +121,7 @@ type
     FStopTimer: TTimer;
     FTicker: TObject;
     class procedure StopTick; static;
-    class function Phases: TAtlasDebugPhases; static;
+    class function Phases: IAtlasDebugPhases; static;
     /// <summary>Zuhörer mit IAtlasIdeDebugLaunchCheck fragen; False, wenn einer ablehnt.</summary>
     class function AllowLaunch(const AProject: IOTAProject): Boolean; static;
   public
@@ -194,7 +194,8 @@ uses
   System.Diagnostics,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Projects.Context,
-  Atlas.ToolsApi.Debugger.Services;
+  Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 function IsStoppedState(AState: TOTAProcessState): Boolean;
 begin
@@ -386,13 +387,13 @@ begin
   Result := FNewEvaluator();
 end;
 
-class function TAtlasIdeDebugSession.Phases: TAtlasDebugPhases;
+class function TAtlasIdeDebugSession.Phases: IAtlasDebugPhases;
 begin
   // Bleibt bis zum Entladen der Unit: Stop darf aus einem Zuhörer kommen, während Phases benachrichtigt.
   if FPhases = nil then
   begin
     Assert(FTarget <> nil);
-    FPhases := TAtlasDebugPhases.Create(FTarget);
+    FPhases := TAtlasDebugSessionSlot.Get.NewPhases(FTarget);
     FPhases.Clock := MicrosecondsNow;
   end;
   Result := FPhases;
@@ -746,7 +747,7 @@ end;
 initialization
 
 finalization
-  FreeAndNil(TAtlasIdeDebugSession.FPhases);
+  TAtlasIdeDebugSession.FPhases := nil;
   TAtlasIdeDebugSession.FTarget := nil;
   TAtlasIdeDebugSession.FNewEvaluator := nil;
 

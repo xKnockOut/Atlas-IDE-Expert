@@ -14,7 +14,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Summary,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
   Atlas.VersionControl.Repository.Contract;

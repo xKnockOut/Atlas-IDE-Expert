@@ -33,6 +33,9 @@ type
     procedure Ensure(ABack: COLORREF; const AEditorFont: TFont);
     /// <summary>AItems ab AX in ARect zeichnen; Ergebnis: rechte Kante.</summary>
     function Draw(ADC: HDC; const ARect: TRect; AX: Integer; const AItems: TAtlasInlineValueItems): Integer;
+    /// <summary>AItems ab AX in ARect auf ACanvas zeichnen; Hintergrund aus dem Pixel bei AX, sonst aus dem Pinsel
+    /// von ACanvas. Ergebnis: rechte Kante.</summary>
+    function DrawOn(ACanvas: TCanvas; const ARect: TRect; AX: Integer; const AItems: TAtlasInlineValueItems): Integer;
     /// <summary>AText gedimmt ab AX in ARect zeichnen („Warum bin ich hier?“, #1878); Ergebnis: rechte Kante.
     /// </summary>
     function DrawText(ADC: HDC; const ARect: TRect; AX: Integer; const AText: string): Integer;
@@ -83,6 +86,22 @@ procedure TAtlasInlineValuePainter.Ensure(ABack: COLORREF; const AEditorFont: TF
 begin
   EnsureColors(ABack);
   FFont.Follow(AEditorFont);
+end;
+
+function TAtlasInlineValuePainter.DrawOn(ACanvas: TCanvas; const ARect: TRect; AX: Integer;
+  const AItems: TAtlasInlineValueItems): Integer;
+var
+  mDC: HDC;
+  mSample: COLORREF;
+begin
+  mDC := ACanvas.Handle;
+  mSample := GetPixel(mDC, AX, ARect.Top + 1);
+  if mSample = CLR_INVALID then
+  begin
+    mSample := COLORREF(ColorToRGB(ACanvas.Brush.Color));
+  end;
+  Ensure(mSample, ACanvas.Font);
+  Result := Draw(mDC, ARect, AX, AItems);
 end;
 
 function TAtlasInlineValuePainter.Draw(ADC: HDC; const ARect: TRect; AX: Integer;

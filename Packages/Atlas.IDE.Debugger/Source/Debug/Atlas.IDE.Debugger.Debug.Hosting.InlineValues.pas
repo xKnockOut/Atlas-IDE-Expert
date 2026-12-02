@@ -34,8 +34,6 @@ uses
   System.Types,
   System.Classes,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Winapi.Windows,
-  Vcl.Graphics,
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Session,
@@ -143,7 +141,6 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.StopProgress,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -156,8 +153,10 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Unavailable,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
 { TAtlasIdeDebugInlineValues.TEvents }
 
@@ -235,7 +234,7 @@ begin
   FEvaluator.Cancel;
   FDeferred.Name := '';
   // Antworten noch laufender Anfragen verwerfen.
-  FProgress.Discard;
+  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
   if AForget then
   begin
     FValues.Reset;
@@ -266,7 +265,7 @@ begin
     Exit;
   end;
   FValues.SetUnavailable(TAtlasIdeDebugUnavailable.InlineCaption, TAtlasIdeDebugUnavailable.Patterns);
-  FProgress.Restart(TAtlasIdeDebugSession.StopCount);
+  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
   if ReadLocation then
   begin
     Ask;
@@ -301,7 +300,8 @@ begin
     mBuffer := TAtlasIdeFiles.BufferOf(mFrames[0].FileName);
   end;
   // LLDB liefert den Stapel bzw. die IDE öffnet die Datei des Halts erst gleich danach.
-  case FProgress.Locate(mRead = TAtlasDebugStackRead.None, mWithoutSource, mBuffer <> nil, cLocationRetries) of
+  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
+    mBuffer <> nil, cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
         FTimer.Interval := cTickMs * cRetryTicks;
@@ -343,7 +343,7 @@ begin
   mLine := FLine;
   mSession.Sync(mFileName, FText);
   FWorkers.Prune;
-  mRequest := FProgress.NextRequest;
+  mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
   mWorker := TThread.CreateAnonymousThread(
     procedure
     var
@@ -383,7 +383,7 @@ end;
 procedure TAtlasIdeDebugInlineValues.Accept(ARequest: Integer; const ARefs: TAtlasInlineValueRefs);
 begin
   // Nur die jüngste Antwort, und nur, solange derselbe Halt besteht.
-  if not FProgress.Accepts(ARequest) then
+  if not TAtlasDebugStopProgressSlot.Get.StopAccepts(FProgress, ARequest) then
   begin
     Exit;
   end;
@@ -605,8 +605,6 @@ var
   mLine, mTabWidth, mX: Integer;
   mStored, mTailKey: string;
   mCell: TRect;
-  mSample: COLORREF;
-  mDC: HDC;
 begin
   if TAtlasGuard.Disabled(TAtlasFeature.Debugger) or BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or
     not FValues.Active then
@@ -628,20 +626,13 @@ begin
       Exit;
     end;
     mStored := FLines[mLine];
-    mDC := Context.Canvas.Handle;
     // Zwei Zeichen Abstand hinter dem letzten Zeichen der Zeile.
     mCell := Context.EditorState.GetCharacterPosPx(
       TAtlasDebugInlineValuesSlot.Get.ColumnOf(mStored, Length(TrimRight(mStored)), mTabWidth) + 2,
       Context.EditorLineNum);
     mTailKey := TAtlasLineTail.KeyOf(Context.FileName, Context.LogicalLineNum, Context.EditorLineNum, Rect.Top);
     mX := TAtlasLineTail.Start(Self, mTailKey, mCell.Left);
-    mSample := GetPixel(mDC, mX, Rect.Top + 1);
-    if mSample = CLR_INVALID then
-    begin
-      mSample := COLORREF(ColorToRGB(Context.Canvas.Brush.Color));
-    end;
-    FStyle.Ensure(mSample, Context.Canvas.Font);
-    TAtlasLineTail.Finish(Self, mTailKey, FStyle.Draw(mDC, Rect, mX, mItems));
+    TAtlasLineTail.Finish(Self, mTailKey, FStyle.DrawOn(Context.Canvas, Rect, mX, mItems));
   except
     // Zeichnen darf die IDE nie stören.
     on E: Exception do

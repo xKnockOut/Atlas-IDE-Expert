@@ -14,25 +14,15 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasAsyncKind = (Queue, Synchronize, ForceQueue, TaskRun, TaskCreate, ParallelFor);
-  {$SCOPEDENUMS OFF}
+  TAtlasAsyncKind = Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.TAtlasAsyncKind;
 
-  TAtlasAsyncSite = record
-    FileName: string;
-    /// <summary>Zeile des Aufrufs, 1-basiert.</summary>
-    Line: Integer;
-    /// <summary>Zeile der schließenden Klammer, 1-basiert.</summary>
-    EndLine: Integer;
-    Kind: TAtlasAsyncKind;
-    /// <summary>Liegt ALine (1-basiert) zwischen Aufruf und schließender Klammer?</summary>
-    function Contains(ALine: Integer): Boolean;
-  end;
+  TAtlasAsyncSite = Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.TAtlasAsyncSite;
 
-  TAtlasAsyncSiteList = TArray<TAtlasAsyncSite>;
+  TAtlasAsyncSiteList = Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.TAtlasAsyncSiteList;
 
   TAtlasAsyncSites = record
   public
@@ -55,15 +45,7 @@ type
       out ASite: Integer): Integer; static;
   end;
 
-  TAtlasAsyncEntry = record
-    Site: Integer;
-    ThreadId: Cardinal;
-    /// <summary>Adresse der übergebenen Methode; 0 = unbekannt.</summary>
-    Address: UInt64;
-    /// <summary>Stapel der Einreihung, oberster Rahmen zuerst.</summary>
-    Frames: TAtlasDebugFrames;
-    Sequence: Int64;
-  end;
+  TAtlasAsyncEntry = Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.TAtlasAsyncEntry;
 
   TAtlasAsyncOrigins = record
   private
@@ -79,6 +61,23 @@ type
     /// <summary>Einreihung zu einem Halt in der Methode von ASite (siehe Kopf); entfernt sie.</summary>
     function Take(ASite: Integer; AAddress: UInt64; out AEntry: TAtlasAsyncEntry): Boolean;
     function Count: Integer;
+    procedure Clear;
+  end;
+
+  /// <summary>TAtlasAsyncOrigins hinter IAtlasAsyncOrigins für das Hosting (#3093).</summary>
+  TAtlasAsyncOriginStore = class(TInterfacedObject, IAtlasAsyncOrigins)
+  private
+    FOrigins: TAtlasAsyncOrigins;
+    function GetMaxPerSite: Integer;
+    procedure SetMaxPerSite(AValue: Integer);
+  public
+    /// <inheritdoc/>
+    procedure Add(ASite: Integer; AThreadId: Cardinal; AAddress: UInt64; const AFrames: TAtlasDebugFrames);
+    /// <inheritdoc/>
+    function Take(ASite: Integer; AAddress: UInt64; out AEntry: TAtlasAsyncEntry): Boolean;
+    /// <inheritdoc/>
+    function Count: Integer;
+    /// <inheritdoc/>
     procedure Clear;
   end;
 
@@ -266,13 +265,6 @@ begin
       Inc(Result);
     end;
   end;
-end;
-
-{ TAtlasAsyncSite }
-
-function TAtlasAsyncSite.Contains(ALine: Integer): Boolean;
-begin
-  Result := (ALine >= Line) and (ALine <= EndLine);
 end;
 
 { TAtlasAsyncSites }
@@ -480,6 +472,39 @@ end;
 procedure TAtlasAsyncOrigins.Clear;
 begin
   FEntries := nil;
+end;
+
+{ TAtlasAsyncOriginStore }
+
+function TAtlasAsyncOriginStore.GetMaxPerSite: Integer;
+begin
+  Result := FOrigins.MaxPerSite;
+end;
+
+procedure TAtlasAsyncOriginStore.SetMaxPerSite(AValue: Integer);
+begin
+  FOrigins.MaxPerSite := AValue;
+end;
+
+procedure TAtlasAsyncOriginStore.Add(ASite: Integer; AThreadId: Cardinal; AAddress: UInt64;
+  const AFrames: TAtlasDebugFrames);
+begin
+  FOrigins.Add(ASite, AThreadId, AAddress, AFrames);
+end;
+
+function TAtlasAsyncOriginStore.Take(ASite: Integer; AAddress: UInt64; out AEntry: TAtlasAsyncEntry): Boolean;
+begin
+  Result := FOrigins.Take(ASite, AAddress, AEntry);
+end;
+
+function TAtlasAsyncOriginStore.Count: Integer;
+begin
+  Result := FOrigins.Count;
+end;
+
+procedure TAtlasAsyncOriginStore.Clear;
+begin
+  FOrigins.Clear;
 end;
 
 end.

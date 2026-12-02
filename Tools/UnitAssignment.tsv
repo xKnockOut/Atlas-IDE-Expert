@@ -107,7 +107,6 @@ Atlas.IDE.Assistants	Atlas.UI.Assistants.SettingsSection	UI/Atlas.UI.Assistants.
 Atlas.IDE.Assistants	Atlas.UI.Assistants.Strings	UI/Atlas.UI.Assistants.Strings.pas	Ordner `UI`
 Atlas.IDE.Base	Atlas.Core.Build.CheckOnSave	Core/Build/Atlas.Core.Build.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.Core.Build.IdleGate	Core/Build/Atlas.Core.Build.IdleGate.pas	Warten, bis kein Compile läuft; Diagnose-Zeitmessung (Base), #1455
-Atlas.IDE.Base	Atlas.Core.Build.Messages	Core/Build/Atlas.Core.Build.Messages.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.Core.Build.Notices	Core/Build/Atlas.Core.Build.Notices.pas	Einträge „Build fertig“ und „Hintergrundprüfung“ der Benachrichtigungszentrale bleiben im Kern bei den Compile-Ereignissen
 Atlas.IDE.Base	Atlas.Core.CodeInsight.Plan	Core/CodeInsight/Atlas.Core.CodeInsight.Plan.pas	Ordner `Core/CodeInsight`; Entscheidungen des Code Insight-Managers (Zeichen, Dateien, Start, Projekte), #1967
 Atlas.IDE.Base	Atlas.Core.Commands.CustomKeys	Core/Commands/Atlas.Core.Commands.CustomKeys.pas	Ordner `Core/Commands`
@@ -209,7 +208,6 @@ Atlas.IDE.Base	Atlas.Core.Updates.Check	Core/Updates/Atlas.Core.Updates.Check.pa
 Atlas.IDE.Base	Atlas.Core.Updates.Contract	Core/Updates/Atlas.Core.Updates.Contract.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.Core.Updates.Install	Core/Updates/Atlas.Core.Updates.Install.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.Core.Updates.Providers.HttpSource	Core/Updates/Atlas.Core.Updates.Providers.HttpSource.pas	Ordner `Core/Updates`
-Atlas.IDE.Base	Atlas.Core.Versions.Project	Core/Versions/Atlas.Core.Versions.Project.pas	Versionsnummer eines Projekts; Release-Wächter und Modul Tracker lesen sie, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.FeatureTable	Core/Modules/Atlas.IDE.Base.Core.FeatureTable.pas	Ordner `Core/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.GhostSuggestions	Core/Modules/Atlas.IDE.Base.Core.GhostSuggestions.pas	angemeldete Anbieter von Schattentext-Vorschlägen (#1890)
@@ -572,17 +570,6 @@ Atlas.IDE.Build	Atlas.UI.Build.SettingsSection	UI/Atlas.UI.Build.SettingsSection
 Atlas.IDE.Build	Atlas.UI.Build.Strings	UI/Atlas.UI.Build.Strings.pas	Texte des Moduls (Build-Werkzeuge), Sprache von Base, #1455
 Atlas.IDE.Build	Atlas.UI.Build.SwitchesFrame	UI/Atlas.UI.Build.SwitchesFrame.pas	Ordner `UI`
 Atlas.IDE.Build	Atlas.UI.Tasks.Texts	UI/Tasks/Atlas.UI.Tasks.Texts.pas	Ordner `UI/Tasks`
-Atlas.IDE.BuildPipeline	Atlas.Core.BuildPipeline.Gate	Core/Atlas.Core.BuildPipeline.Gate.pas	Ordner `Core`
-Atlas.IDE.BuildPipeline	Atlas.Core.BuildPipeline.Plan	Core/Atlas.Core.BuildPipeline.Plan.pas	Ordner `Core`
-Atlas.IDE.BuildPipeline	Atlas.Core.BuildPipeline.ReleaseGuard	Core/Atlas.Core.BuildPipeline.ReleaseGuard.pas	Ordner `Core`
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.Adapters.Module	IDE/Atlas.IDE.BuildPipeline.Adapters.Module.pas	Modulklasse: `IAtlasModule`, Befehl „Release-Build prüfen“, Builds auf Auftrag (`IAtlasBuildJobs`, `IAtlasBuildRequests`), Bewertung der Builds für Base
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.Composition	IDE/Atlas.IDE.BuildPipeline.Composition.pas	Anmeldung des Moduls `atlas.buildpipeline`, #1455
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.Gate	IDE/Atlas.IDE.BuildPipeline.Gate.pas	Ordner `IDE`
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.ReleaseGuard	IDE/Atlas.IDE.BuildPipeline.ReleaseGuard.pas	Ordner `IDE`
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.Runner	IDE/Atlas.IDE.BuildPipeline.Runner.pas	Ordner `IDE`
-Atlas.IDE.BuildPipeline	Atlas.IDE.BuildPipeline.Summary	IDE/Atlas.IDE.BuildPipeline.Summary.pas	Ordner `IDE`
-Atlas.IDE.BuildPipeline	Atlas.UI.BuildPipeline.SettingsSection	UI/Atlas.UI.BuildPipeline.SettingsSection.pas	Ordner `UI`; Einstellungen des Moduls als Abschnitte (#1456)
-Atlas.IDE.BuildPipeline	Atlas.UI.BuildPipeline.Strings	UI/Atlas.UI.BuildPipeline.Strings.pas	Texte des Moduls (Build-Pipeline), Sprache von Base, #1455
 Atlas.IDE.Designer	Atlas.Core.Designer.Anchors	Core/Atlas.Core.Designer.Anchors.pas	Ordner `Core`
 Atlas.IDE.Designer	Atlas.Core.Designer.ButtonBar	Core/Atlas.Core.Designer.ButtonBar.pas	Ordner `Core`
 Atlas.IDE.Designer	Atlas.Core.Designer.ButtonStates	Core/Atlas.Core.Designer.ButtonStates.pas	Ordner `Core`
@@ -740,21 +727,15 @@ Atlas.IDE.Editor	Atlas.Core.Completion.Providers.Expression	Core/Completion/Prov
 Atlas.IDE.Editor	Atlas.Core.Completion.Providers.Server	Core/Completion/Providers/Atlas.Core.Completion.Providers.Server.pas	Ordner `Core/Completion/Providers`
 Atlas.IDE.Editor	Atlas.Core.Completion.Providers.Snippets	Core/Completion/Providers/Atlas.Core.Completion.Providers.Snippets.pas	Ordner `Core/Completion/Providers`
 Atlas.IDE.Editor	Atlas.Core.Completion.Providers.XmlDoc	Core/Completion/Providers/Atlas.Core.Completion.Providers.XmlDoc.pas	Ordner `Core/Completion/Providers`
-Atlas.IDE.Editor	Atlas.Core.Completion.ServerPlaceholders	Core/Completion/Atlas.Core.Completion.ServerPlaceholders.pas	Ordner `Core/Completion`
 Atlas.IDE.Editor	Atlas.Core.Completion.Sets	Core/Completion/Atlas.Core.Completion.Sets.pas	Ordner `Core/Completion`
 Atlas.IDE.Editor	Atlas.Core.Completion.Width	Core/Completion/Atlas.Core.Completion.Width.pas	Ordner `Core/Completion`
 Atlas.IDE.Editor	Atlas.Core.Editor.BlockComment	Core/Atlas.Core.Editor.BlockComment.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.BlockFolds	Core/Atlas.Core.Editor.BlockFolds.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.CaretSteps	Core/Atlas.Core.Editor.CaretSteps.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.ChangeSignature	Core/Atlas.Core.Editor.ChangeSignature.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.ClassExtraction	Core/Atlas.Core.Editor.ClassExtraction.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.CommentContinuation	Core/Atlas.Core.Editor.CommentContinuation.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.DisableWarning	Core/Atlas.Core.Editor.DisableWarning.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.ExpressionType	Core/Atlas.Core.Editor.ExpressionType.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.FormatLog	Core/Atlas.Core.Editor.FormatLog.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.GhostKeys	Core/Atlas.Core.Editor.GhostKeys.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.GuideStroke	Core/Atlas.Core.Editor.GuideStroke.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.GutterPanel	Core/Atlas.Core.Editor.GutterPanel.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.InlayPlan	Core/Atlas.Core.Editor.InlayPlan.pas	Ordner `Core`; Entscheidungen der Inlay-Hints (Abruf, Arten, klickbare Marken), #1967
 Atlas.IDE.Editor	Atlas.Core.Editor.LearnedSuggestions	Core/Atlas.Core.Editor.LearnedSuggestions.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.LearnedUsage	Core/Atlas.Core.Editor.LearnedUsage.pas	Ordner `Core`
@@ -762,9 +743,7 @@ Atlas.IDE.Editor	Atlas.Core.Editor.LinkedEditing	Core/Atlas.Core.Editor.LinkedEd
 Atlas.IDE.Editor	Atlas.Core.Editor.LinkedKeys	Core/Atlas.Core.Editor.LinkedKeys.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.LinkedSession	Core/Atlas.Core.Editor.LinkedSession.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.Match	Core/Atlas.Core.Editor.Match.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.MethodPlacement	Core/Atlas.Core.Editor.MethodPlacement.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.Minimap	Core/Atlas.Core.Editor.Minimap.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.MissingUnit	Core/Atlas.Core.Editor.MissingUnit.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.MultiCursor	Core/Atlas.Core.Editor.MultiCursor.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.MultiCursorKeys	Core/Atlas.Core.Editor.MultiCursorKeys.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.MultiCursorSession	Core/Atlas.Core.Editor.MultiCursorSession.pas	Ordner `Core`
@@ -772,9 +751,6 @@ Atlas.IDE.Editor	Atlas.Core.Editor.NewLine	Core/Atlas.Core.Editor.NewLine.pas	Or
 Atlas.IDE.Editor	Atlas.Core.Editor.PatternContinuation	Core/Atlas.Core.Editor.PatternContinuation.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.PlaceholderPlan	Core/Atlas.Core.Editor.PlaceholderPlan.pas	Ordner `Core`; Entscheidungen des Platzhalter-Modus (Tasten, Rahmen, Undo-Schritt), #1967
 Atlas.IDE.Editor	Atlas.Core.Editor.Reassigned	Core/Atlas.Core.Editor.Reassigned.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.Recursion	Core/Atlas.Core.Editor.Recursion.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.RegionFolds	Core/Atlas.Core.Editor.RegionFolds.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.SafeDelete	Core/Atlas.Core.Editor.SafeDelete.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.Selection	Core/Atlas.Core.Editor.Selection.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.SlashTrigger	Core/Atlas.Core.Editor.SlashTrigger.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.SmartIndent	Core/Atlas.Core.Editor.SmartIndent.pas	Ordner `Core`
@@ -828,10 +804,7 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.ProblemFixes	IDE/Atlas.IDE.Editor.Ada
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.Sources	IDE/Atlas.IDE.Editor.Adapters.Sources.pas	Vervollständigung und Parameter-Hint als Quellen (IAtlasEditorCompletion, IAtlasEditorSignature)
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.StickyHeader	IDE/Atlas.IDE.Editor.Adapters.StickyHeader.pas	Mitlaufender Kopf für den CodeInsight-Manager (IAtlasStickyHeader)
 Atlas.IDE.Editor	Atlas.IDE.Editor.Adapters.ToolbarCustomizer	IDE/Atlas.IDE.Editor.Adapters.ToolbarCustomizer.pas	Editorleiste als IAtlasToolbarCustomizer
-Atlas.IDE.Editor	Atlas.IDE.Editor.AnonymousMethod	IDE/Atlas.IDE.Editor.AnonymousMethod.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.BlockComment	IDE/Atlas.IDE.Editor.BlockComment.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.ChangeSignature	IDE/Atlas.IDE.Editor.ChangeSignature.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.ClassExtraction	IDE/Atlas.IDE.Editor.ClassExtraction.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.BlockFolds	IDE/Commands/Atlas.IDE.Editor.Commands.BlockFolds.pas	Ordner `IDE/Commands`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.ClientCommands	IDE/Commands/Atlas.IDE.Editor.Commands.ClientCommands.pas	Ordner `IDE/Commands`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.ContextMenu	IDE/Commands/Atlas.IDE.Editor.Commands.ContextMenu.pas	Ordner `IDE/Commands`
@@ -843,6 +816,7 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.EditorMenu	IDE/Commands/Atlas.IDE.Edi
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.EditorMenuActions	IDE/Commands/Atlas.IDE.Editor.Commands.EditorMenuActions.pas	Editorbefehle des Hauptmenüs
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.EditorSelection	IDE/Commands/Atlas.IDE.Editor.Commands.EditorSelection.pas	Ordner `IDE/Commands`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.EditorServer	IDE/Commands/Atlas.IDE.Editor.Commands.EditorServer.pas	Ordner `IDE/Commands`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.FeatureActions	IDE/Commands/Atlas.IDE.Editor.Commands.FeatureActions.pas	Befehle der Features für Menü und Tasten
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.KeysEditing	IDE/Commands/Atlas.IDE.Editor.Commands.KeysEditing.pas	Ordner `IDE/Commands`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Commands.KeysNavigation	IDE/Commands/Atlas.IDE.Editor.Commands.KeysNavigation.pas	Ordner `IDE/Commands`
 Atlas.IDE.Editor	Atlas.IDE.Editor.CommentContinuation	IDE/Atlas.IDE.Editor.CommentContinuation.pas	Ordner `IDE`
@@ -856,54 +830,100 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.EditorPalette	IDE/Atlas.IDE.Editor
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.EditorTools	IDE/Atlas.IDE.Editor.Composition.EditorTools.pas	Teil „EditorTools“ der Editor-Funktionen in der Feature-Tabelle
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Navigation	IDE/Atlas.IDE.Editor.Composition.Navigation.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.PaletteEditing	IDE/Atlas.IDE.Editor.Composition.PaletteEditing.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Refactoring	IDE/Atlas.IDE.Editor.Composition.Refactoring.pas	Dienste der Refactorings beim Start des Moduls setzen, #3093
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Sources	IDE/Atlas.IDE.Editor.Composition.Sources.pas	Vervollständigung und Parameter-Hint als Quellen des Managers anmelden
 Atlas.IDE.Editor	Atlas.IDE.Editor.Composition.Start	IDE/Atlas.IDE.Editor.Composition.Start.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.DisableWarning	IDE/Atlas.IDE.Editor.DisableWarning.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.EnterWatch	IDE/Atlas.IDE.Editor.EnterWatch.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.EnumTables	IDE/Atlas.IDE.Editor.EnumTables.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.ExpressionType	IDE/Atlas.IDE.Editor.ExpressionType.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.ExtractInterface	IDE/Atlas.IDE.Editor.ExtractInterface.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.ExtractSuperclass	IDE/Atlas.IDE.Editor.ExtractSuperclass.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Blocks	Folds/Atlas.IDE.Editor.Folds.Blocks.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Composition	Folds/Atlas.IDE.Editor.Folds.Composition.pas	Feature Folds, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Contract	Folds/Atlas.IDE.Editor.Folds.Contract.pas	Feature Folds, Contract
+Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Hosting.Regions	Folds/Atlas.IDE.Editor.Folds.Hosting.Regions.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Providers.Regions	Folds/Atlas.IDE.Editor.Folds.Providers.Regions.pas	Feature Folds, Providers
+Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Regions	Folds/Atlas.IDE.Editor.Folds.Regions.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Folds.Texts	Folds/Atlas.IDE.Editor.Folds.Texts.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.IDE.Editor.GhostSuggestions	IDE/Atlas.IDE.Editor.GhostSuggestions.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.GutterColumn	IDE/Atlas.IDE.Editor.GutterColumn.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.GutterColumnState	IDE/Atlas.IDE.Editor.GutterColumnState.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Hide	IDE/Atlas.IDE.Editor.Hide.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.HideTeamFile	IDE/Atlas.IDE.Editor.HideTeamFile.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.InlineAccessor	IDE/Atlas.IDE.Editor.InlineAccessor.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.InvertBoolean	IDE/Atlas.IDE.Editor.InvertBoolean.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Column	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Column.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.ColumnState	Gutter/Atlas.IDE.Editor.Gutter.Hosting.ColumnState.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Panel	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Panel.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Recursion	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Recursion.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks	Gutter/Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Gutter.Hosting.Texts	Gutter/Atlas.IDE.Editor.Gutter.Hosting.Texts.pas	Feature Gutter, Texte
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Composition	Hide/Atlas.IDE.Editor.Hide.Composition.pas	Feature Hide, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Contract	Hide/Atlas.IDE.Editor.Hide.Contract.pas	Feature Hide, Contract
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Popup	Hide/Atlas.IDE.Editor.Hide.Hosting.Popup.pas	Ordner `UI`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Service	Hide/Atlas.IDE.Editor.Hide.Hosting.Service.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Hosting.Texts	Hide/Atlas.IDE.Editor.Hide.Hosting.Texts.pas	Feature Hide, Texte
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.Providers.TeamFile	Hide/Atlas.IDE.Editor.Hide.Providers.TeamFile.pas	Feature Hide, Providers
+Atlas.IDE.Editor	Atlas.IDE.Editor.Hide.TeamFile	Hide/Atlas.IDE.Editor.Hide.TeamFile.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.LearnedSuggestions	IDE/Atlas.IDE.Editor.LearnedSuggestions.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove	IDE/Atlas.IDE.Editor.LineMove.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing	IDE/Atlas.IDE.Editor.LinkedEditing.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditingQuery	IDE/Atlas.IDE.Editor.LinkedEditingQuery.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MethodKind	IDE/Atlas.IDE.Editor.MethodKind.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MethodPlacement	IDE/Atlas.IDE.Editor.MethodPlacement.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Minimap	IDE/Atlas.IDE.Editor.Minimap.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.MinimapFolds	IDE/Atlas.IDE.Editor.MinimapFolds.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.MinimapNotice	IDE/Atlas.IDE.Editor.MinimapNotice.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MissingUnit	IDE/Atlas.IDE.Editor.MissingUnit.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MoveClass	IDE/Atlas.IDE.Editor.MoveClass.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MoveMember	IDE/Atlas.IDE.Editor.MoveMember.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor	IDE/Atlas.IDE.Editor.MultiCursor.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.NamedRefactoring	IDE/Atlas.IDE.Editor.NamedRefactoring.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.NewLine	IDE/Atlas.IDE.Editor.NewLine.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Overloads	IDE/Atlas.IDE.Editor.Overloads.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Composition	Outline/Atlas.IDE.Editor.Outline.Composition.pas	Feature Outline, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Contract	Outline/Atlas.IDE.Editor.Outline.Contract.pas	Feature Outline, Contract
+Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Frame	Outline/Atlas.IDE.Editor.Outline.Hosting.Frame.pas	Ordner `UI/Outline`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Service	Outline/Atlas.IDE.Editor.Outline.Hosting.Service.pas	Ordner `IDE/Outline`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Texts	Outline/Atlas.IDE.Editor.Outline.Hosting.Texts.pas	Texte des Gliederungsfensters, #2935
+Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Window	Outline/Atlas.IDE.Editor.Outline.Hosting.Window.pas	Ordner `IDE/Outline`
 Atlas.IDE.Editor	Atlas.IDE.Editor.OverviewMarks	IDE/Atlas.IDE.Editor.OverviewMarks.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.OverviewRuler	IDE/Atlas.IDE.Editor.OverviewRuler.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Pairs	IDE/Atlas.IDE.Editor.Pairs.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.PatternContinuation	IDE/Atlas.IDE.Editor.PatternContinuation.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.PromoteVariable	IDE/Atlas.IDE.Editor.PromoteVariable.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.PropertyFromAccessors	IDE/Atlas.IDE.Editor.PropertyFromAccessors.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Reassigned	IDE/Atlas.IDE.Editor.Reassigned.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.RecursionGutter	IDE/Atlas.IDE.Editor.RecursionGutter.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.RegionFolds	IDE/Atlas.IDE.Editor.RegionFolds.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.SafeDelete	IDE/Atlas.IDE.Editor.SafeDelete.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.AnonymousMethodAction	Refactoring/Atlas.IDE.Editor.Refactoring.AnonymousMethodAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ChangeSignature	Refactoring/Atlas.IDE.Editor.Refactoring.ChangeSignature.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ChangeSignatureAction	Refactoring/Atlas.IDE.Editor.Refactoring.ChangeSignatureAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ClassExtraction	Refactoring/Atlas.IDE.Editor.Refactoring.ClassExtraction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ClassExtractionAction	Refactoring/Atlas.IDE.Editor.Refactoring.ClassExtractionAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Composition	Refactoring/Atlas.IDE.Editor.Refactoring.Composition.pas	Feature Refactoring, Rolle Composition, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Contract	Refactoring/Atlas.IDE.Editor.Refactoring.Contract.pas	Feature Refactoring, Rolle Contract, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Contract.Extraction	Refactoring/Atlas.IDE.Editor.Refactoring.Contract.Extraction.pas	Feature Refactoring, Rolle Contract, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Contract.Signature	Refactoring/Atlas.IDE.Editor.Refactoring.Contract.Signature.pas	Feature Refactoring, Rolle Contract, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.DisableWarning	Refactoring/Atlas.IDE.Editor.Refactoring.DisableWarning.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.DisableWarningAction	Refactoring/Atlas.IDE.Editor.Refactoring.DisableWarningAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.EnumTablesAction	Refactoring/Atlas.IDE.Editor.Refactoring.EnumTablesAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction	Refactoring/Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction	Refactoring/Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.Dialogs	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.Dialogs.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.Editor	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.Editor.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.Projects	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.Projects.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Hosting.Texts	Refactoring/Atlas.IDE.Editor.Refactoring.Hosting.Texts.pas	Feature Refactoring, Rolle Hosting, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.InlineAccessorAction	Refactoring/Atlas.IDE.Editor.Refactoring.InlineAccessorAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.InvertBooleanAction	Refactoring/Atlas.IDE.Editor.Refactoring.InvertBooleanAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MethodKindAction	Refactoring/Atlas.IDE.Editor.Refactoring.MethodKindAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MethodPlacement	Refactoring/Atlas.IDE.Editor.Refactoring.MethodPlacement.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MethodPlacementAction	Refactoring/Atlas.IDE.Editor.Refactoring.MethodPlacementAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MissingUnit	Refactoring/Atlas.IDE.Editor.Refactoring.MissingUnit.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MissingUnitAction	Refactoring/Atlas.IDE.Editor.Refactoring.MissingUnitAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MoveClassAction	Refactoring/Atlas.IDE.Editor.Refactoring.MoveClassAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.MoveMemberAction	Refactoring/Atlas.IDE.Editor.Refactoring.MoveMemberAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.NamedAction	Refactoring/Atlas.IDE.Editor.Refactoring.NamedAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.OverloadsAction	Refactoring/Atlas.IDE.Editor.Refactoring.OverloadsAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.PromoteVariableAction	Refactoring/Atlas.IDE.Editor.Refactoring.PromoteVariableAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.PropertyFromAccessorsAction	Refactoring/Atlas.IDE.Editor.Refactoring.PropertyFromAccessorsAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.SafeDelete	Refactoring/Atlas.IDE.Editor.Refactoring.SafeDelete.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.SafeDeleteAction	Refactoring/Atlas.IDE.Editor.Refactoring.SafeDeleteAction.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ServerEdit	Refactoring/Atlas.IDE.Editor.Refactoring.ServerEdit.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.ServerPlaceholders	Refactoring/Atlas.IDE.Editor.Refactoring.ServerPlaceholders.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Services	Refactoring/Atlas.IDE.Editor.Refactoring.Services.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.Texts	Refactoring/Atlas.IDE.Editor.Refactoring.Texts.pas	Feature Refactoring, Rolle Root, #3093
+Atlas.IDE.Editor	Atlas.IDE.Editor.Refactoring.TypeAliasAction	Refactoring/Atlas.IDE.Editor.Refactoring.TypeAliasAction.pas	Feature Refactoring, Rolle Root, #3093
 Atlas.IDE.Editor	Atlas.IDE.Editor.SelectionMatches	IDE/Atlas.IDE.Editor.SelectionMatches.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.ServerEdit	IDE/Atlas.IDE.Editor.ServerEdit.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.SmartIndent	IDE/Atlas.IDE.Editor.SmartIndent.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.SmartPaste	IDE/Atlas.IDE.Editor.SmartPaste.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.StatementCompletion	IDE/Atlas.IDE.Editor.StatementCompletion.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens	IDE/Atlas.IDE.Editor.TestUnitLens.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.TypeAlias	IDE/Atlas.IDE.Editor.TypeAlias.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Composition	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Composition.pas	Feature TestUnitLens, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Lens	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Lens.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Texts	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas	Feature TestUnitLens, Texte
 Atlas.IDE.Editor	Atlas.IDE.Editor.Unwrap	IDE/Atlas.IDE.Editor.Unwrap.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.WrapSelection	IDE/Atlas.IDE.Editor.WrapSelection.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.EditorElements.Access	IDE/EditorElements/Atlas.IDE.EditorElements.Access.pas	Ordner `IDE/EditorElements`
@@ -914,10 +934,8 @@ Atlas.IDE.Editor	Atlas.IDE.Hover.Editor	IDE/Hover/Atlas.IDE.Hover.Editor.pas	Ord
 Atlas.IDE.Editor	Atlas.IDE.Hover.EditorContent	IDE/Hover/Atlas.IDE.Hover.EditorContent.pas	Ordner `IDE/Hover`
 Atlas.IDE.Editor	Atlas.IDE.Hover.IdeHelpInsight	IDE/Hover/Atlas.IDE.Hover.IdeHelpInsight.pas	Ordner `IDE/Hover`
 Atlas.IDE.Editor	Atlas.IDE.InlayHints.Editor	IDE/InlayHints/Atlas.IDE.InlayHints.Editor.pas	Ordner `IDE/InlayHints`
-Atlas.IDE.Editor	Atlas.IDE.Outline.Service	IDE/Outline/Atlas.IDE.Outline.Service.pas	Ordner `IDE/Outline`
 Atlas.IDE.Editor	Atlas.IDE.Outline.StickyPaint	IDE/Outline/Atlas.IDE.Outline.StickyPaint.pas	Ordner `IDE/Outline`
 Atlas.IDE.Editor	Atlas.IDE.Outline.StickyScroll	IDE/Outline/Atlas.IDE.Outline.StickyScroll.pas	Ordner `IDE/Outline`
-Atlas.IDE.Editor	Atlas.IDE.Outline.Window	IDE/Outline/Atlas.IDE.Outline.Window.pas	Ordner `IDE/Outline`
 Atlas.IDE.Editor	Atlas.IDE.Signature.Editor	IDE/Signature/Atlas.IDE.Signature.Editor.pas	Ordner `IDE/Signature`
 Atlas.IDE.Editor	Atlas.IDE.Signature.FormatMarks	IDE/Signature/Atlas.IDE.Signature.FormatMarks.pas	Ordner `IDE/Signature`
 Atlas.IDE.Editor	Atlas.IDE.Workbench.Access	IDE/Workbench/Atlas.IDE.Workbench.Access.pas	Ordner `IDE/Workbench`
@@ -929,16 +947,11 @@ Atlas.IDE.Editor	Atlas.UI.Completion.PopupPainter	UI/Completion/Atlas.UI.Complet
 Atlas.IDE.Editor	Atlas.UI.Completion.PopupState	UI/Completion/Atlas.UI.Completion.PopupState.pas	Ordner `UI/Completion`
 Atlas.IDE.Editor	Atlas.UI.Completion.PopupTexts	UI/Completion/Atlas.UI.Completion.PopupTexts.pas	Ordner `UI/Completion`
 Atlas.IDE.Editor	Atlas.UI.Completion.Strings	UI/Completion/Atlas.UI.Completion.Strings.pas	Ordner `UI/Completion`
-Atlas.IDE.Editor	Atlas.UI.Editor.ActionChoices	UI/Atlas.UI.Editor.ActionChoices.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.UI.Editor.ChangeSignature	UI/Atlas.UI.Editor.ChangeSignature.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.ExpressionType	UI/Atlas.UI.Editor.ExpressionType.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.UI.Editor.ExtractMembers	UI/Atlas.UI.Editor.ExtractMembers.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.UI.Editor.Hide	UI/Atlas.UI.Editor.Hide.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.LearnedSuggestions	UI/Atlas.UI.Editor.LearnedSuggestions.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.Minimap	UI/Atlas.UI.Editor.Minimap.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.MinimapLayers	UI/Atlas.UI.Editor.MinimapLayers.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.OverviewRuler	UI/Atlas.UI.Editor.OverviewRuler.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.UI.Editor.RegionFolds	UI/Atlas.UI.Editor.RegionFolds.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.SmartPaste	UI/Atlas.UI.Editor.SmartPaste.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.Strings	UI/Atlas.UI.Editor.Strings.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.Unwrap	UI/Atlas.UI.Editor.Unwrap.pas	Ordner `UI`
@@ -948,8 +961,6 @@ Atlas.IDE.Editor	Atlas.UI.EditorToolbar.Strings	UI/EditorToolbar/Atlas.UI.Editor
 Atlas.IDE.Editor	Atlas.UI.Hover.Adapters.TipMeasure	UI/Hover/Atlas.UI.Hover.Adapters.TipMeasure.pas	Ordner `UI/Hover`
 Atlas.IDE.Editor	Atlas.UI.Hover.Strings	UI/Hover/Atlas.UI.Hover.Strings.pas	Ordner `UI/Hover`
 Atlas.IDE.Editor	Atlas.UI.Hover.Tip	UI/Hover/Atlas.UI.Hover.Tip.pas	Ordner `UI/Hover`
-Atlas.IDE.Editor	Atlas.UI.Outline.Frame	UI/Outline/Atlas.UI.Outline.Frame.pas	Ordner `UI/Outline`
-Atlas.IDE.Editor	Atlas.UI.Outline.WindowStrings	UI/Outline/Atlas.UI.Outline.WindowStrings.pas	Texte des Gliederungsfensters, #2935
 Atlas.IDE.Editor	Atlas.UI.Signature.Adapters.HintView	UI/Signature/Atlas.UI.Signature.Adapters.HintView.pas	Ordner `UI/Signature`
 Atlas.IDE.Editor	Atlas.UI.Signature.FormatText	UI/Signature/Atlas.UI.Signature.FormatText.pas	Ordner `UI/Signature`
 Atlas.IDE.Editor	Atlas.UI.Signature.Hint	UI/Signature/Atlas.UI.Signature.Hint.pas	Ordner `UI/Signature`

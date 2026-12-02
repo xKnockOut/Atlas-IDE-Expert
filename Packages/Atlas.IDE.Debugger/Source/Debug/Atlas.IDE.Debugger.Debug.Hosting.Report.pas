@@ -8,13 +8,13 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Note;
+  Atlas.IDE.Debugger.Debug.Contract.Note;
 
 type
   TAtlasIdeDebugReport = class
   public const
     /// <summary>Zeilen des Ereignisprotokolls in der Notiz.</summary>
-    cNoteEvents = TAtlasDebugNote.cMaxEvents;
+    cNoteEvents = cAtlasDebugNoteMaxEvents;
   public
     /// <summary>Überschriften der Notiz in der Sprache der Oberfläche.</summary>
     class function NoteTexts: TAtlasDebugNoteTexts; static;
@@ -34,7 +34,6 @@ uses
   ToolsAPI,
   Atlas.Text.Lines,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
@@ -42,7 +41,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.NoteTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 { TAtlasIdeDebugReport }
 
@@ -68,7 +68,8 @@ end;
 
 class function TAtlasIdeDebugReport.NoteFileName(ATime: TDateTime): string;
 begin
-  Result := TAtlasDebugNote.FileName(TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugNoteFileStem), ATime);
+  Result := TAtlasDebugNoteSlot.Get.NoteFileName(
+    TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugNoteFileStem), ATime);
 end;
 
 /// <summary>Aufrufstapel des Halts mit eigenem Code markiert, dazu die Routine des obersten Rahmens.</summary>
@@ -76,7 +77,7 @@ procedure AddFrames(var AData: TAtlasDebugNoteData; const AThread: IOTAThread);
 var
   mFrames: TAtlasDebugFrames;
 begin
-  if TAtlasIdeDebugSession.ReadStack(AThread, TAtlasDebugNote.cMaxFrames, mFrames) <> TAtlasDebugStackRead.Ready then
+  if TAtlasIdeDebugSession.ReadStack(AThread, cAtlasDebugNoteMaxFrames, mFrames) <> TAtlasDebugStackRead.Ready then
   begin
     Exit;
   end;
@@ -119,7 +120,7 @@ end;
 /// <summary>Neueste Exception der Sitzung.</summary>
 procedure AddException(var AData: TAtlasDebugNoteData);
 var
-  mHistory: TAtlasDebugExceptionHistory;
+  mHistory: IAtlasDebugExceptionHistory;
   mNewest: TArray<Integer>;
 begin
   mHistory := TAtlasIdeDebugExceptions.History;
@@ -139,7 +140,7 @@ class function TAtlasIdeDebugReport.NoteData(out AData: TAtlasDebugNoteData): Bo
 var
   mThread: IOTAThread;
 begin
-  AData := TAtlasDebugNoteData.Empty;
+  AData := TAtlasDebugNoteSlot.Get.EmptyNoteData();
   mThread := TAtlasIdeDebugSession.StoppedThread;
   if mThread = nil then
   begin
@@ -149,8 +150,8 @@ begin
   AData.Configuration := TAtlasIdeDebugSession.LaunchConfiguration;
   AData.TargetPlatform := TAtlasIdeDebugSession.LaunchPlatform;
   AData.Time := Now;
-  AData.Thread := TAtlasDebugException.Create(0, '', '', mThread.GetOSThreadID,
-    TAtlasIdeDebugSession.ThreadName(mThread)).ThreadText(
+  AData.Thread := TAtlasDebugExceptionsSlot.Get.ExceptionThread(
+    TAtlasDebugException.Create(0, '', '', mThread.GetOSThreadID, TAtlasIdeDebugSession.ThreadName(mThread)),
     TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread));
   AData.FileName := mThread.CurrentFile;
   AData.Line := Integer(mThread.CurrentLine);

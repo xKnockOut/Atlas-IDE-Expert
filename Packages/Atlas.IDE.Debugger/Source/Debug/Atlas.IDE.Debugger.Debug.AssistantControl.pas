@@ -12,12 +12,12 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.Plugin.DebugControl.Contract,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.AssistantControl;
 
 type
   {$SCOPEDENUMS ON}
-  /// <summary>Was zum Halt geführt hat; Exception vor Haltepunkt vor Schritt.</summary>
-  TAtlasDebugAssistantStop = (Pause, Step, Breakpoint, Exception);
+  TAtlasDebugAssistantStop = Atlas.IDE.Debugger.Debug.Contract.AssistantControl.TAtlasDebugAssistantStop;
   {$SCOPEDENUMS OFF}
 
   TAtlasDebugAssistantControl = class

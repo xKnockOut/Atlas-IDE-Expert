@@ -26,11 +26,12 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.IDE.Debugger.Debug.Contract;
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Contract.Session;
 
 type
   /// <summary>Uhr für die Laufzeit in Mikrosekunden (monoton).</summary>
-  TAtlasDebugClock = reference to function: Int64;
+  TAtlasDebugClock = Atlas.IDE.Debugger.Debug.Contract.Session.TAtlasDebugClock;
 
   /// <summary>Laufzeit des Prozesses (#579): summiert die Abschnitte zwischen Run und Pause; TakeAtStop legt die Summe
   /// als Laufzeit vor dem gemeldeten Halt ab und beginnt neu. Ohne Clock bleibt alles 0.</summary>
@@ -55,7 +56,7 @@ type
     function AtStop: Int64;
   end;
 
-  TAtlasDebugPhases = class
+  TAtlasDebugPhases = class(TInterfacedObject, IAtlasDebugPhases)
   private type
     TNamedFilter = record
       Name: string;

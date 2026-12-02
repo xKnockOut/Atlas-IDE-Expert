@@ -36,8 +36,8 @@ uses
   System.Types,
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.ExceptionBarLayout;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   TAtlasDebugBarActionEvent = reference to procedure(AAction: TAtlasDebugBarAction);

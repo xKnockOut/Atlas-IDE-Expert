@@ -11,16 +11,21 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
+  Atlas.ToolsApi.EditorLines.Lens,
   Atlas.Core.Signature.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Completion.Editor,
   Atlas.IDE.Signature.Editor,
   Atlas.IDE.Hover.Editor,
   Atlas.IDE.InlayHints.Editor,
-  Atlas.IDE.Editor.TestUnitLens,
   Atlas.IDE.CodeInsight.Manager.Editors;
 
 type
+  /// <summary>Legt die Code Lens zur Testunit an (#189); ASession liefert die laufende Sitzung, ARun schickt
+  /// Befehle an den Server. Der Aufrufer gibt das Objekt frei.</summary>
+  TAtlasTestUnitLensFactory = reference to function(const ASession: TFunc<TLspSession>;
+    const ARun: TAtlasLensCommandProc): TObject;
+
   /// <summary>Quellen und Aktionen der Editor-Features aus der Komposition.</summary>
   TAtlasEditorFeatureFactories = record
     NewCompletionSources: TAtlasCompletionSourcesFactory;
@@ -29,6 +34,8 @@ type
     OpenCodeActions: TProc;
     /// <summary>Aktionen für ein nicht sichtbares Mitglied der Vervollständigung zur Wahl (#2108).</summary>
     OfferActions: TAtlasOfferActionsProc;
+    /// <summary>Code Lens zur Testunit (#189).</summary>
+    NewTestUnitLens: TAtlasTestUnitLensFactory;
   end;
 
   /// <summary>Besitzt die Editor-Features einer Sitzung; Destroy gibt sie in der Reihenfolge frei, die der Abbau
@@ -41,7 +48,7 @@ type
     FSignature: TAtlasEditorSignature;
     FHover: TAtlasEditorHover;
     FInlayHints: TAtlasEditorInlayHints;
-    FTestUnitLens: TAtlasEditorTestUnitLens;
+    FTestUnitLens: TObject;
     procedure CreateHover;
     procedure CreateLenses;
     function NewCompletion: TAtlasEditorCompletion;
@@ -162,7 +169,7 @@ begin
       Result := mReady();
     end, FFactories.OpenCodeActions);
   // Code Lens zur Testunit (#189); startet ebenfalls keinen Server.
-  FTestUnitLens := TAtlasEditorTestUnitLens.Create(
+  FTestUnitLens := FFactories.NewTestUnitLens(
     function: TLspSession
     begin
       Result := mReady();

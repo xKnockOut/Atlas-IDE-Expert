@@ -24,13 +24,13 @@ uses
   System.SysUtils,
   Vcl.ExtCtrls,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 type
   /// <summary>Dienste von Base für das Ereignisprotokoll (gesetzt von der Komposition).</summary>
@@ -58,7 +58,7 @@ type
   private class var
     FServices: TAtlasEventLogServices;
     FListener: IAtlasDebugListener;
-    FLog: TAtlasEventLog;
+    FLog: IAtlasEventLog;
     FFilters: IAtlasExpressionHistory;
     FFiltersKept: Boolean;
     FFiltersLoaded: Boolean;
@@ -99,6 +99,8 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Winapi.Windows,
   System.IOUtils,
   Vcl.Dialogs,
@@ -107,16 +109,13 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.EventLogFlow,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
 
 const
   cFiltersWhat = 'Event log filters';
@@ -272,9 +271,9 @@ begin
   end;
   for mLine in GMirror.NewLines do
   begin
-    mKind := TAtlasEventLog.Classify(mLine, mText, mThread);
+    mKind := TAtlasDebugEventLogSlot.Get.EventClassify(mLine, mText, mThread);
     // Module, Threads und Prozess meldet der Notifier; aus dem Fenster nur, wenn er fehlt.
-    if TAtlasEventLogFlow.SkipFromWindow(GWatchIndex >= 0, mKind) then
+    if TAtlasDebugEventLogSlot.Get.EventSkipFromWindow(GWatchIndex >= 0, mKind) then
     begin
       Continue;
     end;
@@ -295,11 +294,11 @@ begin
     Exit;
   end;
   mPrefix := TAtlasSettings.Current.DebugLogpointPrefix;
-  if TAtlasEventLogFlow.NeedsMerger(FMerger, mPrefix) then
+  if TAtlasDebugEventLogSlot.Get.EventNeedsMerger(FMerger, mPrefix) then
   begin
     FMerger := TAtlasDebugLogpointSlot.Get.NewMerger(mPrefix);
   end;
-  case TAtlasEventLogFlow.LogpointStep(FMerger, AKind, AText, mOutput) of
+  case TAtlasDebugEventLogSlot.Get.EventLogpointStep(FMerger, AKind, AText, mOutput) of
     TAtlasLogpointStep.Merged:
       begin
         AKind := TAtlasEventKind.Logpoint;
@@ -328,7 +327,8 @@ begin
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
   if (mFrame <> nil) and TAtlasIdeDebugEventLogWindow.Visible then
   begin
-    mFrame.SetLog(FLog, TAtlasEventColors.Parse(TAtlasSettings.Current.DebugEventLogColors), SavedFilters);
+    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
+      SavedFilters);
   end;
 end;
 
@@ -371,7 +371,7 @@ begin
   try
     mDialog.Filter := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogFileTypes);
     mDialog.DefaultExt := 'txt';
-    mDialog.FileName := TAtlasEventLogFlow.SaveName(TAtlasIdeEvaluateStore.CurrentProject);
+    mDialog.FileName := TAtlasDebugEventLogSlot.Get.EventSaveName(TAtlasIdeEvaluateStore.CurrentProject);
     mDialog.Options := mDialog.Options + [ofOverwritePrompt];
     if not mDialog.Execute then
     begin
@@ -433,7 +433,8 @@ begin
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
   if mFrame <> nil then
   begin
-    mFrame.SetLog(FLog, TAtlasEventColors.Parse(TAtlasSettings.Current.DebugEventLogColors), SavedFilters);
+    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
+      SavedFilters);
   end;
 end;
 
@@ -442,7 +443,7 @@ begin
   FServices := AServices;
   if FLog = nil then
   begin
-    FLog := TAtlasEventLog.Create;
+    FLog := TAtlasDebugEventLogSlot.Get.NewEventLog();
   end;
   if FFilters = nil then
   begin
@@ -491,7 +492,7 @@ begin
   FreeAndNil(FTicker);
   FreeAndNil(GMirror);
   FFilters := nil;
-  FreeAndNil(FLog);
+  FLog := nil;
   FMerger := nil;
   FServices := Default(TAtlasEventLogServices);
 end;
@@ -534,7 +535,8 @@ begin
   if mFrame <> nil then
   begin
     WireFrame(mFrame);
-    mFrame.SetLog(FLog, TAtlasEventColors.Parse(TAtlasSettings.Current.DebugEventLogColors), SavedFilters);
+    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
+      SavedFilters);
   end;
 end;
 
@@ -546,12 +548,12 @@ begin
   Result := False;
   AFound := Default(TAtlasSymbol);
   try
-    mSymbols := ASession.WorkspaceSymbols(TAtlasEventLogFlow.SymbolName(ASymbol), cSymbolTimeoutMs);
+    mSymbols := ASession.WorkspaceSymbols(TAtlasDebugEventLogSlot.Get.EventSymbolName(ASymbol), cSymbolTimeoutMs);
   except
     on ELspClientError do
       Exit;
   end;
-  Result := TAtlasEventLogFlow.FindSymbol(mSymbols, ASymbol, AFound);
+  Result := TAtlasDebugEventLogSlot.Get.EventFindSymbol(mSymbols, ASymbol, AFound);
 end;
 
 class procedure TAtlasIdeDebugEventLog.OpenEntry(const AEntry: TAtlasEventEntry);
@@ -561,7 +563,7 @@ var
   mSession: TLspSession;
   mSymbol: TAtlasSymbol;
 begin
-  mJump := TAtlasEventJump.Find(AEntry.Text);
+  mJump := TAtlasDebugEventLogSlot.Get.EventJumpFind(AEntry.Text);
   case mJump.Kind of
     TAtlasEventJumpKind.None:
       Exit;
@@ -603,7 +605,8 @@ begin
   begin
     Exit;
   end;
-  mEntry := TAtlasEventEntry.Create(TAtlasEventLogFlow.Elapsed(FStartTick, GetTickCount64), AKind, AThread, AText);
+  mEntry := TAtlasEventEntry.Create(TAtlasDebugEventLogSlot.Get.EventElapsed(FStartTick, GetTickCount64), AKind,
+    AThread, AText);
   FLog.Add(mEntry);
   if (AKind = TAtlasEventKind.Logpoint) and Assigned(OnLogpoint) then
   begin

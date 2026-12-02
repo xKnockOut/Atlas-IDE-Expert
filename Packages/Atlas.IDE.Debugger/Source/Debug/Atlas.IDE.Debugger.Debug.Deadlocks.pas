@@ -14,29 +14,20 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Threads;
+  Atlas.IDE.Debugger.Debug.Threads,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasDebugDeadlockKind = (MainWaitsForSynchronize, SynchronizeBlocked, SameLock, AllBlocked);
-  {$SCOPEDENUMS OFF}
+  TAtlasDebugDeadlockKind = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugDeadlockKind;
 
-  /// <summary>Gefundenes Muster: Art und die beteiligten Threads (Indizes in die Stapelliste).</summary>
-  TAtlasDebugDeadlock = record
-    Kind: TAtlasDebugDeadlockKind;
-    Threads: TArray<Integer>;
-    /// <summary>Routine des eigenen Rahmens, an dem die Threads warten (SameLock); sonst ''.</summary>
-    Place: string;
-  end;
+  TAtlasDebugDeadlock = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugDeadlock;
 
-  TAtlasDebugDeadlocks = TArray<TAtlasDebugDeadlock>;
+  TAtlasDebugDeadlocks = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugDeadlocks;
 
-  /// <summary>Wartepunkte und Muster eines Halts.</summary>
-  TAtlasDebugWaitReport = record
-    Stacks: TAtlasDebugThreadStacks;
-    Waits: TArray<TAtlasDebugWait>;
-    Main: Integer;
-    Patterns: TAtlasDebugDeadlocks;
+  TAtlasDebugWaitReport = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugWaitReport;
+
+  /// <summary>Logik zu TAtlasDebugWaitReport (der Record steht im Vertrag).</summary>
+  TAtlasDebugWaitReportHelper = record helper for TAtlasDebugWaitReport
     class function Analyze(const AStacks: TAtlasDebugThreadStacks): TAtlasDebugWaitReport; static;
     /// <summary>Steht der Hauptthread im Destruktor eines Threads (TThread.Destroy im Stapel)?</summary>
     function MainInThreadDestructor: Boolean;
@@ -174,9 +165,9 @@ begin
   end;
 end;
 
-{ TAtlasDebugWaitReport }
+{ TAtlasDebugWaitReportHelper }
 
-class function TAtlasDebugWaitReport.Analyze(const AStacks: TAtlasDebugThreadStacks): TAtlasDebugWaitReport;
+class function TAtlasDebugWaitReportHelper.Analyze(const AStacks: TAtlasDebugThreadStacks): TAtlasDebugWaitReport;
 var
   mIndex: Integer;
 begin
@@ -193,7 +184,7 @@ begin
   AddAllBlocked(Result);
 end;
 
-function TAtlasDebugWaitReport.MainInThreadDestructor: Boolean;
+function TAtlasDebugWaitReportHelper.MainInThreadDestructor: Boolean;
 var
   mIndex: Integer;
 begin

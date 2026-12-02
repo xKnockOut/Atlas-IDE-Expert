@@ -39,8 +39,8 @@ uses
   Atlas.IDE.Editor.SmartPaste,
   Atlas.IDE.Editor.Unwrap,
   Atlas.IDE.Editor.ExpressionType,
-  Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.RegionFolds,
+  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
+  Atlas.IDE.Editor.Folds.Composition,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.CodeInsight,
@@ -165,7 +165,7 @@ begin
   // Methodenrümpfe in Deklarationsreihenfolge (#660): neue Rümpfe an ihre Stelle, Befehl mit Vorschau.
   TAtlasIdeMethodPlacement.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), UnopenedPolicy);
   // Regionen beim Öffnen auf- oder zuklappen (#1814).
-  TAtlasIdeRegionFolds.Install;
+  TAtlasFoldsComposition.Install;
   // Große Blöcke einklappen (#2795).
   TAtlasIdeBlockFolds.Install;
   // Tasten und Einträge im Hauptmenü der Editorbefehle (#2935).
@@ -181,7 +181,7 @@ begin
   TAtlasIdeExpressionType.Uninstall;
   TAtlasIdeMethodPlacement.Uninstall;
   TAtlasIdeBlockFolds.Uninstall;
-  TAtlasIdeRegionFolds.Uninstall;
+  TAtlasFoldsComposition.Uninstall;
   TAtlasIdeSmartPaste.Uninstall;
   TAtlasIdeWrapSelection.Uninstall;
   TAtlasIdeLinkedEditing.Uninstall;

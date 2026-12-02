@@ -23,29 +23,21 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.ExceptionRules;
+  Atlas.IDE.Debugger.Debug.ExceptionRules,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  TAtlasDebugIgnoredLocation = record
-    Project: string;
-    ExceptionClass: string;
-    FileName: string;
-    /// <summary>1-basiert.</summary>
-    Line: Integer;
-    class function Create(const AProject, AClass, AFileName: string; ALine: Integer): TAtlasDebugIgnoredLocation;
-      static;
+  TAtlasDebugIgnoredLocation = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugIgnoredLocation;
+
+  /// <summary>Logik zu TAtlasDebugIgnoredLocation (der Record steht im Vertrag).</summary>
+  TAtlasDebugIgnoredLocationHelper = record helper for TAtlasDebugIgnoredLocation
     function Matches(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
   end;
 
-  TAtlasDebugIgnoreList = record
-  public const
-    cFormat = 1;
-    cFileName = 'debug-ignore.json';
-  public
-    Classes: TArray<string>;
-    Locations: TArray<TAtlasDebugIgnoredLocation>;
-    Rules: TAtlasExceptionRuleList;
-    class function Empty: TAtlasDebugIgnoreList; static;
+  TAtlasDebugIgnoreList = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugIgnoreList;
+
+  /// <summary>Logik zu TAtlasDebugIgnoreList (der Record steht im Vertrag).</summary>
+  TAtlasDebugIgnoreListHelper = record helper for TAtlasDebugIgnoreList
     function IgnoresClass(const AClass: string): Boolean;
     /// <summary>True, wenn die Klasse neu dazukam.</summary>
     function AddClass(const AClass: string): Boolean;
@@ -84,39 +76,22 @@ const
   /// <summary>Name der Ablage im Protokoll (TAtlasDataFile).</summary>
   cKind = 'Exceptions ignorieren';
 
-
 function SamePath(const ALeft, ARight: string): Boolean;
 begin
   Result := SameText(ExcludeTrailingPathDelimiter(ALeft), ExcludeTrailingPathDelimiter(ARight));
 end;
 
-{ TAtlasDebugIgnoredLocation }
+{ TAtlasDebugIgnoredLocationHelper }
 
-class function TAtlasDebugIgnoredLocation.Create(const AProject, AClass, AFileName: string;
-  ALine: Integer): TAtlasDebugIgnoredLocation;
-begin
-  Result.Project := AProject;
-  Result.ExceptionClass := AClass;
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-end;
-
-function TAtlasDebugIgnoredLocation.Matches(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
+function TAtlasDebugIgnoredLocationHelper.Matches(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
 begin
   Result := (Line = ALine) and SameText(ExceptionClass, AClass) and SamePath(FileName, AFileName) and
     SamePath(Project, AProject);
 end;
 
-{ TAtlasDebugIgnoreList }
+{ TAtlasDebugIgnoreListHelper }
 
-class function TAtlasDebugIgnoreList.Empty: TAtlasDebugIgnoreList;
-begin
-  Result.Classes := nil;
-  Result.Locations := nil;
-  Result.Rules := nil;
-end;
-
-function TAtlasDebugIgnoreList.IgnoresClass(const AClass: string): Boolean;
+function TAtlasDebugIgnoreListHelper.IgnoresClass(const AClass: string): Boolean;
 var
   mName: string;
 begin
@@ -130,7 +105,7 @@ begin
   Result := False;
 end;
 
-function TAtlasDebugIgnoreList.AddClass(const AClass: string): Boolean;
+function TAtlasDebugIgnoreListHelper.AddClass(const AClass: string): Boolean;
 begin
   Result := (Trim(AClass) <> '') and not IgnoresClass(AClass);
   if Result then
@@ -139,7 +114,7 @@ begin
   end;
 end;
 
-function TAtlasDebugIgnoreList.RemoveClass(const AClass: string): Boolean;
+function TAtlasDebugIgnoreListHelper.RemoveClass(const AClass: string): Boolean;
 var
   mIndex: Integer;
 begin
@@ -154,7 +129,8 @@ begin
   Result := False;
 end;
 
-function TAtlasDebugIgnoreList.IgnoresLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
+function TAtlasDebugIgnoreListHelper.IgnoresLocation(const AProject, AClass,
+  AFileName: string; ALine: Integer): Boolean;
 var
   mLocation: TAtlasDebugIgnoredLocation;
 begin
@@ -168,7 +144,7 @@ begin
   Result := False;
 end;
 
-function TAtlasDebugIgnoreList.AddLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
+function TAtlasDebugIgnoreListHelper.AddLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
 begin
   Result := (AClass <> '') and (AFileName <> '') and (ALine > 0) and
     not IgnoresLocation(AProject, AClass, AFileName, ALine);
@@ -178,7 +154,7 @@ begin
   end;
 end;
 
-function TAtlasDebugIgnoreList.RemoveLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
+function TAtlasDebugIgnoreListHelper.RemoveLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
 var
   mIndex: Integer;
 begin
@@ -193,17 +169,17 @@ begin
   Result := False;
 end;
 
-function TAtlasDebugIgnoreList.Ignores(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
+function TAtlasDebugIgnoreListHelper.Ignores(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
 begin
   Result := IgnoresClass(AClass) or IgnoresLocation(AProject, AClass, AFileName, ALine);
 end;
 
-function TAtlasDebugIgnoreList.AddRule(const ARule: TAtlasExceptionRule): Boolean;
+function TAtlasDebugIgnoreListHelper.AddRule(const ARule: TAtlasExceptionRule): Boolean;
 begin
   Result := TAtlasExceptionRules.Put(Rules, ARule);
 end;
 
-function TAtlasDebugIgnoreList.RemoveMessageRules(const AClass: string): Integer;
+function TAtlasDebugIgnoreListHelper.RemoveMessageRules(const AClass: string): Integer;
 var
   mRule: TAtlasExceptionRule;
   mKept: TAtlasExceptionRuleList;
@@ -225,7 +201,7 @@ begin
   Rules := mKept;
 end;
 
-function TAtlasDebugIgnoreList.HasMessageRules(const AClass: string): Boolean;
+function TAtlasDebugIgnoreListHelper.HasMessageRules(const AClass: string): Boolean;
 var
   mRule: TAtlasExceptionRule;
 begin
@@ -239,7 +215,7 @@ begin
   Result := False;
 end;
 
-function TAtlasDebugIgnoreList.LocationsOf(const AProject: string): TArray<TAtlasDebugIgnoredLocation>;
+function TAtlasDebugIgnoreListHelper.LocationsOf(const AProject: string): TArray<TAtlasDebugIgnoredLocation>;
 var
   mLocation: TAtlasDebugIgnoredLocation;
 begin
@@ -253,7 +229,7 @@ begin
   end;
 end;
 
-function TAtlasDebugIgnoreList.ToJson: string;
+function TAtlasDebugIgnoreListHelper.ToJson: string;
 var
   mRoot, mItem: TJSONObject;
   mList: TJSONArray;
@@ -287,14 +263,14 @@ begin
   end;
 end;
 
-class function TAtlasDebugIgnoreList.Parse(const AText: string; out AValid: Boolean): TAtlasDebugIgnoreList;
+class function TAtlasDebugIgnoreListHelper.Parse(const AText: string; out AValid: Boolean): TAtlasDebugIgnoreList;
 var
   mRoot: TJSONValue;
   mValue: TJSONValue;
   mItem: TJSONValue;
   mLocation: TJSONObject;
 begin
-  Result := Empty;
+  Result := TAtlasDebugIgnoreList.Empty;
   AValid := False;
   mRoot := TJSONObject.ParseJSONValue(AText);
   try
@@ -333,17 +309,17 @@ begin
   end;
 end;
 
-class function TAtlasDebugIgnoreList.Load(const AFolder: string): TAtlasDebugIgnoreList;
+class function TAtlasDebugIgnoreListHelper.Load(const AFolder: string): TAtlasDebugIgnoreList;
 var
   mList: TAtlasDebugIgnoreList;
   mValid: Boolean;
 begin
-  Result := Empty;
+  Result := TAtlasDebugIgnoreList.Empty;
   if AFolder = '' then
   begin
     Exit;
   end;
-  mList := Empty;
+  mList := TAtlasDebugIgnoreList.Empty;
   mValid := False;
   if TAtlasDataFile.Load(TPath.Combine(AFolder, cFileName), cKind,
     function(const AText: string): Boolean
@@ -356,7 +332,7 @@ begin
   end;
 end;
 
-class function TAtlasDebugIgnoreList.Save(const AFolder: string; const AList: TAtlasDebugIgnoreList): Boolean;
+class function TAtlasDebugIgnoreListHelper.Save(const AFolder: string; const AList: TAtlasDebugIgnoreList): Boolean;
 begin
   Result := False;
   if AFolder = '' then

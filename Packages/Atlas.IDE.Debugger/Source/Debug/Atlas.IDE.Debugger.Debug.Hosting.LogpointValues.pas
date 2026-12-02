@@ -21,12 +21,12 @@ interface
 uses
   System.SysUtils,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 type
   TAtlasIdeLogpointValues = class

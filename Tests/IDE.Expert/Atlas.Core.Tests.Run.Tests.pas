@@ -69,7 +69,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Verdict,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Projects.Summary,

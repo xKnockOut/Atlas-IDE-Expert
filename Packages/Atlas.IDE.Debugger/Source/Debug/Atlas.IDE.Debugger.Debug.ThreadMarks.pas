@@ -11,34 +11,18 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Threads;
+  Atlas.IDE.Debugger.Debug.Threads,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  TAtlasDebugThreadSet = record
-  private
-    FIds: TArray<Cardinal>;
-  public
-    function Contains(AId: Cardinal): Boolean;
-    procedure Add(AId: Cardinal);
-    procedure Remove(AId: Cardinal);
-    /// <summary>Hinzufügen oder entfernen; True, wenn AId danach enthalten ist.</summary>
-    function Toggle(AId: Cardinal): Boolean;
-    procedure Clear;
-    function Count: Integer;
-    function Ids: TArray<Cardinal>;
-  end;
+  TAtlasDebugThreadSet = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugThreadSet;
 
-  TAtlasDebugThreadMark = record
-    FileName: string;
-    /// <summary>1-basiert.</summary>
-    Line: Integer;
-    /// <summary>Indizes in die Stapelliste, markierte zuerst.</summary>
-    Threads: TArray<Integer>;
-  end;
+  TAtlasDebugThreadMark = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugThreadMark;
 
-  TAtlasDebugThreadMarks = record
-  public
-    Marks: TArray<TAtlasDebugThreadMark>;
+  TAtlasDebugThreadMarks = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugThreadMarks;
+
+  /// <summary>Logik zu TAtlasDebugThreadMarks (der Record steht im Vertrag).</summary>
+  TAtlasDebugThreadMarksHelper = record helper for TAtlasDebugThreadMarks
     /// <summary>Zeilen der Threads aus AStacks; ACurrent: Index des aktuellen Threads (-1 ohne).</summary>
     class function Build(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer;
       const AFlagged: TAtlasDebugThreadSet): TAtlasDebugThreadMarks; static;
@@ -57,74 +41,9 @@ implementation
 uses
   System.SysUtils;
 
-{ TAtlasDebugThreadSet }
+{ TAtlasDebugThreadMarksHelper }
 
-function TAtlasDebugThreadSet.Contains(AId: Cardinal): Boolean;
-var
-  mId: Cardinal;
-begin
-  for mId in FIds do
-  begin
-    if mId = AId then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
-procedure TAtlasDebugThreadSet.Add(AId: Cardinal);
-begin
-  if not Contains(AId) then
-  begin
-    FIds := FIds + [AId];
-  end;
-end;
-
-procedure TAtlasDebugThreadSet.Remove(AId: Cardinal);
-var
-  mIndex: Integer;
-begin
-  for mIndex := High(FIds) downto 0 do
-  begin
-    if FIds[mIndex] = AId then
-    begin
-      Delete(FIds, mIndex, 1);
-    end;
-  end;
-end;
-
-function TAtlasDebugThreadSet.Toggle(AId: Cardinal): Boolean;
-begin
-  Result := not Contains(AId);
-  if Result then
-  begin
-    Add(AId);
-  end
-  else
-  begin
-    Remove(AId);
-  end;
-end;
-
-procedure TAtlasDebugThreadSet.Clear;
-begin
-  FIds := nil;
-end;
-
-function TAtlasDebugThreadSet.Count: Integer;
-begin
-  Result := Length(FIds);
-end;
-
-function TAtlasDebugThreadSet.Ids: TArray<Cardinal>;
-begin
-  Result := Copy(FIds);
-end;
-
-{ TAtlasDebugThreadMarks }
-
-class function TAtlasDebugThreadMarks.Build(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer;
+class function TAtlasDebugThreadMarksHelper.Build(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer;
   const AFlagged: TAtlasDebugThreadSet): TAtlasDebugThreadMarks;
 var
   mThread, mOwn, mMark: Integer;
@@ -159,7 +78,7 @@ begin
   end;
 end;
 
-class function TAtlasDebugThreadMarks.Ordered(const AStacks: TAtlasDebugThreadStacks;
+class function TAtlasDebugThreadMarksHelper.Ordered(const AStacks: TAtlasDebugThreadStacks;
   const AThreads: TArray<Integer>; const AFlagged: TAtlasDebugThreadSet): TArray<Integer>;
 var
   mFlagged, mOthers: TArray<Integer>;
@@ -181,12 +100,12 @@ begin
   Result := mFlagged + mOthers;
 end;
 
-class function TAtlasDebugThreadMarks.SameFile(const A, B: string): Boolean;
+class function TAtlasDebugThreadMarksHelper.SameFile(const A, B: string): Boolean;
 begin
   Result := SameText(A.Replace('/', '\'), B.Replace('/', '\'));
 end;
 
-function TAtlasDebugThreadMarks.IndexAt(const AFileName: string; ALine: Integer): Integer;
+function TAtlasDebugThreadMarksHelper.IndexAt(const AFileName: string; ALine: Integer): Integer;
 var
   mIndex: Integer;
 begin
@@ -200,7 +119,7 @@ begin
   Result := -1;
 end;
 
-function TAtlasDebugThreadMarks.HasFile(const AFileName: string): Boolean;
+function TAtlasDebugThreadMarksHelper.HasFile(const AFileName: string): Boolean;
 var
   mMark: TAtlasDebugThreadMark;
 begin

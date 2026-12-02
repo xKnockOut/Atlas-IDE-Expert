@@ -19,35 +19,14 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  TAtlasDebugException = record
-    /// <summary>Zuerst gesehen (Ortszeit).</summary>
-    FirstTime: TDateTime;
-    /// <summary>Zuletzt gesehen (Ortszeit).</summary>
-    LastTime: TDateTime;
-    ExceptionClass: string;
-    Message: string;
-    ThreadId: Cardinal;
-    /// <summary>Name des Threads ('' = ohne Namen, etwa der Hauptthread ohne TThread.NameThreadForDebugging).
-    /// </summary>
-    ThreadName: string;
-    /// <summary>Datei des Orts ('' = unbekannt, z. B. ohne Quelltext).</summary>
-    FileName: string;
-    /// <summary>Zeile des Orts, 1-basiert; 0 = unbekannt.</summary>
-    Line: Integer;
-    /// <summary>Routine wie im Aufrufstapel der IDE, z. B. „Unit1.TForm1.Button1Click“.</summary>
-    Routine: string;
-    /// <summary>Wie oft diese Exception an diesem Ort in der Sitzung kam.</summary>
-    Count: Integer;
-    /// <summary>Atlas hat die Exception still fortgesetzt (Ignorier-Liste, #783); nur im Verlauf gezählt.</summary>
-    Ignored: Boolean;
-    /// <summary>Aufrufstapel des letzten Auftretens (#578: Anzeige im Fenster, Kopieren).</summary>
-    Frames: TAtlasDebugFrames;
-    /// <summary>Exception ohne Ort; den Ort setzt At.</summary>
-    class function Create(ATime: TDateTime; const AClass, AMessage: string; AThreadId: Cardinal;
-      const AThreadName: string): TAtlasDebugException; static;
+  TAtlasDebugException = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugException;
+
+  /// <summary>Logik zu TAtlasDebugException (der Record steht im Vertrag).</summary>
+  TAtlasDebugExceptionHelper = record helper for TAtlasDebugException
     /// <summary>Kopie mit dem Ort: Datei, Zeile (1-basiert, 0 = unbekannt) und Routine.</summary>
     function At(const AFileName: string; ALine: Integer; const ARoutine: string): TAtlasDebugException;
     /// <summary>Schlüssel für „gleiche Exception am gleichen Ort“: Klasse, Datei und Zeile ohne Groß/klein.
@@ -59,7 +38,6 @@ type
     function ThreadText(const AMainLabel: string): string;
     /// <summary>Klasse, Meldung, Ort, Thread, Anzahl und Aufrufstapel als Text zum Kopieren.</summary>
     function CopyText: string;
-    function HasSource: Boolean;
     /// <summary>Passt zum Filter? AClass = '' für alle Klassen, sonst genau diese (ohne Groß/klein); jedes Wort
     /// aus AWords (klein, siehe FilterWords) kommt in Klasse, Meldung, Ort, Routine oder Thread vor.</summary>
     function Matches(const AClass: string; const AWords: TArray<string>): Boolean;
@@ -67,9 +45,9 @@ type
     class function FilterWords(const AText: string): TArray<string>; static;
   end;
 
-  TAtlasDebugExceptions = TArray<TAtlasDebugException>;
+  TAtlasDebugExceptions = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugExceptions;
 
-  TAtlasDebugExceptionHistory = class
+  TAtlasDebugExceptionHistory = class(TInterfacedObject, IAtlasDebugExceptionHistory)
   public const
     cMaxEntries = 1000;
   private
@@ -81,6 +59,7 @@ type
     function OldestIndex: Integer;
     function GetCount: Integer;
     function GetItem(AIndex: Integer): TAtlasDebugException;
+    function GetSession: Integer;
   public
     constructor Create; overload;
     /// <summary>Für Tests: eigene Höchstzahl.</summary>
@@ -105,7 +84,7 @@ type
     function TakeChanged: Boolean;
     property Count: Integer read GetCount;
     property Items[AIndex: Integer]: TAtlasDebugException read GetItem; default;
-    property Session: Integer read FSession;
+    property Session: Integer read GetSession;
   end;
 
   TAtlasDebugExceptionText = record
@@ -124,160 +103,6 @@ uses
   System.Generics.Defaults,
   System.Math,
   System.StrUtils;
-
-{ TAtlasDebugException }
-
-class function TAtlasDebugException.Create(ATime: TDateTime; const AClass, AMessage: string; AThreadId: Cardinal;
-  const AThreadName: string): TAtlasDebugException;
-begin
-  Result := Default(TAtlasDebugException);
-  Result.FirstTime := ATime;
-  Result.LastTime := ATime;
-  Result.ExceptionClass := AClass;
-  Result.Message := AMessage;
-  Result.ThreadId := AThreadId;
-  Result.ThreadName := AThreadName;
-  Result.Count := 1;
-end;
-
-function TAtlasDebugException.At(const AFileName: string; ALine: Integer; const ARoutine: string):
-  TAtlasDebugException;
-begin
-  Result := Self;
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-  Result.Routine := ARoutine;
-end;
-
-function TAtlasDebugException.Key: string;
-var
-  mWhere: string;
-begin
-  mWhere := FileName;
-  // Ohne Datei unterscheidet die Routine die Orte (Bibliothekscode ohne Quelltext).
-  if mWhere = '' then
-  begin
-    mWhere := Routine;
-  end;
-  Result := LowerCase(ExceptionClass) + '|' + LowerCase(mWhere) + '|' + IntToStr(Line);
-end;
-
-function TAtlasDebugException.LocationText: string;
-begin
-  if FileName <> '' then
-  begin
-    Result := ExtractFileName(FileName);
-    if Line > 0 then
-    begin
-      Result := Result + ':' + IntToStr(Line);
-    end;
-  end
-  else
-  begin
-    Result := Routine;
-  end;
-end;
-
-function TAtlasDebugException.ThreadText(const AMainLabel: string): string;
-begin
-  if ThreadName <> '' then
-  begin
-    Result := Format('%s (%d)', [ThreadName, ThreadId]);
-  end
-  else if AMainLabel <> '' then
-  begin
-    Result := Format('%s %d', [AMainLabel, ThreadId]);
-  end
-  else
-  begin
-    Result := IntToStr(ThreadId);
-  end;
-end;
-
-function TAtlasDebugException.CopyText: string;
-var
-  mLines: TStringBuilder;
-  mFrame: TAtlasDebugFrame;
-begin
-  mLines := TStringBuilder.Create;
-  try
-    mLines.Append(ExceptionClass);
-    if Message <> '' then
-    begin
-      mLines.Append(': ').Append(Message);
-    end;
-    mLines.AppendLine;
-    if Routine <> '' then
-    begin
-      mLines.Append(Routine).AppendLine;
-    end;
-    if FileName <> '' then
-    begin
-      mLines.Append(FileName);
-      if Line > 0 then
-      begin
-        mLines.Append('(').Append(Line).Append(')');
-      end;
-      mLines.AppendLine;
-    end;
-    mLines.Append('Thread ').Append(ThreadText('')).AppendLine;
-    if Count > 1 then
-    begin
-      mLines.Append(Count).Append(' x').AppendLine;
-    end;
-    for mFrame in Frames do
-    begin
-      mLines.Append('  ').Append(mFrame.Header);
-      if mFrame.HasSource then
-      begin
-        mLines.Append(' (').Append(ExtractFileName(mFrame.FileName)).Append(':').Append(mFrame.Line).Append(')');
-      end;
-      mLines.AppendLine;
-    end;
-    Result := mLines.ToString.TrimRight;
-  finally
-    mLines.Free;
-  end;
-end;
-
-function TAtlasDebugException.HasSource: Boolean;
-begin
-  Result := (FileName <> '') and (Line > 0);
-end;
-
-function TAtlasDebugException.Matches(const AClass: string; const AWords: TArray<string>): Boolean;
-var
-  mHaystack, mWord: string;
-begin
-  Result := (AClass = '') or SameText(ExceptionClass, AClass);
-  if not Result or (AWords = nil) then
-  begin
-    Exit;
-  end;
-  mHaystack := (ExceptionClass + ' ' + Message + ' ' + LocationText + ' ' + Routine + ' ' + ThreadName + ' ' +
-    IntToStr(ThreadId)).ToLower;
-  for mWord in AWords do
-  begin
-    if Pos(mWord, mHaystack) = 0 then
-    begin
-      Exit(False);
-    end;
-  end;
-end;
-
-class function TAtlasDebugException.FilterWords(const AText: string): TArray<string>;
-var
-  mPart: string;
-begin
-  Result := nil;
-  for mPart in AText.ToLower.Split([' ', #9]) do
-  begin
-    if mPart <> '' then
-    begin
-      Result := Result + [mPart];
-    end;
-  end;
-end;
 
 { TAtlasDebugExceptionHistory }
 
@@ -304,6 +129,11 @@ end;
 function TAtlasDebugExceptionHistory.GetItem(AIndex: Integer): TAtlasDebugException;
 begin
   Result := FItems[AIndex];
+end;
+
+function TAtlasDebugExceptionHistory.GetSession: Integer;
+begin
+  Result := FSession;
 end;
 
 function TAtlasDebugExceptionHistory.IndexOfKey(const AKey: string): Integer;
@@ -494,8 +324,6 @@ begin
   FChanged := False;
 end;
 
-{ TAtlasDebugExceptionText }
-
 function TokenAfter(const AText, AKeyword: string; out AToken: string): Boolean;
 var
   mStart, mStop: Integer;
@@ -610,6 +438,142 @@ begin
     if not CharInSet(AText[mIndex], ['A'..'Z', 'a'..'z', '0'..'9', '_', '.']) then
     begin
       Exit(False);
+    end;
+  end;
+end;
+
+{ TAtlasDebugExceptionHelper }
+
+function TAtlasDebugExceptionHelper.At(const AFileName: string; ALine: Integer; const ARoutine: string):
+  TAtlasDebugException;
+begin
+  Result := Self;
+  Result.FileName := AFileName;
+  Result.Line := ALine;
+  Result.Routine := ARoutine;
+end;
+
+function TAtlasDebugExceptionHelper.Key: string;
+var
+  mWhere: string;
+begin
+  mWhere := FileName;
+  // Ohne Datei unterscheidet die Routine die Orte (Bibliothekscode ohne Quelltext).
+  if mWhere = '' then
+  begin
+    mWhere := Routine;
+  end;
+  Result := LowerCase(ExceptionClass) + '|' + LowerCase(mWhere) + '|' + IntToStr(Line);
+end;
+
+function TAtlasDebugExceptionHelper.LocationText: string;
+begin
+  if FileName <> '' then
+  begin
+    Result := ExtractFileName(FileName);
+    if Line > 0 then
+    begin
+      Result := Result + ':' + IntToStr(Line);
+    end;
+  end
+  else
+  begin
+    Result := Routine;
+  end;
+end;
+
+function TAtlasDebugExceptionHelper.ThreadText(const AMainLabel: string): string;
+begin
+  if ThreadName <> '' then
+  begin
+    Result := Format('%s (%d)', [ThreadName, ThreadId]);
+  end
+  else if AMainLabel <> '' then
+  begin
+    Result := Format('%s %d', [AMainLabel, ThreadId]);
+  end
+  else
+  begin
+    Result := IntToStr(ThreadId);
+  end;
+end;
+
+function TAtlasDebugExceptionHelper.CopyText: string;
+var
+  mLines: TStringBuilder;
+  mFrame: TAtlasDebugFrame;
+begin
+  mLines := TStringBuilder.Create;
+  try
+    mLines.Append(ExceptionClass);
+    if Message <> '' then
+    begin
+      mLines.Append(': ').Append(Message);
+    end;
+    mLines.AppendLine;
+    if Routine <> '' then
+    begin
+      mLines.Append(Routine).AppendLine;
+    end;
+    if FileName <> '' then
+    begin
+      mLines.Append(FileName);
+      if Line > 0 then
+      begin
+        mLines.Append('(').Append(Line).Append(')');
+      end;
+      mLines.AppendLine;
+    end;
+    mLines.Append('Thread ').Append(ThreadText('')).AppendLine;
+    if Count > 1 then
+    begin
+      mLines.Append(Count).Append(' x').AppendLine;
+    end;
+    for mFrame in Frames do
+    begin
+      mLines.Append('  ').Append(mFrame.Header);
+      if mFrame.HasSource then
+      begin
+        mLines.Append(' (').Append(ExtractFileName(mFrame.FileName)).Append(':').Append(mFrame.Line).Append(')');
+      end;
+      mLines.AppendLine;
+    end;
+    Result := mLines.ToString.TrimRight;
+  finally
+    mLines.Free;
+  end;
+end;
+
+function TAtlasDebugExceptionHelper.Matches(const AClass: string; const AWords: TArray<string>): Boolean;
+var
+  mHaystack, mWord: string;
+begin
+  Result := (AClass = '') or SameText(ExceptionClass, AClass);
+  if not Result or (AWords = nil) then
+  begin
+    Exit;
+  end;
+  mHaystack := (ExceptionClass + ' ' + Message + ' ' + LocationText + ' ' + Routine + ' ' + ThreadName + ' ' +
+    IntToStr(ThreadId)).ToLower;
+  for mWord in AWords do
+  begin
+    if Pos(mWord, mHaystack) = 0 then
+    begin
+      Exit(False);
+    end;
+  end;
+end;
+
+class function TAtlasDebugExceptionHelper.FilterWords(const AText: string): TArray<string>;
+var
+  mPart: string;
+begin
+  Result := nil;
+  for mPart in AText.ToLower.Split([' ', #9]) do
+  begin
+    if mPart <> '' then
+    begin
+      Result := Result + [mPart];
     end;
   end;
 end;

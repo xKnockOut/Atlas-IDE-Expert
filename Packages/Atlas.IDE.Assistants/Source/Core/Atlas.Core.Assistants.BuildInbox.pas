@@ -2,7 +2,7 @@
 
 // Builds für KI-Assistenten über die IDE (#261, MCP-Werkzeug build_project), ohne
 // Open Tools API. Ohne Kommandozeilen-Compiler (Starter Edition) baut das
-// Plugin selbst über IOTAProjectBuilder (Atlas.IDE.BuildPipeline.Runner). Der
+// Plugin selbst über IOTAProjectBuilder (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner). Der
 // MCP-Server legt den Auftrag in den Eingang des Plugins:
 //   %LOCALAPPDATA%\Atlas\ide-builds\<pid>\<id>.json
 //   {"project": Pfad der .dproj, "mode": "make"|"build"|"check",
@@ -74,7 +74,7 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   System.IOUtils,
   System.DateUtils,
   System.Generics.Collections,

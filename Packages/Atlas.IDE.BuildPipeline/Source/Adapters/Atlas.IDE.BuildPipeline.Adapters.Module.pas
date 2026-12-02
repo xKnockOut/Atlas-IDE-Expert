@@ -1,0 +1,171 @@
+﻿unit Atlas.IDE.BuildPipeline.Adapters.Module;
+
+// Modulklasse der Build-Pipeline (#1455): erfüllt IAtlasModule und die Beiträge, die die Shell
+// (Atlas.IDE.BuildPipeline.Shell.Composition) über den Scope des Moduls bereitstellt:
+// - den Befehl „Release-Build prüfen“ (#533, Palette),
+// - für Base die Hörer der gelesenen Compilermeldungen und die Bewertung eines Builds des Benutzers (#530,
+//   Atlas.Plugin.Build.Contract); die Folgen gehen über TAtlasBuildPipeline.Announce an jeden
+//   IAtlasBuildVerdictListener,
+// - für andere Module und die Willkommensseite die Builds auf Auftrag (IAtlasBuildJobs), für das Modul
+//   KI-Assistenten dieselben Builds samt Compilermeldungen (IAtlasBuildRequests, #1888).
+// Was dahinter steht (Läufer, Bewertung, Befehl), reicht die Shell als Methodenreferenzen in
+// TAtlasBuildPipelineModuleHooks herein; die Modulklasse kennt keine Unit des Features.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Build.Contract.Requests,
+  Atlas.Plugin.Build.Events,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.BuildPipeline,
+  Atlas.IDE.Base.Foundation.BuildRequests;
+
+type
+  /// <summary>IAtlasBuildJobs.Start.</summary>
+  TAtlasBuildJobStartFunc = reference to function(const AJob: TAtlasBuildJob; const ADone: TAtlasBuildJobDone;
+    out AReason: string): Boolean;
+  /// <summary>IAtlasBuildRequests.Start.</summary>
+  TAtlasBuildRequestStartFunc = reference to function(const ARequest: TAtlasBuildRequest;
+    const ARequestedBy: string; const AOnDone: TAtlasBuildDoneProc; out AReason: string): Boolean;
+  /// <summary>IAtlasBuildRequests.Forget.</summary>
+  TAtlasBuildForgetProc = reference to procedure(const ARequestedBy: string);
+  /// <summary>IAtlasCompilerMessagesListener.MessagesRead.</summary>
+  TAtlasBuildMessagesProc = reference to procedure(const AMessages: TArray<TAtlasCompilerMessage>;
+    const AProject: TAtlasCompileProject);
+  /// <summary>IAtlasBuildEvaluator.Evaluate.</summary>
+  TAtlasBuildEvaluateFunc = reference to function(const AMessages: TArray<TAtlasCompilerMessage>;
+    const AProject: TAtlasCompileProject; ASucceeded: Boolean): Boolean;
+
+  /// <summary>Was die Modulklasse von der Shell braucht.</summary>
+  TAtlasBuildPipelineModuleHooks = record
+    StartJob: TAtlasBuildJobStartFunc;
+    StartRequest: TAtlasBuildRequestStartFunc;
+    Forget: TAtlasBuildForgetProc;
+    /// <summary>Läuft ein Build auf Auftrag?</summary>
+    Busy: TFunc<Boolean>;
+    MessagesRead: TAtlasBuildMessagesProc;
+    Evaluate: TAtlasBuildEvaluateFunc;
+    /// <summary>Befehl „Release-Build prüfen“: Ausführen, sichtbar (build.releaseGuard), Beschriftung.</summary>
+    CheckRelease: TProc;
+    CheckReleaseVisible: TFunc<Boolean>;
+    CheckReleaseCaption: string;
+  end;
+
+  TAtlasBuildPipelineModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasBuildJobs,
+    IAtlasBuildRequests, IAtlasCompilerMessagesListener, IAtlasBuildEvaluator)
+  public const
+    cModuleId = 'atlas.buildpipeline';
+    cSwitch = 'buildPipeline';
+    cCheckReleaseId = 'Atlas.CheckRelease';
+  private
+    FActive: Boolean;
+    FHooks: TAtlasBuildPipelineModuleHooks;
+  public
+    constructor Create(const AHooks: TAtlasBuildPipelineModuleHooks);
+    function Info: TAtlasModuleInfo;
+    procedure Start;
+    procedure Stop;
+    function IsActive: Boolean;
+    function Commands: TArray<TAtlasModuleCommand>;
+    /// <summary>IAtlasBuildJobs.Start (Name wie IAtlasModule.Start, daher umgeleitet).</summary>
+    function StartJob(const AJob: TAtlasBuildJob; const ADone: TAtlasBuildJobDone; out AReason: string): Boolean;
+    function IAtlasBuildJobs.Start = StartJob;
+    /// <summary>IAtlasBuildRequests.Start: Build samt Meldungen für den Eingang der KI-Assistenten (#1888).</summary>
+    function StartRequest(const ARequest: TAtlasBuildRequest; const ARequestedBy: string;
+      const AOnDone: TAtlasBuildDoneProc; out AReason: string): Boolean;
+    function IAtlasBuildRequests.Start = StartRequest;
+    /// <summary>IAtlasBuildRequests.Forget: Rückruf eines gehenden Auftraggebers verwerfen (#1906).</summary>
+    procedure Forget(const ARequestedBy: string);
+    function Busy: Boolean;
+    procedure MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject);
+    function Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      ASucceeded: Boolean): Boolean;
+  end;
+
+implementation
+
+uses
+  Atlas.Text.Product.Version,
+  Atlas.IDE.Base.Core.ModuleHost;
+
+{ TAtlasBuildPipelineModule }
+
+constructor TAtlasBuildPipelineModule.Create(const AHooks: TAtlasBuildPipelineModuleHooks);
+begin
+  inherited Create;
+  FHooks := AHooks;
+end;
+
+function TAtlasBuildPipelineModule.Info: TAtlasModuleInfo;
+begin
+  // Wächter und Prüfung liefen mit den Compile-Ereignissen auch im abgesicherten Start (mit CheckOnSave); der
+  // MCP-Eingang verlangt den normalen Start.
+  Result := TAtlasModuleHost.Info(cModuleId, 'Build-Pipeline', TAtlasVersion.cVersion, HInstance,
+    TAtlasSafeLevel.Safe, cSwitch);
+end;
+
+procedure TAtlasBuildPipelineModule.Start;
+begin
+  FActive := True;
+end;
+
+procedure TAtlasBuildPipelineModule.Stop;
+begin
+  FActive := False;
+end;
+
+function TAtlasBuildPipelineModule.IsActive: Boolean;
+begin
+  Result := FActive;
+end;
+
+function TAtlasBuildPipelineModule.Commands: TArray<TAtlasModuleCommand>;
+var
+  mCommand: TAtlasModuleCommand;
+begin
+  // Release-Build prüfen (#533) ohne Build; nur sichtbar, solange build.releaseGuard an ist.
+  mCommand := Default(TAtlasModuleCommand);
+  mCommand.Id := cCheckReleaseId;
+  mCommand.Caption := FHooks.CheckReleaseCaption;
+  mCommand.Run := FHooks.CheckRelease;
+  mCommand.Visible := FHooks.CheckReleaseVisible;
+  Result := [mCommand];
+end;
+
+function TAtlasBuildPipelineModule.StartJob(const AJob: TAtlasBuildJob; const ADone: TAtlasBuildJobDone;
+  out AReason: string): Boolean;
+begin
+  Result := FHooks.StartJob(AJob, ADone, AReason);
+end;
+
+function TAtlasBuildPipelineModule.StartRequest(const ARequest: TAtlasBuildRequest; const ARequestedBy: string;
+  const AOnDone: TAtlasBuildDoneProc; out AReason: string): Boolean;
+begin
+  Result := FHooks.StartRequest(ARequest, ARequestedBy, AOnDone, AReason);
+end;
+
+procedure TAtlasBuildPipelineModule.Forget(const ARequestedBy: string);
+begin
+  FHooks.Forget(ARequestedBy);
+end;
+
+function TAtlasBuildPipelineModule.Busy: Boolean;
+begin
+  Result := FHooks.Busy();
+end;
+
+procedure TAtlasBuildPipelineModule.MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>;
+  const AProject: TAtlasCompileProject);
+begin
+  FHooks.MessagesRead(AMessages, AProject);
+end;
+
+function TAtlasBuildPipelineModule.Evaluate(const AMessages: TArray<TAtlasCompilerMessage>;
+  const AProject: TAtlasCompileProject; ASucceeded: Boolean): Boolean;
+begin
+  Result := FHooks.Evaluate(AMessages, AProject, ASucceeded);
+end;
+
+end.

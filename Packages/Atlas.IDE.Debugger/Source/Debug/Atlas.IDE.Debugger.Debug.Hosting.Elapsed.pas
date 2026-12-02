@@ -15,15 +15,15 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Elapsed,
-  Atlas.IDE.Debugger.Debug.Hosting.LineNote;
+  Atlas.IDE.Debugger.Debug.Hosting.LineNote,
+  Atlas.IDE.Debugger.Debug.Contract.Elapsed;
 
 type
   TAtlasIdeDebugElapsed = class(TAtlasIdeDebugLineNote)
   private class var
     FInstance: TAtlasIdeDebugElapsed;
   private
-    FModel: TAtlasElapsed;
+    FModel: IAtlasElapsed;
     /// <summary>Laufzeit des jüngsten Halts, bis sein Ort gelesen ist.</summary>
     FMicros: Int64;
     FFileName: string;
@@ -55,7 +55,6 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
@@ -65,7 +64,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ElapsedTexts,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cTickMs = 10;
@@ -79,13 +80,13 @@ constructor TAtlasIdeDebugElapsed.Create;
 begin
   inherited Create;
   FLine := -1;
-  FModel := TAtlasElapsed.Create;
+  FModel := TAtlasDebugElapsedSlot.Get.NewElapsed();
   CreateTimer(cTickMs);
 end;
 
 destructor TAtlasIdeDebugElapsed.Destroy;
 begin
-  FreeAndNil(FModel);
+  FModel := nil;
   FFileName := '';
   FLineText := '';
   inherited Destroy;
@@ -99,7 +100,7 @@ begin
   begin
     FTimer.Enabled := False;
   end;
-  FProgress.Discard;
+  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
   ForgetHit;
   mHad := FModel.LineText(FFileName, FLine) <> '';
   FModel.Hide;
@@ -124,7 +125,7 @@ begin
   end;
   // Gleich lesen: Die Sitzung zählt bis zum nächsten gemeldeten Halt weiter.
   FMicros := TAtlasIdeDebugSession.RunTimeBeforeStop;
-  FProgress.Restart(TAtlasIdeDebugSession.StopCount);
+  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
   if ReadLocation then
   begin
     Ask;
@@ -157,7 +158,8 @@ begin
     TAtlasIdeDebugSources.MarkFrames(mFrames);
     mBuffer := TAtlasIdeFiles.BufferOf(mFrames[0].FileName);
   end;
-  case FProgress.Locate(mRead = TAtlasDebugStackRead.None, mWithoutSource, mBuffer <> nil, cLocationRetries) of
+  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
+    mBuffer <> nil, cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
         FTimer.Interval := cTickMs * cLocationTicks;
@@ -215,7 +217,7 @@ begin
   SetLength(ALines, Length(mEntries));
   for mIndex := 0 to High(mEntries) do
   begin
-    ALines[mIndex] := TAtlasElapsed.HistoryLine(mEntries[mIndex]);
+    ALines[mIndex] := TAtlasDebugElapsedSlot.Get.ElapsedHistoryLine(mEntries[mIndex]);
   end;
 end;
 

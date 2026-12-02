@@ -26,87 +26,29 @@ uses
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.IDE.Debugger.Debug.Exceptions,
   Atlas.IDE.Debugger.Debug.ExceptionDialog,
-  Atlas.IDE.Debugger.Debug.ExceptionRules;
+  Atlas.IDE.Debugger.Debug.ExceptionRules,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasDebugBannerMode = (Off, Replace, Additional);
-  TAtlasDebugAutoContinue = (None, ByClass, ByLocation, ByRule, Silent);
-  {$SCOPEDENUMS OFF}
+  TAtlasDebugBannerMode = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerMode;
+  TAtlasDebugAutoContinue = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugAutoContinue;
 
-  {$SCOPEDENUMS ON}
-  TAtlasDebugBannerMark = (Neutral, Ok, Bad);
-  /// <summary>Knöpfe der Exception-Leiste und ihre anklickbare Ortszeile (Open); Known*: bekannte Fehler (#2460).
-  /// </summary>
-  TAtlasDebugBarAction = (None, BreakHere, Continue, IgnoreClass, IgnoreLocation, Copy, Open, WhereAssigned, Evaluate,
-    CopyExplanation, CreateTest, MessageRule, KnownOpen, KnownComment, KnownReopen, KnownNew);
-  {$SCOPEDENUMS OFF}
+  TAtlasDebugBannerMark = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerMark;
+  TAtlasDebugBarAction = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBarAction;
 
-  TAtlasDebugBannerLine = record
-    Mark: TAtlasDebugBannerMark;
-    Text: string;
-    class function Create(AMark: TAtlasDebugBannerMark; const AText: string): TAtlasDebugBannerLine; static;
-    /// <summary>✓, ✗ bzw. –.</summary>
-    class function MarkText(AMark: TAtlasDebugBannerMark): string; static;
-  end;
+  TAtlasDebugBannerLine = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerLine;
 
-  /// <summary>Erklärung unter der Meldung (#865); Active = False: keine.</summary>
-  TAtlasDebugBannerExplanation = record
-    Active: Boolean;
-    /// <summary>Atlas prüft noch: nur die Ergebniszeile, keine Knöpfe.</summary>
-    Busy: Boolean;
-    HeadlineMark: TAtlasDebugBannerMark;
-    Headline: string;
-    /// <summary>Hinter der Ergebniszeile, gedämpft (Feld und Versatz, Füllmuster).</summary>
-    Detail: string;
-    Lines: TArray<TAtlasDebugBannerLine>;
-    /// <summary>Name für „Wo wird X zugewiesen?“; '' = kein Knopf.</summary>
-    WhereName: string;
-    /// <summary>Ausdruck für „Ausdruck auswerten“; '' = kein Knopf.</summary>
-    EvaluateExpression: string;
-    /// <summary>Text für „Erklärung kopieren“; '' = kein Knopf.</summary>
-    CopyText: string;
-  end;
+  TAtlasDebugBannerExplanation = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerExplanation;
 
-  /// <summary>Bekannte Fehler zum Halt (#2460); ohne Treffer keine Zeilen.</summary>
-  TAtlasDebugBannerKnown = record
-    /// <summary>Beste zuerst, höchstens vier; die Knöpfe gelten dem ersten.</summary>
-    Errors: TArray<TAtlasKnownError>;
-    CanComment: Boolean;
-    /// <summary>Knopf „Neues Issue …“ in der letzten Zeile.</summary>
-    CanCreate: Boolean;
+  TAtlasDebugBannerKnown = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerKnown;
+
+  /// <summary>Logik zu TAtlasDebugBannerKnown (der Record steht im Vertrag).</summary>
+  TAtlasDebugBannerKnownHelper = record helper for TAtlasDebugBannerKnown
     /// <summary>Aus der Antwort des Trackers; Off und Busy ergeben eine leere Leiste.</summary>
     class function FromResult(const AResult: TAtlasKnownErrorsResult): TAtlasDebugBannerKnown; static;
-    function HasErrors: Boolean;
-    /// <summary>Ist der beste Treffer erledigt („wieder aufgetreten?“)?</summary>
-    function FirstResolved: Boolean;
   end;
 
-  TAtlasDebugBannerInfo = record
-    ExceptionClass: string;
-    Message: string;
-    ThreadText: string;
-    /// <summary>Wie oft diese Klasse an dieser Stelle in der Sitzung kam (mit diesem Mal).</summary>
-    Count: Integer;
-    /// <summary>Index des gezeigten Rahmens im Stapel; -1 ohne.</summary>
-    FrameIndex: Integer;
-    /// <summary>Rahmen über dem gezeigten (RTL, VCL, ohne Quelltext).</summary>
-    Hidden: Integer;
-    Routine: string;
-    FileName: string;
-    /// <summary>1-basiert; 0 = unbekannt.</summary>
-    Line: Integer;
-    /// <summary>Knopf „Nur an dieser Stelle ignorieren“: Einstellung an, Projekt, Datei und Zeile bekannt.
-    /// </summary>
-    CanIgnoreLocation: Boolean;
-    /// <summary>Knopf „Test daraus anlegen …“ (#1873): Ein Modul bietet den Befehl an.</summary>
-    CanCreateTest: Boolean;
-    /// <summary>Knopf „Meldung …“ (#2549): Einstellung an und eine Meldung da.</summary>
-    CanMessageRule: Boolean;
-    function HasLocation: Boolean;
-    /// <summary>„Unit1.pas:42“; '' ohne Datei.</summary>
-    function LocationText: string;
-  end;
+  TAtlasDebugBannerInfo = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerInfo;
 
   TAtlasDebugBannerRules = record
   public const
@@ -138,71 +80,6 @@ uses
   Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.CallStack;
-
-{ TAtlasDebugBannerLine }
-
-class function TAtlasDebugBannerLine.Create(AMark: TAtlasDebugBannerMark; const AText: string): TAtlasDebugBannerLine;
-begin
-  Result.Mark := AMark;
-  Result.Text := AText;
-end;
-
-class function TAtlasDebugBannerLine.MarkText(AMark: TAtlasDebugBannerMark): string;
-begin
-  case AMark of
-    TAtlasDebugBannerMark.Ok:
-      Result := #$2713;
-    TAtlasDebugBannerMark.Bad:
-      Result := #$2717;
-  else
-    Result := #$2013;
-  end;
-end;
-
-{ TAtlasDebugBannerKnown }
-
-class function TAtlasDebugBannerKnown.FromResult(const AResult: TAtlasKnownErrorsResult): TAtlasDebugBannerKnown;
-begin
-  Result := Default(TAtlasDebugBannerKnown);
-  if AResult.State <> TAtlasKnownErrorsState.Done then
-  begin
-    Exit;
-  end;
-  Result.Errors := Copy(AResult.Errors);
-  Result.CanComment := AResult.CanComment;
-  Result.CanCreate := AResult.CanCreate;
-end;
-
-function TAtlasDebugBannerKnown.HasErrors: Boolean;
-begin
-  Result := Length(Errors) > 0;
-end;
-
-function TAtlasDebugBannerKnown.FirstResolved: Boolean;
-begin
-  Result := HasErrors and Errors[0].Resolved;
-end;
-
-{ TAtlasDebugBannerInfo }
-
-function TAtlasDebugBannerInfo.HasLocation: Boolean;
-begin
-  Result := (FileName <> '') and (Line > 0);
-end;
-
-function TAtlasDebugBannerInfo.LocationText: string;
-begin
-  Result := '';
-  if FileName = '' then
-  begin
-    Exit;
-  end;
-  Result := ExtractFileName(FileName);
-  if Line > 0 then
-  begin
-    Result := Result + ':' + IntToStr(Line);
-  end;
-end;
 
 { TAtlasDebugBannerRules }
 
@@ -289,6 +166,20 @@ begin
     Result.Routine := TAtlasDebugCallStack.RoutineOf(mFrames[0].Header);
   end;
   Result.CanIgnoreLocation := AIgnoreAtLocation and (AProject <> '') and Result.HasLocation;
+end;
+
+{ TAtlasDebugBannerKnownHelper }
+
+class function TAtlasDebugBannerKnownHelper.FromResult(const AResult: TAtlasKnownErrorsResult): TAtlasDebugBannerKnown;
+begin
+  Result := Default(TAtlasDebugBannerKnown);
+  if AResult.State <> TAtlasKnownErrorsState.Done then
+  begin
+    Exit;
+  end;
+  Result.Errors := Copy(AResult.Errors);
+  Result.CanComment := AResult.CanComment;
+  Result.CanCreate := AResult.CanCreate;
 end;
 
 end.

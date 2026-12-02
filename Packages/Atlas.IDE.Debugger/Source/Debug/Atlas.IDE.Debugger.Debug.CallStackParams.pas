@@ -12,41 +12,29 @@
 interface
 
 uses
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
-  TAtlasCallStackParam = record
-    /// <summary>Name aus der Deklaration bzw. aus „Name=Wert“; '' = unbekannt.</summary>
-    Name: string;
-    /// <summary>Typ laut Deklaration; '' = unbekannt.</summary>
-    TypeName: string;
-    /// <summary>Wert aus dem Rahmentext der IDE.</summary>
-    Raw: string;
-    /// <summary>Lesbarer Wert nach der Auswertung; '' = Raw zeigen.</summary>
-    Value: string;
-    /// <summary>Ausgewertet (auch erfolglos): nicht noch einmal fragen.</summary>
-    Done: Boolean;
-    /// <summary>Anders als beim letzten Halt an derselben Stelle.</summary>
-    Changed: Boolean;
+  TAtlasCallStackParam = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasCallStackParam;
+
+  /// <summary>Logik zu TAtlasCallStackParam (der Record steht im Vertrag).</summary>
+  TAtlasCallStackParamHelper = record helper for TAtlasCallStackParam
     /// <summary>Angezeigter Wert: Value, sonst Raw.</summary>
     function Shown: string;
     /// <summary>„Name = Wert“ bzw. nur der Wert ohne Namen.</summary>
     function Text: string;
   end;
 
-  TAtlasCallStackParamList = TArray<TAtlasCallStackParam>;
+  TAtlasCallStackParamList = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasCallStackParamList;
 
-  /// <summary>Deklarierter Parameter laut Server.</summary>
-  TAtlasCallStackDeclared = record
-    Name: string;
-    TypeName: string;
-  end;
+  TAtlasCallStackDeclared = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasCallStackDeclared;
 
-  TAtlasCallStackDeclaredList = TArray<TAtlasCallStackDeclared>;
+  TAtlasCallStackDeclaredList = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasCallStackDeclaredList;
 
   TAtlasCallStackParams = record
   public const
-    cCommand = 'atlas.server.routineParameters';
+    cCommand = cAtlasCallStackParamsCommand;
     /// <summary>Längere Werte kürzt die Anzeige.</summary>
     cMaxValue = 80;
   public
@@ -86,28 +74,6 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.Json;
-
-{ TAtlasCallStackParam }
-
-function TAtlasCallStackParam.Shown: string;
-begin
-  Result := Value;
-  if Result = '' then
-  begin
-    Result := Raw;
-  end;
-end;
-
-function TAtlasCallStackParam.Text: string;
-begin
-  Result := Shown;
-  if Name <> '' then
-  begin
-    Result := Name + ' = ' + Result;
-  end;
-end;
-
-{ TAtlasCallStackParams }
 
 /// <summary>Index der schließenden Klammer zu AText[AOpen]; 0 ohne.</summary>
 function ClosingParen(const AText: string; AOpen: Integer): Integer;
@@ -398,6 +364,26 @@ begin
     mTexts := mTexts + [mParam.Text];
   end;
   Result := string.Join(', ', mTexts);
+end;
+
+{ TAtlasCallStackParamHelper }
+
+function TAtlasCallStackParamHelper.Shown: string;
+begin
+  Result := Value;
+  if Result = '' then
+  begin
+    Result := Raw;
+  end;
+end;
+
+function TAtlasCallStackParamHelper.Text: string;
+begin
+  Result := Shown;
+  if Name <> '' then
+  begin
+    Result := Name + ' = ' + Result;
+  end;
 end;
 
 end.

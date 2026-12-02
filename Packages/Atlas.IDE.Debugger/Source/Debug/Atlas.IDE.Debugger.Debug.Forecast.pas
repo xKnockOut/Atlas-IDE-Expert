@@ -20,33 +20,24 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Debugger.Debug.WhyHere;
+  Atlas.IDE.Debugger.Debug.WhyHere,
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere;
 
 type
-  TAtlasForecastBranch = record
-    /// <summary>then, else, body oder item.</summary>
-    Name: string;
-    /// <summary>Erste und letzte Zeile (ab 0).</summary>
-    FromLine: Integer;
-    ToLine: Integer;
-    /// <summary>Nur bei item: je Marke Index des Teils für Anfang und Ende (-1 ohne Bereich).</summary>
-    Labels: TArray<TArray<Integer>>;
+  TAtlasForecastBranch = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasForecastBranch;
+
+  /// <summary>Logik zu TAtlasForecastBranch (der Record steht im Vertrag).</summary>
+  TAtlasForecastBranchHelper = record helper for TAtlasForecastBranch
     function Holds(ALine: Integer): Boolean;
   end;
 
-  TAtlasForecastBranches = TArray<TAtlasForecastBranch>;
+  TAtlasForecastBranches = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasForecastBranches;
 
-  /// <summary>Wörter der Anzeige, von der Oberfläche in der Sprache der IDE.</summary>
-  TAtlasForecastTexts = record
-    /// <summary>case ohne Treffer mit else („else-Zweig“).</summary>
-    ElseBranch: string;
-    /// <summary>case ohne Treffer und ohne else („kein Zweig“).</summary>
-    NoBranch: string;
-  end;
+  TAtlasForecastTexts = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasForecastTexts;
 
-  TAtlasForecast = class
+  TAtlasForecast = class(TInterfacedObject, IAtlasForecast)
   public const
-    cCommand = 'atlas.server.upcomingConditions';
+    cCommand = cAtlasForecastCommand;
     /// <summary>Taken: noch offen bzw. nicht vorhersagbar.</summary>
     cUnknown = -1;
     /// <summary>Taken: kein Zweig läuft (if ohne else bei False, while bei False, case ohne Treffer).</summary>
@@ -110,11 +101,6 @@ const
   cQuotedCharLength = 3;
 
 { TAtlasForecastBranch }
-
-function TAtlasForecastBranch.Holds(ALine: Integer): Boolean;
-begin
-  Result := (FromLine <= ALine) and (ALine <= ToLine);
-end;
 
 { TAtlasForecast }
 
@@ -559,6 +545,13 @@ begin
       Exit(True);
     end;
   end;
+end;
+
+{ TAtlasForecastBranchHelper }
+
+function TAtlasForecastBranchHelper.Holds(ALine: Integer): Boolean;
+begin
+  Result := (FromLine <= ALine) and (ALine <= ToLine);
 end;
 
 end.

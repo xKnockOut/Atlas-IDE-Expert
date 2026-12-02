@@ -76,8 +76,8 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.AssistantControl,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Foundation.StartOptions,
@@ -91,7 +91,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Variables,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.AssistantControl;
 
 const
   cRunModes: array[TAtlasDebugControlStep] of TOTARunMode = (ormStmtStepInto, ormStmtStepOver, ormRunUntilReturn,
@@ -193,7 +194,7 @@ begin
   begin
     mProject.CurrentPlatform := ALaunch.Platform;
   end;
-  if not TAtlasDebugAssistantControl.NeedsParameters(ALaunch) then
+  if not TAtlasDebugAssistantControlSlot.Get.AssistantNeedsParameters(ALaunch) then
   begin
     TAtlasIdeStartOptions.MakeActive(mProject);
     Exit(TAtlasIdeStartOptions.Execute(True, AReason));
@@ -202,7 +203,7 @@ begin
   Result := TAtlasIdeStartOptions.RunTemporary(mProject.FileName,
     function(AExisting: string): string
     begin
-      Result := TAtlasDebugAssistantControl.Parameters(AExisting, mLaunch);
+      Result := TAtlasDebugAssistantControlSlot.Get.AssistantParameters(AExisting, mLaunch);
     end, True, AReason);
   if Result then
   begin
@@ -292,10 +293,10 @@ function TAtlasIdeDebugAssistantControl.StopReason(const AFileName: string; ALin
 var
   mStop: TAtlasDebugAssistantStop;
 begin
-  mStop := TAtlasDebugAssistantControl.StopOf(FLast.Stop = TAtlasIdeDebugSession.StopCount,
+  mStop := TAtlasDebugAssistantControlSlot.Get.AssistantStopOf(FLast.Stop = TAtlasIdeDebugSession.StopCount,
     (AFileName <> '') and (TAtlasIdeBreakpoints.Find(AFileName, ALine - 1) <> nil),
     (FStepFrom >= 0) and (TAtlasIdeDebugSession.StopCount = FStepFrom + 1));
-  Result := TAtlasDebugAssistantControl.cStopNames[mStop];
+  Result := TAtlasDebugAssistantControlSlot.Get.AssistantStopName(mStop);
 end;
 
 procedure TAtlasIdeDebugAssistantControl.ReadLocals(var AState: TAtlasDebugControlState);
@@ -346,7 +347,7 @@ begin
   SetLength(AState.Warnings, Length(mProblems));
   for mIndex := 0 to High(mProblems) do
   begin
-    AState.Warnings[mIndex] := TAtlasDebugAssistantControl.Warning(mProblems[mIndex],
+    AState.Warnings[mIndex] := TAtlasDebugAssistantControlSlot.Get.AssistantWarning(mProblems[mIndex],
       TAtlasBreakpointCheckDialog.ReasonText(mProblems[mIndex]));
   end;
 end;
@@ -369,8 +370,8 @@ begin
   if TAtlasIdeDebugSession.ReadStack(mThread, AFrames, mFrames) = TAtlasDebugStackRead.Ready then
   begin
     TAtlasIdeDebugSources.MarkFrames(mFrames);
-    AState.Frames := TAtlasDebugAssistantControl.Frames(mFrames, AFrames);
-    TAtlasDebugAssistantControl.Location(mFrames, AState.FileName, AState.Line);
+    AState.Frames := TAtlasDebugAssistantControlSlot.Get.AssistantFrames(mFrames, AFrames);
+    TAtlasDebugAssistantControlSlot.Get.AssistantLocation(mFrames, AState.FileName, AState.Line);
   end;
   AState.StopReason := StopReason(AState.FileName, AState.Line);
   if FLast.Stop = TAtlasIdeDebugSession.StopCount then

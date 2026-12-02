@@ -35,8 +35,8 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -81,7 +81,7 @@ begin
   end;
   TAtlasIdeDebugSources.MarkFrames(mFrames);
   // Erster eigener Rahmen mit Quelltext, ohne eigenen der oberste mit Quelltext.
-  mIndex := TAtlasDebugOwnCode.LocationIndex(mFrames, True);
+  mIndex := TAtlasDebugCallStackSlot.Get.LocationIndex(mFrames, True);
   if mIndex < 0 then
   begin
     Exit(False);

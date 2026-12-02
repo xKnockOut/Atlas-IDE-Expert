@@ -26,11 +26,11 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.OpenedFiles,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.Vcl.Notifications.Notice;
+  Atlas.Vcl.Notifications.Notice,
+  Atlas.IDE.Debugger.Debug.Contract.OpenedFiles;
 
 type
   TAtlasIdeOpenedFiles = class
@@ -48,7 +48,7 @@ type
       procedure DebugEnded; override;
     end;
   private class var
-    FFiles: TAtlasOpenedFiles;
+    FFiles: IAtlasOpenedFiles;
     FListener: IAtlasDebugListener;
     FNotifierIndex: Integer;
     FToast: TAtlasNoticeWindow;
@@ -86,6 +86,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.Types,
   Winapi.Windows,
   Vcl.Forms,
@@ -154,7 +155,7 @@ end;
 
 function CloseMode: TAtlasCloseOpenedFiles;
 begin
-  Result := TAtlasOpenedFiles.ModeOf(TAtlasSettings.Current.DebugCloseOpenedFiles);
+  Result := TAtlasDebugOpenedFilesSlot.Get.OpenedFilesModeOf(TAtlasSettings.Current.DebugCloseOpenedFiles);
 end;
 
 class function TAtlasIdeOpenedFiles.OpenModuleFiles: TArray<string>;
@@ -205,7 +206,8 @@ begin
   begin
     Exit;
   end;
-  mAtStop := TAtlasOpenedFiles.KeyOf(CurrentStopFile) = TAtlasOpenedFiles.KeyOf(AFileName);
+  mAtStop := TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(CurrentStopFile)
+    = TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(AFileName);
   FFiles.Opened(AFileName, mAtStop, GetTickCount64);
 end;
 
@@ -221,10 +223,10 @@ begin
   begin
     Exit;
   end;
-  mKey := TAtlasOpenedFiles.KeyOf(AFileName);
+  mKey := TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(AFileName);
   for mIndex := 0 to mServices.SourceBkptCount - 1 do
   begin
-    if TAtlasOpenedFiles.KeyOf(mServices.SourceBkpts[mIndex].FileName) = mKey then
+    if TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(mServices.SourceBkpts[mIndex].FileName) = mKey then
     begin
       Exit(True);
     end;
@@ -439,7 +441,7 @@ var
   mNext: TAtlasPluginSettings;
 begin
   mNext := TAtlasSettings.Stored;
-  mNext.DebugCloseOpenedFiles := TAtlasOpenedFiles.NameOf(TAtlasCloseOpenedFiles.Auto);
+  mNext.DebugCloseOpenedFiles := TAtlasDebugOpenedFilesSlot.Get.OpenedFilesNameOf(TAtlasCloseOpenedFiles.Auto);
   TAtlasSettings.Update(mNext);
 end;
 
@@ -538,7 +540,7 @@ begin
   FMessage := AMessage;
   if FFiles = nil then
   begin
-    FFiles := TAtlasOpenedFiles.Create;
+    FFiles := TAtlasDebugOpenedFilesSlot.Get.NewOpenedFiles();
   end;
   if (FNotifierIndex <= 0) and Supports(BorlandIDEServices, IOTAServices, mServices) then
   begin
@@ -573,7 +575,7 @@ begin
   FNotifierIndex := 0;
   FreeAndNil(FToast);
   FToastActions := nil;
-  FreeAndNil(FFiles);
+  FFiles := nil;
   FMessage := nil;
 end;
 
