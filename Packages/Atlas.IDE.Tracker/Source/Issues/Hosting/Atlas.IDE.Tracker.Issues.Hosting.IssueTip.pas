@@ -18,7 +18,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   /// <summary>Stand der Kurzvorschau einer Kennung.</summary>
@@ -26,6 +27,9 @@ type
 
   TAtlasIssueTip = class
   public
+    /// <summary>Abstand von AThen bis ANow (beide UTC), gerundet für die Anzeige: Minuten, Stunden, bis 31 Tage in
+    /// Tagen, dann Monate zu 30 Tagen, ab 365 Tagen Jahre.</summary>
+    class function Age(AThen, ANow: TDateTime): TAtlasIssueAge; static;
     /// <summary>Zeitabstand von ATime bis ANow (beide UTC) wie „vor 3 Std.“.</summary>
     class function AgeText(ATime, ANow: TDateTime): string; static;
     /// <summary>Grund, warum das Issue AKey nicht geladen wurde.</summary>
@@ -60,18 +64,61 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  System.DateUtils,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+
+const
+  cMinutesPerHour = 60;
+  cMinutesPerDay = 24 * cMinutesPerHour;
+  /// <summary>Bis zu so vielen Tagen zählt Age in Tagen, danach in Monaten zu cDaysPerMonth.</summary>
+  cMaxAgeDays = 31;
+  cDaysPerMonth = 30;
+  cDaysPerYear = 365;
 
 { TAtlasIssueTip }
+
+class function TAtlasIssueTip.Age(AThen, ANow: TDateTime): TAtlasIssueAge;
+var
+  mMinutes: Int64;
+begin
+  Result := Default(TAtlasIssueAge);
+  mMinutes := MinutesBetween(ANow, AThen);
+  if (AThen <= 0) or (AThen > ANow) or (mMinutes < 1) then
+  begin
+    Result.UnitKind := TAtlasIssueAgeUnit.JustNow;
+  end
+  else if mMinutes < cMinutesPerHour then
+  begin
+    Result.UnitKind := TAtlasIssueAgeUnit.Minutes;
+    Result.Count := Integer(mMinutes);
+  end
+  else if mMinutes < cMinutesPerDay then
+  begin
+    Result.UnitKind := TAtlasIssueAgeUnit.Hours;
+    Result.Count := Integer(mMinutes div cMinutesPerHour);
+  end
+  else if mMinutes < cMaxAgeDays * cMinutesPerDay then
+  begin
+    Result.UnitKind := TAtlasIssueAgeUnit.Days;
+    Result.Count := Integer(mMinutes div cMinutesPerDay);
+  end
+  else if mMinutes < cDaysPerYear * cMinutesPerDay then
+  begin
+    Result.UnitKind := TAtlasIssueAgeUnit.Months;
+    Result.Count := Integer(mMinutes div (cDaysPerMonth * cMinutesPerDay));
+  end
+  else
+  begin
+    Result.UnitKind := TAtlasIssueAgeUnit.Years;
+    Result.Count := Integer(mMinutes div (cDaysPerYear * cMinutesPerDay));
+  end;
+end;
 
 class function TAtlasIssueTip.AgeText(ATime, ANow: TDateTime): string;
 var
   mAge: TAtlasIssueAge;
 begin
-  mAge := TAtlasIssuePreview.Age(ATime, ANow);
+  mAge := Age(ATime, ANow);
   case mAge.UnitKind of
     TAtlasIssueAgeUnit.Minutes:
       Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewMinutes, [mAge.Count]);
@@ -92,17 +139,17 @@ class function TAtlasIssueTip.ErrorText(AError: TAtlasCiFetchError; const AKey: 
 begin
   case AError of
     TAtlasCiFetchError.Unauthorized:
-      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken);
+      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken);
     TAtlasCiFetchError.NotFound:
       Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewErrorNotFound, [AKey]);
     TAtlasCiFetchError.Timeout:
-      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorTimeout);
+      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorTimeout);
     TAtlasCiFetchError.NotConfigured, TAtlasCiFetchError.UnknownProvider:
       Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorConfig);
     TAtlasCiFetchError.Invalid, TAtlasCiFetchError.Server:
-      Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorInvalid);
+      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorInvalid);
   else
-    Result := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork);
+    Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork);
   end;
 end;
 

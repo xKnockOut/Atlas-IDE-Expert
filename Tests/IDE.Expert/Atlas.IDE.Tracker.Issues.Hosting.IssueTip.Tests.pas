@@ -38,6 +38,8 @@ type
     [Test]
     procedure FooterFollowsPreviewSetting;
     [Test]
+    procedure AgeUnits;
+    [Test]
     procedure AgeTextUnits;
     /// <summary>Abnahme #1275: Hover der Zeilenhistorie zeigt Titel und Zustand je Kennung.</summary>
     [Test]
@@ -55,8 +57,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
 
 const
   cNow = 46323.5;
@@ -129,8 +131,8 @@ var
 begin
   mText := TAtlasIssueTip.Compose('ATL-9', TAtlasIssueTipState.Failed, TAtlasTrackerDetails.Empty,
     TAtlasCiFetchError.Unauthorized, cNow, True);
-  Assert.IsTrue(mText.StartsWith(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken)), mText);
-  Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork),
+  Assert.IsTrue(mText.StartsWith(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorToken)), mText);
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork),
     TAtlasIssueTip.ErrorText(TAtlasCiFetchError.Network, 'ATL-9'));
   Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorConfig),
     TAtlasIssueTip.ErrorText(TAtlasCiFetchError.UnknownProvider, 'ATL-9'));
@@ -145,6 +147,35 @@ begin
   TAtlasStrings.Language := TAtlasLanguage.English;
   mText := TAtlasIssueTip.Compose('ATL-1', TAtlasIssueTipState.Found, Sample, TAtlasCiFetchError.None, cNow, True);
   Assert.IsTrue(mText.EndsWith(#10#10 + 'Ctrl+click: preview · Ctrl+Shift+click: browser'), mText);
+end;
+
+procedure TAtlasIssueTipTests.AgeUnits;
+const
+  cNow = 46000.5;
+var
+  mAge: TAtlasIssueAge;
+begin
+  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.JustNow,
+    TAtlasIssueTip.Age(cNow - 20 / SecsPerDay, cNow).UnitKind);
+  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.JustNow,
+    TAtlasIssueTip.Age(cNow + 1, cNow).UnitKind, 'Zukunft');
+  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.JustNow,
+    TAtlasIssueTip.Age(0, cNow).UnitKind, 'ohne Zeit');
+  mAge := TAtlasIssueTip.Age(cNow - 5.5 / MinsPerDay, cNow);
+  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.Minutes, mAge.UnitKind);
+  Assert.AreEqual(Integer(5), mAge.Count);
+  mAge := TAtlasIssueTip.Age(cNow - 3.5 / HoursPerDay, cNow);
+  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.Hours, mAge.UnitKind);
+  Assert.AreEqual(Integer(3), mAge.Count);
+  mAge := TAtlasIssueTip.Age(cNow - 12.2, cNow);
+  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.Days, mAge.UnitKind);
+  Assert.AreEqual(Integer(12), mAge.Count);
+  mAge := TAtlasIssueTip.Age(cNow - 95.2, cNow);
+  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.Months, mAge.UnitKind);
+  Assert.AreEqual(Integer(3), mAge.Count);
+  mAge := TAtlasIssueTip.Age(cNow - 800.2, cNow);
+  Assert.AreEqual<TAtlasIssueAgeUnit>(TAtlasIssueAgeUnit.Years, mAge.UnitKind);
+  Assert.AreEqual(Integer(2), mAge.Count);
 end;
 
 procedure TAtlasIssueTipTests.AgeTextUnits;
@@ -162,7 +193,7 @@ begin
     TAtlasTrackerDetails.Empty, TAtlasCiFetchError.None));
   Assert.AreEqual('ATL-9 · Issue ATL-9 nicht gefunden.', TAtlasIssueTip.KeyLine('ATL-9',
     TAtlasIssueTipState.NotFound, TAtlasTrackerDetails.Empty, TAtlasCiFetchError.NotFound));
-  Assert.AreEqual('ATL-9 · ' + TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorNetwork),
+  Assert.AreEqual('ATL-9 · ' + TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork),
     TAtlasIssueTip.KeyLine('ATL-9', TAtlasIssueTipState.Failed, TAtlasTrackerDetails.Empty,
     TAtlasCiFetchError.Network));
 end;

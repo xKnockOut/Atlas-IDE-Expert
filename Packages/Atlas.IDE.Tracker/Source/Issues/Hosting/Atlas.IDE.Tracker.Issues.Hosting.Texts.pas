@@ -48,7 +48,8 @@ type
     IssueSummaryStale, IssueSummaryAgain, IssueSummaryFailed, IssueSummaryUnreadable, IssueSummaryAsComment,
     IssueSummaryFooter, IssueSummaryConsent, KnownErrorsAgain, KnownErrorsLocation, KnownErrorsStack,
     KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed, SettingsIssuesPathsFound,
-    SettingsIssuesPathsNone, SettingsIssuesProjectConnection, SettingsIssuesProjectProject);
+    SettingsIssuesPathsNone, SettingsIssuesProjectConnection, SettingsIssuesProjectProject, IssuePreviewErrorToken,
+    IssuePreviewErrorNetwork, IssuePreviewErrorTimeout, IssuePreviewErrorInvalid);
 
   TAtlasIssueStrings = class
   public
@@ -426,7 +427,11 @@ const
      '%s: %s, %s',
      '%s: keine Arbeitskopie',
      'Verbindung',
-     'Tracker-Projekt'),
+     'Tracker-Projekt',
+     'Kein Zugang zum Tracker oder Token abgelehnt.',
+     'Tracker nicht erreichbar.',
+     'Keine Antwort innerhalb von 10 s.',
+     'Unerwartete Antwort des Trackers.'),
     ('No issue selected. Click an issue in “My issues” or use “Show issue…”.',
      'Back (Alt+Left)',
      'Forward (Alt+Right)',
@@ -590,7 +595,11 @@ const
      '%s: %s, %s',
      '%s: no working copy',
      'Connection',
-     'Tracker project'));
+     'Tracker project',
+     'No access to the tracker or token rejected.',
+     'Tracker unreachable.',
+     'No answer within 10 s.',
+     'Unexpected answer from the tracker.'));
 
 { TAtlasIssueStrings }
 
