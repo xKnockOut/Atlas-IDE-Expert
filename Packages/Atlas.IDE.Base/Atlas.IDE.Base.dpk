@@ -692,7 +692,7 @@ contains
   Atlas.Core.Projects.VcsQueries in 'Source\Core\Projects\Atlas.Core.Projects.VcsQueries.pas',
   Atlas.Plugin.Build.PipelineSettings in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.PipelineSettings.pas',
   Atlas.IDE.Base.Core.BuildPipeline in 'Source\Core\Modules\Atlas.IDE.Base.Core.BuildPipeline.pas',
-  Atlas.Core.Versions.Project in 'Source\Core\Versions\Atlas.Core.Versions.Project.pas',
+  Atlas.Plugin.Projects.Version in '..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas',
   Atlas.IDE.Projects.Summaries in 'Source\IDE\Projects\Atlas.IDE.Projects.Summaries.pas',
   Atlas.VersionControl.Repository.Providers.ProcessRunner in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Providers.ProcessRunner.pas',
   Atlas.VersionControl.Repository.Contract in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas',
