@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Assistants.Access.DebugGate,
   Atlas.IDE.Base.Foundation.DebugControl,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.DebugIntake,
   Atlas.IDE.Assistants.Access.DebugBarSource,

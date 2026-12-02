@@ -148,7 +148,7 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Projects.Summaries,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Welcome.Page.Hosting.Setup;
 

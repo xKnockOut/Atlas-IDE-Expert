@@ -86,7 +86,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Settings.Options,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Text.Files,
   Atlas.Plugin.Files.Contract;
 

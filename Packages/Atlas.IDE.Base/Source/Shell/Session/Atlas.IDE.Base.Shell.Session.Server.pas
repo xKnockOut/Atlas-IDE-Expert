@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager.Session;
+﻿unit Atlas.IDE.Base.Shell.Session.Server;
 
 // Sitzung des Code Insight-Managers, zweite Stufe der Klassenkette: Server starten und stoppen, Neustart
 // nach Absturz (#393), Projektgruppe (#648): Die Sitzung meldet dem Server alle Projekte der Gruppe, das aktive
@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
-  Atlas.IDE.CodeInsight.Manager.State;
+  Atlas.IDE.Base.Shell.Session.State;
 
 type
   /// <summary>Start, Stopp und Abgleich der Sitzung mit Projektgruppe, Projektkontext und Dateien.</summary>
@@ -101,7 +101,7 @@ type
 implementation
 
 uses
-  Atlas.Core.CodeInsight.Plan,
+  Atlas.IDE.Base.Core.Session.Plan,
   Winapi.Windows,
   System.SysUtils,
   ToolsAPI,
@@ -112,13 +112,12 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Projects.Contract,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Projects.Context,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.CodeInsight.Manager.Paths,
-  Atlas.IDE.CodeInsight.Manager.Handlers,
-  Atlas.IDE.CodeInsight.IdeTypes,
-  Atlas.IDE.CodeInsight.IdeMembers,
+  Atlas.IDE.Base.Core.Session.Paths,
+  Atlas.IDE.Base.Shell.Session.Handlers,
+  Atlas.IDE.Base.Shell.Session.IdeTypes,
+  Atlas.IDE.Base.Shell.Session.IdeMembers,
   Atlas.Plugin.Lsp.IdeTypes,
   Atlas.Plugin.Lsp.IdeMembers,
   System.Diagnostics,
@@ -237,7 +236,10 @@ begin
   if FCrashSkips.Count > 0 then
   begin
     FCrashSkips.Clear;
-    TAtlasServerHandlers.UpdateCrashProblems(FCrashSkips);
+    if FEditors <> nil then
+    begin
+      TAtlasServerHandlers.UpdateCrashProblems(FEditors.ProblemStore, FCrashSkips);
+    end;
   end;
   // Abgestürzter oder hängender Server: Was die alte Sitzung abgeglichen hatte, bekommt der neue Server sofort
   // wieder, nicht erst bei der nächsten Anfrage je Datei (#393).
@@ -381,7 +383,7 @@ var
   mChanged: TArray<TAtlasProjectContext>;
 begin
   // Open Tools API nur im Hauptthread.
-  if (GetCurrentThreadId <> MainThreadID) or
+  if not Assigned(FAdapters.ProjectContexts) or (GetCurrentThreadId <> MainThreadID) or
     ((FContextsChecked <> 0) and (TAtlasTicks.Since(FContextsChecked) < cContextsCheckMs)) then
   begin
     Exit;
@@ -389,7 +391,7 @@ begin
   FContextsChecked := TAtlasTicks.Now;
   try
     // Mit Diagnose=1 prüfbar, ob die geerbten Optionen ankommen (#396).
-    mChanged := FSession.SetProjectContexts(TAtlasIdeProjectContext.Group);
+    mChanged := FSession.SetProjectContexts(FAdapters.ProjectContexts());
     for mContext in mChanged do
     begin
       Diagnose('Projektkontext: ' + mContext.Describe);
@@ -705,7 +707,7 @@ begin
     Exit;
   end;
   // Hauptschalter (#407): ausgeschaltet übernimmt die eingebaute Code Insight; ebenso ohne Server.
-  Result := TAtlasIdeSettings.Current.Enabled and not TAtlasGuard.Disabled(TAtlasFeature.Completion) and
+  Result := TAtlasSettings.Current.Enabled and not TAtlasGuard.Disabled(TAtlasFeature.Completion) and
     TAtlasCodeInsightPlan.HandlesExtension(AFileName) and ServerAvailable;
 end;
 
@@ -738,6 +740,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.CodeInsight.Manager.Session', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Session.Server', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

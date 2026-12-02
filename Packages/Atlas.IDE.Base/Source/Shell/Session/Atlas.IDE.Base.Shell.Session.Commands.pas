@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager.Commands;
+﻿unit Atlas.IDE.Base.Shell.Session.Commands;
 
 // Befehle des Code Insight-Managers an den Server, dritte Stufe der Klassenkette: QueryStatusAsync fragt
 // atlas.server.status im Hintergrund (#591); StopSession wartet auf eine laufende Abfrage, bevor es die Sitzung
@@ -12,7 +12,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.CodeInsight.Manager.Session;
+  Atlas.IDE.Base.Shell.Session.Server;
 
 type
   /// <summary>Befehle und Benachrichtigungen an den Server, im Hintergrund oder sofort.</summary>

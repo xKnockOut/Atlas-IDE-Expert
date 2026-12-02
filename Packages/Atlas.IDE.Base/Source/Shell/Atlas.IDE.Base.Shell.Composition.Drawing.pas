@@ -49,7 +49,7 @@ uses
   Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.Session,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 var
   // Markierungen in der Rinne: die Schichten der Module und der Editor-Funktionen (#545, #622, #623).

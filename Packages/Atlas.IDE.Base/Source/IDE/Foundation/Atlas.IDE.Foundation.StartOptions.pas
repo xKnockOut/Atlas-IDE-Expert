@@ -81,8 +81,8 @@ uses
   System.Actions,
   Vcl.ActnList,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Foundation.Strings,
-  Atlas.IDE.Foundation.Host,
+  Atlas.Plugin.Localization.FoundationTexts,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Diagnostics.Guard;
 
 const

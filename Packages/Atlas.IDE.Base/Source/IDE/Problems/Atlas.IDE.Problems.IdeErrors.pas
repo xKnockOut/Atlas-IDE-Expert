@@ -39,7 +39,7 @@ uses
   System.Diagnostics,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.Rules,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.UI.Problems.Strings;
 
 /// <summary>Quelle des ersten laufenden Moduls; False ohne.</summary>

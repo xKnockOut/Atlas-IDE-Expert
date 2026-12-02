@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Manager.Paths;
+﻿unit Atlas.IDE.Base.Core.Session.Paths;
 
 // Pfade und Protokoll des Code Insight-Managers: Server aus HKCU\Software\Atlas\IdePlugin (ServerPath,
 // ServerArguments), ersatzweise aus dem früheren Schlüssel HKCU\Software\BetterDelphiLSP\IdePlugin (#403). Ohne

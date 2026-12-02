@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.CodeInsight.Strings.Tests;
+﻿unit Atlas.IDE.Base.Core.Session.Strings.Tests;
 
 // Texte des Features Code Insight: jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -22,7 +22,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.UI.CodeInsight.Strings;
+  Atlas.IDE.Base.Core.Session.Strings;
 
 { TAtlasCodeInsightStringsTests }
 

@@ -95,7 +95,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Results.Commands,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 { TAtlasIdeWhatsNew }
 
