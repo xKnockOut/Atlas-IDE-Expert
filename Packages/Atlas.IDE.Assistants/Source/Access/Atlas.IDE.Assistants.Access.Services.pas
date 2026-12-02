@@ -1,0 +1,69 @@
+﻿unit Atlas.IDE.Assistants.Access.Services;
+
+// Dienste der IDE für die Eingänge, das KI-Protokoll und die Kopplung der KI-Assistenten (#3093): Die Shell füllt
+// den Record mit Methodenreferenzen auf Base (Meldungsansicht, Statusfeld, Editorpuffer, Änderungen, Projekte) und
+// gibt ihn den Teilen beim Erzeugen mit; die Teile leben nicht länger als das Modul. So kennt das Feature Base
+// nicht, und die Abläufe bleiben ohne IDE testbar.
+
+interface
+
+uses
+  System.SysUtils,
+  System.Types,
+  Atlas.Plugin.Files.Contract,
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.Plugin.Status.Contract;
+
+type
+  /// <summary>AEdit im Editor anwenden (nicht offene Dateien nach APolicy) mit AUndoName für „Rückgängig“; liefert
+  /// den Fehler, '' bei Erfolg.</summary>
+  TAtlasAccessApplyEdit = reference to function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+    const AUndoName: string): string;
+
+  /// <summary>AProject öffnen, falls es nicht offen ist (mit AGroup die ganze Projektgruppe), und zum aktiven
+  /// Projekt machen.</summary>
+  TAtlasAccessOpenProject = reference to procedure(const AProject, AGroup: string);
+
+  /// <summary>Statusfeld setzen; ein leerer Text entfernt es.</summary>
+  TAtlasAccessStatusItem = reference to procedure(const AExtra: TAtlasStatusExtra);
+
+  TAtlasAccessServices = record
+    /// <summary>Zeile für die Meldungsansicht.</summary>
+    Message: TProc<string>;
+    /// <summary>Warnung für die Meldungsansicht.</summary>
+    Warning: TProc<string>;
+    StatusItem: TAtlasAccessStatusItem;
+    /// <summary>Offene Dateien der IDE.</summary>
+    Files: IAtlasEditorFiles;
+    ApplyEdit: TAtlasAccessApplyEdit;
+    OpenProject: TAtlasAccessOpenProject;
+    /// <summary>Fläche für Hinweise: das Hauptfenster der IDE, sonst der Arbeitsbereich des Bildschirms.</summary>
+    NoticeArea: TFunc<TRect>;
+    /// <summary>Statusfeld AId entfernen.</summary>
+    procedure ClearStatus(const AId: string);
+    /// <summary>AText in die Meldungsansicht, wenn Message gesetzt ist.</summary>
+    procedure Say(const AText: string);
+  end;
+
+implementation
+
+{ TAtlasAccessServices }
+
+procedure TAtlasAccessServices.ClearStatus(const AId: string);
+begin
+  if Assigned(StatusItem) then
+  begin
+    StatusItem(TAtlasStatusExtra.Make(AId, '', '', nil));
+  end;
+end;
+
+procedure TAtlasAccessServices.Say(const AText: string);
+begin
+  if Assigned(Message) then
+  begin
+    Message(AText);
+  end;
+end;
+
+end.

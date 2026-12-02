@@ -1,0 +1,56 @@
+﻿unit Atlas.IDE.Assistants.Access.LogEntries;
+
+// Einträge für das KI-Protokoll (#2049) aus Sicht der IDE: Zu einer Änderung kommt die Methode an der ersten geänderten
+// Zeile (TAtlasAssistantsLog.MethodAt, von der Shell aus der Gliederung des oberen Editors, wie „Weiterarbeiten“ und
+// get_ide_context); sonst bleibt sie leer. Eingänge und zurückgehaltene Änderungen tragen ihre Einträge hierüber ein.
+
+interface
+
+uses
+  Atlas.Text.AssistantOrigin,
+  Atlas.IDE.Assistants.Access.Log,
+  Atlas.IDE.Assistants.Access.Contract.Log;
+
+type
+  TAtlasIdeLogEntries = class
+  public
+    /// <summary>Änderung von ABefore nach AAfter in ALog eintragen (mit Methode); liefert die Kennung, 0 ohne
+    /// Protokoll.</summary>
+    class function AddEdit(ALog: TAtlasAssistantsLog; AKind: TAtlasAssistantsLogKind; const AFileName: string;
+      const AOrigin: TAtlasAssistantOrigin; const ABefore, AAfter: string): Integer; static;
+    /// <summary>Eintrag ohne Änderung in ALog (Ablehnung, Build, Frage); ALog darf nil sein.</summary>
+    class procedure AddPlain(ALog: TAtlasAssistantsLog; AKind: TAtlasAssistantsLogKind; const AFileName: string;
+      const AOrigin: TAtlasAssistantOrigin; const ADetail: string); static;
+  end;
+
+implementation
+
+{ TAtlasIdeLogEntries }
+
+class function TAtlasIdeLogEntries.AddEdit(ALog: TAtlasAssistantsLog; AKind: TAtlasAssistantsLogKind;
+  const AFileName: string; const AOrigin: TAtlasAssistantOrigin; const ABefore, AAfter: string): Integer;
+var
+  mEntry: TAtlasAssistantsLogEntry;
+begin
+  if (ALog = nil) or not ALog.Enabled then
+  begin
+    Exit(0);
+  end;
+  mEntry := TAtlasAssistantsLog.EditEntry(AKind, AFileName, AOrigin, ABefore, AAfter);
+  if Assigned(ALog.MethodAt) then
+  begin
+    mEntry.Method := ALog.MethodAt(AFileName, mEntry.Change.FirstLine);
+  end;
+  Result := ALog.Add(mEntry);
+end;
+
+class procedure TAtlasIdeLogEntries.AddPlain(ALog: TAtlasAssistantsLog; AKind: TAtlasAssistantsLogKind;
+  const AFileName: string; const AOrigin: TAtlasAssistantOrigin; const ADetail: string);
+begin
+  if ALog <> nil then
+  begin
+    ALog.Add(TAtlasAssistantsLog.PlainEntry(AKind, AFileName, AOrigin, ADetail));
+  end;
+end;
+
+end.
