@@ -51,8 +51,7 @@
       "basePackage": "Atlas.IDE.Base",
       "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
       "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Analysis", "Atlas.IDE.Assistants", "Atlas.IDE.Bookmarks",
-        "Atlas.IDE.Build", "Atlas.IDE.Debugger", "Atlas.IDE.Designer", "Atlas.IDE.Editor",
-        "Atlas.IDE.Tracker"],
+        "Atlas.IDE.Build", "Atlas.IDE.Debugger", "Atlas.IDE.Designer", "Atlas.IDE.Editor"],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": [
@@ -86,8 +85,7 @@
       "basePackage": "Atlas.IDE.Base",
       "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
       "layerPackages": ["Atlas.IDE.Base", "Atlas.IDE.Analysis", "Atlas.IDE.Assistants", "Atlas.IDE.Bookmarks",
-        "Atlas.IDE.Build", "Atlas.IDE.Debugger", "Atlas.IDE.Designer", "Atlas.IDE.Editor",
-        "Atlas.IDE.Tracker"],
+        "Atlas.IDE.Build", "Atlas.IDE.Debugger", "Atlas.IDE.Designer", "Atlas.IDE.Editor"],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": ["Atlas.Common.Dfm.Contract.TDfm*"]
