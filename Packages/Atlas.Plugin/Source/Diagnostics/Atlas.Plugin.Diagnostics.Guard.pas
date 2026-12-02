@@ -1085,7 +1085,7 @@ const
       'Austrittspunkte', 'Neu zugewiesene Variablen', 'Typ des Ausdrucks', 'Methodenreihenfolge',
       'Issue-Kennungen', 'Issues in der Zeilenhistorie', 'Code-Abfragen', 'Hotspots', 'Designer-Leiste', 'Tracker',
       'Willkommensseite: Aktualisieren', 'Regionen falten', 'Einrückung beim Tippen',
-      'Gelernte Vorschläge'),
+      'Gelernte Vorschläge', 'Mausrad im Editor', 'Rückgängig nur für Text'),
     ('Completion', 'Parameter hint', 'Tooltip', 'Bracket pairs',
       'Problems', 'Reload', 'Command palette', 'Check on save', 'Watchdog', 'Server', 'Settings', 'Menu',
       'Files', 'Inlay hints', 'Results window', 'Editor commands', 'Forms', 'Compile events', 'Status field',
@@ -1100,7 +1100,7 @@ const
       'Exit points', 'Reassigned variables', 'Type of expression', 'Method order',
       'Issue keys', 'Issues in line history', 'Code queries', 'Hotspots', 'Designer bar', 'Tracker',
       'Welcome page: updates', 'Region folding', 'Indent while typing',
-      'Learned suggestions'));
+      'Learned suggestions', 'Mouse wheel in editor', 'Undo text changes only'));
 begin
   Result := cNames[TAtlasTextLanguage.Current, AFeature];
 end;
