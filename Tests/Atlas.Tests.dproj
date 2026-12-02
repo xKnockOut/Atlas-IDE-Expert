@@ -954,6 +954,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Registry.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.FeatureParts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Contributions.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Adapters.ModuleContributions.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Watch.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Answer.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Registration.Tests.pas"/>
@@ -1178,6 +1179,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Settings\Atlas.Core.Settings.Groups.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.PageNames.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LogRedaction.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Guard.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.MainThread.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Processes\Atlas.Plugin.Processes.OutputLines.pas"/>
@@ -2359,7 +2361,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Settings.NodeScope.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Settings\Atlas.Core.Settings.Search.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Settings.Search.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\IDE\CodeInsight\Atlas.IDE.CodeInsight.Adapters.SettingsPalette.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Shell\Atlas.IDE.Base.Shell.Adapters.SettingsPalette.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Settings\Atlas.Core.Settings.Renames.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Settings\Atlas.Core.Settings.QueryMigration.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.pas"/>
@@ -2500,6 +2502,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Registry.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.FeatureParts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Contributions.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.ModuleContributions.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.ModuleContributions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Watch.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Answer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Handshake.pas"/>

@@ -28,6 +28,10 @@ type
     procedure OldFailuresDoNotCount;
     [Test]
     procedure TrippedFeatureIsSkippedOthersRun;
+    /// <summary>Verträge zwischen Modulen nennen die Funktion über Atlas.Plugin.Diagnostics.Contract: Derselbe Wert
+    /// trifft dieselbe Sicherung wie der aus Atlas.Plugin.Diagnostics.Guard.</summary>
+    [Test]
+    procedure ContractFeatureTripsTheSameFuse;
     /// <summary>Die Brotkrumenleiste hat eine eigene Sicherung: Fehler der übrigen Editorbefehle schalten sie
     /// nicht ab (sie blieb sonst nach einer Weile stehen).</summary>
     [Test]
@@ -101,6 +105,7 @@ uses
   System.DateUtils,
   System.Generics.Collections,
   Atlas.Plugin.Product.Version,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard;
 
 /// <summary>Löst einen von drei Fehlern an drei verschiedenen Stellen aus: Wiederholungen derselben Stelle zählen
@@ -240,6 +245,22 @@ begin
   finally
     mFuse.Free;
   end;
+end;
+
+procedure TAtlasGuardTests.ContractFeatureTripsTheSameFuse;
+var
+  mFeature: Atlas.Plugin.Diagnostics.Contract.TAtlasFeature;
+  mIndex: Integer;
+begin
+  mFeature := Atlas.Plugin.Diagnostics.Contract.TAtlasFeature.Outline;
+  for mIndex := 1 to 3 do
+  begin
+    TAtlasGuard.Run(mFeature, RaiserAt(mIndex));
+  end;
+  Assert.IsTrue(TAtlasGuard.Disabled(TAtlasFeature.Outline));
+  Assert.IsFalse(TAtlasGuard.Disabled(TAtlasFeature.Hover), 'andere Funktionen bleiben an');
+  TAtlasGuard.Enable(mFeature);
+  Assert.IsFalse(TAtlasGuard.Disabled(TAtlasFeature.Outline));
 end;
 
 procedure TAtlasGuardTests.TrippedFeatureIsSkippedOthersRun;

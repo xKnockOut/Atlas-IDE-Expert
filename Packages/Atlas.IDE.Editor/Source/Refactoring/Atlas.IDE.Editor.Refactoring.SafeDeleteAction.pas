@@ -142,7 +142,7 @@ var
   mAnswer: TJSONValue;
 begin
   Result := False;
-  TAtlasIdeServerEdit.SyncOpenBuffers(ASession);
+  TAtlasIdeServerEdit.SyncOpenBuffers;
   try
     mAnswer := ASession.RunCommand(TAtlasSafeDelete.cPrepareCommand, AArgumentsJson, cTimeoutMs);
     try
