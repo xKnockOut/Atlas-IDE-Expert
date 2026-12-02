@@ -114,7 +114,7 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Files.TextDiff,
-  Atlas.Core.Undo.LinePatch,
+  Atlas.Plugin.Undo.LinePatch,
   Atlas.Plugin.Notifications.MessageSink;
 
 { TAtlasUndoOptions }

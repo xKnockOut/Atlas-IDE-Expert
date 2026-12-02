@@ -297,22 +297,22 @@ try {
     }
 
     Test-Fails 'Genehmigte Ausnahme gibt keine Internals frei' 'Rollenmatrix: fremde Internals aus Composition' {
-        Add-Assigned 'Atlas.IDE.Assistants' 'IDE' 'Atlas.IDE.Assistants.Composition.Probe' @()
+        Add-Assigned 'Atlas.IDE.Base' 'IDE/CodeInsight' 'Atlas.IDE.CodeInsight.Composition.Probe' @()
         Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Internals.Probe' @()
         $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
-        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.Assistants.Composition.HostAdapters -> Atlas.Core.*.Providers.*"',
-            ('"Atlas.IDE.Assistants.Composition.HostAdapters -> Atlas.Core.*.Providers.*", ' +
-            '"Atlas.IDE.Assistants.Composition.Probe -> Atlas.Core.*"')))
-        $Base = 'Packages/Atlas.IDE.Assistants/Source/IDE'
-        Set-CopyText "$Base/Atlas.IDE.Assistants.Composition.Probe.pas" ("unit Atlas.IDE.Assistants.Composition.Probe;`r`n`r`n" +
+        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*"',
+            ('"Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*", ' +
+            '"Atlas.IDE.CodeInsight.Composition.Probe -> Atlas.Core.*"')))
+        $Base = 'Packages/Atlas.IDE.Base/Source/IDE/CodeInsight'
+        Set-CopyText "$Base/Atlas.IDE.CodeInsight.Composition.Probe.pas" ("unit Atlas.IDE.CodeInsight.Composition.Probe;`r`n`r`n" +
             "interface`r`n`r`nuses`r`n  Atlas.Core.Projects.Internals.Probe;`r`n`r`nimplementation`r`n`r`nend.`r`n")
     }
 
     Test-Fails 'Genehmigte Ausnahme deckt nichts mehr ab' 'deckt keinen uses-Eintrag mehr ab' {
         $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
-        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.Assistants.Composition.HostAdapters -> Atlas.Core.*.Providers.*"',
-            ('"Atlas.IDE.Assistants.Composition.HostAdapters -> Atlas.Core.*.Providers.*", ' +
-            '"Atlas.IDE.Assistants.Composition.HostAdapters -> Atlas.Core.Probe.Providers.*"')))
+        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*"',
+            ('"Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.*.Providers.*", ' +
+            '"Atlas.IDE.CodeInsight.Composition.HostAdapters -> Atlas.Core.Probe.Providers.*"')))
     }
 
     # Ein Package, das noch Schichtnamen trägt: das erste in "layerPackages" außer Base.
