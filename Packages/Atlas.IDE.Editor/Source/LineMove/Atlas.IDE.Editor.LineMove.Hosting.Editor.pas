@@ -49,7 +49,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.Session,
-  Atlas.UI.Editor.Strings,
+  Atlas.IDE.Editor.LineMove.Hosting.Texts,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -216,7 +216,7 @@ begin
   begin
     if mMove.Method and Assigned(FMessage) then
     begin
-      FMessage(TAtlasEditorStrings.Text(TAtlasEditorTextId.MoveLinesNoNeighbour));
+      FMessage(TAtlasLineMoveTexts.Text(TAtlasLineMoveTextId.NoNeighbour));
     end;
     Exit;
   end;

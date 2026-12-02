@@ -15,6 +15,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Editor.GutterColumn;
 
 type
@@ -57,12 +58,17 @@ type
     /// <summary>Farbe von ASymbol über dem Grund ABack.</summary>
     class function SymbolColor(ASymbol: TAtlasGutterSymbol; const AColors: TAtlasColors;
       ABack: TAtlasColor): TAtlasColor; static;
+    /// <summary>Ziel „Ausblenden“ (#628) des Symbols in Zeile ALine (0-basiert) von AFileName; der Zeilentext ist
+    /// der Anker.</summary>
+    class function HideTarget(const AFileName: string; ALine: Integer; const ALineText: string): TAtlasHideTarget;
+      static;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Editor.Elements;
 
 { TAtlasGutterPanel }
 
@@ -161,6 +167,12 @@ begin
   else
     Result := TAtlasColorMath.Mix(AColors.Add, ABack, cSymbolAlpha);
   end;
+end;
+
+class function TAtlasGutterPanel.HideTarget(const AFileName: string; ALine: Integer;
+  const ALineText: string): TAtlasHideTarget;
+begin
+  Result := TAtlasHideTarget.Create(TAtlasDrawnElement.GutterColumn, AFileName, ALine, ALineText);
 end;
 
 end.

@@ -24,7 +24,7 @@
 // Ausblenden am Element (#628): Klammerfarben, Blocklinien, mitgefärbte
 // Anweisungen und ausgegraute Zweige lassen sich je Datei über .atlas
 // abschalten („In dieser Datei ausblenden“); was gezeichnet ist, meldet sich
-// je Zeile bei TAtlasEditorElements.
+// je Zeile bei IAtlasEditorElements.
 // Ungenutzte uses-Einträge (#621, DimUnusedUses) dimmen wie inaktive Zweige,
 // mit eigenem Schalter und eigenem Element.
 // uses-Einträge im interface, die nur die implementation braucht (#2465,
@@ -56,7 +56,9 @@ uses
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.RoutineNesting,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Plugin.Settings.Values;
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Base.Foundation.EditorElements,
+  Atlas.IDE.Base.Foundation.Problems;
 
 type
   TAtlasEditorPairs = class
@@ -103,7 +105,7 @@ type
       function AnyDimmed: Boolean;
       /// <summary>True, wenn der Lauf im Text der Diagnosen an seiner Stelle steht (für Teile einer Zeile);
       /// ATabWidth wie beim Abblenden.</summary>
-      function InDiagnosedLine(ATabWidth: Integer): Boolean;
+      function InDiagnosedLine(const AProblems: IAtlasProblemStore; ATabWidth: Integer): Boolean;
       /// <summary>Zeichen in ASpans, die nicht abgeblendet sind, in ATint (verschiebbare uses, #2465).</summary>
       procedure Tint(const ASpans: TArray<TAtlasColumnSpan>; ATint: TColor);
       /// <summary>Lauf zeichnen: Hintergrund wie vorbereitet, Zeichen in fester Zellbreite.</summary>
@@ -125,6 +127,9 @@ type
       Settings: TAtlasPluginSettings;
       // Tabweite für inaktive Bereiche; -1 = noch nicht gelesen.
       TabWidth: Integer;
+      // Dienste von Base aus dem Konstruktor: gezeichnete Elemente (#628), Befunde und geprüfter Text.
+      Elements: IAtlasEditorElements;
+      Problems: IAtlasProblemStore;
     end;
     /// <summary>Logische Zeilen (1-basiert), deren Linien beim Zeichnen von der Fensterposition abhingen, und die
     /// oberste Zeile dabei: Nach einem Bildlauf stehen sie verschoben da und werden neu gezeichnet.</summary>
@@ -202,7 +207,9 @@ type
     /// <summary>True, wenn die Zeile von AContext zur Analyse passt; ACode ist ihr Codebereich.</summary>
     function LineMatches(const AContext: INTACodeEditorPaintContext; ALine: Integer; out ACode: TRect): Boolean;
   public
-    constructor Create;
+    /// <summary>AElements: gezeichnete Elemente und Ausblenden (#628); AProblems: Befunde und geprüfter Text der
+    /// Dateien.</summary>
+    constructor Create(const AElements: IAtlasEditorElements; const AProblems: IAtlasProblemStore);
     destructor Destroy; override;
   end;
 
@@ -218,10 +225,9 @@ uses
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.EditorElements.Access,
+  Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
-  Atlas.IDE.Workbench.Access,
   Atlas.Text.Columns;
 
 const
@@ -580,11 +586,12 @@ begin
   end;
 end;
 
-function TAtlasEditorPairs.TPairRun.InDiagnosedLine(ATabWidth: Integer): Boolean;
+function TAtlasEditorPairs.TPairRun.InDiagnosedLine(const AProblems: IAtlasProblemStore;
+  ATabWidth: Integer): Boolean;
 var
   mLineText: string;
 begin
-  Result := TAtlasEditorProblems.LineText(Context.FileName, Line, mLineText) and
+  Result := AProblems.LineText(Context.FileName, Line, mLineText) and
     TTextColumns.RunMatches(TTextColumns.DisplayLine(mLineText, ATabWidth), Text, Column);
 end;
 
@@ -652,11 +659,13 @@ end;
 
 { TAtlasEditorPairs }
 
-constructor TAtlasEditorPairs.Create;
+constructor TAtlasEditorPairs.Create(const AElements: IAtlasEditorElements; const AProblems: IAtlasProblemStore);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
+  FPaint.Elements := AElements;
+  FPaint.Problems := AProblems;
   FIndex := -1;
   // Die Einstellungen liest erst BeginPaint; bis dahin ist FPaint.Settings.Enabled False und nichts wird gefärbt.
   FPaint.TabWidth := -1;
@@ -782,7 +791,7 @@ begin
   end;
   mText := TAtlasEditorBuffer.Text(mView.Buffer);
   mOwners := FPaint.Settings.PairOwners and
-    not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairOwners, AContext.FileName);
+    not FPaint.Elements.FileHidden(TAtlasDrawnElement.PairOwners, AContext.FileName);
   mNesting := TAtlasRoutineNesting.FromSettings(FPaint.Settings);
   if (mText = FText) and SameText(AContext.FileName, FFileName) and (FOwners = mOwners) and
     (FNesting.Style = mNesting.Style) and (FNesting.Band = mNesting.Band) then
@@ -883,17 +892,17 @@ begin
   Result := nil;
   FBranchesDimmed := False;
   FUsesDimmed := False;
-  if not FPaint.Settings.Enabled or not TAtlasEditorProblems.Available then
+  if not FPaint.Settings.Enabled or not FPaint.Problems.Available then
   begin
     Exit;
   end;
   // Inaktive Zweige (#615) und ungenutzte uses-Einträge (#621) dimmen gleich, mit eigenem Schalter.
   mBranches := FPaint.Settings.InactiveDim and
-    (Length(TAtlasEditorProblems.Inactive(AContext.FileName)) > 0) and
-    not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.InactiveDim, AContext.FileName);
+    (Length(FPaint.Problems.Inactive(AContext.FileName)) > 0) and
+    not FPaint.Elements.FileHidden(TAtlasDrawnElement.InactiveDim, AContext.FileName);
   mUnusedUses := FPaint.Settings.DimUnusedUses and
-    (Length(TAtlasEditorProblems.UnusedUses(AContext.FileName)) > 0) and
-    not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.UnusedUses, AContext.FileName);
+    (Length(FPaint.Problems.UnusedUses(AContext.FileName)) > 0) and
+    not FPaint.Elements.FileHidden(TAtlasDrawnElement.UnusedUses, AContext.FileName);
   if not (mBranches or mUnusedUses) then
   begin
     Exit;
@@ -901,13 +910,13 @@ begin
   EnsureDimTabWidth(AContext);
   if mBranches then
   begin
-    Result := TAtlasEditorProblems.InactiveSpans(AContext.FileName, AContext.LogicalLineNum - 1,
+    Result := FPaint.Problems.InactiveSpans(AContext.FileName, AContext.LogicalLineNum - 1,
       FPaint.TabWidth);
     FBranchesDimmed := Length(Result) > 0;
   end;
   if mUnusedUses then
   begin
-    mEntrySpans := TAtlasEditorProblems.UsesSpans(AContext.FileName, AContext.LogicalLineNum - 1,
+    mEntrySpans := FPaint.Problems.UsesSpans(AContext.FileName, AContext.LogicalLineNum - 1,
       FPaint.TabWidth);
     FUsesDimmed := Length(mEntrySpans) > 0;
     Result := Result + mEntrySpans;
@@ -937,13 +946,13 @@ function TAtlasEditorPairs.MovableSpans(const AContext: INTACodeEditorPaintConte
 begin
   Result := nil;
   if not FPaint.Settings.Enabled or not FPaint.Settings.HighlightMovableUses or
-    not TAtlasEditorProblems.Available or
-    TAtlasEditorElements.FileHidden(TAtlasDrawnElement.MovableUses, AContext.FileName) then
+    not FPaint.Problems.Available or
+    FPaint.Elements.FileHidden(TAtlasDrawnElement.MovableUses, AContext.FileName) then
   begin
     Exit;
   end;
   EnsureDimTabWidth(AContext);
-  Result := TAtlasEditorProblems.MovableSpans(AContext.FileName, AContext.LogicalLineNum - 1, FPaint.TabWidth);
+  Result := FPaint.Problems.MovableSpans(AContext.FileName, AContext.LogicalLineNum - 1, FPaint.TabWidth);
 end;
 
 procedure TAtlasEditorPairs.ReportDimmed(const AContext: INTACodeEditorPaintContext; ALine: Integer;
@@ -951,12 +960,12 @@ procedure TAtlasEditorPairs.ReportDimmed(const AContext: INTACodeEditorPaintCont
 begin
   if FBranchesDimmed then
   begin
-    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.InactiveDim, AContext.FileName, ALine,
+    FPaint.Elements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.InactiveDim, AContext.FileName, ALine,
       ''), ARect, TopRowOf(AContext), ARect.Height);
   end;
   if FUsesDimmed then
   begin
-    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.UnusedUses, AContext.FileName, ALine,
+    FPaint.Elements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.UnusedUses, AContext.FileName, ALine,
       ''), ARect, TopRowOf(AContext), ARect.Height);
   end;
 end;
@@ -972,7 +981,7 @@ begin
   mSpans := InactiveSpans(ARun.Context);
   mMovable := MovableSpans(ARun.Context);
   mColorsOn := FPaint.Settings.PairColors and
-    not TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairColors, ARun.Context.FileName);
+    not FPaint.Elements.FileHidden(TAtlasDrawnElement.PairColors, ARun.Context.FileName);
   if (Length(mSpans) = 0) and (Length(mMovable) = 0) and not mColorsOn then
   begin
     Exit;
@@ -984,7 +993,7 @@ begin
   end;
   // Verschiebbare uses (#2465): wie beim Abblenden nur, wenn der Lauf im Text der Diagnosen an dieser Stelle steht.
   if (Length(mMovable) > 0) and (TAtlasColumnSpan.Covers(mMovable, ARun.Column, Length(ARun.Text)) or
-    ARun.InDiagnosedLine(FPaint.TabWidth)) then
+    ARun.InDiagnosedLine(FPaint.Problems, FPaint.TabWidth)) then
   begin
     ARun.Tint(mMovable, TColor(TAtlasColorMath.Mix(mPalette.Accent, TAtlasColor(ColorToRGB(ARun.Original)),
       cMovableTint)));
@@ -1020,7 +1029,7 @@ begin
     Exit;
   end;
   // Teile einer Zeile nur, wenn der Lauf dort im Text der Diagnosen steht (wie bei den Paaren).
-  if not ARun.InDiagnosedLine(FPaint.TabWidth) then
+  if not ARun.InDiagnosedLine(FPaint.Problems, FPaint.TabWidth) then
   begin
     Exit;
   end;
@@ -1069,12 +1078,12 @@ procedure TAtlasEditorPairs.ReportRun(const ARun: TPairRun; const ASpans: TArray
 begin
   if ARun.Colored then
   begin
-    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.PairColors, ARun.Context.FileName,
+    FPaint.Elements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.PairColors, ARun.Context.FileName,
       ARun.Line, ''), ARun.Rect, TopRowOf(ARun.Context), ARun.Rect.Height);
   end;
   if ARun.OwnerColored then
   begin
-    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.PairOwners, ARun.Context.FileName,
+    FPaint.Elements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.PairOwners, ARun.Context.FileName,
       ARun.Line, ''), ARun.Rect, TopRowOf(ARun.Context), ARun.Rect.Height);
   end;
   if (Length(ASpans) > 0) and ARun.AnyDimmed then
@@ -1083,7 +1092,7 @@ begin
   end;
   if ARun.Tinted then
   begin
-    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.MovableUses, ARun.Context.FileName,
+    FPaint.Elements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.MovableUses, ARun.Context.FileName,
       ARun.Line, ''), ARun.Rect, TopRowOf(ARun.Context), ARun.Rect.Height);
   end;
 end;
@@ -1095,7 +1104,7 @@ begin
   ALine := AContext.LogicalLineNum - 1;
   ACode := TRect.Empty;
   if not (FPaint.Settings.PairColors and FPaint.Settings.PairGuides) or
-    TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairGuides, AContext.FileName) then
+    FPaint.Elements.FileHidden(TAtlasDrawnElement.PairGuides, AContext.FileName) then
   begin
     Exit;
   end;
@@ -1156,7 +1165,7 @@ begin
   finally
     RestoreDC(mPaint.DC, mSaved);
   end;
-  TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.PairGuides, AContext.FileName, ALine, ''),
+  FPaint.Elements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.PairGuides, AContext.FileName, ALine, ''),
     ACode, TopRowOf(AContext), ARect.Height);
 end;
 
@@ -1167,7 +1176,7 @@ var
   mBand: TAtlasRoutineBand;
 begin
   if not (FPaint.Settings.PairColors and FPaint.Settings.NestedRoutineBand) or
-    TAtlasEditorElements.FileHidden(TAtlasDrawnElement.PairColors, AContext.FileName) then
+    FPaint.Elements.FileHidden(TAtlasDrawnElement.PairColors, AContext.FileName) then
   begin
     Exit;
   end;

@@ -189,8 +189,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Workbench.Access;
+  Atlas.Plugin.Editor.Settings;
 
 { TAtlasEditorHover.TEvents }
 
@@ -489,7 +488,7 @@ begin
   FMouseCharacter := APos.Index;
   FProblemsOnly := False;
   FDebugExpression := '';
-  if TAtlasEditorSettings.Current.DebugHoverValues and TAtlasDebugValues.Stopped then
+  if TAtlasEditorSettings.Current.DebugHoverValues and DebugStopped then
   begin
     // Mit Aufrufen (#3110): ausgewertet erst mit Erlaubnis, sonst ein Hinweis im Hover.
     FDebugExpression := TAtlasDebugExpression.At(APos.Text, mStart, mStop, True);

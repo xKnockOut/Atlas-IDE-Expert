@@ -1,34 +1,34 @@
 ﻿unit Atlas.IDE.Editor.Unwrap.Composition;
 
 // Setzt die Befehle des Features „Umschließung entfernen“ (#657) aus dem Hosting zusammen (TAtlasUnwrapActions);
-// Install meldet das Hosting an und setzt sie in TAtlasEditorFeatureActions, Uninstall leert sie und meldet das Hosting
-// ab.
+// Install meldet das Hosting mit Sitzung, Meldungsansicht und Code-Änderungen aus der Shell an, Uninstall meldet es
+// ab. Die Befehle setzt die Shell.
 
 interface
 
 uses
-  Atlas.IDE.Editor.Unwrap.Contract;
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Editor.Unwrap.Contract,
+  Atlas.IDE.Editor.Unwrap.Hosting.Command;
 
 type
   TAtlasUnwrapComposition = record
   public
     /// <summary>Befehle des Hostings.</summary>
     class function Actions: TAtlasUnwrapActions; static;
-    /// <summary>Umschließung entfernen (#657) anmelden (Ergebnis in der Meldungsansicht) und die Befehle
-    /// setzen.</summary>
-    class procedure Install; static;
-    /// <summary>Befehle leeren, Hosting abmelden.</summary>
+    /// <summary>Umschließung entfernen (#657) anmelden: ASession liefert die laufende Sitzung, AMessage schreibt
+    /// das Ergebnis in die Meldungsansicht, ACodeEdits wendet die Änderung an.</summary>
+    class procedure Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
+      const ACodeEdits: IAtlasCodeEdits); static;
+    /// <summary>Hosting abmelden.</summary>
     class procedure Uninstall; static;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Editor.Unwrap.Hosting.Command,
-  Atlas.IDE.Editor.Commands.FeatureActions,
-  Atlas.IDE.Editor.Unwrap.Providers.Answer,
-  Atlas.IDE.Foundation.Host,
-  Atlas.ToolsApi.Windows.Messages;
+  Atlas.IDE.Editor.Unwrap.Providers.Answer;
 
 { TAtlasUnwrapComposition }
 
@@ -52,15 +52,14 @@ begin
     end;
 end;
 
-class procedure TAtlasUnwrapComposition.Install;
+class procedure TAtlasUnwrapComposition.Install(const ASession: TAtlasUnwrapSessionFunc;
+  const AMessage: TProc<string>; const ACodeEdits: IAtlasCodeEdits);
 begin
-  TAtlasIdeUnwrap.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), TAtlasUnwrapAnswers.New);
-  TAtlasEditorFeatureActions.Unwrap := Actions;
+  TAtlasIdeUnwrap.Install(ASession, AMessage, TAtlasUnwrapAnswers.New, ACodeEdits);
 end;
 
 class procedure TAtlasUnwrapComposition.Uninstall;
 begin
-  TAtlasEditorFeatureActions.Unwrap := Default(TAtlasUnwrapActions);
   TAtlasIdeUnwrap.Uninstall;
 end;
 

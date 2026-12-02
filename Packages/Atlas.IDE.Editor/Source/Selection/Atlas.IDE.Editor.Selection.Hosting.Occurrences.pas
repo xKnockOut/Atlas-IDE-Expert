@@ -13,7 +13,7 @@
 //   markierten Zeile steht die Anzahl („3 Treffer“, „mehr als 1000 Treffer“,
 //   bei großen Dateien „… im sichtbaren Bereich“). Den Platz hinter dem
 //   Zeilenende teilt die Marke mit den anderen Zeichnern (TAtlasLineTail).
-// - Übersichtsleiste (#519) und F3 (Atlas.IDE.Editor.Commands.Editor) lesen dieselben
+// - Übersichtsleiste (#519) und F3 (Atlas.IDE.Editor.Shell.Commands.Editor) lesen dieselben
 //   Optionen selbst.
 // - highlight.selectionMatches aus oder Atlas aus: keine Hervorhebung. Je
 //   Datei oder überall ausblenden über das Element SelectionMatches (#628) an
@@ -34,6 +34,7 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Editor.SelectionMatches,
+  Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.Vcl.Theme.EditorFont;
 
 type
@@ -68,6 +69,7 @@ type
     end;
   private
     FEvents: TEvents;
+    FElements: IAtlasEditorElements;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
     FTimer: TTimer;
@@ -92,7 +94,8 @@ type
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     class procedure Invalidate; static;
   public
-    constructor Create;
+    /// <summary>AElements: gezeichnete Elemente und Ausblenden (#628).</summary>
+    constructor Create(const AElements: IAtlasEditorElements);
     destructor Destroy; override;
   end;
 
@@ -111,7 +114,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorElements.Access,
+  Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.PaintedLine;
 
@@ -135,11 +138,12 @@ end;
 
 { TAtlasIdeSelectionMatches }
 
-constructor TAtlasIdeSelectionMatches.Create;
+constructor TAtlasIdeSelectionMatches.Create(const AElements: IAtlasEditorElements);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
+  FElements := AElements;
   FIndex := -1;
   FState.SelectionLine := -1;
   FByLine := TDictionary<Integer, TArray<TAtlasSelectionMatch>>.Create;
@@ -416,7 +420,7 @@ begin
     RestoreDC(mDC, mSaved);
   end;
   TAtlasLineTail.Finish(Self, mKey, mMark.Right);
-  TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.SelectionMatches, AContext.FileName,
+  FElements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.SelectionMatches, AContext.FileName,
     FState.SelectionLine, AText), mMark, AContext.EditView.TopRow, ARect.Height);
 end;
 
@@ -438,7 +442,7 @@ begin
   end;
   try
     if not TAtlasPaintedLine.Resolve(Stage, BeforeEvent, Context, FState.FileName, FLines, mLine) or
-      TAtlasEditorElements.FileHidden(TAtlasDrawnElement.SelectionMatches, Context.FileName) then
+      FElements.FileHidden(TAtlasDrawnElement.SelectionMatches, Context.FileName) then
     begin
       Exit;
     end;

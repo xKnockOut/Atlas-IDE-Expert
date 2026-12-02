@@ -136,6 +136,8 @@ type
     class procedure Dismiss; static;
     /// <summary>Aus EditorViewModified: fremde Änderung nachziehen (in der Warteschlange).</summary>
     class procedure EditorModified(const AView: IOTAEditView); static;
+    /// <summary>EditorModified für die Befehle des Moduls (Ansicht als IInterface, sonst nichts).</summary>
+    class procedure ViewModified(const AView: IInterface); static;
   end;
 
 implementation
@@ -784,6 +786,11 @@ begin
   begin
     FInstance.Finish;
   end;
+end;
+
+class procedure TAtlasIdeMultiCursor.ViewModified(const AView: IInterface);
+begin
+  TAtlasEditorBuffer.WithView(AView, EditorModified);
 end;
 
 class procedure TAtlasIdeMultiCursor.EditorModified(const AView: IOTAEditView);

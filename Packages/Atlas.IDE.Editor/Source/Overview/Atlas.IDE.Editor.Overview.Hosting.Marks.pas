@@ -11,15 +11,21 @@ interface
 uses
   ToolsAPI,
   Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Editor.Overview.Contract;
 
 type
   TAtlasIdeOverviewMarks = class
   private class var
     FModuleBookmarks: TAtlasOverviewModuleBookmarks;
+    FProblems: IAtlasProblemStore;
+    FLineChanges: IAtlasLineChangesLookup;
   public
-    /// <summary>Quelle der Lesezeichen eines Moduls (#1455) setzen; aus der Composition des Features.</summary>
-    class procedure Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks); static;
+    /// <summary>Quelle der Lesezeichen eines Moduls (#1455), der Befunde (AProblems) und der Änderungen
+    /// (ALineChanges) setzen; aus der Composition des Features.</summary>
+    class procedure Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks; const AProblems: IAtlasProblemStore;
+      const ALineChanges: IAtlasLineChangesLookup); static;
     class procedure Uninstall; static;
     /// <summary>Marken der Arten AKinds für AView (ALineCount Zeilen): Befunde, Treffer von ASearchTerm in den
     /// Zeilen ASearchLines, Änderungen, Haltepunkte, Lesezeichen, Cursor.</summary>
@@ -33,7 +39,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Overview.Hosting.Texts,
-  Atlas.IDE.Workbench.Access,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.Plugin.Editor.Contract;
 
@@ -53,9 +58,9 @@ end;
 function DiagnosticMarks(const AFileName: string): TAtlasOverviewMarks;
 begin
   Result := nil;
-  if TAtlasEditorProblems.Available then
+  if (TAtlasIdeOverviewMarks.FProblems <> nil) and TAtlasIdeOverviewMarks.FProblems.Available then
   begin
-    Result := TAtlasOverview.ProblemMarks(TAtlasEditorProblems.ForFile(AFileName));
+    Result := TAtlasOverview.ProblemMarks(TAtlasIdeOverviewMarks.FProblems.ForFile(AFileName));
   end;
 end;
 
@@ -74,12 +79,18 @@ end;
 /// <summary>Änderungen, wenn sie zum Stand mit ALineCount Zeilen gehören.</summary>
 function ChangeMarks(const AFileName: string; ALineCount: Integer): TAtlasOverviewMarks;
 var
+  mLookup: IAtlasLineChanges;
   mChanges: TAtlasLineChangeList;
   mChange: TAtlasLineChange;
   mChangeLines: Integer;
 begin
   Result := nil;
-  if TAtlasEditorLineChanges.Snapshot(AFileName, mChanges, mChangeLines) and (mChangeLines = ALineCount) then
+  mLookup := nil;
+  if TAtlasIdeOverviewMarks.FLineChanges <> nil then
+  begin
+    mLookup := TAtlasIdeOverviewMarks.FLineChanges.Current;
+  end;
+  if (mLookup <> nil) and mLookup.Snapshot(AFileName, mChanges, mChangeLines) and (mChangeLines = ALineCount) then
   begin
     for mChange in mChanges do
     begin
@@ -138,14 +149,19 @@ end;
 
 { TAtlasIdeOverviewMarks }
 
-class procedure TAtlasIdeOverviewMarks.Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks);
+class procedure TAtlasIdeOverviewMarks.Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks;
+  const AProblems: IAtlasProblemStore; const ALineChanges: IAtlasLineChangesLookup);
 begin
   FModuleBookmarks := AModuleBookmarks;
+  FProblems := AProblems;
+  FLineChanges := ALineChanges;
 end;
 
 class procedure TAtlasIdeOverviewMarks.Uninstall;
 begin
   FModuleBookmarks := nil;
+  FProblems := nil;
+  FLineChanges := nil;
 end;
 
 class function TAtlasIdeOverviewMarks.Collect(const AView: IOTAEditView; ALineCount: Integer;

@@ -42,7 +42,7 @@ type
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
-    /// <summary>Texte des Tooltips aus Atlas.UI.Editor.Strings; AKey ist das Kürzel als Text ('' = keine Zeile zum
+    /// <summary>Texte des Tooltips aus Atlas.IDE.Editor.Shell.Texts; AKey ist das Kürzel als Text ('' = keine Zeile zum
     /// Erweitern).</summary>
     class function Texts(const AKey: string): TAtlasExpressionTypeTexts; static;
     /// <summary>Zeigt ARows unter APoint (Bildschirm).</summary>

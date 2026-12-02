@@ -59,6 +59,8 @@ type
     class procedure Remove(const AName: string); static;
     /// <summary>Aus EditorViewModified: war die Änderung ein Enter, laufen die Handler.</summary>
     class procedure EditorModified(const AView: IOTAEditView); static;
+    /// <summary>EditorModified für die Befehle des Moduls (Ansicht als IInterface, sonst nichts).</summary>
+    class procedure ViewModified(const AView: IInterface); static;
     /// <summary>Während die Handler laufen: Der Umbruch kam von Shift+Enter (ohne Einrückung durch Atlas, #3327).
     /// </summary>
     class property Shifted: Boolean read FShifted;
@@ -193,6 +195,11 @@ begin
     FHandlers := nil;
     FreeAndNil(FInstance);
   end;
+end;
+
+class procedure TAtlasEnterWatch.ViewModified(const AView: IInterface);
+begin
+  TAtlasEditorBuffer.WithView(AView, EditorModified);
 end;
 
 class procedure TAtlasEnterWatch.EditorModified(const AView: IOTAEditView);

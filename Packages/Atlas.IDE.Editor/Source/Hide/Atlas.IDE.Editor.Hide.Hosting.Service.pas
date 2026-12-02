@@ -3,7 +3,7 @@
 // „Ausblenden“ direkt am Element (#628) in der IDE.
 // - Rechtsklick auf ein überlagertes Element (Code Lens, Inlay-Hint,
 //   Blockende-Beschriftung) öffnet statt des Kontextmenüs der IDE das Menü
-//   zum Element (TAtlasEditorElements.SetOverlayMenu). Für Elemente im Text und in
+//   zum Element (IAtlasEditorElements.SetOverlayMenu). Für Elemente im Text und in
 //   der Rinne (Befund, Klammerfarben, Notiz …) bleibt das Kontextmenü der IDE;
 //   dort steht im Atlas-Untermenü „Element ausblenden …“ für die Stelle des
 //   Rechtsklicks. Strg+. (Einstellung HideElementKey) öffnet das Menü für die
@@ -31,6 +31,7 @@ uses
   System.Classes,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
+  Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Editor.Hide.Contract,
   Atlas.IDE.Editor.Hide.Hosting.Popup;
 
@@ -54,6 +55,7 @@ type
     FInstance: TAtlasIdeHide;
     FOnShowSetting: TProc<string>;
     FTeamFile: IAtlasHideTeamFile;
+    FElements: IAtlasEditorElements;
   private
     FMenu: TAtlasHideMenu;
     FNotice: TAtlasHideNoticeWindow;
@@ -78,8 +80,9 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Startet das Ausblenden; ATeamFile schreibt die Einträge der Teamdatei .atlas.</summary>
-    class procedure Start(const ATeamFile: IAtlasHideTeamFile); static;
+    /// <summary>Startet das Ausblenden; ATeamFile schreibt die Einträge der Teamdatei .atlas, AElements kennt die
+    /// gezeichneten Elemente.</summary>
+    class procedure Start(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements); static;
     class procedure Stop; static;
     /// <summary>Menü zu ATargets an der Bildschirmstelle APoint.</summary>
     class procedure ShowMenu(const ATargets: TArray<TAtlasHideTarget>; const APoint: TPoint); static;
@@ -117,7 +120,6 @@ uses
   Atlas.IDE.Editor.Hide.Hosting.Texts,
   Atlas.Vcl.Popup.Window,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.EditorElements.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
@@ -394,18 +396,22 @@ class procedure TAtlasIdeHide.Applied;
 begin
   // Wie die Schnellschalter: Strukturhervorhebung der IDE abgleichen, Treffer vergessen, neu zeichnen.
   TAtlasEditorSettings.SyncIde;
-  TAtlasEditorElements.Reset;
+  if FElements <> nil then
+  begin
+    FElements.Reset;
+  end;
 end;
 
-class procedure TAtlasIdeHide.Start(const ATeamFile: IAtlasHideTeamFile);
+class procedure TAtlasIdeHide.Start(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements);
 begin
   if FInstance <> nil then
   begin
     Exit;
   end;
   FTeamFile := ATeamFile;
+  FElements := AElements;
   FInstance := TAtlasIdeHide.Create;
-  TAtlasEditorElements.SetOverlayMenu(
+  FElements.SetOverlayMenu(
     procedure(const ATargets: TArray<TAtlasHideTarget>; const AScreen: TPoint)
     begin
       TAtlasGuard.Run(TAtlasFeature.Hide,
@@ -418,9 +424,13 @@ end;
 
 class procedure TAtlasIdeHide.Stop;
 begin
-  TAtlasEditorElements.SetOverlayMenu(nil);
+  if FElements <> nil then
+  begin
+    FElements.SetOverlayMenu(nil);
+  end;
   FreeAndNil(FInstance);
   FTeamFile := nil;
+  FElements := nil;
 end;
 
 function TAtlasIdeHide.RunText(const APlan: TAtlasHidePlan; out AStep: TStep; out ADetail: string): Boolean;
@@ -528,7 +538,7 @@ begin
   begin
     Exit;
   end;
-  mTargets := TAtlasEditorElements.OnLine(mView.Buffer.FileName, mView.CursorPos.Line - 1);
+  mTargets := FElements.OnLine(mView.Buffer.FileName, mView.CursorPos.Line - 1);
   if Length(mTargets) = 0 then
   begin
     Exit;
@@ -547,7 +557,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasEditorElements.TakeClick(mView.Buffer.FileName, mTargets) then
+  if FElements.TakeClick(mView.Buffer.FileName, mTargets) then
   begin
     ShowMenu(mTargets, Mouse.CursorPos);
     Exit;

@@ -29,6 +29,7 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.TestUnit,
+  Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.ToolsApi.EditorLines.Lens;
 
 type
@@ -53,6 +54,7 @@ type
   private
     FSession: TAtlasTestUnitLensSessionFunc;
     FRun: TAtlasLensCommandProc;
+    FElements: IAtlasEditorElements;
     FTimer: TTimer;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
@@ -77,8 +79,10 @@ type
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     class procedure Invalidate; static;
   public
-    /// <summary>ASession für den Textstand, ARun für den Befehl im Hintergrund.</summary>
-    constructor Create(const ASession: TAtlasTestUnitLensSessionFunc; const ARun: TAtlasLensCommandProc);
+    /// <summary>ASession für den Textstand, ARun für den Befehl im Hintergrund, AElements für gezeichnete und
+    /// ausgeblendete Elemente (#628).</summary>
+    constructor Create(const ASession: TAtlasTestUnitLensSessionFunc; const ARun: TAtlasLensCommandProc;
+      const AElements: IAtlasEditorElements);
     destructor Destroy; override;
     /// <summary>Klick auf die Lens: zwischen Unit und Testunit wechseln (Editorbefehle). Setzt die Composition
     /// (die Lens importiert die Editorbefehle nicht); nil = Klick ohne Wirkung.</summary>
@@ -98,7 +102,7 @@ uses
   Atlas.IDE.Editor.TestUnitLens.Hosting.Texts,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.EditorElements.Access,
+  Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -123,7 +127,7 @@ end;
 { TAtlasEditorTestUnitLens }
 
 constructor TAtlasEditorTestUnitLens.Create(const ASession: TAtlasTestUnitLensSessionFunc;
-  const ARun: TAtlasLensCommandProc);
+  const ARun: TAtlasLensCommandProc; const AElements: IAtlasEditorElements);
 const
   cTickMs = 250;
 var
@@ -131,6 +135,7 @@ var
 begin
   inherited Create;
   FSession := ASession;
+  FElements := AElements;
   FRun := ARun;
   FIndex := -1;
   FLine := -1;
@@ -293,7 +298,7 @@ begin
       Exit;
     end;
     // In dieser Datei ausgeblendet (#628): keine Marke, kein Klickziel.
-    if TAtlasEditorElements.FileHidden(TAtlasDrawnElement.CodeLensTestUnit, Context.FileName) then
+    if FElements.FileHidden(TAtlasDrawnElement.CodeLensTestUnit, Context.FileName) then
     begin
       FLensRect := TRect.Empty;
       Exit;
@@ -312,7 +317,7 @@ begin
       [fsUnderline]));
     mSlot.Done(FLensRect.Right);
     FLensTopRow := Context.EditView.TopRow;
-    TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.CodeLensTestUnit, Context.FileName,
+    FElements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.CodeLensTestUnit, Context.FileName,
       FLine, ''), FLensRect, FLensTopRow, Rect.Height);
   except
     // Zeichnen darf die IDE nie stören.

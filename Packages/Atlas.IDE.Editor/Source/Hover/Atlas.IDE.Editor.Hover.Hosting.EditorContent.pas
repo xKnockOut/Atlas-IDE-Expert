@@ -33,6 +33,8 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Hover.Contract.DebugValue,
+  Atlas.IDE.Base.Foundation.DebugValues,
+  Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Editor.Hover.Hosting.Tip;
 
 type
@@ -66,11 +68,21 @@ type
     property Alive: Boolean read FAlive write FAlive;
   end;
 
+  /// <summary>Was der Hover von Base braucht: Debugwerte und Ergebnisfenster für „Verwendungen“; nil ohne.</summary>
+  TAtlasHoverWorkbench = record
+    DebugValues: IAtlasDebugValueLookup;
+    Results: IAtlasResultsCommands;
+  end;
+
   /// <summary>Tooltip, Verlauf, Sitzung, Probleme und das Wort unter der Maus.</summary>
   TAtlasEditorHoverContent = class
   private class var
     FOnExplanation: TAtlasHoverExplanationFunc;
     FOnComparable: TAtlasHoverComparableFunc;
+    FWorkbench: TAtlasHoverWorkbench;
+  protected
+    /// <summary>Ist mit einer Quelle der Debugwerte ein Prozess angehalten?</summary>
+    class function DebugStopped: Boolean; static;
   protected
     FTip: TAtlasHoverTip;
     FHistory: IAtlasHoverHistory;
@@ -120,6 +132,9 @@ type
     /// <summary>Erklärungen zu Compilermeldungen und Regeln (#54, hover.explainMessages); setzt die
     /// Kompositionswurzel, ohne Zuweisung keine.</summary>
     class property OnExplanation: TAtlasHoverExplanationFunc read FOnExplanation write FOnExplanation;
+    /// <summary>Debugwerte und Ergebnisfenster von Base; setzt die Shell, nil nimmt sie zurück.</summary>
+    class procedure UseWorkbench(const ADebugValues: IAtlasDebugValueLookup; const AResults: IAtlasResultsCommands);
+      static;
     /// <summary>Fehlgeschlagene Tests mit erwartetem und erhaltenem Wert (#1779); setzt die Kompositionswurzel.
     /// </summary>
     class property OnComparable: TAtlasHoverComparableFunc read FOnComparable write FOnComparable;
@@ -240,13 +255,46 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Hover.DebugValue,
-  Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.Hover.Hosting.Texts;
 
+/// <summary>Angemeldete Quelle der Debugwerte; nil ohne Quelle.</summary>
+function DebugSource: IAtlasDebugValueSource;
+begin
+  Result := nil;
+  if TAtlasEditorHoverContent.FWorkbench.DebugValues <> nil then
+  begin
+    Result := TAtlasEditorHoverContent.FWorkbench.DebugValues.Source;
+  end;
+end;
+
+/// <summary>Ergänzungen des Debuggers; False ohne Quelle.</summary>
+function DebugDetails(out ADetails: IAtlasDebugValueDetails): Boolean;
+var
+  mLookup: IAtlasDebugValueLookup;
+begin
+  ADetails := nil;
+  mLookup := TAtlasEditorHoverContent.FWorkbench.DebugValues;
+  Result := (mLookup <> nil) and mLookup.Details(ADetails);
+end;
+
 { TAtlasEditorHoverContent }
+
+class procedure TAtlasEditorHoverContent.UseWorkbench(const ADebugValues: IAtlasDebugValueLookup;
+  const AResults: IAtlasResultsCommands);
+begin
+  FWorkbench.DebugValues := ADebugValues;
+  FWorkbench.Results := AResults;
+end;
+
+class function TAtlasEditorHoverContent.DebugStopped: Boolean;
+var
+  mSource: IAtlasDebugValueSource;
+begin
+  mSource := DebugSource;
+  Result := (mSource <> nil) and mSource.Stopped;
+end;
 
 constructor TAtlasEditorHoverContent.Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
   const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc; const AHandles: TAtlasHoverHandlesFunc);
@@ -410,7 +458,7 @@ procedure CancelDebug;
 var
   mSource: IAtlasDebugValueSource;
 begin
-  mSource := TAtlasDebugValues.Current;
+  mSource := DebugSource;
   if mSource <> nil then
   begin
     mSource.Cancel;
@@ -449,7 +497,7 @@ begin
       Exit;
     end;
     // Baum, Etiketten und Aktionen ergänzt der Debugger (IAtlasDebugValueDetails); ohne ihn bleibt der Wert.
-    if not TAtlasDebugValues.Details(mDetails) then
+    if not DebugDetails(mDetails) then
     begin
       Exit;
     end;
@@ -503,7 +551,7 @@ var
 begin
   Result := AValue;
   if not FRules.NeedsExplanation(AValue) or (AKey <> FKey) or
-    not TAtlasDebugValues.Details(mDetails) then
+    not DebugDetails(mDetails) then
   begin
     Exit;
   end;
@@ -564,7 +612,7 @@ begin
       Refresh;
       Exit;
     end;
-    if not TAtlasDebugValues.Details(mDetails) or (AIndex < 0) or (AIndex > High(mValue.Note.Fixes)) then
+    if not DebugDetails(mDetails) or (AIndex < 0) or (AIndex > High(mValue.Note.Fixes)) then
     begin
       Exit;
     end;
@@ -585,7 +633,7 @@ var
 begin
   try
     mValue := FRules.Subject(FTip.View.DebugValue, FTip.DebugSelectedIndex);
-    if not TAtlasDebugValues.Details(mDetails) or (FView = nil) or (AIndex < 0) or
+    if not DebugDetails(mDetails) or (FView = nil) or (AIndex < 0) or
       (AIndex > High(mValue.Actions)) then
     begin
       Exit;
@@ -613,7 +661,7 @@ begin
     end;
     // Klick wählt die Zeile; aufklappbare klappen, Getter und „weitere …“ werten aus. Refresh holt die neuen
     // Zeilen und die Aktionen der gewählten.
-    if TAtlasDebugValues.Details(mDetails) then
+    if DebugDetails(mDetails) then
     begin
       mDetails.Row(FTip.View.DebugValue, AIndex);
     end;
@@ -684,7 +732,7 @@ var
   mDetails: IAtlasDebugValueDetails;
 begin
   Result := ((FCallsKey <> '') and (FCallsKey = FKey)) or
-    (TAtlasDebugValues.Details(mDetails) and mDetails.SideEffectsAllowed);
+    (DebugDetails(mDetails) and mDetails.SideEffectsAllowed);
 end;
 
 function TAtlasEditorHoverDebug.CallsHint: TAtlasDebugValue;
@@ -727,7 +775,7 @@ begin
     begin
       mOwner.DebugValueDone(mKey, mOwner.Explain(mKey, AValue));
     end;
-  mSource := TAtlasDebugValues.Current;
+  mSource := DebugSource;
   if mSource = nil then
   begin
     Exit;
@@ -1053,9 +1101,13 @@ begin
   mAlive := FAlive;
   mAliveRef := FAliveRef;
   mStamp := FHistory.Stamp;
+  if FWorkbench.Results = nil then
+  begin
+    Exit;
+  end;
   // Im Ergebnisfenster (#400), nach Unit gruppiert, samt Fundstellen in Formularen. Die Suche läuft im
   // Hintergrund; die Zahl kommt in den Tooltip, solange er denselben Verlauf zeigt.
-  TAtlasResultsCommands.ShowReferences(mData.Location.FileName, mData.Location.Line, mData.Location.Character,
+  FWorkbench.Results.ShowReferences(mData.Location.FileName, mData.Location.Line, mData.Location.Character,
     mData.Title,
     procedure(ACount: Integer)
     begin

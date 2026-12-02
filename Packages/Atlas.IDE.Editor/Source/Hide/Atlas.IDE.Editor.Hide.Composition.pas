@@ -7,13 +7,17 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Editor.Hide.Contract;
+  Atlas.IDE.Base.Foundation.EditorElements,
+  Atlas.IDE.Editor.Hide.Contract,
+  Atlas.IDE.Editor.Hide.TeamFile;
 
 type
   TAtlasHideComposition = record
   public
-    /// <summary>Startet das Ausblenden; AShowSetting öffnet eine Einstellung auf der Optionsseite.</summary>
-    class procedure Start(const AShowSetting: TProc<string>); static;
+    /// <summary>Startet das Ausblenden; AShowSetting öffnet eine Einstellung auf der Optionsseite, AElements kennt
+    /// die gezeichneten Elemente, AProject ist die Teamdatei des aktiven Projekts.</summary>
+    class procedure Start(const AShowSetting: TProc<string>; const AElements: IAtlasEditorElements;
+      const AProject: TAtlasHideProjectFile); static;
     class procedure Stop; static;
     /// <summary>Befehle des Hostings.</summary>
     class function Actions: TAtlasHideActions; static;
@@ -28,12 +32,13 @@ uses
 
 { TAtlasHideComposition }
 
-class procedure TAtlasHideComposition.Start(const AShowSetting: TProc<string>);
+class procedure TAtlasHideComposition.Start(const AShowSetting: TProc<string>;
+  const AElements: IAtlasEditorElements; const AProject: TAtlasHideProjectFile);
 var
   mTeamFile: IAtlasHideTeamFile;
 begin
-  mTeamFile := TAtlasHideTeamFileProvider.Create;
-  TAtlasIdeHide.Start(mTeamFile);
+  mTeamFile := TAtlasHideTeamFileProvider.Create(AProject);
+  TAtlasIdeHide.Start(mTeamFile, AElements);
   TAtlasIdeHide.OnShowSetting := AShowSetting;
 end;
 

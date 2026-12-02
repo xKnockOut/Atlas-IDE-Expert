@@ -13,6 +13,9 @@ uses
   ToolsAPI;
 
 type
+  /// <summary>Etwas mit einer Editoransicht tun.</summary>
+  TAtlasEditViewProc = reference to procedure(const AView: IOTAEditView);
+
   TAtlasEditorBuffer = class
   public
     /// <summary>Ganzer Text des Puffers, auch ungespeichert.</summary>
@@ -51,6 +54,9 @@ type
     /// <summary>Zeigt das aktuelle Modul gerade seinen Formular-Editor statt des Codes? Dann gehören Tasten dem
     /// Designer.</summary>
     class function FormEditorInFront: Boolean; static;
+    /// <summary>Ruft AProc mit AView, wenn AView eine Editoransicht ist (Befehle, die sie als IInterface reichen);
+    /// sonst nichts.</summary>
+    class procedure WithView(const AView: IInterface; const AProc: TAtlasEditViewProc); static;
   end;
 
 implementation
@@ -282,6 +288,16 @@ var
 begin
   mControl := FindControl(AWnd);
   Result := (mControl <> nil) and mControl.ClassNameIs('TEditControl');
+end;
+
+class procedure TAtlasEditorBuffer.WithView(const AView: IInterface; const AProc: TAtlasEditViewProc);
+var
+  mView: IOTAEditView;
+begin
+  if Supports(AView, IOTAEditView, mView) then
+  begin
+    AProc(mView);
+  end;
 end;
 
 class function TAtlasEditorBuffer.FormEditorInFront: Boolean;

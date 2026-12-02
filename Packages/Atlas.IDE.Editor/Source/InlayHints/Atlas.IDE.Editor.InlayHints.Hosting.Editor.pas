@@ -31,7 +31,7 @@
 //   auf die Beschriftung springt zum Blockanfang.
 // - Ausblenden am Element (#628): Inlay-Hints je Codezeile, Beschriftungen je
 //   Text der Beschriftung (oder je Datei) über .atlas; jede gezeichnete Marke
-//   meldet sich bei TAtlasEditorElements.
+//   meldet sich bei IAtlasEditorElements.
 // - Typmarken (#453, Einstellung InlayTypeHints): der abgeleitete Typ von
 //   var X := …, const X = … und for var X in … als „: TStringList“ in derselben
 //   Pille wie die Parameternamen, hinter ihnen; ausblendbar je Codezeile.
@@ -61,6 +61,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Plugin.Lsp.Contract,
+  Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Editor.InlayHints.Contract,
   Atlas.Plugin.Diagnostics.Deadline;
 
@@ -74,6 +75,7 @@ type
   private
     FRules: IAtlasInlayRules;
     FStore: IAtlasInlayHintStore;
+    FElements: IAtlasEditorElements;
     FMethodActions: TProc;
     FHits: IAtlasInlayPillHits;
     /// <summary>Ist die Art von AHit noch an, und steht eine Marke „braucht kein Self“ noch im Speicher?</summary>
@@ -154,9 +156,9 @@ type
   public
     /// <summary>ARules: Entscheidungen ohne Fenster, eingesetzt von der Komposition. AMethodActions: Code-Aktionen an
     /// der Schreibmarke öffnen (wie Strg+.), für den Klick auf die Marke „braucht kein Self“; nil = nur der Sprung.
-    /// </summary>
+    /// AElements: gezeichnete Elemente und Ausblenden (#628).</summary>
     constructor Create(const ASession: TAtlasInlayHintsSessionFunc; const ARules: IAtlasInlayRules;
-      const AMethodActions: TProc);
+      const AMethodActions: TProc; const AElements: IAtlasEditorElements);
     destructor Destroy; override;
   end;
 
@@ -171,7 +173,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.EditorElements.Access,
+  Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Editor.Elements,
@@ -225,7 +227,7 @@ end;
 { TAtlasEditorInlayHints }
 
 constructor TAtlasEditorInlayHints.Create(const ASession: TAtlasInlayHintsSessionFunc; const ARules: IAtlasInlayRules;
-  const AMethodActions: TProc);
+  const AMethodActions: TProc; const AElements: IAtlasEditorElements);
 const
   cTickMs = 150;
 var
@@ -233,6 +235,7 @@ var
 begin
   inherited Create;
   FSession := ASession;
+  FElements := AElements;
   FRules := ARules;
   FStore := ARules.NewStore;
   FClicks := TAtlasInlayHintClicks.Create(ARules, FStore, AMethodActions);
@@ -524,7 +527,7 @@ begin
 end;
 
 /// <summary>In .atlas ausgeblendet (#628) in der Datei AFileName.</summary>
-function HiddenIn(const AFileName: string): TAtlasInlayHiddenFunc;
+function HiddenIn(const AElements: IAtlasEditorElements; const AFileName: string): TAtlasInlayHiddenFunc;
 var
   mFileName: string;
 begin
@@ -532,7 +535,7 @@ begin
   Result :=
     function(AKind: TAtlasInlayKind; const AText: string): Boolean
     begin
-      Result := TAtlasEditorElements.Hidden(cDrawnElement[AKind], mFileName, AText);
+      Result := AElements.Hidden(cDrawnElement[AKind], mFileName, AText);
     end;
 end;
 
@@ -592,7 +595,7 @@ begin
     // .atlas erst, wenn die Zeile im Editor der im Speicher entspricht (Stored ist dann gesetzt).
     if FRules.KeepShown(mHints, mOn, TAtlasEditorSettings.BlockEndLabelsOn, nil) and
       LineMatches(FRules, FStore, Context, mHints) and
-      FRules.KeepShown(mHints, mOn, TAtlasEditorSettings.BlockEndLabelsOn, HiddenIn(Context.FileName)) then
+      FRules.KeepShown(mHints, mOn, TAtlasEditorSettings.BlockEndLabelsOn, HiddenIn(FElements, Context.FileName)) then
     begin
       DrawHints(Rect, Context, mHints);
     end;
@@ -652,7 +655,7 @@ begin
     for mRow in AHints.Rows do
     begin
       mPill := DrawPills(mDC, mRow.Labels, mTop, mHeight, mX);
-      TAtlasEditorElements.Painted(TAtlasEditorElements.Target(cDrawnElement[mRow.Kind], AContext.FileName, AHints.Line,
+      FElements.Painted(TAtlasHideTarget.Create(cDrawnElement[mRow.Kind], AContext.FileName, AHints.Line,
         AHints.Stored), mPill, AContext.EditView.TopRow, ARect.Height);
       // Marke „braucht kein Self“ (#686): Ein Klick öffnet die Umwandlungen am Ende des Kopfs.
       if mRow.Kind = TAtlasInlayKind.Method then
@@ -663,8 +666,8 @@ begin
     if AHints.ShowEnd then
     begin
       mPill := DrawEndLabel(mDC, AHints.EndLabel, mX, mTop, mHeight);
-      TAtlasEditorElements.Painted(TAtlasEditorElements.Target(TAtlasDrawnElement.BlockEndLabels, AContext.FileName,
-        AHints.Line, AHints.EndText), mPill, AContext.EditView.TopRow, ARect.Height);
+      FElements.Painted(TAtlasHideTarget.Create(TAtlasDrawnElement.BlockEndLabels, AContext.FileName, AHints.Line,
+        AHints.EndText), mPill, AContext.EditView.TopRow, ARect.Height);
       if AHints.EndHint.HasBlock then
       begin
         FClicks.Remember(PillHit(AContext, AHints.Line, mPill, AHints.EndHint.BlockLine, AHints.EndHint.BlockCharacter,

@@ -1,21 +1,26 @@
 ﻿unit Atlas.IDE.Editor.Typing.Composition.Ghost;
 
 // Teil der Composition der Tipphilfen: gelernte Vorschläge und Schattentext (#1890). Meldet beide mit dem Zugang zu
-// den Anbietern aus der Liste von Base und dem Anbieter der gelernten Vorschläge an und in umgekehrter Reihenfolge ab.
+// den Anbietern aus der Liste von Base (von der Shell) und dem Anbieter der gelernten Vorschläge an und in umgekehrter
+// Reihenfolge ab.
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Typing.Hosting.Ghost,
+  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
   Atlas.IDE.Base.Foundation.EditorPreview;
 
 type
   TAtlasTypingGhostComposition = record
   public
-    /// <summary>Gelernte Vorschläge und Schattentext anmelden; ABusy sperrt, AStatus ist das Statusfeld, APreview
-    /// zeigt den Vorschlag.</summary>
-    class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
+    /// <summary>Gelernte Vorschläge und Schattentext anmelden; ASession liefert die laufende Sitzung, AMessage schreibt
+    /// in die Meldungsansicht, AProviders ist der Zugang zur Anbieterliste von Base, ABusy sperrt, AStatus ist das
+    /// Statusfeld, APreview zeigt den Vorschlag.</summary>
+    class procedure Install(const ASession: TFunc<TLspSession>; const AMessage: TProc<string>;
+      const AProviders: TAtlasGhostProviderAccess; const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
       const APreview: IAtlasEditorPreview); static;
     /// <summary>Schattentext und gelernte Vorschläge abmelden.</summary>
     class procedure Uninstall; static;
@@ -24,53 +29,12 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Typing.Contract.Learned,
-  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
   Atlas.IDE.Editor.Typing.Providers.Ghost,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,
   Atlas.IDE.Editor.Typing.Providers.Learned,
   Atlas.IDE.Editor.Typing.Adapters.LearnedGhost,
-  Atlas.IDE.Base.Foundation.GhostSuggestions,
-  Atlas.IDE.Base.Core.GhostSuggestions,
-  Atlas.IDE.Foundation.Host,
-  Atlas.ToolsApi.Windows.Messages;
-
-/// <summary>Zugang zu den Anbietern des Schattentexts aus der Liste von Base; die Hosting-Units leeren ihn beim
-/// Abmelden.</summary>
-function GhostProviders: TAtlasGhostProviderAccess;
-begin
-  Result.Add :=
-    procedure(const AProvider: IAtlasGhostProvider)
-    begin
-      TAtlasGhostProviders.Add(AProvider);
-    end;
-  Result.Remove :=
-    procedure(const AProvider: IAtlasGhostProvider)
-    begin
-      TAtlasGhostProviders.Remove(AProvider);
-    end;
-  Result.Find :=
-    function(AProvider: Pointer): IAtlasGhostProvider
-    begin
-      Result := TAtlasGhostProviders.Find(AProvider);
-    end;
-  Result.Watch :=
-    procedure(const ARemoving: TAtlasGhostRemoving)
-    begin
-      TAtlasGhostProviders.Watch(ARemoving);
-    end;
-  Result.List :=
-    function: TArray<IAtlasGhostProvider>
-    begin
-      Result := TAtlasGhostProviders.List;
-    end;
-  Result.AnyEnabled :=
-    function: Boolean
-    begin
-      Result := TAtlasGhostProviders.AnyEnabled;
-    end;
-end;
+  Atlas.IDE.Base.Foundation.GhostSuggestions;
 
 /// <summary>Anbieter der gelernten Vorschläge (#1890) mit Sitzung und Lernzählern aus dem Hosting.</summary>
 function LearnedGhostProvider: IAtlasGhostProvider;
@@ -107,12 +71,12 @@ end;
 
 { TAtlasTypingGhostComposition }
 
-class procedure TAtlasTypingGhostComposition.Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
+class procedure TAtlasTypingGhostComposition.Install(const ASession: TFunc<TLspSession>; const AMessage: TProc<string>;
+  const AProviders: TAtlasGhostProviderAccess; const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
   const APreview: IAtlasEditorPreview);
 begin
-  TAtlasIdeLearnedSuggestions.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), LearnedGhostProvider,
-    GhostProviders, TAtlasLearnedRules.New);
-  TAtlasIdeGhostSuggestions.Install(ABusy, AStatus, GhostProviders, TAtlasGhostRules.New, APreview);
+  TAtlasIdeLearnedSuggestions.Install(ASession, AMessage, LearnedGhostProvider, AProviders, TAtlasLearnedRules.New);
+  TAtlasIdeGhostSuggestions.Install(ABusy, AStatus, AProviders, TAtlasGhostRules.New, APreview);
 end;
 
 class procedure TAtlasTypingGhostComposition.Uninstall;

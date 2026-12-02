@@ -3,20 +3,31 @@
 // Setzt das Feature der Tipphilfen zusammen: Blockkommentar (#703), neue Zeile (#700), Anweisung vervollständigen
 // (#697), Kommentar und Muster fortsetzen (#696, #671), Einrückung beim Tippen (#1827), gelernte Vorschläge und
 // Schattentext (#1890, Teil Composition.Ghost) sowie Einfügen mit uses-Ergänzung (#515). Install meldet das Hosting mit
-// den Regeln an und setzt die Befehle (TAtlasTypingActions) in TAtlasEditorFeatureActions; Uninstall leert sie und
-// meldet rückwärts ab.
+// den Regeln und den Diensten aus der Shell (TAtlasTypingHost) an, Uninstall meldet rückwärts ab. Die Befehle
+// (TAtlasTypingActions) setzt die Shell.
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Typing.Contract.Actions,
   Atlas.IDE.Editor.Typing.Hosting.Ghost,
-  Atlas.IDE.Base.Foundation.EditorPreview;
+  Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
+  Atlas.IDE.Base.Foundation.EditorPreview,
+  Atlas.IDE.Base.Foundation.CodeEdits;
 
 type
   /// <summary>Was die Composition des Moduls hineinreicht.</summary>
   TAtlasTypingHost = record
+    /// <summary>Laufende Sitzung des Servers.</summary>
+    Session: TFunc<TLspSession>;
+    /// <summary>Sitzung, bei Bedarf gestartet (Anweisung vervollständigen).</summary>
+    ActiveSession: TFunc<TLspSession>;
+    /// <summary>Ergebnis in die Meldungsansicht (gelernte Vorschläge, Einfügen mit uses).</summary>
+    Message: TProc<string>;
+    /// <summary>Zugang zu den Anbietern des Schattentexts aus der Liste von Base.</summary>
+    GhostProviders: TAtlasGhostProviderAccess;
     /// <summary>Meldung beim Ablehnen (Blockkommentar, Anweisung).</summary>
     Warning: TProc<string>;
     /// <summary>Tippen gesperrt (Vervollständigung, Platzhalter, mehrere Einfügemarken, Mitziehen).</summary>
@@ -27,23 +38,23 @@ type
     GhostStatus: TAtlasGhostStatus;
     /// <summary>Vorschau für Muster und Schattentext (nil: keine Vorschläge).</summary>
     Preview: IAtlasEditorPreview;
+    /// <summary>Änderungen am Code anwenden (Einfügen mit uses-Ergänzung).</summary>
+    CodeEdits: IAtlasCodeEdits;
   end;
 
   TAtlasTypingComposition = record
   public
     /// <summary>Befehle des Hostings.</summary>
     class function Actions: TAtlasTypingActions; static;
-    /// <summary>Tipphilfen in Startreihenfolge anmelden und die Befehle setzen.</summary>
+    /// <summary>Tipphilfen in Startreihenfolge anmelden.</summary>
     class procedure Install(const AHost: TAtlasTypingHost); static;
-    /// <summary>Befehle leeren, Tipphilfen in umgekehrter Reihenfolge abmelden.</summary>
+    /// <summary>Tipphilfen in umgekehrter Reihenfolge abmelden.</summary>
     class procedure Uninstall; static;
   end;
 
 implementation
 
 uses
-  ToolsAPI,
-  Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Typing.Contract.NewLine,
   Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
   Atlas.IDE.Editor.Typing.Hosting.BlockComment,
@@ -61,9 +72,7 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,
   Atlas.IDE.Editor.Typing.Hosting.SmartPaste,
   Atlas.IDE.Editor.Typing.Providers.SmartPaste,
-  Atlas.IDE.Editor.Typing.Composition.Ghost,
-  Atlas.IDE.Foundation.Host,
-  Atlas.ToolsApi.Windows.Messages;
+  Atlas.IDE.Editor.Typing.Composition.Ghost;
 
 /// <summary>Vorschläge verwerfen, wenn die Ansicht wechselt.</summary>
 procedure AddDismissActions(var AActions: TAtlasTypingActions);
@@ -95,23 +104,13 @@ begin
     end;
   AActions.EnterModified :=
     procedure(AView: IInterface)
-    var
-      mView: IOTAEditView;
     begin
-      if Supports(AView, IOTAEditView, mView) then
-      begin
-        TAtlasEnterWatch.EditorModified(mView);
-      end;
+      TAtlasEnterWatch.ViewModified(AView);
     end;
   AActions.SmartIndentModified :=
     procedure(AView: IInterface)
-    var
-      mView: IOTAEditView;
     begin
-      if Supports(AView, IOTAEditView, mView) then
-      begin
-        TAtlasIdeSmartIndent.EditorModified(mView);
-      end;
+      TAtlasIdeSmartIndent.ViewModified(AView);
     end;
   AActions.GhostModified :=
     procedure
@@ -170,26 +169,24 @@ begin
   TAtlasIdeBlockComment.Install(AHost.Warning, TAtlasBlockCommentRules.New);
   TAtlasIdeNewLine.Install(TAtlasNewLineRules.New);
   // Anweisung vervollständigen (#697): Rumpf und case-Zweige vom Server.
-  TAtlasIdeStatementCompletion.Install(TAtlasIdeHost.ActiveSession, AHost.Warning,
+  TAtlasIdeStatementCompletion.Install(AHost.ActiveSession, AHost.Warning,
     TAtlasStatementCompletionRules.New);
   // Kommentar beim Enter fortsetzen (#696): beobachtet Enter, ohne die Taste zu binden.
   TAtlasIdeCommentContinuation.Install(TAtlasCommentContinuationRules.New);
   // Einrückung beim Tippen (#1827): nach dem Kommentar, übernimmt die Zeile nie.
-  TAtlasIdeSmartIndent.Install(TAtlasIdeHost.RunningSession, AHost.Busy, TAtlasSmartIndentRules.New);
+  TAtlasIdeSmartIndent.Install(AHost.Session, AHost.Busy, TAtlasSmartIndentRules.New);
   // Muster fortsetzen (#671): nach dem Kommentar, nie bei offener Vervollständigung.
-  TAtlasIdePatternContinuation.Install(TAtlasIdeHost.RunningSession, AHost.CompletionVisible,
+  TAtlasIdePatternContinuation.Install(AHost.Session, AHost.CompletionVisible,
     TAtlasPatternContinuationRules.New, AHost.Preview);
   // Gelernte Vorschläge und Schattentext (#1890): nach dem Muster, nur wenn es nichts vorschlägt.
-  TAtlasTypingGhostComposition.Install(AHost.Busy, AHost.GhostStatus, AHost.Preview);
+  TAtlasTypingGhostComposition.Install(AHost.Session, AHost.Message, AHost.GhostProviders, AHost.Busy,
+    AHost.GhostStatus, AHost.Preview);
   // Einfügen mit uses-Ergänzung (#515, experimentell): Ergebnis nur in der Meldungsansicht.
-  TAtlasIdeSmartPaste.Install(AHost.Busy, TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(),
-    TAtlasSmartPasteRules.New);
-  TAtlasEditorFeatureActions.Typing := Actions;
+  TAtlasIdeSmartPaste.Install(AHost.Busy, AHost.Session, AHost.Message, TAtlasSmartPasteRules.New, AHost.CodeEdits);
 end;
 
 class procedure TAtlasTypingComposition.Uninstall;
 begin
-  TAtlasEditorFeatureActions.Typing := Default(TAtlasTypingActions);
   TAtlasIdeSmartPaste.Uninstall;
   TAtlasTypingGhostComposition.Uninstall;
   TAtlasIdePatternContinuation.Uninstall;

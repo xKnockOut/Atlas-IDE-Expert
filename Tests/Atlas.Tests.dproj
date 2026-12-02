@@ -1359,8 +1359,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Completion.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\EditorServices\Atlas.UI.EditorServices.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.EditorServices.Strings.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\UI\Atlas.UI.Editor.Strings.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.UI.Editor.Strings.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Shell.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\LineMove\Atlas.IDE.Editor.LineMove.Hosting.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.LineMove.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\TestUnitLens\Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hide.Hosting.Texts.Tests.pas"/>
@@ -2581,8 +2583,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Navigation.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.EditorMenu.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.DebugValues.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\IDE\Workbench\Atlas.IDE.Workbench.Access.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.IDE.Workbench.Access.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\IDE\Atlas.IDE.Editor.Adapters.Workbench.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Adapters.Workbench.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.GhostSuggestions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.MouseHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.MouseHistory.pas"/>

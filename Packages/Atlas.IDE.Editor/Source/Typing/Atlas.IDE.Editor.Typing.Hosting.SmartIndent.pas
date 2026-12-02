@@ -69,6 +69,8 @@ type
     /// <summary>Aus EditorViewModified: Steht in der Zeile der Schreibmarke nur begin, fragt Atlas danach, ob es
     /// zurückrückt (#3322).</summary>
     class procedure EditorModified(const AView: IOTAEditView); static;
+    /// <summary>EditorModified für die Befehle des Moduls (Ansicht als IInterface, sonst nichts).</summary>
+    class procedure ViewModified(const AView: IInterface); static;
     /// <summary>Atlas an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Spalte einer Anweisung am Anfang der Zeile ALine (0-basiert) von ABuffer mit Text AText; False
@@ -265,6 +267,11 @@ begin
   begin
     Apply(AView, AAnswer);
   end;
+end;
+
+class procedure TAtlasIdeSmartIndent.ViewModified(const AView: IInterface);
+begin
+  TAtlasEditorBuffer.WithView(AView, EditorModified);
 end;
 
 class procedure TAtlasIdeSmartIndent.EditorModified(const AView: IOTAEditView);

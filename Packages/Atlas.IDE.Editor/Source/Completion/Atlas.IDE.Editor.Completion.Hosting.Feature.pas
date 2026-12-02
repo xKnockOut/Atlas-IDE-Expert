@@ -15,6 +15,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Editor.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Hosting.EditorSnippets,
   Atlas.IDE.Editor.Completion.Hosting.Editor;
 
 type
@@ -30,6 +31,8 @@ type
     OfferActions: TAtlasOfferActionsProc;
     /// <summary>Überladung aus dem Detailpanel für den nächsten Parameter-Hint merken (#425).</summary>
     PreferOverload: TProc<string, Integer>;
+    /// <summary>Vorlagenbibliothek der IDE (#51, #188).</summary>
+    Snippets: TAtlasCompletionSnippetLibrary;
   end;
 
   TAtlasCompletionFeature = class(TInterfacedObject, IAtlasCompletionFeature, IAtlasEditorCompletion,
@@ -98,6 +101,7 @@ begin
       end,
       FParts.Sources);
     FCompletion.OnOfferActions := FParts.OfferActions;
+    FCompletion.SnippetLibrary := FParts.Snippets;
     FCompletion.OnPreferOverload := FParts.PreferOverload;
     // Nach "Add(|)" den Parameter-Hint öffnen (#430).
     FCompletion.OnOpenSignature :=

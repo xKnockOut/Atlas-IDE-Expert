@@ -1,8 +1,7 @@
 ﻿unit Atlas.IDE.Editor.LineMove.Composition;
 
 // Setzt die Befehle des Features „Zeilen verschieben und duplizieren“ (#634) aus dem Hosting zusammen
-// (TAtlasLineMoveActions); Install meldet das Hosting an und setzt sie in TAtlasEditorFeatureActions, Uninstall leert
-// sie und meldet das Hosting ab.
+// (TAtlasLineMoveActions); Install meldet das Hosting an, Uninstall meldet es ab. Die Befehle setzt die Shell.
 
 interface
 
@@ -15,9 +14,9 @@ type
   public
     /// <summary>Befehle des Hostings.</summary>
     class function Actions: TAtlasLineMoveActions; static;
-    /// <summary>Hosting anmelden (AWarning: Meldung ohne Nachbarmethode) und die Befehle setzen.</summary>
+    /// <summary>Hosting anmelden (AWarning: Meldung ohne Nachbarmethode).</summary>
     class procedure Install(const AWarning: TProc<string>); static;
-    /// <summary>Befehle leeren, Hosting abmelden.</summary>
+    /// <summary>Hosting abmelden.</summary>
     class procedure Uninstall; static;
   end;
 
@@ -25,8 +24,7 @@ implementation
 
 uses
   Atlas.Plugin.Editor.LineMove,
-  Atlas.IDE.Editor.LineMove.Hosting.Editor,
-  Atlas.IDE.Editor.Commands.FeatureActions;
+  Atlas.IDE.Editor.LineMove.Hosting.Editor;
 
 { TAtlasLineMoveComposition }
 
@@ -58,12 +56,10 @@ end;
 class procedure TAtlasLineMoveComposition.Install(const AWarning: TProc<string>);
 begin
   TAtlasIdeLineMove.Install(AWarning);
-  TAtlasEditorFeatureActions.LineMove := Actions;
 end;
 
 class procedure TAtlasLineMoveComposition.Uninstall;
 begin
-  TAtlasEditorFeatureActions.LineMove := Default(TAtlasLineMoveActions);
   TAtlasIdeLineMove.Uninstall;
 end;
 

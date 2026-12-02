@@ -36,12 +36,20 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Typing.Contract.SmartPaste,
   Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
 type
-  TAtlasSmartPasteSessionFunc = reference to function: TLspSession;
+  TAtlasSmartPasteSessionFunc = TFunc<TLspSession>;
+
+  /// <summary>Zwischenablage nach ihrer Folgenummer zwischengespeichert.</summary>
+  TAtlasSmartPasteClip = record
+    Sequence: DWORD;
+    Text: string;
+    Lines: TArray<string>;
+  end;
 
   TAtlasIdeSmartPaste = class
   private const
@@ -55,15 +63,13 @@ type
     FSession: TAtlasSmartPasteSessionFunc;
     FMessage: TProc<string>;
     FRules: IAtlasSmartPasteRules;
+    FCodeEdits: IAtlasCodeEdits;
     FTimer: TTimer;
     FMessages: TApplicationEvents;
     FWindow: TAtlasSmartPasteWindow;
     FWorkers: TAtlasWorkerSlot;
     FRequest: Integer;
-    // Zwischenablage nach ihrer Folgenummer zwischengespeichert.
-    FClipSequence: DWORD;
-    FClipText: string;
-    FClipLines: TArray<string>;
+    FClip: TAtlasSmartPasteClip;
     /// <summary>False nach einem behandelten Einfügen bis zur nächsten Taste oder dem nächsten Klick.</summary>
     FArmed: Boolean;
     FWriting: Boolean;
@@ -90,13 +96,13 @@ type
       out AAdded, AMoved: TArray<string>): Boolean;
   public
     constructor Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-      const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules);
+      const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules; const ACodeEdits: IAtlasCodeEdits);
     destructor Destroy; override;
     /// <summary>ABusy: Vervollständigung, Platzhalter, Mehrfachmarken oder Mitziehen aktiv? ASession liefert die
     /// laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die Meldungsansicht, ARules rechnet Einrückung
-    /// und Antworten.</summary>
+    /// und Antworten, ACodeEdits wendet die uses-Ergänzung an.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-      const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules); static;
+      const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules; const ACodeEdits: IAtlasCodeEdits); static;
     class procedure Uninstall; static;
     /// <summary>editor.smartPaste nicht off (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
     class function Enabled: Boolean; static;
@@ -126,19 +132,19 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Editor.Typing.Hosting.SmartIndent;
 
 { TAtlasIdeSmartPaste }
 
 constructor TAtlasIdeSmartPaste.Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-  const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules);
+  const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules; const ACodeEdits: IAtlasCodeEdits);
 begin
   inherited Create;
   FBusy := ABusy;
   FSession := ASession;
   FMessage := AMessage;
   FRules := ARules;
+  FCodeEdits := ACodeEdits;
   FArmed := True;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
   FMessages := TApplicationEvents.Create(nil);
@@ -161,7 +167,7 @@ begin
   end;
   FreeAndNil(FWorkers);
   FreeAndNil(FWindow);
-  FClipLines := nil;
+  FClip.Lines := nil;
   inherited;
 end;
 
@@ -233,26 +239,26 @@ var
   mSequence: DWORD;
 begin
   mSequence := GetClipboardSequenceNumber;
-  if mSequence <> FClipSequence then
+  if mSequence <> FClip.Sequence then
   begin
-    FClipSequence := mSequence;
-    FClipText := '';
+    FClip.Sequence := mSequence;
+    FClip.Text := '';
     try
       if Clipboard.HasFormat(CF_UNICODETEXT) then
       begin
-        FClipText := Clipboard.AsText;
+        FClip.Text := Clipboard.AsText;
       end;
     except
       // Zwischenablage gerade von einem anderen Programm gesperrt: beim nächsten Mal.
       on EClipboardException do
       begin
-        FClipSequence := 0;
-        FClipText := '';
+        FClip.Sequence := 0;
+        FClip.Text := '';
       end;
     end;
-    FClipLines := TTextLines.SplitLines(FClipText);
+    FClip.Lines := TTextLines.SplitLines(FClip.Text);
   end;
-  Result := (FClipText <> '') and FRules.Qualifies(FClipText);
+  Result := (FClip.Text <> '') and FRules.Qualifies(FClip.Text);
 end;
 
 /// <summary>Antwort aus dem Hintergrund in den Hauptthread reichen; nach dem Entladen verworfen.</summary>
@@ -406,11 +412,11 @@ begin
 end;
 
 class procedure TAtlasIdeSmartPaste.Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-  const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules);
+  const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules; const ACodeEdits: IAtlasCodeEdits);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeSmartPaste.Create(ABusy, ASession, AMessage, ARules);
+    FInstance := TAtlasIdeSmartPaste.Create(ABusy, ASession, AMessage, ARules, ACodeEdits);
   end;
 end;
 
@@ -469,14 +475,14 @@ begin
   end;
   mView := TAtlasEditorBuffer.ActiveView;
   if not Pastable(FRules, mView) or not ReadClipboard or
-    not PastedAt(FRules, mView, FClipLines, mLine, mCharacter, mStart) then
+    not PastedAt(FRules, mView, FClip.Lines, mLine, mCharacter, mStart) then
   begin
     Exit;
   end;
   // Behandelt: Eigene Änderungen und der Cursor danach zählen nicht noch einmal.
   FArmed := False;
   FFileName := mView.Buffer.FileName;
-  FStartLine := mLine - High(FClipLines);
+  FStartLine := mLine - High(FClip.Lines);
   FStartCharacter := mStart;
   FEndLine := mLine;
   FEndCharacter := mCharacter;
@@ -562,7 +568,7 @@ var
   mPrefix: string;
 begin
   mPrefix := Copy(TAtlasEditorBuffer.LineText(AView, AStartLine + 1), 1, AStartCharacter);
-  if not FRules.Reindent(mPrefix, LineAbove(AView, AStartLine), FClipLines,
+  if not FRules.Reindent(mPrefix, LineAbove(AView, AStartLine), FClip.Lines,
     TAtlasPasteIndent.Create(TAtlasEditorBuffer.TabWidth(AView.Buffer), TAtlasEditorBuffer.BlockIndent(AView.Buffer),
     ServerColumn(AView, AStartLine, mPrefix)), mEdits) then
   begin
@@ -580,13 +586,13 @@ begin
     begin
       AStartCharacter := Length(mEdit.Indent);
     end;
-    if mEdit.Line = High(FClipLines) then
+    if mEdit.Line = High(FClip.Lines) then
     begin
       AEndCharacter := AEndCharacter + Length(mEdit.Indent) - mEdit.Remove;
     end;
   end;
   // Cursor ans Ende des eingefügten Blocks.
-  PlaceCursor(AView, AStartLine + High(FClipLines), AEndCharacter);
+  PlaceCursor(AView, AStartLine + High(FClip.Lines), AEndCharacter);
 end;
 
 class function TAtlasIdeSmartPaste.Enabled: Boolean;
@@ -641,7 +647,7 @@ begin
   end;
   FWriting := True;
   try
-    mError := TAtlasCodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
+    mError := FCodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
       TAtlasStrings.Text(TAtlasTextId.SmartPasteUsesTitle)).Error;
   finally
     FWriting := False;
