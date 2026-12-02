@@ -1,0 +1,117 @@
+﻿unit Atlas.IDE.Bookmarks.Shell.BaseServices;
+
+// Dienste von Base für die Notizen und Lesezeichen (#545, #622, #1104):
+// Meldungsansicht, Statusfeld der schnellen Lesezeichen, aktueller Text einer
+// Datei, angeklickte Zeile der Rinne, Neuzeichnen der Rinne, Sprung mit
+// Navigationsverlauf, Popup-Bereich und ausgeblendete Elemente der Spalte. Die
+// Shell holt sie hier aus Base und reicht sie als TAtlasMarksBase an die
+// Features; die Liste im Ergebnisfenster kommt als IAtlasResultsItems aus der
+// Registry.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.Results,
+  Atlas.IDE.Bookmarks.Marks.Contract;
+
+/// <summary>Dienste von Base für die Lesezeichen und Notizen.</summary>
+function BookmarksBaseServices: TAtlasMarksBase;
+/// <summary>Liste im Ergebnisfenster von Base; nil, solange keiner sie anbietet.</summary>
+function BaseResultsItems: IAtlasResultsItems;
+/// <summary>Hinweis der schnellen Lesezeichen im Statusfeld entfernen.</summary>
+procedure ClearQuickStatus;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.Types,
+  Atlas.Plugin.Editor.Elements,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.IDE.Results.Commands;
+
+const
+  /// <summary>Feld der schnellen Lesezeichen im Atlas-Statusfeld (#1104).</summary>
+  cQuickBookmarksExtra = 'quickBookmarks';
+
+procedure QuickStatus(AText: string);
+begin
+  TAtlasIdeHost.SetStatusExtra(cQuickBookmarksExtra, AText);
+end;
+
+function CurrentText(AFileName: string): string;
+begin
+  Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+end;
+
+function TakeLine(const AFileName: string; out ALine: Integer): Boolean;
+begin
+  Result := TAtlasIdeGutterMarks.TakeLine(AFileName, ALine);
+end;
+
+procedure InvalidateGutter;
+begin
+  TAtlasIdeGutterMarks.Invalidate;
+end;
+
+procedure OpenAt(const AFileName: string; ALine: Integer);
+begin
+  TAtlasIdeResults.Open(AFileName, ALine, 0);
+end;
+
+function PopupArea: TRect;
+begin
+  Result := TAtlasIdeHost.PopupArea;
+end;
+
+function QuickHidden(const AFileName, ALineText: string): Boolean;
+begin
+  Result := TAtlasIdeElements.Hidden(TAtlasDrawnElement.QuickBookmarks, AFileName, ALineText);
+end;
+
+procedure QuickPainted(const AFileName: string; ALine: Integer; const ALineText: string; const ARect: TRect;
+  ATopRow, ALineHeight: Integer);
+begin
+  TAtlasIdeElements.Painted(TAtlasIdeElements.Target(TAtlasDrawnElement.QuickBookmarks, AFileName, ALine,
+    ALineText), ARect, ATopRow, ALineHeight);
+end;
+
+function BookmarksBaseServices: TAtlasMarksBase;
+begin
+  Result := Default(TAtlasMarksBase);
+  Result.Message := TAtlasIdeHost.Messages();
+  // Hinweise der schnellen Lesezeichen (#1104) im Statusfeld.
+  Result.Status := QuickStatus;
+  Result.CurrentText := CurrentText;
+  Result.TakeLine := TakeLine;
+  Result.InvalidateGutter := InvalidateGutter;
+  Result.Open := OpenAt;
+  Result.PopupArea := PopupArea;
+  Result.ElementHidden := QuickHidden;
+  Result.ElementPainted := QuickPainted;
+end;
+
+function BaseResultsItems: IAtlasResultsItems;
+var
+  mFound: IInterface;
+begin
+  Result := nil;
+  for mFound in AtlasModuleRegistry.FindAll(IAtlasResultsItems) do
+  begin
+    if Supports(mFound, IAtlasResultsItems, Result) then
+    begin
+      Exit;
+    end;
+  end;
+end;
+
+procedure ClearQuickStatus;
+begin
+  QuickStatus('');
+end;
+
+end.

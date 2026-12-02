@@ -1,0 +1,193 @@
+﻿unit Atlas.IDE.Bookmarks.Marks.Contract;
+
+// Vertrag des Features Marks (Notizen #545, benannte #622 und schnelle Lesezeichen #1104) zwischen der Logik
+// (Root), der Oberfläche (Hosting) und der Shell:
+// - gemeinsame Datentypen: Kennungen der Texte, Art eines Lesezeichens, Wahl im Notizdialog, IDE-Lesezeichen,
+//   Ansichten eines Lesezeichens bzw. einer Notiz für Fenster, Rinne und Spalte, Einträge der Palette;
+// - TAtlasMarksBase: Dienste von Base, die die Shell zusammenstellt;
+// - IAtlasMarksIde: was die Logik von der IDE braucht (Hosting erfüllt es);
+// - IAtlasMarksAccess: was die Oberfläche von der Logik braucht (Providers erfüllt es).
+// Nur Typen, kein Ablauf.
+
+interface
+
+uses
+  System.SysUtils,
+  System.Types;
+
+const
+  /// <summary>Höchste Nummer eines schnellen Lesezeichens (1–9).</summary>
+  cMaxBookmarkNumber = 9;
+
+type
+  {$SCOPEDENUMS ON}
+  /// <summary>Benanntes Lesezeichen (#622) oder schnelles (#1104, nummeriert oder nicht).</summary>
+  TAtlasBookmarkKind = (Named, Quick);
+  /// <summary>Ergebnis des Notizdialogs.</summary>
+  TAtlasNoteChoice = (Cancel, Save, Delete);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Gesetztes IDE-Lesezeichen: Nummer 1–9 und Zeile (0-basiert).</summary>
+  TAtlasIdeBookmarkPos = record
+    Number: Integer;
+    Line: Integer;
+    class function Create(ANumber, ALine: Integer): TAtlasIdeBookmarkPos; static;
+  end;
+
+  /// <summary>Lesezeichen, wie Fenster, Rinne, Spalte und Übersichtsleiste es zeigen.</summary>
+  TAtlasBookmarkView = record
+    Id: string;
+    /// <summary>Eigener Name; '' bei schnellen Lesezeichen ohne Namen.</summary>
+    Name: string;
+    /// <summary>Name, ohne Namen die Methode (ohne Klasse), sonst der Dateiname.</summary>
+    DisplayName: string;
+    Kind: TAtlasBookmarkKind;
+    /// <summary>1–9; 0 = ohne Nummer.</summary>
+    Number: Integer;
+    FileName: string;
+    Method: string;
+    /// <summary>Zeile (0-basiert).</summary>
+    Line: Integer;
+    /// <summary>Zeilentext des Ankers (normalisiert).</summary>
+    Preview: string;
+    /// <summary>„Datei.pas:12 › TKlasse.Methode“.</summary>
+    Location: string;
+    Lost: Boolean;
+  end;
+
+  /// <summary>Notiz, wie Rinne und Tooltip sie zeigen.</summary>
+  TAtlasNoteView = record
+    Id: string;
+    FileName: string;
+    Text: string;
+    /// <summary>Zeilentext des Ankers (normalisiert).</summary>
+    AnchorText: string;
+    /// <summary>Zeile (0-basiert).</summary>
+    Line: Integer;
+    Created: TDateTime;
+    Changed: TDateTime;
+  end;
+
+  /// <summary>Eintrag der Palette „Gehe zu Lesezeichen…“.</summary>
+  TAtlasBookmarkPick = record
+    Id: string;
+    Caption: string;
+    Path: string;
+    /// <summary>Nicht wiedergefunden; die Palette zeigt rechts im Eintrag „nicht gefunden“.</summary>
+    Lost: Boolean;
+    Description: string;
+  end;
+
+  /// <summary>Zeile, die zuletzt per Rechtsklick in der Rinne von AFileName gewählt wurde (0-basiert).</summary>
+  TAtlasMarksTakeLine = reference to function(const AFileName: string; out ALine: Integer): Boolean;
+  /// <summary>Zur Zeile ALine (0-basiert) von AFileName springen (mit Navigationsverlauf).</summary>
+  TAtlasMarksOpen = reference to procedure(const AFileName: string; ALine: Integer);
+  /// <summary>Hat der Nutzer die Marker der schnellen Lesezeichen an dieser Zeile ausgeblendet?</summary>
+  TAtlasMarksElementHidden = reference to function(const AFileName, ALineText: string): Boolean;
+  /// <summary>Marker der schnellen Lesezeichen an ALine (0-basiert) in ARect gezeichnet.</summary>
+  TAtlasMarksElementPainted = reference to procedure(const AFileName: string; ALine: Integer;
+    const ALineText: string; const ARect: TRect; ATopRow, ALineHeight: Integer);
+
+  /// <summary>Dienste von Base für das Feature; die Shell setzt sie beim Start und nimmt sie beim Stopp zurück.
+  /// </summary>
+  TAtlasMarksBase = record
+    /// <summary>Zeile in der Meldungsansicht.</summary>
+    Message: TProc<string>;
+    /// <summary>Hinweis im Atlas-Statusfeld ('' entfernt ihn); nil ohne Statusfeld.</summary>
+    Status: TProc<string>;
+    /// <summary>Aktueller Text einer Datei: offener Puffer, sonst Platte; '' ohne Datei.</summary>
+    CurrentText: TFunc<string, string>;
+    TakeLine: TAtlasMarksTakeLine;
+    /// <summary>Rinne der Notizen und Lesezeichen neu zeichnen.</summary>
+    InvalidateGutter: TProc;
+    Open: TAtlasMarksOpen;
+    /// <summary>Bildschirmbereich für Popups (Palette).</summary>
+    PopupArea: TFunc<TRect>;
+    ElementHidden: TAtlasMarksElementHidden;
+    ElementPainted: TAtlasMarksElementPainted;
+  end;
+
+  /// <summary>Was die Logik von der IDE braucht; Atlas.IDE.Bookmarks.Marks.Hosting.Ide erfüllt es. Nur im
+  /// Hauptthread.</summary>
+  IAtlasMarksIde = interface
+    ['{96ADBF95-22B8-4E82-9A4E-90E908B7D37E}']
+    /// <summary>Datei der aktiven Editoransicht und Zeile der Schreibmarke (0-basiert); False ohne Datei.</summary>
+    function ActiveFile(out AFileName: string; out ALine: Integer): Boolean;
+    /// <summary>Namen für ein Lesezeichen an ALine (0-basiert) von AFileName erfragen; False bei Abbruch.</summary>
+    function AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
+    /// <summary>Notizdialog für ALine (0-basiert) von AFileName; AExisting: Löschen anbieten.</summary>
+    function AskNote(const AFileName: string; ALine: Integer; var AText: string; AExisting: Boolean): TAtlasNoteChoice;
+    /// <summary>Ja/Nein-Rückfrage; True bei Ja.</summary>
+    function Confirm(const AQuestion: string): Boolean;
+    /// <summary>Palette über APicks; die Auswahl ruft AOpen mit der Kennung.</summary>
+    procedure ShowPalette(const APicks: TArray<TAtlasBookmarkPick>; const AOpen: TProc<string>);
+    /// <summary>Gesetzte IDE-Lesezeichen 1–9 der aktiven Ansicht.</summary>
+    function IdeMarks: TArray<TAtlasIdeBookmarkPos>;
+    /// <summary>IDE-Lesezeichen ANumbers der aktiven Ansicht entfernen, ohne dass die Ansicht springt.</summary>
+    procedure RemoveIdeMarks(const ANumbers: TArray<Integer>);
+    /// <summary>Seitenfenster „Lesezeichen“ früh anmelden (die IDE legt es beim Laden des Desktops an).</summary>
+    procedure PrepareWindow;
+    procedure ReleaseWindow;
+    /// <summary>Ist das Seitenfenster sichtbar?</summary>
+    function WindowVisible: Boolean;
+    /// <summary>Gibt es den Inhalt des Seitenfensters?</summary>
+    function WindowOpen: Boolean;
+    /// <summary>Seitenfenster zeigen; False ohne Inhalt.</summary>
+    function ShowWindow: Boolean;
+    procedure HideWindow;
+    procedure ThemeWindow;
+    /// <summary>Inhalt des Seitenfensters: Datei im oberen Editor („nur diese Datei“), Lesezeichen, Fußzeile;
+    /// ASelectId wählt ein Lesezeichen, sonst bleibt die Auswahl.</summary>
+    procedure FillWindow(const ACurrentFile: string; const AMarks: TArray<TAtlasBookmarkView>;
+      const APlace, ASelectId: string);
+    /// <summary>Fokus in den Filter des Seitenfensters.</summary>
+    procedure FocusWindow;
+  end;
+
+  /// <summary>Was die Oberfläche (Seitenfenster, Spalte, Rinne) von der Logik braucht; erfüllt von
+  /// Atlas.IDE.Bookmarks.Marks.Providers.Access. Nur im Hauptthread.</summary>
+  IAtlasMarksAccess = interface
+    ['{25872A74-9C4B-4CEA-A015-7D601A8B26DF}']
+    // Seitenfenster
+    /// <summary>Inhalt des Seitenfensters ist neu: mit dem aktuellen Stand füllen.</summary>
+    procedure WindowReady;
+    procedure OpenBookmark(const AId: string);
+    procedure RenameBookmark(const AId, AName: string);
+    procedure DeleteBookmark(const AId: string);
+    procedure MoveBookmark(const AId, ABeforeId: string);
+    procedure NumberBookmark(const AId: string; ANumber: Integer);
+    /// <summary>Indizes der Lesezeichen in AMarks, die zu APattern passen (alle Wörter kommen vor).</summary>
+    function Filter(const AMarks: TArray<TAtlasBookmarkView>; const APattern: string): TArray<Integer>;
+    /// <summary>Seitenfenster „Lesezeichen“ zeigen.</summary>
+    procedure ShowWindow;
+    // Spalte der schnellen Lesezeichen
+    /// <summary>Oberer Editor zeigt AFileName mit AText; True, wenn sich Lesezeichen bewegt haben.</summary>
+    function Track(const AFileName, AText: string): Boolean;
+    procedure ColumnPainted(APainted: Boolean);
+    procedure ExpireStatus;
+    procedure ImportIde(const AFileName: string);
+    function NextNumber(const AFileName: string): Integer;
+    function ColumnMarksAt(const AFileName: string; ALine: Integer): TArray<TAtlasBookmarkView>;
+    function HasColumnMarks(const AFileName: string): Boolean;
+    /// <summary>Index 1–9: Ort der Nummer („Datei.pas:12 Name“), '' = frei.</summary>
+    function NumberTargets(const AFileName: string): TArray<string>;
+    procedure ColumnClick(const AFileName: string; ALine: Integer);
+    procedure ColumnAssign(const AFileName: string; ALine, ANumber: Integer);
+    procedure ColumnName(const AFileName: string; ALine: Integer);
+    procedure ColumnRemove(const AFileName: string; ALine: Integer);
+    procedure ColumnRemoveFile(const AFileName: string);
+    /// <summary>Strg+Umschalt+K: unnummeriertes Lesezeichen an der Cursorzeile setzen bzw. entfernen.</summary>
+    procedure QuickToggle;
+  end;
+
+implementation
+
+{ TAtlasIdeBookmarkPos }
+
+class function TAtlasIdeBookmarkPos.Create(ANumber, ALine: Integer): TAtlasIdeBookmarkPos;
+begin
+  Result.Number := ANumber;
+  Result.Line := ALine;
+end;
+
+end.
