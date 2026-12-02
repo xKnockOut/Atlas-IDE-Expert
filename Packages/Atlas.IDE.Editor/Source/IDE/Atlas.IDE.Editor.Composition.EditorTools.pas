@@ -29,7 +29,7 @@ uses
   Atlas.IDE.Editor.Outline.Composition,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Outline.StickyScroll,
-  Atlas.IDE.EditorToolbar.Service,
+  Atlas.IDE.Editor.Toolbar.Hosting.Service,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Editor.Contract,

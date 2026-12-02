@@ -21,7 +21,7 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.Outline.Hosting.Service,
-  Atlas.IDE.EditorToolbar.Service,
+  Atlas.IDE.Editor.Toolbar.Hosting.Service,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.EditorContributions,
   Atlas.IDE.Editor.Composition.PaletteEditing;

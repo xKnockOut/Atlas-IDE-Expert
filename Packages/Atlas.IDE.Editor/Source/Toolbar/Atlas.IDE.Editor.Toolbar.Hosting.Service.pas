@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.EditorToolbar.Service;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Service;
 
 // Atlas-Editorleiste (#1101) in der IDE:
 // - Über dem Editor jedes Editorfensters steht eine Leiste
@@ -41,7 +41,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Editor.Sections,
-  Atlas.UI.EditorToolbar.Customize,
+  Atlas.IDE.Editor.Toolbar.Hosting.Customize,
   Atlas.ToolsApi.EditorBars.Host;
 
 type
@@ -103,18 +103,18 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Plugin.Toolbar.Icons,
-  Atlas.Core.EditorToolbar.ReturnPoint,
-  Atlas.Core.EditorToolbar.Plan,
+  Atlas.IDE.Editor.Toolbar.ReturnPoint,
+  Atlas.IDE.Editor.Toolbar.Plan,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Outline.Breadcrumbs,
-  Atlas.UI.EditorToolbar.Bar,
+  Atlas.IDE.Editor.Toolbar.Hosting.Bar,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.EditorToolbar.FindMethod;
+  Atlas.IDE.Editor.Toolbar.Hosting.FindMethod;
 
 const
   cTickMs = 150;

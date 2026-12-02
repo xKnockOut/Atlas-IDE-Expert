@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Editor.Adapters.EditorFeatures,
   Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Adapters.StickyHeader,
-  Atlas.IDE.Editor.Adapters.ToolbarCustomizer,
+  Atlas.IDE.Editor.Toolbar.Hosting.Customizer,
   Atlas.IDE.Base.Foundation.EditorToolbar,
   Atlas.IDE.Editor.Composition.EditorAdapters,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;

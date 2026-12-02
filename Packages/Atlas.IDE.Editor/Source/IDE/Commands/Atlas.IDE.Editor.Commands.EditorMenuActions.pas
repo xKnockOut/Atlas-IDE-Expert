@@ -28,7 +28,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.EditorToolbar.Service,
+  Atlas.IDE.Editor.Toolbar.Hosting.Service,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.Folds.Contract,

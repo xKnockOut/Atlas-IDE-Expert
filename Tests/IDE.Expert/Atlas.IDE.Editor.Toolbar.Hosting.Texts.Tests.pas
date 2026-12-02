@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.EditorToolbar.Strings.Tests;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Texts.Tests;
 
 // Texte des Features Editorleiste: jede Id in beiden Sprachen, gleiche Platzhalter.
 
@@ -23,7 +23,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.UI.EditorToolbar.Strings;
+  Atlas.IDE.Editor.Toolbar.Hosting.Texts;
 
 { TAtlasEditorToolbarStringsTests }
 

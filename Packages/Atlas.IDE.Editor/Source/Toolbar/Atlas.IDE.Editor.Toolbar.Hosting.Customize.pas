@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.EditorToolbar.Customize;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Customize;
 
 // Atlas-Editorleiste (#1101): Dialog „Leiste anpassen“. Links die verfügbaren
 // Befehle der Befehlspalette (#600) samt „— Trennstrich —“, rechts die Knöpfe
@@ -107,7 +107,7 @@ uses
   System.Generics.Defaults,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.EditorToolbar.Strings,
+  Atlas.IDE.Editor.Toolbar.Hosting.Texts,
   Atlas.Vcl.Images.ToolbarGlyphs;
 
 const

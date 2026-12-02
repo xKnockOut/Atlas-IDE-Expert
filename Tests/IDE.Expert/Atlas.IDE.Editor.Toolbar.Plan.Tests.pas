@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.Plan.Tests;
+﻿unit Atlas.IDE.Editor.Toolbar.Plan.Tests;
 
 // Atlas-Editorleiste (#1101, #1967): Takt, Platz neben den Brotkrumen,
 // Abschnittsknöpfe, Hooks und Sprungziele.
@@ -46,7 +46,7 @@ uses
   Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Plugin.Editor.Sections,
   Atlas.Plugin.Settings.ToolbarItems,
-  Atlas.Core.EditorToolbar.Plan;
+  Atlas.IDE.Editor.Toolbar.Plan;
 
 { TAtlasToolbarPlanTests }
 

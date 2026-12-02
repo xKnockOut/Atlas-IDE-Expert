@@ -56,7 +56,7 @@ uses
   Atlas.IDE.Editor.Folds.Texts,
   Atlas.IDE.Editor.LearnedSuggestions,
   Atlas.UI.Editor.LearnedSuggestions,
-  Atlas.IDE.EditorToolbar.Service,
+  Atlas.IDE.Editor.Toolbar.Hosting.Service,
   Atlas.IDE.Editor.Commands.EditorActions,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Settings.ContextMenuGroups,

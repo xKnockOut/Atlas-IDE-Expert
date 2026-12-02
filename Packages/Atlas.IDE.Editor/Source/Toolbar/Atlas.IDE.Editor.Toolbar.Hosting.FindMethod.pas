@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.EditorToolbar.FindMethod;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.FindMethod;
 
 // „Methode suchen“ der Editorleiste (#1101): Atlas-Popup mit den Routinen der
 // Datei aus der Gliederung (TAtlasIdeOutlineCache), lokale Routinen als
@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Outline.Breadcrumbs,
-  Atlas.UI.EditorToolbar.Strings,
+  Atlas.IDE.Editor.Toolbar.Hosting.Texts,
   Atlas.Vcl.Commands.Palette,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,

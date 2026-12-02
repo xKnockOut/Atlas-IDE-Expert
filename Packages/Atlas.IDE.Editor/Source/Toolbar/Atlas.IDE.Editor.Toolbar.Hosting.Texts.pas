@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.EditorToolbar.Strings;
+﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Texts;
 
 // Oberflächentexte des Features Editorleiste auf Deutsch und Englisch. Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht

@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.Commands.FeatureActions,
-  Atlas.IDE.EditorToolbar.Service,
+  Atlas.IDE.Editor.Toolbar.Hosting.Service,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.LineMove,
   Atlas.IDE.Editor.StatementCompletion,

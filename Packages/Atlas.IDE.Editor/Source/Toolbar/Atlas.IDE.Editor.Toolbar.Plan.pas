@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.Plan;
+﻿unit Atlas.IDE.Editor.Toolbar.Plan;
 
 // Atlas-Editorleiste (#1101), Entscheidungen ohne VCL und OTA (#1967):
 // - Takt: ohne Leiste und ohne Rücksprungpunkte nur aufräumen; ohne aktiven

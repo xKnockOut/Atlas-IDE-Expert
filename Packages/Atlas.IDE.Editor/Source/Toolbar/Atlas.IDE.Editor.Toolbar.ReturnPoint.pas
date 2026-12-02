@@ -1,4 +1,4 @@
-﻿unit Atlas.Core.EditorToolbar.ReturnPoint;
+﻿unit Atlas.IDE.Editor.Toolbar.ReturnPoint;
 
 // Atlas-Editorleiste (#1101), Rücksprung „Zurück zu Zeile …“ ohne VCL und
 // OTA. Je Datei ein Ausgangspunkt:
