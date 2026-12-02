@@ -41,7 +41,8 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Base.Core.Projects.Summaries;
+  Atlas.IDE.Base.Core.Projects.Summaries,
+  Atlas.Tests.TempFolder;
 
 { TAtlasIdeProjectSummariesTests }
 
@@ -53,11 +54,7 @@ end;
 
 procedure TAtlasIdeProjectSummariesTests.TearDown;
 begin
-  if TDirectory.Exists(FFolder) then
-  begin
-    TDirectory.Delete(FFolder, True);
-  end;
-  FFolder := '';
+  TTestTempFolder.Remove(FFolder);
 end;
 
 procedure TAtlasIdeProjectSummariesTests.ProgramWithDprojBecomesDproj;
