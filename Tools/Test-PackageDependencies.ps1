@@ -313,8 +313,10 @@ try {
             '"Atlas.IDE.Tracker.Composition -> Atlas.Core.*.Providers.*", "Atlas.IDE.Tracker.Composition -> Atlas.Core.Probe.Providers.*"'))
     }
 
-    Test-Fails 'Umgestelltes Package trägt noch Schichtnamen' 'trägt einen Schichtnamen; Atlas.IDE.Welcome steht nicht mehr in "layerPackages"' {
-        Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne 'Atlas.IDE.Welcome' })
+    # Ein Package, das noch Schichtnamen trägt: das erste in "layerPackages" außer Base.
+    $Layered = @(Get-LayerPackages | Where-Object { $_ -ne 'Atlas.IDE.Base' })[0]
+    Test-Fails 'Umgestelltes Package trägt noch Schichtnamen' "trägt einen Schichtnamen; $Layered steht nicht mehr in `"layerPackages`"" {
+        Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne $Layered })
     }
 
     Test-Passes 'Umgestelltes Package nach Host-Rollen und Hosted-Features, ohne Zeilen der Zuordnung' {
@@ -375,7 +377,7 @@ try {
     }
 
     Test-Fails 'Architekturregeln ordnen verschieden ein' '"layerPackages" von architecture-role-import' {
-        Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne 'Atlas.IDE.Welcome' }) -RoleImportOnly
+        Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne $Layered }) -RoleImportOnly
     }
 
     Test-Fails 'Behobener Altfall der Adapter-Rollen bleibt stehen' 'adapter-name Atlas.IDE.Undo.Gone TGone IAtlasUndoTarget kommt nicht mehr vor' {
