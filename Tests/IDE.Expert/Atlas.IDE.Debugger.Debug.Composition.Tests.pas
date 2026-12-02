@@ -51,11 +51,14 @@ type
     /// <summary>Daten-, Objekt- und Ereignishaltepunkte rechnen wie die Root.</summary>
     [Test]
     procedure WatchLogicFollowsRoot;
+    [Test]
+    procedure UseSetsReturnValuesLogic;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.ReturnValues,
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.HoverTree,
   Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
@@ -371,6 +374,25 @@ begin
   mTree.Bind('K', '(FA: 1)');
   Assert.AreEqual(0, Integer(Length(mTree.Rows)));
   Assert.AreEqual(0, Integer(Length(TAtlasDebugHoverTreeSlot.Get.PropertiesOf(''))));
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsReturnValuesLogic;
+var
+  mValues: IAtlasReturnValues;
+  mFlow: IAtlasReturnFlow;
+  mWatch: TAtlasReturnWatch;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugReturnValuesSlot.Assigned);
+  mValues := TAtlasDebugReturnValuesSlot.Get.NewValues();
+  mWatch := Default(TAtlasReturnWatch);
+  mWatch.Name := 'Netto';
+  mWatch.FileName := 'A.pas';
+  mValues.Add(mWatch, '1', 0);
+  Assert.AreEqual(1, Integer(Length(mValues.Entries)));
+  mFlow := TAtlasDebugReturnValuesSlot.Get.NewFlow();
+  Assert.IsFalse(mFlow.Active);
+  Assert.AreEqual(Ord(TAtlasReturnAction.Pass), Ord(mFlow.Stopped(TAtlasReturnStop.Create('A.pas', 1, 0))));
 end;
 
 initialization

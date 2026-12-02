@@ -164,6 +164,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.Profiler.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.StepFilter.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.Leaks.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.ReturnValues.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Console.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Launch.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Reattach.pas"/>
@@ -174,6 +175,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Profiler.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.StepFilter.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Leaks.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ReturnValues.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.DialogCompletion.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.DialogInput.pas"/>

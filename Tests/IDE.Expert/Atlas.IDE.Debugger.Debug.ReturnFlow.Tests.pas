@@ -45,7 +45,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.ReturnValues;
+  Atlas.IDE.Debugger.Debug.ReturnValues,
+  Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
 
 function Watch(const AName, AFileName: string; AEndLine: Integer): TAtlasReturnWatch;
 begin

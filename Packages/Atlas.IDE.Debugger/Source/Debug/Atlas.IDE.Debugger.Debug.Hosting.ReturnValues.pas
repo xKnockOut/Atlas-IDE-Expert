@@ -22,8 +22,7 @@ interface
 uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.ReturnValues,
-  Atlas.IDE.Debugger.Debug.ReturnFlow,
+  Atlas.IDE.Debugger.Debug.Contract.ReturnValues,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Trace,
@@ -56,8 +55,8 @@ type
   private
     FSession: TAtlasReturnValuesSessionFunc;
     FRun: TAtlasHostCommandRunner;
-    FValues: TAtlasReturnValues;
-    FFlow: TAtlasReturnFlow;
+    FValues: IAtlasReturnValues;
+    FFlow: IAtlasReturnFlow;
     FBreaks: TArray<IOTABreakpoint>;
     FPrepared: TPrepared;
     /// <summary>Text der Zeile mit der Anzeige beim Halt.</summary>
@@ -146,8 +145,8 @@ begin
   inherited Create;
   FSession := ASession;
   FRun := ARun;
-  FValues := TAtlasReturnValues.Create;
-  FFlow := TAtlasReturnFlow.Create;
+  FValues := TAtlasDebugReturnValuesSlot.Get.NewValues();
+  FFlow := TAtlasDebugReturnValuesSlot.Get.NewFlow();
   ResetPrepared;
   CreateTimer(cTickMs);
 end;
@@ -155,8 +154,8 @@ end;
 destructor TAtlasIdeDebugReturnValues.Destroy;
 begin
   TAtlasIdeBreakpoints.RemoveAll(FBreaks);
-  FreeAndNil(FFlow);
-  FreeAndNil(FValues);
+  FFlow := nil;
+  FValues := nil;
   FPrepared := Default(TPrepared);
   FLineText := '';
   FSession := nil;
@@ -288,7 +287,7 @@ begin
   FTimer.Enabled := False;
   FProgress.Phase := TAtlasStopPhase.Idle;
   // Umschalt+F8: die eigene Funktion um den Ausführungspunkt.
-  if TAtlasReturnValues.FunctionAt(FPrepared.Text, FPrepared.Stop.FileName, FPrepared.Stop.Line, mOwn) then
+  if TAtlasDebugReturnValuesSlot.Get.FunctionAt(FPrepared.Text, FPrepared.Stop.FileName, FPrepared.Stop.Line, mOwn) then
   begin
     FPrepared.Own := [mOwn];
   end;
@@ -329,7 +328,7 @@ begin
   try
     if TAtlasDebugStepIntoSlot.Get.ReadAnswer(mJson, mAnswer) then
     begin
-      FPrepared.Calls := TAtlasReturnValues.Watches(mAnswer, SourceOf, IsOwn);
+      FPrepared.Calls := TAtlasDebugReturnValuesSlot.Get.Watches(mAnswer, SourceOf, IsOwn);
     end;
   finally
     mJson.Free;
@@ -517,7 +516,7 @@ begin
   SetLength(ALines, Length(mEntries));
   for mIndex := 0 to High(mEntries) do
   begin
-    ALines[mIndex] := TAtlasReturnValues.HistoryLine(mEntries[mIndex]);
+    ALines[mIndex] := TAtlasDebugReturnValuesSlot.Get.HistoryLine(mEntries[mIndex]);
   end;
 end;
 

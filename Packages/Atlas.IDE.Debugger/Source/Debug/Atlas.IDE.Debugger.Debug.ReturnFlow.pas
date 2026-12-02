@@ -16,27 +16,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.ReturnValues;
+  Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasReturnMode = (StepOver, RunUntilReturn);
-  TAtlasReturnPhase = (Idle, Stepping, Evaluating, Returning);
-  /// <summary>Was mit einem Halt geschieht: Pass (Ablauf vorbei, der Halt gehört dem Benutzer), Evaluate (Result
-  /// auswerten, dann Returned), Return („Bis zur Rückkehr“), Resume (weiterlaufen), StepOver („Gesamte Routine“).
-  /// </summary>
-  TAtlasReturnAction = (Pass, Evaluate, Return, Resume, StepOver);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Ort und Tiefe eines Halts; Depth &lt; 0 = unbekannt.</summary>
-  TAtlasReturnStop = record
-    FileName: string;
-    Line: Integer;
-    Depth: Integer;
-    class function Create(const AFileName: string; ALine, ADepth: Integer): TAtlasReturnStop; static;
-  end;
-
-  TAtlasReturnFlow = class
+  TAtlasReturnFlow = class(TInterfacedObject, IAtlasReturnFlow)
   public const
     /// <summary>Höchstens so viele Halte je Schritt; danach gehört der Halt dem Benutzer.</summary>
     cMaxRounds = 200;
@@ -52,35 +35,29 @@ type
     function AtWatch(const AStop: TAtlasReturnStop): TAtlasReturnAction;
     function AfterReturn(const AStop: TAtlasReturnStop): TAtlasReturnAction;
     function Finish: TAtlasReturnAction;
+    function GetMode: TAtlasReturnMode;
+    function GetOrigin: TAtlasReturnStop;
+    function GetCurrent: TAtlasReturnWatch;
   public
-    /// <summary>Schritt AMode beginnt am Halt AOrigin (Tiefe bekannt) mit AWatches.</summary>
+    /// <inheritdoc/>
     procedure Start(AMode: TAtlasReturnMode; const AOrigin: TAtlasReturnStop;
       const AWatches: TArray<TAtlasReturnWatch>);
-    /// <summary>Halt AStop eines laufenden Ablaufs; Pass ohne Ablauf.</summary>
+    /// <inheritdoc/>
     function Stopped(const AStop: TAtlasReturnStop): TAtlasReturnAction;
-    /// <summary>Result von Current ausgewertet (auch wenn es nicht ging): Return.</summary>
+    /// <inheritdoc/>
     function Returned: TAtlasReturnAction;
-    /// <summary>Ablauf abbrechen (Sitzung zu Ende, Exception, Fehler).</summary>
+    /// <inheritdoc/>
     procedure Cancel;
     function Active: Boolean;
     property Mode: TAtlasReturnMode read FMode;
     property Phase: TAtlasReturnPhase read FPhase;
     property Origin: TAtlasReturnStop read FOrigin;
-    /// <summary>Funktion, deren Result gerade auszuwerten ist (Phase Evaluating).</summary>
+    /// <inheritdoc/>
     property Current: TAtlasReturnWatch read FCurrent;
     property Watches: TArray<TAtlasReturnWatch> read FWatches;
   end;
 
 implementation
-
-{ TAtlasReturnStop }
-
-class function TAtlasReturnStop.Create(const AFileName: string; ALine, ADepth: Integer): TAtlasReturnStop;
-begin
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-  Result.Depth := ADepth;
-end;
 
 { TAtlasReturnFlow }
 
@@ -104,6 +81,21 @@ begin
   FPhase := TAtlasReturnPhase.Idle;
   FWatches := nil;
   FCurrent := Default(TAtlasReturnWatch);
+end;
+
+function TAtlasReturnFlow.GetMode: TAtlasReturnMode;
+begin
+  Result := FMode;
+end;
+
+function TAtlasReturnFlow.GetOrigin: TAtlasReturnStop;
+begin
+  Result := FOrigin;
+end;
+
+function TAtlasReturnFlow.GetCurrent: TAtlasReturnWatch;
+begin
+  Result := FCurrent;
 end;
 
 function TAtlasReturnFlow.Active: Boolean;

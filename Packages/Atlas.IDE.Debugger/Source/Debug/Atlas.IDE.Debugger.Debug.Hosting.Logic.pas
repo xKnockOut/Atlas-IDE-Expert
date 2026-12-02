@@ -45,7 +45,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.StepInto,
   Atlas.IDE.Debugger.Debug.Contract.Profiler,
   Atlas.IDE.Debugger.Debug.Contract.StepFilter,
-  Atlas.IDE.Debugger.Debug.Contract.Leaks;
+  Atlas.IDE.Debugger.Debug.Contract.Leaks,
+  Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -132,6 +133,8 @@ type
   TAtlasDebugStepFilterSlot = TAtlasDebugLogic<TAtlasDebugStepFilterLogic>;
   /// <summary>Logik des Fensters „Atlas-Lecks“.</summary>
   TAtlasDebugLeaksSlot = TAtlasDebugLogic<TAtlasDebugLeaksLogic>;
+  /// <summary>Logik der Rückgabewerte (#844).</summary>
+  TAtlasDebugReturnValuesSlot = TAtlasDebugLogic<TAtlasDebugReturnValuesLogic>;
 
 implementation
 

@@ -47,7 +47,8 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.StepInto,
   Atlas.IDE.Debugger.Debug.Composition.Profiler,
   Atlas.IDE.Debugger.Debug.Composition.StepFilter,
-  Atlas.IDE.Debugger.Debug.Composition.Leaks;
+  Atlas.IDE.Debugger.Debug.Composition.Leaks,
+  Atlas.IDE.Debugger.Debug.Composition.ReturnValues;
 
 procedure UseDebugLogic;
 begin
@@ -85,10 +86,12 @@ begin
   UseProfilerLogic;
   UseStepFilterLogic;
   UseLeaksLogic;
+  UseReturnValuesLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseReturnValuesLogic;
   ReleaseLeaksLogic;
   ReleaseStepFilterLogic;
   ReleaseProfilerLogic;

@@ -49,7 +49,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.StepInto,
-  Atlas.IDE.Debugger.Debug.Contract.StepInto;
+  Atlas.IDE.Debugger.Debug.Contract.StepInto,
+  Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
 
 const
   cPreise =

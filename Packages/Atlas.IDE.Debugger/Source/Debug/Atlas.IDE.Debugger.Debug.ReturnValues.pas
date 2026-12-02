@@ -16,34 +16,11 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Contract.StepInto;
+  Atlas.IDE.Debugger.Debug.Contract.StepInto,
+  Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
 
 type
-  /// <summary>Funktion, deren Ergebnis Atlas an ihrer end-Zeile abholt.</summary>
-  TAtlasReturnWatch = record
-    /// <summary>Name ohne Klasse, etwa BerechneNetto.</summary>
-    Name: string;
-    FileName: string;
-    /// <summary>Zeile des abschließenden end (ab 0).</summary>
-    EndLine: Integer;
-  end;
-
-  /// <summary>Ein abgeholtes Ergebnis.</summary>
-  TAtlasReturnEntry = record
-    Name: string;
-    /// <summary>Anzeigetext des Ergebnisses (auch der Ersatz, wenn es nicht auswertbar war).</summary>
-    Value: string;
-    FileName: string;
-    EndLine: Integer;
-    Time: TDateTime;
-  end;
-
-  /// <summary>Text der Datei AFileName (Editor oder Platte); False ohne.</summary>
-  TAtlasReturnSource = reference to function(const AFileName: string; out AText: string): Boolean;
-  /// <summary>Gehört AFileName zum eigenen Code?</summary>
-  TAtlasReturnOwnFile = reference to function(const AFileName: string): Boolean;
-
-  TAtlasReturnValues = class
+  TAtlasReturnValues = class(TInterfacedObject, IAtlasReturnValues)
   public const
     /// <summary>So viele Ergebnisse bleiben im Verlauf.</summary>
     cMaxEntries = 20;
@@ -57,22 +34,21 @@ type
     FVisible: Boolean;
   public
     constructor Create;
-    /// <summary>Neue Sitzung: Verlauf und Anzeige verwerfen.</summary>
+    /// <inheritdoc/>
     procedure Clear;
-    /// <summary>Ein Schritt beginnt: Die Anzeige des vorigen verschwindet, der Verlauf bleibt.</summary>
+    /// <inheritdoc/>
     procedure BeginStep;
-    /// <summary>Ergebnis AValue von AWatch abgeholt (zur Zeit ATime): in den Verlauf und zur Anzeige.</summary>
+    /// <inheritdoc/>
     procedure Add(const AWatch: TAtlasReturnWatch; const AValue: string; ATime: TDateTime);
-    /// <summary>Schritt zu Ende: Die Ergebnisse stehen am Ende der Zeile ALine von AFileName. Ergebnis: Steht jetzt
-    /// etwas da?</summary>
+    /// <inheritdoc/>
     function Show(const AFileName: string; ALine: Integer): Boolean;
-    /// <summary>Weitergelaufen bzw. Sitzung beendet: nichts mehr am Zeilenende, der Verlauf bleibt.</summary>
+    /// <inheritdoc/>
     procedure Hide;
-    /// <summary>Text am Ende der Zeile ALine (ab 0) von AFileName; '' ohne.</summary>
+    /// <inheritdoc/>
     function LineText(const AFileName: string; ALine: Integer): string;
-    /// <summary>Datei und Zeile der Anzeige; False ohne Anzeige.</summary>
+    /// <inheritdoc/>
     function Shown(out AFileName: string; out ALine: Integer): Boolean;
-    /// <summary>Ergebnisse, das jüngste zuerst.</summary>
+    /// <inheritdoc/>
     function Entries: TArray<TAtlasReturnEntry>;
     function Count: Integer;
     /// <summary>„→ BerechneNetto = 109,16“.</summary>
