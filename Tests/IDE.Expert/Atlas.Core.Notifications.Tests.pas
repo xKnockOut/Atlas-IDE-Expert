@@ -101,7 +101,7 @@ uses
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Core.Build.Notices;
+  Atlas.Plugin.Build.Notices;
 
 const
   cServerSource = TAtlasNotificationSources.cServer;

@@ -124,7 +124,7 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Status.IndexStore,
-  Atlas.Core.Updates.Check,
+  Atlas.Plugin.Updates.Check,
   Atlas.IDE.Welcome.Page.State;
 
 type

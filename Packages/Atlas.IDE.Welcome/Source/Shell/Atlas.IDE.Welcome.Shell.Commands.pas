@@ -79,7 +79,7 @@ uses
   Atlas.Plugin.Status.Lines,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Board,
-  Atlas.IDE.Status.Lines,
+  Atlas.IDE.Base.Platform.Status.Lines,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Welcome.Shell.Layouts,

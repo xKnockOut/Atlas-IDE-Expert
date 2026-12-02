@@ -130,7 +130,7 @@ uses
   Atlas.Plugin.Product.Version,
   Atlas.Core.Commands.KeyConflicts,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Updates.Check,
+  Atlas.Plugin.Updates.Check,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Setup.Strings,
   Atlas.ToolsApi.Theme.Style,
