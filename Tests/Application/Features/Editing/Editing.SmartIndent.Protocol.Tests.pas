@@ -10,13 +10,17 @@ type
   [TestFixture]
   TSmartIndentProtocolTests = class
   private
-    /// <summary>Antwort auf AArguments (JSON-Text) als JSON-Text; AEnabled: smartIndent an.</summary>
-    function Answer(const AArguments: string; AEnabled: Boolean): string;
+    /// <summary>Antwort auf AArguments (JSON-Text) als JSON-Text; AEnabled: smartIndent an; AText: Puffer.</summary>
+    function Answer(const AArguments: string; AEnabled: Boolean; const AText: string): string; overload;
+    function Answer(const AArguments: string; AEnabled: Boolean): string; overload;
   public
     [Test]
     procedure AnswersEditsAndCursor;
     [Test]
     procedure AnswersColumn;
+    /// <summary>Viertes Argument "begin" (#3322): begin beim Tippen zurückrücken.</summary>
+    [Test]
+    procedure AnswersTypedBegin;
     [Test]
     procedure AnswersNullWhenOffOrUnknown;
     [Test]
@@ -43,14 +47,14 @@ const
 
 { TSmartIndentProtocolTests }
 
-function TSmartIndentProtocolTests.Answer(const AArguments: string; AEnabled: Boolean): string;
+function TSmartIndentProtocolTests.Answer(const AArguments: string; AEnabled: Boolean; const AText: string): string;
 var
   mStore: IDocumentStore;
   mArguments: TJSONArray;
   mValue: TJSONValue;
 begin
   mStore := TDocumentStore.Create;
-  mStore.Open(cUri, 'delphi', 1, cText);
+  mStore.Open(cUri, 'delphi', 1, AText);
   mArguments := TJSONObject.ParseJSONValue(AArguments) as TJSONArray;
   try
     mValue := TSmartIndentProtocol.Execute(mStore,
@@ -73,6 +77,11 @@ begin
   end;
 end;
 
+function TSmartIndentProtocolTests.Answer(const AArguments: string; AEnabled: Boolean): string;
+begin
+  Result := Answer(AArguments, AEnabled, cText);
+end;
+
 procedure TSmartIndentProtocolTests.AnswersEditsAndCursor;
 begin
   Assert.AreEqual('{"edits":[{"range":{"start":{"line":2,"character":0},"end":{"line":2,"character":0}},' +
@@ -87,6 +96,17 @@ end;
 procedure TSmartIndentProtocolTests.AnswersColumn;
 begin
   Assert.AreEqual('{"column":4}', Answer('["' + cUri + '",2,{"tabSize":2,"insertSpaces":true},"column"]', True));
+end;
+
+procedure TSmartIndentProtocolTests.AnswersTypedBegin;
+const
+  cTyped = 'begin'#10'  if A then'#10'    begin'#10;
+begin
+  Assert.AreEqual('{"edits":[{"range":{"start":{"line":2,"character":0},"end":{"line":2,"character":4}},' +
+    '"newText":"  "}],"cursor":{"line":2,"character":7}}',
+    Answer('["' + cUri + '",2,{"tabSize":2,"insertSpaces":true},"begin"]', True, cTyped));
+  Assert.AreEqual('null', Answer('["' + cUri + '",2,{"tabSize":2,"insertSpaces":true},"begin"]', True));
+  Assert.AreEqual('null', Answer('["' + cUri + '",2,{"tabSize":2,"insertSpaces":true},"begin"]', False, cTyped));
 end;
 
 procedure TSmartIndentProtocolTests.AnswersNullWhenOffOrUnknown;

@@ -99,6 +99,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Editor.EnterWatch,
+  Atlas.IDE.Editor.SmartIndent,
   Atlas.IDE.Editor.PatternContinuation,
   Atlas.IDE.Editor.GhostSuggestions,
   Atlas.IDE.Editor.MultiCursor,
@@ -106,8 +107,8 @@ uses
   Atlas.IDE.Editor.SmartPaste,
   Atlas.IDE.Editor.Unwrap,
   Atlas.IDE.Editor.ExpressionType,
-  Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.RegionFolds,
+  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
+  Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.EditorMenu;
 
 const
@@ -222,7 +223,7 @@ begin
       TAtlasIdeMethodPlacement.Dismiss;
     end);
   // Regionen beim Öffnen (#1814): eine frisch geöffnete Datei bei ihrer ersten Anzeige falten.
-  TAtlasGuard.Run(TAtlasFeature.RegionFolds, TAtlasIdeRegionFolds.ViewActivated);
+  TAtlasGuard.Run(TAtlasFeature.RegionFolds, TAtlasEditorFeatureActions.FoldsViewActivated);
 end;
 
 procedure TEditorNotifier.EditorViewModified(const EditWindow: INTAEditWindow; const EditView: IOTAEditView);
@@ -242,6 +243,12 @@ begin
     begin
       TAtlasIdePatternContinuation.EditorModified;
       TAtlasEnterWatch.EditorModified(mView);
+    end);
+  // begin beim Tippen zurückrücken (#3322).
+  TAtlasGuard.Run(TAtlasFeature.SmartIndent,
+    procedure
+    begin
+      TAtlasIdeSmartIndent.EditorModified(mView);
     end);
   TAtlasGuard.Run(TAtlasFeature.LearnedSuggestions,
     procedure

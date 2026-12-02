@@ -19,9 +19,10 @@ type
   TAtlasHoverFont = Atlas.Core.Hover.Contract.TAtlasHoverFont;
   /// <summary>DebugFix: Korrektur unter „kein Zugriff“ (#840), Index in View.DebugValue.Note.Fixes.
   /// DebugAction: Aktion unter dem Wert (Anheften #526), Index in View.DebugValue.Actions.
-  /// DebugRow: Zeile des aufgeklappten Werts (#895), Index in View.DebugValue.Rows, -1 der Wert selbst.</summary>
+  /// DebugRow: Zeile des aufgeklappten Werts (#895), Index in View.DebugValue.Rows, -1 der Wert selbst.
+  /// SourceLine: Zeilenangabe als Verweis (#3331), Index ist die Zeile (0-basiert) in der Datei des Hovers.</summary>
   TAtlasHoverHitKind = (Link, Ancestor, Path, Back, Action, ProblemAction, Published, DebugFix, DebugAction,
-    DebugRow);
+    DebugRow, SourceLine);
   /// <summary>Fill: Fläche; Line: waagrechte Linie; Text: Text ab Rect.TopLeft; CenterText: zentriert in
   /// Rect; Frame: umrandetes Rechteck mit Fläche Back; RoundFill: gefülltes Rechteck mit Radius; Block:
   /// umbrechender Text in Rect (UI-Schrift, Ellipse); Styled: eingefärbte Deklaration From..Till; Doc: XMLDoc

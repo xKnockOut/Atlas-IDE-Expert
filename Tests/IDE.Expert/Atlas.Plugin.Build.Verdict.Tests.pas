@@ -48,7 +48,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.JSON,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Verdict;
 
 function Msg(const AKind, AText: string; ALine: Integer): TAtlasCompilerMessage;

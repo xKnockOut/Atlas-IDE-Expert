@@ -55,7 +55,7 @@ uses
   Atlas.Plugin.Editor.MethodToggle,
   Atlas.Core.Editor.Match,
   Atlas.Plugin.Editor.SelectionMatches,
-  Atlas.Core.Editor.SafeDelete,
+  Atlas.IDE.Editor.Refactoring.SafeDelete,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Build.Target,
   Atlas.Plugin.Problems.Contract,
@@ -65,7 +65,7 @@ uses
   Atlas.ToolsApi.Build.Target,
   Atlas.IDE.EditorSettings.Reader,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.SafeDelete,
+  Atlas.IDE.Editor.Refactoring.SafeDeleteAction,
   Atlas.UI.Editor.Strings;
 
 /// <summary>Symbole der bedingten Übersetzung des aktiven Projekts (Plattform und DCC_Define), damit der

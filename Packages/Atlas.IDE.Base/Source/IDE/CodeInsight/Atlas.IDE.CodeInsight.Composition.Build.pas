@@ -7,8 +7,8 @@
 interface
 
 uses
-  Atlas.IDE.Build.Notifier,
-  Atlas.IDE.Build.CheckOnSave;
+  Atlas.IDE.Compile.Notifier,
+  Atlas.IDE.Compile.CheckOnSave;
 
 /// <summary>Compile-Ereignisse; nil, solange sie nicht angemeldet sind.</summary>
 function Compile: TAtlasIdeCompileEvents;
@@ -41,7 +41,7 @@ uses
   ToolsAPI,
   Atlas.UI.CodeInsight.Strings,
   Atlas.Plugin.Build.Events,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Verdict,
   Atlas.IDE.Base.Core.BuildPipeline,
   Atlas.Plugin.Lsp.Session,
@@ -52,8 +52,8 @@ uses
   Atlas.Core.Projects.Baseline,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Build.MessageView,
-  Atlas.IDE.Build.LastMessages,
+  Atlas.IDE.Compile.MessageView,
+  Atlas.IDE.Compile.LastMessages,
   Atlas.IDE.Diagnostics.AddressSpace,
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Problems.Controller,
