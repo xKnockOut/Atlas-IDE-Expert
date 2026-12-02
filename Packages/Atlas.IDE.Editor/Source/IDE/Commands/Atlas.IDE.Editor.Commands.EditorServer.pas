@@ -19,7 +19,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   ToolsAPI,
   Atlas.Plugin.Lsp.BackgroundRequest,
-  Atlas.Core.Editor.SlashTrigger,
+  Atlas.IDE.Editor.Typing.SlashTrigger,
   Atlas.Plugin.Editor.TestUnit,
   Atlas.IDE.Editor.Commands.EditorSelection;
 
@@ -98,7 +98,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.Core.Editor.FormatLog,
+  Atlas.IDE.Editor.Format.Log,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Editor.Buffer,

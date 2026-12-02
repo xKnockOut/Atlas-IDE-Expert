@@ -51,7 +51,8 @@ begin
   case ACommand of
     TAtlasEditorMenuCommand.CollapseRegions:
       TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
-    TAtlasEditorMenuCommand.ExpandRegions: TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
+    TAtlasEditorMenuCommand.ExpandRegions:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
     TAtlasEditorMenuCommand.FoldBlock: TAtlasIdeBlockFolds.FoldAtCursor;
     TAtlasEditorMenuCommand.FoldLargeBlocks: TAtlasIdeBlockFolds.FoldLarge;
   else

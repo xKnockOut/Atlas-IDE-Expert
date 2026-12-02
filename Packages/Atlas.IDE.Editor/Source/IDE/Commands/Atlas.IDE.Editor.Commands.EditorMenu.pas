@@ -53,8 +53,7 @@ uses
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.IDE.Editor.Folds.Texts,
-  Atlas.IDE.Editor.LearnedSuggestions,
-  Atlas.UI.Editor.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Texts,
   Atlas.IDE.Editor.Commands.EditorActions,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Settings.ContextMenuGroups,
@@ -106,7 +105,7 @@ end;
 /// <summary>„Gelernte Vorschläge anzeigen …“ (#1890) sichtbar mit suggestions.learned.</summary>
 function LearnedSuggestionsVisible: Boolean;
 begin
-  Result := TAtlasIdeLearnedSuggestions.Enabled;
+  Result := TAtlasEditorFeatureActions.Typing.IsLearnedEnabled;
 end;
 
 const
@@ -223,10 +222,10 @@ begin
       TAtlasIdeBlockFolds.UnfoldAll;
     end, BlockFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.LearnedSuggestions, 'Atlas.LearnedSuggestions',
-    TAtlasLearnedTexts.Text(TAtlasLearnedText.Command), nil,
+    TAtlasTypingTexts.Text(TAtlasTypingText.LearnedCommand), nil,
     procedure
     begin
-      TAtlasIdeLearnedSuggestions.ShowPatterns;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.ShowLearned);
     end, LearnedSuggestionsVisible);
 end;
 

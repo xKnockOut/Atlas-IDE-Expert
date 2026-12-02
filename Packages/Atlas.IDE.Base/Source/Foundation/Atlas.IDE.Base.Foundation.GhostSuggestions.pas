@@ -2,7 +2,7 @@
 
 // Vertrag für Anbieter von Schattentext-Vorschlägen nach Enter (#1890): Base
 // zeigt den Vorschlag (eine Zeile grauer Text an der Schreibmarke, Tab, Strg+→,
-// Esc, Feld im Statusfeld) in Atlas.IDE.Editor.GhostSuggestions; woher er
+// Esc, Feld im Statusfeld) in Atlas.IDE.Editor.Typing.Hosting.Ghost; woher er
 // kommt, entscheidet der Anbieter. Erster Anbieter sind die gelernten
 // Vorschläge aus dem Projekt; ein späterer (etwa ein KI-Anbieter) meldet sich
 // bei TAtlasGhostProviders (Atlas.IDE.Base.Core.GhostSuggestions) mit Add an
