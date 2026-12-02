@@ -30,13 +30,13 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.Commands.Editor,
-  Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.RegionFolds,
+  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
+  Atlas.IDE.Editor.Folds.Contract,
+  Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,
-  Atlas.UI.Editor.RegionFolds,
+  Atlas.IDE.Editor.Folds.Texts,
   Atlas.IDE.Workbench.Access,
-  Atlas.IDE.EditorSettings.Reader,
-  Atlas.IDE.Outline.Service;
+  Atlas.Plugin.Editor.Settings;
 
 const
   // Kennungen der Befehlspalette für die Tastenkürzel-Tipps (#600), je Befehl.
@@ -51,8 +51,8 @@ const
 procedure FoldCommand(ACommand: TAtlasEditorMenuCommand);
 begin
   case ACommand of
-    TAtlasEditorMenuCommand.CollapseRegions: TAtlasIdeRegionFolds.CollapseAll;
-    TAtlasEditorMenuCommand.ExpandRegions: TAtlasIdeRegionFolds.ExpandAll;
+    TAtlasEditorMenuCommand.CollapseRegions: TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
+    TAtlasEditorMenuCommand.ExpandRegions: TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
     TAtlasEditorMenuCommand.FoldBlock: TAtlasIdeBlockFolds.FoldAtCursor;
     TAtlasEditorMenuCommand.FoldLargeBlocks: TAtlasIdeBlockFolds.FoldLarge;
   else
@@ -107,7 +107,11 @@ begin
   TAtlasEditorMenuState.CommandInvoked(cCommandIds[ACommand]);
   if ACommand = TAtlasEditorMenuCommand.Outline then
   begin
-    TAtlasGuard.Run(TAtlasFeature.Outline, TAtlasIdeOutline.ShowWindow);
+    TAtlasGuard.Run(TAtlasFeature.Outline,
+      procedure
+      begin
+        TAtlasEditorFeatureActions.Outline.RunShowWindow;
+      end);
   end
   else if ACommand >= TAtlasEditorMenuCommand.GotoInterface then
   begin
@@ -148,7 +152,7 @@ begin
   case ACommand of
     TAtlasEditorMenuCommand.MethodOrder: Result := TAtlasIdeMethodPlacement.Enabled;
     TAtlasEditorMenuCommand.CollapseRegions, TAtlasEditorMenuCommand.ExpandRegions:
-      Result := TAtlasIdeRegionFolds.Enabled;
+      Result := TAtlasEditorFeatureActions.Folds.IsEnabled;
     TAtlasEditorMenuCommand.FoldBlock .. TAtlasEditorMenuCommand.UnfoldBlocks: Result := TAtlasIdeBlockFolds.Enabled;
     TAtlasEditorMenuCommand.Outline: Result := TAtlasEditorSettings.Current.Outline;
   else

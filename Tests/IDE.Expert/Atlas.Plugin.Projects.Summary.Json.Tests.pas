@@ -2,7 +2,8 @@
 
 // Abschnitt der Projekt-Zusammenfassung ersetzen (ReplaceSection): übrige
 // Felder bleiben in ihrer Reihenfolge, nil entfernt den Abschnitt, ungültiger
-// Text gilt als leeres Objekt.
+// Text gilt als leeres Objekt. Dazu Pfade unterhalb eines Projektordners und
+// welche Trendreihen Nachkommastellen haben.
 
 interface
 
@@ -23,6 +24,10 @@ type
     procedure InvalidTextCountsAsEmpty;
     [Test]
     procedure KeyIsTheHashOfTheNormalizedPath;
+    [Test]
+    procedure InFolderIgnoresCaseAndSeparators;
+    [Test]
+    procedure DurationAndMethodLengthHaveDecimals;
   end;
 
 implementation
@@ -30,6 +35,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Projects.Summary.Json;
 
 { TAtlasSummaryJsonTests }
@@ -62,6 +68,25 @@ begin
   Assert.AreEqual('{"unsaved":{"n":4}}', ReplaceSection('kein JSON', 'unsaved', Section('n', 4)));
   Assert.AreEqual('{"unsaved":{"n":5}}', ReplaceSection('', 'unsaved', Section('n', 5)));
   Assert.AreEqual('{}', ReplaceSection('[1,2]', 'unsaved', nil));
+end;
+
+procedure TAtlasSummaryJsonTests.InFolderIgnoresCaseAndSeparators;
+begin
+  Assert.IsTrue(SummaryInFolder('C:\Repo\App\Main.pas', 'c:/repo/app'));
+  Assert.IsTrue(SummaryInFolder('c:/repo/app/sub/x.pas', 'C:\Repo\App\'));
+  Assert.IsFalse(SummaryInFolder('C:\Repo\Apps\Main.pas', 'C:\Repo\App'), 'Nachbarordner');
+  Assert.IsFalse(SummaryInFolder('C:\Repo\Main.pas', 'C:\Repo\App'));
+  Assert.IsFalse(SummaryInFolder('', 'C:\Repo'));
+  Assert.IsFalse(SummaryInFolder('C:\Repo\Main.pas', ''));
+end;
+
+procedure TAtlasSummaryJsonTests.DurationAndMethodLengthHaveDecimals;
+begin
+  Assert.IsTrue(cSummaryTrendDecimals[TAtlasTrendSeries.Duration]);
+  Assert.IsTrue(cSummaryTrendDecimals[TAtlasTrendSeries.MethodLength]);
+  Assert.IsFalse(cSummaryTrendDecimals[TAtlasTrendSeries.Warnings]);
+  Assert.IsFalse(cSummaryTrendDecimals[TAtlasTrendSeries.RuleHits]);
+  Assert.IsFalse(cSummaryTrendDecimals[TAtlasTrendSeries.Todos]);
 end;
 
 initialization

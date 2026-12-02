@@ -1,0 +1,6 @@
+### Geändert
+
+- Plugin: Neue Verträge in der Foundation von Base für die Module: `IAtlasHostServices` (Meldungen, Warnung, Diagnoselog, Serversitzung, Serverbefehle und -anfragen im Hintergrund, Felder der Statusleiste, aktive Projektdatei) und `IAtlasResultsItems` (Listen mit Kennungen im Ergebnisfenster; die Records `TAtlasResultsItem*` liegen jetzt in `Atlas.IDE.Base.Foundation.Results`) (#3093).
+- Plugin: Gemeinsame Werttypen für Contracts der Features: `TTextPosition` liegt in `Atlas.Text.Lines.Contract`, `TLspTextPosition`, `TLspRange` und `TLspTextEdit` in `Atlas.Plugin.Lsp.Contract`, die Aufzählungen der Unterstreichung neu zugewiesener Variablen in `Atlas.Plugin.Settings.Contract`; die bisherigen Units führen sie als Alias weiter (#3093).
+- Plugin: Weitere Werttypen als Contract: `TLspWorkspaceEdit` und seine Teile in `Atlas.Plugin.Lsp.Contract.WorkspaceEdits` (gelesen wird mit `TLspWorkspaceEditReader.FromJson`), Zeilen- und Methodenanker in `Atlas.Plugin.Editor.Contract.Anchors`, die Abschnitte einer Unit in `Atlas.Plugin.Editor.Contract`, die Knoten der Gliederung in `Atlas.Plugin.Outline.Contract` (#3093).
+- Plugin: Zugriffsketten einer Zugriffsverletzung als Contract in `Atlas.Plugin.Lsp.Contract.AccessChains` (#3093).

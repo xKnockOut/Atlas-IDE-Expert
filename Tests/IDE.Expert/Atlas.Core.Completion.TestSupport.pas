@@ -9,7 +9,7 @@ uses
   System.SyncObjs,
   System.Generics.Collections,
   Atlas.Plugin.Completion.Contract,
-  Atlas.Core.Completion.Contract;
+  Atlas.IDE.Editor.Completion.Contract;
 
 type
   /// <summary>Sammelt Einträge aus beliebigen Threads und meldet Complete über ein Ereignis.</summary>

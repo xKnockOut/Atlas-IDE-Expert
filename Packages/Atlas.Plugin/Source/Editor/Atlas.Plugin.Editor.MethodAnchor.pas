@@ -20,22 +20,12 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Plugin.Editor.Contract.Anchors,
   Atlas.Plugin.Editor.MethodToggle;
 
 type
-  TAtlasMethodAnchor = record
-    /// <summary>Voller Name der Methode, z. B. TKunde.Laden; leer außerhalb einer Methode.</summary>
-    Method: string;
-    /// <summary>Parametertypen der Methode (klein, mit Komma) für Überladungen.</summary>
-    Signature: string;
-    /// <summary>Abstand der Zeile zur Kopfzeile der Methode.</summary>
-    Offset: Integer;
-    Anchor: TAtlasLineAnchor;
-    /// <summary>Zeile, 0-basiert.</summary>
-    function Line: Integer;
-    function SameAs(const AOther: TAtlasMethodAnchor): Boolean;
-  end;
+  /// <summary>Liegt in Atlas.Plugin.Editor.Contract.Anchors.</summary>
+  TAtlasMethodAnchor = Atlas.Plugin.Editor.Contract.Anchors.TAtlasMethodAnchor;
 
   /// <summary>Zeilen und Methoden eines Textes, einmal für alle Anker einer Datei.</summary>
   TAtlasMethodAnchorText = record
@@ -67,20 +57,8 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.Math,
-  Atlas.Text.Json;
-
-{ TAtlasMethodAnchor }
-
-function TAtlasMethodAnchor.Line: Integer;
-begin
-  Result := Anchor.Line;
-end;
-
-function TAtlasMethodAnchor.SameAs(const AOther: TAtlasMethodAnchor): Boolean;
-begin
-  Result := Anchor.SameAs(AOther.Anchor) and (Method = AOther.Method) and (Signature = AOther.Signature) and
-    (Offset = AOther.Offset);
-end;
+  Atlas.Text.Json,
+  Atlas.Plugin.Editor.LineAnchor;
 
 { TAtlasMethodAnchorText }
 

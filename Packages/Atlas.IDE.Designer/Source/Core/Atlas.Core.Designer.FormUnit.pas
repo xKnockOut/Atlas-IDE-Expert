@@ -9,6 +9,13 @@
 interface
 
 type
+  /// <summary>Rumpf einer Methode der Formularklasse: Kopf bis letzte Zeile ohne Leerzeilen am Ende.</summary>
+  TAtlasFormBody = record
+    Name: string;
+    First: Integer;
+    Last: Integer;
+  end;
+
   TAtlasFormUnit = record
     Lines: TArray<string>;
     /// <summary>Zeilen aus AText (CRLF oder LF).</summary>
@@ -21,6 +28,10 @@ type
     function FindClass(const AFormClass: string; out AFirst, ALast: Integer): Boolean;
     /// <summary>Zeilen der Methode AFormClass.AName im Implementierungsteil ohne Leerzeilen am Ende.</summary>
     function FindBody(const AFormClass, AName: string; out AFirst, ALast: Integer): Boolean;
+    /// <summary>Alle Methoden von AFormClass im Implementierungsteil in einem Durchlauf, Zeilen wie bei FindBody,
+    /// in der Reihenfolge der Unit. Für viele Namen statt FindBody je Name (das läuft jedes Mal über die ganze
+    /// Unit).</summary>
+    function Bodies(const AFormClass: string): TArray<TAtlasFormBody>;
     /// <summary>Feld „edtName: TEdit;“ bzw. Methode „procedure X(...);“: Name; sonst ''.</summary>
     class function MemberName(const ALine: string; out AIsMethod: Boolean): string; static;
     /// <summary>Beginnt hier etwas Neues auf oberster Ebene (Methode, Abschnitt, „{ TKlasse }“)?</summary>
@@ -32,6 +43,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Generics.Collections,
   Atlas.Text.Lines;
 
 const
@@ -116,6 +128,94 @@ begin
     Dec(ALast);
   end;
   Result := (AFirst >= 0) and (ALast > AFirst);
+end;
+
+/// <summary>Name der Methode, wenn ATrimmed ihr Kopf ist: APrefix, dann Name und „(“, oder APrefix, Name und „;“
+/// als ganze Zeile.</summary>
+function HeadName(const ATrimmed, APrefix: string; out AName: string): Boolean;
+var
+  mRest: string;
+  mEnd: Integer;
+begin
+  AName := '';
+  Result := False;
+  if not StartsText(APrefix, ATrimmed) then
+  begin
+    Exit;
+  end;
+  mRest := Copy(ATrimmed, Length(APrefix) + 1, MaxInt);
+  mEnd := Pos('(', mRest);
+  if mEnd = 0 then
+  begin
+    // Ohne Parameter nur „Name;“ als ganze Zeile.
+    mEnd := Length(mRest);
+    if (mEnd = 0) or (mRest[mEnd] <> ';') then
+    begin
+      Exit;
+    end;
+  end;
+  AName := Copy(mRest, 1, mEnd - 1);
+  Result := AName <> '';
+end;
+
+function TAtlasFormUnit.Bodies(const AFormClass: string): TArray<TAtlasFormBody>;
+var
+  mList: TList<TAtlasFormBody>;
+  mBody: TAtlasFormBody;
+  mOpen: Boolean;
+  mIndex: Integer;
+  mPrefix, mName: string;
+
+  procedure CloseBody;
+  begin
+    // Leerzeilen am Ende gehören nicht zur Methode.
+    while (mBody.Last > mBody.First) and (Lines[mBody.Last].Trim = '') do
+    begin
+      Dec(mBody.Last);
+    end;
+    if mBody.Last > mBody.First then
+    begin
+      mList.Add(mBody);
+    end;
+    mOpen := False;
+  end;
+
+begin
+  mPrefix := 'procedure ' + AFormClass + '.';
+  mOpen := False;
+  mBody := Default(TAtlasFormBody);
+  mList := TList<TAtlasFormBody>.Create;
+  try
+    for mIndex := ImplementationLine to High(Lines) do
+    begin
+      if HeadName(Lines[mIndex].Trim, mPrefix, mName) then
+      begin
+        if mOpen then
+        begin
+          CloseBody;
+        end;
+        mBody.Name := mName;
+        mBody.First := mIndex;
+        mBody.Last := -1;
+        mOpen := True;
+      end
+      else if mOpen and IsMethodHeader(Lines[mIndex]) then
+      begin
+        CloseBody;
+      end
+      else if mOpen then
+      begin
+        mBody.Last := mIndex;
+      end;
+    end;
+    if mOpen then
+    begin
+      CloseBody;
+    end;
+    Result := mList.ToArray;
+  finally
+    mList.Free;
+  end;
 end;
 
 class function TAtlasFormUnit.MemberName(const ALine: string; out AIsMethod: Boolean): string;

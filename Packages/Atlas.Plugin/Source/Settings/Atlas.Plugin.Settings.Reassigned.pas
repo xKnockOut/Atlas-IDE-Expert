@@ -13,14 +13,14 @@
 interface
 
 uses
-  Atlas.Plugin.Style.Color;
+  Atlas.Plugin.Style.Color,
+  Atlas.Plugin.Settings.Contract;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasReassignedTarget = (Locals, LoopVars, ValueParams, VarParams, Fields);
-  TAtlasReassignedStyle = (Dotted, Solid, Wavy);
-{$SCOPEDENUMS OFF}
-  TAtlasReassignedTargets = set of TAtlasReassignedTarget;
+  /// <summary>Die Aufzählungen liegen in Atlas.Plugin.Settings.Contract.</summary>
+  TAtlasReassignedTarget = Atlas.Plugin.Settings.Contract.TAtlasReassignedTarget;
+  TAtlasReassignedStyle = Atlas.Plugin.Settings.Contract.TAtlasReassignedStyle;
+  TAtlasReassignedTargets = Atlas.Plugin.Settings.Contract.TAtlasReassignedTargets;
 
   TAtlasReassignedNames = class
   public const

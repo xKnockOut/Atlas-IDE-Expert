@@ -217,7 +217,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.EditorElements.Access,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Outline.StickyScroll,

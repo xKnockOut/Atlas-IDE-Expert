@@ -14,7 +14,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Core.Projects.Summary,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
   Atlas.VersionControl.Repository.Contract;
@@ -53,8 +53,6 @@ type
     /// <summary>Wie oben; geänderte Dateien nur unterhalb von AFolder (Projektordner; '' = alle).</summary>
     class function Probe(const AVcs: IAtlasVersionControl; const AFolder: string; ANowUtc: TDateTime;
       out AState: TAtlasProjectVcs): Boolean; overload; static;
-    /// <summary>Liegt AFileName in AFolder oder darunter? Groß-/Kleinschreibung und / bzw. \ egal.</summary>
-    class function InFolder(const AFileName, AFolder: string): Boolean; static;
     /// <summary>Läuft eine Abfrage, die bei AStartedMs begann (Tick in ms), bei ANowMs noch?</summary>
     class function QueryRunning(AStartedMs, ANowMs: UInt64): Boolean; static;
     /// <summary>Dauer eines Builds für die Zusammenfassung (#758): mehr als 24 Tage gibt es nicht, ungültige Werte
@@ -74,6 +72,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.Plugin.Projects.Summary.Json;
 
 { TAtlasProjectCompileRun }
 
@@ -190,7 +191,7 @@ begin
     mCount := 0;
     for mChange in mChanges do
     begin
-      if (AFolder = '') or InFolder(mChange.Path, AFolder) or InFolder(mChange.OldPath, AFolder) then
+      if (AFolder = '') or SummaryInFolder(mChange.Path, AFolder) or SummaryInFolder(mChange.OldPath, AFolder) then
       begin
         Inc(mCount);
       end;
@@ -198,23 +199,6 @@ begin
     AState.Changed := mCount;
   end;
   Result := True;
-end;
-
-class function TAtlasProjectRecording.InFolder(const AFileName, AFolder: string): Boolean;
-var
-  mFolder, mFileName: string;
-begin
-  mFolder := StringReplace(Trim(AFolder), '/', '\', [rfReplaceAll]);
-  mFileName := StringReplace(Trim(AFileName), '/', '\', [rfReplaceAll]);
-  if (mFolder = '') or (mFileName = '') then
-  begin
-    Exit(False);
-  end;
-  if mFolder[Length(mFolder)] <> '\' then
-  begin
-    mFolder := mFolder + '\';
-  end;
-  Result := SameText(Copy(mFileName, 1, Length(mFolder)), mFolder);
 end;
 
 class function TAtlasProjectRecording.QueryRunning(AStartedMs, ANowMs: UInt64): Boolean;
@@ -262,7 +246,7 @@ begin
   end;
   for mFileName in AStore.AllFiles do
   begin
-    if InFolder(mFileName, AFolder) then
+    if SummaryInFolder(mFileName, AFolder) then
     begin
       Result := True;
       for mProblem in AStore.ForFile(mFileName) do

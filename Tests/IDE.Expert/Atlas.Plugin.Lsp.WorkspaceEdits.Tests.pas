@@ -53,7 +53,7 @@ var
 begin
   mValue := TJSONObject.ParseJSONValue(AJson);
   try
-    Result := TLspWorkspaceEdit.FromJson(mValue);
+    Result := TLspWorkspaceEditReader.FromJson(mValue);
   finally
     mValue.Free;
   end;

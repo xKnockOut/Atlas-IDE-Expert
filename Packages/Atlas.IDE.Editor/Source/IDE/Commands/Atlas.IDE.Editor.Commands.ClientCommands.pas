@@ -13,7 +13,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Commands.EditorContext;
+  Atlas.IDE.Editor.Refactoring.OverloadsAction;
 
 type
   /// <summary>Was ein Client-Befehl vom Editor braucht.</summary>
@@ -24,7 +24,8 @@ type
     Say: TProc<string>;
     SignatureHelp: TProc;
     UnitRelations: TProc;
-    Placeholders: TAtlasPlaceholdersProc;
+    /// <summary>Platzhalter-Modus nach „Überladung anlegen“ in der aktiven Ansicht der Datei.</summary>
+    Placeholders: TAtlasOverloadPlaceholdersProc;
   end;
 
   /// <summary>Client-Befehle der Code-Aktionen.</summary>
@@ -41,28 +42,25 @@ uses
   System.JSON,
   System.Generics.Collections,
   Vcl.Clipbrd,
-  ToolsAPI,
-  Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.ChangeSignature,
-  Atlas.IDE.Editor.MoveClass,
-  Atlas.IDE.Editor.ExtractInterface,
-  Atlas.IDE.Editor.ExtractSuperclass,
-  Atlas.IDE.Editor.MoveMember,
-  Atlas.IDE.Editor.PropertyFromAccessors,
-  Atlas.IDE.Editor.InlineAccessor,
-  Atlas.IDE.Editor.SafeDelete,
-  Atlas.IDE.Editor.InvertBoolean,
-  Atlas.IDE.Editor.DisableWarning,
-  Atlas.IDE.Editor.MissingUnit,
-  Atlas.IDE.Editor.PromoteVariable,
-  Atlas.IDE.Editor.AnonymousMethod,
-  Atlas.IDE.Editor.MethodKind,
-  Atlas.IDE.Editor.TypeAlias,
-  Atlas.IDE.Editor.EnumTables,
-  Atlas.IDE.Editor.Overloads,
+  Atlas.IDE.Editor.Refactoring.ChangeSignatureAction,
+  Atlas.IDE.Editor.Refactoring.MoveClassAction,
+  Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction,
+  Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction,
+  Atlas.IDE.Editor.Refactoring.MoveMemberAction,
+  Atlas.IDE.Editor.Refactoring.PropertyFromAccessorsAction,
+  Atlas.IDE.Editor.Refactoring.InlineAccessorAction,
+  Atlas.IDE.Editor.Refactoring.SafeDeleteAction,
+  Atlas.IDE.Editor.Refactoring.InvertBooleanAction,
+  Atlas.IDE.Editor.Refactoring.DisableWarningAction,
+  Atlas.IDE.Editor.Refactoring.MissingUnitAction,
+  Atlas.IDE.Editor.Refactoring.PromoteVariableAction,
+  Atlas.IDE.Editor.Refactoring.AnonymousMethodAction,
+  Atlas.IDE.Editor.Refactoring.MethodKindAction,
+  Atlas.IDE.Editor.Refactoring.TypeAliasAction,
+  Atlas.IDE.Editor.Refactoring.EnumTablesAction,
   Atlas.Plugin.Calls.Optional,
   Atlas.UI.Editor.Strings;
 
@@ -238,20 +236,9 @@ end;
 
 /// <summary>„Überladung anlegen“ (#674); danach der Platzhalter-Modus über die Composition.</summary>
 procedure RunOverloads(const AArgumentsJson: string; const AHost: TAtlasClientCommandHost);
-var
-  mPlaceholders: TAtlasPlaceholdersProc;
 begin
-  mPlaceholders := AHost.Placeholders;
   TAtlasIdeOverloads.Execute(AHost.Session(), AArgumentsJson,
-    TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits), AHost.Say,
-    procedure(const AView: IOTAEditView; const ABefore: string; AOffset: Integer;
-      const AExpansion: TAtlasSnippetExpansion)
-    begin
-      if Assigned(mPlaceholders) then
-      begin
-        mPlaceholders(AView, ABefore, AOffset, AExpansion);
-      end;
-    end);
+    TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits), AHost.Say, AHost.Placeholders);
 end;
 
 /// <summary>Umbaudialoge und Befehle mit Argumenten aus den Tabellen.</summary>

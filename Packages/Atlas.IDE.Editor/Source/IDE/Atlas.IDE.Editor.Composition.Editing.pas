@@ -24,7 +24,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.LineMove,
   Atlas.IDE.Editor.BlockComment,
   Atlas.IDE.Editor.StatementCompletion,
@@ -39,8 +39,8 @@ uses
   Atlas.IDE.Editor.SmartPaste,
   Atlas.IDE.Editor.Unwrap,
   Atlas.IDE.Editor.ExpressionType,
-  Atlas.IDE.Editor.MethodPlacement,
-  Atlas.IDE.Editor.RegionFolds,
+  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
+  Atlas.IDE.Editor.Folds.Composition,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.CodeInsight,
@@ -121,11 +121,12 @@ begin
   // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
   TAtlasIdeSmartIndent.Install(TAtlasIdeHost.RunningSession, TypingBusy);
   // Muster fortsetzen (#671): nach dem Kommentar, nie bei offener Vervollständigung.
-  TAtlasIdePatternContinuation.Install(TAtlasIdeHost.RunningSession, CompletionVisible);
+  TAtlasIdePatternContinuation.Install(TAtlasIdeHost.RunningSession, CompletionVisible,
+    PatternPreview);
   // Gelernte Vorschläge (#1890): nach dem Muster, nur wenn es nichts vorschlägt; nie neben Vervollständigung,
   // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
   TAtlasIdeLearnedSuggestions.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), LearnedGhostProvider);
-  TAtlasIdeGhostSuggestions.Install(TypingBusy, GhostStatus);
+  TAtlasIdeGhostSuggestions.Install(TypingBusy, GhostStatus, PatternPreview);
 end;
 
 /// <summary>Parameter-Hint an der Einfügemarke über die eigene Taste (#1007); startet den Server bei Bedarf,
@@ -165,7 +166,7 @@ begin
   // Methodenrümpfe in Deklarationsreihenfolge (#660): neue Rümpfe an ihre Stelle, Befehl mit Vorschau.
   TAtlasIdeMethodPlacement.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), UnopenedPolicy);
   // Regionen beim Öffnen auf- oder zuklappen (#1814).
-  TAtlasIdeRegionFolds.Install;
+  TAtlasFoldsComposition.Install;
   // Große Blöcke einklappen (#2795).
   TAtlasIdeBlockFolds.Install;
   // Tasten und Einträge im Hauptmenü der Editorbefehle (#2935).
@@ -181,7 +182,7 @@ begin
   TAtlasIdeExpressionType.Uninstall;
   TAtlasIdeMethodPlacement.Uninstall;
   TAtlasIdeBlockFolds.Uninstall;
-  TAtlasIdeRegionFolds.Uninstall;
+  TAtlasFoldsComposition.Uninstall;
   TAtlasIdeSmartPaste.Uninstall;
   TAtlasIdeWrapSelection.Uninstall;
   TAtlasIdeLinkedEditing.Uninstall;

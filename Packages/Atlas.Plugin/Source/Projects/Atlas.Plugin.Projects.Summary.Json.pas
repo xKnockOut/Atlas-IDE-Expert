@@ -10,7 +10,12 @@
 interface
 
 uses
-  System.JSON;
+  System.JSON,
+  Atlas.Plugin.Projects.Contract.Summary;
+
+const
+  /// <summary>Reihen mit einer Nachkommastelle in der Datei; die übrigen sind ganze Zahlen.</summary>
+  cSummaryTrendDecimals: array[TAtlasTrendSeries] of Boolean = (False, False, False, True, True);
 
 /// <summary>Unbekannte Felder aus AOriginal (darf nil sein) an ATarget anhängen.</summary>
 procedure KeepUnknown(ATarget, AOriginal: TJSONObject; const AKeys: array of string);
@@ -30,6 +35,9 @@ function SummaryNormalizedPath(const AProject: string): string;
 /// <summary>Kurzer, stabiler Dateiname zu einem Projektpfad: FNV-1a (64 Bit) über den normalisierten Pfad
 /// (SummaryNormalizedPath) als UTF-16, 16 Hex-Ziffern, klein.</summary>
 function SummaryKeyOf(const AProject: string): string;
+/// <summary>Liegt AFileName in AFolder oder darunter? Groß- und Kleinschreibung egal, „/“ wie „\“; False, wenn
+/// eins von beiden leer ist.</summary>
+function SummaryInFolder(const AFileName, AFolder: string): Boolean;
 
 implementation
 
@@ -152,5 +160,22 @@ begin
   Result := LowerCase(IntToHex(mHash, SizeOf(mHash) * 2));
 end;
 {$IFDEF ATLAS_HASH_UEBERLAUF}{$Q+}{$UNDEF ATLAS_HASH_UEBERLAUF}{$ENDIF}
+
+function SummaryInFolder(const AFileName, AFolder: string): Boolean;
+var
+  mFolder, mFileName: string;
+begin
+  mFolder := StringReplace(Trim(AFolder), '/', '\', [rfReplaceAll]);
+  mFileName := StringReplace(Trim(AFileName), '/', '\', [rfReplaceAll]);
+  if (mFolder = '') or (mFileName = '') then
+  begin
+    Exit(False);
+  end;
+  if mFolder[Length(mFolder)] <> '\' then
+  begin
+    mFolder := mFolder + '\';
+  end;
+  Result := SameText(Copy(mFileName, 1, Length(mFolder)), mFolder);
+end;
 
 end.

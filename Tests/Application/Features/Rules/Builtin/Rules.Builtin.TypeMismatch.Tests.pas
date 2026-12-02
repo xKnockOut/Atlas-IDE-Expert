@@ -459,7 +459,7 @@ const
     'procedure Frage(const AText: string; AAntwort: TProc<string>);'#10'begin'#10'end;'#10;
   cWie = ' passen nicht zur Methodenreferenz (Zahl, const/var/out oder Typ, wie E2010).';
 begin
-  // Fall aus Atlas.IDE.Tests.Composition: TFunc<T, R> erwartet den Parameter ohne const.
+  // Fall aus Atlas.IDE.Tests.Shell.Composition: TFunc<T, R> erwartet den Parameter ohne const.
   Assert.AreEqual('26: Inkompatible Typen: ''TFunc<string,TArray<string>>'' und ''Procedure''; die Parameter von ' +
     'LastFailed' + cWie, Messages(ReferenceFindings(cRoutinen, '  GTest := LastFailed;'#10)));
   // var statt Wertparameter, anderer Typ.

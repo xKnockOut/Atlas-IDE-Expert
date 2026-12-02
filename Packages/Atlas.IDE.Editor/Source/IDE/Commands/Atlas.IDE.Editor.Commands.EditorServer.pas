@@ -102,7 +102,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.CodeEdits.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
@@ -152,7 +152,7 @@ begin
   AEdit := Default(TLspWorkspaceEdit);
   if (AAnswer is TJSONObject) and AInfo.CanCreate then
   begin
-    AEdit := TLspWorkspaceEdit.FromJson(TJSONObject(AAnswer).GetValue('edit'));
+    AEdit := TLspWorkspaceEditReader.FromJson(TJSONObject(AAnswer).GetValue('edit'));
   end;
 end;
 

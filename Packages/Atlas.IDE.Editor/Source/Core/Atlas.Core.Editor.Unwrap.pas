@@ -320,7 +320,7 @@ class function TAtlasUnwrap.EditOf(const AEntry: TAtlasUnwrapEntry; const AFileN
 var
   mFileEdits: TLspFileEdits;
 begin
-  Result := TLspWorkspaceEdit.FromJson(nil);
+  Result := TLspWorkspaceEditReader.FromJson(nil);
   if not AEntry.Available then
   begin
     Exit;

@@ -89,7 +89,7 @@ type
     /// Empfänger, deren Typ nicht sicher oder nicht vollständig bekannt ist, bleiben still.</summary>
     [Test]
     procedure KnowsMembersAndUncertainReceivers;
-    /// <summary>#2309 (Atlas.IDE.Tests.Explorer, ResultsOfProject): Rümpfe anonymer Methoden werden geprüft;
+    /// <summary>#2309 (Atlas.IDE.Tests.Testing.ExplorerController, ResultsOfProject): Rümpfe anonymer Methoden werden geprüft;
     /// Parameter, lokale Variablen und Namen der umgebenden Routine sind dort bekannt.</summary>
     [Test]
     procedure ChecksAnonymousMethodBodies;
@@ -934,7 +934,7 @@ end;
 
 procedure TUnresolvedNamesTests.ParameterUsesNestedTypeOfMethodClass;
 begin
-  // Wie Atlas.IDE.Editor.GutterColumn: TAtlasIdeGutterColumn.TPanel neben Vcl.ExtCtrls.TPanel.
+  // Wie Atlas.IDE.Editor.Gutter.Hosting.Column: TAtlasIdeGutterColumn.TPanel neben Vcl.ExtCtrls.TPanel.
   FIndex.AddUnit(TIndexExtractor.ExtractText(
     'unit Fremd;'#10 +
     'interface'#10 +
@@ -970,7 +970,7 @@ end;
 
 procedure TUnresolvedNamesTests.FieldTypeUsesUsesOfItsSection;
 begin
-  // Wie Atlas.UI.Editor.MinimapLayers: FBitmap: TBitmap im interface-Teil mit Vcl.Graphics, Winapi.Windows (TBitmap =
+  // Wie Atlas.IDE.Editor.Overview.Hosting.MinimapLayers: FBitmap: TBitmap im interface-Teil mit Vcl.Graphics, Winapi.Windows (TBitmap =
   // tagBITMAP) nur im implementation-uses.
   FIndex.AddUnit(TIndexExtractor.ExtractText(
     'unit Grafik;'#10 +

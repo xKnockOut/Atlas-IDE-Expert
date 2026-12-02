@@ -21,8 +21,8 @@ interface
 uses
   System.SysUtils,
   Vcl.ExtCtrls,
-  Atlas.Core.Commands.Usage,
-  Atlas.Core.Commands.Tips;
+  Atlas.Plugin.Commands.Usage,
+  Atlas.Plugin.Commands.Tips;
 
 type
   TAtlasIdeCommandUsage = class

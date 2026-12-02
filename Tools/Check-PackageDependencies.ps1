@@ -365,7 +365,7 @@ $AllowedJsonLocal = @{
     'Atlas.Common.Architecture.Snapshot:ArrayOf'                 = 'Deklaration von TSnapshotReader.ArrayOf (Klasse im implementation-Teil)'
     'Atlas.Core.Tracker.Internals.GitHubJson:TAtlasGitHubJson.IntOf' = 'nur positive Zahlen (Issue-Nummern); leitet an TJsonRead.Int weiter'
     'Atlas.Core.Query.Model:StringOf'                             = 'jeder einfache Wert als Text, auch true/false und Zahlen'
-    'Atlas.Core.Editor.ClassExtraction:StringOf'                  = 'jeder Wert außer null als Text'
+    'Atlas.IDE.Editor.Refactoring.ClassExtraction:StringOf'                  = 'jeder Wert außer null als Text'
     'Lsp.Hotspots:IntegerOf'                         = 'prüft Parameter: falscher Typ ist ein Fehler, fehlender Wert die Vorgabe'
 }
 
@@ -454,7 +454,7 @@ $TokenAllowedLocal = @{
 # Die Liste soll nur schrumpfen.
 $AllowedJsonFormLocal = @{
     'Atlas.Core.Query.Model:StringOf'                                    = 'jeder einfache Wert als Text, auch true/false und Zahlen'
-    'Atlas.Core.Editor.ClassExtraction:StringOf'                         = 'jeder Wert außer null als Text'
+    'Atlas.IDE.Editor.Refactoring.ClassExtraction:StringOf'                         = 'jeder Wert außer null als Text'
     'Mcp.Server:TMcpArgs.OptionalString'                    = 'Argument eines MCP-Clients: jeder einfache Wert als Text, auch Wahrheitswerte'
     'Shell.Composition.Refactorings.Services:TShellRefactoringPart.Number' = 'Antwort des eigenen Servers: fehlender Wert ist ein Fehler (Ausnahme), keine Vorgabe'
     'Shell.Composition.Refactorings.Services:TShellRefactoringPart.Count'  = 'Antwort des eigenen Servers: fehlender Wert ist ein Fehler (Ausnahme), keine Vorgabe'
@@ -639,7 +639,7 @@ $PluginLock = @(
         Home    = 'TAtlasIdeFiles.ReadLines/LineReader() in Atlas.ToolsApi.Files.Service'
         Allowed = @{
             'Atlas.ToolsApi.Files.Service:TAtlasIdeFiles.ReadLines'       = 'die eine Fassung'
-            'Atlas.IDE.Welcome.Adapters.QuickActions:ReadLines'         = 'nur von der Platte (Projektdateien, nie ein offener Puffer)'
+            'Atlas.IDE.Welcome.Shell.QuickActions:ReadLines'         = 'nur von der Platte (Projektdateien, nie ein offener Puffer)'
         }
     }
 )
@@ -1769,7 +1769,7 @@ foreach ($lock in $PluginLock) {
 # (Atlas.ToolsApi.Editor.Snapshot). Erlaubte Units mit Grund. Die Liste soll nur schrumpfen.
 $WriterHome = 'Atlas.ToolsApi.Editor.Snapshot'
 $AllowedWriterLocal = @{
-    'Atlas.IDE.Completion.EditorCommit' = 'Änderungen der Vervollständigung kommen schon als Byte-Versatz'
+    'Atlas.IDE.Editor.Completion.Hosting.EditorCommit' = 'Änderungen der Vervollständigung kommen schon als Byte-Versatz'
 }
 $writerFound = @{}
 foreach ($file in Get-ChildItem -Path (Join-Path $Root 'Packages') -Recurse -File -Include '*.pas') {
