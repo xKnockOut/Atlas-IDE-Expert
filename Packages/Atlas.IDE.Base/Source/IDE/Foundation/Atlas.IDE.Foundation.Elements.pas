@@ -3,7 +3,7 @@
 // Gezeichnete Elemente im Editor (#628): Jeder Zeichner von Atlas meldet,
 // was er wo gezeichnet hat (Painted), und fragt vorher, ob das Element an
 // dieser Stelle ausgeblendet ist (Hidden, FileHidden). Grundlage für
-// „Ausblenden direkt am Element“ (Atlas.IDE.Editor.Hide).
+// „Ausblenden direkt am Element“ (Atlas.IDE.Editor.Hide.Hosting.Service).
 // - Treffer: je Datei und Zeile die Elemente mit Rechteck (Koordinaten des
 //   Editors), oberster Zeile der Ansicht und Zeilenhöhe. Jedes Zeichnen des
 //   Editors beginnt eine neue Runde (OnEditorBeginPaint); beim Zeichnen einer

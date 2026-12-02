@@ -72,7 +72,7 @@ uses
   System.Win.Registry,
   Winapi.Windows,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.Core.Versions.Project,
+  Atlas.Plugin.Projects.Version,
   Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Diagnostics.Guard,
