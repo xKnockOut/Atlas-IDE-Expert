@@ -1,0 +1,229 @@
+﻿unit Atlas.IDE.Tracker.Issues.Contract.IssueView;
+
+// Fenster „Atlas-Issue“ (#1264) als Ansicht: Schalter, Zustand und Ereignisse des Inhalts, die Ansicht
+// selbst (IAtlasIssueView) und das Dockfenster (IAtlasIssueWindow). Die IDE-Fassung liefert das Hosting, ohne
+// Fenster gibt es keine Ansicht.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
+  Atlas.IDE.Tracker.Issues.Contract.AiSummary,
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Development;
+
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Schalter des Frames (SetFlag).</summary>
+  TAtlasIssueFlag = (
+    /// <summary>„Beginnen“ möglich.</summary>
+    CanStart,
+    /// <summary>Der Tracker kann schreiben und issues.syncState ist an (#1266): Kommentarfeld und „Beenden …“.
+    /// </summary>
+    CanWrite,
+    /// <summary>Das gezeigte Issue ist das aktuelle: „Beenden …“ geht.</summary>
+    CanEnd,
+    /// <summary>Das gezeigte Issue steht in einem Prüfzustand (#2126): „Prüfen …“ zeigen.</summary>
+    CanReview,
+    /// <summary>„Anhängen …“ zeigen (issues.attach, #1276).</summary>
+    CanAttach,
+    /// <summary>issues.preview.checklists (#1273): Häkchen und Zurückschreiben; aus = Text wie geschrieben.</summary>
+    Checklists,
+    /// <summary>Keine Schreibrechte: Kästchen nur lesend mit Tooltip, kein „Punkt hinzufügen …“.</summary>
+    ChecklistReadOnly,
+    /// <summary>Zurückschreiben läuft (#1273): Zeile „Wird gespeichert …“, Klicks auf Kästchen ruhen.</summary>
+    ChecklistBusy,
+    /// <summary>Kommentar wird gesendet (#1266): Feld und Knopf gesperrt.</summary>
+    CommentSending,
+    /// <summary>Laden läuft (Leiste, „Aktualisieren“ wird „Abbrechen“); der bisherige Inhalt bleibt.</summary>
+    Loading,
+    /// <summary>Verknüpfungen als Baum statt Liste (issues.preview.links, #1279); gilt ab dem nächsten
+    /// ShowDetails.</summary>
+    LinksAsTree,
+    /// <summary>Der Tracker kann Unteraufgaben anlegen und verknüpfen: Knöpfe über dem Baum.</summary>
+    CanWriteLinks,
+    /// <summary>issues.preview.development: Reiter „Entwicklung“ zeigen.</summary>
+    Development,
+    /// <summary>Zusammenfassen mit KI möglich (#2462: issues.aiSummary und ein eingerichteter KI-Anbieter):
+    /// Eintrag im Kontextmenü.</summary>
+    CanSummarize,
+    /// <summary>Knopf „Zusammenfassen“ in der Werkzeugleiste (genug Kommentare, issues.aiSummary.minComments).
+    /// </summary>
+    SummaryButton);
+  /// <summary>Zustand der Zusammenfassung (#2462).</summary>
+  TAtlasIssueSummaryKind = (None, Running, Ready, Failed);
+{$SCOPEDENUMS OFF}
+
+  TAtlasIssueFlags = set of TAtlasIssueFlag;
+
+  /// <summary>Gezeigte Zusammenfassung (#2462) über der Beschreibung.</summary>
+  TAtlasIssueSummaryShown = record
+    Kind: TAtlasIssueSummaryKind;
+    /// <summary>Kennung des Issues, zu dem sie gehört; ein anderes Issue zeigt sie nicht.</summary>
+    Key: string;
+    Summary: TAtlasIssueSummary;
+    /// <summary>Units der Zusammenfassung, die es im Projekt gibt (Links in den Editor).</summary>
+    Units: TArray<TAtlasIssueSummaryUnit>;
+    /// <summary>Das Issue hat sich seit der Zusammenfassung geändert.</summary>
+    Stale: Boolean;
+    /// <summary>Running: Anbieter und Modell; Failed: der Grund.</summary>
+    Text: string;
+  end;
+
+  /// <summary>Zustand des Frames zwischen den Aufrufen.</summary>
+  TAtlasIssueViewState = record
+    Details: TAtlasTrackerDetails;
+    HasDetails: Boolean;
+    /// <summary>Jetzt (UTC) für relative Zeiten.</summary>
+    Now: TDateTime;
+    CommentsExpanded: Boolean;
+    CommentsOff: Boolean;
+    /// <summary>Anker einer Meldung (#1271): Zeit des ersten neuen Kommentars (UTC); 0 = oben.</summary>
+    Anchor: TDateTime;
+    /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
+    RevealTasks: Boolean;
+    /// <summary>Zusammenfassung (#2462); Kind None ohne.</summary>
+    Summary: TAtlasIssueSummaryShown;
+  end;
+
+  /// <summary>Wünsche des Frames an die IDE-Schicht; nil = nichts.</summary>
+  TAtlasIssueViewEvents = record
+    Back: TProc;
+    Forward: TProc;
+    Start: TProc;
+    /// <summary>„Beenden …“ (#1266) für das gezeigte, aktuelle Issue.</summary>
+    Finish: TProc;
+    /// <summary>„Prüfen …“ (#2126) für das gezeigte Issue.</summary>
+    Review: TProc;
+    /// <summary>Kommentar senden (#1266); Ergebnis über CommentDone.</summary>
+    Comment: TProc<string>;
+    Browse: TProc;
+    CopyKey: TProc;
+    /// <summary>„Anhängen …“ für das gezeigte Issue (#1276).</summary>
+    Attach: TProc;
+    Refresh: TProc;
+    Cancel: TProc;
+    Fix: TProc<TAtlasIssueFix>;
+    OpenLink: TProc<TAtlasTrackerLink>;
+    OpenAttachment: TProc<TAtlasTrackerAttachment>;
+    /// <summary>Link aus Beschreibung oder Kommentar bzw. Titel; die IDE-Schicht prüft und öffnet.</summary>
+    OpenUrl: TProc<string>;
+    /// <summary>Adressen der Bilder, die geladen werden sollen (nach ShowDetails).</summary>
+    Images: TProc<TArray<string>>;
+    /// <summary>Fenster geschlossen bzw. Frame freigegeben: laufendes Laden abbrechen.</summary>
+    Hidden: TProc;
+    /// <summary>Kästchen Nummer N (ab 0, TAtlasTrackerChecklist) der Beschreibung angeklickt (#1273); nach dem
+    /// Klick gemeldet.</summary>
+    ToggleTask: TProc<Integer>;
+    /// <summary>„Punkt hinzufügen …“ angeklickt (#1273); nach dem Klick gemeldet.</summary>
+    AddTask: TProc;
+    /// <summary>„Unteraufgabe anlegen …“ bzw. „Verknüpfen …“ (#1279); Dialog und Senden in der IDE-Schicht.
+    /// </summary>
+    CreateSubtask: TProc;
+    AddLink: TProc;
+    /// <summary>Reiter „Entwicklung“ wurde gewählt: suchen, wenn noch nicht geschehen.</summary>
+    DevelopmentShown: TProc;
+    /// <summary>„Zusammenfassen“ bzw. „Neu zusammenfassen“ (#2462); nach dem Klick gemeldet.</summary>
+    Summarize: TProc;
+    /// <summary>Unit aus der Zusammenfassung im Editor öffnen (Pfad).</summary>
+    OpenUnit: TProc<string>;
+  end;
+
+  /// <summary>Entscheidungen der Ansicht „Atlas-Issue“ (Root); die Steuerung setzt sie mit SetRules.</summary>
+  IAtlasIssueViewRules = interface
+    ['{946B8619-B5F0-41E9-833E-D994BF5BED7E}']
+    /// <summary>Plaketten über der Beschreibung (Zustand, Fälligkeit, …).</summary>
+    function Badges(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueBadge>;
+    /// <summary>Wie viele der ersten ACount Kommentare eingeklappt sind.</summary>
+    function CollapsedComments(ACount: Integer; AExpanded: Boolean): Integer;
+    /// <summary>Kommentar zum Anker (erster neuer, #1271); -1 ohne.</summary>
+    function CommentAt(const AComments: TArray<TAtlasTrackerComment>; AAnchor: TDateTime): Integer;
+    /// <summary>Kommentar AComment ist neu gegenüber dem Anker (mit Spielraum).</summary>
+    function IsNew(const AComment: TAtlasTrackerComment; AAnchor: TDateTime): Boolean;
+    /// <summary>Adresse eines Bilds im Text, aufgelöst gegen das Issue.</summary>
+    function ImageUrl(const ADetails: TAtlasTrackerDetails; const AUrl: string): string;
+    /// <summary>Markdown in Abschnitte (Text, Code, Bild) zerlegen.</summary>
+    function Segments(const AText: string; ATasks: TAtlasMarkdownTasks): TArray<TAtlasMarkdownSegment>;
+    /// <summary>Ziel eines Checklistenpunkts im Text: Nummer des Punkts; False für andere Ziele.</summary>
+    function TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
+    /// <summary>Fortschritt der Checklisten in AText.</summary>
+    function ChecklistProgress(const AText: string): TAtlasChecklistProgress;
+    /// <summary>Verknüpfungen nach Art gruppiert, in der Reihenfolge der Ansicht.</summary>
+    function LinkGroups(const ALinks: TArray<TAtlasTrackerLink>): TArray<TAtlasTrackerLinkGroup>;
+    /// <summary>Symbol der Zeile einer Verknüpfung.</summary>
+    function LinkMark(const ALink: TAtlasTrackerLink): TAtlasTrackerLinkMark;
+    /// <summary>Fortschritt der Unteraufgaben („2/5“).</summary>
+    function LinkProgressText(ADone, ATotal: Integer): string;
+    /// <summary>Zusammenfassung mit KI als Kommentartext.</summary>
+    function SummaryAsComment(const ASummary: TAtlasIssueSummary; const AHeads: TAtlasIssueSummaryHeads): string;
+    /// <summary>Entscheidungen des Kommentarfelds im Fenster.</summary>
+    function Comment: IAtlasCommentRules;
+  end;
+
+  /// <summary>Inhalt des Fensters „Atlas-Issue“.</summary>
+  IAtlasIssueView = interface
+    ['{AD7CEE61-E9F5-413D-821B-1C026EC28432}']
+    /// <summary>Hinweis „kein Issue“ statt Inhalt.</summary>
+    procedure ShowEmpty;
+    /// <summary>Issue zeigen; AStale: „Stand vom …“ ('' = aktuell); ACommentsOff: Kommentare nicht abgefragt.</summary>
+    procedure ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
+      ACommentsOff: Boolean);
+    /// <summary>Am Kommentar zu AAnchor (UTC) öffnen; 0 = oben.</summary>
+    procedure SetAnchor(AAnchor: TDateTime);
+    /// <summary>Meldung mit Knopf zum Beheben (None: ohne Knopf).</summary>
+    procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
+    procedure ShowNotice(const AText: string);
+    /// <summary>Geladenes Bild zu AUrl zeigen; False, wenn es nicht lesbar ist (bleibt ein Link).</summary>
+    function SetImage(const AUrl: string; const AData: TBytes): Boolean;
+    procedure SetHistory(ACanBack, ACanForward: Boolean);
+    procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
+    /// <summary>Kommentar gesendet: Feld leeren, sonst AError zeigen.</summary>
+    procedure CommentDone(const AError: string);
+    /// <summary>Kommentarfeld an AAssist binden (nil = schlichtes Feld); ein gebundenes Feld beginnt leer.</summary>
+    procedure BindComment(const AAssist: IAtlasCommentAssist);
+    procedure ReplaceDescription(const AText: string);
+    /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
+    procedure RevealChecklist;
+    procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
+    /// <summary>Entscheidungen der Ansicht; vor dem ersten ShowDetails.</summary>
+    procedure SetRules(const ARules: IAtlasIssueViewRules);
+    /// <summary>Text der Statuszeile ('' ohne).</summary>
+    function StatusText: string;
+    /// <summary>Reiter „Entwicklung“ ist gewählt.</summary>
+    function DevelopmentActive: Boolean;
+    procedure SelectTab(ADevelopment: Boolean);
+    /// <summary>Inhalt des Reiters „Entwicklung“.</summary>
+    function DevelopmentView: IAtlasIssueDevelopmentView;
+    function GetState: TAtlasIssueViewState;
+    function GetFlags: TAtlasIssueFlags;
+    function GetEvents: TAtlasIssueViewEvents;
+    procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
+    property State: TAtlasIssueViewState read GetState;
+    property Flags: TAtlasIssueFlags read GetFlags;
+    property Events: TAtlasIssueViewEvents read GetEvents write SetEvents;
+  end;
+
+  /// <summary>Dockfenster „Atlas-Issue“; sein Inhalt entsteht mit dem Fenster (auch beim Laden des Desktops).
+  /// </summary>
+  IAtlasIssueWindow = interface
+    ['{6086B664-275A-4321-9312-E8EC49AC6956}']
+    /// <summary>Fenster früh anmelden; AOnView bekommt jeden neu angelegten Inhalt (Farben und Schrift gesetzt).
+    /// Maustasten Zurück/Vor über dem Fenster rufen Events.Back bzw. Events.Forward.</summary>
+    procedure Prepare(const AOnView: TProc<IAtlasIssueView>);
+    /// <summary>Abmelden; danach kommt kein Inhalt mehr an.</summary>
+    procedure Release;
+    /// <summary>Fenster zeigen (legt es an); nil, wenn das nicht geht.</summary>
+    function Show: IAtlasIssueView;
+    /// <summary>Inhalt, falls das Fenster existiert; sonst nil.</summary>
+    function Existing: IAtlasIssueView;
+  end;
+
+implementation
+
+end.

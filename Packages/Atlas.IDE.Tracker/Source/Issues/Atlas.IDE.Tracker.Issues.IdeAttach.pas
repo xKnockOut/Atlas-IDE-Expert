@@ -1,0 +1,416 @@
+﻿unit Atlas.IDE.Tracker.Issues.IdeAttach;
+
+// „An Issue anhängen …“ (#1276) in der IDE: sammelt, was der Dialog anbieten
+// kann, zeigt den Dialog (IAtlasAttachDialogs) und sendet nach „Senden“ im Hintergrund.
+// - Quellen: Fenster des debuggten Prozesses (IOTAProcess.ProcessId), das
+//   Formular des aktiven Moduls im Designer (Bild über GetFormImage bzw.
+//   PaintTo), Logdateien aus issues.attach.logFiles ($(ProjectDir) aus dem
+//   Projekt des Debuggers, sonst dem aktiven), die Debug-Notiz (#582: Ort,
+//   Ausschnitt, Aufrufstapel, letzte Exception; nur bei angehaltenem
+//   Programm) und der Exception-Verlauf (#517, höchstens MaxExceptions);
+//   gesammelt vom Dialog (IAtlasAttachDialogs).
+// - Senden: TAtlasAttachSender.Send im Hintergrund-Thread mit TimeoutMs,
+//   Rückkehr über TAtlasMainThread; Stop bricht über IAtlasCiCancel ab.
+//   Eine Sendung zur Zeit.
+// - GitHub (kein Hochladen): Bilder untereinander in die Zwischenablage,
+//   Hinweis „In GitHub mit Strg+V einfügen“, dann öffnet der Browser die Seite
+//   des Issues (nur http/https ohne Benutzer).
+// - Temporäre Dateien unter %TEMP%\Atlas\attach\<Lauf>: gelöscht nach Senden
+//   oder Abbrechen; Reste abgestürzter Läufe räumt Start weg.
+// - Meldungen in die Meldungsansicht; das Protokoll bleibt anonym (Anbieter,
+//   Anzahl, Ergebnis, Fehlerart; nie Kennung, Adresse oder Inhalt).
+// Anbieter, Transport, Vorschläge und Projekt kommen über Hooks („Meine
+// Issues“ bzw. die Komposition).
+
+interface
+
+uses
+  System.SysUtils,
+  System.Classes,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Attach,
+  Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.Plugin.Diagnostics.WorkerSlot,
+  Atlas.Plugin.Notifications.MessageSink,
+  Atlas.IDE.Tracker.Issues.Contract.Attach;
+
+type
+  TAtlasIssueAttachHooks = record
+    Provider: TAtlasIssuePreviewProviderHook;
+    /// <summary>Transport mit dem Token aus dem Anmeldespeicher; nil ohne Token.</summary>
+    Transport: TAtlasIssuePreviewTransportHook;
+    /// <summary>Vorschläge „KEY Titel“ für den Dialog (etwa die Liste aus „Meine Issues“).</summary>
+    Issues: TFunc<TArray<string>>;
+    /// <summary>Aktives Projekt (.dproj) für $(ProjectDir); '' ohne.</summary>
+    Project: TFunc<string>;
+    /// <summary>Zeile in die Meldungsansicht.</summary>
+    Report: TProc<string>;
+  end;
+
+  TAtlasIdeIssueAttach = class(TInterfacedObject)
+  public const
+    /// <summary>Zeitgrenze für Hochladen und Kommentar zusammen.</summary>
+    cTimeoutMs = 60000;
+    /// <summary>Abstand der Bilder in der Zwischenablage (GitHub).</summary>
+    cImageGap = 16;
+  private
+    FHooks: TAtlasIssueAttachHooks;
+    FMessage: TAtlasMessageSink;
+    FStarted: Boolean;
+    FWorker: TAtlasWorkerSlot;
+    FCancel: IAtlasCiCancel;
+    FTemp: IAtlasAttachTemp;
+    procedure Send(const AProvider: IAtlasTrackerProvider; const ARequest: TAtlasAttachRequest);
+    procedure Sent(const AProvider: IAtlasTrackerProvider; const ARequest: TAtlasAttachRequest;
+      const AOutcome: TAtlasAttachOutcome);
+    procedure Fallback(const ARequest: TAtlasAttachRequest; const AOutcome: TAtlasAttachOutcome);
+    procedure DropTemp;
+    function ProjectFile: string;
+  public
+    constructor Create(const AHooks: TAtlasIssueAttachHooks);
+    destructor Destroy; override;
+    /// <summary>Reste früherer Läufe aufräumen.</summary>
+    procedure Start;
+    /// <summary>Sendung abbrechen, kurz warten, Dateien löschen; danach wirkungslos.</summary>
+    procedure Stop;
+    /// <summary>Dialog für ATarget zeigen, AKey vorgewählt ('' = keins); nach „Senden“ im Hintergrund senden.
+    /// </summary>
+    procedure Execute(const ATarget: TAtlasTrackerTarget; const AKey: string); overload;
+    /// <summary>Wie oben, mit weiteren Dateien, vorgewählt (etwa die eines Absturzfalls, #1355).</summary>
+    procedure Execute(const ATarget: TAtlasTrackerTarget; const AKey: string;
+      const AExtra: TArray<TAtlasAttachFile>); overload;
+    /// <summary>Läuft eine Sendung?</summary>
+    function Busy: Boolean;
+    /// <summary>issues.attach an?</summary>
+    class function Active: Boolean; static;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tracker.Issues.AttachPlan,
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Keys,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Files;
+
+{ TAtlasIdeIssueAttach }
+
+constructor TAtlasIdeIssueAttach.Create(const AHooks: TAtlasIssueAttachHooks);
+begin
+  inherited Create;
+  FHooks := AHooks;
+  FMessage := TAtlasMessageSink.Create(FHooks.Report);
+  FWorker := TAtlasWorkerSlot.Create(HInstance);
+end;
+
+destructor TAtlasIdeIssueAttach.Destroy;
+begin
+  FWorker.Free;
+  DropTemp;
+  inherited;
+end;
+
+procedure TAtlasIdeIssueAttach.Sent(const AProvider: IAtlasTrackerProvider; const ARequest: TAtlasAttachRequest;
+  const AOutcome: TAtlasAttachOutcome);
+begin
+  FCancel := nil;
+  FWorker.Prune;
+  // Die Dateien sind gesendet bzw. gescheitert: der Ordner des Laufs geht in jedem Fall.
+  DropTemp;
+  TAtlasGuard.Log(TAtlasAttachPlan.SentLog(AProvider.Name, Length(ARequest.Files), AOutcome.Succeeded,
+    AOutcome.Error));
+  case TAtlasAttachPlan.ReportOf(AOutcome.Succeeded, AOutcome.Error, AOutcome.Uploaded, AOutcome.Commented,
+    AOutcome.Fallback) of
+    TAtlasAttachReport.Silent:
+      ; // Abgebrochen: keine Meldung.
+    TAtlasAttachReport.CommentFailed:
+      FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachCommentFailed, [ARequest.Key,
+        TAtlasIssueMessages.FetchError(AOutcome.Error, ARequest.Key)]));
+    TAtlasAttachReport.Failed:
+      FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachFailed, [ARequest.Key,
+        TAtlasIssueMessages.FetchError(AOutcome.Error, ARequest.Key)]));
+    TAtlasAttachReport.Fallback:
+      Fallback(ARequest, AOutcome);
+    TAtlasAttachReport.DoneComment:
+      FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachDoneComment, [ARequest.Key,
+        AOutcome.Uploaded]));
+    TAtlasAttachReport.Done:
+      FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachDone, [ARequest.Key, AOutcome.Uploaded]));
+    TAtlasAttachReport.Commented:
+      FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachCommented, [ARequest.Key]));
+    TAtlasAttachReport.Nothing:
+      ; // Weder Dateien noch Kommentar: nichts zu melden.
+  end;
+end;
+
+procedure TAtlasIdeIssueAttach.Fallback(const ARequest: TAtlasAttachRequest; const AOutcome: TAtlasAttachOutcome);
+var
+  mCount: Integer;
+  mText: string;
+begin
+  if AOutcome.Commented then
+  begin
+    FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachCommented, [ARequest.Key]));
+  end;
+  if Length(AOutcome.Images) > 0 then
+  begin
+    mCount := TAtlasTrackerViews.Attach.CopyImages(AOutcome.Images, cImageGap);
+    // Erst der Hinweis, dann der Browser: Der Nutzer weiß, was er dort tun soll.
+    mText := TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachPasteHint, [mCount, ARequest.Key]);
+    FMessage.Say(mText);
+    TAtlasTrackerViews.Prompts.Inform(mText);
+  end;
+  TAtlasIssuePreview.Browse(AOutcome.Page);
+end;
+
+procedure TAtlasIdeIssueAttach.DropTemp;
+begin
+  if FTemp = nil then
+  begin
+    Exit;
+  end;
+  FTemp.Cleanup;
+  FTemp := nil;
+end;
+
+function TAtlasIdeIssueAttach.ProjectFile: string;
+begin
+  // Beim Debuggen das gestartete Projekt, sonst das aktive.
+  Result := TAtlasTrackerViews.Attach.LaunchProject;
+  if (Result = '') and Assigned(FHooks.Project) then
+  begin
+    Result := FHooks.Project();
+  end;
+end;
+
+procedure TAtlasIdeIssueAttach.Start;
+begin
+  if FStarted then
+  begin
+    Exit;
+  end;
+  FStarted := True;
+  try
+    TAtlasAttachTemp.PruneStale(TAtlasAttachTemp.DefaultRoot, Now, TAtlasAttachTemp.cStaleHours);
+  except
+    on E: Exception do
+      TAtlasGuard.Log('Anhängen: Aufräumen alter Läufe mit ' + E.ClassName + ' abgebrochen');
+  end;
+end;
+
+procedure TAtlasIdeIssueAttach.Stop;
+begin
+  if not FStarted then
+  begin
+    Exit;
+  end;
+  FStarted := False;
+  if FCancel <> nil then
+  begin
+    FCancel.Cancel;
+  end;
+  FWorker.Stop(TAtlasShutdown.cStopMs);
+  DropTemp;
+  FHooks := Default(TAtlasIssueAttachHooks);
+  FMessage.Clear;
+end;
+
+procedure TAtlasIdeIssueAttach.Execute(const ATarget: TAtlasTrackerTarget; const AKey: string);
+begin
+  Execute(ATarget, AKey, nil);
+end;
+
+function TAtlasIdeIssueAttach.Busy: Boolean;
+begin
+  Result := FWorker.Busy;
+end;
+
+class function TAtlasIdeIssueAttach.Active: Boolean;
+begin
+  Result := TAtlasSettings.Current.IssuesAttach;
+end;
+
+/// <summary>Kennung aus einer Eingabe für den Anbieter AProvider; eigene Routine (fängt nur den Namen).</summary>
+function KeyOfFor(const AProvider: string): TFunc<string, string>;
+begin
+  Result :=
+    function(AInput: string): string
+    begin
+      Result := TAtlasTrackerKeys.KeyOf(AProvider, AInput);
+    end;
+end;
+
+/// <summary>Ende einer Protokolldatei, höchstens TAtlasAttachLog.cMaxBytes.</summary>
+function ReadLogTail(const AFileName: string; ALines: Integer; out AText: string): Boolean;
+begin
+  Result := TAtlasAttachLog.ReadTail(AFileName, ALines, TAtlasAttachLog.cMaxBytes, AText);
+end;
+
+/// <summary>Datei mit dem zugeordneten Programm öffnen.</summary>
+procedure OpenAttachFile(AFileName: string);
+begin
+  TAtlasTrackerFiles.Shell.Open(AFileName);
+end;
+
+/// <summary>Was der Dialog anbietet: Tracker, Vorschläge, Kennung, Protokolle, Einstellungen und weitere Dateien.
+/// </summary>
+function AskOf(AOwner: TAtlasIdeIssueAttach; const AProvider: IAtlasTrackerProvider;
+  const ATarget: TAtlasTrackerTarget; const AKey: string; const AExtra: TArray<TAtlasAttachFile>): TAtlasAttachAsk;
+var
+  mAttach: IAtlasTrackerAttach;
+begin
+  Result := Default(TAtlasAttachAsk);
+  Result.Tracker := AProvider.Caption;
+  Result.CanUpload := Supports(AProvider, IAtlasTrackerAttach, mAttach) and mAttach.CanUpload;
+  if Assigned(AOwner.FHooks.Issues) then
+  begin
+    Result.Issues := AOwner.FHooks.Issues();
+  end;
+  Result.Key := AKey;
+  Result.KeyOf := KeyOfFor(ATarget.Provider);
+  Result.LogFiles := TAtlasAttachLog.Candidates(TAtlasSettings.Current.IssuesAttachLogFiles, AOwner.ProjectFile);
+  Result.LogLines := TAtlasAttachLog.cDefaultLines;
+  Result.ReadLog := ReadLogTail;
+  Result.MaxImageWidth := TAtlasSettings.Current.IssuesAttachMaxImageWidth;
+  Result.RaiseProgram := TAtlasSettings.Current.IssuesAttachRaiseProgram;
+  Result.Extra := AExtra;
+  Result.OpenFile := OpenAttachFile;
+  Result.Temp := AOwner.FTemp;
+end;
+
+procedure TAtlasIdeIssueAttach.Execute(const ATarget: TAtlasTrackerTarget; const AKey: string;
+  const AExtra: TArray<TAtlasAttachFile>);
+var
+  mTarget: TAtlasTrackerTarget;
+  mKey: string;
+  mExtra: TArray<TAtlasAttachFile>;
+begin
+  mTarget := ATarget;
+  mKey := AKey;
+  mExtra := AExtra;
+  TAtlasGuard.Run(TAtlasFeature.Tracker,
+    procedure
+    var
+      mProvider: IAtlasTrackerProvider;
+      mAnswer: TAtlasAttachAnswer;
+      mRequest: TAtlasAttachRequest;
+    begin
+      if not FStarted or not Active then
+      begin
+        Exit;
+      end;
+      if Busy then
+      begin
+        FMessage.Say(TAtlasAttachMessages.Text(TAtlasAttachMessageId.AttachBusy));
+        Exit;
+      end;
+      mProvider := nil;
+      if Assigned(FHooks.Provider) and (mTarget.Provider <> '') then
+      begin
+        mProvider := FHooks.Provider(mTarget.Provider);
+      end;
+      if (mProvider = nil) or (mTarget.Server = '') then
+      begin
+        FMessage.Say(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewNoTracker));
+        Exit;
+      end;
+      DropTemp;
+      FTemp := TAtlasAttachTemp.Create(TAtlasAttachTemp.DefaultRoot);
+      if TAtlasTrackerViews.Attach.Ask(AskOf(Self, mProvider, mTarget, mKey, mExtra), mAnswer) then
+      begin
+        mRequest := Default(TAtlasAttachRequest);
+        mRequest.Target := mTarget;
+        mRequest.Key := mAnswer.Key;
+        mRequest.Files := mAnswer.Files;
+        mRequest.Comment := mAnswer.Comment;
+        mRequest.WithComment := mAnswer.WithComment;
+        Send(mProvider, mRequest);
+      end
+      else
+      begin
+        DropTemp;
+      end;
+    end);
+end;
+
+/// <summary>Arbeit des Hintergrundthreads: hochladen und kommentieren; das Ergebnis geht über den Hauptthread an
+/// AOwner, solange AKeep ihn hält. Eigene Routine: Die anonyme Methode hält nur ihre Parameter.</summary>
+function SendWorker(AOwner: TAtlasIdeIssueAttach; const AKeep: IInterface; const AProvider: IAtlasTrackerProvider;
+  const ATransport: IAtlasCiTransport; const ARequest: TAtlasAttachRequest): TProc;
+var
+  mKeep: IInterface;
+  mTransport: IAtlasCiTransport;
+begin
+  mKeep := AKeep;
+  mTransport := ATransport;
+  Result :=
+    procedure
+    var
+      mResult: TAtlasAttachOutcome;
+    begin
+      mResult := Default(TAtlasAttachOutcome);
+      try
+        mResult := TAtlasAttachSender.Send(AProvider, mTransport, ARequest, TAtlasIdeIssueAttach.cTimeoutMs);
+      except
+        // Kein Dialog aus dem Hintergrund: als Netzfehler werten.
+        on E: Exception do
+        begin
+          mResult.Error := TAtlasCiFetchError.Network;
+          TAtlasGuard.Log('Anhängen: Senden mit ' + E.ClassName + ' abgebrochen');
+        end;
+      end;
+      mTransport := nil;
+      if TAtlasShutdown.Signalled then
+      begin
+        Exit;
+      end;
+      TAtlasMainThread.Queue(TAtlasFeature.Tracker,
+        procedure
+        begin
+          if (mKeep <> nil) and AOwner.FStarted then
+          begin
+            AOwner.Sent(AProvider, ARequest, mResult);
+          end;
+        end);
+    end;
+end;
+
+procedure TAtlasIdeIssueAttach.Send(const AProvider: IAtlasTrackerProvider; const ARequest: TAtlasAttachRequest);
+var
+  mTransport: IAtlasCiTransport;
+  mOutcome: TAtlasAttachOutcome;
+begin
+  if not TAtlasAttachPlan.HasWork(ARequest.Key, Length(ARequest.Files), ARequest.Comment) then
+  begin
+    DropTemp;
+    Exit;
+  end;
+  mTransport := nil;
+  if Assigned(FHooks.Transport) then
+  begin
+    mTransport := FHooks.Transport(AProvider, ARequest.Target);
+  end;
+  if mTransport = nil then
+  begin
+    mOutcome := Default(TAtlasAttachOutcome);
+    mOutcome.Error := TAtlasCiFetchError.Unauthorized;
+    Sent(AProvider, ARequest, mOutcome);
+    Exit;
+  end;
+  if not Supports(mTransport, IAtlasCiCancel, FCancel) then
+  begin
+    FCancel := nil;
+  end;
+  FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachSending, [ARequest.Key]));
+  FWorker.Start(TThread.CreateAnonymousThread(SendWorker(Self, Self, AProvider, mTransport, ARequest)));
+end;
+
+end.

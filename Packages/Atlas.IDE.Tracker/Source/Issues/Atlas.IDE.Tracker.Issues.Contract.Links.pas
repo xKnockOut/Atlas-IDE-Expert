@@ -1,0 +1,53 @@
+﻿unit Atlas.IDE.Tracker.Issues.Contract.Links;
+
+// Dialoge zu Verknüpfungen, Unteraufgaben und Sprint beim Beginnen (#1279, #2128) für die Steuerung, ohne VCL:
+// In der IDE liefert sie das Hosting (Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs), ohne Fenster sind sie still.
+
+interface
+
+uses
+  Atlas.IDE.Tracker.Issues.Contract;
+
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Rückfrage beim Beginnen mit offenen Blockern: abbrechen, trotzdem beginnen, Blocker ansehen.</summary>
+  TAtlasBlockedChoice = (Cancel, StartAnyway, ShowBlocker);
+  /// <summary>Antwort: abbrechen, ohne Sprint beginnen, aufnehmen und beginnen.</summary>
+  TAtlasSprintAnswer = (Cancel, Without, Add);
+{$SCOPEDENUMS OFF}
+
+  IAtlasLinkDialogs = interface
+    ['{5A9D3E71-2C84-4B6F-8E15-C07B4A2D9F36}']
+    /// <summary>„Unteraufgabe zu AParentKey anlegen“ modal; True mit Titel und Beschreibung.</summary>
+    function Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
+    /// <summary>„AKey verknüpfen“ modal; True mit Art und Kennung des anderen Issues.</summary>
+    function LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
+      out AOtherKey: string): Boolean;
+    /// <summary>Rückfrage zu offenen Blockern beim Beginnen; Cancel ohne Blocker.</summary>
+    function AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
+    /// <summary>In den laufenden Sprint ASprint aufnehmen? ADontAsk nur bei einer Antwort außer Cancel.</summary>
+    function AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
+      out ADontAsk: Boolean): TAtlasSprintAnswer;
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Symbol einer Zeile im Baum: Zustand unbekannt, offen, erledigt bzw. offen und blockiert das gezeigte
+  /// Issue.</summary>
+  TAtlasTrackerLinkMark = (Unknown, Open, Done, Blocking);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Eine Gruppe des Baums.</summary>
+  TAtlasTrackerLinkGroup = record
+    Kind: TAtlasTrackerLinkKind;
+    Links: TArray<TAtlasTrackerLink>;
+    /// <summary>Anfangs eingeklappt (Duplikate, „bezieht sich auf“, Erwähnungen, Pull Requests, sonstige).
+    /// </summary>
+    Collapsed: Boolean;
+    /// <summary>Erledigte bzw. alle Einträge der Gruppe (Fortschritt der Unteraufgaben).</summary>
+    Done: Integer;
+    Total: Integer;
+  end;
+
+implementation
+
+end.

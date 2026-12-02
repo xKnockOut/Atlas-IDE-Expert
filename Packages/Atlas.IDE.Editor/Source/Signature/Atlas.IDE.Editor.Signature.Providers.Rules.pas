@@ -1,0 +1,125 @@
+﻿unit Atlas.IDE.Editor.Signature.Providers.Rules;
+
+// Entscheidungen des Parameter-Hints für Editor und Hint (IAtlasSignatureRules, #3093): reicht an die Logik ohne
+// Fenster weiter (TAtlasCallScanner, TAtlasSignatureEditorPlan, TAtlasSignatureFormats, TAtlasSignatureController).
+// Die Komposition des Moduls legt sie an und gibt sie dem Editor; das Fenster kennt nur den Vertrag.
+
+interface
+
+uses
+  System.Classes,
+  Atlas.IDE.Editor.Signature.Contract;
+
+type
+  TAtlasSignatureRules = class(TInterfacedObject, IAtlasSignatureRules)
+  public
+    function Scan(const AText: string; ACaret: Integer): TAtlasCallSite;
+    function Key(AKey: Word; AShift: TShiftState; AActive: Boolean; ACount: Integer): TAtlasSignatureKey;
+    function Step(const ASite: TAtlasCallSite; AOpenParen: Integer): TAtlasSignatureStep;
+    function StillAtCall(const ASite: TAtlasCallSite; AOpenParen: Integer): Boolean;
+    function TakesOverload(const APreferredName, AName: string; AIndex, ACount: Integer): Boolean;
+    function Reopens(const ASite: TAtlasCallSite; const ADismissed: TAtlasSignatureDismissed;
+      const AFileName: string): Boolean;
+    function RemovedParen(const ALast: TAtlasSignatureLastLine; const AFileName: string; ALine: Integer;
+      const ALineText: string; AActive: Boolean): Boolean;
+    function FormatDue(var AState: TAtlasSignatureFormatState; const AText: string; ACaret: Integer): Boolean;
+    function ParenRun(const AText: string; ACaret, AOpenParen, ACharacter: Integer): string;
+    function ScrollShift(AOpenedTop, ANowTop, ARowHeight: Integer): Integer;
+    function FormatLine(const AFormat: TAtlasSignatureFormat; AArgument: Integer): TAtlasFormatLine;
+    function FormatMarks(const AFormat: TAtlasSignatureFormat): TArray<TAtlasFormatMark>;
+    function CountFits(const ASignature: TAtlasSignature; AParameter: Integer): Boolean;
+    function TooManyArguments(const AHelp: TAtlasSignatureHelp; AParameter: Integer): Boolean;
+    function NewController(const AView: IAtlasSignatureView): IAtlasSignatureController;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Editor.Signature.CallScanner,
+  Atlas.IDE.Editor.Signature.Controller,
+  Atlas.IDE.Editor.Signature.EditorPlan,
+  Atlas.IDE.Editor.Signature.Format;
+
+{ TAtlasSignatureRules }
+
+function TAtlasSignatureRules.Scan(const AText: string; ACaret: Integer): TAtlasCallSite;
+begin
+  Result := TAtlasCallScanner.Scan(AText, ACaret);
+end;
+
+function TAtlasSignatureRules.Key(AKey: Word; AShift: TShiftState; AActive: Boolean; ACount: Integer):
+  TAtlasSignatureKey;
+begin
+  Result := TAtlasSignatureEditorPlan.Key(AKey, AShift, AActive, ACount);
+end;
+
+function TAtlasSignatureRules.Step(const ASite: TAtlasCallSite; AOpenParen: Integer): TAtlasSignatureStep;
+begin
+  Result := TAtlasSignatureEditorPlan.Step(ASite, AOpenParen);
+end;
+
+function TAtlasSignatureRules.StillAtCall(const ASite: TAtlasCallSite; AOpenParen: Integer): Boolean;
+begin
+  Result := TAtlasSignatureEditorPlan.StillAtCall(ASite, AOpenParen);
+end;
+
+function TAtlasSignatureRules.TakesOverload(const APreferredName, AName: string; AIndex, ACount: Integer): Boolean;
+begin
+  Result := TAtlasSignatureEditorPlan.TakesOverload(APreferredName, AName, AIndex, ACount);
+end;
+
+function TAtlasSignatureRules.Reopens(const ASite: TAtlasCallSite; const ADismissed: TAtlasSignatureDismissed;
+  const AFileName: string): Boolean;
+begin
+  Result := TAtlasSignatureEditorPlan.Reopens(ASite, ADismissed, AFileName);
+end;
+
+function TAtlasSignatureRules.RemovedParen(const ALast: TAtlasSignatureLastLine; const AFileName: string;
+  ALine: Integer; const ALineText: string; AActive: Boolean): Boolean;
+begin
+  Result := TAtlasSignatureEditorPlan.RemovedParen(ALast, AFileName, ALine, ALineText, AActive);
+end;
+
+function TAtlasSignatureRules.FormatDue(var AState: TAtlasSignatureFormatState; const AText: string;
+  ACaret: Integer): Boolean;
+begin
+  Result := TAtlasSignatureEditorPlan.FormatDue(AState, AText, ACaret);
+end;
+
+function TAtlasSignatureRules.ParenRun(const AText: string; ACaret, AOpenParen, ACharacter: Integer): string;
+begin
+  Result := TAtlasSignatureEditorPlan.ParenRun(AText, ACaret, AOpenParen, ACharacter);
+end;
+
+function TAtlasSignatureRules.ScrollShift(AOpenedTop, ANowTop, ARowHeight: Integer): Integer;
+begin
+  Result := TAtlasSignatureEditorPlan.ScrollShift(AOpenedTop, ANowTop, ARowHeight);
+end;
+
+function TAtlasSignatureRules.FormatLine(const AFormat: TAtlasSignatureFormat; AArgument: Integer):
+  TAtlasFormatLine;
+begin
+  Result := TAtlasSignatureFormats.Line(AFormat, AArgument);
+end;
+
+function TAtlasSignatureRules.FormatMarks(const AFormat: TAtlasSignatureFormat): TArray<TAtlasFormatMark>;
+begin
+  Result := TAtlasSignatureFormats.Marks(AFormat);
+end;
+
+function TAtlasSignatureRules.CountFits(const ASignature: TAtlasSignature; AParameter: Integer): Boolean;
+begin
+  Result := TAtlasSignatureController.CountFits(ASignature, AParameter);
+end;
+
+function TAtlasSignatureRules.TooManyArguments(const AHelp: TAtlasSignatureHelp; AParameter: Integer): Boolean;
+begin
+  Result := TAtlasSignatureController.TooManyArguments(AHelp, AParameter);
+end;
+
+function TAtlasSignatureRules.NewController(const AView: IAtlasSignatureView): IAtlasSignatureController;
+begin
+  Result := TAtlasSignatureController.Create(AView);
+end;
+
+end.

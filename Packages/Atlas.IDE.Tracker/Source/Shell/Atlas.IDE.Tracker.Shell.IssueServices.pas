@@ -1,0 +1,94 @@
+﻿unit Atlas.IDE.Tracker.Shell.IssueServices;
+
+// Dienste der IDE für „Prüfen“ (#2126, Atlas.IDE.Tracker.Issues.IdeReview) und „Issue anlegen“ (#1268,
+// Atlas.IDE.Tracker.Issues.IdeNewIssue), Rolle Shell: Builds des Moduls Build-Pipeline über die Registry,
+// Befehle der Palette, aktives Projekt und tracker.templateFields der .atlas. Atlas.IDE.Tracker.Shell.Parts trägt
+// sie in TAtlasTrackerServices ein.
+
+interface
+
+uses
+  Atlas.IDE.Tracker.Issues.Contract.Services;
+
+type
+  TAtlasTrackerIssueServices = class
+  public
+    /// <summary>Felder für „Prüfen“ und „Issue anlegen“ in AServices setzen.</summary>
+    class procedure AddTo(var AServices: TAtlasTrackerServices); static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Commands.Contract,
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Foundation.BuildRequests,
+  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.ToolsApi.Files.Service;
+
+/// <summary>Builds des Moduls Build-Pipeline; nil, solange es fehlt oder nicht läuft.</summary>
+function BuildRequests: IAtlasBuildRequests;
+begin
+  TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBuildRequests, Result);
+end;
+
+/// <summary>Gibt es den Befehl AId in der Palette (Modul Tests geladen)?</summary>
+function HasCommand(AId: string): Boolean;
+var
+  mCommand: TAtlasCommand;
+begin
+  Result := False;
+  for mCommand in TAtlasIdeHost.PaletteCommands do
+  begin
+    if SameText(mCommand.Id, AId) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+procedure ExecuteCommand(AId: string);
+begin
+  TAtlasIdeHost.ExecuteCommand(AId);
+end;
+
+/// <summary>tracker.templateFields aus der .atlas von AProject als Zuordnung.</summary>
+function TeamTemplateFields(AProject: string): TAtlasIssueFormMappings;
+var
+  mFields: TArray<TAtlasTeamVariable>;
+  mIndex: Integer;
+begin
+  mFields := TAtlasIdeTeamFile.ForProject(AProject).Tracker.TemplateFields;
+  Result := nil;
+  SetLength(Result, Length(mFields));
+  for mIndex := 0 to High(mFields) do
+  begin
+    Result[mIndex] := TAtlasIssueFormMapping.Create(mFields[mIndex].Name, mFields[mIndex].Value);
+  end;
+end;
+
+{ TAtlasTrackerIssueServices }
+
+class procedure TAtlasTrackerIssueServices.AddTo(var AServices: TAtlasTrackerServices);
+begin
+  AServices.BuildRequests :=
+    function: IAtlasBuildRequests
+    begin
+      Result := BuildRequests;
+    end;
+  AServices.HasCommand := HasCommand;
+  AServices.ExecuteCommand := ExecuteCommand;
+  AServices.ActiveProjectFile :=
+    function: string
+    begin
+      Result := TAtlasIdeFiles.ActiveProjectFile;
+    end;
+  AServices.TeamTemplateFields := TeamTemplateFields;
+end;
+
+end.

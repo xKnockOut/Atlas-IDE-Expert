@@ -1,0 +1,129 @@
+﻿unit Atlas.IDE.Build.Adapters.Module;
+
+// Modulklasse der Build-Werkzeuge (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
+// (Atlas.IDE.Build.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle (Palette), Einträge im
+// Atlas-Menü, Einstellungen und Thema und für andere Module Startprofile und Projektaufgaben
+// (IAtlasBuildToolsSource). Was dahinter steht, reicht die Shell als TAtlasBuildModuleHooks herein
+// (Atlas.IDE.Build.Shell.Commands); die Modulklasse kennt nur die Verträge von Base.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.BuildTools;
+
+type
+  /// <summary>Namen der Startprofile von AProject und das aktive.</summary>
+  TAtlasBuildProfilesFunc = reference to function(const AProject: string; out AActive: string): TArray<string>;
+  /// <summary>AName in AProject starten; False mit Grund.</summary>
+  TAtlasBuildRunFunc = reference to function(const AProject, AName: string; out AReason: string): Boolean;
+
+  /// <summary>Was die Modulklasse von der Shell braucht.</summary>
+  TAtlasBuildModuleHooks = record
+    Info: TFunc<TAtlasModuleInfo>;
+    Commands: TFunc<TArray<TAtlasModuleCommand>>;
+    MenuEntries: TFunc<TArray<TAtlasMenuEntry>>;
+    ApplySettings: TProc;
+    ThemeChanged: TProc;
+    StartProfiles: TAtlasBuildProfilesFunc;
+    RunStartProfile: TAtlasBuildRunFunc;
+    TaskNames: TFunc<string, TArray<string>>;
+    RunTask: TAtlasBuildRunFunc;
+  end;
+
+  TAtlasBuildModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
+    IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasBuildToolsSource)
+  public const
+    cModuleId = 'atlas.build';
+    cSwitch = 'buildTools';
+  private
+    FActive: Boolean;
+    FHooks: TAtlasBuildModuleHooks;
+  public
+    constructor Create(const AHooks: TAtlasBuildModuleHooks);
+    function Info: TAtlasModuleInfo;
+    procedure Start;
+    procedure Stop;
+    function IsActive: Boolean;
+    function Commands: TArray<TAtlasModuleCommand>;
+    function MenuEntries: TArray<TAtlasMenuEntry>;
+    procedure ApplySettings;
+    procedure ThemeChanged;
+    function StartProfiles(const AProject: string; out AActive: string): TArray<string>;
+    function RunStartProfile(const AProject, AProfile: string; out AReason: string): Boolean;
+    function TaskNames(const AProject: string): TArray<string>;
+    function RunTask(const AProject, AName: string; out AReason: string): Boolean;
+  end;
+
+implementation
+
+{ TAtlasBuildModule }
+
+constructor TAtlasBuildModule.Create(const AHooks: TAtlasBuildModuleHooks);
+begin
+  inherited Create;
+  FHooks := AHooks;
+end;
+
+function TAtlasBuildModule.Info: TAtlasModuleInfo;
+begin
+  Result := FHooks.Info();
+end;
+
+procedure TAtlasBuildModule.Start;
+begin
+  FActive := True;
+end;
+
+procedure TAtlasBuildModule.Stop;
+begin
+  FActive := False;
+end;
+
+function TAtlasBuildModule.IsActive: Boolean;
+begin
+  Result := FActive;
+end;
+
+function TAtlasBuildModule.Commands: TArray<TAtlasModuleCommand>;
+begin
+  Result := FHooks.Commands();
+end;
+
+function TAtlasBuildModule.MenuEntries: TArray<TAtlasMenuEntry>;
+begin
+  Result := FHooks.MenuEntries();
+end;
+
+procedure TAtlasBuildModule.ApplySettings;
+begin
+  FHooks.ApplySettings();
+end;
+
+procedure TAtlasBuildModule.ThemeChanged;
+begin
+  FHooks.ThemeChanged();
+end;
+
+function TAtlasBuildModule.StartProfiles(const AProject: string; out AActive: string): TArray<string>;
+begin
+  Result := FHooks.StartProfiles(AProject, AActive);
+end;
+
+function TAtlasBuildModule.RunStartProfile(const AProject, AProfile: string; out AReason: string): Boolean;
+begin
+  Result := FHooks.RunStartProfile(AProject, AProfile, AReason);
+end;
+
+function TAtlasBuildModule.TaskNames(const AProject: string): TArray<string>;
+begin
+  Result := FHooks.TaskNames(AProject);
+end;
+
+function TAtlasBuildModule.RunTask(const AProject, AName: string; out AReason: string): Boolean;
+begin
+  Result := FHooks.RunTask(AProject, AName, AReason);
+end;
+
+end.

@@ -2,13 +2,13 @@
   "Packages/Atlas.IDE.Debugger/Source/Core/Atlas.Core.Debug.Visualizers.Format.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Designer/Source/Core/Atlas.Core.Designer.Magnifier.pas": {
+  "Packages/Atlas.IDE.Designer/Source/Forms/Atlas.IDE.Designer.Forms.Magnifier.pas": {
     "cl-red": 1
   },
   "Packages/Atlas.IDE.Rules/Source/RuleEditor/Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Tracker/Source/UI/Atlas.UI.Tracker.SettingsRows.pas": {
+  "Packages/Atlas.IDE.Tracker/Source/Shell/Atlas.IDE.Tracker.Shell.SettingsRows.pas": {
     "cl-red": 1
   },
   "Packages/Atlas.IDE.VersionControl/Source/Shell/Atlas.IDE.VersionControl.Shell.SettingsBranch.pas": {

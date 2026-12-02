@@ -119,7 +119,7 @@ const
     'gen eine Richtung aus \"directions\". Es zählt jeder uses-Eintrag, interface und implementation, auch auf Contract-Units. Standardmäßig aus; in atlas.json mit der Option \"prefixes\" einschalten. Best' +
     'ehende Zyklen stehen unter \"known\" als schrumpfende Liste: Ein Zyklus innerhalb eines Eintrags bleibt still. Tools/Check-PackageDependencies.ps1 prüft dasselbe und meldet zusätzlich Einträge, die ni' +
     'cht mehr stimmen. Testunits prüft die Regel nicht.",',
-    '      "bad": "unit Atlas.Core.Lsp.Session;\ninterface\nuses Atlas.Core.Hover.Contract; // Atlas.Core.Hover.View verwendet Atlas.Core.Lsp.Contract",',
+    '      "bad": "unit Atlas.Core.Lsp.Session;\ninterface\nuses Atlas.IDE.Editor.Hover.Contract; // Atlas.IDE.Editor.Hover.View verwendet Atlas.Core.Lsp.Contract",',
     '      "good": "unit Atlas.Core.Lsp.Session;\ninterface\nuses Atlas.Core.Lsp.Contract; // Hover meldet sich über einen Vertrag von Lsp an",',
     '      "options": [',
     '        {',

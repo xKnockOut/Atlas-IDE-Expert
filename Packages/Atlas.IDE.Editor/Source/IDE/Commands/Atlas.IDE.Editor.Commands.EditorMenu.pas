@@ -50,13 +50,10 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
-  Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.IDE.Editor.Folds.Texts,
-  Atlas.IDE.Editor.LearnedSuggestions,
-  Atlas.UI.Editor.LearnedSuggestions,
-  Atlas.IDE.EditorToolbar.Service,
+  Atlas.IDE.Editor.Typing.Texts,
   Atlas.IDE.Editor.Commands.EditorActions,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Settings.ContextMenuGroups,
@@ -108,7 +105,7 @@ end;
 /// <summary>„Gelernte Vorschläge anzeigen …“ (#1890) sichtbar mit suggestions.learned.</summary>
 function LearnedSuggestionsVisible: Boolean;
 begin
-  Result := TAtlasIdeLearnedSuggestions.Enabled;
+  Result := TAtlasEditorFeatureActions.Typing.IsLearnedEnabled;
 end;
 
 const
@@ -198,13 +195,13 @@ begin
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.CollapseCommand), nil,
     procedure
     begin
-      TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
     end, RegionFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.RegionFolds, 'Atlas.ExpandRegions',
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.ExpandCommand), nil,
     procedure
     begin
-      TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
     end, RegionFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.RegionFolds, 'Atlas.FoldBlock',
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldBlockCommand), nil,
@@ -225,10 +222,10 @@ begin
       TAtlasIdeBlockFolds.UnfoldAll;
     end, BlockFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.LearnedSuggestions, 'Atlas.LearnedSuggestions',
-    TAtlasLearnedTexts.Text(TAtlasLearnedText.Command), nil,
+    TAtlasTypingTexts.Text(TAtlasTypingText.LearnedCommand), nil,
     procedure
     begin
-      TAtlasIdeLearnedSuggestions.ShowPatterns;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.ShowLearned);
     end, LearnedSuggestionsVisible);
 end;
 
@@ -243,7 +240,7 @@ begin
     end,
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoInterface);
+      TAtlasGuard.Run(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarGotoInterface);
     end);
   AMenu.Add('Atlas.GotoImplementation', TAtlasStrings.Text(TAtlasTextId.GotoImplementationCommand),
     function: Integer
@@ -252,7 +249,7 @@ begin
     end,
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.EditorToolbar, TAtlasIdeEditorToolbar.GotoImplementation);
+      TAtlasGuard.Run(TAtlasFeature.EditorToolbar, TAtlasEditorFeatureActions.ToolbarGotoImplementation);
     end);
   AMenu.Add('-', nil, nil);
   AMenu.Add('Atlas.SwitchTestUnit', TAtlasStrings.Text(TAtlasTextId.EditorTestUnit),
