@@ -302,8 +302,8 @@ try {
         Add-Assigned 'Atlas.IDE.Base' 'IDE/CodeInsight' 'Atlas.IDE.CodeInsight.Composition.Probe' @()
         Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Internals.Probe' @()
         $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
-        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Core.*.Providers.*"',
-            ('"Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Core.*.Providers.*", ' +
+        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json"',
+            ('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json", ' +
             '"Atlas.IDE.CodeInsight.Composition.Probe -> Atlas.Core.*"')))
         $Base = 'Packages/Atlas.IDE.Base/Source/IDE/CodeInsight'
         Set-CopyText "$Base/Atlas.IDE.CodeInsight.Composition.Probe.pas" ("unit Atlas.IDE.CodeInsight.Composition.Probe;`r`n`r`n" +
@@ -312,9 +312,9 @@ try {
 
     Test-Fails 'Genehmigte Ausnahme deckt nichts mehr ab' 'deckt keinen uses-Eintrag mehr ab' {
         $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
-        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Core.*.Providers.*"',
-            ('"Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Core.*.Providers.*", ' +
-            '"Atlas.IDE.Base.Shell.Composition.HostAdapters -> Atlas.Core.Probe.Providers.*"')))
+        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json"',
+            ('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json", ' +
+            '"Atlas.Plugin.Lsp.Contract -> Atlas.Core.Probe.Providers.*"')))
     }
 
     # Ein Package, das noch Schichtnamen trägt: das erste in "layerPackages" außer Base.

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Adapters.CodeEdits;
+﻿unit Atlas.IDE.Base.Shell.Adapters.CodeEdits;
 
 // IAtlasCodeEdits (#2929) über TAtlasIdeWorkspaceEdit und TAtlasIdeRename (Abgleich der Puffer, Vorschau):
 // So übernehmen die Editor-Funktionen Änderungen des Servers, ohne Atlas.IDE.EditorServices.WorkspaceEdit einzubinden.
@@ -8,7 +8,6 @@ interface
 
 uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Foundation.CodeEdits;
 
@@ -18,13 +17,15 @@ type
     function Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
       const AAction: string): TAtlasWorkspaceEditResult;
     function CurrentText(const AFileName: string): string;
-    procedure SyncOpenBuffers(ASession: TLspSession);
+    procedure SyncOpenBuffers;
     function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;
   end;
 
 implementation
 
 uses
+  Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Foundation.Host,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.EditorServices.Rename;
 
@@ -41,9 +42,15 @@ begin
   Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
 end;
 
-procedure TAtlasIdeCodeEdits.SyncOpenBuffers(ASession: TLspSession);
+procedure TAtlasIdeCodeEdits.SyncOpenBuffers;
+var
+  mSession: TLspSession;
 begin
-  TAtlasIdeRename.SyncOpenBuffers(ASession);
+  mSession := TAtlasIdeHost.ActiveSession;
+  if mSession <> nil then
+  begin
+    TAtlasIdeRename.SyncOpenBuffers(mSession);
+  end;
 end;
 
 function TAtlasIdeCodeEdits.Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;

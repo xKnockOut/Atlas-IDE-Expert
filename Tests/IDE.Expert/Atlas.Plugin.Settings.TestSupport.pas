@@ -1,6 +1,6 @@
 ﻿unit Atlas.Plugin.Settings.TestSupport;
 
-// Gemeinsame Hilfen der Einstellungs-Tests (Atlas.Core.Settings.*.Tests).
+// Gemeinsame Hilfen der Einstellungs-Tests (Atlas.Plugin.Settings.*.Tests).
 
 interface
 

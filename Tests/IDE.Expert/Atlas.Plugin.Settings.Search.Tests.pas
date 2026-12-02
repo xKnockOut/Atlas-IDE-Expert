@@ -104,7 +104,7 @@ uses
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Search,
-  Atlas.IDE.CodeInsight.Adapters.SettingsPalette,
+  Atlas.IDE.Base.Shell.Adapters.SettingsPalette,
   Atlas.Plugin.Commands.Contract;
 
 { TAtlasSettingsSearchTests }

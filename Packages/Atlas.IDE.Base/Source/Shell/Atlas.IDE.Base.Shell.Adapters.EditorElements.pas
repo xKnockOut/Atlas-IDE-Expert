@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.CodeInsight.Adapters.EditorElements;
+﻿unit Atlas.IDE.Base.Shell.Adapters.EditorElements;
 
 // IAtlasEditorElements (#2929) über TAtlasIdeElements: So melden die Editor-Funktionen gezeichnete Elemente und
 // fragen nach ausgeblendeten, ohne Atlas.IDE.Foundation.Elements einzubinden. Erzeugt nur die Kompositionswurzel
