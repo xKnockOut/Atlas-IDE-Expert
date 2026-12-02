@@ -1075,6 +1075,7 @@ Atlas.Plugin.Editor.Settings.Tests
 Atlas.Plugin.Settings.Access.Tests
 Atlas.Plugin.Settings.Contract.Tests
 Atlas.Plugin.Editor.Contract.Anchors.Tests
+Atlas.Plugin.Editor.Contract.Pairs.Tests
 Atlas.Plugin.Lsp.Contract.WorkspaceEdits.Tests
 Atlas.Plugin.Outline.Contract.Tests
 Atlas.Plugin.Lsp.Contract.AccessChains.Tests
