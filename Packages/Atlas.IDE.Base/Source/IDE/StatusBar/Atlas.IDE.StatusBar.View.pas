@@ -14,7 +14,7 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.Core.Settings.Plugin,
   Atlas.Core.StatusBar.Content,
   Atlas.UI.StatusBar.Bar,

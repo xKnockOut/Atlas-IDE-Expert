@@ -79,8 +79,7 @@
         "Atlas.IDE"
       ],
       "layerPackages": [
-        "Atlas.IDE.Base",
-        "Atlas.IDE.Analysis"
+        "Atlas.IDE.Base"
       ],
       "frameworks": [
         "Vcl",
@@ -170,8 +169,7 @@
         "Atlas.IDE"
       ],
       "layerPackages": [
-        "Atlas.IDE.Base",
-        "Atlas.IDE.Analysis"
+        "Atlas.IDE.Base"
       ],
       "frameworks": [
         "Vcl",

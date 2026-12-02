@@ -20,7 +20,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.SymbolPath.Model;
+  Atlas.Plugin.SymbolPath.Model;
 
 type
   TAtlasSymbolPathOpen = reference to procedure(const AFileName: string; ALine, ACharacter: Integer);

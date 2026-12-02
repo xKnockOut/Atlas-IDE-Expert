@@ -27,7 +27,7 @@ uses
   Atlas.Core.Problems.Findings,
   Atlas.Plugin.Settings.ProblemsUpdate,
   Atlas.Plugin.Outline.Model,
-  Atlas.Core.EditorServices.Metrics;
+  Atlas.Plugin.Metrics.Values;
 
 type
   TAtlasStatusCounts = array[TAtlasFindingKind] of Integer;

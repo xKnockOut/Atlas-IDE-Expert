@@ -31,7 +31,7 @@ uses
   System.JSON,
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.Plugin.Outline.Model,
   Atlas.Core.EditorServices.CrumbCard,
   Atlas.Core.Outline.TestSupport;
@@ -125,7 +125,8 @@ var
   mCard: TAtlasCrumbCard;
 begin
   mNodes := Nodes;
-  mCard := TAtlasCrumbCards.Build(mNodes, Lines, TOutlineTest.NodeAt(mNodes, 'Speichern', 4), False, Default(TAtlasFileMetrics));
+  mCard := TAtlasCrumbCards.Build(mNodes, Lines, TOutlineTest.NodeAt(mNodes, 'Speichern', 4), False,
+    Default(TAtlasFileMetrics));
   Assert.IsFalse(mCard.Available);
   Assert.AreNotEqual('', mCard.Title);
   Assert.AreEqual(0, Integer(Length(mCard.Rows)));

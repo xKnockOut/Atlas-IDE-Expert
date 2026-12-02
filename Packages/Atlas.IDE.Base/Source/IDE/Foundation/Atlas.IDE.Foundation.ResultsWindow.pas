@@ -20,7 +20,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Results.Model,
   Atlas.Core.Undo.Contract,
-  Atlas.Core.SymbolPath.Model,
+  Atlas.Plugin.SymbolPath.Model,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.UI.Results.View,

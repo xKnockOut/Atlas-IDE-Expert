@@ -194,7 +194,9 @@ try {
     Test-Passes 'Unveränderter Stand' {}
 
     Test-Passes 'Modul verwendet Base und einen Vertrag aus Base' {
-        Add-Assigned 'Atlas.IDE.Analysis' 'IDE' 'Atlas.IDE.Analysis.Probe' @('Atlas.Plugin.Projects.VersionControl', 'Atlas.IDE.Base.Foundation.Rules')
+        # Analysis ist nach Host-Rollen umgestellt: Die Shell-Unit braucht keine Zeile der Zuordnung.
+        Add-UnitIn 'Packages/Atlas.IDE.Analysis/Source' 'Shell' 'Atlas.IDE.Analysis.Shell.Probe' @(
+            'Atlas.Plugin.Projects.VersionControl', 'Atlas.IDE.Base.Foundation.Rules')
     }
 
     Test-Fails 'Base verwendet ein Modul' 'Base verwendet kein Modul (Atlas.IDE.Tracker)' {
@@ -354,9 +356,13 @@ try {
     }
 
     # Ein Modul aus "layerPackages" hat Schichtnamen; die Rollenmatrix liest sie als Base, die Modulgrenze fängt es.
-    Test-Fails 'Umgestelltes Modul verwendet ein Modul mit Schichtnamen' 'uses Atlas.Core.Analysis.MetricsLens – Modulgrenze' {
+    # Die Unit kommt aus dem Package, das noch Schichtnamen trägt, damit der Fall Umstellungen anderer Module übersteht.
+    $LayeredUnit = @(Get-ChildItem -Path (Join-Path $CopyRoot "Packages/$Layered/Source") -Recurse -File -Filter '*.pas' |
+        Where-Object { $_.BaseName -like 'Atlas.Core.*' -or $_.BaseName -like 'Atlas.UI.*' } |
+        Sort-Object BaseName | ForEach-Object { $_.BaseName })[0]
+    Test-Fails 'Umgestelltes Modul verwendet ein Modul mit Schichtnamen' "uses $LayeredUnit – Modulgrenze" {
         Switch-Package 'Atlas.IDE.Help'
-        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.Core.Analysis.MetricsLens')
+        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @($LayeredUnit)
     }
 
     Test-Fails 'Zeile der Zuordnung für eine Unit mit Package im Namen' 'Atlas.IDE.Help.Topics.Links trägt sein Package im Namen' {

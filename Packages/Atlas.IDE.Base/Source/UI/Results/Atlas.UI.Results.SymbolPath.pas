@@ -10,7 +10,7 @@ uses
   Vcl.StdCtrls,
   Vcl.Forms,
   Vcl.ExtCtrls,
-  Atlas.Core.SymbolPath.Model,
+  Atlas.Plugin.SymbolPath.Model,
   Atlas.UI.SymbolPath.Chain,
   Atlas.UI.Results.View;
 

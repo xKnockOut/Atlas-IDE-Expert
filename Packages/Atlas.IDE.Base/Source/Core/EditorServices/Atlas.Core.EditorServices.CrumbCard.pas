@@ -17,7 +17,7 @@
 interface
 
 uses
-  Atlas.Core.EditorServices.Metrics,
+  Atlas.Plugin.Metrics.Values,
   Atlas.Plugin.Outline.Model;
 
 type
