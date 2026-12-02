@@ -182,7 +182,7 @@ type
     /// MaxTestsAffectedDepth.</summary>
     TestsAffectedDepth: Integer;
     /// <summary>Vor jedem git commit die betroffenen Tests anbieten (#1353): Atlas legt dafür einen
-    /// pre-commit-Hook an (Atlas.Core.Tests.AffectedHook).</summary>
+    /// pre-commit-Hook an (Atlas.IDE.Tests.Testing.AffectedHook).</summary>
     TestsAffectedBeforeCommit: Boolean;
     /// <summary>Veraltete Testergebnisse (#1770, tests.stale): Wurde der Rumpf eines Tests seit dem Lauf geändert
     /// (ohne Leerraum und Kommentare), zeigt die Code Lens den alten Stand grau „(veraltet)“ und die Zählung nimmt ihn
