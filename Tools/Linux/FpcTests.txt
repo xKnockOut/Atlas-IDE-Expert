@@ -874,7 +874,6 @@ Atlas.Core.Hover.Layout.Painter.Tests
 Atlas.Core.Hover.Layout.Members.Tests
 Atlas.Core.Hover.Layout.DebugTree.Tests
 Atlas.Core.Settings.Tests
-Atlas.Core.Ci.Providers.Credentials.Tests
 Atlas.IDE.Tests.Testing.Stale.Tests
 Atlas.IDE.Tests.Testing.OnSave.Tests
 Atlas.IDE.Tests.Testing.Leaks.Tests
