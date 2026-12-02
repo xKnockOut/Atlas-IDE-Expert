@@ -30,6 +30,8 @@ type
     [Test]
     procedure NoteLogicGivesEmptyData;
     [Test]
+    procedure AccessViolationLogicReadsMessage;
+    [Test]
     procedure ReleaseClearsSlots;
   end;
 
@@ -42,6 +44,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.OpenedFiles,
   Atlas.IDE.Debugger.Debug.Contract.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.Note,
+  Atlas.Plugin.Lsp.Contract.AccessChains,
+  Atlas.IDE.Debugger.Debug.Contract.AccessViolation,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Composition;
 
@@ -130,6 +134,27 @@ begin
   Assert.AreEqual(0, Integer(Length(mData.Frames)));
 end;
 
+procedure TAtlasDebugCompositionSessionTests.AccessViolationLogicReadsMessage;
+var
+  mMessage: TAtlasAvMessage;
+  mChains: TAtlasAvChains;
+  mAnalysis: IAtlasAvAnalysis;
+  mRequest: TAtlasAvRequest;
+begin
+  mMessage := TAtlasDebugAccessViolationSlot.Get.ParseMessage('EAccessViolation',
+    'Zugriffsverletzung bei Adresse 00451234 in Modul ''Kasse.exe''. Lesen von Adresse 0000001C');
+  Assert.IsTrue(mMessage.IsAccessViolation);
+  Assert.IsTrue(mMessage.Address = $1C);
+  Assert.AreEqual('$0000001C', TAtlasDebugAccessViolationSlot.Get.HexText(mMessage.Address));
+  Assert.IsTrue(TAtlasDebugAccessViolationSlot.Get.IsFreedPattern($80808080, 4));
+  mChains := Default(TAtlasAvChains);
+  Assert.IsTrue(TAtlasDebugAccessViolationSlot.Get.StopFailure(mChains) <> TAtlasAvFailure.None);
+  mAnalysis := TAtlasDebugAccessViolationSlot.Get.NewAnalysis(mChains, mMessage, 4, False);
+  Assert.IsFalse(mAnalysis.Next(mRequest));
+  Assert.IsTrue(mAnalysis.Done);
+  Assert.AreEqual(0, Integer(Length(mAnalysis.Checks)));
+end;
+
 procedure TAtlasDebugCompositionSessionTests.ReleaseClearsSlots;
 begin
   ReleaseDebugLogic;
@@ -142,6 +167,7 @@ begin
   Assert.IsFalse(TAtlasDebugNoteSlot.Assigned);
   Assert.IsFalse(TAtlasDebugExceptionsSlot.Assigned);
   Assert.IsFalse(TAtlasDebugThreadsSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugAccessViolationSlot.Assigned);
 end;
 
 initialization

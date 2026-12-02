@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Plugin.Lsp.AccessChains,
-  Atlas.IDE.Debugger.Debug.AccessViolation,
+  Atlas.IDE.Debugger.Debug.Contract.AccessViolation,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -130,7 +130,7 @@ type
     FWorkers: TAtlasWorkerSlot;
     /// <summary>Eigene Auswertungen im angehaltenen Thread (BeginInternal/EndInternal darin).</summary>
     FEvaluator: TAtlasIdeDebugThreadValues;
-    FAnalysis: TAtlasAvAnalysis;
+    FAnalysis: IAtlasAvAnalysis;
     FProgress: TProgress;
     FDeferred: TDeferred;
     FFacts: TStopFacts;
@@ -181,6 +181,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.Text.LogMarks;
 
 { TAtlasIdeDebugAccessViolation.TListener }
@@ -246,7 +247,7 @@ begin
   end;
   FreeAndNil(FWorkers);
   FreeAndNil(FEvaluator);
-  FreeAndNil(FAnalysis);
+  FAnalysis := nil;
   FFacts.Lines := nil;
   FHooks.Message := nil;
   FHooks.Session := nil;
@@ -268,7 +269,7 @@ begin
     FEvaluator.Cancel;
   end;
   FDeferred.Active := False;
-  FreeAndNil(FAnalysis);
+  FAnalysis := nil;
   FProgress.Phase := TPhase.Idle;
   FOutcome.Explanation := Default(TAtlasDebugBannerExplanation);
   FOutcome.Culprit := Default(TAtlasAvLink);
@@ -312,8 +313,8 @@ procedure TAtlasIdeDebugAccessViolation.CheckWait;
 begin
   // Weitergelaufen, neuer Halt, Sitzung zu oder zu lange gewartet: nichts. Erst wenn kein Dialog mehr offen ist
   // (zwei ruhige Takte); solange könnte der Benutzer noch fortsetzen.
-  case TAtlasAvStop.WaitStep(StillStopped, TThread.GetTickCount64 - FProgress.Since, cShowWaitMs,
-    Application.ModalLevel > 0, FProgress.Quiet) of
+  case TAtlasDebugAccessViolationSlot.Get.StopWaitStep(StillStopped, TThread.GetTickCount64 - FProgress.Since,
+    cShowWaitMs, Application.ModalLevel > 0, FProgress.Quiet) of
     TAtlasAvWaitStep.Drop:
       begin
         Drop;
@@ -373,7 +374,7 @@ begin
     Drop;
     Exit;
   end;
-  case TAtlasAvStop.Failure(AChains) of
+  case TAtlasDebugAccessViolationSlot.Get.StopFailure(AChains) of
     TAtlasAvFailure.NoServer:
       begin
         Publish(TAtlasAvTexts.Failed(TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvNoServer),
@@ -388,7 +389,7 @@ begin
       end;
     TAtlasAvFailure.None: ;
   end;
-  FAnalysis := TAtlasAvAnalysis.Create(AChains, FFacts.Access, FFacts.PointerSize,
+  FAnalysis := TAtlasDebugAccessViolationSlot.Get.NewAnalysis(AChains, FFacts.Access, FFacts.PointerSize,
     TAtlasSettings.Current.DebugExplainAccessViolationAllowCalls);
   FProgress.Phase := TPhase.Evaluate;
   FTimer.Interval := cTickMs;
@@ -532,7 +533,8 @@ begin
     Exit;
   end;
   FFacts.ExceptionStop := AStop;
-  FFacts.Access := TAtlasAvMessage.Parse(AStop.Exception.ExceptionClass, AStop.Exception.Message);
+  FFacts.Access := TAtlasDebugAccessViolationSlot.Get.ParseMessage(AStop.Exception.ExceptionClass,
+    AStop.Exception.Message);
   if not FFacts.Access.IsAccessViolation then
   begin
     Exit;
@@ -543,7 +545,7 @@ begin
   end;
   // Der Debugger wertet im obersten Rahmen aus: Nur wenn der eigener Code mit Quelltext ist, passt die Zeile.
   // Sonst nennt Atlas nur das Modul der Fehleradresse (#1820), falls bekannt.
-  FFacts.ModuleOnly := TAtlasAvStop.ModuleOnly(AStop.Frames);
+  FFacts.ModuleOnly := TAtlasDebugAccessViolationSlot.Get.StopModuleOnly(AStop.Frames);
   if FFacts.ModuleOnly and not FFacts.Note.Known then
   begin
     TAtlasGuard.Log('Zugriffsverletzung erklären: Halt nicht in eigenem Code mit Quelltext; nur die Meldung');
@@ -591,7 +593,7 @@ begin
   FOutcome.Culprit := mVerdict.Culprit;
   FOutcome.HasCulprit := mVerdict.HasCulprit;
   // Unterstreichen: das schuldige Glied in seiner ersten Zeile.
-  if TAtlasAvStop.Underline(mVerdict, FFacts.Lines, mRange) then
+  if TAtlasDebugAccessViolationSlot.Get.StopUnderline(mVerdict, FFacts.Lines, mRange) then
   begin
     FUnderline.Show(FFacts.FileName, mRange.Line, mRange.StartCharacter, mRange.EndCharacter,
       FFacts.Lines[mRange.Line]);
@@ -728,12 +730,12 @@ end;
 
 function TAtlasIdeDebugAccessViolation.TStopFacts.Place: string;
 begin
-  Result := TAtlasAvStop.Place(FileName, Line);
+  Result := TAtlasDebugAccessViolationSlot.Get.StopPlace(FileName, Line);
 end;
 
 function TAtlasIdeDebugAccessViolation.TStopFacts.Header: string;
 begin
-  Result := TAtlasAvStop.Header(ExceptionStop.Exception, Place);
+  Result := TAtlasDebugAccessViolationSlot.Get.StopHeader(ExceptionStop.Exception, Place);
 end;
 
 class function

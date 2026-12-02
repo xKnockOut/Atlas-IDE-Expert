@@ -24,66 +24,29 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.AccessChains,
   Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasAvOperation = (Unknown, Read, Write, Execute);
-  TAtlasAvCheckState = (Pending, Ok, NilValue, Freed, Invalid, OutOfRange, NotEvaluated, NotReached, Failed);
-  TAtlasAvVerdictKind = (None, NilLink, Freed, FreedMemory, Invalid, OutOfRange, Ambiguous);
-  TAtlasAvPurpose = (Value, PlainValue, Length, Index, Header, Offset);
-  {$SCOPEDENUMS OFF}
+  TAtlasAvOperation = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvOperation;
+  TAtlasAvCheckState = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvCheckState;
+  TAtlasAvVerdictKind = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvVerdictKind;
+  TAtlasAvPurpose = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvPurpose;
+  TAtlasAvMessage = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvMessage;
+  TAtlasAvCheck = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvCheck;
+  TAtlasAvRequest = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvRequest;
+  TAtlasAvVerdict = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvVerdict;
 
-  TAtlasAvMessage = record
-    IsAccessViolation: Boolean;
-    AddressKnown: Boolean;
-    Operation: TAtlasAvOperation;
-    /// <summary>Adresse, auf die zugegriffen wurde.</summary>
-    Address: UInt64;
+  TAtlasAvMessageHelper = record helper for TAtlasAvMessage
     /// <summary>Klasse EAccessViolation oder EExternalException bzw. ein Meldungstext einer Zugriffsverletzung.
     /// </summary>
     class function Parse(const AClassName, AMessage: string): TAtlasAvMessage; static;
   end;
 
-  TAtlasAvCheck = record
-    Chain: Integer;
-    Link: Integer;
-    Expression: string;
-    State: TAtlasAvCheckState;
-    /// <summary>Gelesener Wert ($1C, Länge 5 / Index 7) für die Liste.</summary>
-    Value: string;
-  end;
-
-  TAtlasAvRequest = record
-    Expression: string;
-    Purpose: TAtlasAvPurpose;
-    /// <summary>Darf die Auswertung etwas aufrufen (allowCalls)?</summary>
-    SideEffects: Boolean;
-  end;
-
-  TAtlasAvVerdict = record
-    Kind: TAtlasAvVerdictKind;
-    HasCulprit: Boolean;
-    Culprit: TAtlasAvLink;
-    /// <summary>Wert des Glieds (bei Invalid und Freed) bzw. die Adresse bei FreedMemory.</summary>
-    Value: UInt64;
-    /// <summary>Feld am Versatz der Adresse; '' ohne.</summary>
-    Field: string;
-    FieldOffset: Integer;
-    /// <summary>Versatz vom Debugger bestätigt; sonst geschätzt.</summary>
-    FieldExact: Boolean;
-    /// <summary>Adresse 0 bei einer Klasse oder einem Interface: Zugriff auf die VMT.</summary>
-    VmtAccess: Boolean;
-    Index: Int64;
-    Length: Int64;
-    /// <summary>Anzahl gefundener Ursachen (bei Ambiguous mehr als eine oder keine).</summary>
-    Causes: Integer;
-  end;
-
-  TAtlasAvAnalysis = class
+  TAtlasAvAnalysis = class(TInterfacedObject, IAtlasAvAnalysis)
   public const
     /// <summary>Darunter zeigt ein Zeiger ins Leere (erste Seite des Adressraums).</summary>
-    cNearNil = $10000;
+    cNearNil = cAtlasAvNearNil;
     cMaxOffsetChecks = 32;
   private type
     {$SCOPEDENUMS ON}
@@ -148,6 +111,10 @@ type
     function Verdict: TAtlasAvVerdict;
     /// <summary>Glied zur Prüfung ACheck (Index in Checks).</summary>
     function LinkOf(ACheck: Integer): TAtlasAvLink;
+    function GetChecks: TArray<TAtlasAvCheck>;
+    function GetChains: TAtlasAvChains;
+    function GetAllowCalls: Boolean;
+    function GetAccessMessage: TAtlasAvMessage;
     property Checks: TArray<TAtlasAvCheck> read FChecks;
     property Chains: TAtlasAvChains read FChains;
     property AllowCalls: Boolean read FAllowCalls;
@@ -167,20 +134,9 @@ type
     class function HexText(AValue: UInt64): string; static;
   end;
 
-  {$SCOPEDENUMS ON}
-  /// <summary>Warten auf den Dialog der IDE: verwerfen, weiter warten, erklären.</summary>
-  TAtlasAvWaitStep = (Drop, Wait, Go);
-
-  /// <summary>Zerlegung ohne Ergebnis: Server antwortet nicht bzw. keine Ketten in der Zeile.</summary>
-  TAtlasAvFailure = (None, NoServer, NoChains);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Unterstrichener Bereich: Zeile (0-basiert) und Zeichen von bis.</summary>
-  TAtlasAvUnderlineRange = record
-    Line: Integer;
-    StartCharacter: Integer;
-    EndCharacter: Integer;
-  end;
+  TAtlasAvWaitStep = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvWaitStep;
+  TAtlasAvFailure = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvFailure;
+  TAtlasAvUnderlineRange = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvUnderlineRange;
 
   TAtlasAvStop = class
   public
@@ -267,9 +223,9 @@ begin
   Result := mDigits > 0;
 end;
 
-{ TAtlasAvMessage }
+{ TAtlasAvMessageHelper }
 
-class function TAtlasAvMessage.Parse(const AClassName, AMessage: string): TAtlasAvMessage;
+class function TAtlasAvMessageHelper.Parse(const AClassName, AMessage: string): TAtlasAvMessage;
 const
   // Wörter vor der Zieladresse, deutsch und englisch; die Adresse des Codes steht davor ("bei Adresse").
   cOperations: array[0..5] of string = ('lesen von adresse', 'schreiben von adresse', 'ausführung von adresse',
@@ -920,6 +876,26 @@ end;
 function TAtlasAvAnalysis.LinkOf(ACheck: Integer): TAtlasAvLink;
 begin
   Result := FChains.Chains[FChecks[ACheck].Chain].Links[FChecks[ACheck].Link];
+end;
+
+function TAtlasAvAnalysis.GetChecks: TArray<TAtlasAvCheck>;
+begin
+  Result := FChecks;
+end;
+
+function TAtlasAvAnalysis.GetChains: TAtlasAvChains;
+begin
+  Result := FChains;
+end;
+
+function TAtlasAvAnalysis.GetAllowCalls: Boolean;
+begin
+  Result := FAllowCalls;
+end;
+
+function TAtlasAvAnalysis.GetAccessMessage: TAtlasAvMessage;
+begin
+  Result := FMessage;
 end;
 
 { TAtlasAvStop }

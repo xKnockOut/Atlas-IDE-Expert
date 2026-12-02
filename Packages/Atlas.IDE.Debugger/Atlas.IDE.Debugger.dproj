@@ -122,6 +122,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.AssistantControl.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.Elapsed.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.AccessViolation.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.EventLog.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.Exceptions.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.Modules.pas"/>
@@ -135,6 +136,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.AssistantControl.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Elapsed.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.AccessViolation.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.EventLog.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ExceptionBar.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ExceptionRules.pas"/>

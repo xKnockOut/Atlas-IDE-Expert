@@ -11,7 +11,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.Modules,
-  Atlas.IDE.Debugger.Debug.AccessViolation,
+  Atlas.IDE.Debugger.Debug.Contract.AccessViolation,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
@@ -26,10 +26,10 @@ type
     /// <summary>Ergebnis der fertigen Analyse. ACanWhere: Knopf „Wo wird X zugewiesen?“ (navigation.dataFlow),
     /// ACanEvaluate: Knopf „Ausdruck auswerten“ (debug.evaluateWindow). AHeader: Meldung und Ort für den
     /// kopierten Text.</summary>
-    class function FromAnalysis(AAnalysis: TAtlasAvAnalysis; ACanWhere, ACanEvaluate: Boolean;
+    class function FromAnalysis(AAnalysis: IAtlasAvAnalysis; ACanWhere, ACanEvaluate: Boolean;
       const AHeader: string): TAtlasDebugBannerExplanation; static;
     /// <summary>Eine Zeile der geprüften Glieder.</summary>
-    class function CheckLine(AAnalysis: TAtlasAvAnalysis; AIndex: Integer): TAtlasDebugBannerLine; static;
+    class function CheckLine(AAnalysis: IAtlasAvAnalysis; AIndex: Integer): TAtlasDebugBannerLine; static;
     /// <summary>Zeilen für die Meldungen: erste mit Ort und Ergebnis, dann die Glieder eingerückt.</summary>
     class function MessageLines(const AExplanation: TAtlasDebugBannerExplanation;
       const APlace: string): TArray<string>; static;
@@ -54,7 +54,8 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 const
   // Zeigergröße unter Win64: deren Musterliste enthält auch die von Win32.
@@ -80,7 +81,7 @@ begin
       TAtlasAvTexts.OffsetText(AVerdict.FieldOffset)]);
   end
   else if AMessage.AddressKnown and (AMessage.Address > 0) and
-    (AMessage.Address < TAtlasAvAnalysis.cNearNil) then
+    (AMessage.Address < cAtlasAvNearNil) then
   begin
     Result := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvOffset,
       [TAtlasAvTexts.OffsetText(Integer(AMessage.Address))]);
@@ -102,10 +103,10 @@ begin
       begin
         Result := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvFreed,
           [AVerdict.Culprit.Expression]);
-        if TAtlasAvValues.IsFreedPattern(AVerdict.Value, APointerSize) then
+        if TAtlasDebugAccessViolationSlot.Get.IsFreedPattern(AVerdict.Value, APointerSize) then
         begin
           ADetail := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvFreedPattern,
-            [TAtlasAvValues.HexText(AVerdict.Value)]);
+            [TAtlasDebugAccessViolationSlot.Get.HexText(AVerdict.Value)]);
         end
         else
         begin
@@ -116,12 +117,12 @@ begin
       begin
         Result := TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvFreedMemory);
         ADetail := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvFreedMemoryDetail,
-          [TAtlasAvValues.HexText(AVerdict.Value)]);
+          [TAtlasDebugAccessViolationSlot.Get.HexText(AVerdict.Value)]);
       end;
     TAtlasAvVerdictKind.Invalid:
       Result := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvInvalid,
         [AVerdict.Culprit.Expression,
-        TAtlasAvValues.HexText(AVerdict.Value)]);
+        TAtlasDebugAccessViolationSlot.Get.HexText(AVerdict.Value)]);
     TAtlasAvVerdictKind.OutOfRange:
       Result := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvOutOfRange,
         [AVerdict.Culprit.IndexText, AVerdict.Index,
@@ -188,7 +189,7 @@ begin
   Result.CopyText := CopyTextOf(Result, AHeader);
 end;
 
-class function TAtlasAvTexts.FromAnalysis(AAnalysis: TAtlasAvAnalysis; ACanWhere, ACanEvaluate: Boolean;
+class function TAtlasAvTexts.FromAnalysis(AAnalysis: IAtlasAvAnalysis; ACanWhere, ACanEvaluate: Boolean;
   const AHeader: string): TAtlasDebugBannerExplanation;
 var
   mVerdict: TAtlasAvVerdict;
@@ -246,7 +247,7 @@ begin
   Result.CopyText := CopyTextOf(Result, AHeader);
 end;
 
-class function TAtlasAvTexts.CheckLine(AAnalysis: TAtlasAvAnalysis; AIndex: Integer): TAtlasDebugBannerLine;
+class function TAtlasAvTexts.CheckLine(AAnalysis: IAtlasAvAnalysis; AIndex: Integer): TAtlasDebugBannerLine;
 var
   mCheck: TAtlasAvCheck;
   mValue: string;

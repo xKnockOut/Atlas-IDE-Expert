@@ -27,7 +27,8 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.WhyHere,
   Atlas.IDE.Debugger.Debug.Composition.AssistantControl,
   Atlas.IDE.Debugger.Debug.Composition.OpenedFiles,
-  Atlas.IDE.Debugger.Debug.Composition.EventLog;
+  Atlas.IDE.Debugger.Debug.Composition.EventLog,
+  Atlas.IDE.Debugger.Debug.Composition.AccessViolation;
 
 procedure UseStopsLogic;
 begin
@@ -46,10 +47,12 @@ begin
   UseAssistantControlLogic;
   UseOpenedFilesLogic;
   UseEventLogLogic;
+  UseAccessViolationLogic;
 end;
 
 procedure ReleaseStopsLogic;
 begin
+  ReleaseAccessViolationLogic;
   ReleaseEventLogLogic;
   ReleaseOpenedFilesLogic;
   ReleaseAssistantControlLogic;
