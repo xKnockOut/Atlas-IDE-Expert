@@ -166,6 +166,36 @@ type
     function Succeeded: Boolean;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>#3410: Was eine weitere Arbeitskopie (issues.projects[].paths ab dem zweiten Eintrag) bei „Beginnen“
+  /// bekam.</summary>
+  TAtlasIssueFollowNotice = (
+    /// <summary>Branch dort angelegt.</summary>
+    Created,
+    /// <summary>Auf den vorhandenen Branch umgeschaltet.</summary>
+    Switched,
+    /// <summary>SVN „frisch auschecken“: in einen eigenen Ordner ausgecheckt (Started.CheckoutFolder).</summary>
+    CheckedOut,
+    /// <summary>SVN „nichts“, den Branch gab es schon: nichts geändert.</summary>
+    Kept,
+    /// <summary>Andere Versionsverwaltung als die Haupt-Arbeitskopie: übersprungen.</summary>
+    OtherKind,
+    /// <summary>Lokale Änderungen, und der Branch käme an Ort und Stelle: übersprungen.</summary>
+    Changes,
+    /// <summary>Im Ordner ist keine Arbeitskopie.</summary>
+    NoWorkingCopy,
+    /// <summary>Die Versionsverwaltung meldete einen Fehler (Started.Reason).</summary>
+    Failed);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>#3410: Ergebnis einer weiteren Arbeitskopie nach „Beginnen“.</summary>
+  TAtlasIssueFollowResult = record
+    Folder: string;
+    Notice: TAtlasIssueFollowNotice;
+    /// <summary>Ergebnis wie bei der Haupt-Arbeitskopie; bei OtherKind, Changes und NoWorkingCopy leer.</summary>
+    Started: TAtlasIssueStartResult;
+  end;
+
   TAtlasMyIssues = class
   private
     /// <summary>Gemeinsamer Teil von Execute; AUseRequest False: Vorgabe aus TAtlasVcsBranchPlan.</summary>
@@ -236,6 +266,19 @@ type
     /// <summary>„Weiterarbeiten“ (#2127): APlan auf den gemerkten Branch ABranch statt des Musters umstellen;
     /// nur bei Branch-Modus und gültigem Namen, sonst unverändert.</summary>
     class procedure ResumeOn(var APlan: TAtlasIssueStartPlan; const ABranch: string); static;
+    /// <summary>#3410: Weitere Arbeitskopien mitverzweigen, wenn die Haupt-Arbeitskopie nach AMain auf dem Branch
+    /// steht (angelegt oder umgeschaltet, nicht im neuen worktree) und APlan einen Branch will.</summary>
+    class function Follows(const AMain: TAtlasIssueStartResult; const APlan: TAtlasIssueStartPlan): Boolean; static;
+    /// <summary>#3410: Plan für eine weitere Arbeitskopie der Art AKind: derselbe Branch ABranch wie in der
+    /// Haupt-Arbeitskopie, Basen ohne den Hauptbranch des Projekts (issues.branchBase gilt weiter), SVN-Ort und
+    /// -Ordner nach der eigenen Arbeitskopie ({projekt} = deren Ordner).</summary>
+    class function PlanFollow(AKind: TAtlasVcsKind; const AOptions: TAtlasIssuesOptions;
+      const AIssue: TAtlasTrackerIssue; const ABranch: string): TAtlasIssueStartPlan; static;
+    /// <summary>#3410: Weitere Arbeitskopie AVcs im Ordner AFolder mitverzweigen (aus einem Hintergrund-Thread):
+    /// andere Art als AMainKind und lokale Änderungen vor einem Wechsel an Ort und Stelle (Git, SVN „umschalten“)
+    /// überspringen, sonst wie Execute ohne Dialog. AVcs nil = keine Arbeitskopie.</summary>
+    class function Follow(const AVcs: IAtlasVersionControl; const AFolder: string; AMainKind: TAtlasVcsKind;
+      const APlan: TAtlasIssueStartPlan): TAtlasIssueFollowResult; static;
     /// <summary>„Beginnen“ ausführen (aus einem Hintergrund-Thread): vorhandenen Branch auschecken, sonst mit
     /// der Vorgabe aus TAtlasVcsBranchPlan anlegen (erster vorhandener Kandidat aus APlan.Bases) und auschecken;
     /// Remember ändert nichts. Git liefert zusätzlich die Ordner für Hook und Präfix-Datei. AVcs nil = nur
@@ -907,6 +950,91 @@ begin
   end;
   APlan.Branch := Trim(ABranch);
   APlan.Message := TAtlasVcsBranchPlan.SvnMessage(APlan.Svn, APlan.Branch);
+end;
+
+class function TAtlasMyIssues.Follows(const AMain: TAtlasIssueStartResult; const APlan: TAtlasIssueStartPlan): Boolean;
+begin
+  Result := (APlan.Mode = TAtlasIssueStart.Branch) and (AMain.Folder = '') and
+    ((AMain.Outcome = TAtlasIssueStartOutcome.Started) or (AMain.Outcome = TAtlasIssueStartOutcome.Switched));
+end;
+
+class function TAtlasMyIssues.PlanFollow(AKind: TAtlasVcsKind; const AOptions: TAtlasIssuesOptions;
+  const AIssue: TAtlasTrackerIssue; const ABranch: string): TAtlasIssueStartPlan;
+var
+  mOptions: TAtlasIssuesOptions;
+begin
+  mOptions := AOptions;
+  mOptions.Start := TAtlasIssueStart.Branch;
+  mOptions.MainBranch := '';
+  mOptions.Svn.Project := '';
+  Result := PlanStart(AKind, mOptions, AIssue);
+  ResumeOn(Result, ABranch);
+end;
+
+/// <summary>Der Branch käme an Ort und Stelle (Git, SVN „umschalten“): dann stören lokale Änderungen.</summary>
+function InPlace(AKind: TAtlasVcsKind; const ASvn: TAtlasVcsSvnBranchOptions): Boolean;
+begin
+  Result := (AKind = TAtlasVcsKind.Git) or (ASvn.After = TAtlasVcsSvnAfter.Switch);
+end;
+
+/// <summary>Hinweis zum Ergebnis von Execute in einer weiteren Arbeitskopie.</summary>
+function FollowNoticeOf(const AStarted: TAtlasIssueStartResult): TAtlasIssueFollowNotice;
+begin
+  case AStarted.Outcome of
+    TAtlasIssueStartOutcome.Started:
+      Result := TAtlasIssueFollowNotice.Created;
+    TAtlasIssueStartOutcome.Switched:
+      Result := TAtlasIssueFollowNotice.Switched;
+    TAtlasIssueStartOutcome.Remembered:
+      Result := TAtlasIssueFollowNotice.Kept;
+  else
+    Result := TAtlasIssueFollowNotice.Failed;
+  end;
+  if AStarted.Succeeded and (AStarted.CheckoutFolder <> '') then
+  begin
+    Result := TAtlasIssueFollowNotice.CheckedOut;
+  end;
+end;
+
+class function TAtlasMyIssues.Follow(const AVcs: IAtlasVersionControl; const AFolder: string;
+  AMainKind: TAtlasVcsKind; const APlan: TAtlasIssueStartPlan): TAtlasIssueFollowResult;
+var
+  mItems: TArray<TAtlasVcsChange>;
+  mRead: TAtlasVcsOutcome;
+begin
+  Result := Default(TAtlasIssueFollowResult);
+  Result.Folder := AFolder;
+  Result.Started := Default(TAtlasIssueStartResult);
+  Result.Started.Reason := TAtlasVcsOutcome.Ok;
+  Result.Notice := TAtlasIssueFollowNotice.NoWorkingCopy;
+  if (AVcs = nil) or (AVcs.Kind = TAtlasVcsKind.None) then
+  begin
+    Exit;
+  end;
+  Result.Notice := TAtlasIssueFollowNotice.OtherKind;
+  if AVcs.Kind <> AMainKind then
+  begin
+    Exit;
+  end;
+  if InPlace(AVcs.Kind, APlan.Svn) then
+  begin
+    mRead := AVcs.Changes(mItems);
+    if mRead <> TAtlasVcsOutcome.Ok then
+    begin
+      Result.Notice := TAtlasIssueFollowNotice.Failed;
+      Result.Started.Outcome := TAtlasIssueStartOutcome.Failed;
+      Result.Started.Branch := APlan.Branch;
+      Result.Started.Reason := mRead;
+      Exit;
+    end;
+    Result.Notice := TAtlasIssueFollowNotice.Changes;
+    if TAtlasVcsBranchPlan.LocalChanges(mItems) > 0 then
+    begin
+      Exit;
+    end;
+  end;
+  Result.Started := Execute(AVcs, APlan);
+  Result.Notice := FollowNoticeOf(Result.Started);
 end;
 
 class function TAtlasMyIssues.Execute(const AVcs: IAtlasVersionControl;

@@ -1,0 +1,48 @@
+﻿unit Atlas.IDE.Editor.Shell.SettingsSection;
+
+// Abschnitt „Editor“ des Moduls Editor im Optionsdialog: Mausrad und Rückgängig (#3412) mit Umschalt+Mausrad
+// waagerecht (editor.shiftWheelHScroll), Markierung wächst beim Mausrad (editor.selectWhileWheel) und Strg+Z nur für
+// Textänderungen (editor.undoSingleStep).
+
+interface
+
+uses
+  Atlas.UI.Settings.Section;
+
+type
+  TAtlasEditorSettingsSection = class(TAtlasSettingsSection)
+  public const
+    cOwnerId = 'atlas.editor';
+    cAreaId = 'Editor';
+  protected
+    procedure BuildRows; override;
+  public
+    function OwnerId: string; override;
+    function AreaId: string; override;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Editor.Shell.Texts;
+
+{ TAtlasEditorSettingsSection }
+
+procedure TAtlasEditorSettingsSection.BuildRows;
+begin
+  Switch('editor.shiftWheelHScroll', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsShiftWheelHScroll));
+  Switch('editor.selectWhileWheel', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsSelectWhileWheel));
+  Switch('editor.undoSingleStep', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsUndoSingleStep));
+end;
+
+function TAtlasEditorSettingsSection.OwnerId: string;
+begin
+  Result := cOwnerId;
+end;
+
+function TAtlasEditorSettingsSection.AreaId: string;
+begin
+  Result := cAreaId;
+end;
+
+end.
