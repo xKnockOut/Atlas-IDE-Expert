@@ -21,6 +21,9 @@ type
     procedure ProjectRootFromRelativeUrl;
     /// <summary>{projektwurzel} mit und ohne Layout, ^/ fest, {kennung} ohne Issue = {name}, unsichere Ergebnisse
     /// abgelehnt.</summary>
+    /// <summary>#3410: Branch-Stück und Tiefe darunter aus dem Pfad eines Ordners im Gesamt-Checkout.</summary>
+    [Test]
+    procedure BranchPartOfFolder;
     [Test]
     procedure ResolveLocation;
     [Test]
@@ -72,6 +75,30 @@ begin
   Assert.AreEqual('', mRoot);
   Assert.IsFalse(TAtlasSvnLayout.ProjectRoot('^/Kasse/branches', mRoot), 'branches ohne Namen');
   Assert.IsFalse(TAtlasSvnLayout.ProjectRoot('', mRoot));
+end;
+
+procedure TAtlasSvnLayoutTests.BranchPartOfFolder;
+var
+  mPrefix: string;
+  mDepth: Integer;
+begin
+  Assert.IsTrue(TAtlasSvnLayout.BranchPart('^/Kasse/trunk/Quellen/Druck', mPrefix, mDepth));
+  Assert.AreEqual('Kasse/trunk', mPrefix);
+  Assert.AreEqual(2, mDepth);
+  Assert.IsTrue(TAtlasSvnLayout.BranchPart('trunk', mPrefix, mDepth));
+  Assert.AreEqual('trunk', mPrefix);
+  Assert.AreEqual(0, mDepth);
+  Assert.IsTrue(TAtlasSvnLayout.BranchPart('^/branches/KASSE-42/Src', mPrefix, mDepth));
+  Assert.AreEqual('branches/KASSE-42', mPrefix);
+  Assert.AreEqual(1, mDepth);
+  Assert.IsTrue(TAtlasSvnLayout.BranchPart('^/Kasse/tags/v1', mPrefix, mDepth));
+  Assert.AreEqual('Kasse/tags/v1', mPrefix);
+  Assert.AreEqual(0, mDepth);
+  Assert.IsFalse(TAtlasSvnLayout.BranchPart('^/branches', mPrefix, mDepth), 'branches ohne Namen');
+  Assert.IsFalse(TAtlasSvnLayout.BranchPart('^/', mPrefix, mDepth));
+  Assert.IsFalse(TAtlasSvnLayout.BranchPart('^/Kasse/Quellen', mPrefix, mDepth));
+  Assert.AreEqual('', mPrefix);
+  Assert.AreEqual(0, mDepth);
 end;
 
 procedure TAtlasSvnLayoutTests.ResolveLocation;

@@ -1285,6 +1285,12 @@ type
     property LinkedEditing: Boolean read FEditorTyping.LinkedEditing write FEditorTyping.LinkedEditing;
     property SmartPaste: string read FEditorTyping.SmartPaste write FEditorTyping.SmartPaste;
     property MultiCursorModifier: string read FEditorTyping.MultiCursorModifier write FEditorTyping.MultiCursorModifier;
+    /// <summary>Umschalt+Mausrad scrollt waagerecht (#3412).</summary>
+    property ShiftWheelHScroll: Boolean read FEditorTyping.ShiftWheelHScroll write FEditorTyping.ShiftWheelHScroll;
+    /// <summary>Strg+Z nur für Textänderungen (#3412).</summary>
+    property UndoSingleStep: Boolean read FEditorTyping.UndoSingleStep write FEditorTyping.UndoSingleStep;
+    /// <summary>Markierung wächst beim Mausrad mit (#3412).</summary>
+    property SelectWhileWheel: Boolean read FEditorTyping.SelectWhileWheel write FEditorTyping.SelectWhileWheel;
     property MultiCursorNextKey: Integer read FEditingKeys.MultiCursorNextKey write FEditingKeys.MultiCursorNextKey;
     property MultiCursorSkipKey: Integer read FEditingKeys.MultiCursorSkipKey write FEditingKeys.MultiCursorSkipKey;
     property MultiCursorLineEndsKey: Integer read FEditingKeys.MultiCursorLineEndsKey

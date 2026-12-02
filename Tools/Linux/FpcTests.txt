@@ -649,6 +649,7 @@ Atlas.Common.Updates.Tests
 Atlas.Plugin.Calls.Optional.Tests
 Atlas.IDE.Base.Core.Modules.Contributions.Tests
 Atlas.IDE.Base.Settings.Hosting.Services.Tests
+Atlas.IDE.Base.Adapters.ModuleContributions.Tests
 Atlas.IDE.Assistants.Access.EditPlan.Tests
 Atlas.IDE.Assistants.Access.EditChange.Tests
 Atlas.IDE.Assistants.Access.Queue.Tests
@@ -746,6 +747,8 @@ Atlas.IDE.Base.Core.SafeMode.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests
 Atlas.IDE.Editor.MultiCursor.Keys.Tests
+Atlas.IDE.Editor.Wheel.Steps.Tests
+Atlas.IDE.Editor.TextUndo.Steps.Tests
 Atlas.Core.EditorServices.ExitPoints.Tests
 Atlas.IDE.Editor.Unwrap.Answer.Tests
 Atlas.IDE.Editor.Typing.SmartPaste.Tests
