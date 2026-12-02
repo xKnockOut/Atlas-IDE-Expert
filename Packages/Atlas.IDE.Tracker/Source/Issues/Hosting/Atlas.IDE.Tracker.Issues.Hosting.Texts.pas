@@ -35,18 +35,16 @@ type
     IssueLinksDone, IssueLinksBlocking, IssueLinksUnknown, IssueLinksCreateSubtask, IssueLinksAddLink,
     IssueSubtaskTitle, IssueSubtaskProject, IssueSubtaskSummary, IssueSubtaskDescription, IssueSubtaskOk,
     IssueLinkTitle, IssueLinkDependsOn, IssueLinkBlocks, IssueLinkKey, IssueLinkOk, IssueDialogCancel,
-    IssueBlockedCaption, IssueBlockedOne, IssueBlockedMore, IssueBlockedStart, IssueBlockedShow, PaletteIssuesGroup,
-    PaletteIssuesRecent, PaletteIssuesSearching, PaletteIssuesNone, PaletteIssuesKeys, PaletteIssuesNoRecent,
-    PaletteIssuesNoTracker, PaletteIssuesTimeout, PaletteIssuesCannotStart, IssuePreviewTabDetails,
-    IssuePreviewTabDevelopment, IssuePreviewCommentHint, IssuePreviewCommentSend, IssuePreviewCommentSending,
-    IssuePreviewEnd, IssuePreviewEndHint, IssuePreviewCaption, IssuePreviewPrompt, IssuePreviewInvalidKey,
-    IssueChecklistProgress, IssueChecklistStatusLine, IssueChecklistStatusHint, IssuePreviewDescription,
-    IssuePreviewAttach, IssuePreviewAttachHint, IssuePreviewReview, IssuePreviewReviewHint, IssuePreviewAttachMenu,
-    IssueSummaryButton, IssueSummaryHint, IssueSummaryMenu, IssueSummaryTitle, IssueSummaryStatus,
-    IssueSummaryQuestions, IssueSummaryNoQuestions, IssueSummaryNextStep, IssueSummaryUnits, IssueSummaryRunning,
-    IssueSummaryStale, IssueSummaryAgain, IssueSummaryFailed, IssueSummaryUnreadable, IssueSummaryAsComment,
-    IssueSummaryFooter, IssueSummaryConsent, KnownErrorsAgain, KnownErrorsLocation, KnownErrorsStack,
-    KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed, SettingsIssuesPathsFound,
+    IssueBlockedCaption, IssueBlockedOne, IssueBlockedMore, IssueBlockedStart, IssueBlockedShow,
+    IssuePreviewTabDetails, IssuePreviewTabDevelopment, IssuePreviewCommentHint, IssuePreviewCommentSend,
+    IssuePreviewCommentSending, IssuePreviewEnd, IssuePreviewEndHint, IssuePreviewCaption, IssuePreviewPrompt,
+    IssuePreviewInvalidKey, IssueChecklistProgress, IssueChecklistStatusLine, IssueChecklistStatusHint,
+    IssuePreviewDescription, IssuePreviewAttach, IssuePreviewAttachHint, IssuePreviewReview, IssuePreviewReviewHint,
+    IssuePreviewAttachMenu, IssueSummaryButton, IssueSummaryHint, IssueSummaryMenu, IssueSummaryTitle,
+    IssueSummaryStatus, IssueSummaryQuestions, IssueSummaryNoQuestions, IssueSummaryNextStep, IssueSummaryUnits,
+    IssueSummaryRunning, IssueSummaryStale, IssueSummaryAgain, IssueSummaryFailed, IssueSummaryUnreadable,
+    IssueSummaryAsComment, IssueSummaryFooter, IssueSummaryConsent, KnownErrorsAgain, KnownErrorsLocation,
+    KnownErrorsStack, KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed, SettingsIssuesPathsFound,
     SettingsIssuesPathsNone, SettingsIssuesProjectConnection, SettingsIssuesProjectProject, IssuePreviewErrorToken,
     IssuePreviewErrorNetwork, IssuePreviewErrorTimeout, IssuePreviewErrorInvalid);
 
@@ -113,8 +111,7 @@ type
     TrackerReviewTestsRunning, TrackerReviewTestsDone, TrackerReviewTestsFailed, TrackerReviewTestsSkipped,
     TrackerReviewResult, TrackerReviewComment, TrackerReviewBack, TrackerReviewLater, TrackerReviewSend,
     TrackerReviewSendBack, TrackerReviewDone, TrackerReviewBackDone, TrackerReviewBackFailed, TrackerReviewBusy,
-    TrackerReviewNoVcs, StatusDialogTitle, StatusDialogChoice, StatusDialogKeep, PaletteStateGroup,
-    PaletteStateStatus);
+    TrackerReviewNoVcs, StatusDialogTitle, StatusDialogChoice, StatusDialogKeep);
 
   TAtlasWorkflowStrings = class
   public
@@ -370,16 +367,6 @@ const
      '%s und %d weitere blockieren dieses Issue und sind noch offen.',
      'Trotzdem beginnen',
      '%s ansehen',
-     'Issues',
-     'Zuletzt geöffnete Issues',
-     'Suche im Tracker …',
-     'Keine Issues gefunden.',
-     'Enter Vorschau · Strg+Enter beginnen · Umschalt+Enter Browser · Strg+C Kennung kopieren',
-     'Noch keine Issues geöffnet. Suchtext oder Nummer hinter „#“ eingeben.',
-     'Kein Issue-Tracker für dieses Projekt eingetragen (Abschnitt tracker der .atlas).',
-     'Keine Antwort innerhalb von 5 s.',
-     '%s kann hier nicht begonnen werden: Es ist kein Projekt offen, „Meine Issues“ ist aus oder ein anderes '
-       + 'Issue wird gerade begonnen.',
      'Details',
      'Entwicklung',
      'Kommentar schreiben … (Markdown, Strg+Enter sendet)',
@@ -539,15 +526,6 @@ const
      '%s and %d more block this issue and are still open.',
      'Start anyway',
      'View %s',
-     'Issues',
-     'Recently opened issues',
-     'Searching the tracker …',
-     'No issues found.',
-     'Enter preview · Ctrl+Enter start · Shift+Enter browser · Ctrl+C copy key',
-     'No issues opened yet. Type search text or a number after “#”.',
-     'No issue tracker set for this project (section tracker of .atlas).',
-     'No answer within 5 s.',
-     '%s cannot be started here: no project is open, “My issues” is off or another issue is being started.',
      'Details',
      'Development',
      'Write a comment … (Markdown, Ctrl+Enter sends)',
@@ -922,9 +900,7 @@ const
      '„Prüfen“ braucht Git oder SVN im Projekt.',
      '%s: Zustand ändern',
      'Übergang:',
-     'Zustand behalten (nur Kommentar)',
-     'Aktuelles Issue',
-     'Enter führt den Übergang aus'),
+     'Zustand behalten (nur Kommentar)'),
     ('End %s',
      'Target state:',
      'Keep state',
@@ -993,9 +969,7 @@ const
      '“Review” needs Git or SVN in the project.',
      '%s: Change state',
      'Transition:',
-     'Keep the state (comment only)',
-     'Current issue',
-     'Enter runs the transition'));
+     'Keep the state (comment only)'));
 
 { TAtlasWorkflowStrings }
 

@@ -274,9 +274,9 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Review.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.Review.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueWorkLink.pas"/>
-        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.PaletteSearch.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearch.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.PaletteSearch.pas"/>
-        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.PaletteSearchFetch.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Parts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.HostAdapters.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsBranches.pas"/>

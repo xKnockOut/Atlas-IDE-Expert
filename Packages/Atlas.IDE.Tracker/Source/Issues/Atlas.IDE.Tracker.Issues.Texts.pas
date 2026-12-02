@@ -36,8 +36,10 @@ type
 
   TAtlasIssueMessageId = (IssuePreviewStale, IssuePreviewStaleOffline, IssueLinkWorking, IssueSubtaskCreated,
     IssueSubtaskNotLinked, IssueSubtaskFailed, IssueLinkAdded, IssueLinkFailed, IssuePreviewErrorToken,
-    IssuePreviewErrorNetwork, IssuePreviewErrorTimeout, IssuePreviewErrorInvalid, IssuePreviewNoTracker, IssueFetchNotFound,
-    IssueFetchConfig);
+    IssuePreviewErrorNetwork, IssuePreviewErrorTimeout, IssuePreviewErrorInvalid, IssuePreviewNoTracker,
+    IssueFetchNotFound, IssueFetchConfig, PaletteIssuesGroup, PaletteIssuesRecent, PaletteIssuesSearching,
+    PaletteIssuesNone, PaletteIssuesKeys, PaletteIssuesNoRecent, PaletteIssuesNoTracker, PaletteIssuesTimeout,
+    PaletteIssuesCannotStart);
 
   TAtlasIssueMessages = class
   public
@@ -54,8 +56,8 @@ type
     TrackerWriteServer, TrackerWriteTimeout, TrackerWriteUnauthorized, TrackerWriteUnsupported, ProjectMissingOption,
     TrackerPartState, TrackerPartAssigned, TrackerPartHandedOver, TrackerPartComment, TrackerPartTransition,
     TrackerPartTransitionTo, TrackerPartTime, TrackerPartFields, TrackerPartSprint, StatusStateHint,
-    StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd,
-    WelcomeIssuesLocalChanges);
+    StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd, WelcomeIssuesLocalChanges,
+    PaletteStateGroup, PaletteStateStatus);
 
   TAtlasWorkflowMessages = class
   public
@@ -250,7 +252,17 @@ const
      'Unerwartete Antwort des Trackers.',
      'Für das aktive Projekt ist kein Issue-Tracker eingetragen (.atlas, Abschnitt tracker).',
      'Issue %s nicht gefunden.',
-     'Kein Issue-Tracker eingetragen.'),
+     'Kein Issue-Tracker eingetragen.',
+     'Issues',
+     'Zuletzt geöffnete Issues',
+     'Suche im Tracker …',
+     'Keine Issues gefunden.',
+     'Enter Vorschau · Strg+Enter beginnen · Umschalt+Enter Browser · Strg+C Kennung kopieren',
+     'Noch keine Issues geöffnet. Suchtext oder Nummer hinter „#“ eingeben.',
+     'Kein Issue-Tracker für dieses Projekt eingetragen (Abschnitt tracker der .atlas).',
+     'Keine Antwort innerhalb von 5 s.',
+     '%s kann hier nicht begonnen werden: Es ist kein Projekt offen, „Meine Issues“ ist aus oder ein anderes '
+       + 'Issue wird gerade begonnen.'),
     ('As of %s',
      'As of %s · %s',
      'Sending to the tracker…',
@@ -265,7 +277,16 @@ const
      'Unexpected answer from the tracker.',
      'No issue tracker is set for the active project (.atlas, section tracker).',
      'Issue %s not found.',
-     'No issue tracker set.'));
+     'No issue tracker set.',
+     'Issues',
+     'Recently opened issues',
+     'Searching the tracker …',
+     'No issues found.',
+     'Enter preview · Ctrl+Enter start · Shift+Enter browser · Ctrl+C copy key',
+     'No issues opened yet. Type search text or a number after “#”.',
+     'No issue tracker set for this project (section tracker of .atlas).',
+     'No answer within 5 s.',
+     '%s cannot be started here: no project is open, “My issues” is off or another issue is being started.'));
 
 { TAtlasIssueMessages }
 
@@ -333,7 +354,9 @@ const
      'Kein Übergang erlaubt',
      'Mit Kommentar …',
      'Beenden …',
-     'Das Projekt hat %d lokale Änderung(en). Trotzdem Branch %s anlegen bzw. auschecken?%sGit nimmt die Änderungen mit, solange sie nicht mit dem Branch kollidieren; sonst bricht der Wechsel ohne Änderung ab.'),
+     'Das Projekt hat %d lokale Änderung(en). Trotzdem Branch %s anlegen bzw. auschecken?%sGit nimmt die Änderungen mit, solange sie nicht mit dem Branch kollidieren; sonst bricht der Wechsel ohne Änderung ab.',
+     'Aktuelles Issue',
+     'Enter führt den Übergang aus'),
     ('No tracker or no token for this project.',
      'Atlas: %s updated in the tracker (%s).',
      'Atlas: %s not updated in the tracker, the branch stays. %s',
@@ -368,7 +391,9 @@ const
      'No transition allowed',
      'With comment …',
      'End …',
-     'The project has %d local change(s). Create or check out branch %s anyway?%sGit carries the changes over as long as they do not collide with the branch; otherwise the switch stops without changes.'));
+     'The project has %d local change(s). Create or check out branch %s anyway?%sGit carries the changes over as long as they do not collide with the branch; otherwise the switch stops without changes.',
+     'Current issue',
+     'Enter runs the transition'));
 
 { TAtlasWorkflowMessages }
 

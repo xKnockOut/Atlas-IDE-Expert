@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.PaletteSearchPlan;
 
 // Entscheidungen der Issue-Suche in der Befehlspalette (#1270) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.Hosting.PaletteSearch) ruft nur noch Zeitgeber, Transport, Hooks und Zwischenablage:
+// (Atlas.IDE.Tracker.Issues.IdePaletteSearch) ruft nur noch Zeitgeber, Transport, Hooks und Zwischenablage:
 // - was mit einer Antwort geschieht (zeigen, still verwerfen, Fehler) und welcher Fehlertext passt;
 // - das anonyme Protokoll der Antwort (Anbieter, Anzahl, Fehlerart; nie Suchtext oder Kennung);
 // - welches Issue eine Zeile meint, der Schlüssel der Entprellung, der Hinweis ohne Tracker und welche Tasten

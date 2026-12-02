@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.PaletteSearchFetch;
+﻿unit Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch;
 
 // Abfrage der Issue-Suche in der Befehlspalette (#1270) beim Tracker. Die
-// Anzeige in der Palette steht in Atlas.IDE.Tracker.Issues.Hosting.PaletteSearch.
-// - Entprellt um 300 ms (TAtlasIssueSearchDebounce, Zeitgeber der IDE).
+// Anzeige in der Palette steht in Atlas.IDE.Tracker.Issues.IdePaletteSearch.
+// - Entprellt um 300 ms (TAtlasIssueSearchDebounce); ein Takt der IDE (IAtlasTrackerHost)
+//   fragt, solange die Palette offen ist, alle 50 ms, ob die Anfrage fällig ist.
 // - Eine Anfrage zur Zeit im Hintergrund; eine neue Eingabe bricht die
 //   laufende ab (IAtlasCiCancel), Zeitgrenze 5 s. Die Antwort kommt über
 //   TAtlasMainThread zurück und zählt nur, solange keine neuere Eingabe kam.
@@ -16,7 +17,6 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -31,6 +31,9 @@ type
     AAnswer: TAtlasIssueSearchAnswer; const AIssues: TArray<TAtlasTrackerIssue>; AError: TAtlasCiFetchError);
 
   TAtlasIdeIssueSearchFetch = class(TInterfacedObject)
+  public const
+    /// <summary>Abstand des Takts, solange die Palette offen ist.</summary>
+    cPollMs = 50;
   private type
     /// <summary>Eine Anfrage, wie sie in den Hintergrund geht.</summary>
     TSearchJob = record
@@ -46,7 +49,7 @@ type
     FStarted: Boolean;
     FOpen: Boolean;
     FDebounce: TAtlasIssueSearchDebounce;
-    FTimer: TTimer;
+    FTicker: IInterface;
     FTarget: TAtlasTrackerTarget;
     FProvider: IAtlasTrackerProvider;
     FQuery: TAtlasIssueSearchQuery;
@@ -56,8 +59,9 @@ type
     FCancel: IAtlasCiCancel;
     FGeneration: Integer;
     FWorkers: TAtlasWorkerSlot;
-    procedure TimerTick(Sender: TObject);
-    procedure Schedule;
+    procedure Tick;
+    /// <summary>Takt für die offene Palette; nie im eigenen Takt lösen.</summary>
+    procedure StartTicker;
     procedure Request(const AQuery: TAtlasIssueSearchQuery);
     /// <summary>Arbeit des Hintergrundthreads; die Antwort geht über den Hauptthread an Answered, solange AKeep
     /// das Objekt hält.</summary>
@@ -95,7 +99,8 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Diagnostics.Shutdown;
+  Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.IDE.Tracker.Issues.Views;
 
 /// <summary>Issue zur Kennung bzw. Suche nach Text; False mit AError.</summary>
 function FetchIssues(const AJob: TAtlasIdeIssueSearchFetch.TSearchJob; out AIssues: TArray<TAtlasTrackerIssue>;
@@ -127,9 +132,6 @@ begin
   FAnswered := AAnswered;
   FStarted := True;
   FDebounce := TAtlasIssueSearchDebounce.Create(TAtlasIssuePaletteSearch.cDelayMs);
-  FTimer := TTimer.Create(nil);
-  FTimer.Enabled := False;
-  FTimer.OnTimer := TimerTick;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
   FQuery := TAtlasIssueSearchQuery.None;
   FLastQuery := TAtlasIssueSearchQuery.None;
@@ -139,7 +141,6 @@ destructor TAtlasIdeIssueSearchFetch.Destroy;
 begin
   Stop;
   FWorkers.Free;
-  FTimer.Free;
   FDebounce.Free;
   inherited;
 end;
@@ -149,15 +150,11 @@ begin
   Result := GetTickCount64;
 end;
 
-procedure TAtlasIdeIssueSearchFetch.TimerTick(Sender: TObject);
+procedure TAtlasIdeIssueSearchFetch.Tick;
 var
   mText: string;
 begin
-  if FTimer <> nil then
-  begin
-    FTimer.Enabled := False;
-  end;
-  if not FStarted or not FOpen then
+  if not FStarted or not FOpen or (FDebounce.WaitMs(NowMs) <> 0) then
   begin
     Exit;
   end;
@@ -167,34 +164,25 @@ begin
       if FDebounce.Take(NowMs, mText) then
       begin
         Request(FQuery);
-      end
-      else
-      begin
-        Schedule;
       end;
     end);
 end;
 
-procedure TAtlasIdeIssueSearchFetch.Schedule;
+procedure TAtlasIdeIssueSearchFetch.StartTicker;
 var
-  mWait: Integer;
+  mOwner: TAtlasIdeIssueSearchFetch;
 begin
-  if FTimer = nil then
+  if FTicker <> nil then
   begin
     Exit;
   end;
-  mWait := FDebounce.WaitMs(NowMs);
-  FTimer.Enabled := False;
-  if mWait < 0 then
-  begin
-    Exit;
-  end;
-  if mWait < 1 then
-  begin
-    mWait := 1;
-  end;
-  FTimer.Interval := Cardinal(mWait);
-  FTimer.Enabled := True;
+  // Eigene Variable: Der Takt hält nur das Objekt; Close und Stop geben ihn frei.
+  mOwner := Self;
+  FTicker := TAtlasTrackerViews.Host.StartTicker(cPollMs,
+    procedure
+    begin
+      mOwner.Tick;
+    end);
 end;
 
 function TAtlasIdeIssueSearchFetch.Worker(const AKeep: IInterface; const AJob: TSearchJob): TProc;
@@ -329,10 +317,6 @@ end;
 
 procedure TAtlasIdeIssueSearchFetch.Cancel;
 begin
-  if FTimer <> nil then
-  begin
-    FTimer.Enabled := False;
-  end;
   FDebounce.Clear;
   CancelRequest;
 end;
@@ -341,7 +325,10 @@ procedure TAtlasIdeIssueSearchFetch.Search(const AQuery: TAtlasIssueSearchQuery)
 begin
   FQuery := AQuery;
   FDebounce.Input(TAtlasIssuePaletteSearchPlan.InputKey(AQuery), NowMs);
-  Schedule;
+  if FOpen then
+  begin
+    StartTicker;
+  end;
 end;
 
 function TAtlasIdeIssueSearchFetch.Last(const AQuery: TAtlasIssueSearchQuery;
@@ -358,6 +345,7 @@ end;
 procedure TAtlasIdeIssueSearchFetch.Close;
 begin
   FOpen := False;
+  FTicker := nil;
   Cancel;
   FWorkers.Release(False);
 end;
@@ -371,8 +359,8 @@ begin
   FStarted := False;
   FOpen := False;
   Inc(FGeneration);
-  // Der Zeitgeber gehört dem Hauptthread; die letzte Referenz kann ein Hintergrund-Thread lösen.
-  FreeAndNil(FTimer);
+  // Der Takt gehört dem Hauptthread; die letzte Referenz kann ein Hintergrund-Thread lösen.
+  FTicker := nil;
   FDebounce.Clear;
   CancelRequest;
   FWorkers.Release(True);

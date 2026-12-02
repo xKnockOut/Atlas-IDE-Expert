@@ -119,7 +119,7 @@
   "Packages/Atlas.IDE.Tracker/Source/Issues/Hosting/Atlas.IDE.Tracker.Issues.Hosting.IssueStart.pas": 1,
   "Packages/Atlas.IDE.Tracker/Source/Issues/Hosting/Atlas.IDE.Tracker.Issues.Hosting.NewIssue.pas": 1,
   "Packages/Atlas.IDE.Tracker/Source/Issues/Hosting/Atlas.IDE.Tracker.Issues.Hosting.Notify.pas": 4,
-  "Packages/Atlas.IDE.Tracker/Source/Issues/Hosting/Atlas.IDE.Tracker.Issues.Hosting.PaletteSearchFetch.pas": 1,
+  "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch.pas": 1,
   "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.SprintTile.pas": 1,
   "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.IdeTestResults.pas": 2,
   "Packages/Atlas.IDE.Tracker/Source/Issues/Atlas.IDE.Tracker.Issues.TimeBooking.pas": 1,
