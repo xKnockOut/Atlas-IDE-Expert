@@ -31,77 +31,16 @@
 interface
 
 uses
-  Atlas.Plugin.Outline.Model;
+  Atlas.Plugin.Outline.Contract,
+  Atlas.IDE.Editor.Structure.Contract;
 
 type
-  TAtlasStickyRow = record
-    /// <summary>Kopfzeile ohne Einrückung oder die Zusammenfassung.</summary>
-    Text: string;
-    /// <summary>Sprungziel (0-basiert): der Name im Kopf; bei der Zusammenfassung der innerste Block in
-    /// ihr.</summary>
-    Line: Integer;
-    Character: Integer;
-    /// <summary>Einrückung des Kopfs in Spalten (Tabulatoren ausgerechnet); 0 bei der Zusammenfassung.</summary>
-    Indent: Integer;
-    Summary: Boolean;
-  end;
-
-  TAtlasStickyRows = TArray<TAtlasStickyRow>;
-
-  {$SCOPEDENUMS ON}
-  /// <summary>Art eines Stücks der Kopfzeile für die Hervorhebung wie im Editor (Elemente des Farbschemas).
-  /// </summary>
-  TAtlasStickySyntax = (Plain, Reserved, Identifier, Number, StringLiteral, Character, Comment, Symbol,
-    Preprocessor);
-  /// <summary>Art eines Blocks mit eigener Kopfzeile: Klasse, Record, Interface, Objekt; Routine; if/else;
-  /// for/while/repeat; try; case; with.</summary>
-  TAtlasStickyKind = (Types, Routines, Branches, Loops, TryBlocks, CaseBlocks, WithBlocks);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasStickyKinds = set of TAtlasStickyKind;
-
-  /// <summary>Stück der Kopfzeile; Start 1-basiert.</summary>
-  TAtlasStickyToken = record
-    Start: Integer;
-    Length: Integer;
-    Kind: TAtlasStickySyntax;
-  end;
-
-  /// <summary>Zusätzlicher Block (#1230): Kopf in Zeile Line (Sprungziel Character), endet in EndLine; 0-basiert.
-  /// </summary>
-  TAtlasStickyBlock = record
-    Line: Integer;
-    Character: Integer;
-    EndLine: Integer;
-    class function Create(ALine, ACharacter, AEndLine: Integer): TAtlasStickyBlock; static;
-  end;
-
-  /// <summary>Quelle des Kopfs: Gliederung Nodes, Zeilen Lines, weitere Blöcke Blocks (#1230) und die Arten Kinds,
-  /// deren Blöcke der Gliederung zählen.</summary>
-  TAtlasStickySource = record
-    Nodes: TAtlasOutlineNodes;
-    Lines: TArray<string>;
-    Blocks: TArray<TAtlasStickyBlock>;
-    Kinds: TAtlasStickyKinds;
-    class function Create(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>;
-      const ABlocks: TArray<TAtlasStickyBlock>; AKinds: TAtlasStickyKinds): TAtlasStickySource; static;
-  end;
-
-  /// <summary>Wo eine Blocklinie im Kopf beginnt: in Kopfzeile Row (0-basiert) mit Haken; bei FadeIn hat ihr
-  /// Element keine Kopfzeile, und sie blendet in Row (der letzten) ein. Row = -1 ohne Kopf.</summary>
-  TAtlasStickyGuideStart = record
-    Row: Integer;
-    FadeIn: Boolean;
-  end;
-
   TAtlasStickyScroll = class
   public const
     cMaxMaxLines = 10;
     cSeparator = ' › ';
     /// <summary>So viele Zeilen sucht Header nach der schließenden Klammer.</summary>
     cHeaderSearchLines = 30;
-    /// <summary>Arten ohne Auswahl: Typen und Routinen der Gliederung.</summary>
-    cOutlineKinds = [TAtlasStickyKind.Types, TAtlasStickyKind.Routines];
   public
     /// <summary>Klasse, Record, Interface oder Objekt; Routine mit Rumpf.</summary>
     class function IsBlock(const ANode: TAtlasOutlineNode): Boolean; overload; static;
@@ -431,7 +370,8 @@ end;
 class function TAtlasStickyScroll.Rows(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>;
   const ABlocks: TArray<TAtlasStickyBlock>; ATopLine, AMaxLines, ATabWidth: Integer): TAtlasStickyRows;
 begin
-  Result := Rows(TAtlasStickySource.Create(ANodes, ALines, ABlocks, cOutlineKinds), ATopLine, AMaxLines, ATabWidth);
+  Result := Rows(TAtlasStickySource.Create(ANodes, ALines, ABlocks, TAtlasStickyLimits.cOutlineKinds), ATopLine,
+    AMaxLines, ATabWidth);
 end;
 
 function CharAt(const AText: string; APos: Integer): Char;
@@ -594,28 +534,6 @@ class function TAtlasStickyScroll.Rows(const ANodes: TAtlasOutlineNodes; const A
   AMaxLines: Integer): TAtlasStickyRows;
 begin
   Result := Rows(ANodes, ALines, ATopLine, AMaxLines, cDefaultTabWidth);
-end;
-
-{ TAtlasStickyBlock }
-
-{ TAtlasStickySource }
-
-class function TAtlasStickySource.Create(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>;
-  const ABlocks: TArray<TAtlasStickyBlock>; AKinds: TAtlasStickyKinds): TAtlasStickySource;
-begin
-  Result.Nodes := ANodes;
-  Result.Lines := ALines;
-  Result.Blocks := ABlocks;
-  Result.Kinds := AKinds;
-end;
-
-{ TAtlasStickyBlock }
-
-class function TAtlasStickyBlock.Create(ALine, ACharacter, AEndLine: Integer): TAtlasStickyBlock;
-begin
-  Result.Line := ALine;
-  Result.Character := ACharacter;
-  Result.EndLine := AEndLine;
 end;
 
 class function TAtlasStickyScroll.ClampLines(AMaxLines: Integer): Integer;

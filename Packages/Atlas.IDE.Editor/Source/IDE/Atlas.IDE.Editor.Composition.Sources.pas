@@ -43,10 +43,9 @@ uses
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.Core.Signature.Contract,
   Atlas.IDE.Editor.Commands.Editor,
-  Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
+  Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Adapters.EditorFeatures,
   Atlas.IDE.Editor.TestUnitLens.Composition,
-  Atlas.IDE.Editor.Structure.Hosting.StickyHeader,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Base.Foundation.EditorToolbar,
   Atlas.IDE.Editor.Composition.EditorAdapters,
@@ -163,7 +162,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeStickyScroll.SetDefinitionJump(
+  TAtlasStructureComposition.SetDefinitionJump(
     procedure(const AFileName: string; ALine, ACharacter: Integer)
     var
       mJump: IAtlasDefinitionJump;
@@ -175,7 +174,7 @@ begin
       end;
     end);
   GStickyHeader := AScope.Provide(IAtlasStickyHeader,
-    TAtlasStickyHeaderAdapter.Create as IAtlasStickyHeader);
+    TAtlasStructureComposition.NewStickyHeader);
   GToolbarCustomizer := AScope.Provide(IAtlasToolbarCustomizer,
     TAtlasToolbarComposition.NewCustomizer);
 end;
@@ -190,7 +189,7 @@ begin
   GToolbarCustomizer := nil;
   GStickyHeader.Revoke;
   GStickyHeader := nil;
-  TAtlasIdeStickyScroll.SetDefinitionJump(nil);
+  TAtlasStructureComposition.SetDefinitionJump(nil);
 end;
 
 end.

@@ -172,6 +172,8 @@
         <DCCReference Include="Source\Core\Hover\Atlas.Core.Hover.View.pas"/>
         <DCCReference Include="Source\Core\InlayHints\Atlas.Core.InlayHints.Store.pas"/>
         <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.StickyBlocks.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Providers.Plan.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Contract.pas"/>
         <DCCReference Include="Source\Core\Signature\Atlas.Core.Signature.CallScanner.pas"/>
         <DCCReference Include="Source\Core\Signature\Atlas.Core.Signature.Contract.pas"/>
         <DCCReference Include="Source\Core\Signature\Atlas.Core.Signature.Controller.pas"/>
@@ -223,7 +225,7 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.ElementHiding.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.ProblemFixes.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.Sources.pas"/>
-        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Hosting.StickyHeader.pas"/>
+        <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.Composition.pas"/>
         <DCCReference Include="Source\Toolbar\Atlas.IDE.Editor.Toolbar.Hosting.Customizer.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.Editing.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Composition.Start.pas"/>

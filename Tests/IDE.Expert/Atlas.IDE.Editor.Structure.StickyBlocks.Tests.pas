@@ -76,6 +76,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
+  Atlas.IDE.Editor.Structure.Contract,
   Atlas.IDE.Editor.Structure.StickyBlocks,
   Atlas.Plugin.Editor.Pairs;
 

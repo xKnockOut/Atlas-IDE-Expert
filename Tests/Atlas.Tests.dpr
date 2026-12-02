@@ -2215,6 +2215,7 @@ uses
   Atlas.Plugin.Editor.MouseButtons in '..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MouseButtons.pas',
   Atlas.Plugin.Editor.MouseButtons.Tests in 'IDE.Expert\Atlas.Plugin.Editor.MouseButtons.Tests.pas',
   Atlas.IDE.Editor.Structure.StickyBlocks in '..\Packages\Atlas.IDE.Editor\Source\Structure\Atlas.IDE.Editor.Structure.StickyBlocks.pas',
+  Atlas.IDE.Editor.Structure.Contract in '..\Packages\Atlas.IDE.Editor\Source\Structure\Atlas.IDE.Editor.Structure.Contract.pas',
   Atlas.IDE.Editor.Structure.StickyBlocks.Tests in 'IDE.Expert\Atlas.IDE.Editor.Structure.StickyBlocks.Tests.pas',
   Atlas.Plugin.Outline.LoadGuard in '..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.LoadGuard.pas',
   Atlas.Plugin.Outline.LoadGuard.Tests in 'IDE.Expert\Atlas.Plugin.Outline.LoadGuard.Tests.pas',

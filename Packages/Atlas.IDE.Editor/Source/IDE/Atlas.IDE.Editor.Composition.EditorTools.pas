@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Editor.Outline.Contract,
   Atlas.IDE.Editor.Outline.Composition,
   Atlas.IDE.Editor.Commands.FeatureActions,
-  Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
+  Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -132,7 +132,7 @@ begin
   // Atlas-Editorleiste (#1101) nach den Brotkrumen (Position „in der Brotkrumenzeile“).
   StartEditorToolbar;
   // Mitlaufender Kopf (#506) aus demselben Gliederungsstand.
-  TAtlasIdeStickyScroll.Install;
+  TAtlasStructureComposition.Install;
   ConnectEditorBars(AScope);
   InstallEditing(AScope);
   // Übersichtsleiste (#519) und Minimap (#873, fragt die Gliederung über TAtlasIdeOutlineCache).
@@ -142,7 +142,7 @@ end;
 procedure StopEditorTools;
 begin
   DisconnectEditorBars;
-  TAtlasIdeStickyScroll.Uninstall;
+  TAtlasStructureComposition.Uninstall;
   TAtlasToolbarComposition.Uninstall;
   TAtlasOverviewComposition.Uninstall;
   UninstallEditing;

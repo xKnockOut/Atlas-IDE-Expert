@@ -1188,13 +1188,15 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.SelectionMatches	IDE/Atlas.IDE.Editor.Selectio
 Atlas.IDE.Editor	Atlas.IDE.Editor.SmartIndent	IDE/Atlas.IDE.Editor.SmartIndent.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.SmartPaste	IDE/Atlas.IDE.Editor.SmartPaste.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.StatementCompletion	IDE/Atlas.IDE.Editor.StatementCompletion.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.GuideStroke	Structure/Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.Pairs	Structure/Atlas.IDE.Editor.Structure.Hosting.Pairs.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.StickyHeader	Structure/Atlas.IDE.Editor.Structure.Hosting.StickyHeader.pas	Mitlaufender Kopf für den CodeInsight-Manager (IAtlasStickyHeader)
-Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.StickyPaint	Structure/Atlas.IDE.Editor.Structure.Hosting.StickyPaint.pas	Ordner `IDE/Outline`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.StickyScroll	Structure/Atlas.IDE.Editor.Structure.Hosting.StickyScroll.pas	Ordner `IDE/Outline`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.StickyBlocks	Structure/Atlas.IDE.Editor.Structure.StickyBlocks.pas	Ordner `Core/Outline`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.StickyPlan	Structure/Atlas.IDE.Editor.Structure.StickyPlan.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Composition	Structure/Atlas.IDE.Editor.Structure.Composition.pas	Feature Structure, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Contract	Structure/Atlas.IDE.Editor.Structure.Contract.pas	Feature Structure, Contract
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.GuideStroke	Structure/Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas	Feature Structure, Hosting
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.Pairs	Structure/Atlas.IDE.Editor.Structure.Hosting.Pairs.pas	Feature Structure, Hosting
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.StickyPaint	Structure/Atlas.IDE.Editor.Structure.Hosting.StickyPaint.pas	Feature Structure, Hosting
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Hosting.StickyScroll	Structure/Atlas.IDE.Editor.Structure.Hosting.StickyScroll.pas	Feature Structure, Hosting
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.Providers.Plan	Structure/Atlas.IDE.Editor.Structure.Providers.Plan.pas	Feature Structure, Providers
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.StickyBlocks	Structure/Atlas.IDE.Editor.Structure.StickyBlocks.pas	Feature Structure, Root
+Atlas.IDE.Editor	Atlas.IDE.Editor.Structure.StickyPlan	Structure/Atlas.IDE.Editor.Structure.StickyPlan.pas	Feature Structure, Root
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Composition	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Composition.pas	Feature TestUnitLens, Composition
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Lens	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Lens.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.TestUnitLens.Hosting.Texts	TestUnitLens/Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.pas	Feature TestUnitLens, Texte

@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Editor.Structure.StickyBlocks,
+  Atlas.IDE.Editor.Structure.Contract,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
   Atlas.Plugin.Editor.RoutineNesting;
@@ -70,13 +70,16 @@ type
       const ASettings: TAtlasPluginSettings): TAtlasStickyGuidePaint; static;
     class function GuideColor(const APaint: TAtlasStickyGuidePaint; const AGuide: TAtlasGuide): TAtlasColor; static;
     /// <summary>Spitz nach oben: je Pixelzeile ein Streifen, der von 1 Pixel auf die Stiftbreite wächst und von der
-    /// Kopffarbe zur Linienfarbe übergeht; bei 1–2 Pixel Stiftbreite sieht man die Spitze sonst nicht.</summary>
-    class procedure DrawFade(const APaint: TAtlasStickyGuidePaint; AX: Integer; AColor: TAtlasColor); static;
+    /// Kopffarbe zur Linienfarbe übergeht (Übergang nach APlan.FadeWeight); bei 1–2 Pixel Stiftbreite sieht man die
+    /// Spitze sonst nicht.</summary>
+    class procedure DrawFade(const APaint: TAtlasStickyGuidePaint; AX: Integer; AColor: TAtlasColor;
+      const APlan: IAtlasStickyPlan); static;
     /// <summary>Senkrechter Strich bei AX durch die Zeile; mit AHook > 0 beginnt er oben mit einem Haken dieser
     /// Länge (Kopfzeile des Elements).</summary>
     class procedure DrawStroke(const APaint: TAtlasStickyGuidePaint; AX, AHook: Integer; AColor: TAtlasColor); static;
-    /// <summary>Farbschema des Editors (Farbe, fett, kursiv) je Zeichen von AText.</summary>
-    class procedure ApplySyntax(const AText: string; const ASyntax: TAtlasStickySyntaxStyles;
+    /// <summary>Farbschema des Editors (Farbe, fett, kursiv) je Zeichen nach den Stücken ATokens der Kopfzeile.
+    /// </summary>
+    class procedure ApplySyntax(const ATokens: TArray<TAtlasStickyToken>; const ASyntax: TAtlasStickySyntaxStyles;
       var AColors: TArray<TColor>; var AStyles: TArray<TFontStyles>); static;
     class function SpanColor(const ASpan: TAtlasPairSpan; const APairs: TAtlasColors;
       const ANesting: TAtlasRoutineNesting): TColor; static;
@@ -255,7 +258,8 @@ begin
   end;
 end;
 
-class procedure TAtlasStickyPaint.DrawFade(const APaint: TAtlasStickyGuidePaint; AX: Integer; AColor: TAtlasColor);
+class procedure TAtlasStickyPaint.DrawFade(const APaint: TAtlasStickyGuidePaint; AX: Integer; AColor: TAtlasColor;
+  const APlan: IAtlasStickyPlan);
 var
   mFadeHeight, mOffset, mThick: Integer;
   mStep: TRect;
@@ -268,7 +272,7 @@ begin
     mStep := TRect.Create(AX - (mThick - 1) div 2, APaint.Rect.Bottom - mFadeHeight + mOffset,
       AX - (mThick - 1) div 2 + mThick, APaint.Rect.Bottom - mFadeHeight + mOffset + 1);
     mBrush := CreateSolidBrush(ColorToRGB(TColor(TAtlasColorMath.Mix(AColor, APaint.HeadBack,
-      TAtlasStickyScroll.FadeWeight(mOffset, mFadeHeight)))));
+      APlan.FadeWeight(mOffset, mFadeHeight)))));
     try
       FillRect(APaint.DC, mStep, mBrush);
     finally
@@ -304,14 +308,14 @@ begin
   end;
 end;
 
-class procedure TAtlasStickyPaint.ApplySyntax(const AText: string; const ASyntax: TAtlasStickySyntaxStyles;
-  var AColors: TArray<TColor>; var AStyles: TArray<TFontStyles>);
+class procedure TAtlasStickyPaint.ApplySyntax(const ATokens: TArray<TAtlasStickyToken>;
+  const ASyntax: TAtlasStickySyntaxStyles; var AColors: TArray<TColor>; var AStyles: TArray<TFontStyles>);
 var
   mToken: TAtlasStickyToken;
   mStyle: TAtlasStickySyntaxStyle;
   mIndex: Integer;
 begin
-  for mToken in TAtlasStickyScroll.Syntax(AText) do
+  for mToken in ATokens do
   begin
     mStyle := ASyntax[mToken.Kind];
     for mIndex := mToken.Start - 1 to Min(High(AColors), mToken.Start + mToken.Length - 2) do

@@ -2362,6 +2362,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MouseButtons.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.MouseButtons.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Structure\Atlas.IDE.Editor.Structure.StickyBlocks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Structure\Atlas.IDE.Editor.Structure.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Structure.StickyBlocks.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.LoadGuard.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Outline.LoadGuard.Tests.pas"/>
