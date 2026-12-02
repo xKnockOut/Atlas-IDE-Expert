@@ -68,6 +68,11 @@ type
     /// unter SVN.</summary>
     [Test]
     procedure SvnBranchOptionsUseLocation;
+    /// <summary>#3410: Gesamt-Checkout (Wurzel ^/ bzw. ohne Layout): Mit dem gefragten Ordner gelten Pfad, Ort und
+    /// switch dem Branch-Ordner darüber (…/trunk), nie der Wurzel; ohne Branch-Ordner Failed; eine Wurzel mit Layout
+    /// bleibt wie bisher.</summary>
+    [Test]
+    procedure SvnWholeCheckoutUsesBranchFolder;
     /// <summary>#1291: propget --xml -R, repos-root-url, --version und svnversion je Ordner ohne Server; RunStep
     /// schreibt die Eingabedatei (UTF-8 ohne BOM, LF) vor dem Aufruf.</summary>
     [Test]
@@ -119,7 +124,8 @@ type
     procedure Execute; override;
   end;
 
-  /// <summary>Antwortet je Unterbefehl (erstes Argument, das nicht mit "-" beginnt und nicht auf -c folgt).</summary>
+  /// <summary>Antwortet je Unterbefehl (erstes Argument, das nicht mit "-" beginnt und nicht auf -c folgt); eine
+  /// Antwort für „Unterbefehl Ziel“ (letztes Argument ohne "-") gilt vor der für den Unterbefehl allein.</summary>
   TFakeRunner = class(TInterfacedObject, IAtlasVcsRunner)
   public
     Calls: TArray<string>;
@@ -183,7 +189,7 @@ function TFakeRunner.Run(const AExecutable: string; const AArguments: TArray<str
   ATimeoutMs: Cardinal): TAtlasVcsRunResult;
 var
   mIndex: Integer;
-  mCommand: string;
+  mCommand, mTarget: string;
   mAfterC: Boolean;
 begin
   Calls := Calls + [string.Join(' ', AArguments)];
@@ -213,6 +219,22 @@ begin
   for mIndex := 0 to High(Commands) do
   begin
     if Commands[mIndex] = mCommand then
+    begin
+      Result.Output := Utf8Bytes(Answers[mIndex]);
+    end;
+  end;
+  mTarget := '';
+  for mIndex := High(AArguments) downto 0 do
+  begin
+    if Copy(AArguments[mIndex], 1, 1) <> '-' then
+    begin
+      mTarget := AArguments[mIndex];
+      Break;
+    end;
+  end;
+  for mIndex := 0 to High(Commands) do
+  begin
+    if Commands[mIndex] = mCommand + ' ' + mTarget then
     begin
       Result.Output := Utf8Bytes(Answers[mIndex]);
     end;
@@ -1286,6 +1308,54 @@ begin
   mRunner.Commands := nil;
   mRunner.Answers := nil;
 end;
+procedure TAtlasVcsTests.SvnWholeCheckoutUsesBranchFolder;
+var
+  mRunner: TFakeRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mBranching: IAtlasVcsBranching;
+  mPath, mScope: string;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunnerRef := mRunner;
+  mScope := Under('trunk' + PathDelim + 'Src');
+  mVcs := TAtlasSvnVersionControl.Create(Root, mScope, mRunnerRef, 'svn.exe', 5000);
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsBranching, mBranching));
+  mRunner.Answer('info', '^/' + #10);
+  mRunner.Answer('info ' + mScope, '^/trunk/Src' + #10);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mBranching.RepositoryPath(mPath));
+  Assert.AreEqual('trunk', mPath, 'Pfad des Branch-Ordners, nicht der Wurzel');
+  Assert.AreEqual(2, Integer(Length(mRunner.Calls)));
+  Assert.AreEqual('info --show-item relative-url ' + mScope + ' --non-interactive', mRunner.Calls[1]);
+  // Umschalten: switch "." im Branch-Ordner …/trunk, nicht in der Wurzel.
+  mRunner.Calls := nil;
+  mRunner.WorkingDirs := nil;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
+    mBranching.SwitchBranch('KASSE-42-bon', TAtlasVcsSvnBranchOptions.Default));
+  Assert.AreEqual('switch ^/branches/KASSE-42-bon@ . --non-interactive', mRunner.Calls[High(mRunner.Calls)]);
+  Assert.AreEqual(Under('trunk'), mRunner.WorkingDirs[High(mRunner.WorkingDirs)]);
+  // Gefragter Ordner ohne Layout darüber: wie bisher Failed an der Wurzel des Repositorys, kein switch.
+  mRunner.Answer('info ' + mScope, '^/Sonstiges/Src' + #10);
+  mRunner.Calls := nil;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
+    mBranching.SwitchBranch('KASSE-42-bon', TAtlasVcsSvnBranchOptions.Default));
+  Assert.AreEqual(2, Integer(Length(mRunner.Calls)), 'nur relative-url');
+  // Wurzel mit Layout: der gefragte Ordner ändert nichts, ein Aufruf.
+  mRunner.Commands := nil;
+  mRunner.Answers := nil;
+  mRunner.Answer('info', '^/Kasse/trunk' + #10);
+  mRunner.Calls := nil;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mBranching.RepositoryPath(mPath));
+  Assert.AreEqual('Kasse/trunk', mPath);
+  Assert.AreEqual(1, Integer(Length(mRunner.Calls)));
+  mRunner.Calls := nil;
+  mRunner.WorkingDirs := nil;
+  mRunner.Executables := nil;
+  mRunner.Timeouts := nil;
+  mRunner.Commands := nil;
+  mRunner.Answers := nil;
+end;
+
 procedure TAtlasVcsTests.SvnExternalsCommands;
 var
   mRunner: TFakeRunner;

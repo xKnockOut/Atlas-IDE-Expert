@@ -25,6 +25,11 @@
 //                  copy ^/<Basis>@<Revision> ^/branches/<Name>@ --parents -m <Nachricht>
 //                  und switch ^/branches/<Name>@ .
 //   SwitchBranch   switch ^/branches/<Name>@ .
+// Gesamt-Checkout (#3410, Wurzel ohne Layout wie ^/ oder ^/Kasse mit trunk
+// und branches darunter): Mit dem gefragten Ordner (Scope) gelten Ort,
+// RepositoryPath und die Schritte dem Branch-Ordner, in dem er liegt
+// (info --show-item relative-url <Scope>, z. B. ^/trunk/Src → …\trunk);
+// switch läuft dann dort, nie an der Wurzel.
 // Seit #1290 mit Optionen (vcs.branch.svn.*): BranchExists und SwitchBranch
 // suchen am selben Ort, an dem der Plan anlegt (TAtlasSvnLayout, Vorgabe
 // {projektwurzel}/branches/<Name>); die Projektwurzel kommt aus
@@ -82,6 +87,8 @@ type
       ACommand: TAtlasVcsCommand);
     /// <summary>Schritt eines Plans ausführen (IAtlasVcsBranching.RunStep).</summary>
     function RunStep(const AStep: TAtlasVcsBranchStep): TAtlasVcsOutcome;
+    /// <summary>Wie RunStep im Ordner ADir statt der Wurzel (#3410, Branch-Ordner im Gesamt-Checkout).</summary>
+    function RunStepIn(const AStep: TAtlasVcsBranchStep; const ADir: string): TAtlasVcsOutcome;
   end;
 
   /// <summary>Arbeitskopie und Externals von SVN.</summary>
@@ -137,7 +144,15 @@ type
     FCommand: TAtlasVcsCommand;
     FWorkingCopyPart: TAtlasSvnWorkingCopyPart;
     FHistoryPart: TAtlasSvnHistoryPart;
+    /// <summary>Gefragter Ordner unter der Wurzel ('' = Wurzel, #3410). Branch-Ordner und Pfad werden je Aufruf
+    /// neu gelesen: switch ändert sie.</summary>
+    FScope: string;
     function Svn(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
+    /// <summary>Pfad von ATarget im Repository ohne "^/" ('' = Wurzel des Repositorys).</summary>
+    function RelativeUrl(const ATarget: string; out APath: string): TAtlasVcsOutcome;
+    /// <summary>Ordner und Pfad des Branchs: die Wurzel, im Gesamt-Checkout der Branch-Ordner über dem Scope
+    /// (#3410); Failed an der Wurzel des Repositorys ohne Branch-Ordner.</summary>
+    function BranchTarget(out ADir, APath: string): TAtlasVcsOutcome;
     /// <summary>Ort für AName nach AOptions (#1290); Failed ohne auflösbaren Ort.</summary>
     function BranchLocation(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
       out APath: string): TAtlasVcsOutcome;
@@ -146,6 +161,9 @@ type
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string;
       ATimeoutMs: Cardinal); overload;
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string); overload;
+    /// <summary>Wie oben; AScope: gefragter Ordner unter ARoot (#3410, '' = Wurzel).</summary>
+    constructor Create(const ARoot, AScope: string; const ARunner: IAtlasVcsRunner; const AExecutable: string;
+      ATimeoutMs: Cardinal); overload;
     destructor Destroy; override;
     function Kind: TAtlasVcsKind;
     function WorkingCopy: TAtlasVcsWorkingCopy;
@@ -198,6 +216,17 @@ uses
   Atlas.VersionControl.Repository.Internals.SvnLayout,
   Atlas.VersionControl.Repository.Internals.LineTrace;
 
+/// <summary>Zeitlimit eines Schritts: lange Schritte (switch, checkout) mindestens cLongTimeoutMs (#1290).
+/// </summary>
+function StepTimeout(ATimeoutMs: Cardinal; ALong: Boolean): Cardinal;
+begin
+  Result := ATimeoutMs;
+  if ALong and (Result < TAtlasVcsBranchStep.cLongTimeoutMs) then
+  begin
+    Result := TAtlasVcsBranchStep.cLongTimeoutMs;
+  end;
+end;
+
 { TAtlasSvnPart }
 
 constructor TAtlasSvnPart.Create(const AController: IInterface; const ARoot: string; const ARunner: IAtlasVcsRunner;
@@ -231,6 +260,19 @@ constructor TAtlasSvnVersionControl.Create(const ARoot: string; const ARunner: I
   const AExecutable: string);
 begin
   Create(ARoot, ARunner, AExecutable, TAtlasVcsCommand.cDefaultTimeoutMs);
+end;
+
+constructor TAtlasSvnVersionControl.Create(const ARoot, AScope: string; const ARunner: IAtlasVcsRunner;
+  const AExecutable: string; ATimeoutMs: Cardinal);
+var
+  mRelative: string;
+begin
+  Create(ARoot, ARunner, AExecutable, ATimeoutMs);
+  FScope := '';
+  if (Trim(AScope) <> '') and VcsRelativePath(FRoot, VcsNormalizeDir(AScope), mRelative) then
+  begin
+    FScope := VcsNormalizeDir(AScope);
+  end;
 end;
 
 destructor TAtlasSvnVersionControl.Destroy;
@@ -540,12 +582,12 @@ begin
   end;
 end;
 
-function TAtlasSvnVersionControl.RepositoryPath(out APath: string): TAtlasVcsOutcome;
+function TAtlasSvnVersionControl.RelativeUrl(const ATarget: string; out APath: string): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
 begin
   APath := '';
-  Result := Svn(['info', '--show-item', 'relative-url', '.'], mOutput);
+  Result := Svn(['info', '--show-item', 'relative-url', ATarget], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -555,18 +597,68 @@ begin
   begin
     Delete(APath, 1, 2);
   end;
+end;
+
+function TAtlasSvnVersionControl.BranchTarget(out ADir, APath: string): TAtlasVcsOutcome;
+var
+  mProject, mScopePath, mPrefix, mDir, mRelative: string;
+  mDepth, mIndex: Integer;
+begin
+  ADir := FRoot;
+  Result := RelativeUrl('.', APath);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  // Gesamt-Checkout (#3410): Hat die Wurzel kein Layout, gilt der Branch-Ordner über dem gefragten Ordner.
+  if (FScope <> '') and not TAtlasSvnLayout.ProjectRoot(APath, mProject) and
+    (RelativeUrl(FScope, mScopePath) = TAtlasVcsOutcome.Ok) and
+    TAtlasSvnLayout.BranchPart(mScopePath, mPrefix, mDepth) then
+  begin
+    mDir := FScope;
+    for mIndex := 1 to mDepth do
+    begin
+      mDir := ExtractFileDir(mDir);
+    end;
+    if VcsRelativePath(FRoot, mDir, mRelative) then
+    begin
+      ADir := mDir;
+      APath := mPrefix;
+    end;
+  end;
   if APath = '' then
   begin
+    ADir := FRoot;
     Result := TAtlasVcsOutcome.Failed;
   end;
 end;
 
-function TAtlasSvnVersionControl.RunStep(const AStep: TAtlasVcsBranchStep): TAtlasVcsOutcome;
+function TAtlasSvnVersionControl.RepositoryPath(out APath: string): TAtlasVcsOutcome;
+var
+  mDir: string;
 begin
-  Result := FWorkingCopyPart.RunStep(AStep);
+  Result := BranchTarget(mDir, APath);
+end;
+
+function TAtlasSvnVersionControl.RunStep(const AStep: TAtlasVcsBranchStep): TAtlasVcsOutcome;
+var
+  mDir, mPath: string;
+begin
+  // Gesamt-Checkout (#3410): switch "." gilt dem Branch-Ordner, nie der Wurzel.
+  mDir := FRoot;
+  if (FScope <> '') and (BranchTarget(mDir, mPath) <> TAtlasVcsOutcome.Ok) then
+  begin
+    mDir := FRoot;
+  end;
+  Result := FWorkingCopyPart.RunStepIn(AStep, mDir);
 end;
 
 function TAtlasSvnPart.RunStep(const AStep: TAtlasVcsBranchStep): TAtlasVcsOutcome;
+begin
+  Result := RunStepIn(AStep, FRoot);
+end;
+
+function TAtlasSvnPart.RunStepIn(const AStep: TAtlasVcsBranchStep; const ADir: string): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
   mCommand: TAtlasVcsCommand;
@@ -588,10 +680,12 @@ begin
         Exit(TAtlasVcsOutcome.Failed);
     end;
   mCommand := FCommand;
-  // switch und checkout holen die ganze Arbeitskopie samt Externals: eigenes, langes Zeitlimit (#1290).
-  if AStep.Long and (FCommand.TimeoutMs < TAtlasVcsBranchStep.cLongTimeoutMs) then
+  // switch und checkout holen die ganze Arbeitskopie samt Externals: eigenes, langes Zeitlimit (#1290); im
+  // Branch-Ordner eines Gesamt-Checkouts (#3410) ein eigener Befehl dort.
+  if (AStep.Long and (FCommand.TimeoutMs < TAtlasVcsBranchStep.cLongTimeoutMs)) or (ADir <> FRoot) then
   begin
-    mCommand := TAtlasVcsCommand.Create(FRunner, FCommand.Executable, FRoot, TAtlasVcsBranchStep.cLongTimeoutMs);
+    mCommand := TAtlasVcsCommand.Create(FRunner, FCommand.Executable, ADir, StepTimeout(FCommand.TimeoutMs,
+      AStep.Long));
   end;
   try
     // Wie Svn: nie nachfragen (--non-interactive hängt die Umsetzung an, der Plan zeigt es nicht).
@@ -622,8 +716,9 @@ var
   mPath: string;
 begin
   // Nie die Wurzel des Repositorys umschalten (#3410): In einem Gesamt-Checkout (trunk, branches und tags in
-  // einer Arbeitskopie) stellte switch sonst alles auf den Branch. RepositoryPath scheitert an der Wurzel; ein
-  // Muster mit Projektwurzel fragt ihn in BranchLocation ohnehin.
+  // einer Arbeitskopie) stellte switch sonst alles auf den Branch. RepositoryPath liefert dort den Branch-Ordner
+  // über dem gefragten Ordner (RunStep schaltet nur ihn um) und scheitert ohne ihn; ein Muster mit Projektwurzel
+  // fragt ihn in BranchLocation ohnehin.
   if not TAtlasSvnLayout.NeedsRoot(AOptions.Location) then
   begin
     Result := RepositoryPath(mPath);

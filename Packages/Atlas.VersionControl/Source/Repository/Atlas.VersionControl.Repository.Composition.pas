@@ -48,7 +48,12 @@ type
       const ARunner: IAtlasVcsRunner): IAtlasVersionControl; overload; static;
     /// <summary>Umsetzung für eine schon gefundene Arbeitskopie; ohne Programm die leere (ToolMissing).</summary>
     class function ForWorkingCopy(const AWorkingCopy: TAtlasVcsWorkingCopy; const ARunner: IAtlasVcsRunner;
-      const AExecutable: string; ATimeoutMs: Cardinal): IAtlasVersionControl; static;
+      const AExecutable: string; ATimeoutMs: Cardinal): IAtlasVersionControl; overload; static;
+    /// <summary>Wie oben; AFolder ist der gefragte Ordner unter der Wurzel (SVN-Gesamt-Checkout #3410: Ort und
+    /// Umschalten im Branch-Ordner, in dem er liegt; '' = Wurzel).</summary>
+    class function ForWorkingCopy(const AWorkingCopy: TAtlasVcsWorkingCopy; const AFolder: string;
+      const ARunner: IAtlasVcsRunner; const AExecutable: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
+      overload; static;
   end;
 
 implementation
@@ -122,7 +127,7 @@ begin
   begin
     Exit(TAtlasNullVersionControl.Create(TAtlasVcsOutcome.NoWorkingCopy));
   end;
-  Result := ForWorkingCopy(mWorkingCopy, ARunner, ALocate(mWorkingCopy.Kind), ATimeoutMs);
+  Result := ForWorkingCopy(mWorkingCopy, ExpandFileName(AFolder), ARunner, ALocate(mWorkingCopy.Kind), ATimeoutMs);
 end;
 
 class function TAtlasVersionControl.Open(const AFolder: string; AProvider: TAtlasVcsProvider;
@@ -137,6 +142,12 @@ begin
 end;
 
 class function TAtlasVersionControl.ForWorkingCopy(const AWorkingCopy: TAtlasVcsWorkingCopy;
+  const ARunner: IAtlasVcsRunner; const AExecutable: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
+begin
+  Result := ForWorkingCopy(AWorkingCopy, '', ARunner, AExecutable, ATimeoutMs);
+end;
+
+class function TAtlasVersionControl.ForWorkingCopy(const AWorkingCopy: TAtlasVcsWorkingCopy; const AFolder: string;
   const ARunner: IAtlasVcsRunner; const AExecutable: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
 begin
   if AWorkingCopy.Kind = TAtlasVcsKind.None then
@@ -154,7 +165,7 @@ begin
   end
   else
   begin
-    Result := TAtlasSvnVersionControl.Create(AWorkingCopy.Root, ARunner, AExecutable, ATimeoutMs);
+    Result := TAtlasSvnVersionControl.Create(AWorkingCopy.Root, AFolder, ARunner, AExecutable, ATimeoutMs);
   end;
 end;
 
