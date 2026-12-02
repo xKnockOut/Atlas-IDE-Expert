@@ -3,7 +3,7 @@
 // Fenster „Variablen“ (#853) in der IDE:
 //   - Reiter Autos und Lokal: Bei jedem Halt liest Atlas den
 //     Ausführungspunkt (oberster Rahmen mit Quelltext; LLDB liefert ihn
-//     verzögert) und fragt atlas.server.debugVariables über TAtlasIdeHost im
+//     verzögert) und fragt atlas.server.debugVariables über TAtlasDebugHost im
 //     Hintergrund mit der Zeile des vorigen Halts in derselben Datei (nach F8
 //     die vorige Anweisung). Die Antwort kommt nur, solange das Modul
 //     angemeldet ist, und gleicht die Listen ab (TAtlasEvalList.Replace):

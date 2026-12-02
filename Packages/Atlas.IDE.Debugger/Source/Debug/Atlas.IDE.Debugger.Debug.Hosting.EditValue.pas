@@ -26,12 +26,12 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract.EditValue,
-  Atlas.IDE.Foundation.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
-  Atlas.IDE.Debugger.Debug.Contract;
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 type
   TAtlasIdeDebugEditValue = class
@@ -57,7 +57,7 @@ type
     FInstance: TAtlasIdeDebugEditValue;
   private
     FChanges: IAtlasEditChanges;
-    FRun: TAtlasHostCommandRunner;
+    FRun: TAtlasDebugHostRunner;
     FMessage: TAtlasMessageSink;
     FChanged: TProc;
     FListener: IAtlasDebugListener;
@@ -67,7 +67,7 @@ type
     FStyle: TAtlasInlineValuePainter;
     /// <summary>Nummer der letzten Anfrage an den Server; ältere Antworten zählen nicht.</summary>
     FRequest: Integer;
-    constructor Create(const ARun: TAtlasHostCommandRunner; const AMessage: TProc<string>; const AChanged: TProc);
+    constructor Create(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>; const AChanged: TProc);
     procedure Ask(const APlace: TPlace);
     procedure Answered(ARequest: Integer; const APlace: TPlace; const AAnswer: string);
     procedure Edit(const APlace: TPlace; const AInfo: TAtlasEditInfo);
@@ -82,7 +82,7 @@ type
     destructor Destroy; override;
     /// <summary>Teil starten. ARun schickt Befehle an den laufenden Server, AMessage schreibt in die
     /// Meldungsansicht, AChanged läuft nach jeder Änderung (Werte im Editor neu auswerten).</summary>
-    class procedure Start(const ARun: TAtlasHostCommandRunner; const AMessage: TProc<string>;
+    class procedure Start(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>;
       const AChanged: TProc); static;
     class procedure Release; static;
     class function Started: Boolean; static;
@@ -154,7 +154,7 @@ end;
 
 { TAtlasIdeDebugEditValue }
 
-constructor TAtlasIdeDebugEditValue.Create(const ARun: TAtlasHostCommandRunner; const AMessage: TProc<string>;
+constructor TAtlasIdeDebugEditValue.Create(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>;
   const AChanged: TProc);
 var
   mServices: INTACodeEditorServices;
@@ -285,7 +285,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugEditValue.Start(const ARun: TAtlasHostCommandRunner; const AMessage: TProc<string>;
+class procedure TAtlasIdeDebugEditValue.Start(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>;
   const AChanged: TProc);
 begin
   if FInstance <> nil then

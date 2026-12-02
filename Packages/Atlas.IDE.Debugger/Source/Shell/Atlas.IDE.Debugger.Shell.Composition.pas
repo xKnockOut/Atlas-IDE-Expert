@@ -24,7 +24,8 @@
 // (Trace). Start und Stop des Moduls selbst tun nichts weiter. Abmelden in der Finalisierung, solange Base
 // läuft (Regel 5); passt die Vertragsversion von Base nicht, meldet sich das
 // Modul nicht an (Regel 7).
-// Modulklasse, eigene Befehle, Menü und Tasten stehen in Atlas.IDE.Debugger.Adapters.Module.
+// Modulklasse in Atlas.IDE.Debugger.Adapters.Module, ihre eigenen Befehle, Menü und Tasten in
+// Atlas.IDE.Debugger.Shell.Commands.
 
 interface
 
@@ -56,7 +57,9 @@ uses
   Atlas.IDE.Debugger.Shell.Session,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
-  Atlas.IDE.Debugger.Adapters.Module;
+  Atlas.IDE.Debugger.Adapters.Module,
+  Atlas.IDE.Debugger.Shell.Host,
+  Atlas.IDE.Debugger.Shell.Commands;
 
 var
   GScope: IAtlasModuleScope;
@@ -319,11 +322,12 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasDebugModule.Create(ModuleHooks);
+  mModule := TAtlasDebugModule.Create(DebugModuleHooks(ModuleHooks));
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   UseDebugAdapters;
-  // Logik, die das Hosting nicht direkt aus Root nimmt (#3093).
+  // Dienste von Base und Logik, die das Hosting nicht direkt nimmt (#3093).
+  UseDebugHost;
   UseDebugLogic;
   for mPart in Parts do
   begin
@@ -353,6 +357,7 @@ begin
   TAtlasModuleHost.Unregister(GScope, TAtlasDebugModule.cModuleId, HInstance, nil);
   ReleaseDebugAdapters;
   ReleaseDebugLogic;
+  ReleaseDebugHost;
 end;
 
 initialization

@@ -193,9 +193,9 @@ uses
   System.Math,
   System.Diagnostics,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Projects.Context,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 function IsStoppedState(AState: TOTAProcessState): Boolean;
 begin
@@ -353,7 +353,7 @@ begin
     end;
     for mIndex := Low(TAtlasIdeDebugSession.cLaunchOptionNames) to High(TAtlasIdeDebugSession.cLaunchOptionNames) do
     begin
-      TAtlasIdeDebugSession.FLaunchValues[mIndex] := Trim(TAtlasIdeProjectContext.ConfigurationValue(Project,
+      TAtlasIdeDebugSession.FLaunchValues[mIndex] := Trim(TAtlasDebugHostSlot.Get.ConfigurationValue(Project,
         TAtlasIdeDebugSession.FConfiguration, TAtlasIdeDebugSession.FPlatform,
         TAtlasIdeDebugSession.cLaunchOptionNames[mIndex]));
     end;

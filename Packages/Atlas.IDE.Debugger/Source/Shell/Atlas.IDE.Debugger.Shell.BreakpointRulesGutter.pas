@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesGutter;
+﻿unit Atlas.IDE.Debugger.Shell.BreakpointRulesGutter;
 
 // Haltepunkte mit Aufrufer-Bedingung (#2548) in der Rinne als Schicht von
 // TAtlasIdeGutterMarks: ein Haken nach rechts („↳“) im Akzent an jeder Zeile,

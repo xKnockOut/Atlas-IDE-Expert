@@ -98,7 +98,6 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.GutterMarks,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView,
@@ -106,7 +105,8 @@ uses
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 { TAtlasIdeBreakpointRules.TListener }
 
@@ -418,7 +418,7 @@ begin
     Exit;
   end;
   AFileName := mView.Buffer.FileName;
-  if not TAtlasIdeGutterMarks.TakeLine(AFileName, ALine) then
+  if not TAtlasDebugHostSlot.Get.TakeGutterLine(AFileName, ALine) then
   begin
     ALine := mView.CursorPos.Line - 1;
   end;

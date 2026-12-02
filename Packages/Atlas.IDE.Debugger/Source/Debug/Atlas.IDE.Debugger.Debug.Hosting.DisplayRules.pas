@@ -110,12 +110,12 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Text.DebugDisplay,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cVisualizerIdentifier = 'Atlas.Visualizer.DisplayRules';
@@ -243,7 +243,7 @@ end;
 
 class function TAtlasIdeDisplayRules.StateKey: string;
 begin
-  Result := TAtlasIdeFiles.ActiveProjectFile + '|' + IntToStr(TAtlasIdeTeamFile.Version);
+  Result := TAtlasIdeFiles.ActiveProjectFile + '|' + IntToStr(TAtlasDebugHostSlot.Get.TeamVersion());
 end;
 
 class procedure TAtlasIdeDisplayRules.Register;
@@ -378,7 +378,7 @@ begin
   FRetryAt := GetTickCount64 + cRetryMs;
   FRules.Clear;
   // Projektdatei zuerst: Regeln im Quelltext schlagen sie (TAtlasDisplayRules.Add).
-  mTeam := TAtlasIdeTeamFile.Current;
+  mTeam := TAtlasDebugHostSlot.Get.Team();
   for mTeamRule in mTeam.DisplayRules do
   begin
     mRule := Default(TAtlasDisplayRule);

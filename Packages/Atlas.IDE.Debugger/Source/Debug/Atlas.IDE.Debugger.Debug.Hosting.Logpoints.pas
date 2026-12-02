@@ -6,7 +6,7 @@
 // (TAtlasLogpointPlan). Atlas führt Meldung und Wert im eigenen
 // Ereignisprotokoll (#580) zu einer Zeile zusammen.
 // - Set: an der Zeile eines Rechtsklicks in die Rinne
-//   (TAtlasIdeGutterMarks.TakeLine), sonst an der Cursorzeile; der Dialog
+//   (TAtlasDebugHost.TakeGutterLine), sonst an der Cursorzeile; der Dialog
 //   (TAtlasLogpointDialog) setzt, ändert oder entfernt. Ein gewöhnlicher
 //   Haltepunkt an der Zeile wird zum Logpunkt.
 // - Den Text mit Platzhaltern merkt Atlas je Datei und Zeile, solange die IDE
@@ -83,18 +83,18 @@ type
 implementation
 
 uses
-  Winapi.Windows, // GetTickCount64 (in Delphi nicht über System.SysUtils)
+  Winapi.Windows,
   ToolsAPI.Editor,
   Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.IDE.Foundation.GutterMarks,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 /// <summary>Ort für Meldung und Titel: "Unit1.pas:12".</summary>
 function PlaceOf(const AFileName: string; ALine: Integer): string;
@@ -154,7 +154,7 @@ begin
   end;
   AFileName := mView.Buffer.FileName;
   // Rechtsklick in die Rinne gilt vor dem Cursor, solange er frisch ist und zur Datei passt.
-  if not TAtlasIdeGutterMarks.TakeLine(AFileName, ALine) then
+  if not TAtlasDebugHostSlot.Get.TakeGutterLine(AFileName, ALine) then
   begin
     ALine := mView.CursorPos.Line - 1;
   end;

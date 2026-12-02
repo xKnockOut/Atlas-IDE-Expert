@@ -56,13 +56,13 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.UI.Results.Items,
+  Atlas.IDE.Base.Foundation.Results,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.ResultsWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cPatternPrefix = 'p';
@@ -148,7 +148,7 @@ begin
     mGroup.Items := mGroup.Items + [mItem];
   end;
   mList.Groups := mList.Groups + [mGroup];
-  TAtlasIdeResultsWindow.ShowItems(mList);
+  TAtlasDebugHostSlot.Get.ShowResults(mList);
 end;
 
 class procedure TAtlasIdeDebugDeadlocks.Open(const AItemId: string);
@@ -200,7 +200,7 @@ begin
   FreeAndNil(FTicker);
   FMessage := nil;
   FReport := Default(TAtlasDebugWaitReport);
-  TAtlasIdeResultsWindow.ReleaseItems(cOwner);
+  TAtlasDebugHostSlot.Get.ReleaseResults(cOwner);
 end;
 
 class function TAtlasIdeDebugDeadlocks.Started: Boolean;

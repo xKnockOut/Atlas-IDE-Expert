@@ -118,10 +118,9 @@ implementation
 uses
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.UI.Results.Items,
+  Atlas.IDE.Base.Foundation.Results,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Foundation.ResultsWindow,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.CallStack,
@@ -130,7 +129,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOriginView,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 /// <summary>Quelltexte (.pas, .dpr) des Projekts AProjectFile, sonst des aktiven Projekts.</summary>
 function ProjectSources(const AProjectFile: string): TArray<string>;
@@ -348,7 +348,7 @@ begin
       FMessage(TAtlasAsyncOriginTexts.NoneText(FSites[FShown.Site].Kind));
     TAtlasOriginReport.Title:
       begin
-        TAtlasIdeResultsWindow.ReleaseItems(cOwner);
+        TAtlasDebugHostSlot.Get.ReleaseResults(cOwner);
         FMessage(TAtlasAsyncOriginTexts.Title(FShown.Entry, FSites[FShown.Site].Kind));
       end;
     TAtlasOriginReport.Results:
@@ -403,7 +403,7 @@ begin
     mGroup.Items := mGroup.Items + [mItem];
   end;
   mList.Groups := [mGroup];
-  TAtlasIdeResultsWindow.ShowItems(mList);
+  TAtlasDebugHostSlot.Get.ShowResults(mList);
   FMessage(mList.Title);
 end;
 
@@ -522,7 +522,7 @@ begin
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
   FMessage := nil;
-  TAtlasIdeResultsWindow.ReleaseItems(cOwner);
+  TAtlasDebugHostSlot.Get.ReleaseResults(cOwner);
 end;
 
 class function TAtlasIdeDebugAsyncOrigin.Origins: IAtlasAsyncOrigins;

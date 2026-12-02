@@ -171,14 +171,13 @@ uses
   Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cTickMs = 50;
@@ -198,7 +197,7 @@ begin
   Result := Default(TAtlasStartOptions);
   if AProject <> nil then
   begin
-    TAtlasIdeStartOptions.ReadOptions(AProject, Result);
+    TAtlasDebugHostSlot.Get.ReadStartOptions(AProject, Result);
   end;
 end;
 
@@ -302,12 +301,13 @@ begin
     end;
     // In Delphi 13 nur die Form mit PauseAfterAttach und DetachOnReset: kein Halt, Strg+F2 beendet das Programm.
     mServices.AttachProcess(Integer(FPid), False, False);
-    TAtlasIdeHost.Log(Format('Console capture: AttachProcess(%d) returned after %d ms', [FPid, NowMs - FAttachAt]));
+    TAtlasDebugHostSlot.Get.Log(Format('Console capture: AttachProcess(%d) returned after %d ms',
+      [FPid, NowMs - FAttachAt]));
   except
     on E: Exception do
     begin
       // Ohne Debugger weiterlaufen lassen statt das Programm angehalten stehen zu lassen.
-      TAtlasIdeHost.Log(Format('Console capture: AttachProcess(%d) failed: %s', [FPid, E.ClassName]));
+      TAtlasDebugHostSlot.Get.Log(Format('Console capture: AttachProcess(%d) failed: %s', [FPid, E.ClassName]));
       Say(TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.AttachFailed, [FName, FPid]));
       FProcess.Resume;
       FPhase := TPhase.Running;
@@ -361,13 +361,14 @@ begin
       begin
         FProcess.Resume;
         FPhase := TPhase.Running;
-        TAtlasIdeHost.Log(Format('Console capture: debugger ready for %d after %d ms, resumed', [FPid, mWaited]));
+        TAtlasDebugHostSlot.Get.Log(Format('Console capture: debugger ready for %d after %d ms, resumed',
+          [FPid, mWaited]));
       end;
     TAtlasConsoleAttachStep.ResumeLate:
       begin
         FProcess.Resume;
         FPhase := TPhase.Running;
-        TAtlasIdeHost.Log(Format('Console capture: debugger not ready for %d after %d ms, resumed anyway',
+        TAtlasDebugHostSlot.Get.Log(Format('Console capture: debugger not ready for %d after %d ms, resumed anyway',
           [FPid, mWaited]));
         Say(TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.AttachLate, [FName, FPid, mWaited]));
       end;
@@ -762,7 +763,7 @@ var
 begin
   if FQueued <> '' then
   begin
-    mProject := TAtlasIdeStartOptions.FindProject(FQueued);
+    mProject := TAtlasDebugHostSlot.Get.FindProject(FQueued);
     FQueued := '';
     if mProject <> nil then
     begin

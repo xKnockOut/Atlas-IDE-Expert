@@ -161,17 +161,15 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.DebugStop,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 /// <summary>Bietet ein Modul „Test daraus anlegen …“ an (#1873)?</summary>
 function CreateTestOffered: Boolean;
 begin
-  Result := TAtlasModuleContributions.Offers(AtlasModuleRegistry, cAtlasTestFromDebugStopCommand);
+  Result := TAtlasDebugHostSlot.Get.CommandOffered(cAtlasTestFromDebugStopCommand);
 end;
 
 /// <summary>Knopf „Meldung …“ (#2549): Einstellung an und eine Meldung da.</summary>
@@ -430,7 +428,7 @@ begin
     TAtlasDebugBarAction.WhereAssigned, TAtlasDebugBarAction.Evaluate, TAtlasDebugBarAction.CopyExplanation:
       PassOn(FExtras.ExplanationHandler, AAction);
     TAtlasDebugBarAction.CreateTest:
-      TAtlasIdeHost.ExecuteCommand(cAtlasTestFromDebugStopCommand);
+      TAtlasDebugHostSlot.Get.ExecuteCommand(cAtlasTestFromDebugStopCommand);
     TAtlasDebugBarAction.MessageRule:
       if TAtlasIdeExceptionRules.AskMessageRule(FShown, True) then
       begin

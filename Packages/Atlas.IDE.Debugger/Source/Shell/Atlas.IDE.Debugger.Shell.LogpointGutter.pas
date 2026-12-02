@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.LogpointGutter;
+﻿unit Atlas.IDE.Debugger.Shell.LogpointGutter;
 
 // Logpunkte (#583) in der Rinne als Schicht von TAtlasIdeGutterMarks: eine
 // Raute im Akzent an jeder Zeile mit Logpunkt, abgeschaltete grau. Der

@@ -4,7 +4,7 @@
 // Klasse und Ort):
 // - Persönliche Regeln liegen mit der Ignorier-Liste in debug-ignore.json,
 //   die des Projekts in der Projektdatei .atlas ("exceptionRules",
-//   TAtlasIdeTeamFile). Persönliche gelten vor denen des Projekts; die erste passende gewinnt.
+//   TAtlasDebugHost.Team). Persönliche gelten vor denen des Projekts; die erste passende gewinnt.
 // - Regeln mit Meldung wirken mit debug.exceptionMessageRules, die übrigen
 //   (und alle des Projekts ohne Meldung) mit debug.exceptionRules.
 // - Treffer je Regel zählt Atlas für die laufende Sitzung (Fenster
@@ -16,7 +16,7 @@
 //   Regel sie braucht, und merkt sie je Klasse bis zur nächsten Debug-Sitzung.
 //   Ohne Server oder ohne die Klasse im Index passt nur die Klasse selbst.
 // - Im Fenster geänderte Regeln des Projekts schreibt Atlas in die .atlas
-//   (TAtlasIdeTeamFile.TargetFile); Kommentare und übrige Schlüssel bleiben.
+//   (TAtlasDebugHost.TeamTargetFile); Kommentare und übrige Schlüssel bleiben.
 // - Die persönlichen Regeln liest und speichert TAtlasIdeDebugExceptions; es
 //   meldet dafür beim Start seinen Speicher an (Bind), damit diese Unit es
 //   nicht einbinden muss.
@@ -94,12 +94,11 @@ uses
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleList,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   /// <summary>LSP SymbolKind Class.</summary>
@@ -151,7 +150,7 @@ var
   mItem: TAtlasHierarchyItem;
 begin
   Result := nil;
-  mSession := TAtlasIdeHost.RunningSession;
+  mSession := TAtlasDebugHostSlot.Get.RunningSession();
   if (mSession = nil) or not FindClass(mSession, AClass, mSymbol) or
     not FirstClass(mSession.PrepareHierarchy(TAtlasHierarchyDirection.Supertypes, mSymbol.FileName, mSymbol.Line,
     mSymbol.Character), mItem) then
@@ -189,7 +188,7 @@ var
   mFileName: string;
   mContent: TAtlasTextFileContent;
 begin
-  mFileName := TAtlasIdeTeamFile.TargetFile;
+  mFileName := TAtlasDebugHostSlot.Get.TeamTargetFile();
   if not (TAtlasSettings.Current.Enabled and TAtlasSettings.Current.TeamFile) or (mFileName = '') then
   begin
     SavePersonal(Personal, TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugRulesProjectOff));
@@ -212,7 +211,7 @@ begin
       Exit;
     end;
   end;
-  TAtlasIdeTeamFile.Refresh;
+  TAtlasDebugHostSlot.Get.RefreshTeam();
   SavePersonal(Personal, TAtlasExceptionsStrings.Fmt(TAtlasExceptionsTextId.DebugRulesProjectSaved,
     [mFileName, Length(ARules)]));
 end;
@@ -244,7 +243,7 @@ var
   mText: string;
   mValue: TJSONValue;
 begin
-  mText := TAtlasIdeTeamFile.Current.ExceptionRules;
+  mText := TAtlasDebugHostSlot.Get.Team().ExceptionRules;
   if mText <> FProjectText then
   begin
     FProjectText := mText;
@@ -384,7 +383,7 @@ begin
   if TAtlasExceptionRuleListDialog.Execute(All, FHits,
     procedure
     begin
-      TAtlasIdeTeamFile.OpenInEditor;
+      TAtlasDebugHostSlot.Get.OpenTeamFile();
     end, mPersonal, mProject) then
   begin
     // Zuerst die persönlichen Regeln: SaveProject meldet über denselben Weg und liest sie neu.

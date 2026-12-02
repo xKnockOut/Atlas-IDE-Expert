@@ -8,7 +8,7 @@
 //   hat (TAtlasRunTo.CodeLine auf dem Text des Editors).
 // - Klick: bis hier ausführen; Strg+Klick: dabei andere Haltepunkte
 //   überspringen (TAtlasIdeRunTo.RunToLine). Rechtsklick merkt die Zeile für
-//   die Befehle im Kontextmenü (TAtlasIdeGutterMarks.RememberLine).
+//   die Befehle im Kontextmenü (TAtlasDebugHost.RememberGutterLine).
 // - Nach kurzem Verweilen ein Tooltip mit den Tastenhinweisen.
 // Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.
 
@@ -69,9 +69,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.RunTo;
+  Atlas.IDE.Debugger.Debug.Hosting.RunTo,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   /// <summary>Abstand des Tooltips zur Zelle (Pixel).</summary>
@@ -165,7 +165,7 @@ begin
   if AButton = mbRight then
   begin
     // Gilt für „Bis hier …“ und „Einmaliger Haltepunkt“ im Kontextmenü.
-    TAtlasIdeGutterMarks.RememberLine(mRow.FileName, mRow.Line);
+    TAtlasDebugHostSlot.Get.RememberGutterLine(mRow.FileName, mRow.Line);
   end
   else if (AButton = mbLeft) and IsCode(mRow.FileName, mRow.Line) then
   begin

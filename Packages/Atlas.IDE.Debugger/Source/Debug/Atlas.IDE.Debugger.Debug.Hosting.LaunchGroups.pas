@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups;
 
 // Mehrere Programme gemeinsam debuggen (#867) in der IDE:
-// - Verbünde aus der Projektdatei .atlas ("launchGroups", TAtlasIdeTeamFile;
+// - Verbünde aus der Projektdatei .atlas ("launchGroups", TAtlasDebugHost.Team;
 //   Pfade ab ihrem Ordner). Der aktive Verbund ist persönlich und gilt je
 //   Projektgruppe (Atlas.IDE.Debugger.Debug.Hosting.LaunchActive).
 // - Starten (F9 ohne laufende Sitzung, Befehl, Fenster): erst baut Atlas die
@@ -111,15 +111,14 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Reattach,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.StartOptions,
-  Atlas.IDE.Foundation.TeamFile,
   Atlas.IDE.Debugger.Debug.Hosting.Processes,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.LaunchActive;
+  Atlas.IDE.Debugger.Debug.Hosting.LaunchActive,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cStatusId = 'atlas.debug.launchGroups';
@@ -172,17 +171,18 @@ var
   mProject: IOTAProject;
 begin
   mOptions := Default(TAtlasStartOptions);
-  if (AItem.Profile <> '') and TAtlasStartProfiles.Find(TAtlasStartProfiles.ForProject(TAtlasIdeStartOptions.Folder,
-    AProject, TAtlasIdeTeamFile.ForProject(AProject)), AItem.Profile, mEntry) then
+  if (AItem.Profile <> '') and TAtlasStartProfiles.Find(TAtlasStartProfiles.ForProject(
+    TAtlasDebugHostSlot.Get.StartFolder(), AProject, TAtlasDebugHostSlot.Get.TeamFor(AProject)), AItem.Profile,
+    mEntry) then
   begin
     mOptions := TAtlasStartProfiles.OptionsOf(mEntry);
   end
   else
   begin
-    mProject := TAtlasIdeStartOptions.FindProject(AProject);
+    mProject := TAtlasDebugHostSlot.Get.FindProject(AProject);
     if mProject <> nil then
     begin
-      TAtlasIdeStartOptions.ReadOptions(mProject, mOptions);
+      TAtlasDebugHostSlot.Get.ReadStartOptions(mProject, mOptions);
     end;
   end;
   AWorkingDir := mOptions.WorkingDir;
@@ -238,7 +238,7 @@ var
 begin
   for mItem in AGroup.Items do
   begin
-    mProject := TAtlasIdeStartOptions.FindProject(ProjectPath(FFolder, mItem));
+    mProject := TAtlasDebugHostSlot.Get.FindProject(ProjectPath(FFolder, mItem));
     if mProject = nil then
     begin
       Say(TAtlasSessionStrings.Fmt(TAtlasSessionTextId.LaunchNotInGroup, [mItem.Caption]));
@@ -306,7 +306,7 @@ var
   mPort: Integer;
 begin
   mItem := FRun.Group.Items[AIndex];
-  mProject := TAtlasIdeStartOptions.FindProject(ProjectPath(FFolder, mItem));
+  mProject := TAtlasDebugHostSlot.Get.FindProject(ProjectPath(FFolder, mItem));
   mStarted := Default(TAtlasLaunchStarted);
   mStarted.Caption := mItem.Caption;
   mStarted.Debug := mItem.Debug;
@@ -630,7 +630,7 @@ class function TAtlasIdeLaunchGroups.Groups(out AProblems: TArray<string>): TAtl
 var
   mTeam: TAtlasTeamSettings;
 begin
-  mTeam := TAtlasIdeTeamFile.Current;
+  mTeam := TAtlasDebugHostSlot.Get.Team();
   FFolder := mTeam.Folder;
   Result := TAtlasDebugLaunchSlot.Get.Parse(mTeam.LaunchGroups, AProblems);
 end;
@@ -655,7 +655,7 @@ begin
         RunGroup(mChosen);
       end;
     TAtlasLaunchGroupsChoice.Edit:
-      TAtlasIdeTeamFile.OpenInEditor;
+      TAtlasDebugHostSlot.Get.OpenTeamFile();
   end;
 end;
 

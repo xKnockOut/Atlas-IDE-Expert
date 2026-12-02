@@ -3,7 +3,7 @@
 // Korrekturen zu „kein Zugriff auf Wert“ (#840) in der IDE, jede erst nach
 // einer Vorschau mit Bestätigung. TAtlasIdeDebugUnavailable wählt die Korrektur
 // zur letzten Erklärung und reicht deren Tatsachen herein:
-//   - ApplyEdit: Einfügungen des Servers über TAtlasIdeWorkspaceEdit.
+//   - ApplyEdit: Einfügungen des Servers über TAtlasDebugHost.ApplyEdit.
 //   - PrepareRestart: Konfiguration mit Debug-Informationen wählen („Debug“
 //     zuerst); Zurücksetzen (Reset) und Start (Run) über die Aktionen der IDE.
 //   - UseDebugDcus: DCC_DebugDCUs in der Konfiguration des Starts auf true.
@@ -62,12 +62,11 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Projects.Context,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cResetAction = 'RunProgramResetCommand';
@@ -117,7 +116,7 @@ class function TAtlasIdeDebugUnavailableFixes.HasDebugInfo(const AProject: IOTAP
   const AName: string): Boolean;
 begin
   Result := TAtlasDebugUnavailableSlot.Get.OptionOn(
-    TAtlasIdeProjectContext.ConfigurationValue(AProject, AName, '', cDebugInfoOption), True);
+    TAtlasDebugHostSlot.Get.ConfigurationValue(AProject, AName, '', cDebugInfoOption), True);
 end;
 
 class function TAtlasIdeDebugUnavailableFixes.ChooseConfiguration(const AProject: IOTAProject): string;
@@ -126,7 +125,7 @@ var
   mConfigurations: TArray<string>;
 begin
   Result := '';
-  mConfigurations := TAtlasIdeProjectContext.Configurations(AProject);
+  mConfigurations := TAtlasDebugHostSlot.Get.Configurations(AProject);
   for mName in mConfigurations do
   begin
     if SameText(mName, cDebugConfiguration) and HasDebugInfo(AProject, mName) then
@@ -203,7 +202,7 @@ begin
   begin
     Exit;
   end;
-  mOutcome := TAtlasIdeWorkspaceEdit.Apply(mEdit,
+  mOutcome := TAtlasDebugHostSlot.Get.ApplyEdit(mEdit,
     TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits), FixText(AFix));
   if mOutcome.Error <> '' then
   begin
@@ -279,7 +278,7 @@ begin
   begin
     mConfiguration := mProject.CurrentConfiguration;
   end;
-  mBuild := TAtlasIdeProjectContext.BuildConfiguration(mProject, mConfiguration);
+  mBuild := TAtlasDebugHostSlot.Get.BuildConfiguration(mProject, mConfiguration);
   if mBuild = nil then
   begin
     Exit;

@@ -13,7 +13,7 @@
 // - Einmaliger Haltepunkt: gewöhnlicher Haltepunkt in der Gruppe
 //   Atlas.Einmalig (cAtlasRunToOnceGroup); hält das Programm an ihm, entfernt
 //   Atlas ihn. Geht auch, wenn kein Programm läuft.
-// - Zeile: die des letzten Rechtsklicks in den Rand (TAtlasIdeGutterMarks),
+// - Zeile: die des letzten Rechtsklicks in den Rand (TAtlasDebugHost.TakeGutterLine),
 //   sonst die Cursorzeile. Zeilen ohne ausführbaren Code lehnt Atlas ab.
 // F4 der IDE bleibt unverändert. Gesichert über TAtlasFeature.Debugger. Nur im
 // Hauptthread.
@@ -88,11 +88,11 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 { TAtlasIdeRunTo.TListener }
 
@@ -216,7 +216,7 @@ begin
     Exit;
   end;
   AFileName := mView.Buffer.FileName;
-  if not TAtlasIdeGutterMarks.TakeLine(AFileName, ALine) then
+  if not TAtlasDebugHostSlot.Get.TakeGutterLine(AFileName, ALine) then
   begin
     ALine := mView.CursorPos.Line - 1;
   end;

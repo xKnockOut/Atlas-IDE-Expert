@@ -95,14 +95,14 @@ uses
   Atlas.Text.LeakReport,
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksWindow,
   Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksView,
-  Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cDialogClass = '#32770';
@@ -341,7 +341,7 @@ begin
     end;
   FStatus := TAtlasDebugLeaksSlot.Get.StatusWith(TAtlasLeakTexts.Summary(FCapture),
     TAtlasLeaksStrings.Text(TAtlasLeaksTextId.LeaksSearching));
-  if (TAtlasIdeHost.ActiveSession = nil) or not TAtlasIdeHost.RunServerCommandAsync(FScope, TAtlasFeature.Debugger,
+  if not TAtlasDebugHostSlot.Get.StartSession() or not TAtlasDebugHostSlot.Get.RunServerCommand(FScope,
     cAtlasLeakCandidatesCommand, TAtlasDebugLeaksSlot.Get.CandidateArguments(FProject, FCapture.Text), cTimeoutMs,
     mDone) then
   begin

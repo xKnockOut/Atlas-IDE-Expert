@@ -131,12 +131,11 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.Plugin.Completion.Contract,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 type
   // FocusControl ist in TCustomLabel geschützt.
@@ -355,7 +354,7 @@ end;
 /// <summary>Liste aus der Registry; nil ohne Anbieter. Bei jedem Aufruf neu gefragt (Modulregel 3).</summary>
 function List: IAtlasExpressionCompletion;
 begin
-  TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasExpressionCompletion, Result);
+  Result := TAtlasDebugHostSlot.Get.ExpressionCompletion();
 end;
 
 /// <summary>Offene Liste schließen, falls es eine gibt.</summary>

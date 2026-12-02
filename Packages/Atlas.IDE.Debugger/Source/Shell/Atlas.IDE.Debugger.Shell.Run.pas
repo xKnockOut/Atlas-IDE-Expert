@@ -49,7 +49,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValues,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointGutter,
+  Atlas.IDE.Debugger.Shell.LogpointGutter,
   Atlas.IDE.Debugger.Debug.Hosting.NoSource,
   Atlas.IDE.Debugger.Debug.Hosting.Restart,
   Atlas.IDE.Debugger.Debug.Hosting.Reattach,

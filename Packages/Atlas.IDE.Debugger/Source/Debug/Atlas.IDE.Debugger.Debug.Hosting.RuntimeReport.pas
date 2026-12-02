@@ -4,7 +4,7 @@
 // Moduls Debugger: Der Text der Zwischenablage (madExcept, EurekaLog, JclDebug, Meldung einer Exception, FastMM-Log
 // oder Meldung von ReportMemoryLeaksOnShutdown) geht mit dem aktiven Projekt an atlas.server.runtimeReport. Der
 // Server hängt die Diagnosen an die Stellen im Projekt; hier erscheinen die Stapel in der Meldungsansicht, Zeilen
-// im Projekt anklickbar. Antworten kommen über TAtlasIdeHost und nur, solange der Scope des Moduls offen ist.
+// im Projekt anklickbar. Antworten kommen über TAtlasDebugHost und nur, solange der Scope des Moduls offen ist.
 
 interface
 
@@ -36,10 +36,10 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Debugger.Debug.Contract.RuntimeReport,
-  Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cMessageGroup = 'Atlas';
@@ -47,12 +47,12 @@ const
 
 procedure Say(AId: TAtlasRuntimeReportTextId; const AArgs: array of const);
 begin
-  TAtlasIdeHost.Message(TAtlasRuntimeReportStrings.Fmt(AId, AArgs));
+  TAtlasDebugHostSlot.Get.Message(TAtlasRuntimeReportStrings.Fmt(AId, AArgs));
 end;
 
 function Group(const AMessages: IOTAMessageServices): IOTAMessageGroup;
 begin
-  Result := TAtlasIdeHost.MessageGroup(AMessages, cMessageGroup);
+  Result := TAtlasDebugHostSlot.Get.MessageGroup(AMessages, cMessageGroup);
 end;
 
 { Ausgabe }
@@ -168,7 +168,7 @@ begin
     AddStacks(mMessages, AReport);
   end;
   Say(TAtlasRuntimeReportTextId.RuntimeReportMarked, [AReport.Diagnostics]);
-  TAtlasIdeHost.ShowMessages;
+  TAtlasDebugHostSlot.Get.ShowMessages();
 end;
 
 /// <summary>Antwort des Servers (Hauptthread); eigene Routine, damit der Rahmen nichts weiter hält.</summary>
@@ -238,7 +238,7 @@ begin
     Say(TAtlasRuntimeReportTextId.RuntimeReportEmpty, []);
     Exit;
   end;
-  if (TAtlasIdeHost.ActiveSession = nil) or not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger,
+  if not TAtlasDebugHostSlot.Get.StartSession() or not TAtlasDebugHostSlot.Get.RunServerCommand(AScope,
     cAtlasRuntimeReportCommand, TAtlasDebugRuntimeReportSlot.Get.Arguments(mProject, mText), cTimeoutMs,
     ReportAnswer()) then
   begin
@@ -251,7 +251,7 @@ var
   mProject: string;
 begin
   mProject := TAtlasIdeFiles.ActiveProjectFile;
-  if (TAtlasIdeHost.RunningSession = nil) or not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger,
+  if not TAtlasDebugHostSlot.Get.SessionRunning() or not TAtlasDebugHostSlot.Get.RunServerCommand(AScope,
     cAtlasRuntimeReportClearCommand, TAtlasDebugRuntimeReportSlot.Get.ClearArguments(mProject), cTimeoutMs,
     ClearAnswer()) then
   begin
@@ -265,7 +265,7 @@ begin
   begin
     Exit;
   end;
-  if (TAtlasIdeHost.ActiveSession = nil) or not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger,
+  if not TAtlasDebugHostSlot.Get.StartSession() or not TAtlasDebugHostSlot.Get.RunServerCommand(AScope,
     cAtlasRuntimeReportCommand, TAtlasDebugRuntimeReportSlot.Get.Arguments(AProject, AText), cTimeoutMs,
     MarkAnswer()) then
   begin

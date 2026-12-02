@@ -209,6 +209,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Values.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Breakpoints.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Stops.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Run.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ParallelWatch.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Unavailable.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.pas"/>
@@ -308,7 +309,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin.pas"/>
-        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.ThreadsGutter.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.CallStack.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow.pas"/>
@@ -545,8 +546,8 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.Logpoints.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LogpointValues.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesWindow.pas"/>
-        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LogpointGutter.pas"/>
-        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesGutter.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.LogpointGutter.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.BreakpointRulesGutter.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.NoSource.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.NoSourceFlow.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.NoSourcePopup.pas"/>
@@ -601,6 +602,9 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.StopsLogic.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.RunLogic.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.Host.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Host.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Commands.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

@@ -22,7 +22,7 @@
 //         nach dem Ende der Sitzung „Start“ auslösen. Zurück: die frühere
 //         Konfiguration in der Projektverwaltung wieder wählen.
 //       RoutineOptimization, UnitOptimization: Einfügungen des Servers über
-//         TAtlasIdeWorkspaceEdit; Strg+Z bzw. „Letzte Atlas-Änderung
+//         TAtlasDebugHost.ApplyEdit; Strg+Z bzw. „Letzte Atlas-Änderung
 //         zurücknehmen“ nimmt sie zurück.
 //       DebugDcus: DCC_DebugDCUs in der Konfiguration des Starts auf true. Die
 //         Projektoptionen kennen kein Strg+Z; die Vorschau nennt den alten

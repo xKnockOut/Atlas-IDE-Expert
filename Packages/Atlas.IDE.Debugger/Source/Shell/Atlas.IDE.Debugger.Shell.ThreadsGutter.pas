@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter;
+﻿unit Atlas.IDE.Debugger.Shell.ThreadsGutter;
 
 // Threads im Quelltext (#852) als Schicht der Rinne (TAtlasIdeGutterMarks, #401): An jeder Zeile, an der andere
 // Threads mit ihrem obersten eigenen Rahmen stehen, ein Zeichen mit der Anzahl; grau, wenn alle eingefroren sind.

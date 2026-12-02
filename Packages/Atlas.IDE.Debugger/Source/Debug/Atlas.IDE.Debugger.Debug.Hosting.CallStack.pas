@@ -4,7 +4,7 @@
 //   - Gelesen wird nur, solange das Fenster sichtbar ist (IOTAThread über TAtlasIdeDebugSession.ReadStack, eigener
 //     Code nach #578). Liefert der Win64-Debugger (LLDB) den Stapel erst später, fragt Atlas bis zu cRetries mal.
 //   - Namen und Typen der Parameter: atlas.server.routineParameters je sichtbarem Rahmen mit Quelltext, im
-//     Hintergrund über TAtlasIdeHost (Antwort im Hauptthread, nur solange das Modul angemeldet ist); startet keinen
+//     Hintergrund über TAtlasDebugHost (Antwort im Hauptthread, nur solange das Modul angemeldet ist); startet keinen
 //     Server. Ohne Server bleiben die Werte aus dem Rahmentext der IDE ohne Namen.
 //   - Werte (debug.callStackWindow.evaluateParams): ein Parameter je Zeitgeberschritt über TAtlasIdeDebugEvaluator
 //     ohne Nebenwirkungen und mit Zeitlimit, nur für sichtbare Rahmen. Im obersten Rahmen über den Namen, sonst

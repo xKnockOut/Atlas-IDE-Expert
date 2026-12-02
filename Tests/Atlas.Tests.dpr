@@ -4045,6 +4045,7 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.Values in '..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Values.pas',
   Atlas.IDE.Debugger.Debug.Composition.Breakpoints in '..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Breakpoints.pas',
   Atlas.IDE.Debugger.Debug.Composition.Stops in '..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Stops.pas',
+  Atlas.IDE.Debugger.Debug.Composition.Run in '..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Run.pas',
   Atlas.IDE.Debugger.Debug.Composition.ParallelWatch in '..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ParallelWatch.pas',
   Atlas.IDE.Debugger.Debug.Composition.Unavailable in '..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Unavailable.pas',
   Atlas.IDE.Debugger.Debug.Composition.Session.Tests in 'IDE.Expert\Atlas.IDE.Debugger.Debug.Composition.Session.Tests.pas',
