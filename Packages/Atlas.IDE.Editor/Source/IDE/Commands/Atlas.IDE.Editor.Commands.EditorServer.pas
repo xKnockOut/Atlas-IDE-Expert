@@ -152,7 +152,7 @@ begin
   AEdit := Default(TLspWorkspaceEdit);
   if (AAnswer is TJSONObject) and AInfo.CanCreate then
   begin
-    AEdit := TLspWorkspaceEdit.FromJson(TJSONObject(AAnswer).GetValue('edit'));
+    AEdit := TLspWorkspaceEditReader.FromJson(TJSONObject(AAnswer).GetValue('edit'));
   end;
 end;
 

@@ -150,7 +150,7 @@ begin
   try
     mResponse := ASession.RunCommand(cCommand, CommandArguments(AFileName, AScope), cTimeoutMs);
     try
-      AEdit := TLspWorkspaceEdit.FromJson(mResponse);
+      AEdit := TLspWorkspaceEditReader.FromJson(mResponse);
     finally
       mResponse.Free;
     end;

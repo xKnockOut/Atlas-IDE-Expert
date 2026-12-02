@@ -685,10 +685,10 @@ begin
         Exit;
       end;
       Current := TAtlasIdeUnitRelationsWindow.ExistingFrame;
-      Edit := TLspWorkspaceEdit.FromJson(nil);
+      Edit := TLspWorkspaceEditReader.FromJson(nil);
       if AAnswer is TJSONObject then
       begin
-        Edit := TLspWorkspaceEdit.FromJson(TJSONObject(AAnswer).GetValue('edit'));
+        Edit := TLspWorkspaceEditReader.FromJson(TJSONObject(AAnswer).GetValue('edit'));
       end;
       if Edit.IsEmpty then
       begin

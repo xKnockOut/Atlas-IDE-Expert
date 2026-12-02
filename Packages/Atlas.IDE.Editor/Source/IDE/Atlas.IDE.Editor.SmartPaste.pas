@@ -361,7 +361,7 @@ var
   mAnswer: TJSONValue;
 begin
   Result := False;
-  AEdit := TLspWorkspaceEdit.FromJson(nil);
+  AEdit := TLspWorkspaceEditReader.FromJson(nil);
   AAdded := nil;
   AMoved := nil;
   try
@@ -371,7 +371,7 @@ begin
     try
       if mAnswer is TJSONObject then
       begin
-        AEdit := TLspWorkspaceEdit.FromJson(TJSONObject(mAnswer).GetValue('edit'));
+        AEdit := TLspWorkspaceEditReader.FromJson(TJSONObject(mAnswer).GetValue('edit'));
         AAdded := TAtlasSmartPaste.ReadNames(TJSONObject(mAnswer).GetValue('added'));
         AMoved := TAtlasSmartPaste.ReadNames(TJSONObject(mAnswer).GetValue('toImplementation'));
       end;

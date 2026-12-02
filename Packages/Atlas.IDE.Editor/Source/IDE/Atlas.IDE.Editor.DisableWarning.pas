@@ -69,7 +69,7 @@ var
   mAnswer: TJSONValue;
 begin
   Result := False;
-  AEdit := TLspWorkspaceEdit.FromJson(nil);
+  AEdit := TLspWorkspaceEditReader.FromJson(nil);
   AAllWarnings := False;
   TAtlasCodeEdits.SyncOpenBuffers(ASession);
   try
@@ -77,7 +77,7 @@ begin
     try
       if mAnswer is TJSONObject then
       begin
-        AEdit := TLspWorkspaceEdit.FromJson(TJSONObject(mAnswer).GetValue('edit'));
+        AEdit := TLspWorkspaceEditReader.FromJson(TJSONObject(mAnswer).GetValue('edit'));
         AAllWarnings := TJSONObject(mAnswer).GetValue<Boolean>('allWarnings', False);
       end;
     finally
