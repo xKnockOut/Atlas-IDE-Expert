@@ -138,6 +138,10 @@ end;
 // FNV-1a rechnet modulo 2^64: die Überlaufprüfung ist nur hier aus, danach wie vorher (#972).
 {$IFOPT Q+}{$DEFINE ATLAS_HASH_UEBERLAUF}{$Q-}{$ENDIF}
 function SummaryKeyOf(const AProject: string): string;
+const
+  // FNV-1a, 64 Bit: Startwert und Primzahl.
+  cFnvOffset = UInt64($CBF29CE484222325);
+  cFnvPrime = UInt64($00000100000001B3);
 var
   mText: string;
   mHash: UInt64;
@@ -145,13 +149,13 @@ var
   mUnit_: Word;
 begin
   mText := SummaryNormalizedPath(AProject);
-  mHash := UInt64($CBF29CE484222325);
+  mHash := cFnvOffset;
   for mIndex := 1 to Length(mText) do
   begin
     // UTF-16-Einheit als zwei Bytes, das niedrige zuerst.
     mUnit_ := Ord(mText[mIndex]);
-    mHash := (mHash xor Lo(mUnit_)) * UInt64($00000100000001B3);
-    mHash := (mHash xor Hi(mUnit_)) * UInt64($00000100000001B3);
+    mHash := (mHash xor Lo(mUnit_)) * cFnvPrime;
+    mHash := (mHash xor Hi(mUnit_)) * cFnvPrime;
   end;
   // Alle Stellen, klein geschrieben.
   Result := LowerCase(IntToHex(mHash, SizeOf(mHash) * 2));
