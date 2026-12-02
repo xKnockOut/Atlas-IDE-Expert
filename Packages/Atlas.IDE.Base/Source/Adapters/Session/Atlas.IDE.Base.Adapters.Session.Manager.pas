@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Session.Manager;
+﻿unit Atlas.IDE.Base.Adapters.Session.Manager;
 
 // Code Insight-Manager für Delphi in RAD Studio. Die IDE ruft ihn direkt auf; er fragt Atlas über eine
 // eigene LSP-Sitzung. Umgesetzt: Symbolhinweis (Hover, GetHintText), Browse (Strg+Klick, GotoDefinition), Help
@@ -18,9 +18,9 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Base.Core.Session.State,
-  Atlas.IDE.Base.Core.Session.Editors,
-  Atlas.IDE.Base.Core.Session.Crashes;
+  Atlas.IDE.Base.Adapters.Session.State,
+  Atlas.IDE.Base.Adapters.Session.Editors,
+  Atlas.IDE.Base.Adapters.Session.Crashes;
 
 type
   TAtlasCodeInsightManager = class(TAtlasCodeInsightCrashes, IOTACodeInsightManager, IOTACodeInsightManager90,
@@ -100,7 +100,7 @@ uses
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.EditorLines.Tracker,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Base.Core.Session.Queries,
+  Atlas.IDE.Base.Adapters.Session.Queries,
   Atlas.IDE.Base.Core.Session.Sources,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -701,6 +701,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Session.Manager', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Adapters.Session.Manager', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

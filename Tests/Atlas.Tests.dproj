@@ -2121,6 +2121,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Lines.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Session\Atlas.IDE.Base.Core.Session.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Session.Plan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Session.Sources.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Host.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.IndexStore.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Status.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Server.pas"/>

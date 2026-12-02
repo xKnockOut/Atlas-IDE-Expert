@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Session.IdeMembers;
+﻿unit Atlas.IDE.Base.Adapters.Session.IdeMembers;
 
 // Sammelt für atlas/ideMembers die Mitglieder der Typen in Units ohne Quelltext (Hauptthread, auf Nachfrage des
 // Servers nach dem Index). Quelle ist die RTTI der geladenen Packages außerhalb der Installation: bei Klassen
@@ -30,7 +30,7 @@ uses
   System.TypInfo,
   System.Generics.Collections,
   Atlas.Plugin.Lsp.IdeTypes,
-  Atlas.IDE.Base.Core.Session.IdeTypes,
+  Atlas.IDE.Base.Adapters.Session.IdeTypes,
   Atlas.Plugin.Diagnostics.Guard;
 
 /// <summary>Typ als Text mit Unit (System.Integer); '' ohne Typ oder bei namenlosen Typen.</summary>

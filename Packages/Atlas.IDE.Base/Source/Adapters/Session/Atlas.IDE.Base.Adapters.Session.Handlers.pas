@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Session.Handlers;
+﻿unit Atlas.IDE.Base.Adapters.Session.Handlers;
 
 // Antworten des Code Insight-Managers auf den Server, jeweils im Hauptthread: workspace/applyEdit in die Puffer
 // (#397), window/showMessage ins Meldungsfenster (#121), Einträge der Benachrichtigungszentrale zu Neustart (#393,
@@ -283,6 +283,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Session.Handlers', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Adapters.Session.Handlers', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

@@ -990,6 +990,7 @@ Atlas.Plugin.Completion.Parentheses.Tests
 Atlas.Plugin.Completion.Width.Tests
 Atlas.IDE.Editor.Signature.EditorPlan.Tests
 Atlas.IDE.Base.Core.Session.Plan.Tests
+Atlas.IDE.Base.Core.Session.Sources.Tests
 Atlas.Core.Problems.Switches.Tests
 Atlas.Core.Forms.PropertyValues.Tests
 Atlas.Core.EditorServices.GutterMarks.Tests

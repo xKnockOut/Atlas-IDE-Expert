@@ -89,6 +89,16 @@ Atlas.IDE.Base	Atlas.Core.Updates.Check	Core/Updates/Atlas.Core.Updates.Check.pa
 Atlas.IDE.Base	Atlas.Core.Updates.Contract	Core/Updates/Atlas.Core.Updates.Contract.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.Core.Updates.Install	Core/Updates/Atlas.Core.Updates.Install.pas	Ordner `Core/Updates`
 Atlas.IDE.Base	Atlas.Core.Updates.Providers.HttpSource	Core/Updates/Atlas.Core.Updates.Providers.HttpSource.pas	Ordner `Core/Updates`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Session.Commands	Adapters/Session/Atlas.IDE.Base.Adapters.Session.Commands.pas	Ordner `Adapters/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Session.Crashes	Adapters/Session/Atlas.IDE.Base.Adapters.Session.Crashes.pas	Ordner `Adapters/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Session.Editors	Adapters/Session/Atlas.IDE.Base.Adapters.Session.Editors.pas	Ordner `Adapters/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Session.Handlers	Adapters/Session/Atlas.IDE.Base.Adapters.Session.Handlers.pas	Ordner `Adapters/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Session.IdeMembers	Adapters/Session/Atlas.IDE.Base.Adapters.Session.IdeMembers.pas	Ordner `Adapters/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Session.IdeTypes	Adapters/Session/Atlas.IDE.Base.Adapters.Session.IdeTypes.pas	Ordner `Adapters/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Session.Manager	Adapters/Session/Atlas.IDE.Base.Adapters.Session.Manager.pas	Ordner `Adapters/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Session.Queries	Adapters/Session/Atlas.IDE.Base.Adapters.Session.Queries.pas	Ordner `Adapters/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Session.Server	Adapters/Session/Atlas.IDE.Base.Adapters.Session.Server.pas	Ordner `Adapters/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Session.State	Adapters/Session/Atlas.IDE.Base.Adapters.Session.State.pas	Ordner `Adapters/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.FeatureTable	Core/Modules/Atlas.IDE.Base.Core.FeatureTable.pas	Ordner `Core/Diagnostics`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.GhostSuggestions	Core/Modules/Atlas.IDE.Base.Core.GhostSuggestions.pas	angemeldete Anbieter von Schattentext-Vorschlägen (#1890)
@@ -105,19 +115,9 @@ Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Registry	Core/Modules/Atlas.IDE.Base.
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Modules.Watch	Core/Modules/Atlas.IDE.Base.Core.Modules.Watch.pas	Liste bereitgestellter Objekte, folgt der Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.MouseHistory	Core/Modules/Atlas.IDE.Base.Core.MouseHistory.pas	Fenster mit eigenem Verlauf für die Maustasten Zurück/Vor anmelden (#1889)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.SafeMode	Core/Modules/Atlas.IDE.Base.Core.SafeMode.pas	Ordner `Core/Diagnostics`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Commands	Core/Session/Atlas.IDE.Base.Core.Session.Commands.pas	Ordner `Core/Session`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Crashes	Core/Session/Atlas.IDE.Base.Core.Session.Crashes.pas	Ordner `Core/Session`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Editors	Core/Session/Atlas.IDE.Base.Core.Session.Editors.pas	Ordner `Core/Session`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Handlers	Core/Session/Atlas.IDE.Base.Core.Session.Handlers.pas	Ordner `Core/Session`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.IdeMembers	Core/Session/Atlas.IDE.Base.Core.Session.IdeMembers.pas	Ordner `Core/Session`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.IdeTypes	Core/Session/Atlas.IDE.Base.Core.Session.IdeTypes.pas	Ordner `Core/Session`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Manager	Core/Session/Atlas.IDE.Base.Core.Session.Manager.pas	Ordner `Core/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Paths	Core/Session/Atlas.IDE.Base.Core.Session.Paths.pas	Ordner `Core/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Plan	Core/Session/Atlas.IDE.Base.Core.Session.Plan.pas	Ordner `Core/Session`; Entscheidungen des Code Insight-Managers (Zeichen, Dateien, Start, Projekte), #1967
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Queries	Core/Session/Atlas.IDE.Base.Core.Session.Queries.pas	Ordner `Core/Session`
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Server	Core/Session/Atlas.IDE.Base.Core.Session.Server.pas	Ordner `Core/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Sources	Core/Session/Atlas.IDE.Base.Core.Session.Sources.pas	Ordner `Core/Session`; Quellen von Vervollständigung und Parameter-Hint aus der Registry
-Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.State	Core/Session/Atlas.IDE.Base.Core.Session.State.pas	Ordner `Core/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Strings	Core/Session/Atlas.IDE.Base.Core.Session.Strings.pas	Ordner `Core/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.VersionControl	Core/Modules/Atlas.IDE.Base.Core.VersionControl.pas	Zugang zur Versionsverwaltung des Moduls, Null-Objekte (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.AiText	Foundation/Atlas.IDE.Base.Foundation.AiText.pas	Vertrag Text vom KI-Anbieter zwischen KI-Assistenten und anderen Modulen (#2462)

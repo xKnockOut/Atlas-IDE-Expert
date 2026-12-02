@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Session.State;
+﻿unit Atlas.IDE.Base.Adapters.Session.State;
 
 // Zustand des Code Insight-Managers, unterste Stufe der Klassenkette State → Session → Commands →
 // Crashes → Manager: Server, Sitzung, Phase für das Statusfeld (#591, #754), Abstürze (#1355), Haken der
@@ -20,7 +20,8 @@ uses
   Atlas.Plugin.Files.WatchedChanges,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Problems.Store,
-  Atlas.IDE.Base.Core.Session.Editors;
+  Atlas.Plugin.Projects.Contract,
+  Atlas.IDE.Base.Adapters.Session.Editors;
 
 type
   /// <summary>Adapter des Kerns, eingesetzt von der Kompositionswurzel.</summary>
@@ -31,6 +32,9 @@ type
     NewFolderWatcher: TFunc<TAtlasWatchedChanges, IAtlasFolderWatcher>;
     /// <summary>Probleme (#398), Code-Metriken (#66) und deren Anmeldung als IAtlasProblemsAt (#2935).</summary>
     Editors: TAtlasEditorSessionParts;
+    /// <summary>Projekte der Gruppe mit Konfiguration, Plattform und Optionen, das aktive zuerst (#396, #648);
+    /// nur im Hauptthread. Ohne meldet die Sitzung keine Projektkontexte.</summary>
+    ProjectContexts: TFunc<TArray<TAtlasProjectContext>>;
     /// <summary>Sprung zur Definition als IAtlasDefinitionJump anmelden (#2935); nil = nicht.</summary>
     ProvideDefinitionJump: TAtlasDefinitionJumpProvider;
   end;

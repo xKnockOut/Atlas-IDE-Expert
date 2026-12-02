@@ -15,7 +15,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.IDE.Base.Core.Session.Editors;
+  Atlas.IDE.Base.Adapters.Session.Editors;
 
 type
   /// <summary>Legt die Code Lens zur Testunit an (#189); ASession liefert die laufende Sitzung, ARun schickt

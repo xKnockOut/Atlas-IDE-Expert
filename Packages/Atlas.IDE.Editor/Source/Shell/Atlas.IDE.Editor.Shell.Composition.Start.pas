@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Editor.Adapters.Workbench,
-  Atlas.IDE.Base.Core.Session.Editors,
+  Atlas.IDE.Base.Adapters.Session.Editors,
   Atlas.IDE.Editor.Adapters.EditorContributions,
   Atlas.IDE.Editor.Adapters.EditorCommands,
   Atlas.IDE.Editor.Shell.Commands.Editor,

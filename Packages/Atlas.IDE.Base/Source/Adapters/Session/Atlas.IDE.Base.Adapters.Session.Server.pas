@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Session.Server;
+﻿unit Atlas.IDE.Base.Adapters.Session.Server;
 
 // Sitzung des Code Insight-Managers, zweite Stufe der Klassenkette: Server starten und stoppen, Neustart
 // nach Absturz (#393), Projektgruppe (#648): Die Sitzung meldet dem Server alle Projekte der Gruppe, das aktive
@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
-  Atlas.IDE.Base.Core.Session.State;
+  Atlas.IDE.Base.Adapters.Session.State;
 
 type
   /// <summary>Start, Stopp und Abgleich der Sitzung mit Projektgruppe, Projektkontext und Dateien.</summary>
@@ -113,12 +113,11 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Projects.Context,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Base.Core.Session.Paths,
-  Atlas.IDE.Base.Core.Session.Handlers,
-  Atlas.IDE.Base.Core.Session.IdeTypes,
-  Atlas.IDE.Base.Core.Session.IdeMembers,
+  Atlas.IDE.Base.Adapters.Session.Handlers,
+  Atlas.IDE.Base.Adapters.Session.IdeTypes,
+  Atlas.IDE.Base.Adapters.Session.IdeMembers,
   Atlas.Plugin.Lsp.IdeTypes,
   Atlas.Plugin.Lsp.IdeMembers,
   System.Diagnostics,
@@ -381,7 +380,7 @@ var
   mChanged: TArray<TAtlasProjectContext>;
 begin
   // Open Tools API nur im Hauptthread.
-  if (GetCurrentThreadId <> MainThreadID) or
+  if not Assigned(FAdapters.ProjectContexts) or (GetCurrentThreadId <> MainThreadID) or
     ((FContextsChecked <> 0) and (TAtlasTicks.Since(FContextsChecked) < cContextsCheckMs)) then
   begin
     Exit;
@@ -389,7 +388,7 @@ begin
   FContextsChecked := TAtlasTicks.Now;
   try
     // Mit Diagnose=1 prüfbar, ob die geerbten Optionen ankommen (#396).
-    mChanged := FSession.SetProjectContexts(TAtlasIdeProjectContext.Group);
+    mChanged := FSession.SetProjectContexts(FAdapters.ProjectContexts());
     for mContext in mChanged do
     begin
       Diagnose('Projektkontext: ' + mContext.Describe);
@@ -738,6 +737,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Session.Server', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Adapters.Session.Server', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

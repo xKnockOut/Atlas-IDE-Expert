@@ -9,7 +9,7 @@
 interface
 
 uses
-  Atlas.IDE.Base.Core.Session.State;
+  Atlas.IDE.Base.Adapters.Session.State;
 
 /// <summary>Alle Haken des Managers.</summary>
 function ManagerAdapters: TAtlasCodeInsightAdapters;
@@ -26,9 +26,11 @@ uses
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Session.Editors,
+  Atlas.IDE.Base.Adapters.Session.Editors,
   Atlas.IDE.CodeInsight.Adapters.BaseServices,
+  Atlas.Plugin.Projects.Contract,
   Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Projects.Context,
   Atlas.IDE.EditorServices.MetricsSource,
   Atlas.IDE.Base.Shell.Composition.HostAdapters;
 
@@ -103,6 +105,11 @@ begin
   Result := CodeInsightAdapters;
   Result.Editors.NewProblems := NewSessionProblems;
   Result.Editors.NewMetrics := NewSessionMetrics;
+  Result.ProjectContexts :=
+    function: TArray<TAtlasProjectContext>
+    begin
+      Result := TAtlasIdeProjectContext.Group;
+    end;
   Result.Editors.ProvideProblemsAt :=
     function(const AProblemsAt: TAtlasProblemsAtFunc): IAtlasRegistration
     begin

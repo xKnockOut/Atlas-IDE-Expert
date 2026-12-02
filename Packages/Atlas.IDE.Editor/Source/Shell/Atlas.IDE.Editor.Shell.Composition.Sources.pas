@@ -11,7 +11,7 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Core.Session.Editors;
+  Atlas.IDE.Base.Adapters.Session.Editors;
 
 /// <summary>Editor-Features anlegen und über AScope anmelden; Ergebnis: die Anmeldungen und das Freigeben.
 /// </summary>

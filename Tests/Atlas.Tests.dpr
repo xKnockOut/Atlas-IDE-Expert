@@ -1978,6 +1978,8 @@ uses
   Atlas.Plugin.Status.Lines in '..\Packages\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Lines.pas',
   Atlas.IDE.Base.Core.Session.Plan in '..\Packages\Atlas.IDE.Base\Source\Core\Session\Atlas.IDE.Base.Core.Session.Plan.pas',
   Atlas.IDE.Base.Core.Session.Plan.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Session.Plan.Tests.pas',
+  Atlas.IDE.Base.Core.Session.Sources.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Session.Sources.Tests.pas',
+  Atlas.IDE.Base.Core.Host.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Host.Tests.pas',
   Atlas.Plugin.Status.IndexStore in '..\Packages\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.IndexStore.pas',
   Atlas.Core.Status.Tests in 'IDE.Expert\Atlas.Core.Status.Tests.pas',
   Atlas.Plugin.Status.Server in '..\Packages\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Server.pas',
