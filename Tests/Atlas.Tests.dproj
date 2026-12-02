@@ -1542,6 +1542,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.IssueCache.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Preview.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Preview.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.IssueView.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Services.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Preview.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.PreviewLoad.pas"/>
         <DCCReference Include="Support\Atlas.Tests.IssueLoaderFake.pas"/>
@@ -1669,6 +1671,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.DevelopmentPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.TimePlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.TimePlan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Vcs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BoardPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.BoardPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.StartPlan.pas"/>
@@ -1684,6 +1687,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.FlowMap.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Views.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Vcs.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackFlow.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.FlowMap.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.pas"/>

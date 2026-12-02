@@ -13,7 +13,8 @@ uses
   System.Classes,
   Vcl.Controls,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   /// <summary>Gemerkte Wünsche bis zur Nachricht AMessage an AWindow; gehört AWindow.</summary>
@@ -42,7 +43,7 @@ type
     /// <summary>„Neu zusammenfassen“ melden (Events.Summarize, #2462).</summary>
     procedure Summarize;
     /// <summary>Gemerkte Wünsche ausführen und vergessen: erst ARebuild, dann die Meldungen an AEvents.</summary>
-    procedure Run(const AEvents: TAtlasIssueFrameEvents; const ARebuild: TProc);
+    procedure Run(const AEvents: TAtlasIssueViewEvents; const ARebuild: TProc);
   end;
 
 implementation
@@ -99,7 +100,7 @@ begin
   Post;
 end;
 
-procedure TAtlasIssueDeferred.Run(const AEvents: TAtlasIssueFrameEvents; const ARebuild: TProc);
+procedure TAtlasIssueDeferred.Run(const AEvents: TAtlasIssueViewEvents; const ARebuild: TProc);
 var
   mTask: Integer;
 begin

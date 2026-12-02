@@ -12,7 +12,9 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame;
+  Atlas.IDE.Base.Foundation.MouseHistory,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
   TAtlasIdeIssueWindow = class
@@ -33,6 +35,29 @@ type
     class procedure Release; static;
   end;
 
+  /// <summary>Maustasten Zurück/Vor (#1889): Anmelden liefert die Nummer fürs Abmelden; die Shell reicht die
+  /// Fassung von Base herein.</summary>
+  TAtlasIssueMouseHooks = record
+    Register: TFunc<TAtlasMouseHistoryHandler, Integer>;
+    Unregister: TProc<Integer>;
+  end;
+
+  /// <summary>Das Fenster als IAtlasIssueWindow: setzt Farben und Editorschrift jedes neuen Inhalts und meldet die
+  /// Maustasten Zurück/Vor über dem Fenster als Events.Back bzw. Events.Forward.</summary>
+  TAtlasIssueWindowView = class(TInterfacedObject, IAtlasIssueWindow)
+  private
+    FMouse: TAtlasIssueMouseHooks;
+    FMouseId: Integer;
+    function MouseStep(AWindow: THandle; AForward: Boolean): Boolean;
+  public
+    constructor Create(const AMouse: TAtlasIssueMouseHooks);
+    destructor Destroy; override;
+    procedure Prepare(const AOnView: TProc<IAtlasIssueView>);
+    procedure Release;
+    function Show: IAtlasIssueView;
+    function Existing: IAtlasIssueView;
+  end;
+
 implementation
 
 uses
@@ -45,7 +70,11 @@ uses
   DesignIntf,
   ToolsAPI,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Winapi.Windows,
   Atlas.Vcl.Images.Symbol,
+  Atlas.Plugin.Calls.Optional,
+  Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Windows.DockWindow;
 
 type
@@ -218,6 +247,127 @@ begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(Host);
+end;
+
+/// <summary>Editorschrift der IDE für Code im Fenster (Vorgabe Consolas 10).</summary>
+procedure ApplyMonoFont(AFrame: TAtlasIssueFrame);
+var
+  mMono: TFont;
+  mEditor: IOTAEditorServices;
+begin
+  mMono := TFont.Create;
+  try
+    mMono.Name := 'Consolas';
+    mMono.Size := 10;
+    if Supports(BorlandIDEServices, IOTAEditorServices, mEditor) and (mEditor.EditOptions <> nil) then
+    begin
+      mMono.Name := mEditor.EditOptions.FontName;
+      mMono.Size := mEditor.EditOptions.FontSize;
+    end;
+    AFrame.SetMonoFont(mMono);
+  finally
+    mMono.Free;
+  end;
+end;
+
+/// <summary>Reicht jeden neuen Frame mit Farben und Schrift an AOnView; eigene Routine (fängt nur AOnView).
+/// </summary>
+function FrameHandler(const AOnView: TProc<IAtlasIssueView>): TProc<TAtlasIssueFrame>;
+begin
+  Result :=
+    procedure(AFrame: TAtlasIssueFrame)
+    begin
+      AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasSettings.Current.IssuesIdeColors));
+      ApplyMonoFont(AFrame);
+      if Assigned(AOnView) then
+      begin
+        AOnView(AFrame);
+      end;
+    end;
+end;
+
+{ TAtlasIssueWindowView }
+
+constructor TAtlasIssueWindowView.Create(const AMouse: TAtlasIssueMouseHooks);
+begin
+  inherited Create;
+  FMouse := AMouse;
+  FMouseId := -1;
+end;
+
+destructor TAtlasIssueWindowView.Destroy;
+begin
+  Release;
+  inherited;
+end;
+
+function TAtlasIssueWindowView.MouseStep(AWindow: THandle; AForward: Boolean): Boolean;
+var
+  mFrame: TAtlasIssueFrame;
+  mEvents: TAtlasIssueViewEvents;
+begin
+  mFrame := TAtlasIdeIssueWindow.ExistingFrame;
+  Result := (mFrame <> nil) and mFrame.HandleAllocated and
+    ((AWindow = mFrame.Handle) or IsChild(mFrame.Handle, AWindow));
+  if not Result then
+  begin
+    Exit;
+  end;
+  mEvents := mFrame.Events;
+  if AForward then
+  begin
+    TAtlasCalls.Call(mEvents.Forward);
+  end
+  else
+  begin
+    TAtlasCalls.Call(mEvents.Back);
+  end;
+end;
+
+procedure TAtlasIssueWindowView.Prepare(const AOnView: TProc<IAtlasIssueView>);
+var
+  mOwner: TAtlasIssueWindowView;
+begin
+  mOwner := Self;
+  TAtlasIdeIssueWindow.OnFrame := FrameHandler(AOnView);
+  // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
+  TAtlasIdeIssueWindow.Prepare;
+  if (FMouseId < 0) and Assigned(FMouse.Register) then
+  begin
+    FMouseId := FMouse.Register(
+      function(AWindow: THandle; AForward: Boolean): Boolean
+      begin
+        Result := mOwner.MouseStep(AWindow, AForward);
+      end);
+  end;
+end;
+
+procedure TAtlasIssueWindowView.Release;
+begin
+  if (FMouseId >= 0) and Assigned(FMouse.Unregister) then
+  begin
+    FMouse.Unregister(FMouseId);
+  end;
+  FMouseId := -1;
+  TAtlasIdeIssueWindow.Release;
+end;
+
+function TAtlasIssueWindowView.Show: IAtlasIssueView;
+var
+  mFrame: TAtlasIssueFrame;
+begin
+  mFrame := TAtlasIdeIssueWindow.Show;
+  Result := nil;
+  if mFrame <> nil then
+  begin
+    TAtlasIdeIssueWindow.ApplyTheme;
+    Result := mFrame;
+  end;
+end;
+
+function TAtlasIssueWindowView.Existing: IAtlasIssueView;
+begin
+  Result := TAtlasIdeIssueWindow.ExistingFrame;
 end;
 
 end.

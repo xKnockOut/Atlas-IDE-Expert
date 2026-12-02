@@ -1,0 +1,197 @@
+﻿unit Atlas.IDE.Tracker.Issues.Vcs.Tests;
+
+// Versionsverwaltung der Tracker-Steuerung (#3093): Ohne Dienst der Shell liefert TAtlasTrackerVcs eine leere
+// Arbeitskopie (nie nil), startet nichts und kennt keinen Hauptzweig; mit Dienst gehen die Aufrufe dorthin.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasTrackerVcsTests = class
+  public
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure WithoutServiceThereIsAnEmptyWorkingCopy;
+    [Test]
+    procedure WithoutServiceNothingRuns;
+    [Test]
+    procedure ServiceAnswersAndTimeoutIsAtLeastTheMinimum;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.Plugin.Projects.Contract.VersionControl,
+  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Tracker.Issues.Contract.Services,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Vcs;
+
+type
+  TFakeVcsService = class(TInterfacedObject, IAtlasVcsService)
+  public
+    Runs: Integer;
+    procedure Report(const AText: string);
+    function Provider: TAtlasVcsProvider;
+    function TimeoutMs: Cardinal;
+    procedure Reload;
+    function ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
+    function MainBranchOf(const AProjectFile, AGroupFile: string): string;
+    function Projects: TArray<TAtlasVcsProjectMapping>;
+    function Run(const AWork, ADone: TProc): Boolean;
+    function Locate(AKind: TAtlasVcsKind; const APath: string): TAtlasVcsToolLocation;
+    function CheckTool(AKind: TAtlasVcsKind; const APath: string; const ADone: TProc<TAtlasVcsToolCheck>): Boolean;
+    function QueryProject(const AProjectFile, AGroupFile: string; const ADone: TProc<TAtlasVcsProjectState>): Boolean;
+    function CheckServer(const AFolder: string; const ADone: TProc<TAtlasVcsServerCheck>): Boolean;
+    function ServerState(const AFolder: string): TAtlasVcsServerCheck;
+    function OpenServerLogin(const ACheck: TAtlasVcsServerCheck; const AClosed: TProc): Boolean;
+  end;
+
+{ TFakeVcsService }
+
+procedure TFakeVcsService.Report(const AText: string);
+begin
+end;
+
+function TFakeVcsService.Provider: TAtlasVcsProvider;
+begin
+  Result := Default(TAtlasVcsProvider);
+end;
+
+function TFakeVcsService.TimeoutMs: Cardinal;
+begin
+  Result := 5000;
+end;
+
+procedure TFakeVcsService.Reload;
+begin
+end;
+
+function TFakeVcsService.ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
+begin
+  Result := nil;
+end;
+
+function TFakeVcsService.MainBranchOf(const AProjectFile, AGroupFile: string): string;
+begin
+  Result := 'main';
+end;
+
+function TFakeVcsService.Projects: TArray<TAtlasVcsProjectMapping>;
+begin
+  Result := nil;
+end;
+
+function TFakeVcsService.Run(const AWork, ADone: TProc): Boolean;
+begin
+  Inc(Runs);
+  Result := True;
+end;
+
+function TFakeVcsService.Locate(AKind: TAtlasVcsKind; const APath: string): TAtlasVcsToolLocation;
+begin
+  Result := Default(TAtlasVcsToolLocation);
+end;
+
+function TFakeVcsService.CheckTool(AKind: TAtlasVcsKind; const APath: string;
+  const ADone: TProc<TAtlasVcsToolCheck>): Boolean;
+begin
+  Result := False;
+end;
+
+function TFakeVcsService.QueryProject(const AProjectFile, AGroupFile: string;
+  const ADone: TProc<TAtlasVcsProjectState>): Boolean;
+begin
+  Result := False;
+end;
+
+function TFakeVcsService.CheckServer(const AFolder: string; const ADone: TProc<TAtlasVcsServerCheck>): Boolean;
+begin
+  Result := False;
+end;
+
+function TFakeVcsService.ServerState(const AFolder: string): TAtlasVcsServerCheck;
+begin
+  Result := Default(TAtlasVcsServerCheck);
+end;
+
+function TFakeVcsService.OpenServerLogin(const ACheck: TAtlasVcsServerCheck; const AClosed: TProc): Boolean;
+begin
+  Result := False;
+end;
+
+/// <summary>Dienst als Feld der Shell; eigene Routine, damit nur AService eingefangen wird.</summary>
+function ServiceOf(const AService: IAtlasVcsService): TFunc<IAtlasVcsService>;
+begin
+  Result :=
+    function: IAtlasVcsService
+    begin
+      Result := AService;
+    end;
+end;
+
+{ TAtlasTrackerVcsTests }
+
+procedure TAtlasTrackerVcsTests.TearDown;
+begin
+  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+end;
+
+procedure TAtlasTrackerVcsTests.WithoutServiceThereIsAnEmptyWorkingCopy;
+var
+  mVcs: IAtlasVersionControl;
+  mHead: TAtlasVcsHead;
+begin
+  Assert.IsNull(TAtlasTrackerVcs.Service);
+  Assert.IsNull(TAtlasTrackerVcs.Dialogs);
+  mVcs := TAtlasTrackerVcs.ForFolder('C:\Projekt');
+  Assert.IsNotNull(mVcs, 'leere Arbeitskopie statt nil');
+  Assert.IsTrue(mVcs.Head(mHead) <> TAtlasVcsOutcome.Ok);
+  Assert.AreEqual('', TAtlasTrackerVcs.MainBranchOf('C:\Projekt\A.dproj', ''));
+  Assert.AreEqual(Cardinal(TAtlasTrackerVcs.cDefaultTimeoutMs), TAtlasTrackerVcs.TimeoutMs);
+  mVcs := nil;
+end;
+
+procedure TAtlasTrackerVcsTests.WithoutServiceNothingRuns;
+var
+  mRan: Boolean;
+begin
+  mRan := False;
+  Assert.IsFalse(TAtlasTrackerVcs.Run(
+    procedure
+    begin
+      mRan := True;
+    end, nil));
+  Assert.IsFalse(mRan);
+end;
+
+procedure TAtlasTrackerVcsTests.ServiceAnswersAndTimeoutIsAtLeastTheMinimum;
+var
+  mFake: TFakeVcsService;
+  mService: IAtlasVcsService;
+  mWindows: TAtlasTrackerWindows;
+begin
+  mFake := TFakeVcsService.Create;
+  mService := mFake;
+  mWindows := Default(TAtlasTrackerWindows);
+  mWindows.Services.Vcs := ServiceOf(mService);
+  TAtlasTrackerViews.Use(mWindows);
+  Assert.AreEqual('main', TAtlasTrackerVcs.MainBranchOf('C:\Projekt\A.dproj', ''));
+  Assert.AreEqual(Cardinal(5000), TAtlasTrackerVcs.AtLeast(1000));
+  Assert.AreEqual(Cardinal(60000), TAtlasTrackerVcs.AtLeast(60000));
+  Assert.IsTrue(TAtlasTrackerVcs.Run(nil, nil));
+  Assert.AreEqual(1, mFake.Runs);
+  Assert.IsNotNull(TAtlasTrackerVcs.ForFolder('C:\Projekt'), 'Dienst ohne Arbeitskopie: leere');
+  mWindows := Default(TAtlasTrackerWindows);
+  TAtlasTrackerViews.Use(mWindows);
+  mService := nil;
+end;
+
+end.

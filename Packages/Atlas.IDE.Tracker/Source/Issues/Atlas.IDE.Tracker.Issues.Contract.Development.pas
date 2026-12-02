@@ -117,6 +117,37 @@ type
     After: string;
   end;
 
+  /// <summary>Wünsche der Ansicht an die IDE-Schicht.</summary>
+  TAtlasIssueDevelopmentEvents = record
+    /// <summary>Klick auf einen Commit: Diff zeigen.</summary>
+    ShowDiff: TProc<TAtlasVcsLogEntry>;
+    /// <summary>Doppelklick bzw. Eingabe auf einen Commit: erste geänderte Unit an der Stelle öffnen.</summary>
+    OpenCommit: TProc<TAtlasVcsLogEntry>;
+    SwitchBranch: TProc<TAtlasIssueBranch>;
+    OpenUnit: TProc<TAtlasIssueUnit>;
+    OpenPull: TProc<TAtlasTrackerPull>;
+  end;
+
+  /// <summary>Inhalt des Reiters „Entwicklung“ (#1269) im Fenster „Atlas-Issue“.</summary>
+  IAtlasIssueDevelopmentView = interface
+    ['{76F81087-5F7A-4129-9293-1F082EDE2E1E}']
+    procedure ShowLoading;
+    procedure ShowNote(const AText: string);
+    /// <summary>Ergebnis zeigen; ATrackerNote bzw. AVcsNote: Hinweis statt Pull Requests bzw. Branches ('' ohne).
+    /// </summary>
+    procedure ShowDevelopment(const ADevelopment: TAtlasIssueDevelopment; const ATrackerNote, AVcsNote: string);
+    /// <summary>Diff eines Commits im Diff-Fenster zeigen.</summary>
+    procedure ShowDiff(const ATitle: string; const ALines: TArray<string>);
+    function GetDevelopment: TAtlasIssueDevelopment;
+    function GetHasDevelopment: Boolean;
+    function GetEvents: TAtlasIssueDevelopmentEvents;
+    procedure SetEvents(const AEvents: TAtlasIssueDevelopmentEvents);
+    /// <summary>Zuletzt gezeigtes Ergebnis.</summary>
+    property Development: TAtlasIssueDevelopment read GetDevelopment;
+    property HasDevelopment: Boolean read GetHasDevelopment;
+    property Events: TAtlasIssueDevelopmentEvents read GetEvents write SetEvents;
+  end;
+
 implementation
 
 class function TAtlasIssueProject.Create(const AFileName: string;

@@ -22,7 +22,7 @@ uses
   Atlas.IDE.Tracker.Issues.CodeLinks,
   Atlas.Vcl.Popup.TitledTip,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuePreview;
+  Atlas.IDE.Tracker.Issues.IssuePreview;
 
 type
   /// <summary>Gezeichnete Kennung (Koordinaten des Editors).</summary>
