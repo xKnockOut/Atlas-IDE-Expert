@@ -220,12 +220,12 @@ begin
     begin
       Result := IdeRegistryKey;
     end;
-  TAtlasIdeHost.UseIde(mIde);
+  TAtlasHostIdeAccess.Use(mIde);
 end;
 
 procedure UninstallHostIde;
 begin
-  TAtlasIdeHost.UseIde(Default(TAtlasHostIde));
+  TAtlasHostIdeAccess.Use(Default(TAtlasHostIde));
 end;
 
 end.

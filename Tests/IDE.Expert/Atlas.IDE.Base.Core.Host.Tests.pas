@@ -50,12 +50,12 @@ begin
     begin
       Result := 'Software\Test\BDS';
     end;
-  TAtlasIdeHost.UseIde(mIde);
+  TAtlasHostIdeAccess.Use(mIde);
 end;
 
 procedure TIdeHostTests.TearDown;
 begin
-  TAtlasIdeHost.UseIde(Default(TAtlasHostIde));
+  TAtlasHostIdeAccess.Use(Default(TAtlasHostIde));
   TAtlasIdeHost.Uninstall;
   FLines := '';
 end;

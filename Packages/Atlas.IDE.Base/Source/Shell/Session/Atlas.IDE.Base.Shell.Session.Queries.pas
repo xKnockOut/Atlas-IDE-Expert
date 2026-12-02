@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Adapters.Session.Queries;
+﻿unit Atlas.IDE.Base.Shell.Session.Queries;
 
 // Fragen des Code Insight-Managers an den Editor: Welche Code Insight löst eine Taste aus (Vervollständigung nach
 // ".", Parameterhilfe nach "(", XMLDoc-Tags nach "<" in ///-Zeilen #435, Mengen nach "[" #448, try…finally nach ";"

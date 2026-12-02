@@ -17,7 +17,7 @@
 // Antworten des Servers erreichen das Modul nur, solange sein Scope offen
 // ist (Regel 3, TAtlasModuleAnswer), und immer im Hauptthread.
 // Ohne Open Tools API: Meldungsansicht und Registrierungsschlüssel der IDE setzt die Kompositionswurzel ab der
-// Unit-Initialisierung über UseIde (TAtlasHostIde).
+// Unit-Initialisierung über TAtlasHostIdeAccess.Use.
 
 interface
 
@@ -124,13 +124,21 @@ type
     RegistryKey: TFunc<string>;
   end;
 
-  TAtlasIdeHost = class
+  /// <summary>Hält den Zugang zur IDE für TAtlasIdeHost.</summary>
+  TAtlasHostIdeAccess = class
   private class var
-    FServices: TAtlasHostServices;
     FIde: TAtlasHostIde;
   public
     /// <summary>Zugang zur IDE setzen; Default(TAtlasHostIde) nimmt ihn zurück.</summary>
-    class procedure UseIde(const AIde: TAtlasHostIde); static;
+    class procedure Use(const AIde: TAtlasHostIde); static;
+    /// <summary>Der gesetzte Zugang; ohne Use leer.</summary>
+    class function Current: TAtlasHostIde; static;
+  end;
+
+  TAtlasIdeHost = class
+  private class var
+    FServices: TAtlasHostServices;
+  public
     class procedure Install(const AServices: TAtlasHostServices); static;
     class procedure Uninstall; static;
     /// <summary>Laufende Serversitzung; nil ohne Server oder nach Uninstall.</summary>
@@ -230,12 +238,19 @@ begin
   Result.Cancelled := ACancelled;
 end;
 
-{ TAtlasIdeHost }
+{ TAtlasHostIdeAccess }
 
-class procedure TAtlasIdeHost.UseIde(const AIde: TAtlasHostIde);
+class procedure TAtlasHostIdeAccess.Use(const AIde: TAtlasHostIde);
 begin
   FIde := AIde;
 end;
+
+class function TAtlasHostIdeAccess.Current: TAtlasHostIde;
+begin
+  Result := FIde;
+end;
+
+{ TAtlasIdeHost }
 
 class procedure TAtlasIdeHost.Install(const AServices: TAtlasHostServices);
 begin
@@ -267,9 +282,9 @@ end;
 
 class procedure TAtlasIdeHost.Message(const AText: string);
 begin
-  if Assigned(FIde.Message) then
+  if Assigned(TAtlasHostIdeAccess.Current.Message) then
   begin
-    FIde.Message(AText);
+    TAtlasHostIdeAccess.Current.Message(AText);
   end;
 end;
 
@@ -581,9 +596,9 @@ end;
 class function TAtlasIdeHost.BaseRegistryKey: string;
 begin
   Result := '';
-  if Assigned(FIde.RegistryKey) then
+  if Assigned(TAtlasHostIdeAccess.Current.RegistryKey) then
   begin
-    Result := FIde.RegistryKey();
+    Result := TAtlasHostIdeAccess.Current.RegistryKey();
   end;
 end;
 

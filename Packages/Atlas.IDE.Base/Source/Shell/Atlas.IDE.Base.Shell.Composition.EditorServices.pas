@@ -9,7 +9,7 @@
 interface
 
 uses
-  Atlas.IDE.Base.Adapters.Session.State;
+  Atlas.IDE.Base.Shell.Session.State;
 
 /// <summary>Alle Haken des Managers.</summary>
 function ManagerAdapters: TAtlasCodeInsightAdapters;
@@ -26,7 +26,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Adapters.Session.Editors,
+  Atlas.IDE.Base.Shell.Session.Editors,
   Atlas.IDE.CodeInsight.Adapters.BaseServices,
   Atlas.Plugin.Projects.Contract,
   Atlas.IDE.Problems.Controller,

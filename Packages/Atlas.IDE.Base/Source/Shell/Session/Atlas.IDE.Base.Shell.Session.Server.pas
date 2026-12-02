@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Adapters.Session.Server;
+﻿unit Atlas.IDE.Base.Shell.Session.Server;
 
 // Sitzung des Code Insight-Managers, zweite Stufe der Klassenkette: Server starten und stoppen, Neustart
 // nach Absturz (#393), Projektgruppe (#648): Die Sitzung meldet dem Server alle Projekte der Gruppe, das aktive
@@ -18,7 +18,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
-  Atlas.IDE.Base.Adapters.Session.State;
+  Atlas.IDE.Base.Shell.Session.State;
 
 type
   /// <summary>Start, Stopp und Abgleich der Sitzung mit Projektgruppe, Projektkontext und Dateien.</summary>
@@ -115,9 +115,9 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Base.Core.Session.Paths,
-  Atlas.IDE.Base.Adapters.Session.Handlers,
-  Atlas.IDE.Base.Adapters.Session.IdeTypes,
-  Atlas.IDE.Base.Adapters.Session.IdeMembers,
+  Atlas.IDE.Base.Shell.Session.Handlers,
+  Atlas.IDE.Base.Shell.Session.IdeTypes,
+  Atlas.IDE.Base.Shell.Session.IdeMembers,
   Atlas.Plugin.Lsp.IdeTypes,
   Atlas.Plugin.Lsp.IdeMembers,
   System.Diagnostics,
@@ -236,7 +236,10 @@ begin
   if FCrashSkips.Count > 0 then
   begin
     FCrashSkips.Clear;
-    TAtlasServerHandlers.UpdateCrashProblems(ProblemStore, FCrashSkips);
+    if FEditors <> nil then
+    begin
+      TAtlasServerHandlers.UpdateCrashProblems(FEditors.ProblemStore, FCrashSkips);
+    end;
   end;
   // Abgestürzter oder hängender Server: Was die alte Sitzung abgeglichen hatte, bekommt der neue Server sofort
   // wieder, nicht erst bei der nächsten Anfrage je Datei (#393).
@@ -737,6 +740,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Adapters.Session.Server', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Session.Server', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

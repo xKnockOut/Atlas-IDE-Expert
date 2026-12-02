@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Adapters.Session.IdeTypes;
+﻿unit Atlas.IDE.Base.Shell.Session.IdeTypes;
 
 // Sammelt die Typen der geladenen Packages für atlas/ideTypes (Hauptthread, beim Start der Sitzung). Zwei Quellen:
 // - die RTTI jedes geladenen Packages (TRttiContext.GetPackages): alle öffentlichen Typen samt Unit, bei Klassen

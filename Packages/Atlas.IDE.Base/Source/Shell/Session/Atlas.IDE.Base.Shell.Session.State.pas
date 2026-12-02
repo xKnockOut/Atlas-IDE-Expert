@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Adapters.Session.State;
+﻿unit Atlas.IDE.Base.Shell.Session.State;
 
 // Zustand des Code Insight-Managers, unterste Stufe der Klassenkette State → Session → Commands →
 // Crashes → Manager: Server, Sitzung, Phase für das Statusfeld (#591, #754), Abstürze (#1355), Haken der
@@ -19,9 +19,8 @@ uses
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.WatchedChanges,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Projects.Contract,
-  Atlas.IDE.Base.Adapters.Session.Editors;
+  Atlas.IDE.Base.Shell.Session.Editors;
 
 type
   /// <summary>Adapter des Kerns, eingesetzt von der Kompositionswurzel.</summary>
@@ -93,8 +92,6 @@ type
     procedure Diagnose(const AMessage: string);
     /// <summary>Server läuft und die Sitzung ist initialisiert, auch während StopSession.</summary>
     function ReadySession: TLspSession;
-    /// <summary>Speicher der laufenden Probleme; nil ohne Editor-Anbindungen.</summary>
-    function ProblemStore: TAtlasProblemStore;
   public
     constructor Create(const AAdapters: TAtlasCodeInsightAdapters);
     destructor Destroy; override;
@@ -260,15 +257,6 @@ begin
   if (FServer <> nil) and FServer.Running and (FSession <> nil) and FSession.Initialized then
   begin
     Result := FSession;
-  end;
-end;
-
-function TAtlasCodeInsightState.ProblemStore: TAtlasProblemStore;
-begin
-  Result := nil;
-  if FEditors <> nil then
-  begin
-    Result := FEditors.ProblemStore;
   end;
 end;
 

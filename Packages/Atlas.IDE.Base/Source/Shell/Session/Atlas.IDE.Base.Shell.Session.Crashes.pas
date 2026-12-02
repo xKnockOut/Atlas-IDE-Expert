@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Adapters.Session.Crashes;
+﻿unit Atlas.IDE.Base.Shell.Session.Crashes;
 
 // Abstürze des Servers im Code Insight-Manager, vierte Stufe der Klassenkette. Ende des Servers: Endet
 // er von selbst, steht in atlas.log, womit (Exit-Code, etwa Stapelüberlauf), nach welcher Laufzeit, bei welcher
@@ -19,7 +19,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.CrashCases,
-  Atlas.IDE.Base.Adapters.Session.Commands;
+  Atlas.IDE.Base.Shell.Session.Commands;
 
 type
   /// <summary>Ende und Abstürze des Servers, Absturzfälle und übersprungene Anfragen.</summary>
@@ -60,8 +60,8 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.IDE.Base.Adapters.Session.State,
-  Atlas.IDE.Base.Adapters.Session.Handlers;
+  Atlas.IDE.Base.Shell.Session.State,
+  Atlas.IDE.Base.Shell.Session.Handlers;
 
 { TAtlasCodeInsightCrashes }
 
@@ -234,7 +234,10 @@ begin
   begin
     Exit;
   end;
-  TAtlasServerHandlers.UpdateCrashProblems(ProblemStore, FCrashSkips);
+  if FEditors <> nil then
+  begin
+    TAtlasServerHandlers.UpdateCrashProblems(FEditors.ProblemStore, FCrashSkips);
+  end;
   mName := TAtlasServerHandlers.SkipName(ASkip);
   if ASkip.Active then
   begin

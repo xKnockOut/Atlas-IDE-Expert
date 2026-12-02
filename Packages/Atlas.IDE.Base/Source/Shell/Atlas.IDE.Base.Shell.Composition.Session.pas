@@ -17,7 +17,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Commands.Palette,
-  Atlas.IDE.Base.Adapters.Session.Manager;
+  Atlas.IDE.Base.Shell.Session.Manager;
 
 /// <summary>Code Insight-Manager von Atlas; nil, solange er nicht angemeldet ist.</summary>
 function Manager: TAtlasCodeInsightManager;

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Adapters.Session.Handlers;
+﻿unit Atlas.IDE.Base.Shell.Session.Handlers;
 
 // Antworten des Code Insight-Managers auf den Server, jeweils im Hauptthread: workspace/applyEdit in die Puffer
 // (#397), window/showMessage ins Meldungsfenster (#121), Einträge der Benachrichtigungszentrale zu Neustart (#393,
@@ -77,13 +77,15 @@ uses
 
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
-  THandlersText = (FileOperationsCreateRenameDelete);
+  THandlersText = (FileOperationsCreateRenameDelete, CodeEditsUnavailable);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TAtlasLanguage, THandlersText] of string = (
-    ('Dateioperationen (anlegen, umbenennen, löschen) werden nicht unterstützt.'),
-    ('File operations (create, rename, delete) are not supported.'));
+    ('Dateioperationen (anlegen, umbenennen, löschen) werden nicht unterstützt.',
+      'Codeänderungen sind nicht verfügbar.'),
+    ('File operations (create, rename, delete) are not supported.',
+      'Code edits are not available.'));
 
 /// <summary>Text AId in der Sprache der Oberfläche.</summary>
 function UiText(AId: THandlersText): string;
@@ -108,7 +110,7 @@ begin
   // Base stellt IAtlasCodeEdits ab der Kompositionswurzel bereit; ohne gibt es keine Puffer zum Übernehmen.
   if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasCodeEdits, mEdits) then
   begin
-    AReason := 'Code edits are not available.';
+    AReason := UiText(THandlersText.CodeEditsUnavailable);
     Exit;
   end;
   try
@@ -283,6 +285,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Adapters.Session.Handlers', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Session.Handlers', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
 
 end.

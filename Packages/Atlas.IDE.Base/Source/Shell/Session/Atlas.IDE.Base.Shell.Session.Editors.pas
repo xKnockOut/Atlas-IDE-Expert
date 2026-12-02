@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Adapters.Session.Editors;
+﻿unit Atlas.IDE.Base.Shell.Session.Editors;
 
 // Anbindungen des Code Insight-Managers an den Editor: Probleme (#398, nach außen über IAtlasProblemsAt) und
 // Code-Metriken (#66) führt er mit der Sitzung, angelegt über die Fabriken der Kompositionswurzel

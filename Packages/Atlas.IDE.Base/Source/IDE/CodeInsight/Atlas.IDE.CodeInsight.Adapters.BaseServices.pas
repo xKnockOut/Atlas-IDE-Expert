@@ -11,7 +11,7 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Problems,
-  Atlas.IDE.Base.Adapters.Session.Editors;
+  Atlas.IDE.Base.Shell.Session.Editors;
 
 type
   /// <summary>Probleme des Controllers über AProblemsAt.</summary>
