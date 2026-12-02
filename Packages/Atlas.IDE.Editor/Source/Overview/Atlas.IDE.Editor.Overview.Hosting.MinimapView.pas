@@ -1,10 +1,10 @@
-﻿unit Atlas.UI.Editor.Minimap;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapView;
 
 // Minimap (#873, experimentell), Darstellung: ein Streifen neben dem Editor
 // mit der verkleinerten Datei. Die Rechnung (Zeile ↔ Pixel, Faltung,
-// Stauchung, Schieber, Überschriften, Marken) macht Atlas.Core.Editor.Minimap.
+// Stauchung, Schieber, Überschriften, Marken) macht Atlas.IDE.Editor.Overview.Hosting.MinimapModel.
 // - Code als Bitmap und die Überlagerung darüber zeichnet
-//   Atlas.UI.Editor.MinimapLayers; den Schieber immer oder nur beim
+//   Atlas.IDE.Editor.Overview.Hosting.MinimapLayers; den Schieber immer oder nur beim
 //   Überfahren.
 // - Ziehen am Schieber meldet die neue oberste Zeile (OnScroll); ein Klick
 //   daneben springt (OnJump) oder scrollt nur (OnScroll, Zeile in der Mitte)
@@ -21,8 +21,8 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,
-  Atlas.Core.Editor.Minimap,
-  Atlas.UI.Editor.MinimapLayers;
+  Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapLayers;
 
 type
   /// <summary>Maus über dem Streifen: überfahren, Schieber gezogen (gegriffen bei Grab Pixeln), zuletzt gemeldete

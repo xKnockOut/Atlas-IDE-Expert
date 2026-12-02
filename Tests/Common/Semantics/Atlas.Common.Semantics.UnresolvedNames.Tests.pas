@@ -970,7 +970,7 @@ end;
 
 procedure TUnresolvedNamesTests.FieldTypeUsesUsesOfItsSection;
 begin
-  // Wie Atlas.UI.Editor.MinimapLayers: FBitmap: TBitmap im interface-Teil mit Vcl.Graphics, Winapi.Windows (TBitmap =
+  // Wie Atlas.IDE.Editor.Overview.Hosting.MinimapLayers: FBitmap: TBitmap im interface-Teil mit Vcl.Graphics, Winapi.Windows (TBitmap =
   // tagBITMAP) nur im implementation-uses.
   FIndex.AddUnit(TIndexExtractor.ExtractText(
     'unit Grafik;'#10 +

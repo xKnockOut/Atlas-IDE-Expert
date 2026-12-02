@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Editor.MinimapLayers;
+﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapLayers;
 
 // Ebenen der Minimap (#873), gezeichnet für TAtlasMinimapView:
 // - TAtlasMinimapCode: der Code als Bitmap. Je Zeile die Balken der Wörter
@@ -19,7 +19,7 @@ uses
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,
-  Atlas.Core.Editor.Minimap;
+  Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 
 type
   /// <summary>Sichtbare Zeilen und Cursorzeile im Editor (0-basiert).</summary>
@@ -108,7 +108,7 @@ implementation
 uses
   Winapi.Windows,
   System.Math,
-  Atlas.UI.Editor.OverviewRuler;
+  Atlas.IDE.Editor.Overview.Hosting.RulerView;
 
 const
   /// <summary>Deckkraft (0–255) von Methodenband, Zeilenband und Schieber.</summary>
