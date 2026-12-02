@@ -33,6 +33,9 @@ type
     class function WithoutTypePrefix(const AName: string): string; static;
     /// <summary>AName mit großem Anfangsbuchstaben.</summary>
     class function Capitalized(const AName: string): string; static;
+    /// <summary>Reserviertes Wort von Delphi, das kein Bezeichner sein kann (ohne Rücksicht auf
+    /// Groß-/Kleinschreibung)?</summary>
+    class function IsReservedWord(const AName: string): Boolean; static;
     /// <summary>Folgt der letzte Teil von AName der Konvention für Interfaces (IFoo)?</summary>
     class function LooksLikeInterface(const AName: string): Boolean; static;
     /// <summary>Wie CompareText; bei Gleichstand entscheidet CompareStr (eindeutige Reihenfolge).</summary>
@@ -57,6 +60,16 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils;
+
+const
+  // Reservierte Wörter von Delphi; Direktiven (read, index, default …) sind als Bezeichner erlaubt.
+  cReservedWords: array[0..64] of string = ('and', 'array', 'as', 'asm', 'begin', 'case', 'class', 'const',
+    'constructor', 'destructor', 'dispinterface', 'div', 'do', 'downto', 'else', 'end', 'except', 'exports', 'file',
+    'finalization', 'finally', 'for', 'function', 'goto', 'if', 'implementation', 'in', 'inherited',
+    'initialization', 'inline', 'interface', 'is', 'label', 'library', 'mod', 'nil', 'not', 'object', 'of', 'or',
+    'packed', 'procedure', 'program', 'property', 'raise', 'record', 'repeat', 'resourcestring', 'set', 'shl', 'shr',
+    'string', 'then', 'threadvar', 'to', 'try', 'type', 'unit', 'until', 'uses', 'var', 'while', 'with', 'xor',
+    'out');
 
 { TTextNames }
 
@@ -165,6 +178,11 @@ begin
   begin
     Result := UpperCase(Result[1]) + Copy(Result, 2, MaxInt);
   end;
+end;
+
+class function TTextNames.IsReservedWord(const AName: string): Boolean;
+begin
+  Result := IndexText(AName, cReservedWords) >= 0;
 end;
 
 class function TTextNames.LooksLikeInterface(const AName: string): Boolean;
