@@ -16,16 +16,15 @@ uses
   System.SysUtils,
   System.Classes,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Unavailable,
-  Atlas.IDE.Debugger.Debug.UnavailableNote;
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable;
 
 type
   TAtlasIdeDebugUnavailableFixes = class
   public const
     /// <summary>Konfiguration, die „Mit Debug neu starten“ zuerst wählt.</summary>
     cDebugConfiguration = 'Debug';
-    cDebugDcusOption = TAtlasUnavailableNote.cDebugDcusOption;
-    cDebugInfoOption = TAtlasUnavailableNote.cDebugInfoOption;
+    cDebugDcusOption = TAtlasUnavailableOptions.cDebugDcusOption;
+    cDebugInfoOption = TAtlasUnavailableOptions.cDebugInfoOption;
   private
     class function HasDebugInfo(const AProject: IOTAProject; const AName: string): Boolean; static;
     /// <summary>„Debug“ mit Debug-Informationen, sonst die erste mit (ohne „Base“); '' ohne.</summary>
@@ -67,7 +66,8 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Projects.Context,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
   cResetAction = 'RunProgramResetCommand';
@@ -116,7 +116,7 @@ end;
 class function TAtlasIdeDebugUnavailableFixes.HasDebugInfo(const AProject: IOTAProject;
   const AName: string): Boolean;
 begin
-  Result := TAtlasDebugUnavailable.OptionOn(
+  Result := TAtlasDebugUnavailableSlot.Get.OptionOn(
     TAtlasIdeProjectContext.ConfigurationValue(AProject, AName, '', cDebugInfoOption), True);
 end;
 
@@ -198,7 +198,7 @@ begin
   mTarget := ExtractFileName(mEdit.Files[0].FileName);
   // Vorschau: die eingefügten Zeilen; erst nach Bestätigung ändern.
   if not Confirm(TAtlasExplainStrings.Fmt(TAtlasExplainTextId.DebugUnavailableConfirmEdit, [mTarget,
-    sLineBreak + sLineBreak, string.Join(sLineBreak, TAtlasDebugUnavailable.PreviewLines(mEdit)),
+    sLineBreak + sLineBreak, string.Join(sLineBreak, TAtlasDebugUnavailableSlot.Get.PreviewLines(mEdit)),
     sLineBreak + sLineBreak])) then
   begin
     Exit;

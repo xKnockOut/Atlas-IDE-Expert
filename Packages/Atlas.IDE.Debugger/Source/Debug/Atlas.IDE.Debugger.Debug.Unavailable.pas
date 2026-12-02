@@ -26,96 +26,17 @@
 //   - Korrekturen je Ursache: mit Debug neu starten, {$OPTIMIZATION OFF/ON}
 //     um die Routine, {$O-} am Unit-Anfang, Debug-DCUs einschalten, zur
 //     Direktive springen.
+//   - Werttypen und Projektoptionen stehen in Atlas.IDE.Debugger.Debug.Contract.Unavailable.
 
 interface
 
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Lsp.WorkspaceEdits;
+  Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasUnavailableCause = (Unknown, ReleaseBuild, NoDebugInfo, NoLocalSymbols, Optimization, Lifetime,
-    InlineRoutine, LibraryFrame);
-  /// <summary>Geprüfte Punkte in der Reihenfolge der Ursachen.</summary>
-  TAtlasUnavailableCheck = (Configuration, Symbols, Optimization, Lifetime, InlineRoutine, LibraryFrame);
-  TAtlasUnavailableFix = (RestartWithDebug, RoutineOptimization, UnitOptimization, DebugDcus, ShowDirective);
-  TAtlasValueLifetime = (Unknown, Unused, Before, Within, After);
-  TAtlasSwitchSource = (Default, Project, Directive, Include);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasUnavailableChecks = TArray<TAtlasUnavailableCheck>;
-  TAtlasUnavailableFixes = TArray<TAtlasUnavailableFix>;
-
-  /// <summary>Schalter D, L oder O an der Stelle laut Server.</summary>
-  TAtlasUnavailableSwitch = record
-    Known: Boolean;
-    /// <summary>„+“ oder „-“.</summary>
-    Value: string;
-    Source: TAtlasSwitchSource;
-    /// <summary>Eigenschaft der .dproj bzw. Direktive („{$O+}“).</summary>
-    OriginText: string;
-    FileName: string;
-    /// <summary>Zeile der Direktive, 0-basiert; -1 ohne.</summary>
-    Line: Integer;
-    /// <summary>Datei und Zeile einer Direktive bekannt.</summary>
-    function IsDirective: Boolean;
-  end;
-
-  /// <summary>Beim Start der Debug-Sitzung festgehaltene Konfiguration; Werte wie in der .dproj.</summary>
-  TAtlasUnavailableLaunch = record
-    Known: Boolean;
-    Configuration: string;
-    /// <summary>DCC_DebugInformation, DCC_LocalDebugSymbols, DCC_Optimize, DCC_DebugDCUs; '' = Vorgabe.</summary>
-    DebugInfo: string;
-    LocalSymbols: string;
-    Optimization: string;
-    DebugDcus: string;
-  end;
-
-  TAtlasUnavailableFacts = record
-    Launch: TAtlasUnavailableLaunch;
-    /// <summary>Halt in einer Datei außerhalb des eigenen Codes (RTL, VCL, Komponenten).</summary>
-    LibraryFrame: Boolean;
-    /// <summary>Antwort des Servers gelesen.</summary>
-    Server: Boolean;
-    DebugInfo: TAtlasUnavailableSwitch;
-    LocalSymbols: TAtlasUnavailableSwitch;
-    Optimization: TAtlasUnavailableSwitch;
-    RoutineName: string;
-    RoutineInline: Boolean;
-    /// <summary>Lokale Variable, Parameter, Result, Inline- oder Schleifenvariable.</summary>
-    Local: Boolean;
-    Parameter: Boolean;
-    /// <summary>Erste und letzte Verwendung, 0-basiert; -1 ohne.</summary>
-    FirstUse: Integer;
-    LastUse: Integer;
-    Lifetime: TAtlasValueLifetime;
-    RoutineEdit: TLspWorkspaceEdit;
-    UnitEdit: TLspWorkspaceEdit;
-    /// <summary>Ohne Server: nur die Tatsachen des Plugins.</summary>
-    class function Create(const ALaunch: TAtlasUnavailableLaunch; ALibraryFrame: Boolean): TAtlasUnavailableFacts;
-      static;
-    /// <summary>Antwort von atlas/debugUnavailable übernehmen; null oder Unlesbares lässt Server False.</summary>
-    procedure ReadServer(const AValue: TJSONValue);
-  end;
-
-  TAtlasUnavailableExplanation = record
-    Cause: TAtlasUnavailableCause;
-    /// <summary>Schalter, der die Ursache trägt (D, L oder O); Known False ohne.</summary>
-    Switch: TAtlasUnavailableSwitch;
-    /// <summary>Konfiguration des Starts (Ursache ReleaseBuild).</summary>
-    Configuration: string;
-    /// <summary>Bei Optimization und Lifetime: Lage des Halts zur Verwendung der Variablen.</summary>
-    Lifetime: TAtlasValueLifetime;
-    RoutineName: string;
-    /// <summary>Geprüfte Punkte bis zur Ursache (bei Unknown alle).</summary>
-    Checked: TAtlasUnavailableChecks;
-    Fixes: TAtlasUnavailableFixes;
-    function HasFix(AFix: TAtlasUnavailableFix): Boolean;
-  end;
-
   TAtlasDebugUnavailable = record
   public const
     /// <summary>Bekannte Fehlertexte der IDE (Win32-Debugger und LLDB, deutsch und englisch). Hier pflegen.
@@ -140,7 +61,7 @@ type
       'wegoptimiert',
       'wert nicht verfügbar',
       'undeklarierter bezeichner');
-    cUserFileName = 'debug-unavailable.txt';
+    cUserFileName = TAtlasUnavailableOptions.cUserFileName;
     cLifetimeNames: array[TAtlasValueLifetime] of string = ('unknown', 'unused', 'before', 'within', 'after');
   public
     /// <summary>Passt AText zu einem Muster („*“ = beliebig viel, ohne Groß-/Kleinschreibung)?</summary>
@@ -159,13 +80,17 @@ type
     class function Explain(const AFacts: TAtlasUnavailableFacts): TAtlasUnavailableExplanation; static;
     /// <summary>Vorschau einer Textkorrektur: je Einfügung „Zeile n: Text“ (1-basiert).</summary>
     class function PreviewLines(const AEdit: TLspWorkspaceEdit): TArray<string>; static;
+    /// <summary>Antwort von atlas/debugUnavailable in AFacts übernehmen; null oder Unlesbares lässt Server False.
+    /// </summary>
+    class procedure ReadServer(var AFacts: TAtlasUnavailableFacts; const AValue: TJSONValue); static;
   end;
 
 implementation
 
 uses
   System.Generics.Collections,
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Plugin.Lsp.WorkspaceEdits;
 
 const
   cSwitchSources: array[TAtlasSwitchSource] of string = ('default', 'project', 'directive', 'include');
@@ -443,29 +368,6 @@ begin
   end;
 end;
 
-{ TAtlasUnavailableSwitch }
-
-function TAtlasUnavailableSwitch.IsDirective: Boolean;
-begin
-  Result := Known and (FileName <> '') and (Line >= 0) and
-    ((Source = TAtlasSwitchSource.Directive) or (Source = TAtlasSwitchSource.Include));
-end;
-
-{ TAtlasUnavailableFacts }
-
-class function TAtlasUnavailableFacts.Create(const ALaunch: TAtlasUnavailableLaunch;
-  ALibraryFrame: Boolean): TAtlasUnavailableFacts;
-begin
-  Result := Default(TAtlasUnavailableFacts);
-  Result.Launch := ALaunch;
-  Result.LibraryFrame := ALibraryFrame;
-  Result.FirstUse := -1;
-  Result.LastUse := -1;
-  Result.DebugInfo.Line := -1;
-  Result.LocalSymbols.Line := -1;
-  Result.Optimization.Line := -1;
-end;
-
 procedure ReadSwitches(var AFacts: TAtlasUnavailableFacts; ARoot: TJSONObject);
 var
   mSwitches: TJSONArray;
@@ -512,49 +414,6 @@ begin
   if mFixes.TryGetValue<TJSONObject>('unitOptimization', mEdit) then
   begin
     AFacts.UnitEdit := TLspWorkspaceEditReader.FromJson(mEdit);
-  end;
-end;
-
-procedure TAtlasUnavailableFacts.ReadServer(const AValue: TJSONValue);
-var
-  mRoot, mRoutine, mVariable: TJSONObject;
-begin
-  if not (AValue is TJSONObject) then
-  begin
-    Exit;
-  end;
-  mRoot := TJSONObject(AValue);
-  Server := True;
-  ReadSwitches(Self, mRoot);
-  if mRoot.TryGetValue<TJSONObject>('routine', mRoutine) then
-  begin
-    RoutineName := mRoutine.GetValue<string>('name', '');
-    RoutineInline := mRoutine.GetValue<Boolean>('inline', False);
-  end;
-  if mRoot.TryGetValue<TJSONObject>('variable', mVariable) then
-  begin
-    Local := mVariable.GetValue<Boolean>('local', False);
-    Parameter := mVariable.GetValue<Boolean>('parameter', False);
-    FirstUse := mVariable.GetValue<Integer>('firstUse', -1);
-    LastUse := mVariable.GetValue<Integer>('lastUse', -1);
-    Lifetime := LifetimeOf(mVariable.GetValue<string>('lifetime', ''));
-  end;
-  ReadFixes(Self, mRoot);
-end;
-
-{ TAtlasUnavailableExplanation }
-
-function TAtlasUnavailableExplanation.HasFix(AFix: TAtlasUnavailableFix): Boolean;
-var
-  mFix: TAtlasUnavailableFix;
-begin
-  Result := False;
-  for mFix in Fixes do
-  begin
-    if mFix = AFix then
-    begin
-      Exit(True);
-    end;
   end;
 end;
 
@@ -693,6 +552,33 @@ begin
       Result := Result + [Format('%d: %s', [mEdit.StartPos.Line + 1, mText])];
     end;
   end;
+end;
+
+class procedure TAtlasDebugUnavailable.ReadServer(var AFacts: TAtlasUnavailableFacts; const AValue: TJSONValue);
+var
+  mRoot, mRoutine, mVariable: TJSONObject;
+begin
+  if not (AValue is TJSONObject) then
+  begin
+    Exit;
+  end;
+  mRoot := TJSONObject(AValue);
+  AFacts.Server := True;
+  ReadSwitches(AFacts, mRoot);
+  if mRoot.TryGetValue<TJSONObject>('routine', mRoutine) then
+  begin
+    AFacts.RoutineName := mRoutine.GetValue<string>('name', '');
+    AFacts.RoutineInline := mRoutine.GetValue<Boolean>('inline', False);
+  end;
+  if mRoot.TryGetValue<TJSONObject>('variable', mVariable) then
+  begin
+    AFacts.Local := mVariable.GetValue<Boolean>('local', False);
+    AFacts.Parameter := mVariable.GetValue<Boolean>('parameter', False);
+    AFacts.FirstUse := mVariable.GetValue<Integer>('firstUse', -1);
+    AFacts.LastUse := mVariable.GetValue<Integer>('lastUse', -1);
+    AFacts.Lifetime := LifetimeOf(mVariable.GetValue<string>('lifetime', ''));
+  end;
+  ReadFixes(AFacts, mRoot);
 end;
 
 end.

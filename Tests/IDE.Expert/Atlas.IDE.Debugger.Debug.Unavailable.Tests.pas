@@ -45,7 +45,8 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Debugger.Debug.Unavailable;
+  Atlas.IDE.Debugger.Debug.Unavailable,
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable;
 
 function DebugLaunch: TAtlasUnavailableLaunch;
 begin
@@ -273,7 +274,7 @@ begin
     '"character":0},"end":{"line":9,"character":0}},"newText":"{$OPTIMIZATION OFF}\r\n"}]}}}}');
   try
     mFacts := TAtlasUnavailableFacts.Create(DebugLaunch, False);
-    mFacts.ReadServer(mJson);
+    TAtlasDebugUnavailable.ReadServer(mFacts, mJson);
   finally
     mJson.Free;
   end;
@@ -291,7 +292,7 @@ begin
   Assert.IsFalse(mFacts.RoutineEdit.IsEmpty);
   Assert.IsTrue(mFacts.UnitEdit.IsEmpty);
   mFacts := TAtlasUnavailableFacts.Create(DebugLaunch, False);
-  mFacts.ReadServer(nil);
+  TAtlasDebugUnavailable.ReadServer(mFacts, nil);
   Assert.IsFalse(mFacts.Server, 'ohne Antwort');
 end;
 

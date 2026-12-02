@@ -1,8 +1,9 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 // Plätze der Logik für Werte und Auswertung (#3093): Auswerten, Variablen, Dialoge, Visualisierer, Werte ändern,
-// Inline-Werte, angeheftete Werte, Werteverlauf, Objektmarken und -zählung, DataSet-Tabelle, Hover-Baum und
-// Rückgabewerte, Parallel auswerten. Wie in Atlas.IDE.Debugger.Debug.Hosting.Logic nur über diese Namen zugreifen.
+// Inline-Werte, angeheftete Werte, Werteverlauf, Objektmarken und -zählung, DataSet-Tabelle, Hover-Baum,
+// Rückgabewerte, Parallel auswerten und kein Zugriff auf Wert. Wie in Atlas.IDE.Debugger.Debug.Hosting.Logic nur über
+// diese Namen zugreifen.
 
 interface
 
@@ -21,7 +22,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.IDE.Debugger.Debug.Contract.HoverTree,
   Atlas.IDE.Debugger.Debug.Contract.ReturnValues,
-  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
+  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch,
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable;
 
 type
   /// <summary>Logik der Fenster „Auswerten“ und „Variablen“.</summary>
@@ -52,6 +54,8 @@ type
   TAtlasDebugReturnValuesSlot = TAtlasDebugLogic<TAtlasDebugReturnValuesLogic>;
   /// <summary>Logik von „Parallel auswerten“ (#866).</summary>
   TAtlasDebugParallelWatchSlot = TAtlasDebugLogic<TAtlasDebugParallelWatchLogic>;
+  /// <summary>Logik von „kein Zugriff auf Wert“ (#840).</summary>
+  TAtlasDebugUnavailableSlot = TAtlasDebugLogic<TAtlasDebugUnavailableLogic>;
 
 implementation
 

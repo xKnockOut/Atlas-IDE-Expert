@@ -55,11 +55,14 @@ type
     procedure UseSetsReturnValuesLogic;
     [Test]
     procedure UseSetsParallelWatchLogic;
+    [Test]
+    procedure UseSetsUnavailableLogic;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable,
   Atlas.IDE.Debugger.Debug.Contract.ParallelWatch,
   Atlas.IDE.Debugger.Debug.Contract.ReturnValues,
   System.SysUtils,
@@ -417,6 +420,21 @@ begin
   Assert.AreEqual(Integer(0), Integer(Length(mRows)));
   Assert.AreEqual(Integer(0), Integer(Length(TAtlasDebugParallelWatchSlot.Get.View(mRows, True,
     TAtlasParallelFilter.None, TAtlasParallelOrder.None))));
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsUnavailableLogic;
+var
+  mFacts: TAtlasUnavailableFacts;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugUnavailableSlot.Assigned);
+  Assert.AreEqual('Self', TAtlasDebugUnavailableSlot.Get.RootName('Self.FList.Count'));
+  Assert.IsFalse(TAtlasDebugUnavailableSlot.Get.OptionOn('false', True));
+  mFacts := TAtlasUnavailableFacts.Create(Default(TAtlasUnavailableLaunch), False);
+  TAtlasDebugUnavailableSlot.Get.ReadServer(mFacts, nil);
+  Assert.IsFalse(mFacts.Server);
+  Assert.AreEqual(TAtlasUnavailableOptions.cOptimizeOption,
+    TAtlasDebugUnavailableSlot.Get.OptionOf(TAtlasUnavailableCause.Optimization));
 end;
 
 initialization

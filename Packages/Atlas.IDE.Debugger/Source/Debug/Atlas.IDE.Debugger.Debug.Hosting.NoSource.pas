@@ -79,13 +79,14 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.Types,
   System.IOUtils,
   Vcl.FileCtrl,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.Unavailable,
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable,
   Atlas.Vcl.Popup.Window,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
@@ -217,8 +218,9 @@ begin
   TAtlasIdeDebugUnavailableFixes.UseDebugDcus(cDebugConfiguration, FMessage);
   mProject := GetActiveProject;
   // Abgelehnt oder nicht gesetzt: Sitzung läuft weiter.
-  if (mProject = nil) or not TAtlasDebugUnavailable.OptionOn(TAtlasIdeProjectContext.ConfigurationValue(mProject,
-    cDebugConfiguration, '', TAtlasIdeDebugUnavailableFixes.cDebugDcusOption), False) then
+  if (mProject = nil) or not TAtlasDebugUnavailableSlot.Get.OptionOn(
+    TAtlasIdeProjectContext.ConfigurationValue(mProject, cDebugConfiguration, '',
+    TAtlasIdeDebugUnavailableFixes.cDebugDcusOption), False) then
   begin
     Exit;
   end;

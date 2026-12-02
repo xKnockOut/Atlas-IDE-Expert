@@ -9,21 +9,17 @@ interface
 
 uses
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.Unavailable;
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable;
 
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Woher ein Schalter kommt, für den Hinweis: unbekannt, Direktive mit Datei, Projektoption,
-  /// Voreinstellung.</summary>
-  TAtlasUnavailableOrigin = (None, Directive, Project, Default);
-
   TAtlasUnavailableNote = class
   public const
-    cDebugInfoOption = 'DCC_DebugInformation';
-    cLocalSymbolsOption = 'DCC_LocalDebugSymbols';
-    cOptimizeOption = 'DCC_Optimize';
-    cDebugDcusOption = 'DCC_DebugDCUs';
+    cDebugInfoOption = TAtlasUnavailableOptions.cDebugInfoOption;
+    cLocalSymbolsOption = TAtlasUnavailableOptions.cLocalSymbolsOption;
+    cOptimizeOption = TAtlasUnavailableOptions.cOptimizeOption;
+    cDebugDcusOption = TAtlasUnavailableOptions.cDebugDcusOption;
   public
     /// <summary>Wert erklären: Auswertung gescheitert mit einem bekannten Text (APatterns: eigene Texte).</summary>
     class function CanExplain(const AValue: TAtlasDebugValue; const APatterns: TArray<string>): Boolean; static;
@@ -46,6 +42,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Debugger.Debug.Unavailable;
 
 { TAtlasUnavailableNote }
 

@@ -39,7 +39,7 @@ uses
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.Unavailable,
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session;
@@ -127,7 +127,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.UnavailableNote,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
@@ -136,11 +135,12 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
   Atlas.Plugin.Calls.Optional,
   Atlas.Text.Files,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 const
-  cDebugDcusOption = TAtlasUnavailableNote.cDebugDcusOption;
-  cDebugInfoOption = TAtlasUnavailableNote.cDebugInfoOption;
+  cDebugDcusOption = TAtlasUnavailableOptions.cDebugDcusOption;
+  cDebugInfoOption = TAtlasUnavailableOptions.cDebugInfoOption;
 
 function CheckText(ACheck: TAtlasUnavailableCheck): string;
 const
@@ -226,7 +226,7 @@ begin
   mLocated := StopLocation(mFileName, mLine);
   mFacts := TAtlasUnavailableFacts.Create(LaunchFacts, mLocated and
     not TAtlasIdeDebugSources.OwnCode.IsOwnFile(mFileName));
-  mName := TAtlasDebugUnavailable.RootName(AValue.Expression);
+  mName := TAtlasDebugUnavailableSlot.Get.RootName(AValue.Expression);
   mSession := nil;
   if Assigned(FSession) then
   begin
@@ -238,7 +238,7 @@ begin
     mBuffer := TAtlasIdeFiles.BufferOf(mFileName);
   end;
   Inc(FRequest);
-  if not TAtlasUnavailableNote.AskServer(mSession <> nil, mBuffer <> nil, mName) then
+  if not TAtlasDebugUnavailableSlot.Get.AskServer(mSession <> nil, mBuffer <> nil, mName) then
   begin
     Result := ExplainLocally(AValue, mFacts);
     Exit;
@@ -260,7 +260,7 @@ begin
   begin
     Exit;
   end;
-  mExplanation := TAtlasDebugUnavailable.Explain(AFacts);
+  mExplanation := TAtlasDebugUnavailableSlot.Get.Explain(AFacts);
   FLastExpression := AValue.Expression;
   FLastFacts := AFacts;
   FLastExplanation := mExplanation;
@@ -273,7 +273,7 @@ end;
 procedure TAtlasIdeDebugUnavailable.RunFix(const AValue: TAtlasDebugValue; AFix: TAtlasUnavailableFix);
 begin
   // Die Tatsachen gehören zur letzten Erklärung; für einen anderen Ausdruck fehlen sie.
-  if not TAtlasUnavailableNote.FixAllowed(AValue.Expression, FLastExpression, FLastExplanation, AFix) then
+  if not TAtlasDebugUnavailableSlot.Get.FixAllowed(AValue.Expression, FLastExpression, FLastExplanation, AFix) then
   begin
     Exit;
   end;
@@ -294,7 +294,7 @@ function TAtlasIdeDebugUnavailable.ExplainLocally(const AValue: TAtlasDebugValue
 begin
   FLastExpression := AValue.Expression;
   FLastFacts := AFacts;
-  FLastExplanation := TAtlasDebugUnavailable.Explain(AFacts);
+  FLastExplanation := TAtlasDebugUnavailableSlot.Get.Explain(AFacts);
   Result := Describe(AValue, FLastExplanation, AFacts);
 end;
 
@@ -307,7 +307,7 @@ var
   mValue: TAtlasDebugValue;
   mWorker: TThread;
 begin
-  mName := TAtlasDebugUnavailable.RootName(AValue.Expression);
+  mName := TAtlasDebugUnavailableSlot.Get.RootName(AValue.Expression);
   mRequest := FRequest;
   mFacts := AFacts;
   mValue := AValue;
@@ -385,8 +385,8 @@ begin
   Result.Configuration := TAtlasIdeDebugSession.LaunchConfiguration;
   Result.Known := Result.Configuration <> '';
   Result.DebugInfo := TAtlasIdeDebugSession.LaunchValue(cDebugInfoOption);
-  Result.LocalSymbols := TAtlasIdeDebugSession.LaunchValue(TAtlasUnavailableNote.cLocalSymbolsOption);
-  Result.Optimization := TAtlasIdeDebugSession.LaunchValue(TAtlasUnavailableNote.cOptimizeOption);
+  Result.LocalSymbols := TAtlasIdeDebugSession.LaunchValue(TAtlasUnavailableOptions.cLocalSymbolsOption);
+  Result.Optimization := TAtlasIdeDebugSession.LaunchValue(TAtlasUnavailableOptions.cOptimizeOption);
   Result.DebugDcus := TAtlasIdeDebugSession.LaunchValue(cDebugDcusOption);
 end;
 
@@ -399,7 +399,7 @@ begin
   try
     try
       mResponse := ASession.DebugUnavailable(AFileName, ALine, AName, cRequestTimeoutMs);
-      AFacts.ReadServer(mResponse);
+      TAtlasDebugUnavailableSlot.Get.ReadServer(AFacts, mResponse);
     except
       // Server langsam oder weg: nur die Tatsachen des Plugins.
       on ELspClientError do
@@ -447,13 +447,13 @@ begin
       end;
     end;
   end;
-  if TAtlasUnavailableNote.WithLifetime(AExplanation.Cause) then
+  if TAtlasDebugUnavailableSlot.Get.WithLifetime(AExplanation.Cause) then
   begin
-    mNote.Reason := TAtlasUnavailableNote.Joined(mNote.Reason, LifetimeText(AExplanation.Lifetime, AFacts));
+    mNote.Reason := TAtlasDebugUnavailableSlot.Get.Joined(mNote.Reason, LifetimeText(AExplanation.Lifetime, AFacts));
   end;
-  if TAtlasUnavailableNote.OptionOf(AExplanation.Cause) <> '' then
+  if TAtlasDebugUnavailableSlot.Get.OptionOf(AExplanation.Cause) <> '' then
   begin
-    mNote.Origin := OriginText(AExplanation.Switch, TAtlasUnavailableNote.OptionOf(AExplanation.Cause),
+    mNote.Origin := OriginText(AExplanation.Switch, TAtlasDebugUnavailableSlot.Get.OptionOf(AExplanation.Cause),
       AExplanation.Configuration);
   end;
   for mFix in AExplanation.Fixes do
@@ -467,7 +467,7 @@ end;
 class function TAtlasIdeDebugUnavailable.OriginText(const ASwitch: TAtlasUnavailableSwitch;
   const AOption, AConfiguration: string): string;
 begin
-  case TAtlasUnavailableNote.OriginOf(ASwitch) of
+  case TAtlasDebugUnavailableSlot.Get.OriginOf(ASwitch) of
     TAtlasUnavailableOrigin.Directive:
       Result := TAtlasExplainStrings.Fmt(TAtlasExplainTextId.DebugUnavailableOriginDirective, [ASwitch.OriginText,
         ExtractFileName(ASwitch.FileName), ASwitch.Line + 1]);
@@ -533,11 +533,11 @@ begin
     FPatterns := nil;
     try
       mFileName := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
-        TAtlasDebugUnavailable.cUserFileName);
+        TAtlasUnavailableOptions.cUserFileName);
       if TFile.Exists(mFileName) then
       begin
         mText := TFile.ReadAllText(mFileName, TEncoding.UTF8);
-        FPatterns := TAtlasDebugUnavailable.ParsePatterns(mText);
+        FPatterns := TAtlasDebugUnavailableSlot.Get.ParsePatterns(mText);
       end;
     except
       // Unlesbare Ergänzungen: es gelten die bekannten Texte.
@@ -567,7 +567,7 @@ class function TAtlasIdeDebugUnavailable.Explain(const AValue: TAtlasDebugValue;
   const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
 begin
   Result := AValue;
-  if (FInstance = nil) or not Enabled or not TAtlasUnavailableNote.CanExplain(AValue, Patterns) then
+  if (FInstance = nil) or not Enabled or not TAtlasDebugUnavailableSlot.Get.CanExplain(AValue, Patterns) then
   begin
     Exit;
   end;
@@ -578,7 +578,7 @@ class procedure TAtlasIdeDebugUnavailable.Fix(const AValue: TAtlasDebugValue; AI
 var
   mFix: TAtlasUnavailableFix;
 begin
-  if (FInstance <> nil) and Enabled and TAtlasUnavailableNote.FixOf(AValue, AIndex, mFix) then
+  if (FInstance <> nil) and Enabled and TAtlasDebugUnavailableSlot.Get.FixOf(AValue, AIndex, mFix) then
   begin
     FInstance.RunFix(AValue, mFix);
   end;

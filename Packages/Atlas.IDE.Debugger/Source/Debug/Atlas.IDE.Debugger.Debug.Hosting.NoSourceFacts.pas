@@ -50,7 +50,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
-  Atlas.IDE.Debugger.Debug.Unavailable,
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable,
   Atlas.IDE.Projects.Context,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
@@ -237,7 +237,8 @@ begin
   begin
     Result.PasPath := FindLibrarySource(Result.UnitName);
   end;
-  Result.DebugDcus := TAtlasDebugUnavailable.OptionOn(TAtlasIdeDebugSession.LaunchValue(cDebugDcusOption), False);
+  Result.DebugDcus := TAtlasDebugUnavailableSlot.Get.OptionOn(TAtlasIdeDebugSession.LaunchValue(cDebugDcusOption),
+    False);
   if Result.PasPath <> '' then
   begin
     Result.DebugInfoOff := SourceDebugInfoOff(Result.PasPath);
