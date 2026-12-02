@@ -85,6 +85,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Prompts,
   Atlas.IDE.Tracker.Issues.Hosting.Host,
+  Atlas.IDE.Tracker.Issues.Hosting.Notice,
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
@@ -712,6 +713,7 @@ begin
   Result.Attach := TAtlasAttachDialogs.Create;
   Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);
   Result.Services := Services;
+  Result.Notice := TAtlasNoticeView.Create;
 end;
 
 { TAtlasTrackerParts }

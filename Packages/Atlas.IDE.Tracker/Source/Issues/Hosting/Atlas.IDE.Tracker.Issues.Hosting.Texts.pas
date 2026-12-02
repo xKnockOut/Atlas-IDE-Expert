@@ -171,23 +171,23 @@ type
     class function Fmt(AId: TAtlasNewIssueTextId; const AArgs: array of const): string; static;
   end;
 
-  TAtlasMyIssuesTextId = (IssueNotifyMoreText, IssueNotifyOpen, WelcomeIssuesTitle, WelcomeIssuesTitleProject,
-    WelcomeIssuesStart, WelcomeIssuesFooter, WelcomeIssuesFooterRemember, WelcomeIssuesNotConfigured,
-    WelcomeIssuesNoProject, WelcomeIssuesQuerying, WelcomeIssuesEmpty, WelcomeIssuesUnauthorized,
-    WelcomeIssuesNoToken, WelcomeIssuesNotFound, WelcomeIssuesInvalid, WelcomeIssuesDraft,
-    WelcomeIssuesChecksSuccess, WelcomeIssuesChecksFailure, WelcomeIssuesChecksPending, WelcomeIssuesActive,
-    WelcomeIssuesActiveFooter, WelcomeIssuesBrowse, WelcomeIssuesBrowsePullRequest, WelcomeIssuesStartBranch,
-    WelcomeIssuesStartRemember, WelcomeIssuesQueryNow, WelcomeIssuesEnd, WelcomeIssuesHintKey,
-    WelcomeIssuesHintPullRequest, WelcomeIssuesHintStart, WelcomeIssuesHintRemember, WelcomeIssuesStatusLine,
-    WelcomeIssuesStatusTile, WelcomeIssuesStatusHint, TrackerLoginTitle, TrackerLoginToken, TrackerLoginInsecure,
-    TrackerLoginSaved, TrackerLoginRemoved, TrackerLoginFailed, WelcomeIssuesPreview, WelcomeIssuesHintKeyPreview,
-    WelcomeIssuesAssign, WelcomeIssuesHintAssign, WelcomeIssuesQueryDefault, WelcomeIssuesQueriesEdit,
-    WelcomeIssuesQueryHint, WelcomeIssuesSource, WelcomeIssuesFilter, WelcomeIssuesHintFilter, IssueNotifyUnseenHint,
-    IssuesProjectLabel, IssuesProjectAuto, IssuesProjectAutoItem, IssuesProjectAutoNone, IssuesProjectAll,
-    IssuesProjectEdit, IssuesProjectHint, IssuesGroupMore, IssuesGroupNoAccess, IssuesGroupFailed, IssuesGroupEmpty,
-    IssuesGroupQuerying, WelcomeIssuesReopened, WelcomeIssuesReopenedComment, WelcomeIssuesReopenedState,
-    WelcomeIssuesContinueOn, WelcomeIssuesContinue, WelcomeIssuesReopenedRead, WelcomeIssuesContinueHint,
-    WelcomeIssuesReopenedReadHint, WelcomeIssuesReopenedCommentHint, TrackerLoginCommand);
+  TAtlasMyIssuesTextId = (WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStart, WelcomeIssuesFooter,
+    WelcomeIssuesFooterRemember, WelcomeIssuesNotConfigured, WelcomeIssuesNoProject, WelcomeIssuesQuerying,
+    WelcomeIssuesEmpty, WelcomeIssuesUnauthorized, WelcomeIssuesNoToken, WelcomeIssuesNotFound, WelcomeIssuesInvalid,
+    WelcomeIssuesDraft, WelcomeIssuesChecksSuccess, WelcomeIssuesChecksFailure, WelcomeIssuesChecksPending,
+    WelcomeIssuesActive, WelcomeIssuesActiveFooter, WelcomeIssuesBrowse, WelcomeIssuesBrowsePullRequest,
+    WelcomeIssuesStartBranch, WelcomeIssuesStartRemember, WelcomeIssuesQueryNow, WelcomeIssuesEnd,
+    WelcomeIssuesHintKey, WelcomeIssuesHintPullRequest, WelcomeIssuesHintStart, WelcomeIssuesHintRemember,
+    WelcomeIssuesStatusLine, WelcomeIssuesStatusTile, WelcomeIssuesStatusHint, TrackerLoginTitle, TrackerLoginToken,
+    TrackerLoginInsecure, TrackerLoginSaved, TrackerLoginRemoved, TrackerLoginFailed, WelcomeIssuesPreview,
+    WelcomeIssuesHintKeyPreview, WelcomeIssuesAssign, WelcomeIssuesHintAssign, WelcomeIssuesQueryDefault,
+    WelcomeIssuesQueriesEdit, WelcomeIssuesQueryHint, WelcomeIssuesSource, WelcomeIssuesFilter,
+    WelcomeIssuesHintFilter, IssueNotifyUnseenHint, IssuesProjectLabel, IssuesProjectAuto, IssuesProjectAutoItem,
+    IssuesProjectAutoNone, IssuesProjectAll, IssuesProjectEdit, IssuesProjectHint, IssuesGroupMore,
+    IssuesGroupNoAccess, IssuesGroupFailed, IssuesGroupEmpty, IssuesGroupQuerying, WelcomeIssuesReopened,
+    WelcomeIssuesReopenedComment, WelcomeIssuesReopenedState, WelcomeIssuesContinueOn, WelcomeIssuesContinue,
+    WelcomeIssuesReopenedRead, WelcomeIssuesContinueHint, WelcomeIssuesReopenedReadHint,
+    WelcomeIssuesReopenedCommentHint, TrackerLoginCommand);
 
   TAtlasMyIssuesStrings = class
   public
@@ -1270,9 +1270,7 @@ end;
 
 const
   cMyIssuesTexts: array[TAtlasLanguage, TAtlasMyIssuesTextId] of string = (
-    ('Sie tragen in „Meine Issues“ einen Punkt, bis sie geöffnet wurden.',
-     'Öffnen',
-     'Meine Issues',
+    ('Meine Issues',
      'Meine Issues · %s',
      'Beginnen',
      '„Beginnen“ legt den Branch an und öffnet das Projekt.',
@@ -1343,9 +1341,7 @@ const
      'Marke „wieder offen“ entfernen',
      'Klick: in der Vorschau an diesem Kommentar öffnen',
      'Zugang zum Issue-Tracker hinterlegen …'),
-    ('They carry a dot in “My issues” until you open them.',
-     'Open',
-     'My issues',
+    ('My issues',
      'My issues · %s',
      'Start',
      '“Start” creates the branch and opens the project.',

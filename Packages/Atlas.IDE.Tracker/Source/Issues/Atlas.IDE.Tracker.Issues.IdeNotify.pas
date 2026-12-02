@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.Notify;
+﻿unit Atlas.IDE.Tracker.Issues.IdeNotify;
 
 // Meldungen zu meinen Issues (#1271, issues.notify, Vorgabe aus): fragt alle
 // issues.notify.intervalMinutes (mindestens 2) im Hintergrund nach Änderungen
@@ -33,11 +33,9 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
-  Vcl.ExtCtrls,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Notify,
-  Atlas.Vcl.Notifications.Notice,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
@@ -94,15 +92,13 @@ type
     FHooks: TAtlasIssueNotifyHooks;
     FFolder: string;
     FStarted: Boolean;
-    FTimer: TTimer;
+    FTicker: IInterface;
     FWorker: TAtlasWorkerSlot;
     FFile: TAtlasTrackerNotifyFile;
     FLoaded: Boolean;
     FSchedules: TDictionary<string, TAtlasTrackerNotifySchedule>;
-    FToast: TAtlasNoticeWindow;
-    FToastOpen: TProc;
     FGeneration: Integer;
-    procedure TimerTick(Sender: TObject);
+    procedure Tick;
     procedure Poll(AOnDemand: Boolean);
     procedure Delivered(const AOutcome: TOutcome);
     procedure Notify(const AJob: TJob; const ANotices: TArray<TAtlasTrackerNotice>; ARest: Integer);
@@ -152,9 +148,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Winapi.Windows,
-  System.Types,
   System.DateUtils,
-  Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
@@ -162,10 +156,9 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Tracker.Issues.NotifyPlan,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.Vcl.Popup.Window,
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.NoticeText,
-  Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.UserIdle;
 
@@ -189,7 +182,7 @@ begin
   inherited;
 end;
 
-procedure TAtlasIdeIssueNotify.TimerTick(Sender: TObject);
+procedure TAtlasIdeIssueNotify.Tick;
 begin
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
@@ -289,11 +282,11 @@ var
   mAnchor: TDateTime;
 begin
   mCenter := TAtlasNotificationCenter.Default;
-  mCaption := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyOpen);
+  mCaption := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyOpen);
   if ARest > 0 then
   begin
     mCenter.Notify(TAtlasNotificationSources.cIssues, TAtlasNotificationSeverity.Info,
-      TAtlasTrackerNoticeText.MoreTitle(ARest), TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyMoreText));
+      TAtlasTrackerNoticeText.MoreTitle(ARest), TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyMoreText));
   end;
   // Älteste zuerst in die Liste, damit die neueste oben steht; eingeblendet wird nur die neueste.
   for mIndex := High(ANotices) downto 0 do
@@ -327,7 +320,7 @@ var
 begin
   mTitle := TAtlasTrackerNoticeText.ErrorTitle(AError, AJob.Poll.FailedStatus, AJob.Target.Server);
   mText := TAtlasTrackerNoticeText.ErrorText(AJob.Poll.FailedMessage);
-  mCaption := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFixSettings);
+  mCaption := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifySettings);
   mRun := SettingsAction(Self, Self);
   if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cIssues, TAtlasNotificationSeverity.Warning,
     mTitle, mText, [TAtlasNotificationCenter.Action(mCaption, mRun)]) = TAtlasNotificationMode.Show then
@@ -338,30 +331,8 @@ end;
 
 
 procedure TAtlasIdeIssueNotify.ShowToast(const ATitle, AText, AAction: string; const ARun: TProc);
-var
-  mArea: TRect;
 begin
-  if FToast = nil then
-  begin
-    FToast := TAtlasNoticeWindow.Create(nil);
-    FToast.OnAction :=
-      procedure(AIndex: Integer)
-      begin
-        if (AIndex = 0) and Assigned(FToastOpen) then
-        begin
-          FToastOpen();
-        end;
-      end;
-  end;
-  FToastOpen := ARun;
-  mArea := Screen.WorkAreaRect;
-  if Application.MainForm <> nil then
-  begin
-    mArea := Application.MainForm.BoundsRect;
-  end;
-  FToast.Colors := TAtlasIdeStyle.Colors;
-  FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.BottomRight), 1, '', 10);
-  FToast.ShowNotice(ATitle, AText, [AAction], mArea);
+  TAtlasTrackerViews.Notice.ShowNotice(ATitle, AText, AAction, ARun);
 end;
 
 procedure TAtlasIdeIssueNotify.OpenIssue(const ATarget: TAtlasTrackerTarget; const AKey: string; AAnchor: TDateTime);
@@ -611,17 +582,11 @@ end;
 
 class function TAtlasIdeIssueNotify.UserIsActive: Boolean;
 var
-  mMinimized: Boolean;
   mIdle: Cardinal;
 begin
-  mMinimized := IsIconic(Application.Handle);
-  if (Application.MainForm <> nil) and Application.MainForm.HandleAllocated then
-  begin
-    mMinimized := mMinimized or IsIconic(Application.MainForm.Handle);
-  end;
   // Ohne Angabe von Windows gilt der Benutzer als aktiv (0 ms).
   TAtlasUserIdle.IdleMs(mIdle);
-  Result := TAtlasTrackerNotify.UserActive(mMinimized, mIdle);
+  Result := TAtlasTrackerNotify.UserActive(TAtlasTrackerViews.Notice.Minimized, mIdle);
 end;
 
 class function TAtlasIdeIssueNotify.NowUtc: TDateTime;
@@ -630,16 +595,21 @@ begin
 end;
 
 procedure TAtlasIdeIssueNotify.Start;
+var
+  mOwner: TAtlasIdeIssueNotify;
 begin
   if FStarted then
   begin
     Exit;
   end;
   FStarted := True;
-  FTimer := TTimer.Create(nil);
-  FTimer.Interval := cTickMs;
-  FTimer.OnTimer := TimerTick;
-  FTimer.Enabled := True;
+  // Eigene Variable: Der Takt hält nur das Objekt; Stop gibt ihn frei.
+  mOwner := Self;
+  FTicker := TAtlasTrackerViews.Host.StartTicker(cTickMs,
+    procedure
+    begin
+      mOwner.Tick;
+    end);
 end;
 
 procedure TAtlasIdeIssueNotify.Stop;
@@ -649,9 +619,8 @@ begin
     Exit;
   end;
   FStarted := False;
-  FreeAndNil(FTimer);
-  FreeAndNil(FToast);
-  FToastOpen := nil;
+  FTicker := nil;
+  TAtlasTrackerViews.Notice.CloseNotice;
   // Die Abfrage endet mit der Zeitgrenze des Transports; kurz warten, dann sich selbst überlassen.
   FWorker.Stop(TAtlasShutdown.cStopMs);
   // Die Hooks halten „Meine Issues“: Stop löst den Ring.

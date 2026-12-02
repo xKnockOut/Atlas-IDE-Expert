@@ -15,7 +15,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
-  Atlas.IDE.Tracker.Issues.Contract.Services;
+  Atlas.IDE.Tracker.Issues.Contract.Services,
+  Atlas.IDE.Tracker.Issues.Contract.Notice;
 
 type
   /// <summary>Fenster des Trackers; nil = keins.</summary>
@@ -39,6 +40,8 @@ type
     Issue: IAtlasIssueWindow;
     /// <summary>Dienste von Base (KI, Projektgruppe, …); leere Felder ohne.</summary>
     Services: TAtlasTrackerServices;
+    /// <summary>Einblendung der Issue-Meldungen; nil = still (keine Einblendung, IDE nicht minimiert).</summary>
+    Notice: IAtlasNoticeView;
   end;
 
   TAtlasTrackerViews = class
@@ -74,6 +77,8 @@ type
     class function IssueView: IAtlasIssueView; static;
     /// <summary>Dienste von Base; ohne Anmeldung leer.</summary>
     class function Services: TAtlasTrackerServices; static;
+    /// <summary>Einblendung der Issue-Meldungen; ohne IDE die stille Fassung (nie nil).</summary>
+    class function Notice: IAtlasNoticeView; static;
   end;
 
 implementation
@@ -85,6 +90,14 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 type
+  /// <summary>Ohne IDE: keine Einblendung, nicht minimiert.</summary>
+  TSilentNotice = class(TInterfacedObject, IAtlasNoticeView)
+  public
+    procedure ShowNotice(const ATitle, AText, AAction: string; const AOnAction: TProc);
+    procedure CloseNotice;
+    function Minimized: Boolean;
+  end;
+
   /// <summary>Ohne Fenster: keine Abfrage, Antwort „Nein“ bzw. Abbruch.</summary>
   TSilentPrompts = class(TInterfacedObject, IAtlasTrackerPrompts)
   public
@@ -234,6 +247,23 @@ function TSilentWorkflow.AskState(const AKey: string; const ACaptions: TArray<st
 begin
   AEntry := -1;
   AComment := '';
+  Result := False;
+end;
+
+{ TSilentNotice }
+
+procedure TSilentNotice.ShowNotice(const ATitle, AText, AAction: string; const AOnAction: TProc);
+begin
+  // Ohne IDE keine Einblendung.
+end;
+
+procedure TSilentNotice.CloseNotice;
+begin
+  // Nichts eingeblendet.
+end;
+
+function TSilentNotice.Minimized: Boolean;
+begin
   Result := False;
 end;
 
@@ -417,6 +447,15 @@ end;
 class function TAtlasTrackerViews.Services: TAtlasTrackerServices;
 begin
   Result := FWindows.Services;
+end;
+
+class function TAtlasTrackerViews.Notice: IAtlasNoticeView;
+begin
+  Result := FWindows.Notice;
+  if Result = nil then
+  begin
+    Result := TSilentNotice.Create;
+  end;
 end;
 
 end.

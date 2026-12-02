@@ -96,7 +96,8 @@ type
     IssueReopenedNoticePlain, WelcomeIssuesCreated, WelcomeIssuesSwitched, WelcomeIssuesRemembered,
     WelcomeIssuesRememberedPrefix, WelcomeIssuesStartFailed, WelcomeIssuesInvalidName, WelcomeIssuesStarting,
     WelcomeIssuesNotStarted, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
-    WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone);
+    WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone, IssueNotifyOpen,
+    IssueNotifyMoreText, IssueNotifySettings);
 
   TAtlasMyIssuesMessages = class
   public
@@ -523,7 +524,10 @@ const
      'Meine Issues: Der Git-Hook prepare-commit-msg ließ sich nicht anlegen.',
      'Aktuelles Issue %s beenden? Commit-Nachrichten bekommen danach kein Präfix mehr.',
      '%s beendet.',
-     'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?'),
+     'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?',
+     'Öffnen',
+     'Sie tragen in „Meine Issues“ einen Punkt, bis sie geöffnet wurden.',
+     'Tracker-Einstellungen …'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -560,7 +564,10 @@ const
      'My issues: the Git hook prepare-commit-msg could not be installed.',
      'End the current issue %s? Commit messages get no prefix afterwards.',
      '%s ended.',
-     'The branch %s no longer exists (merged or deleted). Create it again from the base?'));
+     'The branch %s no longer exists (merged or deleted). Create it again from the base?',
+     'Open',
+     'They carry a dot in “My issues” until you open them.',
+     'Tracker settings…'));
 
 { TAtlasMyIssuesMessages }
 
