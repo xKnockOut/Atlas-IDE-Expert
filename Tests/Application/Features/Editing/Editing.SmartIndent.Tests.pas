@@ -52,6 +52,9 @@ type
     procedure WindowMatchesWholeFile;
     [Test]
     procedure BeginStyleFromOtherRoutines;
+    /// <summary>Unfertige Bedingung (#3328): nicht einrücken.</summary>
+    [Test]
+    procedure NoIndentAfterEmptyCondition;
     [Test]
     [Category('Benchmark')]
     procedure LargeUnitStaysFast;
@@ -442,6 +445,19 @@ begin
   Assert.AreEqual('procedure A;/begin/  if B then/    begin/      C;/    end;/end;/procedure D;/begin/  if A then/' +
     '    begin/      |', Entered(['procedure A;', 'begin', '  if B then', '    begin', '      C;', '    end;', 'end;',
     'procedure D;', 'begin', '  if A then', '    begin', ''], 11));
+end;
+
+procedure TSmartIndentTests.NoIndentAfterEmptyCondition;
+begin
+  Assert.AreEqual('begin/  if () then/  |', Entered(['begin', '  if () then', ''], 2));
+  Assert.AreEqual('begin/  if ( ) then/  |', Entered(['begin', '  if ( ) then', ''], 2));
+  Assert.AreEqual('begin/  if then/  |', Entered(['begin', '  if then', ''], 2));
+  Assert.AreEqual('begin/  while  do/  |', Entered(['begin', '  while  do', ''], 2));
+  Assert.AreEqual('begin/  if A then/    B/  else if () then/  |',
+    Entered(['begin', '  if A then', '    B', '  else if () then', ''], 4));
+  // Mit Bedingung wie bisher.
+  Assert.AreEqual('begin/  if (A) then/    |', Entered(['begin', '  if (A) then', ''], 2));
+  Assert.AreEqual('begin/  while Foo() do/    |', Entered(['begin', '  while Foo() do', ''], 2));
 end;
 
 initialization

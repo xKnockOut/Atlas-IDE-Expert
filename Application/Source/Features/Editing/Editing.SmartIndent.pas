@@ -16,6 +16,8 @@
 //   dem nächsten Enter auf die Spalte von if, else bzw. for/while/with, der
 //   Rumpf eine Ebene tiefer, ein end direkt darunter (Blockabschluss der IDE)
 //   mit. Rückt die Datei begin sonst hinter then/else/do ein, bleibt es.
+// - Hinter then, else oder do mit unfertiger Bedingung ("if () then",
+//   "while do") rückt Atlas nicht ein (#3328).
 // - String getrennt (#1831): Endet die Zeile darüber in einem offenen String,
 //   wird er dort mit "' +" geschlossen und die neue Zeile beginnt mit "'",
 //   eine Ebene tiefer als die Anweisung (Indent) bzw. ausgerichtet wie in
@@ -140,9 +142,15 @@ type
     function ValueColumn(ALine: Integer; out AColumn: Integer): Boolean;
     /// <summary>Erstes Codewort der Zeile ist ein Schlusswort.</summary>
     function StartsWithCloser(ALine: Integer): Boolean;
-    /// <summary>Die Zeile beginnt mit begin, und das Codetoken davor (in einer früheren Zeile) ist then, else oder
-    /// do; AHeader ist die Anfangszeile der Anweisung dieses Tokens.</summary>
+    /// <summary>Das Codetoken vor der Zeile ALine (in einer früheren Zeile) ist then, else oder do; AToken ist sein
+    /// Index, AHeader die Anfangszeile seiner Anweisung.</summary>
+    function HeaderBefore(ALine: Integer; out AToken, AHeader: Integer): Boolean;
+    /// <summary>Die Zeile beginnt mit begin, und HeaderBefore.</summary>
     function BeginAfterHeader(ALine: Integer; out AHeader: Integer): Boolean;
+    /// <summary>Die Zeile ist leer (Platzhalter) oder beginnt mit begin.</summary>
+    function OpensStatement(ALine: Integer): Boolean;
+    /// <summary>Zwischen if, while, for bzw. with und dem then/do an AToken stehen nur Klammern (#3328).</summary>
+    function EmptyCondition(AToken: Integer): Boolean;
     /// <summary>begin in ALine gehört auf die Spalte seines Kopfs: BeginAfterHeader, und die übrigen begin
     /// dieser Art stehen nicht mehrheitlich eingerückt (Stil der Datei).</summary>
     function OutdentsBegin(ALine: Integer): Boolean;
@@ -171,6 +179,7 @@ type
     procedure SetIndent(ALine, AColumn: Integer; const ASuffix: string);
     function SplitString: Boolean;
     function CloserColumn(out AColumn: Integer): Boolean;
+    function HeaderColumn(ACloser: Boolean; ACloserColumn: Integer; out AColumn: Integer): Boolean;
     function NewLineColumn(ACloser: Boolean; ACloserColumn: Integer; out AColumn: Integer): Boolean;
     function Reindent: Boolean;
   public
@@ -431,13 +440,13 @@ begin
   end;
 end;
 
-function TIndentScan.BeginAfterHeader(ALine: Integer; out AHeader: Integer): Boolean;
+function TIndentScan.HeaderBefore(ALine: Integer; out AToken, AHeader: Integer): Boolean;
 var
   mIndex: Integer;
 begin
+  AToken := -1;
   AHeader := -1;
-  Result := (ALine >= 0) and (ALine <= High(FLines)) and (FFirst[ALine] >= 0) and
-    FTokens[FFirst[ALine]].IsKeyword('begin');
+  Result := (ALine >= 0) and (ALine <= High(FLines)) and (FFirst[ALine] >= 0);
   if not Result then
   begin
     Exit;
@@ -451,7 +460,52 @@ begin
     (FTokens[mIndex].IsKeyword('then') or FTokens[mIndex].IsKeyword('else') or FTokens[mIndex].IsKeyword('do'));
   if Result then
   begin
+    AToken := mIndex;
     AHeader := FInfo[FTokens[mIndex].StartPos.Line].StatementLine;
+  end;
+end;
+
+function TIndentScan.BeginAfterHeader(ALine: Integer; out AHeader: Integer): Boolean;
+var
+  mToken: Integer;
+begin
+  AHeader := -1;
+  Result := (ALine >= 0) and (ALine <= High(FLines)) and (FFirst[ALine] >= 0) and
+    FTokens[FFirst[ALine]].IsKeyword('begin') and HeaderBefore(ALine, mToken, AHeader);
+end;
+
+function TIndentScan.OpensStatement(ALine: Integer): Boolean;
+begin
+  Result := (ALine >= 0) and (ALine <= High(FLines)) and (FFirst[ALine] >= 0) and
+    ((FTokens[FFirst[ALine]].Text = cPlaceholder) or FTokens[FFirst[ALine]].IsKeyword('begin'));
+end;
+
+function TIndentScan.EmptyCondition(AToken: Integer): Boolean;
+var
+  mIndex: Integer;
+  mToken: TPascalToken;
+begin
+  Result := False;
+  if FTokens[AToken].IsKeyword('else') then
+  begin
+    Exit;
+  end;
+  mIndex := AToken - 1;
+  while mIndex >= 0 do
+  begin
+    mToken := FTokens[mIndex];
+    if IsCode(mToken) then
+    begin
+      if mToken.IsKeyword('if') or mToken.IsKeyword('while') or mToken.IsKeyword('for') or mToken.IsKeyword('with') then
+      begin
+        Exit(True);
+      end;
+      if not (mToken.IsSymbol('(') or mToken.IsSymbol(')')) then
+      begin
+        Exit;
+      end;
+    end;
+    Dec(mIndex);
   end;
 end;
 
@@ -572,10 +626,34 @@ begin
     FScan.TargetColumn(FLine - 1, AColumn);
 end;
 
+/// <summary>Neue Zeile hinter then, else oder do (leer oder mit begin) bei unfertiger Bedingung (#3328) auf der
+/// Spalte der Anweisung.</summary>
+function TEnterRun.HeaderColumn(ACloser: Boolean; ACloserColumn: Integer; out AColumn: Integer): Boolean;
+var
+  mToken, mHeader: Integer;
+begin
+  AColumn := 0;
+  Result := FScan.OpensStatement(FLine) and FScan.HeaderBefore(FLine, mToken, mHeader) and
+    FScan.EmptyCondition(mToken);
+  if not Result then
+  begin
+    Exit;
+  end;
+  AColumn := FScan.Columns[mHeader];
+  if ACloser and (mHeader = FLine - 1) then
+  begin
+    AColumn := ACloserColumn;
+  end;
+end;
+
 function TEnterRun.NewLineColumn(ACloser: Boolean; ACloserColumn: Integer; out AColumn: Integer): Boolean;
 begin
   if FOptions.AfterEnter then
   begin
+    if HeaderColumn(ACloser, ACloserColumn, AColumn) then
+    begin
+      Exit(True);
+    end;
     Result := FScan.TargetColumn(FLine, AColumn);
     if Result and ACloser then
     begin
