@@ -217,7 +217,7 @@ begin
   try
     // Ohne beide Angaben bleibt der Dialog offen und sagt, was fehlt.
     Assert.IsFalse(mDialog.Validate);
-    Assert.AreEqual(TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathMissing),
+    Assert.AreEqual(TAtlasSymbolPathSearchTexts.Text(TAtlasSymbolPathSearchTextId.SymbolPathMissing),
       mDialog.MessageLabel.Caption);
     mInput := Default(TAtlasSymbolPathRequestInput);
     mInput.From := 'TKundenForm';

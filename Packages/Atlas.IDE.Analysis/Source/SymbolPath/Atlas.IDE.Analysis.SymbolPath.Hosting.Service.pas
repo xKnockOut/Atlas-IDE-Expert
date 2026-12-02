@@ -101,18 +101,18 @@ var
   mTitle: string;
   mRequest: Integer;
 begin
-  mTitle := TAtlasSymbolPathStrings.Fmt(TAtlasSymbolPathTextId.SymbolPathTitle, [AInput.From, AInput.To_]);
+  mTitle := TAtlasSymbolPathSearchTexts.Fmt(TAtlasSymbolPathSearchTextId.SymbolPathTitle, [AInput.From, AInput.To_]);
   mProject := GetActiveProject;
   if (mProject = nil) or (mProject.FileName = '') then
   begin
     ShowMessage(mTitle,
-      TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathNoProject));
+      TAtlasSymbolPathSearchTexts.Text(TAtlasSymbolPathSearchTextId.SymbolPathNoProject));
     Exit;
   end;
   Inc(FRequest);
   mRequest := FRequest;
   ShowMessage(mTitle,
-    TAtlasSymbolPathStrings.Fmt(TAtlasSymbolPathTextId.SymbolPathSearching,
+    TAtlasSymbolPathSearchTexts.Fmt(TAtlasSymbolPathSearchTextId.SymbolPathSearching,
     [AInput.From, AInput.To_]));
   if not Assigned(FServices.Run) or not FServices.Run(TAtlasSymbolPathCommands.cCommand,
     TAtlasSymbolPathCommands.Arguments(TLspSession.PathToUri(mProject.FileName), AInput.From, AInput.To_,
@@ -134,7 +134,7 @@ begin
     end) then
   begin
     ShowMessage(mTitle,
-      TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathNoServer));
+      TAtlasSymbolPathSearchTexts.Text(TAtlasSymbolPathSearchTextId.SymbolPathNoServer));
   end;
 end;
 
@@ -143,11 +143,11 @@ class procedure TAtlasIdeSymbolPath.ShowAnswer(const ATitle: string; AParsed: Bo
 begin
   if not AParsed then
   begin
-    ShowMessage(ATitle, TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathFailed));
+    ShowMessage(ATitle, TAtlasSymbolPathSearchTexts.Text(TAtlasSymbolPathSearchTextId.SymbolPathFailed));
   end
   else if not AAnswer.Enabled then
   begin
-    ShowMessage(ATitle, TAtlasSymbolPathStrings.Text(TAtlasSymbolPathTextId.SymbolPathDisabled));
+    ShowMessage(ATitle, TAtlasSymbolPathSearchTexts.Text(TAtlasSymbolPathSearchTextId.SymbolPathDisabled));
   end
   else if Assigned(FServices.ShowPath) then
   begin

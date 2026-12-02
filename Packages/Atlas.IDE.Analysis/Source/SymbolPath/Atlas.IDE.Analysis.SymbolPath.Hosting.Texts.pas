@@ -9,16 +9,16 @@ interface
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasSymbolPathTextId = (
+  TAtlasSymbolPathSearchTextId = (
     SymbolPathNoProject, SymbolPathNoServer, SymbolPathCaption, SymbolPathFrom, SymbolPathTo, SymbolPathInputHint,
     SymbolPathAll, SymbolPathMaxSteps, SymbolPathSearch, SymbolPathCancel, SymbolPathMissing, SymbolPathTitle,
     SymbolPathSearching, SymbolPathFailed, SymbolPathDisabled);
 
-  TAtlasSymbolPathStrings = class
+  TAtlasSymbolPathSearchTexts = class
   public
-    class function Text(AId: TAtlasSymbolPathTextId): string; static;
+    class function Text(AId: TAtlasSymbolPathSearchTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
-    class function Fmt(AId: TAtlasSymbolPathTextId; const AArgs: array of const): string; static;
+    class function Fmt(AId: TAtlasSymbolPathSearchTextId; const AArgs: array of const): string; static;
   end;
 
 implementation
@@ -28,7 +28,7 @@ uses
   Atlas.Plugin.Localization.Strings;
 
 const
-  cTexts: array[TAtlasLanguage, TAtlasSymbolPathTextId] of string = (
+  cTexts: array[TAtlasLanguage, TAtlasSymbolPathSearchTextId] of string = (
     ('Kein Projekt geöffnet.',
      'Der Atlas-Server läuft nicht.',
      'Weg zwischen Symbolen',
@@ -60,12 +60,12 @@ const
      'The path could not be calculated.',
      'Path between symbols is switched off (navigation.symbolPath).'));
 
-class function TAtlasSymbolPathStrings.Text(AId: TAtlasSymbolPathTextId): string;
+class function TAtlasSymbolPathSearchTexts.Text(AId: TAtlasSymbolPathSearchTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
 end;
 
-class function TAtlasSymbolPathStrings.Fmt(AId: TAtlasSymbolPathTextId; const AArgs: array of const): string;
+class function TAtlasSymbolPathSearchTexts.Fmt(AId: TAtlasSymbolPathSearchTextId; const AArgs: array of const): string;
 begin
   Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
 end;

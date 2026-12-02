@@ -10,7 +10,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Analysis')]
-  TAtlasSymbolPathStringsTests = class
+  TAtlasSymbolPathSearchTextsTests = class
   public
     [Test]
     procedure EveryTextExistsInBothLanguages;
@@ -25,31 +25,31 @@ uses
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Texts;
 
-{ TAtlasSymbolPathStringsTests }
+{ TAtlasSymbolPathSearchTextsTests }
 
-procedure TAtlasSymbolPathStringsTests.EveryTextExistsInBothLanguages;
+procedure TAtlasSymbolPathSearchTextsTests.EveryTextExistsInBothLanguages;
 var
-  mId: TAtlasSymbolPathTextId;
+  mId: TAtlasSymbolPathSearchTextId;
   mGerman: string;
   mSaved: TAtlasLanguage;
 begin
   mSaved := TAtlasStrings.Language;
   try
-    for mId := Low(TAtlasSymbolPathTextId) to High(TAtlasSymbolPathTextId) do
+    for mId := Low(TAtlasSymbolPathSearchTextId) to High(TAtlasSymbolPathSearchTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasSymbolPathStrings.Text(mId);
+      mGerman := TAtlasSymbolPathSearchTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      AssertTextPair(mGerman, TAtlasSymbolPathStrings.Text(mId), Ord(mId));
+      AssertTextPair(mGerman, TAtlasSymbolPathSearchTexts.Text(mId), Ord(mId));
     end;
   finally
     TAtlasStrings.Language := mSaved;
   end;
 end;
 
-procedure TAtlasSymbolPathStringsTests.FollowsLanguageOfBase;
+procedure TAtlasSymbolPathSearchTextsTests.FollowsLanguageOfBase;
 var
-  mId: TAtlasSymbolPathTextId;
+  mId: TAtlasSymbolPathSearchTextId;
   mGerman: string;
   mDiffers: Integer;
   mSaved: TAtlasLanguage;
@@ -58,12 +58,12 @@ begin
   mSaved := TAtlasStrings.Language;
   mDiffers := 0;
   try
-    for mId := Low(TAtlasSymbolPathTextId) to High(TAtlasSymbolPathTextId) do
+    for mId := Low(TAtlasSymbolPathSearchTextId) to High(TAtlasSymbolPathSearchTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasSymbolPathStrings.Text(mId);
+      mGerman := TAtlasSymbolPathSearchTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      if mGerman <> TAtlasSymbolPathStrings.Text(mId) then
+      if mGerman <> TAtlasSymbolPathSearchTexts.Text(mId) then
       begin
         Inc(mDiffers);
       end;
@@ -75,6 +75,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasSymbolPathStringsTests);
+  TDUnitX.RegisterTestFixture(TAtlasSymbolPathSearchTextsTests);
 
 end.
