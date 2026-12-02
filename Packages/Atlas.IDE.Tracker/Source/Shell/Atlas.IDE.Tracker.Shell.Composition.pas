@@ -32,7 +32,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Providers.CiCredentials,
+  Atlas.IDE.Tracker.Shell.CiCredentials,
   Atlas.Core.Credentials.Contract,
   Atlas.Core.Credentials.Providers.Windows,
   Atlas.IDE.Tracker.Issues.Providers.CiHttp,

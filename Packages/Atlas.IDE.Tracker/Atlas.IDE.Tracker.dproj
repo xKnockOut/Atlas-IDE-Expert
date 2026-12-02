@@ -99,7 +99,7 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
-        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Providers.CiCredentials.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.CiCredentials.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Providers.CiHttp.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Ci.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.CodeLinks.pas"/>

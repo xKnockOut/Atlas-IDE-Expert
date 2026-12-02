@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.CiCredentials.Tests;
+﻿unit Atlas.IDE.Tracker.Shell.CiCredentials.Tests;
 
 // Tests für den Zugang zum Build-Server und zum Issue-Tracker (#763, #765) über einen Anmeldespeicher (#1922: der
 // Speicher von Windows liegt jetzt in Base und wird übergeben): Lesen, Schreiben mit Vorgabekommentar, Löschen. Der
@@ -27,7 +27,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Core.Credentials.Contract,
-  Atlas.IDE.Tracker.Issues.Providers.CiCredentials;
+  Atlas.IDE.Tracker.Shell.CiCredentials;
 
 type
   TFakeStore = class(TInterfacedObject, IAtlasCredentialStore)

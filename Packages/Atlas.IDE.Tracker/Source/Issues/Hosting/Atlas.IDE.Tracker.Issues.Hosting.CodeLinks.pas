@@ -40,6 +40,7 @@ uses
   Vcl.Menus,
   ToolsAPI,
   ToolsAPI.Editor,
+  Atlas.Plugin.Results.Model,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Base.Foundation.LineChanges,
@@ -53,6 +54,16 @@ type
 
   /// <summary>Was die Kennungen von „Meine Issues“ brauchen; die Komposition setzt es (kein Zyklus
   /// Tracker ↔ Welcome).</summary>
+  /// <summary>Zeile AId der Ergebnisliste AList angeklickt bzw. doppelt angeklickt.</summary>
+  TAtlasCodeLinksListAction = reference to procedure(AList, AId: Integer);
+  /// <summary>Liste AList mit Titel und Issues im Ergebnisfenster zeigen.</summary>
+  TAtlasCodeLinksShowIssues = reference to procedure(const ATitle: string; AList: Integer;
+    const AIssues: TArray<TAtlasResultIssue>);
+  /// <summary>Text der Zeile AId in der Liste AList ersetzen.</summary>
+  TAtlasCodeLinksIssueText = reference to procedure(AList, AId: Integer; const AText: string);
+  /// <summary>Klick und Doppelklick der Issue-Liste anmelden; nil löst.</summary>
+  TAtlasCodeLinksIssueActions = reference to procedure(const AOpen, ACommit: TAtlasCodeLinksListAction);
+
   TAtlasCodeLinksHooks = record
     Target: TAtlasCodeLinksTargetHook;
     /// <summary>issues.commitPattern.</summary>
@@ -73,6 +84,10 @@ type
     CanStart: TFunc<Boolean>;
     /// <summary>Änderungsmarken im Editor (Zeilenhistorie, #1905); liefert nil ohne.</summary>
     LineChanges: TFunc<IAtlasLineChanges>;
+    /// <summary>Ergebnisfenster für „Issues zu dieser Methode“ (#1275); nil = ohne Fenster.</summary>
+    ShowIssues: TAtlasCodeLinksShowIssues;
+    SetIssueText: TAtlasCodeLinksIssueText;
+    IssueActions: TAtlasCodeLinksIssueActions;
   end;
 
   TAtlasIdeCodeLinks = class

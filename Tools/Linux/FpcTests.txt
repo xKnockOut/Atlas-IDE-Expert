@@ -864,7 +864,7 @@ Atlas.IDE.Tracker.Issues.EndSteps.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubProjects.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches.Tests
 Atlas.IDE.Tracker.Issues.LinkedStart.Tests
-Atlas.IDE.Tracker.Issues.Providers.CiCredentials.Tests
+Atlas.IDE.Tracker.Shell.CiCredentials.Tests
 Atlas.IDE.Tracker.Issues.Internals.FormYaml.Tests
 Atlas.IDE.Tracker.Issues.IssueForms.Tests
 Atlas.IDE.Tracker.Issues.NewIssueGitHub.Tests

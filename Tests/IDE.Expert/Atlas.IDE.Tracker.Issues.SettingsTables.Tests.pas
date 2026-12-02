@@ -472,7 +472,11 @@ begin
   mValues.WriteString(TAtlasTrackerSettingsTables.cSnippetsKey, '[{"name": "Gruß", "text": "Hallo"}]');
   mTables := TAtlasTrackerSettingsTables.Create;
   try
-    mTables.Load(mValues);
+    mTables.Load(
+      function(const AKey: string): string
+      begin
+        Result := mValues.ReadString(AKey);
+      end);
     Assert.AreEqual(2, Integer(Length(mTables.Projects.Choices)));
     Assert.AreEqual(2, Integer(Length(mTables.Queries.Choices)));
     Assert.AreEqual(1, Integer(Length(mTables.Snippets.Items)));
@@ -481,7 +485,11 @@ begin
     Assert.AreEqual('Lager', mTables.Projects.Items[0].Connection);
     Assert.AreEqual('Lager', mTables.Queries.Items[0].Connection);
     Assert.AreEqual('Lager', mTables.Projects.Choices[0]);
-    mTables.Save(mValues);
+    mTables.Save(
+      procedure(const AKey, AValue: string)
+      begin
+        mValues.WriteString(AKey, AValue);
+      end);
     Assert.IsTrue(mValues.ReadString(TAtlasTrackerSettingsTables.cProjectsKey).Contains('Lager'));
     Assert.IsTrue(mValues.ReadString(TAtlasTrackerSettingsTables.cQueriesKey).Contains('Lager'));
     Assert.IsTrue(mValues.ReadString(TAtlasTrackerSettingsTables.cConnectionsKey).Contains('Lager'));

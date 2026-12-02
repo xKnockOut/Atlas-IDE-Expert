@@ -20,7 +20,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.CommentEditor,
@@ -36,6 +35,11 @@ type
   /// <summary>Hinweis unter der Tabelle Abfragen zur gewählten Zeile.</summary>
   TAtlasTrackerQueryNote = (None, Empty, ConnectionMissing, NoRows);
 {$SCOPEDENUMS OFF}
+
+  /// <summary>Liest den gespeicherten Text zu einem Schlüssel.</summary>
+  TAtlasTrackerReadValue = reference to function(const AKey: string): string;
+  /// <summary>Schreibt den Text zu einem Schlüssel.</summary>
+  TAtlasTrackerWriteValue = reference to procedure(const AKey, AValue: string);
 
   /// <summary>Verbindungen der Seite: persönliche (gespeichert) und die aus der .atlas.</summary>
   TAtlasTrackerConnectionTable = class
@@ -221,8 +225,8 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    procedure Load(const AValues: IAtlasSettingsValues);
-    procedure Save(const AValues: IAtlasSettingsValues);
+    procedure Load(const ARead: TAtlasTrackerReadValue);
+    procedure Save(const AWrite: TAtlasTrackerWriteValue);
     /// <summary>Verbindungsnamen an Projekte und Abfragen (Auswahl der Zeilen).</summary>
     procedure ShareNames;
     /// <summary>Verbindung umbenannt: Verweise in Projekten und Abfragen ziehen nach.</summary>
@@ -1044,21 +1048,21 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasTrackerSettingsTables.Load(const AValues: IAtlasSettingsValues);
+procedure TAtlasTrackerSettingsTables.Load(const ARead: TAtlasTrackerReadValue);
 begin
-  FConnections.Load(AValues.ReadString(cConnectionsKey));
-  FProjects.Load(AValues.ReadString(cProjectsKey));
-  FQueries.Load(AValues.ReadString(cQueriesKey));
-  FSnippets.Load(AValues.ReadString(cSnippetsKey));
+  FConnections.Load(ARead(cConnectionsKey));
+  FProjects.Load(ARead(cProjectsKey));
+  FQueries.Load(ARead(cQueriesKey));
+  FSnippets.Load(ARead(cSnippetsKey));
   ShareNames;
 end;
 
-procedure TAtlasTrackerSettingsTables.Save(const AValues: IAtlasSettingsValues);
+procedure TAtlasTrackerSettingsTables.Save(const AWrite: TAtlasTrackerWriteValue);
 begin
-  AValues.WriteString(cConnectionsKey, FConnections.ToJson);
-  AValues.WriteString(cProjectsKey, FProjects.ToJson);
-  AValues.WriteString(cQueriesKey, FQueries.ToJson);
-  AValues.WriteString(cSnippetsKey, FSnippets.ToJson);
+  AWrite(cConnectionsKey, FConnections.ToJson);
+  AWrite(cProjectsKey, FProjects.ToJson);
+  AWrite(cQueriesKey, FQueries.ToJson);
+  AWrite(cSnippetsKey, FSnippets.ToJson);
 end;
 
 procedure TAtlasTrackerSettingsTables.ShareNames;

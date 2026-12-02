@@ -252,7 +252,6 @@ uses
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.ToolsApi.Files.Service,
@@ -290,7 +289,7 @@ end;
 
 class function TAtlasIdeIssuesTargets.Resolve(const AProject: string): TAtlasIssuesCachedTarget;
 var
-  mTeam: TAtlasTeamSettings;
+  mTeam: TAtlasTrackerTarget;
   mSettings: TAtlasPluginSettings;
   mResolution: TAtlasTrackerResolution;
   mConnections: TArray<TAtlasTrackerConnection>;
@@ -301,16 +300,15 @@ begin
     Exit;
   end;
   try
-    mTeam := TAtlasTeamSettings.Empty;
-    if Assigned(TAtlasTrackerViews.Services.TeamOf) then
+    mTeam := TAtlasTrackerTarget.Create('', '', '', '');
+    if Assigned(TAtlasTrackerViews.Services.TeamTracker) then
     begin
-      mTeam := TAtlasTrackerViews.Services.TeamOf(AProject);
+      mTeam := TAtlasTrackerViews.Services.TeamTracker(AProject);
     end;
     mSettings := TAtlasSettings.Current;
     mConnections := TAtlasTrackerConnections.Read(mSettings.IssuesConnections);
     // .atlas vor der persönlichen Zuordnung (.dproj, geöffnete .groupproj, längster Ordner).
-    mResolution := TAtlasTrackerProjects.Resolve(TAtlasTrackerTarget.Create(mTeam.Tracker.Provider,
-      mTeam.Tracker.Url, mTeam.Tracker.Project, ''), TAtlasTrackerProjects.Read(mSettings.IssuesProjects),
+    mResolution := TAtlasTrackerProjects.Resolve(mTeam, TAtlasTrackerProjects.Read(mSettings.IssuesProjects),
       mConnections, AProject, TAtlasIdeFiles.GroupOfProject(AProject));
     Result.Target := TAtlasMyIssues.TargetFor(mResolution, mSettings.IssuesTracker, '');
     // Sprache der Oberfläche (#1263): Vorgabe „Mir zugewiesen“ in der Sprache, die „Prüfen“ erkannt hat.

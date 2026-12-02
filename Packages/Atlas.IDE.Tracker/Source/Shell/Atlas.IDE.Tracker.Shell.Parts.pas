@@ -108,6 +108,9 @@ uses
   Atlas.IDE.Base.Core.MouseHistory,
   Atlas.IDE.Tracker.Issues.Hosting.IssueWindow,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Foundation.DebugReport,
+  Atlas.IDE.Foundation.ResultsWindow,
+  Atlas.Plugin.Results.Model,
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Problems.Files,
   ToolsAPI,
@@ -230,6 +233,30 @@ begin
   Result := TAtlasIdeIssuePreview.Active;
 end;
 
+/// <summary>Klick und Doppelklick der Issue-Liste im Ergebnisfenster (#1275) an AOpen bzw. ACommit; nil löst.
+/// </summary>
+procedure ResultsIssueActions(const AOpen, ACommit: TAtlasCodeLinksListAction);
+begin
+  TAtlasIdeResultsWindow.OnIssueOpen := nil;
+  TAtlasIdeResultsWindow.OnIssueCommit := nil;
+  if Assigned(AOpen) then
+  begin
+    TAtlasIdeResultsWindow.OnIssueOpen :=
+      procedure(AList, AId: Integer)
+      begin
+        AOpen(AList, AId);
+      end;
+  end;
+  if Assigned(ACommit) then
+  begin
+    TAtlasIdeResultsWindow.OnIssueCommit :=
+      procedure(AList, AId: Integer)
+      begin
+        ACommit(AList, AId);
+      end;
+  end;
+end;
+
 function IssueHooks: TAtlasCodeLinksHooks;
 begin
   Result := Default(TAtlasCodeLinksHooks);
@@ -247,6 +274,21 @@ begin
     function: IAtlasLineChanges
     begin
       Result := TAtlasLineChangeMarks.Current;
+    end;
+  Result.ShowIssues :=
+    procedure(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>)
+    begin
+      TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues);
+    end;
+  Result.SetIssueText :=
+    procedure(AList, AId: Integer; const AText: string)
+    begin
+      TAtlasIdeResultsWindow.SetIssueText(AList, AId, AText);
+    end;
+  Result.IssueActions :=
+    procedure(const AOpen, ACommit: TAtlasCodeLinksListAction)
+    begin
+      ResultsIssueActions(AOpen, ACommit);
     end;
 end;
 
@@ -754,10 +796,13 @@ begin
     begin
       Result := AtlasModuleRegistry;
     end;
-  Result.TeamOf :=
-    function(AProject: string): TAtlasTeamSettings
+  Result.TeamTracker :=
+    function(AProject: string): TAtlasTrackerTarget
+    var
+      mTeam: TAtlasTeamSettings;
     begin
-      Result := TAtlasIdeTeamFile.ForProject(AProject);
+      mTeam := TAtlasIdeTeamFile.ForProject(AProject);
+      Result := TAtlasTrackerTarget.Create(mTeam.Tracker.Provider, mTeam.Tracker.Url, mTeam.Tracker.Project, '');
     end;
   Result.ProjectFileOf :=
     function(AFileName: string): string
@@ -794,6 +839,30 @@ begin
   TAtlasTrackerIssueServices.AddTo(Result);
 end;
 
+/// <summary>Bericht des Debuggers (#1455) aus der Registry; nil, solange kein Modul eine Debug-Sitzung kennt.
+/// </summary>
+function DebugReports: TFunc<IAtlasDebugReportSource>;
+begin
+  Result :=
+    function: IAtlasDebugReportSource
+    var
+      mItem: IInterface;
+    begin
+      Result := nil;
+      if AtlasModuleRegistry = nil then
+      begin
+        Exit;
+      end;
+      for mItem in AtlasModuleRegistry.FindAll(IAtlasDebugReportSource) do
+      begin
+        if Supports(mItem, IAtlasDebugReportSource, Result) then
+        begin
+          Exit;
+        end;
+      end;
+    end;
+end;
+
 /// <summary>Fenster des Trackers für die Steuerung (Hosting).</summary>
 function Windows: TAtlasTrackerWindows;
 var
@@ -808,7 +877,7 @@ begin
   Result.Time := TAtlasTimeDialogs.Create;
   Result.Workflow := TAtlasWorkflowDialogs.Create(mCommentRules);
   Result.Links := TAtlasLinkDialogs.Create;
-  Result.Attach := TAtlasAttachDialogs.Create;
+  Result.Attach := TAtlasAttachDialogs.Create(DebugReports());
   Result.Review := TAtlasReviewDialogs.Create(mCommentRules);
   Result.NewIssue := TAtlasNewIssueDialogs.Create;
   Result.NewIssueEditor := TAtlasNewIssueEditor.Create;

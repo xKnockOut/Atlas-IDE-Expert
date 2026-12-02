@@ -158,7 +158,11 @@ begin
     Exit;
   end;
   // Gebundene Felder hat die Seite schon geladen; hier die eigenen Zeilen.
-  FTables.Load(AValues);
+  FTables.Load(
+    function(const AKey: string): string
+    begin
+      Result := AValues.ReadString(AKey);
+    end);
   FWorkflow.Load(AValues);
   FSnippets.Refresh;
   // Baut über ConnectionsChanged auch Projekte und Abfragen.
@@ -171,7 +175,11 @@ begin
   begin
     Exit;
   end;
-  FTables.Save(AValues);
+  FTables.Save(
+    procedure(const AKey, AValue: string)
+    begin
+      AValues.WriteString(AKey, AValue);
+    end);
   FWorkflow.Save(AValues);
 end;
 

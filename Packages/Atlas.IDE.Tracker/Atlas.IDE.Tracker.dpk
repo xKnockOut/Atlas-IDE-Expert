@@ -60,7 +60,7 @@ contains
   Atlas.IDE.Tracker.Issues.Internals.CiAddresses in 'Source\Issues\Atlas.IDE.Tracker.Issues.Internals.CiAddresses.pas',
   Atlas.IDE.Tracker.Issues.Providers.Jenkins in 'Source\Issues\Atlas.IDE.Tracker.Issues.Providers.Jenkins.pas',
   Atlas.IDE.Tracker.Issues.Providers.CiHttp in 'Source\Issues\Atlas.IDE.Tracker.Issues.Providers.CiHttp.pas',
-  Atlas.IDE.Tracker.Issues.Providers.CiCredentials in 'Source\Issues\Atlas.IDE.Tracker.Issues.Providers.CiCredentials.pas',
+  Atlas.IDE.Tracker.Shell.CiCredentials in 'Source\Shell\Atlas.IDE.Tracker.Shell.CiCredentials.pas',
   Atlas.IDE.Tracker.Issues.Contract in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.pas',
   Atlas.IDE.Tracker.Issues.Contract.Files in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Files.pas',
   Atlas.IDE.Tracker.Issues.Files in 'Source\Issues\Atlas.IDE.Tracker.Issues.Files.pas',

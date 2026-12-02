@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.CiCredentials;
+﻿unit Atlas.IDE.Tracker.Shell.CiCredentials;
 
 // Zugang zum Build-Server (#763) im Anmeldespeicher von Windows (den die
 // Komposition aus Base übergibt, IAtlasCredentialStore), nie in einer Datei, der

@@ -7,7 +7,7 @@
 // abgebrochenen Anfrage freigegeben (TAtlasAsyncWait.AwaitSettled); die
 // Antwort liest ein Stream, der an der Größengrenze der Anfrage abbricht.
 // Anmeldung: Benutzer und API-Token aus dem Anmeldespeicher von Windows
-// (Atlas.IDE.Tracker.Issues.Providers.CiCredentials) gehen als „Authorization: Basic“ nur
+// (Atlas.IDE.Tracker.Shell.CiCredentials) gehen als „Authorization: Basic“ nur
 // über https und nur an den eingetragenen Server; über http fragt Atlas ohne
 // Anmeldung. Weiterleitungen nur auf denselben Rechner (http → https erlaubt),
 // damit das Token nie an einen anderen Server geht. Weder Adresse noch Token

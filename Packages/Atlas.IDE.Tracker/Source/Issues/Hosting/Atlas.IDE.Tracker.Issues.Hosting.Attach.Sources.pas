@@ -3,7 +3,7 @@
 // Quellen des Dialogs „An Issue anhängen …“ (#1276), die aus der IDE kommen:
 // - das Bild des Formulars bzw. Frames im Designer des aktiven Moduls
 //   (GetFormImage bzw. PaintTo; nil bei Datenmodul, FMX oder ohne Designer),
-// - aus dem Bericht des Debuggers (#1455, über die Registry der Module): der
+// - aus dem Bericht des Debuggers (#1455, von der Shell aus der Registry der Module): der
 //   debuggte Prozess, das gestartete Projekt, die Debug-Notiz (#582) und der
 //   Exception-Verlauf (#517).
 // Ohne Modul, das eine Debug-Sitzung kennt, liefern die Abfragen leere Werte.
@@ -11,7 +11,8 @@
 interface
 
 uses
-  Vcl.Graphics;
+  Vcl.Graphics,
+  Atlas.IDE.Base.Foundation.DebugReport;
 
 type
   TAtlasIdeAttachSources = record
@@ -23,14 +24,16 @@ type
     /// Aufrufer gibt das Bild frei.</summary>
     class function DesignerImage(out AName: string): TBitmap; static;
     /// <summary>Kennung des debuggten Prozesses; 0 ohne.</summary>
-    class function ProcessId: Cardinal; static;
+    class function ProcessId(const AReport: IAtlasDebugReportSource): Cardinal; static;
     /// <summary>Beim Debuggen das gestartete Projekt; '' ohne.</summary>
-    class function LaunchProject: string; static;
+    class function LaunchProject(const AReport: IAtlasDebugReportSource): string; static;
     /// <summary>Debug-Notiz des aktuellen Halts mit Dateiname; False, wenn das Programm nicht angehalten ist oder
     /// kein Modul eine Debug-Sitzung kennt.</summary>
-    class function DebugNote(out AMarkdown, AFileName: string): Boolean; static;
+    class function DebugNote(const AReport: IAtlasDebugReportSource;
+      out AMarkdown, AFileName: string): Boolean; static;
     /// <summary>Exception-Verlauf der Sitzung als Text, neueste zuerst; '' ohne Einträge.</summary>
-    class function ExceptionsText(out ACount: Integer): string; static;
+    class function ExceptionsText(const AReport: IAtlasDebugReportSource;
+      out ACount: Integer): string; static;
   end;
 
 implementation
@@ -40,9 +43,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.Forms,
-  ToolsAPI,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Foundation.DebugReport;
+  ToolsAPI;
 
 /// <summary>Bild eines Formulars bzw. Frames im Designer; nil ohne Fenster.</summary>
 function RootImage(ARoot: TComponent): TBitmap;
@@ -83,25 +84,6 @@ begin
   end;
 end;
 
-/// <summary>Bericht des Debuggers (#1455); nil, solange kein Modul eine Debug-Sitzung kennt.</summary>
-function DebugReport: IAtlasDebugReportSource;
-var
-  mItem: IInterface;
-begin
-  Result := nil;
-  if AtlasModuleRegistry = nil then
-  begin
-    Exit;
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasDebugReportSource) do
-  begin
-    if Supports(mItem, IAtlasDebugReportSource, Result) then
-    begin
-      Exit;
-    end;
-  end;
-end;
-
 { TAtlasIdeAttachSources }
 
 class function TAtlasIdeAttachSources.DesignerImage(out AName: string): TBitmap;
@@ -126,50 +108,40 @@ begin
   end;
 end;
 
-class function TAtlasIdeAttachSources.ProcessId: Cardinal;
-var
-  mReport: IAtlasDebugReportSource;
+class function TAtlasIdeAttachSources.ProcessId(const AReport: IAtlasDebugReportSource): Cardinal;
 begin
   Result := 0;
-  mReport := DebugReport;
-  if mReport <> nil then
+  if AReport <> nil then
   begin
-    Result := mReport.DebuggedProcessId;
+    Result := AReport.DebuggedProcessId;
   end;
 end;
 
-class function TAtlasIdeAttachSources.LaunchProject: string;
-var
-  mReport: IAtlasDebugReportSource;
+class function TAtlasIdeAttachSources.LaunchProject(const AReport: IAtlasDebugReportSource): string;
 begin
   Result := '';
-  mReport := DebugReport;
-  if mReport <> nil then
+  if AReport <> nil then
   begin
-    Result := mReport.LaunchProject;
+    Result := AReport.LaunchProject;
   end;
 end;
 
-class function TAtlasIdeAttachSources.DebugNote(out AMarkdown, AFileName: string): Boolean;
-var
-  mReport: IAtlasDebugReportSource;
+class function TAtlasIdeAttachSources.DebugNote(const AReport: IAtlasDebugReportSource;
+  out AMarkdown, AFileName: string): Boolean;
 begin
   AMarkdown := '';
   AFileName := '';
-  mReport := DebugReport;
-  Result := (mReport <> nil) and mReport.DebugNote(AMarkdown, AFileName);
+  Result := (AReport <> nil) and AReport.DebugNote(AMarkdown, AFileName);
 end;
 
-class function TAtlasIdeAttachSources.ExceptionsText(out ACount: Integer): string;
-var
-  mReport: IAtlasDebugReportSource;
+class function TAtlasIdeAttachSources.ExceptionsText(const AReport: IAtlasDebugReportSource;
+  out ACount: Integer): string;
 begin
   Result := '';
   ACount := 0;
-  mReport := DebugReport;
-  if mReport <> nil then
+  if AReport <> nil then
   begin
-    Result := mReport.ExceptionsText(cMaxExceptions, ACount);
+    Result := AReport.ExceptionsText(cMaxExceptions, ACount);
   end;
 end;
 

@@ -14,6 +14,7 @@
 interface
 
 uses
+  Atlas.Plugin.Results.Model,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
@@ -42,6 +43,7 @@ type
     procedure AskRow(const ALookups: IAtlasIssueLookups; AList, AId: Integer);
     procedure IssueOpen(AList, AId: Integer);
     procedure IssueCommit(AList, AId: Integer);
+    procedure ShowIssues(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>);
   public
     /// <summary>AHooks wie für die Kennungen im Code (Tracker, Vorschau, Anzeigen, Browser).</summary>
     constructor Create(const AHooks: TAtlasCodeLinksHooks);
@@ -74,13 +76,11 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Results.Model,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Atlas.Vcl.Forms.DiffView,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.ResultsWindow;
+  Atlas.ToolsApi.Editor.Buffer;
 
 type
   /// <summary>Alles für einen Lauf des Befehls.</summary>
@@ -109,7 +109,11 @@ begin
   Inc(FSerial);
   FSerialOf := FSerial;
   FInstance := Self;
-  TAtlasIdeResultsWindow.OnIssueOpen :=
+  if not Assigned(FHooks.IssueActions) then
+  begin
+    Exit;
+  end;
+  FHooks.IssueActions(
     procedure(AList, AId: Integer)
     begin
       if FInstance <> nil then
@@ -120,8 +124,7 @@ begin
             FInstance.IssueOpen(AList, AId);
           end);
       end;
-    end;
-  TAtlasIdeResultsWindow.OnIssueCommit :=
+    end,
     procedure(AList, AId: Integer)
     begin
       if FInstance <> nil then
@@ -132,7 +135,7 @@ begin
             FInstance.IssueCommit(AList, AId);
           end);
       end;
-    end;
+    end);
 end;
 
 destructor TAtlasIdeBlameScope.Destroy;
@@ -140,8 +143,10 @@ begin
   if FInstance = Self then
   begin
     FInstance := nil;
-    TAtlasIdeResultsWindow.OnIssueOpen := nil;
-    TAtlasIdeResultsWindow.OnIssueCommit := nil;
+    if Assigned(FHooks.IssueActions) then
+    begin
+      FHooks.IssueActions(nil, nil);
+    end;
   end;
   FListResult := Default(TAtlasBlameIssueList);
   FHooks := Default(TAtlasCodeLinksHooks);
@@ -171,7 +176,10 @@ begin
       if ASucceeded and (FInstance <> nil) and (FInstance.FSerialOf = mSerial) and (FInstance.FList = AList) and
         (AId <= High(FInstance.FListResult.Issues)) then
       begin
-        TAtlasIdeResultsWindow.SetIssueText(AList, AId, FInstance.IssueText(AId, True, ADetails));
+        if Assigned(FInstance.FHooks.SetIssueText) then
+        begin
+          FInstance.FHooks.SetIssueText(AList, AId, FInstance.IssueText(AId, True, ADetails));
+        end;
       end;
     end);
 end;
@@ -206,6 +214,15 @@ begin
     mLines);
 end;
 
+procedure TAtlasIdeBlameScope.ShowIssues(const ATitle: string; AList: Integer;
+  const AIssues: TArray<TAtlasResultIssue>);
+begin
+  if Assigned(FHooks.ShowIssues) then
+  begin
+    FHooks.ShowIssues(ATitle, AList, AIssues);
+  end;
+end;
+
 procedure TAtlasIdeBlameScope.Show;
 var
   mView: IOTAEditView;
@@ -214,7 +231,7 @@ begin
   if (mView = nil) or (mView.Buffer = nil) or (mView.Buffer.FileName = '') then
   begin
     Inc(FList);
-    TAtlasIdeResultsWindow.ShowIssues(TAtlasIssueStrings.Text(TAtlasIssueTextId.BlameIssuesNoEditor), FList, nil);
+    ShowIssues(TAtlasIssueStrings.Text(TAtlasIssueTextId.BlameIssuesNoEditor), FList, nil);
     Exit;
   end;
   ShowAt(mView.Buffer.FileName, mView.CursorPos.Line - 1);
@@ -296,15 +313,15 @@ begin
   mProblem := PrepareJob(FHooks, AFileName, ALine, mJob);
   if mProblem <> '' then
   begin
-    TAtlasIdeResultsWindow.ShowIssues(mProblem, mJob.List, nil);
+    ShowIssues(mProblem, mJob.List, nil);
     Exit;
   end;
-  TAtlasIdeResultsWindow.ShowIssues(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesSearching,
+  ShowIssues(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesSearching,
     [mJob.Name]), mJob.List, nil);
   if not RunJob(mJob) then
   begin
     // Versionsverwaltung beendet (Entladen): kein Ergebnis mehr.
-    TAtlasIdeResultsWindow.ShowIssues(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesFailed,
+    ShowIssues(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesFailed,
       [mJob.Name, AtlasVcsOutcomeName(TAtlasVcsOutcome.Cancelled)]), mJob.List, nil);
   end;
 end;
@@ -422,12 +439,12 @@ begin
   end;
   if mProblem <> '' then
   begin
-    TAtlasIdeResultsWindow.ShowIssues(mProblem, AList, nil);
+    ShowIssues(mProblem, AList, nil);
     Exit;
   end;
   mLookups := Lookups(FHooks);
   mIssues := IssueRows(Self, mLookups, mKnown);
-  TAtlasIdeResultsWindow.ShowIssues(TAtlasIssueTip.ScopeTitle(AName, Length(FListResult.Issues),
+  ShowIssues(TAtlasIssueTip.ScopeTitle(AName, Length(FListResult.Issues),
     Length(FListResult.Commits), FListResult.Unlinked), AList, mIssues);
   if mLookups <> nil then
   begin

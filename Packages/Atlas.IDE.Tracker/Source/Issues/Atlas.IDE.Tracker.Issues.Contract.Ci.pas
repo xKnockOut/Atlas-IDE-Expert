@@ -8,7 +8,7 @@
 //   Bereich ändert; die Komposition wählt sie über TAtlasCiJob.Provider.
 // - IAtlasCiTransport: ein GET mit Zeitlimit. Die echte Umsetzung
 //   (Atlas.IDE.Tracker.Issues.Providers.CiHttp) sendet Benutzer und Token aus dem
-//   Anmeldespeicher von Windows (Atlas.IDE.Tracker.Issues.Providers.CiCredentials); Tests
+//   Anmeldespeicher von Windows (Atlas.IDE.Tracker.Shell.CiCredentials); Tests
 //   setzen eine Fassung mit festen Antworten ein.
 // - IAtlasCiSend (#1273): Schreiben (POST, PATCH) mit JSON, nur angemeldet;
 //   die Issue-Vorschau schreibt darüber abgehakte Checklisten zurück.

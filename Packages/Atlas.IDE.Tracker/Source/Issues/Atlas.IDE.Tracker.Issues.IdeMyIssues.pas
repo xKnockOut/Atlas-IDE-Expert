@@ -204,7 +204,7 @@ uses
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.MyIssuesRules,
@@ -414,7 +414,7 @@ begin
     Result.NoticeFailed := FContext.Notice.Failed;
   end;
   Result.Options := FServices.Options;
-  Result.Options.MainBranch := TAtlasIdeVcs.MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject));
+  Result.Options.MainBranch := TAtlasTrackerVcs.MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject));
   Result.VcsKind := FContext.Selection.VcsKindOf(AProject);
   // Filter der Sprint-Kachel (#1277): nur für das Projekt, in dem er gesetzt wurde.
   if TAtlasMyIssuesPlan.FilterApplies(FContext.Filter.Caption, FContext.Filter.Project, AProject) then

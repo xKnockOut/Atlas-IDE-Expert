@@ -25,6 +25,7 @@ uses
   Vcl.ComCtrls,
   Atlas.IDE.Tracker.Issues.Hosting.AttachSources,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Base.Foundation.DebugReport,
   Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
@@ -117,7 +118,13 @@ type
   /// <summary>„An Issue anhängen“ als Fenster (IAtlasAttachDialogs); die Quellen der IDE sammelt es selbst.
   /// </summary>
   TAtlasAttachDialogs = class(TInterfacedObject, IAtlasAttachDialogs)
+  private
+    FReport: TFunc<IAtlasDebugReportSource>;
+    function Report: IAtlasDebugReportSource;
   public
+    /// <summary>AReport liefert den Bericht des Debuggers (#1455) oder nil, solange kein Modul eine Debug-Sitzung
+    /// kennt.</summary>
+    constructor Create(const AReport: TFunc<IAtlasDebugReportSource>);
     function LaunchProject: string;
     function Ask(const AAsk: TAtlasAttachAsk; out AAnswer: TAtlasAttachAnswer): Boolean;
     function CopyImages(const AImages: TAtlasAttachFiles; AGap: Integer): Integer;
@@ -516,14 +523,29 @@ end;
 
 { TAtlasAttachDialogs }
 
+constructor TAtlasAttachDialogs.Create(const AReport: TFunc<IAtlasDebugReportSource>);
+begin
+  inherited Create;
+  FReport := AReport;
+end;
+
+function TAtlasAttachDialogs.Report: IAtlasDebugReportSource;
+begin
+  Result := nil;
+  if Assigned(FReport) then
+  begin
+    Result := FReport();
+  end;
+end;
+
 function TAtlasAttachDialogs.LaunchProject: string;
 begin
-  Result := TAtlasIdeAttachSources.LaunchProject;
+  Result := TAtlasIdeAttachSources.LaunchProject(Report);
 end;
 
 /// <summary>Eingaben des Dialogs aus AAsk und den Quellen der IDE: Prozess, Debug-Notiz, Exceptions und Bild des
 /// Formulars (ohne es weiter; der Rest des Dialogs bleibt nutzbar).</summary>
-function DialogInput(const AAsk: TAtlasAttachAsk): TAtlasAttachDialogInput;
+function DialogInput(const AAsk: TAtlasAttachAsk; const AReport: IAtlasDebugReportSource): TAtlasAttachDialogInput;
 begin
   Result := TAtlasAttachDialogInput.Empty;
   Result.Tracker := AAsk.Tracker;
@@ -538,9 +560,9 @@ begin
   Result.Sources.MaxImageWidth := AAsk.MaxImageWidth;
   Result.Sources.RaiseProgram := AAsk.RaiseProgram;
   Result.Sources.Extra := AAsk.Extra;
-  Result.Sources.ProcessId := TAtlasIdeAttachSources.ProcessId;
-  TAtlasIdeAttachSources.DebugNote(Result.Sources.DebugNote, Result.Sources.DebugNoteName);
-  Result.Sources.ExceptionsText := TAtlasIdeAttachSources.ExceptionsText(Result.Sources.ExceptionCount);
+  Result.Sources.ProcessId := TAtlasIdeAttachSources.ProcessId(AReport);
+  TAtlasIdeAttachSources.DebugNote(AReport, Result.Sources.DebugNote, Result.Sources.DebugNoteName);
+  Result.Sources.ExceptionsText := TAtlasIdeAttachSources.ExceptionsText(AReport, Result.Sources.ExceptionCount);
   try
     Result.Sources.FormImage := TAtlasIdeAttachSources.DesignerImage(Result.Sources.FormName);
   except
@@ -558,7 +580,7 @@ var
   mDialog: TAtlasAttachDialog;
 begin
   AAnswer := Default(TAtlasAttachAnswer);
-  mInput := DialogInput(AAsk);
+  mInput := DialogInput(AAsk, Report);
   try
     mDialog := TAtlasAttachDialog.CreateFor(nil, mInput, AAsk.Temp);
   finally
