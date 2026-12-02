@@ -118,7 +118,6 @@ uses
   Winapi.CommCtrl,
   Vcl.Clipbrd,
   Vcl.Themes,
-  Atlas.Plugin.Style.Color,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.ListView,
@@ -151,7 +150,8 @@ end;
 /// <summary>Text der Spalten: Zeit, Art, Thread, Text.</summary>
 function Cells(const AEntry: TAtlasEventEntry): TArray<string>;
 begin
-  Result := TArray<string>.Create(TAtlasDebugEventLogSlot.Get.EventTimeText(AEntry), KindCaption(AEntry.Kind), AEntry.Thread, AEntry.Text);
+  Result := TArray<string>.Create(TAtlasDebugEventLogSlot.Get.EventTimeText(AEntry), KindCaption(AEntry.Kind),
+    AEntry.Thread, AEntry.Text);
 end;
 
 { TAtlasDebugEventLogFrame }
@@ -255,7 +255,8 @@ var
 begin
   mHas := FFrame.TrySelected(mEntry);
   mAny := (FFrame.FLog <> nil) and (FFrame.FLog.Count > 0);
-  FOpenItem.Enabled := mHas and (TAtlasDebugEventLogSlot.Get.EventJumpFind(mEntry.Text).Kind <> TAtlasEventJumpKind.None);
+  FOpenItem.Enabled := mHas
+    and (TAtlasDebugEventLogSlot.Get.EventJumpFind(mEntry.Text).Kind <> TAtlasEventJumpKind.None);
   FCopyItem.Enabled := mHas;
   FSaveItem.Enabled := mAny;
   FForgetItem.Visible := FFrame.HasSavedFilter;
@@ -457,7 +458,7 @@ end;
 
 procedure TAtlasDebugEventLogFrame.RowColor(AItem: TListItem);
 var
-  mColor: TAtlasColor;
+  mColor: Cardinal;
 begin
   if (AItem = nil) or AItem.Selected or (FLog = nil) or (AItem.Index > High(FShown)) or
     (FShown[AItem.Index] >= FLog.Count) then

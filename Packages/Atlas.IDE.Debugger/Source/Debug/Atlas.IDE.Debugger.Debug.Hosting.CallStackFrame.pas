@@ -663,7 +663,8 @@ begin
   begin
     ACanvas.Font.Style := [fsItalic];
   end;
-  if FBar.Comparing and (mEntry.Changed or TAtlasDebugCallStackSlot.Get.EntryParamsChanged(mEntry)) and not AItem.Selected then
+  if FBar.Comparing and (mEntry.Changed or TAtlasDebugCallStackSlot.Get.EntryParamsChanged(mEntry))
+    and not AItem.Selected then
   begin
     ACanvas.Font.Color := cChangedColor;
   end;

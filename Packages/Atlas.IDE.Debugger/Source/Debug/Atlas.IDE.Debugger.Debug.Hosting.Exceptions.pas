@@ -196,7 +196,8 @@ begin
     begin
       mSource := 'Thread';
     end
-    else if (mProcess <> nil) and TAtlasDebugExceptionsSlot.Get.ParseStatus(mProcess.GetStatusString, AClass, AMessage) then
+    else if (mProcess <> nil) and TAtlasDebugExceptionsSlot.Get.ParseStatus(mProcess.GetStatusString, AClass,
+      AMessage) then
     begin
       mSource := 'Prozess';
     end;

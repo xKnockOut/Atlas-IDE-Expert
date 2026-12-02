@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Composition.AssistantControl;
 
-// Logik des Bereichs AssistantControl für das Hosting (#3093): füllt TAtlasDebugAssistantControlLogic aus Root und legt sie in
-// TAtlasDebugAssistantControlSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+// Logik des Bereichs AssistantControl für das Hosting (#3093): füllt TAtlasDebugAssistantControlLogic aus Root und
+// legt sie in TAtlasDebugAssistantControlSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
 
 interface
 
@@ -18,6 +18,8 @@ procedure ReleaseAssistantControlLogic;
 implementation
 
 uses
+  Atlas.Plugin.DebugControl.Contract,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.AssistantControl;
 

@@ -236,7 +236,8 @@ var
   mValid: Boolean;
 begin
   mError := '';
-  mValid := (Trim(FMessage.Text) = '') or TAtlasDebugExceptionRulesSlot.Get.ValidPattern(FMessage.Text, FRegex.Checked, mError);
+  mValid := (Trim(FMessage.Text) = '') or TAtlasDebugExceptionRulesSlot.Get.ValidPattern(FMessage.Text,
+    FRegex.Checked, mError);
   FSave.Enabled := (Trim(FClass.Text) <> '') and mValid;
   if Trim(FClass.Text) = '' then
   begin

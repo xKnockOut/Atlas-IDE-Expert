@@ -57,7 +57,6 @@ type
     cGroupFrom = 2;
   public
     Folders: TArray<string>;
-    class function Create(const AFolders: TArray<string>): TAtlasDebugOwnCode; static;
   end;
 
   TAtlasCallStackParam = record
@@ -130,6 +129,9 @@ type
   /// <summary>Ordnerliste aus debug.ownCodeFolders: durch „;“ oder Zeilen getrennt, ohne leere und doppelte
   /// (Groß/klein egal), ohne abschließenden Trenner.</summary>
   TAtlasDebugOwnCodeParseFolders = reference to function(const AText: string): TArray<string>;
+
+  /// <summary>Eigener Code aus AFolders (normalisiert, ohne doppelte).</summary>
+  TAtlasDebugOwnCodeNew = reference to function(const AFolders: TArray<string>): TAtlasDebugOwnCode;
 
   /// <summary>Ordner dazunehmen (Projektordner); doppelte entfallen.</summary>
   TAtlasDebugOwnCodeAddFolder = reference to procedure(var AOwnCode: TAtlasDebugOwnCode; const AFolder: string);
@@ -272,6 +274,8 @@ type
     ParseOwnFolders: TAtlasDebugOwnCodeParseFolders;
     /// <summary>Ordner dazunehmen (Projektordner); doppelte entfallen.</summary>
     AddOwnFolder: TAtlasDebugOwnCodeAddFolder;
+    /// <summary>Eigener Code aus AFolders (normalisiert, ohne doppelte).</summary>
+    NewOwnCode: TAtlasDebugOwnCodeNew;
     /// <summary>Liegt APath (vollständiger Pfad) unter einem der Ordner? '' ist nie eigener Code.</summary>
     IsOwnFile: TAtlasDebugOwnCodeIsOwnFile;
     /// <summary>Rahmen für den Ort im Exception-Verlauf: mit AJustMyCode der erste eigene, sonst (und ohne
@@ -364,17 +368,6 @@ end;
 function TAtlasDebugFrame.HasSource: Boolean;
 begin
   Result := (FileName <> '') and (Line > 0);
-end;
-
-class function TAtlasDebugOwnCode.Create(const AFolders: TArray<string>): TAtlasDebugOwnCode;
-var
-  mFolder: string;
-begin
-  Result.Folders := nil;
-  for mFolder in AFolders do
-  begin
-    Result.AddFolder(mFolder);
-  end;
 end;
 
 function TAtlasDebugStackView.Count: Integer;

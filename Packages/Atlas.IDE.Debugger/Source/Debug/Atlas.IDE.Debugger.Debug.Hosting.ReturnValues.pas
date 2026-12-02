@@ -263,8 +263,8 @@ var
   mHas: Boolean;
 begin
   mHas := CurrentStop(mStop);
-  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, TAtlasIdeDebugSession.StoppedThread = nil, mHas and not IsOwn(mStop.FileName),
-    mHas and (mStop.Depth >= 0), cLocationRetries) of
+  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, TAtlasIdeDebugSession.StoppedThread = nil,
+    mHas and not IsOwn(mStop.FileName), mHas and (mStop.Depth >= 0), cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
         FTimer.Interval := cTickMs * cLocationTicks;
@@ -320,7 +320,8 @@ var
   mJson: TJSONValue;
   mAnswer: TAtlasStepAnswer;
 begin
-  if not TAtlasDebugStopProgressSlot.Get.StopIsNewest(FProgress, ARequest) or (FProgress.Stop <> TAtlasIdeDebugSession.StopCount) or (AAnswer = '') then
+  if not TAtlasDebugStopProgressSlot.Get.StopIsNewest(FProgress, ARequest)
+    or (FProgress.Stop <> TAtlasIdeDebugSession.StopCount) or (AAnswer = '') then
   begin
     Exit;
   end;

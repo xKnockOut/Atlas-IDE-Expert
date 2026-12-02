@@ -370,8 +370,9 @@ begin
     mMode := TAtlasMessageRuleMode.Ignore;
   end;
   Result := TAtlasExceptionMessageRuleDialog.Execute(TAtlasMessageRuleInput.Create(AException.ExceptionClass,
-    AException.Message, TAtlasDebugExceptionRulesSlot.Get.OwnUnit(AException.Frames), mMode), mRule) and AddRule(mRule) and
-    TAtlasDebugExceptionRulesSlot.Get.RuleMatches(mRule, TAtlasExceptionFacts.Create(AException.ExceptionClass, AException.Message,
+    AException.Message, TAtlasDebugExceptionRulesSlot.Get.OwnUnit(AException.Frames), mMode), mRule)
+    and AddRule(mRule) and TAtlasDebugExceptionRulesSlot.Get.RuleMatches(mRule,
+    TAtlasExceptionFacts.Create(AException.ExceptionClass, AException.Message,
     TAtlasDebugExceptionRulesSlot.Get.OwnRoutine(AException.Frames)));
 end;
 

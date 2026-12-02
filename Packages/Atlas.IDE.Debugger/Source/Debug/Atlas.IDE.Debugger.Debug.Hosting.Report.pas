@@ -68,7 +68,8 @@ end;
 
 class function TAtlasIdeDebugReport.NoteFileName(ATime: TDateTime): string;
 begin
-  Result := TAtlasDebugNoteSlot.Get.NoteFileName(TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugNoteFileStem), ATime);
+  Result := TAtlasDebugNoteSlot.Get.NoteFileName(
+    TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugNoteFileStem), ATime);
 end;
 
 /// <summary>Aufrufstapel des Halts mit eigenem Code markiert, dazu die Routine des obersten Rahmens.</summary>
@@ -149,8 +150,9 @@ begin
   AData.Configuration := TAtlasIdeDebugSession.LaunchConfiguration;
   AData.TargetPlatform := TAtlasIdeDebugSession.LaunchPlatform;
   AData.Time := Now;
-  AData.Thread := TAtlasDebugExceptionsSlot.Get.ExceptionThread(TAtlasDebugException.Create(0, '', '', mThread.GetOSThreadID,
-    TAtlasIdeDebugSession.ThreadName(mThread)), TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread));
+  AData.Thread := TAtlasDebugExceptionsSlot.Get.ExceptionThread(
+    TAtlasDebugException.Create(0, '', '', mThread.GetOSThreadID, TAtlasIdeDebugSession.ThreadName(mThread)),
+    TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread));
   AData.FileName := mThread.CurrentFile;
   AData.Line := Integer(mThread.CurrentLine);
   AddFrames(AData, mThread);

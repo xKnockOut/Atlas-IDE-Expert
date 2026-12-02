@@ -117,7 +117,8 @@ var
   mBlocks: TAtlasWhyHereBlocks;
   mBranches: TArray<TAtlasForecastBranches>;
 begin
-  Result := Wanted and TAtlasDebugWhyHereSlot.Get.ForecastReadAnswerText(AAnswer, mBlocks, mBranches) and (Length(mBlocks) > 0);
+  Result := Wanted and TAtlasDebugWhyHereSlot.Get.ForecastReadAnswerText(AAnswer, mBlocks, mBranches)
+    and (Length(mBlocks) > 0);
   if Result then
   begin
     FForecast.Start(AFileName, mBlocks, mBranches);

@@ -522,7 +522,8 @@ begin
     function(const AScan: TAtlasDebugDialogScan): Boolean
     begin
       Result := TAtlasSettings.Current.DebugExceptionBanner and
-        (TAtlasDebugExceptionBarSlot.Get.BannerMode(True, KnownVersion, FIdeDialog, AScan) = TAtlasDebugBannerMode.Replace);
+        (TAtlasDebugExceptionBarSlot.Get.BannerMode(True, KnownVersion, FIdeDialog,
+          AScan) = TAtlasDebugBannerMode.Replace);
     end);
   if FListener = nil then
   begin

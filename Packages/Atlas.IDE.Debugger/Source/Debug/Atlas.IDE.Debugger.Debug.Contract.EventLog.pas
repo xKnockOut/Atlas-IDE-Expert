@@ -7,8 +7,7 @@
 interface
 
 uses
-  Atlas.Plugin.Lsp.Contract,
-  Atlas.Plugin.Style.Color;
+  Atlas.Plugin.Lsp.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -49,7 +48,8 @@ type
   /// <summary>Farbe der Einträge, deren Text auf Pattern passt.</summary>
   TAtlasEventColorRule = record
     Pattern: string;
-    Color: TAtlasColor;
+    /// <summary>Farbe wie TColor: $00BBGGRR (TAtlasColor).</summary>
+    Color: Cardinal;
   end;
 
   /// <summary>Farben nach Muster; Vorgabe cDefaultEventLogColors (Atlas.Plugin.Settings.Values.Debug).</summary>
@@ -102,7 +102,7 @@ type
 
   /// <summary>Farbe des ersten Musters, das in AText vorkommt (Groß-/Kleinschreibung egal).</summary>
   TAtlasEventColorsTryColorOf = reference to function(const AColors: TAtlasEventColors; const AText: string;
-    out AColor: TAtlasColor): Boolean;
+    out AColor: Cardinal): Boolean;
 
   /// <summary>Zeit relativ zum Start, z. B. "0:12.345" bzw. "1:02:03.004".</summary>
   TAtlasEventEntryTimeText = reference to function(const AEntry: TAtlasEventEntry): string;

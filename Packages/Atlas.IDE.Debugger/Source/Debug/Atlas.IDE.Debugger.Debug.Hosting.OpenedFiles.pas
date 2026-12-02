@@ -206,7 +206,8 @@ begin
   begin
     Exit;
   end;
-  mAtStop := TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(CurrentStopFile) = TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(AFileName);
+  mAtStop := TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(CurrentStopFile)
+    = TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(AFileName);
   FFiles.Opened(AFileName, mAtStop, GetTickCount64);
 end;
 

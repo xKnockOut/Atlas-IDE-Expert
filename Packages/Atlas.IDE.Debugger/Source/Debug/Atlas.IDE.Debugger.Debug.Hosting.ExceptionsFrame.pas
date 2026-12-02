@@ -616,7 +616,8 @@ begin
   // Uhrzeit für die Anzeige: im Format des Benutzers.
   Result := TArray<string>.Create(FormatDateTime('hh:nn:ss', AException.LastTime, FormatSettings),
     AException.ExceptionClass, AException.Message, mCount, TAtlasDebugExceptionsSlot.Get.ExceptionLocation(AException),
-    TAtlasDebugExceptionsSlot.Get.ExceptionThread(AException, TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread)));
+    TAtlasDebugExceptionsSlot.Get.ExceptionThread(AException,
+      TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread)));
 end;
 
 end.

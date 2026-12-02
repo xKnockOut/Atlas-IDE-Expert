@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  System.JSON,
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
@@ -324,7 +325,7 @@ type
     const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean);
 
   /// <summary>Still fortsetzen, wenn AAuto es verlangt: über den Dialog, wenn einer erkannt ist.</summary>
-  TAtlasDebugCaptureResume = reference to function(AAuto: TAtlasDebugAutoContinue;
+  TAtlasDebugCaptureResumeOf = reference to function(AAuto: TAtlasDebugAutoContinue;
     AHasDialog: Boolean): TAtlasDebugCaptureResume;
 
   /// <summary>Ort lässt sich merken: Projekt, Datei und Zeile bekannt.</summary>
@@ -388,7 +389,7 @@ type
     /// sonst nur die Routine des obersten Rahmens.</summary>
     ApplyFrames: TAtlasDebugCaptureApplyFrames;
     /// <summary>Still fortsetzen, wenn AAuto es verlangt: über den Dialog, wenn einer erkannt ist.</summary>
-    ResumeOf: TAtlasDebugCaptureResume;
+    ResumeOf: TAtlasDebugCaptureResumeOf;
     /// <summary>Ort lässt sich merken: Projekt, Datei und Zeile bekannt.</summary>
     CanIgnoreLocation: TAtlasDebugCaptureCanIgnoreLocation;
     /// <summary>Neue Sitzung bzw. Freigabe: nichts offen, kein vorweggenommener Halt.</summary>

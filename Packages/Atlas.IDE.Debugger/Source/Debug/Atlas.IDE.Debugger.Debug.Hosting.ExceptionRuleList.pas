@@ -224,7 +224,8 @@ begin
     mPlace := TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugRulesAnywhere);
   end;
   mMessage := ARule.Message;
-  if TAtlasDebugExceptionRulesSlot.Get.RuleHasMessage(ARule) and (ARule.MessageMatch = TAtlasMessageMatch.NotMatches) then
+  if TAtlasDebugExceptionRulesSlot.Get.RuleHasMessage(ARule)
+    and (ARule.MessageMatch = TAtlasMessageMatch.NotMatches) then
   begin
     mMessage := TAtlasExceptionsStrings.Fmt(TAtlasExceptionsTextId.DebugRulesNotMessage, [ARule.Message]);
   end;

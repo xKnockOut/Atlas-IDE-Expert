@@ -18,6 +18,7 @@ procedure ReleaseNoteLogic;
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Note;
 

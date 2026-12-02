@@ -503,6 +503,7 @@ var
   mPart: string;
   mSplit: Integer;
   mRule: TAtlasEventColorRule;
+  mColor: TAtlasColor;
 begin
   Result := Default(TAtlasEventColors);
   for mPart in AText.Split([';', #13, #10]) do
@@ -514,8 +515,9 @@ begin
       Continue;
     end;
     mRule.Pattern := Trim(mPart.Substring(0, mSplit));
-    if (mRule.Pattern <> '') and TryColorText(mPart.Substring(mSplit + 1), mRule.Color) then
+    if (mRule.Pattern <> '') and TryColorText(mPart.Substring(mSplit + 1), mColor) then
     begin
+      mRule.Color := mColor;
       Result.Rules := Result.Rules + [mRule];
     end;
   end;

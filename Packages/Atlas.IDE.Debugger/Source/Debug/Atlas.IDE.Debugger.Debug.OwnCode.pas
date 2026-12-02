@@ -30,6 +30,8 @@ type
 
   /// <summary>Logik zu TAtlasDebugOwnCode (der Record steht im Vertrag).</summary>
   TAtlasDebugOwnCodeHelper = record helper for TAtlasDebugOwnCode
+    /// <summary>Eigener Code aus AFolders (normalisiert, ohne doppelte).</summary>
+    class function Create(const AFolders: TArray<string>): TAtlasDebugOwnCode; static;
     /// <summary>Ordnerliste aus debug.ownCodeFolders: durch „;“ oder Zeilen getrennt, ohne leere und doppelte
     /// (Groß/klein egal), ohne abschließenden Trenner.</summary>
     class function ParseFolders(const AText: string): TArray<string>; static;
@@ -85,6 +87,17 @@ begin
 end;
 
 { TAtlasDebugOwnCodeHelper }
+
+class function TAtlasDebugOwnCodeHelper.Create(const AFolders: TArray<string>): TAtlasDebugOwnCode;
+var
+  mFolder: string;
+begin
+  Result.Folders := nil;
+  for mFolder in AFolders do
+  begin
+    Result.AddFolder(mFolder);
+  end;
+end;
 
 class function TAtlasDebugOwnCodeHelper.ParseFolders(const AText: string): TArray<string>;
 begin

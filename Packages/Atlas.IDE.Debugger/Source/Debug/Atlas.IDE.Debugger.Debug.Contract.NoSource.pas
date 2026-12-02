@@ -2,7 +2,8 @@
 
 // Halt ohne Quelltext (#1031) als Datentypen für Logik und Hosting (#3093): Ort aus dem Aufrufstapel, gesammelte
 // Fakten, Grund und angebotene Wege. Was Atlas daraus ableitet, rechnen Atlas.IDE.Debugger.Debug.NoSource und
-// .NoSourceFlow; das Hosting erreicht diese Logik über TAtlasDebugNoSourceLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+// .NoSourceFlow; das Hosting erreicht diese Logik über TAtlasDebugNoSourceLogic
+// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
 
 interface
 
@@ -53,7 +54,7 @@ type
 
   /// <summary>Auswege zu AReason; AHasOwnFrame: weiter unten im Stapel steht eigener Code; ADebugConfiguration:
   /// das Projekt hat eine Konfiguration „Debug“.</summary>
-  TAtlasNoSourceWays = reference to function(AReason: TAtlasNoSourceReason; AHasOwnFrame,
+  TAtlasNoSourceWaysFor = reference to function(AReason: TAtlasNoSourceReason; AHasOwnFrame,
     ADebugConfiguration: Boolean): TAtlasNoSourceWays;
 
   /// <summary>Schaltet der Quelltext die Debug-Informationen ab ({$D-}, {$DEBUGINFO OFF}, auch in einer Liste
@@ -100,7 +101,7 @@ type
     Decide: TAtlasNoSourceDecide;
     /// <summary>Auswege zu AReason; AHasOwnFrame: weiter unten im Stapel steht eigener Code; ADebugConfiguration:
     /// das Projekt hat eine Konfiguration „Debug“.</summary>
-    WaysFor: TAtlasNoSourceWays;
+    WaysFor: TAtlasNoSourceWaysFor;
     /// <summary>Schaltet der Quelltext die Debug-Informationen ab ({$D-}, {$DEBUGINFO OFF}, auch in einer Liste
     /// wie {$D-,L-})?</summary>
     DebugInfoOff: TAtlasNoSourceDebugInfoOff;

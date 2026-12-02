@@ -158,7 +158,8 @@ begin
     TAtlasIdeDebugSources.MarkFrames(mFrames);
     mBuffer := TAtlasIdeFiles.BufferOf(mFrames[0].FileName);
   end;
-  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource, mBuffer <> nil, cLocationRetries) of
+  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
+    mBuffer <> nil, cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
         FTimer.Interval := cTickMs * cLocationTicks;

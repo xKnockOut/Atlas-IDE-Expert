@@ -47,6 +47,11 @@ begin
     begin
       Result := TAtlasDebugOwnCode.ParseFolders(AText);
     end;
+  Result.NewOwnCode :=
+    function(const AFolders: TArray<string>): TAtlasDebugOwnCode
+    begin
+      Result := TAtlasDebugOwnCode.Create(AFolders);
+    end;
   Result.AddOwnFolder :=
     procedure(var AOwnCode: TAtlasDebugOwnCode; const AFolder: string)
     begin

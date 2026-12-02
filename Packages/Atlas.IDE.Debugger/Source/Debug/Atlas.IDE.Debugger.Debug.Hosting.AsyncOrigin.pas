@@ -299,7 +299,8 @@ begin
     Inc(FRetries);
     Result := FRetries > cRetries;
   end
-  else if (mRead = TAtlasDebugStackRead.Ready) and (TAtlasDebugAsyncOriginSlot.Get.OriginFrame(FSites, mFrames, mSite) >= 0) and
+  else if (mRead = TAtlasDebugStackRead.Ready) and (TAtlasDebugAsyncOriginSlot.Get.OriginFrame(FSites, mFrames,
+    mSite) >= 0) and
     Assign(mThread.OSThreadID, mSite) then
   begin
     Report;
@@ -371,7 +372,8 @@ begin
   end;
   if (mFrame >= 0) and FShown.Found then
   begin
-    TAtlasDebugCallStackSlot.Get.InsertOrigin(AStack, mFrame, TAtlasAsyncOriginTexts.Title(FShown.Entry, FSites[mSite].Kind),
+    TAtlasDebugCallStackSlot.Get.InsertOrigin(AStack, mFrame, TAtlasAsyncOriginTexts.Title(FShown.Entry,
+      FSites[mSite].Kind),
       FShown.Entry.Frames);
   end;
 end;

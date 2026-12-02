@@ -270,8 +270,8 @@ begin
     Schedule(TPhase.Names);
     Exit;
   end;
-  mArguments := TAtlasDebugCallStackSlot.Get.ParamArguments(TLspSession.PathToUri(FStack.Entries[mTarget].Frame.FileName),
-    FStack.Entries[mTarget].Frame.Line - 1);
+  mArguments := TAtlasDebugCallStackSlot.Get.ParamArguments(
+    TLspSession.PathToUri(FStack.Entries[mTarget].Frame.FileName), FStack.Entries[mTarget].Frame.Line - 1);
   Inc(FRequest);
   mRequest := FRequest;
   FPhase := TPhase.Waiting;
@@ -361,7 +361,8 @@ begin
     end;
     if not TAtlasDebugCallStackSlot.Get.IsStructure(mText) then
     begin
-      Result := TAtlasDebugCallStackSlot.Get.ParamValueText(mText, TAtlasDebugCallStackSlot.Get.IsStringType(mParam.TypeName));
+      Result := TAtlasDebugCallStackSlot.Get.ParamValueText(mText,
+        TAtlasDebugCallStackSlot.Get.IsStringType(mParam.TypeName));
       Exit;
     end;
     // Objekt: Klasse laut Deklaration und, falls vorhanden, das Namensfeld.

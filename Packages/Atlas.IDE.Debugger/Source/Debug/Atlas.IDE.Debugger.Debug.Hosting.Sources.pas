@@ -52,7 +52,7 @@ var
 begin
   if not FOwnCodeReady then
   begin
-    FOwnCode := TAtlasDebugOwnCode.Create(
+    FOwnCode := TAtlasDebugCallStackSlot.Get.NewOwnCode(
       TAtlasDebugCallStackSlot.Get.ParseOwnFolders(TAtlasSettings.Current.DebugOwnCodeFolders));
     if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
     begin

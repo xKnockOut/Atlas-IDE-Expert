@@ -210,7 +210,8 @@ end;
 
 function TAtlasIdeDebugStopView.StillAtStop: Boolean;
 begin
-  Result := TAtlasDebugStopProgressSlot.Get.StopStillAt(FProgress, TAtlasIdeDebugSession.StopCount, TAtlasIdeDebugSession.StoppedThread <> nil);
+  Result := TAtlasDebugStopProgressSlot.Get.StopStillAt(FProgress, TAtlasIdeDebugSession.StopCount,
+    TAtlasIdeDebugSession.StoppedThread <> nil);
 end;
 
 function TAtlasIdeDebugStopView.ReadLocation: Boolean;

@@ -235,7 +235,8 @@ begin
     mCurrent := TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks);
   end;
   FTree := TAtlasDebugThreadsSlot.Get.BuildStackTree(FStacks, mCurrent,
-    TAtlasDebugThreadsSlot.Get.ParseWaitRoutines(TAtlasSettings.Current.DebugParallelStacksWaitRoutines), mFrame.Filter);
+    TAtlasDebugThreadsSlot.Get.ParseWaitRoutines(TAtlasSettings.Current.DebugParallelStacksWaitRoutines),
+      mFrame.Filter);
   mFrame.SetTree(FStacks, FTree, AStatus);
 end;
 

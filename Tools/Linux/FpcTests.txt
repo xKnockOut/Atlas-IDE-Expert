@@ -784,6 +784,7 @@ Atlas.IDE.Debugger.Debug.ParallelWatch.Tests
 Atlas.IDE.Debugger.Debug.CallStackParams.Tests
 Atlas.IDE.Debugger.Debug.CallStackView.Tests
 Atlas.IDE.Debugger.Debug.Composition.Tests
+Atlas.IDE.Debugger.Debug.Composition.Session.Tests
 Atlas.IDE.Debugger.Debug.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.AsyncOrigin.Tests

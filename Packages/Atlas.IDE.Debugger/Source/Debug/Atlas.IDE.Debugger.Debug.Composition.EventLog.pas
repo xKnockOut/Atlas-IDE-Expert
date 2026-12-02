@@ -18,6 +18,8 @@ procedure ReleaseEventLogLogic;
 implementation
 
 uses
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Style.Color,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.EventLog,
   Atlas.IDE.Debugger.Debug.EventLogFlow;
@@ -40,9 +42,12 @@ begin
       Result := TAtlasEventColors.Parse(AText);
     end;
   Result.EventColorOf :=
-    function(const AColors: TAtlasEventColors; const AText: string; out AColor: TAtlasColor): Boolean
+    function(const AColors: TAtlasEventColors; const AText: string; out AColor: Cardinal): Boolean
+    var
+      mColor: TAtlasColor;
     begin
-      Result := AColors.TryColorOf(AText, AColor);
+      Result := AColors.TryColorOf(AText, mColor);
+      AColor := mColor;
     end;
   Result.EventTimeText :=
     function(const AEntry: TAtlasEventEntry): string

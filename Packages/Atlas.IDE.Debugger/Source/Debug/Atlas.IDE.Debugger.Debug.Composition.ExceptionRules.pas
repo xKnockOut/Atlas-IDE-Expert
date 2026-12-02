@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Composition.ExceptionRules;
 
-// Logik des Bereichs ExceptionRules für das Hosting (#3093): füllt TAtlasDebugExceptionRulesLogic aus Root und legt sie in
-// TAtlasDebugExceptionRulesSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+// Logik des Bereichs ExceptionRules für das Hosting (#3093): füllt TAtlasDebugExceptionRulesLogic aus Root und legt
+// sie in TAtlasDebugExceptionRulesSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
 
 interface
 
@@ -18,6 +18,8 @@ procedure ReleaseExceptionRulesLogic;
 implementation
 
 uses
+  System.JSON,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.ExceptionRules,
   Atlas.IDE.Debugger.Debug.IgnoreList;

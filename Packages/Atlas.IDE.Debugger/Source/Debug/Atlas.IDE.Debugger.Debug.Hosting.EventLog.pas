@@ -328,7 +328,8 @@ begin
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
   if (mFrame <> nil) and TAtlasIdeDebugEventLogWindow.Visible then
   begin
-    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors), SavedFilters);
+    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
+      SavedFilters);
   end;
 end;
 
@@ -433,7 +434,8 @@ begin
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
   if mFrame <> nil then
   begin
-    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors), SavedFilters);
+    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
+      SavedFilters);
   end;
 end;
 
@@ -534,7 +536,8 @@ begin
   if mFrame <> nil then
   begin
     WireFrame(mFrame);
-    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors), SavedFilters);
+    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
+      SavedFilters);
   end;
 end;
 
@@ -603,7 +606,8 @@ begin
   begin
     Exit;
   end;
-  mEntry := TAtlasEventEntry.Create(TAtlasDebugEventLogSlot.Get.EventElapsed(FStartTick, GetTickCount64), AKind, AThread, AText);
+  mEntry := TAtlasEventEntry.Create(TAtlasDebugEventLogSlot.Get.EventElapsed(FStartTick, GetTickCount64), AKind,
+    AThread, AText);
   FLog.Add(mEntry);
   if (AKind = TAtlasEventKind.Logpoint) and Assigned(OnLogpoint) then
   begin

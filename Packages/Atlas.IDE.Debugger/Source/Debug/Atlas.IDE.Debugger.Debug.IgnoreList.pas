@@ -129,7 +129,8 @@ begin
   Result := False;
 end;
 
-function TAtlasDebugIgnoreListHelper.IgnoresLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
+function TAtlasDebugIgnoreListHelper.IgnoresLocation(const AProject, AClass,
+  AFileName: string; ALine: Integer): Boolean;
 var
   mLocation: TAtlasDebugIgnoredLocation;
 begin
@@ -269,7 +270,7 @@ var
   mItem: TJSONValue;
   mLocation: TJSONObject;
 begin
-  Result := Empty;
+  Result := TAtlasDebugIgnoreList.Empty;
   AValid := False;
   mRoot := TJSONObject.ParseJSONValue(AText);
   try
@@ -313,12 +314,12 @@ var
   mList: TAtlasDebugIgnoreList;
   mValid: Boolean;
 begin
-  Result := Empty;
+  Result := TAtlasDebugIgnoreList.Empty;
   if AFolder = '' then
   begin
     Exit;
   end;
-  mList := Empty;
+  mList := TAtlasDebugIgnoreList.Empty;
   mValid := False;
   if TAtlasDataFile.Load(TPath.Combine(AFolder, cFileName), cKind,
     function(const AText: string): Boolean
