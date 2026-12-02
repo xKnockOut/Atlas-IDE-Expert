@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.IdeLinkedStart;
 
 // Verknüpfter Branch beim „Beginnen“ in der IDE (#2138), für
-// Atlas.IDE.Tracker.Issues.Hosting.IssueStart:
+// Atlas.IDE.Tracker.Issues.IssueStart:
 // - Setup im Hauptthread: issues.github.linkBranch (auch je Verbindung) und
 //   ein Tracker, der IAtlasTrackerBranchLinker kann; sonst nichts.
 // - Run im Hintergrund: Transport mit dem Token aus dem Anmeldespeicher,

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssuesStatus;
+﻿unit Atlas.IDE.Tracker.Issues.IssuesStatus;
 
 // Anzeigen von „Meine Issues“ außerhalb der Kachel (aus
 // Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
@@ -110,7 +110,6 @@ uses
   Atlas.IDE.Tracker.Issues.CommitHook,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Naming,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.IdeAttach,
@@ -446,10 +445,10 @@ begin
   end;
   FServices.Tracking.SyncTime(mProject, mData.Active.Key, StateOf(mData.Items, mData.Active.Key));
   EnsureLine;
-  mText := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesStatusLine,
+  mText := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStatusLine,
     [Trim(mData.Active.Key + ' ' + mData.Active.Title)]);
-  FLine.Update(mText, TAtlasStatusState.Neutral, mData.Active.Key, TAtlasTrackerIssuesText.TileText(mData),
-    TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStatusHint));
+  FLine.Update(mText, TAtlasStatusState.Neutral, mData.Active.Key, TAtlasMyIssuesMessages.TileText(mData),
+    TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.WelcomeIssuesStatusHint));
   UpdateChecklist(mProject, mData.Active.Key);
   UpdateAttach(mData.Active.Key);
 end;
@@ -479,7 +478,7 @@ begin
   begin
     mProject := FContext.Selection.CurrentProject;
   end;
-  Result := TAtlasTrackerIssuesText.TitleText(FContext.ProjectName(mProject), (mProject <> '') and
+  Result := TAtlasMyIssuesMessages.TitleText(FContext.ProjectName(mProject), (mProject <> '') and
     (Length(FServices.UnseenOf(FContext.TargetOf(mProject))) > 0));
 end;
 

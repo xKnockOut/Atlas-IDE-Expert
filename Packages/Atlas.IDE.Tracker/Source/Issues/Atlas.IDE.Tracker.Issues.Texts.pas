@@ -100,7 +100,8 @@ type
     WelcomeIssuesRememberedPrefix, WelcomeIssuesStartFailed, WelcomeIssuesInvalidName, WelcomeIssuesStarting,
     WelcomeIssuesNotStarted, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
     WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone, IssueNotifyOpen,
-    IssueNotifyMoreText, IssueNotifySettings, WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStatusTile);
+    IssueNotifyMoreText, IssueNotifySettings, WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStatusTile,
+    WelcomeIssuesStatusLine, WelcomeIssuesStatusHint);
 
   TAtlasMyIssuesMessages = class
   public const
@@ -586,7 +587,9 @@ const
      'Tracker-Einstellungen …',
      'Meine Issues',
      'Meine Issues · %s',
-     '%s · %d offen'),
+     '%s · %d offen',
+     'Issue: %s',
+     'Klick beendet das aktuelle Issue'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -629,7 +632,9 @@ const
      'Tracker settings…',
      'My issues',
      'My issues · %s',
-     '%s · %d open'));
+     '%s · %d open',
+     'Issue: %s',
+     'Click ends the current issue'));
 
 { TAtlasMyIssuesMessages }
 

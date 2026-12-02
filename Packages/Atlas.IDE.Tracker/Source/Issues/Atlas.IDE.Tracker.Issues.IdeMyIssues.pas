@@ -120,9 +120,9 @@ uses
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesServices,
   Atlas.IDE.Tracker.Issues.IssueCommands,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuesStatus,
+  Atlas.IDE.Tracker.Issues.IssuesStatus,
   Atlas.IDE.Tracker.Issues.IssuesQuery,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueStart,
+  Atlas.IDE.Tracker.Issues.IssueStart,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView;
 

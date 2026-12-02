@@ -174,14 +174,14 @@ var
   mRefs: TArray<TAtlasCurrentIssueCodeRef>;
 begin
   mRefs := TAtlasCurrentIssuePlan.CodeRefs(
-    'Siehe Atlas.IDE.Tracker.Issues.Hosting.IssueStart.pas:212  TAtlasIdeIssueStart.Branch' + #13#10 +
+    'Siehe Atlas.IDE.Tracker.Issues.IssueStart.pas:212  TAtlasIdeIssueStart.Branch' + #13#10 +
     '- [ ] `Atlas.IDE.Tracker.Issues.Projects.pas:88`' + #10 +
     'Befund in Src/Unit2.pas:7:5 (unused-variable)' + #10 +
     'Fundstelle: `Unit1.pas`, Zeile 12' + #10 +
     'Methode: `TForm1.Button1Click`' + #10 +
     'Und nochmal Atlas.IDE.Tracker.Issues.Projects.pas:88');
   Assert.AreEqual(4, Integer(Length(mRefs)), 'doppelte nur einmal');
-  Assert.AreEqual('Atlas.IDE.Tracker.Issues.Hosting.IssueStart.pas', mRefs[0].FileName);
+  Assert.AreEqual('Atlas.IDE.Tracker.Issues.IssueStart.pas', mRefs[0].FileName);
   Assert.AreEqual(212, mRefs[0].Line);
   Assert.AreEqual('TAtlasIdeIssueStart.Branch', mRefs[0].Symbol);
   Assert.AreEqual(88, mRefs[1].Line);

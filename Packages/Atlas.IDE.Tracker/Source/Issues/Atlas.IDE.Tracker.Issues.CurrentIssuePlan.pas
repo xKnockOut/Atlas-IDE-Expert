@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.CurrentIssuePlan;
 
 // Aufbau und Ablage von atlas-current-issue.json (#2051) ohne VCL und Open
-// Tools API; die IDE (Atlas.IDE.Tracker.Issues.Hosting.IssuesStatus) ruft nur Sync.
+// Tools API; die IDE (Atlas.IDE.Tracker.Issues.IssuesStatus) ruft nur Sync.
 // - Build: aus dem aktiven Issue (Kennung, Titel, Branch, begonnen am), dem
 //   Tracker und dem letzten Stand aus dem Zwischenspeicher der Issue-Vorschau.
 //   Checkliste über TAtlasTrackerChecklist, die letzten Kommentare,

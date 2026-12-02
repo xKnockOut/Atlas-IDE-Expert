@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueStart;
+﻿unit Atlas.IDE.Tracker.Issues.IssueStart;
 
 // „Beginnen“ und „Beenden“ von „Meine Issues“ (#765, aus
 // Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
@@ -44,7 +44,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IdeLinkedStart,
   Atlas.IDE.Tracker.Issues.IssuesServices,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuesStatus,
+  Atlas.IDE.Tracker.Issues.IssuesStatus,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type

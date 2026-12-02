@@ -19,7 +19,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesServices,
-  Atlas.IDE.Tracker.Issues.Hosting.IssuesStatus,
+  Atlas.IDE.Tracker.Issues.IssuesStatus,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
 type
