@@ -10,14 +10,15 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.InlineValues;
+  Atlas.IDE.Debugger.Debug.InlineValues,
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
   TAtlasInlineValuesTests = class
   private
-    FValues: TAtlasInlineValues;
+    FValues: IAtlasInlineValues;
     /// <summary>Alle offenen Namen in Auswertungsreihenfolge, mit Leerzeichen getrennt; setzt jeden auf
     /// AValue (Name + AValue).</summary>
     function EvaluateAll(const ASuffix: string): string;
@@ -88,7 +89,7 @@ end;
 
 procedure TAtlasInlineValuesTests.TearDown;
 begin
-  FreeAndNil(FValues);
+  FValues := nil;
 end;
 
 procedure TAtlasInlineValuesTests.GroupsPerLineWithLimit;

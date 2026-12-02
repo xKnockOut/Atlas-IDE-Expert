@@ -8,15 +8,9 @@ interface
 
 uses
   System.Types,
-  Atlas.IDE.Debugger.Debug.Pins;
+  Atlas.IDE.Debugger.Debug.Contract.Pins;
 
 type
-  /// <summary>Kreuz eines gezeichneten Felds, für den Klick.</summary>
-  TAtlasPinHit = record
-    Pin: TAtlasDebugPin;
-    Rect: TRect;
-  end;
-
   TAtlasPinsFlow = class
   public
     /// <summary>Gilt der Halt AStop noch: Felder sichtbar, kein neuer Halt (AStopCount), Thread steht?</summary>
@@ -31,7 +25,7 @@ type
     /// <summary>Kann ein Mausklick ein Feld lösen: linke Taste ohne Umschalt, Strg, Alt, Felder sichtbar?</summary>
     class function WantsClick(ALeft, AModifier, AVisible: Boolean): Boolean; static;
     /// <summary>Kreuz unter APoint; bei Überlappung gewinnt das zuletzt gezeichnete.</summary>
-    class function HitAt(const AHits: TArray<TAtlasPinHit>; const APoint: TPoint; out APin: TAtlasDebugPin): Boolean;
+    class function HitAt(const AHits: TAtlasPinHits; const APoint: TPoint; out APin: TAtlasDebugPin): Boolean;
       static;
   end;
 
@@ -47,7 +41,7 @@ end;
 
 class function TAtlasPinsFlow.ReportLimit(AAdded: Boolean; ACount: Integer): Boolean;
 begin
-  Result := not AAdded and (ACount >= TAtlasDebugPins.cLimit);
+  Result := not AAdded and (ACount >= cAtlasDebugPinLimit);
 end;
 
 class function TAtlasPinsFlow.CanOffer(AStarted: Boolean; const AExpression: string): Boolean;
@@ -79,7 +73,7 @@ begin
   Result := ALeft and not AModifier and AVisible;
 end;
 
-class function TAtlasPinsFlow.HitAt(const AHits: TArray<TAtlasPinHit>; const APoint: TPoint;
+class function TAtlasPinsFlow.HitAt(const AHits: TAtlasPinHits; const APoint: TPoint;
   out APin: TAtlasDebugPin): Boolean;
 var
   mHit: TAtlasPinHit;

@@ -25,8 +25,7 @@ uses
   System.Types,
   ToolsAPI.Editor,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.EditValue,
-  Atlas.IDE.Debugger.Debug.EditValueFlow,
+  Atlas.IDE.Debugger.Debug.Contract.EditValue,
   Atlas.IDE.Foundation.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter,
@@ -38,9 +37,9 @@ type
   TAtlasIdeDebugEditValue = class
   public const
     /// <summary>Ids der Aktionen im Debug-Hover.</summary>
-    cEditAction = TAtlasEditValueFlow.cEditAction;
-    cToggleAction = TAtlasEditValueFlow.cToggleAction;
-    cUndoAction = TAtlasEditValueFlow.cUndoAction;
+    cEditAction = cAtlasEditAction;
+    cToggleAction = cAtlasEditToggleAction;
+    cUndoAction = cAtlasEditUndoAction;
     cRequestTimeoutMs = 3000;
   private type
     TListener = class(TAtlasDebugListener)
@@ -57,7 +56,7 @@ type
   private class var
     FInstance: TAtlasIdeDebugEditValue;
   private
-    FChanges: TAtlasEditChanges;
+    FChanges: IAtlasEditChanges;
     FRun: TAtlasHostCommandRunner;
     FMessage: TAtlasMessageSink;
     FChanged: TProc;
@@ -113,14 +112,15 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.InlineValues,
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues,
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasIdeDebugEditValue.TListener }
 
@@ -164,7 +164,7 @@ begin
   FMessage := TAtlasMessageSink.Create(AMessage);
   FChanged := AChanged;
   FIndex := -1;
-  FChanges := TAtlasEditChanges.Create;
+  FChanges := TAtlasDebugEditValueSlot.Get.NewChanges();
   FStyle := TAtlasInlineValuePainter.Create;
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
@@ -190,7 +190,7 @@ begin
   end;
   FEventsRef := nil;
   FreeAndNil(FStyle);
-  FreeAndNil(FChanges);
+  FChanges := nil;
   FRun := nil;
   FMessage.Clear;
   FChanged := nil;
@@ -200,11 +200,11 @@ end;
 procedure TAtlasIdeDebugEditValue.Answered(ARequest: Integer; const APlace: TPlace; const AAnswer: string);
 begin
   // Eine neuere Anfrage oder ein Schritt dazwischen: nichts mehr anzeigen.
-  if not TAtlasEditValueFlow.Current(ARequest, FRequest, TAtlasIdeDebugValues.StoppedThread <> nil) then
+  if not TAtlasDebugEditValueSlot.Get.Current(ARequest, FRequest, TAtlasIdeDebugValues.StoppedThread <> nil) then
   begin
     Exit;
   end;
-  Edit(APlace, TAtlasEditValue.ReadAnswerText(AAnswer, APlace.Expression));
+  Edit(APlace, TAtlasDebugEditValueSlot.Get.ReadAnswerText(AAnswer, APlace.Expression));
 end;
 
 procedure TAtlasIdeDebugEditValue.Edit(const APlace: TPlace; const AInfo: TAtlasEditInfo);
@@ -218,14 +218,14 @@ begin
     Exit;
   end;
   // Umschalten und Rückgängig: wie der Dialog umsetzen (Typpräfix, Hochkommas), sonst unverändert.
-  mCheck := TAtlasEditValue.Check(AInfo, mNew);
+  mCheck := TAtlasDebugEditValueSlot.Get.Check(AInfo, mNew);
   // Umschalten einer nur lesbaren Eigenschaft: Der Dialog sagt das selbst, hier die Meldung statt eines Versuchs.
-  if TAtlasEditValueFlow.Refused(APlace.Direct, mCheck) then
+  if TAtlasDebugEditValueSlot.Get.Refused(APlace.Direct, mCheck) then
   begin
     MessageDlg(TAtlasEditValueDialog.ProblemText(mCheck), mtWarning, [mbOK], 0);
     Exit;
   end;
-  mNew := TAtlasEditValueFlow.Final(APlace.Direct, mNew, mCheck);
+  mNew := TAtlasDebugEditValueSlot.Get.Final(APlace.Direct, mNew, mCheck);
   if TAtlasIdeDebugValues.StoppedThread = nil then
   begin
     Exit;
@@ -281,7 +281,7 @@ begin
     TAtlasIdeDebugEditValue.FInstance.FChanges.Find(APlace.FileName, APlace.Expression, mChange);
   if Result then
   begin
-    TAtlasEditValueFlow.ApplyUndo(APlace, mChange);
+    TAtlasDebugEditValueSlot.Get.ApplyUndo(APlace, mChange);
   end;
 end;
 
@@ -343,7 +343,7 @@ begin
   end;
   Result := [TAtlasDebugValueFix.Create(cEditAction, TAtlasValuesStrings.Text(TAtlasValuesTextId.EditValueAction))];
   // Booleans per Klick umschalten.
-  if TAtlasEditValue.Toggled(AValue.Text, mNew) then
+  if TAtlasDebugEditValueSlot.Get.Toggled(AValue.Text, mNew) then
   begin
     Result := Result + [TAtlasDebugValueFix.Create(cToggleAction,
       TAtlasValuesStrings.Fmt(TAtlasValuesTextId.EditValueToggle, [mNew]))];
@@ -375,8 +375,8 @@ procedure TAtlasIdeDebugEditValue.Ask(const APlace: TPlace);
 begin
   Inc(FRequest);
   // Ohne laufenden Server freie Eingabe.
-  if not Assigned(FRun) or not FRun(TAtlasEditValue.cCommand,
-    TAtlasEditValue.Arguments(TLspSession.PathToUri(APlace.FileName), APlace.Line - 1, APlace.Expression),
+  if not Assigned(FRun) or not FRun(cAtlasEditValueCommand,
+    TAtlasDebugEditValueSlot.Get.Arguments(TLspSession.PathToUri(APlace.FileName), APlace.Line - 1, APlace.Expression),
     cRequestTimeoutMs, AnswerTo(FRequest, APlace)) then
   begin
     Edit(APlace, TAtlasEditInfo.Plain(APlace.Expression));
@@ -389,7 +389,7 @@ var
   mPlace: TPlace;
   mNew: string;
 begin
-  Result := TAtlasEditValueFlow.OwnAction(AAction);
+  Result := TAtlasDebugEditValueSlot.Get.OwnAction(AAction);
   if not Result or (FInstance = nil) or (TAtlasIdeDebugValues.StoppedThread = nil) then
   begin
     Exit;
@@ -399,7 +399,7 @@ begin
   mPlace.Line := ALine;
   mPlace.Expression := AValue.Expression;
   mPlace.Value := AValue.Text;
-  if (AAction = cToggleAction) and TAtlasEditValue.Toggled(AValue.Text, mNew) then
+  if (AAction = cToggleAction) and TAtlasDebugEditValueSlot.Get.Toggled(AValue.Text, mNew) then
   begin
     mPlace.Direct := mNew;
   end
@@ -431,7 +431,7 @@ begin
   mValues := TAtlasIdeDebugValues.Create;
   try
     // Eine verzögerte Antwort (LLDB) zeigt sich beim nächsten Auswerten.
-    mValue := mValues.Evaluate(TAtlasEditValue.SetterCall(AInfo, ANew), AFileName, ALine, True, nil);
+    mValue := mValues.Evaluate(TAtlasDebugEditValueSlot.Get.SetterCall(AInfo, ANew), AFileName, ALine, True, nil);
     Result := mValue.State <> TAtlasDebugValueState.Failed;
     if not Result then
     begin
@@ -481,7 +481,7 @@ begin
   end
   else
   begin
-    FChanges.Add(TAtlasEditValueFlow.ChangeOf(APlace, ANew, mOutcome));
+    FChanges.Add(TAtlasDebugEditValueSlot.Get.ChangeOf(APlace, ANew, mOutcome));
   end;
   if Assigned(FChanged) then
   begin

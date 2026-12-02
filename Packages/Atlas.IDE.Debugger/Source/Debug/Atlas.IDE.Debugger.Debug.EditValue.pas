@@ -14,45 +14,13 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasEditKind = (Other, Integer_, Float, Boolean_, Char_, String_, Enum, Set_, Color);
-  /// <summary>Warum eine Eingabe nicht übernommen wird.</summary>
-  TAtlasEditProblem = (None, Empty, NotInteger, OutOfRange, NotFloat, NotBoolean, NotChar, UnknownValue, ReadOnly);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasEditInfo = record
-    Expression: string;
-    TypeName: string;
-    Kind: TAtlasEditKind;
-    /// <summary>Werte bei Aufzählung und Menge, in Deklarationsreihenfolge.</summary>
-    Values: TArray<string>;
-    /// <summary>„TModus.“ bei {$SCOPEDENUMS ON}; '' sonst.</summary>
-    Prefix: string;
-    /// <summary>Grenzen einer Ganzzahl als Text; '' ohne.</summary>
-    Low: string;
-    High: string;
-    /// <summary>Schreibmethode einer Eigenschaft; '' ohne (Feld oder Variable).</summary>
-    Setter: string;
-    ReadOnly: Boolean;
-    /// <summary>Ohne Antwort des Servers: freie Eingabe.</summary>
-    class function Plain(const AExpression: string): TAtlasEditInfo; static;
-  end;
-
-  TAtlasEditCheck = record
-    Problem: TAtlasEditProblem;
-    /// <summary>Zum Text des Problems: der unbekannte Wert bzw. „0..255“.</summary>
-    Detail: string;
-    /// <summary>Text für IOTAThread.Modify.</summary>
-    Value: string;
-    function Ok: Boolean;
-  end;
-
   TAtlasEditValue = class
   public const
-    cCommand = 'atlas.server.valueEdit';
+    cCommand = cAtlasEditValueCommand;
   private
     class function CheckInteger(const AInfo: TAtlasEditInfo; const AInput: string): TAtlasEditCheck; static;
     class function CheckFloat(const AInput: string): TAtlasEditCheck; static;
@@ -85,16 +53,8 @@ type
     class function SetterCall(const AInfo: TAtlasEditInfo; const AValue: string): string; static;
   end;
 
-  TAtlasEditChange = record
-    FileName: string;
-    Line: Integer;
-    Expression: string;
-    OldValue: string;
-    NewValue: string;
-  end;
-
   /// <summary>Geänderte Werte seit dem Halt; der nächste Schritt leert die Liste.</summary>
-  TAtlasEditChanges = class
+  TAtlasEditChanges = class(TInterfacedObject, IAtlasEditChanges)
   private
     FItems: TArray<TAtlasEditChange>;
     function IndexOf(const AFileName, AExpression: string): Integer;
@@ -107,7 +67,7 @@ type
     procedure Clear;
     function Count: Integer;
     /// <summary>Alle gemerkten Änderungen (zum Zeichnen).</summary>
-    function Items: TArray<TAtlasEditChange>;
+    function Items: TAtlasEditChangeList;
   end;
 
 implementation
@@ -130,22 +90,6 @@ const
   cByteMask = $FF;
   cKindNames: array[TAtlasEditKind] of string = ('other', 'integer', 'float', 'boolean', 'char', 'string', 'enum',
     'set', 'color');
-
-{ TAtlasEditInfo }
-
-class function TAtlasEditInfo.Plain(const AExpression: string): TAtlasEditInfo;
-begin
-  Result := Default(TAtlasEditInfo);
-  Result.Expression := AExpression;
-  Result.Kind := TAtlasEditKind.Other;
-end;
-
-{ TAtlasEditCheck }
-
-function TAtlasEditCheck.Ok: Boolean;
-begin
-  Result := Problem = TAtlasEditProblem.None;
-end;
 
 function Accepted(const AValue: string): TAtlasEditCheck;
 begin
@@ -579,7 +523,7 @@ begin
   Result := Length(FItems);
 end;
 
-function TAtlasEditChanges.Items: TArray<TAtlasEditChange>;
+function TAtlasEditChanges.Items: TAtlasEditChangeList;
 begin
   Result := FItems;
 end;

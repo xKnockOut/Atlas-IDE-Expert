@@ -18,7 +18,10 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.Evaluate,
   Atlas.IDE.Debugger.Debug.Composition.Variables,
   Atlas.IDE.Debugger.Debug.Composition.Dialogs,
-  Atlas.IDE.Debugger.Debug.Composition.Visualizers;
+  Atlas.IDE.Debugger.Debug.Composition.Visualizers,
+  Atlas.IDE.Debugger.Debug.Composition.EditValue,
+  Atlas.IDE.Debugger.Debug.Composition.InlineValues,
+  Atlas.IDE.Debugger.Debug.Composition.Pins;
 
 procedure UseDebugLogic;
 begin
@@ -27,10 +30,16 @@ begin
   UseVariablesLogic;
   UseDialogsLogic;
   UseVisualizersLogic;
+  UseEditValueLogic;
+  UseInlineValuesLogic;
+  UsePinsLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleasePinsLogic;
+  ReleaseInlineValuesLogic;
+  ReleaseEditValueLogic;
   ReleaseVisualizersLogic;
   ReleaseDialogsLogic;
   ReleaseVariablesLogic;

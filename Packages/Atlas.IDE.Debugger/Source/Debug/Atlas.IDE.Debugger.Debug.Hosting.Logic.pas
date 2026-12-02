@@ -16,7 +16,10 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Variables,
   Atlas.IDE.Debugger.Debug.Contract.Dialogs,
-  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
+  Atlas.IDE.Debugger.Debug.Contract.EditValue,
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues,
+  Atlas.IDE.Debugger.Debug.Contract.Pins;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -45,6 +48,12 @@ type
   TAtlasDebugDialogsSlot = TAtlasDebugLogic<TAtlasDebugDialogsLogic>;
   /// <summary>Logik der Visualisierer und der eigenen Wertdarstellung.</summary>
   TAtlasDebugVisualizersSlot = TAtlasDebugLogic<TAtlasDebugVisualizersLogic>;
+  /// <summary>Logik von „Werte ändern“.</summary>
+  TAtlasDebugEditValueSlot = TAtlasDebugLogic<TAtlasDebugEditValueLogic>;
+  /// <summary>Logik der Inline-Werte.</summary>
+  TAtlasDebugInlineValuesSlot = TAtlasDebugLogic<TAtlasDebugInlineValuesLogic>;
+  /// <summary>Logik der angehefteten Werte.</summary>
+  TAtlasDebugPinsSlot = TAtlasDebugLogic<TAtlasDebugPinsLogic>;
 
 implementation
 

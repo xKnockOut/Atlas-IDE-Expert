@@ -26,6 +26,12 @@ type
     procedure UseSetsDialogsLogic;
     [Test]
     procedure UseSetsVisualizersLogic;
+    [Test]
+    procedure UseSetsEditValueLogic;
+    [Test]
+    procedure UseSetsInlineValuesLogic;
+    [Test]
+    procedure UseSetsPinsLogic;
   end;
 
 implementation
@@ -33,6 +39,9 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Dialogs,
+  Atlas.IDE.Debugger.Debug.Contract.EditValue,
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues,
+  Atlas.IDE.Debugger.Debug.Contract.Pins,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Variables,
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
@@ -112,6 +121,42 @@ begin
   Assert.AreEqual(2, TAtlasDebugVisualizersSlot.Get.HexLineCount(20));
   mRules := TAtlasDebugVisualizersSlot.Get.NewDisplayRules();
   Assert.AreEqual(0, mRules.Count);
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsEditValueLogic;
+var
+  mNew: string;
+  mChanges: IAtlasEditChanges;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugEditValueSlot.Assigned);
+  Assert.IsTrue(TAtlasDebugEditValueSlot.Get.Toggled('True', mNew));
+  Assert.AreEqual('False', mNew);
+  mChanges := TAtlasDebugEditValueSlot.Get.NewChanges();
+  Assert.AreEqual(0, mChanges.Count);
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsInlineValuesLogic;
+var
+  mValues: IAtlasInlineValues;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugInlineValuesSlot.Assigned);
+  Assert.IsTrue(TAtlasDebugInlineValuesSlot.Get.IsPlainIdentifier('FCount'));
+  mValues := TAtlasDebugInlineValuesSlot.Get.NewValues();
+  Assert.IsFalse(mValues.Active);
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsPinsLogic;
+var
+  mPins: IAtlasDebugPins;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugPinsSlot.Assigned);
+  Assert.IsTrue(TAtlasDebugPinsSlot.Get.ReportLimit(False, cAtlasDebugPinLimit));
+  mPins := TAtlasDebugPinsSlot.Get.NewPins();
+  Assert.IsTrue(mPins.Add(TAtlasDebugPin.Create('P', 'A.pas', 3, 'Count')));
+  Assert.AreEqual(1, mPins.Count);
 end;
 
 initialization

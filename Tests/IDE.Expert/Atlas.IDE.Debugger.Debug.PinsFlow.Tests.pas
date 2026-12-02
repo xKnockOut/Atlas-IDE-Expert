@@ -32,7 +32,8 @@ implementation
 uses
   System.Types,
   Atlas.IDE.Debugger.Debug.Pins,
-  Atlas.IDE.Debugger.Debug.PinsFlow;
+  Atlas.IDE.Debugger.Debug.PinsFlow,
+  Atlas.IDE.Debugger.Debug.Contract.Pins;
 
 function Pin(ALine: Integer; const AExpression: string): TAtlasDebugPin;
 begin

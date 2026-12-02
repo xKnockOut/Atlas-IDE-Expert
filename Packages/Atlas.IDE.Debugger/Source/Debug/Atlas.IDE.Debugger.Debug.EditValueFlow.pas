@@ -7,26 +7,15 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.EditValue;
+  Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
 type
-  /// <summary>Stelle des Werts: Datei, Zeile (1-basiert), Ausdruck und angezeigter Wert. Direct: neuer Wert ohne
-  /// Dialog (Umschalten, Rückgängig); Undoing: Rückgängig, die Änderung wird danach vergessen.</summary>
-  TAtlasEditPlace = record
-    FileName: string;
-    Line: Integer;
-    Expression: string;
-    Value: string;
-    Direct: string;
-    Undoing: Boolean;
-  end;
-
   TAtlasEditValueFlow = class
   public const
     /// <summary>Ids der Aktionen im Debug-Hover.</summary>
-    cEditAction = 868;
-    cToggleAction = 8681;
-    cUndoAction = 8682;
+    cEditAction = cAtlasEditAction;
+    cToggleAction = cAtlasEditToggleAction;
+    cUndoAction = cAtlasEditUndoAction;
   public
     /// <summary>Gehört die Aktion AAction zu „Werte ändern“?</summary>
     class function OwnAction(AAction: Integer): Boolean; static;

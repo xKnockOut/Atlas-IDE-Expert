@@ -8,14 +8,12 @@
 interface
 
 uses
-  Atlas.Plugin.Hover.Contract.DebugValue;
+  Atlas.Plugin.Hover.Contract.DebugValue,
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues;
 
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Nach einem Wert: weiter, auf den verzögerten warten oder alles verworfen.</summary>
-  TAtlasInlineStep = (Next, Wait, Dropped);
-
   TAtlasInlineValuesFlow = class
   public
     /// <summary>Schritt nach einem ausgewerteten Wert; ohne Zustand steht kein Prozess mehr (Dropped).</summary>

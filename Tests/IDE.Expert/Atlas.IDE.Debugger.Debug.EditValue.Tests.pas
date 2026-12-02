@@ -8,7 +8,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.EditValue;
+  Atlas.IDE.Debugger.Debug.EditValue,
+  Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
 type
   [TestFixture]
@@ -181,7 +182,7 @@ end;
 
 procedure TAtlasEditValueTests.ChangesKeepFirstOldValue;
 var
-  mChanges: TAtlasEditChanges;
+  mChanges: IAtlasEditChanges;
   mChange: TAtlasEditChange;
 begin
   mChanges := TAtlasEditChanges.Create;
@@ -206,7 +207,7 @@ begin
     mChanges.Clear;
     Assert.AreEqual(0, mChanges.Count);
   finally
-    mChanges.Free;
+    mChanges := nil;
   end;
 end;
 

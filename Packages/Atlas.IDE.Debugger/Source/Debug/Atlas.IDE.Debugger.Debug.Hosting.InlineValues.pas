@@ -40,8 +40,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.InlineValues,
-  Atlas.IDE.Debugger.Debug.InlineValuesFlow,
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter;
@@ -88,7 +87,7 @@ type
     FInstance: TAtlasIdeDebugInlineValues;
   private
     FSession: TAtlasInlineValuesSessionFunc;
-    FValues: TAtlasInlineValues;
+    FValues: IAtlasInlineValues;
     /// <summary>Eigene Auswertungen im angehaltenen Thread (BeginInternal/EndInternal darin).</summary>
     FEvaluator: TAtlasIdeDebugThreadValues;
     FEvents: TEvents;
@@ -181,7 +180,7 @@ begin
   inherited Create;
   FSession := ASession;
   FIndex := -1;
-  FValues := TAtlasInlineValues.Create;
+  FValues := TAtlasDebugInlineValuesSlot.Get.NewValues();
   FEvaluator := TAtlasIdeDebugThreadValues.Create;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
   FStyle := TAtlasInlineValuePainter.Create;
@@ -217,7 +216,7 @@ begin
   end;
   FreeAndNil(FWorkers);
   FreeAndNil(FEvaluator);
-  FreeAndNil(FValues);
+  FValues := nil;
   FreeAndNil(FStyle);
   FText := '';
   FLines := nil;
@@ -313,7 +312,7 @@ begin
       Exit(False);
   end;
   FFileName := mBuffer.FileName;
-  FContext := TAtlasInlineValuesFlow.ContextOf(FFileName,
+  FContext := TAtlasDebugInlineValuesSlot.Get.ContextOf(FFileName,
     TAtlasDebugCallStackSlot.Get.RoutineOf(mFrames[0].Header));
   FLine := mFrames[0].Line - 1;
   FText := TAtlasEditorBuffer.Text(mBuffer);
@@ -425,7 +424,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasInlineValuesFlow.SliceDone(FDeferred.Name, FValues.NextPending(mName)) then
+  if TAtlasDebugInlineValuesSlot.Get.SliceDone(FDeferred.Name, FValues.NextPending(mName)) then
   begin
     FTimer.Enabled := False;
     FProgress.Phase := TAtlasStopPhase.Idle;
@@ -452,7 +451,7 @@ begin
   begin
     Exit;
   end;
-  Result := not TAtlasInlineValuesFlow.DeferredExpired(TAtlasTicks.Since(FDeferred.Since), cDeferredTimeoutMs);
+  Result := not TAtlasDebugInlineValuesSlot.Get.DeferredExpired(TAtlasTicks.Since(FDeferred.Since), cDeferredTimeoutMs);
   if not Result then
   begin
     FEvaluator.Cancel;
@@ -495,7 +494,7 @@ begin
   // Eigene Auswertung ohne Nebenwirkungen: Zustandswechsel dabei sind kein Fortsetzen
   // (TAtlasIdeDebugThreadValues).
   mValue := FEvaluator.Evaluate(AName, FFileName, FLine + 1, False, DeferredDone);
-  Result := TAtlasInlineValuesFlow.StepOf(mValue.State);
+  Result := TAtlasDebugInlineValuesSlot.Get.StepOf(mValue.State);
   case Result of
     TAtlasInlineStep.Wait:
       begin
@@ -595,7 +594,7 @@ begin
   if Result then
   begin
     ATabWidth := TAtlasEditorBuffer.TabWidth(AContext.EditView.Buffer);
-    Result := TAtlasInlineValuesFlow.SameLine(mLineState.Text, AStored, ATabWidth);
+    Result := TAtlasDebugInlineValuesSlot.Get.SameLine(mLineState.Text, AStored, ATabWidth);
   end;
 end;
 
@@ -632,7 +631,7 @@ begin
     mDC := Context.Canvas.Handle;
     // Zwei Zeichen Abstand hinter dem letzten Zeichen der Zeile.
     mCell := Context.EditorState.GetCharacterPosPx(
-      TAtlasInlineValuesFlow.ColumnOf(mStored, Length(TrimRight(mStored)), mTabWidth) + 2, Context.EditorLineNum);
+      TAtlasDebugInlineValuesSlot.Get.ColumnOf(mStored, Length(TrimRight(mStored)), mTabWidth) + 2, Context.EditorLineNum);
     mTailKey := TAtlasLineTail.KeyOf(Context.FileName, Context.LogicalLineNum, Context.EditorLineNum, Rect.Top);
     mX := TAtlasLineTail.Start(Self, mTailKey, mCell.Left);
     mSample := GetPixel(mDC, mX, Rect.Top + 1);

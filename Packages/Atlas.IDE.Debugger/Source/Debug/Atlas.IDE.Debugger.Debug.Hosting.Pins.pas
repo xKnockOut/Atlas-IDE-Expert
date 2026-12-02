@@ -28,8 +28,7 @@ uses
   Vcl.Controls,
   ToolsAPI.Editor,
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.Pins,
-  Atlas.IDE.Debugger.Debug.PinsFlow,
+  Atlas.IDE.Debugger.Debug.Contract.Pins,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
 
   Atlas.IDE.Debugger.Debug.Hosting.ValueRequest,
@@ -49,7 +48,7 @@ type
   private class var
     FInstance: TAtlasIdeDebugPins;
   private
-    FPins: TAtlasDebugPins;
+    FPins: IAtlasDebugPins;
     FKept: Boolean;
     FMessage: TProc<string>;
     FValues: TAtlasIdeDebugValueRequest;
@@ -112,7 +111,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cWhat = 'Angeheftete Werte';
@@ -150,7 +150,7 @@ begin
   inherited Create;
   FMessage := AMessage;
   FIndex := -1;
-  FPins := TAtlasDebugPins.Create;
+  FPins := TAtlasDebugPinsSlot.Get.NewPins();
   FValues := TAtlasIdeDebugValueRequest.Create(cDeferredTimeoutMs);
   FQueue := TList<TAtlasDebugPin>.Create;
   FHits := TList<TAtlasPinHit>.Create;
@@ -186,7 +186,7 @@ begin
   FreeAndNil(FQueue);
   FreeAndNil(FHits);
   FreeAndNil(FStyle);
-  FreeAndNil(FPins);
+  FPins := nil;
   FMessage := nil;
   FProject := '';
   inherited Destroy;
@@ -337,7 +337,7 @@ end;
 
 function TAtlasIdeDebugPins.StillStopped: Boolean;
 begin
-  Result := TAtlasPinsFlow.StillStopped(FVisible, FStop, TAtlasIdeDebugSession.StopCount,
+  Result := TAtlasDebugPinsSlot.Get.StillStopped(FVisible, FStop, TAtlasIdeDebugSession.StopCount,
     TAtlasIdeDebugSession.StoppedThread <> nil);
 end;
 
@@ -358,9 +358,9 @@ begin
     end;
     TAtlasDebugLineEnd.Invalidate;
   end
-  else if TAtlasPinsFlow.ReportLimit(mAdded, Length(FPins.All(APin.Project))) and Assigned(FMessage) then
+  else if TAtlasDebugPinsSlot.Get.ReportLimit(mAdded, Length(FPins.All(APin.Project))) and Assigned(FMessage) then
   begin
-    FMessage(TAtlasValuesStrings.Fmt(TAtlasValuesTextId.PinLimit, [TAtlasDebugPins.cLimit]));
+    FMessage(TAtlasValuesStrings.Fmt(TAtlasValuesTextId.PinLimit, [cAtlasDebugPinLimit]));
   end;
 end;
 
@@ -402,7 +402,7 @@ begin
   end;
   try
     mX := -1;
-    for mPin in TAtlasPinsFlow.OnLine(FPins.InFile(FProject, Context.FileName), Context.LogicalLineNum) do
+    for mPin in TAtlasDebugPinsSlot.Get.OnLine(FPins.InFile(FProject, Context.FileName), Context.LogicalLineNum) do
     begin
       if mX < 0 then
       begin
@@ -428,11 +428,11 @@ procedure TAtlasIdeDebugPins.EditorMouseDown(const Editor: TWinControl; Button: 
 var
   mPin: TAtlasDebugPin;
 begin
-  if not TAtlasPinsFlow.WantsClick(Button = mbLeft, Shift * [ssShift, ssCtrl, ssAlt] <> [], FVisible) then
+  if not TAtlasDebugPinsSlot.Get.WantsClick(Button = mbLeft, Shift * [ssShift, ssCtrl, ssAlt] <> [], FVisible) then
   begin
     Exit;
   end;
-  if not TAtlasPinsFlow.HitAt(FHits.ToArray, Point(X, Y), mPin) then
+  if not TAtlasDebugPinsSlot.Get.HitAt(FHits.ToArray, Point(X, Y), mPin) then
   begin
     Exit;
   end;
@@ -521,7 +521,7 @@ end;
 class function TAtlasIdeDebugPins.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
 begin
   Result := nil;
-  if TAtlasPinsFlow.CanOffer(FInstance <> nil, AValue.Expression) then
+  if TAtlasDebugPinsSlot.Get.CanOffer(FInstance <> nil, AValue.Expression) then
   begin
     Result := TArray<TAtlasDebugValueFix>.Create(TAtlasDebugValueFix.Create(cPinAction,
       TAtlasValuesStrings.Text(TAtlasValuesTextId.PinAction)));

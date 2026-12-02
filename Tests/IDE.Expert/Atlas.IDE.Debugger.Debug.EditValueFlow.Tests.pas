@@ -31,7 +31,8 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.EditValue,
-  Atlas.IDE.Debugger.Debug.EditValueFlow;
+  Atlas.IDE.Debugger.Debug.EditValueFlow,
+  Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
 const
   /// <summary>Aktion „Anheften“ (#526), gehört nicht hierher.</summary>

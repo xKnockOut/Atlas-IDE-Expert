@@ -16,26 +16,13 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.IDE.Debugger.Debug.InlineValues;
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues,
+  Atlas.IDE.Debugger.Debug.Contract.Pins;
 
 type
-  TAtlasDebugPin = record
-    Project: string;
-    FileName: string;
-    /// <summary>Zeile im Editor, 1-basiert.</summary>
-    Line: Integer;
-    Expression: string;
-    class function Create(const AProject, AFileName: string; ALine: Integer;
-      const AExpression: string): TAtlasDebugPin; static;
-    /// <summary>Schlüssel ohne Groß-/Kleinschreibung bei Projekt und Datei.</summary>
-    function Key: string;
-  end;
-
-  TAtlasDebugPinList = TArray<TAtlasDebugPin>;
-
-  TAtlasDebugPins = class
+  TAtlasDebugPins = class(TInterfacedObject, IAtlasDebugPins)
   public const
-    cLimit = 100;
+    cLimit = cAtlasDebugPinLimit;
     cFormat = 1;
     /// <summary>Werte werden für die Anzeige auf so viele Zeichen gekürzt.</summary>
     cMaxText = 80;
@@ -78,22 +65,6 @@ uses
   System.JSON,
   Atlas.Text.Json,
   Atlas.Plugin.Hover.DebugValue;
-
-{ TAtlasDebugPin }
-
-class function TAtlasDebugPin.Create(const AProject, AFileName: string; ALine: Integer;
-  const AExpression: string): TAtlasDebugPin;
-begin
-  Result.Project := AProject;
-  Result.FileName := AFileName;
-  Result.Line := ALine;
-  Result.Expression := Trim(AExpression);
-end;
-
-function TAtlasDebugPin.Key: string;
-begin
-  Result := AnsiLowerCase(Project) + #0 + AnsiLowerCase(FileName) + #0 + IntToStr(Line) + #0 + Expression;
-end;
 
 { TAtlasDebugPins }
 

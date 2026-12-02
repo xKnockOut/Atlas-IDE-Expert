@@ -6,14 +6,16 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.Pins;
+  Atlas.IDE.Debugger.Debug.Pins,
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues,
+  Atlas.IDE.Debugger.Debug.Contract.Pins;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
   TDebugPinsTests = class
   private
-    FPins: TAtlasDebugPins;
+    FPins: IAtlasDebugPins;
     function Pin(const AFile: string; ALine: Integer; const AExpression: string): TAtlasDebugPin;
   public
     [Setup]
@@ -69,7 +71,7 @@ end;
 
 procedure TDebugPinsTests.TearDown;
 begin
-  FreeAndNil(FPins);
+  FPins := nil;
 end;
 
 procedure TDebugPinsTests.AddRejectsDuplicatesAndEmpty;
@@ -130,7 +132,7 @@ end;
 
 procedure TDebugPinsTests.RoundTripThroughText;
 var
-  mOther: TAtlasDebugPins;
+  mOther: IAtlasDebugPins;
   mList: TAtlasDebugPinList;
 begin
   FPins.Add(Pin('C:\Src\Kasse.pas', 12, 'Kunde.Name'));
@@ -144,7 +146,7 @@ begin
     Assert.AreEqual(12, mList[0].Line);
     Assert.AreEqual('Liste[I]', mList[1].Expression);
   finally
-    mOther.Free;
+    mOther := nil;
   end;
 end;
 

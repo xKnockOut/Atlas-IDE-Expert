@@ -5,7 +5,7 @@
 //   - Eingabe nach Art (TAtlasEditInfo): Aufzählungen und Booleans als
 //     Auswahlliste, Mengen mit einem Häkchen je Wert (bis cMaxSetBoxes Werte,
 //     darüber als Text), Farben als Text mit „Farbe wählen …“, sonst Text.
-//   - Jede Änderung prüft TAtlasEditValue.Check: Ungültige Eingaben stehen rot
+//   - Jede Änderung prüft die Logik (Check): Ungültige Eingaben stehen rot
 //     unter dem Feld, der Grund auch im Tooltip; „Ändern“ ist dann aus.
 //   - Ruft das Ändern einen Setter auf, steht das als Warnung darunter.
 //   - Enter übernimmt, Esc bricht ab. Aufgebaut im Code (keine DFM).
@@ -19,7 +19,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.EditValue,
+  Atlas.IDE.Debugger.Debug.Contract.EditValue,
   Atlas.Vcl.Forms.Dialog;
 
 type
@@ -59,7 +59,8 @@ implementation
 uses
   Vcl.Dialogs,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cWidth = 420;
@@ -132,7 +133,7 @@ procedure TAtlasEditValueDialog.InputChange(Sender: TObject);
 var
   mProblem: string;
 begin
-  FCheck := TAtlasEditValue.Check(FInfo, Input);
+  FCheck := TAtlasDebugEditValueSlot.Get.Check(FInfo, Input);
   mProblem := ProblemText(FCheck);
   if mProblem <> '' then
   begin
@@ -168,13 +169,13 @@ var
 begin
   mDialog := TColorDialog.Create(Self);
   try
-    if TAtlasEditValue.ColorOf(FEdit.Text, mColor) then
+    if TAtlasDebugEditValueSlot.Get.ColorOf(FEdit.Text, mColor) then
     begin
       mDialog.Color := mColor;
     end;
     if mDialog.Execute(Handle) then
     begin
-      FEdit.Text := TAtlasEditValue.ColorText(mDialog.Color);
+      FEdit.Text := TAtlasDebugEditValueSlot.Get.ColorText(mDialog.Color);
     end;
   finally
     mDialog.Free;
@@ -215,7 +216,7 @@ begin
       mNames := mNames + [mBox.Caption];
     end;
   end;
-  Result := TAtlasEditValue.SetText(FInfo, mNames);
+  Result := TAtlasDebugEditValueSlot.Get.SetText(FInfo, mNames);
 end;
 
 procedure TAtlasEditValueDialog.AddInput;
@@ -272,7 +273,7 @@ var
   mBox: TCheckBox;
   mOld: TArray<string>;
 begin
-  mOld := TAtlasEditValue.SetItems(FOldValue);
+  mOld := TAtlasDebugEditValueSlot.Get.SetItems(FOldValue);
   for mValue in FInfo.Values do
   begin
     mBox := TCheckBox.Create(Self);

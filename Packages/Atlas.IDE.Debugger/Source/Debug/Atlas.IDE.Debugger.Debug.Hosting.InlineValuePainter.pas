@@ -14,7 +14,7 @@ uses
   Winapi.Windows,
   System.Types,
   Vcl.Graphics,
-  Atlas.IDE.Debugger.Debug.InlineValues,
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues,
   Atlas.Vcl.Theme.EditorFont;
 
 type

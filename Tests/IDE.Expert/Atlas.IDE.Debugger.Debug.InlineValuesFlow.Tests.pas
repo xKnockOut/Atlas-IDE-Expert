@@ -27,7 +27,8 @@ implementation
 
 uses
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.InlineValuesFlow;
+  Atlas.IDE.Debugger.Debug.InlineValuesFlow,
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues;
 
 { TAtlasInlineValuesFlowTests }
 

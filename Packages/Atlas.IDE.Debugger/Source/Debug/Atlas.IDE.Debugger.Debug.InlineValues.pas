@@ -23,27 +23,11 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.Plugin.Lsp.Contract;
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.IDE.Debugger.Debug.Contract.InlineValues;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasInlineValueState = (Pending, Ready, Failed, Unavailable);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasInlineValueItem = record
-    Name: string;
-    /// <summary>Darstellung (lesbar, gekürzt); '' solange Pending.</summary>
-    Text: string;
-    State: TAtlasInlineValueState;
-    /// <summary>Anders als beim letzten Halt in derselben Routine.</summary>
-    Changed: Boolean;
-    /// <summary>„Name = Wert“.</summary>
-    function Caption: string;
-  end;
-
-  TAtlasInlineValueItems = TArray<TAtlasInlineValueItem>;
-
-  TAtlasInlineValues = class
+  TAtlasInlineValues = class(TInterfacedObject, IAtlasInlineValues)
   public const
     /// <summary>Längere Werte werden gekürzt.</summary>
     cMaxValueLength = 40;
@@ -100,6 +84,10 @@ type
     function Line(const AFileName: string; ALine: Integer): TAtlasInlineValueItems;
     /// <summary>Gibt es Bezeichner für den Halt?</summary>
     function Active: Boolean;
+    /// <inheritdoc/>
+    function GetFileName: string;
+    /// <inheritdoc/>
+    function GetStoppedLine: Integer;
     property FileName: string read FFileName;
     property StoppedLine: Integer read FStoppedLine;
     /// <summary>Darf AName ausgewertet werden? Nur schlichte Bezeichner, keine reservierten Wörter.</summary>
@@ -126,13 +114,6 @@ const
   cMaxDateTime = 2958466.0;
   // Zeichen darüber zählen als Buchstaben (Unicode-Bezeichner).
   cLastAscii = 127;
-
-{ TAtlasInlineValueItem }
-
-function TAtlasInlineValueItem.Caption: string;
-begin
-  Result := Name + ' = ' + Text;
-end;
 
 { TAtlasInlineValues }
 
@@ -405,6 +386,16 @@ end;
 function TAtlasInlineValues.Active: Boolean;
 begin
   Result := FOrder.Count > 0;
+end;
+
+function TAtlasInlineValues.GetFileName: string;
+begin
+  Result := FFileName;
+end;
+
+function TAtlasInlineValues.GetStoppedLine: Integer;
+begin
+  Result := FStoppedLine;
 end;
 
 class function TAtlasInlineValues.IsPlainIdentifier(const AName: string): Boolean;
