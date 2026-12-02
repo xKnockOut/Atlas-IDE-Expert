@@ -122,7 +122,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Popup.Window,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -255,6 +255,30 @@ begin
   Result := (FClipText <> '') and FRules.Qualifies(FClipText);
 end;
 
+/// <summary>Antwort aus dem Hintergrund in den Hauptthread reichen; nach dem Entladen verworfen.</summary>
+procedure DeliverAnswer(ARequest: Integer; const AAnalysis: TAtlasPasteAnalysis);
+var
+  mAnalysis: TAtlasPasteAnalysis;
+begin
+  mAnalysis := AAnalysis;
+  // Atlas gehört der Eintrag: beim Entladen verworfen.
+  TAtlasMainThread.Queue(TAtlasFeature.SmartPaste,
+    procedure
+    begin
+      if TAtlasIdeSmartPaste.FInstance <> nil then
+      begin
+        TAtlasGuard.Run(TAtlasFeature.SmartPaste,
+          procedure
+          begin
+            if TAtlasIdeSmartPaste.FInstance <> nil then
+            begin
+              TAtlasIdeSmartPaste.FInstance.Answered(ARequest, mAnalysis);
+            end;
+          end);
+      end;
+    end);
+end;
+
 procedure TAtlasIdeSmartPaste.Ask(const AView: IOTAEditView);
 var
   mSession: TLspSession;
@@ -300,22 +324,7 @@ begin
         on ELspClientError do
           Analysis := Default(TAtlasPasteAnalysis);
       end;
-      // Atlas gehört der Eintrag: beim Entladen verworfen.
-      TAtlasMainThread.Queue(TAtlasFeature.SmartPaste,
-        procedure
-        begin
-          if FInstance <> nil then
-          begin
-            TAtlasGuard.Run(TAtlasFeature.SmartPaste,
-              procedure
-              begin
-                if FInstance <> nil then
-                begin
-                  FInstance.Answered(mRequest, Analysis);
-                end;
-              end);
-          end;
-        end);
+      DeliverAnswer(mRequest, Analysis);
     end);
   FWorkers.Start(mWorker);
 end;
@@ -367,7 +376,7 @@ var
   mAnswer: TJSONValue;
 begin
   Result := False;
-  AEdit := TLspWorkspaceEdit.FromJson(nil);
+  AEdit := TLspWorkspaceEditReader.FromJson(nil);
   AAdded := nil;
   AMoved := nil;
   try
@@ -377,7 +386,7 @@ begin
     try
       if mAnswer is TJSONObject then
       begin
-        AEdit := TLspWorkspaceEdit.FromJson(TJSONObject(mAnswer).GetValue('edit'));
+        AEdit := TLspWorkspaceEditReader.FromJson(TJSONObject(mAnswer).GetValue('edit'));
         AAdded := FRules.ReadNames(TJSONObject(mAnswer).GetValue('added'));
         AMoved := FRules.ReadNames(TJSONObject(mAnswer).GetValue('toImplementation'));
       end;

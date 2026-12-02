@@ -29,7 +29,9 @@ type
     ProblemsMenuExplainMessage, ProblemsExplainMessageTitle, ProblemsExplainCause, ProblemsExplainDocWiki,
     // Auftrag für KI-Assistenten (#2570).
     ProblemsMenuCopyPrompt, ProblemsPromptCopied, ProblemsPromptFailed,
-    UsesUnusedHint, UsesInitializationHint, UsesAllowlistHint, UsesImplementationHint);
+    UsesUnusedHint, UsesInitializationHint, UsesAllowlistHint, UsesImplementationHint,
+    // Abruf der IDE-Fehler angehalten (dauerte zu lange).
+    ProblemsIdeErrorsPaused);
 
   TAtlasProblemsStrings = class
   public
@@ -118,7 +120,8 @@ const
      'Aus %s wird nichts verwendet',
      '%s wird wegen initialization nicht als ungenutzt gezeigt',
      '%s steht in usesKeep (atlas.json) und wird nicht als ungenutzt gezeigt',
-     '%s wird nur in der implementation gebraucht'),
+     '%s wird nur in der implementation gebraucht',
+     'Fehler der IDE: Der Abruf dauerte %d ms. Atlas fragt in dieser Sitzung nicht mehr nach (problems.ideErrors).'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -191,7 +194,8 @@ const
      'Nothing from %s is used',
      '%s is not shown as unused because of its initialization',
      '%s is listed in usesKeep (atlas.json) and not shown as unused',
-     '%s is only needed in the implementation'));
+     '%s is only needed in the implementation',
+     'IDE errors: the request took %d ms. Atlas stops asking for the rest of this session (problems.ideErrors).'));
 
 { TAtlasProblemsStrings }
 

@@ -43,7 +43,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Editor.Typing.Hosting.Texts,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Navigation;

@@ -7,7 +7,6 @@ interface
 
 uses
   System.JSON,
-  Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Unwrap.Contract;
 

@@ -15,7 +15,6 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.IDE.Editor.LinkedEditing.Contract,
-  Atlas.IDE.Editor.LinkedEditing.Ranges,
   Atlas.IDE.Editor.LinkedEditing.Session,
   Atlas.Tests.EditSurfaceFake,
   Atlas.Plugin.Editor.Contract;

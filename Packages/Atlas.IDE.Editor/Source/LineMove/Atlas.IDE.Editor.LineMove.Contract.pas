@@ -16,20 +16,8 @@ type
     MoveDown: TProc;
     DuplicateUp: TProc;
     DuplicateDown: TProc;
-    /// <summary>Ruft AAction, wenn gesetzt.</summary>
-    class procedure Run(const AAction: TProc); static;
   end;
 
 implementation
-
-{ TAtlasLineMoveActions }
-
-class procedure TAtlasLineMoveActions.Run(const AAction: TProc);
-begin
-  if Assigned(AAction) then
-  begin
-    AAction();
-  end;
-end;
 
 end.

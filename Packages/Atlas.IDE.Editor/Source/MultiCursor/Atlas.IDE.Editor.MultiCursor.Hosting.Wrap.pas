@@ -62,7 +62,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot;
 

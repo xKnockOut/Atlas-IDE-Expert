@@ -27,8 +27,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.TextChanges,
-  Atlas.IDE.Editor.Typing.CommentContinuation,
   Atlas.IDE.Editor.Typing.Contract.NewLine;
 
 type
@@ -49,7 +47,9 @@ uses
   System.Math,
   Atlas.Plugin.Editor.CommentLexer,
   Atlas.IDE.Editor.Typing.Contract.CommentContinuation,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Plugin.Lsp.TextChanges,
+  Atlas.IDE.Editor.Typing.CommentContinuation;
 
 const
   // Öffnen einen Block bzw. Abschnitt: Grenze der Anweisung (eingeschlossen) und unterhalb eine Ebene tiefer.

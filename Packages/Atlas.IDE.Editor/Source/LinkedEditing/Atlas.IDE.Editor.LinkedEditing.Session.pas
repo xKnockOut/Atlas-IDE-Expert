@@ -29,7 +29,6 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Editor.LinkedEditing.Contract,
-  Atlas.IDE.Editor.LinkedEditing.Ranges,
   Atlas.Plugin.Editor.Contract;
 
 type
@@ -124,7 +123,8 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.Lines,
-  Atlas.Plugin.Editor.EditSurface;
+  Atlas.Plugin.Editor.EditSurface,
+  Atlas.IDE.Editor.LinkedEditing.Ranges;
 
 { TAtlasLinkedState }
 

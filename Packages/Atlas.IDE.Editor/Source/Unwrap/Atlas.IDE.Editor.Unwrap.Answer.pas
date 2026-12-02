@@ -13,7 +13,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Unwrap.Contract;
 
@@ -46,7 +45,8 @@ uses
   Atlas.Plugin.Editor.SourceFiles,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Plugin.Lsp.TextChanges;
 
 function ReadRanges(const AValue: TJSONValue): TArray<TLspRange>;
 var
@@ -285,7 +285,7 @@ class function TAtlasUnwrap.EditOf(const AEntry: TAtlasUnwrapEntry; const AFileN
 var
   mFileEdits: TLspFileEdits;
 begin
-  Result := TLspWorkspaceEdit.FromJson(nil);
+  Result := TLspWorkspaceEditReader.FromJson(nil);
   if not AEntry.Available then
   begin
     Exit;

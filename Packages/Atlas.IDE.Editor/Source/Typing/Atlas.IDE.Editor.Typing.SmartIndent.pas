@@ -20,7 +20,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Typing.Contract.SmartIndent;
 
@@ -64,9 +63,11 @@ type
 implementation
 
 uses
-  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  System.Generics.Collections,
+  // Inline-Funktionen von TJSONArray (H2443)
   System.StrUtils,
-  Atlas.IDE.Editor.Typing.SlashTrigger;
+  Atlas.IDE.Editor.Typing.SlashTrigger,
+  Atlas.Plugin.Lsp.TextChanges;
 
 { TAtlasSmartIndent }
 

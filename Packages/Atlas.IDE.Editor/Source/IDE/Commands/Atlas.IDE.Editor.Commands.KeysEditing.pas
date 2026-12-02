@@ -50,11 +50,7 @@ uses
   Atlas.IDE.EditorToolbar.Service,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.LineMove.Contract,
-  Atlas.IDE.Editor.MultiCursor.Contract,
-  Atlas.IDE.Editor.Typing.Contract.Actions,
-  Atlas.IDE.Editor.Typing.Contract.NewLine,
-  Atlas.IDE.Editor.Unwrap.Contract,
-  Atlas.IDE.Editor.ExpressionType.Contract;
+  Atlas.IDE.Editor.Typing.Contract.NewLine;
 
 function Text(AId: TAtlasTextId): string;
 begin
@@ -75,13 +71,13 @@ begin
       mActions := TAtlasEditorFeatureActions.LineMove;
       case AKind of
         TAtlasLineMoveKind.MoveUp:
-          TAtlasLineMoveActions.Run(mActions.MoveUp);
+          TAtlasEditorFeatureActions.Run(mActions.MoveUp);
         TAtlasLineMoveKind.MoveDown:
-          TAtlasLineMoveActions.Run(mActions.MoveDown);
+          TAtlasEditorFeatureActions.Run(mActions.MoveDown);
         TAtlasLineMoveKind.DuplicateUp:
-          TAtlasLineMoveActions.Run(mActions.DuplicateUp);
+          TAtlasEditorFeatureActions.Run(mActions.DuplicateUp);
         TAtlasLineMoveKind.DuplicateDown:
-          TAtlasLineMoveActions.Run(mActions.DuplicateDown);
+          TAtlasEditorFeatureActions.Run(mActions.DuplicateDown);
       end;
     end;
 end;
@@ -109,37 +105,37 @@ end;
 /// <summary>Nächste Fundstelle als weitere Einfügemarke (#589); False gibt die Taste an die IDE.</summary>
 function MultiCursorNext: Boolean;
 begin
-  Result := TAtlasMultiCursorActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryNext);
+  Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryNext);
 end;
 
 /// <summary>Einfügemarken an den Zeilenenden der Markierung (#589); False gibt die Taste an die IDE.</summary>
 function MultiCursorLineEnds: Boolean;
 begin
-  Result := TAtlasMultiCursorActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryLineEnds);
+  Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryLineEnds);
 end;
 
 /// <summary>Blockkommentar umschalten (#703).</summary>
 procedure RunBlockComment;
 begin
-  TAtlasTypingActions.Run(TAtlasEditorFeatureActions.Typing.ToggleBlockComment);
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.ToggleBlockComment);
 end;
 
 /// <summary>Anweisung vervollständigen (#697).</summary>
 procedure RunCompleteStatement;
 begin
-  TAtlasTypingActions.Run(TAtlasEditorFeatureActions.Typing.CompleteStatement);
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.CompleteStatement);
 end;
 
 /// <summary>Umschließung entfernen (#657).</summary>
 procedure RunUnwrap;
 begin
-  TAtlasUnwrapActions.Run(TAtlasEditorFeatureActions.Unwrap.Command);
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Unwrap.Command);
 end;
 
 /// <summary>Typ des markierten Ausdrucks (#689).</summary>
 procedure RunExpressionType;
 begin
-  TAtlasExpressionTypeActions.Run(TAtlasEditorFeatureActions.ExpressionType.Command);
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.ExpressionType.Command);
 end;
 
 /// <summary>Austrittspunkte (#698), sonst Markierung suchen; False gibt die Taste an „Erneut suchen“ der IDE.

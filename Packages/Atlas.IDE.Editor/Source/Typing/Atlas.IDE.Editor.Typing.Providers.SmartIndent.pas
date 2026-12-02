@@ -8,7 +8,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Typing.Contract.SmartIndent;
 

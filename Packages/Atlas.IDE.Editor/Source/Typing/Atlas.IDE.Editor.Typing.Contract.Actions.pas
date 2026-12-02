@@ -14,7 +14,7 @@ uses
 type
   /// <summary>Ereignis einer Editoransicht (IOTAEditView als IInterface; der Vertrag kennt die Open Tools API
   /// nicht).</summary>
-  TAtlasTypingViewEvent = reference to procedure(const AView: IInterface);
+  TAtlasTypingViewEvent = TProc<IInterface>;
   TAtlasTypingNewLine = reference to procedure(ADirection: TAtlasNewLineDirection);
 
   /// <summary>Befehle des Features für Tasten, Menü und Editor-Ereignisse; leer (Default), solange das Feature nicht
@@ -37,10 +37,6 @@ type
     LearnedEnabled: TFunc<Boolean>;
     /// <summary>Befehl „Gelernte Vorschläge anzeigen …“.</summary>
     ShowLearned: TProc;
-    /// <summary>Ruft AAction, wenn gesetzt.</summary>
-    class procedure Run(const AAction: TProc); static;
-    /// <summary>Ruft AEvent mit der Ansicht AView, wenn gesetzt.</summary>
-    class procedure RunView(const AEvent: TAtlasTypingViewEvent; const AView: IInterface); static;
     /// <summary>NewLine, wenn gesetzt.</summary>
     procedure RunNewLine(ADirection: TAtlasNewLineDirection);
     /// <summary>LearnedEnabled gesetzt und wahr?</summary>
@@ -50,22 +46,6 @@ type
 implementation
 
 { TAtlasTypingActions }
-
-class procedure TAtlasTypingActions.Run(const AAction: TProc);
-begin
-  if Assigned(AAction) then
-  begin
-    AAction();
-  end;
-end;
-
-class procedure TAtlasTypingActions.RunView(const AEvent: TAtlasTypingViewEvent; const AView: IInterface);
-begin
-  if Assigned(AEvent) then
-  begin
-    AEvent(AView);
-  end;
-end;
 
 procedure TAtlasTypingActions.RunNewLine(ADirection: TAtlasNewLineDirection);
 begin

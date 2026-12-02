@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.ElementHiding,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Settings.Options,
   Atlas.IDE.Editor.Pairs,

@@ -10,7 +10,7 @@
 //   die Schreibmarke noch am Ende der leeren Zeile steht und die Zeile darüber
 //   unverändert ist; die Arbeit läuft im Hintergrund (TAtlasBackgroundRequest).
 //   Hat sich bis zur Antwort etwas geändert, verfällt sie.
-// - Anzeige wie beim Muster über TAtlasEditorPreview (Element PatternPreview):
+// - Anzeige wie beim Muster über die Vorschau aus Base (IAtlasEditorPreview, Element PatternPreview):
 //   eine Zeile, der Block in einer Zeile (IAtlasGhostText). Im Statusfeld
 //   „gelernt aus N Stellen“ mit Belegen im Hinweis; ein Klick springt hin.
 // - Tab schreibt den Rest als einen Rückgängig-Schritt, Strg+→ das nächste
@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.GhostProviders,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.Completion.Preview;
+  Atlas.IDE.Base.Foundation.EditorPreview;
 
 type
   /// <summary>Feld im Statusfeld setzen; leerer Text entfernt es.</summary>
@@ -89,7 +89,7 @@ type
     FStatus: TAtlasGhostStatus;
     FProviders: TAtlasGhostProviderAccess;
     FRules: IAtlasGhostRules;
-    FPreview: TAtlasEditorPreview;
+    FPreview: IAtlasEditorPreview;
     FKeys: TKeys;
     FEvents: TEvents;
     FTimer: TTimer;
@@ -125,9 +125,11 @@ type
     class procedure StatusClick(APoint: TPoint); static;
   public
     /// <summary>Meldet den Handler nach Enter an. ABusy: Vervollständigung oder Platzhalter offen; AStatus: Feld im
-    /// Statusfeld; AProviders: Zugang zu den Anbietern; ARules rechnet Tasten und Schattentext.</summary>
+    /// Statusfeld; AProviders: Zugang zu den Anbietern; ARules rechnet Tasten und Schattentext; APreview zeigt den
+    /// Vorschlag (nil: nichts zu sehen).</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
-      const AProviders: TAtlasGhostProviderAccess; const ARules: IAtlasGhostRules); static;
+      const AProviders: TAtlasGhostProviderAccess; const ARules: IAtlasGhostRules;
+      const APreview: IAtlasEditorPreview); static;
     class procedure Uninstall; static;
     class function Enabled: Boolean; static;
     class function Visible: Boolean; static;
@@ -148,9 +150,8 @@ implementation
 uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -449,6 +450,10 @@ end;
 
 class procedure TAtlasIdeGhostSuggestions.ShowGhost;
 begin
+  if FPreview = nil then
+  begin
+    Exit;
+  end;
   FPreview.Show(FShown.FileName, FShown.Line, FShown.Column, FShown.Ghost.Display);
 end;
 
@@ -582,18 +587,13 @@ begin
 end;
 
 class procedure TAtlasIdeGhostSuggestions.Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
-  const AProviders: TAtlasGhostProviderAccess; const ARules: IAtlasGhostRules);
+  const AProviders: TAtlasGhostProviderAccess; const ARules: IAtlasGhostRules; const APreview: IAtlasEditorPreview);
 begin
   FBusy := ABusy;
   FStatus := AStatus;
   FProviders := AProviders;
   FRules := ARules;
-  if FPreview = nil then
-  begin
-    FPreview := TAtlasEditorPreview.Create;
-    FPreview.Element := TAtlasDrawnElement.PatternPreview;
-    FPreview.FollowCursor := True;
-  end;
+  FPreview := APreview;
   if FKeys = nil then
   begin
     FKeys := TKeys.Create(cKeyPriority);
@@ -649,7 +649,7 @@ begin
   FreeAndNil(FMenu);
   FreeAndNil(FEvents);
   FreeAndNil(FKeys);
-  FreeAndNil(FPreview);
+  FPreview := nil;
   FBusy := nil;
   FStatus := nil;
   FProviders := Default(TAtlasGhostProviderAccess);

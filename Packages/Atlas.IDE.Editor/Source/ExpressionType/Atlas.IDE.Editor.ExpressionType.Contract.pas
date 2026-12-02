@@ -10,7 +10,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Lsp.TextChanges;
+  Atlas.Plugin.Lsp.Contract;
 
 const
   /// <summary>Befehl des Servers.</summary>
@@ -137,8 +137,6 @@ type
     Dismiss: TProc;
     /// <summary>Jede Änderung schließt.</summary>
     Modified: TProc;
-    /// <summary>Ruft AAction, wenn gesetzt.</summary>
-    class procedure Run(const AAction: TProc); static;
   end;
 
 implementation
@@ -153,16 +151,6 @@ end;
 function TAtlasExpressionTypeInfo.Usable: Boolean;
 begin
   Result := (TypeName <> '') or (Error <> '');
-end;
-
-{ TAtlasExpressionTypeActions }
-
-class procedure TAtlasExpressionTypeActions.Run(const AAction: TProc);
-begin
-  if Assigned(AAction) then
-  begin
-    AAction();
-  end;
 end;
 
 end.

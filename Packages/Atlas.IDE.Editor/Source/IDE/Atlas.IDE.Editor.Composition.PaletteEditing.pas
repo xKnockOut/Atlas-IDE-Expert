@@ -24,7 +24,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.Typing.Contract.NewLine,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Commands.Editor,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.LineMove.Hosting.Editor,
@@ -35,7 +35,6 @@ uses
   Atlas.IDE.Editor.ExpressionType.Hosting.Command,
   Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
-  Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
@@ -274,12 +273,12 @@ end;
 
 procedure CollapseRegions;
 begin
-  TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
 end;
 
 procedure ExpandRegions;
 begin
-  TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
 end;
 
 /// <summary>Alle Regionen zu- bzw. aufklappen (#1814).</summary>

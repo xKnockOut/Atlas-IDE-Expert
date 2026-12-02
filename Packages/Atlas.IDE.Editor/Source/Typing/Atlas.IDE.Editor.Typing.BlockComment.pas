@@ -21,7 +21,6 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Plugin.Editor.CommentLexer,
   Atlas.IDE.Editor.Typing.Contract.BlockComment;
 
 type
@@ -46,9 +45,9 @@ implementation
 
 uses
   System.Math,
-  Atlas.Text.Chars,
   System.StrUtils,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Plugin.Editor.CommentLexer;
 
 const
   // Ohne "of": in "array of", "set of" begänne sonst eine Anweisung.

@@ -56,8 +56,6 @@ type
     ViewActivated: TProc;
     /// <summary>Enabled gesetzt und wahr?</summary>
     function IsEnabled: Boolean;
-    /// <summary>Ruft AAction, wenn gesetzt.</summary>
-    class procedure Run(const AAction: TProc); static;
   end;
 
 implementation
@@ -81,14 +79,6 @@ end;
 function TAtlasRegionFoldActions.IsEnabled: Boolean;
 begin
   Result := Assigned(Enabled) and Enabled();
-end;
-
-class procedure TAtlasRegionFoldActions.Run(const AAction: TProc);
-begin
-  if Assigned(AAction) then
-  begin
-    AAction();
-  end;
 end;
 
 end.

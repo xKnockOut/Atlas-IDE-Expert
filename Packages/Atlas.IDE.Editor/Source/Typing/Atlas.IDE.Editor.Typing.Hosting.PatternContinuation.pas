@@ -9,7 +9,7 @@
 // - Aufzählungswerte: erst aus der Datei selbst, sonst vom Server
 //   (atlas.server.enumValues, kurzes Zeitlimit, je Datei und Wert gemerkt).
 //   Nummerierte Bezeichner gelten, wenn der neue Name in der Datei vorkommt.
-// - Anzeige über TAtlasEditorPreview (Element PatternPreview), nur solange der
+// - Anzeige über die Vorschau aus Base (IAtlasEditorPreview, Element PatternPreview), nur solange der
 //   Cursor in der Zeile steht.
 // - Tab ist nur belegt, solange ein Vorschlag sichtbar ist und der Cursor an
 //   seiner Stelle steht: Atlas schreibt die Zeile als einen Rückgängig-Schritt
@@ -28,7 +28,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Typing.Contract.PatternContinuation,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.Completion.Preview;
+  Atlas.IDE.Base.Foundation.EditorPreview;
 
 type
   TAtlasIdePatternContinuation = class
@@ -49,7 +49,7 @@ type
     FSessionOf: TFunc<TLspSession>;
     FCompletionVisible: TFunc<Boolean>;
     FRules: IAtlasPatternContinuationRules;
-    FPreview: TAtlasEditorPreview;
+    FPreview: IAtlasEditorPreview;
     FKeys: TKeys;
     FEnums: TDictionary<string, TArray<string>>;
     /// <summary>Sichtbarer Vorschlag: Datei, Zeile und Spalte des Cursors (1-basiert), Vorschlag.</summary>
@@ -71,9 +71,9 @@ type
     class procedure Accept; static;
   public
     /// <summary>ASessionOf liefert die Sitzung oder nil; ACompletionVisible: ist die Vervollständigung offen?
-    /// ARules erkennt die Muster.</summary>
+    /// ARules erkennt die Muster; APreview zeigt den Vorschlag (nil: keine Vorschläge).</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const ACompletionVisible: TFunc<Boolean>;
-      const ARules: IAtlasPatternContinuationRules); static;
+      const ARules: IAtlasPatternContinuationRules; const APreview: IAtlasEditorPreview); static;
     class procedure Uninstall; static;
     /// <summary>editor.continuePattern an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
@@ -91,8 +91,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
@@ -204,17 +203,13 @@ begin
 end;
 
 class procedure TAtlasIdePatternContinuation.Install(const ASessionOf: TFunc<TLspSession>;
-  const ACompletionVisible: TFunc<Boolean>; const ARules: IAtlasPatternContinuationRules);
+  const ACompletionVisible: TFunc<Boolean>; const ARules: IAtlasPatternContinuationRules;
+  const APreview: IAtlasEditorPreview);
 begin
   FSessionOf := ASessionOf;
   FCompletionVisible := ACompletionVisible;
   FRules := ARules;
-  if FPreview = nil then
-  begin
-    FPreview := TAtlasEditorPreview.Create;
-    FPreview.Element := TAtlasDrawnElement.PatternPreview;
-    FPreview.FollowCursor := True;
-  end;
+  FPreview := APreview;
   if FKeys = nil then
   begin
     FKeys := TKeys.Create(cKeyPriority);
@@ -244,7 +239,7 @@ begin
     TAtlasKeyHook.Remove(FKeys);
   end;
   FreeAndNil(FKeys);
-  FreeAndNil(FPreview);
+  FPreview := nil;
   FreeAndNil(FEnums);
   FSessionOf := nil;
   FCompletionVisible := nil;

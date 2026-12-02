@@ -1,7 +1,8 @@
 ﻿unit Lsp.InlayHints;
 
 // Inlay Hints (textDocument/inlayHint):
-//   - Parameternamen vor den Argumenten eines Aufrufs (über die Parameterhilfe, #32);
+//   - Parameternamen vor den Argumenten eines Aufrufs (über die Parameterhilfe, #32), aus der Überladung, die
+//     die Namensauflösung wie im Hover nach den Argumenttypen wählt;
 //     entfällt, wenn das Argument schon so heißt,
 //   - abgeleiteter Typ hinter var X := …, const X = … und for var X in … (Literale, Konstruktoren, Funktionen,
 //     Variablen, Elemente von Arrays und Enumeratoren; #453), dazu die Aktion „Typ ausschreiben“
@@ -314,7 +315,8 @@ begin
   end;
 end;
 
-/// <summary>Erste Signatur mit mindestens ACount Parametern; Compiler-Routinen (Assigned(P), Inc(X) ...) haben
+/// <summary>Signatur für ACount Argumente: die Überladung der Namensauflösung wie im Hover (nach den Typen aller
+/// Argumente), sonst die erste mit mindestens ACount Parametern. Compiler-Routinen (Assigned(P), Inc(X) ...) haben
 /// nichtssagende Parameternamen und zählen nicht (#880).</summary>
 function ChooseSignature(const AHelp: TSignatureHelp; ACount: Integer; out ASignature: TSignature): Boolean;
 var
@@ -324,6 +326,12 @@ begin
   if AHelp.Intrinsic then
   begin
     Exit(False);
+  end;
+  if (AHelp.Resolved >= 0) and (AHelp.Resolved <= High(AHelp.Signatures)) and
+    (Length(AHelp.Signatures[AHelp.Resolved].Parameters) >= ACount) then
+  begin
+    ASignature := AHelp.Signatures[AHelp.Resolved];
+    Exit(True);
   end;
   for mIndex := 0 to High(AHelp.Signatures) do
   begin

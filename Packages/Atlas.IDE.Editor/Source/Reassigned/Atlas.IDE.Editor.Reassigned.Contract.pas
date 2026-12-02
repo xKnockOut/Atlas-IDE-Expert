@@ -9,7 +9,7 @@ interface
 
 uses
   System.JSON,
-  Atlas.Plugin.Settings.Reassigned;
+  Atlas.Plugin.Settings.Contract;
 
 type
   TAtlasReassignedUse = record

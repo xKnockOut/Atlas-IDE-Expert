@@ -53,7 +53,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Uris,
   Atlas.IDE.Editor.Typing.LearnedSuggestions,
-  Atlas.IDE.EditorSettings.Reader;
+  Atlas.Plugin.Editor.Settings;
 
 { TAtlasLearnedGhostProvider }
 

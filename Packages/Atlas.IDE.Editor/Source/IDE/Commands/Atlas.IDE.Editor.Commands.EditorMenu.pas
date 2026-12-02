@@ -47,14 +47,12 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Workbench.Access,
   Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
-  Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Commands.FeatureActions,
   Atlas.IDE.Editor.Commands.BlockFolds,
   Atlas.IDE.Editor.Folds.Texts,
-  Atlas.IDE.Editor.Typing.Contract.Actions,
   Atlas.IDE.Editor.Typing.Texts,
   Atlas.IDE.EditorToolbar.Service,
   Atlas.IDE.Editor.Commands.EditorActions,
@@ -198,13 +196,13 @@ begin
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.CollapseCommand), nil,
     procedure
     begin
-      TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
     end, RegionFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.RegionFolds, 'Atlas.ExpandRegions',
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.ExpandCommand), nil,
     procedure
     begin
-      TAtlasRegionFoldActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
     end, RegionFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.RegionFolds, 'Atlas.FoldBlock',
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldBlockCommand), nil,
@@ -228,7 +226,7 @@ begin
     TAtlasTypingTexts.Text(TAtlasTypingText.LearnedCommand), nil,
     procedure
     begin
-      TAtlasTypingActions.Run(TAtlasEditorFeatureActions.Typing.ShowLearned);
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.ShowLearned);
     end, LearnedSuggestionsVisible);
 end;
 

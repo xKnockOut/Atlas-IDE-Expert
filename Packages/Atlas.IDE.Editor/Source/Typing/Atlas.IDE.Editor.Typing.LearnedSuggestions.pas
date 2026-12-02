@@ -96,7 +96,8 @@ const
       'Folgt im Projekt an %d von %d Stellen (%d %%) auf „%s“.', 'Hausregel aus suggestions.patterns in atlas.json.',
       'Tab übernimmt, Strg+→ wortweise, Esc verwirft. Klick: zu einem Beleg springen.'),
     ('learned from %d places', 'Suggestion from atlas.json',
-      'At %d of %d places in the project (%d %%) this follows "%s".', 'House rule from suggestions.patterns in atlas.json.',
+      'At %d of %d places in the project (%d %%) this follows "%s".',
+      'House rule from suggestions.patterns in atlas.json.',
       'Tab accepts, Ctrl+→ word by word, Esc discards. Click: jump to an example.'));
 
 function Text(AId: TLearnedText): string;

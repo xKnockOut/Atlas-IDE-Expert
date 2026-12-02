@@ -105,7 +105,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.ExpressionType.Hosting.Texts,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,

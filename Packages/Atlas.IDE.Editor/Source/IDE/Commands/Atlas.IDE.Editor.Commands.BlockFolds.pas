@@ -104,7 +104,7 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Editor.Folds.Texts,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot;
 

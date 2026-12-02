@@ -24,73 +24,22 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.Plugin.Lsp.TextChanges;
+  Atlas.Plugin.Lsp.Contract.WorkspaceEdits;
 
 type
-  TLspTextEdit = record
-    StartPos: TLspTextPosition;
-    EndPos: TLspTextPosition;
-    NewText: string;
-    class function FromJson(const AEdit: TJSONValue; out AResult: TLspTextEdit): Boolean; static;
-  end;
+  /// <summary>Textänderung des Servers; liegt in Atlas.Plugin.Lsp.Contract.</summary>
+  TLspTextEdit = Atlas.Plugin.Lsp.Contract.TLspTextEdit;
 
-  /// <summary>Änderung als Zeichenbereich (0-basiert, Ende ausschließlich) in einem bestimmten Text.</summary>
-  TLspTextRange = record
-    StartOffset: Integer;
-    EndOffset: Integer;
-    NewText: string;
-  end;
+  /// <summary>Die Werttypen liegen in Atlas.Plugin.Lsp.Contract.WorkspaceEdits.</summary>
+  TLspTextRange = Atlas.Plugin.Lsp.Contract.WorkspaceEdits.TLspTextRange;
+  TLspFileEdits = Atlas.Plugin.Lsp.Contract.WorkspaceEdits.TLspFileEdits;
+  TLspFileOperationKind = Atlas.Plugin.Lsp.Contract.WorkspaceEdits.TLspFileOperationKind;
+  TLspFileOperation = Atlas.Plugin.Lsp.Contract.WorkspaceEdits.TLspFileOperation;
+  TLspUnchangedPlace = Atlas.Plugin.Lsp.Contract.WorkspaceEdits.TLspUnchangedPlace;
+  TLspWorkspaceEdit = Atlas.Plugin.Lsp.Contract.WorkspaceEdits.TLspWorkspaceEdit;
 
-  TLspFileEdits = record
-    FileName: string;
-    Edits: TArray<TLspTextEdit>;
-  end;
-
-{$SCOPEDENUMS ON}
-  TLspFileOperationKind = (Create, Rename, Delete);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Dateioperation aus documentChanges (CreateFile, RenameFile, DeleteFile).</summary>
-  TLspFileOperation = record
-    Kind: TLspFileOperationKind;
-    /// <summary>Anlegen, Löschen: die Datei; Umbenennen: der alte Name.</summary>
-    FileName: string;
-    /// <summary>Nur Umbenennen: der neue Name.</summary>
-    NewFileName: string;
-    /// <summary>Anlegen, Umbenennen: vorhandene Zieldatei überschreiben.</summary>
-    Overwrite: Boolean;
-    /// <summary>Anlegen, Umbenennen: vorhandene Zieldatei lassen und nichts tun.</summary>
-    IgnoreIfExists: Boolean;
-    /// <summary>Löschen: fehlende Datei ist kein Fehler.</summary>
-    IgnoreIfNotExists: Boolean;
-    /// <summary>Löschen: Ordner samt Inhalt (führt Atlas nicht aus).</summary>
-    Recursive: Boolean;
-    class function FromJson(const AValue: TJSONObject; out AResult: TLspFileOperation): Boolean; static;
-  end;
-
-  /// <summary>Erschlossene Stelle, die das Umbenennen nicht ändert (#1119).</summary>
-  TLspUnchangedPlace = record
-    FileName: string;
-    /// <summary>0-basiert.</summary>
-    Line: Integer;
-    Character: Integer;
-    Confidence: TAtlasConfidence;
-  end;
-
-  TLspWorkspaceEdit = record
-    Files: TArray<TLspFileEdits>;
-    /// <summary>atlasUnchanged der Antwort auf textDocument/rename (#1119); sonst leer.</summary>
-    Unchanged: TArray<TLspUnchangedPlace>;
-    /// <summary>Dateioperationen in der Reihenfolge des Servers (#721).</summary>
-    Operations: TArray<TLspFileOperation>;
-    /// <summary>Dateioperationen, die Atlas nicht lesen kann (unbekannte Art, fehlende Adresse).</summary>
-    Unsupported: Integer;
-    function EditCount: Integer;
-    function IsEmpty: Boolean;
-    /// <summary>Erste geänderte .dproj; '' ohne.</summary>
-    function ProjectFile: string;
-    /// <summary>Ohne die Änderungen an AProject (.dproj) und seiner Hauptdatei (.dpr, .dpk).</summary>
-    function WithoutProject(const AProject: string): TLspWorkspaceEdit;
+  TLspWorkspaceEditReader = class
+  public
     /// <summary>Aus einem WorkspaceEdit; nil oder null ergibt eine leere Änderung.</summary>
     class function FromJson(const AValue: TJSONValue): TLspWorkspaceEdit; static;
   end;
@@ -112,6 +61,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Plugin.Lsp.Uris,
+  Atlas.Plugin.Lsp.TextChanges,
   Atlas.Text.Lines,
   Atlas.Plugin.Localization.Language;
 
@@ -135,76 +85,6 @@ const
 function UiText(AId: TWorkspaceEditsText): string;
 begin
   Result := cTexts[TAtlasTextLanguage.Current, AId];
-end;
-
-function ReadPosition(const ARange: TJSONObject; const AName: string; out APosition: TLspTextPosition): Boolean;
-var
-  mPosition: TJSONObject;
-begin
-  Result := ARange.TryGetValue<TJSONObject>(AName, mPosition) and
-    mPosition.TryGetValue<Integer>('line', APosition.Line) and
-    mPosition.TryGetValue<Integer>('character', APosition.Character);
-end;
-
-{ TLspTextEdit }
-
-class function TLspTextEdit.FromJson(const AEdit: TJSONValue; out AResult: TLspTextEdit): Boolean;
-var
-  mRange: TJSONObject;
-begin
-  AResult := Default(TLspTextEdit);
-  Result := (AEdit is TJSONObject) and TJSONObject(AEdit).TryGetValue<TJSONObject>('range', mRange) and
-    ReadPosition(mRange, 'start', AResult.StartPos) and ReadPosition(mRange, 'end', AResult.EndPos) and
-    TJSONObject(AEdit).TryGetValue<string>('newText', AResult.NewText);
-end;
-
-{ TLspWorkspaceEdit }
-
-function TLspWorkspaceEdit.EditCount: Integer;
-var
-  mFileEdits: TLspFileEdits;
-begin
-  Result := 0;
-  for mFileEdits in Files do
-  begin
-    Inc(Result, Length(mFileEdits.Edits));
-  end;
-end;
-
-function TLspWorkspaceEdit.IsEmpty: Boolean;
-begin
-  Result := (EditCount = 0) and (Length(Operations) = 0);
-end;
-
-function TLspWorkspaceEdit.ProjectFile: string;
-var
-  mFileEdits: TLspFileEdits;
-begin
-  Result := '';
-  for mFileEdits in Files do
-  begin
-    if SameText(ExtractFileExt(mFileEdits.FileName), '.dproj') then
-    begin
-      Exit(mFileEdits.FileName);
-    end;
-  end;
-end;
-
-function TLspWorkspaceEdit.WithoutProject(const AProject: string): TLspWorkspaceEdit;
-var
-  mFileEdits: TLspFileEdits;
-begin
-  Result := Self;
-  Result.Files := nil;
-  for mFileEdits in Files do
-  begin
-    if not SameText(mFileEdits.FileName, AProject) and
-      not SameText(mFileEdits.FileName, ChangeFileExt(AProject, '.dpr')) and
-      not SameText(mFileEdits.FileName, ChangeFileExt(AProject, '.dpk')) then
-    begin
-      Result.Files := Result.Files + [mFileEdits];
-    end;
-  end;
 end;
 
 { TLspFileOperation }
@@ -272,9 +152,7 @@ begin
   end;
 end;
 
-{ TLspFileOperation }
-
-class function TLspFileOperation.FromJson(const AValue: TJSONObject; out AResult: TLspFileOperation): Boolean;
+function ReadFileOperation(const AValue: TJSONObject; out AResult: TLspFileOperation): Boolean;
 var
   mKind: string;
 begin
@@ -345,7 +223,7 @@ var
 begin
   if AItem.GetValue('kind') <> nil then
   begin
-    if TLspFileOperation.FromJson(AItem, mOperation) then
+    if ReadFileOperation(AItem, mOperation) then
     begin
       AResult.Operations := AResult.Operations + [mOperation];
     end
@@ -377,7 +255,9 @@ begin
   end;
 end;
 
-class function TLspWorkspaceEdit.FromJson(const AValue: TJSONValue): TLspWorkspaceEdit;
+{ TLspWorkspaceEditReader }
+
+class function TLspWorkspaceEditReader.FromJson(const AValue: TJSONValue): TLspWorkspaceEdit;
 var
   mEdit, mChanges: TJSONObject;
   mDocumentChanges: TJSONArray;

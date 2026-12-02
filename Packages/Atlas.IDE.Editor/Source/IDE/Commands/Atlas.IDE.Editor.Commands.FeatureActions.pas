@@ -7,6 +7,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Hide.Contract,
   Atlas.IDE.Editor.Outline.Contract,
@@ -51,6 +52,12 @@ type
     class property Unwrap: TAtlasUnwrapActions read FUnwrap write FUnwrap;
     /// <summary>Folds.ViewActivated, wenn gesetzt (aus EditorViewActivated).</summary>
     class procedure FoldsViewActivated; static;
+    /// <summary>Ruft AAction, wenn gesetzt (leer, solange das Feature nicht läuft).</summary>
+    class procedure Run(const AAction: TProc); static;
+    /// <summary>Ruft AEvent mit der Ansicht AView (IOTAEditView als IInterface), wenn gesetzt.</summary>
+    class procedure RunView(const AEvent: TProc<IInterface>; const AView: IInterface); static;
+    /// <summary>Ruft AAction, wenn gesetzt; sonst False (die Taste bleibt bei der IDE).</summary>
+    class function Attempt(const AAction: TFunc<Boolean>): Boolean; static;
   end;
 
 implementation
@@ -59,7 +66,28 @@ implementation
 
 class procedure TAtlasEditorFeatureActions.FoldsViewActivated;
 begin
-  TAtlasRegionFoldActions.Run(FFolds.ViewActivated);
+  Run(FFolds.ViewActivated);
+end;
+
+class procedure TAtlasEditorFeatureActions.Run(const AAction: TProc);
+begin
+  if Assigned(AAction) then
+  begin
+    AAction();
+  end;
+end;
+
+class procedure TAtlasEditorFeatureActions.RunView(const AEvent: TProc<IInterface>; const AView: IInterface);
+begin
+  if Assigned(AEvent) then
+  begin
+    AEvent(AView);
+  end;
+end;
+
+class function TAtlasEditorFeatureActions.Attempt(const AAction: TFunc<Boolean>): Boolean;
+begin
+  Result := Assigned(AAction) and AAction();
 end;
 
 end.

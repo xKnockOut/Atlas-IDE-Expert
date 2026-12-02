@@ -9,7 +9,6 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Editor.LinkedEditing.Contract;
 
 type
@@ -30,7 +29,8 @@ implementation
 uses
   Atlas.IDE.Editor.LinkedEditing.Ranges,
   Atlas.IDE.Editor.LinkedEditing.Keys,
-  Atlas.IDE.Editor.LinkedEditing.Session;
+  Atlas.IDE.Editor.LinkedEditing.Session,
+  Atlas.Plugin.Editor.Contract;
 
 type
   /// <summary>Sitzung als Vertrag; besitzt die Sitzung der Root.</summary>

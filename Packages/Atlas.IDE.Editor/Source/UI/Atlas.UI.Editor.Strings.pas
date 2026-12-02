@@ -10,11 +10,9 @@ interface
 
 type
   TAtlasEditorTextId = (
-    OverviewLine, OverviewBreakpoint, OverviewBookmark, OverviewSearch, OverviewModified, OverviewDeleted,
-    OverviewCursor, MoveLinesNoNeighbour, MinimapNoticeText, MinimapHideIde, MinimapTurnOff, EditorNoActions,
-    EditorCopied, EditorTextCopied, EditorKindFix, EditorKindRefactor, EditorKindSource, EditorActionDisabled,
-    EditorActionNote, UndoActionSlash, EditorMethodToggleNone, TestUnitNone, UsesActionMissing, ProblemNoneInFile,
-    FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer);
+    MoveLinesNoNeighbour, EditorNoActions, EditorCopied, EditorTextCopied, EditorKindFix, EditorKindRefactor,
+    EditorKindSource, EditorActionDisabled, EditorActionNote, UndoActionSlash, EditorMethodToggleNone, TestUnitNone,
+    UsesActionMissing, ProblemNoneInFile, FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer);
 
   TAtlasEditorStrings = class
   public
@@ -31,17 +29,7 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasEditorTextId] of string = (
-    ('Zeile %d',
-     'Haltepunkt',
-     'Lesezeichen %d',
-     'Treffer: %s',
-     'Geändert seit dem letzten Commit',
-     'Gelöscht seit dem letzten Commit',
-     'Cursor',
-     'Keine Nachbarmethode, an der die Methode vorbei kann',
-     'Die IDE zeigt ihre eigene Minimap neben der von Atlas.',
-     'IDE-Minimap ausblenden',
-     'Atlas-Minimap aus',
+    ('Keine Nachbarmethode, an der die Methode vorbei kann',
      'Atlas: An dieser Stelle gibt es keine Code-Aktionen.',
      'Atlas: In die Zwischenablage kopiert: %s',
      'Atlas: Text in die Zwischenablage kopiert.',
@@ -59,17 +47,7 @@ const
      'Atlas: „Formatieren“ ist ausgeschaltet (Tools › Optionen › Atlas › Editor).',
      'Formatieren',
      'Atlas: Schnellbefehl ohne Antwort des Servers (%s). Enter hinter dem Befehl versucht es erneut.'),
-    ('Line %d',
-     'Breakpoint',
-     'Bookmark %d',
-     'Match: %s',
-     'Changed since the last commit',
-     'Deleted since the last commit',
-     'Cursor',
-     'No neighbouring method to move past',
-     'The IDE shows its own minimap next to the Atlas one.',
-     'Hide IDE minimap',
-     'Turn Atlas minimap off',
+    ('No neighbouring method to move past',
      'Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',

@@ -121,12 +121,12 @@ end;
 
 procedure TAtlasQuestionDialogTests.ShowsOptionsAndOwnAnswer;
 begin
-  FDialog.ShowQuestion(Sample('q1', TArray<string>.Create('Atlas.IDE.Tests.Run', 'Atlas.Core.Tests.Run'), True), 2);
+  FDialog.ShowQuestion(Sample('q1', TArray<string>.Create('Atlas.IDE.Tests.Run', 'Atlas.IDE.Tests.Testing.Run'), True), 2);
   Assert.AreEqual(TAtlasQuestionDialog.CaptionFor('Assistent A'), FDialog.Caption);
   Assert.Contains(FDialog.Caption, 'Assistent A');
   Assert.AreEqual('Welche Unit soll die Methode bekommen?', FDialog.TextLabel.Caption);
   Assert.AreEqual(2, Integer(Length(FDialog.Options)));
-  Assert.AreEqual('Atlas.Core.Tests.Run', FDialog.Options[1].Caption);
+  Assert.AreEqual('Atlas.IDE.Tests.Testing.Run', FDialog.Options[1].Caption);
   Assert.IsNotNull(FDialog.OwnAnswer, 'eigene Antwort erlaubt');
   Assert.IsNotNull(FDialog.AnswerEdit);
   Assert.Contains(FDialog.MoreLabel.Caption, '2');

@@ -50,6 +50,8 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Generics.Defaults,
+  System.Generics.Collections,
   Atlas.Text.Chars;
 
 type
@@ -66,12 +68,6 @@ type
 class function TAtlasTypeText.Before(ALine, ACharacter, AOtherLine, AOtherCharacter: Integer): Boolean;
 begin
   Result := (ALine < AOtherLine) or ((ALine = AOtherLine) and (ACharacter < AOtherCharacter));
-end;
-
-function InRange(const ARange: TRange; ALine, ACharacter: Integer): Boolean;
-begin
-  Result := not TAtlasTypeText.Before(ALine, ACharacter, ARange.StartLine, ARange.StartCharacter) and
-    TAtlasTypeText.Before(ALine, ACharacter, ARange.EndLine, ARange.EndCharacter);
 end;
 
 function RangeOf(const ANode: TAtlasOutlineNode): TRange;
@@ -102,30 +98,20 @@ end;
 function NestedRanges(const ANodes: TAtlasOutlineNodes; AOwner: Integer;
   ACategories: TAtlasOutlineCategories): TArray<TRange>;
 var
-  mIndex: Integer;
+  mIndex, mCount: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(ANodes));
+  mCount := 0;
   for mIndex := 0 to High(ANodes) do
   begin
     if (ANodes[mIndex].Category in ACategories) and IsDescendant(ANodes, mIndex, AOwner) then
     begin
-      Result := Result + [RangeOf(ANodes[mIndex])];
+      Result[mCount] := RangeOf(ANodes[mIndex]);
+      Inc(mCount);
     end;
   end;
-end;
-
-function Skipped(const ARanges: TArray<TRange>; ALine, ACharacter: Integer): Boolean;
-var
-  mRange: TRange;
-begin
-  for mRange in ARanges do
-  begin
-    if InRange(mRange, ALine, ACharacter) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  SetLength(Result, mCount);
 end;
 
 function NextIs(const ALine: string; APos: Integer; AChar: Char): Boolean;
@@ -138,13 +124,20 @@ type
   TTokenizer = class
   private
     FTokens: TAtlasTypeTokens;
+    FCount: Integer;
+    /// <summary>Ausgelassene Bereiche nach Anfang sortiert; FNext ist der nächste noch nicht erreichte, FCovered
+    /// das späteste Ende der erreichten (Wörter kommen in Textreihenfolge).</summary>
     FSkip: TArray<TRange>;
+    FNext: Integer;
+    FCovered: TRange;
     FRange: TRange;
     /// <summary>Offener Kommentar: '{', '(' für (* *), #0 = keiner.</summary>
     FComment: Char;
     FInString: Boolean;
     FEscaped: Boolean;
     procedure Add(const AText: string; ALine, ACharacter: Integer; AWord: Boolean);
+    /// <summary>Liegt die Stelle in einem ausgelassenen Bereich? Nur mit wachsenden Stellen aufrufen.</summary>
+    function Skipped(ALine, ACharacter: Integer): Boolean;
     function InComment(const AText: string; var APos: Integer): Boolean;
     function OpensComment(const AText: string; var APos: Integer): Boolean;
     function ReadWord(const AText: string; ALine: Integer; var APos: Integer): Boolean;
@@ -160,14 +153,54 @@ constructor TTokenizer.Create(const ARange: TRange; const ASkip: TArray<TRange>)
 begin
   inherited Create;
   FRange := ARange;
-  FSkip := ASkip;
+  FSkip := Copy(ASkip);
+  TArray.Sort<TRange>(FSkip, TComparer<TRange>.Construct(
+    function(const A, B: TRange): Integer
+    begin
+      if TAtlasTypeText.Before(A.StartLine, A.StartCharacter, B.StartLine, B.StartCharacter) then
+      begin
+        Result := -1;
+      end
+      else if TAtlasTypeText.Before(B.StartLine, B.StartCharacter, A.StartLine, A.StartCharacter) then
+      begin
+        Result := 1;
+      end
+      else
+      begin
+        Result := 0;
+      end;
+    end));
+  FNext := 0;
+  FCovered.EndLine := -1;
+  FCovered.EndCharacter := -1;
+end;
+
+function TTokenizer.Skipped(ALine, ACharacter: Integer): Boolean;
+begin
+  // Statt jede Stelle gegen alle Bereiche zu prüfen (bei der ganzen Unit: alle Wörter mal alle Routinen): die
+  // Bereiche, deren Anfang erreicht ist, einmal übernehmen und nur ihr spätestes Ende merken.
+  while (FNext <= High(FSkip)) and
+    not TAtlasTypeText.Before(ALine, ACharacter, FSkip[FNext].StartLine, FSkip[FNext].StartCharacter) do
+  begin
+    if TAtlasTypeText.Before(FCovered.EndLine, FCovered.EndCharacter, FSkip[FNext].EndLine,
+      FSkip[FNext].EndCharacter) then
+    begin
+      FCovered.EndLine := FSkip[FNext].EndLine;
+      FCovered.EndCharacter := FSkip[FNext].EndCharacter;
+    end;
+    Inc(FNext);
+  end;
+  Result := TAtlasTypeText.Before(ALine, ACharacter, FCovered.EndLine, FCovered.EndCharacter);
 end;
 
 procedure TTokenizer.Add(const AText: string; ALine, ACharacter: Integer; AWord: Boolean);
+const
+  // Erste Puffergröße; danach verdoppelt.
+  cFirstCapacity = 64;
 var
   mToken: TAtlasTypeToken;
 begin
-  if Skipped(FSkip, ALine, ACharacter) then
+  if Skipped(ALine, ACharacter) then
   begin
     FEscaped := False;
     Exit;
@@ -178,7 +211,13 @@ begin
   mToken.Word := AWord;
   mToken.Escaped := FEscaped and AWord;
   FEscaped := False;
-  FTokens := FTokens + [mToken];
+  // Wachsen in Schritten: Anhängen kopierte bei jedem Wort alle vorigen.
+  if FCount = Length(FTokens) then
+  begin
+    SetLength(FTokens, FCount * 2 + cFirstCapacity);
+  end;
+  FTokens[FCount] := mToken;
+  Inc(FCount);
 end;
 
 /// <summary>Im Kommentar oder String: True, solange er an APos (1-basiert) noch offen ist.</summary>
@@ -286,6 +325,7 @@ var
   mLine, mFirst, mLast: Integer;
 begin
   FTokens := nil;
+  FCount := 0;
   FComment := #0;
   for mLine := FRange.StartLine to FRange.EndLine do
   begin
@@ -305,6 +345,7 @@ begin
     end;
     ScanLine(ALines[mLine], mLine, mFirst, mLast);
   end;
+  SetLength(FTokens, FCount);
   Result := FTokens;
 end;
 
@@ -328,17 +369,21 @@ var
   mTokenizer: TTokenizer;
   mWhole: TRange;
   mSkip: TArray<TRange>;
-  mIndex: Integer;
+  mIndex, mCount: Integer;
 begin
   mSkip := nil;
+  SetLength(mSkip, Length(ANodes));
+  mCount := 0;
   for mIndex := 0 to High(ANodes) do
   begin
     if ANodes[mIndex].Category in [TAtlasOutlineCategory.TypeDecl, TAtlasOutlineCategory.Method,
       TAtlasOutlineCategory.Routine] then
     begin
-      mSkip := mSkip + [RangeOf(ANodes[mIndex])];
+      mSkip[mCount] := RangeOf(ANodes[mIndex]);
+      Inc(mCount);
     end;
   end;
+  SetLength(mSkip, mCount);
   mWhole.StartLine := 0;
   mWhole.StartCharacter := 0;
   mWhole.EndLine := High(ALines);

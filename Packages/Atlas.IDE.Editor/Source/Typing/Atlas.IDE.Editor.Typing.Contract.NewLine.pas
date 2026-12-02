@@ -8,7 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.TextChanges,
+  Atlas.Plugin.Lsp.Contract,
   Atlas.IDE.Editor.Typing.Contract.CommentContinuation;
 
 type

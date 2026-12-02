@@ -639,7 +639,7 @@ $PluginLock = @(
         Home    = 'TAtlasIdeFiles.ReadLines/LineReader() in Atlas.ToolsApi.Files.Service'
         Allowed = @{
             'Atlas.ToolsApi.Files.Service:TAtlasIdeFiles.ReadLines'       = 'die eine Fassung'
-            'Atlas.IDE.Welcome.Adapters.QuickActions:ReadLines'         = 'nur von der Platte (Projektdateien, nie ein offener Puffer)'
+            'Atlas.IDE.Welcome.Shell.QuickActions:ReadLines'         = 'nur von der Platte (Projektdateien, nie ein offener Puffer)'
         }
     }
 )
@@ -1769,7 +1769,7 @@ foreach ($lock in $PluginLock) {
 # (Atlas.ToolsApi.Editor.Snapshot). Erlaubte Units mit Grund. Die Liste soll nur schrumpfen.
 $WriterHome = 'Atlas.ToolsApi.Editor.Snapshot'
 $AllowedWriterLocal = @{
-    'Atlas.IDE.Completion.EditorCommit' = 'Änderungen der Vervollständigung kommen schon als Byte-Versatz'
+    'Atlas.IDE.Editor.Completion.Hosting.EditorCommit' = 'Änderungen der Vervollständigung kommen schon als Byte-Versatz'
 }
 $writerFound = @{}
 foreach ($file in Get-ChildItem -Path (Join-Path $Root 'Packages') -Recurse -File -Include '*.pas') {

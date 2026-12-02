@@ -9,8 +9,8 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Plugin.Lsp.WorkspaceEdits;
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Lsp.Contract.WorkspaceEdits;
 
 const
   /// <summary>Befehl des Servers.</summary>
@@ -76,8 +76,6 @@ type
     Dismiss: TProc;
     /// <summary>Jede Änderung schließt.</summary>
     Modified: TProc;
-    /// <summary>Ruft AAction, wenn gesetzt.</summary>
-    class procedure Run(const AAction: TProc); static;
   end;
 
 implementation
@@ -87,16 +85,6 @@ implementation
 function TAtlasUnwrapEntry.Available: Boolean;
 begin
   Result := Length(Edits) > 0;
-end;
-
-{ TAtlasUnwrapActions }
-
-class procedure TAtlasUnwrapActions.Run(const AAction: TProc);
-begin
-  if Assigned(AAction) then
-  begin
-    AAction();
-  end;
 end;
 
 end.

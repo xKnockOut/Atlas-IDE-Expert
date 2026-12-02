@@ -106,7 +106,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Unwrap.Hosting.Texts,
   Atlas.Vcl.Popup.Window,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.CodeEdits.Access,
