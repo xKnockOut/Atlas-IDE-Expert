@@ -55,6 +55,7 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.JsonRpc.Positions,
@@ -267,7 +268,7 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TLspTestCasesText.NotReadable].Fmt([mUri]));
   end;
-  mTree := TSyntaxTreeCache.Parse(mText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(mUri), mText);
   try
     if not TTestCaseTables.Find(mTree, mText, mLine, mTable) then
     begin

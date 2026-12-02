@@ -533,7 +533,7 @@ begin
   begin
     Exit(False);
   end;
-  mTree := TSyntaxTreeCache.Parse(mText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
   try
     Result := SetElementIn(mTree, AName, AElement);
   finally

@@ -545,7 +545,7 @@ begin
   // Nicht geöffnete Datei (Verwendungen eines Typs aus dem Atlas-Tooltip, #588): selbst lesen.
   else if Assigned(AReadText) and AReadText(TDocumentUris.ToPath(AUri), mText) then
   begin
-    AOwnTree := TSyntaxTreeCache.Parse(mText, ACancellation);
+    AOwnTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), mText, ACancellation);
     Result := AOwnTree;
   end;
 end;

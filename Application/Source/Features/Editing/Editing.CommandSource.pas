@@ -117,6 +117,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.UsesEdits,
@@ -154,7 +155,7 @@ begin
   FCommandIndent := Indent(Line);
   FLines[Line] := StringOfChar(' ', Length(FLines[Line]));
   mBlanked := string.Join(FLineBreak, FLines);
-  FTree := TSyntaxTreeCache.Parse(mBlanked);
+  FTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(AContext.Uri), mBlanked);
 end;
 
 destructor TCommandSource.Destroy;

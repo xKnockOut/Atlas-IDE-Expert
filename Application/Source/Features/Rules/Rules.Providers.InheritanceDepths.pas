@@ -31,7 +31,7 @@ function TRuleInheritanceDepths.Depths(const AFileName, AText: string;
 var
   mTree: TSyntaxTree;
 begin
-  mTree := TSyntaxTreeCache.Parse(AText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText);
   try
     Result := TMetricRules.InheritanceDepths(mTree, AIndex, TIndexExtractor.Extract(mTree, AFileName));
   finally

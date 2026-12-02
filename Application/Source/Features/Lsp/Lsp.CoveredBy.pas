@@ -385,7 +385,7 @@ begin
   mLines := TTextLines.SplitLines(AText);
   mVisibilities := nil;
   mFound := TList<TCoveredMethod>.Create;
-  mTree := TSyntaxTreeCache.Parse(AText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText);
   try
     mUnit := TIndexExtractor.Extract(mTree, AFileName);
     mVisibilities := TUnitVisibilities.Create(mUnit);

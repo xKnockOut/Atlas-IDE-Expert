@@ -100,7 +100,7 @@ begin
   if (AKind in [TSlashArgumentKind.Types, TSlashArgumentKind.Interfaces, TSlashArgumentKind.Exceptions]) and
     (ARequest.Index <> nil) and (Length(AChoices) > 0) then
   begin
-    mTree := TSyntaxTreeCache.Parse(ARequest.Text);
+    mTree := TSyntaxTreeCache.ParseFile(ARequest.FileName, ARequest.Text);
     mResolver := TNameResolver.Create(ARequest.Index);
   end;
   try

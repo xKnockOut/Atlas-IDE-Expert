@@ -37,6 +37,10 @@ type
     procedure ConditionalsOfTheFile;
     [Test]
     procedure ActiveDiagnosticsMatchTree;
+    /// <summary>#3136: Baum einer Datei ohne Dokument aus den aktiven Zweigen unter den Symbolen ihres Projekts.
+    /// </summary>
+    [Test]
+    procedure ParseFileUsesProjectDefines;
   end;
 
 implementation
@@ -147,6 +151,20 @@ begin
 end;
 
 { TActiveBranchesTests }
+
+procedure TActiveBranchesTests.ParseFileUsesProjectDefines;
+var
+  mTree: TSyntaxTree;
+begin
+  UseDefines(['X']);
+  mTree := TSyntaxTreeCache.ParseFile('/tmp/a.pas', cCaseAncestor);
+  try
+    Assert.AreEqual('TFoo (TBaseA) TFoo.A', Outline(mTree));
+    Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
+  finally
+    mTree.Free;
+  end;
+end;
 
 procedure TActiveBranchesTests.TearDown;
 begin
