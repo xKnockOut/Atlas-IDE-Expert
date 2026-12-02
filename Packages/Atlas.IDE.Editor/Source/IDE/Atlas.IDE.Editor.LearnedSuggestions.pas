@@ -70,7 +70,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Lsp.Uris,
-  Atlas.IDE.EditorSettings.Reader,
+  Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.UI.Editor.LearnedSuggestions;

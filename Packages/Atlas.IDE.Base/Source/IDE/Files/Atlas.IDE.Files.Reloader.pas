@@ -19,6 +19,8 @@
 // Die Platte liest TAtlasTextFile wie beim Speichern (Kodierung mit der
 // Vorgabe aus atlas.json, Lesen teilt Löschen): Ein gleichzeitiges
 // atomares Ersetzen scheitert nicht an diesem Vergleich.
+// Das Protokoll bekommt keine Zeile über seine eigene Datei (AReportFile): Sonst meldet sich ein im Editor
+// offenes Diagnoseprotokoll mit jeder Zeile erneut als extern geändert.
 
 interface
 
@@ -37,6 +39,7 @@ type
     FChanges: TAtlasExternalChanges;
     FBusy: Boolean;
     FReport: TProc<string>;
+    FReportFile: string;
     FOnSaved: TProc<string>;
     procedure Tick(Sender: TObject);
     function OpenFiles: TArray<TAtlasObservedFile>;
@@ -51,8 +54,9 @@ type
     class function DiskStamp(const AFileName: string; out AStamp: Int64): Boolean; static;
     class function SameAsDisk(const AEditor: IOTASourceEditor; const AFileName: string): Boolean; static;
   public
-    /// <summary>AReport erhält je Vorgang eine Zeile fürs Protokoll (was neu geladen bzw. behalten wurde).</summary>
-    constructor Create(const AReport: TProc<string>);
+    /// <summary>AReport erhält je Vorgang eine Zeile fürs Protokoll (was neu geladen bzw. behalten wurde), nie für
+    /// AReportFile, die Datei, in die AReport schreibt.</summary>
+    constructor Create(const AReport: TProc<string>; const AReportFile: string);
     destructor Destroy; override;
     /// <summary>Datei wurde gespeichert (neuer Zeitstempel, Inhalt wie im Puffer), z. B. für #548.</summary>
     property OnSaved: TProc<string> read FOnSaved write FOnSaved;
@@ -103,12 +107,13 @@ end;
 
 { TAtlasFileReloader }
 
-constructor TAtlasFileReloader.Create(const AReport: TProc<string>);
+constructor TAtlasFileReloader.Create(const AReport: TProc<string>; const AReportFile: string);
 const
   cTickMs = 500;
 begin
   inherited Create;
   FReport := AReport;
+  FReportFile := AReportFile;
   FChanges := TAtlasExternalChanges.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
@@ -477,12 +482,11 @@ begin
   mCenter := TAtlasNotificationCenter.Default;
   mReloaded := nil;
   mActive := TAtlasIdeSettings.Current.ReloadExternal;
-  for mDecision in ADecisions do
+  if Assigned(FReport) and mActive then
   begin
-    if Assigned(FReport) and mActive then
+    for mDecision in TAtlasExternalChanges.Reportable(ADecisions, FReportFile) do
     begin
-      FReport(Format(cChanged, [mDecision.FileName,
-        TAtlasExternalChanges.ActionText(mDecision.Action)]));
+      FReport(Format(cChanged, [mDecision.FileName, TAtlasExternalChanges.ActionText(mDecision.Action)]));
     end;
   end;
   for mDecision in ADecisions do

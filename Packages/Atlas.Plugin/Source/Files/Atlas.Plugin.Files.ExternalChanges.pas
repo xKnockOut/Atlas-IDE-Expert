@@ -8,6 +8,8 @@
 // Entscheidung je Datei: ohne eigene Änderungen still neu laden, mit eigenen
 // Änderungen nicht anfassen (die IDE fragt), gelöscht nur melden.
 // Der erste Blick auf eine Datei merkt sich nur ihren Stand.
+// Protokollzeilen nie für die Datei, in die das Protokoll selbst schreibt: Ist das Diagnoseprotokoll im
+// Editor offen, wäre jede Zeile eine neue Änderung und meldete sich im Sekundentakt selbst.
 
 interface
 
@@ -59,6 +61,10 @@ type
     /// bekannt.</summary>
     function TakeBatch: TArray<TAtlasReloadDecision>;
     class function ActionText(AAction: TAtlasReloadAction): string; static;
+    /// <summary>Entscheidungen fürs Protokoll: alle außer für AReportFile, die Datei, in die das Protokoll schreibt
+    /// ('' = keine).</summary>
+    class function Reportable(const ADecisions: TArray<TAtlasReloadDecision>;
+      const AReportFile: string): TArray<TAtlasReloadDecision>; static;
   end;
 
 implementation
@@ -202,6 +208,27 @@ const
     ('reload', 'unsaved changes, kept', 'deleted'));
 begin
   Result := cTexts[TAtlasTextLanguage.Current, AAction];
+end;
+
+class function TAtlasExternalChanges.Reportable(const ADecisions: TArray<TAtlasReloadDecision>;
+  const AReportFile: string): TArray<TAtlasReloadDecision>;
+var
+  mDecision: TAtlasReloadDecision;
+  mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ADecisions));
+  mCount := 0;
+  for mDecision in ADecisions do
+  begin
+    if (AReportFile <> '') and SameText(ExpandFileName(mDecision.FileName), ExpandFileName(AReportFile)) then
+    begin
+      Continue;
+    end;
+    Result[mCount] := mDecision;
+    Inc(mCount);
+  end;
+  SetLength(Result, mCount);
 end;
 
 end.

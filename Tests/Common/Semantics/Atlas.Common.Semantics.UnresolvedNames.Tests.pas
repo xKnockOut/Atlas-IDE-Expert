@@ -89,7 +89,7 @@ type
     /// Empfänger, deren Typ nicht sicher oder nicht vollständig bekannt ist, bleiben still.</summary>
     [Test]
     procedure KnowsMembersAndUncertainReceivers;
-    /// <summary>#2309 (Atlas.IDE.Tests.Explorer, ResultsOfProject): Rümpfe anonymer Methoden werden geprüft;
+    /// <summary>#2309 (Atlas.IDE.Tests.Testing.ExplorerController, ResultsOfProject): Rümpfe anonymer Methoden werden geprüft;
     /// Parameter, lokale Variablen und Namen der umgebenden Routine sind dort bekannt.</summary>
     [Test]
     procedure ChecksAnonymousMethodBodies;

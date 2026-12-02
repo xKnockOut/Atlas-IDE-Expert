@@ -1,0 +1,693 @@
+﻿unit Atlas.IDE.Tests.Testing.ListCommands;
+
+// Testlisten im Fenster „Atlas-Tests“ (#2167, tests.lists) in der IDE:
+// - Listen des gewählten Testprojekts: „im Projekt“ aus atlas.json neben der
+//   .dproj (Schlüssel testLists, für das Team unter Versionsverwaltung) und
+//   „nur für mich“ aus %LOCALAPPDATA%\Atlas\test-lists.json
+//   (Atlas.IDE.Tests.Testing.ListFile), dort auch die zuletzt ausgeführte Liste.
+//   atlas.json wird gezielt geändert (TAtlasJsonText): Kommentare, Reihenfolge
+//   und Kodierung bleiben.
+// - Reiter, Kopfzeile und Menüs (IAtlasTestsExplorerView des Fensters); im Reiter einer
+//   Liste zeigt der Baum nur ihre Tests (Atlas.IDE.Tests.Testing.ListView), Filter
+//   und Suche gelten weiter.
+// - Ausführen: Kategorie-Regeln als --include/--exclude, sonst die Namen
+//   (TAtlasTestListModel.RunArguments) über den Läufer; aus dem Reiter, der
+//   Palette („Testliste ausführen: <Name>“) und mit tests.lists.runKey die
+//   zuletzt benutzte Liste.
+// Den Stand des Fensters (Testprojekt, Units, Knoten) liefert
+// Atlas.IDE.Tests.Testing.ExplorerController über Connect; es findet die Listen über Instance.
+// Nur im Hauptthread.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tests.Testing.Explorer,
+  Atlas.IDE.Tests.Testing.Runner,
+  Atlas.IDE.Tests.Testing.Contract.Lists,
+  Atlas.IDE.Tests.Testing.Contract.Explorer;
+
+type
+  /// <summary>Stand des Fensters: Testprojekt (.dproj) und, wenn verlangt, Units und Knoten des Baums.</summary>
+  TAtlasTestListSource = record
+    Project: string;
+    Units: TArray<TAtlasTestUnitInput>;
+    Nodes: TArray<TAtlasTestNode>;
+  end;
+
+  /// <summary>Liefert den Stand; AWithUnits: auch Units und Knoten (liest die Testunits).</summary>
+  TAtlasTestListSourceFunc = reference to function(AWithUnits: Boolean): TAtlasTestListSource;
+
+  TAtlasIdeTestLists = class
+  private const
+    /// <summary>Höchstens so oft liest die Palette die Listen neu.</summary>
+    cRefreshMs = 5000;
+  private class var
+    FInstance: TAtlasIdeTestLists;
+  private
+    FTests: TAtlasIdeTests;
+    FSource: TAtlasTestListSourceFunc;
+    FOnChanged: TProc;
+    FProject: string;
+    FLists: TAtlasTestLists;
+    FLastRun: string;
+    FCurrent: Integer;
+    FLoadedAt: UInt64;
+    procedure Load(const AProject: string);
+    procedure LoadPersonal(out ALists: TAtlasTestLists; out ALastRun: string);
+    function SaveProject: Boolean;
+    function SavePersonal: Boolean;
+    function Save(AStore: TAtlasTestListStore): Boolean;
+    procedure Changed;
+    procedure ShowLists;
+    function Taken(AExcept: Integer): TArray<string>;
+    function Edit(var AList: TAtlasTestList; ANew: Boolean; AExcept: Integer): Boolean;
+    function SelectedNames(out ASource: TAtlasTestListSource): TArray<string>;
+    procedure TabChosen(AIndex: Integer);
+    procedure NewList;
+    procedure EditList(AIndex: Integer);
+    procedure Duplicate(AIndex: Integer);
+    procedure DeleteList(AIndex: Integer);
+    procedure AddTo(AIndex: Integer);
+    procedure RemoveSelected;
+    procedure Run(AIndex: Integer);
+  public
+    /// <summary>ATests gehört dem Aufrufer und lebt länger. Das Objekt ist bis zu seiner Freigabe Instance.
+    /// </summary>
+    constructor Create(ATests: TAtlasIdeTests);
+    destructor Destroy; override;
+    /// <summary>Testlisten gewünscht (tests.run und tests.lists)?</summary>
+    class function Wanted: Boolean; static;
+    /// <summary>Stand des Fensters und Meldung „Liste geändert“ (Baum neu zeigen); nil löst beides.</summary>
+    procedure Connect(const ASource: TAtlasTestListSourceFunc; const AOnChanged: TProc);
+    /// <summary>Listen des Testprojekts AProject neu lesen und im Fenster zeigen (Fenster neu eingelesen).</summary>
+    procedure Refresh(const AProject: string);
+    /// <summary>Reiter und Menüs von AView an diese Listen binden.</summary>
+    procedure Wire(const AView: IAtlasTestsExplorerView);
+    /// <summary>Sichtbarkeit im Baum: im Reiter einer Liste nur ihre Tests (AVisible: Filter und Suche); setzt die
+    /// Kopfzeile von AView.</summary>
+    function Filter(const AView: IAtlasTestsExplorerView; const AUnits: TArray<TAtlasTestUnitInput>;
+      const ANodes: TArray<TAtlasTestNode>; const AVisible: TArray<Boolean>): TArray<Boolean>;
+    /// <summary>Namen der Listen des Testprojekts (Palette); liest höchstens alle cRefreshMs neu.</summary>
+    function Names: TArray<string>;
+    /// <summary>Liste AName ausführen (Palette).</summary>
+    procedure RunByName(const AName: string);
+    /// <summary>Zuletzt benutzte Liste ausführen (Taste); False ohne eine.</summary>
+    function RunLast: Boolean;
+    /// <summary>tests.lists geändert: Reiter zeigen bzw. verbergen.</summary>
+    procedure ApplySettings;
+    /// <summary>Die Testlisten des Moduls (für das Fenster, das sonst ein Feld bräuchte); nil ohne.</summary>
+    class property Instance: TAtlasIdeTestLists read FInstance;
+  end;
+
+implementation
+
+uses
+  System.Classes,
+  System.IOUtils,
+  System.JSON,
+  Atlas.Text.Lines,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Files.DataFile,
+  Atlas.Plugin.Files.TextFile,
+  Atlas.IDE.Tests.Testing.Host,
+  Atlas.Plugin.Settings.JsonText,
+  Atlas.Plugin.Settings.Layers,
+  Atlas.IDE.Tests.Testing.ListFile,
+  Atlas.IDE.Tests.Testing.ListView,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.Lists;
+
+const
+  cKind = 'Testlisten';
+
+function PersonalFile: string;
+begin
+  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+    TAtlasTestListFile.cFileName);
+end;
+
+function SettingsFile(const AProject: string): string;
+begin
+  Result := '';
+  if AProject <> '' then
+  begin
+    Result := TPath.Combine(ExtractFileDir(AProject), TAtlasSettingsFiles.cProjectName);
+  end;
+end;
+
+/// <summary>Inhalt der Einstellungsdatei AFileName als Text; '' ohne Datei.</summary>
+function SettingsText(const AFileName: string): string;
+begin
+  Result := '';
+  if (AFileName <> '') and TFile.Exists(AFileName) then
+  begin
+    Result := TAtlasTextFile.Load(AFileName).Text;
+  end;
+end;
+
+/// <summary>Einträge der Ablage „nur für mich“ (leer ohne Datei); Kept: vorhanden, aber nicht gelesen.</summary>
+function ReadPersonal(out AProjects: TAtlasTestListProjects): TAtlasDataLoad;
+var
+  mProjects: TAtlasTestListProjects;
+begin
+  mProjects := nil;
+  Result := TAtlasDataFile.Load(PersonalFile, cKind,
+    function(const AText: string): Boolean
+    begin
+      mProjects := TAtlasTestListFile.Parse(AText);
+      // ToJson schreibt immer "format"; ohne ist die Datei unbrauchbar.
+      Result := TAtlasTestListFile.FormatOf(AText) >= 1;
+    end);
+  AProjects := mProjects;
+end;
+
+/// <summary>Darf die Ablage „nur für mich“ geschrieben werden? Nicht, wenn sie gesperrt oder nicht lesbar ist
+/// oder eine neuere Fassung sie geschrieben hat.</summary>
+function PersonalWritable(ALoad: TAtlasDataLoad): Boolean;
+var
+  mText: string;
+begin
+  Result := TAtlasDataFile.Writable(ALoad);
+  if Result and TAtlasDataFile.TryRead(PersonalFile, mText) then
+  begin
+    Result := TAtlasTestListFile.FormatOf(mText) <= TAtlasTestListFile.cFormat;
+  end;
+end;
+
+/// <summary>Listen aus atlas.json neben AProject.</summary>
+function ProjectLists(const AProject: string): TAtlasTestLists;
+var
+  mRoot: TJSONObject;
+begin
+  Result := nil;
+  mRoot := TAtlasJsonText.Parse(SettingsText(SettingsFile(AProject)));
+  try
+    if mRoot <> nil then
+    begin
+      Result := TAtlasTestListModel.Parse(TAtlasJsonText.ValueAt(mRoot, TAtlasTestListModel.cKeyTestLists),
+        TAtlasTestListStore.Project);
+    end;
+  finally
+    mRoot.Free;
+  end;
+end;
+
+/// <summary>Kennung von tests.lists, Auswahl ACurrent und Listen ALists: ändert sie sich, zeigt ApplySettings
+/// neu.</summary>
+function StateKey(ACurrent: Integer; const ALists: TAtlasTestLists): string;
+begin
+  Result := TAtlasTestListSet.StateKey(TAtlasIdeTestLists.Wanted, ACurrent, ALists);
+end;
+
+{ TAtlasIdeTestLists }
+
+constructor TAtlasIdeTestLists.Create(ATests: TAtlasIdeTests);
+begin
+  inherited Create;
+  FTests := ATests;
+  FCurrent := -1;
+  FInstance := Self;
+end;
+
+destructor TAtlasIdeTestLists.Destroy;
+begin
+  if FInstance = Self then
+  begin
+    FInstance := nil;
+  end;
+  FSource := nil;
+  FOnChanged := nil;
+  inherited;
+end;
+
+procedure TAtlasIdeTestLists.Load(const AProject: string);
+var
+  mCurrent: string;
+  mPersonal: TAtlasTestLists;
+begin
+  // Der gewählte Reiter bleibt über den Namen, auch wenn Listen dazukommen.
+  mCurrent := '';
+  if SameText(AProject, FProject) then
+  begin
+    mCurrent := TAtlasTestListSet.NameAt(FLists, FCurrent);
+  end;
+  FProject := AProject;
+  FLists := nil;
+  FLastRun := '';
+  FLoadedAt := TThread.GetTickCount64;
+  if (FProject = '') or not Wanted then
+  begin
+    FCurrent := -1;
+    Exit;
+  end;
+  LoadPersonal(mPersonal, FLastRun);
+  FLists := TAtlasTestListSet.Merged(ProjectLists(FProject), mPersonal);
+  FCurrent := TAtlasTestListModel.IndexOf(FLists, mCurrent);
+end;
+
+procedure TAtlasIdeTestLists.LoadPersonal(out ALists: TAtlasTestLists; out ALastRun: string);
+var
+  mProjects: TAtlasTestListProjects;
+  mIndex: Integer;
+begin
+  ALists := nil;
+  ALastRun := '';
+  ReadPersonal(mProjects);
+  mIndex := TAtlasTestListFile.IndexOf(mProjects, FProject);
+  if mIndex >= 0 then
+  begin
+    ALists := mProjects[mIndex].Lists;
+    ALastRun := mProjects[mIndex].LastRun;
+  end;
+end;
+
+function TAtlasIdeTestLists.SaveProject: Boolean;
+var
+  mFile, mJson, mText: string;
+  mContent: TAtlasTextFileContent;
+  mLists: TAtlasTestLists;
+begin
+  mFile := SettingsFile(FProject);
+  mContent := Default(TAtlasTextFileContent);
+  mContent.Encoding := TAtlasTextEncoding.Utf8;
+  if TFile.Exists(mFile) then
+  begin
+    mContent := TAtlasTextFile.Load(mFile);
+  end;
+  mLists := TAtlasTestListModel.OfStore(FLists, TAtlasTestListStore.Project);
+  if Length(mLists) = 0 then
+  begin
+    mText := TAtlasJsonText.Remove(mContent.Text, TAtlasTestListModel.cKeyTestLists);
+  end
+  else
+  begin
+    // Zeilenenden wie in der Datei; neue Datei mit CRLF.
+    mJson := TAtlasTestListModel.ToJson(mLists, '  ');
+    if mContent.Text <> '' then
+    begin
+      mJson := mJson.Replace(#13#10, TTextLines.LineBreakOf(mContent.Text));
+    end;
+    mText := TAtlasJsonText.SetValue(mContent.Text, TAtlasTestListModel.cKeyTestLists, mJson);
+  end;
+  Result := True;
+  if mText <> mContent.Text then
+  begin
+    mContent.Text := mText;
+    TAtlasTextFile.Save(mFile, mContent);
+  end;
+end;
+
+function TAtlasIdeTestLists.SavePersonal: Boolean;
+var
+  mProjects: TAtlasTestListProjects;
+  mEntry: TAtlasTestListProject;
+begin
+  Result := PersonalWritable(ReadPersonal(mProjects));
+  if not Result then
+  begin
+    Exit;
+  end;
+  mEntry := Default(TAtlasTestListProject);
+  mEntry.Project := FProject;
+  mEntry.LastRun := FLastRun;
+  mEntry.Lists := TAtlasTestListModel.OfStore(FLists, TAtlasTestListStore.Personal);
+  TAtlasTestListFile.Put(mProjects, mEntry);
+  TAtlasDataFile.Write(PersonalFile, TAtlasTestListFile.ToJson(mProjects));
+end;
+
+function TAtlasIdeTestLists.Save(AStore: TAtlasTestListStore): Boolean;
+begin
+  Result := False;
+  if FProject = '' then
+  begin
+    Exit;
+  end;
+  try
+    if AStore = TAtlasTestListStore.Project then
+    begin
+      Result := SaveProject;
+    end
+    else
+    begin
+      Result := SavePersonal;
+    end;
+  except
+    on E: Exception do
+    begin
+      TAtlasDataFile.ReportNotWritten(cKind, E);
+      FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ListsSaveFailed, [E.Message]));
+    end;
+  end;
+end;
+
+procedure TAtlasIdeTestLists.Changed;
+begin
+  ShowLists;
+  if Assigned(FOnChanged) then
+  begin
+    FOnChanged();
+  end;
+end;
+
+procedure TAtlasIdeTestLists.ShowLists;
+var
+  mFrame: IAtlasTestsExplorerView;
+  mTabs: TArray<TAtlasTestsListTab>;
+  mIndex: Integer;
+begin
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
+  if mFrame = nil then
+  begin
+    Exit;
+  end;
+  mFrame.SetListsActive(Wanted);
+  SetLength(mTabs, Length(FLists));
+  for mIndex := 0 to High(FLists) do
+  begin
+    mTabs[mIndex].Caption := FLists[mIndex].Name;
+    mTabs[mIndex].InProject := FLists[mIndex].Store = TAtlasTestListStore.Project;
+    mTabs[mIndex].Fixed := not FLists[mIndex].IsDynamic;
+  end;
+  mFrame.SetLists(mTabs, FCurrent);
+end;
+
+function TAtlasIdeTestLists.Taken(AExcept: Integer): TArray<string>;
+begin
+  Result := TAtlasTestListSet.Taken(FLists, AExcept);
+end;
+
+function TAtlasIdeTestLists.Edit(var AList: TAtlasTestList; ANew: Boolean; AExcept: Integer): Boolean;
+var
+  mCategories: TArray<string>;
+begin
+  mCategories := nil;
+  if Assigned(FSource) then
+  begin
+    mCategories := TAtlasTestListView.Categories(FSource(True).Units);
+  end;
+  Result := TAtlasTestsHost.Dialogs.EditList(AList, ANew, Taken(AExcept), mCategories);
+end;
+
+function TAtlasIdeTestLists.SelectedNames(out ASource: TAtlasTestListSource): TArray<string>;
+var
+  mFrame: IAtlasTestsExplorerView;
+begin
+  Result := nil;
+  ASource := Default(TAtlasTestListSource);
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
+  if (mFrame = nil) or not Assigned(FSource) then
+  begin
+    Exit;
+  end;
+  ASource := FSource(True);
+  Result := TAtlasTestListView.Names(ASource.Nodes, mFrame.SelectedNodes);
+  if Length(Result) = 0 then
+  begin
+    FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerNothingSelected));
+  end;
+end;
+
+procedure TAtlasIdeTestLists.TabChosen(AIndex: Integer);
+begin
+  FCurrent := AIndex;
+  if Assigned(FOnChanged) then
+  begin
+    FOnChanged();
+  end;
+end;
+
+procedure TAtlasIdeTestLists.NewList;
+var
+  mList: TAtlasTestList;
+begin
+  mList := TAtlasTestListSet.Fresh(FLists, TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsDefaultName));
+  if (FProject = '') or not Edit(mList, True, -1) then
+  begin
+    Exit;
+  end;
+  FLists := FLists + [mList];
+  FCurrent := High(FLists);
+  Save(mList.Store);
+  Changed;
+end;
+
+procedure TAtlasIdeTestLists.EditList(AIndex: Integer);
+var
+  mList: TAtlasTestList;
+  mOldStore: TAtlasTestListStore;
+begin
+  if not TAtlasTestListSet.Has(FLists, AIndex) then
+  begin
+    Exit;
+  end;
+  mList := FLists[AIndex];
+  mOldStore := mList.Store;
+  if not Edit(mList, False, AIndex) then
+  begin
+    Exit;
+  end;
+  FLists[AIndex] := mList;
+  // In die andere Ablage verschoben: beide schreiben.
+  if mOldStore <> mList.Store then
+  begin
+    Save(mOldStore);
+  end;
+  Save(mList.Store);
+  Changed;
+end;
+
+procedure TAtlasIdeTestLists.Duplicate(AIndex: Integer);
+var
+  mList: TAtlasTestList;
+begin
+  if not TAtlasTestListSet.Has(FLists, AIndex) then
+  begin
+    Exit;
+  end;
+  mList := TAtlasTestListSet.Copied(FLists, AIndex);
+  FLists := FLists + [mList];
+  FCurrent := High(FLists);
+  Save(mList.Store);
+  Changed;
+end;
+
+procedure TAtlasIdeTestLists.DeleteList(AIndex: Integer);
+var
+  mStore: TAtlasTestListStore;
+begin
+  if not TAtlasTestListSet.Has(FLists, AIndex) or not TAtlasTestsHost.Ide.Confirm(TAtlasTestsStrings.Fmt(
+    TAtlasTestsTextId.ListsDeleteConfirm, [FLists[AIndex].Name])) then
+  begin
+    Exit;
+  end;
+  mStore := FLists[AIndex].Store;
+  Delete(FLists, AIndex, 1);
+  FCurrent := -1;
+  Save(mStore);
+  Changed;
+end;
+
+procedure TAtlasIdeTestLists.AddTo(AIndex: Integer);
+var
+  mSource: TAtlasTestListSource;
+  mNames: TArray<string>;
+  mList: TAtlasTestList;
+begin
+  mNames := SelectedNames(mSource);
+  if Length(mNames) = 0 then
+  begin
+    Exit;
+  end;
+  if AIndex < 0 then
+  begin
+    // „Neue Liste …“: feste Liste mit der Auswahl.
+    mList := TAtlasTestListSet.Fresh(FLists, TAtlasTestsStrings.Text(TAtlasTestsTextId.ListsDefaultName));
+    if not Edit(mList, False, -1) then
+    begin
+      Exit;
+    end;
+    FLists := FLists + [mList];
+    AIndex := High(FLists);
+  end;
+  if not TAtlasTestListSet.IsFixed(FLists, AIndex) then
+  begin
+    Exit;
+  end;
+  TAtlasTestListModel.AddTests(FLists[AIndex], mNames);
+  Save(FLists[AIndex].Store);
+  Changed;
+end;
+
+procedure TAtlasIdeTestLists.RemoveSelected;
+var
+  mSource: TAtlasTestListSource;
+  mNames: TArray<string>;
+begin
+  if not TAtlasTestListSet.IsFixed(FLists, FCurrent) then
+  begin
+    Exit;
+  end;
+  mNames := SelectedNames(mSource);
+  if TAtlasTestListModel.RemoveTests(FLists[FCurrent], mNames) > 0 then
+  begin
+    Save(FLists[FCurrent].Store);
+    Changed;
+  end;
+end;
+
+procedure TAtlasIdeTestLists.Run(AIndex: Integer);
+var
+  mSource: TAtlasTestListSource;
+  mItems: TAtlasTestListItems;
+  mArguments: TArray<string>;
+  mList: TAtlasTestList;
+begin
+  if not Wanted or not TAtlasTestListSet.Has(FLists, AIndex) or not Assigned(FSource) then
+  begin
+    Exit;
+  end;
+  mList := FLists[AIndex];
+  mSource := FSource(True);
+  if Length(mSource.Units) = 0 then
+  begin
+    FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ListsEmpty, [mList.Name]));
+    Exit;
+  end;
+  mItems := TAtlasTestListView.Items(mSource.Units, mSource.Nodes);
+  case TAtlasTestListModel.RunArguments(mList, mItems, TAtlasTestListView.Units(mSource.Units), mArguments) of
+    TAtlasTestListRun.Empty:
+      FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ListsEmpty, [mList.Name]));
+    TAtlasTestListRun.TooLong:
+      FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ListsTooLong, [mList.Name]));
+  else
+    FLastRun := mList.Name;
+    Save(TAtlasTestListStore.Personal);
+    // Eine Testunit des Projekts bestimmt das Testprojekt wie bei „Ausgewählte ausführen“.
+    FTests.RunTests(mSource.Units[0].FileName, mArguments, False);
+  end;
+end;
+
+class function TAtlasIdeTestLists.Wanted: Boolean;
+begin
+  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.TestsLists;
+end;
+
+procedure TAtlasIdeTestLists.Connect(const ASource: TAtlasTestListSourceFunc; const AOnChanged: TProc);
+begin
+  FSource := ASource;
+  FOnChanged := AOnChanged;
+end;
+
+procedure TAtlasIdeTestLists.Refresh(const AProject: string);
+begin
+  Load(AProject);
+  ShowLists;
+end;
+
+procedure TAtlasIdeTestLists.Wire(const AView: IAtlasTestsExplorerView);
+var
+  mHandlers: TAtlasTestsListHandlers;
+begin
+  mHandlers := Default(TAtlasTestsListHandlers);
+  mHandlers.OnTab := TabChosen;
+  mHandlers.OnNew := NewList;
+  mHandlers.OnEdit := EditList;
+  mHandlers.OnDuplicate := Duplicate;
+  mHandlers.OnDelete := DeleteList;
+  mHandlers.OnRun := Run;
+  mHandlers.OnAddTo := AddTo;
+  mHandlers.OnRemove := RemoveSelected;
+  AView.SetListHandlers(mHandlers);
+  AView.SetListsActive(Wanted);
+end;
+
+function TAtlasIdeTestLists.Filter(const AView: IAtlasTestsExplorerView;
+  const AUnits: TArray<TAtlasTestUnitInput>; const ANodes: TArray<TAtlasTestNode>;
+  const AVisible: TArray<Boolean>): TArray<Boolean>;
+var
+  mItems: TAtlasTestListItems;
+  mMembers: TArray<Boolean>;
+  mInList, mTotal: Integer;
+  mList: TAtlasTestList;
+begin
+  Result := AVisible;
+  if not Wanted or not TAtlasTestListSet.Has(FLists, FCurrent) then
+  begin
+    Exit;
+  end;
+  mList := FLists[FCurrent];
+  mItems := TAtlasTestListView.Items(AUnits, ANodes);
+  mMembers := TAtlasTestListModel.Members(mList, mItems);
+  TAtlasTestListModel.Count(mItems, mMembers, mInList, mTotal);
+  AView.SetListHeader(mList, mInList, mTotal);
+  Result := TAtlasTestListView.Visible(ANodes, AVisible, mItems, mMembers);
+end;
+
+function TAtlasIdeTestLists.Names: TArray<string>;
+begin
+  Result := nil;
+  if not Wanted or not Assigned(FSource) then
+  begin
+    Exit;
+  end;
+  if TThread.GetTickCount64 - FLoadedAt > cRefreshMs then
+  begin
+    Load(FSource(False).Project);
+  end;
+  Result := TAtlasTestListSet.Names(FLists);
+end;
+
+procedure TAtlasIdeTestLists.RunByName(const AName: string);
+begin
+  if Assigned(FSource) then
+  begin
+    Load(FSource(False).Project);
+  end;
+  Run(TAtlasTestListModel.IndexOf(FLists, AName));
+end;
+
+function TAtlasIdeTestLists.RunLast: Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  if not Wanted or not Assigned(FSource) then
+  begin
+    Exit;
+  end;
+  Load(FSource(False).Project);
+  mIndex := TAtlasTestListModel.IndexOf(FLists, FLastRun);
+  if mIndex >= 0 then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build,
+      procedure
+      begin
+        Run(mIndex);
+      end);
+    Result := True;
+  end;
+end;
+
+procedure TAtlasIdeTestLists.ApplySettings;
+var
+  mBefore: string;
+begin
+  // Jede geänderte Einstellung (auch fremde, etwa die Sortierung der Gliederung) kommt hier an. Nur wenn sich
+  // Listen, Auswahl oder tests.lists ändern, neu zeigen: Changed baut den ganzen Baum im Fenster „Atlas-Tests“ neu
+  // (bei 14000 Tests mehrere Sekunden).
+  mBefore := StateKey(FCurrent, FLists);
+  if not Wanted then
+  begin
+    FCurrent := -1;
+  end;
+  Load(FProject);
+  if StateKey(FCurrent, FLists) = mBefore then
+  begin
+    Exit;
+  end;
+  Changed;
+end;
+
+end.

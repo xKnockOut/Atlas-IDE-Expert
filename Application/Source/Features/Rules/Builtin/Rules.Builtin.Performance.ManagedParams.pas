@@ -907,7 +907,7 @@ begin
 end;
 
 /// <summary>Routine wird in einer Unit, die diese Unit einbindet, als Wert benutzt (#1898: GTests.OnLastFailed :=
-/// LastFailed in Atlas.IDE.Tests.Composition)? Ohne Projektdateien (Linter ohne Projekt) False.</summary>
+/// LastFailed in Atlas.IDE.Tests.Shell.Composition)? Ohne Projektdateien (Linter ohne Projekt) False.</summary>
 function TManagedParamScan.UsedAsValueElsewhere(const AName: string): Boolean;
 var
   mFiles: IProjectGroupFiles;

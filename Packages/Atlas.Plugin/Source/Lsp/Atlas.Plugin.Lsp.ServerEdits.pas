@@ -71,14 +71,14 @@ var
   mReply: TJSONObject;
   mItem: TJSONValue;
 begin
-  Result.Edit := TLspWorkspaceEdit.FromJson(nil);
+  Result.Edit := TLspWorkspaceEditReader.FromJson(nil);
   Result.Warnings := nil;
   if not (AAnswer is TJSONObject) then
   begin
     Exit;
   end;
   mReply := TJSONObject(AAnswer);
-  Result.Edit := TLspWorkspaceEdit.FromJson(mReply.GetValue('edit'));
+  Result.Edit := TLspWorkspaceEditReader.FromJson(mReply.GetValue('edit'));
   if mReply.GetValue('warnings') is TJSONArray then
   begin
     for mItem in TJSONArray(mReply.GetValue('warnings')) do

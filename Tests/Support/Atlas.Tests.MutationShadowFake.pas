@@ -13,7 +13,7 @@ interface
 
 uses
   System.Classes,
-  Atlas.Core.Tests.Contract;
+  Atlas.IDE.Tests.Testing.Contract;
 
 type
   TAtlasMutationShadowFake = class(TInterfacedObject, IAtlasMutationShadowProject)
