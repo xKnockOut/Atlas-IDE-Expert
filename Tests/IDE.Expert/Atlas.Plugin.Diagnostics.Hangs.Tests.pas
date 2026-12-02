@@ -47,6 +47,14 @@ type
     procedure AtlasPartIsCapped;
     [Test]
     procedure AtlasPartWithoutAtlasIsEmpty;
+    /// <summary>Das Protokoll nennt vom Vordergrundfenster nur die Art: kein Titel mit Projekt- oder
+    /// Formularnamen, keine Klasse eines Formulars aus dem Nutzerprojekt, kein fremdes Programm.</summary>
+    [Test]
+    procedure WindowKindHidesTitleAndUserClasses;
+    /// <summary>Rahmen nennen Atlas-Module und Module von IDE und Windows; andere Packages heißen &lt;modul&gt;.
+    /// </summary>
+    [Test]
+    procedure PublicNameHidesOtherModules;
   end;
 
 implementation
@@ -150,12 +158,12 @@ begin
   mMonitor := TAtlasHangMonitor.Create(500);
   try
     mHang := MakeHang(730, 'Vervollständigung filtern');
-    mHang.Window := 'Unit1.pas';
+    mHang.Window := TAtlasHangWindow.cEditor;
     mHang.Frames := ['Atlas.IDE.Expert.bpl+1A2B', 'coreide370.bpl+FF'];
     mText := mMonitor.Finish(mHang);
     Assert.Contains(mText, 'Hänger 730 ms um 10:15:00');
     Assert.Contains(mText, 'Atlas: Vervollständigung filtern, 730 ms');
-    Assert.Contains(mText, 'Fenster: Unit1.pas');
+    Assert.Contains(mText, 'Fenster: Editorfenster');
     Assert.Contains(mText, 'Atlas.IDE.Expert.bpl+1A2B');
     // Ohne Aktion, aber Atlas im Stapel: zählt als beteiligt.
     mHang := MakeHang(1500, '');
@@ -406,6 +414,35 @@ begin
   // Ohne Atlas-Modul im Abzug: leer.
   Assert.AreEqual('', TAtlasStackScan.FirstIn([UInt64($400010)], mModules, 'Atlas'));
   Assert.AreEqual('', TAtlasStackScan.FirstIn(mAddresses, [mModules[0]], 'Atlas'));
+end;
+
+procedure TAtlasHangTests.WindowKindHidesTitleAndUserClasses;
+begin
+  Assert.AreEqual(TAtlasHangWindow.cMain, TAtlasHangWindow.Kind('TAppBuilder', True));
+  Assert.AreEqual(TAtlasHangWindow.cEditor, TAtlasHangWindow.Kind('TEditWindow', True));
+  Assert.AreEqual(TAtlasHangWindow.cSystemDialog, TAtlasHangWindow.Kind('#32770', True));
+  Assert.AreEqual('TAtlasSearchForm', TAtlasHangWindow.Kind('TAtlasSearchForm', True));
+  // Formular im Designer: Die Klasse stammt aus dem Nutzerprojekt.
+  Assert.AreEqual(TAtlasHangWindow.cOther, TAtlasHangWindow.Kind('TFormGross', True));
+  Assert.AreEqual(TAtlasHangWindow.cForeign, TAtlasHangWindow.Kind('MozillaWindowClass', False));
+  Assert.AreEqual(TAtlasHangWindow.cForeign, TAtlasHangWindow.Kind('TAppBuilder', False));
+end;
+
+procedure TAtlasHangTests.PublicNameHidesOtherModules;
+const
+  cIde = 'C:\Program Files (x86)\Embarcadero\Studio\37.0';
+  cWindows = 'C:\Windows';
+begin
+  Assert.AreEqual('coreide370.bpl', TAtlasStackScan.PublicName(cIde + '\bin\coreide370.bpl', cIde, cWindows));
+  Assert.AreEqual('user32.dll', TAtlasStackScan.PublicName('c:\windows\System32\user32.dll', cIde, cWindows));
+  Assert.AreEqual('Atlas.IDE.Base370.bpl',
+    TAtlasStackScan.PublicName('D:\Tools\Atlas\Win32\Atlas.IDE.Base370.bpl', cIde, cWindows));
+  Assert.AreEqual(TAtlasStackScan.cOtherModule,
+    TAtlasStackScan.PublicName('C:\Projekte\Wartung\Bpl\WartungKomponenten.bpl', cIde, cWindows));
+  // Ordner, der nur so beginnt wie die IDE, gehört nicht dazu.
+  Assert.AreEqual(TAtlasStackScan.cOtherModule,
+    TAtlasStackScan.PublicName(cIde + 'x\Firma.bpl', cIde, cWindows));
+  Assert.AreEqual(TAtlasStackScan.cOtherModule, TAtlasStackScan.PublicName('C:\Firma.bpl', '', ''));
 end;
 
 initialization
