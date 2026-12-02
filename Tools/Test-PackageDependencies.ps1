@@ -354,9 +354,9 @@ try {
     }
 
     # Ein Modul aus "layerPackages" hat Schichtnamen; die Rollenmatrix liest sie als Base, die Modulgrenze fängt es.
-    Test-Fails 'Umgestelltes Modul verwendet ein Modul mit Schichtnamen' 'uses Atlas.Core.Bookmarks.Plan – Modulgrenze' {
+    Test-Fails 'Umgestelltes Modul verwendet ein Modul mit Schichtnamen' 'uses Atlas.Core.Analysis.MetricsLens – Modulgrenze' {
         Switch-Package 'Atlas.IDE.Help'
-        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.Core.Bookmarks.Plan')
+        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.Core.Analysis.MetricsLens')
     }
 
     Test-Fails 'Zeile der Zuordnung für eine Unit mit Package im Namen' 'Atlas.IDE.Help.Topics.Links trägt sein Package im Namen' {
