@@ -20,7 +20,9 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.EditValue,
   Atlas.IDE.Debugger.Debug.Contract.InlineValues,
   Atlas.IDE.Debugger.Debug.Contract.Pins,
-  Atlas.IDE.Debugger.Debug.Contract.ValueSeries;
+  Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
+  Atlas.IDE.Debugger.Debug.Contract.ObjectMarks,
+  Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -57,6 +59,10 @@ type
   TAtlasDebugPinsSlot = TAtlasDebugLogic<TAtlasDebugPinsLogic>;
   /// <summary>Logik des Werteverlaufs aus Logpunkten.</summary>
   TAtlasDebugValueSeriesSlot = TAtlasDebugLogic<TAtlasDebugValueSeriesLogic>;
+  /// <summary>Logik der markierten Objekte (#839).</summary>
+  TAtlasDebugObjectMarksSlot = TAtlasDebugLogic<TAtlasDebugObjectMarksLogic>;
+  /// <summary>Logik der Objektzählung (#858).</summary>
+  TAtlasDebugObjectCountSlot = TAtlasDebugLogic<TAtlasDebugObjectCountLogic>;
 
 implementation
 

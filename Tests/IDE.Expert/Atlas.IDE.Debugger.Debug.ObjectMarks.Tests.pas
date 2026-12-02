@@ -53,6 +53,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.Contract.ObjectMarks,
   Atlas.IDE.Debugger.Debug.ObjectMarks;
 
 type

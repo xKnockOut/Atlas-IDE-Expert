@@ -22,7 +22,9 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.EditValue,
   Atlas.IDE.Debugger.Debug.Composition.InlineValues,
   Atlas.IDE.Debugger.Debug.Composition.Pins,
-  Atlas.IDE.Debugger.Debug.Composition.ValueSeries;
+  Atlas.IDE.Debugger.Debug.Composition.ValueSeries,
+  Atlas.IDE.Debugger.Debug.Composition.ObjectMarks,
+  Atlas.IDE.Debugger.Debug.Composition.ObjectCount;
 
 procedure UseDebugLogic;
 begin
@@ -35,10 +37,14 @@ begin
   UseInlineValuesLogic;
   UsePinsLogic;
   UseValueSeriesLogic;
+  UseObjectMarksLogic;
+  UseObjectCountLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseObjectCountLogic;
+  ReleaseObjectMarksLogic;
   ReleaseValueSeriesLogic;
   ReleasePinsLogic;
   ReleaseInlineValuesLogic;

@@ -34,15 +34,21 @@ type
     procedure UseSetsPinsLogic;
     [Test]
     procedure UseSetsValueSeriesLogic;
+    [Test]
+    procedure UseSetsObjectMarksLogic;
+    [Test]
+    procedure UseSetsObjectCountLogic;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Contract.EditValue,
   Atlas.IDE.Debugger.Debug.Contract.InlineValues,
+  Atlas.IDE.Debugger.Debug.Contract.ObjectMarks,
   Atlas.IDE.Debugger.Debug.Contract.Pins,
   Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
@@ -175,6 +181,37 @@ begin
   mSet := TAtlasDebugValueSeriesSlot.Get.NewSeriesSet();
   mSet.Ensure('A.pas:1', 'Offen', 100).Add(mPoint);
   Assert.AreEqual(1, mSet.Count);
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsObjectMarksLogic;
+var
+  mMarks: IAtlasObjectMarks;
+  mAddress: UInt64;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugObjectMarksSlot.Assigned);
+  Assert.IsTrue(TAtlasDebugObjectMarksSlot.Get.TryParseAddress('$0A3F1C20', mAddress));
+  Assert.AreEqual('$0A3F1C20', TAtlasDebugObjectMarksSlot.Get.AddressText(mAddress));
+  Assert.AreEqual('Kunde Meier', TAtlasDebugObjectMarksSlot.Get.Suggest('TKunde', '''Meier'''));
+  mMarks := TAtlasDebugObjectMarksSlot.Get.NewMarks();
+  Assert.IsTrue(mMarks.Mark(mAddress, 'Kunde', 'TKunde', 'K', 'A.pas:1'));
+  Assert.AreEqual('Kunde', mMarks.CaptionOf(mAddress));
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsObjectCountLogic;
+var
+  mCurrent: TAtlasObjectCount;
+  mRows: TArray<TAtlasObjectCountRow>;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugObjectCountSlot.Assigned);
+  mCurrent := Default(TAtlasObjectCount);
+  SetLength(mCurrent.Classes, 1);
+  mCurrent.Classes[0].Name := 'TA';
+  mCurrent.Classes[0].Count := 2;
+  mRows := TAtlasDebugObjectCountSlot.Get.Rows(Default(TAtlasObjectCount), mCurrent, False, '');
+  Assert.AreEqual(1, Integer(Length(mRows)));
+  Assert.AreEqual('TA', mRows[0].Name);
 end;
 
 initialization

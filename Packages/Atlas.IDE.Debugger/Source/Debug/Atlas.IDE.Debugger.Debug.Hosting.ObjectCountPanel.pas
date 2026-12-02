@@ -16,7 +16,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Grids,
-  Atlas.IDE.Debugger.Debug.ObjectCount;
+  Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
 
 type
   TAtlasDebugObjectCountPanel = class(TPanel)
@@ -62,6 +62,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.MemoryTimeline,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
@@ -232,7 +233,7 @@ begin
   Result := nil;
   if FCounts.HasCurrent then
   begin
-    Result := TAtlasObjectCountCompare.Rows(FCounts.Base, FCounts.Current, FCounts.HasBase,
+    Result := TAtlasDebugObjectCountSlot.Get.Rows(FCounts.Base, FCounts.Current, FCounts.HasBase,
       FControls.Filter.Text);
   end;
 end;

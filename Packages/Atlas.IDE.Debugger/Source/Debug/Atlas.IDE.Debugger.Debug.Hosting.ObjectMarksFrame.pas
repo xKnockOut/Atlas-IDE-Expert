@@ -18,7 +18,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.ObjectMarks;
+  Atlas.IDE.Debugger.Debug.Contract.ObjectMarks;
 
 type
   TAtlasObjectMarkEvent = reference to procedure(AAddress: UInt64);
@@ -27,7 +27,7 @@ type
   public const
     /// <summary>Farben der Etiketten in der Reihenfolge der Vergabe; gut lesbar auf hellem und dunklem Grund.
     /// </summary>
-    cColors: array[0..TAtlasObjectMarks.cColorCount - 1] of TColor = ($003C78D8, $00009E3B, $00C06000, $002B8FD9,
+    cColors: array[0..cAtlasObjectMarkColorCount - 1] of TColor = ($003C78D8, $00009E3B, $00C06000, $002B8FD9,
       $00A0349B, $00008B8B, $005A5AC8, $00808000);
   private
     FRename: TButton;
@@ -70,7 +70,7 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
   Atlas.Vcl.Theme.Service;
 
@@ -186,7 +186,7 @@ begin
       mItem := FList.Items.Add;
       mItem.Caption := mMark.Caption;
       mItem.SubItems.Add(mMark.TypeName);
-      mItem.SubItems.Add(TAtlasInstanceBreakpoint.AddressText(mMark.Address));
+      mItem.SubItems.Add(TAtlasDebugObjectMarksSlot.Get.AddressText(mMark.Address));
       mItem.SubItems.Add(SeenText(mMark));
       mState := '';
       if mMark.Freed then

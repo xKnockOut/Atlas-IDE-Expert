@@ -17,7 +17,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.IDE.Debugger.Debug.Contract;
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
 
 type
   /// <summary>Abstände unterhalb der VMT in Bytes: Selbstzeiger, Zeiger auf den Klassennamen, Instanzgröße.
@@ -29,30 +30,6 @@ type
     class function Make(ASelfBelow, ANameBelow, ASizeBelow: Integer): TAtlasVmtLayout; static;
     /// <summary>Bekannte Anordnungen für die Zeigergröße, die häufigste zuerst.</summary>
     class function ForPointerSize(APointerSize: Integer): TArray<TAtlasVmtLayout>; static;
-  end;
-
-  TAtlasClassCount = record
-    Name: string;
-    Count: Integer;
-    InstanceSize: Integer;
-  end;
-
-  /// <summary>Ergebnis einer Zählung; Klassen nach Namen sortiert, jeder Name einmal.</summary>
-  TAtlasObjectCount = record
-    Classes: TArray<TAtlasClassCount>;
-    ScannedBytes: UInt64;
-    function Total: Integer;
-    function IndexOf(const AName: string): Integer;
-  end;
-
-  TAtlasObjectCountRow = record
-    Name: string;
-    Count: Integer;
-    /// <summary>Zuwachs gegenüber der Basis; ohne Basis 0.</summary>
-    Delta: Integer;
-    /// <summary>Anzahl mal Instanzgröße (ohne Strings, Arrays und andere Blöcke, auf die das Objekt zeigt).
-    /// </summary>
-    Bytes: Int64;
   end;
 
   TAtlasObjectCounter = class
@@ -147,48 +124,6 @@ begin
   SetLength(Result, 2);
   Result[0] := Make(cWin64SelfBelow, cWin64NameBelow, cWin64SizeBelow);
   Result[1] := Make(cWin64DoubledSelfBelow, cWin64DoubledNameBelow, cWin64DoubledSizeBelow);
-end;
-
-{ TAtlasObjectCount }
-
-function TAtlasObjectCount.Total: Integer;
-var
-  mClass: TAtlasClassCount;
-begin
-  Result := 0;
-  for mClass in Classes do
-  begin
-    Inc(Result, mClass.Count);
-  end;
-end;
-
-function TAtlasObjectCount.IndexOf(const AName: string): Integer;
-var
-  mLow: Integer;
-  mHigh: Integer;
-  mMiddle: Integer;
-  mCompare: Integer;
-begin
-  mLow := 0;
-  mHigh := High(Classes);
-  while mLow <= mHigh do
-  begin
-    mMiddle := (mLow + mHigh) div 2;
-    mCompare := CompareStr(Classes[mMiddle].Name, AName);
-    if mCompare = 0 then
-    begin
-      Exit(mMiddle);
-    end;
-    if mCompare < 0 then
-    begin
-      mLow := mMiddle + 1;
-    end
-    else
-    begin
-      mHigh := mMiddle - 1;
-    end;
-  end;
-  Result := -1;
 end;
 
 { TAtlasObjectCounter }

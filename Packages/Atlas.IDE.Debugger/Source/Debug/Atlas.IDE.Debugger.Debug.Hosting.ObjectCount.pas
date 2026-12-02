@@ -12,7 +12,7 @@ interface
 
 uses
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.ObjectCount,
+  Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel;
 
 type
@@ -49,6 +49,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.SysUtils,
   System.UITypes,
   Vcl.Forms,
@@ -78,7 +79,6 @@ var
   mPanel: TAtlasDebugObjectCountPanel;
   mMemory: IAtlasProcessMemory;
   mError: string;
-  mCounter: TAtlasObjectCounter;
   mPid: Cardinal;
   mCursor: TCursor;
 begin
@@ -105,12 +105,10 @@ begin
   end;
   mCursor := Screen.Cursor;
   Screen.Cursor := crHourGlass;
-  mCounter := TAtlasObjectCounter.Create(mMemory);
   try
-    FCounts.Current := mCounter.Run;
+    FCounts.Current := TAtlasDebugObjectCountSlot.Get.Count(mMemory);
     FCounts.HasCurrent := True;
   finally
-    mCounter.Free;
     Screen.Cursor := mCursor;
   end;
   mPanel.SetCounts(FCounts.Base, FCounts.Current, FCounts.HasBase);

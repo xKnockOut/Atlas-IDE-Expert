@@ -38,6 +38,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
   Atlas.IDE.Debugger.Debug.ObjectCount;
 
 const

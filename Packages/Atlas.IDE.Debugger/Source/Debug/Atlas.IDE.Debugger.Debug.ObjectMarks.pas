@@ -13,61 +13,40 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.InstanceBreakpoint;
+  Atlas.IDE.Debugger.Debug.InstanceBreakpoint,
+  Atlas.IDE.Debugger.Debug.Contract.ObjectMarks;
 
 type
-  /// <summary>ACount Bytes ab AAddress aus dem angehaltenen Programm; False, wenn die Adresse nicht lesbar ist.
-  /// </summary>
-  TAtlasMemoryReader = reference to function(AAddress: UInt64; ACount: Integer; out ABytes: TBytes): Boolean;
-
-  TAtlasObjectMark = record
-    Address: UInt64;
-    Caption: string;
-    /// <summary>Klasse beim Markieren; '' wenn sie sich nicht lesen ließ.</summary>
-    TypeName: string;
-    /// <summary>Farbe 0 bis TAtlasObjectMarks.cColorCount - 1.</summary>
-    Color: Integer;
-    /// <summary>Ausdruck, unter dem das Objekt zuletzt zu sehen war.</summary>
-    LastExpression: string;
-    /// <summary>„Kunden.pas:42“ des Halts, an dem es zuletzt zu sehen war.</summary>
-    LastPlace: string;
-    /// <summary>An der Adresse steht inzwischen eine andere Klasse.</summary>
-    Freed: Boolean;
-  end;
-
-  TAtlasObjectMarks = class
+  TAtlasObjectMarks = class(TInterfacedObject, IAtlasObjectMarks)
   public const
-    cColorCount = 8;
+    cColorCount = cAtlasObjectMarkColorCount;
     /// <summary>Zeigergröße eines Win32- bzw. Win64-Programms.</summary>
-    cPointerSize32 = 4;
-    cPointerSize64 = 8;
+    cPointerSize32 = cAtlasObjectPointerSize32;
+    cPointerSize64 = cAtlasObjectPointerSize64;
     /// <summary>Eintrag vmtClassName der VMT in Zeigern vor ihrem Anfang.</summary>
     cClassNameSlot = -14;
     /// <summary>Ausdruck für die Adresse eines Objekts (%s: der Ausdruck).</summary>
-    cAddressExpression = 'Pointer(%s)';
+    cAddressExpression = cAtlasObjectAddressExpression;
   private
     FItems: TArray<TAtlasObjectMark>;
     function IndexOf(AAddress: UInt64): Integer;
     function FreeColor: Integer;
   public
-    /// <summary>AAddress mit ACaption markieren; schon markiert: Etikett und Klasse neu, Farbe bleibt.
-    /// False für Adresse 0 oder leeres Etikett.</summary>
+    /// <inheritdoc/>
     function Mark(AAddress: UInt64; const ACaption, ATypeName, AExpression, APlace: string): Boolean;
-    /// <summary>True, wenn es die Markierung gab.</summary>
+    /// <inheritdoc/>
     function Remove(AAddress: UInt64): Boolean;
-    /// <summary>Farbe wechseln: AColor modulo cColorCount. True, wenn es die Markierung gibt.</summary>
+    /// <inheritdoc/>
     function SetColor(AAddress: UInt64; AColor: Integer): Boolean;
-    /// <summary>Nicht freigegebene Markierung zu AAddress.</summary>
+    /// <inheritdoc/>
     function Find(AAddress: UInt64; out AMark: TAtlasObjectMark): Boolean;
-    /// <summary>Etikett zu AAddress; '' ohne Markierung oder vermutlich freigegeben.</summary>
+    /// <inheritdoc/>
     function CaptionOf(AAddress: UInt64): string;
-    /// <summary>Objekt unter AExpression an APlace gesehen. True, wenn sich etwas geändert hat.</summary>
+    /// <inheritdoc/>
     function Seen(AAddress: UInt64; const AExpression, APlace: string): Boolean;
-    /// <summary>Beim Halt: An AAddress steht ATypeName ('' = nicht lesbar, dann bleibt alles). Eine andere Klasse
-    /// als beim Markieren macht die Markierung zu „vermutlich freigegeben“. True, wenn sich das geändert hat.
-    /// </summary>
+    /// <inheritdoc/>
     function Check(AAddress: UInt64; const ATypeName: string): Boolean;
-    /// <summary>Alle Markierungen in der Reihenfolge des Markierens.</summary>
+    /// <inheritdoc/>
     function Items: TArray<TAtlasObjectMark>;
     /// <summary>Etiketten für die Anzeige der Haltepunkte nur für ein Objekt (#857), ohne freigegebene.</summary>
     function Labels: TArray<TAtlasObjectLabel>;
