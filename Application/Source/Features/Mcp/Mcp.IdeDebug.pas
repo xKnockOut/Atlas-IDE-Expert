@@ -19,7 +19,7 @@
 // den MCP-Client; seinen Aufbau beschreibt docs/MCP.md. Nimmt das Plugin nicht binnen cTakeMs an (abgeschaltet,
 // andere Sitzung, Pause für KI), nennt das Werkzeug den Grund; liegt dann noch ein früherer Auftrag übernommen und
 // unbeantwortet im Eingang (#2895), sagt es das statt „abgeschaltet“.
-// Gegenstück im Plugin: Atlas.Core.Assistants.DebugInbox.
+// Gegenstück im Plugin: Atlas.IDE.Assistants.Access.DebugInbox.
 
 interface
 

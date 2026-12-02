@@ -63,7 +63,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Files.TextFile,
   Atlas.Core.Undo.Contract,
-  Atlas.Core.Undo.LinePatch,
+  Atlas.Plugin.Undo.LinePatch,
   Atlas.Core.Undo.Journal,
   Atlas.Core.Undo.Providers.FileStore,
   Atlas.Core.Undo.Providers.DiskTarget,
