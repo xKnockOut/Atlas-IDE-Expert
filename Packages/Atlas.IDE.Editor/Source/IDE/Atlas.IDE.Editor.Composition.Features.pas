@@ -24,7 +24,6 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Hosting.Editor,
   Atlas.IDE.Editor.Completion.Hosting.Feature,
   Atlas.IDE.Editor.Completion.Composition.Parts,
