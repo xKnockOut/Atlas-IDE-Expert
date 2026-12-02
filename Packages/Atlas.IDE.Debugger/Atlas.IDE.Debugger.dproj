@@ -114,6 +114,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.ValueSeries.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.ObjectMarks.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.ObjectCount.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Contract.DataSetTable.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.Logic.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.Listener.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.CallStack.pas"/>
@@ -127,6 +128,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ValueSeries.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ObjectMarks.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ObjectCount.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.DataSetTable.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.DialogCompletion.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.DialogInput.pas"/>

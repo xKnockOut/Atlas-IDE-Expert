@@ -24,7 +24,8 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.Pins,
   Atlas.IDE.Debugger.Debug.Composition.ValueSeries,
   Atlas.IDE.Debugger.Debug.Composition.ObjectMarks,
-  Atlas.IDE.Debugger.Debug.Composition.ObjectCount;
+  Atlas.IDE.Debugger.Debug.Composition.ObjectCount,
+  Atlas.IDE.Debugger.Debug.Composition.DataSetTable;
 
 procedure UseDebugLogic;
 begin
@@ -39,10 +40,12 @@ begin
   UseValueSeriesLogic;
   UseObjectMarksLogic;
   UseObjectCountLogic;
+  UseDataSetTableLogic;
 end;
 
 procedure ReleaseDebugLogic;
 begin
+  ReleaseDataSetTableLogic;
   ReleaseObjectCountLogic;
   ReleaseObjectMarksLogic;
   ReleaseValueSeriesLogic;

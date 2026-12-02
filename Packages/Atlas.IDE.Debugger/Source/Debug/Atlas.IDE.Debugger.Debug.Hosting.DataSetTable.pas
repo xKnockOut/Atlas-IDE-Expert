@@ -22,7 +22,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.DataSetTable,
+  Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableView;
 
@@ -45,7 +45,7 @@ type
     FFileName: string;
     FLine: Integer;
     FInfo: TAtlasDataSetInfo;
-    FReader: TAtlasDataSetReader;
+    FReader: IAtlasDataSetReader;
     FRows: TArray<TAtlasDataSetRow>;
     FConsented: Boolean;
     FReloadPending: Boolean;
@@ -93,6 +93,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   System.UITypes,
   Vcl.Forms,
   Vcl.Dialogs,
@@ -127,7 +128,7 @@ end;
 
 function MoveCursor: TAtlasDataSetMoveCursor;
 begin
-  Result := TAtlasDataSetTable.MoveCursorOf(TAtlasSettings.Current.DebugEvaluateDataSetTableMoveCursor);
+  Result := TAtlasDebugDataSetTableSlot.Get.MoveCursorOf(TAtlasSettings.Current.DebugEvaluateDataSetTableMoveCursor);
 end;
 
 { TAtlasIdeDebugDataSetTable }
@@ -142,7 +143,7 @@ end;
 
 destructor TAtlasIdeDebugDataSetTable.Destroy;
 begin
-  FreeAndNil(FReader);
+  FReader := nil;
   CloseForm;
   FOnChanged := nil;
   inherited Destroy;
@@ -269,7 +270,7 @@ begin
   begin
     FTimer.Enabled := False;
   end;
-  FreeAndNil(FReader);
+  FReader := nil;
   if FForm <> nil then
   begin
     FForm.SetReading(False);
@@ -307,7 +308,7 @@ begin
     Exit;
   end;
   FRows := nil;
-  FInfo := TAtlasDataSetTable.Probe(FExpression, TAtlasIdeDebugEvaluator.Context(cProbeBudgetMs));
+  FInfo := TAtlasDebugDataSetTableSlot.Get.Probe(FExpression, TAtlasIdeDebugEvaluator.Context(cProbeBudgetMs));
   if not FInfo.Valid then
   begin
     FForm.SetColumns(nil);
@@ -364,13 +365,13 @@ begin
   begin
     Exit;
   end;
-  mWay := TAtlasDataSetTable.WayFor(FInfo, MoveCursor, FConsented);
+  mWay := TAtlasDebugDataSetTableSlot.Get.WayFor(FInfo, MoveCursor, FConsented);
   ShowConsentFor(mWay);
   if mWay = TAtlasDataSetWay.CurrentOnly then
   begin
     FRows := nil;
   end;
-  FReader := TAtlasDataSetReader.Create(FExpression, FInfo, mWay, AFirst, PageSize);
+  FReader := TAtlasDebugDataSetTableSlot.Get.NewReader(FExpression, FInfo, mWay, AFirst, PageSize);
   FForm.SetReading(True);
   if mWay <> TAtlasDataSetWay.CurrentOnly then
   begin
@@ -406,7 +407,7 @@ end;
 
 procedure TAtlasIdeDebugDataSetTable.ReaderDone;
 var
-  mReader: TAtlasDataSetReader;
+  mReader: IAtlasDataSetReader;
   mStatus: string;
 begin
   mReader := FReader;
@@ -434,7 +435,7 @@ begin
     end;
     FForm.SetStatus(mStatus);
   finally
-    mReader.Free;
+    mReader := nil;
   end;
 end;
 
@@ -498,8 +499,8 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasDataSetTable.MoveTo(FExpression, FInfo, ARecNo, TAtlasIdeDebugEvaluator.Context(cStepBudgetMs),
-    mMessage) then
+  if not TAtlasDebugDataSetTableSlot.Get.MoveTo(FExpression, FInfo, ARecNo,
+    TAtlasIdeDebugEvaluator.Context(cStepBudgetMs), mMessage) then
   begin
     MessageDlg(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.GoToFailed, [mMessage]), mtWarning, [mbOK], 0);
   end;
@@ -578,7 +579,7 @@ begin
     begin
       Result := TAtlasIdeDebugSession.NewEvaluator.Modify(AExpression, FFileName, FLine, ANewValue, AResult);
     end;
-  if not TAtlasDataSetTable.EditCell(FExpression, FInfo, TAtlasDataSetCell.Create(ARecNo, AField, mValue),
+  if not TAtlasDebugDataSetTableSlot.Get.EditCell(FExpression, FInfo, TAtlasDataSetCell.Create(ARecNo, AField, mValue),
     TAtlasIdeDebugEvaluator.Context(cEditBudgetMs), mModify, mMessage) then
   begin
     MessageDlg(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.EditFailed, [mMessage]), mtWarning, [mbOK], 0);

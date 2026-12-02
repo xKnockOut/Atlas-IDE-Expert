@@ -22,7 +22,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Pins,
   Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
   Atlas.IDE.Debugger.Debug.Contract.ObjectMarks,
-  Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
+  Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
+  Atlas.IDE.Debugger.Debug.Contract.DataSetTable;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -63,6 +64,8 @@ type
   TAtlasDebugObjectMarksSlot = TAtlasDebugLogic<TAtlasDebugObjectMarksLogic>;
   /// <summary>Logik der Objektzählung (#858).</summary>
   TAtlasDebugObjectCountSlot = TAtlasDebugLogic<TAtlasDebugObjectCountLogic>;
+  /// <summary>Logik der Datenmenge als Tabelle (#3024).</summary>
+  TAtlasDebugDataSetTableSlot = TAtlasDebugLogic<TAtlasDebugDataSetTableLogic>;
 
 implementation
 

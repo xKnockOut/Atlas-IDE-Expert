@@ -25,7 +25,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.DataSetTable,
+  Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView;
 
@@ -125,6 +125,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Winapi.Windows,
   Winapi.CommCtrl,
   System.Types,
@@ -340,11 +341,11 @@ begin
   end
   else if Sender = FParts.CopyCsvButton then
   begin
-    CopyText(TAtlasDataSetTable.ToCsv(FNames, FRows));
+    CopyText(TAtlasDebugDataSetTableSlot.Get.ToCsv(FNames, FRows));
   end
   else if Sender = FParts.CopyJsonButton then
   begin
-    CopyText(TAtlasDataSetTable.ToJson(FNames, FRows));
+    CopyText(TAtlasDebugDataSetTableSlot.Get.ToJson(FNames, FRows));
   end
   else if Sender = FParts.RefreshButton then
   begin

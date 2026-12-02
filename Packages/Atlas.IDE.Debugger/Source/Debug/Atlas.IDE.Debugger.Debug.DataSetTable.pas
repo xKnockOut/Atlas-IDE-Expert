@@ -25,64 +25,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
+  Atlas.IDE.Debugger.Debug.Contract.DataSetTable;
 
 type
-  {$SCOPEDENUMS ON}
-  /// <summary>Wie eine Seite gelesen wird.</summary>
-  TAtlasDataSetWay = (CurrentOnly, Helper, Cursor);
-  /// <summary>debug.evaluateWindow.dataSetTable.moveCursor: Cursor zum Lesen bewegen.</summary>
-  TAtlasDataSetMoveCursor = (Never, Ask, Always);
-  {$SCOPEDENUMS OFF}
-
-  /// <summary>Setzt AExpression im angehaltenen Programm auf ANewValue (IOTAThread.Modify). AResult: neuer Wert bzw.
-  /// Meldung.</summary>
-  TAtlasDataSetModify = reference to function(const AExpression, ANewValue: string; out AResult: string): Boolean;
-
-  TAtlasDataSetInfo = record
-    /// <summary>Aktive Datenmenge mit Feldern.</summary>
-    Valid: Boolean;
-    State: string;
-    /// <summary>Aktueller Datensatz ab 1; 0 oder kleiner: unbekannt.</summary>
-    RecNo: Int64;
-    /// <summary>-1: unbekannt.</summary>
-    RecordCount: Int64;
-    Unidirectional: Boolean;
-    /// <summary>AtlasDataSetRows ist im Programm aufrufbar; HelperPrefix ist ihr Präfix ('' oder Unitname mit Punkt).
-    /// </summary>
-    HasHelper: Boolean;
-    HelperPrefix: string;
-    Names: TArray<string>;
-    Types: TArray<string>;
-    /// <summary>Grund, wenn Valid False ist (Text des Debuggers).</summary>
-    Problem: string;
-    /// <summary>dsEdit, dsInsert und andere Bearbeitungszustände: Bewegen würde speichern.</summary>
-    function Editing: Boolean;
-    /// <summary>dsEdit/dsInsert auf ARecNo: Ändern schreibt nur in den Bearbeitungspuffer (ohne Edit, Post, Bewegen);
-    /// speichern bleibt Sache des Programms.</summary>
-    function EditsInBuffer(ARecNo: Int64): Boolean;
-    /// <summary>Cursor darf zum Lesen bewegt werden (bekannte Position, nicht unidirektional, nicht im Bearbeiten).
-    /// </summary>
-    function CanMoveCursor: Boolean;
-    function FieldCount: Integer;
-  end;
-
-  /// <summary>Zelle zum Ändern: Datensatz RecNo (ab 1), Feld Field (ab 0), neuer Wert Value.</summary>
-  TAtlasDataSetCell = record
-    RecNo: Int64;
-    Field: Integer;
-    Value: string;
-    class function Create(ARecNo: Int64; AField: Integer; const AValue: string): TAtlasDataSetCell; static;
-  end;
-
-  TAtlasDataSetRow = record
-    /// <summary>Nummer des Datensatzes ab 1.</summary>
-    RecNo: Int64;
-    Cells: TArray<string>;
-    /// <summary>Je Zelle: Wert ist NULL.</summary>
-    Nulls: TArray<Boolean>;
-  end;
-
   TAtlasDataSetTable = class
   public const
     /// <summary>Unit der Hilfsfunktionen im Programm des Benutzers (Setup/Vorlagen/Atlas.Debug.DataSets.pas).</summary>
@@ -134,7 +80,7 @@ type
 
   {$SCOPEDENUMS ON}
   /// <summary>Liest eine Seite in Schritten; Step bis Done.</summary>
-  TAtlasDataSetReader = class
+  TAtlasDataSetReader = class(TInterfacedObject, IAtlasDataSetReader)
   private type
     TPhase = (Start, Rows, Restore, Finished);
   private
@@ -158,21 +104,25 @@ type
     procedure StepRestore(const AContext: TAtlasVisualizerContext);
     procedure Fail(const AProblem: string);
     function GetDone: Boolean;
+    function GetRows: TArray<TAtlasDataSetRow>;
+    function GetWay: TAtlasDataSetWay;
+    function GetProblem: string;
+    function GetAtEnd: Boolean;
   public
     /// <summary>Seite ab Datensatz AFirst (ab 1) mit höchstens ACount Zeilen; CurrentOnly liest nur den aktuellen.
     /// </summary>
     constructor Create(const AExpression: string; const AInfo: TAtlasDataSetInfo; AWay: TAtlasDataSetWay;
       AFirst: Int64; ACount: Integer);
-    /// <summary>Ein Schritt; True, wenn fertig.</summary>
+    /// <inheritdoc/>
     function Step(const AContext: TAtlasVisualizerContext): Boolean;
-    /// <summary>Abbrechen: auf dem Cursorweg noch zurückstellen (weitere Schritte), sonst sofort fertig.</summary>
+    /// <inheritdoc/>
     procedure Cancel;
     property Rows: TArray<TAtlasDataSetRow> read FRows;
     property Way: TAtlasDataSetWay read FWay;
     property Done: Boolean read GetDone;
-    /// <summary>Grund eines Abbruchs; '' ohne.</summary>
+    /// <inheritdoc/>
     property Problem: string read FProblem;
-    /// <summary>Ende der Datenmenge erreicht (keine weiteren Seiten).</summary>
+    /// <inheritdoc/>
     property AtEnd: Boolean read FAtEnd;
   end;
   {$SCOPEDENUMS OFF}
@@ -254,38 +204,6 @@ begin
   finally
     mBuilder.Free;
   end;
-end;
-
-{ TAtlasDataSetInfo }
-
-function TAtlasDataSetInfo.Editing: Boolean;
-begin
-  Result := MatchText(State, ['dsEdit', 'dsInsert', 'dsSetKey', 'dsCalcFields', 'dsFilter', 'dsNewValue',
-    'dsOldValue', 'dsCurValue', 'dsBlockRead', 'dsInternalCalc', 'dsOpening']);
-end;
-
-function TAtlasDataSetInfo.EditsInBuffer(ARecNo: Int64): Boolean;
-begin
-  Result := Valid and MatchText(State, ['dsEdit', 'dsInsert']) and (ARecNo = RecNo);
-end;
-
-function TAtlasDataSetInfo.CanMoveCursor: Boolean;
-begin
-  Result := Valid and (RecNo > 0) and not Unidirectional and not Editing;
-end;
-
-function TAtlasDataSetInfo.FieldCount: Integer;
-begin
-  Result := Length(Names);
-end;
-
-{ TAtlasDataSetCell }
-
-class function TAtlasDataSetCell.Create(ARecNo: Int64; AField: Integer; const AValue: string): TAtlasDataSetCell;
-begin
-  Result.RecNo := ARecNo;
-  Result.Field := AField;
-  Result.Value := AValue;
 end;
 
 { TAtlasDataSetTable }
@@ -966,6 +884,26 @@ end;
 function TAtlasDataSetReader.GetDone: Boolean;
 begin
   Result := FPhase = TPhase.Finished;
+end;
+
+function TAtlasDataSetReader.GetRows: TArray<TAtlasDataSetRow>;
+begin
+  Result := FRows;
+end;
+
+function TAtlasDataSetReader.GetWay: TAtlasDataSetWay;
+begin
+  Result := FWay;
+end;
+
+function TAtlasDataSetReader.GetProblem: string;
+begin
+  Result := FProblem;
+end;
+
+function TAtlasDataSetReader.GetAtEnd: Boolean;
+begin
+  Result := FAtEnd;
 end;
 
 procedure TAtlasDataSetReader.Fail(const AProblem: string);

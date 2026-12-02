@@ -38,11 +38,14 @@ type
     procedure UseSetsObjectMarksLogic;
     [Test]
     procedure UseSetsObjectCountLogic;
+    [Test]
+    procedure UseSetsDataSetTableLogic;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Dialogs,
@@ -212,6 +215,26 @@ begin
   mRows := TAtlasDebugObjectCountSlot.Get.Rows(Default(TAtlasObjectCount), mCurrent, False, '');
   Assert.AreEqual(1, Integer(Length(mRows)));
   Assert.AreEqual('TA', mRows[0].Name);
+end;
+
+procedure TAtlasDebugCompositionTests.UseSetsDataSetTableLogic;
+var
+  mRows: TArray<TAtlasDataSetRow>;
+  mInfo: TAtlasDataSetInfo;
+begin
+  UseDebugLogic;
+  Assert.IsTrue(TAtlasDebugDataSetTableSlot.Assigned);
+  Assert.AreEqual(Ord(TAtlasDataSetMoveCursor.Always),
+    Ord(TAtlasDebugDataSetTableSlot.Get.MoveCursorOf('always')));
+  mInfo := Default(TAtlasDataSetInfo);
+  Assert.AreEqual(Ord(TAtlasDataSetWay.CurrentOnly),
+    Ord(TAtlasDebugDataSetTableSlot.Get.WayFor(mInfo, TAtlasDataSetMoveCursor.Never, False)));
+  SetLength(mRows, 1);
+  mRows[0].RecNo := 1;
+  mRows[0].Cells := TArray<string>.Create('1');
+  mRows[0].Nulls := TArray<Boolean>.Create(False);
+  Assert.AreEqual('Nr' + sLineBreak + '1' + sLineBreak,
+    TAtlasDebugDataSetTableSlot.Get.ToCsv(TArray<string>.Create('Nr'), mRows));
 end;
 
 initialization
