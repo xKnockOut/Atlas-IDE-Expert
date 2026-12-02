@@ -4194,7 +4194,7 @@ uses
   Atlas.UI.Architecture.DialogSmoke.Tests in 'IDE.Expert\Atlas.UI.Architecture.DialogSmoke.Tests.pas',
   Atlas.UI.Rules.DialogSmoke.Tests in 'IDE.Expert\Atlas.UI.Rules.DialogSmoke.Tests.pas',
   Atlas.IDE.Assistants.Access.Hosting.LinkDiffView in '..\Packages\Atlas.IDE.Assistants\Source\Access\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.pas',
-  Atlas.UI.Assistants.DialogSmoke.Tests in 'IDE.Expert\Atlas.UI.Assistants.DialogSmoke.Tests.pas';
+  Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests in 'IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests.pas';
 
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}

@@ -4244,7 +4244,7 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Architecture.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Rules.DialogSmoke.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Access\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.UI.Assistants.DialogSmoke.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

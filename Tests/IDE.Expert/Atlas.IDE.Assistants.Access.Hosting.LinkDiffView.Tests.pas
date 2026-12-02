@@ -1,4 +1,4 @@
-﻿unit Atlas.UI.Assistants.DialogSmoke.Tests;
+﻿unit Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests;
 
 // Rauchtest der Dialoge von Atlas.IDE.Assistants: Jeder Dialog entsteht mit kleinster Eingabe, bekommt Fenster für
 // sich und alle Steuerelemente, durchläuft DoShow wie beim Zeigen und wird freigegeben (TAtlasDialogSmoke).
