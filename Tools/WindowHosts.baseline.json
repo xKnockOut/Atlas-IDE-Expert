@@ -11,10 +11,10 @@
   "Packages/Atlas.IDE.Tracker/Source/Shell/Atlas.IDE.Tracker.Shell.SettingsRows.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.VersionControl/Source/UI/Atlas.UI.VersionControl.SettingsBranch.pas": {
+  "Packages/Atlas.IDE.VersionControl/Source/Shell/Atlas.IDE.VersionControl.Shell.SettingsBranch.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.VersionControl/Source/UI/Atlas.UI.VersionControl.SettingsProjects.pas": {
+  "Packages/Atlas.IDE.VersionControl/Source/Shell/Atlas.IDE.VersionControl.Shell.SettingsProjects.pas": {
     "cl-red": 1
   },
   "Packages/Atlas.IDE.Welcome/Source/UI/Atlas.UI.Welcome.Search.pas": {

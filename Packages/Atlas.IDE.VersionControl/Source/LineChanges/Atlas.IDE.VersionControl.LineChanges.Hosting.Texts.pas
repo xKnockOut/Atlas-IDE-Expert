@@ -1,0 +1,80 @@
+﻿unit Atlas.IDE.VersionControl.LineChanges.Hosting.Texts;
+
+// Ansichtstexte der Änderungsmarken und Zeilenhistorie (#507, #1905) auf Deutsch und Englisch. Die Sprache
+// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+
+interface
+
+{$SCOPEDENUMS ON}
+
+type
+  TAtlasVcsLineChangesTextId = (
+    ChangeOldTitle, ChangeRevert, ChangeRevertAction, ChangeMoreLines, BlameJustNow, BlameMinutes, BlameHours,
+    BlameYesterday, BlameDays, BlameMonth, BlameMonths, BlameYear, BlameYears, BlameUncommitted, BlameUnsaved,
+    BlameLine, BlameCommitTitle, BlameCommitText);
+
+  TAtlasVcsLineChangesTexts = class
+  public
+    class function Text(AId: TAtlasVcsLineChangesTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasVcsLineChangesTextId; const AArgs: array of const): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Localization.Strings;
+
+const
+  cTexts: array[TAtlasLanguage, TAtlasVcsLineChangesTextId] of string = (
+    ('Stand im Repository',
+     'Zurücksetzen',
+     'Änderung zurücksetzen',
+     '… %d weitere Zeilen',
+     'gerade eben',
+     'vor %d Min.',
+     'vor %d Std.',
+     'gestern',
+     'vor %d Tagen',
+     'vor 1 Monat',
+     'vor %d Monaten',
+     'vor 1 Jahr',
+     'vor %d Jahren',
+     'Noch nicht übernommen',
+     'Noch nicht gespeichert',
+     '%s, %s · %s',
+     'Commit %s',
+     'Autor: %s'#10'Datum: %s'#10#10'%s'),
+    ('Version in the repository',
+     'Revert',
+     'Revert change',
+     '… %d more lines',
+     'just now',
+     '%d min. ago',
+     '%d hr. ago',
+     'yesterday',
+     '%d days ago',
+     '1 month ago',
+     '%d months ago',
+     '1 year ago',
+     '%d years ago',
+     'Not committed yet',
+     'Not saved yet',
+     '%s, %s · %s',
+     'Commit %s',
+     'Author: %s'#10'Date: %s'#10#10'%s'));
+
+{ TAtlasVcsLineChangesTexts }
+
+class function TAtlasVcsLineChangesTexts.Text(AId: TAtlasVcsLineChangesTextId): string;
+begin
+  Result := cTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasVcsLineChangesTexts.Fmt(AId: TAtlasVcsLineChangesTextId; const AArgs: array of const): string;
+begin
+  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+end.

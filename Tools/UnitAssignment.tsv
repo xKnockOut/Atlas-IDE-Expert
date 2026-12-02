@@ -175,7 +175,6 @@ Atlas.IDE.Base	Atlas.Core.Projects.Todos	Core/Projects/Atlas.Core.Projects.Todos
 Atlas.IDE.Base	Atlas.Core.Projects.Trends	Core/Projects/Atlas.Core.Projects.Trends.pas	Ordner `Core/Projects`
 Atlas.IDE.Base	Atlas.Core.Projects.UnitRename	Core/Projects/Atlas.Core.Projects.UnitRename.pas	Ordner `Core/Projects`
 Atlas.IDE.Base	Atlas.Core.Projects.VcsQueries	Core/Projects/Atlas.Core.Projects.VcsQueries.pas	Ordner `Core/Projects`
-Atlas.IDE.Base	Atlas.Core.Projects.VcsSettings	Core/Projects/Atlas.Core.Projects.VcsSettings.pas	Ordner `Core/Projects`: vcs.* aus den Einstellungen für das Plugin, ohne IDE testbar (#1967)
 Atlas.IDE.Base	Atlas.Core.Results.CallDiagram	Core/Results/Atlas.Core.Results.CallDiagram.pas	Ordner `Core/Results`
 Atlas.IDE.Base	Atlas.Core.Results.CallDiagramTemplate	Core/Results/Atlas.Core.Results.CallDiagramTemplate.pas	Ordner `Core/Results`
 Atlas.IDE.Base	Atlas.Core.Results.DataFlow	Core/Results/Atlas.Core.Results.DataFlow.pas	Ordner `Core/Results`
@@ -1078,7 +1077,6 @@ Atlas.IDE.Editor	Atlas.Core.Editor.LinkedEditing	Core/Atlas.Core.Editor.LinkedEd
 Atlas.IDE.Editor	Atlas.Core.Editor.LinkedKeys	Core/Atlas.Core.Editor.LinkedKeys.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.LinkedSession	Core/Atlas.Core.Editor.LinkedSession.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.Match	Core/Atlas.Core.Editor.Match.pas	Ordner `Core`
-Atlas.IDE.Editor	Atlas.Core.Editor.Minimap	Core/Atlas.Core.Editor.Minimap.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.MultiCursor	Core/Atlas.Core.Editor.MultiCursor.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.MultiCursorKeys	Core/Atlas.Core.Editor.MultiCursorKeys.pas	Ordner `Core`
 Atlas.IDE.Editor	Atlas.Core.Editor.MultiCursorSession	Core/Atlas.Core.Editor.MultiCursorSession.pas	Ordner `Core`
@@ -1195,9 +1193,6 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.LearnedSuggestions	IDE/Atlas.IDE.Editor.Learne
 Atlas.IDE.Editor	Atlas.IDE.Editor.LineMove	IDE/Atlas.IDE.Editor.LineMove.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditing	IDE/Atlas.IDE.Editor.LinkedEditing.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.LinkedEditingQuery	IDE/Atlas.IDE.Editor.LinkedEditingQuery.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.Minimap	IDE/Atlas.IDE.Editor.Minimap.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MinimapFolds	IDE/Atlas.IDE.Editor.MinimapFolds.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.MinimapNotice	IDE/Atlas.IDE.Editor.MinimapNotice.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.MultiCursor	IDE/Atlas.IDE.Editor.MultiCursor.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.NewLine	IDE/Atlas.IDE.Editor.NewLine.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Composition	Outline/Atlas.IDE.Editor.Outline.Composition.pas	Feature Outline, Composition
@@ -1206,8 +1201,18 @@ Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Frame	Outline/Atlas.IDE.Editor
 Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Service	Outline/Atlas.IDE.Editor.Outline.Hosting.Service.pas	Ordner `IDE/Outline`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Texts	Outline/Atlas.IDE.Editor.Outline.Hosting.Texts.pas	Texte des Gliederungsfensters, #2935
 Atlas.IDE.Editor	Atlas.IDE.Editor.Outline.Hosting.Window	Outline/Atlas.IDE.Editor.Outline.Hosting.Window.pas	Ordner `IDE/Outline`
-Atlas.IDE.Editor	Atlas.IDE.Editor.OverviewMarks	IDE/Atlas.IDE.Editor.OverviewMarks.pas	Ordner `IDE`
-Atlas.IDE.Editor	Atlas.IDE.Editor.OverviewRuler	IDE/Atlas.IDE.Editor.OverviewRuler.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Composition	Overview/Atlas.IDE.Editor.Overview.Composition.pas	Feature Overview, Composition
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Contract	Overview/Atlas.IDE.Editor.Overview.Contract.pas	Feature Overview, Contract
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Marks	Overview/Atlas.IDE.Editor.Overview.Hosting.Marks.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Minimap	Overview/Atlas.IDE.Editor.Overview.Hosting.Minimap.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.MinimapFolds	Overview/Atlas.IDE.Editor.Overview.Hosting.MinimapFolds.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.MinimapLayers	Overview/Atlas.IDE.Editor.Overview.Hosting.MinimapLayers.pas	Ordner `UI`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.MinimapModel	Overview/Atlas.IDE.Editor.Overview.Hosting.MinimapModel.pas	Ordner `Core`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.MinimapNotice	Overview/Atlas.IDE.Editor.Overview.Hosting.MinimapNotice.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.MinimapView	Overview/Atlas.IDE.Editor.Overview.Hosting.MinimapView.pas	Ordner `UI`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Ruler	Overview/Atlas.IDE.Editor.Overview.Hosting.Ruler.pas	Ordner `IDE`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.RulerView	Overview/Atlas.IDE.Editor.Overview.Hosting.RulerView.pas	Ordner `UI`
+Atlas.IDE.Editor	Atlas.IDE.Editor.Overview.Hosting.Texts	Overview/Atlas.IDE.Editor.Overview.Hosting.Texts.pas	Feature Overview, Texte
 Atlas.IDE.Editor	Atlas.IDE.Editor.Pairs	IDE/Atlas.IDE.Editor.Pairs.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.PatternContinuation	IDE/Atlas.IDE.Editor.PatternContinuation.pas	Ordner `IDE`
 Atlas.IDE.Editor	Atlas.IDE.Editor.Reassigned	IDE/Atlas.IDE.Editor.Reassigned.pas	Ordner `IDE`
@@ -1284,9 +1289,6 @@ Atlas.IDE.Editor	Atlas.UI.Completion.PopupTexts	UI/Completion/Atlas.UI.Completio
 Atlas.IDE.Editor	Atlas.UI.Completion.Strings	UI/Completion/Atlas.UI.Completion.Strings.pas	Ordner `UI/Completion`
 Atlas.IDE.Editor	Atlas.UI.Editor.ExpressionType	UI/Atlas.UI.Editor.ExpressionType.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.LearnedSuggestions	UI/Atlas.UI.Editor.LearnedSuggestions.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.UI.Editor.Minimap	UI/Atlas.UI.Editor.Minimap.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.UI.Editor.MinimapLayers	UI/Atlas.UI.Editor.MinimapLayers.pas	Ordner `UI`
-Atlas.IDE.Editor	Atlas.UI.Editor.OverviewRuler	UI/Atlas.UI.Editor.OverviewRuler.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.SmartPaste	UI/Atlas.UI.Editor.SmartPaste.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.Strings	UI/Atlas.UI.Editor.Strings.pas	Ordner `UI`
 Atlas.IDE.Editor	Atlas.UI.Editor.Unwrap	UI/Atlas.UI.Editor.Unwrap.pas	Ordner `UI`
@@ -1437,31 +1439,6 @@ Atlas.IDE.Tests	Atlas.UI.Tests.SeriesMenu	UI/Atlas.UI.Tests.SeriesMenu.pas	Ordne
 Atlas.IDE.Tests	Atlas.UI.Tests.SettingsSection	UI/Atlas.UI.Tests.SettingsSection.pas	Ordner `UI`; Einstellungen des Moduls als Abschnitte (#1456)
 Atlas.IDE.Tests	Atlas.UI.Tests.Slowest	UI/Atlas.UI.Tests.Slowest.pas	Ordner `UI`
 Atlas.IDE.Tests	Atlas.UI.Tests.Strings	UI/Atlas.UI.Tests.Strings.pas	Texte des Moduls (Tests), Sprache von Base, #1455
-Atlas.IDE.VersionControl	Atlas.Core.VersionControl.LineChangesPlan	Core/Atlas.Core.VersionControl.LineChangesPlan.pas	Ordner `Core`
-Atlas.IDE.VersionControl	Atlas.Core.VersionControl.Plan	Core/Atlas.Core.VersionControl.Plan.pas	Ordner `Core`
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.Commands	IDE/Atlas.IDE.VersionControl.Adapters.Commands.pas	Befehle „Branch anlegen …“ und „Arbeitskopien“ (#1905)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.Dialogs	IDE/Atlas.IDE.VersionControl.Adapters.Dialogs.pas	IAtlasVcsDialogs über Branch-Dialog und Arbeitskopien
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.LineChanges	IDE/Atlas.IDE.VersionControl.Adapters.LineChanges.pas	Änderungsmarken für Base und Tracker (`IAtlasLineChanges`, #1905)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.Module	IDE/Atlas.IDE.VersionControl.Adapters.Module.pas	Modulklasse der Versionsverwaltung: IAtlasModule, Einstellungen und Thema übernehmen
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.Service	IDE/Atlas.IDE.VersionControl.Adapters.Service.pas	IAtlasVcsService über TAtlasIdeVcsCore
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Adapters.Settings	IDE/Atlas.IDE.VersionControl.Adapters.Settings.pas	Anbieter und Haken des Abschnitts Versionsverwaltung (#1905)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Branching	IDE/Atlas.IDE.VersionControl.Branching.pas	Ordner `IDE`
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Composition	IDE/Atlas.IDE.VersionControl.Composition.pas	Ordner `IDE`
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.LineChanges	IDE/Atlas.IDE.VersionControl.LineChanges.pas	Änderungsmarken und Zeilenhistorie (#507, #1905)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.LineChangesData	IDE/Atlas.IDE.VersionControl.LineChangesData.pas	Daten der Änderungsmarken (#507, #1905)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.LineChangesPaint	IDE/Atlas.IDE.VersionControl.LineChangesPaint.pas	Zeichnen und Hilfen der Änderungsmarken (#507)
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.Service	IDE/Atlas.IDE.VersionControl.Service.pas	Ordner `IDE`
-Atlas.IDE.VersionControl	Atlas.IDE.VersionControl.WorkingCopies	IDE/Atlas.IDE.VersionControl.WorkingCopies.pas	Ordner `IDE`
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.BranchDialog	UI/Atlas.UI.VersionControl.BranchDialog.pas	Ordner `UI`
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsBranch	UI/Atlas.UI.VersionControl.SettingsBranch.pas	Branches, SVN, Externals, Git (#1288–#1292, #1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsKind	UI/Atlas.UI.VersionControl.SettingsKind.pas	Art und Links (#1285, #1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsPart	UI/Atlas.UI.VersionControl.SettingsPart.pas	Bausteine der Seite Versionsverwaltung (#1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsProject	UI/Atlas.UI.VersionControl.SettingsProject.pas	Zeitlimit und aktuelles Projekt (#1285, #1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsProjects	UI/Atlas.UI.VersionControl.SettingsProjects.pas	Tabellen Projekte und Server (#1286, #1287, #1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsSection	UI/Atlas.UI.VersionControl.SettingsSection.pas	Ordner `UI`
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.SettingsTools	UI/Atlas.UI.VersionControl.SettingsTools.pas	Programme git und svn (#1285, #1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.Strings	UI/Atlas.UI.VersionControl.Strings.pas	Texte des Moduls Versionsverwaltung (#1905)
-Atlas.IDE.VersionControl	Atlas.UI.VersionControl.WorkingCopies	UI/Atlas.UI.VersionControl.WorkingCopies.pas	Ordner `UI`
 Atlas.IDE.Welcome	Atlas.Core.Welcome.AccountName	Core/Atlas.Core.Welcome.AccountName.pas	Ordner `Core`
 Atlas.IDE.Welcome	Atlas.Core.Welcome.Backup	Core/Atlas.Core.Welcome.Backup.pas	Ordner `Core`
 Atlas.IDE.Welcome	Atlas.Core.Welcome.Continue	Core/Atlas.Core.Welcome.Continue.pas	Ordner `Core`

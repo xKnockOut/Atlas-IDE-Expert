@@ -32,7 +32,7 @@
 
 // Modul Versionsverwaltung (#1891): Git und SVN über die Kommandozeile, Dienst der IDE,
 // Dialoge „Branch anlegen“ und „Arbeitskopien“. Meldet sich in der Unit-Initialisierung von
-// Atlas.IDE.VersionControl.Composition über die Registry von Atlas.IDE.Base an und setzt dort den Zugang
+// Atlas.IDE.VersionControl.Shell.Composition über die Registry von Atlas.IDE.Base an und setzt dort den Zugang
 // TAtlasIdeVcs (Vertrag Atlas.IDE.Base.Foundation.VersionControl). Requiret nur das Kern-Package (Regel 9).
 
 requires
@@ -43,30 +43,41 @@ requires
   Atlas.IDE.Base;
 
 contains
-  Atlas.Core.VersionControl.Plan in 'Source\Core\Atlas.Core.VersionControl.Plan.pas',
-  Atlas.Core.VersionControl.LineChangesPlan in 'Source\Core\Atlas.Core.VersionControl.LineChangesPlan.pas',
-  Atlas.IDE.VersionControl.Service in 'Source\IDE\Atlas.IDE.VersionControl.Service.pas',
-  Atlas.UI.VersionControl.Strings in 'Source\UI\Atlas.UI.VersionControl.Strings.pas',
-  Atlas.UI.VersionControl.BranchDialog in 'Source\UI\Atlas.UI.VersionControl.BranchDialog.pas',
-  Atlas.UI.VersionControl.WorkingCopies in 'Source\UI\Atlas.UI.VersionControl.WorkingCopies.pas',
-  Atlas.IDE.VersionControl.Branching in 'Source\IDE\Atlas.IDE.VersionControl.Branching.pas',
-  Atlas.IDE.VersionControl.WorkingCopies in 'Source\IDE\Atlas.IDE.VersionControl.WorkingCopies.pas',
-  Atlas.UI.VersionControl.SettingsPart in 'Source\UI\Atlas.UI.VersionControl.SettingsPart.pas',
-  Atlas.UI.VersionControl.SettingsKind in 'Source\UI\Atlas.UI.VersionControl.SettingsKind.pas',
-  Atlas.UI.VersionControl.SettingsTools in 'Source\UI\Atlas.UI.VersionControl.SettingsTools.pas',
-  Atlas.UI.VersionControl.SettingsProject in 'Source\UI\Atlas.UI.VersionControl.SettingsProject.pas',
-  Atlas.UI.VersionControl.SettingsProjects in 'Source\UI\Atlas.UI.VersionControl.SettingsProjects.pas',
-  Atlas.UI.VersionControl.SettingsBranch in 'Source\UI\Atlas.UI.VersionControl.SettingsBranch.pas',
-  Atlas.UI.VersionControl.SettingsSection in 'Source\UI\Atlas.UI.VersionControl.SettingsSection.pas',
-  Atlas.IDE.VersionControl.Adapters.Settings in 'Source\IDE\Atlas.IDE.VersionControl.Adapters.Settings.pas',
-  Atlas.IDE.VersionControl.LineChangesData in 'Source\IDE\Atlas.IDE.VersionControl.LineChangesData.pas',
-  Atlas.IDE.VersionControl.LineChangesPaint in 'Source\IDE\Atlas.IDE.VersionControl.LineChangesPaint.pas',
-  Atlas.IDE.VersionControl.LineChanges in 'Source\IDE\Atlas.IDE.VersionControl.LineChanges.pas',
-  Atlas.IDE.VersionControl.Adapters.LineChanges in 'Source\IDE\Atlas.IDE.VersionControl.Adapters.LineChanges.pas',
-  Atlas.IDE.VersionControl.Adapters.Commands in 'Source\IDE\Atlas.IDE.VersionControl.Adapters.Commands.pas',
-  Atlas.IDE.VersionControl.Adapters.Module in 'Source\IDE\Atlas.IDE.VersionControl.Adapters.Module.pas',
-  Atlas.IDE.VersionControl.Adapters.Service in 'Source\IDE\Atlas.IDE.VersionControl.Adapters.Service.pas',
-  Atlas.IDE.VersionControl.Adapters.Dialogs in 'Source\IDE\Atlas.IDE.VersionControl.Adapters.Dialogs.pas',
-  Atlas.IDE.VersionControl.Composition in 'Source\IDE\Atlas.IDE.VersionControl.Composition.pas';
+  Atlas.IDE.VersionControl.Repository.Plan in 'Source\Repository\Atlas.IDE.VersionControl.Repository.Plan.pas',
+  Atlas.IDE.VersionControl.Repository.Texts in 'Source\Repository\Atlas.IDE.VersionControl.Repository.Texts.pas',
+  Atlas.IDE.VersionControl.LineChanges.Contract in 'Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.pas',
+  Atlas.IDE.VersionControl.LineChanges.Plan in 'Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Plan.pas',
+  Atlas.IDE.VersionControl.LineChanges.Providers.Plan in 'Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Providers.Plan.pas',
+  Atlas.IDE.VersionControl.Repository.Service in 'Source\Repository\Atlas.IDE.VersionControl.Repository.Service.pas',
+  Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch in 'Source\Repository\Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch.pas',
+  Atlas.IDE.VersionControl.Shell.Texts in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Texts.pas',
+  Atlas.IDE.VersionControl.Branching.Contract in 'Source\Branching\Atlas.IDE.VersionControl.Branching.Contract.pas',
+  Atlas.IDE.VersionControl.Branching.Plan in 'Source\Branching\Atlas.IDE.VersionControl.Branching.Plan.pas',
+  Atlas.IDE.VersionControl.Branching.Providers.Plan in 'Source\Branching\Atlas.IDE.VersionControl.Branching.Providers.Plan.pas',
+  Atlas.IDE.VersionControl.Branching.Hosting.Texts in 'Source\Branching\Atlas.IDE.VersionControl.Branching.Hosting.Texts.pas',
+  Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts in 'Source\WorkingCopies\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.pas',
+  Atlas.IDE.VersionControl.Branching.Hosting.Dialog in 'Source\Branching\Atlas.IDE.VersionControl.Branching.Hosting.Dialog.pas',
+  Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog in 'Source\WorkingCopies\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.pas',
+  Atlas.IDE.VersionControl.Branching.Hosting.Flow in 'Source\Branching\Atlas.IDE.VersionControl.Branching.Hosting.Flow.pas',
+  Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow in 'Source\WorkingCopies\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow.pas',
+  Atlas.IDE.VersionControl.Shell.SettingsPart in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsPart.pas',
+  Atlas.IDE.VersionControl.Shell.SettingsKind in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsKind.pas',
+  Atlas.IDE.VersionControl.Shell.SettingsTools in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsTools.pas',
+  Atlas.IDE.VersionControl.Shell.SettingsProject in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsProject.pas',
+  Atlas.IDE.VersionControl.Shell.SettingsProjects in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsProjects.pas',
+  Atlas.IDE.VersionControl.Shell.SettingsBranch in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsBranch.pas',
+  Atlas.IDE.VersionControl.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas',
+  Atlas.IDE.VersionControl.Shell.FeatureServices in 'Source\Shell\Atlas.IDE.VersionControl.Shell.FeatureServices.pas',
+  Atlas.IDE.VersionControl.Shell.SettingsHooks in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsHooks.pas',
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Texts in 'Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.pas',
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Data in 'Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Hosting.Data.pas',
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Paint in 'Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Hosting.Paint.pas',
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Markers in 'Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Hosting.Markers.pas',
+  Atlas.IDE.VersionControl.Shell.LineChanges in 'Source\Shell\Atlas.IDE.VersionControl.Shell.LineChanges.pas',
+  Atlas.IDE.VersionControl.Shell.Commands in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Commands.pas',
+  Atlas.IDE.VersionControl.Adapters.Module in 'Source\Adapters\Atlas.IDE.VersionControl.Adapters.Module.pas',
+  Atlas.IDE.VersionControl.Shell.Service in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Service.pas',
+  Atlas.IDE.VersionControl.Shell.Dialogs in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Dialogs.pas',
+  Atlas.IDE.VersionControl.Shell.Composition in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Composition.pas';
 
 end.

@@ -89,7 +89,6 @@
         "Atlas.IDE.Editor",
         "Atlas.IDE.Search",
         "Atlas.IDE.Tests",
-        "Atlas.IDE.VersionControl",
         "Atlas.IDE.Welcome"
       ],
       "frameworks": [
@@ -117,9 +116,7 @@
         "Atlas.IDE.CodeInsight.Composition.ProblemsAdapters -> Atlas.IDE.Problems.Adapters.*",
         "Atlas.IDE.Assistants.Composition.HostAdapters -> Atlas.Core.*.Providers.*",
         "Atlas.IDE.BuildTools.Composition -> Atlas.Core.*.Providers.*",
-        "Atlas.IDE.Tests.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner",
-        "Atlas.IDE.VersionControl.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner",
-        "Atlas.IDE.VersionControl.Composition -> Atlas.VersionControl.Repository.Composition"
+        "Atlas.IDE.Tests.Composition -> Atlas.VersionControl.Repository.Providers.ProcessRunner"
       ]
     },
     "architecture-contract-content": {
@@ -198,7 +195,6 @@
         "Atlas.IDE.Editor",
         "Atlas.IDE.Search",
         "Atlas.IDE.Tests",
-        "Atlas.IDE.VersionControl",
         "Atlas.IDE.Welcome"
       ],
       "frameworks": [
