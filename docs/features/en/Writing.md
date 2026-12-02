@@ -132,6 +132,7 @@ Code completion in its own popup:
 - **Multiple cursors** *(experimental)*
 - **Linked editing of identifiers** *(experimental)*
 - **Paste with uses completion** *(experimental)*
+- **Mouse wheel and undo** (#3412, page *Editor*, node *Mouse wheel and undo*): Shift+mouse wheel scrolls horizontally, as many characters per notch as set in Windows (`editor.shiftWheelHScroll`, on); turning the wheel while you drag a selection with the left mouse button scrolls and extends the selection, also as a column block (`editor.selectWhileWheel`, on); Ctrl+Z skips the caret-only steps in the IDE's undo buffer and undoes the last text change right away, Shift+Ctrl+Z redoes likewise (`editor.undoSingleStep`, off). Ctrl+mouse wheel, Alt+mouse wheel and the tilt wheel stay with the IDE.
 
 ## Formatting
 
