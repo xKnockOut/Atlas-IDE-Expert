@@ -25,6 +25,11 @@ type
     [Test]
     procedure ItemsShowProjectAndSession;
     [Test]
+    procedure CheckedFromItems;
+    [Test]
+    [Category('Benchmark')]
+    procedure ItemsReadSettingsOnce;
+    [Test]
     procedure ToggleTargets;
     /// <summary>x-feature nennt eine Sicherung aus TAtlasFeature, sonst findet der Vorschlag nach einem Absturz
     /// (#722) den Schalter nie.</summary>
@@ -43,6 +48,8 @@ uses
   System.JSON,
   System.Generics.Collections,
   System.TypInfo,
+  System.Math,
+  System.Diagnostics,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Settings.SchemaData,
@@ -374,6 +381,56 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+procedure TAtlasQuickTogglesTests.CheckedFromItems;
+var
+  mToggles: TArray<TAtlasQuickToggle>;
+  mItems: TArray<TAtlasQuickToggleItem>;
+  mStored: TAtlasPluginSettings;
+begin
+  mToggles := TAtlasQuickToggles.Build(cCatalog, cProject);
+  mStored := TAtlasPluginSettings.Defaults;
+  mStored.HoverTooltip := False;
+  mItems := TAtlasQuickToggles.Items(mToggles, mStored, Default(TAtlasToggleSession), nil);
+  Assert.IsTrue(TAtlasQuickToggles.Checked(mItems, 'pairCOLORS'));
+  Assert.IsFalse(TAtlasQuickToggles.Checked(mItems, 'HoverTooltip'));
+  Assert.IsFalse(TAtlasQuickToggles.Checked(mItems, 'GibtEsNicht'));
+  mToggles := nil;
+  mItems := nil;
+end;
+
+procedure TAtlasQuickTogglesTests.ItemsReadSettingsOnce;
+const
+  cRounds = 5;
+  cFactor = 10;
+  cFloorMs = 20;
+  cMinToggles = 20;
+var
+  mToggles: TArray<TAtlasQuickToggle>;
+  mStored: TAtlasPluginSettings;
+  mWatch: TStopwatch;
+  mIndex: Integer;
+  mOneMs, mAllMs: Double;
+begin
+  // Menü Atlas und Palette fragen alle Schalter: Die Einstellungen werden je Aufruf einmal gelesen, nicht je
+  // Schalter (sonst bei rund 100 Schaltern über eine Sekunde, Hänger-Bericht).
+  mToggles := TAtlasQuickToggles.Build(TAtlasQuickToggles.PluginCatalog, AtlasSchemaJson);
+  Assert.IsTrue(Length(mToggles) >= cMinToggles, 'genug Schalter für die Messung');
+  mStored := TAtlasPluginSettings.Defaults;
+  TAtlasQuickToggles.Items(Copy(mToggles, 0, 1), mStored, Default(TAtlasToggleSession), nil);
+  mWatch := TStopwatch.StartNew;
+  for mIndex := 1 to cRounds do
+  begin
+    TAtlasQuickToggles.Items(Copy(mToggles, 0, 1), mStored, Default(TAtlasToggleSession), nil);
+  end;
+  mOneMs := mWatch.Elapsed.TotalMilliseconds / cRounds;
+  mWatch := TStopwatch.StartNew;
+  TAtlasQuickToggles.Items(mToggles, mStored, Default(TAtlasToggleSession), nil);
+  mAllMs := mWatch.Elapsed.TotalMilliseconds;
+  Assert.IsTrue(mAllMs < Max(cFactor * mOneMs, cFloorMs),
+    Format('%d Schalter %.1f ms, einer %.1f ms', [Length(mToggles), mAllMs, mOneMs]));
+  mToggles := nil;
 end;
 
 procedure TAtlasQuickTogglesTests.ToggleTargets;

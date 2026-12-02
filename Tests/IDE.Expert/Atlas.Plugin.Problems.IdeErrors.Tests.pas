@@ -17,6 +17,8 @@ type
     [Test]
     procedure ConvertsIdeValuesToZeroBasedProblems;
     [Test]
+    procedure SlowRequestPausesForTheSession;
+    [Test]
     procedure SeverityFollowsLspAndUnknownIsError;
     [Test]
     procedure MatchesNeedSameLineOverlapAndKind;
@@ -107,6 +109,21 @@ begin
 end;
 
 { TAtlasIdeErrorsTests }
+
+procedure TAtlasIdeErrorsTests.SlowRequestPausesForTheSession;
+var
+  mPause: TAtlasIdeErrorPause;
+begin
+  // Der Abruf lässt die IDE im Hauptthread kompilieren (Hänger-Bericht: 29 s): einmal zu lang, dann Ruhe.
+  mPause := Default(TAtlasIdeErrorPause);
+  Assert.IsFalse(mPause.Paused);
+  Assert.IsFalse(mPause.Took(TAtlasIdeErrorPause.cLimitMs), 'genau an der Grenze noch erlaubt');
+  Assert.IsFalse(mPause.Paused);
+  Assert.IsTrue(mPause.Took(TAtlasIdeErrorPause.cLimitMs + 1), 'löst die Pause aus');
+  Assert.IsTrue(mPause.Paused);
+  Assert.IsFalse(mPause.Took(30000), 'nur einmal melden');
+  Assert.IsTrue(mPause.Paused);
+end;
 
 procedure TAtlasIdeErrorsTests.ConvertsIdeValuesToZeroBasedProblems;
 var

@@ -23,6 +23,8 @@ type
     [Test]
     procedure MissingBody;
     [Test]
+    procedure BodiesLikeFindBody;
+    [Test]
     procedure MemberNames;
     [Test]
     procedure MethodHeaders;
@@ -90,6 +92,22 @@ begin
   Assert.IsTrue(TAtlasFormUnit.Create(cUnit).FindBody('TfrmKunden', 'FormShow', mFirst, mLast));
   Assert.AreEqual(19, mFirst);
   Assert.AreEqual(21, mLast, 'endet vor „end.“');
+end;
+
+procedure TAtlasFormUnitTests.BodiesLikeFindBody;
+var
+  mBodies: TArray<TAtlasFormBody>;
+begin
+  mBodies := TAtlasFormUnit.Create(cUnit).Bodies('TfrmKunden');
+  Assert.AreEqual(2, Integer(Length(mBodies)));
+  Assert.AreEqual('edtNameChange', mBodies[0].Name);
+  Assert.AreEqual(13, mBodies[0].First);
+  Assert.AreEqual(16, mBodies[0].Last, 'Leerzeilen danach gehören nicht dazu');
+  Assert.AreEqual('FormShow', mBodies[1].Name);
+  Assert.AreEqual(19, mBodies[1].First);
+  Assert.AreEqual(21, mBodies[1].Last, 'endet vor „end.“');
+  Assert.AreEqual(0, Integer(Length(TAtlasFormUnit.Create(cUnit).Bodies('TfrmAndere'))));
+  mBodies := nil;
 end;
 
 procedure TAtlasFormUnitTests.MissingBody;

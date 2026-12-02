@@ -96,7 +96,7 @@ var
   mSource, mFixed: string;
   mFound: TArray<TRuleFinding>;
 begin
-  // Fundstelle aus Atlas.Core.Tests.Mutants.Tests: NativeInt - Integer bleibt NativeInt (E2532).
+  // Fundstelle aus Atlas.IDE.Tests.Testing.Mutants.Tests: NativeInt - Integer bleibt NativeInt (E2532).
   mSource := TestUnit('  mZeilen, mNeu: TArray<string>;'#10,
     '  Assert.AreEqual(Length(mZeilen) - 1, Integer(Length(mNeu)));'#10 +
     '  Assert.AreEqual(Length(mZeilen) + 1, Integer(Length(mNeu)));'#10 +
