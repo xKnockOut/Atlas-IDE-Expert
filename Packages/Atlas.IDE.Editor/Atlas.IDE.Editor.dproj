@@ -1,4 +1,4 @@
-﻿﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{6C9252BF-801E-4E0D-97FB-1F65B9F0F0D8}</ProjectGuid>
         <MainSource>Atlas.IDE.Editor.dpk</MainSource>
