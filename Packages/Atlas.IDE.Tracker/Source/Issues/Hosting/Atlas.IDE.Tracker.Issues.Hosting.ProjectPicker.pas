@@ -58,7 +58,6 @@ implementation
 uses
   System.Types,
   Vcl.Graphics,
-  Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Controls.Menus,
@@ -157,8 +156,8 @@ begin
   end;
   if FView.AllProjects and (Length(FView.ProjectChoices) > 1) then
   begin
-    AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesProjectAll), TAtlasTrackerProjects.cAllKey,
-      FView.ProjectKey = TAtlasTrackerProjects.cAllKey);
+    AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesProjectAll), cAllTrackerProjects,
+      FView.ProjectKey = cAllTrackerProjects);
   end;
   mItem := TMenuItem.Create(FMenu);
   mItem.Caption := cMenuLine;
@@ -185,12 +184,12 @@ var
   mIndex: Integer;
 begin
   mName := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesProjectAuto);
-  mIndex := TAtlasTrackerProjects.IndexOfChoice(AView.ProjectChoices, AView.ProjectKey);
+  mIndex := TAtlasTrackerChoice.IndexOf(AView.ProjectChoices, AView.ProjectKey);
   if mIndex >= 0 then
   begin
     mName := AView.ProjectChoices[mIndex].Caption;
   end
-  else if AView.ProjectKey = TAtlasTrackerProjects.cAllKey then
+  else if AView.ProjectKey = cAllTrackerProjects then
   begin
     mName := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesProjectAll);
   end;

@@ -27,8 +27,6 @@ type
     [Test]
     procedure TrackersAndFields;
     [Test]
-    procedure ResultTextPerOutcome;
-    [Test]
     procedure TemplateWithFormFields;
     [Test]
     procedure RequiredFieldsBlockSending;
@@ -46,9 +44,11 @@ uses
   System.SysUtils,
   System.UITypes,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.NewIssue,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.IssueForms,
-  Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.NewIssuePlan,
+  Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
   Atlas.Tests.SourceText;
@@ -66,6 +66,7 @@ begin
   Result.Code := '// TODO Speicherleck beim Schließen';
   Result.IncludeCode := AIncludeCode;
   Result.CanStart := False;
+  Result.Rules := TAtlasNewIssueRules.Create;
 end;
 
 /// <summary>GitHub-Tracker gewählt, Fakten und Zuordnung wie im Plugin; AOnSend zählt bzw. merkt.</summary>
@@ -170,7 +171,7 @@ begin
     mDone(mResult);
     Assert.IsFalse(mDialog.Sending);
     Assert.AreEqual(Integer(mrNone), Integer(mDialog.ModalResult), 'offen');
-    Assert.AreEqual(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueRejected, [403]),
+    Assert.AreEqual(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.Rejected, [403]),
       mDialog.Parts.StatusLabel.Caption);
     Assert.IsTrue(mDialog.Parts.Buttons.CreateButton.Enabled, 'erneut versuchen');
     // Erfolg: schließt mit OK und merkt das Ergebnis.
@@ -234,6 +235,7 @@ begin
   // Ohne Tracker: Hinweis, kein Anlegen.
   mSetup := TAtlasNewIssueSetup.Empty;
   mSetup.Title := 'x';
+  mSetup.Rules := TAtlasNewIssueRules.Create;
   mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil,
     procedure(const ATarget: TAtlasTrackerTarget; const ADraft: TAtlasNewIssueDraft;
       const ADone: TAtlasNewIssueSendDone)
@@ -247,25 +249,6 @@ begin
     mDialog.Free;
   end;
   mFields := TAtlasNewIssueFields.Empty;
-end;
-
-procedure TAtlasNewIssueDialogTests.ResultTextPerOutcome;
-var
-  mResult: TAtlasNewIssueResult;
-begin
-  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.NoToken);
-  Assert.AreEqual(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueNoToken, ['https://yt.local']),
-    TAtlasNewIssueDialog.ResultText(mResult, 'ATL', 'https://yt.local'));
-  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.ProjectUnknown);
-  Assert.AreEqual(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueProjectUnknown, ['ATL']),
-    TAtlasNewIssueDialog.ResultText(mResult, 'ATL', ''));
-  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Invalid);
-  mResult.TrackerMessage := 'Validation Failed';
-  Assert.AreEqual(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueInvalid, ['Validation Failed']),
-    TAtlasNewIssueDialog.ResultText(mResult, '', ''));
-  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Unreachable);
-  Assert.AreEqual(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueUnreachable),
-    TAtlasNewIssueDialog.ResultText(mResult, '', ''));
 end;
 
 procedure TAtlasNewIssueDialogTests.TemplateWithFormFields;
@@ -341,7 +324,9 @@ var
   mFields: TAtlasNewIssueFields;
   mField: TAtlasGitHubIssueField;
   mDraft: TAtlasNewIssueDraft;
+  mRules: IAtlasNewIssueRules;
 begin
+  mRules := TAtlasNewIssueRules.Create;
   mFields := GitHubFields;
   mFields.Types := TArray<string>.Create('bug', 'docs');
   mFields.GitHub.IssueTypes := TArray<string>.Create('Bug', 'Task');
@@ -362,7 +347,7 @@ begin
     mDialog.Parts.MilestoneBox.Choice := 2;
     Assert.AreEqual(1, Integer(Length(mDialog.Parts.FieldRows.Edits)));
     mDialog.Parts.FieldRows.Edits[0].Text := 'viel';
-    Assert.AreEqual('Aufwand', mDialog.Parts.FieldRows.InvalidField);
+    Assert.AreEqual('Aufwand', mDialog.Parts.FieldRows.InvalidField(mRules));
     mDialog.Parts.FieldRows.Edits[0].Text := '3';
     mDraft := mDialog.Draft;
     Assert.AreEqual('Bug', mDraft.GitHub.IssueType);

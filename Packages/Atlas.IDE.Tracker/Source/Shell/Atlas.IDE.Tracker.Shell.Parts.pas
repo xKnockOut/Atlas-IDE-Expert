@@ -71,7 +71,7 @@ uses
   Atlas.IDE.Tracker.Adapters.IssueWork,
   Atlas.IDE.Tracker.Adapters.KnownErrors,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue,
+  Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.IdeTestResults,
   Atlas.IDE.Tracker.Issues.Hosting.WelcomeLink,
   Atlas.Plugin.Localization.Strings,
@@ -90,6 +90,10 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
   Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
+  Atlas.IDE.Tracker.Shell.IssueServices,
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.IDE.Base.Core.MouseHistory,
   Atlas.IDE.Tracker.Issues.Hosting.IssueWindow,
@@ -345,7 +349,8 @@ begin
   GIssueWork := TAtlasTrackerIssueWork.Create(GIssues.Context, GIssues.Services);
   GTiles := GTiles + [GIssueWork.ProvideIn(GScope)];
   // Bekannte Fehler beim Exception-Halt (#2460) für den Debugger.
-  GKnownErrors := TAtlasTrackerKnownErrors.Create(GIssues.Context, GIssues.Services);
+  GKnownErrors := TAtlasTrackerKnownErrors.Create(GIssues.Context, GIssues.Services,
+    TAtlasNewIssueEntry.Create);
   GKnownErrorsRef := GKnownErrors as IInterface;
   GTiles := GTiles + [GKnownErrors.ProvideIn(GScope)];
   // „Prüfen“ (#2126): Ende der betroffenen Tests.
@@ -729,6 +734,7 @@ begin
     begin
       Result := ProjectVersion;
     end;
+  TAtlasTrackerIssueServices.AddTo(Result);
 end;
 
 /// <summary>Fenster des Trackers für die Steuerung (Hosting).</summary>
@@ -746,6 +752,9 @@ begin
   Result.Workflow := TAtlasWorkflowDialogs.Create(mCommentRules);
   Result.Links := TAtlasLinkDialogs.Create;
   Result.Attach := TAtlasAttachDialogs.Create;
+  Result.Review := TAtlasReviewDialogs.Create(mCommentRules);
+  Result.NewIssue := TAtlasNewIssueDialogs.Create;
+  Result.NewIssueEditor := TAtlasNewIssueEditor.Create;
   Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);
   Result.Services := Services;
   Result.Notice := TAtlasNoticeView.Create;

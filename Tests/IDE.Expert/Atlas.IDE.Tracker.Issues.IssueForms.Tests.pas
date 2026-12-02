@@ -10,7 +10,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Tracker.Issues.IssueForms;
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms;
 
 type
   [TestFixture]
@@ -73,6 +73,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.IssueForms,
   System.SysUtils,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Product.Version,
@@ -318,11 +319,11 @@ procedure TAtlasIssueFormsTests.FactsNameDelphiAndIde;
 var
   mFacts: TAtlasIssueFormFacts;
 begin
-  mFacts := TAtlasIssueFormFacts.Create(37.0, 64);
+  mFacts := TAtlasIssueForms.FactsOf(37.0, 64);
   Assert.AreEqual(string(TAtlasPluginVersion.cVersion), mFacts.Version);
   Assert.AreEqual('Delphi 13 (64-Bit-IDE)', mFacts.Ide);
   Assert.AreEqual('', mFacts.Code);
-  Assert.AreEqual('Delphi 12 (32-Bit-IDE)', TAtlasIssueFormFacts.Create(36.0, 32).Ide);
+  Assert.AreEqual('Delphi 12 (32-Bit-IDE)', TAtlasIssueForms.FactsOf(36.0, 32).Ide);
 end;
 
 procedure TAtlasIssueFormsTests.PrefillUsesMappingAndFacts;

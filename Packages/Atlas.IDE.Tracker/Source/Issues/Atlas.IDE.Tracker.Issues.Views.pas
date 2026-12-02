@@ -14,6 +14,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Review,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Contract.Services,
   Atlas.IDE.Tracker.Issues.Contract.Notice;
@@ -36,6 +38,12 @@ type
     Links: IAtlasLinkDialogs;
     /// <summary>Dialog „An Issue anhängen …“ und Zwischenablage; nil = still (Abbrechen, nichts kopiert).</summary>
     Attach: IAtlasAttachDialogs;
+    /// <summary>Dialog „Prüfen“ (#2126); nil = still (kein Dialog).</summary>
+    Review: IAtlasReviewDialogs;
+    /// <summary>Dialog „Issue anlegen“ (#1268); nil = still (abgebrochen).</summary>
+    NewIssue: IAtlasNewIssueDialogs;
+    /// <summary>Editor für „Issue anlegen“; nil = still (kein Editor, nichts geschrieben).</summary>
+    NewIssueEditor: IAtlasNewIssueEditor;
     /// <summary>Fenster „Atlas-Issue“; nil = still (kein Fenster, kein Inhalt).</summary>
     Issue: IAtlasIssueWindow;
     /// <summary>Dienste von Base (KI, Projektgruppe, …); leere Felder ohne.</summary>
@@ -71,6 +79,12 @@ type
     class function Links: IAtlasLinkDialogs; static;
     /// <summary>Dialog „An Issue anhängen …“; ohne Fenster die stille Fassung (nie nil).</summary>
     class function Attach: IAtlasAttachDialogs; static;
+    /// <summary>Dialog „Prüfen“; ohne Fenster die stille Fassung (nie nil, Open liefert nil).</summary>
+    class function Review: IAtlasReviewDialogs; static;
+    /// <summary>Dialog „Issue anlegen“; ohne Fenster die stille Fassung (nie nil).</summary>
+    class function NewIssue: IAtlasNewIssueDialogs; static;
+    /// <summary>Editor für „Issue anlegen“; ohne IDE die stille Fassung (nie nil).</summary>
+    class function NewIssueEditor: IAtlasNewIssueEditor; static;
     /// <summary>Fenster „Atlas-Issue“; ohne IDE die stille Fassung (nie nil).</summary>
     class function Issue: IAtlasIssueWindow; static;
     /// <summary>Inhalt des Fensters „Atlas-Issue“, falls es existiert; nil ohne Fenster.</summary>
@@ -156,6 +170,27 @@ type
     function CopyImages(const AImages: TAtlasAttachFiles; AGap: Integer): Integer;
   end;
 
+  /// <summary>Ohne Fenster: kein Dialog „Prüfen“.</summary>
+  TSilentReview = class(TInterfacedObject, IAtlasReviewDialogs)
+  public
+    function Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
+  end;
+
+  /// <summary>Ohne Fenster: „Issue anlegen“ abgebrochen.</summary>
+  TSilentNewIssue = class(TInterfacedObject, IAtlasNewIssueDialogs)
+  public
+    function Execute(const ASetup: TAtlasNewIssueSetup; const AOnLoad: TAtlasNewIssueLoadEvent;
+      const AOnSend: TAtlasNewIssueSendEvent; out AResult: TAtlasNewIssueResult; out AStartNow: Boolean): Boolean;
+  end;
+
+  /// <summary>Ohne IDE: kein Editor, nichts geschrieben.</summary>
+  TSilentNewIssueEditor = class(TInterfacedObject, IAtlasNewIssueEditor)
+  public
+    function Capture(out APlace: TAtlasNewIssuePlace; out AContext: TAtlasNewIssueContext): Boolean;
+    function LineAt(const APlace: TAtlasNewIssuePlace; out ALine: string): Boolean;
+    function WriteLine(const APlace: TAtlasNewIssuePlace; const ANew: string): Boolean;
+  end;
+
   /// <summary>Ohne IDE: kein Fenster, kein Inhalt.</summary>
   TSilentIssueWindow = class(TInterfacedObject, IAtlasIssueWindow)
   public
@@ -164,6 +199,13 @@ type
     function Show: IAtlasIssueView;
     function Existing: IAtlasIssueView;
   end;
+
+{ TSilentReview }
+
+function TSilentReview.Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
+begin
+  Result := nil;
+end;
 
 { TSilentIssueWindow }
 
@@ -185,6 +227,36 @@ end;
 function TSilentIssueWindow.Existing: IAtlasIssueView;
 begin
   Result := nil;
+end;
+
+{ TSilentNewIssue }
+
+function TSilentNewIssue.Execute(const ASetup: TAtlasNewIssueSetup; const AOnLoad: TAtlasNewIssueLoadEvent;
+  const AOnSend: TAtlasNewIssueSendEvent; out AResult: TAtlasNewIssueResult; out AStartNow: Boolean): Boolean;
+begin
+  AResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.NotConfigured);
+  AStartNow := False;
+  Result := False;
+end;
+
+{ TSilentNewIssueEditor }
+
+function TSilentNewIssueEditor.Capture(out APlace: TAtlasNewIssuePlace; out AContext: TAtlasNewIssueContext): Boolean;
+begin
+  APlace := TAtlasNewIssuePlace.None;
+  AContext := TAtlasNewIssueContext.Empty;
+  Result := False;
+end;
+
+function TSilentNewIssueEditor.LineAt(const APlace: TAtlasNewIssuePlace; out ALine: string): Boolean;
+begin
+  ALine := '';
+  Result := False;
+end;
+
+function TSilentNewIssueEditor.WriteLine(const APlace: TAtlasNewIssuePlace; const ANew: string): Boolean;
+begin
+  Result := False;
 end;
 
 { TSilentAttach }
@@ -433,6 +505,33 @@ begin
   if Result = nil then
   begin
     Result := TSilentAttach.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.Review: IAtlasReviewDialogs;
+begin
+  Result := FWindows.Review;
+  if Result = nil then
+  begin
+    Result := TSilentReview.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.NewIssue: IAtlasNewIssueDialogs;
+begin
+  Result := FWindows.NewIssue;
+  if Result = nil then
+  begin
+    Result := TSilentNewIssue.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.NewIssueEditor: IAtlasNewIssueEditor;
+begin
+  Result := FWindows.NewIssueEditor;
+  if Result = nil then
+  begin
+    Result := TSilentNewIssueEditor.Create;
   end;
 end;
 

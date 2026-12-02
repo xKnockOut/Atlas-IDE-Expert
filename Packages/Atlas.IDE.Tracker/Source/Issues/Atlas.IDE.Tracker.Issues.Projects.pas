@@ -102,7 +102,7 @@ type
   TAtlasTrackerProjects = class
   public const
     /// <summary>issues.welcomeProject für „Alle Tracker-Projekte“ (#1928).</summary>
-    cAllKey = '*';
+    cAllKey = cAllTrackerProjects;
   public
     /// <summary>Persönliche Zeilen aus dem JSON-Text der Liste; Zeilen ohne „Gilt für“ oder Verbindung entfallen,
     /// ebenso eine zweite Zeile für denselben Pfad (der Server meldet sie in settings.json).</summary>
@@ -577,21 +577,8 @@ end;
 
 class function TAtlasTrackerProjects.IndexOfChoice(const AChoices: TArray<TAtlasTrackerChoice>;
   const AKey: string): Integer;
-var
-  mIndex: Integer;
 begin
-  Result := -1;
-  if Trim(AKey) = '' then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to High(AChoices) do
-  begin
-    if SameText(AChoices[mIndex].Key, Trim(AKey)) then
-    begin
-      Exit(mIndex);
-    end;
-  end;
+  Result := TAtlasTrackerChoice.IndexOf(AChoices, AKey);
 end;
 
 { TAtlasTrackerProjectPick }

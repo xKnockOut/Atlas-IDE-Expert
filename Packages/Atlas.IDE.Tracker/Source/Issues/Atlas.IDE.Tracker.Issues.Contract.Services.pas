@@ -8,8 +8,10 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.AiText,
+  Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.Tracker.Issues.Contract.Development;
+  Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms;
 
 type
   TAtlasTrackerServices = record
@@ -26,6 +28,18 @@ type
     /// <summary>Version des aktiven Projekts in der aktiven Konfiguration und Plattform (#1278, Platzhalter
     /// {version}); '' ohne Projekt oder Versionsinformationen. Hauptthread.</summary>
     ProjectVersion: TFunc<string>;
+    /// <summary>Builds des Moduls Build-Pipeline für „Prüfen“ (#2126); die Funktion liefert nil, solange es fehlt
+    /// oder nicht läuft.</summary>
+    BuildRequests: TFunc<IAtlasBuildRequests>;
+    /// <summary>Gibt es den Befehl in der Palette (etwa vom Modul Tests)?</summary>
+    HasCommand: TFunc<string, Boolean>;
+    /// <summary>Befehl der Palette ausführen.</summary>
+    ExecuteCommand: TProc<string>;
+    /// <summary>Aktives Projekt der IDE; '' ohne.</summary>
+    ActiveProjectFile: TFunc<string>;
+    /// <summary>tracker.templateFields aus der .atlas des Projekts (#2137) als Feld-Id → Platzhalter; leer ohne.
+    /// </summary>
+    TeamTemplateFields: TFunc<string, TAtlasIssueFormMappings>;
   end;
 
 implementation

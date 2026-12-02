@@ -2,19 +2,24 @@
 
 // „Issue anlegen“ für Base (#1268, #1355), Rolle Adapters: TAtlasIdeIssueCreation
 // erfüllt IAtlasIssueCreation aus Atlas.IDE.Base.Foundation.Modules, wandelt die
-// Records des Vertrags und ruft TAtlasIdeNewIssue (Atlas.IDE.Tracker.Issues.Hosting.NewIssue).
-// Anlegen nur in der Komposition des Moduls.
+// Records des Vertrags und ruft IAtlasNewIssueEntry (Atlas.IDE.Tracker.Issues.Contract.NewIssue,
+// in der IDE TAtlasNewIssueEntry aus Atlas.IDE.Tracker.Issues.IdeNewIssue). Anlegen nur in der Komposition des
+// Moduls.
 
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue;
 
 type
   /// <summary>„Issue anlegen“ für Base (#1268, #1355): wandelt die Records des Vertrags und ruft
-  /// TAtlasIdeNewIssue; ohne Start bzw. mit issues.create aus wirkungslos. Hauptthread.</summary>
+  /// AEntry; ohne Start bzw. mit issues.create aus wirkungslos. Hauptthread.</summary>
   TAtlasIdeIssueCreation = class(TInterfacedObject, IAtlasIssueCreation)
+  private
+    FEntry: IAtlasNewIssueEntry;
   public
+    constructor Create(const AEntry: IAtlasNewIssueEntry);
     function Enabled: Boolean;
     procedure FromFindings(const AFindings: TArray<TAtlasIssueFinding>);
     procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasIssueTextFile>);
@@ -23,15 +28,19 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.NewIssue,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue,
   Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 { TAtlasIdeIssueCreation }
 
+constructor TAtlasIdeIssueCreation.Create(const AEntry: IAtlasNewIssueEntry);
+begin
+  inherited Create;
+  FEntry := AEntry;
+end;
+
 function TAtlasIdeIssueCreation.Enabled: Boolean;
 begin
-  Result := TAtlasIdeNewIssue.Enabled;
+  Result := (FEntry <> nil) and FEntry.Enabled;
 end;
 
 procedure TAtlasIdeIssueCreation.FromFindings(const AFindings: TArray<TAtlasIssueFinding>);
@@ -49,7 +58,7 @@ begin
     mItems[mIndex] := TAtlasNewIssueFinding.Create(AFindings[mIndex].Rule, AFindings[mIndex].Message,
       AFindings[mIndex].Location, AFindings[mIndex].LineText);
   end;
-  TAtlasIdeNewIssue.FromFindings(mItems);
+  FEntry.FromFindings(mItems);
 end;
 
 procedure TAtlasIdeIssueCreation.FromCrash(const ATitle, ADescription: string;
@@ -67,7 +76,7 @@ begin
   begin
     mFiles[mIndex] := TAtlasAttachFile.CreateText(TAtlasAttachKind.LogFile, AFiles[mIndex].Name, AFiles[mIndex].Text);
   end;
-  TAtlasIdeNewIssue.FromCrash(ATitle, ADescription, mFiles);
+  FEntry.FromCrash(ATitle, ADescription, mFiles);
 end;
 
 end.

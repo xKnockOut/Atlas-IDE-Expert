@@ -30,15 +30,13 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.NewIssueGitHub;
+  Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue;
 
 type
 {$SCOPEDENUMS ON}
   /// <summary>Schreibweise eines TODO-Kommentars.</summary>
   TAtlasTodoStyle = (None, Slashes, Braces, Parens);
-  /// <summary>Ergebnis von „Anlegen“.</summary>
-  TAtlasNewIssueOutcome = (Created, NoToken, NotConfigured, Rejected, ProjectUnknown, Invalid, Unreadable,
-    ServerError, Unreachable);
 {$SCOPEDENUMS OFF}
 
   /// <summary>TODO-Kommentar in einer Zeile; Positionen ab 1 in der Zeile.</summary>
@@ -59,38 +57,6 @@ type
     HasOptions: Boolean;
   end;
 
-  /// <summary>Stelle im Editor, aus der der Vorschlag entsteht.</summary>
-  TAtlasNewIssueContext = record
-    /// <summary>Datei; in die Beschreibung kommt nur der Name ohne Pfad.</summary>
-    FileName: string;
-    /// <summary>Zeile des Cursors ab 1.</summary>
-    Line: Integer;
-    /// <summary>"TKlasse.Methode" um den Cursor; '' außerhalb.</summary>
-    Method: string;
-    Branch: string;
-    /// <summary>Vollständiger Hash bzw. SVN-Revision; in die Beschreibung kommen 7 Zeichen.</summary>
-    Commit: string;
-    /// <summary>Ausgewählter Text; '' ohne Auswahl.</summary>
-    Selection: string;
-    /// <summary>Erste Zeile der Auswahl ab 1 (für die Fundstelle); 0 = Line.</summary>
-    SelectionLine: Integer;
-    /// <summary>Alle Zeilen der Datei (für ±5 Zeilen um den Cursor ohne Auswahl).</summary>
-    Lines: TArray<string>;
-    class function Empty: TAtlasNewIssueContext; static;
-  end;
-
-  /// <summary>Ein Befund der Atlas-Prüfung, wie er in die Beschreibung geht.</summary>
-  TAtlasNewIssueFinding = record
-    /// <summary>Regelkennung bzw. Meldungsnummer des Compilers.</summary>
-    Rule: string;
-    Message: string;
-    /// <summary>"Unit1.pas:12:5".</summary>
-    Location: string;
-    /// <summary>Betroffene Zeile; '' wenn unbekannt.</summary>
-    LineText: string;
-    class function Create(const ARule, AMessage, ALocation, ALineText: string): TAtlasNewIssueFinding; static;
-  end;
-
   /// <summary>Beschriftungen der Beschreibung in der Sprache der Oberfläche.</summary>
   TAtlasNewIssueLabels = record
     /// <summary>"Fundstelle".</summary>
@@ -106,58 +72,6 @@ type
     FindingsTitle: string;
     /// <summary>Deutsche Beschriftungen (Tests und Rückfall).</summary>
     class function German: TAtlasNewIssueLabels; static;
-  end;
-
-  /// <summary>Auswahllisten des Trackers für Typ, Priorität und Zuständig.</summary>
-  TAtlasNewIssueFields = record
-    /// <summary>YouTrack: Namen der Felder im Projekt ("Type", "Typ", …); '' = gibt es nicht. GitHub: ''.</summary>
-    TypeField: string;
-    PriorityField: string;
-    AssigneeField: string;
-    Types: TArray<string>;
-    Priorities: TArray<string>;
-    /// <summary>Anmeldenamen.</summary>
-    Assignees: TArray<string>;
-    /// <summary>Eigener Anmeldename; '' unbekannt.</summary>
-    Me: string;
-    /// <summary>GitHub (#2137): Vorlagen, Meilensteine, Issue-Typen und Issue-Felder; leer bei YouTrack.</summary>
-    GitHub: TAtlasGitHubIssueMeta;
-    class function Empty: TAtlasNewIssueFields; static;
-  end;
-
-  /// <summary>Was gesendet wird, wie im Dialog bearbeitet.</summary>
-  TAtlasNewIssueDraft = record
-    Title: string;
-    Description: string;
-    /// <summary>'' = nicht setzen.</summary>
-    IssueType: string;
-    Priority: string;
-    Assignee: string;
-    /// <summary>„mir zuweisen“: Zuständig ist der angemeldete Benutzer (ersetzt Assignee).</summary>
-    AssignToMe: Boolean;
-    /// <summary>Feldnamen aus TAtlasNewIssueFields (YouTrack); '' = übliche Namen.</summary>
-    TypeField: string;
-    PriorityField: string;
-    AssigneeField: string;
-    /// <summary>GitHub (#2137): Labels und Zuständige der Vorlage, Meilenstein, Issue-Typ, Projekte, Felder.
-    /// </summary>
-    GitHub: TAtlasGitHubDraft;
-    class function Empty: TAtlasNewIssueDraft; static;
-  end;
-
-  TAtlasNewIssueResult = record
-    Outcome: TAtlasNewIssueOutcome;
-    /// <summary>"ATL-130" bzw. "#130".</summary>
-    Key: string;
-    Number: Integer;
-    /// <summary>Seite des Issues für den Browser; '' ohne.</summary>
-    Page: string;
-    HttpStatus: Integer;
-    /// <summary>Meldung des Trackers bei 400/422 (gekürzt); '' ohne.</summary>
-    TrackerMessage: string;
-    /// <summary>GitHub (#2137): was das angelegte Issue nicht trägt (Meilenstein, Typ, Projekte).</summary>
-    Dropped: TAtlasGitHubDropped;
-    class function Create(AOutcome: TAtlasNewIssueOutcome): TAtlasNewIssueResult; static;
   end;
 
   TAtlasNewIssues = class
@@ -266,25 +180,6 @@ const
   cYouTrackPriorityNames: array[0..1] of string = ('Priority', 'Priorität');
   cYouTrackAssigneeNames: array[0..2] of string = ('Assignee', 'Zuständig', 'Bearbeiter');
 
-{ TAtlasNewIssueContext }
-
-class function TAtlasNewIssueContext.Empty: TAtlasNewIssueContext;
-begin
-  Result := Default(TAtlasNewIssueContext);
-  Result.Lines := nil;
-end;
-
-{ TAtlasNewIssueFinding }
-
-class function TAtlasNewIssueFinding.Create(const ARule, AMessage, ALocation,
-  ALineText: string): TAtlasNewIssueFinding;
-begin
-  Result.Rule := ARule;
-  Result.Message := AMessage;
-  Result.Location := ALocation;
-  Result.LineText := ALineText;
-end;
-
 { TAtlasNewIssueLabels }
 
 class function TAtlasNewIssueLabels.German: TAtlasNewIssueLabels;
@@ -298,34 +193,6 @@ begin
   Result.Commit := 'Commit';
   Result.Findings := 'Befunde';
   Result.FindingsTitle := cFindingsTitle;
-end;
-
-{ TAtlasNewIssueFields }
-
-class function TAtlasNewIssueFields.Empty: TAtlasNewIssueFields;
-begin
-  Result := Default(TAtlasNewIssueFields);
-  Result.Types := nil;
-  Result.Priorities := nil;
-  Result.Assignees := nil;
-  Result.GitHub := TAtlasGitHubIssueMeta.Empty;
-end;
-
-{ TAtlasNewIssueDraft }
-
-class function TAtlasNewIssueDraft.Empty: TAtlasNewIssueDraft;
-begin
-  Result := Default(TAtlasNewIssueDraft);
-  Result.GitHub := TAtlasGitHubDraft.Empty;
-end;
-
-{ TAtlasNewIssueResult }
-
-class function TAtlasNewIssueResult.Create(AOutcome: TAtlasNewIssueOutcome): TAtlasNewIssueResult;
-begin
-  Result := Default(TAtlasNewIssueResult);
-  Result.Outcome := AOutcome;
-  Result.Dropped := TAtlasGitHubDropped.Empty;
 end;
 
 { Hilfen }

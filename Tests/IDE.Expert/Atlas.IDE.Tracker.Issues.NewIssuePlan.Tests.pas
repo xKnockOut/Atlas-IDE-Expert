@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.NewIssuePlan.Tests;
 
 // Tests von „Issue anlegen …“ ohne IDE (#1967): Auswahl und Beschriftung der Tracker, gleicher Tracker, Vorlagen
-// der Arbeitskopie und Seiten im Browser.
+// der Arbeitskopie, Seiten im Browser und Texte zum Ergebnis.
 
 interface
 
@@ -21,6 +21,8 @@ type
     procedure WithoutProjectTracker;
     [Test]
     procedure SameTrackerTemplatesAndPages;
+    [Test]
+    procedure ResultTextPerOutcome;
   end;
 
 implementation
@@ -28,6 +30,8 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
+  Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.NewIssuePlan;
 
 function Connection(const AName, AProvider, AUrl: string): TAtlasTrackerConnection;
@@ -108,6 +112,33 @@ begin
   Assert.IsTrue(TAtlasNewIssuePlan.Opens('HTTPS://github.com/a/b/issues/1'));
   Assert.IsFalse(TAtlasNewIssuePlan.Opens('file:///C:/Temp/issue.html'));
   Assert.IsFalse(TAtlasNewIssuePlan.Opens(''));
+end;
+
+procedure TAtlasNewIssuePlanTests.ResultTextPerOutcome;
+var
+  mResult: TAtlasNewIssueResult;
+begin
+  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.NoToken);
+  Assert.AreEqual(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.NoToken, ['https://yt.local']),
+    TAtlasNewIssueRules.ResultTextOf(mResult, 'ATL', 'https://yt.local'));
+  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.ProjectUnknown);
+  Assert.AreEqual(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.ProjectUnknown, ['ATL']),
+    TAtlasNewIssueRules.ResultTextOf(mResult, 'ATL', ''));
+  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Invalid);
+  mResult.TrackerMessage := 'Validation Failed';
+  Assert.AreEqual(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.Invalid, ['Validation Failed']),
+    TAtlasNewIssueRules.ResultTextOf(mResult, '', ''));
+  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Unreachable);
+  Assert.AreEqual(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Unreachable),
+    TAtlasNewIssueRules.ResultTextOf(mResult, '', ''));
+  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Created);
+  mResult.Key := '#12';
+  Assert.AreEqual(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.Created, ['#12']),
+    TAtlasNewIssueRules.ResultTextOf(mResult, '', ''));
+  mResult.Dropped.Milestone := True;
+  Assert.AreEqual(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.Dropped, ['#12',
+    TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.DroppedMilestone)]),
+    TAtlasNewIssueRules.ResultTextOf(mResult, '', ''));
 end;
 
 initialization

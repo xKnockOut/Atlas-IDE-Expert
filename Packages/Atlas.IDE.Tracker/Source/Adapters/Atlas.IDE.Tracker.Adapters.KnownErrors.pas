@@ -28,6 +28,7 @@ uses
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesServices,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -48,6 +49,7 @@ type
   private
     FContext: TAtlasIdeIssuesContext;
     FServices: TAtlasIdeIssuesServices;
+    FNewIssue: IAtlasNewIssueEntry;
     FCache: TAtlasKnownErrorsCache;
     FWorkers: TAtlasWorkerSlot;
     function Worker(const AKeep: IInterface; const AJob: TJob): TProc;
@@ -59,8 +61,10 @@ type
     function Labels: TAtlasKnownErrorLabels;
     function BranchOf(const AProject: string): string;
   public
-    /// <summary>AContext und AServices gehören „Meine Issues“ und leben bis Detach.</summary>
-    constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices);
+    /// <summary>AContext und AServices gehören „Meine Issues“ und leben bis Detach; ANewIssue: „Issue anlegen“
+    /// (nil = nicht anbieten).</summary>
+    constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
+      const ANewIssue: IAtlasNewIssueEntry);
     destructor Destroy; override;
     /// <summary>Vor dem Stoppen von „Meine Issues“: Suchen abbrechen, danach antwortet das Objekt mit Off.</summary>
     procedure Detach;
@@ -82,7 +86,6 @@ uses
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssue,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
@@ -122,11 +125,13 @@ end;
 
 { TAtlasTrackerKnownErrors }
 
-constructor TAtlasTrackerKnownErrors.Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices);
+constructor TAtlasTrackerKnownErrors.Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
+  const ANewIssue: IAtlasNewIssueEntry);
 begin
   inherited Create;
   FContext := AContext;
   FServices := AServices;
+  FNewIssue := ANewIssue;
   FCache := TAtlasKnownErrorsCache.Create;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
 end;
@@ -143,6 +148,7 @@ procedure TAtlasTrackerKnownErrors.Detach;
 begin
   FContext := nil;
   FServices := nil;
+  FNewIssue := nil;
   FWorkers.Release(True);
 end;
 
@@ -257,7 +263,7 @@ begin
     Exit;
   end;
   Result.CanComment := CanComment(mProvider, mTarget);
-  Result.CanCreate := TAtlasIdeNewIssue.Enabled;
+  Result.CanCreate := (FNewIssue <> nil) and FNewIssue.Enabled;
   mKey := LowerCase(mTarget.Provider + '|' + mTarget.Url + '|' + mTarget.Project) + '|' + mSignature.Key;
   Result.State := FCache.StateOf(mKey, Result.Errors);
   if Result.State = TAtlasKnownErrorsState.Off then
@@ -340,8 +346,11 @@ begin
         FServices.Preview.Show(mTarget, AKey);
       end;
     TAtlasKnownErrorAction.NewIssue:
-      TAtlasIdeNewIssue.FromCrash(TAtlasKnownErrorSearch.IssueTitle(AReport),
-        TAtlasKnownErrorSearch.IssueText(AReport, Labels, BranchOf(AReport.Project)), nil);
+      if FNewIssue <> nil then
+      begin
+        FNewIssue.FromCrash(TAtlasKnownErrorSearch.IssueTitle(AReport),
+          TAtlasKnownErrorSearch.IssueText(AReport, Labels, BranchOf(AReport.Project)), nil);
+      end;
   end;
 end;
 

@@ -20,59 +20,13 @@ interface
 uses
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Development,
-  Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Review,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Schritte des Prüfens in ihrer Reihenfolge.</summary>
-  TAtlasReviewStep = (Saved, Switched, Build, Tests);
-  /// <summary>Stand eines Schritts.</summary>
-  TAtlasReviewMark = (Waiting, Running, Done, Failed, Skipped);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Ergebnis des Builds: Plattform, Konfiguration und Zahl der Meldungen.</summary>
-  TAtlasReviewBuild = record
-    Platform: string;
-    Configuration: string;
-    Succeeded: Boolean;
-    Errors: Integer;
-    Warnings: Integer;
-    Hints: Integer;
-  end;
-
-  /// <summary>Stand einer Prüfung: Schritte, Branches, Build und Tests.</summary>
-  TAtlasReviewState = record
-    Marks: array[TAtlasReviewStep] of TAtlasReviewMark;
-    /// <summary>Kennung des geprüften Issues.</summary>
-    Key: string;
-    /// <summary>Branch des Issues; '' noch nicht gewählt.</summary>
-    Branch: string;
-    /// <summary>Eigener Branch vor dem Wechsel; '' unbekannt (dann gibt es keinen Rückweg).</summary>
-    OwnBranch: string;
-    /// <summary>Eigenes aktuelles Issue vor dem Wechsel; '' ohne.</summary>
-    OwnKey: string;
-    /// <summary>Fehler beim Wechsel; '' ohne.</summary>
-    SwitchError: string;
-    Build: TAtlasReviewBuild;
-    TestsPassed: Integer;
-    TestsFailed: Integer;
-    /// <summary>Alle Schritte warten; ohne AWithBuild sind Build und Tests ausgelassen.</summary>
-    class function Create(const AKey: string; AWithBuild: Boolean): TAtlasReviewState; static;
-    /// <summary>Läuft noch ein Schritt oder wartet einer?</summary>
-    function Busy: Boolean;
-    /// <summary>Gibt es einen Weg zurück auf den eigenen Branch?</summary>
-    function CanReturn: Boolean;
-    /// <summary>Build fertig: Marke und Ergebnis; ein gescheiterter Build lässt die Tests aus.</summary>
-    procedure Built(const ABuild: TAtlasReviewBuild);
-    /// <summary>Tests fertig: Marke und Zahlen; fehlgeschlagene Tests markieren den Schritt als gescheitert.
-    /// </summary>
-    procedure Tested(APassed, AFailed: Integer);
-  end;
-
   TAtlasTrackerReview = class
   public const
     /// <summary>Vorgaben von issues.reviewComment in beiden Sprachen.</summary>
@@ -117,84 +71,35 @@ type
       const AIssue: TAtlasTrackerIssue): string; static;
   end;
 
+  /// <summary>Regeln des Dialogs „Prüfen“ unter den Optionen des Trackers (Texte zu Build und Tests, Kommentar,
+  /// Änderung, Schreibfehler).</summary>
+  TAtlasReviewRules = class(TInterfacedObject, IAtlasReviewRules)
+  private
+    FOptions: TAtlasTrackerSyncOptions;
+  public
+    constructor Create(const AOptions: TAtlasTrackerSyncOptions);
+    function BuildText(const AState: TAtlasReviewState): string;
+    function TestsText(const AState: TAtlasReviewState): string;
+    function Comment(const ATemplate: string; const AState: TAtlasReviewState): string;
+    function Change(const ARules: TAtlasTrackerStateRules; AIndex: Integer; const AChoice,
+      AComment: string): TAtlasTrackerWrite;
+    function WriteError(const AKey: string; const AResult: TAtlasTrackerWriteResult): string;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Core.Build.Messages,
+  Atlas.Plugin.Build.Contract,
+  Atlas.IDE.Tracker.Issues.Development,
+  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Workflow;
 
 const
   cProjectExtension = '.dproj';
-
-{ TAtlasReviewState }
-
-class function TAtlasReviewState.Create(const AKey: string; AWithBuild: Boolean): TAtlasReviewState;
-var
-  mStep: TAtlasReviewStep;
-begin
-  Result := Default(TAtlasReviewState);
-  Result.Key := AKey;
-  for mStep := Low(TAtlasReviewStep) to High(TAtlasReviewStep) do
-  begin
-    Result.Marks[mStep] := TAtlasReviewMark.Waiting;
-  end;
-  if not AWithBuild then
-  begin
-    Result.Marks[TAtlasReviewStep.Build] := TAtlasReviewMark.Skipped;
-    Result.Marks[TAtlasReviewStep.Tests] := TAtlasReviewMark.Skipped;
-  end;
-end;
-
-function TAtlasReviewState.Busy: Boolean;
-var
-  mMark: TAtlasReviewMark;
-begin
-  Result := False;
-  for mMark in Marks do
-  begin
-    if (mMark = TAtlasReviewMark.Waiting) or (mMark = TAtlasReviewMark.Running) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
-function TAtlasReviewState.CanReturn: Boolean;
-begin
-  Result := (OwnBranch <> '') and (Marks[TAtlasReviewStep.Switched] = TAtlasReviewMark.Done) and
-    not SameText(OwnBranch, Branch);
-end;
-
-procedure TAtlasReviewState.Built(const ABuild: TAtlasReviewBuild);
-begin
-  Build := ABuild;
-  if ABuild.Succeeded then
-  begin
-    Marks[TAtlasReviewStep.Build] := TAtlasReviewMark.Done;
-  end
-  else
-  begin
-    Marks[TAtlasReviewStep.Build] := TAtlasReviewMark.Failed;
-    Marks[TAtlasReviewStep.Tests] := TAtlasReviewMark.Skipped;
-  end;
-end;
-
-procedure TAtlasReviewState.Tested(APassed, AFailed: Integer);
-begin
-  TestsPassed := APassed;
-  TestsFailed := AFailed;
-  if AFailed > 0 then
-  begin
-    Marks[TAtlasReviewStep.Tests] := TAtlasReviewMark.Failed;
-  end
-  else
-  begin
-    Marks[TAtlasReviewStep.Tests] := TAtlasReviewMark.Done;
-  end;
-end;
 
 { TAtlasTrackerReview }
 
@@ -385,6 +290,87 @@ begin
   begin
     Result := mPlan.Branch;
   end;
+end;
+
+{ TAtlasReviewRules }
+
+constructor TAtlasReviewRules.Create(const AOptions: TAtlasTrackerSyncOptions);
+begin
+  inherited Create;
+  FOptions := AOptions;
+end;
+
+function TAtlasReviewRules.BuildText(const AState: TAtlasReviewState): string;
+var
+  mBuild: TAtlasReviewBuild;
+begin
+  mBuild := AState.Build;
+  case AState.Marks[TAtlasReviewStep.Build] of
+    TAtlasReviewMark.Running:
+      Result := TAtlasReviewMessages.Text(TAtlasReviewMessageId.BuildRunning);
+    TAtlasReviewMark.Done:
+      Result := TAtlasReviewMessages.Fmt(TAtlasReviewMessageId.BuildDone, [mBuild.Platform, mBuild.Configuration,
+        mBuild.Errors, mBuild.Warnings, mBuild.Hints]);
+    TAtlasReviewMark.Failed:
+      if mBuild.Errors > 0 then
+      begin
+        Result := TAtlasReviewMessages.Fmt(TAtlasReviewMessageId.BuildFailed, [mBuild.Platform,
+          mBuild.Configuration, mBuild.Errors]);
+      end
+      else
+      begin
+        Result := TAtlasReviewMessages.Text(TAtlasReviewMessageId.BuildNotStarted);
+      end;
+    TAtlasReviewMark.Skipped:
+      Result := TAtlasReviewMessages.Text(TAtlasReviewMessageId.BuildSkipped);
+  else
+    Result := TAtlasReviewMessages.Text(TAtlasReviewMessageId.BuildWaiting);
+  end;
+  Result := Trim(StringReplace(Result, '  ', ' ', [rfReplaceAll]));
+end;
+
+function TAtlasReviewRules.TestsText(const AState: TAtlasReviewState): string;
+begin
+  case AState.Marks[TAtlasReviewStep.Tests] of
+    TAtlasReviewMark.Running:
+      Result := TAtlasReviewMessages.Text(TAtlasReviewMessageId.TestsRunning);
+    TAtlasReviewMark.Done:
+      Result := TAtlasReviewMessages.Fmt(TAtlasReviewMessageId.TestsDone, [AState.TestsPassed]);
+    TAtlasReviewMark.Failed:
+      Result := TAtlasReviewMessages.Fmt(TAtlasReviewMessageId.TestsFailed, [AState.TestsFailed,
+        AState.TestsPassed + AState.TestsFailed]);
+    TAtlasReviewMark.Skipped:
+      Result := TAtlasReviewMessages.Text(TAtlasReviewMessageId.TestsSkipped);
+  else
+    Result := TAtlasReviewMessages.Text(TAtlasReviewMessageId.TestsWaiting);
+  end;
+end;
+
+function TAtlasReviewRules.Comment(const ATemplate: string; const AState: TAtlasReviewState): string;
+begin
+  Result := TAtlasTrackerReview.Comment(ATemplate, AState.Key, AState.Branch, BuildText(AState), TestsText(AState));
+end;
+
+function TAtlasReviewRules.Change(const ARules: TAtlasTrackerStateRules; AIndex: Integer; const AChoice,
+  AComment: string): TAtlasTrackerWrite;
+begin
+  if ARules.StateMachine and (ARules.FieldId <> '') then
+  begin
+    Result := TAtlasTrackerWorkflow.EndTransition(FOptions, ARules, AIndex, AComment, False, '');
+  end
+  else if AIndex >= 0 then
+  begin
+    Result := TAtlasTrackerWorkflow.EndChange(FOptions, AChoice, AComment, False, '');
+  end
+  else
+  begin
+    Result := TAtlasTrackerWorkflow.EndChange(FOptions, '', AComment, False, '');
+  end;
+end;
+
+function TAtlasReviewRules.WriteError(const AKey: string; const AResult: TAtlasTrackerWriteResult): string;
+begin
+  Result := TAtlasWorkflowMessages.WriteError(AKey, AResult);
 end;
 
 end.

@@ -10,7 +10,7 @@
 //   stehen im Tooltip.
 // - TAtlasNewIssueFieldRows: die Issue-Felder des Repositorys (Text, Zahl,
 //   Datum, Einfachauswahl) als Zeilen wie die übrigen des Dialogs.
-// Lesen, Vorbelegen, Prüfen und Beschreibung macht Atlas.IDE.Tracker.Issues.IssueForms;
+// Lesen, Vorbelegen, Prüfen und Beschreibung macht IAtlasNewIssueRules (Issues.Contract.NewIssue);
 // hier stehen nur Aufbau, Werte setzen und Werte lesen. Die Steuerelemente
 // brauchen beim Aufbau kein Fenster (Klapplisten über TAtlasNewIssueBox).
 
@@ -23,8 +23,8 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Tracker.Issues.IssueForms,
-  Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox;
 
 type
@@ -89,8 +89,9 @@ type
     procedure ShowFields(const AFields: TArray<TAtlasGitHubIssueField>; ALabelWidth, ARowHeight: Integer);
     /// <summary>Werte der ausgefüllten Felder.</summary>
     function Values: TArray<TAtlasGitHubFieldValue>;
-    /// <summary>Name des ersten Felds, dessen Wert nicht zu seiner Art passt; '' wenn alle passen.</summary>
-    function InvalidField: string;
+    /// <summary>Name des ersten Felds, dessen Wert nach ARules nicht zu seiner Art passt; '' wenn alle passen.
+    /// </summary>
+    function InvalidField(const ARules: IAtlasNewIssueRules): string;
     property Fields: TArray<TAtlasGitHubIssueField> read FFields;
     property Edits: TArray<TEdit> read FEdits;
     property Boxes: TArray<TAtlasNewIssueBox> read FBoxes;
@@ -557,14 +558,14 @@ begin
   end;
 end;
 
-function TAtlasNewIssueFieldRows.InvalidField: string;
+function TAtlasNewIssueFieldRows.InvalidField(const ARules: IAtlasNewIssueRules): string;
 var
   mIndex: Integer;
 begin
   Result := '';
   for mIndex := 0 to High(FFields) do
   begin
-    if (FEdits[mIndex] <> nil) and not TAtlasGitHubNewIssue.ValidValue(FFields[mIndex], FEdits[mIndex].Text) then
+    if (FEdits[mIndex] <> nil) and not ARules.ValidValue(FFields[mIndex], FEdits[mIndex].Text) then
     begin
       Exit(FFields[mIndex].Name);
     end;

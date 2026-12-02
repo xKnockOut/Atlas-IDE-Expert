@@ -47,6 +47,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   System.SysUtils,
   System.Generics.Collections,
   System.JSON,

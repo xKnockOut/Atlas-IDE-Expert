@@ -5,7 +5,7 @@
 // alle Branches geordnet zur Auswahl; Schrittfolge (ohne Build ausgelassen,
 // gescheiterter Build lässt die Tests aus, fehlgeschlagene Tests scheitern);
 // Rückweg nur nach gelungenem Wechsel; Build-Ergebnis aus dem Bericht;
-// Vorlage mit {build} und {tests}, Vorgabe folgt der Sprache; Projekt für den
+// Vorlage mit {build} und {tests}, deren Texte über IAtlasReviewRules, Vorgabe folgt der Sprache; Projekt für den
 // Build, eigenes Issue vor dem Wechsel und Branch nach Muster.
 
 interface
@@ -41,6 +41,8 @@ type
     [Test]
     procedure DefaultCommentFollowsLanguage;
     [Test]
+    procedure RulesTextBuildAndTests;
+    [Test]
     procedure ReturnNameByKind;
     [Test]
     procedure RowReviewsInReviewState;
@@ -62,6 +64,9 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Development,
+  Atlas.IDE.Tracker.Issues.Contract.Review,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Development;
@@ -250,6 +255,46 @@ begin
   Assert.AreEqual(TAtlasTrackerReview.cDefaultComment,
     TAtlasTrackerReview.CommentFor(TAtlasTrackerReview.cDefaultCommentEn, False));
   Assert.AreEqual('Eigener Text', TAtlasTrackerReview.CommentFor('Eigener Text', True));
+end;
+
+procedure TAtlasTrackerReviewTests.RulesTextBuildAndTests;
+var
+  mRules: IAtlasReviewRules;
+  mState: TAtlasReviewState;
+  mBuild: TAtlasReviewBuild;
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  try
+    mRules := TAtlasReviewRules.Create(TAtlasTrackerSyncOptions.Create(True, 'Status', ''));
+    mState := TAtlasReviewState.Create('ATL-2052', True);
+    mBuild := Default(TAtlasReviewBuild);
+    mBuild.Platform := 'Win64';
+    mBuild.Configuration := 'Debug';
+    mBuild.Errors := 2;
+    mState.Built(mBuild);
+    Assert.AreEqual('Build Win64 Debug mit 2 Fehlern', mRules.BuildText(mState));
+    Assert.AreEqual('Tests ausgelassen', mRules.TestsText(mState));
+    mBuild.Errors := 0;
+    mBuild.Succeeded := True;
+    mState := TAtlasReviewState.Create('ATL-2052', True);
+    mState.Built(mBuild);
+    Assert.AreEqual('Build Win64 Debug 0/0/0', mRules.BuildText(mState));
+    mState.Tested(12, 2);
+    Assert.AreEqual('2 von 14 Tests fehlgeschlagen', mRules.TestsText(mState));
+    mState.Tested(14, 0);
+    Assert.AreEqual('14 Tests bestanden', mRules.TestsText(mState));
+    Assert.AreEqual('Geprüft: Build Win64 Debug 0/0/0, 14 Tests bestanden.',
+      mRules.Comment(TAtlasTrackerReview.cDefaultComment, mState));
+    mState := TAtlasReviewState.Create('ATL-2052', True);
+    mState.Built(Default(TAtlasReviewBuild));
+    Assert.AreEqual('Build nicht gestartet', mRules.BuildText(mState), 'ohne Fehler kein Ergebnis');
+    mState := TAtlasReviewState.Create('ATL-2052', False);
+    Assert.AreEqual('Build ausgelassen', mRules.BuildText(mState));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 procedure TAtlasTrackerReviewTests.ReturnNameByKind;

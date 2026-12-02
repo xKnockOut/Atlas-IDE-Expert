@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog.Tests;
 
 // Tests des Dialogs „ATL-2052 prüfen“ (#2126): Zeilen der Schritte mit
-// Zeichen, {build}/{tests}-Texte, Einträge „Ergebnis“ mit und ohne
+// Zeichen, Einträge „Ergebnis“ mit und ohne
 // Zustandsmaschine, Kommentar folgt der Vorlage, bis der Benutzer ihn ändert,
 // Rückweg nur nach dem Wechsel, Schließen meldet genau einmal.
 
@@ -24,8 +24,6 @@ type
     [Test]
     procedure StepTexts;
     [Test]
-    procedure BuildAndTestsTexts;
-    [Test]
     procedure ResultChoicesWithAndWithoutRules;
     [Test]
     procedure CommentFollowsResultsUntilEdited;
@@ -40,8 +38,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Review,
   Atlas.IDE.Tracker.Issues.Review,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
@@ -49,6 +47,11 @@ uses
 function Options: TAtlasTrackerSyncOptions;
 begin
   Result := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithReview('Zur Prüfung');
+end;
+
+function ReviewRules: IAtlasReviewRules;
+begin
+  Result := TAtlasReviewRules.Create(Options);
 end;
 
 function Rules: TAtlasTrackerStateRules;
@@ -94,40 +97,24 @@ end;
 procedure TAtlasTrackerReviewDialogTests.StepTexts;
 var
   mState: TAtlasReviewState;
+  mRules: IAtlasReviewRules;
 begin
+  mRules := ReviewRules;
   mState := Built(0);
   Assert.AreEqual('✓ Eigener Stand gemerkt (issue/ATL-2060)',
-    TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Saved));
+    TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Saved, mRules));
   Assert.AreEqual('✓ Branch gewechselt (issue/ATL-2052)',
-    TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Switched));
-  Assert.AreEqual('✓ Build Win64 Debug 0/0/0', TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Build));
-  Assert.AreEqual('○ Tests warten', TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Tests));
+    TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Switched, mRules));
+  Assert.AreEqual('✓ Build Win64 Debug 0/0/0',
+    TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Build, mRules));
+  Assert.AreEqual('○ Tests warten', TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Tests, mRules));
   mState.Marks[TAtlasReviewStep.Switched] := TAtlasReviewMark.Failed;
   mState.SwitchError := 'Failed';
   Assert.AreEqual('✗ Wechsel auf issue/ATL-2052 gescheitert (Failed)',
-    TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Switched));
+    TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Switched, mRules));
   mState.OwnBranch := '';
   Assert.AreEqual('✓ Eigener Stand: kein Branch erkannt, kein Rückweg',
-    TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Saved));
-end;
-
-procedure TAtlasTrackerReviewDialogTests.BuildAndTestsTexts;
-var
-  mState: TAtlasReviewState;
-begin
-  mState := Built(2);
-  Assert.AreEqual('Build Win64 Debug mit 2 Fehlern', TAtlasTrackerReviewDialog.BuildText(mState));
-  Assert.AreEqual('Tests ausgelassen', TAtlasTrackerReviewDialog.TestsText(mState));
-  mState := Built(0);
-  mState.Tested(12, 2);
-  Assert.AreEqual('2 von 14 Tests fehlgeschlagen', TAtlasTrackerReviewDialog.TestsText(mState));
-  mState.Tested(14, 0);
-  Assert.AreEqual('14 Tests bestanden', TAtlasTrackerReviewDialog.TestsText(mState));
-  mState := TAtlasReviewState.Create('ATL-2052', True);
-  mState.Built(Default(TAtlasReviewBuild));
-  Assert.AreEqual('Build nicht gestartet', TAtlasTrackerReviewDialog.BuildText(mState), 'ohne Fehler kein Ergebnis');
-  mState := TAtlasReviewState.Create('ATL-2052', False);
-  Assert.AreEqual('Build ausgelassen', TAtlasTrackerReviewDialog.BuildText(mState));
+    TAtlasTrackerReviewDialog.StepText(mState, TAtlasReviewStep.Saved, mRules));
 end;
 
 procedure TAtlasTrackerReviewDialogTests.ResultChoicesWithAndWithoutRules;
@@ -152,7 +139,7 @@ var
   mState: TAtlasReviewState;
 begin
   mState := Built(0);
-  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, mState, Options, TAtlasTrackerReview.cDefaultComment);
+  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, mState, ReviewRules, TAtlasTrackerReview.cDefaultComment);
   try
     Assert.AreEqual('ATL-2052 prüfen', mDialog.Caption);
     Assert.AreEqual('Geprüft: Build Win64 Debug 0/0/0, Tests warten.', mDialog.Parts.Editor.Text);
@@ -179,7 +166,7 @@ var
 begin
   mState := TAtlasReviewState.Create('ATL-2052', False);
   mState.OwnBranch := 'issue/ATL-2060';
-  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, mState, Options, '');
+  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, mState, ReviewRules, '');
   try
     Assert.AreEqual('Danach zurück zu issue/ATL-2060 (mein Stand)', mDialog.Parts.Back.Caption);
     Assert.IsFalse(mDialog.Parts.Back.Enabled, 'noch nicht gewechselt');
@@ -213,7 +200,7 @@ var
   mDialog: TAtlasTrackerReviewDialog;
   mChange: TAtlasTrackerWrite;
 begin
-  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, Built(0), Options, 'ok');
+  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, Built(0), ReviewRules, 'ok');
   try
     mDialog.SetStates(TArray<string>.Create('Verifiziert', 'Offen'), Rules);
     Assert.AreEqual(3, mDialog.Parts.Choice.Items.Count);

@@ -13,7 +13,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.IdeCommentAssist,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
-  Atlas.IDE.Tracker.Issues.Hosting.Review,
+  Atlas.IDE.Tracker.Issues.IdeReview,
   Atlas.IDE.Tracker.Issues.IdeTestResults,
   Atlas.Plugin.Registration.Contract;
 
@@ -46,6 +46,7 @@ uses
   Atlas.IDE.Projects.Summaries,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Contract.SprintView,
+  Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Adapters.CommentAssist,
   Atlas.IDE.Tracker.Adapters.MyIssues,
   Atlas.IDE.Tracker.Adapters.NewIssue,
@@ -87,13 +88,15 @@ begin
   Result := [AScope.Provide(IAtlasWelcomeTile, TAtlasTrackerIssuesTile.Create(AIssues, mSource) as IAtlasWelcomeTile),
     AScope.Provide(IAtlasWelcomeTile, TAtlasTrackerSprintTile.Create(AIssues, SprintSourceOf(AIssues)) as
     IAtlasWelcomeTile),
-    AScope.Provide(IAtlasIssueCreation, TAtlasIdeIssueCreation.Create as IAtlasIssueCreation)];
+    AScope.Provide(IAtlasIssueCreation, TAtlasIdeIssueCreation.Create(TAtlasNewIssueEntry.Create) as
+    IAtlasIssueCreation)];
 end;
 
 class function TAtlasTrackerAdapters.ProvideReview(const AScope: IAtlasModuleScope;
   AReview: TAtlasIdeIssueReview): IAtlasRegistration;
 begin
-  Result := AScope.Provide(IAtlasTestsListener, TAtlasReviewTestsListener.Create(AReview) as IAtlasTestsListener);
+  Result := AScope.Provide(IAtlasTestsListener, TAtlasReviewTestsListener.Create(AReview as IAtlasReviewTests) as
+    IAtlasTestsListener);
 end;
 
 class function TAtlasTrackerAdapters.ProvideTests(const AScope: IAtlasModuleScope;

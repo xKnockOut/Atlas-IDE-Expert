@@ -1,14 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.NewIssue;
+﻿unit Atlas.IDE.Tracker.Issues.IdeNewIssue;
 
 // „Issue anlegen …“ in der IDE (#1268): aus dem Editor (Kontextmenü, Befehl
 // Atlas.CreateIssue, Taste keys.createIssue) und aus Befunden des Fensters
 // „Atlas-Prüfung“. Abschaltbar mit issues.create.
 // - Vorschlag: Datei, Zeile, Methode und Auswahl aus der aktiven
-//   Editoransicht, Branch und Commit der Arbeitskopie über TAtlasIdeVcs.Run
+//   Editoransicht, Branch und Commit der Arbeitskopie über TAtlasTrackerVcs.Run
 //   (im Hintergrund), Text und Titel aus Atlas.IDE.Tracker.Issues.NewIssue.
 // - Tracker: der des aktiven Projekts (.atlas bzw. Zuordnung, #1261) zuerst,
 //   dahinter die übrigen persönlichen Verbindungen (issues.connections).
-// - Dialog TAtlasNewIssueDialog: nichts geht ohne „Anlegen“ hinaus. Listen
+// - Dialog „Issue anlegen“: nichts geht ohne „Anlegen“ hinaus. Listen
 //   (Typ, Priorität, Zuständig) und das Anlegen laufen in eigenen Threads mit
 //   höchstens 10 s, die Ergebnisse kommen über TAtlasMainThread.
 // - Danach: TODO unter dem Cursor bekommt die Kennung (// TODO ATL-130: …),
@@ -30,17 +30,21 @@
 //   fortsetzen“ öffnet nur https-Adressen. Was GitHub nicht übernahm
 //   (Meilenstein, Typ, Projekte), nennt die Benachrichtigung.
 // Anbieter, Transport und „Beginnen“ kommen von TAtlasIdeIssues (Start).
-// Base erreicht „Issue anlegen“ über IAtlasIssueCreation
-// (Atlas.IDE.Tracker.Adapters.NewIssue, bereitgestellt von der Komposition des
-// Moduls, #1455).
+// Dialog und Editor über TAtlasTrackerViews (IAtlasNewIssueDialogs,
+// IAtlasNewIssueEditor; in der IDE Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog
+// und …Hosting.NewIssuePlace), Rückfrage und Zwischenablage über
+// TAtlasTrackerViews.Prompts, aktives Projekt und .atlas über
+// TAtlasTrackerViews.Services (Shell). Base erreicht „Issue anlegen“ über
+// IAtlasIssueCreation (Atlas.IDE.Tracker.Adapters.NewIssue an IAtlasNewIssueEntry,
+// bereitgestellt von der Komposition des Moduls, #1455).
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.NewIssue,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Attach;
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue;
 
 type
   TAtlasIdeNewIssue = class
@@ -62,15 +66,23 @@ type
     class procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>); static;
   end;
 
+  /// <summary>IAtlasNewIssueEntry über TAtlasIdeNewIssue (Shell reicht es an die Adapter).</summary>
+  TAtlasNewIssueEntry = class(TInterfacedObject, IAtlasNewIssueEntry)
+  public
+    function Enabled: Boolean;
+    procedure FromFindings(const AFindings: TArray<TAtlasNewIssueFinding>);
+    procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>);
+  end;
+
 implementation
 
 uses
   System.Classes,
   System.Generics.Collections,
-  Winapi.Windows,
-  Vcl.Clipbrd,
   Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.IssueForms,
+  Atlas.IDE.Tracker.Issues.NewIssue,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
   Atlas.IDE.Tracker.Issues.NewIssuePlan,
   Atlas.Plugin.Diagnostics.Guard,
@@ -82,14 +94,11 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssuesContext,
-  Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
-  Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Foundation.TeamFile,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.IDE.Tracker.Issues.Vcs,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cVcsTimeoutMs = 2000;
@@ -118,13 +127,13 @@ var
 
 function Labels: TAtlasNewIssueLabels;
 begin
-  Result.Location := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueLabelLocation);
-  Result.Line := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueLabelLine);
-  Result.Method := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueLabelMethod);
-  Result.Branch := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueLabelBranch);
-  Result.Commit := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueLabelCommit);
-  Result.Findings := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueLabelFindings);
-  Result.FindingsTitle := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueFindingsTitle);
+  Result.Location := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.LabelLocation);
+  Result.Line := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.LabelLine);
+  Result.Method := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.LabelMethod);
+  Result.Branch := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.LabelBranch);
+  Result.Commit := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.LabelCommit);
+  Result.Findings := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.LabelFindings);
+  Result.FindingsTitle := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.FindingsTitle);
 end;
 
 procedure Say(const AText: string);
@@ -199,30 +208,53 @@ begin
   end;
 end;
 
+/// <summary>AKey an den Ort APlace schreiben, wenn Datei und Zeile noch so dastehen: ein TODO bekommt die Kennung,
+/// sonst nach Rückfrage ein Kommentar // ATL-130.</summary>
+procedure Mark(const APlace: TAtlasNewIssuePlace; const AKey: string);
+var
+  mEditor: IAtlasNewIssueEditor;
+  mLine, mNew: string;
+  mTodo: TAtlasTodoComment;
+begin
+  mEditor := TAtlasTrackerViews.NewIssueEditor;
+  if not APlace.Valid or not mEditor.LineAt(APlace, mLine) or (mLine <> APlace.LineText) then
+  begin
+    Exit;
+  end;
+  if TAtlasNewIssues.TodoAt(mLine, mTodo) then
+  begin
+    mNew := TAtlasNewIssues.WithKey(mLine, AKey);
+    if (mNew <> mLine) and mEditor.WriteLine(APlace, mNew) then
+    begin
+      Say(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.TodoChanged, [Trim(mNew)]));
+    end;
+    Exit;
+  end;
+  if TAtlasTrackerViews.Prompts.Confirm(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.InsertComment,
+    [TAtlasNewIssues.KeyComment(AKey)])) then
+  begin
+    mEditor.WriteLine(APlace, TAtlasNewIssues.WithKeyComment(mLine, AKey));
+  end;
+end;
+
 procedure Created(const AResult: TAtlasNewIssueResult; const ATitle: string; const APlace: TAtlasNewIssuePlace;
   AStartNow: Boolean);
 var
   mPage, mText: string;
   mIssue: TAtlasTrackerIssue;
 begin
-  APlace.Mark(AResult.Key,
-    procedure(AText: string)
-    begin
-      Say(AText);
-    end);
-  try
-    Clipboard.AsText := AResult.Key;
-  except
+  Mark(APlace, AResult.Key);
+  if not TAtlasTrackerViews.Prompts.CopyText(AResult.Key) then
+  begin
     // Zwischenablage gerade von einem anderen Programm belegt: die Meldung nennt die Kennung trotzdem.
-    on E: Exception do
-      TAtlasGuard.Log(cLogClipboard);
+    TAtlasGuard.Log(cLogClipboard);
   end;
   mPage := AResult.Page;
   // Mit dem, was GitHub nicht übernahm (#2137).
-  mText := TAtlasNewIssueDialog.ResultText(AResult, '', '');
+  mText := TAtlasNewIssueRules.ResultTextOf(AResult, '', '');
   if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cNewIssue, TAtlasNotificationSeverity.Info,
     TAtlasStrings.Text(TAtlasTextId.NewIssueCreatedTitle), mText,
-    [TAtlasNotificationCenter.Action(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueOpen),
+    [TAtlasNotificationCenter.Action(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Open),
     procedure
     begin
       OpenPage(mPage);
@@ -336,7 +368,7 @@ var
   mResult: TAtlasNewIssueResult;
   mStartNow: Boolean;
 begin
-  if TAtlasNewIssueDialog.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
+  if TAtlasTrackerViews.NewIssue.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
   begin
     Created(mResult, ASetup.Title, APlace, mStartNow);
   end;
@@ -351,13 +383,13 @@ begin
   mBranch := '';
   mCommit := '';
   mThen := AThen;
-  if (AFolder = '') or not TAtlasIdeVcs.Run(
+  if (AFolder = '') or not TAtlasTrackerVcs.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mHead: TAtlasVcsHead;
     begin
-      mVcs := TAtlasIdeVcs.ForFolder(AFolder, cVcsTimeoutMs);
+      mVcs := TAtlasTrackerVcs.ForFolder(AFolder, cVcsTimeoutMs);
       if (mVcs <> nil) and (mVcs.Head(mHead) = TAtlasVcsOutcome.Ok) then
       begin
         mBranch := mHead.Branch;
@@ -382,7 +414,7 @@ var
 begin
   // Aus einem Fall ändert Atlas den Code nicht.
   mPlace := TAtlasNewIssuePlace.None;
-  if not TAtlasNewIssueDialog.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
+  if not TAtlasTrackerViews.NewIssue.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
   begin
     Exit;
   end;
@@ -393,6 +425,25 @@ begin
   end;
 end;
 
+/// <summary>Aktives Projekt der IDE über die Dienste der Shell; '' ohne.</summary>
+function IdeProject: string;
+begin
+  Result := '';
+  if Assigned(TAtlasTrackerViews.Services.ActiveProjectFile) then
+  begin
+    Result := TAtlasTrackerViews.Services.ActiveProjectFile();
+  end;
+end;
+
+function TeamFields(const AProject: string): TAtlasIssueFormMappings;
+begin
+  Result := nil;
+  if Assigned(TAtlasTrackerViews.Services.TeamTemplateFields) then
+  begin
+    Result := TAtlasTrackerViews.Services.TeamTemplateFields(AProject);
+  end;
+end;
+
 function NewSetup(const AProject: string): TAtlasNewIssueSetup;
 begin
   Result := TAtlasNewIssueSetup.Empty;
@@ -400,9 +451,10 @@ begin
   Result.Trackers := TrackersOf(AProject, Result.TrackerIndex);
   Result.IncludeCode := TAtlasSettings.Current.IssuesCreateIncludeCode;
   Result.CanStart := (Issues <> nil) and Issues.Context.CanStart;
-  Result.Facts := TAtlasIssueFormFacts.Create(CompilerVersion, cIdeBits);
-  Result.Mappings := TAtlasIssueForms.MappingsOf(TAtlasSettings.Current.IssuesGitHubTemplateFields,
-    TAtlasIdeTeamFile.ForProject(AProject).Tracker.TemplateFields);
+  Result.Facts := TAtlasIssueForms.FactsOf(CompilerVersion, cIdeBits);
+  Result.Mappings := TAtlasIssueForms.MappingsWith(TAtlasSettings.Current.IssuesGitHubTemplateFields,
+    TeamFields(AProject));
+  Result.Rules := TAtlasNewIssueRules.Create;
   Result.OnBrowse :=
     procedure(AUrl: string)
     begin
@@ -455,12 +507,12 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasNewIssuePlace.Capture(mPlace, mContext) then
+  if not TAtlasTrackerViews.NewIssueEditor.Capture(mPlace, mContext) then
   begin
-    Say(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoEditor));
+    Say(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.NoEditor));
     Exit;
   end;
-  mProject := TAtlasIdeFiles.ActiveProjectFile;
+  mProject := IdeProject;
   WithHead(ExtractFileDir(mContext.FileName),
     procedure(ABranch, ACommit: string)
     var
@@ -496,7 +548,7 @@ begin
     Exit;
   end;
   mFindings := AFindings;
-  mProject := TAtlasIdeFiles.ActiveProjectFile;
+  mProject := IdeProject;
   WithHead(ExtractFileDir(mProject),
     procedure(ABranch, ACommit: string)
     var
@@ -538,7 +590,7 @@ begin
   mTitle := ATitle;
   mDescription := ADescription;
   mFiles := AFiles;
-  mProject := TAtlasIdeFiles.ActiveProjectFile;
+  mProject := IdeProject;
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
     var
@@ -549,6 +601,23 @@ begin
       mSetup.Description := mDescription;
       ShowDialogWithFiles(mSetup, mFiles);
     end);
+end;
+
+{ TAtlasNewIssueEntry }
+
+function TAtlasNewIssueEntry.Enabled: Boolean;
+begin
+  Result := TAtlasIdeNewIssue.Enabled;
+end;
+
+procedure TAtlasNewIssueEntry.FromFindings(const AFindings: TArray<TAtlasNewIssueFinding>);
+begin
+  TAtlasIdeNewIssue.FromFindings(AFindings);
+end;
+
+procedure TAtlasNewIssueEntry.FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>);
+begin
+  TAtlasIdeNewIssue.FromCrash(ATitle, ADescription, AFiles);
 end;
 
 end.

@@ -51,6 +51,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   System.SysUtils,
   System.IOUtils,
   System.JSON,
@@ -60,6 +61,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Files.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
   Atlas.Tests.TempFolder;

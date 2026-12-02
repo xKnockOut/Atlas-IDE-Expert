@@ -23,74 +23,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Files,
-  Atlas.IDE.Tracker.Issues.IssueForms;
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Art eines Issue-Felds; die Felder anderer Arten zeigt der Dialog nicht.</summary>
-  TAtlasIssueFieldKind = (Text, Number, Date, SingleSelect);
-{$SCOPEDENUMS OFF}
-
-  TAtlasGitHubMilestone = record
-    Number: Integer;
-    Title: string;
-    class function Create(ANumber: Integer; const ATitle: string): TAtlasGitHubMilestone; static;
-  end;
-
-  /// <summary>Ein Issue-Feld des Repositorys bzw. der Organisation.</summary>
-  TAtlasGitHubIssueField = record
-    Id: Int64;
-    Name: string;
-    Kind: TAtlasIssueFieldKind;
-    /// <summary>Optionen (SingleSelect).</summary>
-    Options: TArray<string>;
-  end;
-
-  /// <summary>Wert eines Issue-Felds für das Anlegen.</summary>
-  TAtlasGitHubFieldValue = record
-    FieldId: Int64;
-    Kind: TAtlasIssueFieldKind;
-    Value: string;
-    class function Create(const AField: TAtlasGitHubIssueField; const AValue: string): TAtlasGitHubFieldValue;
-      static;
-  end;
-
-  /// <summary>Was der Dialog für GitHub zusätzlich anbietet; leer bei YouTrack.</summary>
-  TAtlasGitHubIssueMeta = record
-    Forms: TArray<TAtlasIssueForm>;
-    /// <summary>„Leeres Issue“ erlaubt (config.yml).</summary>
-    BlankAllowed: Boolean;
-    Milestones: TArray<TAtlasGitHubMilestone>;
-    IssueTypes: TArray<string>;
-    Fields: TArray<TAtlasGitHubIssueField>;
-    class function Empty: TAtlasGitHubIssueMeta; static;
-  end;
-
-  /// <summary>GitHub-Angaben eines Entwurfs über Titel, Beschreibung und Labels hinaus.</summary>
-  TAtlasGitHubDraft = record
-    /// <summary>Labels und Zuständige der Vorlage (kommen zu denen des Dialogs).</summary>
-    Labels: TArray<string>;
-    Assignees: TArray<string>;
-    /// <summary>Nummer des Meilensteins; 0 = keiner.</summary>
-    Milestone: Integer;
-    /// <summary>Issue-Typ; '' = keiner.</summary>
-    IssueType: string;
-    /// <summary>Projekte „owner/nummer“ der Vorlage.</summary>
-    Projects: TArray<string>;
-    FieldValues: TArray<TAtlasGitHubFieldValue>;
-    class function Empty: TAtlasGitHubDraft; static;
-  end;
-
-  /// <summary>Was GitHub beim Anlegen nicht übernommen hat.</summary>
-  TAtlasGitHubDropped = record
-    Milestone: Boolean;
-    IssueType: Boolean;
-    /// <summary>Projekte, in die das Issue nicht kam.</summary>
-    Projects: TArray<string>;
-    function Any: Boolean;
-    class function Empty: TAtlasGitHubDropped; static;
-  end;
-
   /// <summary>Einstellungen für das Laden.</summary>
   TAtlasGitHubMetaRequest = record
     /// <summary>issues.create.templates.</summary>
@@ -165,7 +101,8 @@ uses
   Atlas.Text.Uris,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
-  Atlas.IDE.Tracker.Issues.Internals.GitHubProjects;
+  Atlas.IDE.Tracker.Issues.Internals.GitHubProjects,
+  Atlas.IDE.Tracker.Issues.IssueForms;
 
 const
   cKindNames: array[TAtlasIssueFieldKind] of string = ('text', 'number', 'date', 'single_select');
@@ -177,60 +114,6 @@ const
   cBitsPerByte = 8;
   /// <summary>Puffer der noch nicht ausgegebenen Bits (drei Bytes).</summary>
   cBitWindow = $FFFFFF;
-
-{ TAtlasGitHubMilestone }
-
-class function TAtlasGitHubMilestone.Create(ANumber: Integer; const ATitle: string): TAtlasGitHubMilestone;
-begin
-  Result.Number := ANumber;
-  Result.Title := ATitle;
-end;
-
-{ TAtlasGitHubFieldValue }
-
-class function TAtlasGitHubFieldValue.Create(const AField: TAtlasGitHubIssueField;
-  const AValue: string): TAtlasGitHubFieldValue;
-begin
-  Result.FieldId := AField.Id;
-  Result.Kind := AField.Kind;
-  Result.Value := AValue;
-end;
-
-{ TAtlasGitHubIssueMeta }
-
-class function TAtlasGitHubIssueMeta.Empty: TAtlasGitHubIssueMeta;
-begin
-  Result := Default(TAtlasGitHubIssueMeta);
-  Result.Forms := nil;
-  Result.BlankAllowed := True;
-  Result.Milestones := nil;
-  Result.IssueTypes := nil;
-  Result.Fields := nil;
-end;
-
-{ TAtlasGitHubDraft }
-
-class function TAtlasGitHubDraft.Empty: TAtlasGitHubDraft;
-begin
-  Result := Default(TAtlasGitHubDraft);
-  Result.Labels := nil;
-  Result.Assignees := nil;
-  Result.Projects := nil;
-  Result.FieldValues := nil;
-end;
-
-{ TAtlasGitHubDropped }
-
-function TAtlasGitHubDropped.Any: Boolean;
-begin
-  Result := Milestone or IssueType or (Length(Projects) > 0);
-end;
-
-class function TAtlasGitHubDropped.Empty: TAtlasGitHubDropped;
-begin
-  Result := Default(TAtlasGitHubDropped);
-  Result.Projects := nil;
-end;
 
 { TAtlasGitHubMetaRequest }
 

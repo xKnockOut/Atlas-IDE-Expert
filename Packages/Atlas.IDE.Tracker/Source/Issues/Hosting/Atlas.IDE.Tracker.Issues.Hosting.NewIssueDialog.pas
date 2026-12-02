@@ -23,7 +23,8 @@
 // - Schlägt das Anlegen fehl, bleibt der Dialog offen und nennt die Ursache;
 //   der Aufrufer ändert am Code nichts. Während des Sendens lässt er sich
 //   nicht schließen, damit kein Issue ohne Kennung im Code entsteht.
-// Reine VCL; Kennung, TODO und Zwischenablage macht der Aufrufer.
+// Reine VCL; Kennung, TODO und Zwischenablage macht der Aufrufer, Vorlagen und Texte zum Ergebnis kommen über
+// Setup.Rules (IAtlasNewIssueRules).
 
 interface
 
@@ -35,55 +36,13 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.IssueForms,
-  Atlas.IDE.Tracker.Issues.NewIssue,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm;
 
 type
-  /// <summary>Ein Eintrag der Klappliste „Tracker“.</summary>
-  TAtlasNewIssueTracker = record
-    /// <summary>"YouTrack Firma", "GitHub · github.com".</summary>
-    Caption: string;
-    /// <summary>Anbieter, Adresse, Projekt und Sprache.</summary>
-    Target: TAtlasTrackerTarget;
-    class function Create(const ACaption: string; const ATarget: TAtlasTrackerTarget): TAtlasNewIssueTracker;
-      static;
-  end;
-
-  /// <summary>Vorbelegung des Dialogs.</summary>
-  TAtlasNewIssueSetup = record
-    Trackers: TArray<TAtlasNewIssueTracker>;
-    /// <summary>Vorgewählter Eintrag in Trackers (Zuordnung bzw. .atlas).</summary>
-    TrackerIndex: Integer;
-    Title: string;
-    /// <summary>Beschreibung ohne Codeausschnitt.</summary>
-    Description: string;
-    Code: string;
-    /// <summary>Häkchen „Codeausschnitt mitsenden“ (issues.create.includeCode).</summary>
-    IncludeCode: Boolean;
-    /// <summary>„gleich beginnen“ möglich (Bereich „Meine Issues“ an).</summary>
-    CanStart: Boolean;
-    /// <summary>Version des Plugins und der IDE für die Vorbelegung einer Vorlage (#2137); Code und Befund
-    /// ergänzt der Dialog aus Code und Description.</summary>
-    Facts: TAtlasIssueFormFacts;
-    /// <summary>Feld-Id → Platzhalter (issues.github.templateFields, .atlas tracker.templateFields).</summary>
-    Mappings: TAtlasIssueFormMappings;
-    /// <summary>Adresse im Browser öffnen („Im Browser fortsetzen“); nil = Knopf fehlt.</summary>
-    OnBrowse: TProc<string>;
-    class function Empty: TAtlasNewIssueSetup; static;
-  end;
-
-  TAtlasNewIssueFieldsDone = reference to procedure(const AFields: TAtlasNewIssueFields; ALoaded: Boolean);
-  /// <summary>Listen des Trackers im Hintergrund laden; ADone im Hauptthread.</summary>
-  TAtlasNewIssueLoadEvent = reference to procedure(const ATarget: TAtlasTrackerTarget;
-    const ADone: TAtlasNewIssueFieldsDone);
-  TAtlasNewIssueSendDone = reference to procedure(const AResult: TAtlasNewIssueResult);
-  /// <summary>Issue im Hintergrund anlegen; ADone im Hauptthread.</summary>
-  TAtlasNewIssueSendEvent = reference to procedure(const ATarget: TAtlasTrackerTarget;
-    const ADraft: TAtlasNewIssueDraft; const ADone: TAtlasNewIssueSendDone);
-
   TAtlasNewIssueDialog = class;
 
   /// <summary>Verbindung von laufenden Anfragen zum Dialog; nil, sobald der Dialog weg ist.</summary>
@@ -254,8 +213,6 @@ type
     /// <summary>Ergebnis von „Anlegen“: bei Erfolg schließt der Dialog mit mrOk, sonst bleibt er mit der Ursache.
     /// </summary>
     procedure ShowResult(const AResult: TAtlasNewIssueResult);
-    /// <summary>Text zum Ergebnis; AProject für „Projekt unbekannt“, AServer für „kein Token“.</summary>
-    class function ResultText(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string; static;
     /// <summary>Modal; True mit dem angelegten Issue in AResult, AStartNow für „gleich beginnen“.</summary>
     class function Execute(const ASetup: TAtlasNewIssueSetup; const AOnLoad: TAtlasNewIssueLoadEvent;
       const AOnSend: TAtlasNewIssueSendEvent; out AResult: TAtlasNewIssueResult; out AStartNow: Boolean): Boolean;
@@ -265,12 +222,18 @@ type
     property IssueResult: TAtlasNewIssueResult read FResult;
   end;
 
+  /// <summary>IAtlasNewIssueDialogs mit dem VCL-Dialog.</summary>
+  TAtlasNewIssueDialogs = class(TInterfacedObject, IAtlasNewIssueDialogs)
+  public
+    function Execute(const ASetup: TAtlasNewIssueSetup; const AOnLoad: TAtlasNewIssueLoadEvent;
+      const AOnSend: TAtlasNewIssueSendEvent; out AResult: TAtlasNewIssueResult; out AStartNow: Boolean): Boolean;
+  end;
+
 implementation
 
 uses
   System.Math,
   System.StrUtils,
-  Atlas.IDE.Tracker.Issues.NewIssueGitHub,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel;
 
@@ -296,26 +259,6 @@ const
   cButtonHeight = 28;
   /// <summary>Breite der senkrechten Bildlaufleiste, die der Formularbereich freihält.</summary>
   cScrollBarSpace = 24;
-
-{ TAtlasNewIssueTracker }
-
-class function TAtlasNewIssueTracker.Create(const ACaption: string;
-  const ATarget: TAtlasTrackerTarget): TAtlasNewIssueTracker;
-begin
-  Result.Caption := ACaption;
-  Result.Target := ATarget;
-end;
-
-{ TAtlasNewIssueSetup }
-
-class function TAtlasNewIssueSetup.Empty: TAtlasNewIssueSetup;
-begin
-  Result := Default(TAtlasNewIssueSetup);
-  Result.Trackers := nil;
-  Result.IncludeCode := True;
-  Result.Mappings := nil;
-  Result.OnBrowse := nil;
-end;
 
 { TAtlasNewIssueLayout }
 
@@ -885,7 +828,7 @@ begin
   begin
     mTitle := Copy(mTitle, Length(mOld.TitlePrefix) + 1, MaxInt);
   end;
-  FParts.TitleEdit.Text := TAtlasIssueForms.TitleOf(mForm, mTitle);
+  FParts.TitleEdit.Text := FSetup.Rules.TitleOf(mForm, mTitle);
   if (mForm.IssueType <> '') and (Length(FFields.GitHub.IssueTypes) > 0) then
   begin
     FParts.TypeBox.Text := mForm.IssueType;
@@ -910,7 +853,7 @@ begin
   begin
     mFacts.Code := FSetup.Code;
   end;
-  FParts.Content.FormPanel.ShowForm(mForm, TAtlasIssueForms.Prefill(mForm, FSetup.Mappings, mFacts),
+  FParts.Content.FormPanel.ShowForm(mForm, FSetup.Rules.Prefill(mForm, FSetup.Mappings, mFacts),
     FParts.Content.FormWidth, TemplateNote(mForm));
   Changed(nil);
 end;
@@ -963,7 +906,7 @@ begin
   end;
   if CurrentForm(mForm) then
   begin
-    mMissing := TAtlasIssueForms.Missing(mForm, FParts.Content.FormPanel.Answers);
+    mMissing := FSetup.Rules.Missing(mForm, FParts.Content.FormPanel.Answers);
     if Length(mMissing) = 1 then
     begin
       FParts.Content.FormPanel.FocusCaption(mMissing[0]);
@@ -975,7 +918,7 @@ begin
       Exit(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueRequiredMany, [string.Join(', ', mMissing)]));
     end;
   end;
-  mInvalid := FParts.FieldRows.InvalidField;
+  mInvalid := FParts.FieldRows.InvalidField(FSetup.Rules);
   if mInvalid <> '' then
   begin
     Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueFieldInvalid, [mInvalid]);
@@ -1020,7 +963,7 @@ var
 begin
   Result := TAtlasNewIssueDraft.Empty;
   Result.Title := Trim(FParts.TitleEdit.Text);
-  Result.Description := TAtlasNewIssues.Compose(FParts.Content.DescriptionMemo.Text, FParts.Content.CodeMemo.Text,
+  Result.Description := FSetup.Rules.Compose(FParts.Content.DescriptionMemo.Text, FParts.Content.CodeMemo.Text,
     FParts.Content.IncludeCodeBox.Checked);
   Result.IssueType := Trim(FParts.TypeBox.Text);
   Result.Priority := Trim(FParts.PriorityBox.Text);
@@ -1050,7 +993,7 @@ begin
   end;
   if not mForm.IsMarkdown then
   begin
-    Result.Description := TAtlasIssueForms.Body(mForm, FParts.Content.FormPanel.Answers);
+    Result.Description := FSetup.Rules.Body(mForm, FParts.Content.FormPanel.Answers);
   end;
 end;
 
@@ -1069,7 +1012,7 @@ begin
   end;
   mDraft := Draft;
   mLink := TAtlasIssueFormLink.Empty;
-  mLink.Repository := TAtlasGitHubNewIssue.RepositoryPage(mTarget);
+  mLink.Repository := FSetup.Rules.RepositoryPage(mTarget);
   mLink.Title := mDraft.Title;
   mLink.IssueType := mDraft.GitHub.IssueType;
   mLink.Labels := mDraft.GitHub.Labels;
@@ -1089,12 +1032,12 @@ begin
     mLink.Labels := nil;
     if not mForm.IsMarkdown then
     begin
-      mLink.Fields := TAtlasIssueForms.LinkFields(mForm, FParts.Content.FormPanel.Answers);
-      Exit(TAtlasIssueForms.BrowserUrl(mLink));
+      mLink.Fields := FSetup.Rules.LinkFields(mForm, FParts.Content.FormPanel.Answers);
+      Exit(FSetup.Rules.BrowserUrl(mLink));
     end;
   end;
   mLink.Body := mDraft.Description;
-  Result := TAtlasIssueForms.BrowserUrl(mLink);
+  Result := FSetup.Rules.BrowserUrl(mLink);
 end;
 
 procedure TAtlasNewIssueDialog.LoadFields;
@@ -1121,28 +1064,6 @@ begin
         mLink.Dialog.ShowFields(AFields, ALoaded);
       end;
     end);
-end;
-
-/// <summary>"Meilenstein, Typ, Projekt x" aus ADropped; '' ohne.</summary>
-function DroppedText(const ADropped: TAtlasGitHubDropped): string;
-var
-  mParts: TArray<string>;
-begin
-  mParts := nil;
-  if ADropped.Milestone then
-  begin
-    mParts := mParts + [TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueDroppedMilestone)];
-  end;
-  if ADropped.IssueType then
-  begin
-    mParts := mParts + [TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueDroppedType)];
-  end;
-  if Length(ADropped.Projects) > 0 then
-  begin
-    mParts := mParts + [TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueDroppedProjects,
-      [string.Join(', ', ADropped.Projects)])];
-  end;
-  Result := string.Join(', ', mParts);
 end;
 
 procedure TAtlasNewIssueDialog.ShowFields(const AFields: TAtlasNewIssueFields; ALoaded: Boolean);
@@ -1178,41 +1099,8 @@ begin
     Exit;
   end;
   Target(mTarget);
-  FParts.StatusLabel.Caption := ResultText(AResult, mTarget.Project, mTarget.Server);
+  FParts.StatusLabel.Caption := FSetup.Rules.ResultText(AResult, mTarget.Project, mTarget.Server);
   Changed(nil);
-end;
-
-class function TAtlasNewIssueDialog.ResultText(const AResult: TAtlasNewIssueResult;
-  const AProject, AServer: string): string;
-begin
-  case AResult.Outcome of
-    TAtlasNewIssueOutcome.Created:
-      begin
-        Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueCreated, [AResult.Key]);
-        // GitHub setzt Typ und Meilenstein nur mit Schreibrechten und schweigt sonst (#2137).
-        if AResult.Dropped.Any then
-        begin
-          Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueDropped, [AResult.Key,
-            DroppedText(AResult.Dropped)]);
-        end;
-      end;
-    TAtlasNewIssueOutcome.NoToken:
-      Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueNoToken, [AServer]);
-    TAtlasNewIssueOutcome.NotConfigured:
-      Result := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNotConfigured);
-    TAtlasNewIssueOutcome.Rejected:
-      Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueRejected, [AResult.HttpStatus]);
-    TAtlasNewIssueOutcome.ProjectUnknown:
-      Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueProjectUnknown, [AProject]);
-    TAtlasNewIssueOutcome.Invalid:
-      Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueInvalid, [AResult.TrackerMessage]);
-    TAtlasNewIssueOutcome.Unreadable:
-      Result := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueUnreadable);
-    TAtlasNewIssueOutcome.ServerError:
-      Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueServerError, [AResult.HttpStatus]);
-  else
-    Result := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueUnreachable);
-  end;
 end;
 
 class function TAtlasNewIssueDialog.Execute(const ASetup: TAtlasNewIssueSetup;
@@ -1234,6 +1122,14 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+{ TAtlasNewIssueDialogs }
+
+function TAtlasNewIssueDialogs.Execute(const ASetup: TAtlasNewIssueSetup; const AOnLoad: TAtlasNewIssueLoadEvent;
+  const AOnSend: TAtlasNewIssueSendEvent; out AResult: TAtlasNewIssueResult; out AStartNow: Boolean): Boolean;
+begin
+  Result := TAtlasNewIssueDialog.Execute(ASetup, AOnLoad, AOnSend, AResult, AStartNow);
 end;
 
 end.
