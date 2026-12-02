@@ -1,0 +1,139 @@
+﻿unit Atlas.IDE.Search.Shell.Texts;
+
+// Texte des Moduls Suche, die Modulklasse und Einstellungsabschnitte brauchen: Befehle, Menü, Einstellungen,
+// auf Deutsch und Englisch (#1455).
+// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+
+interface
+
+{$SCOPEDENUMS ON}
+
+type
+  TAtlasSearchTextId = (
+    UnitSearchIdeDialog, SearchClearCommand, UseUnitCommand, FormsCommand, UseUnitIdeDialog, FormsIdeDialog,
+    QueryCommand, SettingsUnitSearchEnabled, SettingsUnitSearchReplace, SettingsUnitSearchPathStyle,
+    SettingsUnitSearchPathRelative, SettingsUnitSearchPathCompact, SettingsUnitSearchPathAbsolute,
+    SettingsUnitSearchGroupBy, SettingsUnitSearchRememberCollapsed, SettingsUnitSearchFilters,
+    SettingsUnitSearchDefaultScope, SettingsUnitSearchFilterSyntax, SettingsUnitSearchFormCaptions,
+    SettingsUnitSearchPreview, SettingsUnitSearchPreviewForm, SettingsUnitSearchPreviewUsedBy,
+    SettingsUnitSearchPreviewAutoCollapse, SettingsUnitSearchMultiSelect, SettingsUnitSearchActions,
+    SettingsUnitSearchAddUses, SettingsUnitSearchKey, SettingsSearchTitle, SettingsSearchReplace,
+    SettingsSearchMessages, SettingsUnitSearchReplaceUseUnit, SettingsUnitSearchReplaceForms,
+    SettingsSearchReplaceBar, SettingsSearchRegex, SettingsSearchHistory, SettingsSearchMultiFile,
+    SettingsSearchFileMasks, SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine,
+    SettingsQuery, MenuGroupUnits);
+
+  TAtlasSearchStrings = class
+  public
+    class function Text(AId: TAtlasSearchTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasSearchTextId; const AArgs: array of const): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Localization.Strings;
+
+const
+  cTexts: array[TAtlasLanguage, TAtlasSearchTextId] of string = (
+    ('IDE-Dialog Units suchen',
+     'Suchmarkierungen entfernen',
+     'Unit verwenden (Atlas)',
+     'Formulare suchen (Atlas)',
+     'IDE-Dialog Unit verwenden',
+     'IDE-Dialog Formulare',
+     'Code abfragen',
+     'Fenster „Units suchen“ von Atlas',
+     'Strg+F12 und Ansicht › Units öffnen das Atlas-Fenster',
+     'Pfadanzeige',
+     'relativ zur Projektgruppe',
+     'relativ, in der Mitte gekürzt',
+     'absolut',
+     'Gruppierung',
+     'Eingeklappte Gruppen je Projektgruppe merken',
+     'Chipzeile Herkunft und Art',
+     'Vorgewählte Herkunft',
+     'Tippsyntax p: und t: im Suchfeld',
+     'Auch nach der Caption von Formularen suchen',
+     'Vorschau',
+     'Formularskizze in der Vorschau',
+     '„Verwendet von“ in der Vorschau',
+     'Abschnitte der Vorschau einklappen, wenn sie nicht passen',
+     'Häkchen und Mehrfachauswahl',
+     'Aktionsleiste',
+     'Aktion „In uses aufnehmen“',
+     'Units suchen (Atlas), eigenes Kürzel',
+     'Suche im Editor',
+     'Atlas-Suche statt IDE-Suche (Strg+F öffnet die Suchleiste unter dem Editor, F3 und Umschalt+F3 springen)',
+     'Treffer im Reiter „Atlas-Suche“ der Meldungen auflisten',
+     'Alt+F11 und Datei › Unit verwenden öffnen das Atlas-Fenster',
+     'Umschalt+F12 und Ansicht › Formulare öffnen das Atlas-Fenster',
+     'Ersetzen in der Suchleiste (Strg+H)',
+     'Reguläre Ausdrücke mit Vorschau',
+     'Länge des Such- und Ersetzen-Verlaufs (0 = aus)',
+     'Bereiche „Offene Dateien“, „Projekt“ und „Projektgruppe“',
+     'Feld „Dateien“ mit Dateimasken (*.pas, !Tests\*) bei Suchen über Dateien',
+     'Vorgabe der Masken für neue Suchen (z. B. !Tests\*)',
+     'Beim Tippen zum ersten Treffer springen (sonst zum nächsten ab dem Cursor)',
+     'Treffer in den Meldungen nach Routine gruppieren (sonst eine flache Liste)',
+     'Code-Abfragen (Fenster „Atlas-Abfrage“, MCP query_code, AtlasServer --query)',
+     'Units und Abfragen'),
+    ('IDE dialog Search units',
+     'Clear search highlights',
+     'Use unit (Atlas)',
+     'Find forms (Atlas)',
+     'IDE dialog Use Unit',
+     'IDE dialog Forms',
+     'Query code',
+     'Atlas window “Search units”',
+     'Ctrl+F12 and View › Units open the Atlas window',
+     'Path display',
+     'relative to project group',
+     'relative, shortened in the middle',
+     'absolute',
+     'Grouping',
+     'Remember collapsed groups per project group',
+     'Chip row origin and kind',
+     'Preselected origin',
+     'Typed filters p: and t: in the search field',
+     'Also search the caption of forms',
+     'Preview',
+     'Form sketch in the preview',
+     '“Used by” in the preview',
+     'Collapse preview sections that do not fit',
+     'Check marks and multiple selection',
+     'Action bar',
+     'Action “Add to uses”',
+     'Search units (Atlas), own shortcut',
+     'Search in the editor',
+     'Atlas search instead of the IDE search (Ctrl+F opens the search bar below the editor, F3 and Shift+F3 jump)',
+     'List matches in the “Atlas Search” tab of the Messages window',
+     'Alt+F11 and File › Use Unit open the Atlas window',
+     'Shift+F12 and View › Forms open the Atlas window',
+     'Replace in the search bar (Ctrl+H)',
+     'Regular expressions with preview',
+     'Length of the search and replace history (0 = off)',
+     'Scopes “Open files”, “Project” and “Project group”',
+     'Field “Files” with file masks (*.pas, !Tests\*) for searches across files',
+     'Default masks for new searches (e.g. !Tests\*)',
+     'Jump to the first match while typing (otherwise the next one after the cursor)',
+     'Group matches in Messages by routine (otherwise a flat list)',
+     'Code queries (window “Atlas Query”, MCP query_code, AtlasServer --query)',
+     'Units and queries'));
+
+{ TAtlasSearchStrings }
+
+class function TAtlasSearchStrings.Text(AId: TAtlasSearchTextId): string;
+begin
+  Result := cTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasSearchStrings.Fmt(AId: TAtlasSearchTextId; const AArgs: array of const): string;
+begin
+  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+end.

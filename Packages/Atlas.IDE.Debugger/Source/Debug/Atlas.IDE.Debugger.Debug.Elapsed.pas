@@ -27,16 +27,15 @@ type
     FShown: Boolean;
   public
     constructor Create;
-    /// <summary>Neue Sitzung: Verlauf und Anzeige verwerfen.</summary>
+    /// <inheritdoc/>
     procedure Clear;
-    /// <summary>Halt in AFile/ALine (ab 0) nach AMicros Laufzeit; AAtBreakpoint: Dort steht ein Haltepunkt.
-    /// Ergebnis: Steht die Zeit jetzt am Zeilenende?</summary>
+    /// <inheritdoc/>
     function Add(AMicros: Int64; const AFile: string; ALine: Integer; AAtBreakpoint: Boolean): Boolean;
-    /// <summary>Weitergelaufen bzw. Sitzung beendet: nichts mehr am Zeilenende, der Verlauf bleibt.</summary>
+    /// <inheritdoc/>
     procedure Hide;
-    /// <summary>Text am Ende der Zeile ALine (ab 0) von AFile; '' ohne.</summary>
+    /// <inheritdoc/>
     function LineText(const AFile: string; ALine: Integer): string;
-    /// <summary>Messungen, die jüngste zuerst.</summary>
+    /// <inheritdoc/>
     function Entries: TArray<TAtlasElapsedEntry>;
     function Count: Integer;
     /// <summary>Wird die Messung angezeigt? Am Haltepunkt immer, sonst ab cStepThresholdMicros.</summary>

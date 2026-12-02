@@ -25,8 +25,6 @@ interface
 uses
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.IDE.Debugger.Debug.Exceptions,
-  Atlas.IDE.Debugger.Debug.ExceptionDialog,
-  Atlas.IDE.Debugger.Debug.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type

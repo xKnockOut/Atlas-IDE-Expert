@@ -70,23 +70,22 @@ type
     class function ReadAnswer(AJson: TJSONValue; out ABlocks: TAtlasWhyHereBlocks): Boolean; static;
     /// <summary>Wie ReadAnswer, aus dem JSON-Text der Antwort; False bei leerem oder kaputtem Text.</summary>
     class function ReadAnswerText(const AText: string; out ABlocks: TAtlasWhyHereBlocks): Boolean; static;
-    /// <summary>Neuer Halt in AFileName mit ABlocks; Teile, die nichts auswerten, sind sofort fertig.</summary>
+    /// <inheritdoc/>
     procedure Start(const AFileName: string; const ABlocks: TAtlasWhyHereBlocks);
     procedure Clear;
     function Active: Boolean;
-    /// <summary>Nächster Teil, den das Plugin auswerten soll; False, wenn nichts mehr aussteht.</summary>
+    /// <inheritdoc/>
     function NextPending(out ARef: TAtlasWhyHereRef): Boolean;
-    /// <summary>Wert eines Teils; AOk = False: Auswertung gescheitert.</summary>
+    /// <inheritdoc/>
     procedure Put(const ARef: TAtlasWhyHereRef; const AValue: string; AOk: Boolean);
-    /// <summary>Alle Aufrufe der Blöcke an ALine freigeben; Ergebnis: ihre Texte (für die Rückfrage), leer ohne.
-    /// </summary>
+    /// <inheritdoc/>
     function CallsAt(ALine: Integer): TArray<string>;
-    /// <summary>Gibt die Aufrufe aus CallsAt(ALine) frei; NextPending liefert sie danach mit SideEffects.</summary>
+    /// <inheritdoc/>
     procedure AllowCalls(ALine: Integer);
     /// <summary>Wird der Teil gebraucht? False, wenn ein Kurzschluss vorher entschieden hat.</summary>
     function Needed(ABlock, APart: Integer): Boolean;
     function Truth(ABlock, APart: Integer): TAtlasWhyHereTruth;
-    /// <summary>Text am Ende der Zeile ALine (ab 0) in AFileName; '' ohne Block dort.</summary>
+    /// <inheritdoc/>
     function LineText(const AFileName: string; ALine: Integer; const ATexts: TAtlasWhyHereTexts): string;
     property FileName: string read FFileName;
     property Blocks: TAtlasWhyHereBlocks read FBlocks;

@@ -3,7 +3,7 @@
 // Korrekturen zu „kein Zugriff auf Wert“ (#840) in der IDE, jede erst nach
 // einer Vorschau mit Bestätigung. TAtlasIdeDebugUnavailable wählt die Korrektur
 // zur letzten Erklärung und reicht deren Tatsachen herein:
-//   - ApplyEdit: Einfügungen des Servers über TAtlasIdeWorkspaceEdit.
+//   - ApplyEdit: Einfügungen des Servers über TAtlasDebugHost.ApplyEdit.
 //   - PrepareRestart: Konfiguration mit Debug-Informationen wählen („Debug“
 //     zuerst); Zurücksetzen (Reset) und Start (Run) über die Aktionen der IDE.
 //   - UseDebugDcus: DCC_DebugDCUs in der Konfiguration des Starts auf true.
@@ -16,16 +16,15 @@ uses
   System.SysUtils,
   System.Classes,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Unavailable,
-  Atlas.IDE.Debugger.Debug.UnavailableNote;
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable;
 
 type
   TAtlasIdeDebugUnavailableFixes = class
   public const
     /// <summary>Konfiguration, die „Mit Debug neu starten“ zuerst wählt.</summary>
     cDebugConfiguration = 'Debug';
-    cDebugDcusOption = TAtlasUnavailableNote.cDebugDcusOption;
-    cDebugInfoOption = TAtlasUnavailableNote.cDebugInfoOption;
+    cDebugDcusOption = TAtlasUnavailableOptions.cDebugDcusOption;
+    cDebugInfoOption = TAtlasUnavailableOptions.cDebugInfoOption;
   private
     class function HasDebugInfo(const AProject: IOTAProject; const AName: string): Boolean; static;
     /// <summary>„Debug“ mit Debug-Informationen, sonst die erste mit (ohne „Base“); '' ohne.</summary>
@@ -63,11 +62,11 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Projects.Context,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cResetAction = 'RunProgramResetCommand';
@@ -116,8 +115,8 @@ end;
 class function TAtlasIdeDebugUnavailableFixes.HasDebugInfo(const AProject: IOTAProject;
   const AName: string): Boolean;
 begin
-  Result := TAtlasDebugUnavailable.OptionOn(
-    TAtlasIdeProjectContext.ConfigurationValue(AProject, AName, '', cDebugInfoOption), True);
+  Result := TAtlasDebugUnavailableSlot.Get.OptionOn(
+    TAtlasDebugHostSlot.Get.ConfigurationValue(AProject, AName, '', cDebugInfoOption), True);
 end;
 
 class function TAtlasIdeDebugUnavailableFixes.ChooseConfiguration(const AProject: IOTAProject): string;
@@ -126,7 +125,7 @@ var
   mConfigurations: TArray<string>;
 begin
   Result := '';
-  mConfigurations := TAtlasIdeProjectContext.Configurations(AProject);
+  mConfigurations := TAtlasDebugHostSlot.Get.Configurations(AProject);
   for mName in mConfigurations do
   begin
     if SameText(mName, cDebugConfiguration) and HasDebugInfo(AProject, mName) then
@@ -198,12 +197,12 @@ begin
   mTarget := ExtractFileName(mEdit.Files[0].FileName);
   // Vorschau: die eingefügten Zeilen; erst nach Bestätigung ändern.
   if not Confirm(TAtlasExplainStrings.Fmt(TAtlasExplainTextId.DebugUnavailableConfirmEdit, [mTarget,
-    sLineBreak + sLineBreak, string.Join(sLineBreak, TAtlasDebugUnavailable.PreviewLines(mEdit)),
+    sLineBreak + sLineBreak, string.Join(sLineBreak, TAtlasDebugUnavailableSlot.Get.PreviewLines(mEdit)),
     sLineBreak + sLineBreak])) then
   begin
     Exit;
   end;
-  mOutcome := TAtlasIdeWorkspaceEdit.Apply(mEdit,
+  mOutcome := TAtlasDebugHostSlot.Get.ApplyEdit(mEdit,
     TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits), FixText(AFix));
   if mOutcome.Error <> '' then
   begin
@@ -279,7 +278,7 @@ begin
   begin
     mConfiguration := mProject.CurrentConfiguration;
   end;
-  mBuild := TAtlasIdeProjectContext.BuildConfiguration(mProject, mConfiguration);
+  mBuild := TAtlasDebugHostSlot.Get.BuildConfiguration(mProject, mConfiguration);
   if mBuild = nil then
   begin
     Exit;

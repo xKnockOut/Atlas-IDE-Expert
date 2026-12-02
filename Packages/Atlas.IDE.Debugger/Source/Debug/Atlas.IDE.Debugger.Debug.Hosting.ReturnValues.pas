@@ -23,10 +23,10 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Debugger.Debug.Contract.ReturnValues,
-  Atlas.IDE.Foundation.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Trace,
-  Atlas.IDE.Debugger.Debug.Hosting.LineNote;
+  Atlas.IDE.Debugger.Debug.Hosting.LineNote,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 type
   TAtlasReturnValuesSessionFunc = reference to function: TLspSession;
@@ -54,14 +54,14 @@ type
     FInstance: TAtlasIdeDebugReturnValues;
   private
     FSession: TAtlasReturnValuesSessionFunc;
-    FRun: TAtlasHostCommandRunner;
+    FRun: TAtlasDebugHostRunner;
     FValues: IAtlasReturnValues;
     FFlow: IAtlasReturnFlow;
     FBreaks: TArray<IOTABreakpoint>;
     FPrepared: TPrepared;
     /// <summary>Text der Zeile mit der Anzeige beim Halt.</summary>
     FLineText: string;
-    constructor Create(const ASession: TAtlasReturnValuesSessionFunc; const ARun: TAtlasHostCommandRunner);
+    constructor Create(const ASession: TAtlasReturnValuesSessionFunc; const ARun: TAtlasDebugHostRunner);
     procedure Drop;
     procedure ResetPrepared;
     procedure Traced(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin);
@@ -85,7 +85,7 @@ type
     destructor Destroy; override;
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), ARun schickt Serverbefehle im Hintergrund.
     /// </summary>
-    class procedure Start(const ASession: TAtlasReturnValuesSessionFunc; const ARun: TAtlasHostCommandRunner);
+    class procedure Start(const ASession: TAtlasReturnValuesSessionFunc; const ARun: TAtlasDebugHostRunner);
       static;
     class procedure Release; static;
     class function Started: Boolean; static;
@@ -142,7 +142,7 @@ end;
 { TAtlasIdeDebugReturnValues }
 
 constructor TAtlasIdeDebugReturnValues.Create(const ASession: TAtlasReturnValuesSessionFunc;
-  const ARun: TAtlasHostCommandRunner);
+  const ARun: TAtlasDebugHostRunner);
 begin
   inherited Create;
   FSession := ASession;
@@ -524,7 +524,7 @@ begin
 end;
 
 class procedure TAtlasIdeDebugReturnValues.Start(const ASession: TAtlasReturnValuesSessionFunc;
-  const ARun: TAtlasHostCommandRunner);
+  const ARun: TAtlasDebugHostRunner);
 begin
   if FInstance = nil then
   begin

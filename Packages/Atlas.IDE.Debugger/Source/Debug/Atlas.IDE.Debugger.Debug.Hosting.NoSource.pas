@@ -79,24 +79,24 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.Types,
   System.IOUtils,
   Vcl.FileCtrl,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.Unavailable,
   Atlas.Vcl.Popup.Window,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Projects.Context,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.NoSourceFacts,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.StepsBar,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
-  Atlas.Plugin.Calls.Optional;
+  Atlas.Plugin.Calls.Optional,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cDebugConfiguration = 'Debug';
@@ -217,8 +217,9 @@ begin
   TAtlasIdeDebugUnavailableFixes.UseDebugDcus(cDebugConfiguration, FMessage);
   mProject := GetActiveProject;
   // Abgelehnt oder nicht gesetzt: Sitzung läuft weiter.
-  if (mProject = nil) or not TAtlasDebugUnavailable.OptionOn(TAtlasIdeProjectContext.ConfigurationValue(mProject,
-    cDebugConfiguration, '', TAtlasIdeDebugUnavailableFixes.cDebugDcusOption), False) then
+  if (mProject = nil) or not TAtlasDebugUnavailableSlot.Get.OptionOn(
+    TAtlasDebugHostSlot.Get.ConfigurationValue(mProject, cDebugConfiguration, '',
+    TAtlasIdeDebugUnavailableFixes.cDebugDcusOption), False) then
   begin
     Exit;
   end;

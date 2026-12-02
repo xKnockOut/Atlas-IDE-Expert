@@ -118,12 +118,12 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Projects.Context,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 /// <summary>Taste AKey in der offenen Liste ausführen; False, wenn die Liste sie nicht kennt.</summary>
 function ListKey(AWindow: TAtlasStepIntoWindow; AKey: Word): Boolean;
@@ -469,7 +469,7 @@ begin
   begin
     Exit;
   end;
-  mValue := TAtlasIdeProjectContext.ConfigurationValue(mProject, mProject.CurrentConfiguration,
+  mValue := TAtlasDebugHostSlot.Get.ConfigurationValue(mProject, mProject.CurrentConfiguration,
     mProject.CurrentPlatform, 'DCC_DebugDCUs');
   Result := TAtlasDebugStepIntoSlot.Get.DebugDcus(mValue);
 end;

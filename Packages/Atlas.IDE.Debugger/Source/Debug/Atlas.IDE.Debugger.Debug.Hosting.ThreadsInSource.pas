@@ -2,7 +2,7 @@
 
 // Threads im Quelltext (#852): Bei jedem Halt liest Atlas die Stapel aller Threads und merkt je Zeile, welche
 // anderen Threads dort mit ihrem obersten eigenen Rahmen stehen (Atlas.IDE.Debugger.Debug.ThreadMarks). Die Schicht der
-// Rinne (Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter) zeigt daraus das Zeichen mit Anzahl und den Tooltip.
+// Rinne (Atlas.IDE.Debugger.Shell.ThreadsGutter) zeigt daraus das Zeichen mit Anzahl und den Tooltip.
 //   - Markieren: Die Markierung gilt für die Sitzung und folgt der Thread-ID; markierte Threads stehen in Tooltip,
 //     Auswahllisten und den parallelen Aufrufstapeln (#837) oben und tragen ⚑.
 //   - Einfrieren (debug.threadFreeze, experimentell): über TAtlasIdeDebugThreadFreeze; die Statusleiste von Atlas
@@ -108,12 +108,12 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.GutterMarks,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 { TAtlasIdeDebugThreadsInSource.TListener }
 
@@ -219,7 +219,7 @@ begin
   end;
   FStacks := nil;
   FMarks := Default(TAtlasDebugThreadMarks);
-  TAtlasIdeGutterMarks.Invalidate;
+  TAtlasDebugHostSlot.Get.InvalidateGutter();
 end;
 
 class procedure TAtlasIdeDebugThreadsInSource.Rebuild;
@@ -234,7 +234,7 @@ begin
     mCurrent := TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks);
   end;
   FMarks := TAtlasDebugThreadsSlot.Get.BuildMarks(FStacks, mCurrent, FFlagged);
-  TAtlasIdeGutterMarks.Invalidate;
+  TAtlasDebugHostSlot.Get.InvalidateGutter();
 end;
 
 class procedure TAtlasIdeDebugThreadsInSource.UpdateStatus;
@@ -294,7 +294,7 @@ begin
   if (mView <> nil) and (mView.Buffer <> nil) then
   begin
     mFileName := mView.Buffer.FileName;
-    if (mFileName <> '') and not TAtlasIdeGutterMarks.TakeLine(mFileName, mLine) then
+    if (mFileName <> '') and not TAtlasDebugHostSlot.Get.TakeGutterLine(mFileName, mLine) then
     begin
       mLine := mView.CursorPos.Line - 1;
     end;
@@ -385,7 +385,7 @@ begin
           Say(TAtlasThreadsTextId.ThreadMarksFreezeFailed, mStack);
         end;
         UpdateStatus;
-        TAtlasIdeGutterMarks.Invalidate;
+        TAtlasDebugHostSlot.Get.InvalidateGutter();
       end;
     TAtlasThreadAction.Thaw:
       begin
@@ -394,7 +394,7 @@ begin
           Say(TAtlasThreadsTextId.ThreadMarksThawed, mStack);
         end;
         UpdateStatus;
-        TAtlasIdeGutterMarks.Invalidate;
+        TAtlasDebugHostSlot.Get.InvalidateGutter();
       end;
   end;
 end;
@@ -528,7 +528,7 @@ begin
     FMessage(TAtlasThreadsStrings.Text(TAtlasThreadsTextId.ThreadMarksThawedAll));
   end;
   UpdateStatus;
-  TAtlasIdeGutterMarks.Invalidate;
+  TAtlasDebugHostSlot.Get.InvalidateGutter();
 end;
 
 class function TAtlasIdeDebugThreadsInSource.FreezeAvailable: Boolean;

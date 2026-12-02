@@ -18,7 +18,7 @@
 //     TAtlasProfileStore (die Datei liest das Plugin selbst), Methoden mit
 //     Eigen- und Gesamtanteil, „Nur eigener Code“, Vergleich mit dem vorigen
 //     Lauf, Doppelklick öffnet Datei und Zeile.
-// Antworten des Servers kommen über TAtlasIdeHost nur, solange der Scope des
+// Antworten des Servers kommen über TAtlasDebugHost nur, solange der Scope des
 // Moduls offen ist (Regel 3). Nach Release misst ein laufendes Profil weiter,
 // bis das Programm endet; der Server schreibt die Datei dann selbst.
 // Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.
@@ -106,16 +106,15 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.StartProfiles.Store,
-  Atlas.IDE.Foundation.Host,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.StartOptions,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileWindow,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
-  Atlas.Plugin.Calls.Optional;
+  Atlas.Plugin.Calls.Optional,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 { TAtlasIdeDebugProfiler.TTicker }
 
@@ -135,7 +134,7 @@ class function TAtlasIdeDebugProfiler.Request(const ACommand, AArguments: string
   const ADone: TProc<string>): Boolean;
 begin
   // Nebenläufig zu anderen Befehlen: Der Zeitgeber fragt den Status, während andere Fenster den Server fragen.
-  Result := Assigned(FScopeOf) and TAtlasIdeHost.RunServerCommandAsync(FScopeOf(), TAtlasFeature.Debugger,
+  Result := Assigned(FScopeOf) and TAtlasDebugHostSlot.Get.RunServerCommand(FScopeOf(),
     ACommand, AArguments, cRequestTimeoutMs, ADone);
 end;
 
@@ -144,7 +143,7 @@ var
   mPid: Cardinal;
 begin
   // Der Server misst; läuft er noch nicht, startet ihn ActiveSession.
-  if TAtlasIdeHost.ActiveSession = nil then
+  if not TAtlasDebugHostSlot.Get.StartSession() then
   begin
     Say(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileServerFailed));
     Exit;
@@ -288,7 +287,7 @@ var
 begin
   ATarget := Default(TAtlasProfilerTarget);
   ATarget.IntervalMs := TAtlasSettings.Current.DebugProfilerIntervalMs;
-  mProject := TAtlasIdeStartOptions.ActiveProject;
+  mProject := TAtlasDebugHostSlot.Get.ActiveProject();
   Result := (mProject <> nil) and (mProject.ProjectOptions <> nil);
   if Result then
   begin
@@ -309,7 +308,7 @@ begin
     Say(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileNoProject));
     Exit;
   end;
-  mProject := TAtlasIdeStartOptions.ActiveProject;
+  mProject := TAtlasDebugHostSlot.Get.ActiveProject();
   if (mProject.ProjectBuilder <> nil) and mProject.ProjectBuilder.ShouldBuild and
     not mProject.ProjectBuilder.BuildProject(cmOTAMake, True, True) then
   begin
@@ -322,7 +321,7 @@ begin
     Exit;
   end;
   // Ohne Konfiguration startet das Programm ohne Parameter im Ordner der EXE.
-  if not TAtlasIdeStartOptions.ReadOptions(mProject, mOptions) then
+  if not TAtlasDebugHostSlot.Get.ReadStartOptions(mProject, mOptions) then
   begin
     mOptions := Default(TAtlasStartOptions);
   end;

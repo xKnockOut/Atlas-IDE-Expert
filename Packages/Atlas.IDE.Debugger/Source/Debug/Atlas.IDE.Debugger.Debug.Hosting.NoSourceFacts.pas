@@ -50,11 +50,11 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
-  Atlas.IDE.Debugger.Debug.Unavailable,
-  Atlas.IDE.Projects.Context,
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cFoldersWhat = 'debug source folders';
@@ -105,12 +105,12 @@ begin
   begin
     Exit;
   end;
-  mContext := TAtlasIdeProjectContext.Read(mProject);
+  mContext := TAtlasDebugHostSlot.Get.ReadContext(mProject);
   if mContext.Project = '' then
   begin
     Exit;
   end;
-  mMacros := TAtlasIdeProjectContext.Macros(mContext);
+  mMacros := TAtlasDebugHostSlot.Get.Macros(mContext);
   mVariable := mMacros.Variable();
   mSkipped := nil;
   mFolder := ExtractFileDir(mContext.Project);
@@ -237,7 +237,8 @@ begin
   begin
     Result.PasPath := FindLibrarySource(Result.UnitName);
   end;
-  Result.DebugDcus := TAtlasDebugUnavailable.OptionOn(TAtlasIdeDebugSession.LaunchValue(cDebugDcusOption), False);
+  Result.DebugDcus := TAtlasDebugUnavailableSlot.Get.OptionOn(TAtlasIdeDebugSession.LaunchValue(cDebugDcusOption),
+    False);
   if Result.PasPath <> '' then
   begin
     Result.DebugInfoOff := SourceDebugInfoOff(Result.PasPath);

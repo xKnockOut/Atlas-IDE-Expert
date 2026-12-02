@@ -604,7 +604,7 @@ contains
   Atlas.UI.Setup.Window in 'Source\UI\Setup\Atlas.UI.Setup.Window.pas',
   Atlas.IDE.Setup.Checklist in 'Source\IDE\Setup\Atlas.IDE.Setup.Checklist.pas',
   Atlas.IDE.Setup.Adapters.Environment in 'Source\IDE\Setup\Atlas.IDE.Setup.Adapters.Environment.pas',
-  Atlas.Core.Undo.LinePatch in 'Source\Core\Undo\Atlas.Core.Undo.LinePatch.pas',
+  Atlas.Plugin.Undo.LinePatch in '..\Atlas.Plugin\Source\Undo\Atlas.Plugin.Undo.LinePatch.pas',
   Atlas.Plugin.Undo.Contract in '..\Atlas.Plugin\Source\Undo\Atlas.Plugin.Undo.Contract.pas',
   Atlas.Core.Undo.Contract in 'Source\Core\Undo\Atlas.Core.Undo.Contract.pas',
   Atlas.Core.Undo.Names in 'Source\Core\Undo\Atlas.Core.Undo.Names.pas',

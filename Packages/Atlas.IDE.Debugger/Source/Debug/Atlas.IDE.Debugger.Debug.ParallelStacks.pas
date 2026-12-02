@@ -14,7 +14,6 @@ interface
 
 uses
   Atlas.IDE.Debugger.Debug.Threads,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
@@ -43,7 +42,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.CallStack;
+  Atlas.IDE.Debugger.Debug.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 const
   cIdlePrefix = 'Idle=';

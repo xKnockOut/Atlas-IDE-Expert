@@ -94,12 +94,11 @@ type
     procedure Add(const AEntry: TAtlasEventEntry);
     procedure Clear;
     function Count: Integer;
-    /// <summary>Indizes der Einträge, die AFilter erfüllen, in Reihenfolge; alle bei ungültigem Ausdruck.</summary>
+    /// <inheritdoc/>
     function Filter(const AFilter: TAtlasEventFilter): TArray<Integer>;
-    /// <summary>Alle Einträge als Text: Zeit, Art, Thread, Text durch Tabulator getrennt, Zeilen mit CRLF.</summary>
+    /// <inheritdoc/>
     function ToText: string;
-    /// <summary>Die letzten AMax Einträge wie in ToText, ohne Zeilenende, älteste zuerst (Debug-Notiz #582).
-    /// </summary>
+    /// <inheritdoc/>
     function LastLines(AMax: Integer): TArray<string>;
     /// <summary>Art einer Zeile aus dem Ereignisprotokoll der IDE; AText ohne Präfix und angehängten Prozess,
     /// AThread die Thread-Kennung ('' ohne).</summary>

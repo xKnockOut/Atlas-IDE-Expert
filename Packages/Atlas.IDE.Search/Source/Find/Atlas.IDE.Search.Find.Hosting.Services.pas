@@ -1,0 +1,56 @@
+﻿unit Atlas.IDE.Search.Find.Hosting.Services;
+
+// Atlas-Suche: Logik (IAtlasFindLogic) und Dienste von Base für die Teile des
+// Fensters. Die Komposition setzt sie beim Start der Suche und nimmt sie beim
+// Stopp zurück; Leiste, Editor, Trefferliste und Ersetzen fragen sie hier ab.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Search.Find.Contract;
+
+type
+  TAtlasFindServices = record
+    Logic: IAtlasFindLogic;
+    /// <summary>Text einer Datei, wie ihn die IDE gerade hat (offener Puffer, sonst die Platte).</summary>
+    CurrentText: TFunc<string, string>;
+  end;
+
+/// <summary>Logik und Dienste setzen; Default(TAtlasFindServices) nimmt sie zurück.</summary>
+procedure UseFindServices(const AServices: TAtlasFindServices);
+/// <summary>Logik der Suche; nil vor UseFindServices.</summary>
+function FindLogic: IAtlasFindLogic;
+/// <summary>Aktueller Text von AFileName; '' ohne Dienst.</summary>
+function FindCurrentText(const AFileName: string): string;
+
+implementation
+
+var
+  GServices: TAtlasFindServices;
+
+procedure UseFindServices(const AServices: TAtlasFindServices);
+begin
+  GServices := AServices;
+end;
+
+function FindLogic: IAtlasFindLogic;
+begin
+  Result := GServices.Logic;
+end;
+
+function FindCurrentText(const AFileName: string): string;
+begin
+  Result := '';
+  if Assigned(GServices.CurrentText) then
+  begin
+    Result := GServices.CurrentText(AFileName);
+  end;
+end;
+
+initialization
+
+finalization
+  GServices := Default(TAtlasFindServices);
+
+end.

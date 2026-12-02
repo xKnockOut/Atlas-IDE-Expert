@@ -102,13 +102,13 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Foundation.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 { TAtlasIdeDataBreakpoint.TListener }
 
@@ -334,13 +334,13 @@ begin
   end;
   if mLast <> '' then
   begin
-    TAtlasIdeHost.SetStatusExtra(cStatusId, mLast);
+    TAtlasDebugHostSlot.Get.SetStatusExtra(cStatusId, mLast);
   end;
 end;
 
 class procedure TAtlasIdeDataBreakpoint.ClearStatus;
 begin
-  TAtlasIdeHost.SetStatusExtra(cStatusId, '');
+  TAtlasDebugHostSlot.Get.SetStatusExtra(cStatusId, '');
 end;
 
 class procedure TAtlasIdeDataBreakpoint.RemoveWatches(AReport: Boolean);

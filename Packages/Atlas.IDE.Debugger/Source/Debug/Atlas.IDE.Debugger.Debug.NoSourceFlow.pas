@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Debugger.Debug.NoSourceFlow;
 
-// Entscheidungen der Hilfe „Kein Quelltext“ (#869) außerhalb von Ursache und Wegen, ohne IDE prüfbar (#1967):
-// welcher Halt geprüft wird, ob „Zurück zum eigenen Code“ weiterläuft, ob die Stelle ignoriert ist, unter welchem
-// Namen sie ignoriert bzw. gesucht wird. Atlas.IDE.Debugger.Debug.Hosting.NoSource fragt Debugger, Einstellungen und Dateisystem.
+// Entscheidungen der Hilfe „Kein Quelltext“ (#869) außerhalb von Ursache und Wegen, ohne IDE prüfbar (#1967): welcher
+// Halt geprüft wird, ob „Zurück zum eigenen Code“ weiterläuft, ob die Stelle ignoriert ist, unter welchem Namen sie
+// ignoriert bzw. gesucht wird. Atlas.IDE.Debugger.Debug.Hosting.NoSource fragt Debugger, Einstellungen und Dateisystem.
 
 interface
 

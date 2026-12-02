@@ -84,12 +84,12 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Switches,
-  Atlas.IDE.Base.Core.VersionControl,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 const
@@ -114,7 +114,7 @@ constructor TWatchHolder.Create(const AFolder: string);
 begin
   inherited Create;
   FFolder := AFolder;
-  FWatch := TAtlasVcsWatch.Create(TAtlasIdeVcs.ForFolder(AFolder));
+  FWatch := TAtlasVcsWatch.Create(TAtlasDebugHostSlot.Get.VcsFor(AFolder));
 end;
 
 destructor TWatchHolder.Destroy;
@@ -451,7 +451,7 @@ begin
   SetLength(mResult, 1);
   mResult[0] := TAtlasVcsSwitch.None;
   FBusy := True;
-  if not TAtlasIdeVcs.Run(
+  if not TAtlasDebugHostSlot.Get.VcsRun(
     procedure
     begin
       mResult[0] := mHolder.Watch.Check;

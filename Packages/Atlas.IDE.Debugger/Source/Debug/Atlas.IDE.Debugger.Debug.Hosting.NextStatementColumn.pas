@@ -8,7 +8,7 @@
 //   der Pfeil in der Akzentfarbe.
 // - Loslassen auf einem erlaubten Ziel setzt die nächste Anweisung (TAtlasIdeNextStatement.MoveTo, nach dem
 //   Ereignis des Editors eingereiht, weil beim ersten Mal ein Hinweis kommt).
-// - Rechtsklick merkt die Zeile für „Nächste Anweisung hier“ im Kontextmenü (TAtlasIdeGutterMarks.RememberLine).
+// - Rechtsklick merkt die Zeile für „Nächste Anweisung hier“ im Kontextmenü (TAtlasDebugHost.RememberGutterLine).
 // Gesichert über TAtlasFeature.Debugger. Nur im Hauptthread.
 
 interface
@@ -59,9 +59,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatement,
-  Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   /// <summary>Abstand des Tooltips zur Zelle (Pixel).</summary>
@@ -131,7 +131,7 @@ begin
   if AButton = mbRight then
   begin
     // Gilt für „Nächste Anweisung hier“ im Kontextmenü.
-    TAtlasIdeGutterMarks.RememberLine(mRow.FileName, mRow.Line);
+    TAtlasDebugHostSlot.Get.RememberGutterLine(mRow.FileName, mRow.Line);
   end
   else if (AButton = mbLeft) and IsCurrent(mRow) then
   begin

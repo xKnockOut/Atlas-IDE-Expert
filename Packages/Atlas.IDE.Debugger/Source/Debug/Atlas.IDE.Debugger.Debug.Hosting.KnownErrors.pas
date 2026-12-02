@@ -46,23 +46,14 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 /// <summary>Erster Anbieter von IAtlasKnownErrors (Tracker-Modul); nil ohne.</summary>
 function KnownErrorsProvider: IAtlasKnownErrors;
-var
-  mItem: IInterface;
 begin
-  Result := nil;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasKnownErrors) do
-  begin
-    if Supports(mItem, IAtlasKnownErrors, Result) then
-    begin
-      Exit;
-    end;
-  end;
+  Result := TAtlasDebugHostSlot.Get.KnownErrors();
 end;
 
 { TAtlasIdeDebugKnownErrors }

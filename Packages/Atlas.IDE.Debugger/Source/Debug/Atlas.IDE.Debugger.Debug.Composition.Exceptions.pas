@@ -25,123 +25,139 @@ uses
   Atlas.IDE.Debugger.Debug.ExceptionDialogFlow,
   Atlas.IDE.Debugger.Debug.Exceptions;
 
-function ExceptionsLogic: TAtlasDebugExceptionsLogic;
+procedure FillExceptionsLogicPart1(var ALogic: TAtlasDebugExceptionsLogic);
 begin
-  Result.NewHistory :=
+  ALogic.NewHistory :=
     function: IAtlasDebugExceptionHistory
     begin
       Result := TAtlasDebugExceptionHistory.Create;
     end;
-  Result.ExceptionKey :=
+  ALogic.ExceptionKey :=
     function(const AException: TAtlasDebugException): string
     begin
       Result := AException.Key;
     end;
-  Result.ExceptionLocation :=
+  ALogic.ExceptionLocation :=
     function(const AException: TAtlasDebugException): string
     begin
       Result := AException.LocationText;
     end;
-  Result.ExceptionThread :=
+  ALogic.ExceptionThread :=
     function(const AException: TAtlasDebugException; const AMainLabel: string): string
     begin
       Result := AException.ThreadText(AMainLabel);
     end;
-  Result.ExceptionCopyText :=
+  ALogic.ExceptionCopyText :=
     function(const AException: TAtlasDebugException): string
     begin
       Result := AException.CopyText;
     end;
-  Result.ExceptionMatches :=
+  ALogic.ExceptionMatches :=
     function(const AException: TAtlasDebugException; const AClass: string; const AWords: TArray<string>): Boolean
     begin
       Result := AException.Matches(AClass, AWords);
     end;
-  Result.FilterWords :=
+  ALogic.FilterWords :=
     function(const AText: string): TArray<string>
     begin
       Result := TAtlasDebugException.FilterWords(AText);
     end;
-  Result.ParseStatus :=
+  ALogic.ParseStatus :=
     function(const AText: string; out AClass, AMessage: string): Boolean
     begin
       Result := TAtlasDebugExceptionText.Parse(AText, AClass, AMessage);
     end;
-  Result.RecognizeDialog :=
+  ALogic.RecognizeDialog :=
     function(const ATexts, AButtons: TArray<string>): TAtlasDebugDialogScan
     begin
       Result := TAtlasDebugExceptionDialog.Recognize(ATexts, AButtons);
     end;
-  Result.ScansOpen :=
+end;
+
+procedure FillExceptionsLogicPart2(var ALogic: TAtlasDebugExceptionsLogic);
+begin
+  ALogic.ScansOpen :=
     function(AVisible, AMainForm, AArmed, AModal: Boolean): Boolean
     begin
       Result := TAtlasExceptionDialogFlow.ScansOpen(AVisible, AMainForm, AArmed, AModal);
     end;
-  Result.ScansHidden :=
+  ALogic.ScansHidden :=
     function(AVisible, AMainForm, AModal: Boolean): Boolean
     begin
       Result := TAtlasExceptionDialogFlow.ScansHidden(AVisible, AMainForm, AModal);
     end;
-  Result.MayHide :=
+  ALogic.MayHide :=
     function(AArmed, AHidden: Boolean): Boolean
     begin
       Result := TAtlasExceptionDialogFlow.MayHide(AArmed, AHidden);
     end;
-  Result.TimedOut :=
+  ALogic.TimedOut :=
     function(AArmed: Boolean; ANow, AStartedAt, AWatch: UInt64): Boolean
     begin
       Result := TAtlasExceptionDialogFlow.TimedOut(AArmed, ANow, AStartedAt, AWatch);
     end;
-  Result.CanClick :=
+  ALogic.CanClick :=
     function(AFound: Boolean; AIndex, ACount: Integer): Boolean
     begin
       Result := TAtlasExceptionDialogFlow.CanClick(AFound, AIndex, ACount);
     end;
-  Result.ClassOrFallback :=
+  ALogic.ClassOrFallback :=
     function(const AClass: string; AFault: Boolean; const AFaultText, AUnknownText: string): string
     begin
       Result := TAtlasDebugCapture.ClassOrFallback(AClass, AFault, AFaultText, AUnknownText);
     end;
-  Result.ApplyFrames :=
+  ALogic.ApplyFrames :=
     procedure(var AException: TAtlasDebugException; const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean)
     begin
       TAtlasDebugCapture.ApplyFrames(AException, AFrames, AJustMyCode);
     end;
-  Result.ResumeOf :=
+  ALogic.ResumeOf :=
     function(AAuto: TAtlasDebugAutoContinue; AHasDialog: Boolean): TAtlasDebugCaptureResume
     begin
       Result := TAtlasDebugCapture.Resume(AAuto, AHasDialog);
     end;
-  Result.CanIgnoreLocation :=
+  ALogic.CanIgnoreLocation :=
     function(const AProject, AFileName: string; ALine: Integer): Boolean
     begin
       Result := TAtlasDebugCapture.CanIgnoreLocation(AProject, AFileName, ALine);
     end;
-  Result.ResetCapture :=
+end;
+
+procedure FillExceptionsLogicPart3(var ALogic: TAtlasDebugExceptionsLogic);
+begin
+  ALogic.ResetCapture :=
     procedure(var AState: TAtlasDebugCaptureState)
     begin
       AState.Reset;
     end;
-  Result.OpenCapture :=
+  ALogic.OpenCapture :=
     procedure(var AState: TAtlasDebugCaptureState)
     begin
       AState.Open;
     end;
-  Result.ForceCapture :=
+  ALogic.ForceCapture :=
     procedure(var AState: TAtlasDebugCaptureState)
     begin
       AState.Force;
     end;
-  Result.TakeCapture :=
+  ALogic.TakeCapture :=
     function(var AState: TAtlasDebugCaptureState): Boolean
     begin
       Result := AState.Take;
     end;
-  Result.RetryCaptureStack :=
+  ALogic.RetryCaptureStack :=
     function(var AState: TAtlasDebugCaptureState; AMax: Integer): Boolean
     begin
       Result := AState.RetryStack(AMax);
     end;
+end;
+
+function ExceptionsLogic: TAtlasDebugExceptionsLogic;
+begin
+  Result := Default(TAtlasDebugExceptionsLogic);
+  FillExceptionsLogicPart1(Result);
+  FillExceptionsLogicPart2(Result);
+  FillExceptionsLogicPart3(Result);
 end;
 
 procedure UseExceptionsLogic;

@@ -24,134 +24,150 @@ uses
   Atlas.IDE.Debugger.Debug.ExceptionRules,
   Atlas.IDE.Debugger.Debug.IgnoreList;
 
-function ExceptionRulesLogic: TAtlasDebugExceptionRulesLogic;
+procedure FillExceptionRulesLogicPart1(var ALogic: TAtlasDebugExceptionRulesLogic);
 begin
-  Result.SuggestPattern :=
+  ALogic.SuggestPattern :=
     function(const AMessage: string): string
     begin
       Result := TAtlasExceptionRules.SuggestPattern(AMessage);
     end;
-  Result.ValidPattern :=
+  ALogic.ValidPattern :=
     function(const APattern: string; ARegex: Boolean; out AError: string): Boolean
     begin
       Result := TAtlasExceptionRules.ValidPattern(APattern, ARegex, AError);
     end;
-  Result.MoveRule :=
+  ALogic.MoveRule :=
     function(var ARules: TAtlasExceptionRuleList; AIndex, ADelta: Integer): Boolean
     begin
       Result := TAtlasExceptionRules.MoveRule(ARules, AIndex, ADelta);
     end;
-  Result.Combined :=
+  ALogic.Combined :=
     function(const APersonal, AProject: TAtlasExceptionRuleList): TAtlasExceptionRuleList
     begin
       Result := TAtlasExceptionRules.Combined(APersonal, AProject);
     end;
-  Result.FirstMatch :=
+  ALogic.FirstMatch :=
     function(const ARules: TAtlasExceptionRuleList; const AFacts: TAtlasExceptionFacts;
       AKinds: TAtlasExceptionRuleKinds): Integer
     begin
       Result := TAtlasExceptionRules.FirstMatch(ARules, AFacts, AKinds);
     end;
-  Result.Kinds :=
+  ALogic.Kinds :=
     function(AMessages, APlaces: Boolean): TAtlasExceptionRuleKinds
     begin
       Result := TAtlasExceptionRules.Kinds(AMessages, APlaces);
     end;
-  Result.NeedsAncestors :=
+  ALogic.NeedsAncestors :=
     function(const ARules: TAtlasExceptionRuleList; const AClass: string; AKinds: TAtlasExceptionRuleKinds): Boolean
     begin
       Result := TAtlasExceptionRules.NeedsAncestors(ARules, AClass, AKinds);
     end;
-  Result.OwnRoutine :=
+  ALogic.OwnRoutine :=
     function(const AFrames: TAtlasDebugFrames): string
     begin
       Result := TAtlasExceptionRules.OwnRoutine(AFrames);
     end;
-  Result.OwnUnit :=
+end;
+
+procedure FillExceptionRulesLogicPart2(var ALogic: TAtlasDebugExceptionRulesLogic);
+begin
+  ALogic.OwnUnit :=
     function(const AFrames: TAtlasDebugFrames): string
     begin
       Result := TAtlasExceptionRules.OwnUnit(AFrames);
     end;
-  Result.SameRules :=
+  ALogic.SameRules :=
     function(const ALeft, ARight: TAtlasExceptionRuleList): Boolean
     begin
       Result := TAtlasExceptionRules.SameRules(ALeft, ARight);
     end;
-  Result.WithProjectRules :=
+  ALogic.WithProjectRules :=
     function(const AText, ASkeleton: string; const ARules: TAtlasExceptionRuleList): string
     begin
       Result := TAtlasExceptionRules.WithProjectRules(AText, ASkeleton, ARules);
     end;
-  Result.ParseRules :=
+  ALogic.ParseRules :=
     function(AValue: TJSONValue): TAtlasExceptionRuleList
     begin
       Result := TAtlasExceptionRules.Parse(AValue);
     end;
-  Result.PutRule :=
+  ALogic.PutRule :=
     function(var ARules: TAtlasExceptionRuleList; const ARule: TAtlasExceptionRule): Boolean
     begin
       Result := TAtlasExceptionRules.Put(ARules, ARule);
     end;
-  Result.RuleHasMessage :=
+  ALogic.RuleHasMessage :=
     function(const ARule: TAtlasExceptionRule): Boolean
     begin
       Result := ARule.HasMessage;
     end;
-  Result.RuleKey :=
+  ALogic.RuleKey :=
     function(const ARule: TAtlasExceptionRule): string
     begin
       Result := ARule.Key;
     end;
-  Result.RuleMatches :=
+  ALogic.RuleMatches :=
     function(const ARule: TAtlasExceptionRule; const AFacts: TAtlasExceptionFacts): Boolean
     begin
       Result := ARule.Matches(AFacts);
     end;
-  Result.LoadIgnoreList :=
+  ALogic.LoadIgnoreList :=
     function(const AFolder: string): TAtlasDebugIgnoreList
     begin
       Result := TAtlasDebugIgnoreList.Load(AFolder);
     end;
-  Result.SaveIgnoreList :=
+end;
+
+procedure FillExceptionRulesLogicPart3(var ALogic: TAtlasDebugExceptionRulesLogic);
+begin
+  ALogic.SaveIgnoreList :=
     function(const AFolder: string; const AList: TAtlasDebugIgnoreList): Boolean
     begin
       Result := TAtlasDebugIgnoreList.Save(AFolder, AList);
     end;
-  Result.IgnoresClass :=
+  ALogic.IgnoresClass :=
     function(const AList: TAtlasDebugIgnoreList; const AClass: string): Boolean
     begin
       Result := AList.IgnoresClass(AClass);
     end;
-  Result.IgnoresLocation :=
+  ALogic.IgnoresLocation :=
     function(const AList: TAtlasDebugIgnoreList; const AProject, AClass, AFileName: string; ALine: Integer): Boolean
     begin
       Result := AList.IgnoresLocation(AProject, AClass, AFileName, ALine);
     end;
-  Result.HasMessageRules :=
+  ALogic.HasMessageRules :=
     function(const AList: TAtlasDebugIgnoreList; const AClass: string): Boolean
     begin
       Result := AList.HasMessageRules(AClass);
     end;
-  Result.AddIgnoredClass :=
+  ALogic.AddIgnoredClass :=
     function(var AList: TAtlasDebugIgnoreList; const AClass: string): Boolean
     begin
       Result := AList.AddClass(AClass);
     end;
-  Result.RemoveIgnoredClass :=
+  ALogic.RemoveIgnoredClass :=
     function(var AList: TAtlasDebugIgnoreList; const AClass: string): Boolean
     begin
       Result := AList.RemoveClass(AClass);
     end;
-  Result.AddIgnoredLocation :=
+  ALogic.AddIgnoredLocation :=
     function(var AList: TAtlasDebugIgnoreList; const AProject, AClass, AFileName: string; ALine: Integer): Boolean
     begin
       Result := AList.AddLocation(AProject, AClass, AFileName, ALine);
     end;
-  Result.RemoveMessageRules :=
+  ALogic.RemoveMessageRules :=
     function(var AList: TAtlasDebugIgnoreList; const AClass: string): Integer
     begin
       Result := AList.RemoveMessageRules(AClass);
     end;
+end;
+
+function ExceptionRulesLogic: TAtlasDebugExceptionRulesLogic;
+begin
+  Result := Default(TAtlasDebugExceptionRulesLogic);
+  FillExceptionRulesLogicPart1(Result);
+  FillExceptionRulesLogicPart2(Result);
+  FillExceptionRulesLogicPart3(Result);
 end;
 
 procedure UseExceptionRulesLogic;

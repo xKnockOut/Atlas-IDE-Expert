@@ -34,7 +34,8 @@ implementation
 uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Unavailable,
-  Atlas.IDE.Debugger.Debug.UnavailableNote;
+  Atlas.IDE.Debugger.Debug.UnavailableNote,
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable;
 
 function Failed(const AText: string): TAtlasDebugValue;
 begin

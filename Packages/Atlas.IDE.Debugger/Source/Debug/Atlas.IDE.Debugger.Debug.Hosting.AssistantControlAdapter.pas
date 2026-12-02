@@ -5,7 +5,7 @@
 //   - Launch: Projekt (sonst das aktive) aktiv machen, ist es nicht offen, zur Projektgruppe hinzu öffnen (der
 //     MCP-Server hat vorher nach mcp.openProjects gefragt, #2895), Konfiguration und Plattform umstellen und „Start“
 //     der IDE auslösen. Eigene Argumente oder ein Test gelten nur für diesen Lauf
-//     (TAtlasIdeStartOptions.RunTemporary); am Ende der Sitzung stellt der Hörer sie zurück. Die Haltepunkt-Prüfung
+//     (TAtlasDebugHost.RunTemporary); am Ende der Sitzung stellt der Hörer sie zurück. Die Haltepunkt-Prüfung
 //     zeigt bei diesem Start keinen Dialog (TAtlasIdeBreakpointCheck.QuietLaunch); ihre Funde stehen einmal im
 //     nächsten Zustand (Warnings).
 //   - Schritte über TAtlasIdeDebugSession.RunMode, „Bis Zeile“ über TAtlasIdeRunTo (Zeilen dort 0-basiert).
@@ -80,7 +80,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck,
@@ -92,7 +91,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.AssistantControl;
+  Atlas.IDE.Debugger.Debug.Contract.AssistantControl,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   cRunModes: array[TAtlasDebugControlStep] of TOTARunMode = (ormStmtStepInto, ormStmtStepOver, ormRunUntilReturn,
@@ -142,7 +142,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeStartOptions.EndTemporary(FTemporary, mChanged);
+  TAtlasDebugHostSlot.Get.EndTemporary(FTemporary, mChanged);
   FTemporary := '';
 end;
 
@@ -172,11 +172,11 @@ var
 begin
   if ALaunch.Project = '' then
   begin
-    mProject := TAtlasIdeStartOptions.ActiveProject;
+    mProject := TAtlasDebugHostSlot.Get.ActiveProject();
   end
   else
   begin
-    mProject := TAtlasIdeStartOptions.OpenProject(ALaunch.Project);
+    mProject := TAtlasDebugHostSlot.Get.OpenProject(ALaunch.Project);
   end;
   if mProject = nil then
   begin
@@ -196,11 +196,11 @@ begin
   end;
   if not TAtlasDebugAssistantControlSlot.Get.AssistantNeedsParameters(ALaunch) then
   begin
-    TAtlasIdeStartOptions.MakeActive(mProject);
-    Exit(TAtlasIdeStartOptions.Execute(True, AReason));
+    TAtlasDebugHostSlot.Get.MakeActive(mProject);
+    Exit(TAtlasDebugHostSlot.Get.Execute(True, AReason));
   end;
   mLaunch := ALaunch;
-  Result := TAtlasIdeStartOptions.RunTemporary(mProject.FileName,
+  Result := TAtlasDebugHostSlot.Get.RunTemporary(mProject.FileName,
     function(AExisting: string): string
     begin
       Result := TAtlasDebugAssistantControlSlot.Get.AssistantParameters(AExisting, mLaunch);

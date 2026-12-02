@@ -9,9 +9,9 @@
 //     Atlas.IDE.Debugger.Shell.CallStack.
 //   - DebugLeakParts: Leckbericht am Ende der Debug-Sitzung und Fenster „Atlas-Lecks“ (#1875); Serverantworten
 //     über den Scope des Moduls.
-// Dazu die Befehle beider, die Atlas.IDE.Debugger.Shell.Composition in seine Befehle aufnimmt, das Fenster „Exception-Regeln“
-// (#838) und das Thema des Fensters.
-// Atlas.IDE.Debugger.Shell.Composition stellt die Teile über den Scope des Moduls bereit.
+// Dazu die Befehle beider, die Atlas.IDE.Debugger.Shell.Composition in seine Befehle aufnimmt, das Fenster
+// „Exception-Regeln“ (#838) und das Thema des Fensters. Atlas.IDE.Debugger.Shell.Composition stellt die Teile über den
+// Scope des Moduls bereit.
 
 interface
 
@@ -77,7 +77,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatch,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter,
+  Atlas.IDE.Debugger.Shell.ThreadsGutter,
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Hosting.Leaks,
   Atlas.IDE.Debugger.Shell.CallStack,
