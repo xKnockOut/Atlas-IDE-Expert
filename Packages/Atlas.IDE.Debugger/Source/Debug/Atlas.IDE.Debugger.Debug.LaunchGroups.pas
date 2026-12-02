@@ -24,36 +24,10 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.Launch;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasLaunchWaitKind = (None, Seconds, Port, Window);
-  TAtlasLaunchWaitState = (Waiting, Ready, TimedOut);
-  TAtlasLaunchItemState = (Pending, Starting, Waiting, Running, Failed, Skipped);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasLaunchItem = record
-    /// <summary>Pfad der .dproj, wie in der Datei (relativ zum Ordner der .atlas).</summary>
-    Project: string;
-    /// <summary>Startprofil (#575); '' = Startoptionen des Projekts.</summary>
-    Profile: string;
-    Debug: Boolean;
-    Wait: TAtlasLaunchWaitKind;
-    /// <summary>Sekunden (Seconds) bzw. Port (Port); sonst 0.</summary>
-    Value: Integer;
-    TimeoutSeconds: Integer;
-    /// <summary>Name für Leiste und Statusfeld: Dateiname ohne Endung ("Server").</summary>
-    function Caption: string;
-  end;
-
-  TAtlasLaunchGroup = record
-    Name: string;
-    Items: TArray<TAtlasLaunchItem>;
-  end;
-
-  TAtlasLaunchGroupList = TArray<TAtlasLaunchGroup>;
-
   TAtlasLaunchGroups = record
   public const
     cKey = 'launchGroups';
@@ -77,14 +51,7 @@ type
   end;
 
   /// <summary>Texte der Leiste (von der UI-Schicht in der Sprache der IDE).</summary>
-  TAtlasLaunchTexts = record
-    Done: string;
-    Failed: string;
-    Starting: string;
-    Waiting: string;
-  end;
-
-  TAtlasLaunchRun = class
+  TAtlasLaunchRun = class(TInterfacedObject, IAtlasLaunchRun)
   private
     FGroup: TAtlasLaunchGroup;
     FStates: TArray<TAtlasLaunchItemState>;
@@ -93,25 +60,24 @@ type
     FHalted: Boolean;
   public
     constructor Create(const AGroup: TAtlasLaunchGroup);
-    /// <summary>Nächstes Projekt beginnen (Zustand Starting); False, wenn keins mehr kommt oder der Lauf hält.
-    /// </summary>
+    /// <inheritdoc/>
     function Advance(ANowMs: UInt64; out AIndex: Integer): Boolean;
-    /// <summary>Laufendes Projekt ist gestartet: jetzt warten (oder gleich fertig ohne Bedingung).</summary>
+    /// <inheritdoc/>
     procedure Launched(ANowMs: UInt64);
-    /// <summary>Wartebedingung prüfen; True, wenn das laufende Projekt fertig ist (der Lauf kann weiter).</summary>
+    /// <inheritdoc/>
     function Check(ANowMs: UInt64; APortOpen, AWindowFound: Boolean): Boolean;
-    /// <summary>Laufendes Projekt gescheitert (Bauen, Start, Wartezeit): Der Lauf hält an.</summary>
+    /// <inheritdoc/>
     procedure Fail;
-    /// <summary>„Trotzdem weiter“: Das gescheiterte Projekt bleibt gescheitert, der Lauf geht weiter.</summary>
+    /// <inheritdoc/>
     procedure Proceed;
-    /// <summary>„Alle beenden“: Rest übersprungen.</summary>
+    /// <inheritdoc/>
     procedure Cancel;
     function Group: TAtlasLaunchGroup;
     function Current: Integer;
     function State(AIndex: Integer): TAtlasLaunchItemState;
-    /// <summary>Wartet der Lauf auf eine Entscheidung nach einem Fehler?</summary>
+    /// <inheritdoc/>
     function Halted: Boolean;
-    /// <summary>Alle Projekte gestartet oder übersprungen.</summary>
+    /// <inheritdoc/>
     function Finished: Boolean;
     function Text(const ATexts: TAtlasLaunchTexts): string;
   end;
@@ -126,13 +92,6 @@ const
   cMsPerSecond = 1000;
   cSeparator = ' · ';
   cWaitNames: array[TAtlasLaunchWaitKind] of string = ('none', 'seconds', 'port', 'window');
-
-{ TAtlasLaunchItem }
-
-function TAtlasLaunchItem.Caption: string;
-begin
-  Result := ChangeFileExt(ExtractFileName(StringReplace(Project, '/', '\', [rfReplaceAll])), '');
-end;
 
 { TAtlasLaunchGroups }
 

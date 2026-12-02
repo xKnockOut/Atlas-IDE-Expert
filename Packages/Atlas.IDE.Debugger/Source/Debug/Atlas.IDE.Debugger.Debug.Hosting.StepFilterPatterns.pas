@@ -71,7 +71,7 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Atlas.Text.StepFilter,
-  Atlas.IDE.Debugger.Debug.StepFilterEdit,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts;
 
 const
@@ -219,7 +219,7 @@ end;
 
 procedure TAtlasStepFilterPatterns.UpdateButtons;
 begin
-  FAdd.Enabled := TAtlasStepFilterEdit.CanAddPattern(FPatterns, FEdit.Text);
+  FAdd.Enabled := TAtlasDebugStepFilterSlot.Get.CanAddPattern(FPatterns, FEdit.Text);
   FRemove.Enabled := FList.HandleAllocated and (FList.Selected <> nil);
 end;
 
@@ -294,7 +294,7 @@ end;
 
 function TAtlasStepFilterPatterns.AddPattern: Boolean;
 begin
-  Result := TAtlasStepFilterEdit.CanAddPattern(FPatterns, FEdit.Text);
+  Result := TAtlasDebugStepFilterSlot.Get.CanAddPattern(FPatterns, FEdit.Text);
   if not Result then
   begin
     Exit;
@@ -342,7 +342,7 @@ function TAtlasStepFilterPatterns.ReplacePattern(AIndex: Integer; const AText: s
 var
   mText: string;
 begin
-  Result := TAtlasStepFilterEdit.CanReplacePattern(FPatterns, AIndex, AText);
+  Result := TAtlasDebugStepFilterSlot.Get.CanReplacePattern(FPatterns, AIndex, AText);
   mText := Trim(AText);
   if not Result or (FPatterns[AIndex] = mText) then
   begin

@@ -33,7 +33,8 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.LaunchGroups,
-  Atlas.IDE.Debugger.Debug.LaunchProcesses;
+  Atlas.IDE.Debugger.Debug.LaunchProcesses,
+  Atlas.IDE.Debugger.Debug.Contract.Launch;
 
 function Started(const ACaption: string; APid: Cardinal; ADebug: Boolean): TAtlasLaunchStarted;
 begin

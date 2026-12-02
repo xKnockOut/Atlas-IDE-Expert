@@ -35,10 +35,11 @@ uses
   Vcl.Clipbrd,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.RuntimeReport,
+  Atlas.IDE.Debugger.Debug.Contract.RuntimeReport,
   Atlas.IDE.Foundation.Host,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 const
   cMessageGroup = 'Atlas';
@@ -178,7 +179,7 @@ begin
     var
       mReport: TAtlasRuntimeReport;
     begin
-      if not TAtlasRuntimeReports.FromJson(AAnswer, mReport) then
+      if not TAtlasDebugRuntimeReportSlot.Get.FromJson(AAnswer, mReport) then
       begin
         Say(TAtlasRuntimeReportTextId.RuntimeReportNoServer, []);
         Exit;
@@ -195,7 +196,8 @@ begin
     var
       mReport: TAtlasRuntimeReport;
     begin
-      if not TAtlasRuntimeReports.FromJson(AAnswer, mReport) or (mReport.Kind = TAtlasRuntimeReportKind.None) then
+      if not TAtlasDebugRuntimeReportSlot.Get.FromJson(AAnswer, mReport) or
+        (mReport.Kind = TAtlasRuntimeReportKind.None) then
       begin
         Exit;
       end;
@@ -237,7 +239,8 @@ begin
     Exit;
   end;
   if (TAtlasIdeHost.ActiveSession = nil) or not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger,
-    TAtlasRuntimeReports.cCommand, TAtlasRuntimeReports.ArgumentsJson(mProject, mText), cTimeoutMs, ReportAnswer()) then
+    cAtlasRuntimeReportCommand, TAtlasDebugRuntimeReportSlot.Get.Arguments(mProject, mText), cTimeoutMs,
+    ReportAnswer()) then
   begin
     Say(TAtlasRuntimeReportTextId.RuntimeReportNoServer, []);
   end;
@@ -249,7 +252,7 @@ var
 begin
   mProject := TAtlasIdeFiles.ActiveProjectFile;
   if (TAtlasIdeHost.RunningSession = nil) or not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger,
-    TAtlasRuntimeReports.cClearCommand, TAtlasRuntimeReports.ClearArgumentsJson(mProject), cTimeoutMs,
+    cAtlasRuntimeReportClearCommand, TAtlasDebugRuntimeReportSlot.Get.ClearArguments(mProject), cTimeoutMs,
     ClearAnswer()) then
   begin
     Say(TAtlasRuntimeReportTextId.RuntimeReportNoServer, []);
@@ -263,7 +266,8 @@ begin
     Exit;
   end;
   if (TAtlasIdeHost.ActiveSession = nil) or not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger,
-    TAtlasRuntimeReports.cCommand, TAtlasRuntimeReports.ArgumentsJson(AProject, AText), cTimeoutMs, MarkAnswer()) then
+    cAtlasRuntimeReportCommand, TAtlasDebugRuntimeReportSlot.Get.Arguments(AProject, AText), cTimeoutMs,
+    MarkAnswer()) then
   begin
     Say(TAtlasRuntimeReportTextId.RuntimeReportNoServer, []);
   end;

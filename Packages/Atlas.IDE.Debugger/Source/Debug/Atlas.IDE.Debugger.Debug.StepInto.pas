@@ -21,71 +21,17 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Debugger.Debug.Contract.StepInto;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasStepKind = (Call, Constructor_, Getter, Setter, Inherited_);
-  /// <summary>Warum eine Zeile nicht wählbar ist.</summary>
-  TAtlasStepUnavailable = (None, NoSource, Library_);
-  {$SCOPEDENUMS OFF}
-
-  TAtlasStepTarget = record
-    Container: string;
-    Name: string;
-    FileName: string;
-    /// <summary>Zeile des begin (ab 0).</summary>
-    Line: Integer;
-  end;
-
-  TAtlasStepCall = record
-    Name: string;
-    Container: string;
-    Kind: TAtlasStepKind;
-    Text: string;
-    Receiver: string;
-    ReceiverSimple: Boolean;
-    ReceiverInterface: Boolean;
-    IsVirtual: Boolean;
-    DeclFile: string;
-    DeclLine: Integer;
-    Targets: TArray<TAtlasStepTarget>;
-  end;
-
-  TAtlasStepAnswer = record
-    Line: Integer;
-    FollowLine: Integer;
-    Calls: TArray<TAtlasStepCall>;
-  end;
-
-  TAtlasStepRow = record
-    /// <summary>Index in TAtlasStepAnswer.Calls.</summary>
-    Call: Integer;
-    /// <summary>TKunde.GetName bzw. Format.</summary>
-    Caption: string;
-    Kind: TAtlasStepKind;
-    /// <summary>Kunden.pas:42 (Haltepunkt bzw. Deklaration); '' ohne.</summary>
-    Location: string;
-    HasTarget: Boolean;
-    Target: TAtlasStepTarget;
-    Unavailable: TAtlasStepUnavailable;
-    /// <summary>Eine von mehreren Überschreibungen, weil der Laufzeittyp unbekannt blieb.</summary>
-    Candidate: Boolean;
-    function Available: Boolean;
-  end;
-
-  /// <summary>Wertet AExpression im angehaltenen Programm aus; False, wenn das nicht geht.</summary>
-  TAtlasStepEvaluate = reference to function(const AExpression: string; out AValue: string): Boolean;
-  /// <summary>Greift ein Haltepunkt in AFileName (eigener Code oder Bibliothek mit Debug-DCUs)?</summary>
-  TAtlasStepCanBreak = reference to function(const AFileName: string): Boolean;
-
   TAtlasStepInto = class
   public const
-    cCommand = 'atlas.server.stepTargets';
+    cCommand = cAtlasStepIntoCommand;
     /// <summary>Höchstens so viele Stufen ClassParent beim Suchen der Überschreibung.</summary>
     cMaxAncestors = 16;
     /// <summary>Mit 1–9 direkt wählbar.</summary>
-    cMaxDigit = 9;
+    cMaxDigit = cAtlasStepMaxDigit;
   private
     class function KindOf(const AText: string): TAtlasStepKind; static;
     /// <summary>Ziele eines Aufrufs aus "targets"; ohne Datei oder Zeile fällt ein Eintrag weg.</summary>
@@ -129,13 +75,6 @@ uses
   System.StrUtils,
   Atlas.Text.Json,
   Atlas.Text.Names;
-
-{ TAtlasStepRow }
-
-function TAtlasStepRow.Available: Boolean;
-begin
-  Result := HasTarget and (Unavailable = TAtlasStepUnavailable.None);
-end;
 
 { TAtlasStepInto }
 

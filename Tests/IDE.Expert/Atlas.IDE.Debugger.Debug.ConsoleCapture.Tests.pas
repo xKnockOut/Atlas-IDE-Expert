@@ -49,7 +49,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Style.Color,
-  Atlas.IDE.Debugger.Debug.ConsoleCapture;
+  Atlas.IDE.Debugger.Debug.ConsoleCapture,
+  Atlas.IDE.Debugger.Debug.Contract.Console;
 
 function Bytes(const AText: string): TBytes;
 begin

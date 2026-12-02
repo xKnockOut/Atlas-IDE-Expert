@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.TimeChart.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale.Tests;
 
 // Abbildung von Zeit und Wert auf die Zeichenfläche (TAtlasTimeChartScale),
 // gemeinsam für Speicherverlauf (#858) und Logpunkt-Verlauf (#2552).
@@ -25,7 +25,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.TimeChart;
+  Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale;
 
 procedure TAtlasTimeChartScaleTests.ScaleMapsTimeAndValue;
 var

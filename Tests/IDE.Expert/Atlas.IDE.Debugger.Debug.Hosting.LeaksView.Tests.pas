@@ -37,7 +37,9 @@ uses
   Atlas.IDE.Debugger.Debug.LeakCapture,
   Atlas.IDE.Debugger.Debug.LeakView,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksView,
-  Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame,
+  Atlas.IDE.Debugger.Debug.Contract.Leaks,
+  Atlas.Tests.DebugLogic;
 
 const
   cNl = #13#10;

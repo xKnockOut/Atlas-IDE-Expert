@@ -12,7 +12,7 @@
 // (OnSelection), Doppelklick hebt ihn auf, ein Klick ohne Zug meldet den
 // Punkt davor (OnPointClick). Der Mauszeiger zeigt Zeit und Wert als Hinweis.
 // Farben aus dem IDE-Thema; die Abbildung rechnet TAtlasTimeChartScale
-// (Atlas.IDE.Debugger.Debug.TimeChart, getestet).
+// (Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale, getestet).
 
 interface
 
@@ -23,7 +23,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Debugger.Debug.TimeChart;
+  Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale;
 
 type
   {$SCOPEDENUMS ON}

@@ -138,7 +138,9 @@
         <DCCReference Include="..\Atlas.Text\Source\MapFile\Atlas.Text.MapFile.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\MapFile\Atlas.Text.PeImage.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\LeakReport\Atlas.Text.LeakReport.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\LeakReport\Atlas.Text.LeakReport.Contract.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Profile\Atlas.Text.Profile.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Profile\Atlas.Text.Profile.Contract.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Profile\Atlas.Text.ProfileReport.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\CrashReport\Atlas.Text.CrashReport.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Deadline.pas"/>
@@ -892,6 +894,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.EventBreakNames.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.DataBreakClasses.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\StepFilter\Atlas.Text.StepFilter.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\StepFilter\Atlas.Text.StepFilter.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\SavedPlaces\Atlas.Plugin.SavedPlaces.Contract.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Updates\Atlas.Text.Updates.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\UpdateRun\Atlas.Text.UpdateRun.pas"/>

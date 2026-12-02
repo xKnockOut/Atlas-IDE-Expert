@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.ReattachWait;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.ReattachWait;
 
 // Erneut anhängen (#2171): Warten auf den Start eines Programms in einem
 // Hintergrundthread. Fragt alle AIntervalMs die Prozesse mit dem Namen der
@@ -13,7 +13,8 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  System.SyncObjs;
+  System.SyncObjs,
+  Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 type
   TAtlasIdeReattachWaiter = class(TThread)
@@ -24,6 +25,8 @@ type
     FKnown: TArray<Cardinal>;
     FWake: TEvent;
     FOnFound: TProc<Cardinal>;
+    /// <summary>Logik aus dem Hauptthread, beim Anlegen geholt: Der Thread liest den Platz nicht.</summary>
+    FLogic: TAtlasDebugReattachLogic;
     procedure Report(APid: Cardinal);
   protected
     procedure Execute; override;
@@ -39,21 +42,22 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.Reattach,
-  Atlas.IDE.Debugger.Debug.Processes;
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.Processes;
 
 { TAtlasIdeReattachWaiter }
 
 constructor TAtlasIdeReattachWaiter.Create(const ATarget: string; AIntervalMs: Integer;
   const AOnFound: TProc<Cardinal>);
 begin
+  FLogic := TAtlasDebugReattachSlot.Get;
   FTarget := ATarget;
-  FName := TAtlasReattach.NameOf(ATarget);
+  FName := FLogic.NameOf(ATarget);
   FIntervalMs := AIntervalMs;
   FOnFound := AOnFound;
   FWake := TEvent.Create(nil, True, False, '');
   // Stand beim Beginn: Diese Prozesse laufen schon und zählen nicht als Start.
-  FKnown := TAtlasReattach.Pids(TAtlasIdeDebugProcesses.Named(FName, False));
+  FKnown := FLogic.Pids(TAtlasIdeDebugProcesses.Named(FName, False));
   inherited Create(False);
 end;
 
@@ -72,7 +76,7 @@ begin
   try
     while not Terminated do
     begin
-      if TAtlasReattach.Arrival(FTarget, TAtlasIdeDebugProcesses.Named(FName, False), FKnown, mProcess) then
+      if FLogic.Arrival(FTarget, TAtlasIdeDebugProcesses.Named(FName, False), FKnown, mProcess) then
       begin
         Report(mProcess.Pid);
         Exit;

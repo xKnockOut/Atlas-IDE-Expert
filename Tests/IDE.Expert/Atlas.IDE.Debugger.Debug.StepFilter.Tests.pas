@@ -8,7 +8,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.StepFilter;
+  Atlas.IDE.Debugger.Debug.StepFilter,
+  Atlas.IDE.Debugger.Debug.Contract.StepFilter;
 
 type
   [TestFixture]
@@ -144,7 +145,7 @@ var
   mOptions: TAtlasStepFilterOptions;
   mVerdict: TAtlasStepVerdict;
 begin
-  mOptions := TAtlasStepFilterOptions.Create(True, 'getters,trivial', '*.Get*');
+  mOptions := TAtlasStepFilter.OptionsOf(True, 'getters,trivial', '*.Get*');
   mVerdict := TAtlasStepFilter.Verdict(mOptions, Routine('Kunden.TKunde.GetName', 'trivial,getters'));
   Assert.IsTrue(mVerdict.Filtered);
   Assert.AreEqual(Ord(TAtlasStepVerdictKind.Kind), Ord(mVerdict.Kind));
@@ -156,7 +157,7 @@ var
   mOptions: TAtlasStepFilterOptions;
   mVerdict: TAtlasStepVerdict;
 begin
-  mOptions := TAtlasStepFilterOptions.Create(True, 'operators', 'TBasisForm.*;*.Log*');
+  mOptions := TAtlasStepFilter.OptionsOf(True, 'operators', 'TBasisForm.*;*.Log*');
   mVerdict := TAtlasStepFilter.Verdict(mOptions, Routine('Protokoll.TProtokoll.LogInfo', ''));
   Assert.AreEqual(Ord(TAtlasStepVerdictKind.Pattern), Ord(mVerdict.Kind));
   Assert.AreEqual('*.Log*', mVerdict.Pattern);
@@ -169,9 +170,9 @@ var
   mOptions: TAtlasStepFilterOptions;
   mRoutine: TAtlasStepRoutine;
 begin
-  mOptions := TAtlasStepFilterOptions.Create(False, 'getters,trivial', '*');
+  mOptions := TAtlasStepFilter.OptionsOf(False, 'getters,trivial', '*');
   Assert.IsFalse(TAtlasStepFilter.Verdict(mOptions, Routine('Kunden.TKunde.GetName', 'getters')).Filtered);
-  mOptions := TAtlasStepFilterOptions.Create(True, 'getters,trivial', 'Kunden.*');
+  mOptions := TAtlasStepFilter.OptionsOf(True, 'getters,trivial', 'Kunden.*');
   mRoutine := Routine('Kunden.TKunde.GetName', 'getters');
   mRoutine.Found := False;
   Assert.IsFalse(TAtlasStepFilter.Verdict(mOptions, mRoutine).Filtered);

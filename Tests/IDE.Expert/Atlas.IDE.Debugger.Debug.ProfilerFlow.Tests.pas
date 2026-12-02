@@ -30,7 +30,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.ProfilerFlow;
+  Atlas.IDE.Debugger.Debug.ProfilerFlow,
+  Atlas.IDE.Debugger.Debug.Contract.Profiler;
 
 { TAtlasProfilerFlowTests }
 

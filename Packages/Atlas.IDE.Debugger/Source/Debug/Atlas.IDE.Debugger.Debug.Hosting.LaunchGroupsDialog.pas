@@ -19,7 +19,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.LaunchGroups,
+  Atlas.IDE.Debugger.Debug.Contract.Launch,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView;
 

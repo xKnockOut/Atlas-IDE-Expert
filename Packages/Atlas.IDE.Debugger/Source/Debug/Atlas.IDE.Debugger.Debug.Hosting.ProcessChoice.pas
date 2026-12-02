@@ -17,7 +17,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.Reattach,
+  Atlas.IDE.Debugger.Debug.Contract.Reattach,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView;
 
@@ -50,7 +50,8 @@ implementation
 
 uses
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Hosting.SessionTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 { TAtlasProcessChoiceDialog }
 
@@ -107,7 +108,7 @@ begin
     FList.Items.Clear;
     for mProcess in FProcesses do
     begin
-      mCells := TAtlasReattach.Cells(mProcess, FormatSettings);
+      mCells := TAtlasDebugReattachSlot.Get.Cells(mProcess, FormatSettings);
       mItem := FList.Items.Add;
       mItem.Caption := mCells[0];
       mItem.SubItems.Add(mCells[1]);

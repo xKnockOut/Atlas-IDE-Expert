@@ -12,7 +12,17 @@
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Console,
+  Atlas.IDE.Debugger.Debug.Contract.Launch,
+  Atlas.IDE.Debugger.Debug.Contract.Reattach,
+  Atlas.IDE.Debugger.Debug.Contract.Memory,
+  Atlas.IDE.Debugger.Debug.Contract.Restart,
+  Atlas.IDE.Debugger.Debug.Contract.RuntimeReport,
+  Atlas.IDE.Debugger.Debug.Contract.StepInto,
+  Atlas.IDE.Debugger.Debug.Contract.Profiler,
+  Atlas.IDE.Debugger.Debug.Contract.StepFilter,
+  Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 type
   /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
@@ -33,6 +43,26 @@ type
 
   /// <summary>Logik des Aufrufstapels.</summary>
   TAtlasDebugCallStackSlot = TAtlasDebugLogic<TAtlasDebugCallStackLogic>;
+  /// <summary>Logik der Konsole im Fenster.</summary>
+  TAtlasDebugConsoleSlot = TAtlasDebugLogic<TAtlasDebugConsoleLogic>;
+  /// <summary>Logik der Startverbünde.</summary>
+  TAtlasDebugLaunchSlot = TAtlasDebugLogic<TAtlasDebugLaunchLogic>;
+  /// <summary>Logik von „Erneut anhängen“.</summary>
+  TAtlasDebugReattachSlot = TAtlasDebugLogic<TAtlasDebugReattachLogic>;
+  /// <summary>Logik des Speicherverlaufs.</summary>
+  TAtlasDebugMemorySlot = TAtlasDebugLogic<TAtlasDebugMemoryLogic>;
+  /// <summary>Logik des Neustarts.</summary>
+  TAtlasDebugRestartSlot = TAtlasDebugLogic<TAtlasDebugRestartLogic>;
+  /// <summary>Logik des Laufzeitberichts.</summary>
+  TAtlasDebugRuntimeReportSlot = TAtlasDebugLogic<TAtlasDebugRuntimeReportLogic>;
+  /// <summary>Logik von „Gezielt hineinspringen“.</summary>
+  TAtlasDebugStepIntoSlot = TAtlasDebugLogic<TAtlasDebugStepIntoLogic>;
+  /// <summary>Logik des Profilers.</summary>
+  TAtlasDebugProfilerSlot = TAtlasDebugLogic<TAtlasDebugProfilerLogic>;
+  /// <summary>Logik des Schrittfilters.</summary>
+  TAtlasDebugStepFilterSlot = TAtlasDebugLogic<TAtlasDebugStepFilterLogic>;
+  /// <summary>Logik des Fensters „Atlas-Lecks“.</summary>
+  TAtlasDebugLeaksSlot = TAtlasDebugLogic<TAtlasDebugLeaksLogic>;
 
 implementation
 

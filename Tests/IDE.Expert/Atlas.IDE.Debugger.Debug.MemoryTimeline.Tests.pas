@@ -29,7 +29,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.MemoryTimeline;
+  Atlas.IDE.Debugger.Debug.MemoryTimeline,
+  Atlas.IDE.Debugger.Debug.Contract.Memory;
 
 function Sample(AAtMs, APrivate, AHandles: Int64): TAtlasMemorySample;
 begin

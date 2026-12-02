@@ -33,7 +33,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.LeakReport,
-  Atlas.IDE.Debugger.Debug.LeakCapture;
+  Atlas.IDE.Debugger.Debug.LeakCapture,
+  Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 const
   cNl = #13#10;
