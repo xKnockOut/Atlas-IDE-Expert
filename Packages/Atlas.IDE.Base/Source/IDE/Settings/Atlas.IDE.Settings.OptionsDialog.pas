@@ -32,7 +32,7 @@ type
     destructor Destroy; override;
     procedure Start;
     procedure Stop;
-    /// <summary>Erster Baum unter AParent; nil ohne.</summary>
+    /// <summary>Navigationsbaum des Dialogs unter AParent (nicht der einer Seite); nil ohne.</summary>
     class function FindTree(AParent: TWinControl): TCustomTreeView; static;
   end;
 
@@ -146,26 +146,40 @@ begin
   FTimer.Enabled := False;
 end;
 
-class function TAtlasOptionsSelector.FindTree(AParent: TWinControl): TCustomTreeView;
+/// <summary>Erster Baum unter AParent; mit AInPages auch in Seiten (Frames), sonst nur außerhalb.</summary>
+function FindTreeIn(AParent: TWinControl; AInPages: Boolean): TCustomTreeView;
 var
   mIndex: Integer;
+  mControl: TControl;
 begin
   Result := nil;
   for mIndex := 0 to AParent.ControlCount - 1 do
   begin
+    mControl := AParent.Controls[mIndex];
     // TCustomTreeView: Delphi 13 nimmt eine eigene Ableitung statt TTreeView (#1903).
-    if AParent.Controls[mIndex] is TCustomTreeView then
+    if mControl is TCustomTreeView then
     begin
-      Exit(TCustomTreeView(AParent.Controls[mIndex]));
+      Exit(TCustomTreeView(mControl));
     end;
-    if AParent.Controls[mIndex] is TWinControl then
+    if (mControl is TWinControl) and (AInPages or not (mControl is TCustomFrame)) then
     begin
-      Result := FindTree(TWinControl(AParent.Controls[mIndex]));
+      Result := FindTreeIn(TWinControl(mControl), AInPages);
       if Result <> nil then
       begin
         Exit;
       end;
     end;
+  end;
+end;
+
+class function TAtlasOptionsSelector.FindTree(AParent: TWinControl): TCustomTreeView;
+begin
+  // Der Baum des Dialogs liegt im Dialog selbst, die Seiten sind Frames. Die Seite „Atlas“ hat einen eigenen Baum;
+  // lag er vorn, suchte der Sprung dort („Knoten … nicht im Baum TTreeView“). Bäume in Seiten nur ersatzweise.
+  Result := FindTreeIn(AParent, False);
+  if Result = nil then
+  begin
+    Result := FindTreeIn(AParent, True);
   end;
 end;
 
