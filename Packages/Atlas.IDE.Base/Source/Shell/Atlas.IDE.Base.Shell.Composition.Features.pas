@@ -49,6 +49,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Background,
   Atlas.IDE.Base.Shell.Composition.Tools,
   Atlas.IDE.Base.Shell.Composition.Palette,
+  Atlas.IDE.Base.Shell.Composition.ActivityBar,
   Atlas.IDE.Base.Shell.Composition.EditorBars,
   Atlas.IDE.Base.Shell.Composition.Drawing,
   Atlas.IDE.Base.Shell.Composition.Keys,
@@ -152,6 +153,8 @@ begin
   Features.Add('CommandUsage', TAtlasSafeLevel.Safe, CommandUsageStarted, StartCommandUsage, StopCommandUsage);
   Features.AddWanted('ShortcutTips', ShortcutTipsWanted, ShortcutTipsStarted, StartShortcutTips, StopShortcutTips);
   Features.Add('Palette', TAtlasSafeLevel.Safe, PaletteStarted, StartPalette, StopPalette);
+  // Aktivitätsleisten (#3055): nach der Palette, deren Befehle sie anmeldet; ohne ui.activityBar.enabled leer.
+  Features.Add('ActivityBar', TAtlasSafeLevel.Safe, ActivityBarsStarted, StartActivityBars, StopActivityBars);
 end;
 
 function ElementsWanted(ALevel: TAtlasSafeLevel): Boolean;

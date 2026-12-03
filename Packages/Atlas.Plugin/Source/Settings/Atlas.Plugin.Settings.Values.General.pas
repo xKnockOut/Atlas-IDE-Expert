@@ -186,6 +186,15 @@ type
     /// <summary>Die Prüfliste war schon einmal offen (#625); vorher öffnet sie beim Start in jedem Fall. Kein
     /// Schlüssel in atlas.json, nur Zustand des Plugins.</summary>
     SetupChecklistSeen: Boolean;
+    /// <summary>Aktivitätsleisten links und rechts am IDE-Hauptfenster (#3055, ui.activityBar.enabled); Vorgabe aus.
+    /// </summary>
+    ActivityBar: Boolean;
+    /// <summary>Klickverhalten der Aktivitätsleisten: toggle (Vorgabe) oder switch (ui.activityBar.mode).</summary>
+    ActivityBarMode: string;
+    /// <summary>Lage der Einträge (ui.activityBar.items), Form in TAtlasActivityLayout; '' = Vorgabe.</summary>
+    ActivityBarItems: string;
+    /// <summary>Zähler an den Symbolen der Aktivitätsleisten (ui.activityBar.badges).</summary>
+    ActivityBarBadges: Boolean;
     /// <summary>Tastenkürzel-Tipps (#600, shortcutTips.enabled): nach einem Aufruf per Maus kurz das Kürzel
     /// zeigen; aus: Atlas beobachtet keine Aufrufe und zählt nichts.</summary>
     ShortcutTips: Boolean;
@@ -262,6 +271,7 @@ implementation
 uses
   System.Math,
   System.SysUtils,
+  Atlas.Plugin.ActivityBar.Layout,
   Atlas.Plugin.Notifications.Sources;
 
 { TAtlasPluginGeneralServerSettings }
@@ -374,6 +384,10 @@ begin
   Result.HotspotsWindowPlaced := False;
   Result.SetupChecklist := True;
   Result.SetupChecklistSeen := False;
+  Result.ActivityBar := False;
+  Result.ActivityBarMode := TAtlasActivityLayout.cToggle;
+  Result.ActivityBarItems := '';
+  Result.ActivityBarBadges := True;
   Result.ShortcutTips := True;
   Result.ShortcutTipsScope := 'all';
   Result.UpdatesCheck := False;
@@ -442,6 +456,8 @@ begin
   HelpSource := Choice(HelpSource, [cHelpSourceOnline, cHelpSourceLocal]);
   HelpDocBrowserVisibility := Choice(HelpDocBrowserVisibility, [cDocVisibilityPublic, cDocVisibilityPublished,
     cDocVisibilityProtected, cDocVisibilityAll]);
+  ActivityBarMode := Choice(ActivityBarMode, [TAtlasActivityLayout.cToggle, TAtlasActivityLayout.cSwitch]);
+  ActivityBarItems := TAtlasActivityLayout.Normalize(ActivityBarItems);
 end;
 
 procedure TAtlasPluginGeneralSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -456,6 +472,10 @@ begin
   AIo.Flag('HotspotsWindowPlaced', HotspotsWindowPlaced);
   AIo.Flag('SetupChecklist', SetupChecklist);
   AIo.Flag('SetupChecklistSeen', SetupChecklistSeen);
+  AIo.Flag('ActivityBar', ActivityBar);
+  AIo.Text('ActivityBarMode', ActivityBarMode);
+  AIo.Text('ActivityBarItems', ActivityBarItems);
+  AIo.Flag('ActivityBarBadges', ActivityBarBadges);
   AIo.Flag('ShortcutTips', ShortcutTips);
   AIo.Text('ShortcutTipsScope', ShortcutTipsScope);
   AIo.Flag('UpdatesCheck', UpdatesCheck);

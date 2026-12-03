@@ -5,7 +5,8 @@
 // atlas.openFile, atlas.goToPosition (#915), atlas.showSignatureHelp (#1007),
 // atlas.showUnitRelations (#896), die Befehle der fehlenden Unit (#550) und
 // der Projektwarnung (#531) sowie die Umbaudialoge (Signatur ändern #100,
-// Klasse verschieben #103 usw.), die den Server selbst fragen. Alle übrigen
+// Klasse verschieben #103, Klasse herauslösen #2151, out-Parameter zum
+// Rückgabewert #2152, Typ ändern #2153 usw.), die den Server selbst fragen. Alle übrigen
 // Befehle gehen als workspace/executeCommand an den Server.
 
 interface
@@ -61,6 +62,9 @@ uses
   Atlas.IDE.Editor.Refactoring.MethodKindAction,
   Atlas.IDE.Editor.Refactoring.TypeAliasAction,
   Atlas.IDE.Editor.Refactoring.EnumTablesAction,
+  Atlas.IDE.Editor.Refactoring.OutToResultAction,
+  Atlas.IDE.Editor.Refactoring.ChangeTypeAction,
+  Atlas.IDE.Editor.Refactoring.ExtractClassAction,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Editor.Shell.Texts;
 
@@ -121,6 +125,9 @@ begin
     Refactoring(TAtlasIdeExtractInterface.cClientCommand, TAtlasIdeExtractInterface.Execute),
     Refactoring(TAtlasIdeExtractSuperclass.cClientCommand, TAtlasIdeExtractSuperclass.Execute),
     Refactoring(TAtlasIdeMoveMember.cClientCommand, TAtlasIdeMoveMember.Execute),
+    Refactoring(TAtlasIdeOutToResult.cClientCommand, TAtlasIdeOutToResult.Execute),
+    Refactoring(TAtlasIdeChangeType.cClientCommand, TAtlasIdeChangeType.Execute),
+    Refactoring(TAtlasIdeExtractClass.cClientCommand, TAtlasIdeExtractClass.Execute),
     Refactoring(TAtlasIdeMoveClass.cClientCommand, TAtlasIdeMoveClass.Execute)];
 end;
 

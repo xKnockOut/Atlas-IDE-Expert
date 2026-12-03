@@ -237,6 +237,7 @@ Settings: `diagnostics.usesCycleLive`, `diagnostics.usesCycleImplementation`
 - Each unit in the hover is a link to its uses entry, plus "Show graph" (Unit relations)
 - Quick fix "Move to implementation uses" (sorted like `sortUses`) when the interface needs nothing from the unit
   - otherwise jumps to the identifiers that need it
+- No fix when the move would change which unit a same-named identifier in the implementation part comes from (Delphi searches the last unit first); the "Move" command of Unit relations refuses with "After the move … would come from … instead of …" (#3447)
 - A unit naming itself is an error with "Remove entry"
 - Implementation cycles only as a hint with `usesCycleImplementation`
 - Same message in the problem list, MCP and CLI
