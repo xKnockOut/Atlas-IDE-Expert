@@ -88,6 +88,9 @@ type
     Routines: TArray<TFormatRoutine>;
     /// <summary>hints.xmlDocAtBody (#2426); Create setzt True.</summary>
     XmlDocAtBody: Boolean;
+    /// <summary>Platzhalter auch zuordnen, wenn der Cursor im Formatstring steht (Vervollständigung, #2579); der
+    /// Hint selbst zeigt sie dort nicht.</summary>
+    FormatAtCursor: Boolean;
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const ATreeText, AFileName: string; const AReadText: THoverReadText): TSignatureHelpRequest; static;
   end;
@@ -1225,6 +1228,10 @@ begin
   mCall.Firsts := FSite.ArgumentFirst;
   mCall.Lasts := FSite.ArgumentLast;
   mCall.ActiveParameter := FSite.ActiveParameter;
+  if FRequest.FormatAtCursor then
+  begin
+    mCall.ActiveParameter := -1;
+  end;
   AHelp.Format := TSignatureFormats.Analyze(mCall, mRoutine);
 end;
 

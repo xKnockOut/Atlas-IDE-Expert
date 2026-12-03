@@ -239,6 +239,11 @@ begin
   begin
     Result := #10;
   end
+  // Nach "%" im Formatstring (#2579): nur Platzhalter passend zum Argument.
+  else if FFormat.Opened then
+  begin
+    Result := '%';
+  end
   // Nach "(" hinter einem Namen (#472): nur „Methode anlegen“, wenn der Name unbekannt ist.
   else if FCall.Opened then
   begin
@@ -297,6 +302,7 @@ begin
   end;
   FGuard.NewLine := False;
   FCall.Opened := False;
+  FFormat.Opened := False;
   ApplyStyle(mAnchor);
   ApplyOptions;
   Anchor(AView, mWindow, mAnchor, mCursor.Line, mWordStart, mContext.Prefix);
