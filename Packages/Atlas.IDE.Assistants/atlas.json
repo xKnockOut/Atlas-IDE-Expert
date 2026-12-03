@@ -78,9 +78,7 @@
         "Atlas.UI",
         "Atlas.IDE"
       ],
-      "layerPackages": [
-        "Atlas.IDE.Base"
-      ],
+      "layerPackages": [],
       "frameworks": [
         "Vcl",
         "ToolsAPI",
@@ -162,9 +160,7 @@
         "Atlas.UI",
         "Atlas.IDE"
       ],
-      "layerPackages": [
-        "Atlas.IDE.Base"
-      ],
+      "layerPackages": [],
       "frameworks": [
         "Vcl",
         "ToolsAPI",
