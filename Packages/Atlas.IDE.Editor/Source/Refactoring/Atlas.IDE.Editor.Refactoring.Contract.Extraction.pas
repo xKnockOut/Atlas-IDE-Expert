@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Editor.Refactoring.Contract.Extraction;
 
-// Vertrag der Eingabemaske „Mitglieder herauslösen“ (#664, #713, #675): Kandidaten, Ziele, Angaben aus prepare,
+// Vertrag der Eingabemaske „Mitglieder herauslösen“ (#664, #713, #675, #2151): Kandidaten, Ziele, Angaben aus prepare,
 // Fehlerarten und das Modell als Interface. Der Dialog (Hosting) arbeitet nur über IAtlasClassExtractionModel; die
 // Umsetzung ohne VCL ist TAtlasClassExtractionModel (Root).
 
@@ -9,7 +9,7 @@ interface
 type
   {$SCOPEDENUMS ON}
   /// <summary>Erster Fehler der Eingabe.</summary>
-  TAtlasExtractionProblem = (None, BadName, SameName, NoMembers, BadUnit, MissingDependency, NoTarget);
+  TAtlasExtractionProblem = (None, BadName, SameName, NoMembers, BadUnit, MissingDependency, NoTarget, BadField);
   {$SCOPEDENUMS OFF}
 
   TAtlasExtractionMember = record
@@ -31,6 +31,8 @@ type
     Abstract: Boolean;
     /// <summary>Kennungen der Mitglieder, die dieses benutzt (#713).</summary>
     Needs: TArray<Integer>;
+    /// <summary>Warum ein wählbares Mitglied nicht vorgewählt ist („nutzt auch FName“, #2151); '' sonst.</summary>
+    Note: string;
   end;
 
   /// <summary>Ziel von „Mitglied verschieben“: Klasse und ihre Unit.</summary>
@@ -58,6 +60,16 @@ type
     NeedsRequired: Boolean;
     /// <summary>'overrideSiblings', 'keepAbstract' oder '' ohne Wahl.</summary>
     OptionKind: string;
+    /// <summary>„Klasse herauslösen“ (#2151): Name des Felds für die neue Klasse und „Aufrufer umschreiben“.
+    /// </summary>
+    WithField: Boolean;
+  end;
+
+  /// <summary>„Klasse herauslösen“ (#2151): Feld der alten Klasse für die neue und ob die Aufrufer umgeschrieben
+  /// werden, statt Weiterleitungen anzulegen.</summary>
+  TAtlasExtractionField = record
+    Name: string;
+    RewriteCallers: Boolean;
   end;
 
   /// <summary>Eingabe von „Mitglieder herauslösen“, wie sie der Dialog bearbeitet. Nur im Hauptthread.</summary>
@@ -74,7 +86,10 @@ type
     function GetTargetCount: Integer;
     function GetOption: Boolean;
     procedure SetOption(AValue: Boolean);
-    /// <summary>Häkchen setzen; gesperrte Einträge bleiben, wie sie sind.</summary>
+    function GetField: TAtlasExtractionField;
+    procedure SetField(const AValue: TAtlasExtractionField);
+    /// <summary>Häkchen setzen; gesperrte Einträge bleiben, wie sie sind. Mit Source.WithField hakt ein
+    /// angehaktes Feld auch die Methoden und Properties an, die nur Gewähltes benutzen (#2151).</summary>
     procedure SetChecked(AIndex: Integer; AChecked: Boolean);
     /// <summary>Alle wählbaren Einträge an- bzw. abhaken.</summary>
     procedure CheckAll(AChecked: Boolean);
@@ -108,6 +123,8 @@ type
     property Targets[AIndex: Integer]: TAtlasExtractionTarget read GetTarget;
     property TargetCount: Integer read GetTargetCount;
     property Option: Boolean read GetOption write SetOption;
+    /// <summary>Feld der alten Klasse und „Aufrufer umschreiben“ (#2151); nur mit Source.WithField.</summary>
+    property Field: TAtlasExtractionField read GetField write SetField;
   end;
 
 implementation

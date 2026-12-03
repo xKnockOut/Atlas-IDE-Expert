@@ -171,6 +171,7 @@ contains
   Atlas.Common.Semantics.Implementations in 'Source\Semantics\Atlas.Common.Semantics.Implementations.pas',
   Atlas.Common.Semantics.Definitions in 'Source\Semantics\Atlas.Common.Semantics.Definitions.pas',
   Atlas.Common.Semantics.RenameDocs in 'Source\Semantics\Atlas.Common.Semantics.RenameDocs.pas',
+  Atlas.Common.Semantics.TypeParameterRenames in 'Source\Semantics\Atlas.Common.Semantics.TypeParameterRenames.pas',
   Atlas.Common.Semantics.Renames in 'Source\Semantics\Atlas.Common.Semantics.Renames.pas',
   Atlas.Common.Pascal.EnumSlots in 'Source\Pascal\Atlas.Common.Pascal.EnumSlots.pas',
   Atlas.Common.Completion.Contract in 'Source\Completion\Atlas.Common.Completion.Contract.pas',
