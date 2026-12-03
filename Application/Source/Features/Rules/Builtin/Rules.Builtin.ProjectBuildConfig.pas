@@ -8,7 +8,8 @@
 //                          unbekannten Makros zählen nicht. Korrektur: \$(Platform)\$(Config) an den Wert der
 //                          Basiskonfiguration hängen, wenn er dort steht und danach getrennt wird.
 //   release-config-debug   Eine Konfiguration aus Option configurations (Vorgabe Release) setzt Debug-Werte (Option
-//                          settings): Optimierung aus, Assertions an, Debug-Informationen, lokale Symbole, Debug-DCUs.
+//                          settings): Optimierung aus, Assertions an, volle Debug-Informationen (2; 1 = nur
+//                          Zeilennummern zählt nicht), lokale Symbole, Debug-DCUs.
 //                          Nur ausdrücklich gesetzte Werte zählen (mit Vererbung), nicht die Vorgaben des Compilers.
 //                          Korrektur: Release-Werte in der PropertyGroup der Konfiguration setzen, wenn das alle
 //                          Plattformen behebt.
@@ -502,7 +503,8 @@ begin
   end;
   if cSettings[ASetting].ReleaseValue = '0' then
   begin
-    Result := (mValue <> '0') and not SameText(mValue, 'false');
+    // 1 = nur Zeilennummern (für Stapelverfolgung in Release üblich), 2 bzw. true = volle Debug-Informationen.
+    Result := (mValue = '2') or SameText(mValue, 'true');
   end
   else
   begin

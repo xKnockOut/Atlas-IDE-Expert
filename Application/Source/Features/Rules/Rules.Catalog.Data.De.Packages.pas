@@ -91,8 +91,8 @@ const
     'er übergeht ihn, die IDE liest ihn: Ohne ihn ist die Unit für Projektverwaltung, Designer und die Liste „Automatisch erzeugen“ reiner Code. Gemeldete Fälle (Option cases): missing: Die Unit bindet ein' +
     'e Formulardatei ein ({$R *.dfm}, {$R *.fmx}), der Eintrag hat keinen Kommentar. name: Der Name im Kommentar weicht vom Wurzelobjekt der Formulardatei ab. kind: Rahmen ohne \": TFrame\", Datenmodul ohn' +
     'e Klasse, Formular mit Klasse; die Art kommt aus der Vorfahrenkette (Unit, dann Index), ist sie unbekannt, schweigt der Fall. superfluous: Kommentar an einer Unit ohne Formulardatei. Still für Einträg' +
-    'e, deren Unit oder Formulardatei nicht lesbar ist, und in inaktiven {$IFDEF}-Zweigen; eine fehlende Formulardatei meldet form-resource-missing. Schnellkorrekturen ergänzen, benennen um, ändern oder en' +
-    'tfernen den Kommentar und gleichen <Form> und <DesignClass> der .dproj mit an, damit project-files-out-of-sync still bleibt.",',
+    'e, deren Unit oder Formulardatei nicht lesbar ist, und in inaktiven {$IFDEF}-Zweigen; eine fehlende Formulardatei meldet form-resource-missing. Schnellkorrekturen (sicher) ergänzen, benennen um, änder' +
+    'n oder entfernen den Kommentar und gleichen <Form> und <DesignClass> der .dproj mit an, damit project-files-out-of-sync still bleibt.",',
     '      "options": [',
     '        {',
     '          "name": "cases",',
@@ -168,9 +168,10 @@ const
     '      "name": "Release-Konfiguration mit Debug-Einstellungen",',
     '      "description": "Eine Release-Konfiguration, die mit Debug-Einstellungen baut, fällt erst beim Kunden auf: langsam, Assertions aktiv, Debug-Informationen im Programm. Geprüft werden die Konfigura' +
     'tionen aus Option configurations (Vorgabe Release) auf die Einstellungen aus Option settings: optimization (DCC_Optimize false), assertions (DCC_AssertionsAtRuntime true), debug-information (DCC_Debug' +
-    'Information ungleich 0), local-symbols (DCC_LocalDebugSymbols true), debug-dcus (DCC_DebugDCUs true). Bereichs- und Überlaufprüfung stehen bewusst nicht in der Liste (eine bewusste Entscheidung vieler' +
-    ' Teams). Nur Werte, die in der .dproj gesetzt sind, zählen, mit Vererbung (Basiskonfiguration, Plattformgruppen), nicht die Vorgaben des Compilers. Eine Meldung je Konfiguration mit allen betroffenen ' +
-    'Einstellungen, am Projektnamen der .dpr bzw. .dpk. Schnellkorrektur: die Release-Werte in der PropertyGroup der Konfiguration setzen; nur angeboten, wenn das alle Plattformen behebt.",',
+    'Information 2, voll; 1, nur Zeilennummern für Stapelverfolgung, zählt nicht), local-symbols (DCC_LocalDebugSymbols true), debug-dcus (DCC_DebugDCUs true). Bereichs- und Überlaufprüfung stehen bewusst ' +
+    'nicht in der Liste (eine bewusste Entscheidung vieler Teams). Nur Werte, die in der .dproj gesetzt sind, zählen, mit Vererbung (Basiskonfiguration, Plattformgruppen), nicht die Vorgaben des Compilers.' +
+    ' Eine Meldung je Konfiguration mit allen betroffenen Einstellungen, am Projektnamen der .dpr bzw. .dpk. Schnellkorrektur: die Release-Werte in der PropertyGroup der Konfiguration setzen; nur angeboten' +
+    ', wenn das alle Plattformen behebt.",',
     '      "options": [',
     '        {',
     '          "name": "configurations",',

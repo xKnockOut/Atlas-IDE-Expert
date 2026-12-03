@@ -309,6 +309,8 @@ var
   mEntryFile: string;
 begin
   Result := TRuleFix.Create(ATitle, [AEdit]);
+  // Nur Kommentar und Formular-Angaben der .dproj: Der übersetzte Code bleibt gleich.
+  Result.Safe := True;
   if not FHasProject then
   begin
     Exit;
@@ -352,6 +354,8 @@ begin
       mFix := Fix(cTexts[TFormCommentText.AddFix].Fmt([mComment]), AEntry,
         TTextEdit.Create(TTextRange.Create(AEntry.PathRange.EndPos, AEntry.PathRange.EndPos), ' ' + mComment),
         AForm.RootName, mClass);
+      // Unbekannte Art (Vorfahr nicht im Index): Die Korrektur rät "Formular", also nicht für --fix.
+      mFix.Safe := AForm.Kind <> TFormKind.Unknown;
       FReport.Add(TTextRange.Create(AEntry.Range.StartPos, AEntry.PathRange.EndPos),
         cTexts[TFormCommentText.Missing].Fmt([AEntry.Name, AForm.FormFile, AForm.RootName]), [mFix]);
     end;

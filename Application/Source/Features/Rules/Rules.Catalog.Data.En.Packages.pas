@@ -158,8 +158,8 @@ const
     'er skips it, but the IDE reads it: without it the unit is plain code to the project manager, the designer and the auto-create list. Reported cases (option cases): missing: the unit includes a form fil' +
     'e ({$R *.dfm}, {$R *.fmx}) but the entry has no comment. name: the name in the comment differs from the root object of the form file. kind: a frame without \": TFrame\", a data module without its clas' +
     's, a form with a class; the kind comes from the ancestor chain (unit, then index) and the case is silent when it is unknown. superfluous: a comment on a unit without a form file. Silent for entries wh' +
-    'ose unit or form file cannot be read and for inactive {$IFDEF} branches; a missing form file is reported by form-resource-missing. Quick fixes add, rename, change or remove the comment and also adjust' +
-    ' <Form> and <DesignClass> of the .dproj, so that project-files-out-of-sync stays silent.",',
+    'ose unit or form file cannot be read and for inactive {$IFDEF} branches; a missing form file is reported by form-resource-missing. Quick fixes (safe) add, rename, change or remove the comment and also' +
+    ' adjust <Form> and <DesignClass> of the .dproj, so that project-files-out-of-sync stays silent.",',
     '      "bad": "uses\n  Haupt in ''Haupt.pas'',            // Haupt.pas: {$R *.dfm}, TfrmHaupt\n  Rahmen in ''Rahmen.pas'' {fraRahmen};  // TFrame",',
     '      "good": "uses\n  Haupt in ''Haupt.pas'' {frmHaupt},\n  Rahmen in ''Rahmen.pas'' {fraRahmen: TFrame};",',
     '      "options": [',
@@ -175,7 +175,7 @@ const
     '          "description": "Checked cases: missing, name, kind, superfluous."',
     '        }',
     '      ],',
-    '      "safeFix": false',
+    '      "safeFix": true',
     '    },',
     '{',
     '      "id": "memory-manager-not-first",',
@@ -300,10 +300,10 @@ const
     '      "severity": "hint",',
     '      "group": "packages",',
     '      "description": "A release configuration that builds with debug settings only shows at the customer: slow, assertions active, debug information in the program. Checks the configurations of option' +
-    ' configurations (default Release) for the settings of option settings: optimization (DCC_Optimize false), assertions (DCC_AssertionsAtRuntime true), debug-information (DCC_DebugInformation other than ' +
-    '0), local-symbols (DCC_LocalDebugSymbols true), debug-dcus (DCC_DebugDCUs true). Range and overflow checks are not in the list on purpose (a deliberate choice of many teams). Only values set in the .d' +
-    'proj count, with inheritance (base configuration, platform groups), not the defaults of the compiler. One message per configuration naming all affected settings, at the project name of the .dpr or .dp' +
-    'k. Quick fix: set the release values in the PropertyGroup of the configuration, offered only when that fixes all platforms.",',
+    ' configurations (default Release) for the settings of option settings: optimization (DCC_Optimize false), assertions (DCC_AssertionsAtRuntime true), debug-information (DCC_DebugInformation 2, full; 1,' +
+    ' line numbers only for stack traces, does not count), local-symbols (DCC_LocalDebugSymbols true), debug-dcus (DCC_DebugDCUs true). Range and overflow checks are not in the list on purpose (a deliberat' +
+    'e choice of many teams). Only values set in the .dproj count, with inheritance (base configuration, platform groups), not the defaults of the compiler. One message per configuration naming all affecte' +
+    'd settings, at the project name of the .dpr or .dpk. Quick fix: set the release values in the PropertyGroup of the configuration, offered only when that fixes all platforms.",',
     '      "bad": "<PropertyGroup Condition=\"''$(Cfg_2)''!=''''\">   <!-- Release -->\n  <DCC_Optimize>false</DCC_Optimize>\n  <DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>\n</PropertyGroup>",',
     '      "good": "<PropertyGroup Condition=\"''$(Cfg_2)''!=''''\">   <!-- Release -->\n  <DCC_Optimize>true</DCC_Optimize>\n  <DCC_AssertionsAtRuntime>false</DCC_AssertionsAtRuntime>\n</PropertyGroup>",',
     '      "options": [',
