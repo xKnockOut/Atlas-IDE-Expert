@@ -180,7 +180,7 @@ begin
   Assert.AreEqual('C:\P\Kasse.dproj', mFix.OtherFiles[0].FileName);
   Assert.IsTrue(mFix.OtherFiles[0].Edits[0].NewText.Contains('<Form>frmKunden</Form>'),
     mFix.OtherFiles[0].Edits[0].NewText);
-  Assert.IsFalse(mFix.Safe);
+  Assert.IsTrue(mFix.Safe, 'Art bekannt: nur Kommentar und .dproj');
   mFix := Default(TRuleFix);
   mFindings := nil;
 end;
