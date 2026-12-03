@@ -98,6 +98,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Marks,
   Atlas.IDE.Base.Settings.Hosting.Page.Host,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Vcl.Theme.Service;
 
 const
@@ -127,29 +128,78 @@ begin
   end;
 end;
 
+/// <summary>Liegt der Fokus auf dem gezeigten Reiter von APages, in den Baum ATree damit (#3298).</summary>
+procedure FocusTreeOffPages(APages: TPageControl; ATree: TTreeView);
+var
+  mForm: TCustomForm;
+begin
+  mForm := GetParentForm(APages);
+  if (mForm = nil) or (mForm.ActiveControl = nil) or (APages.ActivePage = nil) or
+    not APages.ActivePage.ContainsControl(mForm.ActiveControl) then
+  begin
+    Exit;
+  end;
+  if ATree.Showing and ATree.CanFocus then
+  begin
+    ATree.SetFocus;
+  end;
+end;
+
+/// <summary>Klasse des Elements mit dem Fokus im Formular von AControl, für das Protokoll; '-' ohne.</summary>
+function FocusedName(AControl: TControl): string;
+var
+  mForm: TCustomForm;
+begin
+  Result := '-';
+  mForm := GetParentForm(AControl);
+  if (mForm <> nil) and (mForm.ActiveControl <> nil) then
+  begin
+    Result := mForm.ActiveControl.ClassName;
+  end;
+end;
+
 { TAtlasSettingsPageTree }
 
 procedure TAtlasSettingsPageTree.SelectPage(AIndex: Integer);
 var
   mIndex: Integer;
+  mSheet: TTabSheet;
+  mNode: TTreeNode;
 begin
   if (AIndex < 0) or (AIndex > High(FNodePages)) then
   begin
     Exit;
   end;
-  FPages.ActivePage := FNodePages[AIndex].Sheet;
-  SheetShown(FNodePages[AIndex].Sheet);
-  if not ListReady(FTree) then
+  mSheet := FNodePages[AIndex].Sheet;
+  // Wie ein Klick im Baum (#3298): Steht der Fokus auf dem alten Reiter, setzt TPageControl ihn beim Wechsel erst
+  // auf den Reiter und wechselt nicht, wenn das misslingt. Darum zuerst der Fokus in den Baum, dann den Knoten wählen;
+  // TreeChange zeigt die Seite.
+  FocusTreeOffPages(FPages, FTree);
+  mNode := nil;
+  if ListReady(FTree) then
   begin
-    Exit;
-  end;
-  for mIndex := 0 to FTree.Items.Count - 1 do
-  begin
-    if PageIndexOf(FTree.Items[mIndex]) = AIndex then
+    for mIndex := 0 to FTree.Items.Count - 1 do
     begin
-      FTree.Selected := FTree.Items[mIndex];
-      Break;
+      if PageIndexOf(FTree.Items[mIndex]) = AIndex then
+      begin
+        mNode := FTree.Items[mIndex];
+        Break;
+      end;
     end;
+  end;
+  if mNode <> nil then
+  begin
+    FTree.Selected := mNode;
+  end;
+  if FPages.ActivePage <> mSheet then
+  begin
+    FPages.ActivePage := mSheet;
+    SheetShown(mSheet);
+  end;
+  if FPages.ActivePage <> mSheet then
+  begin
+    TAtlasGuard.Log(Format('Optionen: Seite %s nicht gezeigt; Knoten im Baum: %s, Fokus: %s', // german-ok Protokoll
+      [FNodePages[AIndex].Caption, BoolToStr(mNode <> nil, True), FocusedName(Self)]));
   end;
 end;
 
