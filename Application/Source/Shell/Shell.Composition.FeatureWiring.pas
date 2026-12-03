@@ -132,6 +132,11 @@ begin
     begin
       Result := AParts.IdeArea.Ide.Types.Catalog.Entries;
     end;
+  mServices.FormatRoutinesFor :=
+    function(const AUri: string): TArray<TFormatRoutine>
+    begin
+      Result := AParts.IdeArea.FormatRoutinesFor(AUri);
+    end;
   mServices.VisitWorkspaces :=
     procedure(const AVisit: TShellWorkspacesProc)
     begin
