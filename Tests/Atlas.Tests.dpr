@@ -1012,7 +1012,7 @@ uses
   Atlas.Plugin.Settings.Values.Completion in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Completion.pas',
   Atlas.Plugin.Settings.Values.Debug in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Debug.pas',
   Atlas.Plugin.Settings.Values.Editor in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.pas',
-  Atlas.Plugin.Settings.Values.UnitSearch in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.UnitSearch.pas',
+  Atlas.Plugin.Settings.Values.Editor.UnitSearch in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.UnitSearch.pas',
   Atlas.Plugin.Settings.Values.General in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.General.pas',
   Atlas.Plugin.Settings.Values.Highlighting in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Highlighting.pas',
   Atlas.Plugin.Settings.Values.Issues in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Issues.pas',
