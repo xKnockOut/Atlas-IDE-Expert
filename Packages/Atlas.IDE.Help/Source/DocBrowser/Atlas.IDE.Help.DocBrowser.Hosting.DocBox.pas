@@ -74,6 +74,8 @@ const
   cInset = 6;
   cMonoName = 'Consolas';
   cMonoSize = 10;
+  /// <summary>Pfeiltasten rollen ein Drittel eines Mausradschritts.</summary>
+  cArrowSteps = 3;
 
 { TAtlasDocBrowserBox }
 
@@ -301,9 +303,9 @@ begin
   mDelta := 0;
   case Key of
     VK_UP:
-      mDelta := -FView.WheelStep div 3;
+      mDelta := -FView.WheelStep div cArrowSteps;
     VK_DOWN:
-      mDelta := FView.WheelStep div 3;
+      mDelta := FView.WheelStep div cArrowSteps;
     VK_PRIOR:
       mDelta := -Max(ClientHeight - FView.WheelStep, FView.WheelStep);
     VK_NEXT:

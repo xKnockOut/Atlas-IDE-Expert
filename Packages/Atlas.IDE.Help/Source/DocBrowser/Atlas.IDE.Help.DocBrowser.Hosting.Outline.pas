@@ -49,8 +49,9 @@ type
     function Visible(const AItem: TAtlasDocItem): Boolean;
     function Wanted(const AItem: TAtlasDocItem; AIsType: Boolean; const AAddress: TAtlasDocAddress): Boolean;
     function HasUndocumentedMembers(const AAddress: TAtlasDocAddress): Boolean;
-    function ItemNode(const AItem: TAtlasDocItem; const AAddress: TAtlasDocAddress; AIsType: Boolean;
-      const AFileName: string): TAtlasDocNode;
+    procedure AddWanted(AList: TList<TAtlasDocNode>; const AItems: TArray<TAtlasDocItem>;
+      const AUnitName, APrefix: string; AIsType: Boolean; const AFileName: string);
+    function LoadedItem(const AName: string): TAtlasDocAddress;
     function FileOfUnit(const AUnitName: string): string;
   public
     constructor Create;
@@ -73,7 +74,7 @@ type
     /// </summary>
     function TryNode(const AAddress: TAtlasDocAddress; out ANode: TAtlasDocNode): Boolean;
     /// <summary>Weg von der Unit bis AAddress (Unit, Typ, Mitglied).</summary>
-    function PathTo(const AAddress: TAtlasDocAddress): TArray<TAtlasDocAddress>;
+    class function PathTo(const AAddress: TAtlasDocAddress): TArray<TAtlasDocAddress>; static;
     /// <summary>Seite zu einem Verweis der Doku: AName "TTyp", "TTyp.Mitglied" oder ein Unit-Name, AUnitName die Unit
     /// des Ziels ('' = unbekannt: Unit gleichen Namens bzw. Typ einer geladenen Unit-Seite).</summary>
     function ResolveLink(const AName, AUnitName: string): TAtlasDocAddress;
@@ -88,6 +89,11 @@ type
 
   /// <summary>Rang einer Sichtbarkeit: published 0, public 1, protected 2, private 3; '' gilt als public.</summary>
   TAtlasDocVisibility = class
+  public const
+    cRankPublished = 0;
+    cRankPublic = 1;
+    cRankProtected = 2;
+    cRankPrivate = 3;
   public
     class function Rank(const AVisibility: string): Integer; static;
     /// <summary>Höchster Rang, den die Einstellung AVisibility zeigt.</summary>
@@ -118,19 +124,19 @@ begin
   mText := LowerCase(AVisibility);
   if mText = 'published' then
   begin
-    Result := 0;
+    Result := cRankPublished;
   end
   else if Pos('private', mText) > 0 then
   begin
-    Result := 3;
+    Result := cRankPrivate;
   end
   else if Pos('protected', mText) > 0 then
   begin
-    Result := 2;
+    Result := cRankProtected;
   end
   else
   begin
-    Result := 1;
+    Result := cRankPublic;
   end;
 end;
 
@@ -138,19 +144,64 @@ class function TAtlasDocVisibility.Limit(const AVisibility: string): Integer;
 begin
   if SameText(AVisibility, TAtlasDocOutline.cVisibilityAll) then
   begin
-    Result := 3;
+    Result := cRankPrivate;
   end
   else if SameText(AVisibility, TAtlasDocOutline.cVisibilityProtected) then
   begin
-    Result := 2;
+    Result := cRankProtected;
   end
   else if SameText(AVisibility, TAtlasDocOutline.cVisibilityPublished) then
   begin
-    Result := 0;
+    Result := cRankPublished;
   end
   else
   begin
-    Result := 1;
+    Result := cRankPublic;
+  end;
+end;
+
+/// <summary>Knoten zu AItem unter AAddress.</summary>
+function ItemNode(const AItem: TAtlasDocItem; const AAddress: TAtlasDocAddress;
+  AIsType: Boolean; const AFileName: string): TAtlasDocNode;
+begin
+  Result := Default(TAtlasDocNode);
+  Result.Address := AAddress;
+  Result.Name := AItem.Name;
+  Result.Kind := AItem.Kind;
+  Result.Percent := -1;
+  Result.Documented := AItem.Documented;
+  Result.Expandable := AIsType and HasMembers(AItem.Kind);
+  Result.FileName := AFileName;
+  Result.Line := AItem.Line;
+end;
+
+/// <summary>Eintrag gleichen Namens in AItems; AFound ist sein Name, wie der Server ihn schreibt.</summary>
+function FindItem(const AItems: TArray<TAtlasDocItem>; const AName: string; out AFound: string): Boolean;
+var
+  mItem: TAtlasDocItem;
+begin
+  AFound := '';
+  for mItem in AItems do
+  begin
+    if SameText(mItem.Name, AName) then
+    begin
+      AFound := mItem.Name;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Verweis mit bekannter Unit: die Unit selbst oder ein Typ bzw. Mitglied darin.</summary>
+function LinkInUnit(const AName, AUnitName: string): TAtlasDocAddress;
+begin
+  if SameText(AName, AUnitName) then
+  begin
+    Result := TAtlasDocAddress.Create(AUnitName, '');
+  end
+  else
+  begin
+    Result := TAtlasDocAddress.Create(AUnitName, AName);
   end;
 end;
 
@@ -255,20 +306,6 @@ begin
   Result := AIsType and HasMembers(AItem.Kind) and HasUndocumentedMembers(AAddress);
 end;
 
-function TAtlasDocOutline.ItemNode(const AItem: TAtlasDocItem; const AAddress: TAtlasDocAddress;
-  AIsType: Boolean; const AFileName: string): TAtlasDocNode;
-begin
-  Result := Default(TAtlasDocNode);
-  Result.Address := AAddress;
-  Result.Name := AItem.Name;
-  Result.Kind := AItem.Kind;
-  Result.Percent := -1;
-  Result.Documented := AItem.Documented;
-  Result.Expandable := AIsType and HasMembers(AItem.Kind);
-  Result.FileName := AFileName;
-  Result.Line := AItem.Line;
-end;
-
 function TAtlasDocOutline.FileOfUnit(const AUnitName: string): string;
 var
   mUnit: TAtlasDocUnitEntry;
@@ -316,11 +353,25 @@ begin
   SetLength(Result, mCount);
 end;
 
+procedure TAtlasDocOutline.AddWanted(AList: TList<TAtlasDocNode>; const AItems: TArray<TAtlasDocItem>;
+  const AUnitName, APrefix: string; AIsType: Boolean; const AFileName: string);
+var
+  mItem: TAtlasDocItem;
+  mAddress: TAtlasDocAddress;
+begin
+  for mItem in AItems do
+  begin
+    mAddress := TAtlasDocAddress.Create(AUnitName, APrefix + mItem.Name);
+    if Wanted(mItem, AIsType, mAddress) then
+    begin
+      AList.Add(ItemNode(mItem, mAddress, AIsType, AFileName));
+    end;
+  end;
+end;
+
 function TAtlasDocOutline.Children(const AAddress: TAtlasDocAddress): TArray<TAtlasDocNode>;
 var
   mPage: TAtlasDocPage;
-  mItem: TAtlasDocItem;
-  mAddress: TAtlasDocAddress;
   mList: TList<TAtlasDocNode>;
 begin
   Result := nil;
@@ -332,33 +383,12 @@ begin
   try
     if mPage.IsUnit then
     begin
-      for mItem in mPage.Types do
-      begin
-        mAddress := TAtlasDocAddress.Create(AAddress.UnitName, mItem.Name);
-        if Wanted(mItem, True, mAddress) then
-        begin
-          mList.Add(ItemNode(mItem, mAddress, True, mPage.FileName));
-        end;
-      end;
-      for mItem in mPage.Routines do
-      begin
-        mAddress := TAtlasDocAddress.Create(AAddress.UnitName, mItem.Name);
-        if Wanted(mItem, False, mAddress) then
-        begin
-          mList.Add(ItemNode(mItem, mAddress, False, mPage.FileName));
-        end;
-      end;
+      AddWanted(mList, mPage.Types, AAddress.UnitName, '', True, mPage.FileName);
+      AddWanted(mList, mPage.Routines, AAddress.UnitName, '', False, mPage.FileName);
     end
     else
     begin
-      for mItem in mPage.Members do
-      begin
-        mAddress := TAtlasDocAddress.Create(AAddress.UnitName, AAddress.Path + '.' + mItem.Name);
-        if Wanted(mItem, False, mAddress) then
-        begin
-          mList.Add(ItemNode(mItem, mAddress, False, mPage.FileName));
-        end;
-      end;
+      AddWanted(mList, mPage.Members, AAddress.UnitName, AAddress.Path + '.', False, mPage.FileName);
     end;
     Result := mList.ToArray;
   finally
@@ -403,7 +433,7 @@ begin
   Result := False;
 end;
 
-function TAtlasDocOutline.PathTo(const AAddress: TAtlasDocAddress): TArray<TAtlasDocAddress>;
+class function TAtlasDocOutline.PathTo(const AAddress: TAtlasDocAddress): TArray<TAtlasDocAddress>;
 var
   mAddress: TAtlasDocAddress;
   mCount, mIndex: Integer;
@@ -431,19 +461,29 @@ begin
   end;
 end;
 
-function TAtlasDocOutline.ResolveLink(const AName, AUnitName: string): TAtlasDocAddress;
+function TAtlasDocOutline.LoadedItem(const AName: string): TAtlasDocAddress;
 var
   mPage: TAtlasDocPage;
-  mItem: TAtlasDocItem;
+  mFound: string;
+begin
+  // Typ bzw. Routine einer schon geladenen Unit-Seite.
+  for mPage in FPages.Values do
+  begin
+    if mPage.IsUnit and (FindItem(mPage.Types, AName, mFound) or FindItem(mPage.Routines, AName, mFound)) then
+    begin
+      Exit(TAtlasDocAddress.Create(mPage.UnitName, mFound));
+    end;
+  end;
+  Result := Default(TAtlasDocAddress);
+end;
+
+function TAtlasDocOutline.ResolveLink(const AName, AUnitName: string): TAtlasDocAddress;
+var
   mUnit: TAtlasDocUnitEntry;
 begin
   if AUnitName <> '' then
   begin
-    if SameText(AName, AUnitName) then
-    begin
-      Exit(TAtlasDocAddress.Create(AUnitName, ''));
-    end;
-    Exit(TAtlasDocAddress.Create(AUnitName, AName));
+    Exit(LinkInUnit(AName, AUnitName));
   end;
   for mUnit in FTree.Units do
   begin
@@ -452,29 +492,7 @@ begin
       Exit(TAtlasDocAddress.Create(mUnit.Name, ''));
     end;
   end;
-  // Typ bzw. Routine einer schon geladenen Unit-Seite.
-  for mPage in FPages.Values do
-  begin
-    if not mPage.IsUnit then
-    begin
-      Continue;
-    end;
-    for mItem in mPage.Types do
-    begin
-      if SameText(mItem.Name, AName) then
-      begin
-        Exit(TAtlasDocAddress.Create(mPage.UnitName, mItem.Name));
-      end;
-    end;
-    for mItem in mPage.Routines do
-    begin
-      if SameText(mItem.Name, AName) then
-      begin
-        Exit(TAtlasDocAddress.Create(mPage.UnitName, mItem.Name));
-      end;
-    end;
-  end;
-  Result := Default(TAtlasDocAddress);
+  Result := LoadedItem(AName);
 end;
 
 function TAtlasDocOutline.Status: TAtlasDocOutlineStatus;

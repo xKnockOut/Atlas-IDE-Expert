@@ -103,22 +103,13 @@ begin
     end;
 end;
 
-function SiteHandler(ASite: TDocServeSite): THttpHandler;
-begin
-  Result :=
-    function(const ARequest: THttpRequest): THttpResponse
-    begin
-      Result := ASite.Handle(ARequest);
-    end;
-end;
-
 constructor TLinterDocServer.Create(AProject: TLinterProjectIndex; const ATitle: string; ABodyDocs: Boolean;
   const AListener: IHttpListener);
 begin
   inherited Create;
   FProject := AProject;
   FSite := TDocServeSite.Create(SourceOf(AProject, ATitle, ABodyDocs));
-  FServer := THttpServer.Create(AListener, SiteHandler(FSite));
+  FServer := THttpServer.Create(AListener, FSite.Handler());
 end;
 
 destructor TLinterDocServer.Destroy;

@@ -30,6 +30,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.Help,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
@@ -40,7 +41,6 @@ uses
   Atlas.IDE.Help.Topics.Pages,
   Atlas.IDE.Help.Topics.Texts,
   Atlas.IDE.Help.Shell.SettingsSection,
-  Atlas.IDE.Help.DocBrowser.Contract,
   Atlas.IDE.Help.DocBrowser.Providers.Protocol,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts,
   Atlas.IDE.Help.DocBrowser.Hosting.Service,
@@ -135,17 +135,6 @@ begin
   Result := mEditor.Caret;
 end;
 
-function CodeEdits: IAtlasCodeEdits;
-var
-  mItem: IInterface;
-begin
-  Result := nil;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasCodeEdits) do
-  begin
-    Result := mItem as IAtlasCodeEdits;
-  end;
-end;
-
 /// <summary>„Doku anlegen“: ALines vor Zeile ALine (1-basiert) einfügen, über die Änderungen am Code von Base.
 /// </summary>
 function DocBrowserInsert(const AFileName: string; ALine: Integer; const ALines: TArray<string>;
@@ -156,8 +145,8 @@ var
   mResult: TAtlasWorkspaceEditResult;
 begin
   AError := '';
-  mEdits := CodeEdits;
-  if mEdits = nil then
+  mEdits := nil;
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasCodeEdits, mEdits) or (mEdits = nil) then
   begin
     AError := 'IAtlasCodeEdits';
     Exit(False);

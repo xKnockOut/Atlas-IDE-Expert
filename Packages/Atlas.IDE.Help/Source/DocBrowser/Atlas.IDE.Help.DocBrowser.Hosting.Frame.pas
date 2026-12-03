@@ -27,6 +27,22 @@ uses
   Atlas.IDE.Help.DocBrowser.Hosting.DocBox;
 
 type
+  /// <summary>Was der Dienst auf Bedienung des Fensters tut; leere Felder tun nichts.</summary>
+  TAtlasDocBrowserHandlers = record
+    OnBack: TProc;
+    OnForward: TProc;
+    OnSelect: TProc<TAtlasDocAddress>;
+    OnExpand: TProc<TAtlasDocAddress>;
+    OnOpenSource: TProc<TAtlasDocAddress>;
+    OnCreateDoc: TProc;
+    OnOpenBrowser: TProc;
+    OnSearch: TProc<string>;
+    OnFilterChanged: TProc;
+    OnLinkChanged: TProc;
+    OnReference: TProc<TAtlasDocTarget>;
+    OnUrl: TProc<string>;
+  end;
+
   TAtlasDocBrowserFrame = class(TFrame)
   private type
     TParts = record
@@ -46,21 +62,6 @@ type
       Keys: TLabel;
       Status: TLabel;
       SearchTimer: TTimer;
-    end;
-
-    THandlers = record
-      OnBack: TProc;
-      OnForward: TProc;
-      OnSelect: TProc<TAtlasDocAddress>;
-      OnExpand: TProc<TAtlasDocAddress>;
-      OnOpenSource: TProc<TAtlasDocAddress>;
-      OnCreateDoc: TProc;
-      OnOpenBrowser: TProc;
-      OnSearch: TProc<string>;
-      OnFilterChanged: TProc;
-      OnLinkChanged: TProc;
-      OnReference: TProc<TAtlasDocTarget>;
-      OnUrl: TProc<string>;
     end;
 
     /// <summary>Ereignisse der Steuerelemente; gehört dem Frame.</summary>
@@ -89,7 +90,7 @@ type
     end;
   private
     FParts: TParts;
-    FHandlers: THandlers;
+    FHandlers: TAtlasDocBrowserHandlers;
     /// <summary>Gezeigte Knoten; TTreeNode.Data ist die Nummer darin.</summary>
     FNodes: TList<TAtlasDocNode>;
     /// <summary>Wurzeln (Units bzw. Treffer) und geladene Kinder je Schlüssel; daraus baut CreateWnd neu.</summary>
@@ -133,21 +134,11 @@ type
     procedure SetOptions(AOnlyUndocumented, ALinkEditor: Boolean);
     function OnlyUndocumented: Boolean;
     function LinkWithEditor: Boolean;
+    /// <summary>Handler setzen; Default(TAtlasDocBrowserHandlers) löst das Fenster vom Dienst.</summary>
+    procedure SetHandlers(const AHandlers: TAtlasDocBrowserHandlers);
     property Search: TEdit read FParts.Search;
     property Tree: TTreeView read FParts.Tree;
     property Box: TAtlasDocBrowserBox read FParts.Box;
-    property OnBack: TProc read FHandlers.OnBack write FHandlers.OnBack;
-    property OnForward: TProc read FHandlers.OnForward write FHandlers.OnForward;
-    property OnSelect: TProc<TAtlasDocAddress> read FHandlers.OnSelect write FHandlers.OnSelect;
-    property OnExpand: TProc<TAtlasDocAddress> read FHandlers.OnExpand write FHandlers.OnExpand;
-    property OnOpenSource: TProc<TAtlasDocAddress> read FHandlers.OnOpenSource write FHandlers.OnOpenSource;
-    property OnCreateDoc: TProc read FHandlers.OnCreateDoc write FHandlers.OnCreateDoc;
-    property OnOpenBrowser: TProc read FHandlers.OnOpenBrowser write FHandlers.OnOpenBrowser;
-    property OnSearch: TProc<string> read FHandlers.OnSearch write FHandlers.OnSearch;
-    property OnFilterChanged: TProc read FHandlers.OnFilterChanged write FHandlers.OnFilterChanged;
-    property OnLinkChanged: TProc read FHandlers.OnLinkChanged write FHandlers.OnLinkChanged;
-    property OnReference: TProc<TAtlasDocTarget> read FHandlers.OnReference write FHandlers.OnReference;
-    property OnUrl: TProc<string> read FHandlers.OnUrl write FHandlers.OnUrl;
   end;
 
 implementation
@@ -157,7 +148,6 @@ uses
   System.Math,
   System.UITypes,
   Vcl.Graphics,
-  Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts;
 
@@ -176,6 +166,8 @@ const
   /// <summary>Breite des Baums beim ersten Anlegen und kleinste beim Ziehen, 96 dpi.</summary>
   cTreeWidth = 260;
   cTreeMinWidth = 120;
+  /// <summary>Höhe der Meldungs-, Status- und Tastenzeile bei 96 dpi.</summary>
+  cLineHeight = 16;
   /// <summary>Wartezeit der Suche nach der letzten Taste.</summary>
   cSearchDelayMs = 300;
   /// <summary>WM_APPCOMMAND: Maustasten 4/5 bzw. Browser-Tasten.</summary>
@@ -264,7 +256,7 @@ begin
   Result.Align := AAlign;
   Result.AlignWithMargins := True;
   Result.AutoSize := False;
-  Result.Height := Result.ScaleValue(16);
+  Result.Height := Result.ScaleValue(cLineHeight);
   Result.ShowAccelChar := False;
   Result.EllipsisPosition := epEndEllipsis;
   Result.ShowHint := True;
@@ -530,10 +522,14 @@ end;
 
 destructor TAtlasDocBrowserFrame.Destroy;
 begin
-  FHandlers := Default(THandlers);
+  FHandlers := Default(TAtlasDocBrowserHandlers);
+  // Der Baum zeichnet beim Abbau nicht mehr über NodeOf.
+  FParts.Tree.OnCustomDrawItem := nil;
+  FParts.Tree.OnChange := nil;
+  FParts.Tree.OnExpanding := nil;
+  FreeAndNil(FChildren);
+  FreeAndNil(FNodes);
   inherited Destroy;
-  FChildren.Free;
-  FNodes.Free;
 end;
 
 procedure TAtlasDocBrowserFrame.CreateWnd;
@@ -587,7 +583,7 @@ var
 begin
   Result := Default(TAtlasDocNode);
   Result.Documented := True;
-  if ATreeNode = nil then
+  if (ATreeNode = nil) or (FNodes = nil) then
   begin
     Exit;
   end;
@@ -638,12 +634,55 @@ begin
   end;
 end;
 
+/// <summary>Aufklappzustand und obersten Knoten merken (R-LISTEN-13).</summary>
+procedure RememberTree(AFrame: TFrameOf; AExpanded: TDictionary<string, Boolean>; out ATop: string);
+var
+  mItem: TTreeNode;
+begin
+  ATop := '';
+  if AFrame.FParts.Tree.TopItem <> nil then
+  begin
+    ATop := AFrame.NodeOf(AFrame.FParts.Tree.TopItem).Address.Key;
+  end;
+  for mItem in AFrame.FParts.Tree.Items do
+  begin
+    if mItem.Expanded then
+    begin
+      AExpanded.AddOrSetValue(AFrame.NodeOf(mItem).Address.Key, True);
+    end;
+  end;
+end;
+
+/// <summary>Gemerkten Zustand wiederherstellen und die Auswahl setzen.</summary>
+procedure RestoreTree(AFrame: TFrameOf; AExpanded: TDictionary<string, Boolean>; const ATop: string);
+var
+  mItem, mSelected: TTreeNode;
+  mKey: string;
+begin
+  mSelected := nil;
+  for mItem in AFrame.FParts.Tree.Items do
+  begin
+    mKey := AFrame.NodeOf(mItem).Address.Key;
+    if AExpanded.ContainsKey(mKey) and AFrame.FChildren.ContainsKey(mKey) then
+    begin
+      mItem.Expanded := True;
+    end;
+    if mKey = AFrame.FSelectedKey then
+    begin
+      mSelected := mItem;
+    end;
+    if (ATop <> '') and (mKey = ATop) then
+    begin
+      AFrame.FParts.Tree.TopItem := mItem;
+    end;
+  end;
+  AFrame.FParts.Tree.Selected := mSelected;
+end;
+
 procedure TAtlasDocBrowserFrame.Rebuild;
 var
   mExpanded: TDictionary<string, Boolean>;
-  mItem: TTreeNode;
   mRoot: TAtlasDocNode;
-  mNode, mSelected: TTreeNode;
   mTop: string;
 begin
   if not FParts.Tree.HandleAllocated then
@@ -658,43 +697,14 @@ begin
   FUpdating := True;
   FParts.Tree.Items.BeginUpdate;
   try
-    // Aufklappzustand und obersten Knoten merken (R-LISTEN-13).
-    mTop := '';
-    if FParts.Tree.TopItem <> nil then
-    begin
-      mTop := NodeOf(FParts.Tree.TopItem).Address.Key;
-    end;
-    for mItem in FParts.Tree.Items do
-    begin
-      if mItem.Expanded then
-      begin
-        mExpanded.AddOrSetValue(NodeOf(mItem).Address.Key, True);
-      end;
-    end;
+    RememberTree(Self, mExpanded, mTop);
     FParts.Tree.Items.Clear;
     FNodes.Clear;
     for mRoot in FRoots do
     begin
-      mNode := AddNode(nil, mRoot);
-      AddChildren(mNode, mRoot.Address.Key);
+      AddChildren(AddNode(nil, mRoot), mRoot.Address.Key);
     end;
-    mSelected := nil;
-    for mItem in FParts.Tree.Items do
-    begin
-      if mExpanded.ContainsKey(NodeOf(mItem).Address.Key) and FChildren.ContainsKey(NodeOf(mItem).Address.Key) then
-      begin
-        mItem.Expanded := True;
-      end;
-      if NodeOf(mItem).Address.Key = FSelectedKey then
-      begin
-        mSelected := mItem;
-      end;
-      if (mTop <> '') and (NodeOf(mItem).Address.Key = mTop) then
-      begin
-        FParts.Tree.TopItem := mItem;
-      end;
-    end;
-    FParts.Tree.Selected := mSelected;
+    RestoreTree(Self, mExpanded, mTop);
   finally
     FParts.Tree.Items.EndUpdate;
     FUpdating := False;
@@ -862,6 +872,11 @@ end;
 function TAtlasDocBrowserFrame.LinkWithEditor: Boolean;
 begin
   Result := FParts.LinkEditor.Checked;
+end;
+
+procedure TAtlasDocBrowserFrame.SetHandlers(const AHandlers: TAtlasDocBrowserHandlers);
+begin
+  FHandlers := AHandlers;
 end;
 
 end.

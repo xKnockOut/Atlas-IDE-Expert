@@ -43,7 +43,7 @@ type
     FShowHelp: TAtlasHelpTopicFunc;
     FFindingHelp: TFunc<Boolean>;
     FKeyCaption: string;
-    FParts: TAtlasHelpModuleParts;
+    FContributions: TAtlasHelpModuleParts;
   public
     /// <summary>AHasHelp/AShowHelp: Seite zu einem Element; AFindingHelp: F1 am Befund (False = Taste an die IDE);
     /// AKeyCaption: Name der Taste in der Tastenübersicht; AParts: Beiträge des Fensters „Atlas-Doku“.</summary>
@@ -79,7 +79,7 @@ constructor TAtlasHelpModule.Create(const AHasHelp, AShowHelp: TAtlasHelpTopicFu
   const AFindingHelp: TFunc<Boolean>; const AKeyCaption: string; const AParts: TAtlasHelpModuleParts);
 begin
   inherited Create;
-  FParts := AParts;
+  FContributions := AParts;
   FHasHelp := AHasHelp;
   FShowHelp := AShowHelp;
   FFindingHelp := AFindingHelp;
@@ -135,48 +135,48 @@ end;
 function TAtlasHelpModule.Commands: TArray<TAtlasModuleCommand>;
 begin
   Result := nil;
-  if Assigned(FParts.Commands) then
+  if Assigned(FContributions.Commands) then
   begin
-    Result := FParts.Commands();
+    Result := FContributions.Commands();
   end;
 end;
 
 function TAtlasHelpModule.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := nil;
-  if Assigned(FParts.MenuEntries) then
+  if Assigned(FContributions.MenuEntries) then
   begin
-    Result := FParts.MenuEntries();
+    Result := FContributions.MenuEntries();
   end;
 end;
 
 procedure TAtlasHelpModule.ApplySettings;
 begin
-  if Assigned(FParts.ApplySettings) then
+  if Assigned(FContributions.ApplySettings) then
   begin
-    FParts.ApplySettings();
+    FContributions.ApplySettings();
   end;
 end;
 
 procedure TAtlasHelpModule.ThemeChanged;
 begin
-  if Assigned(FParts.ThemeChanged) then
+  if Assigned(FContributions.ThemeChanged) then
   begin
-    FParts.ThemeChanged();
+    FContributions.ThemeChanged();
   end;
 end;
 
 procedure TAtlasHelpModule.FileSaved(const AFileName: string);
 begin
-  if FActive and Assigned(FParts.FileSaved) then
+  if FActive and Assigned(FContributions.FileSaved) then
   begin
-    FParts.FileSaved(AFileName);
+    FContributions.FileSaved(AFileName);
   end;
 end;
 
 procedure TAtlasHelpModule.ReleaseParts;
 begin
-  FParts := Default(TAtlasHelpModuleParts);
+  FContributions := Default(TAtlasHelpModuleParts);
 end;
 
 end.

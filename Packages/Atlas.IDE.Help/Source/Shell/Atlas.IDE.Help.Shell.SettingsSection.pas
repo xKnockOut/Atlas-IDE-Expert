@@ -42,6 +42,13 @@ begin
     [TAtlasHelpStrings.Text(TAtlasHelpTextId.SettingsHelpOnline),
     TAtlasHelpStrings.Text(TAtlasHelpTextId.SettingsHelpLocal)],
     [TAtlasPluginSettings.cHelpSourceOnline, TAtlasPluginSettings.cHelpSourceLocal]);
+  // Fenster „Atlas-Doku“ (#2430); Reihenfolge wie die Werte von help.docBrowser.visibility.
+  Switch('help.docBrowser', DocText(TAtlasDocBrowserTextId.SettingsDocBrowser));
+  Switch('help.docBrowser.linkWithEditor', DocText(TAtlasDocBrowserTextId.SettingsLinkWithEditor));
+  Choice('help.docBrowser.visibility', DocText(TAtlasDocBrowserTextId.SettingsVisibility),
+    [DocText(TAtlasDocBrowserTextId.VisibilityPublished), DocText(TAtlasDocBrowserTextId.VisibilityPublic),
+    DocText(TAtlasDocBrowserTextId.VisibilityProtected), DocText(TAtlasDocBrowserTextId.VisibilityAll)],
+    ['published', 'public', 'protected', 'all']);
 end;
 
 function TAtlasHelpSettingsSection.OwnerId: string;

@@ -273,15 +273,6 @@ begin
     end;
 end;
 
-function SiteHandler(ASite: TDocServeSite): THttpHandler;
-begin
-  Result :=
-    function(const ARequest: THttpRequest): THttpResponse
-    begin
-      Result := ASite.Handle(ARequest);
-    end;
-end;
-
 function TShellDocServer.Url: string;
 var
   mListener: IHttpListener;
@@ -301,7 +292,7 @@ begin
       if mListener <> nil then
       begin
         FSite := TDocServeSite.Create(Source);
-        FServer := THttpServer.Create(mListener, SiteHandler(FSite));
+        FServer := THttpServer.Create(mListener, FSite.Handler());
       end;
     end;
     Result := '';
