@@ -24,12 +24,13 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Build.Events,
-  Atlas.IDE.Snippets.Collection,
+  Atlas.IDE.Base.Platform.Snippets,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.ToolsApi.Environment.Registry,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
@@ -171,6 +172,12 @@ begin
   end;
 end;
 
+/// <summary>Vorlagenordner der Projektdatei .atlas (#486) für die Code-Vorlagen.</summary>
+function TeamSnippetFolder: string;
+begin
+  Result := TAtlasIdeTeamFile.Current.SnippetFolder;
+end;
+
 procedure InstallHost;
 var
   mServices: TAtlasHostServices;
@@ -191,10 +198,12 @@ begin
   mServices.EditorFiles := EditorFilesAdapter;
   InstallShellServices(mServices);
   TAtlasIdeHost.Install(mServices);
+  TAtlasIdeSnippets.Use(TeamSnippetFolder, mServices.Log);
 end;
 
 procedure UninstallHost;
 begin
+  TAtlasIdeSnippets.Use(nil, nil);
   TAtlasIdeHost.Uninstall;
 end;
 

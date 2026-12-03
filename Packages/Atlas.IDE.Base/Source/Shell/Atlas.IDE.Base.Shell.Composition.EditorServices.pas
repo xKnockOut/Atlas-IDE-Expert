@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Projects.Contract,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Core.Projects.Context,
-  Atlas.IDE.EditorServices.MetricsSource,
+  Atlas.IDE.Base.Platform.MetricsSource,
   Atlas.IDE.Base.Shell.Composition.HostAdapters;
 
 /// <summary>Probleme des Managers (#398) über TAtlasProblemsController.</summary>

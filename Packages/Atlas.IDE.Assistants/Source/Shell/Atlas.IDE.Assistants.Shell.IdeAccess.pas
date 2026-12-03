@@ -61,7 +61,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Assistants.Access.ContextState,
   Atlas.IDE.Assistants.Access.Hosting.LinkEditor,

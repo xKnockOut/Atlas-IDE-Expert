@@ -82,7 +82,7 @@ uses
   Atlas.UI.Settings.Strings,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Settings.Project,
-  Atlas.IDE.Foundation.StructureSwitch,
+  Atlas.IDE.Base.Platform.StructureSwitch,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Settings.Options,

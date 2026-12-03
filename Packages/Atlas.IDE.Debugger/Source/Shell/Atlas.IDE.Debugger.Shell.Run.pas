@@ -44,7 +44,7 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValues,

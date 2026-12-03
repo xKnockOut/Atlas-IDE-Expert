@@ -22,7 +22,7 @@
 // angemeldet ist (Regel 3). Die Darstellung eines Wegs im Ergebnisfenster
 // (Atlas.IDE.Base.Platform.Results.PathChain) liegt in Base, weil das Ergebnisfenster sie
 // zeigt; das Modell dazu in Platform (Atlas.Plugin.SymbolPath.Model). Die Werte der Metrik-Lens holt Base
-// (Atlas.IDE.EditorServices.MetricsSource), weil die Atlas-Statusleiste sie ebenfalls
+// (Atlas.IDE.Base.Platform.MetricsSource), weil die Atlas-Statusleiste sie ebenfalls
 // liest. „Graph zeigen“ an einem Unit-Zyklus (#896) ruft
 // Base über die Befehls-Id Atlas.UnitDependencies.
 // Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die

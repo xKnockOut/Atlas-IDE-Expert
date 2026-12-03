@@ -27,7 +27,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Assistants.Access.Sessions,
   Atlas.IDE.Assistants.Access.EditMarks,
   Atlas.IDE.Assistants.Shell.EditMarks;

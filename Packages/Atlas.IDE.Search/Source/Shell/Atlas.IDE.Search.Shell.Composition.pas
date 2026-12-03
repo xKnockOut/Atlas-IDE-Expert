@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Search.Query.Model,
   Atlas.IDE.Settings.Project,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.EditorServices.ExitPoints,
+  Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Search.UnitSearch.Hosting.Actions,
   Atlas.IDE.Search.Find.Hosting.Services,
   Atlas.IDE.Search.Shell.Services,

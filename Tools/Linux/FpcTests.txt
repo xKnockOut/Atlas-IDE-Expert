@@ -648,6 +648,7 @@ Atlas.Common.Updates.Tests
 # Plugin-Kern
 Atlas.Plugin.Calls.Optional.Tests
 Atlas.IDE.Base.Core.Modules.Contributions.Tests
+Atlas.IDE.Base.Core.DebugSource.Tests
 Atlas.IDE.Base.Adapters.ModuleContributions.Tests
 Atlas.IDE.Assistants.Access.EditPlan.Tests
 Atlas.IDE.Assistants.Access.EditChange.Tests
@@ -683,7 +684,7 @@ Atlas.IDE.Welcome.Page.ContinueWork.Tests
 Atlas.Plugin.Projects.Summary.Json.Tests
 Atlas.Plugin.Problems.IdeErrors.Tests
 Atlas.Plugin.Problems.AtCaret.Tests
-Atlas.Core.Outline.CrumbPlan.Tests
+Atlas.IDE.Base.Outline.Hosting.CrumbPlan.Tests
 Atlas.Plugin.Outline.Breadcrumbs.Tests
 Atlas.Plugin.Outline.Model.Tests
 Atlas.IDE.Editor.Structure.StickyPlan.Tests
@@ -697,7 +698,7 @@ Atlas.Plugin.Status.FieldPlan.Tests
 Atlas.Plugin.Status.FieldFlow.Tests
 Atlas.Plugin.Status.Signal.Tests
 Atlas.IDE.Editor.Toolbar.Plan.Tests
-Atlas.Core.EditorServices.PeekPlan.Tests
+Atlas.IDE.Base.Peek.Hosting.Plan.Tests
 Atlas.Core.Settings.NodeScope.Tests
 Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Plugin.Problems.Findings.Tests
@@ -729,7 +730,7 @@ Atlas.IDE.Debugger.Debug.Profiler.Tests
 Atlas.IDE.Debugger.Debug.ObjectCount.Tests
 Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.IDE.Editor.Typing.GhostKeys.Tests
-Atlas.Core.EditorServices.ExitPointAsk.Tests
+Atlas.IDE.Base.Platform.ExitPointAsk.Tests
 Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests
 Atlas.IDE.Editor.MultiCursor.CaretSteps.Tests
@@ -746,9 +747,9 @@ Atlas.IDE.Base.Core.SafeMode.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests
 Atlas.IDE.Editor.MultiCursor.Keys.Tests
+Atlas.IDE.Base.Platform.ExitPointPlan.Tests
 Atlas.IDE.Editor.Wheel.Steps.Tests
 Atlas.IDE.Editor.TextUndo.Steps.Tests
-Atlas.Core.EditorServices.ExitPoints.Tests
 Atlas.IDE.Editor.Unwrap.Answer.Tests
 Atlas.IDE.Editor.Typing.SmartPaste.Tests
 Atlas.IDE.Editor.Typing.Texts.Tests
@@ -873,8 +874,9 @@ Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.Tests
 Atlas.IDE.Editor.Completion.Hosting.Texts.Tests
 Atlas.IDE.Designer.Forms.Hosting.Texts.Tests
 Atlas.IDE.Designer.Shell.Texts.Tests
+Atlas.IDE.Base.Platform.EditorStrings.Tests
+Atlas.IDE.Base.Peek.Hosting.Strings.Tests
 Atlas.Plugin.Diagnostics.Strings.Tests
-Atlas.UI.EditorServices.Strings.Tests
 Atlas.IDE.Editor.Shell.Texts.Tests
 Atlas.IDE.Editor.LineMove.Hosting.Texts.Tests
 Atlas.IDE.Editor.Hide.Hosting.Texts.Tests
@@ -890,10 +892,10 @@ Atlas.IDE.Base.Platform.Generate.Texts.Tests
 Atlas.IDE.Base.Platform.Files.Texts.Tests
 Atlas.IDE.Help.Topics.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Texts.Tests
+Atlas.IDE.Base.Outline.Hosting.Strings.Tests
+Atlas.IDE.Base.Outline.Hosting.CrumbCardStrings.Tests
 Atlas.Plugin.Notifications.Strings.Tests
 Atlas.Plugin.Notifications.Texts.Tests
-Atlas.UI.Outline.Strings.Tests
-Atlas.UI.Popup.Strings.Tests
 Atlas.IDE.Base.Platform.Problems.Texts.Tests
 Atlas.Plugin.Results.Strings.Tests
 Atlas.IDE.Search.Find.Hosting.Texts.Tests
@@ -1004,7 +1006,7 @@ Atlas.Plugin.Problems.Switches.Tests
 Atlas.IDE.Base.Core.Session.Plan.Tests
 Atlas.IDE.Base.Core.Session.Sources.Tests
 Atlas.Plugin.Forms.PropertyValues.Tests
-Atlas.Core.EditorServices.GutterMarks.Tests
+Atlas.IDE.Base.Platform.GutterMarkPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
