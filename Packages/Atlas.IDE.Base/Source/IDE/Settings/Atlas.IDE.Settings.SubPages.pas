@@ -94,7 +94,7 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Completion.LiveTemplates,
   Atlas.Plugin.Completion.SnippetCatalog,
-  Atlas.IDE.Foundation.Keys,
+  Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Settings.Project,
   Atlas.IDE.Settings.ServerActions,

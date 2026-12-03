@@ -1,16 +1,4 @@
 Package	Unit	Datei	Grund
-Atlas.IDE.Base	Atlas.Core.Commands.CustomKeys	Core/Commands/Atlas.Core.Commands.CustomKeys.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.KeyFallback	Core/Commands/Atlas.Core.Commands.KeyFallback.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.KeyMap	Core/Commands/Atlas.Core.Commands.KeyMap.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.KeyScan	Core/Commands/Atlas.Core.Commands.KeyScan.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.KeyStroke	Core/Commands/Atlas.Core.Commands.KeyStroke.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.MenuContext	Core/Commands/Atlas.Core.Commands.MenuContext.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.MenuSlots	Core/Commands/Atlas.Core.Commands.MenuSlots.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.ProjectSelection	Core/Commands/Atlas.Core.Commands.ProjectSelection.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.QuickOpen	Core/Commands/Atlas.Core.Commands.QuickOpen.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.QuickOpenTarget	Core/Commands/Atlas.Core.Commands.QuickOpenTarget.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.ShortcutTable	Core/Commands/Atlas.Core.Commands.ShortcutTable.pas	Ordner `Core/Commands`
-Atlas.IDE.Base	Atlas.Core.Commands.ShortcutTips	Core/Commands/Atlas.Core.Commands.ShortcutTips.pas	Ordner `Core/Commands`
 Atlas.IDE.Base	Atlas.Core.Settings.Contract	Core/Settings/Atlas.Core.Settings.Contract.pas	Ordner `Core/Settings`; Vertrag für die Einstellungsteile der Module (#1455, Entscheidung 3)
 Atlas.IDE.Base	Atlas.Core.Settings.Experimental	Core/Settings/Atlas.Core.Settings.Experimental.pas	Ordner `Core/Settings`
 Atlas.IDE.Base	Atlas.Core.Settings.Groups	Core/Settings/Atlas.Core.Settings.Groups.pas	Ordner `Core/Settings`
@@ -35,6 +23,25 @@ Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ProblemsEditors	Adapters/Atlas.IDE.Base.A
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ProblemsServer	Adapters/Atlas.IDE.Base.Adapters.ProblemsServer.pas	Ordner `Adapters`: Sitzung und Holthreads als `IAtlasProblemsServer`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Status.FieldSurface	Adapters/Status/Atlas.IDE.Base.Adapters.Status.FieldSurface.pas	Ordner `Adapters/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.UndoTarget	Adapters/Atlas.IDE.Base.Adapters.UndoTarget.pas	Ordner `Adapters`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Bindings	Commands/Atlas.IDE.Base.Commands.Hosting.Bindings.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.IdeKeys	Commands/Atlas.IDE.Base.Commands.Hosting.IdeKeys.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog	Commands/Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.KeyList	Commands/Atlas.IDE.Base.Commands.Hosting.KeyList.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.KeyMap	Commands/Atlas.IDE.Base.Commands.Hosting.KeyMap.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.KeyMapForm	Commands/Atlas.IDE.Base.Commands.Hosting.KeyMapForm.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.MenuContext	Commands/Atlas.IDE.Base.Commands.Hosting.MenuContext.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.MenuModules	Commands/Atlas.IDE.Base.Commands.Hosting.MenuModules.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.MenuRules	Commands/Atlas.IDE.Base.Commands.Hosting.MenuRules.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Palette	Commands/Atlas.IDE.Base.Commands.Hosting.Palette.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.PaletteRegistry	Commands/Atlas.IDE.Base.Commands.Hosting.PaletteRegistry.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ProjectMenu	Commands/Atlas.IDE.Base.Commands.Hosting.ProjectMenu.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.QuickOpen	Commands/Atlas.IDE.Base.Commands.Hosting.QuickOpen.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Services	Commands/Atlas.IDE.Base.Commands.Hosting.Services.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutKeys	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutKeys.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTips	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTips.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Texts	Commands/Atlas.IDE.Base.Commands.Hosting.Texts.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Usage	Commands/Atlas.IDE.Base.Commands.Hosting.Usage.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Compile.CheckOnSave	Core/Compile/Atlas.IDE.Base.Core.Compile.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
 Atlas.IDE.Base	Atlas.IDE.Base.Core.DebugSource	Core/Editor/Atlas.IDE.Base.Core.DebugSource.pas	Ordner `Core/Editor`; Quelle der Debugwerte aus der Registry
@@ -70,6 +77,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Plan	Core/Session/Atlas.IDE.Base.Core
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Sources	Core/Session/Atlas.IDE.Base.Core.Session.Sources.pas	Ordner `Core/Session`; Quellen von Vervollständigung und Parameter-Hint aus der Registry
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Strings	Core/Session/Atlas.IDE.Base.Core.Session.Strings.pas	Ordner `Core/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.VersionControl	Core/Modules/Atlas.IDE.Base.Core.VersionControl.pas	Zugang zur Versionsverwaltung des Moduls, Null-Objekte (#1891)
+Atlas.IDE.Base	Atlas.IDE.Base.ElementHelp.Hosting.Keys	ElementHelp/Atlas.IDE.Base.ElementHelp.Hosting.Keys.pas	Ordner `ElementHelp`
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.AiText	Foundation/Atlas.IDE.Base.Foundation.AiText.pas	Vertrag Text vom KI-Anbieter zwischen KI-Assistenten und anderen Modulen (#2462)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildPipeline	Foundation/Atlas.IDE.Base.Foundation.BuildPipeline.pas	Builds auf Auftrag (Build-Pipeline → Tests, Build-Werkzeuge, Willkommensseite), Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.BuildRequests	Foundation/Atlas.IDE.Base.Foundation.BuildRequests.pas	Vertrag zwischen Modulen: Builds auf Auftrag samt Compilermeldungen für den Eingang der KI-Assistenten (#1888)
@@ -90,8 +98,10 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.ElementHiding	Foundation/Atlas.IDE.Base
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.ExpressionCompletion	Foundation/Atlas.IDE.Base.Foundation.ExpressionCompletion.pas	Vervollständigung in Eingabefeldern außerhalb des Editors (Debugger-Dialoge), Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.GhostSuggestions	Foundation/Atlas.IDE.Base.Foundation.GhostSuggestions.pas	Vertrag für Anbieter von Schattentext-Vorschlägen nach Enter (gelernte Vorschläge, später weitere), #1890
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Help	Foundation/Atlas.IDE.Base.Foundation.Help.pas	Hilfe zum Element (Base → Hilfe, #1886), Vertrag zwischen Base und Modul
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.HelpKeys	Foundation/Atlas.IDE.Base.Foundation.HelpKeys.pas	Vertrag F1 zu Atlas-Elementen (#1886, #3093)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.HostServices	Foundation/Atlas.IDE.Base.Foundation.HostServices.pas	Vertrag Dienste des Hosts für die Module (IAtlasHostServices, #3093)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.IssueWork	Foundation/Atlas.IDE.Base.Foundation.IssueWork.pas	Vertrag Arbeitsstand je Issue zwischen Willkommensseite und Tracker (#2052)
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.KeyBindings	Foundation/Atlas.IDE.Base.Foundation.KeyBindings.pas	Vertrag Tasten von Atlas belegen (#494, #3093)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.KnownErrors	Foundation/Atlas.IDE.Base.Foundation.KnownErrors.pas	Vertrag bekannte Fehler beim Exception-Halt zwischen Debugger und Tracker (#2460)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.LineChanges	Foundation/Atlas.IDE.Base.Foundation.LineChanges.pas	Vertrag Änderungsmarken und Zeilenhistorie (#1905)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.ModuleContributions	Foundation/Atlas.IDE.Base.Foundation.ModuleContributions.pas	Beiträge der Module als Vertrag für Features von Base, #3093
@@ -232,7 +242,9 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.BuildNotifications	Shell/Atlas.IDE.
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.CodeEdits	Shell/Atlas.IDE.Base.Shell.Adapters.CodeEdits.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.EditorElements	Shell/Atlas.IDE.Base.Shell.Adapters.EditorElements.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.EditorPreview	Shell/Atlas.IDE.Base.Shell.Adapters.EditorPreview.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.HelpKeys	Shell/Atlas.IDE.Base.Shell.Adapters.HelpKeys.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.HostServices	Shell/Atlas.IDE.Base.Shell.Adapters.HostServices.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.KeyBindings	Shell/Atlas.IDE.Base.Shell.Adapters.KeyBindings.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.KeySink	Shell/Atlas.IDE.Base.Shell.Adapters.KeySink.pas	Tastenliste als IAtlasEditorKeySink
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.ResultsItems	Shell/Atlas.IDE.Base.Shell.Adapters.ResultsItems.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Adapters.SettingsPalette	Shell/Atlas.IDE.Base.Shell.Adapters.SettingsPalette.pas	Einstellungen mit @ in der Befehlspalette (#1884)
@@ -242,6 +254,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Appearance	Shell/Atlas.IDE.Base.
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Background	Shell/Atlas.IDE.Base.Shell.Composition.Background.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.BaseContracts	Shell/Atlas.IDE.Base.Shell.Composition.BaseContracts.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Build	Shell/Atlas.IDE.Base.Shell.Composition.Build.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Commands	Shell/Atlas.IDE.Base.Shell.Composition.Commands.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess	Shell/Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Drawing	Shell/Atlas.IDE.Base.Shell.Composition.Drawing.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.EditorBars	Shell/Atlas.IDE.Base.Shell.Composition.EditorBars.pas	Ordner `Shell`
@@ -263,6 +276,8 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Startup	Shell/Atlas.IDE.Base.She
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Status	Shell/Atlas.IDE.Base.Shell.Composition.Status.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Tools	Shell/Atlas.IDE.Base.Shell.Composition.Tools.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.WorkspaceEdits	Shell/Atlas.IDE.Base.Shell.Composition.WorkspaceEdits.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.MainMenu	Shell/Atlas.IDE.Base.Shell.MainMenu.pas	Ordner `Shell`
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.MenuActions	Shell/Atlas.IDE.Base.Shell.MenuActions.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Commands	Shell/Session/Atlas.IDE.Base.Shell.Session.Commands.pas	Ordner `Shell/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Crashes	Shell/Session/Atlas.IDE.Base.Shell.Session.Crashes.pas	Ordner `Shell/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Editors	Shell/Session/Atlas.IDE.Base.Shell.Session.Editors.pas	Ordner `Shell/Session`
@@ -273,23 +288,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Manager	Shell/Session/Atlas.IDE.Base
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Queries	Shell/Session/Atlas.IDE.Base.Shell.Session.Queries.pas	Ordner `Shell/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Server	Shell/Session/Atlas.IDE.Base.Shell.Session.Server.pas	Ordner `Shell/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.State	Shell/Session/Atlas.IDE.Base.Shell.Session.State.pas	Ordner `Shell/Session`
-Atlas.IDE.Base	Atlas.IDE.Commands.Adapters.PaletteRegistry	IDE/Commands/Atlas.IDE.Commands.Adapters.PaletteRegistry.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.Bindings	IDE/Commands/Atlas.IDE.Commands.Bindings.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.KeyList	IDE/Commands/Atlas.IDE.Commands.KeyList.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.KeyMap	IDE/Commands/Atlas.IDE.Commands.KeyMap.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.MainMenu	IDE/Commands/Atlas.IDE.Commands.MainMenu.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.MenuActions	IDE/Commands/Atlas.IDE.Commands.MenuActions.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.MenuContext	IDE/Commands/Atlas.IDE.Commands.MenuContext.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.MenuModules	IDE/Commands/Atlas.IDE.Commands.MenuModules.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.Palette	IDE/Commands/Atlas.IDE.Commands.Palette.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.ProjectMenu	IDE/Commands/Atlas.IDE.Commands.ProjectMenu.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.QuickOpen	IDE/Commands/Atlas.IDE.Commands.QuickOpen.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.ShortcutKeys	IDE/Commands/Atlas.IDE.Commands.ShortcutKeys.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.ShortcutTips	IDE/Commands/Atlas.IDE.Commands.ShortcutTips.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.Commands.Usage	IDE/Commands/Atlas.IDE.Commands.Usage.pas	Ordner `IDE/Commands`
-Atlas.IDE.Base	Atlas.IDE.ElementHelp.Keys	IDE/ElementHelp/Atlas.IDE.ElementHelp.Keys.pas	Ordner `IDE/ElementHelp`: F1 in Atlas-Fenstern und auf der Optionsseite, fragt das Modul Hilfe nach `IAtlasHelpProvider` (#1886)
 Atlas.IDE.Base	Atlas.IDE.Foundation.Adapters.RegistryStore	IDE/Foundation/Atlas.IDE.Foundation.Adapters.RegistryStore.pas	Ordner `IDE/Foundation`
-Atlas.IDE.Base	Atlas.IDE.Foundation.Keys	IDE/Foundation/Atlas.IDE.Foundation.Keys.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.Settings	IDE/Foundation/Atlas.IDE.Foundation.Settings.pas	Ordner `IDE/Foundation`
 Atlas.IDE.Base	Atlas.IDE.Foundation.StartOptions	IDE/Foundation/Atlas.IDE.Foundation.StartOptions.pas	Startoptionen und vorübergehende Startparameter; Startprofile (Build) und „Test debuggen“ (Tests) brauchen sie, #1455
 Atlas.IDE.Base	Atlas.IDE.Settings.Experimental	IDE/Settings/Atlas.IDE.Settings.Experimental.pas	Ordner `IDE/Settings`
@@ -304,10 +303,6 @@ Atlas.IDE.Base	Atlas.IDE.Settings.ServerActions	IDE/Settings/Atlas.IDE.Settings.
 Atlas.IDE.Base	Atlas.IDE.Settings.ServerTool	IDE/Settings/Atlas.IDE.Settings.ServerTool.pas	Ordner `IDE/Settings`
 Atlas.IDE.Base	Atlas.IDE.Settings.SubPages	IDE/Settings/Atlas.IDE.Settings.SubPages.pas	Unterseiten Snippets, Tastenkonflikte und Server in Tools › Optionen
 Atlas.IDE.Base	Atlas.IDE.Settings.Transfer	IDE/Settings/Atlas.IDE.Settings.Transfer.pas	Ordner `IDE/Settings`
-Atlas.IDE.Base	Atlas.UI.Commands.KeyAssign	UI/Commands/Atlas.UI.Commands.KeyAssign.pas	Ordner `UI/Commands`
-Atlas.IDE.Base	Atlas.UI.Commands.KeyMap	UI/Commands/Atlas.UI.Commands.KeyMap.pas	Ordner `UI/Commands`
-Atlas.IDE.Base	Atlas.UI.Commands.ShortcutTip	UI/Commands/Atlas.UI.Commands.ShortcutTip.pas	Ordner `UI/Commands`
-Atlas.IDE.Base	Atlas.UI.Commands.Strings	UI/Commands/Atlas.UI.Commands.Strings.pas	Ordner `UI/Commands`
 Atlas.IDE.Base	Atlas.UI.Settings.Bindings	UI/Settings/Atlas.UI.Settings.Bindings.pas	Ordner `UI/Settings`
 Atlas.IDE.Base	Atlas.UI.Settings.Contract	UI/Settings/Atlas.UI.Settings.Contract.pas	Ordner `UI/Settings`; Abschnitte der Module im Optionsdialog (#1455, Entscheidung 3)
 Atlas.IDE.Base	Atlas.UI.Settings.EditorTexts	UI/Settings/Atlas.UI.Settings.EditorTexts.pas	Texte der Optionsseiten zu Editor-Funktionen (Regionen, Blöcke, gelernte Vorschläge), #2935

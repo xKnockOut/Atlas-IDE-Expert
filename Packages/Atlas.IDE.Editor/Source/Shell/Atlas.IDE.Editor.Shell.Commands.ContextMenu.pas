@@ -36,7 +36,7 @@
 // Stelle von AddModuleSlots einen festen Vorrat ausgeblendeter Aktionen: Die
 // IDE kennt nur die einmal registrierte Liste, Module kommen und gehen aber.
 // Einträge mit Section kommen in ein Untermenü dieses Namens
-// (Atlas.Core.Commands.MenuSlots). UpdateVisibility (auch nach jeder Änderung
+// (Atlas.Plugin.Commands.MenuSlots). UpdateVisibility (auch nach jeder Änderung
 // der Registry) setzt Text, Kürzel und Sichtbarkeit der Plätze aus den
 // Befehlen der Module; der Aufruf sucht den Befehl über seine Id neu, ein
 // abgemeldetes Modul erreicht er nicht mehr.
@@ -50,7 +50,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Core.Commands.MenuSlots;
+  Atlas.Plugin.Commands.MenuSlots;
 
 type
   TAtlasIdeContextMenu = class
@@ -157,11 +157,11 @@ uses
   System.Math,
   Winapi.Windows,
   ToolsAPI,
-  Atlas.Core.Commands.MenuContext,
+  Atlas.IDE.Base.Commands.Hosting.MenuRules,
   Atlas.IDE.Editor.Shell.Commands.ContextSubmenus,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.Core.Commands.KeyStroke,
+  Atlas.Plugin.Commands.KeyStroke,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.Plugin.Localization.Strings;
 

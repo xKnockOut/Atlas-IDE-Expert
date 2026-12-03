@@ -50,7 +50,7 @@ uses
   Atlas.IDE.Build.Tasks.Hosting.Ticker,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.Keys,
+  Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Core.Projects.Context,

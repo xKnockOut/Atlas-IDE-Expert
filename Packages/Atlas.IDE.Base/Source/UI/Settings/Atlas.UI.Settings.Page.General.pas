@@ -85,7 +85,7 @@ uses
   Atlas.UI.Settings.Page.Sheets,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Settings.Strings,
-  Atlas.Core.Commands.ShortcutTips,
+  Atlas.Plugin.Commands.ShortcutTips,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Notifications.Texts,

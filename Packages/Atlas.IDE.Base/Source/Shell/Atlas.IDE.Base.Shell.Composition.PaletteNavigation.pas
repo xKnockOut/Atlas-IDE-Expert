@@ -8,7 +8,7 @@
 interface
 
 uses
-  Atlas.IDE.Commands.Palette;
+  Atlas.IDE.Base.Commands.Hosting.Palette;
 
 /// <summary>Suchen, Verlauf, Einblenden und Brotkrumen an APalette.</summary>
 procedure AddNavigationCommands(APalette: TAtlasIdePalette);
@@ -27,7 +27,7 @@ uses
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Base.Platform.Results.Impact,
-  Atlas.IDE.Commands.QuickOpen,
+  Atlas.IDE.Base.Commands.Hosting.QuickOpen,
   Atlas.IDE.Base.Platform.NavHistory,
   Atlas.IDE.Base.Peek.Hosting.Commands,
   Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,

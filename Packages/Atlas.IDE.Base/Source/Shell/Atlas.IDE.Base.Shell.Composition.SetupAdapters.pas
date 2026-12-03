@@ -19,8 +19,8 @@ implementation
 
 uses
   Atlas.IDE.Base.Setup.Hosting.Environment,
-  Atlas.IDE.Commands.KeyMap,
-  Atlas.IDE.Foundation.StructureSwitch;
+  Atlas.IDE.Base.Commands.Hosting.KeyMap,
+  Atlas.IDE.Base.Platform.StructureSwitch;
 
 /// <summary>Eigene Routine: Die Methodenreferenz fängt nur AEnvironment ein.</summary>
 function ForgetKeysOf(AEnvironment: TAtlasIdeSetupEnvironment): TProc;

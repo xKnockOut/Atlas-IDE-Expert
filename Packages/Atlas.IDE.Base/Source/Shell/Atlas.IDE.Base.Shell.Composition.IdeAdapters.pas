@@ -13,7 +13,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Files.Contract,
-  Atlas.IDE.Commands.Palette,
+  Atlas.IDE.Base.Commands.Hosting.Palette,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.FieldFlow;
@@ -46,7 +46,7 @@ uses
   Atlas.IDE.Foundation.Adapters.RegistryStore,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Base.Adapters.EditSurface,
-  Atlas.IDE.Commands.Adapters.PaletteRegistry,
+  Atlas.IDE.Base.Commands.Hosting.PaletteRegistry,
   Atlas.IDE.Base.Adapters.Status.FieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,

@@ -6,7 +6,7 @@
 // Atlas.ToolsApi.Editor.Surfaces. Hier bleiben Tasten, Maus, Zwischenablage,
 // Takt, Zeichnen und Statusfeld.
 // - Marken setzen: Strg+D, Alt+Umschalt+I und Strg+Alt+↑/↓ sind Editorbefehle
-//   (Atlas.IDE.Commands.Bindings) mit Rückfall: Ohne Treffer geht die Taste an
+//   (Atlas.IDE.Base.Commands.Hosting.Bindings) mit Rückfall: Ohne Treffer geht die Taste an
 //   die IDE, Strg+D ohne Wort am Cursor also an „Quelltext formatieren“.
 //   Alt+Klick (bzw. Strg+Klick, editor.multiCursorModifier) fängt
 //   Application.OnMessage ab, bevor der Editor ihn sieht (sonst Spaltenblock

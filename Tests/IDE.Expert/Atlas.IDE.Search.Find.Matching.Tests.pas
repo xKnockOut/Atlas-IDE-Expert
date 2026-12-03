@@ -69,7 +69,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Commands.KeyConflicts,
-  Atlas.Core.Commands.KeyMap,
+  Atlas.Plugin.Commands.KeyMap,
   Atlas.IDE.Search.Find.TestSupport,
   Atlas.IDE.Search.Find.Contract;
 

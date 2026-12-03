@@ -8,12 +8,12 @@
 interface
 
 uses
-  Atlas.IDE.Commands.MainMenu,
+  Atlas.IDE.Base.Shell.MainMenu,
   Atlas.IDE.Base.Setup.Hosting.Checklist,
   Atlas.IDE.Base.Core.Diagnostics.Timing,
-  Atlas.IDE.Commands.KeyMap,
-  Atlas.IDE.Commands.Usage,
-  Atlas.IDE.Commands.ShortcutTips,
+  Atlas.IDE.Base.Commands.Hosting.KeyMap,
+  Atlas.IDE.Base.Commands.Hosting.Usage,
+  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.IDE.Base.Platform.Updates.Service;
 
 /// <summary>Hauptmenü Atlas mit Schnellschaltern und Einstellungen; nil ohne.</summary>
@@ -81,7 +81,7 @@ uses
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Platform.Rename,
   Atlas.IDE.Base.Platform.Undo.Changes,
-  Atlas.IDE.Commands.ProjectMenu,
+  Atlas.IDE.Base.Commands.Hosting.ProjectMenu,
   Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.HostAdapters,
   Atlas.IDE.Base.Shell.Composition.SetupAdapters,

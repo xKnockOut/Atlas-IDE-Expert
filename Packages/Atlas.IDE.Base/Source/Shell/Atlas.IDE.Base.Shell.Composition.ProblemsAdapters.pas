@@ -21,13 +21,13 @@ implementation
 uses
   Atlas.Plugin.Problems.Contract.Sync,
   Atlas.IDE.Base.Foundation.Help,
-  Atlas.IDE.ElementHelp.Keys,
+  Atlas.IDE.Base.ElementHelp.Hosting.Keys,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.Problems.Window,
   Atlas.IDE.Base.Platform.Problems.Painter,
   System.Types,
   Atlas.Plugin.Editor.Contract,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.Base.Platform.Elements,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Adapters.ProblemsEditors,
   Atlas.IDE.Base.Adapters.ProblemsServer;
