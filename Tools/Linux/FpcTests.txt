@@ -317,6 +317,7 @@ Lsp.Definition.Tests
 Atlas.Common.CodeActions.Json.Tests
 Atlas.Common.Semantics.Renames.Tests
 Atlas.Common.Semantics.RenameDocs.Tests
+Atlas.Common.Semantics.TypeParameterRenames.Tests
 Lsp.ResourceStringCommands.Tests
 Lsp.RoutineParameters.Tests
 Lsp.SettingsCommands.Tests
@@ -1148,6 +1149,7 @@ Atlas.IDE.Tracker.Issues.Vcs.Tests
 Atlas.IDE.Tracker.Issues.IssueViewRules.Tests
 Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests
 Atlas.IDE.Editor.Refactoring.ClassExtraction.Tests
+Atlas.IDE.Editor.Refactoring.TypeChange.Tests
 Atlas.IDE.Editor.Refactoring.DisableWarning.Tests
 Atlas.IDE.Editor.Refactoring.MethodPlacement.Tests
 Atlas.IDE.Editor.Refactoring.MissingUnit.Tests

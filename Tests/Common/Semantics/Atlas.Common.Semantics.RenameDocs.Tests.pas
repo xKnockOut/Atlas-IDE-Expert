@@ -1,7 +1,8 @@
 ﻿unit Atlas.Common.Semantics.RenameDocs.Tests;
 
 // Tests für Umbenennen mit XMLDoc (#2424): <param>/<paramref> an Deklaration und
-// Rumpf, cref einfach und qualifiziert; freier Text,
+// Rumpf, <typeparam>/<typeparamref> von Typ und Methode, cref einfach und
+// qualifiziert; freier Text,
 // gleichnamige Parameter anderer Routinen und fremde Ziele bleiben, nicht
 // auflösbare cref mit dem Namen erscheinen als nicht geänderte Stellen.
 
@@ -26,6 +27,10 @@ type
     procedure UnresolvedCrefIsUnchangedLocation;
     [Test]
     procedure RenamedDocIsConsistentAgain;
+    [Test]
+    procedure TypeParameterRenamesTypeParamAndRef;
+    [Test]
+    procedure MethodTypeParameterRenamesOwnBlockOnly;
   end;
 
 implementation
@@ -76,32 +81,36 @@ const
     '  /// <summary>Liste.</summary>'#10 +                                                      // 22
     '  /// <typeparam name="T">Element.</typeparam>'#10 +                                       // 23
     '  TListe<T> = class'#10 +                                                                  // 24
-    '    /// <summary>Hängt <typeparamref name="T"/> an.</summary>'#10 +                        // 25
+    '    /// <summary>Hängt <typeparamref name="T"/> an, T bleibt.</summary>'#10 +              // 25
     '    procedure Add(const AItem: T);'#10 +                                                   // 26
-    '  end;'#10 +                                                                               // 27
-    'implementation'#10 +                                                                       // 28
-    '/// <summary>Am Rumpf: <paramref name="AName"/>.</summary>'#10 +                           // 29
-    'procedure TDbKundenQuelle.Speichere(ANummer: Integer; const AName: string);'#10 +          // 30
-    'begin'#10 +                                                                                // 31
-    '  Merke(AName);'#10 +                                                                      // 32
-    'end;'#10 +                                                                                 // 33
-    'procedure TDbKundenQuelle.Merke(const AName: string);'#10 +                                // 34
+    '    /// <typeparam name="U">Wert.</typeparam>'#10 +                                        // 27
+    '    function Suche<U>(const AWert: U): Boolean;'#10 +                                      // 28
+    '    /// <typeparam name="U">Anderer.</typeparam>'#10 +                                     // 29
+    '    function Finde<U>(const AWert: U): Boolean;'#10 +                                      // 30
+    '  end;'#10 +                                                                               // 31
+    'implementation'#10 +                                                                       // 32
+    '/// <summary>Am Rumpf: <paramref name="AName"/>.</summary>'#10 +                           // 33
+    'procedure TDbKundenQuelle.Speichere(ANummer: Integer; const AName: string);'#10 +          // 34
     'begin'#10 +                                                                                // 35
-    'end;'#10 +                                                                                 // 36
-    'function TKundenQuelle.Lade(ANummer: Integer): string;'#10 +                               // 37
-    'begin'#10 +                                                                                // 38
-    '  Result := '''';'#10 +                                                                    // 39
+    '  Merke(AName);'#10 +                                                                      // 36
+    'end;'#10 +                                                                                 // 37
+    'procedure TDbKundenQuelle.Merke(const AName: string);'#10 +                                // 38
+    'begin'#10 +                                                                                // 39
     'end;'#10 +                                                                                 // 40
-    'procedure TKundenQuelle.Pruefe;'#10 +                                                      // 41
+    'function TKundenQuelle.Lade(ANummer: Integer): string;'#10 +                               // 41
     'begin'#10 +                                                                                // 42
-    'end;'#10 +                                                                                 // 43
-    'function TDbKundenQuelle.Lade(ANummer: Integer): string;'#10 +                             // 44
-    'begin'#10 +                                                                                // 45
-    '  Result := '''';'#10 +                                                                    // 46
+    '  Result := '''';'#10 +                                                                    // 43
+    'end;'#10 +                                                                                 // 44
+    'procedure TKundenQuelle.Pruefe;'#10 +                                                      // 45
+    'begin'#10 +                                                                                // 46
     'end;'#10 +                                                                                 // 47
-    'procedure TListe<T>.Add(const AItem: T);'#10 +                                             // 48
+    'function TDbKundenQuelle.Lade(ANummer: Integer): string;'#10 +                             // 48
     'begin'#10 +                                                                                // 49
-    'end;'#10 +                                                                                 // 50
+    '  Result := '''';'#10 +                                                                    // 50
+    'end;'#10 +                                                                                 // 51
+    'procedure TListe<T>.Add(const AItem: T);'#10 +                                             // 52
+    'begin'#10 +                                                                                // 53
+    'end;'#10 +                                                                                 // 54
     'end.';
 
 /// <summary>Stelle des ersten ganzen Worts AName in Zeile ALine (0-basiert) des Probetexts.</summary>
@@ -186,15 +195,15 @@ var
   mUnchanged: TArray<TReferenceLocation>;
   mText: string;
 begin
-  mText := Applied(RenameAt(SpotOf(30, 'AName'), 'ANeuerName', mUnchanged));
+  mText := Applied(RenameAt(SpotOf(34, 'AName'), 'ANeuerName', mUnchanged));
   Assert.AreEqual('    /// <summary>Speichert <paramref name="ANeuerName"/> unter ANummer, nicht AName.</summary>',
     LineOf(mText, 13));
   Assert.AreEqual('    /// <param name="ANeuerName">Neuer Name.</param>', LineOf(mText, 15));
   Assert.AreEqual('    procedure Speichere(ANummer: Integer; const ANeuerName: string);', LineOf(mText, 16));
-  Assert.AreEqual('/// <summary>Am Rumpf: <paramref name="ANeuerName"/>.</summary>', LineOf(mText, 29));
+  Assert.AreEqual('/// <summary>Am Rumpf: <paramref name="ANeuerName"/>.</summary>', LineOf(mText, 33));
   Assert.AreEqual('procedure TDbKundenQuelle.Speichere(ANummer: Integer; const ANeuerName: string);',
-    LineOf(mText, 30));
-  Assert.AreEqual('  Merke(ANeuerName);', LineOf(mText, 32));
+    LineOf(mText, 34));
+  Assert.AreEqual('  Merke(ANeuerName);', LineOf(mText, 36));
   Assert.AreEqual(0, Integer(Length(mUnchanged)));
 end;
 
@@ -229,7 +238,7 @@ begin
   mText := Applied(RenameAt(SpotOf(6, 'Lade'), 'Hole', mUnchanged));
   Assert.AreEqual('    /// <summary>Vor <see cref="Hole"/> aufrufen.</summary>', LineOf(mText, 7));
   Assert.AreEqual('    /// <summary>Holt, siehe <see cref="T:TKundenQuelle.Hole"/>.</summary>', LineOf(mText, 19));
-  Assert.AreEqual('function TKundenQuelle.Hole(ANummer: Integer): string;', LineOf(mText, 37));
+  Assert.AreEqual('function TKundenQuelle.Hole(ANummer: Integer): string;', LineOf(mText, 41));
 end;
 
 procedure TRenameDocsTests.UnresolvedCrefIsUnchangedLocation;
@@ -250,6 +259,29 @@ begin
     end;
   end;
   Assert.IsTrue(mFound, 'cref Fremd.TKundenQuelle zum Prüfen');
+end;
+
+procedure TRenameDocsTests.TypeParameterRenamesTypeParamAndRef;
+var
+  mUnchanged: TArray<TReferenceLocation>;
+  mText: string;
+begin
+  mText := Applied(RenameAt(SpotOf(24, 'T'), 'TElement', mUnchanged));
+  Assert.AreEqual('  /// <typeparam name="TElement">Element.</typeparam>', LineOf(mText, 23));
+  Assert.AreEqual('  TListe<TElement> = class', LineOf(mText, 24));
+  Assert.AreEqual('    /// <summary>Hängt <typeparamref name="TElement"/> an, T bleibt.</summary>', LineOf(mText, 25));
+  Assert.AreEqual('    procedure Add(const AItem: TElement);', LineOf(mText, 26));
+end;
+
+procedure TRenameDocsTests.MethodTypeParameterRenamesOwnBlockOnly;
+var
+  mUnchanged: TArray<TReferenceLocation>;
+  mText: string;
+begin
+  mText := Applied(RenameAt(SpotOf(28, 'U'), 'TWert', mUnchanged));
+  Assert.AreEqual('    /// <typeparam name="TWert">Wert.</typeparam>', LineOf(mText, 27));
+  Assert.AreEqual('    function Suche<TWert>(const AWert: TWert): Boolean;', LineOf(mText, 28));
+  Assert.AreEqual('    /// <typeparam name="U">Anderer.</typeparam>', LineOf(mText, 29), 'andere Methode');
 end;
 
 procedure TRenameDocsTests.RenamedDocIsConsistentAgain;

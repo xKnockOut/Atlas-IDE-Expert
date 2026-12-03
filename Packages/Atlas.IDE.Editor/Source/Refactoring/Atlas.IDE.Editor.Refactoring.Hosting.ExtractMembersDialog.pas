@@ -11,7 +11,10 @@
 // am Anfang auf dem Ziel des Servers. Für „Mitglied verschieben“ (#675)
 // stehen oben statt Name und Unit das Ziel (ein Vorfahr zur Auswahl bzw. die
 // Nachfahren zum Ankreuzen) und die Wahl des Servers („andere Nachfahren
-// überschreiben“ bzw. „abstrakt im Vorfahren lassen“). Fehler zeigt die Zeile über den
+// überschreiben“ bzw. „abstrakt im Vorfahren lassen“). Für „Klasse herauslösen“
+// (#2151) kommen unter Name und Unit das Feld der alten Klasse und „Aufrufer
+// umschreiben statt weiterleiten“ dazu; die Spalte Grund zeigt dann auch den
+// Hinweis des Servers („nutzt auch FName“). Fehler zeigt die Zeile über den
 // Knöpfen; „Vorschau …“ geht erst ohne Fehler. Reine VCL; das Modell ist
 // IAtlasClassExtractionModel.
 // Thema, Schrift und Fehlerfarbe kommen über TAtlasDialog. Spalten der Liste
@@ -204,6 +207,8 @@ begin
       Result := TAtlasRefactoringUiStrings.Fmt(TAtlasRefactoringUiTextId.ExtractMembersBadUnit, [ASubject]);
     TAtlasExtractionProblem.NoTarget:
       Result := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersNoTarget);
+    TAtlasExtractionProblem.BadField:
+      Result := TAtlasRefactoringUiStrings.Fmt(TAtlasRefactoringUiTextId.ExtractMembersBadField, [ASubject]);
     TAtlasExtractionProblem.MissingDependency:
       begin
         AModel.MissingDependency(mMember, mNeeded);
@@ -211,6 +216,16 @@ begin
       end;
   else
     Result := '';
+  end;
+end;
+
+/// <summary>Spalte Grund: warum gesperrt, sonst der Hinweis des Servers.</summary>
+function ReasonText(const AMember: TAtlasExtractionMember): string;
+begin
+  Result := AMember.Reason;
+  if Result = '' then
+  begin
+    Result := AMember.Note;
   end;
 end;
 
@@ -295,7 +310,50 @@ begin
   ALabel.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Error);
 end;
 
+type
+  /// <summary>Feld der alten Klasse und „Aufrufer umschreiben“ für „Klasse herauslösen“ (#2151); gehört dem
+  /// Dialog, setzt Eltern und Lage nicht selbst. Jede Änderung geht ins Modell, danach AChanged.</summary>
+  TExtractFieldRows = class(TComponent)
+  private
+    FModel: IAtlasClassExtractionModel;
+    FChanged: TProc;
+    FEdit: TEdit;
+    FRewrite: TCheckBox;
+    procedure Changed(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent; const AModel: IAtlasClassExtractionModel; const AChanged: TProc);
+      reintroduce;
+    property Edit: TEdit read FEdit;
+    property Rewrite: TCheckBox read FRewrite;
+  end;
+
+constructor TExtractFieldRows.Create(AOwner: TComponent; const AModel: IAtlasClassExtractionModel;
+  const AChanged: TProc);
+begin
+  inherited Create(AOwner);
+  FModel := AModel;
+  FChanged := AChanged;
+  FEdit := TEdit.Create(AOwner);
+  FEdit.Text := AModel.Field.Name;
+  FEdit.OnChange := Changed;
+  FRewrite := TCheckBox.Create(AOwner);
+  FRewrite.Caption := TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersRewriteCallers);
+  FRewrite.Checked := AModel.Field.RewriteCallers;
+  FRewrite.OnClick := Changed;
+end;
+
+procedure TExtractFieldRows.Changed(Sender: TObject);
+var
+  mField: TAtlasExtractionField;
+begin
+  mField.Name := FEdit.Text;
+  mField.RewriteCallers := FRewrite.Checked;
+  FModel.Field := mField;
+  FChanged();
+end;
+
 { TAtlasExtractMembersDialog }
+
 
 constructor TAtlasExtractMembersDialog.CreateDialog(AOwner: TComponent; const AModel: IAtlasClassExtractionModel;
   const ATitle: string);
@@ -464,6 +522,7 @@ procedure TAtlasExtractMembersDialog.CreateHeader;
 var
   mHeader: TPanel;
   mRow: Integer;
+  mFieldRows: TExtractFieldRows;
 begin
   mHeader := TPanel.Create(Self);
   mHeader.Parent := Self;
@@ -477,6 +536,8 @@ begin
     Max(TextWidth(Font, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersTargets)),
     TextWidth(Font, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersTarget))))
     + ScaleValue(2 * cGap);
+  FFieldLeft := Max(FFieldLeft, TextWidth(Font,
+    TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersFieldName)) + ScaleValue(2 * cGap));
   mRow := ScaleValue(cGap);
   if FModel.IsMove then
   begin
@@ -487,7 +548,20 @@ begin
   FUnit := TComboBox.Create(Self);
   mRow := AddLabeled(mHeader, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersName), mRow,
     FName);
-  AddLabeled(mHeader, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersUnit), mRow, FUnit);
+  mRow := AddLabeled(mHeader, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersUnit), mRow,
+    FUnit);
+  if FModel.Source.WithField then
+  begin
+    // Feld und „Aufrufer umschreiben“ (#2151) unter Name und Unit.
+    mFieldRows := TExtractFieldRows.Create(Self, FModel, Refresh);
+    mRow := AddLabeled(mHeader, TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.ExtractMembersFieldName),
+      mRow, mFieldRows.Edit);
+    mFieldRows.Rewrite.Parent := mHeader;
+    mFieldRows.Rewrite.SetBounds(FFieldLeft, mRow, ClientWidth - FFieldLeft - ScaleValue(cGap),
+      ScaleValue(cRowHeight));
+    mFieldRows.Rewrite.Anchors := [akLeft, akTop, akRight];
+    mHeader.Height := mRow + ScaleValue(cRowStep) + ScaleValue(cGap div 2);
+  end;
   FName.Text := FModel.Name;
   FName.OnChange := NameChange;
   // Eingabe erlaubt: Ein neuer Unit-Name legt die Unit an.
@@ -619,7 +693,7 @@ begin
         mItem.Caption := mMember.Display;
         mItem.SubItems.Add(KindText(mMember));
         mItem.SubItems.Add(mMember.Visibility);
-        mItem.SubItems.Add(mMember.Reason);
+        mItem.SubItems.Add(ReasonText(mMember));
         mItem.Checked := mMember.Checked;
       end;
     finally
@@ -759,21 +833,27 @@ begin
 end;
 
 procedure TAtlasExtractMembersDialog.ListChecked(Sender: TObject; Item: TListItem);
+var
+  mIndex: Integer;
 begin
   if FUpdating or (Item = nil) then
   begin
     Exit;
   end;
   FModel.SetChecked(Item.Index, Item.Checked);
-  // Gesperrte Einträge springen auf den Stand des Modells zurück.
-  if Item.Checked <> FModel[Item.Index].Checked then
-  begin
-    FUpdating := True;
-    try
-      Item.Checked := FModel[Item.Index].Checked;
-    finally
-      FUpdating := False;
+  // Gesperrte Einträge springen auf den Stand des Modells zurück; ein Feld hakt bei „Klasse herauslösen“ auch die
+  // Mitglieder an, die nur Gewähltes benutzen (#2151).
+  FUpdating := True;
+  try
+    for mIndex := 0 to Min(FList.Items.Count, FModel.Count) - 1 do
+    begin
+      if FList.Items[mIndex].Checked <> FModel[mIndex].Checked then
+      begin
+        FList.Items[mIndex].Checked := FModel[mIndex].Checked;
+      end;
     end;
+  finally
+    FUpdating := False;
   end;
   Refresh;
 end;

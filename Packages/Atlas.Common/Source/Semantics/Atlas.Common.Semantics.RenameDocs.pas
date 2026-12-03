@@ -5,6 +5,8 @@
 // - Parameter: <param name> und <paramref name> im Block über jedem Kopf, in
 //   dem das Umbenennen den Parameter ändert (Deklaration und Rumpf, #2425);
 //   gleichnamige Parameter anderer Routinen und Überladungen bleiben.
+// - Typparameter: <typeparam name> und <typeparamref name> in den ///-Kommentaren
+//   ihres Geltungsbereichs (TTypeParameterRenames).
 // - Symbole: cref in allen Dateien des Projekts, deren Ziel sich wie im Hover
 //   (TNameResolver.LocateCref) auf das umbenannte Symbol auflöst; qualifizierte
 //   Ziele (TKundenQuelle.Lade, T:-Präfix) ändern nur den betroffenen Teil. cref
@@ -15,6 +17,8 @@ interface
 
 uses
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Semantics.TypeParameterRenames,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.ReferenceConfidence,
   Atlas.Common.Semantics.References;
@@ -38,6 +42,10 @@ type
     class function Edits(AResolver: TNameResolver; const ARenamed: TResolvedSymbol; const AOldName, ANewName: string;
       const ALocations: TArray<TReferenceLocation>; const AFiles: TArray<string>; const AReadText: TDocumentReadText;
       out AUnchanged: TArray<TReferenceLocation>): TArray<TRenameDocEdit>; static;
+    /// <summary>Ersetzungen von typeparam/typeparamref in den ///-Kommentaren von AScope (Typparameter in ATree,
+    /// Datei AFileName) nach ANewName.</summary>
+    class function TypeParameterEdits(ATree: TSyntaxTree; const AFileName: string;
+      const AScope: TTypeParameterScope; const ANewName: string): TArray<TRenameDocEdit>; static;
   end;
 
 implementation
@@ -48,7 +56,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SourceFiles,
   Atlas.Text.Lines;
 
@@ -525,6 +532,36 @@ begin
     AUnchanged := mRun.FUnchanged.ToArray;
   finally
     mRun.Free;
+  end;
+end;
+
+class function TRenameDocs.TypeParameterEdits(ATree: TSyntaxTree; const AFileName: string;
+  const AScope: TTypeParameterScope; const ANewName: string): TArray<TRenameDocEdit>;
+var
+  mIndex: Integer;
+  mToken: TPascalToken;
+  mAttribute: TDocLineAttribute;
+  mEdit: TRenameDocEdit;
+  mValue: string;
+begin
+  Result := nil;
+  for mIndex in AScope.DocTokens do
+  begin
+    mToken := ATree.Tokens[mIndex];
+    for mAttribute in LineAttributes(mToken.Text) do
+    begin
+      mValue := Trim(mAttribute.Value);
+      if ((mAttribute.Tag = 'typeparam') or (mAttribute.Tag = 'typeparamref')) and (mAttribute.Name = 'name') and
+        SameText(mValue, AScope.Name) then
+      begin
+        mEdit.FileName := AFileName;
+        mEdit.Range := TTextRange.Create(mToken.StartPos.Line, mToken.StartPos.Character + mAttribute.ValueStart +
+          Pos(mValue, mAttribute.Value) - 1, mToken.StartPos.Line, mToken.StartPos.Character + mAttribute.ValueStart +
+          Pos(mValue, mAttribute.Value) - 1 + Length(mValue));
+        mEdit.NewText := ANewName;
+        Result := Result + [mEdit];
+      end;
+    end;
   end;
 end;
 
