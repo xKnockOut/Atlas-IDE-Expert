@@ -182,28 +182,33 @@ class function TAtlasOptionsTree.Describe(AParent: TWinControl): string;
 var
   mTree: TCustomTreeView;
   mAtlas, mChild: TTreeNode;
-  mChildren: string;
+  mText: TStringBuilder;
 begin
-  Result := '';
-  for mTree in FindAll(AParent) do
-  begin
-    Result := Result + ' ' + mTree.ClassName;
-    if not mTree.Showing then
+  mText := TStringBuilder.Create;
+  try
+    for mTree in FindAll(AParent) do
     begin
-      Result := Result + ' (verdeckt)'; // german-ok Protokoll
-    end;
-    for mAtlas in AtlasNodes(mTree) do
-    begin
-      mChildren := '';
-      mChild := mAtlas.getFirstChild;
-      while mChild <> nil do
+      mText.Append(' ').Append(mTree.ClassName);
+      if not mTree.Showing then
       begin
-        mChildren := mChildren + '|' + mChild.Text;
-        mChild := mChild.getNextSibling;
+        mText.Append(' (verdeckt)'); // german-ok Protokoll
       end;
-      Result := Result + ' [' + mAtlas.Parent.Text + ' › Atlas:' + mChildren + ']';
+      for mAtlas in AtlasNodes(mTree) do
+      begin
+        mText.Append(' [').Append(mAtlas.Parent.Text).Append(' › ').Append(mAtlas.Text).Append(':');
+        mChild := mAtlas.getFirstChild;
+        while mChild <> nil do
+        begin
+          mText.Append('|').Append(mChild.Text);
+          mChild := mChild.getNextSibling;
+        end;
+        mText.Append(']');
+      end;
+      mText.Append(';');
     end;
-    Result := Result + ';';
+    Result := mText.ToString;
+  finally
+    mText.Free;
   end;
 end;
 
