@@ -62,7 +62,7 @@ jobs:
         run: |
           if ($env:BASIS) { ./Tools/Update-Changelog.ps1 -Check -Base $env:BASIS }
           else { ./Tools/Update-Changelog.ps1 -Check }
-      - name: Vertragsversion von Base höchstens einmal je Release
+      - name: Vertragsversion von Base nennt das kommende Release
         shell: pwsh
         env:
           BASIS: ${{ steps.stand.outputs.basis }}
