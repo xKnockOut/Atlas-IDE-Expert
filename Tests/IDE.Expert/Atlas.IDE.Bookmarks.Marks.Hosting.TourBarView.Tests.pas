@@ -69,9 +69,9 @@ end;
 
 procedure TAtlasTourBarTests.TearDown;
 begin
-  FForm.Free;
-  FForm := nil;
+  // Die Leiste gehört dem Formular.
   FBar := nil;
+  FreeAndNil(FForm);
   FClicked := '';
 end;
 
