@@ -11,6 +11,7 @@ Atlas.Text.Arrays.Tests
 Atlas.Text.Timestamps.Tests
 Atlas.Text.Checkin.Tests
 Atlas.Text.Lines.Contract.Tests
+Atlas.Text.FormatSpecifiers.Tests
 Atlas.Text.CommandLine.Tests
 Atlas.Text.DUnitX.Tests
 Atlas.Text.DUnitX.UnitNames.Tests
@@ -206,6 +207,8 @@ Atlas.Common.Pascal.UsesGroups.Tests
 Editing.UsesCommand.Tests
 Editing.VarBlock.Tests
 Editing.WithResolution.Tests
+Editing.WithQualify.Tests
+Editing.WithQualify.Protocol.Tests
 Atlas.Common.Hotspots.Analysis.Tests
 Atlas.Common.Hotspots.History.Tests
 Atlas.Common.Hotspots.Report.Tests
@@ -276,6 +279,7 @@ Lsp.Completion.Proposals.Tests
 Lsp.Completion.TypeGuards.Tests
 Lsp.Completion.TypeFit.Tests
 Lsp.Completion.Flow.Tests
+Lsp.Completion.FormatSpecifiers.Tests
 Atlas.Common.Pascal.EnumSlots.Tests
 Lsp.CoveredBy.Tests
 Editing.DisableWarning.Protocol.Tests
@@ -1022,6 +1026,7 @@ Atlas.Plugin.Forms.PropertyValues.Tests
 Atlas.IDE.Base.Platform.GutterMarkPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests
+Atlas.IDE.Bookmarks.Marks.GroupPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
@@ -1051,6 +1056,7 @@ Atlas.IDE.Search.Find.BarPlan.Tests
 Atlas.IDE.Search.Find.FormPlaces.Tests
 Atlas.IDE.Designer.Adapters.FormLocate.Tests
 Atlas.IDE.Search.Find.KeptLists.Tests
+Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests

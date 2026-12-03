@@ -42,15 +42,19 @@
 //   {
 //     "format": 2,
 //     "project": "Demo.dproj",
+//     "groups": [{"id": "c41e…", "name": "TThread.Queue ersetzen", "search": "TThread.Queue(nil,"}],
 //     "bookmarks": [
 //       {"id": "5f0c…", "name": "Rundung prüfen", "file": "Source/Kunde.pas",
 //        "method": "TKunde.Runde", "signature": "double", "offset": 2,
 //        "line": 42, "lineText": "Result := Round(X * 100) / 100;",
 //        "before": ["begin", "…"], "after": ["end;", "…"],
 //        "created": "…", "lost": true},
-//       {"id": "9a1d…", "kind": "quick", "number": 3, "file": "…", "line": 33, …}
+//       {"id": "9a1d…", "kind": "quick", "number": 3, "file": "…", "line": 33, …},
+//       {"id": "77b2…", "name": "…", "group": "c41e…", "done": true, …}
 //     ]
 //   }
+// Gruppen (#2557): Treffer einer Suche als abhakbare Lesezeichen; "group" nennt die Kennung der Gruppe, "done" steht
+// nur bei abgehakten. Ältere Fassungen behalten beide Felder und "groups" als unbekannte Felder.
 // "kind" ist "named" (#622, Vorgabe) oder "quick" (#1104); "number" (1–9)
 // fehlt bei unnummerierten, "name" bei schnellen ohne Namen. Format 1 (ohne
 // "kind" und "number") liest diese Fassung unverändert als benannte
@@ -95,6 +99,10 @@ type
     Lost: Boolean;
     /// <summary>Unbekannte Felder als JSON-Objekt; bleiben beim Schreiben erhalten.</summary>
     Extra: string;
+    /// <summary>Kennung der Gruppe (#2557); '' ohne Gruppe.</summary>
+    Group: string;
+    /// <summary>In der Gruppe abgehakt (#2557).</summary>
+    Done: Boolean;
     /// <summary>Zeile, 0-basiert.</summary>
     function Line: Integer;
     /// <summary>Zeilenvorschau: der normierte Zeilentext.</summary>
@@ -107,11 +115,22 @@ type
     function View: TAtlasBookmarkView;
   end;
 
+  /// <summary>Gruppe abhakbarer Lesezeichen (#2557), etwa aus den Treffern einer Suche.</summary>
+  TAtlasBookmarkGroup = record
+    /// <summary>Eindeutig in der Liste (GUID ohne Klammern, klein).</summary>
+    Id: string;
+    Name: string;
+    /// <summary>Gesuchter Text; '' ohne. Fehlt er an einer Stelle, kann sie abgehakt werden.</summary>
+    Search: string;
+  end;
+
   /// <summary>Lesezeichen eines Projekts in der Reihenfolge der Liste.</summary>
   TAtlasBookmarkList = record
     /// <summary>Pfad der Projektdatei.</summary>
     Project: string;
     Bookmarks: TArray<TAtlasBookmark>;
+    /// <summary>Gruppen (#2557) in der Reihenfolge ihres Anlegens.</summary>
+    Groups: TArray<TAtlasBookmarkGroup>;
     /// <summary>Gelesener Text der Datei; ToJson behält daraus unbekannte Felder.</summary>
     Raw: string;
     /// <summary>Vorhandene Datei, die beim Lesen gesperrt war: Save überschreibt sie nicht, sonst gingen ihre
@@ -120,6 +139,10 @@ type
     class function Create(const AProject: string): TAtlasBookmarkList; static;
     function Count: Integer;
     function IndexOf(const AId: string): Integer;
+    /// <summary>Index der Gruppe AId (#2557); -1 ohne.</summary>
+    function IndexOfGroup(const AId: string): Integer;
+    /// <summary>Name der Gruppe AId; '' ohne.</summary>
+    function GroupName(const AId: string): string;
     /// <summary>Alle gefundenen Lesezeichen an ALine (0-basiert) in AFileName.</summary>
     function AtLine(const AFileName: string; ALine: Integer): TArray<TAtlasBookmark>;
     /// <summary>Alle Lesezeichen der Datei, auch nicht gefundene.</summary>
@@ -130,6 +153,10 @@ type
     /// <summary>Neues Lesezeichen AName an ALine von AText (Text der Datei), am Ende der Liste; liefert seine
     /// Kennung.</summary>
     function Add(const AFileName, AText: string; ALine: Integer; const AName: string; ANowUtc: TDateTime): string;
+    /// <summary>Je Zeile in ALines (0-basiert) ein Lesezeichen ohne Namen in der Gruppe AGroup (#2557) am Ende der
+    /// Liste; AText wird dafür einmal gelesen. Liefert die Zahl der angelegten.</summary>
+    function AddGrouped(const AFileName, AText: string; const ALines: TArray<Integer>; const AGroup: string;
+      ANowUtc: TDateTime): Integer;
     /// <summary>Index des Lesezeichens mit Nummer ANumber (1–9); -1 ohne.</summary>
     function IndexOfNumber(ANumber: Integer): Integer;
     /// <summary>Name ändern; False ohne dieses Lesezeichen oder mit leerem Namen. Ein schnelles Lesezeichen wird
@@ -224,9 +251,9 @@ uses
 
 const
   // Bekannte Felder; alles andere bleibt beim Schreiben erhalten.
-  cTopKeys: array[0..2] of string = ('format', 'project', 'bookmarks');
-  cMarkKeys: array[0..13] of string = ('id', 'name', 'kind', 'number', 'file', 'method', 'signature', 'offset',
-    'line', 'lineText', 'before', 'after', 'created', 'lost');
+  cTopKeys: array[0..3] of string = ('format', 'project', 'bookmarks', 'groups');
+  cMarkKeys: array[0..15] of string = ('id', 'name', 'kind', 'number', 'file', 'method', 'signature', 'offset',
+    'line', 'lineText', 'before', 'after', 'created', 'lost', 'group', 'done');
   cKindNames: array[TAtlasBookmarkKind] of string = ('named', 'quick');
   // Kommentar in .git/info/exclude für Git, keine Oberfläche.
   cExcludeComment = '# Atlas: persönliche Lesezeichen (#622)'; // german-ok
@@ -282,6 +309,8 @@ begin
   Result.Preview := Preview;
   Result.Location := TAtlasBookmarks.Location(Self);
   Result.Lost := Lost;
+  Result.Group := Group;
+  Result.Done := Done;
 end;
 
 { TAtlasBookmarkList }
@@ -308,6 +337,32 @@ begin
     begin
       Exit(mIndex);
     end;
+  end;
+end;
+
+function TAtlasBookmarkList.IndexOfGroup(const AId: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(Groups) do
+  begin
+    if SameText(Groups[mIndex].Id, AId) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+function TAtlasBookmarkList.GroupName(const AId: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  mIndex := IndexOfGroup(AId);
+  if mIndex >= 0 then
+  begin
+    Result := Groups[mIndex].Name;
   end;
 end;
 
@@ -551,6 +606,32 @@ begin
   end;
 end;
 
+function TAtlasBookmarkList.AddGrouped(const AFileName, AText: string; const ALines: TArray<Integer>;
+  const AGroup: string; ANowUtc: TDateTime): Integer;
+var
+  mParsed: TParsedText;
+  mLine: Integer;
+  mMark: TAtlasBookmark;
+begin
+  Result := 0;
+  if Length(ALines) = 0 then
+  begin
+    Exit;
+  end;
+  mParsed := TParsedText.Create(AText);
+  for mLine in ALines do
+  begin
+    mMark := Default(TAtlasBookmark);
+    mMark.Id := TAtlasMarkIds.NewId;
+    mMark.FileName := AFileName;
+    mMark.Group := AGroup;
+    CaptureIn(mParsed, mLine, mMark);
+    mMark.Created := ANowUtc;
+    Bookmarks := Bookmarks + [mMark];
+    Inc(Result);
+  end;
+end;
+
 function TAtlasBookmarkList.LoseFile(const AFileName: string): Boolean;
 var
   mIndex: Integer;
@@ -571,6 +652,26 @@ begin
   Result := TAtlasBookmarks.FilterViews(Views, APattern);
 end;
 
+/// <summary>Zahl und abgehakte Lesezeichen der Gruppe AGroup.</summary>
+procedure CountGroup(const AMarks: TArray<TAtlasBookmark>; const AGroup: string; out ATotal, ADone: Integer);
+var
+  mMark: TAtlasBookmark;
+begin
+  ATotal := 0;
+  ADone := 0;
+  for mMark in AMarks do
+  begin
+    if SameText(mMark.Group, AGroup) then
+    begin
+      Inc(ATotal);
+      if mMark.Done then
+      begin
+        Inc(ADone);
+      end;
+    end;
+  end;
+end;
+
 function TAtlasBookmarkList.Views: TArray<TAtlasBookmarkView>;
 var
   mIndex: Integer;
@@ -580,6 +681,11 @@ begin
   for mIndex := 0 to High(Bookmarks) do
   begin
     Result[mIndex] := Bookmarks[mIndex].View;
+    if Result[mIndex].Group <> '' then
+    begin
+      Result[mIndex].GroupName := GroupName(Result[mIndex].Group);
+      CountGroup(Bookmarks, Result[mIndex].Group, Result[mIndex].GroupTotal, Result[mIndex].GroupDone);
+    end;
   end;
 end;
 
@@ -692,9 +798,12 @@ begin
   AMark.Anchor.After := TextsOf(AObject, 'after');
   AMark.Created := SummaryTimeOf(TJsonRead.Text(AObject, 'created'));
   AMark.Lost := TJsonRead.Flag(AObject, 'lost');
+  AMark.Group := TJsonRead.Text(AObject, 'group');
+  AMark.Done := TJsonRead.Flag(AObject, 'done');
   AMark.Extra := ExtraOf(AObject);
-  // Benannte ohne Namen: Datei und Zeile; schnelle bleiben ohne Namen (DisplayName).
-  if (AMark.Kind = TAtlasBookmarkKind.Named) and (Trim(AMark.Name) = '') then
+  // Benannte ohne Namen: Datei und Zeile; schnelle und Stellen einer Gruppe (#2557) bleiben ohne Namen
+  // (DisplayName).
+  if (AMark.Kind = TAtlasBookmarkKind.Named) and (AMark.Group = '') and (Trim(AMark.Name) = '') then
   begin
     AMark.Name := TTextUris.FileNameOf(AMark.FileName) + ':' + IntToStr(AMark.Line + 1);
   end;
@@ -734,11 +843,70 @@ begin
   begin
     Result.AddPair('lost', TJSONBool.Create(True));
   end;
+  if AMark.Group <> '' then
+  begin
+    Result.AddPair('group', AMark.Group);
+  end;
+  if AMark.Done then
+  begin
+    Result.AddPair('done', TJSONBool.Create(True));
+  end;
   mExtra := TJsonRead.ParseObject(AMark.Extra);
   try
     KeepUnknown(Result, mExtra, cMarkKeys);
   finally
     mExtra.Free;
+  end;
+end;
+
+/// <summary>Gruppen aus "groups"; Einträge ohne Kennung fallen weg.</summary>
+function GroupsOf(ARoot: TJSONObject): TArray<TAtlasBookmarkGroup>;
+var
+  mValue: TJSONValue;
+  mList: TJSONArray;
+  mIndex: Integer;
+  mGroup: TAtlasBookmarkGroup;
+begin
+  Result := nil;
+  mValue := ARoot.GetValue('groups');
+  if not (mValue is TJSONArray) then
+  begin
+    Exit;
+  end;
+  mList := TJSONArray(mValue);
+  for mIndex := 0 to mList.Count - 1 do
+  begin
+    if not (mList.Items[mIndex] is TJSONObject) then
+    begin
+      Continue;
+    end;
+    mGroup := Default(TAtlasBookmarkGroup);
+    mGroup.Id := TJsonRead.Text(TJSONObject(mList.Items[mIndex]), 'id');
+    mGroup.Name := TJsonRead.Text(TJSONObject(mList.Items[mIndex]), 'name');
+    mGroup.Search := TJsonRead.Text(TJSONObject(mList.Items[mIndex]), 'search');
+    if mGroup.Id <> '' then
+    begin
+      Result := Result + [mGroup];
+    end;
+  end;
+end;
+
+function GroupsJson(const AGroups: TArray<TAtlasBookmarkGroup>): TJSONArray;
+var
+  mGroup: TAtlasBookmarkGroup;
+  mObject: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mGroup in AGroups do
+  begin
+    mObject := TJSONObject.Create;
+    mObject.AddPair('id', mGroup.Id);
+    mObject.AddPair('name', mGroup.Name);
+    if mGroup.Search <> '' then
+    begin
+      mObject.AddPair('search', mGroup.Search);
+    end;
+    Result.AddElement(mObject);
   end;
 end;
 
@@ -882,6 +1050,7 @@ begin
     begin
       AList.Project := FromStored(AList.Project, AFolder);
     end;
+    AList.Groups := GroupsOf(mRoot);
     mValue := mRoot.GetValue('bookmarks');
     if mValue is TJSONArray then
     begin
@@ -916,6 +1085,10 @@ begin
     for mMark in AList.Bookmarks do
     begin
       mList.AddElement(MarkJson(mMark, AFolder));
+    end;
+    if Length(AList.Groups) > 0 then
+    begin
+      mRoot.AddPair('groups', GroupsJson(AList.Groups));
     end;
     KeepUnknown(mRoot, mOriginal, cTopKeys);
     Result := mRoot.ToJSON;

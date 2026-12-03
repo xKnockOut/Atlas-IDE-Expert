@@ -160,6 +160,16 @@ From `atlas.json` (`tasks`):
   - the IDE's folding chords keep working
   - they follow code changes and take over the IDE bookmarks as soon as the column is drawn
 
+### Search matches as a bookmark group
+
+For clean-ups across many places ("check every `FreeAndNil`"):
+
+- After a search across files (scope "Open files", "Project" or "Project group"), **"Atlas Search: matches as bookmark group"** in the command palette sets one bookmark per matching line. Atlas asks for the group name (suggested: the search text), and asks first above 500 places.
+- The "Bookmarks" window shows the group with the header "Name · 3 of 12 done". Clicking the box in the "No." column or pressing Space ticks a place off; done rows are grey.
+- **Ctrl+Alt+N** ("Bookmarks: next open in group", `keys.bookmarks.nextOpen`) jumps to the next open place of the group used last; the group's context menu does the same, removes done places or deletes the group.
+- With `bookmarks.groups.autoDone`, Atlas ticks a place off by itself once the search text is no longer on its line (not for regular expressions).
+- Groups live in the same file as the bookmarks and need named bookmarks (`bookmarks.named`). Without the Bookmarks module the command is missing.
+
 ## Regions
 
 - **Regions when a file opens** (Options › Editor): "leave unchanged" (default), "collapse all" or "expand all" `{$REGION}` blocks the first time a file is shown; the region holding the caret stays open

@@ -115,6 +115,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Locked\Atlas.Text.Locked.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Reporting\Atlas.Text.Reporting.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Csv\Atlas.Text.Csv.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\FormatSpecifiers\Atlas.Text.FormatSpecifiers.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\IndexCache\Atlas.Text.IndexCache.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Names\Atlas.Text.Names.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Snippets\Atlas.Text.Snippets.pas"/>
@@ -644,6 +645,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.KeyBindings.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.GhostSuggestions.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BookmarkGroups.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.AiText.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.FormLocate.pas"/>

@@ -57,6 +57,9 @@ type
     class function Elements(ATree: TSyntaxTree; AWith: TSyntaxNode): TArray<TSyntaxNode>; static;
     /// <summary>Rumpf der with-Anweisung; nil bei leerem Rumpf.</summary>
     class function BodyOf(ATree: TSyntaxTree; AWith: TSyntaxNode): TSyntaxNode; static;
+    /// <summary>Kette aus Namen, Indizes und Dereferenzierungen (A, A.B, A[I], P^), die man ohne Nebenwirkung
+    /// voranstellen kann.</summary>
+    class function IsChain(ANode: TSyntaxNode): Boolean; static;
     /// <summary>„with auflösen“ für AWith; False mit Grund in AResolved.Reason.</summary>
     class function Resolve(const AText: string; ATree: TSyntaxTree; AWith: TSyntaxNode;
       const ALookup: TWithOwnerLookup; const AOptions: TExtractOptions; out AResolved: TWithResolved): Boolean;
@@ -218,6 +221,11 @@ begin
     mNode := mNode[0];
   end;
   Result := mNode.Kind = TSyntaxKind.Identifier;
+end;
+
+class function TWithResolution.IsChain(ANode: TSyntaxNode): Boolean;
+begin
+  Result := IsSimple(ANode);
 end;
 
 /// <summary>Name der Variablen für einen Typ: TKunde → Kunde, sonst Item.</summary>

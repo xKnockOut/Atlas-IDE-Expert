@@ -56,6 +56,7 @@
         <DCCReference Include="Common\Atlas.Common.Product.Version.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Lines.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Lines.Contract.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.FormatSpecifiers.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Columns.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Chars.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Arrays.Tests.pas"/>
@@ -833,6 +834,8 @@
         <DCCReference Include="Application\Features\Editing\Editing.Inlining.Syntax.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Inlining.Method.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.WithResolution.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.WithQualify.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.WithQualify.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Completion.CreateMethod.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Completion.Slash.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Completion.Declare.Tests.pas"/>
@@ -1723,6 +1726,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.DebugReport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.BookmarkGroups.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Style.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Paths.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.PaletteSearch.pas"/>
@@ -1994,6 +1998,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.Plan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.GroupPlan.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.GroupPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Groups.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.GroupView.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.Groups.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Todos\Atlas.IDE.Bookmarks.Todos.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Frame.pas"/>
@@ -2891,6 +2900,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Scopes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.BarPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.BarPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.BookmarkPlaces.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.BookmarkPlaces.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Contract.FormPlaces.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.FormPlaces.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.FormPlaces.Tests.pas"/>
@@ -3355,6 +3366,8 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Inlining.Syntax.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Inlining.Method.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.WithResolution.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.WithQualify.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.WithQualify.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.CreateMethod.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Completion.CreateMethod.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Completion.ContextSnippets.pas"/>
@@ -3482,6 +3495,8 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.ProjectFrequency.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.TypeGuards.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.Lists.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.FormatSpecifiers.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.Completion.FormatSpecifiers.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.Hooks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.Cases.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionGenerics.pas"/>

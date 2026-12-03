@@ -2553,6 +2553,18 @@
       "x-captionEn": "Ctrl+F7 opens the Atlas window",
       "x-issue": "#784"
     },
+    "DebugEvaluateQualifyWith": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "debug.evaluateWindow.qualifyWith",
+      "x-area": "debug",
+      "x-feature": "Debugger",
+      "x-page": "Debuggen",
+      "x-parent": "debug.evaluateWindow",
+      "x-caption": "with-Variable ergänzen",
+      "x-captionEn": "Add the with variable",
+      "x-issue": "#3491"
+    },
     "DebugEvaluateDataSetTable": {
       "type": "boolean",
       "default": true,
@@ -4167,6 +4179,19 @@
       "x-parent": "completion.parameterHints",
       "x-issue": "#451"
     },
+    "FormatSpecifiers": {
+      "description": "Nach \"%\" im Formatstring von Format und anderen Formatroutinen öffnet sich die Vervollständigung mit Platzhaltern passend zum Typ des zugehörigen Arguments (%d und %x bei Ganzzahlen, %.2f und %n bei Gleitkomma, %s bei Text), mit einer Beispielausgabe nach den Formateinstellungen des Systems. Steht das Argument noch nicht da, kommen alle Platzhalter, häufige im Dokument zuerst. Eigene Formatroutinen wie bei completion.formatPlaceholders.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "completion.formatSpecifiers",
+      "x-area": "completion",
+      "x-feature": "Completion",
+      "x-page": "Vervollständigung",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Platzhalter nach % im Formatstring vorschlagen",
+      "x-captionEn": "Suggest placeholders after % in format strings",
+      "x-issue": "#2579"
+    },
     "OpenDelayMs": {
       "type": "integer",
       "default": 150,
@@ -4463,6 +4488,30 @@
       "x-parent": "bookmarks.quick",
       "x-node": "",
       "x-issue": "#1104"
+    },
+    "BookmarkGroupsAutoDone": {
+      "description": "Lesezeichengruppen aus Suchtreffern: eine Stelle abhaken, sobald der gesuchte Text dort nicht mehr steht (geprüft nach jeder Tipp-Pause in der Datei).",
+      "type": "boolean",
+      "default": false,
+      "x-key": "bookmarks.groups.autoDone",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "bookmarks.named",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2557"
+    },
+    "BookmarkNextOpenKey": {
+      "description": "Tastenkürzel „Nächstes offenes Lesezeichen der Gruppe“ (springt reihum zur nächsten nicht abgehakten Stelle der zuletzt benutzten Gruppe; 0 = keins).",
+      "type": "integer",
+      "default": 49230,
+      "x-key": "keys.bookmarks.nextOpen",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-parent": "bookmarks.named",
+      "x-node": "",
+      "x-control": "Tastenkürzel",
+      "x-issue": "#2557"
     },
     "HideElementKey": {
       "type": "integer",

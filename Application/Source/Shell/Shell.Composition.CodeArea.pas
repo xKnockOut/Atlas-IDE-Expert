@@ -17,6 +17,7 @@ uses
   Atlas.Common.Projects.MissingUnit,
   Atlas.Common.Index.IdeProject,
   Lsp.Completion,
+  Lsp.SignatureHelp,
   Editing.Refactorings,
   Core.Workspace,
   Shell.Composition.Contract,
@@ -51,6 +52,8 @@ type
     IdeProjectFor: TShellCodeIdeProjectFunc;
     /// <summary>Typen aus den Packages der IDE (atlas/ideTypes) für die Vervollständigung.</summary>
     IdeTypesFor: TShellCompletionIdeTypesFunc;
+    /// <summary>Formatroutinen je Dokument für Platzhalter in Format-Strings (#2579).</summary>
+    FormatRoutinesFor: TFormatRoutinesFunc;
     VisitWorkspaces: TShellVisitWorkspacesProc;
     Notify: TCompletionNotifyProc;
     Log: TCompletionLogProc;
@@ -370,6 +373,7 @@ begin
   Result.RuleIdsFor := FServices.RuleIdsFor;
   Result.NamingFor := NamingPrefixFor;
   Result.IdeTypesFor := FServices.IdeTypesFor;
+  Result.FormatRoutinesFor := FServices.FormatRoutinesFor;
   Result.HintsFor :=
     function(const AUri: string): THintSettings
     begin

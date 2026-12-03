@@ -59,6 +59,7 @@ contains
   Atlas.Text.Locked in 'Source\Locked\Atlas.Text.Locked.pas',
   Atlas.Text.Reporting in 'Source\Reporting\Atlas.Text.Reporting.pas',
   Atlas.Text.Csv in 'Source\Csv\Atlas.Text.Csv.pas',
+  Atlas.Text.FormatSpecifiers in 'Source\FormatSpecifiers\Atlas.Text.FormatSpecifiers.pas',
   Atlas.Text.IndexCache in 'Source\IndexCache\Atlas.Text.IndexCache.pas',
   Atlas.Text.Names in 'Source\Names\Atlas.Text.Names.pas',
   Atlas.Text.Snippets in 'Source\Snippets\Atlas.Text.Snippets.pas',
