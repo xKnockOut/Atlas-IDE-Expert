@@ -752,6 +752,7 @@ Atlas.IDE.Editor.MultiCursor.Keys.Tests
 Atlas.IDE.Base.Platform.ExitPointPlan.Tests
 Atlas.IDE.Editor.Wheel.Steps.Tests
 Atlas.IDE.Editor.TextUndo.Steps.Tests
+Atlas.IDE.Editor.Typing.IndentUndo.Tests
 Atlas.IDE.Editor.Unwrap.Answer.Tests
 Atlas.IDE.Editor.Typing.SmartPaste.Tests
 Atlas.IDE.Editor.Typing.Texts.Tests
@@ -1147,3 +1148,4 @@ Atlas.IDE.Editor.Refactoring.MethodPlacement.Tests
 Atlas.IDE.Editor.Refactoring.MissingUnit.Tests
 Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
+Atlas.Plugin.Setup.Extensions.Tests
