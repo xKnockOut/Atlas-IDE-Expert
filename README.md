@@ -81,6 +81,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Architecture overview:** subsystems, central units, cycles, comparison with a saved state
 - **Code queries** such as `classes where inherits TForm and methods > 40`
 - **Hotspots, call diagram, unit relations** and the path between two symbols
+- **Window “Atlas Docs”** (`help.docBrowser`): the project's XMLDoc as a tree unit › type › member with coverage, search over names and doc text, links, back/forward, “Go to source”, “Create docs” for undocumented members, “Open in browser” and “Link with editor” (`help.docBrowser.linkWithEditor`, `help.docBrowser.visibility`)
 
 ### [Navigating](docs/features/en/Navigating.md)
 - **Go to** definition, implementation and counterpart; navigation history (also with the mouse back/forward buttons)

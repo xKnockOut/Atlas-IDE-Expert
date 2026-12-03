@@ -1,6 +1,7 @@
 ﻿unit Atlas.Common.DocBrowser.Model.Tests;
 
-// Tests des Doku-Modells (#2429): Baum mit Abdeckung, Seiten für Unit, Typ und Mitglied, Suche als JSON.
+// Tests des Doku-Modells (#2429): Baum mit Abdeckung, Seiten für Unit, Typ und Mitglied, Suche als JSON;
+// Sichtbarkeit und Gerüst für „Doku anlegen“ (#2430).
 
 interface
 
@@ -39,6 +40,12 @@ type
     /// <summary>Suche über Namen und Kurzdoku, höchstens ALimit Treffer.</summary>
     [Test]
     procedure SearchFindsNamesAndDocs;
+    /// <summary>Listen und Seiten nennen die Sichtbarkeit.</summary>
+    [Test]
+    procedure ItemsCarryVisibility;
+    /// <summary>Seite ohne eigene Doku: Gerüst nach "///" an der Deklaration; mit Doku keins.</summary>
+    [Test]
+    procedure UndocumentedPageHasSkeleton;
     /// <summary>Zeitmessung Baum über viele Units.</summary>
     [Test]
     [Category('Benchmark')]
@@ -183,6 +190,25 @@ begin
   mText := Text(FBrowser.Search('kunde', 1));
   Assert.Contains(mText, '"more":true');
   Assert.AreEqual('{"results":[],"more":false}', Text(FBrowser.Search('  ', 10)));
+end;
+
+procedure TDocBrowserModelTests.ItemsCarryVisibility;
+var
+  mText: string;
+begin
+  mText := Text(FBrowser.SymbolPage('Basis', 'TBasis'));
+  Assert.Contains(mText, '"name":"Leer","kind":"procedure","line":10,"signature":"procedure Leer"');
+  Assert.Contains(mText, '"visibility":"public"');
+end;
+
+procedure TDocBrowserModelTests.UndocumentedPageHasSkeleton;
+var
+  mText: string;
+begin
+  mText := Text(FBrowser.SymbolPage('Basis', 'TBasis.Leer'));
+  Assert.Contains(mText, '"skeleton":{"line":10,"lines":["    /// <summary></summary>"]}');
+  mText := Text(FBrowser.SymbolPage('Basis', 'TBasis.Lade'));
+  Assert.IsFalse(Pos('skeleton', mText) > 0, mText);
 end;
 
 procedure TDocBrowserModelTests.TreeOfManyUnits;
