@@ -299,6 +299,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.DialogHistory.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.DisplayRules.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.CursorExpression.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.WithQualify.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.DataSetTable.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.Evaluate.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.EvaluateHook.pas"/>

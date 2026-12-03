@@ -163,6 +163,13 @@ begin
   Assert.AreEqual('', TAtlasEvalText.ExpressionAt(cLine, 0), 'Einrückung');
   Assert.AreEqual('', TAtlasEvalText.ExpressionAt('', 0));
   Assert.AreEqual('x', TAtlasEvalText.ExpressionAt('3.x', 3), 'Zahl vorn gehört nicht dazu');
+  // Anfang (0-basiert) für die Frage nach der with-Variable (#3491).
+  Assert.AreEqual(11, TAtlasEvalText.ExpressionStartAt(cLine, 17), 'Kunde');
+  Assert.AreEqual(11, TAtlasEvalText.ExpressionStartAt(cLine, 28), 'hinter dem Wort');
+  Assert.AreEqual(31, TAtlasEvalText.ExpressionStartAt(cLine, 35), 'P^.X');
+  Assert.AreEqual(2, TAtlasEvalText.ExpressionStartAt('3.x', 3), 'Zahl vorn gehört nicht dazu');
+  Assert.AreEqual(-1, TAtlasEvalText.ExpressionStartAt(cLine, 0), 'Einrückung');
+  Assert.AreEqual(-1, TAtlasEvalText.ExpressionStartAt('', 0));
 end;
 
 procedure TAtlasDebugEvaluateTests.FieldsFromServer;

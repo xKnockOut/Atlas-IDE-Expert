@@ -98,6 +98,7 @@ begin
   Assert.IsTrue(CheckOf(APage, 'DebugCompletionInDialogs').Checked, 'debug.completionInDialogs (#538)');
   Assert.IsTrue(CheckOf(APage, 'DebugEvaluateWindow').Checked, 'debug.evaluateWindow (#784)');
   Assert.IsTrue(CheckOf(APage, 'DebugEvaluateReplaceCtrlF7').Checked, 'debug.evaluateWindow.replaceCtrlF7 (#784)');
+  Assert.IsTrue(CheckOf(APage, 'DebugEvaluateQualifyWith').Checked, 'debug.evaluateWindow.qualifyWith (#3491)');
   Assert.IsTrue(CheckOf(APage, 'DebugEvaluateDataSetTable').Checked, 'debug.evaluateWindow.dataSetTable (#3024)');
   Assert.AreEqual('50', EditOf(APage, 'DebugEvaluateDataSetTablePageSize').Text, 'dataSetTable.pageSize (#3024)');
   Assert.AreEqual(1, ChoiceOf(APage, 'DebugEvaluateDataSetTableMoveCursor').Choice, 'dataSetTable.moveCursor (#3024)');
@@ -145,6 +146,7 @@ begin
   CheckOf(APage, 'DebugCompletionInDialogs').Checked := False;
   CheckOf(APage, 'DebugEvaluateWindow').Checked := False;
   CheckOf(APage, 'DebugEvaluateReplaceCtrlF7').Checked := False;
+  CheckOf(APage, 'DebugEvaluateQualifyWith').Checked := False;
   CheckOf(APage, 'DebugEvaluateDataSetTable').Checked := False;
   EditOf(APage, 'DebugEvaluateDataSetTablePageSize').Text := '120';
   ChoiceOf(APage, 'DebugEvaluateDataSetTableMoveCursor').Choice := 0;
@@ -192,6 +194,7 @@ begin
   Assert.IsFalse(ASaved.DebugCompletionInDialogs);
   Assert.IsFalse(ASaved.DebugEvaluateWindow);
   Assert.IsFalse(ASaved.DebugEvaluateReplaceCtrlF7);
+  Assert.IsFalse(ASaved.DebugEvaluateQualifyWith);
   Assert.IsFalse(ASaved.DebugEvaluateDataSetTable);
   Assert.AreEqual(120, ASaved.DebugEvaluateDataSetTablePageSize);
   Assert.AreEqual('never', ASaved.DebugEvaluateDataSetTableMoveCursor);
