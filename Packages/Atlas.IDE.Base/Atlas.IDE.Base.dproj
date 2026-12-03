@@ -1063,6 +1063,7 @@
         <DCCReference Include="..\Atlas.Text\Source\PascalScan\Atlas.Text.PascalScan.pas"/>
         <DCCReference Include="..\Atlas.WinBase\Source\Process\Atlas.WinBase.Process.pas"/>
         <DCCReference Include="..\Atlas.WinBase\Source\Files\Atlas.WinBase.Files.pas"/>
+        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.OptionsTree.pas"/>
         <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Overview.pas">
             <Form>AtlasSettingsOverview</Form>
             <DesignClass>TFrame</DesignClass>

@@ -53,7 +53,8 @@ uses
   Vcl.ActnList,
   Vcl.Menus,
   ToolsAPI,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.UI.Settings.OptionsTree;
 
 type
   /// <summary>Zugriff auf Items, das TCustomTreeView geschützt hält (Baum des Optionsdialogs ist eine eigene
@@ -101,29 +102,29 @@ begin
     begin
       Exit;
     end;
-    mTree := FindTree(mForm);
-    if mTree = nil then
+    // Die Seite heißt „Atlas“ (GetCaption) und hängt unter „Drittanbieter“, nicht oben im Baum. Gesucht wird in
+    // jedem Baum des Dialogs, nicht nur im ersten (#3298).
+    if TAtlasOptionsTree.Locate(mForm, nil, mTree, mNode) then
     begin
+      Stop;
+      mNode.MakeVisible;
+      mTree.Selected := mNode;
       Exit;
     end;
-    // Die Seite heißt „Atlas“ (GetCaption) und hängt unter „Drittanbieter“, nicht oben im Baum.
-    for mNode in TAtlasTreeAccess(mTree).Items do
-    begin
-      if SameText(mNode.Text, 'Atlas') and (mNode.Parent <> nil) then
-      begin
-        Stop;
-        mNode.MakeVisible;
-        mTree.Selected := mNode;
-        Exit;
-      end;
-    end;
     // Nicht gefunden: Delphi 13 legt die Unterseiten erst beim Aufklappen an ("Fremdhersteller" zu). Obere
-    // Zweige aufklappen und beim nächsten Takt erneut suchen, statt aufzugeben.
-    for mNode in TAtlasTreeAccess(mTree).Items do
+    // Zweige der sichtbaren Bäume aufklappen und beim nächsten Takt erneut suchen, statt aufzugeben.
+    for mTree in TAtlasOptionsTree.FindAll(mForm) do
     begin
-      if (mNode.Parent = nil) and mNode.HasChildren and not mNode.Expanded then
+      if not mTree.Showing then
       begin
-        mNode.Expand(False);
+        Continue;
+      end;
+      for mNode in TAtlasTreeAccess(mTree).Items do
+      begin
+        if (mNode.Parent = nil) and mNode.HasChildren and not mNode.Expanded then
+        begin
+          mNode.Expand(False);
+        end;
       end;
     end;
   except
@@ -146,41 +147,10 @@ begin
   FTimer.Enabled := False;
 end;
 
-/// <summary>Erster Baum unter AParent; mit AInPages auch in Seiten (Frames), sonst nur außerhalb.</summary>
-function FindTreeIn(AParent: TWinControl; AInPages: Boolean): TCustomTreeView;
-var
-  mIndex: Integer;
-  mControl: TControl;
-begin
-  Result := nil;
-  for mIndex := 0 to AParent.ControlCount - 1 do
-  begin
-    mControl := AParent.Controls[mIndex];
-    // TCustomTreeView: Delphi 13 nimmt eine eigene Ableitung statt TTreeView (#1903).
-    if mControl is TCustomTreeView then
-    begin
-      Exit(TCustomTreeView(mControl));
-    end;
-    if (mControl is TWinControl) and (AInPages or not (mControl is TCustomFrame)) then
-    begin
-      Result := FindTreeIn(TWinControl(mControl), AInPages);
-      if Result <> nil then
-      begin
-        Exit;
-      end;
-    end;
-  end;
-end;
-
 class function TAtlasOptionsSelector.FindTree(AParent: TWinControl): TCustomTreeView;
 begin
-  // Der Baum des Dialogs liegt im Dialog selbst, die Seiten sind Frames. Die Seite „Atlas“ hat einen eigenen Baum;
-  // lag er vorn, suchte der Sprung dort („Knoten … nicht im Baum TTreeView“). Bäume in Seiten nur ersatzweise.
-  Result := FindTreeIn(AParent, False);
-  if Result = nil then
-  begin
-    Result := FindTreeIn(AParent, True);
-  end;
+  // Suche liegt seit #3430 in TAtlasOptionsTree (Backport aus 2.4).
+  Result := TAtlasOptionsTree.Find(AParent);
 end;
 
 /// <summary>Klassen der Steuerelemente unter AParent, deren Name „Tree“ enthält (Protokoll, wenn kein Baum passt).
@@ -203,34 +173,13 @@ begin
   end;
 end;
 
-/// <summary>Kind von ANode mit dem Text AText; klappt ANode dafür auf, weil Delphi 13 Unterknoten erst beim Aufklappen
-/// anlegt. nil, wenn ANode nil ist oder kein Kind passt.</summary>
-function ChildNamed(ANode: TTreeNode; const AText: string): TTreeNode;
-begin
-  Result := nil;
-  if ANode = nil then
-  begin
-    Exit;
-  end;
-  if not ANode.Expanded then
-  begin
-    ANode.Expand(False);
-  end;
-  Result := ANode.getFirstChild;
-  while (Result <> nil) and not SameText(Result.Text, AText) do
-  begin
-    Result := Result.getNextSibling;
-  end;
-end;
-
 { TAtlasIdeOptionsDialog }
 
 class function TAtlasIdeOptionsDialog.SelectNode(const APath: TArray<string>): Boolean;
 var
   mForm: TCustomForm;
   mTree: TCustomTreeView;
-  mNode, mAtlas: TTreeNode;
-  mText: string;
+  mNode: TTreeNode;
 begin
   Result := False;
   mForm := Screen.ActiveCustomForm;
@@ -238,30 +187,17 @@ begin
   begin
     Exit;
   end;
-  mTree := TAtlasOptionsSelector.FindTree(mForm);
-  if mTree = nil then
+  if TAtlasOptionsTree.FindAll(mForm) = nil then
   begin
-    TAtlasGuard.Log('Optionen: kein Baum im Dialog zum Springen gefunden; Klassen:' + TreeLikeClasses(mForm)); // german-ok Protokoll
+    TAtlasGuard.Log('Optionen: kein Baum im Dialog zum Springen gefunden; Klassen:' + // german-ok Protokoll
+      TreeLikeClasses(mForm));
     Exit;
   end;
-  mAtlas := nil;
-  for mNode in TAtlasTreeAccess(mTree).Items do
+  // Jeden Baum nach dem Knoten fragen: Der erste Baum nach der Lage war nicht immer der des Dialogs (#3298).
+  if not TAtlasOptionsTree.Locate(mForm, APath, mTree, mNode) then
   begin
-    if SameText(mNode.Text, 'Atlas') and (mNode.Parent <> nil) then
-    begin
-      mAtlas := mNode;
-      Break;
-    end;
-  end;
-  mNode := mAtlas;
-  for mText in APath do
-  begin
-    mNode := ChildNamed(mNode, mText);
-  end;
-  if mNode = nil then
-  begin
-    TAtlasGuard.Log(Format('Optionen: Knoten Atlas › %s nicht im Baum %s', // german-ok Protokoll
-      [string.Join(cPathSeparator, APath), mTree.ClassName]));
+    TAtlasGuard.Log(Format('Optionen: Knoten Atlas › %s in keinem Baum;%s', // german-ok Protokoll
+      [string.Join(cPathSeparator, APath), TAtlasOptionsTree.Describe(mForm)]));
     Exit;
   end;
   mNode.MakeVisible;
