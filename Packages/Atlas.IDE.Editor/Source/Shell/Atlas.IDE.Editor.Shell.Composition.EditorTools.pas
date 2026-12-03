@@ -25,6 +25,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Diagnostics.Contract,
+  Atlas.IDE.Editor.Shell.Composition.Templates,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.Editor.Outline.Contract,
@@ -178,6 +179,8 @@ begin
   TAtlasStructureComposition.Install(TAtlasEditorElements.Proxy);
   ConnectEditorBars(AScope);
   InstallEditing(AScope);
+  // Code-Vorlagen mit Atlas-Platzhaltern (#2656): Anbieter für die Skript-Engine „atlas“ von Base.
+  InstallTemplates(AScope);
   // Übersichtsleiste (#519) und Minimap (#873, fragt die Gliederung über TAtlasIdeOutlineCache).
   TAtlasOverviewComposition.Install(NewModuleBookmarks(), TAtlasEditorProblems.Proxy, TAtlasEditorLineChanges.Proxy);
 end;
@@ -189,6 +192,7 @@ begin
   TAtlasEditorFeatureActions.Toolbar := Default(TAtlasToolbarActions);
   TAtlasToolbarComposition.Uninstall;
   TAtlasOverviewComposition.Uninstall;
+  UninstallTemplates;
   UninstallEditing;
   TAtlasEditorFeatureActions.Outline := Default(TAtlasOutlineActions);
   TAtlasOutlineComposition.StopStructureView;

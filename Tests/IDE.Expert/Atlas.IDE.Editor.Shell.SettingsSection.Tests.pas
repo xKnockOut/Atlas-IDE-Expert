@@ -1,6 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Shell.SettingsSection.Tests;
 
-// Abschnitt des Moduls Editor (#3412): Mausrad und Rückgängig; Laden und Speichern über die Seite.
+// Abschnitt des Moduls Editor (#3412): Mausrad und Rückgängig, Code-Vorlagen (#2656); Laden und Speichern über die
+// Seite.
 
 interface
 
@@ -21,6 +22,8 @@ type
     procedure TearDown;
     [Test]
     procedure WheelAndUndoRoundTrip;
+    [Test]
+    procedure TemplateScriptsRoundTrip;
   end;
 
 implementation
@@ -62,6 +65,26 @@ begin
     Assert.IsFalse(mSaved.ShiftWheelHScroll);
     Assert.IsFalse(mSaved.SelectWhileWheel);
     Assert.IsTrue(mSaved.UndoSingleStep);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TEditorSettingsSectionTests.TemplateScriptsRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.IsTrue(CheckOf(mPage, 'TemplateScripts').Checked);
+    Assert.IsTrue(CheckOf(mPage, 'TemplateBuiltins').Checked);
+    CheckOf(mPage, 'TemplateBuiltins').Checked := False;
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.IsTrue(mSaved.TemplateScripts);
+    Assert.IsFalse(mSaved.TemplateBuiltins);
   finally
     mPage.Free;
   end;

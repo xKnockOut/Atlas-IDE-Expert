@@ -60,6 +60,9 @@ type
     /// <summary>Projekt des Arbeitsbereichs einer Datei.</summary>
     ProjectFor: TShellProjectFunc;
     NewNamesFor: TShellNewNamesFunc;
+    /// <summary>Präfixe nach der Konfiguration der Namensregel, auch wenn sie nicht läuft (Code-Vorlagen, #2656);
+    /// nil = Vorgaben der Regel.</summary>
+    NamingFor: TShellNewNamesFunc;
     MissingUnitSetupFor: TShellMissingUnitSetupFunc;
     /// <summary>classCompletion.typeComment der Datei (#1838).</summary>
     TypeCommentFor: TShellUriTextFunc;
@@ -88,6 +91,9 @@ type
     /// <summary>Namensauflösung mit den Namensräumen des Projekts; der Aufrufer gibt sie frei.</summary>
     function NewResolver: TNameResolver;
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Präfixe nach der Konfiguration der Namensregel (NamingFor), ohne Dienst die Vorgaben m, F, A, c.
+    /// </summary>
+    function Naming(const AUri: string): TPascalNamePrefixes;
     function EnsureUnit(const AUnitName: string): Boolean;
     /// <summary>Die Datei liegt auf der Platte oder ist im Editor geöffnet.</summary>
     function SourceExists(const AFileName: string): Boolean;
@@ -209,6 +215,18 @@ end;
 function TShellRefactoringPart.ReadText(const AFileName: string; out AText: string): Boolean;
 begin
   Result := FServices.ReadText(AFileName, AText);
+end;
+
+function TShellRefactoringPart.Naming(const AUri: string): TPascalNamePrefixes;
+begin
+  if Assigned(FServices.NamingFor) then
+  begin
+    Exit(FServices.NamingFor(AUri));
+  end;
+  Result.LocalPrefix := 'm';
+  Result.FieldPrefix := 'F';
+  Result.ParameterPrefix := 'A';
+  Result.ConstantPrefix := 'c';
 end;
 
 function TShellRefactoringPart.EnsureUnit(const AUnitName: string): Boolean;
