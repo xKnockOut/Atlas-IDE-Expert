@@ -33,6 +33,7 @@ uses
   Atlas.UI.Designer.SelectionBar,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Designer.PropertyPainter,
+  Atlas.IDE.Designer.OpenWatch,
   Atlas.IDE.Designer.Tool;
 
 type
@@ -72,6 +73,10 @@ type
     FKeys: TAtlasSelectionBarKeys;
     FHistory: TAtlasBarHistory;
     FSelection: TAtlasBarSelection;
+    /// <summary>Meldungen des Designers: Knöpfe nur nach einer Änderung neu bestimmen (#3431).</summary>
+    FChanges: TAtlasDesignerChanges;
+    /// <summary>Knöpfe der sichtbaren Leiste stehen; False nach Hide.</summary>
+    FBuilt: Boolean;
     procedure EnsureWindow;
     function FindControls: Boolean;
     function Wanted: Boolean;
@@ -141,6 +146,8 @@ uses
 const
   cKeyPriority = 45;
   cGap = 6;
+  /// <summary>Rückfall: Knöpfe spätestens nach dieser Zeit neu lesen, auch ohne Meldung des Designers.</summary>
+  cFullMs = 2000;
   /// <summary>Rand um das Formular, in dem die Leiste noch stehen darf.</summary>
   cAreaMargin = 4000;
   cMenuShow = 0;
@@ -273,12 +280,14 @@ begin
   FMenus.ColorMenu := TPopupMenu.Create(nil);
   FKeys := TAtlasSelectionBarKeys.Create(cKeyPriority);
   FKeys.FOwner := Self;
+  FChanges := TAtlasDesignerChanges.Create;
 end;
 
 destructor TAtlasIdeSelectionBar.Destroy;
 begin
   TAtlasKeyHook.Remove(FKeys);
   FKeys.Free;
+  FChanges.Free;
   FWindow.Free;
   FMenus.ColorMenu.Free;
   FMenus.Menu.Free;
@@ -322,6 +331,8 @@ var
   mEditor: IOTAFormEditor;
   mComponent: TComponent;
   mNames, mBounds: TArray<string>;
+  mSelected: TArray<TComponent>;
+  mCount: Integer;
 begin
   FSelection.Controls := nil;
   FSelection.Root := nil;
@@ -330,19 +341,28 @@ begin
     FSelection.Tracking.Clear;
     Exit(False);
   end;
-  mNames := TArray<string>.Create(mEditor.FileName);
-  mBounds := nil;
-  for mComponent in TAtlasDesignerAccess.Selection(mEditor, FSelection.Root) do
+  // Vorab in voller Länge statt je Steuerelement anhängen (#3431: mit Strg+A quadratisch in jedem Takt).
+  mSelected := TAtlasDesignerAccess.Selection(mEditor, FSelection.Root);
+  SetLength(FSelection.Controls, Length(mSelected));
+  SetLength(mNames, Length(mSelected) + 1);
+  SetLength(mBounds, Length(mSelected));
+  mNames[0] := mEditor.FileName;
+  mCount := 0;
+  for mComponent in mSelected do
   begin
     if mComponent is TControl then
     begin
-      FSelection.Controls := FSelection.Controls + [TControl(mComponent)];
-      mNames := mNames + [mComponent.Name];
-      mBounds := mBounds + [Format('%d,%d,%d,%d', [TControl(mComponent).Left, TControl(mComponent).Top,
-        TControl(mComponent).Width, TControl(mComponent).Height])];
+      FSelection.Controls[mCount] := TControl(mComponent);
+      mNames[mCount + 1] := mComponent.Name;
+      mBounds[mCount] := Format('%d,%d,%d,%d', [TControl(mComponent).Left, TControl(mComponent).Top,
+        TControl(mComponent).Width, TControl(mComponent).Height]);
+      Inc(mCount);
     end;
   end;
-  Result := Length(FSelection.Controls) >= 2;
+  SetLength(FSelection.Controls, mCount);
+  SetLength(mNames, mCount + 1);
+  SetLength(mBounds, mCount);
+  Result := mCount >= 2;
   FSelection.Tracking.Update(string.Join('|', mNames), string.Join('|', mBounds), GetTickCount64);
 end;
 
@@ -474,11 +494,21 @@ var
   mButtons: TArray<TAtlasBarButton>;
   mIndex: Integer;
   mSelection, mArea: TRect;
+  mKey: string;
 begin
   FSelection.Items := TAtlasSelectionBar.ParseItems(TAtlasIdeSettings.Current.DesignerSelectionBarItems);
   if (Length(FSelection.Items) = 0) or not SelectionBounds(mSelection, mArea) then
   begin
     Hide;
+    Exit;
+  end;
+  // Werte aller markierten Steuerelemente (RTTI je Knopf) nur nach einer Änderung lesen: neue Auswahl, andere
+  // Grenzen oder Knöpfe, Meldung des Designers (#3431: sonst bei großer Auswahl alle 200 ms).
+  mKey := FSelection.Tracking.Names + #1 + FSelection.Tracking.Bounds + #1 +
+    TAtlasIdeSettings.Current.DesignerSelectionBarItems;
+  if not FChanges.Due(mKey, cFullMs) and FBuilt and (FWindow <> nil) then
+  begin
+    FWindow.ShowAt(TAtlasSelectionBar.Place(mSelection, FWindow.BarSize, mArea, FWindow.ScalePx(cGap)));
     Exit;
   end;
   SetLength(mButtons, Length(FSelection.Items));
@@ -490,11 +520,13 @@ begin
   end;
   EnsureWindow;
   FWindow.SetButtons(mButtons);
+  FBuilt := True;
   FWindow.ShowAt(TAtlasSelectionBar.Place(mSelection, FWindow.BarSize, mArea, FWindow.ScalePx(cGap)));
 end;
 
 procedure TAtlasIdeSelectionBar.Refresh;
 begin
+  FChanges.Reset;
   if FindControls then
   begin
     FSelection.Tracking.Since := 0;
@@ -910,6 +942,7 @@ end;
 
 procedure TAtlasIdeSelectionBar.Hide;
 begin
+  FBuilt := False;
   if FWindow <> nil then
   begin
     FWindow.HideBar;

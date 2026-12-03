@@ -4000,6 +4000,8 @@ uses
   Atlas.UI.Help.SettingsSection.Tests in 'IDE.Expert\Atlas.UI.Help.SettingsSection.Tests.pas',
   Atlas.UI.Rules.SettingsSection.Tests in 'IDE.Expert\Atlas.UI.Rules.SettingsSection.Tests.pas',
   Atlas.UI.Settings.Section.Tests in 'IDE.Expert\Atlas.UI.Settings.Section.Tests.pas',
+  Atlas.UI.Settings.OptionsTree in '..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.OptionsTree.pas',
+  Atlas.UI.Settings.OptionsTree.Tests in 'IDE.Expert\Atlas.UI.Settings.OptionsTree.Tests.pas',
   Atlas.UI.Settings.Overview in '..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Overview.pas' {AtlasSettingsOverview: TFrame},
   Atlas.UI.Settings.Page.Search in '..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.Search.pas',
   Atlas.UI.Settings.Overview.Tests in 'IDE.Expert\Atlas.UI.Settings.Overview.Tests.pas',

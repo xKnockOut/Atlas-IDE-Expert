@@ -4047,6 +4047,8 @@
         <DCCReference Include="IDE.Expert\Atlas.UI.Help.SettingsSection.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Rules.SettingsSection.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Settings.Section.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.OptionsTree.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.UI.Settings.OptionsTree.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Overview.pas">
             <Form>AtlasSettingsOverview</Form>
             <DesignClass>TFrame</DesignClass>

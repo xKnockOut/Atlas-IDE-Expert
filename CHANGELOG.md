@@ -6,6 +6,20 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.3.4] - 2026-12-03
+
+### Behoben
+- Funktionen, die eine nicht geöffnete Datei selbst lesen (Hover, Datenfluss und Referenzen fremder Units, Befunde und Regel-IDs der Slash-Befehle, Baseline, dfm-property-Korrektur, Schrittfilter und Methodenhaltepunkte, Metrik-Linse, Rekursion, Testfälle, Datenzugriffe, MCP-Aufrufhierarchie und Auswirkungen), sehen die Datei jetzt wie der Editor: nur die aktiven `{$IFDEF}`-Zweige unter den Symbolen ihres Projekts. Befunde und Baseline weichen dadurch nicht mehr vom Editor ab, und Varianten einer Routine je Plattform zählen nicht doppelt (#3136).
+- Einrückung beim Tippen: Nach einer unfertigen Bedingung (`if () then`, `while do`) rückt Atlas nicht mehr ein (#3328).
+- Große Formulare (etwa 1 500 Komponenten mit Handlern): Das Speichern der Einstellungen arbeitet nicht mehr an den Fenstern Atlas-Struktur und Ereignis-Karte, und die Ereignis-Karte bildet Zeilen, Sortierung und Gruppen ohne quadratische Schritte (#3431).
+- Vervollständigung nach erwartetem Typ (#3435): Fehlt die Unit des erwarteten Typs in uses (`mList: TStrings` ohne `System.Classes`), sucht Atlas den Typ im Index. Seine Nachfahren stehen dann unter „Passt zu“ und bringen ihren uses-Eintrag mit. Unpassende Einträge werden abgeblendet, und das Ziel der Zuweisung steht unter „Weitere“.
+- Vervollständigung bei `Result :=`: Die eigene Funktion steht nicht mehr unter „Passt zu“, denn ein Aufruf ohne Argumente wäre eine Rekursion (#3435).
+- Vervollständigung nach `is` bzw. `as`: In Projekten mit vielen Klassen (VCL) fehlten Nachfahren wie `TBasisListe = class abstract(TStrings);` unter „Nachfahren von“. Die ersten 400 Klassen der Liste verbrauchten die Einzelprüfungen. Nachfahren aus dem Index zählen jetzt ohne Obergrenze (#3435).
+- `/sortuses`, `format.sortUses`, „uses aufräumen“ mit `sortUses` und „In implementation-uses verschieben“ ändern nicht mehr, aus welcher Unit ein Bezeichner kommt: Deklarieren mehrere Einträge einer Liste einen benutzten Namen (etwa `DeleteFile` in `Winapi.Windows` und `System.SysUtils`), bleibt die zuletzt genannte Unit, deren Deklaration Delphi nimmt, hinter den anderen. Vorher sortierte `Winapi.Windows` hinter `System.SysUtils`, und die Unit übersetzte nicht mehr. Nach Herkunft gegliedert kann eine Gruppe dafür zweimal erscheinen (#3445).
+- Bereich „Sprint“: Ein Sprint ohne Beginn und Ende (in YouTrack ohne Zeitplan angelegt, etwa nur mit dem Zeitraum im Namen) erscheint jetzt mit Namen und den Zahlen „meine offen“, „meine erledigt“ und „Team übrig“ samt Filtern, statt „Das Board hat keinen Sprint mit Zeitraum.“ (#3449). Verbleibende Tage, Burndown und Vergleich mit Vorsprints brauchen weiter Beginn und Ende.
+- YouTrack: Der Bereich „Sprint“ und das Board zeigen ohne gewählten Sprint den, der heute läuft, statt des im Board als aktuell geführten Sprints (#3449). War das ein alter Sprint ohne Zeitraum, meldete die Kachel „Das Board hat keinen Sprint mit Zeitraum.“, obwohl in YouTrack ein Sprint lief. Bei Boards mit mehr als 50 Sprints fehlen in der Auswahl nicht mehr die neuesten.
+- Fenster „Auswerten“: Strg+F7 wertet den Ausdruck unter dem Cursor bzw. die Markierung wieder gleich aus und zeigt das Ergebnis wie der Dialog „Auswerten/Ändern“ der IDE, statt ihn nur ins Eingabefeld zu setzen. Steht der Ausdruck schon im Fenster, wählt Atlas diese Zeile statt einer zweiten.
+
 ## [2.3.3] - 2026-12-02
 
 ### Neu

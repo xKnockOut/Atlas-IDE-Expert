@@ -37,6 +37,11 @@ type
     [Test]
     [Category('Benchmark')]
     procedure ManyHandlersStayLinear;
+    [Test]
+    procedure LayoutGroupsInFirstOrder;
+    [Test]
+    [Category('Benchmark')]
+    procedure LargeFormRowsStayLinear;
   end;
 
 implementation
@@ -255,6 +260,74 @@ begin
   Assert.AreEqual(4, mHandlers[cHandlers - 1].Lines);
   Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('%d ms', [mWatch.ElapsedMilliseconds]));
   mHandlers := nil;
+end;
+
+procedure TAtlasEventMapTests.LayoutGroupsInFirstOrder;
+var
+  mHeaders: TArray<string>;
+  mItems: TArray<Integer>;
+begin
+  // Nach Handler: btnOkClick zweimal zugewiesen (Zahl in Klammern), beide Zeilen unter einer Überschrift.
+  FRows := TAtlasEventMap.Sorted(FRows, TAtlasEventGroup.Handler);
+  mItems := TAtlasEventMap.Layout(FRows, TAtlasEventGroup.Handler, '-', mHeaders);
+  Assert.AreEqual('btnOkClick (2)', mHeaders[0]);
+  Assert.AreEqual(-1, mItems[0]);
+  Assert.AreEqual(0, mItems[1]);
+  Assert.AreEqual(1, mItems[2]);
+  Assert.AreEqual(-1, mItems[3]);
+  Assert.AreEqual(Integer(Length(FRows) + Length(mHeaders)), Integer(Length(mItems)));
+  // Nach Komponente: der Handler ohne Zuweisung steht unter der Überschrift ohne Gruppe.
+  mItems := TAtlasEventMap.Layout(FRows, TAtlasEventGroup.Component, '-', mHeaders);
+  Assert.AreEqual('btnOk|actOk|edtName|-|frmKunden', string.Join('|', mHeaders));
+  mHeaders := nil;
+  mItems := nil;
+end;
+
+procedure TAtlasEventMapTests.LargeFormRowsStayLinear;
+const
+  cButtons = 3000;
+  cLimitMs = 500;
+var
+  mObjects: TArray<TAtlasFormObject>;
+  mHandlers: TArray<TAtlasEventHandler>;
+  mRows: TArray<TAtlasEventRow>;
+  mHeaders: TArray<string>;
+  mItems: TArray<Integer>;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+begin
+  // Hänger-Bericht #3431: 1 500 Buttons mit Handlern; Zeilen, Sortieren und Gruppieren waren quadratisch.
+  SetLength(mObjects, cButtons);
+  SetLength(mHandlers, cButtons);
+  for mIndex := 0 to cButtons - 1 do
+  begin
+    mObjects[mIndex] := Default(TAtlasFormObject);
+    mObjects[mIndex].Name := 'Button' + IntToStr(cButtons - mIndex);
+    mObjects[mIndex].TypeName := 'TButton';
+    mObjects[mIndex].Events := [TAtlasFormValue.Create('OnClick', 'Button' + IntToStr(mIndex) + 'Click')];
+    mHandlers[mIndex] := Default(TAtlasEventHandler);
+    mHandlers[mIndex].Name := 'Button' + IntToStr(mIndex) + 'Click';
+    mHandlers[mIndex].Line := mIndex * 4;
+    mHandlers[mIndex].Lines := 4;
+    mHandlers[mIndex].IsEvent := True;
+  end;
+  mWatch := TStopwatch.StartNew;
+  mRows := TAtlasEventMap.Rows(mObjects, mHandlers);
+  mRows := TAtlasEventMap.Sorted(TAtlasEventMap.Filter(mRows, '', '', False), TAtlasEventGroup.Component);
+  mItems := TAtlasEventMap.Layout(mRows, TAtlasEventGroup.Component, '-', mHeaders);
+  mItems := TAtlasEventMap.Layout(TAtlasEventMap.Sorted(mRows, TAtlasEventGroup.Handler), TAtlasEventGroup.Handler,
+    '-', mHeaders);
+  mWatch.Stop;
+  Assert.AreEqual(cButtons, Integer(Length(mRows)));
+  Assert.AreEqual(1, mRows[0].UseCount);
+  Assert.AreEqual(Ord(TAtlasEventFinding.None), Ord(mRows[0].Finding));
+  Assert.AreEqual(2 * cButtons, Integer(Length(mItems)));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  mObjects := nil;
+  mHandlers := nil;
+  mRows := nil;
+  mHeaders := nil;
+  mItems := nil;
 end;
 
 initialization

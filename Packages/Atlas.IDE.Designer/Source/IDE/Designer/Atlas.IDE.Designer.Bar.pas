@@ -143,6 +143,8 @@ type
     class procedure WireSearch(AWindow: TAtlasComponentSearchWindow; ACompact: Boolean); static;
     procedure CloseSearch;
     procedure Later(const AAction: TProc);
+    /// <summary>Farben der Leisten und Werkzeuge; AWithViews auch die andockbaren Fenster.</summary>
+    procedure ApplyColors(AWithViews: Boolean);
   public
     constructor Create;
     destructor Destroy; override;
@@ -830,7 +832,10 @@ begin
     CloseSearch;
   end;
   UpdateKeyClient;
-  ApplyTheme;
+  // Geänderte Einstellungen (editor.designerBar.*, Farben der Leiste) betreffen nicht das Thema der andockbaren
+  // Fenster. Deren ApplyIdeTheme arbeitete bei großem Formular sekundenlang an Baum und Liste mit tausenden Zeilen
+  // (#3431: 4,6 s beim Speichern der Einstellungen); das Thema reicht ThemeChanged weiter.
+  ApplyColors(False);
 end;
 
 function TDesignerBarState.Present(const AId: string): Boolean;
@@ -843,6 +848,11 @@ begin
 end;
 
 procedure TDesignerBarState.ApplyTheme;
+begin
+  ApplyColors(True);
+end;
+
+procedure TDesignerBarState.ApplyColors(AWithViews: Boolean);
 var
   mColors: TAtlasColors;
 begin
@@ -853,7 +863,14 @@ begin
       TAtlasDesignerBar(ABar).ApplyColors(mColors);
     end);
   FTabOrder.ApplyTheme;
-  FCommands.ApplyTheme;
+  if AWithViews then
+  begin
+    FCommands.ApplyTheme;
+  end
+  else
+  begin
+    FCommands.ApplyToolTheme;
+  end;
 end;
 
 procedure TDesignerBarState.OpenSearch;
