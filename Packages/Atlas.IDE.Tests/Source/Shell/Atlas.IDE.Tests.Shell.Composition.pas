@@ -47,7 +47,9 @@
 //   Laufs schreibt das Modul in die Projekt-Zusammenfassung von Base
 //   (TAtlasIdeProjectSummaries, #69) und meldet es jedem IAtlasTestsListener,
 // - IAtlasTestValues (#1779): „Vergleichen“ im Befund-Hover von Base und auf
-//   der Kachel „Testergebnisse“ der Willkommensseite.
+//   der Kachel „Testergebnisse“ der Willkommensseite,
+// - den Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor (#2654, IAtlasUnitProfileSection,
+//   Atlas.IDE.Tests.Shell.Profile).
 // Gebaut wird über den Läufer der Builds auf Auftrag der Build-Pipeline
 // (IAtlasBuildJobs aus Atlas.IDE.Base.Foundation.BuildPipeline, ohne Modul nicht), die
 // Probleme gehen an das Problemfenster von Base; die fehlgeschlagenen Tests des
@@ -80,6 +82,7 @@ uses
   Atlas.IDE.Tests.Shell.Services,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Shell.Lenses,
+  Atlas.IDE.Tests.Shell.Profile,
   Atlas.IDE.Tests.Shell.Cases,
   Atlas.IDE.Tests.Testing.Affected,
   Atlas.IDE.Tests.Shell.Explorer,
@@ -606,6 +609,8 @@ begin
   // Balken der Testabdeckung (#275) und Ergebnisse des Mutationslaufs (#1460) in der Rinne.
   ProvideGutterMarks(GScope);
   ProvideSettingsSections;
+  // Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor (#2654).
+  ProvideUnitProfileSection(GScope, CurrentTests);
   Result := True;
 end;
 

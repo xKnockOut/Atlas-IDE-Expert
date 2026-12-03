@@ -64,6 +64,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Parameter hint** with overload choice, `Format` placeholder checks and the allowed values of enumeration, set and Boolean parameters (click inserts one); after `%` in a format string the completion suggests placeholders matching the argument type, with sample output
 - **Templates:** code, postfix and class-aware templates, your own snippets, slash commands like `/uses` and `/extract`
 - **IDE code templates with Atlas placeholders:** the `atlas` script engine fills in issue, class under test, names after the naming rule, unit, method, date and user; bundled `atodo`, `atest`, `afield`
+- **“Atlas” tab below the editor:** profile of the unit with findings, longest and most complex methods, tests, dependencies and docs; double-click jumps to the code
 - **Generate menu** (Alt+Ins) and editing helpers: surround, move lines, toggle comments, tidy `var` blocks
 - **Formatter** (Ctrl+Shift+Alt+L), also without the IDE
 - **Multiple cursors** *(experimental)*: Alt+click, Ctrl+D and Alt+drag across lines place cursors; a box over similar lines selects the same piece in every line; Ctrl+Alt+N numbers them
