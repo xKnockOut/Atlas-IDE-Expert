@@ -1,4 +1,4 @@
-# Schreiben
+﻿# Schreiben
 
 Zurück zum [README](../../../README_DE.md)
 
@@ -174,6 +174,7 @@ Außerdem (#849):
   - Derselbe Formatierer läuft ohne IDE (`--format-check`, `--format-write`, MCP `format_code`, siehe [Formatieren ohne IDE](Kommandozeile.md#formatieren-ohne-ide)).
 - **Zeilen verschieben und duplizieren** (Alt+↑/↓, Umschalt+Alt+↑/↓)
 - **mehrere Einfügemarken** *(experimentell)*
+  - **Rahmen mit Alt+Ziehen** (#2290, `editor.multiCursor.box`, an): Alt+Ziehen (bzw. Strg+Ziehen bei `editor.multiCursorModifier = ctrl`) zieht einen Rahmen über Zeilen. Beim Loslassen bekommt jede Zeile eine Marke an der Maus mit dem Rahmenstück als Markierung; die oberste ist die Hauptmarke. Ein Rahmen der Breite 0 setzt Marken ohne Markierung, etwa um vor allen Zeilen `// ` zu tippen. Spalten zählen wie im Editor, Tabs also aufgelöst. Zeilen, die die linke Kante nicht erreichen, bekommen eine Marke am Zeilenende oder keine (`editor.multiCursor.boxShortLines`: `end`, `skip`). Während des Ziehens zeigt der Editor Rahmen und künftige Marken und läuft über den Rand mit. Ein Klick ohne Ziehen setzt bzw. entfernt weiter eine Marke. Mit der Tastatur erweitern bzw. verkleinern Strg+Umschalt+Alt+Pfeile den Rahmen ab dem Cursor (`keys.multiCursor.boxUp`, `…Down`, `…Left`, `…Right`; Umschalt+Alt+↑/↓ gehören „Zeilen duplizieren“). Aus = Alt+Ziehen bleibt der IDE (Spaltenblock).
 - **Bezeichner live mitziehen** *(experimentell)*
 - **Einfügen mit uses-Ergänzung** *(experimentell)*
 - **Mausrad und Rückgängig** (#3412, Seite *Editor*, Unterpunkt *Mausrad und Rückgängig*): Umschalt+Mausrad scrollt waagerecht, so viele Zeichen je Raste wie in Windows eingestellt (`editor.shiftWheelHScroll`, an); dreht man beim Markieren mit gedrückter linker Maustaste das Mausrad, scrollt der Editor und die Markierung wächst mit, auch als Spaltenblock (`editor.selectWhileWheel`, an); Strg+Z überspringt die reinen Cursorschritte im Rückgängig-Puffer der IDE und nimmt sofort die letzte Textänderung zurück, Umschalt+Strg+Z stellt entsprechend wieder her (`editor.undoSingleStep`, aus). Strg+Mausrad, Alt+Mausrad und das Neigerad bleiben der IDE.

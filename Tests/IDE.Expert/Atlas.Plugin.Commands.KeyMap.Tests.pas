@@ -552,7 +552,9 @@ begin
       TAtlasKeyFunction.NewLineBelow, TAtlasKeyFunction.NewLineAbove, TAtlasKeyFunction.Unwrap,
       TAtlasKeyFunction.ProblemsWindow, TAtlasKeyFunction.StepIntoTarget,
       TAtlasKeyFunction.ExpressionType, TAtlasKeyFunction.SafeDelete, TAtlasKeyFunction.CheckFile,
-      TAtlasKeyFunction.SectionAppend, TAtlasKeyFunction.AssistantsMention] then
+      TAtlasKeyFunction.SectionAppend, TAtlasKeyFunction.AssistantsMention, TAtlasKeyFunction.MultiCursorBoxUp,
+      TAtlasKeyFunction.MultiCursorBoxDown, TAtlasKeyFunction.MultiCursorBoxLeft,
+      TAtlasKeyFunction.MultiCursorBoxRight] then
     begin
       Assert.IsTrue(mEntry.Disabled, 'abgeschaltet: ' + IntToStr(Ord(mEntry.Func)));
       Assert.AreEqual(Ord(TAtlasKeyStatus.NoKey), Ord(mEntry.Status('IDE: Klassennavigation')),
@@ -609,6 +611,23 @@ begin
   mSaved := mSettings;
   TAtlasKeyEntry.ToSettings(mEntries, mSaved);
   Assert.AreEqual($A028, mSaved.MultiCursorBelowKey);
+  // Rahmen mit der Tastatur (#2290): Strg+Umschalt+Alt+Pfeile, Editorbefehle; aus mit editor.multiCursor.box.
+  Assert.AreEqual($E026, Integer(EntryOf(mEntries, TAtlasKeyFunction.MultiCursorBoxUp).Key));
+  Assert.AreEqual($E027, Integer(EntryOf(mEntries, TAtlasKeyFunction.MultiCursorBoxRight).Key));
+  Assert.IsFalse(EntryOf(mEntries, TAtlasKeyFunction.MultiCursorBoxDown).Disabled);
+  Assert.AreEqual('Atlas.MultiCursorBoxLeft', TAtlasKeyMap.CommandIdOf(TAtlasKeyFunction.MultiCursorBoxLeft));
+  mSettings.MultiCursorBox := False;
+  mEntries := TAtlasKeyEntry.AllFromSettings(mSettings);
+  Assert.IsTrue(EntryOf(mEntries, TAtlasKeyFunction.MultiCursorBoxDown).Disabled, 'Rahmen aus');
+  for mIndex := 0 to High(mEntries) do
+  begin
+    if mEntries[mIndex].Func = TAtlasKeyFunction.MultiCursorBoxLeft then
+    begin
+      mEntries[mIndex].Key := $A025;
+    end;
+  end;
+  TAtlasKeyEntry.ToSettings(mEntries, mSaved);
+  Assert.AreEqual($A025, mSaved.MultiCursorBoxLeftKey);
 end;
 
 procedure TAtlasKeyMapTests.UnitSearchTakesOverIdeKey;

@@ -114,7 +114,9 @@ type
     // Trefferliste der Atlas-Suche festhalten (#2292, Modul Suche): wirkt nur in der Suchleiste.
     SearchKeepResults,
     // Alle Treffer der Atlas-Suche als Mehrfachmarken (#2284, Modul Suche): wirkt nur in der Suchleiste.
-    SearchSelectAll);
+    SearchSelectAll,
+    // Rahmen der Mehrfachmarken mit der Tastatur (#2290, Modul Editor): Editorbefehle mit Rückfall an die IDE.
+    MultiCursorBoxUp, MultiCursorBoxDown, MultiCursorBoxLeft, MultiCursorBoxRight);
 
   /// <summary>Aktion der IDE, die ein Modul übernommen hat, etwa Strg+F12 „Units“ für „Units suchen“ (#777).
   /// </summary>

@@ -201,6 +201,19 @@ begin
       ASettings.QuickBookmarkJumpKeyPriority, ASettings.QuickBookmarks and ASettings.QuickBookmarksNumberedKeys)];
 end;
 
+/// <summary>Rahmen der Mehrfachmarken mit der Tastatur (#2290): wie die übrigen Marken mit Vorrang, aus auch mit
+/// editor.multiCursor.box.</summary>
+function BoxKeys(const ASettings: TAtlasPluginSettings): TArray<TAtlasKeyEntry>;
+var
+  mOn: Boolean;
+begin
+  mOn := ASettings.MultiCursor and ASettings.MultiCursorBox;
+  Result := [TAtlasKeyEntry.Create(TAtlasKeyFunction.MultiCursorBoxUp, Word(ASettings.MultiCursorBoxUpKey), True, mOn),
+    TAtlasKeyEntry.Create(TAtlasKeyFunction.MultiCursorBoxDown, Word(ASettings.MultiCursorBoxDownKey), True, mOn),
+    TAtlasKeyEntry.Create(TAtlasKeyFunction.MultiCursorBoxLeft, Word(ASettings.MultiCursorBoxLeftKey), True, mOn),
+    TAtlasKeyEntry.Create(TAtlasKeyFunction.MultiCursorBoxRight, Word(ASettings.MultiCursorBoxRightKey), True, mOn)];
+end;
+
 class function TAtlasKeyEntry.AllFromSettings(const ASettings: TAtlasPluginSettings): TArray<TAtlasKeyEntry>;
 var
   mShared, mSecondToggle: Boolean;
@@ -246,7 +259,7 @@ begin
     Create(TAtlasKeyFunction.PreviousProblem, Word(ASettings.PreviousProblemKey), mShared, ASettings.Problems),
     // Schnell öffnen (#503): aus = Strg+P bleibt der IDE.
     Create(TAtlasKeyFunction.QuickOpen, Word(ASettings.QuickOpenKey), mShared, ASettings.QuickOpen)];
-  Result := Result + MoreFromSettings(ASettings, mShared);
+  Result := Result + MoreFromSettings(ASettings, mShared) + BoxKeys(ASettings);
 end;
 
 /// <summary>Letzter Teil von AllFromSettings: Designer, Prüfung und Abschnitt; AShared wie dort.</summary>
@@ -646,6 +659,23 @@ begin
   end;
 end;
 
+/// <summary>Teil 8 von ToSettings: Rahmen der Mehrfachmarken (#2290).</summary>
+procedure StoreKeys8(const AEntry: TAtlasKeyEntry; var ASettings: TAtlasPluginSettings);
+begin
+  case AEntry.Func of
+    TAtlasKeyFunction.MultiCursorBoxUp:
+      ASettings.MultiCursorBoxUpKey := AEntry.Key;
+    TAtlasKeyFunction.MultiCursorBoxDown:
+      ASettings.MultiCursorBoxDownKey := AEntry.Key;
+    TAtlasKeyFunction.MultiCursorBoxLeft:
+      ASettings.MultiCursorBoxLeftKey := AEntry.Key;
+    TAtlasKeyFunction.MultiCursorBoxRight:
+      ASettings.MultiCursorBoxRightKey := AEntry.Key;
+  else
+    // Gehört zu einem anderen Teil.
+  end;
+end;
+
 class procedure TAtlasKeyEntry.ToSettings(const AEntries: TArray<TAtlasKeyEntry>;
   var ASettings: TAtlasPluginSettings);
 var
@@ -662,6 +692,7 @@ begin
     StoreKeys5(mEntry, ASettings);
     StoreKeys6(mEntry, ASettings);
     StoreKeys7(mEntry, ASettings);
+    StoreKeys8(mEntry, ASettings);
   end;
 end;
 

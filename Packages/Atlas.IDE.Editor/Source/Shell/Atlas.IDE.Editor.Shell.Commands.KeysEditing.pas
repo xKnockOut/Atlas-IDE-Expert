@@ -51,6 +51,7 @@ uses
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.LineMove.Contract,
+  Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.Typing.Contract.NewLine;
 
 function Text(AId: TAtlasTextId): string;
@@ -100,6 +101,16 @@ begin
     function: Boolean
     begin
       Result := TAtlasEditorFeatureActions.MultiCursor.RunVertical(AUp);
+    end;
+end;
+
+/// <summary>Rahmen der Einfügemarken um AMove ändern (#2290); False gibt die Taste an die IDE.</summary>
+function Box(AMove: TAtlasCaretMove): TFunc<Boolean>;
+begin
+  Result :=
+    function: Boolean
+    begin
+      Result := TAtlasEditorFeatureActions.MultiCursor.RunBox(AMove);
     end;
 end;
 
@@ -344,6 +355,18 @@ begin
       Text(TAtlasTextId.MultiCursorAboveCommand), Vertical(True), False);
     AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorBelowKey,
       Text(TAtlasTextId.MultiCursorBelowCommand), Vertical(False), False);
+  end;
+  // Rahmen mit der Tastatur (#2290): mit Rückfall, abgeschaltet behält die IDE die Taste.
+  if ASettings.MultiCursor and ASettings.MultiCursorBox then
+  begin
+    AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorBoxUpKey,
+      Text(TAtlasTextId.MultiCursorBoxUpCommand), Box(TAtlasCaretMove.Up), False);
+    AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorBoxDownKey,
+      Text(TAtlasTextId.MultiCursorBoxDownCommand), Box(TAtlasCaretMove.Down), False);
+    AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorBoxLeftKey,
+      Text(TAtlasTextId.MultiCursorBoxLeftCommand), Box(TAtlasCaretMove.Left), False);
+    AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorBoxRightKey,
+      Text(TAtlasTextId.MultiCursorBoxRightCommand), Box(TAtlasCaretMove.Right), False);
   end;
   // Strg+Z nur für Textänderungen (#3412): nur eingeschaltet belegt, mit Rückfall an die IDE und ohne
   // Konfliktprüfung, weil Strg+Z und Umschalt+Strg+Z der IDE gehören und genau die gemeint sind.

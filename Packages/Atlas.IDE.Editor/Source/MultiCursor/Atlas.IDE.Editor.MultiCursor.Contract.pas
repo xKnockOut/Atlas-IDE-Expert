@@ -2,7 +2,8 @@
 
 // Vertrag mehrerer Einfügemarken (#589) und des Umschließens der Markierung (#672): Marken, Tasten, das Ergebnis des
 // Umschließens und die Sitzung, wie sie der Editorteil (Atlas.IDE.Editor.MultiCursor.Hosting.Editor, .Hosting.Wrap)
-// braucht. Gerechnet wird in Atlas.IDE.Editor.MultiCursor.Carets, .Keys, .Wrap und .Session;
+// braucht, und den Rahmen mit Alt+Ziehen (#2290). Gerechnet wird in Atlas.IDE.Editor.MultiCursor.Carets, .Keys,
+// .Wrap, .Box und .Session;
 // Atlas.IDE.Editor.MultiCursor.Providers.Rules stellt das als IAtlasMultiCursorRules bereit.
 
 interface
@@ -20,6 +21,10 @@ type
   TAtlasCaretEditKind = (Insert, Backspace, Delete, NewLine);
 
   TAtlasOccurrence = (None, WordSelected, Added);
+
+  /// <summary>Zeilen eines Rahmens (#2290), die seine linke Kante nicht erreichen: Marke am Zeilenende oder keine.
+  /// </summary>
+  TAtlasBoxShortLines = (LineEnd, Skip);
   {$SCOPEDENUMS OFF}
 
   /// <summary>Eine Marke, 0-basiert (Zeile, Zeichenindex im String; Tab = 1 Zeichen). Anker = Position ohne
@@ -38,6 +43,17 @@ type
 
   /// <summary>[0] = Hauptmarke, dann in der Reihenfolge des Hinzufügens.</summary>
   TAtlasCarets = TArray<TAtlasCaret>;
+
+  /// <summary>Rahmen über Zeilen (#2290), 0-basiert in Anzeigespalten (Tabs aufgelöst): Start ist der Punkt, an dem
+  /// das Ziehen begann, Stop die Maus bzw. das Ende nach den Tasten.</summary>
+  TAtlasCaretBox = record
+    StartLine, StartColumn: Integer;
+    StopLine, StopColumn: Integer;
+    /// <summary>Rahmen der Größe 0 an ALine/AColumn.</summary>
+    class function At(ALine, AColumn: Integer): TAtlasCaretBox; static;
+    function TopLine: Integer;
+    function BottomLine: Integer;
+  end;
 
   {$SCOPEDENUMS ON}
   /// <summary>Was eine Taste an allen Marken auslöst.</summary>
@@ -131,12 +147,21 @@ type
     /// <summary>Umschließt die Bereiche ARanges mit AOpen; False, wenn das Zeichen normal getippt wird.</summary>
     function Wrap(const ALines: TArray<string>; const ARanges: TArray<TLspRange>; AOpen: Char; const AChars: string;
       out AResult: TAtlasWrapResult): Boolean;
+    /// <summary>Marken zum Rahmen ABox (#2290); ALines sind die Zeilen ABox.TopLine bis ABox.BottomLine. Leer, wenn
+    /// jede Zeile übersprungen wird.</summary>
+    function Box(const ALines: TArray<string>; const ABox: TAtlasCaretBox; ATabWidth: Integer;
+      AShortLines: TAtlasBoxShortLines): TAtlasCarets;
+    /// <summary>Ende von ABox um eine Zeile bzw. Spalte verschoben, Zeilen in 0 bis ALineCount - 1.</summary>
+    function BoxMoved(const ABox: TAtlasCaretBox; AMove: TAtlasCaretMove; ALineCount: Integer): TAtlasCaretBox;
   end;
 
   /// <summary>Ereignis einer Editoransicht (IOTAEditView als IInterface; der Vertrag kennt die Open Tools API
   /// nicht).</summary>
   TAtlasMultiCursorViewEvent = TProc<IInterface>;
   TAtlasMultiCursorVertical = reference to function(AUp: Boolean): Boolean;
+  /// <summary>Rahmen mit der Tastatur um eine Zeile bzw. Spalte ändern (#2290); False gibt die Taste an die IDE.
+  /// </summary>
+  TAtlasMultiCursorBoxStep = reference to function(AMove: TAtlasCaretMove): Boolean;
   /// <summary>Marken ACarets in der Datei AFileName setzen, wenn sie vorn im Editor steht (#2284); False sonst.
   /// </summary>
   TAtlasMultiCursorPlace = reference to function(const AFileName: string; const ACarets: TAtlasCarets): Boolean;
@@ -151,8 +176,11 @@ type
     TryNext: TFunc<Boolean>;
     TryLineEnds: TFunc<Boolean>;
     TryVertical: TAtlasMultiCursorVertical;
+    TryBox: TAtlasMultiCursorBoxStep;
     /// <summary>TryVertical, wenn gesetzt; sonst False.</summary>
     function RunVertical(AUp: Boolean): Boolean;
+    /// <summary>TryBox, wenn gesetzt; sonst False.</summary>
+    function RunBox(AMove: TAtlasCaretMove): Boolean;
   end;
 
 implementation
@@ -196,11 +224,44 @@ begin
   end;
 end;
 
+{ TAtlasCaretBox }
+
+class function TAtlasCaretBox.At(ALine, AColumn: Integer): TAtlasCaretBox;
+begin
+  Result.StartLine := ALine;
+  Result.StartColumn := AColumn;
+  Result.StopLine := ALine;
+  Result.StopColumn := AColumn;
+end;
+
+function TAtlasCaretBox.TopLine: Integer;
+begin
+  Result := StartLine;
+  if StopLine < Result then
+  begin
+    Result := StopLine;
+  end;
+end;
+
+function TAtlasCaretBox.BottomLine: Integer;
+begin
+  Result := StartLine;
+  if StopLine > Result then
+  begin
+    Result := StopLine;
+  end;
+end;
+
 { TAtlasMultiCursorActions }
 
 function TAtlasMultiCursorActions.RunVertical(AUp: Boolean): Boolean;
 begin
   Result := Assigned(TryVertical) and TryVertical(AUp);
+end;
+
+function TAtlasMultiCursorActions.RunBox(AMove: TAtlasCaretMove): Boolean;
+begin
+  Result := Assigned(TryBox) and TryBox(AMove);
 end;
 
 end.

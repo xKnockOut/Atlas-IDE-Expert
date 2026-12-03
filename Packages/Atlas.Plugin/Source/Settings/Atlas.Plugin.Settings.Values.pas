@@ -189,6 +189,8 @@ type
     cTryKindAsk = Atlas.Plugin.Settings.Values.Editor.cTryKindAsk;
     cMultiCursorModifierAlt = Atlas.Plugin.Settings.Values.Editor.cMultiCursorModifierAlt;
     cMultiCursorModifierCtrl = Atlas.Plugin.Settings.Values.Editor.cMultiCursorModifierCtrl;
+    cMultiCursorBoxShortLinesEnd = Atlas.Plugin.Settings.Values.Editor.cMultiCursorBoxShortLinesEnd;
+    cMultiCursorBoxShortLinesSkip = Atlas.Plugin.Settings.Values.Editor.cMultiCursorBoxShortLinesSkip;
     cDesignerSearchWindow = Atlas.Plugin.Settings.Values.Editor.cDesignerSearchWindow;
     cHelpSourceOnline = Atlas.Plugin.Settings.Values.General.cHelpSourceOnline;
     cHelpSourceLocal = Atlas.Plugin.Settings.Values.General.cHelpSourceLocal;
@@ -1302,6 +1304,10 @@ type
     property LinkedEditing: Boolean read FEditorTyping.LinkedEditing write FEditorTyping.LinkedEditing;
     property SmartPaste: string read FEditorTyping.SmartPaste write FEditorTyping.SmartPaste;
     property MultiCursorModifier: string read FEditorTyping.MultiCursorModifier write FEditorTyping.MultiCursorModifier;
+    /// <summary>Rahmen der Mehrfachmarken (#2290).</summary>
+    property MultiCursorBox: Boolean read FEditorTyping.MultiCursorBox write FEditorTyping.MultiCursorBox;
+    property MultiCursorBoxShortLines: string read FEditorTyping.MultiCursorBoxShortLines
+      write FEditorTyping.MultiCursorBoxShortLines;
     /// <summary>Umschalt+Mausrad scrollt waagerecht (#3412).</summary>
     property ShiftWheelHScroll: Boolean read FEditorTyping.ShiftWheelHScroll write FEditorTyping.ShiftWheelHScroll;
     /// <summary>Strg+Z nur für Textänderungen (#3412).</summary>
@@ -1314,6 +1320,13 @@ type
       write FEditingKeys.MultiCursorLineEndsKey;
     property MultiCursorAboveKey: Integer read FEditingKeys.MultiCursorAboveKey write FEditingKeys.MultiCursorAboveKey;
     property MultiCursorBelowKey: Integer read FEditingKeys.MultiCursorBelowKey write FEditingKeys.MultiCursorBelowKey;
+    property MultiCursorBoxUpKey: Integer read FEditingKeys.MultiCursorBoxUpKey write FEditingKeys.MultiCursorBoxUpKey;
+    property MultiCursorBoxDownKey: Integer read FEditingKeys.MultiCursorBoxDownKey
+      write FEditingKeys.MultiCursorBoxDownKey;
+    property MultiCursorBoxLeftKey: Integer read FEditingKeys.MultiCursorBoxLeftKey
+      write FEditingKeys.MultiCursorBoxLeftKey;
+    property MultiCursorBoxRightKey: Integer read FEditingKeys.MultiCursorBoxRightKey
+      write FEditingKeys.MultiCursorBoxRightKey;
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle (#2938, keys.commands; TAtlasCommandKeys).</summary>
     property CommandKeys: string read FEditingKeys.CommandKeys write FEditingKeys.CommandKeys;
     property DebugEnabled: Boolean read FDebug.DebugEnabled write FDebug.DebugEnabled;

@@ -2819,7 +2819,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.PatternContinuation.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.PatternContinuation.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Carets.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Columns.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Box.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.MultiCursor.Carets.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.MultiCursor.Box.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.MultiCursor.Columns.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Ranges.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.LinkedEditing.Ranges.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.EditSurface.pas"/>

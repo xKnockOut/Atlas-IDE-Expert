@@ -38,6 +38,7 @@ implementation
 uses
   Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Editor.MultiCursor.Hosting.Wrap,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Box,
   Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets,
   Atlas.IDE.Editor.MultiCursor.Providers.Rules;
 
@@ -82,6 +83,11 @@ begin
     function(AUp: Boolean): Boolean
     begin
       Result := TAtlasIdeMultiCursor.TryVertical(AUp);
+    end;
+  Result.TryBox :=
+    function(AMove: TAtlasCaretMove): Boolean
+    begin
+      Result := TAtlasIdeCaretBox.TryStep(AMove);
     end;
 end;
 

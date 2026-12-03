@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Editor.MultiCursor.Providers.Rules;
 
-// Stellt die Rechnungen von Atlas.IDE.Editor.MultiCursor.Keys und .Wrap und die Sitzung
+// Stellt die Rechnungen von Atlas.IDE.Editor.MultiCursor.Keys, .Wrap und .Box und die Sitzung
 // (Atlas.IDE.Editor.MultiCursor.Session) als IAtlasMultiCursorRules bzw. IAtlasMultiCursorSession für den Editorteil
 // bereit (#589, #672); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.MultiCursor.Hosting.Editor und
 // .Hosting.Wrap.
@@ -27,6 +27,9 @@ type
     function WrapAccepts(AChar: Char; const AChars: string): Boolean;
     function Wrap(const ALines: TArray<string>; const ARanges: TArray<TLspRange>; AOpen: Char; const AChars: string;
       out AResult: TAtlasWrapResult): Boolean;
+    function Box(const ALines: TArray<string>; const ABox: TAtlasCaretBox; ATabWidth: Integer;
+      AShortLines: TAtlasBoxShortLines): TAtlasCarets;
+    function BoxMoved(const ABox: TAtlasCaretBox; AMove: TAtlasCaretMove; ALineCount: Integer): TAtlasCaretBox;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasMultiCursorRules; static;
   end;
@@ -37,6 +40,7 @@ uses
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Editor.MultiCursor.Keys,
   Atlas.IDE.Editor.MultiCursor.Wrap,
+  Atlas.IDE.Editor.MultiCursor.Box,
   Atlas.IDE.Editor.MultiCursor.Session;
 
 type
@@ -248,6 +252,18 @@ function TAtlasMultiCursorRules.Wrap(const ALines: TArray<string>; const ARanges
   const AChars: string; out AResult: TAtlasWrapResult): Boolean;
 begin
   Result := TAtlasWrapSelection.Wrap(ALines, ARanges, AOpen, AChars, AResult);
+end;
+
+function TAtlasMultiCursorRules.Box(const ALines: TArray<string>; const ABox: TAtlasCaretBox; ATabWidth: Integer;
+  AShortLines: TAtlasBoxShortLines): TAtlasCarets;
+begin
+  Result := TAtlasCaretBoxes.Carets(ALines, ABox, ATabWidth, AShortLines);
+end;
+
+function TAtlasMultiCursorRules.BoxMoved(const ABox: TAtlasCaretBox; AMove: TAtlasCaretMove;
+  ALineCount: Integer): TAtlasCaretBox;
+begin
+  Result := TAtlasCaretBoxes.Moved(ABox, AMove, ALineCount);
 end;
 
 end.

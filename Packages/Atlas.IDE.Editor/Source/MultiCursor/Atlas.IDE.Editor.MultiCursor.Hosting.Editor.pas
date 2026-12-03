@@ -8,9 +8,10 @@
 // - Marken setzen: Strg+D, Alt+Umschalt+I und Strg+Alt+↑/↓ sind Editorbefehle
 //   (Atlas.IDE.Base.Commands.Hosting.Bindings) mit Rückfall: Ohne Treffer geht die Taste an
 //   die IDE, Strg+D ohne Wort am Cursor also an „Quelltext formatieren“.
-//   Alt+Klick (bzw. Strg+Klick, editor.multiCursorModifier) fängt
-//   Application.OnMessage ab, bevor der Editor ihn sieht (sonst Spaltenblock
-//   bzw. Gehe zu Deklaration).
+//   Alt+Klick (bzw. Strg+Klick, editor.multiCursorModifier) und Alt+Ziehen
+//   (Rahmen, #2290) fängt Application.OnMessage ab, bevor der Editor sie sieht
+//   (sonst Spaltenblock bzw. Gehe zu Deklaration); Maus und Rahmen führt
+//   Atlas.IDE.Editor.MultiCursor.Hosting.Box.
 // - Solange Zusatzmarken bestehen, fängt Application.OnMessage im Editor
 //   Zeichen (WM_CHAR, also auch tote Tasten und AltGr), Rücktaste, Entf,
 //   Enter, Pfeile, Pos1/Ende (mit Umschalt bzw. Strg), Kopieren, Ausschneiden,
@@ -54,6 +55,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.IDE.Editor.MultiCursor.Contract,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Box,
   Atlas.Plugin.Editor.Contract;
 
 type
@@ -94,12 +96,12 @@ type
     FInput: TInput;
     FRules: IAtlasMultiCursorRules;
     FSession: IAtlasMultiCursorSession;
+    FBox: TAtlasIdeCaretBox;
     function IsBusy: Boolean;
     function IsActive: Boolean;
     /// <summary>Puffer der aktiven Ansicht; nil ohne.</summary>
     class function ActiveSurface: IAtlasEditSurface; static;
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
-    procedure MouseDown(const AMsg: TMsg; var AHandled: Boolean);
     procedure KeyDown(const AMsg: TMsg; var AHandled: Boolean);
     procedure CharTyped(const AMsg: TMsg; var AHandled: Boolean);
     procedure TimerTick(Sender: TObject);
@@ -191,52 +193,6 @@ begin
     mAnimate := True;
   end;
   Result := mAnimate;
-end;
-
-/// <summary>Setzt ein Klick mit AShift eine Marke (editor.multiCursorModifier, Funktion an)?</summary>
-function ClickWanted(const ARules: IAtlasMultiCursorRules; AShift: TShiftState): Boolean;
-var
-  mSettings: TAtlasPluginSettings;
-begin
-  mSettings := TAtlasEditorSettings.Current;
-  Result := ARules.ClickWanted(AShift,
-    mSettings.MultiCursorModifier = TAtlasPluginSettings.cMultiCursorModifierCtrl,
-    mSettings.Enabled and mSettings.MultiCursor);
-end;
-
-/// <summary>Datei, Zeile und Zeichen (0-basiert) des Editors unter dem Klick AMsg; False außerhalb des Textes.
-/// </summary>
-function ClickedAt(const AMsg: TMsg; out AFileName: string; out ALine, ACharacter: Integer): Boolean;
-var
-  mServices: INTACodeEditorServices;
-  mState: INTACodeEditorState;
-  mVisibleLine, mColumn: Integer;
-  mLineText: string;
-begin
-  Result := False;
-  AFileName := '';
-  ALine := -1;
-  ACharacter := 0;
-  mColumn := 0;
-  if not Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
-  begin
-    Exit;
-  end;
-  mState := mServices.EditorState[FindControl(AMsg.hwnd)];
-  if (mState = nil) or not mState.PointToCharacterPos(Point(SmallInt(LoWord(Cardinal(AMsg.lParam))),
-    SmallInt(HiWord(Cardinal(AMsg.lParam)))), mColumn, mVisibleLine) then
-  begin
-    Exit;
-  end;
-  ALine := mState.LineState[mVisibleLine].LogicalLineNum - 1;
-  Result := (ALine >= 0) and (mState.View <> nil) and (mState.View.Buffer <> nil);
-  if Result then
-  begin
-    AFileName := mState.View.Buffer.FileName;
-    mLineText := TAtlasEditorBuffer.LineText(mState.View, ALine + 1);
-    ACharacter := Min(TLspSession.ColumnToIndex(mLineText, mColumn, TAtlasEditorBuffer.TabWidth(mState.View.Buffer)),
-      Length(mLineText));
-  end;
 end;
 
 /// <summary>ARect halb durchsichtig mit AColor überziehen; der Text bleibt lesbar.</summary>
@@ -408,6 +364,7 @@ begin
     begin
       Refresh;
     end);
+  FBox := TAtlasIdeCaretBox.Create(FRules, FSession, ABusy);
   FMessages := TApplicationEvents.Create(nil);
   FMessages.OnMessage := AppMessage;
   FTimer := TTimer.Create(nil);
@@ -438,6 +395,7 @@ begin
   end;
   FEventsRef := nil;
   FreeAndNil(FMessages);
+  FreeAndNil(FBox);
   FreeAndNil(FTimer);
   if Assigned(FStatus) and IsActive then
   begin
@@ -471,8 +429,8 @@ begin
   end;
   try
     case Msg.message of
-      WM_LBUTTONDOWN:
-        MouseDown(Msg, Handled);
+      WM_LBUTTONDOWN, WM_MOUSEMOVE, WM_LBUTTONUP:
+        FBox.HandleMouse(Msg, Handled);
       WM_KEYDOWN, WM_SYSKEYDOWN:
         if IsActive then
         begin
@@ -491,32 +449,6 @@ begin
       Handled := False;
       TAtlasGuard.Report(TAtlasFeature.MultiCursor, E);
     end;
-  end;
-end;
-
-procedure TAtlasIdeMultiCursor.MouseDown(const AMsg: TMsg; var AHandled: Boolean);
-var
-  mShift: TShiftState;
-  mFileName: string;
-  mLine, mCharacter: Integer;
-begin
-  if not TAtlasEditorBuffer.IsEditorWindow(AMsg.hwnd) then
-  begin
-    Exit;
-  end;
-  mShift := TAtlasKeyHook.CurrentShift;
-  if not ClickWanted(FRules, mShift) or IsBusy then
-  begin
-    // Ein einfacher Klick beendet die Zusatzmarken; der Klick selbst gehört der IDE.
-    if IsActive and (mShift = []) then
-    begin
-      Finish;
-    end;
-    Exit;
-  end;
-  if ClickedAt(AMsg, mFileName, mLine, mCharacter) then
-  begin
-    AHandled := FSession.Toggle(ActiveSurface, mFileName, mLine, mCharacter);
   end;
 end;
 
@@ -626,8 +558,11 @@ end;
 procedure TAtlasIdeMultiCursor.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
   const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 begin
-  if BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or not IsActive or
-    TAtlasGuard.Disabled(TAtlasFeature.MultiCursor) then
+  if BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or TAtlasGuard.Disabled(TAtlasFeature.MultiCursor) then
+  begin
+    Exit;
+  end;
+  if not IsActive and not FBox.Dragging then
   begin
     Exit;
   end;
@@ -637,7 +572,11 @@ begin
     Exit;
   end;
   try
-    PaintCarets(Context, Rect);
+    FBox.Paint(Context, Rect);
+    if IsActive then
+    begin
+      PaintCarets(Context, Rect);
+    end;
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.MultiCursor, E);

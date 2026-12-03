@@ -742,6 +742,8 @@ Atlas.IDE.Editor.LinkedEditing.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.Tests
 Atlas.IDE.Editor.MultiCursor.Carets.Tests
+Atlas.IDE.Editor.MultiCursor.Box.Tests
+Atlas.IDE.Editor.MultiCursor.Columns.Tests
 Atlas.Plugin.Editor.LineMove.Tests
 Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Ranges.Tests

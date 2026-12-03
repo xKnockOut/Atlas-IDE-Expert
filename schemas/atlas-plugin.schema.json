@@ -1,4 +1,4 @@
-{
+﻿{
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Atlas-Plugin-Einstellungen",
   "description": "Katalog der Einstellungen des IDE-Plugins (#227, #604, #723). Schlüssel = Name in TAtlasPluginSettings.Load/Save (Registry HKCU\\Software\\Atlas\\IdePlugin; ein Teil liegt in %APPDATA%\\Atlas\\settings.json). x-key: Schlüssel in Doku und Exportdatei atlas-settings.json; x-area: Bereich für Export, Import und Zurücksetzen (x-areas); x-page: Seite; x-state: interner Zustand (nicht exportiert, nicht zurückgesetzt, nicht markiert); x-machine: gilt nur für diesen Rechner (nicht exportiert); x-path: Pfad (Benutzerordner als Pfadmakro, sonst ausgelassen); x-secret: Zugangsdaten; x-formerKeys: frühere Schlüssel, die der Import umrechnet; x-renamedFrom (#1280): frühere Registry-Namen derselben Einstellung mit unverändertem Wert, beim ersten Start übernommen und entfernt; x-format \"shortcut\": Tastenkürzel (TShortCut) für die Anzeige; x-team: Pfad in der Projektdatei .atlas, deren Wert die Einstellung überdeckt; x-project: Pfad in atlas.json, dessen Wert sie überdeckt; x-quickToggle, x-caption, x-captionEn, x-drawing, x-feature: Schnellschalter (#604); x-keywords (#1884): Synonyme für die Suche über die Einstellungen (Liste von Wörtern, deutsch oder englisch), gelten abgeschwächt auch für die Unteroptionen; x-experimental: experimentelle Funktion (#834), Vorgabe aus, wirkt nur mit experimental.enabled. x-parent (#890): x-key des Hauptschalters (boolesch), der die Einstellung auf der Optionsseite sperrt, \"\" = keiner; ohne x-parent gilt die Präfixregel (längstes Präfix P mit boolescher Einstellung P oder P.enabled); x-node (#890): Unterpunkt im Baum der Optionsseite (Kennung aus x-nodes), \"\" = Hauptknoten des Reiters; ohne x-node erbt die Einstellung den Unterpunkt ihres Hauptschalters. x-module (#1454): Kennung des Moduls an dessen Modul-Schalter; alles darunter (x-parent bzw. Präfixregel) gehört zum Modul. Ist der Schalter aus, liefern die wirksamen Werte für jede boolesche Einstellung des Moduls „aus“ und für eine mit x-offValue diesen Wert; gespeichert bleibt der eigene Wert. Neue Plugin-Einstellung: Eintrag hier (mit x-key, x-area, x-page), Feld in TAtlasPluginSettings, Test; dann pwsh Tools/Update-ConfigDoc.ps1.",
@@ -5802,6 +5802,36 @@
       "x-parent": "editor.multiCursor",
       "x-issue": "#589"
     },
+    "MultiCursorBox": {
+      "description": "Rahmen setzt Marken: Alt+Ziehen (bzw. Strg+Ziehen bei editor.multiCursorModifier = ctrl) zieht einen Rahmen über Zeilen; beim Loslassen bekommt jede Zeile eine Marke an der Maus mit dem Rahmenstück als Markierung, die oberste ist die Hauptmarke. Ein Rahmen der Breite 0 setzt Marken ohne Markierung. Ohne Ziehen setzt bzw. entfernt der Klick wie bisher eine Marke. Die Tasten keys.multiCursor.box* erweitern bzw. verkleinern den Rahmen ab dem Cursor. Braucht editor.multiCursor; aus = Ziehen mit der Taste bleibt der IDE (Spaltenblock).",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.multiCursor.box",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Rahmen mit Alt+Ziehen setzt Marken",
+      "x-captionEn": "Alt+drag a box to place cursors",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxShortLines": {
+      "description": "Zeilen, die die linke Kante des Rahmens nicht erreichen: end = Marke am Zeilenende, skip = keine Marke.",
+      "type": "string",
+      "enum": [
+        "end",
+        "skip"
+      ],
+      "default": "end",
+      "x-key": "editor.multiCursor.boxShortLines",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-control": "Auswahl",
+      "x-caption": "Kürzere Zeilen",
+      "x-captionEn": "Shorter lines",
+      "x-issue": "#2290"
+    },
     "ShiftWheelHScroll": {
       "description": "Umschalt+Mausrad scrollt im Editor waagerecht: nach unten gedreht nach rechts, nach oben nach links, so viele Zeichen je Raste wie in Windows eingestellt (Maus › Horizontaler Bildlauf, Vorgabe 3). Strg+Mausrad und Alt+Mausrad bleiben der IDE. Aus = Umschalt+Mausrad wie bisher.",
       "type": "boolean",
@@ -5889,6 +5919,50 @@
       "x-page": "Editor",
       "x-parent": "editor.multiCursor",
       "x-issue": "#589"
+    },
+    "MultiCursorBoxUpKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach oben“: setzt ab dem Cursor einen Rahmen bzw. zieht sein Ende eine Zeile hoch (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57382,
+      "x-key": "keys.multiCursor.boxUp",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxDownKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach unten“ (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57384,
+      "x-key": "keys.multiCursor.boxDown",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxLeftKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach links“ (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57381,
+      "x-key": "keys.multiCursor.boxLeft",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxRightKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach rechts“ (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57383,
+      "x-key": "keys.multiCursor.boxRight",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
     },
     "CommandKeys": {
       "description": "Frei zugewiesene Tastenkürzel für Befehle der Befehlspalette ohne eigene Einstellung: „Befehlskennung=Taste“ durch „;“ getrennt, die Taste als Zahl wie bei den übrigen Tastenkürzeln (Strg+D = 16452). Zugewiesen im Fenster „Atlas – Tastenkürzel“ (Doppelklick oder „Zuweisen …“); die Taste wirkt im Editor ohne Neustart.",

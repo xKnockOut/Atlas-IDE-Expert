@@ -475,7 +475,11 @@ const
     '', // TextUndo
     '', // TextRedo
     '', // SearchKeepResults (Taste der Suchleiste)
-    '' // SearchSelectAll (Taste der Suchleiste)
+    '', // SearchSelectAll (Taste der Suchleiste)
+    'Atlas.MultiCursorBoxUp', // MultiCursorBoxUp
+    'Atlas.MultiCursorBoxDown', // MultiCursorBoxDown
+    'Atlas.MultiCursorBoxLeft', // MultiCursorBoxLeft
+    'Atlas.MultiCursorBoxRight' // MultiCursorBoxRight
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;

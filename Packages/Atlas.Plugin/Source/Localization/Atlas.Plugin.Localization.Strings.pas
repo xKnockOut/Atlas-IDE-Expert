@@ -150,6 +150,8 @@ type
     SearchKeepResultsCommand,
     // Alle Treffer der Atlas-Suche markieren (#2284): Taste in der Übersicht.
     SearchSelectAllCommand,
+    // Rahmen der Mehrfachmarken mit der Tastatur (#2290): Tasten in der Übersicht und Befehle der Palette.
+    MultiCursorBoxUpCommand, MultiCursorBoxDownCommand, MultiCursorBoxLeftCommand, MultiCursorBoxRightCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
     MenuAtlas);
 
@@ -429,6 +431,10 @@ const
      'Textänderung wiederherstellen',
      'Atlas-Suche: Trefferliste festhalten',
      'Atlas-Suche: alle Treffer markieren',
+     'Rahmen der Marken nach oben',
+     'Rahmen der Marken nach unten',
+     'Rahmen der Marken nach links',
+     'Rahmen der Marken nach rechts',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
@@ -650,6 +656,10 @@ const
      'Redo text change',
      'Atlas Search: keep results',
      'Atlas Search: select all matches',
+     'Caret box up',
+     'Caret box down',
+     'Caret box left',
+     'Caret box right',
      'Atlas'));
 
 { TAtlasStrings }

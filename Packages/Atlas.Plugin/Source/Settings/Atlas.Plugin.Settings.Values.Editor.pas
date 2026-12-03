@@ -80,6 +80,10 @@ const
   /// <summary>Werte von editor.multiCursorModifier (#589): Taste für den Klick mit neuer Marke.</summary>
   cMultiCursorModifierAlt = 'alt';
   cMultiCursorModifierCtrl = 'ctrl';
+  /// <summary>Zeilen, die den Rahmen nicht erreichen (#2290, editor.multiCursor.boxShortLines): Marke am
+  /// Zeilenende bzw. keine.</summary>
+  cMultiCursorBoxShortLinesEnd = 'end';
+  cMultiCursorBoxShortLinesSkip = 'skip';
   /// <summary>Werte von editor.designerBar.searchStyle (#1442).</summary>
   cDesignerSearchWindow = 'window';
   cDesignerSearchPopup = 'popup';
@@ -219,6 +223,11 @@ type
     SmartPaste: string;
     /// <summary>MultiCursorModifierAlt oder MultiCursorModifierCtrl (#589, editor.multiCursorModifier).</summary>
     MultiCursorModifier: string;
+    /// <summary>Rahmen mit Alt+Ziehen bzw. Alt+Umschalt+Pfeilen setzt Marken (#2290, editor.multiCursor.box).
+    /// </summary>
+    MultiCursorBox: Boolean;
+    /// <summary>cMultiCursorBoxShortLinesEnd oder ...Skip (#2290, editor.multiCursor.boxShortLines).</summary>
+    MultiCursorBoxShortLines: string;
     /// <summary>Umschalt+Mausrad scrollt waagerecht (#3412, editor.shiftWheelHScroll).</summary>
     ShiftWheelHScroll: Boolean;
     /// <summary>Strg+Z überspringt reine Cursorsprünge im Rückgängig-Puffer der IDE (#3412, editor.undoSingleStep).
@@ -1093,6 +1102,8 @@ begin
   Result.LinkedEditing := False;
   Result.SmartPaste := 'off';
   Result.MultiCursorModifier := cMultiCursorModifierAlt;
+  Result.MultiCursorBox := True;
+  Result.MultiCursorBoxShortLines := cMultiCursorBoxShortLinesEnd;
   Result.ShiftWheelHScroll := True;
   Result.UndoSingleStep := False;
   Result.SelectWhileWheel := True;
@@ -1110,6 +1121,8 @@ begin
   CompleteStatementBeginEnd := Choice(CompleteStatementBeginEnd, [cBeginEndMultiLine, cBeginEndAlways, cBeginEndNever]);
   CompleteStatementTryKind := Choice(CompleteStatementTryKind, [cTryKindFinally, cTryKindExcept, cTryKindAsk]);
   MultiCursorModifier := Choice(MultiCursorModifier, [cMultiCursorModifierAlt, cMultiCursorModifierCtrl]);
+  MultiCursorBoxShortLines := Choice(MultiCursorBoxShortLines, [cMultiCursorBoxShortLinesEnd,
+    cMultiCursorBoxShortLinesSkip]);
   SmartPaste := Choice(SmartPaste, ['off', 'uses', 'indent', 'both']);
   InlineDiagnostics := Choice(InlineDiagnostics, ['errors', 'off', 'errorsAndWarnings', 'all']);
 end;
@@ -1150,6 +1163,8 @@ begin
   AIo.Flag('LinkedEditing', LinkedEditing);
   AIo.Text('SmartPaste', SmartPaste);
   AIo.Text('MultiCursorModifier', MultiCursorModifier);
+  AIo.Flag('MultiCursorBox', MultiCursorBox);
+  AIo.Text('MultiCursorBoxShortLines', MultiCursorBoxShortLines);
   AIo.Flag('ShiftWheelHScroll', ShiftWheelHScroll);
   AIo.Flag('UndoSingleStep', UndoSingleStep);
   AIo.Flag('SelectWhileWheel', SelectWhileWheel);

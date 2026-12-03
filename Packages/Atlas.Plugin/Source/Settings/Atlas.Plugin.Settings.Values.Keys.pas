@@ -103,6 +103,12 @@ type
     MultiCursorLineEndsKey: Integer;
     MultiCursorAboveKey: Integer;
     MultiCursorBelowKey: Integer;
+    /// <summary>Rahmen der Mehrfachmarken mit der Tastatur erweitern bzw. verkleinern (#2290,
+    /// keys.multiCursor.boxUp/Down/Left/Right; Vorgabe Strg+Umschalt+Alt+Pfeile).</summary>
+    MultiCursorBoxUpKey: Integer;
+    MultiCursorBoxDownKey: Integer;
+    MultiCursorBoxLeftKey: Integer;
+    MultiCursorBoxRightKey: Integer;
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle ohne eigene Einstellung (#2938, keys.commands):
     /// „Befehlskennung=Taste“ durch „;“ getrennt (TAtlasCommandKeys); Vorgabe Strg+D für „Methode suchen …“.
     /// </summary>
@@ -306,6 +312,11 @@ begin
   Result.MultiCursorLineEndsKey := cKeyShift + cKeyAlt + Ord('I'); // Alt+Umschalt+I
   Result.MultiCursorAboveKey := cKeyCtrl + cKeyAlt + cKeyUp; // Strg+Alt+↑
   Result.MultiCursorBelowKey := cKeyCtrl + cKeyAlt + cKeyDown; // Strg+Alt+↓
+  // Umschalt+Alt+↑/↓ gehören „Zeilen duplizieren“ (#634): darum mit Strg.
+  Result.MultiCursorBoxUpKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyUp; // Strg+Umschalt+Alt+↑
+  Result.MultiCursorBoxDownKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyDown; // Strg+Umschalt+Alt+↓
+  Result.MultiCursorBoxLeftKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyLeft; // Strg+Umschalt+Alt+←
+  Result.MultiCursorBoxRightKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyRight; // Strg+Umschalt+Alt+→
   Result.CommandKeys := cDefaultCommandKeys;
 end;
 
@@ -340,6 +351,10 @@ begin
   MultiCursorLineEndsKey := EnsureRange(MultiCursorLineEndsKey, 0, $FFFF);
   MultiCursorAboveKey := EnsureRange(MultiCursorAboveKey, 0, $FFFF);
   MultiCursorBelowKey := EnsureRange(MultiCursorBelowKey, 0, $FFFF);
+  MultiCursorBoxUpKey := EnsureRange(MultiCursorBoxUpKey, 0, $FFFF);
+  MultiCursorBoxDownKey := EnsureRange(MultiCursorBoxDownKey, 0, $FFFF);
+  MultiCursorBoxLeftKey := EnsureRange(MultiCursorBoxLeftKey, 0, $FFFF);
+  MultiCursorBoxRightKey := EnsureRange(MultiCursorBoxRightKey, 0, $FFFF);
   CreateIssueKey := EnsureRange(CreateIssueKey, 0, $FFFF);
   GenerateMenuKey := EnsureRange(GenerateMenuKey, 0, $FFFF);
 end;
@@ -388,6 +403,10 @@ begin
   AIo.Number('MultiCursorLineEndsKey', MultiCursorLineEndsKey);
   AIo.Number('MultiCursorAboveKey', MultiCursorAboveKey);
   AIo.Number('MultiCursorBelowKey', MultiCursorBelowKey);
+  AIo.Number('MultiCursorBoxUpKey', MultiCursorBoxUpKey);
+  AIo.Number('MultiCursorBoxDownKey', MultiCursorBoxDownKey);
+  AIo.Number('MultiCursorBoxLeftKey', MultiCursorBoxLeftKey);
+  AIo.Number('MultiCursorBoxRightKey', MultiCursorBoxRightKey);
   ExchangeCommandKeys(AIo);
 end;
 
