@@ -49,7 +49,8 @@ uses
   Lsp.DebugDisplay,
   Lsp.EventHandlers,
   Lsp.DataAccessSites,
-  Lsp.Recursion;
+  Lsp.Recursion,
+  Lsp.InheritedMembers;
 
 const
   cRecursiveUnit = 'unit U;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  P;'#10'end;'#10'end.'#10;
@@ -99,7 +100,7 @@ begin
       TLspHotspots.cCommand, TLspHotspots.cSaveCommand, TLspUnitRelations.cCommand, TLspUnitRelations.cMoveCommand,
       TLspUnitRelations.cRemoveCommand, TLspUnitRelations.cCostCommand, TLspUnitRelations.cUseUnitCommand,
       TLspSymbolPath.cCommand, TLspDebugDisplay.cCommand, TLspEventHandlers.cCommand, TLspDataAccessSites.cCommand,
-      TLspRecursion.cCommand) do
+      TLspRecursion.cCommand, TLspRecursion.cUnitCallsCommand, TLspInheritedMembers.cCommand) do
     begin
       Assert.IsTrue(Pos('"' + mName + '"', mText) > 0, mName);
     end;
@@ -124,13 +125,14 @@ begin
     mOverviews.RegisterUnitCommands(mCommands);
     for mName in TArray<string>.Create(TLspArchitecture.cCommand, TQueryRequests.cCommand, TLspHotspots.cCommand,
       TLspHotspots.cSaveCommand, TLspUnitRelations.cCommand, TLspUnitRelations.cCostCommand,
-      TLspUnitRelations.cUseUnitCommand, TLspSymbolPath.cCommand, TLspRecursion.cCommand) do
+      TLspUnitRelations.cUseUnitCommand, TLspSymbolPath.cCommand, TLspRecursion.cCommand,
+      TLspRecursion.cUnitCallsCommand) do
     begin
       Assert.IsTrue(mCommands.IsConcurrentCommand(mName), mName);
     end;
     for mName in TArray<string>.Create(TLspArchitecture.cSaveCommand, TLspUnitRelations.cMoveCommand,
       TLspUnitRelations.cRemoveCommand, TLspDebugDisplay.cCommand, TLspEventHandlers.cCommand,
-      TLspDataAccessSites.cCommand) do
+      TLspDataAccessSites.cCommand, TLspInheritedMembers.cCommand) do
     begin
       Assert.IsFalse(mCommands.IsConcurrentCommand(mName), mName);
     end;

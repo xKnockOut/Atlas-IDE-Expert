@@ -24,6 +24,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.Editor.Outline.Contract,
@@ -45,7 +46,8 @@ uses
   Atlas.IDE.Editor.Shell.Composition.Navigation,
   Atlas.IDE.Editor.Shell.Composition.Editing,
   Atlas.IDE.Editor.Shell.Composition.Sources,
-  Atlas.ToolsApi.Windows.Messages;
+  Atlas.ToolsApi.Windows.Messages,
+  Atlas.IDE.Editor.Shell.Composition.OutlineRefactoring;
 
 var
   GPart: IAtlasRegistration;
@@ -126,12 +128,28 @@ begin
   TAtlasEditorFeatureActions.Toolbar := TAtlasToolbarComposition.Actions;
 end;
 
-/// <summary>Dienste des Gliederungsfensters: Code-Änderungen und Meldungszeilen.</summary>
-function OutlineServices: TAtlasOutlineServices;
+/// <summary>Serverbefehle der Gliederung im Hintergrund, gebunden an AScope (#2580).</summary>
+function OutlineCommands(const AScope: IAtlasModuleScope): TAtlasOutlineRunCommand;
+begin
+  Result :=
+    procedure(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>)
+    begin
+      if not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Outline, ACommand, AArgumentsJson,
+        ATimeoutMs, ADone) then
+      begin
+        ADone('');
+      end;
+    end;
+end;
+
+/// <summary>Dienste des Gliederungsfensters: Code-Änderungen, Meldungszeilen und Serverbefehle.</summary>
+function OutlineServices(const AScope: IAtlasModuleScope): TAtlasOutlineServices;
 begin
   Result := Default(TAtlasOutlineServices);
   Result.CodeEdits := TAtlasCodeEdits.Proxy;
   Result.Message := TAtlasIdeMessages.Sink();
+  Result.RunCommand := OutlineCommands(AScope);
+  Result.RunRefactoring := RunOutlineRefactoring;
 end;
 
 /// <summary>Laufende Sitzung von Base für das Gliederungsfenster.</summary>
@@ -150,7 +168,7 @@ begin
   InstallNavigation;
   // Gliederungsfenster (#537) aus dem gemeinsamen Stand der Gliederung; Rümpfe anlegen (#2577) über die
   // Code-Änderungen des Moduls und die Sitzung von Base.
-  TAtlasIdeOutline.Install(OutlineServices, OutlineSession());
+  TAtlasIdeOutline.Install(OutlineServices(AScope), OutlineSession());
   TAtlasEditorFeatureActions.Outline := TAtlasOutlineComposition.Actions;
   // Atlas-Editorleiste (#1101) nach den Brotkrumen (Position „in der Brotkrumenzeile“).
   StartEditorToolbar;

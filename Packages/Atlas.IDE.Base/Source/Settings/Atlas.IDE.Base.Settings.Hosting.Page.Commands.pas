@@ -19,6 +19,8 @@ type
     FToggleBlockCommentStyle: TAtlasChoiceBox;
     FToggleBlockCommentFallback: TAtlasChoiceBox;
     FToggleBlockCommentScope: TAtlasChoiceBox;
+    /// <summary>Ordnung der Gliederung (#2580, outline.sort).</summary>
+    FOutlineSort: TAtlasChoiceBox;
     /// <summary>Gezeigte Untermenüs im Kontextmenü Atlas des Editors (#2102), je Gruppe ein Häkchen.</summary>
     FContextGroups: array[TAtlasContextMenuGroup] of TCheckBox;
     procedure BuildContextMenu;
@@ -31,6 +33,7 @@ type
     property ToggleBlockCommentStyle: TAtlasChoiceBox read FToggleBlockCommentStyle;
     property ToggleBlockCommentFallback: TAtlasChoiceBox read FToggleBlockCommentFallback;
     property ToggleBlockCommentScope: TAtlasChoiceBox read FToggleBlockCommentScope;
+    property OutlineSort: TAtlasChoiceBox read FOutlineSort;
   end;
 
 implementation
@@ -40,6 +43,10 @@ uses
   System.StrUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts;
+
+const
+  /// <summary>Werte von outline.sort in der Reihenfolge der Auswahl.</summary>
+  cOutlineSortValues: array[0..2] of string = ('source', 'alphabetical', 'calls');
 
 { TAtlasSettingsCommandsPart }
 
@@ -58,6 +65,7 @@ begin
     ['lineComments', 'refuse']));
   FToggleBlockCommentScope.Choice := Max(0, IndexText(ASettings.ToggleBlockCommentWithoutSelection,
     ['statement', 'line']));
+  FOutlineSort.Choice := Max(0, IndexText(ASettings.OutlineSort, cOutlineSortValues));
 end;
 
 procedure TAtlasSettingsCommandsPart.Save(var ASettings: TAtlasPluginSettings);
@@ -89,6 +97,7 @@ begin
   begin
     ASettings.ToggleBlockCommentWithoutSelection := 'line';
   end;
+  ASettings.OutlineSort := cOutlineSortValues[EnsureRange(FOutlineSort.Choice, 0, High(cOutlineSortValues))];
 end;
 
 procedure TAtlasSettingsCommandsPart.BindMarks;
@@ -102,6 +111,7 @@ begin
   FPage.Marks.Bind(FToggleBlockCommentStyle, ['ToggleBlockCommentStyle']);
   FPage.Marks.Bind(FToggleBlockCommentFallback, ['ToggleBlockCommentFallback']);
   FPage.Marks.Bind(FToggleBlockCommentScope, ['ToggleBlockCommentWithoutSelection']);
+  FPage.Marks.Bind(FOutlineSort, ['OutlineSort']);
 end;
 
 procedure TAtlasSettingsCommandsPart.BuildContextMenu;
@@ -220,11 +230,16 @@ begin
   BindCheck('DataFlowExcludeTests',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDataFlowExcludeTests)));
   BindCheck('Outline', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutline)));
-  BindCheck('OutlineAlphabetical',
-    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineAlphabetical)));
+  FOutlineSort := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineSort),
+    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.OutlineSortSource),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.OutlineSortAlphabetical),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.OutlineSortCalls)]);
   BindCheck('OutlineFollowCursor',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineFollowCursor)));
   BindCheck('OutlineConditions', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineConditions)));
+  BindCheck('OutlineInherited', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineInherited)));
+  BindCheck('OutlineDragMembers',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineDragMembers)));
   // „Element ausblenden …“ am gezeichneten Element (#628).
   BindKey('HideElementKey', AddKey(TAtlasStrings.Text(TAtlasTextId.HideElementCommand)));
   // Nächster/vorheriger Befund (#509).

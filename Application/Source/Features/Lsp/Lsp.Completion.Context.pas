@@ -42,9 +42,10 @@ uses
 
 const
   // Schlüsselwörter je Stelle (#31).
-  cStatementKeywords: array[0..34] of string = ('begin', 'end', 'if', 'then', 'else', 'case', 'of', 'for', 'to',
+  // string auch in Anweisungen: Typumwandlung string(P) (#3472).
+  cStatementKeywords: array[0..35] of string = ('begin', 'end', 'if', 'then', 'else', 'case', 'of', 'for', 'to',
     'downto', 'do', 'while', 'repeat', 'until', 'try', 'except', 'finally', 'on', 'raise', 'with', 'inherited',
-    'var', 'const', 'nil', 'not', 'and', 'or', 'xor', 'div', 'mod', 'shl', 'shr', 'in', 'is', 'as');
+    'var', 'const', 'nil', 'not', 'and', 'or', 'xor', 'div', 'mod', 'shl', 'shr', 'in', 'is', 'as', 'string');
   cDeclarationKeywords: array[0..18] of string = ('procedure', 'function', 'constructor', 'destructor', 'var',
     'const', 'type', 'begin', 'end', 'class', 'record', 'uses', 'implementation', 'initialization', 'finalization',
     'resourcestring', 'threadvar', 'label', 'exports');

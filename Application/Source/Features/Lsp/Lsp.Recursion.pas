@@ -9,6 +9,12 @@
 //   {"calls": [{"line": 12, "character": 4, "endCharacter": 11,
 //               "text": "Speichern → Pruefen → Speichern",
 //               "chain": [{"name": "TFoo.Speichern", "line": 30, "character": 15}, …]}]}
+// Befehl atlas.server.unitCalls (#2580): Aufrufe je Methode für die Ordnung
+// „Aufrufe“ der Gliederung, ein Durchgang für die ganze Unit.
+// Argumente: [uri]
+// Antwort: {"methods": [{"owner": "TFoo", "name": "Start", "line": 30,
+//            "character": 15, "calls": ["BuildArguments", "LaunchProcess"]}]}
+//   - calls: Methoden derselben Klasse in der Reihenfolge des ersten Aufrufs.
 // Die Analyse steht in Atlas.Common.Semantics.Recursion; der Text kommt aus
 // dem offenen Dokument oder von der Platte.
 
@@ -26,14 +32,19 @@ type
   TLspRecursion = class
   public const
     cCommand = 'atlas.server.recursion';
+    cUnitCallsCommand = 'atlas.server.unitCalls';
   private
     FReadText: TLspRecursionReadText;
   public
     constructor Create(const AReadText: TLspRecursionReadText);
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Führt atlas.server.unitCalls aus; der Aufrufer übernimmt das Ergebnis.</summary>
+    function ExecuteUnitCalls(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Antwort für ATree (siehe Kopf der Unit).</summary>
     class function Json(ATree: TSyntaxTree; ADepth: Integer): TJSONObject; static;
+    /// <summary>Antwort von atlas.server.unitCalls für ATree.</summary>
+    class function UnitCallsJson(ATree: TSyntaxTree): TJSONObject; static;
   end;
 
 implementation
@@ -78,6 +89,56 @@ begin
     Result := Json(mTree, mDepth);
   finally
     mTree.Free;
+  end;
+end;
+
+function TLspRecursion.ExecuteUnitCalls(const AArguments: TJSONArray): TJSONValue;
+var
+  mFileName, mText: string;
+  mTree: TSyntaxTree;
+begin
+  mFileName := '';
+  if (AArguments <> nil) and (AArguments.Count > 0) and (AArguments.Items[0] is TJSONString) then
+  begin
+    mFileName := TDocumentUris.ToPath(AArguments.Items[0].Value);
+  end;
+  if (mFileName = '') or not Assigned(FReadText) or not FReadText(mFileName, mText) then
+  begin
+    Result := TJSONObject.Create(TJSONPair.Create('methods', TJSONArray.Create));
+    Exit;
+  end;
+  mTree := TSyntaxTreeCache.ParseFile(mFileName, mText);
+  try
+    Result := UnitCallsJson(mTree);
+  finally
+    mTree.Free;
+  end;
+end;
+
+class function TLspRecursion.UnitCallsJson(ATree: TSyntaxTree): TJSONObject;
+var
+  mMethods, mCallees: TJSONArray;
+  mItem: TJSONObject;
+  mCalls: TMemberCalls;
+  mCallee: string;
+begin
+  Result := TJSONObject.Create;
+  mMethods := TJSONArray.Create;
+  Result.AddPair('methods', mMethods);
+  for mCalls in TRecursionAnalysis.MemberCalls(ATree) do
+  begin
+    mItem := TJSONObject.Create;
+    mMethods.AddElement(mItem);
+    mItem.AddPair('owner', mCalls.Owner);
+    mItem.AddPair('name', mCalls.Name);
+    mItem.AddPair('line', TJSONNumber.Create(mCalls.Range.StartPos.Line));
+    mItem.AddPair('character', TJSONNumber.Create(mCalls.Range.StartPos.Character));
+    mCallees := TJSONArray.Create;
+    mItem.AddPair('calls', mCallees);
+    for mCallee in mCalls.Callees do
+    begin
+      mCallees.Add(mCallee);
+    end;
   end;
 end;
 

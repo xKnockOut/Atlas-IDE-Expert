@@ -63,6 +63,7 @@ type
     function RunReassigned(const AArguments: TJSONArray; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     function RunExpressionType(const AArguments: TJSONArray): TJSONValue;
     function RunMethodOrder(const AArguments: TJSONArray): TJSONValue;
+    function RunReorderMember(const AArguments: TJSONArray): TJSONValue;
     function RunOverrideMarks(const AArguments: TJSONArray): TJSONValue;
     function RunInterfaceMethods(const AArguments: TJSONArray): TJSONValue;
     function RunQualifiedNames(const AArguments: TJSONArray): TJSONValue;
@@ -96,6 +97,7 @@ uses
   Lsp.ExpressionType,
   Lsp.OverrideMarks,
   Lsp.InterfaceMethods,
+  Editing.ReorderMember.Protocol,
   Atlas.Common.Semantics.QualifiedNames,
   Lsp.EnumValueCommands,
   Lsp.ValueEdit,
@@ -140,6 +142,11 @@ end;
 function TShellEditorCommands.RunMethodOrder(const AArguments: TJSONArray): TJSONValue;
 begin
   Result := TMethodOrderProtocol.Execute(FServices.Documents, FServices.MethodOrderFor, AArguments);
+end;
+
+function TShellEditorCommands.RunReorderMember(const AArguments: TJSONArray): TJSONValue;
+begin
+  Result := TReorderMemberProtocol.Execute(FServices.Documents, AArguments);
 end;
 
 function TShellEditorCommands.RunOverrideMarks(const AArguments: TJSONArray): TJSONValue;
@@ -264,6 +271,8 @@ begin
   ACommands.RegisterConcurrent(TLspExpressionType.cCommand, RunExpressionType);
   // Methodenrümpfe in Deklarationsreihenfolge für Befehl und Einfügen im Plugin (#660).
   ACommands.RegisterConcurrent(TMethodOrderProtocol.cCommand, RunMethodOrder);
+  // Mitglied in der Klasse umordnen, aus der Gliederung per Ziehen (#2373); liest nur und liefert die Änderung.
+  ACommands.RegisterConcurrent(TReorderMemberProtocol.cCommand, RunReorderMember);
   // Überschreibungen für die Atlas-Spalte der Zeilenleiste (#768).
   ACommands.RegisterConcurrent(TLspOverrideMarks.cCommand, RunOverrideMarks);
   ACommands.RegisterConcurrent(TLspInterfaceMethods.cCommand, RunInterfaceMethods);

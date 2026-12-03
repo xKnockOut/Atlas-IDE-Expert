@@ -229,6 +229,11 @@
         <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.Hosting.Hint.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.CallPlan.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.DragGesture.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorCommands.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorContributions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.FeatureSet.pas"/>
@@ -252,6 +257,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.PaletteEditing.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Refactoring.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Sources.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.OutlineRefactoring.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Adapters.LearnedGhost.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Adapters.GuardGhost.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.GuardGhost.pas"/>
@@ -316,6 +322,7 @@
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.MissingUnitAction.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.MoveClassAction.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.MoveMemberAction.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.ReorderMemberAction.pas"/>
         <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.Minimap.pas"/>
         <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.MinimapFolds.pas"/>
         <DCCReference Include="Source\Overview\Atlas.IDE.Editor.Overview.Hosting.MinimapNotice.pas"/>
