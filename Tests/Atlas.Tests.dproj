@@ -2584,6 +2584,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.PluginFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Setup\Atlas.Plugin.Setup.Checklist.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Setup\Atlas.Plugin.Setup.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Setup\Atlas.Plugin.Setup.Extensions.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Setup.Extensions.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Processes\Atlas.Plugin.Processes.LoadedModules.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Processes.LoadedModules.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Setup.Checklist.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Session\Atlas.IDE.Base.Core.Session.Paths.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Session.Paths.Tests.pas"/>
