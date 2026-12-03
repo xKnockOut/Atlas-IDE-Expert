@@ -548,12 +548,15 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.QuickOpen);
   Assert.IsFalse(mSettings.QuickOpenLibrary);
+  // Suche nach Signatur mit fn( (#2610): an.
+  Assert.IsTrue(mSettings.QuickOpenSignatures);
   Assert.AreEqual($4050, mSettings.QuickOpenKey);
   mSettings.QuickOpenKey := $1FFFF;
   mSettings.Normalize;
   Assert.AreEqual($FFFF, mSettings.QuickOpenKey);
   mSettings.QuickOpen := False;
   mSettings.QuickOpenLibrary := True;
+  mSettings.QuickOpenSignatures := False;
   mSettings.QuickOpenKey := $6050;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
@@ -561,6 +564,7 @@ begin
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.QuickOpen);
   Assert.IsTrue(mLoaded.QuickOpenLibrary);
+  Assert.IsFalse(mLoaded.QuickOpenSignatures);
   Assert.AreEqual($6050, mLoaded.QuickOpenKey);
 end;
 procedure TAtlasViewSettingsTests.NavHistoryOptions;

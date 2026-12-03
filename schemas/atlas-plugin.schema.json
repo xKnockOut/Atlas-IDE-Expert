@@ -6621,6 +6621,17 @@
       "x-page": "Units suchen",
       "x-issue": "#503"
     },
+    "QuickOpenSignatures": {
+      "description": "„Schnell öffnen“ sucht mit fn( nach Signatur statt nach Namen, z. B. fn(string, *, ...): Boolean (* = beliebiger Typ, ... = weitere Parameter). Aus: fn( ist gewöhnlicher Suchtext.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "quickOpen.signatureSearch",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "checkbox",
+      "x-parent": "quickOpen.enabled",
+      "x-issue": "#2610"
+    },
     "QuickOpenKey": {
       "description": "Tastenkürzel für „Schnell öffnen“ (0 = keins).",
       "type": "integer",
