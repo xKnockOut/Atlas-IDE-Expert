@@ -84,6 +84,7 @@ begin
     TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchOriginActive),
     TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchOriginSearchPath),
     TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchOriginLibrary)], ['group', 'project', 'searchPath', 'library']);
+  Number('unitSearch.recent', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsUnitSearchRecent));
   Switch('unitSearch.filterSyntax', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsUnitSearchFilterSyntax));
   Switch('unitSearch.formCaptions', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsUnitSearchFormCaptions));
   Switch('unitSearch.preview', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsUnitSearchPreview));

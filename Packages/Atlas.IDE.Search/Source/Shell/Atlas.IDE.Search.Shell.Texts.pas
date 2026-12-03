@@ -22,7 +22,7 @@ type
     SettingsSearchMessages, SettingsUnitSearchReplaceUseUnit, SettingsUnitSearchReplaceForms,
     SettingsSearchReplaceBar, SettingsSearchRegex, SettingsSearchHistory, SettingsSearchMultiFile,
     SettingsSearchFileMasks, SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine,
-    SettingsSearchPreserveCase, SettingsQuery, MenuGroupUnits);
+    SettingsSearchPreserveCase, SettingsQuery, MenuGroupUnits, SettingsUnitSearchRecent);
 
   TAtlasSearchStrings = class
   public
@@ -81,7 +81,8 @@ const
      'Treffer in den Meldungen nach Routine gruppieren (sonst eine flache Liste)',
      'Schalter „AB“: Schreibweise des Treffers beim Ersetzen erhalten',
      'Code-Abfragen (Fenster „Atlas-Abfrage“, MCP query_code, AtlasServer --query)',
-     'Units und Abfragen'),
+     'Units und Abfragen',
+     'Zuletzt benutzte Units oben (Anzahl, 0 = aus; derselbe Verlauf wie „Schnell öffnen“)'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -124,7 +125,8 @@ const
      'Group matches in Messages by routine (otherwise a flat list)',
      'Switch “AB”: preserve the case of the match when replacing',
      'Code queries (window “Atlas Query”, MCP query_code, AtlasServer --query)',
-     'Units and queries'));
+     'Units and queries',
+     'Recently used units on top (count, 0 = off; same history as Quick Open)'));
 
 { TAtlasSearchStrings }
 

@@ -87,6 +87,7 @@ begin
     Assert.AreEqual(0, ChoiceOf(mPage, 'UnitSearchGroupBy').Choice, 'nach Projekt');
     Assert.AreEqual(0, ChoiceOf(mPage, 'UnitSearchDefaultScope').Choice, 'Projektgruppe');
     Assert.AreEqual('20', EditOf(mPage, 'SearchHistory').Text);
+    Assert.AreEqual('10', EditOf(mPage, 'UnitSearchRecent').Text, '#2288: zehn zuletzt benutzte Units');
     Assert.IsTrue(CheckOf(mPage, 'SearchFileMasks').Checked, 'Dateimasken standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'SearchPreserveCase').Checked, '#2285: Schalter „AB“ standardmäßig an');
     Assert.AreEqual('', EditOf(mPage, 'SearchFileMasksDefault').Text);
@@ -95,6 +96,7 @@ begin
     ChoiceOf(mPage, 'UnitSearchGroupBy').Choice := 1;
     ChoiceOf(mPage, 'UnitSearchDefaultScope').Choice := 3;
     EditOf(mPage, 'SearchHistory').Text := '7';
+    EditOf(mPage, 'UnitSearchRecent').Text := '0';
     Assert.IsTrue(CheckOf(mPage, 'SearchResultsByRoutine').Checked, '#2286: nach Routine gruppieren, Vorgabe an');
     CheckOf(mPage, 'SearchRegex').Checked := False;
     CheckOf(mPage, 'SearchResultsByRoutine').Checked := False;
@@ -108,6 +110,7 @@ begin
     Assert.AreEqual('folder', mSaved.UnitSearchGroupBy);
     Assert.AreEqual('library', mSaved.UnitSearchDefaultScope);
     Assert.AreEqual(7, mSaved.SearchHistory);
+    Assert.AreEqual(0, mSaved.UnitSearchRecent, 'Gruppe „Zuletzt“ abschaltbar');
     Assert.IsFalse(mSaved.SearchRegex);
     Assert.IsFalse(mSaved.SearchResultsByRoutine, 'abschaltbar');
     Assert.IsFalse(mSaved.SearchFileMasks);

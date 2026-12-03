@@ -2052,6 +2052,7 @@ uses
   Atlas.IDE.Base.Core.Projects.Context in '..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Context.pas',
   Atlas.IDE.Base.Core.Projects.Summaries in '..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Summaries.pas',
   Atlas.IDE.Base.Foundation.Projects in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Projects.pas',
+  Atlas.IDE.Base.Foundation.RecentFiles in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.RecentFiles.pas',
   Atlas.IDE.Base.Platform.TeamFile in '..\Packages\Atlas.IDE.Base\Source\Platform\Atlas.IDE.Base.Platform.TeamFile.pas',
   Atlas.Plugin.Build.LastMessages in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.LastMessages.pas',
   Atlas.ToolsApi.Editor.Buffer in '..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Buffer.pas',

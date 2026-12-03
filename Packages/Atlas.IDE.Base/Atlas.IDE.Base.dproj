@@ -267,6 +267,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditEnvironment.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Context.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Projects.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.RecentFiles.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.UnitRename.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.ExitPointAsk.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.SourceFiles.pas"/>
@@ -954,6 +955,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Adapters.Workbench.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.HostServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Adapters.HostServices.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Adapters.RecentFiles.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Navigation.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

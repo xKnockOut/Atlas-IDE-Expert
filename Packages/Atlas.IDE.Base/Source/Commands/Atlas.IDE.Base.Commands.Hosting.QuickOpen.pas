@@ -20,6 +20,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Lsp.Session;
 
 type
@@ -39,6 +40,11 @@ type
     class procedure Refresh; static;
     /// <summary>Fenster zeigen; aus, solange quickOpen.enabled aus ist.</summary>
     class procedure Show; static;
+    /// <summary>Höchstens AMax zuletzt geöffnete Dateien (Kleinschrift), neueste zuerst; leer ohne Install
+    /// (#2288).</summary>
+    class function RecentFiles(AMax: Integer): TArray<TAtlasHistoryItem>; static;
+    /// <summary>AFileName aus dem Verlauf nehmen (#2288).</summary>
+    class procedure ForgetRecent(const AFileName: string); static;
   end;
 
 implementation
@@ -58,7 +64,6 @@ uses
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Results.Model,
-  Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Commands.QuickOpen,
   Atlas.Plugin.Commands.QuickOpenTarget,
   Atlas.IDE.Base.Commands.Hosting.Texts,
@@ -529,6 +534,23 @@ end;
 class function TAtlasIdeQuickOpen.Session: TLspSession;
 begin
   Result := TLspSession.From(FSessionOf);
+end;
+
+class function TAtlasIdeQuickOpen.RecentFiles(AMax: Integer): TArray<TAtlasHistoryItem>;
+begin
+  Result := nil;
+  if State <> nil then
+  begin
+    Result := State.Recent.Recent(AMax);
+  end;
+end;
+
+class procedure TAtlasIdeQuickOpen.ForgetRecent(const AFileName: string);
+begin
+  if State <> nil then
+  begin
+    State.Recent.Remove(TAtlasQuickOpen.RecentKey(AFileName));
+  end;
 end;
 
 class function TAtlasIdeQuickOpen.RecentFile: string;

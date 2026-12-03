@@ -6567,6 +6567,20 @@
       "x-area": "editor",
       "x-page": "Units suchen"
     },
+    "UnitSearchRecent": {
+      "description": "Höchstzahl der Einträge in der Gruppe „Zuletzt“ (0 bis 50; 0 = aus). Zuletzt benutzte Units stehen bei leerem Suchfeld oben und bei gleicher Güte vor anderen; der Verlauf ist derselbe wie bei „Schnell öffnen“.",
+      "type": "integer",
+      "default": 10,
+      "minimum": 0,
+      "maximum": 50,
+      "x-key": "unitSearch.recent",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Zahl",
+      "x-caption": "Zuletzt benutzte Units",
+      "x-captionEn": "Recently used units",
+      "x-issue": "#2288"
+    },
     "UnitSearchKey": {
       "type": "integer",
       "default": 0,

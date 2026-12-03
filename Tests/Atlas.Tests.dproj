@@ -2195,6 +2195,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Context.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Summaries.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Projects.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.RecentFiles.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Atlas.IDE.Base.Platform.TeamFile.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.LastMessages.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Buffer.pas"/>

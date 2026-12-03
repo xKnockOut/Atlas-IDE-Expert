@@ -22,7 +22,8 @@ type
     UnitSearchNoForm, UnitSearchProjectOf, UseUnitTitle, UseUnitTitleNone, FormsTitle, UseUnitInUses, UseUnitCycle,
     UseUnitCycleWarning, UseUnitCycleHint, UseUnitHints, FormsHints, UseUnitNothing, UnitSearchGroupProject,
     UnitSearchGroupFolder, UnitSearchGroupNone, UnitSearchOriginActive, UnitSearchOriginGroup,
-    UnitSearchOriginSearchPath, UnitSearchOriginLibrary);
+    UnitSearchOriginSearchPath, UnitSearchOriginLibrary, UnitSearchRecentGroup, UnitSearchAgeJustNow,
+    UnitSearchAgeMinutes, UnitSearchAgeHours, UnitSearchAgeYesterday, UnitSearchAgeDays, UnitSearchRecentHint);
 
   TAtlasUnitSearchStrings = class
   public
@@ -99,7 +100,14 @@ const
      'Aktives Projekt',
      'Projektgruppe',
      'Suchpfad',
-     'Bibliothek'),
+     'Bibliothek',
+     'Zuletzt',
+     'gerade eben',
+     'vor %d Min.',
+     'vor %d Std.',
+     'gestern',
+     'vor %d Tagen',
+     'Entf entfernt aus „Zuletzt“'),
     ('Search unit …  p:project  t:form  -t:test',
      'Unit',
      'Form',
@@ -160,7 +168,14 @@ const
      'Active project',
      'Project group',
      'Search path',
-     'Library'));
+     'Library',
+     'Recent',
+     'just now',
+     '%d min ago',
+     '%d h ago',
+     'yesterday',
+     '%d days ago',
+     'Del removes from “Recent”'));
 
 { TAtlasUnitSearchStrings }
 

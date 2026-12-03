@@ -49,7 +49,10 @@ uses
   Atlas.IDE.Search.Find.Hosting.Commands,
   Atlas.IDE.Search.UnitSearch.Hosting.Commands,
   Atlas.IDE.Search.Query.Hosting.Service,
-  Atlas.IDE.Search.Adapters.Module;
+  Atlas.IDE.Search.Adapters.Module,
+  Atlas.IDE.Base.Foundation.RecentFiles,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions;
 
 const
   /// <summary>Symbolnamen beim Tippen im Fenster „Atlas-Abfrage“: lieber keine Vorschläge als die IDE aufhalten.
@@ -121,9 +124,19 @@ begin
     ATimeoutMs, ADone);
 end;
 
+/// <summary>Verlauf zuletzt geöffneter Dateien aus Base (#2288); nil, wenn Base ihn nicht anbietet.</summary>
+function RecentFilesOfBase: IAtlasRecentFiles;
+begin
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasRecentFiles, Result) then
+  begin
+    Result := nil;
+  end;
+end;
+
 function UnitSearchServices: TAtlasUnitSearchServices;
 begin
   Result := SearchUnitServices(ActiveSession, Warn, UnitSearchCommand);
+  Result.Recent := RecentFilesOfBase;
 end;
 
 procedure StartUnitSearch;

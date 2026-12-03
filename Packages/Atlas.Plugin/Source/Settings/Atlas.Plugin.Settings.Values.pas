@@ -811,6 +811,7 @@ type
     property UnitSearchGroupBy: string read FUnitSearch.UnitSearchGroupBy write FUnitSearch.UnitSearchGroupBy;
     property UnitSearchDefaultScope: string read FUnitSearch.UnitSearchDefaultScope
       write FUnitSearch.UnitSearchDefaultScope;
+    property UnitSearchRecent: Integer read FUnitSearch.UnitSearchRecent write FUnitSearch.UnitSearchRecent;
     property UnitSearchKey: Integer read FNavigationKeys.UnitSearchKey write FNavigationKeys.UnitSearchKey;
     property QuickOpen: Boolean read FEditorNavigation.QuickOpen write FEditorNavigation.QuickOpen;
     property QuickOpenLibrary: Boolean read FEditorNavigation.QuickOpenLibrary write FEditorNavigation.QuickOpenLibrary;

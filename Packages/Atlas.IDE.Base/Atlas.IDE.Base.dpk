@@ -221,6 +221,7 @@ contains
   Atlas.IDE.Base.Adapters.EditEnvironment in 'Source\Adapters\Atlas.IDE.Base.Adapters.EditEnvironment.pas',
   Atlas.IDE.Base.Core.Projects.Context in 'Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Context.pas',
   Atlas.IDE.Base.Foundation.Projects in 'Source\Foundation\Atlas.IDE.Base.Foundation.Projects.pas',
+  Atlas.IDE.Base.Foundation.RecentFiles in 'Source\Foundation\Atlas.IDE.Base.Foundation.RecentFiles.pas',
   Atlas.IDE.Base.Platform.UnitRename in 'Source\Platform\Editor\Atlas.IDE.Base.Platform.UnitRename.pas',
   Atlas.IDE.Base.Platform.ExitPointAsk in 'Source\Platform\Editor\Atlas.IDE.Base.Platform.ExitPointAsk.pas',
   Atlas.Plugin.Editor.SourceFiles in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.SourceFiles.pas',
@@ -865,6 +866,7 @@ contains
   Atlas.IDE.Base.Shell.Adapters.Workbench in 'Source\Shell\Atlas.IDE.Base.Shell.Adapters.Workbench.pas',
   Atlas.IDE.Base.Foundation.HostServices in 'Source\Foundation\Atlas.IDE.Base.Foundation.HostServices.pas',
   Atlas.IDE.Base.Shell.Adapters.HostServices in 'Source\Shell\Atlas.IDE.Base.Shell.Adapters.HostServices.pas',
+  Atlas.IDE.Base.Shell.Adapters.RecentFiles in 'Source\Shell\Atlas.IDE.Base.Shell.Adapters.RecentFiles.pas',
   Atlas.IDE.Base.Foundation.Navigation in 'Source\Foundation\Atlas.IDE.Base.Foundation.Navigation.pas',
   Atlas.IDE.Base.Core.SettingsSection in 'Source\Core\Settings\Atlas.IDE.Base.Core.SettingsSection.pas';
 

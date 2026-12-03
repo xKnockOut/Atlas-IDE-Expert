@@ -41,6 +41,8 @@ const
   /// <summary>Grenzen der Mindestlänge für „Große Blöcke einklappen“ (#2795).</summary>
   cMinBlockFoldLines = 3;
   cMaxBlockFoldLines = 1000;
+  /// <summary>Höchstzahl der Gruppe „Zuletzt“ in „Units suchen“ (#2288, unitSearch.recent).</summary>
+  cMaxUnitSearchRecent = 50;
   /// <summary>Grenzen für editor.recursionMarkers.depth (#623); wie TRecursionAnalysis im Server.</summary>
   cMinRecursionDepth = 1;
   cMaxRecursionDepth = 16;
@@ -485,6 +487,9 @@ type
     UnitSearchGroupBy: string;
     /// <summary>Vorgewählte Herkunft (#777, unitSearch.defaultScope): project, group, searchPath, library.</summary>
     UnitSearchDefaultScope: string;
+    /// <summary>Höchstzahl der Einträge in der Gruppe „Zuletzt“ (#2288, unitSearch.recent), 0 bis 50; 0 = aus;
+    /// Vorgabe 10.</summary>
+    UnitSearchRecent: Integer;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginUnitSearchSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -974,6 +979,7 @@ const
   /// Mitglieder im Hover, Höhe der Einblendung (Peek), Zeilen im Sticky Scroll.</summary>
   cDefaultBlockEndLines = 25;
   cDefaultBlockFoldLines = 15;
+  cDefaultUnitSearchRecent = 10;
   cDefaultHoverMembersLines = 15;
   cDefaultPeekLines = 15;
   cDefaultStickyLines = 3;
@@ -1374,6 +1380,7 @@ begin
   Result.UnitSearchPathStyle := 'relative';
   Result.UnitSearchGroupBy := 'project';
   Result.UnitSearchDefaultScope := 'group';
+  Result.UnitSearchRecent := cDefaultUnitSearchRecent;
 end;
 
 procedure TAtlasPluginUnitSearchSettings.Normalize;
@@ -1381,6 +1388,7 @@ begin
   UnitSearchPathStyle := Choice(UnitSearchPathStyle, ['relative', 'compact', 'absolute']);
   UnitSearchGroupBy := Choice(UnitSearchGroupBy, ['project', 'folder', 'none']);
   UnitSearchDefaultScope := Choice(UnitSearchDefaultScope, ['group', 'project', 'searchPath', 'library']);
+  UnitSearchRecent := EnsureRange(UnitSearchRecent, 0, cMaxUnitSearchRecent);
 end;
 
 procedure TAtlasPluginUnitSearchSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -1403,6 +1411,7 @@ begin
   AIo.Text('UnitSearchPathStyle', UnitSearchPathStyle);
   AIo.Text('UnitSearchGroupBy', UnitSearchGroupBy);
   AIo.Text('UnitSearchDefaultScope', UnitSearchDefaultScope);
+  AIo.Number('UnitSearchRecent', UnitSearchRecent);
 end;
 
 { TAtlasPluginStickyScrollSettings }

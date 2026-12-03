@@ -10,7 +10,7 @@ Zurück zum [README](../../../README_DE.md)
 | Wechsel zwischen Deklaration und Implementierung | Strg+Umschalt+↑/↓ |
 | **Definition einblenden** unter der Zeile, ohne die Datei zu wechseln | Alt+F12 |
 | **Datei und Symbol schnell öffnen** über Projekt, Projektgruppe und Suchpfad | Strg+P |
-| **Units suchen** im eigenen Fenster mit Vorschau, Gruppen, Filtern und „In uses aufnehmen“ | Strg+F12 |
+| **Units suchen** im eigenen Fenster mit Vorschau, Gruppen, Filtern und „In uses aufnehmen“; bei leerem Suchfeld oben die Gruppe „Zuletzt“ mit den zuletzt benutzten Units (derselbe Verlauf wie „Schnell öffnen“, Entf entfernt einen Eintrag, `unitSearch.recent`, #2288), beim Tippen gehen sie bei gleicher Güte vor | Strg+F12 |
 
 - **Gehe zu** auch Implementierung und Typdefinition
 - **Sprung zum Gegenstück** (begin ⇄ end, try → finally → end, `{$IFDEF}` → `{$ENDIF}`)
