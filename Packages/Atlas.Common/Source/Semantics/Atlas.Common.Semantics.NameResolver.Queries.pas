@@ -23,7 +23,6 @@ type
     FParts: TResolverParts;
     FExpressions: TResolverExpressions;
     FChains: TResolverChains;
-    procedure WalkAncestors(const AOwn: TResolvedSymbol; const AVisit: TResolverAncestorVisit);
     function MemberCref(const AFromUnit: TUnitIndex; const AContainer, AName: string;
       out AResult: TResolvedSymbol): Boolean;
     function ClassTypeOf(const ASymbol: TResolvedSymbol; out AClass: TResolvedSymbol): Boolean;
@@ -32,6 +31,8 @@ type
       out AReadsField: Boolean): Boolean;
   public
     constructor Create(const AParts: TResolverParts; AExpressions: TResolverExpressions; AChains: TResolverChains);
+    /// <summary>Besucht die Vorfahren von AOwn, nächster zuerst, bis keiner mehr aufzulösen ist.</summary>
+    procedure WalkAncestors(const AOwn: TResolvedSymbol; const AVisit: TResolverAncestorVisit);
     /// <summary>Typname, wie er in AFromUnit stünde (ohne Baum, Abschnitt implementation).</summary>
     function ResolveTypeFrom(const AFromUnit: TUnitIndex; const ATypeName: string;
       out AResult: TResolvedSymbol): Boolean;

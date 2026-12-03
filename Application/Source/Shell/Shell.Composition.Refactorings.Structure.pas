@@ -469,7 +469,7 @@ var
   mAnswer: TJSONObject;
   mContext: TSafeDeleteContext;
 begin
-  // Argumente: URI, Position.
+  // Argumente: URI, Position oder Liste von Positionen (#2578).
   Require(AArguments, ['uri', 'position']);
   mUri := AArguments.Items[0].Value;
   mSettings := Settings(mUri);
@@ -483,7 +483,7 @@ begin
   mResolver := NewResolver;
   try
     mAnswer := TSafeDeleteProtocol.Prepare(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
-      TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
+      TDocumentUris.ToPath(mUri), mDocument.Text, TSafeDeleteProtocol.ReadPositions(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
   end;
@@ -505,7 +505,7 @@ var
   mChoices: TSafeDeleteChoices;
   mContext: TSafeDeleteContext;
 begin
-  // Argumente: URI, Position, die Antworten auf die Rückfragen.
+  // Argumente: URI, Position (oder Liste, #2578), die Antworten auf die Rückfragen.
   Require(AArguments, ['uri', 'position']);
   mUri := AArguments.Items[0].Value;
   mChoices := Default(TSafeDeleteChoices);
@@ -524,7 +524,7 @@ begin
   mResolver := NewResolver;
   try
     mAnswer := TSafeDeleteProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
-      TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
+      TDocumentUris.ToPath(mUri), mDocument.Text, TSafeDeleteProtocol.ReadPositions(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
   end;

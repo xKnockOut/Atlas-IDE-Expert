@@ -9,8 +9,22 @@
 //   springen (im Rumpf einer Methode deren Deklaration).
 // - Klick springt zur Deklaration, Doppelklick zur Implementierung (Rumpf in
 //   derselben Unit; ohne Rumpf zur Deklaration).
-// - Sortierknopf und „Cursor folgen“ schreiben outline.alphabetical bzw.
+// - Menü „Ordnung“ und „Cursor folgen“ schreiben outline.sort bzw.
 //   outline.followCursor; outline.enabled aus schließt das Fenster.
+// - Ordnung „Aufrufe“ (#2580): Nach jedem neuen Stand der Gliederung fragt sie
+//   atlas.server.unitCalls im Hintergrund; eine Antwort zu einem älteren Stand
+//   oder einer anderen Datei verfällt.
+// - Geerbte Mitglieder (#2581): Mit outline.inherited fragt sie je Klasse und
+//   Interface atlas.server.inheritedMembers, wenn sich Datei oder Typen
+//   ändern (nicht bei jeder Tipppause). Klick auf ein geerbtes Mitglied öffnet
+//   seine Deklaration im Vorfahr; „Überschreiben“ setzt Sichtbarkeit und
+//   Deklaration mit override vor das end des Typs und legt danach den Rumpf
+//   wie „Rumpf anlegen“ an.
+// - Mehrfachauswahl (#2578): Beim Öffnen des Kontextmenüs fragt sie die
+//   Code-Aktionen am Namen des ersten gewählten Mitglieds und bietet die
+//   Umbauten darunter an (abgeschaltete fehlen, weil der Server sie nicht
+//   anbietet). Die Shell startet sie mit den Namen als Vorauswahl; „Sicher
+//   löschen“ bekommt alle gewählten Mitglieder als Positionen.
 // - Fehlende Rümpfe anlegen (#2577): Die Code-Aktion „Methodenrümpfe
 //   erzeugen“ des Servers (Tag class.bodies) für den Bereich aus
 //   TAtlasOutlineBodyPlan mit dem aktuellen Puffer, ein Rückgängig-Schritt über
@@ -39,6 +53,8 @@ type
     class procedure ShowWindow; static;
     class procedure ApplySettings; static;
     class procedure ThemeChanged; static;
+    /// <summary>Zustand des Fensters (intern); nil, solange nicht installiert.</summary>
+    class property State: TObject read FState;
   end;
 
 implementation
@@ -63,12 +79,29 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
-  Atlas.IDE.Editor.Outline.Hosting.Window;
+  Atlas.IDE.Editor.Outline.Hosting.CallPlan,
+  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
+  Atlas.IDE.Editor.Outline.Hosting.MemberPlan,
+  Atlas.IDE.Editor.Outline.Hosting.ReorderPlan,
+  Atlas.IDE.Editor.Outline.Hosting.Window,
+  Atlas.Text.Names,
+  System.JSON,
+  Atlas.Plugin.Outline.Model;
 
 const
   cTickMs = 200;
   /// <summary>Kennung der Code-Aktion „Methodenrümpfe erzeugen“ (cClassBodiesTag des Servers).</summary>
   cClassBodiesTag = 'class.bodies';
+  /// <summary>Aufrufe je Methode für die Ordnung „Aufrufe“ (#2580).</summary>
+  cUnitCallsCommand = 'atlas.server.unitCalls';
+  cUnitCallsTimeoutMs = 5000;
+  /// <summary>Geerbte Mitglieder je Typ (#2581).</summary>
+  cInheritedCommand = 'atlas.server.inheritedMembers';
+  cInheritedTimeoutMs = 10000;
+  /// <summary>Code-Aktionen für das Kontextmenü (#2578): Es wartet darauf.</summary>
+  cMemberActionsTimeoutMs = 3000;
+  /// <summary>Werte von outline.sort in der Reihenfolge von TAtlasOutlineSort.</summary>
+  cSortNames: array[TAtlasOutlineSort] of string = ('source', 'alphabetical', 'calls');
 
 type
   TOutlineState = class
@@ -82,6 +115,9 @@ type
     FCursorCharacter: Integer;
     FServices: TAtlasOutlineServices;
     FSessionOf: TFunc<TLspSession>;
+    /// <summary>Geerbte Mitglieder der Datei und Schlüssel (Datei und Typen) der letzten Anfrage.</summary>
+    FInherited: TAtlasOutlineInheritedSet;
+    FInheritedKey: string;
     procedure Tick(Sender: TObject);
     procedure Say(AId: TAtlasOutlineWindowTextId; const AArgs: array of const);
     function CanEdit: Boolean;
@@ -92,13 +128,47 @@ type
       const ANodes: TAtlasOutlineNodes);
     procedure Follow(const AView: IOTAEditView);
     procedure Wire(AFrame: TAtlasOutlineFrame);
+    /// <summary>Schalter, Sprung und „Überschreiben“ der geerbten Mitglieder (#2581).</summary>
+    procedure WireInherited(AFrame: TAtlasOutlineFrame);
     procedure Open(ANode: Integer; AImplementation: Boolean);
+    /// <summary>Aufrufe der Datei im Hintergrund holen, wenn die Ordnung „Aufrufe“ gilt.</summary>
+    procedure FetchCalls;
+    /// <summary>Geerbte Mitglieder der Typen holen, wenn „Geerbte zeigen“ gilt und sich Datei oder Typen
+    /// geändert haben; AForce: auch ohne Änderung.</summary>
+    procedure FetchInherited(AForce: Boolean);
+    /// <summary>„Überschreiben“ an einem abstrakten geerbten Mitglied (#2581).</summary>
+    procedure OverrideMember(const AExtra: TAtlasOutlineExtraRow);
+    /// <summary>Umbauten der Mehrfachauswahl (#2578); ohne Dienst bleiben sie aus.</summary>
+    procedure WireMembers(AFrame: TAtlasOutlineFrame);
+    function MemberActions(const AMembers: TAtlasOutlineMembers): TAtlasOutlineRefactorActions;
+    procedure Refactor(const AAction: TAtlasOutlineRefactorAction; const AMembers: TAtlasOutlineMembers);
+    /// <summary>Mitglied umordnen (#2373): über den Umbau atlas.server.reorderMember der Shell.</summary>
+    procedure Reorder(const AReorder: TAtlasOutlineReorder);
   public
+    /// <summary>Antwort von atlas.server.unitCalls für AFileName im Stand AStamp übernehmen.</summary>
+    procedure TakeCalls(const AFileName: string; AStamp: Cardinal; const AText: string);
+    /// <summary>Antwort von atlas.server.inheritedMembers zum Typ ATypeName in AFileName übernehmen.</summary>
+    procedure TakeInherited(const AFileName, ATypeName, AText: string);
     constructor Create(const AServices: TAtlasOutlineServices; const ASessionOf: TFunc<TLspSession>);
     destructor Destroy; override;
     procedure Reset;
     procedure Update;
   end;
+
+/// <summary>outline.sort als Ordnung; Unbekanntes als Quelltext.</summary>
+function SortOf(const AName: string): TAtlasOutlineSort;
+var
+  mSort: TAtlasOutlineSort;
+begin
+  for mSort := Low(TAtlasOutlineSort) to High(TAtlasOutlineSort) do
+  begin
+    if SameText(cSortNames[mSort], AName) then
+    begin
+      Exit(mSort);
+    end;
+  end;
+  Result := TAtlasOutlineSort.Source;
+end;
 
 function Active: Boolean;
 begin
@@ -146,6 +216,9 @@ begin
     mFrame.OnCreateBodies := nil;
     mFrame.OnSortChanged := nil;
     mFrame.OnFollowChanged := nil;
+    mFrame.OnInheritedChanged := nil;
+    mFrame.OnOpenLocation := nil;
+    mFrame.OnOverride := nil;
   end;
   inherited Destroy;
 end;
@@ -312,7 +385,7 @@ end;
 
 procedure TOutlineState.Wire(AFrame: TAtlasOutlineFrame);
 begin
-  AFrame.Alphabetical := TAtlasEditorSettings.Current.OutlineAlphabetical;
+  AFrame.Sort := SortOf(TAtlasEditorSettings.Current.OutlineSort);
   AFrame.FollowCursor := TAtlasEditorSettings.Current.OutlineFollowCursor;
   AFrame.ShowConditions := TAtlasEditorSettings.Current.OutlineConditions;
   AFrame.CanCreateBodies := CanEdit;
@@ -335,13 +408,14 @@ begin
         end);
     end;
   AFrame.OnSortChanged :=
-    procedure(AValue: Boolean)
+    procedure(AValue: TAtlasOutlineSort)
     var
       Next: TAtlasPluginSettings;
     begin
       Next := TAtlasEditorSettings.Stored;
-      Next.OutlineAlphabetical := AValue;
+      Next.OutlineSort := cSortNames[AValue];
       TAtlasEditorSettings.Update(Next);
+      FetchCalls;
     end;
   AFrame.OnFollowChanged :=
     procedure(AValue: Boolean)
@@ -352,7 +426,142 @@ begin
       Next.OutlineFollowCursor := AValue;
       TAtlasEditorSettings.Update(Next);
     end;
+  WireInherited(AFrame);
+  WireMembers(AFrame);
   Reset;
+end;
+
+procedure TOutlineState.WireMembers(AFrame: TAtlasOutlineFrame);
+begin
+  AFrame.OnMemberActions := nil;
+  AFrame.OnRefactor := nil;
+  AFrame.OnReorder := nil;
+  AFrame.CanDragMembers := TAtlasEditorSettings.Current.OutlineDragMembers;
+  if Assigned(FServices.RunRefactoring) and Assigned(FSessionOf) then
+  begin
+    AFrame.OnMemberActions :=
+      function(const AMembers: TAtlasOutlineMembers): TAtlasOutlineRefactorActions
+      begin
+        Result := MemberActions(AMembers);
+      end;
+    AFrame.OnRefactor :=
+      procedure(const AAction: TAtlasOutlineRefactorAction; const AMembers: TAtlasOutlineMembers)
+      begin
+        Refactor(AAction, AMembers);
+      end;
+    AFrame.OnReorder :=
+      procedure(const AReorder: TAtlasOutlineReorder)
+      begin
+        Reorder(AReorder);
+      end;
+  end;
+end;
+
+function TOutlineState.MemberActions(const AMembers: TAtlasOutlineMembers): TAtlasOutlineRefactorActions;
+var
+  mSession: TLspSession;
+  mAction: TLspCodeAction;
+  mFound: TAtlasOutlineRefactorAction;
+begin
+  Result := nil;
+  mSession := FSessionOf();
+  if (mSession = nil) or (AMembers = nil) or (FFileName = '') then
+  begin
+    Exit;
+  end;
+  try
+    for mAction in mSession.CodeActions(FFileName, TLspRange.Create(AMembers[0].Line, AMembers[0].Character,
+      AMembers[0].Line, AMembers[0].Character), cMemberActionsTimeoutMs) do
+    begin
+      if (mAction.Disabled = '') and TAtlasOutlineMemberPlan.ActionOf(mAction.Command, mAction.ArgumentsJson,
+        mFound) then
+      begin
+        Result := Result + [mFound];
+      end;
+    end;
+  except
+    on E: ELspClientError do
+      Say(TAtlasOutlineWindowTextId.OutlineRefactorFailed, [E.Message]);
+  end;
+  Result := TAtlasOutlineMemberPlan.Ordered(Result);
+end;
+
+procedure TOutlineState.Refactor(const AAction: TAtlasOutlineRefactorAction; const AMembers: TAtlasOutlineMembers);
+var
+  mCommand, mArguments: string;
+  mNames: TArray<string>;
+begin
+  mCommand := AAction.Command;
+  mArguments := AAction.ArgumentsJson;
+  if AAction.Refactoring = TAtlasOutlineRefactoring.SafeDelete then
+  begin
+    mArguments := TAtlasOutlineMemberPlan.SafeDeleteArguments(mArguments, AMembers);
+  end;
+  mNames := TAtlasOutlineMemberPlan.Names(AMembers);
+  TAtlasGuard.Run(TAtlasFeature.Outline,
+    procedure
+    begin
+      FServices.RunRefactoring(mCommand, mArguments, mNames);
+    end);
+end;
+
+procedure TOutlineState.Reorder(const AReorder: TAtlasOutlineReorder);
+var
+  mFrame: TAtlasOutlineFrame;
+  mNodes: TAtlasOutlineNodes;
+  mArguments: string;
+  mNames: TArray<string>;
+begin
+  mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
+  if (mFrame = nil) or (FFileName = '') or (AReorder.Source > High(mFrame.Nodes)) or
+    (AReorder.Target > High(mFrame.Nodes)) then
+  begin
+    Exit;
+  end;
+  mNodes := mFrame.Nodes;
+  mArguments := TAtlasOutlineReorderPlan.Arguments(TLspSession.PathToUri(FFileName), mNodes, AReorder);
+  mNames := TArray<string>.Create(mNodes[AReorder.Source].Name);
+  TAtlasGuard.Run(TAtlasFeature.Outline,
+    procedure
+    begin
+      FServices.RunRefactoring(TAtlasOutlineReorderPlan.cCommand, mArguments, mNames);
+    end);
+end;
+
+procedure TOutlineState.WireInherited(AFrame: TAtlasOutlineFrame);
+begin
+  AFrame.ShowInherited := TAtlasEditorSettings.Current.OutlineInherited;
+  AFrame.OnInheritedChanged :=
+    procedure(AValue: Boolean)
+    var
+      Next: TAtlasPluginSettings;
+    begin
+      Next := TAtlasEditorSettings.Stored;
+      Next.OutlineInherited := AValue;
+      TAtlasEditorSettings.Update(Next);
+      FetchInherited(True);
+    end;
+  AFrame.OnOpenLocation :=
+    procedure(AUri: string; ALine, ACharacter: Integer)
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Outline,
+        procedure
+        begin
+          TAtlasIdeNavigation.GoToLocation(TLspSession.UriToPath(AUri), ALine, ACharacter);
+        end);
+    end;
+  if CanEdit then
+  begin
+    AFrame.OnOverride :=
+      procedure(AExtra: TAtlasOutlineExtraRow)
+      begin
+        TAtlasGuard.Run(TAtlasFeature.Outline,
+          procedure
+          begin
+            OverrideMember(AExtra);
+          end);
+      end;
+  end;
 end;
 
 procedure TOutlineState.Open(ANode: Integer; AImplementation: Boolean);
@@ -371,6 +580,194 @@ begin
     mTarget := mFrame.Nodes[ANode].Body;
   end;
   TAtlasIdeNavigation.GoToLocation(FFileName, mFrame.Nodes[mTarget].NameLine, mFrame.Nodes[mTarget].NameCharacter);
+end;
+
+type
+  /// <summary>Übernimmt die Antwort eines Serverbefehls in den Zustand, der dann gilt.</summary>
+  TOutlineAnswerTake = reference to procedure(AState: TOutlineState; const AText: string);
+
+/// <summary>Antwort im Hauptthread an den Zustand, der dann gilt; nach Uninstall verfällt sie.</summary>
+procedure DeliverAnswer(const AText: string; const ATake: TOutlineAnswerTake);
+begin
+  if TAtlasIdeOutline.State <> nil then
+  begin
+    ATake(TOutlineState(TAtlasIdeOutline.State), AText);
+  end;
+end;
+
+/// <summary>Rückruf für eine Antwort (eigene Routine: fängt nur ATake ein, nicht den Zustand).</summary>
+function Answer(const ATake: TOutlineAnswerTake): TProc<string>;
+begin
+  Result :=
+    procedure(AText: string)
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Outline,
+        procedure
+        begin
+          DeliverAnswer(AText, ATake);
+        end);
+    end;
+end;
+
+/// <summary>Übernahme der Aufrufe zu AFileName im Stand AStamp.</summary>
+function CallsTake(const AFileName: string; AStamp: Cardinal): TOutlineAnswerTake;
+begin
+  Result :=
+    procedure(AState: TOutlineState; const AText: string)
+    begin
+      AState.TakeCalls(AFileName, AStamp, AText);
+    end;
+end;
+
+/// <summary>Übernahme der geerbten Mitglieder des Typs ATypeName in AFileName.</summary>
+function InheritedTake(const AFileName, ATypeName: string): TOutlineAnswerTake;
+begin
+  Result :=
+    procedure(AState: TOutlineState; const AText: string)
+    begin
+      AState.TakeInherited(AFileName, ATypeName, AText);
+    end;
+end;
+
+/// <summary>Argumente [uri] bzw. [uri, AExtra] als JSON-Text.</summary>
+function CommandArguments(const AFileName, AExtra: string): string;
+var
+  mArguments: TJSONArray;
+begin
+  mArguments := TJSONArray.Create;
+  try
+    mArguments.Add(TLspSession.PathToUri(AFileName));
+    if AExtra <> '' then
+    begin
+      mArguments.Add(AExtra);
+    end;
+    Result := mArguments.ToJSON;
+  finally
+    mArguments.Free;
+  end;
+end;
+
+procedure TOutlineState.FetchCalls;
+var
+  mFrame: TAtlasOutlineFrame;
+begin
+  mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
+  if (mFrame = nil) or (mFrame.Sort <> TAtlasOutlineSort.Calls) or (FFileName = '') or
+    not Assigned(FServices.RunCommand) then
+  begin
+    Exit;
+  end;
+  FServices.RunCommand(cUnitCallsCommand, CommandArguments(FFileName, ''), cUnitCallsTimeoutMs,
+    Answer(CallsTake(FFileName, FStamp)));
+end;
+
+procedure TOutlineState.FetchInherited(AForce: Boolean);
+var
+  mFrame: TAtlasOutlineFrame;
+  mNames: TArray<string>;
+  mType: Integer;
+  mKey, mName: string;
+begin
+  mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
+  if (mFrame = nil) or not mFrame.ShowInherited or (FFileName = '') or not Assigned(FServices.RunCommand) then
+  begin
+    Exit;
+  end;
+  mNames := nil;
+  for mType in TAtlasOutlineInheritedPlan.TypesOf(mFrame.Nodes) do
+  begin
+    mNames := mNames + [TTextNames.WithoutGenerics(mFrame.Nodes[mType].Name)];
+  end;
+  mKey := FFileName + '|' + string.Join(',', mNames);
+  if not AForce and SameText(mKey, FInheritedKey) then
+  begin
+    Exit;
+  end;
+  if not SameText(Copy(FInheritedKey, 1, Length(FFileName) + 1), FFileName + '|') then
+  begin
+    FInherited := nil;
+  end;
+  FInheritedKey := mKey;
+  for mName in mNames do
+  begin
+    FServices.RunCommand(cInheritedCommand, CommandArguments(FFileName, mName), cInheritedTimeoutMs,
+      Answer(InheritedTake(FFileName, mName)));
+  end;
+end;
+
+procedure TOutlineState.TakeInherited(const AFileName, ATypeName, AText: string);
+var
+  mFrame: TAtlasOutlineFrame;
+  mItem: TAtlasOutlineInherited;
+  mIndex: Integer;
+begin
+  mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
+  if (mFrame = nil) or (AText = '') or not SameText(AFileName, FFileName) or
+    not TAtlasOutlineInheritedPlan.FromJson(ATypeName, AText, mItem) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(FInherited) do
+  begin
+    if SameText(FInherited[mIndex].TypeName, ATypeName) then
+    begin
+      FInherited[mIndex] := mItem;
+      mFrame.SetInherited(FInherited);
+      Exit;
+    end;
+  end;
+  FInherited := FInherited + [mItem];
+  mFrame.SetInherited(FInherited);
+end;
+
+procedure TOutlineState.OverrideMember(const AExtra: TAtlasOutlineExtraRow);
+var
+  mFrame: TAtlasOutlineFrame;
+  mEdit: TLspWorkspaceEdit;
+  mLine: Integer;
+  mOutcome: TAtlasWorkspaceEditResult;
+  mRequest: TAtlasOutlineBodyRequest;
+begin
+  mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
+  if (mFrame = nil) or (FFileName = '') or not CanEdit or not TAtlasOutlineInheritedPlan.OverrideEdit(mFrame.Nodes,
+    AExtra, FFileName, FServices.CodeEdits.CurrentText(FFileName), mEdit, mLine) then
+  begin
+    Exit;
+  end;
+  mOutcome := FServices.CodeEdits.Apply(mEdit,
+    TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits),
+    TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineOverride));
+  if mOutcome.Error <> '' then
+  begin
+    Say(TAtlasOutlineWindowTextId.OutlineOverrideFailed, [mOutcome.Error]);
+    Exit;
+  end;
+  // Den Rumpf legt die Code-Aktion „Methodenrümpfe erzeugen“ für die Zeile der neuen Deklaration an.
+  mRequest := Default(TAtlasOutlineBodyRequest);
+  mRequest.Nodes := [AExtra.TypeNode];
+  mRequest.TypeNode := -1;
+  mRequest.StartLine := mLine;
+  mRequest.EndLine := mLine + 1;
+  CreateBodies(mRequest);
+  FetchInherited(True);
+end;
+
+procedure TOutlineState.TakeCalls(const AFileName: string; AStamp: Cardinal; const AText: string);
+var
+  mFrame: TAtlasOutlineFrame;
+  mValue: TJSONValue;
+begin
+  mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
+  if (mFrame = nil) or (AText = '') or not SameText(AFileName, FFileName) or (AStamp <> FStamp) then
+  begin
+    Exit;
+  end;
+  mValue := TJSONObject.ParseJSONValue(AText);
+  try
+    mFrame.SetCalls(TAtlasOutlineCallPlan.FromJson(mValue));
+  finally
+    mValue.Free;
+  end;
 end;
 
 procedure TOutlineState.Reset;
@@ -411,7 +808,11 @@ begin
       TAtlasOutlineStatus.NoServer:
         mFrame.SetMessage(TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineNoServer));
       TAtlasOutlineStatus.Ready:
-        mFrame.SetNodes(mSnapshot.Nodes);
+        begin
+          mFrame.SetNodes(mSnapshot.Nodes);
+          FetchCalls;
+          FetchInherited(False);
+        end;
     else
       // Übrige Werte bewusst ohne Wirkung.
     end;
@@ -476,9 +877,12 @@ begin
   begin
     Exit;
   end;
-  mFrame.Alphabetical := TAtlasEditorSettings.Current.OutlineAlphabetical;
+  mFrame.Sort := SortOf(TAtlasEditorSettings.Current.OutlineSort);
+  TOutlineState(FState).FetchCalls;
   mFrame.FollowCursor := TAtlasEditorSettings.Current.OutlineFollowCursor;
   mFrame.ShowConditions := TAtlasEditorSettings.Current.OutlineConditions;
+  mFrame.ShowInherited := TAtlasEditorSettings.Current.OutlineInherited;
+  TOutlineState(FState).FetchInherited(False);
 end;
 
 class procedure TAtlasIdeOutline.ThemeChanged;

@@ -433,12 +433,18 @@ type
     DataFlowExcludeTests: Boolean;
     /// <summary>Fenster „Gliederung“ (#537, outline.enabled).</summary>
     Outline: Boolean;
-    /// <summary>Gliederung alphabetisch sortieren (#537, outline.alphabetical).</summary>
-    OutlineAlphabetical: Boolean;
+    /// <summary>Ordnung der Gliederung (#2580, outline.sort): 'source', 'alphabetical' oder 'calls'; ersetzt
+    /// outline.alphabetical (#537).</summary>
+    OutlineSort: string;
     /// <summary>Eintrag am Cursor hervorheben (#537, outline.followCursor).</summary>
     OutlineFollowCursor: Boolean;
     /// <summary>Bedingung des aktiven {$IFDEF}-Zweigs hinter dem Eintrag (#845, outline.conditions).</summary>
     OutlineConditions: Boolean;
+    /// <summary>Geerbte Mitglieder je Vorfahr unter den Typen (#2581, outline.inherited).</summary>
+    OutlineInherited: Boolean;
+    /// <summary>Mitglieder in der Gliederung durch Ziehen und Strg+Alt+↑/↓ umordnen (#2373, outline.dragMembers).
+    /// </summary>
+    OutlineDragMembers: Boolean;
     /// <summary>Modul-Schalter search.enabled (#1454): Suche (Atlas-Suche, Unitsuche, Abfragen); aus = die wirksamen
     /// Werte aller Einstellungen des Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -965,6 +971,7 @@ implementation
 uses
   System.Math,
   System.SysUtils,
+  System.StrUtils,
   Atlas.Plugin.Settings.OverviewKinds,
   Atlas.Plugin.Settings.StatusBarItems,
   Atlas.Plugin.Settings.ToolbarItems;
@@ -1310,9 +1317,11 @@ begin
   Result.DataFlowMaxDepth := cDefaultDataFlowDepth;
   Result.DataFlowExcludeTests := False;
   Result.Outline := True;
-  Result.OutlineAlphabetical := False;
+  Result.OutlineSort := 'source';
   Result.OutlineFollowCursor := True;
   Result.OutlineConditions := True;
+  Result.OutlineInherited := False;
+  Result.OutlineDragMembers := True;
   Result.SearchEnabled := True;
 end;
 
@@ -1322,6 +1331,10 @@ begin
   ImpactDepth := EnsureRange(ImpactDepth, cMinImpactDepth, cMaxImpactDepth);
   DataFlowMaxDepth := EnsureRange(DataFlowMaxDepth, cMinDataFlowDepth, cMaxDataFlowDepth);
   SearchHistory := EnsureRange(SearchHistory, 0, cMaxSearchHistory);
+  if not MatchText(OutlineSort, ['source', 'alphabetical', 'calls']) then
+  begin
+    OutlineSort := 'source';
+  end;
   SearchKeptResults := EnsureRange(SearchKeptResults, 0, cMaxSearchKeptResults);
 end;
 
@@ -1358,9 +1371,23 @@ begin
   AIo.Number('DataFlowMaxDepth', DataFlowMaxDepth);
   AIo.Flag('DataFlowExcludeTests', DataFlowExcludeTests);
   AIo.Flag('Outline', Outline);
-  AIo.Flag('OutlineAlphabetical', OutlineAlphabetical);
+  // Vor outline.sort: outline.alphabetical (#537) übernehmen, an = alphabetisch, aus = Quelltext.
+  if not AIo.Writing and (AIo.Store.ReadString('OutlineSort', '') = '') then
+  begin
+    OutlineSort := 'source';
+    if AIo.Store.ReadInteger('OutlineAlphabetical', 0) <> 0 then
+    begin
+      OutlineSort := 'alphabetical';
+    end;
+  end
+  else
+  begin
+    AIo.Text('OutlineSort', OutlineSort);
+  end;
   AIo.Flag('OutlineFollowCursor', OutlineFollowCursor);
   AIo.Flag('OutlineConditions', OutlineConditions);
+  AIo.Flag('OutlineInherited', OutlineInherited);
+  AIo.Flag('OutlineDragMembers', OutlineDragMembers);
   AIo.Flag('SearchEnabled', SearchEnabled);
 end;
 

@@ -77,6 +77,8 @@ type
     [Test]
     procedure ImportMigratesProblemsLive;
     [Test]
+    procedure ImportMigratesOutlineAlphabetical;
+    [Test]
     procedure ImportRejectsInvalidValuesAndPlaceholders;
     [Test]
     procedure ImportExpandsPathMacros;
@@ -763,6 +765,20 @@ begin
   mPreview := TAtlasSettingsTransfer.Preview(FCatalog, State(TAtlasPluginSettings.Defaults, ''), mSource,
     TAtlasImportOptions.Create(imMerge, nil, Macros()));
   Assert.AreEqual('"live"', ItemOf(mPreview, 'problems.update').NewJson);
+end;
+
+procedure TAtlasSettingsTransferTests.ImportMigratesOutlineAlphabetical;
+var
+  mPreview: TAtlasImportPreview;
+  mAfter: TAtlasSettingsState;
+begin
+  // outline.alphabetical (#537, Wahrheitswert) wird zur Auswahl outline.sort (#2580): an = alphabetical.
+  mPreview := TAtlasSettingsTransfer.Preview(FCatalog, State(TAtlasPluginSettings.Defaults, ''),
+    FileOf('"outline.alphabetical": true'), TAtlasImportOptions.Create(imMerge, nil, Macros()));
+  Assert.IsTrue(ItemOf(mPreview, 'outline.sort').Migrated);
+  Assert.AreEqual('"alphabetical"', ItemOf(mPreview, 'outline.sort').NewJson);
+  mAfter := TAtlasSettingsTransfer.Apply(FCatalog, State(TAtlasPluginSettings.Defaults, ''), mPreview);
+  Assert.AreEqual('alphabetical', mAfter.Plugin.OutlineSort);
 end;
 
 procedure TAtlasSettingsTransferTests.ImportRejectsInvalidValuesAndPlaceholders;

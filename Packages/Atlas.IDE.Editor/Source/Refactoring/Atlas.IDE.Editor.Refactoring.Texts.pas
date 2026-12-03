@@ -44,7 +44,8 @@ type
     OutToResultDone, OutToResultWarning, ExtractClassTitle, ExtractClassFailed, ExtractClassNothing,
     ExtractClassPreviewHint, ExtractClassDone, ChangeTypeTitle, ChangeTypePrompt, ChangeTypeFailed, ChangeTypeNothing,
     ChangeTypeSame, ChangeTypeChooseHint, ChangeTypeCheckHeader, ChangeTypeIssue, ChangeTypeApply, ChangeTypeDone,
-    ChangeTypeWarning, ChangeTypeCandidate);
+    ChangeTypeWarning, ChangeTypeCandidate, ReorderTitle, ReorderVisibilityHint,
+    ReorderApply, ReorderFailed);
 
   TAtlasRefactoringStrings = class
   public
@@ -242,7 +243,11 @@ const
      'Ändern',
      'Typ geändert: %d Änderungen in %d Dateien',
      'Hinweis: %s',
-     '%s   (%s:%d)'),
+     '%s   (%s:%d)',
+     '„%s“ umordnen',
+     'Die Sichtbarkeit von „%s“ wechselt von %s zu %s; das ändert die Schnittstelle der Klasse.',
+     'Umordnen',
+     'Mitglied umordnen fehlgeschlagen: %s'),
     ( 'The method is bound to %s; the event type does not come from the project. Parameters can only be renamed.',
      'Change signature: nothing to change.',
      'Change signature',
@@ -423,7 +428,11 @@ const
      'Change',
      'Type changed: %d changes in %d files',
      'Note: %s',
-     '%s   (%s:%d)'));
+     '%s   (%s:%d)',
+     'Reorder “%s”',
+     'The visibility of “%s” changes from %s to %s; this changes the interface of the class.',
+     'Reorder',
+     'Reordering the member failed: %s'));
 
 { TAtlasRefactoringStrings }
 

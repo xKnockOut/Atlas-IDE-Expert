@@ -17,7 +17,8 @@
 // dazu; ein angehaktes Feld hakt die Methoden und Properties an, die nur
 // Gewähltes benutzen (Vorauswahl wie beim Server).
 // Die Prüfung liefert die Art des Fehlers, den Text wählt die Oberfläche in
-// ihrer Sprache.
+// ihrer Sprache. Eine Vorauswahl (Mehrfachauswahl der Gliederung, #2578)
+// hakt genau die genannten Mitglieder an.
 
 interface
 
@@ -58,6 +59,9 @@ type
     /// <inheritdoc/>
     procedure CheckAll(AChecked: Boolean);
     function CheckedCount: Integer;
+    /// <summary>Hakt genau die wählbaren Mitglieder mit einem der Namen ANames an (Groß-/Kleinschreibung egal);
+    /// ohne Namen bleibt die Auswahl des Servers.</summary>
+    procedure Preselect(const ANames: TArray<string>);
     /// <summary>Methode nur abstrakt nach oben bzw. ganz verschieben; ohne Wirkung, wenn sie nicht abstrakt sein
     /// darf.</summary>
     procedure SetAbstract(AIndex: Integer; AAbstract: Boolean);
@@ -92,6 +96,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  System.StrUtils,
   Atlas.Text.Names,
   Atlas.Text.Json;
 
@@ -400,6 +405,20 @@ begin
   for mIndex := 0 to High(FMembers) do
   begin
     SetChecked(mIndex, AChecked);
+  end;
+end;
+
+procedure TAtlasClassExtractionModel.Preselect(const ANames: TArray<string>);
+var
+  mIndex: Integer;
+begin
+  if ANames = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(FMembers) do
+  begin
+    SetChecked(mIndex, IndexText(FMembers[mIndex].Name, ANames) >= 0);
   end;
 end;
 

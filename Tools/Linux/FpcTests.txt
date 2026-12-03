@@ -166,6 +166,8 @@ Atlas.Common.Pascal.MemberTransfer.Tests
 Atlas.Common.Semantics.MethodMatching.Tests
 Atlas.Common.Pascal.MethodText.Tests
 Editing.MethodOrder.Tests
+Editing.ReorderMember.Tests
+Editing.ReorderMember.Protocol.Tests
 Editing.MethodWithoutSelf.Lookup.Tests
 Editing.MethodWithoutSelf.Analysis.Tests
 Editing.MethodWithoutSelf.Tests
@@ -182,6 +184,7 @@ Atlas.Common.Pascal.ResourceStrings.Tests
 Atlas.Common.Pascal.RoutineLocals.Tests
 Editing.RoutineParts.Tests
 Editing.SafeDelete.Tests
+Editing.SafeDelete.Protocol.Tests
 Editing.SmartIndent.Tests
 Editing.SmartPaste.Tests
 Atlas.Common.Dfm.SqlText.Tests
@@ -695,6 +698,10 @@ Atlas.IDE.Base.Outline.Hosting.CrumbPlan.Tests
 Atlas.Plugin.Outline.Breadcrumbs.Tests
 Atlas.Plugin.Outline.Model.Tests
 Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests
+Atlas.IDE.Editor.Outline.Hosting.CallPlan.Tests
+Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.Tests
+Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests
+Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests
 Atlas.IDE.Editor.Structure.StickyPlan.Tests
 Atlas.IDE.Editor.Folds.Blocks.Tests
 Atlas.Plugin.Problems.Plan.Tests
