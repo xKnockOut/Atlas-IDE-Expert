@@ -94,6 +94,7 @@ uses
   System.Diagnostics,
   System.Generics.Collections,
   Atlas.Plugin.Completion.SnippetFormat,
+  Atlas.Text.FormatSpecifiers,
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -313,6 +314,11 @@ begin
   // Postfix-Vorlagen (#188): Der Server filtert über "Ausdruck.Kürzel"; getippt ist hier nur das Wort hinter
   // dem Punkt, also gilt der Teil nach dem letzten Punkt.
   AResult.Postfix := AData.GetValue<string>('action', '') = 'postfix';
+  // Platzhalter im Formatstring (#2579): Beispielausgabe nach den Formateinstellungen des Systems.
+  if AData.GetValue<string>('action', '') = 'format' then
+  begin
+    AResult.Signature := TFormatSpecifierSites.SampleDetail(AResult.Signature, AResult.Name);
+  end;
   if AResult.Postfix then
   begin
     AResult.FilterText := AItem.GetValue<string>('filterText', AResult.Name);
