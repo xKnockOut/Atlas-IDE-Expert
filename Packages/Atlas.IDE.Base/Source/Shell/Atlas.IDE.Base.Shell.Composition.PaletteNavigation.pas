@@ -30,6 +30,7 @@ uses
   Atlas.IDE.Base.Commands.Hosting.QuickOpen,
   Atlas.IDE.Base.Platform.NavHistory,
   Atlas.IDE.Base.Peek.Hosting.Commands,
+  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
   Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
   Atlas.IDE.Base.Outline.Hosting.SectionEdit,
   Atlas.IDE.Base.Platform.Undo.Changes,
@@ -107,7 +108,7 @@ begin
     end;
 end;
 
-/// <summary>Navigationsverlauf über Dateien (#504) und Einblenden (#505).</summary>
+/// <summary>Navigationsverlauf über Dateien (#504), Einblenden (#505) und Gegenstück (#2564).</summary>
 procedure AddHistoryCommands(APalette: TAtlasIdePalette);
 begin
   AddCommand(APalette, 'Atlas.NavBack', TAtlasTextId.NavBackCommand,
@@ -122,6 +123,9 @@ begin
     Guarded(TAtlasFeature.Peek, TAtlasIdePeek.PeekDefinition), PeekVisible);
   AddCommand(APalette, 'Atlas.PeekReferences', TAtlasTextId.PeekReferencesCommand,
     Guarded(TAtlasFeature.Peek, TAtlasIdePeek.PeekReferences), PeekVisible);
+  // Gegenstück neben dem Editor (#2564).
+  AddCommand(APalette, 'Atlas.CounterpartView', TAtlasTextId.CounterpartViewCommand,
+    Guarded(TAtlasFeature.Peek, TAtlasIdeCounterpart.Toggle), PeekVisible);
 end;
 
 /// <summary>Protokoll öffnen aus der Palette: nur das Diagnoseprotokoll.</summary>

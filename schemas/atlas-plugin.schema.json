@@ -7286,6 +7286,45 @@
       "x-parent": "peek.enabled",
       "x-issue": "#505"
     },
+    "CounterpartViewKey": {
+      "description": "Tastenkürzel „Gegenstück neben dem Editor“ (0 = keins; der Befehl bleibt in Befehlspalette und Ansicht › Atlas). Schaltet für das vorderste Editorfenster eine Leiste ein bzw. aus, die zur Methode am Cursor ihr Gegenstück zeigt: in der Deklaration den Rumpf, im Rumpf die Deklaration samt XMLDoc.",
+      "type": "integer",
+      "default": 0,
+      "x-key": "keys.counterpartView",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-parent": "peek.enabled",
+      "x-issue": "#2564"
+    },
+    "CounterpartPosition": {
+      "description": "Gegenstück neben dem Editor: right (rechts neben dem Editor) oder bottom (darunter, für schmale Bildschirme).",
+      "type": "string",
+      "enum": [
+        "right",
+        "bottom"
+      ],
+      "default": "right",
+      "x-key": "editor.counterpartView.position",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-parent": "peek.enabled",
+      "x-control": "Auswahl",
+      "x-issue": "#2564"
+    },
+    "CounterpartWidth": {
+      "description": "Breite (rechts) bzw. Höhe (unten) des Gegenstücks in Prozent des Editors (20 bis 70).",
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 70,
+      "default": 40,
+      "x-key": "editor.counterpartView.width",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-parent": "peek.enabled",
+      "x-control": "Zahl",
+      "x-issue": "#2564"
+    },
     "Outline": {
       "description": "Andockbares Fenster „Gliederung“: Typen mit Feldern, Methoden und Eigenschaften sowie globale Routinen, Konstanten und Variablen der aktiven Unit, mit Suche, Filter nach Sichtbarkeit und Art und Markierung nicht implementierter Methoden.",
       "type": "boolean",

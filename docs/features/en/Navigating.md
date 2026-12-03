@@ -8,6 +8,7 @@ Back to the [README](../../../README.md)
 - Switch between declaration and implementation (Ctrl+Shift+↑/↓)
 - **Jump to the counterpart** (begin ⇄ end, try → finally → end, `{$IFDEF}` → `{$ENDIF}`)
 - **Peek definition** (Alt+F12) below the line without switching files
+- **Counterpart beside the editor** (#2564): a bar to the right of the editor (or below it, `editor.counterpartView.position`, width or height in percent with `editor.counterpartView.width`) shows the counterpart of the method at the cursor: the body when the cursor is in the declaration, the declaration with its XMLDoc and attributes when it is in the body. When the cursor moves to another method, the bar follows after a short pause; typing does not close it. Overloads are matched correctly, methods without a body (abstract, interface, external) and routines that exist only in the implementation section show a hint, and outside a method the last content stays greyed out. It looks like Peek definition (line numbers, syntax colours, editor font and zoom), the mouse wheel scrolls and a double-click jumps there. Switch it on and off per editor window from the command palette, View › Atlas or a key of your own (`keys.counterpartView`); the pairing comes from the outline, so moving the cursor never asks the server. Read only.
 - **Navigation history** across files; the mouse back and forward buttons step through it like Alt+←/Alt+→ in the code editor and the form designer, and over the issue preview through its own history (`navigation.mouseButtons`)
 
 ## Bars above and below the editor

@@ -2507,8 +2507,13 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Peek.Hosting.Model.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Peek\Atlas.IDE.Base.Peek.Hosting.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Peek.Hosting.Plan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Peek\Atlas.IDE.Base.Peek.Hosting.Painter.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Peek\Atlas.IDE.Base.Peek.Hosting.View.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Peek.Hosting.View.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Peek\Atlas.IDE.Base.Peek.Hosting.Counterpart.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Peek.Hosting.Counterpart.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Peek\Atlas.IDE.Base.Peek.Hosting.CounterpartBar.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Peek.Hosting.CounterpartBar.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Outline.Contract.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Model.pas"/>

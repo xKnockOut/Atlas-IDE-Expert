@@ -131,6 +131,7 @@ type
     procedure ShowNotifications;
     procedure FocusBreadcrumbs;
     procedure AppendSectionLine;
+    procedure ToggleCounterpart;
     function Current: IAtlasLineChanges;
     function Enabled: Boolean;
     procedure GoToChange(AForward: Boolean);
@@ -428,6 +429,11 @@ begin
   Calls := Calls + 'section;';
 end;
 
+procedure TFakeWindows.ToggleCounterpart;
+begin
+  Calls := Calls + 'counterpart;';
+end;
+
 function TFakeWindows.Current: IAtlasLineChanges;
 begin
   Result := Self;
@@ -700,6 +706,7 @@ begin
   TAtlasNavigationWindows.ShowNotifications;
   TAtlasNavigationWindows.FocusBreadcrumbs;
   TAtlasNavigationWindows.AppendSectionLine;
+  TAtlasNavigationWindows.ToggleCounterpart;
   TAtlasEditorLineChanges.GoToChange(True);
   Assert.IsFalse(TAtlasEditorLineChanges.Enabled);
   mLines := 5;
@@ -727,11 +734,13 @@ begin
   TAtlasNavigationWindows.ShowNotifications;
   TAtlasNavigationWindows.FocusBreadcrumbs;
   TAtlasNavigationWindows.AppendSectionLine;
+  TAtlasNavigationWindows.ToggleCounterpart;
   TAtlasEditorLineChanges.GoToChange(False);
   Assert.IsTrue(TAtlasEditorLineChanges.Enabled);
   Assert.IsTrue(TAtlasEditorLineChanges.Snapshot('a.pas', mChanges, mLines));
   Assert.AreEqual(5, mLines);
-  Assert.AreEqual('quick;definition;references;notifications;breadcrumbs;section;change False;snapshot a.pas;',
+  Assert.AreEqual('quick;definition;references;notifications;breadcrumbs;section;counterpart;change False;' +
+    'snapshot a.pas;',
     mFake.Calls);
 end;
 

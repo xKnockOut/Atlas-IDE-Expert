@@ -83,6 +83,7 @@ type
     procedure ShowNotifications;
     procedure FocusBreadcrumbs;
     procedure AppendSectionLine;
+    procedure ToggleCounterpart;
   end;
 
   TAtlasIdeEditorMenuState = class(TInterfacedObject, IAtlasEditorMenuState)
@@ -120,6 +121,7 @@ uses
   Atlas.IDE.Base.Core.DebugSource,
   Atlas.IDE.Base.Commands.Hosting.QuickOpen,
   Atlas.IDE.Base.Peek.Hosting.Commands,
+  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
   Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
   Atlas.IDE.Base.Outline.Hosting.SectionEdit,
   Atlas.IDE.Base.Platform.Notifications.Service,
@@ -384,6 +386,11 @@ end;
 procedure TAtlasIdeNavigationWindows.AppendSectionLine;
 begin
   TAtlasIdeSectionEdit.AppendAtCursor;
+end;
+
+procedure TAtlasIdeNavigationWindows.ToggleCounterpart;
+begin
+  TAtlasIdeCounterpart.Toggle;
 end;
 
 { TAtlasIdeLineChangesLookup }

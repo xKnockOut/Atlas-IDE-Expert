@@ -92,6 +92,9 @@ begin
       TAtlasNavigationWindows.PeekDefinition);
     AKeys.AddKey(TAtlasFeature.Peek, ASettings.PeekReferencesKey, Text(TAtlasTextId.PeekReferencesCommand),
       TAtlasNavigationWindows.PeekReferences);
+    // Gegenstück neben dem Editor (#2564): ohne Vorgabe, 0 = keine Taste.
+    AKeys.AddKey(TAtlasFeature.Peek, ASettings.CounterpartViewKey, Text(TAtlasTextId.CounterpartViewCommand),
+      TAtlasNavigationWindows.ToggleCounterpart);
   end;
 end;
 

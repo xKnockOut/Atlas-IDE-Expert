@@ -32,6 +32,7 @@ uses
   Atlas.IDE.Base.Platform.Status.ServerWindow,
   Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
+  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
   Atlas.IDE.Base.Platform.StatusBar.Service,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Tools;
@@ -95,6 +96,7 @@ begin
   PartsThemeChanged;
   TAtlasIdeProblems.ThemeChanged;
   TAtlasIdeBreadcrumbs.ThemeChanged;
+  TAtlasIdeCounterpart.ThemeChanged;
   TAtlasIdeStatusBar.ThemeChanged;
   // Dialoge und Steuerelemente auf TAtlasDialog/TAtlasUiTheme (#2061), auch die der Module.
   TAtlasUiTheme.Changed;
@@ -108,6 +110,7 @@ begin
   TAtlasIdeResultsWindow.ApplySettings;
   TAtlasIdeServerWindow.ApplySettings;
   TAtlasIdeBreadcrumbs.ApplySettings;
+  TAtlasIdeCounterpart.ApplySettings;
   // editor.statusBar* (#1155); das Atlas-Feld zieht um oder zurück (RequestRefresh am Ende).
   TAtlasIdeStatusBar.ApplySettings;
   // editor.gitGutter, editor.gitBlame (#507): übernimmt das Modul Versionsverwaltung (#1905).

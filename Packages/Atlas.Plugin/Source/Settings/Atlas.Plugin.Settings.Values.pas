@@ -123,6 +123,8 @@ type
     cMaxMinimapScale = Atlas.Plugin.Settings.Values.Editor.cMaxMinimapScale;
     cMinMinimapColumn = Atlas.Plugin.Settings.Values.Editor.cMinMinimapColumn;
     cMaxMinimapColumn = Atlas.Plugin.Settings.Values.Editor.cMaxMinimapColumn;
+    cMinCounterpartWidth = Atlas.Plugin.Settings.Values.Editor.cMinCounterpartWidth;
+    cMaxCounterpartWidth = Atlas.Plugin.Settings.Values.Editor.cMaxCounterpartWidth;
     cMinBlockEndLines = Atlas.Plugin.Settings.Values.Editor.cMinBlockEndLines;
     cMaxBlockEndLines = Atlas.Plugin.Settings.Values.Editor.cMaxBlockEndLines;
     cMinInlineValuesPerLine = Atlas.Plugin.Settings.Values.Debug.cMinInlineValuesPerLine;
@@ -875,6 +877,8 @@ type
       write FEditorNavigation.DataFlowExcludeTests;
     property PeekDefinitionKey: Integer read FNavigationKeys.PeekDefinitionKey write FNavigationKeys.PeekDefinitionKey;
     property PeekReferencesKey: Integer read FNavigationKeys.PeekReferencesKey write FNavigationKeys.PeekReferencesKey;
+    property CounterpartViewKey: Integer read FNavigationKeys.CounterpartViewKey
+      write FNavigationKeys.CounterpartViewKey;
     property Outline: Boolean read FEditorNavigation.Outline write FEditorNavigation.Outline;
     property OutlineSort: string read FEditorNavigation.OutlineSort write FEditorNavigation.OutlineSort;
     property OutlineFollowCursor: Boolean read FEditorNavigation.OutlineFollowCursor
@@ -1240,6 +1244,8 @@ type
       write FEditorView.MinimapHighlightMethod;
     property MinimapMarkers: Boolean read FEditorView.MinimapMarkers write FEditorView.MinimapMarkers;
     property MinimapClickJumps: Boolean read FEditorView.MinimapClickJumps write FEditorView.MinimapClickJumps;
+    property CounterpartPosition: string read FEditorView.CounterpartPosition write FEditorView.CounterpartPosition;
+    property CounterpartWidth: Integer read FEditorView.CounterpartWidth write FEditorView.CounterpartWidth;
     property MinimapNoticeShown: Boolean read FEditorView.MinimapNoticeShown write FEditorView.MinimapNoticeShown;
     property BreadcrumbsKey: Integer read FNavigationKeys.BreadcrumbsKey write FNavigationKeys.BreadcrumbsKey;
     property SectionAppendKey: Integer read FNavigationKeys.SectionAppendKey write FNavigationKeys.SectionAppendKey;

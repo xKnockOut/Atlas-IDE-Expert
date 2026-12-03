@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Base.Shell.Composition.EditorBars;
 
-// Leisten und Fenster am Editor, die Base gehören: Navigationsverlauf (#504), Maustasten (#1889), Einblenden
-// (#505), gemeinsamer Stand der Gliederung, Brotkrumen (#590), Atlas-Statusleiste (#1155) und Schnell öffnen
-// (#503), als Teil „Commands“ der Feature-Tabelle in seiner Start- und Abbaureihenfolge. Editorbefehle,
+// Leisten und Fenster am Editor, die Base gehören: Navigationsverlauf (#504), Maustasten (#1889), Einblenden (#505) und
+// Gegenstück (#2564), gemeinsamer Stand der Gliederung, Brotkrumen (#590), Atlas-Statusleiste (#1155) und Schnell
+// öffnen (#503), als Teil „Commands“ der Feature-Tabelle in seiner Start- und Abbaureihenfolge. Editorbefehle,
 // Gliederungsfenster, Editorleiste, mitlaufender Kopf, Bearbeitungshilfen, Übersichtsleiste und Minimap melden die
 // Editor-Funktionen als Teil „EditorTools“ an (Composition.EditorTools, #2935).
 
@@ -25,6 +25,7 @@ uses
   Atlas.IDE.Base.Platform.MouseButtons,
   Atlas.IDE.Base.Core.MouseHistory,
   Atlas.IDE.Base.Peek.Hosting.Commands,
+  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
   Atlas.IDE.Base.Outline.Hosting.CrumbMenu,
@@ -173,6 +174,8 @@ begin
     end);
   // Definition und Referenzen einblenden (#505).
   TAtlasIdePeek.Install(PeekServices);
+  // Gegenstück neben dem Editor (#2564), Leisten auf Abruf je Editorfenster.
+  TAtlasIdeCounterpart.Install;
   // Gemeinsamer Stand der Gliederung für Gliederungsfenster (#537), Brotkrumenleiste (#590) und Minimap.
   TAtlasIdeOutlineCache.Install(ActiveSession);
   TAtlasIdeBreadcrumbs.Install(CrumbMenuHooks, CrumbCardHooks);
@@ -190,6 +193,7 @@ end;
 procedure StopCommands;
 begin
   TAtlasIdeQuickOpen.Uninstall;
+  TAtlasIdeCounterpart.Uninstall;
   TAtlasIdePeek.Uninstall;
   TAtlasIdeStatusBar.Uninstall;
   TAtlasIdeBreadcrumbs.Uninstall;

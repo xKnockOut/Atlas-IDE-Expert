@@ -160,6 +160,8 @@ type
     PasteAsCommand,
     // Ortsstapel (#2563): Tasten in der Übersicht.
     PlaceStackPushCommand, PlaceStackPopCommand,
+    // Gegenstück neben dem Editor (#2564): Befehl und Taste.
+    CounterpartViewCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
     MenuAtlas);
 
@@ -448,6 +450,7 @@ const
      'Einfügen als Delphi-Typen …',
      'Ortsstapel: Stelle merken',
      'Ortsstapel: zur gemerkten Stelle zurück',
+     'Gegenstück neben dem Editor',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
@@ -678,6 +681,7 @@ const
      'Paste as Delphi types…',
      'Place stack: save place',
      'Place stack: back to saved place',
+     'Counterpart beside the editor',
      'Atlas'));
 
 { TAtlasStrings }
