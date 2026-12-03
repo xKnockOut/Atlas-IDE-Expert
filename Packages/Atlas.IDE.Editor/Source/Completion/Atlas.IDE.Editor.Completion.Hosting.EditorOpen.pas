@@ -1,4 +1,4 @@
-unit Atlas.IDE.Editor.Completion.Hosting.EditorOpen;
+﻿unit Atlas.IDE.Editor.Completion.Hosting.EditorOpen;
 
 // Vervollständigung im Editor (#410), Stufe Öffnen: Wort vor dem Cursor als Präfix, Caret-Rechteck als Anker des
 // Popups, Einstellungen ins Popup, verzögertes automatisches Öffnen (ARG-046). Kette:
@@ -169,6 +169,9 @@ begin
   FPopup.DimInherited := TAtlasEditorSettings.Current.GroupInherited;
   // Marke „Zweig 0“ an Feldern varianter Records (#846).
   FPopup.ShowVariantBranch := TAtlasEditorSettings.Current.CompletionVariantBranch;
+  // Nach erwartetem Typ ordnen (#3233, #3248): Gruppe „Enthält“, Verlauf der Routine, unpassende Typen abblenden.
+  mOptions.ExpectedTypeGroups := TAtlasEditorSettings.Current.CompletionExpectedTypeGroups;
+  FPopup.DimUnfitTypes := TAtlasEditorSettings.Current.CompletionExpectedTypeGroups;
   // Einträge ohne Treffer zeigen (#497).
   mOptions.ListMode := TAtlasListModes.ModeOf(TAtlasEditorSettings.Current.CompletionListMode);
   mOptions.ListScope := TAtlasListModes.ScopeOf(TAtlasEditorSettings.Current.CompletionListScope);

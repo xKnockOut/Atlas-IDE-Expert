@@ -205,6 +205,9 @@ begin
   BindCheck('GroupInherited', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGroupInherited)));
   BindCheck('CompletionVariantBranch',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCompletionVariantBranch)));
+  // Nach erwartetem Typ ordnen (#3233, #3248).
+  BindCheck('CompletionExpectedTypeGroups',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCompletionExpectedTypeGroups)));
   // In der Reihenfolge von TAtlasListMode bzw. TAtlasListScope.
   FListMode := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsListMode),
     [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsListModeFilter),
