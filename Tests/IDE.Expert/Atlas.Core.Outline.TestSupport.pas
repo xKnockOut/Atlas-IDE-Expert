@@ -15,6 +15,8 @@ type
     class function NodesOf(const ACode: string): TAtlasOutlineNodes; static;
     /// <summary>Index des ersten Knotens namens AName, -1 ohne Treffer.</summary>
     class function Find(const ANodes: TAtlasOutlineNodes; const AName: string): Integer; static;
+    /// <summary>Wie Find, aber nur gezeigte Knoten (keine verborgenen Rümpfe), ohne Groß-/Kleinschreibung.</summary>
+    class function FindShown(const ANodes: TAtlasOutlineNodes; const AName: string): Integer; static;
     /// <summary>Index des Knotens namens AName, dessen Name in Zeile ALine steht, -1 ohne Treffer.</summary>
     class function NodeAt(const ANodes: TAtlasOutlineNodes; const AName: string; ALine: Integer): Integer; static;
     /// <summary>Namen der Knoten AItems, mit Komma getrennt.</summary>
@@ -24,6 +26,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.JSON,
   Atlas.Common.Pascal.SyntaxTree,
@@ -57,6 +60,20 @@ begin
   for mIndex := 0 to High(ANodes) do
   begin
     if ANodes[mIndex].Name = AName then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+class function TOutlineTest.FindShown(const ANodes: TAtlasOutlineNodes; const AName: string): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(ANodes) do
+  begin
+    if SameText(ANodes[mIndex].Name, AName) and not ANodes[mIndex].Hidden then
     begin
       Exit(mIndex);
     end;

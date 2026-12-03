@@ -183,6 +183,7 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.Freshness.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ControlFlow.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.FlowSignatures.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.InheritedMembers.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Recursion.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ExitPoints.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.KnownRaises.Tests.pas"/>
@@ -203,6 +204,8 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ClassBodies.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.BodySpacing.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.MethodOrder.Protocol.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.ReorderMember.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.ReorderMember.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.SuggestConst.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.VarBlock.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.OrdinalConstants.Tests.pas"/>
@@ -1422,6 +1425,14 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.CallPlan.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.CallPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Problems.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas"/>
@@ -2436,6 +2447,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Outline.Model.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Outline.TestSupport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Frame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.DragGesture.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Atlas.IDE.Analysis.Architecture.Model.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Atlas.IDE.Analysis.Architecture.Providers.Protocol.pas"/>
@@ -3315,6 +3327,8 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Mcp.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.DocumentLinks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.ReorderMember.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.ReorderMember.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MethodOrder.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.DisableWarning.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.CompilerFixes.Protocol.pas"/>
@@ -3527,6 +3541,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.EventHandlers.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.DataAccessSites.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Recursion.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.InheritedMembers.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ExitPoints.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Reassigned.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ExpressionType.pas"/>

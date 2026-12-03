@@ -28,7 +28,8 @@ uses
   Lsp.DebugDisplay,
   Lsp.EventHandlers,
   Lsp.DataAccessSites,
-  Lsp.Recursion;
+  Lsp.Recursion,
+  Lsp.InheritedMembers;
 
 type
   /// <summary>Was die Übersichten von der Komposition brauchen.</summary>
@@ -76,10 +77,14 @@ type
     /// <summary>Anhalten bei SQL oder HTTP (#870): Befehl atlas.server.dataAccessSites.</summary>
     FDataAccessSites: TLspDataAccessSites;
     FRecursion: TLspRecursion;
+    /// <summary>Geerbte Mitglieder für die Gliederung (#2581): Befehl atlas.server.inheritedMembers.</summary>
+    FInheritedMembers: TLspInheritedMembers;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
     procedure CreateArchitecture;
     procedure CreateUnitViews;
+    /// <summary>Befehle zum Code der Unit: Rekursion, Aufrufe und geerbte Mitglieder (Gliederung).</summary>
+    procedure RegisterCodeCommands(ACommands: TLspCommands);
   public
     constructor Create(const AServices: TShellOverviewServices);
     destructor Destroy; override;
@@ -89,7 +94,7 @@ type
     /// <summary>Befehle der Architektur, der Abfragen und der Hotspots.</summary>
     procedure RegisterReportCommands(ACommands: TLspCommands);
     /// <summary>Befehle der Unit-Beziehungen, des Wegs zwischen Symbolen, der Wertdarstellungen, der
-    /// Ereignisbehandlungen, der Datenzugriffe und der Rekursion.</summary>
+    /// Ereignisbehandlungen, der Datenzugriffe, der Rekursion und der geerbten Mitglieder.</summary>
     procedure RegisterUnitCommands(ACommands: TLspCommands);
     /// <summary>Gespeicherte Abfragen für die Regeln query:&lt;name&gt; (#1351).</summary>
     property Queries: ICodeQueries read FQueries;
@@ -128,6 +133,7 @@ begin
   FreeAndNil(FEventHandlers);
   FreeAndNil(FDataAccessSites);
   FreeAndNil(FRecursion);
+  FreeAndNil(FInheritedMembers);
   inherited Destroy;
 end;
 
@@ -171,6 +177,9 @@ begin
     FServices.EnsureUnit, FServices.Namespaces);
   // Rekursionssymbole im Editorrand (#623).
   FRecursion := TLspRecursion.Create(ReadText);
+  // Geerbte Mitglieder je Vorfahr (#2581) mit der Namensauflösung wie die Datenzugriffe.
+  FInheritedMembers := TLspInheritedMembers.Create(FServices.Index, ReadText, FServices.EnsureUnit,
+    FServices.Namespaces);
 end;
 
 procedure TShellOverviews.Attach(ADispatcher: TJsonRpcDispatcher);
@@ -262,10 +271,27 @@ begin
     begin
       Result := FDataAccessSites.Execute(AArguments);
     end);
+  RegisterCodeCommands(ACommands);
+end;
+
+procedure TShellOverviews.RegisterCodeCommands(ACommands: TLspCommands);
+begin
   ACommands.RegisterConcurrent(TLspRecursion.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := FRecursion.Execute(AArguments);
+    end);
+  // Aufrufe je Methode für die Gliederung (#2580).
+  ACommands.RegisterConcurrent(TLspRecursion.cUnitCallsCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := FRecursion.ExecuteUnitCalls(AArguments);
+    end);
+  // Geerbte Mitglieder (#2581): löst Namen über den Index auf, daher wie die Datenzugriffe der Reihe nach.
+  ACommands.Register(TLspInheritedMembers.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := FInheritedMembers.Execute(AArguments);
     end);
 end;
 
