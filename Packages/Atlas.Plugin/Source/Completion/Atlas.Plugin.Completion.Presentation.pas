@@ -9,7 +9,8 @@
 //     "deprecated", "constructor"/"destructor", "+2" bei drei Überladungen
 //     (#425), "Helper" (#456), "zuletzt"/"häufig" (#418), Anzahl fehlender
 //     Werte bei „Alle Werte einfügen“ (#449), "Snippet" bei Code-Vorlagen (#51),
-//     "Zweig 0" bei Feldern varianter Records (#846, Id VariantBranch, abschaltbar im Popup).
+//     "Zweig 0" bei Feldern varianter Records (#846, Id VariantBranch, abschaltbar im Popup), "freigegeben" bei
+//     Werten, die in der Routine schon freigegeben sind (#3249).
 //   - Geerbte Member (#419): Detail beginnt mit der deklarierenden Klasse.
 //   - uses-Abschnitt (#469): kein Dateiname; „bereits im interface-Teil“ bzw. „… implementation-Teil“ für Units
 //     aus dem anderen Abschnitt, Marke „Zirkelbezug“ (Fehlerfarbe) für Units, die diese Unit im interface-Teil
@@ -101,7 +102,7 @@ uses
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
   TPresentationText = (NeverReached, Before, CircularReference, Active, SameParameters, Overload, PropertyText,
-    Field, From, Hides, Local, Parameter, Only, Branch, AsText, Recent, Frequent, InProject, OtherUsesPart);
+    Field, From, Hides, Local, Parameter, Only, Branch, AsText, Recent, Frequent, InProject, OtherUsesPart, Released);
 {$SCOPEDENUMS OFF}
 
 const
@@ -124,7 +125,8 @@ const
      'zuletzt',
      'häufig',
      'im Projekt %d×',
-     'bereits im %s-Teil'),
+     'bereits im %s-Teil',
+     'freigegeben'),
     ('never reached: ',
      ' before',
      'circular reference',
@@ -143,7 +145,8 @@ const
      'recent',
      'frequent',
      'in project %d×',
-     'already in the %s section'));
+     'already in the %s section',
+     'freed'));
 
 /// <summary>Text AId in der Sprache der Oberfläche.</summary>
 function UiText(AId: TPresentationText): string;
@@ -646,6 +649,11 @@ begin
   if AItem.Conversion <> '' then
   begin
     AddTag(ATags, '→ ' + AItem.Conversion, TAtlasTagKind.Accent);
+  end;
+  // In der Routine schon freigegeben (#3249).
+  if AItem.Released then
+  begin
+    AddTag(ATags, UiText(TPresentationText.Released), TAtlasTagKind.Warn);
   end;
 end;
 
