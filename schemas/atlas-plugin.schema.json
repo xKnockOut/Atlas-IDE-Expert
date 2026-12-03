@@ -1274,6 +1274,19 @@
       "x-captionEn": "Learn from usage",
       "x-issue": "#1890"
     },
+    "SuggestionsGuard": {
+      "description": "Nach Enter hinter X := TKlasse.Create; erscheint try … finally X.Free; end; als grauer Schattentext (bei Result := …Create; try … except Result.Free; raise; end;). Tab übernimmt, Weitertippen verwirft. Nicht, wenn schon ein try folgt, X freigegeben oder weitergereicht wird, und nicht bei Feldern. Folgt completion.offerTryFinally.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "suggestions.guard",
+      "x-area": "completion",
+      "x-feature": "Completion",
+      "x-page": "Vervollständigung",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "try … finally nach .Create als Schattentext",
+      "x-captionEn": "Protect .Create with try … finally as ghost text",
+      "x-issue": "#3254"
+    },
     "GroupInherited": {
       "type": "boolean",
       "default": true,
