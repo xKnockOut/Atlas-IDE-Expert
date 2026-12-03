@@ -122,7 +122,9 @@ const
     TAtlasTextId.TextUndoCommand, // TextUndo
     TAtlasTextId.TextRedoCommand, // TextRedo
     TAtlasTextId.SearchKeepResultsCommand, // SearchKeepResults
-    TAtlasTextId.BookmarkNextOpenCommand); // BookmarkNextOpen
+    TAtlasTextId.BookmarkNextOpenCommand, // BookmarkNextOpen
+    TAtlasTextId.PlaceStackPushCommand, // PlaceStackPush
+    TAtlasTextId.PlaceStackPopCommand); // PlaceStackPop
 
 { TAtlasKeyCaptions }
 

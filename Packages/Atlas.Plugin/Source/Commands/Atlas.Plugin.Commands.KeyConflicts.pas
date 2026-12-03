@@ -366,6 +366,9 @@ begin
     // Nächstes offenes Lesezeichen einer Gruppe (#2557): aus = Kürzel frei.
     Create(TAtlasKeyFunction.BookmarkNextOpen, Word(ASettings.BookmarkNextOpenKey), AShared,
       ASettings.BookmarksNamed),
+    // Ortsstapel (#2563): aus = Kürzel frei.
+    Create(TAtlasKeyFunction.PlaceStackPush, Word(ASettings.PlaceStackPushKey), AShared, ASettings.PlaceStack),
+    Create(TAtlasKeyFunction.PlaceStackPop, Word(ASettings.PlaceStackPopKey), AShared, ASettings.PlaceStack),
     // Gezielt hineinspringen (#836): nur im angehaltenen Zustand, sonst geht die Taste an die IDE; aus = Kürzel frei.
     Create(TAtlasKeyFunction.StepIntoTarget, Word(ASettings.DebugStepIntoTargetKey), AShared,
       ASettings.DebugStepIntoTarget),
@@ -631,7 +634,7 @@ begin
   end;
 end;
 
-/// <summary>Teil 7 von ToSettings: Tasten der Module Tests, Debugger und KI-Assistenten.</summary>
+/// <summary>Teil 7 von ToSettings: Tasten der Module Tests, Debugger und KI-Assistenten und des Ortsstapels.</summary>
 procedure StoreKeys7(const AEntry: TAtlasKeyEntry; var ASettings: TAtlasPluginSettings);
 begin
   case AEntry.Func of
@@ -641,6 +644,10 @@ begin
       ASettings.DebugReattachKey := AEntry.Key;
     TAtlasKeyFunction.AssistantsMention:
       ASettings.AssistantsLinkMentionKey := AEntry.Key;
+    TAtlasKeyFunction.PlaceStackPush:
+      ASettings.PlaceStackPushKey := AEntry.Key;
+    TAtlasKeyFunction.PlaceStackPop:
+      ASettings.PlaceStackPopKey := AEntry.Key;
   else
     // Gehört zu einem anderen Teil.
   end;

@@ -54,6 +54,8 @@ begin
   // Gruppen aus Suchtreffern (#2557).
   Switch('bookmarks.groups.autoDone',
     TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsBookmarkGroupsAutoDone));
+  // Ortsstapel (#2563); die Tasten stehen bei den Befehlen.
+  Switch('navHistory.placeStack', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsPlaceStack));
   // Schnelle Lesezeichen: Spalte, Tasten, Akkord-Wartezeit, Sprungbereich, Übernahme der IDE-Lesezeichen.
   Switch('bookmarks.quick', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarks));
   Switch('bookmarks.quick.gutter',
@@ -99,6 +101,9 @@ begin
   Key('keys.previousBookmark', TAtlasStrings.Text(TAtlasTextId.PreviousBookmarkCommand));
   // Nächstes offenes Lesezeichen der Gruppe (#2557).
   Key('keys.bookmarks.nextOpen', TAtlasStrings.Text(TAtlasTextId.BookmarkNextOpenCommand));
+  // Ortsstapel (#2563).
+  Key('keys.placeStack.push', TAtlasStrings.Text(TAtlasTextId.PlaceStackPushCommand));
+  Key('keys.placeStack.pop', TAtlasStrings.Text(TAtlasTextId.PlaceStackPopCommand));
 end;
 
 function TAtlasBookmarksKeysSection.OwnerId: string;

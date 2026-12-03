@@ -1021,6 +1021,7 @@ Atlas.IDE.Base.Platform.GutterMarkPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests
 Atlas.IDE.Bookmarks.Marks.GroupPlan.Tests
+Atlas.IDE.Bookmarks.Marks.PlaceStack.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests

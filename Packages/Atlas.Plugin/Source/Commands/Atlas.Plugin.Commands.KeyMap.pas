@@ -475,7 +475,9 @@ const
     '', // TextUndo
     '', // TextRedo
     '', // SearchKeepResults (Taste der Suchleiste)
-    'Atlas.BookmarkNextOpen' // BookmarkNextOpen
+    'Atlas.BookmarkNextOpen', // BookmarkNextOpen
+    'Atlas.PlaceStackPush', // PlaceStackPush
+    'Atlas.PlaceStackPop' // PlaceStackPop
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;

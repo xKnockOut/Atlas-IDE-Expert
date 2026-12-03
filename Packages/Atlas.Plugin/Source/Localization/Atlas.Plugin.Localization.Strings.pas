@@ -150,6 +150,8 @@ type
     SearchKeepResultsCommand,
     // Nächstes offenes Lesezeichen der Gruppe (#2557): Taste in der Übersicht.
     BookmarkNextOpenCommand,
+    // Ortsstapel (#2563): Tasten in der Übersicht.
+    PlaceStackPushCommand, PlaceStackPopCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
     MenuAtlas);
 
@@ -429,6 +431,8 @@ const
      'Textänderung wiederherstellen',
      'Atlas-Suche: Trefferliste festhalten',
      'Lesezeichen: nächstes offenes der Gruppe',
+     'Ortsstapel: Stelle merken',
+     'Ortsstapel: zur gemerkten Stelle zurück',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
@@ -650,6 +654,8 @@ const
      'Redo text change',
      'Atlas Search: keep results',
      'Bookmarks: next open in group',
+     'Place stack: save place',
+     'Place stack: back to saved place',
      'Atlas'));
 
 { TAtlasStrings }

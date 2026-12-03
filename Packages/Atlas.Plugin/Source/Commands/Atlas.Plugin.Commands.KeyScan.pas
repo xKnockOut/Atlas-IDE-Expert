@@ -168,7 +168,9 @@ const
     // Festhalten (#2292): keine Bindung, wirkt nur in der Suchleiste (Modul Suche).
     0,
     // Nächstes offenes Lesezeichen der Gruppe (#2557): Befehl des Moduls Lesezeichen.
-    3);
+    3,
+    // Ortsstapel (#2563): Befehle des Moduls Lesezeichen.
+    3, 3);
   cVkSpace = $20;
   cVkReturn = $0D;
   cVkF1 = $70;

@@ -154,6 +154,16 @@ Weiter:
 
 - Sie wandern mit dem Code mit und übernehmen die IDE-Lesezeichen, sobald die Spalte gezeichnet ist.
 
+### Ortsstapel
+
+Zum Abtauchen und gezielten Zurückkehren (zur Deklaration, zum Aufrufer, zu dessen Aufrufer, dann zurück zum Anfang):
+
+- **Strg+Alt+Einfg** („Ortsstapel: Stelle merken“, `keys.placeStack.push`) legt die Stelle am Cursor mit ihrer Methode oben auf den Stapel.
+- **Strg+Alt+Pos1** („Ortsstapel: zur gemerkten Stelle zurück“, `keys.placeStack.pop`) nimmt die oberste Stelle und springt hin, auch in geschlossene Dateien. Die Zeile wandert mit Bearbeitungen; fehlt die Datei, fällt die Stelle mit Hinweis weg.
+- Das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“, solange Stellen gemerkt sind. Ein Klick zeigt die Liste (oberste zuerst); ein Eintrag springt hin und nimmt alles darüber vom Stapel. Dieselbe Liste gibt es in der Befehlspalette („Ortsstapel: gemerkte Stellen …“).
+- Unterschied zu Alt+←: Der Navigationsverlauf geht Schritt für Schritt durch alle Zwischenstationen, der Ortsstapel springt direkt zur bewusst gemerkten Stelle.
+- Höchstens 20 Stellen, nur für die laufende Sitzung. Abschaltbar mit `navHistory.placeStack` (Optionen › Editor); dann sind beide Tasten frei.
+
 ### Suchtreffer als Lesezeichengruppe
 
 Für Aufräumarbeiten über viele Stellen („alle `FreeAndNil` prüfen“):
