@@ -41,14 +41,18 @@ uses
 
 type
   /// <summary>Texte der Absicherung in beiden Sprachen (#1458).</summary>
-  TGuardText = (NewLine, RoutineEnd);
+  TGuardText = (NewLine, RoutineEnd, ResultNewLine, ResultRoutineEnd);
 
 const
   cTexts: array[TGuardText] of TAtlasText = (
     (De: 'Mit try…finally absichern'; En: 'Protect with try…finally'),
-    (De: 'Bis Routinenende mit try…finally absichern'; En: 'Protect with try…finally up to the end of the routine'));
-  cGuardKeys: array[TGuardText] of string = ('newLine', 'routineEnd');
-  cGuardScopes: array[TGuardText] of TGuardScope = (TGuardScope.NewLine, TGuardScope.ToRoutineEnd);
+    (De: 'Bis Routinenende mit try…finally absichern'; En: 'Protect with try…finally up to the end of the routine'),
+    (De: 'Mit try…except absichern (Result bei Ausnahme freigeben)';
+      En: 'Protect with try…except (free Result on an exception)'),
+    (De: 'Bis Routinenende mit try…except absichern'; En: 'Protect with try…except up to the end of the routine'));
+  cGuardKeys: array[TGuardText] of string = ('newLine', 'routineEnd', 'newLine', 'routineEnd');
+  cGuardScopes: array[TGuardText] of TGuardScope = (TGuardScope.NewLine, TGuardScope.ToRoutineEnd,
+    TGuardScope.NewLine, TGuardScope.ToRoutineEnd);
 
 /// <summary>Zeile der Anweisung: die des Cursors, nach Enter die davor (die des Cursors muss dann leer sein);
 /// False ohne passende Zeile.</summary>
@@ -98,11 +102,20 @@ end;
 /// <summary>Eintrag für die Absicherung AKind; AText ist der Text, auf den sich AOffer bezieht.</summary>
 function GuardItem(ARequest: TCompletionRequest; const AText: string; const AOffer: TGuardOffer;
   AKind: TGuardText): TCompletionItem;
+var
+  mKind: TGuardText;
 begin
+  mKind := AKind;
   Result := Default(TCompletionItem);
   Result.Kind := cKindSnippet;
   Result.HasTextEdit := True;
-  if ARequest.Settings.FreeStyle = TCompletionFreeStyle.FreeAndNil then
+  // Result (#3254): try…except mit Freigabe und raise.
+  if AOffer.ForResult then
+  begin
+    Result.Detail := AOffer.Variable + '.Free; raise';
+    mKind := TGuardText(Ord(AKind) + Ord(TGuardText.ResultNewLine));
+  end
+  else if ARequest.Settings.FreeStyle = TCompletionFreeStyle.FreeAndNil then
   begin
     Result.Detail := 'FreeAndNil(' + AOffer.Variable + ')';
   end
@@ -110,9 +123,9 @@ begin
   begin
     Result.Detail := AOffer.Variable + '.Free';
   end;
-  Result.Name := cTexts[AKind].Text;
-  Result.Guard := cGuardKeys[AKind];
-  Result.TextEdit := TGuardFree.Edit(AText, AOffer, cGuardScopes[AKind], ARequest.Settings.FreeStyle);
+  Result.Name := cTexts[mKind].Text;
+  Result.Guard := cGuardKeys[mKind];
+  Result.TextEdit := TGuardFree.Edit(AText, AOffer, cGuardScopes[mKind], ARequest.Settings.FreeStyle);
 end;
 
 { TCompletionGuard }
