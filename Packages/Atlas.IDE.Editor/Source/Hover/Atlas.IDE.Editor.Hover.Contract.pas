@@ -10,6 +10,11 @@
 // samt geerbter aus "atlas.published", dazu die Standard-Property.
 // Neu zugewiesene Variablen (#712) aus "atlas.reassigned": Art, Zahl der
 // Zuweisungen und ihre Zeilen.
+// Weitere Abschnitte (TAtlasHoverFacts): eingesetzte Typargumente bei Mitgliedern generischer Typen (#2566,
+// "atlas.bindings"), verdrahtete Handler einer Ereignis-Eigenschaft (#2592, "atlas.eventBindings") und die
+// Ausnahmen, die eine Routine auslösen kann (#2598, "atlas.raises"). Alles Anklickbare (Typ einer Bindung, Rumpf
+// eines Handlers, Fundstelle einer Ausnahme) steht einmal in Facts.Jumps; die Einträge tragen den Index darin (-1
+// ohne Fundort). Ist ein Abschnitt auf dem Server abgeschaltet, fehlt sein Feld.
 
 interface
 
@@ -65,6 +70,85 @@ type
     Target: TAtlasHoverTypeRef;
   end;
 
+  /// <summary>Typargument eines generischen Typs (#2566): Name = TypeName.</summary>
+  TAtlasHoverBinding = record
+    Name: string;
+    TypeName: string;
+    /// <summary>Index in TAtlasHoverFacts.Jumps; -1 ohne Fundort.</summary>
+    Jump: Integer;
+  end;
+
+  /// <summary>Belegung einer Ereignis-Eigenschaft (#2592): Komponente → Handler bzw. := nil.</summary>
+  TAtlasHoverEventBinding = record
+    /// <summary>Aus der Formulardatei; sonst eine Zuweisung im Code.</summary>
+    FromForm: Boolean;
+    Component: string;
+    /// <summary>'' bei Cleared.</summary>
+    Handler: string;
+    Cleared: Boolean;
+    /// <summary>Formulardatei bzw. Unit mit der Zuweisung, Zeile ab 0.</summary>
+    SourceFile: string;
+    SourceLine: Integer;
+    /// <summary>Rumpf des Handlers (Index in Jumps); -1 ohne.</summary>
+    Jump: Integer;
+    /// <summary>„Datei.dfm:89“ (Zeile ab 1).</summary>
+    function PlaceText: string;
+  end;
+
+  {$SCOPEDENUMS ON}
+  /// <summary>Herkunft einer Ausnahme (#2598): raise-Anweisung, &lt;exception cref&gt; der XMLDoc, bekannte
+  /// Routine einer Bibliothek (RTL).</summary>
+  TAtlasHoverRaiseOrigin = (Statement, XmlDoc, Library_);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Ausnahme, die eine Routine auslösen kann (#2598).</summary>
+  TAtlasHoverRaise = record
+    ExceptionClass: string;
+    Origin: TAtlasHoverRaiseOrigin;
+    /// <summary>Weg der Aufrufe, innerster zuerst: TFileStream.Create, ReadText, Load; leer in der Routine selbst.
+    /// </summary>
+    Path: TArray<string>;
+    FileName: string;
+    Line: Integer;
+    /// <summary>Fundstelle (Index in Jumps); -1 ohne.</summary>
+    Jump: Integer;
+    /// <summary>Weg „TFileStream.Create ← ReadText ← Load“, sonst „Datei.pas:412“; ARtl wird bei einer
+    /// Bibliotheksroutine in Klammern angehängt.</summary>
+    function Detail(const ARtl: string): string;
+  end;
+
+  TAtlasHoverFacts = record
+  public const
+    /// <summary>So viele Ausnahmen zeigt der Tooltip, der Rest steht als „und n weitere“.</summary>
+    cMaxRaisesShown = 8;
+  public
+    /// <summary>Generische Deklaration und Herkunft der Bindung (#2566): „FFindings: TObjectList&lt;TFinding&gt;“.
+    /// </summary>
+    BindingsOrigin: string;
+    Bindings: TArray<TAtlasHoverBinding>;
+    /// <summary>Ereignis (#2592), z. B. OnClick; '' ohne Abschnitt. Ohne Belegung steht „Kein Handler“.</summary>
+    Event: string;
+    EventBindings: TArray<TAtlasHoverEventBinding>;
+    EventsOmitted: Integer;
+    /// <summary>Verfolgte Tiefe von „Kann auslösen“ (#2598); 0 ohne Abschnitt.</summary>
+    RaisesDepth: Integer;
+    Raises: TArray<TAtlasHoverRaise>;
+    VirtualCalls: Integer;
+    MethodPointers: Integer;
+    /// <summary>Die Analyse hat ihre Zeit- oder Knotengrenze erreicht.</summary>
+    Truncated: Boolean;
+    /// <summary>Alle Sprungziele der Abschnitte.</summary>
+    Jumps: TArray<TAtlasHoverTypeRef>;
+    function HasBindings: Boolean;
+    function HasEvents: Boolean;
+    function HasRaises: Boolean;
+    /// <summary>„unvollständig: 2 virtuelle Aufrufe nicht verfolgt, Grenze erreicht“ aus den Formaten; '' wenn
+    /// vollständig.</summary>
+    function RaisesLimits(const AIncomplete, AVirtuals, APointers, ALimit: string): string;
+    /// <summary>Abschnitte aus dem Objekt "atlas" der Hover-Antwort.</summary>
+    class function FromJson(AAtlas: TJSONObject): TAtlasHoverFacts; static;
+  end;
+
   TAtlasHoverData = record
   public const
     cKindClassRef = 'classref';
@@ -105,6 +189,8 @@ type
     ReassignedWrites: Integer;
     /// <summary>Zeilen der Zuweisungen (0-basiert).</summary>
     ReassignedLines: TArray<Integer>;
+    /// <summary>Typargumente, verdrahtete Handler und „Kann auslösen“ (#2566, #2592, #2598).</summary>
+    Facts: TAtlasHoverFacts;
     function Found: Boolean;
     /// <summary>Zeile „Neu zugewiesen: …“ (#712) mit 1-basierten Zeilen, höchstens MaxReassignedLines, dann
     /// „…“; AOne mit %s für die Zeile, ACount mit %d und %s. '' ohne Angabe.</summary>
@@ -663,6 +749,227 @@ begin
   end;
 end;
 
+{ TAtlasHoverEventBinding }
+
+function TAtlasHoverEventBinding.PlaceText: string;
+begin
+  Result := ExtractFileName(SourceFile.Replace('/', PathDelim)) + ':' + IntToStr(SourceLine + 1);
+end;
+
+{ TAtlasHoverRaise }
+
+function TAtlasHoverRaise.Detail(const ARtl: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to High(Path) do
+  begin
+    if mIndex > 0 then
+    begin
+      Result := Result + ' ← ';
+    end;
+    Result := Result + Path[mIndex];
+  end;
+  if (Result = '') and (FileName <> '') then
+  begin
+    Result := ExtractFileName(FileName.Replace('/', PathDelim)) + ':' + IntToStr(Line + 1);
+  end;
+  if (Origin = TAtlasHoverRaiseOrigin.Library_) and (ARtl <> '') then
+  begin
+    Result := Trim(Result + ' (' + ARtl + ')');
+  end;
+end;
+
+{ TAtlasHoverFacts }
+
+function TAtlasHoverFacts.HasBindings: Boolean;
+begin
+  Result := Length(Bindings) > 0;
+end;
+
+function TAtlasHoverFacts.HasEvents: Boolean;
+begin
+  Result := Event <> '';
+end;
+
+function TAtlasHoverFacts.HasRaises: Boolean;
+begin
+  Result := RaisesDepth > 0;
+end;
+
+function TAtlasHoverFacts.RaisesLimits(const AIncomplete, AVirtuals, APointers, ALimit: string): string;
+var
+  mParts: TArray<string>;
+begin
+  Result := '';
+  mParts := nil;
+  if VirtualCalls > 0 then
+  begin
+    mParts := mParts + [Format(AVirtuals, [VirtualCalls])];
+  end;
+  if MethodPointers > 0 then
+  begin
+    mParts := mParts + [Format(APointers, [MethodPointers])];
+  end;
+  if Truncated then
+  begin
+    mParts := mParts + [ALimit];
+  end;
+  if Length(mParts) > 0 then
+  begin
+    Result := AIncomplete + ': ' + string.Join(', ', mParts);
+  end;
+end;
+
+/// <summary>Sprungziel aus file/line/character von AObject anhängen; Index in AJumps bzw. -1 ohne Datei.</summary>
+function AddJump(var AJumps: TArray<TAtlasHoverTypeRef>; AObject: TJSONObject; const AName: string): Integer;
+var
+  mRef: TAtlasHoverTypeRef;
+begin
+  Result := -1;
+  mRef := TAtlasHoverTypeRef.FromJson(AObject);
+  if not mRef.HasLocation then
+  begin
+    Exit;
+  end;
+  mRef.Name := AName;
+  Result := Length(AJumps);
+  SetLength(AJumps, Result + 1);
+  AJumps[Result] := mRef;
+end;
+
+procedure ReadBindings(var AFacts: TAtlasHoverFacts; AAtlas: TJSONObject);
+var
+  mObject, mItem: TJSONObject;
+  mList: TJSONArray;
+  mValue: TJSONValue;
+  mBinding: TAtlasHoverBinding;
+begin
+  if not AAtlas.TryGetValue<TJSONObject>('bindings', mObject) then
+  begin
+    Exit;
+  end;
+  AFacts.BindingsOrigin := mObject.GetValue<string>('origin', '');
+  if not mObject.TryGetValue<TJSONArray>('items', mList) then
+  begin
+    Exit;
+  end;
+  for mValue in mList do
+  begin
+    if mValue is TJSONObject then
+    begin
+      mItem := TJSONObject(mValue);
+      mBinding.Name := mItem.GetValue<string>('name', '');
+      mBinding.TypeName := mItem.GetValue<string>('type', '');
+      mBinding.Jump := AddJump(AFacts.Jumps, mItem, mBinding.TypeName);
+      AFacts.Bindings := AFacts.Bindings + [mBinding];
+    end;
+  end;
+end;
+
+procedure ReadEventBindings(var AFacts: TAtlasHoverFacts; AAtlas: TJSONObject);
+var
+  mObject, mItem: TJSONObject;
+  mList: TJSONArray;
+  mValue: TJSONValue;
+  mBinding: TAtlasHoverEventBinding;
+begin
+  if not AAtlas.TryGetValue<TJSONObject>('eventBindings', mObject) then
+  begin
+    Exit;
+  end;
+  AFacts.Event := mObject.GetValue<string>('event', '');
+  AFacts.EventsOmitted := mObject.GetValue<Integer>('omitted', 0);
+  if not mObject.TryGetValue<TJSONArray>('items', mList) then
+  begin
+    Exit;
+  end;
+  for mValue in mList do
+  begin
+    if mValue is TJSONObject then
+    begin
+      mItem := TJSONObject(mValue);
+      mBinding.FromForm := SameText(mItem.GetValue<string>('origin', ''), 'form');
+      mBinding.Component := mItem.GetValue<string>('component', '');
+      mBinding.Handler := mItem.GetValue<string>('handler', '');
+      mBinding.Cleared := mItem.GetValue<Boolean>('cleared', False);
+      mBinding.SourceFile := mItem.GetValue<string>('source', '');
+      mBinding.SourceLine := mItem.GetValue<Integer>('sourceLine', 0);
+      mBinding.Jump := AddJump(AFacts.Jumps, mItem, mBinding.Handler);
+      AFacts.EventBindings := AFacts.EventBindings + [mBinding];
+    end;
+  end;
+end;
+
+function RaiseFromJson(var AJumps: TArray<TAtlasHoverTypeRef>; AItem: TJSONObject): TAtlasHoverRaise;
+var
+  mOrigin: string;
+  mPath: TJSONArray;
+  mValue: TJSONValue;
+begin
+  Result := Default(TAtlasHoverRaise);
+  Result.ExceptionClass := AItem.GetValue<string>('class', '');
+  mOrigin := AItem.GetValue<string>('origin', '');
+  if SameText(mOrigin, 'xmlDoc') then
+  begin
+    Result.Origin := TAtlasHoverRaiseOrigin.XmlDoc;
+  end
+  else if SameText(mOrigin, 'library') then
+  begin
+    Result.Origin := TAtlasHoverRaiseOrigin.Library_;
+  end;
+  if AItem.TryGetValue<TJSONArray>('path', mPath) then
+  begin
+    for mValue in mPath do
+    begin
+      Result.Path := Result.Path + [mValue.Value];
+    end;
+  end;
+  Result.FileName := AItem.GetValue<string>('file', '');
+  Result.Line := AItem.GetValue<Integer>('line', 0);
+  Result.Jump := AddJump(AJumps, AItem, Result.ExceptionClass);
+end;
+
+procedure ReadRaises(var AFacts: TAtlasHoverFacts; AAtlas: TJSONObject);
+var
+  mObject: TJSONObject;
+  mList: TJSONArray;
+  mValue: TJSONValue;
+begin
+  if not AAtlas.TryGetValue<TJSONObject>('raises', mObject) then
+  begin
+    Exit;
+  end;
+  AFacts.RaisesDepth := Max(1, mObject.GetValue<Integer>('depth', 1));
+  AFacts.VirtualCalls := mObject.GetValue<Integer>('virtualCalls', 0);
+  AFacts.MethodPointers := mObject.GetValue<Integer>('methodPointers', 0);
+  AFacts.Truncated := mObject.GetValue<Boolean>('truncated', False);
+  if not mObject.TryGetValue<TJSONArray>('items', mList) then
+  begin
+    Exit;
+  end;
+  for mValue in mList do
+  begin
+    if mValue is TJSONObject then
+    begin
+      AFacts.Raises := AFacts.Raises + [RaiseFromJson(AFacts.Jumps, TJSONObject(mValue))];
+    end;
+  end;
+end;
+
+class function TAtlasHoverFacts.FromJson(AAtlas: TJSONObject): TAtlasHoverFacts;
+begin
+  Result := Default(TAtlasHoverFacts);
+  if AAtlas = nil then
+  begin
+    Exit;
+  end;
+  ReadBindings(Result, AAtlas);
+  ReadEventBindings(Result, AAtlas);
+  ReadRaises(Result, AAtlas);
+end;
+
 class function TAtlasHoverData.FromResponse(AResponse: TJSONValue): TAtlasHoverData;
 begin
   try
@@ -703,6 +1010,7 @@ begin
   Result.Ancestors := AncestorsFromJson(mAtlas);
   ReadPublished(Result, mAtlas);
   ReadReassigned(Result, mAtlas);
+  Result.Facts := TAtlasHoverFacts.FromJson(mAtlas);
   // Der angezeigte Typ selbst: erstes Kettenglied mit demselben Fundort.
   if (Length(Result.Ancestors) > 0) and (Result.Ancestors[0].Key = Result.Location.Key) then
   begin

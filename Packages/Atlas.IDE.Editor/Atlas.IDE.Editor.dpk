@@ -115,6 +115,7 @@ contains
   Atlas.IDE.Editor.Hover.IdeHelpInsight in 'Source\Hover\Atlas.IDE.Editor.Hover.IdeHelpInsight.pas',
   Atlas.IDE.Editor.Hover.Hosting.Items in 'Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Items.pas',
   Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree in 'Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.pas',
+  Atlas.IDE.Editor.Hover.Hosting.Layout.Facts in 'Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.pas',
   Atlas.IDE.Editor.Hover.Hosting.Layout.Input in 'Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Input.pas',
   Atlas.IDE.Editor.Hover.Hosting.Layout.Members in 'Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Members.pas',
   Atlas.IDE.Editor.Hover.Hosting.Layout.Painter in 'Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.pas',

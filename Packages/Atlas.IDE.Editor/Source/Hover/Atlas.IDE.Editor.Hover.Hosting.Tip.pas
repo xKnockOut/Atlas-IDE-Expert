@@ -345,6 +345,7 @@ begin
   ATexts.DebugChecked := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverDebugChecked);
   ATexts.ReassignedOne := TAtlasHoverStrings.Text(TAtlasHoverTextId.ReassignedOne);
   ATexts.ReassignedCount := TAtlasHoverStrings.Text(TAtlasHoverTextId.ReassignedCount);
+  ATexts.Facts := TAtlasHoverFactTexts.Current;
 end;
 
 /// <summary>Probleme, uses-Hinweise und Befund-Hover (#621, #909, #1024).</summary>
@@ -1003,6 +1004,12 @@ begin
       if Assigned(FEvents.Link) then
       begin
         FEvents.Link(Self, FView.Data.Ancestors[mHit.Index], ssCtrl in AShift);
+      end;
+    // Typargument, Handler, Ausnahme (#2566, #2592, #2598): wie ein Verweis der Deklaration.
+    TAtlasHoverHitKind.Jump:
+      if Assigned(FEvents.Link) then
+      begin
+        FEvents.Link(Self, FView.Data.Facts.Jumps[mHit.Index], ssCtrl in AShift);
       end;
     TAtlasHoverHitKind.Back:
       if Assigned(FEvents.Back) then

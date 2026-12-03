@@ -21,7 +21,36 @@ type
     PublishedDefaultProperty, PublishedDefaultPropertyNote, PublishedCopyList, PublishedVclNote, HoverShowGraph,
     HoverDebugExplaining, HoverDebugChecked, ReassignedOne, ReassignedCount, ProblemsExplain, ProblemsDocWiki,
     ProblemsCause, HoverShowExample, HoverHideExample, HoverNoExample, HoverDebugNeedsCalls, HoverDebugNeedsCallsReason,
-    HoverDebugEvaluateCalls);
+    HoverDebugEvaluateCalls, FactsBindingsFrom, FactsWired, FactsNoHandler, FactsForm, FactsCode, FactsCleared,
+    FactsMoreEvents, FactsRaises, FactsRtl, FactsIncomplete, FactsVirtuals, FactsPointers, FactsLimit,
+    FactsMoreRaises);
+
+  /// <summary>Texte der Abschnitte Typargumente (#2566), verdrahtete Handler (#2592) und „Kann auslösen“
+  /// (#2598).</summary>
+  TAtlasHoverFactTexts = record
+    /// <summary>„aus %s“ hinter den Bindungen.</summary>
+    BindingsFrom: string;
+    Wired: string;
+    NoHandler: string;
+    Form: string;
+    Code: string;
+    /// <summary>„wird gelöst in %s“.</summary>
+    Cleared: string;
+    /// <summary>„+ %d weitere“.</summary>
+    MoreEvents: string;
+    /// <summary>„Kann auslösen (bis Tiefe %d)“.</summary>
+    Raises: string;
+    Rtl: string;
+    Incomplete: string;
+    /// <summary>Formate mit %d.</summary>
+    Virtuals: string;
+    Pointers: string;
+    Limit: string;
+    /// <summary>„und %d weitere“.</summary>
+    MoreRaises: string;
+    /// <summary>Texte in der eingestellten Sprache.</summary>
+    class function Current: TAtlasHoverFactTexts; static;
+  end;
 
   /// <summary>Texte der Oberfläche in ihrer Sprache (Core kennt Atlas.Plugin.Localization.Strings nicht).</summary>
   TAtlasHoverTexts = record
@@ -108,6 +137,8 @@ type
     /// <summary>Zeile „Konfidenz: …“ je Problem in der Reihenfolge von View.Problems; '' ohne (auch bei hoher
     /// Konfidenz, #909).</summary>
     Confidences: TArray<string>;
+    /// <summary>Typargumente, verdrahtete Handler und „Kann auslösen“ (#2566, #2592, #2598).</summary>
+    Facts: TAtlasHoverFactTexts;
   end;
 
   TAtlasHoverStrings = class
@@ -177,7 +208,21 @@ const
      'Der Regelkatalog hat zu dieser Regel keine Beschreibung.',
      '‹braucht Aufrufe›',
      'Der Wert braucht Funktionsaufrufe (Getter, Funktionen) – Klick wertet aus.',
-     'Mit Aufrufen auswerten'),
+     'Mit Aufrufen auswerten',
+     'aus %s',
+     'Verdrahtet:',
+     'Kein Handler gefunden (Formulare und Code der Unit)',
+     'Formular',
+     'Code',
+     'wird gelöst in %s',
+     '+ %d weitere',
+     'Kann auslösen (bis Tiefe %d)',
+     'RTL',
+     'unvollständig',
+     '%d virtuelle Aufrufe nicht verfolgt',
+     '%d Methodenzeiger nicht verfolgt',
+     'Grenze erreicht',
+     'und %d weitere'),
     ('Inheritance',
      'Target type %s',
      'pinned',
@@ -230,7 +275,41 @@ const
      'The rule catalog has no description for this rule.',
      '‹needs calls›',
      'The value needs function calls (getters, functions) – click to evaluate.',
-     'Evaluate with calls'));
+     'Evaluate with calls',
+     'from %s',
+     'Wired:',
+     'No handler found (forms and code of the unit)',
+     'Form',
+     'Code',
+     'is cleared in %s',
+     '+ %d more',
+     'Can raise (up to depth %d)',
+     'RTL',
+     'incomplete',
+     '%d virtual calls not followed',
+     '%d method pointers not followed',
+     'limit reached',
+     'and %d more'));
+
+{ TAtlasHoverFactTexts }
+
+class function TAtlasHoverFactTexts.Current: TAtlasHoverFactTexts;
+begin
+  Result.BindingsFrom := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsBindingsFrom);
+  Result.Wired := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsWired);
+  Result.NoHandler := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsNoHandler);
+  Result.Form := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsForm);
+  Result.Code := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsCode);
+  Result.Cleared := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsCleared);
+  Result.MoreEvents := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsMoreEvents);
+  Result.Raises := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsRaises);
+  Result.Rtl := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsRtl);
+  Result.Incomplete := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsIncomplete);
+  Result.Virtuals := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsVirtuals);
+  Result.Pointers := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsPointers);
+  Result.Limit := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsLimit);
+  Result.MoreRaises := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsMoreRaises);
+end;
 
 { TAtlasHoverStrings }
 
