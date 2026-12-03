@@ -106,6 +106,7 @@ type
   /// <summary>Einstellungen der Darstellung (Beschreibung an den Eigenschaften von TAtlasCompletionPopup).</summary>
   TAtlasPopupOptions = record
     DimInherited: Boolean;
+    DimUnfitTypes: Boolean;
     ShowVariantBranch: Boolean;
     Limited: Boolean;
     Target: string;
@@ -152,6 +153,9 @@ type
     FPattern: string;
     /// <summary>Position der Überschrift „Weitere Einträge“ (#497); -1 ohne.</summary>
     FRestFrom: Integer;
+    /// <summary>Ein Typ-Eintrag passt zum erwarteten Typ (#3233): nur dann werden unpassende Typen abgeblendet.
+    /// </summary>
+    FAnyTypeFits: Boolean;
     FSessionWidth: Integer;
     FSessionHeight: Integer;
     FEmpty: TAtlasPopupEmpty;
@@ -222,6 +226,7 @@ begin
   FPanel.Width := cDefaultPanelWidth;
   FOptions.SelectionMarker := True;
   FOptions.ShowVariantBranch := True;
+  FOptions.DimUnfitTypes := True;
 end;
 
 destructor TAtlasCompletionPopupState.Destroy;

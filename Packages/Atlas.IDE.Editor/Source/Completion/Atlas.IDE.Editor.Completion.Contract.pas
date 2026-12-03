@@ -110,6 +110,8 @@ type
   /// (#458).</summary>
   TAtlasCompletionListOptions = record
     GroupInherited: Boolean;
+    /// <summary>Nach erwartetem Typ ordnen (#3233, #3248): Gruppe „Enthält“, Verlauf der Routine.</summary>
+    ExpectedTypeGroups: Boolean;
     ChipsEnabled: Boolean;
     ListMode: TAtlasListMode;
     ListScope: TAtlasListScope;
