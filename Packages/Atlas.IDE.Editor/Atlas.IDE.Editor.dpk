@@ -181,6 +181,8 @@ contains
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan in 'Source\Outline\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.MemberPlan in 'Source\Outline\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan in 'Source\Outline\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.pas',
+  Atlas.IDE.Editor.Outline.Hosting.StructurePlan in 'Source\Outline\Atlas.IDE.Editor.Outline.Hosting.StructurePlan.pas',
+  Atlas.IDE.Editor.Outline.Hosting.StructureView in 'Source\Outline\Atlas.IDE.Editor.Outline.Hosting.StructureView.pas',
   Atlas.IDE.Editor.Outline.Hosting.DragGesture in 'Source\Outline\Atlas.IDE.Editor.Outline.Hosting.DragGesture.pas',
   Atlas.IDE.Editor.Adapters.EditorCommands in 'Source\IDE\Atlas.IDE.Editor.Adapters.EditorCommands.pas',
   Atlas.IDE.Editor.Adapters.EditorContributions in 'Source\IDE\Atlas.IDE.Editor.Adapters.EditorContributions.pas',
