@@ -1,4 +1,4 @@
-{
+﻿{
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Atlas-Plugin-Einstellungen",
   "description": "Katalog der Einstellungen des IDE-Plugins (#227, #604, #723). Schlüssel = Name in TAtlasPluginSettings.Load/Save (Registry HKCU\\Software\\Atlas\\IdePlugin; ein Teil liegt in %APPDATA%\\Atlas\\settings.json). x-key: Schlüssel in Doku und Exportdatei atlas-settings.json; x-area: Bereich für Export, Import und Zurücksetzen (x-areas); x-page: Seite; x-state: interner Zustand (nicht exportiert, nicht zurückgesetzt, nicht markiert); x-machine: gilt nur für diesen Rechner (nicht exportiert); x-path: Pfad (Benutzerordner als Pfadmakro, sonst ausgelassen); x-secret: Zugangsdaten; x-formerKeys: frühere Schlüssel, die der Import umrechnet; x-renamedFrom (#1280): frühere Registry-Namen derselben Einstellung mit unverändertem Wert, beim ersten Start übernommen und entfernt; x-format \"shortcut\": Tastenkürzel (TShortCut) für die Anzeige; x-team: Pfad in der Projektdatei .atlas, deren Wert die Einstellung überdeckt; x-project: Pfad in atlas.json, dessen Wert sie überdeckt; x-quickToggle, x-caption, x-captionEn, x-drawing, x-feature: Schnellschalter (#604); x-keywords (#1884): Synonyme für die Suche über die Einstellungen (Liste von Wörtern, deutsch oder englisch), gelten abgeschwächt auch für die Unteroptionen; x-experimental: experimentelle Funktion (#834), Vorgabe aus, wirkt nur mit experimental.enabled. x-parent (#890): x-key des Hauptschalters (boolesch), der die Einstellung auf der Optionsseite sperrt, \"\" = keiner; ohne x-parent gilt die Präfixregel (längstes Präfix P mit boolescher Einstellung P oder P.enabled); x-node (#890): Unterpunkt im Baum der Optionsseite (Kennung aus x-nodes), \"\" = Hauptknoten des Reiters; ohne x-node erbt die Einstellung den Unterpunkt ihres Hauptschalters. x-module (#1454): Kennung des Moduls an dessen Modul-Schalter; alles darunter (x-parent bzw. Präfixregel) gehört zum Modul. Ist der Schalter aus, liefern die wirksamen Werte für jede boolesche Einstellung des Moduls „aus“ und für eine mit x-offValue diesen Wert; gespeichert bleibt der eigene Wert. Neue Plugin-Einstellung: Eintrag hier (mit x-key, x-area, x-page), Feld in TAtlasPluginSettings, Test; dann pwsh Tools/Update-ConfigDoc.ps1.",
@@ -205,6 +205,10 @@
     "editor.wheelUndo": {
       "caption": "Mausrad und Rückgängig",
       "captionEn": "Mouse wheel and undo"
+    },
+    "editor.codeTemplates": {
+      "caption": "Code-Vorlagen",
+      "captionEn": "Code templates"
     },
     "compiler.problems": {
       "caption": "Probleme",
@@ -4708,6 +4712,42 @@
       "description": "Feld „Dateien“ in der Atlas-Suchleiste bei Suchen über Dateien: Masken wie *.pas, *.dfm oder !Tests\\* (ausschließen), durch Komma oder Semikolon getrennt; wirkt auch auf „Alle ersetzen“ und F3; aus = kein Feld, alle Dateien des Bereichs",
       "x-issue": "#2287"
     },
+    "SearchPreserveCase": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.preserveCase",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Schreibweise erhalten",
+      "x-captionEn": "Preserve case",
+      "description": "Schalter „AB“ in der Ersetzen-Zeile der Atlas-Suchleiste: Der Ersatz übernimmt die Schreibweise des Treffers (PAINTER → RENDERER, Painter → Renderer, mit - oder _ je Teil); gilt für Ersetzen, Alle ersetzen, Auswahl und Vorschau, wirkungslos mit „Groß/klein“; aus = kein Schalter, Ersatz wie getippt",
+      "x-issue": "#2285"
+    },
+    "SearchSelectAll": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.selectAll",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Alle Treffer markieren",
+      "x-captionEn": "Select all matches",
+      "description": "Knopf „Alle markieren“ und keys.searchSelectAll (Alt+Enter) in der Atlas-Suchleiste: setzt an jeden Treffer im Bereich Unit, Methode oder Auswahl eine Mehrfachmarke mit Markierung, schließt die Leiste und gibt den Fokus an den Editor; Tippen ändert alle Treffer, Esc beendet; höchstens 500 Treffer; braucht editor.multiCursor; aus = kein Knopf, keine Taste",
+      "x-issue": "#2284"
+    },
+    "SearchRegexSnippets": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object"
+      },
+      "x-key": "search.regexSnippets",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "description": "Eigene Regex-Bausteine für das Menü am Schalter „.*“ der Atlas-Suchleiste, je mit name und pattern (höchstens 50); erscheinen als Gruppe „Eigene“ nach „Allgemein“ und „Delphi“. Ein ungültiger Ausdruck wird beim Laden gemeldet und nicht angeboten. Im Plugin als JSON-Text gelesen und geschrieben.",
+      "x-issue": "#2293"
+    },
     "SearchFileMasksDefault": {
       "type": "string",
       "default": "",
@@ -4774,6 +4814,15 @@
       "x-format": "shortcut",
       "x-page": "Befehle",
       "x-issue": "#2292"
+    },
+    "SearchSelectAllKey": {
+      "type": "integer",
+      "default": 32781,
+      "x-key": "keys.searchSelectAll",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-issue": "#2284"
     },
     "ServerPath": {
       "type": "string",
@@ -5872,6 +5921,36 @@
       "x-parent": "editor.multiCursor",
       "x-issue": "#589"
     },
+    "MultiCursorBox": {
+      "description": "Rahmen setzt Marken: Alt+Ziehen (bzw. Strg+Ziehen bei editor.multiCursorModifier = ctrl) zieht einen Rahmen über Zeilen; beim Loslassen bekommt jede Zeile eine Marke an der Maus mit dem Rahmenstück als Markierung, die oberste ist die Hauptmarke. Ein Rahmen der Breite 0 setzt Marken ohne Markierung. Ohne Ziehen setzt bzw. entfernt der Klick wie bisher eine Marke. Die Tasten keys.multiCursor.box* erweitern bzw. verkleinern den Rahmen ab dem Cursor. Braucht editor.multiCursor; aus = Ziehen mit der Taste bleibt der IDE (Spaltenblock).",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.multiCursor.box",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Rahmen mit Alt+Ziehen setzt Marken",
+      "x-captionEn": "Alt+drag a box to place cursors",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxShortLines": {
+      "description": "Zeilen, die die linke Kante des Rahmens nicht erreichen: end = Marke am Zeilenende, skip = keine Marke.",
+      "type": "string",
+      "enum": [
+        "end",
+        "skip"
+      ],
+      "default": "end",
+      "x-key": "editor.multiCursor.boxShortLines",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-control": "Auswahl",
+      "x-caption": "Kürzere Zeilen",
+      "x-captionEn": "Shorter lines",
+      "x-issue": "#2290"
+    },
     "ShiftWheelHScroll": {
       "description": "Umschalt+Mausrad scrollt im Editor waagerecht: nach unten gedreht nach rechts, nach oben nach links, so viele Zeichen je Raste wie in Windows eingestellt (Maus › Horizontaler Bildlauf, Vorgabe 3). Strg+Mausrad und Alt+Mausrad bleiben der IDE. Aus = Umschalt+Mausrad wie bisher.",
       "type": "boolean",
@@ -5904,6 +5983,39 @@
       "x-page": "Editor",
       "x-node": "editor.wheelUndo",
       "x-issue": "#3412"
+    },
+    "TemplateScripts": {
+      "description": "Code-Vorlagen der IDE mit Atlas-Platzhaltern: Atlas meldet die Skript-Engine „atlas“ an. Eine Vorlage mit <script language=\"atlas\" onenter=\"true\">issue := atlas.issue</script> setzt beim Einsetzen Platzhalter aus Atlas: atlas.issue und atlas.issueTitle (begonnenes Issue des Moduls Tracker), atlas.unitName, atlas.className, atlas.methodName (Ort der Schreibmarke), atlas.testedClass (Klasse unter Test einer DUnitX-Testunit), atlas.prefix(<art>, <name>) (Name nach der Konfiguration der Regel naming-prefix, z. B. atlas.prefix(field, Count) → FCount), atlas.point(<name>) (Wert eines anderen Platzhalters), atlas.date und atlas.user (git config user.name); Texte in Hochkommas, mit + verkettet. Unbekanntes bleibt leer und steht im Protokoll. Befehl „Atlas-Vorlage einfügen …“ in der Befehlspalette. Die Engine wird beim Start angemeldet; aus wirkt sofort, an nach einem Neustart der IDE. Aus = Vorlagen mit language=\"atlas\" laufen als Text.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.templateScripts",
+      "x-area": "editor",
+      "x-feature": "CodeTemplates",
+      "x-page": "Editor",
+      "x-node": "editor.codeTemplates",
+      "x-caption": "Code-Vorlagen mit Atlas-Platzhaltern",
+      "x-captionEn": "Code templates with Atlas placeholders",
+      "x-issue": "#2656",
+      "x-keywords": [
+        "Vorlagen",
+        "Templates",
+        "Live Templates",
+        "Platzhalter"
+      ]
+    },
+    "TemplateBuiltins": {
+      "description": "Mitgelieferte Atlas-Vorlagen installieren: atodo (TODO mit Nummer und Titel des begonnenen Issues), atest (DUnitX-Testmethode zur Klasse unter Test) und afield (Feld und Eigenschaft, Feld nach der Namensregel). Atlas legt sie in %LOCALAPPDATA%\\Atlas\\codetemplates ab und lädt sie in die Vorlagen der IDE; aus nimmt sie wieder heraus. Eigene Kopien im Vorlagenordner der IDE bleiben unberührt.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.templateScripts.builtins",
+      "x-area": "editor",
+      "x-feature": "CodeTemplates",
+      "x-page": "Editor",
+      "x-node": "editor.codeTemplates",
+      "x-parent": "editor.templateScripts",
+      "x-caption": "Mitgelieferte Atlas-Vorlagen",
+      "x-captionEn": "Bundled Atlas templates",
+      "x-issue": "#2656"
     },
     "MultiCursorNextKey": {
       "description": "Tastenkürzel „Wort bzw. nächstes Vorkommen markieren“ der Mehrfachmarken (0 = keins).",
@@ -5959,6 +6071,61 @@
       "x-page": "Editor",
       "x-parent": "editor.multiCursor",
       "x-issue": "#589"
+    },
+    "MultiCursorBoxUpKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach oben“: setzt ab dem Cursor einen Rahmen bzw. zieht sein Ende eine Zeile hoch (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57382,
+      "x-key": "keys.multiCursor.boxUp",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxDownKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach unten“ (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57384,
+      "x-key": "keys.multiCursor.boxDown",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxLeftKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach links“ (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57381,
+      "x-key": "keys.multiCursor.boxLeft",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxRightKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach rechts“ (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57383,
+      "x-key": "keys.multiCursor.boxRight",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorSequenceKey": {
+      "description": "Tastenkürzel „Fortlaufende Werte an allen Marken“: Leiste mit Start, Schritt und Format über dem Editor; Enter fügt an jeder Marke einen Wert ein (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 49230,
+      "x-key": "keys.multiCursor.sequence",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor",
+      "x-issue": "#2559"
     },
     "CommandKeys": {
       "description": "Frei zugewiesene Tastenkürzel für Befehle der Befehlspalette ohne eigene Einstellung: „Befehlskennung=Taste“ durch „;“ getrennt, die Taste als Zahl wie bei den übrigen Tastenkürzeln (Strg+D = 16452). Zugewiesen im Fenster „Atlas – Tastenkürzel“ (Doppelklick oder „Zuweisen …“); die Taste wirkt im Editor ohne Neustart.",
@@ -6749,6 +6916,20 @@
       "x-area": "editor",
       "x-page": "Units suchen"
     },
+    "UnitSearchRecent": {
+      "description": "Höchstzahl der Einträge in der Gruppe „Zuletzt“ (0 bis 50; 0 = aus). Zuletzt benutzte Units stehen bei leerem Suchfeld oben und bei gleicher Güte vor anderen; der Verlauf ist derselbe wie bei „Schnell öffnen“.",
+      "type": "integer",
+      "default": 10,
+      "minimum": 0,
+      "maximum": 50,
+      "x-key": "unitSearch.recent",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Zahl",
+      "x-caption": "Zuletzt benutzte Units",
+      "x-captionEn": "Recently used units",
+      "x-issue": "#2288"
+    },
     "UnitSearchKey": {
       "type": "integer",
       "default": 0,
@@ -7115,6 +7296,31 @@
       "x-page": "Befehle",
       "x-control": "Kontrollkästchen",
       "x-issue": "#2373"
+    },
+    "OutlineStructureView": {
+      "type": "string",
+      "enum": [
+        "replace",
+        "fallback",
+        "off"
+      ],
+      "default": "fallback",
+      "description": "Atlas-Gliederung in der Strukturansicht der IDE (Units der uses-Klauseln, Typen mit Mitgliedern, Routinen, {$REGION}-Blöcke; Klick springt, die Auswahl folgt der Einfügemarke): replace = für Pascal-Units immer statt der Struktur der IDE; fallback = nur, wenn die IDE für die Unit keine Struktur liefert (DelphiLSP aus oder Fehler); off = wie ohne Atlas. Formulare im Designer behalten die Struktur der IDE.",
+      "x-key": "outline.structureView",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Auswahl „Ersetzen / Wenn leer / Aus“",
+      "x-issue": "#2655"
+    },
+    "OutlineStructureViewFindings": {
+      "description": "In der Atlas-Gliederung der Strukturansicht hinter jeder Routine die Zahl ihrer Befunde zeigen (▲2), mit der schwersten Stufe als Symbol; nur mit dem Modul der Probleme.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "outline.structureView.findings",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2655"
     },
     "Breadcrumbs": {
       "description": "Brotkrumenleiste über dem Editor: Pfad des Carets (Typ › Methode › lokale Prozedur), jedes Glied öffnet ein Sprungmenü mit seinen Geschwistern.",

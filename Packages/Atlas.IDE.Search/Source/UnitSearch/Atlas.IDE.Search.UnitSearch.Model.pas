@@ -6,12 +6,14 @@
 //   - Tippsyntax p:<Projekt>, t:form|frame|dm|unit|test|inc, mit Minus
 //     ausschließend (-t:test); der Rest ist der Suchtext.
 //   - Rangfolge wie die Befehlspalette (#502, #229): unscharf, CamelCase,
-//     zuletzt Teilfolge; bei Gleichstand offene Units, dann Units des aktiven
-//     Projekts, dann der Name. Ein Suchwort passt auch als Teiltext der
+//     zuletzt Teilfolge; bei Gleichstand zuletzt benutzte Units (#2288, Verlauf
+//     von „Schnell öffnen“), dann offene, dann Units des aktiven Projekts,
+//     dann der Name. Ein Suchwort passt auch als Teiltext der
 //     Caption eines Formulars (#1310), gewertet zwischen Teiltext und
 //     Teilfolge im Namen.
 //   - Gruppen nach Projekt oder Ordner mit Trefferzahl, einklappbar; bei
-//     aktiver Suche nur Gruppen mit Treffern, die beste oben.
+//     aktiver Suche nur Gruppen mit Treffern, die beste oben. Ohne Suchwörter
+//     oben die Gruppe „Zuletzt“ (#2288), neueste zuerst.
 //   - Pfadanzeige relativ zur Projektgruppe, in der Mitte gekürzt oder absolut.
 //   - Vorschau aus atlas.server.unitPreview.
 
@@ -21,6 +23,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Search.UnitSearch.Contract;
 
 type
@@ -99,6 +102,12 @@ type
       AMax: Integer): string; static;
     /// <summary>Gemeinsamer Ordner aller Dateien ('' ohne); Ersatz, wenn die IDE keine Projektgruppe kennt.</summary>
     class function CommonRoot(const AFiles: TArray<string>): string; static;
+    /// <summary>Recent und Opened der Einträge aus AFiles (neueste zuerst): Platz 1 = zuletzt geöffnet. Eine
+    /// Formulardatei (.dfm, .fmx) zählt für ihre Unit (#2288).</summary>
+    class procedure MarkRecent(var AEntries: TAtlasUnitEntries; const AFiles: TArray<TAtlasRecentFile>); static;
+    /// <summary>Alter von AOpened bei ANow: unter einer Minute gerade eben, unter einer Stunde Minuten, am selben Tag
+    /// Stunden, am Vortag gestern, sonst Tage; AValue ist die Zahl dazu.</summary>
+    class function RecentAge(AOpened, ANow: TDateTime; out AValue: Integer): TAtlasUnitAge; static;
   end;
 
 implementation
@@ -958,8 +967,18 @@ begin
   end;
 end;
 
-/// <summary>Beste Punkte zuerst; bei Gleichstand offene, aktives Projekt, dann die Reihenfolge der Einträge
-/// (FromJson sortiert nach Name und Datei).</summary>
+/// <summary>Platz im Verlauf als Rang: zuletzt benutzte zuerst, ohne Verlauf ganz hinten.</summary>
+function RecentRank(const AEntry: TAtlasUnitEntry): Integer;
+begin
+  Result := AEntry.Recent;
+  if Result <= 0 then
+  begin
+    Result := MaxInt;
+  end;
+end;
+
+/// <summary>Beste Punkte zuerst; bei Gleichstand zuletzt benutzte (#2288), offene, aktives Projekt, dann die
+/// Reihenfolge der Einträge (FromJson sortiert nach Name und Datei).</summary>
 function ScoreComparer(const AScores: TArray<Integer>; const AEntries: TAtlasUnitEntries): IComparer<Integer>;
 var
   mScores: TArray<Integer>;
@@ -971,6 +990,10 @@ begin
     function(const A, B: Integer): Integer
     begin
       Result := mScores[B] - mScores[A];
+      if Result = 0 then
+      begin
+        Result := CompareValue(RecentRank(mEntries[A]), RecentRank(mEntries[B]));
+      end;
       if Result = 0 then
       begin
         Result := Ord(mEntries[B].IsOpen) - Ord(mEntries[A].IsOpen);
@@ -1071,6 +1094,7 @@ end;
 class function TAtlasUnitLayoutHelper.Create(AGrouping: TAtlasUnitGrouping; const ARoot, AActiveProject: string;
   const ACollapsed: TArray<string>; ASearching: Boolean): TAtlasUnitLayout;
 begin
+  Result := Default(TAtlasUnitLayout);
   Result.Grouping := AGrouping;
   Result.Root := ARoot;
   Result.ActiveProject := AActiveProject;
@@ -1163,6 +1187,65 @@ begin
   end;
 end;
 
+/// <summary>Gruppe „Zuletzt“ (#2288): Kopf und höchstens ALayout.Recent Treffer aus AOrder mit Platz im Verlauf,
+/// neueste zuerst; leer bei Suchwörtern, ohne Verlauf oder mit ALayout.Recent = 0.</summary>
+function RecentRows(const AEntries: TAtlasUnitEntries; const AOrder: TArray<Integer>;
+  const ALayout: TAtlasUnitLayout): TAtlasUnitRows;
+var
+  mMembers: TList<Integer>;
+  mRows: TList<TAtlasUnitRow>;
+  mIndex: Integer;
+  mRow: TAtlasUnitRow;
+  mEntries: TAtlasUnitEntries;
+begin
+  Result := nil;
+  if ALayout.Searching or (ALayout.Recent <= 0) then
+  begin
+    Exit;
+  end;
+  mMembers := TList<Integer>.Create;
+  mRows := TList<TAtlasUnitRow>.Create;
+  try
+    for mIndex in AOrder do
+    begin
+      if AEntries[mIndex].Recent > 0 then
+      begin
+        mMembers.Add(mIndex);
+      end;
+    end;
+    if mMembers.Count = 0 then
+    begin
+      Exit;
+    end;
+    // Gleicher Platz nur bei derselben Datei in mehreren Einträgen: dann die Reihenfolge von AOrder.
+    mEntries := AEntries;
+    mMembers.Sort(TComparer<Integer>.Construct(
+      function(const A, B: Integer): Integer
+      begin
+        Result := CompareValue(mEntries[A].Recent, mEntries[B].Recent);
+        if Result = 0 then
+        begin
+          Result := A - B;
+        end;
+      end));
+    while mMembers.Count > ALayout.Recent do
+    begin
+      mMembers.Delete(mMembers.Count - 1);
+    end;
+    AddGroupRows(mRows, cAtlasUnitRecentGroup, mMembers, ALayout.Collapsed);
+    Result := mRows.ToArray;
+    for mIndex := 0 to High(Result) do
+    begin
+      mRow := Result[mIndex];
+      mRow.Recent := True;
+      Result[mIndex] := mRow;
+    end;
+  finally
+    mRows.Free;
+    mMembers.Free;
+  end;
+end;
+
 class function TAtlasUnitSearch.GroupOf(const AEntry: TAtlasUnitEntry; AGrouping: TAtlasUnitGrouping;
   const ARoot: string): string;
 begin
@@ -1191,7 +1274,8 @@ var
 begin
   if ALayout.Grouping = TAtlasUnitGrouping.None then
   begin
-    Exit(FlatRows(AOrder));
+    Result := RecentRows(AEntries, AOrder, ALayout) + FlatRows(AOrder);
+    Exit;
   end;
   mGroups := TObjectDictionary<string, TList<Integer>>.Create([doOwnsValues]);
   mKeys := TList<string>.Create;
@@ -1218,7 +1302,7 @@ begin
     begin
       AddGroupRows(mRows, mKey, mGroups[LowerCase(mKey)], ALayout.Collapsed);
     end;
-    Result := mRows.ToArray;
+    Result := RecentRows(AEntries, AOrder, ALayout) + mRows.ToArray;
   finally
     mRows.Free;
     mKeys.Free;
@@ -1277,6 +1361,92 @@ begin
     end;
   end;
   Result := WithoutSlash(Result);
+end;
+
+/// <summary>Datei, für die AFileName im Verlauf zählt: Formulardateien für ihre Unit.</summary>
+function RecentTarget(const AFileName: string): string;
+var
+  mExtension: string;
+begin
+  Result := LowerCase(AFileName);
+  mExtension := ExtractFileExt(Result);
+  if (mExtension = '.dfm') or (mExtension = '.fmx') then
+  begin
+    Result := ChangeFileExt(Result, '.pas');
+  end;
+end;
+
+class procedure TAtlasUnitSearch.MarkRecent(var AEntries: TAtlasUnitEntries;
+  const AFiles: TArray<TAtlasRecentFile>);
+var
+  mPlaces: TDictionary<string, Integer>;
+  mKey: string;
+  mIndex, mPlace: Integer;
+begin
+  mPlaces := TDictionary<string, Integer>.Create;
+  try
+    // Neueste zuerst: Kommt eine Unit doppelt (Unit und Formular), gilt der bessere Platz.
+    for mIndex := 0 to High(AFiles) do
+    begin
+      mKey := RecentTarget(AFiles[mIndex].FileName);
+      if not mPlaces.ContainsKey(mKey) then
+      begin
+        mPlaces.Add(mKey, mIndex);
+      end;
+    end;
+    for mIndex := 0 to High(AEntries) do
+    begin
+      AEntries[mIndex].Recent := 0;
+      AEntries[mIndex].Opened := 0;
+      if mPlaces.TryGetValue(LowerCase(AEntries[mIndex].FileName), mPlace) then
+      begin
+        AEntries[mIndex].Recent := mPlace + 1;
+        AEntries[mIndex].Opened := AFiles[mPlace].Opened;
+      end;
+    end;
+  finally
+    mPlaces.Free;
+  end;
+end;
+
+class function TAtlasUnitSearch.RecentAge(AOpened, ANow: TDateTime; out AValue: Integer): TAtlasUnitAge;
+const
+  cMinutesPerHour = 60;
+var
+  mMinutes, mDays: Integer;
+begin
+  AValue := 0;
+  if (AOpened <= 0) or (AOpened > ANow) then
+  begin
+    Result := TAtlasUnitAge.Unknown;
+    Exit;
+  end;
+  mMinutes := Trunc((ANow - AOpened) * MinsPerDay);
+  mDays := Trunc(ANow) - Trunc(AOpened);
+  if mMinutes < 1 then
+  begin
+    Result := TAtlasUnitAge.JustNow;
+  end
+  else if mMinutes < cMinutesPerHour then
+  begin
+    Result := TAtlasUnitAge.Minutes;
+    AValue := mMinutes;
+  end
+  else if mDays = 0 then
+  begin
+    Result := TAtlasUnitAge.Hours;
+    AValue := mMinutes div cMinutesPerHour;
+  end
+  else if mDays = 1 then
+  begin
+    Result := TAtlasUnitAge.Yesterday;
+    AValue := 1;
+  end
+  else
+  begin
+    Result := TAtlasUnitAge.Days;
+    AValue := mDays;
+  end;
 end;
 
 end.

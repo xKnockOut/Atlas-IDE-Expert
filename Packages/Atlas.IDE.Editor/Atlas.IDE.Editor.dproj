@@ -117,6 +117,9 @@
         <DCCReference Include="Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Session.pas"/>
         <DCCReference Include="Source\Selection\Atlas.IDE.Editor.Selection.JumpToMatch.pas"/>
         <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Carets.pas"/>
+        <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Columns.pas"/>
+        <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Box.pas"/>
+        <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Sequence.pas"/>
         <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Keys.pas"/>
         <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Session.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.NewLine.pas"/>
@@ -229,6 +232,8 @@
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.StructurePlan.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.StructureView.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.DragGesture.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorCommands.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorContributions.pas"/>
@@ -236,6 +241,7 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorKeys.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorMenu.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.ElementHiding.pas"/>
+        <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.ProblemFixes.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.Sources.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.StickyHeader.pas"/>
@@ -303,6 +309,15 @@
         <DCCReference Include="Source\TextUndo\Atlas.IDE.Editor.TextUndo.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.WheelUndo.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Contract.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Expressions.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Answer.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Builtins.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Providers.Rules.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Hosting.Scripts.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Composition.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Templates.pas"/>
         <DCCReference Include="Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Hosting.Editor.pas"/>
         <DCCReference Include="Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Hosting.Query.pas"/>
         <DCCReference Include="Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Contract.pas"/>
@@ -310,6 +325,9 @@
         <DCCReference Include="Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Hosting.Texts.pas"/>
         <DCCReference Include="Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Composition.pas"/>
         <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Hosting.Editor.pas"/>
+        <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Hosting.Box.pas"/>
+        <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Hosting.Sequence.pas"/>
+        <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Hosting.NewLine.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.InlineAccessorAction.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.InvertBooleanAction.pas"/>

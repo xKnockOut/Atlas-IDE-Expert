@@ -103,6 +103,14 @@ type
     MultiCursorLineEndsKey: Integer;
     MultiCursorAboveKey: Integer;
     MultiCursorBelowKey: Integer;
+    /// <summary>Rahmen der Mehrfachmarken mit der Tastatur erweitern bzw. verkleinern (#2290,
+    /// keys.multiCursor.boxUp/Down/Left/Right; Vorgabe Strg+Umschalt+Alt+Pfeile).</summary>
+    MultiCursorBoxUpKey: Integer;
+    MultiCursorBoxDownKey: Integer;
+    MultiCursorBoxLeftKey: Integer;
+    MultiCursorBoxRightKey: Integer;
+    /// <summary>Leiste „Fortlaufende Werte“ an allen Marken (#2559).</summary>
+    MultiCursorSequenceKey: Integer;
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle ohne eigene Einstellung (#2938, keys.commands):
     /// „Befehlskennung=Taste“ durch „;“ getrennt (TAtlasCommandKeys); Vorgabe Strg+D für „Methode suchen …“.
     /// </summary>
@@ -164,6 +172,9 @@ type
     /// <summary>Aktuelle Trefferliste der Atlas-Suche festhalten (#2292, keys.searchKeepResults; in der Suchleiste
     /// und im Editor; Vorgabe Strg+Umschalt+Enter).</summary>
     SearchKeepResultsKey: Integer;
+    /// <summary>Alle Treffer der Atlas-Suche als Mehrfachmarken (#2284, keys.searchSelectAll; in der Suchleiste;
+    /// Vorgabe Alt+Enter).</summary>
+    SearchSelectAllKey: Integer;
     /// <summary>Fenster öffnen (TShortCut, 0 = keins; Vorgabe Strg+Alt+P).</summary>
     ProblemsWindowKey: Integer;
     /// <summary>„Datei jetzt prüfen“ (#1744, keys.checkFile): offene Datei sofort prüfen, in jedem Modus von
@@ -309,6 +320,12 @@ begin
   Result.MultiCursorLineEndsKey := cKeyShift + cKeyAlt + Ord('I'); // Alt+Umschalt+I
   Result.MultiCursorAboveKey := cKeyCtrl + cKeyAlt + cKeyUp; // Strg+Alt+↑
   Result.MultiCursorBelowKey := cKeyCtrl + cKeyAlt + cKeyDown; // Strg+Alt+↓
+  // Umschalt+Alt+↑/↓ gehören „Zeilen duplizieren“ (#634): darum mit Strg.
+  Result.MultiCursorBoxUpKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyUp; // Strg+Umschalt+Alt+↑
+  Result.MultiCursorBoxDownKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyDown; // Strg+Umschalt+Alt+↓
+  Result.MultiCursorBoxLeftKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyLeft; // Strg+Umschalt+Alt+←
+  Result.MultiCursorBoxRightKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyRight; // Strg+Umschalt+Alt+→
+  Result.MultiCursorSequenceKey := cKeyCtrl + cKeyAlt + Ord('N'); // Strg+Alt+N
   Result.CommandKeys := cDefaultCommandKeys;
 end;
 
@@ -343,6 +360,11 @@ begin
   MultiCursorLineEndsKey := EnsureRange(MultiCursorLineEndsKey, 0, $FFFF);
   MultiCursorAboveKey := EnsureRange(MultiCursorAboveKey, 0, $FFFF);
   MultiCursorBelowKey := EnsureRange(MultiCursorBelowKey, 0, $FFFF);
+  MultiCursorBoxUpKey := EnsureRange(MultiCursorBoxUpKey, 0, $FFFF);
+  MultiCursorBoxDownKey := EnsureRange(MultiCursorBoxDownKey, 0, $FFFF);
+  MultiCursorBoxLeftKey := EnsureRange(MultiCursorBoxLeftKey, 0, $FFFF);
+  MultiCursorBoxRightKey := EnsureRange(MultiCursorBoxRightKey, 0, $FFFF);
+  MultiCursorSequenceKey := EnsureRange(MultiCursorSequenceKey, 0, $FFFF);
   CreateIssueKey := EnsureRange(CreateIssueKey, 0, $FFFF);
   GenerateMenuKey := EnsureRange(GenerateMenuKey, 0, $FFFF);
 end;
@@ -391,6 +413,11 @@ begin
   AIo.Number('MultiCursorLineEndsKey', MultiCursorLineEndsKey);
   AIo.Number('MultiCursorAboveKey', MultiCursorAboveKey);
   AIo.Number('MultiCursorBelowKey', MultiCursorBelowKey);
+  AIo.Number('MultiCursorBoxUpKey', MultiCursorBoxUpKey);
+  AIo.Number('MultiCursorBoxDownKey', MultiCursorBoxDownKey);
+  AIo.Number('MultiCursorBoxLeftKey', MultiCursorBoxLeftKey);
+  AIo.Number('MultiCursorBoxRightKey', MultiCursorBoxRightKey);
+  AIo.Number('MultiCursorSequenceKey', MultiCursorSequenceKey);
   ExchangeCommandKeys(AIo);
 end;
 
@@ -450,6 +477,7 @@ begin
   Result.SearchPreviousKey := cKeyShift + cKeyF3; // Umschalt+F3
   Result.SearchMethodKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('F'); // Strg+Umschalt+Alt+F
   Result.SearchKeepResultsKey := cKeyShift + cKeyCtrl + cKeyReturn; // Strg+Umschalt+Enter
+  Result.SearchSelectAllKey := cKeyAlt + cKeyReturn; // Alt+Enter
   Result.ProblemsWindowKey := cKeyCtrl + cKeyAlt + Ord('P'); // Strg+Alt+P
   Result.CheckFileKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('P'); // Strg+Umschalt+Alt+P
   Result.GotoInterfaceKey := 0;
@@ -530,6 +558,7 @@ begin
   SearchPreviousKey := EnsureRange(SearchPreviousKey, 0, $FFFF);
   SearchMethodKey := EnsureRange(SearchMethodKey, 0, $FFFF);
   SearchKeepResultsKey := EnsureRange(SearchKeepResultsKey, 0, $FFFF);
+  SearchSelectAllKey := EnsureRange(SearchSelectAllKey, 0, $FFFF);
   NotificationsKey := EnsureRange(NotificationsKey, 0, $FFFF);
 end;
 
@@ -543,6 +572,7 @@ begin
   AIo.Number('SearchPreviousKey', SearchPreviousKey);
   AIo.Number('SearchMethodKey', SearchMethodKey);
   AIo.Number('SearchKeepResultsKey', SearchKeepResultsKey);
+  AIo.Number('SearchSelectAllKey', SearchSelectAllKey);
   AIo.Number('ProblemsWindowKey', ProblemsWindowKey);
   AIo.Number('CheckFileKey', CheckFileKey);
   AIo.Number('GotoInterfaceKey', GotoInterfaceKey);

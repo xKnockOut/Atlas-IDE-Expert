@@ -41,6 +41,8 @@ type
     ShowSearch, ShowInMethod, ShowReplace, FindNext, FindPrevious, ClearHighlights: TProc;
     /// <summary>Trefferliste festhalten und Menü der festgehaltenen Listen (#2292).</summary>
     KeepResults, ShowKeptResults: TProc;
+    /// <summary>Alle Treffer als Mehrfachmarken (#2284).</summary>
+    SelectAll: TProc;
     /// <summary>F3 bzw. Umschalt+F3 der letzten Atlas-Suche.</summary>
     SearchNext: TAtlasSearchStepFunc;
     /// <summary>F3 bzw. Umschalt+F3 auf den Austrittspunkten (#698) von Base.</summary>
@@ -117,6 +119,11 @@ end;
 function SearchKeepVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.SearchResultsInMessages and (TAtlasSettings.Current.SearchKeptResults > 0);
+end;
+/// <summary>Alle markieren (#2284): search.selectAll.</summary>
+function SearchSelectAllVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.SearchSelectAll;
 end;
 
 { Tasten }
@@ -225,6 +232,9 @@ begin
       TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.KeepResults), SearchKeepVisible),
     Command('Atlas.SearchKeptResults', mCaptions.SearchKeptCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.ShowKeptResults), SearchKeepVisible),
+    // Alle Treffer als Mehrfachmarken (#2284); nur mit search.selectAll.
+    Command('Atlas.SearchSelectAll', TAtlasStrings.Text(TAtlasTextId.SearchSelectAllCommand),
+      TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.SelectAll), SearchSelectAllVisible),
     // Treffer als Lesezeichengruppe (#2557); nur mit Treffern über Dateien und dem Modul Lesezeichen.
     Command('Atlas.SearchBookmarkHits', mCaptions.BookmarkHitsCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.BookmarkHits), FParts.BookmarkHitsVisible),

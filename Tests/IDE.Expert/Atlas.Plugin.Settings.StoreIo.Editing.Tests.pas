@@ -30,6 +30,9 @@ type
     /// <summary>Mausrad und Rückgängig im Editor (#3412): Vorgaben, Speichern und Laden.</summary>
     [Test]
     procedure WheelAndUndoOptions;
+    /// <summary>Code-Vorlagen mit Atlas-Platzhaltern (#2656): Vorgaben an, Speichern und Laden.</summary>
+    [Test]
+    procedure TemplateScriptsOptions;
     [Test]
     procedure CommandKeysMoveOldMultiCursorDefault;
     [Test]
@@ -233,6 +236,24 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual($4044, mLoaded.MultiCursorNextKey, 'bewusst gewählt');
   Assert.AreEqual('', mLoaded.CommandKeys, 'leere Liste bleibt leer');
+end;
+
+procedure TAtlasEditingSettingsTests.TemplateScriptsOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.TemplateScripts);
+  Assert.IsTrue(mSettings.TemplateBuiltins);
+  mSettings.TemplateScripts := False;
+  mSettings.TemplateBuiltins := False;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.TemplateScripts);
+  Assert.IsFalse(mLoaded.TemplateBuiltins);
 end;
 
 procedure TAtlasEditingSettingsTests.WheelAndUndoOptions;

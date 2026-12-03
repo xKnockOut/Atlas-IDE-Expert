@@ -10,6 +10,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Search.UnitSearch.Contract;
 
 type
@@ -66,6 +67,8 @@ type
     function UsesNames(const AEntries: TArray<TAtlasUnitEntry>): TArray<string>;
     function UnitList(const AEntries: TArray<TAtlasUnitEntry>): string;
     procedure MarkOpen(var AEntries: TAtlasUnitEntries; const AOpenFiles: TArray<string>);
+    procedure MarkRecent(var AEntries: TAtlasUnitEntries; const AFiles: TArray<TAtlasRecentFile>);
+    function RecentAge(AOpened, ANow: TDateTime; out AValue: Integer): TAtlasUnitAge;
     function PreviewArguments(const AUri: string; AForm, AUsedBy: Boolean): string;
     function AddUsesArguments(const AUri: string; const ANames: TArray<string>): string;
     function UseUnit: IAtlasUseUnitLogic;
@@ -455,6 +458,16 @@ end;
 procedure TAtlasUnitSearchLogic.MarkOpen(var AEntries: TAtlasUnitEntries; const AOpenFiles: TArray<string>);
 begin
   TAtlasUnitSearchPlan.MarkOpen(AEntries, AOpenFiles);
+end;
+
+procedure TAtlasUnitSearchLogic.MarkRecent(var AEntries: TAtlasUnitEntries; const AFiles: TArray<TAtlasRecentFile>);
+begin
+  TAtlasUnitSearch.MarkRecent(AEntries, AFiles);
+end;
+
+function TAtlasUnitSearchLogic.RecentAge(AOpened, ANow: TDateTime; out AValue: Integer): TAtlasUnitAge;
+begin
+  Result := TAtlasUnitSearch.RecentAge(AOpened, ANow, AValue);
 end;
 
 function TAtlasUnitSearchLogic.PreviewArguments(const AUri: string; AForm, AUsedBy: Boolean): string;

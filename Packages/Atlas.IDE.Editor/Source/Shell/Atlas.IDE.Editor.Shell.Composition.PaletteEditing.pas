@@ -3,8 +3,8 @@
 // Befehle der Palette (#502) zum Bearbeiten im Editor: Sprung zum Gegenstück (#635), Änderungen (#507), Zeilen
 // verschieben (#634), Anweisung vervollständigen (#697), Formatieren (#43), Blockkommentar (#703), neue Zeile
 // (#700), Umschließung entfernen (#657), Ausdruckstyp (#689), Methodenreihenfolge (#660), sicher löschen (#716) und
-// mehrere Einfügemarken (#589) und Regionen zu-/aufklappen (#1814). Jeder nur sichtbar, solange seine Einstellung an
-// ist.
+// mehrere Einfügemarken (#589), Regionen zu-/aufklappen (#1814) und „Atlas-Vorlage einfügen …“ (#2656). Jeder
+// nur sichtbar, solange seine Einstellung an ist.
 
 interface
 
@@ -17,6 +17,7 @@ procedure AddEditingCommands(var AList: TAtlasEditorCommandList);
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Folds.Texts,
   Atlas.IDE.Editor.Typing.Texts,
@@ -34,9 +35,14 @@ uses
   Atlas.IDE.Editor.Unwrap.Hosting.Command,
   Atlas.IDE.Editor.ExpressionType.Hosting.Command,
   Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
+  Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Box,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Commands.BlockFolds,
+  Atlas.IDE.Editor.Shell.Texts,
+  Atlas.IDE.Editor.Templates.Composition,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
 
 function JumpToMatchVisible: Boolean;
@@ -139,6 +145,16 @@ begin
   TAtlasIdeNewLine.Run(TAtlasNewLineDirection.Above);
 end;
 
+function InsertTemplateVisible: Boolean;
+begin
+  Result := TAtlasTemplatesComposition.Visible;
+end;
+
+procedure InsertTemplate;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Templates.Insert);
+end;
+
 function UnwrapVisible: Boolean;
 begin
   Result := TAtlasIdeUnwrap.Enabled;
@@ -187,6 +203,11 @@ begin
   Result := TAtlasIdeMultiCursor.Enabled;
 end;
 
+function MultiCursorBoxVisible: Boolean;
+begin
+  Result := TAtlasIdeCaretBox.Enabled;
+end;
+
 procedure MultiCursorNext;
 begin
   TAtlasIdeMultiCursor.TryNext;
@@ -202,9 +223,24 @@ begin
   TAtlasIdeMultiCursor.TryVertical(True);
 end;
 
+procedure MultiCursorSequence;
+begin
+  TAtlasIdeCaretSequence.TryOpen;
+end;
+
 procedure MultiCursorBelow;
 begin
   TAtlasIdeMultiCursor.TryVertical(False);
+end;
+
+/// <summary>Befehl der Palette für den Rahmen der Einfügemarken (#2290).</summary>
+function BoxCommand(AMove: TAtlasCaretMove): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      TAtlasIdeCaretBox.TryStep(AMove);
+    end;
 end;
 
 /// <summary>Sprung zum Gegenstück (#635), Änderungen (#507) und Zeilen verschieben und duplizieren (#634).</summary>
@@ -251,6 +287,8 @@ begin
     TAtlasGuard.Wrap(TAtlasFeature.MethodPlacement, ArrangeMethods), MethodOrderVisible);
   AList.Add('Atlas.SafeDelete', TAtlasTextId.SafeDeleteCommand,
     TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, SafeDelete), SafeDeleteVisible);
+  AList.AddText('Atlas.InsertTemplate', TAtlasEditorStrings.Text(TAtlasEditorTextId.TemplateInsertCommand),
+    TAtlasGuard.Wrap(TAtlasFeature.CodeTemplates, InsertTemplate), InsertTemplateVisible);
 end;
 
 /// <summary>Mehrere Einfügemarken (#589).</summary>
@@ -264,6 +302,16 @@ begin
     TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, MultiCursorAbove), MultiCursorVisible);
   AList.Add('Atlas.MultiCursorBelow', TAtlasTextId.MultiCursorBelowCommand,
     TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, MultiCursorBelow), MultiCursorVisible);
+  AList.Add('Atlas.MultiCursorBoxUp', TAtlasTextId.MultiCursorBoxUpCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, BoxCommand(TAtlasCaretMove.Up)), MultiCursorBoxVisible);
+  AList.Add('Atlas.MultiCursorBoxDown', TAtlasTextId.MultiCursorBoxDownCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, BoxCommand(TAtlasCaretMove.Down)), MultiCursorBoxVisible);
+  AList.Add('Atlas.MultiCursorBoxLeft', TAtlasTextId.MultiCursorBoxLeftCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, BoxCommand(TAtlasCaretMove.Left)), MultiCursorBoxVisible);
+  AList.Add('Atlas.MultiCursorBoxRight', TAtlasTextId.MultiCursorBoxRightCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, BoxCommand(TAtlasCaretMove.Right)), MultiCursorBoxVisible);
+  AList.Add('Atlas.MultiCursorSequence', TAtlasTextId.MultiCursorSequenceCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, MultiCursorSequence), MultiCursorVisible);
 end;
 
 function RegionFoldsVisible: Boolean;

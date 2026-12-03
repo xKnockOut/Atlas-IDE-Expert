@@ -148,6 +148,12 @@ type
     TextUndoCommand, TextRedoCommand,
     // Trefferliste der Atlas-Suche festhalten (#2292): Taste in der Übersicht.
     SearchKeepResultsCommand,
+    // Alle Treffer der Atlas-Suche markieren (#2284): Taste in der Übersicht.
+    SearchSelectAllCommand,
+    // Rahmen der Mehrfachmarken mit der Tastatur (#2290): Tasten in der Übersicht und Befehle der Palette.
+    MultiCursorBoxUpCommand, MultiCursorBoxDownCommand, MultiCursorBoxLeftCommand, MultiCursorBoxRightCommand,
+    // Fortlaufende Werte an allen Marken (#2559): Taste in der Übersicht und Befehl der Palette.
+    MultiCursorSequenceCommand,
     // Nächstes offenes Lesezeichen der Gruppe (#2557): Taste in der Übersicht.
     BookmarkNextOpenCommand,
     // Ortsstapel (#2563): Tasten in der Übersicht.
@@ -430,6 +436,12 @@ const
      'Textänderung zurücknehmen',
      'Textänderung wiederherstellen',
      'Atlas-Suche: Trefferliste festhalten',
+     'Atlas-Suche: alle Treffer markieren',
+     'Rahmen der Marken nach oben',
+     'Rahmen der Marken nach unten',
+     'Rahmen der Marken nach links',
+     'Rahmen der Marken nach rechts',
+     'Fortlaufende Werte an allen Marken …',
      'Lesezeichen: nächstes offenes der Gruppe',
      'Ortsstapel: Stelle merken',
      'Ortsstapel: zur gemerkten Stelle zurück',
@@ -653,6 +665,12 @@ const
      'Undo text change',
      'Redo text change',
      'Atlas Search: keep results',
+     'Atlas Search: select all matches',
+     'Caret box up',
+     'Caret box down',
+     'Caret box left',
+     'Caret box right',
+     'Insert a sequence at all cursors …',
      'Bookmarks: next open in group',
      'Place stack: save place',
      'Place stack: back to saved place',

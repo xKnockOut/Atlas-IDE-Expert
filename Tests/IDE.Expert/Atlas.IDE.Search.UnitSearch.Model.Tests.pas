@@ -8,6 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Search.UnitSearch.Model,
   Atlas.IDE.Search.UnitSearch.Contract;
 
@@ -60,6 +61,20 @@ type
     procedure BrokenFileSetAsideLockedFileKept;
     [Test]
     procedure FiveThousandUnitsPerKeystroke;
+    /// <summary>Platz im Verlauf aus „Schnell öffnen“; Formulardatei zählt für ihre Unit (#2288).</summary>
+    [Test]
+    procedure MarksRecentFromHistory;
+    /// <summary>Bei gleicher Güte zuletzt benutzte vor offenen; eine bessere Übereinstimmung bleibt vorn (#2288).
+    /// </summary>
+    [Test]
+    procedure RanksRecentBeforeOpenOnTie;
+    /// <summary>Ohne Suchwörter Gruppe „Zuletzt“ oben, neueste zuerst, höchstens Recent; beim Tippen und mit 0 keine
+    /// (#2288).</summary>
+    [Test]
+    procedure RecentGroupOnTopWithoutWords;
+    /// <summary>Alter für „vor 3 Min.“, „gestern“ … (#2288).</summary>
+    [Test]
+    procedure RecentAgeSteps;
   end;
 
 implementation
@@ -588,6 +603,137 @@ begin
     Assert.IsTrue(Length(mOrder) > 0, mPattern);
   end;
   Assert.IsTrue(mWorst < 50, Format('langsamster Tastendruck %d ms', [mWorst]));
+end;
+
+function Recent(const AFileName: string; AOpened: TDateTime): TAtlasRecentFile;
+begin
+  Result.FileName := AFileName;
+  Result.Opened := AOpened;
+end;
+
+function IndexOfName(const AEntries: TAtlasUnitEntries; const AName: string): Integer;
+begin
+  for Result := 0 to High(AEntries) do
+  begin
+    if AEntries[Result].Name = AName then
+    begin
+      Exit;
+    end;
+  end;
+  Result := -1;
+end;
+
+procedure TAtlasUnitSearchTests.MarksRecentFromHistory;
+var
+  mList: TAtlasUnitEntries;
+  mPage, mPlugin, mBinary: Integer;
+begin
+  mList := Entries;
+  mPage := IndexOfName(mList, 'Atlas.IDE.Base.Settings.Hosting.Page');
+  mPlugin := IndexOfName(mList, 'Atlas.Plugin.Settings.StoreIo');
+  mBinary := IndexOfName(mList, 'Atlas.Common.Dfm.BinaryForm');
+  // Schlüssel des Verlaufs in Kleinschrift; die .dfm steht für ihre Unit.
+  TAtlasUnitSearch.MarkRecent(mList, [
+    Recent(LowerCase(ChangeFileExt(mList[mPage].FileName, '.dfm')), EncodeDate(2026, 12, 3)),
+    Recent(LowerCase(mList[mPlugin].FileName), EncodeDate(2026, 12, 2)),
+    Recent(LowerCase(mList[mPage].FileName), EncodeDate(2026, 12, 1)),
+    Recent('c:\anderswo\fremd.pas', EncodeDate(2026, 11, 30))]);
+  Assert.AreEqual(1, mList[mPage].Recent, 'Formular zählt für die Unit, der bessere Platz gilt');
+  Assert.AreEqual(Double(EncodeDate(2026, 12, 3)), Double(mList[mPage].Opened));
+  Assert.AreEqual(2, mList[mPlugin].Recent);
+  Assert.AreEqual(0, mList[mBinary].Recent, 'nicht im Verlauf');
+  // Erneut ohne Verlauf: alles zurückgesetzt.
+  TAtlasUnitSearch.MarkRecent(mList, nil);
+  Assert.AreEqual(0, mList[mPage].Recent);
+  Assert.AreEqual(Double(0), Double(mList[mPage].Opened));
+end;
+
+procedure TAtlasUnitSearchTests.RanksRecentBeforeOpenOnTie;
+var
+  mList: TAtlasUnitEntries;
+  mOrder: TArray<Integer>;
+begin
+  mList := Entries;
+  TAtlasUnitSearch.SortByName(mList);
+  // „Settings“ trifft Page, Plugin und Tests gleich gut: Tests offen, Page zuletzt benutzt.
+  mList[IndexOfName(mList, 'Atlas.Plugin.Settings.StoreIo.Tests')].IsOpen := True;
+  mList[IndexOfName(mList, 'Atlas.IDE.Base.Settings.Hosting.Page')].Recent := 1;
+  mOrder := TAtlasUnitSearch.Order(mList, TAtlasUnitQuery.Parse('Settings', True),
+    TAtlasUnitSearch.OriginsForScope('group'), []);
+  Assert.AreEqual('Atlas.IDE.Base.Settings.Hosting.Page,Atlas.Plugin.Settings.StoreIo.Tests,' +
+    'Atlas.Plugin.Settings.StoreIo', Names(mList, mOrder), 'zuletzt benutzt vor offen');
+  // Bessere Übereinstimmung bleibt vorn: „StoreIo“ trifft das letzte Glied von Plugin genauer als Tests.
+  Assert.IsTrue(TAtlasUnitSearch.Score('StoreIo', 'Atlas.Plugin.Settings.StoreIo') >
+    TAtlasUnitSearch.Score('StoreIo', 'Atlas.Plugin.Settings.StoreIo.Tests'), 'Voraussetzung');
+  mList[IndexOfName(mList, 'Atlas.Plugin.Settings.StoreIo.Tests')].Recent := 2;
+  mOrder := TAtlasUnitSearch.Order(mList, TAtlasUnitQuery.Parse('StoreIo', True),
+    TAtlasUnitSearch.OriginsForScope('group'), []);
+  Assert.AreEqual('Atlas.Plugin.Settings.StoreIo', mList[mOrder[0]].Name, 'genauerer Treffer vor dem Verlauf');
+end;
+
+procedure TAtlasUnitSearchTests.RecentGroupOnTopWithoutWords;
+var
+  mList: TAtlasUnitEntries;
+  mOrder: TArray<Integer>;
+  mRows: TAtlasUnitRows;
+  mLayout: TAtlasUnitLayout;
+begin
+  mList := Entries;
+  mList[IndexOfName(mList, 'Hilfe')].Recent := 3;
+  mList[IndexOfName(mList, 'Atlas.Common.Dfm.BinaryForm')].Recent := 1;
+  mList[IndexOfName(mList, 'Atlas.Plugin.Settings.StoreIo')].Recent := 2;
+  mOrder := TAtlasUnitSearch.Order(mList, TAtlasUnitQuery.Parse('', True), TAtlasUnitSearch.OriginsForScope('library'),
+    []);
+  mLayout := TAtlasUnitLayout.Create(TAtlasUnitGrouping.Project, cRoot, 'Atlas.IDE.Expert', nil, False);
+  mLayout.Recent := 2;
+  mRows := TAtlasUnitSearch.Rows(mList, mOrder, mLayout);
+  Assert.IsTrue(mRows[0].IsGroup and mRows[0].Recent, 'Kopf „Zuletzt“ oben');
+  Assert.AreEqual(cAtlasUnitRecentGroup, mRows[0].Group);
+  Assert.AreEqual(2, Integer(mRows[0].Count), 'höchstens Recent');
+  Assert.AreEqual('Atlas.Common.Dfm.BinaryForm', mList[mRows[1].Entry].Name, 'neueste zuerst');
+  Assert.IsTrue(mRows[1].Recent);
+  Assert.AreEqual('Atlas.Plugin.Settings.StoreIo', mList[mRows[2].Entry].Name);
+  Assert.IsTrue(mRows[3].IsGroup and not mRows[3].Recent, 'danach die Gruppen wie bisher');
+  // Eingeklappt: nur der Kopf.
+  mLayout.Collapsed := [cAtlasUnitRecentGroup];
+  mRows := TAtlasUnitSearch.Rows(mList, mOrder, mLayout);
+  Assert.IsTrue(mRows[0].Collapsed);
+  Assert.IsFalse(mRows[1].Recent);
+  // Flach: Kopf und Einträge vor der Liste.
+  mLayout := TAtlasUnitLayout.Create(TAtlasUnitGrouping.None, cRoot, '', nil, False);
+  mLayout.Recent := 10;
+  mRows := TAtlasUnitSearch.Rows(mList, mOrder, mLayout);
+  Assert.AreEqual(Integer(Length(mOrder)) + 4, Integer(Length(mRows)));
+  Assert.AreEqual('Hilfe', mList[mRows[3].Entry].Name);
+  // Beim Tippen und mit 0: keine Gruppe.
+  mLayout.Searching := True;
+  Assert.AreEqual(Integer(Length(mOrder)), Integer(Length(TAtlasUnitSearch.Rows(mList, mOrder, mLayout))));
+  mLayout.Searching := False;
+  mLayout.Recent := 0;
+  Assert.AreEqual(Integer(Length(mOrder)), Integer(Length(TAtlasUnitSearch.Rows(mList, mOrder, mLayout))));
+end;
+
+procedure TAtlasUnitSearchTests.RecentAgeSteps;
+var
+  mNow: TDateTime;
+  mValue: Integer;
+begin
+  mNow := EncodeDate(2026, 12, 3) + EncodeTime(12, 0, 0, 0);
+  Assert.AreEqual(Ord(TAtlasUnitAge.Unknown), Ord(TAtlasUnitSearch.RecentAge(0, mNow, mValue)));
+  Assert.AreEqual(Ord(TAtlasUnitAge.JustNow), Ord(TAtlasUnitSearch.RecentAge(mNow - EncodeTime(0, 0, 30, 0), mNow,
+    mValue)));
+  Assert.AreEqual(Ord(TAtlasUnitAge.Minutes), Ord(TAtlasUnitSearch.RecentAge(mNow - EncodeTime(0, 3, 10, 0), mNow,
+    mValue)));
+  Assert.AreEqual(3, mValue);
+  Assert.AreEqual(Ord(TAtlasUnitAge.Hours), Ord(TAtlasUnitSearch.RecentAge(mNow - EncodeTime(2, 5, 0, 0), mNow,
+    mValue)));
+  Assert.AreEqual(2, mValue);
+  Assert.AreEqual(Ord(TAtlasUnitAge.Yesterday), Ord(TAtlasUnitSearch.RecentAge(mNow - EncodeTime(13, 0, 0, 0), mNow,
+    mValue)), '23 Uhr am Vortag');
+  Assert.AreEqual(Ord(TAtlasUnitAge.Days), Ord(TAtlasUnitSearch.RecentAge(mNow - 4, mNow, mValue)));
+  Assert.AreEqual(4, mValue);
+  Assert.AreEqual(Ord(TAtlasUnitAge.Unknown), Ord(TAtlasUnitSearch.RecentAge(mNow + 1, mNow, mValue)),
+    'Zeit in der Zukunft');
 end;
 
 initialization

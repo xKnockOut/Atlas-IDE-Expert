@@ -13,7 +13,9 @@ type
     EditorNoActions, EditorCopied, EditorTextCopied, EditorKindFix, EditorKindRefactor, EditorKindSource,
     EditorActionDisabled, EditorActionNote, UndoActionSlash, EditorMethodToggleNone, TestUnitNone, UsesActionMissing,
     ProblemNoneInFile, FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer, SettingsShiftWheelHScroll,
-    SettingsSelectWhileWheel, SettingsUndoSingleStep, IndentUndoCommand);
+    SettingsSelectWhileWheel, SettingsUndoSingleStep, IndentUndoCommand, SettingsMultiCursorBox,
+    SettingsMultiCursorBoxShortLines, SettingsBoxShortLinesEnd, SettingsBoxShortLinesSkip,
+    SettingsTemplateScripts, SettingsTemplateBuiltins, TemplateInsertCommand);
 
   TAtlasEditorStrings = class
   public
@@ -50,7 +52,14 @@ const
      'Umschalt+Mausrad scrollt waagerecht',
      'Markierung wächst beim Mausrad (linke Maustaste gedrückt)',
      'Strg+Z nimmt nur Textänderungen zurück (überspringt Cursorsprünge)',
-     'Einrückung beim Tippen rückgängig machen'),
+     'Einrückung beim Tippen rückgängig machen',
+     'Mehrere Einfügemarken: Rahmen mit Alt+Ziehen setzt Marken',
+     'Zeilen, die den Rahmen nicht erreichen',
+     'Marke am Zeilenende',
+     'keine Marke',
+     'Code-Vorlagen mit Atlas-Platzhaltern (Skript-Engine „atlas“)',
+     'Mitgelieferte Atlas-Vorlagen atodo, atest und afield',
+     'Atlas-Vorlage einfügen …'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -71,7 +80,14 @@ const
      'Shift+mouse wheel scrolls horizontally',
      'Extend the selection with the mouse wheel (left button held)',
      'Ctrl+Z undoes text changes only (skips caret moves)',
-     'Undo indent on typing'));
+     'Undo indent on typing',
+     'Multiple cursors: Alt+drag a box to place cursors',
+     'Lines that do not reach the box',
+     'Cursor at the end of the line',
+     'No cursor',
+     'Code templates with Atlas placeholders (“atlas” script engine)',
+     'Bundled Atlas templates atodo, atest and afield',
+     'Insert Atlas template …'));
 
 { TAtlasEditorStrings }
 

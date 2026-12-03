@@ -203,6 +203,7 @@ Atlas.Common.Pascal.TypeComments.Tests
 Editing.UnitRename.Tests
 Editing.UnitTemplates.Tests
 Editing.Unwrap.Tests
+Editing.TemplateContext.Tests
 Atlas.Common.Pascal.UsesEdits.Tests
 Atlas.Common.Pascal.UsesClauses.Tests
 Atlas.Common.Pascal.UsesGroups.Tests
@@ -707,6 +708,7 @@ Atlas.IDE.Editor.Outline.Hosting.CallPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests
+Atlas.IDE.Editor.Outline.Hosting.StructurePlan.Tests
 Atlas.IDE.Editor.Structure.StickyPlan.Tests
 Atlas.IDE.Editor.Folds.Blocks.Tests
 Atlas.Plugin.Problems.Plan.Tests
@@ -758,7 +760,11 @@ Atlas.ToolsApi.Editor.TabOrder.Tests
 Atlas.IDE.Editor.LinkedEditing.Keys.Tests
 Atlas.IDE.Editor.LinkedEditing.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Session.Tests
+Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.Tests
 Atlas.IDE.Editor.MultiCursor.Carets.Tests
+Atlas.IDE.Editor.MultiCursor.Box.Tests
+Atlas.IDE.Editor.MultiCursor.Columns.Tests
+Atlas.IDE.Editor.MultiCursor.Sequence.Tests
 Atlas.Plugin.Editor.LineMove.Tests
 Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Ranges.Tests
@@ -770,6 +776,7 @@ Atlas.IDE.Editor.MultiCursor.Keys.Tests
 Atlas.IDE.Base.Platform.ExitPointPlan.Tests
 Atlas.IDE.Editor.Wheel.Steps.Tests
 Atlas.IDE.Editor.TextUndo.Steps.Tests
+Atlas.IDE.Editor.Templates.Expressions.Tests
 Atlas.IDE.Editor.Typing.IndentUndo.Tests
 Atlas.IDE.Editor.Unwrap.Answer.Tests
 Atlas.IDE.Editor.Typing.SmartPaste.Tests
@@ -1066,6 +1073,9 @@ Atlas.IDE.Debugger.Debug.DataBreak.Tests
 Atlas.IDE.Debugger.Debug.DataBreakPatterns.Tests
 Atlas.IDE.Debugger.Debug.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.BarPlan.Tests
+Atlas.IDE.Search.Find.SelectAll.Tests
+Atlas.IDE.Search.Find.PreserveCase.Tests
+Atlas.IDE.Search.Find.RegexSnippets.Tests
 Atlas.IDE.Search.Find.FormPlaces.Tests
 Atlas.IDE.Designer.Adapters.FormLocate.Tests
 Atlas.IDE.Search.Find.KeptLists.Tests

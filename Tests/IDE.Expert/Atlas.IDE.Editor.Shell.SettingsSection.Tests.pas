@@ -1,6 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Shell.SettingsSection.Tests;
 
-// Abschnitt des Moduls Editor (#3412): Mausrad und Rückgängig; Laden und Speichern über die Seite.
+// Abschnitt des Moduls Editor (#3412): Mausrad und Rückgängig, Rahmen der Mehrfachmarken (#2290), Code-Vorlagen
+// (#2656); Laden und Speichern über die Seite.
 
 interface
 
@@ -21,11 +22,16 @@ type
     procedure TearDown;
     [Test]
     procedure WheelAndUndoRoundTrip;
+    [Test]
+    procedure MultiCursorBoxRoundTrip;
+    [Test]
+    procedure TemplateScriptsRoundTrip;
   end;
 
 implementation
 
 uses
+  Vcl.Menus,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
@@ -62,6 +68,50 @@ begin
     Assert.IsFalse(mSaved.ShiftWheelHScroll);
     Assert.IsFalse(mSaved.SelectWhileWheel);
     Assert.IsTrue(mSaved.UndoSingleStep);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TEditorSettingsSectionTests.MultiCursorBoxRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.IsTrue(CheckOf(mPage, 'MultiCursorBox').Checked);
+    Assert.AreEqual(0, ChoiceOf(mPage, 'MultiCursorBoxShortLines').Choice, 'Vorgabe: am Zeilenende');
+    Assert.AreEqual(ShortCutToText(TShortCut($E026)), EditOf(mPage, 'MultiCursorBoxUpKey').Text);
+    CheckOf(mPage, 'MultiCursorBox').Checked := False;
+    ChoiceOf(mPage, 'MultiCursorBoxShortLines').Choice := 1;
+    EditOf(mPage, 'MultiCursorBoxRightKey').Text := ShortCutToText(TShortCut($A027));
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.IsFalse(mSaved.MultiCursorBox);
+    Assert.AreEqual(TAtlasPluginSettings.cMultiCursorBoxShortLinesSkip, mSaved.MultiCursorBoxShortLines);
+    Assert.AreEqual($A027, mSaved.MultiCursorBoxRightKey);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TEditorSettingsSectionTests.TemplateScriptsRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.IsTrue(CheckOf(mPage, 'TemplateScripts').Checked);
+    Assert.IsTrue(CheckOf(mPage, 'TemplateBuiltins').Checked);
+    CheckOf(mPage, 'TemplateBuiltins').Checked := False;
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.IsTrue(mSaved.TemplateScripts);
+    Assert.IsFalse(mSaved.TemplateBuiltins);
   finally
     mPage.Free;
   end;

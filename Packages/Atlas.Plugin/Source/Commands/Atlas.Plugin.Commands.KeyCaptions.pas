@@ -122,6 +122,12 @@ const
     TAtlasTextId.TextUndoCommand, // TextUndo
     TAtlasTextId.TextRedoCommand, // TextRedo
     TAtlasTextId.SearchKeepResultsCommand, // SearchKeepResults
+    TAtlasTextId.SearchSelectAllCommand, // SearchSelectAll
+    TAtlasTextId.MultiCursorBoxUpCommand, // MultiCursorBoxUp
+    TAtlasTextId.MultiCursorBoxDownCommand, // MultiCursorBoxDown
+    TAtlasTextId.MultiCursorBoxLeftCommand, // MultiCursorBoxLeft
+    TAtlasTextId.MultiCursorBoxRightCommand, // MultiCursorBoxRight
+    TAtlasTextId.MultiCursorSequenceCommand, // MultiCursorSequence
     TAtlasTextId.BookmarkNextOpenCommand, // BookmarkNextOpen
     TAtlasTextId.PlaceStackPushCommand, // PlaceStackPush
     TAtlasTextId.PlaceStackPopCommand); // PlaceStackPop

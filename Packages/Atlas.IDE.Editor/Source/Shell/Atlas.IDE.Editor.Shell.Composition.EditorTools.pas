@@ -25,6 +25,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Diagnostics.Contract,
+  Atlas.IDE.Editor.Shell.Composition.Templates,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.Editor.Outline.Contract,
@@ -170,12 +171,16 @@ begin
   // Code-Änderungen des Moduls und die Sitzung von Base.
   TAtlasIdeOutline.Install(OutlineServices(AScope), OutlineSession());
   TAtlasEditorFeatureActions.Outline := TAtlasOutlineComposition.Actions;
+  // Dieselbe Gliederung in der Strukturansicht der IDE (#2655), Zahlen aus den Befunden.
+  TAtlasOutlineComposition.StartStructureView(TAtlasEditorProblems.Proxy);
   // Atlas-Editorleiste (#1101) nach den Brotkrumen (Position „in der Brotkrumenzeile“).
   StartEditorToolbar;
   // Mitlaufender Kopf (#506) aus demselben Gliederungsstand.
   TAtlasStructureComposition.Install(TAtlasEditorElements.Proxy);
   ConnectEditorBars(AScope);
   InstallEditing(AScope);
+  // Code-Vorlagen mit Atlas-Platzhaltern (#2656): Anbieter für die Skript-Engine „atlas“ von Base.
+  InstallTemplates(AScope);
   // Übersichtsleiste (#519) und Minimap (#873, fragt die Gliederung über TAtlasIdeOutlineCache).
   TAtlasOverviewComposition.Install(NewModuleBookmarks(), TAtlasEditorProblems.Proxy, TAtlasEditorLineChanges.Proxy);
 end;
@@ -187,8 +192,10 @@ begin
   TAtlasEditorFeatureActions.Toolbar := Default(TAtlasToolbarActions);
   TAtlasToolbarComposition.Uninstall;
   TAtlasOverviewComposition.Uninstall;
+  UninstallTemplates;
   UninstallEditing;
   TAtlasEditorFeatureActions.Outline := Default(TAtlasOutlineActions);
+  TAtlasOutlineComposition.StopStructureView;
   TAtlasIdeOutline.Uninstall;
   UninstallNavigation;
   ToolsInstalled := False;

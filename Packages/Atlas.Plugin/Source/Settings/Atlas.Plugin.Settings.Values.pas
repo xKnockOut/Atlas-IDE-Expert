@@ -23,6 +23,7 @@ uses
   Atlas.Plugin.Settings.Values.Completion,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.Values.Editor,
+  Atlas.Plugin.Settings.Values.Editor.UnitSearch,
   Atlas.Plugin.Settings.Values.General,
   Atlas.Plugin.Settings.Values.Highlighting,
   Atlas.Plugin.Settings.Values.Issues,
@@ -189,6 +190,8 @@ type
     cTryKindAsk = Atlas.Plugin.Settings.Values.Editor.cTryKindAsk;
     cMultiCursorModifierAlt = Atlas.Plugin.Settings.Values.Editor.cMultiCursorModifierAlt;
     cMultiCursorModifierCtrl = Atlas.Plugin.Settings.Values.Editor.cMultiCursorModifierCtrl;
+    cMultiCursorBoxShortLinesEnd = Atlas.Plugin.Settings.Values.Editor.cMultiCursorBoxShortLinesEnd;
+    cMultiCursorBoxShortLinesSkip = Atlas.Plugin.Settings.Values.Editor.cMultiCursorBoxShortLinesSkip;
     cDesignerSearchWindow = Atlas.Plugin.Settings.Values.Editor.cDesignerSearchWindow;
     cHelpSourceOnline = Atlas.Plugin.Settings.Values.General.cHelpSourceOnline;
     cHelpSourceLocal = Atlas.Plugin.Settings.Values.General.cHelpSourceLocal;
@@ -339,6 +342,12 @@ type
     property SearchFileMasks: Boolean read FEditorNavigation.SearchFileMasks write FEditorNavigation.SearchFileMasks;
     property SearchFileMasksDefault: string read FEditorNavigation.SearchFileMasksDefault
       write FEditorNavigation.SearchFileMasksDefault;
+    property SearchPreserveCase: Boolean read FEditorNavigation.SearchPreserveCase
+      write FEditorNavigation.SearchPreserveCase;
+    property SearchSelectAll: Boolean read FEditorNavigation.SearchSelectAll
+      write FEditorNavigation.SearchSelectAll;
+    property SearchRegexSnippets: string read FEditorNavigation.SearchRegexSnippets
+      write FEditorNavigation.SearchRegexSnippets;
     property SearchReplaceKey: Integer read FNavigationKeys.SearchReplaceKey write FNavigationKeys.SearchReplaceKey;
     property SearchFromFirstHit: Boolean read FEditorNavigation.SearchFromFirstHit
       write FEditorNavigation.SearchFromFirstHit;
@@ -348,6 +357,8 @@ type
     property SearchMethodKey: Integer read FNavigationKeys.SearchMethodKey write FNavigationKeys.SearchMethodKey;
     property SearchKeepResultsKey: Integer read FNavigationKeys.SearchKeepResultsKey
       write FNavigationKeys.SearchKeepResultsKey;
+    property SearchSelectAllKey: Integer read FNavigationKeys.SearchSelectAllKey
+      write FNavigationKeys.SearchSelectAllKey;
     property ServerPath: string read FGeneralServer.ServerPath write FGeneralServer.ServerPath;
     property PairGuides: Boolean read FHighlighting.PairGuides write FHighlighting.PairGuides;
     property PairOwners: Boolean read FHighlighting.PairOwners write FHighlighting.PairOwners;
@@ -827,6 +838,7 @@ type
     property UnitSearchGroupBy: string read FUnitSearch.UnitSearchGroupBy write FUnitSearch.UnitSearchGroupBy;
     property UnitSearchDefaultScope: string read FUnitSearch.UnitSearchDefaultScope
       write FUnitSearch.UnitSearchDefaultScope;
+    property UnitSearchRecent: Integer read FUnitSearch.UnitSearchRecent write FUnitSearch.UnitSearchRecent;
     property UnitSearchKey: Integer read FNavigationKeys.UnitSearchKey write FNavigationKeys.UnitSearchKey;
     property QuickOpen: Boolean read FEditorNavigation.QuickOpen write FEditorNavigation.QuickOpen;
     property QuickOpenLibrary: Boolean read FEditorNavigation.QuickOpenLibrary write FEditorNavigation.QuickOpenLibrary;
@@ -869,6 +881,10 @@ type
       write FEditorNavigation.OutlineInherited;
     property OutlineDragMembers: Boolean read FEditorNavigation.OutlineDragMembers
       write FEditorNavigation.OutlineDragMembers;
+    property OutlineStructureView: string read FEditorNavigation.OutlineStructureView
+      write FEditorNavigation.OutlineStructureView;
+    property OutlineStructureViewFindings: Boolean read FEditorNavigation.OutlineStructureViewFindings
+      write FEditorNavigation.OutlineStructureViewFindings;
     property Breadcrumbs: Boolean read FStickyScroll.Breadcrumbs write FStickyScroll.Breadcrumbs;
     property BreadcrumbsShowUnit: Boolean read FStickyScroll.BreadcrumbsShowUnit
       write FStickyScroll.BreadcrumbsShowUnit;
@@ -1322,18 +1338,35 @@ type
     property LinkedEditing: Boolean read FEditorTyping.LinkedEditing write FEditorTyping.LinkedEditing;
     property SmartPaste: string read FEditorTyping.SmartPaste write FEditorTyping.SmartPaste;
     property MultiCursorModifier: string read FEditorTyping.MultiCursorModifier write FEditorTyping.MultiCursorModifier;
+    /// <summary>Rahmen der Mehrfachmarken (#2290).</summary>
+    property MultiCursorBox: Boolean read FEditorTyping.MultiCursorBox write FEditorTyping.MultiCursorBox;
+    property MultiCursorBoxShortLines: string read FEditorTyping.MultiCursorBoxShortLines
+      write FEditorTyping.MultiCursorBoxShortLines;
     /// <summary>Umschalt+Mausrad scrollt waagerecht (#3412).</summary>
     property ShiftWheelHScroll: Boolean read FEditorTyping.ShiftWheelHScroll write FEditorTyping.ShiftWheelHScroll;
     /// <summary>Strg+Z nur für Textänderungen (#3412).</summary>
     property UndoSingleStep: Boolean read FEditorTyping.UndoSingleStep write FEditorTyping.UndoSingleStep;
     /// <summary>Markierung wächst beim Mausrad mit (#3412).</summary>
     property SelectWhileWheel: Boolean read FEditorTyping.SelectWhileWheel write FEditorTyping.SelectWhileWheel;
+    /// <summary>Skript-Engine „atlas“ für die Code-Vorlagen der IDE (#2656).</summary>
+    property TemplateScripts: Boolean read FEditorTyping.TemplateScripts write FEditorTyping.TemplateScripts;
+    /// <summary>Mitgelieferte Atlas-Vorlagen (#2656).</summary>
+    property TemplateBuiltins: Boolean read FEditorTyping.TemplateBuiltins write FEditorTyping.TemplateBuiltins;
     property MultiCursorNextKey: Integer read FEditingKeys.MultiCursorNextKey write FEditingKeys.MultiCursorNextKey;
     property MultiCursorSkipKey: Integer read FEditingKeys.MultiCursorSkipKey write FEditingKeys.MultiCursorSkipKey;
     property MultiCursorLineEndsKey: Integer read FEditingKeys.MultiCursorLineEndsKey
       write FEditingKeys.MultiCursorLineEndsKey;
     property MultiCursorAboveKey: Integer read FEditingKeys.MultiCursorAboveKey write FEditingKeys.MultiCursorAboveKey;
     property MultiCursorBelowKey: Integer read FEditingKeys.MultiCursorBelowKey write FEditingKeys.MultiCursorBelowKey;
+    property MultiCursorBoxUpKey: Integer read FEditingKeys.MultiCursorBoxUpKey write FEditingKeys.MultiCursorBoxUpKey;
+    property MultiCursorBoxDownKey: Integer read FEditingKeys.MultiCursorBoxDownKey
+      write FEditingKeys.MultiCursorBoxDownKey;
+    property MultiCursorBoxLeftKey: Integer read FEditingKeys.MultiCursorBoxLeftKey
+      write FEditingKeys.MultiCursorBoxLeftKey;
+    property MultiCursorBoxRightKey: Integer read FEditingKeys.MultiCursorBoxRightKey
+      write FEditingKeys.MultiCursorBoxRightKey;
+    property MultiCursorSequenceKey: Integer read FEditingKeys.MultiCursorSequenceKey
+      write FEditingKeys.MultiCursorSequenceKey;
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle (#2938, keys.commands; TAtlasCommandKeys).</summary>
     property CommandKeys: string read FEditingKeys.CommandKeys write FEditingKeys.CommandKeys;
     property DebugEnabled: Boolean read FDebug.DebugEnabled write FDebug.DebugEnabled;

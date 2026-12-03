@@ -890,7 +890,8 @@ $SaveNames = [Collections.Generic.List[string]]::new()
 $CatalogNames = @($PluginSchema['properties'].Keys)
 $AreaUnits = @{ 'vcs' = 'VersionControl' }
 foreach ($AreaFile in Get-ChildItem -Path $PluginFolder -Filter 'Atlas.Plugin.Settings.Values.*.pas') {
-    $AreaUnit = $AreaFile.BaseName.Substring('Atlas.Plugin.Settings.Values.'.Length)
+    # Ein Bereich darf in Teil-Units stehen (Values.Editor.UnitSearch gehört zu „editor“).
+    $AreaUnit = $AreaFile.BaseName.Substring('Atlas.Plugin.Settings.Values.'.Length).Split('.')[0]
     $AreaText = [IO.File]::ReadAllText($AreaFile.FullName, $Utf8)
     foreach ($Match in [regex]::Matches($AreaText, "AIo\.(?:Flag|Number|Text|TrimmedText)\('(\w+)'")) {
         $Name = $Match.Groups[1].Value
