@@ -42,18 +42,8 @@ uses
   Atlas.IDE.Bookmarks.Marks.PlaceStack;
 
 function Code(const ALines: array of string): string;
-var
-  mIndex: Integer;
 begin
-  Result := '';
-  for mIndex := 0 to High(ALines) do
-  begin
-    if mIndex > 0 then
-    begin
-      Result := Result + #13#10;
-    end;
-    Result := Result + ALines[mIndex];
-  end;
+  Result := string.Join(#13#10, ALines);
 end;
 
 function Unit1: string;
