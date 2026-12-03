@@ -22,7 +22,7 @@ type
     SettingsSearchMessages, SettingsUnitSearchReplaceUseUnit, SettingsUnitSearchReplaceForms,
     SettingsSearchReplaceBar, SettingsSearchRegex, SettingsSearchHistory, SettingsSearchMultiFile,
     SettingsSearchFileMasks, SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine,
-    SettingsQuery, MenuGroupUnits,
+    SettingsSearchFormHits, SettingsQuery, MenuGroupUnits,
     // Trefferlisten festhalten (#2292).
     SearchKeepCommand, SearchKeptCommand, SettingsSearchKeptResults, SettingsSearchKeepKey);
 
@@ -81,6 +81,7 @@ const
      'Vorgabe der Masken für neue Suchen (z. B. !Tests\*)',
      'Beim Tippen zum ersten Treffer springen (sonst zum nächsten ab dem Cursor)',
      'Treffer in den Meldungen nach Routine gruppieren (sonst eine flache Liste)',
+     'Treffer in Formulardateien im Designer zeigen (Umschalt+Doppelklick: Text)',
      'Code-Abfragen (Fenster „Atlas-Abfrage“, MCP query_code, AtlasServer --query)',
      'Units und Abfragen',
      'Atlas-Suche: Trefferliste festhalten',
@@ -127,6 +128,7 @@ const
      'Default masks for new searches (e.g. !Tests\*)',
      'Jump to the first match while typing (otherwise the next one after the cursor)',
      'Group matches in Messages by routine (otherwise a flat list)',
+     'Show matches in form files in the designer (Shift+double-click: text)',
      'Code queries (window “Atlas Query”, MCP query_code, AtlasServer --query)',
      'Units and queries',
      'Atlas Search: keep results',

@@ -36,6 +36,8 @@
 // - Einpacken in (Untermenü der Containerklassen, Vorgabe fett), Container
 //   auflösen und Einpacken rückgängig (#733, designer.wrapInContainer,
 //   TAtlasIdeWrap).
+// - In Container verschieben … (#2565, designer.structureReparent, TAtlasIdeReparent; Rückgängig über das des
+//   Designers).
 // - Schriften und Farben … und Schriften rückgängig (#741,
 //   designer.fontsColors, TAtlasIdeFontsColors).
 // - Gruppieren, Gruppe auflösen und Gruppen rückgängig (#744,
@@ -63,6 +65,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.LabelPairs,
   Atlas.IDE.Designer.Forms.Hosting.FormGrid,
   Atlas.IDE.Designer.Forms.Hosting.Wrap,
+  Atlas.IDE.Designer.Forms.Hosting.Reparent,
   Atlas.IDE.Designer.Forms.Hosting.FontsColors,
   Atlas.IDE.Designer.Forms.Hosting.Groups,
   Atlas.IDE.Designer.Forms.Hosting.InlineCaption;
@@ -73,6 +76,8 @@ type
     Fonts: TAtlasIdeFontsColors;
     Groups: TAtlasIdeDesignerGroups;
     Caption: TAtlasIdeInlineCaption;
+    /// <summary>In Container verschieben (#2565).</summary>
+    Reparent: TAtlasIdeReparent;
   end;
 
 type
@@ -165,6 +170,7 @@ const
   cTextsUndo = 16;
   cGrid = 17;
   cGridUndo = 18;
+  cReparent = 19;
   /// <summary>Ab hier TAtlasNearCommand: cNearFirst + Ord(Befehl).</summary>
   cNearFirst = 20;
   /// <summary>Ab hier TAtlasSizesCommand: cSizesFirst + Ord(Befehl).</summary>
@@ -213,10 +219,12 @@ begin
   FExtra.Fonts := TAtlasIdeFontsColors.Create(AOnMessage);
   FExtra.Groups := TAtlasIdeDesignerGroups.Create(AOnMessage);
   FExtra.Caption := TAtlasIdeInlineCaption.Create(AOnMessage);
+  FExtra.Reparent := TAtlasIdeReparent.Create(AOnMessage);
 end;
 
 destructor TAtlasIdeDesignerArrange.Destroy;
 begin
+  FExtra.Reparent.Free;
   FExtra.Caption.Free;
   FExtra.Groups.Free;
   FExtra.Fonts.Free;
@@ -486,6 +494,11 @@ begin
   begin
     AddWrapItems(ASettings);
   end;
+  if ASettings.DesignerStructureReparent then
+  begin
+    AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerReparentCmd), cReparent,
+      TAtlasIdeReparent.CanMoveSelection);
+  end;
   AddExtraItems(ASettings, ASelection);
   if ASettings.DesignerTextTable then
   begin
@@ -599,6 +612,8 @@ begin
       FGrid.Execute;
     cGridUndo:
       FGrid.Undo;
+    cReparent:
+      FExtra.Reparent.MoveSelection;
   end;
 end;
 
@@ -610,7 +625,7 @@ begin
     ASettings.DesignerPropertyPainter or ASettings.DesignerSuggestAnchors or
     ASettings.DesignerTextTable or ASettings.DesignerLabelPairs or
     ASettings.DesignerArrangeForm or ASettings.DesignerWrapInContainer or ASettings.DesignerFontsColors or
-    ASettings.DesignerGroups or ASettings.DesignerInlineCaption;
+    ASettings.DesignerGroups or ASettings.DesignerInlineCaption or ASettings.DesignerStructureReparent;
 end;
 
 procedure TAtlasIdeDesignerArrange.Popup(const APoint: TPoint);
