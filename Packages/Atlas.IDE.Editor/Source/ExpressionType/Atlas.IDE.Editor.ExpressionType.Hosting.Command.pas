@@ -33,6 +33,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Lsp.TextChanges,
   Atlas.IDE.Editor.ExpressionType.Contract,
   Atlas.IDE.Editor.ExpressionType.Hosting.Tip,
   Atlas.Plugin.Notifications.MessageSink,
@@ -104,7 +105,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Lsp.TextChanges,
   System.Math,
   System.JSON,
   Winapi.Windows,
@@ -324,6 +324,9 @@ begin
       ReplaceShown(mShown, mRange.StartPos, mRange.EndPos, ARow.Payload);
     TAtlasExpressionTypeAction.Comment:
       ReplaceShown(mShown, mRange.EndPos, mRange.EndPos, ' ' + ARow.Payload);
+    // Kopieren erledigt der Tooltip selbst; ohne Aktion gibt es nichts zu tun.
+    TAtlasExpressionTypeAction.None, TAtlasExpressionTypeAction.Copy:
+      ;
   end;
 end;
 
