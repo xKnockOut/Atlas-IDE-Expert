@@ -64,6 +64,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Parameter hint** with overload choice and `Format` placeholder checks; after `%` in a format string the completion suggests placeholders matching the argument type, with sample output
 - **Templates:** code, postfix and class-aware templates, your own snippets, slash commands like `/uses` and `/extract`
 - **IDE code templates with Atlas placeholders:** the `atlas` script engine fills in issue, class under test, names after the naming rule, unit, method, date and user; bundled `atodo`, `atest`, `afield`
+- **“Atlas” tab below the editor:** profile of the unit with findings, longest and most complex methods and dependencies; double-click jumps to the code
 - **Generate menu** (Alt+Ins) and editing helpers: surround, move lines, toggle comments, tidy `var` blocks
 - **Formatter** (Ctrl+Shift+Alt+L), also without the IDE
 - **Mouse wheel and undo:** Shift+mouse wheel scrolls horizontally, the wheel extends a selection while you drag it, and on request Ctrl+Z undoes only text changes instead of first jumping back to old caret positions (`editor.shiftWheelHScroll`, `editor.selectWhileWheel`, `editor.undoSingleStep`)

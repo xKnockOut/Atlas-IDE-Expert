@@ -210,6 +210,10 @@
       "caption": "Code-Vorlagen",
       "captionEn": "Code templates"
     },
+    "editor.unitTab": {
+      "caption": "Reiter „Atlas“",
+      "captionEn": "“Atlas” tab"
+    },
     "compiler.problems": {
       "caption": "Probleme",
       "captionEn": "Problems"
@@ -5902,6 +5906,40 @@
       "x-caption": "Mitgelieferte Atlas-Vorlagen",
       "x-captionEn": "Bundled Atlas templates",
       "x-issue": "#2656"
+    },
+    "UnitTab": {
+      "description": "Reiter „Atlas“ unter jedem Pascal-Editor neben Code, Design und Verlauf mit dem Steckbrief der Unit: Kopf (Unit, Zeilen, Klassen, Methoden, größte Komplexität), Befunde, Metriken, Tests, Abhängigkeiten und Doku. Jeder Abschnitt kommt aus seinem Modul (Analyse, Prüfregeln, Tests, Hilfe); fehlt ein Modul, fehlt nur sein Abschnitt. Geladen wird erst beim Zeigen des Reiters. Doppelklick auf eine Zeile springt in den Code. Aus = kein Reiter bei neu geöffneten Editoren.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.unitTab",
+      "x-area": "editor",
+      "x-feature": "UnitProfile",
+      "x-page": "Editor",
+      "x-node": "editor.unitTab",
+      "x-caption": "Reiter „Atlas“ unter dem Editor",
+      "x-captionEn": "“Atlas” tab below the editor",
+      "x-issue": "#2654",
+      "x-keywords": [
+        "Steckbrief",
+        "Unit",
+        "Reiter",
+        "Tab"
+      ]
+    },
+    "UnitTabSections": {
+      "description": "Angezeigte Abschnitte des Reiters „Atlas“, kommagetrennt: findings (Befunde), metrics (Metriken), tests (Tests), dependencies (Abhängigkeiten), docs (Doku); unbekannte Namen fallen weg, leer = nur der Kopf.",
+      "type": "string",
+      "default": "findings,metrics,tests,dependencies,docs",
+      "x-key": "editor.unitTab.sections",
+      "x-area": "editor",
+      "x-feature": "UnitProfile",
+      "x-page": "Editor",
+      "x-node": "editor.unitTab",
+      "x-parent": "editor.unitTab",
+      "x-control": "Kontrollkästchen je Art",
+      "x-caption": "Abschnitte des Reiters „Atlas“",
+      "x-captionEn": "Sections of the “Atlas” tab",
+      "x-issue": "#2654"
     },
     "MultiCursorNextKey": {
       "description": "Tastenkürzel „Wort bzw. nächstes Vorkommen markieren“ der Mehrfachmarken (0 = keins).",

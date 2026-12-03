@@ -936,6 +936,8 @@ Atlas.Plugin.Status.Strings.Tests
 Atlas.IDE.Base.Platform.StatusBar.Texts.Tests
 Atlas.IDE.Base.ActivityBar.Hosting.Texts.Tests
 Atlas.Plugin.ActivityBar.Layout.Tests
+Atlas.Plugin.UnitProfile.Layout.Tests
+Atlas.IDE.Rules.UnitProfile.Findings.Tests
 Atlas.Plugin.ActivityBar.Slots.Tests
 Atlas.Plugin.Localization.Strings.Tests
 Atlas.IDE.Editor.Signature.Hosting.FormatText.Tests
@@ -1053,6 +1055,8 @@ Atlas.IDE.VersionControl.Branching.Plan.Tests
 Atlas.IDE.Analysis.UnitRelations.Plan.Tests
 Atlas.IDE.Analysis.UnitRelations.InterfaceCost.Tests
 Atlas.IDE.Analysis.UnitRelations.Model.Tests
+Atlas.IDE.Analysis.UnitRelations.Profile.Tests
+Atlas.IDE.Analysis.MetricsLens.Profile.Tests
 Atlas.IDE.Debugger.Debug.VariablesFlow.Tests
 Atlas.IDE.Debugger.Debug.WatchScopes.Tests
 Atlas.IDE.Debugger.Debug.WatchStore.Tests

@@ -14,7 +14,8 @@ type
     EditorActionDisabled, EditorActionNote, UndoActionSlash, EditorMethodToggleNone, TestUnitNone, UsesActionMissing,
     ProblemNoneInFile, FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer, SettingsShiftWheelHScroll,
     SettingsSelectWhileWheel, SettingsUndoSingleStep, IndentUndoCommand, SettingsTemplateScripts,
-    SettingsTemplateBuiltins, TemplateInsertCommand);
+    SettingsTemplateBuiltins, TemplateInsertCommand, SettingsUnitTab, UnitTabFindings, UnitTabMetrics, UnitTabTests,
+    UnitTabDependencies, UnitTabDocs);
 
   TAtlasEditorStrings = class
   public
@@ -54,7 +55,13 @@ const
      'Einrückung beim Tippen rückgängig machen',
      'Code-Vorlagen mit Atlas-Platzhaltern (Skript-Engine „atlas“)',
      'Mitgelieferte Atlas-Vorlagen atodo, atest und afield',
-     'Atlas-Vorlage einfügen …'),
+     'Atlas-Vorlage einfügen …',
+     'Reiter „Atlas“ unter dem Editor (Steckbrief der Unit)',
+     'Reiter „Atlas“: Befunde',
+     'Reiter „Atlas“: Metriken',
+     'Reiter „Atlas“: Tests',
+     'Reiter „Atlas“: Abhängigkeiten',
+     'Reiter „Atlas“: Doku'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -78,7 +85,13 @@ const
      'Undo indent on typing',
      'Code templates with Atlas placeholders (“atlas” script engine)',
      'Bundled Atlas templates atodo, atest and afield',
-     'Insert Atlas template …'));
+     'Insert Atlas template …',
+     '“Atlas” tab below the editor (unit profile)',
+     '“Atlas” tab: findings',
+     '“Atlas” tab: metrics',
+     '“Atlas” tab: tests',
+     '“Atlas” tab: dependencies',
+     '“Atlas” tab: documentation'));
 
 { TAtlasEditorStrings }
 

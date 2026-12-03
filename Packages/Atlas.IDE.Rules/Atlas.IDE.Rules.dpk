@@ -66,6 +66,8 @@ contains
   Atlas.IDE.Rules.Ownership.Marks in 'Source\Ownership\Atlas.IDE.Rules.Ownership.Marks.pas',
   Atlas.IDE.Rules.Ownership.Plan in 'Source\Ownership\Atlas.IDE.Rules.Ownership.Plan.pas',
   Atlas.IDE.Rules.Ownership.Providers.Logic in 'Source\Ownership\Atlas.IDE.Rules.Ownership.Providers.Logic.pas',
+  Atlas.IDE.Rules.UnitProfile.Findings in 'Source\UnitProfile\Atlas.IDE.Rules.UnitProfile.Findings.pas',
+  Atlas.IDE.Rules.UnitProfile.Adapters.Section in 'Source\UnitProfile\Atlas.IDE.Rules.UnitProfile.Adapters.Section.pas',
   Atlas.IDE.Rules.RuleEditor.Contract in 'Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Contract.pas',
   Atlas.IDE.Rules.RuleEditor.Hosting.Editor in 'Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas',
   Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions in 'Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions.pas',

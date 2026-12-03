@@ -121,6 +121,8 @@
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Marks.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Plan.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Providers.Logic.pas"/>
+        <DCCReference Include="Source\UnitProfile\Atlas.IDE.Rules.UnitProfile.Findings.pas"/>
+        <DCCReference Include="Source\UnitProfile\Atlas.IDE.Rules.UnitProfile.Adapters.Section.pas"/>
         <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Contract.pas"/>
         <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas"/>
         <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions.pas"/>

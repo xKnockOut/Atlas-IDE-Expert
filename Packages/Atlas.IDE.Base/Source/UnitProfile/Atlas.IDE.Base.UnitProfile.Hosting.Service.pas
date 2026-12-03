@@ -1,0 +1,449 @@
+﻿unit Atlas.IDE.Base.UnitProfile.Hosting.Service;
+
+// Reiter „Atlas“ unter dem Editor (#2654), Gastgeber:
+// - Unteransicht: meldet beim Start mit editor.unitTab eine INTACustomEditorSubView bei IOTAEditorViewServices an
+//   (Reiter neben Code, Design und Verlauf) und beim Abbau wieder ab. Handles nimmt nur Pascal-Units
+//   (TAtlasUnitProfileLayout.IsPascalFile) und nur mit editor.unitTab; die IDE legt je Editorfenster einen
+//   TAtlasUnitProfileFrame an.
+// - Abschnitte: alle IAtlasUnitProfileSection aus der Registry, geordnet und gefiltert nach editor.unitTab.sections.
+//   Display (Reiter gezeigt) lädt sie in den Frame; Hide und ViewClosed leeren ihn, späte Antworten fallen weg.
+// - Ändert sich die Registry (Abschnitt dazu oder weg, Modul entladen), vergisst jeder Frame sofort seine
+//   Abschnitte (Modulregel 3) und lädt mit der neuen Liste; danach ruft nichts mehr ein zurückgezogenes Modul.
+// - Doppelklick springt über TAtlasIdeNavigation.GoToLocation; der Knopf eines Blocks ruft Act des Abschnitts.
+// - Fehler zählt die Sicherung TAtlasFeature.UnitProfile; löst sie aus, zeigt der Reiter nichts mehr.
+// Nur im Hauptthread.
+
+interface
+
+uses
+  System.SysUtils,
+  System.Classes,
+  System.Generics.Collections,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.UnitProfile,
+  Atlas.IDE.Base.UnitProfile.Hosting.Frame;
+
+type
+  /// <summary>Auf Änderungen der Abschnitte in der Registry hören, bis Revoke der Anmeldung.</summary>
+  TAtlasUnitProfileSubscribe = reference to function(const AOnChange: TProc): IAtlasRegistration;
+
+  /// <summary>Was der Reiter von außen braucht.</summary>
+  TAtlasUnitProfileHooks = record
+    /// <summary>Bereitgestellte IAtlasUnitProfileSection laufender Module.</summary>
+    Sections: TFunc<TArray<IInterface>>;
+    Subscribe: TAtlasUnitProfileSubscribe;
+  end;
+
+  TAtlasIdeUnitProfile = class(TComponent)
+  public const
+    cViewIdentifier = 'Atlas.UnitProfile';
+  private class var
+    FInstance: TAtlasIdeUnitProfile;
+  private
+    FHooks: TAtlasUnitProfileHooks;
+    FFrames: TList<TAtlasUnitProfileFrame>;
+    FView: IInterface;
+    FViewHandle: Pointer;
+    FWatch: IAtlasRegistration;
+    procedure RegisterView;
+    procedure UnregisterView;
+    procedure SectionsChanged;
+    procedure FrameRefresh(ASender: TObject);
+  protected
+    procedure Notification(AComponent: TComponent; AOperation: TOperation); override;
+  public
+    constructor Create(const AHooks: TAtlasUnitProfileHooks); reintroduce;
+    destructor Destroy; override;
+    /// <summary>Gezeigte Abschnitte in ihrer Reihenfolge; leer ohne Module oder mit abgewählten.</summary>
+    function Sections: TArray<IAtlasUnitProfileSection>;
+    /// <summary>Frame der IDE übernehmen (Sprung, Knopf, Aktualisieren) und bis zu seiner Freigabe merken.</summary>
+    procedure Adopt(AFrame: TAtlasUnitProfileFrame);
+    /// <summary>AFrame zeigt die Unit AFileName.</summary>
+    procedure Display(AFrame: TAtlasUnitProfileFrame; const AFileName: string);
+    class procedure Start(const AHooks: TAtlasUnitProfileHooks); static;
+    class procedure Stop; static;
+    class function Started: Boolean; static;
+    /// <summary>Laufender Dienst; nil vor Start und nach Stop.</summary>
+    class function Instance: TAtlasIdeUnitProfile; static;
+  end;
+
+implementation
+
+uses
+  ToolsAPI,
+  DesignIntf,
+  Vcl.Forms,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.UnitProfile.Layout,
+  Atlas.ToolsApi.Editor.Navigation,
+  Atlas.IDE.Base.UnitProfile.Hosting.Texts;
+
+type
+  /// <summary>Was die IDE aufruft; hält keinen Zustand, fragt bei jedem Aufruf TAtlasIdeUnitProfile.Instance.
+  /// </summary>
+  TSubView = class(TInterfacedObject, INTACustomEditorSubView)
+  public
+    function GetCanCloneView: Boolean;
+    function GetCaption: string;
+    function GetPriority: Integer;
+    function GetViewIdentifier: string;
+    procedure Display(const AContext: IInterface; AViewObject: TObject);
+    function EditAction(const AContext: IInterface; Action: TEditAction; AViewObject: TObject): Boolean;
+    function GetEditState(const AContext: IInterface; AViewObject: TObject): TEditState;
+    function Handles(const AContext: IInterface): Boolean;
+    procedure Hide(const AContext: IInterface; AViewObject: TObject);
+    procedure ViewClosed(const AContext: IInterface; AViewObject: TObject);
+    function GetFrameClass: TCustomFrameClass;
+    procedure FrameCreated(AFrame: TCustomFrame);
+  end;
+
+/// <summary>Sprung an die Stelle; Fehler zählt die Sicherung.</summary>
+procedure JumpTo(const AFileName: string; ALine, ACharacter: Integer);
+begin
+  try
+    TAtlasIdeNavigation.GoToLocation(AFileName, ALine, ACharacter);
+  except
+    on E: Exception do
+    begin
+      TAtlasGuard.Report(TAtlasFeature.UnitProfile, E);
+    end;
+  end;
+end;
+
+/// <summary>Knopf eines Blocks; Fehler zählt die Sicherung.</summary>
+procedure ActOn(ASection: IAtlasUnitProfileSection; AFileName: string);
+begin
+  try
+    ASection.Act(AFileName);
+  except
+    on E: Exception do
+    begin
+      TAtlasGuard.Report(TAtlasFeature.UnitProfile, E);
+    end;
+  end;
+end;
+
+function Usable: Boolean;
+begin
+  Result := (TAtlasIdeUnitProfile.Instance <> nil) and TAtlasSettings.Current.UnitTab and
+    not TAtlasGuard.Disabled(TAtlasFeature.UnitProfile);
+end;
+
+/// <summary>Datei der Unteransicht; '' ohne.</summary>
+function FileOf(const AContext: IInterface): string;
+var
+  mServices: IOTAEditorViewServices;
+begin
+  Result := '';
+  if (AContext <> nil) and Supports(BorlandIDEServices, IOTAEditorViewServices, mServices) and
+    not mServices.ContextToFilename(AContext, Result) then
+  begin
+    Result := '';
+  end;
+end;
+
+procedure ClearFrame(AViewObject: TObject);
+begin
+  if AViewObject is TAtlasUnitProfileFrame then
+  begin
+    TAtlasUnitProfileFrame(AViewObject).Clear;
+  end;
+end;
+
+{ TSubView }
+
+function TSubView.GetCanCloneView: Boolean;
+begin
+  Result := True;
+end;
+
+function TSubView.GetCaption: string;
+begin
+  Result := TAtlasUnitProfileStrings.Text(TAtlasUnitProfileTextId.Caption);
+end;
+
+function TSubView.GetPriority: Integer;
+begin
+  // Hinter Code, Design und Verlauf.
+  Result := svpLow;
+end;
+
+function TSubView.GetViewIdentifier: string;
+begin
+  Result := TAtlasIdeUnitProfile.cViewIdentifier;
+end;
+
+procedure TSubView.Display(const AContext: IInterface; AViewObject: TObject);
+begin
+  try
+    if (AContext = nil) or not Usable or not (AViewObject is TAtlasUnitProfileFrame) then
+    begin
+      // AContext = nil: Die IDE blendet die Ansicht aus.
+      ClearFrame(AViewObject);
+      Exit;
+    end;
+    TAtlasIdeUnitProfile.Instance.Display(TAtlasUnitProfileFrame(AViewObject), FileOf(AContext));
+  except
+    on E: Exception do
+    begin
+      TAtlasGuard.Report(TAtlasFeature.UnitProfile, E);
+    end;
+  end;
+end;
+
+function TSubView.EditAction(const AContext: IInterface; Action: TEditAction; AViewObject: TObject): Boolean;
+begin
+  Result := False;
+end;
+
+function TSubView.GetEditState(const AContext: IInterface; AViewObject: TObject): TEditState;
+begin
+  Result := [];
+end;
+
+function TSubView.Handles(const AContext: IInterface): Boolean;
+begin
+  Result := False;
+  try
+    Result := Usable and TAtlasUnitProfileLayout.IsPascalFile(FileOf(AContext));
+  except
+    on E: Exception do
+    begin
+      TAtlasGuard.Report(TAtlasFeature.UnitProfile, E);
+    end;
+  end;
+end;
+
+procedure TSubView.Hide(const AContext: IInterface; AViewObject: TObject);
+begin
+  ClearFrame(AViewObject);
+end;
+
+procedure TSubView.ViewClosed(const AContext: IInterface; AViewObject: TObject);
+begin
+  ClearFrame(AViewObject);
+end;
+
+function TSubView.GetFrameClass: TCustomFrameClass;
+begin
+  Result := TAtlasUnitProfileFrame;
+end;
+
+procedure TSubView.FrameCreated(AFrame: TCustomFrame);
+begin
+  if (TAtlasIdeUnitProfile.Instance <> nil) and (AFrame is TAtlasUnitProfileFrame) then
+  begin
+    TAtlasIdeUnitProfile.Instance.Adopt(TAtlasUnitProfileFrame(AFrame));
+  end;
+end;
+
+{ TAtlasIdeUnitProfile }
+
+constructor TAtlasIdeUnitProfile.Create(const AHooks: TAtlasUnitProfileHooks);
+begin
+  inherited Create(nil);
+  FHooks := AHooks;
+  FFrames := TList<TAtlasUnitProfileFrame>.Create;
+end;
+
+destructor TAtlasIdeUnitProfile.Destroy;
+var
+  mFrame: TAtlasUnitProfileFrame;
+begin
+  if FWatch <> nil then
+  begin
+    FWatch.Revoke;
+    FWatch := nil;
+  end;
+  UnregisterView;
+  for mFrame in FFrames do
+  begin
+    mFrame.Clear;
+    mFrame.OnJump := nil;
+    mFrame.OnAct := nil;
+    mFrame.OnRefresh := nil;
+    mFrame.RemoveFreeNotification(Self);
+  end;
+  FFrames.Free;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeUnitProfile.RegisterView;
+var
+  mServices: IOTAEditorViewServices;
+  mView: INTACustomEditorSubView;
+begin
+  if (FViewHandle <> nil) or not TAtlasSettings.Current.UnitTab or
+    not Supports(BorlandIDEServices, IOTAEditorViewServices, mServices) then
+  begin
+    Exit;
+  end;
+  // Erst in eine Variable: Ein Objekt direkt am const-Parameter würde nie freigegeben.
+  mView := TSubView.Create;
+  FView := mView;
+  FViewHandle := mServices.RegisterEditorSubView(mView);
+end;
+
+procedure TAtlasIdeUnitProfile.UnregisterView;
+var
+  mServices: IOTAEditorViewServices;
+begin
+  if (FViewHandle <> nil) and Supports(BorlandIDEServices, IOTAEditorViewServices, mServices) then
+  begin
+    mServices.UnregisterEditorSubView(FViewHandle);
+  end;
+  FViewHandle := nil;
+  FView := nil;
+end;
+
+function TAtlasIdeUnitProfile.Sections: TArray<IAtlasUnitProfileSection>;
+var
+  mItems: TArray<IInterface>;
+  mSections: TArray<IAtlasUnitProfileSection>;
+  mInfos: TArray<TAtlasUnitProfileSectionInfo>;
+  mOrder: TArray<Integer>;
+  mItem: IInterface;
+  mSection: IAtlasUnitProfileSection;
+  mIndex, mCount: Integer;
+begin
+  Result := nil;
+  if not Assigned(FHooks.Sections) then
+  begin
+    Exit;
+  end;
+  mItems := FHooks.Sections();
+  mSections := nil;
+  mInfos := nil;
+  SetLength(mSections, Length(mItems));
+  SetLength(mInfos, Length(mItems));
+  mCount := 0;
+  for mItem in mItems do
+  begin
+    if Supports(mItem, IAtlasUnitProfileSection, mSection) then
+    begin
+      mSections[mCount] := mSection;
+      mInfos[mCount] := mSection.Info;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(mSections, mCount);
+  SetLength(mInfos, mCount);
+  mOrder := TAtlasUnitProfileLayout.Arrange(mInfos, TAtlasSettings.Current.UnitTabSections);
+  SetLength(Result, Length(mOrder));
+  for mIndex := 0 to High(mOrder) do
+  begin
+    Result[mIndex] := mSections[mOrder[mIndex]];
+  end;
+end;
+
+procedure TAtlasIdeUnitProfile.Adopt(AFrame: TAtlasUnitProfileFrame);
+begin
+  if FFrames.Contains(AFrame) then
+  begin
+    Exit;
+  end;
+  FFrames.Add(AFrame);
+  AFrame.FreeNotification(Self);
+  AFrame.OnRefresh := FrameRefresh;
+  AFrame.OnJump := JumpTo;
+  AFrame.OnAct := ActOn;
+end;
+
+procedure TAtlasIdeUnitProfile.Display(AFrame: TAtlasUnitProfileFrame; const AFileName: string);
+begin
+  Adopt(AFrame);
+  AFrame.ShowFile(AFileName, Sections);
+end;
+
+procedure TAtlasIdeUnitProfile.FrameRefresh(ASender: TObject);
+var
+  mFrame: TAtlasUnitProfileFrame;
+begin
+  if ASender is TAtlasUnitProfileFrame then
+  begin
+    mFrame := TAtlasUnitProfileFrame(ASender);
+    if mFrame.FileName <> '' then
+    begin
+      mFrame.ShowFile(mFrame.FileName, Sections);
+    end;
+  end;
+end;
+
+procedure TAtlasIdeUnitProfile.SectionsChanged;
+var
+  mFrame: TAtlasUnitProfileFrame;
+  mFileName: string;
+begin
+  for mFrame in FFrames.ToArray do
+  begin
+    // Zuerst vergessen (Modulregel 3), dann mit der neuen Liste laden, solange der Reiter eine Unit zeigt.
+    mFileName := mFrame.FileName;
+    mFrame.Clear;
+    if (mFileName <> '') and mFrame.Showing then
+    begin
+      mFrame.ShowFile(mFileName, Sections);
+    end;
+  end;
+end;
+
+procedure TAtlasIdeUnitProfile.Notification(AComponent: TComponent; AOperation: TOperation);
+begin
+  inherited Notification(AComponent, AOperation);
+  if (AOperation = opRemove) and (FFrames <> nil) and (AComponent is TAtlasUnitProfileFrame) then
+  begin
+    FFrames.Remove(TAtlasUnitProfileFrame(AComponent));
+  end;
+end;
+
+class procedure TAtlasIdeUnitProfile.Start(const AHooks: TAtlasUnitProfileHooks);
+var
+  mInstance: TAtlasIdeUnitProfile;
+begin
+  if FInstance <> nil then
+  begin
+    Exit;
+  end;
+  mInstance := TAtlasIdeUnitProfile.Create(AHooks);
+  FInstance := mInstance;
+  if Assigned(AHooks.Subscribe) then
+  begin
+    mInstance.FWatch := AHooks.Subscribe(
+      procedure
+      begin
+        if FInstance = mInstance then
+        begin
+          try
+            mInstance.SectionsChanged;
+          except
+            on E: Exception do
+            begin
+              TAtlasGuard.Report(TAtlasFeature.UnitProfile, E);
+            end;
+          end;
+        end;
+      end);
+  end;
+  mInstance.RegisterView;
+end;
+
+class procedure TAtlasIdeUnitProfile.Stop;
+var
+  mInstance: TAtlasIdeUnitProfile;
+begin
+  mInstance := FInstance;
+  FInstance := nil;
+  mInstance.Free;
+end;
+
+class function TAtlasIdeUnitProfile.Started: Boolean;
+begin
+  Result := FInstance <> nil;
+end;
+
+class function TAtlasIdeUnitProfile.Instance: TAtlasIdeUnitProfile;
+begin
+  Result := FInstance;
+end;
+
+end.

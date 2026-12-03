@@ -934,6 +934,17 @@
         <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Layout.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Slots.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\UnitProfile\Atlas.Plugin.UnitProfile.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\UnitProfile\Atlas.Plugin.UnitProfile.Layout.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.UnitProfile.pas"/>
+        <DCCReference Include="Source\UnitProfile\Atlas.IDE.Base.UnitProfile.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\UnitProfile\Atlas.IDE.Base.UnitProfile.Hosting.Frame.pas">
+            <Form>AtlasUnitProfileFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\UnitProfile\Atlas.IDE.Base.UnitProfile.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.UnitProfile.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ActivityBar.pas"/>
         <DCCReference Include="Source\ActivityBar\Atlas.IDE.Base.ActivityBar.Hosting.Texts.pas"/>
         <DCCReference Include="Source\ActivityBar\Atlas.IDE.Base.ActivityBar.Hosting.Bar.pas"/>

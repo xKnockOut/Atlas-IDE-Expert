@@ -64,6 +64,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Parameter-Hint** mit Wahl der Überladung und Prüfung der `Format`-Platzhalter; nach `%` im Formatstring schlägt die Vervollständigung Platzhalter passend zum Typ des Arguments vor, mit Beispielausgabe
 - **Vorlagen:** Code-, Postfix- und klassenbezogene Vorlagen, eigene Snippets, Schrägstrich-Befehle wie `/uses` und `/extract`
 - **Code-Vorlagen der IDE mit Atlas-Platzhaltern:** Skript-Engine `atlas` füllt Issue, Klasse unter Test, Namen nach der Namensregel, Unit, Methode, Datum und Benutzer; mitgeliefert `atodo`, `atest`, `afield`
+- **Reiter „Atlas“ unter dem Editor:** Steckbrief der Unit mit Befunden, längsten und komplexesten Methoden und Abhängigkeiten; Doppelklick springt in den Code
 - **Generieren-Menü** (Alt+Einfg) und Bearbeitungshilfen: umschließen, Zeilen verschieben, Kommentare umschalten, var-Blöcke aufräumen
 - **Formatierer** (Strg+Umschalt+Alt+L), auch ohne IDE
 - **Mausrad und Rückgängig:** Umschalt+Mausrad scrollt waagerecht, das Mausrad erweitert eine Markierung beim Ziehen, und auf Wunsch nimmt Strg+Z nur Textänderungen zurück, statt erst zu alten Cursorstellen zu springen (`editor.shiftWheelHScroll`, `editor.selectWhileWheel`, `editor.undoSingleStep`)
