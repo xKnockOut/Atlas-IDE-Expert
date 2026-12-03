@@ -118,6 +118,10 @@ type
     Character: Integer;
   end;
 
+  /// <summary>Woher das nächste automatische Öffnen kommt (QueueInvoke): "(" hinter einem Namen (#472), Enter
+  /// hinter einem Konstruktor (#489) oder "%" im Formatstring (#2579).</summary>
+  TAtlasPendingTrigger = (Call, Guard, FormatString);
+
   TAtlasEditorCompletionState = class
   protected
     FSession: TAtlasSessionFunc;
@@ -142,6 +146,8 @@ type
     FCommitChar: TAtlasEditorCommitChar;
     FGuard: TAtlasEditorGuard;
     FCall: TAtlasEditorCall;
+    // "%" im Formatstring (#2579): wie FCall, Stelle des zuletzt gefragten "%".
+    FFormat: TAtlasEditorCall;
     /// <summary>Ereignisse des Popups, die nur Ablauf, Einstellungen und Navigation brauchen.</summary>
     procedure WirePopup;
     procedure Log(const AMessage: string);
