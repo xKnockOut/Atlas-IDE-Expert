@@ -23,7 +23,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Foundation.ElementHiding,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Settings.Options,
   Atlas.IDE.Editor.Hide.Contract,
   Atlas.IDE.Editor.Hide.TeamFile,

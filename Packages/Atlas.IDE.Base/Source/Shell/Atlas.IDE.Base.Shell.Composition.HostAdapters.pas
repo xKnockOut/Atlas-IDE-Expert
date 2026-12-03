@@ -34,8 +34,8 @@ uses
   Atlas.Plugin.Undo.Providers.DiskTarget,
   Atlas.Plugin.Undo.Providers.FileStore,
   Atlas.Plugin.Updates.Providers.HttpSource,
-  Atlas.Core.Forms.Changes,
-  Atlas.IDE.Forms.Designer,
+  Atlas.Plugin.Forms.Changes,
+  Atlas.IDE.Base.Platform.FormDesigner,
   Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Base.Adapters.UndoTarget;
 

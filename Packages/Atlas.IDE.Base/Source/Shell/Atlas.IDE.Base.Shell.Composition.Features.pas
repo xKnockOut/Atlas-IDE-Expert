@@ -37,13 +37,13 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Foundation.StructureSwitch,
   Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
   Atlas.IDE.EditorServices.ExitPoints,
-  Atlas.IDE.Generate.Gallery,
+  Atlas.IDE.Base.Core.Generate.Gallery,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,
@@ -71,6 +71,11 @@ end;
 
 /// <summary>Manager, Zusammenfassungen, Compile-Ereignisse, Wächter, Prüfung beim Speichern, Befehle,
 /// Projektdatei, Umbenennen von Units und Hinweis „Prüfregeln sind aus“.</summary>
+procedure StartCheckOnSaveWithKeys;
+begin
+  StartCheckOnSave(CheckOnSaveKeys);
+end;
+
 procedure AddCoreFeatures;
 begin
   Features.Add('Manager', TAtlasSafeLevel.Safe, ManagerStarted, StartManager, StopManager);
@@ -84,7 +89,7 @@ begin
     begin
       Result := CompileStarted;
     end,
-    CheckOnSaveStarted, StartCheckOnSave, StopCheckOnSave);
+    CheckOnSaveStarted, StartCheckOnSaveWithKeys, StopCheckOnSave);
   Features.Add('Commands', TAtlasSafeLevel.Safe, CommandsStarted, StartCommands, StopCommands);
   // Projektdatei .atlas (#486): in jeder Stufe, solange die Einstellung TeamFile an ist (abgesichert erst nach dem
   // Schnellschalter); liest nur eine Datei.

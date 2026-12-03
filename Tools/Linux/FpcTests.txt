@@ -754,7 +754,9 @@ Atlas.IDE.Editor.Typing.SmartPaste.Tests
 Atlas.IDE.Editor.Typing.Texts.Tests
 Atlas.Plugin.Editor.LineItems.Tests
 Atlas.Plugin.Build.Events.Tests
-Atlas.Core.Build.CheckOnSave.Tests
+Atlas.Plugin.Build.CheckOnSave.Tests
+Atlas.Plugin.Build.LastMessages.Tests
+Atlas.Plugin.Commands.KeyConflicts.Tests
 Atlas.Plugin.Editor.GutterColumn.Tests
 Atlas.IDE.Editor.ExpressionType.Answer.Tests
 Atlas.Plugin.Editor.Overview.Tests
@@ -880,7 +882,8 @@ Atlas.IDE.Editor.Folds.Regions.Tests
 Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.Tests
 Atlas.IDE.Editor.Toolbar.Hosting.Texts.Tests
 Atlas.Plugin.Localization.FoundationTexts.Tests
-Atlas.UI.Generate.Strings.Tests
+Atlas.IDE.Base.Platform.Generate.Texts.Tests
+Atlas.IDE.Base.Platform.Files.Texts.Tests
 Atlas.IDE.Help.Topics.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Texts.Tests
 Atlas.Plugin.Notifications.Strings.Tests
@@ -895,7 +898,7 @@ Atlas.IDE.Search.Query.Hosting.Texts.Tests
 Atlas.IDE.Search.UnitSearch.Hosting.Texts.Tests
 Atlas.IDE.Rules.Shell.Texts.Tests
 Atlas.UI.Settings.Strings.Tests
-Atlas.UI.Setup.Strings.Tests
+Atlas.IDE.Base.Setup.Hosting.Texts.Tests
 Atlas.Plugin.Status.Strings.Tests
 Atlas.IDE.Base.Platform.StatusBar.Texts.Tests
 Atlas.Plugin.Localization.Strings.Tests
@@ -996,7 +999,7 @@ Atlas.IDE.Editor.Signature.EditorPlan.Tests
 Atlas.Plugin.Problems.Switches.Tests
 Atlas.IDE.Base.Core.Session.Plan.Tests
 Atlas.IDE.Base.Core.Session.Sources.Tests
-Atlas.Core.Forms.PropertyValues.Tests
+Atlas.Plugin.Forms.PropertyValues.Tests
 Atlas.Core.EditorServices.GutterMarks.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests

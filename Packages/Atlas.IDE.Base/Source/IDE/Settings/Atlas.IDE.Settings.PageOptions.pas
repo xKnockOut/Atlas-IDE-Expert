@@ -50,7 +50,7 @@ uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Completion.SavedFavorites,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Settings.ServerTool,
   Atlas.IDE.Settings.Transfer,
   Atlas.UI.Settings.Page.General,

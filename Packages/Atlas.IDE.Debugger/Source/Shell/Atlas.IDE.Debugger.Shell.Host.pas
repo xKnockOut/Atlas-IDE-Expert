@@ -39,8 +39,8 @@ uses
   Atlas.IDE.Foundation.GutterMarks,
   Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Foundation.StartOptions,
-  Atlas.IDE.Foundation.TeamFile,
-  Atlas.IDE.Projects.Context,
+  Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.IDE.Base.Core.Projects.Context,
   Atlas.IDE.EditorServices.WorkspaceEdit,
   Atlas.IDE.Debugger.Debug.Hosting.Host;
 

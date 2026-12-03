@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Settings.QuickToggles,
   Atlas.IDE.Foundation.Keys,
-  Atlas.IDE.Compile.IdleGate,
+  Atlas.IDE.Base.Platform.Compile.IdleGate,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Platform.Diagnostics.BugReport;
 

@@ -1,0 +1,1082 @@
+﻿unit Atlas.IDE.Base.Setup.Hosting.Window;
+
+// Fenster „Atlas-Einrichtung“ (#625), reine VCL: oben
+// Titel und „5 von 6 erledigt“, darunter je Prüfung ein farbiger Punkt
+// (grün, gelb, rot), der Text, gedämpft die Einzelheit (z. B. „AtlasServer
+// 0.1.0“) und rechts der Knopf, der das Problem behebt oder erklärt. Unter
+// dem Index steht je Projekt der Gruppe eine Unterzeile mit ihrem Stand
+// (#619): Name, ein schmaler Balken und rechts Prozent und Stufe bzw.
+// „wartet“ (#2142). „Warum?“ zeigt die Erklärung im Fenster, die übrigen Knöpfe rufen
+// OnFix. Unten der Einstieg „Probier es aus: Strg+Leertaste in einer
+// Methode“, „Beim Start zeigen …“ (ui.setupChecklist), „Bericht kopieren“,
+// „Erneut prüfen“ und „Schließen“. Das Fenster ist nicht modal; es zeigt, was
+// SetResults bekommt, und schließt mit Esc. Texte in der Sprache der IDE aus
+// Befund und Werten der Prüfung (TAtlasSetupResult).
+// Basis ist TAtlasDialog: Dialogschrift, IDE-Thema an Knöpfen und Häkchen,
+// neue Farben bei jedem Themenwechsel. Die Breite lässt sich ziehen (Knöpfe
+// rechts, Hinweis bricht neu um), die Höhe folgt dem Inhalt; nach einem
+// Wechsel der Bildschirmauflösung ordnet das Fenster sich neu an.
+
+interface
+
+uses
+  Winapi.Windows,
+  System.SysUtils,
+  System.Classes,
+  System.Types,
+  Vcl.Controls,
+  Vcl.Graphics,
+  Vcl.Forms,
+  Vcl.StdCtrls,
+  Atlas.Plugin.Style.Palette,
+  Atlas.Plugin.Status.Contract,
+  Atlas.Plugin.Setup.Checklist,
+  Atlas.Vcl.Forms.Dialog;
+
+type
+  /// <summary>Texte der Einrichtung in der Sprache der IDE aus Befund und Werten der Prüfung.</summary>
+  TAtlasSetupTexts = class
+  public
+    /// <summary>Hauptzeile einer Prüfung, z. B. „Server gefunden, gestartet, Version passt“.</summary>
+    class function ResultText(const AResult: TAtlasSetupResult): string; static;
+    /// <summary>Gedämpfte Einzelheit hinter dem Text, z. B. „AtlasServer 0.1.0“; '' ohne.</summary>
+    class function DetailText(const AResult: TAtlasSetupResult): string; static;
+    /// <summary>Unterzeile je Projekt für den Bericht, z. B. „Kunden: fertig“, „Lager: 62 % · Suchpfade“.</summary>
+    class function ProjectText(const AProject: TAtlasSetupProject): string; static;
+    /// <summary>Stand ohne Namen: „fertig“, „fehlt im Index“, „62 % · Suchpfade“, „18 % · wartet“ (#2142).
+    /// </summary>
+    class function ProjectStatus(const AProject: TAtlasSetupProject): string; static;
+    /// <summary>Füllung des Balkens in Prozent: fertig 100, im Aufbau sein Prozent, sonst -1 (kein Balken).</summary>
+    class function ProjectBar(const AProject: TAtlasSetupProject): Integer; static;
+    class function ProjectState(const AProject: TAtlasSetupProject): TAtlasStatusState; static;
+    /// <summary>Beschriftung des Knopfs; '' für None.</summary>
+    class function FixCaption(AFix: TAtlasSetupFix): string; static;
+    /// <summary>Erklärung zu „Warum?“; sonst die Hauptzeile.</summary>
+    class function WhyText(const AResult: TAtlasSetupResult): string; static;
+    /// <summary>„5 von 6 erledigt“.</summary>
+    class function ProgressText(const AResults: TArray<TAtlasSetupResult>): string; static;
+    /// <summary>Zeilen für den Bericht (#108): je Prüfung Text mit Einzelheit, darunter die Projekte.</summary>
+    class function ReportLines(const AResults: TArray<TAtlasSetupResult>): TArray<TAtlasSetupReportLine>; static;
+  end;
+
+  /// <summary>Gezeichnete Zeile: Prüfung (Project = -1) oder Projekt darunter.</summary>
+  TAtlasSetupLine = record
+    Result_: Integer;
+    Project: Integer;
+    Top: Integer;
+    Height: Integer;
+  end;
+
+  /// <summary>Lage nach dem Layout: Zeilen, Hinweis und Fußzeile.</summary>
+  TAtlasSetupGeometry = record
+    Lines: TArray<TAtlasSetupLine>;
+    NoteTop: Integer;
+    NoteHeight: Integer;
+    FooterTop: Integer;
+  end;
+
+  TAtlasSetupEvents = record
+    Fix: TProc<TAtlasSetupResult>;
+    Copy: TProc;
+    Recheck: TProc;
+    ShowAtStart: TProc<Boolean>;
+  end;
+
+  /// <summary>Feste Steuerelemente unten im Fenster.</summary>
+  TAtlasSetupParts = record
+    CopyButton: TButton;
+    RecheckButton: TButton;
+    CloseButton: TButton;
+    ShowAtStart: TCheckBox;
+  end;
+
+  TAtlasSetupWindow = class(TAtlasDialog)
+  private
+    FColors: TAtlasColors;
+    FResults: TArray<TAtlasSetupResult>;
+    FGeometry: TAtlasSetupGeometry;
+    FFixButtons: TArray<TButton>;
+    FParts: TAtlasSetupParts;
+    FTryKey: string;
+    FNote: string;
+    FUpdating: Boolean;
+    /// <summary>Layout läuft; die Größenänderungen darin ordnen nicht erneut an.</summary>
+    FArranging: Boolean;
+    FEvents: TAtlasSetupEvents;
+    function FixButton(AIndex: Integer): TButton;
+    function NewButton(const ACaption: string): TButton;
+    procedure Layout;
+    procedure FixClick(Sender: TObject);
+    /// <summary>Kopieren, Erneut prüfen und Schließen.</summary>
+    procedure FooterClick(Sender: TObject);
+    procedure ShowAtStartClick(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+  protected
+    procedure Paint; override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure Resize; override;
+    /// <summary>Farben des neuen Themas holen und neu zeichnen.</summary>
+    procedure ThemeChanged; override;
+  public
+    constructor CreateSetup(AOwner: TComponent; const AColors: TAtlasColors);
+    /// <summary>Prüfungen setzen (auch bei offenem Fenster); Knöpfe und Höhe folgen.</summary>
+    procedure SetResults(const AResults: TArray<TAtlasSetupResult>);
+    procedure SetColors(const AColors: TAtlasColors);
+    /// <summary>Taste für den Einstieg „Probier es aus“, z. B. „Strg+Leertaste“.</summary>
+    procedure SetTryKey(const AKey: string);
+    /// <summary>Häkchen „Beim Start zeigen …“ setzen, ohne OnShowAtStart auszulösen.</summary>
+    procedure SetShowAtStart(AValue: Boolean);
+    /// <summary>Hinweis über der Fußzeile (Erklärung, „Bericht in der Zwischenablage“); '' blendet ihn aus.</summary>
+    procedure ShowNote(const AText: string);
+    property Results: TArray<TAtlasSetupResult> read FResults;
+    property Note: string read FNote;
+    property TryKey: string read FTryKey;
+    /// <summary>Zum Testen: Knopf der Prüfung AIndex (unsichtbar ohne Knopf).</summary>
+    property FixButtons[AIndex: Integer]: TButton read FixButton;
+    property CopyButton: TButton read FParts.CopyButton;
+    property RecheckButton: TButton read FParts.RecheckButton;
+    property CloseButton: TButton read FParts.CloseButton;
+    property ShowAtStartBox: TCheckBox read FParts.ShowAtStart;
+    /// <summary>Knopf einer Prüfung außer „Warum?“ (das erklärt das Fenster selbst).</summary>
+    property OnFix: TProc<TAtlasSetupResult> read FEvents.Fix write FEvents.Fix;
+    property OnCopy: TProc read FEvents.Copy write FEvents.Copy;
+    property OnRecheck: TProc read FEvents.Recheck write FEvents.Recheck;
+    property OnShowAtStart: TProc<Boolean> read FEvents.ShowAtStart write FEvents.ShowAtStart;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Style.Color,
+  Atlas.Plugin.Status.Signal,
+  System.Math,
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Base.Setup.Hosting.Texts;
+
+const
+  /// <summary>Kleinste Innenbreite des Fensters, logische Pixel.</summary>
+  cMinClientWidth = 620;
+  /// <summary>Fußzeile, logische Pixel: Rand, Abstand der Knöpfe, Höhe und Innenrand eines Knopfs, Abstand von der
+  /// Trennlinie, Häkchen (Versatz nach unten, Höhe, kleinste Breite, Abstand zu den Knöpfen).</summary>
+  cFooterMargin = 12;
+  cFooterGap = 8;
+  /// <summary>Knöpfe der Fußzeile: Bericht kopieren, Erneut prüfen, Schließen.</summary>
+  cFooterButtons = 3;
+  cFooterButtonHeight = 25;
+  cFooterButtonPadding = 24;
+  cFooterTop = 10;
+  cCheckOffset = 4;
+  cCheckHeight = 19;
+  cCheckMinWidth = 80;
+  cCheckGap = 24;
+  /// <summary>Kästchen des Häkchens samt Abstand zum Text, logische Pixel.</summary>
+  cCheckBoxWidth = 24;
+  /// <summary>Zeilen, logische Pixel: Innenrand und kleinste Höhe einer Zeile, Innenrand der Unterzeile und des
+  /// Kopfs, Höhe des Fußes, Rand links und rechts, Mitte und Radius der Punkte, Beginn des Texts.</summary>
+  cRowPadding = 12;
+  cMinRowHeight = 31;
+  cSubRowPadding = 4;
+  cHeaderPadding = 4;
+  cButtonsHeight = 44;
+  cEdge = 12;
+  cDotCenter = 20;
+  cDotRadius = 5;
+  cProjectDotCenter = 40;
+  cProjectDotRadius = 3;
+  cTextLeft = 34;
+  /// <summary>Knopf der Korrektur in einer Zeile: Innenrand, kleinste Breite, Höhe, Abstand zum Text.</summary>
+  cFixButtonPadding = 24;
+  cFixButtonMinWidth = 90;
+  cFixButtonHeight = 25;
+  cFixButtonGap = 8;
+  /// <summary>Erklärung unter der Liste: Abstand oben, Rand links und rechts, Innenrand.</summary>
+  cNoteGap = 4;
+  cNoteMargin = 20;
+  cNotePadding = 8;
+  /// <summary>Abstand zwischen Text und Einzelheit einer Zeile, logische Pixel.</summary>
+  cDetailGap = 10;
+  cBytesPerMegabyte = 1024 * 1024;
+  /// <summary>Hauptzeile je Befund; Varianten (Einheiten, gewonnene Tasten) wählt ResultTextId.</summary>
+  cResultTexts: array[TAtlasSetupFinding] of TAtlasSetupTextId = (TAtlasSetupTextId.SetupServerReady,
+    TAtlasSetupTextId.SetupServerMissing, TAtlasSetupTextId.SetupServerNotStarted,
+    TAtlasSetupTextId.SetupServerStarting, TAtlasSetupTextId.SetupServerStopped, TAtlasSetupTextId.SetupServerFailed,
+    TAtlasSetupTextId.SetupServerVersionUnknown, TAtlasSetupTextId.SetupServerVersionMismatch,
+    TAtlasSetupTextId.SetupServerVersionCustom,
+    TAtlasSetupTextId.SetupDelphiReady, TAtlasSetupTextId.SetupDelphiNoProject, TAtlasSetupTextId.SetupDelphiUnknown,
+    TAtlasSetupTextId.SetupIndexReady, TAtlasSetupTextId.SetupIndexBuilding, TAtlasSetupTextId.SetupIndexIncomplete,
+    TAtlasSetupTextId.SetupIndexNoServer, TAtlasSetupTextId.SetupIndexNoProjects, TAtlasSetupTextId.SetupLibraryReady,
+    TAtlasSetupTextId.SetupLibraryMissing, TAtlasSetupTextId.SetupLibraryPending, TAtlasSetupTextId.SetupLibraryUnknown,
+    TAtlasSetupTextId.SetupErrorInsightAtlas, TAtlasSetupTextId.SetupErrorInsightIde,
+    TAtlasSetupTextId.SetupErrorInsightDuplicate, TAtlasSetupTextId.SetupErrorInsightNone,
+    TAtlasSetupTextId.SetupErrorInsightRestart, TAtlasSetupTextId.SetupKeysReady, TAtlasSetupTextId.SetupKeysConflict);
+  /// <summary>Befunde, deren Hauptzeile Werte der Prüfung einsetzt.</summary>
+  cFormattedResults = [TAtlasSetupFinding.ServerVersionMismatch, TAtlasSetupFinding.ServerVersionCustom,
+    TAtlasSetupFinding.DelphiReady, TAtlasSetupFinding.DelphiNoProject, TAtlasSetupFinding.IndexReady,
+    TAtlasSetupFinding.IndexBuilding, TAtlasSetupFinding.IndexIncomplete, TAtlasSetupFinding.KeysConflict];
+
+function ToColor(AColor: TAtlasColor): TColor;
+begin
+  Result := TColor(AColor);
+end;
+
+function Arg(const AResult: TAtlasSetupResult; AIndex: Integer): string;
+begin
+  Result := '';
+  if AIndex <= High(AResult.Args) then
+  begin
+    Result := AResult.Args[AIndex];
+  end;
+end;
+
+/// <summary>Text der Hauptzeile; AFormatted, wenn er Werte der Prüfung einsetzt.</summary>
+function ResultTextId(const AResult: TAtlasSetupResult; out AFormatted: Boolean): TAtlasSetupTextId;
+begin
+  Result := cResultTexts[AResult.Finding];
+  AFormatted := AResult.Finding in cFormattedResults;
+  if (AResult.Finding = TAtlasSetupFinding.IndexReady) and (Arg(AResult, 1) <> '') then
+  begin
+    Result := TAtlasSetupTextId.SetupIndexReadyUnits;
+  end
+  else if (AResult.Finding = TAtlasSetupFinding.KeysReady) and (StrToIntDef(Arg(AResult, 0), 0) > 0) then
+  begin
+    Result := TAtlasSetupTextId.SetupKeysReadyWins;
+    AFormatted := True;
+  end;
+end;
+
+{ TAtlasSetupTexts }
+
+class function TAtlasSetupTexts.ResultText(const AResult: TAtlasSetupResult): string;
+var
+  mId: TAtlasSetupTextId;
+  mFormatted: Boolean;
+begin
+  mId := ResultTextId(AResult, mFormatted);
+  if mFormatted then
+  begin
+    Result := TAtlasSetupStrings.Fmt(mId, [Arg(AResult, 0), Arg(AResult, 1), Arg(AResult, 2)]);
+  end
+  else
+  begin
+    Result := TAtlasSetupStrings.Text(mId);
+  end;
+end;
+
+class function TAtlasSetupTexts.DetailText(const AResult: TAtlasSetupResult): string;
+var
+  mBytes: Int64;
+begin
+  Result := '';
+  case AResult.Finding of
+    TAtlasSetupFinding.ServerReady:
+      Result := TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupServerVersion, [Arg(AResult, 0)]);
+    TAtlasSetupFinding.ServerFailed:
+      Result := Arg(AResult, 0);
+    TAtlasSetupFinding.DelphiReady:
+      Result := TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupDelphiPlatform, [Arg(AResult, 1)]);
+    TAtlasSetupFinding.IndexBuilding:
+      if Arg(AResult, 2) <> '' then
+      begin
+        Result := TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupIndexPercent, [Arg(AResult, 2)]);
+      end;
+    TAtlasSetupFinding.LibraryReady:
+      begin
+        mBytes := StrToInt64Def(Arg(AResult, 0), 0);
+        Result := TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupLibrarySize,
+          [FormatFloat('0.0', mBytes / cBytesPerMegabyte, FormatSettings)]);
+      end;
+  else
+    // Übrige Werte bewusst ohne Wirkung.
+  end;
+end;
+
+class function TAtlasSetupTexts.ProjectText(const AProject: TAtlasSetupProject): string;
+begin
+  Result := TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupProjectLine, [AProject.Name, ProjectStatus(AProject)]);
+end;
+
+/// <summary>Prozent und Stufe bzw. „wartet“ eines Projekts im Aufbau; '' ohne beides.</summary>
+function BuildingStatus(const AIndexing: TAtlasSetupIndexing): string;
+const
+  cStages: array[TAtlasSetupIndexStage] of TAtlasSetupTextId = (TAtlasSetupTextId.SetupProjectBuilding,
+    TAtlasSetupTextId.SetupStageProjectFiles, TAtlasSetupTextId.SetupStageSearchPaths,
+    TAtlasSetupTextId.SetupStageLibrary);
+var
+  mStage: string;
+begin
+  Result := '';
+  if AIndexing.Percent >= 0 then
+  begin
+    Result := TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupIndexPercent, [IntToStr(AIndexing.Percent)]);
+  end;
+  mStage := '';
+  if AIndexing.Waiting then
+  begin
+    mStage := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupStageWaiting);
+  end
+  else if AIndexing.Stage <> TAtlasSetupIndexStage.Unknown then
+  begin
+    mStage := TAtlasSetupStrings.Text(cStages[AIndexing.Stage]);
+  end;
+  if (Result <> '') and (mStage <> '') then
+  begin
+    Result := Result + ' · ';
+  end;
+  Result := Result + mStage;
+end;
+
+class function TAtlasSetupTexts.ProjectStatus(const AProject: TAtlasSetupProject): string;
+begin
+  case AProject.State of
+    TAtlasSetupProjectState.Done:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupProjectDone);
+    TAtlasSetupProjectState.Building:
+      begin
+        Result := BuildingStatus(AProject.Indexing);
+        if Result = '' then
+        begin
+          Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupProjectBuilding);
+        end;
+      end;
+  else
+    Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupProjectMissing);
+  end;
+end;
+
+class function TAtlasSetupTexts.ProjectBar(const AProject: TAtlasSetupProject): Integer;
+begin
+  Result := -1;
+  case AProject.State of
+    TAtlasSetupProjectState.Done:
+      Result := 100;
+    TAtlasSetupProjectState.Building:
+      if AProject.Indexing.Percent >= 0 then
+      begin
+        Result := Min(AProject.Indexing.Percent, 100);
+      end
+      else
+      begin
+        Result := 0;
+      end;
+  else
+    // Fehlt im Index: kein Balken, nur der Text.
+  end;
+end;
+
+class function TAtlasSetupTexts.ProjectState(const AProject: TAtlasSetupProject): TAtlasStatusState;
+begin
+  case AProject.State of
+    TAtlasSetupProjectState.Done:
+      Result := TAtlasStatusState.Green;
+    TAtlasSetupProjectState.Building:
+      Result := TAtlasStatusState.Yellow;
+  else
+    Result := TAtlasStatusState.Red;
+  end;
+end;
+
+class function TAtlasSetupTexts.FixCaption(AFix: TAtlasSetupFix): string;
+begin
+  case AFix of
+    TAtlasSetupFix.Explain:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixExplain);
+    TAtlasSetupFix.ChooseServerPath:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixChoosePath);
+    TAtlasSetupFix.UseBundledServer:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixUseBundled);
+    TAtlasSetupFix.StartServer:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixStart);
+    TAtlasSetupFix.RestartServer:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixRestart);
+    TAtlasSetupFix.RebuildIndex:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixRebuild);
+    TAtlasSetupFix.BuildLibraryCache:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixBuildLibrary);
+    TAtlasSetupFix.DisableErrorInsight:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixDisableErrorInsight);
+    TAtlasSetupFix.EnableErrorInsight:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixEnableErrorInsight);
+    TAtlasSetupFix.OpenKeyConflicts:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixKeys);
+  else
+    Result := '';
+  end;
+end;
+
+class function TAtlasSetupTexts.WhyText(const AResult: TAtlasSetupResult): string;
+begin
+  case AResult.Finding of
+    TAtlasSetupFinding.ServerStarting:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyServerStarting);
+    TAtlasSetupFinding.ServerVersionUnknown:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyServerVersion);
+    TAtlasSetupFinding.DelphiNoProject:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyDelphiNoProject);
+    TAtlasSetupFinding.DelphiUnknown:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyDelphiUnknown);
+    TAtlasSetupFinding.IndexBuilding:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyIndexBuilding);
+    TAtlasSetupFinding.IndexNoProjects:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyIndexNoProjects);
+    TAtlasSetupFinding.LibraryPending:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyLibraryPending);
+    TAtlasSetupFinding.ErrorInsightRestart:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyErrorInsightRestart);
+  else
+    Result := ResultText(AResult);
+  end;
+end;
+
+class function TAtlasSetupTexts.ProgressText(const AResults: TArray<TAtlasSetupResult>): string;
+var
+  mDone, mTotal: Integer;
+begin
+  TAtlasSetupChecklist.Progress(AResults, mDone, mTotal);
+  Result := TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupProgress, [mDone, mTotal]);
+end;
+
+class function TAtlasSetupTexts.ReportLines(const AResults: TArray<TAtlasSetupResult>):
+  TArray<TAtlasSetupReportLine>;
+var
+  mItem: TAtlasSetupResult;
+  mProject: TAtlasSetupProject;
+  mText: string;
+begin
+  Result := nil;
+  for mItem in AResults do
+  begin
+    mText := ResultText(mItem);
+    if DetailText(mItem) <> '' then
+    begin
+      mText := mText + ' (' + DetailText(mItem) + ')';
+    end;
+    Result := Result + [TAtlasSetupReportLine.Create(mItem.State, mText, False)];
+    for mProject in mItem.Projects do
+    begin
+      Result := Result + [TAtlasSetupReportLine.Create(ProjectState(mProject), ProjectText(mProject), True)];
+    end;
+  end;
+end;
+
+type
+  /// <summary>Höhen der Zeilen in der Fensterschrift.</summary>
+  TAtlasSetupMetrics = record
+    Window: TAtlasSetupWindow;
+    function RowHeight: Integer;
+    function SubRowHeight: Integer;
+    function HeaderHeight: Integer;
+    function ButtonsHeight: Integer;
+  end;
+
+  /// <summary>Layout: Knöpfe und Zeilen je Prüfung, Hinweis, Fußzeile.</summary>
+  TAtlasSetupArranger = record
+    Window: TAtlasSetupWindow;
+    Metrics: TAtlasSetupMetrics;
+    procedure EnsureFixButtons;
+    /// <summary>Innenbreite, bei der kein Text abgeschnitten wird (#2372): Zeilen samt Knopf, Fußzeile samt Häkchen;
+    /// höchstens die Breite des Arbeitsbereichs.</summary>
+    function ContentWidth: Integer;
+    /// <summary>Zeilen ab ATop; liefert die Unterkante.</summary>
+    function Lines(ATop: Integer): Integer;
+    procedure Note(ATop: Integer);
+    procedure Footer;
+  end;
+
+  /// <summary>Zeichnen: Kopf, Zeilen, Hinweis und Einstieg „Probier es aus“.</summary>
+  TAtlasSetupPainter = record
+    Window: TAtlasSetupWindow;
+    Metrics: TAtlasSetupMetrics;
+    procedure Dot(const ACenter: TPoint; ARadius: Integer; AState: TAtlasStatusState);
+    procedure Header;
+    /// <summary>Breite der Namen und des Stands über alle Projekte von AItem.</summary>
+    procedure ProjectColumns(const AItem: TAtlasSetupResult; out ANameWidth, AStatusWidth: Integer);
+    procedure Bar(const AArea: TRect; APercent: Integer);
+    procedure ProjectLine(const ALine: TAtlasSetupLine; const AItem: TAtlasSetupResult);
+    procedure ResultLine(const ALine: TAtlasSetupLine; const AItem: TAtlasSetupResult);
+    procedure Note;
+    procedure TryIt;
+  end;
+
+{ TAtlasSetupMetrics }
+
+function TAtlasSetupMetrics.RowHeight: Integer;
+begin
+  Window.Canvas.Font := Window.Font;
+  Result := Max(Window.Canvas.TextHeight('Wg') + Window.ScaleValue(cRowPadding), Window.ScaleValue(cMinRowHeight));
+end;
+
+function TAtlasSetupMetrics.SubRowHeight: Integer;
+begin
+  Window.Canvas.Font := Window.Font;
+  Result := Window.Canvas.TextHeight('Wg') + Window.ScaleValue(cSubRowPadding);
+end;
+
+function TAtlasSetupMetrics.HeaderHeight: Integer;
+begin
+  Result := RowHeight + Window.ScaleValue(cHeaderPadding);
+end;
+
+function TAtlasSetupMetrics.ButtonsHeight: Integer;
+begin
+  Result := Window.ScaleValue(cButtonsHeight);
+end;
+
+{ TAtlasSetupArranger }
+
+procedure TAtlasSetupArranger.EnsureFixButtons;
+var
+  mButton: TButton;
+  mIndex: Integer;
+begin
+  // Je Prüfung ein Knopf; überzählige ausblenden.
+  while Length(Window.FFixButtons) < Length(Window.FResults) do
+  begin
+    mButton := TButton.Create(Window);
+    mButton.Parent := Window;
+    mButton.Tag := Length(Window.FFixButtons);
+    mButton.OnClick := Window.FixClick;
+    Window.FFixButtons := Window.FFixButtons + [mButton];
+  end;
+  for mIndex := 0 to High(Window.FFixButtons) do
+  begin
+    Window.FFixButtons[mIndex].Visible := False;
+  end;
+end;
+
+function TAtlasSetupArranger.ContentWidth: Integer;
+var
+  mItem: TAtlasSetupResult;
+  mFix, mDetail: string;
+  mLine, mButtons: Integer;
+begin
+  Result := Window.ScaleValue(cMinClientWidth);
+  for mItem in Window.FResults do
+  begin
+    mLine := Window.ScaleValue(cTextLeft + cEdge) + Window.Canvas.TextWidth(TAtlasSetupTexts.ResultText(mItem));
+    mDetail := TAtlasSetupTexts.DetailText(mItem);
+    if mDetail <> '' then
+    begin
+      Inc(mLine, Window.ScaleValue(cDetailGap) + Window.Canvas.TextWidth(mDetail));
+    end;
+    mFix := TAtlasSetupTexts.FixCaption(mItem.Fix);
+    if mFix <> '' then
+    begin
+      Inc(mLine, Window.ScaleValue(cFixButtonGap) + Max(Window.Canvas.TextWidth(mFix) +
+        Window.ScaleValue(cFixButtonPadding), Window.ScaleValue(cFixButtonMinWidth)));
+    end;
+    Result := Max(Result, mLine);
+  end;
+  mButtons := cFooterButtons * (Max(Max(Window.Canvas.TextWidth(Window.FParts.CopyButton.Caption),
+    Window.Canvas.TextWidth(Window.FParts.RecheckButton.Caption)),
+    Window.Canvas.TextWidth(Window.FParts.CloseButton.Caption)) + Window.ScaleValue(cFooterButtonPadding)) +
+    (cFooterButtons - 1) * Window.ScaleValue(cFooterGap);
+  Result := Max(Result, Window.ScaleValue(2 * cFooterMargin + cCheckBoxWidth + cCheckGap) +
+    Window.Canvas.TextWidth(Window.FParts.ShowAtStart.Caption) + mButtons);
+  Result := Min(Result, Window.Monitor.WorkareaRect.Width - (Window.Width -
+    Window.ClientWidth));
+end;
+
+function TAtlasSetupArranger.Lines(ATop: Integer): Integer;
+var
+  mIndex, mProject, mWidth: Integer;
+  mLine: TAtlasSetupLine;
+  mButton: TButton;
+  mText: string;
+begin
+  Window.FGeometry.Lines := nil;
+  Result := ATop;
+  for mIndex := 0 to High(Window.FResults) do
+  begin
+    mLine.Result_ := mIndex;
+    mLine.Project := -1;
+    mLine.Top := Result;
+    mLine.Height := Metrics.RowHeight;
+    Window.FGeometry.Lines := Window.FGeometry.Lines + [mLine];
+    mButton := Window.FFixButtons[mIndex];
+    mText := TAtlasSetupTexts.FixCaption(Window.FResults[mIndex].Fix);
+    mButton.Caption := mText;
+    mButton.Visible := mText <> '';
+    mWidth := Max(Window.Canvas.TextWidth(mText) + Window.ScaleValue(cFixButtonPadding),
+      Window.ScaleValue(cFixButtonMinWidth));
+    mButton.SetBounds(Window.ClientWidth - mWidth - Window.ScaleValue(cEdge),
+      Result + (mLine.Height - Window.ScaleValue(cFixButtonHeight)) div 2, mWidth, Window.ScaleValue(cFixButtonHeight));
+    Inc(Result, mLine.Height);
+    for mProject := 0 to High(Window.FResults[mIndex].Projects) do
+    begin
+      mLine.Project := mProject;
+      mLine.Top := Result;
+      mLine.Height := Metrics.SubRowHeight;
+      Window.FGeometry.Lines := Window.FGeometry.Lines + [mLine];
+      Inc(Result, mLine.Height);
+    end;
+  end;
+end;
+
+procedure TAtlasSetupArranger.Note(ATop: Integer);
+var
+  mArea: TRect;
+begin
+  // Erklärung bzw. Hinweis, umbrochen.
+  Window.FGeometry.NoteTop := ATop + Window.ScaleValue(cNoteGap);
+  Window.FGeometry.NoteHeight := 0;
+  if Window.FNote <> '' then
+  begin
+    mArea := Rect(0, 0, Window.ClientWidth - Window.ScaleValue(2 * cNoteMargin), 0);
+    DrawText(Window.Canvas.Handle, PChar(Window.FNote), -1, mArea, DT_CALCRECT or DT_WORDBREAK or DT_NOPREFIX);
+    Window.FGeometry.NoteHeight := mArea.Height + Window.ScaleValue(cNotePadding);
+  end;
+  Window.FGeometry.FooterTop := Window.FGeometry.NoteTop + Window.FGeometry.NoteHeight + Window.ScaleValue(cNoteGap);
+end;
+
+procedure TAtlasSetupArranger.Footer;
+var
+  mBottom, mWidth, mHeight, mGap: Integer;
+begin
+  Window.ClientHeight := Window.FGeometry.FooterTop + Metrics.RowHeight + Metrics.ButtonsHeight;
+  mBottom := Window.ClientHeight - Metrics.ButtonsHeight + Window.ScaleValue(cFooterTop);
+  mHeight := Window.ScaleValue(cFooterButtonHeight);
+  mGap := Window.ScaleValue(cFooterGap);
+  mWidth := Max(Max(Window.Canvas.TextWidth(Window.FParts.CopyButton.Caption),
+    Window.Canvas.TextWidth(Window.FParts.RecheckButton.Caption)),
+    Window.Canvas.TextWidth(Window.FParts.CloseButton.Caption)) + Window.ScaleValue(cFooterButtonPadding);
+  Window.FParts.CloseButton.SetBounds(Window.ClientWidth - mWidth - Window.ScaleValue(cFooterMargin), mBottom, mWidth,
+    mHeight);
+  Window.FParts.RecheckButton.SetBounds(Window.FParts.CloseButton.Left - mWidth - mGap, mBottom, mWidth, mHeight);
+  Window.FParts.CopyButton.SetBounds(Window.FParts.RecheckButton.Left - mWidth - mGap, mBottom, mWidth, mHeight);
+  Window.FParts.ShowAtStart.SetBounds(Window.ScaleValue(cFooterMargin), mBottom + Window.ScaleValue(cCheckOffset),
+    Max(Window.ScaleValue(cCheckMinWidth), Window.FParts.CopyButton.Left - Window.ScaleValue(cCheckGap)),
+    Window.ScaleValue(cCheckHeight));
+end;
+
+{ TAtlasSetupPainter }
+
+procedure TAtlasSetupPainter.Dot(const ACenter: TPoint; ARadius: Integer; AState: TAtlasStatusState);
+begin
+  // Signalfarbe mit Rand (#1255), nicht die Textfarben Add/Warn/Error.
+  Window.Canvas.Pen.Color := ToColor(TAtlasStatusSignal.ForState(Window.FColors.Signals, AState).Ring);
+  Window.Canvas.Brush.Color := ToColor(TAtlasStatusSignal.ForState(Window.FColors.Signals, AState).Fill);
+  Window.Canvas.Brush.Style := bsSolid;
+  Window.Canvas.Ellipse(ACenter.X - ARadius, ACenter.Y - ARadius, ACenter.X + ARadius + 1, ACenter.Y + ARadius + 1);
+end;
+
+procedure TAtlasSetupPainter.Header;
+var
+  mPart: TRect;
+  mText: string;
+begin
+  // Kopf: Titel und Fortschritt.
+  Window.Canvas.Brush.Style := bsClear;
+  mPart := Rect(Window.ScaleValue(cEdge), 0, Window.ClientWidth - Window.ScaleValue(cEdge), Metrics.HeaderHeight);
+  Window.Canvas.Font.Style := [fsBold];
+  Window.Canvas.Font.Color := ToColor(Window.FColors.Text);
+  mText := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupTitle);
+  DrawText(Window.Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX);
+  Window.Canvas.Font.Style := [];
+  Window.Canvas.Font.Color := ToColor(Window.FColors.Muted);
+  mText := TAtlasSetupTexts.ProgressText(Window.FResults);
+  DrawText(Window.Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_RIGHT or DT_NOPREFIX);
+  Window.Canvas.Pen.Color := ToColor(Window.FColors.Line);
+  Window.Canvas.MoveTo(0, Metrics.HeaderHeight - Window.ScaleValue(2));
+  Window.Canvas.LineTo(Window.ClientWidth, Metrics.HeaderHeight - Window.ScaleValue(2));
+end;
+
+const
+  /// <summary>Unterzeile je Projekt (#2142), in Pixeln bei 96 dpi: Beginn des Namens, Rand rechts, Abstand
+  /// zwischen den Spalten, halbe Höhe und Mindestbreite des Balkens.</summary>
+  cProjectLeft = 50;
+  cProjectRight = 12;
+  cProjectGap = 10;
+  cBarHalfHeight = 3;
+  cBarMinWidth = 24;
+  /// <summary>Der Name nimmt höchstens diesen Teil der Breite neben Punkt und Rändern.</summary>
+  cNameShare = 3;
+
+procedure TAtlasSetupPainter.ProjectColumns(const AItem: TAtlasSetupResult; out ANameWidth, AStatusWidth: Integer);
+var
+  mProject: TAtlasSetupProject;
+begin
+  // Gleiche Spalten für alle Projekte einer Prüfung: Name höchstens ein Drittel, Stand so breit wie nötig.
+  ANameWidth := 0;
+  AStatusWidth := 0;
+  for mProject in AItem.Projects do
+  begin
+    ANameWidth := Max(ANameWidth, Window.Canvas.TextWidth(mProject.Name));
+    AStatusWidth := Max(AStatusWidth, Window.Canvas.TextWidth(TAtlasSetupTexts.ProjectStatus(mProject)));
+  end;
+  ANameWidth := Min(ANameWidth, (Window.ClientWidth - Window.ScaleValue(cProjectLeft + cProjectRight)) div
+    cNameShare);
+end;
+
+procedure TAtlasSetupPainter.Bar(const AArea: TRect; APercent: Integer);
+var
+  mFill: TRect;
+begin
+  // Schmaler Balken (#2142): Spur in der Linienfarbe, fertig grün, im Aufbau in der Akzentfarbe.
+  Window.Canvas.Pen.Style := psClear;
+  Window.Canvas.Brush.Style := bsSolid;
+  Window.Canvas.Brush.Color := ToColor(Window.FColors.Line);
+  Window.Canvas.Rectangle(AArea.Left, AArea.Top, AArea.Right + 1, AArea.Bottom + 1);
+  if APercent > 0 then
+  begin
+    mFill := AArea;
+    mFill.Right := AArea.Left + MulDiv(AArea.Width, APercent, 100);
+    if APercent >= 100 then
+    begin
+      Window.Canvas.Brush.Color :=
+        ToColor(TAtlasStatusSignal.ForState(Window.FColors.Signals, TAtlasStatusState.Green).Fill);
+    end
+    else
+    begin
+      Window.Canvas.Brush.Color := ToColor(Window.FColors.Accent);
+    end;
+    Window.Canvas.Rectangle(mFill.Left, mFill.Top, mFill.Right + 1, mFill.Bottom + 1);
+  end;
+  Window.Canvas.Pen.Style := psSolid;
+end;
+
+procedure TAtlasSetupPainter.ProjectLine(const ALine: TAtlasSetupLine; const AItem: TAtlasSetupResult);
+var
+  mProject: TAtlasSetupProject;
+  mPart: TRect;
+  mNameWidth, mStatusWidth, mLeft, mRight, mMiddle, mBar: Integer;
+  mText: string;
+begin
+  // Unterzeile je Projekt (#619): kleiner Punkt, Name, Balken, rechts Prozent und Stufe (#2142).
+  mProject := AItem.Projects[ALine.Project];
+  Dot(Point(Window.ScaleValue(cProjectDotCenter), ALine.Top + ALine.Height div 2), Window.ScaleValue(cProjectDotRadius),
+    TAtlasSetupTexts.ProjectState(mProject));
+  Window.Canvas.Font.Color := ToColor(Window.FColors.Muted);
+  ProjectColumns(AItem, mNameWidth, mStatusWidth);
+  mLeft := Window.ScaleValue(cProjectLeft);
+  mRight := Window.ClientWidth - Window.ScaleValue(cProjectRight);
+  Window.Canvas.Brush.Style := bsClear;
+  mPart := Rect(mLeft, ALine.Top, mLeft + mNameWidth, ALine.Top + ALine.Height);
+  DrawText(Window.Canvas.Handle, PChar(mProject.Name), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
+    DT_END_ELLIPSIS);
+  mText := TAtlasSetupTexts.ProjectStatus(mProject);
+  mPart := Rect(Max(mRight - mStatusWidth, mLeft + mNameWidth), ALine.Top, mRight, ALine.Top + ALine.Height);
+  DrawText(Window.Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
+    DT_END_ELLIPSIS);
+  mBar := TAtlasSetupTexts.ProjectBar(mProject);
+  mMiddle := ALine.Top + ALine.Height div 2;
+  mPart := Rect(mLeft + mNameWidth + Window.ScaleValue(cProjectGap), mMiddle - Window.ScaleValue(cBarHalfHeight),
+    mRight - mStatusWidth - Window.ScaleValue(cProjectGap), mMiddle + Window.ScaleValue(cBarHalfHeight));
+  if (mBar >= 0) and (mPart.Width >= Window.ScaleValue(cBarMinWidth)) then
+  begin
+    Bar(mPart, mBar);
+  end;
+end;
+
+procedure TAtlasSetupPainter.ResultLine(const ALine: TAtlasSetupLine; const AItem: TAtlasSetupResult);
+var
+  mPart: TRect;
+  mText, mDetail: string;
+  mRight: Integer;
+  mButton: TButton;
+begin
+  Dot(Point(Window.ScaleValue(cDotCenter), ALine.Top + ALine.Height div 2), Window.ScaleValue(cDotRadius), AItem.State);
+  Window.Canvas.Brush.Style := bsClear;
+  mRight := Window.ClientWidth - Window.ScaleValue(cEdge);
+  mButton := Window.FixButton(ALine.Result_);
+  if (mButton <> nil) and mButton.Visible then
+  begin
+    mRight := mButton.Left - Window.ScaleValue(cFixButtonGap);
+  end;
+  mPart := Rect(Window.ScaleValue(cTextLeft), ALine.Top, mRight, ALine.Top + ALine.Height);
+  mText := TAtlasSetupTexts.ResultText(AItem);
+  Window.Canvas.Font.Color := ToColor(Window.FColors.Text);
+  DrawText(Window.Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
+    DT_END_ELLIPSIS);
+  mDetail := TAtlasSetupTexts.DetailText(AItem);
+  mPart.Left := mPart.Left + Window.Canvas.TextWidth(mText) + Window.ScaleValue(cDetailGap);
+  if (mDetail <> '') and (mPart.Left < mPart.Right) then
+  begin
+    Window.Canvas.Font.Color := ToColor(Window.FColors.Muted);
+    DrawText(Window.Canvas.Handle, PChar(mDetail), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
+      DT_END_ELLIPSIS);
+  end;
+end;
+
+procedure TAtlasSetupPainter.Note;
+var
+  mPart: TRect;
+begin
+  // Erklärung bzw. Hinweis.
+  if Window.FNote = '' then
+  begin
+    Exit;
+  end;
+  mPart := Rect(Window.ScaleValue(cNoteMargin), Window.FGeometry.NoteTop + Window.ScaleValue(cNoteGap),
+    Window.ClientWidth - Window.ScaleValue(cNoteMargin), Window.FGeometry.NoteTop + Window.FGeometry.NoteHeight);
+  Window.Canvas.Font.Color := ToColor(Window.FColors.Muted);
+  DrawText(Window.Canvas.Handle, PChar(Window.FNote), -1, mPart, DT_WORDBREAK or DT_NOPREFIX);
+end;
+
+procedure TAtlasSetupPainter.TryIt;
+var
+  mPart: TRect;
+  mText, mBefore, mAfter, mKey: string;
+  mKeyAt, mTop: Integer;
+begin
+  // Einstieg: „Probier es aus: Strg+Leertaste in einer Methode“, die Taste fett.
+  mTop := Window.FGeometry.FooterTop;
+  mKey := Window.FTryKey;
+  Window.Canvas.Pen.Color := ToColor(Window.FColors.Line);
+  Window.Canvas.MoveTo(0, mTop);
+  Window.Canvas.LineTo(Window.ClientWidth, mTop);
+  mText := TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupTryIt, [mKey]);
+  mKeyAt := Pos(mKey, mText);
+  mBefore := mText;
+  mAfter := '';
+  if mKeyAt > 0 then
+  begin
+    mBefore := Copy(mText, 1, mKeyAt - 1);
+    mAfter := Copy(mText, mKeyAt + Length(mKey), MaxInt);
+  end;
+  mPart := Rect(Window.ScaleValue(cEdge), mTop, Window.ClientWidth - Window.ScaleValue(cEdge),
+    mTop + Metrics.RowHeight);
+  Window.Canvas.Font.Color := ToColor(Window.FColors.Text);
+  DrawText(Window.Canvas.Handle, PChar(mBefore), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX);
+  if mKeyAt > 0 then
+  begin
+    mPart.Left := mPart.Left + Window.Canvas.TextWidth(mBefore);
+    Window.Canvas.Font.Style := [fsBold];
+    DrawText(Window.Canvas.Handle, PChar(mKey), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX);
+    mPart.Left := mPart.Left + Window.Canvas.TextWidth(mKey);
+    Window.Canvas.Font.Style := [];
+    DrawText(Window.Canvas.Handle, PChar(mAfter), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX);
+  end;
+end;
+
+{ TAtlasSetupWindow }
+
+constructor TAtlasSetupWindow.CreateSetup(AOwner: TComponent; const AColors: TAtlasColors);
+begin
+  inherited CreateDialog(AOwner, TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupTitle), cMinClientWidth);
+  FColors := AColors;
+  BorderStyle := bsSizeable;
+  BorderIcons := [biSystemMenu];
+  KeyPreview := True;
+  DoubleBuffered := True;
+  Color := ToColor(FColors.Surface);
+  OnClose := FormClose;
+  FParts.CopyButton := NewButton(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupCopy));
+  FParts.RecheckButton := NewButton(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupRecheck));
+  FParts.CloseButton := NewButton(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupClose));
+  FParts.CloseButton.Cancel := True;
+  FParts.ShowAtStart := TCheckBox.Create(Self);
+  FParts.ShowAtStart.Parent := Self;
+  FParts.ShowAtStart.Caption := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupShowAtStart);
+  FParts.ShowAtStart.Checked := True;
+  FParts.ShowAtStart.OnClick := ShowAtStartClick;
+  FTryKey := 'Strg+Leertaste';
+  Layout;
+end;
+
+function TAtlasSetupWindow.FixButton(AIndex: Integer): TButton;
+begin
+  Result := nil;
+  if (AIndex >= 0) and (AIndex <= High(FFixButtons)) then
+  begin
+    Result := FFixButtons[AIndex];
+  end;
+end;
+
+procedure TAtlasSetupWindow.Paint;
+var
+  mPainter: TAtlasSetupPainter;
+  mLine: TAtlasSetupLine;
+begin
+  mPainter.Window := Self;
+  mPainter.Metrics.Window := Self;
+  Canvas.Font := Font;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := ToColor(FColors.Surface);
+  Canvas.FillRect(ClientRect);
+  mPainter.Header;
+  for mLine in FGeometry.Lines do
+  begin
+    if mLine.Project >= 0 then
+    begin
+      mPainter.ProjectLine(mLine, FResults[mLine.Result_]);
+    end
+    else
+    begin
+      mPainter.ResultLine(mLine, FResults[mLine.Result_]);
+    end;
+  end;
+  mPainter.Note;
+  mPainter.TryIt;
+  Canvas.Pen.Color := ToColor(FColors.Line);
+  Canvas.MoveTo(0, ClientHeight - mPainter.Metrics.ButtonsHeight);
+  Canvas.LineTo(ClientWidth, ClientHeight - mPainter.Metrics.ButtonsHeight);
+  Canvas.Brush.Style := bsSolid;
+end;
+
+procedure TAtlasSetupWindow.KeyDown(var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_ESCAPE then
+  begin
+    Key := 0;
+    Close;
+    Exit;
+  end;
+  inherited;
+end;
+
+procedure TAtlasSetupWindow.Resize;
+begin
+  inherited;
+  // Im Konstruktor ändert schon CreateDialog die Größe, bevor es die Knöpfe gibt.
+  if FParts.ShowAtStart = nil then
+  begin
+    Exit;
+  end;
+  Layout;
+end;
+
+procedure TAtlasSetupWindow.ThemeChanged;
+begin
+  SetColors(TAtlasUiTheme.Colors);
+end;
+
+function TAtlasSetupWindow.NewButton(const ACaption: string): TButton;
+begin
+  Result := TButton.Create(Self);
+  Result.Parent := Self;
+  Result.Caption := ACaption;
+  Result.OnClick := FooterClick;
+end;
+
+procedure TAtlasSetupWindow.Layout;
+var
+  mArranger: TAtlasSetupArranger;
+  mMinWidth: Integer;
+begin
+  if FArranging then
+  begin
+    Exit;
+  end;
+  FArranging := True;
+  try
+    mArranger.Window := Self;
+    mArranger.Metrics.Window := Self;
+    Canvas.Font := Font;
+    // Breite bleibt, wie der Benutzer sie gezogen hat; die Höhe folgt dem Inhalt.
+    Constraints.MinWidth := 0;
+    Constraints.MinHeight := 0;
+    Constraints.MaxHeight := 0;
+    mMinWidth := mArranger.ContentWidth;
+    if ClientWidth < mMinWidth then
+    begin
+      ClientWidth := mMinWidth;
+    end;
+    mArranger.EnsureFixButtons;
+    mArranger.Note(mArranger.Lines(mArranger.Metrics.HeaderHeight));
+    mArranger.Footer;
+    Constraints.MinWidth := Width - ClientWidth + mMinWidth;
+    Constraints.MinHeight := Height;
+    Constraints.MaxHeight := Height;
+  finally
+    FArranging := False;
+  end;
+  Invalidate;
+end;
+
+procedure TAtlasSetupWindow.FixClick(Sender: TObject);
+var
+  mIndex: Integer;
+  mItem: TAtlasSetupResult;
+begin
+  mIndex := TButton(Sender).Tag;
+  if (mIndex < 0) or (mIndex > High(FResults)) then
+  begin
+    Exit;
+  end;
+  mItem := FResults[mIndex];
+  if mItem.Fix = TAtlasSetupFix.Explain then
+  begin
+    ShowNote(TAtlasSetupTexts.WhyText(mItem));
+    Exit;
+  end;
+  ShowNote('');
+  if Assigned(FEvents.Fix) then
+  begin
+    FEvents.Fix(mItem);
+  end;
+end;
+
+procedure TAtlasSetupWindow.FooterClick(Sender: TObject);
+begin
+  if Sender = FParts.CloseButton then
+  begin
+    Close;
+  end
+  else if Sender = FParts.RecheckButton then
+  begin
+    ShowNote('');
+    if Assigned(FEvents.Recheck) then
+    begin
+      FEvents.Recheck();
+    end;
+  end
+  else if Assigned(FEvents.Copy) then
+  begin
+    FEvents.Copy();
+  end;
+end;
+
+procedure TAtlasSetupWindow.ShowAtStartClick(Sender: TObject);
+begin
+  if not FUpdating and Assigned(FEvents.ShowAtStart) then
+  begin
+    FEvents.ShowAtStart(FParts.ShowAtStart.Checked);
+  end;
+end;
+
+procedure TAtlasSetupWindow.FormClose(Sender: TObject; var Action: TCloseAction);
+begin
+  // Die IDE-Schicht behält das Fenster und zeigt es beim nächsten Abruf wieder.
+  Action := caHide;
+end;
+
+procedure TAtlasSetupWindow.SetResults(const AResults: TArray<TAtlasSetupResult>);
+begin
+  FResults := AResults;
+  Layout;
+end;
+
+procedure TAtlasSetupWindow.SetColors(const AColors: TAtlasColors);
+begin
+  FColors := AColors;
+  Color := ToColor(FColors.Surface);
+  FParts.ShowAtStart.Font.Color := ToColor(FColors.Text);
+  Invalidate;
+end;
+
+procedure TAtlasSetupWindow.SetTryKey(const AKey: string);
+begin
+  if AKey <> '' then
+  begin
+    FTryKey := AKey;
+  end;
+  Invalidate;
+end;
+
+procedure TAtlasSetupWindow.SetShowAtStart(AValue: Boolean);
+begin
+  FUpdating := True;
+  try
+    FParts.ShowAtStart.Checked := AValue;
+  finally
+    FUpdating := False;
+  end;
+end;
+
+procedure TAtlasSetupWindow.ShowNote(const AText: string);
+begin
+  FNote := AText;
+  Layout;
+end;
+
+end.

@@ -126,7 +126,7 @@ uses
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Commands.MenuContext,
   Atlas.IDE.Commands.ShortcutTips,
-  Atlas.IDE.Generate.Commands;
+  Atlas.IDE.Base.Platform.Generate.Commands;
 
 { TAtlasIdeUndoCommands }
 
