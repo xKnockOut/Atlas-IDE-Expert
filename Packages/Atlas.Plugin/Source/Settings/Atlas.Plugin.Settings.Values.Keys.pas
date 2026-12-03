@@ -164,6 +164,9 @@ type
     /// <summary>Aktuelle Trefferliste der Atlas-Suche festhalten (#2292, keys.searchKeepResults; in der Suchleiste
     /// und im Editor; Vorgabe Strg+Umschalt+Enter).</summary>
     SearchKeepResultsKey: Integer;
+    /// <summary>Alle Treffer der Atlas-Suche als Mehrfachmarken (#2284, keys.searchSelectAll; in der Suchleiste;
+    /// Vorgabe Alt+Enter).</summary>
+    SearchSelectAllKey: Integer;
     /// <summary>Fenster öffnen (TShortCut, 0 = keins; Vorgabe Strg+Alt+P).</summary>
     ProblemsWindowKey: Integer;
     /// <summary>„Datei jetzt prüfen“ (#1744, keys.checkFile): offene Datei sofort prüfen, in jedem Modus von
@@ -444,6 +447,7 @@ begin
   Result.SearchPreviousKey := cKeyShift + cKeyF3; // Umschalt+F3
   Result.SearchMethodKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('F'); // Strg+Umschalt+Alt+F
   Result.SearchKeepResultsKey := cKeyShift + cKeyCtrl + cKeyReturn; // Strg+Umschalt+Enter
+  Result.SearchSelectAllKey := cKeyAlt + cKeyReturn; // Alt+Enter
   Result.ProblemsWindowKey := cKeyCtrl + cKeyAlt + Ord('P'); // Strg+Alt+P
   Result.CheckFileKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('P'); // Strg+Umschalt+Alt+P
   Result.GotoInterfaceKey := 0;
@@ -518,6 +522,7 @@ begin
   SearchPreviousKey := EnsureRange(SearchPreviousKey, 0, $FFFF);
   SearchMethodKey := EnsureRange(SearchMethodKey, 0, $FFFF);
   SearchKeepResultsKey := EnsureRange(SearchKeepResultsKey, 0, $FFFF);
+  SearchSelectAllKey := EnsureRange(SearchSelectAllKey, 0, $FFFF);
   NotificationsKey := EnsureRange(NotificationsKey, 0, $FFFF);
 end;
 
@@ -531,6 +536,7 @@ begin
   AIo.Number('SearchPreviousKey', SearchPreviousKey);
   AIo.Number('SearchMethodKey', SearchMethodKey);
   AIo.Number('SearchKeepResultsKey', SearchKeepResultsKey);
+  AIo.Number('SearchSelectAllKey', SearchSelectAllKey);
   AIo.Number('ProblemsWindowKey', ProblemsWindowKey);
   AIo.Number('CheckFileKey', CheckFileKey);
   AIo.Number('GotoInterfaceKey', GotoInterfaceKey);

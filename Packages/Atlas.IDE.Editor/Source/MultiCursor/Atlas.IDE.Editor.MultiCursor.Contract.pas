@@ -97,6 +97,9 @@ type
     /// <summary>Marke an ALine/ACharacter setzen bzw. entfernen; False, wenn AFileName nicht die Datei von ASurface
     /// ist.</summary>
     function Toggle(const ASurface: IAtlasEditSurface; const AFileName: string; ALine, ACharacter: Integer): Boolean;
+    /// <summary>Marken ACarets setzen ([0] = Hauptmarke, in den Text geklemmt, überlappende zusammengelegt), etwa
+    /// alle Treffer der Suche (#2284); False ohne Marken, ohne Puffer oder bei schreibgeschütztem Puffer.</summary>
+    function Place(const ASurface: IAtlasEditSurface; const ACarets: TAtlasCarets): Boolean;
     function Surface: IAtlasEditSurface;
     /// <summary>[0] = Hauptmarke.</summary>
     function Carets: TAtlasCarets;
@@ -134,6 +137,9 @@ type
   /// nicht).</summary>
   TAtlasMultiCursorViewEvent = TProc<IInterface>;
   TAtlasMultiCursorVertical = reference to function(AUp: Boolean): Boolean;
+  /// <summary>Marken ACarets in der Datei AFileName setzen, wenn sie vorn im Editor steht (#2284); False sonst.
+  /// </summary>
+  TAtlasMultiCursorPlace = reference to function(const AFileName: string; const ACarets: TAtlasCarets): Boolean;
 
   /// <summary>Befehle des Features für Tasten, Menü und Editor-Ereignisse; leer (Default), solange das Feature nicht
   /// läuft. Die Composition des Features füllt sie aus dem Hosting.</summary>

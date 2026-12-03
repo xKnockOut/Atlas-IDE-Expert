@@ -132,6 +132,9 @@ type
     class function TryLineEnds: Boolean; static;
     /// <summary>Strg+Alt+↑/↓: Marke in der Zeile darüber bzw. darunter.</summary>
     class function TryVertical(AUp: Boolean): Boolean; static;
+    /// <summary>Marken ACarets in AFileName setzen, wenn die Datei vorn im Editor steht (#2284, alle Treffer der
+    /// Suche); False sonst, abgeschaltet oder gesperrt.</summary>
+    class function TryPlace(const AFileName: string; const ACarets: TAtlasCarets): Boolean; static;
     /// <summary>Zusatzmarken entfernen (Ansicht gewechselt).</summary>
     class procedure Dismiss; static;
     /// <summary>Aus EditorViewModified: fremde Änderung nachziehen (in der Warteschlange).</summary>
@@ -778,6 +781,20 @@ class function TAtlasIdeMultiCursor.TryVertical(AUp: Boolean): Boolean;
 begin
   Result := (FInstance <> nil) and Enabled and not FInstance.IsBusy and
     FInstance.FSession.Vertical(ActiveSurface, AUp);
+end;
+
+class function TAtlasIdeMultiCursor.TryPlace(const AFileName: string; const ACarets: TAtlasCarets): Boolean;
+var
+  mSurface: IAtlasEditSurface;
+begin
+  Result := (FInstance <> nil) and Enabled and not FInstance.IsBusy;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mSurface := ActiveSurface;
+  Result := (mSurface <> nil) and SameText(mSurface.FileName, AFileName) and
+    FInstance.FSession.Place(mSurface, ACarets);
 end;
 
 class procedure TAtlasIdeMultiCursor.Dismiss;

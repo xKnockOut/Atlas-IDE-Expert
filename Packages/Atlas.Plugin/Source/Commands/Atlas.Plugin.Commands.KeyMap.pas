@@ -364,8 +364,8 @@ begin
       Result := TAtlasKeyContext.WelcomePage;
     TAtlasKeyFunction.UnitSearchIde:
       Result := TAtlasKeyContext.Global;
-    // Festhalten (#2292): nur in der Suchleiste.
-    TAtlasKeyFunction.SearchKeepResults:
+    // Festhalten (#2292) und alle Treffer markieren (#2284): nur in der Suchleiste.
+    TAtlasKeyFunction.SearchKeepResults, TAtlasKeyFunction.SearchSelectAll:
       Result := TAtlasKeyContext.SearchBar;
   else
     Result := TAtlasKeyContext.Editor;
@@ -380,7 +380,7 @@ begin
     TAtlasKeyFunction.UnitSearchIde:
       Result := TAtlasKeySource.Action;
     // Überspringen (#589): nur nach Strg+K, solange mehrere Einfügemarken aktiv sind; keine Bindung der IDE.
-    TAtlasKeyFunction.MultiCursorSkip, TAtlasKeyFunction.SearchKeepResults:
+    TAtlasKeyFunction.MultiCursorSkip, TAtlasKeyFunction.SearchKeepResults, TAtlasKeyFunction.SearchSelectAll:
       Result := TAtlasKeySource.Window;
   else
     Result := TAtlasKeySource.Binding;
@@ -474,7 +474,8 @@ const
     'Atlas.AssistantsLinkMention', // AssistantsMention (cMentionCommand des Moduls)
     '', // TextUndo
     '', // TextRedo
-    '' // SearchKeepResults (Taste der Suchleiste)
+    '', // SearchKeepResults (Taste der Suchleiste)
+    '' // SearchSelectAll (Taste der Suchleiste)
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;

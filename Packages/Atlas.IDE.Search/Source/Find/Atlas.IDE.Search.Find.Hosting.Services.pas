@@ -8,6 +8,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Search.Find.Contract;
 
 type
@@ -19,6 +20,8 @@ type
     CurrentText: TFunc<string, string>;
     /// <summary>Festgehaltene Trefferlisten (#2292).</summary>
     KeptLists: IAtlasSearchKeptLists;
+    /// <summary>Mehrfachmarken eines anderen Moduls (#2284); je Aufruf neu gefragt, nil ohne.</summary>
+    MultiCarets: TFunc<IAtlasMultiCarets>;
   end;
 
 /// <summary>Logik und Dienste setzen; Default(TAtlasFindServices) nimmt sie zurück.</summary>
@@ -31,6 +34,8 @@ function FindSnippets: IAtlasRegexSnippets;
 function FindCurrentText(const AFileName: string): string;
 /// <summary>Festgehaltene Trefferlisten (#2292); nil vor UseFindServices.</summary>
 function FindKeptLists: IAtlasSearchKeptLists;
+/// <summary>Mehrfachmarken (#2284); nil ohne Dienst oder ohne Anbieter (Modul Editor nicht geladen).</summary>
+function FindMultiCarets: IAtlasMultiCarets;
 
 implementation
 
@@ -64,6 +69,15 @@ end;
 function FindKeptLists: IAtlasSearchKeptLists;
 begin
   Result := GServices.KeptLists;
+end;
+
+function FindMultiCarets: IAtlasMultiCarets;
+begin
+  Result := nil;
+  if Assigned(GServices.MultiCarets) then
+  begin
+    Result := GServices.MultiCarets();
+  end;
 end;
 
 initialization

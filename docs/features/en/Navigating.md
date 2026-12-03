@@ -84,6 +84,7 @@ Below the editor (Ctrl+F):
 - **regular expressions** with a "before → after" preview
   - snippets for Delphi in the menu at ".*" (arrow, right-click or Alt+↓): string literal, identifier, type cast, conditional directive, method header, comments and more, `$1`/`$0` for the replace field, your own in `search.regexSnippets` (#2293)
 - **preserve case** when replacing (switch "AB", `search.preserveCase`, #2285): `PAINTER` becomes `RENDERER`, `Painter` becomes `Renderer`, per part with `-` or `_`
+- **select all matches** (button "Select all", Alt+Enter in the search bar, `keys.searchSelectAll`, palette "Atlas Search: select all matches", `search.selectAll`, #2284): every match in the scope Unit, Method or Selection becomes a multi-caret with its selection, the bar closes and typing changes all places in one undo step; Esc ends. At most 500 matches; across files use "Replace all". Needs multiple carets (`editor.multiCursor`, experimental). In the editor Alt+Enter stays with code actions.
 - search and replace **history** (arrow up/down, kept across restarts)
 - scopes: method, unit, selection, **open files, project and project group**
   - searched in the background, unsaved buffers first

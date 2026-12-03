@@ -228,6 +228,7 @@
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorKeys.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorMenu.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.ElementHiding.pas"/>
+        <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.ProblemFixes.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.Sources.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.StickyHeader.pas"/>

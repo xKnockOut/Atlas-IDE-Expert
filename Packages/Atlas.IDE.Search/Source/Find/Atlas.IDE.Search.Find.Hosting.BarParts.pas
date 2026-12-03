@@ -114,6 +114,9 @@ type
     CounterLabel: TLabel;
     PreviousButton: TButton;
     NextButton: TButton;
+    /// <summary>„Alle markieren“ (#2284): jeder Treffer eine Mehrfachmarke; Tag = Taste (keys.searchSelectAll).
+    /// </summary>
+    SelectAllButton: TButton;
     ListButton: TButton;
     /// <summary>„Festhalten“ (#2292): Liste im Reiter „Atlas-Suche“ als eigenen Reiter ablegen. Tag trägt die
     /// Taste (TShortCut; 0 = keine).</summary>
@@ -138,6 +141,7 @@ type
     FOnStep: TAtlasSearchBarStep;
     FOnList: TProc;
     FOnKeep: TProc;
+    FOnSelectAll: TProc;
     FOnClose: TProc;
     FOnControlEnter: TProc<TWinControl>;
     FOnReplace: TProc;
@@ -152,6 +156,8 @@ type
     property OnList: TProc read FOnList write FOnList;
     /// <summary>„Festhalten“ bzw. keys.searchKeepResults in der Leiste (#2292).</summary>
     property OnKeep: TProc read FOnKeep write FOnKeep;
+    /// <summary>„Alle markieren“ bzw. keys.searchSelectAll in der Leiste (#2284).</summary>
+    property OnSelectAll: TProc read FOnSelectAll write FOnSelectAll;
     property OnClose: TProc read FOnClose write FOnClose;
     /// <summary>Ein Feld der Leiste hat den Fokus bekommen.</summary>
     property OnControlEnter: TProc<TWinControl> read FOnControlEnter write FOnControlEnter;
@@ -164,6 +170,9 @@ type
     /// <summary>Knöpfe, die vorher den Verlauf merken (In Meldungen, Ersetzen, Alle ersetzen, Auswählen): True mit
     /// dem Ereignis des Knopfs ASender aus AParts.</summary>
     function RememberingButton(const AParts: TAtlasSearchBarParts; ASender: TObject; out AEvent: TProc): Boolean;
+    /// <summary>Einstellbare Tasten der Leiste (Festhalten #2292, Alle markieren #2284; Kürzel im Tag des sichtbaren
+    /// Knopfs): True mit dem Ereignis, wenn AShortCut eine davon ist.</summary>
+    function KeyEvent(const AParts: TAtlasSearchBarParts; AShortCut: Integer; out AEvent: TProc): Boolean;
   end;
 
   /// <summary>Stand der Leiste: vorbereitete Suche, Stufen, angebotene Bereiche, Einstellungen.</summary>
@@ -442,6 +451,10 @@ begin
   begin
     AEvent := OnList;
   end
+  else if ASender = AParts.SelectAllButton then
+  begin
+    AEvent := OnSelectAll;
+  end
   else if ASender = AParts.KeepButton then
   begin
     AEvent := OnKeep;
@@ -462,6 +475,24 @@ begin
   begin
     Result := False;
   end;
+end;
+
+function TAtlasSearchBarEvents.KeyEvent(const AParts: TAtlasSearchBarParts; AShortCut: Integer;
+  out AEvent: TProc): Boolean;
+var
+  mButtons: TArray<TButton>;
+  mButton: TButton;
+begin
+  AEvent := nil;
+  mButtons := [AParts.KeepButton, AParts.SelectAllButton];
+  for mButton in mButtons do
+  begin
+    if (mButton.Tag <> 0) and mButton.Visible and (AShortCut = mButton.Tag) then
+    begin
+      Exit(RememberingButton(AParts, mButton, AEvent));
+    end;
+  end;
+  Result := False;
 end;
 
 { TAtlasSearchBarBuilder }
@@ -629,6 +660,11 @@ begin
   FParts.CounterLabel := AddLabel(FParts.SearchRow, '');
   FParts.PreviousButton := AddButton(FParts.SearchRow, '↑', TAtlasFindTextId.SearchPreviousHint, cButtonWidth);
   FParts.NextButton := AddButton(FParts.SearchRow, '↓', TAtlasFindTextId.SearchNextHint, cButtonWidth);
+  // Alle markieren (#2284): neben Zähler und Pfeilen; sichtbar mit search.selectAll.
+  FParts.SelectAllButton := AddButton(FParts.SearchRow,
+    TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllButton), TAtlasFindTextId.SearchSelectAllHint,
+    cTextButtonWidth);
+  FParts.SelectAllButton.Visible := False;
   FParts.ListButton := AddButton(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchListButton),
     TAtlasFindTextId.SearchListHint, 100);
   FParts.KeepButton := AddButton(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepButton),

@@ -112,7 +112,9 @@ type
     // Strg+Z und Umschalt+Strg+Z nur für Textänderungen (#3412, Modul Editor): feste Tasten.
     TextUndo, TextRedo,
     // Trefferliste der Atlas-Suche festhalten (#2292, Modul Suche): wirkt nur in der Suchleiste.
-    SearchKeepResults);
+    SearchKeepResults,
+    // Alle Treffer der Atlas-Suche als Mehrfachmarken (#2284, Modul Suche): wirkt nur in der Suchleiste.
+    SearchSelectAll);
 
   /// <summary>Aktion der IDE, die ein Modul übernommen hat, etwa Strg+F12 „Units“ für „Units suchen“ (#777).
   /// </summary>

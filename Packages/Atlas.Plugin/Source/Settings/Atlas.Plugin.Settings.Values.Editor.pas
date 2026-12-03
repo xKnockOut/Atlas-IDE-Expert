@@ -385,6 +385,9 @@ type
     /// <summary>Schalter „AB“ (Schreibweise erhalten) in der Ersetzen-Zeile der Suchleiste (#2285,
     /// search.preserveCase). Vorgabe an.</summary>
     SearchPreserveCase: Boolean;
+    /// <summary>„Alle markieren“ in der Suchleiste (#2284, search.selectAll): jeder Treffer wird eine Mehrfachmarke.
+    /// Vorgabe an.</summary>
+    SearchSelectAll: Boolean;
     /// <summary>Eigene Regex-Bausteine für das Menü am Schalter „.*“ (#2293, search.regexSnippets) als JSON-Text
     /// (Liste aus name und pattern). Vorgabe '[]'.</summary>
     SearchRegexSnippets: string;
@@ -1289,6 +1292,7 @@ begin
   Result.SearchFileMasks := True;
   Result.SearchFileMasksDefault := '';
   Result.SearchPreserveCase := True;
+  Result.SearchSelectAll := True;
   Result.SearchRegexSnippets := '[]';
   Result.SearchFromFirstHit := False;
   Result.SymbolPath := True;
@@ -1341,6 +1345,7 @@ begin
   AIo.Flag('SearchFileMasks', SearchFileMasks);
   AIo.Text('SearchFileMasksDefault', SearchFileMasksDefault);
   AIo.Flag('SearchPreserveCase', SearchPreserveCase);
+  AIo.Flag('SearchSelectAll', SearchSelectAll);
   AIo.Text('SearchRegexSnippets', SearchRegexSnippets);
   AIo.Flag('SearchFromFirstHit', SearchFromFirstHit);
   AIo.Flag('SymbolPath', SymbolPath);

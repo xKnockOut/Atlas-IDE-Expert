@@ -344,6 +344,9 @@ begin
     // Trefferliste festhalten (#2292): nur in der Suchleiste, dort mit Vorrang; aus mit search.keptResults 0.
     Create(TAtlasKeyFunction.SearchKeepResults, Word(ASettings.SearchKeepResultsKey), True,
       ASettings.SearchResultsInMessages and (ASettings.SearchKeptResults > 0)),
+    // Alle Treffer markieren (#2284): nur in der Suchleiste, dort mit Vorrang (im Editor gehört Alt+Enter den
+    // Code-Aktionen); aus mit search.selectAll.
+    Create(TAtlasKeyFunction.SearchSelectAll, Word(ASettings.SearchSelectAllKey), True, ASettings.SearchSelectAll),
     // Formatieren (#43): aus = keine Taste.
     Create(TAtlasKeyFunction.FormatCode, Word(ASettings.FormatCodeKey), AShared, ASettings.FormatCode),
     // Blockkommentar umschalten (#703): aus = Kürzel frei.
@@ -636,6 +639,8 @@ begin
       ASettings.DebugReattachKey := AEntry.Key;
     TAtlasKeyFunction.AssistantsMention:
       ASettings.AssistantsLinkMentionKey := AEntry.Key;
+    TAtlasKeyFunction.SearchSelectAll:
+      ASettings.SearchSelectAllKey := AEntry.Key;
   else
     // Gehört zu einem anderen Teil.
   end;

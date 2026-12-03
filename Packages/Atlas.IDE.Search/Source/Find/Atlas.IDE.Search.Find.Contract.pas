@@ -9,7 +9,8 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.MultiCarets;
 
 type
   {$SCOPEDENUMS ON}
@@ -336,6 +337,17 @@ type
       TAtlasRegexSnippetInsert;
   end;
 
+  {$SCOPEDENUMS ON}
+  /// <summary>Alle Treffer markieren (#2284): Marken stehen bereit, keine Treffer, mehr Treffer als die Grenze.
+  /// </summary>
+  TAtlasSelectAllCheck = (Ready, NoHits, TooMany);
+  {$SCOPEDENUMS OFF}
+
+const
+  /// <summary>Höchstzahl der Marken bei „Alle markieren“ (#2284); darüber ein Hinweis statt Marken.</summary>
+  cAtlasSearchSelectAllLimit = 500;
+
+type
   /// <summary>Logik der Atlas-Suche für die Teile des Fensters.</summary>
   IAtlasFindLogic = interface
     ['{8E638E57-B7D6-4CDC-8456-9F92E53404CD}']
@@ -403,6 +415,9 @@ type
     function BarOrigin(const ACursor: TAtlasSearchPos; AHasSelection: Boolean;
       const ASelection: TAtlasSearchArea): TAtlasSearchPos;
     function WithinFocusGrace(AEnteredAt, ANowMs: UInt64): Boolean;
+    // Alle Treffer markieren (TAtlasSearchSelectAll, #2284)
+    function SelectAllSpans(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; AMax: Integer;
+      out ASpans: TArray<TAtlasCaretSpan>): TAtlasSelectAllCheck;
   end;
 
 implementation

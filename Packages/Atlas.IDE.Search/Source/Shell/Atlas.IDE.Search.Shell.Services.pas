@@ -30,6 +30,9 @@ uses
   Atlas.IDE.Search.Find.Logic,
   Atlas.IDE.Search.Find.RegexSnippets,
   Atlas.IDE.Search.Find.KeptLists,
+  Atlas.IDE.Base.Foundation.MultiCarets,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Search.UnitSearch.Contract,
   Atlas.IDE.Search.UnitSearch.Logic;
 
@@ -51,6 +54,15 @@ begin
   Result := TAtlasIdeWorkspaceEdit.Apply(AEdit, APolicy, AAction);
 end;
 
+/// <summary>Mehrfachmarken eines anderen Moduls (Editor, #2284); nil, solange keins sie anbietet.</summary>
+function MultiCaretsOfModules: IAtlasMultiCarets;
+begin
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasMultiCarets, Result) then
+  begin
+    Result := nil;
+  end;
+end;
+
 function SearchFindServices: TAtlasFindServices;
 var
   mLogic: IAtlasFindLogic;
@@ -63,6 +75,7 @@ begin
   Result.Snippets := TAtlasRegexSnippets.Create;
   Result.CurrentText := CurrentText;
   Result.KeptLists := mKept;
+  Result.MultiCarets := MultiCaretsOfModules;
 end;
 
 function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;

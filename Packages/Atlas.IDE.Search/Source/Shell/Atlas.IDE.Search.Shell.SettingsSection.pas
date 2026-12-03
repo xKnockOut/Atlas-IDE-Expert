@@ -106,6 +106,7 @@ begin
   Switch('search.replace', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchReplaceBar));
   Switch('search.regex', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchRegex));
   Switch('search.preserveCase', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchPreserveCase));
+  Switch('search.selectAll', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchSelectAll));
   Number('search.history', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchHistory));
   Switch('search.multiFile', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchMultiFile));
   Switch('search.fileMasks', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFileMasks));

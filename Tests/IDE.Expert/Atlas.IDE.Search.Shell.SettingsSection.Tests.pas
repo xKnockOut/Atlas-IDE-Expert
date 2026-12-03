@@ -90,6 +90,7 @@ begin
     Assert.AreEqual('10', EditOf(mPage, 'UnitSearchRecent').Text, '#2288: zehn zuletzt benutzte Units');
     Assert.IsTrue(CheckOf(mPage, 'SearchFileMasks').Checked, 'Dateimasken standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'SearchPreserveCase').Checked, '#2285: Schalter „AB“ standardmäßig an');
+    Assert.IsTrue(CheckOf(mPage, 'SearchSelectAll').Checked, '#2284: „Alle markieren“ standardmäßig an');
     Assert.AreEqual('', EditOf(mPage, 'SearchFileMasksDefault').Text);
     Assert.IsTrue(CheckOf(mPage, 'QueryEnabled').Checked, 'Code-Abfragen standardmäßig an');
     ChoiceOf(mPage, 'UnitSearchPathStyle').Choice := 2;
@@ -102,6 +103,7 @@ begin
     CheckOf(mPage, 'SearchResultsByRoutine').Checked := False;
     CheckOf(mPage, 'SearchFileMasks').Checked := False;
     CheckOf(mPage, 'SearchPreserveCase').Checked := False;
+    CheckOf(mPage, 'SearchSelectAll').Checked := False;
     EditOf(mPage, 'SearchFileMasksDefault').Text := '!Tests\*';
     CheckOf(mPage, 'QueryEnabled').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
@@ -115,6 +117,7 @@ begin
     Assert.IsFalse(mSaved.SearchResultsByRoutine, 'abschaltbar');
     Assert.IsFalse(mSaved.SearchFileMasks);
     Assert.IsFalse(mSaved.SearchPreserveCase, 'abschaltbar');
+    Assert.IsFalse(mSaved.SearchSelectAll, '#2284 abschaltbar');
     Assert.AreEqual('!Tests\*', mSaved.SearchFileMasksDefault);
     Assert.IsFalse(mSaved.QueryEnabled, 'abschaltbar');
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);

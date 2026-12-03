@@ -333,6 +333,8 @@ type
       write FEditorNavigation.SearchFileMasksDefault;
     property SearchPreserveCase: Boolean read FEditorNavigation.SearchPreserveCase
       write FEditorNavigation.SearchPreserveCase;
+    property SearchSelectAll: Boolean read FEditorNavigation.SearchSelectAll
+      write FEditorNavigation.SearchSelectAll;
     property SearchRegexSnippets: string read FEditorNavigation.SearchRegexSnippets
       write FEditorNavigation.SearchRegexSnippets;
     property SearchReplaceKey: Integer read FNavigationKeys.SearchReplaceKey write FNavigationKeys.SearchReplaceKey;
@@ -344,6 +346,8 @@ type
     property SearchMethodKey: Integer read FNavigationKeys.SearchMethodKey write FNavigationKeys.SearchMethodKey;
     property SearchKeepResultsKey: Integer read FNavigationKeys.SearchKeepResultsKey
       write FNavigationKeys.SearchKeepResultsKey;
+    property SearchSelectAllKey: Integer read FNavigationKeys.SearchSelectAllKey
+      write FNavigationKeys.SearchSelectAllKey;
     property ServerPath: string read FGeneralServer.ServerPath write FGeneralServer.ServerPath;
     property PairGuides: Boolean read FHighlighting.PairGuides write FHighlighting.PairGuides;
     property PairOwners: Boolean read FHighlighting.PairOwners write FHighlighting.PairOwners;

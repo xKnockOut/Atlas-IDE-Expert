@@ -2674,6 +2674,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Adapters.Workbench.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.GhostSuggestions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.MouseHistory.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.MultiCarets.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.MouseHistory.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.MouseHistory.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.GhostSuggestions.Tests.pas"/>
@@ -2823,6 +2824,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.LinkedEditing.Session.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Session.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.MultiCursor.Session.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.SmartPaste.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.SmartPaste.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.SmartIndent.pas"/>
@@ -2875,7 +2878,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Hosting.Services.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Scopes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.BarPlan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.SelectAll.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.BarPlan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.SelectAll.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Matching.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Logic.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.TestSupport.pas"/>

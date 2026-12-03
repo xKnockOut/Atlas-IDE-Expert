@@ -177,6 +177,7 @@ contains
   Atlas.IDE.Editor.Adapters.EditorKeys in 'Source\IDE\Atlas.IDE.Editor.Adapters.EditorKeys.pas',
   Atlas.IDE.Editor.Adapters.EditorMenu in 'Source\IDE\Atlas.IDE.Editor.Adapters.EditorMenu.pas',
   Atlas.IDE.Editor.Adapters.ElementHiding in 'Source\IDE\Atlas.IDE.Editor.Adapters.ElementHiding.pas',
+  Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets in 'Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.pas',
   Atlas.IDE.Editor.Adapters.ProblemFixes in 'Source\IDE\Atlas.IDE.Editor.Adapters.ProblemFixes.pas',
   Atlas.IDE.Editor.Adapters.Sources in 'Source\IDE\Atlas.IDE.Editor.Adapters.Sources.pas',
   Atlas.IDE.Editor.Adapters.StickyHeader in 'Source\IDE\Atlas.IDE.Editor.Adapters.StickyHeader.pas',

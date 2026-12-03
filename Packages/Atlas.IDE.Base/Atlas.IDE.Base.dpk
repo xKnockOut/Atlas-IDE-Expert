@@ -577,6 +577,7 @@ contains
   Atlas.IDE.Base.Foundation.KnownErrors in 'Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas',
   Atlas.Plugin.KnownErrors.Contract in '..\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas',
   Atlas.IDE.Base.Foundation.MouseHistory in 'Source\Foundation\Atlas.IDE.Base.Foundation.MouseHistory.pas',
+  Atlas.IDE.Base.Foundation.MultiCarets in 'Source\Foundation\Atlas.IDE.Base.Foundation.MultiCarets.pas',
   Atlas.IDE.Base.Foundation.VersionControl in 'Source\Foundation\Atlas.IDE.Base.Foundation.VersionControl.pas',
   Atlas.Plugin.Build.Contract.Requests in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Requests.pas',
   Atlas.IDE.Base.Foundation.BuildRequests in 'Source\Foundation\Atlas.IDE.Base.Foundation.BuildRequests.pas',

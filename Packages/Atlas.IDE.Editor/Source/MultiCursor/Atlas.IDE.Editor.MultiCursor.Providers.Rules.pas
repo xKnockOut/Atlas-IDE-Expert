@@ -65,6 +65,7 @@ type
     function LineEnds(const ASurface: IAtlasEditSurface): Boolean;
     function Vertical(const ASurface: IAtlasEditSurface; AUp: Boolean): Boolean;
     function Toggle(const ASurface: IAtlasEditSurface; const AFileName: string; ALine, ACharacter: Integer): Boolean;
+    function Place(const ASurface: IAtlasEditSurface; const ACarets: TAtlasCarets): Boolean;
     function Surface: IAtlasEditSurface;
     function Carets: TAtlasCarets;
     function Writing: Boolean;
@@ -173,6 +174,11 @@ function TSessionHandle.Toggle(const ASurface: IAtlasEditSurface; const AFileNam
   ACharacter: Integer): Boolean;
 begin
   Result := FSession.Toggle(ASurface, AFileName, ALine, ACharacter);
+end;
+
+function TSessionHandle.Place(const ASurface: IAtlasEditSurface; const ACarets: TAtlasCarets): Boolean;
+begin
+  Result := FSession.Place(ASurface, ACarets);
 end;
 
 function TSessionHandle.Surface: IAtlasEditSurface;

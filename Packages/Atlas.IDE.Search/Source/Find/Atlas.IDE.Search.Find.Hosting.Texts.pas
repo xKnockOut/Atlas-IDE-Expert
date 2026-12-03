@@ -33,7 +33,10 @@ type
     SnippetReplaceNamed, SnippetReplaceDollar, SnippetExample, SnippetIdentifierOff, SnippetInvalid,
     // Trefferlisten festhalten (#2292).
     SearchKeepButton, SearchKeepHint, SearchKeptName, SearchKept, SearchKeepOff, SearchKeepNothing,
-    SearchKeptNone, SearchKeptRenew, SearchKeptToBar, SearchKeptClose, SearchKeptCloseAll);
+    SearchKeptNone, SearchKeptRenew, SearchKeptToBar, SearchKeptClose, SearchKeptCloseAll,
+    // Alle Treffer markieren (#2284).
+    SearchSelectAllButton, SearchSelectAllHint, SearchSelectAllFiles, SearchSelectAllOff, SearchSelectAllTooMany,
+    SearchSelectAllFailed);
 
   TAtlasFindStrings = class
   public
@@ -175,7 +178,13 @@ const
      'Neu suchen',
      'In die Suchleiste',
      'Schließen',
-     'Alle schließen'),
+     'Alle schließen',
+     'Alle markieren',
+     'Jeden Treffer im Bereich als Mehrfachmarke markieren; Tippen ändert alle, Esc beendet (Alt+Enter, keys.searchSelectAll)',
+     'Alle markieren geht nur in der aktiven Datei (Bereich Unit, Methode oder Auswahl); über Dateien bleibt „Alle ersetzen“.',
+     'Alle markieren braucht mehrere Einfügemarken (editor.multiCursor, experimentell).',
+     '%d Treffer: mehr als %d Marken, keine gesetzt.',
+     'Marken nicht gesetzt: Die Datei steht nicht vorn im Editor oder ist schreibgeschützt.'),
     ('Find:',
      'Scope:',
      'Method',
@@ -297,7 +306,13 @@ const
      'Search again',
      'To search bar',
      'Close',
-     'Close all'));
+     'Close all',
+     'Select all',
+     'Mark every match in the scope as a multi-caret; typing changes all of them, Esc ends (Alt+Enter, keys.searchSelectAll)',
+     'Select all works only in the active file (scope Unit, Method or Selection); across files use “Replace all”.',
+     'Select all needs multiple carets (editor.multiCursor, experimental).',
+     '%d matches: more than %d carets, none set.',
+     'Carets not set: the file is not in front in the editor or is read-only.'));
 
 { TAtlasFindStrings }
 

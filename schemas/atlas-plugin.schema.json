@@ -4605,6 +4605,18 @@
       "description": "Schalter „AB“ in der Ersetzen-Zeile der Atlas-Suchleiste: Der Ersatz übernimmt die Schreibweise des Treffers (PAINTER → RENDERER, Painter → Renderer, mit - oder _ je Teil); gilt für Ersetzen, Alle ersetzen, Auswahl und Vorschau, wirkungslos mit „Groß/klein“; aus = kein Schalter, Ersatz wie getippt",
       "x-issue": "#2285"
     },
+    "SearchSelectAll": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.selectAll",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Alle Treffer markieren",
+      "x-captionEn": "Select all matches",
+      "description": "Knopf „Alle markieren“ und keys.searchSelectAll (Alt+Enter) in der Atlas-Suchleiste: setzt an jeden Treffer im Bereich Unit, Methode oder Auswahl eine Mehrfachmarke mit Markierung, schließt die Leiste und gibt den Fokus an den Editor; Tippen ändert alle Treffer, Esc beendet; höchstens 500 Treffer; braucht editor.multiCursor; aus = kein Knopf, keine Taste",
+      "x-issue": "#2284"
+    },
     "SearchRegexSnippets": {
       "type": "array",
       "default": [],
@@ -4683,6 +4695,15 @@
       "x-format": "shortcut",
       "x-page": "Befehle",
       "x-issue": "#2292"
+    },
+    "SearchSelectAllKey": {
+      "type": "integer",
+      "default": 32781,
+      "x-key": "keys.searchSelectAll",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-issue": "#2284"
     },
     "ServerPath": {
       "type": "string",

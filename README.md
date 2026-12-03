@@ -1,4 +1,4 @@
-# Atlas IDE Expert
+﻿# Atlas IDE Expert
 
 [![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?logo=paypal)](https://www.paypal.com/paypalme/xKnockOut288)
 
@@ -85,7 +85,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 ### [Navigating](docs/features/en/Navigating.md)
 - **Go to** definition, implementation and counterpart; navigation history (also with the mouse back/forward buttons)
 - **Breadcrumb bar, editor toolbar and Atlas status bar** above and below the editor; the breadcrumbs also show the visibility section (`private`, `public` …) and the block (`const`, `type`, `class var`) inside a class, with member counts, “New line at the end of …” and “Create section” in the section menu, a context menu on every part (copy name, with unit or signature, find references, rename, show the component in the designer), a counter for overloads (`Load (2/3)`) with a menu of all overloads and their parameters, the interface mark (`Save [ICustomer]`) on methods that implement an interface method, with a jump to its declaration, a metrics card when hovering methods and types (lines, complexity, nesting, parameters; yellow above the limit, Ctrl+I), the visibility mark (`−`, `#`, `+`, `◆`) of the method in its body, the declaration block of the unit (`type`, `const`, `var`, `resourcestring` …) the conditional branch (`{$IFDEF …}`) the region (`{$REGION}`) and, optionally, `try`/`except`/`finally` and the `case` branch in the body; the editor toolbar's “Go to uses clause” switches between the interface and implementation uses
-- **Quick open** (Ctrl+P), unit search (Ctrl+F12, recently used units on top as in Quick Open) and a search bar with replace across files (limited by file masks such as `*.pas, !Tests\*`, preserving case with “AB”, Delphi regex snippets at “.*”); matches in Messages are grouped by routine (`search.resultsByRoutine`) and can be kept as a tab of their own, searched again later (`search.keptResults`)
+- **Quick open** (Ctrl+P), unit search (Ctrl+F12, recently used units on top as in Quick Open) and a search bar with replace across files (limited by file masks such as `*.pas, !Tests\*`, preserving case with “AB”, Delphi regex snippets at “.*”, all matches as multi-carets with Alt+Enter); matches in Messages are grouped by routine (`search.resultsByRoutine`) and can be kept as a tab of their own, searched again later (`search.keptResults`)
 - **Results window** for references, callers and implementations, plus impact and data flow
 - **Bookmarks, notes, minimap and sticky scroll**
 - **Regions:** collapse or expand all `{$REGION}` blocks when a file opens, or on demand

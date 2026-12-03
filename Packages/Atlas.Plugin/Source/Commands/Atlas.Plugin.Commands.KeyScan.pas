@@ -166,6 +166,8 @@ const
     // Strg+Z nur für Textänderungen (#3412): Editorbefehle des Moduls Editor.
     3, 3,
     // Festhalten (#2292): keine Bindung, wirkt nur in der Suchleiste (Modul Suche).
+    0,
+    // Alle Treffer markieren (#2284): ebenso nur in der Suchleiste.
     0);
   cVkSpace = $20;
   cVkReturn = $0D;

@@ -35,7 +35,6 @@ type
     class procedure Run(AAction: TKeepAction; const AName: string); static;
     class procedure RenewFiles(const AList: TAtlasSearchList); static;
     class procedure RenewFile(const AList: TAtlasSearchList); static;
-    class procedure Tell(const AText: string); static;
   public
     /// <summary>AToBar öffnet die Suchleiste mit der Suche einer festgehaltenen Liste.</summary>
     class procedure Install(const AToBar: TProc<TAtlasSearchQuery>); static;
@@ -126,18 +125,6 @@ begin
     [TAtlasFindStrings.Text(TAtlasFindTextId.SearchGroup), mText]);
 end;
 
-class procedure TAtlasIdeSearchKeep.Tell(const AText: string);
-begin
-  if TAtlasIdeSearchSession.BarOpen then
-  begin
-    TAtlasIdeSearchSession.Notice(AText);
-  end
-  else
-  begin
-    TAtlasIdeSearchSession.Say(AText);
-  end;
-end;
-
 class procedure TAtlasIdeSearchKeep.KeepCurrent;
 var
   mKept: TAtlasSearchList;
@@ -150,13 +137,13 @@ begin
   end;
   if not Enabled then
   begin
-    Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepOff));
+    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepOff));
     Exit;
   end;
   if not FindKeptLists.Keep(BaseName(FindKeptLists.Current.Query.Text), TAtlasSettings.Current.SearchKeptResults,
     mKept, mDropped) then
   begin
-    Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepNothing));
+    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepNothing));
     Exit;
   end;
   for mName in mDropped do
@@ -164,7 +151,7 @@ begin
     TAtlasIdeSearchMessages.RemoveGroup(mName);
   end;
   TAtlasIdeSearchMessages.WriteList(mKept.Name, mKept.Lines);
-  Tell(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchKept, [mKept.Name]));
+  TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchKept, [mKept.Name]));
 end;
 
 class procedure TAtlasIdeSearchKeep.RenewFiles(const AList: TAtlasSearchList);
@@ -332,7 +319,7 @@ begin
   mLists := FindKeptLists.Lists;
   if Length(mLists) = 0 then
   begin
-    Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeptNone));
+    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeptNone));
     Exit;
   end;
   if FMenuOwner = nil then

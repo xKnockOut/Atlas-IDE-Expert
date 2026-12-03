@@ -117,6 +117,7 @@
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.RoutineGroups.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Scopes.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.BarPlan.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.SelectAll.pas"/>
         <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Model.pas"/>
         <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Contract.pas"/>
         <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Logic.pas"/>

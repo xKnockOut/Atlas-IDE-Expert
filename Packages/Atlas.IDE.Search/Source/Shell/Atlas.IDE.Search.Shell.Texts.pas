@@ -24,7 +24,9 @@ type
     SettingsSearchFileMasks, SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine,
     SettingsSearchPreserveCase, SettingsQuery, MenuGroupUnits, SettingsUnitSearchRecent,
     // Trefferlisten festhalten (#2292).
-    SearchKeepCommand, SearchKeptCommand, SettingsSearchKeptResults, SettingsSearchKeepKey);
+    SearchKeepCommand, SearchKeptCommand, SettingsSearchKeptResults, SettingsSearchKeepKey,
+    // Alle Treffer markieren (#2284).
+    SettingsSearchSelectAll);
 
   TAtlasSearchStrings = class
   public
@@ -88,7 +90,8 @@ const
      'Atlas-Suche: Trefferliste festhalten',
      'Atlas-Suche: festgehaltene Trefferlisten …',
      'Festgehaltene Trefferlisten (älteste fällt weg; 0 = Festhalten aus)',
-     'Taste „Festhalten“ in der Suchleiste'),
+     'Taste „Festhalten“ in der Suchleiste',
+     'Knopf „Alle markieren“ (jeder Treffer eine Mehrfachmarke, Alt+Enter in der Suchleiste)'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -136,7 +139,8 @@ const
      'Atlas Search: keep results',
      'Atlas Search: kept result lists …',
      'Kept result lists (the oldest is dropped; 0 = keeping off)',
-     'Key “Keep” in the search bar'));
+     'Key “Keep” in the search bar',
+     'Button “Select all” (every match a multi-caret, Alt+Enter in the search bar)'));
 
 { TAtlasSearchStrings }
 
