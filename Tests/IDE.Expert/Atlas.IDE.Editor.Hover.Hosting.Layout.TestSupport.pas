@@ -35,6 +35,8 @@ function HoverTestTexts: TAtlasHoverTexts;
 function HoverTestInput(const AView: TAtlasHoverView; AWidth: Integer): TAtlasHoverInput;
 /// <summary>Layout mit der Messung der Tests.</summary>
 function BuildLayout(const AInput: TAtlasHoverInput): TAtlasHoverLayout;
+/// <summary>Index des ersten Bausteins mit dem Text AText; -1 ohne.</summary>
+function HoverItemOf(const ALayout: TAtlasHoverLayout; const AText: string): Integer;
 /// <summary>Ansicht mit Fundstelle C:\a\U.pas, Zeile 4.</summary>
 function ActionsView: TAtlasHoverView;
 
@@ -135,6 +137,27 @@ begin
   Result.DebugChecked := 'geprüft';
   Result.ReassignedOne := 'einmal %s';
   Result.ReassignedCount := '%d mal %s';
+  Result.Facts.BindingsFrom := 'aus %s';
+  Result.Facts.Wired := 'Verdrahtet:';
+  Result.Facts.NoHandler := 'kein Handler';
+  Result.Facts.Form := 'Formular';
+  Result.Facts.Code := 'Code';
+  Result.Facts.Cleared := 'gelöst in %s';
+  Result.Facts.MoreEvents := '+ %d weitere';
+  Result.Facts.Raises := 'Kann auslösen (Tiefe %d)';
+  Result.Facts.Rtl := 'RTL';
+  Result.Facts.Incomplete := 'unvollständig';
+  Result.Facts.Virtuals := '%d virtuell';
+  Result.Facts.Pointers := '%d Zeiger';
+  Result.Facts.Limit := 'Grenze';
+  Result.Facts.MoreRaises := 'und %d weitere';
+  Result.Facts.MembersHeading := 'Mitglieder';
+  Result.Facts.MembersMethods := 'Methoden (%d)';
+  Result.Facts.MembersMore := '+ %d weitere Mitglieder';
+  Result.Facts.MembersOmitted := '%d nicht geladen';
+  Result.Facts.MembersImplements := 'setzt um: %s';
+  Result.Facts.MembersAll := 'Alle Mitglieder (%d)';
+  Result.Facts.MembersPublished := 'published-Ansicht';
 end;
 
 function HoverTestInput(const AView: TAtlasHoverView; AWidth: Integer): TAtlasHoverInput;
@@ -150,6 +173,20 @@ end;
 function BuildLayout(const AInput: TAtlasHoverInput): TAtlasHoverLayout;
 begin
   Result := TAtlasHoverLayout.Build(AInput, TFakeMeasure.Create(AInput.View.Data.Declaration));
+end;
+
+function HoverItemOf(const ALayout: TAtlasHoverLayout; const AText: string): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(ALayout.Items) do
+  begin
+    if ALayout.Items[mIndex].Text = AText then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
 end;
 
 function ActionsView: TAtlasHoverView;

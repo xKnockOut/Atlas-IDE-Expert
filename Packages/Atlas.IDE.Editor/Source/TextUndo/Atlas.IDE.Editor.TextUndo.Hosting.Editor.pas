@@ -41,7 +41,8 @@ implementation
 uses
   ToolsAPI,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Editor.Buffer;
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Refresh;
 
 type
   /// <summary>Puffer der IDE als IAtlasTextUndoSurface.</summary>
@@ -131,7 +132,9 @@ begin
   if mResult.Changed then
   begin
     mView.MoveViewToCursor;
-    mView.Paint;
+    // Nur ungültig machen, nicht gleich zeichnen: Ein Paint hier ließ die Zeichenteile (Klammerpaare analysieren
+    // die ganze Datei neu) noch im Tastendruck laufen, rund 44 ms (#3431). Die IDE zeichnet wie nach jeder Eingabe.
+    TAtlasIdeEditorRefresh.InvalidateCurrent;
   end;
 end;
 

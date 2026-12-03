@@ -11,7 +11,8 @@ type
   TAtlasExpressionTypeUiTextId = (
     ExpressionTypeValue, ExpressionTypeWiden, ExpressionTypeConvert, ExpressionTypeOverload,
     ExpressionTypeNoExpression, ExpressionTypeUnknownName, ExpressionTypeOperator, ExpressionTypeOperatorUnary,
-    ExpressionTypeNoResult, ExpressionTypeUnknown, ExpressionTypeExpand, ExpressionTypeFailed);
+    ExpressionTypeNoResult, ExpressionTypeUnknown, ExpressionTypeExpand, ExpressionTypeFailed,
+    ExpressionTypeInsertValue, ExpressionTypeAppendComment);
 
   TAtlasExpressionTypeUiTexts = class
   public
@@ -39,7 +40,9 @@ const
      'Kein Typ: %s liefert keinen Wert',
      'Kein Typ: %s nicht auflösbar',
      '%s erneut: umschließender Ausdruck',
-     'Typ des Ausdrucks: %s'),
+     'Typ des Ausdrucks: %s',
+     'Wert einsetzen',
+     'Als Kommentar anhängen'),
     ('= %s',
      '%s: %s is widened to %s',
      '%s: %s is converted to %s',
@@ -51,7 +54,9 @@ const
      'No type: %s returns no value',
      'No type: cannot resolve %s',
      '%s again: enclosing expression',
-     'Expression type: %s'));
+     'Expression type: %s',
+     'Insert value',
+     'Append as comment'));
 
 { TAtlasExpressionTypeUiTexts }
 

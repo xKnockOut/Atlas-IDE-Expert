@@ -43,9 +43,18 @@ type
     procedure ReachableFollowsOwners;
     [Test]
     procedure SameAsComparesGroups;
+    [Test]
+    [Category('Benchmark')]
+    procedure LargeSelectionStaysLinear;
+    [Test]
+    procedure CopiesStaySeparate;
   end;
 
 implementation
+
+uses
+  System.SysUtils,
+  System.Diagnostics;
 
 function Named(AOwner: TComponent; const AName: string): TComponent;
 begin
@@ -188,6 +197,69 @@ begin
   mAfter.Add(FFirst);
   mAfter.Add(FSecond);
   Assert.IsFalse(mBefore.SameAs(mAfter), 'Formular');
+end;
+
+procedure TAtlasKeptComponentsTests.LargeSelectionStaysLinear;
+const
+  cCount = 20000;
+  cLimitMs = 500;
+var
+  mForm: TComponent;
+  mKept, mOther: TAtlasKeptComponents;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+begin
+  // Strg+A über einem großen Formular (#3504): Merken und Prüfen liefen je Komponente über alle bzw. kopierten
+  // beim Anhängen alle vorigen; gemeinsame Größengriffe prüfen bei jedem Schritt eines Zugs.
+  mForm := Named(nil, 'FormGross');
+  try
+    // Ohne Namen bis auf die letzte: Name prüft je Zuweisung alle Geschwister.
+    for mIndex := 1 to cCount - 1 do
+    begin
+      TComponent.Create(mForm);
+    end;
+    Named(mForm, 'Button1');
+    mWatch := TStopwatch.StartNew;
+    mKept := TAtlasKeptComponents.Take(mForm);
+    mOther := TAtlasKeptComponents.Take(mForm);
+    for mIndex := 0 to mForm.ComponentCount - 1 do
+    begin
+      mKept.Add(mForm.Components[mIndex]);
+      mOther.Add(mForm.Components[mIndex]);
+    end;
+    Assert.IsTrue(mKept.Alive(mForm));
+    Assert.IsTrue(mKept.SameAs(mOther));
+    mWatch.Stop;
+    Assert.AreEqual(cCount, mKept.Count);
+    Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+    mForm.Components[cCount - 1].Name := 'Umbenannt';
+    Assert.IsFalse(mKept.Alive(mForm), 'umbenannt');
+  finally
+    mForm.Free;
+  end;
+  mKept := Default(TAtlasKeptComponents);
+  mOther := Default(TAtlasKeptComponents);
+end;
+
+procedure TAtlasKeptComponentsTests.CopiesStaySeparate;
+var
+  mKept, mCopy: TAtlasKeptComponents;
+begin
+  // Eine Kopie des Records teilt die Felder; Add an beiden darf sich nicht gegenseitig überschreiben.
+  mKept := TAtlasKeptComponents.Take(FRoot);
+  mKept.Add(FFirst);
+  mCopy := mKept;
+  mCopy.Add(FSecond);
+  mKept.Add(FNested);
+  Assert.AreEqual(2, mKept.Count);
+  Assert.AreEqual(2, mCopy.Count);
+  Assert.IsFalse(mKept.SameAs(mCopy));
+  FNested.Free;
+  FNested := nil;
+  Assert.IsFalse(mKept.Alive(FRoot), 'mKept merkt den gelöschten Button1');
+  Assert.IsTrue(mCopy.Alive(FRoot), 'mCopy merkt Panel1, nicht Button1');
+  mKept := Default(TAtlasKeptComponents);
+  mCopy := Default(TAtlasKeptComponents);
 end;
 
 initialization

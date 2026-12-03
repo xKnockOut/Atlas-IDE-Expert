@@ -1,0 +1,3 @@
+### Neu
+
+- Der Atlas-Tooltip zeigt die neuen Hover-Abschnitte als eigene Zeilen (#2566, #2592, #2598): die Typargumente klein unter der Deklaration (`T = TFinding · aus FFindings: TObjectList<TFinding>`), darunter „Verdrahtet:“ mit je einer Zeile pro Belegung (Formular bzw. Code, Komponente → Handler, Datei und Zeile, `:= nil` als „wird gelöst in …“) und „Kann auslösen (bis Tiefe 3)“ mit Klasse und Weg bzw. Fundstelle (höchstens acht Zeilen, dann „und n weitere“) und den Grenzen der Analyse. Typen, Handler mit Rumpf und Ausnahmen mit Fundstelle sind Verweise: Klick zeigt deren Hover, Strg+Klick springt in den Quelltext.

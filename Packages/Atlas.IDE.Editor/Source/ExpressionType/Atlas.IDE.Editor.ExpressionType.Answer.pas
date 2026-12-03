@@ -13,7 +13,9 @@
 // Tooltip-Zeilen:
 //   Price * Count + Shipping          (Ausdruck)
 //   TPreis = Currency                 (Typ; Klick springt zur Deklaration)
-//   = 48                              (Wert konstanter Ausdrücke)
+//   = 48 · $30 · %0011_0000           (Wert konstanter Ausdrücke, mit hints.expressionType.radix auch
+//                                      hexadezimal und binär; #2561; Gleitkomma, Text und Mengen als Text)
+//   Wert einsetzen · Als Kommentar anhängen   (Aktionen, #2561; ein Klick auf eine Schreibweise kopiert sie)
 //   Count: Integer wird zu Currency erweitert
 //   Überladung: function Max(A, B: Double): Double;
 //   Kein Typ: unbekannter Name Nichts (statt Typ)
@@ -39,9 +41,19 @@ type
       AConstValue: Boolean): string; static;
     /// <summary>Antwort lesen; False bei leerer oder fremder Antwort (dann ist AInfo.Usable False).</summary>
     class function Read(const AAnswer: TJSONValue; out AInfo: TAtlasExpressionTypeInfo): Boolean; static;
-    /// <summary>Zeilen des Tooltips in der Reihenfolge der Anzeige.</summary>
-    class function Rows(const AInfo: TAtlasExpressionTypeInfo;
-      const ATexts: TAtlasExpressionTypeTexts): TArray<TAtlasExpressionTypeRow>; static;
+    /// <summary>Zeilen des Tooltips in der Reihenfolge der Anzeige; ARadix: Ganzzahlen auch hexadezimal und
+    /// binär (#2561).</summary>
+    class function Rows(const AInfo: TAtlasExpressionTypeInfo; const ATexts: TAtlasExpressionTypeTexts;
+      ARadix: Boolean): TArray<TAtlasExpressionTypeRow>; static;
+    /// <summary>Schreibweisen einer Ganzzahl (#2561): dezimal, hexadezimal ($45) und binär in Vierergruppen
+    /// (%0100_0101). Negative Werte als Zweierkomplement in der Breite von ATypeName (Integer 32 Bit, Int64 64 Bit
+    /// …); binär mehr als 32 Stellen gekürzt auf die unteren 32 mit „…“ davor.</summary>
+    class function Notations(AValue: Int64; const ATypeName: string): TArray<string>; static;
+    /// <summary>Breite des Typs in Bit für das Zweierkomplement; unbekannte Typen nach dem Wert (32 bzw. 64).
+    /// </summary>
+    class function TypeBits(const ATypeName: string; AValue: Int64): Integer; static;
+    /// <summary>Kommentar hinter dem Ausdruck: „{ = 69 }“, mit „}“ im Wert „(* = … *)“.</summary>
+    class function ValueComment(const AValue: string): string; static;
     /// <summary>Bereich und expand für das nächste Drücken: erweitert nur, wenn AShown noch für dieselbe Datei,
     /// denselben Text und dieselbe Markierung gilt.</summary>
     class procedure NextRequest(const AShown: TAtlasExpressionTypeShown; const AFileName, AText: string;
@@ -58,8 +70,18 @@ type
 implementation
 
 uses
+  System.StrUtils,
   Atlas.Plugin.Editor.SourceFiles,
   Atlas.Text.Json;
+
+const
+  /// <summary>Höchstens so viele Binärstellen; darüber die unteren mit „…“ davor.</summary>
+  cMaxBinaryDigits = 32;
+  cBitsPerNibble = 4;
+  cByteBits = 8;
+  cWordBits = 16;
+  cLongBits = 32;
+  cInt64Bits = 64;
 
 function PositionJson(const APosition: TLspTextPosition): TJSONObject;
 begin
@@ -93,9 +115,20 @@ end;
 
 function Row(AKind: TAtlasExpressionTypeRowKind; const AText: string; ALink: Boolean): TAtlasExpressionTypeRow;
 begin
+  Result := Default(TAtlasExpressionTypeRow);
   Result.Kind := AKind;
   Result.Text := AText;
   Result.Link := ALink;
+end;
+
+/// <summary>Anklickbare Zeile mit Aktion; AJoin: in der Zeile davor.</summary>
+function ActionRow(AKind: TAtlasExpressionTypeRowKind; const AText: string; AAction: TAtlasExpressionTypeAction;
+  const APayload: string; AJoin: Boolean): TAtlasExpressionTypeRow;
+begin
+  Result := Row(AKind, AText, False);
+  Result.Action := AAction;
+  Result.Payload := APayload;
+  Result.Join := AJoin;
 end;
 
 procedure ReadLocation(const AAnswer: TJSONObject; var AInfo: TAtlasExpressionTypeInfo);
@@ -154,6 +187,7 @@ begin
     AInfo.HasValue := True;
     AInfo.Value := mValue;
   end;
+  AInfo.ValueText := TJsonRead.Text(AAnswer, 'valueText');
   if AAnswer.GetValue('error') is TJSONObject then
   begin
     mError := TJSONObject(AAnswer.GetValue('error'));
@@ -207,8 +241,69 @@ begin
   end;
 end;
 
+/// <summary>Typname für die Breite: der Grundtyp eines Alias, sonst der Typ.</summary>
+function WidthTypeName(const AInfo: TAtlasExpressionTypeInfo): string;
+begin
+  Result := AInfo.BaseName;
+  if Result = '' then
+  begin
+    Result := AInfo.TypeName;
+  end;
+end;
+
+/// <summary>Text, den „Wert einsetzen“ einsetzt: die Ganzzahl dezimal, sonst der Wert als Text.</summary>
+function PlainValue(const AInfo: TAtlasExpressionTypeInfo): string;
+begin
+  if AInfo.HasValue then
+  begin
+    Result := IntToStr(AInfo.Value);
+  end
+  else
+  begin
+    Result := AInfo.ValueText;
+  end;
+end;
+
+/// <summary>Wertzeile (#2561): „= 69“, mit ARadix dahinter „$45“ und „%0100_0101“; jede Schreibweise kopiert sich
+/// beim Klick. Darunter „Wert einsetzen · Als Kommentar anhängen“, wenn die Texte gesetzt sind.</summary>
+function ValueRows(const AInfo: TAtlasExpressionTypeInfo; const ATexts: TAtlasExpressionTypeTexts;
+  ARadix: Boolean): TArray<TAtlasExpressionTypeRow>;
+var
+  mNotations: TArray<string>;
+  mIndex: Integer;
+  mValue: string;
+begin
+  Result := nil;
+  if not AInfo.HasAnyValue then
+  begin
+    Exit;
+  end;
+  mValue := PlainValue(AInfo);
+  Result := TArray<TAtlasExpressionTypeRow>.Create(ActionRow(TAtlasExpressionTypeRowKind.Value,
+    Format(ATexts.Value, [mValue]), TAtlasExpressionTypeAction.Copy, mValue, False));
+  if ARadix and AInfo.HasValue then
+  begin
+    mNotations := TAtlasExpressionType.Notations(AInfo.Value, WidthTypeName(AInfo));
+    for mIndex := 1 to High(mNotations) do
+    begin
+      Result := Result + [ActionRow(TAtlasExpressionTypeRowKind.Value, mNotations[mIndex],
+        TAtlasExpressionTypeAction.Copy, mNotations[mIndex], True)];
+    end;
+  end;
+  if ATexts.InsertValue <> '' then
+  begin
+    Result := Result + [ActionRow(TAtlasExpressionTypeRowKind.Action, ATexts.InsertValue,
+      TAtlasExpressionTypeAction.Insert, mValue, False)];
+  end;
+  if ATexts.AppendComment <> '' then
+  begin
+    Result := Result + [ActionRow(TAtlasExpressionTypeRowKind.Action, ATexts.AppendComment,
+      TAtlasExpressionTypeAction.Comment, TAtlasExpressionType.ValueComment(mValue), ATexts.InsertValue <> '')];
+  end;
+end;
+
 /// <summary>Zeilen ohne Fehler: Typ (mit Basistyp), Wert, Umwandlungen, Überladung.</summary>
-function TypeRows(const AInfo: TAtlasExpressionTypeInfo; const ATexts: TAtlasExpressionTypeTexts):
+function TypeRows(const AInfo: TAtlasExpressionTypeInfo; const ATexts: TAtlasExpressionTypeTexts; ARadix: Boolean):
   TArray<TAtlasExpressionTypeRow>;
 var
   mConversion: TAtlasExpressionConversion;
@@ -221,11 +316,7 @@ begin
   end;
   Result := TArray<TAtlasExpressionTypeRow>.Create(Row(TAtlasExpressionTypeRowKind.TypeName, mText,
     AInfo.HasLocation));
-  if AInfo.HasValue then
-  begin
-    Result := Result + [Row(TAtlasExpressionTypeRowKind.Value, Format(ATexts.Value, [IntToStr(AInfo.Value)]),
-      False)];
-  end;
+  Result := Result + ValueRows(AInfo, ATexts, ARadix);
   for mConversion in AInfo.Conversions do
   begin
     Result := Result + [Row(TAtlasExpressionTypeRowKind.Conversion, ConversionText(mConversion, ATexts), False)];
@@ -285,8 +376,8 @@ begin
   end;
 end;
 
-class function TAtlasExpressionType.Rows(const AInfo: TAtlasExpressionTypeInfo;
-  const ATexts: TAtlasExpressionTypeTexts): TArray<TAtlasExpressionTypeRow>;
+class function TAtlasExpressionType.Rows(const AInfo: TAtlasExpressionTypeInfo; const ATexts: TAtlasExpressionTypeTexts;
+  ARadix: Boolean): TArray<TAtlasExpressionTypeRow>;
 begin
   Result := nil;
   if AInfo.Expression <> '' then
@@ -299,12 +390,118 @@ begin
   end
   else
   begin
-    Result := Result + TypeRows(AInfo, ATexts);
+    Result := Result + TypeRows(AInfo, ATexts, ARadix);
   end;
   // Erweitern nur, wo es einen Ausdruck gibt.
   if (ATexts.Expand <> '') and (AInfo.Error <> cErrorNoExpression) then
   begin
     Result := Result + [Row(TAtlasExpressionTypeRowKind.Hint, ATexts.Expand, False)];
+  end;
+end;
+
+class function TAtlasExpressionType.TypeBits(const ATypeName: string; AValue: Int64): Integer;
+const
+  cMinLong = -2147483648;
+  cMaxLongWord = 4294967295;
+begin
+  if MatchText(ATypeName, ['ShortInt', 'Int8', 'Byte', 'UInt8', 'AnsiChar']) then
+  begin
+    Result := cByteBits;
+  end
+  else if MatchText(ATypeName, ['SmallInt', 'Int16', 'Word', 'UInt16', 'Char', 'WideChar']) then
+  begin
+    Result := cWordBits;
+  end
+  else if MatchText(ATypeName, ['Integer', 'LongInt', 'Int32', 'Cardinal', 'LongWord', 'UInt32', 'FixedInt',
+    'FixedUInt']) then
+  begin
+    Result := cLongBits;
+  end
+  else if MatchText(ATypeName, ['Int64', 'UInt64', 'NativeInt', 'NativeUInt']) then
+  begin
+    Result := cInt64Bits;
+  end
+  else if (AValue >= cMinLong) and (AValue <= cMaxLongWord) then
+  begin
+    Result := cLongBits;
+  end
+  else
+  begin
+    Result := cInt64Bits;
+  end;
+end;
+
+/// <summary>Zahl der Hex-Stellen einer nicht negativen Zahl, gerade und mindestens 2.</summary>
+function HexDigits(AValue: UInt64): Integer;
+begin
+  Result := 0;
+  repeat
+    Inc(Result);
+    AValue := AValue shr cBitsPerNibble;
+  until AValue = 0;
+  if Odd(Result) then
+  begin
+    Inc(Result);
+  end;
+end;
+
+/// <summary>ADigits Binärstellen von AValue in Vierergruppen mit „_“.</summary>
+function BinaryText(AValue: UInt64; ADigits: Integer): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to ADigits - 1 do
+  begin
+    if (mIndex > 0) and (mIndex mod cBitsPerNibble = 0) then
+    begin
+      Result := '_' + Result;
+    end;
+    Result := Char(Ord('0') + Integer((AValue shr mIndex) and 1)) + Result;
+  end;
+end;
+
+class function TAtlasExpressionType.Notations(AValue: Int64; const ATypeName: string): TArray<string>;
+var
+  mBits, mDigits: Integer;
+  mUnsigned: UInt64;
+  mBinary: string;
+begin
+  mBits := TypeBits(ATypeName, AValue);
+  // Zweierkomplement: die unteren mBits Bit des Werts.
+  mUnsigned := UInt64(AValue);
+  if AValue < 0 then
+  begin
+    if mBits < cInt64Bits then
+    begin
+      mUnsigned := mUnsigned and ((UInt64(1) shl mBits) - 1);
+    end;
+    mDigits := mBits div cBitsPerNibble;
+  end
+  else
+  begin
+    mDigits := HexDigits(mUnsigned);
+  end;
+  if mDigits * cBitsPerNibble > cMaxBinaryDigits then
+  begin
+    mBinary := '…' + BinaryText(mUnsigned, cMaxBinaryDigits);
+  end
+  else
+  begin
+    mBinary := BinaryText(mUnsigned, mDigits * cBitsPerNibble);
+  end;
+  Result := TArray<string>.Create(IntToStr(AValue), '$' + IntToHex(Int64(mUnsigned), mDigits), '%' + mBinary);
+end;
+
+class function TAtlasExpressionType.ValueComment(const AValue: string): string;
+begin
+  if Pos('}', AValue) > 0 then
+  begin
+    Result := '(* = ' + AValue + ' *)';
+  end
+  else
+  begin
+    Result := '{ = ' + AValue + ' }';
   end;
 end;
 

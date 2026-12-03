@@ -66,7 +66,7 @@ Einstellungen: `completion.syntaxNotice`
 ## Parameter-Hint (#451)
 
 - mit allen Überladungen, aktivem Parameter und Auswahl nach Argumenttypen
-- bei Aufzählungs-, Mengen- und Boolean-Parametern die erlaubten Werte in Deklarationsreihenfolge samt Standardwert, bei `{$SCOPEDENUMS ON}` mit Typpräfix (#2584; der Server liefert sie in `data.values`, die Anzeige im Hint folgt)
+- bei Aufzählungs-, Mengen- und Boolean-Parametern die erlaubten Werte in Deklarationsreihenfolge samt Standardwert, bei `{$SCOPEDENUMS ON}` mit Typpräfix in einer Zeile unter der Signatur; was nicht passt, steht als „+n“ dahinter, der Standardwert ist hervorgehoben, ein Klick setzt den Wert ein (bei Mengen `[Wert]`), abschaltbar mit `completion.parameterValues` (#2584)
 - bei `Format` und anderen Formatroutinen:
   - nennt er den Platzhalter zum Argument am Cursor („Platzhalter 2 von 2 erwartet ganzzahlig“)
   - warnt vor überzähligen Argumenten, ungültigen Platzhaltern und Literalen vom falschen Typ
@@ -95,7 +95,7 @@ Einstellungen: `completion.formatPlaceholders`
 | Gleichen Text wie die Markierung hervorheben | | #709 |
 | Austrittspunkte einer Routine hervorheben, F3 springt zwischen ihnen | F3 | #698 |
 | neu zugewiesene Variablen unterstreichen, mit Anzahl im Hover und wahlweise „Als Konstante deklarieren“ | | #712 |
-| Typ des markierten Ausdrucks mit Umwandlungen, gewählter Überladung und Wert konstanter Ausdrücke, erneutes Drücken erweitert | Strg+Umschalt+T | #689 |
+| Typ des markierten Ausdrucks mit Umwandlungen, gewählter Überladung und Wert konstanter Ausdrücke (Ganzzahlen auch hexadezimal und binär, dazu Gleitkomma, Text und Mengen; Wert einsetzen oder als Kommentar anhängen, `hints.expressionType.radix`), erneutes Drücken erweitert | Strg+Umschalt+T | #689, #2561 |
 | Blockkommentar umschalten | Umschalt+Alt+A | #703 |
 | neue Zeile ober- oder unterhalb | Umschalt+Enter, Strg+Alt+Enter | #700 |
 | Markierung beim Tippen umschließen | | #672 |

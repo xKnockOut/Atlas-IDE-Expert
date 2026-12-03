@@ -1135,15 +1135,29 @@ begin
 end;
 
 procedure TAtlasEditorHoverActions.CopyToClipboard(const AData: TAtlasHoverData);
+var
+  mMemberCount: Integer;
 begin
-  // Markierter Doku-Text (#654) hat Vorrang, bei Komponentenklassen die gezeigte Liste (#110), sonst die
-  // Deklaration.
-  case FRules.CopySource(FTip.HasSelection, Length(AData.Members)) of
+  // Markierter Doku-Text (#654) hat Vorrang, bei Komponentenklassen die gezeigte Liste (#110), mit der
+  // Mitgliedertabelle (#3076) deren Zeilen, sonst die Deklaration.
+  mMemberCount := Length(AData.Members);
+  if FTip.View.TypeMembersShown then
+  begin
+    mMemberCount := Length(AData.Facts.TypeMembers.Members);
+  end;
+  case FRules.CopySource(FTip.HasSelection, mMemberCount) of
     TAtlasHoverCopySource.Selection:
       Clipboard.AsText := FTip.SelectedText;
     TAtlasHoverCopySource.Members:
-      Clipboard.AsText := AData.MembersText(not FTip.View.HideInherited, FTip.View.OnlyDefaults,
-        TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedImplicit));
+      if FTip.View.TypeMembersShown then
+      begin
+        Clipboard.AsText := AData.Facts.TypeMembers.Text(not FTip.View.HideInherited);
+      end
+      else
+      begin
+        Clipboard.AsText := AData.MembersText(not FTip.View.HideInherited, FTip.View.OnlyDefaults,
+          TAtlasHoverStrings.Text(TAtlasHoverTextId.PublishedImplicit));
+      end;
   else
     Clipboard.AsText := AData.Declaration;
   end;

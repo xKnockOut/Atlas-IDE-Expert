@@ -29,9 +29,13 @@ type
     FTargetState: Integer;
     FTarget: TResolvedSymbol;
     FTargetMeta: Boolean;
+    // Erwartet wird ein Klassen- oder Interfacetyp (auch TObject und IInterface) bzw. genau TObject.
+    FTargetReference: Boolean;
+    FTargetObject: Boolean;
     FTypeFits: TDictionary<string, Boolean>;
     FTypeChecks: Integer;
     FAbstractChecks: Integer;
+    FCreateChecks: Integer;
     FValueState: Integer;
     FAncestry: TAncestry;
     // Nachfahren bzw. Implementierer des erwarteten Typs aus dem Index: "UNIT|NAME" und "NAME", einmal je Liste
@@ -54,6 +58,15 @@ type
     /// <summary>Einziger Klassen- oder Interfacetyp AName im Index (oberste Ebene); leer, wenn keiner oder mehrere.
     /// </summary>
     function UniqueIndexType(const AName: string): TResolvedSymbol;
+    /// <summary>ASymbol ist die Deklaration links vom ":=" (bei Klassen-, Interface- und Metaklassentypen, auch
+    /// TObject, #3503).</summary>
+    function IsAssignTarget(const ASymbol: TResolvedSymbol): Boolean;
+    /// <summary>ASymbol ist die Funktion, deren Ergebnis gerade zugewiesen wird ("Result :=" bzw. "Name :=" in
+    /// ihrem Rumpf): ein Aufruf ohne Argumente wäre Rekursion, kein passender Wert (#3435).</summary>
+    function IsOwnFunction(const ASymbol: TResolvedSymbol): Boolean;
+    /// <summary>Bei erwartetem TObject ein Mitglied von TObject selbst (ClassType, NewInstance): passt nur
+    /// zufällig (#3503).</summary>
+    function IsObjectMember(const ASymbol: TResolvedSymbol): Boolean;
   public
     /// <summary>ARequest liefert Baum, Resolver und Index; AExpected ist der erwartete Typ, '' ohne.</summary>
     constructor Create(ARequest: TCompletionRequest; const AContext: TCompletionContext; const AExpected: string);
@@ -63,12 +76,9 @@ type
     function ExpectedTarget(out ATarget: TResolvedSymbol): Boolean;
     /// <summary>Klassen- bzw. Interfacetyp AType passt zum erwarteten Typ.</summary>
     function TypeEntryFits(const AType: TResolvedSymbol): Boolean;
-    /// <summary>ASymbol ist die Deklaration links vom ":=" (bei Klassen-, Interface- und Metaklassentypen).
-    /// </summary>
-    function IsAssignTarget(const ASymbol: TResolvedSymbol): Boolean;
-    /// <summary>ASymbol ist die Funktion, deren Ergebnis gerade zugewiesen wird ("Result :=" bzw. "Name :=" in
-    /// ihrem Rumpf): ein Aufruf ohne Argumente wäre Rekursion, kein passender Wert (#3435).</summary>
-    function IsOwnFunction(const ASymbol: TResolvedSymbol): Boolean;
+    /// <summary>ASymbol passt nicht, obwohl sein Typ passt: Ziel der Zuweisung, eigene Funktion, Mitglied von
+    /// TObject bei erwartetem TObject.</summary>
+    function ExcludesValue(const ASymbol: TResolvedSymbol): Boolean;
     /// <summary>Nachfahren bzw. Implementierer des erwarteten Typs aus dem Index ("UNIT|NAME" und "NAME").
     /// </summary>
     function DescendantKeys: TDictionary<string, Boolean>;
@@ -97,6 +107,12 @@ const
   /// <summary>Höchstzahl der teuren Abstrakt-Prüfungen (Symbolsuche und offene abstrakte Methoden der
   /// Vorfahrenkette) je Liste; darüber gilt ein Typ ohne "class abstract" als konkret.</summary>
   cMaxAbstractChecks = 50;
+  /// <summary>Höchstzahl der Konstruktor-Auflösungen (Klammer bei .Create) je Liste; darüber ohne Klammer. Bei
+  /// breiten Typen (TPersistent) passten sonst Tausende Typen mit je einer Auflösung (#3504).</summary>
+  cMaxCreateChecks = 100;
+  /// <summary>Höchstzahl der Nachfahren aus dem Index je Liste; darüber prüft TypeAssignable die übrigen Typen
+  /// einzeln (bis cMaxTypeFitChecks). Bei TPersistent wären es sonst Zehntausende (#3504).</summary>
+  cMaxDescendantKeys = 4000;
 
 { TCompletionTypeFit }
 
@@ -139,10 +155,15 @@ begin
     begin
       Continue;
     end;
-    // Mehrdeutig (gleicher Name in mehreren Units): keine Passung statt einer geratenen.
+    // Mehrdeutig (gleicher Name in mehreren Units): keine Passung statt einer geratenen. Dieselbe Unit zweimal
+    // (Quelltext und Ersatz-Unit der IDE, #3503) ist nicht mehrdeutig.
     if mFound then
     begin
-      Exit(TResolvedSymbol.Empty);
+      if not SameText(Result.UnitName, mLocation.UnitName) then
+      begin
+        Exit(TResolvedSymbol.Empty);
+      end;
+      Continue;
     end;
     if FRequest.Index.FindUnit(mLocation.UnitName, mUnit) then
     begin
@@ -180,6 +201,9 @@ begin
         FTargetMeta := True;
         mSymbol := mRef;
       end;
+      FTargetReference := mSymbol.Found and (mSymbol.SymbolKind in [TIndexSymbolKind.ClassType,
+        TIndexSymbolKind.InterfaceType]);
+      FTargetObject := FTargetReference and not FTargetMeta and SameText(mSymbol.Name, 'TObject');
       // Bei TObject bzw. IInterface passte jeder Typ: keine Passung.
       if mSymbol.Found and (mSymbol.SymbolKind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.InterfaceType]) and
         not MatchText(mSymbol.Name, ['TObject', 'IInterface', 'IUnknown']) then
@@ -200,7 +224,8 @@ begin
   // Nur bei Klassen, Interfaces und Metaklassen ist die Selbstzuweisung sinnlos; "Count := Count + 1" und
   // "S := S + 'x'" behalten das Ziel unter „Passt zu“. Gleiche Deklaration (Datei und Stelle), nicht nur gleicher
   // Name: ein verdecktes globales mList bleibt passend.
-  Result := ExpectedTarget(mType) and FFlow.AssignTarget(mTarget) and
+  // ExpectedTarget füllt FTargetReference; passt der Typ, ist er auch ein Referenztyp.
+  Result := (ExpectedTarget(mType) or FTargetReference) and FFlow.AssignTarget(mTarget) and
     (TCompletionFlow.DeclarationKey(ASymbol) = TCompletionFlow.DeclarationKey(mTarget));
 end;
 
@@ -239,6 +264,19 @@ begin
   end;
   Result := (FOwnRoutineState = 2) and (ASymbol.SymbolKind in [TIndexSymbolKind.Method, TIndexSymbolKind.Routine])
     and SameText(ASymbol.Name, FOwnRoutine) and SameText(ASymbol.FileName, FRequest.FileName);
+end;
+
+function TCompletionTypeFit.IsObjectMember(const ASymbol: TResolvedSymbol): Boolean;
+var
+  mType: TResolvedSymbol;
+begin
+  // Bei TObject liefert ExpectedTarget False und füllt FTargetObject.
+  Result := not ExpectedTarget(mType) and FTargetObject and SameText(ASymbol.Container, 'TObject');
+end;
+
+function TCompletionTypeFit.ExcludesValue(const ASymbol: TResolvedSymbol): Boolean;
+begin
+  Result := IsAssignTarget(ASymbol) or IsOwnFunction(ASymbol) or IsObjectMember(ASymbol);
 end;
 
 function TCompletionTypeFit.TargetAlreadyAssigned: Boolean;
@@ -289,8 +327,8 @@ begin
   end;
 end;
 
-/// <summary>Alle Nachfahren von ATarget aus AIndex, transitiv über die direkten; die Namensliste verhindert
-/// Schleifen.</summary>
+/// <summary>Alle Nachfahren von ATarget aus AIndex, transitiv über die direkten, höchstens cMaxDescendantKeys
+/// Schlüssel; die Namensliste verhindert Schleifen.</summary>
 procedure CollectDescendants(const AIndex: ISymbolIndex; const ATarget: string; AKeys: TDictionary<string, Boolean>);
 var
   mPending: TList<string>;
@@ -301,7 +339,7 @@ begin
     mPending.Add(UpperCase(ATarget));
     AKeys.AddOrSetValue(UpperCase(ATarget), True);
     mPosition := 0;
-    while mPosition < mPending.Count do
+    while (mPosition < mPending.Count) and (AKeys.Count < cMaxDescendantKeys) do
     begin
       AddDirectDescendants(AIndex, mPending[mPosition], AKeys, mPending);
       Inc(mPosition);
@@ -512,7 +550,8 @@ begin
   AItem.AbstractType := IsAbstractType(AType);
   // Konkrete Klassen vor abstrakten (TStringList vor TStrings): abstrakte passen nur lose.
   AItem.FitsLoosely := AItem.FitsLoosely or AItem.AbstractType;
-  if not FTargetMeta and (AType.TypeParams = '') and AtValuePosition then
+  // Abstrakte Klassen lassen sich nicht erzeugen: ohne .Create (#3503).
+  if not FTargetMeta and not AItem.AbstractType and (AType.TypeParams = '') and AtValuePosition then
   begin
     mName := AItem.InsertText;
     if mName = '' then
@@ -521,7 +560,8 @@ begin
     end;
     AItem.InsertText := mName + '.Create';
     // Klammer nur anbieten, wenn der Konstruktor Parameter hat (#3252).
-    AItem.HasParameters := CreateHasParameters(FRequest, FContext, AType);
+    AItem.HasParameters := (FCreateChecks < cMaxCreateChecks) and CreateHasParameters(FRequest, FContext, AType);
+    Inc(FCreateChecks);
     AItem.FitsLate := TargetAlreadyAssigned;
     // Zweites Create für ein belegtes Ziel wäre ein Leck: hinter die genau passenden Werte.
     AItem.FitsLoosely := AItem.FitsLoosely or AItem.FitsLate;

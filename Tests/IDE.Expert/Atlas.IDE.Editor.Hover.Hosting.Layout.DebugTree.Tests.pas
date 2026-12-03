@@ -81,20 +81,6 @@ begin
   Result := HoverTestInput(mView, 400);
 end;
 
-function ItemOf(const ALayout: TAtlasHoverLayout; const AText: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(ALayout.Items) do
-  begin
-    if ALayout.Items[mIndex].Text = AText then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
 /// <summary>Indizes der Klickflächen DebugRow in ihrer Reihenfolge, durch Komma getrennt.</summary>
 function RowHits(const ALayout: TAtlasHoverLayout): string;
 var
@@ -132,7 +118,7 @@ var
   mLayout: TAtlasHoverLayout;
 begin
   mLayout := BuildLayout(TreeInput(TreeValue(False)));
-  Assert.IsTrue(ItemOf(mLayout, '▸ K') >= 0);
+  Assert.IsTrue(HoverItemOf(mLayout, '▸ K') >= 0);
   Assert.AreEqual('-1,', RowHits(mLayout));
   Assert.IsFalse(mLayout.DebugRows.Scrollable);
 end;
@@ -143,11 +129,11 @@ var
   mName, mOrt: Integer;
 begin
   mLayout := BuildLayout(TreeInput(TreeValue(True)));
-  Assert.IsTrue(ItemOf(mLayout, '▾ K') >= 0);
-  mName := ItemOf(mLayout, 'Name = ''Meier''');
-  mOrt := ItemOf(mLayout, 'Ort = ''Köln''');
+  Assert.IsTrue(HoverItemOf(mLayout, '▾ K') >= 0);
+  mName := HoverItemOf(mLayout, 'Name = ''Meier''');
+  mOrt := HoverItemOf(mLayout, 'Ort = ''Köln''');
   Assert.IsTrue(mName >= 0);
-  Assert.IsTrue(ItemOf(mLayout, '▾ Adressen = (2)') >= 0);
+  Assert.IsTrue(HoverItemOf(mLayout, '▾ Adressen = (2)') >= 0);
   Assert.IsTrue(mOrt >= 0);
   // Eine Ebene tiefer: 12 Pixel weiter rechts; Zeilenabstand 16 + 3.
   Assert.AreEqual(mLayout.Items[mName].Rect.Left + 12, mLayout.Items[mOrt].Rect.Left);
@@ -172,10 +158,10 @@ begin
   mValue.Rows[3].Pending := True;
   mLayout := BuildLayout(TreeInput(mValue));
   mColors := TAtlasColors.Light;
-  Assert.AreEqual(mColors.Accent, mLayout.Items[ItemOf(mLayout, 'Name = auswerten')].Color);
-  Assert.AreEqual(mColors.Accent, mLayout.Items[ItemOf(mLayout, 'weitere 100 …')].Color);
-  Assert.AreEqual(mColors.Muted, mLayout.Items[ItemOf(mLayout, 'Umsatz = …')].Color);
-  Assert.AreEqual(mColors.Text, mLayout.Items[ItemOf(mLayout, '▸ Adressen = (2)')].Color);
+  Assert.AreEqual(mColors.Accent, mLayout.Items[HoverItemOf(mLayout, 'Name = auswerten')].Color);
+  Assert.AreEqual(mColors.Accent, mLayout.Items[HoverItemOf(mLayout, 'weitere 100 …')].Color);
+  Assert.AreEqual(mColors.Muted, mLayout.Items[HoverItemOf(mLayout, 'Umsatz = …')].Color);
+  Assert.AreEqual(mColors.Text, mLayout.Items[HoverItemOf(mLayout, '▸ Adressen = (2)')].Color);
 end;
 
 procedure THoverLayoutDebugTreeTests.ChangedValuesShowOldText;
@@ -190,18 +176,18 @@ begin
   mValue.Rows[0].OldText := '''Maier''';
   mLayout := BuildLayout(TreeInput(mValue));
   mColors := TAtlasColors.Light;
-  mOld := ItemOf(mLayout, '← (Name: ''Meier''; Umsatz: 980)');
+  mOld := HoverItemOf(mLayout, '← (Name: ''Meier''; Umsatz: 980)');
   Assert.IsTrue(mOld >= 0);
   Assert.AreEqual(mColors.Muted, mLayout.Items[mOld].Color);
-  mOld := ItemOf(mLayout, '← ''Maier''');
+  mOld := HoverItemOf(mLayout, '← ''Maier''');
   Assert.IsTrue(mOld >= 0);
   // Der alte Wert der Zeile steht hinter ihrem Text: „Name = 'Meier' “ sind 15 Zeichen zu 8 Pixeln.
-  Assert.AreEqual(mLayout.Items[ItemOf(mLayout, 'Name = ''Meier''')].Rect.Left + 15 * 8,
+  Assert.AreEqual(mLayout.Items[HoverItemOf(mLayout, 'Name = ''Meier''')].Rect.Left + 15 * 8,
     mLayout.Items[mOld].Rect.Left);
   // Wert und Zeile hinterlegt, jeweils vor ihrem Text.
   Assert.AreEqual(2, FillCount(mLayout, mColors.WarnSoft));
   Assert.AreEqual<TAtlasHoverItemKind>(TAtlasHoverItemKind.Fill,
-    mLayout.Items[ItemOf(mLayout, 'Name = ''Meier''') - 1].Kind);
+    mLayout.Items[HoverItemOf(mLayout, 'Name = ''Meier''') - 1].Kind);
 end;
 
 procedure THoverLayoutDebugTreeTests.SelectedRowIsFilled;
@@ -217,7 +203,7 @@ begin
   mInput.DebugSelectedRow := 2;
   mLayout := BuildLayout(mInput);
   Assert.AreEqual(1, FillCount(mLayout, mColors.Selection));
-  mText := ItemOf(mLayout, '▾ Adressen = (2)');
+  mText := HoverItemOf(mLayout, '▾ Adressen = (2)');
   Assert.AreEqual<TAtlasHoverItemKind>(TAtlasHoverItemKind.Fill, mLayout.Items[mText - 1].Kind);
   Assert.AreEqual(mColors.Selection, mLayout.Items[mText - 1].Color);
   Assert.AreEqual(mLayout.Items[mText].Rect.Top, mLayout.Items[mText - 1].Rect.Top);
@@ -257,7 +243,7 @@ var
   mLayout: TAtlasHoverLayout;
 begin
   mLayout := BuildLayout(TreeInput(TAtlasDebugValue.Evaluated('Count', '3')));
-  Assert.IsTrue(ItemOf(mLayout, 'Count') >= 0);
+  Assert.IsTrue(HoverItemOf(mLayout, 'Count') >= 0);
   Assert.AreEqual('', RowHits(mLayout));
   Assert.AreEqual(0, FillCount(mLayout, TAtlasColors.Light.WarnSoft));
 end;
