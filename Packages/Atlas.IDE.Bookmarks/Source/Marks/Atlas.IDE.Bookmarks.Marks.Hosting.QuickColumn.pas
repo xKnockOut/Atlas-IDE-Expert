@@ -206,6 +206,7 @@ uses
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Editor.CodeSnippet,
   Atlas.ToolsApi.Editor.Refresh;
 
 type
@@ -1082,6 +1083,8 @@ begin
 end;
 
 procedure TAtlasIdeQuickColumn.CheckHover;
+var
+  mCode: TAtlasCodeSnippet;
 begin
   if not FHover.Hovering then
   begin
@@ -1095,7 +1098,13 @@ begin
   end;
   if TAtlasQuickColumnPlan.TipDue(FTip.IsShown, FHover.Since, TThread.GetTickCount64, cHoverMs) then
   begin
-    FTip.Show(FHover.Row.Marks, Point(FHover.ScreenRect.Right + cTipGap, FHover.ScreenRect.Bottom + 2));
+    // Codevorschau (#2560) aus dem Text des letzten Blicks auf den oberen Editor.
+    mCode := TAtlasCodeSnippet.None;
+    if TAtlasSettings.Current.BookmarksHoverPreview and SameText(FTrack.FileName, FHover.Row.FileName) then
+    begin
+      mCode := TAtlasCodeSnippets.Cut(FTrack.Text, FHover.Row.Line);
+    end;
+    FTip.Show(FHover.Row.Marks, mCode, Point(FHover.ScreenRect.Right + cTipGap, FHover.ScreenRect.Bottom + 2));
   end;
 end;
 

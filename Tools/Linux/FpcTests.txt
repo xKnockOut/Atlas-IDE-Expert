@@ -721,6 +721,7 @@ Atlas.Plugin.Problems.Plan.Tests
 Atlas.Plugin.Problems.Flow.Tests
 Atlas.Plugin.Problems.Marks.Tests
 Atlas.Plugin.Editor.LineTracking.Tests
+Atlas.Plugin.Editor.CodeSnippet.Tests
 Atlas.Core.Status.Tests
 Atlas.Plugin.Status.FieldPlan.Tests
 Atlas.Plugin.Status.FieldFlow.Tests

@@ -18,7 +18,8 @@ type
     BookmarkGroupsRemoved, BookmarkGroupsDeleteConfirm, PlaceStackEmpty, PlaceStackMissing, PlaceStackStatus,
     PlaceStackHint, PlaceStackNoEditor, RemindOnDate, RemindIssue, RemindMerged, RemindDue, RemindWaiting,
     RemindNoTracker, RemindNoVcs, RemindIssueUnknown, RemindBranchNotFound, RemindSvnWaiting, RemindFailed,
-    RemindNotifyTitle, RemindGoTo, RemindTomorrow, RemindNextWeek, RemindRemove, NotesDueGroup, RemindInvalid);
+    RemindNotifyTitle, RemindGoTo, RemindTomorrow, RemindNextWeek, RemindRemove, NotesDueGroup, RemindInvalid,
+    BookmarksPreviewLost);
 
   TAtlasMarksTexts = class
   public
@@ -91,7 +92,8 @@ const
      'In einer Woche erinnern',
      'Erinnerung entfernen',
      'Fällig (%d)',
-     'Erinnerung nicht gespeichert: Bitte ein Datum als JJJJ-MM-TT bzw. eine Issue-Kennung oder einen Branch angeben.'),
+     'Erinnerung nicht gespeichert: Bitte ein Datum als JJJJ-MM-TT bzw. eine Issue-Kennung oder einen Branch angeben.',
+     'Nicht gefunden – zuletzt bekannte Zeile:'),
     ('Notes in %s: %d, %d of them orphaned',
      'Orphaned (%d)',
      '%s, line %d: %s',
@@ -148,7 +150,8 @@ const
      'Remind in a week',
      'Remove reminder',
      'Due (%d)',
-     'Reminder not saved: please enter a date as YYYY-MM-DD, an issue key or a branch.'));
+     'Reminder not saved: please enter a date as YYYY-MM-DD, an issue key or a branch.',
+     'Not found – last known line:'));
 
 { TAtlasMarksTexts }
 

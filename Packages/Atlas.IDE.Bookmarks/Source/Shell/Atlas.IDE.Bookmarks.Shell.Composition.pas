@@ -74,7 +74,7 @@ procedure NeedMarks;
 begin
   if GAccess = nil then
   begin
-    GAccess := TAtlasMarksAccess.Create;
+    GAccess := TAtlasMarksAccess.Create(BookmarksBaseServices.CurrentText);
   end;
   if GIde = nil then
   begin

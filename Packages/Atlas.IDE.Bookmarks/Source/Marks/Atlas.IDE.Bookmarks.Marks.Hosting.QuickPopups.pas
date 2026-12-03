@@ -5,7 +5,8 @@
 // erscheinen.
 // - Tooltip: Nummer, Name bzw. Methode und Sprungtaste aller Marker der
 //   Zeile; auf freiem Platz der Hinweis auf den Klick (nur mit
-//   bookmarks.quick.gutterClick).
+//   bookmarks.quick.gutterClick). Mit Codeausschnitt (#2560, bookmarks.hoverPreview)
+//   steht der Code der Zeile darunter, der Titel nennt die umgebende Methode.
 // - Menü: „Nummer vergeben ›“ (belegte Nummern mit Ziel), „Namen geben …“,
 //   „Lesezeichen entfernen“, „Alle Lesezeichen der Datei entfernen“,
 //   „Gehe zu Zeile …“ (Eingabe der Zeilennummer), „Fenster ‚Lesezeichen‘ öffnen“.
@@ -18,6 +19,7 @@ uses
   System.Classes,
   Vcl.Menus,
   Atlas.IDE.Bookmarks.Marks.Contract,
+  Atlas.Plugin.Editor.CodeSnippet,
   Atlas.Vcl.Popup.TitledTip;
 
 type
@@ -32,8 +34,8 @@ type
     function Contains(const APoint: TPoint): Boolean;
     procedure Hide;
     /// <summary>Tooltip zu den Markern AMarks bei AAt (Bildschirm); ohne Marker der Hinweis auf den Klick, ohne
-    /// bookmarks.quick.gutterClick dann nichts.</summary>
-    procedure Show(const AMarks: TArray<TAtlasBookmarkView>; const AAt: TPoint);
+    /// bookmarks.quick.gutterClick dann nichts. ACode (darf leer sein) steht mit Markern unter dem Text.</summary>
+    procedure Show(const AMarks: TArray<TAtlasBookmarkView>; const ACode: TAtlasCodeSnippet; const AAt: TPoint);
     /// <summary>Text des Tooltips zu den Markern einer Zeile; AJumpKey: Grundtaste für Strg+1 (0 = keine).
     /// </summary>
     class procedure TipText(const AMarks: TArray<TAtlasBookmarkView>; AJumpKey: Word;
@@ -112,7 +114,8 @@ begin
   end;
 end;
 
-procedure TAtlasIdeQuickTip.Show(const AMarks: TArray<TAtlasBookmarkView>; const AAt: TPoint);
+procedure TAtlasIdeQuickTip.Show(const AMarks: TArray<TAtlasBookmarkView>; const ACode: TAtlasCodeSnippet;
+  const AAt: TPoint);
 var
   mTitle, mText: string;
   mJumpKey: Word;
@@ -133,6 +136,15 @@ begin
   end;
   // Farben und Schrift des IDE-Themas, sonst hell im dunklen Editor.
   TAtlasIdeStyle.Apply(FTip, TRect.Create(AAt, AAt));
+  if (Length(AMarks) > 0) and not ACode.IsEmpty then
+  begin
+    if ACode.Title <> '' then
+    begin
+      mTitle := mTitle + ' · ' + ACode.Title;
+    end;
+    FTip.ShowCode(mTitle, mText, ACode, AAt);
+    Exit;
+  end;
   FTip.ShowNote(mTitle, mText, AAt);
 end;
 

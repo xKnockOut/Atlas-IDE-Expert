@@ -169,6 +169,15 @@ From `atlas.json` (`tasks`):
   - the IDE's folding chords keep working
   - they follow code changes and take over the IDE bookmarks as soon as the column is drawn
 
+### Code preview on hover
+
+If several bookmarks sit in the same method, you see which one you are after before jumping (`bookmarks.hoverPreview`, on by default):
+
+- Rest the mouse on an entry in the "Bookmarks" window and a preview opens below it with ±4 lines around the place, the line itself highlighted, the name and the surrounding method on top.
+- The same when hovering a bookmark or note in the gutter and a marker in the quick bookmarks column; for notes the note text is shown above the code, several bookmarks on one line share one preview.
+- The code comes from the open editor (unsaved changes included), otherwise from the file without opening it. Bookmarks that are not found show their last known lines with the hint "Not found" instead of the code that is there now.
+- Syntax colors, editor font and theme as in the editor; the preview goes away when the mouse leaves, on Esc and on a click.
+
 ### Note reminders
 
 A note can carry a reminder (`notes.reminders`, on by default). In the note dialog under "Remind me":

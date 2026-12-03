@@ -1216,6 +1216,8 @@ type
       write FNavigationKeys.BookmarkNextOpenKey;
     property PlaceStack: Boolean read FBookmarks.PlaceStack write FBookmarks.PlaceStack;
     property NoteReminders: Boolean read FBookmarks.NoteReminders write FBookmarks.NoteReminders;
+    property BookmarksHoverPreview: Boolean read FBookmarks.BookmarksHoverPreview
+      write FBookmarks.BookmarksHoverPreview;
     property PlaceStackPushKey: Integer read FNavigationKeys.PlaceStackPushKey
       write FNavigationKeys.PlaceStackPushKey;
     property PlaceStackPopKey: Integer read FNavigationKeys.PlaceStackPopKey write FNavigationKeys.PlaceStackPopKey;

@@ -30,6 +30,10 @@ type
     /// <summary>Gesetzte Farben bleiben beim Zeigen, auch wenn der Themendienst andere liefert.</summary>
     [Test]
     procedure KeepsOwnColors;
+    /// <summary>#2560: Ein Codeausschnitt macht den Tooltip höher und darf breiter als der Text sein; ohne Text
+    /// folgt er direkt auf den Titel, ein Hinweis kostet eine Zeile.</summary>
+    [Test]
+    procedure CodeAddsBlockBelowText;
   end;
 
 implementation
@@ -39,6 +43,7 @@ uses
   System.Types,
   Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Theme.Service,
+  Atlas.Plugin.Editor.CodeSnippet,
   Atlas.Vcl.Popup.TitledTip;
 
 function DarkColors: TAtlasColors;
@@ -47,6 +52,37 @@ begin
 end;
 
 { TAtlasTitledTipTests }
+
+procedure TAtlasTitledTipTests.CodeAddsBlockBelowText;
+var
+  mTip: TAtlasTitledTip;
+  mCode: TAtlasCodeSnippet;
+  mPlain, mWithCode, mCodeOnly, mWithHint, mWide: TSize;
+begin
+  mCode := TAtlasCodeSnippets.Cut('begin'#13#10'  Run;'#13#10'end;', 1);
+  mTip := TAtlasTitledTip.Create(nil);
+  try
+    mTip.Colors := TAtlasColors.Light;
+    mTip.SetScaling(96, 1, 'Consolas', 10);
+    mPlain := mTip.Measure('Notiz', 'Text');
+    mWithCode := mTip.Measure('Notiz', 'Text', mCode);
+    Assert.IsTrue(mWithCode.cy > mPlain.cy, 'Code unter dem Text');
+    Assert.AreEqual(Integer(3), Integer(Length(mTip.Code.Lines)));
+    mCodeOnly := mTip.Measure('TFoo.Run', '', mCode);
+    Assert.IsTrue(mCodeOnly.cy < mWithCode.cy, 'ohne Text keine Textzeile');
+    mCode.Hint := 'nicht gefunden';
+    mWithHint := mTip.Measure('TFoo.Run', '', mCode);
+    Assert.IsTrue(mWithHint.cy > mCodeOnly.cy, 'Hinweis über dem Code');
+    mCode.Lines[1] := StringOfChar(Char('x'), TAtlasCodeSnippets.cMaxColumns);
+    mWide := mTip.Measure('TFoo.Run', '', mCode);
+    Assert.IsTrue(mWide.cx > TAtlasTitledTip.cMaxWidth + 2 * TAtlasTitledTip.cPadding, 'Code breiter als Text');
+    Assert.IsTrue(mWide.cx <= TAtlasTitledTip.cMaxCodeWidth + 2 * TAtlasTitledTip.cPadding, 'Breite begrenzt');
+    mTip.Measure('Notiz', 'Text');
+    Assert.IsTrue(mTip.Code.IsEmpty, 'ohne Code wieder leer');
+  finally
+    mTip.Free;
+  end;
+end;
 
 procedure TAtlasTitledTipTests.HideShownHidesOnlyShownTip;
 var

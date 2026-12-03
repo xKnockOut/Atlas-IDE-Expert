@@ -16,7 +16,7 @@ type
     SettingsQuickBookmarksScopeFile, SettingsQuickBookmarksImportIde, TodoListCommand, TodoListNoProject,
     TodoListFailed, TodoListEmpty, TodoListTitle, TodoListBusy, TodoFilterCommand, TodoListFilteredTitle,
     TodoListNoMatch, SettingsBookmarkGroupsAutoDone, SettingsPlaceStack, PlaceStackListCommand,
-    SettingsNoteReminders);
+    SettingsNoteReminders, SettingsHoverPreview);
 
   TAtlasBookmarksShellTexts = class
   public
@@ -64,7 +64,8 @@ const
      'Stellen einer Gruppe abhaken, an denen der Suchtext nicht mehr steht',
      'Ortsstapel: Stellen merken und gezielt zurückkehren (höchstens 20, nur für die Sitzung)',
      'Ortsstapel: gemerkte Stellen …',
-     'Erinnerungen an Notizen (Tag, Issue geschlossen, Branch gemergt)'),
+     'Erinnerungen an Notizen (Tag, Issue geschlossen, Branch gemergt)',
+     'Codevorschau beim Überfahren von Lesezeichen und Notizen'),
     ('Notes and bookmarks',
      'Note on this line…',
      'Delete note on this line',
@@ -96,7 +97,8 @@ const
      'Tick off group places where the search text is gone',
      'Place stack: save places and return to them on purpose (up to 20, this session only)',
      'Place stack: saved places …',
-     'Note reminders (day, issue closed, branch merged)'));
+     'Note reminders (day, issue closed, branch merged)',
+     'Code preview when hovering bookmarks and notes'));
 
 { TAtlasBookmarksShellTexts }
 
