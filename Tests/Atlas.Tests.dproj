@@ -4884,6 +4884,11 @@
         </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Search.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Overview.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.NodeFrame.pas">
+            <Form>AtlasSettingsNode</Form>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.NodeFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Keys.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.MultiCursor.Keys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Wheel\Atlas.IDE.Editor.Wheel.Contract.pas"/>
