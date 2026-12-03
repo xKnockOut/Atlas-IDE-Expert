@@ -332,6 +332,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ParameterHeaders.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Renames.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.RenameDocs.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.TypeParameterRenames.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.TestSupport.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Server.TestSupport.pas"/>
@@ -2050,6 +2051,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Refactoring\Atlas.IDE.Editor.Refactoring.ClassExtraction.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Refactoring.ClassExtraction.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Refactoring\Atlas.IDE.Editor.Refactoring.TypeChange.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Refactoring.TypeChange.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.TestUnit.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Ask.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.EditorLines.Ask.Tests.pas"/>
@@ -4005,6 +4008,17 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Problems\Atlas.Vcl.Problems.KindIcon.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\StatusBar\Atlas.IDE.Base.Platform.StatusBar.Bar.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.StatusBar.Bar.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Layout.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.ActivityBar.Layout.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Slots.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.ActivityBar.Slots.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\ActivityBar\Atlas.IDE.Base.ActivityBar.Hosting.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.ActivityBar.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\ActivityBar\Atlas.IDE.Base.ActivityBar.Hosting.Bar.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.ActivityBar.Hosting.Bar.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\ActivityBar\Atlas.IDE.Base.ActivityBar.Hosting.Menu.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.ActivityBar.Hosting.Menu.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Exceptions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionCapture.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.ExceptionCapture.Tests.pas"/>

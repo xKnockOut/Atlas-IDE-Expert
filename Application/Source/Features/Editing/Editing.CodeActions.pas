@@ -188,6 +188,9 @@ type
     function Resolution: TUsesResolution;
     procedure AddRemoveEntry(const AEntry: TUsesEntry; const AUnused: TArray<TTextRange>);
     procedure AddMoveEntry(const AEntry: TUsesEntry);
+    /// <summary>Bleibt beim Verschieben von AUnits ins implementation-uses jeder Bezeichner bei seiner Unit (#3447)?
+    /// Ohne Index immer.</summary>
+    function KeepsResolution(const AUnits: TArray<string>): Boolean;
     /// <summary>Gibt der Aktion für alle verschiebbaren Units die Kennung UsesMoveTag.</summary>
     procedure TagMoveAll(const AUnitName: string);
   public
@@ -269,10 +272,23 @@ begin
   end;
 end;
 
+function TUsesActionList.KeepsResolution(const AUnits: TArray<string>): Boolean;
+var
+  mName, mFrom: string;
+begin
+  Result := not TUsesActions.MoveChangesResolution(FTokens, AUnits, False,
+    TUsesActions.DeclaredNames(FContext.Info, FContext.Namespaces), mName, mFrom);
+end;
+
 procedure TUsesActionList.AddMoveEntry(const AEntry: TUsesEntry);
 var
   mEdits: TArray<TTextEdit>;
 begin
+  // Nicht anbieten, wenn danach ein gleichnamiger Bezeichner aus der verschobenen Unit käme (#3447).
+  if not KeepsResolution([AEntry.Name]) then
+  begin
+    Exit;
+  end;
   // Allein verschiebbar: Die Aktion für alle oben hat schon denselben Titel und bekommt die Kennung.
   if (Length(FMovable) = 1) and SameText(FMovable[0], AEntry.Name) then
   begin
@@ -319,8 +335,17 @@ end;
 procedure TUsesActionList.AddMoveAll;
 var
   mEdits: TArray<TTextEdit>;
+  mName: string;
 begin
-  FMovable := TUsesActions.MovableUnits(FTokens, FContext.Info, Resolution);
+  // Nur Units, deren Verschieben nicht ändert, woher ein gleichnamiger Bezeichner kommt (#3447).
+  FMovable := nil;
+  for mName in TUsesActions.MovableUnits(FTokens, FContext.Info, Resolution) do
+  begin
+    if KeepsResolution(FMovable + [mName]) then
+    begin
+      FMovable := FMovable + [mName];
+    end;
+  end;
   if TUsesActions.MoveUnits(FTokens, FText, FMovable, FLineBreak, mEdits) then
   begin
     Add(NewAction(MoveTitle(FMovable), cRewriteKind, mEdits, ''));

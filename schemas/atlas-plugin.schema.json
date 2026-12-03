@@ -94,6 +94,10 @@
       "caption": "Hotspots",
       "captionEn": "Hotspots"
     },
+    "general.activityBar": {
+      "caption": "Aktivitätsleisten",
+      "captionEn": "Activity bars"
+    },
     "issues.vcs": {
       "caption": "Versionsverwaltung",
       "captionEn": "Version control"
@@ -6274,6 +6278,61 @@
       "x-area": "general",
       "x-page": "Allgemein",
       "x-state": true
+    },
+    "ActivityBar": {
+      "description": "Zwei schmale, senkrechte Leisten ganz außen am IDE-Hauptfenster (links und rechts, wie die Aktivitätsleiste in VS Code) mit je einem Symbol für die IDE- und Atlas-Fenster: Klick zeigt das Fenster, ein zweiter Klick auf das aktive Symbol blendet es aus; Rechtsklick verschiebt einen Eintrag in die andere Leiste, nach oben oder unten oder blendet ihn aus. Unten links stehen der Atlas-Server (Statuspunkt) und das Zahnrad mit Atlas- und IDE-Optionen. Ohne angedockten Editor (schwebendes Layout) bleiben die Leisten aus. Auch über Ansicht › Atlas und den Befehl „Atlas: Toggle Activity Bars“.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "ui.activityBar.enabled",
+      "x-area": "general",
+      "x-feature": "ActivityBar",
+      "x-page": "Allgemein",
+      "x-node": "general.activityBar",
+      "x-quickToggle": true,
+      "x-caption": "Aktivitätsleisten",
+      "x-captionEn": "Activity bars",
+      "x-issue": "#3055"
+    },
+    "ActivityBarMode": {
+      "type": "string",
+      "enum": [
+        "toggle",
+        "switch"
+      ],
+      "default": "toggle",
+      "description": "Klick auf ein Symbol der Aktivitätsleiste: toggle blendet nur dieses Fenster ein und aus, dort wo es angedockt ist; switch blendet beim Zeigen die anderen gezeigten Fenster derselben Leiste aus (ein Fenster je Leiste wie in VS Code).",
+      "x-key": "ui.activityBar.mode",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "ui.activityBar.enabled",
+      "x-control": "Auswahlliste",
+      "x-caption": "Klick auf ein Symbol",
+      "x-captionEn": "Clicking an icon",
+      "x-issue": "#3055"
+    },
+    "ActivityBarItems": {
+      "type": "string",
+      "default": "",
+      "description": "Lage der Einträge der Aktivitätsleisten in Reihenfolge, durch Komma getrennt, je Eintrag Kennung:Seite oder Kennung:Seite:hidden (Seite left oder right), z. B. ide.projects:left,atlas.problems:right:hidden. Fehlende Einträge stehen nach der Vorgabe ihres Moduls hinten; leer = Vorgabe. Schreibt das Kontextmenü der Leisten (In linke/rechte Leiste, Nach oben/unten, Ausblenden).",
+      "x-key": "ui.activityBar.items",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "ui.activityBar.enabled",
+      "x-control": "Kontextmenü der Leisten",
+      "x-issue": "#3055"
+    },
+    "ActivityBarBadges": {
+      "type": "boolean",
+      "default": true,
+      "description": "Zähler an den Symbolen der Aktivitätsleisten (Treffer, Befunde, geänderte Dateien …), bis 99, darüber 99+.",
+      "x-key": "ui.activityBar.badges",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "ui.activityBar.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Zähler an den Symbolen",
+      "x-captionEn": "Counters on the icons",
+      "x-issue": "#3055"
     },
     "KeyOverview": {
       "type": "boolean",

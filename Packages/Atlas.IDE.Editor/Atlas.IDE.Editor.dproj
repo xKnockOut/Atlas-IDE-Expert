@@ -264,6 +264,10 @@
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.DisableWarningAction.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.EnumTablesAction.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.OutToResultAction.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.ChangeTypeAction.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.ExtractClassAction.pas"/>
+        <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.TypeChange.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction.pas"/>
         <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Column.pas"/>
         <DCCReference Include="Source\Gutter\Atlas.IDE.Editor.Gutter.Hosting.Texts.pas"/>
