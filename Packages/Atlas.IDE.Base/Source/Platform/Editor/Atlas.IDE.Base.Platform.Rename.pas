@@ -132,7 +132,8 @@ begin
   mCursor := AView.CursorPos;
   if (mCursor.Line < 1) or (mCursor.Line > Length(mLines)) then
   begin
-    ReportRename(TAtlasRenameOutcome.Nothing, TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing), AMessage);
+    ReportRename(TAtlasRenameOutcome.Nothing,
+      TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing), AMessage);
     Exit;
   end;
   ATarget.Line := mCursor.Line - 1;
@@ -142,12 +143,14 @@ begin
     Result := ASession.PrepareRename(ATarget.FileName, mText, ATarget.Line, ATarget.Character, ATarget.OldName);
     if not Result then
     begin
-      ReportRename(TAtlasRenameOutcome.Nothing, TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing), AMessage);
+      ReportRename(TAtlasRenameOutcome.Nothing,
+        TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing), AMessage);
     end;
   except
     on E: ELspClientError do
     begin
-      ReportRename(TAtlasRenameOutcome.ServerFailed, TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenameFailed, [E.Message]), AMessage);
+      ReportRename(TAtlasRenameOutcome.ServerFailed,
+        TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenameFailed, [E.Message]), AMessage);
     end;
   end;
 end;
@@ -169,7 +172,8 @@ begin
   Result := (ANewName <> '') and (ANewName <> AOldName);
   if not Result then
   begin
-    ReportRename(TAtlasRenameOutcome.Unchanged, TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameUnchanged), AMessage);
+    ReportRename(TAtlasRenameOutcome.Unchanged,
+      TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameUnchanged), AMessage);
   end;
 end;
 
@@ -192,7 +196,8 @@ begin
   except
     on E: ELspClientError do
     begin
-      ReportRename(TAtlasRenameOutcome.ServerFailed, TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenameFailed, [E.Message]), AMessage);
+      ReportRename(TAtlasRenameOutcome.ServerFailed,
+        TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenameFailed, [E.Message]), AMessage);
     end;
   end;
 end;
@@ -235,7 +240,8 @@ begin
   end
   else
   begin
-    ReportRename(TAtlasRenameOutcome.Done, TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenameDone, [AOldName, ANewName,
+    ReportRename(TAtlasRenameOutcome.Done,
+      TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenameDone, [AOldName, ANewName,
       mOutcome.Edits, mOutcome.Files]), AMessage);
   end;
   if mOutcome.Written > 0 then
@@ -264,7 +270,8 @@ begin
   mView := TAtlasEditorBuffer.TopView;
   if (mView = nil) or (mView.Buffer = nil) then
   begin
-    ReportRename(TAtlasRenameOutcome.Nothing, TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing), AMessage);
+    ReportRename(TAtlasRenameOutcome.Nothing,
+      TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing), AMessage);
     Exit;
   end;
   if not PrepareTarget(ASession, mView, AMessage, mTarget) or not AskNewName(mTarget.OldName, AMessage, mNewName)
@@ -274,7 +281,8 @@ begin
   end;
   if mEdit.IsEmpty then
   begin
-    ReportRename(TAtlasRenameOutcome.Nothing, TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing), AMessage);
+    ReportRename(TAtlasRenameOutcome.Nothing,
+      TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing), AMessage);
   end
   else if ConfirmRename(mTarget.OldName, mNewName, mEdit) then
   begin

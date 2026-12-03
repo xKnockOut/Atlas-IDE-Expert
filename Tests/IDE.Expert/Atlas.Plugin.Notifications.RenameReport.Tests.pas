@@ -71,7 +71,8 @@ end;
 procedure TAtlasRenameReportTests.CancelledStaysSilent;
 begin
   Assert.IsFalse(TAtlasRenameReport.Listed(TAtlasRenameOutcome.Cancelled));
-  Assert.AreEqual<TAtlasRenameNotice>(TAtlasRenameNotice.None, TAtlasRenameReport.Notice(TAtlasRenameOutcome.Cancelled));
+  Assert.AreEqual<TAtlasRenameNotice>(TAtlasRenameNotice.None,
+    TAtlasRenameReport.Notice(TAtlasRenameOutcome.Cancelled));
 end;
 
 procedure TAtlasRenameReportTests.LogIdsAreDistinct;
