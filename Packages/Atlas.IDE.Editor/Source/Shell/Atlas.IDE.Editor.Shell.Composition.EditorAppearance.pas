@@ -18,7 +18,8 @@ uses
   Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Editor.Shell.Commands.Editor,
-  Atlas.IDE.Editor.Overview.Composition;
+  Atlas.IDE.Editor.Overview.Composition,
+  Atlas.IDE.Editor.Shell.Composition.Templates;
 
 procedure EditorThemeChanged;
 begin
@@ -39,6 +40,8 @@ begin
   TAtlasOverviewComposition.ApplySettings;
   // Abschaltbare Einträge im Kontextmenü des Editors (#1120).
   TAtlasIdeEditorCommands.UpdateContextMenus;
+  // editor.templateScripts.builtins (#2656): mitgelieferte Code-Vorlagen anlegen bzw. herausnehmen.
+  ApplyTemplateSettings;
 end;
 
 end.

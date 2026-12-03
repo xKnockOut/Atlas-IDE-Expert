@@ -2,7 +2,7 @@
 
 // Internals-Rolle Shell: Refactorings am Text der Routine aus Editing.Refactorings (herauslösen, case
 // vervollständigen, with auflösen, …), Umschließung entfernen, uses nach dem Umbenennen einer Unit (#512) und nach
-// dem Einfügen (#515).
+// dem Einfügen (#515), Werte für die Code-Vorlagen der IDE (#2656).
 
 interface
 
@@ -20,6 +20,9 @@ type
     function Unwrap(const AArguments: TJSONArray): TJSONValue;
     function UnitRenamed(const AArguments: TJSONArray): TJSONValue;
     function PasteUses(const AArguments: TJSONArray): TJSONValue;
+    function TemplateContext(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Name für atlas.user: git config user.name ab dem Ordner von AUri, sonst der Anmeldename.</summary>
+    function UserName(const AUri: string): string;
   public
     procedure Register(ACommands: TLspCommands); override;
     function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
@@ -41,6 +44,9 @@ uses
   Editing.Unwrap.Protocol,
   Editing.UnitRename.Protocol,
   Editing.SmartPaste.Protocol,
+  Editing.TemplateContext,
+  Editing.TemplateContext.Protocol,
+  Editing.GitUser,
   Atlas.Common.Localization.RequestTexts,
   Atlas.Common.CodeActions.Json,
   Atlas.Common.Semantics.Contract;
@@ -60,6 +66,7 @@ begin
   ACommands.Register(TUnwrapProtocol.cCommand, Unwrap);
   ACommands.Register(TUnitRenameProtocol.cCommand, UnitRenamed);
   ACommands.Register(TSmartPasteProtocol.cCommand, PasteUses);
+  ACommands.Register(TTemplateContextProtocol.cCommand, TemplateContext);
 end;
 
 function TShellEditingRefactorings.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
@@ -123,6 +130,42 @@ begin
   end;
   Log(Format('Umschließung entfernen: %d Konstrukte', [Count(mAnswer, 'candidates')]));
   Result := mAnswer;
+end;
+
+function TShellEditingRefactorings.UserName(const AUri: string): string;
+var
+  mPart: TShellEditingRefactorings;
+begin
+  mPart := Self;
+  Result := TGitUser.NameFor(ExtractFileDir(TDocumentUris.ToPath(AUri)), TGitUser.HomeFolder,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := mPart.ReadText(AFileName, AText);
+    end);
+  if Result = '' then
+  begin
+    Result := GetEnvironmentVariable('USERNAME');
+  end;
+  if Result = '' then
+  begin
+    Result := GetEnvironmentVariable('USER');
+  end;
+end;
+
+function TShellEditingRefactorings.TemplateContext(const AArguments: TJSONArray): TJSONValue;
+var
+  mUri: string;
+  mDocument: ITextDocument;
+  mContext: TTemplateContext;
+begin
+  // Argumente: URI, Position der Schreibmarke (#2656).
+  Require(AArguments, ['uri', 'position']);
+  mUri := AArguments.Items[0].Value;
+  mDocument := Open(mUri);
+  mContext := TTemplateContexts.At(TSyntaxTreeCache.Get(mDocument, nil).Tree, TDocumentUris.ToPath(mUri),
+    mDocument.OffsetAt(TLspPositions.ReadPosition(AArguments.Items[1])));
+  Log(Format('atlas.server.templateContext: testedClass=%s', [BoolToStr(mContext.TestedClass <> '', True)]));
+  Result := TTemplateContextProtocol.ToJson(mContext, Naming(mUri), UserName(mUri));
 end;
 
 function TShellEditingRefactorings.UnitRenamed(const AArguments: TJSONArray): TJSONValue;

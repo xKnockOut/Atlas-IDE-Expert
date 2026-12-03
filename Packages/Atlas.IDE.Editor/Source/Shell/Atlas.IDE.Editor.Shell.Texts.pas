@@ -13,8 +13,8 @@ type
     EditorNoActions, EditorCopied, EditorTextCopied, EditorKindFix, EditorKindRefactor, EditorKindSource,
     EditorActionDisabled, EditorActionNote, UndoActionSlash, EditorMethodToggleNone, TestUnitNone, UsesActionMissing,
     ProblemNoneInFile, FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer, SettingsShiftWheelHScroll,
-    SettingsSelectWhileWheel, SettingsUndoSingleStep, SettingsExpressionTypeRadix,
-    SettingsParameterValues, IndentUndoCommand);
+    SettingsSelectWhileWheel, SettingsUndoSingleStep, IndentUndoCommand, SettingsTemplateScripts,
+    SettingsTemplateBuiltins, TemplateInsertCommand, SettingsExpressionTypeRadix, SettingsParameterValues);
 
   TAtlasEditorStrings = class
   public
@@ -51,9 +51,12 @@ const
      'Umschalt+Mausrad scrollt waagerecht',
      'Markierung wächst beim Mausrad (linke Maustaste gedrückt)',
      'Strg+Z nimmt nur Textänderungen zurück (überspringt Cursorsprünge)',
+     'Einrückung beim Tippen rückgängig machen',
+     'Code-Vorlagen mit Atlas-Platzhaltern (Skript-Engine „atlas“)',
+     'Mitgelieferte Atlas-Vorlagen atodo, atest und afield',
+     'Atlas-Vorlage einfügen …',
      'Typ des Ausdrucks: Ganzzahlen auch hexadezimal und binär',
-     'Parameter-Hint: erlaubte Werte von Aufzählungen und Mengen zeigen',
-     'Einrückung beim Tippen rückgängig machen'),
+     'Parameter-Hint: erlaubte Werte von Aufzählungen und Mengen zeigen'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -74,9 +77,12 @@ const
      'Shift+mouse wheel scrolls horizontally',
      'Extend the selection with the mouse wheel (left button held)',
      'Ctrl+Z undoes text changes only (skips caret moves)',
+     'Undo indent on typing',
+     'Code templates with Atlas placeholders (“atlas” script engine)',
+     'Bundled Atlas templates atodo, atest and afield',
+     'Insert Atlas template …',
      'Expression type: integers also in hexadecimal and binary',
-     'Parameter hint: show allowed values of enumerations and sets',
-     'Undo indent on typing'));
+     'Parameter hint: show allowed values of enumerations and sets'));
 
 { TAtlasEditorStrings }
 

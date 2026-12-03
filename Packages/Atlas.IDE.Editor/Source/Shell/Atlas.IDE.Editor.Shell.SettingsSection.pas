@@ -36,6 +36,8 @@ begin
   Switch('editor.undoSingleStep', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsUndoSingleStep));
   Switch('hints.expressionType.radix', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsExpressionTypeRadix));
   Switch('completion.parameterValues', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsParameterValues));
+  Switch('editor.templateScripts', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsTemplateScripts));
+  Switch('editor.templateScripts.builtins', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsTemplateBuiltins));
 end;
 
 function TAtlasEditorSettingsSection.OwnerId: string;
