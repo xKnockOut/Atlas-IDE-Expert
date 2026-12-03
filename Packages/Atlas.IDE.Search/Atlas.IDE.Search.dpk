@@ -79,6 +79,7 @@ contains
   Atlas.IDE.Search.Find.Hosting.BarParts in 'Source\Find\Atlas.IDE.Search.Find.Hosting.BarParts.pas',
   Atlas.IDE.Search.Find.Hosting.BarFields in 'Source\Find\Atlas.IDE.Search.Find.Hosting.BarFields.pas',
   Atlas.IDE.Search.Find.Hosting.SnippetMenu in 'Source\Find\Atlas.IDE.Search.Find.Hosting.SnippetMenu.pas',
+  Atlas.IDE.Search.Find.Hosting.BarSnippets in 'Source\Find\Atlas.IDE.Search.Find.Hosting.BarSnippets.pas',
   Atlas.IDE.Search.Find.Hosting.ReplaceFrame in 'Source\Find\Atlas.IDE.Search.Find.Hosting.ReplaceFrame.pas' {AtlasSearchReplaceFrame: TFrame},
   Atlas.IDE.Search.Find.Hosting.MessageList in 'Source\Find\Atlas.IDE.Search.Find.Hosting.MessageList.pas',
   Atlas.IDE.Search.Find.Hosting.FileSearch in 'Source\Find\Atlas.IDE.Search.Find.Hosting.FileSearch.pas',

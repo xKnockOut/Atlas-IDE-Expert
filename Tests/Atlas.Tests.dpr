@@ -2734,6 +2734,7 @@ uses
   Atlas.IDE.Search.Find.Hosting.BarParts in '..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Hosting.BarParts.pas',
   Atlas.IDE.Search.Find.Hosting.BarFields in '..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Hosting.BarFields.pas',
   Atlas.IDE.Search.Find.Hosting.SnippetMenu in '..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Hosting.SnippetMenu.pas',
+  Atlas.IDE.Search.Find.Hosting.BarSnippets in '..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Hosting.BarSnippets.pas',
   Atlas.IDE.Search.Find.Hosting.Bar.Tests in 'IDE.Expert\Atlas.IDE.Search.Find.Hosting.Bar.Tests.pas',
   Atlas.IDE.Search.Find.Replace in '..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Replace.pas',
   Atlas.IDE.Search.Find.PreserveCase in '..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.PreserveCase.pas',

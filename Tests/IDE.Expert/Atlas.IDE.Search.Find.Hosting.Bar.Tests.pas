@@ -97,6 +97,7 @@ uses
   Atlas.IDE.Search.Find.Logic,
   Atlas.IDE.Search.Find.RegexSnippets,
   Atlas.IDE.Search.Find.Hosting.SnippetMenu,
+  Atlas.IDE.Search.Find.Hosting.BarSnippets,
   Atlas.IDE.Search.Find.Hosting.Services;
 
 function NewHost: TForm;
@@ -739,7 +740,8 @@ begin
     // Mit „Groß/klein“ ausgegraut und ohne Wirkung.
     mBar.Parts.CaseBox.Checked := True;
     Assert.IsFalse(mBar.Parts.PreserveCaseBox.Enabled);
-    Assert.AreEqual(TAtlasFindStrings.Text(TAtlasFindTextId.SearchPreserveCaseOffHint), mBar.Parts.PreserveCaseBox.Hint);
+    Assert.AreEqual(TAtlasFindStrings.Text(TAtlasFindTextId.SearchPreserveCaseOffHint),
+      mBar.Parts.PreserveCaseBox.Hint);
     Assert.IsFalse(mBar.Query.Options.KeepsCase);
     mBar.Parts.CaseBox.Checked := False;
     Assert.IsTrue(mBar.Parts.PreserveCaseBox.Enabled);
@@ -752,6 +754,13 @@ begin
   finally
     mHost.Free;
   end;
+end;
+
+/// <summary>Regex-Bausteine der Leiste ABar.</summary>
+function SnippetsOf(ABar: TAtlasSearchBar): TAtlasSearchBarSnippets;
+begin
+  Result := TAtlasSearchBarSnippets.Find(ABar);
+  Assert.IsNotNull(Result, 'Bausteine an der Leiste');
 end;
 
 /// <summary>Index des Bausteins AId im Menü; -1 ohne.</summary>
@@ -809,8 +818,8 @@ begin
       end;
     mBar.Parts.TextEdit.SelStart := 0;
     mBar.Parts.TextEdit.SelLength := 0;
-    mBar.FillSnippets(False);
-    mBar.SnippetMenu.Choose(SnippetIndex(mBar.SnippetMenu, TAtlasRegexSnippetId.WordBoundary));
+    SnippetsOf(mBar).Fill(False);
+    SnippetsOf(mBar).Menu.Choose(SnippetIndex(SnippetsOf(mBar).Menu, TAtlasRegexSnippetId.WordBoundary));
     Assert.AreEqual('\bFoo', mBar.Parts.TextEdit.Text);
     Assert.IsTrue(mBar.Parts.RegexBox.Checked, 'Regex an');
     Assert.IsTrue(mBar.Query.Options.Regex);
@@ -819,8 +828,8 @@ begin
     mBar.ReplaceShown := True;
     mBar.Parts.ReplaceEdit.Text := 'x';
     mBar.Parts.ReplaceEdit.SelStart := 1;
-    mBar.FillSnippets(True);
-    mBar.SnippetMenu.Choose(SnippetIndex(mBar.SnippetMenu, TAtlasRegexSnippetId.ReplaceGroup));
+    SnippetsOf(mBar).Fill(True);
+    SnippetsOf(mBar).Menu.Choose(SnippetIndex(SnippetsOf(mBar).Menu, TAtlasRegexSnippetId.ReplaceGroup));
     Assert.AreEqual('x$1', mBar.ReplaceText);
     // search.regex aus: keine Pfeile.
     mBar.Features := TAtlasSearchBarFeatures.Create(True, False, False, False);
@@ -842,14 +851,14 @@ begin
     mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False, False);
     mBar.Prepare(SampleQuery, nil, False);
     Assert.IsTrue(mBar.Parts.IdentifierBox.Checked);
-    mBar.FillSnippets(False);
-    Assert.IsFalse(SnippetEnabled(mBar.SnippetMenu, SnippetIndex(mBar.SnippetMenu,
+    SnippetsOf(mBar).Fill(False);
+    Assert.IsFalse(SnippetEnabled(SnippetsOf(mBar).Menu, SnippetIndex(SnippetsOf(mBar).Menu,
       TAtlasRegexSnippetId.LineComment)), 'Kommentar im Modus Bezeichner aus');
-    Assert.IsTrue(SnippetEnabled(mBar.SnippetMenu, SnippetIndex(mBar.SnippetMenu,
+    Assert.IsTrue(SnippetEnabled(SnippetsOf(mBar).Menu, SnippetIndex(SnippetsOf(mBar).Menu,
       TAtlasRegexSnippetId.TypeCast)));
     mBar.Parts.IdentifierBox.Checked := False;
-    mBar.FillSnippets(False);
-    Assert.IsTrue(SnippetEnabled(mBar.SnippetMenu, SnippetIndex(mBar.SnippetMenu,
+    SnippetsOf(mBar).Fill(False);
+    Assert.IsTrue(SnippetEnabled(SnippetsOf(mBar).Menu, SnippetIndex(SnippetsOf(mBar).Menu,
       TAtlasRegexSnippetId.LineComment)));
   finally
     mHost.Free;
@@ -869,9 +878,9 @@ begin
     mFeatures.RegexSnippets := '[{"name":"Eigen","pattern":"a+"},{"name":"Kaputt","pattern":"(a"}]';
     mBar.Features := mFeatures;
     mBar.Prepare(SampleQuery, nil, False);
-    mBar.FillSnippets(False);
-    Assert.IsTrue(SnippetIndex(mBar.SnippetMenu, TAtlasRegexSnippetId.Own) >= 0, 'eigener Baustein im Menü');
-    Assert.AreEqual('Eigen', mBar.SnippetMenu.Snippets[High(mBar.SnippetMenu.Snippets)].Name);
+    SnippetsOf(mBar).Fill(False);
+    Assert.IsTrue(SnippetIndex(SnippetsOf(mBar).Menu, TAtlasRegexSnippetId.Own) >= 0, 'eigener Baustein im Menü');
+    Assert.AreEqual('Eigen', SnippetsOf(mBar).Menu.Snippets[High(SnippetsOf(mBar).Menu.Snippets)].Name);
     Assert.Contains(mBar.InfoText, 'Kaputt', 'ungültiger Baustein gemeldet');
   finally
     mHost.Free;

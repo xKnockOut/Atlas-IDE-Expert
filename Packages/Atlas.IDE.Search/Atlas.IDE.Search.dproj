@@ -129,6 +129,7 @@
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.HistoryFile.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Session.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.SnippetMenu.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.BarSnippets.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Painter.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Counter.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.AcrossFiles.pas"/>

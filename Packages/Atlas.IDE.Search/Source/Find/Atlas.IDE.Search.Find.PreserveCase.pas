@@ -106,9 +106,7 @@ end;
 /// <summary>Teile und Trenner: Teile an geraden, Trenner an ungeraden Stellen.</summary>
 function Pieces(const AText: string): TArray<string>;
 var
-  mChar: Char;
-  mPart: string;
-  mCount: Integer;
+  mIndex, mStart, mCount: Integer;
 
   procedure Add(const APiece: string);
   begin
@@ -120,21 +118,17 @@ var
 begin
   Result := nil;
   mCount := 0;
-  mPart := '';
-  for mChar in AText do
+  mStart := 1;
+  for mIndex := 1 to Length(AText) do
   begin
-    if (mChar = cSeparators[0]) or (mChar = cSeparators[1]) then
+    if (AText[mIndex] = cSeparators[0]) or (AText[mIndex] = cSeparators[1]) then
     begin
-      Add(mPart);
-      Add(mChar);
-      mPart := '';
-    end
-    else
-    begin
-      mPart := mPart + mChar;
+      Add(Copy(AText, mStart, mIndex - mStart));
+      Add(AText[mIndex]);
+      mStart := mIndex + 1;
     end;
   end;
-  Add(mPart);
+  Add(Copy(AText, mStart, MaxInt));
 end;
 
 { TAtlasPreserveCase }

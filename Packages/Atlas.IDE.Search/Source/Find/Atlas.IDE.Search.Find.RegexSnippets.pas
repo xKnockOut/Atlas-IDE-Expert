@@ -41,59 +41,56 @@ type
     NeedsComments: Boolean;
   end;
 
-function Row(AGroup: TAtlasRegexSnippetGroup; const APattern, AExample: string; ANeedsComments: Boolean): TBuiltinRow;
-begin
-  Result.Group := AGroup;
-  Result.Pattern := APattern;
-  Result.Example := AExample;
-  Result.NeedsComments := ANeedsComments;
-end;
+const
+  // Tabelle statt Fallunterscheidung; Beispiele sind Code, keine Texte zum Übersetzen.
+  cBuiltins: array[TAtlasRegexSnippetId] of TBuiltinRow = (
+    // Own
+    (Group: TAtlasRegexSnippetGroup.Own; Pattern: ''; Example: ''; NeedsComments: False),
+    // WordBoundary
+    (Group: TAtlasRegexSnippetGroup.General; Pattern: '\b'; Example: '\bFoo\b'; NeedsComments: False),
+    // AnyLazy
+    (Group: TAtlasRegexSnippetGroup.General; Pattern: '.*?'; Example: 'Begin.*?End'; NeedsComments: False),
+    // Group
+    (Group: TAtlasRegexSnippetGroup.General; Pattern: '()'; Example: '(Foo|Bar)'; NeedsComments: False),
+    // LineStart
+    (Group: TAtlasRegexSnippetGroup.General; Pattern: '^'; Example: '^\s*end;'; NeedsComments: False),
+    // LineEnd
+    (Group: TAtlasRegexSnippetGroup.General; Pattern: '$'; Example: ';\s*$'; NeedsComments: False),
+    // Digits
+    (Group: TAtlasRegexSnippetGroup.General; Pattern: '\d+'; Example: '42'; NeedsComments: False),
+    // StringLiteral
+    (Group: TAtlasRegexSnippetGroup.Delphi; Pattern: '''(?:[^'']|'''')*''';
+      Example: '''it''''s'''; NeedsComments: True),
+    // Identifier
+    (Group: TAtlasRegexSnippetGroup.Delphi; Pattern: '&?[A-Za-z_]\w*'; Example: '&Type'; NeedsComments: False),
+    // TypeCast
+    (Group: TAtlasRegexSnippetGroup.Delphi; Pattern: '\bT\w+\('; Example: 'TButton(Sender)'; NeedsComments: False),
+    // Directive
+    (Group: TAtlasRegexSnippetGroup.Delphi; Pattern: '\{\$IF(?:N?DEF)?\b[^}]*\}';
+      Example: '{$IFDEF DEBUG}'; NeedsComments: True),
+    // MethodHead
+    (Group: TAtlasRegexSnippetGroup.Delphi; Pattern: '^\s*(procedure|function)\s+\w+\.\w+';
+      Example: 'procedure TFoo.Bar;'; NeedsComments: False),
+    // HexNumber
+    (Group: TAtlasRegexSnippetGroup.Delphi; Pattern: '\$[0-9A-Fa-f]+\b'; Example: '$FF00'; NeedsComments: False),
+    // LineComment
+    (Group: TAtlasRegexSnippetGroup.Delphi; Pattern: '//.*$'; Example: '// TODO'; NeedsComments: True),
+    // BraceComment
+    (Group: TAtlasRegexSnippetGroup.Delphi; Pattern: '\{(?!\$)[^}]*\}'; Example: '{ note }'; NeedsComments: True),
+    // ParenComment
+    (Group: TAtlasRegexSnippetGroup.Delphi; Pattern: '\(\*.*?\*\)'; Example: '(* old *)'; NeedsComments: True),
+    // ReplaceWhole
+    (Group: TAtlasRegexSnippetGroup.Replace; Pattern: '$0'; Example: ''; NeedsComments: False),
+    // ReplaceGroup
+    (Group: TAtlasRegexSnippetGroup.Replace; Pattern: '$1'; Example: ''; NeedsComments: False),
+    // ReplaceNamed
+    (Group: TAtlasRegexSnippetGroup.Replace; Pattern: '${name}'; Example: ''; NeedsComments: False),
+    // ReplaceDollar
+    (Group: TAtlasRegexSnippetGroup.Replace; Pattern: '$$'; Example: ''; NeedsComments: False));
 
 function BuiltinRow(AId: TAtlasRegexSnippetId): TBuiltinRow;
 begin
-  case AId of
-    TAtlasRegexSnippetId.WordBoundary:
-      Result := Row(TAtlasRegexSnippetGroup.General, '\b', '\bFoo\b', False);
-    TAtlasRegexSnippetId.AnyLazy:
-      Result := Row(TAtlasRegexSnippetGroup.General, '.*?', 'Begin.*?End', False);
-    TAtlasRegexSnippetId.Group:
-      Result := Row(TAtlasRegexSnippetGroup.General, '()', '(Foo|Bar)', False);
-    TAtlasRegexSnippetId.LineStart:
-      Result := Row(TAtlasRegexSnippetGroup.General, '^', '^\s*end;', False);
-    TAtlasRegexSnippetId.LineEnd:
-      Result := Row(TAtlasRegexSnippetGroup.General, '$', ';\s*$', False);
-    TAtlasRegexSnippetId.Digits:
-      Result := Row(TAtlasRegexSnippetGroup.General, '\d+', '42', False);
-    TAtlasRegexSnippetId.StringLiteral:
-      Result := Row(TAtlasRegexSnippetGroup.Delphi, '''(?:[^'']|'''')*''', '''it''''s''', True);
-    TAtlasRegexSnippetId.Identifier:
-      Result := Row(TAtlasRegexSnippetGroup.Delphi, '&?[A-Za-z_]\w*', '&Type', False);
-    TAtlasRegexSnippetId.TypeCast:
-      Result := Row(TAtlasRegexSnippetGroup.Delphi, '\bT\w+\(', 'TButton(Sender)', False);
-    TAtlasRegexSnippetId.Directive:
-      Result := Row(TAtlasRegexSnippetGroup.Delphi, '\{\$IF(?:N?DEF)?\b[^}]*\}', '{$IFDEF DEBUG}', True);
-    TAtlasRegexSnippetId.MethodHead:
-      Result := Row(TAtlasRegexSnippetGroup.Delphi, '^\s*(procedure|function)\s+\w+\.\w+',
-        'procedure TFoo.Bar;', False);
-    TAtlasRegexSnippetId.HexNumber:
-      Result := Row(TAtlasRegexSnippetGroup.Delphi, '\$[0-9A-Fa-f]+\b', '$FF00', False);
-    TAtlasRegexSnippetId.LineComment:
-      Result := Row(TAtlasRegexSnippetGroup.Delphi, '//.*$', '// TODO', True);
-    TAtlasRegexSnippetId.BraceComment:
-      Result := Row(TAtlasRegexSnippetGroup.Delphi, '\{(?!\$)[^}]*\}', '{ note }', True);
-    TAtlasRegexSnippetId.ParenComment:
-      Result := Row(TAtlasRegexSnippetGroup.Delphi, '\(\*.*?\*\)', '(* old *)', True);
-    TAtlasRegexSnippetId.ReplaceWhole:
-      Result := Row(TAtlasRegexSnippetGroup.Replace, '$0', '', False);
-    TAtlasRegexSnippetId.ReplaceGroup:
-      Result := Row(TAtlasRegexSnippetGroup.Replace, '$1', '', False);
-    TAtlasRegexSnippetId.ReplaceNamed:
-      Result := Row(TAtlasRegexSnippetGroup.Replace, '${name}', '', False);
-    TAtlasRegexSnippetId.ReplaceDollar:
-      Result := Row(TAtlasRegexSnippetGroup.Replace, '$$', '', False);
-  else
-    Result := Row(TAtlasRegexSnippetGroup.Own, '', '', False);
-  end;
+  Result := cBuiltins[AId];
 end;
 
 /// <summary>Eingebaute Bausteine der Gruppen AGroups in der Reihenfolge der Ids.</summary>
