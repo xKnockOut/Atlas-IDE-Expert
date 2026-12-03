@@ -4005,6 +4005,8 @@ uses
   Atlas.UI.Settings.Overview in '..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Overview.pas' {AtlasSettingsOverview: TFrame},
   Atlas.UI.Settings.Page.Search in '..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.Search.pas',
   Atlas.UI.Settings.Overview.Tests in 'IDE.Expert\Atlas.UI.Settings.Overview.Tests.pas',
+  Atlas.UI.Settings.NodeFrame in '..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.NodeFrame.pas' {AtlasSettingsNode: TFrame},
+  Atlas.UI.Settings.NodeFrame.Tests in 'IDE.Expert\Atlas.UI.Settings.NodeFrame.Tests.pas',
   Atlas.Core.Editor.MultiCursorKeys in '..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.MultiCursorKeys.pas',
   Atlas.Core.Editor.MultiCursorKeys.Tests in 'IDE.Expert\Atlas.Core.Editor.MultiCursorKeys.Tests.pas',
   Atlas.Core.Editor.GuideStroke in '..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.GuideStroke.pas',
