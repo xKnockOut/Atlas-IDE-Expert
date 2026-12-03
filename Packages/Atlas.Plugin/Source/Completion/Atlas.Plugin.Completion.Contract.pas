@@ -176,6 +176,23 @@ type
     /// <summary>Passt nur über Familie oder Vererbung, nicht mit genau ExpectedType: in der passenden Gruppe hinter
     /// den genauen.</summary>
     FitsLoosely: Boolean;
+    /// <summary>Passt nicht, enthält ExpectedType aber über dieses Mitglied (Memo1.Lines, #3233); '' ohne. Steht
+    /// unter „Enthält …“ zwischen den passenden und den übrigen.</summary>
+    ContainsVia: string;
+    /// <summary>Passender, aber abstrakter Typ (#3233): hinter den konkreten.</summary>
+    AbstractType: Boolean;
+    /// <summary>Passender Typ mit .Create, dessen Ziel schon belegt ist (#3233, #3251): am Ende der passenden.
+    /// </summary>
+    FitsLate: Boolean;
+    /// <summary>Wert ist in der Routine freigegeben (Free, FreeAndNil, := nil; #3249): hinter den übrigen
+    /// passenden, Marke „freigegeben“.</summary>
+    Released: Boolean;
+    /// <summary>Rang der letzten Verwendung in der Routine (#3253): 1 = zuletzt verwendet; 0 ohne.</summary>
+    RecentUse: Integer;
+    /// <summary>Bei Result := die in der Routine mit .Create angelegte lokale Variable (#3250): vorn.</summary>
+    CreatedHere: Boolean;
+    /// <summary>Owner beim Anlegen einer Komponente (#3252, Self in Formularmethoden): vorn.</summary>
+    PreferredOwner: Boolean;
     /// <summary>Getter, Setter oder Feld einer Property, die ebenfalls in der Liste steht: deren Name; '' sonst.
     /// Steht bei gleicher Güte hinter den übrigen Einträgen.</summary>
     AccessorOf: string;

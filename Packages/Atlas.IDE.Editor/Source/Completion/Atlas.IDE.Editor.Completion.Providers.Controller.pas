@@ -99,6 +99,7 @@ end;
 function TAtlasCompletionControllerProvider.GetOptions: TAtlasCompletionListOptions;
 begin
   Result.GroupInherited := FController.GroupInherited;
+  Result.ExpectedTypeGroups := FController.ExpectedTypeGroups;
   Result.ChipsEnabled := FController.ChipsEnabled;
   Result.ListMode := FController.ListMode;
   Result.ListScope := FController.ListScope;
@@ -109,6 +110,7 @@ end;
 procedure TAtlasCompletionControllerProvider.SetOptions(const AValue: TAtlasCompletionListOptions);
 begin
   FController.GroupInherited := AValue.GroupInherited;
+  FController.ExpectedTypeGroups := AValue.ExpectedTypeGroups;
   FController.ChipsEnabled := AValue.ChipsEnabled;
   FController.ListMode := AValue.ListMode;
   FController.ListScope := AValue.ListScope;
