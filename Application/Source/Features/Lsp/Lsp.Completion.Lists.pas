@@ -41,6 +41,7 @@ implementation
 
 uses
   Atlas.Common.Semantics.ExpectedTypes,
+  Atlas.Common.Semantics.NameResolver.Candidates,
   System.SysUtils,
   System.StrUtils,
   System.Math,
@@ -62,6 +63,9 @@ const
   cContextCodes: array[TCompletionContextKind] of string = ('none', 'scope', 'memberAccess', 'uses');
   cTypeKeywords: array[0..7] of string = ('string', 'array', 'set', 'record', 'packed', 'procedure', 'function',
     'reference');
+  /// <summary>Am Anfang einer leeren Anweisungszeile schon ohne Eingabe (#3472, Strg+Leer).</summary>
+  cStatementStartKeywords: array[0..10] of string = ('begin', 'if', 'for', 'while', 'repeat', 'case', 'try', 'with',
+    'raise', 'inherited', 'var');
 
 type
   /// <summary>Baut die Liste für eine Anfrage; hält, was die Schritte teilen.</summary>
@@ -91,15 +95,29 @@ type
     function Build: TCompletionItems;
   end;
 
-/// <summary>Schlüsselwörter passend zur Stelle (#31), erst ab einem getippten Zeichen; ohne Eingabe gingen die
-/// Namen darin unter.</summary>
-function KeywordsAt(const AContext: TCompletionContext): TArray<string>;
+/// <summary>Leere Anweisungszeile am Cursor: vor dem Cursor nur Leerraum (#3472).</summary>
+function AtEmptyStatementLine(ARequest: TCompletionRequest; const AContext: TCompletionContext): Boolean;
+begin
+  Result := (AContext.Place = TCompletionPlace.Statement) and (AContext.Kind <> TCompletionContextKind.Member) and
+    (Trim(Copy(ARequest.LineText(ARequest.Position.Line), 1, ARequest.Position.Character)) = '');
+end;
+
+/// <summary>Schlüsselwörter passend zur Stelle (#31), sonst erst ab einem getippten Zeichen (ohne Eingabe gingen
+/// die Namen darin unter); in einer leeren Anweisungszeile die Anfänge einer Anweisung (#3472).</summary>
+function KeywordsAt(ARequest: TCompletionRequest; const AContext: TCompletionContext): TArray<string>;
 var
   mWord: string;
 begin
   Result := nil;
   if AContext.Prefix = '' then
   begin
+    if AtEmptyStatementLine(ARequest, AContext) then
+    begin
+      for mWord in cStatementStartKeywords do
+      begin
+        Result := Result + [mWord];
+      end;
+    end;
     Exit;
   end;
   if AContext.Filter <> TCompletionFilter.Types then
@@ -322,6 +340,11 @@ begin
     FCollector.SetNameFilter(False);
   end;
   FCollector.AddCandidates(FCandidates);
+  // Ohne Eingabe True und False, wo ein Boolean erwartet wird (#3472); mit Eingabe kommen sie oben mit System.
+  if (FContext.Prefix = '') and SameText(FCollector.Expected, 'Boolean') then
+  begin
+    FCollector.AddCandidates(TResolverCandidates.BooleanConstants);
+  end;
   // Gleichnamige Bezeichner aus anderen Units direkt hinter der aktiven Variante (#475).
   FCollector.AddSameNameVariants;
 end;
@@ -352,7 +375,7 @@ begin
     FCollector.AddDescendantImports;
   end;
   FCollector.AddUnavailable;
-  FCollector.AddKeywords(KeywordsAt(FContext));
+  FCollector.AddKeywords(KeywordsAt(FRequest, FContext));
 end;
 
 procedure TListBuilder.AddNamed;

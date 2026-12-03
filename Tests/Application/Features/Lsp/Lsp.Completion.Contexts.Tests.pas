@@ -338,8 +338,9 @@ begin
   Assert.IsTrue(Has(ItemsAt(mText, #10'proc'), 'procedure'));
   mText := StringReplace(cUnitHaupt, 'procedure Frei;', 'tr'#10'procedure Frei;', []);
   Assert.IsFalse(Has(ItemsAt(mText, #10'tr'), 'try'));
-  // Ohne Eingabe keine Schlüsselwörter.
-  Assert.IsFalse(Has(ItemsAt(InMethod('  '), #10'begin'#10'  '), 'begin'));
+  // Ohne Eingabe nur in einer leeren Anweisungszeile die Anfänge einer Anweisung (#3472), keine Operatoren.
+  Assert.IsTrue(Has(ItemsAt(InMethod('  '), #10'begin'#10'  '), 'begin'));
+  Assert.IsFalse(Has(ItemsAt(InMethod('  '), #10'begin'#10'  '), 'and'));
 end;
 
 procedure TLspCompletionContextTests.DocumentationFollowsClientFormat;

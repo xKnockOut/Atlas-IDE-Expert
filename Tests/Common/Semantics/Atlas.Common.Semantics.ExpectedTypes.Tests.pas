@@ -27,6 +27,9 @@ type
     /// <summary>Im Vergleich der Typ der Kette links (#448).</summary>
     [Test]
     procedure ComparisonChain;
+    /// <summary>Am Anfang einer Bedingung (if, while, until) Boolean (#3472), nicht mitten darin.</summary>
+    [Test]
+    procedure ConditionStartIsBoolean;
     /// <summary>FullAt behält die Typargumente der linken Seite (#468).</summary>
     [Test]
     procedure FullKeepsTypeArguments;
@@ -139,6 +142,15 @@ end;
 procedure TExpectedTypesTests.ComparisonChain;
 begin
   Assert.AreEqual('TModus', TypeAt('if D.Modus = |'));
+end;
+
+procedure TExpectedTypesTests.ConditionStartIsBoolean;
+begin
+  Assert.AreEqual('Boolean', TypeAt('if |'));
+  Assert.AreEqual('Boolean', TypeAt('while Fe|'));
+  Assert.AreEqual('Boolean', TypeAt('until |'));
+  Assert.AreEqual('TModus', TypeAt('if D.Modus = |'));
+  Assert.AreEqual('', TypeAt('if Text <> '''' and |'));
 end;
 
 procedure TExpectedTypesTests.FullKeepsTypeArguments;
