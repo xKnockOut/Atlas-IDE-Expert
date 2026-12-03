@@ -14,7 +14,8 @@ type
     BookmarksNoEditor, BookmarksNoProject, BookmarksNone, BookmarksSaveFailed, BookmarksLostJump, BookmarksListTitle,
     BookmarksStoredLocal, BookmarksStoredShared, BookmarksNoProjectList, QuickBookmarkNotAssigned,
     QuickBookmarkNotFound, QuickBookmarkOtherFile, QuickBookmarkNoneInFile, QuickBookmarkImported,
-    QuickBookmarkDisabled);
+    QuickBookmarkDisabled, BookmarkGroupsAsk, BookmarkGroupsCreated, BookmarkGroupsNoOpen, BookmarkGroupsNone,
+    BookmarkGroupsRemoved, BookmarkGroupsDeleteConfirm);
 
   TAtlasMarksTexts = class
   public
@@ -58,7 +59,13 @@ const
      'Lesezeichen %d steht in einer anderen Datei (Strg+1…9 springt nur in der aktuellen Datei).',
      'Keine Lesezeichen in dieser Datei.',
      'Atlas hat %d IDE-Lesezeichen aus %s übernommen.',
-     'Schnelle Lesezeichen sind ausgeschaltet (bookmarks.quick).'),
+     'Schnelle Lesezeichen sind ausgeschaltet (bookmarks.quick).',
+     '%d Treffer als Lesezeichen anlegen?',
+     'Lesezeichengruppe „%s“ mit %d Stellen angelegt.',
+     'Die Gruppe „%s“ hat keine offenen Stellen mehr.',
+     'Keine Lesezeichengruppe mit offenen Stellen.',
+     '%d erledigte Lesezeichen entfernt.',
+     'Gruppe „%s“ mit %d Lesezeichen löschen?'),
     ('Notes in %s: %d, %d of them orphaned',
      'Orphaned (%d)',
      '%s, line %d: %s',
@@ -86,7 +93,13 @@ const
      'Bookmark %d is in another file (Ctrl+1…9 only jumps within the current file).',
      'No bookmarks in this file.',
      'Atlas took over %d IDE bookmarks from %s.',
-     'Quick bookmarks are switched off (bookmarks.quick).'));
+     'Quick bookmarks are switched off (bookmarks.quick).',
+     'Create %d bookmarks from the search results?',
+     'Bookmark group “%s” created with %d places.',
+     'Group “%s” has no open places left.',
+     'No bookmark group with open places.',
+     'Removed %d done bookmarks.',
+     'Delete group “%s” with %d bookmarks?'));
 
 { TAtlasMarksTexts }
 
