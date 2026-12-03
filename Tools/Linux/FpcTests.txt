@@ -229,6 +229,7 @@ Atlas.Common.Index.Extractor.Tokens.Tests
 Atlas.Common.Index.Extractor.TypeText.Tests
 Atlas.Common.Index.Processes.Tests
 Atlas.Common.Index.UsageCounts.Tests
+Atlas.Common.Index.UnitFrameworks.Tests
 Atlas.Common.Index.Accesses.Tests
 Atlas.Common.JsonRpc.CurrentRequest.Tests
 Atlas.Common.JsonRpc.CustomCancellation.Tests
@@ -280,6 +281,7 @@ Lsp.Completion.ProjectFrequency.Tests
 Lsp.Completion.Proposals.Tests
 Lsp.Completion.TypeGuards.Tests
 Lsp.Completion.TypeFit.Tests
+Lsp.Completion.TypeFit.Libraries.Tests
 Lsp.Completion.Flow.Tests
 Lsp.Completion.FormatSpecifiers.Tests
 Atlas.Common.Pascal.EnumSlots.Tests
