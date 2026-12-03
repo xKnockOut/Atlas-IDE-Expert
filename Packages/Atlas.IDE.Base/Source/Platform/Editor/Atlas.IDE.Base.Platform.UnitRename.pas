@@ -135,6 +135,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Base.Platform.Rename,
+  Atlas.Plugin.Notifications.RenameReport,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Lsp.ServerEdits;
 
@@ -461,7 +462,8 @@ begin
   mSession := CurrentSession;
   if mSession = nil then
   begin
-    Say(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
+    TAtlasIdeRename.Report(TAtlasRenameOutcome.NoServer, TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle),
+      TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer), Reporter());
     Exit;
   end;
   // Neu holen: Seit dem Hinweis kann sich der Text geändert haben.
@@ -474,7 +476,8 @@ begin
       mAnswer := TAtlasUnitRename.ReadAnswer(AReply);
     end, mReply, mError) then
   begin
-    Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameFailed, [mError]));
+    TAtlasIdeRename.Report(TAtlasRenameOutcome.ServerFailed, TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle),
+      TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameFailed, [mError]), Reporter());
     Exit;
   end;
   if not mAnswer.Enabled then
@@ -483,7 +486,8 @@ begin
   end;
   if mReply.Edit.IsEmpty then
   begin
-    Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameNothing, [mAnswer.OldName]));
+    TAtlasIdeRename.Report(TAtlasRenameOutcome.Nothing, TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle),
+      TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameNothing, [mAnswer.OldName]), Reporter());
     Exit;
   end;
   mHint := TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenamePreviewHint, [mAnswer.OldName,
@@ -495,8 +499,9 @@ begin
     TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits),
     TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle), Reporter(), mOutcome) then
   begin
-    Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameDone, [mAnswer.OldName, mAnswer.NewName,
-      mOutcome.Edits, mOutcome.Files]));
+    TAtlasIdeRename.Report(TAtlasRenameOutcome.Done, TAtlasStrings.Text(TAtlasTextId.UnitRenameTitle),
+      TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameDone, [mAnswer.OldName, mAnswer.NewName,
+      mOutcome.Edits, mOutcome.Files]), Reporter());
     if mOutcome.Written > 0 then
     begin
       Say(TAtlasStrings.Fmt(TAtlasTextId.EditWritten, [mOutcome.Written]));

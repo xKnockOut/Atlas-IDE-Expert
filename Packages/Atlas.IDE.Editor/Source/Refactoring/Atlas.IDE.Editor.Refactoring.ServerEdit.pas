@@ -68,6 +68,7 @@ implementation
 
 uses
   System.JSON,
+  Atlas.Plugin.Notifications.RenameReport,
   Atlas.IDE.Editor.Refactoring.Services;
 
 { TAtlasServerEditCommand }
@@ -150,7 +151,10 @@ begin
     ACommand.TimeoutMs), ARead, AReply, mError);
   if not Result then
   begin
-    AMessage(TAtlasRefactoringStrings.Fmt(ACommand.Failed, [mError]));
+    // Auch in der Benachrichtigungszentrale: Bei geschlossener Meldungsansicht passierte sonst sichtbar nichts
+    // (#3433).
+    TAtlasRenameReport.Report(TAtlasRenameOutcome.ServerFailed, 'Atlas',
+      TAtlasRefactoringStrings.Fmt(ACommand.Failed, [mError]), AMessage, TAtlasRefactoringHost.Services.ShowMessages);
   end;
 end;
 
@@ -182,7 +186,9 @@ begin
   Result := AOutcome.Error = '';
   if not Result then
   begin
-    AMessage(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [AOutcome.Error]));
+    TAtlasRenameReport.Report(TAtlasRenameOutcome.ApplyFailed, AAction,
+      TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [AOutcome.Error]), AMessage,
+      TAtlasRefactoringHost.Services.ShowMessages);
   end;
 end;
 

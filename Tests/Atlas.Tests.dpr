@@ -2207,6 +2207,8 @@ uses
   Atlas.Plugin.Notifications.OrderedItems.Tests in 'IDE.Expert\Atlas.Plugin.Notifications.OrderedItems.Tests.pas',
   Atlas.Plugin.Notifications.MessageSink in '..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.MessageSink.pas',
   Atlas.Plugin.Notifications.MessageSink.Tests in 'IDE.Expert\Atlas.Plugin.Notifications.MessageSink.Tests.pas',
+  Atlas.Plugin.Notifications.RenameReport in '..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.RenameReport.pas',
+  Atlas.Plugin.Notifications.RenameReport.Tests in 'IDE.Expert\Atlas.Plugin.Notifications.RenameReport.Tests.pas',
   Atlas.IDE.Base.Platform.Notifications.Window.Tests in 'IDE.Expert\Atlas.IDE.Base.Platform.Notifications.Window.Tests.pas',
   Atlas.Vcl.Notifications.Notice in '..\Packages\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Notice.pas',
   Atlas.Vcl.Notifications.Notice.Tests in 'IDE.Expert\Atlas.Vcl.Notifications.Notice.Tests.pas',

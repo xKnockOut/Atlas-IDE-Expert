@@ -15,6 +15,8 @@ type
     class function New: IAtlasRefactoringEditor; static;
     /// <summary>Erzeuger der Zeitgeber (TTimer).</summary>
     class function Timers: TAtlasRefactoringTimerFactory; static;
+    /// <summary>Meldungsansicht zeigen (Knopf „Meldungen öffnen“ der Benachrichtigungen, #3433).</summary>
+    class procedure ShowMessages; static;
   end;
 
 implementation
@@ -26,7 +28,8 @@ uses
   ToolsAPI,
   Atlas.Plugin.Editor.SourceFiles,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Snapshot;
+  Atlas.ToolsApi.Editor.Snapshot,
+  Atlas.ToolsApi.Windows.Messages;
 
 type
   TRefactoringEditor = class(TInterfacedObject, IAtlasRefactoringEditor)
@@ -227,6 +230,11 @@ end;
 class function TAtlasRefactoringEditorHost.Timers: TAtlasRefactoringTimerFactory;
 begin
   Result := NewTimer;
+end;
+
+class procedure TAtlasRefactoringEditorHost.ShowMessages;
+begin
+  TAtlasIdeMessages.Show;
 end;
 
 end.
