@@ -9,8 +9,11 @@
 //   übernimmt die Zeile nie, damit das Muster fortsetzen (#671) danach läuft.
 // - Die Anfrage läuft im Hintergrund (TAtlasBackgroundRequest), die IDE wartet
 //   nicht. Hat sich bis zur Antwort etwas geändert, verfällt sie.
-// - Atlas schreibt die Änderungen als eigenen Schreiber (CreateUndoableWriter):
-//   Strg+Z nimmt nur die Einrückung zurück, der Zeilenumbruch bleibt (#3325).
+// - Atlas schreibt die Änderungen als eigenen Schreiber (CreateUndoableWriter)
+//   und merkt sie sich (IAtlasIndentUndo): Das erste Strg+Z direkt danach geht
+//   über TryUndo an Atlas und nimmt nur die Einrückung zurück, der
+//   Zeilenumbruch bleibt; das zweite nimmt ihn zurück (#3325). Das gilt auch,
+//   wenn die IDE beides zu einem Schritt zusammenlegt.
 // - Shift+Enter (#3327): Atlas fragt nicht, die IDE rückt wie ohne Atlas ein.
 // - begin getippt (#3322): EditorModified sieht eine Zeile mit nur begin und
 //   der Schreibmarke dahinter und fragt im Modus "begin"; der Server rückt es
@@ -29,7 +32,8 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.BackgroundRequest,
-  Atlas.IDE.Editor.Typing.Contract.SmartIndent;
+  Atlas.IDE.Editor.Typing.Contract.SmartIndent,
+  Atlas.IDE.Editor.Typing.Contract.IndentUndo;
 
 type
   TAtlasIdeSmartIndent = class
@@ -40,6 +44,9 @@ type
     FSessionOf: TFunc<TLspSession>;
     FBusy: TFunc<Boolean>;
     FRules: IAtlasSmartIndentRules;
+    FUndo: IAtlasIndentUndo;
+    /// <summary>Schreibmarke vor der Einrückung; Strg+Z setzt sie zurück, wenn Atlas selbst schreibt.</summary>
+    FUndoCursor: TOTAEditPos;
   private
     class function Session: TLspSession; static;
     /// <summary>Keine eigene Anfrage läuft und der Aufrufer meldet nichts Laufendes (ABusy von Install).</summary>
@@ -64,8 +71,11 @@ type
     /// <summary>Meldet den Handler nach Enter an. ABusy: Vervollständigung oder Platzhalter offen; ARules liest
     /// Anfragen und Antworten.</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const ABusy: TFunc<Boolean>;
-      const ARules: IAtlasSmartIndentRules); static;
+      const ARules: IAtlasSmartIndentRules; const AUndo: IAtlasIndentUndo); static;
     class procedure Uninstall; static;
+    /// <summary>Strg+Z direkt nach der Einrückung (#3325): True, wenn Atlas nur die Einrückung zurückgenommen hat;
+    /// False gibt die Taste an die IDE.</summary>
+    class function TryUndo: Boolean; static;
     /// <summary>Aus EditorViewModified: Steht in der Zeile der Schreibmarke nur begin, fragt Atlas danach, ob es
     /// zurückrückt (#3322).</summary>
     class procedure EditorModified(const AView: IOTAEditView); static;
@@ -136,6 +146,52 @@ begin
     end;
     Result[mOther + 1] := mEdit;
   end;
+end;
+
+type
+  /// <summary>Puffer einer Ansicht als IAtlasIndentUndoSurface (#3325).</summary>
+  TIndentUndoSurface = class(TInterfacedObject, IAtlasIndentUndoSurface)
+  private
+    FView: IOTAEditView;
+    FCursor: TOTAEditPos;
+  public
+    constructor Create(const AView: IOTAEditView; const ACursor: TOTAEditPos);
+    function Text: string;
+    function Step(ARedo: Boolean): Boolean;
+    procedure Replace(const AOld, ANew: string);
+  end;
+
+{ TIndentUndoSurface }
+
+constructor TIndentUndoSurface.Create(const AView: IOTAEditView; const ACursor: TOTAEditPos);
+begin
+  inherited Create;
+  FView := AView;
+  FCursor := ACursor;
+end;
+
+function TIndentUndoSurface.Text: string;
+begin
+  Result := TAtlasEditorBuffer.Text(FView.Buffer);
+end;
+
+function TIndentUndoSurface.Step(ARedo: Boolean): Boolean;
+begin
+  if ARedo then
+  begin
+    Result := FView.Buffer.Redo;
+  end
+  else
+  begin
+    Result := FView.Buffer.Undo;
+  end;
+end;
+
+procedure TIndentUndoSurface.Replace(const AOld, ANew: string);
+begin
+  // Die IDE hat Einrückung und Zeilenumbruch zusammengelegt: Atlas schreibt den Stand nach dem Umbruch selbst.
+  TAtlasEditorSnapshots.WriteDifference(FView.Buffer, AOld, ANew);
+  FView.CursorPos := FCursor;
 end;
 
 { TAtlasIdeSmartIndent }
@@ -234,10 +290,17 @@ end;
 class procedure TAtlasIdeSmartIndent.Apply(const AView: IOTAEditView; const AAnswer: TAtlasSmartIndentAnswer);
 var
   mCursor: TOTAEditPos;
+  mBefore: string;
 begin
   if Length(AAnswer.Edits) > 0 then
   begin
-    WriteEdits(AView.Buffer, TAtlasEditorBuffer.Text(AView.Buffer), Sorted(AAnswer.Edits));
+    mBefore := TAtlasEditorBuffer.Text(AView.Buffer);
+    FUndoCursor := AView.CursorPos;
+    WriteEdits(AView.Buffer, mBefore, Sorted(AAnswer.Edits));
+    if FUndo <> nil then
+    begin
+      FUndo.Remember(AView.Buffer.FileName, mBefore, TAtlasEditorBuffer.Text(AView.Buffer));
+    end;
   end;
   mCursor.Line := AAnswer.Cursor.Line + 1;
   mCursor.Col := TLspSession.IndexToColumn(TAtlasEditorBuffer.LineText(AView, mCursor.Line), AAnswer.Cursor.Character,
@@ -348,11 +411,12 @@ begin
 end;
 
 class procedure TAtlasIdeSmartIndent.Install(const ASessionOf: TFunc<TLspSession>; const ABusy: TFunc<Boolean>;
-  const ARules: IAtlasSmartIndentRules);
+  const ARules: IAtlasSmartIndentRules; const AUndo: IAtlasIndentUndo);
 begin
   FSessionOf := ASessionOf;
   FBusy := ABusy;
   FRules := ARules;
+  FUndo := AUndo;
   if FRequest = nil then
   begin
     FRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.SmartIndent);
@@ -381,6 +445,36 @@ begin
   FSessionOf := nil;
   FBusy := nil;
   FRules := nil;
+  if FUndo <> nil then
+  begin
+    FUndo.Forget;
+  end;
+  FUndo := nil;
+end;
+
+class function TAtlasIdeSmartIndent.TryUndo: Boolean;
+var
+  mView: IOTAEditView;
+  mSurface: IAtlasIndentUndoSurface;
+begin
+  Result := False;
+  if (FUndo = nil) or (Assigned(FBusy) and FBusy()) or TAtlasEditorBuffer.FormEditorInFront then
+  begin
+    Exit;
+  end;
+  mView := TAtlasEditorBuffer.TopSourceView;
+  if (mView = nil) or mView.Buffer.IsReadOnly or not FUndo.Pending(mView.Buffer.FileName) then
+  begin
+    Exit;
+  end;
+  // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben würde nie freigegeben.
+  mSurface := TIndentUndoSurface.Create(mView, FUndoCursor);
+  Result := FUndo.Undo(mView.Buffer.FileName, mSurface);
+  if Result then
+  begin
+    mView.MoveViewToCursor;
+    mView.Paint;
+  end;
 end;
 
 class function TAtlasIdeSmartIndent.Enabled: Boolean;

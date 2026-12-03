@@ -14,7 +14,7 @@ type
     EditorActionDisabled, EditorActionNote, UndoActionSlash, EditorMethodToggleNone, TestUnitNone, UsesActionMissing,
     ProblemNoneInFile, FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer, SettingsShiftWheelHScroll,
     SettingsSelectWhileWheel, SettingsUndoSingleStep, SettingsExpressionTypeRadix,
-    SettingsParameterValues);
+    SettingsParameterValues, IndentUndoCommand);
 
   TAtlasEditorStrings = class
   public
@@ -52,7 +52,8 @@ const
      'Markierung wächst beim Mausrad (linke Maustaste gedrückt)',
      'Strg+Z nimmt nur Textänderungen zurück (überspringt Cursorsprünge)',
      'Typ des Ausdrucks: Ganzzahlen auch hexadezimal und binär',
-     'Parameter-Hint: erlaubte Werte von Aufzählungen und Mengen zeigen'),
+     'Parameter-Hint: erlaubte Werte von Aufzählungen und Mengen zeigen',
+     'Einrückung beim Tippen rückgängig machen'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -74,7 +75,8 @@ const
      'Extend the selection with the mouse wheel (left button held)',
      'Ctrl+Z undoes text changes only (skips caret moves)',
      'Expression type: integers also in hexadecimal and binary',
-     'Parameter hint: show allowed values of enumerations and sets'));
+     'Parameter hint: show allowed values of enumerations and sets',
+     'Undo indent on typing'));
 
 { TAtlasEditorStrings }
 

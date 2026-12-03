@@ -83,6 +83,8 @@ contains
   Atlas.IDE.Editor.Selection.Steps in 'Source\Selection\Atlas.IDE.Editor.Selection.Steps.pas',
   Atlas.IDE.Editor.Typing.SlashTrigger in 'Source\Typing\Atlas.IDE.Editor.Typing.SlashTrigger.pas',
   Atlas.IDE.Editor.Typing.SmartIndent in 'Source\Typing\Atlas.IDE.Editor.Typing.SmartIndent.pas',
+  Atlas.IDE.Editor.Typing.Contract.IndentUndo in 'Source\Typing\Atlas.IDE.Editor.Typing.Contract.IndentUndo.pas',
+  Atlas.IDE.Editor.Typing.IndentUndo in 'Source\Typing\Atlas.IDE.Editor.Typing.IndentUndo.pas',
   Atlas.IDE.Editor.Typing.SmartPaste in 'Source\Typing\Atlas.IDE.Editor.Typing.SmartPaste.pas',
   Atlas.IDE.Editor.Typing.StatementCompletion in 'Source\Typing\Atlas.IDE.Editor.Typing.StatementCompletion.pas',
   Atlas.IDE.Editor.Refactoring.SafeDelete in 'Source\Refactoring\Atlas.IDE.Editor.Refactoring.SafeDelete.pas',

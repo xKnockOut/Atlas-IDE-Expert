@@ -2832,6 +2832,9 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.SmartPaste.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.SmartIndent.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.SmartIndent.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.IndentUndo.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.IndentUndo.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.IndentUndo.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.LearnedSuggestions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.LearnedUsage.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.LearnedSuggestions.Tests.pas"/>
