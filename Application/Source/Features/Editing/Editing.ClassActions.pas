@@ -66,9 +66,9 @@ type
     /// False, wenn es das Mitglied schon gibt oder ALine in keiner Klasse liegt.</summary>
     class function CreateAccessor(const AText: string; ALine: Integer; const APlan: TAccessorPlan;
       const AContext: TClassActionContext; out AAction: TCodeAction): Boolean; static;
-    /// <summary>Fehlende Methodenrümpfe an APosition (TClassCompletion.MissingBodies) mit den Einstellungen
-    /// classCompletion.* über AContext.Host (#1834).</summary>
-    class function MissingBodies(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
+    /// <summary>Fehlende Methodenrümpfe in ARange (TClassCompletion.MissingBodiesIn: über mehrere Zeilen die
+    /// berührten, #2577) mit den Einstellungen classCompletion.* über AContext.Host (#1834).</summary>
+    class function MissingBodies(const AText: string; ATree: TSyntaxTree; const ARange: TTextRange;
       const AContext: TClassActionContext; out AAction: TCodeAction): Boolean; static;
     /// <summary>Überschreibbare Methoden der Vorfahren, die die Klasse um ALine noch nicht deklariert.</summary>
     class function OverrideCandidates(const AText: string; ALine: Integer;
@@ -473,10 +473,10 @@ begin
   AAction.Edits := TSlashCommandRegistry.Reindent(AText, mEdits, AContext.Style);
 end;
 
-class function TClassActions.MissingBodies(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
+class function TClassActions.MissingBodies(const AText: string; ATree: TSyntaxTree; const ARange: TTextRange;
   const AContext: TClassActionContext; out AAction: TCodeAction): Boolean;
 begin
-  Result := TClassCompletion.MissingBodies(ATree, AText, APosition,
+  Result := TClassCompletion.MissingBodiesIn(ATree, AText, ARange,
     Editing.ClassCommands.ClassBodyOptionsOf(AContext.Host, AContext.Uri, AContext.Style), AAction);
 end;
 
