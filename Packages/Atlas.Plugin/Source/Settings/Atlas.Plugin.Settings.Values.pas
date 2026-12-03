@@ -194,6 +194,10 @@ type
     cDesignerSearchWindow = Atlas.Plugin.Settings.Values.Editor.cDesignerSearchWindow;
     cHelpSourceOnline = Atlas.Plugin.Settings.Values.General.cHelpSourceOnline;
     cHelpSourceLocal = Atlas.Plugin.Settings.Values.General.cHelpSourceLocal;
+    cDocVisibilityPublished = Atlas.Plugin.Settings.Values.General.cDocVisibilityPublished;
+    cDocVisibilityPublic = Atlas.Plugin.Settings.Values.General.cDocVisibilityPublic;
+    cDocVisibilityProtected = Atlas.Plugin.Settings.Values.General.cDocVisibilityProtected;
+    cDocVisibilityAll = Atlas.Plugin.Settings.Values.General.cDocVisibilityAll;
     cDesignerSearchPopup = Atlas.Plugin.Settings.Values.Editor.cDesignerSearchPopup;
     cDesignerScopeForm = Atlas.Plugin.Settings.Values.Editor.cDesignerScopeForm;
     cDesignerUsagesUnit = Atlas.Plugin.Settings.Values.Editor.cDesignerUsagesUnit;
@@ -1589,6 +1593,13 @@ type
     property PaletteSettingsPrefix: Boolean read FGeneral.PaletteSettingsPrefix write FGeneral.PaletteSettingsPrefix;
     property HelpEnabled: Boolean read FGeneral.HelpEnabled write FGeneral.HelpEnabled;
     property HelpSource: string read FGeneral.HelpSource write FGeneral.HelpSource;
+    property HelpDocBrowser: Boolean read FGeneral.HelpDocBrowser write FGeneral.HelpDocBrowser;
+    property HelpDocBrowserLinkWithEditor: Boolean read FGeneral.HelpDocBrowserLinkWithEditor
+      write FGeneral.HelpDocBrowserLinkWithEditor;
+    property HelpDocBrowserVisibility: string read FGeneral.HelpDocBrowserVisibility
+      write FGeneral.HelpDocBrowserVisibility;
+    property DocBrowserWindowPlaced: Boolean read FGeneral.DocBrowserWindowPlaced
+      write FGeneral.DocBrowserWindowPlaced;
     property DiagnosticsEditionCheck: Boolean read FGeneral.DiagnosticsEditionCheck
       write FGeneral.DiagnosticsEditionCheck;
     property EditionNoticeShown: Boolean read FGeneral.EditionNoticeShown write FGeneral.EditionNoticeShown;

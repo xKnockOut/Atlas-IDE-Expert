@@ -102,6 +102,22 @@
         <DCCReference Include="Source\Topics\Atlas.IDE.Help.Topics.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Help.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Topics\Atlas.IDE.Help.Topics.Pages.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Contract.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Answers.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.EditorPlace.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Providers.Protocol.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.History.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Outline.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Sheet.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.DocBox.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Frame.pas">
+            <Form>AtlasDocBrowserFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Window.pas"/>
+        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Service.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Help.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Help.Shell.Composition.pas"/>
         <BuildConfiguration Include="Base">

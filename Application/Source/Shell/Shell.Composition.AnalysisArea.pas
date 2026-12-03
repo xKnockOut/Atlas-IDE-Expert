@@ -18,7 +18,8 @@ uses
   Shell.Composition.Analysis,
   Shell.Composition.Overviews,
   Shell.Composition.Baselines,
-  Shell.Composition.AffectedTests;
+  Shell.Composition.AffectedTests,
+  Shell.Composition.DocBrowser;
 
 type
   /// <summary>Zeitlimit einer Anfrage in Millisekunden; kann sich mit den Einstellungen ändern.</summary>
@@ -48,6 +49,7 @@ type
     FAnalysis: TShellAnalysis;
     FOverviews: TShellOverviews;
     FBaselines: TShellBaselines;
+    FDocServer: TShellDocServer;
     function ReadText(const AFileName: string; out AText: string): Boolean;
     function ProjectFiles: TArray<string>;
     function Namespaces: TArray<string>;
@@ -58,7 +60,8 @@ type
   public
     /// <summary>Legt die drei Teile an und meldet sie an AServices.Dispatcher an; ACore muss bestehen.</summary>
     constructor Create(ACore: TShellCore; const AServices: TShellAnalysisAreaServices);
-    /// <summary>Gibt Analysen, Übersichten und Baselines in dieser Reihenfolge frei.</summary>
+    /// <summary>Gibt Analysen, Übersichten, Baselines und die Webseiten des Doku-Browsers in dieser Reihenfolge frei.
+    /// </summary>
     destructor Destroy; override;
     /// <summary>Optionen der Auswirkungsanalyse: Tiefe und Verweise aus den Einstellungen, vier Fünftel des
     /// Zeitlimits, Testunits aus dem Testprogramm.</summary>
@@ -76,8 +79,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Preprocessor,
   Editing.TestUnits.Protocol,
-  Shell.Composition.CoveredBy,
-  Shell.Composition.DocBrowser;
+  Shell.Composition.Platform,
+  Shell.Composition.CoveredBy;
 
 { TShellAnalysisArea }
 
@@ -90,7 +93,9 @@ begin
   FAnalysis.Attach(FServices.Dispatcher);
   TShellAffectedTestsRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   TShellCoveredByRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
-  TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
+  // Webseiten des Doku-Browsers (#2430) erst auf Anfrage; sie enden mit dieser Teilwurzel.
+  FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners);
+  TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices, FDocServer);
   FOverviews := TShellOverviews.Create(OverviewServices);
   FOverviews.Attach(FServices.Dispatcher);
   FBaselines := TShellBaselines.Create(BaselineServices);
@@ -101,6 +106,7 @@ begin
   FreeAndNil(FAnalysis);
   FreeAndNil(FOverviews);
   FreeAndNil(FBaselines);
+  FreeAndNil(FDocServer);
   inherited;
 end;
 
