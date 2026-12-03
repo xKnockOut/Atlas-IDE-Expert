@@ -55,6 +55,8 @@ const
   /// <summary>search.history (#893): Vorgabe und Höchstwert.</summary>
   cDefaultSearchHistory = 20;
   cMaxSearchHistory = 100;
+  cDefaultSearchKeptResults = 5;
+  cMaxSearchKeptResults = 20;
   /// <summary>Vorgabe für designer.showInDesigner.key (#511): Umschalt+F12 (cKeyShift + VK_F12).</summary>
   cDefaultShowInDesignerKey = cKeyShift + cKeyF12;
   /// <summary>Vorgabe für designer.usages.key (#750): Umschalt+Alt+F7 (cKeyShift + cKeyAlt + VK_F7).</summary>
@@ -366,6 +368,9 @@ type
     /// <summary>Länge des Such- und Ersetzen-Verlaufs (#893, search.history; 0 = kein Verlauf, Vorgabe 20).
     /// </summary>
     SearchHistory: Integer;
+    /// <summary>Höchstzahl festgehaltener Trefferlisten der Atlas-Suche (#2292, search.keptResults; 0 = Festhalten
+    /// aus, Vorgabe 5); die älteste fällt weg.</summary>
+    SearchKeptResults: Integer;
     /// <summary>Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“ in der Suchleiste (#893, search.multiFile).
     /// Vorgabe an.</summary>
     SearchMultiFile: Boolean;
@@ -385,6 +390,8 @@ type
     QuickOpen: Boolean;
     /// <summary>Auch die Quellen von RTL/VCL ($(BDS)\source) auflisten (#503, quickOpen.librarySources).</summary>
     QuickOpenLibrary: Boolean;
+    /// <summary>Präfix fn( sucht nach Signatur (#2610, quickOpen.signatureSearch); aus ist fn( Suchtext.</summary>
+    QuickOpenSignatures: Boolean;
     /// <summary>Navigationsverlauf über Dateien (#504, navHistory.enabled): Sprünge und Bearbeitungsstellen
     /// merken, Zurück/Vor, letzte Bearbeitungsstelle, Liste.</summary>
     NavHistory: Boolean;
@@ -1267,6 +1274,7 @@ begin
   Result.SearchReplace := True;
   Result.SearchRegex := True;
   Result.SearchHistory := cDefaultSearchHistory;
+  Result.SearchKeptResults := cDefaultSearchKeptResults;
   Result.SearchMultiFile := True;
   Result.SearchFileMasks := True;
   Result.SearchFileMasksDefault := '';
@@ -1274,6 +1282,7 @@ begin
   Result.SymbolPath := True;
   Result.QuickOpen := True;
   Result.QuickOpenLibrary := False;
+  Result.QuickOpenSignatures := True;
   Result.NavHistory := True;
   Result.MouseNavButtons := True;
   Result.Peek := True;
@@ -1300,6 +1309,7 @@ begin
   ImpactDepth := EnsureRange(ImpactDepth, cMinImpactDepth, cMaxImpactDepth);
   DataFlowMaxDepth := EnsureRange(DataFlowMaxDepth, cMinDataFlowDepth, cMaxDataFlowDepth);
   SearchHistory := EnsureRange(SearchHistory, 0, cMaxSearchHistory);
+  SearchKeptResults := EnsureRange(SearchKeptResults, 0, cMaxSearchKeptResults);
 end;
 
 procedure TAtlasPluginEditorNavigationSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -1310,6 +1320,7 @@ begin
   AIo.Flag('SearchReplace', SearchReplace);
   AIo.Flag('SearchRegex', SearchRegex);
   AIo.Number('SearchHistory', SearchHistory);
+  AIo.Number('SearchKeptResults', SearchKeptResults);
   AIo.Flag('SearchMultiFile', SearchMultiFile);
   AIo.Flag('SearchFileMasks', SearchFileMasks);
   AIo.Text('SearchFileMasksDefault', SearchFileMasksDefault);
@@ -1317,6 +1328,7 @@ begin
   AIo.Flag('SymbolPath', SymbolPath);
   AIo.Flag('QuickOpen', QuickOpen);
   AIo.Flag('QuickOpenLibrary', QuickOpenLibrary);
+  AIo.Flag('QuickOpenSignatures', QuickOpenSignatures);
   AIo.Flag('NavHistory', NavHistory);
   AIo.Flag('MouseNavButtons', MouseNavButtons);
   AIo.Flag('Peek', Peek);

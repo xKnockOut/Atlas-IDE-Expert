@@ -59,6 +59,8 @@ type
     class function Plural(ACount: Integer; AOne, AMany: TAtlasFindTextId): string; static;
     /// <summary>Zusatz „Bezeichner“ für Titel, wenn die letzte Suche nur Bezeichner findet.</summary>
     class function IdentifierMode: string; static;
+    /// <summary>Zusatz „Bezeichner“ für Titel einer Suche mit AQuery.</summary>
+    class function IdentifierModeOf(const AQuery: TAtlasSearchQuery): string; static;
     /// <summary>„n Treffer in m Dateien“ der Suche über Dateien im Format AId.</summary>
     class function FilesCounter(AId: TAtlasFindTextId): string; static;
   end;
@@ -145,8 +147,13 @@ end;
 
 class function TAtlasIdeSearchSession.IdentifierMode: string;
 begin
+  Result := IdentifierModeOf(Last);
+end;
+
+class function TAtlasIdeSearchSession.IdentifierModeOf(const AQuery: TAtlasSearchQuery): string;
+begin
   Result := '';
-  if Last.Options.Identifier then
+  if AQuery.Options.Identifier then
   begin
     Result := TAtlasFindStrings.Text(TAtlasFindTextId.SearchListIdentifier);
   end;

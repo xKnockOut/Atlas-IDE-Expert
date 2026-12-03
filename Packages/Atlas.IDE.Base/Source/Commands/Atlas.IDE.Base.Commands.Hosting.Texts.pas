@@ -22,7 +22,7 @@ type
     ShortcutTipSpoken, AccessShortcutTip, KeyMapColumnRarely, KeyMapRarely, NotificationsTipTitle,
     NotificationsTipText, QuickOpenPrompt, QuickOpenOriginProject,
     QuickOpenOriginSearchPath, QuickOpenOriginLibrary, QuickOpenLine, QuickOpenLineHint, QuickOpenBuilding,
-    QuickOpenNoEditor, ProblemsViewMenuAtlas,
+    QuickOpenNoEditor, QuickOpenPromptSignature, QuickOpenSignatureNone, ProblemsViewMenuAtlas,
     ProblemsViewMenuWindow, ProjectMenuCheck,
     // Untermenü „Code“ im Hauptmenü Atlas (Erzeugen, Methodenreihenfolge).
     MenuGroupCode,
@@ -30,7 +30,9 @@ type
     ViewMenuResults, ViewMenuOutline, ViewMenuServer,
     // Tasten der Palettenbefehle zuweisen (#2938).
     KeyMapWithoutKey, KeyMapAssign, KeyMapNotAssignable, KeyAssignTitle, KeyAssignPrompt, KeyAssignFree,
-    KeyAssignTaken, KeyAssignRemove, KeyAssignOk, KeyAssignCancel, KeyMapNoKey);
+    KeyAssignTaken, KeyAssignRemove, KeyAssignOk, KeyAssignCancel, KeyMapNoKey,
+    // Kontext der Tasten der Atlas-Suchleiste (#2292).
+    KeyMapContextSearchBar);
 
   TAtlasCommandsStrings = class
   public
@@ -107,6 +109,8 @@ const
      'Zeilennummer eingeben',
      'Dateiliste wird aufgebaut …',
      'Keine Datei im Editor',
+     'Datei suchen · @ Symbol der Datei · # Symbol im Projekt · fn( Signatur · : Zeile',
+     'Keine Routine mit dieser Signatur. Muster: fn(Typ, *, ...): Ergebnis',
      'Atlas',
      'Prüfung',
      'Mit Atlas prüfen',
@@ -124,7 +128,8 @@ const
      'Entfernen',
      'OK',
      'Abbrechen',
-     '(keine)'),
+     '(keine)',
+     'Atlas-Suchleiste'),
     ('Project settings (atlas.json)…',
      'Options…',
      'Re-enable switched-off features (%s)',
@@ -184,6 +189,8 @@ const
      'Enter a line number',
      'Building the file list …',
      'No file in the editor',
+     'Search files · @ symbol in file · # symbol in project · fn( signature · : line',
+     'No routine with this signature. Pattern: fn(type, *, ...): result',
      'Atlas',
      'Findings',
      'Check with Atlas',
@@ -201,7 +208,8 @@ const
      'Remove',
      'OK',
      'Cancel',
-     '(none)'));
+     '(none)',
+     'Atlas search bar'));
 
 { TAtlasCommandsStrings }
 
