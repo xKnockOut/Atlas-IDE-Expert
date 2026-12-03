@@ -663,6 +663,11 @@
         <DCCReference Include="Source\Features\Editing\Editing.VarBlock.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Formatting.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SmartIndent.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.PasteAsTypes.Code.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.PasteAsTypes.Json.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.PasteAsTypes.Tables.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.PasteAsTypes.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.PasteAsTypes.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.LearnedSuggestions.Protocol.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Contract.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Lifecycle.pas"/>

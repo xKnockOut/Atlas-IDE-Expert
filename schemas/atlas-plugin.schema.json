@@ -5785,6 +5785,31 @@
       "x-page": "Editor",
       "x-issue": "#697"
     },
+    "PasteAsObjectKind": {
+      "description": "Einfügen als Delphi-Typen (Strg+Umschalt+Alt+V, Kontextmenü, Befehlspalette): JSON-Objekte aus der Zwischenablage werden Records (record) oder Klassen mit Feldern und Eigenschaften (class). Tabellen (CSV, TSV, Markdown) werden immer Record und Array-Konstante.",
+      "type": "string",
+      "enum": [
+        "record",
+        "class"
+      ],
+      "default": "record",
+      "x-key": "editor.pasteAs.objectKind",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Auswahl",
+      "x-issue": "#2558"
+    },
+    "PasteAsKey": {
+      "description": "Tastenkürzel „Einfügen als Delphi-Typen“ (0 = keins; der Befehl bleibt in Kontextmenü und Befehlspalette).",
+      "type": "integer",
+      "default": 57430,
+      "x-key": "keys.pasteAs",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-control": "Tastenkürzel",
+      "x-issue": "#2558"
+    },
     "FormatCode": {
       "description": "Befehl „Formatieren“ (Strg+Umschalt+Alt+F, Menü Atlas, Kontextmenü, Befehlspalette): formatiert die ganze Datei bzw. die Zeilen der Auswahl nach den Regeln unter format in atlas.json und .editorconfig. RAD Studio 13 hat keinen eigenen Formatierer mehr; Strg+D gehört den Mehrfachmarken. Aus = Befehl und Taste fehlen.",
       "type": "boolean",

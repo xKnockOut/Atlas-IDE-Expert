@@ -75,6 +75,9 @@ const
   cTryKindFinally = 'finally';
   cTryKindExcept = 'except';
   cTryKindAsk = 'ask';
+  /// <summary>Werte von editor.pasteAs.objectKind (#2558): JSON-Objekte als Record oder Klasse.</summary>
+  cPasteAsRecord = 'record';
+  cPasteAsClass = 'class';
   /// <summary>Werte von editor.multiCursorModifier (#589): Taste für den Klick mit neuer Marke.</summary>
   cMultiCursorModifierAlt = 'alt';
   cMultiCursorModifierCtrl = 'ctrl';
@@ -204,6 +207,9 @@ type
     CompleteStatementTryKind: string;
     /// <summary>Methodenrumpf anlegen (#697, editor.completeStatement.methodBody).</summary>
     CompleteStatementMethodBody: Boolean;
+    /// <summary>JSON-Objekte beim Einfügen als Delphi-Typen: PasteAsRecord, PasteAsClass (#2558,
+    /// editor.pasteAs.objectKind).</summary>
+    PasteAsObjectKind: string;
     /// <summary>Befehl „Formatieren“ für Datei oder Auswahl (#43, editor.format).</summary>
     FormatCode: Boolean;
     /// <summary>Nächste Zeile eines erkannten Musters als Schattentext vorschlagen (#671, editor.continuePattern).
@@ -1069,6 +1075,7 @@ begin
   Result.CompleteStatementBeginEnd := cBeginEndMultiLine;
   Result.CompleteStatementTryKind := cTryKindFinally;
   Result.CompleteStatementMethodBody := True;
+  Result.PasteAsObjectKind := cPasteAsRecord;
   Result.FormatCode := True;
   Result.ContinuePattern := True;
   Result.ContinuePatternMinLines := 2;
@@ -1098,6 +1105,7 @@ begin
   ContinueCommentsBlockPrefix := NormalizedBlockPrefix(ContinueCommentsBlockPrefix);
   CompleteStatementBeginEnd := Choice(CompleteStatementBeginEnd, [cBeginEndMultiLine, cBeginEndAlways, cBeginEndNever]);
   CompleteStatementTryKind := Choice(CompleteStatementTryKind, [cTryKindFinally, cTryKindExcept, cTryKindAsk]);
+  PasteAsObjectKind := Choice(PasteAsObjectKind, [cPasteAsRecord, cPasteAsClass]);
   MultiCursorModifier := Choice(MultiCursorModifier, [cMultiCursorModifierAlt, cMultiCursorModifierCtrl]);
   MultiCursorBoxShortLines := Choice(MultiCursorBoxShortLines, [cMultiCursorBoxShortLinesEnd,
     cMultiCursorBoxShortLinesSkip]);
@@ -1135,6 +1143,7 @@ begin
   AIo.Text('CompleteStatementBeginEnd', CompleteStatementBeginEnd);
   AIo.Text('CompleteStatementTryKind', CompleteStatementTryKind);
   AIo.Flag('CompleteStatementMethodBody', CompleteStatementMethodBody);
+  AIo.Text('PasteAsObjectKind', PasteAsObjectKind);
   AIo.Flag('FormatCode', FormatCode);
   AIo.Flag('ContinuePattern', ContinuePattern);
   AIo.Number('ContinuePatternMinLines', ContinuePatternMinLines);

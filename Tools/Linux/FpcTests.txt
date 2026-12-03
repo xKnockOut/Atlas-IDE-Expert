@@ -332,6 +332,10 @@ Lsp.ResourceStringCommands.Tests
 Lsp.RoutineParameters.Tests
 Lsp.SettingsCommands.Tests
 Editing.SmartIndent.Protocol.Tests
+Editing.PasteAsTypes.Tests
+Editing.PasteAsTypes.Json.Tests
+Editing.PasteAsTypes.Tables.Tests
+Editing.PasteAsTypes.Protocol.Tests
 Editing.SmartPaste.Protocol.Tests
 Atlas.Common.Diagnostics.ServerActivity.Tests
 Atlas.Common.JsonRpc.Providers.ServerActivityObserver.Tests
@@ -781,6 +785,7 @@ Atlas.IDE.Editor.Wheel.Steps.Tests
 Atlas.IDE.Editor.TextUndo.Steps.Tests
 Atlas.IDE.Editor.Templates.Expressions.Tests
 Atlas.IDE.Editor.Typing.IndentUndo.Tests
+Atlas.IDE.Editor.Typing.PasteAs.Tests
 Atlas.IDE.Editor.Unwrap.Answer.Tests
 Atlas.IDE.Editor.Typing.SmartPaste.Tests
 Atlas.IDE.Editor.Typing.Texts.Tests
@@ -1200,3 +1205,4 @@ Atlas.IDE.Editor.Refactoring.MissingUnit.Tests
 Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.Plugin.Setup.Extensions.Tests
+Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests

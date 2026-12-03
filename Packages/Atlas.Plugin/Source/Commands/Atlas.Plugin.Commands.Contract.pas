@@ -119,7 +119,9 @@ type
     MultiCursorBoxUp, MultiCursorBoxDown, MultiCursorBoxLeft, MultiCursorBoxRight,
     MultiCursorSequence,
     // Nächstes offenes Lesezeichen einer Gruppe (#2557, Modul Lesezeichen).
-    BookmarkNextOpen);
+    BookmarkNextOpen,
+    // Einfügen als Delphi-Typen (#2558, Modul Editor).
+    PasteAs);
 
   /// <summary>Aktion der IDE, die ein Modul übernommen hat, etwa Strg+F12 „Units“ für „Units suchen“ (#777).
   /// </summary>

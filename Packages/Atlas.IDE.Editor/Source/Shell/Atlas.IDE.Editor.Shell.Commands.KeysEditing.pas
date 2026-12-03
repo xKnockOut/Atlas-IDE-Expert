@@ -164,6 +164,12 @@ begin
   TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.CompleteStatement);
 end;
 
+/// <summary>Einfügen als Delphi-Typen (#2558).</summary>
+procedure RunPasteAs;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.PasteAs);
+end;
+
 /// <summary>Umschließung entfernen (#657).</summary>
 procedure RunUnwrap;
 begin
@@ -344,6 +350,8 @@ begin
     AKeys.AddPriorityKey(TAtlasFeature.EditorCommands, ASettings.CompleteStatementKey,
       Text(TAtlasTextId.CompleteStatementCommand), RunCompleteStatement, True);
   end;
+  // Einfügen als Delphi-Typen (#2558): Befehl auf Abruf, 0 = keine Taste.
+  AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.PasteAsKey, Text(TAtlasTextId.PasteAsCommand), RunPasteAs);
 end;
 
 class procedure TAtlasEditingKeys.AddCursorAndUndo(const AKeys: IAtlasEditorKeySink;

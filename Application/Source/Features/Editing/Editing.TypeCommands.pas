@@ -18,6 +18,7 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
   Editing.Contract,
   Editing.CommandSource;
 
@@ -36,6 +37,8 @@ function TypePlace(ASource: TCommandSource; const AName: string; out AInTypeSect
   out AReason: string): Boolean;
 /// <summary>Ersetzt die Befehlszeile durch ALines; ohne type-Abschnitt kommt "type" davor.</summary>
 function TypeDeclaration(ASource: TCommandSource; AInTypeSection: Boolean; const ALines: array of string): TTextEdit;
+/// <summary>Liegt Zeile ALine in einem type-Abschnitt des interface- oder implementation-Teils?</summary>
+function InTypeSectionAt(ATree: TSyntaxTree; ALine: Integer): Boolean;
 /// <summary>Deklarationen vor "end" der Klasse, Rümpfe hinter ihre letzte Methode.</summary>
 function AddToClass(ASource: TCommandSource; const AClass: TIndexSymbol; const ADeclarations: array of string;
   const ABodies: string): TArray<TTextEdit>;
@@ -53,7 +56,6 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.UsesEdits,
@@ -156,7 +158,6 @@ begin
   Result := UpperCase(Copy(AText, 1, 1)) + Copy(AText, 2, MaxInt);
 end;
 
-/// <summary>Liegt Zeile ALine in einem type-Abschnitt des interface- oder implementation-Teils?</summary>
 function InTypeSectionAt(ATree: TSyntaxTree; ALine: Integer): Boolean;
 var
   mSection: TSyntaxNode;
