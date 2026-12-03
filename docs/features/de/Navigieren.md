@@ -102,6 +102,7 @@ Aus `atlas.json` (`tasks`):
 
 - für Referenzen (auch in Formularen), Implementierungen, Aufrufer, Aufrufe und Vererbung
 - Verwendungen getrennt in „Sicher“ und „Erschlossen · vor dem Umbenennen prüfen“ mit Grund (Interface, überschrieben, Überladung unklar, inaktiver Zweig)
+- Verwendungen mit **Art des Zugriffs** (#2994) hinter der Zeilennummer: liest, schreibt (auch `Inc`, Laufvariable), ruft auf, Adresse (`@X`, Übergabe an `var`/`out`), Typ; die Umschalter „Lesen“, „Schreiben“ und „Aufrufe“ mit Anzahl blenden Arten aus, Adressen zählen zum Schreiben, Typverweise und unklare Stellen bleiben immer sichtbar (`references.access`)
 - Filter „Nur sichere“
 
 ### Auswirkungen anzeigen

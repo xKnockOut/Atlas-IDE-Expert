@@ -24,6 +24,10 @@ type
     /// <summary>Treffersicherheit (#1119): Filter, Zähler und nicht geänderte Stellen in der Vorschau.</summary>
     [Test]
     procedure RatesEntriesAndPreviewsUnchanged;
+    /// <summary>Zugriffsart (#2994): Adresse zählt zum Schreiben, Typverweise und unklare Stellen bleiben bei
+    /// jedem Filter.</summary>
+    [Test]
+    procedure FiltersEntriesByAccess;
   end;
 
 implementation
@@ -187,6 +191,36 @@ begin
   Assert.AreEqual('interface', mEntries[1].Confidence.Reason);
   Assert.AreEqual('I.Leser;', mEntries[1].Text);
   Assert.AreEqual('', mEntries[1].Detail);
+end;
+
+procedure TAtlasResultsTests.FiltersEntriesByAccess;
+const
+  cAccesses: array[0..5] of TAtlasAccess = (TAtlasAccess.Read, TAtlasAccess.Write, TAtlasAccess.Address,
+    TAtlasAccess.Call, TAtlasAccess.TypeRef, TAtlasAccess.Unknown);
+var
+  mEntries, mShown: TArray<TAtlasResultEntry>;
+  mIndex: Integer;
+begin
+  SetLength(mEntries, Length(cAccesses));
+  for mIndex := 0 to High(cAccesses) do
+  begin
+    mEntries[mIndex] := TAtlasResultEntry.Create('a.pas', mIndex, 0);
+    mEntries[mIndex].Access := cAccesses[mIndex];
+  end;
+  Assert.IsTrue(TAtlasResults.HasAccess(mEntries));
+  Assert.IsFalse(TAtlasResults.HasAccess([TAtlasResultEntry.Create('a.pas', 0, 0)]));
+  Assert.AreEqual(1, TAtlasResults.AccessCount(mEntries, TAtlasAccessGroup.Read));
+  Assert.AreEqual(2, TAtlasResults.AccessCount(mEntries, TAtlasAccessGroup.Write));
+  Assert.AreEqual(1, TAtlasResults.AccessCount(mEntries, TAtlasAccessGroup.Call));
+  // Nur Schreiben: die beiden schreibenden Stellen plus Typverweis und unklare Stelle.
+  mShown := TAtlasResults.OfAccess(mEntries, [TAtlasAccessGroup.Write]);
+  Assert.AreEqual(4, Integer(Length(mShown)));
+  Assert.AreEqual(1, mShown[0].Line);
+  Assert.AreEqual(2, mShown[1].Line);
+  Assert.AreEqual(4, mShown[2].Line);
+  Assert.AreEqual(5, mShown[3].Line);
+  Assert.AreEqual(Integer(Length(mEntries)), Integer(Length(TAtlasResults.OfAccess(mEntries,
+    [TAtlasAccessGroup.Read, TAtlasAccessGroup.Write, TAtlasAccessGroup.Call]))));
 end;
 
 initialization

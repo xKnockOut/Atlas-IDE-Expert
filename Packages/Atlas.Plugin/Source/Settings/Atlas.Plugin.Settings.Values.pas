@@ -835,6 +835,8 @@ type
       write FEditorNavigation.PeekShowImplementation;
     property ReferencesInferred: Boolean read FEditorNavigation.ReferencesInferred
       write FEditorNavigation.ReferencesInferred;
+    property ReferencesAccess: Boolean read FEditorNavigation.ReferencesAccess
+      write FEditorNavigation.ReferencesAccess;
     property ReferencesTextMatches: Boolean read FEditorNavigation.ReferencesTextMatches
       write FEditorNavigation.ReferencesTextMatches;
     property CallHierarchyDiagram: Boolean read FEditorNavigation.CallHierarchyDiagram
