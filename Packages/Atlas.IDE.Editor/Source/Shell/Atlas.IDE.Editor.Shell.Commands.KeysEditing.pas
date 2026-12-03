@@ -8,7 +8,7 @@
 // neue Zeile (#700), Umschließung entfernen (#657), F3/Umschalt+F3 (#698),
 // Typ des Ausdrucks (#689), Sicher löschen (#716), Zeilen verschieben (#634),
 // Anweisung vervollständigen (#697), Mehrfachmarken (#589) und
-// Atlas-Änderungen (#721). Die Reihenfolge der Gruppen bestimmt Rebind.
+// Atlas-Änderungen (#721), Strg+Z nach der Einrückung beim Tippen (#3325). Die Reihenfolge der Gruppen bestimmt Rebind.
 
 interface
 
@@ -44,6 +44,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Editor.Shell.Texts,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Adapters.Workbench,
@@ -108,10 +109,18 @@ begin
   Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryNext);
 end;
 
-/// <summary>Strg+Z nur für Textänderungen (#3412); False gibt die Taste an die IDE.</summary>
+/// <summary>Strg+Z direkt nach der Einrückung beim Tippen nimmt nur sie zurück (#3325); False gibt die Taste weiter.
+/// </summary>
+function IndentUndo: Boolean;
+begin
+  Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.Typing.TryUndoIndent);
+end;
+
+/// <summary>Strg+Z nur für Textänderungen (#3412), vorher die Einrückung (#3325); False gibt die Taste an die IDE.
+/// </summary>
 function TextUndo: Boolean;
 begin
-  Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.TextUndo.TryUndo);
+  Result := IndentUndo or TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.TextUndo.TryUndo);
 end;
 
 /// <summary>Umschalt+Strg+Z entsprechend (#3412).</summary>
@@ -344,6 +353,12 @@ begin
       Text(TAtlasTextId.TextUndoCommand), TextUndo, False);
     AKeys.AddAttemptKey(TAtlasFeature.TextUndo, TAtlasKeyConflicts.cTextRedoKey,
       Text(TAtlasTextId.TextRedoCommand), TextRedo, False);
+  end
+  else
+  begin
+    // Einrückung beim Tippen (#3325): Strg+Z gehört Atlas nur direkt nach einer Einrückung, sonst der IDE.
+    AKeys.AddAttemptKey(TAtlasFeature.SmartIndent, TAtlasKeyConflicts.cTextUndoKey,
+      TAtlasEditorStrings.Text(TAtlasEditorTextId.IndentUndoCommand), IndentUndo, False);
   end;
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.UndoKey, Text(TAtlasTextId.UndoMenu),
     TAtlasUndoCommands.UndoLast);
