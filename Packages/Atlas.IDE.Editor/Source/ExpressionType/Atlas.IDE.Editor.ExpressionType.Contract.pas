@@ -42,16 +42,24 @@ type
     Overload: string;
     HasValue: Boolean;
     Value: Int64;
+    /// <summary>Wert eines Gleitkomma-, Text- oder Mengenausdrucks (#2561), wie der Server ihn schreibt; '' ohne.
+    /// </summary>
+    ValueText: string;
     /// <summary>noExpression, unknownName, operator, noResult, unknown; '' ohne Fehler.</summary>
     Error: string;
     ErrorDetail: string;
     function HasLocation: Boolean;
     /// <summary>Typ oder Fehler vorhanden: verwertbare Antwort.</summary>
     function Usable: Boolean;
+    /// <summary>Ganzzahl oder Wert als Text vorhanden (#2561).</summary>
+    function HasAnyValue: Boolean;
   end;
 
   {$SCOPEDENUMS ON}
-  TAtlasExpressionTypeRowKind = (Expression, TypeName, Value, Conversion, Overload, Error, Hint);
+  TAtlasExpressionTypeRowKind = (Expression, TypeName, Value, Conversion, Overload, Error, Hint, Action);
+  /// <summary>Was ein Klick auf eine Zeile tut (#2561): nichts, Payload kopieren, die Markierung durch Payload
+  /// ersetzen bzw. Payload als Kommentar hinter den Ausdruck setzen.</summary>
+  TAtlasExpressionTypeAction = (None, Copy, Insert, Comment);
   {$SCOPEDENUMS OFF}
 
   TAtlasExpressionTypeRow = record
@@ -59,6 +67,13 @@ type
     Text: string;
     /// <summary>Anklickbar (Sprung zur Deklaration des Typs).</summary>
     Link: Boolean;
+    /// <summary>Steht in der Zeile davor, abgesetzt mit „ · “ (Schreibweisen des Werts, Aktionen; #2561).</summary>
+    Join: Boolean;
+    Action: TAtlasExpressionTypeAction;
+    /// <summary>Text, den Action kopiert bzw. einsetzt.</summary>
+    Payload: string;
+    /// <summary>Anklickbar: Sprung oder Aktion.</summary>
+    function Clickable: Boolean;
   end;
 
   /// <summary>Texte des Tooltips; die UI füllt sie aus Atlas.Plugin.Localization.Strings. Format-Texte mit %s.
@@ -85,6 +100,10 @@ type
     Unknown: string;
     /// <summary>„%s erneut: umschließender Ausdruck“ (Tastenkürzel); '' = keine Zeile.</summary>
     Expand: string;
+    /// <summary>„Wert einsetzen“ (#2561); '' = keine Aktionszeile.</summary>
+    InsertValue: string;
+    /// <summary>„Als Kommentar anhängen“ (#2561); '' = keine solche Aktion.</summary>
+    AppendComment: string;
   end;
 
   /// <summary>Was der Tooltip gerade zeigt; für die Entscheidung über das Erweitern.</summary>
@@ -113,9 +132,10 @@ type
       AConstValue: Boolean): string;
     /// <summary>Antwort lesen; False bei leerer oder fremder Antwort (dann ist AInfo.Usable False).</summary>
     function Read(const AAnswer: TJSONValue; out AInfo: TAtlasExpressionTypeInfo): Boolean;
-    /// <summary>Zeilen des Tooltips in der Reihenfolge der Anzeige.</summary>
-    function Rows(const AInfo: TAtlasExpressionTypeInfo;
-      const ATexts: TAtlasExpressionTypeTexts): TArray<TAtlasExpressionTypeRow>;
+    /// <summary>Zeilen des Tooltips in der Reihenfolge der Anzeige; ARadix zeigt Ganzzahlen zusätzlich
+    /// hexadezimal und binär (#2561, hints.expressionType.radix).</summary>
+    function Rows(const AInfo: TAtlasExpressionTypeInfo; const ATexts: TAtlasExpressionTypeTexts;
+      ARadix: Boolean): TArray<TAtlasExpressionTypeRow>;
     /// <summary>Bereich und expand für das nächste Drücken.</summary>
     procedure NextRequest(const AShown: TAtlasExpressionTypeShown; const AFileName, AText: string;
       const ASelection: TLspRange; out ARange: TLspRange; out AExpand: Boolean);
@@ -151,6 +171,18 @@ end;
 function TAtlasExpressionTypeInfo.Usable: Boolean;
 begin
   Result := (TypeName <> '') or (Error <> '');
+end;
+
+function TAtlasExpressionTypeInfo.HasAnyValue: Boolean;
+begin
+  Result := HasValue or (ValueText <> '');
+end;
+
+{ TAtlasExpressionTypeRow }
+
+function TAtlasExpressionTypeRow.Clickable: Boolean;
+begin
+  Result := Link or (Action <> TAtlasExpressionTypeAction.None);
 end;
 
 end.

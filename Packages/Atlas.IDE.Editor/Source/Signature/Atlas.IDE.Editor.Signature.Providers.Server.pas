@@ -17,6 +17,7 @@
 // ProviderTitle, die nach 3 Fehlern in 5 Minuten nur den Parameter-Hint
 // vom Server abschaltet. Server weg bzw. dessen Zeitlimit zählt nicht.
 // Platzhalter (#451): "format" der Antwort kommt nach TAtlasSignatureHelp.Format.
+// Erlaubte Werte (#2584): data.values je Signatur kommt nach TAtlasSignature.Values, gültig für activeParameter.
 
 interface
 
@@ -313,7 +314,39 @@ begin
   end;
 end;
 
-function SignatureFromLsp(AItem: TJSONObject): TAtlasSignature;
+/// <summary>data.values einer Signatur (#2584) für den aktiven Parameter AParameter der Antwort.</summary>
+function ValuesFromLsp(AData: TJSONValue; AParameter: Integer): TAtlasSignatureValues;
+var
+  mObject: TJSONObject;
+  mList: TJSONValue;
+  mItem: TJSONValue;
+begin
+  Result := Default(TAtlasSignatureValues);
+  Result.Parameter := AParameter;
+  if not (AData is TJSONObject) or not (TJSONObject(AData).GetValue('values') is TJSONObject) then
+  begin
+    Exit;
+  end;
+  mObject := TJSONObject(TJSONObject(AData).GetValue('values'));
+  mList := mObject.GetValue('values');
+  if mList is TJSONArray then
+  begin
+    for mItem in TJSONArray(mList) do
+    begin
+      if mItem is TJSONString then
+      begin
+        Result.Values := Result.Values + [mItem.Value];
+      end;
+    end;
+  end;
+  Result.More := mObject.GetValue<Integer>('more', 0);
+  Result.IsSet := mObject.GetValue<Boolean>('set', False);
+  Result.Scoped := mObject.GetValue<Boolean>('scoped', False);
+  Result.TypeName := mObject.GetValue<string>('type', '');
+  Result.DefaultValue := mObject.GetValue<string>('defaultValue', '');
+end;
+
+function SignatureFromLsp(AItem: TJSONObject; AActiveParameter: Integer): TAtlasSignature;
 var
   mData: TJSONValue;
 begin
@@ -329,6 +362,7 @@ begin
     Result.MismatchArgument := TJSONObject(mData).GetValue<Integer>('mismatch', 0);
   end;
   Result.Parameters := ParametersFromLsp(AItem.GetValue('parameters'), Result.Label_);
+  Result.Values := ValuesFromLsp(mData, AActiveParameter);
 end;
 
 function TAtlasServerSignatureProvider.SyncedSession(const AFileName, AText: string;
@@ -487,7 +521,7 @@ begin
     begin
       if mItem is TJSONObject then
       begin
-        Result.Signatures := Result.Signatures + [SignatureFromLsp(TJSONObject(mItem))];
+        Result.Signatures := Result.Signatures + [SignatureFromLsp(TJSONObject(mItem), Result.ActiveParameter)];
       end;
     end;
   end;

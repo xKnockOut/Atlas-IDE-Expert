@@ -268,6 +268,8 @@ type
     property AutoUses: Boolean read FCompletion.AutoUses write FCompletion.AutoUses;
     property ParameterHints: Boolean read FCompletion.ParameterHints write FCompletion.ParameterHints;
     property FormatPlaceholders: Boolean read FCompletion.FormatPlaceholders write FCompletion.FormatPlaceholders;
+    /// <summary>Erlaubte Werte im Parameter-Hint (#2584).</summary>
+    property ParameterValues: Boolean read FCompletion.ParameterValues write FCompletion.ParameterValues;
     property FormatSpecifiers: Boolean read FCompletion.FormatSpecifiers write FCompletion.FormatSpecifiers;
     property OpenDelayMs: Integer read FCompletion.OpenDelayMs write FCompletion.OpenDelayMs;
     property PaletteKey: Integer read FEditingKeys.PaletteKey write FEditingKeys.PaletteKey;
@@ -1286,6 +1288,9 @@ type
       write FEditorInsight.ExpressionTypeConversions;
     property ExpressionTypeConstValue: Boolean read FEditorInsight.ExpressionTypeConstValue
       write FEditorInsight.ExpressionTypeConstValue;
+    /// <summary>Ganzzahlige Werte auch hexadezimal und binär (#2561).</summary>
+    property ExpressionTypeRadix: Boolean read FEditorInsight.ExpressionTypeRadix
+      write FEditorInsight.ExpressionTypeRadix;
     property ExpressionTypeKey: Integer read FEditingKeys.ExpressionTypeKey write FEditingKeys.ExpressionTypeKey;
     property MethodPlacement: string read FEditorTyping.MethodPlacement write FEditorTyping.MethodPlacement;
     property RegionFolds: string read FEditorTyping.RegionFolds write FEditorTyping.RegionFolds;

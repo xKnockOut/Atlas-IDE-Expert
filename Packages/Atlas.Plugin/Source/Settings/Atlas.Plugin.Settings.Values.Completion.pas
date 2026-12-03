@@ -64,6 +64,9 @@ type
     ParameterHints: Boolean;
     /// <summary>Platzhalter von Format im Parameter-Hint zuordnen und im Editor einfärben (#451).</summary>
     FormatPlaceholders: Boolean;
+    /// <summary>Erlaubte Werte des aktiven Parameters im Parameter-Hint (#2584, completion.parameterValues).
+    /// </summary>
+    ParameterValues: Boolean;
     /// <summary>Nach "%" im Formatstring Platzhalter vorschlagen (completion.formatSpecifiers, #2579).</summary>
     FormatSpecifiers: Boolean;
     /// <summary>Millisekunden zwischen automatischem Auslösen (".") und dem Öffnen der Liste (ARG-046).</summary>
@@ -132,6 +135,7 @@ begin
   Result.AutoUses := True;
   Result.ParameterHints := True;
   Result.FormatPlaceholders := True;
+  Result.ParameterValues := True;
   Result.FormatSpecifiers := True;
   Result.OpenDelayMs := cDefaultCompletionOpenDelay;
   Result.FilterChips := True;
@@ -181,6 +185,7 @@ begin
   AIo.Flag('AutoUses', AutoUses);
   AIo.Flag('ParameterHints', ParameterHints);
   AIo.Flag('FormatPlaceholders', FormatPlaceholders);
+  AIo.Flag('ParameterValues', ParameterValues);
   AIo.Flag('FormatSpecifiers', FormatSpecifiers);
   AIo.Number('OpenDelayMs', OpenDelayMs);
   AIo.Flag('FilterChips', FilterChips);

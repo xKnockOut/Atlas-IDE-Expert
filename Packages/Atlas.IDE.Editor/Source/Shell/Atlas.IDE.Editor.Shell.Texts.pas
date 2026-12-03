@@ -15,7 +15,8 @@ type
     ProblemNoneInFile, FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer, SettingsShiftWheelHScroll,
     SettingsSelectWhileWheel, SettingsUndoSingleStep, IndentUndoCommand, SettingsMultiCursorBox,
     SettingsMultiCursorBoxShortLines, SettingsBoxShortLinesEnd, SettingsBoxShortLinesSkip,
-    SettingsTemplateScripts, SettingsTemplateBuiltins, TemplateInsertCommand);
+    SettingsTemplateScripts, SettingsTemplateBuiltins, TemplateInsertCommand, SettingsExpressionTypeRadix,
+    SettingsParameterValues);
 
   TAtlasEditorStrings = class
   public
@@ -59,7 +60,9 @@ const
      'keine Marke',
      'Code-Vorlagen mit Atlas-Platzhaltern (Skript-Engine „atlas“)',
      'Mitgelieferte Atlas-Vorlagen atodo, atest und afield',
-     'Atlas-Vorlage einfügen …'),
+     'Atlas-Vorlage einfügen …',
+     'Typ des Ausdrucks: Ganzzahlen auch hexadezimal und binär',
+     'Parameter-Hint: erlaubte Werte von Aufzählungen und Mengen zeigen'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -87,7 +90,9 @@ const
      'No cursor',
      'Code templates with Atlas placeholders (“atlas” script engine)',
      'Bundled Atlas templates atodo, atest and afield',
-     'Insert Atlas template …'));
+     'Insert Atlas template …',
+     'Expression type: integers also in hexadecimal and binary',
+     'Parameter hint: show allowed values of enumerations and sets'));
 
 { TAtlasEditorStrings }
 

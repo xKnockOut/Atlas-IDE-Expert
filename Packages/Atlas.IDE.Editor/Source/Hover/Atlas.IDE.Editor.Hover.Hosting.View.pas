@@ -22,8 +22,10 @@ type
   {$SCOPEDENUMS ON}
   TAtlasHoverAction = (Navigate, Usages, Copy, Help);
   /// <summary>Schalter der published-Mitglieder (#110): geerbte zeigen, nur mit Vorgabe, Abschnitte zu- bzw.
-  /// aufklappen, alle Zeilen zeigen.</summary>
-  TAtlasHoverPublishedToggle = (ShowInherited, OnlyDefaults, Properties, Events, MoreProperties, MoreEvents);
+  /// aufklappen, alle Zeilen zeigen. Mitgliedertabelle (#3076): zwischen published-Ansicht und allen Mitgliedern
+  /// wechseln, Methoden aufklappen, alle Felder und Properties zeigen.</summary>
+  TAtlasHoverPublishedToggle = (ShowInherited, OnlyDefaults, Properties, Events, MoreProperties, MoreEvents,
+    TypeMembers, TypeMethods, MoreTypeMembers);
   {$SCOPEDENUMS OFF}
 
   /// <summary>Index der Klickfläche ProblemAction (#621): Problem in View.Problems, Aktion und Stelle AItem in
@@ -82,9 +84,16 @@ type
     EventsCollapsed: Boolean;
     AllProperties: Boolean;
     AllEvents: Boolean;
+    /// <summary>Mitgliedertabelle (#3076): bei Komponenten statt der published-Ansicht, Methoden aufgeklappt, alle
+    /// Felder und Properties.</summary>
+    AllMembersView: Boolean;
+    TypeMethodsOpen: Boolean;
+    AllTypeMembers: Boolean;
     class function Create(const AData: TAtlasHoverData): TAtlasHoverView; static;
     /// <summary>Schaltet den Schalter AToggle der published-Mitglieder um (#110).</summary>
     procedure Toggle(AToggle: TAtlasHoverPublishedToggle);
+    /// <summary>Zeigt der Tooltip die Mitgliedertabelle (#3076) statt der published-Ansicht?</summary>
+    function TypeMembersShown: Boolean;
     /// <summary>Ist Beschreibung und Beispiel unter Problem AProblem aufgeklappt (#145)?</summary>
     function ExampleShown(AProblem: Integer): Boolean;
     /// <summary>Lässt sich unter Problem AProblem erwartet und erhalten vergleichen (#1779)?</summary>
@@ -147,7 +156,15 @@ begin
     TAtlasHoverPublishedToggle.Events: EventsCollapsed := not EventsCollapsed;
     TAtlasHoverPublishedToggle.MoreProperties: AllProperties := not AllProperties;
     TAtlasHoverPublishedToggle.MoreEvents: AllEvents := not AllEvents;
+    TAtlasHoverPublishedToggle.TypeMembers: AllMembersView := not AllMembersView;
+    TAtlasHoverPublishedToggle.TypeMethods: TypeMethodsOpen := not TypeMethodsOpen;
+    TAtlasHoverPublishedToggle.MoreTypeMembers: AllTypeMembers := not AllTypeMembers;
   end;
+end;
+
+function TAtlasHoverView.TypeMembersShown: Boolean;
+begin
+  Result := Data.Facts.TypeMembers.Found and ((Length(Data.Members) = 0) or AllMembersView);
 end;
 
 function TAtlasHoverView.ExampleShown(AProblem: Integer): Boolean;

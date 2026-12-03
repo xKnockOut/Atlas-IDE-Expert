@@ -72,7 +72,7 @@ Code completion in its own popup:
 ### Parameter hint
 
 - With all overloads, the active parameter and overload choice by argument types
-- For enumeration, set and Boolean parameters the allowed values in declaration order with the default value, qualified under `{$SCOPEDENUMS ON}` (#2584; the server delivers them in `data.values`, the display in the hint follows)
+- For enumeration, set and Boolean parameters the allowed values in declaration order with the default value, qualified under `{$SCOPEDENUMS ON}` in one line below the signature; what does not fit shows as “+n”, the default value is highlighted, a click inserts the value (`[Value]` for sets), switchable with `completion.parameterValues` (#2584)
 - For `Format` and other format routines (#451, `completion.formatPlaceholders`):
   - names the placeholder of the argument at the cursor ("placeholder 2 of 2 expects integer")
   - warns about surplus arguments, invalid placeholders and literals of the wrong type
@@ -100,7 +100,7 @@ Code completion in its own popup:
 | Highlight text matching the selection | #709 |
 | Highlight exit points of a routine, with F3 between them | #698 |
 | Underline reassigned variables with a hover count and an optional "declare as constant" fix | #712 |
-| Show the type of the selected expression with conversions, chosen overload and constant value, expanding on repeat | #689, Ctrl+Shift+T |
+| Show the type of the selected expression with conversions, chosen overload and constant value (integers also in hexadecimal and binary, plus floating point, text and sets; insert the value or append it as a comment, `hints.expressionType.radix`), expanding on repeat | #689, #2561, Ctrl+Shift+T |
 | Toggle block comment | #703, Shift+Alt+A |
 | New line above or below | #700, Shift+Enter, Ctrl+Alt+Enter |
 | Surround the selection while typing | #672 |

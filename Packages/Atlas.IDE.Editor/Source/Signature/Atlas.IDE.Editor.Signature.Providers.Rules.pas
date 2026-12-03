@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Editor.Signature.Providers.Rules;
 
 // Entscheidungen des Parameter-Hints für Editor und Hint (IAtlasSignatureRules, #3093): reicht an die Logik ohne
-// Fenster weiter (TAtlasCallScanner, TAtlasSignatureEditorPlan, TAtlasSignatureFormats, TAtlasSignatureController).
+// Fenster weiter (TAtlasCallScanner, TAtlasSignatureEditorPlan, TAtlasSignatureFormats, TAtlasSignatureController,
+// TAtlasSignatureValueLine).
 // Die Komposition des Moduls legt sie an und gibt sie dem Editor; das Fenster kennt nur den Vertrag.
 
 interface
@@ -29,6 +30,8 @@ type
     function FormatMarks(const AFormat: TAtlasSignatureFormat): TArray<TAtlasFormatMark>;
     function CountFits(const ASignature: TAtlasSignature; AParameter: Integer): Boolean;
     function TooManyArguments(const AHelp: TAtlasSignatureHelp; AParameter: Integer): Boolean;
+    function ValueChips(const AValues: TAtlasSignatureValues; AParameter, AAvailable, ASeparatorWidth: Integer;
+      const AWidth: TAtlasSignatureTextWidth): TArray<TAtlasSignatureValueChip>;
     function NewController(const AView: IAtlasSignatureView): IAtlasSignatureController;
   end;
 
@@ -38,7 +41,8 @@ uses
   Atlas.IDE.Editor.Signature.CallScanner,
   Atlas.IDE.Editor.Signature.Controller,
   Atlas.IDE.Editor.Signature.EditorPlan,
-  Atlas.IDE.Editor.Signature.Format;
+  Atlas.IDE.Editor.Signature.Format,
+  Atlas.IDE.Editor.Signature.ValueLine;
 
 { TAtlasSignatureRules }
 
@@ -115,6 +119,12 @@ end;
 function TAtlasSignatureRules.TooManyArguments(const AHelp: TAtlasSignatureHelp; AParameter: Integer): Boolean;
 begin
   Result := TAtlasSignatureController.TooManyArguments(AHelp, AParameter);
+end;
+
+function TAtlasSignatureRules.ValueChips(const AValues: TAtlasSignatureValues; AParameter, AAvailable,
+  ASeparatorWidth: Integer; const AWidth: TAtlasSignatureTextWidth): TArray<TAtlasSignatureValueChip>;
+begin
+  Result := TAtlasSignatureValueLine.Chips(AValues, AParameter, AAvailable, ASeparatorWidth, AWidth);
 end;
 
 function TAtlasSignatureRules.NewController(const AView: IAtlasSignatureView): IAtlasSignatureController;

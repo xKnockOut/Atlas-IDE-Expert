@@ -36,6 +36,9 @@
 // Tabellenzeilen (hover.membersMaxLines) bzw. als Input.Members.Limit (Platz auf dem Bildschirm), zeigt der
 // Tooltip nur Members.View mit einem Daumen am rechten Rand (TAtlasHoverScroll, Atlas.IDE.Editor.Hover.Hosting.Items,
 // #1841).
+// Typargumente (#2566) stehen klein unter der Deklaration, verdrahtete Handler (#2592) und „Kann auslösen“
+// (#2598) unter der Beschreibung (Atlas.IDE.Editor.Hover.Hosting.Layout.Facts), danach bei Records, Klassen und
+// Interfaces die Mitgliedertabelle (#3076, Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers).
 
 interface
 
@@ -97,7 +100,7 @@ uses
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Problems.Colors,
   Atlas.IDE.Editor.Hover.Hosting.Layout.Painter,
-  Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree;
+  Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers;
 
 const
   cBandChain = 0;
@@ -146,7 +149,7 @@ const
 
 type
   /// <summary>Abschnitte des Tooltips der Reihe nach.</summary>
-  TBuilder = class(TAtlasHoverDebugPainter)
+  TBuilder = class(TAtlasHoverTypeMembersPainter)
   private
     FLayout: TAtlasHoverLayout;
     procedure Chip(const AText: string; ACurrent: Boolean; AIndex: Integer);
@@ -196,8 +199,6 @@ type
     function LinkPart(ALink, AFrom, ATill: Integer): Integer;
     procedure Declaration;
     function HasDescription(const AReassigned: string): Boolean;
-    /// <summary>Fließtext AText wortweise, damit er wie ein Block umbricht.</summary>
-    procedure FlowWords(const AText: string; AColor: TAtlasColor);
     /// <summary>Zeile „Neu zugewiesen“ (#712) mit den Zeilen als Verweisen (#3331).</summary>
     procedure ReassignedLinks;
     procedure Description;
@@ -728,7 +729,7 @@ begin
   begin
     mCaption := FInput.Texts.CopySelection;
   end
-  else if Length(FData.Members) > 0 then
+  else if (Length(FData.Members) > 0) or FInput.View.TypeMembersShown then
   begin
     mCaption := FInput.Texts.PublishedCopyList;
   end
@@ -1134,21 +1135,6 @@ begin
   end;
 end;
 
-procedure TBuilder.FlowWords(const AText: string; AColor: TAtlasColor);
-var
-  mStart, mIndex: Integer;
-begin
-  mStart := 1;
-  for mIndex := 1 to Length(AText) do
-  begin
-    if (AText[mIndex] = ' ') or (mIndex = Length(AText)) then
-    begin
-      Flow(Copy(AText, mStart, mIndex - mStart + 1), AColor, False);
-      mStart := mIndex + 1;
-    end;
-  end;
-end;
-
 procedure TBuilder.ReassignedLinks;
 var
   mBefore, mAfter: string;
@@ -1250,8 +1236,12 @@ begin
   end;
   Header;
   Declaration;
+  Bindings;
   Description;
+  EventBindings;
+  Raises;
   PublishedMembers;
+  TypeMembers;
   // Vererbung bzw. Zieltyp und Aktionsleiste auf eigener Randfläche.
   if Length(FData.Ancestors) > 0 then
   begin
