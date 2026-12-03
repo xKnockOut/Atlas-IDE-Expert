@@ -265,6 +265,7 @@ type
     property AutoUses: Boolean read FCompletion.AutoUses write FCompletion.AutoUses;
     property ParameterHints: Boolean read FCompletion.ParameterHints write FCompletion.ParameterHints;
     property FormatPlaceholders: Boolean read FCompletion.FormatPlaceholders write FCompletion.FormatPlaceholders;
+    property FormatSpecifiers: Boolean read FCompletion.FormatSpecifiers write FCompletion.FormatSpecifiers;
     property OpenDelayMs: Integer read FCompletion.OpenDelayMs write FCompletion.OpenDelayMs;
     property PaletteKey: Integer read FEditingKeys.PaletteKey write FEditingKeys.PaletteKey;
     property CheckKey: Integer read FEditingKeys.CheckKey write FEditingKeys.CheckKey;

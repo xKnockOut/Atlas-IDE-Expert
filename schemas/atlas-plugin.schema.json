@@ -4163,6 +4163,19 @@
       "x-parent": "completion.parameterHints",
       "x-issue": "#451"
     },
+    "FormatSpecifiers": {
+      "description": "Nach \"%\" im Formatstring von Format und anderen Formatroutinen öffnet sich die Vervollständigung mit Platzhaltern passend zum Typ des zugehörigen Arguments (%d und %x bei Ganzzahlen, %.2f und %n bei Gleitkomma, %s bei Text), mit einer Beispielausgabe nach den Formateinstellungen des Systems. Steht das Argument noch nicht da, kommen alle Platzhalter, häufige im Dokument zuerst. Eigene Formatroutinen wie bei completion.formatPlaceholders.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "completion.formatSpecifiers",
+      "x-area": "completion",
+      "x-feature": "Completion",
+      "x-page": "Vervollständigung",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Platzhalter nach % im Formatstring vorschlagen",
+      "x-captionEn": "Suggest placeholders after % in format strings",
+      "x-issue": "#2579"
+    },
     "OpenDelayMs": {
       "type": "integer",
       "default": 150,
