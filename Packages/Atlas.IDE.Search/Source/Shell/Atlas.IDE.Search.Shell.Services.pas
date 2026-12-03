@@ -36,8 +36,6 @@ uses
   Atlas.IDE.Search.Find.FormPlaces,
   Atlas.IDE.Search.Find.KeptLists,
   Atlas.IDE.Base.Foundation.MultiCarets,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Search.UnitSearch.Contract,
   Atlas.IDE.Search.UnitSearch.Logic;
 
