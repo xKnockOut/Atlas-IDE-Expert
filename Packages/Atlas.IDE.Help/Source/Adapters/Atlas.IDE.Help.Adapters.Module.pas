@@ -6,6 +6,8 @@
 //   Optionsseite (TAtlasIdeHelp).
 // - IAtlasKeySource: F1 im Editor mit Rückfall. Steht die Einfügemarke auf einem Atlas-Befund, öffnet F1 dessen
 //   Regelseite; sonst geht die Taste an die Hilfe der IDE.
+// - Befehle (Palette), Menüeinträge, Einstellungen, Thema und gespeicherte Dateien für das Fenster „Atlas-Doku“
+//   (#2430); was sie tun, reicht die Shell als TAtlasHelpModuleParts herein.
 // Ziele, Seiten und die Regel an der Einfügemarke reicht die Shell (Atlas.IDE.Help.Shell.Composition) als
 // Methodenreferenzen im Konstruktor; die Modulklasse kennt keine Unit des Features.
 
@@ -20,7 +22,17 @@ type
   /// <summary>Hilfe zu einem Element: Seite vorhanden bzw. Seite geöffnet.</summary>
   TAtlasHelpTopicFunc = TFunc<TAtlasHelpTopic, Boolean>;
 
-  TAtlasHelpModule = class(TInterfacedObject, IAtlasModule, IAtlasHelpProvider, IAtlasKeySource)
+  /// <summary>Beiträge des Fensters „Atlas-Doku“ (#2430), die die Shell füllt; jedes Feld darf fehlen.</summary>
+  TAtlasHelpModuleParts = record
+    Commands: TFunc<TArray<TAtlasModuleCommand>>;
+    MenuEntries: TFunc<TArray<TAtlasMenuEntry>>;
+    ApplySettings: TProc;
+    ThemeChanged: TProc;
+    FileSaved: TProc<string>;
+  end;
+
+  TAtlasHelpModule = class(TInterfacedObject, IAtlasModule, IAtlasHelpProvider, IAtlasKeySource,
+    IAtlasCommandSource, IAtlasMenuSource, IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasFollowsSaves)
   public const
     cModuleId = 'atlas.help';
     cSwitch = 'help';
@@ -31,11 +43,12 @@ type
     FShowHelp: TAtlasHelpTopicFunc;
     FFindingHelp: TFunc<Boolean>;
     FKeyCaption: string;
+    FParts: TAtlasHelpModuleParts;
   public
     /// <summary>AHasHelp/AShowHelp: Seite zu einem Element; AFindingHelp: F1 am Befund (False = Taste an die IDE);
-    /// AKeyCaption: Name der Taste in der Tastenübersicht.</summary>
+    /// AKeyCaption: Name der Taste in der Tastenübersicht; AParts: Beiträge des Fensters „Atlas-Doku“.</summary>
     constructor Create(const AHasHelp, AShowHelp: TAtlasHelpTopicFunc; const AFindingHelp: TFunc<Boolean>;
-      const AKeyCaption: string);
+      const AKeyCaption: string; const AParts: TAtlasHelpModuleParts);
     function Info: TAtlasModuleInfo;
     procedure Start;
     procedure Stop;
@@ -43,6 +56,13 @@ type
     function HasHelp(const ATopic: TAtlasHelpTopic): Boolean;
     function ShowHelp(const ATopic: TAtlasHelpTopic): Boolean;
     function Keys: TArray<TAtlasModuleKey>;
+    function Commands: TArray<TAtlasModuleCommand>;
+    function MenuEntries: TArray<TAtlasMenuEntry>;
+    procedure ApplySettings;
+    procedure ThemeChanged;
+    procedure FileSaved(const AFileName: string);
+    /// <summary>Teile freigeben (beim Abmelden, Regel 3): danach erreicht kein Aufruf mehr die Shell.</summary>
+    procedure ReleaseParts;
   end;
 
 implementation
@@ -56,9 +76,10 @@ uses
 { TAtlasHelpModule }
 
 constructor TAtlasHelpModule.Create(const AHasHelp, AShowHelp: TAtlasHelpTopicFunc;
-  const AFindingHelp: TFunc<Boolean>; const AKeyCaption: string);
+  const AFindingHelp: TFunc<Boolean>; const AKeyCaption: string; const AParts: TAtlasHelpModuleParts);
 begin
   inherited Create;
+  FParts := AParts;
   FHasHelp := AHasHelp;
   FShowHelp := AShowHelp;
   FFindingHelp := AFindingHelp;
@@ -109,6 +130,53 @@ begin
   mKey.Priority := TAtlasKeyPriority.Take;
   mKey.Attempt := FFindingHelp;
   Result := [mKey];
+end;
+
+function TAtlasHelpModule.Commands: TArray<TAtlasModuleCommand>;
+begin
+  Result := nil;
+  if Assigned(FParts.Commands) then
+  begin
+    Result := FParts.Commands();
+  end;
+end;
+
+function TAtlasHelpModule.MenuEntries: TArray<TAtlasMenuEntry>;
+begin
+  Result := nil;
+  if Assigned(FParts.MenuEntries) then
+  begin
+    Result := FParts.MenuEntries();
+  end;
+end;
+
+procedure TAtlasHelpModule.ApplySettings;
+begin
+  if Assigned(FParts.ApplySettings) then
+  begin
+    FParts.ApplySettings();
+  end;
+end;
+
+procedure TAtlasHelpModule.ThemeChanged;
+begin
+  if Assigned(FParts.ThemeChanged) then
+  begin
+    FParts.ThemeChanged();
+  end;
+end;
+
+procedure TAtlasHelpModule.FileSaved(const AFileName: string);
+begin
+  if FActive and Assigned(FParts.FileSaved) then
+  begin
+    FParts.FileSaved(AFileName);
+  end;
+end;
+
+procedure TAtlasHelpModule.ReleaseParts;
+begin
+  FParts := Default(TAtlasHelpModuleParts);
 end;
 
 end.

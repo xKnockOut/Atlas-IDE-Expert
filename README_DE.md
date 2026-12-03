@@ -81,6 +81,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Architekturübersicht:** Teilsysteme, zentrale Units, Zyklen, Vergleich mit einem gespeicherten Stand
 - **Code-Abfragen** wie `classes where inherits TForm and methods > 40`
 - **Hotspots, Aufrufdiagramm, Unit-Beziehungen** und der Weg zwischen zwei Symbolen
+- **Fenster „Atlas-Doku“** (`help.docBrowser`): die XMLDoc des Projekts als Baum Unit › Typ › Mitglied mit Abdeckung, Suche über Namen und Doku-Text, Verweise, Zurück/Vor, „Zur Quelle“, „Doku anlegen“ für Undokumentiertes, „Im Browser öffnen“ und „Mit Editor verknüpfen“ (`help.docBrowser.linkWithEditor`, `help.docBrowser.visibility`)
 
 ### [Navigieren](docs/features/de/Navigieren.md)
 - **Gehe zu** Definition, Implementierung und Gegenstück; Navigationsverlauf (auch mit den Maustasten Zurück/Vor)
