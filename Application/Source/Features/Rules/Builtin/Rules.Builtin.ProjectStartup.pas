@@ -180,6 +180,8 @@ type
     function StatementRange(AIndex: Integer): TTextRange;
     function MoveFix(const ATitle: string; AFrom, ABefore: Integer): TArray<TRuleFix>;
     procedure Scan;
+    /// <summary>TStyleManager.TrySetStyle bzw. SetStyle ab AIndex (nicht qualifiziert)?</summary>
+    function IsStyleCall(AIndex: Integer): Boolean;
     procedure CheckAt(AIndex: Integer);
     procedure CheckDataModules;
   end;
@@ -256,6 +258,13 @@ begin
   end;
 end;
 
+function TStartupOrderCheck.IsStyleCall(AIndex: Integer): Boolean;
+begin
+  Result := IsWordAt(AIndex, 'TStyleManager') and (AIndex + 2 <= High(Code)) and Code[AIndex + 1].IsSymbol('.') and
+    (IsWordAt(AIndex + 2, 'TrySetStyle') or IsWordAt(AIndex + 2, 'SetStyle')) and
+    ((AIndex = 0) or not Code[AIndex - 1].IsSymbol('.'));
+end;
+
 procedure TStartupOrderCheck.CheckAt(AIndex: Integer);
 var
   mRange: TTextRange;
@@ -275,9 +284,7 @@ begin
     Report.Add(mRange, cTexts[TStartupText.Taskbar].Text,
       MoveFix(cTexts[TStartupText.MoveBeforeCreate].Text, AIndex, FirstCreate));
   end
-  else if Enabled('style') and IsWordAt(AIndex, 'TStyleManager') and (AIndex + 2 <= High(Code)) and
-    Code[AIndex + 1].IsSymbol('.') and (IsWordAt(AIndex + 2, 'TrySetStyle') or IsWordAt(AIndex + 2, 'SetStyle'))
-    and ((AIndex = 0) or not Code[AIndex - 1].IsSymbol('.')) then
+  else if Enabled('style') and IsStyleCall(AIndex) then
   begin
     Report.Add(mRange, cTexts[TStartupText.Style].Text,
       MoveFix(cTexts[TStartupText.MoveBeforeCreate].Text, AIndex, FirstCreate));

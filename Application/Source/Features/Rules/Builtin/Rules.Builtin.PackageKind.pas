@@ -164,6 +164,9 @@ type
     function ReadText(const AFileName: string; out AText: string): Boolean;
     function RemoveFix(AIndex: Integer; const ATokens: TArray<TPascalToken>): TArray<TRuleFix>;
     procedure CheckRuntime(const AKind: TPackageKind; const ATokens: TArray<TPascalToken>);
+    /// <summary>IDE-Packages in requires; mit ACanRemove (keine Unit braucht die IDE, alle gelesen) mit Korrektur.
+    /// </summary>
+    procedure CheckRequiresIde(ACanRemove: Boolean; const ATokens: TArray<TPascalToken>);
     procedure CheckRequiresDesignOnly;
   end;
 
@@ -223,17 +226,14 @@ end;
 
 procedure TPackageKindCheck.CheckRuntime(const AKind: TPackageKind; const ATokens: TArray<TPascalToken>);
 var
-  mDesignUnits, mPackages, mUsed: TArray<string>;
+  mDesignUnits, mUsed: TArray<string>;
   mEntry: TPackageEntry;
   mText, mUnit: string;
   mUnitTokens: TArray<TPascalToken>;
   mAllRead, mIdeUsed: Boolean;
-  mIndex: Integer;
-  mFixes: TArray<TRuleFix>;
 begin
   mDesignUnits := TRuleOptions.Strings(Context.Options, 'units', TArray<string>.Create('DesignIntf',
     'DesignEditors', 'ToolsAPI'));
-  mPackages := TRuleOptions.Strings(Context.Options, 'packages', TArray<string>.Create('designide'));
   mAllRead := True;
   mIdeUsed := False;
   for mEntry in Source.Contains do
@@ -262,10 +262,20 @@ begin
       Report.Add(AKind.RunOnlyRange, cTexts[TPackageKindText.RegisterInRuntime].Fmt([Source.Name, mEntry.Name]));
     end;
   end;
-  if not Enabled('design-requires') then
+  if Enabled('design-requires') then
   begin
-    Exit;
+    CheckRequiresIde(mAllRead and not mIdeUsed, ATokens);
   end;
+end;
+
+procedure TPackageKindCheck.CheckRequiresIde(ACanRemove: Boolean; const ATokens: TArray<TPascalToken>);
+var
+  mPackages: TArray<string>;
+  mText: string;
+  mIndex: Integer;
+  mFixes: TArray<TRuleFix>;
+begin
+  mPackages := TRuleOptions.Strings(Context.Options, 'packages', TArray<string>.Create('designide'));
   for mIndex := 0 to High(Source.Requires) do
   begin
     if IndexText(Source.Requires[mIndex].Name, mPackages) < 0 then
@@ -274,7 +284,7 @@ begin
     end;
     mText := cTexts[TPackageKindText.RequiresIde].Fmt([Source.Name, Source.Requires[mIndex].Name]);
     mFixes := nil;
-    if mAllRead and not mIdeUsed then
+    if ACanRemove then
     begin
       mFixes := RemoveFix(mIndex, ATokens);
     end;
