@@ -580,6 +580,8 @@ type
     property DebugEvaluateWindow: Boolean read FDebug.DebugEvaluateWindow write FDebug.DebugEvaluateWindow;
     property DebugEvaluateReplaceCtrlF7: Boolean read FDebug.DebugEvaluateReplaceCtrlF7
       write FDebug.DebugEvaluateReplaceCtrlF7;
+    property DebugEvaluateQualifyWith: Boolean read FDebug.DebugEvaluateQualifyWith
+      write FDebug.DebugEvaluateQualifyWith;
     property DebugEvaluateDataSetTable: Boolean read FDebug.DebugEvaluateDataSetTable
       write FDebug.DebugEvaluateDataSetTable;
     property DebugEvaluateDataSetTablePageSize: Integer read FDebug.DebugEvaluateDataSetTablePageSize

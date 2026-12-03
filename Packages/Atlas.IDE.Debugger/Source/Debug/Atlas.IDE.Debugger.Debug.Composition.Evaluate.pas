@@ -34,6 +34,11 @@ begin
     begin
       Result := TAtlasEvalText.ExpressionAt(ALine, ACharacter);
     end;
+  ALogic.ExpressionStartAt :=
+    function(const ALine: string; ACharacter: Integer): Integer
+    begin
+      Result := TAtlasEvalText.ExpressionStartAt(ALine, ACharacter);
+    end;
   ALogic.IsStructured :=
     function(const AValue: string): Boolean
     begin

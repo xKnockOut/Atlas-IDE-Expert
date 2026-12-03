@@ -550,6 +550,8 @@
         <DCCReference Include="Source\Features\Editing\Editing.Inlining.Syntax.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Inlining.Method.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.WithResolution.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.WithQualify.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.WithQualify.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.CreateMethod.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Completion.CreateMethod.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Completion.ContextSnippets.pas"/>

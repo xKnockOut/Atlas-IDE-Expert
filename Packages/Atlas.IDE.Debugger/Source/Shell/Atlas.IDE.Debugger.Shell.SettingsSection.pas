@@ -331,6 +331,8 @@ begin
     TAtlasDebugSettingsStrings.Text(TAtlasDebugSettingsTextId.SettingsDebugEvaluateWindow));
   Switch('debug.evaluateWindow.replaceCtrlF7',
     TAtlasDebugSettingsStrings.Text(TAtlasDebugSettingsTextId.SettingsDebugEvaluateReplaceCtrlF7));
+  Switch('debug.evaluateWindow.qualifyWith',
+    TAtlasDebugSettingsStrings.Text(TAtlasDebugSettingsTextId.SettingsDebugEvaluateQualifyWith));
   BuildDataSetTable;
   Switch('debug.explainAccessViolation',
     TAtlasDebugSettingsStrings.Text(TAtlasDebugSettingsTextId.SettingsDebugExplainAccessViolation));

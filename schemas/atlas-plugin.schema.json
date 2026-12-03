@@ -2536,6 +2536,18 @@
       "x-captionEn": "Ctrl+F7 opens the Atlas window",
       "x-issue": "#784"
     },
+    "DebugEvaluateQualifyWith": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "debug.evaluateWindow.qualifyWith",
+      "x-area": "debug",
+      "x-feature": "Debugger",
+      "x-page": "Debuggen",
+      "x-parent": "debug.evaluateWindow",
+      "x-caption": "with-Variable ergänzen",
+      "x-captionEn": "Add the with variable",
+      "x-issue": "#3491"
+    },
     "DebugEvaluateDataSetTable": {
       "type": "boolean",
       "default": true,
