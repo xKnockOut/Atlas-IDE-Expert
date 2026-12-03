@@ -18,6 +18,8 @@ type
     class function EntryText(const AEntry: TAtlasResultEntry): string; static;
     /// <summary>Kurzer Grund eines erschlossenen Treffers, etwa "über Interface"; '' bei sicheren.</summary>
     class function ReasonText(const AConfidence: TAtlasConfidence): string; static;
+    /// <summary>Kennzeichen der Zugriffsart (#2994), etwa "write"; '' ohne Angabe.</summary>
+    class function AccessText(AAccess: TAtlasAccess): string; static;
     /// <summary>Text eines Hierarchie-Eintrags: "Laden · TKunde  (Kunden.pas:12)".</summary>
     class function HierarchyText(const AItem: TAtlasHierarchyItem): string; static;
     /// <summary>Text einer betroffenen Stelle (#1120): wie HierarchyText, mit Art (Override, Umsetzung …), Zahl
@@ -75,6 +77,11 @@ const
 class function TAtlasResultsTexts.EntryText(const AEntry: TAtlasResultEntry): string;
 begin
   Result := Format('%d: %s', [AEntry.Line + 1, AEntry.Text]);
+  // Zugriffsart (#2994) als feste Spalte zwischen Zeile und Text: "12 [write]: F := 1;".
+  if AEntry.Access <> TAtlasAccess.None then
+  begin
+    Result := Format('%d [%s]: %s', [AEntry.Line + 1, AccessText(AEntry.Access), AEntry.Text]);
+  end;
   if AEntry.Detail <> '' then
   begin
     Result := Result + '  →  ' + AEntry.Detail;
@@ -82,6 +89,26 @@ begin
   if AEntry.Confidence.Inferred then
   begin
     Result := '≈ ' + Result + '  [' + ReasonText(AEntry.Confidence) + ']';
+  end;
+end;
+
+class function TAtlasResultsTexts.AccessText(AAccess: TAtlasAccess): string;
+begin
+  case AAccess of
+    TAtlasAccess.Read:
+      Result := TAtlasResultsStrings.Text(TAtlasResultsTextId.AccessRead);
+    TAtlasAccess.Write:
+      Result := TAtlasResultsStrings.Text(TAtlasResultsTextId.AccessWrite);
+    TAtlasAccess.Call:
+      Result := TAtlasResultsStrings.Text(TAtlasResultsTextId.AccessCall);
+    TAtlasAccess.Address:
+      Result := TAtlasResultsStrings.Text(TAtlasResultsTextId.AccessAddress);
+    TAtlasAccess.TypeRef:
+      Result := TAtlasResultsStrings.Text(TAtlasResultsTextId.AccessType);
+    TAtlasAccess.Unknown:
+      Result := TAtlasResultsStrings.Text(TAtlasResultsTextId.AccessUnknown);
+  else
+    Result := '';
   end;
 end;
 

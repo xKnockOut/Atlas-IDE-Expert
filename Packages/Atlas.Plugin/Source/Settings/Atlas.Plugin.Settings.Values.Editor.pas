@@ -409,6 +409,9 @@ type
     PeekShowImplementation: Boolean;
     /// <summary>Erschlossene Verwendungen zeigen (#1119, references.inferred in settings.json).</summary>
     ReferencesInferred: Boolean;
+    /// <summary>Zugriffsart der Verwendungen (#2994, references.access): Kennzeichen je Zeile und Umschalter
+    /// Lesen/Schreiben/Aufrufe im Ergebnisfenster.</summary>
+    ReferencesAccess: Boolean;
     /// <summary>Namen in String-Literalen als erschlossene Verwendung (#1119, references.textMatches).</summary>
     ReferencesTextMatches: Boolean;
     /// <summary>Aufrufhierarchie auch als Diagramm (#1122, callHierarchy.diagram).</summary>
@@ -1294,6 +1297,7 @@ begin
   Result.PeekHeightLines := cDefaultPeekLines;
   Result.PeekShowImplementation := True;
   Result.ReferencesInferred := True;
+  Result.ReferencesAccess := True;
   Result.ReferencesTextMatches := False;
   Result.CallHierarchyDiagram := True;
   Result.Impact := True;
@@ -1341,6 +1345,7 @@ begin
   AIo.Number('PeekHeightLines', PeekHeightLines);
   AIo.Flag('PeekShowImplementation', PeekShowImplementation);
   AIo.Flag('ReferencesInferred', ReferencesInferred);
+  AIo.Flag('ReferencesAccess', ReferencesAccess);
   AIo.Flag('ReferencesTextMatches', ReferencesTextMatches);
   AIo.Flag('CallHierarchyDiagram', CallHierarchyDiagram);
   AIo.Flag('Impact', Impact);
