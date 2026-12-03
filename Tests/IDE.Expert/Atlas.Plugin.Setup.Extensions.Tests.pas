@@ -61,8 +61,8 @@ begin
   mFound := TAtlasExtensionOverlaps.Find(Modules('C:\CnPack\cnwizards_d130.dll'),
     [TAtlasOwnDisplay.Brackets, TAtlasOwnDisplay.Completion]);
   Assert.AreEqual(Integer(2), Integer(Length(mFound)));
-  Assert.IsTrue(mFound[0] = TAtlasExtensionOverlap.CnPackBrackets);
-  Assert.IsTrue(mFound[1] = TAtlasExtensionOverlap.CnPackCompletion);
+  Assert.AreEqual(Ord(TAtlasExtensionOverlap.CnPackBrackets), Ord(mFound[0]));
+  Assert.AreEqual(Ord(TAtlasExtensionOverlap.CnPackCompletion), Ord(mFound[1]));
 end;
 
 procedure TAtlasExtensionOverlapsTests.MmxOverlapsBlockLines;
@@ -73,7 +73,7 @@ begin
   mFound := TAtlasExtensionOverlaps.Find(Modules('C:/ModelMakerTools/MMX/MMX_Delphi13.dll'),
     [TAtlasOwnDisplay.Guides, TAtlasOwnDisplay.Completion]);
   Assert.AreEqual(Integer(1), Integer(Length(mFound)));
-  Assert.IsTrue(mFound[0] = TAtlasExtensionOverlap.MmxStructure);
+  Assert.AreEqual(Ord(TAtlasExtensionOverlap.MmxStructure), Ord(mFound[0]));
 end;
 
 procedure TAtlasExtensionOverlapsTests.CompletionExtensionsOverlapCompletion;
@@ -83,8 +83,8 @@ begin
   mFound := TAtlasExtensionOverlaps.Find(TArray<string>.Create('D:\Bpl\Castalia290.bpl', 'D:\Bpl\CodeInsightPlus.bpl'),
     [TAtlasOwnDisplay.Completion]);
   Assert.AreEqual(Integer(2), Integer(Length(mFound)));
-  Assert.IsTrue(mFound[0] = TAtlasExtensionOverlap.CastaliaCompletion);
-  Assert.IsTrue(mFound[1] = TAtlasExtensionOverlap.CodeInsightPlusCompletion);
+  Assert.AreEqual(Ord(TAtlasExtensionOverlap.CastaliaCompletion), Ord(mFound[0]));
+  Assert.AreEqual(Ord(TAtlasExtensionOverlap.CodeInsightPlusCompletion), Ord(mFound[1]));
 end;
 
 procedure TAtlasExtensionOverlapsTests.NothingWithoutKnownExtensionOrOwnDisplay;

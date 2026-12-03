@@ -80,15 +80,27 @@ class function TAtlasExtensionOverlaps.Find(const AModules: TArray<string>;
   AOwn: TAtlasOwnDisplays): TArray<TAtlasExtensionOverlap>;
 var
   mOverlap: TAtlasExtensionOverlap;
+  mFound: array[TAtlasExtensionOverlap] of Boolean;
+  mCount: Integer;
 begin
-  Result := nil;
+  mCount := 0;
   for mOverlap := Low(TAtlasExtensionOverlap) to High(TAtlasExtensionOverlap) do
   begin
-    if (cKnown[mOverlap].Display in AOwn) and Loaded(AModules, cKnown[mOverlap].Prefix) then
+    mFound[mOverlap] := (cKnown[mOverlap].Display in AOwn) and Loaded(AModules, cKnown[mOverlap].Prefix);
+    if mFound[mOverlap] then
     begin
-      // Ohne Array-Literal: [mOverlap] läse Delphi je nach Zusammenhang als Menge.
-      SetLength(Result, Length(Result) + 1);
-      Result[High(Result)] := mOverlap;
+      Inc(mCount);
+    end;
+  end;
+  Result := nil;
+  SetLength(Result, mCount);
+  mCount := 0;
+  for mOverlap := Low(TAtlasExtensionOverlap) to High(TAtlasExtensionOverlap) do
+  begin
+    if mFound[mOverlap] then
+    begin
+      Result[mCount] := mOverlap;
+      Inc(mCount);
     end;
   end;
 end;
