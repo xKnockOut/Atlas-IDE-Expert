@@ -49,6 +49,8 @@ type
     [Test]
     procedure FindFollowsKeyPath;
     [Test]
+    procedure FindRootByExpression;
+    [Test]
     procedure DetailInputSame;
   end;
 
@@ -350,6 +352,29 @@ begin
     Assert.AreSame(mLong, mList.Find('AB'));
     Assert.IsNull(mList.Find('A'#1'Z'));
     Assert.IsNull(mList.Find('AB'#1));
+  finally
+    mList.Free;
+  end;
+end;
+
+procedure TAtlasDebugEvaluateTests.FindRootByExpression;
+var
+  mList: TAtlasEvalList;
+  mFirst, mOther: TAtlasEvalNode;
+begin
+  mList := TAtlasEvalList.Create;
+  try
+    // Strg+F7 auf einen Ausdruck, der schon als Zeile steht: diese Zeile statt einer zweiten.
+    mFirst := mList.Add('Liste.Count');
+    mList.Add('Liste.Count');
+    mOther := mList.Add('Liste');
+    mOther.AddChild('Count', 'Liste.Count');
+    Assert.AreSame(mFirst, mList.FindRoot('Liste.Count'), 'erste Zeile');
+    Assert.AreSame(mFirst, mList.FindRoot('  Liste.Count '), 'Leerzeichen');
+    Assert.AreSame(mOther, mList.FindRoot('Liste'));
+    Assert.IsNull(mList.FindRoot('Count'), 'Kinder zählen nicht');
+    Assert.IsNull(mList.FindRoot(''));
+    Assert.IsNull(mList.FindRoot('liste.count'), 'Groß-/Kleinschreibung wie die Schlüssel');
   finally
     mList.Free;
   end;
