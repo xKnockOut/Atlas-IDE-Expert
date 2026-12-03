@@ -52,6 +52,8 @@ type
     procedure KeysComeFromSettingsAndFollowTheSwitch;
     [Test]
     procedure SettingsDefaultsAndRoundTrip;
+    [Test]
+    procedure KeptResultsSettingAndKey;
     /// <summary>#1227: Ein Buchstabe in einer großen Unit (80 000 Treffer) blockiert die Suchleiste nicht.</summary>
     [Test]
     [Category('Benchmark')]
@@ -466,6 +468,50 @@ begin
   mSettings.Normalize;
   Assert.AreEqual(0, mSettings.SearchKey);
   Assert.AreEqual($FFFF, mSettings.SearchMethodKey);
+end;
+
+procedure TAtlasSearchTests.KeptResultsSettingAndKey;
+var
+  mSettings: TAtlasPluginSettings;
+  mEntries: TArray<TAtlasKeyEntry>;
+  mEntry: TAtlasKeyEntry;
+  mIndex: Integer;
+begin
+  // #2292: höchstens 5 festgehaltene Listen, Taste Strg+Umschalt+Enter nur in der Suchleiste.
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual(5, mSettings.SearchKeptResults);
+  Assert.AreEqual($600D, mSettings.SearchKeepResultsKey, 'Strg+Umschalt+Enter');
+  mEntry := EntryOf(TAtlasKeyEntry.AllFromSettings(mSettings), TAtlasKeyFunction.SearchKeepResults);
+  Assert.AreEqual($600D, Integer(mEntry.Key));
+  Assert.IsFalse(mEntry.Disabled);
+  Assert.AreEqual(Ord(TAtlasKeyContext.SearchBar), Ord(TAtlasKeyMap.ContextOf(TAtlasKeyFunction.SearchKeepResults)));
+  Assert.IsFalse(TAtlasKeyMap.Overlaps(TAtlasKeyContext.SearchBar, TAtlasKeyContext.Editor),
+    'kein Konflikt mit „Anweisung vervollständigen“ im Editor');
+  // 0 = Festhalten aus: auch die Taste.
+  mSettings.SearchKeptResults := 0;
+  mEntry := EntryOf(TAtlasKeyEntry.AllFromSettings(mSettings), TAtlasKeyFunction.SearchKeepResults);
+  Assert.IsTrue(mEntry.Disabled);
+  // Grenzen 0 bis 20.
+  mSettings.SearchKeptResults := 25;
+  mSettings.SearchKeepResultsKey := $1FFFF;
+  mSettings.Normalize;
+  Assert.AreEqual(20, mSettings.SearchKeptResults);
+  Assert.AreEqual($FFFF, mSettings.SearchKeepResultsKey);
+  mSettings.SearchKeptResults := -1;
+  mSettings.Normalize;
+  Assert.AreEqual(0, mSettings.SearchKeptResults);
+  // Umbelegt im Fenster „Atlas – Tastenkürzel“.
+  mSettings := TAtlasPluginSettings.Defaults;
+  mEntries := TAtlasKeyEntry.AllFromSettings(mSettings);
+  for mIndex := 0 to High(mEntries) do
+  begin
+    if mEntries[mIndex].Func = TAtlasKeyFunction.SearchKeepResults then
+    begin
+      mEntries[mIndex].Key := $400D;
+    end;
+  end;
+  TAtlasKeyEntry.ToSettings(mEntries, mSettings);
+  Assert.AreEqual($400D, mSettings.SearchKeepResultsKey);
 end;
 
 procedure TAtlasSearchTests.ManyHitsStayFast;

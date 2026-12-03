@@ -67,6 +67,9 @@ type
     property VisibleRows: Integer read FVisibleRows write FVisibleRows;
     /// <summary>Geerbte Member abgeschwächt zeichnen (#419).</summary>
     property DimInherited: Boolean read FOptions.DimInherited write FOptions.DimInherited;
+    /// <summary>Typen abblenden, die zum erwarteten Typ nicht passen (#3233, completion.expectedTypeGroups);
+    /// Vorgabe an.</summary>
+    property DimUnfitTypes: Boolean read FOptions.DimUnfitTypes write FOptions.DimUnfitTypes;
     /// <summary>Marke „Zweig 0“ an Feldern varianter Records (#846, completion.variantBranch); Vorgabe an.
     /// </summary>
     property ShowVariantBranch: Boolean read FOptions.ShowVariantBranch write FOptions.ShowVariantBranch;

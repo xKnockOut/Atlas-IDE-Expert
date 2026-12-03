@@ -80,6 +80,9 @@ type
     GroupInherited: Boolean;
     /// <summary>Marke „Zweig 0“ an Feldern varianter Records (#846, completion.variantBranch).</summary>
     CompletionVariantBranch: Boolean;
+    /// <summary>Gruppe „Enthält“, Abblenden unpassender Typen und Reihenfolge nach dem Verlauf der Routine
+    /// (completion.expectedTypeGroups, #3233, #3248).</summary>
+    CompletionExpectedTypeGroups: Boolean;
     /// <summary>Beim Tippen nur Treffer (filter), alle Einträge mit Treffern oben (all) oder Treffer und darunter
     /// gedämpft der Rest (rest) (completion.listMode, #497).</summary>
     CompletionListMode: string;
@@ -135,6 +138,7 @@ begin
   Result.Favorites := True;
   Result.GroupInherited := True;
   Result.CompletionVariantBranch := True;
+  Result.CompletionExpectedTypeGroups := True;
   Result.CompletionListMode := cCompletionListModeNames[0];
   Result.CompletionListScope := cCompletionListScopeNames[0];
   Result.Preview := False;
@@ -182,6 +186,7 @@ begin
   AIo.Flag('Favorites', Favorites);
   AIo.Flag('GroupInherited', GroupInherited);
   AIo.Flag('CompletionVariantBranch', CompletionVariantBranch);
+  AIo.Flag('CompletionExpectedTypeGroups', CompletionExpectedTypeGroups);
   AIo.Text('CompletionListMode', CompletionListMode);
   AIo.Text('CompletionListScope', CompletionListScope);
   AIo.Flag('Preview', Preview);
