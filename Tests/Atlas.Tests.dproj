@@ -997,6 +997,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Parts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreValues.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Exchange.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Values.UnitSearch.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Memory.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.ServerEdits.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Values.Assistants.Tests.pas"/>
@@ -1168,6 +1169,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Rules.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Snippets.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.VersionControl.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.UnitSearch.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Welcome.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreIo.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.TestSupport.pas"/>

@@ -1185,3 +1185,4 @@ Atlas.IDE.Editor.Refactoring.MissingUnit.Tests
 Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.Plugin.Setup.Extensions.Tests
+Atlas.Plugin.Settings.Values.UnitSearch.Tests

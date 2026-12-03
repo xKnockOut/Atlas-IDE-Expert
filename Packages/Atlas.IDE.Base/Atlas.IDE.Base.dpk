@@ -317,6 +317,7 @@ contains
   Atlas.Plugin.Settings.Values.Rules in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Rules.pas',
   Atlas.Plugin.Settings.Values.Snippets in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Snippets.pas',
   Atlas.Plugin.Settings.Values.VersionControl in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.VersionControl.pas',
+  Atlas.Plugin.Settings.Values.UnitSearch in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.UnitSearch.pas',
   Atlas.Plugin.Settings.Values.Welcome in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Welcome.pas',
   Atlas.Plugin.Settings.ProblemsUpdate in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsUpdate.pas',
   Atlas.IDE.Base.Settings.Hosting.Page in 'Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.pas' {AtlasSettingsPage: TFrame},
