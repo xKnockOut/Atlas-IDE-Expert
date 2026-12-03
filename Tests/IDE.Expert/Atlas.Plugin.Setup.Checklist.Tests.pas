@@ -50,6 +50,8 @@ type
     [Test]
     procedure KeysConflictOnlyWhenLeftToOther;
     [Test]
+    procedure ExtensionsOverlapIsAHintThatStaysGreen;
+    [Test]
     procedure KeysCoverEditorCommands;
     [Test]
     procedure EveryNonGreenPointHasAButton;
@@ -94,7 +96,8 @@ uses
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Setup.Checklist,
-  Atlas.Plugin.Setup.Contract;
+  Atlas.Plugin.Setup.Contract,
+  Atlas.Plugin.Setup.Extensions;
 
 /// <summary>Alles in Ordnung: Server 0.1.0 läuft, Delphi 13 Win64, zwei Projekte fertig indiziert.</summary>
 function GoodInput: TAtlasSetupInput;
@@ -413,6 +416,33 @@ begin
   Assert.AreEqual(Ord(TAtlasStatusState.Yellow), Ord(mCheck.State));
 end;
 
+procedure TAtlasSetupChecklistTests.ExtensionsOverlapIsAHintThatStaysGreen;
+var
+  mInput: TAtlasSetupInput;
+  mCheck: TAtlasSetupResult;
+  mResults: TArray<TAtlasSetupResult>;
+begin
+  mCheck := TAtlasSetupChecklist.CheckExtensions(GoodInput);
+  Assert.AreEqual(Ord(TAtlasSetupFinding.ExtensionsNone), Ord(mCheck.Finding));
+  Assert.AreEqual(Ord(TAtlasSetupFix.None), Ord(mCheck.Fix));
+  mInput := GoodInput;
+  mInput.Overlaps := TArray<TAtlasExtensionOverlap>.Create(TAtlasExtensionOverlap.CnPackStructure,
+    TAtlasExtensionOverlap.MmxStructure);
+  mCheck := TAtlasSetupChecklist.CheckExtensions(mInput);
+  Assert.AreEqual(Ord(TAtlasSetupFinding.ExtensionsOverlap), Ord(mCheck.Finding));
+  // Nur ein Hinweis (#3380): Atlas weiß nicht, ob die Funktion der anderen Erweiterung an ist.
+  Assert.AreEqual(Ord(TAtlasStatusState.Green), Ord(mCheck.State));
+  Assert.AreEqual(Ord(TAtlasSetupFix.Explain), Ord(mCheck.Fix));
+  Assert.AreEqual('2', mCheck.Args[0]);
+  Assert.AreEqual(IntToStr(Ord(TAtlasExtensionOverlap.CnPackStructure)), mCheck.Args[1]);
+  Assert.AreEqual(IntToStr(Ord(TAtlasExtensionOverlap.MmxStructure)), mCheck.Args[2]);
+  // Öffnet die Prüfliste beim Start nicht von selbst.
+  mResults := TAtlasSetupChecklist.Evaluate(mInput);
+  Assert.IsTrue(TAtlasSetupChecklist.Complete(mResults));
+  Assert.AreEqual(Ord(TAtlasSetupStartAction.Skip), Ord(TAtlasSetupChecklist.StartAction(True, False, mResults, 0,
+    1000)));
+end;
+
 procedure TAtlasSetupChecklistTests.KeysConflictOnlyWhenLeftToOther;
 var
   mInput: TAtlasSetupInput;
@@ -489,14 +519,14 @@ var
 begin
   mResults := TAtlasSetupChecklist.Evaluate(GoodInput);
   TAtlasSetupChecklist.Progress(mResults, mDone, mTotal);
-  Assert.AreEqual(6, mTotal);
-  Assert.AreEqual(6, mDone);
+  Assert.AreEqual(7, mTotal);
+  Assert.AreEqual(7, mDone);
   Assert.IsTrue(TAtlasSetupChecklist.Complete(mResults));
   mInput := GoodInput;
   mInput.ErrorInsight := True;
   mResults := TAtlasSetupChecklist.Evaluate(mInput);
   TAtlasSetupChecklist.Progress(mResults, mDone, mTotal);
-  Assert.AreEqual(5, mDone, '„Einrichtung: 5 von 6 erledigt“ (#754)');
+  Assert.AreEqual(6, mDone, '„Einrichtung: 6 von 7 erledigt“ (#754)');
   Assert.IsFalse(TAtlasSetupChecklist.Complete(mResults));
   Assert.IsFalse(TAtlasSetupChecklist.Complete(nil));
 end;
@@ -842,7 +872,7 @@ begin
   try
     mController.Refresh;
     mController.Progress(mDone, mTotal);
-    Assert.AreEqual(2, mDone, 'Server nicht gestartet, Index und Cache unbekannt, Error Insight doppelt');
+    Assert.AreEqual(3, mDone, 'Server nicht gestartet, Index und Cache unbekannt, Error Insight doppelt');
     Assert.IsTrue(mController.Apply(TAtlasSetupFix.StartServer));
     Assert.AreEqual(1, mFake.Starts);
     Assert.IsTrue(mController.Apply(TAtlasSetupFix.DisableErrorInsight));
