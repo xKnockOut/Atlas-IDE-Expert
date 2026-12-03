@@ -66,7 +66,7 @@ Einstellungen: `completion.syntaxNotice`
 ## Parameter-Hint (#451)
 
 - mit allen Überladungen, aktivem Parameter und Auswahl nach Argumenttypen
-- bei Aufzählungs-, Mengen- und Boolean-Parametern die erlaubten Werte in Deklarationsreihenfolge samt Standardwert, bei `{$SCOPEDENUMS ON}` mit Typpräfix (#2584; der Server liefert sie in `data.values`, die Anzeige im Hint folgt)
+- bei Aufzählungs-, Mengen- und Boolean-Parametern die erlaubten Werte in Deklarationsreihenfolge samt Standardwert, bei `{$SCOPEDENUMS ON}` mit Typpräfix in einer Zeile unter der Signatur; was nicht passt, steht als „+n“ dahinter, der Standardwert ist hervorgehoben, ein Klick setzt den Wert ein (bei Mengen `[Wert]`), abschaltbar mit `completion.parameterValues` (#2584)
 - bei `Format` und anderen Formatroutinen:
   - nennt er den Platzhalter zum Argument am Cursor („Platzhalter 2 von 2 erwartet ganzzahlig“)
   - warnt vor überzähligen Argumenten, ungültigen Platzhaltern und Literalen vom falschen Typ

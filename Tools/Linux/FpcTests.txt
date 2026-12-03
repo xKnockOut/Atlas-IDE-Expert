@@ -713,6 +713,7 @@ Atlas.IDE.Editor.Hover.Plan.Tests
 Atlas.IDE.Editor.Hover.IdeHelpInsight.Tests
 Atlas.IDE.Editor.Hover.Providers.Rules.Tests
 Atlas.IDE.Editor.Signature.Providers.Rules.Tests
+Atlas.IDE.Editor.Signature.ValueLine.Tests
 Atlas.IDE.Editor.InlayHints.Providers.Rules.Tests
 Atlas.IDE.Debugger.Debug.WhyHere.Tests
 Atlas.IDE.Debugger.Debug.Variables.Tests

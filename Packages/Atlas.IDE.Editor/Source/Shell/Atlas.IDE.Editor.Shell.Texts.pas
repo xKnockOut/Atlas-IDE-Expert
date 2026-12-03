@@ -13,7 +13,8 @@ type
     EditorNoActions, EditorCopied, EditorTextCopied, EditorKindFix, EditorKindRefactor, EditorKindSource,
     EditorActionDisabled, EditorActionNote, UndoActionSlash, EditorMethodToggleNone, TestUnitNone, UsesActionMissing,
     ProblemNoneInFile, FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer, SettingsShiftWheelHScroll,
-    SettingsSelectWhileWheel, SettingsUndoSingleStep, SettingsExpressionTypeRadix);
+    SettingsSelectWhileWheel, SettingsUndoSingleStep, SettingsExpressionTypeRadix,
+    SettingsParameterValues);
 
   TAtlasEditorStrings = class
   public
@@ -50,7 +51,8 @@ const
      'Umschalt+Mausrad scrollt waagerecht',
      'Markierung wächst beim Mausrad (linke Maustaste gedrückt)',
      'Strg+Z nimmt nur Textänderungen zurück (überspringt Cursorsprünge)',
-     'Typ des Ausdrucks: Ganzzahlen auch hexadezimal und binär'),
+     'Typ des Ausdrucks: Ganzzahlen auch hexadezimal und binär',
+     'Parameter-Hint: erlaubte Werte von Aufzählungen und Mengen zeigen'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -71,7 +73,8 @@ const
      'Shift+mouse wheel scrolls horizontally',
      'Extend the selection with the mouse wheel (left button held)',
      'Ctrl+Z undoes text changes only (skips caret moves)',
-     'Expression type: integers also in hexadecimal and binary'));
+     'Expression type: integers also in hexadecimal and binary',
+     'Parameter hint: show allowed values of enumerations and sets'));
 
 { TAtlasEditorStrings }
 

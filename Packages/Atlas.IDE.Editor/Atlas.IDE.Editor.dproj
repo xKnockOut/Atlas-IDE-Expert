@@ -186,6 +186,7 @@
         <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.Controller.pas"/>
         <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.EditorPlan.pas"/>
         <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.Format.pas"/>
+        <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.ValueLine.pas"/>
         <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.Providers.Server.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog.pas"/>
@@ -221,6 +222,8 @@
         <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.Hosting.HintView.pas"/>
         <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.Hosting.FormatText.pas"/>
         <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.Hosting.Hint.pas"/>
+        <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Signature\Atlas.IDE.Editor.Signature.Hosting.ValueRow.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Texts.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorCommands.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorContributions.pas"/>

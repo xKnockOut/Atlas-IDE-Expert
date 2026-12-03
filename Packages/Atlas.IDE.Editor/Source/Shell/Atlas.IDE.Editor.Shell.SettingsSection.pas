@@ -3,7 +3,7 @@
 // Abschnitt „Editor“ des Moduls Editor im Optionsdialog: Mausrad und Rückgängig (#3412) mit Umschalt+Mausrad
 // waagerecht (editor.shiftWheelHScroll), Markierung wächst beim Mausrad (editor.selectWhileWheel) und Strg+Z nur für
 // Textänderungen (editor.undoSingleStep); Typ des Ausdrucks: Ganzzahlen auch hexadezimal und binär
-// (hints.expressionType.radix, #2561).
+// (hints.expressionType.radix, #2561); Parameter-Hint: erlaubte Werte (completion.parameterValues, #2584).
 
 interface
 
@@ -35,6 +35,7 @@ begin
   Switch('editor.selectWhileWheel', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsSelectWhileWheel));
   Switch('editor.undoSingleStep', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsUndoSingleStep));
   Switch('hints.expressionType.radix', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsExpressionTypeRadix));
+  Switch('completion.parameterValues', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsParameterValues));
 end;
 
 function TAtlasEditorSettingsSection.OwnerId: string;

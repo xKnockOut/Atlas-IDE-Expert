@@ -72,7 +72,7 @@ Code completion in its own popup:
 ### Parameter hint
 
 - With all overloads, the active parameter and overload choice by argument types
-- For enumeration, set and Boolean parameters the allowed values in declaration order with the default value, qualified under `{$SCOPEDENUMS ON}` (#2584; the server delivers them in `data.values`, the display in the hint follows)
+- For enumeration, set and Boolean parameters the allowed values in declaration order with the default value, qualified under `{$SCOPEDENUMS ON}` in one line below the signature; what does not fit shows as “+n”, the default value is highlighted, a click inserts the value (`[Value]` for sets), switchable with `completion.parameterValues` (#2584)
 - For `Format` and other format routines (#451, `completion.formatPlaceholders`):
   - names the placeholder of the argument at the cursor ("placeholder 2 of 2 expects integer")
   - warns about surplus arguments, invalid placeholders and literals of the wrong type
