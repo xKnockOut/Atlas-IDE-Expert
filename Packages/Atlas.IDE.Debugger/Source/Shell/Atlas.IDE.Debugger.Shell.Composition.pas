@@ -41,7 +41,7 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,

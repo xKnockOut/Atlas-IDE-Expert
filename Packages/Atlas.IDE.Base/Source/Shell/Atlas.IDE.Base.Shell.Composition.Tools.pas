@@ -8,12 +8,12 @@
 interface
 
 uses
-  Atlas.IDE.Commands.MainMenu,
-  Atlas.IDE.Setup.Checklist,
+  Atlas.IDE.Base.Shell.MainMenu,
+  Atlas.IDE.Base.Setup.Hosting.Checklist,
   Atlas.IDE.Base.Core.Diagnostics.Timing,
-  Atlas.IDE.Commands.KeyMap,
-  Atlas.IDE.Commands.Usage,
-  Atlas.IDE.Commands.ShortcutTips,
+  Atlas.IDE.Base.Commands.Hosting.KeyMap,
+  Atlas.IDE.Base.Commands.Hosting.Usage,
+  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.IDE.Base.Platform.Updates.Service;
 
 /// <summary>Hauptmenü Atlas mit Schnellschaltern und Einstellungen; nil ohne.</summary>
@@ -77,21 +77,21 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Core.Setup.Checklist,
+  Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.EditorServices.Rename,
-  Atlas.IDE.Undo.Changes,
-  Atlas.IDE.Commands.ProjectMenu,
-  Atlas.IDE.Problems.Service,
+  Atlas.IDE.Base.Platform.Rename,
+  Atlas.IDE.Base.Platform.Undo.Changes,
+  Atlas.IDE.Base.Commands.Hosting.ProjectMenu,
+  Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.HostAdapters,
-  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
+  Atlas.IDE.Base.Shell.Composition.SetupAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess,
-  Atlas.IDE.CodeInsight.Manager.Paths,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Session.Paths,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Commands.Contract,
-  Atlas.Core.Setup.Contract;
+  Atlas.Plugin.Setup.Contract;
 
 const
   /// <summary>Zeitlimit eines Serverbefehls aus dem Menü ohne Antwortverarbeitung.</summary>

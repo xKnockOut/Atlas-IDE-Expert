@@ -19,9 +19,11 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Foundation.Help,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Problems.Caret,
+  Atlas.Plugin.Files.Contract,
+  Atlas.Plugin.Problems.AtCaret,
+  Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Help.Topics.Links,
   Atlas.IDE.Help.Topics.Pages,
   Atlas.IDE.Help.Topics.Texts,
@@ -50,9 +52,11 @@ function FindingHelp: Boolean;
 var
   mRule: string;
   mTopic: TAtlasHelpTopic;
+  mEditor: IAtlasActiveEditor;
 begin
   Result := False;
-  if TAtlasIdeProblemAtCaret.Rule(mRule) then
+  mEditor := TAtlasIdeHost.ActiveEditor;
+  if (mEditor <> nil) and TAtlasProblemAtCaret.Rule(mEditor, TAtlasProblemsController.Current, mRule) then
   begin
     mTopic.Kind := TAtlasHelpKind.Rule;
     mTopic.Id := mRule;

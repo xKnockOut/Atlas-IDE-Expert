@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.Providers.Http,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.GhostSuggestions,
   Atlas.IDE.Assistants.Ai.Adapters.Ghost,
   Atlas.IDE.Assistants.Ai.Adapters.Text,

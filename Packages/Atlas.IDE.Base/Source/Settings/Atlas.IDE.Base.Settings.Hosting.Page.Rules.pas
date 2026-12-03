@@ -42,7 +42,7 @@ uses
   System.StrUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
-  Atlas.UI.Problems.ScopeBox;
+  Atlas.Vcl.Problems.ScopeBox;
 
 const
   /// <summary>Werte von problems.window.scope und problems.window.groupBy in der Reihenfolge der Auswahl (#909).

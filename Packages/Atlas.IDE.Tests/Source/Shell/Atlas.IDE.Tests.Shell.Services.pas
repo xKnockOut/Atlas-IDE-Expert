@@ -32,13 +32,13 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.EditorServices.Rename,
-  Atlas.Core.Commands.ProjectSelection,
-  Atlas.IDE.Problems.Files,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.Rename,
+  Atlas.Plugin.Commands.ProjectSelection,
+  Atlas.IDE.Base.Platform.Problems.Files,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.StartOptions,
-  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Hosting.Ide,
   Atlas.IDE.Tests.Testing.Hosting.Dialogs,
@@ -152,18 +152,18 @@ begin
     function: string
     begin
       Result := '';
-      if TAtlasProjectContext.Active then
+      if TAtlasProjectMenuContext.Active then
       begin
-        Result := TAtlasProjectContext.Current.ProjectFile;
+        Result := TAtlasProjectMenuContext.Current.ProjectFile;
       end;
     end;
   AServices.SelectedUnits :=
     function: TArray<string>
     begin
       Result := nil;
-      if TAtlasProjectContext.Active and TAtlasProjectContext.Current.HasUnits then
+      if TAtlasProjectMenuContext.Active and TAtlasProjectMenuContext.Current.HasUnits then
       begin
-        Result := TAtlasProjectContext.Current.Units;
+        Result := TAtlasProjectMenuContext.Current.Units;
       end;
     end;
   AServices.GroupFiles :=

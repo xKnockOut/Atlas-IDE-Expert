@@ -66,7 +66,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Projects.Summaries;
+  Atlas.IDE.Base.Core.Projects.Summaries;
 
 // Dienste der Willkommensseite aus der Registry.
 

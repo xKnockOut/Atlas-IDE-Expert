@@ -15,7 +15,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Core.Credentials.Contract;
+  Atlas.Plugin.Credentials.Contract;
 
 type
   /// <summary>IAtlasCiCredentialStore über einen Anmeldespeicher (#1455); erzeugt nur die Komposition des Moduls

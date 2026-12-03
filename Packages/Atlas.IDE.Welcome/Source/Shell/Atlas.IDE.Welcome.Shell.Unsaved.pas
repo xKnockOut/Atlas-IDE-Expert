@@ -119,10 +119,10 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Push,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Foundation.ResultsWindow,
+  Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Welcome.Shell.Search,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Welcome.Page.Hosting.Unsaved,
   Atlas.Text.Files;
 

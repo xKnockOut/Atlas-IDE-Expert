@@ -24,6 +24,8 @@ procedure StopProblemsWindow;
 function ProblemsWindowStarted: Boolean;
 procedure StartGutterMarks;
 procedure StopGutterMarks;
+/// <summary>Will eine der Schichten der Module zeichnen (für den abgesicherten Start, #722)?</summary>
+function ModuleGutterLayersWanted: Boolean;
 function GutterMarksStarted: Boolean;
 procedure StartExitPoints;
 procedure StopExitPoints;
@@ -38,39 +40,48 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Core.Problems.Findings,
+  Atlas.Plugin.Problems.Findings,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Foundation.ElementHiding,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Foundation.Elements,
-  Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.EditorServices.ExitPoints,
-  Atlas.IDE.Problems.Service,
+  Atlas.IDE.Base.Core.Modules.Watch,
+  Atlas.IDE.Base.Platform.Elements,
+  Atlas.IDE.Base.Platform.GutterMarks,
+  Atlas.IDE.Base.Platform.ExitPoints,
+  Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.IDE.Base.Core.Problems.RuleActions,
+  Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Base.Shell.Composition.Session,
-  Atlas.Plugin.Settings.TeamFile,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Foundation.Host;
+  Atlas.Plugin.Settings.TeamFile;
 
 var
   // Markierungen in der Rinne: die Schichten der Module und der Editor-Funktionen (#545, #622, #623).
   GutterMarks: TAtlasIdeGutterMarks;
+  GutterWatch: TAtlasProvidedWatch;
   ProblemsWindowRunning: Boolean;
   ElementsRunning: Boolean;
 
-procedure StartElements;
+function ElementsTeamFile: TAtlasElementsTeamFile;
 begin
-  // Stand und Inhalt der Projektdatei .atlas für ausgeblendete Elemente (Host-Rolle Platform, #3093).
-  TAtlasIdeElements.Start(
+  Result.Version :=
     function: Integer
     begin
       Result := TAtlasIdeTeamFile.Version;
-    end,
+    end;
+  Result.Current :=
     function: TAtlasTeamSettings
     begin
       Result := TAtlasIdeTeamFile.Current;
-    end);
+    end;
+end;
+
+procedure StartElements;
+begin
+  TAtlasIdeElements.Start(ElementsTeamFile);
   ElementsRunning := True;
 end;
 
@@ -127,6 +138,53 @@ begin
   end;
 end;
 
+/// <summary>Aktionen der Regeln des Moduls Prüfregeln (#1755) für das Fenster „Atlas-Prüfung“.</summary>
+function ProblemsRuleHooks: TAtlasProblemsRuleHooks;
+begin
+  Result.Available :=
+    function: Boolean
+    begin
+      Result := TAtlasRuleActions.Available;
+    end;
+  Result.Configure :=
+    procedure(ARule: string)
+    begin
+      TAtlasRuleActions.Configure(ARule);
+    end;
+  Result.Suppress :=
+    procedure(AFileName: string; AProblem: TAtlasProblem)
+    begin
+      // Die Code-Aktion gilt für den oberen Editor: Das Modul springt erst hin.
+      TAtlasRuleActions.Suppress(TAtlasRuleActions.Place(AFileName, AProblem));
+    end;
+  Result.Disable :=
+    procedure(ARule: string)
+    begin
+      TAtlasRuleActions.Disable(ARule);
+    end;
+end;
+
+/// <summary>Sammelkorrektur (#1352) eines laufenden Moduls; nil ohne.</summary>
+function ProblemsBulkFixer: IAtlasBulkFixer;
+var
+  mItem: IInterface;
+begin
+  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasBulkFixer) do
+  begin
+    if Supports(mItem, IAtlasBulkFixer, Result) then
+    begin
+      Exit;
+    end;
+  end;
+  Result := nil;
+end;
+
+/// <summary>Fehler der IDE im Fenster zeigen (#1819)?</summary>
+function ProblemsIdeErrorsEnabled: Boolean;
+begin
+  Result := TAtlasIdeErrorSource.Enabled;
+end;
+
 procedure StartProblemsWindow;
 const
   cCommandTimeoutMs = 10000;
@@ -145,6 +203,9 @@ begin
   mHooks.CreateIssue := CreateIssue;
   mHooks.CanCreateIssue := CanCreateIssue;
   mHooks.OpenUrl := OpenWebUrl;
+  mHooks.Rules := ProblemsRuleHooks;
+  mHooks.BulkFixer := ProblemsBulkFixer;
+  mHooks.IdeErrorsEnabled := ProblemsIdeErrorsEnabled;
   TAtlasIdeProblems.Start(mHooks);
   ProblemsWindowRunning := True;
 end;
@@ -160,14 +221,66 @@ begin
   Result := ProblemsWindowRunning;
 end;
 
+function ModuleGutterLayers: TArray<IAtlasGutterLayer>;
+var
+  mItem: IInterface;
+  mLayer: IAtlasGutterLayer;
+begin
+  Result := nil;
+  if GutterWatch = nil then
+  begin
+    Exit;
+  end;
+  for mItem in GutterWatch.Items do
+  begin
+    if Supports(mItem, IAtlasGutterLayer, mLayer) then
+    begin
+      Result := Result + [mLayer];
+    end;
+  end;
+end;
+
+procedure GutterLayersChanged;
+begin
+  if GutterMarks <> nil then
+  begin
+    GutterMarks.LayersChanged;
+  end;
+end;
+
+function ModuleGutterLayersWanted: Boolean;
+var
+  mItem: IInterface;
+  mLayer: IAtlasGutterLayer;
+begin
+  Result := False;
+  if AtlasModuleRegistry = nil then
+  begin
+    Exit;
+  end;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasGutterLayer) do
+  begin
+    if Supports(mItem, IAtlasGutterLayer, mLayer) and mLayer.Wanted then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
 procedure StartGutterMarks;
 begin
-  // Die Schichten (auch die Rekursionssymbole der Editor-Funktionen, #623) findet sie über die Registry.
-  GutterMarks := TAtlasIdeGutterMarks.Create;
+  // Die Schichten (auch die Rekursionssymbole der Editor-Funktionen, #623) folgen der Registry: Die Shell
+  // beobachtet sie und meldet jede Änderung an die Rinne.
+  GutterMarks := TAtlasIdeGutterMarks.Create(ModuleGutterLayers);
+  GutterWatch := TAtlasProvidedWatch.Create(AtlasModuleRegistry, IAtlasGutterLayer);
+  GutterWatch.OnChanged := GutterLayersChanged;
+  GutterMarks.LayersChanged;
 end;
 
 procedure StopGutterMarks;
 begin
+  // Erst die Beobachtung lösen, dann die Rinne freigeben.
+  FreeAndNil(GutterWatch);
   FreeAndNil(GutterMarks);
 end;
 

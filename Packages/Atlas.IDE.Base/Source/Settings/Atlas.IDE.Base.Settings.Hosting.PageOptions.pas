@@ -45,7 +45,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page.Index,
   Atlas.Plugin.Settings.Catalog,
   Atlas.IDE.Base.Foundation.Help,
-  Atlas.IDE.ElementHelp.Keys,
+  Atlas.IDE.Base.ElementHelp.Hosting.Keys,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Completion.Favorites,

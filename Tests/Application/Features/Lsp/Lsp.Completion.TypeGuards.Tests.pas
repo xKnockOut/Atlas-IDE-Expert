@@ -73,6 +73,9 @@ type
     procedure VarCallInBetweenOffersDeclaredMembersOnly;
     [Test]
     procedure DescendantsAfterIsAreMarked;
+    /// <summary>#3435: Kurzform "class abstract(TVorfahr);" der eigenen Unit steht unter den Nachfahren.</summary>
+    [Test]
+    procedure AbstractShortFormIsDescendant;
   end;
 
 implementation
@@ -507,6 +510,48 @@ begin
     Assert.AreEqual('TWert', DataOf(mAnswer, 'TListe', 'descendantOf'));
     Assert.AreEqual('', DataOf(mAnswer, 'TFremd', 'descendantOf'));
     Assert.AreEqual('', DataOf(mAnswer, 'TWert', 'descendantOf'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TCompletionTypeGuardsTests.AbstractShortFormIsDescendant;
+var
+  mAnswer: TJSONObject;
+  mViele: string;
+  mIndex: Integer;
+begin
+  // Mehr Klassen vor den gesuchten, als DescendantItems einzeln prüft (Handtest mit VCL).
+  mViele := 'unit Viele;'#13#10'interface'#13#10'type'#13#10;
+  for mIndex := 1 to 450 do
+  begin
+    mViele := mViele + Format('  TA%.4d = class'#13#10'  end;'#13#10, [mIndex]);
+  end;
+  mViele := mViele + 'implementation'#13#10'end.';
+  FServer.Index.AddUnit(TIndexExtractor.ExtractText(mViele, 'C:\P\Viele.pas', nil));
+  FServer.Index.AddUnit(TIndexExtractor.ExtractText('unit Projekt;'#13#10'interface'#13#10'uses Typen;'#13#10 +
+    'type'#13#10'  TProjektKurz = class abstract(TWert);'#13#10'implementation'#13#10'end.', 'C:\P\Projekt.pas',
+    nil));
+  mAnswer := FServer.Complete(
+    'unit Haupt;'#13#10 +
+    'interface'#13#10 +
+    'uses Typen, Viele, Projekt;'#13#10 +
+    'type'#13#10 +
+    '  TKurz = class abstract(TWert);'#13#10 +
+    '  TLang = class(TWert)'#13#10 +
+    '  end;'#13#10 +
+    'implementation'#13#10 +
+    'procedure Pruefe(AWert: TWert);'#13#10 +
+    'begin'#13#10 +
+    '  if AWert is T|'#13#10 +
+    '  AWert := nil;'#13#10 +
+    'end;'#13#10 +
+    'end.');
+  try
+    Assert.AreEqual('TWert', DataOf(mAnswer, 'TLang', 'descendantOf'), 'TLang');
+    Assert.AreEqual('TWert', DataOf(mAnswer, 'TKurz', 'descendantOf'), 'TKurz');
+    Assert.AreEqual('TWert', DataOf(mAnswer, 'TProjektKurz', 'descendantOf'), 'TProjektKurz');
+    Assert.AreEqual('TWert', DataOf(mAnswer, 'TListe', 'descendantOf'), 'TListe');
   finally
     mAnswer.Free;
   end;

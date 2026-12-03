@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Welcome.Shell.SettingsSection.Provider,
   Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper,
   Atlas.IDE.Welcome.Shell.Discover,

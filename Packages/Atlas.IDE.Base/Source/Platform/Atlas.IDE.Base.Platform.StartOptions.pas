@@ -14,7 +14,7 @@
 //   (TemporaryProject), setzen die Startprofile das aktive Profil nicht
 //   wieder. Bleibt ein Eintrag nach einem Absturz stehen, stellt
 //   RecoverTemporary ihn zurück. Das geht auch ohne Startprofile.
-// - Meldungen in der Meldungsansicht (Gruppe Atlas, über TAtlasPlatformMessages), nie als Dialog; das
+// - Meldungen in der Meldungsansicht (Gruppe Atlas, über TAtlasIdeMessages), nie als Dialog; das
 //   Protokoll bekommt keine Parameter oder Pfade.
 // Nur im Hauptthread verwenden.
 
@@ -81,9 +81,9 @@ uses
   System.Actions,
   Vcl.ActnList,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.Foundation.Strings,
+  Atlas.Plugin.Localization.FoundationTexts,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Platform.Messages;
+  Atlas.ToolsApi.Windows.Messages;
 
 const
   cRunAction = 'RunRunCommand';
@@ -124,7 +124,7 @@ end;
 
 class procedure TAtlasIdeStartOptions.Say(const AText: string);
 begin
-  TAtlasPlatformMessages.Say(AText);
+  TAtlasIdeMessages.Add(AText);
 end;
 
 class function TAtlasIdeStartOptions.Debugging: Boolean;

@@ -54,7 +54,7 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.IdeErrors,
   Atlas.Plugin.Problems.Store,
-  Atlas.Core.Problems.Findings;
+  Atlas.Plugin.Problems.Findings;
 
 const
   cFile = 'C:\P\Kunde.pas';

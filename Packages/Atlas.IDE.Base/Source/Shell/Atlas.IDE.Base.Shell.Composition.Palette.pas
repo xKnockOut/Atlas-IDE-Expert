@@ -10,7 +10,7 @@ interface
 
 uses
   Atlas.Plugin.Commands.Palette,
-  Atlas.IDE.Commands.Palette;
+  Atlas.IDE.Base.Commands.Hosting.Palette;
 
 /// <summary>Befehlspalette; nil ohne.</summary>
 function Palette: TAtlasIdePalette;
@@ -28,7 +28,7 @@ function PaletteStarted: Boolean;
 implementation
 
 uses
-  Atlas.IDE.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.Service,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -38,14 +38,14 @@ uses
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Generate.Commands,
+  Atlas.IDE.Base.Platform.Generate.Commands,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.Plugin.Completion.History,
   Atlas.IDE.Base.Platform.Notifications.Service,
   Atlas.IDE.Base.Platform.Diagnostics.Export,
   Atlas.IDE.Base.Platform.Status.ServerWindow,
-  Atlas.IDE.Commands.KeyMap,
+  Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,

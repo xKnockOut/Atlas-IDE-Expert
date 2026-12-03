@@ -2,7 +2,7 @@
 
 // Oberflächentexte der Editor-Funktionen (Modul Atlas.IDE.Editor) auf Deutsch und Englisch. Die Sprache bestimmt
 // `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Texte der Editor-Dienste, die in Base bleiben, stehen in
-// Atlas.UI.EditorServices.Strings, gemeinsame in `Atlas.Plugin.Localization.Strings`.
+// Atlas.IDE.Base.Platform.EditorStrings, gemeinsame in `Atlas.Plugin.Localization.Strings`.
 
 interface
 

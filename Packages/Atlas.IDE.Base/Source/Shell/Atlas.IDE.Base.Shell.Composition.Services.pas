@@ -10,6 +10,11 @@ interface
 procedure InstallHost;
 /// <summary>Dienste abmelden; erst nach den Modulen.</summary>
 procedure UninstallHost;
+/// <summary>Meldungsansicht und Registrierungsschlüssel der IDE für TAtlasIdeHost; ab der Unit-Initialisierung.
+/// </summary>
+procedure InstallHostIde;
+/// <summary>Zugang zur IDE zurücknehmen; zuletzt beim Entladen.</summary>
+procedure UninstallHostIde;
 
 implementation
 
@@ -19,10 +24,13 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Build.Events,
-  Atlas.IDE.Snippets.Collection,
+  Atlas.IDE.Base.Platform.Snippets,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Foundation.Host,
+  Atlas.ToolsApi.Windows.Messages,
+  Atlas.ToolsApi.Environment.Registry,
+  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
@@ -164,6 +172,12 @@ begin
   end;
 end;
 
+/// <summary>Vorlagenordner der Projektdatei .atlas (#486) für die Code-Vorlagen.</summary>
+function TeamSnippetFolder: string;
+begin
+  Result := TAtlasIdeTeamFile.Current.SnippetFolder;
+end;
+
 procedure InstallHost;
 var
   mServices: TAtlasHostServices;
@@ -184,11 +198,33 @@ begin
   mServices.EditorFiles := EditorFilesAdapter;
   InstallShellServices(mServices);
   TAtlasIdeHost.Install(mServices);
+  TAtlasIdeSnippets.Use(TeamSnippetFolder, mServices.Log);
 end;
 
 procedure UninstallHost;
 begin
+  TAtlasIdeSnippets.Use(nil, nil);
   TAtlasIdeHost.Uninstall;
+end;
+
+/// <summary>Zugang der Host-Rolle Core zur IDE: Meldungsansicht und Registrierungsschlüssel.</summary>
+procedure InstallHostIde;
+var
+  mIde: TAtlasHostIde;
+begin
+  mIde := Default(TAtlasHostIde);
+  mIde.Message := TAtlasIdeMessages.Sink();
+  mIde.RegistryKey :=
+    function: string
+    begin
+      Result := TAtlasIdeRegistry.BaseKey;
+    end;
+  TAtlasHostIdeAccess.Use(mIde);
+end;
+
+procedure UninstallHostIde;
+begin
+  TAtlasHostIdeAccess.Use(Default(TAtlasHostIde));
 end;
 
 end.

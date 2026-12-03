@@ -34,13 +34,14 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Foundation.ResultsWindow,
+  Atlas.ToolsApi.Windows.Messages,
+  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Platform.GutterMarks,
+  Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Projects.Context,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.IDE.Base.Core.Projects.Context,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 /// <summary>Meldungen, Server und Befehle.</summary>
@@ -59,7 +60,7 @@ begin
   AHost.MessageGroup :=
     function(const AMessages: IOTAMessageServices; const AName: string): IOTAMessageGroup
     begin
-      Result := TAtlasIdeHost.MessageGroup(AMessages, AName);
+      Result := TAtlasIdeMessages.Group(AMessages, AName);
     end;
   AHost.ShowMessages :=
     procedure

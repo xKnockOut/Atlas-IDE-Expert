@@ -68,7 +68,7 @@ uses
   Winapi.Windows,
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.UI.CodeInsight.Strings,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Status.Lines,
@@ -77,16 +77,16 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Problems.InlineHints,
-  Atlas.IDE.Problems.RuleActions,
+  Atlas.IDE.Base.Core.Problems.RuleActions,
   Atlas.IDE.Base.Platform.Status.ServerWindow,
-  Atlas.IDE.StatusBar.Service,
-  Atlas.IDE.Problems.Controller,
-  Atlas.IDE.Problems.Service,
-  Atlas.IDE.Problems.MessageList,
+  Atlas.IDE.Base.Platform.StatusBar.Service,
+  Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.MessageList,
   Atlas.IDE.Base.Platform.Diagnostics.ServerPackage,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 const
   cProblemCountsExtra = 'problemCounts';

@@ -10,6 +10,7 @@ interface
 uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Shell.Commands.EditorServer;
 
 type
@@ -36,6 +37,9 @@ type
     /// <summary>Code-Aktion anwenden: erst die Änderung, dann der Befehl; auch für das Erzeugen-Menü (#719).
     /// </summary>
     class procedure ApplyAction(const AAction: TLspCodeAction); static;
+    /// <summary>Arbeitsbereichsänderung des Erzeugen-Menüs (/-Befehle) anwenden; nicht geöffnete Dateien auf
+    /// die Platte. Liefert den Fehlertext, sonst ''.</summary>
+    class function ApplyEditToDisk(const AEdit: TLspWorkspaceEdit; const AAction: string): string; static;
     /// <summary>Code-Aktion mit Kennung ATag (data.tag) für ARange der oberen Datei holen und anwenden, etwa
     /// „Entfernen“ aus dem Tooltip eines uses-Eintrags (#621). Ohne solche Aktion eine Zeile in der
     /// Meldungsansicht.</summary>
@@ -53,7 +57,6 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
@@ -377,6 +380,12 @@ end;
 class procedure TAtlasEditorActionCommands.ApplyAction(const AAction: TLspCodeAction);
 begin
   Apply(AAction);
+end;
+
+class function TAtlasEditorActionCommands.ApplyEditToDisk(const AEdit: TLspWorkspaceEdit;
+  const AAction: string): string;
+begin
+  Result := TAtlasCodeEdits.ApplyToDisk(AEdit, AAction);
 end;
 
 class procedure TAtlasEditorActionCommands.ApplyTagged(const ARange: TLspRange; const ATag: string);

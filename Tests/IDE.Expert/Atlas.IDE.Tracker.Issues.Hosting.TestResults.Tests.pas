@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.TestResults,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
   Atlas.IDE.Tracker.Issues.Contract.TestResultsView,
-  Atlas.Core.Projects.TestSupport;
+  Atlas.Plugin.Projects.TestSupport;
 
 const
   cTestProject = 'C:\Projekte\Atlas\Atlas.Tests.dproj';

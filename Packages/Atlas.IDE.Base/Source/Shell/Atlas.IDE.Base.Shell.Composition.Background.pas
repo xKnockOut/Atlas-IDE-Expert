@@ -37,7 +37,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.UI.CodeInsight.Strings,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -45,18 +45,18 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.Diagnostics.Watchdog,
-  Atlas.IDE.Files.Reloader,
-  Atlas.IDE.CodeInsight.Manager.Paths,
-  Atlas.IDE.Files.DirtyExport,
-  Atlas.IDE.Forms.Designer,
-  Atlas.IDE.EditorServices.UnitRename,
+  Atlas.IDE.Base.Platform.Files.Reloader,
+  Atlas.IDE.Base.Core.Session.Paths,
+  Atlas.IDE.Base.Platform.Files.DirtyExport,
+  Atlas.IDE.Base.Platform.FormDesigner,
+  Atlas.IDE.Base.Platform.UnitRename,
   Atlas.IDE.Base.Settings.Hosting.RuleChecksNotice,
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 const
   // Ab dieser Dauer ein Hinweis im Meldungsfenster (#501).

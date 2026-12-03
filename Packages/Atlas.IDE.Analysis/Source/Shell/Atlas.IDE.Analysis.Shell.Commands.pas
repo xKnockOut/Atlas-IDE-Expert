@@ -20,7 +20,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Commands.ProjectSelection,
+  Atlas.Plugin.Commands.ProjectSelection,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -124,8 +124,8 @@ end;
 /// </summary>
 function ProjectUnit(out AFileName: string): Boolean;
 begin
-  Result := TAtlasProjectContext.Active and UnitRelationsVisible and
-    TAtlasProjectContext.Current.SingleUnit(AFileName);
+  Result := TAtlasProjectMenuContext.Active and UnitRelationsVisible and
+    TAtlasProjectMenuContext.Current.SingleUnit(AFileName);
 end;
 function ProjectUnitVisible: Boolean;
 var

@@ -25,26 +25,26 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.IDE.Editor.Hover.Hosting.View,
-  Atlas.IDE.Snippets.Collection,
+  Atlas.IDE.Base.Platform.Snippets,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.CodeInsight.Sources,
+  Atlas.IDE.Base.Core.Session.Sources,
   Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Results.Commands,
-  Atlas.IDE.Results.Impact,
+  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.IDE.Base.Platform.Results.Impact,
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.TestUnitLens.Hosting.Lens,
   Atlas.IDE.Editor.Hover.Hosting.Editor,
-  Atlas.IDE.Generate.Commands,
+  Atlas.IDE.Base.Platform.Generate.Commands,
   Atlas.IDE.Editor.Adapters.Workbench,
-  Atlas.IDE.Problems.Service,
-  Atlas.IDE.Problems.RuleActions,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.IDE.Base.Core.Problems.RuleActions,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Localization.Strings;
 
 const
@@ -249,7 +249,8 @@ begin
     procedure(AAction: TLspCodeAction)
     begin
       TAtlasIdeEditorCommands.ApplyAction(AAction);
-    end);
+    end,
+    TAtlasIdeEditorCommands.ApplyEditToDisk);
 end;
 
 procedure InstallNavigation;

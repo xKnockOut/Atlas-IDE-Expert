@@ -28,7 +28,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.UI.CodeInsight.Strings,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.FeatureTable,
@@ -38,12 +38,11 @@ uses
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Foundation.StructureSwitch,
-  Atlas.IDE.Undo.Changes,
+  Atlas.IDE.Base.Platform.StructureSwitch,
+  Atlas.IDE.Base.Platform.Undo.Changes,
+  Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
-  Atlas.IDE.EditorServices.ExitPoints,
-  Atlas.IDE.Generate.Gallery,
+  Atlas.IDE.Base.Core.Generate.Gallery,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,
@@ -54,7 +53,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Drawing,
   Atlas.IDE.Base.Shell.Composition.Keys,
   Atlas.IDE.Base.Shell.Composition.Startup,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Core.Host;
 
 var
   // Teile des Plugins in Startreihenfolge; gefüllt beim ersten RegisterFeatures.
@@ -71,6 +70,11 @@ end;
 
 /// <summary>Manager, Zusammenfassungen, Compile-Ereignisse, Wächter, Prüfung beim Speichern, Befehle,
 /// Projektdatei, Umbenennen von Units und Hinweis „Prüfregeln sind aus“.</summary>
+procedure StartCheckOnSaveWithKeys;
+begin
+  StartCheckOnSave(CheckOnSaveKeys);
+end;
+
 procedure AddCoreFeatures;
 begin
   Features.Add('Manager', TAtlasSafeLevel.Safe, ManagerStarted, StartManager, StopManager);
@@ -84,7 +88,7 @@ begin
     begin
       Result := CompileStarted;
     end,
-    CheckOnSaveStarted, StartCheckOnSave, StopCheckOnSave);
+    CheckOnSaveStarted, StartCheckOnSaveWithKeys, StopCheckOnSave);
   Features.Add('Commands', TAtlasSafeLevel.Safe, CommandsStarted, StartCommands, StopCommands);
   // Projektdatei .atlas (#486): in jeder Stufe, solange die Einstellung TeamFile an ist (abgesichert erst nach dem
   // Schnellschalter); liest nur eine Datei.
@@ -165,7 +169,7 @@ end;
 /// </summary>
 function GutterMarksWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeGutterMarks.ModuleLayersWanted);
+  Result := NormalOrSetting(ALevel, ModuleGutterLayersWanted);
 end;
 
 function ExitPointsWanted(ALevel: TAtlasSafeLevel): Boolean;

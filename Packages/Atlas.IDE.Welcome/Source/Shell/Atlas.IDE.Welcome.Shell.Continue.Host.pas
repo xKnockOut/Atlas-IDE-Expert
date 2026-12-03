@@ -58,7 +58,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Welcome.Shell.Continue.Editor;
 

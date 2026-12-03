@@ -23,7 +23,7 @@ uses
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Base.Settings.Hosting.QuickTogglesDialog,
-  Atlas.IDE.Foundation.Keys,
+  Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.Plugin.Commands.Contract;
 
 type

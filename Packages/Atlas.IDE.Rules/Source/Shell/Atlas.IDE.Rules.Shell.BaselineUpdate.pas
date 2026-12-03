@@ -56,11 +56,11 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Verdict,
-  Atlas.Core.Projects.Baseline,
-  Atlas.IDE.Foundation.Host,
+  Atlas.Plugin.Projects.Baseline,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Projects.Summaries,
-  Atlas.IDE.Compile.LastMessages,
+  Atlas.IDE.Base.Core.Projects.Summaries,
+  Atlas.Plugin.Build.LastMessages,
   Atlas.IDE.Rules.Baseline.Texts,
   Atlas.ToolsApi.Files.Service;
 

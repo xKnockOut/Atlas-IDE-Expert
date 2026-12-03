@@ -30,9 +30,9 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Projects.Summaries,
-  Atlas.IDE.Projects.Context,
-  Atlas.IDE.Problems.Files,
+  Atlas.IDE.Base.Core.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Context,
+  Atlas.IDE.Base.Platform.Problems.Files,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Shell.IssueServices;

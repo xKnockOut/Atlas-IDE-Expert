@@ -31,7 +31,7 @@ uses
   System.SysUtils,
   Vcl.Menus,
   Atlas.Plugin.Settings.StoreIo,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.IDE.Base.Settings.Hosting.Keys;
 

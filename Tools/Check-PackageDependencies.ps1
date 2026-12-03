@@ -629,7 +629,7 @@ $PluginLock = @(
     [pscustomobject]@{
         Name    = 'MessageLine'
         Folder  = 'Packages'
-        Home    = 'TAtlasIdeHost.Message/Messages() in Atlas.IDE.Foundation.Host'
+        Home    = 'TAtlasIdeHost.Message/Messages() in Atlas.IDE.Base.Core.Host'
         Allowed = @{}
     }
     [pscustomobject]@{

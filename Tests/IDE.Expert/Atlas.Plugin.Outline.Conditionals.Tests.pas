@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Outline.Breadcrumbs,
   Atlas.Plugin.Outline.Directives,
   Atlas.Plugin.Outline.Conditionals,
-  Atlas.Core.Outline.CrumbMenu,
+  Atlas.IDE.Base.Outline.Hosting.CrumbMenuPlan,
   Atlas.Core.Outline.TestSupport;
 
 const

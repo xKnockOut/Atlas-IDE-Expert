@@ -42,12 +42,13 @@ uses
   Atlas.IDE.Base.Shell.Adapters.EditorPreview,
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Foundation.StructureSwitch,
+  Atlas.IDE.Base.Platform.StructureSwitch,
   Atlas.IDE.Base.Shell.Adapters.EditorElements,
   Atlas.IDE.Base.Shell.Adapters.CodeEdits,
   Atlas.IDE.Base.Shell.Adapters.ResultsItems,
   Atlas.IDE.Base.Shell.Adapters.Workbench,
-  Atlas.IDE.Base.Shell.Adapters.HostServices;
+  Atlas.IDE.Base.Shell.Adapters.HostServices,
+  Atlas.IDE.Base.Shell.Composition.Commands;
 
 var
   /// <summary>Anmeldung von IAtlasEditorElements bis RevokeBaseContracts.</summary>
@@ -189,12 +190,15 @@ begin
         TAtlasIdeLineChangesLookup.Create as IAtlasLineChangesLookup),
       AtlasModuleRegistry.Provide(IAtlasDebugValueLookup, TAtlasIdeDebugValueLookup.Create as IAtlasDebugValueLookup)];
   end;
+  // Dienste der Befehle und die Verträge Tasten/F1 (#3093) brauchen IAtlasModuleContributions von oben.
+  InstallCommandsServices;
 end;
 
 procedure RevokeBaseContracts;
 var
   mIndex: Integer;
 begin
+  RevokeCommandsServices;
   for mIndex := High(GCommands) downto 0 do
   begin
     GCommands[mIndex].Revoke;

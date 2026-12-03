@@ -2,7 +2,7 @@
 
 // Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2929): die letzte Änderung von Atlas
 // rückgängig machen oder wiederholen (#721). Base stellt IAtlasUndoCommands ab der Unit-Initialisierung bereit
-// (TAtlasIdeUndo); Editormenü und Tasten der Editor-Funktionen rufen darüber, ohne Atlas.IDE.Undo.Changes
+// (TAtlasIdeUndo); Editormenü und Tasten der Editor-Funktionen rufen darüber, ohne Atlas.IDE.Base.Platform.Undo.Changes
 // einzubinden. Nur Interfaces, kein Code.
 
 interface

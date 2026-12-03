@@ -32,10 +32,10 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Settings.Hosting.QuickToggles,
-  Atlas.IDE.Foundation.Keys,
-  Atlas.IDE.Compile.IdleGate,
+  Atlas.IDE.Base.Commands.Hosting.IdeKeys,
+  Atlas.IDE.Base.Platform.Compile.IdleGate,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Platform.Diagnostics.BugReport;
 

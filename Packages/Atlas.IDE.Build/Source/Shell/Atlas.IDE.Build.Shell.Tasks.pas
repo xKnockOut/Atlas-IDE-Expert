@@ -49,11 +49,11 @@ uses
   Atlas.IDE.Build.Tasks.Hosting.Pickers,
   Atlas.IDE.Build.Tasks.Hosting.Ticker,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Keys,
+  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Platform.StartOptions,
-  Atlas.IDE.Problems.Controller,
-  Atlas.IDE.Projects.Context,
+  Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.IDE.Base.Core.Projects.Context,
   Atlas.ToolsApi.Files.Service;
 
 const

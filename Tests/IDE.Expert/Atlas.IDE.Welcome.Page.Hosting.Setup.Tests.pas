@@ -49,7 +49,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.Setup,
-  Atlas.Core.Generate.FileTemplates,
+  Atlas.Plugin.GenerateMenu.FileTemplates,
   Atlas.IDE.Welcome.Page.Setup,
   Atlas.IDE.Welcome.Page.Hosting.Setup,
   Atlas.IDE.Welcome.Page.Hosting.SetupPreview,

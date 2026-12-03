@@ -2,7 +2,7 @@
 
 // Einrichtung eines Projekts für Atlas (#759), ohne VCL und Open Tools API:
 // Vorlagen für atlas.json, wohin die Datei kommt und welche Schritte offen
-// sind. Anders als die Einrichtungs-Prüfliste (#625, Atlas.Core.Setup.Checklist)
+// sind. Anders als die Einrichtungs-Prüfliste (#625, Atlas.Plugin.Setup.Checklist)
 // gilt sie je Projekt.
 //
 // Schritte (Karte auf der Willkommensseite):
