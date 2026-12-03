@@ -106,6 +106,8 @@ type
     function Pending: TAtlasEvalNodes;
     /// <summary>Knoten zum Schlüssel; nil, wenn es ihn nicht mehr gibt.</summary>
     function Find(const AKey: string): IAtlasEvalNode;
+    /// <summary>Erste Zeile (Wurzel) mit dem Ausdruck AExpression ohne Leerzeichen am Rand; nil ohne.</summary>
+    function FindRoot(const AExpression: string): IAtlasEvalNode;
     /// <summary>Ausdrücke der festgehefteten Zeilen in Reihenfolge.</summary>
     function PinnedExpressions: TArray<string>;
     property Count: Integer read GetCount;
