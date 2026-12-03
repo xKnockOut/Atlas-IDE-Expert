@@ -1,5 +1,5 @@
 {
-  "description": "Fallliste der Rollenmatrix (docs/Architektur.md). Beide Umsetzungen prüfen sie: TArchitectureMatrix (Atlas.Common.Rules.Builtin.Architecture, Test MatrixCasesFromFile) und Tools/Check-PackageDependencies.ps1 -SelfTest. Atlas.IDE.Base, Atlas.IDE.Modul und Atlas.IDE.Andere sind umgestellte Fachcode-Packages (Host-Matrix, Hosted-Feature-Matrix, Modul nach Base, Frameworks), Atlas.IDE.Alt steht noch in layerPackages: Namen mit seinem Präfix sind Schichtnamen (wie Atlas.IDE.Editor.* in Base vor dem Modul Editor).",
+  "description": "Fallliste der Rollenmatrix (docs/Architektur.md). Beide Umsetzungen prüfen sie: TArchitectureMatrix (Atlas.Common.Rules.Builtin.Architecture, Test MatrixCasesFromFile) und Tools/Check-PackageDependencies.ps1 -SelfTest. Atlas.IDE.Base, Atlas.IDE.Modul und Atlas.IDE.Andere sind umgestellte Fachcode-Packages (Host-Matrix, Hosted-Feature-Matrix, Modul nach Base, Frameworks).",
   "prefixes": [
     "Atlas.Text",
     "Atlas.WinBase",
@@ -12,24 +12,14 @@
     "Atlas.VersionControl",
     "Atlas.IDE.Base",
     "Atlas.IDE.Modul",
-    "Atlas.IDE.Andere",
-    "Atlas.IDE.Alt"
+    "Atlas.IDE.Andere"
   ],
   "domainPackages": [
     "Atlas.IDE.Base",
     "Atlas.IDE.Modul",
-    "Atlas.IDE.Andere",
-    "Atlas.IDE.Alt"
+    "Atlas.IDE.Andere"
   ],
   "basePackage": "Atlas.IDE.Base",
-  "layerPrefixes": [
-    "Atlas.Core",
-    "Atlas.UI",
-    "Atlas.IDE"
-  ],
-  "layerPackages": [
-    "Atlas.IDE.Alt"
-  ],
   "frameworks": [
     "Vcl",
     "ToolsAPI"
@@ -632,7 +622,7 @@
       "allowed": true
     },
     {
-      "from": "Atlas.Core.Alpha.Sache",
+      "from": "Atlas.Windows.Alpha.Sache",
       "to": "Atlas.Common.Alpha.Internals.Sache",
       "allowed": false
     },
@@ -877,32 +867,32 @@
       "note": "Host-Adapters importieren keinen Träger"
     },
     {
-      "from": "Atlas.IDE.Alpha.Composition",
-      "to": "Atlas.IDE.Alpha.Composition.Adapters",
+      "from": "Atlas.Plugin.Alpha.Composition",
+      "to": "Atlas.Plugin.Alpha.Composition.Adapters",
       "allowed": false,
       "note": "Root der Struktur Composition importiert ihre Adapters"
     },
     {
-      "from": "Atlas.IDE.Alpha.Composition.Teil",
-      "to": "Atlas.IDE.Alpha.Composition.Adapters",
+      "from": "Atlas.Plugin.Alpha.Composition.Teil",
+      "to": "Atlas.Plugin.Alpha.Composition.Adapters",
       "allowed": false,
       "note": "Root der Struktur Composition importiert ihre Adapters"
     },
     {
-      "from": "Atlas.IDE.Alpha.Composition.Teil",
-      "to": "Atlas.IDE.Alpha.Composition.HostAdapters",
+      "from": "Atlas.Plugin.Alpha.Composition.Teil",
+      "to": "Atlas.Plugin.Alpha.Composition.HostAdapters",
       "allowed": true,
       "note": "Sache ohne Rollenbezeichner"
     },
     {
-      "from": "Atlas.IDE.Alpha.Composition.Adapters",
-      "to": "Atlas.IDE.Alpha.Composition.Teil",
+      "from": "Atlas.Plugin.Alpha.Composition.Adapters",
+      "to": "Atlas.Plugin.Alpha.Composition.Teil",
       "allowed": true,
       "note": "Innen: Adapters importiert Root der Struktur"
     },
     {
-      "from": "Atlas.IDE.Alpha.Sache",
-      "to": "Atlas.IDE.Alpha.Composition.Adapters",
+      "from": "Atlas.Plugin.Alpha.Sache",
+      "to": "Atlas.Plugin.Alpha.Composition.Adapters",
       "allowed": false,
       "note": "Feature-Root importiert keine Composition"
     },
@@ -1039,10 +1029,10 @@
       "note": "Atlas.Plugin ist ein eigenes Artefakt des Plugins"
     },
     {
-      "from": "Atlas.Core.Style.Sache",
+      "from": "Atlas.Common.Style.Sache",
       "to": "Atlas.Plugin.Style.Internals.Sache",
       "allowed": false,
-      "note": "gleicher Feature-Name in Atlas.Core und Atlas.Plugin ist ein fremdes Feature"
+      "note": "gleicher Feature-Name in Atlas.Common und Atlas.Plugin ist ein fremdes Feature"
     },
     {
       "from": "Atlas.Plugin.Style.Palette",
@@ -1265,10 +1255,10 @@
       "allowed": true
     },
     {
-      "from": "Atlas.UI.Popup.CrumbCard",
+      "from": "Atlas.Windows.Popup.CrumbCard",
       "to": "Atlas.Vcl.Popup.Internals.Sache",
       "allowed": false,
-      "note": "gleicher Feature-Name in Atlas.UI und Atlas.Vcl ist ein fremdes Feature"
+      "note": "gleicher Feature-Name in Atlas.Windows und Atlas.Vcl ist ein fremdes Feature"
     },
     {
       "from": "Atlas.ToolsApi.Windows.DockWindow",
@@ -1283,10 +1273,10 @@
       "note": "Platform-Features eines Artefakts nutzen ihre Wurzeln"
     },
     {
-      "from": "Atlas.IDE.Editor.Sache",
+      "from": "Atlas.Plugin.Editor.Sache",
       "to": "Atlas.ToolsApi.Editor.Internals.Sache",
       "allowed": false,
-      "note": "gleicher Feature-Name in Atlas.IDE und Atlas.ToolsApi ist ein fremdes Feature"
+      "note": "gleicher Feature-Name in Atlas.Plugin und Atlas.ToolsApi ist ein fremdes Feature"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
@@ -2682,9 +2672,9 @@
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
-      "to": "Atlas.Core.Delta.Contract",
+      "to": "Atlas.IDE.Base.Delta.Contract",
       "allowed": false,
-      "note": "Schichtname ist ein Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
@@ -2796,9 +2786,9 @@
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
-      "to": "Atlas.Core.Delta.Contract",
+      "to": "Atlas.IDE.Base.Delta.Contract",
       "allowed": false,
-      "note": "Schichtname ist ein Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Internals.Sache",
@@ -2910,9 +2900,9 @@
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Internals.Sache",
-      "to": "Atlas.Core.Delta.Contract",
+      "to": "Atlas.IDE.Base.Delta.Contract",
       "allowed": false,
-      "note": "Schichtname ist ein Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
@@ -3024,9 +3014,9 @@
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
-      "to": "Atlas.Core.Delta.Contract",
+      "to": "Atlas.IDE.Base.Delta.Contract",
       "allowed": false,
-      "note": "Schichtname ist ein Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Adapters.Sache",
@@ -3138,9 +3128,9 @@
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Adapters.Sache",
-      "to": "Atlas.Core.Delta.Contract",
+      "to": "Atlas.IDE.Base.Delta.Contract",
       "allowed": false,
-      "note": "Schichtname ist ein Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Composition.Sache",
@@ -3252,9 +3242,9 @@
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Composition.Sache",
-      "to": "Atlas.Core.Delta.Contract",
+      "to": "Atlas.IDE.Base.Delta.Contract",
       "allowed": false,
-      "note": "Schichtname ist ein Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Hosting.Sache",
@@ -3366,99 +3356,99 @@
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Hosting.Sache",
-      "to": "Atlas.Core.Delta.Contract",
+      "to": "Atlas.IDE.Base.Delta.Contract",
       "allowed": false,
-      "note": "Schichtname ist ein Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
-      "to": "Atlas.Core.Delta.Contract.Sache",
+      "to": "Atlas.IDE.Base.Delta.Contract.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
-      "to": "Atlas.Core.Delta.Sache",
+      "to": "Atlas.IDE.Base.Delta.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
-      "to": "Atlas.Core.Delta.Internals.Sache",
+      "to": "Atlas.IDE.Base.Delta.Internals.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
-      "to": "Atlas.Core.Delta.Contract.Sache",
+      "to": "Atlas.IDE.Base.Delta.Contract.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
-      "to": "Atlas.Core.Delta.Sache",
+      "to": "Atlas.IDE.Base.Delta.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
-      "to": "Atlas.Core.Delta.Internals.Sache",
+      "to": "Atlas.IDE.Base.Delta.Internals.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
-      "to": "Atlas.Core.Delta.Contract.Sache",
+      "to": "Atlas.IDE.Base.Delta.Contract.Sache",
       "allowed": true,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
-      "to": "Atlas.Core.Delta.Sache",
+      "to": "Atlas.IDE.Base.Delta.Sache",
       "allowed": true,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
-      "to": "Atlas.Core.Delta.Internals.Sache",
+      "to": "Atlas.IDE.Base.Delta.Internals.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
-      "to": "Atlas.Core.Delta.Contract.Sache",
+      "to": "Atlas.IDE.Base.Delta.Contract.Sache",
       "allowed": true,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
-      "to": "Atlas.Core.Delta.Sache",
+      "to": "Atlas.IDE.Base.Delta.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
-      "to": "Atlas.Core.Delta.Internals.Sache",
+      "to": "Atlas.IDE.Base.Delta.Internals.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
-      "to": "Atlas.Core.Delta.Contract.Sache",
+      "to": "Atlas.IDE.Base.Delta.Contract.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
-      "to": "Atlas.Core.Delta.Sache",
+      "to": "Atlas.IDE.Base.Delta.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
-      "to": "Atlas.Core.Delta.Internals.Sache",
+      "to": "Atlas.IDE.Base.Delta.Internals.Sache",
       "allowed": false,
-      "note": "Schichtname aus einem Fachcode-Package: Hosted-Feature von Base"
+      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
     },
     {
       "from": "Atlas.IDE.Base.Shell.Sache",
@@ -3485,12 +3475,6 @@
       "note": "Module importieren einander nie"
     },
     {
-      "from": "Atlas.IDE.Modul.Shell.Sache",
-      "to": "Atlas.IDE.Alt.Foundation.Sache",
-      "allowed": true,
-      "note": "Atlas.IDE.Alt steht in layerPackages: Schichtname (Feature Alt in Base), kein fremdes Package; die Shell sieht Hosted-Features von Base"
-    },
-    {
       "from": "Atlas.IDE.Base.Gamma.Sache",
       "to": "Atlas.IDE.Base.Foundation.Sache",
       "allowed": true,
@@ -3513,12 +3497,6 @@
       "to": "Atlas.IDE.Modul.Gamma.Contract.Sache",
       "allowed": false,
       "note": "Platform-Features importieren kein Fachcode-Package"
-    },
-    {
-      "from": "Atlas.Common.Beta.Sache",
-      "to": "Atlas.IDE.Alt.Gamma.Contract.Sache",
-      "allowed": true,
-      "note": "Atlas.IDE.Alt steht in layerPackages: nach Schichtnamen Contract des Features Alt"
     },
     {
       "from": "Shell.Sache",
@@ -3551,46 +3529,10 @@
       "note": "Fachcode-Package sieht kein Hosted-Feature der Anwendung"
     },
     {
-      "from": "Atlas.IDE.Alt.Composition",
-      "to": "Atlas.IDE.Alt.Providers.Sache",
-      "allowed": true,
-      "note": "layerPackages: Alt wird über Atlas.IDE eingeordnet (Feature Alt)"
-    },
-    {
-      "from": "Atlas.IDE.Alt.Sache",
-      "to": "Atlas.IDE.Base.Foundation.Sache",
-      "allowed": true,
-      "note": "layerPackages: Ziele einer Unit mit Schichtnamen nach alter Regel (fremdes Root)"
-    },
-    {
-      "from": "Atlas.Core.Alt.Contract",
-      "to": "Atlas.IDE.Base.Foundation.Sache",
-      "allowed": false,
-      "note": "layerPackages: alte Regel, Contract sieht kein Root"
-    },
-    {
-      "from": "Atlas.IDE.Alt.Sache",
-      "to": "Atlas.IDE.Modul.Gamma.Internals.Sache",
-      "allowed": false,
-      "note": "layerPackages: alte Regel, fremde Internals"
-    },
-    {
-      "from": "Atlas.IDE.Alt.Sache",
-      "to": "Atlas.IDE.Modul.Gamma.Contract",
-      "allowed": true,
-      "note": "layerPackages: alte Regel, fremder Contract"
-    },
-    {
-      "from": "Atlas.IDE.Modul.Gamma.Sache",
-      "to": "Atlas.IDE.Alt.Sache",
-      "allowed": false,
-      "note": "Ziel mit Modulpräfix ist ein anderes Modul, auch in layerPackages"
-    },
-    {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
       "to": "Atlas.IDE.Basis.Sache",
-      "allowed": false,
-      "note": "Schichtname, kein Präfix Atlas.IDE.Base"
+      "allowed": true,
+      "note": "kein Präfix Atlas.IDE.Base: außerhalb der Matrix"
     },
     {
       "from": "atlas.ide.modul.gamma.sache",
@@ -3659,18 +3601,6 @@
       "note": "Platform-Packages prüft das Skript nach Package"
     },
     {
-      "from": "Atlas.IDE.Alt.Sache",
-      "to": "ToolsAPI",
-      "allowed": true,
-      "note": "layerPackages: alte Schichtregel"
-    },
-    {
-      "from": "Atlas.Core.Alt.Sache",
-      "to": "Vcl.Forms",
-      "allowed": true,
-      "note": "layerPackages: die Schichtregel prüft das Skript nach Präfix"
-    },
-    {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Vcl.Forms",
       "allowed": true,
@@ -3707,34 +3637,16 @@
       "note": "Atlas.VersionControl ist ein eigenes Artefakt; im eigenen Feature sind Internals erlaubt"
     },
     {
-      "from": "Atlas.Core.VersionControl.Plan",
+      "from": "Atlas.Plugin.VersionControl.Plan",
       "to": "Atlas.VersionControl.Repository.Contract",
       "allowed": true,
       "note": "Contract eines Platform-Features"
     },
     {
-      "from": "Atlas.Core.VersionControl.Plan",
+      "from": "Atlas.Plugin.VersionControl.Plan",
       "to": "Atlas.VersionControl.Repository.Internals.Text",
       "allowed": false,
       "note": "Internals eines fremden Platform-Features"
-    },
-    {
-      "from": "Atlas.IDE.Modul.Pages.Sache",
-      "to": "Atlas.IDE.Alt.Puffer",
-      "allowed": false,
-      "note": "wie Atlas.IDE.Editor.* in Base: Package in layerPackages, darum Schichtname und Hosted-Feature von Base, nicht Package nach längstem Präfix"
-    },
-    {
-      "from": "Atlas.IDE.Modul.Shell.Sache",
-      "to": "Atlas.IDE.Alt.Puffer",
-      "allowed": true,
-      "note": "wie Atlas.IDE.Editor.* in Base: Hosted-Feature von Base, die Shell des Moduls darf es einbinden"
-    },
-    {
-      "from": "Atlas.IDE.Modul.Core.Sache",
-      "to": "Atlas.IDE.Alt.Puffer",
-      "allowed": false,
-      "note": "wie Atlas.IDE.Editor.* in Base: Core des Moduls importiert kein Hosted-Feature von Base"
     }
   ]
 }

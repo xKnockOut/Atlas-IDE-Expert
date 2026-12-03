@@ -10,9 +10,8 @@
     - Atlas.Common  : frei von Windows und VCL (nur plattformunabhängige RTL,
         Atlas.Text)
     - Atlas.Windows : frei von VCL (RTL, Winapi.*, System.Win.*, Atlas.Common, Atlas.WinBase)
-    - Atlas.IDE.Base (Kern des Plugins, bis #1456 Atlas.IDE.Expert): eigenständig; darin Schichten (#406):
-        Atlas.Core.* ohne VCL, Open Tools API, Atlas.UI.* und Atlas.IDE.*
-        Atlas.UI.*   ohne Open Tools API und Atlas.IDE.*
+    - Atlas.IDE.Base (Kern des Plugins, bis #1456 Atlas.IDE.Expert): eigenständig; nach Host-Rollen und
+        Hosted-Features gegliedert wie jedes Modul (#3093)
     - Atlas.Plugin  : Platform-Package des Plugins ohne host-spezifisches Framework (RTL, Winapi.*, Atlas.Text,
         Atlas.WinBase); nur Quelltext unter Packages/Atlas.Plugin/Source, den Base mitübersetzt (kein dpk)
     - Atlas.Vcl     : Platform-Package des Plugins, das VCL kapselt (Steuerelemente, Dialoge, Thema, Popups); RTL,
@@ -107,20 +106,12 @@
     Rules.Builtin.Architecture entsprechen; beide prüfen die
     Fallliste Tests/Data/Architecture/role-imports.json (-SelfTest).
 
-    Plugin-Struktur: Atlas.IDE.Foundation.* verwendet aus
-    der IDE-Schicht nur Atlas.IDE.Foundation.*. Zyklen und Richtungen
-    zwischen Features prüft Tools/Check-FeatureCycles.ps1.
+    Zyklen und Richtungen zwischen Features prüft Tools/Check-FeatureCycles.ps1.
 
-    Modulgrenzen (#1455): Welche Unit des Plugins in welches
-    Package gehört, steht als Daten in Tools/UnitAssignment.tsv (eine Zeile
-    je Unit, sortiert nach Package und Unit) und
-    Tools/UnitAssignment.Folders.tsv (Ordner -> Package). Jede Unit braucht
-    eine Zeile. Verboten sind Base -> Modul und Modul -> anderes Modul; die
-    Verträge zwischen Modulen liegen in Base (Source/Foundation). Befristete
-    Ausnahmen und bekannte Verstöße stehen in
-    Tools/UnitAssignment.Boundaries.tsv; bekannte Verstöße werden bei jedem
-    Lauf genannt, neue sind Fehler, nicht mehr vorkommende Zeilen ebenso.
-    Die Entscheidung dazu steht in docs/adr/0017-unit-zuordnung.md.
+    Modulgrenzen (#1455): Jede Unit eines Plugin-Packages heißt nach ihrem
+    Package (<Package>.*) und liegt unter Packages/<Package>/Source; der
+    Ordner ist ihr Package. Verboten sind Base -> Modul und Modul -> anderes
+    Modul; die Verträge zwischen Modulen liegen in Base (Source/Foundation).
     Tools/Test-PackageDependencies.ps1 prüft das mit absichtlichen Verstößen.
 
     Ausgewertet werden alle uses-Klauseln der .pas-Dateien und die
@@ -284,27 +275,6 @@ foreach ($folder in $PluginFolders | Where-Object { $_ -ne $PluginBaseFolder }) 
 
 # Units der Open Tools API und des Designers (designide)
 $OpenToolsPrefix = @('ToolsAPI', 'DesignIntf', 'DesignEditors', 'DesignMenus', 'DesignWindows', 'PropInspAPI', 'DockForm')
-
-# Schichten im Plugin (#406): gelten zusätzlich je nach Präfix der Unit selbst. Die Foundation von Base
-# (Atlas.IDE.Base.Foundation.*, nur Verträge ohne Framework) sehen nach Konzept 8.1 alle Features von Base, auch die
-# Schichten Core und UI; Core, Shell und Adapters von Base nicht.
-$BaseFoundationPrefix = 'Atlas.IDE.Base.Foundation.'
-$Layers = @(
-    @{
-        UnitPrefix      = 'Atlas.Core.'
-        ForbiddenPrefix = @('Vcl.', 'Atlas.UI.', 'Atlas.IDE.', 'Atlas.Vcl.', 'Atlas.ToolsApi.') + $OpenToolsPrefix
-        AllowedPrefix   = @($BaseFoundationPrefix)
-        ForbiddenUnits  = $LegacyVclUnits
-        Reason          = 'frei von VCL, Open Tools API, Atlas.UI, Atlas.IDE (außer der Foundation von Base), Atlas.Vcl und Atlas.ToolsApi'
-    },
-    @{
-        UnitPrefix      = 'Atlas.UI.'
-        ForbiddenPrefix = @('Atlas.IDE.', 'Atlas.ToolsApi.') + $OpenToolsPrefix
-        AllowedPrefix   = @($BaseFoundationPrefix)
-        ForbiddenUnits  = @()
-        Reason          = 'frei von Open Tools API, Atlas.IDE (außer der Foundation von Base) und Atlas.ToolsApi'
-    }
-)
 
 function Remove-PascalNoise([string] $Text) {
     # Ersetzt Kommentare, Direktiven und Strings durch Leerzeichen und behält
@@ -650,8 +620,8 @@ $ModuleHostHomes = @('Atlas.IDE.Base.Core.ModuleHost', 'Atlas.IDE.Base.Core.Modu
 
 # Rollenmatrix. Muss TArchitectureMatrix in Rules.Builtin.Architecture
 # entsprechen; beide prüfen Tests/Data/Architecture/role-imports.json. Präfixe und Hosted-Features stehen gleich in
-# "prefixes" und "hostedFeatures" beider Architekturregeln in atlas.json (wird geprüft); Fachcode-Packages,
-# Schichtpräfixe, noch nicht umgestellte Packages und Frameworks liest das Skript von dort.
+# "prefixes" und "hostedFeatures" beider Architekturregeln in atlas.json (wird geprüft); Fachcode-Packages und
+# Frameworks liest das Skript von dort.
 $RolePrefixes = @('Atlas.Text', 'Atlas.WinBase', 'Atlas.Common', 'Atlas.Windows', 'Atlas.Linux', 'Atlas.Plugin', 'Atlas.Vcl',
     'Atlas.ToolsApi', 'Atlas.VersionControl', 'Atlas.IDE.Base', 'Atlas.IDE.Analysis', 'Atlas.IDE.Assistants', 'Atlas.IDE.Bookmarks',
     'Atlas.IDE.Build', 'Atlas.IDE.BuildPipeline', 'Atlas.IDE.Debugger', 'Atlas.IDE.Designer', 'Atlas.IDE.Editor', 'Atlas.IDE.Help',
@@ -697,30 +667,15 @@ function Get-OptionList($Options, [string] $Name) {
 
 function New-RoleScheme([string[]] $Prefixes, [string[]] $Hosts, [string[]] $Hosted, $Options) {
     # Einordnungsschema wie TRoleImportOptions: Präfixe, Host-Rollen, Hosted-Features der Anwendung und aus $Options
-    # domainPackages, basePackage, layerPrefixes, layerPackages, frameworks. Active nennt je Umfang die Präfixe:
-    # Switched und Target = Fachcode-Packages außer layerPackages (deren Units tragen noch Schichtnamen, auch
-    # Atlas.IDE.Editor.* in Base), None = keines (Ziele einer Unit mit Schichtnamen).
+    # domainPackages, basePackage, frameworks. Active nennt die Präfixe, nach denen Units eingeordnet werden.
     $domain = @(Get-OptionList $Options 'domainPackages')
-    $layerPackages = @(Get-OptionList $Options 'layerPackages')
     $base = ''
     if ($null -ne $Options -and $Options.PSObject.Properties['basePackage']) { $base = [string] $Options.basePackage }
-    $scheme = [pscustomobject]@{
+    return [pscustomobject]@{
         Prefixes = @($Prefixes); HostRoles = @($Hosts); HostedFeatures = @($Hosted); DomainPackages = $domain
-        BasePackage = $base.ToLowerInvariant(); BaseName = $base; LayerPrefixes = @(Get-OptionList $Options 'layerPrefixes')
-        LayerPackages = $layerPackages; Frameworks = @(Get-OptionList $Options 'frameworks'); Active = @{}
+        BasePackage = $base.ToLowerInvariant(); BaseName = $base; Frameworks = @(Get-OptionList $Options 'frameworks')
+        Active = @(@($Prefixes) + @($domain))
     }
-    foreach ($scope in 'Switched', 'Target', 'None') {
-        $active = @()
-        foreach ($prefix in @($scheme.Prefixes) + @($scheme.LayerPrefixes) + @($domain)) {
-            $isDomain = @($domain | Where-Object { $_ -ieq $prefix }).Count -gt 0
-            $isLayer = @($layerPackages | Where-Object { $_ -ieq $prefix }).Count -gt 0
-            if (-not $isDomain -or ($scope -ne 'None' -and -not $isLayer)) {
-                $active += $prefix
-            }
-        }
-        $scheme.Active[$scope] = $active
-    }
-    return $scheme
 }
 
 function New-RoleUnit([string] $Artefact, [string[]] $Rest, [bool] $Hosted) {
@@ -740,16 +695,16 @@ function New-RoleUnit([string] $Artefact, [string[]] $Rest, [bool] $Hosted) {
     if ($roles.Count -gt 0) { $role = $roles[0] }
     return [pscustomobject]@{ Artefact = $Artefact; Feature = $Rest[0]; Role = $role; Segments = $Rest
         Positions = $positions; Roles = $roles; HostRole = ''; Hosted = $Hosted; Package = ''; BasePackage = ''
-        Layer = $false; Framework = $false; Display = ''; PackageName = '' }
+        Framework = $false; Display = ''; PackageName = '' }
 }
 
-function Get-UnitRole([string] $Name, $Scheme, [string] $Scope = 'Switched') {
+function Get-UnitRole([string] $Name, $Scheme) {
     # Einordnung nach Ausgabeartefakt.Feature.Rolle.Sache; $null für externe Units (RTL, VCL, Setup, Tests),
     # Framework = $true für Units aus "frameworks".
     foreach ($framework in $Scheme.Frameworks) {
         if ($Name -ieq $framework -or $Name.StartsWith("$framework.", [StringComparison]::OrdinalIgnoreCase)) {
             return [pscustomobject]@{ Artefact = ''; Feature = ''; Role = 'None'; Segments = @(); Positions = @()
-                Roles = @(); HostRole = ''; Hosted = $false; Package = ''; BasePackage = ''; Layer = $false; Framework = $true
+                Roles = @(); HostRole = ''; Hosted = $false; Package = ''; BasePackage = ''; Framework = $true
                 Display = $Name; PackageName = '' }
         }
     }
@@ -762,7 +717,7 @@ function Get-UnitRole([string] $Name, $Scheme, [string] $Scope = 'Switched') {
         return $unit
     }
     $best = ''
-    foreach ($prefix in $Scheme.Active[$Scope]) {
+    foreach ($prefix in $Scheme.Active) {
         if ($Name.StartsWith("$prefix.", [StringComparison]::OrdinalIgnoreCase) -and $prefix.Length -gt $best.Length) {
             $best = $prefix
         }
@@ -773,7 +728,6 @@ function Get-UnitRole([string] $Name, $Scheme, [string] $Scope = 'Switched') {
         $display = $Name.Substring(0, [Math]::Min($Name.Length, $best.Length + 1 + $rest[0].Length))
         if (@($Scheme.DomainPackages | Where-Object { $_ -ieq $best }).Count -eq 0) {
             $unit = New-RoleUnit $artefact $rest $false
-            $unit.Layer = @($Scheme.LayerPrefixes | Where-Object { $_ -ieq $best }).Count -gt 0
             $unit.Display = $display
             return $unit
         }
@@ -783,7 +737,7 @@ function Get-UnitRole([string] $Name, $Scheme, [string] $Scope = 'Switched') {
         if ($hostRole) {
             $unit = [pscustomobject]@{ Artefact = $artefact; Feature = $hostRole.ToLowerInvariant(); Role = 'Host'
                 HostRole = $hostRole; Segments = @(); Positions = @(); Roles = @(); Hosted = $false; Package = $artefact
-                BasePackage = $Scheme.BasePackage; Layer = $false; Framework = $false; Display = $display
+                BasePackage = $Scheme.BasePackage; Framework = $false; Display = $display
                 PackageName = $Name.Substring(0, $best.Length) }
             return $unit
         }
@@ -797,25 +751,10 @@ function Get-UnitRole([string] $Name, $Scheme, [string] $Scope = 'Switched') {
     $hostRole = $Scheme.HostRoles | Where-Object { $_ -ieq $first } | Select-Object -First 1
     if ($hostRole -and $Name.Contains('.')) {
         return [pscustomobject]@{ Artefact = ''; Feature = $hostRole.ToLowerInvariant(); Role = 'Host'; HostRole = $hostRole
-            Segments = @(); Positions = @(); Roles = @(); Hosted = $false; Package = ''; BasePackage = ''; Layer = $false
+            Segments = @(); Positions = @(); Roles = @(); Hosted = $false; Package = ''; BasePackage = ''
             Framework = $false; Display = $first; PackageName = '' }
     }
     return $null
-}
-
-function Get-TargetRole($Source, [string] $Name, $Scheme) {
-    # Ziel von $Source: Von einer Unit mit Schichtnamen aus alles nach Schichtnamen (alte Regel), sonst jedes
-    # Fachcode-Package nach seinem Präfix; aus einem Fachcode-Package ist ein Schichtname eine Unit von Base.
-    $scope = 'Target'
-    if ($null -ne $Source -and $Source.Layer) { $scope = 'None' }
-    $target = Get-UnitRole $Name $Scheme $scope
-    if ($null -ne $Source -and $Source.Package -ne '' -and $null -ne $target -and $target.Layer -and $Scheme.BasePackage -ne '') {
-        $target.Package = $Scheme.BasePackage
-        $target.BasePackage = $Scheme.BasePackage
-        $target.PackageName = $Scheme.BaseName
-        $target.Hosted = $true
-    }
-    return $target
 }
 
 function Test-Within($Unit, [int] $Length, $Carrier) {
@@ -1008,7 +947,7 @@ if ($SelfTest) {
     $scheme = New-RoleScheme @($data.prefixes) @($data.hostRoles) @(Get-OptionList $data 'hostedFeatures') $data
     foreach ($case in $data.cases) {
         $from = Get-UnitRole $case.from $scheme
-        $actual = Test-RoleImport $from (Get-TargetRole $from $case.to $scheme)
+        $actual = Test-RoleImport $from (Get-UnitRole $case.to $scheme)
         if ($actual -ne [bool] $case.allowed) {
             $failures += "$($case.from) -> $($case.to): erwartet $($case.allowed), erhalten $actual"
         }
@@ -1038,7 +977,7 @@ if (Test-Path $atlasJson) {
         if ($contentRule -and $contentRule.Value.PSObject.Properties['allow']) { $ContractContentAllow = @($contentRule.Value.allow) }
         # Beide Regeln ordnen gleich ein, und die Präfixe gleichen denen dieses Skripts.
         $expected = @{ prefixes = $RolePrefixes; hostedFeatures = $HostedFeatures }
-        foreach ($key in 'prefixes', 'hostedFeatures', 'domainPackages', 'basePackage', 'layerPrefixes', 'layerPackages', 'frameworks') {
+        foreach ($key in 'prefixes', 'hostedFeatures', 'domainPackages', 'basePackage', 'frameworks') {
             $left = @(Get-OptionList $RoleOptions $key) -join ', '
             $right = ''
             if ($contentRule) {
@@ -1054,21 +993,15 @@ if (Test-Path $atlasJson) {
     }
 }
 $RoleScheme = New-RoleScheme $RolePrefixes $HostRoles $HostedFeatures $RoleOptions
-# Fachcode-Packages sind die Plugin-Packages und geplante Module ohne Ordner (nur in "layerPackages");
-# Base nimmt die anderen auf.
-# "layerPackages" ist der Geltungsbereich der alten Schichtregel (keine Befund-Liste) und schrumpft je
-# umgestelltem Package.
+# Fachcode-Packages sind die Plugin-Packages; Base nimmt die anderen auf.
 foreach ($folder in $PluginFolders | Where-Object { $RoleScheme.DomainPackages -notcontains $_ }) {
     $SchemeProblems += "atlas.json: ""domainPackages"" nennt das Plugin-Package $folder nicht"
 }
-foreach ($name in $RoleScheme.DomainPackages | Where-Object { $PluginFolders -notcontains $_ -and $RoleScheme.LayerPackages -notcontains $_ }) {
-    $SchemeProblems += "atlas.json: ""domainPackages"" nennt $name ohne Ordner Packages/$name; ein geplantes Modul steht bis zu seinem Ordner in ""layerPackages"""
+foreach ($name in $RoleScheme.DomainPackages | Where-Object { $PluginFolders -notcontains $_ }) {
+    $SchemeProblems += "atlas.json: ""domainPackages"" nennt $name ohne Ordner Packages/$name"
 }
 if ($RoleScheme.BasePackage -ne $PluginBaseFolder.ToLowerInvariant()) {
     $SchemeProblems += "atlas.json: ""basePackage"" muss $PluginBaseFolder sein"
-}
-foreach ($name in $RoleScheme.LayerPackages | Where-Object { $RoleScheme.DomainPackages -notcontains $_ }) {
-    $SchemeProblems += "atlas.json: ""layerPackages"" nennt $name, das ist kein Fachcode-Package aus ""domainPackages"""
 }
 
 # Frameworks im Contract (Konzept 7.1): Ein Vertrag legt seine Konsumenten nicht auf VCL, FMX, Windows-API oder
@@ -1108,33 +1041,12 @@ foreach ($package in $Packages) {
         $relative = $file.FullName.Substring((Resolve-Path $Root).Path.TrimEnd('\', '/').Length + 1)
         $text = Remove-PascalNoise ([IO.File]::ReadAllText($file.FullName))
         $ownUnit = [IO.Path]::GetFileNameWithoutExtension($file.Name)
-        $layer = $Layers | Where-Object { $ownUnit.StartsWith($_.UnitPrefix, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
 
         foreach ($unit in Get-ClauseEntries $text 'uses') {
-            # Pläne der Versionsverwaltung (#571): nur Atlas.Core.VersionControl.* aus dem eigenen Feature,
-            # Atlas.VersionControl.*, Atlas.Text.* und Atlas.WinBase.*.
-            if ($ownUnit.StartsWith('Atlas.Core.VersionControl.', [StringComparison]::OrdinalIgnoreCase) -and
-                $unit.Name.StartsWith('Atlas.', [StringComparison]::OrdinalIgnoreCase) -and
-                -not $unit.Name.StartsWith('Atlas.Core.VersionControl.', [StringComparison]::OrdinalIgnoreCase) -and
-                -not $unit.Name.StartsWith('Atlas.VersionControl.', [StringComparison]::OrdinalIgnoreCase) -and
-                -not $unit.Name.StartsWith('Atlas.Text.', [StringComparison]::OrdinalIgnoreCase) -and
-                -not $unit.Name.StartsWith('Atlas.WinBase.', [StringComparison]::OrdinalIgnoreCase)) {
-                $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Atlas.Core.VersionControl.* darf nur Atlas.Core.VersionControl.*, Atlas.VersionControl.*, Atlas.Text.* und Atlas.WinBase.* verwenden"
-            }
             $prefixHit = $package.ForbiddenPrefix | Where-Object { $unit.Name.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }
             $unitHit = $package.ForbiddenUnits | Where-Object { $unit.Name -ieq $_ }
             if ($prefixHit -or $unitHit) {
                 $violations += "${relative}:$($unit.Line): uses $($unit.Name) – $($package.Name) muss $($package.Reason) sein"
-            }
-            if ($layer) {
-                $prefixHit = $layer.ForbiddenPrefix | Where-Object { $unit.Name.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }
-                if ($layer.AllowedPrefix | Where-Object { $unit.Name.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }) {
-                    $prefixHit = $null
-                }
-                $unitHit = $layer.ForbiddenUnits | Where-Object { $unit.Name -ieq $_ }
-                if ($prefixHit -or $unitHit) {
-                    $violations += "${relative}:$($unit.Line): uses $($unit.Name) – $($layer.UnitPrefix)* muss $($layer.Reason) sein"
-                }
             }
         }
 
@@ -1219,15 +1131,15 @@ foreach ($dir in @('Packages', 'Application')) {
         if ($null -eq $source) { continue }
         $text = Remove-PascalNoise ([IO.File]::ReadAllText($file.FullName))
         foreach ($unit in Get-ClauseEntries $text 'uses') {
-            $target = Get-TargetRole $source $unit.Name $RoleScheme
+            $target = Get-UnitRole $unit.Name $RoleScheme
             # Genehmigte Ausnahmen gelten nie für Internals: Ein Platzhalter wie Atlas.Core.* gibt sie nicht frei.
             $internals = $null -ne $target -and $target.Role -ne 'Host' -and $target.Roles -contains 'Internals'
             if (Test-RoleImport $source $target) { continue }
             if (-not $internals -and (Test-RoleApproved $ownUnit $unit.Name)) { continue }
             $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Rollenmatrix: $(Get-RoleDescription $source $target)"
         }
-        # Die Foundation wird wie ein Ziel eingeordnet (Host-Rolle Foundation, nur Verträge wie ein Contract).
-        if (-not (Test-ContractRole $source) -and -not (Test-FoundationRole (Get-UnitRole $ownUnit $RoleScheme 'Target'))) {
+        # Contract und Foundation (Host-Rolle, nur Verträge) binden kein Framework ein.
+        if (-not (Test-ContractRole $source) -and -not (Test-FoundationRole $source)) {
             continue
         }
         foreach ($unit in Get-ClauseEntries $text 'uses') {
@@ -1264,130 +1176,13 @@ foreach ($entry in $ContractContentAllow) {
     }
 }
 
-# Grundbausteine des Plugins: Atlas.IDE.Foundation.* (Einstellungen, Editorpuffer, Tasten, Ergebnisfenster …) sind
-# die Basis aller IDE-Features und verwenden selbst kein anderes Atlas.IDE.* außer Foundation und Core von Base
-# (Atlas.IDE.Base.Foundation.*, Atlas.IDE.Base.Core.*: Verträge, Registry und Modul-Host). Zyklen zwischen Features
-# prüft Tools/Check-FeatureCycles.ps1.
-$PluginSources = @($PluginFolders | ForEach-Object { Join-Path $Root "Packages/$_/Source" } | Where-Object { Test-Path $_ })
-foreach ($file in Get-ChildItem -Path $PluginSources -Recurse -File -Include 'Atlas.IDE.Foundation.*.pas') {
-    $relative = $file.FullName.Substring((Resolve-Path $Root).Path.TrimEnd('\', '/').Length + 1) -replace '\\', '/'
-    $text = Remove-PascalNoise ([IO.File]::ReadAllText($file.FullName))
-    foreach ($unit in Get-ClauseEntries $text 'uses') {
-        if ($unit.Name -match '^(?i)Atlas\.IDE\.' -and $unit.Name -notmatch '^(?i)Atlas\.IDE\.(Foundation|Base\.Foundation|Base\.Core)\.') {
-            $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Atlas.IDE.Foundation.* verwendet aus der IDE-Schicht nur Atlas.IDE.Foundation.*, Atlas.IDE.Base.Foundation.* und Atlas.IDE.Base.Core.*"
-        }
-    }
-}
-
-# Modulgrenzen (#1455): Die Zuordnung der Units zu Packages steht als Daten in drei TSV-Dateien neben diesem Skript:
-# Tools/UnitAssignment.tsv (eine Zeile je Unit), Tools/UnitAssignment.Folders.tsv (Ordner -> Package) und
-# Tools/UnitAssignment.Boundaries.tsv (befristete Ausnahmen und bekannte Verstöße). Die Entscheidung dazu steht in
-# docs/adr/0017-unit-zuordnung.md.
+# Modulgrenzen (#1455): Jede Unit eines Plugin-Packages heißt nach ihrem Package (<Package>.*, #3093) und liegt
+# unter Packages/<Package>/Source; der Ordner ist ihr Package.
 # Verboten: Base -> Modul, Modul -> anderes Modul. Erlaubt: Modul -> Base (auch die Verträge zwischen
 # Modulen unter Source/Foundation von Base) und alles innerhalb eines Packages.
 $BasePackage = 'Atlas.IDE.Base'
-$AssignmentFile = 'Tools/UnitAssignment.tsv'
-$FolderFile = 'Tools/UnitAssignment.Folders.tsv'
-$BoundaryFile = 'Tools/UnitAssignment.Boundaries.tsv'
-$KnownReport = @()
-
-function Read-AssignmentTable([string] $Relative, [string[]] $Columns, $Problems) {
-    # Liest eine TSV-Datei der Zuordnung: erste Zeile die Spaltenköpfe, Zeilen mit # und Leerzeilen zählen nicht.
-    $rows = @()
-    $path = Join-Path $Root $Relative
-    $lineNo = 0
-    foreach ($line in [IO.File]::ReadAllLines($path)) {
-        $lineNo++
-        if ($lineNo -eq 1) {
-            if ($line.TrimStart([char]0xFEFF) -ne ($Columns -join "`t")) {
-                $Problems.Add("${Relative}:1: Kopfzeile muss lauten: $($Columns -join ' <Tab> ')")
-            }
-            continue
-        }
-        if ($line.Trim() -eq '' -or $line.StartsWith('#')) { continue }
-        $cells = $line.Split("`t")
-        if ($cells.Count -ne $Columns.Count -or @($cells | Where-Object { $_.Trim() -eq '' }).Count -gt 0) {
-            $Problems.Add("${Relative}:${lineNo}: erwartet $($Columns.Count) Spalten getrennt durch Tab ($($Columns -join ', ')), keine leer")
-            continue
-        }
-        $row = [ordered]@{ Line = $lineNo }
-        for ($i = 0; $i -lt $Columns.Count; $i++) { $row[$Columns[$i]] = $cells[$i].Trim() }
-        $rows += [pscustomobject]$row
-    }
-    return $rows
-}
-
-function Read-ModuleAssignment {
-    $problems = [Collections.Generic.List[string]]::new()
-    $result = [pscustomobject]@{
-        Folders = @{}; Default = ''; Rows = @{}; Allowed = @(); Known = @(); Problems = $problems; Packages = @()
-    }
-    foreach ($entry in Read-AssignmentTable $FolderFile @('Ordner', 'Package') $problems) {
-        if ($entry.Package -notmatch '^Atlas\.IDE\.\w+$') {
-            $problems.Add("${FolderFile}:$($entry.Line): $($entry.Package) ist kein Plugin-Package")
-            continue
-        }
-        if ($entry.Ordner -eq '*') { $result.Default = $entry.Package }
-        else { $result.Folders[$entry.Ordner] = $entry.Package }
-    }
-    $previous = $null
-    foreach ($entry in Read-AssignmentTable $AssignmentFile @('Package', 'Unit', 'Datei', 'Grund') $problems) {
-        if ($entry.Package -notmatch '^Atlas\.IDE\.\w+$' -or $entry.Unit -notmatch '^[\w.]+$') {
-            $problems.Add("${AssignmentFile}:$($entry.Line): Package oder Unit ist kein Name ($($entry.Package), $($entry.Unit))")
-            continue
-        }
-        if ($result.Rows.ContainsKey($entry.Unit)) {
-            $problems.Add("${AssignmentFile}:$($entry.Line): $($entry.Unit) steht doppelt in der Zuordnung (auch Zeile $($result.Rows[$entry.Unit].Line))")
-            continue
-        }
-        # Sortiert nach Package und Unit: Neue Zeilen beider Seiten landen beim Mergen an verschiedenen Stellen.
-        $key = "$($entry.Package)`t$($entry.Unit)"
-        if ($null -ne $previous -and [StringComparer]::OrdinalIgnoreCase.Compare($previous, $key) -gt 0) {
-            $problems.Add("${AssignmentFile}:$($entry.Line): $($entry.Unit) steht nicht sortiert; Zeilen nach Package und Unit ordnen")
-        }
-        $previous = $key
-        if ($result.Packages -notcontains $entry.Package) { $result.Packages += $entry.Package }
-        $result.Rows[$entry.Unit] = [pscustomobject]@{
-            Package = $entry.Package; File = $entry.Datei; Reason = $entry.Grund; Line = $entry.Line
-        }
-    }
-    foreach ($entry in Read-AssignmentTable $BoundaryFile @('Art', 'Von', 'Nach', 'Grund') $problems) {
-        $boundary = [pscustomobject]@{ From = $entry.Von; To = $entry.Nach; Note = $entry.Grund; Line = $entry.Line; Uses = 0 }
-        if ($entry.Art -eq 'Ausnahme') { $result.Allowed += $boundary }
-        elseif ($entry.Art -eq 'Verstoß') { $result.Known += $boundary }
-        else { $problems.Add("${BoundaryFile}:$($entry.Line): Art ist Ausnahme oder Verstoß, nicht $($entry.Art)") }
-    }
-    if ($result.Default -eq '') { $problems.Add("${FolderFile}: Zeile * für alle übrigen Ordner fehlt") }
-    return $result
-}
-
-function Get-FolderPackage($Map, [string] $Relative, [string] $Folder = '') {
-    # Package nach dem Ordner unter Packages (#1456, package-first), in Base nach der Ordnertabelle:
-    # <Schicht>/<Ordner>/… oder direkt unter Source/ (Contracts von Base).
-    if ($Folder -ne '' -and $Folder -ne $PluginBaseFolder) { return $Folder }
-    $parts = $Relative.Split('/')
-    if ($parts.Count -ge 3 -and @('Core', 'IDE', 'UI') -contains $parts[0] -and $Map.Folders.ContainsKey($parts[1])) {
-        return $Map.Folders[$parts[1]]
-    }
-    if ($parts.Count -eq 2 -and $Map.Folders.ContainsKey($parts[0])) { return $Map.Folders[$parts[0]] }
-    return $Map.Default
-}
-
-function Find-BoundaryEntry($Entries, [string] $Source, [string] $Target, [string] $TargetPackage) {
-    foreach ($entry in $Entries) {
-        if ($entry.From -ieq $Source -and ($entry.To -ieq $TargetPackage -or $entry.To -ieq $Target)) { return $entry }
-    }
-    return $null
-}
-
 $PluginSource = Join-Path $Root "Packages/$PluginBaseFolder/Source"
-$assignmentMissing = @($AssignmentFile, $FolderFile, $BoundaryFile | Where-Object { -not (Test-Path (Join-Path $Root $_)) })
-if ((Test-Path $PluginSource) -and $assignmentMissing.Count -gt 0) {
-    $violations += "$($assignmentMissing -join ', '): fehlt; die Modulgrenzen (#1455) lassen sich ohne Zuordnung nicht prüfen"
-}
-elseif (Test-Path $PluginSource) {
-    $map = Read-ModuleAssignment
-    $violations += $map.Problems
+if (Test-Path $PluginSource) {
     $pluginUnits = @{}
     foreach ($folder in $PluginFolders) {
         $sourceDir = Join-Path $Root "Packages/$folder/Source"
@@ -1404,96 +1199,27 @@ elseif (Test-Path $PluginSource) {
                 $violations += "Packages/$folder/Source/$($file.File): $name gibt es auch in Packages/$($pluginUnits[$name].Folder)/Source"
                 continue
             }
+            if (-not $name.StartsWith("$folder.", [StringComparison]::OrdinalIgnoreCase)) {
+                $violations += "Packages/$folder/Source/$($file.File): $name trägt nicht den Namen seines Packages; Units unter Packages/$folder/Source heißen $folder.*"
+            }
             $pluginUnits[$name] = $file
         }
     }
 
-    # Umgestellte Fachcode-Packages (nicht mehr in "layerPackages"): Jede Unit trägt das Package im Namen und
-    # braucht darum keine Zeile der Zuordnung; ein Schichtname ist ein Fehler.
-    function Test-SwitchedPackage([string] $Folder) {
-        return $RoleScheme.DomainPackages -contains $Folder -and $RoleScheme.LayerPackages -notcontains $Folder
-    }
-    function Test-NamedByPackage([string] $Name, [string] $Folder) {
-        return (Test-SwitchedPackage $Folder) -and $Name.StartsWith("$Folder.", [StringComparison]::OrdinalIgnoreCase)
-    }
     foreach ($name in @($pluginUnits.Keys | Sort-Object)) {
-        $folder = $pluginUnits[$name].Folder
-        if ((Test-SwitchedPackage $folder) -and -not (Test-NamedByPackage $name $folder)) {
-            $violations += "Packages/$folder/Source/$($pluginUnits[$name].File): $name trägt einen Schichtnamen; $folder steht nicht mehr in ""layerPackages"" (atlas.json), darum heißen seine Units $folder.*"
-        }
-    }
-
-    # Vollständigkeit und Abweichungen von der Ordnertabelle
-    foreach ($name in @($pluginUnits.Keys | Sort-Object)) {
-        if (Test-NamedByPackage $name $pluginUnits[$name].Folder) { continue }
-        if (-not $map.Rows.ContainsKey($name)) {
-            $violations += "${AssignmentFile}: $name ($($pluginUnits[$name].File)) fehlt in der Zuordnung; Zeile mit Package $(Get-FolderPackage $map $pluginUnits[$name].File $pluginUnits[$name].Folder) sortiert eintragen"
-        }
-    }
-    foreach ($name in @($map.Rows.Keys | Sort-Object)) {
-        $row = $map.Rows[$name]
-        if (-not $pluginUnits.ContainsKey($name)) {
-            $violations += "${AssignmentFile}:$($row.Line): $name gibt es nicht mehr in den Plugin-Packages (Packages/Atlas.IDE.*/Source); Zeile streichen oder nachziehen"
-            continue
-        }
-        if (Test-NamedByPackage $name $pluginUnits[$name].Folder) {
-            $violations += "${AssignmentFile}:$($row.Line): $name trägt sein Package im Namen ($($pluginUnits[$name].Folder) ist umgestellt); Zeile streichen"
-            continue
-        }
-        $actual = $pluginUnits[$name].File
-        if ($row.File -ne $actual) {
-            $violations += "${AssignmentFile}:$($row.Line): $name liegt in $actual, nicht in $($row.File)"
-        }
-        $folderPackage = Get-FolderPackage $map $actual $pluginUnits[$name].Folder
-        # Package-first (#1456): Hat das Package schon einen eigenen Ordner, liegen seine Units dort.
-        if ($row.Package -ne $pluginUnits[$name].Folder -and $PluginFolders -contains $row.Package) {
-            $violations += "${AssignmentFile}:$($row.Line): $name gehört zu $($row.Package) und liegt darum unter Packages/$($row.Package)/Source, nicht unter Packages/$($pluginUnits[$name].Folder)/Source"
-        }
-        elseif ($pluginUnits[$name].Folder -ne $PluginBaseFolder -and $row.Package -ne $pluginUnits[$name].Folder) {
-            $violations += "${AssignmentFile}:$($row.Line): $name liegt unter Packages/$($pluginUnits[$name].Folder)/Source und gehört darum zu $($pluginUnits[$name].Folder), nicht zu $($row.Package)"
-        }
-        if ($row.Package -ne $folderPackage -and $row.Reason -match '^Ordner\s') {
-            $violations += "${AssignmentFile}:$($row.Line): $name steht unter $($row.Package), die Ordnertabelle sagt $folderPackage; eine Ausnahme braucht eine eigene Begründung"
-        }
-    }
-
-    function Get-AssignedPackage([string] $Name) {
-        if (Test-NamedByPackage $Name $pluginUnits[$Name].Folder) { return $pluginUnits[$Name].Folder }
-        if ($map.Rows.ContainsKey($Name)) { return $map.Rows[$Name].Package }
-        return Get-FolderPackage $map $pluginUnits[$Name].File $pluginUnits[$Name].Folder
-    }
-
-    # Grenzen
-    foreach ($name in @($pluginUnits.Keys | Sort-Object)) {
-        $from = Get-AssignedPackage $name
-        $relative = "Packages/$($pluginUnits[$name].Folder)/Source/$($pluginUnits[$name].File)"
+        $from = $pluginUnits[$name].Folder
+        $relative = "Packages/$from/Source/$($pluginUnits[$name].File)"
         $text = Remove-PascalNoise ([IO.File]::ReadAllText($pluginUnits[$name].Path))
         foreach ($unit in Get-ClauseEntries $text 'uses') {
             if (-not $pluginUnits.ContainsKey($unit.Name)) { continue }
-            $to = Get-AssignedPackage $unit.Name
+            $to = $pluginUnits[$unit.Name].Folder
             if ($to -eq $from) { continue }
-            $reason = ''
             if ($from -eq $BasePackage) {
-                $reason = "Base verwendet kein Modul ($to); über einen Vertrag oder eine Anmeldung lösen"
+                $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Modulgrenze: Base verwendet kein Modul ($to); über einen Vertrag oder eine Anmeldung lösen"
             }
             elseif ($to -ne $BasePackage) {
-                $reason = "Modul $from verwendet kein anderes Modul ($to); Querbezug über einen Vertrag in Base (Source/Foundation)"
+                $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Modulgrenze: Modul $from verwendet kein anderes Modul ($to); Querbezug über einen Vertrag in Base (Source/Foundation)"
             }
-            if ($reason -eq '') { continue }
-            $entry = Find-BoundaryEntry $map.Allowed $name $unit.Name $to
-            if ($entry) { $entry.Uses++; continue }
-            $entry = Find-BoundaryEntry $map.Known $name $unit.Name $to
-            if ($entry) {
-                $entry.Uses++
-                $KnownReport += "${relative}:$($unit.Line): uses $($unit.Name) – $reason"
-                continue
-            }
-            $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Modulgrenze: $reason"
-        }
-    }
-    foreach ($entry in @($map.Allowed) + @($map.Known)) {
-        if ($entry.Uses -eq 0) {
-            $violations += "${BoundaryFile}:$($entry.Line): $($entry.From) -> $($entry.To) kommt nicht mehr vor; Zeile streichen"
         }
     }
 }
@@ -1820,10 +1546,6 @@ foreach ($file in Get-ChildItem -Path (Join-Path $Root 'Packages') -Recurse -Fil
     }
 }
 
-if ($KnownReport.Count -gt 0) {
-    Write-Host "Bekannte Verstöße gegen die Modulgrenzen ($($KnownReport.Count), offen laut $BoundaryFile):" -ForegroundColor Yellow
-    $KnownReport | ForEach-Object { Write-Host "  $_" }
-}
 
 # Rollen Adapters und Providers (#1443): Wer ein Interface eines anderen Features implementiert, ist ein Adapter
 # und nimmt es aus dessen Contract; Providers implementieren den eigenen Contract. Verträge zwischen Modulen
@@ -1836,7 +1558,7 @@ $AdapterRolesFile = Join-Path $Root 'Tools/AdapterRoles.known.txt'
 function Get-FeatureName([string] $Name) {
     # Ausgabeartefakt.Feature in der Schreibweise der Unit, z. B. "Atlas.IDE.Welcome".
     $best = ''
-    foreach ($prefix in $RoleScheme.Active['Switched']) {
+    foreach ($prefix in $RoleScheme.Active) {
         if ($Name.StartsWith("$prefix.", [StringComparison]::OrdinalIgnoreCase) -and $prefix.Length -gt $best.Length) { $best = $prefix }
     }
     if ($best -eq '') { return $Name.Split('.')[0] }
@@ -1845,8 +1567,8 @@ function Get-FeatureName([string] $Name) {
 
 function Test-ContractUnit([string] $Name) {
     # Contract, Verträge zwischen Modulen und die Host-Rolle Foundation eines Fachcode-Packages (nur Verträge).
-    $named = Get-UnitRole $Name $RoleScheme 'Target'
-    return (Test-ContractRole (Get-UnitRole $Name $RoleScheme)) -or $Name -match '^(?i)Atlas\.IDE\.Base\.Foundation\.' -or
+    $named = Get-UnitRole $Name $RoleScheme
+    return (Test-ContractRole $named) -or $Name -match '^(?i)Atlas\.IDE\.Base\.Foundation\.' -or
         ($null -ne $named -and $named.Package -ne '' -and $named.HostRole -eq 'Foundation')
 }
 

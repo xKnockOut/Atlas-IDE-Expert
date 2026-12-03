@@ -73,12 +73,6 @@
         "Atlas.IDE.Welcome"
       ],
       "basePackage": "Atlas.IDE.Base",
-      "layerPrefixes": [
-        "Atlas.Core",
-        "Atlas.UI",
-        "Atlas.IDE"
-      ],
-      "layerPackages": [],
       "frameworks": [
         "Vcl",
         "ToolsAPI",
@@ -155,12 +149,6 @@
         "Atlas.IDE.Welcome"
       ],
       "basePackage": "Atlas.IDE.Base",
-      "layerPrefixes": [
-        "Atlas.Core",
-        "Atlas.UI",
-        "Atlas.IDE"
-      ],
-      "layerPackages": [],
       "frameworks": [
         "Vcl",
         "ToolsAPI",

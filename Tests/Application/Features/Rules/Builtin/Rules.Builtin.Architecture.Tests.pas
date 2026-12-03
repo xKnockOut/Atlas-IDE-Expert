@@ -52,10 +52,6 @@ type
     [Test]
     procedure ClassifiesDomainPackage;
     [Test]
-    procedure ClassifiesLayerPackageAndTargets;
-    [Test]
-    procedure ClassifiesBaseBeforeSwitch;
-    [Test]
     procedure DescribesDomainPackage;
   end;
 
@@ -380,8 +376,8 @@ begin
     for mItem in mData.GetValue<TJSONArray>('cases') do
     begin
       mCase_ := mItem as TJSONObject;
-      mSource := TArchitectureMatrix.ClassifySource(mCase_.GetValue<string>('from'), mOptions);
-      mTarget := TArchitectureMatrix.ClassifyTarget(mSource, mCase_.GetValue<string>('to'), mOptions);
+      mSource := TArchitectureMatrix.Classify(mCase_.GetValue<string>('from'), mOptions);
+      mTarget := TArchitectureMatrix.Classify(mCase_.GetValue<string>('to'), mOptions);
       Assert.AreEqual(mCase_.GetValue<Boolean>('allowed'), TArchitectureMatrix.Allowed(mSource, mTarget),
         mCase_.GetValue<string>('from') + ' -> ' + mCase_.GetValue<string>('to'));
       Inc(mCount);
@@ -417,10 +413,9 @@ begin
 end;
 
 const
-  cDomainKeys = '"prefixes": ["Atlas.Plugin", "Atlas.IDE.Base", "Atlas.IDE.Modul", "Atlas.IDE.Andere", ' +
-    '"Atlas.IDE.Alt"], "domainPackages": ["Atlas.IDE.Base", "Atlas.IDE.Modul", "Atlas.IDE.Andere", ' +
-    '"Atlas.IDE.Alt"], "basePackage": "Atlas.IDE.Base", "layerPrefixes": ["Atlas.Core", "Atlas.IDE"], ' +
-    '"layerPackages": ["Atlas.IDE.Alt"], "frameworks": ["Vcl", "ToolsAPI"]';
+  cDomainKeys = '"prefixes": ["Atlas.Plugin", "Atlas.IDE.Base", "Atlas.IDE.Modul", "Atlas.IDE.Andere"], ' +
+    '"domainPackages": ["Atlas.IDE.Base", "Atlas.IDE.Modul", "Atlas.IDE.Andere"], "basePackage": "Atlas.IDE.Base", ' +
+    '"frameworks": ["Vcl", "ToolsAPI"]';
 
 function DomainOptions: TRoleImportOptions;
 begin
@@ -432,77 +427,26 @@ var
   U: TArchitectureUnit;
 begin
   // Host-Rolle im Fachcode-Package (Konzept 8.1).
-  U := TArchitectureMatrix.ClassifySource('Atlas.IDE.Modul.Shell.Composition', DomainOptions);
+  U := TArchitectureMatrix.Classify('Atlas.IDE.Modul.Shell.Composition', DomainOptions);
   Assert.AreEqual(Ord(TArchitectureRole.Host), Ord(U.Role));
   Assert.AreEqual('Shell', U.Feature);
   Assert.AreEqual('Atlas.IDE.Modul', U.Package);
   Assert.AreEqual('Atlas.IDE.Base', U.BasePackage);
   Assert.IsFalse(U.Hosted);
   // Hosted-Feature des Packages (8.2), Rolle wie bei jedem Feature.
-  U := TArchitectureMatrix.ClassifySource('Atlas.IDE.Modul.Topics.Hosting.Pages', DomainOptions);
+  U := TArchitectureMatrix.Classify('Atlas.IDE.Modul.Topics.Hosting.Pages', DomainOptions);
   Assert.IsTrue(U.Hosted);
   Assert.AreEqual('Atlas.IDE.Modul', U.Artefact);
   Assert.AreEqual('Topics', U.Feature);
   Assert.AreEqual(Ord(TArchitectureRole.Hosting), Ord(U.Role));
   // Platform-Feature und Framework.
-  U := TArchitectureMatrix.ClassifySource('Atlas.Plugin.Files.Watcher', DomainOptions);
+  U := TArchitectureMatrix.Classify('Atlas.Plugin.Files.Watcher', DomainOptions);
   Assert.AreEqual('', U.Package);
   Assert.IsFalse(U.Hosted);
-  U := TArchitectureMatrix.ClassifySource('ToolsAPI.Editor', DomainOptions);
+  U := TArchitectureMatrix.Classify('ToolsAPI.Editor', DomainOptions);
   Assert.IsTrue(U.Framework);
   Assert.IsFalse(U.Known);
-  Assert.IsFalse(TArchitectureMatrix.ClassifySource('VclTee.Chart', DomainOptions).Framework);
-end;
-
-procedure TArchitectureMatrixTests.ClassifiesLayerPackageAndTargets;
-var
-  mSource, mTarget: TArchitectureUnit;
-begin
-  // Ein Package aus "layerPackages" heißt noch nach Schichten: Atlas.IDE ist das Präfix, Alt das Feature.
-  mSource := TArchitectureMatrix.ClassifySource('Atlas.IDE.Alt.Composition', DomainOptions);
-  Assert.IsTrue(mSource.Layer);
-  Assert.AreEqual('Atlas.IDE', mSource.Artefact);
-  Assert.AreEqual('Alt', mSource.Feature);
-  Assert.AreEqual(Ord(TArchitectureRole.Composition), Ord(mSource.Role));
-  // Seine Ziele ebenso, auch mit dem Präfix eines umgestellten Packages.
-  mTarget := TArchitectureMatrix.ClassifyTarget(mSource, 'Atlas.IDE.Base.Foundation.Probe', DomainOptions);
-  Assert.IsTrue(mTarget.Layer);
-  Assert.AreEqual('Base', mTarget.Feature);
-  // Aus einem Fachcode-Package: ein Schichtname ist ein Hosted-Feature von Base, auch mit dem Präfix eines
-  // Packages aus "layerPackages" (Atlas.IDE.Editor.* in Base vor dem Modul Editor).
-  mSource := TArchitectureMatrix.ClassifySource('Atlas.IDE.Modul.Topics.Links', DomainOptions);
-  mTarget := TArchitectureMatrix.ClassifyTarget(mSource, 'Atlas.IDE.Alt.Foundation.Sache', DomainOptions);
-  Assert.IsTrue(mTarget.Layer);
-  Assert.AreEqual('Atlas.IDE.Base', mTarget.Package);
-  Assert.IsTrue(mTarget.Hosted);
-  Assert.AreEqual('Alt', mTarget.Feature);
-  mTarget := TArchitectureMatrix.ClassifyTarget(mSource, 'Atlas.Core.Settings.Contract', DomainOptions);
-  Assert.AreEqual('Atlas.IDE.Base', mTarget.Package);
-  Assert.IsTrue(mTarget.Hosted);
-  Assert.AreEqual(Ord(TArchitectureRole.Contract), Ord(mTarget.Role));
-  // Aus einem Platform-Feature: umgestellte Fachcode-Packages nach ihrem Präfix, die übrigen nach Schichtnamen.
-  mSource := TArchitectureMatrix.ClassifySource('Atlas.Plugin.Files.Watcher', DomainOptions);
-  Assert.AreEqual('Atlas.IDE.Modul', TArchitectureMatrix.ClassifyTarget(mSource, 'Atlas.IDE.Modul.Sache',
-    DomainOptions).Package);
-  Assert.AreEqual('', TArchitectureMatrix.ClassifyTarget(mSource, 'Atlas.IDE.Alt.Sache', DomainOptions).Package);
-end;
-
-procedure TArchitectureMatrixTests.ClassifiesBaseBeforeSwitch;
-var
-  mOptions: TRoleImportOptions;
-  mSource, mTarget: TArchitectureUnit;
-begin
-  // Base steht noch in "layerPackages", hat aber schon Units mit seinem Namen (Foundation): Als Ziel aus einem
-  // umgestellten Modul gilt sein Präfix, als Quelle noch der Schichtname.
-  mOptions := TRoleImportRule.ParseOptions('{ "prefixes": ["Atlas.IDE.Base", "Atlas.IDE.Modul"], ' +
-    '"domainPackages": ["Atlas.IDE.Base", "Atlas.IDE.Modul"], "basePackage": "Atlas.IDE.Base", ' +
-    '"layerPrefixes": ["Atlas.IDE"], "layerPackages": ["Atlas.IDE.Base"] }');
-  mSource := TArchitectureMatrix.ClassifySource('Atlas.IDE.Modul.Topics.Links', mOptions);
-  mTarget := TArchitectureMatrix.ClassifyTarget(mSource, 'Atlas.IDE.Base.Foundation.Probe', mOptions);
-  Assert.AreEqual('Atlas.IDE.Base', mTarget.Package);
-  Assert.AreEqual(Ord(TArchitectureRole.Host), Ord(mTarget.Role));
-  Assert.IsTrue(TArchitectureMatrix.Allowed(mSource, mTarget));
-  Assert.IsTrue(TArchitectureMatrix.ClassifySource('Atlas.IDE.Base.Foundation.Probe', mOptions).Layer);
+  Assert.IsFalse(TArchitectureMatrix.Classify('VclTee.Chart', DomainOptions).Framework);
 end;
 
 procedure TArchitectureMatrixTests.DescribesDomainPackage;
@@ -511,20 +455,20 @@ var
 
   function DescribeTarget(const ATarget: string): string;
   begin
-    Result := TArchitectureMatrix.Describe(mSource, TArchitectureMatrix.ClassifyTarget(mSource, ATarget,
-      DomainOptions));
+    Result := TArchitectureMatrix.Describe(mSource, TArchitectureMatrix.Classify(ATarget, DomainOptions));
   end;
 
 begin
-  mSource := TArchitectureMatrix.ClassifySource('Atlas.IDE.Modul.Topics.Links', DomainOptions);
+  mSource := TArchitectureMatrix.Classify('Atlas.IDE.Modul.Topics.Links', DomainOptions);
   Assert.AreEqual('Framework aus Root; nur Hosting und Host-Rollen binden es ein', DescribeTarget('Vcl.Forms'));
   Assert.AreEqual('Fachcode-Package Atlas.IDE.Andere aus Root', DescribeTarget('Atlas.IDE.Andere.Topics.Contract'));
-  Assert.AreEqual('fremdes Hosted-Feature Atlas.Core.Settings aus Root', DescribeTarget('Atlas.Core.Settings.Contract'));
+  Assert.AreEqual('fremdes Hosted-Feature Atlas.IDE.Base.Settings aus Root',
+    DescribeTarget('Atlas.IDE.Base.Settings.Contract'));
   Assert.AreEqual('fremdes Hosted-Feature Atlas.IDE.Modul.Pages aus Root', DescribeTarget('Atlas.IDE.Modul.Pages.Contract'));
   Assert.AreEqual('fremde Host-Core aus Root', DescribeTarget('Atlas.IDE.Base.Core.Probe'));
-  mSource := TArchitectureMatrix.ClassifySource('Atlas.IDE.Modul.Core.Run', DomainOptions);
+  mSource := TArchitectureMatrix.Classify('Atlas.IDE.Modul.Core.Run', DomainOptions);
   Assert.AreEqual('fremde Host-Shell aus Host-Core', DescribeTarget('Atlas.IDE.Base.Shell.Register'));
-  mSource := TArchitectureMatrix.ClassifySource('Atlas.Plugin.Files.Watcher', DomainOptions);
+  mSource := TArchitectureMatrix.Classify('Atlas.Plugin.Files.Watcher', DomainOptions);
   Assert.AreEqual('Fachcode-Package Atlas.IDE.Base aus Root', DescribeTarget('Atlas.IDE.Base.Foundation.Probe'));
 end;
 
@@ -675,10 +619,8 @@ begin
   Assert.AreEqual(2, Integer(Length(mOptions.HostedFeatures)));
   Assert.AreEqual(0, Integer(Length(TRoleImportRule.ParseOptions('kein json').Prefixes)));
   mOptions := DomainOptions;
-  Assert.AreEqual(4, Integer(Length(mOptions.DomainPackages)));
+  Assert.AreEqual(3, Integer(Length(mOptions.DomainPackages)));
   Assert.AreEqual('Atlas.IDE.Base', mOptions.BasePackage);
-  Assert.AreEqual(2, Integer(Length(mOptions.LayerPrefixes)));
-  Assert.AreEqual(1, Integer(Length(mOptions.LayerPackages)));
   Assert.AreEqual(2, Integer(Length(mOptions.Frameworks)));
 end;
 
@@ -691,13 +633,13 @@ begin
   // Feature eines Moduls: von Base nur Foundation, kein anderes Feature, kein Framework außerhalb von Hosting.
   mFindings := TRuleAssert.Findings(TRoleImportRule.Create,
     'unit Atlas.IDE.Modul.Topics.Links;'#10'interface'#10 +
-    'uses Vcl.Forms, Atlas.IDE.Base.Foundation.Probe, Atlas.IDE.Base.Core.Probe, Atlas.Core.Settings.Contract, ' +
+    'uses Vcl.Forms, Atlas.IDE.Base.Foundation.Probe, Atlas.IDE.Base.Core.Probe, Atlas.IDE.Base.Settings.Contract, ' +
     'Atlas.IDE.Modul.Pages.Contract, Atlas.IDE.Modul.Topics.Contract, Atlas.Plugin.Files.Watcher;'#10 +
     'implementation'#10'end.', cConfig, 'Source/x.pas');
   Assert.AreEqual(4, Integer(Length(mFindings)));
   Assert.IsTrue(Pos('Vcl.Forms', mFindings[0].Message) > 0, mFindings[0].Message);
   Assert.IsTrue(Pos('Atlas.IDE.Base.Core.Probe', mFindings[1].Message) > 0, mFindings[1].Message);
-  Assert.IsTrue(Pos('Atlas.Core.Settings.Contract', mFindings[2].Message) > 0, mFindings[2].Message);
+  Assert.IsTrue(Pos('Atlas.IDE.Base.Settings.Contract', mFindings[2].Message) > 0, mFindings[2].Message);
   Assert.IsTrue(Pos('Atlas.IDE.Modul.Pages.Contract', mFindings[3].Message) > 0, mFindings[3].Message);
   // Hosting kapselt das Framework; die Shell des Moduls sieht Host-Rollen und Features von Base.
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TRoleImportRule.Create,
@@ -705,12 +647,8 @@ begin
     'Atlas.IDE.Modul.Topics.Contract;'#10'implementation'#10'end.', cConfig, 'Source/x.pas'))));
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TRoleImportRule.Create,
     'unit Atlas.IDE.Modul.Shell.Composition;'#10'interface'#10'uses Atlas.IDE.Base.Core.Probe, ' +
-    'Atlas.Core.Settings.Store, Atlas.IDE.Modul.Topics.Providers.Store;'#10'implementation'#10'end.', cConfig,
+    'Atlas.IDE.Base.Settings.Store, Atlas.IDE.Modul.Topics.Providers.Store;'#10'implementation'#10'end.', cConfig,
     'Source/x.pas'))));
-  // Ein Package aus "layerPackages" prüft die alte Regel.
-  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TRoleImportRule.Create,
-    'unit Atlas.IDE.Alt.Composition;'#10'interface'#10'uses Vcl.Forms, Atlas.IDE.Base.Foundation.Probe;'#10 +
-    'implementation'#10'end.', cConfig, 'Source/x.pas'))));
 end;
 
 { TContractContentRuleTests }
@@ -819,10 +757,10 @@ end;
 
 procedure TContractContentRuleTests.ChecksFoundationOfBasePackage;
 const
-  // Base steht noch in layerPackages: Seine Foundation gilt trotzdem als vertragsförmig.
+  // Die Foundation von Base ist vertragsförmig wie die eines Moduls.
   cConfig = '{ "rules": { "architecture-contract-content": { "severity": "warning", ' +
     '"prefixes": ["App.Base", "App.Modul"], "domainPackages": ["App.Base", "App.Modul"], ' +
-    '"basePackage": "App.Base", "layerPrefixes": ["App.Ui"], "layerPackages": ["App.Base", "App.Modul"] } } }';
+    '"basePackage": "App.Base" } } }';
   cHost = '{ "rules": { "architecture-contract-content": { "severity": "warning", "prefixes": ["App"], ' +
     '"hostRoles": ["Foundation", "Core"] } } }';
 begin

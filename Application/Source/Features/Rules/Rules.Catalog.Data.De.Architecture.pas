@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeArchitecture: array[0..131] of string = (
+  cCatalogLinesDeArchitecture: array[0..115] of string = (
     '{',
     '      "id": "forbidden-uses",',
     '      "name": "Verbotene uses-Beziehung",',
@@ -62,14 +62,6 @@ const
     '          "description": "Fachcode-Package, das für jedes andere Fachcode-Package zum Host zählt; Hosted-Features eines Moduls sehen nur seine Foundation."',
     '        },',
     '        {',
-    '          "name": "layerPrefixes",',
-    '          "description": "Präfixe der alten Schichtnamen (z. B. \"Atlas.Core\", \"Atlas.UI\", \"Atlas.IDE\") für Packages in \"layerPackages\"."',
-    '        },',
-    '        {',
-    '          "name": "layerPackages",',
-    '          "description": "Fachcode-Packages, die noch nach ihrer Schicht heißen; für sie gilt die alte Schichtregel."',
-    '        },',
-    '        {',
     '          "name": "frameworks",',
     '          "description": "Framework-Units als Name oder Namensanfang vor einem Punkt (z. B. \"Vcl\", \"ToolsAPI\"); nur Hosting und Host-Rollen binden sie ein."',
     '        },',
@@ -97,14 +89,6 @@ const
     '        {',
     '          "name": "basePackage",',
     '          "description": "Fachcode-Package, das für jedes andere Fachcode-Package zum Host zählt; Hosted-Features eines Moduls sehen nur seine Foundation."',
-    '        },',
-    '        {',
-    '          "name": "layerPrefixes",',
-    '          "description": "Präfixe der alten Schichtnamen (z. B. \"Atlas.Core\", \"Atlas.UI\", \"Atlas.IDE\") für Packages in \"layerPackages\"."',
-    '        },',
-    '        {',
-    '          "name": "layerPackages",',
-    '          "description": "Fachcode-Packages, die noch nach ihrer Schicht heißen; für sie gilt die alte Schichtregel."',
     '        },',
     '        {',
     '          "name": "allow",',
