@@ -38,6 +38,10 @@ type
     procedure NavHistoryOptions;
     [Test]
     procedure PeekOptions;
+    /// <summary>Gegenstück neben dem Editor (#2564): rechts, 40 %, ohne Taste; Grenzen, Speichern und Laden.
+    /// </summary>
+    [Test]
+    procedure CounterpartOptions;
     [Test]
     procedure DataFlowOptions;
     /// <summary>Gliederungsfenster (#537): an, Quelltextreihenfolge, Cursor folgen; Speichern und Laden.</summary>
@@ -625,6 +629,36 @@ begin
   Assert.IsFalse(mLoaded.PeekShowImplementation);
   Assert.AreEqual(0, mLoaded.PeekDefinitionKey);
   Assert.AreEqual($C07B, mLoaded.PeekReferencesKey);
+end;
+
+procedure TAtlasViewSettingsTests.CounterpartOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('right', mSettings.CounterpartPosition);
+  Assert.AreEqual(40, mSettings.CounterpartWidth);
+  Assert.AreEqual(0, mSettings.CounterpartViewKey);
+  mSettings.CounterpartWidth := 5;
+  mSettings.CounterpartPosition := 'links';
+  mSettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinCounterpartWidth, mSettings.CounterpartWidth);
+  Assert.AreEqual('right', mSettings.CounterpartPosition);
+  mSettings.CounterpartWidth := 100;
+  mSettings.CounterpartPosition := 'BOTTOM';
+  mSettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxCounterpartWidth, mSettings.CounterpartWidth);
+  Assert.AreEqual('bottom', mSettings.CounterpartPosition);
+  mSettings.CounterpartWidth := 30;
+  mSettings.CounterpartViewKey := $C047;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.AreEqual('bottom', mLoaded.CounterpartPosition);
+  Assert.AreEqual(30, mLoaded.CounterpartWidth);
+  Assert.AreEqual($C047, mLoaded.CounterpartViewKey);
 end;
 procedure TAtlasViewSettingsTests.DataFlowOptions;
 var

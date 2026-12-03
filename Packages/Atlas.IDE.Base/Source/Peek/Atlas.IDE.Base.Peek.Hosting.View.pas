@@ -5,9 +5,8 @@
 //   über den Tastatur-Hook aus Atlas.IDE.Base.Peek.Hosting.Commands.
 // - Kopfzeile mit Titel und Tastenhinweis, bei mehreren Zielen links eine
 //   Liste (Datei:Zeile, darunter der Auszug), rechts der Ausschnitt mit
-//   Zeilennummern, Syntaxfarben (TAtlasSyntax.LineTokens), Editorschrift und
-//   Zoom (#445). Die Zielzeile ist hinterlegt, der Name darin hervorgehoben;
-//   vor der Implementierung steht eine Trennzeile mit Datei und Zeile.
+//   Zeilennummern, Syntaxfarben, Editorschrift und Zoom (#445); die Zeilen
+//   zeichnet TAtlasPeekPainter, gemeinsam mit dem Gegenstück (#2564).
 // - Klick in die Liste wählt, Doppelklick öffnet (OnOpen).
 
 interface
@@ -41,12 +40,6 @@ type
     procedure PaintHeader;
     procedure PaintList;
     procedure PaintCode;
-    /// <summary>Trennzeile „Implementierung in …“ zu ARow im Rechteck ARect.</summary>
-    procedure PaintSeparator(const ARow: TAtlasPeekRow; const ARect: TRect; AGutter: Integer);
-    /// <summary>Codezeile AIndex mit Zeilennummer im Rechteck ARect.</summary>
-    procedure PaintCodeRow(AIndex: Integer; const ARow: TAtlasPeekRow; const ARect: TRect; AGutter: Integer);
-    /// <summary>Lage im Ausschnitt am rechten Rand von AArea, wenn ARowCount Zeilen nicht ins Fenster passen.</summary>
-    procedure PaintThumb(const AArea: TRect; ARowCount: Integer);
   protected
     procedure Paint; override;
     procedure Resize; override;
@@ -75,10 +68,9 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Peek.Hosting.Strings,
-  Atlas.Vcl.Popup.Styled,
+  Atlas.IDE.Base.Peek.Hosting.Painter,
   Atlas.Vcl.Popup.Accessibility;
 
 const
@@ -86,14 +78,10 @@ const
   cListMax = 300;
   /// <summary>Die Liste nimmt höchstens diesen Teil der Breite.</summary>
   cListShare = 3;
-  /// <summary>Maße bei 96 dpi: Innenrand des Kopfs, Innenrand und Versatz eines Eintrags, Rundung markierter
-  /// Stellen, kleinste Höhe und Abstand des Daumens vom Rand.</summary>
+  /// <summary>Maße bei 96 dpi: Innenrand des Kopfs, Innenrand und Versatz eines Eintrags.</summary>
   cHeaderPad = 5;
   cEntryPad = 8;
   cEntryTop = 4;
-  cMarkRadius = 3;
-  cMinThumb = 12;
-  cThumbOffset = 4;
 
 { TAtlasPeekWindow }
 
@@ -155,8 +143,7 @@ end;
 
 function TAtlasPeekWindow.RowHeight: Integer;
 begin
-  Canvas.Font.Assign(Font);
-  Result := Canvas.TextHeight('Wg') + Scale(2);
+  Result := TAtlasPeekPainter.Create(Canvas, Colors, Font, UIFont, PPI).RowHeight;
 end;
 
 function TAtlasPeekWindow.HeaderHeight: Integer;
@@ -195,22 +182,12 @@ begin
 end;
 
 procedure TAtlasPeekWindow.PrepareTokens;
-var
-  mRows: TArray<TAtlasPeekRow>;
-  mLines: TArray<string>;
-  mIndex: Integer;
 begin
   if (FView = nil) or (FView.Count = 0) or (FTokensOf = FView.Selected) then
   begin
     Exit;
   end;
-  mRows := FView.Current.Rows;
-  SetLength(mLines, Length(mRows));
-  for mIndex := 0 to High(mRows) do
-  begin
-    mLines[mIndex] := mRows[mIndex].Text;
-  end;
-  FTokens := TAtlasSyntax.LineTokens(mLines);
+  FTokens := TAtlasPeekPainter.Tokens(FView.Current.Rows);
   FTokensOf := FView.Selected;
 end;
 
@@ -310,111 +287,24 @@ end;
 
 procedure TAtlasPeekWindow.PaintCode;
 var
-  mArea, mRow: TRect;
+  mPainter: TAtlasPeekPainter;
   mRows: TArray<TAtlasPeekRow>;
-  mHeight, mIndex, mGutter: Integer;
 begin
-  mArea := CodeRect;
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := ToColor(Colors.Surface);
-  Canvas.FillRect(mArea);
-  if (FView = nil) or (FView.Count = 0) then
-  begin
-    Exit;
-  end;
+  mRows := nil;
   PrepareTokens;
-  mRows := FView.Current.Rows;
-  mHeight := RowHeight;
-  Canvas.Font.Assign(Font);
-  mGutter := Canvas.TextWidth('99999') + Scale(cPad);
-  for mIndex := FView.Top to Min(High(mRows), FView.Top + FView.PageRows - 1) do
+  if (FView <> nil) and (FView.Count > 0) then
   begin
-    mRow := Rect(mArea.Left, mArea.Top + (mIndex - FView.Top) * mHeight, mArea.Right,
-      mArea.Top + (mIndex - FView.Top + 1) * mHeight);
-    if mRows[mIndex].Target then
-    begin
-      Canvas.Brush.Style := bsSolid;
-      Canvas.Brush.Color := ToColor(Colors.Selection);
-      Canvas.FillRect(mRow);
-    end;
-    Canvas.Brush.Style := bsClear;
-    if mRows[mIndex].Kind = TAtlasPeekRowKind.Separator then
-    begin
-      PaintSeparator(mRows[mIndex], mRow, mGutter);
-    end
-    else
-    begin
-      PaintCodeRow(mIndex, mRows[mIndex], mRow, mGutter);
-    end;
+    mRows := FView.Current.Rows;
   end;
-  PaintThumb(mArea, Length(mRows));
-end;
-
-procedure TAtlasPeekWindow.PaintSeparator(const ARow: TAtlasPeekRow; const ARect: TRect; AGutter: Integer);
-var
-  mValue: string;
-  mNumber: TRect;
-begin
-  Canvas.Pen.Color := ToColor(Colors.Line);
-  Canvas.MoveTo(ARect.Left + Scale(cPad), ARect.CenterPoint.Y);
-  Canvas.LineTo(ARect.Right - Scale(cPad), ARect.CenterPoint.Y);
-  Canvas.Font.Assign(UIFont);
-  Canvas.Font.Color := ToColor(Colors.Muted);
-  mValue := ' ' + TAtlasPeekStrings.Fmt(TAtlasPeekTextId.ImplementationAt,
-    [ExtractFileName(ARow.FileName), ARow.Line + 1]) + ' ';
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := ToColor(Colors.Surface);
-  mNumber := Rect(ARect.Left + AGutter, ARect.Top, ARect.Left + AGutter + Canvas.TextWidth(mValue), ARect.Bottom);
-  DrawText(Canvas.Handle, PChar(mValue), Length(mValue), mNumber, DT_LEFT or DT_VCENTER or DT_SINGLELINE or
-    DT_NOPREFIX);
-  Canvas.Brush.Style := bsClear;
-  Canvas.Font.Assign(Font);
-end;
-
-procedure TAtlasPeekWindow.PaintCodeRow(AIndex: Integer; const ARow: TAtlasPeekRow; const ARect: TRect;
-  AGutter: Integer);
-var
-  mNumber: TRect;
-  mValue: string;
-  mStyled: TAtlasStyledText;
-  mX: Integer;
-begin
-  // Zeilennummer, 1-basiert wie im Editor.
-  Canvas.Font.Assign(Font);
-  Canvas.Font.Color := ToColor(Colors.Muted);
-  mNumber := Rect(ARect.Left, ARect.Top, ARect.Left + AGutter - Scale(cPad div 2), ARect.Bottom);
-  mValue := IntToStr(ARow.Line + 1);
-  DrawText(Canvas.Handle, PChar(mValue), Length(mValue), mNumber, DT_RIGHT or DT_VCENTER or DT_SINGLELINE or
-    DT_NOPREFIX);
-  mStyled := TAtlasStyledText.Create(ARow.Text);
-  if AIndex <= High(FTokens) then
+  mPainter := TAtlasPeekPainter.Create(Canvas, Colors, Font, UIFont, PPI);
+  if FView = nil then
   begin
-    mStyled.Tokens := FTokens[AIndex];
-  end;
-  mStyled.MutedRanges := nil;
-  mStyled.ActiveStart := ARow.NameStart;
-  mStyled.ActiveStop := ARow.NameStop;
-  mStyled.ActiveFill := True;
-  mX := ARect.Left + AGutter;
-  Canvas.Font.Assign(Font);
-  Canvas.Font.Color := ToColor(Colors.Text);
-  mStyled.Draw(TAtlasStyledTarget.Create(Canvas, Colors, Scale(cMarkRadius)), Point(0, Length(mStyled.Text)), mX, ARect,
-    False);
-end;
-
-procedure TAtlasPeekWindow.PaintThumb(const AArea: TRect; ARowCount: Integer);
-var
-  mThumb, mThumbTop: Integer;
-begin
-  if ARowCount <= FView.PageRows then
+    mPainter.PaintRows(CodeRect, nil, nil, 0, 0);
+  end
+  else
   begin
-    Exit;
+    mPainter.PaintRows(CodeRect, mRows, FTokens, FView.Top, FView.PageRows);
   end;
-  mThumb := Max(Scale(cMinThumb), AArea.Height * FView.PageRows div ARowCount);
-  mThumbTop := AArea.Top + (AArea.Height - mThumb) * FView.Top div Max(1, FView.MaxTop);
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := ToColor(TAtlasColorMath.Mix(Colors.Muted, Colors.Surface, cAtlasMixThumb));
-  Canvas.FillRect(Rect(AArea.Right - Scale(cThumbOffset), mThumbTop, AArea.Right - Scale(1), mThumbTop + mThumb));
 end;
 
 procedure TAtlasPeekWindow.ShowView(AView: TAtlasPeekView; const ABounds: TRect);

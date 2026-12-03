@@ -484,7 +484,8 @@ const
     'Atlas.BookmarkNextOpen', // BookmarkNextOpen
     'Atlas.PasteAs', // PasteAs
     'Atlas.PlaceStackPush', // PlaceStackPush
-    'Atlas.PlaceStackPop' // PlaceStackPop
+    'Atlas.PlaceStackPop', // PlaceStackPop
+    'Atlas.CounterpartView' // CounterpartView
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;

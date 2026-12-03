@@ -131,7 +131,8 @@ const
     TAtlasTextId.BookmarkNextOpenCommand, // BookmarkNextOpen
     TAtlasTextId.PasteAsCommand, // PasteAs
     TAtlasTextId.PlaceStackPushCommand, // PlaceStackPush
-    TAtlasTextId.PlaceStackPopCommand); // PlaceStackPop
+    TAtlasTextId.PlaceStackPopCommand, // PlaceStackPop
+    TAtlasTextId.CounterpartViewCommand); // CounterpartView
 
 { TAtlasKeyCaptions }
 

@@ -35,6 +35,9 @@ const
   cMaxMinimapScale = 3;
   cMinMinimapColumn = 20;
   cMaxMinimapColumn = 500;
+  /// <summary>Grenzen für editor.counterpartView.width in Prozent des Editors (#2564).</summary>
+  cMinCounterpartWidth = 20;
+  cMaxCounterpartWidth = 70;
   /// <summary>Grenzen für editor.blockEndLabels.minLines (#620).</summary>
   cMinBlockEndLines = 1;
   cMaxBlockEndLines = 1000;
@@ -911,6 +914,12 @@ type
     MinimapMarkers: Boolean;
     /// <summary>Klick springt an die Stelle; sonst scrollt er nur (#873).</summary>
     MinimapClickJumps: Boolean;
+    /// <summary>Gegenstück rechts neben (right) oder unter (bottom) dem Editor (#2564,
+    /// editor.counterpartView.position).</summary>
+    CounterpartPosition: string;
+    /// <summary>Breite bzw. Höhe des Gegenstücks in Prozent des Editors (#2564, editor.counterpartView.width).
+    /// </summary>
+    CounterpartWidth: Integer;
     /// <summary>Hinweis „IDE-Minimap ist auch sichtbar“ schon gezeigt (#873, interner Zustand).</summary>
     MinimapNoticeShown: Boolean;
     /// <summary>Atlas-Spalte in der Zeilenleiste (#768, editor.gutterColumn).</summary>
@@ -988,9 +997,11 @@ const
   /// <summary>Vorgaben für undo.multiFile.depth und undo.multiFile.maxSizeMb.</summary>
   cDefaultUndoDepth = 20;
   cDefaultUndoMaxSizeMb = 50;
-  /// <summary>Vorgaben für editor.minimap.width (Pixel) und editor.minimap.maxColumn (Zeichen).</summary>
+  /// <summary>Vorgaben für editor.minimap.width (Pixel), editor.minimap.maxColumn (Zeichen) und
+  /// editor.counterpartView.width (Prozent).</summary>
   cDefaultMinimapWidth = 120;
   cDefaultMinimapColumn = 120;
+  cDefaultCounterpartWidth = 40;
   /// <summary>Designer, an Text anpassen: kleinste Breite und Zugabe in Pixel.</summary>
   cDefaultFitToTextMinWidth = 75;
   cDefaultFitToTextPadding = 16;
@@ -1544,6 +1555,8 @@ begin
   Result.MinimapHighlightMethod := True;
   Result.MinimapMarkers := True;
   Result.MinimapClickJumps := True;
+  Result.CounterpartPosition := 'right';
+  Result.CounterpartWidth := cDefaultCounterpartWidth;
   Result.MinimapNoticeShown := False;
   Result.GutterColumn := True;
   Result.GutterColumnProblems := True;
@@ -1805,6 +1818,8 @@ begin
   MinimapWidth := EnsureRange(MinimapWidth, cMinMinimapWidth, cMaxMinimapWidth);
   MinimapScale := EnsureRange(MinimapScale, cMinMinimapScale, cMaxMinimapScale);
   MinimapMaxColumn := EnsureRange(MinimapMaxColumn, cMinMinimapColumn, cMaxMinimapColumn);
+  CounterpartPosition := Choice(CounterpartPosition, ['right', 'bottom']);
+  CounterpartWidth := EnsureRange(CounterpartWidth, cMinCounterpartWidth, cMaxCounterpartWidth);
   MinimapSide := Choice(MinimapSide, ['right', 'left']);
   MinimapShowSlider := Choice(MinimapShowSlider, ['always', 'mouseover']);
   EditorToolbarPosition := Choice(EditorToolbarPosition, ['belowBreadcrumbs', 'aboveBreadcrumbs', 'inBreadcrumbs']);
@@ -1943,6 +1958,8 @@ begin
   AIo.Flag('MinimapHighlightMethod', MinimapHighlightMethod);
   AIo.Flag('MinimapMarkers', MinimapMarkers);
   AIo.Flag('MinimapClickJumps', MinimapClickJumps);
+  AIo.Text('CounterpartPosition', CounterpartPosition);
+  AIo.Number('CounterpartWidth', CounterpartWidth);
   AIo.Flag('MinimapNoticeShown', MinimapNoticeShown);
   AIo.Flag('GutterColumn', GutterColumn);
   AIo.Flag('GutterColumnProblems', GutterColumnProblems);

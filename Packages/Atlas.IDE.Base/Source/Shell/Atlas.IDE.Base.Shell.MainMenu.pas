@@ -78,6 +78,8 @@ uses
 type
 {$SCOPEDENUMS ON}
   TAtlasToggle = (Enabled, HoverTooltip, PairColors, PairGuides, PairOwners, Problems, InactiveDim, InlayHints);
+  /// <summary>Feste Einträge unter Ansicht › Atlas.</summary>
+  TAtlasViewItem = (Problems, Outline, Server, Counterpart);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Aufbau des Atlas-Menüs: die Einträge, deren Sichtbarkeit von Einstellungen abhängt, und die Rückrufe
@@ -123,9 +125,9 @@ type
     /// <summary>Ansicht › Atlas mit den andockbaren Fenstern: „Prüfung“ (#909), Ergebnisse, Gliederung,
     /// Atlas-Server und die Fenster der Module; nur mit commands.viewMenu.windows.</summary>
     FViewAtlas: TMenuItem;
-    FViewProblems: TMenuItem;
-    FViewOutline: TMenuItem;
-    FViewServer: TMenuItem;
+    /// <summary>Feste Einträge unter Ansicht › Atlas; „Gegenstück neben dem Editor“ (#2564) sichtbar nach
+    /// peek.enabled, Haken nach dem vordersten Editorfenster.</summary>
+    FViews: array[TAtlasViewItem] of TMenuItem;
     /// <summary>„Auswirkungen anzeigen“ (#1120), sichtbar nach navigation.impact.</summary>
     FImpactItem: TMenuItem;
   protected
@@ -190,6 +192,7 @@ type
     procedure ProcessesClick(Sender: TObject);
     procedure BugReportClick(Sender: TObject);
     procedure ServerStatusClick(Sender: TObject);
+    procedure CounterpartClick(Sender: TObject);
     procedure SetupClick(Sender: TObject);
     procedure KeyMapClick(Sender: TObject);
     procedure RootClick(Sender: TObject);
@@ -219,6 +222,7 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.Export,
   Atlas.IDE.Base.Platform.Results.Impact,
   Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.EditorMenu,
@@ -322,7 +326,7 @@ begin
   ShowItem(FMethodOrderItem, mKnown and mMenu.Shown(TAtlasEditorMenuCommand.MethodOrder));
   // Gliederung (#537) nach outline.enabled; das Fenster gehört den Editorbefehlen.
   ShowItem(FOutlineItem, mKnown and mMenu.Shown(TAtlasEditorMenuCommand.Outline));
-  ShowItem(FViewOutline, mKnown and mMenu.Shown(TAtlasEditorMenuCommand.Outline));
+  ShowItem(FViews[TAtlasViewItem.Outline], mKnown and mMenu.Shown(TAtlasEditorMenuCommand.Outline));
 end;
 
 procedure TAtlasMainMenuItems.UpdateKeyMap;
@@ -348,8 +352,14 @@ begin
   end;
   // Atlas-Prüfung (#909) nach problems.window.
   ShowItem(FProblemsItem, TAtlasIdeProblems.Enabled);
-  ShowItem(FViewProblems, TAtlasIdeProblems.Enabled);
-  ShowItem(FViewServer, TAtlasIdeSettings.Current.ServerStatusWindow and Assigned(FOnServerStatus));
+  ShowItem(FViews[TAtlasViewItem.Problems], TAtlasIdeProblems.Enabled);
+  ShowItem(FViews[TAtlasViewItem.Server], TAtlasIdeSettings.Current.ServerStatusWindow and Assigned(FOnServerStatus));
+  // Gegenstück (#2564) nach peek.enabled; der Haken zeigt das vorderste Editorfenster.
+  ShowItem(FViews[TAtlasViewItem.Counterpart], TAtlasIdeSettings.Current.Peek);
+  if FViews[TAtlasViewItem.Counterpart] <> nil then
+  begin
+    FViews[TAtlasViewItem.Counterpart].Checked := TAtlasIdeCounterpart.Shown;
+  end;
   // Ansicht › Atlas (commands.viewMenu.windows); die Ergebnisse stehen immer darin.
   ShowItem(FViewAtlas, TAtlasIdeSettings.Current.AtlasViewMenu);
   // Auswirkungen anzeigen (#1120) nach navigation.impact.
@@ -568,13 +578,17 @@ begin
   FViewAtlas := TMenuItem.Create(FRoot);
   FViewAtlas.Caption := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ProblemsViewMenuAtlas);
   // Fenster von Base: Prüfung (#909), Ergebnisse (#400), Gliederung (#537), Atlas-Server (#1356).
-  FViewProblems := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ProblemsViewMenuWindow), 0,
+  FViews[TAtlasViewItem.Problems] := AddViewItem(
+    TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ProblemsViewMenuWindow), 0,
     ProblemsClick);
   AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuResults), cResultsWindowTag, ResultsClick);
-  FViewOutline := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuOutline),
+  FViews[TAtlasViewItem.Outline] := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuOutline),
     Ord(TAtlasEditorMenuCommand.Outline), EditorClick);
-  FViewServer := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuServer), 0,
+  FViews[TAtlasViewItem.Server] := AddViewItem(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ViewMenuServer), 0,
     ServerStatusClick);
+  // Gegenstück neben dem Editor (#2564): Schalter für das vorderste Editorfenster.
+  FViews[TAtlasViewItem.Counterpart] := AddViewItem(TAtlasStrings.Text(TAtlasTextId.CounterpartViewCommand), 0,
+    CounterpartClick);
   // Fenster der Module (#1455) kommen beim Öffnen dazu, in ihren Untermenüs (etwa Debuggen, Designer).
   FViewAtlas.OnClick := ViewAtlasClick;
   FModules.ViewAtlas := FViewAtlas;
@@ -778,6 +792,16 @@ begin
     procedure
     begin
       FOnServerStatus();
+    end);
+end;
+
+procedure TAtlasMainMenu.CounterpartClick(Sender: TObject);
+begin
+  TAtlasIdeShortcutTips.Invoked('Atlas.CounterpartView');
+  TAtlasGuard.Run(TAtlasFeature.Peek,
+    procedure
+    begin
+      TAtlasIdeCounterpart.Toggle;
     end);
 end;
 

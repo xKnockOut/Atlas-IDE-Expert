@@ -727,6 +727,7 @@ Atlas.Plugin.Status.FieldFlow.Tests
 Atlas.Plugin.Status.Signal.Tests
 Atlas.IDE.Editor.Toolbar.Plan.Tests
 Atlas.IDE.Base.Peek.Hosting.Plan.Tests
+Atlas.IDE.Base.Peek.Hosting.Counterpart.Tests
 Atlas.Plugin.Settings.NodeScope.Tests
 Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Plugin.Problems.Findings.Tests

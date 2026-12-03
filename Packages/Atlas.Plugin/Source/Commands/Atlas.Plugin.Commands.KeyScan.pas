@@ -178,7 +178,9 @@ const
     // Einfügen als Delphi-Typen (#2558): Editorbefehl des Moduls Editor.
     3,
     // Ortsstapel (#2563): Befehle des Moduls Lesezeichen.
-    3, 3);
+    3, 3,
+    // Gegenstück (#2564): Editorbefehl des Moduls Editor.
+    3);
   cVkSpace = $20;
   cVkReturn = $0D;
   cVkF1 = $70;
