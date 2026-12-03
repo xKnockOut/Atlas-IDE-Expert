@@ -166,6 +166,8 @@ type
     /// <inheritdoc/>
     function Find(const AKey: string): IAtlasEvalNode;
     /// <inheritdoc/>
+    function FindRoot(const AExpression: string): IAtlasEvalNode;
+    /// <inheritdoc/>
     function PinnedExpressions: TArray<string>;
   end;
 
@@ -1199,6 +1201,25 @@ begin
     if Result <> nil then
     begin
       Exit;
+    end;
+  end;
+  Result := nil;
+end;
+
+function TAtlasEvalList.FindRoot(const AExpression: string): IAtlasEvalNode;
+var
+  mExpression: string;
+  mIndex: Integer;
+begin
+  mExpression := Trim(AExpression);
+  if mExpression <> '' then
+  begin
+    for mIndex := 0 to FRoots.Count - 1 do
+    begin
+      if FRoots[mIndex].Expression = mExpression then
+      begin
+        Exit(FRoots[mIndex]);
+      end;
     end;
   end;
   Result := nil;

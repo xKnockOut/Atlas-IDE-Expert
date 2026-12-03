@@ -31,6 +31,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   DesignIntf,
+  Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Designer.Forms.Contract,
   Atlas.IDE.Designer.Shell.SettingsSection,
@@ -50,9 +51,11 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Bar,
   Atlas.IDE.Designer.Forms.Hosting.DesktopLayout,
   Atlas.IDE.Designer.Forms.Hosting.Surface,
+  Atlas.IDE.Designer.Forms.Hosting.FormHits,
   Atlas.IDE.Designer.Shell.Services,
   Atlas.IDE.Designer.Shell.Texts,
   Atlas.IDE.Designer.Adapters.Surface,
+  Atlas.IDE.Designer.Adapters.FormLocate,
   Atlas.IDE.Designer.Adapters.Module;
 
 var
@@ -108,6 +111,17 @@ begin
     function: TArray<string>
     begin
       Result := TAtlasIdeDesktopLayout.Names;
+    end;
+end;
+
+/// <summary>Anzeige der Suchtreffer in Formulardateien für den Adapter (eigene Routine: kein gemeinsamer Rahmen).
+/// </summary>
+function FormHitShow: TAtlasFormHitShow;
+begin
+  Result :=
+    function(const AFormFile, AComponentPath, APropertyPath: string): Boolean
+    begin
+      Result := TAtlasIdeFormHits.Show(AFormFile, AComponentPath, APropertyPath);
     end;
 end;
 
@@ -329,6 +343,8 @@ begin
   GScope.Provide(IAtlasKeySource, mRef);
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
+  // Suchtreffer in Formulardateien (#2291): die Suche fragt den Vertrag, ohne das Modul zu kennen.
+  GScope.Provide(IAtlasFormLocate, TAtlasDesignerFormLocate.Create(FormHitShow()) as IAtlasFormLocate);
   ProvideSettingsSections;
   Result := True;
 end;
