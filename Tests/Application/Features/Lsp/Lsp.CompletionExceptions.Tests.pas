@@ -25,7 +25,6 @@ type
     function ItemsAt(const AMarked: string; const ASettings: TCompletionSettings): TCompletionItems; overload;
     function ItemsAt(const AMarked: string): TCompletionItems; overload;
     function Find(const AItems: TCompletionItems; const AName: string; out AItem: TCompletionItem): Boolean;
-    function IndexOf(const AItems: TCompletionItems; const AName: string): Integer;
   public
     [Setup]
     procedure Setup;
@@ -73,6 +72,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Lsp.CompletionCollector,
   Lsp.CompletionExceptions,
+  Lsp.Completion.TestSupport,
   Atlas.Tests.SourceText,
   Atlas.Common.Completion.Request;
 
@@ -171,7 +171,7 @@ function TCompletionExceptionsTests.Find(const AItems: TCompletionItems; const A
 var
   mIndex: Integer;
 begin
-  mIndex := IndexOf(AItems, AName);
+  mIndex := ItemPos(AItems, AName);
   Result := mIndex >= 0;
   if Result then
   begin
@@ -181,20 +181,6 @@ begin
   begin
     AItem := Default(TCompletionItem);
   end;
-end;
-
-function TCompletionExceptionsTests.IndexOf(const AItems: TCompletionItems; const AName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(AItems.Items) do
-  begin
-    if AItems.Items[mIndex].Name = AName then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
 end;
 
 procedure TCompletionExceptionsTests.Setup;
@@ -228,10 +214,10 @@ begin
   Assert.IsTrue(Find(mItems, 'ELoadError', mItem), 'Nachfahre fehlt');
   Assert.IsTrue(Find(mItems, 'Exception', mItem), 'Exception fehlt');
   Assert.IsTrue(Find(mItems, 'EConvertError', mItem), 'RTL-Klasse fehlt');
-  Assert.AreEqual(-1, IndexOf(mItems, 'TWorker'), 'keine Exception');
-  Assert.AreEqual(-1, IndexOf(mItems, 'TFormatSettings'), 'kein Record');
-  Assert.AreEqual(-1, IndexOf(mItems, 'Value'), 'keine Variable');
-  Assert.AreEqual(-1, IndexOf(mItems, 'StrToInt'), 'keine Routine');
+  Assert.AreEqual(-1, ItemPos(mItems, 'TWorker'), 'keine Exception');
+  Assert.AreEqual(-1, ItemPos(mItems, 'TFormatSettings'), 'kein Record');
+  Assert.AreEqual(-1, ItemPos(mItems, 'Value'), 'keine Variable');
+  Assert.AreEqual(-1, ItemPos(mItems, 'StrToInt'), 'keine Routine');
 end;
 
 procedure TCompletionExceptionsTests.RaiseProjectBeforeLibrary;
@@ -239,9 +225,9 @@ var
   mItems: TCompletionItems;
 begin
   mItems := ItemsAt('raise E|');
-  Assert.IsTrue(IndexOf(mItems, 'EAppError') >= 0);
-  Assert.IsTrue(IndexOf(mItems, 'EAppError') < IndexOf(mItems, 'EConvertError'), 'Projekt vor Bibliothek');
-  Assert.IsTrue(IndexOf(mItems, 'ELoadError') < IndexOf(mItems, 'EAbort'), 'Projekt vor Bibliothek');
+  Assert.IsTrue(ItemPos(mItems, 'EAppError') >= 0);
+  Assert.IsTrue(ItemPos(mItems, 'EAppError') < ItemPos(mItems, 'EConvertError'), 'Projekt vor Bibliothek');
+  Assert.IsTrue(ItemPos(mItems, 'ELoadError') < ItemPos(mItems, 'EAbort'), 'Projekt vor Bibliothek');
 end;
 
 procedure TCompletionExceptionsTests.RaiseInsertsCreateAndCreateFmt;
@@ -261,7 +247,7 @@ begin
   Assert.AreEqual('EAppError.CreateFmt(''$1'', [$2])$0', mItem.InsertText);
   Assert.AreEqual(cKindConstructor, mItem.Kind);
   Assert.AreEqual('EAppError', mItem.FilterText);
-  Assert.AreEqual(IndexOf(mItems, 'EAppError') + 1, IndexOf(mItems, 'EAppError.CreateFmt'), 'direkt dahinter');
+  Assert.AreEqual(ItemPos(mItems, 'EAppError') + 1, ItemPos(mItems, 'EAppError.CreateFmt'), 'direkt dahinter');
 end;
 
 procedure TCompletionExceptionsTests.RaiseWithoutSnippets;
@@ -291,7 +277,7 @@ begin
   Assert.IsTrue(Find(mItems, 'EAppError', mItem));
   Assert.AreEqual(TCompletionExceptions.cGroupGeneral, mItem.ExceptionGroup);
   Assert.IsFalse(mItem.Fits);
-  Assert.AreEqual(-1, IndexOf(mItems, 'TWorker'));
+  Assert.AreEqual(-1, ItemPos(mItems, 'TWorker'));
 end;
 
 procedure TCompletionExceptionsTests.HandlerReadsXmlDoc;
@@ -324,8 +310,8 @@ var
 begin
   mItems := ItemsAt('try'#10'    Value := StrToInt(''1'');'#10'  except'#10'    on E: EConvertError do'#10 +
     '      Value := 0;'#10'    on E: |');
-  Assert.AreEqual(-1, IndexOf(mItems, 'EConvertError'), 'schon behandelt');
-  Assert.IsTrue(IndexOf(mItems, 'EAppError') >= 0);
+  Assert.AreEqual(-1, ItemPos(mItems, 'EConvertError'), 'schon behandelt');
+  Assert.IsTrue(ItemPos(mItems, 'EAppError') >= 0);
 end;
 
 procedure TCompletionExceptionsTests.HandlerWarnsAboutOrder;
@@ -338,13 +324,13 @@ begin
     '    on E: |');
   Assert.IsTrue(Find(mItems, 'EConvertError', mItem));
   Assert.AreEqual('Exception', mItem.Unreachable);
-  Assert.AreEqual(-1, IndexOf(mItems, 'Exception'), 'schon behandelt');
+  Assert.AreEqual(-1, ItemPos(mItems, 'Exception'), 'schon behandelt');
   // Zweig danach (nicht davor) loest keine Warnung aus.
   mItems := ItemsAt('try'#10'    Value := 1;'#10'  except'#10'    on E: E|'#10'    on E: Exception do'#10 +
     '      Value := 0;');
   Assert.IsTrue(Find(mItems, 'EConvertError', mItem));
   Assert.AreEqual('', mItem.Unreachable);
-  Assert.AreEqual(-1, IndexOf(mItems, 'Exception'));
+  Assert.AreEqual(-1, ItemPos(mItems, 'Exception'));
 end;
 
 procedure TCompletionExceptionsTests.HandlerWithoutTryClassesHasNoGroups;
@@ -364,7 +350,7 @@ var
 begin
   // Ohne except ist "on E:" keine Behandlung; die gewoehnliche Liste gilt.
   mItems := ItemsAt('Value := 1;'#10'  on E: |');
-  Assert.AreEqual(-1, IndexOf(mItems, 'EAppError.CreateFmt'));
+  Assert.AreEqual(-1, ItemPos(mItems, 'EAppError.CreateFmt'));
   // Verschachtelter Block im try zaehlt nicht als except-Ebene.
   mItems := ItemsAt('try'#10'    begin'#10'      Value := StrToInt(''1'');'#10'    end;'#10'  except'#10 +
     '    on E: |');
@@ -399,8 +385,8 @@ begin
   mItems := ItemsAt('raise |', mSettings);
   Assert.IsTrue(Find(mItems, 'EAppError', mItem));
   Assert.AreEqual('', mItem.ExceptionGroup);
-  Assert.AreEqual(-1, IndexOf(mItems, 'EAppError.CreateFmt'));
-  Assert.IsTrue(IndexOf(mItems, 'Value') >= 0, 'gewoehnliche Liste');
+  Assert.AreEqual(-1, ItemPos(mItems, 'EAppError.CreateFmt'));
+  Assert.IsTrue(ItemPos(mItems, 'Value') >= 0, 'gewoehnliche Liste');
 end;
 
 end.

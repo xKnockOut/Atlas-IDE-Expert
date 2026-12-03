@@ -149,21 +149,6 @@ begin
   Result := False;
 end;
 
-/// <summary>Position des Eintrags AName in AItems; -1 ohne.</summary>
-function ItemPos(const AItems: TCompletionItems; const AName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(AItems.Items) do
-  begin
-    if AItems.Items[mIndex].Name = AName then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
 function ItemOf(const AItems: TCompletionItems; const AName: string): TCompletionItem;
 begin
   if not FindItem(AItems, AName, Result) then
