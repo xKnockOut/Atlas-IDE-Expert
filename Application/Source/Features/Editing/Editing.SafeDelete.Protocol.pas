@@ -20,6 +20,10 @@
 //     als Verwendung. Eine Unit verschwindet samt Formular als Dateioperation,
 //     ihre uses-Einträge in anderen Units fallen weg; aus .dpr, .dpk und .dproj
 //     trägt sie das Plugin aus.
+// Statt der Position nehmen beide Befehle auch eine Liste von Positionen
+// (#2578, Mehrfachauswahl in der Gliederung): Mitglieder derselben Klasse in
+// einem Durchgang. Verwendungen untereinander zählen dann nicht, Folgeschritte
+// gelten für alle zusammen, je Datei ein Schritt.
 // Was in einer Datei wegfällt, bestimmt TSafeDelete.
 
 interface
@@ -68,20 +72,23 @@ type
     cKind = 'refactor';
     cAnnotationId = 'safeDelete';
   public
+    /// <summary>Position ({"line", "character"}) oder Liste davon (#2578).</summary>
+    class function ReadPositions(AValue: TJSONValue): TArray<TTextPosition>; static;
     /// <summary>Code-Aktion an APosition; nil, wenn abgeschaltet oder dort nichts zu löschen ist. Der Aufrufer
     /// übernimmt die Objekte.</summary>
     class function Actions(AEnabled: Boolean; ATree: TSyntaxTree; const AText, AUri: string;
       const APosition: TTextPosition): TArray<TJSONObject>; static;
     /// <summary>{"kind", "name", "title", "usages": [{"file", "line", "character", "text", "kind"}],
     /// "overrides": [...], "cascade": [...], "warnings": [...]}; EJsonRpcError, wenn dort nichts zu löschen ist.
-    /// Der Aufrufer übernimmt das Objekt.</summary>
+    /// Mehrere Positionen: Mitglieder derselben Klasse, "name" nennt alle. Der Aufrufer übernimmt das
+    /// Objekt.</summary>
     class function Prepare(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName, AText: string;
-      const APosition: TTextPosition; const AContext: TSafeDeleteContext): TJSONObject; static;
+      const APositions: TArray<TTextPosition>; const AContext: TSafeDeleteContext): TJSONObject; static;
     /// <summary>{"edit": WorkspaceEdit, "warnings": [...], "deleted": n, "edits": n, "files": n}; EJsonRpcError
     /// bei Verwendungen ohne AContext.Choices.Force oder wenn das Ergebnis nicht parst. Der Aufrufer übernimmt
     /// das Objekt.</summary>
     class function Execute(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName, AText: string;
-      const APosition: TTextPosition; const AContext: TSafeDeleteContext): TJSONObject; static;
+      const APositions: TArray<TTextPosition>; const AContext: TSafeDeleteContext): TJSONObject; static;
   end;
 
 implementation
@@ -114,7 +121,7 @@ type
   TSafeDeleteProtocolText = (IsMappedToAnInterface, WhetherImplementsAMethodOf, IsStoredAsBinaryAnd, FormBelongsToTheClass,
     ThereIsNothingHereThat, IsPublishedFormsAndRTTI, OverridesAnInheritedMethodCalls, AfterDeletingNoLongerParses,
     TheUsesEntryInCould, Overrides, SafeDelete, IsStillUsed, DeletedDespiteUses, UsesSymbolsFrom, Includes,
-    SymbolsFiles, Implements);
+    SymbolsFiles, Implements, OnlyMembersOfOneClass, MembersOf);
 
 const
   cTexts: array[TSafeDeleteProtocolText] of TAtlasText = (
@@ -139,7 +146,10 @@ const
     (De: '%s benutzt Symbole aus %s.'; En: '%s uses symbols from %s.'),
     (De: '%s bindet %s ein.'; En: '%s includes %s.'),
     (De: '%d Symbole, %d Dateien'; En: '%d symbols, %d files'),
-    (De: '%s.%s implementiert %s.%s.'; En: '%s.%s implements %s.%s.'));
+    (De: '%s.%s implementiert %s.%s.'; En: '%s.%s implements %s.%s.'),
+    (De: 'Gemeinsam löschen lassen sich nur Mitglieder derselben Klasse.';
+     En: 'Only members of the same class can be deleted together.'),
+    (De: '%d Mitglieder von %s sicher löschen'; En: 'Safely delete %d members of %s'));
 
 {$SCOPEDENUMS OFF}
 
@@ -158,6 +168,8 @@ type
     ClassName: string;
     Member: Integer;
     Position: TTextPosition;
+    /// <summary>Name des überschriebenen Mitglieds.</summary>
+    Name: string;
   end;
 
   /// <summary>Was ein Löschauftrag umfasst; Prepare und Execute rechnen gleich.</summary>
@@ -179,6 +191,8 @@ type
     procedure FindForms(ALayout: TClassLayout);
     procedure FindOverrides(ALayout: TClassLayout);
     procedure FindCascade(ALayout: TClassLayout);
+    /// <summary>Getter und Setter der Property AProperty, die nur sie benutzt.</summary>
+    procedure FreeAccessors(ALayout: TClassLayout; AProperty: Integer; const ADeleted: TArray<Integer>);
     procedure FindUnitUsers;
     function CascadeTargets: TArray<TSafeDeleteTarget>;
     function NewlyUnused(const ANewText: string): TArray<string>;
@@ -190,8 +204,13 @@ type
     function UsedElsewhere(ALayout: TClassLayout; AIndex: Integer): Boolean;
     procedure DeleteUnit(AChanges: TWorkspaceChanges);
     procedure DeleteOverrides(AChanges: TWorkspaceChanges);
+    procedure FindTargets(const APositions: TArray<TTextPosition>);
+    procedure AnalyzeTarget;
   public
+    /// <summary>Das erste Ziel; während der Prüfung das gerade geprüfte.</summary>
     Target: TSafeDeleteTarget;
+    /// <summary>Alle Ziele; mehrere nur als Mitglieder derselben Klasse (#2578).</summary>
+    Targets: TArray<TSafeDeleteTarget>;
     OwnSpans: TArray<TLineSpan>;
     Usages: TArray<TSafeDeleteUsage>;
     Overrides: TArray<TSafeDeleteOverride>;
@@ -206,7 +225,7 @@ type
       const AContext: TSafeDeleteContext);
     destructor Destroy; override;
     /// <summary>Ziel finden und alles prüfen; EJsonRpcError, wenn dort nichts zu löschen ist.</summary>
-    procedure Analyze(const APosition: TTextPosition);
+    procedure Analyze(const APositions: TArray<TTextPosition>);
     /// <summary>Text der Datei des Ziels nach dem Löschen von Ziel, Überschreibungen dort und (mit ACascade)
     /// Folgeschritten.</summary>
     function NewText(AOverrides, ACascade: Boolean): string;
@@ -214,6 +233,8 @@ type
     procedure Build(const AChoices: TSafeDeleteChoices; AChanges: TWorkspaceChanges);
     /// <summary>Namen der Folgeschritte für die Rückfrage.</summary>
     function CascadeNames: TArray<string>;
+    /// <summary>Namen aller Ziele, mit Komma getrennt.</summary>
+    function Names: string;
   end;
 
 function Fail(const AMessage: string): EJsonRpcError;
@@ -476,6 +497,7 @@ begin
         mHit.ClassName := mLayout.Name;
         mHit.Member := mIndex;
         mHit.Position := mLayout.Members[mIndex].Node.StartPos;
+        mHit.Name := AName;
         Result := Result + [mHit];
       end;
     end;
@@ -520,23 +542,39 @@ end;
 
 procedure TSafeDeletePlan.FindCascade(ALayout: TClassLayout);
 var
+  mDeleted: TArray<Integer>;
+  mItem: TSafeDeleteTarget;
+begin
+  mDeleted := nil;
+  for mItem in Targets do
+  begin
+    mDeleted := mDeleted + [mItem.Member];
+  end;
+  Freed := TSafeDelete.FreedMembers(ALayout, mDeleted);
+  for mItem in Targets do
+  begin
+    if mItem.Kind = TSafeDeleteKind.Property_ then
+    begin
+      FreeAccessors(ALayout, mItem.Member, mDeleted);
+    end;
+  end;
+end;
+
+procedure TSafeDeletePlan.FreeAccessors(ALayout: TClassLayout; AProperty: Integer; const ADeleted: TArray<Integer>);
+var
   mMember: TClassMember;
   mAccessor: string;
   mIndex: Integer;
 begin
-  Freed := TSafeDelete.FreedMembers(ALayout, [Target.Member]);
-  if Target.Kind <> TSafeDeleteKind.Property_ then
-  begin
-    Exit;
-  end;
   // Getter und Setter, die nicht privat sind: frei, wenn die Referenzsuche nur die Property findet.
-  mMember := ALayout.Members[Target.Member];
+  mMember := ALayout.Members[AProperty];
   for mAccessor in TArray<string>.Create(mMember.ReadAccessor, mMember.WriteAccessor) do
   begin
     for mIndex in ALayout.Find(mAccessor) do
     begin
-      if not TMemberTransfer.Has(Freed, mIndex) and (ALayout.Members[mIndex].Kind = TClassMemberKind.Method) and
-        not ALayout.Members[mIndex].IsVirtual and not UsedElsewhere(ALayout, mIndex) then
+      if not TMemberTransfer.Has(Freed, mIndex) and not TMemberTransfer.Has(ADeleted, mIndex) and
+        (ALayout.Members[mIndex].Kind = TClassMemberKind.Method) and not ALayout.Members[mIndex].IsVirtual and
+        not UsedElsewhere(ALayout, mIndex) then
       begin
         Freed := Freed + [mIndex];
       end;
@@ -784,26 +822,116 @@ begin
   end;
 end;
 
-procedure TSafeDeletePlan.Analyze(const APosition: TTextPosition);
+/// <summary>True, wenn ATargets ein Ziel an derselben Stelle wie ATarget enthält.</summary>
+function HasTarget(const ATargets: TArray<TSafeDeleteTarget>; const ATarget: TSafeDeleteTarget): Boolean;
 var
+  mItem: TSafeDeleteTarget;
+begin
+  for mItem in ATargets do
+  begin
+    if (mItem.NameRange.StartPos.Line = ATarget.NameRange.StartPos.Line) and
+      (mItem.NameRange.StartPos.Character = ATarget.NameRange.StartPos.Character) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>True, wenn alle ATargets Mitglieder derselben Klasse sind.</summary>
+function OneClass(const ATargets: TArray<TSafeDeleteTarget>): Boolean;
+var
+  mItem: TSafeDeleteTarget;
+begin
+  for mItem in ATargets do
+  begin
+    if (mItem.Member < 0) or not SameText(mItem.ClassName, ATargets[0].ClassName) then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := True;
+end;
+
+procedure TSafeDeletePlan.FindTargets(const APositions: TArray<TTextPosition>);
+var
+  mPosition: TTextPosition;
+  mFound: TSafeDeleteTarget;
   mReason: string;
+begin
+  Targets := nil;
+  for mPosition in APositions do
+  begin
+    if not TSafeDelete.Find(FTree, FText, mPosition, mFound, mReason) then
+    begin
+      if mReason = '' then
+      begin
+        mReason := cTexts[TSafeDeleteProtocolText.ThereIsNothingHereThat].Text;
+      end;
+      raise Fail(mReason);
+    end;
+    if not HasTarget(Targets, mFound) then
+    begin
+      Targets := Targets + [mFound];
+    end;
+  end;
+  if Targets = nil then
+  begin
+    raise Fail(cTexts[TSafeDeleteProtocolText.ThereIsNothingHereThat].Text);
+  end;
+  if (Length(Targets) > 1) and not OneClass(Targets) then
+  begin
+    raise Fail(cTexts[TSafeDeleteProtocolText.OnlyMembersOfOneClass].Text);
+  end;
+  Target := Targets[0];
+end;
+
+procedure TSafeDeletePlan.Analyze(const APositions: TArray<TTextPosition>);
+var
+  mItem: TSafeDeleteTarget;
   mDecl: TSyntaxNode;
   mLayout: TClassLayout;
 begin
-  if not TSafeDelete.Find(FTree, FText, APosition, Target, mReason) then
-  begin
-    if mReason = '' then
-    begin
-      mReason := cTexts[TSafeDeleteProtocolText.ThereIsNothingHereThat].Text;
-    end;
-    raise Fail(mReason);
-  end;
+  FindTargets(APositions);
   if Target.Kind = TSafeDeleteKind.Unit_ then
   begin
     FindUnitUsers;
     Exit;
   end;
-  OwnSpans := TSafeDelete.OwnLines(FTree, FText, Target);
+  // Erst alle eigenen Zeilen: Verwendungen untereinander zählen nicht.
+  OwnSpans := nil;
+  for mItem in Targets do
+  begin
+    OwnSpans := OwnSpans + TSafeDelete.OwnLines(FTree, FText, mItem);
+  end;
+  for mItem in Targets do
+  begin
+    Target := mItem;
+    AnalyzeTarget;
+  end;
+  Target := Targets[0];
+  mDecl := nil;
+  if Target.Member >= 0 then
+  begin
+    mDecl := TClassLayout.DeclNamed(FTree, Target.ClassName);
+  end;
+  if mDecl <> nil then
+  begin
+    mLayout := TClassLayout.Read(FTree, FText, mDecl);
+    try
+      FindCascade(mLayout);
+    finally
+      mLayout.Free;
+    end;
+  end;
+  FreedUnits := NewlyUnused(NewText(True, True));
+end;
+
+procedure TSafeDeletePlan.AnalyzeTarget;
+var
+  mDecl: TSyntaxNode;
+  mLayout: TClassLayout;
+begin
   FindReferences;
   if Target.IsPublished then
   begin
@@ -835,20 +963,18 @@ begin
       begin
         FindInterfaces(mLayout);
         FindOverrides(mLayout);
-        FindCascade(mLayout);
       end;
     finally
       mLayout.Free;
     end;
   end;
-  FreedUnits := NewlyUnused(NewText(True, True));
 end;
 
 function TSafeDeletePlan.NewText(AOverrides, ACascade: Boolean): string;
 var
   mTargets: TArray<TSafeDeleteTarget>;
 begin
-  mTargets := [Target];
+  mTargets := Copy(Targets);
   if ACascade then
   begin
     mTargets := mTargets + CascadeTargets;
@@ -944,7 +1070,38 @@ begin
   end;
 end;
 
+function TSafeDeletePlan.Names: string;
+var
+  mItem: TSafeDeleteTarget;
+begin
+  Result := '';
+  for mItem in Targets do
+  begin
+    if Result <> '' then
+    begin
+      Result := Result + ', ';
+    end;
+    Result := Result + mItem.Name;
+  end;
+end;
+
 { TSafeDeleteProtocol }
+
+class function TSafeDeleteProtocol.ReadPositions(AValue: TJSONValue): TArray<TTextPosition>;
+var
+  mItem: TJSONValue;
+begin
+  if not (AValue is TJSONArray) then
+  begin
+    Result := [TLspPositions.ReadPosition(AValue)];
+    Exit;
+  end;
+  Result := nil;
+  for mItem in TJSONArray(AValue) do
+  begin
+    Result := Result + [TLspPositions.ReadPosition(mItem)];
+  end;
+end;
 
 class function TSafeDeleteProtocol.Actions(AEnabled: Boolean; ATree: TSyntaxTree; const AText, AUri: string;
   const APosition: TTextPosition): TArray<TJSONObject>;
@@ -984,8 +1141,18 @@ begin
   Result.AddPair('kind', AKind);
 end;
 
+/// <summary>Titel der Rückfragen: bei einem Ziel wie die Code-Aktion, sonst mit der Zahl der Mitglieder.</summary>
+function TitleOf(APlan: TSafeDeletePlan): string;
+begin
+  if Length(APlan.Targets) = 1 then
+  begin
+    Exit(TSafeDelete.Title(APlan.Target));
+  end;
+  Result := cTexts[TSafeDeleteProtocolText.MembersOf].Fmt([Length(APlan.Targets), APlan.Target.ClassName]);
+end;
+
 class function TSafeDeleteProtocol.Prepare(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName,
-  AText: string; const APosition: TTextPosition; const AContext: TSafeDeleteContext): TJSONObject;
+  AText: string; const APositions: TArray<TTextPosition>; const AContext: TSafeDeleteContext): TJSONObject;
 var
   mPlan: TSafeDeletePlan;
   mUsages, mOverrides: TJSONArray;
@@ -996,7 +1163,7 @@ var
 begin
   mPlan := TSafeDeletePlan.Create(AResolver, ATree, AFileName, AText, AContext);
   try
-    mPlan.Analyze(APosition);
+    mPlan.Analyze(APositions);
     mUsages := TJSONArray.Create;
     for mUsage in mPlan.Usages do
     begin
@@ -1005,7 +1172,7 @@ begin
     mOverrides := TJSONArray.Create;
     for mHit in mPlan.Overrides do
     begin
-      mOverrides.AddElement(UsageJson(mHit.FileName, mHit.Position, mHit.ClassName + '.' + mPlan.Target.Name, 'override'));
+      mOverrides.AddElement(UsageJson(mHit.FileName, mHit.Position, mHit.ClassName + '.' + mHit.Name, 'override'));
     end;
     mCascade := mPlan.CascadeNames;
     for mName in mPlan.FreedUnits do
@@ -1014,8 +1181,8 @@ begin
     end;
     Result := TJSONObject.Create;
     Result.AddPair('kind', TSafeDeleteTarget.KindName(mPlan.Target.Kind));
-    Result.AddPair('name', mPlan.Target.Name);
-    Result.AddPair('title', TSafeDelete.Title(mPlan.Target));
+    Result.AddPair('name', mPlan.Names);
+    Result.AddPair('title', TitleOf(mPlan));
     Result.AddPair('usages', mUsages);
     Result.AddPair('overrides', mOverrides);
     Result.AddPair('cascade', TJsonBuild.Strings(mCascade));
@@ -1044,16 +1211,15 @@ begin
   end;
   for mHit in APlan.Overrides do
   begin
-    Result := Result + [cTexts[TSafeDeleteProtocolText.Overrides].Fmt([ExtractFileName(mHit.FileName), mHit.Position.Line +
-      1,
-      APlan.Target.Name])];
+    Result := Result + [cTexts[TSafeDeleteProtocolText.Overrides].Fmt([ExtractFileName(mHit.FileName),
+      mHit.Position.Line + 1, mHit.Name])];
   end;
 end;
 
 /// <summary>Zahl der gelöschten Symbole nach AChoices.</summary>
 function DeletedCount(APlan: TSafeDeletePlan; const AChoices: TSafeDeleteChoices): Integer;
 begin
-  Result := 1;
+  Result := Length(APlan.Targets);
   if AChoices.Cascade then
   begin
     Inc(Result, Length(APlan.Freed) + Length(APlan.FreedUnits));
@@ -1077,7 +1243,7 @@ begin
 end;
 
 class function TSafeDeleteProtocol.Execute(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName,
-  AText: string; const APosition: TTextPosition; const AContext: TSafeDeleteContext): TJSONObject;
+  AText: string; const APositions: TArray<TTextPosition>; const AContext: TSafeDeleteContext): TJSONObject;
 var
   mPlan: TSafeDeletePlan;
   mChanges: TWorkspaceChanges;
@@ -1089,11 +1255,11 @@ begin
   try
     mPlan := TSafeDeletePlan.Create(AResolver, ATree, AFileName, AText, AContext);
     mChanges := TWorkspaceChanges.Create;
-    mPlan.Analyze(APosition);
+    mPlan.Analyze(APositions);
     mBlocking := BlockingOf(mPlan, AContext.Choices.Overrides);
     if (mBlocking <> nil) and not AContext.Choices.Force then
     begin
-      raise Fail(cTexts[TSafeDeleteProtocolText.IsStillUsed].Fmt([mPlan.Target.Name, string.Join('; ', mBlocking)]));
+      raise Fail(cTexts[TSafeDeleteProtocolText.IsStillUsed].Fmt([mPlan.Names, string.Join('; ', mBlocking)]));
     end;
     for mWarning in mPlan.Warnings do
     begin

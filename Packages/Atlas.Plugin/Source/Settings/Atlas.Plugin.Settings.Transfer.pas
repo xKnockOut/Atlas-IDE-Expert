@@ -228,7 +228,6 @@ uses
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.JsonText,
   Atlas.Plugin.Settings.QueryMigration,
-  Atlas.Plugin.Settings.ProblemsUpdate,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Json,
   Atlas.Plugin.Settings.Contract.Store;
@@ -1257,6 +1256,48 @@ begin
   end;
 end;
 
+type
+  /// <summary>Früherer Wahrheitswert, der heute eine Auswahl ist: Name der Einstellung, Wert für aus und an.
+  /// </summary>
+  TBoolChoiceMigration = record
+    Name: string;
+    OffValue: string;
+    OnValue: string;
+  end;
+
+const
+  // hints.xmlDocFull (#654) → hints.xmlDocExpand (#770); problems.live (#909) → problems.update (an = live, aus =
+  // save); outline.alphabetical (#537) → outline.sort (#2580).
+  cBoolChoiceMigrations: array[0..2] of TBoolChoiceMigration = (
+    (Name: 'XmlDocExpand'; OffValue: 'collapsed'; OnValue: 'expanded'),
+    (Name: 'ProblemsUpdate'; OffValue: 'save'; OnValue: 'live'),
+    (Name: 'OutlineSort'; OffValue: 'source'; OnValue: 'alphabetical'));
+
+/// <summary>Wahrheitswert (auch 0/1) einer Einstellung, die heute eine Auswahl ist, als deren Wert; False sonst.
+/// </summary>
+function MigratedChoice(const AEntry: TAtlasCatalogEntry; AValue: TJSONValue; out AJson: string): Boolean;
+var
+  mMigration: TBoolChoiceMigration;
+begin
+  Result := False;
+  if not ((AValue is TJSONBool) or (AValue is TJSONNumber)) then
+  begin
+    Exit;
+  end;
+  for mMigration in cBoolChoiceMigrations do
+  begin
+    if AEntry.Name = mMigration.Name then
+    begin
+      AJson := '"' + mMigration.OffValue + '"';
+      if IsTrue(AValue) or ((AValue is TJSONNumber) and (TJSONNumber(AValue).AsInt <> 0)) then
+      begin
+        AJson := '"' + mMigration.OnValue + '"';
+      end;
+      Exit(True);
+    end;
+  end;
+end;
+
 /// <summary>Umrechnung älterer Werte; False, wenn AValue keine braucht.</summary>
 function MigratedValue(const AEntry: TAtlasCatalogEntry; AValue: TJSONValue; out AJson: string): Boolean;
 begin
@@ -1264,32 +1305,18 @@ begin
   if (AEntry.Kind = akBoolean) and (AValue is TJSONNumber) then
   begin
     AJson := TJsonText.Bool(TJSONNumber(AValue).AsInt <> 0);
-  end
-  // hints.xmlDocFull (#654) war ein Wahrheitswert (in alten Dateien 0/1); hints.xmlDocExpand (#770) ist
-  // eine Auswahl.
-  else if (AEntry.Name = 'XmlDocExpand') and ((AValue is TJSONBool) or (AValue is TJSONNumber)) then
+    Exit;
+  end;
+  if MigratedChoice(AEntry, AValue, AJson) then
   begin
-    AJson := '"collapsed"';
-    if IsTrue(AValue) or ((AValue is TJSONNumber) and (TJSONNumber(AValue).AsInt <> 0)) then
-    begin
-      AJson := '"expanded"';
-    end;
-  end
-  // problems.live (#909) war ein Wahrheitswert; problems.update ist eine Auswahl (an = live, aus = save).
-  else if (AEntry.Name = 'ProblemsUpdate') and ((AValue is TJSONBool) or (AValue is TJSONNumber)) then
-  begin
-    AJson := '"' + TAtlasProblemsUpdateSetting.FromLive(IsTrue(AValue) or ((AValue is TJSONNumber) and
-      (TJSONNumber(AValue).AsInt <> 0))) + '"';
-  end
+    Exit;
+  end;
   // issues.query (#765, #1280) war eine einzelne Abfrage; issues.queries (#1262) ist eine Liste, in die sie als
   // „Standard“ kommt.
-  else if (AEntry.Name = TAtlasSettingsQueryMigrations.cSettingName) and (AValue is TJSONString) then
+  Result := (AEntry.Name = TAtlasSettingsQueryMigrations.cSettingName) and (AValue is TJSONString);
+  if Result then
   begin
     AJson := TAtlasSettingsQueryMigrations.WithLegacy('[]', TJSONString(AValue).Value);
-  end
-  else
-  begin
-    Result := False;
   end;
 end;
 

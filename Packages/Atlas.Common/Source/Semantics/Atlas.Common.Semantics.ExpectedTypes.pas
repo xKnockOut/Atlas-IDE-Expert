@@ -1,7 +1,8 @@
 ﻿unit Atlas.Common.Semantics.ExpectedTypes;
 
 // Erwarteter Typ an einer Stelle (#417): Typ des aktiven Parameters im innersten Aufruf, sonst der linken Seite
-// einer Zuweisung (auch Result), sonst der Kette eines Vergleichs oder case-Zweigs (#448). Für Vervollständigung,
+// einer Zuweisung (auch Result), sonst der Kette eines Vergleichs oder case-Zweigs (#448), am Anfang einer Bedingung
+// (if, while, until) Boolean (#3472). Für Vervollständigung,
 // Deklarieren unbekannter Namen und Refactorings.
 
 interface
@@ -86,6 +87,22 @@ begin
   begin
     Result := -1;
   end;
+end;
+
+/// <summary>Anfang einer Bedingung (#3472): Cursor (bzw. das angefangene Wort) direkt hinter "if", "while" oder
+/// "until"; dort wird ein Boolean erwartet.</summary>
+function ConditionStart(const ATokens: TArray<TPascalToken>; const APosition: TTextPosition): Boolean;
+var
+  mIndex: Integer;
+begin
+  mIndex := PreviousCode(ATokens, TokenBeforePosition(ATokens, APosition) + 1);
+  if (mIndex >= 0) and (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and
+    (TTextPosition.Compare(APosition, ATokens[mIndex].EndPos) <= 0) then
+  begin
+    mIndex := PreviousCode(ATokens, mIndex);
+  end;
+  Result := (mIndex >= 0) and (ATokens[mIndex].IsKeyword('if') or ATokens[mIndex].IsKeyword('while') or
+    ATokens[mIndex].IsKeyword('until'));
 end;
 
 /// <summary>Vergleich ("Shape.Kind = ") und case-Zweig (#448): Typ der Kette. Ein Typ selbst steht bei typisierten
@@ -181,7 +198,12 @@ begin
   mIndex := AssignmentBefore(mTokens, APosition);
   if mIndex = -1 then
   begin
-    Exit(ComparedType(AResolver, ATree, AFileName, APosition));
+    Result := ComparedType(AResolver, ATree, AFileName, APosition);
+    if (Result = '') and ConditionStart(mTokens, APosition) then
+    begin
+      Result := 'Boolean';
+    end;
+    Exit;
   end;
   mNames := nil;
   if mIndex >= 0 then
