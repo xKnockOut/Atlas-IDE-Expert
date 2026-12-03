@@ -59,7 +59,7 @@ uses
   System.Classes,
   System.Win.Registry,
   ToolsAPI,
-  Atlas.ToolsApi.Ide.Registry,
+  Atlas.ToolsApi.Environment.Registry,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Guides,
   Atlas.IDE.Base.Platform.CodeInsightKeys,

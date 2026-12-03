@@ -122,7 +122,7 @@ uses
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Welcome.Shell.Neighbors,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues;

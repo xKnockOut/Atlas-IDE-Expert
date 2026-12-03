@@ -90,10 +90,10 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Files.EncodingDefault,
-  Atlas.Core.Forms.Changes,
+  Atlas.Plugin.Forms.Changes,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Forms.Designer,
+  Atlas.IDE.Base.Platform.FormDesigner,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}

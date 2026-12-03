@@ -64,7 +64,7 @@ uses
   Atlas.IDE.Base.Foundation.BuildPipeline,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Tests.Testing.LeakSetupCommand,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Plugin.Localization.Strings;
 
 /// <summary>Builds auf Auftrag des Moduls Build-Pipeline (Vertrag); False ohne laufendes Modul.</summary>

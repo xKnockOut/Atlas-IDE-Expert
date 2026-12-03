@@ -639,7 +639,7 @@ begin
   end;
   // Das Ziel der Zuweisung selbst (gleiche Deklaration) passt nicht: "mList := mList" ist sinnlos.
   mScored.Item.Fits := (FExpected <> '') and (ASymbol.Name <> '') and MemberFits(mType, mExact) and
-    not FTypeFit.IsAssignTarget(ASymbol);
+    not FTypeFit.IsAssignTarget(ASymbol) and not FTypeFit.IsOwnFunction(ASymbol);
   if mScored.Item.Fits then
   begin
     FAnyFits := True;

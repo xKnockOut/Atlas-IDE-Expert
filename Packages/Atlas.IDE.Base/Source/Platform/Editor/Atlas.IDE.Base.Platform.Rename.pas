@@ -55,7 +55,7 @@ uses
   Atlas.IDE.Base.Platform.Results.View,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Base.Platform.WorkspaceEdit,
-  Atlas.IDE.Forms.Designer,
+  Atlas.IDE.Base.Platform.FormDesigner,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation;
 

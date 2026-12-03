@@ -34,7 +34,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Core.Projects.UnitRename,
+  Atlas.Plugin.Projects.UnitRename,
   Atlas.Vcl.Notifications.Notice;
 
 type

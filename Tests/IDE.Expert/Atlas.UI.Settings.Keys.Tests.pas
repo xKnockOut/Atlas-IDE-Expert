@@ -31,7 +31,7 @@ uses
   System.SysUtils,
   Vcl.Menus,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.UI.Settings.Strings,
   Atlas.UI.Settings.Keys;
 

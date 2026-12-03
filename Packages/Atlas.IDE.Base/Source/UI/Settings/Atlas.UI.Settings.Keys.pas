@@ -23,7 +23,7 @@ uses
   Vcl.Forms,
   Vcl.Menus,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Options.ChoiceBox;
 

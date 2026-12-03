@@ -55,7 +55,7 @@ uses
   Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.Plugin.Settings.TeamFile;
 
 var

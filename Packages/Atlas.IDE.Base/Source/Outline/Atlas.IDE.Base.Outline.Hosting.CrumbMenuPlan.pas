@@ -53,7 +53,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Style.Palette,
-  Atlas.Core.Forms.Changes,
+  Atlas.Plugin.Forms.Changes,
   Atlas.Text.Lines;
 
 function IsRoutine(const ANode: TAtlasOutlineNode): Boolean;

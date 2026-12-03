@@ -25,7 +25,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.Usage;
 
 type

@@ -26,7 +26,7 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Core.Credentials.Contract,
+  Atlas.Plugin.Credentials.Contract,
   Atlas.IDE.Tracker.Shell.CiCredentials;
 
 type

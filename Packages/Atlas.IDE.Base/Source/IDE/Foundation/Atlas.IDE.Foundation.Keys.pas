@@ -120,7 +120,7 @@ uses
   Winapi.PsAPI,
   Vcl.ActnList,
   Vcl.Menus,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Core.Commands.KeyStroke,
   Atlas.Plugin.Localization.FoundationTexts,
   Atlas.IDE.Base.Core.Host;

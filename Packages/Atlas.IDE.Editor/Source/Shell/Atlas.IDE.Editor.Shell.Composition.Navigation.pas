@@ -40,7 +40,7 @@ uses
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.TestUnitLens.Hosting.Lens,
   Atlas.IDE.Editor.Hover.Hosting.Editor,
-  Atlas.IDE.Generate.Commands,
+  Atlas.IDE.Base.Platform.Generate.Commands,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Core.Problems.RuleActions,
@@ -249,7 +249,8 @@ begin
     procedure(AAction: TLspCodeAction)
     begin
       TAtlasIdeEditorCommands.ApplyAction(AAction);
-    end);
+    end,
+    TAtlasIdeEditorCommands.ApplyEditToDisk);
 end;
 
 procedure InstallNavigation;

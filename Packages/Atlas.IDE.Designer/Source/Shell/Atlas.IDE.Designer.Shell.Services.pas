@@ -34,7 +34,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Designer.Forms.Contract.Services,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Compile.IdleGate,
+  Atlas.IDE.Base.Platform.Compile.IdleGate,
   Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Designer.Forms.Contract.LayoutLogic,
   Atlas.IDE.Designer.Forms.LayoutLogic,

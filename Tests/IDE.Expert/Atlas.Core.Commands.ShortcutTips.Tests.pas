@@ -95,7 +95,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Core.Settings.Plugin,
-  Atlas.Core.Commands.KeyConflicts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Commands.Usage,
   Atlas.Core.Commands.ShortcutTips;
