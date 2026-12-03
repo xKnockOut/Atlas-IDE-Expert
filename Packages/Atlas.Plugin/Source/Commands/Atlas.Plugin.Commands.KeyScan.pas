@@ -170,7 +170,9 @@ const
     // Alle Treffer markieren (#2284): ebenso nur in der Suchleiste.
     0,
     // Rahmen der Mehrfachmarken (#2290): Editorbefehle des Moduls Editor.
-    3, 3, 3, 3);
+    3, 3, 3, 3,
+    // Fortlaufende Werte an allen Marken (#2559): ebenso.
+    3);
   cVkSpace = $20;
   cVkReturn = $0D;
   cVkF1 = $70;

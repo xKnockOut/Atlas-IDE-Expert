@@ -46,6 +46,7 @@ begin
   Key('keys.multiCursor.boxDown', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxDownCommand));
   Key('keys.multiCursor.boxLeft', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxLeftCommand));
   Key('keys.multiCursor.boxRight', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxRightCommand));
+  Key('keys.multiCursor.sequence', TAtlasStrings.Text(TAtlasTextId.MultiCursorSequenceCommand));
 end;
 
 function TAtlasEditorSettingsSection.OwnerId: string;

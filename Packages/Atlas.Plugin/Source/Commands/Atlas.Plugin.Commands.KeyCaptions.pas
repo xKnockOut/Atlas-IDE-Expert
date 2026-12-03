@@ -126,7 +126,8 @@ const
     TAtlasTextId.MultiCursorBoxUpCommand, // MultiCursorBoxUp
     TAtlasTextId.MultiCursorBoxDownCommand, // MultiCursorBoxDown
     TAtlasTextId.MultiCursorBoxLeftCommand, // MultiCursorBoxLeft
-    TAtlasTextId.MultiCursorBoxRightCommand); // MultiCursorBoxRight
+    TAtlasTextId.MultiCursorBoxRightCommand, // MultiCursorBoxRight
+    TAtlasTextId.MultiCursorSequenceCommand); // MultiCursorSequence
 
 { TAtlasKeyCaptions }
 

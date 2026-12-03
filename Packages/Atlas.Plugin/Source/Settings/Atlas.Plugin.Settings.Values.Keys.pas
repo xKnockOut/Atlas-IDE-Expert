@@ -109,6 +109,8 @@ type
     MultiCursorBoxDownKey: Integer;
     MultiCursorBoxLeftKey: Integer;
     MultiCursorBoxRightKey: Integer;
+    /// <summary>Leiste „Fortlaufende Werte“ an allen Marken (#2559).</summary>
+    MultiCursorSequenceKey: Integer;
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle ohne eigene Einstellung (#2938, keys.commands):
     /// „Befehlskennung=Taste“ durch „;“ getrennt (TAtlasCommandKeys); Vorgabe Strg+D für „Methode suchen …“.
     /// </summary>
@@ -317,6 +319,7 @@ begin
   Result.MultiCursorBoxDownKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyDown; // Strg+Umschalt+Alt+↓
   Result.MultiCursorBoxLeftKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyLeft; // Strg+Umschalt+Alt+←
   Result.MultiCursorBoxRightKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyRight; // Strg+Umschalt+Alt+→
+  Result.MultiCursorSequenceKey := cKeyCtrl + cKeyAlt + Ord('N'); // Strg+Alt+N
   Result.CommandKeys := cDefaultCommandKeys;
 end;
 
@@ -355,6 +358,7 @@ begin
   MultiCursorBoxDownKey := EnsureRange(MultiCursorBoxDownKey, 0, $FFFF);
   MultiCursorBoxLeftKey := EnsureRange(MultiCursorBoxLeftKey, 0, $FFFF);
   MultiCursorBoxRightKey := EnsureRange(MultiCursorBoxRightKey, 0, $FFFF);
+  MultiCursorSequenceKey := EnsureRange(MultiCursorSequenceKey, 0, $FFFF);
   CreateIssueKey := EnsureRange(CreateIssueKey, 0, $FFFF);
   GenerateMenuKey := EnsureRange(GenerateMenuKey, 0, $FFFF);
 end;
@@ -407,6 +411,7 @@ begin
   AIo.Number('MultiCursorBoxDownKey', MultiCursorBoxDownKey);
   AIo.Number('MultiCursorBoxLeftKey', MultiCursorBoxLeftKey);
   AIo.Number('MultiCursorBoxRightKey', MultiCursorBoxRightKey);
+  AIo.Number('MultiCursorSequenceKey', MultiCursorSequenceKey);
   ExchangeCommandKeys(AIo);
 end;
 

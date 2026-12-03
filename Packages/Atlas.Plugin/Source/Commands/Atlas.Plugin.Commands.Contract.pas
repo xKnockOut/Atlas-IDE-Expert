@@ -116,7 +116,8 @@ type
     // Alle Treffer der Atlas-Suche als Mehrfachmarken (#2284, Modul Suche): wirkt nur in der Suchleiste.
     SearchSelectAll,
     // Rahmen der Mehrfachmarken mit der Tastatur (#2290, Modul Editor): Editorbefehle mit Rückfall an die IDE.
-    MultiCursorBoxUp, MultiCursorBoxDown, MultiCursorBoxLeft, MultiCursorBoxRight);
+    MultiCursorBoxUp, MultiCursorBoxDown, MultiCursorBoxLeft, MultiCursorBoxRight,
+    MultiCursorSequence);
 
   /// <summary>Aktion der IDE, die ein Modul übernommen hat, etwa Strg+F12 „Units“ für „Units suchen“ (#777).
   /// </summary>

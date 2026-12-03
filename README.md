@@ -65,7 +65,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Templates:** code, postfix and class-aware templates, your own snippets, slash commands like `/uses` and `/extract`
 - **Generate menu** (Alt+Ins) and editing helpers: surround, move lines, toggle comments, tidy `var` blocks
 - **Formatter** (Ctrl+Shift+Alt+L), also without the IDE
-- **Multiple cursors** *(experimental)*: Alt+click, Ctrl+D and Alt+drag across lines place cursors; a box over similar lines selects the same piece in every line
+- **Multiple cursors** *(experimental)*: Alt+click, Ctrl+D and Alt+drag across lines place cursors; a box over similar lines selects the same piece in every line; Ctrl+Alt+N numbers them
 - **Mouse wheel and undo:** Shift+mouse wheel scrolls horizontally, the wheel extends a selection while you drag it, and on request Ctrl+Z undoes only text changes instead of first jumping back to old caret positions (`editor.shiftWheelHScroll`, `editor.selectWhileWheel`, `editor.undoSingleStep`)
 - **Class completion:** `{ TCustomer }` above the bodies (or a separator line, doc sentence, region), constructors and destructor first, then get/set pairs; new bodies prefilled with `inherited` and `Result := FName`; exactly one blank line between created or ordered bodies (`classCompletion.blankLines`)
 - **Indentation while typing:** after Enter the caret lands where the block structure puts it, `end`, `until`, `finally` and `else` move to their counterpart, and a string is split with `' +` when you break the line; the first Ctrl+Z afterwards undoes just the indentation

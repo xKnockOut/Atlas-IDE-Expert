@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Editor.MultiCursor.Providers.Rules;
 
-// Stellt die Rechnungen von Atlas.IDE.Editor.MultiCursor.Keys, .Wrap und .Box und die Sitzung
+// Stellt die Rechnungen von Atlas.IDE.Editor.MultiCursor.Keys, .Wrap, .Box und .Sequence und die Sitzung
 // (Atlas.IDE.Editor.MultiCursor.Session) als IAtlasMultiCursorRules bzw. IAtlasMultiCursorSession für den Editorteil
 // bereit (#589, #672); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.MultiCursor.Hosting.Editor und
 // .Hosting.Wrap.
@@ -30,6 +30,9 @@ type
     function Box(const ALines: TArray<string>; const ABox: TAtlasCaretBox; ATabWidth: Integer;
       AShortLines: TAtlasBoxShortLines): TAtlasCarets;
     function BoxMoved(const ABox: TAtlasCaretBox; AMove: TAtlasCaretMove; ALineCount: Integer): TAtlasCaretBox;
+    function Sequence(const AInput: TAtlasCaretSequenceInput; out AValues: TArray<string>;
+      out APasteText: string): Boolean;
+    function SequenceStart(const ASelected: string; out AStart: Int64): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasMultiCursorRules; static;
   end;
@@ -41,6 +44,7 @@ uses
   Atlas.IDE.Editor.MultiCursor.Keys,
   Atlas.IDE.Editor.MultiCursor.Wrap,
   Atlas.IDE.Editor.MultiCursor.Box,
+  Atlas.IDE.Editor.MultiCursor.Sequence,
   Atlas.IDE.Editor.MultiCursor.Session;
 
 type
@@ -264,6 +268,19 @@ function TAtlasMultiCursorRules.BoxMoved(const ABox: TAtlasCaretBox; AMove: TAtl
   ALineCount: Integer): TAtlasCaretBox;
 begin
   Result := TAtlasCaretBoxes.Moved(ABox, AMove, ALineCount);
+end;
+
+function TAtlasMultiCursorRules.Sequence(const AInput: TAtlasCaretSequenceInput; out AValues: TArray<string>;
+  out APasteText: string): Boolean;
+begin
+  Result := TAtlasCaretSequence.Texts(AInput.Count, AInput.Start, AInput.Step, AInput.Format, AInput.Reverse,
+    AValues);
+  APasteText := TAtlasCaretSequence.PasteText(AValues);
+end;
+
+function TAtlasMultiCursorRules.SequenceStart(const ASelected: string; out AStart: Int64): Boolean;
+begin
+  Result := TAtlasCaretSequence.StartOf(ASelected, AStart);
 end;
 
 end.

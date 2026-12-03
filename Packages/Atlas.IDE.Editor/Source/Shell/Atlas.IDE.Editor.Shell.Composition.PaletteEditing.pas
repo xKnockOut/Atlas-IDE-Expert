@@ -38,6 +38,7 @@ uses
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.MultiCursor.Hosting.Box,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Commands.BlockFolds,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
@@ -210,6 +211,11 @@ begin
   TAtlasIdeMultiCursor.TryVertical(True);
 end;
 
+procedure MultiCursorSequence;
+begin
+  TAtlasIdeCaretSequence.TryOpen;
+end;
+
 procedure MultiCursorBelow;
 begin
   TAtlasIdeMultiCursor.TryVertical(False);
@@ -290,6 +296,8 @@ begin
     TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, BoxCommand(TAtlasCaretMove.Left)), MultiCursorBoxVisible);
   AList.Add('Atlas.MultiCursorBoxRight', TAtlasTextId.MultiCursorBoxRightCommand,
     TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, BoxCommand(TAtlasCaretMove.Right)), MultiCursorBoxVisible);
+  AList.Add('Atlas.MultiCursorSequence', TAtlasTextId.MultiCursorSequenceCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.MultiCursor, MultiCursorSequence), MultiCursorVisible);
 end;
 
 function RegionFoldsVisible: Boolean;

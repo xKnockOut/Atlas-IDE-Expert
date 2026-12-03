@@ -202,7 +202,7 @@ begin
 end;
 
 /// <summary>Rahmen der Mehrfachmarken mit der Tastatur (#2290): wie die übrigen Marken mit Vorrang, aus auch mit
-/// editor.multiCursor.box.</summary>
+/// editor.multiCursor.box; dazu „Fortlaufende Werte“ (#2559) mit editor.multiCursor.</summary>
 function BoxKeys(const ASettings: TAtlasPluginSettings): TArray<TAtlasKeyEntry>;
 var
   mOn: Boolean;
@@ -211,7 +211,9 @@ begin
   Result := [TAtlasKeyEntry.Create(TAtlasKeyFunction.MultiCursorBoxUp, Word(ASettings.MultiCursorBoxUpKey), True, mOn),
     TAtlasKeyEntry.Create(TAtlasKeyFunction.MultiCursorBoxDown, Word(ASettings.MultiCursorBoxDownKey), True, mOn),
     TAtlasKeyEntry.Create(TAtlasKeyFunction.MultiCursorBoxLeft, Word(ASettings.MultiCursorBoxLeftKey), True, mOn),
-    TAtlasKeyEntry.Create(TAtlasKeyFunction.MultiCursorBoxRight, Word(ASettings.MultiCursorBoxRightKey), True, mOn)];
+    TAtlasKeyEntry.Create(TAtlasKeyFunction.MultiCursorBoxRight, Word(ASettings.MultiCursorBoxRightKey), True, mOn),
+    TAtlasKeyEntry.Create(TAtlasKeyFunction.MultiCursorSequence, Word(ASettings.MultiCursorSequenceKey), True,
+    ASettings.MultiCursor)];
 end;
 
 class function TAtlasKeyEntry.AllFromSettings(const ASettings: TAtlasPluginSettings): TArray<TAtlasKeyEntry>;
@@ -671,6 +673,8 @@ begin
       ASettings.MultiCursorBoxLeftKey := AEntry.Key;
     TAtlasKeyFunction.MultiCursorBoxRight:
       ASettings.MultiCursorBoxRightKey := AEntry.Key;
+    TAtlasKeyFunction.MultiCursorSequence:
+      ASettings.MultiCursorSequenceKey := AEntry.Key;
   else
     // Gehört zu einem anderen Teil.
   end;

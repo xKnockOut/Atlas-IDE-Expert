@@ -2,8 +2,8 @@
 
 // Vertrag mehrerer Einfügemarken (#589) und des Umschließens der Markierung (#672): Marken, Tasten, das Ergebnis des
 // Umschließens und die Sitzung, wie sie der Editorteil (Atlas.IDE.Editor.MultiCursor.Hosting.Editor, .Hosting.Wrap)
-// braucht, und den Rahmen mit Alt+Ziehen (#2290). Gerechnet wird in Atlas.IDE.Editor.MultiCursor.Carets, .Keys,
-// .Wrap, .Box und .Session;
+// braucht, den Rahmen mit Alt+Ziehen (#2290) und fortlaufende Werte (#2559). Gerechnet wird in
+// Atlas.IDE.Editor.MultiCursor.Carets, .Keys, .Wrap, .Box, .Sequence und .Session;
 // Atlas.IDE.Editor.MultiCursor.Providers.Rules stellt das als IAtlasMultiCursorRules bereit.
 
 interface
@@ -74,6 +74,18 @@ type
     Lines: TArray<string>;
     /// <summary>Markierungen danach, in der Reihenfolge der Eingabe.</summary>
     Selections: TArray<TLspRange>;
+  end;
+
+  /// <summary>Eingaben für fortlaufende Werte (#2559).</summary>
+  TAtlasCaretSequenceInput = record
+    /// <summary>Zahl der Marken.</summary>
+    Count: Integer;
+    Start: Int64;
+    Step: Int64;
+    /// <summary>0, 00, $0, A, a oder ein Muster mit # (Atlas.IDE.Editor.MultiCursor.Sequence).</summary>
+    Format: string;
+    /// <summary>Vom letzten Wert zum ersten.</summary>
+    Reverse: Boolean;
   end;
 
   /// <summary>Laufende Marken über einem Editorpuffer (Atlas.IDE.Editor.MultiCursor.Session). Nur im Hauptthread.
@@ -153,6 +165,12 @@ type
       AShortLines: TAtlasBoxShortLines): TAtlasCarets;
     /// <summary>Ende von ABox um eine Zeile bzw. Spalte verschoben, Zeilen in 0 bis ALineCount - 1.</summary>
     function BoxMoved(const ABox: TAtlasCaretBox; AMove: TAtlasCaretMove; ALineCount: Integer): TAtlasCaretBox;
+    /// <summary>Fortlaufende Werte zu AInput (#2559) als Text zum Einfügen (eine Zeile je Marke, in
+    /// Textreihenfolge) und die Werte selbst für die Vorschau; False bei Überlauf oder unbekanntem Format.</summary>
+    function Sequence(const AInput: TAtlasCaretSequenceInput; out AValues: TArray<string>;
+      out APasteText: string): Boolean;
+    /// <summary>Startwert aus dem markierten Text der Hauptmarke; False, wenn er keine ganze Zahl ist.</summary>
+    function SequenceStart(const ASelected: string; out AStart: Int64): Boolean;
   end;
 
   /// <summary>Ereignis einer Editoransicht (IOTAEditView als IInterface; der Vertrag kennt die Open Tools API
@@ -177,10 +195,14 @@ type
     TryLineEnds: TFunc<Boolean>;
     TryVertical: TAtlasMultiCursorVertical;
     TryBox: TAtlasMultiCursorBoxStep;
+    /// <summary>Leiste „Fortlaufende Werte“ öffnen (#2559); False gibt die Taste an die IDE.</summary>
+    TrySequence: TFunc<Boolean>;
     /// <summary>TryVertical, wenn gesetzt; sonst False.</summary>
     function RunVertical(AUp: Boolean): Boolean;
     /// <summary>TryBox, wenn gesetzt; sonst False.</summary>
     function RunBox(AMove: TAtlasCaretMove): Boolean;
+    /// <summary>TrySequence, wenn gesetzt; sonst False.</summary>
+    function RunSequence: Boolean;
   end;
 
 implementation
@@ -262,6 +284,11 @@ end;
 function TAtlasMultiCursorActions.RunBox(AMove: TAtlasCaretMove): Boolean;
 begin
   Result := Assigned(TryBox) and TryBox(AMove);
+end;
+
+function TAtlasMultiCursorActions.RunSequence: Boolean;
+begin
+  Result := Assigned(TrySequence) and TrySequence();
 end;
 
 end.

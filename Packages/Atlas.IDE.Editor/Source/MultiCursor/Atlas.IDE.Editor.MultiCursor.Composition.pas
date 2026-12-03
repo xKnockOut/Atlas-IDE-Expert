@@ -39,6 +39,7 @@ uses
   Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Editor.MultiCursor.Hosting.Wrap,
   Atlas.IDE.Editor.MultiCursor.Hosting.Box,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
   Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets,
   Atlas.IDE.Editor.MultiCursor.Providers.Rules;
 
@@ -88,6 +89,11 @@ begin
     function(AMove: TAtlasCaretMove): Boolean
     begin
       Result := TAtlasIdeCaretBox.TryStep(AMove);
+    end;
+  Result.TrySequence :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeCaretSequence.TryOpen;
     end;
 end;
 

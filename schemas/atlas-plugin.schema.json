@@ -5968,6 +5968,17 @@
       "x-parent": "editor.multiCursor.box",
       "x-issue": "#2290"
     },
+    "MultiCursorSequenceKey": {
+      "description": "Tastenkürzel „Fortlaufende Werte an allen Marken“: Leiste mit Start, Schritt und Format über dem Editor; Enter fügt an jeder Marke einen Wert ein (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 49230,
+      "x-key": "keys.multiCursor.sequence",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor",
+      "x-issue": "#2559"
+    },
     "CommandKeys": {
       "description": "Frei zugewiesene Tastenkürzel für Befehle der Befehlspalette ohne eigene Einstellung: „Befehlskennung=Taste“ durch „;“ getrennt, die Taste als Zahl wie bei den übrigen Tastenkürzeln (Strg+D = 16452). Zugewiesen im Fenster „Atlas – Tastenkürzel“ (Doppelklick oder „Zuweisen …“); die Taste wirkt im Editor ohne Neustart.",
       "type": "string",

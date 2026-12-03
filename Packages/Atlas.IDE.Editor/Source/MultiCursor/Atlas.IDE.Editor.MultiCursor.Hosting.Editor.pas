@@ -56,6 +56,7 @@ uses
   ToolsAPI.Editor,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.Box,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
   Atlas.Plugin.Editor.Contract;
 
 type
@@ -97,8 +98,8 @@ type
     FRules: IAtlasMultiCursorRules;
     FSession: IAtlasMultiCursorSession;
     FBox: TAtlasIdeCaretBox;
+    FSequence: TAtlasIdeCaretSequence;
     function IsBusy: Boolean;
-    function IsActive: Boolean;
     /// <summary>Puffer der aktiven Ansicht; nil ohne.</summary>
     class function ActiveSurface: IAtlasEditSurface; static;
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
@@ -365,6 +366,7 @@ begin
       Refresh;
     end);
   FBox := TAtlasIdeCaretBox.Create(FRules, FSession, ABusy);
+  FSequence := TAtlasIdeCaretSequence.Create(FRules, FSession, ABusy);
   FMessages := TApplicationEvents.Create(nil);
   FMessages.OnMessage := AppMessage;
   FTimer := TTimer.Create(nil);
@@ -395,9 +397,10 @@ begin
   end;
   FEventsRef := nil;
   FreeAndNil(FMessages);
+  FreeAndNil(FSequence);
   FreeAndNil(FBox);
   FreeAndNil(FTimer);
-  if Assigned(FStatus) and IsActive then
+  if Assigned(FStatus) and (FSession <> nil) and FSession.Active then
   begin
     FStatus('', '');
   end;
@@ -409,11 +412,6 @@ end;
 function TAtlasIdeMultiCursor.IsBusy: Boolean;
 begin
   Result := Assigned(FBusy) and FBusy();
-end;
-
-function TAtlasIdeMultiCursor.IsActive: Boolean;
-begin
-  Result := (FSession <> nil) and FSession.Active;
 end;
 
 class function TAtlasIdeMultiCursor.ActiveSurface: IAtlasEditSurface;
@@ -432,12 +430,12 @@ begin
       WM_LBUTTONDOWN, WM_MOUSEMOVE, WM_LBUTTONUP:
         FBox.HandleMouse(Msg, Handled);
       WM_KEYDOWN, WM_SYSKEYDOWN:
-        if IsActive then
+        if FSession.Active then
         begin
           KeyDown(Msg, Handled);
         end;
       WM_CHAR:
-        if IsActive then
+        if FSession.Active then
         begin
           CharTyped(Msg, Handled);
         end;
@@ -518,7 +516,7 @@ end;
 procedure TAtlasIdeMultiCursor.TimerTick(Sender: TObject);
 begin
   try
-    if not IsActive then
+    if not FSession.Active then
     begin
       FTimer.Enabled := False;
     end
@@ -552,7 +550,7 @@ begin
   FWasModified := mView.Buffer.IsModified;
   // Cursor der IDE ohne Atlas bewegt (Bild auf/ab, Suchen): Hauptmarke nachziehen.
   FSession.SyncMain;
-  Result := IsActive;
+  Result := FSession.Active;
 end;
 
 procedure TAtlasIdeMultiCursor.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
@@ -562,7 +560,7 @@ begin
   begin
     Exit;
   end;
-  if not IsActive and not FBox.Dragging then
+  if not FSession.Active and not FBox.Dragging then
   begin
     Exit;
   end;
@@ -573,7 +571,7 @@ begin
   end;
   try
     FBox.Paint(Context, Rect);
-    if IsActive then
+    if FSession.Active then
     begin
       PaintCarets(Context, Rect);
     end;
@@ -628,7 +626,7 @@ end;
 
 procedure TAtlasIdeMultiCursor.Refresh;
 begin
-  if not IsActive then
+  if not FSession.Active then
   begin
     Finish;
     Exit;
@@ -694,7 +692,7 @@ end;
 
 class function TAtlasIdeMultiCursor.Active: Boolean;
 begin
-  Result := (FInstance <> nil) and FInstance.IsActive;
+  Result := (FInstance <> nil) and FInstance.FSession.Active;
 end;
 
 class function TAtlasIdeMultiCursor.TryNext: Boolean;
@@ -703,7 +701,7 @@ begin
   // Platzhalter-Modus oder SyncEdit-ähnliche Zustände: Strg+D wirkungslos (die Taste bleibt bei Atlas).
   if Result and FInstance.IsBusy then
   begin
-    Result := FInstance.IsActive;
+    Result := FInstance.FSession.Active;
   end
   else if Result then
   begin
@@ -751,7 +749,7 @@ end;
 
 class procedure TAtlasIdeMultiCursor.EditorModified(const AView: IOTAEditView);
 begin
-  if (FInstance = nil) or not FInstance.IsActive or FInstance.FSession.Writing then
+  if (FInstance = nil) or not FInstance.FSession.Active or FInstance.FSession.Writing then
   begin
     Exit;
   end;
@@ -766,7 +764,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.MultiCursor,
         procedure
         begin
-          if (FInstance <> nil) and FInstance.IsActive then
+          if (FInstance <> nil) and FInstance.FSession.Active then
           begin
             FInstance.FSession.BufferChanged;
             FInstance.Refresh;

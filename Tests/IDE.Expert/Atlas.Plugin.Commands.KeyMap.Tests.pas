@@ -554,7 +554,7 @@ begin
       TAtlasKeyFunction.ExpressionType, TAtlasKeyFunction.SafeDelete, TAtlasKeyFunction.CheckFile,
       TAtlasKeyFunction.SectionAppend, TAtlasKeyFunction.AssistantsMention, TAtlasKeyFunction.MultiCursorBoxUp,
       TAtlasKeyFunction.MultiCursorBoxDown, TAtlasKeyFunction.MultiCursorBoxLeft,
-      TAtlasKeyFunction.MultiCursorBoxRight] then
+      TAtlasKeyFunction.MultiCursorBoxRight, TAtlasKeyFunction.MultiCursorSequence] then
     begin
       Assert.IsTrue(mEntry.Disabled, 'abgeschaltet: ' + IntToStr(Ord(mEntry.Func)));
       Assert.AreEqual(Ord(TAtlasKeyStatus.NoKey), Ord(mEntry.Status('IDE: Klassennavigation')),
@@ -628,6 +628,10 @@ begin
   end;
   TAtlasKeyEntry.ToSettings(mEntries, mSaved);
   Assert.AreEqual($A025, mSaved.MultiCursorBoxLeftKey);
+  // Fortlaufende Werte (#2559): Strg+Alt+N, Editorbefehl; bleibt an, wenn nur der Rahmen aus ist.
+  Assert.AreEqual($C04E, Integer(EntryOf(mEntries, TAtlasKeyFunction.MultiCursorSequence).Key));
+  Assert.IsFalse(EntryOf(mEntries, TAtlasKeyFunction.MultiCursorSequence).Disabled, 'Rahmen aus, Werte an');
+  Assert.AreEqual('Atlas.MultiCursorSequence', TAtlasKeyMap.CommandIdOf(TAtlasKeyFunction.MultiCursorSequence));
 end;
 
 procedure TAtlasKeyMapTests.UnitSearchTakesOverIdeKey;

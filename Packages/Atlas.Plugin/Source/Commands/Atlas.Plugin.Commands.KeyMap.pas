@@ -479,7 +479,8 @@ const
     'Atlas.MultiCursorBoxUp', // MultiCursorBoxUp
     'Atlas.MultiCursorBoxDown', // MultiCursorBoxDown
     'Atlas.MultiCursorBoxLeft', // MultiCursorBoxLeft
-    'Atlas.MultiCursorBoxRight' // MultiCursorBoxRight
+    'Atlas.MultiCursorBoxRight', // MultiCursorBoxRight
+    'Atlas.MultiCursorSequence' // MultiCursorSequence
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;

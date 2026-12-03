@@ -65,7 +65,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Vorlagen:** Code-, Postfix- und klassenbezogene Vorlagen, eigene Snippets, Schrägstrich-Befehle wie `/uses` und `/extract`
 - **Generieren-Menü** (Alt+Einfg) und Bearbeitungshilfen: umschließen, Zeilen verschieben, Kommentare umschalten, var-Blöcke aufräumen
 - **Formatierer** (Strg+Umschalt+Alt+L), auch ohne IDE
-- **Mehrere Einfügemarken** *(experimentell)*: Alt+Klick, Strg+D und Alt+Ziehen über Zeilen setzen Marken, ein Rahmen über gleich aufgebaute Zeilen markiert in jeder Zeile dasselbe Stück
+- **Mehrere Einfügemarken** *(experimentell)*: Alt+Klick, Strg+D und Alt+Ziehen über Zeilen setzen Marken, ein Rahmen über gleich aufgebaute Zeilen markiert in jeder Zeile dasselbe Stück; Strg+Alt+N nummeriert sie durch
 - **Mausrad und Rückgängig:** Umschalt+Mausrad scrollt waagerecht, das Mausrad erweitert eine Markierung beim Ziehen, und auf Wunsch nimmt Strg+Z nur Textänderungen zurück, statt erst zu alten Cursorstellen zu springen (`editor.shiftWheelHScroll`, `editor.selectWhileWheel`, `editor.undoSingleStep`)
 - **Klassenvervollständigung:** `{ TKunde }` über den Rümpfen (oder Trennlinie, Doku-Satz, Region), Konstruktor und Destruktor zuerst, dann Get/Set-Paare; neue Rümpfe mit `inherited` und `Result := FName` vorbefüllt; genau eine Leerzeile zwischen angelegten oder geordneten Rümpfen (`classCompletion.blankLines`)
 - **Einrückung beim Tippen:** Nach Enter steht die Schreibmarke an der richtigen Stelle der Blockstruktur, `end`, `until`, `finally` und `else` rücken auf ihr Gegenstück, ein String wird beim Umbruch mit `' +` getrennt; das erste Strg+Z danach nimmt nur die Einrückung zurück

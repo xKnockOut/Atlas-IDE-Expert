@@ -1333,6 +1333,8 @@ type
       write FEditingKeys.MultiCursorBoxLeftKey;
     property MultiCursorBoxRightKey: Integer read FEditingKeys.MultiCursorBoxRightKey
       write FEditingKeys.MultiCursorBoxRightKey;
+    property MultiCursorSequenceKey: Integer read FEditingKeys.MultiCursorSequenceKey
+      write FEditingKeys.MultiCursorSequenceKey;
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle (#2938, keys.commands; TAtlasCommandKeys).</summary>
     property CommandKeys: string read FEditingKeys.CommandKeys write FEditingKeys.CommandKeys;
     property DebugEnabled: Boolean read FDebug.DebugEnabled write FDebug.DebugEnabled;

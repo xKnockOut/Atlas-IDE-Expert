@@ -146,6 +146,12 @@ begin
   Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryLineEnds);
 end;
 
+/// <summary>Leiste „Fortlaufende Werte“ an allen Marken (#2559); False gibt die Taste an die IDE.</summary>
+function MultiCursorSequence: Boolean;
+begin
+  Result := TAtlasEditorFeatureActions.MultiCursor.RunSequence;
+end;
+
 /// <summary>Blockkommentar umschalten (#703).</summary>
 procedure RunBlockComment;
 begin
@@ -355,6 +361,8 @@ begin
       Text(TAtlasTextId.MultiCursorAboveCommand), Vertical(True), False);
     AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorBelowKey,
       Text(TAtlasTextId.MultiCursorBelowCommand), Vertical(False), False);
+    AKeys.AddAttemptKey(TAtlasFeature.MultiCursor, ASettings.MultiCursorSequenceKey,
+      Text(TAtlasTextId.MultiCursorSequenceCommand), MultiCursorSequence, False);
   end;
   // Rahmen mit der Tastatur (#2290): mit Rückfall, abgeschaltet behält die IDE die Taste.
   if ASettings.MultiCursor and ASettings.MultiCursorBox then
