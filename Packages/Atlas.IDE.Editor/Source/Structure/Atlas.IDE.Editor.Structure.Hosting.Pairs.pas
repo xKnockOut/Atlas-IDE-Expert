@@ -626,6 +626,7 @@ var
   mCanvas: TCanvas;
   mCell, mTop, mIndex, mSaved: Integer;
   mDC: HDC;
+  mClip: TRect;
 begin
   // Direkt im DC und mit gesichertem Zustand: Die IDE setzt die Textfarbe nur beim Wechsel des Attributs; eine
   // stehengebliebene Paarfarbe färbte sonst Teile späterer Läufe ein (z. B. nach dem Neuzeichnen unter einem
@@ -637,10 +638,18 @@ begin
     mCell := mCanvas.TextWidth('W');
   end;
   mTop := Rect.Top + (Rect.Height - mCanvas.TextHeight('Wg')) div 2;
-  mCanvas.FillRect(Rect);
+  // Waagrechter Bildlauf: Ein Lauf, der über den linken Rand der Codefläche ragt, beginnt im Rand; ohne Beschnitt
+  // übermalten Hintergrund und Text die Zeilennummern und die Atlas-Spalte.
+  mClip := TAtlasGuideStroke.CodeClip(Rect, Context.LineState.CodeRect);
+  if mClip.IsEmpty then
+  begin
+    Exit;
+  end;
   mDC := mCanvas.Handle;
   mSaved := SaveDC(mDC);
   try
+    IntersectClipRect(mDC, mClip.Left, mClip.Top, mClip.Right, mClip.Bottom);
+    mCanvas.FillRect(mClip);
     SetBkMode(mDC, TRANSPARENT);
     for mIndex := 0 to High(Colors) do
     begin

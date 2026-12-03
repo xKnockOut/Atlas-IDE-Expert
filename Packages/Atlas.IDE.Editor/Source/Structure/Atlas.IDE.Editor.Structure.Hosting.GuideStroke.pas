@@ -7,10 +7,16 @@
 //   läuft aus: die angeschnittene letzte, wenn mindestens die Hälfte zu sehen ist, sonst die vorletzte; im Rest
 //   darunter dann nichts (Skip), sonst begänne die Linie dort wieder breit.
 // - Blöcke ab Spalte 1 (procedure … end): Linie knapp links vom Text, nicht durch das erste Zeichen.
+// - Selbst gezeichnete Textläufe (Paarfarben): Bei waagrechtem Bildlauf beginnt ein Lauf, der über den linken Rand
+//   der Codefläche ragt, links davon im Rand; die IDE beschneidet den DC dort nicht. Gezeichnet wird nur in der
+//   Codefläche (CodeClip), sonst landen Text und Hintergrund über den Zeilennummern.
 
 {$SCOPEDENUMS ON}
 
 interface
+
+uses
+  System.Types;
 
 type
   /// <summary>Wie eine Blocklinie in einer Zeile endet: als Linie, spitz von oben (unter dem mitlaufenden Kopf),
@@ -47,6 +53,10 @@ type
     /// ACodeRight &lt;= ACodeLeft).</summary>
     class function StrokeX(ACellLeft, ACellWidth, APenWidth, ACodeLeft, ACodeRight, AMargin: Integer): Integer;
       static;
+    /// <summary>Fläche, in der ein selbst gezeichneter Textlauf ARect sichtbar ist: ab dem linken Rand der
+    /// Codefläche ACode (ohne Code, ACode.Right &lt;= ACode.Left, der ganze Lauf); leer, wenn der Lauf ganz links
+    /// davon liegt.</summary>
+    class function CodeClip(const ARect, ACode: TRect): TRect; static;
   end;
 
 implementation
@@ -104,6 +114,15 @@ begin
   if (ACodeRight > ACodeLeft) and (Result < mMinX) then
   begin
     Result := mMinX;
+  end;
+end;
+
+class function TAtlasGuideStroke.CodeClip(const ARect, ACode: TRect): TRect;
+begin
+  Result := ARect;
+  if (ACode.Right > ACode.Left) and (Result.Left < ACode.Left) then
+  begin
+    Result.Left := Min(ACode.Left, Result.Right);
   end;
 end;
 
