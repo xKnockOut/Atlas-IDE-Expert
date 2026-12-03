@@ -324,6 +324,8 @@ type
       write FEditorNavigation.SearchResultsInMessages;
     property SearchResultsByRoutine: Boolean read FEditorNavigation.SearchResultsByRoutine
       write FEditorNavigation.SearchResultsByRoutine;
+    property SearchFormHitsInDesigner: Boolean read FEditorNavigation.SearchFormHitsInDesigner
+      write FEditorNavigation.SearchFormHitsInDesigner;
     property SearchReplace: Boolean read FEditorNavigation.SearchReplace write FEditorNavigation.SearchReplace;
     property SearchRegex: Boolean read FEditorNavigation.SearchRegex write FEditorNavigation.SearchRegex;
     property SearchHistory: Integer read FEditorNavigation.SearchHistory write FEditorNavigation.SearchHistory;
@@ -973,6 +975,8 @@ type
     property DesignerStructure: Boolean read FEditorView.DesignerStructure write FEditorView.DesignerStructure;
     property DesignerStructureHideOnForm: Boolean read FEditorView.DesignerStructureHideOnForm
       write FEditorView.DesignerStructureHideOnForm;
+    property DesignerStructureReparent: Boolean read FEditorView.DesignerStructureReparent
+      write FEditorView.DesignerStructureReparent;
     property DesignerDataBindings: Boolean read FEditorView.DesignerDataBindings
       write FEditorView.DesignerDataBindings;
     property DesignerExtractFrame: Boolean read FEditorView.DesignerExtractFrame

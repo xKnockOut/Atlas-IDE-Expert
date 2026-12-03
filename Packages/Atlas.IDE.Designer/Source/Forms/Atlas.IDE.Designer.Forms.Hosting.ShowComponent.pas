@@ -27,7 +27,6 @@ type
   private class var
     FMenu: TComponent;
     FOnMessage: TProc<string>;
-    class procedure Say(const AText: string); static;
     class procedure PickTarget(const AEditor: IOTAFormEditor; const ATargets: TArray<TAtlasDesignerTarget>); static;
   public
     /// <summary>Komponente unter dem Cursor des aktiven Code-Editors im Designer zeigen.</summary>
@@ -41,6 +40,8 @@ type
     /// <summary>Meldungen gehen an AOnMessage (Meldungsansicht).</summary>
     class procedure Install(const AOnMessage: TProc<string>); static;
     class procedure Uninstall; static;
+    /// <summary>Meldung in der Meldungsansicht (und im Log).</summary>
+    class procedure Say(const AText: string); static;
   end;
 
 implementation

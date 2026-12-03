@@ -1655,6 +1655,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.CurrentIssuePlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.FormLocate.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.CodeEdits.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.KnownErrors.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.KnownErrors.Tests.pas"/>
@@ -2894,6 +2895,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Scopes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.BarPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.BarPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Contract.FormPlaces.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.FormPlaces.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.FormPlaces.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Adapters\Atlas.IDE.Designer.Adapters.FormLocate.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Adapters.FormLocate.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Matching.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Logic.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.TestSupport.pas"/>
@@ -4422,6 +4428,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Contract.Wrap.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Wrap.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Wrap.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Contract.Reparent.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Reparent.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Reparent.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Contract.FontsColors.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.FontsColors.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.FontsColors.Tests.pas"/>

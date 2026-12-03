@@ -30,6 +30,7 @@ uses
   Atlas.IDE.Designer.Forms.Layout,
   Atlas.IDE.Designer.Forms.MultiResize,
   Atlas.IDE.Designer.Forms.Neighbours,
+  Atlas.IDE.Designer.Forms.Reparent,
   Atlas.IDE.Designer.Forms.Scale;
 
 class function TAtlasDesignerLayoutLogics.New: TAtlasDesignerLayoutLogic;
@@ -50,6 +51,7 @@ begin
   Result.InsertSpace := TAtlasInsertSpaceService.Create;
   Result.MultiResize := TAtlasMultiResizeService.Create;
   Result.Neighbours := TAtlasNeighboursService.Create;
+  Result.Reparent := TAtlasReparentService.Create;
 end;
 
 end.
