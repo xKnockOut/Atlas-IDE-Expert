@@ -78,13 +78,16 @@ type
     /// <summary>Favorit (#458) an APosition anheften bzw. lösen; APosition &lt; 0 = gewählter Eintrag (Strg+D).
     /// Speichert und zeigt das Ergebnis in der Fußzeile.</summary>
     procedure ToggleFavorite(APosition: Integer);
-    /// <summary>Gleich nach der Benachrichtigung automatisch öffnen; AFromGuard: nach dem Enter hinter einem
-    /// Konstruktor (#489), sonst nach "(" hinter einem Namen (#472).</summary>
-    procedure QueueInvoke(const AView: IOTAEditView; AFromGuard: Boolean);
-    procedure SetPending(AFromGuard, AValue: Boolean);
+    /// <summary>Gleich nach der Benachrichtigung automatisch öffnen; ATrigger: woher (TAtlasPendingTrigger).
+    /// </summary>
+    procedure QueueInvoke(const AView: IOTAEditView; ATrigger: TAtlasPendingTrigger);
+    procedure SetPending(ATrigger: TAtlasPendingTrigger; AValue: Boolean);
     /// <summary>"(" hinter einem Namen (#472): fragen, ob der Server die Methode anlegen kann; einmal je Stelle.
     /// </summary>
     procedure CheckCallOpened(const AView: IOTAEditView);
+    /// <summary>"%" im Formatstring getippt (#2579, completion.formatSpecifiers): Platzhalter anbieten; einmal je
+    /// Stelle.</summary>
+    procedure CheckFormatTyped(const AView: IOTAEditView);
     /// <summary>")" vor der automatischen Klammer (#430): diese überspringen.</summary>
     procedure TrackAutoParen(const AView: IOTAEditView);
   public
@@ -113,6 +116,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Completion.Parentheses,
+  Atlas.Text.FormatSpecifiers,
   Atlas.Plugin.Completion.Preview,
   Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Completion.Presentation,
@@ -648,7 +652,7 @@ begin
   ActiveChanged;
 end;
 
-procedure TAtlasEditorCompletion.QueueInvoke(const AView: IOTAEditView; AFromGuard: Boolean);
+procedure TAtlasEditorCompletion.QueueInvoke(const AView: IOTAEditView; ATrigger: TAtlasPendingTrigger);
 var
   mView: IOTAEditView;
 begin
@@ -659,23 +663,23 @@ begin
     begin
       if (mView.Buffer <> nil) and not FController.Active then
       begin
-        SetPending(AFromGuard, True);
+        SetPending(ATrigger, True);
         if not Invoke(mView, True) then
         begin
-          SetPending(AFromGuard, False);
+          SetPending(ATrigger, False);
         end;
       end;
     end);
 end;
 
-procedure TAtlasEditorCompletion.SetPending(AFromGuard, AValue: Boolean);
+procedure TAtlasEditorCompletion.SetPending(ATrigger: TAtlasPendingTrigger; AValue: Boolean);
 begin
-  if AFromGuard then
-  begin
-    FGuard.NewLine := AValue;
-  end
+  case ATrigger of
+    TAtlasPendingTrigger.Guard:
+      FGuard.NewLine := AValue;
+    TAtlasPendingTrigger.FormatString:
+      FFormat.Opened := AValue;
   else
-  begin
     FCall.Opened := AValue;
   end;
 end;
@@ -699,7 +703,36 @@ begin
   FCall.FileName := AView.Buffer.FileName;
   FCall.Line := mLine;
   FCall.Character := mCharacter;
-  QueueInvoke(AView, False);
+  QueueInvoke(AView, TAtlasPendingTrigger.Call);
+end;
+
+procedure TAtlasEditorCompletion.CheckFormatTyped(const AView: IOTAEditView);
+var
+  mLineText: string;
+  mLine, mCharacter: Integer;
+  mSite: TFormatSpecifierSite;
+begin
+  if not TAtlasEditorSettings.Current.FormatSpecifiers then
+  begin
+    Exit;
+  end;
+  mLine := AView.CursorPos.Line;
+  mLineText := TAtlasEditorBuffer.LineText(AView, mLine);
+  mCharacter := TLspSession.ColumnToIndex(mLineText, AView.CursorPos.Col, TAtlasEditorBuffer.TabWidth(AView.Buffer));
+  // Nur gleich nach dem "%" selbst; Weitertippen (".2") filtert die offene Liste.
+  if not TFormatSpecifierSites.SiteAt(mLineText, mCharacter, mSite) or (mSite.Typed <> '') then
+  begin
+    Exit;
+  end;
+  if (FFormat.Line = mLine) and (FFormat.Character = mCharacter) and
+    SameText(FFormat.FileName, AView.Buffer.FileName) then
+  begin
+    Exit;
+  end;
+  FFormat.FileName := AView.Buffer.FileName;
+  FFormat.Line := mLine;
+  FFormat.Character := mCharacter;
+  QueueInvoke(AView, TAtlasPendingTrigger.FormatString);
 end;
 
 procedure TAtlasEditorCompletion.TrackAutoParen(const AView: IOTAEditView);
@@ -790,11 +823,15 @@ begin
   if not FController.Active and GuardNewLine(AView) then
   begin
     FGuard.Line := 0;
-    QueueInvoke(AView, True);
+    QueueInvoke(AView, TAtlasPendingTrigger.Guard);
   end
   else if not FController.Active and mHasBuffer then
   begin
     CheckCallOpened(AView);
+    if not FFormat.Opened and not FCall.Opened then
+    begin
+      CheckFormatTyped(AView);
+    end;
   end;
   if FAutoParen.Active and mHasBuffer then
   begin

@@ -100,15 +100,6 @@ const
 const
   // Höchste Tiefe beim Auflösen von Konstanten aus Konstanten.
   cMaxDepth = 8;
-  cIntegerTypes: array[0..21] of string = ('Integer', 'Cardinal', 'Int64', 'UInt64', 'NativeInt', 'NativeUInt',
-    'Byte', 'Word', 'ShortInt', 'SmallInt', 'LongInt', 'LongWord', 'Int8', 'UInt8', 'Int16', 'UInt16', 'Int32',
-    'UInt32', 'FixedInt', 'FixedUInt', 'DWORD', 'THandle');
-  cFloatTypes: array[0..9] of string = ('Double', 'Single', 'Extended', 'Currency', 'Real', 'Comp', 'TDateTime',
-    'TDate', 'TTime', 'Real48');
-  cTextTypes: array[0..10] of string = ('string', 'UnicodeString', 'AnsiString', 'WideString', 'ShortString',
-    'RawByteString', 'UTF8String', 'PChar', 'PAnsiChar', 'PWideChar', 'TCaption');
-  cCharTypes: array[0..2] of string = ('Char', 'AnsiChar', 'WideChar');
-  cBoolTypes: array[0..3] of string = ('Boolean', 'ByteBool', 'WordBool', 'LongBool');
 
 { TFormatArgsRule }
 
@@ -257,36 +248,13 @@ end;
 /// <summary>Art des Typs ASymbol/AType nach dem Namen.</summary>
 function TFormatArgsScan.TypeClass(const AType: TResolvedSymbol): TFormatArgumentClass;
 begin
-  Result := TFormatArgumentClass.Unknown;
-  if MatchText(AType.Name, ['Variant', 'OleVariant']) then
+  // Nach dem Namen aus der gemeinsamen Tabelle (#2579), dann Aufzählungen und Klassen.
+  Result := TFormatString.NamedClass(AType.Name);
+  if Result <> TFormatArgumentClass.Unknown then
   begin
-    Result := TFormatArgumentClass.Variant_;
-  end
-  else if MatchText(AType.Name, cBoolTypes) then
-  begin
-    Result := TFormatArgumentClass.Bool;
-  end
-  else if MatchText(AType.Name, cIntegerTypes) then
-  begin
-    Result := TFormatArgumentClass.Integer_;
-  end
-  else if MatchText(AType.Name, cFloatTypes) then
-  begin
-    Result := TFormatArgumentClass.Float;
-  end
-  else if MatchText(AType.Name, cTextTypes) then
-  begin
-    Result := TFormatArgumentClass.Text;
-  end
-  else if MatchText(AType.Name, cCharTypes) then
-  begin
-    Result := TFormatArgumentClass.Character;
-  end
-  else if SameText(AType.Name, 'Pointer') then
-  begin
-    Result := TFormatArgumentClass.Pointer_;
-  end
-  else if not AType.Builtin and (AType.SymbolKind = TIndexSymbolKind.EnumType) then
+    Exit;
+  end;
+  if not AType.Builtin and (AType.SymbolKind = TIndexSymbolKind.EnumType) then
   begin
     Result := TFormatArgumentClass.Enum;
   end
