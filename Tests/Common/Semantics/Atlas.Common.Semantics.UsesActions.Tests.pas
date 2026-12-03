@@ -79,6 +79,9 @@ type
     /// Eintrag im interface, auch ohne Feld in der Unit.</summary>
     [Test]
     procedure FormClassCountsAsInterfaceUse;
+    /// <summary>#3445: Namen auf Unit-Ebene aus dem Index, eine Unit ohne Namespace über die Namespaces.</summary>
+    [Test]
+    procedure DeclaredNamesFromInfoAndNamespaces;
   end;
 
 implementation
@@ -738,6 +741,26 @@ begin
   mText := Source('Units.A, Units.Comp', '', '', 'procedure P;'#10'begin'#10'  Foo;'#10'end;'#10);
   Assert.AreEqual('Units.A:impl|', States(mText, nil, nil));
   Assert.AreEqual(0, Integer(Length(TUsesActions.UnusedUnits(TPascalLexer.Tokenize(mText), Info, nil))));
+end;
+
+procedure TUsesActionsTests.DeclaredNamesFromInfoAndNamespaces;
+var
+  mDeclared: TUsesDeclaredFunc;
+begin
+  Assert.IsFalse(Assigned(TUsesActions.DeclaredNames(nil, nil)));
+  mDeclared := TUsesActions.DeclaredNames(
+    function(const AUnitName: string): TUsesUnitInfo
+    begin
+      Result := Default(TUsesUnitInfo);
+      if SameText(AUnitName, 'System.SysUtils') then
+      begin
+        Result.Known := True;
+        Result.TopNames := ['DeleteFile', 'Format'];
+      end;
+    end, ['Vcl', 'System']);
+  Assert.AreEqual('DeleteFile,Format', string.Join(',', mDeclared('System.SysUtils')));
+  Assert.AreEqual('DeleteFile,Format', string.Join(',', mDeclared('SysUtils')));
+  Assert.AreEqual(0, Integer(Length(mDeclared('Unbekannt'))));
 end;
 
 initialization

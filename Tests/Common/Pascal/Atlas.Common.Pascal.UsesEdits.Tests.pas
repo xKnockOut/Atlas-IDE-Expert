@@ -65,6 +65,22 @@ type
     procedure SectionsTwiceGiveNothing;
     [Test]
     procedure ListWithDirectiveStaysUntouched;
+    [Test]
+    procedure SortKeepsLastDeclaringUnitLast;
+    [Test]
+    procedure SortIgnoresNamesNotUsedInTheFile;
+    [Test]
+    procedure SortIgnoresNamesBehindADot;
+    [Test]
+    procedure SortWithoutDeclaredNamesAsBefore;
+    [Test]
+    procedure GroupedKeepsLastDeclaringUnitLast;
+    [Test]
+    procedure GroupedSplitsGroupsToKeepDeclaration;
+    [Test]
+    procedure SectionsKeepLastDeclaringUnitLast;
+    [Test]
+    procedure SortKeepsDeclarationTwiceGivesNothing;
   end;
 
 implementation
@@ -450,6 +466,130 @@ const
     'implementation'#10'end.';
 begin
   Assert.AreEqual(cText, Organized(cText, True));
+end;
+
+{ Gleichnamige Deklarationen (#3445) }
+
+/// <summary>Namen auf Unit-Ebene: Winapi.Windows und System.SysUtils deklarieren beide DeleteFile, Kunden.Daten und
+/// System.SysUtils beide Format.</summary>
+function DeclaredNames: TUsesDeclaredFunc;
+begin
+  Result :=
+    function(const AUnitName: string): TArray<string>
+    begin
+      Result := nil;
+      if SameText(AUnitName, 'Winapi.Windows') then
+      begin
+        Result := TArray<string>.Create('DeleteFile', 'MAX_PATH');
+      end
+      else if SameText(AUnitName, 'System.SysUtils') then
+      begin
+        Result := TArray<string>.Create('DeleteFile', 'Format');
+      end
+      else if SameText(AUnitName, 'Kunden.Daten') then
+      begin
+        Result := TArray<string>.Create('Format');
+      end;
+    end;
+end;
+
+/// <summary>Sortiert mit DeclaredNames; AGrouped nach Herkunft (nur Namespace).</summary>
+function SortedKeeping(const AText: string; AGrouped: Boolean): string;
+var
+  mOptions: TUsesRewrite;
+  mEdits: TArray<TTextEdit>;
+begin
+  mOptions := Default(TUsesRewrite);
+  mOptions.Dedupe := True;
+  mOptions.Sort := True;
+  mOptions.DeclaredOf := DeclaredNames();
+  if AGrouped then
+  begin
+    mOptions.GroupOf := NameGroups();
+  end;
+  Result := AText;
+  if TPascalUsesEdits.Rewrite(TPascalLexer.Tokenize(AText), AText, mOptions, #10, mEdits) then
+  begin
+    Result := ApplyAll(AText, mEdits);
+  end;
+end;
+
+/// <summary>Unit mit der uses-Liste AUses im interface und dem Rumpf ABody in einer Routine.</summary>
+function UnitWith(const AUses, ABody: string): string;
+begin
+  Result := 'unit A;'#10'interface'#10'uses ' + AUses + ';'#10'implementation'#10'procedure P;'#10'begin'#10'  ' +
+    ABody + #10'end;'#10'end.';
+end;
+
+procedure TUsesClauseTests.SortKeepsLastDeclaringUnitLast;
+begin
+  // Delphi nimmt DeleteFile aus der zuletzt genannten Unit: System.SysUtils muss hinter Winapi.Windows bleiben.
+  Assert.AreEqual(UnitWith('System.Classes, Winapi.Windows, System.SysUtils', 'DeleteFile(''a'');'),
+    SortedKeeping(UnitWith('Winapi.Windows, System.Classes, System.SysUtils', 'DeleteFile(''a'');'), False));
+end;
+
+procedure TUsesClauseTests.SortIgnoresNamesNotUsedInTheFile;
+begin
+  Assert.AreEqual(UnitWith('System.Classes, System.SysUtils, Winapi.Windows', 'Beep;'),
+    SortedKeeping(UnitWith('Winapi.Windows, System.Classes, System.SysUtils', 'Beep;'), False));
+end;
+
+procedure TUsesClauseTests.SortIgnoresNamesBehindADot;
+begin
+  // Qualifiziert (SysUtils.DeleteFile) oder als Mitglied (Datei.DeleteFile) hängt nichts an der Reihenfolge.
+  Assert.AreEqual(UnitWith('System.Classes, System.SysUtils, Winapi.Windows',
+    'SysUtils.DeleteFile(''a''); Datei.DeleteFile;'), SortedKeeping(UnitWith(
+    'Winapi.Windows, System.Classes, System.SysUtils', 'SysUtils.DeleteFile(''a''); Datei.DeleteFile;'), False));
+end;
+
+procedure TUsesClauseTests.SortWithoutDeclaredNamesAsBefore;
+begin
+  // Ohne Auskunft über die Units (kein Index) wird sortiert wie bisher.
+  Assert.AreEqual(UnitWith('System.Classes, System.SysUtils, Winapi.Windows', 'DeleteFile(''a'');'),
+    Organized(UnitWith('Winapi.Windows, System.Classes, System.SysUtils', 'DeleteFile(''a'');'), True));
+end;
+
+procedure TUsesClauseTests.GroupedKeepsLastDeclaringUnitLast;
+begin
+  Assert.AreEqual('unit A;'#10'interface'#10'uses'#10'  System.Classes, Winapi.Windows, System.SysUtils;'#10 +
+    'implementation'#10'procedure P;'#10'begin'#10'  DeleteFile(''a'');'#10'end;'#10'end.',
+    SortedKeeping(UnitWith('Winapi.Windows, System.Classes, System.SysUtils', 'DeleteFile(''a'');'), True));
+end;
+
+procedure TUsesClauseTests.GroupedSplitsGroupsToKeepDeclaration;
+begin
+  // Format kommt aus System.SysUtils, das hinter Kunden.Daten steht. Die Gruppe des Projekts käme sonst zuletzt;
+  // so bleibt System.SysUtils dahinter, und die Gruppe der RTL erscheint zweimal.
+  Assert.AreEqual('unit A;'#10'interface'#10'uses'#10 + LabelLine(TUsesGroup.RuntimeLibrary) + '  System.Classes,'#10 +
+    LabelLine(TUsesGroup.Project) + '  Kunden.Daten,'#10 + LabelLine(TUsesGroup.RuntimeLibrary) +
+    '  System.SysUtils;'#10'implementation'#10'procedure P;'#10'begin'#10'  Format('''', []);'#10'end;'#10'end.',
+    SortedKeeping(UnitWith('Kunden.Daten, System.Classes, System.SysUtils', 'Format('''', []);'), True));
+end;
+
+procedure TUsesClauseTests.SectionsKeepLastDeclaringUnitLast;
+const
+  cText = 'unit A;'#10'interface'#10'uses'#10'  Vcl.Forms,'#10'  // RTL'#10 +
+    '  Winapi.Windows, System.Classes, System.SysUtils;'#10 +
+    'implementation'#10'procedure P;'#10'begin'#10'  DeleteFile(''a'');'#10'end;'#10'end.';
+begin
+  Assert.AreEqual(StringReplace(cText, 'Winapi.Windows, System.Classes', 'System.Classes, Winapi.Windows', []),
+    SortedKeeping(cText, False));
+end;
+
+procedure TUsesClauseTests.SortKeepsDeclarationTwiceGivesNothing;
+var
+  mText: string;
+  mOptions: TUsesRewrite;
+  mEdits: TArray<TTextEdit>;
+begin
+  mText := SortedKeeping(UnitWith('Kunden.Daten, Winapi.Windows, System.Classes, System.SysUtils',
+    'DeleteFile(''a''); Format('''', []);'), True);
+  mOptions := Default(TUsesRewrite);
+  mOptions.Dedupe := True;
+  mOptions.Sort := True;
+  mOptions.DeclaredOf := DeclaredNames();
+  mOptions.GroupOf := NameGroups();
+  Assert.IsFalse(TPascalUsesEdits.Rewrite(TPascalLexer.Tokenize(mText), mText, mOptions, #10, mEdits));
 end;
 
 initialization
