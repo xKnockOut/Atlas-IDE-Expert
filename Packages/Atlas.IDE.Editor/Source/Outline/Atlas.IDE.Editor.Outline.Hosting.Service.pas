@@ -11,18 +11,29 @@
 //   derselben Unit; ohne Rumpf zur Deklaration).
 // - Sortierknopf und „Cursor folgen“ schreiben outline.alphabetical bzw.
 //   outline.followCursor; outline.enabled aus schließt das Fenster.
+// - Fehlende Rümpfe anlegen (#2577): Die Code-Aktion „Methodenrümpfe
+//   erzeugen“ des Servers (Tag class.bodies) für den Bereich aus
+//   TAtlasOutlineBodyPlan mit dem aktuellen Puffer, ein Rückgängig-Schritt über
+//   IAtlasCodeEdits; danach steht der Cursor im ersten neuen Rumpf. Ohne
+//   Sitzung oder Änderungsdienst bietet das Fenster es nicht an.
 // Abgrenzung zur Strukturansicht der IDE: docs/architektur/Plugin-Editor.md.
 // Nur im Hauptthread.
 
 interface
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Editor.Outline.Contract;
 
 type
   TAtlasIdeOutline = class
   private class var
     FState: TObject;
   public
-    /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren).</summary>
-    class procedure Install; static;
+    /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren). AServices und ASessionOf (darf nil
+    /// sein) für die Aktionen, die den Code ändern (#2577).</summary>
+    class procedure Install(const AServices: TAtlasOutlineServices; const ASessionOf: TFunc<TLspSession>); static;
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen und füllen; nichts, solange outline.enabled aus ist.</summary>
     class procedure ShowWindow; static;
@@ -33,12 +44,16 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.Classes,
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.Plugin.Lsp.Session.Json,
+  Atlas.Plugin.Lsp.Client,
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.Plugin.Outline.Contract,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Editor.Outline.Hosting.Texts,
@@ -47,10 +62,13 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
+  Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
   Atlas.IDE.Editor.Outline.Hosting.Window;
 
 const
   cTickMs = 200;
+  /// <summary>Kennung der Code-Aktion „Methodenrümpfe erzeugen“ (cClassBodiesTag des Servers).</summary>
+  cClassBodiesTag = 'class.bodies';
 
 type
   TOutlineState = class
@@ -62,12 +80,21 @@ type
     FShown: Boolean;
     FCursorLine: Integer;
     FCursorCharacter: Integer;
+    FServices: TAtlasOutlineServices;
+    FSessionOf: TFunc<TLspSession>;
     procedure Tick(Sender: TObject);
+    procedure Say(AId: TAtlasOutlineWindowTextId; const AArgs: array of const);
+    function CanEdit: Boolean;
+    procedure CreateBodies(const ARequest: TAtlasOutlineBodyRequest);
+    function FetchBodies(ASession: TLspSession; const ARequest: TAtlasOutlineBodyRequest;
+      out AAction: TLspCodeAction): Boolean;
+    procedure JumpIntoBody(const AAction: TLspCodeAction; const ARequest: TAtlasOutlineBodyRequest;
+      const ANodes: TAtlasOutlineNodes);
     procedure Follow(const AView: IOTAEditView);
     procedure Wire(AFrame: TAtlasOutlineFrame);
     procedure Open(ANode: Integer; AImplementation: Boolean);
   public
-    constructor Create;
+    constructor Create(const AServices: TAtlasOutlineServices; const ASessionOf: TFunc<TLspSession>);
     destructor Destroy; override;
     procedure Reset;
     procedure Update;
@@ -80,9 +107,11 @@ end;
 
 { TOutlineState }
 
-constructor TOutlineState.Create;
+constructor TOutlineState.Create(const AServices: TAtlasOutlineServices; const ASessionOf: TFunc<TLspSession>);
 begin
   inherited Create;
+  FServices := AServices;
+  FSessionOf := ASessionOf;
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := Tick;
@@ -107,11 +136,14 @@ var
   mFrame: TAtlasOutlineFrame;
 begin
   FTimer.Free;
+  FServices := Default(TAtlasOutlineServices);
+  FSessionOf := nil;
   TAtlasIdeOutlineWindow.OnFrame := nil;
   mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
   if mFrame <> nil then
   begin
     mFrame.OnOpen := nil;
+    mFrame.OnCreateBodies := nil;
     mFrame.OnSortChanged := nil;
     mFrame.OnFollowChanged := nil;
   end;
@@ -131,6 +163,121 @@ begin
     end);
 end;
 
+procedure TOutlineState.Say(AId: TAtlasOutlineWindowTextId; const AArgs: array of const);
+begin
+  // Meldungen der Gliederung über die Statuszeile der Shell; ohne Dienst bleibt es still.
+  if Assigned(FServices.Message) then
+  begin
+    FServices.Message(TAtlasOutlineWindowStrings.Fmt(AId, AArgs));
+  end;
+end;
+
+function TOutlineState.CanEdit: Boolean;
+begin
+  Result := (FServices.CodeEdits <> nil) and Assigned(FSessionOf);
+end;
+
+function TOutlineState.FetchBodies(ASession: TLspSession; const ARequest: TAtlasOutlineBodyRequest;
+  out AAction: TLspCodeAction): Boolean;
+var
+  mAction: TLspCodeAction;
+begin
+  Result := False;
+  AAction := Default(TLspCodeAction);
+  try
+    for mAction in ASession.CodeActions(FFileName, TLspRange.Create(ARequest.StartLine, ARequest.StartCharacter,
+      ARequest.EndLine, ARequest.EndCharacter)) do
+    begin
+      if SameText(mAction.Tag, cClassBodiesTag) and (mAction.Disabled = '') and not mAction.Edit.IsEmpty then
+      begin
+        AAction := mAction;
+        Exit(True);
+      end;
+    end;
+  except
+    on E: ELspClientError do
+      Say(TAtlasOutlineWindowTextId.OutlineBodiesFailed, [E.Message]);
+  end;
+end;
+
+/// <summary>Erste Änderung von AEdit in AFileName; False ohne.</summary>
+function FirstEdit(const AAction: TLspCodeAction; const AFileName: string; out AEdit: TLspTextEdit): Boolean;
+var
+  mFile: TLspFileEdits;
+begin
+  for mFile in AAction.Edit.Files do
+  begin
+    if SameText(mFile.FileName, AFileName) and (mFile.Edits <> nil) then
+    begin
+      AEdit := mFile.Edits[0];
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+procedure TOutlineState.JumpIntoBody(const AAction: TLspCodeAction; const ARequest: TAtlasOutlineBodyRequest;
+  const ANodes: TAtlasOutlineNodes);
+var
+  mEdit: TLspTextEdit;
+  mLines: TArray<string>;
+  mLine, mCharacter: Integer;
+  mFound: Boolean;
+  mQualified: string;
+begin
+  mLines := FServices.CodeEdits.CurrentText(FFileName).Replace(#13#10, #10).Split([#10]);
+  mFound := FirstEdit(AAction, FFileName, mEdit) and TAtlasOutlineBodyPlan.BodyCursor(mEdit.StartPos.Line,
+    mEdit.NewText, mLine, mCharacter) and (mLine > 0) and (mLine <= High(mLines)) and
+    SameText(Trim(mLines[mLine - 1]), 'begin');
+  // Hat das Einsortieren nach editor.methodPlacement die Rümpfe verschoben: Kopf des ersten suchen.
+  if not mFound and (ARequest.TypeNode >= 0) then
+  begin
+    mQualified := ANodes[ARequest.TypeNode].Name + '.' + ANodes[ARequest.Nodes[0]].Name;
+    mFound := TAtlasOutlineBodyPlan.FindBody(mLines, mQualified, 0, mLine, mCharacter);
+  end;
+  if mFound then
+  begin
+    TAtlasIdeNavigation.GoToLocation(FFileName, mLine, mCharacter);
+  end;
+end;
+
+procedure TOutlineState.CreateBodies(const ARequest: TAtlasOutlineBodyRequest);
+var
+  mFrame: TAtlasOutlineFrame;
+  mSession: TLspSession;
+  mAction: TLspCodeAction;
+  mOutcome: TAtlasWorkspaceEditResult;
+  mNodes: TAtlasOutlineNodes;
+begin
+  mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
+  if (mFrame = nil) or ARequest.IsEmpty or (FFileName = '') or not CanEdit then
+  begin
+    Exit;
+  end;
+  mNodes := mFrame.Nodes;
+  mSession := FSessionOf();
+  if mSession = nil then
+  begin
+    Say(TAtlasOutlineWindowTextId.OutlineNoServer, []);
+    Exit;
+  end;
+  // Den Server mit dem aktuellen Puffer fragen, nicht mit dem Stand der Gliederung.
+  FServices.CodeEdits.SyncOpenBuffers;
+  if not FetchBodies(mSession, ARequest, mAction) then
+  begin
+    Say(TAtlasOutlineWindowTextId.OutlineBodiesNone, []);
+    Exit;
+  end;
+  mOutcome := FServices.CodeEdits.Apply(mAction.Edit,
+    TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits), mAction.Title);
+  if mOutcome.Error <> '' then
+  begin
+    Say(TAtlasOutlineWindowTextId.OutlineBodiesFailed, [mOutcome.Error]);
+    Exit;
+  end;
+  JumpIntoBody(mAction, ARequest, mNodes);
+end;
+
 procedure TOutlineState.Follow(const AView: IOTAEditView);
 var
   mFrame: TAtlasOutlineFrame;
@@ -138,7 +285,7 @@ var
   mCharacter: Integer;
 begin
   mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
-  if (mFrame = nil) or not mFrame.FollowCursor or (AView = nil) or (AView.Buffer = nil) then
+  if (mFrame = nil) or (AView = nil) or (AView.Buffer = nil) then
   begin
     Exit;
   end;
@@ -155,7 +302,12 @@ begin
   end;
   FCursorLine := mCursor.Line - 1;
   FCursorCharacter := mCharacter;
-  mFrame.HighlightAt(FCursorLine, FCursorCharacter);
+  // Knopf „Alle fehlenden anlegen“ für den Typ am Cursor, auch ohne „Cursor folgen“.
+  mFrame.CursorAt(FCursorLine, FCursorCharacter);
+  if mFrame.FollowCursor then
+  begin
+    mFrame.HighlightAt(FCursorLine, FCursorCharacter);
+  end;
 end;
 
 procedure TOutlineState.Wire(AFrame: TAtlasOutlineFrame);
@@ -163,6 +315,16 @@ begin
   AFrame.Alphabetical := TAtlasEditorSettings.Current.OutlineAlphabetical;
   AFrame.FollowCursor := TAtlasEditorSettings.Current.OutlineFollowCursor;
   AFrame.ShowConditions := TAtlasEditorSettings.Current.OutlineConditions;
+  AFrame.CanCreateBodies := CanEdit;
+  AFrame.OnCreateBodies :=
+    procedure(ARequest: TAtlasOutlineBodyRequest)
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Outline,
+        procedure
+        begin
+          CreateBodies(ARequest);
+        end);
+    end;
   AFrame.OnOpen :=
     procedure(ANode: Integer; AImplementation: Boolean)
     begin
@@ -262,10 +424,11 @@ end;
 
 { TAtlasIdeOutline }
 
-class procedure TAtlasIdeOutline.Install;
+class procedure TAtlasIdeOutline.Install(const AServices: TAtlasOutlineServices;
+  const ASessionOf: TFunc<TLspSession>);
 begin
   FreeAndNil(FState);
-  FState := TOutlineState.Create;
+  FState := TOutlineState.Create(AServices, ASessionOf);
 end;
 
 class procedure TAtlasIdeOutline.Uninstall;

@@ -46,6 +46,10 @@ type
     /// <summary>#2409: tests.lastRun mit Vorgabe an.</summary>
     [Test]
     procedure TestsLastRunRoundTrip;
+    /// <summary>#3055: ui.activityBar.* mit Vorgaben (aus, toggle, Vorgabe-Belegung, Zähler an); Modus und
+    /// Belegung werden beim Laden bereinigt.</summary>
+    [Test]
+    procedure ActivityBarRoundTrip;
     /// <summary>#2050: assistants.context, .selection und .selectionMax mit Vorgaben und Grenzen.</summary>
     [Test]
     procedure AssistantsContextRoundTrip;
@@ -186,6 +190,7 @@ begin
   Assert.IsTrue(ASettings.CodeLensTestUnit, 'Code Lens Testunit standardmäßig an (#189)');
   Assert.IsTrue(ASettings.CodeLensMetrics, 'Code Lens Metriken standardmäßig an (#66)');
   Assert.IsTrue(ASettings.ReferencesInferred, 'erschlossene Verwendungen standardmäßig an (#1119)');
+  Assert.IsTrue(ASettings.ReferencesAccess, 'Zugriffsart der Verwendungen standardmäßig an (#2994)');
   Assert.IsFalse(ASettings.ReferencesTextMatches, 'Textfunde standardmäßig aus (#1119)');
   Assert.IsTrue(ASettings.Impact, 'Auswirkungen anzeigen standardmäßig an (#1120)');
   Assert.AreEqual(2, ASettings.ImpactDepth, 'Tiefe der Auswirkungsanalyse standardmäßig 2 (#1120)');
@@ -1337,6 +1342,35 @@ begin
   mStore.WriteInteger('TestsLogMaxLines', 1000000);
   mLoaded.Load(mStore);
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsLogMaxLines, mLoaded.TestsLogMaxLines);
+end;
+
+procedure TAtlasPluginSettingsTests.ActivityBarRoundTrip;
+var
+  mStore: IAtlasSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsFalse(mSettings.ActivityBar, 'Vorgabe aus');
+  Assert.AreEqual('toggle', mSettings.ActivityBarMode);
+  Assert.AreEqual('', mSettings.ActivityBarItems);
+  Assert.IsTrue(mSettings.ActivityBarBadges);
+  mStore := TMemoryStore.Create;
+  mSettings.ActivityBar := True;
+  mSettings.ActivityBarMode := 'switch';
+  mSettings.ActivityBarItems := 'ide.projects:left,atlas.problems:right:hidden';
+  mSettings.ActivityBarBadges := False;
+  mSettings.Save(mStore);
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsTrue(mLoaded.ActivityBar);
+  Assert.AreEqual('switch', mLoaded.ActivityBarMode);
+  Assert.AreEqual('ide.projects:left,atlas.problems:right:hidden', mLoaded.ActivityBarItems);
+  Assert.IsFalse(mLoaded.ActivityBarBadges);
+  mLoaded.ActivityBarMode := 'tabs';
+  mLoaded.ActivityBarItems := ' ide.projects : right ,kaputt';
+  mLoaded.Normalize;
+  Assert.AreEqual('toggle', mLoaded.ActivityBarMode, 'unbekannt: toggle');
+  Assert.AreEqual('ide.projects:right', mLoaded.ActivityBarItems, 'nur gültige Einträge');
 end;
 
 procedure TAtlasPluginSettingsTests.TestsLastRunRoundTrip;

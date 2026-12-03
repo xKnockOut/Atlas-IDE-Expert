@@ -763,6 +763,10 @@ type
       write FGeneralServer.ExperimentalEnabled;
     property SetupChecklist: Boolean read FGeneral.SetupChecklist write FGeneral.SetupChecklist;
     property SetupChecklistSeen: Boolean read FGeneral.SetupChecklistSeen write FGeneral.SetupChecklistSeen;
+    property ActivityBar: Boolean read FGeneral.ActivityBar write FGeneral.ActivityBar;
+    property ActivityBarMode: string read FGeneral.ActivityBarMode write FGeneral.ActivityBarMode;
+    property ActivityBarItems: string read FGeneral.ActivityBarItems write FGeneral.ActivityBarItems;
+    property ActivityBarBadges: Boolean read FGeneral.ActivityBarBadges write FGeneral.ActivityBarBadges;
     property KeyOverview: Boolean read FNavigationKeys.KeyOverview write FNavigationKeys.KeyOverview;
     property KeyStartupCheck: Boolean read FEditingKeys.KeyStartupCheck write FEditingKeys.KeyStartupCheck;
     property ShortcutTips: Boolean read FGeneral.ShortcutTips write FGeneral.ShortcutTips;
@@ -842,6 +846,8 @@ type
       write FEditorNavigation.PeekShowImplementation;
     property ReferencesInferred: Boolean read FEditorNavigation.ReferencesInferred
       write FEditorNavigation.ReferencesInferred;
+    property ReferencesAccess: Boolean read FEditorNavigation.ReferencesAccess
+      write FEditorNavigation.ReferencesAccess;
     property ReferencesTextMatches: Boolean read FEditorNavigation.ReferencesTextMatches
       write FEditorNavigation.ReferencesTextMatches;
     property CallHierarchyDiagram: Boolean read FEditorNavigation.CallHierarchyDiagram

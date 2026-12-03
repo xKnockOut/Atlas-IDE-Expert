@@ -68,6 +68,7 @@ At the bottom of each editor window (state colours tuned separately for light an
 ## Finding
 
 - <a id="window-atlasoutline"></a>**Outline** as a dockable window with filter; local procedures and functions appear below their method
+  - Methods without a body appear in italics with “not implemented”. Context menu “Create body”, or on the type “Create all missing bodies (n)”; below the list the button “Create all missing (n)” for the type at the cursor (#2577). Class completion creates the bodies (ordered by `editor.methodPlacement`, one undo step), then the cursor sits in the first new body. Abstract methods and interfaces get no mark.
 - **Quick open** of files and symbols (Ctrl+P) across project, project group and search path
 - Project-wide **symbol search**, also for local procedures and functions of the project units
 - **Search by signature** (#2610): `fn(string, string): TArray<string>` finds routines and methods by parameter and result types instead of names; `*` stands for any type, `...` for any number of further parameters, without `: type` procedures count too. Types match exactly, via alias (`TFileName` = `string`), type parameter, `array of T` = `TArray<T>` or ancestor (`TFileStream` fits a `TStream` parameter); untyped parameters only match `*`. Exact hits first, then the same parameter count before default values, project before library. Via MCP `find_symbol` (`signature`, `order: "any"`), in code queries (`routines where signature matches 'fn(TStream, ...): Boolean'`) and with `fn(` in the symbol search `workspace/symbol` and in quick open (Ctrl+P, can be turned off with `quickOpen.signatureSearch`)
@@ -97,6 +98,7 @@ Below the editor (Ctrl+F):
 
 - For references (including forms), implementations, callers, calls and inheritance
 - Usages split into "Sure" and "Inferred · check before renaming" with a reason (interface, override, ambiguous overload, inactive branch)
+- Usages with the **access kind** (#2994) after the line number: read, write (also `Inc`, loop variable), call, address (`@X`, passing to `var`/`out`), type; the switches "Read", "Write" and "Calls" with counts hide kinds, addresses count as writes, type references and unclear places always stay visible (`references.access`)
 - A "Sure only" filter
 
 ### Show impact

@@ -7,8 +7,13 @@
 // selbst gezeichnete Liste mit Einrückung und Pfeil zum Auf- und Zuklappen.
 // Je Zeile: Zeichen der Sichtbarkeit (− # + ◆), Name, gedämpft die Art des
 // Typs bzw. „class“, „override“, „virtual“, „abstract“, und in Warnfarbe
-// „nicht implementiert“. Eltern, die nur als Rahmen eines Treffers stehen,
-// sind gedämpft.
+// „nicht implementiert“ (Name und Marke kursiv). Eltern, die nur als Rahmen
+// eines Treffers stehen, sind gedämpft.
+// Fehlende Rümpfe (#2577): Kontextmenü „Rumpf anlegen“ an einem Mitglied ohne
+// Rumpf, „Alle fehlenden Rümpfe anlegen (n)“ am Typ bzw. an seinen
+// Mitgliedern; unter der Liste der Knopf „Alle fehlenden anlegen (n)“ für den
+// Typ am Cursor (CursorAt). Beides meldet OnCreateBodies mit der Anfrage aus
+// TAtlasOutlineBodyPlan; ohne CanCreateBodies fehlen Einträge und Knopf.
 // Bedienung: Klick oder Enter springt zur Deklaration, Doppelklick oder
 // Strg+Enter zur Implementierung (OnOpen); Klick auf den Pfeil, ← und →
 // klappen. Im Suchfeld führt ↓ in die Liste, Enter springt zum ersten
@@ -31,7 +36,8 @@ uses
   Vcl.ExtCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.Plugin.Outline.Model;
+  Atlas.Plugin.Outline.Model,
+  Atlas.IDE.Editor.Outline.Hosting.BodyPlan;
 
 type
   /// <summary>Steuerelemente des Seitenfensters „Gliederung“; Grundlage von TAtlasOutlineFrame.</summary>
@@ -48,6 +54,10 @@ type
     FKindMenu: TPopupMenu;
     FListMenu: TPopupMenu;
     FFollowItem: TMenuItem;
+    FBodyItem: TMenuItem;
+    FAllBodiesItem: TMenuItem;
+    /// <summary>Unter der Liste: alle fehlenden Rümpfe des Typs am Cursor anlegen (#2577).</summary>
+    FBodiesButton: TButton;
     function NewButton(AWidth: Integer): TButton;
     function Scale(AValue: Integer): Integer;
     /// <summary>Die Liste hat ein Fenster oder kann eins bekommen (Formular darüber).</summary>
@@ -59,6 +69,7 @@ type
     property VisibilityMenu: TPopupMenu read FVisibilityMenu;
     property KindMenu: TPopupMenu read FKindMenu;
     property ListMenu: TPopupMenu read FListMenu;
+    property BodiesButton: TButton read FBodiesButton;
   end;
 
   /// <summary>Gliederung, Filter, Zugeklapptes und die gezeigten Zeilen.</summary>
@@ -90,6 +101,8 @@ type
     procedure SetAlphabetical(AValue: Boolean);
   protected
     procedure CreateWnd; override;
+    /// <summary>Neue Knoten oder Hinweis (SetNodes, SetMessage); Ableitungen setzen ihren Stand zurück.</summary>
+    procedure NodesChanged; virtual;
   public
     destructor Destroy; override;
     /// <summary>Neue Gliederung; Filter, Zugeklapptes und Auswahl (nach Pfad) bleiben.</summary>
@@ -119,7 +132,30 @@ type
     property Alphabetical: Boolean read FAlphabetical write SetAlphabetical;
   end;
 
-  TAtlasOutlineFrame = class(TAtlasOutlineFrameRows)
+  /// <summary>Stelle der Schreibmarke und Anlegen fehlender Rümpfe (#2577).</summary>
+  TAtlasOutlineFrameBodies = class(TAtlasOutlineFrameRows)
+  private
+    /// <summary>Knoten am Cursor (CursorAt); -1 ohne.</summary>
+    FCursorNode: Integer;
+    /// <summary>Fehlende Rümpfe dürfen angelegt werden (OnCreateBodies ist verdrahtet).</summary>
+    FCanCreateBodies: Boolean;
+    /// <summary>Knopf „Alle fehlenden anlegen (n)“ für den Typ am Cursor zeigen oder verbergen.</summary>
+    procedure UpdateBodiesButton;
+    procedure SetCanCreateBodies(AValue: Boolean);
+  protected
+    procedure NodesChanged; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    /// <summary>Stelle der Schreibmarke (0-basiert) für den Knopf „Alle fehlenden anlegen“, ohne Auswahl.
+    /// </summary>
+    procedure CursorAt(ALine, ACharacter: Integer);
+    /// <summary>Anfrage für alle fehlenden Rümpfe des Typs am Cursor; leer ohne.</summary>
+    function CursorBodies: TAtlasOutlineBodyRequest;
+    /// <summary>Einträge und Knopf zum Anlegen fehlender Rümpfe zeigen.</summary>
+    property CanCreateBodies: Boolean read FCanCreateBodies write SetCanCreateBodies;
+  end;
+
+  TAtlasOutlineFrame = class(TAtlasOutlineFrameBodies)
   private
     FFollowCursor: Boolean;
     /// <summary>Der letzte Mausklick traf den Pfeil, nicht den Namen.</summary>
@@ -127,6 +163,7 @@ type
     /// <summary>Linksklick auf einen Namen: der folgende OnClick springt (Pfeiltasten melden auch OnClick).</summary>
     FMouseOpen: Boolean;
     FOnOpen: TProc<Integer, Boolean>;
+    FOnCreateBodies: TProc<TAtlasOutlineBodyRequest>;
     FOnSortChanged: TProc<Boolean>;
     FOnFollowChanged: TProc<Boolean>;
     procedure BuildBar;
@@ -150,7 +187,13 @@ type
     procedure DeclarationClick(Sender: TObject);
     procedure ImplementationClick(Sender: TObject);
     procedure FollowClick(Sender: TObject);
+    procedure BodyClick(Sender: TObject);
+    procedure AllBodiesClick(Sender: TObject);
+    procedure BodiesButtonClick(Sender: TObject);
     procedure SetFollowCursor(AValue: Boolean);
+    /// <summary>Menüeinträge „Rumpf anlegen“ und „Alle fehlenden Rümpfe anlegen (n)“ für ANode.</summary>
+    procedure UpdateBodyItems(ANode: Integer);
+    procedure FireCreateBodies(const ARequest: TAtlasOutlineBodyRequest);
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>OnOpen für die gewählte Zeile: Deklaration oder Implementierung.</summary>
@@ -158,6 +201,8 @@ type
     property FollowCursor: Boolean read FFollowCursor write SetFollowCursor;
     /// <summary>Knoten und ob zur Implementierung.</summary>
     property OnOpen: TProc<Integer, Boolean> read FOnOpen write FOnOpen;
+    /// <summary>Fehlende Rümpfe anlegen (#2577): Knoten und Bereich für den Server.</summary>
+    property OnCreateBodies: TProc<TAtlasOutlineBodyRequest> read FOnCreateBodies write FOnCreateBodies;
     /// <summary>Sortierknopf gedrückt: neuer Wert von Alphabetical.</summary>
     property OnSortChanged: TProc<Boolean> read FOnSortChanged write FOnSortChanged;
     /// <summary>„Cursor folgen“ im Kontextmenü umgeschaltet.</summary>
@@ -198,6 +243,11 @@ const
   cButtonHeight = 24;
   /// <summary>Tag der Menüeinträge „Alle zeigen“.</summary>
   cTagAll = -1;
+  /// <summary>Tags der Einträge „Rumpf anlegen“ und „Alle fehlenden Rümpfe anlegen“ im Kontextmenü.</summary>
+  cTagBody = 3;
+  cTagAllBodies = 4;
+  /// <summary>Top eines alBottom-Steuerelements, das unter allen anderen liegen soll.</summary>
+  cBelowAll = 10000;
   cKindTexts: array[0..7] of TAtlasOutlineWindowTextId = (TAtlasOutlineWindowTextId.OutlineKindTypes,
     TAtlasOutlineWindowTextId.OutlineKindFields, TAtlasOutlineWindowTextId.OutlineKindMethods,
     TAtlasOutlineWindowTextId.OutlineKindProperties, TAtlasOutlineWindowTextId.OutlineKindConstants,
@@ -321,6 +371,11 @@ begin
     True;
   TAtlasMenus.Add(FListMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineGoToImplementation), 1,
     ImplementationClick);
+  FBodyItem := TAtlasMenus.Add(FListMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineCreateBody),
+    cTagBody, BodyClick);
+  FAllBodiesItem := TAtlasMenus.Add(FListMenu,
+    TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineCreateAllBodies, [0]), cTagAllBodies,
+    AllBodiesClick);
   FListMenu.Items.Add(NewLine);
   FFollowItem := TAtlasMenus.Add(FListMenu,
     TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineFollowCursor), 2,
@@ -534,6 +589,51 @@ begin
   FList.Visible := not FMessage.Visible;
 end;
 
+{ TAtlasOutlineFrameBodies }
+
+constructor TAtlasOutlineFrameBodies.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FCursorNode := -1;
+end;
+
+procedure TAtlasOutlineFrameBodies.NodesChanged;
+begin
+  inherited NodesChanged;
+  FCursorNode := -1;
+  UpdateBodiesButton;
+end;
+
+procedure TAtlasOutlineFrameBodies.SetCanCreateBodies(AValue: Boolean);
+begin
+  FCanCreateBodies := AValue;
+  UpdateBodiesButton;
+end;
+
+function TAtlasOutlineFrameBodies.CursorBodies: TAtlasOutlineBodyRequest;
+begin
+  Result := TAtlasOutlineBodyPlan.ForType(FNodes, FCursorNode);
+end;
+
+procedure TAtlasOutlineFrameBodies.UpdateBodiesButton;
+var
+  mRequest: TAtlasOutlineBodyRequest;
+begin
+  mRequest := CursorBodies;
+  FBodiesButton.Visible := FCanCreateBodies and not mRequest.IsEmpty;
+  if FBodiesButton.Visible then
+  begin
+    FBodiesButton.Caption := TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineCreateAllMissing,
+      [Length(mRequest.Nodes)]);
+  end;
+end;
+
+procedure TAtlasOutlineFrameBodies.CursorAt(ALine, ACharacter: Integer);
+begin
+  FCursorNode := TAtlasOutline.NodeAt(FNodes, ALine, ACharacter);
+  UpdateBodiesButton;
+end;
+
 procedure TAtlasOutlineFrameRows.SetNodes(const ANodes: TAtlasOutlineNodes);
 var
   mSelected: string;
@@ -542,6 +642,7 @@ begin
   mSelected := SelectedPath;
   FRows := nil;
   FNodes := ANodes;
+  NodesChanged;
   FMessageText := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineNoMatch);
   Refill(mSelected);
 end;
@@ -567,6 +668,17 @@ begin
   FList.OnDblClick := ListDblClick;
   FList.OnKeyDown := ListKeyDown;
 
+  // Fehlende Rümpfe des Typs am Cursor (#2577); erst mit CanCreateBodies und einem solchen Typ sichtbar. Top unter
+  // allem, damit es unten bleibt.
+  FBodiesButton := TButton.Create(Self);
+  FBodiesButton.Top := cBelowAll;
+  FBodiesButton.Height := Scale(cButtonHeight);
+  FBodiesButton.Align := alBottom;
+  FBodiesButton.AlignWithMargins := True;
+  FBodiesButton.Visible := False;
+  FBodiesButton.Parent := Self;
+  FBodiesButton.OnClick := BodiesButtonClick;
+
   // Ohne Gliederung oder ohne Treffer: Hinweis statt leerer Liste.
   FMessage := TAtlasWrapLabel.Create(Self);
   FMessage.Parent := Self;
@@ -577,10 +689,16 @@ begin
   FMessage.Visible := False;
 end;
 
+procedure TAtlasOutlineFrameRows.NodesChanged;
+begin
+  // Nur für Ableitungen.
+end;
+
 procedure TAtlasOutlineFrameRows.SetMessage(const AText: string);
 begin
   FRows := nil;
   FNodes := nil;
+  NodesChanged;
   FMessageText := AText;
   Refill('');
 end;
@@ -760,21 +878,29 @@ begin
   end;
 end;
 
-/// <summary>Name des Knotens: Abschnitte fett, Treffer in Textfarbe, bloße Rahmen gedämpft.</summary>
+/// <summary>Name des Knotens: Abschnitte fett, Treffer in Textfarbe, bloße Rahmen gedämpft; ohne Rumpf kursiv
+/// (#2577).</summary>
 procedure PutName(ACanvas: TCanvas; var AX: Integer; const ARect: TRect; const ANode: TAtlasOutlineNode;
   AMatched: Boolean; const AColors: TAtlasColors);
+var
+  mStyle: TFontStyles;
 begin
+  mStyle := [];
+  if ANode.Unimplemented then
+  begin
+    mStyle := [fsItalic];
+  end;
   if ANode.Category = TAtlasOutlineCategory.Section then
   begin
     PutText(ACanvas, AX, ARect, ANode.Name, AColors.Keyword, [fsBold]);
   end
   else if AMatched then
   begin
-    PutText(ACanvas, AX, ARect, ANode.Name, AColors.Text, []);
+    PutText(ACanvas, AX, ARect, ANode.Name, AColors.Text, mStyle);
   end
   else
   begin
-    PutText(ACanvas, AX, ARect, ANode.Name, AColors.Muted, []);
+    PutText(ACanvas, AX, ARect, ANode.Name, AColors.Muted, mStyle);
   end;
 end;
 
@@ -1126,7 +1252,44 @@ begin
   mNode := SelectedNode;
   FListMenu.Items[0].Enabled := mNode >= 0;
   FListMenu.Items[1].Enabled := (mNode >= 0) and (FNodes[mNode].Body >= 0);
+  UpdateBodyItems(mNode);
   FFollowItem.Checked := FFollowCursor;
+end;
+
+procedure TAtlasOutlineFrame.UpdateBodyItems(ANode: Integer);
+var
+  mAll: TAtlasOutlineBodyRequest;
+begin
+  FBodyItem.Visible := FCanCreateBodies and not TAtlasOutlineBodyPlan.ForMember(FNodes, ANode).IsEmpty;
+  mAll := TAtlasOutlineBodyPlan.ForType(FNodes, ANode);
+  // Fehlt nur dieser eine Rumpf, genügt „Rumpf anlegen“.
+  FAllBodiesItem.Visible := FCanCreateBodies and not mAll.IsEmpty and not (FBodyItem.Visible and
+    (Length(mAll.Nodes) = 1));
+  FAllBodiesItem.Caption := TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineCreateAllBodies,
+    [Length(mAll.Nodes)]);
+end;
+
+procedure TAtlasOutlineFrame.FireCreateBodies(const ARequest: TAtlasOutlineBodyRequest);
+begin
+  if not ARequest.IsEmpty and Assigned(FOnCreateBodies) then
+  begin
+    FOnCreateBodies(ARequest);
+  end;
+end;
+
+procedure TAtlasOutlineFrame.BodyClick(Sender: TObject);
+begin
+  FireCreateBodies(TAtlasOutlineBodyPlan.ForMember(FNodes, SelectedNode));
+end;
+
+procedure TAtlasOutlineFrame.AllBodiesClick(Sender: TObject);
+begin
+  FireCreateBodies(TAtlasOutlineBodyPlan.ForType(FNodes, SelectedNode));
+end;
+
+procedure TAtlasOutlineFrame.BodiesButtonClick(Sender: TObject);
+begin
+  FireCreateBodies(CursorBodies);
 end;
 
 procedure TAtlasOutlineFrame.DeclarationClick(Sender: TObject);

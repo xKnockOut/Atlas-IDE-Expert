@@ -317,6 +317,7 @@ Lsp.Definition.Tests
 Atlas.Common.CodeActions.Json.Tests
 Atlas.Common.Semantics.Renames.Tests
 Atlas.Common.Semantics.RenameDocs.Tests
+Atlas.Common.Semantics.TypeParameterRenames.Tests
 Lsp.ResourceStringCommands.Tests
 Lsp.RoutineParameters.Tests
 Lsp.SettingsCommands.Tests
@@ -689,6 +690,7 @@ Atlas.Plugin.Problems.AtCaret.Tests
 Atlas.IDE.Base.Outline.Hosting.CrumbPlan.Tests
 Atlas.Plugin.Outline.Breadcrumbs.Tests
 Atlas.Plugin.Outline.Model.Tests
+Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests
 Atlas.IDE.Editor.Structure.StickyPlan.Tests
 Atlas.IDE.Editor.Folds.Blocks.Tests
 Atlas.Plugin.Problems.Plan.Tests
@@ -913,6 +915,9 @@ Atlas.IDE.Base.Settings.Hosting.Texts.Tests
 Atlas.IDE.Base.Setup.Hosting.Texts.Tests
 Atlas.Plugin.Status.Strings.Tests
 Atlas.IDE.Base.Platform.StatusBar.Texts.Tests
+Atlas.IDE.Base.ActivityBar.Hosting.Texts.Tests
+Atlas.Plugin.ActivityBar.Layout.Tests
+Atlas.Plugin.ActivityBar.Slots.Tests
 Atlas.Plugin.Localization.Strings.Tests
 Atlas.IDE.Editor.Signature.Hosting.FormatText.Tests
 Atlas.Plugin.SymbolPath.Strings.Tests
@@ -1149,6 +1154,7 @@ Atlas.IDE.Tracker.Issues.Vcs.Tests
 Atlas.IDE.Tracker.Issues.IssueViewRules.Tests
 Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests
 Atlas.IDE.Editor.Refactoring.ClassExtraction.Tests
+Atlas.IDE.Editor.Refactoring.TypeChange.Tests
 Atlas.IDE.Editor.Refactoring.DisableWarning.Tests
 Atlas.IDE.Editor.Refactoring.MethodPlacement.Tests
 Atlas.IDE.Editor.Refactoring.MissingUnit.Tests
