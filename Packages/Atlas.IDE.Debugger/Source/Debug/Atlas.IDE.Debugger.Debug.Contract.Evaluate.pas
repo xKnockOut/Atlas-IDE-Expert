@@ -106,6 +106,8 @@ type
     function Pending: TAtlasEvalNodes;
     /// <summary>Knoten zum Schlüssel; nil, wenn es ihn nicht mehr gibt.</summary>
     function Find(const AKey: string): IAtlasEvalNode;
+    /// <summary>Erste Zeile (Wurzel) mit dem Ausdruck AExpression ohne Leerzeichen am Rand; nil ohne.</summary>
+    function FindRoot(const AExpression: string): IAtlasEvalNode;
     /// <summary>Ausdrücke der festgehefteten Zeilen in Reihenfolge.</summary>
     function PinnedExpressions: TArray<string>;
     property Count: Integer read GetCount;
@@ -187,6 +189,8 @@ type
 
   /// <summary>Ausdruck unter dem Cursor; ACharacter 0-basiert.</summary>
   TAtlasEvalExpressionAt = reference to function(const ALine: string; ACharacter: Integer): string;
+  /// <summary>Anfang (0-basiert) des Ausdrucks unter dem Cursor; -1 ohne.</summary>
+  TAtlasEvalExpressionStart = reference to function(const ALine: string; ACharacter: Integer): Integer;
   /// <summary>Eigenschaft eines Ergebnis-Strings.</summary>
   TAtlasEvalValueTest = reference to function(const AValue: string): Boolean;
   /// <summary>Ausdruck für das Feld AField von AExpression.</summary>
@@ -215,6 +219,8 @@ type
   TAtlasDebugEvaluateLogic = record
     /// <summary>Ausdruck unter dem Cursor (Strg+F7): Bezeichner samt Punkten und ^ davor bis zum Wortende.</summary>
     ExpressionAt: TAtlasEvalExpressionAt;
+    /// <summary>Anfang (0-basiert) von ExpressionAt; -1 ohne (#3491: Stelle für die with-Variable).</summary>
+    ExpressionStartAt: TAtlasEvalExpressionStart;
     /// <summary>Wert in runden Klammern mit Teilen.</summary>
     IsStructured: TAtlasEvalValueTest;
     /// <summary>Zahl, String, Boolean, nil oder Aufzählungswert: nichts aufzuklappen.</summary>

@@ -49,6 +49,8 @@ type
     [Test]
     procedure FindFollowsKeyPath;
     [Test]
+    procedure FindRootByExpression;
+    [Test]
     procedure DetailInputSame;
   end;
 
@@ -161,6 +163,13 @@ begin
   Assert.AreEqual('', TAtlasEvalText.ExpressionAt(cLine, 0), 'Einrückung');
   Assert.AreEqual('', TAtlasEvalText.ExpressionAt('', 0));
   Assert.AreEqual('x', TAtlasEvalText.ExpressionAt('3.x', 3), 'Zahl vorn gehört nicht dazu');
+  // Anfang (0-basiert) für die Frage nach der with-Variable (#3491).
+  Assert.AreEqual(11, TAtlasEvalText.ExpressionStartAt(cLine, 17), 'Kunde');
+  Assert.AreEqual(11, TAtlasEvalText.ExpressionStartAt(cLine, 28), 'hinter dem Wort');
+  Assert.AreEqual(31, TAtlasEvalText.ExpressionStartAt(cLine, 35), 'P^.X');
+  Assert.AreEqual(2, TAtlasEvalText.ExpressionStartAt('3.x', 3), 'Zahl vorn gehört nicht dazu');
+  Assert.AreEqual(-1, TAtlasEvalText.ExpressionStartAt(cLine, 0), 'Einrückung');
+  Assert.AreEqual(-1, TAtlasEvalText.ExpressionStartAt('', 0));
 end;
 
 procedure TAtlasDebugEvaluateTests.FieldsFromServer;
@@ -353,6 +362,31 @@ begin
     Assert.IsNull(mList.Find('AB'#1));
   finally
     mList := nil;
+  end;
+end;
+
+procedure TAtlasDebugEvaluateTests.FindRootByExpression;
+var
+  mList: IAtlasEvalList;
+  mFirst, mOther: IAtlasEvalNode;
+begin
+  mList := TAtlasEvalList.Create;
+  try
+    // Strg+F7 auf einen Ausdruck, der schon als Zeile steht: diese Zeile statt einer zweiten.
+    mFirst := mList.Add('Liste.Count');
+    mList.Add('Liste.Count');
+    mOther := mList.Add('Liste');
+    mOther.AddChild('Count', 'Liste.Count');
+    Assert.AreSame(mFirst, mList.FindRoot('Liste.Count'), 'erste Zeile');
+    Assert.AreSame(mFirst, mList.FindRoot('  Liste.Count '), 'Leerzeichen');
+    Assert.AreSame(mOther, mList.FindRoot('Liste'));
+    Assert.IsNull(mList.FindRoot('Count'), 'Kinder zählen nicht');
+    Assert.IsNull(mList.FindRoot(''));
+    Assert.IsNull(mList.FindRoot('liste.count'), 'Groß-/Kleinschreibung wie die Schlüssel');
+  finally
+    mList := nil;
+    mFirst := nil;
+    mOther := nil;
   end;
 end;
 

@@ -103,7 +103,7 @@ end;
 function TEditingCodeActionsProvider.MissingBodies(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
 begin
   // Fehlende Rümpfe mit classCompletion.* (#1834) über den Host der Klassen-Aktionen.
-  Result := TClassActions.MissingBodies(ASite.Text, TSyntaxTree.FromHandle(ASite.Tree), ASite.Range.StartPos,
+  Result := TClassActions.MissingBodies(ASite.Text, TSyntaxTree.FromHandle(ASite.Tree), ASite.Range,
     ClassContext(FSettings, ASite), AAction);
 end;
 

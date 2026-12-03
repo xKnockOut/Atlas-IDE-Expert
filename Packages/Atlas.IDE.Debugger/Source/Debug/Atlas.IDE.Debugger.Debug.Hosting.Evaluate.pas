@@ -160,11 +160,11 @@ type
     class function Enabled: Boolean; static;
     class procedure ApplySettings; static;
     class procedure ThemeChanged; static;
-    /// <summary>Fenster zeigen, Ausdruck unter dem Cursor ins Eingabefeld (Befehl Atlas.DebugEvaluate, Strg+F7).
-    /// </summary>
+    /// <summary>Fenster zeigen und den Ausdruck unter dem Cursor bzw. die Markierung gleich auswerten wie
+    /// „Auswerten/Ändern“ der IDE (Befehl Atlas.DebugEvaluate, Strg+F7); ohne Ausdruck nur das Eingabefeld.</summary>
     class procedure ShowWindow; overload; static;
     /// <summary>Fenster zeigen und AExpression als Zeile auswerten („Ausdruck auswerten“ der Exception-Leiste,
-    /// #865).</summary>
+    /// #865, Strg+F7); steht der Ausdruck schon da, diese Zeile wählen.</summary>
     class procedure ShowWindow(const AExpression: string); overload; static;
     /// <summary>Dialog „Auswerten/Ändern“ der IDE öffnen (Befehl Atlas.DebugEvaluateIdeDialog).</summary>
     class procedure OpenIdeDialog; static;
@@ -187,6 +187,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.DialogCompletion,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateWindow,
   Atlas.IDE.Debugger.Debug.Hosting.CursorExpression,
+  Atlas.IDE.Debugger.Debug.Hosting.WithQualify,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTable,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
@@ -885,6 +886,7 @@ begin
   mInstance := FInstance;
   FInstance := nil;
   TAtlasIdeDebugDialogCompletion.OwnField := nil;
+  TAtlasIdeDebugWithQualify.Release;
   // Der Frame zeigt die Liste der Instanz: erst lösen, dann Fenster und Instanz freigeben.
   if Frame <> nil then
   begin
@@ -937,14 +939,34 @@ end;
 class procedure TAtlasIdeDebugEvaluate.ShowWindow;
 var
   mShown: TAtlasDebugEvaluateFrame;
-  mExpression: string;
+  mCursor: TAtlasCursorExpression;
+  mSession: TLspSession;
 begin
   if (FInstance = nil) or not Enabled then
   begin
     Exit;
   end;
   // Vor dem Zeigen lesen: Danach hat das Fenster den Fokus, nicht mehr der Editor.
-  mExpression := TAtlasIdeDebugCursorExpression.Current;
+  mCursor := TAtlasIdeDebugCursorExpression.Current;
+  // Wie „Auswerten/Ändern“ der IDE gleich das Ergebnis zeigen, nicht erst nach Enter; im with-Rumpf erst die
+  // with-Variable davor (#3491).
+  if Trim(mCursor.Expression) <> '' then
+  begin
+    mSession := nil;
+    if Assigned(FInstance.FSession) then
+    begin
+      mSession := FInstance.FSession();
+    end;
+    if not TAtlasIdeDebugWithQualify.Start(mSession, mCursor,
+      procedure(const AExpression: string)
+      begin
+        ShowWindow(AExpression);
+      end) then
+    begin
+      ShowWindow(mCursor.Expression);
+    end;
+    Exit;
+  end;
   mShown := TAtlasIdeDebugEvaluateWindow.Show;
   if mShown = nil then
   begin
@@ -952,12 +974,13 @@ begin
   end;
   WireFrame(mShown);
   FInstance.SyncPinned;
-  mShown.InputBar.FocusInput(mExpression);
+  mShown.InputBar.FocusInput('');
 end;
 
 class procedure TAtlasIdeDebugEvaluate.ShowWindow(const AExpression: string);
 var
   mShown: TAtlasDebugEvaluateFrame;
+  mNode: IAtlasEvalNode;
 begin
   if (FInstance = nil) or not Enabled or (Trim(AExpression) = '') then
   begin
@@ -970,7 +993,18 @@ begin
   end;
   WireFrame(mShown);
   FInstance.SyncPinned;
-  FInstance.Add(AExpression, False);
+  // Derselbe Ausdruck noch einmal (Strg+F7 zweimal): die vorhandene Zeile, keine zweite.
+  mNode := FInstance.FList.FindRoot(AExpression);
+  if mNode = nil then
+  begin
+    FInstance.Add(AExpression, False);
+  end
+  else
+  begin
+    FInstance.FStore.Remember(mNode.Expression);
+    mShown.Select(mNode.Key);
+  end;
+  mShown.InputBar.FocusInput('');
 end;
 
 class procedure TAtlasIdeDebugEvaluate.OpenIdeDialog;

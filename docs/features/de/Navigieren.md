@@ -70,6 +70,7 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
 ### Weitere Ansichten
 
 - <a id="window-atlasoutline"></a>**Gliederung** als andockbares Fenster mit Filter; lokale Prozeduren und Funktionen stehen unter ihrer Methode
+  - Methoden ohne Rumpf stehen kursiv mit „nicht implementiert“. Kontextmenü „Rumpf anlegen“ bzw. am Typ „Alle fehlenden Rümpfe anlegen (n)“, unter der Liste der Knopf „Alle fehlenden anlegen (n)“ für den Typ am Cursor (#2577). Die Rümpfe legt die Klassenvervollständigung an (Reihenfolge nach `editor.methodPlacement`, ein Rückgängig-Schritt), danach steht der Cursor im ersten neuen Rumpf. Abstrakte Methoden und Interfaces bekommen keine Marke.
 - **Übersichtsleiste** an der Scrollleiste mit Fehlern, Treffern und Änderungen
 - **Minimap** *(experimentell)*
 - **mitlaufender Kopf** der umgebenden Klasse, Routine und großen Blöcke, je Art abschaltbar *(experimentell)*
@@ -85,6 +86,7 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
 - Bereiche Methode, Unit, Auswahl, **offene Dateien, Projekt und Projektgruppe**
   - Suche im Hintergrund, ungespeicherte Puffer zuerst
   - Ersetzen ausgewählter Treffer über Dateien mit Häkchen
+  - Treffer in Formulardateien (#2291, `search.formHitsInDesigner`): Die Zeile nennt Komponente und Eigenschaft (`Kunden.dfm(17): grdDaten · Columns[1].FieldName = 'Kunde'`), auch in Frames, verschachtelten Panels, Sammlungen und mehrzeiligen Werten. Doppelklick öffnet das Formular im Designer und wählt die Komponente, die Eigenschaft steht in der Meldungszeile; Umschalt+Doppelklick öffnet den Text. Ohne Modul Designer bleibt es beim Text.
 
 ## Projektaufgaben
 
@@ -151,6 +153,16 @@ Weiter:
 | Strg+Umschalt+K | unnummeriert (die Faltungsakkorde der IDE bleiben) |
 
 - Sie wandern mit dem Code mit und übernehmen die IDE-Lesezeichen, sobald die Spalte gezeichnet ist.
+
+### Suchtreffer als Lesezeichengruppe
+
+Für Aufräumarbeiten über viele Stellen („alle `FreeAndNil` prüfen“):
+
+- Nach einer Suche über Dateien (Bereich „Offene Dateien“, „Projekt“ oder „Projektgruppe“) legt **„Atlas-Suche: Treffer als Lesezeichengruppe“** in der Befehlspalette je Trefferzeile ein Lesezeichen an. Atlas fragt nach dem Namen der Gruppe (Vorschlag: der Suchtext), ab 500 Stellen vorher nach.
+- Das Fenster „Lesezeichen“ zeigt die Gruppe mit Kopf „Name · 3 von 12 erledigt“. Ein Klick auf das Kästchen in der Spalte „Nr.“ oder die Leertaste hakt eine Stelle ab; abgehakte Zeilen stehen grau.
+- **Strg+Alt+N** („Lesezeichen: nächstes offenes der Gruppe“, `keys.bookmarks.nextOpen`) springt zur nächsten offenen Stelle der zuletzt benutzten Gruppe; das Kontextmenü der Gruppe kann das auch, entfernt abgehakte Stellen oder löscht die Gruppe.
+- Mit `bookmarks.groups.autoDone` hakt Atlas eine Stelle selbst ab, sobald der Suchtext nicht mehr in ihrer Zeile steht (nicht bei regulären Ausdrücken).
+- Gruppen stehen in derselben Datei wie die Lesezeichen und brauchen benannte Lesezeichen (`bookmarks.named`). Ohne das Modul Lesezeichen fehlt der Befehl.
 
 ## Regionen
 

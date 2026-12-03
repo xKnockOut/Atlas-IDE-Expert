@@ -64,6 +64,8 @@ type
     ParameterHints: Boolean;
     /// <summary>Platzhalter von Format im Parameter-Hint zuordnen und im Editor einfärben (#451).</summary>
     FormatPlaceholders: Boolean;
+    /// <summary>Nach "%" im Formatstring Platzhalter vorschlagen (completion.formatSpecifiers, #2579).</summary>
+    FormatSpecifiers: Boolean;
     /// <summary>Millisekunden zwischen automatischem Auslösen (".") und dem Öffnen der Liste (ARG-046).</summary>
     OpenDelayMs: Integer;
     /// <summary>Filter-Chips über der Liste (#422).</summary>
@@ -90,6 +92,8 @@ type
     Preview: Boolean;
     /// <summary>Gelernte Vorschläge als Schattentext nach einem Auslöser (#1890, suggestions.learned).</summary>
     SuggestionsLearned: Boolean;
+    /// <summary>Absicherung nach .Create als Schattentext nach Enter (suggestions.guard, #3254).</summary>
+    SuggestionsGuard: Boolean;
     /// <summary>Tipp-Pause bis zum Vorschlag in ms (suggestions.delayMs).</summary>
     SuggestionsDelayMs: Integer;
     /// <summary>Mindestanteil der Folge an allen Folgen des Auslösers in % (suggestions.minShare).</summary>
@@ -128,6 +132,7 @@ begin
   Result.AutoUses := True;
   Result.ParameterHints := True;
   Result.FormatPlaceholders := True;
+  Result.FormatSpecifiers := True;
   Result.OpenDelayMs := cDefaultCompletionOpenDelay;
   Result.FilterChips := True;
   Result.Learning := True;
@@ -139,6 +144,7 @@ begin
   Result.CompletionListScope := cCompletionListScopeNames[0];
   Result.Preview := False;
   Result.SuggestionsLearned := True;
+  Result.SuggestionsGuard := True;
   Result.SuggestionsDelayMs := cDefaultSuggestionDelay;
   Result.SuggestionsMinShare := cDefaultSuggestionShare;
   Result.SuggestionsMinCount := cDefaultSuggestionCount;
@@ -175,6 +181,7 @@ begin
   AIo.Flag('AutoUses', AutoUses);
   AIo.Flag('ParameterHints', ParameterHints);
   AIo.Flag('FormatPlaceholders', FormatPlaceholders);
+  AIo.Flag('FormatSpecifiers', FormatSpecifiers);
   AIo.Number('OpenDelayMs', OpenDelayMs);
   AIo.Flag('FilterChips', FilterChips);
   AIo.Flag('Learning', Learning);
@@ -186,6 +193,7 @@ begin
   AIo.Text('CompletionListScope', CompletionListScope);
   AIo.Flag('Preview', Preview);
   AIo.Flag('SuggestionsLearned', SuggestionsLearned);
+  AIo.Flag('SuggestionsGuard', SuggestionsGuard);
   AIo.Number('SuggestionsDelayMs', SuggestionsDelayMs);
   AIo.Number('SuggestionsMinShare', SuggestionsMinShare);
   AIo.Number('SuggestionsMinCount', SuggestionsMinCount);

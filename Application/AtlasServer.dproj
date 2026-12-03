@@ -555,6 +555,8 @@
         <DCCReference Include="Source\Features\Editing\Editing.Inlining.Syntax.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Inlining.Method.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.WithResolution.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.WithQualify.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.WithQualify.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.CreateMethod.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Completion.CreateMethod.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Completion.ContextSnippets.pas"/>
@@ -680,6 +682,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.ProjectFrequency.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.TypeGuards.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.Lists.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.Completion.FormatSpecifiers.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.Hooks.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Completion.Cases.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompletionGenerics.pas"/>

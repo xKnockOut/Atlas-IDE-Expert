@@ -208,6 +208,8 @@ begin
   // Nach erwartetem Typ ordnen (#3233, #3248).
   BindCheck('CompletionExpectedTypeGroups',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCompletionExpectedTypeGroups)));
+  // Platzhalter nach "%" im Formatstring (#2579).
+  BindCheck('FormatSpecifiers', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsFormatSpecifiers)));
   // In der Reihenfolge von TAtlasListMode bzw. TAtlasListScope.
   FListMode := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsListMode),
     [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsListModeFilter),
@@ -227,6 +229,8 @@ begin
     AddNumber(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.SuggestionsMinCount)));
   BindCheck('SuggestionsLearnFromUsage',
     AddCheck(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.SuggestionsLearnFromUsage)));
+  // Absicherung nach .Create als Schattentext (#3254).
+  BindCheck('SuggestionsGuard', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsSuggestionsGuard)));
   mPanel := AddPanel(cButtonRowHeight);
   FResetHistory := AddColumnButton(mPanel, 0, TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsResetHistory),
     ResetHistoryClick);

@@ -48,6 +48,8 @@ type
     /// <summary>Ausdruck unter dem Cursor (Strg+F7): Bezeichner samt Punkten und ^ davor bis zum Wortende,
     /// „Kunde.Adresse.Ort“; ACharacter 0-basiert. '' ohne Bezeichner.</summary>
     class function ExpressionAt(const ALine: string; ACharacter: Integer): string; static;
+    /// <summary>Anfang (0-basiert) von ExpressionAt in ALine; -1 ohne Bezeichner.</summary>
+    class function ExpressionStartAt(const ALine: string; ACharacter: Integer): Integer; static;
     /// <summary>Feldnamen aus der Antwort von atlas/expressionCompletion auf „Ausdruck.“: Einträge der Art Feld
     /// (5), mit AWithProperties auch Eigenschaften (10, Getter können Code ausführen). Ohne Doppelte.</summary>
     class function FieldsOf(const AResponse: TJSONValue; AWithProperties: Boolean): TArray<string>; static;
@@ -165,6 +167,8 @@ type
     function Pending: TAtlasEvalNodes;
     /// <inheritdoc/>
     function Find(const AKey: string): IAtlasEvalNode;
+    /// <inheritdoc/>
+    function FindRoot(const AExpression: string): IAtlasEvalNode;
     /// <inheritdoc/>
     function PinnedExpressions: TArray<string>;
   end;
@@ -500,11 +504,14 @@ begin
   Result := Result + ',r';
 end;
 
-class function TAtlasEvalText.ExpressionAt(const ALine: string; ACharacter: Integer): string;
+/// <summary>Erstes und letztes Zeichen (1-basiert) des Ausdrucks unter dem Cursor; False ohne Bezeichner.</summary>
+function ExpressionSpan(const ALine: string; ACharacter: Integer; out AFirst, ALast: Integer): Boolean;
 var
   mFirst, mLast: Integer;
 begin
-  Result := '';
+  Result := False;
+  AFirst := 0;
+  ALast := -1;
   // 1-basiert: Zeichen rechts vom Cursor; steht er hinter dem Wort, zählt das Wort davor.
   mLast := ACharacter + 1;
   if (mLast > Length(ALine)) or not TTextChars.IsIdentChar(ALine[mLast]) then
@@ -529,7 +536,31 @@ begin
   begin
     Inc(mFirst);
   end;
-  Result := Copy(ALine, mFirst, mLast - mFirst + 1);
+  AFirst := mFirst;
+  ALast := mLast;
+  Result := mFirst <= mLast;
+end;
+
+class function TAtlasEvalText.ExpressionAt(const ALine: string; ACharacter: Integer): string;
+var
+  mFirst, mLast: Integer;
+begin
+  Result := '';
+  if ExpressionSpan(ALine, ACharacter, mFirst, mLast) then
+  begin
+    Result := Copy(ALine, mFirst, mLast - mFirst + 1);
+  end;
+end;
+
+class function TAtlasEvalText.ExpressionStartAt(const ALine: string; ACharacter: Integer): Integer;
+var
+  mFirst, mLast: Integer;
+begin
+  Result := -1;
+  if ExpressionSpan(ALine, ACharacter, mFirst, mLast) then
+  begin
+    Result := mFirst - 1;
+  end;
 end;
 
 class function TAtlasEvalText.FieldsOf(const AResponse: TJSONValue; AWithProperties: Boolean): TArray<string>;
@@ -1199,6 +1230,25 @@ begin
     if Result <> nil then
     begin
       Exit;
+    end;
+  end;
+  Result := nil;
+end;
+
+function TAtlasEvalList.FindRoot(const AExpression: string): IAtlasEvalNode;
+var
+  mExpression: string;
+  mIndex: Integer;
+begin
+  mExpression := Trim(AExpression);
+  if mExpression <> '' then
+  begin
+    for mIndex := 0 to FRoots.Count - 1 do
+    begin
+      if FRoots[mIndex].Expression = mExpression then
+      begin
+        Exit(FRoots[mIndex]);
+      end;
     end;
   end;
   Result := nil;

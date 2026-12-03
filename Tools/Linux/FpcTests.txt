@@ -11,6 +11,7 @@ Atlas.Text.Arrays.Tests
 Atlas.Text.Timestamps.Tests
 Atlas.Text.Checkin.Tests
 Atlas.Text.Lines.Contract.Tests
+Atlas.Text.FormatSpecifiers.Tests
 Atlas.Text.CommandLine.Tests
 Atlas.Text.DUnitX.Tests
 Atlas.Text.DUnitX.UnitNames.Tests
@@ -205,6 +206,8 @@ Atlas.Common.Pascal.UsesGroups.Tests
 Editing.UsesCommand.Tests
 Editing.VarBlock.Tests
 Editing.WithResolution.Tests
+Editing.WithQualify.Tests
+Editing.WithQualify.Protocol.Tests
 Atlas.Common.Hotspots.Analysis.Tests
 Atlas.Common.Hotspots.History.Tests
 Atlas.Common.Hotspots.Report.Tests
@@ -275,6 +278,7 @@ Lsp.Completion.Proposals.Tests
 Lsp.Completion.TypeGuards.Tests
 Lsp.Completion.TypeFit.Tests
 Lsp.Completion.Flow.Tests
+Lsp.Completion.FormatSpecifiers.Tests
 Atlas.Common.Pascal.EnumSlots.Tests
 Lsp.CoveredBy.Tests
 Editing.DisableWarning.Protocol.Tests
@@ -695,6 +699,7 @@ Atlas.Plugin.Problems.AtCaret.Tests
 Atlas.IDE.Base.Outline.Hosting.CrumbPlan.Tests
 Atlas.Plugin.Outline.Breadcrumbs.Tests
 Atlas.Plugin.Outline.Model.Tests
+Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests
 Atlas.IDE.Editor.Structure.StickyPlan.Tests
 Atlas.IDE.Editor.Folds.Blocks.Tests
 Atlas.Plugin.Problems.Plan.Tests
@@ -780,6 +785,7 @@ Atlas.IDE.Designer.Forms.ButtonStates.Tests
 Atlas.IDE.Designer.Forms.SelectionBar.Tests
 Atlas.IDE.Designer.Forms.Components.Tests
 Atlas.IDE.Designer.Forms.Wrap.Tests
+Atlas.IDE.Designer.Forms.Reparent.Tests
 Atlas.IDE.Designer.Forms.LabelPairs.Tests
 Atlas.IDE.Designer.Forms.LayoutLogic.Tests
 Atlas.IDE.Designer.Forms.ToolLogic.Tests
@@ -916,6 +922,9 @@ Atlas.IDE.Base.Settings.Hosting.Texts.Tests
 Atlas.IDE.Base.Setup.Hosting.Texts.Tests
 Atlas.Plugin.Status.Strings.Tests
 Atlas.IDE.Base.Platform.StatusBar.Texts.Tests
+Atlas.IDE.Base.ActivityBar.Hosting.Texts.Tests
+Atlas.Plugin.ActivityBar.Layout.Tests
+Atlas.Plugin.ActivityBar.Slots.Tests
 Atlas.Plugin.Localization.Strings.Tests
 Atlas.IDE.Editor.Signature.Hosting.FormatText.Tests
 Atlas.Plugin.SymbolPath.Strings.Tests
@@ -1011,6 +1020,7 @@ Atlas.Plugin.Completion.EditorPlan.Tests
 Atlas.Plugin.Completion.Parentheses.Tests
 Atlas.Plugin.Completion.Width.Tests
 Atlas.Plugin.Completion.Ranking.ExpectedType.Tests
+Atlas.IDE.Editor.Typing.GuardGhost.Tests
 Atlas.IDE.Editor.Signature.EditorPlan.Tests
 Atlas.Plugin.Problems.Switches.Tests
 Atlas.IDE.Base.Core.Session.Plan.Tests
@@ -1019,6 +1029,7 @@ Atlas.Plugin.Forms.PropertyValues.Tests
 Atlas.IDE.Base.Platform.GutterMarkPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests
+Atlas.IDE.Bookmarks.Marks.GroupPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
@@ -1045,7 +1056,10 @@ Atlas.IDE.Debugger.Debug.DataBreak.Tests
 Atlas.IDE.Debugger.Debug.DataBreakPatterns.Tests
 Atlas.IDE.Debugger.Debug.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.BarPlan.Tests
+Atlas.IDE.Search.Find.FormPlaces.Tests
+Atlas.IDE.Designer.Adapters.FormLocate.Tests
 Atlas.IDE.Search.Find.KeptLists.Tests
+Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests

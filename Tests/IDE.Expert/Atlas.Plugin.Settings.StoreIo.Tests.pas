@@ -46,6 +46,10 @@ type
     /// <summary>#2409: tests.lastRun mit Vorgabe an.</summary>
     [Test]
     procedure TestsLastRunRoundTrip;
+    /// <summary>#3055: ui.activityBar.* mit Vorgaben (aus, toggle, Vorgabe-Belegung, Zähler an); Modus und
+    /// Belegung werden beim Laden bereinigt.</summary>
+    [Test]
+    procedure ActivityBarRoundTrip;
     /// <summary>#2050: assistants.context, .selection und .selectionMax mit Vorgaben und Grenzen.</summary>
     [Test]
     procedure AssistantsContextRoundTrip;
@@ -280,6 +284,7 @@ begin
   Assert.IsTrue(ASettings.DebugCompletionInDialogs, 'debug.completionInDialogs (#538)');
   Assert.IsTrue(ASettings.DebugEvaluateWindow, 'debug.evaluateWindow (#784)');
   Assert.IsTrue(ASettings.DebugEvaluateReplaceCtrlF7, 'debug.evaluateWindow.replaceCtrlF7 (#784)');
+  Assert.IsTrue(ASettings.DebugEvaluateQualifyWith, 'debug.evaluateWindow.qualifyWith (#3491)');
   Assert.IsTrue(ASettings.DebugEvaluateDataSetTable, 'debug.evaluateWindow.dataSetTable (#3024)');
   Assert.AreEqual(50, ASettings.DebugEvaluateDataSetTablePageSize, 'dataSetTable.pageSize (#3024)');
   Assert.AreEqual('ask', ASettings.DebugEvaluateDataSetTableMoveCursor, 'dataSetTable.moveCursor (#3024)');
@@ -517,6 +522,7 @@ begin
   ASettings.DebugCompletionInDialogs := False;
   ASettings.DebugEvaluateWindow := False;
   ASettings.DebugEvaluateReplaceCtrlF7 := False;
+  ASettings.DebugEvaluateQualifyWith := False;
   ASettings.DebugEvaluateDataSetTable := False;
   ASettings.DebugEvaluateDataSetTablePageSize := 200;
   ASettings.DebugEvaluateDataSetTableMoveCursor := 'always';
@@ -740,6 +746,7 @@ begin
   Assert.IsFalse(ALoaded.DebugCompletionInDialogs, 'debug.completionInDialogs (#538)');
   Assert.IsFalse(ALoaded.DebugEvaluateWindow, 'debug.evaluateWindow (#784)');
   Assert.IsFalse(ALoaded.DebugEvaluateReplaceCtrlF7, 'debug.evaluateWindow.replaceCtrlF7 (#784)');
+  Assert.IsFalse(ALoaded.DebugEvaluateQualifyWith, 'debug.evaluateWindow.qualifyWith (#3491)');
   Assert.IsFalse(ALoaded.DebugEvaluateDataSetTable, 'debug.evaluateWindow.dataSetTable (#3024)');
   Assert.AreEqual(200, ALoaded.DebugEvaluateDataSetTablePageSize, 'dataSetTable.pageSize (#3024)');
   Assert.AreEqual('always', ALoaded.DebugEvaluateDataSetTableMoveCursor, 'dataSetTable.moveCursor (#3024)');
@@ -1338,6 +1345,35 @@ begin
   mStore.WriteInteger('TestsLogMaxLines', 1000000);
   mLoaded.Load(mStore);
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsLogMaxLines, mLoaded.TestsLogMaxLines);
+end;
+
+procedure TAtlasPluginSettingsTests.ActivityBarRoundTrip;
+var
+  mStore: IAtlasSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsFalse(mSettings.ActivityBar, 'Vorgabe aus');
+  Assert.AreEqual('toggle', mSettings.ActivityBarMode);
+  Assert.AreEqual('', mSettings.ActivityBarItems);
+  Assert.IsTrue(mSettings.ActivityBarBadges);
+  mStore := TMemoryStore.Create;
+  mSettings.ActivityBar := True;
+  mSettings.ActivityBarMode := 'switch';
+  mSettings.ActivityBarItems := 'ide.projects:left,atlas.problems:right:hidden';
+  mSettings.ActivityBarBadges := False;
+  mSettings.Save(mStore);
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsTrue(mLoaded.ActivityBar);
+  Assert.AreEqual('switch', mLoaded.ActivityBarMode);
+  Assert.AreEqual('ide.projects:left,atlas.problems:right:hidden', mLoaded.ActivityBarItems);
+  Assert.IsFalse(mLoaded.ActivityBarBadges);
+  mLoaded.ActivityBarMode := 'tabs';
+  mLoaded.ActivityBarItems := ' ide.projects : right ,kaputt';
+  mLoaded.Normalize;
+  Assert.AreEqual('toggle', mLoaded.ActivityBarMode, 'unbekannt: toggle');
+  Assert.AreEqual('ide.projects:right', mLoaded.ActivityBarItems, 'nur gültige Einträge');
 end;
 
 procedure TAtlasPluginSettingsTests.TestsLastRunRoundTrip;

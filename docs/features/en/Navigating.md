@@ -68,6 +68,7 @@ At the bottom of each editor window (state colours tuned separately for light an
 ## Finding
 
 - <a id="window-atlasoutline"></a>**Outline** as a dockable window with filter; local procedures and functions appear below their method
+  - Methods without a body appear in italics with “not implemented”. Context menu “Create body”, or on the type “Create all missing bodies (n)”; below the list the button “Create all missing (n)” for the type at the cursor (#2577). Class completion creates the bodies (ordered by `editor.methodPlacement`, one undo step), then the cursor sits in the first new body. Abstract methods and interfaces get no mark.
 - **Quick open** of files and symbols (Ctrl+P) across project, project group and search path
 - Project-wide **symbol search**, also for local procedures and functions of the project units
 - **Search by signature** (#2610): `fn(string, string): TArray<string>` finds routines and methods by parameter and result types instead of names; `*` stands for any type, `...` for any number of further parameters, without `: type` procedures count too. Types match exactly, via alias (`TFileName` = `string`), type parameter, `array of T` = `TArray<T>` or ancestor (`TFileStream` fits a `TStream` parameter); untyped parameters only match `*`. Exact hits first, then the same parameter count before default values, project before library. Via MCP `find_symbol` (`signature`, `order: "any"`), in code queries (`routines where signature matches 'fn(TStream, ...): Boolean'`) and with `fn(` in the symbol search `workspace/symbol` and in quick open (Ctrl+P, can be turned off with `quickOpen.signatureSearch`)
@@ -86,6 +87,7 @@ Below the editor (Ctrl+F):
 - scopes: method, unit, selection, **open files, project and project group**
   - searched in the background, unsaved buffers first
   - replacing checked matches across files
+  - matches in form files (#2291, `search.formHitsInDesigner`): the line names component and property (`Kunden.dfm(17): grdDaten · Columns[1].FieldName = 'Kunde'`), also in frames, nested panels, collections and multi-line values. A double click opens the form in the designer and selects the component, the property is named in the message line; Shift+double-click opens the text. Without the Designer module it stays text.
 
 ## Results, impact and data flow
 
@@ -157,6 +159,16 @@ From `atlas.json` (`tasks`):
 
   - the IDE's folding chords keep working
   - they follow code changes and take over the IDE bookmarks as soon as the column is drawn
+
+### Search matches as a bookmark group
+
+For clean-ups across many places ("check every `FreeAndNil`"):
+
+- After a search across files (scope "Open files", "Project" or "Project group"), **"Atlas Search: matches as bookmark group"** in the command palette sets one bookmark per matching line. Atlas asks for the group name (suggested: the search text), and asks first above 500 places.
+- The "Bookmarks" window shows the group with the header "Name · 3 of 12 done". Clicking the box in the "No." column or pressing Space ticks a place off; done rows are grey.
+- **Ctrl+Alt+N** ("Bookmarks: next open in group", `keys.bookmarks.nextOpen`) jumps to the next open place of the group used last; the group's context menu does the same, removes done places or deletes the group.
+- With `bookmarks.groups.autoDone`, Atlas ticks a place off by itself once the search text is no longer on its line (not for regular expressions).
+- Groups live in the same file as the bookmarks and need named bookmarks (`bookmarks.named`). Without the Bookmarks module the command is missing.
 
 ## Regions
 

@@ -261,6 +261,7 @@ type
     property AutoUses: Boolean read FCompletion.AutoUses write FCompletion.AutoUses;
     property ParameterHints: Boolean read FCompletion.ParameterHints write FCompletion.ParameterHints;
     property FormatPlaceholders: Boolean read FCompletion.FormatPlaceholders write FCompletion.FormatPlaceholders;
+    property FormatSpecifiers: Boolean read FCompletion.FormatSpecifiers write FCompletion.FormatSpecifiers;
     property OpenDelayMs: Integer read FCompletion.OpenDelayMs write FCompletion.OpenDelayMs;
     property PaletteKey: Integer read FEditingKeys.PaletteKey write FEditingKeys.PaletteKey;
     property CheckKey: Integer read FEditingKeys.CheckKey write FEditingKeys.CheckKey;
@@ -283,6 +284,7 @@ type
     property CompletionListMode: string read FCompletion.CompletionListMode write FCompletion.CompletionListMode;
     property CompletionListScope: string read FCompletion.CompletionListScope write FCompletion.CompletionListScope;
     property SuggestionsLearned: Boolean read FCompletion.SuggestionsLearned write FCompletion.SuggestionsLearned;
+    property SuggestionsGuard: Boolean read FCompletion.SuggestionsGuard write FCompletion.SuggestionsGuard;
     property SuggestionsDelayMs: Integer read FCompletion.SuggestionsDelayMs write FCompletion.SuggestionsDelayMs;
     property SuggestionsMinShare: Integer read FCompletion.SuggestionsMinShare write FCompletion.SuggestionsMinShare;
     property SuggestionsMinCount: Integer read FCompletion.SuggestionsMinCount write FCompletion.SuggestionsMinCount;
@@ -322,6 +324,8 @@ type
       write FEditorNavigation.SearchResultsInMessages;
     property SearchResultsByRoutine: Boolean read FEditorNavigation.SearchResultsByRoutine
       write FEditorNavigation.SearchResultsByRoutine;
+    property SearchFormHitsInDesigner: Boolean read FEditorNavigation.SearchFormHitsInDesigner
+      write FEditorNavigation.SearchFormHitsInDesigner;
     property SearchReplace: Boolean read FEditorNavigation.SearchReplace write FEditorNavigation.SearchReplace;
     property SearchRegex: Boolean read FEditorNavigation.SearchRegex write FEditorNavigation.SearchRegex;
     property SearchHistory: Integer read FEditorNavigation.SearchHistory write FEditorNavigation.SearchHistory;
@@ -580,6 +584,8 @@ type
     property DebugEvaluateWindow: Boolean read FDebug.DebugEvaluateWindow write FDebug.DebugEvaluateWindow;
     property DebugEvaluateReplaceCtrlF7: Boolean read FDebug.DebugEvaluateReplaceCtrlF7
       write FDebug.DebugEvaluateReplaceCtrlF7;
+    property DebugEvaluateQualifyWith: Boolean read FDebug.DebugEvaluateQualifyWith
+      write FDebug.DebugEvaluateQualifyWith;
     property DebugEvaluateDataSetTable: Boolean read FDebug.DebugEvaluateDataSetTable
       write FDebug.DebugEvaluateDataSetTable;
     property DebugEvaluateDataSetTablePageSize: Integer read FDebug.DebugEvaluateDataSetTablePageSize
@@ -753,6 +759,10 @@ type
       write FGeneralServer.ExperimentalEnabled;
     property SetupChecklist: Boolean read FGeneral.SetupChecklist write FGeneral.SetupChecklist;
     property SetupChecklistSeen: Boolean read FGeneral.SetupChecklistSeen write FGeneral.SetupChecklistSeen;
+    property ActivityBar: Boolean read FGeneral.ActivityBar write FGeneral.ActivityBar;
+    property ActivityBarMode: string read FGeneral.ActivityBarMode write FGeneral.ActivityBarMode;
+    property ActivityBarItems: string read FGeneral.ActivityBarItems write FGeneral.ActivityBarItems;
+    property ActivityBarBadges: Boolean read FGeneral.ActivityBarBadges write FGeneral.ActivityBarBadges;
     property KeyOverview: Boolean read FNavigationKeys.KeyOverview write FNavigationKeys.KeyOverview;
     property KeyStartupCheck: Boolean read FEditingKeys.KeyStartupCheck write FEditingKeys.KeyStartupCheck;
     property ShortcutTips: Boolean read FGeneral.ShortcutTips write FGeneral.ShortcutTips;
@@ -967,6 +977,8 @@ type
     property DesignerStructure: Boolean read FEditorView.DesignerStructure write FEditorView.DesignerStructure;
     property DesignerStructureHideOnForm: Boolean read FEditorView.DesignerStructureHideOnForm
       write FEditorView.DesignerStructureHideOnForm;
+    property DesignerStructureReparent: Boolean read FEditorView.DesignerStructureReparent
+      write FEditorView.DesignerStructureReparent;
     property DesignerDataBindings: Boolean read FEditorView.DesignerDataBindings
       write FEditorView.DesignerDataBindings;
     property DesignerExtractFrame: Boolean read FEditorView.DesignerExtractFrame
@@ -1167,6 +1179,10 @@ type
     property NextBookmarkKey: Integer read FNavigationKeys.NextBookmarkKey write FNavigationKeys.NextBookmarkKey;
     property PreviousBookmarkKey: Integer read FNavigationKeys.PreviousBookmarkKey
       write FNavigationKeys.PreviousBookmarkKey;
+    property BookmarkGroupsAutoDone: Boolean read FBookmarks.BookmarkGroupsAutoDone
+      write FBookmarks.BookmarkGroupsAutoDone;
+    property BookmarkNextOpenKey: Integer read FNavigationKeys.BookmarkNextOpenKey
+      write FNavigationKeys.BookmarkNextOpenKey;
     property StickyScroll: Boolean read FStickyScroll.StickyScroll write FStickyScroll.StickyScroll;
     property StickyScrollMaxLines: Integer read FStickyScroll.StickyScrollMaxLines
       write FStickyScroll.StickyScrollMaxLines;

@@ -94,6 +94,10 @@
       "caption": "Hotspots",
       "captionEn": "Hotspots"
     },
+    "general.activityBar": {
+      "caption": "Aktivitätsleisten",
+      "captionEn": "Activity bars"
+    },
     "issues.vcs": {
       "caption": "Versionsverwaltung",
       "captionEn": "Version control"
@@ -1273,6 +1277,19 @@
       "x-caption": "Aus der Nutzung lernen",
       "x-captionEn": "Learn from usage",
       "x-issue": "#1890"
+    },
+    "SuggestionsGuard": {
+      "description": "Nach Enter hinter X := TKlasse.Create; erscheint try … finally X.Free; end; als grauer Schattentext (bei Result := …Create; try … except Result.Free; raise; end;). Tab übernimmt, Weitertippen verwirft. Nicht, wenn schon ein try folgt, X freigegeben oder weitergereicht wird, und nicht bei Feldern. Folgt completion.offerTryFinally.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "suggestions.guard",
+      "x-area": "completion",
+      "x-feature": "Completion",
+      "x-page": "Vervollständigung",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "try … finally nach .Create als Schattentext",
+      "x-captionEn": "Protect .Create with try … finally as ghost text",
+      "x-issue": "#3254"
     },
     "GroupInherited": {
       "type": "boolean",
@@ -2531,6 +2548,18 @@
       "x-caption": "Strg+F7 öffnet das Atlas-Fenster",
       "x-captionEn": "Ctrl+F7 opens the Atlas window",
       "x-issue": "#784"
+    },
+    "DebugEvaluateQualifyWith": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "debug.evaluateWindow.qualifyWith",
+      "x-area": "debug",
+      "x-feature": "Debugger",
+      "x-page": "Debuggen",
+      "x-parent": "debug.evaluateWindow",
+      "x-caption": "with-Variable ergänzen",
+      "x-captionEn": "Add the with variable",
+      "x-issue": "#3491"
     },
     "DebugEvaluateDataSetTable": {
       "type": "boolean",
@@ -4146,6 +4175,19 @@
       "x-parent": "completion.parameterHints",
       "x-issue": "#451"
     },
+    "FormatSpecifiers": {
+      "description": "Nach \"%\" im Formatstring von Format und anderen Formatroutinen öffnet sich die Vervollständigung mit Platzhaltern passend zum Typ des zugehörigen Arguments (%d und %x bei Ganzzahlen, %.2f und %n bei Gleitkomma, %s bei Text), mit einer Beispielausgabe nach den Formateinstellungen des Systems. Steht das Argument noch nicht da, kommen alle Platzhalter, häufige im Dokument zuerst. Eigene Formatroutinen wie bei completion.formatPlaceholders.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "completion.formatSpecifiers",
+      "x-area": "completion",
+      "x-feature": "Completion",
+      "x-page": "Vervollständigung",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Platzhalter nach % im Formatstring vorschlagen",
+      "x-captionEn": "Suggest placeholders after % in format strings",
+      "x-issue": "#2579"
+    },
     "OpenDelayMs": {
       "type": "integer",
       "default": 150,
@@ -4443,6 +4485,30 @@
       "x-node": "",
       "x-issue": "#1104"
     },
+    "BookmarkGroupsAutoDone": {
+      "description": "Lesezeichengruppen aus Suchtreffern: eine Stelle abhaken, sobald der gesuchte Text dort nicht mehr steht (geprüft nach jeder Tipp-Pause in der Datei).",
+      "type": "boolean",
+      "default": false,
+      "x-key": "bookmarks.groups.autoDone",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "bookmarks.named",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2557"
+    },
+    "BookmarkNextOpenKey": {
+      "description": "Tastenkürzel „Nächstes offenes Lesezeichen der Gruppe“ (springt reihum zur nächsten nicht abgehakten Stelle der zuletzt benutzten Gruppe; 0 = keins).",
+      "type": "integer",
+      "default": 49230,
+      "x-key": "keys.bookmarks.nextOpen",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-parent": "bookmarks.named",
+      "x-node": "",
+      "x-control": "Tastenkürzel",
+      "x-issue": "#2557"
+    },
     "HideElementKey": {
       "type": "integer",
       "default": 16574,
@@ -4524,6 +4590,16 @@
       "x-control": "Kontrollkästchen",
       "description": "Treffer der Atlas-Suche im Fenster Meldungen nach Routine gruppieren: eine Kopfzeile je Routine mit Anzahl, darunter ihre Treffer; Treffer außerhalb einer Routine unter „Unit-Ebene“; aus = flache Liste wie bisher",
       "x-issue": "#2286"
+    },
+    "SearchFormHitsInDesigner": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.formHitsInDesigner",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "description": "Treffer der Atlas-Suche in Formulardateien (.dfm, .fmx) nennen Komponente und Eigenschaft; Doppelklick zeigt die Komponente im Designer, Umschalt+Doppelklick öffnet den Text; aus = Zeile als Text wie bisher",
+      "x-issue": "#2291"
     },
     "SearchReplace": {
       "type": "boolean",
@@ -6251,6 +6327,61 @@
       "x-page": "Allgemein",
       "x-state": true
     },
+    "ActivityBar": {
+      "description": "Zwei schmale, senkrechte Leisten ganz außen am IDE-Hauptfenster (links und rechts, wie die Aktivitätsleiste in VS Code) mit je einem Symbol für die IDE- und Atlas-Fenster: Klick zeigt das Fenster, ein zweiter Klick auf das aktive Symbol blendet es aus; Rechtsklick verschiebt einen Eintrag in die andere Leiste, nach oben oder unten oder blendet ihn aus. Unten links stehen der Atlas-Server (Statuspunkt) und das Zahnrad mit Atlas- und IDE-Optionen. Ohne angedockten Editor (schwebendes Layout) bleiben die Leisten aus. Auch über Ansicht › Atlas und den Befehl „Atlas: Toggle Activity Bars“.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "ui.activityBar.enabled",
+      "x-area": "general",
+      "x-feature": "ActivityBar",
+      "x-page": "Allgemein",
+      "x-node": "general.activityBar",
+      "x-quickToggle": true,
+      "x-caption": "Aktivitätsleisten",
+      "x-captionEn": "Activity bars",
+      "x-issue": "#3055"
+    },
+    "ActivityBarMode": {
+      "type": "string",
+      "enum": [
+        "toggle",
+        "switch"
+      ],
+      "default": "toggle",
+      "description": "Klick auf ein Symbol der Aktivitätsleiste: toggle blendet nur dieses Fenster ein und aus, dort wo es angedockt ist; switch blendet beim Zeigen die anderen gezeigten Fenster derselben Leiste aus (ein Fenster je Leiste wie in VS Code).",
+      "x-key": "ui.activityBar.mode",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "ui.activityBar.enabled",
+      "x-control": "Auswahlliste",
+      "x-caption": "Klick auf ein Symbol",
+      "x-captionEn": "Clicking an icon",
+      "x-issue": "#3055"
+    },
+    "ActivityBarItems": {
+      "type": "string",
+      "default": "",
+      "description": "Lage der Einträge der Aktivitätsleisten in Reihenfolge, durch Komma getrennt, je Eintrag Kennung:Seite oder Kennung:Seite:hidden (Seite left oder right), z. B. ide.projects:left,atlas.problems:right:hidden. Fehlende Einträge stehen nach der Vorgabe ihres Moduls hinten; leer = Vorgabe. Schreibt das Kontextmenü der Leisten (In linke/rechte Leiste, Nach oben/unten, Ausblenden).",
+      "x-key": "ui.activityBar.items",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "ui.activityBar.enabled",
+      "x-control": "Kontextmenü der Leisten",
+      "x-issue": "#3055"
+    },
+    "ActivityBarBadges": {
+      "type": "boolean",
+      "default": true,
+      "description": "Zähler an den Symbolen der Aktivitätsleisten (Treffer, Befunde, geänderte Dateien …), bis 99, darüber 99+.",
+      "x-key": "ui.activityBar.badges",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "ui.activityBar.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Zähler an den Symbolen",
+      "x-captionEn": "Counters on the icons",
+      "x-issue": "#3055"
+    },
     "KeyOverview": {
       "type": "boolean",
       "default": true,
@@ -7669,6 +7800,16 @@
       "x-parent": "designer.structure",
       "x-node": "editor.designerBar",
       "x-issue": "#609"
+    },
+    "DesignerStructureReparent": {
+      "description": "Steuerelemente in einen anderen vorhandenen Container verschieben: im Fenster „Atlas-Struktur“ per Ziehen einer Zeile auf ein Panel, eine GroupBox, eine Registerseite oder eine ScrollBox, und über „In Container verschieben …“ im Menü „Anordnen“. Atlas setzt Parent im Designer; Name, Ereignisse und Verweise bleiben. Die Lage bleibt bildschirmgleich, wenn das Ziel sie enthält, sonst links oben im Ziel; die Tab-Reihenfolge reiht sich nach Lesereihenfolge ein. Anker, die nicht mehr passen, und ein zweites alClient meldet Atlas. Ist markiert, was gezogen wird, wandert die ganze Auswahl.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "designer.structureReparent",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-node": "editor.designerBar",
+      "x-issue": "#2565"
     },
     "DesignerDataBindings": {
       "description": "Knopf „Datenbindung“ in der Designer-Leiste: schaltet eine einzeilige Leiste am unteren Rand des Designers ein und aus, ähnlich der Brotkrumenleiste des Editors. Sie zeigt für die gewählte Komponente ihr Datenkonstrukt, etwa SQLConnection1 › qryKunden › dspKunden › cdsKunden › dsKunden › edtOrt (über Connection, SQLConnection, DataSet, ProviderName, MasterSource, DataSource und ListSource, auch in geöffneten Datenmodulen), je Glied mit Symbol der Palette und Feld. Hat eine Stufe weitere Glieder, klappt „n ▾“ die Liste nach oben auf; Klick wählt die Komponente, auch im Datenmodul. Ein Feld, das in der Datenmenge fehlt, und ein DataField ohne DataSource sind rot.",

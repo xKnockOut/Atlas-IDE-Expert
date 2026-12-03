@@ -12,7 +12,8 @@
 //   als Akkord, nächstes/voriges),
 // - die Schichten der Rinne (IAtlasGutterLayer) und die eigenen Lesezeichen
 //   der Übersichtsleiste (IAtlasOverviewBookmarks),
-// - Hörer für Einstellungen und Thema.
+// - Hörer für Einstellungen und Thema,
+// - Lesezeichengruppen aus Suchtreffern für andere Module (IAtlasBookmarkGroups, #2557).
 // Die Dienste von Base (Atlas.IDE.Bookmarks.Shell.BaseServices) reicht sie
 // den Features als TAtlasMarksBase, die Fenster und Dialoge als
 // IAtlasMarksIde, die Liste im Ergebnisfenster als IAtlasResultsItems.
@@ -47,6 +48,9 @@ uses
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord,
   Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces,
+  Atlas.IDE.Base.Foundation.BookmarkGroups,
+  Atlas.IDE.Bookmarks.Marks.Adapters.BookmarkGroups,
+  Atlas.IDE.Bookmarks.Marks.GroupService,
   Atlas.IDE.Bookmarks.Shell.GutterLayers,
   Atlas.IDE.Bookmarks.Shell.Commands,
   Atlas.IDE.Bookmarks.Shell.BaseServices,
@@ -111,6 +115,7 @@ end;
 procedure StopBookmarks;
 begin
   GBookmarksStarted := False;
+  TAtlasIdeBookmarkGroups.Release;
   TAtlasIdeBookmarks.Release;
   ClearQuickStatus;
 end;
@@ -212,6 +217,8 @@ begin
   GScope.Provide(IAtlasOverviewBookmarks, mRef);
   // Reiter „Gemerkt“ der Willkommensseite (#755) über den Vertrag (#1456).
   GScope.Provide(IAtlasSavedPlacesSource, TAtlasIdeSavedPlaces.Create as IAtlasSavedPlacesSource);
+  // Treffer der Atlas-Suche als Lesezeichengruppe (#2557) über den Vertrag.
+  GScope.Provide(IAtlasBookmarkGroups, TAtlasBookmarkGroupsAdapter.Create as IAtlasBookmarkGroups);
   // Schichten der Rinne (#545, #622): vor den Rekursionssymbolen von Base.
   GScope.Provide(IAtlasGutterLayer, TAtlasNotesGutterLayer.Create as IAtlasGutterLayer);
   GScope.Provide(IAtlasGutterLayer, TAtlasBookmarksGutterLayer.Create as IAtlasGutterLayer);
