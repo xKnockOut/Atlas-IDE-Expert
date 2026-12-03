@@ -2707,6 +2707,8 @@ uses
   Atlas.IDE.Editor.Typing.LearnedSuggestions in '..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.LearnedSuggestions.pas',
   Atlas.IDE.Editor.Typing.LearnedUsage in '..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.LearnedUsage.pas',
   Atlas.IDE.Editor.Typing.LearnedSuggestions.Tests in 'IDE.Expert\Atlas.IDE.Editor.Typing.LearnedSuggestions.Tests.pas',
+  Atlas.IDE.Editor.Typing.GuardGhost in '..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.GuardGhost.pas',
+  Atlas.IDE.Editor.Typing.GuardGhost.Tests in 'IDE.Expert\Atlas.IDE.Editor.Typing.GuardGhost.Tests.pas',
   Atlas.IDE.Editor.Typing.StatementCompletion in '..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.StatementCompletion.pas',
   Atlas.IDE.Editor.Typing.StatementCompletion.Tests in 'IDE.Expert\Atlas.IDE.Editor.Typing.StatementCompletion.Tests.pas',
   Atlas.Plugin.Editor.Overview in '..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Overview.pas',

@@ -90,6 +90,8 @@ type
     Preview: Boolean;
     /// <summary>Gelernte Vorschläge als Schattentext nach einem Auslöser (#1890, suggestions.learned).</summary>
     SuggestionsLearned: Boolean;
+    /// <summary>Absicherung nach .Create als Schattentext nach Enter (suggestions.guard, #3254).</summary>
+    SuggestionsGuard: Boolean;
     /// <summary>Tipp-Pause bis zum Vorschlag in ms (suggestions.delayMs).</summary>
     SuggestionsDelayMs: Integer;
     /// <summary>Mindestanteil der Folge an allen Folgen des Auslösers in % (suggestions.minShare).</summary>
@@ -139,6 +141,7 @@ begin
   Result.CompletionListScope := cCompletionListScopeNames[0];
   Result.Preview := False;
   Result.SuggestionsLearned := True;
+  Result.SuggestionsGuard := True;
   Result.SuggestionsDelayMs := cDefaultSuggestionDelay;
   Result.SuggestionsMinShare := cDefaultSuggestionShare;
   Result.SuggestionsMinCount := cDefaultSuggestionCount;
@@ -186,6 +189,7 @@ begin
   AIo.Text('CompletionListScope', CompletionListScope);
   AIo.Flag('Preview', Preview);
   AIo.Flag('SuggestionsLearned', SuggestionsLearned);
+  AIo.Flag('SuggestionsGuard', SuggestionsGuard);
   AIo.Number('SuggestionsDelayMs', SuggestionsDelayMs);
   AIo.Number('SuggestionsMinShare', SuggestionsMinShare);
   AIo.Number('SuggestionsMinCount', SuggestionsMinCount);
