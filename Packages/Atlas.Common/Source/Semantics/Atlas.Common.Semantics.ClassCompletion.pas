@@ -5,7 +5,9 @@
 // Code-Aktion leere Rümpfe im implementation-Abschnitt.
 //
 // Steht der Cursor auf einer solchen Methode, gilt die Aktion nur ihr; sonst
-// allen fehlenden Methoden des Typs unter dem Cursor. Abstrakte Methoden,
+// allen fehlenden Methoden des Typs unter dem Cursor. Ein Bereich über mehrere
+// Zeilen (Auswahl im Editor, Mehrfachauswahl der Gliederung, #2577) wählt die
+// fehlenden Methoden, deren Deklaration in ihn hineinreicht. Abstrakte Methoden,
 // Methoden von Interfaces und generische Typen werden übergangen. Die Rümpfe
 // kommen hinter die letzte vorhandene Methode des Typs, sonst vor
 // initialization, finalization bzw. das abschließende "end.".
@@ -83,6 +85,10 @@ type
     class function MissingBodies(ATree: TSyntaxTree; const AText: string; const APosition: TTextPosition;
       const ASettings: TClassCompletionSettings; const AStyle: TFormatStyle; out AAction: TCodeAction): Boolean;
       overload; static;
+    /// <summary>Wie oben für den Bereich ARange: Reicht er über mehrere Zeilen, gilt die Aktion den fehlenden
+    /// Methoden, deren Deklaration ihn berührt (#2577); ohne solche wie an ARange.StartPos.</summary>
+    class function MissingBodiesIn(ATree: TSyntaxTree; const AText: string; const ARange: TTextRange;
+      const AOptions: TClassBodyOptions; out AAction: TCodeAction): Boolean; static;
     /// <summary>Zerlegt den Kopf der Methode ASymbol; False, wenn er sich nicht lesen lässt.</summary>
     class function Shape(ATree: TSyntaxTree; const AText: string; const ASymbol: TIndexSymbol;
       out AShape: TSignatureShape): Boolean; static;
@@ -147,6 +153,9 @@ type
     function Shape(const ASymbol: TIndexSymbol; out AShape: TSignatureShape): Boolean;
     /// <summary>Wie TClassCompletion.MissingBodies.</summary>
     function MissingBodies(const APosition: TTextPosition; const AOptions: TClassBodyOptions;
+      out AAction: TCodeAction): Boolean;
+    /// <summary>Wie TClassCompletion.MissingBodiesIn.</summary>
+    function MissingBodiesIn(const ARange: TTextRange; const AOptions: TClassBodyOptions;
       out AAction: TCodeAction): Boolean;
     /// <summary>Wie TClassCompletion.AddDeclaration.</summary>
     function AddDeclaration(const AMethod: TUnmatchedMethod; out AEdit: TTextEdit): Boolean;
@@ -828,6 +837,19 @@ begin
   end;
 end;
 
+class function TClassCompletion.MissingBodiesIn(ATree: TSyntaxTree; const AText: string; const ARange: TTextRange;
+  const AOptions: TClassBodyOptions; out AAction: TCodeAction): Boolean;
+var
+  mScan: TClassCompletionScan;
+begin
+  mScan := TClassCompletionScan.Create(ATree, AText);
+  try
+    Result := mScan.MissingBodiesIn(ARange, AOptions, AAction);
+  finally
+    mScan.Free;
+  end;
+end;
+
 /// <summary>Zerlegt den Kopf der Methode ASymbol; ALines sind die Zeilen von AText.</summary>
 function ShapeOf(ATree: TSyntaxTree; const AText: string; const ALines: TArray<string>; const ASymbol: TIndexSymbol;
   out AShape: TSignatureShape): Boolean;
@@ -1341,6 +1363,35 @@ begin
   end;
 end;
 
+/// <summary>Liegt eine Zeile der Deklaration ADeclaration zwischen AFirst und ALast?</summary>
+function DeclarationTouches(const ADeclaration: TIndexSymbol; AFirst, ALast: Integer): Boolean;
+begin
+  Result := (ADeclaration.Range.StartPos.Line <= ALast) and (ADeclaration.Range.EndPos.Line >= AFirst);
+end;
+
+/// <summary>Fehlende Methoden, deren Deklaration die Zeilen AFirst bis ALast berührt, in der Reihenfolge von
+/// ABodies.Sorted (#2577).</summary>
+function MissingTouching(ABodies: TTypeBodies; AFirst, ALast: Integer): TArray<TIndexSymbol>;
+var
+  mSymbol: TIndexSymbol;
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mSymbol in ABodies.Sorted do
+  begin
+    for mIndex := 0 to High(ABodies.Plan.Declarations) do
+    begin
+      if ABodies.Missing[mIndex] and (ABodies.Plan.Declarations[mIndex].Range.StartPos.Line =
+        mSymbol.Range.StartPos.Line) and (ABodies.Plan.Declarations[mIndex].Range.StartPos.Character =
+        mSymbol.Range.StartPos.Character) and DeclarationTouches(mSymbol, AFirst, ALast) then
+      begin
+        Result := Result + [mSymbol];
+        Break;
+      end;
+    end;
+  end;
+end;
+
 /// <summary>Fehlende Methoden für den Cursor in ALine: steht er auf einer, nur sie, sonst alle (sortiert).</summary>
 function PlanAt(ABodies: TTypeBodies; ALine: Integer): TBodyPlan;
 var
@@ -1743,6 +1794,30 @@ end;
 
 function TClassCompletionScan.MissingBodies(const APosition: TTextPosition; const AOptions: TClassBodyOptions;
   out AAction: TCodeAction): Boolean;
+begin
+  Result := MissingBodiesIn(TTextRange.Create(APosition, APosition), AOptions, AAction);
+end;
+
+/// <summary>Plan für ARange: über mehrere Zeilen die berührten fehlenden Methoden, sonst wie PlanAt.</summary>
+function PlanIn(ABodies: TTypeBodies; const ARange: TTextRange): TBodyPlan;
+var
+  mTouching: TArray<TIndexSymbol>;
+begin
+  Result := PlanAt(ABodies, ARange.StartPos.Line);
+  if ARange.EndPos.Line <= ARange.StartPos.Line then
+  begin
+    Exit;
+  end;
+  mTouching := MissingTouching(ABodies, ARange.StartPos.Line, ARange.EndPos.Line);
+  if mTouching <> nil then
+  begin
+    Result.Missing := mTouching;
+    Result.OnMethod := Length(mTouching) = 1;
+  end;
+end;
+
+function TClassCompletionScan.MissingBodiesIn(const ARange: TTextRange; const AOptions: TClassBodyOptions;
+  out AAction: TCodeAction): Boolean;
 var
   mType: TIndexSymbol;
   mBodies: TTypeBodies;
@@ -1754,7 +1829,7 @@ begin
   AAction := Default(TCodeAction);
   mLines := FMatching.Lines;
   // Innerster Typ unter dem Cursor; generische Typen brauchen die Typparameter im Kopf, die kennt der Index nicht.
-  Result := InnermostType(APosition.Line, mType);
+  Result := InnermostType(ARange.StartPos.Line, mType);
   if Result then
   begin
     mRest := Copy(mLines[mType.SelectionRange.EndPos.Line], mType.SelectionRange.EndPos.Character + 1, MaxInt);
@@ -1765,7 +1840,7 @@ begin
     Exit;
   end;
   mBodies := TTypeBodies(TypeBodies(mType));
-  mPlan := PlanAt(mBodies, APosition.Line);
+  mPlan := PlanIn(mBodies, ARange);
   FindImplementation;
   mText := BodiesText(mLines, mPlan, mBodies.Shape, AOptions, FLineBreak);
   if mPlan.LastLine < 0 then

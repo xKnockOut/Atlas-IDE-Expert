@@ -89,6 +89,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Schnell öffnen** (Strg+P), Unitsuche (Strg+F12) und Suchleiste mit Ersetzen über Dateien hinweg (eingegrenzt durch Dateimasken wie `*.pas, !Tests\*`); die Treffer in den Meldungen stehen nach Routine gruppiert (`search.resultsByRoutine`) und lassen sich als eigener Reiter festhalten und später neu suchen (`search.keptResults`)
 - **Ergebnisfenster** für Referenzen, Aufrufer und Implementierungen, dazu Auswirkungen und Datenfluss
 - **Lesezeichen, Notizen, Minimap und mitlaufender Kopf**; Treffer einer Suche über Dateien als abhakbare **Lesezeichengruppe** („3 von 12 erledigt“), Strg+Alt+N springt zur nächsten offenen Stelle (`bookmarks.groups.autoDone`)
+- **Gliederung** als Fenster mit Filter: fehlende Methodenrümpfe direkt aus der Gliederung anlegen, einzeln oder alle eines Typs
 - **Regionen:** alle `{$REGION}`-Blöcke beim Öffnen einer Datei oder auf Befehl zu- bzw. aufklappen
 - **Große Blöcke einklappen:** `if`/`else`-Zweige, Schleifen, `try`-, `repeat`- und `case`-Blöcke ab 15 Zeilen (`editor.blockFolds.minLines`) über vorübergehende Regionsmarken in denselben Zeilen einklappen; vor dem Speichern entfernt
 
