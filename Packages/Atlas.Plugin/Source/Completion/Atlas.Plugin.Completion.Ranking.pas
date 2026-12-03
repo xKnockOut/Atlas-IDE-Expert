@@ -781,6 +781,18 @@ begin
   end;
 end;
 
+/// <summary>Bleibt AItem beim Sammeln außen vor? Umwandlungen (#490) setzt WithConversions vor ihr Original; nicht
+/// sichtbare Mitglieder (#2108) erst auf Wunsch; Einträge „Enthält …“ (#3233) nur mit ExpectedTypeGroups.</summary>
+function Skipped(const AItem: TAtlasCompletionItem; const AOptions: TAtlasRankOptions): Boolean;
+begin
+  Result := not TAtlasRanking.Matches(AItem, AOptions.Chip) or (AItem.Conversion <> '');
+  if not Result then
+  begin
+    Result := ((AItem.Inaccessible <> '') and not AOptions.ShowInaccessible) or
+      ((AItem.ContainsVia <> '') and not AOptions.ExpectedTypeGroups);
+  end;
+end;
+
 procedure TRanker.Collect(const APattern: string; AFound: TList<Integer>);
 const
   cMaxBoost = 99;
@@ -790,12 +802,7 @@ begin
   for mIndex := 0 to High(FItems) do
   begin
     FScores[mIndex] := TAtlasCompletionMatcher.cNoMatch;
-    // Umwandlungen (#490) setzt WithConversions vor ihr Original; nicht sichtbare Mitglieder (#2108) erst auf
-    // Wunsch.
-    // Einträge „Enthält …“ (#3233) nur mit ExpectedTypeGroups.
-    if not TAtlasRanking.Matches(FItems[mIndex], FOptions.Chip) or (FItems[mIndex].Conversion <> '') or
-      ((FItems[mIndex].Inaccessible <> '') and not FOptions.ShowInaccessible) or
-      ((FItems[mIndex].ContainsVia <> '') and not FOptions.ExpectedTypeGroups) then
+    if Skipped(FItems[mIndex], FOptions) then
     begin
       Continue;
     end;
