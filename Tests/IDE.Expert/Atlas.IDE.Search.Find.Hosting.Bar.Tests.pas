@@ -712,9 +712,6 @@ begin
   end;
 end;
 
-initialization
-  TDUnitX.RegisterTestFixture(TAtlasSearchBarTests);
-
 procedure TAtlasSearchBarTests.PreserveCaseSwitch;
 var
   mHost: TForm;
@@ -886,5 +883,8 @@ begin
     mHost.Free;
   end;
 end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasSearchBarTests);
 
 end.
