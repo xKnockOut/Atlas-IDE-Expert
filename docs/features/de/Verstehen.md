@@ -201,6 +201,7 @@ Einstellungen: `unitSearch.replaceUseUnitDialog`, `unitSearch.replaceFormsDialog
 - Nur solche Zyklen nennen den Compilercode (F2092 bei einer Unit, die sich selbst nennt), Zyklen über implementation-uses nicht, weil Delphi sie übersetzt (#1383).
 - Im Hover ist jede Unit ein Verweis auf ihren uses-Eintrag, dazu „Graph zeigen“ (Unit-Beziehungen).
 - Korrektur „In implementation-uses verschieben“ (sortiert wie `sortUses`), wenn das interface nichts aus der Unit braucht, sonst Sprünge zu den Bezeichnern, die sie brauchen.
+- Würde das Verschieben ändern, aus welcher Unit ein gleichnamiger Bezeichner im implementation-Teil kommt (Delphi sucht die letzte Unit zuerst), bietet Atlas die Korrektur nicht an; der Befehl „Verschieben“ der Unit-Beziehungen lehnt mit „Nach dem Verschieben käme … aus … statt aus …“ ab (#3447).
 - Eine Unit, die sich selbst nennt, ist ein Fehler mit „Eintrag entfernen“.
 - implementation-Zyklen nur mit `usesCycleImplementation` als Hinweis.
 - Dieselbe Meldung in Problemliste, MCP und CLI.

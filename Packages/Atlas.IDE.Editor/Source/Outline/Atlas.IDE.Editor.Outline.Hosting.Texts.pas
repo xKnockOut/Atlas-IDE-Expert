@@ -15,7 +15,8 @@ type
     OutlineGoToDeclaration, OutlineGoToImplementation, OutlineFollowCursor, OutlineVisPrivate, OutlineVisProtected,
     OutlineVisPublic, OutlineVisPublished, OutlineKindTypes, OutlineKindFields, OutlineKindMethods,
     OutlineKindProperties, OutlineKindConstants, OutlineKindVariables, OutlineKindRoutines, OutlineKindEnumMembers,
-    OutlineNoServer);
+    OutlineNoServer, OutlineCreateBody, OutlineCreateAllBodies, OutlineCreateAllMissing, OutlineBodiesNone,
+    OutlineBodiesFailed);
 
   TAtlasOutlineWindowStrings = class
   public
@@ -57,7 +58,12 @@ const
      'Variablen',
      'Routinen',
      'Aufzählungswerte',
-     'Keine Gliederung: Der Atlas-Server läuft nicht.'),
+     'Keine Gliederung: Der Atlas-Server läuft nicht.',
+     'Rumpf anlegen',
+     'Alle fehlenden Rümpfe anlegen (%d)',
+     'Alle fehlenden anlegen (%d)',
+     'Gliederung: Der Server bietet hier keine fehlenden Rümpfe an.',
+     'Gliederung: Rümpfe nicht angelegt: %s'),
     ('Outline',
      'Search outline',
      'Visibility',
@@ -83,7 +89,12 @@ const
      'Variables',
      'Routines',
      'Enum values',
-     'No outline: the Atlas server is not running.'));
+     'No outline: the Atlas server is not running.',
+     'Create body',
+     'Create all missing bodies (%d)',
+     'Create all missing (%d)',
+     'Outline: the server offers no missing bodies here.',
+     'Outline: bodies not created: %s'));
 
 { TAtlasOutlineWindowStrings }
 

@@ -15,6 +15,8 @@ procedure UninstallHost;
 procedure InstallHostIde;
 /// <summary>Zugang zur IDE zurücknehmen; zuletzt beim Entladen.</summary>
 procedure UninstallHostIde;
+/// <summary>Optionsseite „Atlas“ der IDE öffnen (#227), wie Menü Atlas › Einstellungen.</summary>
+procedure OpenAtlasOptions;
 
 implementation
 
@@ -39,8 +41,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Palette,
   Atlas.IDE.Base.Shell.Composition.Drawing;
 
-/// <summary>„Einstellungen“ der Zustandskachel (#754): Optionsseite „Atlas“ (#227) wie Menü Atlas › Einstellungen.
-/// </summary>
+/// <summary>Auch „Einstellungen“ der Zustandskachel (#754) und Zahnrad der Aktivitätsleisten (#3055).</summary>
 procedure OpenAtlasOptions;
 var
   mOptions: IOTAEnvironmentOptions140;

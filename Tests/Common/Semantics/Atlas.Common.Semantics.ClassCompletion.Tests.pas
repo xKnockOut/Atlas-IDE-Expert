@@ -46,6 +46,8 @@ type
     procedure PrefillsBodies;
     [Test]
     procedure EmptyBodiesWhenStubsOff;
+    [Test]
+    procedure RangeChoosesTouchedDeclarations;
   end;
 
 implementation
@@ -99,6 +101,19 @@ begin
   end;
 end;
 
+function RangeAction(const AText: string; AFirst, ALast: Integer; out AAction: TCodeAction): Boolean;
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TPascalParser.Parse(AText);
+  try
+    Result := TClassCompletion.MissingBodiesIn(mTree, AText, TTextRange.Create(TTextPosition.Create(AFirst, 4),
+      TTextPosition.Create(ALast, 4)), TClassBodyOptions.Default, AAction);
+  finally
+    mTree.Free;
+  end;
+end;
+
 function TClassCompletionTests.Apply(const AText: string; const AAction: TCodeAction): string;
 begin
   // Genau eine Änderung; mit angeglichenen Leerzeilen (#1839) kann sie mehrere Zeilen ersetzen.
@@ -118,6 +133,42 @@ begin
     '    function Wert: string; virtual;'#10'  end;'#10'implementation'#10#10'{ TFoo }'#10#10 +
     'procedure TFoo.Lauf(A: Integer);'#10'begin'#10#10'end;'#10#10'end.',
     Apply(cLeer, mAction));
+end;
+
+procedure TClassCompletionTests.RangeChoosesTouchedDeclarations;
+const
+  cText =
+    'unit U;'#10 +                          // 0
+    'interface'#10 +                        // 1
+    'type'#10 +                             // 2
+    '  TFoo = class'#10 +                   // 3
+    '    procedure Eins;'#10 +              // 4
+    '    procedure Zwei;'#10 +              // 5
+    '    procedure Drei;'#10 +              // 6
+    '    procedure Vier; abstract;'#10 +    // 7
+    '  end;'#10 +                           // 8
+    'implementation'#10 +                   // 9
+    'procedure TFoo.Zwei;'#10 +             // 10
+    'begin'#10 +                            // 11
+    'end;'#10 +                             // 12
+    'end.';                                 // 13
+var
+  mAction: TCodeAction;
+  mText: string;
+begin
+  // Mehrfachauswahl der Gliederung (#2577): nur die berührten fehlenden Rümpfe, Zwei hat einen, Vier ist abstrakt.
+  Assert.IsTrue(RangeAction(cText, 5, 7, mAction));
+  Assert.AreEqual('Methodenrumpf für TFoo.Drei erzeugen', mAction.Title);
+  mText := Apply(cText, mAction);
+  Assert.Contains(mText, 'procedure TFoo.Drei;');
+  Assert.DoesNotContain(mText, 'procedure TFoo.Eins;');
+  Assert.DoesNotContain(mText, 'procedure TFoo.Vier;');
+  // Beide fehlenden im Bereich.
+  Assert.IsTrue(RangeAction(cText, 4, 6, mAction));
+  Assert.AreEqual('2 fehlende Methodenrümpfe für TFoo erzeugen', mAction.Title);
+  // Ohne fehlende im Bereich: wie an der ersten Zeile (Typzeile bis Kopf: alle).
+  Assert.IsTrue(RangeAction(cText, 3, 3, mAction));
+  Assert.AreEqual('2 fehlende Methodenrümpfe für TFoo erzeugen', mAction.Title);
 end;
 
 procedure TClassCompletionTests.AddsAllMissingBodiesOfType;

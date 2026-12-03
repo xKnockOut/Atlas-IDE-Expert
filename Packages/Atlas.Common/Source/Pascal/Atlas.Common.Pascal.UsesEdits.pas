@@ -39,12 +39,17 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract;
 
 type
   TPascalUsesEdits = class
   public
+    /// <summary>Bezeichner ohne Punkt davor (klein geschrieben) in den Token AFirst bis ALast, außerhalb der
+    /// uses-Listen (#3445, #3447). Der Aufrufer gibt das Ergebnis frei.</summary>
+    class function NamesWithoutDot(const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer):
+      TDictionary<string, Boolean>; static;
     /// <summary>Schreibt die schlichten Listen nach AOptions um; False ohne Änderung.</summary>
     class function Rewrite(const ATokens: TArray<TPascalToken>; const AText: string; const AOptions: TUsesRewrite;
       const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean; static;
@@ -73,7 +78,7 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Pascal.UsesGroups,
-  System.Generics.Collections,
+  System.Math,
   System.StrUtils;
 
 type
@@ -191,7 +196,8 @@ end;
 
 /// <summary>Namen (klein), die die Datei außerhalb der uses-Listen ohne Punkt davor nennt (#3445): Nur sie sucht
 /// Delphi in den uses-Einträgen.</summary>
-function NamesWithoutDot(const ATokens: TArray<TPascalToken>): TDictionary<string, Boolean>;
+class function TPascalUsesEdits.NamesWithoutDot(const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer):
+  TDictionary<string, Boolean>;
 var
   mClauses: TArray<TUsesClauseInfo>;
   mIndex, mClause: Integer;
@@ -200,9 +206,14 @@ begin
   Result := TDictionary<string, Boolean>.Create;
   mClauses := TPascalUses.Clauses(ATokens);
   mClause := 0;
+  // Listen vor AFirst überspringen.
+  while (mClause <= High(mClauses)) and (mClauses[mClause].UsesIndex < AFirst) do
+  begin
+    Inc(mClause);
+  end;
   mAfterDot := False;
-  mIndex := 0;
-  while mIndex <= High(ATokens) do
+  mIndex := Max(AFirst, 0);
+  while mIndex <= Min(ALast, High(ATokens)) do
   begin
     if (mClause <= High(mClauses)) and (mIndex = mClauses[mClause].UsesIndex) then
     begin
@@ -1081,7 +1092,7 @@ begin
   mRewriter.LineBreak := ALineBreak;
   if AOptions.Sort and Assigned(AOptions.DeclaredOf) then
   begin
-    mRewriter.Used := NamesWithoutDot(ATokens);
+    mRewriter.Used := NamesWithoutDot(ATokens, 0, High(ATokens));
     mRewriter.Declared := TDictionary<string, TArray<string>>.Create;
   end;
   try

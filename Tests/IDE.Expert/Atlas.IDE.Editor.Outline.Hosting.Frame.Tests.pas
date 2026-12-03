@@ -40,6 +40,8 @@ type
     procedure ShowsConditionUnlessSwitchedOff;
     [Test]
     procedure ListKeepsRowsOnErase;
+    [Test]
+    procedure OffersMissingBodies;
   end;
 
 implementation
@@ -54,6 +56,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
+  Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Core.Outline.TestSupport;
 
@@ -245,6 +248,46 @@ begin
   FFrame.ListMenu.OnPopup(FFrame.ListMenu);
   Assert.IsFalse(MenuItem(FFrame.ListMenu,
     TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineGoToImplementation)).Enabled);
+end;
+
+procedure TAtlasOutlineFrameTests.OffersMissingBodies;
+var
+  mRequest: TAtlasOutlineBodyRequest;
+  mBody, mAll: TMenuItem;
+begin
+  mRequest := Default(TAtlasOutlineBodyRequest);
+  FFrame.OnCreateBodies :=
+    procedure(ARequest: TAtlasOutlineBodyRequest)
+    begin
+      mRequest := ARequest;
+    end;
+  mBody := MenuItem(FFrame.ListMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineCreateBody));
+  // Ohne CanCreateBodies: keine Einträge, kein Knopf.
+  FFrame.SelectRow(RowOf(FFrame, 'Missing'));
+  FFrame.ListMenu.OnPopup(FFrame.ListMenu);
+  Assert.IsFalse(mBody.Visible);
+  FFrame.CursorAt(8, 6);
+  Assert.IsFalse(FFrame.BodiesButton.Visible);
+  FFrame.CanCreateBodies := True;
+  FFrame.ListMenu.OnPopup(FFrame.ListMenu);
+  Assert.IsTrue(mBody.Visible, 'Missing hat keinen Rumpf');
+  mBody.Click;
+  Assert.AreEqual('Missing', FFrame.Nodes[mRequest.Nodes[0]].Name);
+  Assert.AreEqual(8, mRequest.StartLine);
+  // Nur ein Rumpf fehlt: kein zweiter Eintrag für alle.
+  mAll := FFrame.ListMenu.Items[3];
+  Assert.IsFalse(mAll.Visible);
+  // Mit Rumpf: nichts anzulegen.
+  FFrame.SelectRow(RowOf(FFrame, 'Make'));
+  FFrame.ListMenu.OnPopup(FFrame.ListMenu);
+  Assert.IsFalse(mBody.Visible);
+  // Knopf unter der Liste für den Typ am Cursor.
+  FFrame.CursorAt(10, 6);
+  Assert.IsTrue(FFrame.BodiesButton.Visible);
+  Assert.AreEqual(TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineCreateAllMissing, [1]),
+    FFrame.BodiesButton.Caption);
+  FFrame.CursorAt(0, 0);
+  Assert.IsFalse(FFrame.BodiesButton.Visible);
 end;
 
 procedure TAtlasOutlineFrameTests.SortButtonAndMessage;

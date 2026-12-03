@@ -70,6 +70,7 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
 ### Weitere Ansichten
 
 - <a id="window-atlasoutline"></a>**Gliederung** als andockbares Fenster mit Filter; lokale Prozeduren und Funktionen stehen unter ihrer Methode
+  - Methoden ohne Rumpf stehen kursiv mit „nicht implementiert“. Kontextmenü „Rumpf anlegen“ bzw. am Typ „Alle fehlenden Rümpfe anlegen (n)“, unter der Liste der Knopf „Alle fehlenden anlegen (n)“ für den Typ am Cursor (#2577). Die Rümpfe legt die Klassenvervollständigung an (Reihenfolge nach `editor.methodPlacement`, ein Rückgängig-Schritt), danach steht der Cursor im ersten neuen Rumpf. Abstrakte Methoden und Interfaces bekommen keine Marke.
 - **Übersichtsleiste** an der Scrollleiste mit Fehlern, Treffern und Änderungen
 - **Minimap** *(experimentell)*
 - **mitlaufender Kopf** der umgebenden Klasse, Routine und großen Blöcke, je Art abschaltbar *(experimentell)*
