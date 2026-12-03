@@ -33,6 +33,7 @@ type
     FPage: TAtlasSnippetsPage;
     FIdeTemplateFolder: TFunc<string>;
     FSnippetFolder: TFunc<string>;
+    procedure LoadPage(APage: TAtlasSnippetsPage);
   public
     /// <summary>AIdeTemplateFolder: Ordner der Live Templates der IDE (#487); ASnippetFolder: Ordner der eigenen
     /// Code-Vorlagen. Nicht gesetzt: ''.</summary>
@@ -54,6 +55,7 @@ type
     FOnClosed: TAtlasSettingsClosed;
     /// <summary>Stand beim Anlegen der Seite.</summary>
     FLoaded: TAtlasPluginSettings;
+    procedure LoadPage(APage: TAtlasKeysPage);
   public
     /// <summary>AOnClosed bekommt beim Schließen beide Stände; nicht gesetzt: nichts wird gespeichert.</summary>
     constructor Create(const AOnClosed: TAtlasSettingsClosed);
@@ -71,6 +73,7 @@ type
   TAtlasServerOptions = class(TInterfacedObject, INTAAddInOptions)
   private
     FPage: TAtlasServerPage;
+    procedure LoadPage(APage: TAtlasServerPage);
   public
     function GetArea: string;
     function GetCaption: string;
@@ -90,6 +93,7 @@ implementation
 uses
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.UI.Settings.NodeFrame,
   Atlas.Core.Completion.Snippets,
   Atlas.Core.Completion.LiveTemplates,
   Atlas.Core.Completion.SnippetCatalog,
@@ -133,25 +137,33 @@ begin
   Result := TAtlasSnippetsPage;
 end;
 
-procedure TAtlasSnippetOptions.FrameCreated(AFrame: TCustomFrame);
+procedure TAtlasSnippetOptions.LoadPage(APage: TAtlasSnippetsPage);
 var
   mIde, mOwn: TAtlasSnippetList;
   mStats: TAtlasLiveTemplateStats;
   mErrors: TArray<string>;
 begin
-  try
-    FPage := AFrame as TAtlasSnippetsPage;
-    mIde := nil;
-    if TAtlasIdeSettings.Current.ImportIdeTemplates then
-    begin
-      mIde := TAtlasLiveTemplates.LoadFolder(HookText(FIdeTemplateFolder), mStats);
-    end;
-    mOwn := TAtlasSnippets.LoadFolder(HookText(FSnippetFolder), mErrors);
-    FPage.Load(TAtlasSnippetCatalog.Create(TAtlasSnippets.BuiltIn, mIde, mOwn));
-  except
-    on E: Exception do
-      TAtlasGuard.Report(TAtlasFeature.Settings, E);
+  FPage := APage;
+  mIde := nil;
+  if TAtlasIdeSettings.Current.ImportIdeTemplates then
+  begin
+    mIde := TAtlasLiveTemplates.LoadFolder(HookText(FIdeTemplateFolder), mStats);
   end;
+  mOwn := TAtlasSnippets.LoadFolder(HookText(FSnippetFolder), mErrors);
+  FPage.Load(TAtlasSnippetCatalog.Create(TAtlasSnippets.BuiltIn, mIde, mOwn));
+end;
+
+procedure TAtlasSnippetOptions.FrameCreated(AFrame: TCustomFrame);
+var
+  mPage: TAtlasSnippetsPage;
+begin
+  // Gemessen wie jede Optionsseite (#3502); Exceptions meldet die Sicherung.
+  mPage := AFrame as TAtlasSnippetsPage;
+  TAtlasSettingsNodeFrame.Measure(GetCaption,
+    procedure
+    begin
+      LoadPage(mPage);
+    end);
 end;
 
 procedure TAtlasSnippetOptions.DialogClosed(Accepted: Boolean);
@@ -219,22 +231,30 @@ begin
   Result := TAtlasKeysPage;
 end;
 
-procedure TAtlasKeysOptions.FrameCreated(AFrame: TCustomFrame);
+procedure TAtlasKeysOptions.LoadPage(APage: TAtlasKeysPage);
 begin
-  try
-    FPage := AFrame as TAtlasKeysPage;
-    FLoaded := TAtlasIdeSettings.Stored;
-    FPage.LoadFrom(FLoaded);
-    FPage.OwnerOf :=
-      function(AShortCut: Word): string
-      begin
-        Result := TAtlasIdeKeys.Owner(AShortCut);
-      end;
-    FPage.ShowForeignCompletions(TAtlasIdeKeys.ForeignCompletions);
-  except
-    on E: Exception do
-      TAtlasGuard.Report(TAtlasFeature.Settings, E);
-  end;
+  FPage := APage;
+  FLoaded := TAtlasIdeSettings.Stored;
+  FPage.LoadFrom(FLoaded);
+  FPage.OwnerOf :=
+    function(AShortCut: Word): string
+    begin
+      Result := TAtlasIdeKeys.Owner(AShortCut);
+    end;
+  FPage.ShowForeignCompletions(TAtlasIdeKeys.ForeignCompletions);
+end;
+
+procedure TAtlasKeysOptions.FrameCreated(AFrame: TCustomFrame);
+var
+  mPage: TAtlasKeysPage;
+begin
+  // Gemessen wie jede Optionsseite (#3502); Exceptions meldet die Sicherung.
+  mPage := AFrame as TAtlasKeysPage;
+  TAtlasSettingsNodeFrame.Measure(GetCaption,
+    procedure
+    begin
+      LoadPage(mPage);
+    end);
 end;
 
 procedure TAtlasKeysOptions.DialogClosed(Accepted: Boolean);
@@ -288,30 +308,38 @@ begin
   Result := TAtlasServerPage;
 end;
 
-procedure TAtlasServerOptions.FrameCreated(AFrame: TCustomFrame);
+procedure TAtlasServerOptions.LoadPage(APage: TAtlasServerPage);
 begin
-  try
-    FPage := AFrame as TAtlasServerPage;
-    FPage.OnEditGlobal :=
-      procedure
-      begin
-        TAtlasProjectSettings.ExecuteGlobal;
-      end;
-    FPage.OnEditProject :=
-      procedure
-      begin
-        TAtlasProjectSettings.Execute;
-      end;
-    FPage.OnClearCache :=
-      function: string
-      begin
-        Result := TAtlasIdeServerActions.ClearCache;
-      end;
-    FPage.Reload;
-  except
-    on E: Exception do
-      TAtlasGuard.Report(TAtlasFeature.Settings, E);
-  end;
+  FPage := APage;
+  FPage.OnEditGlobal :=
+    procedure
+    begin
+      TAtlasProjectSettings.ExecuteGlobal;
+    end;
+  FPage.OnEditProject :=
+    procedure
+    begin
+      TAtlasProjectSettings.Execute;
+    end;
+  FPage.OnClearCache :=
+    function: string
+    begin
+      Result := TAtlasIdeServerActions.ClearCache;
+    end;
+  FPage.Reload;
+end;
+
+procedure TAtlasServerOptions.FrameCreated(AFrame: TCustomFrame);
+var
+  mPage: TAtlasServerPage;
+begin
+  // Gemessen wie jede Optionsseite (#3502); Exceptions meldet die Sicherung.
+  mPage := AFrame as TAtlasServerPage;
+  TAtlasSettingsNodeFrame.Measure(GetCaption,
+    procedure
+    begin
+      LoadPage(mPage);
+    end);
 end;
 
 procedure TAtlasServerOptions.DialogClosed(Accepted: Boolean);
