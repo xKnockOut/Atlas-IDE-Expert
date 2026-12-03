@@ -25,7 +25,10 @@ type
     SearchReplaceReadOnly, SearchReplaceChanged, SearchFilesCounter, SearchFilesRunning, SearchFilesTitle,
     SearchFilesMasks, SearchFilesDone, SearchFilesCancelled, SearchFilesSkipped, SearchFilesMaskSkipped,
     SearchNoFiles, SearchFilesWait, SearchReplaceSkipped, SearchMasksHint, SearchMasksTip, SearchMasksEmptyExclude,
-    SearchMasksInvalidChar, SearchMasksInvalidPattern);
+    SearchMasksInvalidChar, SearchMasksInvalidPattern,
+    // Trefferlisten festhalten (#2292).
+    SearchKeepButton, SearchKeepHint, SearchKeptName, SearchKept, SearchKeepOff, SearchKeepNothing,
+    SearchKeptNone, SearchKeptRenew, SearchKeptToBar, SearchKeptClose, SearchKeptCloseAll);
 
   TAtlasFindStrings = class
   public
@@ -126,7 +129,18 @@ const
      'Dateimasken, durch Semikolon getrennt; „!“ davor schließt aus; mit „\“ gilt die Maske für den Pfad ab dem Basisordner',
      'Ungültige Dateimaske: „!“ ohne Maske',
      'Ungültige Dateimaske „%s“: unzulässiges Zeichen (< > " |)',
-     'Ungültige Dateimaske „%s“: Muster nicht lesbar'),
+     'Ungültige Dateimaske „%s“: Muster nicht lesbar',
+     'Festhalten',
+     'Liste im Reiter „Atlas-Suche“ als eigenen Reiter festhalten; neue Suchen lassen ihn unverändert',
+     '%s: %s',
+     'Festgehalten als „%s“.',
+     'Festhalten ist aus (search.keptResults = 0).',
+     'Keine Trefferliste zum Festhalten.',
+     'Keine festgehaltenen Trefferlisten.',
+     'Neu suchen',
+     'In die Suchleiste',
+     'Schließen',
+     'Alle schließen'),
     ('Find:',
      'Scope:',
      'Method',
@@ -207,7 +221,18 @@ const
      'File masks separated by semicolons; a leading “!” excludes; with “\” the mask applies to the path below the base folder',
      'Invalid file mask: “!” without a mask',
      'Invalid file mask “%s”: character not allowed (< > " |)',
-     'Invalid file mask “%s”: pattern not readable'));
+     'Invalid file mask “%s”: pattern not readable',
+     'Keep',
+     'Keep the list of the “Atlas Search” tab as a tab of its own; new searches leave it unchanged',
+     '%s: %s',
+     'Kept as “%s”.',
+     'Keeping results is off (search.keptResults = 0).',
+     'No result list to keep.',
+     'No kept result lists.',
+     'Search again',
+     'To search bar',
+     'Close',
+     'Close all'));
 
 { TAtlasFindStrings }
 

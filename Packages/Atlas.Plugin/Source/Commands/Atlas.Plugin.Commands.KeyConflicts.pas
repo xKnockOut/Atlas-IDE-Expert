@@ -341,6 +341,9 @@ begin
     // Suchen und ersetzen (#893): Strg+H wie Strg+F bewusst übernommen; mit search.replace aus gehört sie der IDE.
     Create(TAtlasKeyFunction.SearchReplace, Word(ASettings.SearchReplaceKey), True,
       ASettings.SearchReplaceIde and ASettings.SearchReplace),
+    // Trefferliste festhalten (#2292): nur in der Suchleiste, dort mit Vorrang; aus mit search.keptResults 0.
+    Create(TAtlasKeyFunction.SearchKeepResults, Word(ASettings.SearchKeepResultsKey), True,
+      ASettings.SearchResultsInMessages and (ASettings.SearchKeptResults > 0)),
     // Formatieren (#43): aus = keine Taste.
     Create(TAtlasKeyFunction.FormatCode, Word(ASettings.FormatCodeKey), AShared, ASettings.FormatCode),
     // Blockkommentar umschalten (#703): aus = Kürzel frei.
@@ -535,6 +538,8 @@ begin
       ASettings.SearchMethodKey := AEntry.Key;
     TAtlasKeyFunction.SearchReplace:
       ASettings.SearchReplaceKey := AEntry.Key;
+    TAtlasKeyFunction.SearchKeepResults:
+      ASettings.SearchKeepResultsKey := AEntry.Key;
   else
     // Gehört zu einem anderen Teil.
   end;
