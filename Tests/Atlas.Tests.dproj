@@ -4055,6 +4055,11 @@
         </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.Search.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Settings.Overview.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.NodeFrame.pas">
+            <Form>AtlasSettingsNode</Form>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="IDE.Expert\Atlas.UI.Settings.NodeFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.MultiCursorKeys.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Editor.MultiCursorKeys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Editor\Atlas.Core.Editor.GuideStroke.pas"/>

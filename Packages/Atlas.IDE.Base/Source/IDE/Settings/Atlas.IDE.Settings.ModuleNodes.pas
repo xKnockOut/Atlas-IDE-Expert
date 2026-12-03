@@ -55,6 +55,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.UI.Settings.NodeFrame,
   Atlas.UI.Settings.Strings,
   Atlas.Plugin.Registration.Contract;
 
@@ -228,13 +229,16 @@ begin
 end;
 
 procedure TAtlasModuleListOptions.FrameCreated(AFrame: TCustomFrame);
+var
+  mPage: TAtlasModuleNodePage;
 begin
-  try
-    (AFrame as TAtlasModuleNodePage).ShowModules(AtlasModuleRegistry.Known);
-  except
-    on E: Exception do
-      TAtlasGuard.Report(TAtlasFeature.Settings, E);
-  end;
+  // Gemessen wie jede Optionsseite (#3502); Exceptions meldet die Sicherung.
+  mPage := AFrame as TAtlasModuleNodePage;
+  TAtlasSettingsNodeFrame.Measure(GetCaption,
+    procedure
+    begin
+      mPage.ShowModules(AtlasModuleRegistry.Known);
+    end);
 end;
 
 procedure TAtlasModuleListOptions.DialogClosed(Accepted: Boolean);

@@ -11,8 +11,8 @@
 //   (Regel 3).
 // - IAtlasModuleRegistry: Modulliste aus Anmeldungen, Objekte nach
 //   Interface-GUID (Provide/FindAll) und Änderungsmeldung (Regel 2).
-// - cAtlasCoreContractVersion: Versions-Handschlag (Regel 7); steigt höchstens
-//   einmal je Release (Tools/Check-ContractVersion.ps1).
+// - cAtlasCoreContractVersion: Versions-Handschlag (Regel 7); folgt der
+//   Atlas-Version (Tools/Check-ContractVersion.ps1).
 
 interface
 
@@ -22,10 +22,12 @@ uses
 
 const
   /// <summary>Vertragsversion von Base (Regel 7). Delphi prüft die Binärschnittstelle zwischen Packages nicht.
-  /// Base und Module kommen immer aus demselben Bau; die Nummer steigt deshalb höchstens einmal je Release:
-  /// Ändert sich ein Vertrag (Interface, Record, Konstante) und steht sie noch auf dem Wert des letzten
-  /// Release-Tags, auf diesen Wert + 1 setzen, sonst nicht anfassen (Tools/Check-ContractVersion.ps1). Was sich
-  /// geändert hat, steht im Changelog; die Liste unten wird nicht weitergeführt.</summary>
+  /// Base und Module kommen immer aus demselben Bau; die Nummer nennt deshalb das Release, zu dem Base gehört:
+  /// Major * 10000 + Minor * 100 + Patch (2.4.0 = 20400, 2.3.5 = 20305). So tragen Hauptzweig und
+  /// Wartungszweige nie dieselbe Nummer. Ändert sich ein Vertrag (Interface, Record, Konstante) und nennt sie
+  /// noch das letzte Release, auf das kommende setzen, sonst nicht anfassen; Tools/Set-Version.ps1 setzt sie
+  /// beim Release (Tools/Check-ContractVersion.ps1). Bis 2.3.4 zählte sie fortlaufend (bis 40); was sich
+  /// geändert hat, steht im Changelog, die Liste unten wird nicht weitergeführt.</summary>
   /// 2 (#1903): IAtlasSettingsContribution, TAtlasWelcomeTileInfo.SwitchKey/SettingsKey, neue Texte.
   /// 3 (#1905): IAtlasLineChanges und TAtlasLineChangeMarks (Atlas.IDE.Base.Foundation.LineChanges).
   /// 4 (#1906): IAtlasBuildRequests.Forget.
@@ -60,7 +62,7 @@ const
   /// 28 (#584): debug.dataBreakpoints.
   /// 29 (#895): TAtlasDebugValue.OldText/Expandable/Expanded/Rows, TAtlasEditorHover.OnDebugTree/OnDebugRow,
   /// debug.hoverExpand, debug.hoverChanges, debug.hoverMaxChildren.
-  cAtlasCoreContractVersion = 40;
+  cAtlasCoreContractVersion = 20305;
   /// <summary>Name der exportierten Funktion, die cAtlasCoreContractVersion liefert
   /// (Atlas.IDE.Base.Core.Modules.Handshake); ein Modul fragt sie über GetProcAddress ab.</summary>
   cAtlasCoreContractExport = 'AtlasCoreContractVersion';

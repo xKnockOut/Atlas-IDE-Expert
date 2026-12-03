@@ -732,6 +732,7 @@ Atlas.IDE.Base	Atlas.UI.Settings.Bindings	UI/Settings/Atlas.UI.Settings.Bindings
 Atlas.IDE.Base	Atlas.UI.Settings.Contract	UI/Settings/Atlas.UI.Settings.Contract.pas	Ordner `UI/Settings`; Abschnitte der Module im Optionsdialog (#1455, Entscheidung 3)
 Atlas.IDE.Base	Atlas.UI.Settings.Keys	UI/Settings/Atlas.UI.Settings.Keys.pas	Ordner `UI/Settings`
 Atlas.IDE.Base	Atlas.UI.Settings.Marks	UI/Settings/Atlas.UI.Settings.Marks.pas	Ordner `UI/Settings`
+Atlas.IDE.Base	Atlas.UI.Settings.NodeFrame	UI/Settings/Atlas.UI.Settings.NodeFrame.pas	Ordner `UI/Settings`; Rahmen eines Optionsknotens, baut die Seite erst beim ersten Zeigen (#3502)
 Atlas.IDE.Base	Atlas.UI.Settings.OptionsTree	UI/Settings/Atlas.UI.Settings.OptionsTree.pas	Ordner `UI/Settings`; Navigationsbaum von Tools › Optionen (#3430)
 Atlas.IDE.Base	Atlas.UI.Settings.Overview	UI/Settings/Atlas.UI.Settings.Overview.pas	Ordner `UI/Settings`; Übersicht „Atlas“ in den Optionen (#1903)
 Atlas.IDE.Base	Atlas.UI.Settings.Page	UI/Settings/Atlas.UI.Settings.Page.pas	Ordner `UI/Settings`
