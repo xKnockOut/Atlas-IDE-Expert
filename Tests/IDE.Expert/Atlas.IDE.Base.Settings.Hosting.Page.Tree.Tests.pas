@@ -29,6 +29,10 @@ type
     /// <summary>Reveal einer gesperrten Einstellung hebt den Hauptschalter hervor (#890, #628).</summary>
     [Test]
     procedure RevealLockedShowsMaster;
+    /// <summary>„Details“ in der Übersicht öffnet den Unterpunkt, auch mit dem Fokus auf dem Hauptknoten (#3298).
+    /// </summary>
+    [Test]
+    procedure DetailsOpensNodePage;
   end;
 
 implementation
@@ -99,6 +103,23 @@ begin
     Assert.IsFalse(APage.Pages.Pages[mIndex].TabVisible, APage.Pages.Pages[mIndex].Caption);
   end;
 end;
+/// <summary>Link „Details“ in der Zeile der Übersicht, in der AMirror steht; nil ohne.</summary>
+function DetailsBeside(AMirror: TControl): TLabel;
+var
+  mIndex: Integer;
+  mRow: TWinControl;
+begin
+  Result := nil;
+  mRow := AMirror.Parent;
+  for mIndex := 0 to mRow.ControlCount - 1 do
+  begin
+    if (mRow.Controls[mIndex] is TLabel) and Assigned(TLabel(mRow.Controls[mIndex]).OnClick) then
+    begin
+      Exit(TLabel(mRow.Controls[mIndex]));
+    end;
+  end;
+end;
+
 procedure TAtlasSettingsPageTreeTests.TreeShowsAreasAndNodes;
 var
   mHost: TForm;
@@ -327,6 +348,46 @@ begin
     Assert.IsTrue(fsBold in mMaster.Font.Style, 'Hauptschalter hervorgehoben');
     Assert.AreSame(SheetOf(mMaster), mPage.Pages.ActivePage, 'dessen Seite gewählt');
     Assert.IsNotNull(mPage.Navigation.Selected);
+  finally
+    mHost.Free;
+    TAtlasSettingsPageTree.ForgetTreeState;
+  end;
+end;
+
+procedure TAtlasSettingsPageTreeTests.DetailsOpensNodePage;
+var
+  mHost: TForm;
+  mPage: TAtlasSettingsPage;
+  mSettings: TAtlasPluginSettings;
+  mMirror: TCheckBox;
+  mDetails: TLabel;
+  mMinimap: TTabSheet;
+begin
+  // #3298: Der Fokus steht auf dem Spiegel im Hauptknoten „Editor“; „Details“ zeigt die Seite der Minikarte und
+  // wählt ihren Knoten im Baum, wie ein Klick im Baum.
+  TAtlasSettingsPageTree.ForgetTreeState;
+  mHost := TForm.CreateNew(nil);
+  try
+    mHost.SetBounds(0, 0, 900, 700);
+    mPage := TAtlasSettingsPage.Create(mHost);
+    mPage.Parent := mHost;
+    mPage.Align := alClient;
+    mSettings := TAtlasPluginSettings.Defaults;
+    mSettings.ExperimentalEnabled := True;
+    mSettings.Minimap := True;
+    mPage.LoadFrom(mSettings);
+    mHost.Show;
+    mMirror := mPage.OverviewMirror('Minimap');
+    Assert.IsNotNull(mMirror);
+    mPage.Navigation.OnChange(mPage.Navigation, TreeNodeOf(mPage, SheetOf(mMirror)));
+    Assert.AreSame(SheetOf(mMirror), mPage.Pages.ActivePage, 'Hauptknoten gezeigt');
+    mMirror.SetFocus;
+    mDetails := DetailsBeside(mMirror);
+    Assert.IsNotNull(mDetails, 'Link Details');
+    mDetails.OnClick(mDetails);
+    mMinimap := mPage.NodeSheet('editor.minimap');
+    Assert.AreSame(mMinimap, mPage.Pages.ActivePage, 'Seite des Unterpunkts');
+    Assert.AreSame(TreeNodeOf(mPage, mMinimap), mPage.Navigation.Selected, 'Knoten im Baum gewählt');
   finally
     mHost.Free;
     TAtlasSettingsPageTree.ForgetTreeState;
