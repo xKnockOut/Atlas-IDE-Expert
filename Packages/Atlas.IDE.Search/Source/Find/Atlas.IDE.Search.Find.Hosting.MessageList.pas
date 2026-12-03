@@ -18,6 +18,7 @@
 interface
 
 uses
+  ToolsAPI,
   System.SysUtils,
   Atlas.IDE.Search.Find.Contract;
 
@@ -45,6 +46,9 @@ type
     /// <summary>Wie AddFile, die Treffer nach Routine gruppiert.</summary>
     class procedure AddFile(const AFileName: string; const AGroups: TArray<TAtlasSearchRoutineGroup>); overload;
       static;
+    /// <summary>Eigene Meldung anhängen (Treffer in Formulardateien, #2291); mitgeschrieben wird ALine (eine
+    /// festgehaltene Liste zeigt sie als Text).</summary>
+    class procedure AddCustom(const AMessage: IOTACustomMessage; const ALine: TAtlasSearchListLine); static;
     /// <summary>Zeile ohne Ort anhängen (Zusammenfassung, übersprungene Dateien).</summary>
     class procedure AddTitle(const AText: string); static;
     /// <summary>Reiter entfernen.</summary>
@@ -61,7 +65,6 @@ type
 implementation
 
 uses
-  ToolsAPI,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Find.Hosting.Services,
@@ -279,6 +282,23 @@ begin
   if Target(FTarget, True, mMessages, mTarget) then
   begin
     AddGroups(mMessages, mTarget, AFileName, AGroups, Recording);
+  end;
+end;
+
+class procedure TAtlasIdeSearchMessages.AddCustom(const AMessage: IOTACustomMessage;
+  const ALine: TAtlasSearchListLine);
+var
+  mMessages: IOTAMessageServices;
+  mTarget: IOTAMessageGroup;
+begin
+  if not Target(FTarget, True, mMessages, mTarget) then
+  begin
+    Exit;
+  end;
+  mMessages.AddCustomMessage(AMessage, mTarget);
+  if Recording then
+  begin
+    FindKeptLists.AddCurrent(ALine);
   end;
 end;
 
