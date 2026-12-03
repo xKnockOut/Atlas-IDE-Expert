@@ -44,6 +44,9 @@ type
     procedure AutoCreateWithoutProjectFile;
     [Test]
     procedure AutoCreateOffAndExclude;
+    /// <summary>#3487: dieselbe Variable zweimal mit Application.CreateForm in der .dpr.</summary>
+    [Test]
+    procedure AutoCreateTwiceInProgram;
     [Test]
     procedure InheritedHandlerIssueExample;
     [Test]
@@ -83,6 +86,7 @@ uses
   Rules.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
+  Atlas.Common.Pascal.InactiveRegions,
   Rules.Builtin.Forms,
   Rules.Checker,
   Atlas.Tests.RuleAssert,
@@ -587,6 +591,39 @@ begin
   Assert.AreEqual('frmBericht wird schon in Projekt.dpr erzeugt; hier entsteht eine zweite Instanz.',
     mFindings[0].Message);
   Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
+end;
+
+procedure TFormRulesTests.AutoCreateTwiceInProgram;
+const
+  cTwice = 'program Kasse;'#13#10'uses'#13#10'  Vcl.Forms;'#13#10'begin'#13#10'  Application.Initialize;'#13#10 +
+    '  Application.CreateForm(TfrmHaupt, frmHaupt);'#13#10'  Application.CreateForm(TdmDaten, dmDaten);'#13#10 +
+    '  Application.CreateForm(TfrmHaupt, frmHaupt);'#13#10'  Application.Run;'#13#10'end.';
+var
+  mFindings: TArray<TRuleFinding>;
+  mContext: TRuleContext;
+  mText: string;
+begin
+  mFindings := TRuleAssert.Findings(TFormAutoCreateAndManualRule.Create, cTwice);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('frmHaupt wird zweimal mit Application.CreateForm erzeugt (Zeilen 6 und 8); die erste Instanz ' +
+    'bleibt unsichtbar.', mFindings[0].Message);
+  Assert.AreEqual(7, mFindings[0].Range.StartPos.Line);
+  Assert.AreEqual(2, mFindings[0].Range.StartPos.Character);
+  Assert.AreEqual(45, mFindings[0].Range.EndPos.Character);
+  Assert.IsTrue(mFindings[0].Fixes[0].Safe);
+  Assert.AreEqual('', mFindings[0].Fixes[0].Edits[0].NewText);
+  Assert.AreEqual(7, mFindings[0].Fixes[0].Edits[0].Range.StartPos.Line, 'ganze Zeile');
+  Assert.AreEqual(8, mFindings[0].Fixes[0].Edits[0].Range.EndPos.Line);
+  mText := StringReplace(cTwice, '  Application.CreateForm(TfrmHaupt, frmHaupt);'#13#10'  Application.Run;',
+    '  {$IFDEF NIE}'#13#10'  Application.CreateForm(TfrmHaupt, frmHaupt);'#13#10'  {$ENDIF}'#13#10'  Application.Run;',
+    []);
+  mContext := Default(TRuleContext);
+  mContext.Text := mText;
+  mContext.InactiveRanges := TInactiveRegions.Ranges(mText, nil);
+  mFindings := TRuleAssert.ContextFindings(TFormAutoCreateAndManualRule.Create, mContext, '');
+  Assert.AreEqual(0, Integer(Length(mFindings)), 'inaktiver Zweig: ' + TRuleAssert.LineMessages(mFindings));
+  mContext := Default(TRuleContext);
+  mFindings := nil;
 end;
 
 procedure TFormRulesTests.AutoCreateOffAndExclude;
