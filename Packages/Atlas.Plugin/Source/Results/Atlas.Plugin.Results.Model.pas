@@ -29,6 +29,8 @@ type
     Detail: string;
     /// <summary>Sicher oder erschlossen (#1119); Einträge ohne Referenzsuche sind sicher.</summary>
     Confidence: TAtlasConfidence;
+    /// <summary>Art des Zugriffs (#2994); None ohne Angabe des Servers oder mit references.access aus.</summary>
+    Access: TAtlasAccess;
     class function Create(const AFileName: string; ALine, ACharacter: Integer): TAtlasResultEntry; static;
   end;
 
@@ -62,6 +64,14 @@ type
   TAtlasHierarchyDirection = Atlas.Plugin.Lsp.Contract.TAtlasHierarchyDirection;
   TAtlasHierarchyItem = Atlas.Plugin.Lsp.Contract.TAtlasHierarchyItem;
   TAtlasConfidence = Atlas.Plugin.Lsp.Contract.TAtlasConfidence;
+  TAtlasAccess = Atlas.Plugin.Lsp.Contract.TAtlasAccess;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Umschalter der Verwendungen (#2994): Lesen, Schreiben (auch Adresse und var/out-Übergabe),
+  /// Aufrufe.</summary>
+  TAtlasAccessGroup = (Read, Write, Call);
+{$SCOPEDENUMS OFF}
+  TAtlasAccessGroups = set of TAtlasAccessGroup;
 
   TAtlasResults = class
   public
@@ -83,6 +93,17 @@ type
     class function SureOnly(const AEntries: TArray<TAtlasResultEntry>): TArray<TAtlasResultEntry>; static;
     /// <summary>Anzahl der erschlossenen Fundstellen (#1119).</summary>
     class function InferredCount(const AEntries: TArray<TAtlasResultEntry>): Integer; static;
+    /// <summary>Umschalter zu AAccess (#2994); False für Typverweis, unbekannt und ohne Angabe: Diese Stellen
+    /// bleiben bei jedem Filter sichtbar.</summary>
+    class function AccessGroup(AAccess: TAtlasAccess; out AGroup: TAtlasAccessGroup): Boolean; static;
+    /// <summary>Trägt ein Eintrag eine Zugriffsart (#2994)?</summary>
+    class function HasAccess(const AEntries: TArray<TAtlasResultEntry>): Boolean; static;
+    /// <summary>Einträge ohne die abgewählten Umschalter (#2994); Stellen ohne Umschalter bleiben.</summary>
+    class function OfAccess(const AEntries: TArray<TAtlasResultEntry>; AShown: TAtlasAccessGroups):
+      TArray<TAtlasResultEntry>; static;
+    /// <summary>Zahl der Einträge zu AGroup (#2994).</summary>
+    class function AccessCount(const AEntries: TArray<TAtlasResultEntry>; AGroup: TAtlasAccessGroup): Integer;
+      static;
     /// <summary>Kürzel wie im Vervollständigungs-Popup (fn, pr, fd, ty, …) zu einem LSP SymbolKind.</summary>
     class function SymbolBadge(AKind: Integer): string; static;
     /// <summary>Richtung für die Anfrage zum Vorbereiten: Aufrufe oder Typen.</summary>
@@ -377,6 +398,69 @@ begin
   for mEntry in AEntries do
   begin
     if mEntry.Confidence.Inferred then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+class function TAtlasResults.AccessGroup(AAccess: TAtlasAccess; out AGroup: TAtlasAccessGroup): Boolean;
+begin
+  Result := True;
+  AGroup := TAtlasAccessGroup.Read;
+  case AAccess of
+    TAtlasAccess.Read:
+      AGroup := TAtlasAccessGroup.Read;
+    TAtlasAccess.Write, TAtlasAccess.Address:
+      AGroup := TAtlasAccessGroup.Write;
+    TAtlasAccess.Call:
+      AGroup := TAtlasAccessGroup.Call;
+  else
+    Result := False;
+  end;
+end;
+
+class function TAtlasResults.HasAccess(const AEntries: TArray<TAtlasResultEntry>): Boolean;
+var
+  mEntry: TAtlasResultEntry;
+begin
+  Result := False;
+  for mEntry in AEntries do
+  begin
+    if mEntry.Access <> TAtlasAccess.None then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;
+
+class function TAtlasResults.OfAccess(const AEntries: TArray<TAtlasResultEntry>; AShown: TAtlasAccessGroups):
+  TArray<TAtlasResultEntry>;
+var
+  mEntry: TAtlasResultEntry;
+  mGroup: TAtlasAccessGroup;
+begin
+  Result := nil;
+  for mEntry in AEntries do
+  begin
+    if (not AccessGroup(mEntry.Access, mGroup)) or (mGroup in AShown) then
+    begin
+      Result := Result + [mEntry];
+    end;
+  end;
+end;
+
+class function TAtlasResults.AccessCount(const AEntries: TArray<TAtlasResultEntry>; AGroup: TAtlasAccessGroup):
+  Integer;
+var
+  mEntry: TAtlasResultEntry;
+  mGroup: TAtlasAccessGroup;
+begin
+  Result := 0;
+  for mEntry in AEntries do
+  begin
+    if AccessGroup(mEntry.Access, mGroup) and (mGroup = AGroup) then
     begin
       Inc(Result);
     end;

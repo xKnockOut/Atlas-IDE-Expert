@@ -177,6 +177,20 @@ type
   end;
 
 {$SCOPEDENUMS ON}
+  /// <summary>Art des Zugriffs einer Verwendung (#2994) aus atlasAccess des Servers; None ohne das Feld (ältere
+  /// Server oder abgeschaltet).</summary>
+  TAtlasAccess = (None, Unknown, Read, Write, Call, Address, TypeRef);
+{$SCOPEDENUMS OFF}
+
+  TAtlasAccesses = record
+    /// <summary>Art zum Namen des Servers ("read", "write", "call", "address", "type", "unknown"); None bei leerem
+    /// oder fremdem Namen.</summary>
+    class function Parse(const AName: string): TAtlasAccess; static;
+    /// <summary>Aus dem Feld atlasAccess von AItem; None ohne das Feld.</summary>
+    class function FromJson(const AItem: TJSONValue): TAtlasAccess; static;
+  end;
+
+{$SCOPEDENUMS ON}
   /// <summary>Richtung einer Hierarchie: Aufrufer, Aufgerufene, Vorfahren, Nachfahren.</summary>
   TAtlasHierarchyDirection = (Incoming, Outgoing, Supertypes, Subtypes);
 {$SCOPEDENUMS OFF}
@@ -485,6 +499,38 @@ begin
   begin
     Result.Reason := TJSONObject(mValue).GetValue<string>('reason', '');
     Result.Explanation := TJSONObject(mValue).GetValue<string>('detail', '');
+  end;
+end;
+
+{ TAtlasAccesses }
+
+class function TAtlasAccesses.Parse(const AName: string): TAtlasAccess;
+const
+  cNames: array[TAtlasAccess] of string = ('', 'unknown', 'read', 'write', 'call', 'address', 'type');
+var
+  mAccess: TAtlasAccess;
+begin
+  Result := TAtlasAccess.None;
+  if AName = '' then
+  begin
+    Exit;
+  end;
+  for mAccess := Succ(TAtlasAccess.None) to High(TAtlasAccess) do
+  begin
+    if SameText(cNames[mAccess], AName) then
+    begin
+      Result := mAccess;
+      Exit;
+    end;
+  end;
+end;
+
+class function TAtlasAccesses.FromJson(const AItem: TJSONValue): TAtlasAccess;
+begin
+  Result := TAtlasAccess.None;
+  if AItem is TJSONObject then
+  begin
+    Result := Parse(TJSONObject(AItem).GetValue<string>('atlasAccess', ''));
   end;
 end;
 
