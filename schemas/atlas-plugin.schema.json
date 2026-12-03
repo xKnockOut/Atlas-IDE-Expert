@@ -6790,6 +6790,18 @@
       "x-node": "commands.references",
       "x-issue": "#1119"
     },
+    "ReferencesAccess": {
+      "description": "Verwendungen zeigen die Art des Zugriffs (liest, schreibt, ruft auf, Adresse, Typ) hinter der Zeilennummer; die Umschalter „Lesen“, „Schreiben“ und „Aufrufe“ im Ergebnisfenster blenden Arten aus. Aus = Liste ohne Zugriffsart.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "references.access",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-parent": "",
+      "x-node": "commands.references",
+      "x-control": "Kontrollkästchen; Umschalter „Lesen“, „Schreiben“, „Aufrufe“ im Ergebnisfenster",
+      "x-issue": "#2994"
+    },
     "CallHierarchyDiagram": {
       "description": "Aufrufhierarchie auch als Diagramm: Umschalter „Diagramm“ im Ergebnisfenster und Befehl „Aufrufdiagramm“ (ausgehend oder eingehend, Ebenen aufklappbar, Aufrufe über Interface oder virtuelle Methode gestrichelt, Export als HTML). Aus = nur die Baumansicht.",
       "type": "boolean",
