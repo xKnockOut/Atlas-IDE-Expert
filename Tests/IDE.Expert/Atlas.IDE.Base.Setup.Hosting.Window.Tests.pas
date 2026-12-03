@@ -23,6 +23,8 @@ type
     [Test]
     procedure ButtonOnlyForNonGreenPoints;
     [Test]
+    procedure OverlapsExplainedLineByLine;
+    [Test]
     procedure FixButtonCallsOnFix;
     [Test]
     procedure WhyExplainsInTheWindow;
@@ -56,6 +58,7 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Setup.Checklist,
+  Atlas.Plugin.Setup.Extensions,
   Atlas.Plugin.Localization.Strings,
   Vcl.Graphics,
   Atlas.Vcl.Theme.Service,
@@ -115,10 +118,27 @@ begin
   Assert.AreEqual('Bibliotheks-Cache fehlt, erster Start dauert länger', TAtlasSetupTexts.ResultText(mResults[3]));
   Assert.AreEqual('Error Insight der IDE ist noch an (doppelte Meldungen)', TAtlasSetupTexts.ResultText(mResults[4]));
   Assert.AreEqual('Tastenkürzel ohne Konflikt', TAtlasSetupTexts.ResultText(mResults[5]));
+  Assert.AreEqual('Keine andere Erweiterung zeichnet dasselbe wie Atlas', TAtlasSetupTexts.ResultText(mResults[6]));
   Assert.AreEqual('Server-Pfad wählen…', TAtlasSetupTexts.FixCaption(TAtlasSetupFix.ChooseServerPath));
   Assert.AreEqual('Index neu aufbauen', TAtlasSetupTexts.FixCaption(TAtlasSetupFix.RebuildIndex));
   Assert.AreEqual('Error Insight abschalten', TAtlasSetupTexts.FixCaption(TAtlasSetupFix.DisableErrorInsight));
   Assert.AreEqual('', TAtlasSetupTexts.FixCaption(TAtlasSetupFix.None));
+end;
+
+procedure TAtlasSetupWindowTests.OverlapsExplainedLineByLine;
+var
+  mData: TAtlasSetupInput;
+  mResult: TAtlasSetupResult;
+begin
+  mData := Input;
+  mData.Overlaps := TArray<TAtlasExtensionOverlap>.Create(TAtlasExtensionOverlap.CnPackBrackets,
+    TAtlasExtensionOverlap.MmxStructure);
+  mResult := TAtlasSetupChecklist.CheckExtensions(mData);
+  Assert.AreEqual('2 Funktionen überschneiden sich mit anderen Erweiterungen', TAtlasSetupTexts.ResultText(mResult));
+  Assert.AreEqual('Warum?', TAtlasSetupTexts.FixCaption(mResult.Fix));
+  Assert.AreEqual(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyExtensions) + sLineBreak +
+    '- CnPack: Klammerhervorhebung und Atlas-Klammerfarben' + sLineBreak +
+    '- MMX: Strukturhervorhebung und Atlas-Blocklinien', TAtlasSetupTexts.WhyText(mResult));
 end;
 
 procedure TAtlasSetupWindowTests.ButtonOnlyForNonGreenPoints;
@@ -268,10 +288,10 @@ var
   mLines: TArray<TAtlasSetupReportLine>;
 begin
   mResults := TAtlasSetupChecklist.Evaluate(Input);
-  Assert.AreEqual('3 von 6 erledigt', TAtlasSetupTexts.ProgressText(mResults));
+  Assert.AreEqual('4 von 7 erledigt', TAtlasSetupTexts.ProgressText(mResults));
   mLines := TAtlasSetupTexts.ReportLines(mResults);
-  // Sechs Prüfungen und zwei Projekte.
-  Assert.AreEqual(8, Integer(Length(mLines)));
+  // Sieben Prüfungen und zwei Projekte.
+  Assert.AreEqual(9, Integer(Length(mLines)));
   Assert.AreEqual('Server gefunden, gestartet, Version passt (AtlasServer 0.1.0)', mLines[0].Text);
   Assert.IsTrue(mLines[3].Indent);
   Assert.AreEqual('Kunden: fertig', mLines[3].Text);
