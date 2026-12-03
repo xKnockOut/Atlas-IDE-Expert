@@ -203,6 +203,7 @@ Atlas.Common.Pascal.TypeComments.Tests
 Editing.UnitRename.Tests
 Editing.UnitTemplates.Tests
 Editing.Unwrap.Tests
+Editing.TemplateContext.Tests
 Atlas.Common.Pascal.UsesEdits.Tests
 Atlas.Common.Pascal.UsesClauses.Tests
 Atlas.Common.Pascal.UsesGroups.Tests
@@ -775,6 +776,7 @@ Atlas.IDE.Editor.MultiCursor.Keys.Tests
 Atlas.IDE.Base.Platform.ExitPointPlan.Tests
 Atlas.IDE.Editor.Wheel.Steps.Tests
 Atlas.IDE.Editor.TextUndo.Steps.Tests
+Atlas.IDE.Editor.Templates.Expressions.Tests
 Atlas.IDE.Editor.Typing.IndentUndo.Tests
 Atlas.IDE.Editor.Typing.PasteAs.Tests
 Atlas.IDE.Editor.Unwrap.Answer.Tests

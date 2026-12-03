@@ -231,6 +231,10 @@ type
     /// <summary>Mausrad bei gedrückter linker Maustaste lässt die Markierung mitwachsen (#3412,
     /// editor.selectWhileWheel).</summary>
     SelectWhileWheel: Boolean;
+    /// <summary>Skript-Engine „atlas“ für die Code-Vorlagen der IDE (#2656, editor.templateScripts).</summary>
+    TemplateScripts: Boolean;
+    /// <summary>Mitgelieferte Atlas-Vorlagen atodo, atest, afield (#2656, editor.templateScripts.builtins).</summary>
+    TemplateBuiltins: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginEditorTypingSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -1056,6 +1060,8 @@ begin
   Result.ShiftWheelHScroll := True;
   Result.UndoSingleStep := False;
   Result.SelectWhileWheel := True;
+  Result.TemplateScripts := True;
+  Result.TemplateBuiltins := True;
 end;
 
 procedure TAtlasPluginEditorTypingSettings.Normalize;
@@ -1115,6 +1121,8 @@ begin
   AIo.Flag('ShiftWheelHScroll', ShiftWheelHScroll);
   AIo.Flag('UndoSingleStep', UndoSingleStep);
   AIo.Flag('SelectWhileWheel', SelectWhileWheel);
+  AIo.Flag('TemplateScripts', TemplateScripts);
+  AIo.Flag('TemplateBuiltins', TemplateBuiltins);
 end;
 
 { TAtlasPluginEditorInsightSettings }
