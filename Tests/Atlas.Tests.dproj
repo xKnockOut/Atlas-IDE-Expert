@@ -535,6 +535,11 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectUnits.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.PackageKind.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectDefineScope.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectStartup.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectFormComment.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.EntryGuard.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.Register.Tests.pas"/>
@@ -1291,7 +1296,11 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Baseline.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Layers.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RuleEditor.Table.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.ServerPage.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.ServerPage.pas">
+            <Form>AtlasServerPage</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.ProjectDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Ranking.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Sets.pas"/>
@@ -1506,7 +1515,11 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Parentheses.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Completion.Parentheses.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Preview.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.pas">
+            <Form>AtlasSettingsPage</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.ChoiceBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.Bindings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.OptionsTree.pas"/>
@@ -1560,7 +1573,11 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.Group.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.TransferDialog.pas"/>,
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.TransferDialog.Tests.pas"/>,
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.SnippetsPage.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.SnippetsPage.pas">
+            <Form>AtlasSnippetsPage</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Marks.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Page.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Page.Tree.Tests.pas"/>
@@ -1581,7 +1598,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RuleEditor.Hosting.Editor.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Bindings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.OptionsTree.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.Keys.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.Keys.pas">
+            <Form>AtlasKeysPage</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Keys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Events.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.Events.Tests.pas"/>
@@ -1756,7 +1777,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.pas">
+            <Form>AtlasIssueFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.IssueTip.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.IssueTip.Tests.pas"/>
@@ -1846,10 +1871,18 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Vcs.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackFlow.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.FlowMap.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.pas">
+            <Form>AtlasBoardFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MoveDialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.FlowFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.FlowFrame.pas">
+            <Form>AtlasFlowFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.FlowFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeList.pas"/>
@@ -2017,8 +2050,16 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.PlaceStack.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Todos\Atlas.IDE.Bookmarks.Todos.Hosting.Dialog.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Frame.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Frame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Frame.pas">
+            <Form>AtlasBookmarksFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Frame.pas">
+            <Form>AtlasProblemsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameList.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Problems\Atlas.Vcl.Problems.ScopeBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Explain.pas"/>
@@ -2371,7 +2412,11 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Commands\Atlas.Vcl.Commands.Palette.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Commands.Palette.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Status.Window.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Status\Atlas.IDE.Base.Platform.Status.ServerFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Status\Atlas.IDE.Base.Platform.Status.ServerFrame.pas">
+            <Form>AtlasServerFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Status.ServerFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Sources.pas"/>
@@ -2446,7 +2491,11 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Model.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Outline.Model.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Outline.TestSupport.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Frame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Frame.pas">
+            <Form>AtlasOutlineFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.DragGesture.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Atlas.IDE.Analysis.Architecture.Model.pas"/>
@@ -2468,14 +2517,22 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Atlas.IDE.Analysis.Architecture.Hosting.Assignment.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Architecture.Hosting.Assignment.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Atlas.IDE.Analysis.Architecture.Hosting.Captions.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Atlas.IDE.Analysis.Architecture.Hosting.Frame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Atlas.IDE.Analysis.Architecture.Hosting.Frame.pas">
+            <Form>AtlasArchitectureFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Architecture.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Architecture.Hosting.Captions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Query\Atlas.IDE.Search.Query.Model.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Query\Atlas.IDE.Search.Query.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Query.Model.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Query\Atlas.IDE.Search.Query.Hosting.Parts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Query\Atlas.IDE.Search.Query.Hosting.Frame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Query\Atlas.IDE.Search.Query.Hosting.Frame.pas">
+            <Form>AtlasCodeQueryFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Query.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Model.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Providers.Protocol.pas"/>
@@ -2483,7 +2540,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Hotspots.Model.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Chart.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Frame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Frame.pas">
+            <Form>AtlasHotspotsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Hotspots.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Model.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Providers.Rules.pas"/>
@@ -2496,7 +2557,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.UnitRelations.InterfaceCost.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Caption.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.MetricsLens.Caption.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Frame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Frame.pas">
+            <Form>AtlasUnitRelationsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.UnitRelations.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\SymbolPath\Atlas.Plugin.SymbolPath.Model.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.SymbolPath.Model.Tests.pas"/>
@@ -2593,7 +2658,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.SafeModeNotice.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Timing.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.Timing.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.TimingFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.TimingFrame.pas">
+            <Form>AtlasTimingFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.TimingFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PluginTimings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.PluginTimings.Tests.pas"/>
@@ -2605,7 +2674,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginParts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginFrame.pas">
+            <Form>AtlasDiagnosticsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.PluginFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Setup\Atlas.Plugin.Setup.Checklist.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Setup\Atlas.Plugin.Setup.Contract.pas"/>
@@ -2638,7 +2711,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Results\Atlas.IDE.Base.Platform.Results.ImpactView.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Results\Atlas.IDE.Base.Platform.Results.DataFlow.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Results\Atlas.IDE.Base.Platform.Results.Issues.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Results\Atlas.IDE.Base.Platform.Results.Frame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Results\Atlas.IDE.Base.Platform.Results.Frame.pas">
+            <Form>AtlasResultsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Undo.Messages.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Check.pas"/>
@@ -2949,7 +3026,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Runner.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Hosting.OutputGroup.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Texts.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Hosting.ReplaceFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Hosting.ReplaceFrame.pas">
+            <Form>AtlasSearchReplaceFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Hosting.ReplaceFrame.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.SnapshotPolicy.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Structure\Atlas.IDE.Editor.Structure.StickyPlan.pas"/>
@@ -3166,6 +3247,11 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectUnits.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.PackageKind.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectDefineScope.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectStartup.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectFormComment.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.PaletteIcons.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Performance.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Performance.DynamicArrays.pas"/>
@@ -4179,23 +4265,47 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.AsyncOriginFlow.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.AsyncOriginFlow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ExceptionStack.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame.pas">
+            <Form>AtlasDebugExceptionsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ExceptionsParts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame.pas">
+            <Form>AtlasDebugParallelStacksFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame.pas">
+            <Form>AtlasDebugCallStackFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame.pas">
+            <Form>AtlasDebugLeaksFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Exceptions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.MemoryTimeline.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.MemoryTimeline.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.TimeChart.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.MemoryChart.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame.pas">
+            <Form>AtlasDebugMemoryFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Profiler.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.ProfilerFlow.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.ProfilerFlow.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Profiler.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame.pas">
+            <Form>AtlasDebugProfileFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.ObjectCount.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.ObjectCount.Tests.pas"/>
@@ -4313,7 +4423,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\CompilerSwitches\Atlas.IDE.Build.CompilerSwitches.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\CompilerSwitches\Atlas.IDE.Build.CompilerSwitches.View.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.CompilerSwitches.View.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\CompilerSwitches\Atlas.IDE.Build.CompilerSwitches.Hosting.Frame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\CompilerSwitches\Atlas.IDE.Build.CompilerSwitches.Hosting.Frame.pas">
+            <Form>AtlasBuildSwitchesFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.CompilerSwitches.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.DebugUnavailable.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Unavailable.pas"/>
@@ -4345,9 +4459,17 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesParts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame.pas">
+            <Form>AtlasDebugEvaluateFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesFrame.pas">
+            <Form>AtlasDebugVariablesFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.VariablesFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.Tests.pas"/>
@@ -4506,10 +4628,18 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.BreakpointTags.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.BreakpointTags.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame.pas">
+            <Form>AtlasDebugStepFilterFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.StepFilterPatterns.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame.pas">
+            <Form>AtlasDebugBreakpointsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.BreakpointCheck.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.BreakpointCheck.Tests.pas"/>
@@ -4605,9 +4735,17 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Magnifier.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Hosting.BarView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.BarView.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Hosting.StructureFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Hosting.StructureFrame.pas">
+            <Form>AtlasStructureFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.StructureFrame.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Hosting.EventFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Hosting.EventFrame.pas">
+            <Form>AtlasEventFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.EventFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Hosting.Search.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.Search.Tests.pas"/>
