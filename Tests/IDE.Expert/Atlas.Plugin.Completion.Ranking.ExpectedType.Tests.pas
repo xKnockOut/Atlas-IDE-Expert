@@ -54,33 +54,12 @@ uses
   System.SysUtils,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Completion.Ranking,
-  Atlas.Plugin.Completion.Presentation;
-
-function OrderText(const AItems: TAtlasCompletionItems; const AOrder: TArray<Integer>): string;
-var
-  mIndex: Integer;
-begin
-  Result := '';
-  for mIndex in AOrder do
-  begin
-    if Result <> '' then
-    begin
-      Result := Result + ',';
-    end;
-    if TAtlasRanking.IsHeader(mIndex) then
-    begin
-      Result := Result + '#';
-    end
-    else
-    begin
-      Result := Result + AItems[mIndex].Name;
-    end;
-  end;
-end;
+  Atlas.Plugin.Completion.Presentation,
+  Atlas.Core.Completion.TestSupport;
 
 function Ordered(const AItems: TAtlasCompletionItems; const APattern: string): string;
 begin
-  Result := OrderText(AItems, TAtlasRanking.Order(AItems, APattern, TAtlasRankOptions.Defaults));
+  Result := OrderNames(AItems, TAtlasRanking.Order(AItems, APattern, TAtlasRankOptions.Defaults));
 end;
 
 /// <summary>Eintrag mit erwartetem Typ TStrings.</summary>
@@ -294,11 +273,11 @@ begin
   mItems[2].ContainsVia := 'Lines';
   mItems[4].CreatedHere := True;
   // Formular oben, kein Enthält-Eintrag, CreatedHere ohne Wirkung.
-  Assert.AreEqual('#,Panel1,#,mList,mNeu,#,TStream', OrderText(mItems, TAtlasRanking.Order(mItems, '', mOptions)));
+  Assert.AreEqual('#,Panel1,#,mList,mNeu,#,TStream', OrderNames(mItems, TAtlasRanking.Order(mItems, '', mOptions)));
   // Nur ein Enthält-Eintrag: ohne Gruppen.
   mItems := [Expecting('Memo1.Lines', 0, TAtlasItemKind.Property_), Expecting('Memo1', 1, TAtlasItemKind.Field)];
   mItems[0].ContainsVia := 'Lines';
-  Assert.AreEqual('Memo1', OrderText(mItems, TAtlasRanking.Order(mItems, '', mOptions)));
+  Assert.AreEqual('Memo1', OrderNames(mItems, TAtlasRanking.Order(mItems, '', mOptions)));
 end;
 
 end.
