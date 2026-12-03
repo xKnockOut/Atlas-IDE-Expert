@@ -4528,6 +4528,19 @@
       "x-control": "Tastenkürzel",
       "x-issue": "#2557"
     },
+    "NoteReminders": {
+      "description": "Erinnerungen an persönliche Notizen: Eine Notiz kann an einem Tag, nach dem Schließen eines Issues oder nach dem Mergen eines Branches melden (Benachrichtigungszentrale, Quelle „Notizen“). Geprüft beim Öffnen einer Datei des Projekts, danach höchstens stündlich.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "notes.reminders",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "notes.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Erinnerungen an Notizen",
+      "x-captionEn": "Note reminders",
+      "x-issue": "#2553"
+    },
     "PlaceStack": {
       "description": "Ortsstapel: die Stelle am Cursor bewusst merken (Strg+Alt+Einfg) und gezielt dorthin zurückkehren (Strg+Alt+Pos1), unabhängig von den Zwischenschritten im Navigationsverlauf. Höchstens 20 Stellen, nur für die laufende Sitzung; das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“ mit Liste.",
       "type": "boolean",

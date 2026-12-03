@@ -162,6 +162,16 @@ Weiter:
 
 - Sie wandern mit dem Code mit und übernehmen die IDE-Lesezeichen, sobald die Spalte gezeichnet ist.
 
+### Erinnerungen an Notizen
+
+Eine Notiz kann eine Erinnerung tragen (`notes.reminders`, Vorgabe an). Im Notizdialog unter „Erinnern“:
+
+- **An einem Tag** (JJJJ-MM-TT): fällig ab diesem Tag.
+- **Wenn ein Issue geschlossen ist** (Kennung wie „#1234“ oder „ATL-12“): fällig, sobald der Issue-Tracker das Issue als erledigt kennt (aus seinem Zwischenspeicher).
+- **Wenn ein Branch gemergt ist**: Git meldet, sobald der Branch keine Commits mehr vor dem Hauptbranch hat; SVN, sobald der Branch nach dem Reintegrieren unter `^/branches` entfernt ist.
+
+Geprüft wird beim ersten Öffnen einer Datei des Projekts, danach höchstens stündlich, beim Öffnen der Liste und nach dem Speichern. Eine fällige Notiz erscheint einmal in der Benachrichtigungszentrale (Quelle „Notizen“) mit „Zur Stelle“, „Morgen erinnern“, „In einer Woche erinnern“ und „Erinnerung entfernen“; in der Notizliste steht sie vorn unter „Fällig“, der Tooltip in der Rinne nennt die Erinnerung. Läuft das Modul Issue-Tracker bzw. Versionsverwaltung nicht, bleibt die Bedingung offen; der Dialog sagt warum. Die Erinnerung liegt wie die Notiz nur unter `%LOCALAPPDATA%\Atlas\Notes`.
+
 ### Ortsstapel
 
 Zum Abtauchen und gezielten Zurückkehren (zur Deklaration, zum Aufrufer, zu dessen Aufrufer, dann zurück zum Anfang):

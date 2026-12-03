@@ -21,13 +21,18 @@
 //        "text": "hier noch Rundung prüfen\nzweite Zeile",
 //        "lineText": "Result := Round(Betrag);",
 //        "before": ["begin", "…"], "after": ["end;", "…"],
-//        "created": "…", "changed": "…", "orphaned": true}
+//        "created": "…", "changed": "…", "orphaned": true,
+//        "remind": {"kind": "date", "value": "2026-12-24", "notBefore": "…"},
+//        "reminded": "…"}
 //     ]
 //   }
 // "line" zählt ab 1 (wie im Editor). "lineText", "before" und "after" sind
 // die normierte Zeile und ihre Nachbarn (die nächste zuerst) für die
 // Verankerung (Atlas.Plugin.Editor.LineAnchor). "orphaned" steht nur bei verwaisten
-// Notizen. Unbekannte Felder (oben und je Notiz) bleiben beim Schreiben
+// Notizen. "remind" (#2553) steht nur bei einer Erinnerung: "kind" ist "date" (Tag als "JJJJ-MM-TT"), "issue"
+// (Kennung wie im Tracker) oder "merged" (Name des Branches), "notBefore" nur nach „Später erinnern“; "reminded"
+// ist der Zeitpunkt der Meldung. Ältere Fassungen behalten beide als unbekannte Felder. Unbekannte Felder (oben
+// und je Notiz) bleiben beim Schreiben
 // erhalten; "format" steigt nur bei einer inkompatiblen Änderung, eine Datei
 // mit höherem Format wird weder gelesen noch überschrieben. Ein leeres
 // Notizbuch löscht seine Datei.
@@ -61,6 +66,12 @@ type
     Orphaned: Boolean;
     /// <summary>Unbekannte Felder als JSON-Objekt; bleiben beim Schreiben erhalten.</summary>
     Extra: string;
+    /// <summary>Erinnerung (#2553); Kind None ohne.</summary>
+    Remind: TAtlasNoteRemind;
+    /// <summary>Gemeldet (UTC); 0 = noch nicht.</summary>
+    Reminded: TDateTime;
+    /// <summary>Fällig nach der letzten Prüfung; nur im Speicher.</summary>
+    Due: Boolean;
     /// <summary>Zeile, 0-basiert.</summary>
     function Line: Integer;
     /// <summary>Erste nicht leere Zeile des Textes, mit „…“, wenn mehr folgt.</summary>
@@ -69,10 +80,12 @@ type
     function View: TAtlasNoteView;
   end;
 
-  /// <summary>Gruppe der Liste: eine Datei oder (Orphaned) alle verwaisten Notizen.</summary>
+  /// <summary>Gruppe der Liste: eine Datei, (Orphaned) alle verwaisten Notizen oder (Due) alle fälligen.</summary>
   TAtlasNoteGroup = record
     FileName: string;
     Orphaned: Boolean;
+    /// <summary>Fällige Notizen (#2553), vorn in der Liste.</summary>
+    Due: Boolean;
     Notes: TArray<TAtlasNote>;
   end;
 
@@ -103,6 +116,9 @@ type
       ANowUtc: TDateTime): string;
     /// <summary>Text ändern; False ohne diese Notiz.</summary>
     function SetText(const AId, AText: string; ANowUtc: TDateTime): Boolean;
+    /// <summary>Erinnerung setzen (Kind None entfernt sie); eine andere als bisher wird neu gemeldet. False ohne
+    /// diese Notiz.</summary>
+    function SetRemind(const AId: string; const ARemind: TAtlasNoteRemind): Boolean;
     function Remove(const AId: string): Boolean;
     /// <summary>Notizen von AFileName gegen dessen aktuellen Text neu verankern (folgen eingefügten und
     /// gelöschten Zeilen, merken geänderte Zeilen, werden verwaist bzw. wieder gefunden). True, wenn sich
@@ -110,7 +126,8 @@ type
     function Relocate(const AFileName: string; const ALines: TArray<string>): Boolean;
     /// <summary>Die Datei fehlt: alle ihre Notizen verwaist. True, wenn sich etwas geändert hat.</summary>
     function OrphanFile(const AFileName: string): Boolean;
-    /// <summary>Liste: Dateien nach Name, darin nach Zeile; verwaiste Notizen in einer Gruppe am Ende.</summary>
+    /// <summary>Liste: fällige Notizen in einer Gruppe vorn, dann Dateien nach Name, darin nach Zeile; verwaiste
+    /// Notizen in einer Gruppe am Ende.</summary>
     function Groups: TArray<TAtlasNoteGroup>;
   end;
 
@@ -152,14 +169,15 @@ uses
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Bookmarks.Marks.Ids,
+  Atlas.IDE.Bookmarks.Marks.NoteRemind,
   Atlas.Text.Json,
   Atlas.Text.Uris;
 
 const
   // Bekannte Felder; alles andere bleibt beim Schreiben erhalten.
   cTopKeys: array[0..2] of string = ('format', 'project', 'notes');
-  cNoteKeys: array[0..9] of string = ('id', 'file', 'line', 'text', 'lineText', 'before', 'after', 'created',
-    'changed', 'orphaned');
+  cNoteKeys: array[0..11] of string = ('id', 'file', 'line', 'text', 'lineText', 'before', 'after', 'created',
+    'changed', 'orphaned', 'remind', 'reminded');
 
 { TAtlasNote }
 
@@ -178,6 +196,8 @@ begin
   Result.Line := Line;
   Result.Created := Created;
   Result.Changed := Changed;
+  Result.Due := Due;
+  Result.RemindText := TAtlasNoteReminds.Describe(Remind);
 end;
 
 function TAtlasNote.Title: string;
@@ -350,6 +370,29 @@ begin
   Notes[mIndex].Changed := ANowUtc;
 end;
 
+function TAtlasNoteBook.SetRemind(const AId: string; const ARemind: TAtlasNoteRemind): Boolean;
+var
+  mIndex: Integer;
+  mRemind: TAtlasNoteRemind;
+begin
+  mIndex := IndexOf(AId);
+  Result := mIndex >= 0;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mRemind := TAtlasNoteReminds.Normalize(ARemind);
+  if TAtlasNoteReminds.SameRemind(Notes[mIndex].Remind, mRemind) then
+  begin
+    Exit;
+  end;
+  // Neue Bedingung: wieder melden, „Später“ gilt nicht mehr.
+  mRemind.NotBefore := 0;
+  Notes[mIndex].Remind := mRemind;
+  Notes[mIndex].Reminded := 0;
+  Notes[mIndex].Due := False;
+end;
+
 function TAtlasNoteBook.Remove(const AId: string): Boolean;
 var
   mIndex: Integer;
@@ -426,7 +469,7 @@ function TAtlasNoteBook.Groups: TArray<TAtlasNoteGroup>;
 var
   mSorted: TArray<TAtlasNote>;
   mNote: TAtlasNote;
-  mGroup, mOrphans: TAtlasNoteGroup;
+  mGroup, mOrphans, mDue: TAtlasNoteGroup;
 begin
   Result := nil;
   mSorted := Copy(Notes, 0, Length(Notes));
@@ -438,8 +481,15 @@ begin
   mGroup := Default(TAtlasNoteGroup);
   mOrphans := Default(TAtlasNoteGroup);
   mOrphans.Orphaned := True;
+  mDue := Default(TAtlasNoteGroup);
+  mDue.Due := True;
   for mNote in mSorted do
   begin
+    if mNote.Due then
+    begin
+      mDue.Notes := mDue.Notes + [mNote];
+      Continue;
+    end;
     if mNote.Orphaned then
     begin
       mOrphans.Notes := mOrphans.Notes + [mNote];
@@ -456,6 +506,10 @@ begin
   if Length(mGroup.Notes) > 0 then
   begin
     Result := Result + [mGroup];
+  end;
+  if Length(mDue.Notes) > 0 then
+  begin
+    Insert(mDue, Result, 0);
   end;
   if Length(mOrphans.Notes) > 0 then
   begin
@@ -489,6 +543,39 @@ begin
   end;
 end;
 
+/// <summary>"remind" einer Notiz; Kind None ohne, bei unbekannter Art oder ungültigem Wert.</summary>
+function RemindOf(AObject: TJSONObject): TAtlasNoteRemind;
+var
+  mValue: TJSONValue;
+  mObject: TJSONObject;
+begin
+  Result := Default(TAtlasNoteRemind);
+  mValue := AObject.GetValue('remind');
+  if not (mValue is TJSONObject) then
+  begin
+    Exit;
+  end;
+  mObject := TJSONObject(mValue);
+  Result.Kind := TAtlasNoteReminds.KindOf(TJsonRead.Text(mObject, 'kind'));
+  Result.Value := TJsonRead.Text(mObject, 'value');
+  Result.NotBefore := SummaryTimeOf(TJsonRead.Text(mObject, 'notBefore'));
+  if (Result.Kind = TAtlasNoteRemindKind.None) or not TAtlasNoteReminds.IsValid(Result) then
+  begin
+    Result := Default(TAtlasNoteRemind);
+  end;
+end;
+
+function RemindJson(const ARemind: TAtlasNoteRemind): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('kind', TAtlasNoteReminds.KindName(ARemind.Kind));
+  Result.AddPair('value', ARemind.Value);
+  if ARemind.NotBefore > 0 then
+  begin
+    Result.AddPair('notBefore', SummaryTimeText(ARemind.NotBefore));
+  end;
+end;
+
 function NoteOf(AObject: TJSONObject; out ANote: TAtlasNote): Boolean;
 begin
   ANote := Default(TAtlasNote);
@@ -512,6 +599,8 @@ begin
   ANote.Created := SummaryTimeOf(TJsonRead.Text(AObject, 'created'));
   ANote.Changed := SummaryTimeOf(TJsonRead.Text(AObject, 'changed'));
   ANote.Orphaned := TJsonRead.Flag(AObject, 'orphaned');
+  ANote.Remind := RemindOf(AObject);
+  ANote.Reminded := SummaryTimeOf(TJsonRead.Text(AObject, 'reminded'));
   ANote.Extra := ExtraOf(AObject);
 end;
 
@@ -538,6 +627,14 @@ begin
   if ANote.Orphaned then
   begin
     Result.AddPair('orphaned', TJSONBool.Create(True));
+  end;
+  if ANote.Remind.Kind <> TAtlasNoteRemindKind.None then
+  begin
+    Result.AddPair('remind', RemindJson(ANote.Remind));
+    if ANote.Reminded > 0 then
+    begin
+      Result.AddPair('reminded', SummaryTimeText(ANote.Reminded));
+    end;
   end;
   mExtra := TJsonRead.ParseObject(ANote.Extra);
   try

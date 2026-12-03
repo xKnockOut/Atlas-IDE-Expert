@@ -4,7 +4,8 @@
 // Notizbuchs eine allgemeine Liste mit Kennungen (TAtlasResultsItemList aus dem
 // Vertrag von Base, #1455), damit das Ergebnisfenster die Notizen nicht kennen muss. Je Datei eine
 // Gruppe „Kunde.pas (2)“ mit Einträgen „42: Titel“, verwaiste am Ende als
-// „Verwaist (1)“ mit „Kunde.pas, Zeile 42: Titel“.
+// „Verwaist (1)“ mit „Kunde.pas, Zeile 42: Titel“; fällige Notizen (#2553) vorn als „Fällig (1)“ mit
+// „Kunde.pas, Zeile 42: Titel“.
 
 interface
 
@@ -18,10 +19,10 @@ type
     /// <summary>Besitzer der Liste im Ergebnisfenster.</summary>
     cOwner = 'notes';
   public
-    /// <summary>Gruppe: "Kunde.pas (2)" bzw. "Verwaist (1)".</summary>
+    /// <summary>Gruppe: "Kunde.pas (2)", "Verwaist (1)" bzw. "Fällig (1)".</summary>
     class function GroupText(const AGroup: TAtlasNoteGroup): string; static;
-    /// <summary>Eintrag: "42: Titel" bzw. verwaist "Kunde.pas, Zeile 42: Titel".</summary>
-    class function NoteText(const ANote: TAtlasNote; AOrphaned: Boolean): string; static;
+    /// <summary>Eintrag: "42: Titel" bzw. mit Datei (verwaist, fällig) "Kunde.pas, Zeile 42: Titel".</summary>
+    class function NoteText(const ANote: TAtlasNote; AWithFile: Boolean): string; static;
     /// <summary>Liste für das Ergebnisfenster; ASelectId: diese Notiz wählen ('' = die erste).</summary>
     class function Build(const ATitle: string; const AGroups: TArray<TAtlasNoteGroup>; const ASelectId: string;
       const AOnEdit, AOnDelete: TAtlasResultsItemAction): TAtlasResultsItemList; static;
@@ -37,7 +38,11 @@ uses
 
 class function TAtlasNotesList.GroupText(const AGroup: TAtlasNoteGroup): string;
 begin
-  if AGroup.Orphaned then
+  if AGroup.Due then
+  begin
+    Result := Format(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesDueGroup), [Length(AGroup.Notes)]);
+  end
+  else if AGroup.Orphaned then
   begin
     Result := Format(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesOrphanGroup), [Length(AGroup.Notes)]);
   end
@@ -47,9 +52,9 @@ begin
   end;
 end;
 
-class function TAtlasNotesList.NoteText(const ANote: TAtlasNote; AOrphaned: Boolean): string;
+class function TAtlasNotesList.NoteText(const ANote: TAtlasNote; AWithFile: Boolean): string;
 begin
-  if AOrphaned then
+  if AWithFile then
   begin
     Result := Format(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesOrphanEntry),
       [ExtractFileName(ANote.FileName),
@@ -86,7 +91,7 @@ begin
     begin
       mItem := Default(TAtlasResultsItem);
       mItem.Id := mNote.Id;
-      mItem.Caption := NoteText(mNote, mGroup.Orphaned);
+      mItem.Caption := NoteText(mNote, mGroup.Orphaned or mGroup.Due);
       mItem.FileName := mNote.FileName;
       mItem.Line := mNote.Line;
       mItemGroup.Items := mItemGroup.Items + [mItem];

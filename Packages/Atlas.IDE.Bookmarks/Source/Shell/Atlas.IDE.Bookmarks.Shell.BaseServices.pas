@@ -33,7 +33,8 @@ uses
   Atlas.IDE.Base.Platform.Elements,
   Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Base.Platform.WorkspaceEdit,
-  Atlas.IDE.Base.Platform.Results.Commands;
+  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.IDE.Bookmarks.Shell.NoteChecks;
 
 const
   /// <summary>Feld der schnellen Lesezeichen im Atlas-Statusfeld (#1104).</summary>
@@ -107,6 +108,9 @@ begin
   // Ortsstapel (#2563): Sprung mit Spalte und eigenes Feld im Statusfeld.
   Result.OpenAt := OpenAtColumn;
   Result.StatusItem := StatusItem;
+  // Erinnerungen an Notizen (#2553): Tracker und Versionsverwaltung über die Verträge von Base.
+  Result.IssueCheck := NoteIssueCheck;
+  Result.BranchCheck := NoteBranchCheck;
 end;
 
 function BaseResultsItems: IAtlasResultsItems;

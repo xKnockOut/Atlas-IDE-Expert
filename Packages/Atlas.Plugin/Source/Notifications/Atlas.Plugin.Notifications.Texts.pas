@@ -42,7 +42,7 @@ type
   end;
 
 const
-  cSourceTexts: array[0..10] of TSourceText = (
+  cSourceTexts: array[0..11] of TSourceText = (
     (Source: TAtlasNotificationSources.cBuild; Id: TAtlasNotificationsTextId.NotificationsSourceBuild),
     (Source: TAtlasNotificationSources.cCheck; Id: TAtlasNotificationsTextId.NotificationsSourceCheck),
     (Source: TAtlasNotificationSources.cReload; Id: TAtlasNotificationsTextId.NotificationsSourceReload),
@@ -53,7 +53,8 @@ const
     (Source: TAtlasNotificationSources.cHidden; Id: TAtlasNotificationsTextId.NotificationsSourceHidden),
     (Source: TAtlasNotificationSources.cIssues; Id: TAtlasNotificationsTextId.NotificationsSourceIssues),
     (Source: TAtlasNotificationSources.cRuleChecks; Id: TAtlasNotificationsTextId.NotificationsSourceRuleChecks),
-    (Source: TAtlasNotificationSources.cDebugFiles; Id: TAtlasNotificationsTextId.NotificationsSourceDebugFiles));
+    (Source: TAtlasNotificationSources.cDebugFiles; Id: TAtlasNotificationsTextId.NotificationsSourceDebugFiles),
+    (Source: TAtlasNotificationSources.cNotes; Id: TAtlasNotificationsTextId.NotificationsSourceNotes));
 
 class function TAtlasNotificationTexts.SourceCaption(const ASource: string): string;
 var

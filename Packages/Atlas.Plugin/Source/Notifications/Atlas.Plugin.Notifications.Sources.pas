@@ -50,6 +50,8 @@ type
     cNewIssue = 'newIssue';
     /// <summary>Änderungen an meinen Issues im Issue-Tracker (#1271).</summary>
     cIssues = 'issues';
+    /// <summary>Erinnerungen an persönliche Notizen (#2553): Notiz fällig mit „Zur Stelle“ und „Später“.</summary>
+    cNotes = 'notes';
     /// <summary>Modulschalter (#1454): atlas.json legt Prüfregeln fest, das Modul Prüfregeln ist aus. Wie Minimap
     /// nicht in Known (einmal je atlas.json und Sitzung).</summary>
     cRuleChecks = 'ruleChecks';
@@ -92,7 +94,8 @@ implementation
 
 class function TAtlasNotificationSources.Known: TArray<string>;
 begin
-  Result := [cBuild, cCheck, cReload, cServer, cShortcutTips, cBuildServer, cOpenBuild, cHidden, cUnitRename, cIssues];
+  Result := [cBuild, cCheck, cReload, cServer, cShortcutTips, cBuildServer, cOpenBuild, cHidden, cUnitRename, cIssues,
+    cNotes];
 end;
 
 class function TAtlasNotificationSources.ModeName(AMode: TAtlasNotificationMode): string;

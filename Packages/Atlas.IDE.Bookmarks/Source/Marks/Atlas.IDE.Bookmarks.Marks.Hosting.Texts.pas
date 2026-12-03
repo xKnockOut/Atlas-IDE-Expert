@@ -18,7 +18,8 @@ type
     QuickBookmarkMenuRemove, QuickBookmarkMenuRemoveFile, QuickBookmarkMenuWindow, QuickBookmarkMenuGoToLine,
     GoToLineTitle, GoToLinePrompt, GoToLineOk, QuickBookmarkChordFailed, BookmarksColumnNumber, BookmarksOnlyFile,
     BookmarkGroupsUngrouped, BookmarkGroupsHeader, BookmarkGroupsMenuDone, BookmarkGroupsMenuNextOpen,
-    BookmarkGroupsMenuRemoveDone, BookmarkGroupsMenuDelete);
+    BookmarkGroupsMenuRemoveDone, BookmarkGroupsMenuDelete, NotesTipRemind, NotesTipDue, NotesDialogRemind,
+    NotesRemindNone, NotesRemindDate, NotesRemindIssue, NotesRemindMerged, NotesRemindValueHint);
 
   TAtlasMarksViewTexts = class
   public
@@ -82,7 +83,15 @@ const
      'Erledigt',
      'Nächstes offenes der Gruppe',
      'Erledigte entfernen',
-     'Gruppe löschen…'),
+     'Gruppe löschen…',
+     'Erinnerung: %s',
+     'Fällig: %s',
+     '&Erinnern',
+     'Keine Erinnerung',
+     'An einem Tag (JJJJ-MM-TT)',
+     'Wenn ein Issue geschlossen ist',
+     'Wenn ein Branch gemergt ist',
+     'Tag, Issue-Kennung oder Branch'),
     ('Note – %s, line %d',
      'Only for you: the note is not part of the source and never committed. Ctrl+Enter saves.',
      'Save',
@@ -130,7 +139,15 @@ const
      'Done',
      'Next open in group',
      'Remove done',
-     'Delete group…'));
+     'Delete group…',
+     'Reminder: %s',
+     'Due: %s',
+     '&Remind me',
+     'No reminder',
+     'On a day (YYYY-MM-DD)',
+     'When an issue is closed',
+     'When a branch is merged',
+     'Day, issue key or branch'));
 
 { TAtlasMarksViewTexts }
 
