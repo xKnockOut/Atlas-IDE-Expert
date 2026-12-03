@@ -339,6 +339,8 @@ try {
     # Module umgestellt sind, #3093).
     $Layered = @(@(Get-LayerPackages | Where-Object { $_ -ne 'Atlas.IDE.Base' }) + 'Atlas.IDE.Base')[0]
     Test-Fails 'Umgestelltes Package trägt noch Schichtnamen' "trägt einen Schichtnamen; $Layered steht nicht mehr in `"layerPackages`"" {
+        # Base trägt seit #3093 keine Schichtnamen mehr: eine Unit mit Schichtnamen anlegen, damit der Fall greift.
+        Add-UnitIn "Packages/$Layered/Source" 'Core' 'Atlas.Core.Probe.Layered' @()
         Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne $Layered })
     }
 
