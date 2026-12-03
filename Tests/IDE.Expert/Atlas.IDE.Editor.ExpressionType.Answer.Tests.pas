@@ -34,6 +34,18 @@ type
     procedure SpanCoversExpressionLines;
     [Test]
     procedure HandlesPascalSources;
+    [Test]
+    procedure NotationsDecimalHexBinary;
+    [Test]
+    procedure NotationsTwoComplementByTypeWidth;
+    [Test]
+    procedure ReadsValueText;
+    [Test]
+    procedure RowsWithRadixAndActions;
+    [Test]
+    procedure RowsForValueTextWithoutRadix;
+    [Test]
+    procedure CommentAvoidsClosingBrace;
   end;
 
 implementation
@@ -74,6 +86,34 @@ begin
   begin
     Result := Result + mRow.Text + '|';
   end;
+end;
+
+/// <summary>Zeilen wie im Tooltip: Join hängt mit „ · “ an, sonst neue Zeile „|“.</summary>
+function LinesText(const ARows: TArray<TAtlasExpressionTypeRow>): string;
+var
+  mRow: TAtlasExpressionTypeRow;
+begin
+  Result := '';
+  for mRow in ARows do
+  begin
+    if mRow.Join then
+    begin
+      Result := Result + ' · ' + mRow.Text;
+    end
+    else
+    begin
+      Result := Result + '|' + mRow.Text;
+    end;
+  end;
+end;
+
+function IntegerInfo(AValue: Int64; const ATypeName: string): TAtlasExpressionTypeInfo;
+begin
+  Result := Default(TAtlasExpressionTypeInfo);
+  Result.Expression := 'A';
+  Result.TypeName := ATypeName;
+  Result.HasValue := True;
+  Result.Value := AValue;
 end;
 
 { TAtlasExpressionTypeTests }
@@ -175,7 +215,7 @@ var
   mInfo: TAtlasExpressionTypeInfo;
   mPlain: TAtlasExpressionTypeTexts;
 begin
-  mRows := TAtlasExpressionType.Rows(Parse(cAnswer), Texts);
+  mRows := TAtlasExpressionType.Rows(Parse(cAnswer), Texts, False);
   Assert.AreEqual('Price * Count|TPreis = Currency|= 48|Count: Integer widen Currency|V: Variant convert string|' +
     'overload function Max(A, B: Double): Double;|again|', RowsText(mRows));
   Assert.AreEqual<TAtlasExpressionTypeRowKind>(TAtlasExpressionTypeRowKind.TypeName, mRows[1].Kind);
@@ -189,7 +229,7 @@ begin
   mInfo.BaseName := 'Integer';
   mPlain := Texts;
   mPlain.Expand := '';
-  mRows := TAtlasExpressionType.Rows(mInfo, mPlain);
+  mRows := TAtlasExpressionType.Rows(mInfo, mPlain, False);
   Assert.AreEqual('I|Integer|', RowsText(mRows));
   Assert.IsFalse(mRows[1].Link);
 end;
@@ -202,23 +242,23 @@ begin
   mInfo.Expression := 'Count + Nichts';
   mInfo.Error := 'unknownName';
   mInfo.ErrorDetail := 'Nichts';
-  Assert.AreEqual('Count + Nichts|unknown name Nichts|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts)));
+  Assert.AreEqual('Count + Nichts|unknown name Nichts|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts, False)));
   mInfo.Error := 'operator';
   mInfo.ErrorDetail := '-|string|Integer';
-  Assert.AreEqual('Count + Nichts|-: string and Integer|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts)));
+  Assert.AreEqual('Count + Nichts|-: string and Integer|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts, False)));
   mInfo.ErrorDetail := 'not||Double';
-  Assert.AreEqual('Count + Nichts|not: Double|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts)));
+  Assert.AreEqual('Count + Nichts|not: Double|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts, False)));
   mInfo.ErrorDetail := '';
-  Assert.AreEqual('Count + Nichts|unknown Count + Nichts|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts)),
+  Assert.AreEqual('Count + Nichts|unknown Count + Nichts|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts, False)),
     'ohne Detail der Ausdruck');
   mInfo.Error := 'noResult';
   mInfo.ErrorDetail := 'Free';
-  Assert.AreEqual('Count + Nichts|no result Free|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts)));
+  Assert.AreEqual('Count + Nichts|no result Free|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts, False)));
   mInfo.Error := 'somethingNew';
-  Assert.AreEqual('Count + Nichts|unknown Free|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts)));
+  Assert.AreEqual('Count + Nichts|unknown Free|again|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts, False)));
   mInfo := Default(TAtlasExpressionTypeInfo);
   mInfo.Error := 'noExpression';
-  Assert.AreEqual('no expression|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts)), 'ohne Erweitern-Zeile');
+  Assert.AreEqual('no expression|', RowsText(TAtlasExpressionType.Rows(mInfo, Texts, False)), 'ohne Erweitern-Zeile');
 end;
 
 procedure TAtlasExpressionTypeTests.ExpandsOnlyOnUnchangedState;
@@ -283,6 +323,101 @@ begin
   Assert.IsTrue(TAtlasExpressionType.Handles('Main.pas'));
   Assert.IsTrue(TAtlasExpressionType.Handles('defines.INC'));
   Assert.IsFalse(TAtlasExpressionType.Handles('Main.dfm'));
+end;
+
+procedure TAtlasExpressionTypeTests.NotationsDecimalHexBinary;
+var
+  mNotations: TArray<string>;
+begin
+  mNotations := TAtlasExpressionType.Notations(69, 'Integer');
+  Assert.AreEqual(3, Integer(Length(mNotations)));
+  Assert.AreEqual('69', mNotations[0]);
+  Assert.AreEqual('$45', mNotations[1]);
+  Assert.AreEqual('%0100_0101', mNotations[2]);
+  mNotations := TAtlasExpressionType.Notations(0, 'Integer');
+  Assert.AreEqual('$00', mNotations[1]);
+  Assert.AreEqual('%0000_0000', mNotations[2]);
+  mNotations := TAtlasExpressionType.Notations(4096, 'Word');
+  Assert.AreEqual('$1000', mNotations[1]);
+  Assert.AreEqual('%0001_0000_0000_0000', mNotations[2]);
+  // Mehr als 32 Binärstellen: die unteren 32 mit „…“.
+  mNotations := TAtlasExpressionType.Notations(Int64($123456789A), 'Int64');
+  Assert.AreEqual('$123456789A', mNotations[1]);
+  Assert.AreEqual('%…0011_0100_0101_0110_0111_1000_1001_1010', mNotations[2]);
+end;
+
+procedure TAtlasExpressionTypeTests.NotationsTwoComplementByTypeWidth;
+begin
+  Assert.AreEqual('$FFFFFFFF', TAtlasExpressionType.Notations(-1, 'Integer')[1]);
+  Assert.AreEqual('%1111_1111_1111_1111_1111_1111_1111_1111', TAtlasExpressionType.Notations(-1, 'Integer')[2]);
+  Assert.AreEqual('$FF', TAtlasExpressionType.Notations(-1, 'ShortInt')[1]);
+  Assert.AreEqual('$FFFE', TAtlasExpressionType.Notations(-2, 'SmallInt')[1]);
+  Assert.AreEqual('$FFFFFFFFFFFFFFFF', TAtlasExpressionType.Notations(-1, 'Int64')[1]);
+  Assert.AreEqual('%…1111_1111_1111_1111_1111_1111_1111_1111', TAtlasExpressionType.Notations(-1, 'Int64')[2]);
+  Assert.AreEqual('-1', TAtlasExpressionType.Notations(-1, 'Int64')[0]);
+  // Unbekannter Typ: nach dem Wert.
+  Assert.AreEqual(32, TAtlasExpressionType.TypeBits('TFlags', -5));
+  Assert.AreEqual(64, TAtlasExpressionType.TypeBits('TFlags', -5000000000));
+  Assert.AreEqual(8, TAtlasExpressionType.TypeBits('byte', 1), 'Groß-/Kleinschreibung egal');
+end;
+
+procedure TAtlasExpressionTypeTests.ReadsValueText;
+var
+  mInfo: TAtlasExpressionTypeInfo;
+begin
+  mInfo := Parse('{"expression": "cPrefix + ''x''", "type": "string", "valueText": "''abx''"}');
+  Assert.IsFalse(mInfo.HasValue);
+  Assert.AreEqual('''abx''', mInfo.ValueText);
+  Assert.IsTrue(mInfo.HasAnyValue);
+  Assert.IsFalse(Parse('{"expression": "A", "type": "Integer"}').HasAnyValue);
+end;
+
+procedure TAtlasExpressionTypeTests.RowsWithRadixAndActions;
+var
+  mTexts: TAtlasExpressionTypeTexts;
+  mRows: TArray<TAtlasExpressionTypeRow>;
+begin
+  mTexts := Texts;
+  mTexts.Expand := '';
+  mTexts.InsertValue := 'insert';
+  mTexts.AppendComment := 'comment';
+  mRows := TAtlasExpressionType.Rows(IntegerInfo(69, 'Integer'), mTexts, True);
+  Assert.AreEqual('|A|Integer|= 69 · $45 · %0100_0101|insert · comment', LinesText(mRows));
+  Assert.AreEqual<TAtlasExpressionTypeAction>(TAtlasExpressionTypeAction.Copy, mRows[2].Action);
+  Assert.AreEqual('69', mRows[2].Payload);
+  Assert.AreEqual('$45', mRows[3].Payload);
+  Assert.IsTrue(mRows[4].Clickable);
+  Assert.AreEqual<TAtlasExpressionTypeAction>(TAtlasExpressionTypeAction.Insert, mRows[5].Action);
+  Assert.AreEqual('69', mRows[5].Payload);
+  Assert.AreEqual<TAtlasExpressionTypeAction>(TAtlasExpressionTypeAction.Comment, mRows[6].Action);
+  Assert.AreEqual('{ = 69 }', mRows[6].Payload);
+  Assert.IsFalse(mRows[1].Clickable, 'Typ ohne Fundort');
+  // Ohne Radix nur dezimal; ohne Aktionstexte keine Aktionszeile.
+  Assert.AreEqual('|A|Integer|= 69|again', LinesText(TAtlasExpressionType.Rows(IntegerInfo(69, 'Integer'), Texts,
+    False)));
+end;
+
+procedure TAtlasExpressionTypeTests.RowsForValueTextWithoutRadix;
+var
+  mTexts: TAtlasExpressionTypeTexts;
+  mInfo: TAtlasExpressionTypeInfo;
+begin
+  mTexts := Texts;
+  mTexts.Expand := '';
+  mTexts.InsertValue := 'insert';
+  mInfo := Default(TAtlasExpressionTypeInfo);
+  mInfo.Expression := 'cTimeout / 1000';
+  mInfo.TypeName := 'Extended';
+  mInfo.ValueText := '1.5';
+  // Radix gilt nur für Ganzzahlen.
+  Assert.AreEqual('|cTimeout / 1000|Extended|= 1.5|insert', LinesText(TAtlasExpressionType.Rows(mInfo, mTexts,
+    True)));
+end;
+
+procedure TAtlasExpressionTypeTests.CommentAvoidsClosingBrace;
+begin
+  Assert.AreEqual('{ = 69 }', TAtlasExpressionType.ValueComment('69'));
+  Assert.AreEqual('(* = ''a}'' *)', TAtlasExpressionType.ValueComment('''a}'''));
 end;
 
 initialization

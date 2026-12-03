@@ -100,7 +100,7 @@ Code completion in its own popup:
 | Highlight text matching the selection | #709 |
 | Highlight exit points of a routine, with F3 between them | #698 |
 | Underline reassigned variables with a hover count and an optional "declare as constant" fix | #712 |
-| Show the type of the selected expression with conversions, chosen overload and constant value, expanding on repeat | #689, Ctrl+Shift+T |
+| Show the type of the selected expression with conversions, chosen overload and constant value (integers also in hexadecimal and binary, plus floating point, text and sets; insert the value or append it as a comment, `hints.expressionType.radix`), expanding on repeat | #689, #2561, Ctrl+Shift+T |
 | Toggle block comment | #703, Shift+Alt+A |
 | New line above or below | #700, Shift+Enter, Ctrl+Alt+Enter |
 | Surround the selection while typing | #672 |

@@ -12,6 +12,11 @@
 // - Erneutes Drücken bei unveränderter Markierung erweitert auf den
 //   umschließenden Ausdruck; ohne größeren Ausdruck bleibt der Tooltip.
 // - Klick auf den Typ springt zu seiner Deklaration (TAtlasIdeNavigation).
+// - Wert (#2561): mit hints.expressionType.radix auch hexadezimal und binär;
+//   ein Klick auf eine Schreibweise kopiert sie, „Wert einsetzen“ ersetzt den
+//   Ausdruck durch den Wert, „Als Kommentar anhängen“ setzt { = Wert }
+//   dahinter, beides ein Rückgängig-Schritt und nur, solange der Puffer dem
+//   gefragten Stand entspricht.
 // - Esc, jede andere Taste, ein Klick daneben, eine Änderung oder ein Wechsel
 //   der Ansicht schließt den Tooltip.
 // - hints.expressionType aus oder Atlas aus: kein Kürzel, kein Menüeintrag;
@@ -61,6 +66,13 @@ type
       out AInfo: TAtlasExpressionTypeInfo): Boolean;
     procedure Show(const AInfo: TAtlasExpressionTypeInfo);
     procedure Navigate;
+    /// <summary>Aktion einer Zeile (#2561): einsetzen bzw. Kommentar anhängen (kopieren erledigt der Tooltip).
+    /// </summary>
+    procedure RunAction(const ARow: TAtlasExpressionTypeRow);
+    /// <summary>Ersetzt [AStart, AStop) des gezeigten Stands durch AText; False, wenn sich der Puffer seither
+    /// geändert hat.</summary>
+    function ReplaceShown(const AShown: TAtlasExpressionTypeShown; const AStart, AStop: TLspTextPosition;
+      const AText: string): Boolean;
     procedure PaintLine(const ARect: TRect; const AStage: TPaintLineStage; ABeforeEvent: Boolean;
       const AContext: INTACodeEditorPaintContext);
     class function KeyText: string; static;
@@ -107,6 +119,7 @@ uses
   Atlas.IDE.Editor.ExpressionType.Hosting.Texts,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.PaintedLine,
@@ -243,13 +256,25 @@ begin
             end;
           end);
       end;
+    FTip.OnAction :=
+      procedure(ARow: TAtlasExpressionTypeRow)
+      begin
+        TAtlasGuard.Run(TAtlasFeature.ExpressionType,
+          procedure
+          begin
+            if FInstance <> nil then
+            begin
+              FInstance.RunAction(ARow);
+            end;
+          end);
+      end;
     FHooks.Popup := FTip;
   end;
   // Farben, Editorschrift und Zoom wie der Editor; unter der Zeile der Schreibmarke.
   mCaret := TAtlasIdeCaret.Area;
   TAtlasIdeStyle.Apply(FTip, mCaret);
-  FTip.ShowFor(FAnswers.Rows(AInfo, TAtlasExpressionTypeTip.Texts(KeyText)),
-    TPoint.Create(mCaret.Left, mCaret.Bottom));
+  FTip.ShowFor(FAnswers.Rows(AInfo, TAtlasExpressionTypeTip.Texts(KeyText),
+    TAtlasEditorSettings.Current.ExpressionTypeRadix), TPoint.Create(mCaret.Left, mCaret.Bottom));
   FShown.Active := True;
   TAtlasIdeCaretPopupHooks.Invalidate;
 end;
@@ -263,6 +288,42 @@ begin
   if mTarget.HasLocation then
   begin
     TAtlasIdeNavigation.GoToLocation(mTarget.FileName, mTarget.Line, mTarget.Character);
+  end;
+end;
+
+function TAtlasIdeExpressionType.ReplaceShown(const AShown: TAtlasExpressionTypeShown; const AStart,
+  AStop: TLspTextPosition; const AText: string): Boolean;
+var
+  mView: IOTAEditView;
+  mStart: Integer;
+begin
+  mView := TAtlasEditorBuffer.ActiveView;
+  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, AShown.FileName) and
+    (TAtlasEditorBuffer.Text(mView.Buffer) = AShown.Text);
+  if not Result then
+  begin
+    Exit;
+  end;
+  // Ein Rückgängig-Schritt über den einen Schreibweg in den Puffer.
+  mStart := TAtlasEditorBuffer.CharOffset(AShown.Text, AStart.Line, AStart.Character);
+  TAtlasEditorSnapshots.ReplaceText(mView.Buffer, AShown.Text, mStart,
+    TAtlasEditorBuffer.CharOffset(AShown.Text, AStop.Line, AStop.Character) - mStart, AText);
+  mView.Paint;
+end;
+
+procedure TAtlasIdeExpressionType.RunAction(const ARow: TAtlasExpressionTypeRow);
+var
+  mShown: TAtlasExpressionTypeShown;
+  mRange: TLspRange;
+begin
+  mShown := FShown;
+  mRange := FInfo.Range;
+  Close;
+  case ARow.Action of
+    TAtlasExpressionTypeAction.Insert:
+      ReplaceShown(mShown, mRange.StartPos, mRange.EndPos, ARow.Payload);
+    TAtlasExpressionTypeAction.Comment:
+      ReplaceShown(mShown, mRange.EndPos, mRange.EndPos, ' ' + ARow.Payload);
   end;
 end;
 

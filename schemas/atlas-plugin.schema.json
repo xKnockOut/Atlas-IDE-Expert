@@ -9355,6 +9355,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#689"
     },
+    "ExpressionTypeRadix": {
+      "description": "Ganzzahlige Werte im Tooltip „Typ des Ausdrucks“ zusätzlich hexadezimal und binär zeigen, etwa 69 · $45 · %0100_0101 (binär in Vierergruppen, mehr als 32 Stellen gekürzt, negative Werte als Zweierkomplement in der Breite des Typs: -1 als Integer ist $FFFFFFFF). Ein Klick auf eine Schreibweise kopiert sie; „Wert einsetzen“ ersetzt die Markierung durch den Wert, „Als Kommentar anhängen“ setzt { = 69 } dahinter. Aus = nur dezimal.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "hints.expressionType.radix",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2561"
+    },
     "ExpressionTypeKey": {
       "description": "Tastenkürzel „Typ des Ausdrucks“ (0 = keins). Atlas nimmt es mit Vorrang vor der Belegung der IDE.",
       "type": "integer",

@@ -1237,6 +1237,9 @@ type
       write FEditorInsight.ExpressionTypeConversions;
     property ExpressionTypeConstValue: Boolean read FEditorInsight.ExpressionTypeConstValue
       write FEditorInsight.ExpressionTypeConstValue;
+    /// <summary>Ganzzahlige Werte auch hexadezimal und binär (#2561).</summary>
+    property ExpressionTypeRadix: Boolean read FEditorInsight.ExpressionTypeRadix
+      write FEditorInsight.ExpressionTypeRadix;
     property ExpressionTypeKey: Integer read FEditingKeys.ExpressionTypeKey write FEditingKeys.ExpressionTypeKey;
     property MethodPlacement: string read FEditorTyping.MethodPlacement write FEditorTyping.MethodPlacement;
     property RegionFolds: string read FEditorTyping.RegionFolds write FEditorTyping.RegionFolds;

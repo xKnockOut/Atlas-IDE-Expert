@@ -101,6 +101,7 @@ begin
   ASettings.ExpressionType := False;
   ASettings.ExpressionTypeConversions := False;
   ASettings.ExpressionTypeConstValue := False;
+  ASettings.ExpressionTypeRadix := False;
   ASettings.ExpressionTypeKey := $4054;
   ASettings.InlineDiagnostics := 'off';
   ASettings.ProblemsStatusCounter := False;
@@ -128,6 +129,7 @@ begin
   Assert.IsFalse(ALoaded.ExpressionType, 'Typ des Ausdrucks abschaltbar (#689)');
   Assert.IsFalse(ALoaded.ExpressionTypeConversions);
   Assert.IsFalse(ALoaded.ExpressionTypeConstValue);
+  Assert.IsFalse(ALoaded.ExpressionTypeRadix);
   Assert.AreEqual($4054, ALoaded.ExpressionTypeKey);
   Assert.AreEqual('off', ALoaded.InlineDiagnostics, 'Fehlertext abschaltbar');
   Assert.IsFalse(ALoaded.ProblemsStatusCounter, 'Zähler abschaltbar');
@@ -944,6 +946,7 @@ begin
   Assert.IsTrue(mSettings.ExpressionType);
   Assert.IsTrue(mSettings.ExpressionTypeConversions);
   Assert.IsTrue(mSettings.ExpressionTypeConstValue);
+  Assert.IsTrue(mSettings.ExpressionTypeRadix);
   Assert.AreEqual($6054, mSettings.ExpressionTypeKey, 'Strg+Umschalt+T');
   mSettings.ExpressionTypeKey := $1FFFF;
   mSettings.Normalize;

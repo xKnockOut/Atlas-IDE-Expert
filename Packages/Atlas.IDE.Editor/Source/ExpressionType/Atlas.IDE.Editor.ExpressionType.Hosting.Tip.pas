@@ -4,12 +4,16 @@
 // unter der Schreibmarke mit den Zeilen aus Atlas.IDE.Editor.ExpressionType.Answer.
 //   Price * Count + Shipping                     (Editorschrift, gedämpft)
 //   TPreis = Currency                            (Editorschrift, fett, Akzent)
-//   = 48
+//   = 48 · $30 · %0011_0000                      (je Schreibweise anklickbar: kopieren; #2561)
+//   Wert einsetzen · Als Kommentar anhängen      (Aktionen, Akzent)
 //   Count: Integer wird zu Currency erweitert    (UI-Schrift)
 //   Überladung: function Max(A, B: Double): Double;
 //   Strg+Umschalt+T erneut: umschließender Ausdruck   (gedämpft)
 // Hat der Typ einen Fundort, ist seine Zeile unterstrichen; ein Klick meldet
-// OnNavigate (Sprung zur Deklaration). Ein Fehler steht statt des Typs in der
+// OnNavigate (Sprung zur Deklaration); ein Klick auf eine Schreibweise des
+// Werts kopiert sie, ein Klick auf eine andere Aktion (#2561) meldet OnAction
+// mit der Zeile. Zeilen mit Join stehen hinter der
+// Zeile davor, abgesetzt mit „ · “. Ein Fehler steht statt des Typs in der
 // Fehlerfarbe. Das Fenster bekommt nie den Fokus; Esc und das Schließen bei
 // Bewegung der Schreibmarke regelt die IDE-Seite.
 
@@ -34,8 +38,12 @@ type
     FRows: TArray<TAtlasExpressionTypeRow>;
     FRowRects: TArray<TRect>;
     FOnNavigate: TProc;
+    FOnAction: TProc<TAtlasExpressionTypeRow>;
     function LinkIndex: Integer;
     procedure ApplyFont(AKind: TAtlasExpressionTypeRowKind);
+    /// <summary>Zeile AIndex ab AX, AY setzen (Join: hinter der Zeile davor) und mit ADraw zeichnen; AX, AY und
+    /// AHeight (Höhe der Zeile davor) wandern mit.</summary>
+    procedure PlaceRow(AIndex: Integer; ADraw: Boolean; var AX, AY, AHeight: Integer);
   protected
     function Layout(ADraw: Boolean): TSize; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
@@ -50,10 +58,17 @@ type
     procedure Dismiss;
     /// <summary>Fläche der anklickbaren Typzeile; leer ohne.</summary>
     function LinkRect: TRect;
+    /// <summary>Index der anklickbaren Zeile unter APoint (Sprung oder Aktion); -1 ohne.</summary>
+    function ClickableAt(const APoint: TPoint): Integer;
+    /// <summary>Fläche der Zeile AIndex; leer ohne.</summary>
+    function RowRect(AIndex: Integer): TRect;
     /// <summary>Klick auf den Typ: OnNavigate, danach zu.</summary>
     procedure Navigate;
+    /// <summary>Klick auf Zeile AIndex: Sprung, Kopieren bzw. OnAction (#2561), danach zu.</summary>
+    procedure ClickRow(AIndex: Integer);
     property Rows: TArray<TAtlasExpressionTypeRow> read FRows;
     property OnNavigate: TProc read FOnNavigate write FOnNavigate;
+    property OnAction: TProc<TAtlasExpressionTypeRow> read FOnAction write FOnAction;
   end;
 
 implementation
@@ -61,7 +76,9 @@ implementation
 uses
   System.UITypes,
   System.Math,
+  Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.ExpressionType.Hosting.Texts,
   Atlas.Vcl.Popup.Accessibility;
@@ -69,6 +86,8 @@ uses
 const
   cPad = 10;
   cRowGap = 3;
+  /// <summary>Trenner vor einer Zeile mit Join.</summary>
+  cJoinSeparator = ' · ';
 
 { TAtlasExpressionTypeTip }
 
@@ -80,11 +99,14 @@ begin
 end;
 
 procedure TAtlasExpressionTypeTip.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  mIndex: Integer;
 begin
   inherited;
-  if (Button = mbLeft) and PtInRect(LinkRect, TPoint.Create(X, Y)) then
+  mIndex := ClickableAt(TPoint.Create(X, Y));
+  if (Button = mbLeft) and (mIndex >= 0) then
   begin
-    Navigate;
+    ClickRow(mIndex);
   end;
 end;
 
@@ -93,7 +115,7 @@ var
   mHot: Boolean;
 begin
   inherited;
-  mHot := PtInRect(LinkRect, TPoint.Create(X, Y));
+  mHot := ClickableAt(TPoint.Create(X, Y)) >= 0;
   if mHot then
   begin
     Cursor := crHandPoint;
@@ -104,56 +126,85 @@ begin
   end;
 end;
 
+/// <summary>Schriftfarbe einer Zeile.</summary>
+function RowColor(const AColors: TAtlasColors; const ARow: TAtlasExpressionTypeRow): TColor;
+begin
+  case ARow.Kind of
+    TAtlasExpressionTypeRowKind.Expression, TAtlasExpressionTypeRowKind.Hint:
+      Result := ToColor(AColors.Muted);
+    TAtlasExpressionTypeRowKind.TypeName, TAtlasExpressionTypeRowKind.Action:
+      Result := ToColor(AColors.Accent);
+    TAtlasExpressionTypeRowKind.Error:
+      Result := ToColor(AColors.Error);
+  else
+    Result := ToColor(AColors.Text);
+  end;
+end;
+
+procedure TAtlasExpressionTypeTip.PlaceRow(AIndex: Integer; ADraw: Boolean; var AX, AY, AHeight: Integer);
+var
+  mItem: TAtlasExpressionTypeRow;
+begin
+  mItem := FRows[AIndex];
+  ApplyFont(mItem.Kind);
+  if mItem.Join and (AIndex > 0) then
+  begin
+    // Hinter der Zeile davor, gedämpft abgesetzt (#2561).
+    if ADraw then
+    begin
+      Canvas.Font.Color := ToColor(Colors.Muted);
+      Canvas.TextOut(AX, AY, cJoinSeparator);
+    end;
+    Inc(AX, Canvas.TextWidth(cJoinSeparator));
+  end
+  else if AIndex > 0 then
+  begin
+    AY := AY + AHeight + Scale(cRowGap);
+    AX := Scale(cPad);
+    // Die Erweitern-Zeile setzt sich mit etwas Abstand ab.
+    if mItem.Kind = TAtlasExpressionTypeRowKind.Hint then
+    begin
+      Inc(AY, Scale(cRowGap));
+    end;
+  end;
+  if mItem.Link or (mItem.Kind = TAtlasExpressionTypeRowKind.Action) then
+  begin
+    Canvas.Font.Style := Canvas.Font.Style + [fsUnderline];
+  end;
+  AHeight := Canvas.TextHeight('Wg');
+  FRowRects[AIndex] := Rect(AX, AY, AX + Canvas.TextWidth(mItem.Text), AY + AHeight);
+  if ADraw then
+  begin
+    Canvas.Font.Color := RowColor(Colors, mItem);
+    Canvas.TextOut(AX, AY, mItem.Text);
+  end;
+  AX := FRowRects[AIndex].Right;
+end;
+
 function TAtlasExpressionTypeTip.Layout(ADraw: Boolean): TSize;
 var
-  mIndex, Y, mWidth, mHeight: Integer;
-  mItem: TAtlasExpressionTypeRow;
+  mIndex, Y, X, mWidth, mHeight: Integer;
 begin
   if ADraw then
   begin
     Canvas.Brush.Style := bsClear;
   end;
   Y := Scale(cPad);
+  X := Scale(cPad);
   mWidth := 0;
+  mHeight := 0;
   SetLength(FRowRects, Length(FRows));
   for mIndex := 0 to High(FRows) do
   begin
-    mItem := FRows[mIndex];
-    ApplyFont(mItem.Kind);
-    if mItem.Link then
-    begin
-      Canvas.Font.Style := Canvas.Font.Style + [fsUnderline];
-    end;
-    // Die Erweitern-Zeile setzt sich mit etwas Abstand ab.
-    if (mItem.Kind = TAtlasExpressionTypeRowKind.Hint) and (mIndex > 0) then
-    begin
-      Inc(Y, Scale(cRowGap));
-    end;
-    mHeight := Canvas.TextHeight('Wg');
-    FRowRects[mIndex] := Rect(Scale(cPad), Y, Scale(cPad) + Canvas.TextWidth(mItem.Text), Y + mHeight);
-    if ADraw then
-    begin
-      case mItem.Kind of
-        TAtlasExpressionTypeRowKind.Expression, TAtlasExpressionTypeRowKind.Hint:
-          Canvas.Font.Color := ToColor(Colors.Muted);
-        TAtlasExpressionTypeRowKind.TypeName:
-          Canvas.Font.Color := ToColor(Colors.Accent);
-        TAtlasExpressionTypeRowKind.Error:
-          Canvas.Font.Color := ToColor(Colors.Error);
-      else
-        Canvas.Font.Color := ToColor(Colors.Text);
-      end;
-      Canvas.TextOut(FRowRects[mIndex].Left, Y, mItem.Text);
-    end;
-    mWidth := Max(mWidth, FRowRects[mIndex].Right);
-    Y := Y + mHeight + Scale(cRowGap);
+    PlaceRow(mIndex, ADraw, X, Y, mHeight);
+    mWidth := Max(mWidth, X);
   end;
   if ADraw then
   begin
     Canvas.Brush.Style := bsSolid;
   end;
   Result.cx := mWidth + Scale(cPad);
-  Result.cy := Y - Scale(cRowGap) + Scale(cPad);
+  Result.cy := Y + mHeight + Scale(cPad);
 end;
 
 function TAtlasExpressionTypeTip.LinkIndex: Integer;
@@ -202,6 +253,8 @@ begin
   Result.OperatorUnary := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeOperatorUnary);
   Result.NoResult := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeNoResult);
   Result.Unknown := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeUnknown);
+  Result.InsertValue := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeInsertValue);
+  Result.AppendComment := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId.ExpressionTypeAppendComment);
   Result.Expand := '';
   if AKey <> '' then
   begin
@@ -267,6 +320,58 @@ begin
   if (mIndex >= 0) and (mIndex <= High(FRowRects)) then
   begin
     Result := FRowRects[mIndex];
+  end;
+end;
+
+function TAtlasExpressionTypeTip.ClickableAt(const APoint: TPoint): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to Min(High(FRows), High(FRowRects)) do
+  begin
+    if FRows[mIndex].Clickable and PtInRect(FRowRects[mIndex], APoint) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+function TAtlasExpressionTypeTip.RowRect(AIndex: Integer): TRect;
+begin
+  Result := TRect.Empty;
+  if (AIndex >= 0) and (AIndex <= High(FRowRects)) then
+  begin
+    Result := FRowRects[AIndex];
+  end;
+end;
+
+procedure TAtlasExpressionTypeTip.ClickRow(AIndex: Integer);
+var
+  mRow: TAtlasExpressionTypeRow;
+begin
+  if (AIndex < 0) or (AIndex > High(FRows)) then
+  begin
+    Exit;
+  end;
+  mRow := FRows[AIndex];
+  if mRow.Link then
+  begin
+    Navigate;
+    Exit;
+  end;
+  if mRow.Action = TAtlasExpressionTypeAction.None then
+  begin
+    Exit;
+  end;
+  Dismiss;
+  if mRow.Action = TAtlasExpressionTypeAction.Copy then
+  begin
+    Clipboard.AsText := mRow.Payload;
+  end
+  else if Assigned(FOnAction) then
+  begin
+    FOnAction(mRow);
   end;
 end;
 

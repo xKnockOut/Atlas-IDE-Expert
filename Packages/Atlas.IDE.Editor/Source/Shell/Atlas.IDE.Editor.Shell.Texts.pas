@@ -13,7 +13,7 @@ type
     EditorNoActions, EditorCopied, EditorTextCopied, EditorKindFix, EditorKindRefactor, EditorKindSource,
     EditorActionDisabled, EditorActionNote, UndoActionSlash, EditorMethodToggleNone, TestUnitNone, UsesActionMissing,
     ProblemNoneInFile, FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer, SettingsShiftWheelHScroll,
-    SettingsSelectWhileWheel, SettingsUndoSingleStep);
+    SettingsSelectWhileWheel, SettingsUndoSingleStep, SettingsExpressionTypeRadix);
 
   TAtlasEditorStrings = class
   public
@@ -49,7 +49,8 @@ const
      'Atlas: Schnellbefehl ohne Antwort des Servers (%s). Enter hinter dem Befehl versucht es erneut.',
      'Umschalt+Mausrad scrollt waagerecht',
      'Markierung wächst beim Mausrad (linke Maustaste gedrückt)',
-     'Strg+Z nimmt nur Textänderungen zurück (überspringt Cursorsprünge)'),
+     'Strg+Z nimmt nur Textänderungen zurück (überspringt Cursorsprünge)',
+     'Typ des Ausdrucks: Ganzzahlen auch hexadezimal und binär'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -69,7 +70,8 @@ const
      'Atlas: Quick command got no answer from the server (%s). Press Enter after the command to try again.',
      'Shift+mouse wheel scrolls horizontally',
      'Extend the selection with the mouse wheel (left button held)',
-     'Ctrl+Z undoes text changes only (skips caret moves)'));
+     'Ctrl+Z undoes text changes only (skips caret moves)',
+     'Expression type: integers also in hexadecimal and binary'));
 
 { TAtlasEditorStrings }
 
