@@ -18,7 +18,6 @@
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.CodeTemplates,
   Atlas.IDE.Editor.Templates.Contract;
 
 type
@@ -39,7 +38,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Character;
+  System.Character,
+  Atlas.IDE.Base.Foundation.CodeTemplates;
 
 type
 {$SCOPEDENUMS ON}

@@ -6,7 +6,7 @@
 // abstrakte Methoden, Abhängigkeiten und das vorgewählte Ziel; für „Mitglied
 // verschieben“ Ziele, Wahl und freiwillige Abhängigkeiten; für „Klasse
 // herauslösen“ (#2151) Feld, Hinweise, Vorauswahl über Felder und „Aufrufer
-// umschreiben“.
+// umschreiben“; Vorauswahl aus der Gliederung (#2578).
 
 interface
 
@@ -77,6 +77,8 @@ type
     procedure RejectsBadFieldName;
     [Test]
     procedure RequestJsonCarriesFieldAndRewrite;
+    [Test]
+    procedure PreselectChecksExactlyNamed;
   end;
 
 implementation
@@ -145,6 +147,22 @@ const
     '"units":["Kunden.KundeStrasse"],"unit":""}';
 
 { TClassExtractionModelTests }
+
+procedure TClassExtractionModelTests.PreselectChecksExactlyNamed;
+var
+  mModel: IAtlasClassExtractionModel;
+begin
+  mModel := Prepared(cBasis);
+  // Laden und Name gewählt, Create gesperrt: bleibt aus; Speichern war vom Server angehakt.
+  FObject.Preselect(['laden', 'Name', 'Create']);
+  Assert.IsFalse(mModel[0].Checked, 'Speichern');
+  Assert.IsTrue(mModel[1].Checked, 'Laden');
+  Assert.IsFalse(mModel[2].Checked, 'Create');
+  Assert.IsTrue(mModel[3].Checked, 'Name');
+  // Ohne Namen bleibt die Auswahl.
+  FObject.Preselect(nil);
+  Assert.AreEqual(2, FObject.CheckedCount);
+end;
 
 function TClassExtractionModelTests.Prepared(const AJson: string): IAtlasClassExtractionModel;
 var

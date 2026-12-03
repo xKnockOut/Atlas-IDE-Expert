@@ -4,7 +4,8 @@
 // extrahieren“ (#674) und „Mitglied verschieben“ (#675): offene Puffer
 // schicken, Kandidaten vom Server holen (…prepare), den Dialog „Mitglieder
 // herauslösen“ zeigen und die Argumente der Code-Aktion um die Auswahl
-// ergänzen. Den zweiten Schritt (WorkspaceEdit holen, Vorschau, Übernehmen)
+// ergänzen; eine Vorauswahl (Gliederung, #2578) hakt genau diese Mitglieder
+// an. Den zweiten Schritt (WorkspaceEdit holen, Vorschau, Übernehmen)
 // erledigt TAtlasIdeServerEdit.
 // Nur im Hauptthread.
 
@@ -33,10 +34,10 @@ type
   TAtlasIdeClassExtraction = class
   public
     /// <summary>APrepare liefert die Kandidaten (Arguments: Argumente der Code-Aktion); der Dialog trägt den Titel
-    /// ATitle. False, wenn der Server scheitert (Meldung APrepare.Failed über AMessage) oder der Benutzer abbricht.
-    /// </summary>
+    /// ATitle und hakt mit APreselect genau diese Mitglieder an (nil: Auswahl des Servers). False, wenn der Server
+    /// scheitert (Meldung APrepare.Failed über AMessage) oder der Benutzer abbricht.</summary>
     class function Choose(ASession: TLspSession; const APrepare: TAtlasServerEditCommand;
-      const ATitle: TAtlasClassExtractionTitle; const AMessage: TProc<string>;
+      const ATitle: TAtlasClassExtractionTitle; const APreselect: TArray<string>; const AMessage: TProc<string>;
       out AChoice: TAtlasClassExtractionChoice): Boolean; static;
   end;
 
@@ -81,7 +82,7 @@ end;
 { TAtlasIdeClassExtraction }
 
 class function TAtlasIdeClassExtraction.Choose(ASession: TLspSession; const APrepare: TAtlasServerEditCommand;
-  const ATitle: TAtlasClassExtractionTitle; const AMessage: TProc<string>;
+  const ATitle: TAtlasClassExtractionTitle; const APreselect: TArray<string>; const AMessage: TProc<string>;
   out AChoice: TAtlasClassExtractionChoice): Boolean;
 var
   mObject: TAtlasClassExtractionModel;
@@ -96,6 +97,7 @@ begin
     Exit;
   end;
   mModel := mObject;
+  mObject.Preselect(APreselect);
   AChoice.Title := ATitle(mModel);
   AChoice.SourceClass := mModel.Source.SourceClass;
   Result := mDialogs.ExtractMembers(mModel, AChoice.Title) and

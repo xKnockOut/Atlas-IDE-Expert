@@ -134,6 +134,9 @@ begin
   APage.Part<TAtlasSettingsCommandsPart>.ToggleBlockCommentFallback.Choice := 1;
   CheckOf(APage, 'ToggleBlockCommentOwnLines').Checked := True;
   APage.Part<TAtlasSettingsCommandsPart>.ToggleBlockCommentScope.Choice := 1;
+  // Ordnung der Gliederung (#2580): Vorgabe Quelltext.
+  Assert.AreEqual(0, APage.Part<TAtlasSettingsCommandsPart>.OutlineSort.Choice);
+  APage.Part<TAtlasSettingsCommandsPart>.OutlineSort.Choice := 2;
 end;
 /// <summary>Vorgaben und Änderungen: Zeilen, Umschließen, Löschen, Fehlertext, Abschalten.</summary>
 procedure EditHideElementCommands(APage: TAtlasSettingsPage);
@@ -263,6 +266,7 @@ begin
   Assert.IsFalse(CheckOf(APage, 'GutterColumnOverrides').Checked);
   Assert.IsTrue(CheckOf(APage, 'SelectionMatchesWholeWord').Checked);
   Assert.AreEqual(1, APage.Part<TAtlasSettingsCommandsPart>.ToggleBlockCommentScope.Choice);
+  Assert.AreEqual(2, APage.Part<TAtlasSettingsCommandsPart>.OutlineSort.Choice);
   Assert.AreEqual(2, APage.Part<TAtlasSettingsEditorCodePart>.InlineDiagnostics.Choice);
   Assert.AreEqual('', EditOf(APage, 'HideElementKey').Text);
 end;

@@ -37,34 +37,13 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.Names,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.RoutineFlow;
 
 const
   cTestSuffixes: array[0..1] of string = ('Tests', 'Test');
   cTestFrameworks: array[0..1] of string = ('DUnitX.TestFramework', 'TestFramework');
-
-/// <summary>Teil hinter dem letzten Punkt.</summary>
-function LastPart(const AName: string): string;
-var
-  mDot: Integer;
-begin
-  mDot := LastDelimiter('.', AName);
-  Result := Copy(AName, mDot + 1, MaxInt);
-end;
-
-/// <summary>Teil vor dem letzten Punkt; '' ohne Punkt.</summary>
-function OwnerPart(const AName: string): string;
-var
-  mDot: Integer;
-begin
-  mDot := LastDelimiter('.', AName);
-  Result := '';
-  if mDot > 0 then
-  begin
-    Result := Copy(AName, 1, mDot - 1);
-  end;
-end;
 
 { TTemplateContexts }
 
@@ -73,7 +52,7 @@ var
   mName, mSuffix: string;
 begin
   Result := '';
-  mName := LastPart(AFixture);
+  mName := TTextNames.LastPart(AFixture);
   for mSuffix in cTestSuffixes do
   begin
     if EndsText(mSuffix, mName) and (Length(mName) > Length(mSuffix) + 1) then
@@ -133,8 +112,8 @@ begin
       mRoutine := mNode;
       mNode := TSyntaxNodes.Enclosing(mRoutine, [TSyntaxKind.RoutineDecl]);
     end;
-    Result.MethodName := LastPart(mRoutine.Name);
-    Result.ClassName := OwnerPart(mRoutine.Name);
+    Result.MethodName := TTextNames.LastPart(mRoutine.Name);
+    Result.ClassName := TTextNames.ContainerOf(mRoutine.Name);
   end
   else
   begin
@@ -142,8 +121,8 @@ begin
     mNode := TSyntaxNodes.Nearest(mDeepest, [TSyntaxKind.RoutineDecl, TSyntaxKind.RoutineHeader]);
     if mNode <> nil then
     begin
-      Result.MethodName := LastPart(mNode.Name);
-      Result.ClassName := OwnerPart(mNode.Name);
+      Result.MethodName := TTextNames.LastPart(mNode.Name);
+      Result.ClassName := TTextNames.ContainerOf(mNode.Name);
     end;
     if (Result.ClassName = '') and (mDeepest <> nil) then
     begin

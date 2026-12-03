@@ -153,6 +153,7 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
   - in forms
   - in uses clauses
 - Overrides and members that become unused can go too
+- Several members of one class in one pass through the outline’s multiple selection (#2578): uses among them do not count, one preview, one undo step per file
 
 ## Experimental
 
