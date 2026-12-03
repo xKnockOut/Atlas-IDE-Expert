@@ -21,6 +21,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.LayoutLogic,
   Atlas.IDE.Designer.Forms.Contract.MultiResize,
   Atlas.IDE.Designer.Forms.Contract.Neighbours,
+  Atlas.IDE.Designer.Forms.Contract.Reparent,
   Atlas.IDE.Designer.Forms.Contract.Scale;
 
 type
@@ -41,6 +42,7 @@ type
     FInsertSpace: IAtlasInsertSpace;
     FMultiResize: IAtlasMultiResize;
     FNeighbours: IAtlasNeighbours;
+    FReparent: IAtlasReparent;
   public
     class procedure Use(const ALogic: TAtlasDesignerLayoutLogic); static;
     class property AnchorSuggest: IAtlasAnchorSuggest read FAnchorSuggest;
@@ -58,6 +60,7 @@ type
     class property InsertSpace: IAtlasInsertSpace read FInsertSpace;
     class property MultiResize: IAtlasMultiResize read FMultiResize;
     class property Neighbours: IAtlasNeighbours read FNeighbours;
+    class property Reparent: IAtlasReparent read FReparent;
   end;
 
 implementation
@@ -81,6 +84,7 @@ begin
   FInsertSpace := ALogic.InsertSpace;
   FMultiResize := ALogic.MultiResize;
   FNeighbours := ALogic.Neighbours;
+  FReparent := ALogic.Reparent;
 end;
 
 end.

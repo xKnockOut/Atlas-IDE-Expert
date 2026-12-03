@@ -776,6 +776,7 @@ Atlas.IDE.Designer.Forms.ButtonStates.Tests
 Atlas.IDE.Designer.Forms.SelectionBar.Tests
 Atlas.IDE.Designer.Forms.Components.Tests
 Atlas.IDE.Designer.Forms.Wrap.Tests
+Atlas.IDE.Designer.Forms.Reparent.Tests
 Atlas.IDE.Designer.Forms.LabelPairs.Tests
 Atlas.IDE.Designer.Forms.LayoutLogic.Tests
 Atlas.IDE.Designer.Forms.ToolLogic.Tests
@@ -1045,6 +1046,8 @@ Atlas.IDE.Debugger.Debug.DataBreak.Tests
 Atlas.IDE.Debugger.Debug.DataBreakPatterns.Tests
 Atlas.IDE.Debugger.Debug.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.BarPlan.Tests
+Atlas.IDE.Search.Find.FormPlaces.Tests
+Atlas.IDE.Designer.Adapters.FormLocate.Tests
 Atlas.IDE.Search.Find.KeptLists.Tests
 Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests

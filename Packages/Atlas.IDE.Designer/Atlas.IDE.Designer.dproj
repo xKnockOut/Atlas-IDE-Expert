@@ -163,6 +163,8 @@
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.FormGrid.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Contract.Wrap.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Wrap.pas"/>
+        <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Contract.Reparent.pas"/>
+        <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Reparent.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Contract.FontsColors.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.FontsColors.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Contract.Groups.pas"/>
@@ -230,6 +232,8 @@
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.LabelPairs.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.FormGrid.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.Wrap.pas"/>
+        <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.Reparent.pas"/>
+        <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.FormHits.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.FontsColors.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.Groups.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.InlineCaption.pas"/>
@@ -257,6 +261,7 @@
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Contract.StoredButtons.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.StoredButtons.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Designer.Adapters.Surface.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Designer.Adapters.FormLocate.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.Surface.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.Undo.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.Bar.pas"/>

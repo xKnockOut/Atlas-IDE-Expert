@@ -86,6 +86,7 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
 - Bereiche Methode, Unit, Auswahl, **offene Dateien, Projekt und Projektgruppe**
   - Suche im Hintergrund, ungespeicherte Puffer zuerst
   - Ersetzen ausgewählter Treffer über Dateien mit Häkchen
+  - Treffer in Formulardateien (#2291, `search.formHitsInDesigner`): Die Zeile nennt Komponente und Eigenschaft (`Kunden.dfm(17): grdDaten · Columns[1].FieldName = 'Kunde'`), auch in Frames, verschachtelten Panels, Sammlungen und mehrzeiligen Werten. Doppelklick öffnet das Formular im Designer und wählt die Komponente, die Eigenschaft steht in der Meldungszeile; Umschalt+Doppelklick öffnet den Text. Ohne Modul Designer bleibt es beim Text.
 
 ## Projektaufgaben
 

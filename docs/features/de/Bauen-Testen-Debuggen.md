@@ -714,7 +714,7 @@ Einstellungen: `debug.completionInDialogs`
 | „Ändern …“ | setzt einen neuen Wert |
 | Strg+Enter | heftet einen Ausdruck fürs Projekt fest |
 | Pfeil nach unten im leeren Feld | zeigt die letzten 50 Ausdrücke |
-| Strg+F7 | öffnet das Fenster mit dem Ausdruck unter dem Cursor |
+| Strg+F7 | öffnet das Fenster und wertet den Ausdruck unter dem Cursor bzw. die Markierung gleich aus |
 | Umschalttaste oder Befehl „Auswerten/Ändern (IDE-Dialog)“ | der Dialog der IDE kommt |
 
 Einstellungen: `debug.evaluateWindow`, `debug.evaluateWindow.replaceCtrlF7`

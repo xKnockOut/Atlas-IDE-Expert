@@ -97,6 +97,8 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'SearchResultsByRoutine').Checked, '#2286: nach Routine gruppieren, Vorgabe an');
     CheckOf(mPage, 'SearchRegex').Checked := False;
     CheckOf(mPage, 'SearchResultsByRoutine').Checked := False;
+    Assert.IsTrue(CheckOf(mPage, 'SearchFormHitsInDesigner').Checked, '#2291: Vorgabe an');
+    CheckOf(mPage, 'SearchFormHitsInDesigner').Checked := False;
     CheckOf(mPage, 'SearchFileMasks').Checked := False;
     EditOf(mPage, 'SearchFileMasksDefault').Text := '!Tests\*';
     CheckOf(mPage, 'QueryEnabled').Checked := False;
@@ -108,6 +110,7 @@ begin
     Assert.AreEqual(7, mSaved.SearchHistory);
     Assert.IsFalse(mSaved.SearchRegex);
     Assert.IsFalse(mSaved.SearchResultsByRoutine, 'abschaltbar');
+    Assert.IsFalse(mSaved.SearchFormHitsInDesigner, '#2291: abschaltbar');
     Assert.IsFalse(mSaved.SearchFileMasks);
     Assert.AreEqual('!Tests\*', mSaved.SearchFileMasksDefault);
     Assert.IsFalse(mSaved.QueryEnabled, 'abschaltbar');
@@ -117,6 +120,7 @@ begin
     Assert.AreEqual(3, ChoiceOf(mPage, 'UnitSearchDefaultScope').Choice);
     Assert.IsFalse(CheckOf(mPage, 'QueryEnabled').Checked);
     Assert.IsFalse(CheckOf(mPage, 'SearchResultsByRoutine').Checked);
+    Assert.IsFalse(CheckOf(mPage, 'SearchFormHitsInDesigner').Checked);
     Assert.IsFalse(CheckOf(mPage, 'SearchFileMasks').Checked);
     Assert.AreEqual('!Tests\*', EditOf(mPage, 'SearchFileMasksDefault').Text);
   finally
