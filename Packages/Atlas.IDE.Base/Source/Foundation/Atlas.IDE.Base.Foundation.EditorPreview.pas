@@ -2,7 +2,7 @@
 
 // Vertrag für den gedämpften Vorschautext im Editor: der noch fehlende Teil eines Eintrags der Vervollständigung
 // (#434), der Vorschlag von „Muster fortsetzen“ (#671) und der Schattentext (#1890). Base zeichnet ihn über die
-// Zeichenereignisse des Code-Editors (Atlas.IDE.Foundation.EditorPreview) und meldet die Fabrik an; jedes Feature
+// Zeichenereignisse des Code-Editors (Atlas.IDE.Base.Platform.EditorPreview) und meldet die Fabrik an; jedes Feature
 // holt sich über seine Komposition eine eigene Vorschau. Nur Interfaces; alles im Hauptthread.
 
 interface

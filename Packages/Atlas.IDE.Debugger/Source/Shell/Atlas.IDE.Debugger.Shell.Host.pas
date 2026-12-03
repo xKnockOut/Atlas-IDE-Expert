@@ -36,12 +36,12 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Foundation.StartOptions,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Core.Projects.Context,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 /// <summary>Meldungen, Server und Befehle.</summary>

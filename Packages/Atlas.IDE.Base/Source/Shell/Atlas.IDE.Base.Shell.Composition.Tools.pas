@@ -79,7 +79,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.EditorServices.Rename,
+  Atlas.IDE.Base.Platform.Rename,
   Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Commands.ProjectMenu,
   Atlas.IDE.Base.Platform.Problems.Service,

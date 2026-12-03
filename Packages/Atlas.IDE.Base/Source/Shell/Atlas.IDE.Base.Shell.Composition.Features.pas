@@ -38,11 +38,10 @@ uses
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.Foundation.StructureSwitch,
+  Atlas.IDE.Base.Platform.StructureSwitch,
   Atlas.IDE.Base.Platform.Undo.Changes,
+  Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
-  Atlas.IDE.EditorServices.ExitPoints,
   Atlas.IDE.Base.Core.Generate.Gallery,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
@@ -170,7 +169,7 @@ end;
 /// </summary>
 function GutterMarksWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeGutterMarks.ModuleLayersWanted);
+  Result := NormalOrSetting(ALevel, ModuleGutterLayersWanted);
 end;
 
 function ExitPointsWanted(ALevel: TAtlasSafeLevel): Boolean;

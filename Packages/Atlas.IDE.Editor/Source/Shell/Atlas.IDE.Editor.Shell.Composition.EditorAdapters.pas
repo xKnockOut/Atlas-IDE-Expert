@@ -61,7 +61,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.TipMeasure,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Snippets.Collection;
+  Atlas.IDE.Base.Platform.Snippets;
 
 procedure InstallEditorAdapters;
 begin

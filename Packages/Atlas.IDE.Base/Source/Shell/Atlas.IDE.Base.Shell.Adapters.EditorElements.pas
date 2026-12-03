@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Base.Shell.Adapters.EditorElements;
 
 // IAtlasEditorElements (#2929) über TAtlasIdeElements: So melden die Editor-Funktionen gezeichnete Elemente und
-// fragen nach ausgeblendeten, ohne Atlas.IDE.Foundation.Elements einzubinden. Erzeugt nur die Kompositionswurzel
+// fragen nach ausgeblendeten, ohne Atlas.IDE.Base.Platform.Elements einzubinden. Erzeugt nur die Kompositionswurzel
 // (Atlas.IDE.Base.Shell.Composition.IdeAdapters).
 
 interface
@@ -27,7 +27,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Foundation.Elements;
+  Atlas.IDE.Base.Platform.Elements;
 
 { TAtlasIdeEditorElements }
 

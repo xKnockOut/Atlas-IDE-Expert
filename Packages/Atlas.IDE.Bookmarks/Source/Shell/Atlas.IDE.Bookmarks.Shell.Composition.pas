@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Foundation.GutterMarks,
+  Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Plan,

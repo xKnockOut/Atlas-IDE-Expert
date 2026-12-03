@@ -40,40 +40,18 @@ implementation
 uses
   ToolsAPI,
   Atlas.Core.Settings.Plugin,
-  Atlas.Plugin.Undo.Contract,
-  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.Adapters.ActiveEditor,
-  Atlas.IDE.Foundation.Adapters.EditorFiles,
+  Atlas.IDE.Base.Adapters.ActiveEditor,
+  Atlas.IDE.Base.Adapters.EditorFiles,
   Atlas.IDE.Foundation.Adapters.RegistryStore,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
-  Atlas.IDE.EditorServices.Rename,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.ToolsApi.Editor.Surfaces,
-  Atlas.IDE.EditorServices.Adapters.EditEnvironment,
-  Atlas.IDE.EditorServices.Adapters.EditSurface,
+  Atlas.IDE.Base.Adapters.EditSurface,
   Atlas.IDE.Commands.Adapters.PaletteRegistry,
   Atlas.IDE.Base.Adapters.Status.FieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
+  Atlas.IDE.Base.Shell.Composition.WorkspaceEdits,
   Atlas.Plugin.Editor.Contract;
-
-/// <summary>Text und Abgleich der Puffer für die Befehle des Ergebnisfensters (TAtlasIdeResults.UseEditing).
-/// </summary>
-function ResultsEditing: TAtlasResultsEditing;
-begin
-  Result.CurrentText :=
-    function(AFileName: string): string
-    begin
-      Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
-    end;
-  Result.SyncOpenBuffers :=
-    procedure(ASession: TLspSession)
-    begin
-      TAtlasIdeRename.SyncOpenBuffers(ASession);
-    end;
-end;
 
 procedure InstallIdeAdapters;
 begin
@@ -82,17 +60,12 @@ begin
     begin
       Result := TAtlasRegistrySettingsStore.Create(AWrite);
     end;
-  TAtlasIdeWorkspaceEdit.EnvironmentFactory :=
-    function(const ATarget: IAtlasUndoTarget): IAtlasEditEnvironment
-    begin
-      Result := TAtlasIdeEditEnvironment.Create(ATarget);
-    end;
+  InstallWorkspaceEdits;
   TAtlasIdeEditSurfaces.Factory :=
     function(const AView: IOTAEditView): IAtlasEditSurface
     begin
       Result := TAtlasIdeEditSurface.Create(AView);
     end;
-  TAtlasIdeResults.UseEditing(ResultsEditing);
   ProvideBaseContracts;
   InstallProblemsAdapters;
   InstallProblemsHelp;
@@ -101,7 +74,7 @@ end;
 procedure RevokeIdeAdapters;
 begin
   RevokeBaseContracts;
-  TAtlasIdeResults.UseEditing(Default(TAtlasResultsEditing));
+  RevokeWorkspaceEdits;
 end;
 
 function ActiveEditorAdapter: IAtlasActiveEditor;

@@ -20,16 +20,18 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Metrics.Values,
-  Atlas.IDE.EditorServices.NavHistory,
-  Atlas.IDE.EditorServices.MouseButtons,
-  Atlas.IDE.Results.Peek,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Base.Platform.NavHistory,
+  Atlas.IDE.Base.Platform.MouseButtons,
+  Atlas.IDE.Base.Core.MouseHistory,
+  Atlas.IDE.Base.Peek.Hosting.Commands,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.Outline.Breadcrumbs,
-  Atlas.IDE.Outline.CrumbMenu,
+  Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
+  Atlas.IDE.Base.Outline.Hosting.CrumbMenu,
   Atlas.IDE.Base.Platform.Results.Commands,
-  Atlas.IDE.EditorServices.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Base.Platform.StatusBar.Service,
-  Atlas.IDE.EditorServices.MetricsSource,
+  Atlas.IDE.Base.Platform.MetricsSource,
   Atlas.IDE.Commands.QuickOpen,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
@@ -133,15 +135,44 @@ begin
     end;
 end;
 
+/// <summary>Dienste von Base für „Definition und Referenzen einblenden“ (#505).</summary>
+function PeekServices: TAtlasPeekServices;
+begin
+  Result.SymbolAt :=
+    function(out AFileName: string; out ALine, ACharacter: Integer; out AName: string): Boolean
+    begin
+      Result := TAtlasIdeResults.AtCursor(AFileName, ALine, ACharacter, AName);
+    end;
+  Result.Session :=
+    function: TLspSession
+    begin
+      Result := TAtlasIdeResults.Session;
+    end;
+  Result.Say :=
+    procedure(AText: string)
+    begin
+      TAtlasIdeResults.Say(AText);
+    end;
+  Result.CurrentText :=
+    function(AFileName: string): string
+    begin
+      Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+    end;
+end;
+
 /// <summary>Verlauf, Einblenden, Stand der Gliederung, Brotkrumen und Statusleiste.</summary>
 procedure InstallBars;
 begin
   // Navigationsverlauf (#504): Sprünge und Bearbeitungsstellen der Sitzung.
   TAtlasIdeNavHistory.Install;
   // Zurück-/Vor-Taste der Maus durch denselben Verlauf (#1889).
-  TAtlasIdeMouseButtons.Install;
+  TAtlasIdeMouseButtons.Install(
+    function(AWindow: THandle; AForward: Boolean): Boolean
+    begin
+      Result := TAtlasMouseHistory.Route(AWindow, AForward);
+    end);
   // Definition und Referenzen einblenden (#505).
-  TAtlasIdePeek.Install;
+  TAtlasIdePeek.Install(PeekServices);
   // Gemeinsamer Stand der Gliederung für Gliederungsfenster (#537), Brotkrumenleiste (#590) und Minimap.
   TAtlasIdeOutlineCache.Install(ActiveSession);
   TAtlasIdeBreadcrumbs.Install(CrumbMenuHooks, CrumbCardHooks);

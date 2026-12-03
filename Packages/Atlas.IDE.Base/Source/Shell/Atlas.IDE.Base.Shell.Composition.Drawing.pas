@@ -24,6 +24,8 @@ procedure StopProblemsWindow;
 function ProblemsWindowStarted: Boolean;
 procedure StartGutterMarks;
 procedure StopGutterMarks;
+/// <summary>Will eine der Schichten der Module zeichnen (für den abgesicherten Start, #722)?</summary>
+function ModuleGutterLayersWanted: Boolean;
 function GutterMarksStarted: Boolean;
 procedure StartExitPoints;
 procedure StopExitPoints;
@@ -44,24 +46,42 @@ uses
   Atlas.IDE.Base.Foundation.ElementHiding,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Foundation.Elements,
-  Atlas.IDE.Foundation.GutterMarks,
-  Atlas.IDE.EditorServices.ExitPoints,
+  Atlas.IDE.Base.Core.Modules.Watch,
+  Atlas.IDE.Base.Platform.Elements,
+  Atlas.IDE.Base.Platform.GutterMarks,
+  Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Core.Problems.RuleActions,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Base.Shell.Composition.Session,
-  Atlas.IDE.Base.Core.Host;
+  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.Plugin.Settings.TeamFile;
 
 var
   // Markierungen in der Rinne: die Schichten der Module und der Editor-Funktionen (#545, #622, #623).
   GutterMarks: TAtlasIdeGutterMarks;
+  GutterWatch: TAtlasProvidedWatch;
   ProblemsWindowRunning: Boolean;
   ElementsRunning: Boolean;
 
+function ElementsTeamFile: TAtlasElementsTeamFile;
+begin
+  Result.Version :=
+    function: Integer
+    begin
+      Result := TAtlasIdeTeamFile.Version;
+    end;
+  Result.Current :=
+    function: TAtlasTeamSettings
+    begin
+      Result := TAtlasIdeTeamFile.Current;
+    end;
+end;
+
 procedure StartElements;
 begin
-  TAtlasIdeElements.Start;
+  TAtlasIdeElements.Start(ElementsTeamFile);
   ElementsRunning := True;
 end;
 
@@ -201,14 +221,66 @@ begin
   Result := ProblemsWindowRunning;
 end;
 
+function ModuleGutterLayers: TArray<IAtlasGutterLayer>;
+var
+  mItem: IInterface;
+  mLayer: IAtlasGutterLayer;
+begin
+  Result := nil;
+  if GutterWatch = nil then
+  begin
+    Exit;
+  end;
+  for mItem in GutterWatch.Items do
+  begin
+    if Supports(mItem, IAtlasGutterLayer, mLayer) then
+    begin
+      Result := Result + [mLayer];
+    end;
+  end;
+end;
+
+procedure GutterLayersChanged;
+begin
+  if GutterMarks <> nil then
+  begin
+    GutterMarks.LayersChanged;
+  end;
+end;
+
+function ModuleGutterLayersWanted: Boolean;
+var
+  mItem: IInterface;
+  mLayer: IAtlasGutterLayer;
+begin
+  Result := False;
+  if AtlasModuleRegistry = nil then
+  begin
+    Exit;
+  end;
+  for mItem in AtlasModuleRegistry.FindAll(IAtlasGutterLayer) do
+  begin
+    if Supports(mItem, IAtlasGutterLayer, mLayer) and mLayer.Wanted then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
 procedure StartGutterMarks;
 begin
-  // Die Schichten (auch die Rekursionssymbole der Editor-Funktionen, #623) findet sie über die Registry.
-  GutterMarks := TAtlasIdeGutterMarks.Create;
+  // Die Schichten (auch die Rekursionssymbole der Editor-Funktionen, #623) folgen der Registry: Die Shell
+  // beobachtet sie und meldet jede Änderung an die Rinne.
+  GutterMarks := TAtlasIdeGutterMarks.Create(ModuleGutterLayers);
+  GutterWatch := TAtlasProvidedWatch.Create(AtlasModuleRegistry, IAtlasGutterLayer);
+  GutterWatch.OnChanged := GutterLayersChanged;
+  GutterMarks.LayersChanged;
 end;
 
 procedure StopGutterMarks;
 begin
+  // Erst die Beobachtung lösen, dann die Rinne freigeben.
+  FreeAndNil(GutterWatch);
   FreeAndNil(GutterMarks);
 end;
 

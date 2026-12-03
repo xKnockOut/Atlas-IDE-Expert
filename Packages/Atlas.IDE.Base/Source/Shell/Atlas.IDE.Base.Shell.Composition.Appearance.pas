@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Base.Platform.Status.ServerWindow,
   Atlas.IDE.Base.Platform.Problems.Service,
-  Atlas.IDE.Outline.Breadcrumbs,
+  Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
   Atlas.IDE.Base.Platform.StatusBar.Service,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Tools;

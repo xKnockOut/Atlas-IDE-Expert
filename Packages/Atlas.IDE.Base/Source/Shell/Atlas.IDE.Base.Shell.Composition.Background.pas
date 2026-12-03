@@ -49,7 +49,7 @@ uses
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.Base.Platform.FormDesigner,
-  Atlas.IDE.EditorServices.UnitRename,
+  Atlas.IDE.Base.Platform.UnitRename,
   Atlas.IDE.Settings.RuleChecksNotice,
   Atlas.IDE.Settings.Options,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
