@@ -541,6 +541,8 @@ uses
   Editing.InvertBoolean.Protocol in 'Source\Features\Editing\Editing.InvertBoolean.Protocol.pas',
   Editing.Unwrap in 'Source\Features\Editing\Editing.Unwrap.pas',
   Editing.Unwrap.Protocol in 'Source\Features\Editing\Editing.Unwrap.Protocol.pas',
+  Editing.TemplateContext in 'Source\Features\Editing\Editing.TemplateContext.pas',
+  Editing.TemplateContext.Protocol in 'Source\Features\Editing\Editing.TemplateContext.Protocol.pas',
   Editing.SlashMenu.Protocol in 'Source\Features\Editing\Editing.SlashMenu.Protocol.pas',
   Editing.DocumentLinks.Protocol in 'Source\Features\Editing\Editing.DocumentLinks.Protocol.pas',
   Editing.CodeActions in 'Source\Features\Editing\Editing.CodeActions.pas',

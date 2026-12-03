@@ -14,7 +14,8 @@ type
     EditorActionDisabled, EditorActionNote, UndoActionSlash, EditorMethodToggleNone, TestUnitNone, UsesActionMissing,
     ProblemNoneInFile, FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer, SettingsShiftWheelHScroll,
     SettingsSelectWhileWheel, SettingsUndoSingleStep, IndentUndoCommand, SettingsMultiCursorBox,
-    SettingsMultiCursorBoxShortLines, SettingsBoxShortLinesEnd, SettingsBoxShortLinesSkip);
+    SettingsMultiCursorBoxShortLines, SettingsBoxShortLinesEnd, SettingsBoxShortLinesSkip,
+    SettingsTemplateScripts, SettingsTemplateBuiltins, TemplateInsertCommand);
 
   TAtlasEditorStrings = class
   public
@@ -55,7 +56,10 @@ const
      'Mehrere Einfügemarken: Rahmen mit Alt+Ziehen setzt Marken',
      'Zeilen, die den Rahmen nicht erreichen',
      'Marke am Zeilenende',
-     'keine Marke'),
+     'keine Marke',
+     'Code-Vorlagen mit Atlas-Platzhaltern (Skript-Engine „atlas“)',
+     'Mitgelieferte Atlas-Vorlagen atodo, atest und afield',
+     'Atlas-Vorlage einfügen …'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -80,7 +84,10 @@ const
      'Multiple cursors: Alt+drag a box to place cursors',
      'Lines that do not reach the box',
      'Cursor at the end of the line',
-     'No cursor'));
+     'No cursor',
+     'Code templates with Atlas placeholders (“atlas” script engine)',
+     'Bundled Atlas templates atodo, atest and afield',
+     'Insert Atlas template …'));
 
 { TAtlasEditorStrings }
 

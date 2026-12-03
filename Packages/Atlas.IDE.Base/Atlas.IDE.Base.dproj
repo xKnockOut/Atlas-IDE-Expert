@@ -622,6 +622,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Adapters.BaseServices.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ExpressionCompletion.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Snippets.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.CodeTemplates.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Problems.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorPreview.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorToolbar.pas"/>
@@ -943,6 +944,8 @@
         <DCCReference Include="Source\ActivityBar\Atlas.IDE.Base.ActivityBar.Hosting.Menu.pas"/>
         <DCCReference Include="Source\ActivityBar\Atlas.IDE.Base.ActivityBar.Hosting.Service.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.ActivityBar.pas"/>
+        <DCCReference Include="Source\CodeTemplates\Atlas.IDE.Base.CodeTemplates.Hosting.Engine.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.CodeTemplates.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.FolderList.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DataFlow.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.DataFlow.pas"/>

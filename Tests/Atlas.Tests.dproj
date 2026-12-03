@@ -890,6 +890,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.InvertBoolean.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Unwrap.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Unwrap.Protocol.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.TemplateContext.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.StepTargets.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.EnclosingConditions.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.DebugVariables.Tests.pas"/>
@@ -3516,6 +3517,8 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.InvertBoolean.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Unwrap.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Unwrap.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.TemplateContext.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.TemplateContext.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SlashMenu.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.DocumentLinks.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.CodeActions.pas"/>
@@ -4896,6 +4899,12 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Wheel.Steps.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.TextUndo.Steps.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.CodeTemplates.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Templates\Atlas.IDE.Editor.Templates.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Templates\Atlas.IDE.Editor.Templates.Expressions.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Templates\Atlas.IDE.Editor.Templates.Answer.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Templates\Atlas.IDE.Editor.Templates.Builtins.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Templates.Expressions.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Structure\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests.pas"/>

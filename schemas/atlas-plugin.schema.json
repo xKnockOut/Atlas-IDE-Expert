@@ -206,6 +206,10 @@
       "caption": "Mausrad und Rückgängig",
       "captionEn": "Mouse wheel and undo"
     },
+    "editor.codeTemplates": {
+      "caption": "Code-Vorlagen",
+      "captionEn": "Code templates"
+    },
     "compiler.problems": {
       "caption": "Probleme",
       "captionEn": "Problems"
@@ -5940,6 +5944,39 @@
       "x-page": "Editor",
       "x-node": "editor.wheelUndo",
       "x-issue": "#3412"
+    },
+    "TemplateScripts": {
+      "description": "Code-Vorlagen der IDE mit Atlas-Platzhaltern: Atlas meldet die Skript-Engine „atlas“ an. Eine Vorlage mit <script language=\"atlas\" onenter=\"true\">issue := atlas.issue</script> setzt beim Einsetzen Platzhalter aus Atlas: atlas.issue und atlas.issueTitle (begonnenes Issue des Moduls Tracker), atlas.unitName, atlas.className, atlas.methodName (Ort der Schreibmarke), atlas.testedClass (Klasse unter Test einer DUnitX-Testunit), atlas.prefix(<art>, <name>) (Name nach der Konfiguration der Regel naming-prefix, z. B. atlas.prefix(field, Count) → FCount), atlas.point(<name>) (Wert eines anderen Platzhalters), atlas.date und atlas.user (git config user.name); Texte in Hochkommas, mit + verkettet. Unbekanntes bleibt leer und steht im Protokoll. Befehl „Atlas-Vorlage einfügen …“ in der Befehlspalette. Die Engine wird beim Start angemeldet; aus wirkt sofort, an nach einem Neustart der IDE. Aus = Vorlagen mit language=\"atlas\" laufen als Text.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.templateScripts",
+      "x-area": "editor",
+      "x-feature": "CodeTemplates",
+      "x-page": "Editor",
+      "x-node": "editor.codeTemplates",
+      "x-caption": "Code-Vorlagen mit Atlas-Platzhaltern",
+      "x-captionEn": "Code templates with Atlas placeholders",
+      "x-issue": "#2656",
+      "x-keywords": [
+        "Vorlagen",
+        "Templates",
+        "Live Templates",
+        "Platzhalter"
+      ]
+    },
+    "TemplateBuiltins": {
+      "description": "Mitgelieferte Atlas-Vorlagen installieren: atodo (TODO mit Nummer und Titel des begonnenen Issues), atest (DUnitX-Testmethode zur Klasse unter Test) und afield (Feld und Eigenschaft, Feld nach der Namensregel). Atlas legt sie in %LOCALAPPDATA%\\Atlas\\codetemplates ab und lädt sie in die Vorlagen der IDE; aus nimmt sie wieder heraus. Eigene Kopien im Vorlagenordner der IDE bleiben unberührt.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.templateScripts.builtins",
+      "x-area": "editor",
+      "x-feature": "CodeTemplates",
+      "x-page": "Editor",
+      "x-node": "editor.codeTemplates",
+      "x-parent": "editor.templateScripts",
+      "x-caption": "Mitgelieferte Atlas-Vorlagen",
+      "x-captionEn": "Bundled Atlas templates",
+      "x-issue": "#2656"
     },
     "MultiCursorNextKey": {
       "description": "Tastenkürzel „Wort bzw. nächstes Vorkommen markieren“ der Mehrfachmarken (0 = keins).",

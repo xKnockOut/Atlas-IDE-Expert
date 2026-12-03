@@ -17,6 +17,7 @@ uses
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.Typing.Contract.Actions,
   Atlas.IDE.Editor.TextUndo.Contract,
+  Atlas.IDE.Editor.Templates.Contract,
   Atlas.IDE.Editor.Unwrap.Contract,
   Atlas.IDE.Editor.Toolbar.Contract;
 
@@ -32,6 +33,7 @@ type
     FMultiCursor: TAtlasMultiCursorActions;
     FTyping: TAtlasTypingActions;
     FTextUndo: TAtlasTextUndoActions;
+    FTemplates: TAtlasTemplateActions;
     FUnwrap: TAtlasUnwrapActions;
     FToolbar: TAtlasToolbarActions;
   public
@@ -59,6 +61,8 @@ type
     class property Typing: TAtlasTypingActions read FTyping write FTyping;
     /// <summary>Strg+Z nur für Textänderungen (#3412).</summary>
     class property TextUndo: TAtlasTextUndoActions read FTextUndo write FTextUndo;
+    /// <summary>Code-Vorlagen mit Atlas-Platzhaltern (#2656).</summary>
+    class property Templates: TAtlasTemplateActions read FTemplates write FTemplates;
     /// <summary>Umschließung entfernen (#657).</summary>
     class property Unwrap: TAtlasUnwrapActions read FUnwrap write FUnwrap;
     /// <summary>Folds.ViewActivated, wenn gesetzt (aus EditorViewActivated).</summary>
@@ -97,6 +101,7 @@ begin
   FUnwrap := Default(TAtlasUnwrapActions);
   FTyping := Default(TAtlasTypingActions);
   FTextUndo := Default(TAtlasTextUndoActions);
+  FTemplates := Default(TAtlasTemplateActions);
   FMultiCursor := Default(TAtlasMultiCursorActions);
   FLinkedEditing := Default(TAtlasLinkedEditingActions);
   FLineMove := Default(TAtlasLineMoveActions);

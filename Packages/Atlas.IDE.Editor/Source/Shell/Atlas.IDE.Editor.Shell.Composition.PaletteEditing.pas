@@ -3,8 +3,8 @@
 // Befehle der Palette (#502) zum Bearbeiten im Editor: Sprung zum Gegenstück (#635), Änderungen (#507), Zeilen
 // verschieben (#634), Anweisung vervollständigen (#697), Formatieren (#43), Blockkommentar (#703), neue Zeile
 // (#700), Umschließung entfernen (#657), Ausdruckstyp (#689), Methodenreihenfolge (#660), sicher löschen (#716) und
-// mehrere Einfügemarken (#589) und Regionen zu-/aufklappen (#1814). Jeder nur sichtbar, solange seine Einstellung an
-// ist.
+// mehrere Einfügemarken (#589), Regionen zu-/aufklappen (#1814) und „Atlas-Vorlage einfügen …“ (#2656). Jeder
+// nur sichtbar, solange seine Einstellung an ist.
 
 interface
 
@@ -41,6 +41,8 @@ uses
   Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Commands.BlockFolds,
+  Atlas.IDE.Editor.Shell.Texts,
+  Atlas.IDE.Editor.Templates.Composition,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
 
 function JumpToMatchVisible: Boolean;
@@ -141,6 +143,16 @@ end;
 procedure NewLineAbove;
 begin
   TAtlasIdeNewLine.Run(TAtlasNewLineDirection.Above);
+end;
+
+function InsertTemplateVisible: Boolean;
+begin
+  Result := TAtlasTemplatesComposition.Visible;
+end;
+
+procedure InsertTemplate;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Templates.Insert);
 end;
 
 function UnwrapVisible: Boolean;
@@ -275,6 +287,8 @@ begin
     TAtlasGuard.Wrap(TAtlasFeature.MethodPlacement, ArrangeMethods), MethodOrderVisible);
   AList.Add('Atlas.SafeDelete', TAtlasTextId.SafeDeleteCommand,
     TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, SafeDelete), SafeDeleteVisible);
+  AList.AddText('Atlas.InsertTemplate', TAtlasEditorStrings.Text(TAtlasEditorTextId.TemplateInsertCommand),
+    TAtlasGuard.Wrap(TAtlasFeature.CodeTemplates, InsertTemplate), InsertTemplateVisible);
 end;
 
 /// <summary>Mehrere Einfügemarken (#589).</summary>

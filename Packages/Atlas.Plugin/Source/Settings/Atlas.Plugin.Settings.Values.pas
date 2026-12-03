@@ -1344,6 +1344,10 @@ type
     property UndoSingleStep: Boolean read FEditorTyping.UndoSingleStep write FEditorTyping.UndoSingleStep;
     /// <summary>Markierung wächst beim Mausrad mit (#3412).</summary>
     property SelectWhileWheel: Boolean read FEditorTyping.SelectWhileWheel write FEditorTyping.SelectWhileWheel;
+    /// <summary>Skript-Engine „atlas“ für die Code-Vorlagen der IDE (#2656).</summary>
+    property TemplateScripts: Boolean read FEditorTyping.TemplateScripts write FEditorTyping.TemplateScripts;
+    /// <summary>Mitgelieferte Atlas-Vorlagen (#2656).</summary>
+    property TemplateBuiltins: Boolean read FEditorTyping.TemplateBuiltins write FEditorTyping.TemplateBuiltins;
     property MultiCursorNextKey: Integer read FEditingKeys.MultiCursorNextKey write FEditingKeys.MultiCursorNextKey;
     property MultiCursorSkipKey: Integer read FEditingKeys.MultiCursorSkipKey write FEditingKeys.MultiCursorSkipKey;
     property MultiCursorLineEndsKey: Integer read FEditingKeys.MultiCursorLineEndsKey
