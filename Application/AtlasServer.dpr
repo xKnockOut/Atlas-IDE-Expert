@@ -504,6 +504,8 @@ uses
   Editing.Inlining.Syntax in 'Source\Features\Editing\Editing.Inlining.Syntax.pas',
   Editing.Inlining.Method in 'Source\Features\Editing\Editing.Inlining.Method.pas',
   Editing.WithResolution in 'Source\Features\Editing\Editing.WithResolution.pas',
+  Editing.WithQualify in 'Source\Features\Editing\Editing.WithQualify.pas',
+  Editing.WithQualify.Protocol in 'Source\Features\Editing\Editing.WithQualify.Protocol.pas',
   Editing.CreateMethod in 'Source\Features\Editing\Editing.CreateMethod.pas',
   Editing.Completion.CreateMethod in 'Source\Features\Editing\Editing.Completion.CreateMethod.pas',
   Editing.Completion.ContextSnippets in 'Source\Features\Editing\Editing.Completion.ContextSnippets.pas',
