@@ -1417,6 +1417,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Notifications.Strings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Problems.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas"/>
