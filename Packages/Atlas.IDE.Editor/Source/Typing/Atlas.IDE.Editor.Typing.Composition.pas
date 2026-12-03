@@ -67,6 +67,7 @@ uses
   Atlas.IDE.Editor.Typing.Providers.CommentContinuation,
   Atlas.IDE.Editor.Typing.Hosting.SmartIndent,
   Atlas.IDE.Editor.Typing.Providers.SmartIndent,
+  Atlas.IDE.Editor.Typing.IndentUndo,
   Atlas.IDE.Editor.Typing.Hosting.PatternContinuation,
   Atlas.IDE.Editor.Typing.Providers.PatternContinuation,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,
@@ -152,6 +153,11 @@ begin
     begin
       TAtlasIdeLearnedSuggestions.ShowPatterns;
     end;
+  AActions.TryUndoIndent :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeSmartIndent.TryUndo;
+    end;
 end;
 
 { TAtlasTypingComposition }
@@ -174,7 +180,8 @@ begin
   // Kommentar beim Enter fortsetzen (#696): beobachtet Enter, ohne die Taste zu binden.
   TAtlasIdeCommentContinuation.Install(TAtlasCommentContinuationRules.New);
   // Einrückung beim Tippen (#1827): nach dem Kommentar, übernimmt die Zeile nie.
-  TAtlasIdeSmartIndent.Install(AHost.Session, AHost.Busy, TAtlasSmartIndentRules.New);
+  // Strg+Z direkt danach nimmt nur die Einrückung zurück (#3325).
+  TAtlasIdeSmartIndent.Install(AHost.Session, AHost.Busy, TAtlasSmartIndentRules.New, TAtlasIndentUndo.New);
   // Muster fortsetzen (#671): nach dem Kommentar, nie bei offener Vervollständigung.
   TAtlasIdePatternContinuation.Install(AHost.Session, AHost.CompletionVisible,
     TAtlasPatternContinuationRules.New, AHost.Preview);

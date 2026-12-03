@@ -40,6 +40,10 @@ type
     /// Datei.</summary>
     [Test]
     procedure ChangingReceiverForeignFieldAndPollingSilent;
+    /// <summary>Die Schleife ruft eine Methode am Empfänger der Eigenschaft auf (Atlas.IDE.Editor.Typing.IndentUndo):
+    /// Text ändert sich mit jedem Schritt.</summary>
+    [Test]
+    procedure ReceiverMethodCalledInLoopSilent;
     [Test]
     procedure MissingBeginUpdateReported;
     [Test]
@@ -274,6 +278,17 @@ begin
     '  while AArt = TArt.Text do'#10'    Inc(Result);'#10'end;'#10'end.';
   Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TLoopInvariantCallRule.Create, mSource, mIndex, cAllOn,
     ''))));
+end;
+
+procedure TPerformanceRulesTests.ReceiverMethodCalledInLoopSilent;
+begin
+  Assert.AreEqual(0, Count(TLoopInvariantCallRule.Create, InRoutine('  I: Integer;',
+    '  while (I < 10) and (S.Text <> T) and S.Step(True) do'#10'    Inc(I);')));
+  Assert.AreEqual(0, Count(TLoopInvariantCallRule.Create, InRoutine('  I: Integer;',
+    '  while S.Text <> '''' do'#10'    S.Delete(0);')));
+  // Gegentest: ein Aufruf an einem anderen Empfänger ändert S.Text nicht.
+  Assert.AreEqual(1, Count(TLoopInvariantCallRule.Create, InRoutine('  I: Integer;',
+    '  while S.Text <> '''' do'#10'    R.Delete(0);')));
 end;
 
 procedure TPerformanceRulesTests.MissingBeginUpdateReported;
