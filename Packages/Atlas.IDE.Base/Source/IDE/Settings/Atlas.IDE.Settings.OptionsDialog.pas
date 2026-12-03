@@ -189,7 +189,8 @@ begin
   end;
   if TAtlasOptionsTree.FindAll(mForm) = nil then
   begin
-    TAtlasGuard.Log('Optionen: kein Baum im Dialog zum Springen gefunden; Klassen:' + TreeLikeClasses(mForm)); // german-ok Protokoll
+    TAtlasGuard.Log('Optionen: kein Baum im Dialog zum Springen gefunden; Klassen:' + // german-ok Protokoll
+      TreeLikeClasses(mForm));
     Exit;
   end;
   // Jeden Baum nach dem Knoten fragen: Der erste Baum nach der Lage war nicht immer der des Dialogs (#3298).
