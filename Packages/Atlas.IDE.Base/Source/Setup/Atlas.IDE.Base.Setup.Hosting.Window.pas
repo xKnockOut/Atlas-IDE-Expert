@@ -151,6 +151,7 @@ uses
   Atlas.Plugin.Status.Signal,
   System.Math,
   Atlas.Vcl.Theme.Service,
+  Atlas.Plugin.Setup.Extensions,
   Atlas.IDE.Base.Setup.Hosting.Texts;
 
 const
@@ -208,11 +209,18 @@ const
     TAtlasSetupTextId.SetupLibraryMissing, TAtlasSetupTextId.SetupLibraryPending, TAtlasSetupTextId.SetupLibraryUnknown,
     TAtlasSetupTextId.SetupErrorInsightAtlas, TAtlasSetupTextId.SetupErrorInsightIde,
     TAtlasSetupTextId.SetupErrorInsightDuplicate, TAtlasSetupTextId.SetupErrorInsightNone,
-    TAtlasSetupTextId.SetupErrorInsightRestart, TAtlasSetupTextId.SetupKeysReady, TAtlasSetupTextId.SetupKeysConflict);
+    TAtlasSetupTextId.SetupErrorInsightRestart, TAtlasSetupTextId.SetupKeysReady, TAtlasSetupTextId.SetupKeysConflict,
+    TAtlasSetupTextId.SetupExtensionsNone, TAtlasSetupTextId.SetupExtensionsOverlap);
   /// <summary>Befunde, deren Hauptzeile Werte der Prüfung einsetzt.</summary>
   cFormattedResults = [TAtlasSetupFinding.ServerVersionMismatch, TAtlasSetupFinding.ServerVersionCustom,
     TAtlasSetupFinding.DelphiReady, TAtlasSetupFinding.DelphiNoProject, TAtlasSetupFinding.IndexReady,
-    TAtlasSetupFinding.IndexBuilding, TAtlasSetupFinding.IndexIncomplete, TAtlasSetupFinding.KeysConflict];
+    TAtlasSetupFinding.IndexBuilding, TAtlasSetupFinding.IndexIncomplete, TAtlasSetupFinding.KeysConflict,
+    TAtlasSetupFinding.ExtensionsOverlap];
+  /// <summary>Zeile je Überschneidung mit einer anderen Erweiterung (#3380).</summary>
+  cOverlapTexts: array[TAtlasExtensionOverlap] of TAtlasSetupTextId = (TAtlasSetupTextId.SetupOverlapCnPackStructure,
+    TAtlasSetupTextId.SetupOverlapCnPackBrackets, TAtlasSetupTextId.SetupOverlapCnPackCompletion,
+    TAtlasSetupTextId.SetupOverlapMmxStructure, TAtlasSetupTextId.SetupOverlapCastaliaCompletion,
+    TAtlasSetupTextId.SetupOverlapCodeInsightPlusCompletion);
 
 function ToColor(AColor: TAtlasColor): TColor;
 begin
@@ -241,6 +249,23 @@ begin
   begin
     Result := TAtlasSetupTextId.SetupKeysReadyWins;
     AFormatted := True;
+  end;
+end;
+
+/// <summary>Erklärung der Überschneidungen (#3380): Einleitung und eine Zeile je Überschneidung aus Args (ab 1).
+/// </summary>
+function OverlapsText(const AResult: TAtlasSetupResult): string;
+var
+  mIndex, mOrd: Integer;
+begin
+  Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyExtensions);
+  for mIndex := 1 to High(AResult.Args) do
+  begin
+    mOrd := StrToIntDef(AResult.Args[mIndex], -1);
+    if (mOrd >= Ord(Low(TAtlasExtensionOverlap))) and (mOrd <= Ord(High(TAtlasExtensionOverlap))) then
+    begin
+      Result := Result + sLineBreak + '- ' + TAtlasSetupStrings.Text(cOverlapTexts[TAtlasExtensionOverlap(mOrd)]);
+    end;
   end;
 end;
 
@@ -422,6 +447,8 @@ begin
       Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyLibraryPending);
     TAtlasSetupFinding.ErrorInsightRestart:
       Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyErrorInsightRestart);
+    TAtlasSetupFinding.ExtensionsOverlap:
+      Result := OverlapsText(AResult);
   else
     Result := ResultText(AResult);
   end;

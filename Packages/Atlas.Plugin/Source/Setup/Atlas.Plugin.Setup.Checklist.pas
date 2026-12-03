@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Setup.Checklist;
 
 // Einrichtung mit Prüfliste (#625), Teil ohne VCL und Open Tools API:
-// Sechs Prüfungen bewerten einen Zustand, den die IDE-Schicht sammelt
+// Sieben Prüfungen bewerten einen Zustand, den die IDE-Schicht sammelt
 // (TAtlasSetupInput), und liefern je Prüfung Befund, Ampel (grün, gelb, rot),
 // den Knopf, der das Problem behebt oder erklärt, und ob der Befund noch im
 // Gange ist (Server startet, Index wird aufgebaut):
@@ -18,6 +18,9 @@
 //   beide an heißt doppelte Meldungen.
 // - Tastenkürzel (#494, #520): keine Atlas-Taste, die einer anderen Belegung
 //   überlassen ist.
+// - Andere Erweiterungen (#3380): geladene Erweiterungen, die dasselbe zeichnen
+//   wie Atlas (CnPack, MMX, Castalia …). Nur Hinweis mit „Warum?“, immer grün:
+//   Atlas weiß nicht, ob die Funktion der anderen Erweiterung an ist.
 // Texte macht die Oberfläche aus Befund und Args (Sprache der IDE). Der
 // Bericht für „Bericht kopieren“ (#108) setzt die fertigen Zeilen zusammen und
 // ersetzt Benutzer- und Rechnernamen. TAtlasSetupController führt die Knöpfe
@@ -31,11 +34,12 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Commands.KeyConflicts,
-  Atlas.Plugin.Setup.Contract;
+  Atlas.Plugin.Setup.Contract,
+  Atlas.Plugin.Setup.Extensions;
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasSetupCheck = (Server, Delphi, Index, LibraryCache, ErrorInsight, Keys);
+  TAtlasSetupCheck = (Server, Delphi, Index, LibraryCache, ErrorInsight, Keys, Extensions);
   /// <summary>Befund einer Prüfung; die Oberfläche macht daraus Text und Erklärung.</summary>
   TAtlasSetupFinding = (ServerReady, ServerMissing, ServerNotStarted, ServerStarting, ServerStopped, ServerFailed,
     ServerVersionUnknown, ServerVersionMismatch, ServerVersionCustom,
@@ -43,7 +47,7 @@ type
     IndexReady, IndexBuilding, IndexIncomplete, IndexNoServer, IndexNoProjects,
     LibraryReady, LibraryMissing, LibraryPending, LibraryUnknown,
     ErrorInsightAtlas, ErrorInsightIde, ErrorInsightDuplicate, ErrorInsightNone, ErrorInsightRestart,
-    KeysReady, KeysConflict);
+    KeysReady, KeysConflict, ExtensionsNone, ExtensionsOverlap);
   /// <summary>Knopf eines gelben oder roten Punkts: beheben oder (Explain) erklären.</summary>
   TAtlasSetupFix = (None, Explain, ChooseServerPath, UseBundledServer, StartServer, RestartServer, RebuildIndex,
     BuildLibraryCache, DisableErrorInsight, EnableErrorInsight, OpenKeyConflicts);
@@ -90,7 +94,8 @@ type
     /// ServerVersionMismatch und ServerVersionCustom [Server, Plugin]; DelphiReady [Produkt, Plattform];
     /// DelphiNoProject [Produkt]; IndexReady [Projekte, Units oder ''], IndexBuilding [fertig, gesamt,
     /// Prozent oder '']; IndexIncomplete [fehlend, gesamt, Namen]; LibraryReady [Byte]; KeysReady [mit Vorrang];
-    /// KeysConflict [Anzahl, Taste, Belegung]; sonst leer.</summary>
+    /// KeysConflict [Anzahl, Taste, Belegung]; ExtensionsOverlap [Anzahl, dann je Überschneidung
+    /// Ord(TAtlasExtensionOverlap)]; sonst leer.</summary>
     Args: TArray<string>;
     /// <summary>Nur beim Index: Stand je Projekt der Gruppe.</summary>
     Projects: TArray<TAtlasSetupProject>;
@@ -156,6 +161,8 @@ type
     /// <summary>Atlas hat Error Insight in dieser Sitzung umgeschaltet; wirkt erst nach dem Neustart der IDE.</summary>
     ErrorInsightRestart: Boolean;
     Keys: TArray<TAtlasSetupKey>;
+    /// <summary>Geladene Erweiterungen, die dasselbe zeichnen wie Atlas (#3380).</summary>
+    Overlaps: TArray<TAtlasExtensionOverlap>;
   end;
 
   TAtlasSetupReportLine = record
@@ -199,6 +206,7 @@ type
     class function CheckLibraryCache(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
     class function CheckErrorInsight(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
     class function CheckKeys(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
+    class function CheckExtensions(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
     /// <summary>Alle Prüfungen in der Reihenfolge von TAtlasSetupCheck.</summary>
     class function Evaluate(const AInput: TAtlasSetupInput): TArray<TAtlasSetupResult>; static;
     /// <summary>ADone = grüne Punkte, ATotal = alle.</summary>
@@ -775,10 +783,32 @@ begin
   end;
 end;
 
+class function TAtlasSetupChecklist.CheckExtensions(const AInput: TAtlasSetupInput): TAtlasSetupResult;
+const
+  cC = TAtlasSetupCheck.Extensions;
+var
+  mArgs: TArray<string>;
+  mOverlap: TAtlasExtensionOverlap;
+begin
+  if Length(AInput.Overlaps) = 0 then
+  begin
+    Exit(Make(cC, TAtlasSetupFinding.ExtensionsNone, TAtlasStatusState.Green, TAtlasSetupFix.None, False, nil));
+  end;
+  mArgs := [IntToStr(Length(AInput.Overlaps))];
+  for mOverlap in AInput.Overlaps do
+  begin
+    mArgs := mArgs + [IntToStr(Ord(mOverlap))];
+  end;
+  // Grün mit Erklärung: Ob die Funktion der anderen Erweiterung an ist, weiß Atlas nicht; ein Punkt, den nur das
+  // Deinstallieren grün machte, öffnete die Prüfliste bei jedem Start.
+  Result := Make(cC, TAtlasSetupFinding.ExtensionsOverlap, TAtlasStatusState.Green, TAtlasSetupFix.Explain, False,
+    mArgs);
+end;
+
 class function TAtlasSetupChecklist.Evaluate(const AInput: TAtlasSetupInput): TArray<TAtlasSetupResult>;
 begin
   Result := [CheckServer(AInput), CheckDelphi(AInput), CheckIndex(AInput), CheckLibraryCache(AInput),
-    CheckErrorInsight(AInput), CheckKeys(AInput)];
+    CheckErrorInsight(AInput), CheckKeys(AInput), CheckExtensions(AInput)];
 end;
 
 class procedure TAtlasSetupChecklist.Progress(const AResults: TArray<TAtlasSetupResult>; out ADone,
