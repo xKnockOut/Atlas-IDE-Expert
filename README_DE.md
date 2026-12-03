@@ -89,7 +89,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Schnell öffnen** (Strg+P), Unitsuche (Strg+F12) und Suchleiste mit Ersetzen über Dateien hinweg (eingegrenzt durch Dateimasken wie `*.pas, !Tests\*`); die Treffer in den Meldungen stehen nach Routine gruppiert (`search.resultsByRoutine`) und lassen sich als eigener Reiter festhalten und später neu suchen (`search.keptResults`); Treffer in Formulardateien nennen Komponente und Eigenschaft, Doppelklick zeigt sie im Designer (`search.formHitsInDesigner`)
 - **Ergebnisfenster** für Referenzen, Aufrufer und Implementierungen, dazu Auswirkungen und Datenfluss
 - **Lesezeichen, Notizen, Minimap und mitlaufender Kopf**
-- **Gliederung** als Fenster mit Filter: fehlende Methodenrümpfe direkt aus der Gliederung anlegen, einzeln oder alle eines Typs
+- **Gliederung** als Fenster mit Filter: fehlende Methodenrümpfe direkt aus der Gliederung anlegen, einzeln oder alle eines Typs; Ordnung „Aufrufe“ zeigt je Klasse die Einstiege und darunter die gerufenen Methoden; auf Wunsch die geerbten Mitglieder je Vorfahr, abstrakte, die noch niemand überschreibt, rot mit „Überschreiben“; mehrere Mitglieder einer Klasse wählen und gemeinsam verschieben, als Interface oder Basisklasse herauslösen oder sicher löschen; ein Mitglied ziehen (oder Strg+Alt+↑/↓) ordnet es um, der Rumpf folgt (`outline.dragMembers`)
 - **Regionen:** alle `{$REGION}`-Blöcke beim Öffnen einer Datei oder auf Befehl zu- bzw. aufklappen
 - **Große Blöcke einklappen:** `if`/`else`-Zweige, Schleifen, `try`-, `repeat`- und `case`-Blöcke ab 15 Zeilen (`editor.blockFolds.minLines`) über vorübergehende Regionsmarken in denselben Zeilen einklappen; vor dem Speichern entfernt
 

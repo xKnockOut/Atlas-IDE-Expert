@@ -77,7 +77,7 @@ type
     SettingsListModeFilter, SettingsListModeAll, SettingsListModeRest, SettingsListScope, SettingsListScopeMembers,
     SettingsListScopeEverywhere, SettingsInlayTypeHints, SettingsQuickOpen, SettingsQuickOpenLibrary,
     SettingsQuickOpenKey, SettingsNavHistory, SettingsPeek, SettingsPeekHeight, SettingsPeekImplementation,
-    SettingsOutline, SettingsOutlineAlphabetical, SettingsOutlineFollowCursor, SettingsBreadcrumbs,
+    SettingsOutline, SettingsOutlineSort, SettingsOutlineFollowCursor, SettingsBreadcrumbs,
     SettingsBreadcrumbsShowUnit, SettingsBreadcrumbsIdeColors, SettingsBreadcrumbsHideIdeToolbar,
     SettingsJumpToMatch, SettingsGitGutter, SettingsGitBlame, SettingsOverviewRuler, SettingsOverviewDiagnostics,
     SettingsOverviewSearch, SettingsOverviewChanges, SettingsOverviewBreakpoints, SettingsOverviewBookmarks,
@@ -160,7 +160,10 @@ type
     SettingsUpdatesTitle, SettingsBugReportTitle, SettingsTabGeneral, SettingsTabCompletion, SettingsTabEditor,
     SettingsTabIndex, SettingsTabCompiler, SettingsTabRobustness, SettingsTabColors, SettingsTabInsert,
     SettingsTabCommands, SettingsTabStartup, SettingsTabUndo, SettingsTabUnitSearch, SettingsFavoritesTitle,
-    SettingsTabTeamFile, SettingsTransferTitle, SettingsTabRules);
+    SettingsTabTeamFile, SettingsTransferTitle, SettingsTabRules,
+    // Ordnung der Gliederung (#2580).
+    OutlineSortSource, OutlineSortAlphabetical, OutlineSortCalls, SettingsOutlineInherited,
+    SettingsOutlineDragMembers);
 
   TAtlasSettingsStrings = class
   public
@@ -487,7 +490,7 @@ const
      'Höhe des Fensters (Editorzeilen)',
      'Bei Methoden auch die Implementierung zeigen',
      'Fenster „Gliederung“ mit Filter',
-     'Alphabetisch sortieren',
+     'Ordnung der Gliederung:',
      'Eintrag am Cursor hervorheben',
      'Brotkrumenleiste über dem Editor',
      'Unit-Namen als erstes Glied zeigen',
@@ -748,7 +751,12 @@ const
      'Angeheftete Favoriten (höchstens 5 je Typ)',
      'Projektdatei',
      'Einstellungen übertragen',
-     'Prüfregeln'),
+     'Prüfregeln',
+     'Quelltext',
+     'Alphabetisch',
+     'Aufrufe',
+     'Geerbte Mitglieder in der Gliederung zeigen',
+     'Mitglieder in der Gliederung durch Ziehen umordnen'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Visible rows of the list:',
@@ -1058,7 +1066,7 @@ const
      'Window height (editor lines)',
      'Also show the implementation of methods',
      'Outline window with filter',
-     'Sort alphabetically',
+     'Outline order:',
      'Highlight the entry at the cursor',
      'Breadcrumbs above the editor',
      'Show the unit name as first item',
@@ -1319,7 +1327,12 @@ const
      'Pinned favorites (at most 5 per type)',
      'Project file',
      'Transfer settings',
-     'Code checks'));
+     'Code checks',
+     'Source',
+     'Alphabetical',
+     'Calls',
+     'Show inherited members in the outline',
+     'Reorder members in the outline by dragging'));
 
 { TAtlasSettingsStrings }
 

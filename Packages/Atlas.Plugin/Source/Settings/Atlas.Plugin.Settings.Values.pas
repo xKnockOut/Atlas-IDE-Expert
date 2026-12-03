@@ -852,12 +852,15 @@ type
     property PeekDefinitionKey: Integer read FNavigationKeys.PeekDefinitionKey write FNavigationKeys.PeekDefinitionKey;
     property PeekReferencesKey: Integer read FNavigationKeys.PeekReferencesKey write FNavigationKeys.PeekReferencesKey;
     property Outline: Boolean read FEditorNavigation.Outline write FEditorNavigation.Outline;
-    property OutlineAlphabetical: Boolean read FEditorNavigation.OutlineAlphabetical
-      write FEditorNavigation.OutlineAlphabetical;
+    property OutlineSort: string read FEditorNavigation.OutlineSort write FEditorNavigation.OutlineSort;
     property OutlineFollowCursor: Boolean read FEditorNavigation.OutlineFollowCursor
       write FEditorNavigation.OutlineFollowCursor;
     property OutlineConditions: Boolean read FEditorNavigation.OutlineConditions
       write FEditorNavigation.OutlineConditions;
+    property OutlineInherited: Boolean read FEditorNavigation.OutlineInherited
+      write FEditorNavigation.OutlineInherited;
+    property OutlineDragMembers: Boolean read FEditorNavigation.OutlineDragMembers
+      write FEditorNavigation.OutlineDragMembers;
     property Breadcrumbs: Boolean read FStickyScroll.Breadcrumbs write FStickyScroll.Breadcrumbs;
     property BreadcrumbsShowUnit: Boolean read FStickyScroll.BreadcrumbsShowUnit
       write FStickyScroll.BreadcrumbsShowUnit;
