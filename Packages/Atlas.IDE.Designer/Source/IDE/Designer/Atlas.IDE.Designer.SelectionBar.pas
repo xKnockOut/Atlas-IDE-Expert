@@ -54,6 +54,8 @@ type
     Controls: TArray<TControl>;
     Items: TArray<TAtlasBarItem>;
     Tracking: TAtlasBarTracking;
+    /// <summary>Knöpfe der sichtbaren Leiste stehen; False nach Hide.</summary>
+    Built: Boolean;
   end;
 
   /// <summary>Menüs der Leiste: Pfeilmenü und Farbauswahl.</summary>
@@ -75,8 +77,6 @@ type
     FSelection: TAtlasBarSelection;
     /// <summary>Meldungen des Designers: Knöpfe nur nach einer Änderung neu bestimmen (#3431).</summary>
     FChanges: TAtlasDesignerChanges;
-    /// <summary>Knöpfe der sichtbaren Leiste stehen; False nach Hide.</summary>
-    FBuilt: Boolean;
     procedure EnsureWindow;
     function FindControls: Boolean;
     function Wanted: Boolean;
@@ -506,7 +506,7 @@ begin
   // Grenzen oder Knöpfe, Meldung des Designers (#3431: sonst bei großer Auswahl alle 200 ms).
   mKey := FSelection.Tracking.Names + #1 + FSelection.Tracking.Bounds + #1 +
     TAtlasIdeSettings.Current.DesignerSelectionBarItems;
-  if not FChanges.Due(mKey, cFullMs) and FBuilt and (FWindow <> nil) then
+  if not FChanges.Due(mKey, cFullMs) and FSelection.Built and (FWindow <> nil) then
   begin
     FWindow.ShowAt(TAtlasSelectionBar.Place(mSelection, FWindow.BarSize, mArea, FWindow.ScalePx(cGap)));
     Exit;
@@ -520,7 +520,7 @@ begin
   end;
   EnsureWindow;
   FWindow.SetButtons(mButtons);
-  FBuilt := True;
+  FSelection.Built := True;
   FWindow.ShowAt(TAtlasSelectionBar.Place(mSelection, FWindow.BarSize, mArea, FWindow.ScalePx(cGap)));
 end;
 
@@ -942,7 +942,7 @@ end;
 
 procedure TAtlasIdeSelectionBar.Hide;
 begin
-  FBuilt := False;
+  FSelection.Built := False;
   if FWindow <> nil then
   begin
     FWindow.HideBar;
