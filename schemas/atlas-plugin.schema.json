@@ -7020,14 +7020,24 @@
       "x-captionEn": "Symbol path",
       "x-issue": "#1117"
     },
-    "OutlineAlphabetical": {
-      "description": "Gliederung alphabetisch statt in Quelltextreihenfolge sortieren (auch über den Knopf im Fenster).",
-      "type": "boolean",
-      "default": false,
-      "x-key": "outline.alphabetical",
+    "OutlineSort": {
+      "type": "string",
+      "enum": [
+        "source",
+        "alphabetical",
+        "calls"
+      ],
+      "default": "source",
+      "description": "Ordnung der Gliederung (auch über den Knopf im Fenster): source = Quelltextreihenfolge; alphabetical = alphabetisch; calls = Aufrufe: je Klasse oben die Einstiege (öffentliche Methoden, override, Methoden ohne Aufrufer in der Klasse), darunter eingerückt die gerufenen Methoden derselben Klasse in Aufrufreihenfolge, Felder und Properties unten unter „Daten“. Ersetzt outline.alphabetical (an = alphabetical, aus = source).",
+      "x-key": "outline.sort",
       "x-area": "editor",
       "x-page": "Befehle",
-      "x-issue": "#537"
+      "x-control": "Auswahl „Quelltext / Alphabetisch / Aufrufe“",
+      "x-formerKeys": [
+        "outline.alphabetical",
+        "OutlineAlphabetical"
+      ],
+      "x-issue": "#2580"
     },
     "OutlineFollowCursor": {
       "description": "In der Gliederung den Eintrag am Cursor hervorheben und mitlaufen lassen.",
@@ -7046,6 +7056,26 @@
       "x-area": "editor",
       "x-page": "Befehle",
       "x-issue": "#845"
+    },
+    "OutlineInherited": {
+      "description": "In der Gliederung unter jeder Klasse und jedem Interface die geerbten Mitglieder je Vorfahr zeigen: überschriebene gekennzeichnet, abstrakte, die niemand überschreibt, rot oben; Vorfahren aus Bibliotheken zugeklappt.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "outline.inherited",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2581"
+    },
+    "OutlineDragMembers": {
+      "description": "Mitglieder einer Klasse in der Gliederung durch Ziehen oder Strg+Alt+↑/↓ umordnen: Die Deklaration wandert samt Kommentaren, der Rumpf folgt nach editor.methodPlacement (Strg beim Loslassen: nur die Deklaration). Ein anderer Abschnitt ändert die Sichtbarkeit nach einer Vorschau, ein Vorfahr oder Nachfahr öffnet „Mitglied verschieben“. Nur in Quelltextreihenfolge ohne Suchtext.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "outline.dragMembers",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2373"
     },
     "Breadcrumbs": {
       "description": "Brotkrumenleiste über dem Editor: Pfad des Carets (Typ › Methode › lokale Prozedur), jedes Glied öffnet ein Sprungmenü mit seinen Geschwistern.",

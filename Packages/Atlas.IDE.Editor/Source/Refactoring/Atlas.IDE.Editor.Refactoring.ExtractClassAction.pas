@@ -73,7 +73,7 @@ begin
     Exit;
   end;
   if not TAtlasIdeClassExtraction.Choose(ASession, TAtlasServerEditCommand.Create(cPrepareCommand, AArgumentsJson,
-    cTimeoutMs, TAtlasRefactoringTextId.ExtractClassFailed), TitleOf, AMessage, mChoice) then
+    cTimeoutMs, TAtlasRefactoringTextId.ExtractClassFailed), TitleOf, nil, AMessage, mChoice) then
   begin
     Exit;
   end;

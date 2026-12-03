@@ -343,6 +343,7 @@ contains
   Atlas.Common.Semantics.ControlFlow in 'Source\Semantics\Atlas.Common.Semantics.ControlFlow.pas',
   Atlas.Common.Pascal.FlowSignatures in 'Source\Pascal\Atlas.Common.Pascal.FlowSignatures.pas',
   Atlas.Common.Semantics.ControlFlow.Statements in 'Source\Semantics\Atlas.Common.Semantics.ControlFlow.Statements.pas',
+  Atlas.Common.Semantics.InheritedMembers in 'Source\Semantics\Atlas.Common.Semantics.InheritedMembers.pas',
   Atlas.Common.Semantics.Recursion in 'Source\Semantics\Atlas.Common.Semantics.Recursion.pas',
   Atlas.Common.Semantics.ExitPoints in 'Source\Semantics\Atlas.Common.Semantics.ExitPoints.pas',
   Atlas.Common.Semantics.KnownRaises in 'Source\Semantics\Atlas.Common.Semantics.KnownRaises.pas',
