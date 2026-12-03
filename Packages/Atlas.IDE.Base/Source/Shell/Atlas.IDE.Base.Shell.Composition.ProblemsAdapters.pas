@@ -27,7 +27,7 @@ uses
   Atlas.IDE.Base.Platform.Problems.Painter,
   System.Types,
   Atlas.Plugin.Editor.Contract,
-  Atlas.IDE.Foundation.Elements,
+  Atlas.IDE.Base.Platform.Elements,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Adapters.ProblemsEditors,
   Atlas.IDE.Base.Adapters.ProblemsServer;
