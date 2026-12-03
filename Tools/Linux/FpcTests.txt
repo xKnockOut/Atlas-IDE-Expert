@@ -1006,6 +1006,7 @@ Atlas.Plugin.Completion.CommitPlan.Tests
 Atlas.Plugin.Completion.EditorPlan.Tests
 Atlas.Plugin.Completion.Parentheses.Tests
 Atlas.Plugin.Completion.Width.Tests
+Atlas.Plugin.Completion.Ranking.ExpectedType.Tests
 Atlas.IDE.Editor.Signature.EditorPlan.Tests
 Atlas.Plugin.Problems.Switches.Tests
 Atlas.IDE.Base.Core.Session.Plan.Tests
