@@ -157,6 +157,16 @@ Weiter:
 
 - Sie wandern mit dem Code mit und übernehmen die IDE-Lesezeichen, sobald die Spalte gezeichnet ist.
 
+### Suchtreffer als Lesezeichengruppe
+
+Für Aufräumarbeiten über viele Stellen („alle `FreeAndNil` prüfen“):
+
+- Nach einer Suche über Dateien (Bereich „Offene Dateien“, „Projekt“ oder „Projektgruppe“) legt **„Atlas-Suche: Treffer als Lesezeichengruppe“** in der Befehlspalette je Trefferzeile ein Lesezeichen an. Atlas fragt nach dem Namen der Gruppe (Vorschlag: der Suchtext), ab 500 Stellen vorher nach.
+- Das Fenster „Lesezeichen“ zeigt die Gruppe mit Kopf „Name · 3 von 12 erledigt“. Ein Klick auf das Kästchen in der Spalte „Nr.“ oder die Leertaste hakt eine Stelle ab; abgehakte Zeilen stehen grau.
+- **Strg+Alt+N** („Lesezeichen: nächstes offenes der Gruppe“, `keys.bookmarks.nextOpen`) springt zur nächsten offenen Stelle der zuletzt benutzten Gruppe; das Kontextmenü der Gruppe kann das auch, entfernt abgehakte Stellen oder löscht die Gruppe.
+- Mit `bookmarks.groups.autoDone` hakt Atlas eine Stelle selbst ab, sobald der Suchtext nicht mehr in ihrer Zeile steht (nicht bei regulären Ausdrücken).
+- Gruppen stehen in derselben Datei wie die Lesezeichen und brauchen benannte Lesezeichen (`bookmarks.named`). Ohne das Modul Lesezeichen fehlt der Befehl.
+
 ## Regionen
 
 - **Regionen beim Öffnen** (Optionen › Editor): `{$REGION}`-Blöcke beim ersten Anzeigen einer Datei „unverändert lassen“ (Vorgabe), „alle zuklappen“ oder „alle aufklappen“; die Region mit der Schreibmarke bleibt offen

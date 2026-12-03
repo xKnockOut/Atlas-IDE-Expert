@@ -221,6 +221,8 @@ type
     NextBookmarkKey: Integer;
     /// <summary>Taste „Voriges Lesezeichen“ (#1104, keys.previousBookmark); 0 = keine.</summary>
     PreviousBookmarkKey: Integer;
+    /// <summary>Taste „Nächstes offenes Lesezeichen der Gruppe“ (#2557, keys.bookmarks.nextOpen); 0 = keine.</summary>
+    BookmarkNextOpenKey: Integer;
     /// <summary>Kürzel „Brotkrumenleiste“ (#590, keys.breadcrumbs); Vorgabe Strg+Umschalt+Punkt.</summary>
     BreadcrumbsKey: Integer;
     /// <summary>„Neue Zeile am Ende des Abschnitts“ (#1768, keys.sectionAppend): leere Zeile hinter dem letzten
@@ -494,6 +496,7 @@ begin
   Result.QuickBookmarkJumpKey := cKeyCtrl + Ord('1'); // Strg+1
   Result.NextBookmarkKey := 0;
   Result.PreviousBookmarkKey := 0;
+  Result.BookmarkNextOpenKey := cKeyCtrl + cKeyAlt + Ord('N'); // Strg+Alt+N
   Result.BreadcrumbsKey := cKeyShift + cKeyCtrl + cKeyPeriod; // Strg+Umschalt+.
   Result.SectionAppendKey := 0;
   // Strg+Alt+↑/↓ springt in RAD Studio schon zwischen Methoden.
@@ -528,6 +531,7 @@ begin
   QuickBookmarkJumpKey := EnsureRange(QuickBookmarkJumpKey, 0, $FFFF);
   NextBookmarkKey := EnsureRange(NextBookmarkKey, 0, $FFFF);
   PreviousBookmarkKey := EnsureRange(PreviousBookmarkKey, 0, $FFFF);
+  BookmarkNextOpenKey := EnsureRange(BookmarkNextOpenKey, 0, $FFFF);
   NextChangeKey := EnsureRange(NextChangeKey, 0, $FFFF);
   PreviousChangeKey := EnsureRange(PreviousChangeKey, 0, $FFFF);
   JumpToMatchKey := EnsureRange(JumpToMatchKey, 0, $FFFF);
@@ -583,6 +587,7 @@ begin
   AIo.Number('QuickBookmarkJumpKey', QuickBookmarkJumpKey);
   AIo.Number('NextBookmarkKey', NextBookmarkKey);
   AIo.Number('PreviousBookmarkKey', PreviousBookmarkKey);
+  AIo.Number('BookmarkNextOpenKey', BookmarkNextOpenKey);
   AIo.Number('BreadcrumbsKey', BreadcrumbsKey);
   AIo.Number('SectionAppendKey', SectionAppendKey);
   AIo.Number('NextChangeKey', NextChangeKey);

@@ -127,7 +127,8 @@ const
     TAtlasTextId.MultiCursorBoxDownCommand, // MultiCursorBoxDown
     TAtlasTextId.MultiCursorBoxLeftCommand, // MultiCursorBoxLeft
     TAtlasTextId.MultiCursorBoxRightCommand, // MultiCursorBoxRight
-    TAtlasTextId.MultiCursorSequenceCommand); // MultiCursorSequence
+    TAtlasTextId.MultiCursorSequenceCommand, // MultiCursorSequence
+    TAtlasTextId.BookmarkNextOpenCommand); // BookmarkNextOpen
 
 { TAtlasKeyCaptions }
 

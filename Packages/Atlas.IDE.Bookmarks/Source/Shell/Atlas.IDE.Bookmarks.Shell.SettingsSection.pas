@@ -4,7 +4,8 @@
 // Seiten „Editor“ und „Befehle“.
 // - „Editor“: Modulschalter, Notizen an Codezeilen (#545), benannte Lesezeichen (#622) und schnelle Lesezeichen
 //   (#1104). Alle Elemente bindet die Seite; die Grenzen der Akkord-Wartezeit setzt TAtlasPluginSettings.Normalize.
-// - „Befehle“: Tasten „Lesezeichen setzen…“ (#622) und nächstes/voriges Lesezeichen (#1104).
+// - „Befehle“: Tasten „Lesezeichen setzen…“ (#622), nächstes/voriges Lesezeichen (#1104) und nächstes offenes der
+//   Gruppe (#2557).
 
 interface
 
@@ -50,6 +51,9 @@ begin
   // Benannte Lesezeichen: Funktion und Ablage für das Team; die Taste steht bei den Befehlen.
   Switch('bookmarks.named', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsBookmarksNamed));
   Switch('bookmarks.shared', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsBookmarksShared));
+  // Gruppen aus Suchtreffern (#2557).
+  Switch('bookmarks.groups.autoDone',
+    TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsBookmarkGroupsAutoDone));
   // Schnelle Lesezeichen: Spalte, Tasten, Akkord-Wartezeit, Sprungbereich, Übernahme der IDE-Lesezeichen.
   Switch('bookmarks.quick', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsQuickBookmarks));
   Switch('bookmarks.quick.gutter',
@@ -93,6 +97,8 @@ begin
   // Nächstes/voriges Lesezeichen, ohne Vorgabe.
   Key('keys.nextBookmark', TAtlasStrings.Text(TAtlasTextId.NextBookmarkCommand));
   Key('keys.previousBookmark', TAtlasStrings.Text(TAtlasTextId.PreviousBookmarkCommand));
+  // Nächstes offenes Lesezeichen der Gruppe (#2557).
+  Key('keys.bookmarks.nextOpen', TAtlasStrings.Text(TAtlasTextId.BookmarkNextOpenCommand));
 end;
 
 function TAtlasBookmarksKeysSection.OwnerId: string;

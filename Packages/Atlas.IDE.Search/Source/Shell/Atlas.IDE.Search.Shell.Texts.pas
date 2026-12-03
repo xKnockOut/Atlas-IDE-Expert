@@ -26,7 +26,8 @@ type
     // Trefferlisten festhalten (#2292).
     SearchKeepCommand, SearchKeptCommand, SettingsSearchKeptResults, SettingsSearchKeepKey,
     // Alle Treffer markieren (#2284).
-    SettingsSearchSelectAll);
+    SettingsSearchSelectAll,
+    BookmarkHitsCommand);
 
   TAtlasSearchStrings = class
   public
@@ -92,7 +93,8 @@ const
      'Atlas-Suche: festgehaltene Trefferlisten …',
      'Festgehaltene Trefferlisten (älteste fällt weg; 0 = Festhalten aus)',
      'Taste „Festhalten“ in der Suchleiste',
-     'Knopf „Alle markieren“ (jeder Treffer eine Mehrfachmarke, Alt+Enter in der Suchleiste)'),
+     'Knopf „Alle markieren“ (jeder Treffer eine Mehrfachmarke, Alt+Enter in der Suchleiste)',
+     'Atlas-Suche: Treffer als Lesezeichengruppe'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -142,7 +144,8 @@ const
      'Atlas Search: kept result lists …',
      'Kept result lists (the oldest is dropped; 0 = keeping off)',
      'Key “Keep” in the search bar',
-     'Button “Select all” (every match a multi-caret, Alt+Enter in the search bar)'));
+     'Button “Select all” (every match a multi-caret, Alt+Enter in the search bar)',
+     'Atlas Search: matches as bookmark group'));
 
 { TAtlasSearchStrings }
 

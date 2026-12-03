@@ -172,6 +172,8 @@ const
     // Rahmen der Mehrfachmarken (#2290): Editorbefehle des Moduls Editor.
     3, 3, 3, 3,
     // Fortlaufende Werte an allen Marken (#2559): ebenso.
+    3,
+    // Nächstes offenes Lesezeichen der Gruppe (#2557): Befehl des Moduls Lesezeichen.
     3);
   cVkSpace = $20;
   cVkReturn = $0D;

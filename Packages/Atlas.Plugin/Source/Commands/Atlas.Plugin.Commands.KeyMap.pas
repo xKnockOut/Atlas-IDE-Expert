@@ -480,7 +480,8 @@ const
     'Atlas.MultiCursorBoxDown', // MultiCursorBoxDown
     'Atlas.MultiCursorBoxLeft', // MultiCursorBoxLeft
     'Atlas.MultiCursorBoxRight', // MultiCursorBoxRight
-    'Atlas.MultiCursorSequence' // MultiCursorSequence
+    'Atlas.MultiCursorSequence', // MultiCursorSequence
+    'Atlas.BookmarkNextOpen' // BookmarkNextOpen
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;

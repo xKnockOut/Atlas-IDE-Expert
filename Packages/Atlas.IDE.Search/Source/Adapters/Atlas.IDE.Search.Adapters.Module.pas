@@ -31,6 +31,7 @@ type
     /// <summary>Trefferliste festhalten und Menü der festgehaltenen Listen (#2292).</summary>
     SearchKeepCommand: string;
     SearchKeptCommand: string;
+    BookmarkHitsCommand: string;
   end;
 
   /// <summary>Teile der Features, die die Modulklasse aufruft; setzt die Shell.</summary>
@@ -53,6 +54,10 @@ type
     /// <summary>Fenster „Atlas-Abfrage“ (#1351) und ob query.enabled an ist.</summary>
     ShowQuery: TProc;
     QueryEnabled: TFunc<Boolean>;
+    /// <summary>Treffer der letzten Suche über Dateien als Lesezeichengruppe (#2557) und ob das geht (Treffer da,
+    /// Modul Lesezeichen angemeldet).</summary>
+    BookmarkHits: TProc;
+    BookmarkHitsVisible: TFunc<Boolean>;
     /// <summary>Einstellungen übernommen, Thema gewechselt.</summary>
     ApplySettings, ThemeChanged: TProc;
     /// <summary>Texte der Befehle und des Menüs, je Aufruf in der aktuellen Sprache.</summary>
@@ -230,6 +235,9 @@ begin
     // Alle Treffer als Mehrfachmarken (#2284); nur mit search.selectAll.
     Command('Atlas.SearchSelectAll', TAtlasStrings.Text(TAtlasTextId.SearchSelectAllCommand),
       TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.SelectAll), SearchSelectAllVisible),
+    // Treffer als Lesezeichengruppe (#2557); nur mit Treffern über Dateien und dem Modul Lesezeichen.
+    Command('Atlas.SearchBookmarkHits', mCaptions.BookmarkHitsCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.BookmarkHits), FParts.BookmarkHitsVisible),
     // Code-Abfragen (#1351); nur sichtbar, solange query.enabled an ist.
     Command('Atlas.Query', mCaptions.QueryCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Query, FParts.ShowQuery), FParts.QueryEnabled)];

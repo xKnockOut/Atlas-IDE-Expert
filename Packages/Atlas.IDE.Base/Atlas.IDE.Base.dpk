@@ -574,6 +574,7 @@ contains
   Atlas.IDE.Base.Foundation.KeyBindings in 'Source\Foundation\Atlas.IDE.Base.Foundation.KeyBindings.pas',
   Atlas.IDE.Base.Foundation.GhostSuggestions in 'Source\Foundation\Atlas.IDE.Base.Foundation.GhostSuggestions.pas',
   Atlas.IDE.Base.Foundation.IssueWork in 'Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas',
+  Atlas.IDE.Base.Foundation.BookmarkGroups in 'Source\Foundation\Atlas.IDE.Base.Foundation.BookmarkGroups.pas',
   Atlas.IDE.Base.Foundation.AiText in 'Source\Foundation\Atlas.IDE.Base.Foundation.AiText.pas',
   Atlas.IDE.Base.Foundation.KnownErrors in 'Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas',
   Atlas.IDE.Base.Foundation.FormLocate in 'Source\Foundation\Atlas.IDE.Base.Foundation.FormLocate.pas',

@@ -154,6 +154,8 @@ type
     MultiCursorBoxUpCommand, MultiCursorBoxDownCommand, MultiCursorBoxLeftCommand, MultiCursorBoxRightCommand,
     // Fortlaufende Werte an allen Marken (#2559): Taste in der Übersicht und Befehl der Palette.
     MultiCursorSequenceCommand,
+    // Nächstes offenes Lesezeichen der Gruppe (#2557): Taste in der Übersicht.
+    BookmarkNextOpenCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
     MenuAtlas);
 
@@ -438,6 +440,7 @@ const
      'Rahmen der Marken nach links',
      'Rahmen der Marken nach rechts',
      'Fortlaufende Werte an allen Marken …',
+     'Lesezeichen: nächstes offenes der Gruppe',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
@@ -664,6 +667,7 @@ const
      'Caret box left',
      'Caret box right',
      'Insert a sequence at all cursors …',
+     'Bookmarks: next open in group',
      'Atlas'));
 
 { TAtlasStrings }

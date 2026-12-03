@@ -117,7 +117,9 @@ type
     SearchSelectAll,
     // Rahmen der Mehrfachmarken mit der Tastatur (#2290, Modul Editor): Editorbefehle mit Rückfall an die IDE.
     MultiCursorBoxUp, MultiCursorBoxDown, MultiCursorBoxLeft, MultiCursorBoxRight,
-    MultiCursorSequence);
+    MultiCursorSequence,
+    // Nächstes offenes Lesezeichen einer Gruppe (#2557, Modul Lesezeichen).
+    BookmarkNextOpen);
 
   /// <summary>Aktion der IDE, die ein Modul übernommen hat, etwa Strg+F12 „Units“ für „Units suchen“ (#777).
   /// </summary>
