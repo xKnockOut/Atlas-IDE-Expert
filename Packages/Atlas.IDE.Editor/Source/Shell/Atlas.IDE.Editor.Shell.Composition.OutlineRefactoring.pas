@@ -21,7 +21,6 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Editor.Settings,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Windows.Messages,
