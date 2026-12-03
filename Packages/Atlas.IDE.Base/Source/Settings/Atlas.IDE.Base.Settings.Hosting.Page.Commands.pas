@@ -208,6 +208,9 @@ begin
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsReferencesInferred)));
   BindCheck('ReferencesTextMatches',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsReferencesTextMatches)));
+  // Zugriffsart der Verwendungen (#2994).
+  BindCheck('ReferencesAccess',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsReferencesAccess)));
   // Auswirkungsanalyse (#1120).
   BindCheck('Impact', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsImpact)));
   BindText('ImpactDepth', AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsImpactDepth)));

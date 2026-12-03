@@ -175,6 +175,11 @@ begin
   begin
     mEntry := TAtlasResultEntry.Create(mLocation.FileName, mLocation.Line, mLocation.Character);
     mEntry.Confidence := mLocation.Confidence;
+    // Zugriffsart (#2994): mit references.access aus weder Kennzeichen noch Umschalter.
+    if TAtlasSettings.Current.ReferencesAccess then
+    begin
+      mEntry.Access := mLocation.Access;
+    end;
     Result := Result + [mEntry];
   end;
   TAtlasResults.FillText(Result,

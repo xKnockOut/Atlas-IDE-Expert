@@ -95,6 +95,7 @@ Below the editor (Ctrl+F):
 
 - For references (including forms), implementations, callers, calls and inheritance
 - Usages split into "Sure" and "Inferred · check before renaming" with a reason (interface, override, ambiguous overload, inactive branch)
+- Usages with the **access kind** (#2994) after the line number: read, write (also `Inc`, loop variable), call, address (`@X`, passing to `var`/`out`), type; the switches "Read", "Write" and "Calls" with counts hide kinds, addresses count as writes, type references and unclear places always stay visible (`references.access`)
 - A "Sure only" filter
 
 ### Show impact
