@@ -341,6 +341,7 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableView in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.DataSetTableView.pas',
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTable in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.DataSetTable.pas',
   Atlas.IDE.Debugger.Debug.Hosting.CursorExpression in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.CursorExpression.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.WithQualify in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.WithQualify.pas',
   Atlas.IDE.Debugger.Debug.Variables in 'Source\Debug\Atlas.IDE.Debugger.Debug.Variables.pas',
   Atlas.IDE.Debugger.Debug.VariablesFlow in 'Source\Debug\Atlas.IDE.Debugger.Debug.VariablesFlow.pas',
   Atlas.IDE.Debugger.Debug.WatchScopes in 'Source\Debug\Atlas.IDE.Debugger.Debug.WatchScopes.pas',

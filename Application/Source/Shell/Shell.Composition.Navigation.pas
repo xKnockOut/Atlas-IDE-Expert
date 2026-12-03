@@ -12,6 +12,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Editing.Bookmarks,
+  Editing.WithQualify.Protocol,
   Lsp.Documentation,
   Lsp.ConditionalSymbols,
   Lsp.Definition,
@@ -65,6 +66,7 @@ type
     FInlineValues: TLspInlineValues;
     FCompilerSwitches: TLspCompilerSwitches;
     FDebugUnavailable: TLspDebugUnavailable;
+    FWithQualify: TWithQualifyProtocol;
     FReferences: TLspReferences;
     FRename: TRenames;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
@@ -113,6 +115,7 @@ begin
   FreeAndNil(FInlineValues);
   FreeAndNil(FCompilerSwitches);
   FreeAndNil(FDebugUnavailable);
+  FreeAndNil(FWithQualify);
   FreeAndNil(FDefinition);
   FreeAndNil(FHover);
   FreeAndNil(FWorkspaceSymbols);
@@ -169,6 +172,8 @@ begin
   FCompilerSwitches := TLspCompilerSwitches.Create(FServices.Documents, FServices.CompilerSwitchContextFor);
   FDebugUnavailable := TLspDebugUnavailable.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit,
     FServices.CompilerSwitchContextFor);
+  // with-Variable für Strg+F7 im Fenster „Auswerten“.
+  FWithQualify := TWithQualifyProtocol.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
 end;
 
 procedure TShellNavigation.Attach(ADispatcher: TJsonRpcDispatcher);
@@ -181,6 +186,7 @@ begin
   FInlineValues.Attach(ADispatcher);
   FCompilerSwitches.Attach(ADispatcher);
   FDebugUnavailable.Attach(ADispatcher);
+  FWithQualify.Attach(ADispatcher);
   FReferences.Attach(ADispatcher);
   FRename.Attach(ADispatcher);
 end;
