@@ -4687,6 +4687,8 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Overview in '..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.Overview.pas' {AtlasSettingsOverview: TFrame},
   Atlas.IDE.Base.Settings.Hosting.Page.Search in '..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Search.pas',
   Atlas.IDE.Base.Settings.Hosting.Overview.Tests in 'IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Overview.Tests.pas',
+  Atlas.IDE.Base.Settings.Hosting.NodeFrame in '..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.NodeFrame.pas' {AtlasSettingsNode: TFrame},
+  Atlas.IDE.Base.Settings.Hosting.NodeFrame.Tests in 'IDE.Expert\Atlas.IDE.Base.Settings.Hosting.NodeFrame.Tests.pas',
   Atlas.IDE.Editor.MultiCursor.Keys in '..\Packages\Atlas.IDE.Editor\Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Keys.pas',
   Atlas.IDE.Editor.MultiCursor.Keys.Tests in 'IDE.Expert\Atlas.IDE.Editor.MultiCursor.Keys.Tests.pas',
   Atlas.IDE.Editor.Wheel.Contract in '..\Packages\Atlas.IDE.Editor\Source\Wheel\Atlas.IDE.Editor.Wheel.Contract.pas',

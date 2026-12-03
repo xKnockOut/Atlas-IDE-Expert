@@ -29,6 +29,12 @@
 // die IDE den Dialog geschlossen hat; ohne Änderung gar nicht. Vorher speicherte
 // und meldete jeder angesehene Knoten selbst: Mit vielen Knoten stand die IDE
 // nach OK lange und legte je Knoten einen Einstellungsstand an.
+// Öffnen (#3502): Die IDE legt beim Öffnen des Dialogs den Frame jedes Knotens
+// an, auch ungesehener. Base und jedes Modul bekommen deshalb einen leeren
+// Rahmen (TAtlasSettingsNodeFrame); die Seite entsteht und lädt erst, wenn der
+// Knoten zum ersten Mal gezeigt wird. Ein nie gezeigter Knoten ändert nichts.
+// Jede Seite misst ihren Aufbau in den Plugin-Zeiten (Funktion Einstellungen,
+// Aktion „Options page: <Knoten>“).
 
 interface
 
@@ -85,6 +91,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.NodeScope,
   Atlas.IDE.Base.Settings.Hosting.Page,
+  Atlas.IDE.Base.Settings.Hosting.NodeFrame,
   Atlas.IDE.Base.Settings.Hosting.Overview,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.Groups,
@@ -121,6 +128,10 @@ type
     /// <summary>Führt ACommand im Hintergrund aus; AText macht aus der Antwort (nil ohne Server) den Text für
     /// die Seite.</summary>
     procedure Run(const ACommand: string; const AText: TFunc<TJSONValue, string>);
+    /// <summary>Seite im Rahmen AHost anlegen, verbinden und laden (#3502: erst beim ersten Zeigen).</summary>
+    procedure BuildPage(AHost: TAtlasSettingsNodeFrame);
+    /// <summary>Verbindet und lädt die neue Seite APage (vorher FrameCreated).</summary>
+    procedure LoadPage(APage: TAtlasSettingsPage);
   public
     constructor Create(const AScope: TAtlasSettingsNodeScope; const ACaption, ATitle: string);
     function GetArea: string;
@@ -137,6 +148,7 @@ type
   TAtlasOverviewOptions = class(TInterfacedObject, INTAAddInOptions)
   private
     FPage: TAtlasSettingsOverview;
+    procedure LoadPage(APage: TAtlasSettingsOverview);
   public
     function GetArea: string;
     function GetCaption: string;
@@ -317,13 +329,49 @@ end;
 
 function TAtlasAddInOptions.GetFrameClass: TCustomFrameClass;
 begin
-  Result := TAtlasSettingsPage;
+  // Leerer Rahmen (#3502): Die Seite folgt beim ersten Zeigen.
+  Result := TAtlasSettingsNodeFrame;
 end;
 
 procedure TAtlasAddInOptions.FrameCreated(AFrame: TCustomFrame);
+var
+  mKeep: INTAAddInOptions;
+begin
+  // Die IDE legt beim Öffnen den Frame jedes Knotens an (#3502). Die ganze Seite je Knoten kostete mit allen
+  // Modulen Sekunden; gebaut wird sie erst, wenn der Knoten gezeigt wird. mKeep hält den Knoten so lange wie den
+  // Rahmen, auch wenn sein Modul währenddessen geht.
+  FPage := nil;
+  mKeep := Self;
+  (AFrame as TAtlasSettingsNodeFrame).OnBuild :=
+    procedure(AHost: TAtlasSettingsNodeFrame)
+    begin
+      (mKeep as TAtlasAddInOptions).BuildPage(AHost);
+    end;
+end;
+
+procedure TAtlasAddInOptions.BuildPage(AHost: TAtlasSettingsNodeFrame);
+var
+  mPage: TAtlasSettingsPage;
+begin
+  mPage := nil;
+  if not TAtlasSettingsNodeFrame.Measure(FTitle,
+    procedure
+    begin
+      mPage := TAtlasSettingsPage.Create(AHost);
+      LoadPage(mPage);
+      // Erst geladen einhängen, wie bisher die IDE: Das Fenster (CreateWnd) folgt nach FrameCreated.
+      AHost.Attach(mPage);
+    end) then
+  begin
+    // Halb geladen: Beim Schließen nichts von dieser Seite übernehmen.
+    FPage := nil;
+  end;
+end;
+
+procedure TAtlasAddInOptions.LoadPage(APage: TAtlasSettingsPage);
 begin
   Inc(FGeneration);
-  FPage := AFrame as TAtlasSettingsPage;
+  FPage := APage;
   FPage.Part<TAtlasSettingsGeneralPart>.DefaultServerPath := HookText(Hooks.DefaultServerPath);
   FPage.Part<TAtlasSettingsCompletionPart>.OnResetHistory := Hooks.ResetHistory;
   TAtlasPageOptions.ConnectServerVersion(FPage);
@@ -450,6 +498,19 @@ end;
 
 procedure TAtlasOverviewOptions.FrameCreated(AFrame: TCustomFrame);
 var
+  mPage: TAtlasSettingsOverview;
+begin
+  // Gemessen wie jede Optionsseite (#3502); Exceptions meldet die Sicherung.
+  mPage := AFrame as TAtlasSettingsOverview;
+  TAtlasSettingsNodeFrame.Measure(GetCaption,
+    procedure
+    begin
+      LoadPage(mPage);
+    end);
+end;
+
+procedure TAtlasOverviewOptions.LoadPage(APage: TAtlasSettingsOverview);
+var
   mKnown: TArray<TAtlasKnownModule>;
   mModule: TAtlasKnownModule;
   mInstalled, mOn: Integer;
@@ -457,52 +518,47 @@ var
   mSwitches: TArray<TAtlasModuleSwitch>;
   mSettings: TAtlasPluginSettings;
 begin
+  FPage := APage;
+  mKnown := TAtlasSettingsHost.Known;
+  mSettings := TAtlasSettings.Stored;
+  mCatalog := TAtlasSettingsCatalog.CreateDefault;
   try
-    FPage := AFrame as TAtlasSettingsOverview;
-    mKnown := TAtlasSettingsHost.Known;
-    mSettings := TAtlasSettings.Stored;
-    mCatalog := TAtlasSettingsCatalog.CreateDefault;
-    try
-      mSwitches := TAtlasModuleSwitches.Read(mCatalog);
-    finally
-      mCatalog.Free;
-    end;
-    mInstalled := 0;
-    mOn := 0;
-    for mModule in mKnown do
-    begin
-      if mModule.Installed then
-      begin
-        Inc(mInstalled);
-        // Ohne Modulschalter immer an.
-        if (mModule.Info.Switch = '') or TAtlasModuleSwitches.IsOn(mSettings, mSwitches, mModule.Info.Switch) then
-        begin
-          Inc(mOn);
-        end;
-      end;
-    end;
-    FPage.OnModuleName :=
-      function(ASwitch: string): string
-      begin
-        Result := TAtlasModuleNodes.NameOfSwitch(ASwitch);
-      end;
-    // Klick auf einen Treffer bzw. die Zeile der Packages (#1903): im offenen Dialog zum Knoten springen; die Seite
-    // dort zeigt die Einstellung beim Anlegen (PendingReveal).
-    FPage.OnOpen := OpenFromOverview;
-    FPage.OnOpenGlobal := OpenGlobalSetting;
-    // Suche (#1884): nur installierte Packages, Zustand nach den gespeicherten Werten, abschaltbar.
-    FPage.OnInstalled := ModuleInstalled;
-    FPage.OnSettings :=
-      function: TAtlasPluginSettings
-      begin
-        Result := TAtlasSettings.Stored;
-      end;
-    FPage.SetSearchAvailable(mSettings.SettingsSearch);
-    FPage.Load(mInstalled, Length(mKnown), mOn);
-  except
-    on E: Exception do
-      TAtlasGuard.Report(TAtlasFeature.Settings, E);
+    mSwitches := TAtlasModuleSwitches.Read(mCatalog);
+  finally
+    mCatalog.Free;
   end;
+  mInstalled := 0;
+  mOn := 0;
+  for mModule in mKnown do
+  begin
+    if mModule.Installed then
+    begin
+      Inc(mInstalled);
+      // Ohne Modulschalter immer an.
+      if (mModule.Info.Switch = '') or TAtlasModuleSwitches.IsOn(mSettings, mSwitches, mModule.Info.Switch) then
+      begin
+        Inc(mOn);
+      end;
+    end;
+  end;
+  FPage.OnModuleName :=
+    function(ASwitch: string): string
+    begin
+      Result := TAtlasModuleNodes.NameOfSwitch(ASwitch);
+    end;
+  // Klick auf einen Treffer bzw. die Zeile der Packages (#1903): im offenen Dialog zum Knoten springen; die Seite
+  // dort zeigt die Einstellung beim Anlegen (PendingReveal).
+  FPage.OnOpen := OpenFromOverview;
+  FPage.OnOpenGlobal := OpenGlobalSetting;
+  // Suche (#1884): nur installierte Packages, Zustand nach den gespeicherten Werten, abschaltbar.
+  FPage.OnInstalled := ModuleInstalled;
+  FPage.OnSettings :=
+    function: TAtlasPluginSettings
+    begin
+      Result := TAtlasSettings.Stored;
+    end;
+  FPage.SetSearchAvailable(mSettings.SettingsSearch);
+  FPage.Load(mInstalled, Length(mKnown), mOn);
 end;
 
 procedure TAtlasOverviewOptions.DialogClosed(Accepted: Boolean);
