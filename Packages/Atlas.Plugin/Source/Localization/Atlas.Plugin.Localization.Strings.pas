@@ -148,8 +148,13 @@ type
     TextUndoCommand, TextRedoCommand,
     // Trefferliste der Atlas-Suche festhalten (#2292): Taste in der Übersicht.
     SearchKeepResultsCommand,
+<<<<<<< HEAD
     // Einfügen als Delphi-Typen (#2558): Befehl, Taste und Kontextmenü.
     PasteAsCommand,
+=======
+    // Nächstes offenes Lesezeichen der Gruppe (#2557): Taste in der Übersicht.
+    BookmarkNextOpenCommand,
+>>>>>>> origin/main-merging
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
     MenuAtlas);
 
@@ -428,7 +433,11 @@ const
      'Textänderung zurücknehmen',
      'Textänderung wiederherstellen',
      'Atlas-Suche: Trefferliste festhalten',
+<<<<<<< HEAD
      'Einfügen als Delphi-Typen …',
+=======
+     'Lesezeichen: nächstes offenes der Gruppe',
+>>>>>>> origin/main-merging
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
@@ -649,7 +658,11 @@ const
      'Undo text change',
      'Redo text change',
      'Atlas Search: keep results',
+<<<<<<< HEAD
      'Paste as Delphi types…',
+=======
+     'Bookmarks: next open in group',
+>>>>>>> origin/main-merging
      'Atlas'));
 
 { TAtlasStrings }

@@ -475,7 +475,11 @@ const
     '', // TextUndo
     '', // TextRedo
     '', // SearchKeepResults (Taste der Suchleiste)
+<<<<<<< HEAD
     'Atlas.PasteAs' // PasteAs
+=======
+    'Atlas.BookmarkNextOpen' // BookmarkNextOpen
+>>>>>>> origin/main-merging
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;
