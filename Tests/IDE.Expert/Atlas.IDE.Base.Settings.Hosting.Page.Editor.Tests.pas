@@ -137,6 +137,9 @@ begin
   // Ordnung der Gliederung (#2580): Vorgabe Quelltext.
   Assert.AreEqual(0, APage.Part<TAtlasSettingsCommandsPart>.OutlineSort.Choice);
   APage.Part<TAtlasSettingsCommandsPart>.OutlineSort.Choice := 2;
+  // Strukturansicht (#2655): Vorgabe „Wenn leer“ (fallback).
+  Assert.AreEqual(1, APage.Part<TAtlasSettingsCommandsPart>.OutlineStructureView.Choice);
+  APage.Part<TAtlasSettingsCommandsPart>.OutlineStructureView.Choice := 0;
 end;
 /// <summary>Vorgaben und Änderungen: Zeilen, Umschließen, Löschen, Fehlertext, Abschalten.</summary>
 procedure EditHideElementCommands(APage: TAtlasSettingsPage);
@@ -267,6 +270,7 @@ begin
   Assert.IsTrue(CheckOf(APage, 'SelectionMatchesWholeWord').Checked);
   Assert.AreEqual(1, APage.Part<TAtlasSettingsCommandsPart>.ToggleBlockCommentScope.Choice);
   Assert.AreEqual(2, APage.Part<TAtlasSettingsCommandsPart>.OutlineSort.Choice);
+  Assert.AreEqual(0, APage.Part<TAtlasSettingsCommandsPart>.OutlineStructureView.Choice);
   Assert.AreEqual(2, APage.Part<TAtlasSettingsEditorCodePart>.InlineDiagnostics.Choice);
   Assert.AreEqual('', EditOf(APage, 'HideElementKey').Text);
 end;
