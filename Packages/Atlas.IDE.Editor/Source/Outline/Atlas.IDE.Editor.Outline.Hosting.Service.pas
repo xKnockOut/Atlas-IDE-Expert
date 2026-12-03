@@ -83,7 +83,7 @@ type
     FServices: TAtlasOutlineServices;
     FSessionOf: TFunc<TLspSession>;
     procedure Tick(Sender: TObject);
-    procedure Say(const AText: string);
+    procedure Say(AId: TAtlasOutlineWindowTextId; const AArgs: array of const);
     function CanEdit: Boolean;
     procedure CreateBodies(const ARequest: TAtlasOutlineBodyRequest);
     function FetchBodies(ASession: TLspSession; const ARequest: TAtlasOutlineBodyRequest;
@@ -163,11 +163,12 @@ begin
     end);
 end;
 
-procedure TOutlineState.Say(const AText: string);
+procedure TOutlineState.Say(AId: TAtlasOutlineWindowTextId; const AArgs: array of const);
 begin
+  // Meldungen der Gliederung über die Statuszeile der Shell; ohne Dienst bleibt es still.
   if Assigned(FServices.Message) then
   begin
-    FServices.Message(AText);
+    FServices.Message(TAtlasOutlineWindowStrings.Fmt(AId, AArgs));
   end;
 end;
 
@@ -195,7 +196,7 @@ begin
     end;
   except
     on E: ELspClientError do
-      Say(TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineBodiesFailed, [E.Message]));
+      Say(TAtlasOutlineWindowTextId.OutlineBodiesFailed, [E.Message]);
   end;
 end;
 
@@ -257,21 +258,21 @@ begin
   mSession := FSessionOf();
   if mSession = nil then
   begin
-    Say(TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineNoServer));
+    Say(TAtlasOutlineWindowTextId.OutlineNoServer, []);
     Exit;
   end;
   // Den Server mit dem aktuellen Puffer fragen, nicht mit dem Stand der Gliederung.
   FServices.CodeEdits.SyncOpenBuffers;
   if not FetchBodies(mSession, ARequest, mAction) then
   begin
-    Say(TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineBodiesNone));
+    Say(TAtlasOutlineWindowTextId.OutlineBodiesNone, []);
     Exit;
   end;
   mOutcome := FServices.CodeEdits.Apply(mAction.Edit,
     TAtlasUnopenedPolicies.FromSetting(TAtlasEditorSettings.Current.OpenForEdits), mAction.Title);
   if mOutcome.Error <> '' then
   begin
-    Say(TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineBodiesFailed, [mOutcome.Error]));
+    Say(TAtlasOutlineWindowTextId.OutlineBodiesFailed, [mOutcome.Error]);
     Exit;
   end;
   JumpIntoBody(mAction, ARequest, mNodes);

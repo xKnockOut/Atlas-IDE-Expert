@@ -288,8 +288,6 @@ begin
   Result := False;
 end;
 
-/// <summary>Kopf einer Routine von AQualified in ALine: Schlüsselwort, dann der Name, dahinter ( ; : oder Ende.
-/// </summary>
 /// <summary>Beginnt AText mit einem Schlüsselwort, das eine Routine einleitet?</summary>
 function StartsWithRoutineWord(const AText: string): Boolean;
 const
@@ -307,6 +305,8 @@ begin
   end;
 end;
 
+/// <summary>Kopf einer Routine von AQualified in ALine: Schlüsselwort, dann der Name, dahinter ( ; : oder Ende.
+/// </summary>
 function IsHeaderOf(const ALine, AQualified: string): Boolean;
 var
   mText, mRest: string;
