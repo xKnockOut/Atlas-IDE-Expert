@@ -14,7 +14,7 @@ uses
 
 /// <summary>Logik und Puffertext für die Atlas-Suche.</summary>
 function SearchFindServices: TAtlasFindServices;
-/// <summary>Logik, Sitzung, Meldungen, Serverbefehle und Änderungen für „Units suchen“.</summary>
+/// <summary>Logik, Sitzung, Meldungen, Serverbefehle, Änderungen und Verlauf (#2288) für „Units suchen“.</summary>
 function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
   const ARunAsync: TAtlasUnitSearchCommandAsync): TAtlasUnitSearchServices;
 
@@ -36,6 +36,7 @@ uses
   Atlas.IDE.Search.Find.FormPlaces,
   Atlas.IDE.Search.Find.KeptLists,
   Atlas.IDE.Base.Foundation.MultiCarets,
+  Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Search.UnitSearch.Contract,
   Atlas.IDE.Search.UnitSearch.Logic;
 
@@ -105,6 +106,15 @@ begin
   Result.MultiCarets := MultiCaretsOfModules;
 end;
 
+/// <summary>Verlauf zuletzt geöffneter Dateien aus Base (#2288); nil, wenn Base ihn nicht anbietet.</summary>
+function RecentFilesOfBase: IAtlasRecentFiles;
+begin
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasRecentFiles, Result) then
+  begin
+    Result := nil;
+  end;
+end;
+
 function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
   const ARunAsync: TAtlasUnitSearchCommandAsync): TAtlasUnitSearchServices;
 var
@@ -117,6 +127,7 @@ begin
   Result.RunAsync := ARunAsync;
   Result.ApplyEdit := ApplyWorkspaceEdit;
   Result.Logic := mLogic;
+  Result.Recent := RecentFilesOfBase;
 end;
 
 end.
