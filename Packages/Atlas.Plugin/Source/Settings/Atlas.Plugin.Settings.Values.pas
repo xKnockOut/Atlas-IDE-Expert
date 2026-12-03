@@ -287,6 +287,7 @@ type
     property CompletionListMode: string read FCompletion.CompletionListMode write FCompletion.CompletionListMode;
     property CompletionListScope: string read FCompletion.CompletionListScope write FCompletion.CompletionListScope;
     property SuggestionsLearned: Boolean read FCompletion.SuggestionsLearned write FCompletion.SuggestionsLearned;
+    property SuggestionsGuard: Boolean read FCompletion.SuggestionsGuard write FCompletion.SuggestionsGuard;
     property SuggestionsDelayMs: Integer read FCompletion.SuggestionsDelayMs write FCompletion.SuggestionsDelayMs;
     property SuggestionsMinShare: Integer read FCompletion.SuggestionsMinShare write FCompletion.SuggestionsMinShare;
     property SuggestionsMinCount: Integer read FCompletion.SuggestionsMinCount write FCompletion.SuggestionsMinCount;

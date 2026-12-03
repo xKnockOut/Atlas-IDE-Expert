@@ -21,6 +21,8 @@ type
     procedure UsesFreeAndNil;
     [Test]
     procedure AddsMissingSemicolonAfterEnter;
+    [Test]
+    procedure ResultGetsExceptInFunctionsOnly;
   end;
 
 implementation
@@ -98,7 +100,7 @@ end;
 
 procedure TGuardFreeTests.SkipsOwnedReturnedAndFreedObjects;
 begin
-  // Owner, Record, Interface-Variable, Feld (nicht lokal), Result.
+  // Owner, Record, Interface-Variable, Feld (nicht lokal), Result in einer Prozedur.
   Assert.IsFalse(Offered('Form: TForm;', 'Form := TForm.Create(Self);', ''));
   Assert.IsFalse(Offered('Button: TButton;', 'Button := TButton.Create(pnlOben);', '', TGuardTypeKind.Component));
   Assert.IsFalse(Offered('P: TPoint;', 'P := TPoint.Create(1, 2);', '', TGuardTypeKind.Other));
@@ -195,6 +197,40 @@ begin
   Assert.IsTrue(Check(Source('List: TStringList;', 'List := TStringList.Create; // a;b', ''), 4,
     TGuardTypeKind.Class_, mOffer));
   Assert.IsFalse(mOffer.AddSemicolon);
+end;
+
+procedure TGuardFreeTests.ResultGetsExceptInFunctionsOnly;
+var
+  mText: string;
+  mOffer: TGuardOffer;
+  mEdit: TTextEdit;
+begin
+  mText := 'function Laden: TStringList;'#13#10'begin'#13#10'  Result := TStringList.Create;'#13#10 +
+    '  Result.Add(''a'');'#13#10'end;'#13#10;
+  Assert.IsTrue(Check(mText, 2, TGuardTypeKind.Class_, mOffer));
+  Assert.IsTrue(mOffer.ForResult);
+  Assert.AreEqual('Result', mOffer.Variable);
+  mEdit := TGuardFree.Edit(mText, mOffer, TGuardScope.NewLine, TCompletionFreeStyle.FreeAndNil);
+  Assert.AreEqual(#13#10'  try'#13#10'    $0'#13#10'  except'#13#10'    Result.Free;'#13#10'    raise;'#13#10 +
+    '  end;', mEdit.NewText);
+  mEdit := TGuardFree.Edit(mText, mOffer, TGuardScope.ToRoutineEnd, TCompletionFreeStyle.Free);
+  Assert.AreEqual(#13#10'  try'#13#10'    Result.Add(''a'');$0'#13#10'  except'#13#10'    Result.Free;'#13#10 +
+    '    raise;'#13#10'  end;'#13#10, mEdit.NewText);
+  // Methode einer Klasse, Klassenfunktion.
+  Assert.IsTrue(Check('function TLader.Laden(A: Integer): TStringList;'#13#10'begin'#13#10 +
+    '  Result := TStringList.Create;'#13#10'end;'#13#10, 2, TGuardTypeKind.Class_, mOffer));
+  Assert.IsTrue(Check('class function TLader.Neu: TLader;'#13#10'begin'#13#10'  Result := TLader.Create;'#13#10 +
+    'end;'#13#10, 2, TGuardTypeKind.Class_, mOffer));
+  // Konstruktor, Inline-Variable namens Result, Record, schon abgesichert: kein Angebot.
+  Assert.IsFalse(Check('constructor TLader.Create;'#13#10'begin'#13#10'  Result := TStringList.Create;'#13#10 +
+    'end;'#13#10, 2, TGuardTypeKind.Class_, mOffer));
+  Assert.IsFalse(Check('function Laden: TStringList;'#13#10'begin'#13#10'  var Result := TStringList.Create;' +
+    #13#10'end;'#13#10, 2, TGuardTypeKind.Class_, mOffer));
+  Assert.IsFalse(Check('function Laden: TPoint;'#13#10'begin'#13#10'  Result := TPoint.Create(1, 2);'#13#10 +
+    'end;'#13#10, 2, TGuardTypeKind.Other, mOffer));
+  Assert.IsFalse(Check('function Laden: TStringList;'#13#10'begin'#13#10'  Result := TStringList.Create;' +
+    #13#10'  try'#13#10'  except'#13#10'    Result.Free;'#13#10'    raise;'#13#10'  end;'#13#10'end;'#13#10, 2,
+    TGuardTypeKind.Class_, mOffer));
 end;
 
 initialization
