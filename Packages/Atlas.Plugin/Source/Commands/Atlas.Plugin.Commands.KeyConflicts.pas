@@ -264,7 +264,7 @@ begin
   Result := Result + MoreFromSettings(ASettings, mShared) + BoxKeys(ASettings);
 end;
 
-/// <summary>Letzter Teil von AllFromSettings: Designer, Prüfung und Abschnitt; AShared wie dort.</summary>
+/// <summary>Letzter Teil von AllFromSettings: Designer, Prüfung, Abschnitt und Ortsstapel; AShared wie dort.</summary>
 function DesignerKeys(const ASettings: TAtlasPluginSettings; AShared: Boolean): TArray<TAtlasKeyEntry>;
 begin
   Result := [
@@ -302,7 +302,12 @@ begin
       ASettings.DebugReattach),
     // Auswahl an den Assistenten: nur mit Kopplung (wie TAtlasAssistantsModule.Keys), sonst bleibt die Taste der IDE.
     TAtlasKeyEntry.Create(TAtlasKeyFunction.AssistantsMention, Word(ASettings.AssistantsLinkMentionKey), AShared,
-      ASettings.AssistantsLink)];
+      ASettings.AssistantsLink),
+    // Ortsstapel (#2563): aus = Kürzel frei.
+    TAtlasKeyEntry.Create(TAtlasKeyFunction.PlaceStackPush, Word(ASettings.PlaceStackPushKey), AShared,
+      ASettings.PlaceStack),
+    TAtlasKeyEntry.Create(TAtlasKeyFunction.PlaceStackPop, Word(ASettings.PlaceStackPopKey), AShared,
+      ASettings.PlaceStack)];
 end;
 
 class function TAtlasKeyEntry.MoreFromSettings(const ASettings: TAtlasPluginSettings;
@@ -384,9 +389,6 @@ begin
     // Nächstes offenes Lesezeichen einer Gruppe (#2557): aus = Kürzel frei.
     Create(TAtlasKeyFunction.BookmarkNextOpen, Word(ASettings.BookmarkNextOpenKey), AShared,
       ASettings.BookmarksNamed),
-    // Ortsstapel (#2563): aus = Kürzel frei.
-    Create(TAtlasKeyFunction.PlaceStackPush, Word(ASettings.PlaceStackPushKey), AShared, ASettings.PlaceStack),
-    Create(TAtlasKeyFunction.PlaceStackPop, Word(ASettings.PlaceStackPopKey), AShared, ASettings.PlaceStack),
     // Gezielt hineinspringen (#836): nur im angehaltenen Zustand, sonst geht die Taste an die IDE; aus = Kürzel frei.
     Create(TAtlasKeyFunction.StepIntoTarget, Word(ASettings.DebugStepIntoTargetKey), AShared,
       ASettings.DebugStepIntoTarget),
