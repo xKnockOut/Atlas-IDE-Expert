@@ -29,12 +29,24 @@ type
     /// (Hänger von Sekunden bei vielen Komponenten).</summary>
     [Test]
     procedure ImagesOnlyForDrawnRows;
+    /// <summary>Gedrückte Pfeiltaste: Auswahl zurückgehalten, beim Loslassen einmal die letzte Zeile (#3466).
+    /// </summary>
+    [Test]
+    procedure WalkSelectsOnRelease;
+    /// <summary>Ohne gedrückte Taste (Mausklick) sofort; andere Tasten halten nichts zurück.</summary>
+    [Test]
+    procedure WalkWithoutKeySelectsNow;
+    /// <summary>Fokus verloren mit gedrückter Taste: zurückgehaltene Auswahl wird gemeldet.</summary>
+    [Test]
+    procedure WalkFlushesOnExit;
   end;
 
 implementation
 
 uses
+  System.Classes,
   System.SysUtils,
+  Winapi.Windows,
   Vcl.Controls,
   Vcl.Forms,
   Vcl.Graphics,
@@ -168,6 +180,78 @@ begin
     mHost.Free;
   end;
   mNodes := nil;
+end;
+
+function NewWalk(ASelected: TStrings): TAtlasStructureWalk;
+begin
+  Result := TAtlasStructureWalk.Create(nil, nil);
+  Result.OnSelect :=
+    procedure(AName: string)
+    begin
+      ASelected.Add(AName);
+    end;
+end;
+
+procedure TAtlasStructureFrameTests.WalkSelectsOnRelease;
+var
+  mSelected: TStringList;
+  mWalk: TAtlasStructureWalk;
+begin
+  mSelected := TStringList.Create;
+  mWalk := NewWalk(mSelected);
+  try
+    mWalk.KeyDown(VK_DOWN);
+    Assert.IsTrue(mWalk.Changed('btnOk'));
+    mWalk.KeyDown(VK_DOWN);
+    Assert.IsTrue(mWalk.Changed('btnAbbrechen'));
+    Assert.AreEqual(0, mSelected.Count, 'nichts beim Wandern');
+    mWalk.KeyUp(VK_DOWN);
+    Assert.AreEqual(1, mSelected.Count);
+    Assert.AreEqual('btnAbbrechen', mSelected[0]);
+    Assert.IsFalse(mWalk.Changed('btnHilfe'), 'nach dem Loslassen wieder sofort');
+  finally
+    mWalk.Free;
+    mSelected.Free;
+  end;
+end;
+
+procedure TAtlasStructureFrameTests.WalkWithoutKeySelectsNow;
+var
+  mSelected: TStringList;
+  mWalk: TAtlasStructureWalk;
+begin
+  mSelected := TStringList.Create;
+  mWalk := NewWalk(mSelected);
+  try
+    Assert.IsFalse(mWalk.Changed('btnOk'));
+    mWalk.KeyDown(VK_F2);
+    Assert.IsFalse(mWalk.Changed('btnOk'), 'F2 wandert nicht');
+    mWalk.KeyUp(VK_DOWN);
+    Assert.AreEqual(0, mSelected.Count, 'Loslassen ohne Zurückgehaltenes meldet nichts');
+  finally
+    mWalk.Free;
+    mSelected.Free;
+  end;
+end;
+
+procedure TAtlasStructureFrameTests.WalkFlushesOnExit;
+var
+  mSelected: TStringList;
+  mWalk: TAtlasStructureWalk;
+begin
+  mSelected := TStringList.Create;
+  mWalk := NewWalk(mSelected);
+  try
+    mWalk.KeyDown(VK_NEXT);
+    mWalk.Changed('pnlFuss');
+    mWalk.Flush;
+    Assert.AreEqual(1, mSelected.Count);
+    Assert.AreEqual('pnlFuss', mSelected[0]);
+    Assert.IsFalse(mWalk.Changed('btnOk'));
+  finally
+    mWalk.Free;
+    mSelected.Free;
+  end;
 end;
 
 end.

@@ -656,6 +656,8 @@ begin
   TAtlasIdeSearchKeep.Uninstall;
   // Erst die Suche über Dateien beenden (wartet auf den Thread), dann das Fenster und die Leisten.
   TAtlasIdeSearchAcrossFiles.Drop;
+  // Treffer in Formulardateien sind Meldungen dieses Moduls (#2291): nicht über das Abmelden hinaus (Regel 3).
+  TAtlasIdeSearchMessages.Clear;
   TAtlasIdeSearchReplaceWindow.Release;
   FreeAndNil(FHost);
   // Die Takte gehören ihrem Besitzer.

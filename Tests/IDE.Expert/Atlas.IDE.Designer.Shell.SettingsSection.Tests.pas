@@ -266,12 +266,15 @@ begin
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     Assert.IsFalse(CheckOf(mPage, 'DesignerStructure').Checked, 'Vorgabe aus');
     Assert.IsFalse(CheckOf(mPage, 'DesignerStructureHideOnForm').Checked, 'Ausblenden: Vorgabe aus');
+    Assert.IsTrue(CheckOf(mPage, 'DesignerStructureReparent').Checked, 'Verschieben (#2565): Vorgabe an');
     CheckOf(mPage, 'DesignerStructure').Checked := True;
     CheckOf(mPage, 'DesignerStructureHideOnForm').Checked := True;
+    CheckOf(mPage, 'DesignerStructureReparent').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.DesignerStructure);
     Assert.IsTrue(mSaved.DesignerStructureHideOnForm);
+    Assert.IsFalse(mSaved.DesignerStructureReparent);
   finally
     mPage.Free;
   end;

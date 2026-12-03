@@ -20,6 +20,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Layout,
   Atlas.IDE.Designer.Forms.Contract.MultiResize,
   Atlas.IDE.Designer.Forms.Contract.Neighbours,
+  Atlas.IDE.Designer.Forms.Contract.Reparent,
   Atlas.IDE.Designer.Forms.Contract.Scale;
 
 type
@@ -39,6 +40,7 @@ type
     InsertSpace: IAtlasInsertSpace;
     MultiResize: IAtlasMultiResize;
     Neighbours: IAtlasNeighbours;
+    Reparent: IAtlasReparent;
   end;
 
 implementation

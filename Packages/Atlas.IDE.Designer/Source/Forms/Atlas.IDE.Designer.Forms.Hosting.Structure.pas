@@ -26,6 +26,8 @@
 //   Befehle. Die Auswahl im Designer wird im Baum markiert.
 // - Ziehen aus der Palette auf den Baum legt die dort gewählte nichtvisuelle
 //   Komponente an einer freien Stelle am unteren Rand des Formulars an.
+// - Ziehen eines Steuerelements auf einen Container im Baum hängt es (samt
+//   Auswahl) dorthin um (#2565, designer.structureReparent, TAtlasIdeReparent).
 // - Symbole auf der Formularfläche: über den Befehl der IDE
 //   „Nichtvisuelle Komponenten ausblenden“
 //   (ToggleNonVisualComponentVisibilityCommand), wenn
@@ -147,7 +149,6 @@ type
 implementation
 
 uses
-  Winapi.Windows,
   System.Actions,
   Vcl.ActnList,
   ToolsAPI,
@@ -160,6 +161,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Model,
   Atlas.IDE.Designer.Forms.Hosting.StructureDock,
+  Atlas.IDE.Designer.Forms.Hosting.Reparent,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
@@ -405,8 +407,7 @@ begin
     mFrame.OnSelect := nil;
     mFrame.OnOpen := nil;
     mFrame.OnMenu := nil;
-    mFrame.OnCanDrop := nil;
-    mFrame.OnDrop := nil;
+    mFrame.Drops.Clear;
     mFrame.OnChanged := nil;
     mFrame.OnPainted := nil;
     // Die Symbolquelle (NodeImage dieses Objekts) gehört zu den Zeilen: leeren statt ins Leere zu zeichnen.
@@ -519,8 +520,23 @@ begin
     begin
       MenuFor(AName, APoint);
     end;
-  AFrame.OnCanDrop := CanDrop;
-  AFrame.OnDrop := Drop;
+  AFrame.Drops.OnCanDrop := CanDrop;
+  AFrame.Drops.OnDrop := Drop;
+  AFrame.Drops.OnCanMove :=
+    function(AName, ATarget: string): Boolean
+    begin
+      Result := TAtlasIdeReparent.CanMove(AName, ATarget);
+    end;
+  AFrame.Drops.OnMove :=
+    procedure(AName, ATarget: string)
+    begin
+      TAtlasGuard.Run(TAtlasFeature.DesignerBar,
+        procedure
+        begin
+          TAtlasIdeReparent.MoveOnce(FOnMessage, AName, ATarget);
+        end);
+      Fill(True);
+    end;
   AFrame.OnChanged :=
     procedure(AFilter: string; AByKind: Boolean)
     begin
@@ -554,7 +570,8 @@ begin
     Exit;
   end;
   mEdit := mEditors.TopEditWindow.Form.BoundsRect;
-  mWidth := MulDiv(cWindowWidth, mForm.CurrentPPI, cBasePpi);
+  // Ganzzahlig wie MulDiv, ohne Winapi.Windows (Zahl der Units).
+  mWidth := (cWindowWidth * mForm.CurrentPPI + cBasePpi div 2) div cBasePpi;
   // Schwebend am rechten Rand des Editorfensters; danach dockt man es wie jedes Fenster der IDE an.
   mForm.SetBounds(mEdit.Right - mWidth, mEdit.Top, mWidth, mEdit.Height);
 end;

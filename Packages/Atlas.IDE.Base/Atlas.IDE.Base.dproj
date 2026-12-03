@@ -645,6 +645,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.AiText.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.FormLocate.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.MouseHistory.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.VersionControl.pas"/>
