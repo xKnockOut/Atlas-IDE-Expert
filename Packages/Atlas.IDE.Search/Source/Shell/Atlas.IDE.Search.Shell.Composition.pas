@@ -6,7 +6,9 @@
 // Initialisierung das Modul „atlas.search“ (Modulschalter search, #1454) bei
 // der Registry von Base an und stellt über dessen Scope bereit:
 // - die Teile Search, UnitSearch und Query der Feature-Tabelle,
-// - Befehle (Palette), Einträge im Atlas-Menü und unter Ansicht › Atlas,
+// - Befehle (Palette), darunter „Treffer als Lesezeichengruppe“ (#2557) über den Vertrag IAtlasBookmarkGroups,
+//   den das Modul Lesezeichen bereitstellt (sichtbar nur mit diesem Modul), Einträge im Atlas-Menü und unter
+//   Ansicht › Atlas,
 // - die Tasten (Strg+F, Strg+H, F3/Umschalt+F3 samt Austrittspunkten und
 //   Markierungssuche von Base, In Methode suchen, Units suchen),
 // - Hörer für Einstellungen und Thema,
@@ -49,6 +51,7 @@ uses
   Atlas.IDE.Search.Find.Hosting.Commands,
   Atlas.IDE.Search.UnitSearch.Hosting.Commands,
   Atlas.IDE.Search.Query.Hosting.Service,
+  Atlas.IDE.Search.Shell.BookmarkHits,
   Atlas.IDE.Search.Adapters.Module;
 
 const
@@ -316,6 +319,7 @@ begin
   Result.SearchKeepCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchKeepCommand);
   Result.SearchKeptCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchKeptCommand);
   Result.QueryCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.QueryCommand);
+  Result.BookmarkHitsCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.BookmarkHitsCommand);
 end;
 
 function ModuleParts: TAtlasSearchModuleParts;
@@ -340,6 +344,8 @@ begin
   Result.HookedActionName := HookedActionName;
   Result.ShowQuery := ShowQuery;
   Result.QueryEnabled := QueryEnabled;
+  Result.BookmarkHits := TAtlasSearchBookmarkHits.Run;
+  Result.BookmarkHitsVisible := TAtlasSearchBookmarkHits.Visible;
   Result.ApplySettings := ApplySettings;
   Result.ThemeChanged := ThemeChanged;
   Result.Captions := ModuleCaptions;

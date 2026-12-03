@@ -363,6 +363,9 @@ begin
     // Nächstes/voriges Lesezeichen (#1104): Vorgabe ohne Taste.
     Create(TAtlasKeyFunction.NextBookmark, Word(ASettings.NextBookmarkKey), AShared, ASettings.QuickBookmarks),
     Create(TAtlasKeyFunction.PreviousBookmark, Word(ASettings.PreviousBookmarkKey), AShared, ASettings.QuickBookmarks),
+    // Nächstes offenes Lesezeichen einer Gruppe (#2557): aus = Kürzel frei.
+    Create(TAtlasKeyFunction.BookmarkNextOpen, Word(ASettings.BookmarkNextOpenKey), AShared,
+      ASettings.BookmarksNamed),
     // Gezielt hineinspringen (#836): nur im angehaltenen Zustand, sonst geht die Taste an die IDE; aus = Kürzel frei.
     Create(TAtlasKeyFunction.StepIntoTarget, Word(ASettings.DebugStepIntoTargetKey), AShared,
       ASettings.DebugStepIntoTarget),
@@ -585,6 +588,8 @@ begin
       ASettings.NextBookmarkKey := AEntry.Key;
     TAtlasKeyFunction.PreviousBookmark:
       ASettings.PreviousBookmarkKey := AEntry.Key;
+    TAtlasKeyFunction.BookmarkNextOpen:
+      ASettings.BookmarkNextOpenKey := AEntry.Key;
   else
     // Gehört zu einem anderen Teil.
   end;

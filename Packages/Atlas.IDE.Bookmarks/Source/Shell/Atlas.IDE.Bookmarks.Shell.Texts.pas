@@ -15,7 +15,7 @@ type
     SettingsQuickBookmarkChordWait, SettingsQuickBookmarksScope, SettingsQuickBookmarksScopeProject,
     SettingsQuickBookmarksScopeFile, SettingsQuickBookmarksImportIde, TodoListCommand, TodoListNoProject,
     TodoListFailed, TodoListEmpty, TodoListTitle, TodoListBusy, TodoFilterCommand, TodoListFilteredTitle,
-    TodoListNoMatch);
+    TodoListNoMatch, SettingsBookmarkGroupsAutoDone);
 
   TAtlasBookmarksShellTexts = class
   public
@@ -59,7 +59,8 @@ const
      'TODOs des Projekts: Der Atlas-Server ist gerade beschäftigt; bitte gleich noch einmal versuchen.',
      'TODOs des Projekts filtern …',
      'TODOs in %s (%s): %d',
-     'Keine TODOs in %s passen zum Filter (%s).'),
+     'Keine TODOs in %s passen zum Filter (%s).',
+     'Stellen einer Gruppe abhaken, an denen der Suchtext nicht mehr steht'),
     ('Notes and bookmarks',
      'Note on this line…',
      'Delete note on this line',
@@ -87,7 +88,8 @@ const
      'Project TODOs: the Atlas server is busy right now; please try again shortly.',
      'Filter project TODOs …',
      'TODOs in %s (%s): %d',
-     'No TODOs in %s match the filter (%s).'));
+     'No TODOs in %s match the filter (%s).',
+     'Tick off group places where the search text is gone'));
 
 { TAtlasBookmarksShellTexts }
 

@@ -1723,6 +1723,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.DebugReport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.BookmarkGroups.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Style.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Paths.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Contract.PaletteSearch.pas"/>
@@ -1994,6 +1995,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.Plan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.GroupPlan.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.GroupPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Groups.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.GroupView.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.Groups.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Todos\Atlas.IDE.Bookmarks.Todos.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Frame.pas"/>
@@ -2891,6 +2897,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Scopes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.BarPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.BarPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.BookmarkPlaces.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.BookmarkPlaces.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Contract.FormPlaces.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.FormPlaces.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.FormPlaces.Tests.pas"/>

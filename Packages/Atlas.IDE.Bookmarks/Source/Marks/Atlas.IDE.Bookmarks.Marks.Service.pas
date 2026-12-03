@@ -156,6 +156,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.IDE.Bookmarks.Marks.Quick,
+  Atlas.IDE.Bookmarks.Marks.Groups,
   Atlas.IDE.Bookmarks.Marks.Plan,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service;
@@ -398,6 +399,11 @@ begin
     Exit;
   end;
   Result := mCurrent.Relocate(AFileName, AText);
+  // Gruppen (#2557): Stellen, an denen der Suchtext nicht mehr steht, abhaken (bookmarks.groups.autoDone).
+  if TAtlasSettings.Current.BookmarkGroupsAutoDone then
+  begin
+    Result := TAtlasBookmarkGroups.AutoDone(mCurrent, AFileName, AText) or Result;
+  end;
   if not Result then
   begin
     Exit;
@@ -426,6 +432,11 @@ begin
   // Schnelle Lesezeichen gehören in ihre Spalte, nummerierte benannte ebenfalls, solange sie sichtbar ist.
   for mMark in mCurrent.AtLine(AFileName, ALine) do
   begin
+    // Abgehakte Stellen einer Gruppe (#2557) füllen die Rinne nicht mehr.
+    if mMark.Done then
+    begin
+      Continue;
+    end;
     if TAtlasBookmarksPlan.InNamedGutter(mMark.Kind = TAtlasBookmarkKind.Named, mMark.Number, ColumnShown) then
     begin
       Result := Result + [mMark.View];
@@ -582,6 +593,8 @@ begin
     Exit;
   end;
   mCurrent.Remove(AId);
+  // Letzte Stelle einer Gruppe (#2557) gelöscht: Gruppe mit.
+  TAtlasBookmarkGroups.Prune(mCurrent);
   Store(mCurrent);
   Invalidate;
   RefreshWindow('');
