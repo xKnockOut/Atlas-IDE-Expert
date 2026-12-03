@@ -13,23 +13,19 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.Feature,
   Editing.WithQualify;
 
 type
-  TWithQualifyProtocol = class
+  TWithQualifyProtocol = class(TIndexFeature)
   public const
     cMethod = 'atlas/qualifyWithExpression';
   private
-    FStore: IDocumentStore;
-    FIndex: ISymbolIndex;
-    FEnsureUnit: TEnsureUnitFunc;
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc);
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Herkunft eines Namens über AResolver (with-Mitglieder in ATree der Datei AFileName).</summary>
     class function Lookup(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string): TWithMemberFunc;
@@ -43,6 +39,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Semantics.NameResolver.Symbols,
@@ -66,15 +63,6 @@ const
 {$SCOPEDENUMS OFF}
 
 { TWithQualifyProtocol }
-
-constructor TWithQualifyProtocol.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-  const AEnsureUnit: TEnsureUnitFunc);
-begin
-  inherited Create;
-  FStore := AStore;
-  FIndex := AIndex;
-  FEnsureUnit := AEnsureUnit;
-end;
 
 /// <summary>Antwort {"expression": AExpression}.</summary>
 function Answer(const AExpression: string): TJSONObject;
