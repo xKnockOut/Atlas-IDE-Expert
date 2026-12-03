@@ -19,6 +19,9 @@ type
   TAtlasIndexRun = reference to procedure(const ACommand: string; const AText: TFunc<TJSONValue, string>);
 
   TAtlasPageOptions = class
+  public const
+    /// <summary>Kennung der Optionsseite „Atlas“ für die Hilfe, ohne Einstellung unter dem Fokus.</summary>
+    cOptionsWindow = 'AtlasOptions';
   public
     /// <summary>Symbolindex (#492): Kennzahlen, „Index neu aufbauen“ und „Index löschen“ über ARun.</summary>
     class procedure ConnectIndex(APage: TAtlasSettingsPage; const ARun: TAtlasIndexRun); static;
@@ -45,7 +48,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page.Index,
   Atlas.Plugin.Settings.Catalog,
   Atlas.IDE.Base.Foundation.Help,
-  Atlas.IDE.Base.ElementHelp.Hosting.Keys,
+  Atlas.IDE.Base.Foundation.HelpKeys,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Completion.Favorites,
@@ -192,20 +195,30 @@ begin
 end;
 
 class procedure TAtlasPageOptions.ConnectHelp(APage: TAtlasSettingsPage);
+var
+  mHelpKeys: IAtlasHelpKeys;
 begin
-  TAtlasIdeHelp.AddKey(APage,
+  // F1 über den Vertrag von Base (IAtlasHelpKeys); ohne ihn bleibt die Seite ohne Hilfe-Taste.
+  if not TAtlasSettingsHost.First(IAtlasHelpKeys, mHelpKeys) then
+  begin
+    Exit;
+  end;
+  mHelpKeys.AddKey(APage,
     function(out ATopic: TAtlasHelpTopic): Boolean
     var
       mKey: string;
     begin
       mKey := SettingKeyAt(APage, Screen.ActiveControl);
+      ATopic := Default(TAtlasHelpTopic);
       if mKey <> '' then
       begin
-        ATopic := TAtlasIdeHelp.Topic(TAtlasHelpKind.Setting, mKey);
+        ATopic.Kind := TAtlasHelpKind.Setting;
+        ATopic.Id := mKey;
       end
       else
       begin
-        ATopic := TAtlasIdeHelp.Topic(TAtlasHelpKind.Window, TAtlasIdeHelp.cOptionsWindow);
+        ATopic.Kind := TAtlasHelpKind.Window;
+        ATopic.Id := cOptionsWindow;
       end;
       Result := True;
     end);

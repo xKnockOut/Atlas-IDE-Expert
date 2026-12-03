@@ -1,8 +1,8 @@
 Package	Unit	Datei	Grund
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ActiveEditor	Adapters/Atlas.IDE.Base.Adapters.ActiveEditor.pas	Ordner `Adapters`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.EditEnvironment	Adapters/Atlas.IDE.Base.Adapters.EditEnvironment.pas	Ordner `Adapters`
-Atlas.IDE.Base	Atlas.IDE.Base.Adapters.EditSurface	Adapters/Atlas.IDE.Base.Adapters.EditSurface.pas	Ordner `Adapters`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.EditorFiles	Adapters/Atlas.IDE.Base.Adapters.EditorFiles.pas	Ordner `Adapters`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.EditSurface	Adapters/Atlas.IDE.Base.Adapters.EditSurface.pas	Ordner `Adapters`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ModuleContributions	Adapters/Atlas.IDE.Base.Adapters.ModuleContributions.pas	Ordner `Adapters`, #3093
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ProblemsEditors	Adapters/Atlas.IDE.Base.Adapters.ProblemsEditors.pas	Ordner `Adapters`: Editor, Module, Debugger und Fehler der IDE als `IAtlasProblemsEditors`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ProblemsServer	Adapters/Atlas.IDE.Base.Adapters.ProblemsServer.pas	Ordner `Adapters`: Sitzung und Holthreads als `IAtlasProblemsServer`
@@ -24,8 +24,8 @@ Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ProjectMenu	Commands/Atlas.IDE.Ba
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.QuickOpen	Commands/Atlas.IDE.Base.Commands.Hosting.QuickOpen.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Services	Commands/Atlas.IDE.Base.Commands.Hosting.Services.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutKeys	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutKeys.pas	Ordner `Commands`
-Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTips	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTips.pas	Ordner `Commands`
+Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow	Commands/Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Texts	Commands/Atlas.IDE.Base.Commands.Hosting.Texts.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Usage	Commands/Atlas.IDE.Base.Commands.Hosting.Usage.pas	Ordner `Commands`
 Atlas.IDE.Base	Atlas.IDE.Base.Core.BuildPipeline	Core/Modules/Atlas.IDE.Base.Core.BuildPipeline.pas	Was Base der Build-Pipeline gibt (Compilermeldungen, Bewertung) über die Registry, #1455
@@ -325,77 +325,3 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Manager	Shell/Session/Atlas.IDE.Base
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Queries	Shell/Session/Atlas.IDE.Base.Shell.Session.Queries.pas	Ordner `Shell/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Server	Shell/Session/Atlas.IDE.Base.Shell.Session.Server.pas	Ordner `Shell/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.State	Shell/Session/Atlas.IDE.Base.Shell.Session.State.pas	Ordner `Shell/Session`
-Atlas.Plugin	Atlas.Plugin.Build.CheckOnSave	Build/Atlas.Plugin.Build.CheckOnSave.pas	Compilermeldungen und Prüfen nach dem Speichern bleiben im Kern
-Atlas.Plugin	Atlas.Plugin.Build.IdleGate	Build/Atlas.Plugin.Build.IdleGate.pas	Warten, bis kein Compile läuft; Diagnose-Zeitmessung (Base), #1455
-Atlas.Plugin	Atlas.Plugin.Build.LastMessages	Build/Atlas.Plugin.Build.LastMessages.pas	Compilermeldungen des letzten Builds; Modul Prüfregeln liest sie, auch ohne Build-Pipeline, #1455
-Atlas.Plugin	Atlas.Plugin.Commands.CustomKeys	Commands/Atlas.Plugin.Commands.CustomKeys.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.KeyConflicts	Commands/Atlas.Plugin.Commands.KeyConflicts.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.KeyFallback	Commands/Atlas.Plugin.Commands.KeyFallback.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.KeyMap	Commands/Atlas.Plugin.Commands.KeyMap.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.KeyScan	Commands/Atlas.Plugin.Commands.KeyScan.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.KeyStroke	Commands/Atlas.Plugin.Commands.KeyStroke.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.MenuSlots	Commands/Atlas.Plugin.Commands.MenuSlots.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.ProjectSelection	Commands/Atlas.Plugin.Commands.ProjectSelection.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.QuickOpen	Commands/Atlas.Plugin.Commands.QuickOpen.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.QuickOpenTarget	Commands/Atlas.Plugin.Commands.QuickOpenTarget.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.ShortcutTable	Commands/Atlas.Plugin.Commands.ShortcutTable.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Commands.ShortcutTips	Commands/Atlas.Plugin.Commands.ShortcutTips.pas	Ordner `Core/Commands`
-Atlas.Plugin	Atlas.Plugin.Completion.LiveTemplates	Completion/Atlas.Plugin.Completion.LiveTemplates.pas	Ordner `Core/Completion`
-Atlas.Plugin	Atlas.Plugin.Completion.SnippetCatalog	Completion/Atlas.Plugin.Completion.SnippetCatalog.pas	Ordner `Core/Completion`
-Atlas.Plugin	Atlas.Plugin.Credentials.Contract	Credentials/Atlas.Plugin.Credentials.Contract.pas	Anmeldespeicher für Schlüssel und Token als Schnittstelle; Module Tracker und KI-Assistenten, #1922
-Atlas.Plugin	Atlas.Plugin.Credentials.Providers.Windows	Credentials/Atlas.Plugin.Credentials.Providers.Windows.pas	Anmeldespeicher von Windows, einmal für alle Module (Build-Server, Issue-Tracker, KI-Anbieter), #1922
-Atlas.Plugin	Atlas.Plugin.Forms.Changes	Forms/Atlas.Plugin.Forms.Changes.pas	Ordner `Core/Forms`
-Atlas.Plugin	Atlas.Plugin.Forms.PropertyValues	Forms/Atlas.Plugin.Forms.PropertyValues.pas	Ordner `Core/Forms`
-Atlas.Plugin	Atlas.Plugin.GenerateMenu.Entries	GenerateMenu/Atlas.Plugin.GenerateMenu.Entries.pas	Ordner `Core/Generate`
-Atlas.Plugin	Atlas.Plugin.GenerateMenu.FileTemplates	GenerateMenu/Atlas.Plugin.GenerateMenu.FileTemplates.pas	Ordner `Core/Generate`
-Atlas.Plugin	Atlas.Plugin.GenerateMenu.Protocol	GenerateMenu/Atlas.Plugin.GenerateMenu.Protocol.pas	Ordner `Core/Generate`
-Atlas.Plugin	Atlas.Plugin.Localization.FoundationTexts	Localization/Atlas.Plugin.Localization.FoundationTexts.pas	Ordner `UI/Foundation`
-Atlas.Plugin	Atlas.Plugin.Problems.AtCaret	Problems/Atlas.Plugin.Problems.AtCaret.pas	Ordner `Core/Problems`: Befund unter der Schreibmarke, ohne IDE testbar (#1967)
-Atlas.Plugin	Atlas.Plugin.Problems.Contract.Sync	Problems/Atlas.Plugin.Problems.Contract.Sync.pas	Ordner `Core/Problems`: Verträge des Abgleichs mit Server und IDE (`IAtlasProblemsServer`, `IAtlasProblemsEditors`)
-Atlas.Plugin	Atlas.Plugin.Problems.Findings	Problems/Atlas.Plugin.Problems.Findings.pas	Ordner `Core/Problems`
-Atlas.Plugin	Atlas.Plugin.Problems.FindingsCache	Problems/Atlas.Plugin.Problems.FindingsCache.pas	Ordner `Core/Problems`
-Atlas.Plugin	Atlas.Plugin.Problems.FindingsView	Problems/Atlas.Plugin.Problems.FindingsView.pas	Ordner `Core/Problems`
-Atlas.Plugin	Atlas.Plugin.Problems.Flow	Problems/Atlas.Plugin.Problems.Flow.pas	Ordner `Core/Problems`: Ablauf der Probleme hinter `IAtlasProblemsServer` und `IAtlasProblemsEditors`, ohne IDE testbar
-Atlas.Plugin	Atlas.Plugin.Problems.Marks	Problems/Atlas.Plugin.Problems.Marks.pas	Ordner `Core/Problems`
-Atlas.Plugin	Atlas.Plugin.Problems.Plan	Problems/Atlas.Plugin.Problems.Plan.pas	Ordner `Core/Problems`
-Atlas.Plugin	Atlas.Plugin.Problems.Prompt	Problems/Atlas.Plugin.Problems.Prompt.pas	Ordner `Core/Problems`: Argumente und Antwort von „Als Auftrag für KI-Assistenten kopieren“ (#2570)
-Atlas.Plugin	Atlas.Plugin.Problems.Refresh	Problems/Atlas.Plugin.Problems.Refresh.pas	Ordner `Core/Problems`
-Atlas.Plugin	Atlas.Plugin.Problems.ScopeProjects	Problems/Atlas.Plugin.Problems.ScopeProjects.pas	Ordner `Core/Problems`
-Atlas.Plugin	Atlas.Plugin.Problems.Switches	Problems/Atlas.Plugin.Problems.Switches.pas	Ordner `Core/Problems`
-Atlas.Plugin	Atlas.Plugin.Projects.Baseline	Projects/Atlas.Plugin.Projects.Baseline.pas	Stand der Baseline-Datei; Build-Zusammenfassung, Projektverlauf und Modul Prüfregeln lesen ihn, #1455
-Atlas.Plugin	Atlas.Plugin.Projects.Trends	Projects/Atlas.Plugin.Projects.Trends.pas	Ordner `Core/Projects`
-Atlas.Plugin	Atlas.Plugin.Projects.UnitRename	Projects/Atlas.Plugin.Projects.UnitRename.pas	Ordner `Core/Projects`
-Atlas.Plugin	Atlas.Plugin.Results.CallDiagram	Results/Atlas.Plugin.Results.CallDiagram.pas	Ordner `Core/Results`
-Atlas.Plugin	Atlas.Plugin.Results.CallDiagramTemplate	Results/Atlas.Plugin.Results.CallDiagramTemplate.pas	Ordner `Core/Results`
-Atlas.Plugin	Atlas.Plugin.Results.DataFlow	Results/Atlas.Plugin.Results.DataFlow.pas	Ordner `Core/Results`
-Atlas.Plugin	Atlas.Plugin.Results.Plan	Results/Atlas.Plugin.Results.Plan.pas	Ordner `Core/Results`
-Atlas.Plugin	Atlas.Plugin.Results.Strings	Results/Atlas.Plugin.Results.Strings.pas	Ordner `UI/Results`
-Atlas.Plugin	Atlas.Plugin.Results.Texts	Results/Atlas.Plugin.Results.Texts.pas	Ordner `UI/Results`; Teil des Ergebnisfensters
-Atlas.Plugin	Atlas.Plugin.Settings.Contract.Store	Settings/Atlas.Plugin.Settings.Contract.Store.pas	Ordner `Core/Settings`; Vertrag für die Einstellungsteile der Module (#1455, Entscheidung 3)
-Atlas.Plugin	Atlas.Plugin.Settings.Experimental	Settings/Atlas.Plugin.Settings.Experimental.pas	Ordner `Core/Settings`
-Atlas.Plugin	Atlas.Plugin.Settings.Groups	Settings/Atlas.Plugin.Settings.Groups.pas	Ordner `Core/Settings`
-Atlas.Plugin	Atlas.Plugin.Settings.History	Settings/Atlas.Plugin.Settings.History.pas	Ordner `Core/Settings`
-Atlas.Plugin	Atlas.Plugin.Settings.ModuleSwitches	Settings/Atlas.Plugin.Settings.ModuleSwitches.pas	Ordner `Core/Settings`; Modul-Schalter (#1454)
-Atlas.Plugin	Atlas.Plugin.Settings.NodeScope	Settings/Atlas.Plugin.Settings.NodeScope.pas	Ordner `Core/Settings`; Knoten je Package in den Optionen (#1903)
-Atlas.Plugin	Atlas.Plugin.Settings.Parts	Settings/Atlas.Plugin.Settings.Parts.pas	Ordner `Core/Settings`; zentrale Stelle der Einstellungsteile (#1455, Entscheidung 3)
-Atlas.Plugin	Atlas.Plugin.Settings.QueryMigration	Settings/Atlas.Plugin.Settings.QueryMigration.pas	Ordner `Core/Settings`
-Atlas.Plugin	Atlas.Plugin.Settings.QuickToggles	Settings/Atlas.Plugin.Settings.QuickToggles.pas	Ordner `Core/Settings`
-Atlas.Plugin	Atlas.Plugin.Settings.Renames	Settings/Atlas.Plugin.Settings.Renames.pas	Ordner `Core/Settings`
-Atlas.Plugin	Atlas.Plugin.Settings.Scopes	Settings/Atlas.Plugin.Settings.Scopes.pas	Ordner `Core/Settings`
-Atlas.Plugin	Atlas.Plugin.Settings.Search	Settings/Atlas.Plugin.Settings.Search.pas	Ordner `Core/Settings`; Suche über die Einstellungen (#1884)
-Atlas.Plugin	Atlas.Plugin.Settings.StoreIo	Settings/Atlas.Plugin.Settings.StoreIo.pas	Ordner `Core/Settings`
-Atlas.Plugin	Atlas.Plugin.Settings.StoreValues	Settings/Atlas.Plugin.Settings.StoreValues.pas	Ordner `Core/Settings`; Werte des zentralen Records nach Schlüssel für die Abschnitte der Module (#1455)
-Atlas.Plugin	Atlas.Plugin.Settings.Transfer	Settings/Atlas.Plugin.Settings.Transfer.pas	Ordner `Core/Settings`
-Atlas.Plugin	Atlas.Plugin.Setup.Checklist	Setup/Atlas.Plugin.Setup.Checklist.pas	Ordner `Core/Setup`
-Atlas.Plugin	Atlas.Plugin.Setup.Contract	Setup/Atlas.Plugin.Setup.Contract.pas	Contract des Features Setup, Umgebung der Prüfliste, #1443
-Atlas.Plugin	Atlas.Plugin.StatusBar.Content	StatusBar/Atlas.Plugin.StatusBar.Content.pas	Ordner `Core/StatusBar`
-Atlas.Plugin	Atlas.Plugin.StatusBar.Layout	StatusBar/Atlas.Plugin.StatusBar.Layout.pas	Ordner `Core/StatusBar`
-Atlas.Plugin	Atlas.Plugin.SymbolPath.Strings	SymbolPath/Atlas.Plugin.SymbolPath.Strings.pas	Texte der Kette eines Wegs (`UI.SymbolPath.Chain`) im Ergebnisfenster von Base; Suche und Dialog im Modul Analyse haben eigene Texte
-Atlas.Plugin	Atlas.Plugin.Undo.Journal	Undo/Atlas.Plugin.Undo.Journal.pas	Ordner `Core/Undo`
-Atlas.Plugin	Atlas.Plugin.Undo.Messages	Undo/Atlas.Plugin.Undo.Messages.pas	Ordner `UI/Undo`
-Atlas.Plugin	Atlas.Plugin.Undo.Names	Undo/Atlas.Plugin.Undo.Names.pas	Ordner `Core/Undo`
-Atlas.Plugin	Atlas.Plugin.Undo.Providers.DiskTarget	Undo/Atlas.Plugin.Undo.Providers.DiskTarget.pas	Ordner `Core/Undo`
-Atlas.Plugin	Atlas.Plugin.Undo.Providers.FileStore	Undo/Atlas.Plugin.Undo.Providers.FileStore.pas	Ordner `Core/Undo`
-Atlas.Plugin	Atlas.Plugin.Undo.Strings	Undo/Atlas.Plugin.Undo.Strings.pas	Ordner `UI/Undo`
-Atlas.Vcl	Atlas.Vcl.Problems.KindIcon	Problems/Atlas.Vcl.Problems.KindIcon.pas	Ordner `UI/Problems`
-Atlas.Vcl	Atlas.Vcl.Problems.ScopeBox	Problems/Atlas.Vcl.Problems.ScopeBox.pas	Ordner `UI/Problems`

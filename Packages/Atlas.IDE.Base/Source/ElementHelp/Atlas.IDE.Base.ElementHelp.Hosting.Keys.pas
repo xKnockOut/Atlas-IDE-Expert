@@ -25,9 +25,6 @@ type
   TAtlasHelpProvidersFunc = reference to function: TArray<IInterface>;
 
   TAtlasIdeHelp = class
-  public const
-    /// <summary>Kennung der Optionsseite „Atlas“ ohne Einstellung unter dem Fokus.</summary>
-    cOptionsWindow = 'AtlasOptions';
   public
     class function Topic(AKind: TAtlasHelpKind; const AId: string): TAtlasHelpTopic; static;
     /// <summary>Kennt ein laufendes Modul eine Seite zu ATopic?</summary>

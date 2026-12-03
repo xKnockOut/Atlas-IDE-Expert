@@ -5,7 +5,7 @@
 // „Snippets“ (#51): Code-Vorlagen ansehen, eigene anlegen, bearbeiten und
 // löschen; gespeichert wird beim Schließen mit OK.
 // „Tastenkonflikte“ (#494): Wer welche Taste belegt, fragt die Seite über
-// TAtlasIdeKeys.Owner ab; nach dem Speichern belegt die Komposition die Tasten
+// IAtlasKeyBindings.Owner ab (Vertrag von Base); nach dem Speichern belegt die Komposition die Tasten
 // über Settings.OnChanged neu. Gespeichert wird nicht hier, sondern gesammelt
 // mit den übrigen Knoten des Dialogs (OnClosed, #2372).
 // „Server“ (#227): globale und Projekt-Einstellungen des Servers im Dialog,
@@ -94,7 +94,8 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Completion.LiveTemplates,
   Atlas.Plugin.Completion.SnippetCatalog,
-  Atlas.IDE.Base.Commands.Hosting.IdeKeys,
+  Atlas.IDE.Base.Foundation.KeyBindings,
+  Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Base.Settings.Hosting.ServerActions,
@@ -221,17 +222,22 @@ begin
 end;
 
 procedure TAtlasKeysOptions.FrameCreated(AFrame: TCustomFrame);
+var
+  mBindings: IAtlasKeyBindings;
 begin
   try
     FPage := AFrame as TAtlasKeysPage;
     FLoaded := TAtlasSettings.Stored;
     FPage.LoadFrom(FLoaded);
-    FPage.OwnerOf :=
-      function(AShortCut: Word): string
-      begin
-        Result := TAtlasIdeKeys.Owner(AShortCut);
-      end;
-    FPage.ShowForeignCompletions(TAtlasIdeKeys.ForeignCompletions);
+    if TAtlasSettingsHost.First(IAtlasKeyBindings, mBindings) then
+    begin
+      FPage.OwnerOf :=
+        function(AShortCut: Word): string
+        begin
+          Result := mBindings.Owner(AShortCut);
+        end;
+      FPage.ShowForeignCompletions(mBindings.ForeignCompletions);
+    end;
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.Settings, E);

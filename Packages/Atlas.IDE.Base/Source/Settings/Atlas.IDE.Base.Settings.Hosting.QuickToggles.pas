@@ -23,7 +23,7 @@ uses
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Base.Settings.Hosting.QuickTogglesDialog,
-  Atlas.IDE.Base.Commands.Hosting.IdeKeys,
+  Atlas.IDE.Base.Foundation.KeyBindings,
   Atlas.Plugin.Commands.Contract;
 
 type
@@ -31,7 +31,7 @@ type
   private class var
     FInstance: TAtlasIdeQuickToggles;
   private
-    FKey: TAtlasIdeKeyBinding;
+    FKey: IAtlasKeyBinding;
     FOnAnchor: TFunc<TPoint>;
     procedure Refresh;
     class procedure Applied; static;
@@ -96,14 +96,23 @@ const
 { TAtlasIdeQuickToggles }
 
 constructor TAtlasIdeQuickToggles.Create(AOwner: TComponent);
+var
+  mBindings: IAtlasKeyBindings;
+  mShow: TProc;
 begin
   inherited Create(AOwner);
   FInstance := Self;
-  FKey := TAtlasIdeKeyBinding.Create('Atlas.QuickToggles', 'Atlas-Schnellschalter', TAtlasFeature.Settings,
-    procedure
-    begin
-      Show;
-    end);
+  // Taste über den Vertrag von Base (IAtlasKeyBindings); ohne ihn öffnet nur das Statusfeld die Schnellschalter.
+  if TAtlasSettingsHost.First(IAtlasKeyBindings, mBindings) then
+  begin
+    mShow :=
+      procedure
+      begin
+        Show;
+      end;
+    FKey := mBindings.NewBinding('Atlas.QuickToggles', 'Atlas-Schnellschalter',
+      TAtlasGuard.Wrap(TAtlasFeature.Settings, mShow));
+  end;
   Rebind;
 end;
 
@@ -113,7 +122,7 @@ begin
   begin
     FInstance := nil;
   end;
-  FreeAndNil(FKey);
+  FKey := nil;
   FreeWindow;
   inherited;
 end;
@@ -298,6 +307,10 @@ procedure TAtlasIdeQuickToggles.Rebind;
 var
   mSettings: TAtlasPluginSettings;
 begin
+  if FKey = nil then
+  begin
+    Exit;
+  end;
   mSettings := TAtlasSettings.Current;
   FKey.Rebind(Word(mSettings.QuickToggleKey), mSettings.QuickToggleKeyPriority,
     TAtlasStrings.Text(TAtlasTextId.SettingsQuickToggleKey));
