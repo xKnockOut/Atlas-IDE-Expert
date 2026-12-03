@@ -227,6 +227,8 @@ begin
     AddNumber(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.SuggestionsMinCount)));
   BindCheck('SuggestionsLearnFromUsage',
     AddCheck(TAtlasSettingsEditorTexts.Text(TAtlasSettingsEditorText.SuggestionsLearnFromUsage)));
+  // Absicherung nach .Create als Schattentext (#3254).
+  BindCheck('SuggestionsGuard', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsSuggestionsGuard)));
   mPanel := AddPanel(cButtonRowHeight);
   FResetHistory := AddColumnButton(mPanel, 0, TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsResetHistory),
     ResetHistoryClick);

@@ -2854,6 +2854,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.LearnedSuggestions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.LearnedUsage.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.LearnedSuggestions.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.GuardGhost.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.GuardGhost.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.StatementCompletion.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.StatementCompletion.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Overview.pas"/>
