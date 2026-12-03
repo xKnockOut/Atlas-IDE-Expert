@@ -9,10 +9,8 @@ sich ohne Urteil lösen lässt, und lässt alles andere als Konflikt stehen:
   Integrationsbranches übernehmen und danach mit Update-ConfigDoc.ps1 und
   Update-RuleCatalog.ps1 neu erzeugen. Von Hand gelöst wären sie sofort wieder veraltet.
 - Reine Ergänzungen beider Seiten an derselben Stelle (Listen in .dpr/.dpk/.dproj,
-  Tools/Linux/FpcTests.txt, Zeilen der Unit-Zuordnung Tools/UnitAssignment*.tsv, Tabellenzeilen
-  und Aufzählungen in Markdown): beide behalten, erst die eigenen Zeilen, dann die fremden;
-  doppelte Zeilen nur einmal. Tools/UnitAssignment.tsv wird danach wieder nach Package und
-  Unit sortiert.
+  Tools/Linux/FpcTests.txt, Tabellenzeilen und Aufzählungen in Markdown): beide behalten, erst
+  die eigenen Zeilen, dann die fremden; doppelte Zeilen nur einmal.
 - Zeilen in Markdown, die sich nur in Zahlen unterscheiden (Regelzahlen im README):
   Stand des Integrationsbranches, die Zahlen erzeugt Update-RuleCatalog.ps1 neu.
 - Die Baseline wortgleicher Rümpfe (atlas-duplicates.json): Stand des Integrationsbranches,
@@ -110,25 +108,7 @@ def atlas_server():
     return shutil.which('AtlasServer')
 
 # Dateien, in denen reine Ergänzungen beider Seiten zusammen stehen bleiben dürfen.
-ERGAENZBAR = ['*.md', '*.dpr', '*.dpk', '*.dproj', 'Tools/Linux/FpcTests.txt', 'Tools/UnitAssignment*.tsv']
-
-# Unit-Zuordnung: nach dem Lösen wieder nach Package und Unit sortiert (Check-PackageDependencies verlangt das;
-# Ergänzungen beider Seiten an derselben Stelle stünden sonst erst eigen, dann fremd).
-SORTIERT = ['Tools/UnitAssignment.tsv']
-
-
-def sortiere_tsv(text):
-    """Sortiert die Datenzeilen einer TSV-Datei nach den ersten beiden Spalten ohne Groß-/Kleinschreibung;
-    Kopfzeile und Kommentare (#) bleiben oben."""
-    zeilen = text.splitlines(keepends=True)
-    if not zeilen:
-        return text
-    ende = '\r\n' if zeilen[0].endswith('\r\n') else '\n'
-    kopf = [zeilen[0]] + [z for z in zeilen[1:] if z.startswith('#')]
-    daten = [z.rstrip('\r\n') for z in zeilen[1:] if z.strip() and not z.startswith('#')]
-    daten.sort(key=lambda z: tuple(s.upper() for s in z.split('\t')[:2]))
-    return ''.join(kopf) + ''.join(z + ende for z in daten)
-
+ERGAENZBAR = ['*.md', '*.dpr', '*.dpk', '*.dproj', 'Tools/Linux/FpcTests.txt']
 
 # Dateien, in denen Zeilen mit nur anderen Zahlen den Stand des Ziels nehmen.
 NUR_ZAHLEN = ['*.md']
@@ -331,9 +311,6 @@ def selbsttest():
         if erhalten != soll:
             print(f'Kopien-Fall {nr}: {erhalten} Befunde statt {soll}')
             fehler += 1
-    if sortiere_tsv('P\tU\r\nB\tb\r\nA\tz\r\nA\t_\r\nA\tC\r\n') != 'P\tU\r\nA\tC\r\nA\tz\r\nA\t_\r\nB\tb\r\n':
-        print('Sortieren der Unit-Zuordnung: falsche Reihenfolge')
-        fehler += 1
     for pfad, soll in [('docs/Einstellungen.md', 'config'),
                        ('Application/Source/Features/Rules/Rules.Catalog.Data.De.Architecture.pas', 'rules'),
                        ('atlas-duplicates.json', 'duplicates'),
@@ -428,8 +405,6 @@ def einmergen(ref, name, kein_commit):
             offen.append(pfad)
             continue
         neu, rest, zahlen_genommen = loese_bloecke(text, erg, zahlen)
-        if not rest and passt(pfad, SORTIERT):
-            neu = sortiere_tsv(neu)
         if neu != text:
             schreib(pfad, neu, bom)
         if zahlen_genommen:

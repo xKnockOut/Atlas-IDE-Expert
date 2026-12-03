@@ -292,7 +292,7 @@ The list of packages with scope and switch is above under [Packages of the IDE p
 
 The main thread does not wait for the server while you type or click: slash commands, `///` scaffolds and "Switch to test unit" (also from the code lens) ask in the background. The diagnostics window does not count open modal dialogs as main thread load, and for a slow call it names the server request the main thread waited for. In the server, reading commands (switch to test unit, interface cost, metrics, TODOs, unit relations, editor marks, unit search and others) run concurrently, so hover, completion and diagnostics no longer queue behind a long command.
 
-How a module registers, which contracts it uses and the rules for loading and unloading: [docs/Architektur.md](docs/Architektur.md) (German, section "Module und Verträge des Plugins"); each unit's package is listed in [Tools/UnitAssignment.tsv](Tools/UnitAssignment.tsv) (decision in [docs/adr/0017-unit-zuordnung.md](docs/adr/0017-unit-zuordnung.md)). Roles, naming and import rules: [docs/Architektur.md](docs/Architektur.md); the implemented features per area are in [docs/architektur](docs/architektur).
+How a module registers, which contracts it uses and the rules for loading and unloading: [docs/Architektur.md](docs/Architektur.md) (German, section "Module und Verträge des Plugins"); each unit is named after its package (`<Package>.*`). Roles, naming and import rules: [docs/Architektur.md](docs/Architektur.md); the implemented features per area are in [docs/architektur](docs/architektur).
 
 ## Requirements
 
@@ -346,7 +346,7 @@ The list only contains test units that pass completely under FPC. A new test uni
 Check scripts (also run as GitHub Actions):
 
 ```powershell
-pwsh Tools/Check-PackageDependencies.ps1   # packages keep their dependencies, module boundaries from docs/adr/0017-unit-zuordnung.md
+pwsh Tools/Check-PackageDependencies.ps1   # packages keep their dependencies and module boundaries
 pwsh Tools/Test-PackageDependencies.ps1    # self-test of the module boundaries with deliberate violations
 pwsh Tools/Check-ConsoleOutput.ps1         # no Write/Writeln to stdout
 pwsh Tools/Check-TestCoverage.ps1          # every unit with logic has tests, every test unit runs

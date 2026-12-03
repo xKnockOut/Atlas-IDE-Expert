@@ -49,8 +49,6 @@
         "Atlas.IDE.Rules", "Atlas.IDE.Search", "Atlas.IDE.Tests", "Atlas.IDE.Tracker", "Atlas.IDE.VersionControl",
         "Atlas.IDE.Welcome"],
       "basePackage": "Atlas.IDE.Base",
-      "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
-      "layerPackages": [],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": [
@@ -72,8 +70,6 @@
         "Atlas.IDE.Rules", "Atlas.IDE.Search", "Atlas.IDE.Tests", "Atlas.IDE.Tracker", "Atlas.IDE.VersionControl",
         "Atlas.IDE.Welcome"],
       "basePackage": "Atlas.IDE.Base",
-      "layerPrefixes": ["Atlas.Core", "Atlas.UI", "Atlas.IDE"],
-      "layerPackages": [],
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": ["Atlas.Common.Dfm.Contract.TDfm*"]

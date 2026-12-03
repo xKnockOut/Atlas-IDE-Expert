@@ -33,10 +33,7 @@
 // Anwendung gegliedert sind: <Package>.<Host-Rolle>.Sache (Host-Rollen im Package, 8.1) und
 // <Package>.<Feature>.<Rolle>.Sache (Hosted-Features, 8.2). "basePackage" ist das Package, das die
 // anderen aufnimmt: Beim Import aus einem anderen Fachcode-Package gilt es als Teil des Hosts, sonst
-// importieren sich Fachcode-Packages nie. "layerPrefixes" sind die Präfixe der alten Schichtnamen,
-// "layerPackages" die Fachcode-Packages, deren Units bis zu ihrer Umstellung noch danach heißen: Für
-// sie gilt das Präfix des Packages nicht, ihre Units werden über die Schichtpräfixe eingeordnet.
-// Ein Fachcode-Package sieht eine Unit mit Schichtnamen als Hosted-Feature von "basePackage".
+// importieren sich Fachcode-Packages nie.
 // "frameworks" nennt host-spezifische Frameworks (Name oder Namensanfang vor einem Punkt, z. B.
 // "Vcl", "ToolsAPI"); in Fachcode-Packages binden sie nur Host-Rollen und die Rolle Hosting ein.
 // "allow" sind genehmigte Ausnahmen: bei architecture-role-import
@@ -102,8 +99,6 @@ type
     Package: string;
     /// <summary>Bei Package &lt;&gt; '': "basePackage", das für Package zum Host gehört.</summary>
     BasePackage: string;
-    /// <summary>Eingeordnet über ein Präfix aus "layerPrefixes" (alter Schichtname).</summary>
-    Layer: Boolean;
     /// <summary>Unit eines host-spezifischen Frameworks aus "frameworks"; Role = None.</summary>
     Framework: Boolean;
     /// <summary>Role &lt;&gt; None.</summary>
@@ -146,21 +141,9 @@ type
     DomainPackages: TArray<string>;
     /// <summary>Fachcode-Package, das die anderen aufnimmt; gilt beim Import aus ihnen als Teil des Hosts.</summary>
     BasePackage: string;
-    /// <summary>Präfixe der alten Schichtnamen.</summary>
-    LayerPrefixes: TArray<string>;
-    /// <summary>Fachcode-Packages, deren Units noch Schichtnamen tragen; ihr Präfix gilt nicht.</summary>
-    LayerPackages: TArray<string>;
     /// <summary>Host-spezifische Frameworks: Name oder Namensanfang vor einem Punkt.</summary>
     Frameworks: TArray<string>;
   end;
-
-  {$SCOPEDENUMS ON}
-  /// <summary>Welche Fachcode-Packages eine Einordnung über ihr Präfix liest: Switched = alle außer
-  /// "layerPackages" (deren Units tragen noch Schichtnamen, auch wenn ein Name mit dem Präfix eines Packages beginnt
-  /// wie Atlas.IDE.Editor.* in Base), Target = dazu "basePackage" (Base bekommt seine Foundation vor der
-  /// Umstellung), None = keines (Ziele einer Unit mit Schichtnamen).</summary>
-  TArchitectureScope = (Switched, Target, None);
-  {$SCOPEDENUMS OFF}
 
   /// <summary>Importmatrix des Rollenkonzepts (docs/Architektur.md "Importregeln").</summary>
   TArchitectureMatrix = class
@@ -180,8 +163,6 @@ type
     class function ForeignAllows(ARights: TArchitectureRole; const AView: TArchitectureView): Boolean; static;
     class function OwnAllows(const ASource, ATarget: TArchitectureUnit): Boolean; static;
     class function ViewName(const AView: TArchitectureView): string; static;
-    class function ActivePrefixes(const AOptions: TRoleImportOptions; AScope: TArchitectureScope): TArray<string>;
-      static;
     class function ClassifyDomain(const AUnitName, APackage: string;
       const AOptions: TRoleImportOptions): TArchitectureUnit; static;
     class function IsFramework(const AUnitName: string; const AFrameworks: TArray<string>): Boolean; static;
@@ -193,18 +174,9 @@ type
     /// <summary>Ordnet AUnitName ein; Role = None für externe Units.</summary>
     class function Classify(const AUnitName: string; const APrefixes, AHostRoles,
       AHostedFeatures: TArray<string>): TArchitectureUnit; overload; static;
-    /// <summary>Ordnet AUnitName mit allen Optionen ein; AScope sagt, welche Fachcode-Packages über ihr Präfix
-    /// gelesen werden.</summary>
-    class function Classify(const AUnitName: string; const AOptions: TRoleImportOptions;
-      AScope: TArchitectureScope): TArchitectureUnit; overload; static;
-    /// <summary>Ordnet die geprüfte Unit ein: Packages aus "layerPackages" noch nach Schichtnamen.</summary>
-    class function ClassifySource(const AUnitName: string; const AOptions: TRoleImportOptions): TArchitectureUnit;
-      static;
-    /// <summary>Ordnet ein Ziel von ASource ein: Von einer Unit mit Schichtnamen aus alles nach Schichtnamen, sonst
-    /// jedes Fachcode-Package nach seinem Präfix; aus einem Fachcode-Package ist eine Unit mit Schichtnamen ein
-    /// Hosted-Feature von "basePackage".</summary>
-    class function ClassifyTarget(const ASource: TArchitectureUnit; const AUnitName: string;
-      const AOptions: TRoleImportOptions): TArchitectureUnit; static;
+    /// <summary>Ordnet AUnitName mit allen Optionen ein: Fachcode-Packages nach ihrem Präfix.</summary>
+    class function Classify(const AUnitName: string; const AOptions: TRoleImportOptions): TArchitectureUnit;
+      overload; static;
     /// <summary>Länge des tiefsten gemeinsamen Trägers in Segmenten; 1 = nur das Feature. Kandidaten sind die
     /// Stellen verschachtelter Rollenbezeichner und der ganze Name einer Unit mit Rolle und Sache (Cache ist
     /// Träger von Cache.Store).</summary>
@@ -582,24 +554,7 @@ begin
   mOptions.Prefixes := APrefixes;
   mOptions.HostRoles := AHostRoles;
   mOptions.HostedFeatures := AHostedFeatures;
-  Result := Classify(AUnitName, mOptions, TArchitectureScope.Switched);
-end;
-
-class function TArchitectureMatrix.ActivePrefixes(const AOptions: TRoleImportOptions;
-  AScope: TArchitectureScope): TArray<string>;
-var
-  mPrefix: string;
-begin
-  Result := nil;
-  for mPrefix in AOptions.Prefixes + AOptions.LayerPrefixes + AOptions.DomainPackages do
-  begin
-    if not MatchText(mPrefix, AOptions.DomainPackages) or
-      ((AScope <> TArchitectureScope.None) and not MatchText(mPrefix, AOptions.LayerPackages)) or
-      ((AScope = TArchitectureScope.Target) and SameText(mPrefix, AOptions.BasePackage)) then
-    begin
-      Result := Result + [mPrefix];
-    end;
-  end;
+  Result := Classify(AUnitName, mOptions);
 end;
 
 class function TArchitectureMatrix.ClassifyDomain(const AUnitName, APackage: string;
@@ -647,8 +602,8 @@ begin
   Result := False;
 end;
 
-class function TArchitectureMatrix.Classify(const AUnitName: string; const AOptions: TRoleImportOptions;
-  AScope: TArchitectureScope): TArchitectureUnit;
+class function TArchitectureMatrix.Classify(const AUnitName: string;
+  const AOptions: TRoleImportOptions): TArchitectureUnit;
 var
   mBest: string;
 begin
@@ -658,7 +613,7 @@ begin
     Result.Framework := True;
     Exit;
   end;
-  mBest := LongestPrefix(AUnitName, ActivePrefixes(AOptions, AScope));
+  mBest := LongestPrefix(AUnitName, AOptions.Prefixes + AOptions.DomainPackages);
   if mBest = '' then
   begin
     Result := ClassifyHost(AUnitName, AOptions.HostRoles, AOptions.HostedFeatures);
@@ -670,34 +625,6 @@ begin
   else
   begin
     Result := ClassifyFeature(AUnitName, mBest);
-    Result.Layer := MatchText(mBest, AOptions.LayerPrefixes);
-  end;
-end;
-
-class function TArchitectureMatrix.ClassifySource(const AUnitName: string;
-  const AOptions: TRoleImportOptions): TArchitectureUnit;
-begin
-  Result := Classify(AUnitName, AOptions, TArchitectureScope.Switched);
-end;
-
-class function TArchitectureMatrix.ClassifyTarget(const ASource: TArchitectureUnit; const AUnitName: string;
-  const AOptions: TRoleImportOptions): TArchitectureUnit;
-begin
-  // Eine Unit mit Schichtnamen gehört zu einem noch nicht umgestellten Package: alte Regel auch für ihre Ziele.
-  if ASource.Layer then
-  begin
-    Result := Classify(AUnitName, AOptions, TArchitectureScope.None);
-  end
-  else
-  begin
-    Result := Classify(AUnitName, AOptions, TArchitectureScope.Target);
-  end;
-  // Aus einem Fachcode-Package ist ein Schichtname eine noch nicht umbenannte Unit von Base.
-  if (ASource.Package <> '') and Result.Layer and (AOptions.BasePackage <> '') then
-  begin
-    Result.Package := AOptions.BasePackage;
-    Result.BasePackage := AOptions.BasePackage;
-    Result.Hosted := True;
   end;
 end;
 
@@ -1131,8 +1058,6 @@ begin
     Result.HostedFeatures := TJsonRead.Strings(TJSONObject(mValue), 'hostedFeatures');
     Result.DomainPackages := TJsonRead.Strings(TJSONObject(mValue), 'domainPackages');
     Result.BasePackage := TJsonRead.Text(TJSONObject(mValue), 'basePackage');
-    Result.LayerPrefixes := TJsonRead.Strings(TJSONObject(mValue), 'layerPrefixes');
-    Result.LayerPackages := TJsonRead.Strings(TJSONObject(mValue), 'layerPackages');
     Result.Frameworks := TJsonRead.Strings(TJSONObject(mValue), 'frameworks');
     if TJSONObject(mValue).GetValue('hostRoles') <> nil then
     begin
@@ -1197,7 +1122,7 @@ begin
     Exit;
   end;
   mOwnName := OwnUnitName(AContext);
-  mSource := TArchitectureMatrix.ClassifySource(mOwnName, mOptions);
+  mSource := TArchitectureMatrix.Classify(mOwnName, mOptions);
   if not mSource.Known then
   begin
     Exit;
@@ -1209,7 +1134,7 @@ begin
     begin
       Continue;
     end;
-    mTarget := TArchitectureMatrix.ClassifyTarget(mSource, mUsed.Name, mOptions);
+    mTarget := TArchitectureMatrix.Classify(mUsed.Name, mOptions);
     // Genehmigte Ausnahmen gelten nie für Internals: Ein Platzhalter wie Atlas.Core.* gibt sie nicht frei.
     if TArchitectureMatrix.Allowed(mSource, mTarget) or
       (Approved(mOptions.Allow, mOwnName, mUsed.Name) and not TArchitectureMatrix.IsInternals(mTarget)) then
@@ -1243,14 +1168,18 @@ begin
 end;
 
 /// <summary>True, wenn die Unit von AContext eine Contract-Unit ist, die die Regel prüft. Die Foundation der
-/// Anwendung und der Fachcode-Packages ist vertragsförmig wie ein Contract (Konzept 8.1); sie wird wie bei den Zielen
-/// eingeordnet, damit Base seine Foundation schon vor der Umstellung aus "layerPackages" bekommt.</summary>
+/// Anwendung und der Fachcode-Packages ist vertragsförmig wie ein Contract (Konzept 8.1).</summary>
 function IsCheckedContract(const AContext: TRuleContext; const AOptions: TRoleImportOptions;
   const AOwnName: string): Boolean;
+var
+  mUnit: TArchitectureUnit;
 begin
-  Result := (AOptions.Prefixes <> nil) and not TPascalUses.IsTestUnit(AContext.Tree.Tokens) and
-    (TArchitectureMatrix.ClassifySource(AOwnName, AOptions).IsContract or
-    TArchitectureMatrix.Classify(AOwnName, AOptions, TArchitectureScope.Target).IsFoundation);
+  Result := (AOptions.Prefixes <> nil) and not TPascalUses.IsTestUnit(AContext.Tree.Tokens);
+  if Result then
+  begin
+    mUnit := TArchitectureMatrix.Classify(AOwnName, AOptions);
+    Result := mUnit.IsContract or mUnit.IsFoundation;
+  end;
 end;
 
 /// <summary>True, wenn ATypeDecl eine Klasse ist, die keine Ausnahme ist und kein allow-Eintrag erlaubt.</summary>

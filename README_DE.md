@@ -291,7 +291,7 @@ Die Liste der Packages mit Umfang und Schalter steht oben unter [Packages des ID
 
 Beim Tippen und Klicken wartet der Hauptthread nicht auf den Server: Schnellbefehle mit „/“, ///-Gerüste und „Zur Testunit wechseln“ (auch über die Code Lens) fragen im Hintergrund. Das Diagnose-Fenster zählt offene modale Dialoge nicht als Belegung und nennt bei einem langsamen Aufruf die Serveranfrage, auf die der Hauptthread wartete. Im Server laufen lesende Befehle (Testunit, interface-Kosten, Metriken, TODOs, Unit-Beziehungen, Markierungen im Editor, Units suchen u. a.) nebenläufig; Hover, Vervollständigung und Diagnosen warten nicht mehr hinter einem langen Befehl.
 
-Wie sich ein Modul anmeldet, welche Verträge es nutzt und die Regeln für Laden und Entladen: [docs/Architektur.md](docs/Architektur.md) (Abschnitt „Module und Verträge des Plugins“); zu welchem Package jede Unit gehört, steht in [Tools/UnitAssignment.tsv](Tools/UnitAssignment.tsv) (Entscheidung in [docs/adr/0017-unit-zuordnung.md](docs/adr/0017-unit-zuordnung.md)). Details zu Rollen, Benennung und Importregeln: [docs/Architektur.md](docs/Architektur.md); die umgesetzten Features je Bereich in [docs/architektur](docs/architektur).
+Wie sich ein Modul anmeldet, welche Verträge es nutzt und die Regeln für Laden und Entladen: [docs/Architektur.md](docs/Architektur.md) (Abschnitt „Module und Verträge des Plugins“); jede Unit heißt nach ihrem Package (`<Package>.*`). Details zu Rollen, Benennung und Importregeln: [docs/Architektur.md](docs/Architektur.md); die umgesetzten Features je Bereich in [docs/architektur](docs/architektur).
 
 ## Voraussetzungen
 
@@ -345,7 +345,7 @@ Die Liste enthält nur Testunits, die unter FPC vollständig grün sind. Eine ne
 Prüfskripte (laufen auch als GitHub Action):
 
 ```powershell
-pwsh Tools/Check-PackageDependencies.ps1   # Packages halten ihre Abhängigkeiten ein, Modulgrenzen aus docs/adr/0017-unit-zuordnung.md
+pwsh Tools/Check-PackageDependencies.ps1   # Packages halten ihre Abhängigkeiten und Modulgrenzen ein
 pwsh Tools/Test-PackageDependencies.ps1    # Selbsttest der Modulgrenzen mit absichtlichen Verstößen
 pwsh Tools/Check-ConsoleOutput.ps1         # kein Write/Writeln auf stdout
 pwsh Tools/Check-TestCoverage.ps1          # jede Unit mit Logik hat Tests, jede Testunit läuft
