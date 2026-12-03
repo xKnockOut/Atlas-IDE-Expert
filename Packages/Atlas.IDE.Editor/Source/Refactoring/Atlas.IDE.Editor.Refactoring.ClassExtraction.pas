@@ -12,6 +12,10 @@
 // Nachfahren), eine Wahl (option: andere Nachfahren überschreiben bzw.
 // abstrakt im Vorfahren lassen) und ob Abhängigkeiten Pflicht sind
 // (needsRequired); das JSON ist dann {members, abstract, targets, option}.
+// Für „Klasse herauslösen“ (#2151) kommen der Name des Felds (field),
+// „Aufrufer umschreiben“ (rewriteCallers) und der Hinweis je Mitglied (note)
+// dazu; ein angehaktes Feld hakt die Methoden und Properties an, die nur
+// Gewähltes benutzen (Vorauswahl wie beim Server).
 // Die Prüfung liefert die Art des Fehlers, den Text wählt die Oberfläche in
 // ihrer Sprache.
 
@@ -31,6 +35,7 @@ type
     FMembers: TArray<TAtlasExtractionMember>;
     FTargets: TArray<TAtlasExtractionTarget>;
     FOption: Boolean;
+    FField: TAtlasExtractionField;
     function GetMember(AIndex: Integer): TAtlasExtractionMember;
     function GetCount: Integer;
     function IndexOfId(AId: Integer): Integer;
@@ -43,6 +48,8 @@ type
     procedure SetTargetUnit(const AValue: string);
     function GetOption: Boolean;
     procedure SetOption(AValue: Boolean);
+    function GetField: TAtlasExtractionField;
+    procedure SetField(const AValue: TAtlasExtractionField);
   public
     /// <summary>Aus der Antwort von prepare ({className, ownUnit, name, candidates, notes, units}).</summary>
     constructor Create(const APrepared: TJSONObject);
@@ -68,7 +75,8 @@ type
     function Validate(out ASubject: string): TAtlasExtractionProblem; overload;
     function Validate: TAtlasExtractionProblem; overload;
     /// <summary>Argument für den Server: {name, unit, members} und abstract mit den nur abstrakt wandernden
-    /// Methoden, wenn es welche gibt; unit '' = dieselbe Unit. Der Aufrufer übernimmt das Objekt.</summary>
+    /// Methoden, wenn es welche gibt; unit '' = dieselbe Unit. Mit Source.WithField dazu field und
+    /// rewriteCallers. Der Aufrufer übernimmt das Objekt.</summary>
     function RequestJson: TJSONObject;
     /// <summary>Ziel-Unit für den Server; '' = die Unit der Klasse (auch wenn ihr Name eingetragen ist).</summary>
     function Target: string;
@@ -147,6 +155,7 @@ begin
   Result.NeedsRequired := TJsonRead.FlagOr(APrepared, 'needsRequired', True);
   Result.MultiTarget := TJsonRead.FlagOr(APrepared, 'multiTarget', False);
   Result.OptionKind := StringOf(OptionOf(APrepared), 'kind');
+  Result.WithField := (APrepared <> nil) and (APrepared.GetValue('field') <> nil);
 end;
 
 /// <summary>Einträge der Liste AKey, die Objekte sind.</summary>
@@ -200,6 +209,7 @@ begin
   Result.CanAbstract := TJsonRead.FlagOr(AEntry, 'canAbstract', False) and Result.Enabled;
   Result.Abstract := TJsonRead.FlagOr(AEntry, 'abstract', False) and Result.CanAbstract;
   Result.Needs := TJsonRead.Ints(AEntry, 'needs');
+  Result.Note := StringOf(AEntry, 'note');
 end;
 
 function ReadMembers(APrepared: TJSONObject): TArray<TAtlasExtractionMember>;
@@ -255,6 +265,8 @@ begin
   FName := StringOf(APrepared, 'name');
   FTargetUnit := StringOf(APrepared, 'unit');
   FOption := TJsonRead.FlagOr(OptionOf(APrepared), 'value', False);
+  FField.Name := StringOf(APrepared, 'field');
+  FField.RewriteCallers := False;
   FTargets := ReadTargets(APrepared);
   FMembers := ReadMembers(APrepared);
 end;
@@ -294,6 +306,16 @@ begin
   FOption := AValue;
 end;
 
+function TAtlasClassExtractionModel.GetField: TAtlasExtractionField;
+begin
+  Result := FField;
+end;
+
+procedure TAtlasClassExtractionModel.SetField(const AValue: TAtlasExtractionField);
+begin
+  FField := AValue;
+end;
+
 function TAtlasClassExtractionModel.GetMember(AIndex: Integer): TAtlasExtractionMember;
 begin
   Result := FMembers[AIndex];
@@ -319,6 +341,44 @@ begin
   Result := IndexIn(FMembers, AId);
 end;
 
+/// <summary>Benutzt AMember nur angehakte Mitglieder (und mindestens eins)?</summary>
+function UsesOnlyChecked(const AMembers: TArray<TAtlasExtractionMember>; const AMember: TAtlasExtractionMember):
+  Boolean;
+var
+  mNeed, mIndex: Integer;
+begin
+  Result := AMember.Needs <> nil;
+  for mNeed in AMember.Needs do
+  begin
+    mIndex := IndexIn(AMembers, mNeed);
+    if (mIndex < 0) or not AMembers[mIndex].Checked then
+    begin
+      Exit(False);
+    end;
+  end;
+end;
+
+/// <summary>Hakt wählbare Methoden und Properties an, deren Abhängigkeiten alle angehakt sind (#2151).</summary>
+procedure CheckUsers(var AMembers: TArray<TAtlasExtractionMember>);
+var
+  mIndex: Integer;
+  mChanged: Boolean;
+begin
+  // Über mehrere Stufen: Eine Property über einen Getter, der nur gewählte Felder liest.
+  repeat
+    mChanged := False;
+    for mIndex := 0 to High(AMembers) do
+    begin
+      if AMembers[mIndex].Enabled and not AMembers[mIndex].Checked and (AMembers[mIndex].Kind <> 'field') and
+        UsesOnlyChecked(AMembers, AMembers[mIndex]) then
+      begin
+        AMembers[mIndex].Checked := True;
+        mChanged := True;
+      end;
+    end;
+  until not mChanged;
+end;
+
 procedure TAtlasClassExtractionModel.SetChecked(AIndex: Integer; AChecked: Boolean);
 begin
   if (AIndex < 0) or (AIndex > High(FMembers)) or not FMembers[AIndex].Enabled then
@@ -326,7 +386,12 @@ begin
     Exit;
   end;
   FMembers[AIndex].Checked := AChecked;
+  if AChecked and FSource.WithField and (FMembers[AIndex].Kind = 'field') then
+  begin
+    CheckUsers(FMembers);
+  end;
 end;
+
 
 procedure TAtlasClassExtractionModel.CheckAll(AChecked: Boolean);
 var
@@ -434,24 +499,43 @@ begin
   until mTaken = 0;
 end;
 
+/// <summary>Fehler bei Name und Feld (nicht beim Verschieben); ASubject: betroffener Name.</summary>
+function NameProblem(AIsMove: Boolean; const ASource: TAtlasExtractionSource; const AName, AField: string;
+  out ASubject: string): TAtlasExtractionProblem;
+begin
+  Result := TAtlasExtractionProblem.None;
+  ASubject := Trim(AName);
+  if AIsMove then
+  begin
+    ASubject := '';
+  end
+  else if not IsName(ASubject) then
+  begin
+    Result := TAtlasExtractionProblem.BadName;
+  end
+  else if SameText(ASubject, ASource.SourceClass) then
+  begin
+    Result := TAtlasExtractionProblem.SameName;
+  end
+  else if ASource.WithField and not IsName(Trim(AField)) then
+  begin
+    ASubject := Trim(AField);
+    Result := TAtlasExtractionProblem.BadField;
+  end;
+end;
+
 function TAtlasClassExtractionModel.Validate(out ASubject: string): TAtlasExtractionProblem;
 var
   mCandidate, mMember, mNeeded: string;
 begin
-  Result := TAtlasExtractionProblem.None;
-  mCandidate := Trim(FName);
-  ASubject := mCandidate;
-  if not IsMove and not IsName(mCandidate) then
+  Result := NameProblem(IsMove, FSource, FName, FField.Name, ASubject);
+  if Result <> TAtlasExtractionProblem.None then
   begin
-    Result := TAtlasExtractionProblem.BadName;
-  end
-  else if not IsMove and SameText(mCandidate, FSource.SourceClass) then
+    Exit;
+  end;
+  ASubject := '';
+  if CheckedCount = 0 then
   begin
-    Result := TAtlasExtractionProblem.SameName;
-  end
-  else if CheckedCount = 0 then
-  begin
-    ASubject := '';
     Result := TAtlasExtractionProblem.NoMembers;
   end
   else if FSource.NeedsRequired and MissingDependency(mMember, mNeeded) then
@@ -461,7 +545,6 @@ begin
   end
   else if IsMove then
   begin
-    ASubject := '';
     if CheckedTargets = nil then
     begin
       Result := TAtlasExtractionProblem.NoTarget;
@@ -470,7 +553,6 @@ begin
   else
   begin
     mCandidate := Target;
-    ASubject := '';
     if (mCandidate <> '') and not IsUnitName(mCandidate) then
     begin
       ASubject := mCandidate;
@@ -486,10 +568,33 @@ begin
   Result := Validate(mSubject);
 end;
 
+/// <summary>Kennungen der angehakten Mitglieder; mit AOnlyAbstract nur der abstrakt wandernden, dann nil ohne
+/// solche. Der Aufrufer übernimmt das Array.</summary>
+function IdsOf(const AMembers: TArray<TAtlasExtractionMember>; AOnlyAbstract: Boolean): TJSONArray;
+var
+  mMember: TAtlasExtractionMember;
+begin
+  Result := nil;
+  if not AOnlyAbstract then
+  begin
+    Result := TJSONArray.Create;
+  end;
+  for mMember in AMembers do
+  begin
+    if mMember.Checked and (mMember.Abstract or not AOnlyAbstract) then
+    begin
+      if Result = nil then
+      begin
+        Result := TJSONArray.Create;
+      end;
+      Result.AddElement(TJSONNumber.Create(mMember.Id));
+    end;
+  end;
+end;
+
 function TAtlasClassExtractionModel.RequestJson: TJSONObject;
 var
-  mList, mAbstracts: TJSONArray;
-  mMember: TAtlasExtractionMember;
+  mList: TJSONArray;
   mName: string;
 begin
   Result := TJSONObject.Create;
@@ -498,30 +603,16 @@ begin
     Result.AddPair('name', Trim(FName));
     Result.AddPair('unit', Target);
   end;
-  mList := TJSONArray.Create;
-  for mMember in FMembers do
+  if FSource.WithField then
   begin
-    if mMember.Checked then
-    begin
-      mList.AddElement(TJSONNumber.Create(mMember.Id));
-    end;
+    Result.AddPair('field', Trim(FField.Name));
+    Result.AddPair('rewriteCallers', TJSONBool.Create(FField.RewriteCallers));
   end;
-  Result.AddPair('members', mList);
-  mAbstracts := nil;
-  for mMember in FMembers do
+  Result.AddPair('members', IdsOf(FMembers, False));
+  mList := IdsOf(FMembers, True);
+  if mList <> nil then
   begin
-    if mMember.Checked and mMember.Abstract then
-    begin
-      if mAbstracts = nil then
-      begin
-        mAbstracts := TJSONArray.Create;
-      end;
-      mAbstracts.AddElement(TJSONNumber.Create(mMember.Id));
-    end;
-  end;
-  if mAbstracts <> nil then
-  begin
-    Result.AddPair('abstract', mAbstracts);
+    Result.AddPair('abstract', mList);
   end;
   if not IsMove then
   begin
