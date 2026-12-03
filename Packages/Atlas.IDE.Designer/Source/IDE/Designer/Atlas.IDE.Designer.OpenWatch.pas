@@ -11,6 +11,9 @@
 //   gelöscht, geändert, Designer geöffnet oder geschlossen). Takte, die das
 //   ganze Formular lesen, arbeiten nur bei neuem Stand
 //   (TAtlasDesignerChangePoll).
+// - SelectionRevision zählt Wechsel der Auswahl. Werkzeuge der
+//   Designer-Leiste, die aus der Auswahl rechnen, lesen sie nur nach einer
+//   Meldung neu (TAtlasDesignerChanges.Changed, #3504).
 // Nur im Hauptthread.
 
 interface
@@ -27,9 +30,11 @@ type
     FCount: Integer;
     FOnChange: TProc;
     FRevision: Cardinal;
+    FSelectionRevision: Cardinal;
     procedure Opened;
     procedure Closed;
     procedure Changed;
+    procedure SelectionChanged;
   public
     /// <summary>AOnChange: Wechsel zwischen „kein Designer“ und „mindestens einer“.</summary>
     constructor Create(const AOnChange: TProc);
@@ -38,6 +43,8 @@ type
     function Any: Boolean;
     /// <summary>Zählerstand der Meldungen des Designers; ändert sich bei jeder Änderung an einem Formular.</summary>
     property Revision: Cardinal read FRevision;
+    /// <summary>Zählerstand der Wechsel der Auswahl in einem Designer.</summary>
+    property SelectionRevision: Cardinal read FSelectionRevision;
   end;
 
   /// <summary>Takt, der das ganze Formular liest, nur nach einer Meldung des Designers (TAtlasDesignerChangePoll
@@ -52,7 +59,10 @@ type
     /// <summary>Fällig für das Formular AKey: neues Formular, Meldung des Designers seit dem letzten Mal oder
     /// AFullMs vergangen.</summary>
     function Due(const AKey: string; AFullMs: UInt64): Boolean;
-    /// <summary>Der nächste Aufruf von Due ist fällig.</summary>
+    /// <summary>Für das Formular AKey seit dem letzten Mal: anderes Formular, Meldung des Designers oder andere
+    /// Auswahl. Ohne Rückfall nach Zeit (TAtlasDesignerChangePoll.Changed).</summary>
+    function Changed(const AKey: string): Boolean;
+    /// <summary>Der nächste Aufruf von Due bzw. Changed ist fällig.</summary>
     procedure Reset;
   end;
 
@@ -131,6 +141,10 @@ end;
 
 procedure TNotification.SelectionChanged(const ADesigner: IDesigner; const ASelection: IDesignerSelections);
 begin
+  if Assigned(FOwner) then
+  begin
+    FOwner.SelectionChanged;
+  end;
 end;
 
 procedure TNotification.DesignerOpened(const ADesigner: IDesigner; AResurrecting: Boolean);
@@ -193,6 +207,20 @@ begin
 {$ENDIF}
 end;
 
+procedure TAtlasDesignerOpenWatch.SelectionChanged;
+begin
+  // Überlauf gewollt wie bei Changed.
+{$IFOPT Q+}
+{$DEFINE ATLAS_OPENWATCH_Q}
+{$Q-}
+{$ENDIF}
+  Inc(FSelectionRevision);
+{$IFDEF ATLAS_OPENWATCH_Q}
+{$Q+}
+{$UNDEF ATLAS_OPENWATCH_Q}
+{$ENDIF}
+end;
+
 procedure TAtlasDesignerOpenWatch.Opened;
 begin
   Changed;
@@ -234,6 +262,12 @@ end;
 function TAtlasDesignerChanges.Due(const AKey: string; AFullMs: UInt64): Boolean;
 begin
   Result := FPoll.Due(AKey, FWatch.Revision, TThread.GetTickCount64, AFullMs);
+end;
+
+function TAtlasDesignerChanges.Changed(const AKey: string): Boolean;
+begin
+  // Wechsel der Auswahl über den Schlüssel: Beide Zähler bleiben so getrennt, ohne Rechnen an der Überlaufgrenze.
+  Result := FPoll.Changed(AKey + #1 + UIntToStr(FWatch.SelectionRevision), FWatch.Revision);
 end;
 
 procedure TAtlasDesignerChanges.Reset;

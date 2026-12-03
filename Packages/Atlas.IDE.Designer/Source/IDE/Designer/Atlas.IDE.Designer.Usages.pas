@@ -26,6 +26,7 @@ uses
   Atlas.Core.Settings.Plugin,
   Atlas.Core.Designer.Usages,
   Atlas.UI.Designer.Bar,
+  Atlas.IDE.Designer.OpenWatch,
   Atlas.ToolsApi.Keys.Hook;
 
 type
@@ -42,6 +43,10 @@ type
     /// <summary>Zählt jede Frage des Zählers; eine Antwort mit anderer Nummer ist überholt.</summary>
     FGeneration: Integer;
     FShown: Boolean;
+    /// <summary>Meldungen des Designers: Auswahl nur nach einer Änderung neu lesen (#3504).</summary>
+    FChanges: TAtlasDesignerChanges;
+    /// <summary>Einzige markierte Komponente beim letzten Lesen der Auswahl; nil bei keiner oder mehreren.</summary>
+    FSingle: TComponent;
     class procedure Say(const AText: string); static;
     class procedure ShowCount(const AName: string; const AJson: string; AEvents, ABindings, AGeneration: Integer);
       static;
@@ -368,6 +373,8 @@ begin
   FScopeOf := AScopeOf;
   FOnMessage := AOnMessage;
   FKeys := TUsagesKeys.Create(cKeyPriority);
+  FChanges := TAtlasDesignerChanges.Create;
+  FSingle := nil;
 end;
 
 class procedure TAtlasIdeDesignerUsages.Uninstall;
@@ -378,6 +385,8 @@ begin
     FreeAndNil(FKeys);
   end;
   ClearStatus;
+  FreeAndNil(FChanges);
+  FSingle := nil;
   TAtlasIdeResultsWindow.ReleaseItems(cOwner);
   FScopeOf := nil;
   FOnMessage := nil;
@@ -655,21 +664,37 @@ var
 begin
   mSettings := TAtlasIdeSettings.Current;
   UpdateKeys(mSettings);
-  mSelected := nil;
-  if mSettings.DesignerUsages and mSettings.DesignerUsagesStatusCount and
-    TAtlasDesignerAccess.Current(mEditor, mRoot) and (mEditor.Module <> nil) then
+  if not (mSettings.DesignerUsages and mSettings.DesignerUsagesStatusCount and (FChanges <> nil) and
+    TAtlasDesignerAccess.Current(mEditor, mRoot) and (mEditor.Module <> nil)) then
+  begin
+    FSingle := nil;
+    if FChanges <> nil then
+    begin
+      FChanges.Reset;
+    end;
+    ClearStatus;
+    Exit;
+  end;
+  // Auswahl nur nach einer Meldung des Designers lesen (#3504): Mit Strg+A über einem großen Formular holte jeder
+  // Takt die ganze Auswahl, nur um „nicht genau eine“ festzustellen.
+  if FChanges.Changed(mEditor.FileName + #1 + mRoot.Name) then
   begin
     mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
+    FSingle := nil;
+    if Length(mSelected) = 1 then
+    begin
+      FSingle := mSelected[0];
+    end;
   end;
-  if Length(mSelected) <> 1 then
+  if FSingle = nil then
   begin
     ClearStatus;
     Exit;
   end;
-  mKey := TAtlasUsageWatch.KeyOf(mEditor.Module.FileName, mSelected[0].Name);
+  mKey := TAtlasUsageWatch.KeyOf(mEditor.Module.FileName, FSingle.Name);
   if FWatch.Ask(mKey, TThread.GetTickCount64) then
   begin
-    AskCount(mEditor, mRoot, mSelected[0]);
+    AskCount(mEditor, mRoot, FSingle);
   end;
 end;
 

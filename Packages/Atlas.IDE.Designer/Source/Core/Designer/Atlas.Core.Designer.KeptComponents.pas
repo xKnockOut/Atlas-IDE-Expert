@@ -15,6 +15,10 @@
 //   Dialog), ebenfalls nur über Zeiger und Namen.
 // - Reachable sagt vorab, ob eine Komponente sich so prüfen lässt; was nicht
 //   über Components erreichbar ist, merkt sich ein Werkzeug besser nicht.
+// - Große Auswahl (#3504, Strg+A über 1 500 Steuerelementen): Add wächst in
+//   Stufen statt je Eintrag zu kopieren, Alive sammelt die lebenden
+//   Komponenten einmal in einem Wörterbuch statt je gemerkter Komponente das
+//   ganze Formular zu durchsuchen.
 
 interface
 
@@ -29,6 +33,8 @@ type
     FRootName: string;
     FItems: TArray<Pointer>;
     FNames: TArray<string>;
+    /// <summary>Belegte Einträge in FItems und FNames (die Felder wachsen in Stufen).</summary>
+    FCount: Integer;
   public
     /// <summary>Formular ARoot merken, noch ohne Komponenten.</summary>
     class function Take(ARoot: TComponent): TAtlasKeptComponents; static;
@@ -48,7 +54,26 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Generics.Collections;
+
+const
+  /// <summary>Plätze beim ersten Add; danach verdoppelt.</summary>
+  cFirstCapacity = 8;
+
+/// <summary>Alle Komponenten unter AOwner (auch verschachtelt) mit ihrem Namen.</summary>
+procedure CollectBelow(AOwner: TComponent; ALiving: TDictionary<Pointer, string>);
+var
+  mIndex: Integer;
+  mChild: TComponent;
+begin
+  for mIndex := 0 to AOwner.ComponentCount - 1 do
+  begin
+    mChild := AOwner.Components[mIndex];
+    ALiving.AddOrSetValue(mChild, mChild.Name);
+    CollectBelow(mChild, ALiving);
+  end;
+end;
 
 /// <summary>Lebt unter AOwner eine Komponente mit Zeiger AItem? AName: ihr Name, wenn ja.</summary>
 function FindBelow(AOwner: TComponent; AItem: Pointer; out AName: string): Boolean;
@@ -88,34 +113,57 @@ begin
   begin
     Exit;
   end;
-  FItems := FItems + [Pointer(AItem)];
-  FNames := FNames + [AItem.Name];
+  // SetLength macht die Felder auch bei gleicher Länge zu eigenen: Eine Kopie des Records teilt sie sonst, und Add
+  // an beiden schriebe in dieselben freien Plätze.
+  if FCount = Length(FItems) then
+  begin
+    SetLength(FItems, 2 * FCount + cFirstCapacity);
+  end
+  else
+  begin
+    SetLength(FItems, Length(FItems));
+  end;
+  SetLength(FNames, Length(FItems));
+  FItems[FCount] := AItem;
+  FNames[FCount] := AItem.Name;
+  Inc(FCount);
 end;
 
 function TAtlasKeptComponents.Count: Integer;
 begin
-  Result := Length(FItems);
+  Result := FCount;
 end;
 
 function TAtlasKeptComponents.Alive(ARoot: TComponent): Boolean;
 var
   mIndex: Integer;
   mName: string;
+  mLiving: TDictionary<Pointer, string>;
 begin
   if (ARoot = nil) or (Pointer(ARoot) <> FRoot) or not SameText(ARoot.Name, FRootName) then
   begin
     Exit(False);
   end;
-  for mIndex := 0 to High(FItems) do
+  if FCount = 0 then
   begin
-    if FItems[mIndex] = FRoot then
+    Exit(True);
+  end;
+  mLiving := TDictionary<Pointer, string>.Create;
+  try
+    CollectBelow(ARoot, mLiving);
+    for mIndex := 0 to FCount - 1 do
     begin
-      Continue;
+      if FItems[mIndex] = FRoot then
+      begin
+        Continue;
+      end;
+      if not mLiving.TryGetValue(FItems[mIndex], mName) or not SameText(mName, FNames[mIndex]) then
+      begin
+        Exit(False);
+      end;
     end;
-    if not FindBelow(ARoot, FItems[mIndex], mName) or not SameText(mName, FNames[mIndex]) then
-    begin
-      Exit(False);
-    end;
+  finally
+    mLiving.Free;
   end;
   Result := True;
 end;
@@ -124,9 +172,8 @@ function TAtlasKeptComponents.SameAs(const AOther: TAtlasKeptComponents): Boolea
 var
   mIndex: Integer;
 begin
-  Result := (FRoot = AOther.FRoot) and SameText(FRootName, AOther.FRootName) and
-    (Length(FItems) = Length(AOther.FItems));
-  for mIndex := 0 to High(FItems) do
+  Result := (FRoot = AOther.FRoot) and SameText(FRootName, AOther.FRootName) and (FCount = AOther.FCount);
+  for mIndex := 0 to FCount - 1 do
   begin
     Result := Result and (FItems[mIndex] = AOther.FItems[mIndex]) and SameText(FNames[mIndex], AOther.FNames[mIndex]);
   end;

@@ -14,6 +14,11 @@
 // - Lost bricht einen Schritt ab, wenn das Formular während eines Zugs oder
 //   Dialogs nicht mehr dasselbe ist (TAtlasDesignerKept): verwerfen ohne
 //   Zurücksetzen, Zug lösen, Meldung.
+// - SelectionChanged (#3504): Die Gruppe der Auswahl bestimmen die Werkzeuge
+//   nur nach einer Meldung des Designers (Auswahl, Komponente geändert) neu;
+//   im übrigen Takt rücken die Griffe nur an die Lage (Bildlauf). Mit Strg+A
+//   über 1 500 Steuerelementen las jedes Werkzeug vorher alle 200 ms die
+//   ganze Auswahl.
 // Nur im Hauptthread.
 
 interface
@@ -25,6 +30,7 @@ uses
   Vcl.Menus,
   Atlas.UI.Designer.Handles,
   Atlas.IDE.Designer.Snapshot,
+  Atlas.IDE.Designer.OpenWatch,
   Atlas.IDE.Designer.Tool;
 
 type
@@ -38,6 +44,8 @@ type
     FUndo: TAtlasDesignerSnapshot;
     FStep: TAtlasDesignerSnapshot;
     FChanged: Boolean;
+    FSelection: TAtlasDesignerChanges;
+    FFound: Boolean;
     procedure MenuClick(Sender: TObject);
     class procedure RunGuarded(const AAction: TProc); static;
   protected
@@ -63,8 +71,15 @@ type
     /// Stand zurückzuschreiben, Zug lösen, Griffe ausblenden und melden.</summary>
     procedure Lost;
     function InStep: Boolean;
+    /// <summary>Seit dem letzten Aufruf anderes Formular, andere Auswahl oder Meldung des Designers: Die Gruppe der
+    /// Auswahl ist neu zu bestimmen.</summary>
+    function SelectionChanged: Boolean;
+    /// <summary>Der nächste Aufruf von SelectionChanged ist wahr (eigene Änderung, Rückgängig).</summary>
+    procedure ForgetSelection;
     property Overlay: TAtlasDesignerHandles read FOverlay;
     property Changed: Boolean read FChanged write FChanged;
+    /// <summary>Ergebnis der letzten Suche der Gruppe nach SelectionChanged (Takt der Ableitung).</summary>
+    property Found: Boolean read FFound write FFound;
   public
     /// <summary>AButtonId: Kennung des Knopfs; AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AButtonId: string; const AOnMessage: TProc<string>);
@@ -101,11 +116,13 @@ begin
   FActive := TAtlasIdeDesignerButtonStates.Pressed(FButtonId, True);
   FMenu := TPopupMenu.Create(nil);
   FUndo := TAtlasDesignerSnapshot.Create;
+  FSelection := TAtlasDesignerChanges.Create;
 end;
 
 destructor TAtlasIdeHandleTool.Destroy;
 begin
   FOverlay.Free;
+  FSelection.Free;
   FStep.Free;
   FUndo.Free;
   FMenu.Free;
@@ -136,6 +153,7 @@ begin
         if FUndo.Restore then
         begin
           Say(UndoneText);
+          ForgetSelection;
           Tick;
         end;
       end
@@ -242,6 +260,7 @@ begin
   begin
     Exit;
   end;
+  ForgetSelection;
   if ARestore then
   begin
     FStep.Restore;
@@ -265,6 +284,7 @@ procedure TAtlasIdeHandleTool.Lost;
 begin
   FreeAndNil(FStep);
   FChanged := False;
+  ForgetSelection;
   if FOverlay <> nil then
   begin
     FOverlay.CancelDrag;
@@ -276,6 +296,25 @@ end;
 function TAtlasIdeHandleTool.InStep: Boolean;
 begin
   Result := FStep <> nil;
+end;
+
+function TAtlasIdeHandleTool.SelectionChanged: Boolean;
+var
+  mEditor: IOTAFormEditor;
+  mRoot: TComponent;
+  mKey: string;
+begin
+  mKey := '';
+  if TAtlasDesignerAccess.Current(mEditor, mRoot) then
+  begin
+    mKey := mEditor.FileName + #1 + mRoot.Name;
+  end;
+  Result := FSelection.Changed(mKey);
+end;
+
+procedure TAtlasIdeHandleTool.ForgetSelection;
+begin
+  FSelection.Reset;
 end;
 
 procedure TAtlasIdeHandleTool.Toggle;
