@@ -71,9 +71,6 @@ const
   /// <summary>Abstand zum Rand des Ziels, wenn die alte Lage nicht hineinpasst (logische Pixel).</summary>
   cMargin = 8;
   cBasePpi = 96;
-  cAligns: array[TAlign] of TAtlasReparentAlign = (TAtlasReparentAlign.None, TAtlasReparentAlign.Top,
-    TAtlasReparentAlign.Bottom, TAtlasReparentAlign.Left, TAtlasReparentAlign.Right, TAtlasReparentAlign.Client,
-    TAtlasReparentAlign.Custom);
   cNoteTexts: array[TAtlasReparentNoteKind] of TAtlasDesignerTextId = (
     TAtlasDesignerTextId.DesignerReparentAnchorRight, TAtlasDesignerTextId.DesignerReparentAnchorBottom,
     TAtlasDesignerTextId.DesignerReparentSecondClient);
@@ -105,10 +102,31 @@ begin
   Result := Rect(mTopLeft.X, mTopLeft.Y, mTopLeft.X + AControl.ClientWidth, mTopLeft.Y + AControl.ClientHeight);
 end;
 
+/// <summary>Align der VCL ohne VCL im Vertrag.</summary>
+function AlignOf(AAlign: TAlign): TAtlasReparentAlign;
+begin
+  case AAlign of
+    alTop:
+      Result := TAtlasReparentAlign.Top;
+    alBottom:
+      Result := TAtlasReparentAlign.Bottom;
+    alLeft:
+      Result := TAtlasReparentAlign.Left;
+    alRight:
+      Result := TAtlasReparentAlign.Right;
+    alClient:
+      Result := TAtlasReparentAlign.Client;
+    alCustom:
+      Result := TAtlasReparentAlign.Custom;
+  else
+    Result := TAtlasReparentAlign.None;
+  end;
+end;
+
 function ItemOf(AControl: TControl): TAtlasReparentItem;
 begin
   Result := TAtlasReparentItem.Create(AControl.Name, ScreenBounds(AControl),
-    TAtlasIdeAnchors.ToSet(AControl.Anchors), cAligns[AControl.Align],
+    TAtlasIdeAnchors.ToSet(AControl.Anchors), AlignOf(AControl.Align),
     TAtlasDesignerAccess.TabOf(AControl));
 end;
 
