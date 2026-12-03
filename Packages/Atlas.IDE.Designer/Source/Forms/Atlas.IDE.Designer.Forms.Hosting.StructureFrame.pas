@@ -36,6 +36,9 @@
 // - OnPainted: Der Baum wird gezeichnet, das Fenster ist also zu sehen (Reiter
 //   gewählt, Leiste aufgeklappt, vom Desktop wieder gezeigt). Daran wacht der
 //   ruhende Takt der IDE-Seite wieder auf.
+// - Pfeiltasten (#3466): Solange eine Taste zum Wandern gedrückt ist, meldet
+//   der Baum kein OnSelect; beim Loslassen (oder wenn der Baum den Fokus
+//   verliert) einmal für die Zeile, auf der er steht (TAtlasStructureWalk).
 
 interface
 
@@ -84,6 +87,37 @@ type
     property OnMove: TProc<string, string> read FOnMove write FOnMove;
   end;
 
+  /// <summary>Hält die Auswahl beim Wandern mit gedrückter Taste zurück (#3466): Changed merkt sich den Namen,
+  /// solange eine Taste zum Wandern unten ist; KeyUp bzw. Flush melden ihn einmal über OnSelect.</summary>
+  TAtlasStructureWalk = class
+  private
+    FTree: TTreeView;
+    /// <summary>Name der Komponente einer Zeile; leer, wenn sie nichts auswählt (oder der Baum gerade
+    /// gefüllt wird).</summary>
+    FNameOf: TFunc<TTreeNode, string>;
+    FHeld: Boolean;
+    FPending: string;
+    FOnSelect: TProc<string>;
+    procedure TreeChange(Sender: TObject; Node: TTreeNode);
+    procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure TreeKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure TreeExit(Sender: TObject);
+  public
+    /// <summary>Hängt sich an OnChange, OnKeyDown, OnKeyUp und OnExit von ATree (nil: nur die Methoden).
+    /// </summary>
+    constructor Create(ATree: TTreeView; const ANameOf: TFunc<TTreeNode, string>);
+    destructor Destroy; override;
+    /// <summary>Taste zum Wandern (Pfeile, Pos1, Ende, Bild auf/ab)?</summary>
+    class function IsWalkKey(AKey: Word): Boolean; static;
+    procedure KeyDown(AKey: Word);
+    procedure KeyUp(AKey: Word);
+    /// <summary>Zeile AName gewählt; True: zurückgehalten, bis die Taste losgelassen wird.</summary>
+    function Changed(const AName: string): Boolean;
+    /// <summary>Zurückgehaltene Auswahl jetzt melden (Fokus verloren).</summary>
+    procedure Flush;
+    property OnSelect: TProc<string> read FOnSelect write FOnSelect;
+  end;
+
   TAtlasStructureFrame = class(TFrame)
   private type
     /// <summary>Rückrufe an die IDE-Seite.</summary>
@@ -107,6 +141,7 @@ type
     FUpdating: Boolean;
     FEvents: TEvents;
     FDrops: TAtlasStructureDrops;
+    FWalk: TAtlasStructureWalk;
     function NodeOf(ATreeNode: TTreeNode): Integer;
     function NameOf(ATreeNode: TTreeNode): string;
     procedure SetImages(AImages: TCustomImageList);
@@ -117,7 +152,6 @@ type
     procedure Changed(Sender: TObject);
     procedure ExpandClick(Sender: TObject);
     procedure ImagesClick(Sender: TObject);
-    procedure TreeChange(Sender: TObject; Node: TTreeNode);
     procedure TreeToggled(Sender: TObject; Node: TTreeNode);
     /// <summary>Symbol einer Zeile erst, wenn der Baum sie zeichnet.</summary>
     procedure TreeGetImage(Sender: TObject; Node: TTreeNode);
@@ -380,6 +414,106 @@ begin
   SetLength(Result, mCount);
 end;
 
+{ TAtlasStructureWalk }
+
+constructor TAtlasStructureWalk.Create(ATree: TTreeView; const ANameOf: TFunc<TTreeNode, string>);
+begin
+  inherited Create;
+  FTree := ATree;
+  FNameOf := ANameOf;
+  if FTree <> nil then
+  begin
+    FTree.OnChange := TreeChange;
+    FTree.OnKeyDown := TreeKeyDown;
+    FTree.OnKeyUp := TreeKeyUp;
+    FTree.OnExit := TreeExit;
+  end;
+end;
+
+destructor TAtlasStructureWalk.Destroy;
+begin
+  if FTree <> nil then
+  begin
+    FTree.OnChange := nil;
+    FTree.OnKeyDown := nil;
+    FTree.OnKeyUp := nil;
+    FTree.OnExit := nil;
+  end;
+  FOnSelect := nil;
+  FNameOf := nil;
+  inherited Destroy;
+end;
+
+procedure TAtlasStructureWalk.TreeChange(Sender: TObject; Node: TTreeNode);
+var
+  mName: string;
+begin
+  mName := FNameOf(Node);
+  if (mName <> '') and not Changed(mName) and Assigned(FOnSelect) then
+  begin
+    FOnSelect(mName);
+  end;
+end;
+
+procedure TAtlasStructureWalk.TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  KeyDown(Key);
+end;
+
+procedure TAtlasStructureWalk.TreeKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  KeyUp(Key);
+end;
+
+procedure TAtlasStructureWalk.TreeExit(Sender: TObject);
+begin
+  Flush;
+end;
+
+class function TAtlasStructureWalk.IsWalkKey(AKey: Word): Boolean;
+begin
+  Result := (AKey = VK_UP) or (AKey = VK_DOWN) or (AKey = VK_LEFT) or (AKey = VK_RIGHT) or (AKey = VK_HOME) or
+    (AKey = VK_END) or (AKey = VK_PRIOR) or (AKey = VK_NEXT);
+end;
+
+procedure TAtlasStructureWalk.KeyDown(AKey: Word);
+begin
+  if IsWalkKey(AKey) then
+  begin
+    FHeld := True;
+  end;
+end;
+
+procedure TAtlasStructureWalk.KeyUp(AKey: Word);
+begin
+  if IsWalkKey(AKey) then
+  begin
+    Flush;
+  end;
+end;
+
+function TAtlasStructureWalk.Changed(const AName: string): Boolean;
+begin
+  Result := FHeld;
+  if Result then
+  begin
+    FPending := AName;
+  end;
+end;
+
+procedure TAtlasStructureWalk.Flush;
+var
+  mName: string;
+begin
+  mName := FPending;
+  FHeld := False;
+  FPending := '';
+  if (mName <> '') and Assigned(FOnSelect) then
+  begin
+    FOnSelect(mName);
+  end;
+end;
+
 { TAtlasStructureDrops }
 
 constructor TAtlasStructureDrops.Create(ATree: TTreeView; const AControlAt: TFunc<Integer, Integer, string>);
@@ -507,6 +641,7 @@ destructor TAtlasStructureFrame.Destroy;
 begin
   FEvents := Default(TEvents);
   FDrops.Free;
+  FWalk.Free;
   FOpen.Free;
   inherited Destroy;
 end;
@@ -537,7 +672,23 @@ begin
   FTree.HideSelection := False;
   FTree.RowSelect := True;
   FTree.DragMode := dmManual;
-  FTree.OnChange := TreeChange;
+  FWalk := TAtlasStructureWalk.Create(FTree,
+    function(ANode: TTreeNode): string
+    begin
+      Result := '';
+      if not FUpdating and Assigned(FEvents.OnSelect) then
+      begin
+        Result := NameOf(ANode);
+      end;
+    end);
+  FWalk.OnSelect :=
+    procedure(AName: string)
+    begin
+      if Assigned(FEvents.OnSelect) then
+      begin
+        FEvents.OnSelect(AName);
+      end;
+    end;
   FTree.OnExpanded := TreeToggled;
   FTree.OnCollapsed := TreeToggled;
   FTree.OnGetImageIndex := TreeGetImage;
@@ -644,14 +795,6 @@ begin
   else
   begin
     FTree.Images := nil;
-  end;
-end;
-
-procedure TAtlasStructureFrame.TreeChange(Sender: TObject; Node: TTreeNode);
-begin
-  if not FUpdating and Assigned(FEvents.OnSelect) and (NameOf(Node) <> '') then
-  begin
-    FEvents.OnSelect(NameOf(Node));
   end;
 end;
 
