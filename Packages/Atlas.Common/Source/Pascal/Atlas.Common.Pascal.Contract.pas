@@ -160,6 +160,9 @@ type
   /// <summary>Gruppe zu einem Unit-Namen.</summary>
   TUsesGroupFunc = reference to function(const AUnitName: string): TUsesGroup;
 
+  /// <summary>Namen, die eine Unit in ihrem interface auf Unit-Ebene deklariert (#3445).</summary>
+  TUsesDeclaredFunc = reference to function(const AUnitName: string): TArray<string>;
+
   /// <summary>Was TPascalUsesEdits.Rewrite (Atlas.Common.Pascal.UsesEdits) mit den Listen tut.</summary>
   TUsesRewrite = record
     Dedupe: Boolean;
@@ -174,6 +177,10 @@ type
     GroupStyle: TUsesGroupStyle;
     /// <summary>Mit GroupOf: längere Zeilen einer Gruppe umbrechen; 0 = cDefaultLineLength.</summary>
     MaxLineLength: Integer;
+    /// <summary>Mit Sort: Namen auf Unit-Ebene je Unit (#3445). Delphi nimmt einen Bezeichner ohne Punkt davor aus
+    /// der zuletzt genannten Unit, die ihn deklariert; diese bleibt beim Sortieren hinter den anderen Einträgen ihrer
+    /// Liste, die ihn auch deklarieren. nil = ohne diese Rücksicht.</summary>
+    DeclaredOf: TUsesDeclaredFunc;
   public const
     cDefaultLineLength = 120;
   end;
