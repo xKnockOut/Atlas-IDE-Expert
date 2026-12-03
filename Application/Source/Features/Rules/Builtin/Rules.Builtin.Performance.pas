@@ -4,7 +4,8 @@
 //   string-concat-in-loop     S := S + … in einer Schleife; in Delphi meist harmlos
 //                             (In-place-Vergrößerung), deshalb nur niedrige Konfidenz
 //   loop-invariant-call       teurer Aufruf in der Bedingung von while bzw. until, die bei
-//                             jedem Durchlauf neu ausgewertet wird (die Grenzen von for nicht)
+//                             jedem Durchlauf neu ausgewertet wird (die Grenzen von for nicht);
+//                             still, wenn die Schleife eine Methode am Empfänger aufruft (#3325)
 //   missing-begin-update      Items/Lines/Strings.Add in einer Schleife ohne BeginUpdate; still bei
 //                             Menüs (TMenuItem hat kein BeginUpdate) und bei for-Schleifen mit
 //                             höchstens FewIterations Durchläufen (feste Grenzen bzw. statisches
@@ -695,6 +696,51 @@ begin
   Result := False;
 end;
 
+/// <summary>Ruft die Schleife zwischen AFirst und ALast eine Methode mit Argumenten am Empfänger AName auf
+/// (AName.Step(…))?</summary>
+function CallsReceiver(const ATokens: TTokens; AFirst, ALast: Integer; const AName: string): Boolean;
+var
+  mIndex, mDot, mMethod, mParen: Integer;
+begin
+  for mIndex := AFirst to ALast do
+  begin
+    if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and SameText(ATokens[mIndex].Text, AName) then
+    begin
+      mDot := NextCode(ATokens, mIndex + 1);
+      mMethod := NextCode(ATokens, mDot + 1);
+      mParen := NextCode(ATokens, mMethod + 1);
+      if (mParen <= High(ATokens)) and ATokens[mDot].IsSymbol('.') and
+        (ATokens[mMethod].Kind = TPascalTokenKind.Identifier) and ATokens[mParen].IsSymbol('(') then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Ruft die Schleife (Bedingung oder Rumpf) eine Methode am Empfänger vor ADot auf (while
+/// (S.Text &lt;&gt; X) and S.Step(True), while L.Text &lt;&gt; '' do L.Delete(0))? Dann ändert sich, was die Eigenschaft liest.
+/// </summary>
+function ReceiverCalled(const ATokens: TTokens; const ALoop: TLoop; ADot: Integer): Boolean;
+var
+  mReceiver, mBefore: Integer;
+begin
+  Result := False;
+  mReceiver := PreviousCode(ATokens, ADot);
+  if (mReceiver < 0) or (ATokens[mReceiver].Kind <> TPascalTokenKind.Identifier) then
+  begin
+    Exit;
+  end;
+  mBefore := PreviousCode(ATokens, mReceiver);
+  if (mBefore >= 0) and ATokens[mBefore].IsSymbol('.') then
+  begin
+    Exit;
+  end;
+  Result := CallsReceiver(ATokens, ALoop.CondFirst, ALoop.CondLast, ATokens[mReceiver].Text) or
+    CallsReceiver(ATokens, ALoop.BodyFirst, ALoop.BodyLast, ATokens[mReceiver].Text);
+end;
+
 /// <summary>Folgt auf den Namen bei AIndex eine eckige Klammer (Format[J])? Dann ist er ein String oder Array
 /// (Parameter, Variable), kein Aufruf.</summary>
 function IsIndexed(const ATokens: TTokens; AIndex: Integer): Boolean;
@@ -776,7 +822,8 @@ var
   mName: string;
 begin
   mName := FTokens[AIndex].Text;
-  if IsDeclaredField(FTypes, FTokens, ADot, mName) or ReceiverChanges(FTokens, ALoop, ADot) or ReadsField(AIndex) then
+  if IsDeclaredField(FTypes, FTokens, ADot, mName) or ReceiverChanges(FTokens, ALoop, ADot) or
+    ReceiverCalled(FTokens, ALoop, ADot) or ReadsField(AIndex) then
   begin
     Exit;
   end;

@@ -23,7 +23,12 @@ type
     FKeys: TArray<TAtlasSetupKey>;
     FKeysAt: UInt64;
     FKeysRead: Boolean;
+    FModules: TArray<string>;
+    FModulesAt: UInt64;
+    FModulesRead: Boolean;
     function Keys: TArray<TAtlasSetupKey>;
+    /// <summary>Geladene Module der IDE; wie die Tasten höchstens alle cKeysMaxAgeMs neu gelesen.</summary>
+    function Modules: TArray<string>;
     function DefaultServerPath: string;
   public
     constructor Create(const AHooks: TAtlasSetupHooks);
@@ -52,6 +57,8 @@ uses
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Setup.Hosting.Texts,
+  Atlas.Plugin.Processes.LoadedModules,
+  Atlas.Plugin.Setup.Extensions,
   Atlas.Plugin.Settings.Access;
 
 { TAtlasIdeSetupEnvironment }
@@ -78,6 +85,36 @@ begin
   FKeysAt := TThread.GetTickCount64;
   FKeysRead := True;
   Result := FKeys;
+end;
+
+function TAtlasIdeSetupEnvironment.Modules: TArray<string>;
+begin
+  if not FModulesRead or (TThread.GetTickCount64 - FModulesAt >= TAtlasIdeSetupChecklist.cKeysMaxAgeMs) then
+  begin
+    FModules := TAtlasLoadedModules.Names;
+    FModulesAt := TThread.GetTickCount64;
+    FModulesRead := True;
+  end;
+  Result := FModules;
+end;
+
+/// <summary>Was Atlas gerade selbst zeichnet und eine andere Erweiterung auch könnte (#3380).</summary>
+function OwnDisplays(const ASettings: TAtlasPluginSettings): TAtlasOwnDisplays;
+begin
+  Result := [];
+  if ASettings.PairGuides then
+  begin
+    Include(Result, TAtlasOwnDisplay.Guides);
+  end;
+  if ASettings.PairColors then
+  begin
+    Include(Result, TAtlasOwnDisplay.Brackets);
+  end;
+  // Atlas-Vervollständigung (completion.enabled).
+  if ASettings.Enabled then
+  begin
+    Include(Result, TAtlasOwnDisplay.Completion);
+  end;
 end;
 
 function TAtlasIdeSetupEnvironment.DefaultServerPath: string;
@@ -166,6 +203,7 @@ begin
   Result.ErrorInsightRestart := Assigned(FHooks.ErrorInsightChanged) and FHooks.ErrorInsightChanged();
   Result.AtlasProblems := mSettings.Enabled and mSettings.Problems;
   Result.Keys := Keys;
+  Result.Overlaps := TAtlasExtensionOverlaps.Find(Modules, OwnDisplays(mSettings));
 end;
 
 function TAtlasIdeSetupEnvironment.ChooseServerPath(out APath: string): Boolean;

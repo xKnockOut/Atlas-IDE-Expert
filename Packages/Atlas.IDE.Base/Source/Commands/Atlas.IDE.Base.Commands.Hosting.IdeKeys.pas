@@ -122,7 +122,7 @@ implementation
 
 uses
   Winapi.Windows,
-  Winapi.PsAPI,
+  Atlas.Plugin.Processes.LoadedModules,
   Vcl.ActnList,
   Vcl.Menus,
   Atlas.Plugin.Commands.KeyConflicts,
@@ -430,27 +430,8 @@ begin
 end;
 
 class function TAtlasIdeKeys.ForeignCompletions: TArray<string>;
-var
-  mModules: array[0..1023] of HMODULE;
-  mNeeded: DWORD;
-  mIndex: Integer;
-  mNames: TArray<string>;
-  mName: array[0..MAX_PATH] of Char;
 begin
-  Result := nil;
-  mNames := nil;
-  if not EnumProcessModules(GetCurrentProcess, @mModules[0], SizeOf(mModules), mNeeded) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to Integer(mNeeded div SizeOf(HMODULE)) - 1 do
-  begin
-    if (mIndex <= High(mModules)) and (GetModuleFileName(mModules[mIndex], mName, Length(mName)) > 0) then
-    begin
-      mNames := mNames + [string(mName)];
-    end;
-  end;
-  Result := TAtlasKeyConflicts.CompletionExtensions(mNames);
+  Result := TAtlasKeyConflicts.CompletionExtensions(TAtlasLoadedModules.Names);
 end;
 
 class procedure TAtlasIdeKeys.ReportForeignCompletion;

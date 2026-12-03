@@ -24,7 +24,9 @@ type
     SetupIndexIncomplete, SetupIndexNoServer, SetupIndexNoProjects, SetupLibraryReady, SetupLibraryMissing,
     SetupLibraryPending, SetupLibraryUnknown, SetupErrorInsightAtlas, SetupErrorInsightIde,
     SetupErrorInsightDuplicate, SetupErrorInsightNone, SetupErrorInsightRestart, SetupKeysReady, SetupKeysReadyWins,
-    SetupKeysConflict);
+    SetupKeysConflict, SetupExtensionsNone, SetupExtensionsOverlap, SetupWhyExtensions, SetupOverlapCnPackStructure,
+    SetupOverlapCnPackBrackets, SetupOverlapCnPackCompletion, SetupOverlapMmxStructure,
+    SetupOverlapCastaliaCompletion, SetupOverlapCodeInsightPlusCompletion);
 
   TAtlasSetupStrings = class
   public
@@ -112,7 +114,17 @@ const
      'Error Insight umgeschaltet, wirkt nach dem Neustart der IDE',
      'Tastenkürzel ohne Konflikt',
      'Tastenkürzel ohne Konflikt (%s mit Vorrang für Atlas)',
-     '%s Tastenkürzel anders belegt, z. B. %s von „%s“'),
+     '%s Tastenkürzel anders belegt, z. B. %s von „%s“',
+     'Keine andere Erweiterung zeichnet dasselbe wie Atlas',
+     '%s Funktionen überschneiden sich mit anderen Erweiterungen',
+     'Diese Erweiterungen sind geladen und können dasselbe zeigen wie Atlas. Atlas schaltet nichts Fremdes ab ' +
+       'und weiß nicht, ob die Funktion dort an ist. Ist sie an, eine der beiden abschalten:',
+     'CnPack: Strukturhervorhebung (Quelltext-Hervorhebung) und Atlas-Blocklinien',
+     'CnPack: Klammerhervorhebung und Atlas-Klammerfarben',
+     'CnPack: Input Helper und Atlas-Vervollständigung',
+     'MMX: Strukturhervorhebung und Atlas-Blocklinien',
+     'Castalia: Vervollständigung und Atlas-Vervollständigung',
+     'Code Insight Plus: Vervollständigung und Atlas-Vervollständigung'),
     ('Atlas setup',
      '%d of %d done',
      'Setup: %d of %d done',
@@ -184,7 +196,17 @@ const
      'Error Insight switched, takes effect after restarting the IDE',
      'Shortcuts without conflict',
      'Shortcuts without conflict (%s with priority for Atlas)',
-     '%s shortcuts taken by others, e.g. %s by "%s"'));
+     '%s shortcuts taken by others, e.g. %s by "%s"',
+     'No other extension draws the same as Atlas',
+     '%s features overlap with other extensions',
+     'These extensions are loaded and can show the same as Atlas. Atlas switches nothing of theirs off and ' +
+       'does not know whether the feature is on there. If it is, turn one of the two off:',
+     'CnPack: structural highlighting (source highlight enhancements) and Atlas block lines',
+     'CnPack: bracket highlighting and Atlas bracket colours',
+     'CnPack: Input Helper and Atlas completion',
+     'MMX: structural highlighting and Atlas block lines',
+     'Castalia: completion and Atlas completion',
+     'Code Insight Plus: completion and Atlas completion'));
 
 { TAtlasSetupStrings }
 

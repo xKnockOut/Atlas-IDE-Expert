@@ -503,6 +503,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Documentation\Atlas.Vcl.Documentation.View.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Events.pas"/>
         <DCCReference Include="Source\Platform\Compile\Atlas.IDE.Base.Platform.Compile.Notifier.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Processes\Atlas.Plugin.Processes.LoadedModules.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Processes\Atlas.Plugin.Processes.OutputLines.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.TimeLimit.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.AsyncWait.pas"/>
@@ -700,6 +701,7 @@
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginTimings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Setup\Atlas.Plugin.Setup.Checklist.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Setup\Atlas.Plugin.Setup.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Setup\Atlas.Plugin.Setup.Extensions.pas"/>
         <DCCReference Include="Source\Setup\Atlas.IDE.Base.Setup.Hosting.Window.pas"/>
         <DCCReference Include="Source\Setup\Atlas.IDE.Base.Setup.Hosting.Checklist.pas"/>
         <DCCReference Include="Source\Setup\Atlas.IDE.Base.Setup.Hosting.Environment.pas"/>

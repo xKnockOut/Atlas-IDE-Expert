@@ -466,11 +466,17 @@ begin
   begin
     Exit;
   end;
+  // "fn(…)" geht unverändert an workspace/symbol; der Server sucht dann nach Signatur (#2610).
   try
     mSymbols := mCurrent.WorkspaceSymbols(AParsed.Text, cSymbolTimeoutMs);
   except
     on ELspClientError do
       mSymbols := nil;
+  end;
+  if AParsed.Signature and (mSymbols = nil) then
+  begin
+    Result := [Command('', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.QuickOpenSignatureNone), '', '')];
+    Exit;
   end;
   for mIndex := 0 to Min(High(mSymbols), TAtlasQuickOpen.cMaxResults - 1) do
   begin
@@ -485,8 +491,8 @@ var
   mParsed: TAtlasQuickOpenQuery;
 begin
   Result := nil;
-  mParsed := TAtlasQuickOpenQuery.Parse(APattern);
-  // Nur "#" fragt bei jedem Zeichen den Server; dort mit Tipppause.
+  mParsed := TAtlasQuickOpenQuery.Parse(APattern, TAtlasSettings.Current.QuickOpenSignatures);
+  // Nur "#" und "fn(" fragen bei jedem Zeichen den Server; dort mit Tipppause.
   if mParsed.Mode = TAtlasQuickOpenMode.ProjectSymbols then
   begin
     AWindow.Window.QueryDelay := cProjectSymbolDelayMs;
@@ -504,6 +510,22 @@ begin
       Result := FileSymbolResults(AWindow, mParsed);
     TAtlasQuickOpenMode.ProjectSymbols:
       Result := ProjectSymbolResults(mParsed);
+  end;
+end;
+
+/// <summary>Was in den Treffern hervorgehoben wird; ein Signaturmuster steht nicht im Namen (#2610).</summary>
+function HighlightOf(const APattern: string): string;
+var
+  mParsed: TAtlasQuickOpenQuery;
+begin
+  mParsed := TAtlasQuickOpenQuery.Parse(APattern, TAtlasSettings.Current.QuickOpenSignatures);
+  if mParsed.Signature then
+  begin
+    Result := '';
+  end
+  else
+  begin
+    Result := mParsed.Text;
   end;
 end;
 
@@ -638,13 +660,20 @@ begin
   mWindow := TWindowState.Create(mPalette);
   mWindow.Top := TAtlasEditorBuffer.TopFileName;
   mWindow.Open := OpenFiles;
-  mPalette.Prompt := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.QuickOpenPrompt);
+  if TAtlasSettings.Current.QuickOpenSignatures then
+  begin
+    mPalette.Prompt := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.QuickOpenPromptSignature);
+  end
+  else
+  begin
+    mPalette.Prompt := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.QuickOpenPrompt);
+  end;
   mPalette.Presorted := True;
   mPalette.QueryDelay := 0;
   mPalette.OnHighlight :=
     function(APattern: string): string
     begin
-      Result := TAtlasQuickOpenQuery.Parse(APattern).Text;
+      Result := HighlightOf(APattern);
     end;
   mPalette.OnQuery :=
     function(APattern: string): TArray<TAtlasCommand>
