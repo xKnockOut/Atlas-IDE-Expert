@@ -1446,6 +1446,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.StructurePlan.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.StructurePlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Problems.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas"/>

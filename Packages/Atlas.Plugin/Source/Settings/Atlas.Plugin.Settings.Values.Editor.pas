@@ -449,6 +449,11 @@ type
     /// <summary>Mitglieder in der Gliederung durch Ziehen und Strg+Alt+↑/↓ umordnen (#2373, outline.dragMembers).
     /// </summary>
     OutlineDragMembers: Boolean;
+    /// <summary>Atlas-Gliederung in der Strukturansicht der IDE (#2655, outline.structureView): 'replace',
+    /// 'fallback' oder 'off'.</summary>
+    OutlineStructureView: string;
+    /// <summary>Befundzahlen an Routinen in der Strukturansicht (#2655, outline.structureView.findings).</summary>
+    OutlineStructureViewFindings: Boolean;
     /// <summary>Modul-Schalter search.enabled (#1454): Suche (Atlas-Suche, Unitsuche, Abfragen); aus = die wirksamen
     /// Werte aller Einstellungen des Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -1327,6 +1332,8 @@ begin
   Result.OutlineConditions := True;
   Result.OutlineInherited := False;
   Result.OutlineDragMembers := True;
+  Result.OutlineStructureView := 'fallback';
+  Result.OutlineStructureViewFindings := True;
   Result.SearchEnabled := True;
 end;
 
@@ -1339,6 +1346,10 @@ begin
   if not MatchText(OutlineSort, ['source', 'alphabetical', 'calls']) then
   begin
     OutlineSort := 'source';
+  end;
+  if not MatchText(OutlineStructureView, ['replace', 'fallback', 'off']) then
+  begin
+    OutlineStructureView := 'fallback';
   end;
   SearchKeptResults := EnsureRange(SearchKeptResults, 0, cMaxSearchKeptResults);
 end;
@@ -1393,6 +1404,8 @@ begin
   AIo.Flag('OutlineConditions', OutlineConditions);
   AIo.Flag('OutlineInherited', OutlineInherited);
   AIo.Flag('OutlineDragMembers', OutlineDragMembers);
+  AIo.Text('OutlineStructureView', OutlineStructureView);
+  AIo.Flag('OutlineStructureViewFindings', OutlineStructureViewFindings);
   AIo.Flag('SearchEnabled', SearchEnabled);
 end;
 
