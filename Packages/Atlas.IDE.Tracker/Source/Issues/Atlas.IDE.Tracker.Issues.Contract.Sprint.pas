@@ -13,6 +13,9 @@ type
   TAtlasSprintView = record
     /// <summary>Ein Sprint mit Zeitraum ist da.</summary>
     Known: Boolean;
+    /// <summary>Ein Sprint ist da, auch ohne Zeitraum (#3449: in YouTrack ohne Beginn und Ende angelegt). Ohne
+    /// Zeitraum gelten nur Name und Zahlen, nicht Tage, Burndown und Vergleich.</summary>
+    Present: Boolean;
     Name: string;
     Start: TDateTime;
     Finish: TDateTime;
