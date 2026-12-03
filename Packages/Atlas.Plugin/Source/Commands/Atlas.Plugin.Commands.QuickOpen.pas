@@ -40,9 +40,10 @@ type
     Line: Integer;
     /// <summary>Suche nach Signatur (#2610): Text ist das ganze Muster "fn(…): Typ", Mode ProjectSymbols.</summary>
     Signature: Boolean;
-    /// <summary>ASignatures (quickOpen.signatureSearch): "fn(" am Anfang sucht nach Signatur; aus ist es
-    /// gewöhnlicher Suchtext.</summary>
-    class function Parse(const AInput: string; ASignatures: Boolean = True): TAtlasQuickOpenQuery; static;
+    class function Parse(const AInput: string): TAtlasQuickOpenQuery; overload; static;
+    /// <summary>Wie oben; mit ASignatures (quickOpen.signatureSearch) sucht "fn(" am Anfang nach Signatur, sonst
+    /// ist es gewöhnlicher Suchtext.</summary>
+    class function Parse(const AInput: string; ASignatures: Boolean): TAtlasQuickOpenQuery; overload; static;
     /// <summary>Beginnt AText mit "fn(" (ohne Groß-/Kleinschreibung, Leerraum vor der Klammer erlaubt)?</summary>
     class function IsSignature(const AText: string): Boolean; static;
   end;
@@ -164,15 +165,33 @@ end;
 { TAtlasQuickOpenQuery }
 
 class function TAtlasQuickOpenQuery.IsSignature(const AText: string): Boolean;
+const
+  cPrefix = 'fn';
 var
   mText: string;
 begin
   mText := TrimLeft(AText);
-  Result := (Length(mText) >= 3) and SameText(Copy(mText, 1, 2), 'fn') and
-    (Copy(TrimLeft(Copy(mText, 3, MaxInt)), 1, 1) = '(');
+  Result := SameText(Copy(mText, 1, Length(cPrefix)), cPrefix) and
+    (Copy(TrimLeft(Copy(mText, Length(cPrefix) + 1, MaxInt)), 1, 1) = '(');
 end;
 
 class function TAtlasQuickOpenQuery.Parse(const AInput: string; ASignatures: Boolean): TAtlasQuickOpenQuery;
+begin
+  // Signatur vor dem Zeilen-Suffix: "fn(…): Boolean" enthält Doppelpunkte.
+  if ASignatures and IsSignature(AInput) then
+  begin
+    Result := Default(TAtlasQuickOpenQuery);
+    Result.Mode := TAtlasQuickOpenMode.ProjectSymbols;
+    Result.Signature := True;
+    Result.Text := Trim(AInput);
+  end
+  else
+  begin
+    Result := Parse(AInput);
+  end;
+end;
+
+class function TAtlasQuickOpenQuery.Parse(const AInput: string): TAtlasQuickOpenQuery;
 var
   mInput, mTail: string;
   mColon, mLine: Integer;
@@ -181,14 +200,6 @@ begin
   mInput := TrimLeft(AInput);
   if mInput = '' then
   begin
-    Exit;
-  end;
-  // Signatur vor dem Zeilen-Suffix: "fn(…): Boolean" enthält Doppelpunkte.
-  if ASignatures and IsSignature(mInput) then
-  begin
-    Result.Mode := TAtlasQuickOpenMode.ProjectSymbols;
-    Result.Signature := True;
-    Result.Text := Trim(mInput);
     Exit;
   end;
   case mInput[1] of
