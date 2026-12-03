@@ -49,6 +49,7 @@ uses
   Lsp.Reassigned,
   Lsp.ExpressionType,
   Editing.MethodOrder.Protocol,
+  Editing.ReorderMember.Protocol,
   Lsp.OverrideMarks,
   Lsp.InterfaceMethods,
   Atlas.Common.Semantics.QualifiedNames,
@@ -105,7 +106,7 @@ begin
       TEnumValueCommands.cCommand, TResourceStringCommands.cAddCommand, TStringLiteralCommands.cPlainTextCommand,
       TStringLiteralCommands.cToLiteralCommand, TSmartIndentProtocol.cCommand, TLearnedSuggestionsProtocol.cSuggestCommand,
       TLearnedSuggestionsProtocol.cListCommand, TLearnedSuggestionsProtocol.cContextCommand,
-      TLearnedSuggestionsProtocol.cCheckCommand) do
+      TLearnedSuggestionsProtocol.cCheckCommand, TReorderMemberProtocol.cCommand) do
     begin
       Assert.IsTrue(Pos('"' + mName + '"', mText) > 0, mName);
     end;
@@ -133,7 +134,8 @@ begin
       TLspInterfaceMethods.cCommand, TQualifiedNames.cCommand, TEnumValueCommands.cCommand,
       TStringLiteralCommands.cPlainTextCommand, TStringLiteralCommands.cToLiteralCommand, TSmartIndentProtocol.cCommand,
       TLearnedSuggestionsProtocol.cSuggestCommand, TLearnedSuggestionsProtocol.cListCommand,
-      TLearnedSuggestionsProtocol.cContextCommand, TLearnedSuggestionsProtocol.cCheckCommand) do
+      TLearnedSuggestionsProtocol.cContextCommand, TLearnedSuggestionsProtocol.cCheckCommand,
+      TReorderMemberProtocol.cCommand) do
     begin
       Assert.IsTrue(mCommands.IsConcurrentCommand(mName), mName);
     end;

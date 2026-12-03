@@ -11,7 +11,8 @@
 //   Routinen und Typen in Rümpfen erscheinen nicht.
 // - Rows filtert unscharf nach Namen, nach Sichtbarkeit und nach Art und
 //   sortiert in Quelltextreihenfolge oder alphabetisch. Eltern von Treffern
-//   bleiben als Rahmen stehen.
+//   bleiben als Rahmen stehen. Die Ordnung „Aufrufe“ (#2580) baut das
+//   Gliederungsfenster aus diesen Zeilen; hier gilt sie wie Quelltext.
 
 interface
 
@@ -22,7 +23,11 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasOutlineSort = (Source, Alphabetical);
+  TAtlasOutlineSort = (Source, Alphabetical, Calls);
+  /// <summary>Node: Eintrag des Knotens; Reference: Verweis auf einen Eintrag, der weiter oben steht (#2580);
+  /// Data: Kopfzeile „Daten“ unter dem Typ Node (#2580); Extra: Zeile ohne eigenen Knoten unter dem Typ Node,
+  /// beschrieben vom Eintrag Extra der Gliederung (geerbte Mitglieder, #2581).</summary>
+  TAtlasOutlineRowKind = (Node, Reference, Data, Extra);
 {$SCOPEDENUMS OFF}
   /// <summary>Sichtbarkeit, Kategorie und Knoten liegen in Atlas.Plugin.Outline.Contract.</summary>
   TAtlasOutlineVisibility = Atlas.Plugin.Outline.Contract.TAtlasOutlineVisibility;
@@ -37,6 +42,9 @@ type
     Depth: Integer;
     /// <summary>Erfüllt den Filter selbst; False bei Eltern, die nur als Rahmen stehen.</summary>
     Matched: Boolean;
+    Kind: TAtlasOutlineRowKind;
+    /// <summary>Bei Kind Extra: Index der beschreibenden Zeile; sonst -1 bzw. 0.</summary>
+    Extra: Integer;
   end;
 
   TAtlasOutlineFilter = record
@@ -655,6 +663,7 @@ var
       begin
         Continue;
       end;
+      mRow := Default(TAtlasOutlineRow);
       mRow.Node := mItem;
       mRow.Depth := ADepth;
       mRow.Matched := mHit[mItem];

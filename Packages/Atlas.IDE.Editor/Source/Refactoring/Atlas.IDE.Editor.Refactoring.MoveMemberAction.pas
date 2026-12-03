@@ -31,6 +31,9 @@ type
     /// AMessage: Zeile für die Meldungsansicht.</summary>
     class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
       const AMessage: TProc<string>); static;
+    /// <summary>Wie Execute; APreselect hakt im Dialog genau diese Mitglieder an (Gliederung, #2578).</summary>
+    class procedure ExecuteWith(ASession: TLspSession; const AArgumentsJson: string;
+      const APreselect: TArray<string>; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>); static;
   end;
 
 implementation
@@ -70,6 +73,12 @@ end;
 
 class procedure TAtlasIdeMoveMember.Execute(ASession: TLspSession; const AArgumentsJson: string;
   APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+begin
+  ExecuteWith(ASession, AArgumentsJson, nil, APolicy, AMessage);
+end;
+
+class procedure TAtlasIdeMoveMember.ExecuteWith(ASession: TLspSession; const AArgumentsJson: string;
+  const APreselect: TArray<string>; APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
 var
   mChoice: TAtlasClassExtractionChoice;
   mReply: TAtlasServerEditReply;
@@ -83,7 +92,7 @@ begin
     Exit;
   end;
   if not TAtlasIdeClassExtraction.Choose(ASession, TAtlasServerEditCommand.Create(cPrepareCommand, AArgumentsJson,
-    cTimeoutMs, TAtlasRefactoringTextId.MoveMemberFailed), TitleOf, AMessage, mChoice) then
+    cTimeoutMs, TAtlasRefactoringTextId.MoveMemberFailed), TitleOf, APreselect, AMessage, mChoice) then
   begin
     Exit;
   end;

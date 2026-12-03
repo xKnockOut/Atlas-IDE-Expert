@@ -498,6 +498,8 @@
         <DCCReference Include="Source\Shell\Shell.Mcp.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.DocumentLinks.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.ReorderMember.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.ReorderMember.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.DisableWarning.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.CompilerFixes.Protocol.pas"/>
@@ -709,6 +711,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.EventHandlers.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DataAccessSites.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Recursion.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.InheritedMembers.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ExitPoints.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Reassigned.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ExpressionType.pas"/>
