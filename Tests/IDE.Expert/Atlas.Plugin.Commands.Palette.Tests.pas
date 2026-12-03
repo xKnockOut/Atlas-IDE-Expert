@@ -26,6 +26,14 @@ type
     /// überschrieben.</summary>
     [Test]
     procedure BrokenFileSetAsideLockedFileKept;
+    /// <summary>Recent: neueste zuerst mit Zeitpunkt, höchstens AMax; Remove nimmt einen Eintrag heraus (#2288).
+    /// </summary>
+    [Test]
+    procedure RecentNewestFirstAndRemove;
+    /// <summary>Zeitpunkt übersteht Speichern und Laden; ältere Dateien ohne Zeitpunkt bleiben lesbar (#2288).
+    /// </summary>
+    [Test]
+    procedure RecentTimeRoundTripAndOldFormat;
     [Test]
     procedure KeepsListOrderForCodeActions;
     [Test]
@@ -187,6 +195,65 @@ begin
     Assert.AreEqual(mHistory.Boost('A'), mLoaded.Boost('A'));
     Assert.AreEqual(mHistory.Boost('B'), mLoaded.Boost('B'));
     Assert.IsTrue(mLoaded.Boost('B') > mLoaded.Boost('A'));
+  finally
+    mLoaded.Free;
+    mHistory.Free;
+    TFile.Delete(mFileName);
+  end;
+end;
+
+procedure TAtlasCommandPaletteTests.RecentNewestFirstAndRemove;
+var
+  mHistory: TAtlasCommandHistory;
+  mRecent: TArray<TAtlasHistoryItem>;
+begin
+  mHistory := TAtlasCommandHistory.Create;
+  try
+    mHistory.Executed('a', EncodeDate(2026, 12, 1));
+    mHistory.Executed('b', EncodeDate(2026, 12, 2));
+    mHistory.Executed('c', EncodeDate(2026, 12, 3));
+    mHistory.Executed('a', EncodeDate(2026, 12, 4));
+    mRecent := mHistory.Recent(2);
+    Assert.AreEqual(2, Integer(Length(mRecent)));
+    Assert.AreEqual('a', mRecent[0].Id);
+    Assert.AreEqual(Double(EncodeDate(2026, 12, 4)), Double(mRecent[0].Time));
+    Assert.AreEqual('c', mRecent[1].Id);
+    Assert.AreEqual(0, Integer(Length(mHistory.Recent(0))));
+    mHistory.Remove('a');
+    mRecent := mHistory.Recent(10);
+    Assert.AreEqual(2, Integer(Length(mRecent)));
+    Assert.AreEqual('c', mRecent[0].Id);
+    Assert.AreEqual('b', mRecent[1].Id);
+    Assert.AreEqual(0, mHistory.Boost('a'));
+  finally
+    mHistory.Free;
+  end;
+end;
+
+procedure TAtlasCommandPaletteTests.RecentTimeRoundTripAndOldFormat;
+var
+  mHistory, mLoaded: TAtlasCommandHistory;
+  mFileName: string;
+  mRecent: TArray<TAtlasHistoryItem>;
+begin
+  mFileName := TPath.Combine(TPath.GetTempPath, 'atlas-palette-recent-test.json');
+  mHistory := nil;
+  mLoaded := nil;
+  try
+    mHistory := TAtlasCommandHistory.Create;
+    mLoaded := TAtlasCommandHistory.Create;
+    mHistory.Executed('x', EncodeDate(2026, 11, 30) + EncodeTime(12, 30, 0, 0));
+    mHistory.SaveToFile(mFileName);
+    mLoaded.LoadFromFile(mFileName);
+    mRecent := mLoaded.Recent(1);
+    Assert.AreEqual(1, Integer(Length(mRecent)));
+    Assert.AreEqual(Double(EncodeDate(2026, 11, 30) + EncodeTime(12, 30, 0, 0)), Double(mRecent[0].Time), 0.00001);
+    // Format vor #2288: nur Anzahl und Reihenfolge.
+    Assert.IsTrue(mLoaded.Parse('{"alt": [2, 5], "neu": [1, 6]}'));
+    mRecent := mLoaded.Recent(5);
+    Assert.AreEqual(2, Integer(Length(mRecent)));
+    Assert.AreEqual('neu', mRecent[0].Id);
+    Assert.AreEqual(Double(0), Double(mRecent[0].Time));
   finally
     mLoaded.Free;
     mHistory.Free;

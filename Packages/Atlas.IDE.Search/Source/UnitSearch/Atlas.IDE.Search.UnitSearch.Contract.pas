@@ -2,20 +2,24 @@
 
 // Vertrag des Features „Units suchen“ (#777, #786): Einträge, Anfrage, Zeilen, Vorschau, Abschnitte und „Unit
 // verwenden“ als reine Daten; die Logik, die Fenster und Befehle (Hosting) brauchen, als IAtlasUnitSearchLogic, der
-// gemerkte Zustand des Fensters als IAtlasUnitSearchState. Die Umsetzung (Atlas.IDE.Search.UnitSearch.Logic) erzeugt
+// gemerkte Zustand des Fensters als IAtlasUnitSearchState. Zuletzt benutzte Units (#2288) kommen aus dem Verlauf von
+// „Schnell öffnen“ (IAtlasRecentFiles in Base). Die Umsetzung (Atlas.IDE.Search.UnitSearch.Logic) erzeugt
 // die Shell und reicht sie über TAtlasIdeUnitSearch.Install hinein.
 
 interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Base.Foundation.RecentFiles;
 
 const
   /// <summary>Befehl des Servers für „Unit verwenden“.</summary>
   cAtlasUseUnitCommand = 'atlas.useUnitInfo';
   /// <summary>Filter für „Formulare“.</summary>
   cAtlasUnitFormsFilter = 't:form|frame|dm';
+  /// <summary>Schlüssel der Gruppe „Zuletzt“ (#2288); kein Projekt- oder Ordnername sieht so aus.</summary>
+  cAtlasUnitRecentGroup = '<recent>';
 
 type
 {$SCOPEDENUMS ON}
@@ -23,6 +27,9 @@ type
   TAtlasUnitOrigin = (Active, Group, SearchPath, Library_);
   TAtlasUnitGrouping = (None, Project, Folder);
   TAtlasUnitPathStyle = (Relative, Compact, Absolute);
+  /// <summary>Alter eines Eintrags in „Zuletzt“ (#2288): unbekannt, gerade eben, Minuten, Stunden, gestern, Tage.
+  /// </summary>
+  TAtlasUnitAge = (Unknown, JustNow, Minutes, Hours, Yesterday, Days);
 {$SCOPEDENUMS OFF}
   TAtlasUnitKinds = set of TAtlasUnitKind;
   TAtlasUnitOrigins = set of TAtlasUnitOrigin;
@@ -43,6 +50,11 @@ type
     Caption: string;
     /// <summary>Caption in Großschrift (setzt SortByName wie UpperName).</summary>
     UpperCaption: string;
+    /// <summary>Platz im Verlauf von „Schnell öffnen“ (#2288): 1 = zuletzt geöffnet, 0 = nicht im Verlauf (setzt
+    /// MarkRecent).</summary>
+    Recent: Integer;
+    /// <summary>Zuletzt geöffnet; 0, wenn unbekannt.</summary>
+    Opened: TDateTime;
   end;
   TAtlasUnitEntries = TArray<TAtlasUnitEntry>;
 
@@ -65,6 +77,8 @@ type
     Collapsed: Boolean;
     /// <summary>Index in die Einträge; -1 beim Kopf.</summary>
     Entry: Integer;
+    /// <summary>Kopf oder Eintrag der Gruppe „Zuletzt“ (#2288); Group ist dann cAtlasUnitRecentGroup.</summary>
+    Recent: Boolean;
   end;
   TAtlasUnitRows = TArray<TAtlasUnitRow>;
 
@@ -78,6 +92,9 @@ type
     Collapsed: TArray<string>;
     /// <summary>Gruppen nach dem besten Treffer statt alphabetisch (aktives Projekt zuerst).</summary>
     Searching: Boolean;
+    /// <summary>Höchstens so viele Einträge in der Gruppe „Zuletzt“ oben, nur ohne Suchwörter (#2288); 0 = keine.
+    /// </summary>
+    Recent: Integer;
   end;
 
   TAtlasUnitSketchItem = record
@@ -268,6 +285,12 @@ type
     function UsesNames(const AEntries: TArray<TAtlasUnitEntry>): TArray<string>;
     function UnitList(const AEntries: TArray<TAtlasUnitEntry>): string;
     procedure MarkOpen(var AEntries: TAtlasUnitEntries; const AOpenFiles: TArray<string>);
+    /// <summary>Platz im Verlauf und Zeitpunkt aus AFiles (neueste zuerst) setzen; Formulardateien zählen für ihre
+    /// Unit (#2288).</summary>
+    procedure MarkRecent(var AEntries: TAtlasUnitEntries; const AFiles: TArray<TAtlasRecentFile>);
+    /// <summary>Alter von AOpened bei ANow für die Gruppe „Zuletzt“; AValue sind Minuten, Stunden bzw. Tage.
+    /// </summary>
+    function RecentAge(AOpened, ANow: TDateTime; out AValue: Integer): TAtlasUnitAge;
     function PreviewArguments(const AUri: string; AForm, AUsedBy: Boolean): string;
     function AddUsesArguments(const AUri: string; const ANames: TArray<string>): string;
     /// <summary>Neuer, leerer Zustand des Fensters.</summary>

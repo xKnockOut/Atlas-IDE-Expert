@@ -719,6 +719,34 @@ begin
   Changed;
 end;
 
+/// <summary>Entf: gewählten Eintrag aus „Zuletzt“ nehmen und den Verlauf über Options.ForgetRecent kürzen
+/// (#2288); False auf anderen Zeilen.</summary>
+function RemoveFromRecent(AData: TAtlasUnitSearchData): Boolean;
+var
+  mIndex, mRow: Integer;
+  mEntries: TAtlasUnitEntries;
+  mFileName: string;
+begin
+  mRow := AData.List.Selected;
+  Result := AData.CurrentEntry(mIndex) and AData.List.Rows[mRow].Recent;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mFileName := AData.Entries[mIndex].FileName;
+  mEntries := Copy(AData.Entries);
+  mEntries[mIndex].Recent := 0;
+  mEntries[mIndex].Opened := 0;
+  AData.SetEntries(mEntries);
+  AData.Refilter(False);
+  // Auf der Zeile bleiben, die nachrückt.
+  AData.Select(mRow);
+  if Assigned(AData.Options.ForgetRecent) then
+  begin
+    AData.Options.ForgetRecent(mFileName);
+  end;
+end;
+
 function TAtlasUnitSearchWindow.KeyCommand(AKey: Word; AShift: TShiftState): Boolean;
 begin
   Result := True;
@@ -757,6 +785,14 @@ begin
       else
       begin
         Changed;
+      end;
+    VK_DELETE:
+      begin
+        Result := RemoveFromRecent(FData);
+        if Result then
+        begin
+          Changed;
+        end;
       end;
     VK_BACK:
       begin

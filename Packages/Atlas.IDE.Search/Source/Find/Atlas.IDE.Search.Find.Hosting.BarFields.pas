@@ -48,6 +48,8 @@ type
     function Query: TAtlasSearchQuery;
     /// <summary>Freigaben der Optionen und Sichtbarkeit von Stufe, „.*“ und Maskenfeld.</summary>
     procedure UpdateStates;
+    /// <summary>Sichtbarkeit, Freigabe und Hinweis des Schalters „AB“ (#2285).</summary>
+    procedure UpdatePreserveCase;
     /// <summary>Zeigt die Leiste das Maskenfeld (#2287)? Mit search.fileMasks und search.multiFile bei einem Bereich
     /// über Dateien.</summary>
     function MasksShown: Boolean;
@@ -208,6 +210,7 @@ begin
     mParts.WholeBox.Checked := mQuery.Options.WholeWord;
     mParts.IdentifierBox.Checked := mQuery.Options.Identifier;
     mParts.RegexBox.Checked := mQuery.Options.Regex and FState.Features.Regex;
+    mParts.PreserveCaseBox.Checked := mQuery.Options.PreserveCase;
     // Ohne Masken der Suche bleibt, was im Feld steht (Vorgabe oder früher getippt).
     if mQuery.FileMasks <> '' then
     begin
@@ -233,6 +236,7 @@ begin
   Result.Text := FParts.TextEdit.Text;
   Result.Options := TAtlasSearchOptions.Create(FParts.CaseBox.Checked, FParts.WholeBox.Checked,
     FParts.IdentifierBox.Checked, FParts.RegexBox.Checked and FState.Features.Regex);
+  Result.Options.PreserveCase := FParts.PreserveCaseBox.Checked and FState.Features.PreserveCase;
   Result.Scope := SelectedScope;
   Result.FileMasks := MaskText;
   Result.Level := SelectedLevel;
@@ -254,7 +258,29 @@ begin
   mParts.CaseBox.Enabled := not mParts.IdentifierBox.Checked or mParts.RegexBox.Checked;
   mParts.WholeBox.Enabled := not mParts.IdentifierBox.Checked or mParts.RegexBox.Checked;
   mParts.RegexBox.Visible := FState.Features.Regex;
+  // Bausteinmenüs (#2293) gehören zu „.*“.
+  mParts.RegexMenuButton.Visible := FState.Features.Regex;
+  mParts.ReplaceMenuButton.Visible := FState.Features.Regex;
   mParts.MaskFrame.Visible := MasksShown;
+  UpdatePreserveCase;
+end;
+
+procedure TAtlasSearchBarFields.UpdatePreserveCase;
+var
+  mParts: TAtlasSearchBarParts;
+begin
+  mParts := FParts;
+  // „AB“ (#2285) ist wirkungslos, solange „Groß/klein“ gilt: dann passt die Schreibweise ohnehin.
+  mParts.PreserveCaseBox.Visible := FState.Features.PreserveCase;
+  mParts.PreserveCaseBox.Enabled := not (mParts.CaseBox.Checked and mParts.CaseBox.Enabled);
+  if mParts.PreserveCaseBox.Enabled then
+  begin
+    mParts.PreserveCaseBox.Hint := TAtlasFindStrings.Text(TAtlasFindTextId.SearchPreserveCaseHint);
+  end
+  else
+  begin
+    mParts.PreserveCaseBox.Hint := TAtlasFindStrings.Text(TAtlasFindTextId.SearchPreserveCaseOffHint);
+  end;
 end;
 
 function TAtlasSearchBarFields.MasksShown: Boolean;

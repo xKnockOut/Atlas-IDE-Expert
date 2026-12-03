@@ -333,6 +333,7 @@ begin
   Result.ClearHighlights := TAtlasIdeSearch.ClearHighlights;
   Result.KeepResults := TAtlasIdeSearch.KeepResults;
   Result.ShowKeptResults := TAtlasIdeSearch.ShowKeptResults;
+  Result.SelectAll := TAtlasIdeSearch.SelectAll;
   Result.SearchNext := SearchNext;
   Result.ExitPointNext := ExitPointNext;
   Result.ShowUnitSearch := ShowUnitSearch;
