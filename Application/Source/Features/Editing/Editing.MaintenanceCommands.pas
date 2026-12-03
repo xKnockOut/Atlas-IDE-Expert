@@ -137,14 +137,19 @@ begin
   end;
 end;
 
-/// <summary>Gruppe nach Fundort aus dem Index des Hosts, ohne Index nach Namespace (#2794).</summary>
-function GroupFuncOf(const AContext: TSlashContext): TUsesGroupFunc;
-var
-  mUses_: TUsesContext;
+/// <summary>Index des Hosts für die Datei; False ohne Host oder Index.</summary>
+function UsesContextOf(const AContext: TSlashContext; out AUses: TUsesContext): Boolean;
 begin
-  if (AContext.Host <> nil) and AContext.Host.UsesContext(AContext.Uri, mUses_) and Assigned(mUses_.GroupOf) then
+  AUses := Default(TUsesContext);
+  Result := (AContext.Host <> nil) and AContext.Host.UsesContext(AContext.Uri, AUses);
+end;
+
+/// <summary>Gruppe nach Fundort aus dem Index AUses, ohne Index nach Namespace (#2794).</summary>
+function GroupFuncOf(const AUses: TUsesContext): TUsesGroupFunc;
+begin
+  if Assigned(AUses.GroupOf) then
   begin
-    Result := mUses_.GroupOf;
+    Result := AUses.GroupOf;
     Exit;
   end;
   Result :=
@@ -158,10 +163,14 @@ end;
 function SortUsesOptions(const AContext: TSlashContext): TUsesRewrite;
 var
   mOrder: string;
+  mUses_: TUsesContext;
 begin
   Result := Default(TUsesRewrite);
   Result.Dedupe := True;
   Result.Sort := True;
+  UsesContextOf(AContext, mUses_);
+  // Gleichnamige Deklarationen: Sortieren ändert nicht, aus welcher Unit ein Bezeichner kommt (#3445).
+  Result.DeclaredOf := TUsesActions.DeclaredNames(mUses_.Info, mUses_.Namespaces);
   mOrder := SlashSetting(AContext, TSlashSettings.cSortUsesOrder);
   if SameText(mOrder, 'namespace') then
   begin
@@ -169,7 +178,7 @@ begin
   end
   else if not SameText(mOrder, 'alphabetic') then
   begin
-    Result.GroupOf := GroupFuncOf(AContext);
+    Result.GroupOf := GroupFuncOf(mUses_);
     Result.GroupStyle := TUsesGroups.StyleOf(SlashSetting(AContext, TSlashSettings.cUsesGroupStyle));
     Result.MaxLineLength := StrToIntDef(SlashSetting(AContext, TSlashSettings.cMaxLineLength), 0);
   end;

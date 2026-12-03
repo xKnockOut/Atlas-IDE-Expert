@@ -30,6 +30,9 @@
 // - NamesUsed (#1921) sagt je Name, ob die Datei ihn außerhalb der uses-Listen
 //   nennt, mit derselben großzügigen Namensprüfung; der Hover über einem
 //   Unit-Namen zeigt damit die benutzten Typen der Unit zuerst.
+// - DeclaredNames (#3445) liefert TUsesRewrite.DeclaredOf aus dem Index: Beim
+//   Sortieren bleibt so die Unit hinten, aus der Delphi einen gleichnamigen
+//   Bezeichner nimmt.
 
 interface
 
@@ -116,6 +119,10 @@ type
     /// wäre.</summary>
     class function RemoveEntries(const AText: string; const ARanges: TArray<TTextRange>;
       out AEdit: TTextEdit): Boolean; static;
+    /// <summary>TUsesRewrite.DeclaredOf aus AInfo (#3445): Namen auf Unit-Ebene; eine Unit ohne Namespace
+    /// (SysUtils) auch über ANamespaces. nil ohne AInfo.</summary>
+    class function DeclaredNames(const AInfo: TUsesUnitInfoFunc; const ANamespaces: TArray<string>):
+      TUsesDeclaredFunc; static;
     /// <summary>Entfernbare Units in Reihenfolge der uses-Listen.</summary>
     class function UnusedUnits(const ATokens: TArray<TPascalToken>; const AInfo: TUsesUnitInfoFunc;
       const AKeep: TArray<string>): TArray<string>; overload; static;
@@ -245,6 +252,36 @@ begin
       ((mToken.Kind = TPascalTokenKind.Identifier) and SameText(mToken.Text, 'package'));
     Exit;
   end;
+end;
+
+class function TUsesActions.DeclaredNames(const AInfo: TUsesUnitInfoFunc;
+  const ANamespaces: TArray<string>): TUsesDeclaredFunc;
+begin
+  Result := nil;
+  if not Assigned(AInfo) then
+  begin
+    Exit;
+  end;
+  Result :=
+    function(const AUnitName: string): TArray<string>
+    var
+      mInfo: TUsesUnitInfo;
+      mNamespace: string;
+    begin
+      mInfo := AInfo(AUnitName);
+      if Pos('.', AUnitName) = 0 then
+      begin
+        for mNamespace in ANamespaces do
+        begin
+          if mInfo.Known then
+          begin
+            Break;
+          end;
+          mInfo := AInfo(mNamespace + '.' + AUnitName);
+        end;
+      end;
+      Result := mInfo.TopNames;
+    end;
 end;
 
 class function TUsesActions.Entries(const ATokens: TArray<TPascalToken>; const AInactive: TArray<TTextRange>;

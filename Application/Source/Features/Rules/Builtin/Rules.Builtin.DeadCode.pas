@@ -325,6 +325,7 @@ function MoveToImplementationFixes(const AContext: TRuleContext; const AUnitName
 var
   mEdits, mSortEdits: TArray<TTextEdit>;
   mLineBreak, mNewText: string;
+  mOptions: TUsesRewrite;
 begin
   Result := nil;
   mLineBreak := TTextLines.LineBreakOf(AContext.Text);
@@ -337,8 +338,17 @@ begin
   begin
     // Wie „uses aufräumen“ mit sortUses: erst verschieben, dann sortieren, als eine kleinste Ersetzung.
     mNewText := TTextChanges.Apply(AContext.Text, mEdits);
-    if TPascalUsesEdits.Organize(TPascalLexer.Tokenize(mNewText), mNewText, True, mLineBreak, mSortEdits,
-      AContext.SortUsesByNamespace) then
+    mOptions := Default(TUsesRewrite);
+    mOptions.Dedupe := True;
+    mOptions.Sort := True;
+    mOptions.ByNamespace := AContext.SortUsesByNamespace;
+    if AContext.Index <> nil then
+    begin
+      // Gleichnamige Deklarationen: Sortieren ändert nicht, aus welcher Unit ein Bezeichner kommt (#3445).
+      mOptions.DeclaredOf := TUsesActions.DeclaredNames(TUsesUsage.UnitInfo(AContext.Index, AContext.EnsureUnit, nil),
+        AContext.Namespaces);
+    end;
+    if TPascalUsesEdits.Rewrite(TPascalLexer.Tokenize(mNewText), mNewText, mOptions, mLineBreak, mSortEdits) then
     begin
       mNewText := TTextChanges.Apply(mNewText, mSortEdits);
     end;
