@@ -14,6 +14,8 @@ type
     [Test]
     procedure ParsesPrefixesAndLines;
     [Test]
+    procedure ParsesSignaturePattern;
+    [Test]
     procedure CollectsListedFilesWithoutDuplicates;
     [Test]
     [Category('Benchmark')]
@@ -112,6 +114,29 @@ begin
   mQuery := TAtlasQuickOpenQuery.Parse('Datei:-3');
   Assert.AreEqual('Datei:-3', mQuery.Text);
   Assert.AreEqual(0, mQuery.Line);
+end;
+
+procedure TAtlasQuickOpenTests.ParsesSignaturePattern;
+var
+  mQuery: TAtlasQuickOpenQuery;
+begin
+  // Der Doppelpunkt vor dem Ergebnistyp ist keine Zeile; das ganze Muster geht an den Server.
+  mQuery := TAtlasQuickOpenQuery.Parse('  fn(string, *, ...): Boolean');
+  Assert.AreEqual(Ord(TAtlasQuickOpenMode.ProjectSymbols), Ord(mQuery.Mode));
+  Assert.IsTrue(mQuery.Signature);
+  Assert.AreEqual('fn(string, *, ...): Boolean', mQuery.Text);
+  Assert.AreEqual(0, mQuery.Line);
+  mQuery := TAtlasQuickOpenQuery.Parse('FN (Integer)');
+  Assert.IsTrue(mQuery.Signature);
+  // Ohne Klammer ist es ein Dateiname wie jeder andere.
+  mQuery := TAtlasQuickOpenQuery.Parse('fnHaupt');
+  Assert.AreEqual(Ord(TAtlasQuickOpenMode.Files), Ord(mQuery.Mode));
+  Assert.IsFalse(mQuery.Signature);
+  // Mit quickOpen.signatureSearch aus ist fn( gewöhnlicher Suchtext.
+  mQuery := TAtlasQuickOpenQuery.Parse('fn(string)', False);
+  Assert.AreEqual(Ord(TAtlasQuickOpenMode.Files), Ord(mQuery.Mode));
+  Assert.IsFalse(mQuery.Signature);
+  Assert.AreEqual('fn(string)', mQuery.Text);
 end;
 
 procedure TAtlasQuickOpenTests.CollectsListedFilesWithoutDuplicates;
