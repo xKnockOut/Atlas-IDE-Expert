@@ -10,7 +10,7 @@ Zurück zum [README](../../../README_DE.md)
 | Wechsel zwischen Deklaration und Implementierung | Strg+Umschalt+↑/↓ |
 | **Definition einblenden** unter der Zeile, ohne die Datei zu wechseln | Alt+F12 |
 | **Datei und Symbol schnell öffnen** über Projekt, Projektgruppe und Suchpfad | Strg+P |
-| **Units suchen** im eigenen Fenster mit Vorschau, Gruppen, Filtern und „In uses aufnehmen“ | Strg+F12 |
+| **Units suchen** im eigenen Fenster mit Vorschau, Gruppen, Filtern und „In uses aufnehmen“; bei leerem Suchfeld oben die Gruppe „Zuletzt“ mit den zuletzt benutzten Units (derselbe Verlauf wie „Schnell öffnen“, Entf entfernt einen Eintrag, `unitSearch.recent`, #2288), beim Tippen gehen sie bei gleicher Güte vor | Strg+F12 |
 
 - **Gehe zu** auch Implementierung und Typdefinition
 - **Sprung zum Gegenstück** (begin ⇄ end, try → finally → end, `{$IFDEF}` → `{$ENDIF}`)
@@ -87,6 +87,9 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
 
 - **Ersetzen** (Strg+H, „Alle ersetzen“ als ein Rückgängig-Schritt)
 - **regulären Ausdrücken** mit Vorschau „vorher → nachher“
+  - Bausteine für Delphi im Menü am Schalter „.*“ (Pfeil, Rechtsklick oder Alt+↓): String-Literal, Bezeichner, Typumwandlung, bedingte Direktive, Methodenkopf, Kommentare und mehr, `$1`/`$0` für das Ersetzen-Feld, eigene über `search.regexSnippets` (#2293)
+- **Schreibweise erhalten** beim Ersetzen (Schalter „AB“, `search.preserveCase`, #2285): aus `PAINTER` wird `RENDERER`, aus `Painter` wird `Renderer`, mit `-` oder `_` je Teil
+- **Alle Treffer markieren** (Knopf „Alle markieren“, Alt+Enter in der Suchleiste, `keys.searchSelectAll`, Palette „Atlas-Suche: alle Treffer markieren“, `search.selectAll`, #2284): jeder Treffer im Bereich Unit, Methode oder Auswahl wird eine Mehrfachmarke mit Markierung, die Leiste schließt und Tippen ändert alle Stellen in einem Rückgängig-Schritt; Esc beendet. Höchstens 500 Treffer; über Dateien bleibt „Alle ersetzen“. Braucht mehrere Einfügemarken (`editor.multiCursor`, experimentell). Im Editor bleibt Alt+Enter bei den Code-Aktionen.
 - Such- und Ersetzen-**Verlauf** (Pfeil hoch/runter, über Neustarts)
 - Bereiche Methode, Unit, Auswahl, **offene Dateien, Projekt und Projektgruppe**
   - Suche im Hintergrund, ungespeicherte Puffer zuerst

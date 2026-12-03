@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Editor.MultiCursor.Providers.Rules;
 
-// Stellt die Rechnungen von Atlas.IDE.Editor.MultiCursor.Keys und .Wrap und die Sitzung
+// Stellt die Rechnungen von Atlas.IDE.Editor.MultiCursor.Keys, .Wrap, .Box und .Sequence und die Sitzung
 // (Atlas.IDE.Editor.MultiCursor.Session) als IAtlasMultiCursorRules bzw. IAtlasMultiCursorSession für den Editorteil
 // bereit (#589, #672); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.MultiCursor.Hosting.Editor und
 // .Hosting.Wrap.
@@ -27,6 +27,12 @@ type
     function WrapAccepts(AChar: Char; const AChars: string): Boolean;
     function Wrap(const ALines: TArray<string>; const ARanges: TArray<TLspRange>; AOpen: Char; const AChars: string;
       out AResult: TAtlasWrapResult): Boolean;
+    function Box(const ALines: TArray<string>; const ABox: TAtlasCaretBox; ATabWidth: Integer;
+      AShortLines: TAtlasBoxShortLines): TAtlasCarets;
+    function BoxMoved(const ABox: TAtlasCaretBox; AMove: TAtlasCaretMove; ALineCount: Integer): TAtlasCaretBox;
+    function Sequence(const AInput: TAtlasCaretSequenceInput; out AValues: TArray<string>;
+      out APasteText: string): Boolean;
+    function SequenceStart(const ASelected: string; out AStart: Int64): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasMultiCursorRules; static;
   end;
@@ -37,6 +43,8 @@ uses
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Editor.MultiCursor.Keys,
   Atlas.IDE.Editor.MultiCursor.Wrap,
+  Atlas.IDE.Editor.MultiCursor.Box,
+  Atlas.IDE.Editor.MultiCursor.Sequence,
   Atlas.IDE.Editor.MultiCursor.Session;
 
 type
@@ -65,6 +73,7 @@ type
     function LineEnds(const ASurface: IAtlasEditSurface): Boolean;
     function Vertical(const ASurface: IAtlasEditSurface; AUp: Boolean): Boolean;
     function Toggle(const ASurface: IAtlasEditSurface; const AFileName: string; ALine, ACharacter: Integer): Boolean;
+    function Place(const ASurface: IAtlasEditSurface; const ACarets: TAtlasCarets): Boolean;
     function Surface: IAtlasEditSurface;
     function Carets: TAtlasCarets;
     function Writing: Boolean;
@@ -175,6 +184,11 @@ begin
   Result := FSession.Toggle(ASurface, AFileName, ALine, ACharacter);
 end;
 
+function TSessionHandle.Place(const ASurface: IAtlasEditSurface; const ACarets: TAtlasCarets): Boolean;
+begin
+  Result := FSession.Place(ASurface, ACarets);
+end;
+
 function TSessionHandle.Surface: IAtlasEditSurface;
 begin
   Result := FSession.Surface;
@@ -242,6 +256,31 @@ function TAtlasMultiCursorRules.Wrap(const ALines: TArray<string>; const ARanges
   const AChars: string; out AResult: TAtlasWrapResult): Boolean;
 begin
   Result := TAtlasWrapSelection.Wrap(ALines, ARanges, AOpen, AChars, AResult);
+end;
+
+function TAtlasMultiCursorRules.Box(const ALines: TArray<string>; const ABox: TAtlasCaretBox; ATabWidth: Integer;
+  AShortLines: TAtlasBoxShortLines): TAtlasCarets;
+begin
+  Result := TAtlasCaretBoxes.Carets(ALines, ABox, ATabWidth, AShortLines);
+end;
+
+function TAtlasMultiCursorRules.BoxMoved(const ABox: TAtlasCaretBox; AMove: TAtlasCaretMove;
+  ALineCount: Integer): TAtlasCaretBox;
+begin
+  Result := TAtlasCaretBoxes.Moved(ABox, AMove, ALineCount);
+end;
+
+function TAtlasMultiCursorRules.Sequence(const AInput: TAtlasCaretSequenceInput; out AValues: TArray<string>;
+  out APasteText: string): Boolean;
+begin
+  Result := TAtlasCaretSequence.Texts(AInput.Count, AInput.Start, AInput.Step, AInput.Format, AInput.Reverse,
+    AValues);
+  APasteText := TAtlasCaretSequence.PasteText(AValues);
+end;
+
+function TAtlasMultiCursorRules.SequenceStart(const ASelected: string; out AStart: Int64): Boolean;
+begin
+  Result := TAtlasCaretSequence.StartOf(ASelected, AStart);
 end;
 
 end.

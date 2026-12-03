@@ -90,6 +90,9 @@ type
     /// <summary>Marke an ALine/ACharacter setzen bzw. entfernen; False, wenn AFileName nicht die Datei von
     /// ASurface ist.</summary>
     function Toggle(const ASurface: IAtlasEditSurface; const AFileName: string; ALine, ACharacter: Integer): Boolean;
+    /// <summary>Marken ACarets setzen ([0] = Hauptmarke, in den Text geklemmt, überlappende zusammengelegt; #2284);
+    /// False ohne Marken, ohne Puffer oder bei schreibgeschütztem Puffer.</summary>
+    function Place(const ASurface: IAtlasEditSurface; const ACarets: TAtlasCarets): Boolean;
     property Surface: IAtlasEditSurface read FSurface;
     property Carets: TAtlasCarets read FCarets;
     /// <summary>Schreibt die Sitzung gerade selbst in den Puffer?</summary>
@@ -99,6 +102,7 @@ type
 implementation
 
 uses
+  System.Math,
   Atlas.IDE.Editor.MultiCursor.Carets,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.MultiCursor.Wrap,
@@ -470,6 +474,41 @@ begin
     SetCarets(mText, TAtlasMultiCursor.Toggle(FCarets, ALine, ACharacter));
     ASurface.Paint;
   end;
+end;
+
+/// <summary>APos in ALines klemmen: Zeile in den Text, Zeichen höchstens bis zum Zeilenende.</summary>
+procedure ClampPos(const ALines: TArray<string>; var ALine, ACharacter: Integer);
+begin
+  ALine := Max(0, Min(ALine, High(ALines)));
+  if Length(ALines) = 0 then
+  begin
+    ACharacter := 0;
+    Exit;
+  end;
+  ACharacter := Max(0, Min(ACharacter, Length(ALines[ALine])));
+end;
+
+function TAtlasMultiCursorSession.Place(const ASurface: IAtlasEditSurface; const ACarets: TAtlasCarets): Boolean;
+var
+  mText: string;
+  mCarets: TAtlasCarets;
+  mIndex: Integer;
+begin
+  Result := (Length(ACarets) > 0) and Prepare(ASurface, mText);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mCarets := Copy(ACarets);
+  for mIndex := 0 to High(mCarets) do
+  begin
+    ClampPos(FLines, mCarets[mIndex].Line, mCarets[mIndex].Character);
+    ClampPos(FLines, mCarets[mIndex].AnchorLine, mCarets[mIndex].AnchorCharacter);
+    mCarets[mIndex].Column := -1;
+  end;
+  SetCarets(mText, TAtlasMultiCursor.Merge(mCarets));
+  ASurface.Reveal(FCarets[0].Line);
+  ASurface.Paint;
 end;
 
 end.

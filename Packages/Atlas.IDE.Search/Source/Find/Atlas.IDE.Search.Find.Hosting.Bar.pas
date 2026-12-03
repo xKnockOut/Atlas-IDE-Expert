@@ -9,9 +9,10 @@
 //   search.multiFile „Offene Dateien“, „Projekt“, „Projektgruppe“; bei Methode
 //   die Stufe (innerste … äußerste umgebende Routine); bei Bereichen über Dateien
 //   und mit search.fileMasks das Feld „Dateien: *.dfm; !Tests\*“ (#2287); Zähler „n von m“;
-//   voriger/nächster Treffer; „In Meldungen“; „Abbrechen“ während der Suche
-//   über Dateien; rechts Schließen.
-// - Ersetzen-Zeile: Feld „Ersetzen durch“ mit Verlauf, „Ersetzen“ (aktuellen
+//   voriger/nächster Treffer; „Alle markieren“ (#2284, mit search.selectAll); „In Meldungen“;
+//   „Abbrechen“ während der Suche über Dateien; rechts Schließen.
+// - Ersetzen-Zeile: Feld „Ersetzen durch“ mit Verlauf, Schalter „AB“ (Schreibweise
+//   erhalten, #2285, nur mit search.preserveCase), „Ersetzen“ (aktuellen
 //   Treffer ersetzen, zum nächsten springen), „Alle ersetzen“ und „Auswahl …“
 //   (Treffer einzeln wählen, Fenster „Atlas-Suche: Ersetzen“).
 // - Hinweiszeile, nur wenn es etwas zu sagen gibt: Fehlertext eines
@@ -21,7 +22,8 @@
 //   Meldungen wie „12 Ersetzungen in 3 Dateien“.
 // Tasten in allen Feldern: Enter nächster Treffer und Liste in den Meldungen
 // (OnNext, dann OnList), Umschalt+Enter voriger Treffer, F3 bzw. Umschalt+F3
-// wie im Editor, Esc schließt (OnClose). Im Ersetzen-Feld ersetzt Enter den
+// wie im Editor, Esc schließt (OnClose), keys.searchSelectAll (Alt+Enter) markiert alle Treffer
+// (OnSelectAll), keys.searchKeepResults hält die Liste fest (OnKeep). Im Ersetzen-Feld ersetzt Enter den
 // aktuellen Treffer, Strg+Enter alle. Pfeil hoch/runter im Such-, Ersetzen- und
 // Maskenfeld blättert im Verlauf (TAtlasSearchHistory), Alt+↓ öffnet die
 // Liste. Bearbeitungstasten wie Strg+V behalten Such- und Ersetzen-Feld
@@ -135,7 +137,8 @@ uses
   Vcl.Menus,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Search.Find.Hosting.Services;
+  Atlas.IDE.Search.Find.Hosting.Services,
+  Atlas.IDE.Search.Find.Hosting.BarSnippets;
 
 /// <summary>Rahmen eines Felds rot (Fehler) oder wie der Hintergrund der Leiste.</summary>
 procedure MarkFrame(AFrame: TPanel; ABad: Boolean);
@@ -195,6 +198,12 @@ begin
       Result := ScaleValue(AValue);
     end);
   FFields.Parts := FParts;
+  // Regex-Bausteine (#2293) an „.*“ und am Ersetzen-Feld; gehören der Leiste.
+  TAtlasSearchBarSnippets.Create(Self, FFields,
+    procedure(AText: string)
+    begin
+      SetNotice(AText);
+    end);
   UpdateLayout;
 end;
 
@@ -217,13 +226,13 @@ var
   mButton: TButton;
 begin
   Canvas.Font := Font;
-  mBoxes := [FParts.CaseBox, FParts.WholeBox, FParts.IdentifierBox, FParts.RegexBox];
+  mBoxes := [FParts.CaseBox, FParts.WholeBox, FParts.IdentifierBox, FParts.RegexBox, FParts.PreserveCaseBox];
   for mBox in mBoxes do
   begin
     mBox.Width := Canvas.TextWidth(mBox.Caption) + ScaleValue(cCheckBoxExtra);
   end;
-  mButtons := [FParts.ListButton, FParts.KeepButton, FParts.CancelButton, FParts.ReplaceOneButton,
-    FParts.ReplaceAllButton, FParts.ChooseButton];
+  mButtons := [FParts.SelectAllButton, FParts.ListButton, FParts.KeepButton, FParts.CancelButton,
+    FParts.ReplaceOneButton, FParts.ReplaceAllButton, FParts.ChooseButton];
   for mButton in mButtons do
   begin
     mButton.Width := Canvas.TextWidth(mButton.Caption) + ScaleValue(cButtonExtra);
@@ -241,6 +250,7 @@ end;
 procedure TAtlasSearchBar.ControlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 var
   mKey: Word;
+  mEvent: TProc;
 begin
   // Offene Auswahlliste: Enter, Esc und die Pfeile gehören ihr.
   if (Sender is TComboBox) and TComboBox(Sender).DroppedDown then
@@ -248,12 +258,12 @@ begin
     Exit;
   end;
   mKey := Key;
-  // Festhalten (#2292): vor Enter, die Vorgabe ist Strg+Umschalt+Enter.
-  if (FParts.KeepButton.Tag <> 0) and FParts.KeepButton.Visible and (ShortCut(mKey, Shift) = FParts.KeepButton.Tag) then
+  // Einstellbare Tasten vor Enter: Festhalten Strg+Umschalt+Enter, Alle markieren Alt+Enter.
+  if FEvents.KeyEvent(FParts, ShortCut(mKey, Shift), mEvent) then
   begin
     Key := 0;
     Remember;
-    TAtlasCalls.Call(FEvents.OnKeep);
+    TAtlasCalls.Call(mEvent);
     Exit;
   end;
   // Pfeil hoch/runter im Such- bzw. Ersetzen-Feld: Verlauf (Alt+↓ öffnet die Liste wie gewohnt).

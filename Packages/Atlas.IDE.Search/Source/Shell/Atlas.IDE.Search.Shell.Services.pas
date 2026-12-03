@@ -14,7 +14,7 @@ uses
 
 /// <summary>Logik und Puffertext für die Atlas-Suche.</summary>
 function SearchFindServices: TAtlasFindServices;
-/// <summary>Logik, Sitzung, Meldungen, Serverbefehle und Änderungen für „Units suchen“.</summary>
+/// <summary>Logik, Sitzung, Meldungen, Serverbefehle, Änderungen und Verlauf (#2288) für „Units suchen“.</summary>
 function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
   const ARunAsync: TAtlasUnitSearchCommandAsync): TAtlasUnitSearchServices;
 
@@ -32,8 +32,11 @@ uses
   Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Contract.FormPlaces,
   Atlas.IDE.Search.Find.Logic,
+  Atlas.IDE.Search.Find.RegexSnippets,
   Atlas.IDE.Search.Find.FormPlaces,
   Atlas.IDE.Search.Find.KeptLists,
+  Atlas.IDE.Base.Foundation.MultiCarets,
+  Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Search.UnitSearch.Contract,
   Atlas.IDE.Search.UnitSearch.Logic;
 
@@ -53,6 +56,15 @@ function ApplyWorkspaceEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnope
   const AAction: string): TAtlasWorkspaceEditResult;
 begin
   Result := TAtlasIdeWorkspaceEdit.Apply(AEdit, APolicy, AAction);
+end;
+
+/// <summary>Mehrfachmarken eines anderen Moduls (Editor, #2284); nil, solange keins sie anbietet.</summary>
+function MultiCaretsOfModules: IAtlasMultiCarets;
+begin
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasMultiCarets, Result) then
+  begin
+    Result := nil;
+  end;
 end;
 
 /// <summary>Laufendes Modul, das Formular-Treffer zeigt (#2291); nil ohne. Jedes Mal gefragt: Module kommen und
@@ -81,6 +93,7 @@ begin
   mKept := TAtlasSearchKeptLists.Create;
   Result := Default(TAtlasFindServices);
   Result.Logic := mLogic;
+  Result.Snippets := TAtlasRegexSnippets.Create;
   Result.CurrentText := CurrentText;
   mPlaces := TAtlasFormPlacesService.Create;
   Result.FormPlaces := mPlaces;
@@ -90,6 +103,16 @@ begin
       Result := FormLocate;
     end;
   Result.KeptLists := mKept;
+  Result.MultiCarets := MultiCaretsOfModules;
+end;
+
+/// <summary>Verlauf zuletzt geöffneter Dateien aus Base (#2288); nil, wenn Base ihn nicht anbietet.</summary>
+function RecentFilesOfBase: IAtlasRecentFiles;
+begin
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasRecentFiles, Result) then
+  begin
+    Result := nil;
+  end;
 end;
 
 function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
@@ -104,6 +127,7 @@ begin
   Result.RunAsync := ARunAsync;
   Result.ApplyEdit := ApplyWorkspaceEdit;
   Result.Logic := mLogic;
+  Result.Recent := RecentFilesOfBase;
 end;
 
 end.

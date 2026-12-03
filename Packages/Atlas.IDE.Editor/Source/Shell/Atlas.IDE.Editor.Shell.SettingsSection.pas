@@ -2,8 +2,9 @@
 
 // Abschnitt „Editor“ des Moduls Editor im Optionsdialog: Mausrad und Rückgängig (#3412) mit Umschalt+Mausrad
 // waagerecht (editor.shiftWheelHScroll), Markierung wächst beim Mausrad (editor.selectWhileWheel) und Strg+Z nur für
-// Textänderungen (editor.undoSingleStep); Code-Vorlagen mit Atlas-Platzhaltern (#2656); Reiter „Atlas“ unter dem
-// Editor (#2654, editor.unitTab) mit je einem Kästchen für die Abschnitte in editor.unitTab.sections.
+// Textänderungen (editor.undoSingleStep); Rahmen der Mehrfachmarken (#2290) mit Schalter, kurzen Zeilen und Tasten;
+// Code-Vorlagen mit Atlas-Platzhaltern (#2656); Reiter „Atlas“ unter dem Editor (#2654, editor.unitTab) mit je einem
+// Kästchen für die Abschnitte in editor.unitTab.sections.
 
 interface
 
@@ -35,6 +36,8 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.UnitProfile.Layout,
   Atlas.IDE.Editor.Shell.Texts;
 
@@ -55,6 +58,18 @@ begin
   Switch('editor.shiftWheelHScroll', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsShiftWheelHScroll));
   Switch('editor.selectWhileWheel', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsSelectWhileWheel));
   Switch('editor.undoSingleStep', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsUndoSingleStep));
+  Switch('editor.multiCursor.box', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsMultiCursorBox));
+  Choice('editor.multiCursor.boxShortLines', TAtlasEditorStrings.Text(
+    TAtlasEditorTextId.SettingsMultiCursorBoxShortLines),
+    TArray<string>.Create(TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsBoxShortLinesEnd),
+    TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsBoxShortLinesSkip)),
+    TArray<string>.Create(TAtlasPluginSettings.cMultiCursorBoxShortLinesEnd,
+    TAtlasPluginSettings.cMultiCursorBoxShortLinesSkip));
+  Key('keys.multiCursor.boxUp', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxUpCommand));
+  Key('keys.multiCursor.boxDown', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxDownCommand));
+  Key('keys.multiCursor.boxLeft', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxLeftCommand));
+  Key('keys.multiCursor.boxRight', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxRightCommand));
+  Key('keys.multiCursor.sequence', TAtlasStrings.Text(TAtlasTextId.MultiCursorSequenceCommand));
   Switch('editor.templateScripts', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsTemplateScripts));
   Switch('editor.templateScripts.builtins', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsTemplateBuiltins));
   Switch('editor.unitTab', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsUnitTab));

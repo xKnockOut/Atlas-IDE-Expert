@@ -44,6 +44,14 @@ begin
   end;
 end;
 
+/// <summary>Vorschau des neuen Texts nötig: Ersetzen-Zeile offen, ohne Fehler, Suchtext da und Regex oder erhaltene
+/// Schreibweise (#2285); sonst ist der neue Text das Feld selbst.</summary>
+function PreviewWanted(const AQuery: TAtlasSearchQuery): Boolean;
+begin
+  Result := TAtlasIdeSearchSession.Bar.ReplaceShown and not TAtlasIdeSearchSession.Bar.HasError and
+    (AQuery.Text <> '') and (AQuery.Options.Regex or AQuery.Options.KeepsCase);
+end;
+
 { TAtlasIdeSearchCounter }
 
 class procedure TAtlasIdeSearchCounter.Update;
@@ -101,9 +109,9 @@ begin
   end;
   mQuery := TAtlasIdeSearchSession.Last;
   mIndex := -1;
-  // Vorschau nur mit Regex und offener Ersetzen-Zeile; ohne Regex ist der neue Text das Feld selbst.
-  if TAtlasIdeSearchSession.Bar.ReplaceShown and mQuery.Options.Regex and not TAtlasIdeSearchSession.Bar.HasError and
-    (mQuery.Text <> '') and TAtlasIdeSearchEditor.TopView(mView) then
+  // Vorschau nur mit Regex oder erhaltener Schreibweise (#2285) und offener Ersetzen-Zeile; sonst ist der neue Text
+  // das Feld selbst.
+  if PreviewWanted(mQuery) and TAtlasIdeSearchEditor.TopView(mView) then
   begin
     mHits := TAtlasIdeSearchEditor.HitsAtCursor(mView, mQuery, mLines, mAt);
     mIndex := FindLogic.IndexAt(mHits, mAt);

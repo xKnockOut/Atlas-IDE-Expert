@@ -3,7 +3,8 @@
 // Fenster „Units suchen“ (#777, #786) in der IDE: die Anfragen an den Server
 // und die Aktionen des Fensters, ohne das Fenster selbst (das öffnet und
 // verdrahtet Atlas.IDE.Search.UnitSearch.Hosting.Commands).
-// - LoadEntries: Einträge über atlas.server.units, offene Module markiert.
+// - LoadEntries: Einträge über atlas.server.units, offene Module und zuletzt
+//   geöffnete Dateien (#2288, Verlauf von „Schnell öffnen“) markiert.
 //   Im Hintergrund: Die Liste dauert bei großen Projektgruppen Sekunden, und
 //   der Hauptthread wartete so lange (Diagnose: Hänger bis 2,9 s beim Öffnen).
 // - Preview: Vorschau über atlas.server.unitPreview (Formularskizze und
@@ -23,6 +24,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Search.UnitSearch.Contract,
   Atlas.IDE.Search.UnitSearch.Hosting.Data;
 
@@ -45,6 +47,9 @@ type
     RunAsync: TAtlasUnitSearchCommandAsync;
     ApplyEdit: TAtlasUnitSearchApplyEdit;
     Logic: IAtlasUnitSearchLogic;
+    /// <summary>Verlauf zuletzt geöffneter Dateien (#2288); nil oder Ergebnis nil, wenn Base ihn nicht anbietet.
+    /// </summary>
+    Recent: TFunc<IAtlasRecentFiles>;
   end;
 
   TAtlasIdeUnitSearchActions = class
@@ -64,6 +69,9 @@ type
     class function RunNamedAction(const AName: string): Boolean; static;
     /// <summary>Datei, in deren uses „Unit verwenden“ und „In uses aufnehmen“ einfügen können.</summary>
     class function UsesTarget(const AFileName: string): Boolean; static;
+    /// <summary>AFileName aus dem Verlauf zuletzt geöffneter Dateien nehmen (#2288, auch in „Schnell öffnen“).
+    /// </summary>
+    class procedure ForgetRecent(const AFileName: string); static;
     /// <summary>Einträge vom Server im Hintergrund; ADone im Hauptthread mit den Einträgen, offene Module
     /// markiert. Ohne Antwort kommt statt ADone eine Meldung. False = nicht gestartet.</summary>
     class function LoadEntries(const AActiveProject: string; const ADone: TProc<TAtlasUnitEntries>): Boolean; static;
@@ -100,6 +108,8 @@ uses
   Atlas.Plugin.Calls.Optional;
 
 const
+  // Plätze im Verlauf für den Gleichstand beim Tippen (#2288); die Gruppe „Zuletzt“ zeigt höchstens 50.
+  cRecentLookup = 200;
   cUnitsCommand = 'atlas.server.units';
   cPreviewCommand = 'atlas.server.unitPreview';
   cAddUsesCommand = 'atlas.server.addUses';
@@ -113,6 +123,23 @@ const
 function UriToPath(AUri: string): string;
 begin
   Result := TLspSession.UriToPath(AUri);
+end;
+
+/// <summary>Zuletzt geöffnete Dateien, neueste zuerst; leer ohne Verlauf in Base (#2288).</summary>
+function RecentFiles: TArray<TAtlasRecentFile>;
+var
+  mRecent: IAtlasRecentFiles;
+begin
+  Result := nil;
+  mRecent := nil;
+  if Assigned(TAtlasIdeUnitSearchActions.FServices.Recent) then
+  begin
+    mRecent := TAtlasIdeUnitSearchActions.FServices.Recent();
+  end;
+  if mRecent <> nil then
+  begin
+    Result := mRecent.Entries(cRecentLookup);
+  end;
 end;
 
 function OpenModules: TArray<string>;
@@ -265,6 +292,21 @@ begin
   Result := Assigned(Logic) and Logic.UsesTarget(AFileName);
 end;
 
+class procedure TAtlasIdeUnitSearchActions.ForgetRecent(const AFileName: string);
+var
+  mRecent: IAtlasRecentFiles;
+begin
+  mRecent := nil;
+  if Assigned(FServices.Recent) then
+  begin
+    mRecent := FServices.Recent();
+  end;
+  if mRecent <> nil then
+  begin
+    mRecent.Remove(AFileName);
+  end;
+end;
+
 /// <summary>Antwort von atlas.server.units als Einträge; False ohne Antwort.</summary>
 function EntriesFromJson(const AJson, AActiveProject: string; out AEntries: TAtlasUnitEntries): Boolean;
 var
@@ -286,6 +328,7 @@ begin
     mAnswer.Free;
   end;
   TAtlasIdeUnitSearchActions.Logic.MarkOpen(AEntries, OpenModules);
+  TAtlasIdeUnitSearchActions.Logic.MarkRecent(AEntries, RecentFiles);
   Result := True;
 end;
 

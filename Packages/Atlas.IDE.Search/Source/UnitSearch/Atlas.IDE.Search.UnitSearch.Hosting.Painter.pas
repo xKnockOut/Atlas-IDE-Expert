@@ -65,6 +65,8 @@ type
     /// <summary>Abzeichen rechtsbündig vor ARight; ARight wandert nach links.</summary>
     procedure DrawBadge(var ARight: Integer; const ARect: TRect; const AText: string; AMaxWidth, ARadius,
       AGap: Integer);
+    /// <summary>Alter des Eintrags von „Zuletzt“ rechts vor den Abzeichen (#2288).</summary>
+    procedure DrawAge(const AEntry: TAtlasUnitEntry; const ARect: TRect; var ARight: Integer);
     procedure DrawRowBadges(const ARow: TAtlasUnitRow; const ARect: TRect; var ARight: Integer);
     procedure DrawNames(const AEntry: TAtlasUnitEntry; AInUses: Boolean; const ARect: TRect; ALeft, ARight: Integer);
     procedure DrawPath(const AEntry: TAtlasUnitEntry; const ARect: TRect; ALeft: Integer);
@@ -673,6 +675,10 @@ begin
     mLeft := DrawCheck(ARow, ARect, mLeft);
   end;
   mRight := ARect.Right - S(10);
+  if mRow.Recent then
+  begin
+    DrawAge(FData.Entries[mRow.Entry], ARect, mRight);
+  end;
   DrawRowBadges(mRow, ARect, mRight);
   DrawNames(FData.Entries[mRow.Entry], FData.Use.InUses(mRow.Entry), ARect, mLeft, mRight);
   DrawPath(FData.Entries[mRow.Entry], ARect, mLeft);
@@ -691,9 +697,17 @@ begin
   begin
     mText := '▸  ';
   end;
-  mText := mText + GroupCaption(ARow.Group, FData.List.Grouping) + '   ' + IntToStr(ARow.Count);
+  if ARow.Recent then
+  begin
+    mText := mText + TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchRecentGroup);
+  end
+  else
+  begin
+    mText := mText + GroupCaption(ARow.Group, FData.List.Grouping);
+  end;
+  mText := mText + '   ' + IntToStr(ARow.Count);
   Text(mText, Rect(ARect.Left + S(10), ARect.Top, ARect.Right - S(10), ARect.Bottom), cLineEllipsis);
-  if FData.List.Grouping = TAtlasUnitGrouping.Project then
+  if (FData.List.Grouping = TAtlasUnitGrouping.Project) and not ARow.Recent then
   begin
     FCanvas.Brush.Style := bsSolid;
     FCanvas.Brush.Color := C(ProjectColor(FColors, ARow.Group));
@@ -787,6 +801,44 @@ begin
   begin
     Result := AColors.WarnSoft;
   end;
+end;
+
+/// <summary>Alter eines Eintrags von „Zuletzt“ (#2288): „vor 3 Min.“, „gestern“ …; '' wenn unbekannt.</summary>
+function AgeText(AData: TAtlasUnitSearchData; const AEntry: TAtlasUnitEntry): string;
+var
+  mValue: Integer;
+begin
+  case AData.Logic.RecentAge(AEntry.Opened, Now, mValue) of
+    TAtlasUnitAge.JustNow:
+      Result := TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchAgeJustNow);
+    TAtlasUnitAge.Minutes:
+      Result := TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchAgeMinutes, [mValue]);
+    TAtlasUnitAge.Hours:
+      Result := TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchAgeHours, [mValue]);
+    TAtlasUnitAge.Yesterday:
+      Result := TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchAgeYesterday);
+    TAtlasUnitAge.Days:
+      Result := TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchAgeDays, [mValue]);
+  else
+    Result := '';
+  end;
+end;
+
+procedure TAtlasUnitSearchPainter.DrawAge(const AEntry: TAtlasUnitEntry; const ARect: TRect; var ARight: Integer);
+var
+  mText: string;
+  mWidth: Integer;
+begin
+  mText := AgeText(FData, AEntry);
+  if mText = '' then
+  begin
+    Exit;
+  end;
+  FCanvas.Font.Assign(FFonts.Small);
+  FCanvas.Font.Color := C(FColors.Muted);
+  mWidth := FCanvas.TextWidth(mText);
+  Text(mText, Rect(ARight - mWidth, ARect.Top, ARight, ARect.Top + ARect.Height div 2), cLine);
+  ARight := ARight - mWidth - S(cBadgeGap);
 end;
 
 procedure TAtlasUnitSearchPainter.DrawRowBadges(const ARow: TAtlasUnitRow; const ARect: TRect; var ARight: Integer);
@@ -1021,7 +1073,13 @@ begin
   end;
   if mIndex >= 0 then
   begin
-    Exit(AData.Entries[mIndex].FileName);
+    Result := AData.Entries[mIndex].FileName;
+    // Eintrag der Gruppe „Zuletzt“ (#2288): Entf nennen.
+    if AData.List.Rows[AData.List.Selected].Recent then
+    begin
+      Result := Result + ' · ' + TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchRecentHint);
+    end;
+    Exit;
   end;
   case AData.Options.Mode of
     TAtlasUnitSearchMode.UseUnit:

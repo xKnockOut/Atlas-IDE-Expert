@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Settings.Values.UnitSearch;
+﻿unit Atlas.Plugin.Settings.Values.Editor.UnitSearch;
 
 // Einstellungen des IDE-Plugins, Bereich „Units suchen“ (unitSearch.*, #777): Felder, Vorgaben, Grenzen, Lesen und
 // Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values) reicht die Felder als Eigenschaften durch.
@@ -7,6 +7,10 @@ interface
 
 uses
   Atlas.Plugin.Settings.Exchange;
+
+const
+  /// <summary>Höchstzahl der Gruppe „Zuletzt“ in „Units suchen“ (#2288, unitSearch.recent).</summary>
+  cMaxUnitSearchRecent = 50;
 
 type
   /// <summary>Plugin-Einstellungen: Units suchen (unitSearch.*).</summary>
@@ -52,6 +56,9 @@ type
     UnitSearchGroupBy: string;
     /// <summary>Vorgewählte Herkunft (#777, unitSearch.defaultScope): project, group, searchPath, library.</summary>
     UnitSearchDefaultScope: string;
+    /// <summary>Höchstzahl der Einträge in der Gruppe „Zuletzt“ (#2288, unitSearch.recent), 0 bis 50; 0 = aus;
+    /// Vorgabe 10.</summary>
+    UnitSearchRecent: Integer;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginUnitSearchSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -61,6 +68,12 @@ type
   end;
 
 implementation
+
+uses
+  System.Math;
+
+const
+  cDefaultUnitSearchRecent = 10;
 
 { TAtlasPluginUnitSearchSettings }
 
@@ -84,6 +97,7 @@ begin
   Result.UnitSearchPathStyle := 'relative';
   Result.UnitSearchGroupBy := 'project';
   Result.UnitSearchDefaultScope := 'group';
+  Result.UnitSearchRecent := cDefaultUnitSearchRecent;
 end;
 
 procedure TAtlasPluginUnitSearchSettings.Normalize;
@@ -91,6 +105,7 @@ begin
   UnitSearchPathStyle := Choice(UnitSearchPathStyle, ['relative', 'compact', 'absolute']);
   UnitSearchGroupBy := Choice(UnitSearchGroupBy, ['project', 'folder', 'none']);
   UnitSearchDefaultScope := Choice(UnitSearchDefaultScope, ['group', 'project', 'searchPath', 'library']);
+  UnitSearchRecent := EnsureRange(UnitSearchRecent, 0, cMaxUnitSearchRecent);
 end;
 
 procedure TAtlasPluginUnitSearchSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -113,6 +128,7 @@ begin
   AIo.Text('UnitSearchPathStyle', UnitSearchPathStyle);
   AIo.Text('UnitSearchGroupBy', UnitSearchGroupBy);
   AIo.Text('UnitSearchDefaultScope', UnitSearchDefaultScope);
+  AIo.Number('UnitSearchRecent', UnitSearchRecent);
 end;
 
 end.

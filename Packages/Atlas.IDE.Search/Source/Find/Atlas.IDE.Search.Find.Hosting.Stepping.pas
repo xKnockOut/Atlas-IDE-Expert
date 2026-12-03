@@ -9,6 +9,9 @@
 //   Text einzeilig markiert als zuletzt gesucht, sucht F3 im Editor nach der Markierung. Aus der Leiste (Enter,
 //   F3, Pfeile, Ersetzen) gilt immer der Text der Leiste: Die Markierung stammt dort meist vom Springen beim
 //   Tippen, etwa „acMem“ beim Tippen von „acmemmo“, und Enter suchte sonst nach ihr statt nach dem Feld.
+// - SelectAll (#2284, „Alle markieren“, keys.searchSelectAll, Palette) setzt an jeden Treffer im Bereich eine
+//   Mehrfachmarke mit Markierung, über IAtlasMultiCarets eines anderen Moduls (Editor). Nur Unit, Methode, Auswahl;
+//   über Dateien, ohne Mehrfachmarken oder über der Grenze ein Hinweis statt Marken.
 // - List (Enter bzw. „In Meldungen“) listet alle Treffer im Reiter „Atlas-Suche“; dieselbe Suche wird nicht
 //   erneut aufgebaut.
 // Nur im Hauptthread.
@@ -34,6 +37,9 @@ type
     /// gemerkten Bereichs, Auswahl wie gemerkt.</summary>
     class procedure ListText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery;
       ATabWidth: Integer); static;
+    /// <summary>Alle Treffer der letzten Suche als Mehrfachmarken (#2284); aus der offenen Leiste mit ihrem Text.
+    /// True, wenn Marken stehen (die Leiste kann schließen); sonst steht ein Hinweis da.</summary>
+    class function SelectAll: Boolean; static;
   end;
 
 implementation
@@ -50,6 +56,7 @@ uses
   Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Find.Hosting.Counter,
   Atlas.IDE.Search.Find.Hosting.AcrossFiles,
+  Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Search.Find.Hosting.Services;
 
 /// <summary>Anderes Dokument im selben Fenster: neuer Ursprung am Cursor, Auswahl gilt nicht mehr.</summary>
@@ -292,6 +299,89 @@ begin
     TAtlasEditorBuffer.TabWidth(AView.Buffer));
 end;
 
+/// <summary>„Alle markieren“ (#2284) nur bei Bereichen in der aktiven Datei; sonst aus, der Hinweis sagt warum.
+/// </summary>
+procedure ShowSelectAll(AScope: TAtlasSearchScope);
+var
+  mInFile: Boolean;
+begin
+  mInFile := not FindLogic.SpansFiles(AScope);
+  TAtlasIdeSearchSession.Bar.Parts.SelectAllButton.Enabled := mInFile;
+  if mInFile then
+  begin
+    TAtlasIdeSearchSession.Bar.Parts.SelectAllButton.Hint :=
+      TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllHint);
+  end
+  else
+  begin
+    TAtlasIdeSearchSession.Bar.Parts.SelectAllButton.Hint :=
+      TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllFiles);
+  end;
+end;
+
+/// <summary>Treffer im Bereich der letzten Suche als Marken setzen; False mit Hinweis.</summary>
+function PlaceAll(const AView: IOTAEditView; const ACarets: IAtlasMultiCarets): Boolean;
+var
+  mText: string;
+  mLines: TArray<string>;
+  mFrom: TAtlasSearchPos;
+  mSelection, mArea: TAtlasSearchArea;
+  mHits: TArray<TAtlasSearchHit>;
+  mSpans: TArray<TAtlasCaretSpan>;
+begin
+  Result := False;
+  mText := TAtlasEditorBuffer.Text(AView.Buffer);
+  mLines := TTextLines.SplitLines(mText);
+  // Hauptmarke: der markierte Treffer (Anfang der Markierung), sonst der nächste ab dem Cursor.
+  mFrom := TAtlasIdeSearchEditor.CursorOf(AView, mLines);
+  if TAtlasIdeSearchEditor.SelectionOf(AView, mLines, mSelection) then
+  begin
+    mFrom := mSelection.Start;
+  end;
+  if not StepArea(mText, mLines, mFrom, mArea) then
+  begin
+    Exit;
+  end;
+  mHits := FindLogic.FindAll(mLines, TAtlasIdeSearchSession.Last.Text, TAtlasIdeSearchSession.Last.Options, mArea);
+  case FindLogic.SelectAllSpans(mHits, mFrom, cAtlasSearchSelectAllLimit, mSpans) of
+    TAtlasSelectAllCheck.NoHits:
+      TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchNothing,
+        [TAtlasIdeSearchSession.Last.Text]));
+    TAtlasSelectAllCheck.TooMany:
+      TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchSelectAllTooMany,
+        [Length(mHits), cAtlasSearchSelectAllLimit]));
+  else
+    Result := ACarets.Place(AView.Buffer.FileName, mSpans);
+    if not Result then
+    begin
+      TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllFailed));
+    end;
+  end;
+end;
+
+/// <summary>Mehrfachmarken für die letzte Suche: nur mit Suche, in der aktiven Datei und mit eingeschalteten Marken;
+/// sonst False mit Hinweis.</summary>
+function MarkableCarets(out ACarets: IAtlasMultiCarets): Boolean;
+begin
+  ACarets := nil;
+  Result := False;
+  if TAtlasIdeSearchSession.Last.IsEmpty then
+  begin
+    Exit;
+  end;
+  if FindLogic.SpansFiles(TAtlasIdeSearchSession.Last.Scope) then
+  begin
+    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllFiles));
+    Exit;
+  end;
+  ACarets := FindMultiCarets;
+  Result := (ACarets <> nil) and ACarets.Available;
+  if not Result then
+  begin
+    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllOff));
+  end;
+end;
+
 { TAtlasIdeSearchSteps }
 
 class procedure TAtlasIdeSearchSteps.Sync(AJump: Boolean);
@@ -326,6 +416,7 @@ begin
   end;
   // Gemerkt wird der Bereich beim Suchen (Auswahl; Methode als Rückfall außerhalb jeder Routine).
   mQuery.Area := mArea;
+  ShowSelectAll(mQuery.Scope);
   TAtlasIdeSearchSession.Last := mQuery;
   TAtlasIdeSearchSession.Highlight := True;
   TAtlasIdeSearchSession.Repaint;
@@ -432,6 +523,39 @@ begin
   end;
   mQuery.Area := mArea;
   ListArea(AFileName, AText, mQuery, ATabWidth);
+end;
+
+class function TAtlasIdeSearchSteps.SelectAll: Boolean;
+var
+  mView: IOTAEditView;
+  mCarets: IAtlasMultiCarets;
+begin
+  Result := False;
+  if not TAtlasIdeSearchEditor.TopView(mView) then
+  begin
+    Exit;
+  end;
+  // Aus der Leiste gilt ihr Text (wie Enter), nicht eine Markierung im Editor.
+  if TAtlasIdeSearchSession.BarOpen then
+  begin
+    TAtlasIdeSearchSession.SaveHistories;
+    Sync(False);
+    if TAtlasIdeSearchSession.Bar.HasError then
+    begin
+      Exit;
+    end;
+  end;
+  if not MarkableCarets(mCarets) then
+  begin
+    Exit;
+  end;
+  // Auswahl gilt nur in der Datei, in der gesucht wurde (wie F3); in anderen Dateien die ganze Unit.
+  if (TAtlasIdeSearchSession.Last.Scope = TAtlasSearchScope.Selection) and
+    not SameText(TAtlasIdeSearchSession.Last.FileName, mView.Buffer.FileName) then
+  begin
+    TAtlasIdeSearchSession.Last.Scope := TAtlasSearchScope.UnitFile;
+  end;
+  Result := PlaceAll(mView, mCarets);
 end;
 
 end.

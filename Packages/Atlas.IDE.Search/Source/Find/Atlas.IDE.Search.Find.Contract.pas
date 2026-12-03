@@ -9,7 +9,8 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.MultiCarets;
 
 type
   {$SCOPEDENUMS ON}
@@ -26,9 +27,15 @@ type
     Identifier: Boolean;
     /// <summary>Suchtext ist ein regulärer Ausdruck (#893, search.regex).</summary>
     Regex: Boolean;
+    /// <summary>Ersatz übernimmt die Schreibweise des Treffers (#2285, Schalter „AB“); wirkt nur ohne
+    /// CaseSensitive. Gehört nicht zum Schlüssel der Suche (FilesKey): Gefunden wird dasselbe.</summary>
+    PreserveCase: Boolean;
     class function Create(ACaseSensitive, AWholeWord, AIdentifier: Boolean): TAtlasSearchOptions; overload; static;
     class function Create(ACaseSensitive, AWholeWord, AIdentifier, ARegex: Boolean): TAtlasSearchOptions; overload;
       static;
+    /// <summary>Übernimmt der Ersatz die Schreibweise des Treffers? PreserveCase und keine Rücksicht auf die
+    /// Schreibweise beim Suchen (Bezeichner ohne Regex ignoriert sie immer).</summary>
+    function KeepsCase: Boolean;
   end;
 
   /// <summary>Position im Text, 0-basiert.</summary>
@@ -278,6 +285,69 @@ type
     property Replace: string read GetReplace write SetReplace;
   end;
 
+  {$SCOPEDENUMS ON}
+  /// <summary>Gruppe eines Regex-Bausteins (#2293): Menü am Suchfeld (Allgemein, Delphi, Eigene) bzw. am
+  /// Ersetzen-Feld (Replace).</summary>
+  TAtlasRegexSnippetGroup = (General, Delphi, Own, Replace);
+  /// <summary>Eingebaute Bausteine; Own = eigener aus search.regexSnippets (Name im Baustein).</summary>
+  TAtlasRegexSnippetId = (Own, WordBoundary, AnyLazy, Group, LineStart, LineEnd, Digits, StringLiteral, Identifier,
+    TypeCast, Directive, MethodHead, HexNumber, LineComment, BraceComment, ParenComment, ReplaceWhole, ReplaceGroup,
+    ReplaceNamed, ReplaceDollar);
+  {$SCOPEDENUMS OFF}
+
+  TAtlasRegexSnippet = record
+    Id: TAtlasRegexSnippetId;
+    Group: TAtlasRegexSnippetGroup;
+    /// <summary>Name eines eigenen Bausteins; eingebaute benennt die Leiste nach Id (beide Sprachen).</summary>
+    Name: string;
+    Pattern: string;
+    /// <summary>Beispiel, das der Ausdruck trifft (Hinweis im Menü); '' ohne.</summary>
+    Example: string;
+    /// <summary>Sucht Kommentare oder Strings: im Modus „Bezeichner“ ohne Sinn, dort ausgegraut.</summary>
+    NeedsComments: Boolean;
+    /// <summary>Umschließt die Markierung im Feld (Gruppe „(…)“) statt sie zu ersetzen.</summary>
+    Wraps: Boolean;
+  end;
+
+  /// <summary>Ungültiger eigener Baustein: Name (oder Nummer) und Fehlertext der Regex-Engine bzw. '' bei fehlenden
+  /// Angaben.</summary>
+  TAtlasRegexSnippetError = record
+    Name: string;
+    Detail: string;
+  end;
+
+  /// <summary>Feldtext nach dem Einfügen eines Bausteins und Schreibmarke (0-basiert).</summary>
+  TAtlasRegexSnippetInsert = record
+    Text: string;
+    Caret: Integer;
+  end;
+
+  /// <summary>Regex-Bausteine für die Menüs an „.*“ und am Ersetzen-Feld (#2293).</summary>
+  IAtlasRegexSnippets = interface
+    ['{51FFEC7A-9D03-41AB-A552-CA3C1CBA9ADA}']
+    /// <summary>Eingebaute Bausteine für das Suchfeld: erst Allgemein, dann Delphi.</summary>
+    function Search: TArray<TAtlasRegexSnippet>;
+    /// <summary>Bausteine für das Ersetzen-Feld ($0, $1, ${name}, $$).</summary>
+    function Replace: TArray<TAtlasRegexSnippet>;
+    /// <summary>Eigene Bausteine aus AJson (search.regexSnippets: Liste aus name und pattern); ungültige fallen
+    /// heraus und stehen in AErrors.</summary>
+    function Own(const AJson: string; out AErrors: TArray<TAtlasRegexSnippetError>): TArray<TAtlasRegexSnippet>;
+    /// <summary>ASnippet in AText an der Markierung (ASelStart, ASelLength; 0-basiert) einfügen.</summary>
+    function Insert(const AText: string; ASelStart, ASelLength: Integer; const ASnippet: TAtlasRegexSnippet):
+      TAtlasRegexSnippetInsert;
+  end;
+
+  {$SCOPEDENUMS ON}
+  /// <summary>Alle Treffer markieren (#2284): Marken stehen bereit, keine Treffer, mehr Treffer als die Grenze.
+  /// </summary>
+  TAtlasSelectAllCheck = (Ready, NoHits, TooMany);
+  {$SCOPEDENUMS OFF}
+
+const
+  /// <summary>Höchstzahl der Marken bei „Alle markieren“ (#2284); darüber ein Hinweis statt Marken.</summary>
+  cAtlasSearchSelectAllLimit = 500;
+
+type
   /// <summary>Logik der Atlas-Suche für die Teile des Fensters.</summary>
   IAtlasFindLogic = interface
     ['{8E638E57-B7D6-4CDC-8456-9F92E53404CD}']
@@ -345,6 +415,9 @@ type
     function BarOrigin(const ACursor: TAtlasSearchPos; AHasSelection: Boolean;
       const ASelection: TAtlasSearchArea): TAtlasSearchPos;
     function WithinFocusGrace(AEnteredAt, ANowMs: UInt64): Boolean;
+    // Alle Treffer markieren (TAtlasSearchSelectAll, #2284)
+    function SelectAllSpans(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; AMax: Integer;
+      out ASpans: TArray<TAtlasCaretSpan>): TAtlasSelectAllCheck;
   end;
 
 implementation
@@ -357,6 +430,7 @@ begin
   Result.WholeWord := AWholeWord;
   Result.Identifier := AIdentifier;
   Result.Regex := False;
+  Result.PreserveCase := False;
 end;
 
 class function TAtlasSearchOptions.Create(ACaseSensitive, AWholeWord, AIdentifier,
@@ -364,6 +438,11 @@ class function TAtlasSearchOptions.Create(ACaseSensitive, AWholeWord, AIdentifie
 begin
   Result := Create(ACaseSensitive, AWholeWord, AIdentifier);
   Result.Regex := ARegex;
+end;
+
+function TAtlasSearchOptions.KeepsCase: Boolean;
+begin
+  Result := PreserveCase and (not CaseSensitive or (Identifier and not Regex));
 end;
 
 { TAtlasSearchPos }
