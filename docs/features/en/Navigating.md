@@ -169,6 +169,16 @@ From `atlas.json` (`tasks`):
   - the IDE's folding chords keep working
   - they follow code changes and take over the IDE bookmarks as soon as the column is drawn
 
+### Note reminders
+
+A note can carry a reminder (`notes.reminders`, on by default). In the note dialog under "Remind me":
+
+- **On a day** (YYYY-MM-DD): due from that day.
+- **When an issue is closed** (key like "#1234" or "ATL-12"): due as soon as the issue tracker knows the issue as done (from its cache).
+- **When a branch is merged**: Git reports once the branch has no commits ahead of the main branch; SVN once the branch has been removed from `^/branches` after reintegration.
+
+Reminders are checked when a file of the project is first opened, then at most hourly, when the list opens and after saving. A due note shows up once in the notification center (source "Notes") with "Go to note", "Remind tomorrow", "Remind in a week" and "Remove reminder"; the note list shows it first under "Due", and the gutter tooltip names the reminder. If the issue tracker or version control module is not running, the condition stays open and the dialog says why. Like the note, the reminder is only stored under `%LOCALAPPDATA%\Atlas\Notes`.
+
 ### Place stack
 
 For diving in and returning on purpose (to the declaration, to a caller, to its caller, then back to the start):

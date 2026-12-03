@@ -23,7 +23,7 @@ type
     function ActiveFile(out AFileName: string; out ALine: Integer): Boolean;
     function ActiveColumn: Integer;
     function AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
-    function AskNote(const AFileName: string; ALine: Integer; var AText: string; AExisting: Boolean): TAtlasNoteChoice;
+    function AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
     function Confirm(const AQuestion: string): Boolean;
     procedure ShowPalette(const APicks: TArray<TAtlasBookmarkPick>; const AOpen: TProc<string>);
     function IdeMarks: TArray<TAtlasIdeBookmarkPos>;
@@ -191,11 +191,10 @@ begin
     [ExtractFileName(AFileName), ALine + 1]), AName);
 end;
 
-function TAtlasMarksIde.AskNote(const AFileName: string; ALine: Integer; var AText: string;
-  AExisting: Boolean): TAtlasNoteChoice;
+function TAtlasMarksIde.AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
 begin
   Result := TAtlasNoteDialog.Execute(TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.NotesDialogTitle,
-    [ExtractFileName(AFileName), ALine + 1]), AText, AExisting);
+    [ExtractFileName(AFileName), ALine + 1]), AAsk);
 end;
 
 function TAtlasMarksIde.Confirm(const AQuestion: string): Boolean;

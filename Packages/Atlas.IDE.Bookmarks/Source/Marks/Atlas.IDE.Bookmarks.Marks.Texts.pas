@@ -16,7 +16,9 @@ type
     QuickBookmarkNotFound, QuickBookmarkOtherFile, QuickBookmarkNoneInFile, QuickBookmarkImported,
     QuickBookmarkDisabled, BookmarkGroupsAsk, BookmarkGroupsCreated, BookmarkGroupsNoOpen, BookmarkGroupsNone,
     BookmarkGroupsRemoved, BookmarkGroupsDeleteConfirm, PlaceStackEmpty, PlaceStackMissing, PlaceStackStatus,
-    PlaceStackHint, PlaceStackNoEditor);
+    PlaceStackHint, PlaceStackNoEditor, RemindOnDate, RemindIssue, RemindMerged, RemindDue, RemindWaiting,
+    RemindNoTracker, RemindNoVcs, RemindIssueUnknown, RemindBranchNotFound, RemindSvnWaiting, RemindFailed,
+    RemindNotifyTitle, RemindGoTo, RemindTomorrow, RemindNextWeek, RemindRemove, NotesDueGroup, RemindInvalid);
 
   TAtlasMarksTexts = class
   public
@@ -71,7 +73,25 @@ const
      '%s gibt es nicht mehr; die Stelle ist vom Stapel genommen.',
      '⤒ %d gemerkt',
      'Gemerkte Stellen: Klick zeigt die Liste, %s springt zur obersten.',
-     'Zum Merken zuerst eine Datei im Editor öffnen.'),
+     'Zum Merken zuerst eine Datei im Editor öffnen.',
+     'am %s',
+     'wenn Issue %s geschlossen ist',
+     'wenn Branch %s gemergt ist',
+     'Fällig: %s',
+     'Wartet: %s',
+     'Das Modul Issue-Tracker läuft nicht; die Bedingung bleibt offen.',
+     'Das Modul Versionsverwaltung läuft nicht; die Bedingung bleibt offen.',
+     'Zustand des Issues noch unbekannt (Tracker fragt nach).',
+     'Branch %s nicht gefunden.',
+     'SVN: fällig, sobald der Branch nach dem Reintegrieren entfernt ist.',
+     'Versionsverwaltung nicht erreichbar.',
+     'Notiz fällig: „%s“',
+     'Zur Stelle',
+     'Morgen erinnern',
+     'In einer Woche erinnern',
+     'Erinnerung entfernen',
+     'Fällig (%d)',
+     'Erinnerung nicht gespeichert: Bitte ein Datum als JJJJ-MM-TT bzw. eine Issue-Kennung oder einen Branch angeben.'),
     ('Notes in %s: %d, %d of them orphaned',
      'Orphaned (%d)',
      '%s, line %d: %s',
@@ -110,7 +130,25 @@ const
      '%s no longer exists; the place was removed from the stack.',
      '⤒ %d saved',
      'Saved places: click shows the list, %s jumps to the top one.',
-     'Open a file in the editor first to save a place.'));
+     'Open a file in the editor first to save a place.',
+     'on %s',
+     'when issue %s is closed',
+     'when branch %s is merged',
+     'Due: %s',
+     'Waiting: %s',
+     'The issue tracker module is not running; the condition stays open.',
+     'The version control module is not running; the condition stays open.',
+     'State of the issue not known yet (the tracker is asking).',
+     'Branch %s not found.',
+     'SVN: due once the branch has been removed after reintegration.',
+     'Version control not reachable.',
+     'Note due: “%s”',
+     'Go to note',
+     'Remind tomorrow',
+     'Remind in a week',
+     'Remove reminder',
+     'Due (%d)',
+     'Reminder not saved: please enter a date as YYYY-MM-DD, an issue key or a branch.'));
 
 { TAtlasMarksTexts }
 

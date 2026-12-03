@@ -4,7 +4,8 @@
 // die Knöpfe „Speichern“, „Abbrechen“ und (nur bei einer vorhandenen Notiz)
 // „Löschen“. Enter beginnt eine neue Zeile, Strg+Enter speichert, Esc bricht
 // ab. Wer den ganzen Text löscht und speichert, löscht die Notiz (bzw. legt
-// keine an). Reine VCL; gespeichert wird vom Aufrufer.
+// keine an). Darunter optional die Erinnerung (#2553): Art (keine, Tag, Issue geschlossen, Branch gemergt), Wert
+// und der Stand („Fällig: …“, „Wartet: … Tracker läuft nicht“). Reine VCL; gespeichert wird vom Aufrufer.
 
 interface
 
@@ -28,11 +29,18 @@ type
     FDelete: TButton;
     FCanDelete: Boolean;
     FChoice: TAtlasNoteChoice;
+    FRemindRow: TPanel;
+    FRemindKind: TComboBox;
+    FRemindValue: TEdit;
+    FRemindState: TLabel;
+    FRemind: TAtlasNoteRemind;
     procedure SaveClick(Sender: TObject);
     procedure CancelClick(Sender: TObject);
     procedure DeleteClick(Sender: TObject);
     procedure MemoKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure MemoKeyPress(Sender: TObject; var Key: Char);
+    procedure RemindKindChange(Sender: TObject);
+    procedure BuildRemind;
   public
     /// <summary>ACanDelete: Es gibt die Notiz schon („Löschen“ sichtbar).</summary>
     constructor CreateDialog(AOwner: TComponent; const ATitle, AText: string; ACanDelete: Boolean);
@@ -40,8 +48,12 @@ type
     procedure Accept;
     /// <summary>Text ohne Leerraum am Rand, Zeilen mit #10 getrennt.</summary>
     function NoteText: string;
-    /// <summary>Zeigt den Dialog modal; AText enthält danach den neuen Text (NoteText).</summary>
-    class function Execute(const ATitle: string; var AText: string; ACanDelete: Boolean): TAtlasNoteChoice; static;
+    /// <summary>Zeile „Erinnern“ zeigen und mit ARemind füllen; AState: Stand darunter ('' = keiner).</summary>
+    procedure ShowRemind(const ARemind: TAtlasNoteRemind; const AState: string);
+    /// <summary>Erinnerung, wie eingegeben (Wert ohne Leerraum am Rand); ohne Zeile die übergebene.</summary>
+    function NoteRemind: TAtlasNoteRemind;
+    /// <summary>Zeigt den Dialog modal; nach „Speichern“ stehen Text und Erinnerung in AAsk.</summary>
+    class function Execute(const ATitle: string; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice; static;
     /// <summary>Text ohne Leerraum am Rand, CRLF und CR zu #10.</summary>
     class function CleanText(const AText: string): string; static;
     property Memo: TMemo read FMemo;
@@ -49,6 +61,10 @@ type
     property SaveButton: TButton read FSave;
     property CancelButton: TButton read FCancel;
     property DeleteButton: TButton read FDelete;
+    property RemindRow: TPanel read FRemindRow;
+    property RemindKind: TComboBox read FRemindKind;
+    property RemindValue: TEdit read FRemindValue;
+    property RemindState: TLabel read FRemindState;
     property Choice: TAtlasNoteChoice read FChoice;
   end;
 
@@ -66,6 +82,9 @@ const
   cBottomHeight = 44;
   cDialogWidth = 520;
   cDialogHeight = 300;
+  // Zeile „Erinnern“ (#2553), logische Pixel.
+  cRemindHeight = 32;
+  cRemindKindWidth = 200;
 
 { TAtlasNoteDialog }
 
@@ -107,6 +126,7 @@ begin
   FDelete.Left := ScaleValue(cGap);
   FDelete.Anchors := [akLeft, akTop];
   FDelete.Visible := ACanDelete;
+  BuildRemind;
 
   FMemo := TMemo.Create(Self);
   FMemo.Parent := Self;
@@ -121,6 +141,95 @@ begin
   FMemo.Lines.Text := AText.Replace(#13#10, #10).Replace(#10, #13#10);
   FHint.FocusControl := FMemo;
   ActiveControl := FMemo;
+end;
+
+procedure TAtlasNoteDialog.BuildRemind;
+var
+  mLabel: TLabel;
+begin
+  // Über der Knopfleiste: zuerst der Stand, darüber die Zeile (alBottom stapelt nach oben).
+  FRemindState := TAtlasWrapLabel.Create(Self);
+  FRemindState.Top := 0;
+  FRemindState.Align := alBottom;
+  FRemindState.AlignWithMargins := True;
+  TAtlasControlScaling.SetMargins(FRemindState, cGap, 0, cGap, 0);
+  FRemindState.ShowAccelChar := False;
+  FRemindState.Visible := False;
+  FRemindState.Parent := Self;
+
+  FRemindRow := TPanel.Create(Self);
+  FRemindRow.Top := 0;
+  FRemindRow.Height := ScaleValue(cRemindHeight);
+  FRemindRow.Align := alBottom;
+  FRemindRow.BevelOuter := bvNone;
+  FRemindRow.Visible := False;
+  FRemindRow.Parent := Self;
+
+  mLabel := TLabel.Create(Self);
+  mLabel.Parent := FRemindRow;
+  mLabel.Left := ScaleValue(cGap);
+  mLabel.Top := ScaleValue(cGap);
+  mLabel.Caption := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.NotesDialogRemind);
+
+  FRemindKind := TComboBox.Create(Self);
+  FRemindKind.Parent := FRemindRow;
+  FRemindKind.Style := csDropDownList;
+  FRemindKind.Left := mLabel.Left + mLabel.Width + ScaleValue(cGap);
+  FRemindKind.Top := ScaleValue(cGap div 2);
+  FRemindKind.Width := ScaleValue(cRemindKindWidth);
+  FRemindKind.Items.Add(TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.NotesRemindNone));
+  FRemindKind.Items.Add(TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.NotesRemindDate));
+  FRemindKind.Items.Add(TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.NotesRemindIssue));
+  FRemindKind.Items.Add(TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.NotesRemindMerged));
+  FRemindKind.ItemIndex := 0;
+  FRemindKind.OnChange := RemindKindChange;
+  mLabel.FocusControl := FRemindKind;
+
+  FRemindValue := TEdit.Create(Self);
+  FRemindValue.Parent := FRemindRow;
+  FRemindValue.Left := FRemindKind.Left + FRemindKind.Width + ScaleValue(cGap);
+  FRemindValue.Top := FRemindKind.Top;
+  FRemindValue.Width := FRemindRow.ClientWidth - FRemindValue.Left - ScaleValue(cGap);
+  FRemindValue.Anchors := [akLeft, akTop, akRight];
+  FRemindValue.TextHint := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.NotesRemindValueHint);
+  FRemindValue.Enabled := False;
+end;
+
+procedure TAtlasNoteDialog.RemindKindChange(Sender: TObject);
+begin
+  FRemindValue.Enabled := FRemindKind.ItemIndex > 0;
+end;
+
+procedure TAtlasNoteDialog.ShowRemind(const ARemind: TAtlasNoteRemind; const AState: string);
+begin
+  FRemind := ARemind;
+  FRemindKind.ItemIndex := Ord(ARemind.Kind);
+  FRemindValue.Text := ARemind.Value;
+  RemindKindChange(nil);
+  FRemindRow.Visible := True;
+  FRemindState.Caption := AState;
+  FRemindState.Visible := AState <> '';
+  // Grau, wenn die Bedingung wartet oder offen bleibt; der Text sagt warum.
+  FRemindState.Enabled := False;
+end;
+
+function TAtlasNoteDialog.NoteRemind: TAtlasNoteRemind;
+begin
+  Result := FRemind;
+  if not FRemindRow.Visible then
+  begin
+    Exit;
+  end;
+  Result.Kind := TAtlasNoteRemindKind.None;
+  if FRemindKind.ItemIndex > 0 then
+  begin
+    Result.Kind := TAtlasNoteRemindKind(FRemindKind.ItemIndex);
+  end;
+  Result.Value := Trim(FRemindValue.Text);
+  if Result.Kind = TAtlasNoteRemindKind.None then
+  begin
+    Result.Value := '';
+  end;
 end;
 
 procedure TAtlasNoteDialog.SaveClick(Sender: TObject);
@@ -180,18 +289,22 @@ begin
   Result := CleanText(FMemo.Lines.Text);
 end;
 
-class function TAtlasNoteDialog.Execute(const ATitle: string; var AText: string;
-  ACanDelete: Boolean): TAtlasNoteChoice;
+class function TAtlasNoteDialog.Execute(const ATitle: string; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
 var
   mDialog: TAtlasNoteDialog;
 begin
-  mDialog := TAtlasNoteDialog.CreateDialog(nil, ATitle, AText, ACanDelete);
+  mDialog := TAtlasNoteDialog.CreateDialog(nil, ATitle, AAsk.Text, AAsk.Existing);
   try
+    if AAsk.WithRemind then
+    begin
+      mDialog.ShowRemind(AAsk.Remind, AAsk.State);
+    end;
     mDialog.ShowModal;
     Result := mDialog.Choice;
     if Result = TAtlasNoteChoice.Save then
     begin
-      AText := mDialog.NoteText;
+      AAsk.Text := mDialog.NoteText;
+      AAsk.Remind := mDialog.NoteRemind;
     end;
   finally
     mDialog.Free;

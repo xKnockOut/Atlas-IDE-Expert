@@ -13,6 +13,9 @@
 //   (offener Puffer, sonst Platte; fehlende Datei = verwaist), speichert und
 //   zeigt die Liste im Ergebnisfenster (#400, IAtlasResultsItems von Base).
 //   Bearbeiten und Löschen dort gehen an EditNote und DeleteNote.
+// - Erinnerungen (#2553): im Notizdialog einstellbar; geprüft beim ersten Track eines Projekts, danach höchstens
+//   stündlich, beim Öffnen der Liste und nach dem Speichern (TAtlasIdeNoteReminders); fällige Notizen stehen
+//   vorn in der Liste, die Aktionen der Meldung gehen an GoToNote, Snooze und ClearRemind unten.
 // Das Projekt einer Datei ist das Projekt der Projektgruppe, das sie enthält,
 // sonst das aktive Projekt. Meldungen nur als Zeile in der Meldungsansicht.
 // Dienste von Base und der IDE setzt Start, Release nimmt sie zurück. Nur im
@@ -52,8 +55,8 @@ type
     class function CurrentLines(const AFileName: string): TArray<string>; static;
     class function Confirm(const ANote: TAtlasNote): Boolean; static;
     /// <summary>Notizdialog für ANote bzw. eine neue Notiz an ALine (0-basiert) von AFileName.</summary>
-    class function Ask(const AFileName: string; ALine: Integer; var AText: string;
-      AExisting: Boolean): TAtlasNoteChoice; static;
+    class function Ask(const AFileName: string; ALine: Integer; var AText: string; var ARemind: TAtlasNoteRemind;
+      const AState: string; AExisting: Boolean): TAtlasNoteChoice; static;
     class function ListOf(const ABook: TAtlasNoteBook; const ASelectId: string): TAtlasResultsItemList; static;
     class procedure RefreshList(const ASelectId: string); static;
     class procedure Invalidate; static;
@@ -93,6 +96,8 @@ uses
   System.DateUtils,
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.IDE.Bookmarks.Marks.NoteList,
+  Atlas.IDE.Bookmarks.Marks.NoteRemind,
+  Atlas.IDE.Bookmarks.Marks.NoteReminderService,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Refresh,
@@ -205,13 +210,147 @@ begin
 end;
 
 class function TAtlasIdeNotes.Ask(const AFileName: string; ALine: Integer; var AText: string;
-  AExisting: Boolean): TAtlasNoteChoice;
+  var ARemind: TAtlasNoteRemind; const AState: string; AExisting: Boolean): TAtlasNoteChoice;
+var
+  mAsk: TAtlasNoteAsk;
 begin
   Result := TAtlasNoteChoice.Cancel;
-  if FIde <> nil then
+  if FIde = nil then
   begin
-    Result := FIde.AskNote(AFileName, ALine, AText, AExisting);
+    Exit;
   end;
+  mAsk := Default(TAtlasNoteAsk);
+  mAsk.Text := AText;
+  mAsk.Remind := ARemind;
+  mAsk.WithRemind := TAtlasSettings.Current.NoteReminders;
+  mAsk.State := AState;
+  mAsk.Existing := AExisting;
+  Result := FIde.AskNote(AFileName, ALine, mAsk);
+  AText := mAsk.Text;
+  ARemind := mAsk.Remind;
+end;
+
+// Notiz AId in AProject über AChange ändern, speichern und neu zeichnen; nichts ohne diese Notiz (Aktionen einer
+// Meldung, deren Notiz inzwischen gelöscht ist).
+procedure ChangeNote(const AProject, AId: string; const AChange: TFunc<TAtlasNote, TAtlasNoteRemind>);
+var
+  mCurrent: TAtlasNoteBook;
+  mIndex: Integer;
+begin
+  if TAtlasIdeNotes.FBooks = nil then
+  begin
+    Exit;
+  end;
+  mCurrent := TAtlasIdeNotes.Book(AProject);
+  mIndex := mCurrent.IndexOf(AId);
+  if mIndex < 0 then
+  begin
+    Exit;
+  end;
+  // Direkt setzen: SetRemind behandelt gleiche Bedingung als „nichts geändert“ und ließe NotBefore stehen.
+  mCurrent.Notes[mIndex].Remind := AChange(mCurrent.Notes[mIndex]);
+  mCurrent.Notes[mIndex].Reminded := 0;
+  mCurrent.Notes[mIndex].Due := False;
+  TAtlasIdeNotes.Store(mCurrent);
+  TAtlasIdeNotes.Invalidate;
+  TAtlasIdeNotes.RefreshList('');
+end;
+
+// Erinnerungen von AProject sofort prüfen (nach dem Speichern, Antwort der Versionsverwaltung).
+procedure RecheckProject(const AProject: string);
+var
+  mCurrent: TAtlasNoteBook;
+begin
+  if (TAtlasIdeNotes.FBooks = nil) or (AProject = '') then
+  begin
+    Exit;
+  end;
+  mCurrent := TAtlasIdeNotes.Book(AProject);
+  if TAtlasIdeNoteReminders.Check(mCurrent, True, TAtlasIdeNotes.NowUtc) then
+  begin
+    TAtlasIdeNotes.Store(mCurrent);
+  end
+  else
+  begin
+    TAtlasIdeNotes.Put(mCurrent);
+  end;
+  TAtlasIdeNotes.Invalidate;
+  TAtlasIdeNotes.RefreshList('');
+end;
+
+procedure GoToNote(const AProject, AId: string);
+var
+  mCurrent: TAtlasNoteBook;
+  mIndex: Integer;
+begin
+  if TAtlasIdeNotes.FBooks = nil then
+  begin
+    Exit;
+  end;
+  mCurrent := TAtlasIdeNotes.Book(AProject);
+  mIndex := mCurrent.IndexOf(AId);
+  if (mIndex >= 0) and Assigned(TAtlasIdeNotes.FBase.Open) then
+  begin
+    TAtlasIdeNotes.FBase.Open(mCurrent.Notes[mIndex].FileName, mCurrent.Notes[mIndex].Line);
+  end;
+end;
+
+function SnoozeChange(ADays: Integer): TFunc<TAtlasNote, TAtlasNoteRemind>;
+begin
+  Result :=
+    function(ANote: TAtlasNote): TAtlasNoteRemind
+    begin
+      Result := TAtlasNoteReminds.Snooze(ANote.Remind, ADays, TAtlasIdeNotes.NowUtc);
+    end;
+end;
+
+function ClearChange: TFunc<TAtlasNote, TAtlasNoteRemind>;
+begin
+  Result :=
+    function(ANote: TAtlasNote): TAtlasNoteRemind
+    begin
+      Result := Default(TAtlasNoteRemind);
+    end;
+end;
+
+function ReminderHooks: TAtlasNoteReminderHooks;
+begin
+  Result := Default(TAtlasNoteReminderHooks);
+  Result.GoToNote :=
+    procedure(AProject, AId: string)
+    begin
+      GoToNote(AProject, AId);
+    end;
+  Result.Snooze :=
+    procedure(AProject, AId: string; ADays: Integer)
+    begin
+      ChangeNote(AProject, AId, SnoozeChange(ADays));
+    end;
+  Result.Clear :=
+    procedure(AProject, AId: string)
+    begin
+      ChangeNote(AProject, AId, ClearChange());
+    end;
+  Result.Changed :=
+    procedure(AProject: string)
+    begin
+      RecheckProject(AProject);
+    end;
+end;
+
+// Eingegebene Erinnerung übernehmen; eine ungültige meldet und lässt die bisherige stehen.
+procedure ApplyRemind(var ABook: TAtlasNoteBook; const AId: string; const ARemind: TAtlasNoteRemind);
+begin
+  if not TAtlasSettings.Current.NoteReminders then
+  begin
+    Exit;
+  end;
+  if not TAtlasNoteReminds.IsValid(ARemind) then
+  begin
+    TAtlasIdeNotes.Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.RemindInvalid));
+    Exit;
+  end;
+  ABook.SetRemind(AId, ARemind);
 end;
 
 class function TAtlasIdeNotes.ListOf(const ABook: TAtlasNoteBook; const ASelectId: string): TAtlasResultsItemList;
@@ -261,6 +400,7 @@ begin
   begin
     FProjectOf := TDictionary<string, string>.Create;
   end;
+  TAtlasIdeNoteReminders.Start(ABase, ReminderHooks);
 end;
 
 class procedure TAtlasIdeNotes.Release;
@@ -270,6 +410,7 @@ begin
   begin
     FResults.ReleaseItems(TAtlasNotesList.cOwner);
   end;
+  TAtlasIdeNoteReminders.Release;
   FBase := Default(TAtlasMarksBase);
   FIde := nil;
   FResults := nil;
@@ -282,6 +423,7 @@ class function TAtlasIdeNotes.Track(const AFileName, AText: string): Boolean;
 var
   mProject: string;
   mCurrent: TAtlasNoteBook;
+  mReminded: Boolean;
 begin
   Result := False;
   if (FBooks = nil) or (AFileName = '') then
@@ -294,14 +436,19 @@ begin
     Exit;
   end;
   mCurrent := Book(mProject);
-  if Length(mCurrent.ForFile(AFileName)) = 0 then
+  // Erinnerungen beim ersten Öffnen einer Datei des Projekts, danach höchstens stündlich (#2553).
+  mReminded := TAtlasIdeNoteReminders.Check(mCurrent, False, NowUtc);
+  if Length(mCurrent.ForFile(AFileName)) > 0 then
   begin
-    Exit;
+    Result := mCurrent.Relocate(AFileName, TAtlasLineAnchors.Lines(AText));
   end;
-  Result := mCurrent.Relocate(AFileName, TAtlasLineAnchors.Lines(AText));
-  if Result then
+  if Result or mReminded then
   begin
     Store(mCurrent);
+  end
+  else
+  begin
+    Put(mCurrent);
   end;
 end;
 
@@ -348,6 +495,8 @@ var
   mLines: TArray<string>;
   mCurrent: TAtlasNoteBook;
   mChoice: TAtlasNoteChoice;
+  mRemind: TAtlasNoteRemind;
+  mState: string;
 begin
   if not Target(mFileName, mLine) then
   begin
@@ -365,20 +514,25 @@ begin
   mCurrent.Relocate(mFileName, mLines);
   mIndex := mCurrent.IndexAt(mFileName, mLine);
   mText := '';
+  mRemind := Default(TAtlasNoteRemind);
+  mState := '';
   if mIndex >= 0 then
   begin
     mText := mCurrent.Notes[mIndex].Text;
+    mRemind := mCurrent.Notes[mIndex].Remind;
+    mState := TAtlasIdeNoteReminders.StateText(mProject, mCurrent.Notes[mIndex], NowUtc);
   end;
-  mChoice := Ask(mFileName, mLine, mText, mIndex >= 0);
+  mChoice := Ask(mFileName, mLine, mText, mRemind, mState, mIndex >= 0);
   case mChoice of
     TAtlasNoteChoice.Save:
       if mIndex >= 0 then
       begin
         mCurrent.SetText(mCurrent.Notes[mIndex].Id, mText, NowUtc);
+        ApplyRemind(mCurrent, mCurrent.Notes[mIndex].Id, mRemind);
       end
       else
       begin
-        mCurrent.Add(mFileName, mLines, mLine, mText, NowUtc);
+        ApplyRemind(mCurrent, mCurrent.Add(mFileName, mLines, mLine, mText, NowUtc), mRemind);
       end;
     TAtlasNoteChoice.Delete:
       if mIndex >= 0 then
@@ -391,8 +545,7 @@ begin
     Exit;
   end;
   Store(mCurrent);
-  Invalidate;
-  RefreshList('');
+  RecheckProject(mProject);
 end;
 
 // Projekt der Liste: das der Datei im Editor, sonst das aktive. Auch aus Palette und Menü, wenn der Fokus nicht
@@ -481,6 +634,7 @@ class procedure TAtlasIdeNotes.ShowList;
 var
   mProject: string;
   mCurrent: TAtlasNoteBook;
+  mChanged: Boolean;
 begin
   if FBooks = nil then
   begin
@@ -498,7 +652,10 @@ begin
     Exit;
   end;
   mCurrent := Book(mProject);
-  if RelocateBook(mCurrent, mProject) then
+  // Beides ausführen: verankern und (sofort) die Erinnerungen prüfen.
+  mChanged := RelocateBook(mCurrent, mProject);
+  mChanged := TAtlasIdeNoteReminders.Check(mCurrent, True, NowUtc) or mChanged;
+  if mChanged then
   begin
     Store(mCurrent);
   end
@@ -517,8 +674,9 @@ class procedure TAtlasIdeNotes.EditNote(const AId: string);
 var
   mCurrent: TAtlasNoteBook;
   mIndex: Integer;
-  mText: string;
+  mText, mState: string;
   mNote: TAtlasNote;
+  mRemind: TAtlasNoteRemind;
 begin
   if (FBooks = nil) or (FListProject = '') then
   begin
@@ -532,16 +690,21 @@ begin
   end;
   mNote := mCurrent.Notes[mIndex];
   mText := mNote.Text;
-  case Ask(mNote.FileName, mNote.Line, mText, True) of
+  mRemind := mNote.Remind;
+  mState := TAtlasIdeNoteReminders.StateText(FListProject, mNote, NowUtc);
+  case Ask(mNote.FileName, mNote.Line, mText, mRemind, mState, True) of
     TAtlasNoteChoice.Save:
-      mCurrent.SetText(AId, mText, NowUtc);
+      begin
+        mCurrent.SetText(AId, mText, NowUtc);
+        ApplyRemind(mCurrent, AId, mRemind);
+      end;
     TAtlasNoteChoice.Delete:
       mCurrent.Remove(AId);
   else
     Exit;
   end;
   Store(mCurrent);
-  Invalidate;
+  RecheckProject(FListProject);
   RefreshList(AId);
 end;
 

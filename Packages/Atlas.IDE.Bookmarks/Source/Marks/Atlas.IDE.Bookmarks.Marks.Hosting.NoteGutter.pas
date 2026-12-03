@@ -45,6 +45,24 @@ const
   cSheetFillMix = 0.25;
   cSheetLineMix = 0.9;
 
+/// <summary>Zeile zur Erinnerung einer Notiz (#2553) mit Leerzeile davor; '' ohne Erinnerung.</summary>
+function RemindLine(const ANote: TAtlasNoteView): string;
+begin
+  Result := '';
+  if ANote.RemindText = '' then
+  begin
+    Exit;
+  end;
+  if ANote.Due then
+  begin
+    Result := #10#10 + TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.NotesTipDue, [ANote.RemindText]);
+  end
+  else
+  begin
+    Result := #10#10 + TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.NotesTipRemind, [ANote.RemindText]);
+  end;
+end;
+
 { TAtlasNotesGutterPainter }
 
 class procedure TAtlasNotesGutterPainter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
@@ -95,14 +113,14 @@ begin
     end;
     ATitle := TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.NotesTipTitle,
       [DateToStr(TTimeZone.Local.ToLocalTime(mStamp), FormatSettings)]);
-    AText := ANotes[0].Text;
+    AText := ANotes[0].Text + RemindLine(ANotes[0]);
     Exit;
   end;
   ATitle := TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.NotesTipMore, [Length(ANotes)]);
   SetLength(mTexts, Length(ANotes));
   for mIndex := 0 to High(ANotes) do
   begin
-    mTexts[mIndex] := ANotes[mIndex].Text;
+    mTexts[mIndex] := ANotes[mIndex].Text + RemindLine(ANotes[mIndex]);
   end;
   AText := string.Join(#10#10, mTexts);
 end;

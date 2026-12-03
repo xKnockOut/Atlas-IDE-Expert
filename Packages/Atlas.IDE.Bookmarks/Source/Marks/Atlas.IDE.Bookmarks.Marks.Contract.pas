@@ -26,7 +26,52 @@ type
   TAtlasBookmarkKind = (Named, Quick);
   /// <summary>Ergebnis des Notizdialogs.</summary>
   TAtlasNoteChoice = (Cancel, Save, Delete);
+  /// <summary>Erinnerung einer Notiz (#2553): keine, an einem Tag, wenn ein Issue geschlossen ist, wenn ein Branch
+  /// gemergt ist.</summary>
+  TAtlasNoteRemindKind = (None, Date, Issue, Merged);
+  /// <summary>Stand einer Bedingung: Missing = das zuständige Modul läuft nicht, Unknown = noch nicht bekannt
+  /// (Abfrage läuft, kein Netz, Branch nicht gefunden), Waiting = noch nicht eingetreten, Met = eingetreten.
+  /// </summary>
+  TAtlasNoteCheck = (Missing, Unknown, Waiting, Met);
   {$SCOPEDENUMS OFF}
+
+  /// <summary>Erinnerung einer Notiz (#2553), so wie sie in der Notizdatei steht.</summary>
+  TAtlasNoteRemind = record
+    Kind: TAtlasNoteRemindKind;
+    /// <summary>Date: Tag als "2026-12-24"; Issue: Kennung wie im Tracker ("#1234", "ATL-12"); Merged: Name des
+    /// Branches.</summary>
+    Value: string;
+    /// <summary>„Später erinnern“: vorher keine Meldung (UTC); 0 ohne.</summary>
+    NotBefore: TDateTime;
+  end;
+
+  /// <summary>Ein- und Ausgabe des Notizdialogs.</summary>
+  TAtlasNoteAsk = record
+    /// <summary>Text der Notiz; nach „Speichern“ der neue.</summary>
+    Text: string;
+    /// <summary>Erinnerung (#2553); nach „Speichern“ die eingegebene.</summary>
+    Remind: TAtlasNoteRemind;
+    /// <summary>Zeile „Erinnern“ zeigen (notes.reminders).</summary>
+    WithRemind: Boolean;
+    /// <summary>Stand der Erinnerung („Fällig: …“, „Wartet: … Tracker läuft nicht“); '' ohne.</summary>
+    State: string;
+    /// <summary>Die Notiz gibt es schon: „Löschen“ anbieten.</summary>
+    Existing: Boolean;
+  end;
+
+  /// <summary>Stand einer Bedingung mit Grund für den Dialog ("" ohne).</summary>
+  TAtlasNoteCheckResult = record
+    Check: TAtlasNoteCheck;
+    Reason: string;
+    class function Make(ACheck: TAtlasNoteCheck; const AReason: string): TAtlasNoteCheckResult; static;
+  end;
+
+  /// <summary>Zustand des Issues AKey im Tracker von AProject; Missing ohne Tracker-Modul.</summary>
+  TAtlasNoteIssueCheck = reference to function(const AProject, AKey: string): TAtlasNoteCheckResult;
+  /// <summary>Ist ABranch im Hauptbranch der Arbeitskopie von AProject enthalten? Fragt im Hintergrund und ruft
+  /// ADone im Hauptthread; False (ohne ADone), wenn das Modul Versionsverwaltung nicht läuft.</summary>
+  TAtlasNoteBranchCheck = reference to function(const AProject, ABranch: string;
+    const ADone: TProc<TAtlasNoteCheckResult>): Boolean;
 
   /// <summary>Gesetztes IDE-Lesezeichen: Nummer 1–9 und Zeile (0-basiert).</summary>
   TAtlasIdeBookmarkPos = record
@@ -76,6 +121,10 @@ type
     Line: Integer;
     Created: TDateTime;
     Changed: TDateTime;
+    /// <summary>Die Erinnerung ist fällig (#2553).</summary>
+    Due: Boolean;
+    /// <summary>Beschreibung der Erinnerung („on 2026-12-24“); '' ohne.</summary>
+    RemindText: string;
   end;
 
   /// <summary>Eintrag der Palette „Gehe zu Lesezeichen…“.</summary>
@@ -123,6 +172,10 @@ type
     /// <summary>Zusatzfeld im Atlas-Statusfeld setzen bzw. mit leerem Text entfernen (Ortsstapel, #2563); nil
     /// ohne Statusfeld.</summary>
     StatusItem: TProc<TAtlasStatusExtra>;
+    /// <summary>Zustand eines Issues für Erinnerungen an Notizen (#2553).</summary>
+    IssueCheck: TAtlasNoteIssueCheck;
+    /// <summary>Branch gemergt? für Erinnerungen an Notizen (#2553).</summary>
+    BranchCheck: TAtlasNoteBranchCheck;
   end;
 
   /// <summary>Was die Logik von der IDE braucht; Atlas.IDE.Bookmarks.Marks.Hosting.Ide erfüllt es. Nur im
@@ -135,8 +188,9 @@ type
     function ActiveColumn: Integer;
     /// <summary>Namen für ein Lesezeichen an ALine (0-basiert) von AFileName erfragen; False bei Abbruch.</summary>
     function AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
-    /// <summary>Notizdialog für ALine (0-basiert) von AFileName; AExisting: Löschen anbieten.</summary>
-    function AskNote(const AFileName: string; ALine: Integer; var AText: string; AExisting: Boolean): TAtlasNoteChoice;
+    /// <summary>Notizdialog für ALine (0-basiert) von AFileName mit Text und Erinnerung aus AAsk; nach „Speichern“
+    /// steht die Eingabe in AAsk.</summary>
+    function AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
     /// <summary>Ja/Nein-Rückfrage; True bei Ja.</summary>
     function Confirm(const AQuestion: string): Boolean;
     /// <summary>Palette über APicks; die Auswahl ruft AOpen mit der Kennung.</summary>
@@ -210,6 +264,14 @@ type
   end;
 
 implementation
+
+{ TAtlasNoteCheckResult }
+
+class function TAtlasNoteCheckResult.Make(ACheck: TAtlasNoteCheck; const AReason: string): TAtlasNoteCheckResult;
+begin
+  Result.Check := ACheck;
+  Result.Reason := AReason;
+end;
 
 { TAtlasIdeBookmarkPos }
 

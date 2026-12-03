@@ -29,6 +29,8 @@ type
     procedure EmptyTextDeletesOrCancels;
     [Test]
     procedure CtrlEnterSaves;
+    [Test]
+    procedure RemindRowShowsAndReturnsReminder;
   end;
 
   [TestFixture]
@@ -43,6 +45,8 @@ type
     procedure TearDown;
     [Test]
     procedure ShowsGroupsAndOrphans;
+    [Test]
+    procedure DueNotesComeFirst;
     [Test]
     procedure MenuEditsDeletesAndOpens;
     [Test]
@@ -69,6 +73,7 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Vcl.ComCtrls,
+  Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.NoteStore,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog,
   Atlas.IDE.Bookmarks.Marks.NoteList,
@@ -128,6 +133,37 @@ begin
     mDialog.Free;
   end;
   Assert.AreEqual('a' + #10 + 'b' + #10 + 'c', TAtlasNoteDialog.CleanText(' a' + #13#10 + 'b' + #13 + 'c ' + #10));
+end;
+
+procedure TAtlasNoteDialogTests.RemindRowShowsAndReturnsReminder;
+var
+  mDialog: TAtlasNoteDialog;
+  mRemind: TAtlasNoteRemind;
+begin
+  mDialog := TAtlasNoteDialog.CreateDialog(nil, 'Alt', 'Text', True);
+  try
+    Assert.IsFalse(mDialog.RemindRow.Visible, 'ohne notes.reminders keine Zeile');
+    mRemind := Default(TAtlasNoteRemind);
+    mRemind.Kind := TAtlasNoteRemindKind.Issue;
+    mRemind.Value := '#12';
+    mDialog.ShowRemind(mRemind, 'Wartet: wenn Issue #12 geschlossen ist');
+    Assert.IsTrue(mDialog.RemindRow.Visible);
+    Assert.AreEqual(2, mDialog.RemindKind.ItemIndex);
+    Assert.AreEqual('#12', mDialog.RemindValue.Text);
+    Assert.IsTrue(mDialog.RemindValue.Enabled);
+    Assert.AreEqual('Wartet: wenn Issue #12 geschlossen ist', mDialog.RemindState.Caption);
+    mDialog.RemindKind.ItemIndex := 0;
+    mDialog.RemindKind.OnChange(nil);
+    Assert.IsFalse(mDialog.RemindValue.Enabled);
+    Assert.AreEqual(Ord(TAtlasNoteRemindKind.None), Ord(mDialog.NoteRemind.Kind));
+    Assert.AreEqual('', mDialog.NoteRemind.Value);
+    mDialog.RemindKind.ItemIndex := 1;
+    mDialog.RemindValue.Text := ' 2026-12-24 ';
+    Assert.AreEqual(Ord(TAtlasNoteRemindKind.Date), Ord(mDialog.NoteRemind.Kind));
+    Assert.AreEqual('2026-12-24', mDialog.NoteRemind.Value);
+  finally
+    mDialog.Free;
+  end;
 end;
 
 procedure TAtlasNoteDialogTests.DeleteOnlyForExistingNote;
@@ -211,6 +247,27 @@ end;
 procedure TAtlasNotesListTests.TearDown;
 begin
   TAtlasStrings.Language := FLanguage;
+end;
+
+procedure TAtlasNotesListTests.DueNotesComeFirst;
+var
+  mHost: TForm;
+  mFrame: TAtlasResultsFrame;
+  mBook: TAtlasNoteBook;
+begin
+  mBook := SampleBook;
+  mBook.Notes[0].Due := True;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasResultsFrame.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Items.Show(TAtlasNotesList.Build('Notizen', mBook.Groups, '', nil, nil));
+    Assert.AreEqual('Fällig (1)', mFrame.Tree.Items[0].Text);
+    Assert.AreEqual('Kunde.pas, Zeile 7: Laden prüfen …', mFrame.Tree.Items[1].Text, 'mit Datei');
+    Assert.AreEqual('Kunde.pas (1)', mFrame.Tree.Items[2].Text, 'nicht doppelt');
+  finally
+    mHost.Free;
+  end;
 end;
 
 procedure TAtlasNotesListTests.ShowsGroupsAndOrphans;
