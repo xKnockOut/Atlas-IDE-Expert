@@ -58,6 +58,9 @@ type
     procedure DataNameInStringIsExclusive;
     [Test]
     procedure GuardTriggerOffersOnlyGuard;
+    /// <summary>Auslöser "%" (#2579): im Formatstring nur die Platzhalter, sonst gar nichts.</summary>
+    [Test]
+    procedure FormatTriggerOffersOnlySpecifiers;
     [Test]
     procedure SetModeReturnsOnlyEnumValues;
     [Test]
@@ -520,6 +523,41 @@ begin
   end;
   // Anderer Text mit demselben Auslöser: gar nichts, auch nicht die übrige Liste.
   mAnswer := Complete(Source('Laden;|'), ';', '');
+  try
+    Assert.AreEqual(0, ItemCount(mAnswer), mAnswer.ToJSON);
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspCompletionHandleTests.FormatTriggerOffersOnlySpecifiers;
+const
+  cUnitSysUtils =
+    'unit System.SysUtils;'#13#10 +
+    'interface'#13#10 +
+    'function Format(const Format: string; const Args: array of const): string;'#13#10 +
+    'implementation'#13#10 +
+    'end.';
+
+  function Source(const AStatement: string): string;
+  begin
+    Result := 'unit Haupt;'#13#10'interface'#13#10'implementation'#13#10'uses System.SysUtils;'#13#10 +
+      'procedure Laden(N: Integer);'#13#10'var'#13#10'  S: string;'#13#10'begin'#13#10'  ' + AStatement + #13#10 +
+      'end;'#13#10'end.';
+  end;
+
+var
+  mAnswer: TJSONObject;
+begin
+  AddUnit('C:\P\System.SysUtils.pas', cUnitSysUtils);
+  mAnswer := Complete(Source('S := Format(''Anzahl %|'', [N]);'), '%', '');
+  try
+    Assert.AreEqual('%d %x %5d %.3d', Labels(mAnswer), mAnswer.ToJSON);
+  finally
+    mAnswer.Free;
+  end;
+  // String außerhalb einer Formatroutine: gar nichts, auch nicht die übrige Liste.
+  mAnswer := Complete(Source('S := ''Anzahl %|'';'), '%', '');
   try
     Assert.AreEqual(0, ItemCount(mAnswer), mAnswer.ToJSON);
   finally

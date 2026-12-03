@@ -69,12 +69,17 @@ type
     /// <summary>Passt die Art AClass zum Typbuchstaben AType ('*' für Breite bzw. Genauigkeit)? Unbekannte
     /// Arten und Variants passen immer.</summary>
     class function Fits(AType: Char; AClass: TFormatArgumentClass): Boolean; static;
+    /// <summary>Art eines Typs nach seinem Namen (Integer, Double, string, Char, Boolean, Variant, Pointer und
+    /// Verwandte); Unknown für andere Namen. Gemeinsame Tabelle von format-args, Parameter-Hint und
+    /// Vervollständigung (#2579).</summary>
+    class function NamedClass(const ATypeName: string): TFormatArgumentClass; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -92,6 +97,16 @@ const
 
 const
   cTypeChars = ['d', 'u', 'e', 'f', 'g', 'n', 'm', 'p', 's', 'x'];
+  cIntegerTypes: array[0..21] of string = ('Integer', 'Cardinal', 'Int64', 'UInt64', 'NativeInt', 'NativeUInt',
+    'Byte', 'Word', 'ShortInt', 'SmallInt', 'LongInt', 'LongWord', 'Int8', 'UInt8', 'Int16', 'UInt16', 'Int32',
+    'UInt32', 'FixedInt', 'FixedUInt', 'DWORD', 'THandle');
+  cFloatTypes: array[0..9] of string = ('Double', 'Single', 'Extended', 'Currency', 'Real', 'Comp', 'TDateTime',
+    'TDate', 'TTime', 'Real48');
+  cTextTypes: array[0..10] of string = ('string', 'UnicodeString', 'AnsiString', 'WideString', 'ShortString',
+    'RawByteString', 'UTF8String', 'PChar', 'PAnsiChar', 'PWideChar', 'TCaption');
+  cCharTypes: array[0..2] of string = ('Char', 'AnsiChar', 'WideChar');
+  cBoolTypes: array[0..3] of string = ('Boolean', 'ByteBool', 'WordBool', 'LongBool');
+
 
 function LowerChar(AChar: Char): Char;
 begin
@@ -641,6 +656,39 @@ begin
       Result := AClass in [TFormatArgumentClass.Pointer_, TFormatArgumentClass.Object_];
   else
     Result := True;
+  end;
+end;
+
+class function TFormatString.NamedClass(const ATypeName: string): TFormatArgumentClass;
+begin
+  Result := TFormatArgumentClass.Unknown;
+  if MatchText(ATypeName, ['Variant', 'OleVariant']) then
+  begin
+    Result := TFormatArgumentClass.Variant_;
+  end
+  else if MatchText(ATypeName, cBoolTypes) then
+  begin
+    Result := TFormatArgumentClass.Bool;
+  end
+  else if MatchText(ATypeName, cIntegerTypes) then
+  begin
+    Result := TFormatArgumentClass.Integer_;
+  end
+  else if MatchText(ATypeName, cFloatTypes) then
+  begin
+    Result := TFormatArgumentClass.Float;
+  end
+  else if MatchText(ATypeName, cTextTypes) then
+  begin
+    Result := TFormatArgumentClass.Text;
+  end
+  else if MatchText(ATypeName, cCharTypes) then
+  begin
+    Result := TFormatArgumentClass.Character;
+  end
+  else if SameText(ATypeName, 'Pointer') then
+  begin
+    Result := TFormatArgumentClass.Pointer_;
   end;
 end;
 
