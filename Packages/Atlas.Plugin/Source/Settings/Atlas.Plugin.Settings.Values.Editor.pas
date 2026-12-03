@@ -393,6 +393,8 @@ type
     QuickOpen: Boolean;
     /// <summary>Auch die Quellen von RTL/VCL ($(BDS)\source) auflisten (#503, quickOpen.librarySources).</summary>
     QuickOpenLibrary: Boolean;
+    /// <summary>Präfix fn( sucht nach Signatur (#2610, quickOpen.signatureSearch); aus ist fn( Suchtext.</summary>
+    QuickOpenSignatures: Boolean;
     /// <summary>Navigationsverlauf über Dateien (#504, navHistory.enabled): Sprünge und Bearbeitungsstellen
     /// merken, Zurück/Vor, letzte Bearbeitungsstelle, Liste.</summary>
     NavHistory: Boolean;
@@ -1285,6 +1287,7 @@ begin
   Result.SymbolPath := True;
   Result.QuickOpen := True;
   Result.QuickOpenLibrary := False;
+  Result.QuickOpenSignatures := True;
   Result.NavHistory := True;
   Result.MouseNavButtons := True;
   Result.Peek := True;
@@ -1331,6 +1334,7 @@ begin
   AIo.Flag('SymbolPath', SymbolPath);
   AIo.Flag('QuickOpen', QuickOpen);
   AIo.Flag('QuickOpenLibrary', QuickOpenLibrary);
+  AIo.Flag('QuickOpenSignatures', QuickOpenSignatures);
   AIo.Flag('NavHistory', NavHistory);
   AIo.Flag('MouseNavButtons', MouseNavButtons);
   AIo.Flag('Peek', Peek);
