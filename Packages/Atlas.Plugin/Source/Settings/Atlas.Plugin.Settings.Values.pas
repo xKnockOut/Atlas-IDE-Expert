@@ -1357,6 +1357,10 @@ type
     property TemplateScripts: Boolean read FEditorTyping.TemplateScripts write FEditorTyping.TemplateScripts;
     /// <summary>Mitgelieferte Atlas-Vorlagen (#2656).</summary>
     property TemplateBuiltins: Boolean read FEditorTyping.TemplateBuiltins write FEditorTyping.TemplateBuiltins;
+    /// <summary>Reiter „Atlas“ unter dem Editor (#2654).</summary>
+    property UnitTab: Boolean read FEditorTyping.UnitTab write FEditorTyping.UnitTab;
+    /// <summary>Abschnitte des Reiters „Atlas“, kommagetrennt (#2654).</summary>
+    property UnitTabSections: string read FEditorTyping.UnitTabSections write FEditorTyping.UnitTabSections;
     property MultiCursorNextKey: Integer read FEditingKeys.MultiCursorNextKey write FEditingKeys.MultiCursorNextKey;
     property MultiCursorSkipKey: Integer read FEditingKeys.MultiCursorSkipKey write FEditingKeys.MultiCursorSkipKey;
     property MultiCursorLineEndsKey: Integer read FEditingKeys.MultiCursorLineEndsKey

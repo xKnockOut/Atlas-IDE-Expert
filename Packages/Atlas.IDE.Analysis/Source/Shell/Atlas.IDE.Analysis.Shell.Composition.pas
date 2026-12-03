@@ -15,7 +15,9 @@
 //   für genau eine Unit, n aus dem gemerkten Stand) und den Assistenten
 //   „Unit nach Architekturrolle“ in Datei › Neu › Weitere (#1821,
 //   Atlas.IDE.Analysis.RoleUnit.Hosting.Command),
-// - Hörer für Einstellungen und Thema.
+// - Hörer für Einstellungen und Thema,
+// - die Abschnitte „Kopf“, „Metriken“ und „Abhängigkeiten“ des Reiters „Atlas“ unter dem Editor (#2654,
+//   IAtlasUnitProfileSection, Atlas.IDE.Analysis.Shell.UnitProfile).
 // Das Feld „interface-Änderung“ im Atlas-Statusfeld setzt das Modul über
 // TAtlasIdeHost und nimmt es beim Stoppen zurück. Befehle an den Server
 // gehen über TAtlasIdeHost: Antworten erreichen das Modul nur, solange es
@@ -69,6 +71,7 @@ uses
   Atlas.IDE.Analysis.MetricsLens.Hosting.Lens,
   Atlas.IDE.Analysis.Adapters.Module,
   Atlas.IDE.Analysis.Shell.Commands,
+  Atlas.IDE.Analysis.Shell.UnitProfile,
   Atlas.IDE.Analysis.Shell.EditorServices;
 
 const
@@ -415,6 +418,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   ProvideSettingsSections;
+  ProvideUnitProfileSections(GScope);
   UseRoleUnit;
   GModule := mModule;
   Result := True;

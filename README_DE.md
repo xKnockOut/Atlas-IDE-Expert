@@ -64,6 +64,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 - **Parameter-Hint** mit Wahl der Überladung, Prüfung der `Format`-Platzhalter und den erlaubten Werten von Aufzählungs-, Mengen- und Boolean-Parametern (Klick setzt einen ein); nach `%` im Formatstring schlägt die Vervollständigung Platzhalter passend zum Typ des Arguments vor, mit Beispielausgabe
 - **Vorlagen:** Code-, Postfix- und klassenbezogene Vorlagen, eigene Snippets, Schrägstrich-Befehle wie `/uses` und `/extract`
 - **Code-Vorlagen der IDE mit Atlas-Platzhaltern:** Skript-Engine `atlas` füllt Issue, Klasse unter Test, Namen nach der Namensregel, Unit, Methode, Datum und Benutzer; mitgeliefert `atodo`, `atest`, `afield`
+- **Reiter „Atlas“ unter dem Editor:** Steckbrief der Unit mit Befunden, längsten und komplexesten Methoden, Tests, Abhängigkeiten und Doku; Doppelklick springt in den Code
 - **Generieren-Menü** (Alt+Einfg) und Bearbeitungshilfen: umschließen, Zeilen verschieben, Kommentare umschalten, var-Blöcke aufräumen
 - **Formatierer** (Strg+Umschalt+Alt+L), auch ohne IDE
 - **Mehrere Einfügemarken** *(experimentell)*: Alt+Klick, Strg+D und Alt+Ziehen über Zeilen setzen Marken, ein Rahmen über gleich aufgebaute Zeilen markiert in jeder Zeile dasselbe Stück; Strg+Alt+N nummeriert sie durch

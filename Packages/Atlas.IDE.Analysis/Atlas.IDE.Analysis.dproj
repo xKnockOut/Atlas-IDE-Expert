@@ -118,6 +118,11 @@
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.InterfaceCost.pas"/>
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Model.pas"/>
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Providers.Rules.pas"/>
+        <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Profile.pas"/>
+        <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Adapters.Profile.pas"/>
+        <DCCReference Include="Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Profile.pas"/>
+        <DCCReference Include="Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Adapters.Profile.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.UnitProfile.pas"/>
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Hosting.Lists.pas"/>
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Contract.pas"/>
         <DCCReference Include="Source\UnitRelations\Atlas.IDE.Analysis.UnitRelations.Plan.pas"/>

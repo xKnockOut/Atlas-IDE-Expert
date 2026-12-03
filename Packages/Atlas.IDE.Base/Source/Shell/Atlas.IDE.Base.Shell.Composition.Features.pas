@@ -51,6 +51,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Palette,
   Atlas.IDE.Base.Shell.Composition.ActivityBar,
   Atlas.IDE.Base.Shell.Composition.CodeTemplates,
+  Atlas.IDE.Base.Shell.Composition.UnitProfile,
   Atlas.IDE.Base.Shell.Composition.EditorBars,
   Atlas.IDE.Base.Shell.Composition.Drawing,
   Atlas.IDE.Base.Shell.Composition.Keys,
@@ -158,6 +159,7 @@ begin
   Features.Add('ActivityBar', TAtlasSafeLevel.Safe, ActivityBarsStarted, StartActivityBars, StopActivityBars);
   // Skript-Engine „atlas“ der Code-Vorlagen (#2656): nur im normalen Start; ausgewertet im Modul Editor.
   Features.Add('CodeTemplates', TAtlasSafeLevel.Normal, CodeTemplatesStarted, StartCodeTemplates, StopCodeTemplates);
+  Features.Add('UnitProfile', TAtlasSafeLevel.Normal, UnitProfileStarted, StartUnitProfile, StopUnitProfile);
 end;
 
 function ElementsWanted(ALevel: TAtlasSafeLevel): Boolean;

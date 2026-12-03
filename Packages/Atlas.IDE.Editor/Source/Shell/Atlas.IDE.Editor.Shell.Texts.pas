@@ -16,7 +16,8 @@ type
     SettingsSelectWhileWheel, SettingsUndoSingleStep, IndentUndoCommand, SettingsMultiCursorBox,
     SettingsMultiCursorBoxShortLines, SettingsBoxShortLinesEnd, SettingsBoxShortLinesSkip,
     SettingsTemplateScripts, SettingsTemplateBuiltins, TemplateInsertCommand, SettingsExpressionTypeRadix,
-    SettingsParameterValues);
+    SettingsParameterValues, SettingsUnitTab, UnitTabFindings,
+    UnitTabMetrics, UnitTabTests, UnitTabDependencies, UnitTabDocs);
 
   TAtlasEditorStrings = class
   public
@@ -62,7 +63,13 @@ const
      'Mitgelieferte Atlas-Vorlagen atodo, atest und afield',
      'Atlas-Vorlage einfügen …',
      'Typ des Ausdrucks: Ganzzahlen auch hexadezimal und binär',
-     'Parameter-Hint: erlaubte Werte von Aufzählungen und Mengen zeigen'),
+     'Parameter-Hint: erlaubte Werte von Aufzählungen und Mengen zeigen',
+     'Reiter „Atlas“ unter dem Editor (Steckbrief der Unit)',
+     'Reiter „Atlas“: Befunde',
+     'Reiter „Atlas“: Metriken',
+     'Reiter „Atlas“: Tests',
+     'Reiter „Atlas“: Abhängigkeiten',
+     'Reiter „Atlas“: Doku'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -92,7 +99,13 @@ const
      'Bundled Atlas templates atodo, atest and afield',
      'Insert Atlas template …',
      'Expression type: integers also in hexadecimal and binary',
-     'Parameter hint: show allowed values of enumerations and sets'));
+     'Parameter hint: show allowed values of enumerations and sets',
+     '“Atlas” tab below the editor (unit profile)',
+     '“Atlas” tab: findings',
+     '“Atlas” tab: metrics',
+     '“Atlas” tab: tests',
+     '“Atlas” tab: dependencies',
+     '“Atlas” tab: documentation'));
 
 { TAtlasEditorStrings }
 
