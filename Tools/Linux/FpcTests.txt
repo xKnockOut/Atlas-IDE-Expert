@@ -553,6 +553,11 @@ Rules.Builtin.PaletteIcons.Tests
 Rules.Builtin.ProjectFiles.Tests
 Rules.Builtin.ProjectUnits.Tests
 Rules.Builtin.ProjectSourceLayout.Tests
+Rules.Builtin.PackageKind.Tests
+Rules.Builtin.ProjectBuildConfig.Tests
+Rules.Builtin.ProjectDefineScope.Tests
+Rules.Builtin.ProjectStartup.Tests
+Rules.Builtin.ProjectFormComment.Tests
 Rules.Builtin.Performance.DynamicArrays.Tests
 Rules.Builtin.Performance.StringResets.Tests
 Rules.Builtin.Performance.Tests

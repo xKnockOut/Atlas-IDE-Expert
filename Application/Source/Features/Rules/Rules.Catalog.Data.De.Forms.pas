@@ -80,7 +80,8 @@ const
     '      "description": "Die .dpr erzeugt ein Formular mit Application.CreateForm, der Code weist derselben globalen Variablen zusätzlich TfrmX.Create(…) zu. Es gibt dann zwei Instanzen, die erste bleibt' +
     ' unsichtbar im Speicher. Die automatisch erzeugten Formulare kommen aus der .dpr des Projekts, zu dem die Unit gehört; kann die Regel die .dpr lesen, muss die Klasse zum CreateForm-Aufruf passen. Stil' +
     'l bleibt sie, wenn die Routine die Variable prüft (Assigned, Vergleich mit nil) oder vorher freigibt (Free, FreeAndNil, Release), bei lokalen Namen und gleichnamigen Feldern der eigenen Klasse und bei' +
-    ' Units ohne Projekt. Sicherheit hoch. Korrektur: die Zeile mit Application.CreateForm aus der .dpr entfernen (das Formular erzeugt dann nur noch der Code)."',
+    ' Units ohne Projekt. In der .dpr selbst meldet sie auch ein zweites Application.CreateForm für dieselbe Variable (Korrektur, sicher: den zweiten Aufruf entfernen). Sicherheit hoch. Korrektur: die Zeil' +
+    'e mit Application.CreateForm aus der .dpr entfernen (das Formular erzeugt dann nur noch der Code)."',
     '    },',
     '{',
     '      "id": "inherited-form-handler-without-inherited",',

@@ -23,6 +23,10 @@ type
     Path: string;
     /// <summary>Stelle des Namens.</summary>
     Range: TTextRange;
+    /// <summary>Stelle des Pfads samt Hochkommas; leer ohne in '…'.</summary>
+    PathRange: TTextRange;
+    /// <summary>Stelle des Formular-Kommentars samt Klammern; leer ohne.</summary>
+    FormRange: TTextRange;
     /// <summary>Formular aus dem Kommentar hinter dem Pfad ({frmKunde} oder {dmDaten: TDataModule}); '' ohne.
     /// </summary>
     Form: string;
@@ -157,10 +161,15 @@ begin
     if mToken.Kind = TPascalTokenKind.StringLiteral then
     begin
       AState.Entry.Path := Unquote(mToken.Text);
+      AState.Entry.PathRange := TTextRange.Create(mToken.StartPos, mToken.EndPos);
     end
     else if (mToken.Kind = TPascalTokenKind.Comment) and (AState.Entry.Form = '') then
     begin
       ReadFormComment(mToken.Text, AState.Entry);
+      if AState.Entry.Form <> '' then
+      begin
+        AState.Entry.FormRange := TTextRange.Create(mToken.StartPos, mToken.EndPos);
+      end;
     end;
   end
   else if (mToken.Kind = TPascalTokenKind.Identifier) or mToken.IsSymbol('.') then

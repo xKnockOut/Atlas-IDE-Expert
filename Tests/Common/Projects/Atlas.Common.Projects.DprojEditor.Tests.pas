@@ -21,6 +21,12 @@ type
     procedure MissingPropertyGetsLine;
     [Test]
     procedure UnknownGroup;
+    [Test]
+    procedure SetValueReplaces;
+    [Test]
+    procedure SetValueAddsLine;
+    [Test]
+    procedure ValueOfReadsGroup;
     /// <summary>#3127: Einträge einer Liste samt Trenner entfernen, den ersten doppelten behalten.</summary>
     [Test]
     procedure RemovesListItems;
@@ -113,6 +119,43 @@ begin
   Assert.AreEqual(Ord(TDprojEditResult.NoGroup), Ord(TDprojEditor.AddToList(cDproj, 'Cfg_9', 'DCC_Define', 'X',
     mNewText)));
   Assert.AreEqual(cDproj, mNewText);
+end;
+
+procedure TDprojEditorTests.SetValueReplaces;
+var
+  mNewText: string;
+begin
+  Assert.AreEqual(Ord(TDprojEditResult.Added), Ord(TDprojEditor.SetValue(cDproj, 'Cfg_1', 'DCC_Optimize', 'true',
+    mNewText)));
+  Assert.AreEqual(StringReplace(cDproj, '<DCC_Optimize>false<', '<DCC_Optimize>true<', []), mNewText);
+  Assert.AreEqual(Ord(TDprojEditResult.Present), Ord(TDprojEditor.SetValue(cDproj, 'Cfg_2', 'DCC_Optimize', 'true',
+    mNewText)));
+  Assert.AreEqual(cDproj, mNewText);
+end;
+
+procedure TDprojEditorTests.SetValueAddsLine;
+var
+  mNewText: string;
+begin
+  // Eigenschaft fehlt in der Gruppe (DCC_Optimize steht nur in Cfg_1/Cfg_2): neue Zeile ohne Listenanhang.
+  Assert.AreEqual(Ord(TDprojEditResult.Added), Ord(TDprojEditor.SetValue(cDproj, 'Base', 'DCC_DcuOutput',
+    '.\$(Platform)\A&B', mNewText)));
+  Assert.AreEqual(StringReplace(cDproj, '''$(Base)''!=''''">'#13#10, '''$(Base)''!=''''">'#13#10 +
+    '        <DCC_DcuOutput>.\$(Platform)\A&amp;B</DCC_DcuOutput>'#13#10, []), mNewText);
+  Assert.AreEqual(Ord(TDprojEditResult.NoGroup), Ord(TDprojEditor.SetValue(cDproj, 'Cfg_9', 'DCC_Optimize', 'true',
+    mNewText)));
+  Assert.AreEqual(cDproj, mNewText);
+end;
+
+procedure TDprojEditorTests.ValueOfReadsGroup;
+var
+  mValue: string;
+begin
+  Assert.IsTrue(TDprojEditor.ValueOf(cDproj, 'Cfg_1', 'DCC_Optimize', mValue));
+  Assert.AreEqual('false', mValue);
+  // Steht nur in einer anderen Gruppe.
+  Assert.IsFalse(TDprojEditor.ValueOf(cDproj, 'Base', 'DCC_Optimize', mValue));
+  Assert.AreEqual('', mValue);
 end;
 
 procedure TDprojEditorTests.RemovesListItems;
