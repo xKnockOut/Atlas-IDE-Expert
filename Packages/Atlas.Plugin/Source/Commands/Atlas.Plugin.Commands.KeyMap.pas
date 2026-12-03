@@ -482,7 +482,9 @@ const
     'Atlas.MultiCursorBoxRight', // MultiCursorBoxRight
     'Atlas.MultiCursorSequence', // MultiCursorSequence
     'Atlas.BookmarkNextOpen', // BookmarkNextOpen
-    'Atlas.PasteAs' // PasteAs
+    'Atlas.PasteAs', // PasteAs
+    'Atlas.PlaceStackPush', // PlaceStackPush
+    'Atlas.PlaceStackPop' // PlaceStackPop
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;

@@ -176,7 +176,9 @@ const
     // Nächstes offenes Lesezeichen der Gruppe (#2557): Befehl des Moduls Lesezeichen.
     3,
     // Einfügen als Delphi-Typen (#2558): Editorbefehl des Moduls Editor.
-    3);
+    3,
+    // Ortsstapel (#2563): Befehle des Moduls Lesezeichen.
+    3, 3);
   cVkSpace = $20;
   cVkReturn = $0D;
   cVkF1 = $70;

@@ -1892,6 +1892,8 @@ uses
   Atlas.IDE.Bookmarks.Marks.Groups in '..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Groups.pas',
   Atlas.IDE.Bookmarks.Marks.Hosting.GroupView in '..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.GroupView.pas',
   Atlas.IDE.Bookmarks.Marks.Groups.Tests in 'IDE.Expert\Atlas.IDE.Bookmarks.Marks.Groups.Tests.pas',
+  Atlas.IDE.Bookmarks.Marks.PlaceStack in '..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.PlaceStack.pas',
+  Atlas.IDE.Bookmarks.Marks.PlaceStack.Tests in 'IDE.Expert\Atlas.IDE.Bookmarks.Marks.PlaceStack.Tests.pas',
   Atlas.IDE.Bookmarks.Marks.SavedPlaces.Tests in 'IDE.Expert\Atlas.IDE.Bookmarks.Marks.SavedPlaces.Tests.pas',
   Atlas.Plugin.SavedPlaces.Contract in '..\Packages\Atlas.Plugin\Source\SavedPlaces\Atlas.Plugin.SavedPlaces.Contract.pas',
   Atlas.IDE.Bookmarks.Marks.Hosting.Dialog in '..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Dialog.pas',

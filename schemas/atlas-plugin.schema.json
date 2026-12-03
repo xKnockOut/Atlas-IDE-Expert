@@ -4528,6 +4528,45 @@
       "x-control": "Tastenkürzel",
       "x-issue": "#2557"
     },
+    "PlaceStack": {
+      "description": "Ortsstapel: die Stelle am Cursor bewusst merken (Strg+Alt+Einfg) und gezielt dorthin zurückkehren (Strg+Alt+Pos1), unabhängig von den Zwischenschritten im Navigationsverlauf. Höchstens 20 Stellen, nur für die laufende Sitzung; das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“ mit Liste.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "navHistory.placeStack",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-node": "",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Ortsstapel",
+      "x-captionEn": "Place stack",
+      "x-issue": "#2563"
+    },
+    "PlaceStackPushKey": {
+      "description": "Tastenkürzel „Ortsstapel: Stelle merken“ (legt die Stelle am Cursor oben auf den Stapel; 0 = keins).",
+      "type": "integer",
+      "default": 49197,
+      "x-key": "keys.placeStack.push",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-parent": "navHistory.placeStack",
+      "x-node": "",
+      "x-control": "Tastenkürzel",
+      "x-issue": "#2563"
+    },
+    "PlaceStackPopKey": {
+      "description": "Tastenkürzel „Ortsstapel: zur gemerkten Stelle zurück“ (nimmt die oberste Stelle und springt hin, auch in geschlossene Dateien; 0 = keins).",
+      "type": "integer",
+      "default": 49188,
+      "x-key": "keys.placeStack.pop",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-parent": "navHistory.placeStack",
+      "x-node": "",
+      "x-control": "Tastenkürzel",
+      "x-issue": "#2563"
+    },
     "HideElementKey": {
       "type": "integer",
       "default": 16574,

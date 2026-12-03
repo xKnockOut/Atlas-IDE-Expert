@@ -15,7 +15,8 @@ type
     BookmarksStoredLocal, BookmarksStoredShared, BookmarksNoProjectList, QuickBookmarkNotAssigned,
     QuickBookmarkNotFound, QuickBookmarkOtherFile, QuickBookmarkNoneInFile, QuickBookmarkImported,
     QuickBookmarkDisabled, BookmarkGroupsAsk, BookmarkGroupsCreated, BookmarkGroupsNoOpen, BookmarkGroupsNone,
-    BookmarkGroupsRemoved, BookmarkGroupsDeleteConfirm);
+    BookmarkGroupsRemoved, BookmarkGroupsDeleteConfirm, PlaceStackEmpty, PlaceStackMissing, PlaceStackStatus,
+    PlaceStackHint, PlaceStackNoEditor);
 
   TAtlasMarksTexts = class
   public
@@ -65,7 +66,12 @@ const
      'Die Gruppe „%s“ hat keine offenen Stellen mehr.',
      'Keine Lesezeichengruppe mit offenen Stellen.',
      '%d erledigte Lesezeichen entfernt.',
-     'Gruppe „%s“ mit %d Lesezeichen löschen?'),
+     'Gruppe „%s“ mit %d Lesezeichen löschen?',
+     'Keine gemerkte Stelle.',
+     '%s gibt es nicht mehr; die Stelle ist vom Stapel genommen.',
+     '⤒ %d gemerkt',
+     'Gemerkte Stellen: Klick zeigt die Liste, %s springt zur obersten.',
+     'Zum Merken zuerst eine Datei im Editor öffnen.'),
     ('Notes in %s: %d, %d of them orphaned',
      'Orphaned (%d)',
      '%s, line %d: %s',
@@ -99,7 +105,12 @@ const
      'Group “%s” has no open places left.',
      'No bookmark group with open places.',
      'Removed %d done bookmarks.',
-     'Delete group “%s” with %d bookmarks?'));
+     'Delete group “%s” with %d bookmarks?',
+     'No saved place.',
+     '%s no longer exists; the place was removed from the stack.',
+     '⤒ %d saved',
+     'Saved places: click shows the list, %s jumps to the top one.',
+     'Open a file in the editor first to save a place.'));
 
 { TAtlasMarksTexts }
 

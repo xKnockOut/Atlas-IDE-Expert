@@ -21,6 +21,7 @@ type
     /// <summary>ABase: Popup-Bereich für die Palette; AAccess: Logik für das Seitenfenster.</summary>
     constructor Create(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
     function ActiveFile(out AFileName: string; out ALine: Integer): Boolean;
+    function ActiveColumn: Integer;
     function AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
     function AskNote(const AFileName: string; ALine: Integer; var AText: string; AExisting: Boolean): TAtlasNoteChoice;
     function Confirm(const AQuestion: string): Boolean;
@@ -169,6 +170,18 @@ begin
   begin
     AFileName := mView.Buffer.FileName;
     ALine := mView.CursorPos.Line - 1;
+  end;
+end;
+
+function TAtlasMarksIde.ActiveColumn: Integer;
+var
+  mView: IOTAEditView;
+begin
+  Result := 0;
+  mView := ActiveView;
+  if mView <> nil then
+  begin
+    Result := mView.CursorPos.Col - 1;
   end;
 end;
 

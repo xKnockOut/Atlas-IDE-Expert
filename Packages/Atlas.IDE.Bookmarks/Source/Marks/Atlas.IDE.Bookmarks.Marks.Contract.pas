@@ -13,7 +13,8 @@ interface
 
 uses
   System.SysUtils,
-  System.Types;
+  System.Types,
+  Atlas.Plugin.Status.Contract;
 
 const
   /// <summary>Höchste Nummer eines schnellen Lesezeichens (1–9).</summary>
@@ -91,6 +92,9 @@ type
   TAtlasMarksTakeLine = reference to function(const AFileName: string; out ALine: Integer): Boolean;
   /// <summary>Zur Zeile ALine (0-basiert) von AFileName springen (mit Navigationsverlauf).</summary>
   TAtlasMarksOpen = reference to procedure(const AFileName: string; ALine: Integer);
+  /// <summary>Zu Zeile ALine und Spalte AColumn (0-basiert) von AFileName springen (mit Navigationsverlauf).
+  /// </summary>
+  TAtlasMarksOpenAt = reference to procedure(const AFileName: string; ALine, AColumn: Integer);
   /// <summary>Hat der Nutzer die Marker der schnellen Lesezeichen an dieser Zeile ausgeblendet?</summary>
   TAtlasMarksElementHidden = reference to function(const AFileName, ALineText: string): Boolean;
   /// <summary>Marker der schnellen Lesezeichen an ALine (0-basiert) in ARect gezeichnet.</summary>
@@ -114,6 +118,11 @@ type
     PopupArea: TFunc<TRect>;
     ElementHidden: TAtlasMarksElementHidden;
     ElementPainted: TAtlasMarksElementPainted;
+    /// <summary>Sprung an Zeile und Spalte (Ortsstapel, #2563).</summary>
+    OpenAt: TAtlasMarksOpenAt;
+    /// <summary>Zusatzfeld im Atlas-Statusfeld setzen bzw. mit leerem Text entfernen (Ortsstapel, #2563); nil
+    /// ohne Statusfeld.</summary>
+    StatusItem: TProc<TAtlasStatusExtra>;
   end;
 
   /// <summary>Was die Logik von der IDE braucht; Atlas.IDE.Bookmarks.Marks.Hosting.Ide erfüllt es. Nur im
@@ -122,6 +131,8 @@ type
     ['{96ADBF95-22B8-4E82-9A4E-90E908B7D37E}']
     /// <summary>Datei der aktiven Editoransicht und Zeile der Schreibmarke (0-basiert); False ohne Datei.</summary>
     function ActiveFile(out AFileName: string; out ALine: Integer): Boolean;
+    /// <summary>Spalte der Schreibmarke in der aktiven Editoransicht (0-basiert); 0 ohne.</summary>
+    function ActiveColumn: Integer;
     /// <summary>Namen für ein Lesezeichen an ALine (0-basiert) von AFileName erfragen; False bei Abbruch.</summary>
     function AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
     /// <summary>Notizdialog für ALine (0-basiert) von AFileName; AExisting: Löschen anbieten.</summary>

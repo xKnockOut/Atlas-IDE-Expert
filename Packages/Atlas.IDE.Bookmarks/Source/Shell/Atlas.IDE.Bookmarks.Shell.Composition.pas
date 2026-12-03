@@ -5,7 +5,7 @@
 // die TODO-Liste des Projekts (#68) erzeugt. Sie meldet in ihrer
 // Initialisierung das Modul „atlas.bookmarks“ (Modulschalter bookmarks,
 // #1454) bei der Registry von Base an und stellt über dessen Scope bereit:
-// - die Teile der Feature-Tabelle (Notes, Bookmarks, QuickBookmarks),
+// - die Teile der Feature-Tabelle (Notes, Bookmarks, QuickBookmarks, PlaceStack für den Ortsstapel #2563),
 // - Befehle (Palette), Einträge im Atlas-Menü (Untermenü „Notizen und
 //   Lesezeichen“) und im Kontextmenü des Editors, die Tasten der
 //   Lesezeichen (Strg+Alt+K, Strg+Umschalt+1…9, Strg+1…9, Strg+Umschalt+K
@@ -31,6 +31,8 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  Vcl.Menus,
   Atlas.IDE.Bookmarks.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
@@ -51,6 +53,7 @@ uses
   Atlas.IDE.Base.Foundation.BookmarkGroups,
   Atlas.IDE.Bookmarks.Marks.Adapters.BookmarkGroups,
   Atlas.IDE.Bookmarks.Marks.GroupService,
+  Atlas.IDE.Bookmarks.Marks.PlaceService,
   Atlas.IDE.Bookmarks.Shell.GutterLayers,
   Atlas.IDE.Bookmarks.Shell.Commands,
   Atlas.IDE.Bookmarks.Shell.BaseServices,
@@ -143,6 +146,30 @@ begin
   Result := GQuickColumn <> nil;
 end;
 
+{ Ortsstapel (#2563) }
+
+/// <summary>Taste „Zurück zur gemerkten Stelle“ als Text für den Tooltip des Statusfelds.</summary>
+function PlaceStackPopKeyText: string;
+begin
+  Result := ShortCutToText(TShortCut(TAtlasSettings.Current.PlaceStackPopKey));
+end;
+
+procedure StartPlaceStack;
+begin
+  NeedMarks;
+  TAtlasIdePlaceStack.Start(BookmarksBaseServices, GIde, PlaceStackPopKeyText);
+end;
+
+procedure StopPlaceStack;
+begin
+  TAtlasIdePlaceStack.Release;
+end;
+
+function PlaceStackStarted: Boolean;
+begin
+  Result := TAtlasIdePlaceStack.Running;
+end;
+
 { TODO-Liste des Projekts (#68) }
 
 procedure AllTodos;
@@ -169,7 +196,11 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := TAtlasBookmarksPlan.QuickColumnRuns(ALevel, TAtlasSettings.Current.QuickBookmarks);
-      end, QuickColumnStarted, StartQuickColumn, StopQuickColumn)];
+      end, QuickColumnStarted, StartQuickColumn, StopQuickColumn),
+    // Ortsstapel (#2563): nur Merken und Springen, auch abgesichert; navHistory.placeStack prüfen Befehle und
+    // Tasten selbst.
+    TAtlasFeaturePart.AtLevel('PlaceStack', TAtlasSafeLevel.Safe, PlaceStackStarted, StartPlaceStack,
+      StopPlaceStack)];
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch

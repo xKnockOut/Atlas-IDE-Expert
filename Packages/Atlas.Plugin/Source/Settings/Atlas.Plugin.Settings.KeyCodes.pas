@@ -20,6 +20,7 @@ const
   cKeyUp = $26;
   cKeyRight = $27;
   cKeyDown = $28;
+  cKeyHome = $24;
   cKeyInsert = $2D;
   cKeyDelete = $2E;
   cKeyF3 = $72;

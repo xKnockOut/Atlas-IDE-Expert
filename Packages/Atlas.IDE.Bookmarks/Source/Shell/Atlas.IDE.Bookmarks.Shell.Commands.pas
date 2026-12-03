@@ -35,6 +35,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Service,
   Atlas.IDE.Bookmarks.Marks.QuickService,
   Atlas.IDE.Bookmarks.Marks.GroupService,
+  Atlas.IDE.Bookmarks.Marks.PlaceService,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord,
   Atlas.Plugin.Localization.Strings,
@@ -99,6 +100,22 @@ function BookmarkNextOpenKey: Integer;
 begin
   Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.BookmarksNamed,
     TAtlasSettings.Current.BookmarkNextOpenKey);
+end;
+
+/// <summary>Ortsstapel (#2563) eingeschaltet?</summary>
+function PlaceStackVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.PlaceStack;
+end;
+
+function PlaceStackPushKey: Integer;
+begin
+  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.PlaceStack, TAtlasSettings.Current.PlaceStackPushKey);
+end;
+
+function PlaceStackPopKey: Integer;
+begin
+  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.PlaceStack, TAtlasSettings.Current.PlaceStackPopKey);
 end;
 
 function PreviousBookmarkKey: Integer;
@@ -257,6 +274,16 @@ begin
     CommandWithKey(TAtlasFeature.Bookmarks, 'Atlas.BookmarkNextOpen',
       TAtlasStrings.Text(TAtlasTextId.BookmarkNextOpenCommand), TAtlasIdeBookmarkGroups.NextOpen,
       BookmarksNamedVisible, BookmarkNextOpenKey),
+    // Ortsstapel (#2563); nur sichtbar, solange navHistory.placeStack an ist.
+    CommandWithKey(TAtlasFeature.Bookmarks, 'Atlas.PlaceStackPush',
+      TAtlasStrings.Text(TAtlasTextId.PlaceStackPushCommand),
+      TAtlasIdePlaceStack.Push, PlaceStackVisible, PlaceStackPushKey),
+    CommandWithKey(TAtlasFeature.Bookmarks, 'Atlas.PlaceStackPop',
+      TAtlasStrings.Text(TAtlasTextId.PlaceStackPopCommand),
+      TAtlasIdePlaceStack.Pop, PlaceStackVisible, PlaceStackPopKey),
+    Command(TAtlasFeature.Bookmarks, 'Atlas.PlaceStackList',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.PlaceStackListCommand), TAtlasIdePlaceStack.ShowList,
+      PlaceStackVisible),
     // Schnelle Lesezeichen (#1104); nur sichtbar, solange bookmarks.quick an ist.
     CommandWithKey(TAtlasFeature.QuickBookmarks, 'Atlas.QuickBookmarkToggle',
       TAtlasStrings.Text(TAtlasTextId.QuickBookmarkToggleCommand), TAtlasIdeQuickBookmarks.QuickToggle,
@@ -293,6 +320,11 @@ begin
     NotesMenuEntry('Atlas.QuickBookmarkToggle'),
     NotesMenuEntry('Atlas.NextBookmark'),
     NotesMenuEntry('Atlas.PreviousBookmark'),
+    // Ortsstapel (#2563).
+    NotesMenuEntry('-'),
+    NotesMenuEntry('Atlas.PlaceStackPush'),
+    NotesMenuEntry('Atlas.PlaceStackPop'),
+    NotesMenuEntry('Atlas.PlaceStackList'),
     // Fenster „Lesezeichen“ (#622) auch unter Ansicht › Atlas.
     MenuEntry('Atlas.BookmarkWindow', TAtlasMenuPlace.ViewMenu),
     // Kontextmenü des Editors: nach Rechtsklick in die Rinne für die angeklickte Zeile, sonst für den Cursor; die
@@ -324,6 +356,16 @@ begin
       ModuleKey('Atlas.BookmarkNextOpen', TAtlasStrings.Text(TAtlasTextId.BookmarkNextOpenCommand),
       mSettings.BookmarkNextOpenKey, TAtlasKeyPriority.Shared,
       TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, TAtlasIdeBookmarkGroups.NextOpen))];
+  end;
+  // Ortsstapel (#2563): aus = beide Tasten frei.
+  if mSettings.PlaceStack then
+  begin
+    Result := Result + [ModuleKey('Atlas.PlaceStackPush', TAtlasStrings.Text(TAtlasTextId.PlaceStackPushCommand),
+      mSettings.PlaceStackPushKey, TAtlasKeyPriority.Shared,
+      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, TAtlasIdePlaceStack.Push)),
+      ModuleKey('Atlas.PlaceStackPop', TAtlasStrings.Text(TAtlasTextId.PlaceStackPopCommand),
+      mSettings.PlaceStackPopKey, TAtlasKeyPriority.Shared,
+      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, TAtlasIdePlaceStack.Pop))];
   end;
   // Schnelle Lesezeichen (#1104): aus = alle Tasten gehören wieder der IDE.
   if not mSettings.QuickBookmarks then

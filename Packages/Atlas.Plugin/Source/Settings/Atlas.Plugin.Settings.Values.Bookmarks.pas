@@ -51,6 +51,8 @@ type
     /// <summary>Stellen einer Lesezeichengruppe abhaken, an denen der Suchtext nicht mehr steht (#2557,
     /// bookmarks.groups.autoDone).</summary>
     BookmarkGroupsAutoDone: Boolean;
+    /// <summary>Ortsstapel: Stellen merken und gezielt zurückkehren (#2563, navHistory.placeStack).</summary>
+    PlaceStack: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginBookmarksSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -81,6 +83,7 @@ begin
   Result.QuickBookmarksImportIde := True;
   Result.BookmarksEnabled := True;
   Result.BookmarkGroupsAutoDone := False;
+  Result.PlaceStack := True;
 end;
 
 procedure TAtlasPluginBookmarksSettings.Normalize;
@@ -104,6 +107,7 @@ begin
   AIo.Flag('QuickBookmarksImportIde', QuickBookmarksImportIde);
   AIo.Flag('BookmarksEnabled', BookmarksEnabled);
   AIo.Flag('BookmarkGroupsAutoDone', BookmarkGroupsAutoDone);
+  AIo.Flag('PlaceStack', PlaceStack);
 end;
 
 end.
