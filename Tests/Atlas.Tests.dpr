@@ -207,6 +207,7 @@ uses
   Atlas.Common.Semantics.ParameterHeaders.Tests in 'Common\Semantics\Atlas.Common.Semantics.ParameterHeaders.Tests.pas',
   Atlas.Common.Semantics.Renames.Tests in 'Common\Semantics\Atlas.Common.Semantics.Renames.Tests.pas',
   Atlas.Common.Semantics.RenameDocs.Tests in 'Common\Semantics\Atlas.Common.Semantics.RenameDocs.Tests.pas',
+  Atlas.Common.Semantics.TypeParameterRenames.Tests in 'Common\Semantics\Atlas.Common.Semantics.TypeParameterRenames.Tests.pas',
   Lsp.Completion.Tests in 'Application\Features\Lsp\Lsp.Completion.Tests.pas',
   Lsp.Completion.TestSupport in 'Application\Features\Lsp\Lsp.Completion.TestSupport.pas',
   Lsp.Completion.Server.TestSupport in 'Application\Features\Lsp\Lsp.Completion.Server.TestSupport.pas',

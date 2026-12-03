@@ -317,6 +317,7 @@ Lsp.Definition.Tests
 Atlas.Common.CodeActions.Json.Tests
 Atlas.Common.Semantics.Renames.Tests
 Atlas.Common.Semantics.RenameDocs.Tests
+Atlas.Common.Semantics.TypeParameterRenames.Tests
 Lsp.ResourceStringCommands.Tests
 Lsp.RoutineParameters.Tests
 Lsp.SettingsCommands.Tests
