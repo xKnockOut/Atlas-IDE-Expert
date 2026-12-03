@@ -70,6 +70,17 @@ type
     procedure LoadBoardAsksAgilesSprintsSprintAndMe;
     [Test]
     procedure LoadBoardWithoutBoardIsNotFound;
+    /// <summary>Ohne gewählten Sprint der, der heute läuft, auch wenn currentSprint des Boards ein alter ohne
+    /// Zeitraum ist; läuft keiner, bleibt currentSprint.</summary>
+    [Test]
+    procedure DefaultSprintIsRunningOne;
+    /// <summary>Die Liste kommt älteste zuerst: Von vielen Sprints bleiben die neuesten.</summary>
+    [Test]
+    procedure SprintsKeepNewest;
+    /// <summary>LoadBoard fragt den laufenden Sprint statt des currentSprint ohne Zeitraum (Sprint-Kachel meldete
+    /// „keinen Sprint mit Zeitraum“).</summary>
+    [Test]
+    procedure LoadBoardTakesRunningSprint;
     /// <summary>Der Anbieter selbst bietet das Board an (die IDE fragt nur per Supports, Rollenmatrix).</summary>
     [Test]
     procedure TrackerOffersBoards;
@@ -706,6 +717,105 @@ begin
   mTransport.Answer('https://firma.youtrack.cloud/api/agiles', '', 401, '');
   Assert.IsFalse(mBoards.LoadBoard(TAtlasBoardRequest.Create(YouTrackTarget, mKeep, '', '', 10000), mSnapshot, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mError);
+end;
+
+function BoardSprint(const AId: string; AStart, AFinish: TDateTime; AArchived: Boolean): TAtlasBoardSprint;
+begin
+  Result := Default(TAtlasBoardSprint);
+  Result.Id := AId;
+  Result.Start := AStart;
+  Result.Finish := AFinish;
+  Result.Archived := AArchived;
+end;
+
+procedure TAtlasYouTrackBoardTests.DefaultSprintIsRunningOne;
+var
+  mSprints: TArray<TAtlasBoardSprint>;
+  mNow: TDateTime;
+begin
+  mNow := EncodeDate(2026, 12, 3);
+  mSprints := [BoardSprint('109-1', 0, 0, False), BoardSprint('109-2', EncodeDate(2026, 11, 1),
+    EncodeDate(2026, 12, 1), False), BoardSprint('109-3', EncodeDate(2026, 12, 1), EncodeDate(2027, 1, 4), False)];
+  Assert.AreEqual('109-3', TAtlasYouTrackBoards.DefaultSprint(mSprints, '109-1', mNow));
+  Assert.AreEqual('109-3', TAtlasYouTrackBoards.DefaultSprint(mSprints, '', mNow));
+  Assert.AreEqual('109-3', TAtlasYouTrackBoards.DefaultSprint(mSprints, '109-3', mNow));
+  // Läuft keiner (zwischen zwei Sprints): currentSprint des Boards.
+  Assert.AreEqual('109-1', TAtlasYouTrackBoards.DefaultSprint(mSprints, '109-1', EncodeDate(2027, 2, 1)));
+  // Archiviert läuft nicht; zwei laufen gleichzeitig: currentSprint, wenn er dazugehört.
+  mSprints[2].Archived := True;
+  Assert.AreEqual('109-1', TAtlasYouTrackBoards.DefaultSprint(mSprints, '109-1', mNow));
+  mSprints := mSprints + [BoardSprint('109-4', EncodeDate(2026, 11, 20), EncodeDate(2026, 12, 20), False),
+    BoardSprint('109-5', EncodeDate(2026, 12, 2), 0, False)];
+  Assert.AreEqual('109-5', TAtlasYouTrackBoards.DefaultSprint(mSprints, '109-5', mNow));
+  Assert.AreEqual('109-4', TAtlasYouTrackBoards.DefaultSprint(mSprints, '109-2', mNow));
+  Assert.AreEqual('', TAtlasYouTrackBoards.DefaultSprint(nil, '', mNow));
+end;
+
+/// <summary>Antwort von …/sprints mit ACount Sprints 109-1 … (ohne Zeitraum).</summary>
+function ManySprints(ACount: Integer): string;
+var
+  mIndex: Integer;
+begin
+  Result := '[';
+  for mIndex := 1 to ACount do
+  begin
+    if mIndex > 1 then
+    begin
+      Result := Result + ',';
+    end;
+    Result := Result + Format('{"id":"109-%d","name":"Sprint %d","archived":false}', [mIndex, mIndex]);
+  end;
+  Result := Result + ']';
+end;
+
+procedure TAtlasYouTrackBoardTests.SprintsKeepNewest;
+var
+  mSprints: TArray<TAtlasBoardSprint>;
+begin
+  Assert.IsTrue(TAtlasYouTrackBoards.ParseSprints(ManySprints(TAtlasBoardSnapshot.cMaxSprints + 7), mSprints));
+  Assert.AreEqual(TAtlasBoardSnapshot.cMaxSprints, Integer(Length(mSprints)));
+  Assert.AreEqual('109-8', mSprints[0].Id);
+  Assert.AreEqual(Format('109-%d', [TAtlasBoardSnapshot.cMaxSprints + 7]), mSprints[High(mSprints)].Id);
+  Assert.IsTrue(TAtlasYouTrackBoards.ParseSprints(ManySprints(3), mSprints));
+  Assert.AreEqual(Integer(3), Integer(Length(mSprints)));
+  Assert.IsTrue(Pos('&$top=' + IntToStr(TAtlasYouTrackBoards.cScanSprints),
+    TAtlasYouTrackBoards.SprintsUrl(YouTrackTarget, '108-2')) > 0);
+end;
+
+/// <summary>Zeitpunkt AValue (UTC) als Millisekunden seit 1970 für YouTrack-Antworten.</summary>
+function UnixMs(AValue: TDateTime): Int64;
+begin
+  Result := DateTimeToUnix(AValue, True) * 1000;
+end;
+
+procedure TAtlasYouTrackBoardTests.LoadBoardTakesRunningSprint;
+var
+  mTransport: TFakeBoardTransport;
+  mKeep: IAtlasCiTransport;
+  mBoards: IAtlasTrackerBoards;
+  mSnapshot: TAtlasBoardSnapshot;
+  mError: TAtlasCiFetchError;
+  mNow: TDateTime;
+begin
+  mNow := TTimeZone.Local.ToUniversalTime(Now);
+  mTransport := TFakeBoardTransport.Create;
+  mKeep := mTransport;
+  // agiles.json: currentSprint des Atlas-Boards ist 109-42; hier ein alter Sprint ohne Zeitraum.
+  mTransport.Answer('https://firma.youtrack.cloud/api/agiles?', '', 200, TTestData.Fixture('YouTrack', 'agiles.json'));
+  mTransport.Answer('https://firma.youtrack.cloud/api/agiles/108-2/sprints?', '', 200,
+    Format('[{"id":"109-42","name":"First sprint","start":null,"finish":null,"archived":false},' +
+    '{"id":"109-50","name":"Dezember","start":%d,"finish":%d,"archived":false}]',
+    [UnixMs(mNow - 2), UnixMs(mNow + 30)]));
+  mTransport.Answer('https://firma.youtrack.cloud/api/agiles/108-2/sprints/109-50?', '', 200,
+    Format('{"id":"109-50","name":"Dezember","start":%d,"finish":%d,"archived":false,"issues":[]}',
+    [UnixMs(mNow - 2), UnixMs(mNow + 30)]));
+  mTransport.Answer('https://firma.youtrack.cloud/api/users/me', '', 200, TTestData.Fixture('YouTrack', 'users-me.json'));
+  mBoards := TAtlasYouTrackBoards.Create;
+  Assert.IsTrue(mBoards.LoadBoard(TAtlasBoardRequest.Create(YouTrackTarget, mKeep, '', '', 10000), mSnapshot, mError));
+  Assert.IsTrue(Pos('/sprints/109-50?', mTransport.Calls[2]) > 0);
+  Assert.AreEqual('109-50', mSnapshot.Sprint.Id);
+  Assert.IsTrue(mSnapshot.Sprint.Start > 0);
+  Assert.IsTrue(mSnapshot.Sprint.Finish > mSnapshot.Sprint.Start);
 end;
 
 procedure TAtlasYouTrackBoardTests.TrackerOffersBoards;
