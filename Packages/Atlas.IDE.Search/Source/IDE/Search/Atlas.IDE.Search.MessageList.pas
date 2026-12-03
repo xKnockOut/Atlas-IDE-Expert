@@ -35,7 +35,32 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.IDE.Search.FormHitMessage,
   Atlas.UI.Search.Strings;
+
+/// <summary>Formulardatei (.dfm/.fmx)?</summary>
+function IsFormFile(const AFileName: string): Boolean;
+begin
+  Result := SameText(ExtractFileExt(AFileName), '.dfm') or SameText(ExtractFileExt(AFileName), '.fmx');
+end;
+
+/// <summary>Trefferzeile schreiben. Treffer in einer Formulardatei als eigene Meldung: Die IDE öffnet eine
+/// .dfm/.fmx aus einer Werkzeugmeldung nicht.</summary>
+procedure AddHit(const AMessages: IOTAMessageServices; const ATarget: IOTAMessageGroup; const AFileName: string;
+  const AEntry: TAtlasSearchEntry; const APrefix: string);
+var
+  mLineRef: Pointer;
+begin
+  if IsFormFile(AFileName) then
+  begin
+    AMessages.AddCustomMessage(TAtlasSearchFormHitMessage.Create(AFileName, AEntry.Line, AEntry.Column,
+      TAtlasSearchFormHitMessage.Caption(AFileName, AEntry.Line, AEntry.Text)) as IOTACustomMessage, ATarget);
+  end
+  else
+  begin
+    AMessages.AddToolMessage(AFileName, AEntry.Text, APrefix, AEntry.Line, AEntry.Column, nil, mLineRef, ATarget);
+  end;
+end;
 
 function Group(const AMessages: IOTAMessageServices; ACreate: Boolean): IOTAMessageGroup;
 var
@@ -58,7 +83,6 @@ var
   mTarget: IOTAMessageGroup;
   mEntry: TAtlasSearchEntry;
   mPrefix: string;
-  mLineRef: Pointer;
 begin
   if not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
   begin
@@ -74,7 +98,7 @@ begin
   mPrefix := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchGroup);
   for mEntry in AEntries do
   begin
-    mMessages.AddToolMessage(AFileName, mEntry.Text, mPrefix, mEntry.Line, mEntry.Column, nil, mLineRef, mTarget);
+    AddHit(mMessages, mTarget, AFileName, mEntry, mPrefix);
   end;
   if ATotal > Length(AEntries) then
   begin
@@ -109,7 +133,6 @@ var
   mTarget: IOTAMessageGroup;
   mEntry: TAtlasSearchEntry;
   mPrefix: string;
-  mLineRef: Pointer;
 begin
   if not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
   begin
@@ -123,7 +146,7 @@ begin
   mPrefix := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchGroup);
   for mEntry in AEntries do
   begin
-    mMessages.AddToolMessage(AFileName, mEntry.Text, mPrefix, mEntry.Line, mEntry.Column, nil, mLineRef, mTarget);
+    AddHit(mMessages, mTarget, AFileName, mEntry, mPrefix);
   end;
 end;
 
