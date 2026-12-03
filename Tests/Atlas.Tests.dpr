@@ -1899,6 +1899,8 @@ uses
   Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests in 'IDE.Expert\Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests.pas',
   Atlas.IDE.Editor.Refactoring.ClassExtraction in '..\Packages\Atlas.IDE.Editor\Source\Refactoring\Atlas.IDE.Editor.Refactoring.ClassExtraction.pas',
   Atlas.IDE.Editor.Refactoring.ClassExtraction.Tests in 'IDE.Expert\Atlas.IDE.Editor.Refactoring.ClassExtraction.Tests.pas',
+  Atlas.IDE.Editor.Refactoring.TypeChange in '..\Packages\Atlas.IDE.Editor\Source\Refactoring\Atlas.IDE.Editor.Refactoring.TypeChange.pas',
+  Atlas.IDE.Editor.Refactoring.TypeChange.Tests in 'IDE.Expert\Atlas.IDE.Editor.Refactoring.TypeChange.Tests.pas',
   Atlas.Plugin.Editor.TestUnit.Tests in 'IDE.Expert\Atlas.Plugin.Editor.TestUnit.Tests.pas',
   Atlas.Plugin.EditorLines.Ask in '..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Ask.pas',
   Atlas.Plugin.EditorLines.Ask.Tests in 'IDE.Expert\Atlas.Plugin.EditorLines.Ask.Tests.pas',

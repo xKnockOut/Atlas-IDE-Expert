@@ -19,7 +19,8 @@ type
     ExtractMembersProperty, ExtractMembersField, ExtractMembersAbstractMethod, ExtractMembersAbstract,
     ExtractMembersTakeNeeds, ExtractMembersMissing, ExtractMembersTarget, ExtractMembersTargets,
     ExtractMembersTargetItem, ExtractMembersNoTarget, ExtractMembersOverrideSiblings, ExtractMembersKeepAbstract,
-    ChoicesText, ChoicesApply, ChoicesCancel);
+    ChoicesText, ChoicesApply, ChoicesCancel, ExtractMembersFieldName, ExtractMembersRewriteCallers,
+    ExtractMembersBadField);
 
   TAtlasRefactoringUiStrings = class
   public
@@ -93,7 +94,10 @@ const
      'Methoden im Vorfahren abstrakt lassen (Nachfahren überschreiben sie)',
      'Diese Stellen werden mit ersetzt. Abgewählte Stellen bleiben unverändert.',
      'Weiter',
-     'Abbrechen'),
+     'Abbrechen',
+     'Feld:',
+     'Aufrufer umschreiben statt weiterleiten',
+     '„%s“ ist kein gültiger Feldname.'),
     ( 'Change signature: %s',
      'Cancel',
      'Preview …',
@@ -150,7 +154,10 @@ const
      'Keep the methods abstract in the ancestor (descendants override them)',
      'These places are replaced as well. Deselected places stay unchanged.',
      'Continue',
-     'Cancel'));
+     'Cancel',
+     'Field:',
+     'Rewrite callers instead of forwarding',
+     '“%s” is not a valid field name.'));
 
 { TAtlasRefactoringUiStrings }
 

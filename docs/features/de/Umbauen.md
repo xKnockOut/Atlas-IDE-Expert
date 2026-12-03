@@ -103,6 +103,7 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 - Das neue Feld wird in jedem Konstruktor direkt hinter `inherited` erzeugt und im Destruktor vor `inherited` freigegeben (`refactoring.freeFieldsStyle`); fehlen sie, legt Atlas `Create` bzw. bei einem Vorfahren `AfterConstruction` und `Destroy` an. Freigaben gewählter Felder wandern in einen Destruktor der neuen Klasse.
 - Nicht wählbar mit Grund: published-Mitglieder, class-Mitglieder, nicht private Felder, virtuelle Methoden und Nachrichten, Methoden mit `inherited` oder `Self` allein, Index- und Array-Properties, generische Klassen.
 - Abgelehnt mit Grund: Gewähltes braucht ein bleibendes Mitglied, ein Feld wird außerhalb der Klasse benutzt, ein Konstruktor benutzt Gewähltes vor dem Erzeugen.
+- In der IDE zeigt der Dialog „Mitglieder herauslösen“ Name der neuen Klasse, Ziel-Unit, Feld der alten Klasse und den Haken „Aufrufer umschreiben statt weiterleiten“; die Spalte „Grund“ nennt den Hinweis („nutzt auch FName“). Wer dort ein weiteres Feld anhakt, bekommt die Methoden und Properties dazu, die nur Gewähltes benutzen.
 - Vorschau aller Dateien und ein Rückgängig-Schritt; Einstellung `refactoring.extractClass` (Vorgabe an)
 
 ### **Typ ändern über den Datenfluss**
@@ -111,7 +112,7 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 - Atlas folgt dem Datenfluss in beide Richtungen (Woher und Wohin) über das Projekt und ändert jede Deklaration, die denselben Wert mit demselben alten Typ hält:
   - die Property und ihren Setter-Parameter, Parameter, an die der Wert geht, lokale Variablen, die ihn zwischenspeichern, Rückgabetypen von Funktionen, die ihn liefern,
   - bei Parametern und Rückgabetypen alle Köpfe der Routine: Deklaration, Rumpf, Vorfahren, Überschreibungen und Interfaces.
-- Vorschau mit Haken: jede Deklaration mit Fundort und der Stelle, über die der Wert kommt; eine abgewählte bleibt, und dort endet die Ausbreitung.
+- Vorschau mit Haken: jede Deklaration mit Fundort und der Stelle, über die der Wert kommt; eine abgewählte bleibt, und dort endet die Ausbreitung. In der IDE kommt die Liste nach der Frage nach dem Typ, die Stellen zum Prüfen stehen darüber und nach dem Übernehmen auch in der Meldungsansicht.
 - Prüfen, nicht geändert: Ziele außerhalb des Projekts (VCL-Property, RTL-Routine), Deklarationen mit anderem Typ, Typumwandlungen, unsichere Kanten (Zeiger, `absolute`, `Move`) und Werte, die das Projekt verlassen (`IntToStr(X)`), stehen mit Grund in einer eigenen Liste.
 - Vorab geprüft: Die Regeln der Gruppe „Compiler vorab“ laufen über den geänderten Text (auch `narrowing-assignment` aus dem Profil strict); was erst danach anschlägt, etwa die Zuweisung an eine abgewählte `Integer`-Variable, steht mit der Regel unter „Prüfen“.
 - Steht der Name mit anderen in einer Deklaration (`FAnzahl, FRest: Integer`), wird sie geteilt; Units des neuen Typs kommen ins `uses`.

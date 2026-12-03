@@ -2042,6 +2042,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Refactoring\Atlas.IDE.Editor.Refactoring.ClassExtraction.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Refactoring.ClassExtraction.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Refactoring\Atlas.IDE.Editor.Refactoring.TypeChange.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Refactoring.TypeChange.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.TestUnit.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Ask.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.EditorLines.Ask.Tests.pas"/>
