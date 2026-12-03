@@ -310,7 +310,9 @@ end;
 
 function TAtlasKeyItem.Assignable: Boolean;
 begin
-  Result := (Origin = TAtlasKeyOrigin.Atlas) and (Custom or (Func <> TAtlasKeyFunction.UnitSearchIde));
+  // Feste Tasten (Strg+F12, Strg+Z, Umschalt+Strg+Z) lassen sich nicht umbelegen.
+  Result := (Origin = TAtlasKeyOrigin.Atlas) and (Custom or not (Func in [TAtlasKeyFunction.UnitSearchIde,
+    TAtlasKeyFunction.TextUndo, TAtlasKeyFunction.TextRedo]));
 end;
 
 { TAtlasKeyQuery }
@@ -466,7 +468,9 @@ const
     '', // DesignerUsages
     'Atlas.RunLastTestList', // TestsListRun
     'Atlas.Reattach', // DebugReattach
-    'Atlas.AssistantsLinkMention' // AssistantsMention (cMentionCommand des Moduls)
+    'Atlas.AssistantsLinkMention', // AssistantsMention (cMentionCommand des Moduls)
+    '', // TextUndo
+    '' // TextRedo
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;

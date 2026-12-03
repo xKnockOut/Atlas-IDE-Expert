@@ -108,7 +108,9 @@ type
     DesignerSearch, CheckFile, SectionAppend, DesignerSelectionSetsSave, DesignerShowComponent,
     DesignerInlineCaption, DesignerSelectionBar, DesignerMagnifier, DesignerUsages, TestsListRun, DebugReattach,
     // Auswahl an den Assistenten (Modul KI-Assistenten): fehlte in der Übersicht der Tasten.
-    AssistantsMention);
+    AssistantsMention,
+    // Strg+Z und Umschalt+Strg+Z nur für Textänderungen (#3412, Modul Editor): feste Tasten.
+    TextUndo, TextRedo);
 
   /// <summary>Aktion der IDE, die ein Modul übernommen hat, etwa Strg+F12 „Units“ für „Units suchen“ (#777).
   /// </summary>

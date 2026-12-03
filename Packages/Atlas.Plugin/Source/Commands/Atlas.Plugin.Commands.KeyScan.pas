@@ -162,7 +162,9 @@ const
     // Erneut anhängen: Befehl des Moduls Debugger.
     3,
     // Auswahl an den Assistenten: Befehl des Moduls KI-Assistenten.
-    3);
+    3,
+    // Strg+Z nur für Textänderungen (#3412): Editorbefehle des Moduls Editor.
+    3, 3);
   cVkSpace = $20;
   cVkReturn = $0D;
   cVkF1 = $70;

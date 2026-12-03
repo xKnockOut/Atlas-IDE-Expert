@@ -44,8 +44,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Settings.KeyCodes,
-  Atlas.IDE.Editor.Shell.Texts,
+  Atlas.Plugin.Commands.KeyConflicts,
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
@@ -341,10 +340,10 @@ begin
   // Konfliktprüfung, weil Strg+Z und Umschalt+Strg+Z der IDE gehören und genau die gemeint sind.
   if ASettings.UndoSingleStep then
   begin
-    AKeys.AddAttemptKey(TAtlasFeature.TextUndo, cKeyCtrl + Ord('Z'),
-      TAtlasEditorStrings.Text(TAtlasEditorTextId.TextUndoCommand), TextUndo, False);
-    AKeys.AddAttemptKey(TAtlasFeature.TextUndo, cKeyShift + cKeyCtrl + Ord('Z'),
-      TAtlasEditorStrings.Text(TAtlasEditorTextId.TextRedoCommand), TextRedo, False);
+    AKeys.AddAttemptKey(TAtlasFeature.TextUndo, TAtlasKeyConflicts.cTextUndoKey,
+      Text(TAtlasTextId.TextUndoCommand), TextUndo, False);
+    AKeys.AddAttemptKey(TAtlasFeature.TextUndo, TAtlasKeyConflicts.cTextRedoKey,
+      Text(TAtlasTextId.TextRedoCommand), TextRedo, False);
   end;
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.UndoKey, Text(TAtlasTextId.UndoMenu),
     TAtlasUndoCommands.UndoLast);
