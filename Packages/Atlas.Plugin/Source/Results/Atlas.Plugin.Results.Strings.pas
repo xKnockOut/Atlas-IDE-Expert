@@ -30,7 +30,10 @@ type
     DataFlowPropertyWrite, DataFlowPropertyWrites, DataFlowPropertyRead, DataFlowPropertyReads, DataFlowModify,
     DataFlowModifies, DataFlowArgument, DataFlowArguments, DataFlowOutput, DataFlowOutputs, DataFlowUse, DataFlowUses,
     DataFlowConstant, DataFlowConstants, DataFlowOutside, DataFlowOutsides, DataFlowAddress, DataFlowAddresses,
-    DataFlowPlace, DataFlowPlaces, ResultsCaption, ResultsSureGroup, ResultsInferredGroup);
+    DataFlowPlace, DataFlowPlaces, ResultsCaption, ResultsSureGroup, ResultsInferredGroup,
+    // Zugriffsart der Verwendungen (#2994): Umschalter mit Anzahl, Kennzeichen je Zeile.
+    ResultsAccessReads, ResultsAccessWrites, ResultsAccessCalls, AccessRead, AccessWrite, AccessCall, AccessAddress,
+    AccessType, AccessUnknown);
 
   TAtlasResultsStrings = class
   public
@@ -160,7 +163,16 @@ const
      'Stellen',
      'Atlas-Ergebnisse',
      'Sicher (%d)',
-     'Erschlossen (%d) · vor dem Umbenennen prüfen'),
+     'Erschlossen (%d) · vor dem Umbenennen prüfen',
+     'Lesen (%d)',
+     'Schreiben (%d)',
+     'Aufrufe (%d)',
+     'liest',
+     'schreibt',
+     'ruft auf',
+     'Adresse',
+     'Typ',
+     'unklar'),
     ('References to %s: %d in %d files',
      'Implementations of %s: %d in %d files',
      'Atlas: Search failed: %s',
@@ -274,7 +286,16 @@ const
      'Places',
      'Atlas Results',
      'Sure (%d)',
-     'Inferred (%d) · check before renaming'));
+     'Inferred (%d) · check before renaming',
+     'Read (%d)',
+     'Write (%d)',
+     'Calls (%d)',
+     'read',
+     'write',
+     'call',
+     'address',
+     'type',
+     'unclear'));
 
 { TAtlasResultsStrings }
 
