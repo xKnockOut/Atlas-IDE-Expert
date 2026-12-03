@@ -45,14 +45,14 @@ type
     class function PpiOf(ARoot: TComponent): Integer; static;
     /// <summary>Ausgewählte Komponenten des Formulars ARoot ohne das Formular selbst.</summary>
     class function Selection(const AEditor: IOTAFormEditor; ARoot: TComponent): TArray<TComponent>; static;
-    /// <summary>Steuerelemente aus ASelected mit demselben Elternelement wie das erste; Komponenten ohne
-    /// Elternelement fallen weg.</summary>
     /// <summary>Steht AControl in AControls?</summary>
     class function Includes(const AControls: TArray<TControl>; AControl: TControl): Boolean; static;
     /// <summary>Namen von AControls in ihrer Reihenfolge.</summary>
     class function NamesOf(const AControls: TArray<TControl>): TArray<string>; static;
     /// <summary>TabOrder eines TWinControl, sonst -1.</summary>
     class function TabOf(AControl: TControl): Integer; static;
+    /// <summary>Steuerelemente aus ASelected mit demselben Elternelement wie das erste; Komponenten ohne
+    /// Elternelement fallen weg.</summary>
     class function Siblings(const ASelected: TArray<TComponent>): TArray<TControl>; static;
     /// <summary>Siblings der Auswahl im Formular ARoot.</summary>
     class function SelectedSiblings(const AEditor: IOTAFormEditor; ARoot: TComponent): TArray<TControl>; static;
