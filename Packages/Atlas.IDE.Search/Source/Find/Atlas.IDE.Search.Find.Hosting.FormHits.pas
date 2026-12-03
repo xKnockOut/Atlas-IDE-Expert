@@ -26,6 +26,7 @@ uses
   System.SysUtils,
   Winapi.Windows,
   ToolsAPI,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.IDE.Search.Find.Contract.FormPlaces,
@@ -123,16 +124,14 @@ procedure TFormHitMessage.GotoSource(var DefaultHandling: Boolean);
 var
   mLocate: IAtlasFormLocate;
 begin
-  DefaultHandling := True;
-  // Umschalt+Doppelklick: den Text öffnen.
-  if GetKeyState(VK_SHIFT) < 0 then
-  begin
-    Exit;
-  end;
+  DefaultHandling := False;
   mLocate := FindFormLocate;
-  if (mLocate <> nil) and mLocate.ShowFormHit(FFileName, FPlace.ComponentPath, FPlace.PropertyPath) then
+  // Umschalt+Doppelklick, ohne Designer oder ohne Komponente: den Text an der Zeile öffnen. Über die Navigation
+  // von Atlas, nicht die der IDE: Diese öffnet eine Formulardatei aus den Meldungen nicht.
+  if (GetKeyState(VK_SHIFT) < 0) or (mLocate = nil) or
+    not mLocate.ShowFormHit(FFileName, FPlace.ComponentPath, FPlace.PropertyPath) then
   begin
-    DefaultHandling := False;
+    TAtlasIdeNavigation.GoToLocation(FFileName, FLine, 0);
   end;
 end;
 
