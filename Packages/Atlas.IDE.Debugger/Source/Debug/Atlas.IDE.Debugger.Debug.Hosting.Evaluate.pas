@@ -160,11 +160,11 @@ type
     class function Enabled: Boolean; static;
     class procedure ApplySettings; static;
     class procedure ThemeChanged; static;
-    /// <summary>Fenster zeigen, Ausdruck unter dem Cursor ins Eingabefeld (Befehl Atlas.DebugEvaluate, Strg+F7).
-    /// </summary>
+    /// <summary>Fenster zeigen und den Ausdruck unter dem Cursor bzw. die Markierung gleich auswerten wie
+    /// „Auswerten/Ändern“ der IDE (Befehl Atlas.DebugEvaluate, Strg+F7); ohne Ausdruck nur das Eingabefeld.</summary>
     class procedure ShowWindow; overload; static;
     /// <summary>Fenster zeigen und AExpression als Zeile auswerten („Ausdruck auswerten“ der Exception-Leiste,
-    /// #865).</summary>
+    /// #865, Strg+F7); steht der Ausdruck schon da, diese Zeile wählen.</summary>
     class procedure ShowWindow(const AExpression: string); overload; static;
     /// <summary>Dialog „Auswerten/Ändern“ der IDE öffnen (Befehl Atlas.DebugEvaluateIdeDialog).</summary>
     class procedure OpenIdeDialog; static;
@@ -945,6 +945,12 @@ begin
   end;
   // Vor dem Zeigen lesen: Danach hat das Fenster den Fokus, nicht mehr der Editor.
   mExpression := TAtlasIdeDebugCursorExpression.Current;
+  // Wie „Auswerten/Ändern“ der IDE gleich das Ergebnis zeigen, nicht erst nach Enter.
+  if Trim(mExpression) <> '' then
+  begin
+    ShowWindow(mExpression);
+    Exit;
+  end;
   mShown := TAtlasIdeDebugEvaluateWindow.Show;
   if mShown = nil then
   begin
@@ -952,12 +958,13 @@ begin
   end;
   WireFrame(mShown);
   FInstance.SyncPinned;
-  mShown.InputBar.FocusInput(mExpression);
+  mShown.InputBar.FocusInput('');
 end;
 
 class procedure TAtlasIdeDebugEvaluate.ShowWindow(const AExpression: string);
 var
   mShown: TAtlasDebugEvaluateFrame;
+  mNode: IAtlasEvalNode;
 begin
   if (FInstance = nil) or not Enabled or (Trim(AExpression) = '') then
   begin
@@ -970,7 +977,18 @@ begin
   end;
   WireFrame(mShown);
   FInstance.SyncPinned;
-  FInstance.Add(AExpression, False);
+  // Derselbe Ausdruck noch einmal (Strg+F7 zweimal): die vorhandene Zeile, keine zweite.
+  mNode := FInstance.FList.FindRoot(AExpression);
+  if mNode = nil then
+  begin
+    FInstance.Add(AExpression, False);
+  end
+  else
+  begin
+    FInstance.FStore.Remember(mNode.Expression);
+    mShown.Select(mNode.Key);
+  end;
+  mShown.InputBar.FocusInput('');
 end;
 
 class procedure TAtlasIdeDebugEvaluate.OpenIdeDialog;
