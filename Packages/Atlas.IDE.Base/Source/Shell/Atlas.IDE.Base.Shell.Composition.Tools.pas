@@ -9,7 +9,7 @@ interface
 
 uses
   Atlas.IDE.Base.Shell.MainMenu,
-  Atlas.IDE.Setup.Checklist,
+  Atlas.IDE.Base.Setup.Hosting.Checklist,
   Atlas.IDE.Base.Core.Diagnostics.Timing,
   Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Base.Commands.Hosting.Usage,
@@ -77,21 +77,21 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Core.Setup.Checklist,
+  Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.Foundation.Settings,
   Atlas.IDE.EditorServices.Rename,
   Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Base.Commands.Hosting.ProjectMenu,
   Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.HostAdapters,
-  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
+  Atlas.IDE.Base.Shell.Composition.SetupAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess,
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Commands.Contract,
-  Atlas.Core.Setup.Contract;
+  Atlas.Plugin.Setup.Contract;
 
 const
   /// <summary>Zeitlimit eines Serverbefehls aus dem Menü ohne Antwortverarbeitung.</summary>

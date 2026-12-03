@@ -48,7 +48,7 @@ uses
   Atlas.IDE.Build.OpenBuild.Contract,
   Atlas.IDE.Build.OpenBuild.Plan,
   Atlas.IDE.Build.OpenBuild.Hosting.Service,
-  Atlas.IDE.Compile.CheckOnSave,
+  Atlas.IDE.Base.Platform.Compile.Progress,
   Atlas.IDE.Build.CompilerSwitches.View,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.RunningProgram.Composition,
@@ -76,12 +76,12 @@ begin
   Result.PressProgressOk :=
     procedure
     begin
-      TAtlasIdeCheckOnSave.PressProgressOk;
+      TAtlasIdeCompilerProgress.PressOk;
     end;
   Result.CompilerBusy :=
     function: Boolean
     begin
-      Result := TAtlasIdeCheckOnSave.CompilerBusy;
+      Result := TAtlasIdeCompilerProgress.Busy;
     end;
 end;
 

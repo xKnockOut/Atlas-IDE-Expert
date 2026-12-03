@@ -159,7 +159,7 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Projects.Summaries;
+  Atlas.IDE.Base.Core.Projects.Summaries;
 
 const
   /// <summary>ShellExecute meldet Erfolg mit einem Wert über 32, kleinere Werte sind Fehlercodes.</summary>

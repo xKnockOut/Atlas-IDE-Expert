@@ -63,7 +63,7 @@ uses
   System.Generics.Collections,
   Atlas.Core.Settings.Plugin,
   Atlas.Plugin.Projects.Summary,
-  Atlas.Core.Projects.Trends,
+  Atlas.Plugin.Projects.Trends,
   Atlas.IDE.Welcome.Page.Trends,
   Atlas.Core.Settings.Contract,
   Atlas.Core.Settings.TestSupport;

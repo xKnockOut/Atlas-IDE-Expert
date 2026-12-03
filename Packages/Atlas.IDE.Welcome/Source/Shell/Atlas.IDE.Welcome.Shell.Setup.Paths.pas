@@ -60,8 +60,8 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Welcome.Page.Saved,
   Atlas.IDE.Welcome.Page.Setup,
-  Atlas.IDE.Projects.Context,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Context,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Text.Files;
 
 /// <summary>Projekte einer geschlossenen Gruppe aus der .groupproj (nur vorhandene .dproj).</summary>

@@ -73,7 +73,7 @@ uses
   Atlas.UI.Settings.Strings,
   Atlas.UI.Settings.Transfer,
   Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Foundation.TeamFile,
+  Atlas.IDE.Base.Platform.TeamFile,
   Atlas.ToolsApi.Files.Service,
   Atlas.Text.Files;
 

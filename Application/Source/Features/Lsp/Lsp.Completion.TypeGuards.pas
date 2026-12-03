@@ -863,29 +863,93 @@ begin
   end;
 end;
 
+/// <summary>Namen aller Nachfahren von ABase im Index (transitiv, groß geschrieben); je Unit zusätzlich
+/// "UNIT|NAME". Kostet keine Namensauflösung je Eintrag (#3435).</summary>
+function IndexDescendants(ARequest: TCompletionRequest; const ABase: TResolvedSymbol): TDictionary<string, Boolean>;
+var
+  mPending: TList<string>;
+  mPosition: Integer;
+  mLocation: TSymbolLocation;
+  mName: string;
+begin
+  Result := TDictionary<string, Boolean>.Create;
+  if ARequest.Index = nil then
+  begin
+    Exit;
+  end;
+  mPending := TList<string>.Create;
+  try
+    mPending.Add(UpperCase(ABase.Name));
+    mPosition := 0;
+    while mPosition < mPending.Count do
+    begin
+      for mLocation in ARequest.Index.Descendants(mPending[mPosition]) do
+      begin
+        if mLocation.Symbol.Kind <> TIndexSymbolKind.ClassType then
+        begin
+          Continue;
+        end;
+        mName := UpperCase(mLocation.Symbol.Name);
+        Result.AddOrSetValue(UpperCase(mLocation.UnitName) + '|' + mName, True);
+        if not Result.ContainsKey(mName) then
+        begin
+          Result.Add(mName, True);
+          mPending.Add(mName);
+        end;
+      end;
+      Inc(mPosition);
+    end;
+  finally
+    mPending.Free;
+  end;
+end;
+
 /// <summary>Setzt DescendantOf bei den Klassen in AItems, die von ABase abstammen; True, wenn eine darunter ist.
-/// </summary>
+/// Nachfahren aus dem Index zählen ohne Obergrenze; die Einzelprüfung über die Namensauflösung (höchstens
+/// cMaxDescentChecks) bleibt für Klassen, die der Index so nicht kennt. Bisher verbrauchten bei vielen Klassen in
+/// der Liste (VCL-Projekt) andere Klassen die Prüfungen, bevor die Nachfahren drankamen (#3435).</summary>
 function MarkDescendants(ARequest: TCompletionRequest; const ABase: TResolvedSymbol; AOffset: Integer;
   var AItems: TCompletionItems): Boolean;
 var
   mIndex, mChecks: Integer;
+  mKnown: TDictionary<string, Boolean>;
+  mKey: string;
+  mFound: Boolean;
 begin
   Result := False;
   mChecks := 0;
-  for mIndex := 0 to High(AItems.Items) do
-  begin
-    if (AItems.Items[mIndex].Kind <> cKindClass) or SameText(AItems.Items[mIndex].Name, ABase.Name) or
-      (mChecks >= cMaxDescentChecks) then
+  mKnown := IndexDescendants(ARequest, ABase);
+  try
+    for mIndex := 0 to High(AItems.Items) do
     begin
-      Continue;
+      if (AItems.Items[mIndex].Kind <> cKindClass) or SameText(AItems.Items[mIndex].Name, ABase.Name) then
+      begin
+        Continue;
+      end;
+      mKey := UpperCase(AItems.Items[mIndex].Name);
+      if AItems.Items[mIndex].UnitName <> '' then
+      begin
+        mKey := UpperCase(AItems.Items[mIndex].UnitName) + '|' + mKey;
+      end;
+      mFound := mKnown.ContainsKey(mKey);
+      if not mFound then
+      begin
+        if mChecks >= cMaxDescentChecks then
+        begin
+          Continue;
+        end;
+        Inc(mChecks);
+        mFound := ARequest.Resolver.Queries.TypeDescendsFrom(ARequest.Tree, ARequest.FileName, AOffset,
+          AItems.Items[mIndex].Name, ABase.Name);
+      end;
+      if mFound then
+      begin
+        AItems.Items[mIndex].DescendantOf := ABase.Name;
+        Result := True;
+      end;
     end;
-    Inc(mChecks);
-    if ARequest.Resolver.Queries.TypeDescendsFrom(ARequest.Tree, ARequest.FileName, AOffset,
-      AItems.Items[mIndex].Name, ABase.Name) then
-    begin
-      AItems.Items[mIndex].DescendantOf := ABase.Name;
-      Result := True;
-    end;
+  finally
+    mKnown.Free;
   end;
 end;
 

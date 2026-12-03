@@ -28,6 +28,7 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Windows.Messages,
+  Atlas.ToolsApi.Environment.Registry,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
@@ -197,18 +198,7 @@ begin
   TAtlasIdeHost.Uninstall;
 end;
 
-/// <summary>Registrierungsschlüssel der IDE (IOTAServices.GetBaseRegistryKey); '' ohne IDE.</summary>
-function IdeRegistryKey: string;
-var
-  mServices: IOTAServices;
-begin
-  Result := '';
-  if Supports(BorlandIDEServices, IOTAServices, mServices) then
-  begin
-    Result := mServices.GetBaseRegistryKey;
-  end;
-end;
-
+/// <summary>Zugang der Host-Rolle Core zur IDE: Meldungsansicht und Registrierungsschlüssel.</summary>
 procedure InstallHostIde;
 var
   mIde: TAtlasHostIde;
@@ -218,7 +208,7 @@ begin
   mIde.RegistryKey :=
     function: string
     begin
-      Result := IdeRegistryKey;
+      Result := TAtlasIdeRegistry.BaseKey;
     end;
   TAtlasHostIdeAccess.Use(mIde);
 end;
