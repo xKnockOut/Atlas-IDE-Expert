@@ -155,6 +155,18 @@ Einstellungen: `callHierarchy.diagram`
 
 ## Units und Abhängigkeiten
 
+<a id="window-atlasdocbrowser"></a>
+## Atlas-Doku (#2430)
+
+Fenster *Atlas-Doku*, *Ansicht › Atlas › Atlas-Doku*, `help.docBrowser`.
+
+- XMLDoc des Projekts als Baum Unit › Typ › Mitglied, je Knoten mit Abdeckung; undokumentierte Einträge grau
+- Suche über Namen und Doku, Filter *Nur undokumentiert*, Sichtbarkeit nach `help.docBrowser.visibility`
+- rechts die Seite wie im Hover: Signatur, Beschreibung, Abschnitte, Vorfahren, Interfaces, Nachfahren, Mitglieder und Überladungen; Namen sind Verweise
+- Verlauf mit Alt+←/→ und den Maustasten 4/5
+- *Zur Quelle* springt in den Editor, *Doku anlegen* fügt ein ///-Gerüst ein, *Im Browser öffnen* zeigt die Seite der Doku-Webseite
+- *Mit Editor verknüpfen* (`help.docBrowser.linkWithEditor`) folgt dem Cursor; *In Atlas-Doku zeigen* im Kontextmenü des Editors öffnet die Seite zur Stelle
+
 <a id="window-atlasunitrelations"></a>
 ### Unit-Beziehungen (#593)
 

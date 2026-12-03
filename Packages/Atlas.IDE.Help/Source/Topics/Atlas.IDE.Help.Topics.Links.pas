@@ -87,6 +87,7 @@ type
     Architecture,
     Query,
     Hotspots,
+    DocBrowser,
     UnitRelations,
     Evaluate,
     Variables,
@@ -126,6 +127,7 @@ const
     (Id: 'AtlasArchitecture'; German: 'Verstehen'; English: 'Understanding'), // german-ok Dateiname
     (Id: 'AtlasQuery'; German: 'Verstehen'; English: 'Understanding'), // german-ok Dateiname
     (Id: 'AtlasHotspots'; German: 'Verstehen'; English: 'Understanding'), // german-ok Dateiname
+    (Id: 'AtlasDocBrowser'; German: 'Verstehen'; English: 'Understanding'), // german-ok Dateiname
     (Id: 'AtlasUnitRelations'; German: 'Verstehen'; English: 'Understanding'), // german-ok Dateiname
     (Id: 'AtlasEvaluate'; German: 'Bauen-Testen-Debuggen'; English: 'Build-test-debug'), // german-ok Dateiname
     (Id: 'AtlasVariables'; German: 'Bauen-Testen-Debuggen'; English: 'Build-test-debug'), // german-ok Dateiname

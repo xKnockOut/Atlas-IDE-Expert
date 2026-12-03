@@ -2,6 +2,7 @@
 
 // atlas/docTree, atlas/docPage und atlas/docSearch der Komposition (#2429): Projektdateien aus den Diensten,
 // Unit und Pfad bzw. Suchtext aus der Anfrage, unbekannte Seite als null, fehlende Angaben als InvalidParams.
+// atlas/docServe (#2430): Adresse der Webseiten, einmal gestartet; ohne Port keine.
 
 interface
 
@@ -35,6 +36,15 @@ type
     /// <summary>Suche mit Grenze aus der Anfrage.</summary>
     [Test]
     procedure SearchUsesLimit;
+    /// <summary>"visibility": "all" zeigt auch private Mitglieder.</summary>
+    [Test]
+    procedure VisibilityAllShowsPrivate;
+    /// <summary>Webseiten: Adresse mit dem Port des Listeners, nur einmal geöffnet.</summary>
+    [Test]
+    procedure ServeOpensListenerOnce;
+    /// <summary>Webseiten ohne Listener bzw. mit belegtem Port: keine Adresse.</summary>
+    [Test]
+    procedure ServeWithoutPortGivesNoUrl;
   end;
 
 implementation
@@ -44,6 +54,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Http.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.Impact,
@@ -54,8 +65,29 @@ uses
 const
   cFile = 'C:\P\Farben.pas';
   cUnit = 'unit Farben;'#10'interface'#10'type'#10'  /// <summary>Eine Farbe.</summary>'#10 +
-    '  TFarbe = class'#10'  public'#10'    procedure Mische;'#10'  end;'#10'implementation'#10 +
+    '  TFarbe = class'#10'  private'#10'    procedure Geheim;'#10'  public'#10'    procedure Mische;'#10'  end;'#10 +
+    'implementation'#10'procedure TFarbe.Geheim;'#10'begin'#10'end;'#10 +
     'procedure TFarbe.Mische;'#10'begin'#10'end;'#10'end.'#10;
+  cPort = 47123;
+
+type
+  /// <summary>Listener ohne Verbindungen mit festem Port.</summary>
+  TIdleListener = class(TInterfacedObject, IHttpListener)
+  public
+    function Port: Integer;
+    function Accept(ATimeoutMs: Integer): IHttpConnection;
+  end;
+
+function TIdleListener.Port: Integer;
+begin
+  Result := cPort;
+end;
+
+function TIdleListener.Accept(ATimeoutMs: Integer): IHttpConnection;
+begin
+  Sleep(1);
+  Result := nil;
+end;
 
 function ReadUnit(const AFileName: string; out AText: string): Boolean;
 begin
@@ -183,6 +215,65 @@ begin
   mText := Answer(FServices, TShellDocBrowserRequest.cSearchMethod, '{"query":"f","limit":1}');
   Assert.Contains(mText, '"name":"TFarbe"');
   Assert.Contains(mText, '"more":false');
+end;
+
+procedure TShellDocBrowserRequestTests.VisibilityAllShowsPrivate;
+var
+  mText: string;
+begin
+  mText := Answer(FServices, TShellDocBrowserRequest.cPageMethod, '{"unit":"Farben","path":"TFarbe"}');
+  Assert.IsFalse(Pos('Geheim', mText) > 0, mText);
+  mText := Answer(FServices, TShellDocBrowserRequest.cPageMethod,
+    '{"unit":"Farben","path":"TFarbe","visibility":"all"}');
+  Assert.Contains(mText, '{"name":"Geheim","kind":"procedure"');
+  Assert.Contains(mText, '"visibility":"private"');
+end;
+
+procedure TShellDocBrowserRequestTests.ServeOpensListenerOnce;
+var
+  mServer: TShellDocServer;
+  mOpened: Integer;
+  mFactory: THttpListenerFactory;
+begin
+  mOpened := 0;
+  mFactory :=
+    function(APort: Integer): IHttpListener
+    begin
+      Inc(mOpened);
+      Result := TIdleListener.Create;
+    end;
+  mServer := TShellDocServer.Create(FServices, mFactory);
+  try
+    Assert.AreEqual('http://127.0.0.1:47123/', mServer.Url);
+    Assert.AreEqual('http://127.0.0.1:47123/', mServer.Url);
+    Assert.AreEqual(1, mOpened);
+  finally
+    mServer.Free;
+  end;
+end;
+
+procedure TShellDocBrowserRequestTests.ServeWithoutPortGivesNoUrl;
+var
+  mServer: TShellDocServer;
+  mFactory: THttpListenerFactory;
+begin
+  mServer := TShellDocServer.Create(FServices, nil);
+  try
+    Assert.AreEqual('', mServer.Url);
+  finally
+    mServer.Free;
+  end;
+  mFactory :=
+    function(APort: Integer): IHttpListener
+    begin
+      raise EHttpListenError.Create('belegt');
+    end;
+  mServer := TShellDocServer.Create(FServices, mFactory);
+  try
+    Assert.AreEqual('', mServer.Url);
+  finally
+    mServer.Free;
+  end;
 end;
 
 initialization
