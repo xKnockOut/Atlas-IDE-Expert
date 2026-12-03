@@ -37,6 +37,9 @@ type
     /// <summary>Zahlen der Kachel: meine offen und erledigt, Team übrig, Ist- und Ideallinie.</summary>
     [Test]
     procedure ViewNumbers;
+    /// <summary>Sprint ohne Beginn und Ende (#3449): da, mit Name und Zahlen, aber ohne Tage und Linien.</summary>
+    [Test]
+    procedure ViewWithoutDates;
     [Test]
     procedure YouTrackFixtureCounts;
     [Test]
@@ -292,7 +295,33 @@ begin
   // Ohne Anmeldename sind „meine“ Zahlen unbekannt.
   mView := TAtlasTrackerSprint.View(TAtlasBoardSnapshot.Empty, TAtlasSprintCalendar.WorkWeek, Friday, nil);
   Assert.IsFalse(mView.Known);
+  Assert.IsFalse(mView.Present);
   Assert.IsFalse(mView.MineKnown);
+end;
+
+procedure TAtlasTrackerSprintTests.ViewWithoutDates;
+var
+  mSnapshot: TAtlasBoardSnapshot;
+  mView: TAtlasSprintView;
+begin
+  mSnapshot := Sample;
+  mSnapshot.Sprint := SprintOf('s4', '01.12.2026 - 04.01.2027', 0, 0);
+  mView := TAtlasTrackerSprint.View(mSnapshot, TAtlasSprintCalendar.WorkWeek, Friday, nil);
+  Assert.IsFalse(mView.Known);
+  Assert.IsTrue(mView.Present);
+  Assert.AreEqual('01.12.2026 - 04.01.2027', mView.Name);
+  Assert.AreEqual(0, mView.DayCount);
+  Assert.AreEqual(Integer(0), Integer(Length(mView.Dates)));
+  Assert.AreEqual(Integer(1), Integer(Length(mView.MineOpen)));
+  Assert.AreEqual('C', mView.MineOpen[0].Key);
+  Assert.AreEqual(Integer(1), Integer(Length(mView.MineDone)));
+  Assert.AreEqual(Double(6), mView.TeamDone, cDelta);
+  Assert.AreEqual(Double(5), mView.TeamLeft, cDelta);
+  // Beginn ohne Ende zählt nicht als Zeitraum, der Sprint ist trotzdem da.
+  mSnapshot.Sprint := SprintOf('s5', 'Sprint 5', EncodeDate(2025, 10, 27), 0);
+  mView := TAtlasTrackerSprint.View(mSnapshot, TAtlasSprintCalendar.WorkWeek, Friday, nil);
+  Assert.IsFalse(mView.Known);
+  Assert.IsTrue(mView.Present);
 end;
 
 procedure TAtlasTrackerSprintTests.YouTrackFixtureCounts;

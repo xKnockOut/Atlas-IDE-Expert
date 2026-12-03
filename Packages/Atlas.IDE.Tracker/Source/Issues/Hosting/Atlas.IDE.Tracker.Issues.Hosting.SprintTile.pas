@@ -678,8 +678,10 @@ var
   mNow: TDateTime;
 begin
   Result := '';
+  // Ohne Zeitraum (#3449) nur der Name.
   if not ATile.Sprint.Known then
   begin
+    Result := ATile.Sprint.Name;
     Exit;
   end;
   mNow := TTimeZone.Local.ToUniversalTime(Now);
