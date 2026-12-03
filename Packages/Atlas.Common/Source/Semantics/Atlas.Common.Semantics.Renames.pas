@@ -149,6 +149,7 @@ uses
   Atlas.Common.Dfm.ComponentRename,
   Atlas.Common.Pascal.TypeComments,
   Atlas.Common.Semantics.RenameDocs,
+  Atlas.Common.Semantics.TypeParameterRenames,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor;
@@ -159,7 +160,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TRenameText = (ThereIsNoIdentifierHere, IsNotKnown, IsDeclaredOutsideTheProject, UnitsAreRenamedViaThe,
     RenamingToWouldChangeThe, IsAFormStoredAs, IsNotAValidIdentifier, FieldsTextDocumentUriAndPosition,
-    FieldsTextDocumentUriPositionAnd);
+    FieldsTextDocumentUriPositionAnd, TypeParameterNameTaken);
 
 const
   cTexts: array[TRenameText] of TAtlasText = (
@@ -177,7 +178,9 @@ const
     (De: 'Felder "textDocument.uri" und "position" fehlen in ';
      En: 'Fields "textDocument.uri" and "position" missing in '),
     (De: 'Felder "textDocument.uri", "position" und "newName" fehlen in ';
-     En: 'Fields "textDocument.uri", "position" and "newName" missing in '));
+     En: 'Fields "textDocument.uri", "position" and "newName" missing in '),
+    (De: 'Umbenennen in "%s" würde die Bedeutung ändern: Der Name kommt in %s schon vor.';
+     En: 'Renaming to "%s" would change the meaning: the name already occurs in %s.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -707,6 +710,35 @@ begin
   AUnchanged := AUnchanged + mUnchanged;
 end;
 
+/// <summary>Typparameter umbenennen (#2424): alle Stellen in der Datei und typeparam/typeparamref; EJsonRpcError,
+/// wenn ANewName im Geltungsbereich schon vorkommt.</summary>
+function TypeParameterEdits(ATree: TSyntaxTree; const AFileName: string; const AScope: TTypeParameterScope;
+  const ANewName: string): TArray<TRenameEdit>;
+var
+  mRange: TTextRange;
+  mDocEdit: TRenameDocEdit;
+  mEdit: TRenameEdit;
+begin
+  if TTypeParameterRenames.Collides(AScope, ANewName) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, cTexts[TRenameText.TypeParameterNameTaken].Fmt([
+      ANewName, AScope.Owner]));
+  end;
+  Result := nil;
+  mEdit.FileName := AFileName;
+  mEdit.NewText := ANewName;
+  for mRange in AScope.Ranges do
+  begin
+    mEdit.Range := mRange;
+    Result := Result + [mEdit];
+  end;
+  for mDocEdit in TRenameDocs.TypeParameterEdits(ATree, AFileName, AScope, ANewName) do
+  begin
+    mEdit.Range := mDocEdit.Range;
+    Result := Result + [mEdit];
+  end;
+end;
+
 /// <summary>EJsonRpcError, wenn eine Ersetzung ein binär gespeichertes Formular trifft (#121).</summary>
 procedure CheckTextForms(const AEdits: TArray<TRenameEdit>);
 var
@@ -745,6 +777,7 @@ class function TRenames.Check(AResolver: TNameResolver; const AIndex: ISymbolInd
 var
   mIndex: Integer;
   mTargets: TArray<TDefinitionTarget>;
+  mTypeParameter: TTypeParameterScope;
 begin
   Result := Default(TRenameCheck);
   mIndex := IdentifierAt(ATree.Tokens, APosition);
@@ -758,6 +791,12 @@ begin
   if StartsStr('&', Result.Name) then
   begin
     Result.Name := Copy(Result.Name, 2, MaxInt);
+  end;
+  // Typparameter gelten nur in ihrer Datei (#2424).
+  if TTypeParameterRenames.Find(ATree, APosition, mTypeParameter) then
+  begin
+    Result.DeclarationFile := AFileName;
+    Exit;
   end;
   // Wie die Referenzsuche: Parameter auch aus dem Kopf ohne Rumpf (#2425).
   mTargets := TReferences.Targets(AResolver, AIndex, ATree, AFileName, APosition);
@@ -828,12 +867,18 @@ var
   mChecked: TRenameCheck;
   mLocations: TArray<TReferenceLocation>;
   mReason: string;
+  mTypeParameter: TTypeParameterScope;
 begin
   AUnchanged := nil;
   if not TPascalLexer.IsIdentifierName(ARequest.NewName) then
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TRenameText.IsNotAValidIdentifier].Fmt([
       ARequest.NewName]));
+  end;
+  if TTypeParameterRenames.Find(ATree, ASearch.Position, mTypeParameter) then
+  begin
+    Result := TypeParameterEdits(ATree, ASearch.FileName, mTypeParameter, ARequest.NewName);
+    Exit;
   end;
   mChecked := Check(AResolver, AIndex, ATree, ASearch.FileName, ASearch.Position, ASearch.Files);
   if mChecked.Error <> '' then

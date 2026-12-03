@@ -23,6 +23,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
+  Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.Editor.Outline.Contract,
@@ -39,6 +40,7 @@ uses
   Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.Adapters.EditorElements,
+  Atlas.IDE.Editor.Adapters.CodeEdits,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Editor.Shell.Composition.Navigation,
   Atlas.IDE.Editor.Shell.Composition.Editing,
@@ -124,12 +126,31 @@ begin
   TAtlasEditorFeatureActions.Toolbar := TAtlasToolbarComposition.Actions;
 end;
 
+/// <summary>Dienste des Gliederungsfensters: Code-Änderungen und Meldungszeilen.</summary>
+function OutlineServices: TAtlasOutlineServices;
+begin
+  Result := Default(TAtlasOutlineServices);
+  Result.CodeEdits := TAtlasCodeEdits.Proxy;
+  Result.Message := TAtlasIdeMessages.Sink();
+end;
+
+/// <summary>Laufende Sitzung von Base für das Gliederungsfenster.</summary>
+function OutlineSession: TFunc<TLspSession>;
+begin
+  Result :=
+    function: TLspSession
+    begin
+      Result := TAtlasIdeHost.ActiveSession;
+    end;
+end;
+
 procedure StartEditorTools(const AScope: IAtlasModuleScope);
 begin
   ToolsInstalled := True;
   InstallNavigation;
-  // Gliederungsfenster (#537) aus dem gemeinsamen Stand der Gliederung.
-  TAtlasIdeOutline.Install;
+  // Gliederungsfenster (#537) aus dem gemeinsamen Stand der Gliederung; Rümpfe anlegen (#2577) über die
+  // Code-Änderungen des Moduls und die Sitzung von Base.
+  TAtlasIdeOutline.Install(OutlineServices, OutlineSession());
   TAtlasEditorFeatureActions.Outline := TAtlasOutlineComposition.Actions;
   // Atlas-Editorleiste (#1101) nach den Brotkrumen (Position „in der Brotkrumenzeile“).
   StartEditorToolbar;

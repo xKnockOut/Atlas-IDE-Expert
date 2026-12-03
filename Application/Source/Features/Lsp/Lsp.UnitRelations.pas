@@ -52,6 +52,7 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Architecture.UsesService,
@@ -103,7 +104,11 @@ type
     function UseUnitInfo(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Edits, die AUnit in den Abschnitt ATarget verschieben; False mit AError.</summary>
     class function MoveEdits(const AText, AUnit: string; ATarget: TUsesSection; out AEdits: TArray<TTextEdit>;
-      out AError: string): Boolean; static;
+      out AError: string): Boolean; overload; static;
+    /// <summary>Wie oben; mit ADeclaredOf (Namen auf Unit-Ebene) auch False, wenn danach ein gleichnamiger
+    /// Bezeichner aus einer anderen Unit käme (#3447).</summary>
+    class function MoveEdits(const AText, AUnit: string; ATarget: TUsesSection; const ADeclaredOf: TUsesDeclaredFunc;
+      out AEdits: TArray<TTextEdit>; out AError: string): Boolean; overload; static;
   end;
 
 implementation
@@ -115,7 +120,6 @@ uses
   System.StrUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.JsonRpc.ApplyEdit,
@@ -132,7 +136,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TUnitRelationsText = (FileMissing, UriMissing, DepthIs0AllLevels, TheUsesListsCannotBe,
     TargetIsInterfaceOrImplementation, ProgramsAndPackagesHaveOnly, WithoutAnIndexItCannot, CannotBeRemoved,
-    IsUsedOrMissing, IsAlreadyInTheUses, IsInNoUsesList, ArgumentsUriUnit);
+    IsUsedOrMissing, IsAlreadyInTheUses, IsInNoUsesList, ArgumentsUriUnit, ChangesResolution);
 
 const
   cTexts: array[TUnitRelationsText] of TAtlasText = (
@@ -149,7 +153,8 @@ const
     (De: ' wird verwendet oder fehlt'; En: ' is used or missing'),
     (De: '%s steht schon im %s-uses'; En: '%s is already in the %s uses'),
     (De: '%s steht in keiner uses-Liste'; En: '%s is in no uses list'),
-    (De: 'Argumente: [uri, Unit]'; En: 'Arguments: [uri, unit]'));
+    (De: 'Argumente: [uri, Unit]'; En: 'Arguments: [uri, unit]'),
+    (De: 'Nach dem Verschieben käme %s aus %s statt aus %s'; En: 'After the move %s would come from %s instead of %s'));
 
 {$SCOPEDENUMS OFF}
 
@@ -338,6 +343,8 @@ end;
 
 function TLspUnitRelations.Move(const AArguments: TJSONArray): TJSONValue;
 var
+  mContext: TUsesContext;
+  mDeclaredOf: TUsesDeclaredFunc;
   mFileName, mUnitName, mTarget, mError, mExtension: string;
   mSection: TUsesSection;
   mEdits: TArray<TTextEdit>;
@@ -370,7 +377,12 @@ begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
       cTexts[TUnitRelationsText.ProgramsAndPackagesHaveOnly].Text);
   end;
-  if not MoveEdits(TextOf(mFileName), mUnitName, mSection, mEdits, mError) then
+  mDeclaredOf := nil;
+  if Assigned(FUsesContextFor) and FUsesContextFor(TDocumentUris.FromPath(mFileName), mContext) then
+  begin
+    mDeclaredOf := TUsesActions.DeclaredNames(mContext.Info, mContext.Namespaces);
+  end;
+  if not MoveEdits(TextOf(mFileName), mUnitName, mSection, mDeclaredOf, mEdits, mError) then
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, mError);
   end;
@@ -483,7 +495,14 @@ end;
 
 class function TLspUnitRelations.MoveEdits(const AText, AUnit: string; ATarget: TUsesSection;
   out AEdits: TArray<TTextEdit>; out AError: string): Boolean;
+begin
+  Result := MoveEdits(AText, AUnit, ATarget, nil, AEdits, AError);
+end;
+
+class function TLspUnitRelations.MoveEdits(const AText, AUnit: string; ATarget: TUsesSection;
+  const ADeclaredOf: TUsesDeclaredFunc; out AEdits: TArray<TTextEdit>; out AError: string): Boolean;
 var
+  mWhich, mFrom: string;
   mTokens: TArray<TPascalToken>;
   mReference: TUsesReference;
   mFound: Boolean;
@@ -512,6 +531,12 @@ begin
   if not mFound then
   begin
     AError := cTexts[TUnitRelationsText.IsInNoUsesList].Fmt([AUnit]);
+    Exit(False);
+  end;
+  if TUsesActions.MoveChangesResolution(mTokens, [mName], ATarget = TUsesSection.Interface_, ADeclaredOf, mWhich,
+    mFrom) then
+  begin
+    AError := cTexts[TUnitRelationsText.ChangesResolution].Fmt([mWhich, mName, mFrom]);
     Exit(False);
   end;
   if ATarget = TUsesSection.Implementation_ then

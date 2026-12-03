@@ -46,6 +46,10 @@ type
     procedure MovesBetweenSections;
     [Test]
     procedure MoveRejectsWrongTargets;
+    /// <summary>#3447: Kein Verschieben, wenn danach ein gleichnamiger Bezeichner aus einer anderen Unit käme.
+    /// </summary>
+    [Test]
+    procedure MoveRejectsChangedResolution;
     [Test]
     procedure RemovesOnlyUnusedEntries;
     [Test]
@@ -72,6 +76,7 @@ uses
   Atlas.Common.Architecture.UsesGraph.Tests,
   Atlas.Common.Architecture.UnitRelations.Tests,
   Atlas.Text.Json,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.Contract;
 
 function FileOf(const AName: string): string;
@@ -323,6 +328,36 @@ begin
   Fails([FileOf('A'), 'B']);
   FTexts.AddOrSetValue('C:\Projekt\P.dpr', 'program P;'#10'uses'#10'  A;'#10'begin'#10'end.');
   Fails(['C:\Projekt\P.dpr', 'A', 'implementation']);
+end;
+
+procedure TLspUnitRelationsTests.MoveRejectsChangedResolution;
+const
+  cText = 'unit U;'#10'interface'#10'uses'#10'  Winapi.Windows, System.SysUtils;'#10'implementation'#10 +
+    'procedure P;'#10'begin'#10'  DeleteFile(''a'');'#10'end;'#10'end.'#10;
+var
+  mDeclared: TUsesDeclaredFunc;
+  mEdits: TArray<TTextEdit>;
+  mError: string;
+begin
+  mDeclared :=
+    function(const AUnitName: string): TArray<string>
+    begin
+      Result := nil;
+      if SameText(AUnitName, 'Winapi.Windows') or SameText(AUnitName, 'System.SysUtils') then
+      begin
+        Result := TArray<string>.Create('DeleteFile');
+      end;
+    end;
+  Assert.IsFalse(TLspUnitRelations.MoveEdits(cText, 'Winapi.Windows', TUsesSection.Implementation_, mDeclared,
+    mEdits, mError));
+  Assert.IsTrue(mError.Contains('DeleteFile'), mError);
+  Assert.IsTrue(mError.Contains('System.SysUtils'), mError);
+  // System.SysUtils liefert DeleteFile schon: verschieben geht.
+  Assert.IsTrue(TLspUnitRelations.MoveEdits(cText, 'System.SysUtils', TUsesSection.Implementation_, mDeclared,
+    mEdits, mError), mError);
+  // Ohne Namen wie bisher.
+  Assert.IsTrue(TLspUnitRelations.MoveEdits(cText, 'Winapi.Windows', TUsesSection.Implementation_, mEdits, mError),
+    mError);
 end;
 
 procedure TLspUnitRelationsTests.RemovesOnlyUnusedEntries;
