@@ -299,6 +299,16 @@ begin
     begin
       TAtlasEditorActionCommands.FormatCode;
     end);
+  // Einfügen als Delphi-Typen (#2558): JSON oder Tabelle aus der Zwischenablage.
+  AMenu.AddGuarded(TAtlasFeature.EditorCommands, 'Atlas.PasteAs', TAtlasStrings.Text(TAtlasTextId.PasteAsCommand),
+    function: Integer
+    begin
+      Result := TAtlasEditorSettings.Current.PasteAsKey;
+    end,
+    procedure
+    begin
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.PasteAs);
+    end);
   // Methodenrümpfe wie die Klasse ordnen (#660); abgeschaltet meldet der Aufruf das.
   AMenu.AddGuarded(TAtlasFeature.MethodPlacement, 'Atlas.MethodOrder',
     TAtlasStrings.Text(TAtlasTextId.MethodOrderCommand), nil,

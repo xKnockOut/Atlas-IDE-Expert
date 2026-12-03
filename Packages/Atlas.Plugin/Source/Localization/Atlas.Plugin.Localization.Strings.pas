@@ -156,6 +156,8 @@ type
     MultiCursorSequenceCommand,
     // Nächstes offenes Lesezeichen der Gruppe (#2557): Taste in der Übersicht.
     BookmarkNextOpenCommand,
+    // Einfügen als Delphi-Typen (#2558): Befehl, Taste und Kontextmenü.
+    PasteAsCommand,
     // Ortsstapel (#2563): Tasten in der Übersicht.
     PlaceStackPushCommand, PlaceStackPopCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
@@ -443,6 +445,7 @@ const
      'Rahmen der Marken nach rechts',
      'Fortlaufende Werte an allen Marken …',
      'Lesezeichen: nächstes offenes der Gruppe',
+     'Einfügen als Delphi-Typen …',
      'Ortsstapel: Stelle merken',
      'Ortsstapel: zur gemerkten Stelle zurück',
      'Atlas'),
@@ -672,6 +675,7 @@ const
      'Caret box right',
      'Insert a sequence at all cursors …',
      'Bookmarks: next open in group',
+     'Paste as Delphi types…',
      'Place stack: save place',
      'Place stack: back to saved place',
      'Atlas'));

@@ -129,6 +129,7 @@ const
     TAtlasTextId.MultiCursorBoxRightCommand, // MultiCursorBoxRight
     TAtlasTextId.MultiCursorSequenceCommand, // MultiCursorSequence
     TAtlasTextId.BookmarkNextOpenCommand, // BookmarkNextOpen
+    TAtlasTextId.PasteAsCommand, // PasteAs
     TAtlasTextId.PlaceStackPushCommand, // PlaceStackPush
     TAtlasTextId.PlaceStackPopCommand); // PlaceStackPop
 

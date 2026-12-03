@@ -120,6 +120,8 @@ type
     MultiCursorSequence,
     // Nächstes offenes Lesezeichen einer Gruppe (#2557, Modul Lesezeichen).
     BookmarkNextOpen,
+    // Einfügen als Delphi-Typen (#2558, Modul Editor).
+    PasteAs,
     // Ortsstapel (#2563, Modul Lesezeichen): Stelle merken, zur gemerkten Stelle zurück.
     PlaceStackPush, PlaceStackPop);
 
