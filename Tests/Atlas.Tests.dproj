@@ -251,6 +251,10 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.InlineValues.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Formatting.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.SmartIndent.Protocol.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.PasteAsTypes.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.PasteAsTypes.Json.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.PasteAsTypes.Tables.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.PasteAsTypes.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.LearnedSuggestions.Protocol.Tests.pas"/>
         <DCCReference Include="Common\Completion\Atlas.Common.Completion.FuzzyMatch.Tests.pas"/>
         <DCCReference Include="Common\Completion\Atlas.Common.Completion.SymbolKinds.Tests.pas"/>
@@ -996,6 +1000,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Parts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreValues.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Exchange.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Memory.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.ServerEdits.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Values.Assistants.Tests.pas"/>
@@ -2959,6 +2964,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.IndentUndo.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.IndentUndo.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.IndentUndo.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.Contract.PasteAs.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.PasteAs.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.PasteAs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.LearnedSuggestions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Atlas.IDE.Editor.Typing.LearnedUsage.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.LearnedSuggestions.Tests.pas"/>
@@ -3601,6 +3609,11 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.VarBlock.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Formatting.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SmartIndent.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.Code.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.Json.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.Tables.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.LearnedSuggestions.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Contract.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Lifecycle.pas"/>

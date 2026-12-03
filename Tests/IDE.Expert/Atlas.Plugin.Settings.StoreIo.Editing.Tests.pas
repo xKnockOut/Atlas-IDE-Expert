@@ -23,6 +23,9 @@ type
     /// <summary>#43: Befehl „Formatieren“ mit eigenem Kürzel.</summary>
     [Test]
     procedure FormatCodeOptions;
+    /// <summary>Einfügen als Delphi-Typen (#2558): Art der Objekte und Kürzel.</summary>
+    [Test]
+    procedure PasteAsOptions;
     [Test]
     procedure ContinuePatternOptions;
     [Test]
@@ -165,6 +168,31 @@ begin
   mLoaded.Normalize;
   Assert.AreEqual('multiLine', mLoaded.CompleteStatementBeginEnd);
   Assert.AreEqual('finally', mLoaded.CompleteStatementTryKind);
+end;
+procedure TAtlasEditingSettingsTests.PasteAsOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('record', mSettings.PasteAsObjectKind);
+  Assert.AreEqual($E056, mSettings.PasteAsKey, 'Strg+Umschalt+Alt+V');
+  mSettings.PasteAsObjectKind := 'class';
+  mSettings.PasteAsKey := 0;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual('class', mLoaded.PasteAsObjectKind);
+  Assert.AreEqual(0, mLoaded.PasteAsKey);
+  mLoaded.PasteAsObjectKind := 'CLASS';
+  mLoaded.Normalize;
+  Assert.AreEqual('class', mLoaded.PasteAsObjectKind);
+  mLoaded.PasteAsObjectKind := 'interface';
+  mLoaded.PasteAsKey := $1FFFF;
+  mLoaded.Normalize;
+  Assert.AreEqual('record', mLoaded.PasteAsObjectKind);
+  Assert.AreEqual($FFFF, mLoaded.PasteAsKey);
 end;
 procedure TAtlasEditingSettingsTests.FormatCodeOptions;
 var

@@ -156,6 +156,8 @@ type
     MultiCursorSequenceCommand,
     // Nächstes offenes Lesezeichen der Gruppe (#2557): Taste in der Übersicht.
     BookmarkNextOpenCommand,
+    // Einfügen als Delphi-Typen (#2558): Befehl, Taste und Kontextmenü.
+    PasteAsCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
     MenuAtlas);
 
@@ -441,6 +443,7 @@ const
      'Rahmen der Marken nach rechts',
      'Fortlaufende Werte an allen Marken …',
      'Lesezeichen: nächstes offenes der Gruppe',
+     'Einfügen als Delphi-Typen …',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
@@ -668,6 +671,7 @@ const
      'Caret box right',
      'Insert a sequence at all cursors …',
      'Bookmarks: next open in group',
+     'Paste as Delphi types…',
      'Atlas'));
 
 { TAtlasStrings }

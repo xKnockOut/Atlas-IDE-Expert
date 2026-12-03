@@ -91,6 +91,8 @@ type
     /// <summary>Kürzel „Anweisung vervollständigen“ (#697, keys.completeStatement); Vorgabe Strg+Umschalt+Enter.
     /// </summary>
     CompleteStatementKey: Integer;
+    /// <summary>Kürzel „Einfügen als Delphi-Typen“ (#2558, keys.pasteAs); Vorgabe Strg+Umschalt+Alt+V.</summary>
+    PasteAsKey: Integer;
     /// <summary>Kürzel „Formatieren“ (#43, keys.format); Vorgabe Strg+Umschalt+Alt+L, weil Strg+D „Methode suchen“
     /// hat (#2938) und RAD Studio 13 keinen eigenen Formatierer mehr hat.</summary>
     FormatCodeKey: Integer;
@@ -309,6 +311,7 @@ begin
   Result.DuplicateLinesUpKey := cKeyShift + cKeyAlt + cKeyUp; // Umschalt+Alt+↑
   Result.DuplicateLinesDownKey := cKeyShift + cKeyAlt + cKeyDown; // Umschalt+Alt+↓
   Result.CompleteStatementKey := cKeyShift + cKeyCtrl + cKeyReturn; // Strg+Umschalt+Enter
+  Result.PasteAsKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('V'); // Strg+Umschalt+Alt+V
   // Strg+Umschalt+Alt+F hat die Suche in der Methode (#877).
   Result.FormatCodeKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('L'); // Strg+Umschalt+Alt+L
   Result.MultiCursorNextKey := cKeyCtrl + cKeyAlt + Ord('D'); // Strg+Alt+D
@@ -350,6 +353,7 @@ begin
   DuplicateLinesUpKey := EnsureRange(DuplicateLinesUpKey, 0, $FFFF);
   DuplicateLinesDownKey := EnsureRange(DuplicateLinesDownKey, 0, $FFFF);
   CompleteStatementKey := EnsureRange(CompleteStatementKey, 0, $FFFF);
+  PasteAsKey := EnsureRange(PasteAsKey, 0, $FFFF);
   FormatCodeKey := EnsureRange(FormatCodeKey, 0, $FFFF);
   MultiCursorNextKey := EnsureRange(MultiCursorNextKey, 0, $FFFF);
   MultiCursorSkipKey := EnsureRange(MultiCursorSkipKey, 0, $FFFF);
@@ -403,6 +407,7 @@ begin
   AIo.Number('DuplicateLinesUpKey', DuplicateLinesUpKey);
   AIo.Number('DuplicateLinesDownKey', DuplicateLinesDownKey);
   AIo.Number('CompleteStatementKey', CompleteStatementKey);
+  AIo.Number('PasteAsKey', PasteAsKey);
   AIo.Number('FormatCodeKey', FormatCodeKey);
   AIo.Number('MultiCursorNextKey', MultiCursorNextKey);
   AIo.Number('MultiCursorSkipKey', MultiCursorSkipKey);

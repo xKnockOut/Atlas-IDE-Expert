@@ -188,6 +188,8 @@ type
     cTryKindFinally = Atlas.Plugin.Settings.Values.Editor.cTryKindFinally;
     cTryKindExcept = Atlas.Plugin.Settings.Values.Editor.cTryKindExcept;
     cTryKindAsk = Atlas.Plugin.Settings.Values.Editor.cTryKindAsk;
+    cPasteAsRecord = Atlas.Plugin.Settings.Values.Editor.cPasteAsRecord;
+    cPasteAsClass = Atlas.Plugin.Settings.Values.Editor.cPasteAsClass;
     cMultiCursorModifierAlt = Atlas.Plugin.Settings.Values.Editor.cMultiCursorModifierAlt;
     cMultiCursorModifierCtrl = Atlas.Plugin.Settings.Values.Editor.cMultiCursorModifierCtrl;
     cMultiCursorBoxShortLinesEnd = Atlas.Plugin.Settings.Values.Editor.cMultiCursorBoxShortLinesEnd;
@@ -1330,6 +1332,8 @@ type
       write FEditorTyping.CompleteStatementTryKind;
     property CompleteStatementMethodBody: Boolean read FEditorTyping.CompleteStatementMethodBody
       write FEditorTyping.CompleteStatementMethodBody;
+    property PasteAsObjectKind: string read FEditorTyping.PasteAsObjectKind write FEditorTyping.PasteAsObjectKind;
+    property PasteAsKey: Integer read FEditingKeys.PasteAsKey write FEditingKeys.PasteAsKey;
     property FormatCode: Boolean read FEditorTyping.FormatCode write FEditorTyping.FormatCode;
     property FormatCodeKey: Integer read FEditingKeys.FormatCodeKey write FEditingKeys.FormatCodeKey;
     property ContinuePattern: Boolean read FEditorTyping.ContinuePattern write FEditorTyping.ContinuePattern;

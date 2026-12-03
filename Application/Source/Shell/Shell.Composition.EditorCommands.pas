@@ -3,7 +3,8 @@
 // Internals-Rolle Shell: Befehle des Plugins am Editor. Austrittspunkte (#698), neu zugewiesene Variablen (#712),
 // Typ des markierten Ausdrucks (#689), Methodenrümpfe in Deklarationsreihenfolge (#660), Überschreibungen (#768),
 // erfüllte Interface-Methoden (#1785), qualifizierte Namen, Aufzählungswerte, resourcestring (#473),
-// Zeichenkettenliterale, die Einrückung beim Tippen (#1827) und gelernte Vorschläge (#1890). Die Komposition reicht
+// Zeichenkettenliterale, die Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890) und Einfügen als
+// Delphi-Typen (#2558). Die Komposition reicht
 // Dokumente, Index, Quelltext, Namensräume und Einstellungen als Dienste herein.
 
 interface
@@ -20,6 +21,7 @@ uses
   Lsp.Documentation,
   Lsp.ResourceStringCommands,
   Editing.SmartIndent.Protocol,
+  Editing.PasteAsTypes.Protocol,
   Editing.LearnedSuggestions.Protocol,
   Editing.MethodOrder.Protocol;
 
@@ -48,6 +50,8 @@ type
     MethodOrderFor: TMethodOrderOptionsFunc;
     /// <summary>Einrückung und eigene Muster der gelernten Vorschläge (#1890) je Datei.</summary>
     LearnedOptionsFor: TLearnedOptionsFunc;
+    /// <summary>Namenspräfixe und Einrückung für Einfügen als Delphi-Typen (#2558) je Datei.</summary>
+    PasteAsFor: TPasteAsOptionsFunc;
   end;
 
   /// <summary>Befehle des Plugins am Editor.</summary>
@@ -73,13 +77,14 @@ type
     function RunLearnedPatterns(const AArguments: TJSONArray): TJSONValue;
     function RunSuggestionContext(const AArguments: TJSONArray): TJSONValue;
     function RunCheckSuggestion(const AArguments: TJSONArray): TJSONValue;
+    function RunPasteAs(const AArguments: TJSONArray): TJSONValue;
   public
     constructor Create(const AServices: TShellEditorCommandServices);
     /// <summary>Markierungen im Plugin: Austrittspunkte, neu zugewiesene Variablen, Ausdruckstyp,
     /// Methodenreihenfolge, Überschreibungen.</summary>
     procedure RegisterMarkCommands(ACommands: TLspCommands);
     /// <summary>Textbefehle: qualifizierte Namen, Aufzählungswerte, resourcestring, Zeichenkettenliterale,
-    /// Einrückung beim Tippen, gelernte Vorschläge.</summary>
+    /// Einrückung beim Tippen, gelernte Vorschläge, Einfügen als Delphi-Typen.</summary>
     procedure RegisterTextCommands(ACommands: TLspCommands);
   end;
 
@@ -244,6 +249,16 @@ begin
   end;
 end;
 
+function TShellEditorCommands.RunPasteAs(const AArguments: TJSONArray): TJSONValue;
+begin
+  try
+    Result := TPasteAsProtocol.Execute(FServices.Documents, FServices.PasteAsFor, AArguments);
+  except
+    on E: EArgumentException do
+      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message);
+  end;
+end;
+
 procedure TShellEditorCommands.RegisterMarkCommands(ACommands: TLspCommands);
 begin
   // Alle Markierungen lesen nur Dokumente und Index wie Hover und Hervorhebung: nebenläufig.
@@ -279,6 +294,8 @@ begin
   // Wissen und Prüfung für Vorschläge eines KI-Anbieters im Plugin (#1922).
   ACommands.RegisterConcurrent(TLearnedSuggestionsProtocol.cContextCommand, RunSuggestionContext);
   ACommands.RegisterConcurrent(TLearnedSuggestionsProtocol.cCheckCommand, RunCheckSuggestion);
+  // Einfügen als Delphi-Typen (#2558): JSON und Tabellen aus der Zwischenablage.
+  ACommands.RegisterConcurrent(TPasteAsProtocol.cCommand, RunPasteAs);
 end;
 
 end.

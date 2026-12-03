@@ -30,6 +30,8 @@ type
     FContinueCommentsBlockPrefix: TEdit;
     FCompleteStatementBeginEnd: TAtlasChoiceBox;
     FCompleteStatementTryKind: TAtlasChoiceBox;
+    /// <summary>Einfügen als Delphi-Typen (#2558): JSON-Objekte als Record oder Klasse.</summary>
+    FPasteAsObjectKind: TAtlasChoiceBox;
     FSmartPaste: TAtlasChoiceBox;
     FMultiCursorModifier: TAtlasChoiceBox;
     procedure Save2(var ASettings: TAtlasPluginSettings);
@@ -45,6 +47,7 @@ type
     property ContinueCommentsBlockPrefix: TEdit read FContinueCommentsBlockPrefix;
     property CompleteStatementBeginEnd: TAtlasChoiceBox read FCompleteStatementBeginEnd;
     property CompleteStatementTryKind: TAtlasChoiceBox read FCompleteStatementTryKind;
+    property PasteAsObjectKind: TAtlasChoiceBox read FPasteAsObjectKind;
     property SmartPaste: TAtlasChoiceBox read FSmartPaste;
     property MultiCursorModifier: TAtlasChoiceBox read FMultiCursorModifier;
     property ReassignedStyleBox: TAtlasChoiceBox read FReassignedStyle;
@@ -72,6 +75,9 @@ uses
 const
   /// <summary>Werte von SmartPaste in der Reihenfolge der Auswahl.</summary>
   cSmartPasteModes: array[0..3] of string = ('off', 'uses', 'indent', 'both');
+  /// <summary>Werte von PasteAsObjectKind in der Reihenfolge der Auswahl (#2558).</summary>
+  cPasteAsObjectKinds: array[0..1] of string = (TAtlasPluginSettings.cPasteAsRecord,
+    TAtlasPluginSettings.cPasteAsClass);
 
 { TAtlasSettingsEditorCodePart }
 
@@ -116,6 +122,7 @@ begin
   begin
     FCompleteStatementTryKind.Choice := 2;
   end;
+  FPasteAsObjectKind.Choice := Max(0, IndexText(ASettings.PasteAsObjectKind, cPasteAsObjectKinds));
   FSmartPaste.Choice := Max(0, IndexText(ASettings.SmartPaste, cSmartPasteModes));
   FMultiCursorModifier.Choice := 0;
   if ASettings.MultiCursorModifier = TAtlasPluginSettings.cMultiCursorModifierCtrl then
@@ -173,6 +180,8 @@ begin
   else
     ASettings.CompleteStatementTryKind := TAtlasPluginSettings.cTryKindFinally;
   end;
+  ASettings.PasteAsObjectKind := cPasteAsObjectKinds[EnsureRange(FPasteAsObjectKind.Choice, 0,
+    High(cPasteAsObjectKinds))];
   ASettings.SmartPaste := cSmartPasteModes[EnsureRange(FSmartPaste.Choice, 0, High(cSmartPasteModes))];
   Save2(ASettings);
 end;
@@ -199,6 +208,7 @@ begin
   FPage.Marks.Bind(FCompleteStatementBeginEnd, ['CompleteStatementBeginEnd']);
   FPage.Marks.Bind(FCompleteStatementTryKind, ['CompleteStatementTryKind']);
   FPage.Marks.Bind(FMultiCursorModifier, ['MultiCursorModifier']);
+  FPage.Marks.Bind(FPasteAsObjectKind, ['PasteAsObjectKind']);
   FPage.Marks.Bind(FSmartPaste, ['SmartPaste']);
   FPage.Marks.Bind(FInlineDiagnostics, ['InlineDiagnostics']);
 end;
@@ -301,6 +311,11 @@ begin
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsTryKindAsk)]);
   BindCheck('CompleteStatementMethodBody',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCompleteStatementMethodBody)));
+  // Einfügen als Delphi-Typen (#2558): Befehl auf Abruf, darum nur Taste und Art der Objekte.
+  BindKey('PasteAsKey', AddKey(TAtlasStrings.Text(TAtlasTextId.PasteAsCommand)));
+  FPasteAsObjectKind := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsPasteAsObjectKind),
+    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsPasteAsRecord),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsPasteAsClass)]);
   // Formatieren (#43).
   BindCheck('FormatCode', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsFormatCode)));
   BindKey('FormatCodeKey', AddKey(TAtlasStrings.Text(TAtlasTextId.FormatCodeCommand)));

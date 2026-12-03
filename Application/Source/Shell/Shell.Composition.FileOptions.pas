@@ -2,8 +2,8 @@
 
 // Internals-Rolle Shell: Vorgaben je Datei für Editor, Vervollständigung, Code-Aktionen und Refactorings. Delphi-
 // Version (#47) und Sprachstand (#1126), Schnellbefehle (#293), Doku-Kommentare (#88), Formatstil mit
-// .editorconfig (#43), Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890) und Präfixe neuer Namen der
-// Namensregel.
+// .editorconfig (#43), Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890), Einfügen als Delphi-Typen
+// (#2558) und Präfixe neuer Namen der Namensregel.
 
 interface
 
@@ -15,6 +15,7 @@ uses
   Editing.SmartIndent,
   Editing.MethodOrder,
   Editing.LearnedSuggestions,
+  Editing.PasteAsTypes.Code,
   Rules.Contract,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings;
@@ -63,6 +64,9 @@ type
     /// <summary>Präfixe neuer Namen für Refactorings: die der Namensregel, wenn sie für die Datei läuft (dieselbe
     /// Entscheidung wie in der Prüfung, TRuleEngine.NewNames).</summary>
     function NewNamesFor(const AUri: string): TPascalNamePrefixes;
+    /// <summary>Einfügen als Delphi-Typen (#2558): Präfixe aus NewNamesFor, Einrückung aus dem Formatstil samt
+    /// Editor-Optionen; Wurzelname und Art der Objekte setzt der Befehl.</summary>
+    function PasteAsFor(const AUri: string; const AEditorOptions: TJSONValue): TPasteAsOptions;
     /// <summary>Präfixe nach der Konfiguration der Namensregel, auch wenn sie nicht läuft (Code-Vorlagen, #2656):
     /// Option in atlas.json, sonst Projektdatei .atlas, sonst die Vorgabe der Regel; leer = Art ohne Präfix.
     /// </summary>
@@ -194,6 +198,17 @@ begin
   Result.IndentSize := mStyle.IndentSize;
   Result.UseTabs := mStyle.UseTabs;
   Result.Team := FSettings.SettingsFor(AUri).Suggestions.Patterns;
+end;
+
+function TShellFileOptions.PasteAsFor(const AUri: string; const AEditorOptions: TJSONValue): TPasteAsOptions;
+var
+  mStyle: TFormatStyle;
+begin
+  Result := TPasteAsOptions.Default;
+  mStyle := ResolvedFormatStyleWith(AUri, AEditorOptions);
+  Result.IndentSize := mStyle.IndentSize;
+  Result.UseTabs := mStyle.UseTabs;
+  Result.Prefixes := NewNamesFor(AUri);
 end;
 
 function TShellFileOptions.NamingContext(const AUri: string; out ASettings: TServerSettings): TRuleContext;
