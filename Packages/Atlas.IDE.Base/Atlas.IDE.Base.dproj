@@ -442,6 +442,10 @@
             <Form>AtlasModuleNodePage</Form>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.NodeFrame.pas">
+            <Form>AtlasSettingsNode</Form>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.SubPages.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.KeyConflicts.pas"/>
         <DCCReference Include="Source\Commands\Atlas.IDE.Base.Commands.Hosting.IdeKeys.pas"/>
