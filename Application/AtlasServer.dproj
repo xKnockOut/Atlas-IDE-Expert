@@ -183,6 +183,11 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectUnits.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PackageKind.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectDefineScope.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectStartup.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectFormComment.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PaletteIcons.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.DynamicArrays.pas"/>
