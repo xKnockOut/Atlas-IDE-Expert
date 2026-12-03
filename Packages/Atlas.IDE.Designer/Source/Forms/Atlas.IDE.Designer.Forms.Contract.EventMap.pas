@@ -51,6 +51,11 @@ type
     function GroupKey(const ARow: TAtlasEventRow; AGroup: TAtlasEventGroup): string;
     function Sorted(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup): TArray<TAtlasEventRow>;
     function Events(const ARows: TArray<TAtlasEventRow>): TArray<string>;
+    /// <summary>Listenaufbau nach AGroup: Zeilennummern in ARows, -1 für eine Überschrift; AHeaders in der Reihenfolge
+    /// ihres ersten Auftretens (k-te -1 = AHeaders[k]). Leerer Schlüssel unter ANoGroup, beim Handler die Zahl der
+    /// Zuweisungen in Klammern.</summary>
+    function Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup; const ANoGroup: string;
+      out AHeaders: TArray<string>): TArray<Integer>;
     function HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst, ALast: Integer): Boolean;
   end;
 

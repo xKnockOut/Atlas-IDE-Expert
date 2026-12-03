@@ -34,6 +34,11 @@ type
       static;
     /// <summary>Vorkommende Ereignisse, sortiert, ohne Doppelte.</summary>
     class function Events(const ARows: TArray<TAtlasEventRow>): TArray<string>; static;
+    /// <summary>Listenaufbau nach AGroup: Zeilennummern in ARows, -1 für eine Überschrift; AHeaders in der Reihenfolge
+    /// ihres ersten Auftretens (k-te -1 = AHeaders[k]). Leerer Schlüssel unter ANoGroup, beim Handler die Zahl der
+    /// Zuweisungen in Klammern.</summary>
+    class function Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup; const ANoGroup: string;
+      out AHeaders: TArray<string>): TArray<Integer>; static;
     /// <summary>Zeilen von AHandler: Deklaration ADecl, Rumpf AFirst..ALast (samt einer Leerzeile, die sonst doppelt
     /// stünde); False ohne Deklaration oder Rumpf.</summary>
     class function HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst, ALast: Integer): Boolean;
@@ -55,6 +60,8 @@ type
     function GroupKey(const ARow: TAtlasEventRow; AGroup: TAtlasEventGroup): string;
     function Sorted(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup): TArray<TAtlasEventRow>;
     function Events(const ARows: TArray<TAtlasEventRow>): TArray<string>;
+    function Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup; const ANoGroup: string;
+      out AHeaders: TArray<string>): TArray<Integer>;
     function HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst, ALast: Integer): Boolean;
   end;
 
@@ -63,6 +70,8 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Math,
+  System.Generics.Defaults,
   System.Generics.Collections,
   Atlas.IDE.Designer.Forms.FormUnit;
 
@@ -151,23 +160,28 @@ begin
   end;
 end;
 
-function HandlerIndex(const AHandlers: TArray<TAtlasEventHandler>; const AName: string): Integer;
+/// <summary>Erster Handler je Name (ohne Groß-/Kleinschreibung) im Wörterbuch (#3431: nicht linear je Zuweisung).
+/// </summary>
+function HandlerIndexes(const AHandlers: TArray<TAtlasEventHandler>): TDictionary<string, Integer>;
 var
   mIndex: Integer;
+  mKey: string;
 begin
+  Result := TDictionary<string, Integer>.Create(Length(AHandlers));
   for mIndex := 0 to High(AHandlers) do
   begin
-    if SameText(AHandlers[mIndex].Name, AName) then
+    mKey := LowerCase(AHandlers[mIndex].Name);
+    if not Result.ContainsKey(mKey) then
     begin
-      Exit(mIndex);
+      Result.Add(mKey, mIndex);
     end;
   end;
-  Result := -1;
 end;
 
 /// <summary>Zeile einer Zuweisung; AUsed markiert den gefundenen Handler.</summary>
 function AssignedRow(const AObject: TAtlasFormObject; const AEvent: TAtlasFormValue;
-  const AHandlers: TArray<TAtlasEventHandler>; var AUsed: TArray<Boolean>): TAtlasEventRow;
+  const AHandlers: TArray<TAtlasEventHandler>; AIndexes: TDictionary<string, Integer>;
+  var AUsed: TArray<Boolean>): TAtlasEventRow;
 var
   mHandler: Integer;
 begin
@@ -177,8 +191,7 @@ begin
   Result.Event := AEvent.Path;
   Result.Handler := AEvent.Value;
   Result.Line := -1;
-  mHandler := HandlerIndex(AHandlers, AEvent.Value);
-  if mHandler < 0 then
+  if not AIndexes.TryGetValue(LowerCase(AEvent.Value), mHandler) then
   begin
     Result.Finding := TAtlasEventFinding.Missing;
     Exit;
@@ -204,17 +217,34 @@ end;
 /// <summary>Je Zeile: wie viele Zuweisungen denselben Handler nutzen.</summary>
 procedure CountUses(var ARows: TArray<TAtlasEventRow>);
 var
-  mIndex, mOther: Integer;
+  mIndex, mCount: Integer;
+  mCounts: TDictionary<string, Integer>;
+  mKey: string;
 begin
-  for mIndex := 0 to High(ARows) do
-  begin
-    for mOther := 0 to High(ARows) do
+  // Einmal zählen, dann nachschlagen (#3431: vorher jede Zeile gegen jede).
+  mCounts := TDictionary<string, Integer>.Create;
+  try
+    for mIndex := 0 to High(ARows) do
     begin
-      if (ARows[mOther].Component <> '') and SameText(ARows[mOther].Handler, ARows[mIndex].Handler) then
+      if ARows[mIndex].Component <> '' then
       begin
-        Inc(ARows[mIndex].UseCount);
+        mKey := LowerCase(ARows[mIndex].Handler);
+        if not mCounts.TryGetValue(mKey, mCount) then
+        begin
+          mCount := 0;
+        end;
+        mCounts.AddOrSetValue(mKey, mCount + 1);
       end;
     end;
+    for mIndex := 0 to High(ARows) do
+    begin
+      if mCounts.TryGetValue(LowerCase(ARows[mIndex].Handler), mCount) then
+      begin
+        Inc(ARows[mIndex].UseCount, mCount);
+      end;
+    end;
+  finally
+    mCounts.Free;
   end;
 end;
 
@@ -225,22 +255,31 @@ var
   mEvent: TAtlasFormValue;
   mHandler: Integer;
   mUsed: TArray<Boolean>;
+  mIndexes: TDictionary<string, Integer>;
+  mList: TList<TAtlasEventRow>;
 begin
-  Result := nil;
   SetLength(mUsed, Length(AHandlers));
-  for mObject in AObjects do
-  begin
-    for mEvent in mObject.Events do
+  mIndexes := HandlerIndexes(AHandlers);
+  mList := TList<TAtlasEventRow>.Create;
+  try
+    for mObject in AObjects do
     begin
-      Result := Result + [AssignedRow(mObject, mEvent, AHandlers, mUsed)];
+      for mEvent in mObject.Events do
+      begin
+        mList.Add(AssignedRow(mObject, mEvent, AHandlers, mIndexes, mUsed));
+      end;
     end;
-  end;
-  for mHandler := 0 to High(AHandlers) do
-  begin
-    if not mUsed[mHandler] and AHandlers[mHandler].IsEvent then
+    for mHandler := 0 to High(AHandlers) do
     begin
-      Result := Result + [UnassignedRow(AHandlers[mHandler])];
+      if not mUsed[mHandler] and AHandlers[mHandler].IsEvent then
+      begin
+        mList.Add(UnassignedRow(AHandlers[mHandler]));
+      end;
     end;
+    Result := mList.ToArray;
+  finally
+    mList.Free;
+    mIndexes.Free;
   end;
   CountUses(Result);
 end;
@@ -257,35 +296,108 @@ class function TAtlasEventMap.Filter(const ARows: TArray<TAtlasEventRow>; const 
   AOnlyFindings: Boolean): TArray<TAtlasEventRow>;
 var
   mRow: TAtlasEventRow;
+  mCount: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(ARows));
+  mCount := 0;
   for mRow in ARows do
   begin
     if Matches(mRow, AText, AEvent, AOnlyFindings) then
     begin
-      Result := Result + [mRow];
+      Result[mCount] := mRow;
+      Inc(mCount);
     end;
   end;
+  SetLength(Result, mCount);
 end;
 
 class function TAtlasEventMap.Sorted(const ARows: TArray<TAtlasEventRow>;
   AGroup: TAtlasEventGroup): TArray<TAtlasEventRow>;
 var
-  mIndex, mPlace: Integer;
-  mRow: TAtlasEventRow;
+  mIndex: Integer;
+  mKeys: TArray<string>;
+  mOrder: TArray<Integer>;
 begin
-  // Einfügen hält die Reihenfolge gleicher Schlüssel (Reihenfolge im Formular).
-  Result := Copy(ARows);
-  for mIndex := 1 to High(Result) do
+  // Schlüssel einmal bilden; bei Gleichstand entscheidet die Lage, so bleibt die Reihenfolge im Formular
+  // (#3431: vorher Sortieren durch Einfügen, quadratisch).
+  SetLength(mKeys, Length(ARows));
+  SetLength(mOrder, Length(ARows));
+  for mIndex := 0 to High(ARows) do
   begin
-    mRow := Result[mIndex];
-    mPlace := mIndex;
-    while (mPlace > 0) and (CompareText(GroupKey(Result[mPlace - 1], AGroup), GroupKey(mRow, AGroup)) > 0) do
+    mKeys[mIndex] := GroupKey(ARows[mIndex], AGroup);
+    mOrder[mIndex] := mIndex;
+  end;
+  TArray.Sort<Integer>(mOrder, TComparer<Integer>.Construct(
+    function(const ALeft, ARight: Integer): Integer
     begin
-      Result[mPlace] := Result[mPlace - 1];
-      Dec(mPlace);
+      Result := CompareText(mKeys[ALeft], mKeys[ARight]);
+      if Result = 0 then
+      begin
+        Result := CompareValue(ALeft, ARight);
+      end;
+    end));
+  Result := nil;
+  SetLength(Result, Length(ARows));
+  for mIndex := 0 to High(mOrder) do
+  begin
+    Result[mIndex] := ARows[mOrder[mIndex]];
+  end;
+end;
+
+class function TAtlasEventMap.Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup;
+  const ANoGroup: string; out AHeaders: TArray<string>): TArray<Integer>;
+var
+  mIndex, mGroup, mCount: Integer;
+  mHeader: string;
+  mGroups: TDictionary<string, Integer>;
+  mMembers: TObjectList<TList<Integer>>;
+  mHeaders: TList<string>;
+begin
+  // Ein Durchlauf mit Wörterbuch (#3431: vorher je Überschrift über alle Zeilen).
+  AHeaders := nil;
+  Result := nil;
+  mGroups := TDictionary<string, Integer>.Create;
+  mMembers := TObjectList<TList<Integer>>.Create(True);
+  mHeaders := TList<string>.Create;
+  try
+    for mIndex := 0 to High(ARows) do
+    begin
+      mHeader := GroupKey(ARows[mIndex], AGroup);
+      if mHeader = '' then
+      begin
+        mHeader := ANoGroup;
+      end
+      else if (AGroup = TAtlasEventGroup.Handler) and (ARows[mIndex].UseCount > 1) then
+      begin
+        mHeader := mHeader + ' (' + IntToStr(ARows[mIndex].UseCount) + ')';
+      end;
+      if not mGroups.TryGetValue(LowerCase(mHeader), mGroup) then
+      begin
+        mGroup := mMembers.Count;
+        mGroups.Add(LowerCase(mHeader), mGroup);
+        mMembers.Add(TList<Integer>.Create);
+        mHeaders.Add(mHeader);
+      end;
+      mMembers[mGroup].Add(mIndex);
     end;
-    Result[mPlace] := mRow;
+    AHeaders := mHeaders.ToArray;
+    SetLength(Result, Length(ARows) + mMembers.Count);
+    mCount := 0;
+    for mGroup := 0 to mMembers.Count - 1 do
+    begin
+      Result[mCount] := -1;
+      Inc(mCount);
+      for mIndex in mMembers[mGroup] do
+      begin
+        Result[mCount] := mIndex;
+        Inc(mCount);
+      end;
+    end;
+  finally
+    mHeaders.Free;
+    mMembers.Free;
+    mGroups.Free;
   end;
 end;
 
@@ -451,6 +563,12 @@ end;
 function TAtlasEventMapService.Events(const ARows: TArray<TAtlasEventRow>): TArray<string>;
 begin
   Result := TAtlasEventMap.Events(ARows);
+end;
+
+function TAtlasEventMapService.Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup;
+  const ANoGroup: string; out AHeaders: TArray<string>): TArray<Integer>;
+begin
+  Result := TAtlasEventMap.Layout(ARows, AGroup, ANoGroup, AHeaders);
 end;
 
 function TAtlasEventMapService.HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst,

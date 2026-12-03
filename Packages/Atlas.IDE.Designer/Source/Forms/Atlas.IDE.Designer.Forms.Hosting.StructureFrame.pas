@@ -191,6 +191,7 @@ uses
   Winapi.Windows,
   Vcl.Graphics,
   Atlas.Plugin.Style.Signal,
+  Atlas.Plugin.Diagnostics.Hangs,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.Vcl.Forms.Dialog,
@@ -884,13 +885,24 @@ begin
   FDrops.Dropped(Source, X, Y);
 end;
 
+/// <summary>Baum neu füllen. Die drei Schritte melden sich einzeln beim Einfrier-Wächter an (#3504: 0,9 s bei
+/// 1 500 Zeilen ohne Zuordnung, welcher Teil die Zeit braucht).</summary>
 procedure TAtlasStructureFrame.FillAll(const ANodes: TArray<TAtlasStructureNode>);
+const
+  // Namen im Diagnoseprotokoll (nicht übersetzt, wie das übrige Protokoll).
+  cActivityClear = 'Atlas-Struktur: Baum leeren';
+  cActivityInsert = 'Atlas-Struktur: Zeilen einfügen'; // german-ok: Protokollzeile
+  cActivityExpand = 'Atlas-Struktur: Aufklappen';
 var
   mParents: TArray<TTreeNode>;
   mIndex: Integer;
   mNode: TTreeNode;
+  mActivity: IInterface;
 begin
+  mActivity := TAtlasActivity.Scope(cActivityClear);
   FTree.Items.Clear;
+  mActivity := nil;
+  mActivity := TAtlasActivity.Scope(cActivityInsert);
   FNodes := ANodes;
   mParents := nil;
   SetLength(mParents, 1);
@@ -903,6 +915,8 @@ begin
       Pointer(NativeInt(mIndex)));
     mParents[ANodes[mIndex].Level + 1] := mNode;
   end;
+  mActivity := nil;
+  mActivity := TAtlasActivity.Scope(cActivityExpand);
   // Über GetNext statt Items[Index]: Der Index sucht den Knoten ab dem Anfang bzw. dem zuletzt gefundenen, und
   // Aufklappen kann diese Abkürzung verwerfen; bei tausenden Zeilen wurde das quadratisch.
   mNode := FTree.Items.GetFirstNode;
