@@ -278,6 +278,8 @@ type
     property GroupInherited: Boolean read FCompletion.GroupInherited write FCompletion.GroupInherited;
     property CompletionVariantBranch: Boolean read FCompletion.CompletionVariantBranch
       write FCompletion.CompletionVariantBranch;
+    property CompletionExpectedTypeGroups: Boolean read FCompletion.CompletionExpectedTypeGroups
+      write FCompletion.CompletionExpectedTypeGroups;
     property CompletionListMode: string read FCompletion.CompletionListMode write FCompletion.CompletionListMode;
     property CompletionListScope: string read FCompletion.CompletionListScope write FCompletion.CompletionListScope;
     property SuggestionsLearned: Boolean read FCompletion.SuggestionsLearned write FCompletion.SuggestionsLearned;
