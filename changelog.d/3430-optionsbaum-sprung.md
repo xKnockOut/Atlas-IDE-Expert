@@ -1,0 +1,2 @@
+### Behoben
+- Tools › Optionen: Klick auf einen Suchtreffer oder einen Eintrag der Übersicht auf der Seite Atlas springt wieder zum Unterpunkt (Atlas › Module › …). Der Sprung suchte nur im ersten Baum des Dialogs und meldete „Knoten … nicht im Baum TTreeView“; jetzt fragt er jeden Baum nach dem Knoten, sichtbare zuerst, und protokolliert sonst, welche Bäume welche Kinder unter Atlas haben (#3430).

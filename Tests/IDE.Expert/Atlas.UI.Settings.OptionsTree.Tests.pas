@@ -19,11 +19,19 @@ type
     procedure PageTreeAsFallback;
     [Test]
     procedure NilWithoutTree;
+    /// <summary>Ein anderer Baum liegt vor dem des Dialogs: Locate findet Atlas › Module › Base trotzdem (#3430).
+    /// </summary>
+    [Test]
+    procedure LocateAsksEveryTree;
+    /// <summary>Kein Baum hat den Pfad: False, Describe nennt die Kinder von Atlas.</summary>
+    [Test]
+    procedure LocateFailsWithoutPath;
   end;
 
 implementation
 
 uses
+  System.Classes,
   Vcl.Controls,
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
@@ -84,6 +92,64 @@ begin
   try
     Assert.IsNull(TAtlasOptionsTree.Find(mForm));
     Assert.IsNull(TAtlasOptionsTree.Find(nil));
+  finally
+    mForm.Free;
+  end;
+end;
+
+/// <summary>Baum unter AParent mit Fremdhersteller › Atlas › Module › Base.</summary>
+function AtlasTree(AOwner: TComponent; AParent: TWinControl): TTreeView;
+var
+  mThird, mAtlas, mModules: TTreeNode;
+begin
+  Result := TTreeView.Create(AOwner);
+  Result.Parent := AParent;
+  mThird := Result.Items.Add(nil, 'Fremdhersteller');
+  mAtlas := Result.Items.AddChild(mThird, 'Atlas');
+  mModules := Result.Items.AddChild(mAtlas, 'Module');
+  Result.Items.AddChild(mModules, 'Base');
+end;
+
+procedure TAtlasOptionsTreeTests.LocateAsksEveryTree;
+var
+  mForm: TForm;
+  mOther: TTreeView;
+  mPanel: TPanel;
+  mDialogTree: TTreeView;
+  mTree: TCustomTreeView;
+  mNode: TTreeNode;
+begin
+  mForm := TForm.CreateNew(nil);
+  try
+    mOther := TTreeView.Create(mForm);
+    mOther.Parent := mForm;
+    mOther.Items.Add(nil, 'Anderes');
+    mPanel := TPanel.Create(mForm);
+    mPanel.Parent := mForm;
+    mDialogTree := AtlasTree(mForm, mPanel);
+    Assert.IsTrue(TAtlasOptionsTree.Locate(mForm, TArray<string>.Create('Module', 'Base'), mTree, mNode));
+    Assert.AreSame(TObject(mDialogTree), TObject(mTree));
+    Assert.AreEqual('Base', mNode.Text);
+    Assert.IsTrue(TAtlasOptionsTree.Locate(mForm, nil, mTree, mNode), 'Atlas selbst');
+    Assert.AreEqual('Atlas', mNode.Text);
+  finally
+    mForm.Free;
+  end;
+end;
+
+procedure TAtlasOptionsTreeTests.LocateFailsWithoutPath;
+var
+  mForm: TForm;
+  mTree: TCustomTreeView;
+  mNode: TTreeNode;
+begin
+  mForm := TForm.CreateNew(nil);
+  try
+    AtlasTree(mForm, mForm);
+    Assert.IsFalse(TAtlasOptionsTree.Locate(mForm, TArray<string>.Create('Module', 'Fehlt'), mTree, mNode));
+    Assert.IsNull(mTree);
+    Assert.IsNull(mNode);
+    Assert.Contains(TAtlasOptionsTree.Describe(mForm), '|Module');
   finally
     mForm.Free;
   end;
