@@ -11,6 +11,7 @@ Atlas.Text.Arrays.Tests
 Atlas.Text.Timestamps.Tests
 Atlas.Text.Checkin.Tests
 Atlas.Text.Lines.Contract.Tests
+Atlas.Text.FormatSpecifiers.Tests
 Atlas.Text.CommandLine.Tests
 Atlas.Text.DUnitX.Tests
 Atlas.Text.DUnitX.UnitNames.Tests
@@ -277,6 +278,7 @@ Lsp.Completion.Proposals.Tests
 Lsp.Completion.TypeGuards.Tests
 Lsp.Completion.TypeFit.Tests
 Lsp.Completion.Flow.Tests
+Lsp.Completion.FormatSpecifiers.Tests
 Atlas.Common.Pascal.EnumSlots.Tests
 Lsp.CoveredBy.Tests
 Editing.DisableWarning.Protocol.Tests

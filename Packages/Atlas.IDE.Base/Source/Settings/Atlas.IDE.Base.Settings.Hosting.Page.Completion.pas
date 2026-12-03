@@ -208,6 +208,8 @@ begin
   // Nach erwartetem Typ ordnen (#3233, #3248).
   BindCheck('CompletionExpectedTypeGroups',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCompletionExpectedTypeGroups)));
+  // Platzhalter nach "%" im Formatstring (#2579).
+  BindCheck('FormatSpecifiers', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsFormatSpecifiers)));
   // In der Reihenfolge von TAtlasListMode bzw. TAtlasListScope.
   FListMode := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsListMode),
     [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsListModeFilter),

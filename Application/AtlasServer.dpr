@@ -631,6 +631,7 @@ uses
   Lsp.Completion.ProjectFrequency in 'Source\Features\Lsp\Lsp.Completion.ProjectFrequency.pas',
   Lsp.Completion.TypeGuards in 'Source\Features\Lsp\Lsp.Completion.TypeGuards.pas',
   Lsp.Completion.Lists in 'Source\Features\Lsp\Lsp.Completion.Lists.pas',
+  Lsp.Completion.FormatSpecifiers in 'Source\Features\Lsp\Lsp.Completion.FormatSpecifiers.pas',
   Lsp.Completion.Hooks in 'Source\Features\Lsp\Lsp.Completion.Hooks.pas',
   Lsp.Completion.Cases in 'Source\Features\Lsp\Lsp.Completion.Cases.pas',
   Lsp.CompletionGenerics in 'Source\Features\Lsp\Lsp.CompletionGenerics.pas',
