@@ -44,7 +44,7 @@ type
   /// <summary>Wem die Belegung gehört.</summary>
   TAtlasKeyOrigin = (Ide, Atlas, Plugin);
   /// <summary>Wo die Taste wirkt; Global überschneidet sich mit jedem anderen Kontext.</summary>
-  TAtlasKeyContext = (Global, Editor, Designer, WelcomePage);
+  TAtlasKeyContext = (Global, Editor, Designer, WelcomePage, SearchBar);
   /// <summary>Action: Aktion mit Tastenkürzel (Menü, wirkt im ganzen Hauptfenster); Binding: Tastaturbelegung des
   /// Editors (IOTAKeyboardBinding); Window: Kürzel eines eigenen Fensters (Suchfeld der Willkommensseite).</summary>
   TAtlasKeySource = (Action, Binding, Window);
@@ -364,6 +364,9 @@ begin
       Result := TAtlasKeyContext.WelcomePage;
     TAtlasKeyFunction.UnitSearchIde:
       Result := TAtlasKeyContext.Global;
+    // Festhalten (#2292): nur in der Suchleiste.
+    TAtlasKeyFunction.SearchKeepResults:
+      Result := TAtlasKeyContext.SearchBar;
   else
     Result := TAtlasKeyContext.Editor;
   end;
@@ -377,7 +380,7 @@ begin
     TAtlasKeyFunction.UnitSearchIde:
       Result := TAtlasKeySource.Action;
     // Überspringen (#589): nur nach Strg+K, solange mehrere Einfügemarken aktiv sind; keine Bindung der IDE.
-    TAtlasKeyFunction.MultiCursorSkip:
+    TAtlasKeyFunction.MultiCursorSkip, TAtlasKeyFunction.SearchKeepResults:
       Result := TAtlasKeySource.Window;
   else
     Result := TAtlasKeySource.Binding;
@@ -471,6 +474,7 @@ const
     'Atlas.AssistantsLinkMention', // AssistantsMention (cMentionCommand des Moduls)
     '', // TextUndo
     '', // TextRedo
+    '', // SearchKeepResults (Taste der Suchleiste)
     'Atlas.BookmarkNextOpen' // BookmarkNextOpen
   );
 
@@ -664,7 +668,8 @@ begin
   begin
     Exit;
   end;
-  for mContext in [TAtlasKeyContext.Editor, TAtlasKeyContext.Designer, TAtlasKeyContext.WelcomePage] do
+  for mContext in [TAtlasKeyContext.Editor, TAtlasKeyContext.Designer, TAtlasKeyContext.WelcomePage,
+    TAtlasKeyContext.SearchBar] do
   begin
     mFound := False;
     for mPartner in APartners do
@@ -838,7 +843,7 @@ procedure Decide(const AItems: TArray<TAtlasKeyItem>; const ACandidates: TArray<
 begin
   AWinner := -1;
   AReason := TAtlasKeyReason.NoneActive;
-  if AClash = TAtlasKeyContext.WelcomePage then
+  if AClash in [TAtlasKeyContext.WelcomePage, TAtlasKeyContext.SearchBar] then
   begin
     AWinner := WindowWinner(AItems, ACandidates);
   end;

@@ -28,6 +28,9 @@ type
     FormsIdeDialog: string;
     SearchClearCommand: string;
     QueryCommand: string;
+    /// <summary>Trefferliste festhalten und Menü der festgehaltenen Listen (#2292).</summary>
+    SearchKeepCommand: string;
+    SearchKeptCommand: string;
     BookmarkHitsCommand: string;
   end;
 
@@ -36,6 +39,8 @@ type
     /// <summary>Atlas-Suche (#877, #878, #893): Leiste, in Methode, Ersetzen, weiter, zurück, Markierungen weg.
     /// </summary>
     ShowSearch, ShowInMethod, ShowReplace, FindNext, FindPrevious, ClearHighlights: TProc;
+    /// <summary>Trefferliste festhalten und Menü der festgehaltenen Listen (#2292).</summary>
+    KeepResults, ShowKeptResults: TProc;
     /// <summary>F3 bzw. Umschalt+F3 der letzten Atlas-Suche.</summary>
     SearchNext: TAtlasSearchStepFunc;
     /// <summary>F3 bzw. Umschalt+F3 auf den Austrittspunkten (#698) von Base.</summary>
@@ -107,6 +112,11 @@ end;
 function SearchReplaceVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.SearchReplace;
+end;
+/// <summary>Festhalten (#2292): Liste in den Meldungen und search.keptResults &gt; 0.</summary>
+function SearchKeepVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.SearchResultsInMessages and (TAtlasSettings.Current.SearchKeptResults > 0);
 end;
 
 { Tasten }
@@ -210,6 +220,11 @@ begin
       FParts.FindPrevious, nil),
     Command('Atlas.SearchClear', mCaptions.SearchClearCommand,
       FParts.ClearHighlights, nil),
+    // Trefferlisten festhalten (#2292); nur mit search.resultsInMessages und search.keptResults > 0.
+    Command('Atlas.SearchKeepResults', mCaptions.SearchKeepCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.KeepResults), SearchKeepVisible),
+    Command('Atlas.SearchKeptResults', mCaptions.SearchKeptCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.ShowKeptResults), SearchKeepVisible),
     // Treffer als Lesezeichengruppe (#2557); nur mit Treffern über Dateien und dem Modul Lesezeichen.
     Command('Atlas.SearchBookmarkHits', mCaptions.BookmarkHitsCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.BookmarkHits), FParts.BookmarkHitsVisible),
@@ -233,7 +248,9 @@ begin
     AtlasEntry('Atlas.Query', mCaptions.MenuGroupUnits),
     MenuEntry('Atlas.Query', TAtlasMenuPlace.ViewMenu),
     // Fenster „Atlas-Suche: Ersetzen“ auch unter Ansicht › Atlas.
-    MenuEntry('Atlas.SearchReplace', TAtlasMenuPlace.ViewMenu)];
+    MenuEntry('Atlas.SearchReplace', TAtlasMenuPlace.ViewMenu),
+    // Festgehaltene Trefferlisten (#2292) unter Ansicht › Atlas.
+    MenuEntry('Atlas.SearchKeptResults', TAtlasMenuPlace.ViewMenu)];
 end;
 function TAtlasSearchModule.Keys: TArray<TAtlasModuleKey>;
 var

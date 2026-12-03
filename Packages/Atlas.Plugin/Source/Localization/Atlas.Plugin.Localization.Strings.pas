@@ -146,6 +146,8 @@ type
     AssistantsMentionCommand,
     // Strg+Z nur für Textänderungen (#3412): Tasten in der Übersicht.
     TextUndoCommand, TextRedoCommand,
+    // Trefferliste der Atlas-Suche festhalten (#2292): Taste in der Übersicht.
+    SearchKeepResultsCommand,
     // Nächstes offenes Lesezeichen der Gruppe (#2557): Taste in der Übersicht.
     BookmarkNextOpenCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
@@ -425,6 +427,7 @@ const
      'KI-Assistenten: Auswahl an den Assistenten',
      'Textänderung zurücknehmen',
      'Textänderung wiederherstellen',
+     'Atlas-Suche: Trefferliste festhalten',
      'Lesezeichen: nächstes offenes der Gruppe',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
@@ -645,6 +648,7 @@ const
      'AI assistants: selection to the assistant',
      'Undo text change',
      'Redo text change',
+     'Atlas Search: keep results',
      'Bookmarks: next open in group',
      'Atlas'));
 
