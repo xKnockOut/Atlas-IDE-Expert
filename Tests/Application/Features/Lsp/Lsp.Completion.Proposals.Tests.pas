@@ -1169,7 +1169,9 @@ begin
   finally
     mTree.Free;
   end;
-  Assert.AreEqual('Wert Anzahl Self Name Bar Zaehler Melde TFoo TBasis Rechne', mPlain);
+  // Leere Anweisungszeile: dahinter die Anfänge einer Anweisung (#3472).
+  Assert.AreEqual('Wert Anzahl Self Name Bar Zaehler Melde TFoo TBasis Rechne begin if for while repeat case try ' +
+    'with raise inherited var', mPlain);
 end;
 procedure TLspCompletionProposalTests.OverrideItemsReadsEachFileOnce;
 var

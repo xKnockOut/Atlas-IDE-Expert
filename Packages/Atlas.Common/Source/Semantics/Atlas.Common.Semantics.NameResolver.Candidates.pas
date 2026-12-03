@@ -115,6 +115,9 @@ type
     function UsedScopeCandidates: TArray<TResolvedSymbol>; overload;
     /// <summary>Wie oben; AWithIntrinsics: zuletzt die Bezeichner von System ohne Quelltext (#880).</summary>
     function UsedScopeCandidates(AWithIntrinsics: Boolean): TArray<TResolvedSymbol>; overload;
+    /// <summary>True und False von System (#3472), für Stellen, an denen ein Boolean erwartet wird, schon ohne
+    /// Eingabe.</summary>
+    class function BooleanConstants: TArray<TResolvedSymbol>; static;
     /// <summary>Deklarationen aus den Units in uses, auch die von OwnScopeCandidates verdeckten.</summary>
     function UsedScopeShadows: TArray<TResolvedSymbol>;
     /// <summary>Mitglieder hinter der Kette ANames (Unit oder Typ).</summary>
@@ -144,6 +147,32 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.SystemIntrinsics;
 
+/// <summary>Typ einer Konstante aus ihrem Kopf: "const True = Boolean(1);" → Boolean, "const X: Extended;" →
+/// Extended; '' sonst (#3472: True/False passen zum erwarteten Boolean).</summary>
+function IntrinsicConstantType(const AIntrinsic: TSystemIntrinsic): string;
+var
+  mText: string;
+  mStart, mEnd: Integer;
+begin
+  Result := '';
+  if AIntrinsic.Kind <> TIndexSymbolKind.Constant then
+  begin
+    Exit;
+  end;
+  mText := AIntrinsic.Declaration;
+  mStart := Pos(':', mText);
+  mEnd := Pos(';', mText);
+  if mStart = 0 then
+  begin
+    mStart := Pos('=', mText);
+    mEnd := Pos('(', mText);
+  end;
+  if (mStart > 0) and (mEnd > mStart) then
+  begin
+    Result := Trim(Copy(mText, mStart + 1, mEnd - mStart - 1));
+  end;
+end;
+
 /// <summary>Bezeichner von System ohne Quelltext als Kandidat (#880); Überladungen erscheinen einmal.</summary>
 function IntrinsicSymbol(const AIntrinsic: TSystemIntrinsic): TResolvedSymbol;
 begin
@@ -156,6 +185,7 @@ begin
   Result.MaxArgs := AIntrinsic.MaxArgs;
   Result.InInterface := True;
   Result.Builtin := True;
+  Result.TypeName := IntrinsicConstantType(AIntrinsic);
 end;
 
 /// <summary>ASymbol gehört zur selben Überladungsgruppe wie AExisting: gleiche Klasse und Datei, gleicher Abschnitt
@@ -733,6 +763,20 @@ begin
   AList.Add(mSelf);
   AList.Stage := TCandidateStage.OwnClass;
   CollectMembers(mClass, AList);
+end;
+
+class function TResolverCandidates.BooleanConstants: TArray<TResolvedSymbol>;
+var
+  mIntrinsic: TSystemIntrinsic;
+begin
+  Result := nil;
+  for mIntrinsic in TSystemIntrinsics.All do
+  begin
+    if SameText(IntrinsicConstantType(mIntrinsic), 'Boolean') then
+    begin
+      Result := Result + [IntrinsicSymbol(mIntrinsic)];
+    end;
+  end;
 end;
 
 procedure TResolverCandidates.CollectIntrinsics(AList: TResolverCandidateList);
