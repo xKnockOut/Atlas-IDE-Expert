@@ -312,15 +312,8 @@ begin
 end;
 
 function TAtlasExpressionTypeTip.LinkRect: TRect;
-var
-  mIndex: Integer;
 begin
-  Result := TRect.Empty;
-  mIndex := LinkIndex;
-  if (mIndex >= 0) and (mIndex <= High(FRowRects)) then
-  begin
-    Result := FRowRects[mIndex];
-  end;
+  Result := RectAt(FRowRects, LinkIndex);
 end;
 
 function TAtlasExpressionTypeTip.ClickableAt(const APoint: TPoint): Integer;
@@ -339,11 +332,7 @@ end;
 
 function TAtlasExpressionTypeTip.RowRect(AIndex: Integer): TRect;
 begin
-  Result := TRect.Empty;
-  if (AIndex >= 0) and (AIndex <= High(FRowRects)) then
-  begin
-    Result := FRowRects[AIndex];
-  end;
+  Result := RectAt(FRowRects, AIndex);
 end;
 
 procedure TAtlasExpressionTypeTip.ClickRow(AIndex: Integer);

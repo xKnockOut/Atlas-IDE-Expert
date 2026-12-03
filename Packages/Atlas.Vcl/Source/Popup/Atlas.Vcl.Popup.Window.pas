@@ -164,6 +164,8 @@ type
 
 /// <summary>TAtlasColor als TColor.</summary>
 function ToColor(AColor: TAtlasColor): TColor;
+/// <summary>Fläche AIndex aus ARects (Zeilen, Einträge eines Popups); leer, wenn es sie nicht gibt.</summary>
+function RectAt(const ARects: TArray<TRect>; AIndex: Integer): TRect;
 
 implementation
 
@@ -185,6 +187,15 @@ const
   cEditorFontPixels = 13;
   /// <summary>Kleinste Dichte (dpi) bei starkem Herauszoomen; darunter wären Ränder und Schrift unlesbar.</summary>
   cMinPPI = 48;
+
+function RectAt(const ARects: TArray<TRect>; AIndex: Integer): TRect;
+begin
+  Result := TRect.Empty;
+  if (AIndex >= 0) and (AIndex <= High(ARects)) then
+  begin
+    Result := ARects[AIndex];
+  end;
+end;
 
 function ToColor(AColor: TAtlasColor): TColor;
 begin
@@ -573,11 +584,7 @@ end;
 
 function TAtlasPickPopupWindow.RowRect(AIndex: Integer): TRect;
 begin
-  Result := TRect.Empty;
-  if (AIndex >= 0) and (AIndex <= High(FRowRects)) then
-  begin
-    Result := FRowRects[AIndex];
-  end;
+  Result := RectAt(FRowRects, AIndex);
 end;
 
 end.
