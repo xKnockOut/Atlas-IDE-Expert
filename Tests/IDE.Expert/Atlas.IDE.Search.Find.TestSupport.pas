@@ -10,11 +10,16 @@ uses
 
 /// <summary>"Zeile:Zeichen+Länge" je Treffer, durch Leerzeichen getrennt.</summary>
 function Describe(const AHits: TArray<TAtlasSearchHit>): string;
+/// <summary>Text nach dem Ersetzen aller Treffer von AQuery durch AReplace.</summary>
+function ReplaceAll(const AText: string; const AQuery: TAtlasSearchQuery; const AReplace: string): string;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.Lines,
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.Search.Find.Replace;
 
 function Describe(const AHits: TArray<TAtlasSearchHit>): string;
 var
@@ -29,6 +34,16 @@ begin
     end;
     Result := Result + Format('%d:%d+%d', [mHit.Line, mHit.Character, mHit.Length]);
   end;
+end;
+
+function ReplaceAll(const AText: string; const AQuery: TAtlasSearchQuery; const AReplace: string): string;
+var
+  mLines: TArray<string>;
+  mHits: TArray<TAtlasSearchHit>;
+begin
+  mLines := TTextLines.SplitLines(AText);
+  mHits := TAtlasTextSearch.FindAll(mLines, AQuery.Text, AQuery.Options, TAtlasSearchArea.Whole(mLines));
+  Result := TLspEdits.Apply(AText, TAtlasSearchReplace.Edits(mLines, mHits, AQuery, AReplace));
 end;
 
 end.

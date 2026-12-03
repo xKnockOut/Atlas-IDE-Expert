@@ -45,12 +45,11 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.Lines,
-  Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Search.Find.Matching,
   Atlas.IDE.Search.Find.Replace,
   Atlas.IDE.Search.Find.PreserveCase,
-  Atlas.IDE.Search.Find.Contract;
+  Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.TestSupport;
 
 function Query(const AText: string; ACase, ARegex: Boolean): TAtlasSearchQuery;
 begin
@@ -58,16 +57,6 @@ begin
   Result.Text := AText;
   Result.Options := TAtlasSearchOptions.Create(ACase, False, False, ARegex);
   Result.Options.PreserveCase := True;
-end;
-
-function ReplaceAll(const AText: string; const AQuery: TAtlasSearchQuery; const AReplace: string): string;
-var
-  mLines: TArray<string>;
-  mHits: TArray<TAtlasSearchHit>;
-begin
-  mLines := TTextLines.SplitLines(AText);
-  mHits := TAtlasTextSearch.FindAll(mLines, AQuery.Text, AQuery.Options, TAtlasSearchArea.Whole(mLines));
-  Result := TLspEdits.Apply(AText, TAtlasSearchReplace.Edits(mLines, mHits, AQuery, AReplace));
 end;
 
 { TAtlasPreserveCaseTests }

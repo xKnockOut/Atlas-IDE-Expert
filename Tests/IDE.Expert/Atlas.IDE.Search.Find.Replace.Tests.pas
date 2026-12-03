@@ -88,17 +88,6 @@ begin
   Result := Describe(TAtlasTextSearch.FindAll(mLines, AQuery.Text, AQuery.Options, TAtlasSearchArea.Whole(mLines)));
 end;
 
-/// <summary>Text nach dem Ersetzen aller Treffer.</summary>
-function ReplaceAll(const AText: string; const AQuery: TAtlasSearchQuery; const AReplace: string): string;
-var
-  mLines: TArray<string>;
-  mHits: TArray<TAtlasSearchHit>;
-begin
-  mLines := TTextLines.SplitLines(AText);
-  mHits := TAtlasTextSearch.FindAll(mLines, AQuery.Text, AQuery.Options, TAtlasSearchArea.Whole(mLines));
-  Result := TLspEdits.Apply(AText, TAtlasSearchReplace.Edits(mLines, mHits, AQuery, AReplace));
-end;
-
 { TAtlasSearchReplaceTests }
 
 procedure TAtlasSearchReplaceTests.RegexFindsMatchesPerLine;

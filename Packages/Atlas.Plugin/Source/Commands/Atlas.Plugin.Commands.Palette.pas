@@ -79,6 +79,9 @@ type
       Last: Int64;
       Time: TDateTime;
     end;
+    /// <summary>Eintrag mit Kennung (für Recent; eigener Name, weil FPC den verschachtelten Typ im Aufruf von
+    /// TArray.Sort nicht liest).</summary>
+    TEntryPair = TPair<string, TEntry>;
   private
     FEntries: TDictionary<string, TEntry>;
     FTick: Int64;
@@ -309,7 +312,7 @@ end;
 
 function TAtlasCommandHistory.Recent(AMax: Integer): TArray<TAtlasHistoryItem>;
 var
-  mPairs: TArray<TPair<string, TEntry>>;
+  mPairs: TArray<TEntryPair>;
   mIndex: Integer;
 begin
   Result := nil;
@@ -319,8 +322,8 @@ begin
   end;
   mPairs := FEntries.ToArray;
   // Last ist je Eintrag eindeutig: Die Sortierung ist ohne weiteres Merkmal eindeutig.
-  TArray.Sort<TPair<string, TEntry>>(mPairs, TComparer<TPair<string, TEntry>>.Construct(
-    function(const A, B: TPair<string, TEntry>): Integer
+  TArray.Sort<TEntryPair>(mPairs, TComparer<TEntryPair>.Construct(
+    function(const A, B: TEntryPair): Integer
     begin
       Result := CompareValue(B.Value.Last, A.Value.Last);
       if Result = 0 then
