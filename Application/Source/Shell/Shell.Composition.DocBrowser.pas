@@ -5,27 +5,61 @@
 // - atlas/docPage {unit, path?}: Seite der Unit, eines Typs ("TTyp"), Mitglieds ("TTyp.Name") oder einer Routine;
 //   null, wenn es sie nicht gibt.
 // - atlas/docSearch {query, limit?}: Namen und Kurzdoku, Vorgabe 50 Treffer.
-// textDocument wählt die Einstellungen (hints.xmlDocAtBody); ohne gelten die Vorgaben.
+// - atlas/docServe {textDocument?}: startet beim ersten Aufruf die Webseiten des Doku-Browsers im Server (wie
+//   --doc-serve, nur 127.0.0.1, freier Port) und liefert {"url": "http://127.0.0.1:<Port>/"} (#2430); null, wenn
+//   sich kein Port öffnen lässt. Die Seiten folgen dem Index (Generation) und enden mit dem Server.
+// textDocument wählt die Einstellungen (hints.xmlDocAtBody); ohne gelten die Vorgaben. "visibility": "all" zeigt
+// auch private Mitglieder (Doku-Fenster, #2430).
 
 interface
 
 uses
   System.SysUtils,
   System.JSON,
+  System.SyncObjs,
+  Atlas.Common.Http.Contract,
+  Atlas.Common.Http.Server,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
+  Core.DocServe.Site,
   Shell.Composition.AffectedTests;
 
 type
+  /// <summary>Webseiten des Doku-Browsers im Sprachserver (atlas/docServe): einmal gestartet, frei mit dem Objekt.
+  /// </summary>
+  TShellDocServer = class
+  public const
+    cTitle = 'Atlas';
+  private
+    FServices: TShellAffectedTestsServices;
+    FListeners: THttpListenerFactory;
+    FLock: TCriticalSection;
+    FSite: TDocServeSite;
+    FServer: THttpServer;
+    FGeneration: Int64;
+    function Source: TDocServeSource;
+  public
+    /// <summary>AListeners öffnet den Socket an 127.0.0.1 (Port 0 = frei).</summary>
+    constructor Create(const AServices: TShellAffectedTestsServices; const AListeners: THttpListenerFactory);
+    /// <summary>Hält den HTTP-Server an, dann die Seiten.</summary>
+    destructor Destroy; override;
+    /// <summary>Adresse der Startseite; startet beim ersten Aufruf. '' ohne Port (kein Listener, Port belegt).
+    /// </summary>
+    function Url: string;
+  end;
+
   TShellDocBrowserRequest = class
   public const
     cTreeMethod = 'atlas/docTree';
     cPageMethod = 'atlas/docPage';
     cSearchMethod = 'atlas/docSearch';
+    cServeMethod = 'atlas/docServe';
     cDefaultLimit = 50;
   public
-    /// <summary>Meldet die drei Anfragen nebenläufig am Verteiler an.</summary>
-    class procedure Attach(ADispatcher: TJsonRpcDispatcher; const AServices: TShellAffectedTestsServices); static;
+    /// <summary>Meldet die drei Anfragen nebenläufig am Verteiler an, dazu atlas/docServe über AServer (nil = ohne).
+    /// </summary>
+    class procedure Attach(ADispatcher: TJsonRpcDispatcher; const AServices: TShellAffectedTestsServices;
+      AServer: TShellDocServer); static;
     /// <summary>Antwort auf AMethod mit AParams; der Aufrufer übernimmt sie.</summary>
     class function Handle(const AServices: TShellAffectedTestsServices; const AMethod: string;
       const AParams: TJSONValue): TJSONValue; static;
@@ -35,6 +69,8 @@ implementation
 
 uses
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Http.Messages,
   Atlas.Common.DocBrowser.Model;
 
 type
@@ -61,16 +97,40 @@ begin
     end;
 end;
 
+/// <summary>Antwort auf atlas/docServe über AServer; eigene Routine, damit der Handler nur AServer fängt.</summary>
+function ServeResponder(AServer: TShellDocServer): TJsonRpcRequestHandler;
+begin
+  Result :=
+    function(const AParams: TJSONValue): TJSONValue
+    var
+      mUrl: string;
+      mAnswer: TJSONObject;
+    begin
+      mUrl := AServer.Url;
+      if mUrl = '' then
+      begin
+        Exit(TJSONNull.Create);
+      end;
+      mAnswer := TJSONObject.Create;
+      mAnswer.AddPair('url', mUrl);
+      Result := mAnswer;
+    end;
+end;
+
 { TShellDocBrowserRequest }
 
 class procedure TShellDocBrowserRequest.Attach(ADispatcher: TJsonRpcDispatcher;
-  const AServices: TShellAffectedTestsServices);
+  const AServices: TShellAffectedTestsServices; AServer: TShellDocServer);
 var
   mMethod: string;
 begin
   for mMethod in TArray<string>.Create(cTreeMethod, cPageMethod, cSearchMethod) do
   begin
     ADispatcher.RegisterConcurrentPlain(mMethod, Responder(AServices, mMethod));
+  end;
+  if AServer <> nil then
+  begin
+    ADispatcher.RegisterConcurrentPlain(cServeMethod, ServeResponder(AServer));
   end;
 end;
 
@@ -104,6 +164,7 @@ begin
   mInput.Files := AServices.ProjectFiles();
   mInput.ReadText := AServices.ReadText;
   mInput.BodyDocs := AServices.Settings.SettingsFor(mUri).Hints.XmlDocAtBody;
+  mInput.ShowPrivate := SameText(Optional(AParams, 'visibility'), 'all');
   Result := TDocBrowser.Create(mInput);
 end;
 
@@ -158,6 +219,98 @@ begin
     end;
   finally
     mBrowser.Free;
+  end;
+end;
+
+{ TShellDocServer }
+
+constructor TShellDocServer.Create(const AServices: TShellAffectedTestsServices;
+  const AListeners: THttpListenerFactory);
+begin
+  inherited Create;
+  FServices := AServices;
+  FListeners := AListeners;
+  FLock := TCriticalSection.Create;
+  FGeneration := -1;
+end;
+
+destructor TShellDocServer.Destroy;
+begin
+  // Erst den Thread anhalten, dann die Seiten, die er benutzt.
+  FreeAndNil(FServer);
+  FreeAndNil(FSite);
+  FLock.Free;
+  inherited;
+end;
+
+function TShellDocServer.Source: TDocServeSource;
+var
+  mServer: TShellDocServer;
+begin
+  mServer := Self;
+  Result := Default(TDocServeSource);
+  Result.Title := cTitle;
+  Result.NewBrowser :=
+    function: TDocBrowser
+    begin
+      Result := Browser(mServer.FServices, nil);
+    end;
+  // Neu bauen, sobald sich der Index geändert hat; alle Seiten kommen aus dem einen Thread des HTTP-Servers.
+  Result.Refresh :=
+    function: Boolean
+    var
+      mIndex: ISymbolIndex;
+      mGeneration: Int64;
+    begin
+      mIndex := mServer.FServices.Index;
+      mGeneration := 0;
+      if mIndex <> nil then
+      begin
+        mGeneration := mIndex.Generation;
+      end;
+      Result := mGeneration <> mServer.FGeneration;
+      mServer.FGeneration := mGeneration;
+    end;
+end;
+
+function SiteHandler(ASite: TDocServeSite): THttpHandler;
+begin
+  Result :=
+    function(const ARequest: THttpRequest): THttpResponse
+    begin
+      Result := ASite.Handle(ARequest);
+    end;
+end;
+
+function TShellDocServer.Url: string;
+var
+  mListener: IHttpListener;
+begin
+  FLock.Enter;
+  try
+    if (FServer = nil) and Assigned(FListeners) then
+    begin
+      try
+        mListener := FListeners(0);
+      except
+        on EHttpListenError do
+        begin
+          mListener := nil;
+        end;
+      end;
+      if mListener <> nil then
+      begin
+        FSite := TDocServeSite.Create(Source);
+        FServer := THttpServer.Create(mListener, SiteHandler(FSite));
+      end;
+    end;
+    Result := '';
+    if FServer <> nil then
+    begin
+      Result := 'http://127.0.0.1:' + IntToStr(FServer.Port) + '/';
+    end;
+  finally
+    FLock.Leave;
   end;
 end;
 

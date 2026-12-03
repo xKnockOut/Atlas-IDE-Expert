@@ -10060,6 +10060,64 @@
       "x-captionEn": "Help source",
       "x-issue": "#1886"
     },
+    "HelpDocBrowser": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fenster „Atlas-Doku“ (Ansicht › Atlas, Befehlspalette): die XML-Doku des Projekts als Baum Projekt › Unit › Typ › Mitglied mit Abdeckung, rechts die gesetzte Doku der Auswahl wie im Hover, Links, zurück/vor, Suche, „Zur Quelle“, „Doku anlegen“ und „Im Browser öffnen“. Aus = Fenster, Menüeintrag und Befehle verschwinden.",
+      "x-key": "help.docBrowser",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "help.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Fenster „Atlas-Doku“ anbieten",
+      "x-captionEn": "Offer the Atlas Docs window",
+      "x-keywords": [
+        "XMLDoc",
+        "Doku-Browser",
+        "Documentation browser"
+      ],
+      "x-issue": "#2430"
+    },
+    "HelpDocBrowserLinkWithEditor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Die Auswahl im Fenster „Atlas-Doku“ folgt dem Cursor im Editor: Typ bzw. Mitglied an der Einfügemarke (auch im Methodenrumpf). Lässt sich im Fenster mit „Mit Editor verknüpfen“ umschalten.",
+      "x-key": "help.docBrowser.linkWithEditor",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "help.docBrowser",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Auswahl folgt dem Cursor",
+      "x-captionEn": "Selection follows the cursor",
+      "x-issue": "#2430"
+    },
+    "HelpDocBrowserVisibility": {
+      "type": "string",
+      "enum": [
+        "published",
+        "public",
+        "protected",
+        "all"
+      ],
+      "default": "public",
+      "description": "Kleinste Sichtbarkeit der Mitglieder im Fenster „Atlas-Doku“: nur published, ab public, ab protected oder alle (auch private).",
+      "x-key": "help.docBrowser.visibility",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "help.docBrowser",
+      "x-control": "Auswahlliste",
+      "x-caption": "Gezeigte Mitglieder",
+      "x-captionEn": "Members shown",
+      "x-issue": "#2430"
+    },
+    "DocBrowserWindowPlaced": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "ui.docBrowserWindowPlaced",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-state": true
+    },
     "DiagnosticsEditionCheck": {
       "type": "boolean",
       "default": true,

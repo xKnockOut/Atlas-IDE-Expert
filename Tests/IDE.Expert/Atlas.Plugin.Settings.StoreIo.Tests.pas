@@ -360,6 +360,11 @@ begin
   // Modul Hilfe (#1886).
   Assert.IsTrue(ASettings.HelpEnabled, 'F1-Hilfe an');
   Assert.AreEqual(TAtlasPluginSettings.cHelpSourceOnline, ASettings.HelpSource);
+  // Fenster „Atlas-Doku“ (#2430).
+  Assert.IsTrue(ASettings.HelpDocBrowser);
+  Assert.IsFalse(ASettings.HelpDocBrowserLinkWithEditor);
+  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityPublic, ASettings.HelpDocBrowserVisibility);
+  Assert.IsFalse(ASettings.DocBrowserWindowPlaced);
   Assert.IsTrue(ASettings.DiagnosticsEditionCheck);
   Assert.IsFalse(ASettings.EditionNoticeShown);
   Assert.IsTrue(ASettings.BugReportAnonymize, 'Fehlerbericht anonymisiert');
@@ -587,6 +592,10 @@ begin
   ASettings.UpdatesNewModules := 'skip';
   ASettings.HelpEnabled := False;
   ASettings.HelpSource := TAtlasPluginSettings.cHelpSourceLocal;
+  ASettings.HelpDocBrowser := False;
+  ASettings.HelpDocBrowserLinkWithEditor := True;
+  ASettings.HelpDocBrowserVisibility := TAtlasPluginSettings.cDocVisibilityAll;
+  ASettings.DocBrowserWindowPlaced := True;
   ASettings.DiagnosticsEditionCheck := False;
   ASettings.EditionNoticeShown := True;
   ASettings.BugReportAnonymize := False;
@@ -821,6 +830,10 @@ begin
   Assert.AreEqual('skip', ALoaded.UpdatesNewModules);
   Assert.IsFalse(ALoaded.HelpEnabled);
   Assert.AreEqual(TAtlasPluginSettings.cHelpSourceLocal, ALoaded.HelpSource);
+  Assert.IsFalse(ALoaded.HelpDocBrowser);
+  Assert.IsTrue(ALoaded.HelpDocBrowserLinkWithEditor);
+  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityAll, ALoaded.HelpDocBrowserVisibility);
+  Assert.IsTrue(ALoaded.DocBrowserWindowPlaced);
   Assert.IsFalse(ALoaded.DiagnosticsEditionCheck);
   Assert.IsTrue(ALoaded.EditionNoticeShown);
   Assert.IsFalse(ALoaded.BugReportAnonymize);
