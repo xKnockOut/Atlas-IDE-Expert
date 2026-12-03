@@ -148,6 +148,8 @@ type
     TextUndoCommand, TextRedoCommand,
     // Trefferliste der Atlas-Suche festhalten (#2292): Taste in der Übersicht.
     SearchKeepResultsCommand,
+    // Einfügen als Delphi-Typen (#2558): Befehl, Taste und Kontextmenü.
+    PasteAsCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
     MenuAtlas);
 
@@ -426,6 +428,7 @@ const
      'Textänderung zurücknehmen',
      'Textänderung wiederherstellen',
      'Atlas-Suche: Trefferliste festhalten',
+     'Einfügen als Delphi-Typen …',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
@@ -646,6 +649,7 @@ const
      'Undo text change',
      'Redo text change',
      'Atlas Search: keep results',
+     'Paste as Delphi types…',
      'Atlas'));
 
 { TAtlasStrings }

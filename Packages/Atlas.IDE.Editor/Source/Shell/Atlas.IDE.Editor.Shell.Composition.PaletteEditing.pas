@@ -104,6 +104,16 @@ begin
   TAtlasIdeStatementCompletion.Run;
 end;
 
+function PasteAsVisible: Boolean;
+begin
+  Result := Assigned(TAtlasEditorFeatureActions.Typing.PasteAs);
+end;
+
+procedure PasteAs;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.PasteAs);
+end;
+
 function FormatCodeVisible: Boolean;
 begin
   Result := TAtlasEditorSettings.Current.FormatCode;
@@ -228,8 +238,9 @@ begin
     TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, DuplicateLinesDown), MoveLinesVisible);
 end;
 
-/// <summary>Anweisung vervollständigen (#697), Formatieren (#43), Blockkommentar (#703), neue Zeile (#700),
-/// Umschließung entfernen (#657), Ausdruckstyp (#689), Methodenreihenfolge (#660) und sicher löschen (#716).
+/// <summary>Anweisung vervollständigen (#697), Formatieren (#43), Einfügen als Delphi-Typen (#2558), Blockkommentar
+/// (#703), neue Zeile (#700), Umschließung entfernen (#657), Ausdruckstyp (#689), Methodenreihenfolge (#660) und
+/// sicher löschen (#716).
 /// </summary>
 procedure AddCodeCommands(var AList: TAtlasEditorCommandList);
 begin
@@ -237,6 +248,8 @@ begin
     TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, CompleteStatement), CompleteStatementVisible);
   AList.Add('Atlas.FormatCode', TAtlasTextId.FormatCodeCommand,
     TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, FormatCode), FormatCodeVisible);
+  AList.Add('Atlas.PasteAs', TAtlasTextId.PasteAsCommand,
+    TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, PasteAs), PasteAsVisible);
   AList.Add('Atlas.ToggleBlockComment', TAtlasTextId.ToggleBlockCommentCommand,
     TAtlasGuard.Wrap(TAtlasFeature.EditorCommands, ToggleBlockComment), ToggleBlockCommentVisible);
   AList.Add('Atlas.NewLineBelow', TAtlasTextId.NewLineBelowCommand,

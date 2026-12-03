@@ -2,8 +2,9 @@
 
 // Setzt das Feature der Tipphilfen zusammen: Blockkommentar (#703), neue Zeile (#700), Anweisung vervollständigen
 // (#697), Kommentar und Muster fortsetzen (#696, #671), Einrückung beim Tippen (#1827), gelernte Vorschläge und
-// Schattentext (#1890, Teil Composition.Ghost) sowie Einfügen mit uses-Ergänzung (#515). Install meldet das Hosting mit
-// den Regeln und den Diensten aus der Shell (TAtlasTypingHost) an, Uninstall meldet rückwärts ab. Die Befehle
+// Schattentext (#1890, Teil Composition.Ghost), Einfügen mit uses-Ergänzung (#515) und als Delphi-Typen (#2558).
+// Install meldet das Hosting mit den Regeln und den Diensten aus der Shell (TAtlasTypingHost) an, Uninstall meldet
+// rückwärts ab. Die Befehle
 // (TAtlasTypingActions) setzt die Shell.
 
 interface
@@ -73,6 +74,8 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,
   Atlas.IDE.Editor.Typing.Hosting.SmartPaste,
   Atlas.IDE.Editor.Typing.Providers.SmartPaste,
+  Atlas.IDE.Editor.Typing.Hosting.PasteAs,
+  Atlas.IDE.Editor.Typing.Providers.PasteAs,
   Atlas.IDE.Editor.Typing.Composition.Ghost;
 
 /// <summary>Vorschläge verwerfen, wenn die Ansicht wechselt.</summary>
@@ -158,6 +161,11 @@ begin
     begin
       Result := TAtlasIdeSmartIndent.TryUndo;
     end;
+  AActions.PasteAs :=
+    procedure
+    begin
+      TAtlasIdePasteAs.Run;
+    end;
 end;
 
 { TAtlasTypingComposition }
@@ -190,10 +198,13 @@ begin
     AHost.GhostStatus, AHost.Preview);
   // Einfügen mit uses-Ergänzung (#515, experimentell): Ergebnis nur in der Meldungsansicht.
   TAtlasIdeSmartPaste.Install(AHost.Busy, AHost.Session, AHost.Message, TAtlasSmartPasteRules.New, AHost.CodeEdits);
+  // Einfügen als Delphi-Typen (#2558): Befehl auf Abruf, startet den Server bei Bedarf.
+  TAtlasIdePasteAs.Install(AHost.ActiveSession, AHost.Warning, TAtlasPasteAsRules.New);
 end;
 
 class procedure TAtlasTypingComposition.Uninstall;
 begin
+  TAtlasIdePasteAs.Uninstall;
   TAtlasIdeSmartPaste.Uninstall;
   TAtlasTypingGhostComposition.Uninstall;
   TAtlasIdePatternContinuation.Uninstall;

@@ -136,6 +136,10 @@
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.SmartIndent.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Contract.IndentUndo.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.IndentUndo.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Contract.PasteAs.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.PasteAs.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Providers.PasteAs.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Hosting.PasteAs.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.SmartPaste.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.StatementCompletion.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.SafeDelete.pas"/>

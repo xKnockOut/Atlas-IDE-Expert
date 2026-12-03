@@ -319,6 +319,8 @@ begin
     // Anweisung vervollständigen (#697): Strg+Umschalt+Enter sucht in der IDE Referenzen; bewusst übernommen.
     Create(TAtlasKeyFunction.CompleteStatement, Word(ASettings.CompleteStatementKey), True,
       ASettings.CompleteStatement),
+    // Einfügen als Delphi-Typen (#2558): Befehl auf Abruf, die Taste allein schaltet ihn ab (0 = keins).
+    Create(TAtlasKeyFunction.PasteAs, Word(ASettings.PasteAsKey), AShared),
     // Mehrfachmarken (#589, experimentell): bewusst eingeschaltet, darum mit Vorrang (Strg+D formatiert in der IDE
     // den Quelltext; ohne Wort am Cursor geht die Taste dorthin weiter). Überspringen wirkt nur nach Strg+K,
     // solange mehrere Marken aktiv sind. Aus = die IDE behält die Tasten.
@@ -518,6 +520,8 @@ begin
       ASettings.DuplicateLinesDownKey := AEntry.Key;
     TAtlasKeyFunction.CompleteStatement:
       ASettings.CompleteStatementKey := AEntry.Key;
+    TAtlasKeyFunction.PasteAs:
+      ASettings.PasteAsKey := AEntry.Key;
     TAtlasKeyFunction.MultiCursorNext:
       ASettings.MultiCursorNextKey := AEntry.Key;
     TAtlasKeyFunction.MultiCursorSkip:

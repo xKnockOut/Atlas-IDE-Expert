@@ -474,7 +474,8 @@ const
     'Atlas.AssistantsLinkMention', // AssistantsMention (cMentionCommand des Moduls)
     '', // TextUndo
     '', // TextRedo
-    '' // SearchKeepResults (Taste der Suchleiste)
+    '', // SearchKeepResults (Taste der Suchleiste)
+    'Atlas.PasteAs' // PasteAs
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;

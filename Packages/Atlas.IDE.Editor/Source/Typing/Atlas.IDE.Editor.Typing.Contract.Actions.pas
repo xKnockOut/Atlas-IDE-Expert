@@ -2,8 +2,8 @@
 
 // Vertrag der Tipphilfen für Tasten, Menü und Editor-Ereignisse (#3093): Muster fortsetzen (#671), Schattentext
 // (#1890), intelligentes Einrücken (#1827), Einfügen mit uses (#515), Blockkommentar (#703), neue Zeile (#700),
-// Anweisung vervollständigen (#697) und gelernte Vorschläge. Die Composition des Features füllt TAtlasTypingActions
-// aus dem Hosting.
+// Anweisung vervollständigen (#697), gelernte Vorschläge und Einfügen als Delphi-Typen (#2558). Die Composition des
+// Features füllt TAtlasTypingActions aus dem Hosting.
 
 interface
 
@@ -39,6 +39,8 @@ type
     ShowLearned: TProc;
     /// <summary>Strg+Z direkt nach der Einrückung beim Tippen (#3325); False gibt die Taste weiter.</summary>
     TryUndoIndent: TFunc<Boolean>;
+    /// <summary>Befehl „Einfügen als Delphi-Typen …“ (#2558).</summary>
+    PasteAs: TProc;
     /// <summary>NewLine, wenn gesetzt.</summary>
     procedure RunNewLine(ADirection: TAtlasNewLineDirection);
     /// <summary>LearnedEnabled gesetzt und wahr?</summary>
