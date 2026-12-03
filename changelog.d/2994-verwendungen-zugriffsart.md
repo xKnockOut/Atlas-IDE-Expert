@@ -1,0 +1,3 @@
+### Neu
+
+- Verwendungen im Ergebnisfenster zeigen die Art des Zugriffs hinter der Zeilennummer (`12 [schreibt]: …`): liest, schreibt, ruft auf, Adresse, Typ. Die Umschalter „Lesen (n)“, „Schreiben (n)“ und „Aufrufe (n)“ in der Titelzeile blenden Arten aus; Adressen und Übergaben an `var`/`out` zählen zum Schreiben, Typverweise und unklare Stellen bleiben sichtbar. Mit `references.access` (Vorgabe an) abschaltbar (#2994). <!-- whatsnew title="Wer setzt das Feld?" text="Die Verwendungen zeigen, wo gelesen, geschrieben oder aufgerufen wird; ein Klick auf „Lesen“ blendet das Lesen aus." titleEn="Who sets this field?" textEn="Usages show where a symbol is read, written or called; one click on “Read” hides the reads." setting="references.access" -->
