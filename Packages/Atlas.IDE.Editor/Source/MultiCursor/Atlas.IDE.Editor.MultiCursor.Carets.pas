@@ -99,7 +99,8 @@ implementation
 uses
   System.Math,
   Atlas.Text.Chars,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.IDE.Editor.MultiCursor.Columns;
 
 type
   /// <summary>Zeilenanfänge (Offsets, 0-basiert) und Zeilenlängen ohne Umbruch.</summary>
@@ -225,51 +226,6 @@ begin
   begin
     SetLength(Result, 1);
     Result[0] := '';
-  end;
-end;
-
-function TabSize(ATabWidth: Integer): Integer;
-begin
-  Result := Max(1, ATabWidth);
-end;
-
-/// <summary>Anzeigespalte (0-basiert, Tabs aufgelöst) vor dem Zeichen ACharacter.</summary>
-function DisplayColumn(const ALine: string; ACharacter, ATabWidth: Integer): Integer;
-var
-  mIndex: Integer;
-begin
-  Result := 0;
-  for mIndex := 1 to Min(ACharacter, Length(ALine)) do
-  begin
-    if ALine[mIndex] = #9 then
-    begin
-      Result := (Result div TabSize(ATabWidth) + 1) * TabSize(ATabWidth);
-    end
-    else
-    begin
-      Inc(Result);
-    end;
-  end;
-end;
-
-/// <summary>Zeichenindex zur Anzeigespalte AColumn, höchstens das Zeilenende.</summary>
-function CharacterAt(const ALine: string; AColumn, ATabWidth: Integer): Integer;
-var
-  mColumn: Integer;
-begin
-  Result := 0;
-  mColumn := 0;
-  while (Result < Length(ALine)) and (mColumn < AColumn) do
-  begin
-    if ALine[Result + 1] = #9 then
-    begin
-      mColumn := (mColumn div TabSize(ATabWidth) + 1) * TabSize(ATabWidth);
-    end
-    else
-    begin
-      Inc(mColumn);
-    end;
-    Inc(Result);
   end;
 end;
 
@@ -815,7 +771,7 @@ begin
   else
   begin
     Dec(ALine);
-    ACharacter := CharacterAt(ALines[ALine], AColumn, ATabWidth);
+    ACharacter := TAtlasCaretColumns.CharacterAt(ALines[ALine], AColumn, ATabWidth);
   end;
 end;
 
@@ -828,7 +784,7 @@ begin
   else
   begin
     Inc(ALine);
-    ACharacter := CharacterAt(ALines[ALine], AColumn, ATabWidth);
+    ACharacter := TAtlasCaretColumns.CharacterAt(ALines[ALine], AColumn, ATabWidth);
   end;
 end;
 
@@ -899,7 +855,7 @@ begin
   mColumn := AColumn;
   if mColumn < 0 then
   begin
-    mColumn := DisplayColumn(ALines[ALine], ACharacter, ATabWidth);
+    mColumn := TAtlasCaretColumns.Display(ALines[ALine], ACharacter, ATabWidth);
   end;
   AColumn := -1;
   case AMove of
@@ -1072,10 +1028,10 @@ begin
   mColumn := ACarets[mPick].Column;
   if mColumn < 0 then
   begin
-    mColumn := DisplayColumn(mLines[EnsureRange(ACarets[mPick].Line, 0, High(mLines))], ACarets[mPick].Character,
-      ATabWidth);
+    mColumn := TAtlasCaretColumns.Display(mLines[EnsureRange(ACarets[mPick].Line, 0, High(mLines))],
+      ACarets[mPick].Character, ATabWidth);
   end;
-  mCaret := TAtlasCaret.At(mTarget, CharacterAt(mLines[mTarget], mColumn, ATabWidth));
+  mCaret := TAtlasCaret.At(mTarget, TAtlasCaretColumns.CharacterAt(mLines[mTarget], mColumn, ATabWidth));
   mCaret.Column := mColumn;
   mMerged := Merge(ACarets + [mCaret]);
   Result := Length(mMerged) > Length(ACarets);

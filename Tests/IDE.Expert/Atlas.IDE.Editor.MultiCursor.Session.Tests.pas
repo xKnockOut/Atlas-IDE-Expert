@@ -62,6 +62,10 @@ type
     [Test]
     procedure LineEndsNeedSelection;
     [Test]
+    procedure PlaceSetsGivenCaretsWithSelections;
+    [Test]
+    procedure PlaceClampsAndMerges;
+    [Test]
     procedure ReadOnlyBufferIsLeftAlone;
     [Test]
     procedure SyncMainFollowsIdeCursor;
@@ -269,6 +273,38 @@ begin
   Assert.IsTrue(FSession.LineEnds(FSurface));
   Assert.AreEqual(3, Integer(FSession.Count));
   Assert.AreEqual(7, FSession.Carets[1].Character);
+end;
+
+procedure TAtlasMultiCursorSessionTests.PlaceSetsGivenCaretsWithSelections;
+var
+  mAnchorLine, mAnchorCharacter, mLine, mCharacter: Integer;
+begin
+  FFake.Caret(0, 0);
+  // Alle x des Beispiels markiert (#2284), Hauptmarke auf dem zweiten.
+  Assert.IsTrue(FSession.Place(FSurface, [TAtlasCaret.Range(1, 5, 1, 6), TAtlasCaret.Range(0, 5, 0, 6),
+    TAtlasCaret.Range(2, 5, 2, 6)]));
+  Assert.AreEqual(3, Integer(FSession.Count));
+  Assert.AreEqual(1, FSession.Carets[0].Line, 'Hauptmarke');
+  Assert.IsTrue(FSession.Carets[2].HasSelection);
+  FFake.ReadSelection(mAnchorLine, mAnchorCharacter, mLine, mCharacter);
+  Assert.AreEqual(1, mLine, 'Cursor der IDE auf der Hauptmarke');
+  Assert.AreEqual(5, mAnchorCharacter);
+  Assert.AreEqual(6, mCharacter);
+  FSession.DoEdit(FSurface, TAtlasCaretEditKind.Insert, 'y');
+  Assert.AreEqual('a := y;'#10'b := y;'#10'c := y;', FFake.Text, 'Tippen ersetzt alle Treffer');
+  Assert.AreEqual(1, FFake.Writes, 'ein Schritt');
+  Assert.IsFalse(FSession.Place(FSurface, nil), 'ohne Marken');
+end;
+
+procedure TAtlasMultiCursorSessionTests.PlaceClampsAndMerges;
+begin
+  FFake.Caret(0, 0);
+  Assert.IsTrue(FSession.Place(FSurface, [TAtlasCaret.At(0, 2), TAtlasCaret.At(0, 2), TAtlasCaret.At(9, 99)]));
+  Assert.AreEqual(2, Integer(FSession.Count), 'doppelte Marke zusammengelegt');
+  Assert.AreEqual(2, FSession.Carets[1].Line, 'Zeile in den Text geklemmt');
+  Assert.AreEqual(7, FSession.Carets[1].Character, 'Zeichen ans Zeilenende geklemmt');
+  FFake.ReadOnly := True;
+  Assert.IsFalse(FSession.Place(FSurface, [TAtlasCaret.At(0, 1)]), 'schreibgeschützt');
 end;
 
 procedure TAtlasMultiCursorSessionTests.ReadOnlyBufferIsLeftAlone;

@@ -7,7 +7,7 @@
 // Dateien (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands, IAtlasNavigationWindows), das Kontextmenü
 // (IAtlasEditorMenuState), die Änderungsmarken (IAtlasLineChangesLookup) und die Debugwerte
 // (IAtlasDebugValueLookup), für alle Module die Dienste des Hosts (IAtlasHostServices, #3093) und den
-// Vorschautext im Editor (IAtlasEditorPreviews).
+// Vorschautext im Editor (IAtlasEditorPreviews) und der Verlauf von „Schnell öffnen“ (IAtlasRecentFiles, #2288).
 // Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 // RevokeBaseContracts nach dem Abbau der Editor-Funktionen.
 
@@ -38,6 +38,7 @@ uses
   Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Base.Foundation.EditorPreview,
   Atlas.IDE.Base.Foundation.ModuleContributions,
+  Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Base.Adapters.ModuleContributions,
   Atlas.IDE.Base.Shell.Adapters.EditorPreview,
   Atlas.Plugin.Settings.QuickToggles,
@@ -48,6 +49,7 @@ uses
   Atlas.IDE.Base.Shell.Adapters.ResultsItems,
   Atlas.IDE.Base.Shell.Adapters.Workbench,
   Atlas.IDE.Base.Shell.Adapters.HostServices,
+  Atlas.IDE.Base.Shell.Adapters.RecentFiles,
   Atlas.IDE.Base.Shell.Composition.Commands;
 
 var
@@ -188,7 +190,8 @@ begin
       AtlasModuleRegistry.Provide(IAtlasEditorMenuState, TAtlasIdeEditorMenuState.Create as IAtlasEditorMenuState),
       AtlasModuleRegistry.Provide(IAtlasLineChangesLookup,
         TAtlasIdeLineChangesLookup.Create as IAtlasLineChangesLookup),
-      AtlasModuleRegistry.Provide(IAtlasDebugValueLookup, TAtlasIdeDebugValueLookup.Create as IAtlasDebugValueLookup)];
+      AtlasModuleRegistry.Provide(IAtlasDebugValueLookup, TAtlasIdeDebugValueLookup.Create as IAtlasDebugValueLookup),
+      AtlasModuleRegistry.Provide(IAtlasRecentFiles, TAtlasIdeRecentFiles.Create as IAtlasRecentFiles)];
   end;
   // Dienste der Befehle und die Verträge Tasten/F1 (#3093) brauchen IAtlasModuleContributions von oben.
   InstallCommandsServices;

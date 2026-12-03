@@ -47,6 +47,8 @@ type
     class procedure Say(const AText: string); static;
     /// <summary>Meldung in der Leiste bis zur nächsten Suche.</summary>
     class procedure Notice(const AText: string); static;
+    /// <summary>Hinweis in der offenen Leiste (Notice), sonst in den Meldungen (Say).</summary>
+    class procedure Tell(const AText: string); static;
     /// <summary>Neue Suche für den Zeichner; der oberste Editor zeichnet neu.</summary>
     class procedure Repaint; static;
     class function BarOpen: Boolean; static;
@@ -87,6 +89,18 @@ begin
   if Bar <> nil then
   begin
     Bar.SetNotice(AText);
+  end;
+end;
+
+class procedure TAtlasIdeSearchSession.Tell(const AText: string);
+begin
+  if BarOpen then
+  begin
+    Notice(AText);
+  end
+  else
+  begin
+    Say(AText);
   end;
 end;
 

@@ -88,17 +88,6 @@ begin
   Result := Describe(TAtlasTextSearch.FindAll(mLines, AQuery.Text, AQuery.Options, TAtlasSearchArea.Whole(mLines)));
 end;
 
-/// <summary>Text nach dem Ersetzen aller Treffer.</summary>
-function ReplaceAll(const AText: string; const AQuery: TAtlasSearchQuery; const AReplace: string): string;
-var
-  mLines: TArray<string>;
-  mHits: TArray<TAtlasSearchHit>;
-begin
-  mLines := TTextLines.SplitLines(AText);
-  mHits := TAtlasTextSearch.FindAll(mLines, AQuery.Text, AQuery.Options, TAtlasSearchArea.Whole(mLines));
-  Result := TLspEdits.Apply(AText, TAtlasSearchReplace.Edits(mLines, mHits, AQuery, AReplace));
-end;
-
 { TAtlasSearchReplaceTests }
 
 procedure TAtlasSearchReplaceTests.RegexFindsMatchesPerLine;
@@ -433,6 +422,8 @@ begin
   Assert.IsTrue(mSettings.SearchMultiFile);
   Assert.IsTrue(mSettings.SearchFileMasks, 'Maskenfeld standardmäßig an (#2287)');
   Assert.AreEqual('', mSettings.SearchFileMasksDefault, 'keine Vorgabe der Masken');
+  Assert.IsTrue(mSettings.SearchPreserveCase, 'Schalter „AB“ standardmäßig an (#2285)');
+  Assert.AreEqual('[]', mSettings.SearchRegexSnippets, 'keine eigenen Regex-Bausteine (#2293)');
   Assert.AreEqual($4048, mSettings.SearchReplaceKey, 'Strg+H');
   mSettings.SearchHistory := -1;
   mSettings.SearchReplaceKey := $1FFFF;
@@ -442,6 +433,9 @@ begin
   mSettings.SearchHistory := 1000;
   mSettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxSearchHistory, mSettings.SearchHistory);
+  mSettings.SearchRegexSnippets := '  ';
+  mSettings.Normalize;
+  Assert.AreEqual('[]', mSettings.SearchRegexSnippets, 'leer wird eine leere Liste');
   AssertReplaceKeys;
 end;
 

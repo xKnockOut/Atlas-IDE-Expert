@@ -11,6 +11,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Search.Find.Contract;
 
 type
@@ -77,6 +78,8 @@ type
     function BarOrigin(const ACursor: TAtlasSearchPos; AHasSelection: Boolean; const ASelection: TAtlasSearchArea):
       TAtlasSearchPos;
     function WithinFocusGrace(AEnteredAt, ANowMs: UInt64): Boolean;
+    function SelectAllSpans(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; AMax: Integer;
+      out ASpans: TArray<TAtlasCaretSpan>): TAtlasSelectAllCheck;
   end;
 
 implementation
@@ -90,7 +93,8 @@ uses
   Atlas.IDE.Search.Find.Results,
   Atlas.IDE.Search.Find.RoutineGroups,
   Atlas.IDE.Search.Find.Scopes,
-  Atlas.IDE.Search.Find.BarPlan;
+  Atlas.IDE.Search.Find.BarPlan,
+  Atlas.IDE.Search.Find.SelectAll;
 
 type
   /// <summary>IAtlasReplaceList über TAtlasReplaceList; merkt sich den letzten Plan für Apply.</summary>
@@ -435,6 +439,12 @@ end;
 function TAtlasFindLogic.WithinFocusGrace(AEnteredAt, ANowMs: UInt64): Boolean;
 begin
   Result := TAtlasSearchBarPlan.WithinFocusGrace(AEnteredAt, ANowMs);
+end;
+
+function TAtlasFindLogic.SelectAllSpans(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos;
+  AMax: Integer; out ASpans: TArray<TAtlasCaretSpan>): TAtlasSelectAllCheck;
+begin
+  Result := TAtlasSearchSelectAll.Spans(AHits, AFrom, AMax, ASpans);
 end;
 
 end.

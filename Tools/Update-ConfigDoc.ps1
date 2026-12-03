@@ -890,18 +890,18 @@ $SaveNames = [Collections.Generic.List[string]]::new()
 $CatalogNames = @($PluginSchema['properties'].Keys)
 $AreaUnits = @{ 'vcs' = 'VersionControl' }
 foreach ($AreaFile in Get-ChildItem -Path $PluginFolder -Filter 'Atlas.Plugin.Settings.Values.*.pas') {
-    $AreaUnit = $AreaFile.BaseName.Substring('Atlas.Plugin.Settings.Values.'.Length)
+    # Ein Bereich darf in Teil-Units stehen (Values.Editor.UnitSearch gehört zu „editor“).
+    $AreaUnit = $AreaFile.BaseName.Substring('Atlas.Plugin.Settings.Values.'.Length).Split('.')[0]
     $AreaText = [IO.File]::ReadAllText($AreaFile.FullName, $Utf8)
     foreach ($Match in [regex]::Matches($AreaText, "AIo\.(?:Flag|Number|Text|TrimmedText)\('(\w+)'")) {
         $Name = $Match.Groups[1].Value
         $SaveNames.Add($Name)
         if (-not ($CatalogNames -ccontains $Name) -or -not (Has $PluginSchema['properties'][$Name] 'x-area')) { continue }
         $Area = [string]$PluginSchema['properties'][$Name]['x-area']
-        # Unit-Name je Bereich: groß geschrieben, außer wo die Unit länger heißt (vcs → VersionControl); ein großer
-        # Bereich darf Teile in Units Values.<Bereich>.<Teil> auslagern (Values.Editor.UnitSearch).
+        # Unit-Name je Bereich: groß geschrieben, außer wo die Unit länger heißt (vcs → VersionControl).
         $Expected = $Area.Substring(0, 1).ToUpperInvariant() + $Area.Substring(1)
         if ($AreaUnits.ContainsKey($Area)) { $Expected = $AreaUnits[$Area] }
-        if (($Expected -cne $AreaUnit) -and -not $AreaUnit.StartsWith("$Expected.", [StringComparison]::Ordinal)) {
+        if ($Expected -cne $AreaUnit) {
             $Problems.Add("Plugin-Katalog: ""$Name"" steht in Atlas.Plugin.Settings.Values.$AreaUnit, gehört nach x-area ""$Area""")
         }
     }

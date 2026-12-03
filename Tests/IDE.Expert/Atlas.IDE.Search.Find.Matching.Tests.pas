@@ -54,6 +54,8 @@ type
     procedure SettingsDefaultsAndRoundTrip;
     [Test]
     procedure KeptResultsSettingAndKey;
+    [Test]
+    procedure SelectAllSettingAndKey;
     /// <summary>#1227: Ein Buchstabe in einer großen Unit (80 000 Treffer) blockiert die Suchleiste nicht.</summary>
     [Test]
     [Category('Benchmark')]
@@ -513,6 +515,43 @@ begin
   end;
   TAtlasKeyEntry.ToSettings(mEntries, mSettings);
   Assert.AreEqual($400D, mSettings.SearchKeepResultsKey);
+end;
+
+procedure TAtlasSearchTests.SelectAllSettingAndKey;
+var
+  mSettings: TAtlasPluginSettings;
+  mEntries: TArray<TAtlasKeyEntry>;
+  mEntry: TAtlasKeyEntry;
+  mIndex: Integer;
+begin
+  // #2284: Alt+Enter nur in der Suchleiste, im Editor bleibt Alt+Enter bei den Code-Aktionen.
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.SearchSelectAll);
+  Assert.AreEqual($800D, mSettings.SearchSelectAllKey, 'Alt+Enter');
+  mEntry := EntryOf(TAtlasKeyEntry.AllFromSettings(mSettings), TAtlasKeyFunction.SearchSelectAll);
+  Assert.AreEqual($800D, Integer(mEntry.Key));
+  Assert.IsFalse(mEntry.Disabled);
+  Assert.AreEqual(Ord(TAtlasKeyContext.SearchBar), Ord(TAtlasKeyMap.ContextOf(TAtlasKeyFunction.SearchSelectAll)));
+  Assert.AreEqual(mSettings.ActionsKey, mSettings.SearchSelectAllKey, 'dieselbe Taste wie die Code-Aktionen');
+  // Aus: auch die Taste.
+  mSettings.SearchSelectAll := False;
+  mEntry := EntryOf(TAtlasKeyEntry.AllFromSettings(mSettings), TAtlasKeyFunction.SearchSelectAll);
+  Assert.IsTrue(mEntry.Disabled);
+  mSettings.SearchSelectAllKey := $1FFFF;
+  mSettings.Normalize;
+  Assert.AreEqual($FFFF, mSettings.SearchSelectAllKey);
+  // Umbelegt im Fenster „Atlas – Tastenkürzel“; leer = keine Taste.
+  mSettings := TAtlasPluginSettings.Defaults;
+  mEntries := TAtlasKeyEntry.AllFromSettings(mSettings);
+  for mIndex := 0 to High(mEntries) do
+  begin
+    if mEntries[mIndex].Func = TAtlasKeyFunction.SearchSelectAll then
+    begin
+      mEntries[mIndex].Key := 0;
+    end;
+  end;
+  TAtlasKeyEntry.ToSettings(mEntries, mSettings);
+  Assert.AreEqual(0, mSettings.SearchSelectAllKey);
 end;
 
 procedure TAtlasSearchTests.ManyHitsStayFast;
