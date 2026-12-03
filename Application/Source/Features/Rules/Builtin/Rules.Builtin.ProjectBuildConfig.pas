@@ -47,6 +47,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.Arrays,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
@@ -241,21 +242,6 @@ begin
   end;
 end;
 
-/// <summary>Steht AValue in AValues?</summary>
-function HasTarget(const AValues: TArray<Integer>; AValue: Integer): Boolean;
-var
-  mValue: Integer;
-begin
-  for mValue in AValues do
-  begin
-    if mValue = AValue then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 { project-output-shared }
 
 /// <summary>Ausgabeordner der Liste AList, gruppiert nach Ordner; Ziele ohne Ordner oder mit unbekanntem Makro
@@ -412,7 +398,7 @@ begin
     end;
     for mIndex in AGroup.Targets do
     begin
-      if HasTarget(mGroup.Targets, mIndex) then
+      if TTextArrays.ContainsInteger(mGroup.Targets, mIndex) then
       begin
         Exit;
       end;
