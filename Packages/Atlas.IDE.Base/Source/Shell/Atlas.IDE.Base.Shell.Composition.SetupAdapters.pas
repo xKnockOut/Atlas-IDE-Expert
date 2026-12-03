@@ -19,7 +19,7 @@ implementation
 
 uses
   Atlas.IDE.Base.Setup.Hosting.Environment,
-  Atlas.IDE.Commands.KeyMap,
+  Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Foundation.StructureSwitch;
 
 /// <summary>Eigene Routine: Die Methodenreferenz fängt nur AEnvironment ein.</summary>
