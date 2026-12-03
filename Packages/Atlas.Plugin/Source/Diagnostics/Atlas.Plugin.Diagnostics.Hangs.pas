@@ -17,6 +17,11 @@
 //   (Klassen, Konstanten, Modul-Handles). Zählen dürfen nur Adressen im Code
 //   eines Moduls (CodeStart/CodeSize); sonst hieß „Atlas im Aufrufstapel“ oft
 //   nur, dass ein Zeiger in die Daten von Atlas auf dem Stapel lag.
+//   Ebenso wenig zählen Bereiche, die nur durchreichen (AIgnore, etwa der Hook
+//   der Nachrichtenschleifen aus den Plugin-Zeiten): Er läuft bei jeder
+//   gesendeten Nachricht, und seine Rücksprungadressen bleiben in Stapelresten
+//   liegen; ein Hänger der IDE beim Öffnen eines großen Formulars hieß so
+//   „Atlas im Aufrufstapel“ (#3504).
 // - Das Protokoll muss sich weitergeben lassen: Vom Vordergrundfenster steht
 //   nur die Art darin (TAtlasHangWindow), nie der Titel; der nannte Projekt-
 //   und Formularnamen oder den Titel eines fremden Programms. Module außerhalb
@@ -65,6 +70,13 @@ type
     class procedure HangTest; overload; static;
   end;
 
+  /// <summary>Codebereich [Start, Start + Size) einer Routine.</summary>
+  TAtlasCodeRange = record
+    Start: UInt64;
+    Size: UInt64;
+    function Holds(AAddress: UInt64): Boolean;
+  end;
+
   TAtlasModuleRange = record
     Name: string;
     Base: UInt64;
@@ -97,7 +109,10 @@ type
     /// <summary>Erste Adresse (von oben) im Code eines Moduls, dessen Name mit APrefix beginnt, als "Modul+Offset";
     /// '' ohne. Durchsucht alle Adressen.</summary>
     class function FirstIn(const AAddresses: TArray<UInt64>; const AModules: TArray<TAtlasModuleRange>;
-      const APrefix: string): string; static;
+      const APrefix: string): string; overload; static;
+    /// <summary>Wie oben, ohne Adressen in einem der Bereiche AIgnore (Code, der nur durchreicht).</summary>
+    class function FirstIn(const AAddresses: TArray<UInt64>; const AModules: TArray<TAtlasModuleRange>;
+      const APrefix: string; const AIgnore: TArray<TAtlasCodeRange>): string; overload; static;
   end;
 
   TAtlasHang = record
@@ -294,6 +309,13 @@ begin
   HangTest(cHangTestMs);
 end;
 
+{ TAtlasCodeRange }
+
+function TAtlasCodeRange.Holds(AAddress: UInt64): Boolean;
+begin
+  Result := (AAddress >= Start) and (AAddress - Start < Size);
+end;
+
 { TAtlasModuleRange }
 
 function TAtlasModuleRange.Holds(AAddress: UInt64): Boolean;
@@ -366,6 +388,27 @@ end;
 
 class function TAtlasStackScan.FirstIn(const AAddresses: TArray<UInt64>; const AModules: TArray<TAtlasModuleRange>;
   const APrefix: string): string;
+begin
+  Result := FirstIn(AAddresses, AModules, APrefix, nil);
+end;
+
+class function TAtlasStackScan.FirstIn(const AAddresses: TArray<UInt64>; const AModules: TArray<TAtlasModuleRange>;
+  const APrefix: string; const AIgnore: TArray<TAtlasCodeRange>): string;
+
+  function Ignored(AAddress: UInt64): Boolean;
+  var
+    mRange: TAtlasCodeRange;
+  begin
+    for mRange in AIgnore do
+    begin
+      if mRange.Holds(AAddress) then
+      begin
+        Exit(True);
+      end;
+    end;
+    Result := False;
+  end;
+
 var
   mCandidates: TArray<TAtlasModuleRange>;
   mModule: TAtlasModuleRange;
@@ -389,7 +432,7 @@ begin
   begin
     for mModule in mCandidates do
     begin
-      if mModule.HoldsCode(mAddress) then
+      if mModule.HoldsCode(mAddress) and not Ignored(mAddress) then
       begin
         Exit(Format('%s+%x', [mModule.Name, mAddress - mModule.Base]));
       end;

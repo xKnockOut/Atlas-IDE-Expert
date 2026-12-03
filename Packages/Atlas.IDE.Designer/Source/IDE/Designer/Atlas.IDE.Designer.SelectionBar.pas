@@ -17,6 +17,12 @@
 // - Jeder Klick ist ein Schritt: Die alten Werte merkt sich die Leiste je
 //   Formulardatei, „Letzte Änderung der Schnellleiste rückgängig“ im Menü
 //   am Pfeil nimmt sie schrittweise zurück.
+// - Takt (#3431, #3504): Auswahl und Werte (RTTI je Knopf und Steuerelement)
+//   liest die Leiste nur nach einer Meldung des Designers (Auswahl,
+//   Komponente geändert) oder anderen Knöpfen, ohne Rückfall nach Zeit; sonst
+//   rückt sie nur an die Lage der Auswahl (Bildlauf). Mit Strg+A über 1 500
+//   Steuerelementen las sie vorher alle 200 ms die ganze Auswahl und alle
+//   2 s alle Werte (bis 313 ms).
 // Nur im Hauptthread.
 
 interface
@@ -56,6 +62,8 @@ type
     Tracking: TAtlasBarTracking;
     /// <summary>Knöpfe der sichtbaren Leiste stehen; False nach Hide.</summary>
     Built: Boolean;
+    /// <summary>Ergebnis des letzten FindControls (mindestens zwei Steuerelemente).</summary>
+    Found: Boolean;
   end;
 
   /// <summary>Menüs der Leiste: Pfeilmenü und Farbauswahl.</summary>
@@ -75,7 +83,8 @@ type
     FKeys: TAtlasSelectionBarKeys;
     FHistory: TAtlasBarHistory;
     FSelection: TAtlasBarSelection;
-    /// <summary>Meldungen des Designers: Knöpfe nur nach einer Änderung neu bestimmen (#3431).</summary>
+    /// <summary>Meldungen des Designers: Auswahl und Knöpfe nur nach einer Änderung neu bestimmen (#3431, #3504).
+    /// </summary>
     FChanges: TAtlasDesignerChanges;
     procedure EnsureWindow;
     function FindControls: Boolean;
@@ -144,8 +153,6 @@ uses
 const
   cKeyPriority = 45;
   cGap = 6;
-  /// <summary>Rückfall: Knöpfe spätestens nach dieser Zeit neu lesen, auch ohne Meldung des Designers.</summary>
-  cFullMs = 2000;
   /// <summary>Rand um das Formular, in dem die Leiste noch stehen darf.</summary>
   cAreaMargin = 4000;
   cMenuShow = 0;
@@ -493,7 +500,6 @@ var
   mButtons: TArray<TAtlasBarButton>;
   mIndex: Integer;
   mSelection, mArea: TRect;
-  mKey: string;
 begin
   FSelection.Items := TAtlasSelectionBar.ParseItems(TAtlasIdeSettings.Current.DesignerSelectionBarItems);
   if (Length(FSelection.Items) = 0) or not SelectionBounds(mSelection, mArea) then
@@ -501,11 +507,9 @@ begin
     Hide;
     Exit;
   end;
-  // Werte aller markierten Steuerelemente (RTTI je Knopf) nur nach einer Änderung lesen: neue Auswahl, andere
-  // Grenzen oder Knöpfe, Meldung des Designers (#3431: sonst bei großer Auswahl alle 200 ms).
-  mKey := FSelection.Tracking.Names + #1 + FSelection.Tracking.Bounds + #1 +
-    TAtlasIdeSettings.Current.DesignerSelectionBarItems;
-  if not FChanges.Due(mKey, cFullMs) and FSelection.Built and (FWindow <> nil) then
+  // Werte aller markierten Steuerelemente (RTTI je Knopf) nur nach einer Änderung lesen: Tick vergisst die Knöpfe
+  // nach jeder Meldung des Designers (#3431, #3504: sonst bei großer Auswahl alle 200 ms bzw. alle 2 s).
+  if FSelection.Built and (FWindow <> nil) then
   begin
     FWindow.ShowAt(TAtlasSelectionBar.Place(mSelection, FWindow.BarSize, mArea, FWindow.ScalePx(cGap)));
     Exit;
@@ -526,7 +530,9 @@ end;
 procedure TAtlasIdeSelectionBar.Refresh;
 begin
   FChanges.Reset;
-  if FindControls then
+  FSelection.Built := False;
+  FSelection.Found := FindControls;
+  if FSelection.Found then
   begin
     FSelection.Tracking.Since := 0;
     FSelection.Tracking.Requested := True;
@@ -914,14 +920,28 @@ procedure TAtlasIdeSelectionBar.Tick;
 var
   mSettings: TAtlasPluginSettings;
   mShortcut: Boolean;
+  mEditor: IOTAFormEditor;
+  mRoot: TComponent;
 begin
   UpdateKeys;
-  if not Wanted or not FindControls then
+  if not Wanted or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
+    FChanges.Reset;
     Hide;
     Exit;
   end;
   mSettings := TAtlasIdeSettings.Current;
+  // Auswahl nur nach einer Meldung des Designers oder mit anderen Knöpfen neu lesen (#3504).
+  if FChanges.Changed(mEditor.FileName + #1 + mRoot.Name + #1 + mSettings.DesignerSelectionBarItems) then
+  begin
+    FSelection.Found := FindControls;
+    FSelection.Built := False;
+  end;
+  if not FSelection.Found then
+  begin
+    Hide;
+    Exit;
+  end;
   mShortcut := TAtlasSelectionBar.IsShortcut(mSettings.DesignerSelectionBarMode);
   // Ziehen oder Größe ändern im Designer, Fokus im Objektinspektor: weg.
   if ((FWindow = nil) or not FWindow.MouseOver) and (GetKeyState(VK_LBUTTON) < 0) then

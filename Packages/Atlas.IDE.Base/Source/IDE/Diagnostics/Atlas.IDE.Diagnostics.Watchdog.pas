@@ -115,6 +115,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Diagnostics.StackCapture,
+  Atlas.IDE.Diagnostics.PluginTimings,
   System.Diagnostics,
   System.Math,
   Vcl.Forms;
@@ -199,8 +200,10 @@ begin
       // Rahmen im Atlas-Modul mit Unit, Routine und Zeile, wenn die Map-Datei neben der BPL liegt.
       mModules := TAtlasIdeStackCapture.Modules;
       mHang.Frames := TAtlasIdeStackCapture.Symbolize(TAtlasStackScan.Frames(mAddresses, mModules));
-      // Ob Atlas beteiligt ist, entscheidet der ganze Abzug, nicht nur die angezeigten Rahmen.
-      mHang.AtlasFrame := TAtlasStackScan.FirstIn(mAddresses, mModules, 'Atlas');
+      // Ob Atlas beteiligt ist, entscheidet der ganze Abzug, nicht nur die angezeigten Rahmen. Der Hook der
+      // Nachrichtenschleifen reicht nur durch und zählt nicht (#3504).
+      mHang.AtlasFrame := TAtlasStackScan.FirstIn(mAddresses, mModules, 'Atlas',
+        TArray<TAtlasCodeRange>.Create(TAtlasIdePluginTimings.HookCode));
       if mHang.AtlasFrame <> '' then
       begin
         mHang.AtlasFrame := TAtlasIdeStackCapture.Symbolize([mHang.AtlasFrame])[0];
