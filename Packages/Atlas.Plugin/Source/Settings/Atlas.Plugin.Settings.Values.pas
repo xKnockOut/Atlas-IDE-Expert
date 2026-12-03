@@ -869,6 +869,10 @@ type
       write FEditorNavigation.OutlineInherited;
     property OutlineDragMembers: Boolean read FEditorNavigation.OutlineDragMembers
       write FEditorNavigation.OutlineDragMembers;
+    property OutlineStructureView: string read FEditorNavigation.OutlineStructureView
+      write FEditorNavigation.OutlineStructureView;
+    property OutlineStructureViewFindings: Boolean read FEditorNavigation.OutlineStructureViewFindings
+      write FEditorNavigation.OutlineStructureViewFindings;
     property Breadcrumbs: Boolean read FStickyScroll.Breadcrumbs write FStickyScroll.Breadcrumbs;
     property BreadcrumbsShowUnit: Boolean read FStickyScroll.BreadcrumbsShowUnit
       write FStickyScroll.BreadcrumbsShowUnit;

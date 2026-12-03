@@ -7114,6 +7114,31 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#2373"
     },
+    "OutlineStructureView": {
+      "type": "string",
+      "enum": [
+        "replace",
+        "fallback",
+        "off"
+      ],
+      "default": "fallback",
+      "description": "Atlas-Gliederung in der Strukturansicht der IDE (Units der uses-Klauseln, Typen mit Mitgliedern, Routinen, {$REGION}-Blöcke; Klick springt, die Auswahl folgt der Einfügemarke): replace = für Pascal-Units immer statt der Struktur der IDE; fallback = nur, wenn die IDE für die Unit keine Struktur liefert (DelphiLSP aus oder Fehler); off = wie ohne Atlas. Formulare im Designer behalten die Struktur der IDE.",
+      "x-key": "outline.structureView",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Auswahl „Ersetzen / Wenn leer / Aus“",
+      "x-issue": "#2655"
+    },
+    "OutlineStructureViewFindings": {
+      "description": "In der Atlas-Gliederung der Strukturansicht hinter jeder Routine die Zahl ihrer Befunde zeigen (▲2), mit der schwersten Stufe als Symbol; nur mit dem Modul der Probleme.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "outline.structureView.findings",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2655"
+    },
     "Breadcrumbs": {
       "description": "Brotkrumenleiste über dem Editor: Pfad des Carets (Typ › Methode › lokale Prozedur), jedes Glied öffnet ein Sprungmenü mit seinen Geschwistern.",
       "type": "boolean",

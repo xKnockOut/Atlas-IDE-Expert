@@ -21,9 +21,13 @@ type
     FToggleBlockCommentScope: TAtlasChoiceBox;
     /// <summary>Ordnung der Gliederung (#2580, outline.sort).</summary>
     FOutlineSort: TAtlasChoiceBox;
+    /// <summary>Atlas-Gliederung in der Strukturansicht (#2655, outline.structureView).</summary>
+    FOutlineStructureView: TAtlasChoiceBox;
     /// <summary>Gezeigte Untermenüs im Kontextmenü Atlas des Editors (#2102), je Gruppe ein Häkchen.</summary>
     FContextGroups: array[TAtlasContextMenuGroup] of TCheckBox;
     procedure BuildContextMenu;
+    /// <summary>Gliederung (#537): Fenster, Ordnung, Strukturansicht (#2655).</summary>
+    procedure BuildOutline;
   public
     procedure Build;
     procedure Build2;
@@ -34,6 +38,7 @@ type
     property ToggleBlockCommentFallback: TAtlasChoiceBox read FToggleBlockCommentFallback;
     property ToggleBlockCommentScope: TAtlasChoiceBox read FToggleBlockCommentScope;
     property OutlineSort: TAtlasChoiceBox read FOutlineSort;
+    property OutlineStructureView: TAtlasChoiceBox read FOutlineStructureView;
   end;
 
 implementation
@@ -47,6 +52,10 @@ uses
 const
   /// <summary>Werte von outline.sort in der Reihenfolge der Auswahl.</summary>
   cOutlineSortValues: array[0..2] of string = ('source', 'alphabetical', 'calls');
+  /// <summary>Werte von outline.structureView in der Reihenfolge der Auswahl.</summary>
+  cStructureViewValues: array[0..2] of string = ('replace', 'fallback', 'off');
+  /// <summary>Wahl für fallback, den Standard.</summary>
+  cStructureViewDefault = 1;
 
 { TAtlasSettingsCommandsPart }
 
@@ -66,6 +75,11 @@ begin
   FToggleBlockCommentScope.Choice := Max(0, IndexText(ASettings.ToggleBlockCommentWithoutSelection,
     ['statement', 'line']));
   FOutlineSort.Choice := Max(0, IndexText(ASettings.OutlineSort, cOutlineSortValues));
+  FOutlineStructureView.Choice := IndexText(ASettings.OutlineStructureView, cStructureViewValues);
+  if FOutlineStructureView.Choice < 0 then
+  begin
+    FOutlineStructureView.Choice := cStructureViewDefault;
+  end;
 end;
 
 procedure TAtlasSettingsCommandsPart.Save(var ASettings: TAtlasPluginSettings);
@@ -98,6 +112,8 @@ begin
     ASettings.ToggleBlockCommentWithoutSelection := 'line';
   end;
   ASettings.OutlineSort := cOutlineSortValues[EnsureRange(FOutlineSort.Choice, 0, High(cOutlineSortValues))];
+  ASettings.OutlineStructureView := cStructureViewValues[EnsureRange(FOutlineStructureView.Choice, 0,
+    High(cStructureViewValues))];
 end;
 
 procedure TAtlasSettingsCommandsPart.BindMarks;
@@ -112,6 +128,7 @@ begin
   FPage.Marks.Bind(FToggleBlockCommentFallback, ['ToggleBlockCommentFallback']);
   FPage.Marks.Bind(FToggleBlockCommentScope, ['ToggleBlockCommentWithoutSelection']);
   FPage.Marks.Bind(FOutlineSort, ['OutlineSort']);
+  FPage.Marks.Bind(FOutlineStructureView, ['OutlineStructureView']);
 end;
 
 procedure TAtlasSettingsCommandsPart.BuildContextMenu;
@@ -204,6 +221,27 @@ begin
   BindKey('LastEditKey', AddKey(TAtlasStrings.Text(TAtlasTextId.NavLastEditCommand)));
 end;
 
+procedure TAtlasSettingsCommandsPart.BuildOutline;
+begin
+  BindCheck('Outline', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutline)));
+  FOutlineSort := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineSort),
+    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.OutlineSortSource),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.OutlineSortAlphabetical),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.OutlineSortCalls)]);
+  BindCheck('OutlineFollowCursor',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineFollowCursor)));
+  BindCheck('OutlineConditions', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineConditions)));
+  BindCheck('OutlineInherited', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineInherited)));
+  BindCheck('OutlineDragMembers',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineDragMembers)));
+  FOutlineStructureView := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineStructureView),
+    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.StructureViewReplace),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.StructureViewFallback),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.StructureViewOff)]);
+  BindCheck('OutlineStructureViewFindings',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineStructureViewFindings)));
+end;
+
 procedure TAtlasSettingsCommandsPart.Build2;
 begin
   // Definition und Referenzen einblenden (#505).
@@ -229,17 +267,7 @@ begin
   BindText('DataFlowMaxDepth', AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDataFlowMaxDepth)));
   BindCheck('DataFlowExcludeTests',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDataFlowExcludeTests)));
-  BindCheck('Outline', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutline)));
-  FOutlineSort := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineSort),
-    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.OutlineSortSource),
-    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.OutlineSortAlphabetical),
-    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.OutlineSortCalls)]);
-  BindCheck('OutlineFollowCursor',
-    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineFollowCursor)));
-  BindCheck('OutlineConditions', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineConditions)));
-  BindCheck('OutlineInherited', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineInherited)));
-  BindCheck('OutlineDragMembers',
-    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineDragMembers)));
+  BuildOutline;
   // „Element ausblenden …“ am gezeichneten Element (#628).
   BindKey('HideElementKey', AddKey(TAtlasStrings.Text(TAtlasTextId.HideElementCommand)));
   // Nächster/vorheriger Befund (#509).

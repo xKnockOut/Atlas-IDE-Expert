@@ -229,6 +229,8 @@
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.StructurePlan.pas"/>
+        <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.StructureView.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Editor.Outline.Hosting.DragGesture.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorCommands.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.EditorContributions.pas"/>
