@@ -110,7 +110,9 @@ type
     // Auswahl an den Assistenten (Modul KI-Assistenten): fehlte in der Übersicht der Tasten.
     AssistantsMention,
     // Strg+Z und Umschalt+Strg+Z nur für Textänderungen (#3412, Modul Editor): feste Tasten.
-    TextUndo, TextRedo);
+    TextUndo, TextRedo,
+    // Trefferliste der Atlas-Suche festhalten (#2292, Modul Suche): wirkt nur in der Suchleiste.
+    SearchKeepResults);
 
   /// <summary>Aktion der IDE, die ein Modul übernommen hat, etwa Strg+F12 „Units“ für „Units suchen“ (#777).
   /// </summary>

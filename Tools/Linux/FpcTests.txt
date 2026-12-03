@@ -1005,6 +1005,7 @@ Atlas.Plugin.Completion.CommitPlan.Tests
 Atlas.Plugin.Completion.EditorPlan.Tests
 Atlas.Plugin.Completion.Parentheses.Tests
 Atlas.Plugin.Completion.Width.Tests
+Atlas.Plugin.Completion.Ranking.ExpectedType.Tests
 Atlas.IDE.Editor.Signature.EditorPlan.Tests
 Atlas.Plugin.Problems.Switches.Tests
 Atlas.IDE.Base.Core.Session.Plan.Tests
@@ -1039,6 +1040,7 @@ Atlas.IDE.Debugger.Debug.DataBreak.Tests
 Atlas.IDE.Debugger.Debug.DataBreakPatterns.Tests
 Atlas.IDE.Debugger.Debug.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.BarPlan.Tests
+Atlas.IDE.Search.Find.KeptLists.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
