@@ -520,8 +520,6 @@ begin
       ASettings.DuplicateLinesDownKey := AEntry.Key;
     TAtlasKeyFunction.CompleteStatement:
       ASettings.CompleteStatementKey := AEntry.Key;
-    TAtlasKeyFunction.PasteAs:
-      ASettings.PasteAsKey := AEntry.Key;
     TAtlasKeyFunction.MultiCursorNext:
       ASettings.MultiCursorNextKey := AEntry.Key;
     TAtlasKeyFunction.MultiCursorSkip:
@@ -640,6 +638,8 @@ begin
       ASettings.DebugReattachKey := AEntry.Key;
     TAtlasKeyFunction.AssistantsMention:
       ASettings.AssistantsLinkMentionKey := AEntry.Key;
+    TAtlasKeyFunction.PasteAs:
+      ASettings.PasteAsKey := AEntry.Key;
   else
     // Gehört zu einem anderen Teil.
   end;
