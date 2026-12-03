@@ -834,6 +834,8 @@
         <DCCReference Include="Application\Features\Editing\Editing.Inlining.Syntax.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Inlining.Method.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.WithResolution.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.WithQualify.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.WithQualify.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Completion.CreateMethod.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Completion.Slash.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Completion.Declare.Tests.pas"/>
@@ -3381,6 +3383,8 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Inlining.Syntax.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Inlining.Method.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.WithResolution.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.WithQualify.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.WithQualify.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.CreateMethod.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Completion.CreateMethod.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Completion.ContextSnippets.pas"/>
