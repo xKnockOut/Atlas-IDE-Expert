@@ -152,6 +152,7 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.NameFacts.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Usages.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.UsageCounts.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.UnitFrameworks.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Extractor.Conditions.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Extractor.InlineRefs.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Extractor.LocalRoutines.Tests.pas"/>
@@ -326,6 +327,7 @@
         <DCCReference Include="Common\Completion\Atlas.Common.Completion.Request.Tests.pas"/>
         <DCCReference Include="Common\Completion\Atlas.Common.Completion.Answer.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CompletionCollector.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.CompletionCollector.Libraries.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.TypeConversions.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.EnclosingTypes.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.SignatureHelp.Tests.pas"/>

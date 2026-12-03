@@ -24,6 +24,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.Ancestry,
+  Atlas.Common.Index.UnitFrameworks,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Contract;
 
@@ -86,6 +87,12 @@ type
     FTargetState: Integer;
     FTarget: TResolvedSymbol;
     FTargetMeta: Boolean;
+    // Erwartet wird ein Klassen- oder Interfacetyp (auch TObject und IInterface) bzw. genau TObject.
+    FTargetReference: Boolean;
+    FTargetObject: Boolean;
+    // Framework des Projekts für die Vorschläge aus anderen Units (#3503); erst beim ersten Bedarf ermittelt.
+    FFramework: TUnitFramework;
+    FFrameworkKnown: Boolean;
     FTypeFits: TDictionary<string, Boolean>;
     FTypeChecks: Integer;
     FAbstractChecks: Integer;
@@ -102,6 +109,11 @@ type
     FAssignTarget: TResolvedSymbol;
     FOwnRoutineState: Integer;
     FOwnRoutine: string;
+    /// <summary>Passt die Unit AUnitName zum Framework des Projekts (keine FMX-Units im VCL-Projekt)?</summary>
+    function UnitFits(const AUnitName: string): Boolean;
+    /// <summary>Bei erwartetem TObject ein Mitglied von TObject selbst (ClassType, NewInstance): passt nur
+    /// zufällig (#3503).</summary>
+    function IsObjectMember(const ASymbol: TResolvedSymbol): Boolean;
     function IsAssignTarget(const ASymbol: TResolvedSymbol): Boolean;
     /// <summary>ASymbol ist die Funktion, deren Ergebnis gerade zugewiesen wird ("Result :=" bzw. "Name :=" in
     /// ihrem Rumpf): ein Aufruf ohne Argumente wäre Rekursion, kein passender Wert (#3435).</summary>
@@ -227,6 +239,9 @@ const
   /// <summary>Höchstzahl der teuren Abstrakt-Prüfungen (Symbolsuche und offene abstrakte Methoden der
   /// Vorfahrenkette) je Liste; darüber gilt ein Typ ohne "class abstract" als konkret.</summary>
   cMaxAbstractChecks = 50;
+  /// <summary>Höchstzahl der Nachfahren aus dem Index je Liste; darüber prüft TypeAssignable die übrigen Typen
+  /// einzeln (bis cMaxTypeFitChecks). Bei TPersistent wären es sonst Zehntausende (#3504).</summary>
+  cMaxDescendantKeys = 4000;
 
 function IsNearItem(const AItem: TCompletionItem): Boolean;
 begin
@@ -343,10 +358,15 @@ begin
     begin
       Continue;
     end;
-    // Mehrdeutig (gleicher Name in mehreren Units): keine Passung statt einer geratenen.
+    // Mehrdeutig (gleicher Name in mehreren Units): keine Passung statt einer geratenen. Dieselbe Unit zweimal
+    // (Quelltext und Ersatz-Unit der IDE, #3503) ist nicht mehrdeutig.
     if mFound then
     begin
-      Exit(TResolvedSymbol.Empty);
+      if not SameText(Result.UnitName, mLocation.UnitName) then
+      begin
+        Exit(TResolvedSymbol.Empty);
+      end;
+      Continue;
     end;
     if FRequest.Index.FindUnit(mLocation.UnitName, mUnit) then
     begin
@@ -384,6 +404,9 @@ begin
         FTargetMeta := True;
         mSymbol := mRef;
       end;
+      FTargetReference := mSymbol.Found and (mSymbol.SymbolKind in [TIndexSymbolKind.ClassType,
+        TIndexSymbolKind.InterfaceType]);
+      FTargetObject := FTargetReference and not FTargetMeta and SameText(mSymbol.Name, 'TObject');
       // Bei TObject bzw. IInterface passte jeder Typ: keine Passung.
       if mSymbol.Found and (mSymbol.SymbolKind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.InterfaceType]) and
         not MatchText(mSymbol.Name, ['TObject', 'IInterface', 'IUnknown']) then
@@ -556,7 +579,8 @@ begin
     FAssignTargetState := 1;
     // Nur bei Klassen, Interfaces und Metaklassen ist die Selbstzuweisung sinnlos; "Count := Count + 1" und
     // "S := S + 'x'" behalten das Ziel unter „Passt zu“.
-    if (FRequest.Tree <> nil) and ExpectedTarget(mType) then
+    // ExpectedTarget füllt FTargetReference; auch TObject zählt (#3503).
+    if (FRequest.Tree <> nil) and (ExpectedTarget(mType) or FTargetReference) then
     begin
       mChain := AssignTargetChain(FRequest.Tree.Tokens, FRequest.Position, mOffset);
       if mChain <> nil then
@@ -572,6 +596,29 @@ begin
   // Gleiche Deklaration (Datei und Stelle), nicht nur gleicher Name: ein verdecktes globales mList bleibt passend.
   Result := (FAssignTargetState = 2) and SameText(ASymbol.FileName, FAssignTarget.FileName) and
     (TTextPosition.Compare(ASymbol.SelectionRange.StartPos, FAssignTarget.SelectionRange.StartPos) = 0);
+end;
+
+function TCompletionCollector.IsObjectMember(const ASymbol: TResolvedSymbol): Boolean;
+var
+  mType: TResolvedSymbol;
+begin
+  // Bei TObject liefert ExpectedTarget False und füllt FTargetObject.
+  Result := not ExpectedTarget(mType) and FTargetObject and SameText(ASymbol.Container, 'TObject');
+end;
+
+function TCompletionCollector.UnitFits(const AUnitName: string): Boolean;
+begin
+  if not FFrameworkKnown then
+  begin
+    FFrameworkKnown := True;
+    FFramework := TUnitFramework.Unknown;
+    // completion.showFmxUnits an: alle Units, wie bei den gleichnamigen Varianten.
+    if (FRequest.Tree <> nil) and not FRequest.Settings.ShowFmxUnits then
+    begin
+      FFramework := TUnitFrameworks.OfProject(TPascalUses.UsedUnits(FRequest.Tree.Tokens), FRequest.Index);
+    end;
+  end;
+  Result := TUnitFrameworks.Fits(AUnitName, FFramework);
 end;
 
 function TCompletionCollector.IsOwnFunction(const ASymbol: TResolvedSymbol): Boolean;
@@ -658,7 +705,8 @@ begin
         mPending.Add(UpperCase(mTarget.Name));
         FDescendantKeys.Add(UpperCase(mTarget.Name), True);
         mPosition := 0;
-        while mPosition < mPending.Count do
+        // Höchstens cMaxDescendantKeys; darüber prüft TypeAssignable einzeln (#3504).
+        while (mPosition < mPending.Count) and (FDescendantKeys.Count < cMaxDescendantKeys) do
         begin
           for mLocation in FRequest.Index.Descendants(mPending[mPosition]) do
           begin
@@ -858,7 +906,8 @@ begin
     Exit;
   end;
   AItem.AbstractType := IsAbstractType(AType);
-  if not FTargetMeta and (AType.TypeParams = '') and AtValuePosition then
+  // Abstrakte Klassen lassen sich nicht erzeugen: ohne .Create (#3503).
+  if not FTargetMeta and not AItem.AbstractType and (AType.TypeParams = '') and AtValuePosition then
   begin
     mName := AItem.InsertText;
     if mName = '' then
@@ -1194,7 +1243,7 @@ begin
   end;
   // Das Ziel der Zuweisung selbst (gleiche Deklaration) passt nicht: "mList := mList" ist sinnlos.
   mScored.Item.Fits := (FExpected <> '') and (ASymbol.Name <> '') and MemberFits(mType) and
-    not IsAssignTarget(ASymbol) and not IsOwnFunction(ASymbol);
+    not IsAssignTarget(ASymbol) and not IsOwnFunction(ASymbol) and not IsObjectMember(ASymbol);
   if mScored.Item.Fits then
   begin
     FAnyFits := True;
@@ -1564,7 +1613,9 @@ begin
   begin
     mUnitName := Names.Units[AEntry.UnitPos].UnitName;
     UnitState[AEntry.UnitPos] := 2;
-    if SameText(mUnitName, Own) or TPascalUses.IsUsed(Used, mUnitName, Collector.FRequest.Resolver.Namespaces) then
+    // Units, die nicht zum Framework des Projekts passen (FMX im VCL-Projekt, #3503), wie eingebundene überspringen.
+    if SameText(mUnitName, Own) or TPascalUses.IsUsed(Used, mUnitName, Collector.FRequest.Resolver.Namespaces) or
+      not Collector.UnitFits(mUnitName) then
     begin
       UnitState[AEntry.UnitPos] := 1;
     end;
@@ -1891,7 +1942,9 @@ begin
   Result := AVariant.Symbol.Unavailable or SameText(AVariant.UnitInfo.UnitName, Own) or
     SameText(AVariant.UnitInfo.UnitName, Collector.FList[AVariant.Active].Item.UnitName) or
     MatchText(AVariant.UnitInfo.UnitName, Units[AVariant.Active]) or
-    not KindAllowed(Collector, AVariant.Symbol.Kind);
+    not KindAllowed(Collector, AVariant.Symbol.Kind) or
+    // Units anderer Plattformen im VCL-Projekt (#3503); FMX-Varianten regelt completion.showFmxUnits.
+    not (Collector.UnitFits(AVariant.UnitInfo.UnitName) or TCompletionSameNames.IsFmx(AVariant.UnitInfo.UnitName));
 end;
 
 procedure TSameNameScan.Take(const AVariant: TSameNameVariant);
@@ -2130,7 +2183,7 @@ begin
     mAdded := 0;
     for mType in FRequest.IdeTypes do
     begin
-      if mKnown.ContainsKey(UpperCase(mType.Name)) or SameText(mType.UnitName, mOwn) or
+      if mKnown.ContainsKey(UpperCase(mType.Name)) or SameText(mType.UnitName, mOwn) or not UnitFits(mType.UnitName) or
         not AddIdeType(Self, mType, TPascalUses.IsUsed(mUsed, mType.UnitName, FRequest.Resolver.Namespaces)) then
       begin
         Continue;

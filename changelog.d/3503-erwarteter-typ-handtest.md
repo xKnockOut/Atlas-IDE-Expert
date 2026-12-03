@@ -1,0 +1,4 @@
+### Behoben
+
+- Vervollständigung nach erwartetem Typ (#3503): `AMemo.Lines := ` ohne `System.Classes` in uses bietet wieder `TStringList` (+ System.Classes), auch wenn die IDE dieselbe Unit noch einmal als Ersatz-Unit kennt. Abstrakte Klassen (`class abstract`, offene abstrakte Methoden) werden ohne `.Create` übernommen und stehen hinter den konkreten. Im VCL-Projekt schlägt Atlas keine FireMonkey-Units und keine Units anderer Plattformen (iOS, Android, macOS, Linux) mehr vor, im FMX-Projekt keine VCL-Units (mit `completion.showFmxUnits` wieder alle). Bei `Result := ` mit erwartetem `TObject` passt `Result` nicht mehr zu sich selbst, und die Methoden von `TObject` (`ClassType`, `NewInstance` …) stehen nicht mehr unter „Passt zu“.
+- Vervollständigung schneller bei breitem erwartetem Typ (#3504): Bei `TPersistent` oder `TComponent` mit Zehntausenden Nachfahren sammelt Atlas höchstens 4 000 Nachfahren aus dem Index.
