@@ -4000,6 +4000,17 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Problems\Atlas.Vcl.Problems.KindIcon.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\StatusBar\Atlas.IDE.Base.Platform.StatusBar.Bar.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.StatusBar.Bar.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Layout.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.ActivityBar.Layout.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Slots.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.ActivityBar.Slots.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\ActivityBar\Atlas.IDE.Base.ActivityBar.Hosting.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.ActivityBar.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\ActivityBar\Atlas.IDE.Base.ActivityBar.Hosting.Bar.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.ActivityBar.Hosting.Bar.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\ActivityBar\Atlas.IDE.Base.ActivityBar.Hosting.Menu.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.ActivityBar.Hosting.Menu.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Exceptions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionCapture.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.ExceptionCapture.Tests.pas"/>
