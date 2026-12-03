@@ -266,7 +266,7 @@ begin
   Result := Result + MoreFromSettings(ASettings, mShared) + BoxKeys(ASettings);
 end;
 
-/// <summary>Letzter Teil von AllFromSettings: Designer, Prüfung und Abschnitt; AShared wie dort.</summary>
+/// <summary>Letzter Teil von AllFromSettings: Designer, Prüfung, Abschnitt und Ortsstapel; AShared wie dort.</summary>
 function DesignerKeys(const ASettings: TAtlasPluginSettings; AShared: Boolean): TArray<TAtlasKeyEntry>;
 begin
   Result := [
@@ -304,7 +304,12 @@ begin
       ASettings.DebugReattach),
     // Auswahl an den Assistenten: nur mit Kopplung (wie TAtlasAssistantsModule.Keys), sonst bleibt die Taste der IDE.
     TAtlasKeyEntry.Create(TAtlasKeyFunction.AssistantsMention, Word(ASettings.AssistantsLinkMentionKey), AShared,
-      ASettings.AssistantsLink)];
+      ASettings.AssistantsLink),
+    // Ortsstapel (#2563): aus = Kürzel frei.
+    TAtlasKeyEntry.Create(TAtlasKeyFunction.PlaceStackPush, Word(ASettings.PlaceStackPushKey), AShared,
+      ASettings.PlaceStack),
+    TAtlasKeyEntry.Create(TAtlasKeyFunction.PlaceStackPop, Word(ASettings.PlaceStackPopKey), AShared,
+      ASettings.PlaceStack)];
 end;
 
 class function TAtlasKeyEntry.MoreFromSettings(const ASettings: TAtlasPluginSettings;
@@ -653,7 +658,7 @@ begin
   end;
 end;
 
-/// <summary>Teil 7 von ToSettings: Tasten der Module Tests, Debugger und KI-Assistenten.</summary>
+/// <summary>Teil 7 von ToSettings: Tasten der Module Tests, Debugger und KI-Assistenten und des Ortsstapels.</summary>
 procedure StoreKeys7(const AEntry: TAtlasKeyEntry; var ASettings: TAtlasPluginSettings);
 begin
   case AEntry.Func of
@@ -665,6 +670,10 @@ begin
       ASettings.AssistantsLinkMentionKey := AEntry.Key;
     TAtlasKeyFunction.PasteAs:
       ASettings.PasteAsKey := AEntry.Key;
+    TAtlasKeyFunction.PlaceStackPush:
+      ASettings.PlaceStackPushKey := AEntry.Key;
+    TAtlasKeyFunction.PlaceStackPop:
+      ASettings.PlaceStackPopKey := AEntry.Key;
     TAtlasKeyFunction.SearchSelectAll:
       ASettings.SearchSelectAllKey := AEntry.Key;
     TAtlasKeyFunction.CounterpartView:

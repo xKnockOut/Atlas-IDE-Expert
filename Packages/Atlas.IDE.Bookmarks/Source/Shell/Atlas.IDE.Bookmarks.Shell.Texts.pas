@@ -15,7 +15,7 @@ type
     SettingsQuickBookmarkChordWait, SettingsQuickBookmarksScope, SettingsQuickBookmarksScopeProject,
     SettingsQuickBookmarksScopeFile, SettingsQuickBookmarksImportIde, TodoListCommand, TodoListNoProject,
     TodoListFailed, TodoListEmpty, TodoListTitle, TodoListBusy, TodoFilterCommand, TodoListFilteredTitle,
-    TodoListNoMatch, SettingsBookmarkGroupsAutoDone);
+    TodoListNoMatch, SettingsBookmarkGroupsAutoDone, SettingsPlaceStack, PlaceStackListCommand);
 
   TAtlasBookmarksShellTexts = class
   public
@@ -60,7 +60,9 @@ const
      'TODOs des Projekts filtern …',
      'TODOs in %s (%s): %d',
      'Keine TODOs in %s passen zum Filter (%s).',
-     'Stellen einer Gruppe abhaken, an denen der Suchtext nicht mehr steht'),
+     'Stellen einer Gruppe abhaken, an denen der Suchtext nicht mehr steht',
+     'Ortsstapel: Stellen merken und gezielt zurückkehren (höchstens 20, nur für die Sitzung)',
+     'Ortsstapel: gemerkte Stellen …'),
     ('Notes and bookmarks',
      'Note on this line…',
      'Delete note on this line',
@@ -89,7 +91,9 @@ const
      'Filter project TODOs …',
      'TODOs in %s (%s): %d',
      'No TODOs in %s match the filter (%s).',
-     'Tick off group places where the search text is gone'));
+     'Tick off group places where the search text is gone',
+     'Place stack: save places and return to them on purpose (up to 20, this session only)',
+     'Place stack: saved places …'));
 
 { TAtlasBookmarksShellTexts }
 

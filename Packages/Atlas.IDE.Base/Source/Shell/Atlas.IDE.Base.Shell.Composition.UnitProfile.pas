@@ -1,0 +1,67 @@
+﻿unit Atlas.IDE.Base.Shell.Composition.UnitProfile;
+
+// Reiter „Atlas“ unter dem Editor (#2654) als Teil „UnitProfile“ der Feature-Tabelle: gibt dem Dienst die
+// Abschnitte der Module aus der Registry und meldet ihm jede Änderung, die einen Abschnitt bringt oder nimmt
+// (bereitgestellt, zurückgezogen, Modul entfernt).
+
+interface
+
+procedure StartUnitProfile;
+procedure StopUnitProfile;
+function UnitProfileStarted: Boolean;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.UnitProfile,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Core.Modules.Watch,
+  Atlas.IDE.Base.UnitProfile.Hosting.Service;
+
+/// <summary>Betrifft AChange die Abschnitte des Reiters?</summary>
+function TouchesSections(const AChange: TAtlasRegistryChange): Boolean;
+begin
+  Result := (AChange.Kind = rcModuleRemoved) or (AChange.IID = IAtlasUnitProfileSection);
+end;
+
+function Subscribe(const AOnChange: TProc): IAtlasRegistration;
+begin
+  Result := TAtlasRegistryWatch.Subscribe(AtlasModuleRegistry,
+    procedure(const AChange: TAtlasRegistryChange)
+    begin
+      if TouchesSections(AChange) then
+      begin
+        AOnChange();
+      end;
+    end);
+end;
+
+function ActiveSections: TArray<IInterface>;
+begin
+  Result := TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasUnitProfileSection);
+end;
+
+procedure StartUnitProfile;
+var
+  mHooks: TAtlasUnitProfileHooks;
+begin
+  mHooks := Default(TAtlasUnitProfileHooks);
+  mHooks.Sections := ActiveSections;
+  mHooks.Subscribe := Subscribe;
+  TAtlasIdeUnitProfile.Start(mHooks);
+end;
+
+procedure StopUnitProfile;
+begin
+  TAtlasIdeUnitProfile.Stop;
+end;
+
+function UnitProfileStarted: Boolean;
+begin
+  Result := TAtlasIdeUnitProfile.Started;
+end;
+
+end.

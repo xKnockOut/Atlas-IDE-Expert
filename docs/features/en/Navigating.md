@@ -169,6 +169,16 @@ From `atlas.json` (`tasks`):
   - the IDE's folding chords keep working
   - they follow code changes and take over the IDE bookmarks as soon as the column is drawn
 
+### Place stack
+
+For diving in and returning on purpose (to the declaration, to a caller, to its caller, then back to the start):
+
+- **Ctrl+Alt+Ins** ("Place stack: save place", `keys.placeStack.push`) puts the place at the cursor, with its method, on top of the stack.
+- **Ctrl+Alt+Home** ("Place stack: back to saved place", `keys.placeStack.pop`) takes the top place and jumps there, also into closed files. The line follows edits; if the file is gone, the place is dropped with a notice.
+- The Atlas status field shows "⤒ 2 saved" while places are saved. A click shows the list (top first); an entry jumps there and removes everything above it. The same list is in the command palette ("Place stack: saved places …").
+- Difference to Alt+←: the navigation history walks through every stop in between, the place stack jumps straight to the place you saved on purpose.
+- Up to 20 places, for the current session only. Switch off with `navHistory.placeStack` (Options › Editor); both keys are then free.
+
 ### Search matches as a bookmark group
 
 For clean-ups across many places ("check every `FreeAndNil`"):

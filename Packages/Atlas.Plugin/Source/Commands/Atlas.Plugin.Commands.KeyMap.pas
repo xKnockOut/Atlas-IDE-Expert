@@ -483,6 +483,8 @@ const
     'Atlas.MultiCursorSequence', // MultiCursorSequence
     'Atlas.BookmarkNextOpen', // BookmarkNextOpen
     'Atlas.PasteAs', // PasteAs
+    'Atlas.PlaceStackPush', // PlaceStackPush
+    'Atlas.PlaceStackPop', // PlaceStackPop
     'Atlas.CounterpartView' // CounterpartView
   );
 

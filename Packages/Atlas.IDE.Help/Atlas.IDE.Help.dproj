@@ -101,6 +101,9 @@
         <DCCReference Include="Source\Topics\Atlas.IDE.Help.Topics.Links.pas"/>
         <DCCReference Include="Source\Topics\Atlas.IDE.Help.Topics.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Help.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\UnitDocs\Atlas.IDE.Help.UnitDocs.Profile.pas"/>
+        <DCCReference Include="Source\UnitDocs\Atlas.IDE.Help.UnitDocs.Adapters.Profile.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Help.Shell.Profile.pas"/>
         <DCCReference Include="Source\Topics\Atlas.IDE.Help.Topics.Pages.pas"/>
         <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Contract.pas"/>
         <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Answers.pas"/>

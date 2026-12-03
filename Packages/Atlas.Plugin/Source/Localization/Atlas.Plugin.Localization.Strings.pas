@@ -158,6 +158,8 @@ type
     BookmarkNextOpenCommand,
     // Einfügen als Delphi-Typen (#2558): Befehl, Taste und Kontextmenü.
     PasteAsCommand,
+    // Ortsstapel (#2563): Tasten in der Übersicht.
+    PlaceStackPushCommand, PlaceStackPopCommand,
     // Gegenstück neben dem Editor (#2564): Befehl und Taste.
     CounterpartViewCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
@@ -446,6 +448,8 @@ const
      'Fortlaufende Werte an allen Marken …',
      'Lesezeichen: nächstes offenes der Gruppe',
      'Einfügen als Delphi-Typen …',
+     'Ortsstapel: Stelle merken',
+     'Ortsstapel: zur gemerkten Stelle zurück',
      'Gegenstück neben dem Editor',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
@@ -675,6 +679,8 @@ const
      'Insert a sequence at all cursors …',
      'Bookmarks: next open in group',
      'Paste as Delphi types…',
+     'Place stack: save place',
+     'Place stack: back to saved place',
      'Counterpart beside the editor',
      'Atlas'));
 

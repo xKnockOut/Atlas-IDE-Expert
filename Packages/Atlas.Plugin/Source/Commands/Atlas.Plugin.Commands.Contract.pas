@@ -122,6 +122,8 @@ type
     BookmarkNextOpen,
     // Einfügen als Delphi-Typen (#2558, Modul Editor).
     PasteAs,
+    // Ortsstapel (#2563, Modul Lesezeichen): Stelle merken, zur gemerkten Stelle zurück.
+    PlaceStackPush, PlaceStackPop,
     // Gegenstück neben dem Editor ein- und ausschalten (#2564, Base über das Modul Editor).
     CounterpartView);
 

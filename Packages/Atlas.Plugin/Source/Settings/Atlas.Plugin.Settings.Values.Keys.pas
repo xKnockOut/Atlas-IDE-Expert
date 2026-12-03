@@ -227,6 +227,10 @@ type
     PreviousBookmarkKey: Integer;
     /// <summary>Taste „Nächstes offenes Lesezeichen der Gruppe“ (#2557, keys.bookmarks.nextOpen); 0 = keine.</summary>
     BookmarkNextOpenKey: Integer;
+    /// <summary>Tasten des Ortsstapels „Stelle merken“ und „Zur gemerkten Stelle zurück“ (#2563,
+    /// keys.placeStack.push/pop); 0 = keine.</summary>
+    PlaceStackPushKey: Integer;
+    PlaceStackPopKey: Integer;
     /// <summary>Kürzel „Brotkrumenleiste“ (#590, keys.breadcrumbs); Vorgabe Strg+Umschalt+Punkt.</summary>
     BreadcrumbsKey: Integer;
     /// <summary>„Neue Zeile am Ende des Abschnitts“ (#1768, keys.sectionAppend): leere Zeile hinter dem letzten
@@ -505,6 +509,8 @@ begin
   Result.NextBookmarkKey := 0;
   Result.PreviousBookmarkKey := 0;
   Result.BookmarkNextOpenKey := cKeyCtrl + cKeyAlt + Ord('N'); // Strg+Alt+N
+  Result.PlaceStackPushKey := cKeyCtrl + cKeyAlt + cKeyInsert; // Strg+Alt+Einfg
+  Result.PlaceStackPopKey := cKeyCtrl + cKeyAlt + cKeyHome; // Strg+Alt+Pos1
   Result.BreadcrumbsKey := cKeyShift + cKeyCtrl + cKeyPeriod; // Strg+Umschalt+.
   Result.SectionAppendKey := 0;
   // Strg+Alt+↑/↓ springt in RAD Studio schon zwischen Methoden.
@@ -541,6 +547,8 @@ begin
   NextBookmarkKey := EnsureRange(NextBookmarkKey, 0, $FFFF);
   PreviousBookmarkKey := EnsureRange(PreviousBookmarkKey, 0, $FFFF);
   BookmarkNextOpenKey := EnsureRange(BookmarkNextOpenKey, 0, $FFFF);
+  PlaceStackPushKey := EnsureRange(PlaceStackPushKey, 0, $FFFF);
+  PlaceStackPopKey := EnsureRange(PlaceStackPopKey, 0, $FFFF);
   NextChangeKey := EnsureRange(NextChangeKey, 0, $FFFF);
   PreviousChangeKey := EnsureRange(PreviousChangeKey, 0, $FFFF);
   JumpToMatchKey := EnsureRange(JumpToMatchKey, 0, $FFFF);
@@ -598,6 +606,8 @@ begin
   AIo.Number('NextBookmarkKey', NextBookmarkKey);
   AIo.Number('PreviousBookmarkKey', PreviousBookmarkKey);
   AIo.Number('BookmarkNextOpenKey', BookmarkNextOpenKey);
+  AIo.Number('PlaceStackPushKey', PlaceStackPushKey);
+  AIo.Number('PlaceStackPopKey', PlaceStackPopKey);
   AIo.Number('BreadcrumbsKey', BreadcrumbsKey);
   AIo.Number('SectionAppendKey', SectionAppendKey);
   AIo.Number('NextChangeKey', NextChangeKey);

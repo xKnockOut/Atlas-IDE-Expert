@@ -247,6 +247,11 @@ type
     TemplateScripts: Boolean;
     /// <summary>Mitgelieferte Atlas-Vorlagen atodo, atest, afield (#2656, editor.templateScripts.builtins).</summary>
     TemplateBuiltins: Boolean;
+    /// <summary>Reiter „Atlas“ unter dem Editor (#2654, editor.unitTab).</summary>
+    UnitTab: Boolean;
+    /// <summary>Gezeigte Abschnitte des Reiters, kommagetrennt (#2654, editor.unitTab.sections): findings, metrics,
+    /// tests, dependencies, docs; leer = nur der Kopf.</summary>
+    UnitTabSections: string;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginEditorTypingSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -965,7 +970,8 @@ uses
   System.StrUtils,
   Atlas.Plugin.Settings.OverviewKinds,
   Atlas.Plugin.Settings.StatusBarItems,
-  Atlas.Plugin.Settings.ToolbarItems;
+  Atlas.Plugin.Settings.ToolbarItems,
+  Atlas.Plugin.UnitProfile.Layout;
 
 const
   /// <summary>Knöpfe der Schnellleiste im Designer ab Werk, in dieser Reihenfolge (Kennungen, kein Text).</summary>
@@ -1095,6 +1101,8 @@ begin
   Result.SelectWhileWheel := True;
   Result.TemplateScripts := True;
   Result.TemplateBuiltins := True;
+  Result.UnitTab := True;
+  Result.UnitTabSections := TAtlasUnitProfileLayout.cAllSections;
 end;
 
 procedure TAtlasPluginEditorTypingSettings.Normalize;
@@ -1114,6 +1122,7 @@ begin
     cMultiCursorBoxShortLinesSkip]);
   SmartPaste := Choice(SmartPaste, ['off', 'uses', 'indent', 'both']);
   InlineDiagnostics := Choice(InlineDiagnostics, ['errors', 'off', 'errorsAndWarnings', 'all']);
+  UnitTabSections := TAtlasUnitProfileLayout.Normalize(UnitTabSections);
 end;
 
 procedure TAtlasPluginEditorTypingSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -1160,6 +1169,8 @@ begin
   AIo.Flag('SelectWhileWheel', SelectWhileWheel);
   AIo.Flag('TemplateScripts', TemplateScripts);
   AIo.Flag('TemplateBuiltins', TemplateBuiltins);
+  AIo.Flag('UnitTab', UnitTab);
+  AIo.Text('UnitTabSections', UnitTabSections);
 end;
 
 { TAtlasPluginEditorInsightSettings }

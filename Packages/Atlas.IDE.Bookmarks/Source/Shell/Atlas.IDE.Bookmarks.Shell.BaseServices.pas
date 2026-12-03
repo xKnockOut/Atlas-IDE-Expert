@@ -27,6 +27,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Editor.Elements,
+  Atlas.Plugin.Status.Contract,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.Elements,
@@ -63,6 +64,16 @@ begin
   TAtlasIdeResults.Open(AFileName, ALine, 0);
 end;
 
+procedure OpenAtColumn(const AFileName: string; ALine, AColumn: Integer);
+begin
+  TAtlasIdeResults.Open(AFileName, ALine, AColumn);
+end;
+
+procedure StatusItem(AExtra: TAtlasStatusExtra);
+begin
+  TAtlasIdeHost.SetStatusItem(AExtra);
+end;
+
 function PopupArea: TRect;
 begin
   Result := TAtlasIdeHost.PopupArea;
@@ -93,6 +104,9 @@ begin
   Result.PopupArea := PopupArea;
   Result.ElementHidden := QuickHidden;
   Result.ElementPainted := QuickPainted;
+  // Ortsstapel (#2563): Sprung mit Spalte und eigenes Feld im Statusfeld.
+  Result.OpenAt := OpenAtColumn;
+  Result.StatusItem := StatusItem;
 end;
 
 function BaseResultsItems: IAtlasResultsItems;
