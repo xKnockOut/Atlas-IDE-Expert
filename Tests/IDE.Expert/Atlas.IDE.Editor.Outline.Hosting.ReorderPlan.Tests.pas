@@ -59,20 +59,6 @@ const
     'procedure TZwei.Zeichnen;'#13#10'begin'#13#10'end;'#13#10 +
     'end.';
 
-function NodeNamed(const ANodes: TAtlasOutlineNodes; const AName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(ANodes) do
-  begin
-    if SameText(ANodes[mIndex].Name, AName) and not ANodes[mIndex].Hidden then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
 function RowOf(const ARows: TArray<TAtlasOutlineRow>; ANode: Integer): Integer;
 var
   mIndex: Integer;
@@ -107,21 +93,21 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   mRows := TAtlasOutline.Rows(mNodes, TAtlasOutlineFilter.All, TAtlasOutlineSort.Source);
-  mLaden := NodeNamed(mNodes, 'Laden');
+  mLaden := TOutlineTest.FindShown(mNodes, 'Laden');
   Assert.IsTrue(TAtlasOutlineReorderPlan.CanStart(mNodes, mLaden));
-  Assert.IsFalse(TAtlasOutlineReorderPlan.CanStart(mNodes, NodeNamed(mNodes, 'TEins')), 'Klasse');
-  Assert.IsTrue(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, NodeNamed(mNodes, 'Speichern')),
+  Assert.IsFalse(TAtlasOutlineReorderPlan.CanStart(mNodes, TOutlineTest.FindShown(mNodes, 'TEins')), 'Klasse');
+  Assert.IsTrue(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Speichern')),
     True, mReorder));
   Assert.AreEqual(mLaden, mReorder.Source);
-  Assert.AreEqual(NodeNamed(mNodes, 'Speichern'), mReorder.Target);
+  Assert.AreEqual(TOutlineTest.FindShown(mNodes, 'Speichern'), mReorder.Target);
   Assert.IsTrue(mReorder.After);
   Assert.IsFalse(mReorder.DeclarationOnly);
   // Anderer Typ: der Server entscheidet, ob er Vorfahr oder Nachfahr ist.
-  Assert.IsTrue(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, NodeNamed(mNodes, 'Zeichnen')),
+  Assert.IsTrue(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Zeichnen')),
     False, mReorder));
   Assert.IsFalse(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, mLaden), False, mReorder),
     'auf sich selbst');
-  Assert.IsFalse(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, NodeNamed(mNodes, 'TZwei')),
+  Assert.IsFalse(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'TZwei')),
     False, mReorder), 'auf den Typ');
   Assert.IsFalse(TAtlasOutlineReorderPlan.Drop(mNodes, mRows, mLaden, Length(mRows), False, mReorder),
     'unter der Liste');
@@ -135,20 +121,20 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   mRows := TAtlasOutline.Rows(mNodes, TAtlasOutlineFilter.All, TAtlasOutlineSort.Source);
-  Assert.IsTrue(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, NodeNamed(mNodes, 'Laden')), False,
+  Assert.IsTrue(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Laden')), False,
     mReorder));
-  Assert.AreEqual(NodeNamed(mNodes, 'FWert'), mReorder.Target);
+  Assert.AreEqual(TOutlineTest.FindShown(mNodes, 'FWert'), mReorder.Target);
   Assert.IsFalse(mReorder.After);
-  Assert.IsTrue(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, NodeNamed(mNodes, 'Laden')), True,
+  Assert.IsTrue(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Laden')), True,
     mReorder));
-  Assert.AreEqual(NodeNamed(mNodes, 'Speichern'), mReorder.Target);
+  Assert.AreEqual(TOutlineTest.FindShown(mNodes, 'Speichern'), mReorder.Target);
   Assert.IsTrue(mReorder.After);
   // Am Ende der Klasse geht es nicht in die nächste.
-  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, NodeNamed(mNodes, 'Speichern')), True,
+  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Speichern')), True,
     mReorder));
-  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, NodeNamed(mNodes, 'FWert')), False,
+  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'FWert')), False,
     mReorder));
-  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, NodeNamed(mNodes, 'Zeichnen')), False,
+  Assert.IsFalse(TAtlasOutlineReorderPlan.Step(mNodes, mRows, RowOf(mRows, TOutlineTest.FindShown(mNodes, 'Zeichnen')), False,
     mReorder), 'einziges Mitglied');
 end;
 
@@ -159,20 +145,20 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   mReorder := Default(TAtlasOutlineReorder);
-  mReorder.Source := NodeNamed(mNodes, 'Laden');
-  mReorder.Target := NodeNamed(mNodes, 'Speichern');
+  mReorder.Source := TOutlineTest.FindShown(mNodes, 'Laden');
+  mReorder.Target := TOutlineTest.FindShown(mNodes, 'Speichern');
   mReorder.After := True;
   Assert.AreEqual(TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineDragAfter, ['Laden', 'Speichern']) +
     TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineDragBody),
     TAtlasOutlineReorderPlan.HintOf(mNodes, mReorder));
   mReorder.After := False;
   mReorder.DeclarationOnly := True;
-  mReorder.Target := NodeNamed(mNodes, 'FWert');
+  mReorder.Target := TOutlineTest.FindShown(mNodes, 'FWert');
   Assert.AreEqual(TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineDragBefore, ['Laden', 'FWert']) +
     TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineDragDeclarationOnly) +
     TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineDragVisibility, ['private']),
     TAtlasOutlineReorderPlan.HintOf(mNodes, mReorder));
-  mReorder.Target := NodeNamed(mNodes, 'Zeichnen');
+  mReorder.Target := TOutlineTest.FindShown(mNodes, 'Zeichnen');
   Assert.AreEqual(TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineDragOtherType, ['Laden', 'TZwei']),
     TAtlasOutlineReorderPlan.HintOf(mNodes, mReorder));
   Assert.AreEqual('strict protected', TAtlasOutlineReorderPlan.VisibilityName(TAtlasOutlineVisibility.StrictProtected));
@@ -187,8 +173,8 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   mReorder := Default(TAtlasOutlineReorder);
-  mReorder.Source := NodeNamed(mNodes, 'Laden');
-  mReorder.Target := NodeNamed(mNodes, 'Speichern');
+  mReorder.Source := TOutlineTest.FindShown(mNodes, 'Laden');
+  mReorder.Target := TOutlineTest.FindShown(mNodes, 'Speichern');
   mReorder.After := True;
   mValue := TJSONObject.ParseJSONValue(TAtlasOutlineReorderPlan.Arguments('file:///C:/P/U.pas', mNodes, mReorder));
   try

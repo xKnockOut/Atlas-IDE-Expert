@@ -62,20 +62,6 @@ const
     'procedure TZwei.Zeichnen;'#13#10'begin'#13#10'end;'#13#10 +
     'end.';
 
-function NodeNamed(const ANodes: TAtlasOutlineNodes; const AName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(ANodes) do
-  begin
-    if SameText(ANodes[mIndex].Name, AName) and not ANodes[mIndex].Hidden then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
 function NamesOf(const ANodes: TAtlasOutlineNodes; const ASelected: TArray<Integer>): string;
 var
   mNode: Integer;
@@ -95,11 +81,11 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   Assert.AreEqual('Laden|Speichern|Wert|', NamesOf(mNodes, TAtlasOutlineMemberPlan.Restrict(mNodes,
-    NodeNamed(mNodes, 'Wert'), [NodeNamed(mNodes, 'Laden'), NodeNamed(mNodes, 'Speichern'),
-    NodeNamed(mNodes, 'Wert')])));
+    TOutlineTest.FindShown(mNodes, 'Wert'), [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes, 'Speichern'),
+    TOutlineTest.FindShown(mNodes, 'Wert')])));
   // Die Klasse selbst zählt nicht als Mitglied.
-  Assert.AreEqual('Laden|', NamesOf(mNodes, TAtlasOutlineMemberPlan.Restrict(mNodes, NodeNamed(mNodes, 'Laden'),
-    [NodeNamed(mNodes, 'TEins'), NodeNamed(mNodes, 'Laden')])));
+  Assert.AreEqual('Laden|', NamesOf(mNodes, TAtlasOutlineMemberPlan.Restrict(mNodes, TOutlineTest.FindShown(mNodes, 'Laden'),
+    [TOutlineTest.FindShown(mNodes, 'TEins'), TOutlineTest.FindShown(mNodes, 'Laden')])));
 end;
 
 procedure TAtlasOutlineMemberPlanTests.RestrictStartsOverInOtherClass;
@@ -109,9 +95,9 @@ begin
   mNodes := TOutlineTest.NodesOf(cCode);
   // Strg+Klick auf Zeichnen nach Laden und Speichern: neue Auswahl in TZwei.
   Assert.AreEqual('Zeichnen|', NamesOf(mNodes, TAtlasOutlineMemberPlan.Restrict(mNodes,
-    NodeNamed(mNodes, 'Zeichnen'), [NodeNamed(mNodes, 'Laden'), NodeNamed(mNodes, 'Speichern'),
-    NodeNamed(mNodes, 'Zeichnen')])));
-  Assert.AreEqual(0, Integer(Length(TAtlasOutlineMemberPlan.Restrict(mNodes, -1, [NodeNamed(mNodes, 'Laden')]))));
+    TOutlineTest.FindShown(mNodes, 'Zeichnen'), [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes, 'Speichern'),
+    TOutlineTest.FindShown(mNodes, 'Zeichnen')])));
+  Assert.AreEqual(0, Integer(Length(TAtlasOutlineMemberPlan.Restrict(mNodes, -1, [TOutlineTest.FindShown(mNodes, 'Laden')]))));
   Assert.IsTrue(TAtlasOutlineMemberPlan.Contains([3, 5], 5));
   Assert.IsFalse(TAtlasOutlineMemberPlan.Contains([3, 5], 4));
 end;
@@ -122,10 +108,10 @@ var
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
   // Feld eines Records und Typen: nur die geklickte Zeile.
-  Assert.AreEqual('X|', NamesOf(mNodes, TAtlasOutlineMemberPlan.Restrict(mNodes, NodeNamed(mNodes, 'X'),
-    [NodeNamed(mNodes, 'Laden'), NodeNamed(mNodes, 'X')])));
-  Assert.AreEqual(-1, TAtlasOutlineMemberPlan.OwnerOf(mNodes, NodeNamed(mNodes, 'TZwei')));
-  Assert.AreEqual(NodeNamed(mNodes, 'TZwei'), TAtlasOutlineMemberPlan.OwnerOf(mNodes, NodeNamed(mNodes, 'Zeichnen')));
+  Assert.AreEqual('X|', NamesOf(mNodes, TAtlasOutlineMemberPlan.Restrict(mNodes, TOutlineTest.FindShown(mNodes, 'X'),
+    [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes, 'X')])));
+  Assert.AreEqual(-1, TAtlasOutlineMemberPlan.OwnerOf(mNodes, TOutlineTest.FindShown(mNodes, 'TZwei')));
+  Assert.AreEqual(TOutlineTest.FindShown(mNodes, 'TZwei'), TAtlasOutlineMemberPlan.OwnerOf(mNodes, TOutlineTest.FindShown(mNodes, 'Zeichnen')));
 end;
 
 procedure TAtlasOutlineMemberPlanTests.MembersWithNamePosition;
@@ -134,7 +120,7 @@ var
   mMembers: TAtlasOutlineMembers;
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
-  mMembers := TAtlasOutlineMemberPlan.Members(mNodes, [NodeNamed(mNodes, 'TEins'), NodeNamed(mNodes, 'Speichern')]);
+  mMembers := TAtlasOutlineMemberPlan.Members(mNodes, [TOutlineTest.FindShown(mNodes, 'TEins'), TOutlineTest.FindShown(mNodes, 'Speichern')]);
   Assert.AreEqual(1, Integer(Length(mMembers)));
   Assert.AreEqual('Speichern', mMembers[0].Name);
   Assert.AreEqual(6, mMembers[0].Line);
@@ -187,7 +173,7 @@ var
   mMembers: TAtlasOutlineMembers;
 begin
   mNodes := TOutlineTest.NodesOf(cCode);
-  mMembers := TAtlasOutlineMemberPlan.Members(mNodes, [NodeNamed(mNodes, 'Laden'), NodeNamed(mNodes, 'Speichern')]);
+  mMembers := TAtlasOutlineMemberPlan.Members(mNodes, [TOutlineTest.FindShown(mNodes, 'Laden'), TOutlineTest.FindShown(mNodes, 'Speichern')]);
   Assert.AreEqual('["file:///a.pas",[{"line":5,"character":14},{"line":6,"character":14}]]',
     TAtlasOutlineMemberPlan.SafeDeleteArguments('["file:///a.pas", {"line": 5, "character": 14}]', mMembers));
   Assert.AreEqual('{}', TAtlasOutlineMemberPlan.SafeDeleteArguments('{}', mMembers), 'kein Array');
