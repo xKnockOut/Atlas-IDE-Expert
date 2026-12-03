@@ -62,6 +62,8 @@
 // Trefferlisten festhalten (#2292): Knopf „Festhalten“ und keys.searchKeepResults in der Leiste,
 // Befehle KeepResults und ShowKeptResults; „In die Suchleiste“ öffnet die Leiste mit der Suche der Liste
 // (ShowQuery). Verwaltung und Menü in .Keep.
+// Alle Treffer markieren (#2284): Knopf „Alle markieren“ und keys.searchSelectAll in der Leiste, Befehl SelectAll;
+// stehen die Marken, schließt die Leiste und der Editor hat den Fokus. Gerechnet wird in .Stepping.
 // Aufteilung: Zustand in Atlas.IDE.Search.Find.Hosting.Session, Editorzugriff in .Editor,
 // Rahmen der Treffer in .Painter, Zähler und Vorschau in .Counter, Suche über Dateien in .AcrossFiles,
 // Sync/F3/Liste in .Stepping, Ersetzen in .Replacing, Verlauf in .HistoryFile. Diese Unit hält die Leisten,
@@ -105,6 +107,8 @@ type
     class procedure Open(AInMethod, AReplace: Boolean; const APreset: TAtlasSearchQuery); static;
     /// <summary>Schaltfläche und Taste „Festhalten“ einer Leiste nach den Einstellungen.</summary>
     class procedure ApplyKeep(ABar: TAtlasSearchBar); static;
+    /// <summary>Alle Treffer als Mehrfachmarken; stehen sie, schließt die Leiste (Fokus in den Editor).</summary>
+    class procedure MarkAll; static;
     class function Features: TAtlasSearchBarFeatures; static;
     class function BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar; static;
     class function ControlEntered(ABar: TAtlasSearchBar): TProc<TWinControl>; static;
@@ -148,6 +152,9 @@ type
     class procedure ShowKeptResults; static;
     /// <summary>Suchleiste mit AQuery öffnen (In die Suchleiste, #2292).</summary>
     class procedure ShowQuery(const AQuery: TAtlasSearchQuery); static;
+    /// <summary>Alle Treffer der letzten Suche als Mehrfachmarken (#2284, Befehl Atlas.SearchSelectAll); ohne
+    /// letzte Suche öffnet sich die Leiste.</summary>
+    class procedure SelectAll; static;
   end;
 
 implementation
@@ -179,6 +186,13 @@ const
   cProbeMs = 100;
   // Pause im Tippen, nach der die Suche über Dateien beginnt (#893).
   cFilesDelayMs = 400;
+
+/// <summary>Alle markieren (#2284): Knopf und Taste nach search.selectAll und keys.searchSelectAll.</summary>
+procedure ApplySelectAll(ABar: TAtlasSearchBar);
+begin
+  ABar.Parts.SelectAllButton.Visible := TAtlasSettings.Current.SearchSelectAll;
+  ABar.Parts.SelectAllButton.Tag := Word(TAtlasSettings.Current.SearchSelectAllKey);
+end;
 
 /// <summary>Ereignis einer Leiste: nur für die Leiste der laufenden Suche, geschützt.</summary>
 function Guarded(ABar: TAtlasSearchBar; const AProc: TProc): TProc;
@@ -324,6 +338,7 @@ begin
   TAtlasIdeSearchSession.Bar := mBar;
   mBar.SetListVisible(TAtlasSettings.Current.SearchResultsInMessages);
   ApplyKeep(mBar);
+  ApplySelectAll(mBar);
   mBar.Features := Features;
   // Vorgabe der Masken (#2287): nur ins leere Feld.
   mBar.SetDefaultMasks(TAtlasSettings.Current.SearchFileMasksDefault);
@@ -345,6 +360,14 @@ begin
   TAtlasIdeSearchSteps.Sync(False);
 end;
 
+class procedure TAtlasIdeSearch.MarkAll;
+begin
+  if TAtlasIdeSearchSteps.SelectAll and TAtlasIdeSearchSession.BarOpen then
+  begin
+    CloseBar;
+  end;
+end;
+
 class procedure TAtlasIdeSearch.ApplyKeep(ABar: TAtlasSearchBar);
 begin
   // Festhalten (#2292): Schaltfläche und Taste.
@@ -359,6 +382,8 @@ begin
   mSettings := TAtlasSettings.Current;
   Result := TAtlasSearchBarFeatures.Create(mSettings.SearchReplace, mSettings.SearchRegex, mSettings.SearchMultiFile,
     mSettings.SearchFileMasks);
+  Result.PreserveCase := mSettings.SearchPreserveCase;
+  Result.RegexSnippets := mSettings.SearchRegexSnippets;
 end;
 
 class function TAtlasIdeSearch.BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar;
@@ -407,6 +432,7 @@ begin
     begin
       TAtlasIdeSearchSteps.List;
     end);
+  mBar.Events.OnSelectAll := Guarded(mBar, MarkAll);
   mBar.Events.OnKeep := Guarded(mBar,
     procedure
     begin
@@ -708,6 +734,7 @@ begin
       begin
         TAtlasSearchBar(ABar).SetListVisible(mListed);
         ApplyKeep(TAtlasSearchBar(ABar));
+        ApplySelectAll(TAtlasSearchBar(ABar));
         TAtlasSearchBar(ABar).Features := Features;
       end);
   end;
@@ -792,6 +819,16 @@ begin
     TAtlasIdeSearchSession.Highlight := False;
     TAtlasIdeSearchSession.Repaint;
   end;
+end;
+
+class procedure TAtlasIdeSearch.SelectAll;
+begin
+  if TAtlasIdeSearchSession.Last.IsEmpty and not TAtlasIdeSearchSession.BarOpen then
+  begin
+    Show;
+    Exit;
+  end;
+  MarkAll;
 end;
 
 end.

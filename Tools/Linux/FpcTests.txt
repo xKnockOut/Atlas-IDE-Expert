@@ -764,7 +764,11 @@ Atlas.ToolsApi.Editor.TabOrder.Tests
 Atlas.IDE.Editor.LinkedEditing.Keys.Tests
 Atlas.IDE.Editor.LinkedEditing.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Session.Tests
+Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.Tests
 Atlas.IDE.Editor.MultiCursor.Carets.Tests
+Atlas.IDE.Editor.MultiCursor.Box.Tests
+Atlas.IDE.Editor.MultiCursor.Columns.Tests
+Atlas.IDE.Editor.MultiCursor.Sequence.Tests
 Atlas.Plugin.Editor.LineMove.Tests
 Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Ranges.Tests
@@ -1073,6 +1077,9 @@ Atlas.IDE.Debugger.Debug.DataBreak.Tests
 Atlas.IDE.Debugger.Debug.DataBreakPatterns.Tests
 Atlas.IDE.Debugger.Debug.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.BarPlan.Tests
+Atlas.IDE.Search.Find.SelectAll.Tests
+Atlas.IDE.Search.Find.PreserveCase.Tests
+Atlas.IDE.Search.Find.RegexSnippets.Tests
 Atlas.IDE.Search.Find.FormPlaces.Tests
 Atlas.IDE.Designer.Adapters.FormLocate.Tests
 Atlas.IDE.Search.Find.KeptLists.Tests

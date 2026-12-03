@@ -44,6 +44,10 @@ type
     TargetUnit: string;
     /// <summary>Logik von „Units suchen“ (von der Komposition gereicht).</summary>
     Logic: IAtlasUnitSearchLogic;
+    /// <summary>Höchstzahl der Gruppe „Zuletzt“ (#2288, unitSearch.recent); 0 = keine.</summary>
+    Recent: Integer;
+    /// <summary>Entf auf einem Eintrag von „Zuletzt“ (#2288): Datei aus dem Verlauf nehmen; nil = nichts.</summary>
+    ForgetRecent: TProc<string>;
   end;
 
   TAtlasUnitSearchActionEvent = reference to procedure(AAction: TAtlasUnitSearchAction;
@@ -644,9 +648,12 @@ end;
 procedure TAtlasUnitSearchData.RebuildRows;
 var
   mIndex, mTop: Integer;
+  mLayout: TAtlasUnitLayout;
 begin
-  FList.Rows := FOptions.Logic.Rows(FEntries, FFilter.Order, FOptions.Logic.Layout(FList.Grouping, FOptions.Root,
-    FOptions.ActiveProject, FList.Collapsed, FOptions.Logic.QueryHasWords(FFilter.Query)));
+  mLayout := FOptions.Logic.Layout(FList.Grouping, FOptions.Root, FOptions.ActiveProject, FList.Collapsed,
+    FOptions.Logic.QueryHasWords(FFilter.Query));
+  mLayout.Recent := FOptions.Recent;
+  FList.Rows := FOptions.Logic.Rows(FEntries, FFilter.Order, mLayout);
   SetLength(FList.RowTops, Length(FList.Rows) + 1);
   mTop := 0;
   for mIndex := 0 to High(FList.Rows) do

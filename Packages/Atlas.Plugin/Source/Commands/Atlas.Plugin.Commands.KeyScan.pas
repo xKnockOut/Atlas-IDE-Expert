@@ -167,6 +167,12 @@ const
     3, 3,
     // Festhalten (#2292): keine Bindung, wirkt nur in der Suchleiste (Modul Suche).
     0,
+    // Alle Treffer markieren (#2284): ebenso nur in der Suchleiste.
+    0,
+    // Rahmen der Mehrfachmarken (#2290): Editorbefehle des Moduls Editor.
+    3, 3, 3, 3,
+    // Fortlaufende Werte an allen Marken (#2559): ebenso.
+    3,
     // Nächstes offenes Lesezeichen der Gruppe (#2557): Befehl des Moduls Lesezeichen.
     3,
     // Einfügen als Delphi-Typen (#2558): Editorbefehl des Moduls Editor.

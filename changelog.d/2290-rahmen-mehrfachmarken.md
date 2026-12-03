@@ -1,0 +1,3 @@
+### Neu
+
+- Mehrere Einfügemarken: Rahmen mit Alt+Ziehen (#2290, `editor.multiCursor.box`, Vorgabe an). Alt+Ziehen (bzw. Strg+Ziehen bei `editor.multiCursorModifier = ctrl`) zieht einen Rahmen über Zeilen; beim Loslassen bekommt jede Zeile eine Marke an der Maus mit dem Rahmenstück als Markierung, die oberste ist die Hauptmarke. Ein Rahmen der Breite 0 setzt Marken ohne Markierung. Tabs zählen nach Anzeigespalten. Kürzere Zeilen bekommen eine Marke am Zeilenende oder keine (`editor.multiCursor.boxShortLines`). Während des Ziehens zeigt der Editor Rahmen und künftige Marken und läuft über den Rand mit; ein Klick ohne Ziehen setzt weiter eine einzelne Marke. Strg+Umschalt+Alt+Pfeile erweitern bzw. verkleinern den Rahmen ab dem Cursor (`keys.multiCursor.box*`).
