@@ -110,30 +110,18 @@ function Add-BoundaryRow([string] $Kind, [string] $From, [string] $To, [string] 
     Set-CopyText $Boundaries ($Text + "$Kind`t$From`t$To`t$Reason`n")
 }
 
-function Add-Assigned([string] $Package, [string] $Folder, [string] $Name, [string[]] $Uses) {
-    # Ein Modul mit eigenem Package-Ordner (#1456) hat seine Quellen dort, sonst liegen sie noch im Kern.
-    $Base = $Source
-    if (Test-Path (Join-Path $CopyRoot "Packages/$Package/Source")) { $Base = "Packages/$Package/Source" }
-    Add-UnitIn $Base $Folder $Name $Uses
-    Add-AssignmentRow $Package $Name "$Folder/$Name.pas" 'Probe für Test-PackageDependencies'
-}
-
 function Add-Implementer([string] $Package, [string] $Folder, [string] $Name, [string] $Uses, [string] $Interface) {
     # Unit mit einer Klasse, die $Interface aus der Unit $Uses implementiert (Rollen Adapters und Providers, #1443).
-    Add-Assigned $Package $Folder $Name @()
     $Base = $Source
     if (Test-Path (Join-Path $CopyRoot "Packages/$Package/Source")) { $Base = "Packages/$Package/Source" }
     Set-CopyText "$Base/$Folder/$Name.pas" ("unit $Name;`r`n`r`ninterface`r`n`r`nuses`r`n  $Uses;`r`n`r`ntype`r`n" +
         "  TProbe = class(TInterfacedObject, $Interface)`r`n  end;`r`n`r`nimplementation`r`n`r`nend.`r`n")
 }
 
-function Add-ProbeContract {
-    # Eigener Contract eines Base-Features für die Fälle zu Adapters und Providers; unabhängig davon,
-    # welche Verträge von Base gerade umziehen.
-    Add-Assigned 'Atlas.IDE.Base' 'Core/Probe' 'Atlas.Core.Probe.Contract' @()
-    $Base = $Source
-    if (Test-Path (Join-Path $CopyRoot 'Packages/Atlas.IDE.Base/Source')) { $Base = 'Packages/Atlas.IDE.Base/Source' }
-    Set-CopyText "$Base/Core/Probe/Atlas.Core.Probe.Contract.pas" ("unit Atlas.Core.Probe.Contract;`r`n`r`ninterface`r`n`r`n" +
+function Add-ProbeContract([string] $Folder = 'Probe', [string] $Name = 'Atlas.IDE.Base.Probe.Contract') {
+    # Vertrag für die Fälle zu Adapters und Providers, unabhängig davon, welche Verträge von Base gerade umziehen:
+    # Contract des Hosted-Features Probe von Base, mit 'Foundation' 'Atlas.IDE.Base.Foundation.Probe' ein fremder.
+    Set-CopyText "$Source/$Folder/$Name.pas" ("unit $Name;`r`n`r`ninterface`r`n`r`n" +
         "type`r`n  IAtlasProbeTarget = interface`r`n    ['{5B0E2C61-3F7A-4D18-9C4E-8A21B7D6E0F3}']`r`n  end;`r`n`r`n" +
         "implementation`r`n`r`nend.`r`n")
 }
@@ -211,37 +199,44 @@ try {
     }
 
     Test-Fails 'Base verwendet ein Modul' 'Base verwendet kein Modul (Atlas.IDE.Tracker)' {
-        Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Probe' @('Atlas.IDE.Tracker.Issues.Contract')
+        Add-Unit 'Core/Projects' 'Atlas.IDE.Base.Core.Projects.Probe' @('Atlas.IDE.Tracker.Issues.Contract')
     }
 
     Test-Passes 'Base verwendet einen eigenen Vertrag' {
-        Add-Assigned 'Atlas.IDE.Base' 'IDE/Settings' 'Atlas.IDE.Settings.Probe' @('Atlas.IDE.Base.Foundation.Rules')
+        Add-Unit 'Settings' 'Atlas.IDE.Base.Settings.Probe' @('Atlas.IDE.Base.Foundation.Rules')
     }
 
     Test-Fails 'Modul verwendet ein anderes Modul' 'Modul Atlas.IDE.Analysis verwendet kein anderes Modul (Atlas.IDE.Tracker)' {
-        Add-Assigned 'Atlas.IDE.Analysis' 'Core' 'Atlas.Core.Analysis.Probe' @('Atlas.IDE.Tracker.Issues.Contract')
+        Add-UnitIn 'Packages/Atlas.IDE.Analysis/Source' 'Shell' 'Atlas.IDE.Analysis.Shell.Probe' @('Atlas.IDE.Tracker.Issues.Contract')
     }
 
     Test-Fails 'Ausnahme der Kompositionswurzel gilt nur für sie' 'Base verwendet kein Modul (Atlas.IDE.Welcome)' {
-        Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Probe' @('Atlas.IDE.Welcome.Page.Sections')
+        Add-Unit 'Core/Projects' 'Atlas.IDE.Base.Core.Projects.Probe' @('Atlas.IDE.Welcome.Page.Sections')
     }
 
-    Test-Fails 'Unit fehlt in der Zuordnung' 'Atlas.Core.Projects.Probe (Core/Projects/Atlas.Core.Projects.Probe.pas) fehlt in der Zuordnung' {
-        Add-Unit 'Core/Projects' 'Atlas.Core.Projects.Probe' @()
+    # Zeilen der Zuordnung brauchen nur Units eines Packages in "layerPackages"; seit #3093 ist die Liste leer, die
+    # Fälle stellen Help in der Kopie dafür zurück.
+    Test-Fails 'Unit fehlt in der Zuordnung' 'Atlas.Core.Help.Probe (Core/Atlas.Core.Help.Probe.pas) fehlt in der Zuordnung' {
+        Set-LayerPackages @('Atlas.IDE.Help')
+        Add-HelpUnit 'Core' 'Atlas.Core.Help.Probe' @()
     }
 
     Test-Fails 'Zeile ohne Unit' 'Atlas.Core.Projects.Gone gibt es nicht mehr' {
         Add-AssignmentRow 'Atlas.IDE.Base' 'Atlas.Core.Projects.Gone' 'Core/Projects/Atlas.Core.Projects.Gone.pas' 'Ordner `Core/Projects`'
     }
 
-    Test-Fails 'Abweichung von der Ordnertabelle ohne Begründung' 'die Ordnertabelle sagt Atlas.IDE.Base' {
-        Add-Unit 'Core/Projects' 'Atlas.Core.Projects.Probe' @()
-        Add-AssignmentRow 'Atlas.IDE.Tracker' 'Atlas.Core.Projects.Probe' 'Core/Projects/Atlas.Core.Projects.Probe.pas' 'Ordner `Core/Projects`'
+    Test-Fails 'Abweichung von der Ordnertabelle ohne Begründung' 'die Ordnertabelle sagt Atlas.IDE.Help' {
+        Set-LayerPackages @('Atlas.IDE.Help')
+        Add-HelpUnit 'Core' 'Atlas.Core.Help.Probe' @()
+        Add-AssignmentRow 'Atlas.IDE.Tracker' 'Atlas.Core.Help.Probe' 'Core/Atlas.Core.Help.Probe.pas' 'Ordner `Core`'
     }
 
-    Test-Fails 'Unsortierte Zeile der Zuordnung' 'Atlas.Core.Projects.Probe steht nicht sortiert' {
-        Add-Unit 'Core/Projects' 'Atlas.Core.Projects.Probe' @()
-        Add-AssignmentRow 'Atlas.IDE.Base' 'Atlas.Core.Projects.Probe' 'Core/Projects/Atlas.Core.Projects.Probe.pas' 'Ordner `Core/Projects`' -Unsorted
+    Test-Fails 'Unsortierte Zeile der Zuordnung' 'Atlas.Core.Help.Alpha steht nicht sortiert' {
+        Set-LayerPackages @('Atlas.IDE.Help')
+        Add-HelpUnit 'Core' 'Atlas.Core.Help.Alpha' @()
+        Add-HelpUnit 'Core' 'Atlas.Core.Help.Zeta' @()
+        Add-AssignmentRow 'Atlas.IDE.Help' 'Atlas.Core.Help.Zeta' 'Core/Atlas.Core.Help.Zeta.pas' 'Ordner `Core`' -Unsorted
+        Add-AssignmentRow 'Atlas.IDE.Help' 'Atlas.Core.Help.Alpha' 'Core/Atlas.Core.Help.Alpha.pas' 'Ordner `Core`' -Unsorted
     }
 
     Test-Fails 'Zeile mit fehlender Spalte' 'erwartet 4 Spalten' {
@@ -250,8 +245,7 @@ try {
     }
 
     Test-Fails 'JSON-Lesehelfer als lokale Kopie' 'TextOf – JSON-Lesehelfer gibt es als TJsonRead' {
-        Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Probe' @()
-        Set-CopyText "$Source/Core/Projects/Atlas.Core.Projects.Probe.pas" ("unit Atlas.Core.Projects.Probe;`r`n`r`ninterface`r`n`r`n" +
+        Set-CopyText "$Source/Core/Projects/Atlas.IDE.Base.Core.Projects.Probe.pas" ("unit Atlas.IDE.Base.Core.Projects.Probe;`r`n`r`ninterface`r`n`r`n" +
             "implementation`r`n`r`nuses`r`n  System.JSON;`r`n`r`n" +
             "function TextOf(AObject: TJSONObject; const AName: string): string;`r`nbegin`r`n  Result := '';`r`nend;`r`n`r`nend.`r`n")
     }
@@ -260,72 +254,63 @@ try {
         Add-BoundaryRow 'Verstoß' 'Atlas.Plugin.Projects.VersionControl' 'Atlas.IDE.Tracker' 'Probe'
     }
     Test-Passes 'Adapter implementiert einen fremden Contract' {
-        Add-ProbeContract
-        Add-Implementer 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Adapters.Probe' 'Atlas.Core.Probe.Contract' 'IAtlasProbeTarget'
+        Add-ProbeContract 'Foundation' 'Atlas.IDE.Base.Foundation.Probe'
+        Add-Implementer 'Atlas.IDE.Base' 'Undo' 'Atlas.IDE.Base.Undo.Adapters.Probe' 'Atlas.IDE.Base.Foundation.Probe' 'IAtlasProbeTarget'
     }
 
     Test-Passes 'Provider implementiert den eigenen Contract' {
         Add-ProbeContract
-        Add-Implementer 'Atlas.IDE.Base' 'Core/Probe' 'Atlas.Core.Probe.Providers.Probe' 'Atlas.Core.Probe.Contract' 'IAtlasProbeTarget'
+        Add-Implementer 'Atlas.IDE.Base' 'Probe' 'Atlas.IDE.Base.Probe.Providers.Probe' 'Atlas.IDE.Base.Probe.Contract' 'IAtlasProbeTarget'
     }
 
     Test-Fails 'Adapter implementiert den eigenen Contract' 'eigener Contract, das ist die Rolle Providers' {
         Add-ProbeContract
-        Add-Implementer 'Atlas.IDE.Base' 'Core/Probe' 'Atlas.Core.Probe.Adapters.Probe' 'Atlas.Core.Probe.Contract' 'IAtlasProbeTarget'
+        Add-Implementer 'Atlas.IDE.Base' 'Probe' 'Atlas.IDE.Base.Probe.Adapters.Probe' 'Atlas.IDE.Base.Probe.Contract' 'IAtlasProbeTarget'
     }
 
     Test-Fails 'Provider implementiert einen fremden Contract' 'fremdes Feature, das ist die Rolle Adapters' {
-        Add-ProbeContract
-        Add-Implementer 'Atlas.IDE.Base' 'Core/Files' 'Atlas.Core.Files.Providers.Probe' 'Atlas.Core.Probe.Contract' 'IAtlasProbeTarget'
+        Add-ProbeContract 'Foundation' 'Atlas.IDE.Base.Foundation.Probe'
+        Add-Implementer 'Atlas.IDE.Base' 'Files' 'Atlas.IDE.Base.Files.Providers.Probe' 'Atlas.IDE.Base.Foundation.Probe' 'IAtlasProbeTarget'
     }
 
-    Test-Fails 'Unit ohne Rolle implementiert einen fremden Contract' 'gehört in eine Unit Atlas.IDE.Undo.Adapters.*' {
-        Add-ProbeContract
-        Add-Implementer 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Probe' 'Atlas.Core.Probe.Contract' 'IAtlasProbeTarget'
+    Test-Fails 'Unit ohne Rolle implementiert einen fremden Contract' 'gehört in eine Unit Atlas.IDE.Base.Undo.Adapters.*' {
+        Add-ProbeContract 'Foundation' 'Atlas.IDE.Base.Foundation.Probe'
+        Add-Implementer 'Atlas.IDE.Base' 'Undo' 'Atlas.IDE.Base.Undo.Probe' 'Atlas.IDE.Base.Foundation.Probe' 'IAtlasProbeTarget'
     }
 
-    Test-Fails 'Composition implementiert einen fremden Contract' 'gehört in eine Unit Atlas.IDE.Undo.Adapters.*' {
-        Add-ProbeContract
-        Add-Implementer 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Composition.Probe' 'Atlas.Core.Probe.Contract' 'IAtlasProbeTarget'
+    Test-Fails 'Composition implementiert einen fremden Contract' 'gehört in eine Unit Atlas.IDE.Base.Undo.Adapters.*' {
+        Add-ProbeContract 'Foundation' 'Atlas.IDE.Base.Foundation.Probe'
+        Add-Implementer 'Atlas.IDE.Base' 'Undo' 'Atlas.IDE.Base.Undo.Composition.Probe' 'Atlas.IDE.Base.Foundation.Probe' 'IAtlasProbeTarget'
     }
 
-    Test-Fails 'Unit ohne Rolle implementiert einen fremden Contract über einen Alias' 'gehört in eine Unit Atlas.IDE.Undo.Adapters.*' {
-        Add-ProbeContract
-        Add-Assigned 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Probe' @()
-        Set-CopyText "$Source/IDE/Undo/Atlas.IDE.Undo.Probe.pas" ("unit Atlas.IDE.Undo.Probe;`r`n`r`ninterface`r`n`r`n" +
-            "uses`r`n  Atlas.Core.Probe.Contract;`r`n`r`ntype`r`n  IAtlasUndoProbe = IAtlasProbeTarget;`r`n`r`n" +
+    Test-Fails 'Unit ohne Rolle implementiert einen fremden Contract über einen Alias' 'gehört in eine Unit Atlas.IDE.Base.Undo.Adapters.*' {
+        Add-ProbeContract 'Foundation' 'Atlas.IDE.Base.Foundation.Probe'
+        Set-CopyText "$Source/Undo/Atlas.IDE.Base.Undo.Probe.pas" ("unit Atlas.IDE.Base.Undo.Probe;`r`n`r`ninterface`r`n`r`n" +
+            "uses`r`n  Atlas.IDE.Base.Foundation.Probe;`r`n`r`ntype`r`n  IAtlasUndoProbe = IAtlasProbeTarget;`r`n`r`n" +
             "  TProbe = class(TInterfacedObject, IAtlasUndoProbe)`r`n  end;`r`n`r`nimplementation`r`n`r`nend.`r`n")
     }
 
-    Test-Fails 'Fremd implementiertes Interface liegt nicht im Contract' 'gehört in den Contract von Atlas.Core.Projects' {
-        Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.ProbeSpi' @()
-        Set-CopyText "$Source/Core/Projects/Atlas.Core.Projects.ProbeSpi.pas" ("unit Atlas.Core.Projects.ProbeSpi;`r`n`r`ninterface`r`n`r`n" +
+    Test-Fails 'Fremd implementiertes Interface liegt nicht im Contract' 'gehört in den Contract von Atlas.IDE.Base.Peek' {
+        Set-CopyText "$Source/Peek/Atlas.IDE.Base.Peek.ProbeSpi.pas" ("unit Atlas.IDE.Base.Peek.ProbeSpi;`r`n`r`ninterface`r`n`r`n" +
             "type`r`n  IAtlasProbeSpi = interface`r`n  end;`r`n`r`nimplementation`r`n`r`nend.`r`n")
-        Add-Implementer 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Adapters.Probe' 'Atlas.Core.Projects.ProbeSpi' 'IAtlasProbeSpi'
+        Add-Implementer 'Atlas.IDE.Base' 'Undo' 'Atlas.IDE.Base.Undo.Adapters.Probe' 'Atlas.IDE.Base.Peek.ProbeSpi' 'IAtlasProbeSpi'
     }
 
     Test-Fails 'Adapter ohne Interface' 'Adapters ohne Interface aus einem fremden Contract' {
-        Add-Assigned 'Atlas.IDE.Base' 'IDE/Undo' 'Atlas.IDE.Undo.Adapters.Probe' @()
+        Add-Unit 'Undo' 'Atlas.IDE.Base.Undo.Adapters.Probe' @()
     }
 
     Test-Fails 'Contract bindet ein Framework ein' 'ein Contract bindet kein Framework ein' {
-        Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Probe.Contract' @('Vcl.Controls')
+        Add-Unit 'Probe' 'Atlas.IDE.Base.Probe.Contract' @('Vcl.Controls')
     }
 
-    Test-Fails 'Vertrag der UI-Schicht verwendet VCL ohne Einzelausnahme' 'ein Contract bindet kein Framework ein' {
-        Add-Assigned 'Atlas.IDE.Base' 'UI/Settings' 'Atlas.UI.Settings.Probe.Contract' @('Vcl.Controls')
-    }
-
-    Test-Fails 'Genehmigte Ausnahme gibt keine Internals frei' 'Rollenmatrix: fremde Internals aus Composition' {
-        Add-Assigned 'Atlas.IDE.Base' 'IDE/CodeInsight' 'Atlas.IDE.CodeInsight.Composition.Probe' @()
-        Add-Assigned 'Atlas.IDE.Base' 'Core/Projects' 'Atlas.Core.Projects.Internals.Probe' @()
+    Test-Fails 'Genehmigte Ausnahme gibt keine Internals frei' 'uses Atlas.IDE.Base.Peek.Internals.Probe – Rollenmatrix' {
+        Add-Unit 'Peek' 'Atlas.IDE.Base.Peek.Internals.Probe' @()
         $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
         Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json"',
             ('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json", ' +
-            '"Atlas.IDE.CodeInsight.Composition.Probe -> Atlas.Core.*"')))
-        $Base = 'Packages/Atlas.IDE.Base/Source/IDE/CodeInsight'
-        Set-CopyText "$Base/Atlas.IDE.CodeInsight.Composition.Probe.pas" ("unit Atlas.IDE.CodeInsight.Composition.Probe;`r`n`r`n" +
-            "interface`r`n`r`nuses`r`n  Atlas.Core.Projects.Internals.Probe;`r`n`r`nimplementation`r`n`r`nend.`r`n")
+            '"Atlas.IDE.Base.Outline.Composition.Probe -> Atlas.IDE.Base.Peek.*"')))
+        Add-Unit 'Outline' 'Atlas.IDE.Base.Outline.Composition.Probe' @('Atlas.IDE.Base.Peek.Internals.Probe')
     }
 
     Test-Fails 'Genehmigte Ausnahme deckt nichts mehr ab' 'deckt keinen uses-Eintrag mehr ab' {
@@ -335,19 +320,16 @@ try {
             '"Atlas.Plugin.Lsp.Contract -> Atlas.Core.Probe.Providers.*"')))
     }
 
-    # Ein Package, das noch Schichtnamen trägt: das erste in "layerPackages" außer Base, sonst Base selbst (seit alle
-    # Module umgestellt sind, #3093).
-    $Layered = @(@(Get-LayerPackages | Where-Object { $_ -ne 'Atlas.IDE.Base' }) + 'Atlas.IDE.Base')[0]
-    Test-Fails 'Umgestelltes Package trägt noch Schichtnamen' "trägt einen Schichtnamen; $Layered steht nicht mehr in `"layerPackages`"" {
-        # Base trägt seit #3093 keine Schichtnamen mehr: eine Unit mit Schichtnamen anlegen, damit der Fall greift.
-        Add-UnitIn "Packages/$Layered/Source" 'Core' 'Atlas.Core.Probe.Layered' @()
-        Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne $Layered })
+    # Seit #3093 trägt kein Package mehr Schichtnamen ("layerPackages" ist leer): eine Unit mit Schichtnamen in Base
+    # anlegen, damit der Fall greift.
+    Test-Fails 'Umgestelltes Package trägt noch Schichtnamen' 'trägt einen Schichtnamen; Atlas.IDE.Base steht nicht mehr in "layerPackages"' {
+        Add-UnitIn 'Packages/Atlas.IDE.Base/Source' 'Core' 'Atlas.Core.Probe.Layered' @()
     }
 
     Test-Passes 'Umgestelltes Package nach Host-Rollen und Hosted-Features, ohne Zeilen der Zuordnung' {
         Switch-Package 'Atlas.IDE.Help'
         Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.IDE.Help.Topics.Links',
-            'Atlas.IDE.Help.Topics.Hosting.Pages', 'Atlas.IDE.Base.Foundation.Help', 'Atlas.Core.Settings.Contract')
+            'Atlas.IDE.Help.Topics.Hosting.Pages', 'Atlas.IDE.Base.Foundation.Help')
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Contract' @()
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Atlas.IDE.Help.Topics.Contract', 'Atlas.IDE.Help.Foundation.Texts',
             'Atlas.IDE.Base.Foundation.Help', 'Atlas.Plugin.Files.Watcher')
@@ -359,9 +341,9 @@ try {
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Vcl.Forms')
     }
 
-    Test-Fails 'Feature eines umgestellten Moduls verwendet Base außerhalb von Foundation' 'Rollenmatrix: fremdes Hosted-Feature Atlas.Core.Settings aus Root' {
+    Test-Fails 'Feature eines umgestellten Moduls verwendet Base außerhalb von Foundation' 'Rollenmatrix: fremdes Hosted-Feature Atlas.IDE.Base.Settings aus Root' {
         Switch-Package 'Atlas.IDE.Help'
-        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Atlas.Core.Settings.Contract')
+        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Atlas.IDE.Base.Settings.Hosting.Bindings')
     }
 
     Test-Fails 'Hosted-Features eines Moduls importieren einander nicht' 'Rollenmatrix: fremdes Hosted-Feature Atlas.IDE.Help.Pages aus Root' {
@@ -374,19 +356,6 @@ try {
         Switch-Package 'Atlas.IDE.Tracker'
         Add-UnitIn 'Packages/Atlas.IDE.Tracker/Source' 'Foundation' 'Atlas.IDE.Tracker.Foundation.Issues' @()
         Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.IDE.Tracker.Foundation.Issues')
-    }
-
-    # Ein Modul aus "layerPackages" hat Schichtnamen; die Rollenmatrix liest sie als Base, die Modulgrenze fängt es.
-    # Seit alle Module umgestellt sind (nur noch Base in "layerPackages", #3093), gibt es den Fall nicht mehr.
-    if ($Layered -ne 'Atlas.IDE.Base') {
-        # Die Unit kommt aus dem Package, das noch Schichtnamen trägt (übersteht Umstellungen anderer Module).
-        $LayeredUnit = @(Get-ChildItem -Path (Join-Path $CopyRoot "Packages/$Layered/Source") -Recurse -File -Filter '*.pas' |
-            Where-Object { $_.BaseName -like 'Atlas.Core.*' -or $_.BaseName -like 'Atlas.UI.*' } |
-            Sort-Object BaseName | ForEach-Object { $_.BaseName })[0]
-        Test-Fails 'Umgestelltes Modul verwendet ein Modul mit Schichtnamen' "uses $LayeredUnit – Modulgrenze" {
-            Switch-Package 'Atlas.IDE.Help'
-            Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @($LayeredUnit)
-        }
     }
 
     Test-Fails 'Zeile der Zuordnung für eine Unit mit Package im Namen' 'Atlas.IDE.Help.Topics.Links trägt sein Package im Namen' {
@@ -409,7 +378,7 @@ try {
     }
 
     Test-Fails 'Architekturregeln ordnen verschieden ein' '"layerPackages" von architecture-role-import' {
-        Set-LayerPackages @(Get-LayerPackages | Where-Object { $_ -ne $Layered }) -RoleImportOnly
+        Set-LayerPackages @('Atlas.IDE.Base') -RoleImportOnly
     }
 
     Test-Fails 'Behobener Altfall der Adapter-Rollen bleibt stehen' 'adapter-name Atlas.IDE.Undo.Gone TGone IAtlasUndoTarget kommt nicht mehr vor' {

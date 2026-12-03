@@ -36,9 +36,6 @@
 // importieren sich Fachcode-Packages nie. "layerPrefixes" sind die Präfixe der alten Schichtnamen,
 // "layerPackages" die Fachcode-Packages, deren Units bis zu ihrer Umstellung noch danach heißen: Für
 // sie gilt das Präfix des Packages nicht, ihre Units werden über die Schichtpräfixe eingeordnet.
-// Ausnahme "basePackage" während seiner Umstellung (#3093): Units, die schon Atlas.IDE.Base.* heißen, ordnet
-// das Präfix von Base ein (streng nach Host-Rollen und Hosted-Features); Units mit Schichtnamen in Base
-// importieren solche Units ohne Prüfung, außer Internals.
 // Ein Fachcode-Package sieht eine Unit mit Schichtnamen als Hosted-Feature von "basePackage".
 // "frameworks" nennt host-spezifische Frameworks (Name oder Namensanfang vor einem Punkt, z. B.
 // "Vcl", "ToolsAPI"); in Fachcode-Packages binden sie nur Host-Rollen und die Rolle Hosting ein.
@@ -158,10 +155,10 @@ type
   end;
 
   {$SCOPEDENUMS ON}
-  /// <summary>Welche Fachcode-Packages eine Einordnung über ihr Präfix liest: Switched und Target = alle außer
+  /// <summary>Welche Fachcode-Packages eine Einordnung über ihr Präfix liest: Switched = alle außer
   /// "layerPackages" (deren Units tragen noch Schichtnamen, auch wenn ein Name mit dem Präfix eines Packages beginnt
-  /// wie Atlas.IDE.Editor.* in Base), dazu immer "basePackage" (Base wird Unit für Unit umgestellt, #3093),
-  /// None = keines (Ziele einer Unit mit Schichtnamen).</summary>
+  /// wie Atlas.IDE.Editor.* in Base), Target = dazu "basePackage" (Base bekommt seine Foundation vor der
+  /// Umstellung), None = keines (Ziele einer Unit mit Schichtnamen).</summary>
   TArchitectureScope = (Switched, Target, None);
   {$SCOPEDENUMS OFF}
 
@@ -598,7 +595,7 @@ begin
   begin
     if not MatchText(mPrefix, AOptions.DomainPackages) or
       ((AScope <> TArchitectureScope.None) and not MatchText(mPrefix, AOptions.LayerPackages)) or
-      ((AScope <> TArchitectureScope.None) and SameText(mPrefix, AOptions.BasePackage)) then
+      ((AScope = TArchitectureScope.Target) and SameText(mPrefix, AOptions.BasePackage)) then
     begin
       Result := Result + [mPrefix];
     end;
@@ -686,18 +683,6 @@ end;
 class function TArchitectureMatrix.ClassifyTarget(const ASource: TArchitectureUnit; const AUnitName: string;
   const AOptions: TRoleImportOptions): TArchitectureUnit;
 begin
-  // Übergang (#3093): Eine Unit mit Schichtnamen in Base importiert schon umbenannte Units von Base ohne Prüfung,
-  // nur Internals bleiben verboten.
-  if ASource.Layer and MatchText(AOptions.BasePackage, AOptions.LayerPackages) and
-    StartsText(AOptions.BasePackage + '.', AUnitName) then
-  begin
-    Result := Classify(AUnitName, AOptions, TArchitectureScope.Target);
-    if not IsInternals(Result) then
-    begin
-      Result := Default(TArchitectureUnit);
-    end;
-    Exit;
-  end;
   // Eine Unit mit Schichtnamen gehört zu einem noch nicht umgestellten Package: alte Regel auch für ihre Ziele.
   if ASource.Layer then
   begin

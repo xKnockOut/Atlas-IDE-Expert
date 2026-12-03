@@ -289,28 +289,18 @@ $OpenToolsPrefix = @('ToolsAPI', 'DesignIntf', 'DesignEditors', 'DesignMenus', '
 # (Atlas.IDE.Base.Foundation.*, nur Verträge ohne Framework) sehen nach Konzept 8.1 alle Features von Base, auch die
 # Schichten Core und UI; Core, Shell und Adapters von Base nicht.
 $BaseFoundationPrefix = 'Atlas.IDE.Base.Foundation.'
-# Übergang (#3093): Solange Base in "layerPackages" steht, dürfen die Schichten Core und UI von Base schon
-# umbenannte Units von Base (Atlas.IDE.Base.*) einbinden; sie selbst werden mit ihrem Bereich umbenannt.
-$BaseSwitching = $false
-$atlasConfig = Join-Path $Root 'atlas.json'
-if (Test-Path $atlasConfig) {
-    $roleRule = (Get-Content -Raw -Encoding UTF8 $atlasConfig | ConvertFrom-Json).rules.'architecture-role-import'
-    $BaseSwitching = @($roleRule.layerPackages | Where-Object { $_ -ieq $roleRule.basePackage }).Count -gt 0
-}
-$BaseLayerAllowed = @($BaseFoundationPrefix)
-if ($BaseSwitching) { $BaseLayerAllowed = @('Atlas.IDE.Base.') }
 $Layers = @(
     @{
         UnitPrefix      = 'Atlas.Core.'
         ForbiddenPrefix = @('Vcl.', 'Atlas.UI.', 'Atlas.IDE.', 'Atlas.Vcl.', 'Atlas.ToolsApi.') + $OpenToolsPrefix
-        AllowedPrefix   = $BaseLayerAllowed
+        AllowedPrefix   = @($BaseFoundationPrefix)
         ForbiddenUnits  = $LegacyVclUnits
         Reason          = 'frei von VCL, Open Tools API, Atlas.UI, Atlas.IDE (außer der Foundation von Base), Atlas.Vcl und Atlas.ToolsApi'
     },
     @{
         UnitPrefix      = 'Atlas.UI.'
         ForbiddenPrefix = @('Atlas.IDE.', 'Atlas.ToolsApi.') + $OpenToolsPrefix
-        AllowedPrefix   = $BaseLayerAllowed
+        AllowedPrefix   = @($BaseFoundationPrefix)
         ForbiddenUnits  = @()
         Reason          = 'frei von Open Tools API, Atlas.IDE (außer der Foundation von Base) und Atlas.ToolsApi'
     }
@@ -709,8 +699,7 @@ function New-RoleScheme([string[]] $Prefixes, [string[]] $Hosts, [string[]] $Hos
     # Einordnungsschema wie TRoleImportOptions: Präfixe, Host-Rollen, Hosted-Features der Anwendung und aus $Options
     # domainPackages, basePackage, layerPrefixes, layerPackages, frameworks. Active nennt je Umfang die Präfixe:
     # Switched und Target = Fachcode-Packages außer layerPackages (deren Units tragen noch Schichtnamen, auch
-    # Atlas.IDE.Editor.* in Base), dazu immer basePackage (Base wird Unit für Unit umgestellt, #3093), None = keines
-    # (Ziele einer Unit mit Schichtnamen).
+    # Atlas.IDE.Editor.* in Base), None = keines (Ziele einer Unit mit Schichtnamen).
     $domain = @(Get-OptionList $Options 'domainPackages')
     $layerPackages = @(Get-OptionList $Options 'layerPackages')
     $base = ''
@@ -725,7 +714,7 @@ function New-RoleScheme([string[]] $Prefixes, [string[]] $Hosts, [string[]] $Hos
         foreach ($prefix in @($scheme.Prefixes) + @($scheme.LayerPrefixes) + @($domain)) {
             $isDomain = @($domain | Where-Object { $_ -ieq $prefix }).Count -gt 0
             $isLayer = @($layerPackages | Where-Object { $_ -ieq $prefix }).Count -gt 0
-            if (-not $isDomain -or ($scope -ne 'None' -and -not $isLayer) -or ($scope -ne 'None' -and $prefix -ieq $base)) {
+            if (-not $isDomain -or ($scope -ne 'None' -and -not $isLayer)) {
                 $active += $prefix
             }
         }
@@ -818,15 +807,6 @@ function Get-TargetRole($Source, [string] $Name, $Scheme) {
     # Ziel von $Source: Von einer Unit mit Schichtnamen aus alles nach Schichtnamen (alte Regel), sonst jedes
     # Fachcode-Package nach seinem Präfix; aus einem Fachcode-Package ist ein Schichtname eine Unit von Base.
     $scope = 'Target'
-    # Übergang (#3093): Eine Unit mit Schichtnamen in Base importiert schon umbenannte Units von Base ohne Prüfung,
-    # nur Internals bleiben verboten.
-    if ($null -ne $Source -and $Source.Layer -and $Scheme.BaseName -ne '' -and
-        @($Scheme.LayerPackages | Where-Object { $_ -ieq $Scheme.BaseName }).Count -gt 0 -and
-        $Name.StartsWith("$($Scheme.BaseName).", [StringComparison]::OrdinalIgnoreCase)) {
-        $target = Get-UnitRole $Name $Scheme 'Target'
-        if ($null -ne $target -and $target.Role -ne 'Host' -and $target.Roles -contains 'Internals') { return $target }
-        return $null
-    }
     if ($null -ne $Source -and $Source.Layer) { $scope = 'None' }
     $target = Get-UnitRole $Name $Scheme $scope
     if ($null -ne $Source -and $Source.Package -ne '' -and $null -ne $target -and $target.Layer -and $Scheme.BasePackage -ne '') {
@@ -1246,7 +1226,7 @@ foreach ($dir in @('Packages', 'Application')) {
             if (-not $internals -and (Test-RoleApproved $ownUnit $unit.Name)) { continue }
             $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Rollenmatrix: $(Get-RoleDescription $source $target)"
         }
-        # Die Foundation wird wie ein Ziel eingeordnet: Base bekommt sie vor der Umstellung aus "layerPackages".
+        # Die Foundation wird wie ein Ziel eingeordnet (Host-Rolle Foundation, nur Verträge wie ein Contract).
         if (-not (Test-ContractRole $source) -and -not (Test-FoundationRole (Get-UnitRole $ownUnit $RoleScheme 'Target'))) {
             continue
         }
@@ -1293,8 +1273,7 @@ foreach ($file in Get-ChildItem -Path $PluginSources -Recurse -File -Include 'At
     $relative = $file.FullName.Substring((Resolve-Path $Root).Path.TrimEnd('\', '/').Length + 1) -replace '\\', '/'
     $text = Remove-PascalNoise ([IO.File]::ReadAllText($file.FullName))
     foreach ($unit in Get-ClauseEntries $text 'uses') {
-        if ($unit.Name -match '^(?i)Atlas\.IDE\.' -and $unit.Name -notmatch '^(?i)Atlas\.IDE\.(Foundation|Base\.Foundation|Base\.Core)\.' -and
-            -not ($BaseSwitching -and $unit.Name -match '^(?i)Atlas\.IDE\.Base\.')) {
+        if ($unit.Name -match '^(?i)Atlas\.IDE\.' -and $unit.Name -notmatch '^(?i)Atlas\.IDE\.(Foundation|Base\.Foundation|Base\.Core)\.') {
             $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Atlas.IDE.Foundation.* verwendet aus der IDE-Schicht nur Atlas.IDE.Foundation.*, Atlas.IDE.Base.Foundation.* und Atlas.IDE.Base.Core.*"
         }
     }
@@ -1379,9 +1358,6 @@ function Read-ModuleAssignment {
         else { $problems.Add("${BoundaryFile}:$($entry.Line): Art ist Ausnahme oder Verstoß, nicht $($entry.Art)") }
     }
     if ($result.Default -eq '') { $problems.Add("${FolderFile}: Zeile * für alle übrigen Ordner fehlt") }
-    foreach ($name in @($BasePackage)) {
-        if ($result.Packages -notcontains $name) { $problems.Add("${AssignmentFile}: keine Zeile für $name") }
-    }
     return $result
 }
 
