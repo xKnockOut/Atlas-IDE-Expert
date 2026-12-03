@@ -109,17 +109,17 @@ begin
   mClasses := 0;
   for mItem in AMetrics.Structures do
   begin
-    case mItem.Kind of
-      TAtlasStructureMetric.UnitLength:
-        begin
-          mLines := mItem.Value;
-          if mItem.Name <> '' then
-          begin
-            Result.Title := mItem.Name;
-          end;
-        end;
-      TAtlasStructureMetric.ClassSize:
-        Inc(mClasses);
+    if mItem.Kind = TAtlasStructureMetric.ClassSize then
+    begin
+      Inc(mClasses);
+    end
+    else if mItem.Kind = TAtlasStructureMetric.UnitLength then
+    begin
+      mLines := mItem.Value;
+      if mItem.Name <> '' then
+      begin
+        Result.Title := mItem.Name;
+      end;
     end;
   end;
   mMaxCc := 0;
