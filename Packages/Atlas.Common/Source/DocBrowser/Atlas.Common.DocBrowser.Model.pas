@@ -6,6 +6,8 @@
 // - SymbolPage: Typ (Signatur, Doku, Vorfahren, Interfaces, Nachfahren, Mitglieder) oder Mitglied bzw. Routine
 //   (Signatur, Doku mit aufgelöstem inheritdoc und Herkunft, Überladungen).
 // - Search: Namen und Kurzdoku.
+// Listen und Seiten nennen die Sichtbarkeit ("visibility"); private Mitglieder nur mit ShowPrivate. Seiten ohne
+// eigene Doku tragen das Gerüst nach "///" (#88) als "skeleton" {"line", "lines"} für „Doku anlegen“ (#2430).
 // Pfade der Symbole: "TTyp", "TTyp.Mitglied" oder "Routine"; Fundorte mit Datei relativ zu Root und Zeile ab 1.
 
 interface
@@ -28,6 +30,9 @@ type
     ReadText: TDocumentReadText;
     /// <summary>Doku über dem Methodenrumpf zählt mit (hints.xmlDocAtBody, #2426).</summary>
     BodyDocs: Boolean;
+    /// <summary>Auch private Mitglieder in Seiten und Suche (Doku-Fenster, help.docBrowser.visibility = all).
+    /// </summary>
+    ShowPrivate: Boolean;
   end;
 
   TDocBrowser = class
@@ -41,7 +46,10 @@ type
     function FindSymbol(const AUnit: TUnitIndex; const AContainer, AName: string; out ASymbol: TIndexSymbol): Boolean;
     function Location(const AName, AUnitName, AFileName: string; ALine: Integer): TJSONObject;
     function DocJson(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol; out AInheritedFrom: string): TJSONObject;
+    function Shown(const ASymbol: TIndexSymbol): Boolean;
     function ListItem(const ASymbol: TIndexSymbol): TJSONObject;
+    function Skeleton(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol): TJSONObject;
+    procedure AddPageHead(AResult: TJSONObject; const AUnit: TUnitIndex; const ASymbol: TIndexSymbol);
     function TypePage(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol): TJSONObject;
     function MemberPage(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol): TJSONObject;
     procedure AddHierarchy(AResult: TJSONObject; const AUnit: TUnitIndex; const ASymbol: TIndexSymbol);
@@ -59,6 +67,8 @@ type
     function Search(const AQuery: string; ALimit: Integer): TJSONObject;
     /// <summary>Art für JSON: class, record, interface …, function, procedure, constructor, property …</summary>
     class function KindName(const ASymbol: TIndexSymbol): string; static;
+    /// <summary>Sichtbarkeit für JSON: published, public, protected oder private (strict wie ohne).</summary>
+    class function VisibilityName(AVisibility: TIndexVisibility): string; static;
   end;
 
 implementation
@@ -69,6 +79,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Pascal.XmlDoc,
+  Atlas.Common.Pascal.DocComments,
   Atlas.Common.Semantics.DocJson,
   Atlas.Common.DocCoverage.Analysis;
 
@@ -94,10 +105,6 @@ begin
   end;
 end;
 
-function Shown(const ASymbol: TIndexSymbol): Boolean;
-begin
-  Result := ASymbol.InInterface and not (ASymbol.Visibility in cHiddenVisibilities);
-end;
 
 { TDocBrowser }
 
@@ -144,6 +151,19 @@ begin
   FResolver.Free;
   FFiles.Free;
   inherited;
+end;
+
+function TDocBrowser.Shown(const ASymbol: TIndexSymbol): Boolean;
+begin
+  Result := ASymbol.InInterface and (FInput.ShowPrivate or not (ASymbol.Visibility in cHiddenVisibilities));
+end;
+
+class function TDocBrowser.VisibilityName(AVisibility: TIndexVisibility): string;
+const
+  cNames: array[TIndexVisibility] of string = ('public', 'published', 'protected', 'protected', 'private',
+    'private');
+begin
+  Result := cNames[AVisibility];
 end;
 
 class function TDocBrowser.KindName(const ASymbol: TIndexSymbol): string;
@@ -282,6 +302,68 @@ begin
   begin
     Result.AddPair('summary', ASymbol.Summary);
   end;
+  Result.AddPair('visibility', VisibilityName(ASymbol.Visibility));
+end;
+
+function IsAttributeLine(const ALine: string): Boolean;
+var
+  mText: string;
+begin
+  mText := Trim(ALine);
+  Result := (mText <> '') and (mText[1] = '[') and (mText[Length(mText)] = ']');
+end;
+
+function TDocBrowser.Skeleton(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol): TJSONObject;
+var
+  mLines: TArray<string>;
+  mLine, mTop: Integer;
+  mIndent, mText: string;
+  mArray: TJSONArray;
+begin
+  Result := nil;
+  mLines := FFiles.Lines(AUnit.SymbolFile(ASymbol));
+  mLine := ASymbol.Range.StartPos.Line;
+  if (mLine < 0) or (mLine > High(mLines)) or (TXmlDoc.CommentAbove(mLines, mLine) <> '') then
+  begin
+    Exit;
+  end;
+  // Das Gerüst kommt über die Attribute der Deklaration, wie nach "///" im Editor.
+  mTop := mLine;
+  while (mTop > 0) and IsAttributeLine(mLines[mTop - 1]) do
+  begin
+    Dec(mTop);
+  end;
+  mIndent := Copy(mLines[mLine], 1, Length(mLines[mLine]) - Length(TrimLeft(mLines[mLine])));
+  mArray := TJSONArray.Create;
+  for mText in TDocComments.Skeleton(TDocComments.Signature(mLines, mLine), mIndent) do
+  begin
+    mArray.Add(mText);
+  end;
+  Result := TJSONObject.Create;
+  Result.AddPair('line', TJSONNumber.Create(mTop + 1));
+  Result.AddPair('lines', mArray);
+end;
+
+procedure TDocBrowser.AddPageHead(AResult: TJSONObject; const AUnit: TUnitIndex; const ASymbol: TIndexSymbol);
+var
+  mInheritedFrom: string;
+  mSkeleton: TJSONObject;
+begin
+  if ASymbol.Signature <> '' then
+  begin
+    AResult.AddPair('signature', ASymbol.Signature);
+  end;
+  AResult.AddPair('visibility', VisibilityName(ASymbol.Visibility));
+  AResult.AddPair('doc', DocJson(AUnit, ASymbol, mInheritedFrom));
+  if mInheritedFrom <> '' then
+  begin
+    AResult.AddPair('inheritedFrom', mInheritedFrom);
+  end;
+  mSkeleton := Skeleton(AUnit, ASymbol);
+  if mSkeleton <> nil then
+  begin
+    AResult.AddPair('skeleton', mSkeleton);
+  end;
 end;
 
 function TDocBrowser.Tree: TJSONObject;
@@ -413,7 +495,6 @@ var
   mSymbol: TIndexSymbol;
   mMembers: TJSONArray;
   mItem: TJSONObject;
-  mInheritedFrom: string;
 begin
   Result := TJSONObject.Create;
   Result.AddPair('kind', KindName(ASymbol));
@@ -421,15 +502,7 @@ begin
   Result.AddPair('unit', AUnit.UnitName);
   Result.AddPair('file', TDocCoverage.RelativePath(AUnit.SymbolFile(ASymbol), FInput.Root));
   Result.AddPair('line', TJSONNumber.Create(ASymbol.SelectionRange.StartPos.Line + 1));
-  if ASymbol.Signature <> '' then
-  begin
-    Result.AddPair('signature', ASymbol.Signature);
-  end;
-  Result.AddPair('doc', DocJson(AUnit, ASymbol, mInheritedFrom));
-  if mInheritedFrom <> '' then
-  begin
-    Result.AddPair('inheritedFrom', mInheritedFrom);
-  end;
+  AddPageHead(Result, AUnit, ASymbol);
   AddHierarchy(Result, AUnit, ASymbol);
   mMembers := TJSONArray.Create;
   Result.AddPair('members', mMembers);
@@ -447,7 +520,6 @@ function TDocBrowser.MemberPage(const AUnit: TUnitIndex; const ASymbol: TIndexSy
 var
   mSymbol: TIndexSymbol;
   mOverloads: TJSONArray;
-  mInheritedFrom: string;
 begin
   Result := TJSONObject.Create;
   Result.AddPair('kind', KindName(ASymbol));
@@ -456,15 +528,7 @@ begin
   Result.AddPair('unit', AUnit.UnitName);
   Result.AddPair('file', TDocCoverage.RelativePath(AUnit.SymbolFile(ASymbol), FInput.Root));
   Result.AddPair('line', TJSONNumber.Create(ASymbol.SelectionRange.StartPos.Line + 1));
-  if ASymbol.Signature <> '' then
-  begin
-    Result.AddPair('signature', ASymbol.Signature);
-  end;
-  Result.AddPair('doc', DocJson(AUnit, ASymbol, mInheritedFrom));
-  if mInheritedFrom <> '' then
-  begin
-    Result.AddPair('inheritedFrom', mInheritedFrom);
-  end;
+  AddPageHead(Result, AUnit, ASymbol);
   mOverloads := TJSONArray.Create;
   Result.AddPair('overloads', mOverloads);
   for mSymbol in AUnit.Symbols do

@@ -43,6 +43,16 @@ type
     procedure FmxAndLibrary;
     [Test]
     procedure LibraryWithFormsNoInitializeCheck;
+    /// <summary>#3488: absoluter Pfad hinter in, Korrektur mit ..\.</summary>
+    [Test]
+    procedure AbsolutePathRelativeFix;
+    [Test]
+    procedure AbsolutePathOtherDriveWithoutFix;
+    [Test]
+    procedure AbsolutePathInPackage;
+    /// <summary>#3488: Schreibweise weicht von der Datei ab; nur mit Option.</summary>
+    [Test]
+    procedure PathCaseOnlyWithOption;
   end;
 
 implementation
@@ -81,6 +91,24 @@ begin
   mContext.Text := AText;
   mContext.Live := ALive;
   mContext.InactiveRanges := TInactiveRegions.Ranges(AText, nil);
+  Result := TRuleAssert.ContextFindings(TProjectSourceLayoutRule.Create, mContext, AConfig);
+  mContext := Default(TRuleContext);
+end;
+
+function RunPaths(const AFileName, AText, AConfig: string): TArray<TRuleFinding>;
+var
+  mContext: TRuleContext;
+begin
+  mContext := Default(TRuleContext);
+  mContext.FileName := AFileName;
+  mContext.RelativePath := ExtractFileName(AFileName);
+  mContext.Text := AText;
+  mContext.InactiveRanges := TInactiveRegions.Ranges(AText, nil);
+  mContext.ListUnits :=
+    function(const AFolder: string): TArray<string>
+    begin
+      Result := TArray<string>.Create('C:\P\Forms\Kunden.pas', 'C:\P\Forms\Sub\Artikel.pas', 'C:\Shared\Hilfen.pas');
+    end;
   Result := TRuleAssert.ContextFindings(TProjectSourceLayoutRule.Create, mContext, AConfig);
   mContext := Default(TRuleContext);
 end;
@@ -247,6 +275,66 @@ begin
     mFindings[0].Message);
   Assert.AreEqual(5, mFindings[0].Range.StartPos.Line);
   Assert.AreEqual(2, mFindings[0].Range.StartPos.Character);
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.AbsolutePathRelativeFix;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Layout(StringReplace(cLayoutGood, '{frmHaupt};', '{frmHaupt},'#13#10 +
+    '  Hilfen in ''C:\Shared\Hilfen.pas'';', []));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Pfad von Hilfen ist absolut; das Projekt bricht in einem anderen Ordner.', mFindings[0].Message);
+  Assert.AreEqual(4, mFindings[0].Range.StartPos.Line);
+  Assert.AreEqual(12, mFindings[0].Range.StartPos.Character, 'am Pfad');
+  Assert.AreEqual('Relativen Pfad ..\Shared\Hilfen.pas einsetzen', mFindings[0].Fixes[0].Title);
+  Assert.AreEqual('''..\Shared\Hilfen.pas''', mFindings[0].Fixes[0].Edits[0].NewText);
+  mFindings := Layout(StringReplace(cLayoutGood, '''Haupt.pas''', '''C:\P\Forms\Haupt.pas''', []));
+  Assert.AreEqual('''Forms\Haupt.pas''', mFindings[0].Fixes[0].Edits[0].NewText, 'Unterordner');
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.AbsolutePathOtherDriveWithoutFix;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Layout(StringReplace(cLayoutGood, '''Haupt.pas''', '''D:\Fremd\Haupt.pas''', []));
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
+  mFindings := Layout(StringReplace(cLayoutGood, '''Haupt.pas''', '''\\server\Haupt.pas''', []));
+  Assert.AreEqual(1, Integer(Length(mFindings)), 'UNC: ' + TRuleAssert.LineMessages(mFindings));
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.AbsolutePathInPackage;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := RunLayout('C:\P\Paket.dpk', 'package Paket;'#13#10'requires rtl;'#13#10'contains'#13#10 +
+    '  Hilfen in ''C:\Shared\Hilfen.pas'',  Eigen in ''Eigen.pas'';'#13#10'end.', '', False);
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('''..\Shared\Hilfen.pas''', mFindings[0].Fixes[0].Edits[0].NewText);
+  mFindings := nil;
+end;
+
+procedure TProjectSourceLayoutTests.PathCaseOnlyWithOption;
+const
+  cEntries = '{frmHaupt},'#13#10'  Kunden in ''forms\kunden.pas'','#13#10 +
+    '  Artikel in ''Forms\Sub\Artikel.pas'','#13#10'  Hilfen in ''..\shared\Hilfen.pas'';';
+var
+  mText: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  mText := StringReplace(cLayoutGood, '{frmHaupt};', cEntries, []);
+  mFindings := RunPaths(cDprFile, mText, '');
+  Assert.AreEqual(0, Integer(Length(mFindings)), 'Vorgabe aus: ' + TRuleAssert.LineMessages(mFindings));
+  mFindings := RunPaths(cDprFile, mText, '{"rules": {"project-source-layout": {"cases": ["path-case"]}}}');
+  Assert.AreEqual(2, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('Schreibweise von Kunden weicht von der Datei ab (Forms\Kunden.pas).', mFindings[0].Message);
+  Assert.AreEqual('''Forms\Kunden.pas''', mFindings[0].Fixes[0].Edits[0].NewText);
+  Assert.AreEqual('''..\Shared\Hilfen.pas''', mFindings[1].Fixes[0].Edits[0].NewText, 'nur hinter ..\ verglichen');
+  Assert.AreEqual('Schreibweise von Hilfen weicht von der Datei ab (Shared\Hilfen.pas).', mFindings[1].Message);
   mFindings := nil;
 end;
 

@@ -1935,7 +1935,7 @@
         "standard",
         "strict"
       ],
-      "description": "The .dpr compiles, but its layout is not what the IDE expects when it maintains the project source itself (adding units or forms, saving). Reported cases (option cases): name: the program or library name differs from the file name (the IDE renames it when saving; compared ignoring case, dots included as in Atlas.Tests; not reported if the file name is not a valid identifier, e.g. My-Tool.dpr). resource: {$R *.res} or another .res is missing (no version info and no icon). initialize: Application.Initialize is missing or comes after the first Application.CreateForm; only VCL and FMX applications (Application.CreateForm or Vcl.Forms/FMX.Forms in uses), not libraries (DLLs with forms), console programs, services (Vcl.SvcMgr) or DUnitX runners. single-uses: a project entry X in '…' stands in a second uses clause, which the IDE does not maintain. Entries in inactive {$IFDEF} branches do not count. Packages and units are not checked. Checked only project-wide, not while typing. Quick fixes: rename the project, add {$R *.res} before begin (safe), insert or move Application.Initialize before the first CreateForm.",
+      "description": "The .dpr compiles, but its layout is not what the IDE expects when it maintains the project source itself (adding units or forms, saving). Reported cases (option cases): name: the program or library name differs from the file name (the IDE renames it when saving; compared ignoring case, dots included as in Atlas.Tests; not reported if the file name is not a valid identifier, e.g. My-Tool.dpr). resource: {$R *.res} or another .res is missing (no version info and no icon). initialize: Application.Initialize is missing or comes after the first Application.CreateForm; only VCL and FMX applications (Application.CreateForm or Vcl.Forms/FMX.Forms in uses), not libraries (DLLs with forms), console programs, services (Vcl.SvcMgr) or DUnitX runners. single-uses: a project entry X in '…' stands in a second uses clause, which the IDE does not maintain. absolute-path: the path behind in is absolute (C:\\…, \\\\server\\…), so the project breaks in another folder. path-case (off by default): the spelling in in '…' differs from the file on disk; the same under Windows, but not for Git, CI under Linux and case-sensitive tools. The two path cases also apply to contains of a .dpk. Entries in inactive {$IFDEF} branches do not count. Units are not checked. Checked only project-wide, not while typing. Quick fixes: rename the project, add {$R *.res} before begin (safe), insert or move Application.Initialize before the first CreateForm, use the relative path (also in the DCCReference of the .dproj; not for another drive or a UNC path), take over the spelling of the file.",
       "bad": "program Kasse;  // file: Kassensystem.dpr\nuses\n  Vcl.Forms,\n  Haupt in 'Haupt.pas' {frmHaupt};\nbegin\n  Application.CreateForm(TfrmHaupt, frmHaupt);\n  Application.Initialize;\n  Application.Run;\nend.",
       "good": "program Kassensystem;\nuses\n  Vcl.Forms,\n  Haupt in 'Haupt.pas' {frmHaupt};\n{$R *.res}\nbegin\n  Application.Initialize;\n  Application.CreateForm(TfrmHaupt, frmHaupt);\n  Application.Run;\nend.",
       "options": [
@@ -1946,9 +1946,210 @@
             "name",
             "resource",
             "initialize",
-            "single-uses"
+            "single-uses",
+            "absolute-path"
           ],
-          "description": "Checked cases: name, resource, initialize, single-uses."
+          "description": "Checked cases: name, resource, initialize, single-uses, absolute-path, path-case."
+        }
+      ],
+      "safeFix": false
+    },
+    {
+      "id": "project-form-comment",
+      "name": "Form comment of a project entry missing or wrong",
+      "category": "code-smell",
+      "severity": "warning",
+      "group": "packages",
+      "description": "Behind X in 'X.pas' the .dpr or .dpk names the form of the unit as a comment ({frmX}), for frames and data modules with the class ({fraX: TFrame}, {dmX: TDataModule}). The compiler skips it, but the IDE reads it: without it the unit is plain code to the project manager, the designer and the auto-create list. Reported cases (option cases): missing: the unit includes a form file ({$R *.dfm}, {$R *.fmx}) but the entry has no comment. name: the name in the comment differs from the root object of the form file. kind: a frame without \": TFrame\", a data module without its class, a form with a class; the kind comes from the ancestor chain (unit, then index) and the case is silent when it is unknown. superfluous: a comment on a unit without a form file. Silent for entries whose unit or form file cannot be read and for inactive {$IFDEF} branches; a missing form file is reported by form-resource-missing. Quick fixes (safe) add, rename, change or remove the comment and also adjust <Form> and <DesignClass> of the .dproj, so that project-files-out-of-sync stays silent.",
+      "bad": "uses\n  Haupt in 'Haupt.pas',            // Haupt.pas: {$R *.dfm}, TfrmHaupt\n  Rahmen in 'Rahmen.pas' {fraRahmen};  // TFrame",
+      "good": "uses\n  Haupt in 'Haupt.pas' {frmHaupt},\n  Rahmen in 'Rahmen.pas' {fraRahmen: TFrame};",
+      "options": [
+        {
+          "name": "cases",
+          "type": "string-list",
+          "default": [
+            "missing",
+            "name",
+            "kind",
+            "superfluous"
+          ],
+          "description": "Checked cases: missing, name, kind, superfluous."
+        }
+      ],
+      "safeFix": true
+    },
+    {
+      "id": "memory-manager-not-first",
+      "name": "Memory manager not the first unit of the .dpr",
+      "category": "bug",
+      "severity": "warning",
+      "group": "packages",
+      "description": "A replacement memory manager (FastMM4, FastMM5, ShareMem, SimpleShareMem, BorlndMM; option units) must be the first unit in the uses clause of the .dpr. Every unit before it has already allocated memory with the default manager in its initialization; freeing that memory with the new manager gives Invalid pointer operation on exit, false leak reports or crashes across DLL boundaries. Programs and libraries; entries in inactive {$IFDEF} branches do not count. Quick fix (safe): move the unit to the front of the uses clause.",
+      "bad": "program Kasse;\nuses\n  Vcl.Forms,\n  FastMM4,\n  Haupt in 'Haupt.pas' {frmHaupt};",
+      "good": "program Kasse;\nuses\n  FastMM4,\n  Vcl.Forms,\n  Haupt in 'Haupt.pas' {frmHaupt};",
+      "options": [
+        {
+          "name": "units",
+          "type": "string-list",
+          "default": [
+            "FastMM4",
+            "FastMM5",
+            "ShareMem",
+            "SimpleShareMem",
+            "BorlndMM"
+          ],
+          "description": "Units that replace the memory manager."
+        }
+      ],
+      "safeFix": true
+    },
+    {
+      "id": "application-startup-order",
+      "name": "Statement at the wrong place in the program start",
+      "category": "bug",
+      "severity": "warning",
+      "group": "packages",
+      "description": "Some statements in the main block of a VCL or FMX program only work at a certain place. Reported cases (option cases): after-run: Application.CreateForm after Application.Run only runs when the program ends. taskbar: Application.MainFormOnTaskbar after the first CreateForm no longer affects the main form. style: TStyleManager.TrySetStyle or SetStyle after the first CreateForm (the main form is created unstyled and switches visibly). datamodules-first (off by default): a data module created after a form that may already use it in OnCreate; the kind comes from the form comment of the .dpr. Only statements at statement start in active branches; console programs, services and libraries are not checked. Application.Initialize is checked by project-source-layout. Quick fix: move the line before the first CreateForm or before Run, when the statement stands alone on its line.",
+      "bad": "begin\n  Application.Initialize;\n  Application.CreateForm(TfrmHaupt, frmHaupt);\n  Application.MainFormOnTaskbar := True;\n  Application.Run;\nend.",
+      "good": "begin\n  Application.Initialize;\n  Application.MainFormOnTaskbar := True;\n  Application.CreateForm(TfrmHaupt, frmHaupt);\n  Application.Run;\nend.",
+      "options": [
+        {
+          "name": "cases",
+          "type": "string-list",
+          "default": [
+            "after-run",
+            "taskbar",
+            "style"
+          ],
+          "description": "Checked cases: after-run, taskbar, style, datamodules-first."
+        }
+      ],
+      "safeFix": false
+    },
+    {
+      "id": "project-define-scope",
+      "name": "{$DEFINE} in the .dpr does not apply to the units",
+      "category": "bug",
+      "severity": "warning",
+      "group": "packages",
+      "description": "Directives in the .dpr only apply to the .dpr itself, not to the units of the project. Reported cases (option cases): define: {$DEFINE X} in the .dpr while a unit entered in the project (X in 'X.pas') tests X with {$IFDEF X}, {$IFNDEF X} or Defined(X) in {$IF}/{$ELSEIF}, and X is not in DCC_Define of the .dproj; that branch is never active in the unit. The message names up to three units. switches (as a hint): compiler switches in the .dpr such as {$R+}, {$Q+}, {$O-}, {$C+} and their long forms, which do not reach the units either. Only programs and libraries; directives in inactive branches do not count; units that cannot be read are skipped. Quick fix for define: add X to DCC_Define of the base configuration of the .dproj and remove the directive from the .dpr.",
+      "bad": "program Kasse;\n{$DEFINE KASSE_DEMO}   // Haupt.pas: {$IFDEF KASSE_DEMO}\nuses\n  Haupt in 'Haupt.pas';",
+      "good": "// Kasse.dproj, base configuration:\n<DCC_Define>KASSE_DEMO;$(DCC_Define)</DCC_Define>",
+      "options": [
+        {
+          "name": "cases",
+          "type": "string-list",
+          "default": [
+            "define",
+            "switches"
+          ],
+          "description": "Checked cases: define, switches."
+        }
+      ],
+      "safeFix": false
+    },
+    {
+      "id": "project-output-shared",
+      "name": "Platforms share the output folder",
+      "category": "code-smell",
+      "severity": "warning",
+      "group": "packages",
+      "description": "Two platforms of the .dproj write their .dcu files (or programs, packages, .dcp files) to the same folder, for example .\\Dcu for Win32 and Win64. They overwrite each other; after switching the platform errors like F2051 follow, or the linker takes the wrong units. Evaluated per configuration and platform with inheritance, as the DprojReader reads them, with $(Platform) and $(Config) inserted and paths normalized; folders with an unknown macro do not count. Option paths selects the output settings (default DCC_DcuOutput, DCC_ExeOutput, DCC_BplOutput, DCC_DcpOutput). Option cases: platforms (two platforms share a folder) and configurations (off by default: two configurations of one platform share a folder, e.g. Debug and Release). Reported at the project name of the .dpr or .dpk. Quick fix: append \\$(Platform)\\$(Config) (what is missing of it) to the value of the base configuration, offered only when the value is set there and the targets are separated afterwards.",
+      "bad": "<PropertyGroup Condition=\"'$(Base)'!=''\">\n  <DCC_DcuOutput>.\\Dcu</DCC_DcuOutput>   <!-- Win32 and Win64 -->\n</PropertyGroup>",
+      "good": "<PropertyGroup Condition=\"'$(Base)'!=''\">\n  <DCC_DcuOutput>.\\Dcu\\$(Platform)\\$(Config)</DCC_DcuOutput>\n</PropertyGroup>",
+      "options": [
+        {
+          "name": "paths",
+          "type": "string-list",
+          "default": [
+            "DCC_DcuOutput",
+            "DCC_ExeOutput",
+            "DCC_BplOutput",
+            "DCC_DcpOutput"
+          ],
+          "description": "Output settings of the .dproj that are compared."
+        },
+        {
+          "name": "cases",
+          "type": "string-list",
+          "default": [
+            "platforms"
+          ],
+          "description": "Checked cases: platforms, configurations."
+        }
+      ],
+      "safeFix": false
+    },
+    {
+      "id": "release-config-debug",
+      "name": "Release configuration with debug settings",
+      "category": "code-smell",
+      "severity": "hint",
+      "group": "packages",
+      "description": "A release configuration that builds with debug settings only shows at the customer: slow, assertions active, debug information in the program. Checks the configurations of option configurations (default Release) for the settings of option settings: optimization (DCC_Optimize false), assertions (DCC_AssertionsAtRuntime true), debug-information (DCC_DebugInformation 2, full; 1, line numbers only for stack traces, does not count), local-symbols (DCC_LocalDebugSymbols true), debug-dcus (DCC_DebugDCUs true). Range and overflow checks are not in the list on purpose (a deliberate choice of many teams). Only values set in the .dproj count, with inheritance (base configuration, platform groups), not the defaults of the compiler. One message per configuration naming all affected settings, at the project name of the .dpr or .dpk. Quick fix: set the release values in the PropertyGroup of the configuration, offered only when that fixes all platforms.",
+      "bad": "<PropertyGroup Condition=\"'$(Cfg_2)'!=''\">   <!-- Release -->\n  <DCC_Optimize>false</DCC_Optimize>\n  <DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>\n</PropertyGroup>",
+      "good": "<PropertyGroup Condition=\"'$(Cfg_2)'!=''\">   <!-- Release -->\n  <DCC_Optimize>true</DCC_Optimize>\n  <DCC_AssertionsAtRuntime>false</DCC_AssertionsAtRuntime>\n</PropertyGroup>",
+      "options": [
+        {
+          "name": "configurations",
+          "type": "string-list",
+          "default": [
+            "Release"
+          ],
+          "description": "Configurations that must not build with debug settings."
+        },
+        {
+          "name": "settings",
+          "type": "string-list",
+          "default": [
+            "optimization",
+            "assertions",
+            "debug-information",
+            "local-symbols",
+            "debug-dcus"
+          ],
+          "description": "Checked settings: optimization, assertions, debug-information, local-symbols, debug-dcus."
+        }
+      ],
+      "safeFix": false
+    },
+    {
+      "id": "package-kind-mismatch",
+      "name": "Runtime and design-time package mixed up",
+      "category": "bug",
+      "severity": "warning",
+      "group": "packages",
+      "description": "A runtime package ({$RUNONLY}) must not need anything from the IDE, and a design-time package ({$DESIGNONLY}) must not be required by a package that is not one. Otherwise the package cannot be installed, or an application built with runtime packages does not start. Reported cases (option cases): design-requires: a {$RUNONLY} package requires an IDE package (option packages, default designide; at the requires entry) or a unit from contains uses an IDE unit (option units, default DesignIntf, DesignEditors, ToolsAPI; at the directive). register: a {$RUNONLY} package contains a unit that declares procedure Register in its interface; the IDE never installs it (at the directive, naming the unit). requires-designonly: a package without {$DESIGNONLY} requires a {$DESIGNONLY} package whose .dpk lies next to this one or in a neighbouring folder of the same name (Name.dpk, ..\\Name\\Name.dpk). Units and other packages are read from disk; files that cannot be read are skipped, inactive branches do not count. Quick fix (safe) only for design-requires when no unit of contains uses an IDE unit: remove the requires entry.",
+      "bad": "package MeineControls;\n{$RUNONLY}\nrequires\n  rtl, vcl, designide;   // runtime package requires designide",
+      "good": "package MeineControls;\n{$RUNONLY}\nrequires\n  rtl, vcl;\n// Register and editors in a {$DESIGNONLY} package MeineControlsDesign",
+      "options": [
+        {
+          "name": "cases",
+          "type": "string-list",
+          "default": [
+            "design-requires",
+            "register",
+            "requires-designonly"
+          ],
+          "description": "Checked cases: design-requires, register, requires-designonly."
+        },
+        {
+          "name": "packages",
+          "type": "string-list",
+          "default": [
+            "designide"
+          ],
+          "description": "Packages of the IDE that a runtime package must not require."
+        },
+        {
+          "name": "units",
+          "type": "string-list",
+          "default": [
+            "DesignIntf",
+            "DesignEditors",
+            "ToolsAPI"
+          ],
+          "description": "Units of the IDE that a runtime package must not use."
         }
       ],
       "safeFix": false
@@ -5418,7 +5619,7 @@
       "category": "bug",
       "severity": "warning",
       "group": "forms",
-      "description": "The .dpr creates a form with Application.CreateForm, and the code also assigns TfrmX.Create(…) to the same global variable. There are then two instances; the first one stays invisible in memory. The automatically created forms come from the .dpr of the project the unit belongs to; when the rule can read the .dpr, the class must match the CreateForm call. Silent when the routine checks the variable (Assigned, comparison with nil) or frees it before (Free, FreeAndNil, Release), for local names and for fields of the own class with the same name, and for units without a project. High confidence. Quick fix: remove the Application.CreateForm line from the .dpr (the form is then only created by the code).",
+      "description": "The .dpr creates a form with Application.CreateForm, and the code also assigns TfrmX.Create(…) to the same global variable. There are then two instances; the first one stays invisible in memory. The automatically created forms come from the .dpr of the project the unit belongs to; when the rule can read the .dpr, the class must match the CreateForm call. Silent when the routine checks the variable (Assigned, comparison with nil) or frees it before (Free, FreeAndNil, Release), for local names and for fields of the own class with the same name, and for units without a project. In the .dpr itself, a second Application.CreateForm for the same variable is reported as well (quick fix, safe: remove the second call). High confidence. Quick fix: remove the Application.CreateForm line from the .dpr (the form is then only created by the code).",
       "bad": "// Projekt.dpr: Application.CreateForm(TfrmBericht, frmBericht);\nfrmBericht := TfrmBericht.Create(Application);\nfrmBericht.ShowModal;",
       "good": "// Projekt.dpr without CreateForm for TfrmBericht\nfrmBericht := TfrmBericht.Create(Application);\nfrmBericht.ShowModal;",
       "safeFix": false

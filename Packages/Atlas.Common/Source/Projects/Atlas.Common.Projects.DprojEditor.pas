@@ -27,6 +27,13 @@ type
     /// "'$(AKey)'!=''". Fehlt die Eigenschaft, kommt eine Zeile "AValue;$(AProperty)" dazu.</summary>
     class function AddToList(const AText, AKey, AProperty, AValue: string; out ANewText: string): TDprojEditResult;
       static;
+    /// <summary>Setzt die Eigenschaft AProperty der PropertyGroup mit Bedingung "'$(AKey)'!=''" auf AValue
+    /// (#3484, #3485): Ein vorhandener Wert wird ersetzt, sonst kommt eine Zeile "AValue" dazu.</summary>
+    class function SetValue(const AText, AKey, AProperty, AValue: string; out ANewText: string): TDprojEditResult;
+      static;
+    /// <summary>Wert der Eigenschaft AProperty, wie er in der PropertyGroup mit Bedingung "'$(AKey)'!=''" steht
+    /// (ohne Auswertung); False, wenn sie dort nicht steht.</summary>
+    class function ValueOf(const AText, AKey, AProperty: string; out AValue: string): Boolean; static;
     /// <summary>Edits, die Einträge der Liste AProperty ("&lt;DCC_UnitSearchPath&gt;A;B&lt;/…&gt;" in einer Zeile)
     /// entfernen, für die AMatches gilt, samt Trenner (#3127). Mit AKeepFirst bleibt der erste passende Eintrag der
     /// Datei stehen (doppelte Einträge).</summary>
@@ -247,8 +254,9 @@ begin
   Result := TDprojEditResult.Added;
 end;
 
-/// <summary>Neue Zeile direkt nach dem öffnenden Tag, eingerückt wie die erste Eigenschaft.</summary>
-function AddLine(const AText, AProperty, AValue: string; const ASpan: TPropertyGroupSpan;
+/// <summary>Neue Zeile "&lt;AProperty&gt;AContent&lt;/AProperty&gt;" (AContent schon maskiert) direkt nach dem
+/// öffnenden Tag, eingerückt wie die erste Eigenschaft.</summary>
+function AddLine(const AText, AProperty, AContent: string; const ASpan: TPropertyGroupSpan;
   out ANewText: string): TDprojEditResult;
 var
   mLineEnd: Integer;
@@ -264,8 +272,7 @@ begin
   begin
     mIndent := IndentAt(AText, ASpan.Start) + '    ';
   end;
-  mLine := Format('%s<%s>%s;$(%s)</%s>', [mIndent, AProperty, EscapeXml(AValue), AProperty, AProperty]) +
-    TTextLines.LineBreakOf(AText);
+  mLine := Format('%s<%s>%s</%s>', [mIndent, AProperty, AContent, AProperty]) + TTextLines.LineBreakOf(AText);
   ANewText := Copy(AText, 1, mLineEnd) + mLine + Copy(AText, mLineEnd + 1, MaxInt);
   Result := TDprojEditResult.Added;
 end;
@@ -288,7 +295,7 @@ begin
   end
   else
   begin
-    Result := AddLine(AText, AProperty, AValue, mSpan, ANewText);
+    Result := AddLine(AText, AProperty, EscapeXml(AValue) + ';$(' + AProperty + ')', mSpan, ANewText);
   end;
   if Result <> TDprojEditResult.Added then
   begin
@@ -342,6 +349,66 @@ begin
     end;
     mPreviousRemoved := mRemove;
     mStart := mStop + 1;
+  end;
+end;
+
+/// <summary>Anfang und Ende des Werts von AProperty in der PropertyGroup ASpan; False, wenn sie dort nicht steht.
+/// </summary>
+function FindValue(const AText, AProperty: string; const ASpan: TPropertyGroupSpan; out AStart,
+  AStop: Integer): Boolean;
+var
+  mOpenPos: Integer;
+begin
+  AStart := 0;
+  AStop := 0;
+  mOpenPos := FindText('<' + AProperty + '>', AText, ASpan.TagEnd);
+  if (mOpenPos = 0) or (mOpenPos > ASpan.GroupEnd) then
+  begin
+    Exit(False);
+  end;
+  AStart := mOpenPos + Length(AProperty) + 2;
+  AStop := FindText('</' + AProperty + '>', AText, AStart);
+  Result := (AStop > 0) and (AStop < ASpan.GroupEnd);
+end;
+
+class function TDprojEditor.SetValue(const AText, AKey, AProperty, AValue: string;
+  out ANewText: string): TDprojEditResult;
+var
+  mSpan: TPropertyGroupSpan;
+  mStart, mStop: Integer;
+begin
+  ANewText := AText;
+  if not FindGroup(AText, AKey, mSpan) then
+  begin
+    Exit(TDprojEditResult.NoGroup);
+  end;
+  if not FindValue(AText, AProperty, mSpan, mStart, mStop) then
+  begin
+    Result := AddLine(AText, AProperty, EscapeXml(AValue), mSpan, ANewText);
+    if Result <> TDprojEditResult.Added then
+    begin
+      ANewText := AText;
+    end;
+    Exit;
+  end;
+  if UnescapeXml(Copy(AText, mStart, mStop - mStart)) = AValue then
+  begin
+    Exit(TDprojEditResult.Present);
+  end;
+  ANewText := Copy(AText, 1, mStart - 1) + EscapeXml(AValue) + Copy(AText, mStop, MaxInt);
+  Result := TDprojEditResult.Added;
+end;
+
+class function TDprojEditor.ValueOf(const AText, AKey, AProperty: string; out AValue: string): Boolean;
+var
+  mSpan: TPropertyGroupSpan;
+  mStart, mStop: Integer;
+begin
+  AValue := '';
+  Result := FindGroup(AText, AKey, mSpan) and FindValue(AText, AProperty, mSpan, mStart, mStop);
+  if Result then
+  begin
+    AValue := UnescapeXml(Copy(AText, mStart, mStop - mStart));
   end;
 end;
 
