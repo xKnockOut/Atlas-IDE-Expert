@@ -34,6 +34,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.NoteService,
   Atlas.IDE.Bookmarks.Marks.Service,
   Atlas.IDE.Bookmarks.Marks.QuickService,
+  Atlas.IDE.Bookmarks.Marks.GroupService,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord,
   Atlas.Plugin.Localization.Strings,
@@ -91,6 +92,13 @@ function NextBookmarkKey: Integer;
 begin
   Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.QuickBookmarks,
     TAtlasSettings.Current.NextBookmarkKey);
+end;
+
+/// <summary>Taste „Nächstes offenes Lesezeichen der Gruppe“ (#2557); 0, solange bookmarks.named aus ist.</summary>
+function BookmarkNextOpenKey: Integer;
+begin
+  Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.BookmarksNamed,
+    TAtlasSettings.Current.BookmarkNextOpenKey);
 end;
 
 function PreviousBookmarkKey: Integer;
@@ -245,6 +253,10 @@ begin
     Command(TAtlasFeature.Bookmarks, 'Atlas.BookmarkWindow',
       TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.BookmarksMenuWindow),
       TAtlasIdeBookmarks.ShowWindow, BookmarksWindowVisible),
+    // Gruppen aus Suchtreffern (#2557): nächste nicht abgehakte Stelle der zuletzt benutzten Gruppe.
+    CommandWithKey(TAtlasFeature.Bookmarks, 'Atlas.BookmarkNextOpen',
+      TAtlasStrings.Text(TAtlasTextId.BookmarkNextOpenCommand), TAtlasIdeBookmarkGroups.NextOpen,
+      BookmarksNamedVisible, BookmarkNextOpenKey),
     // Schnelle Lesezeichen (#1104); nur sichtbar, solange bookmarks.quick an ist.
     CommandWithKey(TAtlasFeature.QuickBookmarks, 'Atlas.QuickBookmarkToggle',
       TAtlasStrings.Text(TAtlasTextId.QuickBookmarkToggleCommand), TAtlasIdeQuickBookmarks.QuickToggle,
@@ -277,6 +289,7 @@ begin
     NotesMenuEntry('Atlas.BookmarkAdd'),
     NotesMenuEntry('Atlas.BookmarkGoTo'),
     NotesMenuEntry('Atlas.BookmarkWindow'),
+    NotesMenuEntry('Atlas.BookmarkNextOpen'),
     NotesMenuEntry('Atlas.QuickBookmarkToggle'),
     NotesMenuEntry('Atlas.NextBookmark'),
     NotesMenuEntry('Atlas.PreviousBookmark'),
@@ -306,7 +319,11 @@ begin
   begin
     Result := Result + [ModuleKey('Atlas.BookmarkAdd', TAtlasStrings.Text(TAtlasTextId.BookmarksMenuAdd),
       mSettings.BookmarkKey, TAtlasKeyPriority.Shared,
-      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, TAtlasIdeBookmarks.AddBookmark))];
+      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, TAtlasIdeBookmarks.AddBookmark)),
+      // Nächstes offenes Lesezeichen der Gruppe (#2557).
+      ModuleKey('Atlas.BookmarkNextOpen', TAtlasStrings.Text(TAtlasTextId.BookmarkNextOpenCommand),
+      mSettings.BookmarkNextOpenKey, TAtlasKeyPriority.Shared,
+      TAtlasGuard.Wrap(TAtlasFeature.Bookmarks, TAtlasIdeBookmarkGroups.NextOpen))];
   end;
   // Schnelle Lesezeichen (#1104): aus = alle Tasten gehören wieder der IDE.
   if not mSettings.QuickBookmarks then

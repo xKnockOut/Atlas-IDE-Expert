@@ -166,7 +166,9 @@ const
     // Strg+Z nur für Textänderungen (#3412): Editorbefehle des Moduls Editor.
     3, 3,
     // Festhalten (#2292): keine Bindung, wirkt nur in der Suchleiste (Modul Suche).
-    0);
+    0,
+    // Nächstes offenes Lesezeichen der Gruppe (#2557): Befehl des Moduls Lesezeichen.
+    3);
   cVkSpace = $20;
   cVkReturn = $0D;
   cVkF1 = $70;

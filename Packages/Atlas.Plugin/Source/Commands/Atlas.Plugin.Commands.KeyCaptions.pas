@@ -121,7 +121,8 @@ const
     TAtlasTextId.AssistantsMentionCommand, // AssistantsMention
     TAtlasTextId.TextUndoCommand, // TextUndo
     TAtlasTextId.TextRedoCommand, // TextRedo
-    TAtlasTextId.SearchKeepResultsCommand); // SearchKeepResults
+    TAtlasTextId.SearchKeepResultsCommand, // SearchKeepResults
+    TAtlasTextId.BookmarkNextOpenCommand); // BookmarkNextOpen
 
 { TAtlasKeyCaptions }
 
