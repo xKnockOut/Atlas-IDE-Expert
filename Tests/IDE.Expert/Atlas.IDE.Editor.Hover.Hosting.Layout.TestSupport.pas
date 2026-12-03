@@ -151,6 +151,13 @@ begin
   Result.Facts.Pointers := '%d Zeiger';
   Result.Facts.Limit := 'Grenze';
   Result.Facts.MoreRaises := 'und %d weitere';
+  Result.Facts.MembersHeading := 'Mitglieder';
+  Result.Facts.MembersMethods := 'Methoden (%d)';
+  Result.Facts.MembersMore := '+ %d weitere Mitglieder';
+  Result.Facts.MembersOmitted := '%d nicht geladen';
+  Result.Facts.MembersImplements := 'setzt um: %s';
+  Result.Facts.MembersAll := 'Alle Mitglieder (%d)';
+  Result.Facts.MembersPublished := 'published-Ansicht';
 end;
 
 function HoverTestInput(const AView: TAtlasHoverView; AWidth: Integer): TAtlasHoverInput;

@@ -1027,6 +1027,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Members.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.View.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Plan.Tests.pas"/>
@@ -1036,6 +1037,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.Layout.Members.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.View.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Declaration.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Hover\Atlas.Plugin.Hover.Contract.DebugValue.pas"/>

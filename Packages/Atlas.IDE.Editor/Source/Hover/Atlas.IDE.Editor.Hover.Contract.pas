@@ -15,6 +15,8 @@
 // Ausnahmen, die eine Routine auslösen kann (#2598, "atlas.raises"). Alles Anklickbare (Typ einer Bindung, Rumpf
 // eines Handlers, Fundstelle einer Ausnahme) steht einmal in Facts.Jumps; die Einträge tragen den Index darin (-1
 // ohne Fundort). Ist ein Abschnitt auf dem Server abgeschaltet, fehlt sein Feld.
+// Mitglieder von Records, Klassen und Interfaces (#3076, "atlas.members", Facts.TypeMembers): je Deklaration Name,
+// Art, Typ, Zugriff, Zweig des varianten Teils und deklarierender Typ, nur was an der Hover-Stelle sichtbar ist.
 
 interface
 
@@ -117,6 +119,52 @@ type
     function Detail(const ARtl: string): string;
   end;
 
+  /// <summary>Mitglied eines Records, einer Klasse oder eines Interfaces (#3076).</summary>
+  TAtlasHoverTypeMember = record
+    Name: string;
+    /// <summary>field, property, method, constructor, destructor oder operator.</summary>
+    Kind: string;
+    Visibility: string;
+    /// <summary>Kopf der Deklaration in einer Zeile.</summary>
+    Signature: string;
+    /// <summary>Typ des Felds bzw. der Property, Ergebnis einer Funktion; '' sonst.</summary>
+    TypeName: string;
+    /// <summary>Direktiven durch Leerzeichen getrennt (virtual override …).</summary>
+    Directives: string;
+    IsClass: Boolean;
+    /// <summary>Properties: read, write oder read/write.</summary>
+    Access: string;
+    /// <summary>Zweig des varianten Teils eines Records; '' sonst.</summary>
+    VariantBranch: string;
+    DeclaringType: string;
+    /// <summary>Deklaration (Index in TAtlasHoverFacts.Jumps); -1 ohne.</summary>
+    Jump: Integer;
+    /// <summary>Methode, Konstruktor, Destruktor oder Operator (zugeklappt gezeigt).</summary>
+    function IsRoutine: Boolean;
+    /// <summary>Zusatz hinter dem Typ: Zugriff, Zweig, class, Direktiven.</summary>
+    function Detail: string;
+  end;
+
+  /// <summary>Mitgliedertabelle eines Typs (#3076).</summary>
+  TAtlasHoverTypeMembers = record
+    TypeName: string;
+    /// <summary>record, class, interface oder object.</summary>
+    TypeKind: string;
+    /// <summary>Der Server zeigt zuerst die published-Ansicht (Komponenten).</summary>
+    PublishedFirst: Boolean;
+    Interfaces: TArray<string>;
+    Members: TArray<TAtlasHoverTypeMember>;
+    /// <summary>Mitglieder, die der Server nicht mehr geschickt hat.</summary>
+    Omitted: Integer;
+    function Found: Boolean;
+    /// <summary>Indizes in Members: ARoutines Methoden usw., sonst Felder und Properties; ohne AInherited nur die
+    /// des Typs selbst.</summary>
+    function Rows(ARoutines, AInherited: Boolean): TArray<Integer>;
+    /// <summary>Liste für die Zwischenablage: Typ, dann je Zeile Signatur und deklarierender Typ durch Tabulator.
+    /// </summary>
+    function Text(AInherited: Boolean): string;
+  end;
+
   TAtlasHoverFacts = record
   public const
     /// <summary>So viele Ausnahmen zeigt der Tooltip, der Rest steht als „und n weitere“.</summary>
@@ -137,6 +185,8 @@ type
     MethodPointers: Integer;
     /// <summary>Die Analyse hat ihre Zeit- oder Knotengrenze erreicht.</summary>
     Truncated: Boolean;
+    /// <summary>Mitglieder von Records, Klassen und Interfaces (#3076).</summary>
+    TypeMembers: TAtlasHoverTypeMembers;
     /// <summary>Alle Sprungziele der Abschnitte.</summary>
     Jumps: TArray<TAtlasHoverTypeRef>;
     function HasBindings: Boolean;
@@ -958,6 +1008,128 @@ begin
   end;
 end;
 
+{ TAtlasHoverTypeMember }
+
+function TAtlasHoverTypeMember.IsRoutine: Boolean;
+begin
+  Result := (Kind <> 'field') and (Kind <> 'property');
+end;
+
+function TAtlasHoverTypeMember.Detail: string;
+begin
+  Result := Access;
+  if VariantBranch <> '' then
+  begin
+    Result := Trim(Result + ' case ' + VariantBranch);
+  end;
+  if IsClass then
+  begin
+    Result := Trim('class ' + Result);
+  end;
+  Result := Trim(Result + ' ' + Directives);
+end;
+
+{ TAtlasHoverTypeMembers }
+
+function TAtlasHoverTypeMembers.Found: Boolean;
+begin
+  Result := Length(Members) > 0;
+end;
+
+function TAtlasHoverTypeMembers.Rows(ARoutines, AInherited: Boolean): TArray<Integer>;
+var
+  mIndex, mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(Members));
+  mCount := 0;
+  for mIndex := 0 to High(Members) do
+  begin
+    if (Members[mIndex].IsRoutine = ARoutines) and
+      (AInherited or (Members[mIndex].DeclaringType = '') or SameText(Members[mIndex].DeclaringType, TypeName)) then
+    begin
+      Result[mCount] := mIndex;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
+function TAtlasHoverTypeMembers.Text(AInherited: Boolean): string;
+var
+  mRoutines: Boolean;
+  mIndex: Integer;
+begin
+  Result := TypeName;
+  for mRoutines := False to True do
+  begin
+    for mIndex in Rows(mRoutines, AInherited) do
+    begin
+      Result := Result + sLineBreak + Members[mIndex].Signature + #9 + Members[mIndex].DeclaringType;
+    end;
+  end;
+end;
+
+function MemberRowFromJson(var AJumps: TArray<TAtlasHoverTypeRef>; AItem: TJSONObject): TAtlasHoverTypeMember;
+var
+  mList: TJSONArray;
+  mValue: TJSONValue;
+begin
+  Result := Default(TAtlasHoverTypeMember);
+  Result.Name := AItem.GetValue<string>('name', '');
+  Result.Kind := AItem.GetValue<string>('kind', '');
+  Result.Visibility := AItem.GetValue<string>('visibility', '');
+  Result.Signature := AItem.GetValue<string>('signature', Result.Name);
+  Result.TypeName := AItem.GetValue<string>('type', '');
+  Result.IsClass := AItem.GetValue<Boolean>('class', False);
+  Result.Access := AItem.GetValue<string>('access', '');
+  Result.VariantBranch := AItem.GetValue<string>('variant', '');
+  Result.DeclaringType := AItem.GetValue<string>('declaringType', '');
+  if AItem.TryGetValue<TJSONArray>('directives', mList) then
+  begin
+    for mValue in mList do
+    begin
+      Result.Directives := Trim(Result.Directives + ' ' + mValue.Value);
+    end;
+  end;
+  Result.Jump := AddJump(AJumps, AItem, Result.Name);
+end;
+
+procedure ReadTypeMembers(var AFacts: TAtlasHoverFacts; AAtlas: TJSONObject);
+var
+  mObject: TJSONObject;
+  mList: TJSONArray;
+  mValue: TJSONValue;
+begin
+  if not AAtlas.TryGetValue<TJSONObject>('members', mObject) then
+  begin
+    Exit;
+  end;
+  AFacts.TypeMembers.TypeName := mObject.GetValue<string>('type', '');
+  AFacts.TypeMembers.TypeKind := mObject.GetValue<string>('kind', '');
+  AFacts.TypeMembers.PublishedFirst := SameText(mObject.GetValue<string>('view', ''), 'published');
+  AFacts.TypeMembers.Omitted := mObject.GetValue<Integer>('omitted', 0);
+  if mObject.TryGetValue<TJSONArray>('interfaces', mList) then
+  begin
+    for mValue in mList do
+    begin
+      AFacts.TypeMembers.Interfaces := AFacts.TypeMembers.Interfaces + [mValue.Value];
+    end;
+  end;
+  if not mObject.TryGetValue<TJSONArray>('members', mList) then
+  begin
+    Exit;
+  end;
+  for mValue in mList do
+  begin
+    if mValue is TJSONObject then
+    begin
+      AFacts.TypeMembers.Members := AFacts.TypeMembers.Members + [MemberRowFromJson(AFacts.Jumps,
+        TJSONObject(mValue))];
+    end;
+  end;
+end;
+
 class function TAtlasHoverFacts.FromJson(AAtlas: TJSONObject): TAtlasHoverFacts;
 begin
   Result := Default(TAtlasHoverFacts);
@@ -968,6 +1140,7 @@ begin
   ReadBindings(Result, AAtlas);
   ReadEventBindings(Result, AAtlas);
   ReadRaises(Result, AAtlas);
+  ReadTypeMembers(Result, AAtlas);
 end;
 
 class function TAtlasHoverData.FromResponse(AResponse: TJSONValue): TAtlasHoverData;

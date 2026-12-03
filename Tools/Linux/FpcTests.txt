@@ -896,6 +896,7 @@ Atlas.IDE.Base.Platform.Files.Texts.Tests
 Atlas.IDE.Help.Topics.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.Tests
+Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers.Tests
 Atlas.IDE.Base.Outline.Hosting.Strings.Tests
 Atlas.IDE.Base.Outline.Hosting.CrumbCardStrings.Tests
 Atlas.Plugin.Notifications.Strings.Tests

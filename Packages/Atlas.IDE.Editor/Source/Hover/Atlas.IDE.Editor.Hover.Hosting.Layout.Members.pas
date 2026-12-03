@@ -38,7 +38,6 @@ type
   /// <summary>published-Mitglieder einer Komponentenklasse (#110).</summary>
   TAtlasHoverMembersPainter = class(TAtlasHoverPainter)
   private
-    procedure ToggleChip(const ACaption: string; AOn: Boolean; AToggle: TAtlasHoverPublishedToggle; AX: Integer);
     /// <summary>Gerahmte Marke in kleiner Schrift ab FX; liefert ihr Rechteck.</summary>
     function Tag(const ACaption: string; ALineColor, ATextColor: TAtlasColor): TRect;
     function SectionOf(AEvents: Boolean): TMemberSection;
@@ -54,6 +53,8 @@ type
   protected
     /// <summary>Rollbereich der published-Mitglieder (#1841).</summary>
     FMembers: TAtlasHoverScroll;
+    /// <summary>Schalter als umrandetes Kästchen ab AX in Zeile FY: an in Akzentfarbe, aus gedämpft.</summary>
+    procedure ToggleChip(const ACaption: string; AOn: Boolean; AToggle: TAtlasHoverPublishedToggle; AX: Integer);
     /// <summary>Rollbereich AScroll nach ARequest ab ATop (Bausteine ab AFirstItem, Klickflächen ab AFirstHit)
     /// begrenzen: Zeilen in der Editorschrift, Daumen am rechten Rand.</summary>
     procedure ClipScroll(var AScroll: TAtlasHoverScroll; const ARequest: TAtlasHoverScrollRequest;
@@ -441,8 +442,8 @@ procedure TAtlasHoverMembersPainter.PublishedMembers;
 var
   mTop, mFirstItem, mFirstHit: Integer;
 begin
-  // published-Mitglieder einer Komponentenklasse (#110).
-  if (Length(FData.Members) = 0) and (FData.DefaultProperty = '') then
+  // published-Mitglieder einer Komponentenklasse (#110); mit gewählter Mitgliedertabelle (#3076) nicht.
+  if ((Length(FData.Members) = 0) and (FData.DefaultProperty = '')) or FInput.View.TypeMembersShown then
   begin
     Exit;
   end;

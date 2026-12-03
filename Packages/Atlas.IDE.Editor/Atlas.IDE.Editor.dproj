@@ -167,6 +167,7 @@
         <DCCReference Include="Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Items.pas"/>
         <DCCReference Include="Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.pas"/>
         <DCCReference Include="Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.pas"/>
+        <DCCReference Include="Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers.pas"/>
         <DCCReference Include="Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Input.pas"/>
         <DCCReference Include="Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Members.pas"/>
         <DCCReference Include="Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.pas"/>

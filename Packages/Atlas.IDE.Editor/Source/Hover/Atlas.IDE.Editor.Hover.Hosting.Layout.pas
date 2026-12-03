@@ -37,7 +37,8 @@
 // Tooltip nur Members.View mit einem Daumen am rechten Rand (TAtlasHoverScroll, Atlas.IDE.Editor.Hover.Hosting.Items,
 // #1841).
 // Typargumente (#2566) stehen klein unter der Deklaration, verdrahtete Handler (#2592) und „Kann auslösen“
-// (#2598) unter der Beschreibung (Atlas.IDE.Editor.Hover.Hosting.Layout.Facts).
+// (#2598) unter der Beschreibung (Atlas.IDE.Editor.Hover.Hosting.Layout.Facts), danach bei Records, Klassen und
+// Interfaces die Mitgliedertabelle (#3076, Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers).
 
 interface
 
@@ -99,7 +100,7 @@ uses
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Problems.Colors,
   Atlas.IDE.Editor.Hover.Hosting.Layout.Painter,
-  Atlas.IDE.Editor.Hover.Hosting.Layout.Facts;
+  Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers;
 
 const
   cBandChain = 0;
@@ -148,7 +149,7 @@ const
 
 type
   /// <summary>Abschnitte des Tooltips der Reihe nach.</summary>
-  TBuilder = class(TAtlasHoverFactsPainter)
+  TBuilder = class(TAtlasHoverTypeMembersPainter)
   private
     FLayout: TAtlasHoverLayout;
     procedure Chip(const AText: string; ACurrent: Boolean; AIndex: Integer);
@@ -728,7 +729,7 @@ begin
   begin
     mCaption := FInput.Texts.CopySelection;
   end
-  else if Length(FData.Members) > 0 then
+  else if (Length(FData.Members) > 0) or FInput.View.TypeMembersShown then
   begin
     mCaption := FInput.Texts.PublishedCopyList;
   end
@@ -1240,6 +1241,7 @@ begin
   EventBindings;
   Raises;
   PublishedMembers;
+  TypeMembers;
   // Vererbung bzw. Zieltyp und Aktionsleiste auf eigener Randfläche.
   if Length(FData.Ancestors) > 0 then
   begin

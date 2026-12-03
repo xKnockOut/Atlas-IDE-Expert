@@ -23,7 +23,8 @@ type
     ProblemsCause, HoverShowExample, HoverHideExample, HoverNoExample, HoverDebugNeedsCalls, HoverDebugNeedsCallsReason,
     HoverDebugEvaluateCalls, FactsBindingsFrom, FactsWired, FactsNoHandler, FactsForm, FactsCode, FactsCleared,
     FactsMoreEvents, FactsRaises, FactsRtl, FactsIncomplete, FactsVirtuals, FactsPointers, FactsLimit,
-    FactsMoreRaises);
+    FactsMoreRaises, MembersHeading, MembersMethods, MembersMore, MembersOmitted, MembersImplements, MembersAll,
+    MembersPublished);
 
   /// <summary>Texte der Abschnitte Typargumente (#2566), verdrahtete Handler (#2592) und „Kann auslösen“
   /// (#2598).</summary>
@@ -48,6 +49,15 @@ type
     Limit: string;
     /// <summary>„und %d weitere“.</summary>
     MoreRaises: string;
+    /// <summary>Mitgliedertabelle (#3076): Überschrift, „Methoden (%d)“, „+ %d weitere …“, „%d weitere nicht
+    /// geladen“, „setzt um: %s“, Wechsel „Alle Mitglieder (%d)“ und zurück zur published-Ansicht.</summary>
+    MembersHeading: string;
+    MembersMethods: string;
+    MembersMore: string;
+    MembersOmitted: string;
+    MembersImplements: string;
+    MembersAll: string;
+    MembersPublished: string;
     /// <summary>Texte in der eingestellten Sprache.</summary>
     class function Current: TAtlasHoverFactTexts; static;
   end;
@@ -222,7 +232,14 @@ const
      '%d virtuelle Aufrufe nicht verfolgt',
      '%d Methodenzeiger nicht verfolgt',
      'Grenze erreicht',
-     'und %d weitere'),
+     'und %d weitere',
+     'Mitglieder',
+     'Methoden (%d)',
+     '+ %d weitere …',
+     '%d weitere nicht geladen',
+     'setzt um: %s',
+     'Alle Mitglieder (%d)',
+     'published-Ansicht'),
     ('Inheritance',
      'Target type %s',
      'pinned',
@@ -289,7 +306,14 @@ const
      '%d virtual calls not followed',
      '%d method pointers not followed',
      'limit reached',
-     'and %d more'));
+     'and %d more',
+     'Members',
+     'Methods (%d)',
+     '+ %d more …',
+     '%d more not loaded',
+     'implements: %s',
+     'All members (%d)',
+     'Published view'));
 
 { TAtlasHoverFactTexts }
 
@@ -309,6 +333,13 @@ begin
   Result.Pointers := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsPointers);
   Result.Limit := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsLimit);
   Result.MoreRaises := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsMoreRaises);
+  Result.MembersHeading := TAtlasHoverStrings.Text(TAtlasHoverTextId.MembersHeading);
+  Result.MembersMethods := TAtlasHoverStrings.Text(TAtlasHoverTextId.MembersMethods);
+  Result.MembersMore := TAtlasHoverStrings.Text(TAtlasHoverTextId.MembersMore);
+  Result.MembersOmitted := TAtlasHoverStrings.Text(TAtlasHoverTextId.MembersOmitted);
+  Result.MembersImplements := TAtlasHoverStrings.Text(TAtlasHoverTextId.MembersImplements);
+  Result.MembersAll := TAtlasHoverStrings.Text(TAtlasHoverTextId.MembersAll);
+  Result.MembersPublished := TAtlasHoverStrings.Text(TAtlasHoverTextId.MembersPublished);
 end;
 
 { TAtlasHoverStrings }
