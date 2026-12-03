@@ -54,6 +54,10 @@ type
     /// <summary>Neuer Zustand der IDE-Strukturhervorhebung: aus bei eigenen Linien,
     /// sonst wieder an, wenn Atlas sie abgeschaltet hatte.</summary>
     class function Switch(const AState: TAtlasIdeStructure; AOwnGuides: Boolean): TAtlasIdeStructure; static;
+    /// <summary>Beim Entladen von Atlas zurückgeben, was Atlas abgeschaltet hat (#3379)? Nur wenn die IDE weiterläuft
+    /// (Packages entfernt): Die IDE liest die Schalter beim Start; gäbe Atlas sie bei jedem Beenden zurück, zeigte
+    /// der nächste Start mit Atlas wieder alles doppelt. Zurückgegeben wird dann über Switch(…, False).</summary>
+    class function ReleaseOnUnload(AIdeClosing: Boolean): Boolean; static;
   end;
 
 implementation
@@ -146,6 +150,11 @@ begin
     Result.Enabled := True;
     Result.DisabledByAtlas := False;
   end;
+end;
+
+class function TAtlasGuides.ReleaseOnUnload(AIdeClosing: Boolean): Boolean;
+begin
+  Result := not AIdeClosing;
 end;
 
 end.

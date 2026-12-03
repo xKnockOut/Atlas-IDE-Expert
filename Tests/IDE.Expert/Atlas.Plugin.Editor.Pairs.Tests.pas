@@ -29,6 +29,8 @@ type
     [Test]
     procedure SwitchTurnsIdeStructureOffAndOnlyRestoresOwnChange;
     [Test]
+    procedure ReleaseOnUnloadOnlyWhileIdeKeepsRunning;
+    [Test]
     procedure IfThenAndElseTakeTheColorOfTheirBlock;
     [Test]
     procedure ElseIfThenColorsAllThreeWords;
@@ -236,6 +238,25 @@ begin
   mNext := TAtlasGuides.Switch(mState, True);
   Assert.IsFalse(mNext.Enabled);
   Assert.IsFalse(mNext.DisabledByAtlas);
+end;
+
+procedure TAtlasPairsTests.ReleaseOnUnloadOnlyWhileIdeKeepsRunning;
+var
+  mState, mNext: TAtlasIdeStructure;
+begin
+  // Packages entfernt, IDE läuft weiter: zurückgeben (#3379).
+  Assert.IsTrue(TAtlasGuides.ReleaseOnUnload(False));
+  // IDE endet: nicht zurückgeben, sonst zeigt der nächste Start mit Atlas alles doppelt.
+  Assert.IsFalse(TAtlasGuides.ReleaseOnUnload(True));
+  // Zurückgegeben wird nur, was Atlas abgeschaltet hat; ein vom Benutzer abgeschalteter Schalter bleibt aus.
+  mState.Enabled := False;
+  mState.DisabledByAtlas := True;
+  mNext := TAtlasGuides.Switch(mState, False);
+  Assert.IsTrue(mNext.Enabled, 'von Atlas abgeschaltet: wieder an');
+  Assert.IsFalse(mNext.DisabledByAtlas);
+  mState.DisabledByAtlas := False;
+  mNext := TAtlasGuides.Switch(mState, False);
+  Assert.IsFalse(mNext.Enabled, 'vom Benutzer abgeschaltet: bleibt aus');
 end;
 
 procedure TAtlasPairsTests.IfThenAndElseTakeTheColorOfTheirBlock;
