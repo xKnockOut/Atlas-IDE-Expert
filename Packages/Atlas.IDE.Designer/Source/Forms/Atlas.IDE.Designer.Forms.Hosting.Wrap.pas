@@ -203,40 +203,6 @@ begin
   end;
 end;
 
-function NamesOf(const AControls: TArray<TControl>): TArray<string>;
-var
-  mControl: TControl;
-begin
-  Result := nil;
-  for mControl in AControls do
-  begin
-    Result := Result + [mControl.Name];
-  end;
-end;
-
-function Includes(const AControls: TArray<TControl>; AControl: TControl): Boolean;
-var
-  mControl: TControl;
-begin
-  Result := False;
-  for mControl in AControls do
-  begin
-    if mControl = AControl then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
-function TabOf(AControl: TComponent): Integer;
-begin
-  Result := -1;
-  if AControl is TWinControl then
-  begin
-    Result := TWinControl(AControl).TabOrder;
-  end;
-end;
-
 /// <summary>Z-Reihenfolge im Parent nach ANames: BringToFront in Folge.</summary>
 procedure Restack(AParent: TWinControl; ARoot: TComponent; const ANames: TArray<string>);
 var
@@ -391,7 +357,7 @@ begin
     mSorted := nil;
     for mControl in OwnedControls(AControls[0].Parent, ARoot) do
     begin
-      if Includes(AControls, mControl) then
+      if TAtlasDesignerAccess.Includes(AControls, mControl) then
       begin
         mSorted := mSorted + [mControl];
       end;
@@ -539,12 +505,12 @@ begin
   FState.Step := AStep;
   FState.FileName := AFileName;
   FState.ParentName := AParent.Name;
-  FState.Stack := NamesOf(OwnedControls(AParent, ARoot));
-  FState.Children := NamesOf(AChildren);
+  FState.Stack := TAtlasDesignerAccess.NamesOf(OwnedControls(AParent, ARoot));
+  FState.Children := TAtlasDesignerAccess.NamesOf(AChildren);
   for mControl in AChildren do
   begin
     FState.ChildBounds := FState.ChildBounds + [mControl.BoundsRect];
-    FState.ChildTabs := FState.ChildTabs + [TabOf(mControl)];
+    FState.ChildTabs := FState.ChildTabs + [TAtlasDesignerAccess.TabOf(mControl)];
   end;
 end;
 

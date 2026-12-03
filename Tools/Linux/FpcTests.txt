@@ -773,6 +773,7 @@ Atlas.IDE.Designer.Forms.ButtonStates.Tests
 Atlas.IDE.Designer.Forms.SelectionBar.Tests
 Atlas.IDE.Designer.Forms.Components.Tests
 Atlas.IDE.Designer.Forms.Wrap.Tests
+Atlas.IDE.Designer.Forms.Reparent.Tests
 Atlas.IDE.Designer.Forms.LabelPairs.Tests
 Atlas.IDE.Designer.Forms.LayoutLogic.Tests
 Atlas.IDE.Designer.Forms.ToolLogic.Tests

@@ -97,7 +97,11 @@ type
     // Untermenü im Hauptmenü Atlas.
     MenuGroupDesigner,
     // Maße in Meldungen und Vorschauen.
-    DesignerFitContainerSize, DesignerSearchBounds, DesignerPreviewDescribe);
+    DesignerFitContainerSize, DesignerSearchBounds, DesignerPreviewDescribe,
+    // In Container verschieben (#2565).
+    DesignerReparentCmd, DesignerReparentTitle, DesignerReparentPrompt, DesignerReparentNoTarget,
+    DesignerReparentNoSelection, DesignerReparentInvalid, DesignerReparentDone, DesignerReparentSecondClient,
+    DesignerReparentAnchorRight, DesignerReparentAnchorBottom);
 
   TAtlasDesignerStrings = class
   public
@@ -513,7 +517,17 @@ const
      'Designer',
      '%s %d x %d',
      '%d, %d · %d × %d',
-     '%s: %s · %d × %d'),
+     '%s: %s · %d × %d',
+     'In Container verschieben …',
+     'In Container verschieben',
+     'Ziel für %d Steuerelement(e):',
+     'Im Formular gibt es keinen Container, der die Auswahl aufnehmen kann.',
+     'Kein Steuerelement zum Verschieben markiert (geerbte und solche in Frames sind gesperrt).',
+     '%s kann diese Steuerelemente nicht aufnehmen.',
+     '%d Steuerelement(e) nach %s verschoben.',
+     '%s hat Align = alClient, und %s hat schon ein solches Steuerelement: nicht verschoben.',
+     '%s ist rechts verankert, passt aber nicht in die Breite von %s.',
+     '%s ist unten verankert, passt aber nicht in die Höhe von %s.'),
     ('Show or hide non-visual components (Ctrl+H of the IDE)',
      'The IDE offers no showing and hiding of non-visual components here.',
      'Select parent',
@@ -909,7 +923,17 @@ const
      'Designer',
      '%s %d x %d',
      '%d, %d · %d × %d',
-     '%s: %s · %d × %d'));
+     '%s: %s · %d × %d',
+     'Move to container …',
+     'Move to container',
+     'Target for %d control(s):',
+     'The form has no container that can take the selection.',
+     'No control selected to move (inherited ones and those in frames are locked).',
+     '%s cannot take these controls.',
+     '%d control(s) moved to %s.',
+     '%s has Align = alClient, and %s already has such a control: not moved.',
+     '%s is anchored right but does not fit the width of %s.',
+     '%s is anchored bottom but does not fit the height of %s.'));
 
 { TAtlasDesignerStrings }
 

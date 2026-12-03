@@ -47,6 +47,12 @@ type
     class function Selection(const AEditor: IOTAFormEditor; ARoot: TComponent): TArray<TComponent>; static;
     /// <summary>Steuerelemente aus ASelected mit demselben Elternelement wie das erste; Komponenten ohne
     /// Elternelement fallen weg.</summary>
+    /// <summary>Steht AControl in AControls?</summary>
+    class function Includes(const AControls: TArray<TControl>; AControl: TControl): Boolean; static;
+    /// <summary>Namen von AControls in ihrer Reihenfolge.</summary>
+    class function NamesOf(const AControls: TArray<TControl>): TArray<string>; static;
+    /// <summary>TabOrder eines TWinControl, sonst -1.</summary>
+    class function TabOf(AControl: TControl): Integer; static;
     class function Siblings(const ASelected: TArray<TComponent>): TArray<TControl>; static;
     /// <summary>Siblings der Auswahl im Formular ARoot.</summary>
     class function SelectedSiblings(const AEditor: IOTAFormEditor; ARoot: TComponent): TArray<TControl>; static;
@@ -464,6 +470,40 @@ begin
         Result := mDesigner.GetMethodName(AMethod);
       end;
     end);
+end;
+
+class function TAtlasDesignerAccess.Includes(const AControls: TArray<TControl>; AControl: TControl): Boolean;
+var
+  mControl: TControl;
+begin
+  Result := False;
+  for mControl in AControls do
+  begin
+    if mControl = AControl then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+class function TAtlasDesignerAccess.NamesOf(const AControls: TArray<TControl>): TArray<string>;
+var
+  mControl: TControl;
+begin
+  Result := nil;
+  for mControl in AControls do
+  begin
+    Result := Result + [mControl.Name];
+  end;
+end;
+
+class function TAtlasDesignerAccess.TabOf(AControl: TControl): Integer;
+begin
+  Result := -1;
+  if AControl is TWinControl then
+  begin
+    Result := TWinControl(AControl).TabOrder;
+  end;
 end;
 
 end.

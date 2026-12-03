@@ -677,6 +677,7 @@ type
     /// <summary>Symbole nichtvisueller Komponenten auf der Formularfläche ausblenden, solange das Fenster offen ist
     /// (#609, designer.structureHideOnForm).</summary>
     DesignerStructureHideOnForm: Boolean;
+    DesignerStructureReparent: Boolean;
     /// <summary>Knopf „Datenbindung“ mit der Brotkrumenleiste unter dem Designer (#610, designer.dataBindings).
     /// </summary>
     DesignerDataBindings: Boolean;
@@ -1545,6 +1546,7 @@ begin
   AIo.Text('DesignerNameSuggestPrefixes', DesignerNameSuggestPrefixes);
   AIo.Flag('DesignerStructure', DesignerStructure);
   AIo.Flag('DesignerStructureHideOnForm', DesignerStructureHideOnForm);
+  AIo.Flag('DesignerStructureReparent', DesignerStructureReparent);
   AIo.Flag('DesignerDataBindings', DesignerDataBindings);
   AIo.Flag('DesignerExtractFrame', DesignerExtractFrame);
   AIo.Flag('DesignerEventMap', DesignerEventMap);
@@ -1854,6 +1856,7 @@ begin
   DesignerNameSuggestPrefixes := '';
   DesignerStructure := False;
   DesignerStructureHideOnForm := False;
+  DesignerStructureReparent := True;
   DesignerDataBindings := False;
   DesignerExtractFrame := True;
   DesignerEventMap := True;

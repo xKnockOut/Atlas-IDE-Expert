@@ -957,6 +957,8 @@ type
     property DesignerStructure: Boolean read FEditorView.DesignerStructure write FEditorView.DesignerStructure;
     property DesignerStructureHideOnForm: Boolean read FEditorView.DesignerStructureHideOnForm
       write FEditorView.DesignerStructureHideOnForm;
+    property DesignerStructureReparent: Boolean read FEditorView.DesignerStructureReparent
+      write FEditorView.DesignerStructureReparent;
     property DesignerDataBindings: Boolean read FEditorView.DesignerDataBindings
       write FEditorView.DesignerDataBindings;
     property DesignerExtractFrame: Boolean read FEditorView.DesignerExtractFrame
