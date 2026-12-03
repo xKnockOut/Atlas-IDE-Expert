@@ -19,10 +19,10 @@ type
     SettingsUnitSearchPreview, SettingsUnitSearchPreviewForm, SettingsUnitSearchPreviewUsedBy,
     SettingsUnitSearchPreviewAutoCollapse, SettingsUnitSearchMultiSelect, SettingsUnitSearchActions,
     SettingsUnitSearchAddUses, SettingsUnitSearchKey, SettingsSearchTitle, SettingsSearchReplace,
-    SettingsSearchMessages, SettingsUnitSearchReplaceUseUnit, SettingsUnitSearchReplaceForms,
-    SettingsSearchReplaceBar, SettingsSearchRegex, SettingsSearchHistory, SettingsSearchMultiFile,
-    SettingsSearchFileMasks, SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine,
-    SettingsQuery, MenuGroupUnits);
+    SettingsSearchMessages, SettingsUnitSearchReplaceUseUnit, SettingsUnitSearchReplaceForms, SettingsSearchReplaceBar,
+    SettingsSearchRegex, SettingsSearchHistory, SettingsSearchMultiFile, SettingsSearchFileMasks,
+    SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine, SettingsQuery, MenuGroupUnits,
+    BookmarkHitsCommand);
 
   TAtlasSearchStrings = class
   public
@@ -80,7 +80,8 @@ const
      'Beim Tippen zum ersten Treffer springen (sonst zum nächsten ab dem Cursor)',
      'Treffer in den Meldungen nach Routine gruppieren (sonst eine flache Liste)',
      'Code-Abfragen (Fenster „Atlas-Abfrage“, MCP query_code, AtlasServer --query)',
-     'Units und Abfragen'),
+     'Units und Abfragen',
+     'Atlas-Suche: Treffer als Lesezeichengruppe'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -122,7 +123,8 @@ const
      'Jump to the first match while typing (otherwise the next one after the cursor)',
      'Group matches in Messages by routine (otherwise a flat list)',
      'Code queries (window “Atlas Query”, MCP query_code, AtlasServer --query)',
-     'Units and queries'));
+     'Units and queries',
+     'Atlas Search: matches as bookmark group'));
 
 { TAtlasSearchStrings }
 

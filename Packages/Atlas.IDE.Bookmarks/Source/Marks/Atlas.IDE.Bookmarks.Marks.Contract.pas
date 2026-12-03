@@ -53,6 +53,15 @@ type
     /// <summary>„Datei.pas:12 › TKlasse.Methode“.</summary>
     Location: string;
     Lost: Boolean;
+    /// <summary>Kennung der Gruppe (#2557); '' ohne Gruppe.</summary>
+    Group: string;
+    /// <summary>Name der Gruppe; '' ohne Gruppe.</summary>
+    GroupName: string;
+    /// <summary>In der Gruppe abgehakt.</summary>
+    Done: Boolean;
+    /// <summary>Lesezeichen der Gruppe insgesamt bzw. davon abgehakt (Kopf im Fenster); 0 ohne Gruppe.</summary>
+    GroupTotal: Integer;
+    GroupDone: Integer;
   end;
 
   /// <summary>Notiz, wie Rinne und Tooltip sie zeigen.</summary>
@@ -160,6 +169,15 @@ type
     function Filter(const AMarks: TArray<TAtlasBookmarkView>; const APattern: string): TArray<Integer>;
     /// <summary>Seitenfenster „Lesezeichen“ zeigen.</summary>
     procedure ShowWindow;
+    // Gruppen (#2557)
+    /// <summary>Lesezeichen AId einer Gruppe abhaken bzw. den Haken entfernen.</summary>
+    procedure MarkDone(const AId: string; ADone: Boolean);
+    /// <summary>Zum nächsten offenen Lesezeichen der Gruppe AGroupId springen.</summary>
+    procedure NextOpen(const AGroupId: string);
+    /// <summary>Abgehakte Lesezeichen der Gruppe entfernen.</summary>
+    procedure RemoveDone(const AGroupId: string);
+    /// <summary>Gruppe samt ihren Lesezeichen löschen (mit Rückfrage).</summary>
+    procedure DeleteGroup(const AGroupId: string);
     // Spalte der schnellen Lesezeichen
     /// <summary>Oberer Editor zeigt AFileName mit AText; True, wenn sich Lesezeichen bewegt haben.</summary>
     function Track(const AFileName, AText: string): Boolean;

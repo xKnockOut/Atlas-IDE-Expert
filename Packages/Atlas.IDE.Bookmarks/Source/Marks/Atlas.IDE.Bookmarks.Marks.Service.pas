@@ -138,6 +138,8 @@ type
     /// <summary>Rinne neu zeichnen.</summary>
     class procedure Invalidate; static;
     class function ResolveProject(const AFileName: string): string; static;
+    /// <summary>Text einer Datei: offener Puffer, sonst Platte; '' ohne Datei.</summary>
+    class function TextOf(const AFileName: string): string; static;
     /// <summary>Projekt der Datei im oberen Editor, sonst das aktive Projekt.</summary>
     class function CurrentProject: string; static;
     /// <summary>Liste im Speicher zur Datei AFileName (ohne IDE-Aufrufe; erst nach Track bekannt).</summary>
@@ -156,6 +158,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.IDE.Bookmarks.Marks.Quick,
+  Atlas.IDE.Bookmarks.Marks.Groups,
   Atlas.IDE.Bookmarks.Marks.Plan,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service;
@@ -398,6 +401,11 @@ begin
     Exit;
   end;
   Result := mCurrent.Relocate(AFileName, AText);
+  // Gruppen (#2557): Stellen, an denen der Suchtext nicht mehr steht, abhaken (bookmarks.groups.autoDone).
+  if TAtlasSettings.Current.BookmarkGroupsAutoDone then
+  begin
+    Result := TAtlasBookmarkGroups.AutoDone(mCurrent, AFileName, AText) or Result;
+  end;
   if not Result then
   begin
     Exit;
@@ -426,6 +434,11 @@ begin
   // Schnelle Lesezeichen gehören in ihre Spalte, nummerierte benannte ebenfalls, solange sie sichtbar ist.
   for mMark in mCurrent.AtLine(AFileName, ALine) do
   begin
+    // Abgehakte Stellen einer Gruppe (#2557) füllen die Rinne nicht mehr.
+    if mMark.Done then
+    begin
+      Continue;
+    end;
     if TAtlasBookmarksPlan.InNamedGutter(mMark.Kind = TAtlasBookmarkKind.Named, mMark.Number, ColumnShown) then
     begin
       Result := Result + [mMark.View];
@@ -582,6 +595,8 @@ begin
     Exit;
   end;
   mCurrent.Remove(AId);
+  // Letzte Stelle einer Gruppe (#2557) gelöscht: Gruppe mit.
+  TAtlasBookmarkGroups.Prune(mCurrent);
   Store(mCurrent);
   Invalidate;
   RefreshWindow('');
@@ -902,6 +917,11 @@ begin
   begin
     FState.ProjectOf.AddOrSetValue(Key(AFileName), Result);
   end;
+end;
+
+class function TAtlasIdeBookmarks.TextOf(const AFileName: string): string;
+begin
+  Result := CurrentText(AFileName);
 end;
 
 class function TAtlasIdeBookmarks.CurrentProject: string;

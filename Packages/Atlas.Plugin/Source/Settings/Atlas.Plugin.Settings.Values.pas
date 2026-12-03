@@ -1157,6 +1157,10 @@ type
     property NextBookmarkKey: Integer read FNavigationKeys.NextBookmarkKey write FNavigationKeys.NextBookmarkKey;
     property PreviousBookmarkKey: Integer read FNavigationKeys.PreviousBookmarkKey
       write FNavigationKeys.PreviousBookmarkKey;
+    property BookmarkGroupsAutoDone: Boolean read FBookmarks.BookmarkGroupsAutoDone
+      write FBookmarks.BookmarkGroupsAutoDone;
+    property BookmarkNextOpenKey: Integer read FNavigationKeys.BookmarkNextOpenKey
+      write FNavigationKeys.BookmarkNextOpenKey;
     property StickyScroll: Boolean read FStickyScroll.StickyScroll write FStickyScroll.StickyScroll;
     property StickyScrollMaxLines: Integer read FStickyScroll.StickyScrollMaxLines
       write FStickyScroll.StickyScrollMaxLines;

@@ -470,7 +470,8 @@ const
     'Atlas.Reattach', // DebugReattach
     'Atlas.AssistantsLinkMention', // AssistantsMention (cMentionCommand des Moduls)
     '', // TextUndo
-    '' // TextRedo
+    '', // TextRedo
+    'Atlas.BookmarkNextOpen' // BookmarkNextOpen
   );
 
 class function TAtlasKeyMap.CommandIdOf(AFunc: TAtlasKeyFunction): string;

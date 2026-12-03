@@ -642,6 +642,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.KeyBindings.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.GhostSuggestions.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BookmarkGroups.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.AiText.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas"/>

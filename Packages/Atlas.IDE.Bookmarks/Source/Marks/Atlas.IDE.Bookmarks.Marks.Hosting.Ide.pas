@@ -103,6 +103,26 @@ begin
     function(const AMarks: TArray<TAtlasBookmarkView>; const APattern: string): TArray<Integer>
     begin
       Result := AAccess.Filter(AMarks, APattern);
+    end;  // Gruppen (#2557).
+  AFrame.OnDone :=
+    procedure(AId: string; ADone: Boolean)
+    begin
+      AAccess.MarkDone(AId, ADone);
+    end;
+  AFrame.OnNextOpen :=
+    procedure(AGroup: string)
+    begin
+      AAccess.NextOpen(AGroup);
+    end;
+  AFrame.OnRemoveDone :=
+    procedure(AGroup: string)
+    begin
+      AAccess.RemoveDone(AGroup);
+    end;
+  AFrame.OnDeleteGroup :=
+    procedure(AGroup: string)
+    begin
+      AAccess.DeleteGroup(AGroup);
     end;
 end;
 

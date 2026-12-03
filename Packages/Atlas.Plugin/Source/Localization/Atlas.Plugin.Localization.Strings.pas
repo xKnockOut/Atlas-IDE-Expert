@@ -146,6 +146,8 @@ type
     AssistantsMentionCommand,
     // Strg+Z nur für Textänderungen (#3412): Tasten in der Übersicht.
     TextUndoCommand, TextRedoCommand,
+    // Nächstes offenes Lesezeichen der Gruppe (#2557): Taste in der Übersicht.
+    BookmarkNextOpenCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
     MenuAtlas);
 
@@ -423,6 +425,7 @@ const
      'KI-Assistenten: Auswahl an den Assistenten',
      'Textänderung zurücknehmen',
      'Textänderung wiederherstellen',
+     'Lesezeichen: nächstes offenes der Gruppe',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
@@ -642,6 +645,7 @@ const
      'AI assistants: selection to the assistant',
      'Undo text change',
      'Redo text change',
+     'Bookmarks: next open in group',
      'Atlas'));
 
 { TAtlasStrings }

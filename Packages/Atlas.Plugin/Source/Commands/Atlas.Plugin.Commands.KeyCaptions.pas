@@ -120,7 +120,8 @@ const
     TAtlasTextId.DebugReattachCommand, // DebugReattach
     TAtlasTextId.AssistantsMentionCommand, // AssistantsMention
     TAtlasTextId.TextUndoCommand, // TextUndo
-    TAtlasTextId.TextRedoCommand); // TextRedo
+    TAtlasTextId.TextRedoCommand, // TextRedo
+    TAtlasTextId.BookmarkNextOpenCommand); // BookmarkNextOpen
 
 { TAtlasKeyCaptions }
 

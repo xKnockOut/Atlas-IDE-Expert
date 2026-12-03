@@ -66,6 +66,7 @@ contains
   Atlas.IDE.Search.Find.Hosting.Services in 'Source\Find\Atlas.IDE.Search.Find.Hosting.Services.pas',
   Atlas.IDE.Search.Find.Scopes in 'Source\Find\Atlas.IDE.Search.Find.Scopes.pas',
   Atlas.IDE.Search.Find.BarPlan in 'Source\Find\Atlas.IDE.Search.Find.BarPlan.pas',
+  Atlas.IDE.Search.Find.BookmarkPlaces in 'Source\Find\Atlas.IDE.Search.Find.BookmarkPlaces.pas',
   Atlas.IDE.Search.Find.Results in 'Source\Find\Atlas.IDE.Search.Find.Results.pas',
   Atlas.IDE.Search.Find.RoutineGroups in 'Source\Find\Atlas.IDE.Search.Find.RoutineGroups.pas',
   Atlas.IDE.Search.Find.Replace in 'Source\Find\Atlas.IDE.Search.Find.Replace.pas',
