@@ -10,6 +10,11 @@
 //                VCL/FMX-Programme, nicht Bibliotheken (DLL mit Formularen), Dienste (Vcl.SvcMgr) und
 //                DUnitX-Runner.
 //   single-uses  Projekteintrag X in '…' in einer zweiten uses-Klausel; die IDE pflegt nur die erste.
+//   absolute-path  Pfad hinter in ist absolut (C:\…, \\server\…); das Projekt bricht in einem anderen Ordner
+//                (#3488). Korrektur: relativ zur Projektquelle, auch im DCCReference der .dproj.
+//   path-case    Schreibweise in in '…' weicht von der Datei auf der Platte ab (#3488, Vorgabe aus): unter Windows
+//                gleich, für Git, CI unter Linux und Werkzeuge mit Groß-/Kleinschreibung nicht.
+// Die beiden Pfad-Fälle gelten auch für contains der .dpk.
 // Code zwischen den CreateForm-Aufrufen und {$IFDEF} mitten in der uses-Liste warten auf den Nachweis in der
 // IDE (Abnahme des Issues). Nur projektweit (nicht live), nur .dpr mit program oder library; inaktive Zweige
 // zählen nicht. Schnellkorrekturen für Name, Ressource (sicher) und Initialize.
@@ -17,6 +22,8 @@
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.UsesClauses,
   Rules.Contract,
   Rules.Registry;
 
@@ -33,6 +40,17 @@ type
 /// <summary>Meldet project-source-layout in ARegistry an.</summary>
 procedure RegisterProjectSourceLayoutRules(ARegistry: TRuleRegistry);
 
+/// <summary>Ist ATokens[AIndex] der Anfang von Application.AName? Auch für application-startup-order.</summary>
+function IsApplicationCall(const ATokens: TArray<TPascalToken>; AIndex: Integer; const AName: string): Boolean;
+/// <summary>Erstes Wort program oder library?</summary>
+function IsProgramOrLibrary(const ATokens: TArray<TPascalToken>): Boolean;
+/// <summary>Index des begin des Hauptblocks in ATokens (Code ohne Kommentare); -1 ohne.</summary>
+function MainBegin(const ATokens: TArray<TPascalToken>): Integer;
+/// <summary>VCL- oder FMX-Programm ohne Dienste und DUnitX-Runner.</summary>
+function IsFormsApplication(const AReferences: TArray<TUsesReference>; const ACode: TArray<TPascalToken>): Boolean;
+/// <summary>ATokens ohne Kommentare und Direktiven.</summary>
+function CodeTokens(const ATokens: TArray<TPascalToken>): TArray<TPascalToken>;
+
 implementation
 
 uses
@@ -40,11 +58,14 @@ uses
   System.StrUtils,
   System.Character,
   Atlas.Text.Lines,
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.Projects.PackageReader,
+  Atlas.Common.Projects.Paths,
+  Atlas.Common.Projects.ProjectFileEdits,
+  Rules.Builtin.ProjectFiles,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees;
@@ -54,7 +75,7 @@ uses
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TSourceLayoutText = (Title, NameDiffers, NameFix, ResourceMissing, ResourceFix, InitializeMissing,
-    InitializeLate, InitializeFix, SecondUses);
+    InitializeLate, InitializeFix, SecondUses, AbsolutePath, RelativeFix, PathCase, PathCaseFix, AlsoProject);
 
 const
   cTexts: array[TSourceLayoutText] of TAtlasText = (
@@ -71,7 +92,13 @@ const
     (De: 'Application.Initialize vor das erste CreateForm setzen';
      En: 'Place Application.Initialize before the first CreateForm'),
     (De: 'Projekteintrag "%s" steht in einer zweiten uses-Klausel; die IDE pflegt nur die erste.';
-     En: 'Project entry "%s" is in a second uses clause; the IDE maintains only the first.'));
+     En: 'Project entry "%s" is in a second uses clause; the IDE maintains only the first.'),
+    (De: 'Pfad von %s ist absolut; das Projekt bricht in einem anderen Ordner.';
+     En: 'Path of %s is absolute; the project breaks in another folder.'),
+    (De: 'Relativen Pfad %s einsetzen'; En: 'Use relative path %s'),
+    (De: 'Schreibweise von %s weicht von der Datei ab (%s).'; En: 'Spelling of %s differs from the file (%s).'),
+    (De: 'Schreibweise der Datei übernehmen (%s)'; En: 'Use the spelling of the file (%s)'),
+    (De: '%s (auch in %s)'; En: '%s (also in %s)'));
 
 {$SCOPEDENUMS OFF}
 
@@ -457,10 +484,212 @@ begin
   SetLength(Result, mCount);
 end;
 
-/// <summary>Alle Fälle der Option cases (Vorgabe).</summary>
+/// <summary>Fälle der Option cases ohne Angabe (path-case ist aus).</summary>
 function AllCases: TArray<string>;
 begin
-  Result := TArray<string>.Create('name', 'resource', 'initialize', 'single-uses');
+  Result := TArray<string>.Create('name', 'resource', 'initialize', 'single-uses', 'absolute-path');
+end;
+
+/// <summary>Pfadteile ohne leere Teile, Trenner \ oder /.</summary>
+function PathParts(const APath: string): TArray<string>;
+var
+  mPart: string;
+begin
+  Result := nil;
+  for mPart in APath.Replace('/', '\').Split(['\']) do
+  begin
+    if mPart <> '' then
+    begin
+      Result := Result + [mPart];
+    end;
+  end;
+end;
+
+/// <summary>AFileName (absolut) relativ zum Ordner AFolder, auch mit ..\; '' auf einem anderen Laufwerk bzw.
+/// Server.</summary>
+function RelativePath(const AFolder, AFileName: string): string;
+var
+  mFrom, mTo: TArray<string>;
+  mCommon, mIndex: Integer;
+begin
+  Result := '';
+  mFrom := PathParts(AFolder);
+  mTo := PathParts(AFileName);
+  if (Length(mFrom) = 0) or (Length(mTo) = 0) or not SameText(mFrom[0], mTo[0]) or
+    (AFolder.StartsWith('\\') <> AFileName.StartsWith('\\')) then
+  begin
+    Exit;
+  end;
+  mCommon := 0;
+  while (mCommon < Length(mFrom)) and (mCommon < Length(mTo) - 1) and SameText(mFrom[mCommon], mTo[mCommon]) do
+  begin
+    Inc(mCommon);
+  end;
+  for mIndex := mCommon to High(mFrom) do
+  begin
+    Result := Result + '..\';
+  end;
+  for mIndex := mCommon to High(mTo) do
+  begin
+    Result := Result + mTo[mIndex];
+    if mIndex < High(mTo) then
+    begin
+      Result := Result + '\';
+    end;
+  end;
+end;
+
+type
+  /// <summary>Pfad-Fälle absolute-path und path-case über die Projekteinträge (#3488).</summary>
+  TSourcePathCheck = record
+    Context: TRuleContext;
+    Report: IRuleReport;
+    HasProject: Boolean;
+    Project: TProjectInfo;
+    ProjectText: string;
+    ProjectFile: string;
+    procedure Open;
+    function Fix(const ATitle: string; const AEntry: TPackageEntry; const ANewPath: string): TRuleFix;
+    procedure CheckAbsolute(const AEntry: TPackageEntry);
+    procedure CheckCase(const AEntry: TPackageEntry);
+  end;
+
+procedure TSourcePathCheck.Open;
+var
+  mSource: TPackageSource;
+begin
+  HasProject := ReadProjectFiles(Context, mSource, ProjectText, ProjectFile, Project);
+end;
+
+function TSourcePathCheck.Fix(const ATitle: string; const AEntry: TPackageEntry; const ANewPath: string): TRuleFix;
+var
+  mUnit: TProjectUnit;
+  mEdit: TTextEdit;
+  mFile: TRuleFileEdits;
+  mEntryFile: string;
+begin
+  Result := TRuleFix.Create(ATitle, [TTextEdit.Create(AEntry.PathRange, QuotedStr(ANewPath))]);
+  if not HasProject then
+  begin
+    Exit;
+  end;
+  mEntryFile := TProjectPaths.Normalize(TProjectPaths.Combine(TProjectPaths.DirectoryOf(Context.FileName),
+    AEntry.Path));
+  for mUnit in Project.Units do
+  begin
+    if SameText(TProjectPaths.Normalize(mUnit.FileName), mEntryFile) and
+      TProjectFileEdits.ReplaceReferenceEdit(ProjectText, mUnit.Line, ANewPath, AEntry.Form, AEntry.FormClass, mEdit)
+    then
+    begin
+      mFile := Default(TRuleFileEdits);
+      mFile.FileName := ProjectFile;
+      mFile.Edits := [mEdit];
+      Result.Title := cTexts[TSourceLayoutText.AlsoProject].Fmt([ATitle, ExtractFileName(ProjectFile)]);
+      Result.OtherFiles := [mFile];
+      Exit;
+    end;
+  end;
+end;
+
+procedure TSourcePathCheck.CheckAbsolute(const AEntry: TPackageEntry);
+var
+  mRelative: string;
+begin
+  if not TProjectPaths.IsAbsolute(AEntry.Path) then
+  begin
+    Exit;
+  end;
+  mRelative := RelativePath(TProjectPaths.DirectoryOf(Context.FileName), AEntry.Path);
+  if mRelative = '' then
+  begin
+    Report.Add(AEntry.PathRange, cTexts[TSourceLayoutText.AbsolutePath].Fmt([AEntry.Name]));
+    Exit;
+  end;
+  Report.Add(AEntry.PathRange, cTexts[TSourceLayoutText.AbsolutePath].Fmt([AEntry.Name]),
+    [Fix(cTexts[TSourceLayoutText.RelativeFix].Fmt([mRelative]), AEntry, mRelative)]);
+end;
+
+/// <summary>Vergleicht die Teile hinter dem letzten ..\ bzw. .\ mit der Datei, die ListUnits im Ordner findet.
+/// </summary>
+procedure TSourcePathCheck.CheckCase(const AEntry: TPackageEntry);
+var
+  mParts, mFound: TArray<string>;
+  mFirst, mIndex, mOffset: Integer;
+  mFile, mTail, mFoundTail, mNewPath: string;
+begin
+  if not Assigned(Context.ListUnits) or TProjectPaths.IsAbsolute(AEntry.Path) then
+  begin
+    Exit;
+  end;
+  mParts := PathParts(AEntry.Path);
+  mFirst := 0;
+  for mIndex := 0 to High(mParts) do
+  begin
+    if (mParts[mIndex] = '..') or (mParts[mIndex] = '.') then
+    begin
+      mFirst := mIndex + 1;
+    end;
+  end;
+  if mFirst > High(mParts) then
+  begin
+    Exit;
+  end;
+  mTail := string.Join('\', Copy(mParts, mFirst, MaxInt));
+  for mFile in Context.ListUnits(TProjectPaths.DirectoryOf(AEntry.Path)) do
+  begin
+    mFound := PathParts(mFile);
+    if Length(mFound) < Length(mParts) - mFirst then
+    begin
+      Continue;
+    end;
+    mFoundTail := string.Join('\', Copy(mFound, Length(mFound) - (Length(mParts) - mFirst), MaxInt));
+    if SameText(mFoundTail, mTail) and (mFoundTail <> mTail) then
+    begin
+      mOffset := Length(AEntry.Path) - Length(mTail);
+      mNewPath := Copy(AEntry.Path, 1, mOffset) + mFoundTail;
+      if Pos('/', AEntry.Path) > 0 then
+      begin
+        mNewPath := mNewPath.Replace('\', '/');
+      end;
+      Report.Add(AEntry.PathRange, cTexts[TSourceLayoutText.PathCase].Fmt([AEntry.Name, mFoundTail]),
+        [Fix(cTexts[TSourceLayoutText.PathCaseFix].Fmt([mNewPath]), AEntry, mNewPath)]);
+      Exit;
+    end;
+  end;
+end;
+
+/// <summary>Pfad-Fälle für alle aktiven Projekteinträge von .dpr bzw. .dpk.</summary>
+procedure CheckEntryPaths(const AContext: TRuleContext; const AReport: IRuleReport; const ACases: TArray<string>);
+var
+  mCheck: TSourcePathCheck;
+  mEntry: TPackageEntry;
+  mAbsolute, mCase: Boolean;
+begin
+  mAbsolute := IndexText('absolute-path', ACases) >= 0;
+  mCase := IndexText('path-case', ACases) >= 0;
+  if not (mAbsolute or mCase) then
+  begin
+    Exit;
+  end;
+  mCheck := Default(TSourcePathCheck);
+  mCheck.Context := AContext;
+  mCheck.Report := AReport;
+  mCheck.Open;
+  for mEntry in TPackageReader.Read(AContext.Text).ProjectEntries do
+  begin
+    if (mEntry.Path = '') or TTextRange.AnyContains(AContext.InactiveRanges, mEntry.Range.StartPos) then
+    begin
+      Continue;
+    end;
+    if mAbsolute then
+    begin
+      mCheck.CheckAbsolute(mEntry);
+    end;
+    if mCase then
+    begin
+      mCheck.CheckCase(mEntry);
+    end;
+  end;
 end;
 
 procedure TProjectSourceLayoutRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -468,7 +697,17 @@ var
   mCheck: TSourceLayoutCheck;
   mCases: TArray<string>;
 begin
-  if AContext.Live or (AContext.Tree = nil) or not SameText(ExtractFileExt(AContext.FileName), '.dpr') then
+  if AContext.Live or (AContext.Tree = nil) then
+  begin
+    Exit;
+  end;
+  mCases := TRuleOptions.Strings(AContext.Options, 'cases', AllCases);
+  if SameText(ExtractFileExt(AContext.FileName), '.dpk') then
+  begin
+    CheckEntryPaths(AContext, AReport, mCases);
+    Exit;
+  end;
+  if not SameText(ExtractFileExt(AContext.FileName), '.dpr') then
   begin
     Exit;
   end;
@@ -483,7 +722,6 @@ begin
   mCheck.Lines := AContext.Text.Split([mCheck.LineBreak]);
   mCheck.Main := MainBegin(mCheck.Code);
   mCheck.Report := AReport;
-  mCases := TRuleOptions.Strings(AContext.Options, 'cases', AllCases);
   if IndexText('name', mCases) >= 0 then
   begin
     mCheck.CheckName(AContext.FileName);
@@ -501,6 +739,7 @@ begin
   begin
     mCheck.CheckSingleUses;
   end;
+  CheckEntryPaths(AContext, AReport, mCases);
 end;
 
 procedure RegisterProjectSourceLayoutRules(ARegistry: TRuleRegistry);

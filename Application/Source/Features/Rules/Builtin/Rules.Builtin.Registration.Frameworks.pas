@@ -32,6 +32,11 @@ uses
   Rules.Builtin.ProjectFiles,
   Rules.Builtin.ProjectUnits,
   Rules.Builtin.ProjectSourceLayout,
+  Rules.Builtin.ProjectFormComment,
+  Rules.Builtin.ProjectStartup,
+  Rules.Builtin.ProjectDefineScope,
+  Rules.Builtin.ProjectBuildConfig,
+  Rules.Builtin.PackageKind,
   Rules.Builtin.OpenTools,
   Rules.Builtin.Testing,
   Rules.Builtin.Events,
@@ -65,6 +70,11 @@ begin
   RegisterProjectFileRules(ARegistry);
   RegisterProjectUnitRules(ARegistry);
   RegisterProjectSourceLayoutRules(ARegistry);
+  RegisterProjectFormCommentRules(ARegistry);
+  RegisterProjectStartupRules(ARegistry);
+  RegisterProjectDefineScopeRules(ARegistry);
+  RegisterProjectBuildConfigRules(ARegistry);
+  RegisterPackageKindRules(ARegistry);
   RegisterOpenToolsRules(ARegistry);
   RegisterTestingRules(ARegistry);
   RegisterEventRules(ARegistry);

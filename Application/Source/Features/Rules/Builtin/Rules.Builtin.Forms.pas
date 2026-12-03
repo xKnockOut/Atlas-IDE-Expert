@@ -97,7 +97,7 @@ type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TFormsText = (ResourceTitle, Missing, NotIncluded, TwiceTitle, SecondInstance, TheDpr, InheritedTitle,
     InsertInherited, NotExecuted, SelfFreeTitle, FreeToRelease, ReplaceCaFree, FreesItself, EventHandler,
-    HandlerSuffix, InsertResource, RemoveFromMain);
+    HandlerSuffix, InsertResource, RemoveFromMain, CreatedTwice, RemoveSecond);
 
 const
   cTexts: array[TFormsText] of TAtlasText = (
@@ -123,7 +123,10 @@ const
     (De: 'Ereignis-Handler'; En: 'event handler'),
     (De: '-Handler'; En: ' handler'),
     (De: '{$R *%s} nach implementation einfügen'; En: 'Insert {$R *%s} after implementation'),
-    (De: '%s aus %s entfernen'; En: 'Remove %s from %s'));
+    (De: '%s aus %s entfernen'; En: 'Remove %s from %s'),
+    (De: '%s wird zweimal mit Application.CreateForm erzeugt (Zeilen %d und %d); die erste Instanz bleibt unsichtbar.';
+     En: '%s is created twice with Application.CreateForm (lines %d and %d); the first instance stays hidden.'),
+    (De: 'Zweites Application.CreateForm entfernen'; En: 'Remove the second Application.CreateForm'));
 
 {$SCOPEDENUMS OFF}
 
@@ -405,6 +408,8 @@ type
     /// <summary>Von Zeilenanfang bis Anfang der nächsten Zeile, wenn die Anweisung allein steht, sonst nur
     /// die Anweisung mit Semikolon.</summary>
     Range: TTextRange;
+    /// <summary>Von Application bis zur schließenden Klammer.</summary>
+    CallRange: TTextRange;
   end;
 
 function CreateFormCalls(const AMainSource: string): TArray<TCreateFormCall>;
@@ -454,6 +459,8 @@ begin
       end;
       mCall.Statement := 'Application.CreateForm(' + mCall.TypeName + ', ' + mCall.Variable + ')';
       mCall.Range := TTextRange.Create(mTokens[mCode[mPosition]].StartPos, mTokens[mCode[mLast]].EndPos);
+      mCall.CallRange := TTextRange.Create(mTokens[mCode[mPosition]].StartPos,
+        mTokens[mCode[mPosition + 7]].EndPos);
       mAlone := mCall.Range.StartPos.Line = mCall.Range.EndPos.Line;
       if mAlone and (mCall.Range.StartPos.Line <= High(mLines)) then
       begin
@@ -505,6 +512,8 @@ type
     function IsUnhandledForm(ARoutine: TSyntaxNode; AFirst, ALast: Integer; const AName: string): Boolean;
     procedure ReportCreate(APosition: Integer; AHasCall: Boolean; const ACall: TCreateFormCall);
     procedure CheckRoutine(ARoutine: TSyntaxNode);
+    /// <summary>In der .dpr selbst: dieselbe Variable zweimal mit Application.CreateForm (#3487).</summary>
+    procedure CheckProgram;
   public
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
     procedure Run;
@@ -679,6 +688,33 @@ begin
   end;
 end;
 
+procedure TFormAutoCreateAndManualScan.CheckProgram;
+var
+  mCalls: TArray<TCreateFormCall>;
+  mIndex, mEarlier: Integer;
+begin
+  mCalls := CreateFormCalls(FContext.Text);
+  for mIndex := 1 to High(mCalls) do
+  begin
+    if TTextRange.AnyContains(FContext.InactiveRanges, mCalls[mIndex].CallRange.StartPos) then
+    begin
+      Continue;
+    end;
+    for mEarlier := 0 to mIndex - 1 do
+    begin
+      if SameText(mCalls[mEarlier].Variable, mCalls[mIndex].Variable) and
+        not TTextRange.AnyContains(FContext.InactiveRanges, mCalls[mEarlier].CallRange.StartPos) then
+      begin
+        FReport.Add(mCalls[mIndex].CallRange, cTexts[TFormsText.CreatedTwice].Fmt([mCalls[mIndex].Variable,
+          mCalls[mEarlier].CallRange.StartPos.Line + 1, mCalls[mIndex].CallRange.StartPos.Line + 1]),
+          TRuleConfidence.High, [TRuleFix.Create(cTexts[TFormsText.RemoveSecond].Text,
+          [TTextEdit.Create(mCalls[mIndex].Range, '')], True)]);
+        Break;
+      end;
+    end;
+  end;
+end;
+
 procedure TFormAutoCreateAndManualScan.Run;
 var
   mData: TBytes;
@@ -686,8 +722,13 @@ var
   mRoutine: TSyntaxNode;
   mCache: IRuleDerivedCache;
 begin
-  if (Length(FContext.AutoCreateForms) = 0) or (FContext.Tree = nil) or (FContext.Tree.Root = nil) or
-    (FContext.Tree.Root.Kind = TSyntaxKind.ProgramFile) then
+  if (FContext.Tree <> nil) and (FContext.Tree.Root <> nil) and (FContext.Tree.Root.Kind = TSyntaxKind.ProgramFile)
+  then
+  begin
+    CheckProgram;
+    Exit;
+  end;
+  if (Length(FContext.AutoCreateForms) = 0) or (FContext.Tree = nil) or (FContext.Tree.Root = nil) then
   begin
     Exit;
   end;

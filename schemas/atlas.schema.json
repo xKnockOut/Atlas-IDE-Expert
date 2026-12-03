@@ -456,8 +456,8 @@
                   "type": "string"
                 },
                 "default": ["DCC_UnitSearchPath", "DCC_IncludePath", "DCC_ResourcePath", "DCC_ObjPath"],
-                "description": "Nur search-path-invalid: geprüfte Pfadlisten der .dproj (#3127).",
-                "x-description-en": "Only search-path-invalid: checked path lists of the .dproj (#3127)."
+                "description": "search-path-invalid (#3127): geprüfte Pfadlisten der .dproj; project-output-shared (#3484): verglichene Ausgabe-Einstellungen (Vorgabe DCC_DcuOutput, DCC_ExeOutput, DCC_BplOutput, DCC_DcpOutput).",
+                "x-description-en": "search-path-invalid (#3127): checked path lists of the .dproj; project-output-shared (#3484): compared output settings (default DCC_DcuOutput, DCC_ExeOutput, DCC_BplOutput, DCC_DcpOutput)."
               },
               "countNames": {
                 "type": "array",
@@ -904,11 +904,50 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "enum": ["name", "resource", "initialize", "single-uses"]
+                  "enum": ["name", "resource", "initialize", "single-uses", "absolute-path", "path-case", "missing", "kind",
+                    "superfluous", "after-run", "taskbar", "style", "datamodules-first", "define", "switches", "platforms",
+                    "configurations", "design-requires", "register", "requires-designonly"]
                 },
-                "default": ["name", "resource", "initialize", "single-uses"],
-                "description": "Nur project-source-layout (#3126): geprüfte Fälle der .dpr (Projektname gleich Dateiname, {$R *.res}, Application.Initialize vor dem ersten CreateForm, Projekteinträge nur in der ersten uses-Klausel).",
-                "x-description-en": "Only project-source-layout (#3126): checked cases of the .dpr (project name equals file name, {$R *.res}, Application.Initialize before the first CreateForm, project entries only in the first uses clause)."
+                "default": ["name", "resource", "initialize", "single-uses", "absolute-path"],
+                "description": "Geprüfte Fälle je Regel. project-source-layout (#3126, #3488): name (Projektname gleich Dateiname), resource ({$R *.res}), initialize (Application.Initialize vor dem ersten CreateForm), single-uses (Projekteinträge nur in der ersten uses-Klausel), absolute-path, path-case (Vorgabe ohne path-case). project-form-comment (#3480): missing, name, kind, superfluous. application-startup-order (#3483): after-run, taskbar, style, datamodules-first (Vorgabe ohne datamodules-first). project-define-scope (#3482): define, switches. project-output-shared (#3484): platforms, configurations (Vorgabe platforms). package-kind-mismatch (#3486): design-requires, register, requires-designonly.",
+                "x-description-en": "Checked cases per rule. project-source-layout (#3126, #3488): name (project name equals file name), resource ({$R *.res}), initialize (Application.Initialize before the first CreateForm), single-uses (project entries only in the first uses clause), absolute-path, path-case (default without path-case). project-form-comment (#3480): missing, name, kind, superfluous. application-startup-order (#3483): after-run, taskbar, style, datamodules-first (default without datamodules-first). project-define-scope (#3482): define, switches. project-output-shared (#3484): platforms, configurations (default platforms). package-kind-mismatch (#3486): design-requires, register, requires-designonly."
+              },
+              "units": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["FastMM4", "FastMM5", "ShareMem", "SimpleShareMem", "BorlndMM"],
+                "description": "memory-manager-not-first (#3481): Units, die den Speichermanager ersetzen; package-kind-mismatch (#3486): IDE-Units, die ein Laufzeit-Package nicht einbinden darf (Vorgabe DesignIntf, DesignEditors, ToolsAPI).",
+                "x-description-en": "memory-manager-not-first (#3481): units that replace the memory manager; package-kind-mismatch (#3486): IDE units a runtime package must not use (default DesignIntf, DesignEditors, ToolsAPI)."
+              },
+              "packages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["designide"],
+                "description": "Nur package-kind-mismatch (#3486): IDE-Packages, die ein Laufzeit-Package nicht requiren darf.",
+                "x-description-en": "Only package-kind-mismatch (#3486): IDE packages a runtime package must not require."
+              },
+              "configurations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["Release"],
+                "description": "Nur release-config-debug (#3485): Konfigurationen, die nicht mit Debug-Einstellungen bauen dürfen.",
+                "x-description-en": "Only release-config-debug (#3485): configurations that must not build with debug settings."
+              },
+              "settings": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["optimization", "assertions", "debug-information", "local-symbols", "debug-dcus"]
+                },
+                "default": ["optimization", "assertions", "debug-information", "local-symbols", "debug-dcus"],
+                "description": "Nur release-config-debug (#3485): geprüfte Einstellungen optimization, assertions, debug-information, local-symbols, debug-dcus.",
+                "x-description-en": "Only release-config-debug (#3485): checked settings optimization, assertions, debug-information, local-symbols, debug-dcus."
               },
               "projectKinds": {
                 "type": "array",
