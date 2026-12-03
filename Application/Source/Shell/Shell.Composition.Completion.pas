@@ -17,6 +17,7 @@ uses
   Editing.Refactorings,
   Lsp.Completion,
   Lsp.Completion.Hooks,
+  Lsp.SignatureHelp,
   Lsp.ExpressionCompletion,
   Atlas.Common.Completion.Request;
 
@@ -56,6 +57,8 @@ type
     Log: TCompletionLogProc;
     /// <summary>Typen aus den Packages der IDE (atlas/ideTypes).</summary>
     IdeTypesFor: TCompletionIdeTypesFunc;
+    /// <summary>Formatroutinen je Dokument für Platzhalter in Format-Strings (#2579).</summary>
+    FormatRoutinesFor: TFormatRoutinesFunc;
   end;
 
   /// <summary>Vervollständigung im Editor und in den Debug-Dialogen.</summary>
@@ -199,6 +202,7 @@ begin
   FCompletion.Sources.Add(TCompletionSlot.Declare, TEditingDeclareCompletion.Source());
   FCompletion.Hooks.NamingFor := FServices.NamingFor;
   FCompletion.Hooks.IdeTypesFor := FServices.IdeTypesFor;
+  FCompletion.Hooks.FormatRoutinesFor := FServices.FormatRoutinesFor;
   FCompletion.Hooks.HintsFor := FServices.HintsFor;
   FCompletion.Hooks.DocCommentsFor := FServices.DocCommentsFor;
   FCompletion.Hooks.SymbolsFor := FServices.SymbolsFor;

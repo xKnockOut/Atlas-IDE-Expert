@@ -14,6 +14,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.PostfixTemplates,
   Lsp.Documentation,
+  Lsp.SignatureHelp,
   Lsp.ConditionalSymbols,
   Atlas.Common.Completion.Request,
   Lsp.Completion.Names,
@@ -78,6 +79,9 @@ type
     SymbolsFor: TConditionalContextFunc;
     /// <summary>Typen aus den Packages der IDE, auch ohne Quelltext; ohne Zuweisung keine.</summary>
     IdeTypesFor: TCompletionIdeTypesFunc;
+    /// <summary>Formatroutinen je Dokument für Platzhalter in Format-Strings (#2579); ohne Zuweisung die
+    /// eingebauten.</summary>
+    FormatRoutinesFor: TFormatRoutinesFunc;
     /// <summary>Für Teilergebnisse über $/progress (#616); ohne Zuweisung kommt alles in der Antwort.</summary>
     Notify: TCompletionNotifyProc;
     /// <summary>Zeiten je Anfrage (#616); ohne Zuweisung keine Messung.</summary>
