@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Settings.Values.UnitSearch.Tests;
+﻿unit Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests;
 
 // Einstellungen von „Units suchen“ (unitSearch.*, #777): Vorgaben und Begrenzen der Auswahlwerte.
 
@@ -22,7 +22,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Values.UnitSearch;
+  Atlas.Plugin.Settings.Values.Editor.UnitSearch;
 
 { TAtlasUnitSearchSettingsTests }
 

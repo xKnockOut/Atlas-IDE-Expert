@@ -900,7 +900,8 @@ foreach ($AreaFile in Get-ChildItem -Path $PluginFolder -Filter 'Atlas.Plugin.Se
         # Unit-Name je Bereich: groß geschrieben, außer wo die Unit länger heißt (vcs → VersionControl).
         $Expected = $Area.Substring(0, 1).ToUpperInvariant() + $Area.Substring(1)
         if ($AreaUnits.ContainsKey($Area)) { $Expected = $AreaUnits[$Area] }
-        if ($Expected -cne $AreaUnit) {
+        # Ein großer Bereich darf Records in Unter-Units auslagern: Values.<Bereich>.<Teil> (Editor.UnitSearch).
+        if (($Expected -cne $AreaUnit) -and -not $AreaUnit.StartsWith("$Expected.", [StringComparison]::Ordinal)) {
             $Problems.Add("Plugin-Katalog: ""$Name"" steht in Atlas.Plugin.Settings.Values.$AreaUnit, gehört nach x-area ""$Area""")
         }
     }
