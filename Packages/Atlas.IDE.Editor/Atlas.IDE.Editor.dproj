@@ -254,6 +254,8 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Refactoring.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Sources.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Adapters.LearnedGhost.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Adapters.GuardGhost.pas"/>
+        <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.GuardGhost.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Hosting.BlockComment.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Hosting.CommentContinuation.pas"/>
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.Hosting.EnterWatch.pas"/>
