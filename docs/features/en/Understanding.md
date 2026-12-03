@@ -178,6 +178,18 @@ Window *Atlas Hotspots*, *View › Atlas › Hotspots*, `hotspots.enabled`.
 
 ## Units and dependencies
 
+<a id="window-atlasdocbrowser"></a>
+## Atlas Docs (#2430)
+
+Window *Atlas Docs*, *View › Atlas › Atlas Docs*, `help.docBrowser`.
+
+- The project's XMLDoc as a tree unit › type › member, each node with its coverage; undocumented entries in grey
+- Search over names and docs, filter *Only undocumented*, visibility from `help.docBrowser.visibility`
+- On the right the page as in the hover: signature, description, sections, ancestors, interfaces, descendants, members and overloads; names are links
+- History with Alt+←/→ and mouse buttons 4/5
+- *Go to source* jumps into the editor, *Create docs* inserts a /// skeleton, *Open in browser* shows the page of the docs web page
+- *Link with editor* (`help.docBrowser.linkWithEditor`) follows the caret; *Show in Atlas Docs* in the editor's context menu opens the page for that place
+
 <a id="window-atlasunitrelations"></a>
 ### Unit relations (#593)
 
