@@ -756,7 +756,6 @@ Atlas.Plugin.Editor.LineItems.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.Plugin.Build.CheckOnSave.Tests
 Atlas.Plugin.Build.LastMessages.Tests
-Atlas.Plugin.Commands.KeyConflicts.Tests
 Atlas.Plugin.Editor.GutterColumn.Tests
 Atlas.IDE.Editor.ExpressionType.Answer.Tests
 Atlas.Plugin.Editor.Overview.Tests
