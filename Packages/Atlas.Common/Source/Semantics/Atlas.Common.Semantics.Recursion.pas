@@ -16,6 +16,10 @@
 // - AccessorTraps: Getter liest bzw. Setter schreibt die eigene Property
 //   (Result := Name in GetName); mit dem Feld aus read/write der Property oder
 //   F<Name>, wenn die Klasse es hat.
+// - MemberCalls (#2580): je implementierter Methode die gerufenen Methoden
+//   derselben Klasse in der Reihenfolge des ersten Aufrufs; Aufrufe aus
+//   lokalen Prozeduren zählen an der Stelle, an der die Methode sie ruft.
+//   Ziele sind wie beim Aufrufgraphen nur Methoden mit Rumpf in der Unit.
 
 interface
 
@@ -51,6 +55,18 @@ type
     Field: string;
   end;
 
+  /// <summary>Implementierte Methode einer Klasse und die Methoden derselben Klasse, die sie ruft.</summary>
+  TMemberCalls = record
+    /// <summary>Qualifizierter Typ, z. B. "TFoo" bzw. "TFoo.TInner".</summary>
+    Owner: string;
+    /// <summary>Name der Methode ohne Typ.</summary>
+    Name: string;
+    /// <summary>Bereich des Namens im Kopf der Implementierung.</summary>
+    Range: TTextRange;
+    /// <summary>Gerufene Methoden derselben Klasse (Namen ohne Typ), jede einmal, erster Aufruf zuerst.</summary>
+    Callees: TArray<string>;
+  end;
+
   TRecursionAnalysis = class
   public const
     cDefaultDepth = 4;
@@ -60,6 +76,9 @@ type
     /// <summary>Aufrufstellen auf Kreisen aus höchstens AMaxDepth Routinen (auf MinDepth..MaxDepth begrenzt).</summary>
     class function Calls(ATree: TSyntaxTree; AMaxDepth: Integer): TArray<TRecursiveCall>; static;
     class function AccessorTraps(ATree: TSyntaxTree): TArray<TAccessorTrap>; static;
+    /// <summary>Je implementierter Methode die gerufenen Methoden derselben Klasse (#2580); Überladungen gelten
+    /// als eine Methode.</summary>
+    class function MemberCalls(ATree: TSyntaxTree): TArray<TMemberCalls>; static;
     /// <summary>Kette als Text, z. B. "Speichern → Pruefen → Speichern" (ohne Klassennamen).</summary>
     class function ChainText(const ACall: TRecursiveCall): string; static;
   end;
@@ -958,6 +977,78 @@ begin
       end;
     end;
   finally
+    mGraph.Free;
+  end;
+end;
+
+/// <summary>Methoden von AOwner, die ARoutine ruft (über lokale Prozeduren an deren Aufrufstelle), in ACallees
+/// angehängt; AVisited schützt vor Kreisen lokaler Prozeduren.</summary>
+procedure AddCallees(ARoutine: TRoutineInfo; const AOwner: string; ASeen: TDictionary<string, Boolean>;
+  AVisited: TList<TRoutineInfo>; var ACallees: TArray<string>);
+var
+  mEdge: TEdge;
+  mKey: string;
+begin
+  if AVisited.Contains(ARoutine) then
+  begin
+    Exit;
+  end;
+  AVisited.Add(ARoutine);
+  for mEdge in ARoutine.Edges do
+  begin
+    if mEdge.Target.Parent <> nil then
+    begin
+      AddCallees(mEdge.Target, AOwner, ASeen, AVisited, ACallees);
+      Continue;
+    end;
+    if not SameText(mEdge.Target.Owner, AOwner) then
+    begin
+      Continue;
+    end;
+    mKey := UpperCase(LastPart(mEdge.Target.Name));
+    if not ASeen.ContainsKey(mKey) then
+    begin
+      ASeen.Add(mKey, True);
+      ACallees := ACallees + [LastPart(mEdge.Target.Name)];
+    end;
+  end;
+end;
+
+class function TRecursionAnalysis.MemberCalls(ATree: TSyntaxTree): TArray<TMemberCalls>;
+var
+  mGraph: TGraph;
+  mRoutine: TRoutineInfo;
+  mCalls: TMemberCalls;
+  mSeen: TDictionary<string, Boolean>;
+  mVisited: TList<TRoutineInfo>;
+begin
+  Result := nil;
+  if (ATree = nil) or (ATree.Root = nil) then
+  begin
+    Exit;
+  end;
+  mGraph := TGraph.Create(ATree);
+  mSeen := TDictionary<string, Boolean>.Create;
+  mVisited := TList<TRoutineInfo>.Create;
+  try
+    for mRoutine in mGraph.Routines do
+    begin
+      if (mRoutine.Parent <> nil) or (mRoutine.Owner = '') then
+      begin
+        Continue;
+      end;
+      mSeen.Clear;
+      mVisited.Clear;
+      mCalls := Default(TMemberCalls);
+      mCalls.Owner := mRoutine.Owner;
+      mCalls.Name := LastPart(mRoutine.Name);
+      mCalls.Range := mRoutine.NameRange;
+      AddCallees(mRoutine, mRoutine.Owner, mSeen, mVisited, mCalls.Callees);
+      Result := Result + [mCalls];
+    end;
+  finally
+    mVisited.Free;
+    mSeen.Free;
     mGraph.Free;
   end;
 end;
