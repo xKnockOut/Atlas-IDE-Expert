@@ -68,6 +68,14 @@ type
     /// </summary>
     [Test]
     procedure MaskHistoryAndDefault;
+    [Test]
+    procedure PreserveCaseSwitch;
+    [Test]
+    procedure SnippetMenuInsertsAndSwitchesRegexOn;
+    [Test]
+    procedure SnippetMenuGraysCommentsInIdentifierMode;
+    [Test]
+    procedure SnippetMenuReportsInvalidOwnSnippets;
   end;
 
 implementation
@@ -87,6 +95,8 @@ uses
   Atlas.IDE.Search.Find.Hosting.BarParts,
   Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Logic,
+  Atlas.IDE.Search.Find.RegexSnippets,
+  Atlas.IDE.Search.Find.Hosting.SnippetMenu,
   Atlas.IDE.Search.Find.Hosting.Services;
 
 function NewHost: TForm;
@@ -132,6 +142,7 @@ begin
   mLogic := TAtlasFindLogic.Create(nil);
   mServices := Default(TAtlasFindServices);
   mServices.Logic := mLogic;
+  mServices.Snippets := TAtlasRegexSnippets.Create;
   UseFindServices(mServices);
 end;
 
@@ -702,5 +713,169 @@ end;
 
 initialization
   TDUnitX.RegisterTestFixture(TAtlasSearchBarTests);
+
+procedure TAtlasSearchBarTests.PreserveCaseSwitch;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mFeatures: TAtlasSearchBarFeatures;
+  mQuery: TAtlasSearchQuery;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Prepare(SampleQuery, nil, False);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False, False);
+    // search.preserveCase aus: kein Schalter, Ersatz wie getippt.
+    Assert.IsFalse(mBar.Parts.PreserveCaseBox.Visible);
+    mBar.Parts.PreserveCaseBox.Checked := True;
+    Assert.IsFalse(mBar.Query.Options.PreserveCase);
+    mFeatures := TAtlasSearchBarFeatures.Create(True, True, False, False);
+    mFeatures.PreserveCase := True;
+    mBar.Features := mFeatures;
+    Assert.IsTrue(mBar.Parts.PreserveCaseBox.Visible);
+    Assert.IsTrue(mBar.Parts.PreserveCaseBox.Parent = mBar.Parts.ReplaceRow, 'in der Ersetzen-Zeile');
+    Assert.IsTrue(mBar.Query.Options.PreserveCase);
+    // Mit „Groß/klein“ ausgegraut und ohne Wirkung.
+    mBar.Parts.CaseBox.Checked := True;
+    Assert.IsFalse(mBar.Parts.PreserveCaseBox.Enabled);
+    Assert.AreEqual(TAtlasFindStrings.Text(TAtlasFindTextId.SearchPreserveCaseOffHint), mBar.Parts.PreserveCaseBox.Hint);
+    Assert.IsFalse(mBar.Query.Options.KeepsCase);
+    mBar.Parts.CaseBox.Checked := False;
+    Assert.IsTrue(mBar.Parts.PreserveCaseBox.Enabled);
+    Assert.IsTrue(mBar.Query.Options.KeepsCase);
+    // Prepare übernimmt den Schalter aus der Suche.
+    mQuery := SampleQuery;
+    mQuery.Options.PreserveCase := False;
+    mBar.Prepare(mQuery, nil, False);
+    Assert.IsFalse(mBar.Parts.PreserveCaseBox.Checked);
+  finally
+    mHost.Free;
+  end;
+end;
+
+/// <summary>Index des Bausteins AId im Menü; -1 ohne.</summary>
+function SnippetIndex(AMenu: TAtlasSearchSnippetMenu; AId: TAtlasRegexSnippetId): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(AMenu.Snippets) do
+  begin
+    if AMenu.Snippets[mIndex].Id = AId then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+/// <summary>Freigabe des Menüeintrags zum Baustein AIndex.</summary>
+function SnippetEnabled(AMenu: TAtlasSearchSnippetMenu; AIndex: Integer): Boolean;
+var
+  mItem: Integer;
+begin
+  Result := False;
+  for mItem := 0 to AMenu.Menu.Items.Count - 1 do
+  begin
+    if Assigned(AMenu.Menu.Items[mItem].OnClick) and (AMenu.Menu.Items[mItem].Tag = AIndex) then
+    begin
+      Exit(AMenu.Menu.Items[mItem].Enabled);
+    end;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.SnippetMenuInsertsAndSwitchesRegexOn;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mQuery: TAtlasSearchQuery;
+  mChanged: Integer;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False, False);
+    mQuery := SampleQuery;
+    mQuery.Text := 'Foo';
+    mQuery.Options := TAtlasSearchOptions.Create(False, False, False);
+    mBar.Prepare(mQuery, nil, False);
+    Assert.IsTrue(mBar.Parts.RegexMenuButton.Visible);
+    Assert.IsTrue(mBar.Parts.ReplaceMenuButton.Visible);
+    mChanged := 0;
+    mBar.Events.OnQueryChanged :=
+      procedure
+      begin
+        Inc(mChanged);
+      end;
+    mBar.Parts.TextEdit.SelStart := 0;
+    mBar.Parts.TextEdit.SelLength := 0;
+    mBar.FillSnippets(False);
+    mBar.SnippetMenu.Choose(SnippetIndex(mBar.SnippetMenu, TAtlasRegexSnippetId.WordBoundary));
+    Assert.AreEqual('\bFoo', mBar.Parts.TextEdit.Text);
+    Assert.IsTrue(mBar.Parts.RegexBox.Checked, 'Regex an');
+    Assert.IsTrue(mBar.Query.Options.Regex);
+    Assert.IsTrue(mChanged > 0, 'Suche neu');
+    // Ersatz-Bausteine ins Ersetzen-Feld.
+    mBar.ReplaceShown := True;
+    mBar.Parts.ReplaceEdit.Text := 'x';
+    mBar.Parts.ReplaceEdit.SelStart := 1;
+    mBar.FillSnippets(True);
+    mBar.SnippetMenu.Choose(SnippetIndex(mBar.SnippetMenu, TAtlasRegexSnippetId.ReplaceGroup));
+    Assert.AreEqual('x$1', mBar.ReplaceText);
+    // search.regex aus: keine Pfeile.
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, False, False, False);
+    Assert.IsFalse(mBar.Parts.RegexMenuButton.Visible);
+    Assert.IsFalse(mBar.Parts.ReplaceMenuButton.Visible);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.SnippetMenuGraysCommentsInIdentifierMode;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False, False);
+    mBar.Prepare(SampleQuery, nil, False);
+    Assert.IsTrue(mBar.Parts.IdentifierBox.Checked);
+    mBar.FillSnippets(False);
+    Assert.IsFalse(SnippetEnabled(mBar.SnippetMenu, SnippetIndex(mBar.SnippetMenu,
+      TAtlasRegexSnippetId.LineComment)), 'Kommentar im Modus Bezeichner aus');
+    Assert.IsTrue(SnippetEnabled(mBar.SnippetMenu, SnippetIndex(mBar.SnippetMenu,
+      TAtlasRegexSnippetId.TypeCast)));
+    mBar.Parts.IdentifierBox.Checked := False;
+    mBar.FillSnippets(False);
+    Assert.IsTrue(SnippetEnabled(mBar.SnippetMenu, SnippetIndex(mBar.SnippetMenu,
+      TAtlasRegexSnippetId.LineComment)));
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.SnippetMenuReportsInvalidOwnSnippets;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mFeatures: TAtlasSearchBarFeatures;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mFeatures := TAtlasSearchBarFeatures.Create(True, True, False, False);
+    mFeatures.RegexSnippets := '[{"name":"Eigen","pattern":"a+"},{"name":"Kaputt","pattern":"(a"}]';
+    mBar.Features := mFeatures;
+    mBar.Prepare(SampleQuery, nil, False);
+    mBar.FillSnippets(False);
+    Assert.IsTrue(SnippetIndex(mBar.SnippetMenu, TAtlasRegexSnippetId.Own) >= 0, 'eigener Baustein im Menü');
+    Assert.AreEqual('Eigen', mBar.SnippetMenu.Snippets[High(mBar.SnippetMenu.Snippets)].Name);
+    Assert.Contains(mBar.InfoText, 'Kaputt', 'ungültiger Baustein gemeldet');
+  finally
+    mHost.Free;
+  end;
+end;
 
 end.

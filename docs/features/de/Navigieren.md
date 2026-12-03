@@ -81,6 +81,8 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
 
 - **Ersetzen** (Strg+H, „Alle ersetzen“ als ein Rückgängig-Schritt)
 - **regulären Ausdrücken** mit Vorschau „vorher → nachher“
+  - Bausteine für Delphi im Menü am Schalter „.*“ (Pfeil, Rechtsklick oder Alt+↓): String-Literal, Bezeichner, Typumwandlung, bedingte Direktive, Methodenkopf, Kommentare und mehr, `$1`/`$0` für das Ersetzen-Feld, eigene über `search.regexSnippets` (#2293)
+- **Schreibweise erhalten** beim Ersetzen (Schalter „AB“, `search.preserveCase`, #2285): aus `PAINTER` wird `RENDERER`, aus `Painter` wird `Renderer`, mit `-` oder `_` je Teil
 - Such- und Ersetzen-**Verlauf** (Pfeil hoch/runter, über Neustarts)
 - Bereiche Methode, Unit, Auswahl, **offene Dateien, Projekt und Projektgruppe**
   - Suche im Hintergrund, ungespeicherte Puffer zuerst

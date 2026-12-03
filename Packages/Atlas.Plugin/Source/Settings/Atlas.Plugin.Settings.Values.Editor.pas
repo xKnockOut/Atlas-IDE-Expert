@@ -375,6 +375,12 @@ type
     /// <summary>Masken, die eine neue Suche im leeren Feld vorfindet (#2287, search.fileMasks.default). Vorgabe leer.
     /// </summary>
     SearchFileMasksDefault: string;
+    /// <summary>Schalter „AB“ (Schreibweise erhalten) in der Ersetzen-Zeile der Suchleiste (#2285,
+    /// search.preserveCase). Vorgabe an.</summary>
+    SearchPreserveCase: Boolean;
+    /// <summary>Eigene Regex-Bausteine für das Menü am Schalter „.*“ (#2293, search.regexSnippets) als JSON-Text
+    /// (Liste aus name und pattern). Vorgabe '[]'.</summary>
+    SearchRegexSnippets: string;
     /// <summary>Beim Tippen zum ersten Treffer der Unit bzw. des Bereichs springen statt zum nächsten ab der
     /// Cursorposition (#1242, search.fromFirstHit). Vorgabe aus.</summary>
     SearchFromFirstHit: Boolean;
@@ -1270,6 +1276,8 @@ begin
   Result.SearchMultiFile := True;
   Result.SearchFileMasks := True;
   Result.SearchFileMasksDefault := '';
+  Result.SearchPreserveCase := True;
+  Result.SearchRegexSnippets := '[]';
   Result.SearchFromFirstHit := False;
   Result.SymbolPath := True;
   Result.QuickOpen := True;
@@ -1300,6 +1308,11 @@ begin
   ImpactDepth := EnsureRange(ImpactDepth, cMinImpactDepth, cMaxImpactDepth);
   DataFlowMaxDepth := EnsureRange(DataFlowMaxDepth, cMinDataFlowDepth, cMaxDataFlowDepth);
   SearchHistory := EnsureRange(SearchHistory, 0, cMaxSearchHistory);
+  SearchRegexSnippets := Trim(SearchRegexSnippets);
+  if SearchRegexSnippets = '' then
+  begin
+    SearchRegexSnippets := '[]';
+  end;
 end;
 
 procedure TAtlasPluginEditorNavigationSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -1313,6 +1326,8 @@ begin
   AIo.Flag('SearchMultiFile', SearchMultiFile);
   AIo.Flag('SearchFileMasks', SearchFileMasks);
   AIo.Text('SearchFileMasksDefault', SearchFileMasksDefault);
+  AIo.Flag('SearchPreserveCase', SearchPreserveCase);
+  AIo.Text('SearchRegexSnippets', SearchRegexSnippets);
   AIo.Flag('SearchFromFirstHit', SearchFromFirstHit);
   AIo.Flag('SymbolPath', SymbolPath);
   AIo.Flag('QuickOpen', QuickOpen);

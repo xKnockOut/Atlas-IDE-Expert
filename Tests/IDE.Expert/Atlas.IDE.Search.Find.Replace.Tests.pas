@@ -433,6 +433,8 @@ begin
   Assert.IsTrue(mSettings.SearchMultiFile);
   Assert.IsTrue(mSettings.SearchFileMasks, 'Maskenfeld standardmäßig an (#2287)');
   Assert.AreEqual('', mSettings.SearchFileMasksDefault, 'keine Vorgabe der Masken');
+  Assert.IsTrue(mSettings.SearchPreserveCase, 'Schalter „AB“ standardmäßig an (#2285)');
+  Assert.AreEqual('[]', mSettings.SearchRegexSnippets, 'keine eigenen Regex-Bausteine (#2293)');
   Assert.AreEqual($4048, mSettings.SearchReplaceKey, 'Strg+H');
   mSettings.SearchHistory := -1;
   mSettings.SearchReplaceKey := $1FFFF;
@@ -442,6 +444,9 @@ begin
   mSettings.SearchHistory := 1000;
   mSettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxSearchHistory, mSettings.SearchHistory);
+  mSettings.SearchRegexSnippets := '  ';
+  mSettings.Normalize;
+  Assert.AreEqual('[]', mSettings.SearchRegexSnippets, 'leer wird eine leere Liste');
   AssertReplaceKeys;
 end;
 

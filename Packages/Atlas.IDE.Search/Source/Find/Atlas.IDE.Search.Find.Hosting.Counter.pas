@@ -101,8 +101,10 @@ begin
   end;
   mQuery := TAtlasIdeSearchSession.Last;
   mIndex := -1;
-  // Vorschau nur mit Regex und offener Ersetzen-Zeile; ohne Regex ist der neue Text das Feld selbst.
-  if TAtlasIdeSearchSession.Bar.ReplaceShown and mQuery.Options.Regex and not TAtlasIdeSearchSession.Bar.HasError and
+  // Vorschau nur mit Regex oder erhaltener Schreibweise (#2285) und offener Ersetzen-Zeile; sonst ist der neue Text
+  // das Feld selbst.
+  if TAtlasIdeSearchSession.Bar.ReplaceShown and (mQuery.Options.Regex or mQuery.Options.KeepsCase) and
+    not TAtlasIdeSearchSession.Bar.HasError and
     (mQuery.Text <> '') and TAtlasIdeSearchEditor.TopView(mView) then
   begin
     mHits := TAtlasIdeSearchEditor.HitsAtCursor(mView, mQuery, mLines, mAt);

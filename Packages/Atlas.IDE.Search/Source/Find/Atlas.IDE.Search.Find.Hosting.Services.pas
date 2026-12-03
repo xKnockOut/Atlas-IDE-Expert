@@ -13,6 +13,8 @@ uses
 type
   TAtlasFindServices = record
     Logic: IAtlasFindLogic;
+    /// <summary>Regex-Bausteine für die Menüs der Leiste (#2293).</summary>
+    Snippets: IAtlasRegexSnippets;
     /// <summary>Text einer Datei, wie ihn die IDE gerade hat (offener Puffer, sonst die Platte).</summary>
     CurrentText: TFunc<string, string>;
   end;
@@ -21,6 +23,8 @@ type
 procedure UseFindServices(const AServices: TAtlasFindServices);
 /// <summary>Logik der Suche; nil vor UseFindServices.</summary>
 function FindLogic: IAtlasFindLogic;
+/// <summary>Regex-Bausteine (#2293); nil vor UseFindServices.</summary>
+function FindSnippets: IAtlasRegexSnippets;
 /// <summary>Aktueller Text von AFileName; '' ohne Dienst.</summary>
 function FindCurrentText(const AFileName: string): string;
 
@@ -37,6 +41,11 @@ end;
 function FindLogic: IAtlasFindLogic;
 begin
   Result := GServices.Logic;
+end;
+
+function FindSnippets: IAtlasRegexSnippets;
+begin
+  Result := GServices.Snippets;
 end;
 
 function FindCurrentText(const AFileName: string): string;

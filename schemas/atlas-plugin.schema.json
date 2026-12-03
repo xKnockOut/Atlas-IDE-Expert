@@ -4566,6 +4566,30 @@
       "description": "Feld „Dateien“ in der Atlas-Suchleiste bei Suchen über Dateien: Masken wie *.pas, *.dfm oder !Tests\\* (ausschließen), durch Komma oder Semikolon getrennt; wirkt auch auf „Alle ersetzen“ und F3; aus = kein Feld, alle Dateien des Bereichs",
       "x-issue": "#2287"
     },
+    "SearchPreserveCase": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.preserveCase",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Schreibweise erhalten",
+      "x-captionEn": "Preserve case",
+      "description": "Schalter „AB“ in der Ersetzen-Zeile der Atlas-Suchleiste: Der Ersatz übernimmt die Schreibweise des Treffers (PAINTER → RENDERER, Painter → Renderer, mit - oder _ je Teil); gilt für Ersetzen, Alle ersetzen, Auswahl und Vorschau, wirkungslos mit „Groß/klein“; aus = kein Schalter, Ersatz wie getippt",
+      "x-issue": "#2285"
+    },
+    "SearchRegexSnippets": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object"
+      },
+      "x-key": "search.regexSnippets",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "description": "Eigene Regex-Bausteine für das Menü am Schalter „.*“ der Atlas-Suchleiste, je mit name und pattern (höchstens 50); erscheinen als Gruppe „Eigene“ nach „Allgemein“ und „Delphi“. Ein ungültiger Ausdruck wird beim Laden gemeldet und nicht angeboten. Im Plugin als JSON-Text gelesen und geschrieben.",
+      "x-issue": "#2293"
+    },
     "SearchFileMasksDefault": {
       "type": "string",
       "default": "",

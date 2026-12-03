@@ -35,6 +35,10 @@ type
     MultiFile: Boolean;
     /// <summary>search.fileMasks (#2287): Maskenfeld für die Bereiche über Dateien.</summary>
     FileMasks: Boolean;
+    /// <summary>search.preserveCase (#2285): Schalter „AB“ (Schreibweise erhalten) in der Ersetzen-Zeile.</summary>
+    PreserveCase: Boolean;
+    /// <summary>search.regexSnippets (#2293): eigene Regex-Bausteine als JSON-Text; '' oder '[]' = keine.</summary>
+    RegexSnippets: string;
     class function Create(AReplace, ARegex, AMultiFile, AFileMasks: Boolean): TAtlasSearchBarFeatures; static;
   end;
 
@@ -100,6 +104,8 @@ type
     WholeBox: TCheckBox;
     IdentifierBox: TCheckBox;
     RegexBox: TCheckBox;
+    /// <summary>Pfeil am Schalter „.*“: Menü der Regex-Bausteine (#2293).</summary>
+    RegexMenuButton: TButton;
     ScopeBox: TComboBox;
     /// <summary>Dateimasken (#2287), nur bei Bereichen über Dateien; im Rahmen (rot bei ungültiger Maske).</summary>
     MaskFrame: TPanel;
@@ -112,6 +118,10 @@ type
     CancelButton: TButton;
     CloseButton: TButton;
     ReplaceEdit: TAtlasSearchCombo;
+    /// <summary>Pfeil am Ersetzen-Feld: Menü der Ersatz-Bausteine (#2293).</summary>
+    ReplaceMenuButton: TButton;
+    /// <summary>„AB“: Schreibweise des Treffers beim Ersetzen erhalten (#2285).</summary>
+    PreserveCaseBox: TCheckBox;
     ReplaceOneButton: TButton;
     ReplaceAllButton: TButton;
     ChooseButton: TButton;
@@ -189,7 +199,7 @@ type
     procedure Place(ARow: TPanel; AControl: TControl; AWidth: Integer);
     function AddLabel(ARow: TPanel; const ACaption: string): TLabel;
     function AddPanel(ARow: TPanel; AWidth: Integer): TPanel;
-    function AddCheck(const ACaption: string; AHint: TAtlasFindTextId): TCheckBox;
+    function AddCheck(ARow: TPanel; const ACaption: string; AHint: TAtlasFindTextId): TCheckBox;
     function AddButton(ARow: TPanel; const ACaption: string; AHint: TAtlasFindTextId; AWidth: Integer): TButton;
     function AddCombo(AParent: TWinControl; AStyle: TComboBoxStyle): TAtlasSearchCombo;
     procedure BuildTextPart;
@@ -216,6 +226,8 @@ const
   cMaskBoxWidth = 160;
   cLevelWidth = 240;
   cButtonWidth = 28;
+  // Pfeil der Bausteinmenüs (#2293) dicht am Schalter bzw. Feld.
+  cMenuButtonWidth = 16;
   // Knöpfe mit Text (Abbrechen, Ersetzen, Auswählen) und „Alle ersetzen“.
   cTextButtonWidth = 90;
   cReplaceAllWidth = 110;
@@ -239,6 +251,8 @@ begin
   Result.Regex := ARegex;
   Result.MultiFile := AMultiFile;
   Result.FileMasks := AFileMasks;
+  Result.PreserveCase := False;
+  Result.RegexSnippets := '';
 end;
 
 { TAtlasSearchCombo }
@@ -491,14 +505,15 @@ begin
   Place(ARow, Result, AWidth);
 end;
 
-function TAtlasSearchBarBuilder.AddCheck(const ACaption: string; AHint: TAtlasFindTextId): TCheckBox;
+function TAtlasSearchBarBuilder.AddCheck(ARow: TPanel; const ACaption: string; AHint: TAtlasFindTextId):
+  TCheckBox;
 begin
   Result := TCheckBox.Create(FBar);
-  Result.Parent := FParts.SearchRow;
+  Result.Parent := ARow;
   Result.Caption := ACaption;
   Result.Hint := TAtlasFindStrings.Text(AHint);
   // Breite nach dem Text erst mit Fenster (FitWidths); bis dahin geschätzt.
-  Place(FParts.SearchRow, Result, cCheckMarkWidth + cCharWidth * Length(ACaption));
+  Place(ARow, Result, cCheckMarkWidth + cCharWidth * Length(ACaption));
   Result.OnClick := FHandlers.OnChanged;
   Result.OnKeyDown := FHandlers.OnKeyDown;
   Result.OnEnter := FHandlers.OnEnter;
@@ -583,13 +598,15 @@ var
   mLabel: TLabel;
 begin
   BuildTextPart;
-  FParts.CaseBox := AddCheck(TAtlasFindStrings.Text(TAtlasFindTextId.SearchCaseSensitive),
+  FParts.CaseBox := AddCheck(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchCaseSensitive),
     TAtlasFindTextId.SearchCaseHint);
-  FParts.WholeBox := AddCheck(TAtlasFindStrings.Text(TAtlasFindTextId.SearchWholeWord),
+  FParts.WholeBox := AddCheck(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchWholeWord),
     TAtlasFindTextId.SearchWholeHint);
-  FParts.IdentifierBox := AddCheck(TAtlasFindStrings.Text(TAtlasFindTextId.SearchIdentifier),
+  FParts.IdentifierBox := AddCheck(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchIdentifier),
     TAtlasFindTextId.SearchIdentifierHint);
-  FParts.RegexBox := AddCheck('.*', TAtlasFindTextId.SearchRegexHint);
+  FParts.RegexBox := AddCheck(FParts.SearchRow, '.*', TAtlasFindTextId.SearchRegexHint);
+  FParts.RegexMenuButton := AddButton(FParts.SearchRow, '▾', TAtlasFindTextId.SnippetMenuHint, cMenuButtonWidth);
+  FParts.RegexMenuButton.Margins.Left := 0;
   mLabel := AddLabel(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchScopeLabel));
   FParts.ScopeBox := AddCombo(FParts.SearchRow, csDropDownList);
   Place(FParts.SearchRow, FParts.ScopeBox, cScopeWidth);
@@ -622,6 +639,13 @@ begin
   FParts.ReplaceEdit.OnChange := FHandlers.OnReplaceChanged;
   FParts.ReplaceEdit.OnDropDown := FHandlers.OnDropDown;
   mLabel.FocusControl := FParts.ReplaceEdit;
+  FParts.ReplaceMenuButton := AddButton(FParts.ReplaceRow, '▾', TAtlasFindTextId.SnippetReplaceMenuHint,
+    cMenuButtonWidth);
+  FParts.ReplaceMenuButton.Margins.Left := 0;
+  // Schreibweise erhalten (#2285): ändert nur den Ersatz, nicht die Treffer.
+  FParts.PreserveCaseBox := AddCheck(FParts.ReplaceRow, 'AB', TAtlasFindTextId.SearchPreserveCaseHint);
+  // Ändert die Suche (Last), damit Vorschau, Ersetzen und Liste sie sehen; gefunden wird dasselbe.
+  FParts.PreserveCaseBox.OnClick := FHandlers.OnChanged;
   FParts.ReplaceOneButton := AddButton(FParts.ReplaceRow,
     TAtlasFindStrings.Text(TAtlasFindTextId.SearchReplaceButton), TAtlasFindTextId.SearchReplaceHint,
     cTextButtonWidth);

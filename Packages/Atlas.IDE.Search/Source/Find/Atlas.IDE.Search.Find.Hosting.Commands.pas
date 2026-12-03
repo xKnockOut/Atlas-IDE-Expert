@@ -322,6 +322,8 @@ begin
   mSettings := TAtlasSettings.Current;
   Result := TAtlasSearchBarFeatures.Create(mSettings.SearchReplace, mSettings.SearchRegex, mSettings.SearchMultiFile,
     mSettings.SearchFileMasks);
+  Result.PreserveCase := mSettings.SearchPreserveCase;
+  Result.RegexSnippets := mSettings.SearchRegexSnippets;
 end;
 
 class function TAtlasIdeSearch.BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar;

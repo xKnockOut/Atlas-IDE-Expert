@@ -82,6 +82,8 @@ Below the editor (Ctrl+F):
 
 - **replace** (Ctrl+H, "Replace all" as one undo step)
 - **regular expressions** with a "before → after" preview
+  - snippets for Delphi in the menu at ".*" (arrow, right-click or Alt+↓): string literal, identifier, type cast, conditional directive, method header, comments and more, `$1`/`$0` for the replace field, your own in `search.regexSnippets` (#2293)
+- **preserve case** when replacing (switch "AB", `search.preserveCase`, #2285): `PAINTER` becomes `RENDERER`, `Painter` becomes `Renderer`, per part with `-` or `_`
 - search and replace **history** (arrow up/down, kept across restarts)
 - scopes: method, unit, selection, **open files, project and project group**
   - searched in the background, unsaved buffers first

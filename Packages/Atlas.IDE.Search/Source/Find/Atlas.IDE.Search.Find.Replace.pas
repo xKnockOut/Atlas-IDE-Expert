@@ -12,6 +12,8 @@
 //   Datei = ein Rückgängig-Schritt, mehrere Dateien = ein Satz im
 //   mehrdateiigen Rückgängig (#721). Zeilenenden bleiben, weil nur innerhalb
 //   der Zeilen ersetzt wird.
+// Mit PreserveCase (#2285, ohne CaseSensitive) übernimmt der Ersatz nach dem
+// Einsetzen der Gruppen die Schreibweise des Treffers (TAtlasPreserveCase).
 // Die Treffer kommen aus TAtlasTextSearch.FindAll mit derselben Suche; für
 // Regex wird der Ausdruck auf der Zeile erneut ausgewertet, um die Gruppen zu
 // bekommen.
@@ -46,6 +48,7 @@ implementation
 
 uses
   Atlas.IDE.Search.Find.Matching,
+  Atlas.IDE.Search.Find.PreserveCase,
   System.RegularExpressionsCore,
   Atlas.Text.Lines;
 
@@ -130,8 +133,9 @@ begin
   end;
 end;
 
-class function TAtlasSearchReplace.Replacement(const ALines: TArray<string>; const AHit: TAtlasSearchHit;
-  const AQuery: TAtlasSearchQuery; const AReplace: string): string;
+/// <summary>Ersatz mit eingesetzten Gruppen (nur Regex); sonst AReplace.</summary>
+function Expanded(const ALines: TArray<string>; const AHit: TAtlasSearchHit; const AQuery: TAtlasSearchQuery;
+  const AReplace: string): string;
 var
   mLine: string;
   mFound: TMatch;
@@ -148,9 +152,21 @@ begin
   begin
     if (mFound.Index - 1 = AHit.Character) and (mFound.Length = AHit.Length) then
     begin
-      Exit(Expand(AReplace, mFound));
+      Result := TAtlasSearchReplace.Expand(AReplace, mFound);
+      Exit;
     end;
     mFound := mFound.NextMatch;
+  end;
+end;
+
+class function TAtlasSearchReplace.Replacement(const ALines: TArray<string>; const AHit: TAtlasSearchHit;
+  const AQuery: TAtlasSearchQuery; const AReplace: string): string;
+begin
+  Result := Expanded(ALines, AHit, AQuery, AReplace);
+  // Schreibweise erhalten (#2285): erst nach dem Einsetzen der Gruppen, und nur ohne „Groß/klein“.
+  if AQuery.Options.KeepsCase then
+  begin
+    Result := TAtlasPreserveCase.Apply(HitText(ALines, AHit), Result);
   end;
 end;
 

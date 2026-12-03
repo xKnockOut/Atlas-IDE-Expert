@@ -327,6 +327,10 @@ type
     property SearchFileMasks: Boolean read FEditorNavigation.SearchFileMasks write FEditorNavigation.SearchFileMasks;
     property SearchFileMasksDefault: string read FEditorNavigation.SearchFileMasksDefault
       write FEditorNavigation.SearchFileMasksDefault;
+    property SearchPreserveCase: Boolean read FEditorNavigation.SearchPreserveCase
+      write FEditorNavigation.SearchPreserveCase;
+    property SearchRegexSnippets: string read FEditorNavigation.SearchRegexSnippets
+      write FEditorNavigation.SearchRegexSnippets;
     property SearchReplaceKey: Integer read FNavigationKeys.SearchReplaceKey write FNavigationKeys.SearchReplaceKey;
     property SearchFromFirstHit: Boolean read FEditorNavigation.SearchFromFirstHit
       write FEditorNavigation.SearchFromFirstHit;

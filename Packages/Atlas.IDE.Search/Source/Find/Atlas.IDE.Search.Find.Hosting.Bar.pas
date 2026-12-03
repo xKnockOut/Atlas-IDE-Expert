@@ -11,7 +11,8 @@
 //   und mit search.fileMasks das Feld „Dateien: *.dfm; !Tests\*“ (#2287); Zähler „n von m“;
 //   voriger/nächster Treffer; „In Meldungen“; „Abbrechen“ während der Suche
 //   über Dateien; rechts Schließen.
-// - Ersetzen-Zeile: Feld „Ersetzen durch“ mit Verlauf, „Ersetzen“ (aktuellen
+// - Ersetzen-Zeile: Feld „Ersetzen durch“ mit Verlauf, Schalter „AB“ (Schreibweise
+//   erhalten, #2285, nur mit search.preserveCase), „Ersetzen“ (aktuellen
 //   Treffer ersetzen, zum nächsten springen), „Alle ersetzen“ und „Auswahl …“
 //   (Treffer einzeln wählen, Fenster „Atlas-Suche: Ersetzen“).
 // - Hinweiszeile, nur wenn es etwas zu sagen gibt: Fehlertext eines
@@ -49,6 +50,7 @@ uses
   Atlas.IDE.Search.Find.Hosting.History,
   Atlas.IDE.Search.Find.Hosting.BarParts,
   Atlas.IDE.Search.Find.Hosting.BarFields,
+  Atlas.IDE.Search.Find.Hosting.SnippetMenu,
   Atlas.IDE.Search.Find.Contract;
 
 type
@@ -63,7 +65,12 @@ type
     FEvents: TAtlasSearchBarEvents;
     /// <summary>Was die Felder zeigen.</summary>
     FFields: TAtlasSearchBarFields;
+    /// <summary>Menü der Regex-Bausteine (#2293).</summary>
+    FSnippetMenu: TAtlasSearchSnippetMenu;
     procedure FitWidths;
+    procedure RegexContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    /// <summary>Baustein eingefügt: Regex an, Suche bzw. Vorschau neu, Fokus ins Feld.</summary>
+    procedure SnippetInserted(ABox: TComboBox);
     procedure ControlEnter(Sender: TObject);
     procedure ControlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure ButtonClick(Sender: TObject);
@@ -113,6 +120,12 @@ type
     procedure SetDefaultMasks(const AText: string);
     /// <summary>Suchtext (und bei offener Ersetzen-Zeile den Ersatztext) in den Verlauf.</summary>
     procedure Remember;
+    /// <summary>Menü der Regex-Bausteine (#2293) unter dem Pfeil am Schalter „.*“ bzw. am Ersetzen-Feld zeigen.
+    /// </summary>
+    procedure ShowSnippets(AReplace: Boolean);
+    /// <summary>Menü für das Such- bzw. Ersetzen-Feld füllen, ohne es zu zeigen; meldet ungültige eigene
+    /// Bausteine in der Hinweiszeile.</summary>
+    procedure FillSnippets(AReplace: Boolean);
     /// <summary>Fokus ins Suchfeld, Text markiert.</summary>
     procedure FocusText;
     /// <summary>Hat ein Feld der Leiste den Fokus?</summary>
@@ -125,11 +138,13 @@ type
     property ReplaceShown: Boolean read GetReplaceShown write SetReplaceShown;
     property Events: TAtlasSearchBarEvents read FEvents;
     property Parts: TAtlasSearchBarParts read FParts;
+    property SnippetMenu: TAtlasSearchSnippetMenu read FSnippetMenu;
   end;
 
 implementation
 
 uses
+  System.Types,
   Winapi.Windows,
   Vcl.StdCtrls,
   Atlas.IDE.Search.Find.Hosting.Texts,
@@ -194,6 +209,10 @@ begin
       Result := ScaleValue(AValue);
     end);
   FFields.Parts := FParts;
+  FSnippetMenu := TAtlasSearchSnippetMenu.Create(Self);
+  FSnippetMenu.OnInserted := SnippetInserted;
+  // Rechtsklick auf „.*“ öffnet die Bausteine (#2293).
+  FParts.RegexBox.OnContextPopup := RegexContextPopup;
   UpdateLayout;
 end;
 
@@ -216,7 +235,7 @@ var
   mButton: TButton;
 begin
   Canvas.Font := Font;
-  mBoxes := [FParts.CaseBox, FParts.WholeBox, FParts.IdentifierBox, FParts.RegexBox];
+  mBoxes := [FParts.CaseBox, FParts.WholeBox, FParts.IdentifierBox, FParts.RegexBox, FParts.PreserveCaseBox];
   for mBox in mBoxes do
   begin
     mBox.Width := Canvas.TextWidth(mBox.Caption) + ScaleValue(cCheckBoxExtra);
@@ -247,6 +266,13 @@ begin
     Exit;
   end;
   mKey := Key;
+  // Alt+↓ auf dem Schalter „.*“: Bausteine (#2293).
+  if (Sender = FParts.RegexBox) and (mKey = VK_DOWN) and (ssAlt in Shift) and FFields.Features.Regex then
+  begin
+    Key := 0;
+    ShowSnippets(False);
+    Exit;
+  end;
   // Pfeil hoch/runter im Such- bzw. Ersetzen-Feld: Verlauf (Alt+↓ öffnet die Liste wie gewohnt).
   if IsHistoryKey(mKey, Shift) and
     ((Sender = FParts.TextEdit) or (Sender = FParts.ReplaceEdit) or (Sender = FParts.MaskEdit)) then
@@ -301,6 +327,10 @@ begin
   else if (Sender = FParts.PreviousButton) or (Sender = FParts.NextButton) then
   begin
     Step(Sender = FParts.PreviousButton);
+  end
+  else if (Sender = FParts.RegexMenuButton) or (Sender = FParts.ReplaceMenuButton) then
+  begin
+    ShowSnippets(Sender = FParts.ReplaceMenuButton);
   end
   else if Sender = FParts.CancelButton then
   begin
@@ -535,6 +565,82 @@ begin
     FindLogic.ParseMasks(FFields.MaskText, mMasks, mError, mDetail) then
   begin
     FParts.MaskEdit.History.Remember(FFields.MaskText);
+  end;
+end;
+
+procedure TAtlasSearchBar.RegexContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+begin
+  if FFields.Features.Regex then
+  begin
+    Handled := True;
+    ShowSnippets(False);
+  end;
+end;
+
+procedure TAtlasSearchBar.FillSnippets(AReplace: Boolean);
+var
+  mBox: TComboBox;
+  mInvalid: string;
+begin
+  mBox := FParts.TextEdit;
+  if AReplace then
+  begin
+    mBox := FParts.ReplaceEdit;
+  end;
+  // Im Modus „Bezeichner“ fallen Kommentare und Strings heraus, auch mit Regex.
+  mInvalid := FSnippetMenu.Fill(mBox, AReplace, FFields.Features.RegexSnippets, FParts.IdentifierBox.Checked);
+  // Ungültige eigene Bausteine nicht still weglassen, sondern nennen.
+  if mInvalid <> '' then
+  begin
+    SetNotice(TAtlasFindStrings.Fmt(TAtlasFindTextId.SnippetInvalid, [mInvalid]));
+  end;
+end;
+
+procedure TAtlasSearchBar.ShowSnippets(AReplace: Boolean);
+var
+  mAnchor: TControl;
+begin
+  FillSnippets(AReplace);
+  mAnchor := FParts.RegexMenuButton;
+  if AReplace then
+  begin
+    mAnchor := FParts.ReplaceMenuButton;
+  end;
+  if mAnchor.Parent <> nil then
+  begin
+    FSnippetMenu.Popup(mAnchor.ClientToScreen(Point(0, mAnchor.Height)));
+  end;
+end;
+
+procedure TAtlasSearchBar.SnippetInserted(ABox: TComboBox);
+var
+  mCaret: Integer;
+begin
+  mCaret := ABox.SelStart;
+  if ABox = FParts.ReplaceEdit then
+  begin
+    // Ersatz-Bausteine gelten nur mit Regex.
+    if not FParts.RegexBox.Checked then
+    begin
+      FParts.RegexBox.Checked := True;
+    end;
+    FFields.ReplaceChanged(ABox);
+  end
+  else if not FParts.RegexBox.Checked then
+  begin
+    // Klick setzt den Haken und meldet die geänderte Suche (OnClick).
+    FParts.RegexBox.Checked := True;
+  end
+  else
+  begin
+    FFields.Changed(ABox);
+  end;
+  if ABox.CanFocus and Showing then
+  begin
+    // Der Fokus markiert den ganzen Text: Schreibmarke danach wieder hinter den Baustein.
+    ABox.SetFocus;
+    ABox.SelStart := mCaret;
+    ABox.SelLength := 0;
   end;
 end;
 

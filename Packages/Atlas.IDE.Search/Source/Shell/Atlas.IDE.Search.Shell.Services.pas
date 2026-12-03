@@ -28,6 +28,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Logic,
+  Atlas.IDE.Search.Find.RegexSnippets,
   Atlas.IDE.Search.UnitSearch.Contract,
   Atlas.IDE.Search.UnitSearch.Logic;
 
@@ -56,6 +57,7 @@ begin
   mLogic := TAtlasFindLogic.Create(ApplySearchEdit);
   Result := Default(TAtlasFindServices);
   Result.Logic := mLogic;
+  Result.Snippets := TAtlasRegexSnippets.Create;
   Result.CurrentText := CurrentText;
 end;
 
