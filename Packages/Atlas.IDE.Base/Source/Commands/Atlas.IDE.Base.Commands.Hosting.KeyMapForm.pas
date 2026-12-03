@@ -349,6 +349,8 @@ begin
       Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.KeyMapContextDesigner);
     TAtlasKeyContext.WelcomePage:
       Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.KeyMapContextWelcome);
+    TAtlasKeyContext.SearchBar:
+      Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.KeyMapContextSearchBar);
   else
     Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.KeyMapContextGlobal);
   end;

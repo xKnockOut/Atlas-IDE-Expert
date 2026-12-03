@@ -30,7 +30,9 @@ type
     ViewMenuResults, ViewMenuOutline, ViewMenuServer,
     // Tasten der Palettenbefehle zuweisen (#2938).
     KeyMapWithoutKey, KeyMapAssign, KeyMapNotAssignable, KeyAssignTitle, KeyAssignPrompt, KeyAssignFree,
-    KeyAssignTaken, KeyAssignRemove, KeyAssignOk, KeyAssignCancel, KeyMapNoKey);
+    KeyAssignTaken, KeyAssignRemove, KeyAssignOk, KeyAssignCancel, KeyMapNoKey,
+    // Kontext der Tasten der Atlas-Suchleiste (#2292).
+    KeyMapContextSearchBar);
 
   TAtlasCommandsStrings = class
   public
@@ -124,7 +126,8 @@ const
      'Entfernen',
      'OK',
      'Abbrechen',
-     '(keine)'),
+     '(keine)',
+     'Atlas-Suchleiste'),
     ('Project settings (atlas.json)…',
      'Options…',
      'Re-enable switched-off features (%s)',
@@ -201,7 +204,8 @@ const
      'Remove',
      'OK',
      'Cancel',
-     '(none)'));
+     '(none)',
+     'Atlas search bar'));
 
 { TAtlasCommandsStrings }
 
