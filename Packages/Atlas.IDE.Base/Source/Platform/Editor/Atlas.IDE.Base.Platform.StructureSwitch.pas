@@ -19,6 +19,8 @@
 // HKCU\Software\Atlas\IdePlugin halten fest, was Atlas abgeschaltet hat; nur
 // das wird zurückgedreht. Sie gelten je Version (#1246), sonst drehte eine
 // zweite installierte IDE zurück, was Atlas in der anderen abgeschaltet hat.
+// Beim Entladen, während die IDE weiterläuft (Packages entfernt), gibt Release alle drei Schalter zurück
+// (#3379); beim Beenden der IDE nicht, denn die IDE liest sie beim nächsten Start, und Atlas lädt dann wieder.
 
 interface
 
@@ -41,6 +43,11 @@ type
     class function ApplyTooltipWatches(AOwnValues: Boolean): Boolean; static;
     /// <summary>Beides nach den aktuellen Einstellungen; meldet Änderungen im Meldungsfenster.</summary>
     class procedure Sync; static;
+    /// <summary>Beim Entladen von Atlas (#3379): Strukturhervorhebung, Help Insight und ToolTip Watches zurückgeben,
+    /// soweit Atlas sie abgeschaltet hat, aber nur wenn die IDE weiterläuft (TAtlasGuides.ReleaseOnUnload). Beim
+    /// nächsten Start mit Atlas gleicht Sync wieder ab. Ohne Meldung: Das Meldungsfenster gehört dann nicht mehr
+    /// Atlas.</summary>
+    class procedure Release(AIdeClosing: Boolean); static;
     /// <summary>Error Insight der IDE an (#625)? Ohne Wert gilt die Vorgabe der IDE: an.</summary>
     class function ErrorInsight: Boolean; static;
     /// <summary>Error Insight schalten (#625); True, wenn geschrieben. Wirkt nach dem nächsten Start der IDE.</summary>
@@ -413,6 +420,17 @@ begin
   begin
     ShowSwitchTexts(mTexts);
   end;
+end;
+
+class procedure TAtlasIdeStructureSwitch.Release(AIdeClosing: Boolean);
+begin
+  if not TAtlasGuides.ReleaseOnUnload(AIdeClosing) then
+  begin
+    Exit;
+  end;
+  Apply(False);
+  ApplyHelpInsight(False);
+  ApplyTooltipWatches(False);
 end;
 
 end.
