@@ -19,7 +19,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
-  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.UnitProfile,
   Atlas.IDE.Base.UnitProfile.Hosting.Frame;
 
