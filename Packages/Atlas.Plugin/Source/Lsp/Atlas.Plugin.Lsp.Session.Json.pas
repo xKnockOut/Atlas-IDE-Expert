@@ -25,6 +25,8 @@ type
     Character: Integer;
     /// <summary>Referenzsuche (#1119): sicher oder erschlossen; sonst sicher.</summary>
     Confidence: TAtlasConfidence;
+    /// <summary>Referenzsuche (#2994): Art des Zugriffs; None ohne atlasAccess.</summary>
+    Access: TAtlasAccess;
   end;
 
   /// <summary>Abwählbarer Teil einer Code-Aktion aus data.choices (#2054).</summary>
@@ -594,6 +596,7 @@ class function TLspSessionJson.LocationsOf(const AResponse: TJSONValue): TArray<
     mLocation.Line := TJSONObject(AItem).GetValue<Integer>(mPrefix + '.start.line', 0);
     mLocation.Character := TJSONObject(AItem).GetValue<Integer>(mPrefix + '.start.character', 0);
     mLocation.Confidence := TAtlasConfidence.FromJson(AItem);
+    mLocation.Access := TAtlasAccesses.FromJson(AItem);
     if mLocation.FileName <> '' then
     begin
       Result := Result + [mLocation];
