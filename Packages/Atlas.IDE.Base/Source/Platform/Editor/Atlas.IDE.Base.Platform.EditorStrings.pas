@@ -14,7 +14,7 @@ type
     UndoActionRename, NavListPrompt, NavKindBack, NavKindAhead, NavKindEdit, NavEmpty, UnitRenameNotice,
     UnitRenameNoticeOne, UnitRenameGroupCount, UnitRenameProject, UnitRenameGroup, UnitRenamePreviewHint,
     UnitRenameApply, UnitRenameDone, UnitRenameNothing, UnitRenameReport, ExitPointsOne, ExitPointsCount,
-    ExitPointsResultMissing, UnitRenameFailed);
+    ExitPointsResultMissing, UnitRenameFailed, RenameUnchanged);
 
   TAtlasEditorServiceStrings = class
   public
@@ -57,7 +57,8 @@ const
      '1 Austritt',
      '%d Austritte',
      'Result fehlt auf einem Weg',
-     'uses nachziehen fehlgeschlagen: %s'),
+     'uses nachziehen fehlgeschlagen: %s',
+     'Atlas: Name unverändert, nichts umbenannt.'),
     ('Atlas: Rename',
      'New name for “%s”:',
      'Atlas: nothing to rename here.',
@@ -84,7 +85,8 @@ const
      '1 exit',
      '%d exits',
      'Result missing on a path',
-     'Updating uses failed: %s'));
+     'Updating uses failed: %s',
+     'Atlas: name unchanged, nothing renamed.'));
 
 { TAtlasEditorServiceStrings }
 

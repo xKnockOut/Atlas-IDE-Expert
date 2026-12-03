@@ -813,6 +813,7 @@ contains
   Atlas.Plugin.Notifications.OrderedItems in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.OrderedItems.pas',
   Atlas.Plugin.Build.Notices in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Notices.pas',
   Atlas.Plugin.Notifications.MessageSink in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.MessageSink.pas',
+  Atlas.Plugin.Notifications.RenameReport in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.RenameReport.pas',
   Atlas.IDE.Base.Platform.Notifications.Window in 'Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Window.pas',
   Atlas.Vcl.Notifications.Notice in '..\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Notice.pas',
   Atlas.IDE.Base.Platform.Notifications.Service in 'Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Service.pas',

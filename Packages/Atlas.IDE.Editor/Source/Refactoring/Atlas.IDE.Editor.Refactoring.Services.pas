@@ -8,6 +8,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.Contract;
 
@@ -21,6 +22,8 @@ type
     NewTimer: TAtlasRefactoringTimerFactory;
     ShowResults: TAtlasRefactoringShowResults;
     Preview: TAtlasRefactoringPreview;
+    /// <summary>Meldungsansicht zeigen (#3433).</summary>
+    ShowMessages: TProc;
   end;
 
   /// <summary>Die eine Stelle, an der die Abläufe die Dienste lesen.</summary>
