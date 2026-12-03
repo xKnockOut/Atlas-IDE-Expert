@@ -25,10 +25,15 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Base.Foundation.FormLocate,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Contract.FormPlaces,
   Atlas.IDE.Search.Find.Logic,
   Atlas.IDE.Search.Find.RegexSnippets,
+  Atlas.IDE.Search.Find.FormPlaces,
   Atlas.IDE.Search.Find.KeptLists,
   Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -63,9 +68,26 @@ begin
   end;
 end;
 
+/// <summary>Laufendes Modul, das Formular-Treffer zeigt (#2291); nil ohne. Jedes Mal gefragt: Module kommen und
+/// gehen (Regel 2).</summary>
+function FormLocate: IAtlasFormLocate;
+var
+  mItem: IInterface;
+begin
+  Result := nil;
+  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasFormLocate) do
+  begin
+    if Supports(mItem, IAtlasFormLocate, Result) then
+    begin
+      Exit;
+    end;
+  end;
+end;
+
 function SearchFindServices: TAtlasFindServices;
 var
   mLogic: IAtlasFindLogic;
+  mPlaces: IAtlasFormPlaces;
   mKept: IAtlasSearchKeptLists;
 begin
   mLogic := TAtlasFindLogic.Create(ApplySearchEdit);
@@ -74,6 +96,13 @@ begin
   Result.Logic := mLogic;
   Result.Snippets := TAtlasRegexSnippets.Create;
   Result.CurrentText := CurrentText;
+  mPlaces := TAtlasFormPlacesService.Create;
+  Result.FormPlaces := mPlaces;
+  Result.FormLocate :=
+    function: IAtlasFormLocate
+    begin
+      Result := FormLocate;
+    end;
   Result.KeptLists := mKept;
   Result.MultiCarets := MultiCaretsOfModules;
 end;

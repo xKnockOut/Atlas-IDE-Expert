@@ -225,6 +225,7 @@ begin
   Line('designer.nameSuggestPrefixes', TextOf(TAtlasDesignerShellTextId.SettingsNamePrefixes));
   Switch('designer.structure', TextOf(TAtlasDesignerShellTextId.SettingsStructure));
   Switch('designer.structureHideOnForm', TextOf(TAtlasDesignerShellTextId.SettingsStHide));
+  Switch('designer.structureReparent', TextOf(TAtlasDesignerShellTextId.SettingsStReparent));
   Switch('designer.dataBindings', TextOf(TAtlasDesignerShellTextId.SettingsDataBindings));
   Switch('designer.extractFrame', TextOf(TAtlasDesignerShellTextId.SettingsExtractFrame));
   Switch('designer.eventMap', TextOf(TAtlasDesignerShellTextId.SettingsEventMap));

@@ -55,6 +55,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Search.Find.Hosting.MessageList,
+  Atlas.IDE.Search.Find.Hosting.FormHits,
   Atlas.IDE.Search.Find.Hosting.FileSearch,
   Atlas.IDE.Search.Find.Hosting.ReplaceWindow,
   Atlas.IDE.Search.Find.Hosting.Editor,
@@ -117,13 +118,19 @@ begin
   end;
 end;
 
-/// <summary>Treffer einer Datei in die Meldungen schreiben, nach Routine gruppiert oder flach (ByRoutine).</summary>
+/// <summary>Treffer einer Datei in die Meldungen schreiben, nach Routine gruppiert oder flach (ByRoutine);
+/// Formulardateien mit Komponente und Eigenschaft (#2291).</summary>
 procedure ListFile(const AHits: TAtlasFileHits; ATabWidth: Integer);
 var
   mEntries: TArray<TAtlasSearchEntry>;
 begin
   mEntries := FindLogic.Entries(AHits.Lines, AHits.Hits, ATabWidth);
-  if TAtlasIdeSearchMessages.ByRoutine then
+  // Formulardateien (#2291): Komponente und Eigenschaft statt Routinen, Doppelklick in den Designer.
+  if TAtlasIdeSearchFormHits.Applies(AHits.FileName) then
+  begin
+    TAtlasIdeSearchFormHits.AddFile(AHits, mEntries);
+  end
+  else if TAtlasIdeSearchMessages.ByRoutine then
   begin
     TAtlasIdeSearchMessages.AddFile(AHits.FileName, FindLogic.GroupRoutineLines(AHits.Lines, mEntries,
       ATabWidth));

@@ -9,7 +9,9 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.MultiCarets,
-  Atlas.IDE.Search.Find.Contract;
+  Atlas.IDE.Base.Foundation.FormLocate,
+  Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Contract.FormPlaces;
 
 type
   TAtlasFindServices = record
@@ -18,6 +20,10 @@ type
     Snippets: IAtlasRegexSnippets;
     /// <summary>Text einer Datei, wie ihn die IDE gerade hat (offener Puffer, sonst die Platte).</summary>
     CurrentText: TFunc<string, string>;
+    /// <summary>Orte von Treffern in Formulardateien (#2291).</summary>
+    FormPlaces: IAtlasFormPlaces;
+    /// <summary>Designer, der Formular-Treffer zeigt; nil ohne Modul Designer (#2291).</summary>
+    FormLocate: TFunc<IAtlasFormLocate>;
     /// <summary>Festgehaltene Trefferlisten (#2292).</summary>
     KeptLists: IAtlasSearchKeptLists;
     /// <summary>Mehrfachmarken eines anderen Moduls (#2284); je Aufruf neu gefragt, nil ohne.</summary>
@@ -32,6 +38,10 @@ function FindLogic: IAtlasFindLogic;
 function FindSnippets: IAtlasRegexSnippets;
 /// <summary>Aktueller Text von AFileName; '' ohne Dienst.</summary>
 function FindCurrentText(const AFileName: string): string;
+/// <summary>Orte in Formulardateien; nil vor UseFindServices.</summary>
+function FindFormPlaces: IAtlasFormPlaces;
+/// <summary>Designer für Formular-Treffer; nil ohne Dienst oder Modul.</summary>
+function FindFormLocate: IAtlasFormLocate;
 /// <summary>Festgehaltene Trefferlisten (#2292); nil vor UseFindServices.</summary>
 function FindKeptLists: IAtlasSearchKeptLists;
 /// <summary>Mehrfachmarken (#2284); nil ohne Dienst oder ohne Anbieter (Modul Editor nicht geladen).</summary>
@@ -63,6 +73,20 @@ begin
   if Assigned(GServices.CurrentText) then
   begin
     Result := GServices.CurrentText(AFileName);
+  end;
+end;
+
+function FindFormPlaces: IAtlasFormPlaces;
+begin
+  Result := GServices.FormPlaces;
+end;
+
+function FindFormLocate: IAtlasFormLocate;
+begin
+  Result := nil;
+  if Assigned(GServices.FormLocate) then
+  begin
+    Result := GServices.FormLocate();
   end;
 end;
 

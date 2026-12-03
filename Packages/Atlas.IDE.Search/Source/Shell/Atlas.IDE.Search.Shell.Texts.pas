@@ -22,7 +22,7 @@ type
     SettingsSearchMessages, SettingsUnitSearchReplaceUseUnit, SettingsUnitSearchReplaceForms,
     SettingsSearchReplaceBar, SettingsSearchRegex, SettingsSearchHistory, SettingsSearchMultiFile,
     SettingsSearchFileMasks, SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine,
-    SettingsSearchPreserveCase, SettingsQuery, MenuGroupUnits, SettingsUnitSearchRecent,
+    SettingsSearchPreserveCase, SettingsSearchFormHits, SettingsQuery, MenuGroupUnits, SettingsUnitSearchRecent,
     // Trefferlisten festhalten (#2292).
     SearchKeepCommand, SearchKeptCommand, SettingsSearchKeptResults, SettingsSearchKeepKey,
     // Alle Treffer markieren (#2284).
@@ -84,6 +84,7 @@ const
      'Beim Tippen zum ersten Treffer springen (sonst zum nächsten ab dem Cursor)',
      'Treffer in den Meldungen nach Routine gruppieren (sonst eine flache Liste)',
      'Schalter „AB“: Schreibweise des Treffers beim Ersetzen erhalten',
+     'Treffer in Formulardateien im Designer zeigen (Umschalt+Doppelklick: Text)',
      'Code-Abfragen (Fenster „Atlas-Abfrage“, MCP query_code, AtlasServer --query)',
      'Units und Abfragen',
      'Zuletzt benutzte Units oben (Anzahl, 0 = aus; derselbe Verlauf wie „Schnell öffnen“)',
@@ -133,6 +134,7 @@ const
      'Jump to the first match while typing (otherwise the next one after the cursor)',
      'Group matches in Messages by routine (otherwise a flat list)',
      'Switch “AB”: preserve the case of the match when replacing',
+     'Show matches in form files in the designer (Shift+double-click: text)',
      'Code queries (window “Atlas Query”, MCP query_code, AtlasServer --query)',
      'Units and queries',
      'Recently used units on top (count, 0 = off; same history as Quick Open)',

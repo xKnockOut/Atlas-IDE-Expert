@@ -576,6 +576,7 @@ contains
   Atlas.IDE.Base.Foundation.IssueWork in 'Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas',
   Atlas.IDE.Base.Foundation.AiText in 'Source\Foundation\Atlas.IDE.Base.Foundation.AiText.pas',
   Atlas.IDE.Base.Foundation.KnownErrors in 'Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas',
+  Atlas.IDE.Base.Foundation.FormLocate in 'Source\Foundation\Atlas.IDE.Base.Foundation.FormLocate.pas',
   Atlas.Plugin.KnownErrors.Contract in '..\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas',
   Atlas.IDE.Base.Foundation.MouseHistory in 'Source\Foundation\Atlas.IDE.Base.Foundation.MouseHistory.pas',
   Atlas.IDE.Base.Foundation.MultiCarets in 'Source\Foundation\Atlas.IDE.Base.Foundation.MultiCarets.pas',
