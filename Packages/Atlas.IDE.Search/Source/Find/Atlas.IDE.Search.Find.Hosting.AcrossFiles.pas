@@ -16,7 +16,6 @@ type
   private
     class procedure FileFound(const AHits: TAtlasFileHits); static;
     class procedure Done(const ASummary: TAtlasFileSearchSummary); static;
-    class procedure ListSummary(const ASummary: TAtlasFileSearchSummary); static;
     class procedure NoFiles; static;
     class procedure StartListing; static;
   public
@@ -35,6 +34,12 @@ type
     class function Next(ABackward: Boolean): Boolean; static;
     /// <summary>Datei öffnen und den Treffer an ALine/ACharacter im aktuellen Text markieren.</summary>
     class procedure OpenHit(const AFileName: string; ALine, ACharacter: Integer); static;
+    /// <summary>Titel einer Liste über Dateien mit AQuery (Bereich, Modus, Masken).</summary>
+    class function FilesTitle(const AQuery: TAtlasSearchQuery): string; static;
+    /// <summary>Treffer einer Datei in den Reiter schreiben, nach Routine gruppiert oder flach.</summary>
+    class procedure ListHits(const AHits: TAtlasFileHits); static;
+    /// <summary>Zusammenfassung der fertigen Suche in den Reiter schreiben.</summary>
+    class procedure ListSummary(const ASummary: TAtlasFileSearchSummary); static;
   end;
 
 implementation
@@ -212,20 +217,25 @@ begin
   RunAfter;
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.StartListing;
-var
-  mLast: TAtlasSearchQuery;
-  mTitle: string;
+class function TAtlasIdeSearchAcrossFiles.FilesTitle(const AQuery: TAtlasSearchQuery): string;
 begin
-  mLast := TAtlasIdeSearchSession.Last;
-  mTitle := TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesTitle,
-    [mLast.Text, TAtlasIdeSearchSession.IdentifierMode, TAtlasSearchBar.ScopeCaption(mLast.Scope)]);
+  Result := TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesTitle,
+    [AQuery.Text, TAtlasIdeSearchSession.IdentifierModeOf(AQuery), TAtlasSearchBar.ScopeCaption(AQuery.Scope)]);
   // Dateimasken (#2287) gelten nur, wenn sie gültig und nicht leer sind.
-  if not FindLogic.MasksOrEmpty(mLast.FileMasks).IsEmpty then
+  if not FindLogic.MasksOrEmpty(AQuery.FileMasks).IsEmpty then
   begin
-    mTitle := mTitle + TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesMasks, [Trim(mLast.FileMasks)]);
+    Result := Result + TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesMasks, [Trim(AQuery.FileMasks)]);
   end;
-  TAtlasIdeSearchMessages.Start(mTitle);
+end;
+
+class procedure TAtlasIdeSearchAcrossFiles.ListHits(const AHits: TAtlasFileHits);
+begin
+  ListFile(AHits, TAtlasIdeSearchEditor.TabWidth);
+end;
+
+class procedure TAtlasIdeSearchAcrossFiles.StartListing;
+begin
+  TAtlasIdeSearchMessages.Start(FilesTitle(TAtlasIdeSearchSession.Last));
 end;
 
 class procedure TAtlasIdeSearchAcrossFiles.Tick;

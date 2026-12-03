@@ -4544,6 +4544,20 @@
       "description": "Länge des Such- und Ersetzen-Verlaufs der Atlas-Suchleiste (Pfeil hoch/runter, Alt+↓), gespeichert über IDE-Neustarts; 0 = kein Verlauf",
       "x-issue": "#893"
     },
+    "SearchKeptResults": {
+      "type": "integer",
+      "default": 5,
+      "minimum": 0,
+      "maximum": 20,
+      "x-key": "search.keptResults",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Zahl",
+      "x-caption": "Festgehaltene Trefferlisten",
+      "x-captionEn": "Kept result lists",
+      "description": "Höchstzahl festgehaltener Trefferlisten der Atlas-Suche: „Festhalten“ (Knopf in der Suchleiste, Strg+Umschalt+Enter) legt die aktuelle Liste als eigenen Reiter „Atlas-Suche: …“ im Fenster Meldungen ab, neue Suchen lassen sie unverändert; „Festgehaltene Trefferlisten …“ sucht neu, übernimmt in die Leiste oder schließt; die älteste fällt weg; bis zum Neustart der IDE; 0 = Festhalten aus",
+      "x-issue": "#2292"
+    },
     "SearchMultiFile": {
       "type": "boolean",
       "default": true,
@@ -4623,6 +4637,15 @@
       "x-format": "shortcut",
       "x-page": "Befehle",
       "x-issue": "#877"
+    },
+    "SearchKeepResultsKey": {
+      "type": "integer",
+      "default": 24589,
+      "x-key": "keys.searchKeepResults",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-issue": "#2292"
     },
     "ServerPath": {
       "type": "string",
