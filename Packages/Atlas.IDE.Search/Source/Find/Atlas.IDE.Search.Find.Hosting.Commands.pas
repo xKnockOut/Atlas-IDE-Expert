@@ -59,6 +59,9 @@
 // - Anlegen je Editorfenster (auf Abruf, EnsureFor), Wächter, Freigabe nach
 //   der Sperre durch die IDE und Abbau übernimmt TAtlasEditorBarHost (#1248).
 //   Die Leisten sind verborgen, bis Show sie öffnet; deshalb kein Guard.
+// Trefferlisten festhalten (#2292): Knopf „Festhalten“ und keys.searchKeepResults in der Leiste,
+// Befehle KeepResults und ShowKeptResults; „In die Suchleiste“ öffnet die Leiste mit der Suche der Liste
+// (ShowQuery). Verwaltung und Menü in .Keep.
 // Aufteilung: Zustand in Atlas.IDE.Search.Find.Hosting.Session, Editorzugriff in .Editor,
 // Rahmen der Treffer in .Painter, Zähler und Vorschau in .Counter, Suche über Dateien in .AcrossFiles,
 // Sync/F3/Liste in .Stepping, Ersetzen in .Replacing, Verlauf in .HistoryFile. Diese Unit hält die Leisten,
@@ -73,6 +76,7 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   ToolsAPI,
+  Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Hosting.Bar,
   Atlas.ToolsApi.EditorBars.Host,
   Atlas.IDE.Search.Find.Hosting.Painter;
@@ -97,7 +101,10 @@ type
     FEnteredAt: UInt64;
   private
     class procedure CreateTimers; static;
-    class procedure Open(AInMethod, AReplace: Boolean); static;
+    /// <summary>Leiste öffnen; APreset nicht leer: diese Suche statt Vorschlag (In die Suchleiste, #2292).</summary>
+    class procedure Open(AInMethod, AReplace: Boolean; const APreset: TAtlasSearchQuery); static;
+    /// <summary>Schaltfläche und Taste „Festhalten“ einer Leiste nach den Einstellungen.</summary>
+    class procedure ApplyKeep(ABar: TAtlasSearchBar); static;
     class function Features: TAtlasSearchBarFeatures; static;
     class function BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar; static;
     class function ControlEntered(ABar: TAtlasSearchBar): TProc<TWinControl>; static;
@@ -135,6 +142,12 @@ type
     class procedure FindNext; static;
     class procedure FindPrevious; static;
     class procedure ClearHighlights; static;
+    /// <summary>Liste im Reiter „Atlas-Suche“ festhalten (#2292, Befehl Atlas.SearchKeepResults).</summary>
+    class procedure KeepResults; static;
+    /// <summary>Menü der festgehaltenen Listen (#2292, Befehl Atlas.SearchKeptResults).</summary>
+    class procedure ShowKeptResults; static;
+    /// <summary>Suchleiste mit AQuery öffnen (In die Suchleiste, #2292).</summary>
+    class procedure ShowQuery(const AQuery: TAtlasSearchQuery); static;
   end;
 
 implementation
@@ -157,8 +170,8 @@ uses
   Atlas.IDE.Search.Find.Hosting.AcrossFiles,
   Atlas.IDE.Search.Find.Hosting.Stepping,
   Atlas.IDE.Search.Find.Hosting.Replacing,
+  Atlas.IDE.Search.Find.Hosting.Keep,
   Atlas.ToolsApi.Editor.Windows,
-  Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Hosting.Services;
 
 const
@@ -253,7 +266,19 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearch.Open(AInMethod, AReplace: Boolean);
+/// <summary>Abfrage einer festgehaltenen Liste (#2292) für den Editor mit AFileName: Eine Auswahl gilt nur in ihrer
+/// Datei, sonst die ganze Unit.</summary>
+function PresetFor(const APreset: TAtlasSearchQuery; const AFileName: string): TAtlasSearchQuery;
+begin
+  Result := APreset;
+  if (Result.Scope = TAtlasSearchScope.Selection) and not SameText(Result.FileName, AFileName) then
+  begin
+    Result.Scope := TAtlasSearchScope.UnitFile;
+  end;
+  Result.FileName := AFileName;
+end;
+
+class procedure TAtlasIdeSearch.Open(AInMethod, AReplace: Boolean; const APreset: TAtlasSearchQuery);
 var
   mView: IOTAEditView;
   mEditors: INTAEditorServices;
@@ -283,6 +308,10 @@ begin
     FindLogic.BarProposal(TAtlasIdeSearchEditor.LineSelection(mLines, mSelection, mHasSelection), mLines,
     mCursor, TAtlasIdeSearchSession.Last.Text), FindLogic.BarAsSelection(mHasSelection, mSelection),
     AInMethod);
+  if not APreset.IsEmpty then
+  begin
+    mQuery := PresetFor(APreset, mView.Buffer.FileName);
+  end;
   // Ursprung der Suche: Anfang einer Markierung, sonst der Cursor.
   TAtlasIdeSearchSession.Origin := FindLogic.BarOrigin(mCursor, mHasSelection, mSelection);
   TAtlasIdeSearchSession.Selection := mSelection;
@@ -294,6 +323,7 @@ begin
   end;
   TAtlasIdeSearchSession.Bar := mBar;
   mBar.SetListVisible(TAtlasSettings.Current.SearchResultsInMessages);
+  ApplyKeep(mBar);
   mBar.Features := Features;
   // Vorgabe der Masken (#2287): nur ins leere Feld.
   mBar.SetDefaultMasks(TAtlasSettings.Current.SearchFileMasksDefault);
@@ -313,6 +343,13 @@ begin
   end;
   // Hervorheben und zählen, ohne zu springen: Der Vorschlag steht meist schon am Cursor.
   TAtlasIdeSearchSteps.Sync(False);
+end;
+
+class procedure TAtlasIdeSearch.ApplyKeep(ABar: TAtlasSearchBar);
+begin
+  // Festhalten (#2292): Schaltfläche und Taste.
+  ABar.Parts.KeepButton.Visible := TAtlasIdeSearchKeep.Enabled;
+  ABar.Parts.KeepButton.Tag := Word(TAtlasSettings.Current.SearchKeepResultsKey);
 end;
 
 class function TAtlasIdeSearch.Features: TAtlasSearchBarFeatures;
@@ -369,6 +406,11 @@ begin
     procedure
     begin
       TAtlasIdeSearchSteps.List;
+    end);
+  mBar.Events.OnKeep := Guarded(mBar,
+    procedure
+    begin
+      TAtlasIdeSearchKeep.KeepCurrent;
     end);
   mBar.Events.OnClose := Guarded(mBar, CloseBar);
   mBar.Events.OnReplace := Guarded(mBar,
@@ -597,6 +639,12 @@ begin
     TAtlasIdeSearchSession.Histories := TAtlasIdeSearchHistories.Create(TAtlasSettings.Current.SearchHistory);
   end;
   TAtlasIdeSearchSession.Histories.Load;
+  // Eigene anonyme Methode: ShowQuery nimmt const, TProc<T> nicht (E2010).
+  TAtlasIdeSearchKeep.Install(
+    procedure(AQuery: TAtlasSearchQuery)
+    begin
+      ShowQuery(AQuery);
+    end);
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
   TAtlasIdeSearchReplaceWindow.Prepare;
 end;
@@ -604,6 +652,8 @@ end;
 class procedure TAtlasIdeSearch.Uninstall;
 begin
   FreeAndNil(FPainter);
+  // Festgehaltene Listen verschwinden mit dem Modul (Regel 3).
+  TAtlasIdeSearchKeep.Uninstall;
   // Erst die Suche über Dateien beenden (wartet auf den Thread), dann das Fenster und die Leisten.
   TAtlasIdeSearchAcrossFiles.Drop;
   TAtlasIdeSearchReplaceWindow.Release;
@@ -647,12 +697,15 @@ begin
   begin
     TAtlasIdeSearchAcrossFiles.Drop;
   end;
+  // search.keptResults verkleinert oder aus (#2292).
+  TAtlasIdeSearchKeep.ApplySettings;
   if FHost <> nil then
   begin
     FHost.ForEach(
       procedure(ABar: TControl)
       begin
         TAtlasSearchBar(ABar).SetListVisible(mListed);
+        ApplyKeep(TAtlasSearchBar(ABar));
         TAtlasSearchBar(ABar).Features := Features;
       end);
   end;
@@ -674,19 +727,35 @@ end;
 class procedure TAtlasIdeSearch.Show;
 begin
   EnableBars;
-  Open(False, False);
+  Open(False, False, Default(TAtlasSearchQuery));
 end;
 
 class procedure TAtlasIdeSearch.ShowInMethod;
 begin
   EnableBars;
-  Open(True, False);
+  Open(True, False, Default(TAtlasSearchQuery));
 end;
 
 class procedure TAtlasIdeSearch.ShowReplace;
 begin
   EnableBars;
-  Open(False, TAtlasSettings.Current.SearchReplace);
+  Open(False, TAtlasSettings.Current.SearchReplace, Default(TAtlasSearchQuery));
+end;
+
+class procedure TAtlasIdeSearch.ShowQuery(const AQuery: TAtlasSearchQuery);
+begin
+  EnableBars;
+  Open(False, False, AQuery);
+end;
+
+class procedure TAtlasIdeSearch.KeepResults;
+begin
+  TAtlasIdeSearchKeep.KeepCurrent;
+end;
+
+class procedure TAtlasIdeSearch.ShowKeptResults;
+begin
+  TAtlasIdeSearchKeep.ShowMenu;
 end;
 
 class function TAtlasIdeSearch.TryNext(ABackward: Boolean): Boolean;

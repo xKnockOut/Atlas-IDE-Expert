@@ -15,6 +15,9 @@
 
 interface
 
+uses
+  Atlas.IDE.Search.Find.Contract;
+
 type
   TAtlasIdeSearchSteps = class
   public
@@ -26,6 +29,11 @@ type
     class function TryNext(ABackward, AFollowMarked: Boolean): Boolean; static;
     /// <summary>Alle Treffer der Leiste in den Reiter „Atlas-Suche“.</summary>
     class procedure List; static;
+    /// <summary>Treffer von AQuery im Text AText der Datei AFileName in den Reiter schreiben (List; „Neu suchen“
+    /// einer festgehaltenen Liste, #2292). Der Bereich gilt wie beim Suchen: Unit ganz, Methode um den Anfang des
+    /// gemerkten Bereichs, Auswahl wie gemerkt.</summary>
+    class procedure ListText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery;
+      ATabWidth: Integer); static;
   end;
 
 implementation
@@ -42,7 +50,6 @@ uses
   Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Find.Hosting.Counter,
   Atlas.IDE.Search.Find.Hosting.AcrossFiles,
-  Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Hosting.Services;
 
 /// <summary>Anderes Dokument im selben Fenster: neuer Ursprung am Cursor, Auswahl gilt nicht mehr.</summary>
@@ -215,15 +222,15 @@ begin
 end;
 
 /// <summary>Zusatz zum Titel: Methode oder Auswahl.</summary>
-function ListPlace(const AText: string): string;
+function ListPlace(const AText: string; const AQuery: TAtlasSearchQuery): string;
 var
   mRoutines: TArray<TAtlasSearchRoutine>;
 begin
   Result := '';
-  case TAtlasIdeSearchSession.Last.Scope of
+  case AQuery.Scope of
     TAtlasSearchScope.Method:
       begin
-        mRoutines := FindLogic.RoutinesAt(AText, TAtlasIdeSearchSession.Last.Area.Start);
+        mRoutines := FindLogic.RoutinesAt(AText, AQuery.Area.Start);
         if Length(mRoutines) > 0 then
         begin
           Result := TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchListScopeMethod,
@@ -253,14 +260,24 @@ begin
     FindLogic.RoutineCount(mGroups)), mGroups, ATotal);
 end;
 
+/// <summary>Titel und Treffer von AQuery in AText (Bereich AQuery.Area) in den Reiter.</summary>
+procedure ListArea(const AFileName, AText: string; const AQuery: TAtlasSearchQuery; ATabWidth: Integer);
+var
+  mLines: TArray<string>;
+  mHits: TArray<TAtlasSearchHit>;
+begin
+  mLines := TTextLines.SplitLines(AText);
+  mHits := FindLogic.FindAll(mLines, AQuery.Text, AQuery.Options, AQuery.Area);
+  ShowList(AFileName, TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchListTitle,
+    [AQuery.Text, TAtlasIdeSearchSession.IdentifierModeOf(AQuery), ExtractFileName(AFileName),
+    ListPlace(AText, AQuery), Length(mHits)]),
+    AText, FindLogic.Entries(mLines, mHits, ATabWidth), ATabWidth, Length(mHits));
+end;
+
 /// <summary>Treffer der aktiven Datei listen; False, wenn dieselbe Suche im selben Text schon steht.</summary>
 function ListUnit(const AView: IOTAEditView): Boolean;
 var
-  mText, mKey, mFileName: string;
-  mLines: TArray<string>;
-  mHits: TArray<TAtlasSearchHit>;
-  mLast: TAtlasSearchQuery;
-  mWidth: Integer;
+  mText, mKey: string;
 begin
   mText := TAtlasEditorBuffer.Text(AView.Buffer);
   // Dieselbe Suche im selben Text nicht erneut aufbauen (Enter springt auch nur weiter).
@@ -271,14 +288,8 @@ begin
     Exit;
   end;
   TAtlasIdeSearchSession.ListedKey := mKey;
-  mLast := TAtlasIdeSearchSession.Last;
-  mFileName := TAtlasIdeSearchSession.FileName;
-  mLines := TTextLines.SplitLines(mText);
-  mHits := FindLogic.FindAll(mLines, mLast.Text, mLast.Options, mLast.Area);
-  mWidth := TAtlasEditorBuffer.TabWidth(AView.Buffer);
-  ShowList(mFileName, TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchListTitle,
-    [mLast.Text, TAtlasIdeSearchSession.IdentifierMode, ExtractFileName(mFileName), ListPlace(mText), Length(mHits)]),
-    mText, FindLogic.Entries(mLines, mHits, mWidth), mWidth, Length(mHits));
+  ListArea(TAtlasIdeSearchSession.FileName, mText, TAtlasIdeSearchSession.Last,
+    TAtlasEditorBuffer.TabWidth(AView.Buffer));
 end;
 
 { TAtlasIdeSearchSteps }
@@ -405,6 +416,22 @@ begin
   begin
     TAtlasIdeSearchSession.Bar.FocusText;
   end;
+end;
+
+class procedure TAtlasIdeSearchSteps.ListText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery;
+  ATabWidth: Integer);
+var
+  mQuery: TAtlasSearchQuery;
+  mArea: TAtlasSearchArea;
+begin
+  mQuery := AQuery;
+  // Bereich neu bestimmen: Der Text kann sich seit dem Festhalten geändert haben.
+  if not FindLogic.AreaFor(AText, mQuery.Scope, mQuery.Area.Start, mQuery.Area, mQuery.Level, mArea) then
+  begin
+    mArea := TAtlasSearchArea.Whole(TTextLines.SplitLines(AText));
+  end;
+  mQuery.Area := mArea;
+  ListArea(AFileName, AText, mQuery, ATabWidth);
 end;
 
 end.
