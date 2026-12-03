@@ -105,6 +105,7 @@ uses
   Editing.Composition,
   Lsp.FormFiles,
   Atlas.Common.Semantics.UsesUsage,
+  Atlas.Common.Semantics.UsesActions,
   Core.Bootstrap,
   Platform.Server;
 
@@ -226,6 +227,12 @@ begin
   Result := Default(TUsesRewrite);
   Result.Sort := mWorkspace.SortUses;
   Result.ByNamespace := mWorkspace.SortUsesByNamespace;
+  if mWorkspace.SortUses and (FServices.Index <> nil) then
+  begin
+    // Gleichnamige Deklarationen: Sortieren ändert nicht, aus welcher Unit ein Bezeichner kommt (#3445).
+    Result.DeclaredOf := TUsesActions.DeclaredNames(TUsesUsage.UnitInfo(FServices.Index, FServices.EnsureUnit, nil),
+      mWorkspace.Namespaces);
+  end;
   if mWorkspace.SortUses and mWorkspace.SortUsesByOrigin then
   begin
     Result.GroupOf := GroupOf(AUri);

@@ -20,6 +20,8 @@ type
     [Test]
     procedure SortUsesLinesStyleFromSetting;
     [Test]
+    procedure SortUsesKeepsUnitThatDeclaresName;
+    [Test]
     procedure CleanUsesKeepsOrder;
     [Test]
     procedure CleanUsesWithoutIndexFails;
@@ -184,6 +186,35 @@ begin
   Assert.AreEqual('unit U;'#10'interface'#10'uses'#10'  System.SysUtils,'#10'  Vcl.Forms;'#10 +
     'implementation'#10'procedure P;'#10'begin'#10'  Format('''', []);'#10'end;'#10'end.',
     ExpandWith(cUnusedText, 5, mKeep));
+end;
+
+procedure TMaintenanceCommandsTests.SortUsesKeepsUnitThatDeclaresName;
+const
+  cText = 'unit U;'#10'interface'#10'uses'#10'  Winapi.Windows, System.Classes, System.SysUtils;'#10 +
+    'implementation'#10'/sortuses'#10'procedure P;'#10'begin'#10'  DeleteFile(''a'');'#10'end;'#10'end.';
+var
+  mHost: TRecordingSlashHost;
+  mKeep: ISlashHost;
+begin
+  // #3445: Beide Units deklarieren DeleteFile, Delphi nimmt es aus der zuletzt genannten (System.SysUtils).
+  mHost := TRecordingSlashHost.Create;
+  mKeep := mHost;
+  mHost.HasUses := True;
+  mHost.Settings := [TSlashSettings.cSortUsesRemoveUnused + '=false', TSlashSettings.cSortUsesOrder + '=alphabetic'];
+  mHost.Uses_.Info :=
+    function(const AUnitName: string): TUsesUnitInfo
+    begin
+      Result := Default(TUsesUnitInfo);
+      Result.Known := True;
+      if SameText(AUnitName, 'Winapi.Windows') or SameText(AUnitName, 'System.SysUtils') then
+      begin
+        Result.TopNames := ['DeleteFile'];
+        Result.Names := Result.TopNames;
+      end;
+    end;
+  Assert.AreEqual('unit U;'#10'interface'#10'uses'#10'  System.Classes,'#10'  Winapi.Windows,'#10 +
+    '  System.SysUtils;'#10'implementation'#10'procedure P;'#10'begin'#10'  DeleteFile(''a'');'#10'end;'#10'end.',
+    ExpandWith(cText, 5, mKeep));
 end;
 
 procedure TMaintenanceCommandsTests.CleanUsesKeepsOrder;
