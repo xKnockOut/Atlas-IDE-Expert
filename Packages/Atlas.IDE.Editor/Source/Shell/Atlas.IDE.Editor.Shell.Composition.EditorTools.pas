@@ -170,6 +170,8 @@ begin
   // Code-Änderungen des Moduls und die Sitzung von Base.
   TAtlasIdeOutline.Install(OutlineServices(AScope), OutlineSession());
   TAtlasEditorFeatureActions.Outline := TAtlasOutlineComposition.Actions;
+  // Dieselbe Gliederung in der Strukturansicht der IDE (#2655), Zahlen aus den Befunden.
+  TAtlasOutlineComposition.StartStructureView(TAtlasEditorProblems.Proxy);
   // Atlas-Editorleiste (#1101) nach den Brotkrumen (Position „in der Brotkrumenzeile“).
   StartEditorToolbar;
   // Mitlaufender Kopf (#506) aus demselben Gliederungsstand.
@@ -189,6 +191,7 @@ begin
   TAtlasOverviewComposition.Uninstall;
   UninstallEditing;
   TAtlasEditorFeatureActions.Outline := Default(TAtlasOutlineActions);
+  TAtlasOutlineComposition.StopStructureView;
   TAtlasIdeOutline.Uninstall;
   UninstallNavigation;
   ToolsInstalled := False;
