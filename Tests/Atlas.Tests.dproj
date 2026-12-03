@@ -56,6 +56,7 @@
         <DCCReference Include="Common\Atlas.Common.Product.Version.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Lines.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Lines.Contract.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.FormatSpecifiers.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Columns.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Chars.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Arrays.Tests.pas"/>
@@ -3493,6 +3494,8 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.ProjectFrequency.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.TypeGuards.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.Lists.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.FormatSpecifiers.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.Completion.FormatSpecifiers.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.Hooks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Completion.Cases.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompletionGenerics.pas"/>

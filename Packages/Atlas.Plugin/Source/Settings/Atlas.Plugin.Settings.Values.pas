@@ -263,6 +263,7 @@ type
     property FormatPlaceholders: Boolean read FCompletion.FormatPlaceholders write FCompletion.FormatPlaceholders;
     /// <summary>Erlaubte Werte im Parameter-Hint (#2584).</summary>
     property ParameterValues: Boolean read FCompletion.ParameterValues write FCompletion.ParameterValues;
+    property FormatSpecifiers: Boolean read FCompletion.FormatSpecifiers write FCompletion.FormatSpecifiers;
     property OpenDelayMs: Integer read FCompletion.OpenDelayMs write FCompletion.OpenDelayMs;
     property PaletteKey: Integer read FEditingKeys.PaletteKey write FEditingKeys.PaletteKey;
     property CheckKey: Integer read FEditingKeys.CheckKey write FEditingKeys.CheckKey;

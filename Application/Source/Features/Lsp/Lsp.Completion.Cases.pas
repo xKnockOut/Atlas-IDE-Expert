@@ -77,6 +77,8 @@ uses
   Lsp.Completion.Guard,
   Lsp.Completion.Directives,
   Lsp.Completion.TypeGuards,
+  Lsp.Completion.FormatSpecifiers,
+  Atlas.Common.Pascal.FormatRoutines,
   Lsp.Completion.Lists;
 
 type
@@ -317,6 +319,22 @@ function ResourceStringCase(ARequest: TCompletionRequest; AAnswer: TLspCompletio
 begin
   Result := AnsweredIf(TCompletionDeclarations.ResourceStringItems(ARequest, AAnswer.Hooks.SnippetSupport,
     AAnswer.Exclusive));
+end;
+
+/// <summary>Platzhalter in Format-Strings (#2579): nach "%" im Formatstring einer Formatroutine nur die
+/// passenden Platzhalter. Mit dem Auslöser "%" an anderer Stelle gar nichts (der Editor fragt nur in Strings).
+/// </summary>
+function FormatSpecifierCase(ARequest: TCompletionRequest; AAnswer: TLspCompletionAnswer): TCompletionOutcome;
+var
+  mRoutines: TArray<TFormatRoutine>;
+begin
+  mRoutines := nil;
+  if Assigned(AAnswer.Hooks.FormatRoutinesFor) then
+  begin
+    mRoutines := AAnswer.Hooks.FormatRoutinesFor(ARequest.Uri);
+  end;
+  Result := AnsweredIf(TCompletionFormatSpecifiers.Items(ARequest, mRoutines, AAnswer.Exclusive) or
+    (ARequest.Trigger = '%'));
 end;
 
 /// <summary>Freigabe absichern (#489): Das Plugin fragt nach dem ";" bzw. dem Zeilenende (#10) hinter einem
@@ -590,6 +608,7 @@ class function TCompletionCases.TreeCases: TArray<TCompletionCase>;
 begin
   Result := nil;
   AddCase(Result, DocParamsCase);
+  AddCase(Result, FormatSpecifierCase);
   AddCase(Result, ResourceStringCase);
   AddCase(Result, GuardCase);
   AddCase(Result, TypedTryCase);

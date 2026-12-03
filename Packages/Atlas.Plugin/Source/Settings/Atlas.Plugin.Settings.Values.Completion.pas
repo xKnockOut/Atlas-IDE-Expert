@@ -67,6 +67,8 @@ type
     /// <summary>Erlaubte Werte des aktiven Parameters im Parameter-Hint (#2584, completion.parameterValues).
     /// </summary>
     ParameterValues: Boolean;
+    /// <summary>Nach "%" im Formatstring Platzhalter vorschlagen (completion.formatSpecifiers, #2579).</summary>
+    FormatSpecifiers: Boolean;
     /// <summary>Millisekunden zwischen automatischem Auslösen (".") und dem Öffnen der Liste (ARG-046).</summary>
     OpenDelayMs: Integer;
     /// <summary>Filter-Chips über der Liste (#422).</summary>
@@ -134,6 +136,7 @@ begin
   Result.ParameterHints := True;
   Result.FormatPlaceholders := True;
   Result.ParameterValues := True;
+  Result.FormatSpecifiers := True;
   Result.OpenDelayMs := cDefaultCompletionOpenDelay;
   Result.FilterChips := True;
   Result.Learning := True;
@@ -183,6 +186,7 @@ begin
   AIo.Flag('ParameterHints', ParameterHints);
   AIo.Flag('FormatPlaceholders', FormatPlaceholders);
   AIo.Flag('ParameterValues', ParameterValues);
+  AIo.Flag('FormatSpecifiers', FormatSpecifiers);
   AIo.Number('OpenDelayMs', OpenDelayMs);
   AIo.Flag('FilterChips', FilterChips);
   AIo.Flag('Learning', Learning);
