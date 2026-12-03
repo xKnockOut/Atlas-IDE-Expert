@@ -63,6 +63,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Context-aware suggestions:** enum values, `case` values, exception classes after `raise`, anonymous method skeletons, after `if X is T then` the members of `T` with the cast, and in the footer the matches that are only missing because they are private or protected; Enter on one offers to raise its visibility or create a property
 - **Parameter hint** with overload choice and `Format` placeholder checks
 - **Templates:** code, postfix and class-aware templates, your own snippets, slash commands like `/uses` and `/extract`
+- **IDE code templates with Atlas placeholders:** the `atlas` script engine fills in issue, class under test, names after the naming rule, unit, method, date and user; bundled `atodo`, `atest`, `afield`
 - **Generate menu** (Alt+Ins) and editing helpers: surround, move lines, toggle comments, tidy `var` blocks
 - **Formatter** (Ctrl+Shift+Alt+L), also without the IDE
 - **Mouse wheel and undo:** Shift+mouse wheel scrolls horizontally, the wheel extends a selection while you drag it, and on request Ctrl+Z undoes only text changes instead of first jumping back to old caret positions (`editor.shiftWheelHScroll`, `editor.selectWhileWheel`, `editor.undoSingleStep`)

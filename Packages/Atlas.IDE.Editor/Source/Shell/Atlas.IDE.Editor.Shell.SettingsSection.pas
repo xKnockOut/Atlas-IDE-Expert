@@ -33,6 +33,8 @@ begin
   Switch('editor.shiftWheelHScroll', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsShiftWheelHScroll));
   Switch('editor.selectWhileWheel', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsSelectWhileWheel));
   Switch('editor.undoSingleStep', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsUndoSingleStep));
+  Switch('editor.templateScripts', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsTemplateScripts));
+  Switch('editor.templateScripts.builtins', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsTemplateBuiltins));
 end;
 
 function TAtlasEditorSettingsSection.OwnerId: string;

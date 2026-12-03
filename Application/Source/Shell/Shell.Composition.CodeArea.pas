@@ -326,6 +326,11 @@ begin
     begin
       Result := mCore.FileOptions.NewNamesFor(AUri);
     end;
+  Result.NamingFor :=
+    function(const AUri: string): TPascalNamePrefixes
+    begin
+      Result := mCore.FileOptions.NamingFor(AUri);
+    end;
   Result.MissingUnitSetupFor := MissingUnitSetupFor;
   Result.RuleContextFor :=
     function(const AUri: string; out AContext: TRuleCheckContext): Boolean

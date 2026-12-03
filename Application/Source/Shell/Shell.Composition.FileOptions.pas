@@ -15,6 +15,7 @@ uses
   Editing.SmartIndent,
   Editing.MethodOrder,
   Editing.LearnedSuggestions,
+  Rules.Contract,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings;
 
@@ -26,6 +27,9 @@ type
     FSettings: TShellSettings;
     /// <summary>Formatstil mit den Editor-Optionen AEditorOptions (nil = keine) und .editorconfig.</summary>
     function ResolvedFormatStyleWith(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle;
+    /// <summary>Umfeld der Prüfregeln für AUri (Pfad, Unit, Vorgaben der Projektdatei) und die Einstellungen.
+    /// </summary>
+    function NamingContext(const AUri: string; out ASettings: TServerSettings): TRuleContext;
   public
     constructor Create(AWorkspaces: TShellWorkspaceRegistry; ASettings: TShellSettings);
     /// <summary>Tatsächlich gewählte Installation (#47), sonst die konfigurierte Version; '' ohne Arbeitsbereich.
@@ -59,6 +63,10 @@ type
     /// <summary>Präfixe neuer Namen für Refactorings: die der Namensregel, wenn sie für die Datei läuft (dieselbe
     /// Entscheidung wie in der Prüfung, TRuleEngine.NewNames).</summary>
     function NewNamesFor(const AUri: string): TPascalNamePrefixes;
+    /// <summary>Präfixe nach der Konfiguration der Namensregel, auch wenn sie nicht läuft (Code-Vorlagen, #2656):
+    /// Option in atlas.json, sonst Projektdatei .atlas, sonst die Vorgabe der Regel; leer = Art ohne Präfix.
+    /// </summary>
+    function NamingFor(const AUri: string): TPascalNamePrefixes;
   end;
 
 implementation
@@ -68,9 +76,10 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Pascal.LanguageFeatures,
-  Rules.Contract,
   Rules.Engine,
   Rules.Builtin,
+  Rules.Builtin.Naming,
+  Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.EditorConfig,
   Editing.SmartIndent.Protocol,
   Atlas.Common.Pascal.TypeComments,
@@ -187,34 +196,55 @@ begin
   Result.Team := FSettings.SettingsFor(AUri).Suggestions.Patterns;
 end;
 
-function TShellFileOptions.NewNamesFor(const AUri: string): TPascalNamePrefixes;
+function TShellFileOptions.NamingContext(const AUri: string; out ASettings: TServerSettings): TRuleContext;
 var
   mFileName: string;
   mWorkspace: TCoreWorkspace;
-  mSettings: TServerSettings;
-  mContext: TRuleContext;
 begin
   mFileName := TDocumentUris.ToPath(AUri);
-  mContext := Default(TRuleContext);
+  Result := Default(TRuleContext);
   System.TMonitor.Enter(FWorkspaces.Lock);
   try
     mWorkspace := FWorkspaces.Pick(mFileName);
     if mWorkspace = nil then
     begin
-      mSettings := FSettings.Loose;
+      ASettings := FSettings.Loose;
     end
     else
     begin
-      mSettings := mWorkspace.Configuration.Settings;
-      mContext.RelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(mWorkspace.Configuration.ConfigRoot),
+      ASettings := mWorkspace.Configuration.Settings;
+      Result.RelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(mWorkspace.Configuration.ConfigRoot),
         mFileName);
-      mContext.Naming := mWorkspace.CheckServices.Naming;
+      Result.Naming := mWorkspace.CheckServices.Naming;
     end;
   finally
     System.TMonitor.Exit(FWorkspaces.Lock);
   end;
-  mContext.UnitName := ChangeFileExt(ExtractFileName(mFileName), '');
+  Result.UnitName := ChangeFileExt(ExtractFileName(mFileName), '');
+end;
+
+function TShellFileOptions.NewNamesFor(const AUri: string): TPascalNamePrefixes;
+var
+  mSettings: TServerSettings;
+  mContext: TRuleContext;
+begin
+  mContext := NamingContext(AUri, mSettings);
   Result := TRuleEngine.NewNames(BuiltinRules, mSettings, mContext);
+end;
+
+function TShellFileOptions.NamingFor(const AUri: string): TPascalNamePrefixes;
+var
+  mSettings: TServerSettings;
+  mContext: TRuleContext;
+  mConvention: TNamingConvention;
+begin
+  mContext := NamingContext(AUri, mSettings);
+  mContext.Options := TRuleEngine.RuleOptions(cNamingPrefixRuleId, mSettings);
+  mConvention := TNamingConvention.Resolve(mContext);
+  Result.LocalPrefix := mConvention.Prefixes[TProjectNamingKind.Local];
+  Result.FieldPrefix := mConvention.Prefixes[TProjectNamingKind.Field];
+  Result.ParameterPrefix := mConvention.Prefixes[TProjectNamingKind.Parameter];
+  Result.ConstantPrefix := mConvention.Prefixes[TProjectNamingKind.Constant];
 end;
 
 end.

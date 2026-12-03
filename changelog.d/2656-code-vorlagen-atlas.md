@@ -1,0 +1,3 @@
+### Neu
+
+- Code-Vorlagen der IDE mit Atlas-Platzhaltern (#2656): Atlas meldet die Skript-Engine `atlas` an. Vorlagen setzen damit `atlas.issue`/`atlas.issueTitle` (begonnenes Issue), `atlas.unitName`, `atlas.className`, `atlas.methodName`, `atlas.testedClass`, `atlas.prefix(<art>, <name>)` nach der Regel `naming-prefix`, `atlas.point(<name>)`, `atlas.date` und `atlas.user` ein; der Server liefert den Ort der Schreibmarke über `atlas.server.templateContext`. Mitgeliefert sind `atodo`, `atest` und `afield`, die Befehlspalette bietet „Atlas-Vorlage einfügen …“. Schalter `editor.templateScripts` und `editor.templateScripts.builtins` (Vorgabe an).

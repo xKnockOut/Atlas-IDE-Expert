@@ -578,6 +578,8 @@
         <DCCReference Include="Source\Features\Editing\Editing.InvertBoolean.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Unwrap.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Unwrap.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.TemplateContext.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.TemplateContext.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SlashMenu.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.DocumentLinks.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.CodeActions.pas"/>

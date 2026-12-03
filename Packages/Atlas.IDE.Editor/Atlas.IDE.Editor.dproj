@@ -297,6 +297,15 @@
         <DCCReference Include="Source\TextUndo\Atlas.IDE.Editor.TextUndo.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.WheelUndo.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Contract.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Expressions.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Answer.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Builtins.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Providers.Rules.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Hosting.Scripts.pas"/>
+        <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Composition.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Templates.pas"/>
         <DCCReference Include="Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Hosting.Editor.pas"/>
         <DCCReference Include="Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Hosting.Query.pas"/>
         <DCCReference Include="Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Contract.pas"/>
