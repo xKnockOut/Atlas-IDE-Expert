@@ -300,6 +300,7 @@
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.ToolTexts.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.SelectionBarView.pas"/>
+        <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.MagnifierView.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Hosting.TabOverlay.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.SettingsSection.pas"/>

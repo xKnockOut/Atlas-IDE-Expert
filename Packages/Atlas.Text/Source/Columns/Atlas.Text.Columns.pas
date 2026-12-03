@@ -31,7 +31,27 @@ class function TTextColumns.DisplayLine(const ALine: string; ATabWidth: Integer)
 var
   mBuilder: TStringBuilder;
   mCh: Char;
+  mIndex, mSpecial: Integer;
 begin
+  // Ohne Tab und mit #13 höchstens am Ende (Zeilen einer CRLF-Datei nach Split an #10) ohne Kopie Zeichen für
+  // Zeichen: Klammerpaare rechnen jede Zeile einer großen Unit um (#3504).
+  mSpecial := 0;
+  for mIndex := 1 to Length(ALine) do
+  begin
+    if (ALine[mIndex] = #9) or (ALine[mIndex] = #13) then
+    begin
+      mSpecial := mIndex;
+      Break;
+    end;
+  end;
+  if mSpecial = 0 then
+  begin
+    Exit(ALine);
+  end;
+  if (mSpecial = Length(ALine)) and (ALine[mSpecial] = #13) then
+  begin
+    Exit(Copy(ALine, 1, mSpecial - 1));
+  end;
   mBuilder := TStringBuilder.Create;
   try
     for mCh in ALine do

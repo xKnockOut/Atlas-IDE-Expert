@@ -17,6 +17,11 @@
 // - Jeder Klick ist ein Schritt: Die alten Werte merkt sich die Leiste je
 //   Formulardatei, „Letzte Änderung der Schnellleiste rückgängig“ im Menü
 //   am Pfeil nimmt sie schrittweise zurück.
+// - Takt (#3431, #3504): Auswahl und Werte (RTTI je Knopf und Steuerelement,
+//   TAtlasSelectionBarValues) liest die Leiste nur nach einer Meldung des
+//   Designers (Auswahl, Komponente geändert) oder anderen Knöpfen, ohne
+//   Rückfall nach Zeit; sonst rückt sie nur an die Lage der Auswahl
+//   (Bildlauf).
 // Nur im Hauptthread.
 
 interface
@@ -33,6 +38,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.SelectionBarView,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Designer.Forms.Hosting.PropertyPainter,
+  Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 type
@@ -72,12 +78,15 @@ type
     FKeys: TAtlasSelectionBarKeys;
     FHistory: TAtlasBarHistory;
     FSelection: TAtlasBarSelection;
+    /// <summary>Knöpfe mit den Werten der Auswahl, gemerkt bis zur nächsten Meldung des Designers.</summary>
+    FValues: TAtlasSelectionBarValues;
     procedure EnsureWindow;
     function FindControls: Boolean;
     function Wanted: Boolean;
     function SelectionBounds(out AScreen, AArea: TRect): Boolean;
-    function Props(const APath, AType: string): TArray<TAtlasBarProp>;
     function ButtonOf(AItem: TAtlasBarItem): TAtlasBarButton;
+    /// <summary>Knopf an Stelle AIndex der Knöpfe, mit Abstand vor einer neuen Gruppe.</summary>
+    function ButtonAt(AIndex: Integer): TAtlasBarButton;
     /// <summary>Format-Pinsel übertragen: grau, solange nichts aufgenommen ist.</summary>
     function TransferButton: TAtlasBarButton;
     procedure ShowBar;
@@ -122,8 +131,6 @@ implementation
 uses
   Winapi.Windows,
   System.Math,
-  System.TypInfo,
-  System.Variants,
   System.UITypes,
   Vcl.Graphics,
   Vcl.Forms,
@@ -163,63 +170,6 @@ const
     TAtlasDesignerToolTextId.BarAnchor, TAtlasDesignerToolTextId.BarSameWidth, TAtlasDesignerToolTextId.BarSameHeight,
     TAtlasDesignerToolTextId.BarAlignLeft, TAtlasDesignerToolTextId.BarAlignCenter,
     TAtlasDesignerToolTextId.BarAlignRight, TAtlasDesignerToolTextId.BarTransfer, TAtlasDesignerToolTextId.BarFitText);
-
-function ResolveProp(AObject: TObject; const APath: string; out ATarget: TObject; out AInfo: PPropInfo): Boolean;
-var
-  mParts: TArray<string>;
-  mIndex: Integer;
-begin
-  ATarget := AObject;
-  AInfo := nil;
-  mParts := APath.Split(['.']);
-  for mIndex := 0 to High(mParts) do
-  begin
-    if ATarget = nil then
-    begin
-      Exit(False);
-    end;
-    AInfo := GetPropInfo(ATarget, mParts[mIndex]);
-    if AInfo = nil then
-    begin
-      Exit(False);
-    end;
-    if mIndex < High(mParts) then
-    begin
-      if AInfo^.PropType^^.Kind <> tkClass then
-      begin
-        Exit(False);
-      end;
-      ATarget := GetObjectProp(ATarget, AInfo);
-    end;
-  end;
-  Result := (ATarget <> nil) and (AInfo <> nil);
-end;
-
-/// <summary>Wert als Text; False ohne die Eigenschaft oder mit anderem Typ (AType leer = jeder).</summary>
-function ReadProp(AObject: TObject; const APath, AType: string; out AValue: string): Boolean;
-var
-  mTarget: TObject;
-  mInfo: PPropInfo;
-begin
-  AValue := '';
-  Result := ResolveProp(AObject, APath, mTarget, mInfo) and
-    ((AType = '') or SameText(string(mInfo^.PropType^^.Name), AType));
-  if Result then
-  begin
-    AValue := VarToStr(GetPropValue(mTarget, mInfo, True));
-  end;
-end;
-
-procedure WriteProp(AObject: TObject; const APath, AValue: string);
-var
-  mTarget: TObject;
-  mInfo: PPropInfo;
-begin
-  if ResolveProp(AObject, APath, mTarget, mInfo) then
-  begin
-    SetPropValue(mTarget, mInfo, AValue);
-  end;
-end;
 
 procedure SetSwatch(AItem: TMenuItem; AColor: TColor);
 var
@@ -274,12 +224,14 @@ begin
   FMenus.ColorMenu := TPopupMenu.Create(nil);
   FKeys := TAtlasSelectionBarKeys.Create(cKeyPriority);
   FKeys.FOwner := Self;
+  FValues := TAtlasSelectionBarValues.Create;
 end;
 
 destructor TAtlasIdeSelectionBar.Destroy;
 begin
   TAtlasKeyHook.Remove(FKeys);
   FKeys.Free;
+  FValues.Free;
   FWindow.Free;
   FMenus.ColorMenu.Free;
   FMenus.Menu.Free;
@@ -323,27 +275,39 @@ var
   mEditor: IOTAFormEditor;
   mComponent: TComponent;
   mNames, mBounds: TArray<string>;
+  mSelected: TArray<TComponent>;
+  mCount: Integer;
 begin
   FSelection.Controls := nil;
   FSelection.Root := nil;
+  FValues.Forget;
   if not TAtlasDesignerAccess.Current(mEditor, FSelection.Root) or not (FSelection.Root is TWinControl) then
   begin
     FSelection.Tracking.Clear;
     Exit(False);
   end;
-  mNames := TArray<string>.Create(mEditor.FileName);
-  mBounds := nil;
-  for mComponent in TAtlasDesignerAccess.Selection(mEditor, FSelection.Root) do
+  // Vorab in voller Länge statt je Steuerelement anhängen (#3431: mit Strg+A quadratisch).
+  mSelected := TAtlasDesignerAccess.Selection(mEditor, FSelection.Root);
+  SetLength(FSelection.Controls, Length(mSelected));
+  SetLength(mNames, Length(mSelected) + 1);
+  SetLength(mBounds, Length(mSelected));
+  mNames[0] := mEditor.FileName;
+  mCount := 0;
+  for mComponent in mSelected do
   begin
     if mComponent is TControl then
     begin
-      FSelection.Controls := FSelection.Controls + [TControl(mComponent)];
-      mNames := mNames + [mComponent.Name];
-      mBounds := mBounds + [Format('%d,%d,%d,%d', [TControl(mComponent).Left, TControl(mComponent).Top,
-        TControl(mComponent).Width, TControl(mComponent).Height])];
+      FSelection.Controls[mCount] := TControl(mComponent);
+      mNames[mCount + 1] := mComponent.Name;
+      mBounds[mCount] := Format('%d,%d,%d,%d', [TControl(mComponent).Left, TControl(mComponent).Top,
+        TControl(mComponent).Width, TControl(mComponent).Height]);
+      Inc(mCount);
     end;
   end;
-  Result := Length(FSelection.Controls) >= 2;
+  SetLength(FSelection.Controls, mCount);
+  SetLength(mNames, mCount + 1);
+  SetLength(mBounds, mCount);
+  Result := mCount >= 2;
   FSelection.Tracking.Update(string.Join('|', mNames), string.Join('|', mBounds), GetTickCount64);
 end;
 
@@ -387,25 +351,6 @@ begin
   Result := not mFirst;
 end;
 
-function TAtlasIdeSelectionBar.Props(const APath, AType: string): TArray<TAtlasBarProp>;
-var
-  mIndex: Integer;
-  mValue: string;
-begin
-  SetLength(Result, Length(FSelection.Controls));
-  for mIndex := 0 to High(FSelection.Controls) do
-  begin
-    if ReadProp(FSelection.Controls[mIndex], APath, AType, mValue) then
-    begin
-      Result[mIndex] := TAtlasBarProp.Create(mValue);
-    end
-    else
-    begin
-      Result[mIndex] := TAtlasBarProp.Missing;
-    end;
-  end;
-end;
-
 function TAtlasIdeSelectionBar.ButtonOf(AItem: TAtlasBarItem): TAtlasBarButton;
 var
   mProps: TArray<TAtlasBarProp>;
@@ -416,7 +361,8 @@ begin
   begin
     Exit(TransferButton);
   end;
-  mProps := Props(TAtlasToolLogic.BarItems.PathOf(AItem), TAtlasToolLogic.BarItems.PropTypeOf(AItem));
+  mProps := FValues.Props(FSelection.Controls, TAtlasToolLogic.BarItems.PathOf(AItem),
+    TAtlasToolLogic.BarItems.PropTypeOf(AItem));
   mValue := TAtlasToolLogic.SelectionBar.Combine(mProps);
   mArgument := TAtlasToolLogic.BarItems.HintArgument(AItem, FSelection.Controls[0].Name);
   Result := TAtlasBarButton.Create(TAtlasToolLogic.BarItems.TextOf(AItem), TAtlasToolLogic.BarItems.StateOf(AItem,
@@ -471,11 +417,19 @@ begin
   end;
 end;
 
+function TAtlasIdeSelectionBar.ButtonAt(AIndex: Integer): TAtlasBarButton;
+begin
+  Result := ButtonOf(FSelection.Items[AIndex]);
+  Result.Separated := (AIndex > 0) and (TAtlasToolLogic.SelectionBar.GroupOf(FSelection.Items[AIndex]) <>
+    TAtlasToolLogic.SelectionBar.GroupOf(FSelection.Items[AIndex - 1]));
+end;
+
 procedure TAtlasIdeSelectionBar.ShowBar;
 var
-  mButtons: TArray<TAtlasBarButton>;
   mIndex: Integer;
   mSelection, mArea: TRect;
+  mSeparated: Boolean;
+  mButton: TAtlasBarButton;
 begin
   FSelection.Items := TAtlasToolLogic.SelectionBar.ParseItems(TAtlasSettings.Current.DesignerSelectionBarItems);
   if (Length(FSelection.Items) = 0) or not SelectionBounds(mSelection, mArea) then
@@ -483,21 +437,30 @@ begin
     Hide;
     Exit;
   end;
-  SetLength(mButtons, Length(FSelection.Items));
+  // Werte aller markierten Steuerelemente nur nach einer Änderung (FindControls vergisst die Knöpfe).
+  FValues.Fill(Length(FSelection.Items), ButtonAt);
+  // Der Format-Pinsel hängt nicht am Designer: dieser Knopf je Takt (billig).
   for mIndex := 0 to High(FSelection.Items) do
   begin
-    mButtons[mIndex] := ButtonOf(FSelection.Items[mIndex]);
-    mButtons[mIndex].Separated := (mIndex > 0) and (TAtlasToolLogic.SelectionBar.GroupOf(FSelection.Items[mIndex]) <>
-      TAtlasToolLogic.SelectionBar.GroupOf(FSelection.Items[mIndex - 1]));
+    if FSelection.Items[mIndex] = TAtlasBarItem.Transfer then
+    begin
+      mSeparated := FValues.Buttons[mIndex].Separated;
+      mButton := TransferButton;
+      mButton.Separated := mSeparated;
+      FValues.SetButton(mIndex, mButton);
+    end;
   end;
   EnsureWindow;
-  FWindow.SetButtons(mButtons);
+  FWindow.SetButtons(FValues.Buttons);
   FWindow.ShowAt(TAtlasToolLogic.SelectionBar.Place(mSelection, FWindow.BarSize, mArea, FWindow.ScalePx(cGap)));
 end;
 
 procedure TAtlasIdeSelectionBar.Refresh;
 begin
-  if FindControls then
+  // Eigene Änderung: Der nächste Takt liest ohnehin neu; hier gleich.
+  FValues.Reset;
+  FValues.Found := FindControls;
+  if FValues.Found then
   begin
     FSelection.Tracking.Since := 0;
     FSelection.Tracking.Requested := True;
@@ -575,7 +538,7 @@ begin
   mStep.Changes := nil;
   for mControl in FSelection.Controls do
   begin
-    if not ReadProp(mControl, APath, AType, mOld) then
+    if not TAtlasSelectionBarValues.Read(mControl, APath, AType, mOld) then
     begin
       Continue;
     end;
@@ -585,7 +548,7 @@ begin
       Continue;
     end;
     mStep.Changes := mStep.Changes + [TAtlasBarChange.Create(mControl.Name, APath, mOld)];
-    WriteProp(mControl, APath, mNew);
+    TAtlasSelectionBarValues.Write(mControl, APath, mNew);
   end;
   if Length(mStep.Changes) = 0 then
   begin
@@ -683,7 +646,7 @@ begin
   mUsedColors := nil;
   for mIndex := 0 to FSelection.Root.ComponentCount - 1 do
   begin
-    if ReadProp(FSelection.Root.Components[mIndex], 'Font.Color', '', mValue) then
+    if TAtlasSelectionBarValues.Read(FSelection.Root.Components[mIndex], 'Font.Color', '', mValue) then
     begin
       // Vorgabe der VCL für Font.Color, wenn die DFM keine nennt.
       mUsedColors := mUsedColors + [Integer(StrToIntDef(mValue, clWindowText))]; // window-ok
@@ -801,7 +764,7 @@ begin
     mComponent := mRoot.FindComponent(mStep.Changes[mIndex].Name);
     if mComponent <> nil then
     begin
-      WriteProp(mComponent, mStep.Changes[mIndex].Path, mStep.Changes[mIndex].Value);
+      TAtlasSelectionBarValues.Write(mComponent, mStep.Changes[mIndex].Path, mStep.Changes[mIndex].Value);
     end;
   end;
   if TAtlasDesignerAccess.DesignerOf(mEditor) <> nil then
@@ -887,14 +850,27 @@ procedure TAtlasIdeSelectionBar.Tick;
 var
   mSettings: TAtlasPluginSettings;
   mShortcut: Boolean;
+  mEditor: IOTAFormEditor;
+  mRoot: TComponent;
 begin
   UpdateKeys;
-  if not Wanted or not FindControls then
+  if not Wanted or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
+    FValues.Reset;
     Hide;
     Exit;
   end;
   mSettings := TAtlasSettings.Current;
+  // Auswahl nur nach einer Meldung des Designers oder mit anderen Knöpfen neu lesen (#3504).
+  if FValues.Changed(mEditor.FileName + #1 + mRoot.Name + #1 + mSettings.DesignerSelectionBarItems) then
+  begin
+    FValues.Found := FindControls;
+  end;
+  if not FValues.Found then
+  begin
+    Hide;
+    Exit;
+  end;
   mShortcut := TAtlasToolLogic.SelectionBar.IsShortcut(mSettings.DesignerSelectionBarMode);
   // Ziehen oder Größe ändern im Designer, Fokus im Objektinspektor: weg.
   if ((FWindow = nil) or not FWindow.MouseOver) and (GetKeyState(VK_LBUTTON) < 0) then

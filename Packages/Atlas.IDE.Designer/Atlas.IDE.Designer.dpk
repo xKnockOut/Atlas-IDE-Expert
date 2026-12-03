@@ -47,6 +47,7 @@ contains
   Atlas.IDE.Designer.Forms.Hosting.Texts in 'Source\Forms\Atlas.IDE.Designer.Forms.Hosting.Texts.pas',
   Atlas.IDE.Designer.Forms.Hosting.ToolTexts in 'Source\Forms\Atlas.IDE.Designer.Forms.Hosting.ToolTexts.pas',
   Atlas.IDE.Designer.Forms.Hosting.SelectionBarView in 'Source\Forms\Atlas.IDE.Designer.Forms.Hosting.SelectionBarView.pas',
+  Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues in 'Source\Forms\Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues.pas',
   Atlas.IDE.Designer.Forms.Hosting.MagnifierView in 'Source\Forms\Atlas.IDE.Designer.Forms.Hosting.MagnifierView.pas',
   Atlas.IDE.Designer.Forms.Contract.Gaps in 'Source\Forms\Atlas.IDE.Designer.Forms.Contract.Gaps.pas',
   Atlas.IDE.Designer.Forms.Gaps in 'Source\Forms\Atlas.IDE.Designer.Forms.Gaps.pas',

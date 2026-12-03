@@ -13,6 +13,8 @@ type
     procedure DisplayLineExpandsTabsAndRunsMatchOnlyAtTheirColumn;
     [Test]
     procedure DisplayColumnAndSameDisplayLine;
+    [Test]
+    procedure DisplayLineWithoutTabsKeepsTheText;
   end;
 
 implementation
@@ -41,6 +43,16 @@ begin
   Assert.AreEqual(5, TTextColumns.ColumnOf('a'#9'b', 2, 4));
   Assert.AreEqual(5, TTextColumns.ColumnOf(#9'x', 1, 4));
   Assert.AreEqual(2, TTextColumns.ColumnOf(#9'x', 1, 0));
+end;
+
+/// <summary>Kurzer Weg ohne Tab (#3504): gleicher Text, #13 am Ende bzw. mitten in der Zeile fällt weg.</summary>
+procedure TTextColumnsTests.DisplayLineWithoutTabsKeepsTheText;
+begin
+  Assert.AreEqual('', TTextColumns.DisplayLine('', 4));
+  Assert.AreEqual('  x := 1;', TTextColumns.DisplayLine('  x := 1;', 4));
+  Assert.AreEqual('  x := 1;', TTextColumns.DisplayLine('  x := 1;'#13, 4));
+  Assert.AreEqual('ab', TTextColumns.DisplayLine('a'#13'b', 4));
+  Assert.AreEqual('', TTextColumns.DisplayLine(#13, 4));
 end;
 
 procedure TTextColumnsTests.DisplayColumnAndSameDisplayLine;
