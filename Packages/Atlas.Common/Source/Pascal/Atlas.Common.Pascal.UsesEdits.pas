@@ -16,6 +16,13 @@
 //   umbrochen, mit Gruppenkommentar { System } darüber, sobald es mehr als
 //   eine Gruppe gibt. Alte Gruppenkommentare entfallen, andere Kommentare vor
 //   dem ersten Eintrag bleiben.
+// - Gleichnamige Deklarationen (#3445): Delphi sucht einen Bezeichner ohne
+//   Punkt davor in den uses-Einträgen von hinten nach vorn, die zuletzt
+//   genannte Unit gewinnt (DeleteFile aus System.SysUtils hinter
+//   Winapi.Windows). Mit TUsesRewrite.DeclaredOf bleibt beim Sortieren jede
+//   Unit, die einen in der Datei so genannten Namen liefert, hinter den
+//   anderen Einträgen ihrer Liste, die ihn auch deklarieren. Sonst wird wie
+//   gewohnt sortiert; nach Herkunft kann eine Gruppe dafür zweimal erscheinen.
 //
 // - Abschnitt: in einer Unit interface oder implementation, je nachdem, wo der
 //   Cursor steht; in Programmen und Packages die uses nach dem Kopf.
@@ -66,6 +73,7 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Pascal.UsesGroups,
+  System.Generics.Collections,
   System.StrUtils;
 
 type
@@ -86,6 +94,9 @@ type
     Heading: TArray<string>;
     Items: TArray<TUsesItem>;
   end;
+
+  /// <summary>[I][J]: Der Eintrag I muss vor dem Eintrag J bleiben (#3445); nil = keine Bindung.</summary>
+  TUsesPrecedence = TArray<TArray<Boolean>>;
 
 function TokenEnd(const AToken: TPascalToken): Integer;
 begin
@@ -108,12 +119,18 @@ begin
   end;
 end;
 
-function ItemLess(const A, B: TUsesItem; AByNamespace: Boolean): Boolean;
+/// <summary>Reihenfolge beim Sortieren: mit AGrouped nach Gruppe (#2794), sonst mit AByNamespace nach Namespace,
+/// dann nach Name; bei Gleichstand bleibt die bisherige Reihenfolge.</summary>
+function ItemLess(const A, B: TUsesItem; AGrouped, AByNamespace: Boolean): Boolean;
 var
   mCompared: Integer;
 begin
   mCompared := 0;
-  if AByNamespace then
+  if AGrouped then
+  begin
+    mCompared := Ord(A.Group) - Ord(B.Group);
+  end
+  else if AByNamespace then
   begin
     mCompared := CompareText(GroupOf(A.Name), GroupOf(B.Name));
   end;
@@ -124,53 +141,85 @@ begin
   Result := (mCompared < 0) or ((mCompared = 0) and (A.Order < B.Order));
 end;
 
-/// <summary>Stabiles Sortieren durch Einfügen; uses-Listen sind kurz.</summary>
-procedure SortItems(var AItems: TArray<TUsesItem>; AByNamespace: Boolean);
+/// <summary>Darf der Eintrag AIndex als nächster kommen? Ja, wenn kein noch nicht gesetzter Eintrag vor ihm bleiben
+/// muss.</summary>
+function IsFree(const APrecedence: TUsesPrecedence; const APlaced: TArray<Boolean>; AIndex: Integer): Boolean;
 var
-  I, J: Integer;
-  mItem: TUsesItem;
+  mOther: Integer;
 begin
-  for I := 1 to High(AItems) do
+  Result := True;
+  if APrecedence = nil then
   begin
-    mItem := AItems[I];
-    J := I - 1;
-    while (J >= 0) and ItemLess(mItem, AItems[J], AByNamespace) do
+    Exit;
+  end;
+  for mOther := 0 to High(APlaced) do
+  begin
+    if not APlaced[mOther] and APrecedence[mOther][AIndex] then
     begin
-      AItems[J + 1] := AItems[J];
-      Dec(J);
+      Exit(False);
     end;
-    AItems[J + 1] := mItem;
   end;
 end;
 
-function GroupedLess(const A, B: TUsesItem): Boolean;
+/// <summary>Stabil nach ItemLess sortieren; ein Eintrag, der nach APrecedence vor einem anderen bleiben muss, kommt
+/// vor diesen (#3445). Gesetzt wird jeweils der kleinste freie Eintrag; uses-Listen sind kurz.</summary>
+procedure SortItems(var AItems: TArray<TUsesItem>; const APrecedence: TUsesPrecedence; AGrouped,
+  AByNamespace: Boolean);
 var
-  mCompared: Integer;
+  mPlaced: TArray<Boolean>;
+  mSorted: TArray<TUsesItem>;
+  mStep, mIndex, mBest: Integer;
 begin
-  mCompared := Ord(A.Group) - Ord(B.Group);
-  if mCompared = 0 then
+  SetLength(mPlaced, Length(AItems));
+  SetLength(mSorted, Length(AItems));
+  for mStep := 0 to High(AItems) do
   begin
-    mCompared := CompareText(A.Name, B.Name);
+    mBest := -1;
+    for mIndex := 0 to High(AItems) do
+    begin
+      if not mPlaced[mIndex] and IsFree(APrecedence, mPlaced, mIndex) and
+        ((mBest < 0) or ItemLess(AItems[mIndex], AItems[mBest], AGrouped, AByNamespace)) then
+      begin
+        mBest := mIndex;
+      end;
+    end;
+    mPlaced[mBest] := True;
+    mSorted[mStep] := AItems[mBest];
   end;
-  Result := (mCompared < 0) or ((mCompared = 0) and (A.Order < B.Order));
+  AItems := mSorted;
 end;
 
-/// <summary>Stabil nach Gruppe, dann Name (#2794).</summary>
-procedure SortGrouped(var AItems: TArray<TUsesItem>);
+/// <summary>Namen (klein), die die Datei außerhalb der uses-Listen ohne Punkt davor nennt (#3445): Nur sie sucht
+/// Delphi in den uses-Einträgen.</summary>
+function NamesWithoutDot(const ATokens: TArray<TPascalToken>): TDictionary<string, Boolean>;
 var
-  I, J: Integer;
-  mItem: TUsesItem;
+  mClauses: TArray<TUsesClauseInfo>;
+  mIndex, mClause: Integer;
+  mAfterDot: Boolean;
 begin
-  for I := 1 to High(AItems) do
+  Result := TDictionary<string, Boolean>.Create;
+  mClauses := TPascalUses.Clauses(ATokens);
+  mClause := 0;
+  mAfterDot := False;
+  mIndex := 0;
+  while mIndex <= High(ATokens) do
   begin
-    mItem := AItems[I];
-    J := I - 1;
-    while (J >= 0) and GroupedLess(mItem, AItems[J]) do
+    if (mClause <= High(mClauses)) and (mIndex = mClauses[mClause].UsesIndex) then
     begin
-      AItems[J + 1] := AItems[J];
-      Dec(J);
+      mIndex := mClauses[mClause].Semicolon + 1;
+      Inc(mClause);
+      mAfterDot := False;
+      Continue;
     end;
-    AItems[J + 1] := mItem;
+    if not IsTrivia(ATokens[mIndex]) then
+    begin
+      if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and not mAfterDot then
+      begin
+        Result.AddOrSetValue(LowerCase(ATokens[mIndex].Text.TrimLeft(['&'])), True);
+      end;
+      mAfterDot := ATokens[mIndex].IsSymbol('.');
+    end;
+    Inc(mIndex);
   end;
 end;
 
@@ -377,6 +426,17 @@ type
     /// <summary>Namen der bisherigen Listen (für Dedupe).</summary>
     Seen: TArray<string>;
     Edits: TArray<TTextEdit>;
+    /// <summary>Mit Sort und DeclaredOf: Namen ohne Punkt davor (NamesWithoutDot), sonst nil.</summary>
+    Used: TDictionary<string, Boolean>;
+    /// <summary>Je Unit (klein) die Namen aus Used, die sie deklariert; DeclaredOf einmal je Unit.</summary>
+    Declared: TDictionary<string, TArray<string>>;
+    /// <summary>Namen aus Used, die die Unit AUnitName deklariert (klein).</summary>
+    function UsedNamesOf(const AUnitName: string): TArray<string>;
+    /// <summary>Welche Einträge vor welchen bleiben müssen, damit Delphi gleichnamige Bezeichner aus derselben Unit
+    /// nimmt wie vorher (#3445).</summary>
+    function Precedence(const AItems: TArray<TUsesItem>): TUsesPrecedence;
+    /// <summary>Sortiert AItems nach den Optionen (mit GroupOf nach Herkunft).</summary>
+    procedure Arrange(var AItems: TArray<TUsesItem>);
     /// <summary>Behaltene Einträge, ohne Drop und (mit Dedupe) ohne schon gesehene.</summary>
     function Keep(const AItems: TArray<TUsesItem>): TArray<TUsesItem>;
     /// <summary>Edit für die Liste mit den Einträgen AKept; ohne Einträge entfällt die ganze Liste.</summary>
@@ -400,9 +460,89 @@ type
     /// <summary>Wie RewriteList für eine Liste mit Kommentar-Abschnitten; ersetzt bis einschließlich Semikolon.
     /// </summary>
     procedure RewriteSections(AIndex, ASemicolon: Integer);
+    /// <summary>Schreibt alle uses-Listen der Datei um.</summary>
+    procedure RewriteLists;
   end;
 
 { TUsesRewriter }
+
+function TUsesRewriter.UsedNamesOf(const AUnitName: string): TArray<string>;
+var
+  mKey, mName: string;
+begin
+  mKey := LowerCase(AUnitName);
+  if Declared.TryGetValue(mKey, Result) then
+  begin
+    Exit;
+  end;
+  Result := nil;
+  for mName in Options.DeclaredOf(AUnitName) do
+  begin
+    if Used.ContainsKey(LowerCase(mName)) then
+    begin
+      Result := Result + [LowerCase(mName)];
+    end;
+  end;
+  Declared.Add(mKey, Result);
+end;
+
+function TUsesRewriter.Precedence(const AItems: TArray<TUsesItem>): TUsesPrecedence;
+var
+  mWinner: TDictionary<string, Integer>;
+  mNames: TArray<TArray<string>>;
+  mIndex, mLast: Integer;
+  mName: string;
+begin
+  Result := nil;
+  if (Used = nil) or (Length(AItems) < 2) then
+  begin
+    Exit;
+  end;
+  SetLength(mNames, Length(AItems));
+  mWinner := TDictionary<string, Integer>.Create;
+  try
+    // Die zuletzt genannte Unit, die einen Namen deklariert, liefert ihn.
+    for mIndex := 0 to High(AItems) do
+    begin
+      mNames[mIndex] := UsedNamesOf(AItems[mIndex].Name);
+      for mName in mNames[mIndex] do
+      begin
+        mWinner.AddOrSetValue(mName, mIndex);
+      end;
+    end;
+    for mIndex := 0 to High(AItems) do
+    begin
+      for mName in mNames[mIndex] do
+      begin
+        mLast := mWinner[mName];
+        if mLast <> mIndex then
+        begin
+          if Result = nil then
+          begin
+            SetLength(Result, Length(AItems), Length(AItems));
+          end;
+          Result[mIndex][mLast] := True;
+        end;
+      end;
+    end;
+  finally
+    mWinner.Free;
+  end;
+end;
+
+procedure TUsesRewriter.Arrange(var AItems: TArray<TUsesItem>);
+var
+  mIndex: Integer;
+begin
+  if Assigned(Options.GroupOf) then
+  begin
+    for mIndex := 0 to High(AItems) do
+    begin
+      AItems[mIndex].Group := Options.GroupOf(AItems[mIndex].Name);
+    end;
+  end;
+  SortItems(AItems, Precedence(AItems), Assigned(Options.GroupOf), Options.ByNamespace);
+end;
 
 function TUsesRewriter.Keep(const AItems: TArray<TUsesItem>): TArray<TUsesItem>;
 var
@@ -419,7 +559,7 @@ begin
   end;
   if Options.Sort and not Assigned(Options.GroupOf) then
   begin
-    SortItems(Result, Options.ByNamespace);
+    Arrange(Result);
   end;
 end;
 
@@ -589,7 +729,7 @@ end;
 procedure TUsesRewriter.RewriteGrouped(AIndex, ASemicolon: Integer; const AKept: TArray<TUsesItem>);
 var
   mSorted: TArray<TUsesItem>;
-  mIndex, mStart: Integer;
+  mStart: Integer;
   mOld, mNew: string;
 begin
   if AKept = nil then
@@ -598,11 +738,7 @@ begin
     Exit;
   end;
   mSorted := Copy(AKept);
-  for mIndex := 0 to High(mSorted) do
-  begin
-    mSorted[mIndex].Group := Options.GroupOf(mSorted[mIndex].Name);
-  end;
-  SortGrouped(mSorted);
+  Arrange(mSorted);
   mNew := GroupedText(AIndex, mSorted);
   mStart := TokenEnd(Tokens[AIndex]);
   mOld := Copy(Text, mStart + 1, Tokens[ASemicolon].Offset - mStart);
@@ -750,18 +886,14 @@ end;
 
 procedure TUsesRewriter.ArrangeSections(var ASections: TArray<TUsesSection>);
 var
-  mSection, mItem: Integer;
+  mSection: Integer;
 begin
   for mSection := 0 to High(ASections) do
   begin
     ASections[mSection].Items := Keep(ASections[mSection].Items);
     if Options.Sort and Assigned(Options.GroupOf) then
     begin
-      for mItem := 0 to High(ASections[mSection].Items) do
-      begin
-        ASections[mSection].Items[mItem].Group := Options.GroupOf(ASections[mSection].Items[mItem].Name);
-      end;
-      SortGrouped(ASections[mSection].Items);
+      Arrange(ASections[mSection].Items);
     end;
   end;
 end;
@@ -901,11 +1033,45 @@ begin
   end;
 end;
 
-class function TPascalUsesEdits.Rewrite(const ATokens: TArray<TPascalToken>; const AText: string;
-  const AOptions: TUsesRewrite; const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean;
+procedure TUsesRewriter.RewriteLists;
 var
   mIndex, mSemicolon: Integer;
   mNames: TArray<string>;
+begin
+  mIndex := 0;
+  while mIndex <= High(Tokens) do
+  begin
+    if not Tokens[mIndex].IsKeyword('uses') then
+    begin
+      Inc(mIndex);
+      Continue;
+    end;
+    mNames := nil;
+    mSemicolon := TPascalUses.ReadNames(Tokens, mIndex, mNames);
+    if mSemicolon < 0 then
+    begin
+      Break;
+    end;
+    if TPascalUses.HasDirectives(Tokens, mIndex + 1, mSemicolon - 1) then
+    begin
+      // Unangetastet, aber die Namen zählen für spätere Listen.
+      Seen := Seen + mNames;
+    end
+    else if HasSectionComments(Tokens, mIndex, mSemicolon, Options.Sort and Assigned(Options.GroupOf)) then
+    begin
+      RewriteSections(mIndex, mSemicolon);
+    end
+    else
+    begin
+      RewriteList(mIndex, mSemicolon);
+    end;
+    mIndex := mSemicolon + 1;
+  end;
+end;
+
+class function TPascalUsesEdits.Rewrite(const ATokens: TArray<TPascalToken>; const AText: string;
+  const AOptions: TUsesRewrite; const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean;
+var
   mRewriter: TUsesRewriter;
 begin
   mRewriter := Default(TUsesRewriter);
@@ -913,34 +1079,16 @@ begin
   mRewriter.Text := AText;
   mRewriter.Options := AOptions;
   mRewriter.LineBreak := ALineBreak;
-  mIndex := 0;
-  while mIndex <= High(ATokens) do
+  if AOptions.Sort and Assigned(AOptions.DeclaredOf) then
   begin
-    if not ATokens[mIndex].IsKeyword('uses') then
-    begin
-      Inc(mIndex);
-      Continue;
-    end;
-    mNames := nil;
-    mSemicolon := TPascalUses.ReadNames(ATokens, mIndex, mNames);
-    if mSemicolon < 0 then
-    begin
-      Break;
-    end;
-    if TPascalUses.HasDirectives(ATokens, mIndex + 1, mSemicolon - 1) then
-    begin
-      // Unangetastet, aber die Namen zählen für spätere Listen.
-      mRewriter.Seen := mRewriter.Seen + mNames;
-    end
-    else if HasSectionComments(ATokens, mIndex, mSemicolon, AOptions.Sort and Assigned(AOptions.GroupOf)) then
-    begin
-      mRewriter.RewriteSections(mIndex, mSemicolon);
-    end
-    else
-    begin
-      mRewriter.RewriteList(mIndex, mSemicolon);
-    end;
-    mIndex := mSemicolon + 1;
+    mRewriter.Used := NamesWithoutDot(ATokens);
+    mRewriter.Declared := TDictionary<string, TArray<string>>.Create;
+  end;
+  try
+    mRewriter.RewriteLists;
+  finally
+    mRewriter.Used.Free;
+    mRewriter.Declared.Free;
   end;
   AEdits := mRewriter.Edits;
   Result := AEdits <> nil;
