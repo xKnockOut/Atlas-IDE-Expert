@@ -1299,6 +1299,8 @@ uses
   Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests.pas',
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan in '..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests.pas',
+  Atlas.IDE.Editor.Outline.Hosting.StructurePlan in '..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.StructurePlan.pas',
+  Atlas.IDE.Editor.Outline.Hosting.StructurePlan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.StructurePlan.Tests.pas',
   Atlas.IDE.Base.Platform.Problems.Texts in '..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas',
   Atlas.IDE.Base.Platform.Problems.Texts.Tests in 'IDE.Expert\Atlas.IDE.Base.Platform.Problems.Texts.Tests.pas',
   Atlas.Plugin.Results.Strings in '..\Packages\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas',

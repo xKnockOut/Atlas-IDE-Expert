@@ -665,12 +665,16 @@ begin
   Assert.IsTrue(mSettings.OutlineConditions);
   Assert.IsFalse(mSettings.OutlineInherited);
   Assert.IsTrue(mSettings.OutlineDragMembers);
+  Assert.AreEqual('fallback', mSettings.OutlineStructureView);
+  Assert.IsTrue(mSettings.OutlineStructureViewFindings);
   mSettings.Outline := False;
   mSettings.OutlineSort := 'calls';
   mSettings.OutlineFollowCursor := False;
   mSettings.OutlineConditions := False;
   mSettings.OutlineInherited := True;
   mSettings.OutlineDragMembers := False;
+  mSettings.OutlineStructureView := 'replace';
+  mSettings.OutlineStructureViewFindings := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -681,6 +685,8 @@ begin
   Assert.IsFalse(mLoaded.OutlineConditions);
   Assert.IsTrue(mLoaded.OutlineInherited);
   Assert.IsFalse(mLoaded.OutlineDragMembers);
+  Assert.AreEqual('replace', mLoaded.OutlineStructureView);
+  Assert.IsFalse(mLoaded.OutlineStructureViewFindings);
   // Ältere Einstellung outline.alphabetical (#537) wird zu outline.sort (#2580); Unbekanntes zu source.
   mStore := TMemoryStore.Create;
   mStore.WriteInteger('OutlineAlphabetical', 1);
@@ -688,8 +694,10 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual('alphabetical', mLoaded.OutlineSort);
   mStore.WriteString('OutlineSort', 'quer');
+  mStore.WriteString('OutlineStructureView', 'quer');
   mLoaded.Load(mStore);
   Assert.AreEqual('source', mLoaded.OutlineSort);
+  Assert.AreEqual('fallback', mLoaded.OutlineStructureView);
 end;
 procedure TAtlasViewSettingsTests.BreadcrumbsOptions;
 var
