@@ -75,6 +75,26 @@ begin
   end;
 end;
 
+/// <summary>Jede Einstellung der Seite weg von der Vorgabe stellen (für den Rundweg).</summary>
+procedure ChangeAll(APage: TAtlasSettingsPage);
+begin
+  ChoiceOf(APage, 'UnitSearchPathStyle').Choice := 2;
+  ChoiceOf(APage, 'UnitSearchGroupBy').Choice := 1;
+  ChoiceOf(APage, 'UnitSearchDefaultScope').Choice := 3;
+  EditOf(APage, 'SearchHistory').Text := '7';
+  EditOf(APage, 'UnitSearchRecent').Text := '0';
+  Assert.IsTrue(CheckOf(APage, 'SearchResultsByRoutine').Checked, '#2286: nach Routine gruppieren, Vorgabe an');
+  CheckOf(APage, 'SearchRegex').Checked := False;
+  CheckOf(APage, 'SearchResultsByRoutine').Checked := False;
+  Assert.IsTrue(CheckOf(APage, 'SearchFormHitsInDesigner').Checked, '#2291: Vorgabe an');
+  CheckOf(APage, 'SearchFormHitsInDesigner').Checked := False;
+  CheckOf(APage, 'SearchFileMasks').Checked := False;
+  CheckOf(APage, 'SearchPreserveCase').Checked := False;
+  CheckOf(APage, 'SearchSelectAll').Checked := False;
+  EditOf(APage, 'SearchFileMasksDefault').Text := '!Tests\*';
+  CheckOf(APage, 'QueryEnabled').Checked := False;
+end;
+
 procedure TSearchSettingsSectionTests.ChoicesAndSearchBarRoundTrip;
 var
   mPage: TAtlasSettingsPage;
@@ -93,21 +113,7 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'SearchSelectAll').Checked, '#2284: „Alle markieren“ standardmäßig an');
     Assert.AreEqual('', EditOf(mPage, 'SearchFileMasksDefault').Text);
     Assert.IsTrue(CheckOf(mPage, 'QueryEnabled').Checked, 'Code-Abfragen standardmäßig an');
-    ChoiceOf(mPage, 'UnitSearchPathStyle').Choice := 2;
-    ChoiceOf(mPage, 'UnitSearchGroupBy').Choice := 1;
-    ChoiceOf(mPage, 'UnitSearchDefaultScope').Choice := 3;
-    EditOf(mPage, 'SearchHistory').Text := '7';
-    EditOf(mPage, 'UnitSearchRecent').Text := '0';
-    Assert.IsTrue(CheckOf(mPage, 'SearchResultsByRoutine').Checked, '#2286: nach Routine gruppieren, Vorgabe an');
-    CheckOf(mPage, 'SearchRegex').Checked := False;
-    CheckOf(mPage, 'SearchResultsByRoutine').Checked := False;
-    Assert.IsTrue(CheckOf(mPage, 'SearchFormHitsInDesigner').Checked, '#2291: Vorgabe an');
-    CheckOf(mPage, 'SearchFormHitsInDesigner').Checked := False;
-    CheckOf(mPage, 'SearchFileMasks').Checked := False;
-    CheckOf(mPage, 'SearchPreserveCase').Checked := False;
-    CheckOf(mPage, 'SearchSelectAll').Checked := False;
-    EditOf(mPage, 'SearchFileMasksDefault').Text := '!Tests\*';
-    CheckOf(mPage, 'QueryEnabled').Checked := False;
+    ChangeAll(mPage);
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.AreEqual('absolute', mSaved.UnitSearchPathStyle);
