@@ -1939,6 +1939,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Stale.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.CoveredBy.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.CoveredBy.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Profile.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Profile.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Lens.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Lens.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.LensLayout.Tests.pas"/>
@@ -4712,6 +4714,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.FitText.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\Topics\Atlas.IDE.Help.Topics.Links.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Help.Topics.Links.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\UnitDocs\Atlas.IDE.Help.UnitDocs.Profile.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Help.UnitDocs.Profile.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Contract.FormModel.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.FormModel.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.FormModel.Tests.pas"/>

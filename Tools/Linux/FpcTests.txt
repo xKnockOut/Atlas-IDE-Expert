@@ -1002,6 +1002,8 @@ Atlas.Plugin.Diagnostics.AsyncWait.Tests
 Atlas.Plugin.Diagnostics.BoundedStream.Tests
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests
 Atlas.IDE.Tests.Testing.Coverage.Tests
+Atlas.IDE.Tests.Testing.Profile.Tests
+Atlas.IDE.Help.UnitDocs.Profile.Tests
 Atlas.IDE.Tests.Testing.Mutants.Tests
 Atlas.IDE.Tests.Testing.MutationShadow.Tests
 Atlas.IDE.Tests.Testing.MutationResults.Tests

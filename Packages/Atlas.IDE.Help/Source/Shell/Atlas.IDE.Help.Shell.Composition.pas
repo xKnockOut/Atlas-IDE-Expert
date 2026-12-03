@@ -9,6 +9,8 @@
 // Dateien gehen über die Modulklasse an den Dienst (Atlas.IDE.Help.DocBrowser.Hosting.Service). Anfragen an den Server
 // laufen über TAtlasIdeHost und erreichen das Modul nur, solange es angemeldet ist (Regel 3); „Doku anlegen“ fügt
 // über IAtlasCodeEdits von Base ein.
+// dazu den Abschnitt „Allgemein“ im Optionsdialog (help.enabled, help.source) und den Abschnitt „Doku“ des Reiters
+// „Atlas“ unter dem Editor (#2654, Atlas.IDE.Help.Shell.Profile).
 // Ist das Modul aus, liefert Base die Beiträge nicht mehr; F1 verhält sich dann wie ohne Atlas. Abmelden in der
 // Finalisierung, solange Base läuft (Regel 5); passt die Vertragsversion von Base nicht, meldet sich das Modul nicht
 // an (Regel 7).
@@ -44,6 +46,7 @@ uses
   Atlas.IDE.Help.DocBrowser.Providers.Protocol,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts,
   Atlas.IDE.Help.DocBrowser.Hosting.Service,
+  Atlas.IDE.Help.Shell.Profile,
   Atlas.IDE.Help.Adapters.Module;
 
 const
@@ -303,6 +306,8 @@ begin
   GModule := mModule;
   // Ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.
   TAtlasHelpSettingsSection.ProvideIn(GScope);
+  // Abschnitt „Doku“ des Reiters „Atlas“ unter dem Editor (#2654).
+  ProvideUnitProfileSection(GScope);
   Result := True;
 end;
 
