@@ -24,7 +24,9 @@ type
   //   Gewählt wird das Board ABoardId, sonst das erste mit dem Projekt des
   //   Ziels, sonst das erste.
   // - Sprints: GET /api/agiles/<id>/sprints; Karten aus
-  //   GET /api/agiles/<id>/sprints/<sprint|current> mit den Issues.
+  //   GET /api/agiles/<id>/sprints/<sprint|current> mit den Issues. Ohne gewählten Sprint der, der heute läuft (#3449);
+  //   currentSprint des Boards nur, wenn keiner läuft (YouTrack führt dort den als aktuell bestimmten Sprint, der
+  //   ein alter ohne Zeitraum sein kann). Die Liste kommt älteste zuerst: alle fragen, die neuesten behalten.
   // - Eine Karte liest Kennung, Titel und Verknüpfungen über
   //   TAtlasYouTrackParse.ParseDetails (Schloss über TAtlasTrackerLinks.Locked,
   //   #1279), die Checkliste aus der Beschreibung (#1273), den Wert des
@@ -45,6 +47,8 @@ type
       'swimlaneSettings(enabled,field(name,presentation,customField(name)),values(name)),orphansAtTheTop,' +
       'hideOrphansSwimlane';
     cSprintFields = 'id,name,start,finish,archived';
+    /// <summary>So viele Sprints fragen, damit die neuesten dabei sind; behalten werden cMaxSprints.</summary>
+    cScanSprints = 1000;
     cWorkDaysPath = '/api/admin/timeTrackingSettings/workTimeSettings?fields=workDays';
     /// <summary>Felder einer Karte: wie die Vorschau (#1264) ohne Anhänge und Tags, dazu login, Farbe und minutes
     /// (Schätzung als Zeitraum, #1277).</summary>
@@ -62,8 +66,13 @@ type
     /// ACurrentSprint = ID des aktuellen Sprints. False bei ungültigem JSON oder ohne Board.</summary>
     class function ParseAgiles(const AJson, ABoardId, AProject: string; var ASnapshot: TAtlasBoardSnapshot;
       out ACurrentSprint: string): Boolean; static;
-    /// <summary>Antwort von …/sprints; False bei ungültigem JSON.</summary>
+    /// <summary>Antwort von …/sprints (älteste zuerst): die neuesten cMaxSprints; False bei ungültigem JSON.
+    /// </summary>
     class function ParseSprints(const AJson: string; out ASprints: TArray<TAtlasBoardSprint>): Boolean; static;
+    /// <summary>Sprint, der ohne Auswahl gezeigt wird: ACurrent (currentSprint des Boards), wenn er zu ANow (UTC)
+    /// läuft, sonst ein nicht archivierter aus ASprints, der zu ANow läuft; läuft keiner, ACurrent.</summary>
+    class function DefaultSprint(const ASprints: TArray<TAtlasBoardSprint>; const ACurrent: string;
+      ANow: TDateTime): string; static;
     /// <summary>Antwort von …/sprints/&lt;id&gt;: Sprint und Karten in ASnapshot (Spaltenfeld ASnapshot.Field).
     /// False bei ungültigem JSON.</summary>
     class function ParseSprint(const AJson: string; const ATarget: TAtlasTrackerTarget;
@@ -114,7 +123,7 @@ begin
   if (ATarget.Server <> '') and TAtlasYouTrackJson.ValidId(ABoardId) then
   begin
     Result := ATarget.Url + '/api/agiles/' + ABoardId + '/sprints?fields=' + TTextUris.PercentEncode(cSprintFields) +
-      '&$top=' + IntToStr(TAtlasBoardSnapshot.cMaxSprints);
+      '&$top=' + IntToStr(cScanSprints);
   end;
 end;
 
@@ -439,7 +448,7 @@ begin
     end;
     for mItem in TJSONArray(mValue) do
     begin
-      if not (mItem is TJSONObject) or (Length(ASprints) >= TAtlasBoardSnapshot.cMaxSprints) then
+      if not (mItem is TJSONObject) then
       begin
         Continue;
       end;
@@ -449,8 +458,43 @@ begin
         ASprints := ASprints + [mSprint];
       end;
     end;
+    // Älteste zuerst: die neuesten behalten, sonst fehlt der laufende Sprint eines langen Boards.
+    if Length(ASprints) > TAtlasBoardSnapshot.cMaxSprints then
+    begin
+      ASprints := Copy(ASprints, Length(ASprints) - TAtlasBoardSnapshot.cMaxSprints, TAtlasBoardSnapshot.cMaxSprints);
+    end;
   finally
     mValue.Free;
+  end;
+end;
+
+/// <summary>ASprint läuft zu ANow: mit Beginn, nicht archiviert, ANow vor dem Ende (ohne Ende offen).</summary>
+function Running(const ASprint: TAtlasBoardSprint; ANow: TDateTime): Boolean;
+begin
+  Result := not ASprint.Archived and (ASprint.Start > 0) and (ASprint.Start <= ANow) and
+    ((ASprint.Finish = 0) or (ANow < ASprint.Finish));
+end;
+
+class function TAtlasYouTrackBoards.DefaultSprint(const ASprints: TArray<TAtlasBoardSprint>; const ACurrent: string;
+  ANow: TDateTime): string;
+var
+  mSprint: TAtlasBoardSprint;
+begin
+  Result := ACurrent;
+  for mSprint in ASprints do
+  begin
+    if SameText(mSprint.Id, ACurrent) and Running(mSprint, ANow) then
+    begin
+      Exit;
+    end;
+  end;
+  for mSprint in ASprints do
+  begin
+    if Running(mSprint, ANow) then
+    begin
+      Result := mSprint.Id;
+      Exit;
+    end;
   end;
 end;
 
@@ -738,7 +782,8 @@ begin
   mSprint := Trim(ARequest.SprintId);
   if mSprint = '' then
   begin
-    mSprint := ACurrent;
+    mSprint := TAtlasYouTrackBoards.DefaultSprint(ASnapshot.Sprints, ACurrent,
+      TTimeZone.Local.ToUniversalTime(Now));
   end;
   Result := TAtlasYouTrackApi.GetText(ARequest.Transport, TAtlasYouTrackBoards.SprintUrl(ARequest.Target,
     ASnapshot.Board.Id, mSprint), TAtlasYouTrackApi.Rest(AWatch, ARequest.TimeoutMs), mText, AError);
