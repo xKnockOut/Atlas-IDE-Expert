@@ -153,6 +153,8 @@ type
     function Pending: TArray<TAtlasEvalNode>;
     /// <summary>Knoten zum Schlüssel; nil, wenn es ihn nicht mehr gibt.</summary>
     function Find(const AKey: string): TAtlasEvalNode;
+    /// <summary>Erste Zeile (Wurzel) mit dem Ausdruck AExpression ohne Leerzeichen am Rand; nil ohne.</summary>
+    function FindRoot(const AExpression: string): TAtlasEvalNode;
     /// <summary>Ausdrücke der festgehefteten Zeilen in Reihenfolge.</summary>
     function PinnedExpressions: TArray<string>;
     property Count: Integer read GetCount;
@@ -1127,6 +1129,25 @@ begin
     if Result <> nil then
     begin
       Exit;
+    end;
+  end;
+  Result := nil;
+end;
+
+function TAtlasEvalList.FindRoot(const AExpression: string): TAtlasEvalNode;
+var
+  mExpression: string;
+  mIndex: Integer;
+begin
+  mExpression := Trim(AExpression);
+  if mExpression <> '' then
+  begin
+    for mIndex := 0 to FRoots.Count - 1 do
+    begin
+      if FRoots[mIndex].Expression = mExpression then
+      begin
+        Exit(FRoots[mIndex]);
+      end;
     end;
   end;
   Result := nil;
