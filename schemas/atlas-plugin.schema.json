@@ -1302,6 +1302,19 @@
       "x-captionEn": "Show the branch of variant record fields",
       "x-issue": "#846"
     },
+    "CompletionExpectedTypeGroups": {
+      "description": "Bei erwartetem Klassen- oder Interfacetyp: Gruppe „Enthält“ (Memo1.Lines), passende Werte nach dem Verlauf der Routine (angelegt, zuletzt verwendet, freigegeben), unpassende Typen abgeblendet. Aus: nur „Passt zu“ und „Weitere“.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "completion.expectedTypeGroups",
+      "x-area": "completion",
+      "x-feature": "Completion",
+      "x-page": "Vervollständigung",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Nach erwartetem Typ ordnen",
+      "x-captionEn": "Order by expected type",
+      "x-issue": "#3233"
+    },
     "CompletionListMode": {
       "type": "string",
       "enum": [
