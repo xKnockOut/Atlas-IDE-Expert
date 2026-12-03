@@ -4472,6 +4472,30 @@
       "x-node": "",
       "x-issue": "#1104"
     },
+    "BookmarkGroupsAutoDone": {
+      "description": "Lesezeichengruppen aus Suchtreffern: eine Stelle abhaken, sobald der gesuchte Text dort nicht mehr steht (geprüft nach jeder Tipp-Pause in der Datei).",
+      "type": "boolean",
+      "default": false,
+      "x-key": "bookmarks.groups.autoDone",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "bookmarks.named",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2557"
+    },
+    "BookmarkNextOpenKey": {
+      "description": "Tastenkürzel „Nächstes offenes Lesezeichen der Gruppe“ (springt reihum zur nächsten nicht abgehakten Stelle der zuletzt benutzten Gruppe; 0 = keins).",
+      "type": "integer",
+      "default": 49230,
+      "x-key": "keys.bookmarks.nextOpen",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-parent": "bookmarks.named",
+      "x-node": "",
+      "x-control": "Tastenkürzel",
+      "x-issue": "#2557"
+    },
     "HideElementKey": {
       "type": "integer",
       "default": 16574,

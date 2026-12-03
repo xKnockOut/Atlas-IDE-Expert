@@ -48,6 +48,9 @@ type
     /// Einstellungen des Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
     BookmarksEnabled: Boolean;
+    /// <summary>Stellen einer Lesezeichengruppe abhaken, an denen der Suchtext nicht mehr steht (#2557,
+    /// bookmarks.groups.autoDone).</summary>
+    BookmarkGroupsAutoDone: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginBookmarksSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -77,6 +80,7 @@ begin
   Result.QuickBookmarksScope := 'project';
   Result.QuickBookmarksImportIde := True;
   Result.BookmarksEnabled := True;
+  Result.BookmarkGroupsAutoDone := False;
 end;
 
 procedure TAtlasPluginBookmarksSettings.Normalize;
@@ -99,6 +103,7 @@ begin
   AIo.Text('QuickBookmarksScope', QuickBookmarksScope);
   AIo.Flag('QuickBookmarksImportIde', QuickBookmarksImportIde);
   AIo.Flag('BookmarksEnabled', BookmarksEnabled);
+  AIo.Flag('BookmarkGroupsAutoDone', BookmarkGroupsAutoDone);
 end;
 
 end.

@@ -10,14 +10,15 @@ interface
 type
   TAtlasMarksViewTextId = (
     NotesDialogTitle, NotesDialogHint, NotesDialogSave, NotesDialogCancel, NotesDialogDelete, NotesTipTitle,
-    NotesTipMore, BookmarksMenuGoTo, BookmarksCaption, BookmarksDialogTitle, BookmarksDialogPrompt,
-    BookmarksDialogOk, BookmarksDialogCancel, BookmarksFilterHint, BookmarksColumnName, BookmarksColumnFile,
-    BookmarksColumnMethod, BookmarksColumnLine, BookmarksLost, BookmarksEmpty, BookmarksRename, BookmarksDelete,
-    BookmarksTipTitle, BookmarksTipMore, QuickBookmarkTipTitle, QuickBookmarkTipUnnumbered, QuickBookmarkTipMore,
-    QuickBookmarkTipJump, QuickBookmarkTipFree, QuickBookmarkMenuNumber, QuickBookmarkMenuNumberUsed,
-    QuickBookmarkMenuName, QuickBookmarkMenuRemove, QuickBookmarkMenuRemoveFile, QuickBookmarkMenuWindow,
-    QuickBookmarkMenuGoToLine, GoToLineTitle, GoToLinePrompt, GoToLineOk, QuickBookmarkChordFailed,
-    BookmarksColumnNumber, BookmarksOnlyFile);
+    NotesTipMore, BookmarksMenuGoTo, BookmarksCaption, BookmarksDialogTitle, BookmarksDialogPrompt, BookmarksDialogOk,
+    BookmarksDialogCancel, BookmarksFilterHint, BookmarksColumnName, BookmarksColumnFile, BookmarksColumnMethod,
+    BookmarksColumnLine, BookmarksLost, BookmarksEmpty, BookmarksRename, BookmarksDelete, BookmarksTipTitle,
+    BookmarksTipMore, QuickBookmarkTipTitle, QuickBookmarkTipUnnumbered, QuickBookmarkTipMore, QuickBookmarkTipJump,
+    QuickBookmarkTipFree, QuickBookmarkMenuNumber, QuickBookmarkMenuNumberUsed, QuickBookmarkMenuName,
+    QuickBookmarkMenuRemove, QuickBookmarkMenuRemoveFile, QuickBookmarkMenuWindow, QuickBookmarkMenuGoToLine,
+    GoToLineTitle, GoToLinePrompt, GoToLineOk, QuickBookmarkChordFailed, BookmarksColumnNumber, BookmarksOnlyFile,
+    BookmarkGroupsUngrouped, BookmarkGroupsHeader, BookmarkGroupsMenuDone, BookmarkGroupsMenuNextOpen,
+    BookmarkGroupsMenuRemoveDone, BookmarkGroupsMenuDelete);
 
   TAtlasMarksViewTexts = class
   public
@@ -75,7 +76,13 @@ const
      'Springen',
      'Faltungsakkord Strg+Umschalt+K, %s ließ sich nicht an die IDE weiterreichen.',
      'Nr.',
-     'nur diese Datei'),
+     'nur diese Datei',
+     'Lesezeichen',
+     '%s · %d von %d erledigt',
+     'Erledigt',
+     'Nächstes offenes der Gruppe',
+     'Erledigte entfernen',
+     'Gruppe löschen…'),
     ('Note – %s, line %d',
      'Only for you: the note is not part of the source and never committed. Ctrl+Enter saves.',
      'Save',
@@ -117,7 +124,13 @@ const
      'Go',
      'Folding chord Ctrl+Shift+K, %s could not be passed on to the IDE.',
      'No.',
-     'this file only'));
+     'this file only',
+     'Bookmarks',
+     '%s · %d of %d done',
+     'Done',
+     'Next open in group',
+     'Remove done',
+     'Delete group…'));
 
 { TAtlasMarksViewTexts }
 
