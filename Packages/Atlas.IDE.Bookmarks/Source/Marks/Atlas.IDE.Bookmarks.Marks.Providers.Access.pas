@@ -22,6 +22,10 @@ type
     procedure NumberBookmark(const AId: string; ANumber: Integer);
     function Filter(const AMarks: TArray<TAtlasBookmarkView>; const APattern: string): TArray<Integer>;
     procedure ShowWindow;
+    procedure MarkDone(const AId: string; ADone: Boolean);
+    procedure NextOpen(const AGroupId: string);
+    procedure RemoveDone(const AGroupId: string);
+    procedure DeleteGroup(const AGroupId: string);
     function Track(const AFileName, AText: string): Boolean;
     procedure ColumnPainted(APainted: Boolean);
     procedure ExpireStatus;
@@ -44,6 +48,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Bookmarks.Marks.Store,
   Atlas.IDE.Bookmarks.Marks.Service,
+  Atlas.IDE.Bookmarks.Marks.GroupService,
   Atlas.IDE.Bookmarks.Marks.QuickService;
 
 { TAtlasMarksAccess }
@@ -123,6 +128,54 @@ end;
 procedure TAtlasMarksAccess.ShowWindow;
 begin
   TAtlasIdeBookmarks.ShowWindow;
+end;
+
+procedure TAtlasMarksAccess.MarkDone(const AId: string; ADone: Boolean);
+var
+  mId: string;
+begin
+  mId := AId;
+  TAtlasGuard.Run(TAtlasFeature.Bookmarks,
+    procedure
+    begin
+      TAtlasIdeBookmarkGroups.MarkDone(mId, ADone);
+    end);
+end;
+
+procedure TAtlasMarksAccess.NextOpen(const AGroupId: string);
+var
+  mGroup: string;
+begin
+  mGroup := AGroupId;
+  TAtlasGuard.Run(TAtlasFeature.Bookmarks,
+    procedure
+    begin
+      TAtlasIdeBookmarkGroups.NextOpenIn(mGroup);
+    end);
+end;
+
+procedure TAtlasMarksAccess.RemoveDone(const AGroupId: string);
+var
+  mGroup: string;
+begin
+  mGroup := AGroupId;
+  TAtlasGuard.Run(TAtlasFeature.Bookmarks,
+    procedure
+    begin
+      TAtlasIdeBookmarkGroups.RemoveDone(mGroup);
+    end);
+end;
+
+procedure TAtlasMarksAccess.DeleteGroup(const AGroupId: string);
+var
+  mGroup: string;
+begin
+  mGroup := AGroupId;
+  TAtlasGuard.Run(TAtlasFeature.Bookmarks,
+    procedure
+    begin
+      TAtlasIdeBookmarkGroups.DeleteGroup(mGroup);
+    end);
 end;
 
 function TAtlasMarksAccess.Track(const AFileName, AText: string): Boolean;
