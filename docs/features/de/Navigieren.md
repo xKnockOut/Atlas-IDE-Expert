@@ -203,6 +203,17 @@ Für Aufräumarbeiten über viele Stellen („alle `FreeAndNil` prüfen“):
 - Mit `bookmarks.groups.autoDone` hakt Atlas eine Stelle selbst ab, sobald der Suchtext nicht mehr in ihrer Zeile steht (nicht bei regulären Ausdrücken).
 - Gruppen stehen in derselben Datei wie die Lesezeichen und brauchen benannte Lesezeichen (`bookmarks.named`). Ohne das Modul Lesezeichen fehlt der Befehl.
 
+### Code-Rundgänge
+
+Ein Rundgang ist eine geordnete Folge von Stellen mit Erklärtext, etwa für die Einarbeitung („So läuft eine Buchung durch“) oder ein Review (`bookmarks.tours`, Vorgabe an):
+
+- **„Rundgang aufnehmen…“** (Menü Atlas › Notizen und Lesezeichen, Befehlspalette) fragt nach dem Namen; gibt es den Rundgang schon, geht die Aufnahme dort weiter.
+- **„Stelle zum Rundgang hinzufügen…“** (auch im Kontextmenü des Editors) hängt die Zeile der Schreibmarke mit einem Erklärtext an und speichert sofort; ohne laufende Aufnahme fragt Atlas zuerst nach dem Namen.
+- **„Rundgang abspielen…“** wählt einen Rundgang des Projekts und springt zum ersten Schritt, auch in geschlossene Dateien. Oben im Editor steht eine Leiste mit „Rundgang „Name“ · Schritt 3 von 7“ und dem Erklärtext, dazu **◀ Zurück**, **Weiter ▶**, **Früher** (den Schritt eine Stelle nach vorn stellen), **Text…** (Erklärtext ändern), **Entfernen** und **✕**; Esc beendet den Rundgang ebenfalls.
+- Jeder Schritt wandert wie ein Lesezeichen mit dem Code (Methode, Abstand, Zeilentext). Findet Atlas die Stelle nicht mehr, springt es zur zuletzt bekannten Zeile und schreibt „nicht gefunden“ vor den Text.
+- **„Rundgang löschen…“** entfernt einen Rundgang nach Rückfrage.
+- Ablage: je Rundgang eine Datei `atlas-tours/<Name>.json` neben der Projektdatei, zum Einchecken; Pfade relativ mit „/“, unbekannte Felder bleiben erhalten.
+
 ## Regionen
 
 - **Regionen beim Öffnen** (Optionen › Editor): `{$REGION}`-Blöcke beim ersten Anzeigen einer Datei „unverändert lassen“ (Vorgabe), „alle zuklappen“ oder „alle aufklappen“; die Region mit der Schreibmarke bleibt offen

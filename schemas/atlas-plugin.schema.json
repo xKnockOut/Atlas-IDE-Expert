@@ -887,6 +887,19 @@
       "x-captionEn": "Code preview when hovering bookmarks and notes",
       "x-issue": "#2560"
     },
+    "BookmarksTours": {
+      "description": "Code-Rundgänge: geordnete Stellen mit Erklärtext aufnehmen, als atlas-tours/<Name>.json neben dem Projekt ablegen und Schritt für Schritt mit einer Leiste im Editor abspielen (Befehle „Rundgang aufnehmen…“, „Stelle zum Rundgang hinzufügen…“, „Rundgang abspielen…“, „Rundgang löschen…“).",
+      "type": "boolean",
+      "default": true,
+      "x-key": "bookmarks.tours",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "bookmarks.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Code-Rundgänge",
+      "x-captionEn": "Code tours",
+      "x-issue": "#2551"
+    },
     "BookmarksNamed": {
       "type": "boolean",
       "default": true,

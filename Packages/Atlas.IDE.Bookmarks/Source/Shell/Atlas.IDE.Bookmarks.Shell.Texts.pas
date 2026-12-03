@@ -16,7 +16,8 @@ type
     SettingsQuickBookmarksScopeFile, SettingsQuickBookmarksImportIde, TodoListCommand, TodoListNoProject,
     TodoListFailed, TodoListEmpty, TodoListTitle, TodoListBusy, TodoFilterCommand, TodoListFilteredTitle,
     TodoListNoMatch, SettingsBookmarkGroupsAutoDone, SettingsPlaceStack, PlaceStackListCommand,
-    SettingsNoteReminders, SettingsHoverPreview);
+    SettingsNoteReminders, SettingsHoverPreview, SettingsTours, TourRecordCommand, TourAddStepCommand,
+    TourPlayCommand, TourDeleteCommand);
 
   TAtlasBookmarksShellTexts = class
   public
@@ -65,7 +66,12 @@ const
      'Ortsstapel: Stellen merken und gezielt zurückkehren (höchstens 20, nur für die Sitzung)',
      'Ortsstapel: gemerkte Stellen …',
      'Erinnerungen an Notizen (Tag, Issue geschlossen, Branch gemergt)',
-     'Codevorschau beim Überfahren von Lesezeichen und Notizen'),
+     'Codevorschau beim Überfahren von Lesezeichen und Notizen',
+     'Code-Rundgänge (Stellen mit Erklärtext aufnehmen und abspielen)',
+     'Rundgang aufnehmen…',
+     'Stelle zum Rundgang hinzufügen…',
+     'Rundgang abspielen…',
+     'Rundgang löschen…'),
     ('Notes and bookmarks',
      'Note on this line…',
      'Delete note on this line',
@@ -98,7 +104,12 @@ const
      'Place stack: save places and return to them on purpose (up to 20, this session only)',
      'Place stack: saved places …',
      'Note reminders (day, issue closed, branch merged)',
-     'Code preview when hovering bookmarks and notes'));
+     'Code preview when hovering bookmarks and notes',
+     'Code tours (record and play places with explanations)',
+     'Record tour…',
+     'Add place to tour…',
+     'Play tour…',
+     'Delete tour…'));
 
 { TAtlasBookmarksShellTexts }
 

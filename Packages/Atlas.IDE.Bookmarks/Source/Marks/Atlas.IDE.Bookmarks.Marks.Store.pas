@@ -225,6 +225,9 @@ type
     /// .git/info/exclude ein. False bei Fehler (einmal protokolliert), wenn die vorhandene Datei ein höheres
     /// Format hat, gerade nicht lesbar ist oder beim Laden gesperrt war (AList.KeptFile).</summary>
     class function Save(const AList: TAtlasBookmarkList; AShared: Boolean): Boolean; static;
+    /// <summary>AList in die Datei AFileName schreiben (Code-Rundgänge, #2551): Pfade relativ zu ihrem Ordner, ohne
+    /// Einträge wird sie entfernt. False wie bei Save; der Ordner muss bestehen.</summary>
+    class function SaveFile(const AList: TAtlasBookmarkList; const AFileName: string): Boolean; static;
     /// <summary>Trägt AFileName in .git/info/exclude des Repositorys darüber ein (auch Worktrees); True, wenn
     /// der Eintrag danach dort steht. False ohne Git-Repository.</summary>
     class function ExcludeFromGit(const AFileName: string): Boolean; static;
@@ -1146,10 +1149,23 @@ end;
 
 class function TAtlasBookmarks.Save(const AList: TAtlasBookmarkList; AShared: Boolean): Boolean;
 var
+  mFileName: string;
+begin
+  mFileName := FileFor(AList.Project, AShared);
+  Result := SaveFile(AList, mFileName);
+  // Die lokale Datei gehört nicht ins Repository; ohne Git bleibt es beim Speichern.
+  if Result and not AShared then
+  begin
+    ExcludeFromGit(mFileName);
+  end;
+end;
+
+class function TAtlasBookmarks.SaveFile(const AList: TAtlasBookmarkList; const AFileName: string): Boolean;
+var
   mFileName, mText: string;
 begin
   Result := False;
-  mFileName := FileFor(AList.Project, AShared);
+  mFileName := AFileName;
   // Beim Laden gesperrt: Die Liste kennt den Inhalt der Datei nicht.
   if (mFileName = '') or SameFileName(mFileName, AList.KeptFile) then
   begin
@@ -1174,11 +1190,6 @@ begin
   except
     on E: Exception do
       TAtlasDataFile.ReportNotWritten('Lesezeichen', E);
-  end;
-  // Die lokale Datei gehört nicht ins Repository; ohne Git bleibt es beim Speichern.
-  if Result and not AShared then
-  begin
-    ExcludeFromGit(mFileName);
   end;
 end;
 

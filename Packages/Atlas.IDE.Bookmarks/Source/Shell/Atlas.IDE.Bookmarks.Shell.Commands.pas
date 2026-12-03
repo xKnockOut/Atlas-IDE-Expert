@@ -20,10 +20,14 @@ function BookmarksModuleHooks(const AAllTodos, AFilterTodos: TProc;
   const ABookmarksStarted: TFunc<Boolean>): TAtlasBookmarksModuleHooks;
 /// <summary>Verweise der Hooks lösen (Abmelden).</summary>
 procedure ReleaseModuleHooks;
+/// <summary>Taste „Zurück zur gemerkten Stelle“ (#2563) als Text für den Tooltip des Statusfelds.</summary>
+function PlaceStackPopKeyText: string;
 
 implementation
 
 uses
+  System.Classes,
+  Vcl.Menus,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Diagnostics.Guard,
@@ -36,6 +40,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.QuickService,
   Atlas.IDE.Bookmarks.Marks.GroupService,
   Atlas.IDE.Bookmarks.Marks.PlaceService,
+  Atlas.IDE.Bookmarks.Marks.TourService,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord,
   Atlas.Plugin.Localization.Strings,
@@ -108,9 +113,19 @@ begin
   Result := TAtlasSettings.Current.PlaceStack;
 end;
 
+function ToursVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.BookmarksTours;
+end;
+
 function PlaceStackPushKey: Integer;
 begin
   Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.PlaceStack, TAtlasSettings.Current.PlaceStackPushKey);
+end;
+
+function PlaceStackPopKeyText: string;
+begin
+  Result := ShortCutToText(TShortCut(TAtlasSettings.Current.PlaceStackPopKey));
 end;
 
 function PlaceStackPopKey: Integer;
@@ -244,6 +259,24 @@ begin
   Result.Group := 'notes';
 end;
 
+/// <summary>Code-Rundgänge (#2551); nur sichtbar, solange bookmarks.tours an ist.</summary>
+function TourCommands: TArray<TAtlasModuleCommand>;
+begin
+  Result := [
+    Command(TAtlasFeature.Bookmarks, 'Atlas.TourRecord',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourRecordCommand), TAtlasIdeTours.RecordTour,
+      ToursVisible),
+    Command(TAtlasFeature.Bookmarks, 'Atlas.TourAddStep',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourAddStepCommand), TAtlasIdeTours.AddStep,
+      ToursVisible),
+    Command(TAtlasFeature.Bookmarks, 'Atlas.TourPlay',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourPlayCommand), TAtlasIdeTours.PlayTour,
+      ToursVisible),
+    Command(TAtlasFeature.Bookmarks, 'Atlas.TourDelete',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TourDeleteCommand), TAtlasIdeTours.DeleteTour,
+      ToursVisible)];
+end;
+
 function Commands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
@@ -303,6 +336,7 @@ begin
     Command(TAtlasFeature.Palette, 'Atlas.TodoListFilter',
       TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoFilterCommand), GFilterTodos,
       TodoListVisible)];
+  Result := Result + TourCommands;
 end;
 
 function MenuEntries: TArray<TAtlasMenuEntry>;
@@ -325,6 +359,12 @@ begin
     NotesMenuEntry('Atlas.PlaceStackPush'),
     NotesMenuEntry('Atlas.PlaceStackPop'),
     NotesMenuEntry('Atlas.PlaceStackList'),
+    // Code-Rundgänge (#2551).
+    NotesMenuEntry('-'),
+    NotesMenuEntry('Atlas.TourRecord'),
+    NotesMenuEntry('Atlas.TourAddStep'),
+    NotesMenuEntry('Atlas.TourPlay'),
+    NotesMenuEntry('Atlas.TourDelete'),
     // Fenster „Lesezeichen“ (#622) auch unter Ansicht › Atlas.
     MenuEntry('Atlas.BookmarkWindow', TAtlasMenuPlace.ViewMenu),
     // Kontextmenü des Editors: nach Rechtsklick in die Rinne für die angeklickte Zeile, sonst für den Cursor; die
@@ -336,7 +376,8 @@ begin
     NotesContextEntry('-'),
     NotesContextEntry('Atlas.BookmarkAdd'),
     NotesContextEntry('Atlas.BookmarkGoTo'),
-    NotesContextEntry('Atlas.QuickBookmarkToggle')];
+    NotesContextEntry('Atlas.QuickBookmarkToggle'),
+    NotesContextEntry('Atlas.TourAddStep')];
 end;
 
 function Keys: TArray<TAtlasModuleKey>;

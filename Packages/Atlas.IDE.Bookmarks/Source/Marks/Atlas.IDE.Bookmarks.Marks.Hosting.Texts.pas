@@ -19,7 +19,9 @@ type
     GoToLineTitle, GoToLinePrompt, GoToLineOk, QuickBookmarkChordFailed, BookmarksColumnNumber, BookmarksOnlyFile,
     BookmarkGroupsUngrouped, BookmarkGroupsHeader, BookmarkGroupsMenuDone, BookmarkGroupsMenuNextOpen,
     BookmarkGroupsMenuRemoveDone, BookmarkGroupsMenuDelete, NotesTipRemind, NotesTipDue, NotesDialogRemind,
-    NotesRemindNone, NotesRemindDate, NotesRemindIssue, NotesRemindMerged, NotesRemindValueHint);
+    NotesRemindNone, NotesRemindDate, NotesRemindIssue, NotesRemindMerged, NotesRemindValueHint, TourBarPrevious,
+    TourBarNext, TourBarEarlier, TourBarEdit, TourBarRemove, TourBarClose, TourBarPreviousHint, TourBarNextHint,
+    TourBarEarlierHint, TourBarEditHint, TourBarRemoveHint, TourBarCloseHint, TourDialogTitle);
 
   TAtlasMarksViewTexts = class
   public
@@ -91,7 +93,20 @@ const
      'An einem Tag (JJJJ-MM-TT)',
      'Wenn ein Issue geschlossen ist',
      'Wenn ein Branch gemergt ist',
-     'Tag, Issue-Kennung oder Branch'),
+     'Tag, Issue-Kennung oder Branch',
+     '◀ Zurück',
+     'Weiter ▶',
+     'Früher',
+     'Text…',
+     'Entfernen',
+     '✕',
+     'Vorheriger Schritt',
+     'Nächster Schritt',
+     'Diesen Schritt eine Stelle früher stellen',
+     'Erklärtext dieses Schritts ändern',
+     'Diesen Schritt aus dem Rundgang entfernen',
+     'Rundgang beenden (Esc)',
+     'Code-Rundgang'),
     ('Note – %s, line %d',
      'Only for you: the note is not part of the source and never committed. Ctrl+Enter saves.',
      'Save',
@@ -147,7 +162,20 @@ const
      'On a day (YYYY-MM-DD)',
      'When an issue is closed',
      'When a branch is merged',
-     'Day, issue key or branch'));
+     'Day, issue key or branch',
+     '◀ Back',
+     'Next ▶',
+     'Earlier',
+     'Text…',
+     'Remove',
+     '✕',
+     'Previous step',
+     'Next step',
+     'Move this step one place earlier',
+     'Change the explanation of this step',
+     'Remove this step from the tour',
+     'End the tour (Esc)',
+     'Code tour'));
 
 { TAtlasMarksViewTexts }
 

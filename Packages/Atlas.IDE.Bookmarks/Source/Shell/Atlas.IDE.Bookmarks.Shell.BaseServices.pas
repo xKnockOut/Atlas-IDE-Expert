@@ -3,7 +3,8 @@
 // Dienste von Base für die Notizen und Lesezeichen (#545, #622, #1104):
 // Meldungsansicht, Statusfeld der schnellen Lesezeichen, aktueller Text einer
 // Datei, angeklickte Zeile der Rinne, Neuzeichnen der Rinne, Sprung mit
-// Navigationsverlauf, Popup-Bereich und ausgeblendete Elemente der Spalte. Die
+// Navigationsverlauf, Popup-Bereich, ausgeblendete Elemente der Spalte und das
+// Projekt einer Datei (Code-Rundgänge, #2551). Die
 // Shell holt sie hier aus Base und reicht sie als TAtlasMarksBase an die
 // Features; die Liste im Ergebnisfenster kommt als IAtlasResultsItems aus der
 // Registry.
@@ -34,6 +35,7 @@ uses
   Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Bookmarks.Shell.NoteChecks;
 
 const
@@ -92,6 +94,20 @@ begin
     ALineText), ARect, ATopRow, ALineHeight);
 end;
 
+/// <summary>Projekt der Datei, sonst das aktive Projekt.</summary>
+function ProjectOf(const AFileName: string): string;
+begin
+  Result := '';
+  if AFileName <> '' then
+  begin
+    Result := TAtlasIdeFiles.ProjectOfFile(AFileName);
+  end;
+  if Result = '' then
+  begin
+    Result := TAtlasIdeFiles.ActiveProjectFile;
+  end;
+end;
+
 function BookmarksBaseServices: TAtlasMarksBase;
 begin
   Result := Default(TAtlasMarksBase);
@@ -111,6 +127,8 @@ begin
   // Erinnerungen an Notizen (#2553): Tracker und Versionsverwaltung über die Verträge von Base.
   Result.IssueCheck := NoteIssueCheck;
   Result.BranchCheck := NoteBranchCheck;
+  // Code-Rundgänge (#2551): Ablage neben der Projektdatei.
+  Result.ProjectOf := ProjectOf;
 end;
 
 function BaseResultsItems: IAtlasResultsItems;

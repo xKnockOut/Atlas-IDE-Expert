@@ -124,6 +124,10 @@
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.PlaceService.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteRemind.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Preview.pas"/>
+        <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Tours.pas"/>
+        <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.TourService.pas"/>
+        <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.TourBarView.pas"/>
+        <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.TourBar.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteReminderService.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Service.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.QuickService.pas"/>

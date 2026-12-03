@@ -208,6 +208,17 @@ For clean-ups across many places ("check every `FreeAndNil`"):
 - With `bookmarks.groups.autoDone`, Atlas ticks a place off by itself once the search text is no longer on its line (not for regular expressions).
 - Groups live in the same file as the bookmarks and need named bookmarks (`bookmarks.named`). Without the Bookmarks module the command is missing.
 
+### Code tours
+
+A tour is an ordered series of places with an explanation each, for onboarding ("how a booking flows through") or a review (`bookmarks.tours`, on by default):
+
+- **"Record tour…"** (Atlas menu › Notes and bookmarks, command palette) asks for the name; if the tour exists, recording continues there.
+- **"Add place to tour…"** (also in the editor context menu) appends the caret line with an explanation and saves right away; without a recording, Atlas asks for the name first.
+- **"Play tour…"** picks a tour of the project and jumps to the first step, closed files included. A bar at the top of the editor shows "Tour “Name” · step 3 of 7" and the explanation, with **◀ Back**, **Next ▶**, **Earlier** (move the step one place forward), **Text…** (change the explanation), **Remove** and **✕**; Esc ends the tour as well.
+- Each step moves with the code like a bookmark (method, offset, line text). If Atlas cannot find the place any more, it jumps to the last known line and puts "not found" before the text.
+- **"Delete tour…"** removes a tour after asking.
+- Storage: one file per tour, `atlas-tours/<Name>.json` next to the project file, to check in; paths relative with "/", unknown fields are kept.
+
 ## Regions
 
 - **Regions when a file opens** (Options › Editor): "leave unchanged" (default), "collapse all" or "expand all" `{$REGION}` blocks the first time a file is shown; the region holding the caret stays open

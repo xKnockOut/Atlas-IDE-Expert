@@ -57,6 +57,8 @@ type
     NoteReminders: Boolean;
     /// <summary>Codevorschau beim Überfahren von Lesezeichen und Notizen (#2560, bookmarks.hoverPreview).</summary>
     BookmarksHoverPreview: Boolean;
+    /// <summary>Code-Rundgänge (#2551, bookmarks.tours).</summary>
+    BookmarksTours: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginBookmarksSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -90,6 +92,7 @@ begin
   Result.PlaceStack := True;
   Result.NoteReminders := True;
   Result.BookmarksHoverPreview := True;
+  Result.BookmarksTours := True;
 end;
 
 procedure TAtlasPluginBookmarksSettings.Normalize;
@@ -116,6 +119,7 @@ begin
   AIo.Flag('PlaceStack', PlaceStack);
   AIo.Flag('NoteReminders', NoteReminders);
   AIo.Flag('BookmarksHoverPreview', BookmarksHoverPreview);
+  AIo.Flag('BookmarksTours', BookmarksTours);
 end;
 
 end.
