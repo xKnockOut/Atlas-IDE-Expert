@@ -122,11 +122,8 @@ const
     TAtlasTextId.TextUndoCommand, // TextUndo
     TAtlasTextId.TextRedoCommand, // TextRedo
     TAtlasTextId.SearchKeepResultsCommand, // SearchKeepResults
-<<<<<<< HEAD
+    TAtlasTextId.BookmarkNextOpenCommand, // BookmarkNextOpen
     TAtlasTextId.PasteAsCommand); // PasteAs
-=======
-    TAtlasTextId.BookmarkNextOpenCommand); // BookmarkNextOpen
->>>>>>> origin/main-merging
 
 { TAtlasKeyCaptions }
 

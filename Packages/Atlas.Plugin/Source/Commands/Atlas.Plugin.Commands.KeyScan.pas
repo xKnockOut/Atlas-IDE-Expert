@@ -167,11 +167,9 @@ const
     3, 3,
     // Festhalten (#2292): keine Bindung, wirkt nur in der Suchleiste (Modul Suche).
     0,
-<<<<<<< HEAD
-    // Einfügen als Delphi-Typen (#2558): Editorbefehl des Moduls Editor.
-=======
     // Nächstes offenes Lesezeichen der Gruppe (#2557): Befehl des Moduls Lesezeichen.
->>>>>>> origin/main-merging
+    3,
+    // Einfügen als Delphi-Typen (#2558): Editorbefehl des Moduls Editor.
     3);
   cVkSpace = $20;
   cVkReturn = $0D;
