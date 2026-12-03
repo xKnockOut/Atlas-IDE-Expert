@@ -1024,6 +1024,7 @@ uses
   Atlas.Plugin.Settings.Values.Keys in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Keys.pas',
   Atlas.Plugin.Settings.Values.Rules in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Rules.pas',
   Atlas.Plugin.Settings.Values.Snippets in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Snippets.pas',
+  Atlas.Plugin.Settings.Values.Editor.UnitSearch in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.UnitSearch.pas',
   Atlas.Plugin.Settings.Values.VersionControl in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.VersionControl.pas',
   Atlas.Plugin.Settings.Values.Welcome in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Welcome.pas',
   Atlas.Plugin.Settings.StoreIo.Tests in 'IDE.Expert\Atlas.Plugin.Settings.StoreIo.Tests.pas',

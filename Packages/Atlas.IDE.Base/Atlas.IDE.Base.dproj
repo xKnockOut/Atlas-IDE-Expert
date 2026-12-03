@@ -362,6 +362,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Keys.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Rules.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Snippets.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.UnitSearch.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.VersionControl.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Welcome.pas"/>
         <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.pas">

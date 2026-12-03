@@ -897,10 +897,11 @@ foreach ($AreaFile in Get-ChildItem -Path $PluginFolder -Filter 'Atlas.Plugin.Se
         $SaveNames.Add($Name)
         if (-not ($CatalogNames -ccontains $Name) -or -not (Has $PluginSchema['properties'][$Name] 'x-area')) { continue }
         $Area = [string]$PluginSchema['properties'][$Name]['x-area']
-        # Unit-Name je Bereich: groß geschrieben, außer wo die Unit länger heißt (vcs → VersionControl).
+        # Unit-Name je Bereich: groß geschrieben, außer wo die Unit länger heißt (vcs → VersionControl); ein großer
+        # Bereich darf Teile in Units Values.<Bereich>.<Teil> auslagern (Values.Editor.UnitSearch).
         $Expected = $Area.Substring(0, 1).ToUpperInvariant() + $Area.Substring(1)
         if ($AreaUnits.ContainsKey($Area)) { $Expected = $AreaUnits[$Area] }
-        if ($Expected -cne $AreaUnit) {
+        if (($Expected -cne $AreaUnit) -and -not $AreaUnit.StartsWith("$Expected.", [StringComparison]::Ordinal)) {
             $Problems.Add("Plugin-Katalog: ""$Name"" steht in Atlas.Plugin.Settings.Values.$AreaUnit, gehört nach x-area ""$Area""")
         }
     }

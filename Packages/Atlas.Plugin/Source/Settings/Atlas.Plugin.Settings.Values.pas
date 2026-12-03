@@ -29,6 +29,7 @@ uses
   Atlas.Plugin.Settings.Values.Keys,
   Atlas.Plugin.Settings.Values.Rules,
   Atlas.Plugin.Settings.Values.Snippets,
+  Atlas.Plugin.Settings.Values.Editor.UnitSearch,
   Atlas.Plugin.Settings.Exchange,
   Atlas.Plugin.Settings.Values.VersionControl,
   Atlas.Plugin.Settings.Values.Welcome;
