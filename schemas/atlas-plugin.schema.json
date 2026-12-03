@@ -4179,6 +4179,17 @@
       "x-parent": "completion.parameterHints",
       "x-issue": "#451"
     },
+    "ParameterValues": {
+      "description": "Im Parameter-Hint die erlaubten Werte des aktiven Parameters zeigen, wenn er eine Aufzählung, eine Menge darüber oder Boolean ist: „Werte: acCommand · acSetting · … · +4“ in Deklarationsreihenfolge, gekürzt auf die Breite des Hints, der Standardwert der Deklaration halbfett. Ein Klick setzt den Wert an der Schreibmarke ein, bei Mengen in Klammern ([fsBold]). Bei {$SCOPEDENUMS ON} mit Typpräfix.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "completion.parameterValues",
+      "x-area": "completion",
+      "x-page": "Einfügen",
+      "x-parent": "completion.parameterHints",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2584"
+    },
     "FormatSpecifiers": {
       "description": "Nach \"%\" im Formatstring von Format und anderen Formatroutinen öffnet sich die Vervollständigung mit Platzhaltern passend zum Typ des zugehörigen Arguments (%d und %x bei Ganzzahlen, %.2f und %n bei Gleitkomma, %s bei Text), mit einer Beispielausgabe nach den Formateinstellungen des Systems. Steht das Argument noch nicht da, kommen alle Platzhalter, häufige im Dokument zuerst. Eigene Formatroutinen wie bei completion.formatPlaceholders.",
       "type": "boolean",
@@ -9829,6 +9840,16 @@
       "x-page": "Editor",
       "x-control": "Kontrollkästchen",
       "x-issue": "#689"
+    },
+    "ExpressionTypeRadix": {
+      "description": "Ganzzahlige Werte im Tooltip „Typ des Ausdrucks“ zusätzlich hexadezimal und binär zeigen, etwa 69 · $45 · %0100_0101 (binär in Vierergruppen, mehr als 32 Stellen gekürzt, negative Werte als Zweierkomplement in der Breite des Typs: -1 als Integer ist $FFFFFFFF). Ein Klick auf eine Schreibweise kopiert sie; „Wert einsetzen“ ersetzt die Markierung durch den Wert, „Als Kommentar anhängen“ setzt { = 69 } dahinter. Aus = nur dezimal.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "hints.expressionType.radix",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2561"
     },
     "ExpressionTypeKey": {
       "description": "Tastenkürzel „Typ des Ausdrucks“ (0 = keins). Atlas nimmt es mit Vorrang vor der Belegung der IDE.",

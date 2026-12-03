@@ -6,6 +6,8 @@
 // Platzhalter (#451): Bei Format und anderen Formatroutinen ordnet der Server
 // unter "format" jedem Platzhalter sein Argument in der Liste [...] zu, mit der
 // Lage im Dokument und einem erkannten Problem.
+// Erlaubte Werte (#2584): Ist der aktive Parameter eine Aufzählung, eine Menge darüber oder Boolean, liefert der
+// Server je Signatur in data.values die Werte; der Hint zeigt sie in einer Zeile, ein Klick setzt einen ein.
 
 interface
 
@@ -24,6 +26,34 @@ type
     function Text(const ALabel: string): string;
   end;
 
+  /// <summary>Erlaubte Werte des aktiven Parameters (#2584, data.values der Signatur).</summary>
+  TAtlasSignatureValues = record
+    /// <summary>Werte wie im Quelltext (bei {$SCOPEDENUMS ON} mit Typpräfix), in Deklarationsreihenfolge.</summary>
+    Values: TArray<string>;
+    /// <summary>Zahl der Werte, die der Server nicht mehr geschickt hat.</summary>
+    More: Integer;
+    /// <summary>Parameter ist eine Menge: eingesetzt wird [Wert].</summary>
+    IsSet: Boolean;
+    Scoped: Boolean;
+    TypeName: string;
+    /// <summary>Standardwert der Deklaration; '' ohne.</summary>
+    DefaultValue: string;
+    /// <summary>Aktiver Parameter der Antwort (0-basiert), für den die Werte gelten; -1 unbekannt.</summary>
+    Parameter: Integer;
+    function Found: Boolean;
+  end;
+
+  /// <summary>Ein Eintrag der Wertezeile (#2584): ein Wert oder „+n“ für den Rest.</summary>
+  TAtlasSignatureValueChip = record
+    Text: string;
+    /// <summary>Einzusetzender Text (bei Mengen in [ ]); '' bei „+n“.</summary>
+    Insert: string;
+    IsDefault: Boolean;
+  end;
+
+  /// <summary>Breite eines Texts in der Schrift der Wertezeile.</summary>
+  TAtlasSignatureTextWidth = reference to function(const AText: string): Integer;
+
   TAtlasSignature = record
     /// <summary>Ganze Signatur, z. B. "function Format(const Format: string; const Args: array of const):
     /// string".</summary>
@@ -35,6 +65,8 @@ type
     TypeMismatch: Boolean;
     /// <summary>Erstes unverträgliches Argument (0-basiert), nur mit TypeMismatch.</summary>
     MismatchArgument: Integer;
+    /// <summary>Erlaubte Werte des aktiven Parameters (#2584).</summary>
+    Values: TAtlasSignatureValues;
   end;
 
   /// <summary>Lage im Dokument: Zeile und Zeichen ab 0, Ende exklusiv.</summary>
@@ -254,6 +286,11 @@ type
     function CountFits(const ASignature: TAtlasSignature; AParameter: Integer): Boolean;
     /// <summary>Keine Überladung erlaubt so viele Argumente (#439).</summary>
     function TooManyArguments(const AHelp: TAtlasSignatureHelp; AParameter: Integer): Boolean;
+    /// <summary>Wertezeile (#2584) für AParameter: Werte in Deklarationsreihenfolge, die zusammen mit
+    /// ASeparatorWidth je Trenner in AAvailable passen, der Rest als „+n“; leer, wenn die Werte nicht zu AParameter
+    /// gehören.</summary>
+    function ValueChips(const AValues: TAtlasSignatureValues; AParameter, AAvailable, ASeparatorWidth: Integer;
+      const AWidth: TAtlasSignatureTextWidth): TArray<TAtlasSignatureValueChip>;
     /// <summary>Neuer Ablauf für die Ansicht AView.</summary>
     function NewController(const AView: IAtlasSignatureView): IAtlasSignatureController;
   end;
@@ -272,6 +309,13 @@ begin
   begin
     Result := '';
   end;
+end;
+
+{ TAtlasSignatureValues }
+
+function TAtlasSignatureValues.Found: Boolean;
+begin
+  Result := Length(Values) > 0;
 end;
 
 { TAtlasFormatRange }

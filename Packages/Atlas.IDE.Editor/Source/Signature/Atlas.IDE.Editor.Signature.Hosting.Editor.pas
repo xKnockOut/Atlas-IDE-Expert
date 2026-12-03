@@ -23,6 +23,8 @@
 //     am Cursor füllt, und TAtlasIdeFormatMarks färbt Platzhalter und Argumente im Editor. Ändern sich Text oder
 //     Cursor, fragt der Zeitgeber nach kurzer Ruhe neu; UpdateFormat übernimmt nur die neue Zuordnung.
 //     Abschaltbar mit completion.formatPlaceholders.
+//   - Erlaubte Werte (#2584): Ein Klick auf einen Wert der Wertezeile setzt ihn an der Schreibmarke ein (ein
+//     Rückgängig-Schritt), die Schreibmarke steht dahinter. Abschaltbar mit completion.parameterValues.
 
 interface
 
@@ -110,6 +112,7 @@ uses
   Vcl.Forms,
   DockForm,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Lsp.Session,
@@ -135,6 +138,26 @@ begin
   Result.Character := TLspSession.ColumnToIndex(TAtlasEditorBuffer.LineText(AView, mCursor.Line), mCursor.Col,
     TAtlasEditorBuffer.TabWidth(AView.Buffer));
   Result.Caret := TAtlasEditorBuffer.CharOffset(Result.Text, mCursor.Line - 1, Result.Character);
+end;
+
+/// <summary>Wert aus der Wertezeile (#2584) an der Schreibmarke von AView einsetzen, ein Rückgängig-Schritt; die
+/// Schreibmarke steht danach hinter dem Wert.</summary>
+procedure InsertAtCursor(const AView: IOTAEditView; const AText: string);
+var
+  mSpot: TCursorSpot;
+  mPosition: TOTAEditPos;
+begin
+  if (AView = nil) or (AView.Buffer = nil) or (AText = '') then
+  begin
+    Exit;
+  end;
+  mSpot := CursorSpot(AView);
+  TAtlasEditorSnapshots.ReplaceText(AView.Buffer, mSpot.Text, mSpot.Caret, 0, AText);
+  mPosition.Line := mSpot.Line;
+  mPosition.Col := TLspSession.IndexToColumn(TAtlasEditorBuffer.LineText(AView, mSpot.Line),
+    mSpot.Character + Length(AText), TAtlasEditorBuffer.TabWidth(AView.Buffer));
+  AView.CursorPos := mPosition;
+  AView.Paint;
 end;
 
 type
@@ -273,6 +296,11 @@ begin
     procedure(AIndex: Integer)
     begin
       FController.SelectOverload(AIndex);
+    end;
+  FHint.ValueRow.OnValue :=
+    procedure(AText: string)
+    begin
+      InsertAtCursor(FView, AText);
     end;
   FKeys := TSignatureKeys.Create(Self);
   FTimer := TTimer.Create(nil);
@@ -566,6 +594,7 @@ begin
   FHint.Anchor := mAnchor;
   FHint.Above := Assigned(FCompletionOpen) and FCompletionOpen();
   FHint.FormatPlaceholders := TAtlasEditorSettings.Current.FormatPlaceholders;
+  FHint.ValueRow.Enabled := TAtlasEditorSettings.Current.ParameterValues;
   FController.Close;
   FDismissed.OpenParen := -1;
   FFormat.Text := mSpot.Text;

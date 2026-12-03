@@ -5,23 +5,34 @@
 // IDE hat Tausende Einträge, der Takt der Leiste fragt fünfmal je Sekunde; der Index der Aktion wird deshalb gemerkt.
 // Auslösen läuft über TAtlasGuard.RunIde: Die IDE blendet dabei in allen offenen Designern um, und diese Zeit
 // gehört im Diagnosebericht nicht der Designer-Leiste.
+// Den Zustand liest State nur nach einer Meldung des Designers, nach dem eigenen Auslösen oder spätestens nach
+// cFullMs neu (Update der IDE-Aktion bei großen Formularen, #3504); ein Umschalten über Strg+H zeigt der Knopf
+// damit spätestens nach einer Sekunde.
 // Nur im Hauptthread.
 
 interface
 
 uses
-  System.Actions;
+  System.Actions,
+  Atlas.IDE.Designer.Forms.Hosting.OpenWatch;
 
 type
   TAtlasIdeNonVisualAction = class
   private const
     cName = 'ToggleNonVisualComponentVisibilityCommand';
+    cFullMs = 1000;
   private
     FIndex: Integer;
     FLogged: Boolean;
+    FChanges: TAtlasDesignerChanges;
+    FKnown: Boolean;
+    FHas: Boolean;
+    FEnabled: Boolean;
+    FPressed: Boolean;
     function Find: TContainedAction;
   public
     constructor Create;
+    destructor Destroy; override;
     /// <summary>False, wenn die IDE die Aktion nicht hat. Sonst nach Update der Aktion AEnabled und APressed
     /// (eingeschaltet = nicht sichtbare Komponenten ausgeblendet); bei einer Aktion ohne diese Angaben bleiben
     /// beide unverändert.</summary>
@@ -44,6 +55,13 @@ constructor TAtlasIdeNonVisualAction.Create;
 begin
   inherited Create;
   FIndex := -1;
+  FChanges := TAtlasDesignerChanges.Create;
+end;
+
+destructor TAtlasIdeNonVisualAction.Destroy;
+begin
+  FChanges.Free;
+  inherited Destroy;
 end;
 
 function TAtlasIdeNonVisualAction.Find: TContainedAction;
@@ -82,17 +100,28 @@ function TAtlasIdeNonVisualAction.State(var AEnabled, APressed: Boolean): Boolea
 var
   mAction: TContainedAction;
 begin
-  mAction := Find;
-  Result := mAction <> nil;
-  if not Result then
+  if not FKnown or FChanges.Due('', cFullMs) then
   begin
-    Exit;
+    FKnown := True;
+    FEnabled := AEnabled;
+    FPressed := APressed;
+    mAction := Find;
+    FHas := mAction <> nil;
+    if FHas then
+    begin
+      mAction.Update;
+      if mAction is TCustomAction then
+      begin
+        FEnabled := TCustomAction(mAction).Enabled;
+        FPressed := TCustomAction(mAction).Checked;
+      end;
+    end;
   end;
-  mAction.Update;
-  if mAction is TCustomAction then
+  Result := FHas;
+  if Result then
   begin
-    AEnabled := TCustomAction(mAction).Enabled;
-    APressed := TCustomAction(mAction).Checked;
+    AEnabled := FEnabled;
+    APressed := FPressed;
   end;
 end;
 
@@ -100,6 +129,7 @@ function TAtlasIdeNonVisualAction.Toggle: Boolean;
 var
   mAction: TContainedAction;
 begin
+  FKnown := False;
   mAction := Find;
   Result := mAction <> nil;
   if not Result then

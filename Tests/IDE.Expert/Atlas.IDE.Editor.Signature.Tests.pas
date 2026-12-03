@@ -48,6 +48,9 @@ type
     procedure TooManyArgumentsCountsOnly;
     [Test]
     procedure ReadsFormatPlaceholders;
+    /// <summary>#2584: data.values je Signatur gilt für activeParameter der Antwort.</summary>
+    [Test]
+    procedure ReadsParameterValues;
     [Test]
     procedure UpdateFormatKeepsOverload;
   end;
@@ -401,6 +404,35 @@ begin
   Assert.AreEqual('string', mHelp.Format.ProblemKind);
   // Ohne "format" keine Platzhalter.
   Assert.IsFalse(TAtlasServerSignatureProvider.HelpFromLsp(nil).Format.Found);
+end;
+
+procedure TAtlasSignatureControllerTests.ReadsParameterValues;
+var
+  mResponse: TJSONValue;
+  mHelp: TAtlasSignatureHelp;
+begin
+  mResponse := TJSONObject.ParseJSONValue(
+    '{"signatures":[{"label":"procedure Open(AMode: TMode; AOptions: TOptions = [])",' +
+    '"parameters":[{"label":[15,27]},{"label":[29,52]}],"data":{"values":{"type":"TOptions",' +
+    '"values":["TOption.Read","TOption.Write"],"more":3,"set":true,"scoped":true,"defaultValue":"Read"}}},' +
+    '{"label":"procedure Open(AMode: TMode)","parameters":[{"label":[15,27]}]}],' +
+    '"activeSignature":0,"activeParameter":1}');
+  try
+    mHelp := TAtlasServerSignatureProvider.HelpFromLsp(mResponse);
+  finally
+    mResponse.Free;
+  end;
+  Assert.IsTrue(mHelp.Signatures[0].Values.Found);
+  Assert.AreEqual(1, mHelp.Signatures[0].Values.Parameter);
+  Assert.AreEqual(2, Integer(Length(mHelp.Signatures[0].Values.Values)));
+  Assert.AreEqual('TOption.Write', mHelp.Signatures[0].Values.Values[1]);
+  Assert.AreEqual(3, mHelp.Signatures[0].Values.More);
+  Assert.IsTrue(mHelp.Signatures[0].Values.IsSet);
+  Assert.IsTrue(mHelp.Signatures[0].Values.Scoped);
+  Assert.AreEqual('TOptions', mHelp.Signatures[0].Values.TypeName);
+  Assert.AreEqual('Read', mHelp.Signatures[0].Values.DefaultValue);
+  Assert.IsFalse(mHelp.Signatures[1].Values.Found, 'ohne data.values keine Werte');
+  mHelp := Default(TAtlasSignatureHelp);
 end;
 
 procedure TAtlasCallScannerTests.DetectsRemovedClosingParen;

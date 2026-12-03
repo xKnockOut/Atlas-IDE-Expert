@@ -348,6 +348,8 @@ type
     ExpressionTypeConversions: Boolean;
     /// <summary>Wert konstanter Ausdrücke im Tooltip zeigen (#689).</summary>
     ExpressionTypeConstValue: Boolean;
+    /// <summary>Ganzzahlige Werte zusätzlich hexadezimal und binär (#2561, hints.expressionType.radix).</summary>
+    ExpressionTypeRadix: Boolean;
     /// <summary>Modul-Schalter designer.enabled (#1454): Designer-Werkzeuge; aus = die wirksamen Werte aller
     /// Einstellungen des Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -1182,6 +1184,7 @@ begin
   Result.ExpressionType := True;
   Result.ExpressionTypeConversions := True;
   Result.ExpressionTypeConstValue := True;
+  Result.ExpressionTypeRadix := True;
   Result.DesignerEnabled := True;
 end;
 
@@ -1261,6 +1264,7 @@ begin
   AIo.Flag('ExpressionType', ExpressionType);
   AIo.Flag('ExpressionTypeConversions', ExpressionTypeConversions);
   AIo.Flag('ExpressionTypeConstValue', ExpressionTypeConstValue);
+  AIo.Flag('ExpressionTypeRadix', ExpressionTypeRadix);
   AIo.Flag('DesignerEnabled', DesignerEnabled);
 end;
 
