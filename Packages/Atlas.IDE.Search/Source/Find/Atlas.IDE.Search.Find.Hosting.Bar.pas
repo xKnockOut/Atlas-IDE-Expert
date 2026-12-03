@@ -132,6 +132,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.StdCtrls,
+  Vcl.Menus,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Search.Find.Hosting.Services;
@@ -221,8 +222,8 @@ begin
   begin
     mBox.Width := Canvas.TextWidth(mBox.Caption) + ScaleValue(cCheckBoxExtra);
   end;
-  mButtons := [FParts.ListButton, FParts.CancelButton, FParts.ReplaceOneButton, FParts.ReplaceAllButton,
-    FParts.ChooseButton];
+  mButtons := [FParts.ListButton, FParts.KeepButton, FParts.CancelButton, FParts.ReplaceOneButton,
+    FParts.ReplaceAllButton, FParts.ChooseButton];
   for mButton in mButtons do
   begin
     mButton.Width := Canvas.TextWidth(mButton.Caption) + ScaleValue(cButtonExtra);
@@ -247,6 +248,14 @@ begin
     Exit;
   end;
   mKey := Key;
+  // Festhalten (#2292): vor Enter, die Vorgabe ist Strg+Umschalt+Enter.
+  if (FParts.KeepButton.Tag <> 0) and FParts.KeepButton.Visible and (ShortCut(mKey, Shift) = FParts.KeepButton.Tag) then
+  begin
+    Key := 0;
+    Remember;
+    TAtlasCalls.Call(FEvents.OnKeep);
+    Exit;
+  end;
   // Pfeil hoch/runter im Such- bzw. Ersetzen-Feld: Verlauf (Alt+↓ öffnet die Liste wie gewohnt).
   if IsHistoryKey(mKey, Shift) and
     ((Sender = FParts.TextEdit) or (Sender = FParts.ReplaceEdit) or (Sender = FParts.MaskEdit)) then

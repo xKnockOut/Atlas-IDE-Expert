@@ -196,6 +196,59 @@ type
     Entries: TArray<TAtlasSearchEntry>;
   end;
 
+  {$SCOPEDENUMS ON}
+  /// <summary>Zeile einer Trefferliste im Meldungsfenster (#2292): Titel ohne Ort oder Treffer mit Ort.</summary>
+  TAtlasSearchListLineKind = (Title, Hit);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Zeile, wie sie in den Reiter „Atlas-Suche“ geschrieben wurde (#2292).</summary>
+  TAtlasSearchListLine = record
+    Kind: TAtlasSearchListLineKind;
+    FileName: string;
+    Text: string;
+    /// <summary>Zeile und Editorspalte, 1-basiert (Titel: 0).</summary>
+    Line: Integer;
+    Column: Integer;
+    /// <summary>Index der Kopfzeile, unter der der Treffer steht (Gruppierung nach Routine); -1 ohne.</summary>
+    Parent: Integer;
+    class function Title(const AText: string): TAtlasSearchListLine; static;
+    class function Hit(const AFileName, AText: string; ALine, AColumn, AParent: Integer): TAtlasSearchListLine;
+      static;
+  end;
+
+  /// <summary>Inhalt einer Trefferliste samt der Suche, die sie erzeugt hat (#2292).</summary>
+  TAtlasSearchList = record
+    /// <summary>Name der Meldungsgruppe; '' für den Reiter der aktuellen Suche.</summary>
+    Name: string;
+    Query: TAtlasSearchQuery;
+    Lines: TArray<TAtlasSearchListLine>;
+  end;
+
+  /// <summary>Festgehaltene Trefferlisten der Atlas-Suche (#2292): die aktuelle Liste wird mitgeschrieben;
+  /// „Festhalten“ legt sie als eigene Liste ab, höchstens AMax, die älteste fällt weg. Gilt bis zum Entladen.
+  /// </summary>
+  IAtlasSearchKeptLists = interface
+    ['{4B7E2C19-8F3A-4D61-9C05-A2E7B3D18F64}']
+    /// <summary>Neue aktuelle Liste für die Suche AQuery beginnen (die alte fällt weg).</summary>
+    procedure BeginCurrent(const AQuery: TAtlasSearchQuery);
+    /// <summary>Zeile an die aktuelle Liste anhängen; Ergebnis ihr Index (für Parent).</summary>
+    function AddCurrent(const ALine: TAtlasSearchListLine): Integer;
+    function Current: TAtlasSearchList;
+    /// <summary>Aktuelle Liste unter einem freien Namen ab ABaseName festhalten; False ohne Liste oder mit
+    /// AMax &lt;= 0. ADropped: Namen der Listen, die wegen AMax wegfielen (älteste zuerst).</summary>
+    function Keep(const ABaseName: string; AMax: Integer; out AKept: TAtlasSearchList;
+      out ADropped: TArray<string>): Boolean;
+    /// <summary>Auf höchstens AMax Listen kürzen (Einstellung verkleinert); Namen der weggefallenen.</summary>
+    function Trim(AMax: Integer): TArray<string>;
+    /// <summary>Festgehaltene Listen, älteste zuerst (ohne Zeilen).</summary>
+    function Lists: TArray<TAtlasSearchList>;
+    function Find(const AName: string; out AList: TAtlasSearchList): Boolean;
+    /// <summary>Liste entfernen; False, wenn es sie nicht gibt.</summary>
+    function Remove(const AName: string): Boolean;
+    /// <summary>Alle festgehaltenen Listen entfernen; Ergebnis ihre Namen.</summary>
+    function Clear: TArray<string>;
+  end;
+
   /// <summary>Treffer der Suche über Dateien mit Häkchen je Datei und Treffer, für das Fenster „Ersetzen“ (#893).
   /// </summary>
   IAtlasReplaceList = interface
@@ -439,6 +492,28 @@ begin
   Result.FileName := AFileName;
   Result.Text := AText;
   Result.HasText := True;
+end;
+
+{ TAtlasSearchListLine }
+
+class function TAtlasSearchListLine.Title(const AText: string): TAtlasSearchListLine;
+begin
+  Result := Default(TAtlasSearchListLine);
+  Result.Kind := TAtlasSearchListLineKind.Title;
+  Result.Text := AText;
+  Result.Parent := -1;
+end;
+
+class function TAtlasSearchListLine.Hit(const AFileName, AText: string; ALine, AColumn,
+  AParent: Integer): TAtlasSearchListLine;
+begin
+  Result := Default(TAtlasSearchListLine);
+  Result.Kind := TAtlasSearchListLineKind.Hit;
+  Result.FileName := AFileName;
+  Result.Text := AText;
+  Result.Line := ALine;
+  Result.Column := AColumn;
+  Result.Parent := AParent;
 end;
 
 { TAtlasReplacePreview }

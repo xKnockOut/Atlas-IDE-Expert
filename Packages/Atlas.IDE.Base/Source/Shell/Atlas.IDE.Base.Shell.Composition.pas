@@ -40,7 +40,8 @@ uses
   Atlas.IDE.Base.Shell.Composition.Settings,
   Atlas.IDE.Base.Shell.Composition.Services,
   Atlas.IDE.Base.Shell.Composition.Leftovers,
-  Atlas.IDE.Base.Core.ModuleHost;
+  Atlas.IDE.Base.Core.ModuleHost,
+  Atlas.IDE.Base.Platform.StructureSwitch;
 
 /// <summary>Sicherung, Protokoll, Stacktraces, Sprache, Versionsverwaltung und Atlas-Symbol: vor allen Teilen.
 /// </summary>
@@ -160,6 +161,20 @@ begin
   ATeardown.Step('SafeMode', StopSafeMode);
 end;
 
+/// <summary>Die IDE wird beendet (Abbau über die Wache am Hauptfenster oder nach Application.Terminate), statt
+/// dass nur die Packages entfernt werden.</summary>
+function IdeClosing: Boolean;
+begin
+  Result := Application.Terminated or (Application.MainForm = nil) or
+    (csDestroying in Application.MainForm.ComponentState);
+end;
+
+/// <summary>Schalter der IDE zurückgeben, die Atlas abgeschaltet hat (#3379), wenn die IDE weiterläuft.</summary>
+procedure ReleaseIdeSwitches;
+begin
+  TAtlasIdeStructureSwitch.Release(IdeClosing);
+end;
+
 /// <summary>Regel 5: zuerst alle Module stoppen und abmelden, dann den Host; bis zu ihrem Stopp dürfen
 /// sie Sitzung und Protokoll von Base fragen.</summary>
 procedure StopModules(var ATeardown: TAtlasTeardown);
@@ -187,6 +202,7 @@ end;
 procedure StopParts(var ATeardown: TAtlasTeardown);
 begin
   ATeardown.AddFailures(StopFeatures);
+  ATeardown.Step('IdeSwitches', ReleaseIdeSwitches);
   ATeardown.Step('QuickToggles', StopQuickToggles);
   ATeardown.Step('SettingsTransfer', TAtlasIdeSettingsTransfer.Release);
   ATeardown.Step('Notifications', StopNotifications);
