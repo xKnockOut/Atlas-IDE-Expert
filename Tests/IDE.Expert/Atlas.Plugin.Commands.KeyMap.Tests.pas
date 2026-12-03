@@ -30,6 +30,9 @@ type
     procedure MultiCursorKeys;
     [Test]
     procedure UnitSearchTakesOverIdeKey;
+    /// <summary>Strg+Z nur für Textänderungen (#3412): feste Tasten nur mit editor.undoSingleStep.</summary>
+    [Test]
+    procedure TextUndoTakesIdeKeysWhenEnabled;
     [Test]
     procedure ParsesGermanAndEnglishShortCuts;
     [Test]
@@ -636,6 +639,26 @@ begin
   Assert.AreEqual(1, mItems[0].Winner);
   Assert.AreEqual(Ord(TAtlasKeyReason.EditorBinding), Ord(mItems[0].Reason));
   Assert.AreEqual(1, Integer(Length(TAtlasKeyMap.AtlasConflicts(mItems))));
+end;
+
+procedure TAtlasKeyMapTests.TextUndoTakesIdeKeysWhenEnabled;
+var
+  mSettings: TAtlasPluginSettings;
+  mUndo, mRedo: TAtlasKeyEntry;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  mUndo := EntryOf(TAtlasKeyEntry.AllFromSettings(mSettings), TAtlasKeyFunction.TextUndo);
+  Assert.AreEqual($405A, Integer(mUndo.Key), 'Strg+Z');
+  Assert.IsTrue(mUndo.Disabled, 'Vorgabe aus: Strg+Z gehört der IDE');
+  mSettings.UndoSingleStep := True;
+  mUndo := EntryOf(TAtlasKeyEntry.AllFromSettings(mSettings), TAtlasKeyFunction.TextUndo);
+  mRedo := EntryOf(TAtlasKeyEntry.AllFromSettings(mSettings), TAtlasKeyFunction.TextRedo);
+  Assert.IsFalse(mUndo.Disabled);
+  Assert.IsTrue(mUndo.Priority, 'bewusst übernommen');
+  Assert.AreEqual($605A, Integer(mRedo.Key), 'Umschalt+Strg+Z');
+  Assert.IsFalse(mRedo.Disabled);
+  Assert.IsFalse(AtlasKey(TAtlasKeyFunction.TextUndo, mUndo.Key, True, True).Assignable, 'feste Taste');
+  Assert.AreEqual('', TAtlasKeyMap.CommandIdOf(TAtlasKeyFunction.TextRedo));
 end;
 
 procedure TAtlasKeyMapTests.ParsesGermanAndEnglishShortCuts;

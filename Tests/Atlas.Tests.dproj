@@ -2355,6 +2355,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Notifications.OrderedItems.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.MessageSink.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Notifications.MessageSink.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.RenameReport.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Notifications.RenameReport.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Notifications.Window.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Notice.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Notifications.Notice.Tests.pas"/>

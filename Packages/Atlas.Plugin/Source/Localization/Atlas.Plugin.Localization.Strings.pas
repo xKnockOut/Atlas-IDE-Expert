@@ -144,6 +144,8 @@ type
     DebugReattachCommand,
     // Auswahl an den Assistenten (KI-Assistenten): Taste in der Übersicht.
     AssistantsMentionCommand,
+    // Strg+Z nur für Textänderungen (#3412): Tasten in der Übersicht.
+    TextUndoCommand, TextRedoCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
     MenuAtlas);
 
@@ -419,6 +421,8 @@ const
      'Tests: zuletzt benutzte Testliste ausführen',
      'Debugger: erneut an Prozess anhängen',
      'KI-Assistenten: Auswahl an den Assistenten',
+     'Textänderung zurücknehmen',
+     'Textänderung wiederherstellen',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
@@ -636,6 +640,8 @@ const
      'Tests: run last used test list',
      'Debugger: reattach to process',
      'AI assistants: selection to the assistant',
+     'Undo text change',
+     'Redo text change',
      'Atlas'));
 
 { TAtlasStrings }

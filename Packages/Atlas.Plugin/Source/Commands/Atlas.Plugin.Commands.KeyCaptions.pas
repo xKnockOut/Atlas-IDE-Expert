@@ -118,7 +118,9 @@ const
     TAtlasTextId.DesignerUsagesCommand, // DesignerUsages
     TAtlasTextId.TestsListsRunCommand, // TestsListRun
     TAtlasTextId.DebugReattachCommand, // DebugReattach
-    TAtlasTextId.AssistantsMentionCommand); // AssistantsMention
+    TAtlasTextId.AssistantsMentionCommand, // AssistantsMention
+    TAtlasTextId.TextUndoCommand, // TextUndo
+    TAtlasTextId.TextRedoCommand); // TextRedo
 
 { TAtlasKeyCaptions }
 

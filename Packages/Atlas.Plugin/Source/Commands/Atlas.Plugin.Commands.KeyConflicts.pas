@@ -111,6 +111,9 @@ type
     /// <summary>Strg+F12 der IDE-Aktion „Units“; „Units suchen“ übernimmt sie (#777, unitSearch.replaceIdeDialog).
     /// </summary>
     cIdeUnitsKey = cScCtrl or $7B; // VK_F12
+    /// <summary>Strg+Z bzw. Umschalt+Strg+Z der IDE, mit editor.undoSingleStep von Atlas übernommen (#3412).</summary>
+    cTextUndoKey = cScCtrl or Ord('Z');
+    cTextRedoKey = cScShift or cScCtrl or Ord('Z');
   public
     /// <summary>Editor-Belegungen der Standard-Tastaturbelegung, die keine Aktionen sind.</summary>
     class function KnownIdeKeys: TArray<TAtlasKeyOwner>; static;
@@ -325,6 +328,10 @@ begin
       ASettings.MultiCursor),
     Create(TAtlasKeyFunction.MultiCursorAbove, Word(ASettings.MultiCursorAboveKey), True, ASettings.MultiCursor),
     Create(TAtlasKeyFunction.MultiCursorBelow, Word(ASettings.MultiCursorBelowKey), True, ASettings.MultiCursor),
+    // Strg+Z nur für Textänderungen (#3412): feste Tasten der IDE, bewusst übernommen, darum mit Vorrang; ohne
+    // Textänderung geht die Taste an die IDE weiter. Aus = die IDE behält die Tasten.
+    Create(TAtlasKeyFunction.TextUndo, TAtlasKeyConflicts.cTextUndoKey, True, ASettings.UndoSingleStep),
+    Create(TAtlasKeyFunction.TextRedo, TAtlasKeyConflicts.cTextRedoKey, True, ASettings.UndoSingleStep),
     // Atlas-Suche (#878): Strg+F, F3 und Umschalt+F3 bewusst übernommen (Vorrang), nur mit search.replaceIdeSearch;
     // aus = die IDE behält ihre Suche. „In Methode suchen“ (#877) ist ein eigener Editorbefehl.
     Create(TAtlasKeyFunction.Search, Word(ASettings.SearchKey), True, ASettings.SearchReplaceIde),
@@ -634,7 +641,8 @@ class procedure TAtlasKeyEntry.ToSettings(const AEntries: TArray<TAtlasKeyEntry>
 var
   mEntry: TAtlasKeyEntry;
 begin
-  // Strg+F12 (UnitSearchIde) ist fest; ein- und ausgeschaltet wird über unitSearch.replaceIdeDialog.
+  // Strg+F12 (UnitSearchIde) ist fest; ein- und ausgeschaltet wird über unitSearch.replaceIdeDialog. Ebenso Strg+Z
+  // und Umschalt+Strg+Z (TextUndo, TextRedo) über editor.undoSingleStep.
   for mEntry in AEntries do
   begin
     StoreKeys1(mEntry, ASettings);

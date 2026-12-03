@@ -676,6 +676,7 @@ Atlas.IDE.Assistants.Access.LinkLock.Tests
 Atlas.IDE.Assistants.Access.LinkProtocol.Tests
 Atlas.IDE.Assistants.Access.LinkState.Tests
 Atlas.Plugin.Notifications.MessageSink.Tests
+Atlas.Plugin.Notifications.RenameReport.Tests
 Atlas.Plugin.Notifications.Listeners.Tests
 Atlas.Plugin.Notifications.OrderedItems.Tests
 Atlas.Plugin.Projects.Contract.Summary.Tests
