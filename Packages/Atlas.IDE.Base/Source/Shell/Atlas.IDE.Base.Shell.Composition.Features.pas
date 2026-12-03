@@ -50,6 +50,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Tools,
   Atlas.IDE.Base.Shell.Composition.Palette,
   Atlas.IDE.Base.Shell.Composition.ActivityBar,
+  Atlas.IDE.Base.Shell.Composition.CodeTemplates,
   Atlas.IDE.Base.Shell.Composition.EditorBars,
   Atlas.IDE.Base.Shell.Composition.Drawing,
   Atlas.IDE.Base.Shell.Composition.Keys,
@@ -155,6 +156,8 @@ begin
   Features.Add('Palette', TAtlasSafeLevel.Safe, PaletteStarted, StartPalette, StopPalette);
   // Aktivitätsleisten (#3055): nach der Palette, deren Befehle sie anmeldet; ohne ui.activityBar.enabled leer.
   Features.Add('ActivityBar', TAtlasSafeLevel.Safe, ActivityBarsStarted, StartActivityBars, StopActivityBars);
+  // Skript-Engine „atlas“ der Code-Vorlagen (#2656): nur im normalen Start; ausgewertet im Modul Editor.
+  Features.Add('CodeTemplates', TAtlasSafeLevel.Normal, CodeTemplatesStarted, StartCodeTemplates, StopCodeTemplates);
 end;
 
 function ElementsWanted(ALevel: TAtlasSafeLevel): Boolean;
