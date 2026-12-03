@@ -110,6 +110,7 @@
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Contract.FormPlaces.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.FormPlaces.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.FormHits.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.FormHitMessage.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Logic.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Services.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Replace.pas"/>

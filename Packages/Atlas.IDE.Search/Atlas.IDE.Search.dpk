@@ -65,6 +65,7 @@ contains
   Atlas.IDE.Search.Find.Contract.FormPlaces in 'Source\Find\Atlas.IDE.Search.Find.Contract.FormPlaces.pas',
   Atlas.IDE.Search.Find.FormPlaces in 'Source\Find\Atlas.IDE.Search.Find.FormPlaces.pas',
   Atlas.IDE.Search.Find.Hosting.FormHits in 'Source\Find\Atlas.IDE.Search.Find.Hosting.FormHits.pas',
+  Atlas.IDE.Search.Find.Hosting.FormHitMessage in 'Source\Find\Atlas.IDE.Search.Find.Hosting.FormHitMessage.pas',
   Atlas.IDE.Search.Find.Logic in 'Source\Find\Atlas.IDE.Search.Find.Logic.pas',
   Atlas.IDE.Search.Find.Hosting.Services in 'Source\Find\Atlas.IDE.Search.Find.Hosting.Services.pas',
   Atlas.IDE.Search.Find.Scopes in 'Source\Find\Atlas.IDE.Search.Find.Scopes.pas',
