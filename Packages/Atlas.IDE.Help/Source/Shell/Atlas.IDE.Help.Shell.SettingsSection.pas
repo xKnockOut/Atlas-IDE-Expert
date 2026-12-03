@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Help.Shell.SettingsSection;
 
 // Abschnitt „Allgemein“ des Moduls Hilfe im Optionsdialog (#1886): Modulschalter help.enabled und Quelle
-// der Hilfe (help.source: GitHub-Doku zur installierten Version oder installierte HTML-Seiten).
+// der Hilfe (help.source: GitHub-Doku zur installierten Version oder installierte HTML-Seiten), dazu das Fenster
+// „Atlas-Doku“ (#2430: help.docBrowser, help.docBrowser.linkWithEditor, help.docBrowser.visibility).
 
 interface
 
@@ -24,7 +25,13 @@ implementation
 
 uses
   Atlas.Plugin.Settings.StoreIo,
-  Atlas.IDE.Help.Topics.Texts;
+  Atlas.IDE.Help.Topics.Texts,
+  Atlas.IDE.Help.DocBrowser.Hosting.Texts;
+
+function DocText(AId: TAtlasDocBrowserTextId): string;
+begin
+  Result := TAtlasDocBrowserStrings.Text(AId);
+end;
 
 { TAtlasHelpSettingsSection }
 
@@ -35,6 +42,13 @@ begin
     [TAtlasHelpStrings.Text(TAtlasHelpTextId.SettingsHelpOnline),
     TAtlasHelpStrings.Text(TAtlasHelpTextId.SettingsHelpLocal)],
     [TAtlasPluginSettings.cHelpSourceOnline, TAtlasPluginSettings.cHelpSourceLocal]);
+  // Fenster „Atlas-Doku“ (#2430); Reihenfolge wie die Werte von help.docBrowser.visibility.
+  Switch('help.docBrowser', DocText(TAtlasDocBrowserTextId.SettingsDocBrowser));
+  Switch('help.docBrowser.linkWithEditor', DocText(TAtlasDocBrowserTextId.SettingsLinkWithEditor));
+  Choice('help.docBrowser.visibility', DocText(TAtlasDocBrowserTextId.SettingsVisibility),
+    [DocText(TAtlasDocBrowserTextId.VisibilityPublished), DocText(TAtlasDocBrowserTextId.VisibilityPublic),
+    DocText(TAtlasDocBrowserTextId.VisibilityProtected), DocText(TAtlasDocBrowserTextId.VisibilityAll)],
+    ['published', 'public', 'protected', 'all']);
 end;
 
 function TAtlasHelpSettingsSection.OwnerId: string;

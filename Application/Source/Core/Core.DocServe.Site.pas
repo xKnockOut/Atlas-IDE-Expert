@@ -14,6 +14,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Http.Messages,
+  Atlas.Common.Http.Server,
   Atlas.Common.DocBrowser.Model;
 
 type
@@ -42,6 +43,8 @@ type
     destructor Destroy; override;
     /// <summary>Antwort auf ARequest (HTML).</summary>
     function Handle(const ARequest: THttpRequest): THttpResponse;
+    /// <summary>Handle als Handler für THttpServer.</summary>
+    function Handler: THttpHandler;
   end;
 
 implementation
@@ -63,6 +66,15 @@ begin
   FTree.Free;
   FBrowser.Free;
   inherited;
+end;
+
+function TDocServeSite.Handler: THttpHandler;
+begin
+  Result :=
+    function(const ARequest: THttpRequest): THttpResponse
+    begin
+      Result := Handle(ARequest);
+    end;
 end;
 
 procedure TDocServeSite.EnsureModel;

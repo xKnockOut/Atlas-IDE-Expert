@@ -4722,6 +4722,15 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\Shell\Atlas.IDE.Help.Shell.SettingsSection.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Help.Shell.SettingsSection.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Answers.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Atlas.IDE.Help.DocBrowser.EditorPlace.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.History.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Outline.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Help\Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Sheet.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Help.DocBrowser.Answers.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Help.DocBrowser.Hosting.Outline.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Atlas.IDE.Base.Settings.Hosting.Overview.pas">

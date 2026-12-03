@@ -46,6 +46,18 @@ contains
   Atlas.IDE.Help.Topics.Texts in 'Source\Topics\Atlas.IDE.Help.Topics.Texts.pas',
   Atlas.IDE.Help.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Help.Shell.SettingsSection.pas',
   Atlas.IDE.Help.Topics.Pages in 'Source\Topics\Atlas.IDE.Help.Topics.Pages.pas',
+  Atlas.IDE.Help.DocBrowser.Contract in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Contract.pas',
+  Atlas.IDE.Help.DocBrowser.Answers in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Answers.pas',
+  Atlas.IDE.Help.DocBrowser.EditorPlace in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.EditorPlace.pas',
+  Atlas.IDE.Help.DocBrowser.Providers.Protocol in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Providers.Protocol.pas',
+  Atlas.IDE.Help.DocBrowser.Hosting.Texts in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Texts.pas',
+  Atlas.IDE.Help.DocBrowser.Hosting.History in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.History.pas',
+  Atlas.IDE.Help.DocBrowser.Hosting.Outline in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Outline.pas',
+  Atlas.IDE.Help.DocBrowser.Hosting.Sheet in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Sheet.pas',
+  Atlas.IDE.Help.DocBrowser.Hosting.DocBox in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.DocBox.pas',
+  Atlas.IDE.Help.DocBrowser.Hosting.Frame in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Frame.pas' {AtlasDocBrowserFrame: TFrame},
+  Atlas.IDE.Help.DocBrowser.Hosting.Window in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Window.pas',
+  Atlas.IDE.Help.DocBrowser.Hosting.Service in 'Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Hosting.Service.pas',
   Atlas.IDE.Help.Adapters.Module in 'Source\Adapters\Atlas.IDE.Help.Adapters.Module.pas',
   Atlas.IDE.Help.Shell.Composition in 'Source\Shell\Atlas.IDE.Help.Shell.Composition.pas';
 
