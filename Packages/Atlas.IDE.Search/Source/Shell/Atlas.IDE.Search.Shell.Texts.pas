@@ -24,7 +24,8 @@ type
     SettingsSearchFileMasks, SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine,
     SettingsSearchFormHits, SettingsQuery, MenuGroupUnits,
     // Trefferlisten festhalten (#2292).
-    SearchKeepCommand, SearchKeptCommand, SettingsSearchKeptResults, SettingsSearchKeepKey);
+    SearchKeepCommand, SearchKeptCommand, SettingsSearchKeptResults, SettingsSearchKeepKey,
+    BookmarkHitsCommand);
 
   TAtlasSearchStrings = class
   public
@@ -87,7 +88,8 @@ const
      'Atlas-Suche: Trefferliste festhalten',
      'Atlas-Suche: festgehaltene Trefferlisten …',
      'Festgehaltene Trefferlisten (älteste fällt weg; 0 = Festhalten aus)',
-     'Taste „Festhalten“ in der Suchleiste'),
+     'Taste „Festhalten“ in der Suchleiste',
+     'Atlas-Suche: Treffer als Lesezeichengruppe'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -134,7 +136,8 @@ const
      'Atlas Search: keep results',
      'Atlas Search: kept result lists …',
      'Kept result lists (the oldest is dropped; 0 = keeping off)',
-     'Key “Keep” in the search bar'));
+     'Key “Keep” in the search bar',
+     'Atlas Search: matches as bookmark group'));
 
 { TAtlasSearchStrings }
 
