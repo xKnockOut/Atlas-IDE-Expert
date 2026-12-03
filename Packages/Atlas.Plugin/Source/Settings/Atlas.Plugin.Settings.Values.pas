@@ -816,6 +816,8 @@ type
     property UnitSearchKey: Integer read FNavigationKeys.UnitSearchKey write FNavigationKeys.UnitSearchKey;
     property QuickOpen: Boolean read FEditorNavigation.QuickOpen write FEditorNavigation.QuickOpen;
     property QuickOpenLibrary: Boolean read FEditorNavigation.QuickOpenLibrary write FEditorNavigation.QuickOpenLibrary;
+    property QuickOpenSignatures: Boolean read FEditorNavigation.QuickOpenSignatures
+      write FEditorNavigation.QuickOpenSignatures;
     property QuickOpenKey: Integer read FNavigationKeys.QuickOpenKey write FNavigationKeys.QuickOpenKey;
     property NavHistory: Boolean read FEditorNavigation.NavHistory write FEditorNavigation.NavHistory;
     property MouseNavButtons: Boolean read FEditorNavigation.MouseNavButtons
