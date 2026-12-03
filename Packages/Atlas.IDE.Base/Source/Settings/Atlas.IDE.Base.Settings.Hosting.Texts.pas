@@ -163,7 +163,8 @@ type
     SettingsTabTeamFile, SettingsTransferTitle, SettingsTabRules,
     // Ordnung der Gliederung (#2580).
     OutlineSortSource, OutlineSortAlphabetical, OutlineSortCalls, SettingsOutlineInherited,
-    SettingsOutlineDragMembers);
+    SettingsOutlineDragMembers, SettingsOutlineStructureView, StructureViewReplace, StructureViewFallback,
+    StructureViewOff, SettingsOutlineStructureViewFindings);
 
   TAtlasSettingsStrings = class
   public
@@ -758,7 +759,12 @@ const
      'Alphabetisch',
      'Aufrufe',
      'Geerbte Mitglieder in der Gliederung zeigen',
-     'Mitglieder in der Gliederung durch Ziehen umordnen'),
+     'Mitglieder in der Gliederung durch Ziehen umordnen',
+     'Atlas-Gliederung in der Strukturansicht',
+     'Ersetzen',
+     'Wenn leer',
+     'Aus',
+     'Befundzahlen an Routinen in der Strukturansicht'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Visible rows of the list:',
@@ -1336,7 +1342,12 @@ const
      'Alphabetical',
      'Calls',
      'Show inherited members in the outline',
-     'Reorder members in the outline by dragging'));
+     'Reorder members in the outline by dragging',
+     'Atlas outline in the Structure view',
+     'Replace',
+     'When empty',
+     'Off',
+     'Finding counts on routines in the Structure view'));
 
 { TAtlasSettingsStrings }
 
