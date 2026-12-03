@@ -1271,6 +1271,8 @@ uses
   Atlas.Plugin.Notifications.Strings.Tests in 'IDE.Expert\Atlas.Plugin.Notifications.Strings.Tests.pas',
   Atlas.IDE.Editor.Outline.Hosting.Texts in '..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Texts.pas',
   Atlas.IDE.Editor.Outline.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Texts.Tests.pas',
+  Atlas.IDE.Editor.Outline.Hosting.BodyPlan in '..\Packages\Atlas.IDE.Editor\Source\Outline\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.pas',
+  Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests.pas',
   Atlas.IDE.Base.Platform.Problems.Texts in '..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas',
   Atlas.IDE.Base.Platform.Problems.Texts.Tests in 'IDE.Expert\Atlas.IDE.Base.Platform.Problems.Texts.Tests.pas',
   Atlas.Plugin.Results.Strings in '..\Packages\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas',

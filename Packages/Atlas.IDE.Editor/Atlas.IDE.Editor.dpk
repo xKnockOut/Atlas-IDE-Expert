@@ -171,6 +171,7 @@ contains
   Atlas.IDE.Editor.Signature.Hosting.Hint in 'Source\Signature\Atlas.IDE.Editor.Signature.Hosting.Hint.pas',
   Atlas.IDE.Editor.Outline.Hosting.Frame in 'Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Frame.pas' {AtlasOutlineFrame: TFrame},
   Atlas.IDE.Editor.Outline.Hosting.Texts in 'Source\Outline\Atlas.IDE.Editor.Outline.Hosting.Texts.pas',
+  Atlas.IDE.Editor.Outline.Hosting.BodyPlan in 'Source\Outline\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.pas',
   Atlas.IDE.Editor.Adapters.EditorCommands in 'Source\IDE\Atlas.IDE.Editor.Adapters.EditorCommands.pas',
   Atlas.IDE.Editor.Adapters.EditorContributions in 'Source\IDE\Atlas.IDE.Editor.Adapters.EditorContributions.pas',
   Atlas.IDE.Editor.Shell.Composition.FeatureSet in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.FeatureSet.pas',

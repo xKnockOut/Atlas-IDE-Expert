@@ -689,6 +689,7 @@ Atlas.Plugin.Problems.AtCaret.Tests
 Atlas.IDE.Base.Outline.Hosting.CrumbPlan.Tests
 Atlas.Plugin.Outline.Breadcrumbs.Tests
 Atlas.Plugin.Outline.Model.Tests
+Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests
 Atlas.IDE.Editor.Structure.StickyPlan.Tests
 Atlas.IDE.Editor.Folds.Blocks.Tests
 Atlas.Plugin.Problems.Plan.Tests
