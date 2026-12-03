@@ -86,6 +86,7 @@ Below the editor (Ctrl+F):
 - scopes: method, unit, selection, **open files, project and project group**
   - searched in the background, unsaved buffers first
   - replacing checked matches across files
+  - matches in form files (#2291, `search.formHitsInDesigner`): the line names component and property (`Kunden.dfm(17): grdDaten · Columns[1].FieldName = 'Kunde'`), also in frames, nested panels, collections and multi-line values. A double click opens the form in the designer and selects the component, the property is named in the message line; Shift+double-click opens the text. Without the Designer module it stays text.
 
 ## Results, impact and data flow
 

@@ -15,6 +15,7 @@
 interface
 
 uses
+  ToolsAPI,
   Atlas.IDE.Search.Find.Contract;
 
 
@@ -36,6 +37,8 @@ type
     /// <summary>Wie AddFile, die Treffer nach Routine gruppiert.</summary>
     class procedure AddFile(const AFileName: string; const AGroups: TArray<TAtlasSearchRoutineGroup>); overload;
       static;
+    /// <summary>Eigene Meldung anhängen (Treffer in Formulardateien, #2291).</summary>
+    class procedure AddCustom(const AMessage: IOTACustomMessage); static;
     /// <summary>Zeile ohne Ort anhängen (Zusammenfassung, übersprungene Dateien).</summary>
     class procedure AddTitle(const AText: string); static;
     /// <summary>Reiter entfernen.</summary>
@@ -46,7 +49,6 @@ implementation
 
 uses
   System.SysUtils,
-  ToolsAPI,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Search.Find.Hosting.Texts;
 
@@ -222,6 +224,22 @@ begin
   if mTarget <> nil then
   begin
     AddGroups(mMessages, mTarget, AFileName, AGroups);
+  end;
+end;
+
+class procedure TAtlasIdeSearchMessages.AddCustom(const AMessage: IOTACustomMessage);
+var
+  mMessages: IOTAMessageServices;
+  mTarget: IOTAMessageGroup;
+begin
+  if not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  begin
+    Exit;
+  end;
+  mTarget := Group(mMessages, True);
+  if mTarget <> nil then
+  begin
+    mMessages.AddCustomMessage(AMessage, mTarget);
   end;
 end;
 

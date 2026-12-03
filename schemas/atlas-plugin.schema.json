@@ -4512,6 +4512,16 @@
       "description": "Treffer der Atlas-Suche im Fenster Meldungen nach Routine gruppieren: eine Kopfzeile je Routine mit Anzahl, darunter ihre Treffer; Treffer außerhalb einer Routine unter „Unit-Ebene“; aus = flache Liste wie bisher",
       "x-issue": "#2286"
     },
+    "SearchFormHitsInDesigner": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.formHitsInDesigner",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "description": "Treffer der Atlas-Suche in Formulardateien (.dfm, .fmx) nennen Komponente und Eigenschaft; Doppelklick zeigt die Komponente im Designer, Umschalt+Doppelklick öffnet den Text; aus = Zeile als Text wie bisher",
+      "x-issue": "#2291"
+    },
     "SearchReplace": {
       "type": "boolean",
       "default": true,

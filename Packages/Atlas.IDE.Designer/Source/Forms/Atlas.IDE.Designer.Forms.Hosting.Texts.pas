@@ -101,7 +101,9 @@ type
     // In Container verschieben (#2565).
     DesignerReparentCmd, DesignerReparentTitle, DesignerReparentPrompt, DesignerReparentNoTarget,
     DesignerReparentNoSelection, DesignerReparentInvalid, DesignerReparentDone, DesignerReparentSecondClient,
-    DesignerReparentAnchorRight, DesignerReparentAnchorBottom);
+    DesignerReparentAnchorRight, DesignerReparentAnchorBottom,
+    // Suchtreffer in Formulardateien (#2291).
+    DesignerFormHitProperty);
 
   TAtlasDesignerStrings = class
   public
@@ -527,7 +529,8 @@ const
      '%d Steuerelement(e) nach %s verschoben.',
      '%s hat Align = alClient, und %s hat schon ein solches Steuerelement: nicht verschoben.',
      '%s ist rechts verankert, passt aber nicht in die Breite von %s.',
-     '%s ist unten verankert, passt aber nicht in die Höhe von %s.'),
+     '%s ist unten verankert, passt aber nicht in die Höhe von %s.',
+     'Suchtreffer in %s: Eigenschaft %s'),
     ('Show or hide non-visual components (Ctrl+H of the IDE)',
      'The IDE offers no showing and hiding of non-visual components here.',
      'Select parent',
@@ -933,7 +936,8 @@ const
      '%d control(s) moved to %s.',
      '%s has Align = alClient, and %s already has such a control: not moved.',
      '%s is anchored right but does not fit the width of %s.',
-     '%s is anchored bottom but does not fit the height of %s.'));
+     '%s is anchored bottom but does not fit the height of %s.',
+     'Search hit in %s: property %s'));
 
 { TAtlasDesignerStrings }
 

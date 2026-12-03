@@ -357,6 +357,9 @@ type
     /// <summary>Treffer in den Meldungen nach Routine gruppieren (#2286, search.resultsByRoutine); aus = flache
     /// Liste. Vorgabe an.</summary>
     SearchResultsByRoutine: Boolean;
+    /// <summary>Treffer in Formulardateien mit Komponente und Eigenschaft, Doppelklick in den Designer (#2291,
+    /// search.formHitsInDesigner). Vorgabe an.</summary>
+    SearchFormHitsInDesigner: Boolean;
     /// <summary>Ersetzen-Zeile der Suchleiste und Strg+H (#893, search.replace); aus = keine Ersetzen-Zeile, Strg+H
     /// gehört der IDE. Vorgabe an.</summary>
     SearchReplace: Boolean;
@@ -1265,6 +1268,7 @@ begin
   Result.SearchReplaceIde := True;
   Result.SearchResultsInMessages := True;
   Result.SearchResultsByRoutine := True;
+  Result.SearchFormHitsInDesigner := True;
   Result.SearchReplace := True;
   Result.SearchRegex := True;
   Result.SearchHistory := cDefaultSearchHistory;
@@ -1308,6 +1312,7 @@ begin
   AIo.Flag('SearchReplaceIde', SearchReplaceIde);
   AIo.Flag('SearchResultsInMessages', SearchResultsInMessages);
   AIo.Flag('SearchResultsByRoutine', SearchResultsByRoutine);
+  AIo.Flag('SearchFormHitsInDesigner', SearchFormHitsInDesigner);
   AIo.Flag('SearchReplace', SearchReplace);
   AIo.Flag('SearchRegex', SearchRegex);
   AIo.Number('SearchHistory', SearchHistory);

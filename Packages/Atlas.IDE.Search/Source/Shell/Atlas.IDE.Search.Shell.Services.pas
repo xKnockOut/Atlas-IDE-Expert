@@ -25,9 +25,14 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Base.Foundation.FormLocate,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Contract.FormPlaces,
   Atlas.IDE.Search.Find.Logic,
+  Atlas.IDE.Search.Find.FormPlaces,
   Atlas.IDE.Search.UnitSearch.Contract,
   Atlas.IDE.Search.UnitSearch.Logic;
 
@@ -49,14 +54,38 @@ begin
   Result := TAtlasIdeWorkspaceEdit.Apply(AEdit, APolicy, AAction);
 end;
 
+/// <summary>Laufendes Modul, das Formular-Treffer zeigt (#2291); nil ohne. Jedes Mal gefragt: Module kommen und
+/// gehen (Regel 2).</summary>
+function FormLocate: IAtlasFormLocate;
+var
+  mItem: IInterface;
+begin
+  Result := nil;
+  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasFormLocate) do
+  begin
+    if Supports(mItem, IAtlasFormLocate, Result) then
+    begin
+      Exit;
+    end;
+  end;
+end;
+
 function SearchFindServices: TAtlasFindServices;
 var
   mLogic: IAtlasFindLogic;
+  mPlaces: IAtlasFormPlaces;
 begin
   mLogic := TAtlasFindLogic.Create(ApplySearchEdit);
   Result := Default(TAtlasFindServices);
   Result.Logic := mLogic;
   Result.CurrentText := CurrentText;
+  mPlaces := TAtlasFormPlacesService.Create;
+  Result.FormPlaces := mPlaces;
+  Result.FormLocate :=
+    function: IAtlasFormLocate
+    begin
+      Result := FormLocate;
+    end;
 end;
 
 function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;

@@ -320,6 +320,8 @@ type
       write FEditorNavigation.SearchResultsInMessages;
     property SearchResultsByRoutine: Boolean read FEditorNavigation.SearchResultsByRoutine
       write FEditorNavigation.SearchResultsByRoutine;
+    property SearchFormHitsInDesigner: Boolean read FEditorNavigation.SearchFormHitsInDesigner
+      write FEditorNavigation.SearchFormHitsInDesigner;
     property SearchReplace: Boolean read FEditorNavigation.SearchReplace write FEditorNavigation.SearchReplace;
     property SearchRegex: Boolean read FEditorNavigation.SearchRegex write FEditorNavigation.SearchRegex;
     property SearchHistory: Integer read FEditorNavigation.SearchHistory write FEditorNavigation.SearchHistory;

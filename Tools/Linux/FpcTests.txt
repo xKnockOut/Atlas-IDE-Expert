@@ -1038,6 +1038,8 @@ Atlas.IDE.Debugger.Debug.DataBreak.Tests
 Atlas.IDE.Debugger.Debug.DataBreakPatterns.Tests
 Atlas.IDE.Debugger.Debug.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.BarPlan.Tests
+Atlas.IDE.Search.Find.FormPlaces.Tests
+Atlas.IDE.Designer.Adapters.FormLocate.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
