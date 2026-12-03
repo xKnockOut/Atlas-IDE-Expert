@@ -17,6 +17,8 @@
 //   Größe ändern von Fenstern: Ein Hook (WH_CALLWNDPROC) des Hauptthreads
 //   sieht WM_ENTERMENULOOP/WM_EXITMENULOOP und WM_ENTERSIZEMOVE/
 //   WM_EXITSIZEMOVE. Er ist nur installiert, solange gemessen wird.
+// - HookCode nennt dem Einfrier-Wächter den Code des Hooks: Er reicht nur
+//   durch, seine Adressen in Stapelresten zählen nicht als Atlas (#3504).
 
 interface
 
@@ -24,6 +26,7 @@ uses
   Winapi.Windows,
   System.SysUtils,
   Vcl.AppEvnts,
+  Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Base.Platform.Diagnostics.PluginFrame;
 
 type
@@ -49,6 +52,8 @@ type
     class function Version: Integer; static;
     /// <summary>Abschnitt „Plugin-Zeiten“; '' bei ausgeschalteter Messung.</summary>
     class function Report: string; static;
+    /// <summary>Code des Hooks der Nachrichtenschleifen (LoopProc, bis zur folgenden Routine Fill).</summary>
+    class function HookCode: TAtlasCodeRange; static;
   end;
 
 implementation
@@ -95,6 +100,8 @@ begin
   Result := CallNextHookEx(LoopHook, ACode, AWParam, ALParam);
 end;
 
+/// <summary>Muss direkt hinter LoopProc stehen: HookCode nimmt ihren Anfang als Ende von LoopProc (der Compiler legt
+/// die Routinen einer Unit in der Reihenfolge des Quelltexts ab).</summary>
 procedure Fill(AFrame: TAtlasDiagnosticsFrame);
 begin
   AFrame.SetSnapshot(TAtlasPluginTimings.Shared.Snapshot, TAtlasTimeLimit.BusyCount);
@@ -224,6 +231,17 @@ begin
   if TAtlasPluginTimings.Enabled then
   begin
     Result := TAtlasPluginTimings.Shared.Version;
+  end;
+end;
+
+class function TAtlasIdePluginTimings.HookCode: TAtlasCodeRange;
+begin
+  Result.Start := UInt64(NativeUInt(@LoopProc));
+  Result.Size := 0;
+  // Liegt Fill wider Erwarten davor, gilt kein Bereich: lieber ein Rahmen zu viel als echte Atlas-Arbeit verdecken.
+  if NativeUInt(@Fill) > NativeUInt(@LoopProc) then
+  begin
+    Result.Size := UInt64(NativeUInt(@Fill) - NativeUInt(@LoopProc));
   end;
 end;
 

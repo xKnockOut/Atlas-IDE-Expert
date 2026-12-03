@@ -63,6 +63,9 @@ type
     /// <summary>Tasten an- oder abmelden (Designer gezeigt).</summary>
     procedure UpdateKeys(AWanted: Boolean);
     procedure ApplyTheme;
+    /// <summary>Wie ApplyTheme, aber ohne die andockbaren Fenster (Atlas-Struktur, Ereignis-Karte …): für geänderte
+    /// Einstellungen, die deren Thema nicht berühren.</summary>
+    procedure ApplyToolTheme;
   end;
 
 implementation
@@ -170,10 +173,15 @@ end;
 
 procedure TAtlasIdeDesignerCommands.ApplyTheme;
 begin
+  ApplyToolTheme;
+  FViews.ApplyTheme;
+end;
+
+procedure TAtlasIdeDesignerCommands.ApplyToolTheme;
+begin
   FNavigate.ApplyTheme;
   FArrange.ApplyTheme;
   FTools.ApplyTheme;
-  FViews.ApplyTheme;
 end;
 
 end.

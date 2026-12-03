@@ -35,6 +35,8 @@ type
     /// <summary>Ein Atlas-Rahmen unterhalb der 24 angezeigten zählt als beteiligt und steht im Bericht.</summary>
     [Test]
     procedure AtlasFrameBelowShownFramesCounts;
+    [Test]
+    procedure IgnoredCodeIsNoAtlasFrame;
     /// <summary>Für den Diagnosebericht nur Atlas-Rahmen, oberste zuerst, und die Zahl fremder Rahmen darüber
     /// (#3291).</summary>
     [Test]
@@ -414,6 +416,38 @@ begin
   // Ohne Atlas-Modul im Abzug: leer.
   Assert.AreEqual('', TAtlasStackScan.FirstIn([UInt64($400010)], mModules, 'Atlas'));
   Assert.AreEqual('', TAtlasStackScan.FirstIn(mAddresses, [mModules[0]], 'Atlas'));
+end;
+
+/// <summary>Code, der nur durchreicht (Hook der Nachrichtenschleifen), zählt nicht als Atlas im Abzug (#3504):
+/// Seine Rücksprungadressen liegen nach Tausenden Aufrufen überall im Stapel, auch während die IDE allein arbeitet.
+/// </summary>
+procedure TAtlasHangTests.IgnoredCodeIsNoAtlasFrame;
+var
+  mModules: TArray<TAtlasModuleRange>;
+  mHook: TArray<TAtlasCodeRange>;
+begin
+  SetLength(mModules, 2);
+  mModules[0].Name := 'coreide370.bpl';
+  mModules[0].Base := $400000;
+  mModules[0].Size := $100000;
+  mModules[1].Name := 'Atlas.IDE.Base370.bpl';
+  mModules[1].Base := $50000000;
+  mModules[1].Size := $100000;
+  SetLength(mHook, 1);
+  mHook[0].Start := $50000080;
+  mHook[0].Size := $100;
+  Assert.AreEqual('', TAtlasStackScan.FirstIn(TArray<UInt64>.Create($400010, $50000100), mModules, 'Atlas', mHook));
+  Assert.AreEqual('Atlas.IDE.Base370.bpl+5000',
+    TAtlasStackScan.FirstIn(TArray<UInt64>.Create($50000100, $400010, $50005000), mModules, 'Atlas', mHook));
+  // Ränder: Start gehört dazu, Start + Size nicht mehr.
+  Assert.AreEqual('', TAtlasStackScan.FirstIn(TArray<UInt64>.Create($50000080), mModules, 'Atlas', mHook));
+  Assert.AreEqual('Atlas.IDE.Base370.bpl+180',
+    TAtlasStackScan.FirstIn(TArray<UInt64>.Create($50000180), mModules, 'Atlas', mHook));
+  // Ohne Ausnahmen wie bisher.
+  Assert.AreEqual('Atlas.IDE.Base370.bpl+100',
+    TAtlasStackScan.FirstIn(TArray<UInt64>.Create($50000100), mModules, 'Atlas'));
+  mModules := nil;
+  mHook := nil;
 end;
 
 procedure TAtlasHangTests.WindowKindHidesTitleAndUserClasses;

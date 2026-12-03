@@ -20,6 +20,10 @@
 //     Arguments am Cursor („Platzhalter 2 von 2 erwartet ganzzahlig“) in Akzentfarbe,
 //     ein Problem (überzähliges Argument, Typkonflikt, ungültiger Platzhalter) in
 //     Fehlerfarbe. Abschaltbar mit completion.formatPlaceholders (FormatPlaceholders).
+//   - Erlaubte Werte (#2584): Ist der aktive Parameter eine Aufzählung, Menge oder Boolean, steht unter den
+//     Überladungen „Werte: a · b · c · +4“ (TAtlasSignatureValueRow, gekürzt auf die Breite); ein Klick auf einen
+//     Wert meldet ValueRow.OnValue mit dem einzusetzenden Text. Abschaltbar mit completion.parameterValues
+//     (ValueRow.Enabled).
 // Platz: unter der Zeile an der öffnenden Klammer; über der Zeile, wenn unten
 // kein Platz ist oder das Vervollständigungs-Popup offen ist. Breite höchstens
 // 520 px (logisch); lange Signaturen brechen nach "; " um, Folgezeilen eingerückt.
@@ -35,6 +39,7 @@ uses
   Vcl.Graphics,
   Vcl.Controls,
   Atlas.IDE.Editor.Signature.Contract,
+  Atlas.IDE.Editor.Signature.Hosting.ValueRow,
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Popup.Window,
   Atlas.Vcl.Popup.Styled;
@@ -66,7 +71,8 @@ type
     /// <summary>Zeile der Platzhalter (#451), Kind = None ohne.</summary>
     FFormatLine: TAtlasFormatLine;
     FRules: IAtlasSignatureRules;
-    function FormatText: string;
+    /// <summary>Wertezeile (#2584); gehört dem Hint (Owner).</summary>
+    FValueRow: TAtlasSignatureValueRow;
     function CrumbHeight: Integer;
     procedure PaintCrumb;
     function LineHeight: Integer;
@@ -74,7 +80,6 @@ type
     function HasDocLine: Boolean;
     function DocHeight: Integer;
     function Layout(AIndex, AAvailable: Integer): TArray<TPoint>;
-    function TotalRows: Integer;
     procedure Prepare;
     /// <summary>Breite des Inhalts ohne Ränder, höchstens AAvailable für Doku-, Pfad- und Platzhalterzeile.
     /// </summary>
@@ -108,6 +113,8 @@ type
     property FormatLine: TAtlasFormatLine read FFormatLine;
     /// <summary>Platzhalter-Zeile und passende Überladungen; setzt der Editor nach dem Anlegen.</summary>
     property Rules: IAtlasSignatureRules read FRules write FRules;
+    /// <summary>Wertezeile (#2584): Enabled und OnValue setzt der Editor; beim ersten Zugriff angelegt.</summary>
+    function ValueRow: TAtlasSignatureValueRow;
   end;
 
   /// <summary>Ansicht des Controllers zum Hint AHint.</summary>
@@ -359,13 +366,14 @@ begin
     Canvas.Brush.Style := bsClear;
     mPart := Rect(mLeft, mTop + mRowIndex * mHeight, mRight, mTop + (mRowIndex + 1) * mHeight);
     DrawText(Canvas.Handle, PChar(TAtlasStrings.Fmt(TAtlasTextId.MoreOverloads, [Length(FHelp.Signatures) -
-      cMaxSignatures])), -1, mPart,
-      cTextFlags);
+      cMaxSignatures])), -1, mPart, cTextFlags);
     Inc(mRowIndex);
   end;
+  ValueRow.Paint(Canvas, UIFont, TRect.Create(Scale(cBar) + Scale(cGap), mTop + mRowIndex * mHeight, ClientWidth,
+    mTop + mRowIndex * mHeight + ValueRow.Height(DocRowHeight)), Colors);
   if HasDocLine then
   begin
-    PaintDocLine(mTop + mRowIndex * mHeight + Scale(cPad));
+    PaintDocLine(mTop + mRowIndex * mHeight + ValueRow.Height(DocRowHeight) + Scale(cPad));
   end;
   PaintBorder;
 end;
@@ -375,6 +383,10 @@ var
   mRow, mIndex: Integer;
 begin
   inherited;
+  if (Button = mbLeft) and ValueRow.Pick(ValueRow.IndexAt(TPoint.Create(X, Y))) then
+  begin
+    Exit;
+  end;
   if (Button <> mbLeft) or not Assigned(FOnSelect) or (Y < CrumbHeight + Scale(cPad)) then
   begin
     Exit;
@@ -393,9 +405,13 @@ begin
   end;
 end;
 
-function TAtlasSignatureHint.FormatText: string;
+function TAtlasSignatureHint.ValueRow: TAtlasSignatureValueRow;
 begin
-  Result := TAtlasSignatureFormatText.Line(FFormatLine);
+  if FValueRow = nil then
+  begin
+    FValueRow := TAtlasSignatureValueRow.Create(Self);
+  end;
+  Result := FValueRow;
 end;
 
 function TAtlasSignatureHint.CrumbHeight: Integer;
@@ -472,7 +488,8 @@ var
   mDocumented: Boolean;
 begin
   Result := FRules.TooManyArguments(FHelp, FParameter) or
-    ParameterDocOf(FHelp, FSignature, FParameter, mName, mText, mDocumented) or (FormatText <> '');
+    ParameterDocOf(FHelp, FSignature, FParameter, mName, mText, mDocumented) or
+    (TAtlasSignatureFormatText.Line(FFormatLine) <> '');
 end;
 
 function TAtlasSignatureHint.DocHeight: Integer;
@@ -492,7 +509,7 @@ begin
     end;
   end;
   // Platzhalter-Zeile (#451) oben; ohne Parameter-Doku steht sie allein.
-  if FormatText <> '' then
+  if TAtlasSignatureFormatText.Line(FFormatLine) <> '' then
   begin
     Inc(mRows);
     if not FRules.TooManyArguments(FHelp, FParameter) and
@@ -545,16 +562,17 @@ begin
   Result := Result + [Point(mLineStart, Length(mLabel_))];
 end;
 
-function TAtlasSignatureHint.TotalRows: Integer;
+/// <summary>Zeilen aller gezeigten Überladungen samt der Zeile für den Rest.</summary>
+function TotalRowsOf(const ALayouts: TArray<TArray<TPoint>>; const AHelp: TAtlasSignatureHelp): Integer;
 var
   mLines: TArray<TPoint>;
 begin
   Result := 0;
-  for mLines in FLayouts do
+  for mLines in ALayouts do
   begin
     Inc(Result, Length(mLines));
   end;
-  if Length(FHelp.Signatures) > cMaxSignatures then
+  if Length(AHelp.Signatures) > TAtlasSignatureHint.cMaxSignatures then
   begin
     Inc(Result);
   end;
@@ -627,11 +645,13 @@ begin
     Canvas.Font := Font;
     Result := Max(Result, Min(Canvas.TextWidth(String.Join(' › ', CrumbPartsOf(FOuter, FCallName))), AAvailable));
   end;
-  if FormatText <> '' then
+  if TAtlasSignatureFormatText.Line(FFormatLine) <> '' then
   begin
     Canvas.Font := UIFont;
-    Result := Max(Result, Min(Canvas.TextWidth(FormatText), AAvailable));
+    Result := Max(Result, Min(Canvas.TextWidth(TAtlasSignatureFormatText.Line(FFormatLine)), AAvailable));
   end;
+  Canvas.Font := UIFont;
+  Result := Max(Result, Min(ValueRow.Width(Canvas), AAvailable));
   Canvas.Font := Font;
 end;
 
@@ -643,8 +663,18 @@ begin
   mAvailable := Scale(cMaxWidth) - 2 * Scale(cGap) - Scale(cBar) - 2;
   SetLength(FLayouts, ShownCount(FHelp));
   SetLength(FFirstRows, ShownCount(FHelp));
+  Canvas.Font := UIFont;
+  if (FSignature >= 0) and (FSignature <= High(FHelp.Signatures)) then
+  begin
+    ValueRow.Prepare(Canvas, FHelp.Signatures[FSignature].Values, FParameter, mAvailable, FRules);
+  end
+  else
+  begin
+    ValueRow.Clear;
+  end;
+  Canvas.Font := Font;
   mWidth := Min(ContentWidth(mAvailable) + 2 * Scale(cGap) + Scale(cBar) + 2, Scale(cMaxWidth));
-  mHeight := CrumbHeight + 2 * Scale(cPad) + TotalRows * LineHeight;
+  mHeight := CrumbHeight + 2 * Scale(cPad) + TotalRowsOf(FLayouts, FHelp) * LineHeight + ValueRow.Height(DocRowHeight);
   if HasDocLine then
   begin
     Inc(mHeight, DocHeight);
@@ -738,7 +768,7 @@ begin
   mRow := DocRowHeight;
   mPart := Rect(X, ATop + Scale(cDocPad), ClientWidth - Scale(cGap), ATop + Scale(cDocPad) + mRow);
   // Platzhalter (#451) zuerst: Problem in Fehlerfarbe, sonst Akzent.
-  if FormatText <> '' then
+  if TAtlasSignatureFormatText.Line(FFormatLine) <> '' then
   begin
     Canvas.Font := UIFont;
     if FFormatLine.IsError then
@@ -749,7 +779,8 @@ begin
     begin
       Canvas.Font.Color := ToColor(Colors.Accent);
     end;
-    DrawText(Canvas.Handle, PChar(FormatText), -1, mPart, cTextFlags or DT_END_ELLIPSIS);
+    DrawText(Canvas.Handle, PChar(TAtlasSignatureFormatText.Line(FFormatLine)), -1, mPart,
+      cTextFlags or DT_END_ELLIPSIS);
     OffsetRect(mPart, 0, mRow);
   end;
   if FRules.TooManyArguments(FHelp, FParameter) then
@@ -802,9 +833,13 @@ begin
     mSpoken := mSpoken + '. ' + TAtlasStrings.Fmt(TAtlasTextId.AccessParameter, [AParameter + 1,
       AHelp.Signatures[ASignature].Parameters[AParameter].Text(AHelp.Signatures[ASignature].Label_)]);
   end;
-  if FormatText <> '' then
+  if TAtlasSignatureFormatText.Line(FFormatLine) <> '' then
   begin
-    mSpoken := mSpoken + '. ' + FormatText;
+    mSpoken := mSpoken + '. ' + TAtlasSignatureFormatText.Line(FFormatLine);
+  end;
+  if ValueRow.Visible then
+  begin
+    mSpoken := mSpoken + '. ' + ValueRow.Spoken;
   end;
   Announce(mSpoken);
 end;
@@ -819,6 +854,7 @@ begin
   FLayouts := nil;
   FFirstRows := nil;
   FFormatLine := Default(TAtlasFormatLine);
+  ValueRow.Clear;
 end;
 
 procedure TAtlasSignatureHint.MoveTo(const AAnchor: TRect);

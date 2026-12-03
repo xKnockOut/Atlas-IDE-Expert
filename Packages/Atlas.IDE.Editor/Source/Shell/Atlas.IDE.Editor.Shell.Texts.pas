@@ -15,7 +15,8 @@ type
     ProblemNoneInFile, FormatCodeNothing, FormatCodeOff, UndoActionFormat, SlashNoAnswer, SettingsShiftWheelHScroll,
     SettingsSelectWhileWheel, SettingsUndoSingleStep, IndentUndoCommand, SettingsMultiCursorBox,
     SettingsMultiCursorBoxShortLines, SettingsBoxShortLinesEnd, SettingsBoxShortLinesSkip,
-    SettingsTemplateScripts, SettingsTemplateBuiltins, TemplateInsertCommand, SettingsUnitTab, UnitTabFindings,
+    SettingsTemplateScripts, SettingsTemplateBuiltins, TemplateInsertCommand, SettingsExpressionTypeRadix,
+    SettingsParameterValues, SettingsUnitTab, UnitTabFindings,
     UnitTabMetrics, UnitTabTests, UnitTabDependencies, UnitTabDocs);
 
   TAtlasEditorStrings = class
@@ -61,6 +62,8 @@ const
      'Code-Vorlagen mit Atlas-Platzhaltern (Skript-Engine „atlas“)',
      'Mitgelieferte Atlas-Vorlagen atodo, atest und afield',
      'Atlas-Vorlage einfügen …',
+     'Typ des Ausdrucks: Ganzzahlen auch hexadezimal und binär',
+     'Parameter-Hint: erlaubte Werte von Aufzählungen und Mengen zeigen',
      'Reiter „Atlas“ unter dem Editor (Steckbrief der Unit)',
      'Reiter „Atlas“: Befunde',
      'Reiter „Atlas“: Metriken',
@@ -95,6 +98,8 @@ const
      'Code templates with Atlas placeholders (“atlas” script engine)',
      'Bundled Atlas templates atodo, atest and afield',
      'Insert Atlas template …',
+     'Expression type: integers also in hexadecimal and binary',
+     'Parameter hint: show allowed values of enumerations and sets',
      '“Atlas” tab below the editor (unit profile)',
      '“Atlas” tab: findings',
      '“Atlas” tab: metrics',

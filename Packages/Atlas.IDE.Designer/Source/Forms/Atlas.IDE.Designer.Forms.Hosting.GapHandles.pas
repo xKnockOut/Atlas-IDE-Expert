@@ -257,7 +257,17 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasSettings.Current.DesignerGapHandles or not Active or not FindGroup then
+  if not TAtlasSettings.Current.DesignerGapHandles or not Active or not Application.Active then
+  begin
+    Hide;
+    Exit;
+  end;
+  // Gruppe nur nach einer Meldung des Designers neu bestimmen (#3504); sonst nur an die Lage rücken.
+  if SelectionChanged then
+  begin
+    Found := FindGroup;
+  end;
+  if not Found then
   begin
     Hide;
     Exit;
@@ -277,6 +287,8 @@ function TAtlasIdeGapHandles.FindGroup: Boolean;
 var
   mEditor: IOTAFormEditor;
   mRoot, mComponent: TComponent;
+  mSelected: TArray<TComponent>;
+  mCount: Integer;
 begin
   FParent := nil;
   FControls := nil;
@@ -287,16 +299,25 @@ begin
   begin
     Exit(False);
   end;
-  for mComponent in TAtlasDesignerAccess.Selection(mEditor, mRoot) do
+  // Vorab in voller Länge (#3504: Anhängen je Steuerelement war mit Strg+A quadratisch).
+  mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
+  SetLength(FControls, Length(mSelected));
+  SetLength(FStart, Length(mSelected));
+  mCount := 0;
+  for mComponent in mSelected do
   begin
     if not (mComponent is TControl) or (TControl(mComponent).Parent = nil) or
       ((FParent <> nil) and (TControl(mComponent).Parent <> FParent)) then
     begin
+      FControls := nil;
+      FStart := nil;
+      FParent := nil;
       Exit(False);
     end;
     FParent := TControl(mComponent).Parent;
-    FControls := FControls + [TControl(mComponent)];
-    FStart := FStart + [TControl(mComponent).BoundsRect];
+    FControls[mCount] := TControl(mComponent);
+    FStart[mCount] := TControl(mComponent).BoundsRect;
+    Inc(mCount);
   end;
   FLayout := TAtlasLayoutLogic.Gaps.Detect(FStart);
   Result := FLayout.Axis <> TAtlasGapAxis.None;
@@ -380,6 +401,8 @@ var
 begin
   Result := nil;
   SetLength(mGaps, Length(FLayout.Order) - 1);
+  // Eine Pille je Lücke, vorab in voller Länge (#3504).
+  SetLength(Result, Length(mGaps));
   mCursor := crSizeNS;
   if FLayout.Axis = TAtlasGapAxis.Row then
   begin
@@ -402,10 +425,10 @@ begin
         (mFirst.Bottom + mNext.Top) div 2);
     end;
     mCenter := Point(mCenter.X + AOrigin.X, mCenter.Y + AOrigin.Y);
-    Result := Result + [TAtlasHandle.Create(Rect(mCenter.X - Overlay.ScalePx(cPillWidth) div 2,
+    Result[mIndex] := TAtlasHandle.Create(Rect(mCenter.X - Overlay.ScalePx(cPillWidth) div 2,
       mCenter.Y - Overlay.ScalePx(cPillHeight) div 2, mCenter.X + Overlay.ScalePx(cPillWidth) div 2,
       mCenter.Y + Overlay.ScalePx(cPillHeight) div 2), TAtlasHandleKind.Pill, IntToStr(mGaps[mIndex]), mCursor,
-      mIndex)];
+      mIndex);
   end;
   mMuted := TAtlasLayoutLogic.Gaps.Deviating(mGaps);
   for mIndex := 0 to High(Result) do

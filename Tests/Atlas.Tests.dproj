@@ -157,6 +157,7 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.NameFacts.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Usages.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.UsageCounts.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.UnitFrameworks.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Accesses.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Extractor.Conditions.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Extractor.InlineRefs.Tests.pas"/>
@@ -342,6 +343,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Server.TestSupport.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Proposals.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.TypeFit.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.Completion.TypeFit.Libraries.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Flow.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.FormProposals.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Handle.Tests.pas"/>
@@ -1026,6 +1028,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Completion.Controller.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Signature\Atlas.IDE.Editor.Signature.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Signature\Atlas.IDE.Editor.Signature.Providers.Rules.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Signature\Atlas.IDE.Editor.Signature.ValueLine.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Contract.Rules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Providers.Rules.pas"/>
@@ -1038,6 +1041,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Members.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Hosting.View.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Atlas.IDE.Editor.Hover.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Plan.Tests.pas"/>
@@ -1046,6 +1051,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.Layout.Members.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.View.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Declaration.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Hover\Atlas.Plugin.Hover.Contract.DebugValue.pas"/>
@@ -1055,6 +1062,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.IdeHelpInsight.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Providers.Rules.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Signature.Providers.Rules.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Signature.ValueLine.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.InlayHints.Providers.Rules.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Visualizers.pas"/>

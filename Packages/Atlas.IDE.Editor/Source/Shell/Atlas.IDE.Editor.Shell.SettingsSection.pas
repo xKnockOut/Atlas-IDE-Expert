@@ -3,6 +3,8 @@
 // Abschnitt „Editor“ des Moduls Editor im Optionsdialog: Mausrad und Rückgängig (#3412) mit Umschalt+Mausrad
 // waagerecht (editor.shiftWheelHScroll), Markierung wächst beim Mausrad (editor.selectWhileWheel) und Strg+Z nur für
 // Textänderungen (editor.undoSingleStep); Rahmen der Mehrfachmarken (#2290) mit Schalter, kurzen Zeilen und Tasten;
+// Typ des Ausdrucks: Ganzzahlen auch hexadezimal und binär (hints.expressionType.radix, #2561); Parameter-Hint:
+// erlaubte Werte (completion.parameterValues, #2584);
 // Code-Vorlagen mit Atlas-Platzhaltern (#2656); Reiter „Atlas“ unter dem Editor (#2654, editor.unitTab) mit je einem
 // Kästchen für die Abschnitte in editor.unitTab.sections.
 
@@ -70,6 +72,8 @@ begin
   Key('keys.multiCursor.boxLeft', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxLeftCommand));
   Key('keys.multiCursor.boxRight', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxRightCommand));
   Key('keys.multiCursor.sequence', TAtlasStrings.Text(TAtlasTextId.MultiCursorSequenceCommand));
+  Switch('hints.expressionType.radix', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsExpressionTypeRadix));
+  Switch('completion.parameterValues', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsParameterValues));
   Switch('editor.templateScripts', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsTemplateScripts));
   Switch('editor.templateScripts.builtins', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsTemplateBuiltins));
   Switch('editor.unitTab', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsUnitTab));

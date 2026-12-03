@@ -55,6 +55,12 @@ type
     FLabel: string;
     FLabelAt: TPoint;
     FCount: Integer;
+    /// <summary>Gezeigter Inhalt gilt für FShownOrigin, FShownVisible und FShownLabel; False nach neuer Auswahl
+    /// oder einem Zug.</summary>
+    FShownValid: Boolean;
+    FShownOrigin: TPoint;
+    FShownVisible: TRect;
+    FShownLabel: string;
     function FindItems: Boolean;
     function GroupOf(AParent: TWinControl): Integer;
     procedure CollectNeighbours;
@@ -172,6 +178,7 @@ begin
   FLabel := SizeText(FItems[FDragged].Bounds, mResult.Items[FDragged], mResult.Changed);
   mAt := TAtlasDesignerAccess.BoundsInRoot(FControls[FDragged], FRoot);
   FLabelAt := Point(mAt.Right + Overlay.ScalePx(cMargin), mAt.Bottom + Overlay.ScalePx(cMargin) div 2);
+  FShownValid := False;
   ShowItems;
 end;
 
@@ -218,7 +225,17 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasSettings.Current.DesignerMultiResize or not Active or not FindItems then
+  if not TAtlasSettings.Current.DesignerMultiResize or not Active or not Application.Active then
+  begin
+    Hide;
+    Exit;
+  end;
+  // Auswahl nur nach einer Meldung des Designers neu lesen (#3504); sonst nur an die Lage rücken.
+  if SelectionChanged then
+  begin
+    Found := FindItems;
+  end;
+  if not Found then
   begin
     Hide;
     Exit;
@@ -234,29 +251,40 @@ var
   mEditor: IOTAFormEditor;
   mRoot, mComponent: TComponent;
   mControl: TControl;
+  mSelected: TArray<TComponent>;
+  mCount: Integer;
 begin
   FRoot := nil;
   FControls := nil;
   FItems := nil;
   FParents := nil;
   FKept := Default(TAtlasDesignerKept);
+  FShownValid := False;
   if not Application.Active or not TAtlasDesignerAccess.Current(mEditor, mRoot) or not (mRoot is TWinControl) then
   begin
     Exit(False);
   end;
   FRoot := TWinControl(mRoot);
-  for mComponent in TAtlasDesignerAccess.Selection(mEditor, mRoot) do
+  // Vorab in voller Länge (#3504: Anhängen je Steuerelement war mit Strg+A quadratisch).
+  mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
+  SetLength(FControls, Length(mSelected));
+  SetLength(FItems, Length(mSelected));
+  mCount := 0;
+  for mComponent in mSelected do
   begin
     if not (mComponent is TControl) or (TControl(mComponent).Parent = nil) then
     begin
       Continue;
     end;
     mControl := TControl(mComponent);
-    FControls := FControls + [mControl];
-    FItems := FItems + [TAtlasResizeItem.Create(mControl.BoundsRect, mControl.Constraints.MinWidth,
-      mControl.Constraints.MinHeight, IsFixed(mControl), GroupOf(mControl.Parent))];
+    FControls[mCount] := mControl;
+    FItems[mCount] := TAtlasResizeItem.Create(mControl.BoundsRect, mControl.Constraints.MinWidth,
+      mControl.Constraints.MinHeight, IsFixed(mControl), GroupOf(mControl.Parent));
+    Inc(mCount);
   end;
-  Result := Length(FControls) >= 2;
+  SetLength(FControls, mCount);
+  SetLength(FItems, mCount);
+  Result := mCount >= 2;
   FKept := TAtlasDesignerKept.Take(mEditor, mRoot);
   FKept.Add(FControls);
 end;
@@ -349,8 +377,15 @@ var
   mRect: TRect;
   mEdge: TAtlasResizeEdge;
   mAt: TPoint;
+  mLeftTop: Boolean;
+  mCount: Integer;
 begin
+  // Vorab in voller Länge: Je Steuerelement bis zu acht Griffe; Anhängen war bei großer Auswahl quadratisch und lief
+  // in jedem Takt und bei jedem Schritt eines Zugs (#3504).
   Result := nil;
+  SetLength(Result, Length(FControls) * (Ord(High(TAtlasResizeEdge)) + 1));
+  mCount := 0;
+  mLeftTop := TAtlasSettings.Current.DesignerMultiResizeLeftTopHandles;
   mHalf := Overlay.ScalePx(cHandleSize) div 2;
   for mIndex := 0 to High(FControls) do
   begin
@@ -362,33 +397,39 @@ begin
     mRect.Offset(AOrigin.X, AOrigin.Y);
     for mEdge := Low(TAtlasResizeEdge) to High(TAtlasResizeEdge) do
     begin
-      if (mEdge in [TAtlasResizeEdge.Left, TAtlasResizeEdge.Top]) and
-        not TAtlasSettings.Current.DesignerMultiResizeLeftTopHandles then
+      if (mEdge in [TAtlasResizeEdge.Left, TAtlasResizeEdge.Top]) and not mLeftTop then
       begin
         Continue;
       end;
       mAt := HandlePoint(mRect, mEdge);
-      Result := Result + [TAtlasHandle.Create(Rect(mAt.X - mHalf, mAt.Y - mHalf, mAt.X + mHalf + 1, mAt.Y + mHalf + 1),
-        TAtlasHandleKind.Square, '', HandleCursor(mEdge), mIndex * cEdgeSlots + Ord(mEdge))];
+      Result[mCount] := TAtlasHandle.Create(Rect(mAt.X - mHalf, mAt.Y - mHalf, mAt.X + mHalf + 1, mAt.Y + mHalf + 1),
+        TAtlasHandleKind.Square, '', HandleCursor(mEdge), mIndex * cEdgeSlots + Ord(mEdge));
+      Inc(mCount);
     end;
   end;
+  SetLength(Result, mCount);
 end;
 
 function TAtlasIdeMultiResize.FramesOf(const AOrigin: TPoint): TArray<TAtlasHandleFrame>;
 var
   mIndex: Integer;
   mRect: TRect;
+  mCount: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(FControls));
+  mCount := 0;
   for mIndex := 0 to High(FControls) do
   begin
     if FItems[mIndex].Fixed then
     begin
       mRect := TAtlasDesignerAccess.BoundsInRoot(FControls[mIndex], FRoot);
       mRect.Offset(AOrigin.X, AOrigin.Y);
-      Result := Result + [TAtlasHandleFrame.Create(mRect, TAtlasHandleFrameKind.Dashed)];
+      Result[mCount] := TAtlasHandleFrame.Create(mRect, TAtlasHandleFrameKind.Dashed);
+      Inc(mCount);
     end;
   end;
+  SetLength(Result, mCount);
 end;
 
 procedure TAtlasIdeMultiResize.ShowItems;
@@ -402,9 +443,19 @@ begin
     Hide;
     Exit;
   end;
+  // Im Takt ohne Änderung: Griffe stehen schon (Inhalt hängt nur an Auswahl, Lage im Fenster und Beschriftung).
+  if FShownValid and (mOrigin = FShownOrigin) and (mVisible = FShownVisible) and (FLabel = FShownLabel) then
+  begin
+    Overlay.ShowAt(mVisible);
+    Exit;
+  end;
   mLabelAt := Point(FLabelAt.X + mOrigin.X, FLabelAt.Y + mOrigin.Y);
   Overlay.SetContent(HandlesOf(mOrigin), FramesOf(mOrigin), FLabel, mLabelAt);
   Overlay.ShowAt(mVisible);
+  FShownValid := True;
+  FShownOrigin := mOrigin;
+  FShownVisible := mVisible;
+  FShownLabel := FLabel;
 end;
 
 function TAtlasIdeMultiResize.SizeText(const AOld, ANew: TRect; ACount: Integer): string;
