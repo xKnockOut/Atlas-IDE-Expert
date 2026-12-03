@@ -463,6 +463,22 @@ begin
   end;
 end;
 
+/// <summary>Status nach dem Sprint der Kachel: ohne Sprint NoSprint; ohne Zeitraum (#3449) Name und Zahlen, aber
+/// kein Burndown und kein Vergleich, beides braucht die Tage.</summary>
+procedure SetSprintStatus(var ATile: TAtlasSprintTile);
+begin
+  if not ATile.Sprint.Present then
+  begin
+    ATile.Status := TAtlasSprintTileStatus.NoSprint;
+  end
+  else
+  begin
+    ATile.Status := TAtlasSprintTileStatus.Ready;
+    ATile.Burndown := ATile.Burndown and ATile.Sprint.Known;
+    ATile.Compare := ATile.Compare and ATile.Sprint.Known;
+  end;
+end;
+
 function TAtlasIdeSprint.View: TAtlasSprintTile;
 var
   mTarget: TAtlasTrackerTarget;
@@ -506,14 +522,7 @@ begin
     mPrevious := FState.Previous;
   end;
   Result.Sprint := TAtlasTrackerSprint.View(FState.Snapshot, FState.Calendar, NowUtc, mPrevious);
-  if Result.Sprint.Known then
-  begin
-    Result.Status := TAtlasSprintTileStatus.Ready;
-  end
-  else
-  begin
-    Result.Status := TAtlasSprintTileStatus.NoSprint;
-  end;
+  SetSprintStatus(Result);
 end;
 
 procedure TAtlasIdeSprint.OpenBoard;

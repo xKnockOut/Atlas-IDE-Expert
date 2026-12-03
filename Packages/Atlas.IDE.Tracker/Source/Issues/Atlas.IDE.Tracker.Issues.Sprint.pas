@@ -553,6 +553,7 @@ begin
   Result.Start := ASnapshot.Sprint.Start;
   Result.Finish := ASnapshot.Sprint.Finish;
   Result.Known := (ASnapshot.Sprint.Start > 0) and (ASnapshot.Sprint.Finish > ASnapshot.Sprint.Start);
+  Result.Present := Result.Known or (Trim(ASnapshot.Sprint.Id) <> '') or (Trim(ASnapshot.Sprint.Name) <> '');
   mSummary := Summarize(ASnapshot, ACalendar, ANow);
   Result.DayCount := mSummary.Days;
   Result.Dates := ACalendar.SprintDays(ASnapshot.Sprint.Start, ASnapshot.Sprint.Finish);

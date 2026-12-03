@@ -167,7 +167,11 @@ begin
     mRange := Day(mTile.Sprint.Start) + '–' + Day(mTile.Sprint.Finish - OneSecond);
     Assert.AreEqual('Sprint 12 · ' + mRange + ' · beginnt am ' + Day(mTile.Sprint.Start),
       TAtlasTrackerSprintView.HeadingText(mTile));
+    // Ohne Zeitraum (#3449) nur der Name; ohne Sprint nichts.
     mTile.Sprint.Known := False;
+    mTile.Sprint.Name := '01.12.2026 - 04.01.2027';
+    Assert.AreEqual('01.12.2026 - 04.01.2027', TAtlasTrackerSprintView.HeadingText(mTile));
+    mTile.Sprint.Name := '';
     Assert.AreEqual('', TAtlasTrackerSprintView.HeadingText(mTile));
   finally
     TAtlasStrings.Language := mSaved;
