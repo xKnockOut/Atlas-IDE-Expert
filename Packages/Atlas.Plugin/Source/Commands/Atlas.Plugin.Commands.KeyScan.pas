@@ -164,7 +164,9 @@ const
     // Auswahl an den Assistenten: Befehl des Moduls KI-Assistenten.
     3,
     // Strg+Z nur für Textänderungen (#3412): Editorbefehle des Moduls Editor.
-    3, 3);
+    3, 3,
+    // Festhalten (#2292): keine Bindung, wirkt nur in der Suchleiste (Modul Suche).
+    0);
   cVkSpace = $20;
   cVkReturn = $0D;
   cVkF1 = $70;

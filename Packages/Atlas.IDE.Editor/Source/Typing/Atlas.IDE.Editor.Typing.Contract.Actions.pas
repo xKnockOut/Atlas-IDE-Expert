@@ -37,6 +37,8 @@ type
     LearnedEnabled: TFunc<Boolean>;
     /// <summary>Befehl „Gelernte Vorschläge anzeigen …“.</summary>
     ShowLearned: TProc;
+    /// <summary>Strg+Z direkt nach der Einrückung beim Tippen (#3325); False gibt die Taste weiter.</summary>
+    TryUndoIndent: TFunc<Boolean>;
     /// <summary>NewLine, wenn gesetzt.</summary>
     procedure RunNewLine(ADirection: TAtlasNewLineDirection);
     /// <summary>LearnedEnabled gesetzt und wahr?</summary>

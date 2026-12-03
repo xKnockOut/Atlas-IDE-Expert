@@ -33,6 +33,7 @@ uses
   Atlas.IDE.Search.Find.Contract.FormPlaces,
   Atlas.IDE.Search.Find.Logic,
   Atlas.IDE.Search.Find.FormPlaces,
+  Atlas.IDE.Search.Find.KeptLists,
   Atlas.IDE.Search.UnitSearch.Contract,
   Atlas.IDE.Search.UnitSearch.Logic;
 
@@ -74,8 +75,10 @@ function SearchFindServices: TAtlasFindServices;
 var
   mLogic: IAtlasFindLogic;
   mPlaces: IAtlasFormPlaces;
+  mKept: IAtlasSearchKeptLists;
 begin
   mLogic := TAtlasFindLogic.Create(ApplySearchEdit);
+  mKept := TAtlasSearchKeptLists.Create;
   Result := Default(TAtlasFindServices);
   Result.Logic := mLogic;
   Result.CurrentText := CurrentText;
@@ -86,6 +89,7 @@ begin
     begin
       Result := FormLocate;
     end;
+  Result.KeptLists := mKept;
 end;
 
 function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;

@@ -22,7 +22,9 @@ type
     SettingsSearchMessages, SettingsUnitSearchReplaceUseUnit, SettingsUnitSearchReplaceForms,
     SettingsSearchReplaceBar, SettingsSearchRegex, SettingsSearchHistory, SettingsSearchMultiFile,
     SettingsSearchFileMasks, SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine,
-    SettingsSearchFormHits, SettingsQuery, MenuGroupUnits);
+    SettingsSearchFormHits, SettingsQuery, MenuGroupUnits,
+    // Trefferlisten festhalten (#2292).
+    SearchKeepCommand, SearchKeptCommand, SettingsSearchKeptResults, SettingsSearchKeepKey);
 
   TAtlasSearchStrings = class
   public
@@ -81,7 +83,11 @@ const
      'Treffer in den Meldungen nach Routine gruppieren (sonst eine flache Liste)',
      'Treffer in Formulardateien im Designer zeigen (Umschalt+Doppelklick: Text)',
      'Code-Abfragen (Fenster „Atlas-Abfrage“, MCP query_code, AtlasServer --query)',
-     'Units und Abfragen'),
+     'Units und Abfragen',
+     'Atlas-Suche: Trefferliste festhalten',
+     'Atlas-Suche: festgehaltene Trefferlisten …',
+     'Festgehaltene Trefferlisten (älteste fällt weg; 0 = Festhalten aus)',
+     'Taste „Festhalten“ in der Suchleiste'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -124,7 +130,11 @@ const
      'Group matches in Messages by routine (otherwise a flat list)',
      'Show matches in form files in the designer (Shift+double-click: text)',
      'Code queries (window “Atlas Query”, MCP query_code, AtlasServer --query)',
-     'Units and queries'));
+     'Units and queries',
+     'Atlas Search: keep results',
+     'Atlas Search: kept result lists …',
+     'Kept result lists (the oldest is dropped; 0 = keeping off)',
+     'Key “Keep” in the search bar'));
 
 { TAtlasSearchStrings }
 

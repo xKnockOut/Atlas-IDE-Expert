@@ -21,6 +21,8 @@ type
     FormPlaces: IAtlasFormPlaces;
     /// <summary>Designer, der Formular-Treffer zeigt; nil ohne Modul Designer (#2291).</summary>
     FormLocate: TFunc<IAtlasFormLocate>;
+    /// <summary>Festgehaltene Trefferlisten (#2292).</summary>
+    KeptLists: IAtlasSearchKeptLists;
   end;
 
 /// <summary>Logik und Dienste setzen; Default(TAtlasFindServices) nimmt sie zurück.</summary>
@@ -33,6 +35,8 @@ function FindCurrentText(const AFileName: string): string;
 function FindFormPlaces: IAtlasFormPlaces;
 /// <summary>Designer für Formular-Treffer; nil ohne Dienst oder Modul.</summary>
 function FindFormLocate: IAtlasFormLocate;
+/// <summary>Festgehaltene Trefferlisten (#2292); nil vor UseFindServices.</summary>
+function FindKeptLists: IAtlasSearchKeptLists;
 
 implementation
 
@@ -70,6 +74,11 @@ begin
   begin
     Result := GServices.FormLocate();
   end;
+end;
+
+function FindKeptLists: IAtlasSearchKeptLists;
+begin
+  Result := GServices.KeptLists;
 end;
 
 initialization

@@ -290,6 +290,14 @@ begin
   AResult.ExpectedType := AData.GetValue<string>('expected', '');
   AResult.Fits := AData.GetValue('fits') is TJSONTrue;
   AResult.FitsLoosely := AData.GetValue('fitsLoosely') is TJSONTrue;
+  // Erwarteter Typ (#3233) und Verlauf der Routine (#3248).
+  AResult.ContainsVia := AData.GetValue<string>('containsVia', '');
+  AResult.AbstractType := AData.GetValue('abstractType') is TJSONTrue;
+  AResult.FitsLate := AData.GetValue('fitsLate') is TJSONTrue;
+  AResult.Released := AData.GetValue('released') is TJSONTrue;
+  AResult.RecentUse := AData.GetValue<Integer>('recentUse', 0);
+  AResult.CreatedHere := AData.GetValue('createdHere') is TJSONTrue;
+  AResult.PreferredOwner := AData.GetValue('preferredOwner') is TJSONTrue;
   AResult.AccessorOf := AData.GetValue<string>('accessorOf', '');
   AResult.Restricted := AData.GetValue('restricted') is TJSONTrue;
   AResult.Deprecated := AData.GetValue('deprecated') is TJSONTrue;

@@ -149,7 +149,7 @@ class procedure TAtlasIdeSearchFormHits.AddFile(const AHits: TAtlasFileHits;
 var
   mEntry: TAtlasSearchEntry;
   mPlace: TAtlasFormPlace;
-  mLineText: string;
+  mLineText, mText: string;
 begin
   for mEntry in AEntries do
   begin
@@ -159,9 +159,10 @@ begin
     begin
       mLineText := AHits.Lines[mEntry.Line - 1];
     end;
+    mText := FindFormPlaces.HitText(mPlace, mLineText);
     TAtlasIdeSearchMessages.AddCustom(TFormHitMessage.Create(AHits.FileName, mEntry.Line, mEntry.Column,
-      Format('%s(%d): %s', [ExtractFileName(AHits.FileName), mEntry.Line,
-      FindFormPlaces.HitText(mPlace, mLineText)]), mPlace) as IOTACustomMessage);
+      Format('%s(%d): %s', [ExtractFileName(AHits.FileName), mEntry.Line, mText]), mPlace) as IOTACustomMessage,
+      TAtlasSearchListLine.Hit(AHits.FileName, mText, mEntry.Line, mEntry.Column, -1));
   end;
 end;
 
