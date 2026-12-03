@@ -6,7 +6,7 @@
 // Atlas.IDE.Build.StartProfiles.Flow; diese Unit verbindet beides mit der IDE und macht aus den Ergebnissen
 // Meldungen und Einträge der Auswahl.
 // - Was die IDE kann (Projekte, Startoptionen, „Start“, Meldungsansicht, Auswahlfenster, Namensabfrage), reicht
-//   die Shell als TAtlasStartProfileHost herein: Base (Atlas.IDE.Foundation.StartOptions, .TeamFile) und
+//   die Shell als TAtlasStartProfileHost herein: Base (Atlas.IDE.Base.Platform.StartOptions, .TeamFile) und
 //   Atlas.IDE.Build.StartProfiles.Hosting.Service.
 // - Auswahl (Befehl „Startprofil: …“, Atlas.StartProfile, und Klick auf das Statusfeld): Profile des aktiven
 //   Projekts (erst aus .atlas, dann persönliche), „Kein Startprofil“, „Aktuelle Startoptionen als persönliches

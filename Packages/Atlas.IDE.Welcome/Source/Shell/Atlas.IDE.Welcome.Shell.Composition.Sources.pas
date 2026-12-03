@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Settings.Options,
+  Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Welcome.Shell.ContinueIssues.Link,
   Atlas.IDE.Welcome.Shell.WhatsNew,
   Atlas.IDE.Welcome.Shell.Projects,

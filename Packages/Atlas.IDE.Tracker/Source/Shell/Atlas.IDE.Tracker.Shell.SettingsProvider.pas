@@ -2,7 +2,7 @@
 
 // Abschnitt „Issue-Tracker“ im Optionsdialog, IDE-Teil des Moduls Tracker
 // (#1455), Rolle Adapters für IAtlasSettingsSectionProvider aus
-// Atlas.UI.Settings.Contract. TAtlasIdeTrackerSettings meldet die Composition
+// Atlas.IDE.Base.Foundation.SettingsSections. TAtlasIdeTrackerSettings meldet die Composition
 // des Moduls über seinen Scope an: Für jede Optionsseite entsteht ein
 // TAtlasTrackerSettingsSection mit den Haken dazu (Hooks).
 // TAtlasIdeTrackerBranchSettings legt den Unterpunkt „Versionsverwaltung“
@@ -25,7 +25,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.UI.Settings.Contract;
+  Atlas.IDE.Base.Foundation.SettingsSections;
 
 type
   TAtlasIdeTrackerSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)

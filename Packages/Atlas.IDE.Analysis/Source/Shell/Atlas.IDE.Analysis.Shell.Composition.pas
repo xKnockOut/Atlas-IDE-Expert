@@ -55,7 +55,7 @@ uses
   Atlas.IDE.Base.Platform.Results.Impact,
   Atlas.Plugin.SymbolPath.Model,
   Atlas.IDE.Base.Platform.Results.Window,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Analysis.Architecture.Grouping,
   Atlas.IDE.Analysis.Architecture.Hosting.Service,
   Atlas.IDE.Analysis.Architecture.Providers.Protocol,

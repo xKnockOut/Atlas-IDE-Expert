@@ -14,8 +14,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Settings.Contract,
-  Atlas.UI.Settings.Section,
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.VersionControl.Shell.SettingsPart,
   Atlas.IDE.VersionControl.Shell.SettingsKind,
   Atlas.IDE.VersionControl.Shell.SettingsTools,

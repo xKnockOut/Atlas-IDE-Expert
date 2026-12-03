@@ -648,6 +648,7 @@ Atlas.Common.Updates.Tests
 # Plugin-Kern
 Atlas.Plugin.Calls.Optional.Tests
 Atlas.IDE.Base.Core.Modules.Contributions.Tests
+Atlas.IDE.Base.Settings.Hosting.Services.Tests
 Atlas.IDE.Base.Core.DebugSource.Tests
 Atlas.IDE.Base.Adapters.ModuleContributions.Tests
 Atlas.IDE.Assistants.Access.EditPlan.Tests
@@ -700,7 +701,7 @@ Atlas.Plugin.Status.FieldFlow.Tests
 Atlas.Plugin.Status.Signal.Tests
 Atlas.IDE.Editor.Toolbar.Plan.Tests
 Atlas.IDE.Base.Peek.Hosting.Plan.Tests
-Atlas.Core.Settings.NodeScope.Tests
+Atlas.Plugin.Settings.NodeScope.Tests
 Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Plugin.Problems.Findings.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
@@ -829,7 +830,7 @@ Atlas.IDE.Debugger.Debug.LaunchGroups.Tests
 Atlas.IDE.Debugger.Debug.ConsoleCapture.Tests
 Atlas.IDE.Build.RunningProgram.Plan.Tests
 Atlas.Plugin.Processes.OutputLines.Tests
-Atlas.Core.Settings.BuildDebug.Tests
+Atlas.Plugin.Settings.StoreIo.BuildDebug.Tests
 Atlas.Plugin.Settings.KeyCodes.Tests
 Atlas.IDE.Analysis.Architecture.Model.Tests
 Atlas.IDE.Analysis.Architecture.Hosting.MapMarks.Tests
@@ -904,7 +905,7 @@ Atlas.IDE.Search.Shell.Texts.Tests
 Atlas.IDE.Search.Query.Hosting.Texts.Tests
 Atlas.IDE.Search.UnitSearch.Hosting.Texts.Tests
 Atlas.IDE.Rules.Shell.Texts.Tests
-Atlas.UI.Settings.Strings.Tests
+Atlas.IDE.Base.Settings.Hosting.Texts.Tests
 Atlas.IDE.Base.Setup.Hosting.Texts.Tests
 Atlas.Plugin.Status.Strings.Tests
 Atlas.IDE.Base.Platform.StatusBar.Texts.Tests
@@ -929,7 +930,7 @@ Atlas.IDE.Editor.Hover.Hosting.Layout.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Members.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.Tests
-Atlas.Core.Settings.Tests
+Atlas.Plugin.Settings.StoreIo.Tests
 Atlas.IDE.Tests.Testing.Stale.Tests
 Atlas.IDE.Tests.Testing.OnSave.Tests
 Atlas.IDE.Tests.Testing.Leaks.Tests

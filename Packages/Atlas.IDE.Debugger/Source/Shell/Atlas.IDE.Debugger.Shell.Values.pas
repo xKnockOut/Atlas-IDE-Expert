@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValues,

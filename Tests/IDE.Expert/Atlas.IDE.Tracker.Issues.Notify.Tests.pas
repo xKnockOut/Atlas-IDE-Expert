@@ -62,7 +62,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.DateUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.Files,

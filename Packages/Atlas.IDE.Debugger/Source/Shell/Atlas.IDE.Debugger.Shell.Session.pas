@@ -66,7 +66,7 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Hosting.OwnCode,

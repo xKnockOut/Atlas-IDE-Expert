@@ -51,7 +51,7 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
-  Atlas.IDE.Foundation.StartOptions,
+  Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Core.Projects.Context,
   Atlas.ToolsApi.Files.Service;

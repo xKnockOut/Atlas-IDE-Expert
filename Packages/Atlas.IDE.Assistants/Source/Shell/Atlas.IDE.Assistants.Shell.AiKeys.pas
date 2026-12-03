@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Assistants.Ai.Providers.Http,
   Atlas.IDE.Assistants.Ai.Probe,
   Atlas.IDE.Assistants.Ai.Hosting.IdeProviders,
-  Atlas.IDE.Settings.OptionsDialog;
+  Atlas.IDE.Base.Settings.Hosting.OptionsDialog;
 
 var
   GAiProbe: TAtlasIdeAiProbe;

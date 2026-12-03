@@ -9,7 +9,7 @@
 interface
 
 uses
-  Atlas.UI.Settings.Section;
+  Atlas.IDE.Base.Core.SettingsSection;
 
 type
   TAtlasBookmarksEditorSection = class(TAtlasSettingsSection)

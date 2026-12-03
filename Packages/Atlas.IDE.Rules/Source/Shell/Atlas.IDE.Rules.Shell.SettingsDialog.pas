@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Rules.Shell.SettingsDialog;
 
 // Regel-Editor im Dialog der Server-Einstellungen (#909), Teil des Moduls
-// Prüfregeln (#1755; vorher Atlas.UI.Settings.ProjectDialog in Base). Der
+// Prüfregeln (#1755; vorher Atlas.IDE.Base.Settings.Hosting.ProjectDialog in Base). Der
 // Dialog von Base (TAtlasProjectSettingsDialog) zeigt "rules" ohne Modul als
 // JSON-Text; TAtlasRulesSettingsDialog leitet ab und zeigt dort den
 // Regel-Editor (TAtlasRulesEditor) aus dem Regelkatalog (Catalog): auf der
@@ -17,7 +17,7 @@ interface
 uses
   System.Classes,
   Vcl.ComCtrls,
-  Atlas.UI.Settings.ProjectDialog,
+  Atlas.IDE.Base.Settings.Hosting.ProjectDialog,
   Atlas.IDE.Rules.RuleEditor.Hosting.Editor;
 
 type

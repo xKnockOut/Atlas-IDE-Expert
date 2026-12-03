@@ -7,7 +7,7 @@
 // der Hintergrund des Reiters scheint durch. Die Höhe folgt dem Inhalt: Zeilen
 // stehen mit alTop untereinander, ausgeblendete (Filter) fallen heraus.
 // Welche Zeilen hineingehören und wann sie gesperrt sind, bestimmt die Seite
-// (Atlas.UI.Settings.Page) aus Atlas.Core.Settings.Groups.
+// (Atlas.IDE.Base.Settings.Hosting.Page) aus Atlas.Plugin.Settings.Groups.
 
 interface
 

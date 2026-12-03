@@ -2,7 +2,7 @@
 
 // Texte zu „Regionen beim Öffnen“ (#1814, editor.regionFolds): Befehle zum Zu- und Aufklappen aller Regionen,
 // deutsch und englisch. Dazu „Große Blöcke einklappen“ (#2795, editor.blockFolds): Befehle und Meldungen. Die Texte
-// der Optionsseite stehen in Atlas.UI.Settings.EditorTexts (Base). Eigene Tabelle, weil
+// der Optionsseite stehen in Atlas.IDE.Base.Settings.Hosting.EditorTexts (Base). Eigene Tabelle, weil
 // Atlas.Plugin.Localization.Strings über der Grenze der Unitlänge liegt.
 
 interface

@@ -49,7 +49,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Commands.KeyMap,
   Atlas.Plugin.Commands.KeyScan,

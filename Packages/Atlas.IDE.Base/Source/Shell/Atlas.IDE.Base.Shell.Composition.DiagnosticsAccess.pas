@@ -30,10 +30,10 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
-  Atlas.Core.Settings.QuickToggles,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.QuickToggles,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Settings.QuickToggles,
+  Atlas.IDE.Base.Settings.Hosting.QuickToggles,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Platform.Compile.IdleGate,
   Atlas.Plugin.Diagnostics.Guard,

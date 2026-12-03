@@ -10,7 +10,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.VersionControl.Shell.SettingsSection;
 
 type

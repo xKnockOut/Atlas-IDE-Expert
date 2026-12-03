@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Problems.Switches,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.Elements,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.WorkspaceEdit,

@@ -19,11 +19,13 @@ uses
   Atlas.Plugin.Status.FieldFlow;
 
 /// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, Puffer
-/// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), dazu die
-/// Adapter der Probleme (InstallProblemsAdapters, InstallProblemsHelp). Ab der Unit-Initialisierung, vor dem
-/// ersten Lesen der Einstellungen.</summary>
+/// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), die
+/// Dienste der Optionsseiten (ProvideSettingsServices, #3093), dazu die Adapter der Probleme
+/// (InstallProblemsAdapters, InstallProblemsHelp). Ab der Unit-Initialisierung, vor dem ersten Lesen der
+/// Einstellungen.</summary>
 procedure InstallIdeAdapters;
-/// <summary>Die Verträge von Base für die Editor-Funktionen zurücknehmen (#2929); nach deren Abbau.</summary>
+/// <summary>Die Verträge von Base für die Editor-Funktionen (#2929) und die Dienste der Optionsseiten zurücknehmen;
+/// nach deren Abbau.</summary>
 procedure RevokeIdeAdapters;
 /// <summary>Aktiver Editor für TAtlasIdeHost.</summary>
 function ActiveEditorAdapter: IAtlasActiveEditor;
@@ -39,17 +41,18 @@ implementation
 
 uses
   ToolsAPI,
-  Atlas.Core.Settings.Plugin,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Adapters.ActiveEditor,
   Atlas.IDE.Base.Adapters.EditorFiles,
-  Atlas.IDE.Foundation.Adapters.RegistryStore,
+  Atlas.IDE.Base.Adapters.RegistryStore,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Base.Adapters.EditSurface,
   Atlas.IDE.Base.Commands.Hosting.PaletteRegistry,
   Atlas.IDE.Base.Adapters.Status.FieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
+  Atlas.IDE.Base.Shell.Composition.SettingsServices,
   Atlas.IDE.Base.Shell.Composition.WorkspaceEdits,
   Atlas.Plugin.Editor.Contract;
 
@@ -67,12 +70,14 @@ begin
       Result := TAtlasIdeEditSurface.Create(AView);
     end;
   ProvideBaseContracts;
+  ProvideSettingsServices;
   InstallProblemsAdapters;
   InstallProblemsHelp;
 end;
 
 procedure RevokeIdeAdapters;
 begin
+  RevokeSettingsServices;
   RevokeBaseContracts;
   RevokeWorkspaceEdits;
 end;

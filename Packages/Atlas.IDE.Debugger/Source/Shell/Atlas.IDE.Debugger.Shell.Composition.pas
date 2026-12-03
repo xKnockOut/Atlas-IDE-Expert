@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.DisplayRules,

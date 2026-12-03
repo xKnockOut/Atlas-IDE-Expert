@@ -4,7 +4,7 @@
 // Dateien: Liste lesen und schreiben, passende Abfragen je Projekt (Verbindung,
 // Tracker-Projekt, Vorgabe des Anbieters), gewählte Abfrage mit und ohne
 // Klappliste und das Merken von Wahl und Trefferzahl je Projekt. Die Übernahme
-// von issues.query prüft Atlas.Core.Settings.QueryMigration.Tests.
+// von issues.query prüft Atlas.Plugin.Settings.QueryMigration.Tests.
 
 interface
 

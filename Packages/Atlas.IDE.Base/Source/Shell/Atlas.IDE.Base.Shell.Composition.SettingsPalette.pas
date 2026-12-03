@@ -23,14 +23,14 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
   Atlas.IDE.Base.Shell.Adapters.SettingsPalette,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Settings.Options,
-  Atlas.IDE.Settings.QuickToggles,
-  Atlas.IDE.Settings.ModuleNodes;
+  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Settings.Hosting.Options,
+  Atlas.IDE.Base.Settings.Hosting.QuickToggles,
+  Atlas.IDE.Base.Settings.Hosting.ModuleNodes;
 
 { TAtlasIdeSettingsPalette }
 

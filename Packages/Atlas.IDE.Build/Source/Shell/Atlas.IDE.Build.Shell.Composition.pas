@@ -44,7 +44,7 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Build.RunningProgram.Plan,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.OpenBuild.Contract,
   Atlas.IDE.Build.OpenBuild.Plan,
   Atlas.IDE.Build.OpenBuild.Hosting.Service,

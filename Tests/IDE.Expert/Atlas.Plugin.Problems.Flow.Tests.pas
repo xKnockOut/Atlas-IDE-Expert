@@ -11,7 +11,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Problems.Contract.Sync,
   Atlas.Plugin.Problems.Flow,
   Atlas.Tests.ProblemsSyncFake;

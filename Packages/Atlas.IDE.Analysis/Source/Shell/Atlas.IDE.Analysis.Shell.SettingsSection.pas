@@ -8,7 +8,7 @@
 interface
 
 uses
-  Atlas.UI.Settings.Section;
+  Atlas.IDE.Base.Core.SettingsSection;
 
 type
   TAtlasAnalysisSettingsSection = class(TAtlasSettingsSection)

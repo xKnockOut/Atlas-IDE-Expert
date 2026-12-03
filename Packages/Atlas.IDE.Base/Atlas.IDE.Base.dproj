@@ -320,6 +320,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Appearance.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Background.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.BaseContracts.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Build.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Drawing.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.EditorBars.pas"/>
@@ -341,7 +342,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.OverviewKinds.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ContextMenuGroups.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.Plugin.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StoreIo.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Settings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Access.pas"/>
@@ -362,94 +363,94 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Snippets.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.VersionControl.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Welcome.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.pas">
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.pas">
             <Form>AtlasSettingsPage</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Bindings.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.OptionsTree.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Sheets.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Host.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.General.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Completion.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Transfer.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.TeamFile.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.EditorView.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.EditorCode.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Colors.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Index.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Build.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Rules.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Commands.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Robustness.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Startup.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Parts.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Sections.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Nodes.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Tree.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Marks.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Transfer.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.SnippetsPage.pas">
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Bindings.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.OptionsTree.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Sheets.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Host.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.General.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Completion.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Transfer.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.TeamFile.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.EditorView.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.EditorCode.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Colors.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Index.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Build.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Rules.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Commands.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Robustness.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Startup.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Parts.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Sections.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Nodes.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Tree.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Marks.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.TransferDialog.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.SnippetsPage.pas">
             <Form>AtlasSnippetsPage</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Keys.pas">
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Keys.pas">
             <Form>AtlasKeysPage</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Settings.pas"/>
-        <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.Adapters.RegistryStore.pas"/>
+        <DCCReference Include="Source\Core\Settings\Atlas.IDE.Base.Core.Settings.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.RegistryStore.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.EditorSettings.pas"/>
         <DCCReference Include="Source\Core\Host\Atlas.IDE.Base.Core.Host.pas"/>
-        <DCCReference Include="Source\IDE\Foundation\Atlas.IDE.Foundation.StartOptions.pas"/>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.Options.pas"/>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.OptionsDialog.pas"/>
+        <DCCReference Include="Source\Platform\Atlas.IDE.Base.Platform.StartOptions.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Options.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.OptionsDialog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsPalette.pas"/>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.PageOptions.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.PageOptions.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.KeyCodes.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Schema.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.Scopes.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Scopes.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.SchemaData.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.PluginSchemaData.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProfileData.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Catalog.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.Transfer.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.Experimental.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.ModuleSwitches.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Experimental.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ModuleSwitches.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.RuleChecksNotice.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.Groups.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Groups.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.PageNames.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.ProjectDialog.pas"/>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.Project.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.ProjectDialog.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Project.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Layers.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Choices.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Validation.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.SchemaCheck.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Baseline.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.ServerPage.pas">
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.ServerPage.pas">
             <Form>AtlasServerPage</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.ServerTool.pas"/>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.ServerActions.pas"/>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.ModuleNodes.pas">
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.ServerTool.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.ServerActions.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.ModuleNodes.pas">
             <Form>AtlasModuleNodePage</Form>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.SubPages.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.SubPages.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.KeyConflicts.pas"/>
         <DCCReference Include="Source\Commands\Atlas.IDE.Base.Commands.Hosting.IdeKeys.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.KeyMap.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.KeyCaptions.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.KeyScan.pas"/>
         <DCCReference Include="Source\Commands\Atlas.IDE.Base.Commands.Hosting.KeyMapForm.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.CustomKeys.pas"/>
         <DCCReference Include="Source\Commands\Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog.pas"/>
         <DCCReference Include="Source\Commands\Atlas.IDE.Base.Commands.Hosting.KeyMap.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.KeyCaptions.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.Usage.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.Tips.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.KeyFallback.pas"/>
@@ -488,8 +489,8 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Texts.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Strings.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.EditorTexts.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.EditorTexts.pas"/>
         <DCCReference Include="Source\Setup\Atlas.IDE.Base.Setup.Hosting.Texts.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Strings.pas"/>
         <DCCReference Include="Source\Platform\StatusBar\Atlas.IDE.Base.Platform.StatusBar.Texts.pas"/>
@@ -578,18 +579,19 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.FieldFlow.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.IndexStore.pas"/>
         <DCCReference Include="Source\Platform\Status\Atlas.IDE.Base.Platform.Status.Window.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.QuickToggles.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.QuickToggles.pas"/>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.QuickToggles.pas"/>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.Transfer.pas"/>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.Experimental.pas"/>
-        <DCCReference Include="Source\IDE\Settings\Atlas.IDE.Settings.RuleChecksNotice.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.NodeScope.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.Search.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.QuickToggles.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.QuickTogglesDialog.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.QuickToggles.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Transfer.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Experimental.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Services.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.RuleChecksNotice.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.NodeScope.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Search.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Adapters.SettingsPalette.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.History.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.Renames.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.QueryMigration.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.History.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Renames.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.QueryMigration.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\CiBuild\Atlas.Plugin.CiBuild.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Credentials\Atlas.Plugin.Credentials.Contract.pas"/>
@@ -650,10 +652,10 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Handshake.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.KnownPackages.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHosting.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.Contract.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.Parts.pas"/>
-        <DCCReference Include="Source\Core\Settings\Atlas.Core.Settings.StoreValues.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Contract.Store.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Parts.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StoreValues.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.SettingsSections.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Teardown.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ExitWatch.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ThreadList.pas"/>
@@ -940,12 +942,12 @@
         <DCCReference Include="..\Atlas.Text\Source\PascalScan\Atlas.Text.PascalScan.pas"/>
         <DCCReference Include="..\Atlas.WinBase\Source\Process\Atlas.WinBase.Process.pas"/>
         <DCCReference Include="..\Atlas.WinBase\Source\Files\Atlas.WinBase.Files.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Overview.pas">
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Overview.pas">
             <Form>AtlasSettingsOverview</Form>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Page.Search.pas"/>
-        <DCCReference Include="Source\UI\Settings\Atlas.UI.Settings.Section.pas"/>
+        <DCCReference Include="Source\Settings\Atlas.IDE.Base.Settings.Hosting.Page.Search.pas"/>
+        <DCCReference Include="Source\Core\Settings\Atlas.IDE.Base.Core.SettingsSection.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Undo.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Results.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Adapters.ResultsItems.pas"/>

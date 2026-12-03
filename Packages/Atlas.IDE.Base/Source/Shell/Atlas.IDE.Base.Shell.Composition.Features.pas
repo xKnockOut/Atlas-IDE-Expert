@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Diagnostics.StartTimes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Platform.StructureSwitch,
   Atlas.IDE.Base.Platform.Undo.Changes,

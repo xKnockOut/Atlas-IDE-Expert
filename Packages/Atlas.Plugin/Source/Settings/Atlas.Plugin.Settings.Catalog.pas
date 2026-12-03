@@ -6,7 +6,7 @@
 //   aus TAtlasPluginSettings.Load/Save; Name = Registry-Name, x-key = Schlüssel
 //   in der Exportdatei, x-area = Bereich, x-page = Seite, x-parent = Hauptschalter
 //   und x-node = Unterpunkt im Baum der Optionsseite (#890, ausgewertet in
-//   Atlas.Core.Settings.Groups); die Unterpunkte selbst stehen in x-nodes.
+//   Atlas.Plugin.Settings.Groups); die Unterpunkte selbst stehen in x-nodes.
 // - schemas/atlas.schema.json (AtlasSchemaJson): jeder globale Schlüssel der
 //   settings.json (x-scope "global" oder "both"); Objekte zerfallen eine Ebene
 //   tief in ihre globalen Glieder, der Bereich kommt aus x-area des Glieds oder
@@ -19,7 +19,7 @@
 // erkennen und zu melden. Neue Einstellungen kommen damit ohne feste Liste in
 // Export, Import und Zurücksetzen (Voraussetzung für #767).
 // Beschreibung, Synonyme (x-keywords) und Schnellschalter trägt der Katalog für die Suche über die Einstellungen
-// (#1884, Atlas.Core.Settings.Search).
+// (#1884, Atlas.Plugin.Settings.Search).
 // IndexOfKey und IndexOfName schlagen in einem Verzeichnis nach (#2372): Die Optionsseite fragt sie für jedes
 // Element und jeden Hauptschalter darüber; linear durch knapp 1000 Einträge kostete das je Knoten spürbar Zeit.
 

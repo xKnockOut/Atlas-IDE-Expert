@@ -1,19 +1,4 @@
 Package	Unit	Datei	Grund
-Atlas.IDE.Base	Atlas.Core.Settings.Contract	Core/Settings/Atlas.Core.Settings.Contract.pas	Ordner `Core/Settings`; Vertrag für die Einstellungsteile der Module (#1455, Entscheidung 3)
-Atlas.IDE.Base	Atlas.Core.Settings.Experimental	Core/Settings/Atlas.Core.Settings.Experimental.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Groups	Core/Settings/Atlas.Core.Settings.Groups.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.History	Core/Settings/Atlas.Core.Settings.History.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.ModuleSwitches	Core/Settings/Atlas.Core.Settings.ModuleSwitches.pas	Ordner `Core/Settings`; Modul-Schalter (#1454)
-Atlas.IDE.Base	Atlas.Core.Settings.NodeScope	Core/Settings/Atlas.Core.Settings.NodeScope.pas	Ordner `Core/Settings`; Knoten je Package in den Optionen (#1903)
-Atlas.IDE.Base	Atlas.Core.Settings.Parts	Core/Settings/Atlas.Core.Settings.Parts.pas	Ordner `Core/Settings`; zentrale Stelle der Einstellungsteile (#1455, Entscheidung 3)
-Atlas.IDE.Base	Atlas.Core.Settings.Plugin	Core/Settings/Atlas.Core.Settings.Plugin.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.QueryMigration	Core/Settings/Atlas.Core.Settings.QueryMigration.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.QuickToggles	Core/Settings/Atlas.Core.Settings.QuickToggles.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Renames	Core/Settings/Atlas.Core.Settings.Renames.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Scopes	Core/Settings/Atlas.Core.Settings.Scopes.pas	Ordner `Core/Settings`
-Atlas.IDE.Base	Atlas.Core.Settings.Search	Core/Settings/Atlas.Core.Settings.Search.pas	Ordner `Core/Settings`; Suche über die Einstellungen (#1884)
-Atlas.IDE.Base	Atlas.Core.Settings.StoreValues	Core/Settings/Atlas.Core.Settings.StoreValues.pas	Ordner `Core/Settings`; Werte des zentralen Records nach Schlüssel für die Abschnitte der Module (#1455)
-Atlas.IDE.Base	Atlas.Core.Settings.Transfer	Core/Settings/Atlas.Core.Settings.Transfer.pas	Ordner `Core/Settings`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ActiveEditor	Adapters/Atlas.IDE.Base.Adapters.ActiveEditor.pas	Ordner `Adapters`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.EditEnvironment	Adapters/Atlas.IDE.Base.Adapters.EditEnvironment.pas	Ordner `Adapters`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.EditorFiles	Adapters/Atlas.IDE.Base.Adapters.EditorFiles.pas	Ordner `Adapters`
@@ -21,6 +6,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Adapters.EditSurface	Adapters/Atlas.IDE.Base.Adapt
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ModuleContributions	Adapters/Atlas.IDE.Base.Adapters.ModuleContributions.pas	Ordner `Adapters`, #3093
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ProblemsEditors	Adapters/Atlas.IDE.Base.Adapters.ProblemsEditors.pas	Ordner `Adapters`: Editor, Module, Debugger und Fehler der IDE als `IAtlasProblemsEditors`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.ProblemsServer	Adapters/Atlas.IDE.Base.Adapters.ProblemsServer.pas	Ordner `Adapters`: Sitzung und Holthreads als `IAtlasProblemsServer`
+Atlas.IDE.Base	Atlas.IDE.Base.Adapters.RegistryStore	Adapters/Atlas.IDE.Base.Adapters.RegistryStore.pas	Ordner `Adapters`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.Status.FieldSurface	Adapters/Status/Atlas.IDE.Base.Adapters.Status.FieldSurface.pas	Ordner `Adapters/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Adapters.UndoTarget	Adapters/Atlas.IDE.Base.Adapters.UndoTarget.pas	Ordner `Adapters`
 Atlas.IDE.Base	Atlas.IDE.Base.Commands.Hosting.Bindings	Commands/Atlas.IDE.Base.Commands.Hosting.Bindings.pas	Ordner `Commands`
@@ -76,6 +62,8 @@ Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Paths	Core/Session/Atlas.IDE.Base.Cor
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Plan	Core/Session/Atlas.IDE.Base.Core.Session.Plan.pas	Ordner `Core/Session`; Entscheidungen des Code Insight-Managers (Zeichen, Dateien, Start, Projekte), #1967
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Sources	Core/Session/Atlas.IDE.Base.Core.Session.Sources.pas	Ordner `Core/Session`; Quellen von Vervollständigung und Parameter-Hint aus der Registry
 Atlas.IDE.Base	Atlas.IDE.Base.Core.Session.Strings	Core/Session/Atlas.IDE.Base.Core.Session.Strings.pas	Ordner `Core/Session`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.Settings	Core/Settings/Atlas.IDE.Base.Core.Settings.pas	Ordner `Core/Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Core.SettingsSection	Core/Settings/Atlas.IDE.Base.Core.SettingsSection.pas	Ordner `Core/Settings`; Grundlage der Einstellungsabschnitte der Module (#1455, Entscheidung 3)
 Atlas.IDE.Base	Atlas.IDE.Base.Core.VersionControl	Core/Modules/Atlas.IDE.Base.Core.VersionControl.pas	Zugang zur Versionsverwaltung des Moduls, Null-Objekte (#1891)
 Atlas.IDE.Base	Atlas.IDE.Base.ElementHelp.Hosting.Keys	ElementHelp/Atlas.IDE.Base.ElementHelp.Hosting.Keys.pas	Ordner `ElementHelp`
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.AiText	Foundation/Atlas.IDE.Base.Foundation.AiText.pas	Vertrag Text vom KI-Anbieter zwischen KI-Assistenten und anderen Modulen (#2462)
@@ -112,6 +100,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Problems	Foundation/Atlas.IDE.Base.Foun
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Projects	Foundation/Atlas.IDE.Base.Foundation.Projects.pas	Contract des Features Projects (IDE), Zusammenfassungen hören, #1443
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Results	Foundation/Atlas.IDE.Base.Foundation.Results.pas	Vertrag Suchen im Ergebnisfenster (IAtlasResultsCommands)
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Rules	Foundation/Atlas.IDE.Base.Foundation.Rules.pas	Baseline aktualisieren (Prüfregeln → Willkommensseite) und Regel-Aktionen am Befund (Base → Prüfregeln, #1755), Vertrag zwischen Modulen, #1455
+Atlas.IDE.Base	Atlas.IDE.Base.Foundation.SettingsSections	Foundation/Atlas.IDE.Base.Foundation.SettingsSections.pas	Abschnitte der Module im Optionsdialog, Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Snippets	Foundation/Atlas.IDE.Base.Foundation.Snippets.pas	Einsetzen von Code-Vorlagen und Platzhalter-Modus im Editor, Vertrag zwischen Modulen, #2935
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Tests	Foundation/Atlas.IDE.Base.Foundation.Tests.pas	Testprojekte ausführen, Tests debuggen und finden, Ende eines Laufs; für andere Module, Vertrag zwischen Modulen, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Foundation.Undo	Foundation/Atlas.IDE.Base.Foundation.Undo.pas	Vertrag Rückgängig und Wiederholen (IAtlasUndoCommands)
@@ -214,6 +203,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.SymbolPath	Platform/Results/Atlas
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.View	Platform/Results/Atlas.IDE.Base.Platform.Results.View.pas	Ordner `Platform/Results`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Results.Window	Platform/Results/Atlas.IDE.Base.Platform.Results.Window.pas	Ordner `Platform/Results`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Snippets	Platform/Editor/Atlas.IDE.Base.Platform.Snippets.pas	Ordner `Platform/Editor`; Code-Vorlagen der IDE
+Atlas.IDE.Base	Atlas.IDE.Base.Platform.StartOptions	Platform/Atlas.IDE.Base.Platform.StartOptions.pas	Ordner `Platform`; Startoptionen und vorübergehende Startparameter; Startprofile (Build) und „Test debuggen“ (Tests) brauchen sie, #1455
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.Lines	Platform/Status/Atlas.IDE.Base.Platform.Status.Lines.pas	Ordner `Platform/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.ServerFrame	Platform/Status/Atlas.IDE.Base.Platform.Status.ServerFrame.pas	Ordner `Platform/Status`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Status.ServerWindow	Platform/Status/Atlas.IDE.Base.Platform.Status.ServerWindow.pas	Ordner `Platform/Status`
@@ -233,6 +223,52 @@ Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Selection	Platform/Updates/Atlas.
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Service	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Service.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.Updates.Texts	Platform/Updates/Atlas.IDE.Base.Platform.Updates.Texts.pas	Ordner `Platform/Updates`
 Atlas.IDE.Base	Atlas.IDE.Base.Platform.WorkspaceEdit	Platform/Editor/Atlas.IDE.Base.Platform.WorkspaceEdit.pas	Ordner `Platform/Editor`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Bindings	Settings/Atlas.IDE.Base.Settings.Hosting.Bindings.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.EditorTexts	Settings/Atlas.IDE.Base.Settings.Hosting.EditorTexts.pas	Ordner `Settings`; Texte der Optionsseiten zu Editor-Funktionen (Regionen, Blöcke, gelernte Vorschläge), #2935
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Experimental	Settings/Atlas.IDE.Base.Settings.Hosting.Experimental.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Keys	Settings/Atlas.IDE.Base.Settings.Hosting.Keys.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Marks	Settings/Atlas.IDE.Base.Settings.Hosting.Marks.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.ModuleNodes	Settings/Atlas.IDE.Base.Settings.Hosting.ModuleNodes.pas	Ordner `Settings`; Knoten „Module“, „Base“ und je Modul in Tools › Optionen (#1903)
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Options	Settings/Atlas.IDE.Base.Settings.Hosting.Options.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.OptionsDialog	Settings/Atlas.IDE.Base.Settings.Hosting.OptionsDialog.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.OptionsTree	Settings/Atlas.IDE.Base.Settings.Hosting.OptionsTree.pas	Ordner `Settings`; Navigationsbaum von Tools › Optionen (#1903)
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Overview	Settings/Atlas.IDE.Base.Settings.Hosting.Overview.pas	Ordner `Settings`; Übersicht „Atlas“ in den Optionen (#1903)
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page	Settings/Atlas.IDE.Base.Settings.Hosting.Page.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Build	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Build.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Colors	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Colors.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Commands	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Commands.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Completion	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Completion.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.EditorCode	Settings/Atlas.IDE.Base.Settings.Hosting.Page.EditorCode.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.EditorView	Settings/Atlas.IDE.Base.Settings.Hosting.Page.EditorView.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.General	Settings/Atlas.IDE.Base.Settings.Hosting.Page.General.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Host	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Host.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Index	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Index.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Nodes	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Nodes.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Parts	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Parts.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Robustness	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Robustness.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Rules	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Rules.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Search	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Search.pas	Ordner `Settings`; Suchfeld über dem Baum der Optionsseite (#1884)
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Sections	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Sections.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Sheets	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Sheets.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Startup	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Startup.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.TeamFile	Settings/Atlas.IDE.Base.Settings.Hosting.Page.TeamFile.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Transfer	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Transfer.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Page.Tree	Settings/Atlas.IDE.Base.Settings.Hosting.Page.Tree.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.PageOptions	Settings/Atlas.IDE.Base.Settings.Hosting.PageOptions.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Project	Settings/Atlas.IDE.Base.Settings.Hosting.Project.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.ProjectDialog	Settings/Atlas.IDE.Base.Settings.Hosting.ProjectDialog.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.QuickToggles	Settings/Atlas.IDE.Base.Settings.Hosting.QuickToggles.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.QuickTogglesDialog	Settings/Atlas.IDE.Base.Settings.Hosting.QuickTogglesDialog.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.RuleChecksNotice	Settings/Atlas.IDE.Base.Settings.Hosting.RuleChecksNotice.pas	Ordner `Settings`; Hinweis „Prüfregeln sind aus“, #1454
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.ServerActions	Settings/Atlas.IDE.Base.Settings.Hosting.ServerActions.pas	Ordner `Settings`; AtlasServer.exe als Werkzeug starten und Index-Cache; Baseline und Unterdrückungen seit #1755 im Modul Prüfregeln
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.ServerPage	Settings/Atlas.IDE.Base.Settings.Hosting.ServerPage.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.ServerTool	Settings/Atlas.IDE.Base.Settings.Hosting.ServerTool.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Services	Settings/Atlas.IDE.Base.Settings.Hosting.Services.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.SnippetsPage	Settings/Atlas.IDE.Base.Settings.Hosting.SnippetsPage.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.SubPages	Settings/Atlas.IDE.Base.Settings.Hosting.SubPages.pas	Ordner `Settings`; Unterseiten Snippets, Tastenkonflikte und Server in Tools › Optionen
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Texts	Settings/Atlas.IDE.Base.Settings.Hosting.Texts.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.Transfer	Settings/Atlas.IDE.Base.Settings.Hosting.Transfer.pas	Ordner `Settings`
+Atlas.IDE.Base	Atlas.IDE.Base.Settings.Hosting.TransferDialog	Settings/Atlas.IDE.Base.Settings.Hosting.TransferDialog.pas	Ordner `Settings`
 Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Checklist	Setup/Atlas.IDE.Base.Setup.Hosting.Checklist.pas	Ordner `Setup`
 Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Environment	Setup/Atlas.IDE.Base.Setup.Hosting.Environment.pas	Ordner `Setup`
 Atlas.IDE.Base	Atlas.IDE.Base.Setup.Hosting.Texts	Setup/Atlas.IDE.Base.Setup.Hosting.Texts.pas	Ordner `Setup`
@@ -271,6 +307,7 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Services	Shell/Atlas.IDE.Base.Sh
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Session	Shell/Atlas.IDE.Base.Shell.Composition.Session.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Settings	Shell/Atlas.IDE.Base.Shell.Composition.Settings.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.SettingsPalette	Shell/Atlas.IDE.Base.Shell.Composition.SettingsPalette.pas	Einstellungen mit „@“ in der Befehlspalette, #1884
+Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.SettingsServices	Shell/Atlas.IDE.Base.Shell.Composition.SettingsServices.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.SetupAdapters	Shell/Atlas.IDE.Base.Shell.Composition.SetupAdapters.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Startup	Shell/Atlas.IDE.Base.Shell.Composition.Startup.pas	Ordner `Shell`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Composition.Status	Shell/Atlas.IDE.Base.Shell.Composition.Status.pas	Ordner `Shell`
@@ -288,53 +325,3 @@ Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Manager	Shell/Session/Atlas.IDE.Base
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Queries	Shell/Session/Atlas.IDE.Base.Shell.Session.Queries.pas	Ordner `Shell/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.Server	Shell/Session/Atlas.IDE.Base.Shell.Session.Server.pas	Ordner `Shell/Session`
 Atlas.IDE.Base	Atlas.IDE.Base.Shell.Session.State	Shell/Session/Atlas.IDE.Base.Shell.Session.State.pas	Ordner `Shell/Session`
-Atlas.IDE.Base	Atlas.IDE.Foundation.Adapters.RegistryStore	IDE/Foundation/Atlas.IDE.Foundation.Adapters.RegistryStore.pas	Ordner `IDE/Foundation`
-Atlas.IDE.Base	Atlas.IDE.Foundation.Settings	IDE/Foundation/Atlas.IDE.Foundation.Settings.pas	Ordner `IDE/Foundation`
-Atlas.IDE.Base	Atlas.IDE.Foundation.StartOptions	IDE/Foundation/Atlas.IDE.Foundation.StartOptions.pas	Startoptionen und vorübergehende Startparameter; Startprofile (Build) und „Test debuggen“ (Tests) brauchen sie, #1455
-Atlas.IDE.Base	Atlas.IDE.Settings.Experimental	IDE/Settings/Atlas.IDE.Settings.Experimental.pas	Ordner `IDE/Settings`
-Atlas.IDE.Base	Atlas.IDE.Settings.ModuleNodes	IDE/Settings/Atlas.IDE.Settings.ModuleNodes.pas	Knoten „Module“, „Base“ und je Modul in Tools › Optionen (#1903)
-Atlas.IDE.Base	Atlas.IDE.Settings.Options	IDE/Settings/Atlas.IDE.Settings.Options.pas	Ordner `IDE/Settings`
-Atlas.IDE.Base	Atlas.IDE.Settings.OptionsDialog	IDE/Settings/Atlas.IDE.Settings.OptionsDialog.pas	Ordner `IDE/Settings`
-Atlas.IDE.Base	Atlas.IDE.Settings.PageOptions	IDE/Settings/Atlas.IDE.Settings.PageOptions.pas	Ordner `IDE/Settings`
-Atlas.IDE.Base	Atlas.IDE.Settings.Project	IDE/Settings/Atlas.IDE.Settings.Project.pas	Ordner `IDE/Settings`
-Atlas.IDE.Base	Atlas.IDE.Settings.QuickToggles	IDE/Settings/Atlas.IDE.Settings.QuickToggles.pas	Ordner `IDE/Settings`
-Atlas.IDE.Base	Atlas.IDE.Settings.RuleChecksNotice	IDE/Settings/Atlas.IDE.Settings.RuleChecksNotice.pas	Hinweis „Prüfregeln sind aus“, #1454
-Atlas.IDE.Base	Atlas.IDE.Settings.ServerActions	IDE/Settings/Atlas.IDE.Settings.ServerActions.pas	AtlasServer.exe als Werkzeug starten und Index-Cache; Baseline und Unterdrückungen seit #1755 im Modul Prüfregeln
-Atlas.IDE.Base	Atlas.IDE.Settings.ServerTool	IDE/Settings/Atlas.IDE.Settings.ServerTool.pas	Ordner `IDE/Settings`
-Atlas.IDE.Base	Atlas.IDE.Settings.SubPages	IDE/Settings/Atlas.IDE.Settings.SubPages.pas	Unterseiten Snippets, Tastenkonflikte und Server in Tools › Optionen
-Atlas.IDE.Base	Atlas.IDE.Settings.Transfer	IDE/Settings/Atlas.IDE.Settings.Transfer.pas	Ordner `IDE/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Bindings	UI/Settings/Atlas.UI.Settings.Bindings.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Contract	UI/Settings/Atlas.UI.Settings.Contract.pas	Ordner `UI/Settings`; Abschnitte der Module im Optionsdialog (#1455, Entscheidung 3)
-Atlas.IDE.Base	Atlas.UI.Settings.EditorTexts	UI/Settings/Atlas.UI.Settings.EditorTexts.pas	Texte der Optionsseiten zu Editor-Funktionen (Regionen, Blöcke, gelernte Vorschläge), #2935
-Atlas.IDE.Base	Atlas.UI.Settings.Keys	UI/Settings/Atlas.UI.Settings.Keys.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Marks	UI/Settings/Atlas.UI.Settings.Marks.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.OptionsTree	UI/Settings/Atlas.UI.Settings.OptionsTree.pas	Ordner `UI/Settings`; Navigationsbaum von Tools › Optionen (#1903)
-Atlas.IDE.Base	Atlas.UI.Settings.Overview	UI/Settings/Atlas.UI.Settings.Overview.pas	Ordner `UI/Settings`; Übersicht „Atlas“ in den Optionen (#1903)
-Atlas.IDE.Base	Atlas.UI.Settings.Page	UI/Settings/Atlas.UI.Settings.Page.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Build	UI/Settings/Atlas.UI.Settings.Page.Build.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Colors	UI/Settings/Atlas.UI.Settings.Page.Colors.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Commands	UI/Settings/Atlas.UI.Settings.Page.Commands.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Completion	UI/Settings/Atlas.UI.Settings.Page.Completion.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.EditorCode	UI/Settings/Atlas.UI.Settings.Page.EditorCode.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.EditorView	UI/Settings/Atlas.UI.Settings.Page.EditorView.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.General	UI/Settings/Atlas.UI.Settings.Page.General.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Host	UI/Settings/Atlas.UI.Settings.Page.Host.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Index	UI/Settings/Atlas.UI.Settings.Page.Index.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Nodes	UI/Settings/Atlas.UI.Settings.Page.Nodes.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Parts	UI/Settings/Atlas.UI.Settings.Page.Parts.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Robustness	UI/Settings/Atlas.UI.Settings.Page.Robustness.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Rules	UI/Settings/Atlas.UI.Settings.Page.Rules.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Search	UI/Settings/Atlas.UI.Settings.Page.Search.pas	Ordner `UI/Settings`; Suchfeld über dem Baum der Optionsseite (#1884)
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Sections	UI/Settings/Atlas.UI.Settings.Page.Sections.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Sheets	UI/Settings/Atlas.UI.Settings.Page.Sheets.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Startup	UI/Settings/Atlas.UI.Settings.Page.Startup.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.TeamFile	UI/Settings/Atlas.UI.Settings.Page.TeamFile.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Transfer	UI/Settings/Atlas.UI.Settings.Page.Transfer.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Page.Tree	UI/Settings/Atlas.UI.Settings.Page.Tree.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.ProjectDialog	UI/Settings/Atlas.UI.Settings.ProjectDialog.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.QuickToggles	UI/Settings/Atlas.UI.Settings.QuickToggles.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Section	UI/Settings/Atlas.UI.Settings.Section.pas	Ordner `UI/Settings`; Grundlage der Einstellungsabschnitte der Module (#1455, Entscheidung 3)
-Atlas.IDE.Base	Atlas.UI.Settings.ServerPage	UI/Settings/Atlas.UI.Settings.ServerPage.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.SnippetsPage	UI/Settings/Atlas.UI.Settings.SnippetsPage.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Strings	UI/Settings/Atlas.UI.Settings.Strings.pas	Ordner `UI/Settings`
-Atlas.IDE.Base	Atlas.UI.Settings.Transfer	UI/Settings/Atlas.UI.Settings.Transfer.pas	Ordner `UI/Settings`

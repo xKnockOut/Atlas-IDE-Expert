@@ -43,7 +43,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,

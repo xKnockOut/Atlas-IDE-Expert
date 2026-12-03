@@ -77,7 +77,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Commands.Usage,
   Atlas.Plugin.Commands.Tips,
   Atlas.IDE.Welcome.Page.Discover;

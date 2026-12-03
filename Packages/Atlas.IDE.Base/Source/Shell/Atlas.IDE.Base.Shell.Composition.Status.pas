@@ -15,7 +15,7 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.FieldFlow,
   Atlas.IDE.Base.Platform.Status.Lines,
-  Atlas.IDE.Settings.QuickToggles,
+  Atlas.IDE.Base.Settings.Hosting.QuickToggles,
   Atlas.IDE.Base.Platform.Notifications.Service;
 
 /// <summary>Atlas-Statusfeld; nil vor RegisterStatusField und nach UnregisterStatusField.</summary>

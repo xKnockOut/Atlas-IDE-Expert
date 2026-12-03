@@ -33,7 +33,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.FieldPlan;
 

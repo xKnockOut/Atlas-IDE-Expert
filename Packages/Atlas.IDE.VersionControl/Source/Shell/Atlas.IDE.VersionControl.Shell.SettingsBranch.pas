@@ -8,7 +8,7 @@ interface
 
 uses
   Vcl.StdCtrls,
-  Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.VersionControl.Shell.SettingsPart;
 

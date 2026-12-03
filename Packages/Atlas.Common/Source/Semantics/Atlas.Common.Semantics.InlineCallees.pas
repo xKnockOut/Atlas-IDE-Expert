@@ -586,7 +586,7 @@ var
   mSymbol: TIndexSymbol;
 begin
   // Einmal je Unit statt je Bezeichner über alle Symbole der Datei: Units mit vielen Symbolen und vielen
-  // verschiedenen Namen (Atlas.UI.Settings.Page) brauchten sonst Sekunden.
+  // verschiedenen Namen (Atlas.IDE.Base.Settings.Hosting.Page) brauchten sonst Sekunden.
   for mSymbol in FOwn.Symbols do
   begin
     if mSymbol.InlineRefs <> nil then

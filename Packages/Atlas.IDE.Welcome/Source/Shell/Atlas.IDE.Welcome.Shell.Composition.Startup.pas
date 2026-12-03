@@ -41,7 +41,7 @@ uses
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Settings.Options,
+  Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Shell.Search,

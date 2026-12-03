@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Platform.MetricsSource,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Settings.Project,
+  Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Base.Platform.Problems.Files,
   Atlas.IDE.Base.Platform.Generate.NewFile,
   Atlas.IDE.Analysis.MetricsLens.Caption,

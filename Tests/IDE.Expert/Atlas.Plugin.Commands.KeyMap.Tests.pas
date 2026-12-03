@@ -79,11 +79,11 @@ uses
   System.Classes,
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.KeyMap,
-  Atlas.Core.Settings.Contract,
-  Atlas.Core.Settings.TestSupport;
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cCtrlShiftP = $6050;

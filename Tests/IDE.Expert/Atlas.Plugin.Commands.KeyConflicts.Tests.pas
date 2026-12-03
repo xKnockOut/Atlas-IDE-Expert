@@ -29,7 +29,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Commands.KeyConflicts;
 
 { TAtlasKeyConflictsTests }

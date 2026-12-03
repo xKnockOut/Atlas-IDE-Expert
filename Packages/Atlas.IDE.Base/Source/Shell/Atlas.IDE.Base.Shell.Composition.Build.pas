@@ -51,7 +51,7 @@ uses
   Atlas.IDE.Base.Core.MetricsReport,
   Atlas.Plugin.Projects.Baseline,
   Atlas.Plugin.Problems.Store,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.Compile.MessageView,
   Atlas.Plugin.Build.LastMessages,
   Atlas.IDE.Base.Platform.Diagnostics.AddressSpace,

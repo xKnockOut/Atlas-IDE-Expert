@@ -40,8 +40,8 @@ uses
   Atlas.IDE.Base.Foundation.ModuleContributions,
   Atlas.IDE.Base.Adapters.ModuleContributions,
   Atlas.IDE.Base.Shell.Adapters.EditorPreview,
-  Atlas.Core.Settings.QuickToggles,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.Plugin.Settings.QuickToggles,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.StructureSwitch,
   Atlas.IDE.Base.Shell.Adapters.EditorElements,
   Atlas.IDE.Base.Shell.Adapters.CodeEdits,
@@ -119,7 +119,7 @@ begin
 end;
 
 /// <summary>Quelle von TAtlasSettings über TAtlasIdeSettings: So lesen die Module die Einstellungen, ohne
-/// Atlas.IDE.Foundation.Settings einzubinden.</summary>
+/// Atlas.IDE.Base.Core.Settings einzubinden.</summary>
 function IdeSettingsSource: TAtlasSettingsSource;
 begin
   Result := Default(TAtlasSettingsSource);

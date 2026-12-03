@@ -12,9 +12,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.UI.Settings.Section;
+  Atlas.IDE.Base.Core.SettingsSection;
 
 type
   TAtlasDesignerSettingsSection = class(TAtlasSettingsSection)

@@ -39,7 +39,7 @@ uses
   Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog,
   Atlas.IDE.Editor.Typing.Hosting.LearnedList,
   Atlas.Vcl.Forms.Choice,
-  Atlas.UI.Settings.Transfer,
+  Atlas.IDE.Base.Settings.Hosting.TransferDialog,
   Atlas.Tests.DialogSmoke;
 
 { TAtlasBaseDialogSmokeTests }

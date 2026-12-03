@@ -24,7 +24,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Rules.DfmRules.Hosting.Apply,
   Atlas.IDE.Rules.CustomRule.Command,
   Atlas.IDE.Rules.Adapters.Module,

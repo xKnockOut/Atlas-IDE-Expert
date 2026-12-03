@@ -94,7 +94,7 @@ uses
   System.Types,
   System.IOUtils,
   System.JSON,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Commands.Usage,

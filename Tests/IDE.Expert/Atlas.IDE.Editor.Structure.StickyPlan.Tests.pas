@@ -45,7 +45,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Editor.Pairs,
   Atlas.IDE.Editor.Structure.Contract,
   Atlas.IDE.Editor.Structure.StickyBlocks,

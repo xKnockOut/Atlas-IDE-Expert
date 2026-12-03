@@ -171,15 +171,15 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Layout,
   Atlas.IDE.Welcome.Page.Greeting,
   Atlas.IDE.Welcome.Page.Backup,
   Atlas.IDE.Welcome.Page.HostLayout,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.Core.Settings.Contract,
-  Atlas.Core.Settings.TestSupport;
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cWelcomePath = 'Software\Embarcadero\BDS\23.0\WelcomePage';

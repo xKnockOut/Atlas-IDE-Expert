@@ -55,7 +55,7 @@ uses
   Atlas.ToolsApi.Editor.Tabs,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
-  Atlas.IDE.Foundation.StartOptions,
+  Atlas.IDE.Base.Platform.StartOptions,
   Vcl.Forms,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,

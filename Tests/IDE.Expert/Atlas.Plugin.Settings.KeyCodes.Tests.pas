@@ -22,7 +22,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.KeyCodes,
-  Atlas.Core.Settings.Plugin;
+  Atlas.Plugin.Settings.StoreIo;
 
 { TAtlasSettingsKeyCodesTests }
 

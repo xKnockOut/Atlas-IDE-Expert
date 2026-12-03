@@ -12,7 +12,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Vcl.Menus,
-  Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.Plugin.Projects.VersionControl,
   Atlas.Plugin.Localization.Strings,

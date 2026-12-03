@@ -23,17 +23,17 @@ uses
   System.Classes,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.UI.Settings.Contract,
-  Atlas.UI.Settings.Section,
-  Atlas.UI.Settings.Page,
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.IDE.Base.Settings.Hosting.Page,
   Vcl.Graphics,
   Vcl.Forms,
   Vcl.Clipbrd,
   Vcl.AppEvnts,
   Vcl.ComCtrls,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.UI.Settings.Keys,
-  Atlas.UI.Settings.Overview,
+  Atlas.IDE.Base.Settings.Hosting.Keys,
+  Atlas.IDE.Base.Settings.Hosting.Overview,
   Atlas.Plugin.Registration.Contract;
 
 /// <summary>Abonnenten des IDE-Themas (TAtlasUiTheme): Die Liste entsteht beim ersten Abonnenten und wird im

@@ -12,8 +12,8 @@ interface
 uses
   System.SysUtils,
   Vcl.StdCtrls,
-  Atlas.Core.Settings.Contract,
-  Atlas.UI.Settings.Section;
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.IDE.Base.Core.SettingsSection;
 
 type
   TAtlasTrackerBranchSection = class(TAtlasSettingsSection)

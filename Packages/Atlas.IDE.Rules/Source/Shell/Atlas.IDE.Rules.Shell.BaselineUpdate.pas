@@ -58,7 +58,7 @@ uses
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Projects.Baseline,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Foundation.Settings,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Plugin.Build.LastMessages,
   Atlas.IDE.Rules.Baseline.Texts,

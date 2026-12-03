@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Foundation.Rules,
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,

@@ -26,8 +26,8 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.Menus,
-  Atlas.UI.Settings.Contract,
-  Atlas.UI.Settings.Section,
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.Contract.IdeAi;
@@ -326,7 +326,7 @@ begin
   mSource := FHost.AddChoice('assistants.textSource', T(TAtlasAssistantsShellTextId.SettingsTextSource),
     TArray<string>.Create(T(TAtlasAssistantsShellTextId.TextSourceIde), T(TAtlasAssistantsShellTextId.TextSourceOwn),
     T(TAtlasAssistantsShellTextId.TextSourceNone)),
-    TArray<string>.Create(cAssistantsTextSources[0], cAssistantsTextSources[1], cAssistantsTextSources[2]));
+    TArray<string>.Create(cAssistantsTextSources[0], cAssistantsTextSources[1], cAssistantsTextSources[2])) as TControl;
   FHost.AddSwitch('assistants.ideProvider', T(TAtlasAssistantsShellTextId.SettingsIdeProvider));
   FName := FHost.AddText('assistants.ideProvider.name',
     T(TAtlasAssistantsShellTextId.SettingsIdeProviderName)) as TEdit;
@@ -340,7 +340,7 @@ var
   mRow: TWinControl;
   mOptions: TButton;
 begin
-  mRow := FHost.AddRow(cRowHeight, nil);
+  mRow := FHost.AddRow(cRowHeight, nil) as TWinControl;
   FHost.Attach(mRow, FName);
   FButton := TButton.Create(Self);
   FButton.Parent := mRow;
@@ -361,7 +361,7 @@ procedure TAtlasAssistantsIdeRows.AddList(ASource: TControl);
 var
   mRow: TWinControl;
 begin
-  mRow := FHost.AddRow(cIdeListHeight, nil);
+  mRow := FHost.AddRow(cIdeListHeight, nil) as TWinControl;
   FHost.Attach(mRow, ASource);
   FList := TLabel.Create(Self);
   FList.Parent := mRow;
@@ -479,7 +479,7 @@ var
 begin
   FOpenAiUrl := Line('assistants.openaiCompatible.url', T(TAtlasAssistantsShellTextId.SettingsOpenAiUrl));
   FOpenAiModel := Line('assistants.openaiCompatible.model', T(TAtlasAssistantsShellTextId.SettingsOpenAiModel));
-  mRow := Host.AddRow(cRowHeight, nil);
+  mRow := Host.AddRow(cRowHeight, nil) as TWinControl;
   Host.Attach(mRow, FOpenAiModel);
   FModelsButton := TButton.Create(FControls);
   FModelsButton.Parent := mRow;
@@ -496,7 +496,7 @@ procedure TAtlasAssistantsSettingsSection.AddProbeRow;
 var
   mRow: TWinControl;
 begin
-  mRow := Host.AddRow(cRowHeight, nil);
+  mRow := Host.AddRow(cRowHeight, nil) as TWinControl;
   Host.Attach(mRow, FProvider);
   FProbeButton := TButton.Create(FControls);
   FProbeButton.Parent := mRow;
@@ -711,13 +711,13 @@ begin
   FHost := AHost;
   FProviderId := AProviderId;
   FHooks := AHooks;
-  mRow := FHost.AddRow(cRowHeight, nil);
+  mRow := FHost.AddRow(cRowHeight, nil) as TWinControl;
   FHost.Attach(mRow, AProvider);
   FState := TLabel.Create(Self);
   FState.Parent := mRow;
   PlaceScaled(FState, 0, cStateTop, cStateWidth, cStateHeight);
   FState.ShowAccelChar := False;
-  mRow := FHost.AddRow(cRowHeight, nil);
+  mRow := FHost.AddRow(cRowHeight, nil) as TWinControl;
   FHost.Attach(mRow, AProvider);
   FStore := TButton.Create(Self);
   FStore.Parent := mRow;

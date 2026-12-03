@@ -95,9 +95,9 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
-  Atlas.UI.Settings.Page,
-  Atlas.UI.Settings.Page.TestSupport,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Base.Settings.Hosting.Page,
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Designer.Forms.SelectionBar,
   Atlas.IDE.Designer.Shell.SettingsSection;
 
