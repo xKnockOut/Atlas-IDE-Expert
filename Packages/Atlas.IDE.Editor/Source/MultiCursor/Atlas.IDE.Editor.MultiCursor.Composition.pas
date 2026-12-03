@@ -1,17 +1,21 @@
 ﻿unit Atlas.IDE.Editor.MultiCursor.Composition;
 
 // Setzt die Befehle des Features „Mehrere Einfügemarken“ (#589) aus dem Hosting zusammen (TAtlasMultiCursorActions);
-// Install meldet das Hosting an, Uninstall meldet es ab. Die Befehle setzt die Shell.
+// Install meldet das Hosting an, Uninstall meldet es ab. Die Befehle setzt die Shell. Für andere Module (#2284)
+// meldet ProvideMultiCarets die Marken als IAtlasMultiCarets an, RevokeMultiCarets ab.
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor;
 
 type
   TAtlasMultiCursorComposition = record
+  private class var
+    FMultiCarets: IAtlasRegistration;
   public
     /// <summary>Befehle des Hostings.</summary>
     class function Actions: TAtlasMultiCursorActions; static;
@@ -23,13 +27,33 @@ type
     class procedure InstallWrap(const ABusy: TFunc<Boolean>); static;
     /// <summary>Markierung umschließen abmelden.</summary>
     class procedure UninstallWrap; static;
+    /// <summary>Mehrfachmarken als IAtlasMultiCarets über AScope anmelden (#2284).</summary>
+    class procedure ProvideMultiCarets(const AScope: IAtlasModuleScope); static;
+    /// <summary>IAtlasMultiCarets abmelden.</summary>
+    class procedure RevokeMultiCarets; static;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Editor.MultiCursor.Hosting.Wrap,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Box,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
+  Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets,
   Atlas.IDE.Editor.MultiCursor.Providers.Rules;
+
+/// <summary>Mehrfachmarken eingeschaltet (editor.multiCursor)?</summary>
+function MultiCaretsAvailable: Boolean;
+begin
+  Result := TAtlasIdeMultiCursor.Enabled;
+end;
+
+/// <summary>Marken in der vorderen Datei setzen (#2284).</summary>
+function PlaceMultiCarets(const AFileName: string; const ACarets: TAtlasCarets): Boolean;
+begin
+  Result := TAtlasIdeMultiCursor.TryPlace(AFileName, ACarets);
+end;
 
 { TAtlasMultiCursorComposition }
 
@@ -61,6 +85,16 @@ begin
     begin
       Result := TAtlasIdeMultiCursor.TryVertical(AUp);
     end;
+  Result.TryBox :=
+    function(AMove: TAtlasCaretMove): Boolean
+    begin
+      Result := TAtlasIdeCaretBox.TryStep(AMove);
+    end;
+  Result.TrySequence :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeCaretSequence.TryOpen;
+    end;
 end;
 
 class procedure TAtlasMultiCursorComposition.Install(const ABusy: TFunc<Boolean>;
@@ -82,6 +116,22 @@ end;
 class procedure TAtlasMultiCursorComposition.UninstallWrap;
 begin
   TAtlasIdeWrapSelection.Uninstall;
+end;
+
+class procedure TAtlasMultiCursorComposition.ProvideMultiCarets(const AScope: IAtlasModuleScope);
+begin
+  RevokeMultiCarets;
+  FMultiCarets := AScope.Provide(IAtlasMultiCarets,
+    TAtlasMultiCaretsAdapter.Create(MultiCaretsAvailable, PlaceMultiCarets) as IAtlasMultiCarets);
+end;
+
+class procedure TAtlasMultiCursorComposition.RevokeMultiCarets;
+begin
+  if FMultiCarets <> nil then
+  begin
+    FMultiCarets.Revoke;
+    FMultiCarets := nil;
+  end;
 end;
 
 end.

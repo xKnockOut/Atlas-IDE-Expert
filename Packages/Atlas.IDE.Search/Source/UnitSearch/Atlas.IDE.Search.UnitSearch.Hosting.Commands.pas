@@ -335,6 +335,11 @@ end;
 
 /// <summary>Einstellungen des neuen Fensters im Modus AMode; ATargetFile ist die Unit für „Unit verwenden“.
 /// </summary>
+procedure ForgetRecentFile(AFileName: string);
+begin
+  TAtlasIdeUnitSearchActions.ForgetRecent(AFileName);
+end;
+
 function OptionsFor(AMode: TAtlasUnitSearchMode; const ATargetFile: string): TAtlasUnitSearchOptions;
 var
   mPlugin: TAtlasPluginSettings;
@@ -357,6 +362,9 @@ begin
   Result.PathStyle := mLogic.PathStyleFromText(mPlugin.UnitSearchPathStyle);
   Result.Grouping := mLogic.GroupingFromText(mPlugin.UnitSearchGroupBy);
   Result.DefaultOrigins := mLogic.OriginsForScope(mPlugin.UnitSearchDefaultScope);
+  Result.Recent := mPlugin.UnitSearchRecent;
+  // Entf in „Zuletzt“ (#2288): auch aus dem Verlauf von „Schnell öffnen“.
+  Result.ForgetRecent := ForgetRecentFile;
   GroupInfo(Result.GroupFile, Result.ActiveProject, Result.Root);
   Result.Mode := AMode;
   Result.TargetUnit := mLogic.TargetUnit(AMode, ATargetFile);

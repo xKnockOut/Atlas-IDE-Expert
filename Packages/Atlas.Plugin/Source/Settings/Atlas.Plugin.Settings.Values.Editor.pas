@@ -78,6 +78,10 @@ const
   /// <summary>Werte von editor.multiCursorModifier (#589): Taste für den Klick mit neuer Marke.</summary>
   cMultiCursorModifierAlt = 'alt';
   cMultiCursorModifierCtrl = 'ctrl';
+  /// <summary>Zeilen, die den Rahmen nicht erreichen (#2290, editor.multiCursor.boxShortLines): Marke am
+  /// Zeilenende bzw. keine.</summary>
+  cMultiCursorBoxShortLinesEnd = 'end';
+  cMultiCursorBoxShortLinesSkip = 'skip';
   /// <summary>Werte von editor.designerBar.searchStyle (#1442).</summary>
   cDesignerSearchWindow = 'window';
   cDesignerSearchPopup = 'popup';
@@ -217,6 +221,11 @@ type
     SmartPaste: string;
     /// <summary>MultiCursorModifierAlt oder MultiCursorModifierCtrl (#589, editor.multiCursorModifier).</summary>
     MultiCursorModifier: string;
+    /// <summary>Rahmen mit Alt+Ziehen bzw. Alt+Umschalt+Pfeilen setzt Marken (#2290, editor.multiCursor.box).
+    /// </summary>
+    MultiCursorBox: Boolean;
+    /// <summary>cMultiCursorBoxShortLinesEnd oder ...Skip (#2290, editor.multiCursor.boxShortLines).</summary>
+    MultiCursorBoxShortLines: string;
     /// <summary>Umschalt+Mausrad scrollt waagerecht (#3412, editor.shiftWheelHScroll).</summary>
     ShiftWheelHScroll: Boolean;
     /// <summary>Strg+Z überspringt reine Cursorsprünge im Rückgängig-Puffer der IDE (#3412, editor.undoSingleStep).
@@ -387,6 +396,15 @@ type
     /// <summary>Masken, die eine neue Suche im leeren Feld vorfindet (#2287, search.fileMasks.default). Vorgabe leer.
     /// </summary>
     SearchFileMasksDefault: string;
+    /// <summary>Schalter „AB“ (Schreibweise erhalten) in der Ersetzen-Zeile der Suchleiste (#2285,
+    /// search.preserveCase). Vorgabe an.</summary>
+    SearchPreserveCase: Boolean;
+    /// <summary>„Alle markieren“ in der Suchleiste (#2284, search.selectAll): jeder Treffer wird eine Mehrfachmarke.
+    /// Vorgabe an.</summary>
+    SearchSelectAll: Boolean;
+    /// <summary>Eigene Regex-Bausteine für das Menü am Schalter „.*“ (#2293, search.regexSnippets) als JSON-Text
+    /// (Liste aus name und pattern). Vorgabe '[]'.</summary>
+    SearchRegexSnippets: string;
     /// <summary>Beim Tippen zum ersten Treffer der Unit bzw. des Bereichs springen statt zum nächsten ab der
     /// Cursorposition (#1242, search.fromFirstHit). Vorgabe aus.</summary>
     SearchFromFirstHit: Boolean;
@@ -458,57 +476,6 @@ type
     SearchEnabled: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginEditorNavigationSettings; static;
-    /// <summary>Werte in ihre Grenzen bringen.</summary>
-    procedure Normalize;
-    /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
-    procedure Exchange(const AIo: TAtlasSettingsExchange);
-  end;
-
-  /// <summary>Plugin-Einstellungen: Units suchen (unitSearch.*).</summary>
-  TAtlasPluginUnitSearchSettings = record
-    /// <summary>Hauptschalter für das Fenster „Units suchen“ (#777, unitSearch.enabled); Vorgabe an.</summary>
-    UnitSearchEnabled: Boolean;
-    /// <summary>Strg+F12 und Ansicht › Units öffnen das Atlas-Fenster statt des IDE-Dialogs (#777,
-    /// unitSearch.replaceIdeDialog); Vorgabe an.</summary>
-    UnitSearchReplaceIdeDialog: Boolean;
-    /// <summary>Alt+F11 und Datei › Unit verwenden öffnen das Atlas-Fenster im Modus „Unit verwenden“ (#786,
-    /// unitSearch.replaceUseUnitDialog); Vorgabe an.</summary>
-    UnitSearchReplaceUseUnitDialog: Boolean;
-    /// <summary>Umschalt+F12 und Ansicht › Formulare öffnen das Atlas-Fenster mit Filter Formulare (#786,
-    /// unitSearch.replaceFormsDialog); Vorgabe an.</summary>
-    UnitSearchReplaceFormsDialog: Boolean;
-    /// <summary>Eingeklappte Gruppen je Projektgruppe merken (#777, unitSearch.rememberCollapsed); Vorgabe
-    /// an.</summary>
-    UnitSearchRememberCollapsed: Boolean;
-    /// <summary>Chipzeile mit Herkunft und Art (#777, unitSearch.filters); Vorgabe an.</summary>
-    UnitSearchFilters: Boolean;
-    /// <summary>Tippsyntax p:/t: im Suchfeld (#777, unitSearch.filterSyntax); Vorgabe an.</summary>
-    UnitSearchFilterSyntax: Boolean;
-    /// <summary>Formulare auch über ihre Caption finden (#1310, unitSearch.formCaptions); Vorgabe an.</summary>
-    UnitSearchFormCaptions: Boolean;
-    /// <summary>Vorschaubereich (#777, unitSearch.preview); Vorgabe an.</summary>
-    UnitSearchPreview: Boolean;
-    /// <summary>Formularskizze in der Vorschau (#777, unitSearch.preview.form); Vorgabe an.</summary>
-    UnitSearchPreviewForm: Boolean;
-    /// <summary>„Verwendet von“ in der Vorschau (#777, unitSearch.preview.usedBy); Vorgabe an.</summary>
-    UnitSearchPreviewUsedBy: Boolean;
-    /// <summary>Abschnitte der Vorschau einklappen, wenn sie nicht passen (#876,
-    /// unitSearch.preview.autoCollapse); Vorgabe an.</summary>
-    UnitSearchPreviewAutoCollapse: Boolean;
-    /// <summary>Häkchen und Mehrfachauswahl (#777, unitSearch.multiSelect); Vorgabe an.</summary>
-    UnitSearchMultiSelect: Boolean;
-    /// <summary>Aktionsleiste (#777, unitSearch.actions); Vorgabe an.</summary>
-    UnitSearchActions: Boolean;
-    /// <summary>Aktion „In uses aufnehmen“ (#777, unitSearch.actions.addUses); Vorgabe an.</summary>
-    UnitSearchActionsAddUses: Boolean;
-    /// <summary>Pfadanzeige in der zweiten Zeile (#777, unitSearch.pathStyle): relative, compact, absolute.</summary>
-    UnitSearchPathStyle: string;
-    /// <summary>Gruppierung (#777, unitSearch.groupBy): none, project, folder.</summary>
-    UnitSearchGroupBy: string;
-    /// <summary>Vorgewählte Herkunft (#777, unitSearch.defaultScope): project, group, searchPath, library.</summary>
-    UnitSearchDefaultScope: string;
-    /// <summary>Vorgaben.</summary>
-    class function Defaults: TAtlasPluginUnitSearchSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
     procedure Normalize;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
@@ -1101,6 +1068,8 @@ begin
   Result.LinkedEditing := False;
   Result.SmartPaste := 'off';
   Result.MultiCursorModifier := cMultiCursorModifierAlt;
+  Result.MultiCursorBox := True;
+  Result.MultiCursorBoxShortLines := cMultiCursorBoxShortLinesEnd;
   Result.ShiftWheelHScroll := True;
   Result.UndoSingleStep := False;
   Result.SelectWhileWheel := True;
@@ -1120,6 +1089,8 @@ begin
   CompleteStatementBeginEnd := Choice(CompleteStatementBeginEnd, [cBeginEndMultiLine, cBeginEndAlways, cBeginEndNever]);
   CompleteStatementTryKind := Choice(CompleteStatementTryKind, [cTryKindFinally, cTryKindExcept, cTryKindAsk]);
   MultiCursorModifier := Choice(MultiCursorModifier, [cMultiCursorModifierAlt, cMultiCursorModifierCtrl]);
+  MultiCursorBoxShortLines := Choice(MultiCursorBoxShortLines, [cMultiCursorBoxShortLinesEnd,
+    cMultiCursorBoxShortLinesSkip]);
   SmartPaste := Choice(SmartPaste, ['off', 'uses', 'indent', 'both']);
   InlineDiagnostics := Choice(InlineDiagnostics, ['errors', 'off', 'errorsAndWarnings', 'all']);
 end;
@@ -1160,6 +1131,8 @@ begin
   AIo.Flag('LinkedEditing', LinkedEditing);
   AIo.Text('SmartPaste', SmartPaste);
   AIo.Text('MultiCursorModifier', MultiCursorModifier);
+  AIo.Flag('MultiCursorBox', MultiCursorBox);
+  AIo.Text('MultiCursorBoxShortLines', MultiCursorBoxShortLines);
   AIo.Flag('ShiftWheelHScroll', ShiftWheelHScroll);
   AIo.Flag('UndoSingleStep', UndoSingleStep);
   AIo.Flag('SelectWhileWheel', SelectWhileWheel);
@@ -1306,6 +1279,9 @@ begin
   Result.SearchMultiFile := True;
   Result.SearchFileMasks := True;
   Result.SearchFileMasksDefault := '';
+  Result.SearchPreserveCase := True;
+  Result.SearchSelectAll := True;
+  Result.SearchRegexSnippets := '[]';
   Result.SearchFromFirstHit := False;
   Result.SymbolPath := True;
   Result.QuickOpen := True;
@@ -1342,6 +1318,11 @@ begin
   ImpactDepth := EnsureRange(ImpactDepth, cMinImpactDepth, cMaxImpactDepth);
   DataFlowMaxDepth := EnsureRange(DataFlowMaxDepth, cMinDataFlowDepth, cMaxDataFlowDepth);
   SearchHistory := EnsureRange(SearchHistory, 0, cMaxSearchHistory);
+  SearchRegexSnippets := Trim(SearchRegexSnippets);
+  if SearchRegexSnippets = '' then
+  begin
+    SearchRegexSnippets := '[]';
+  end;
   if not MatchText(OutlineSort, ['source', 'alphabetical', 'calls']) then
   begin
     OutlineSort := 'source';
@@ -1366,6 +1347,9 @@ begin
   AIo.Flag('SearchMultiFile', SearchMultiFile);
   AIo.Flag('SearchFileMasks', SearchFileMasks);
   AIo.Text('SearchFileMasksDefault', SearchFileMasksDefault);
+  AIo.Flag('SearchPreserveCase', SearchPreserveCase);
+  AIo.Flag('SearchSelectAll', SearchSelectAll);
+  AIo.Text('SearchRegexSnippets', SearchRegexSnippets);
   AIo.Flag('SearchFromFirstHit', SearchFromFirstHit);
   AIo.Flag('SymbolPath', SymbolPath);
   AIo.Flag('QuickOpen', QuickOpen);
@@ -1406,59 +1390,6 @@ begin
   AIo.Text('OutlineStructureView', OutlineStructureView);
   AIo.Flag('OutlineStructureViewFindings', OutlineStructureViewFindings);
   AIo.Flag('SearchEnabled', SearchEnabled);
-end;
-
-{ TAtlasPluginUnitSearchSettings }
-
-class function TAtlasPluginUnitSearchSettings.Defaults: TAtlasPluginUnitSearchSettings;
-begin
-  Result.UnitSearchEnabled := True;
-  Result.UnitSearchReplaceIdeDialog := True;
-  Result.UnitSearchReplaceUseUnitDialog := True;
-  Result.UnitSearchReplaceFormsDialog := True;
-  Result.UnitSearchRememberCollapsed := True;
-  Result.UnitSearchFilters := True;
-  Result.UnitSearchFilterSyntax := True;
-  Result.UnitSearchFormCaptions := True;
-  Result.UnitSearchPreview := True;
-  Result.UnitSearchPreviewForm := True;
-  Result.UnitSearchPreviewUsedBy := True;
-  Result.UnitSearchPreviewAutoCollapse := True;
-  Result.UnitSearchMultiSelect := True;
-  Result.UnitSearchActions := True;
-  Result.UnitSearchActionsAddUses := True;
-  Result.UnitSearchPathStyle := 'relative';
-  Result.UnitSearchGroupBy := 'project';
-  Result.UnitSearchDefaultScope := 'group';
-end;
-
-procedure TAtlasPluginUnitSearchSettings.Normalize;
-begin
-  UnitSearchPathStyle := Choice(UnitSearchPathStyle, ['relative', 'compact', 'absolute']);
-  UnitSearchGroupBy := Choice(UnitSearchGroupBy, ['project', 'folder', 'none']);
-  UnitSearchDefaultScope := Choice(UnitSearchDefaultScope, ['group', 'project', 'searchPath', 'library']);
-end;
-
-procedure TAtlasPluginUnitSearchSettings.Exchange(const AIo: TAtlasSettingsExchange);
-begin
-  AIo.Flag('UnitSearchEnabled', UnitSearchEnabled);
-  AIo.Flag('UnitSearchReplaceIdeDialog', UnitSearchReplaceIdeDialog);
-  AIo.Flag('UnitSearchReplaceUseUnitDialog', UnitSearchReplaceUseUnitDialog);
-  AIo.Flag('UnitSearchReplaceFormsDialog', UnitSearchReplaceFormsDialog);
-  AIo.Flag('UnitSearchRememberCollapsed', UnitSearchRememberCollapsed);
-  AIo.Flag('UnitSearchFilters', UnitSearchFilters);
-  AIo.Flag('UnitSearchFilterSyntax', UnitSearchFilterSyntax);
-  AIo.Flag('UnitSearchFormCaptions', UnitSearchFormCaptions);
-  AIo.Flag('UnitSearchPreview', UnitSearchPreview);
-  AIo.Flag('UnitSearchPreviewForm', UnitSearchPreviewForm);
-  AIo.Flag('UnitSearchPreviewUsedBy', UnitSearchPreviewUsedBy);
-  AIo.Flag('UnitSearchPreviewAutoCollapse', UnitSearchPreviewAutoCollapse);
-  AIo.Flag('UnitSearchMultiSelect', UnitSearchMultiSelect);
-  AIo.Flag('UnitSearchActions', UnitSearchActions);
-  AIo.Flag('UnitSearchActionsAddUses', UnitSearchActionsAddUses);
-  AIo.Text('UnitSearchPathStyle', UnitSearchPathStyle);
-  AIo.Text('UnitSearchGroupBy', UnitSearchGroupBy);
-  AIo.Text('UnitSearchDefaultScope', UnitSearchDefaultScope);
 end;
 
 { TAtlasPluginStickyScrollSettings }

@@ -113,11 +113,14 @@
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Logic.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Services.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Replace.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.PreserveCase.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.RegexSnippets.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.ReplaceList.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Results.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.RoutineGroups.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Scopes.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.BarPlan.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.SelectAll.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.BookmarkPlaces.pas"/>
         <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Model.pas"/>
         <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Contract.pas"/>
@@ -132,6 +135,8 @@
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.HistoryFile.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Keep.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Session.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.SnippetMenu.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.BarSnippets.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Painter.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Counter.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.AcrossFiles.pas"/>

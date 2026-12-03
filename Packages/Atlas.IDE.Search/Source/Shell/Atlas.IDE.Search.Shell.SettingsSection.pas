@@ -84,6 +84,7 @@ begin
     TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchOriginActive),
     TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchOriginSearchPath),
     TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchOriginLibrary)], ['group', 'project', 'searchPath', 'library']);
+  Number('unitSearch.recent', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsUnitSearchRecent));
   Switch('unitSearch.filterSyntax', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsUnitSearchFilterSyntax));
   Switch('unitSearch.formCaptions', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsUnitSearchFormCaptions));
   Switch('unitSearch.preview', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsUnitSearchPreview));
@@ -104,6 +105,8 @@ begin
   Switch('search.resultsInMessages', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchMessages));
   Switch('search.replace', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchReplaceBar));
   Switch('search.regex', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchRegex));
+  Switch('search.preserveCase', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchPreserveCase));
+  Switch('search.selectAll', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchSelectAll));
   Number('search.history', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchHistory));
   Switch('search.multiFile', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchMultiFile));
   Switch('search.fileMasks', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFileMasks));

@@ -62,6 +62,13 @@ type
     class function ActionOf(ACtrl, AShift, AAlt: Boolean): TAtlasPaletteAction; overload; static;
   end;
 
+  /// <summary>Eintrag von TAtlasCommandHistory.Recent.</summary>
+  TAtlasHistoryItem = record
+    Id: string;
+    /// <summary>Zuletzt ausgeführt bzw. geöffnet (Ortszeit); 0 bei Einträgen ohne Zeitpunkt.</summary>
+    Time: TDateTime;
+  end;
+
   TAtlasCommandHistory = class
   public const
     /// <summary>Vorgabe für Kind.</summary>
@@ -70,7 +77,11 @@ type
     TEntry = record
       Count: Integer;
       Last: Int64;
+      Time: TDateTime;
     end;
+    /// <summary>Eintrag mit Kennung (für Recent; eigener Name, weil FPC den verschachtelten Typ im Aufruf von
+    /// TArray.Sort nicht liest).</summary>
+    TEntryPair = TPair<string, TEntry>;
   private
     FEntries: TDictionary<string, TEntry>;
     FTick: Int64;
@@ -80,11 +91,17 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    procedure Executed(const AId: string);
+    procedure Executed(const AId: string); overload;
+    /// <summary>Wie oben mit Zeitpunkt ATime statt jetzt.</summary>
+    procedure Executed(const AId: string; ATime: TDateTime); overload;
+    /// <summary>AId aus dem Verlauf nehmen (#2288).</summary>
+    procedure Remove(const AId: string);
+    /// <summary>Höchstens AMax Einträge, zuletzt ausgeführte zuerst (#2288).</summary>
+    function Recent(AMax: Integer): TArray<TAtlasHistoryItem>;
     /// <summary>Zuschlag 0..99: zuletzt ausgeführt am meisten, Häufigkeit dazu.</summary>
     function Boost(const AId: string): Integer;
-    /// <summary>Übernimmt AText ({"Befehl": [Anzahl, Zeitpunkt], …}); Einträge anderer Form fallen weg. False,
-    /// wenn AText kein Objekt ist.</summary>
+    /// <summary>Übernimmt AText ({"Befehl": [Anzahl, Reihenfolge, Zeitpunkt], …}; der Zeitpunkt als TDateTime
+    /// fehlt in älteren Dateien); Einträge anderer Form fallen weg. False, wenn AText kein Objekt ist.</summary>
     function Parse(const AText: string): Boolean;
     /// <summary>Liest über TAtlasDataFile.Load; fehlt die Datei oder ist sie unbrauchbar, beginnt der Verlauf
     /// leer. Ergebnis Kept: Die Datei bleibt unverändert, SaveToFile schreibt sie nicht.</summary>
@@ -269,6 +286,11 @@ begin
 end;
 
 procedure TAtlasCommandHistory.Executed(const AId: string);
+begin
+  Executed(AId, Now);
+end;
+
+procedure TAtlasCommandHistory.Executed(const AId: string; ATime: TDateTime);
 var
   mEntry: TEntry;
 begin
@@ -279,7 +301,42 @@ begin
   Inc(mEntry.Count);
   Inc(FTick);
   mEntry.Last := FTick;
+  mEntry.Time := ATime;
   FEntries.AddOrSetValue(AId, mEntry);
+end;
+
+procedure TAtlasCommandHistory.Remove(const AId: string);
+begin
+  FEntries.Remove(AId);
+end;
+
+function TAtlasCommandHistory.Recent(AMax: Integer): TArray<TAtlasHistoryItem>;
+var
+  mPairs: TArray<TEntryPair>;
+  mIndex: Integer;
+begin
+  Result := nil;
+  if AMax <= 0 then
+  begin
+    Exit;
+  end;
+  mPairs := FEntries.ToArray;
+  // Last ist je Eintrag eindeutig: Die Sortierung ist ohne weiteres Merkmal eindeutig.
+  TArray.Sort<TEntryPair>(mPairs, TComparer<TEntryPair>.Construct(
+    function(const A, B: TEntryPair): Integer
+    begin
+      Result := CompareValue(B.Value.Last, A.Value.Last);
+      if Result = 0 then
+      begin
+        Result := CompareStr(A.Key, B.Key);
+      end;
+    end));
+  SetLength(Result, Min(AMax, Length(mPairs)));
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex].Id := mPairs[mIndex].Key;
+    Result[mIndex].Time := mPairs[mIndex].Value.Time;
+  end;
 end;
 
 function TAtlasCommandHistory.Boost(const AId: string): Integer;
@@ -304,6 +361,9 @@ begin
 end;
 
 function TAtlasCommandHistory.Parse(const AText: string): Boolean;
+const
+  // Index des Zeitpunkts in der Wertliste eines Eintrags (#2288).
+  cTimeIndex = 2;
 var
   mRoot: TJSONValue;
   mPair: TJSONPair;
@@ -331,6 +391,12 @@ begin
         not mValues.Items[1].TryGetValue<Int64>(mEntry.Last) then
       begin
         Continue;
+      end;
+      // Zeitpunkt (#2288) erst ab drei Werten; ältere Dateien haben ihn nicht.
+      mEntry.Time := 0;
+      if (mValues.Count > cTimeIndex) and not mValues.Items[cTimeIndex].TryGetValue<Double>(Double(mEntry.Time)) then
+      begin
+        mEntry.Time := 0;
       end;
       FEntries.AddOrSetValue(mPair.JsonString.Value, mEntry);
       FTick := Max(FTick, mEntry.Last);
@@ -375,7 +441,8 @@ begin
   try
     for mPair in FEntries do
     begin
-      mRoot.AddPair(mPair.Key, TJSONArray.Create.Add(mPair.Value.Count).Add(mPair.Value.Last));
+      mRoot.AddPair(mPair.Key, TJSONArray.Create.Add(mPair.Value.Count).Add(mPair.Value.Last).Add(
+        Double(mPair.Value.Time)));
     end;
     TAtlasDataFile.Write(AFileName, mRoot.ToJSON);
   finally
