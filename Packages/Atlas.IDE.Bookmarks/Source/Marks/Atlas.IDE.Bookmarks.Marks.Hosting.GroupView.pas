@@ -8,10 +8,20 @@
 interface
 
 uses
+  System.SysUtils,
   Vcl.ComCtrls,
   Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
+  /// <summary>Rückrufe der Gruppen an die IDE-Schicht: Haken (Kennung, neuer Zustand), nächstes offenes,
+  /// abgehakte entfernen und Gruppe löschen (je Kennung der Gruppe).</summary>
+  TAtlasBookmarkGroupHandlers = record
+    OnDone: TProc<string, Boolean>;
+    OnNextOpen: TProc<string>;
+    OnRemoveDone: TProc<string>;
+    OnDeleteGroup: TProc<string>;
+  end;
+
   TAtlasBookmarkGroupView = class
   public const
     cDone = '☑';
@@ -28,14 +38,13 @@ type
     class function DoneOf(const AShown: TArray<TAtlasBookmarkView>; const AId: string): Boolean; static;
     /// <summary>Haken für die Spalte „Nr.“.</summary>
     class function CheckText(ADone: Boolean): string; static;
-    /// <summary>Trifft der Punkt X, Y in AList die Spalte AColumn (Index der Anlage) einer Zeile?</summary>
-    class function HitsColumn(AList: TListView; X, Y, AColumn: Integer): Boolean; static;
+    /// <summary>Trifft der Punkt AX, AY in AList die Spalte AColumn (Index der Anlage) einer Zeile?</summary>
+    class function HitsColumn(AList: TListView; AX, AY, AColumn: Integer): Boolean; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.Types,
   Winapi.Windows,
   Winapi.CommCtrl;
@@ -169,7 +178,7 @@ begin
   end;
 end;
 
-class function TAtlasBookmarkGroupView.HitsColumn(AList: TListView; X, Y, AColumn: Integer): Boolean;
+class function TAtlasBookmarkGroupView.HitsColumn(AList: TListView; AX, AY, AColumn: Integer): Boolean;
 var
   mInfo: TLVHitTestInfo;
 begin
@@ -179,7 +188,7 @@ begin
     Exit;
   end;
   FillChar(mInfo, SizeOf(mInfo), 0);
-  mInfo.pt := TPoint.Create(X, Y);
+  mInfo.pt := TPoint.Create(AX, AY);
   Result := (ListView_SubItemHitTest(AList.Handle, @mInfo) >= 0) and (mInfo.iSubItem = AColumn);
 end;
 

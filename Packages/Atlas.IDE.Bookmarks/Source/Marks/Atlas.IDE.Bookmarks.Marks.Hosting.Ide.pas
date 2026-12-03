@@ -55,6 +55,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Hosting.Dialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.Frame,
+  Atlas.IDE.Bookmarks.Marks.Hosting.GroupView,
   Atlas.IDE.Bookmarks.Marks.Hosting.Window;
 
 /// <summary>Aktive Editoransicht mit Datei; nil ohne.</summary>
@@ -65,6 +66,33 @@ begin
   begin
     Result := nil;
   end;
+end;
+
+/// <summary>Rückrufe der Gruppen (#2557) an die Logik; eigene Routine, damit die anonymen Methoden keinen Rahmen
+/// mit WireFrame teilen.</summary>
+function GroupHandlers(const AAccess: IAtlasMarksAccess): TAtlasBookmarkGroupHandlers;
+begin
+  Result := Default(TAtlasBookmarkGroupHandlers);
+  Result.OnDone :=
+    procedure(AId: string; ADone: Boolean)
+    begin
+      AAccess.MarkDone(AId, ADone);
+    end;
+  Result.OnNextOpen :=
+    procedure(AGroup: string)
+    begin
+      AAccess.NextOpen(AGroup);
+    end;
+  Result.OnRemoveDone :=
+    procedure(AGroup: string)
+    begin
+      AAccess.RemoveDone(AGroup);
+    end;
+  Result.OnDeleteGroup :=
+    procedure(AGroup: string)
+    begin
+      AAccess.DeleteGroup(AGroup);
+    end;
 end;
 
 /// <summary>Neuen Inhalt des Seitenfensters mit der Logik verdrahten.</summary>
@@ -104,26 +132,7 @@ begin
     begin
       Result := AAccess.Filter(AMarks, APattern);
     end;  // Gruppen (#2557).
-  AFrame.OnDone :=
-    procedure(AId: string; ADone: Boolean)
-    begin
-      AAccess.MarkDone(AId, ADone);
-    end;
-  AFrame.OnNextOpen :=
-    procedure(AGroup: string)
-    begin
-      AAccess.NextOpen(AGroup);
-    end;
-  AFrame.OnRemoveDone :=
-    procedure(AGroup: string)
-    begin
-      AAccess.RemoveDone(AGroup);
-    end;
-  AFrame.OnDeleteGroup :=
-    procedure(AGroup: string)
-    begin
-      AAccess.DeleteGroup(AGroup);
-    end;
+  AFrame.OnGroups := GroupHandlers(AAccess);
 end;
 
 /// <summary>Meldung für neue Frames: verdrahten und füllen. Eigene Routine, damit die anonyme Methode nur den

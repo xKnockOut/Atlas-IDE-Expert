@@ -18,7 +18,7 @@
 // Gruppen (#2557): Gibt es Lesezeichen einer Gruppe, zeigt die Liste Gruppen mit
 // Kopf „Name · 3 von 12 erledigt“ (die übrigen unter „Lesezeichen“); „Nr.“
 // zeigt bei ihnen den Haken (☑/☐). Leertaste, ein Klick in „Nr.“ oder
-// „Erledigt“ im Kontextmenü hakt ab (OnDone); dazu „Nächstes offenes der
+// „Erledigt“ im Kontextmenü hakt ab (OnGroups.OnDone); dazu „Nächstes offenes der
 // Gruppe“ (OnNextOpen), „Erledigte entfernen“ (OnRemoveDone) und „Gruppe
 // löschen…“ (OnDeleteGroup). Die IDE-Schicht
 // bettet den Frame in ein andockbares Fenster ein; die Logik hält die
@@ -37,7 +37,8 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.IDE.Bookmarks.Marks.Contract;
+  Atlas.IDE.Bookmarks.Marks.Contract,
+  Atlas.IDE.Bookmarks.Marks.Hosting.GroupView;
 
 const
   /// <summary>Marker unnummerierter schneller Lesezeichen in der Spalte „Nr.“.</summary>
@@ -74,10 +75,7 @@ type
       OnMove: TProc<string, string>;
       OnNumber: TProc<string, Integer>;
       OnFilter: TAtlasBookmarkFilter;
-      OnDone: TProc<string, Boolean>;
-      OnNextOpen: TProc<string>;
-      OnRemoveDone: TProc<string>;
-      OnDeleteGroup: TProc<string>;
+      Groups: TAtlasBookmarkGroupHandlers;
     end;
 
     /// <summary>Zustand von Maus und Namensbearbeitung.</summary>
@@ -132,8 +130,6 @@ type
     function Matches: TArray<Integer>;
     function IdAt(AIndex: Integer): string;
     procedure Refill(const ASelectId: string);
-    /// <summary>Gruppen der Liste aus FShown (#2557); ohne Gruppen keine Gruppenansicht.</summary>
-    procedure FillGroups;
     /// <summary>Gruppe des gewählten Lesezeichens; '' ohne.</summary>
     function SelectedGroup: string;
     /// <summary>Spalte „Nr.“ vorn zeigen, sobald die Liste ein Fenster hat.</summary>
@@ -184,12 +180,8 @@ type
     property OnNumber: TProc<string, Integer> read FHandlers.OnNumber write FHandlers.OnNumber;
     /// <summary>Filter über Name, Datei, Methode und Vorschau; ohne Filter zeigt die Liste alles.</summary>
     property OnFilter: TAtlasBookmarkFilter read FHandlers.OnFilter write FHandlers.OnFilter;
-    /// <summary>Kennung und neuer Zustand des Hakens (#2557).</summary>
-    property OnDone: TProc<string, Boolean> read FHandlers.OnDone write FHandlers.OnDone;
-    /// <summary>Kennung der Gruppe.</summary>
-    property OnNextOpen: TProc<string> read FHandlers.OnNextOpen write FHandlers.OnNextOpen;
-    property OnRemoveDone: TProc<string> read FHandlers.OnRemoveDone write FHandlers.OnRemoveDone;
-    property OnDeleteGroup: TProc<string> read FHandlers.OnDeleteGroup write FHandlers.OnDeleteGroup;
+    /// <summary>Rückrufe der Gruppen (#2557).</summary>
+    property OnGroups: TAtlasBookmarkGroupHandlers read FHandlers.Groups write FHandlers.Groups;
   end;
 
 implementation
@@ -200,7 +192,6 @@ uses
   Vcl.Themes,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
-  Atlas.IDE.Bookmarks.Marks.Hosting.GroupView,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;
@@ -600,9 +591,9 @@ var
   mGroup: string;
 begin
   mGroup := FFrame.SelectedGroup;
-  if (mGroup <> '') and Assigned(FFrame.FHandlers.OnNextOpen) then
+  if (mGroup <> '') and Assigned(FFrame.FHandlers.Groups.OnNextOpen) then
   begin
-    FFrame.FHandlers.OnNextOpen(mGroup);
+    FFrame.FHandlers.Groups.OnNextOpen(mGroup);
   end;
 end;
 
@@ -611,9 +602,9 @@ var
   mGroup: string;
 begin
   mGroup := FFrame.SelectedGroup;
-  if (mGroup <> '') and Assigned(FFrame.FHandlers.OnRemoveDone) then
+  if (mGroup <> '') and Assigned(FFrame.FHandlers.Groups.OnRemoveDone) then
   begin
-    FFrame.FHandlers.OnRemoveDone(mGroup);
+    FFrame.FHandlers.Groups.OnRemoveDone(mGroup);
   end;
 end;
 
@@ -622,9 +613,9 @@ var
   mGroup: string;
 begin
   mGroup := FFrame.SelectedGroup;
-  if (mGroup <> '') and Assigned(FFrame.FHandlers.OnDeleteGroup) then
+  if (mGroup <> '') and Assigned(FFrame.FHandlers.Groups.OnDeleteGroup) then
   begin
-    FFrame.FHandlers.OnDeleteGroup(mGroup);
+    FFrame.FHandlers.Groups.OnDeleteGroup(mGroup);
   end;
 end;
 
@@ -717,7 +708,9 @@ begin
         mItem.Focused := True;
       end;
     end;
-    FillGroups;
+    TAtlasBookmarkGroupView.Apply(FParts.List, FShown,
+      TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarkGroupsUngrouped),
+      TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarkGroupsHeader));
   finally
     mList.Items.EndUpdate;
   end;
@@ -734,13 +727,6 @@ begin
   // Hinweis nur ohne jedes Lesezeichen; ein Filter ohne Treffer zeigt die leere Liste.
   FParts.Empty.Visible := Length(FBookmarks) = 0;
   mList.Visible := not FParts.Empty.Visible;
-end;
-
-procedure TAtlasBookmarksFrame.FillGroups;
-begin
-  TAtlasBookmarkGroupView.Apply(FParts.List, FShown,
-    TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarkGroupsUngrouped),
-    TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarkGroupsHeader));
 end;
 
 function TAtlasBookmarksFrame.SelectedGroup: string;
@@ -764,11 +750,11 @@ var
   mId: string;
 begin
   mId := SelectedId;
-  if (mId = '') or (SelectedGroup = '') or not Assigned(FHandlers.OnDone) then
+  if (mId = '') or (SelectedGroup = '') or not Assigned(FHandlers.Groups.OnDone) then
   begin
     Exit;
   end;
-  FHandlers.OnDone(mId, not TAtlasBookmarkGroupView.DoneOf(FShown, mId));
+  FHandlers.Groups.OnDone(mId, not TAtlasBookmarkGroupView.DoneOf(FShown, mId));
 end;
 
 procedure TAtlasBookmarksFrame.ApplyColumnOrder;

@@ -53,9 +53,13 @@ begin
   Result := TTimeZone.Local.ToUniversalTime(Now);
 end;
 
+/// <summary>Aktueller Text von AFileName (Puffer, sonst Platte); '' ohne Projekt.</summary>
 function TextOf(AFileName: string): string;
+var
+  mProject: string;
+  mList: TAtlasBookmarkList;
 begin
-  Result := TAtlasIdeBookmarks.TextOf(AFileName);
+  TAtlasIdeBookmarks.PrepareFile(AFileName, mProject, Result, mList);
 end;
 
 /// <summary>Name erfragen, vorbelegt mit AName; False bei Abbruch.</summary>

@@ -138,8 +138,6 @@ type
     /// <summary>Rinne neu zeichnen.</summary>
     class procedure Invalidate; static;
     class function ResolveProject(const AFileName: string): string; static;
-    /// <summary>Text einer Datei: offener Puffer, sonst Platte; '' ohne Datei.</summary>
-    class function TextOf(const AFileName: string): string; static;
     /// <summary>Projekt der Datei im oberen Editor, sonst das aktive Projekt.</summary>
     class function CurrentProject: string; static;
     /// <summary>Liste im Speicher zur Datei AFileName (ohne IDE-Aufrufe; erst nach Track bekannt).</summary>
@@ -917,11 +915,6 @@ begin
   begin
     FState.ProjectOf.AddOrSetValue(Key(AFileName), Result);
   end;
-end;
-
-class function TAtlasIdeBookmarks.TextOf(const AFileName: string): string;
-begin
-  Result := CurrentText(AFileName);
 end;
 
 class function TAtlasIdeBookmarks.CurrentProject: string;
