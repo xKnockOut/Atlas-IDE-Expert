@@ -290,10 +290,18 @@ begin
   Assert.IsTrue(Pos('try', mItem.TextEdit.NewText) > 0, mItem.TextEdit.NewText);
   Assert.AreEqual(mItem.TextEdit.Range.StartPos.Line + 1, mItem.TextEdit.Range.EndPos.Line, 'Zeile mit try ersetzt');
   Assert.AreEqual(4, mItem.TextEdit.Range.EndPos.Character, 'bis zum Zeilenende');
-  // Result wird zurückgegeben, ein Feld im Destruktor freigegeben: keine Vorlage.
+  // Result wird zurückgegeben: try…except mit Result.Free und raise, kein finally.
   mItems := TryItems(FIndex, 'function Baue: TListe;'#13#10'begin'#13#10'  Result := TStringListe.Create;' +
-    #13#10'  try'#13#10'end;', '  try');
-  Assert.AreEqual(0, Integer(Length(mItems.Items)), 'Result');
+    #13#10'  tr'#13#10'end;', '  tr');
+  Assert.AreEqual(1, Integer(Length(mItems.Items)), 'Result');
+  mItem := mItems.Items[0];
+  Assert.AreEqual(#13#10'  try'#13#10'    $0'#13#10'  except'#13#10'    Result.Free;'#13#10'    raise;'#13#10 +
+    '  end;', mItem.TextEdit.NewText);
+  Assert.AreEqual('newLine', mItem.Guard);
+  // In einer Prozedur gibt es kein Result: keine Vorlage.
+  mItems := TryItems(FIndex, 'procedure Baue;'#13#10'begin'#13#10'  Result := TStringListe.Create;' +
+    #13#10'  tr'#13#10'end;', '  tr');
+  Assert.AreEqual(0, Integer(Length(mItems.Items)), 'Prozedur');
   // Anderes Wort: keine Vorlage.
   mItems := TryItems(FIndex, Teste('A := TStringListe.Create;'#13#10'  Ab'), '  Ab');
   Assert.AreEqual(0, Integer(Length(mItems.Items)), 'kein try');

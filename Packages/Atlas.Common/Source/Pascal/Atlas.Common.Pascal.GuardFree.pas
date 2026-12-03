@@ -17,6 +17,10 @@
 // Wie bei TPascalTryFinally.Offer (#42), aber vorsichtiger: Ein falsches
 // Angebot gibt ein Objekt doppelt frei.
 //
+// Bei "Result := TKlasse.Create;" in einer Funktion (#3254) wird das Ergebnis
+// zurückgegeben: Statt try…finally kommt try…except mit "Result.Free; raise;",
+// das es nur bei einer Ausnahme freigibt (ForResult).
+//
 // Zwei Formen: nur eine neue Zeile im try (Standard) und, wenn die Anweisung
 // direkt im Rumpf der Routine steht und danach noch Zeilen folgen, alles bis
 // zum Ende der Routine im try. "$0" markiert die Cursorstelle danach.
@@ -61,6 +65,8 @@ type
     StatementEnd: Integer;
     /// <summary>Leere Zeile nach der Anweisung, die die Änderung ersetzt (Enter am Zeilenende); -1 ohne.</summary>
     BlankLine: Integer;
+    /// <summary>"Result := …Create;" in einer Funktion (#3254): try…except mit Result.Free und raise.</summary>
+    ForResult: Boolean;
   end;
 
   TGuardFree = class
@@ -358,8 +364,20 @@ begin
   if Result then
   begin
     mName := Match.Groups[3].Value;
-    Result := not (SameText(mName, 'Result') or SameText(mName, 'Self'));
+    // Result nur ohne "var" (Inline-Variable) und ohne Typangabe; ob die Routine eine Funktion ist, prüft Offers.
+    Result := not SameText(mName, 'Self') and not (SameText(mName, 'Result') and ((Match.Groups[2].Value <> '') or
+      (Match.Groups[4].Value <> '')));
   end;
+end;
+
+/// <summary>Ist ARoutine eine Funktion (Result vorhanden)? Nach dem Kopf der Deklaration.</summary>
+function IsFunction(const ALines: TArray<string>; ARoutine: TSyntaxNode): Boolean;
+var
+  mLine: Integer;
+begin
+  mLine := ARoutine.StartPos.Line;
+  Result := (mLine >= 0) and (mLine <= High(ALines)) and TRegEx.IsMatch(ALines[mLine],
+    '^\s*(class\s+)?function\b|\bfunction\s+[\w.<>]+\s*[(:]', [roIgnoreCase]);
 end;
 
 function TGuardCheck.StatementEnd: Integer;
@@ -474,8 +492,18 @@ begin
   AOffer.AddSemicolon := Match.Groups[9].Value = '';
   AOffer.StatementEnd := StatementEnd;
   AOffer.TypeName := Match.Groups[5].Value;
-  Result := IsLocalObject(ARoutine) and IsFreeable(AKindOf, AOffer.TypeName) and
-    not IsGuarded(AOffer.AddSemicolon) and not KeepsObject(mBlock);
+  // Result (#3254): wird zurückgegeben, ist also weder lokal noch „behalten“; nur in einer Funktion.
+  AOffer.ForResult := SameText(Match.Groups[3].Value, 'Result');
+  if AOffer.ForResult then
+  begin
+    Result := IsFunction(Lines, ARoutine) and IsFreeable(AKindOf, AOffer.TypeName) and
+      not IsGuarded(AOffer.AddSemicolon);
+  end
+  else
+  begin
+    Result := IsLocalObject(ARoutine) and IsFreeable(AKindOf, AOffer.TypeName) and
+      not IsGuarded(AOffer.AddSemicolon) and not KeepsObject(mBlock);
+  end;
   if Result then
   begin
     Fill(mBlock, AOffer);
@@ -523,7 +551,12 @@ end;
 
 function ReleaseText(const AOffer: TGuardOffer; AStyle: TCompletionFreeStyle): string;
 begin
-  if AStyle = TCompletionFreeStyle.FreeAndNil then
+  // Result (#3254) wird bei einer Ausnahme freigegeben und nicht auf nil gesetzt: Die Ausnahme läuft weiter.
+  if AOffer.ForResult then
+  begin
+    Result := AOffer.Variable + '.Free;';
+  end
+  else if AStyle = TCompletionFreeStyle.FreeAndNil then
   begin
     Result := 'FreeAndNil(' + AOffer.Variable + ');';
   end
@@ -590,6 +623,21 @@ begin
   end;
 end;
 
+/// <summary>Zeilen von finally bzw. except bis end; samt Einrückung.</summary>
+function TailLines(const AOffer: TGuardOffer; AStyle: TCompletionFreeStyle): TArray<string>;
+begin
+  if AOffer.ForResult then
+  begin
+    Result := TArray<string>.Create(AOffer.Indent + 'except', AOffer.Indent + '  ' + ReleaseText(AOffer, AStyle),
+      AOffer.Indent + '  raise;', AOffer.Indent + 'end;');
+  end
+  else
+  begin
+    Result := TArray<string>.Create(AOffer.Indent + 'finally', AOffer.Indent + '  ' + ReleaseText(AOffer, AStyle),
+      AOffer.Indent + 'end;');
+  end;
+end;
+
 class function TGuardFree.Edit(const AText: string; const AOffer: TGuardOffer; AScope: TGuardScope;
   AStyle: TCompletionFreeStyle): TTextEdit;
 var
@@ -608,8 +656,7 @@ begin
     mHead := ';' + Copy(mLines[AOffer.Line], mStart + 1, MaxInt);
   end;
   mHead := mHead + mLineBreak + AOffer.Indent + 'try' + mLineBreak;
-  mTail := AOffer.Indent + 'finally' + mLineBreak + AOffer.Indent + '  ' + ReleaseText(AOffer, AStyle) + mLineBreak +
-    AOffer.Indent + 'end;';
+  mTail := string.Join(mLineBreak, TailLines(AOffer, AStyle));
   if AScope = TGuardScope.NewLine then
   begin
     Exit(TTextEdit.Create(NewLineRange(mLines, AOffer, mStart), mHead + AOffer.Indent + '  $0' + mLineBreak + mTail));
