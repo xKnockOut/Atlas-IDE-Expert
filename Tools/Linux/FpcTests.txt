@@ -206,6 +206,8 @@ Atlas.Common.Pascal.UsesGroups.Tests
 Editing.UsesCommand.Tests
 Editing.VarBlock.Tests
 Editing.WithResolution.Tests
+Editing.WithQualify.Tests
+Editing.WithQualify.Protocol.Tests
 Atlas.Common.Hotspots.Analysis.Tests
 Atlas.Common.Hotspots.History.Tests
 Atlas.Common.Hotspots.Report.Tests

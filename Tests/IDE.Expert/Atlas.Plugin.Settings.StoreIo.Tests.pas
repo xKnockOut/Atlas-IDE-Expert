@@ -284,6 +284,7 @@ begin
   Assert.IsTrue(ASettings.DebugCompletionInDialogs, 'debug.completionInDialogs (#538)');
   Assert.IsTrue(ASettings.DebugEvaluateWindow, 'debug.evaluateWindow (#784)');
   Assert.IsTrue(ASettings.DebugEvaluateReplaceCtrlF7, 'debug.evaluateWindow.replaceCtrlF7 (#784)');
+  Assert.IsTrue(ASettings.DebugEvaluateQualifyWith, 'debug.evaluateWindow.qualifyWith (#3491)');
   Assert.IsTrue(ASettings.DebugEvaluateDataSetTable, 'debug.evaluateWindow.dataSetTable (#3024)');
   Assert.AreEqual(50, ASettings.DebugEvaluateDataSetTablePageSize, 'dataSetTable.pageSize (#3024)');
   Assert.AreEqual('ask', ASettings.DebugEvaluateDataSetTableMoveCursor, 'dataSetTable.moveCursor (#3024)');
@@ -526,6 +527,7 @@ begin
   ASettings.DebugCompletionInDialogs := False;
   ASettings.DebugEvaluateWindow := False;
   ASettings.DebugEvaluateReplaceCtrlF7 := False;
+  ASettings.DebugEvaluateQualifyWith := False;
   ASettings.DebugEvaluateDataSetTable := False;
   ASettings.DebugEvaluateDataSetTablePageSize := 200;
   ASettings.DebugEvaluateDataSetTableMoveCursor := 'always';
@@ -753,6 +755,7 @@ begin
   Assert.IsFalse(ALoaded.DebugCompletionInDialogs, 'debug.completionInDialogs (#538)');
   Assert.IsFalse(ALoaded.DebugEvaluateWindow, 'debug.evaluateWindow (#784)');
   Assert.IsFalse(ALoaded.DebugEvaluateReplaceCtrlF7, 'debug.evaluateWindow.replaceCtrlF7 (#784)');
+  Assert.IsFalse(ALoaded.DebugEvaluateQualifyWith, 'debug.evaluateWindow.qualifyWith (#3491)');
   Assert.IsFalse(ALoaded.DebugEvaluateDataSetTable, 'debug.evaluateWindow.dataSetTable (#3024)');
   Assert.AreEqual(200, ALoaded.DebugEvaluateDataSetTablePageSize, 'dataSetTable.pageSize (#3024)');
   Assert.AreEqual('always', ALoaded.DebugEvaluateDataSetTableMoveCursor, 'dataSetTable.moveCursor (#3024)');

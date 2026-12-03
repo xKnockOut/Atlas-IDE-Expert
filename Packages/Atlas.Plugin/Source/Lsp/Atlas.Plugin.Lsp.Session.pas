@@ -99,6 +99,11 @@ type
     /// </summary>
     function ExpressionCompletion(const AFileName: string; ALine: Integer; const AExpression: string;
       ACharacter: Integer; ATimeoutMs: Cardinal): TJSONValue;
+    /// <summary>atlas/qualifyWithExpression (#3491): AExpression, deren erstes Zeichen an ALine, ACharacter (ab 0)
+    /// von AFileName steht, mit vorangestellter with-Variable; unverändert, wenn der Server nichts ergänzt. Ohne
+    /// Abgleich: Sync vorher im Hauptthread.</summary>
+    function QualifyWithExpression(const AFileName: string; ALine, ACharacter: Integer; const AExpression: string;
+      ATimeoutMs: Cardinal): string;
     /// <summary>atlas/accessChains (#865): Zugriffsketten der Anweisungen in ALine (0-basiert) von AFileName für
     /// einen Prozess mit APointerSize. Ohne Abgleich: Sync vorher im Hauptthread. Found = False ohne Antwort.
     /// </summary>
@@ -447,6 +452,29 @@ begin
   mParams.AddPair('expression', AExpression);
   mParams.AddPair('character', TJSONNumber.Create(ACharacter));
   Result := FClient.Request('atlas/expressionCompletion', mParams, ATimeoutMs);
+end;
+
+function TLspSession.QualifyWithExpression(const AFileName: string; ALine, ACharacter: Integer;
+  const AExpression: string; ATimeoutMs: Cardinal): string;
+var
+  mParams: TJSONObject;
+  mResponse: TJSONValue;
+begin
+  mParams := TJSONObject.Create;
+  mParams.AddPair('textDocument', TJSONObject.Create(TJSONPair.Create('uri', PathToUri(AFileName))));
+  mParams.AddPair('position', TJSONObject.Create.AddPair('line', TJSONNumber.Create(ALine))
+    .AddPair('character', TJSONNumber.Create(ACharacter)));
+  mParams.AddPair('expression', AExpression);
+  mResponse := FClient.Request('atlas/qualifyWithExpression', mParams, ATimeoutMs);
+  try
+    if not ((mResponse is TJSONObject) and TJSONObject(mResponse).TryGetValue<string>('expression', Result) and
+      (Trim(Result) <> '')) then
+    begin
+      Result := AExpression;
+    end;
+  finally
+    mResponse.Free;
+  end;
 end;
 
 function TLspSession.AccessChains(const AFileName: string; ALine, APointerSize: Integer;

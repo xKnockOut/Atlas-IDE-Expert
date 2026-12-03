@@ -187,6 +187,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.DialogCompletion,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateWindow,
   Atlas.IDE.Debugger.Debug.Hosting.CursorExpression,
+  Atlas.IDE.Debugger.Debug.Hosting.WithQualify,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTable,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
@@ -885,6 +886,7 @@ begin
   mInstance := FInstance;
   FInstance := nil;
   TAtlasIdeDebugDialogCompletion.OwnField := nil;
+  TAtlasIdeDebugWithQualify.Release;
   // Der Frame zeigt die Liste der Instanz: erst lösen, dann Fenster und Instanz freigeben.
   if Frame <> nil then
   begin
@@ -937,18 +939,32 @@ end;
 class procedure TAtlasIdeDebugEvaluate.ShowWindow;
 var
   mShown: TAtlasDebugEvaluateFrame;
-  mExpression: string;
+  mCursor: TAtlasCursorExpression;
+  mSession: TLspSession;
 begin
   if (FInstance = nil) or not Enabled then
   begin
     Exit;
   end;
   // Vor dem Zeigen lesen: Danach hat das Fenster den Fokus, nicht mehr der Editor.
-  mExpression := TAtlasIdeDebugCursorExpression.Current;
-  // Wie „Auswerten/Ändern“ der IDE gleich das Ergebnis zeigen, nicht erst nach Enter.
-  if Trim(mExpression) <> '' then
+  mCursor := TAtlasIdeDebugCursorExpression.Current;
+  // Wie „Auswerten/Ändern“ der IDE gleich das Ergebnis zeigen, nicht erst nach Enter; im with-Rumpf erst die
+  // with-Variable davor (#3491).
+  if Trim(mCursor.Expression) <> '' then
   begin
-    ShowWindow(mExpression);
+    mSession := nil;
+    if Assigned(FInstance.FSession) then
+    begin
+      mSession := FInstance.FSession();
+    end;
+    if not TAtlasIdeDebugWithQualify.Start(mSession, mCursor,
+      procedure(const AExpression: string)
+      begin
+        ShowWindow(AExpression);
+      end) then
+    begin
+      ShowWindow(mCursor.Expression);
+    end;
     Exit;
   end;
   mShown := TAtlasIdeDebugEvaluateWindow.Show;
