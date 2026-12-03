@@ -11,15 +11,24 @@
 // Kopfzeile „Name · Anzahl“ (Doppelklick springt zur Routine), die Treffer
 // darunter als Kindmeldungen; Treffer außerhalb jeder Routine stehen unter
 // „Unit-Ebene“. Nur im Hauptthread.
+// Festhalten (#2292): Was in den Reiter „Atlas-Suche“ geht, schreibt FindKeptLists mit (Start und Show beginnen
+// eine neue Liste mit der letzten Suche). Into leitet alle Aufrufe in eine festgehaltene Gruppe um („Neu suchen“);
+// WriteList schreibt eine mitgeschriebene Liste in eine eigene Gruppe, RemoveGroup entfernt sie.
 
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Search.Find.Contract;
 
 
 type
   TAtlasIdeSearchMessages = class
+  private class var
+    // Name der Gruppe, in die geschrieben wird; '' = Reiter „Atlas-Suche“ der aktuellen Suche.
+    FTarget: string;
+  private
+    class function Recording: Boolean; static;
   public
     /// <summary>Gruppe neu füllen und zeigen. ATotal: Anzahl aller Treffer (AEntries ist gekappt).</summary>
     class procedure Show(const AFileName, ATitle: string; const AEntries: TArray<TAtlasSearchEntry>;
@@ -40,25 +49,63 @@ type
     class procedure AddTitle(const AText: string); static;
     /// <summary>Reiter entfernen.</summary>
     class procedure Clear; static;
+    /// <summary>AProc schreibt in die Gruppe AGroup statt in den Reiter „Atlas-Suche“ (#2292, „Neu suchen“);
+    /// nichts davon wird mitgeschrieben.</summary>
+    class procedure Into(const AGroup: string; const AProc: TProc); static;
+    /// <summary>Gruppe AGroup mit den Zeilen ALines füllen und zeigen (#2292, „Festhalten“).</summary>
+    class procedure WriteList(const AGroup: string; const ALines: TArray<TAtlasSearchListLine>); static;
+    /// <summary>Gruppe AGroup entfernen, falls es sie gibt.</summary>
+    class procedure RemoveGroup(const AGroup: string); static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Search.Find.Hosting.Session,
+  Atlas.IDE.Search.Find.Hosting.Services,
   Atlas.IDE.Search.Find.Hosting.Texts;
 
-function Group(const AMessages: IOTAMessageServices; ACreate: Boolean): IOTAMessageGroup;
+type
+  /// <summary>Geschriebene Trefferzeile: Verweis der IDE (Eltern für Kindmeldungen) und Index in der
+  /// mitgeschriebenen Liste (-1 ohne).</summary>
+  THitLineRef = record
+    Ref: Pointer;
+    Index: Integer;
+  end;
+
+function GroupNamed(const AMessages: IOTAMessageServices; const AName: string; ACreate: Boolean): IOTAMessageGroup;
+begin
+  Result := AMessages.GetGroup(AName);
+  if (Result = nil) and ACreate then
+  begin
+    Result := AMessages.AddMessageGroup(AName);
+  end;
+end;
+
+function Group(const AMessages: IOTAMessageServices; const ATarget: string; ACreate: Boolean): IOTAMessageGroup;
 var
   mName: string;
 begin
-  mName := TAtlasFindStrings.Text(TAtlasFindTextId.SearchGroup);
-  Result := AMessages.GetGroup(mName);
-  if (Result = nil) and ACreate then
+  mName := ATarget;
+  if mName = '' then
   begin
-    Result := AMessages.AddMessageGroup(mName);
+    mName := TAtlasFindStrings.Text(TAtlasFindTextId.SearchGroup);
+  end;
+  Result := GroupNamed(AMessages, mName, ACreate);
+end;
+
+/// <summary>Meldungsdienst und Gruppe; False ohne einen von beiden.</summary>
+function Target(const ATarget: string; ACreate: Boolean; out AMessages: IOTAMessageServices;
+  out AGroup: IOTAMessageGroup): Boolean;
+begin
+  AGroup := nil;
+  Result := Supports(BorlandIDEServices, IOTAMessageServices, AMessages);
+  if Result then
+  begin
+    AGroup := Group(AMessages, ATarget, ACreate);
+    Result := AGroup <> nil;
   end;
 end;
 
@@ -74,31 +121,83 @@ begin
   end;
 end;
 
+/// <summary>Titelzeile schreiben und, wenn ARecord, mitschreiben.</summary>
+procedure AddTitleLine(const AMessages: IOTAMessageServices; const ATarget: IOTAMessageGroup;
+  const AText: string; ARecord: Boolean);
+begin
+  AMessages.AddTitleMessage(AText, ATarget);
+  if ARecord then
+  begin
+    FindKeptLists.AddCurrent(TAtlasSearchListLine.Title(AText));
+  end;
+end;
+
+/// <summary>Trefferzeile unter AParentRef schreiben; mit ARecord auch in die mitgeschriebene Liste.</summary>
+function AddHitLine(const AMessages: IOTAMessageServices; const ATarget: IOTAMessageGroup;
+  const ALine: TAtlasSearchListLine; AParentRef: Pointer; ARecord: Boolean): THitLineRef;
+begin
+  Result.Ref := nil;
+  AMessages.AddToolMessage(ALine.FileName, ALine.Text, TAtlasFindStrings.Text(TAtlasFindTextId.SearchGroup),
+    ALine.Line, ALine.Column, AParentRef, Result.Ref, ATarget);
+  Result.Index := -1;
+  if ARecord then
+  begin
+    Result.Index := FindKeptLists.AddCurrent(ALine);
+  end;
+end;
+
+procedure AddEntries(const AMessages: IOTAMessageServices; const ATarget: IOTAMessageGroup;
+  const AFileName: string; const AEntries: TArray<TAtlasSearchEntry>; ARecord: Boolean);
+var
+  mEntry: TAtlasSearchEntry;
+begin
+  for mEntry in AEntries do
+  begin
+    AddHitLine(AMessages, ATarget, TAtlasSearchListLine.Hit(AFileName, mEntry.Text, mEntry.Line, mEntry.Column, -1),
+      nil, ARecord);
+  end;
+end;
+
 /// <summary>Gruppen anhängen: je Gruppe eine Kopfzeile, darunter ihre Treffer als Kindmeldungen.</summary>
 procedure AddGroups(const AMessages: IOTAMessageServices; const ATarget: IOTAMessageGroup;
-  const AFileName: string; const AGroups: TArray<TAtlasSearchRoutineGroup>);
+  const AFileName: string; const AGroups: TArray<TAtlasSearchRoutineGroup>; ARecord: Boolean);
 var
   mGroup: TAtlasSearchRoutineGroup;
   mEntry: TAtlasSearchEntry;
-  mPrefix: string;
-  mHeadRef, mChildRef: Pointer;
+  mHead: THitLineRef;
 begin
-  mPrefix := TAtlasFindStrings.Text(TAtlasFindTextId.SearchGroup);
   for mGroup in AGroups do
   begin
-    mHeadRef := nil;
-    AMessages.AddToolMessage(AFileName, TAtlasFindStrings.RoutineHead(mGroup.Caption, Length(mGroup.Entries)),
-      mPrefix, mGroup.HeadLine, mGroup.HeadColumn, nil, mHeadRef, ATarget);
+    mHead := AddHitLine(AMessages, ATarget, TAtlasSearchListLine.Hit(AFileName,
+      TAtlasFindStrings.RoutineHead(mGroup.Caption, Length(mGroup.Entries)), mGroup.HeadLine, mGroup.HeadColumn, -1),
+      nil, ARecord);
     for mEntry in mGroup.Entries do
     begin
-      mChildRef := nil;
-      AMessages.AddToolMessage(AFileName, mEntry.Text, mPrefix, mEntry.Line, mEntry.Column, mHeadRef, mChildRef,
-        ATarget);
+      AddHitLine(AMessages, ATarget, TAtlasSearchListLine.Hit(AFileName, mEntry.Text, mEntry.Line, mEntry.Column,
+        mHead.Index), mHead.Ref, ARecord);
     end;
   end;
 end;
 
+/// <summary>Gruppe leeren und mit der Kopfzeile beginnen; im Reiter der aktuellen Suche beginnt eine neue
+/// mitgeschriebene Liste.</summary>
+procedure Restart(const AMessages: IOTAMessageServices; const ATarget: IOTAMessageGroup; const ATitle: string;
+  ARecord: Boolean);
+begin
+  AMessages.ClearMessageGroup(ATarget);
+  if ARecord then
+  begin
+    FindKeptLists.BeginCurrent(TAtlasIdeSearchSession.Last);
+  end;
+  AddTitleLine(AMessages, ATarget, ATitle, ARecord);
+end;
+
 { TAtlasIdeSearchMessages }
+
+class function TAtlasIdeSearchMessages.Recording: Boolean;
+begin
+  Result := (FTarget = '') and (FindKeptLists <> nil);
+end;
 
 class function TAtlasIdeSearchMessages.ByRoutine: Boolean;
 begin
@@ -112,22 +211,17 @@ var
   mTarget: IOTAMessageGroup;
   mShown: Integer;
 begin
-  if not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  if not Target(FTarget, True, mMessages, mTarget) then
   begin
     Exit;
   end;
-  mTarget := Group(mMessages, True);
-  if mTarget = nil then
-  begin
-    Exit;
-  end;
-  mMessages.ClearMessageGroup(mTarget);
-  mMessages.AddTitleMessage(ATitle, mTarget);
-  AddGroups(mMessages, mTarget, AFileName, AGroups);
+  Restart(mMessages, mTarget, ATitle, Recording);
+  AddGroups(mMessages, mTarget, AFileName, AGroups, Recording);
   mShown := EntryCount(AGroups);
   if ATotal > mShown then
   begin
-    mMessages.AddTitleMessage(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchListMore, [ATotal - mShown]), mTarget);
+    AddTitleLine(mMessages, mTarget, TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchListMore, [ATotal - mShown]),
+      Recording);
   end;
   mMessages.ShowMessageView(mTarget);
 end;
@@ -137,30 +231,17 @@ class procedure TAtlasIdeSearchMessages.Show(const AFileName, ATitle: string;
 var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
-  mEntry: TAtlasSearchEntry;
-  mPrefix: string;
-  mLineRef: Pointer;
 begin
-  if not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  if not Target(FTarget, True, mMessages, mTarget) then
   begin
     Exit;
   end;
-  mTarget := Group(mMessages, True);
-  if mTarget = nil then
-  begin
-    Exit;
-  end;
-  mMessages.ClearMessageGroup(mTarget);
-  mMessages.AddTitleMessage(ATitle, mTarget);
-  mPrefix := TAtlasFindStrings.Text(TAtlasFindTextId.SearchGroup);
-  for mEntry in AEntries do
-  begin
-    mMessages.AddToolMessage(AFileName, mEntry.Text, mPrefix, mEntry.Line, mEntry.Column, nil, mLineRef, mTarget);
-  end;
+  Restart(mMessages, mTarget, ATitle, Recording);
+  AddEntries(mMessages, mTarget, AFileName, AEntries, Recording);
   if ATotal > Length(AEntries) then
   begin
-    mMessages.AddTitleMessage(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchListMore, [ATotal - Length(AEntries)]),
-      mTarget);
+    AddTitleLine(mMessages, mTarget, TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchListMore,
+      [ATotal - Length(AEntries)]), Recording);
   end;
   mMessages.ShowMessageView(mTarget);
 end;
@@ -170,17 +251,11 @@ var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
 begin
-  if not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  if not Target(FTarget, True, mMessages, mTarget) then
   begin
     Exit;
   end;
-  mTarget := Group(mMessages, True);
-  if mTarget = nil then
-  begin
-    Exit;
-  end;
-  mMessages.ClearMessageGroup(mTarget);
-  mMessages.AddTitleMessage(ATitle, mTarget);
+  Restart(mMessages, mTarget, ATitle, Recording);
   mMessages.ShowMessageView(mTarget);
 end;
 
@@ -188,23 +263,10 @@ class procedure TAtlasIdeSearchMessages.AddFile(const AFileName: string; const A
 var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
-  mEntry: TAtlasSearchEntry;
-  mPrefix: string;
-  mLineRef: Pointer;
 begin
-  if not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  if Target(FTarget, True, mMessages, mTarget) then
   begin
-    Exit;
-  end;
-  mTarget := Group(mMessages, True);
-  if mTarget = nil then
-  begin
-    Exit;
-  end;
-  mPrefix := TAtlasFindStrings.Text(TAtlasFindTextId.SearchGroup);
-  for mEntry in AEntries do
-  begin
-    mMessages.AddToolMessage(AFileName, mEntry.Text, mPrefix, mEntry.Line, mEntry.Column, nil, mLineRef, mTarget);
+    AddEntries(mMessages, mTarget, AFileName, AEntries, Recording);
   end;
 end;
 
@@ -214,14 +276,9 @@ var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
 begin
-  if not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  if Target(FTarget, True, mMessages, mTarget) then
   begin
-    Exit;
-  end;
-  mTarget := Group(mMessages, True);
-  if mTarget <> nil then
-  begin
-    AddGroups(mMessages, mTarget, AFileName, AGroups);
+    AddGroups(mMessages, mTarget, AFileName, AGroups, Recording);
   end;
 end;
 
@@ -230,14 +287,9 @@ var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
 begin
-  if not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  if Target(FTarget, True, mMessages, mTarget) then
   begin
-    Exit;
-  end;
-  mTarget := Group(mMessages, True);
-  if mTarget <> nil then
-  begin
-    mMessages.AddTitleMessage(AText, mTarget);
+    AddTitleLine(mMessages, mTarget, AText, Recording);
   end;
 end;
 
@@ -246,14 +298,69 @@ var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
 begin
-  if not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  if Target('', False, mMessages, mTarget) then
+  begin
+    mMessages.RemoveMessageGroup(mTarget);
+  end;
+end;
+
+class procedure TAtlasIdeSearchMessages.Into(const AGroup: string; const AProc: TProc);
+var
+  mOld: string;
+begin
+  mOld := FTarget;
+  FTarget := AGroup;
+  try
+    AProc();
+  finally
+    FTarget := mOld;
+  end;
+end;
+
+class procedure TAtlasIdeSearchMessages.WriteList(const AGroup: string; const ALines: TArray<TAtlasSearchListLine>);
+var
+  mMessages: IOTAMessageServices;
+  mTarget: IOTAMessageGroup;
+  mRefs: TArray<Pointer>;
+  mIndex: Integer;
+  mParent: Pointer;
+begin
+  if (AGroup = '') or not Target(AGroup, True, mMessages, mTarget) then
   begin
     Exit;
   end;
-  mTarget := Group(mMessages, False);
-  if mTarget <> nil then
+  mMessages.ClearMessageGroup(mTarget);
+  mRefs := nil;
+  SetLength(mRefs, Length(ALines));
+  for mIndex := 0 to High(ALines) do
   begin
-    mMessages.RemoveMessageGroup(mTarget);
+    if ALines[mIndex].Kind = TAtlasSearchListLineKind.Title then
+    begin
+      AddTitleLine(mMessages, mTarget, ALines[mIndex].Text, False);
+      Continue;
+    end;
+    mParent := nil;
+    if (ALines[mIndex].Parent >= 0) and (ALines[mIndex].Parent < mIndex) then
+    begin
+      mParent := mRefs[ALines[mIndex].Parent];
+    end;
+    mRefs[mIndex] := AddHitLine(mMessages, mTarget, ALines[mIndex], mParent, False).Ref;
+  end;
+  mMessages.ShowMessageView(mTarget);
+end;
+
+class procedure TAtlasIdeSearchMessages.RemoveGroup(const AGroup: string);
+var
+  mMessages: IOTAMessageServices;
+  mTarget: IOTAMessageGroup;
+begin
+  if (AGroup <> '') and Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  begin
+    mTarget := GroupNamed(mMessages, AGroup, False);
+    if mTarget <> nil then
+    begin
+      mMessages.RemoveMessageGroup(mTarget);
+    end;
   end;
 end;
 

@@ -115,6 +115,9 @@ type
     PreviousButton: TButton;
     NextButton: TButton;
     ListButton: TButton;
+    /// <summary>„Festhalten“ (#2292): Liste im Reiter „Atlas-Suche“ als eigenen Reiter ablegen. Tag trägt die
+    /// Taste (TShortCut; 0 = keine).</summary>
+    KeepButton: TButton;
     CancelButton: TButton;
     CloseButton: TButton;
     ReplaceEdit: TAtlasSearchCombo;
@@ -134,6 +137,7 @@ type
     FOnQueryChanged: TProc;
     FOnStep: TAtlasSearchBarStep;
     FOnList: TProc;
+    FOnKeep: TProc;
     FOnClose: TProc;
     FOnControlEnter: TProc<TWinControl>;
     FOnReplace: TProc;
@@ -146,6 +150,8 @@ type
     property OnQueryChanged: TProc read FOnQueryChanged write FOnQueryChanged;
     property OnStep: TAtlasSearchBarStep read FOnStep write FOnStep;
     property OnList: TProc read FOnList write FOnList;
+    /// <summary>„Festhalten“ bzw. keys.searchKeepResults in der Leiste (#2292).</summary>
+    property OnKeep: TProc read FOnKeep write FOnKeep;
     property OnClose: TProc read FOnClose write FOnClose;
     /// <summary>Ein Feld der Leiste hat den Fokus bekommen.</summary>
     property OnControlEnter: TProc<TWinControl> read FOnControlEnter write FOnControlEnter;
@@ -436,6 +442,10 @@ begin
   begin
     AEvent := OnList;
   end
+  else if ASender = AParts.KeepButton then
+  begin
+    AEvent := OnKeep;
+  end
   else if ASender = AParts.ReplaceOneButton then
   begin
     AEvent := OnReplace;
@@ -621,6 +631,9 @@ begin
   FParts.NextButton := AddButton(FParts.SearchRow, '↓', TAtlasFindTextId.SearchNextHint, cButtonWidth);
   FParts.ListButton := AddButton(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchListButton),
     TAtlasFindTextId.SearchListHint, 100);
+  FParts.KeepButton := AddButton(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepButton),
+    TAtlasFindTextId.SearchKeepHint, cTextButtonWidth);
+  FParts.KeepButton.Visible := False;
   FParts.CancelButton := AddButton(FParts.SearchRow,
     TAtlasFindStrings.Text(TAtlasFindTextId.SearchCancelButton), TAtlasFindTextId.SearchCancelHint,
     cTextButtonWidth);

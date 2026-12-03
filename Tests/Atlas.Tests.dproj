@@ -1296,6 +1296,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.History.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Completion.History.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Completion.Ranking.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Completion.Ranking.ExpectedType.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Favorites.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.SavedFavorites.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Completion.Favorites.Tests.pas"/>
@@ -1383,6 +1384,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Commands\Atlas.IDE.Base.Commands.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Commands.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Atlas.IDE.Editor.Completion.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Atlas.IDE.Editor.Completion.Hosting.PopupTexts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Completion.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Editor\Atlas.IDE.Base.Platform.EditorStrings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.EditorStrings.Tests.pas"/>
@@ -2889,6 +2891,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.RegexSnippets.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Hosting.History.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.FileMasks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.KeptLists.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Files.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.ReplaceList.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Replace.Tests.pas"/>
@@ -2896,6 +2899,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.RegexSnippets.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Hosting.History.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.FileMasks.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.KeptLists.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Files.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.RoutineGroups.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.RoutineGroups.Tests.pas"/>

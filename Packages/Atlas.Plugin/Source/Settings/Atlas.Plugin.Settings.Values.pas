@@ -278,6 +278,8 @@ type
     property GroupInherited: Boolean read FCompletion.GroupInherited write FCompletion.GroupInherited;
     property CompletionVariantBranch: Boolean read FCompletion.CompletionVariantBranch
       write FCompletion.CompletionVariantBranch;
+    property CompletionExpectedTypeGroups: Boolean read FCompletion.CompletionExpectedTypeGroups
+      write FCompletion.CompletionExpectedTypeGroups;
     property CompletionListMode: string read FCompletion.CompletionListMode write FCompletion.CompletionListMode;
     property CompletionListScope: string read FCompletion.CompletionListScope write FCompletion.CompletionListScope;
     property SuggestionsLearned: Boolean read FCompletion.SuggestionsLearned write FCompletion.SuggestionsLearned;
@@ -323,6 +325,8 @@ type
     property SearchReplace: Boolean read FEditorNavigation.SearchReplace write FEditorNavigation.SearchReplace;
     property SearchRegex: Boolean read FEditorNavigation.SearchRegex write FEditorNavigation.SearchRegex;
     property SearchHistory: Integer read FEditorNavigation.SearchHistory write FEditorNavigation.SearchHistory;
+    property SearchKeptResults: Integer read FEditorNavigation.SearchKeptResults
+      write FEditorNavigation.SearchKeptResults;
     property SearchMultiFile: Boolean read FEditorNavigation.SearchMultiFile write FEditorNavigation.SearchMultiFile;
     property SearchFileMasks: Boolean read FEditorNavigation.SearchFileMasks write FEditorNavigation.SearchFileMasks;
     property SearchFileMasksDefault: string read FEditorNavigation.SearchFileMasksDefault
@@ -338,6 +342,8 @@ type
     property SearchNextKey: Integer read FNavigationKeys.SearchNextKey write FNavigationKeys.SearchNextKey;
     property SearchPreviousKey: Integer read FNavigationKeys.SearchPreviousKey write FNavigationKeys.SearchPreviousKey;
     property SearchMethodKey: Integer read FNavigationKeys.SearchMethodKey write FNavigationKeys.SearchMethodKey;
+    property SearchKeepResultsKey: Integer read FNavigationKeys.SearchKeepResultsKey
+      write FNavigationKeys.SearchKeepResultsKey;
     property ServerPath: string read FGeneralServer.ServerPath write FGeneralServer.ServerPath;
     property PairGuides: Boolean read FHighlighting.PairGuides write FHighlighting.PairGuides;
     property PairOwners: Boolean read FHighlighting.PairOwners write FHighlighting.PairOwners;

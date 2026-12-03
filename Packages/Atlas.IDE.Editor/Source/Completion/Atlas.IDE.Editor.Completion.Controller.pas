@@ -78,6 +78,7 @@ type
     FOnCommit: TAtlasCommitEvent;
     FOnInaccessible: TAtlasCommitEvent;
     FGroupInherited: Boolean;
+    FExpectedTypeGroups: Boolean;
     FChipsEnabled: Boolean;
     FListMode: TAtlasListMode;
     FListScope: TAtlasListScope;
@@ -99,6 +100,9 @@ type
     property OnInaccessible: TAtlasCommitEvent read FOnInaccessible write FOnInaccessible;
     /// <summary>Geerbte Member gruppieren (#419).</summary>
     property GroupInherited: Boolean read FGroupInherited write FGroupInherited;
+    /// <summary>Nach erwartetem Typ ordnen (#3233, #3248, TAtlasRankOptions.ExpectedTypeGroups); Vorgabe an.
+    /// </summary>
+    property ExpectedTypeGroups: Boolean read FExpectedTypeGroups write FExpectedTypeGroups;
     property ChipsEnabled: Boolean read FChipsEnabled write FChipsEnabled;
     /// <summary>Einträge ohne Treffer zeigen (#497); Filter = nur Treffer.</summary>
     property ListMode: TAtlasListMode read FListMode write FListMode;
@@ -436,6 +440,7 @@ function TAtlasCompletionSettings.RankOptions(AChip: TAtlasChip; AMembers: Boole
 begin
   Result := TAtlasRankOptions.Defaults;
   Result.GroupInherited := FGroupInherited;
+  Result.ExpectedTypeGroups := FExpectedTypeGroups;
   if FChipsEnabled then
   begin
     Result.Chip := AChip;
@@ -671,6 +676,7 @@ begin
   FFlag := TAliveFlag.Create;
   FFlag.Alive := True;
   FFlagRef := FFlag;
+  FExpectedTypeGroups := True;
   FSelected := -1;
   FRestStart := -1;
   FDismissed.Line := -1;

@@ -102,6 +102,7 @@
         <DCCReference Include="Source\Query\Atlas.IDE.Search.Query.Model.pas"/>
         <DCCReference Include="Source\Query\Atlas.IDE.Search.Query.Contract.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.FileMasks.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.KeptLists.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Files.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.History.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Matching.pas"/>
@@ -127,6 +128,7 @@
         <DCCReference Include="Source\Query\Atlas.IDE.Search.Query.Hosting.Window.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Editor.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.HistoryFile.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Keep.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Session.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.SnippetMenu.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.BarSnippets.pas"/>

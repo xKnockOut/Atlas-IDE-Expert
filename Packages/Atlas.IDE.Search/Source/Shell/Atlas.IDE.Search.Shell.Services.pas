@@ -29,6 +29,7 @@ uses
   Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Logic,
   Atlas.IDE.Search.Find.RegexSnippets,
+  Atlas.IDE.Search.Find.KeptLists,
   Atlas.IDE.Search.UnitSearch.Contract,
   Atlas.IDE.Search.UnitSearch.Logic;
 
@@ -53,12 +54,15 @@ end;
 function SearchFindServices: TAtlasFindServices;
 var
   mLogic: IAtlasFindLogic;
+  mKept: IAtlasSearchKeptLists;
 begin
   mLogic := TAtlasFindLogic.Create(ApplySearchEdit);
+  mKept := TAtlasSearchKeptLists.Create;
   Result := Default(TAtlasFindServices);
   Result.Logic := mLogic;
   Result.Snippets := TAtlasRegexSnippets.Create;
   Result.CurrentText := CurrentText;
+  Result.KeptLists := mKept;
 end;
 
 function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;

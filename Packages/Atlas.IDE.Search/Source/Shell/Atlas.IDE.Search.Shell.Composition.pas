@@ -326,6 +326,8 @@ begin
   Result.FormsCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.FormsCommand);
   Result.FormsIdeDialog := TAtlasSearchStrings.Text(TAtlasSearchTextId.FormsIdeDialog);
   Result.SearchClearCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchClearCommand);
+  Result.SearchKeepCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchKeepCommand);
+  Result.SearchKeptCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchKeptCommand);
   Result.QueryCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.QueryCommand);
 end;
 
@@ -338,6 +340,8 @@ begin
   Result.FindNext := TAtlasIdeSearch.FindNext;
   Result.FindPrevious := TAtlasIdeSearch.FindPrevious;
   Result.ClearHighlights := TAtlasIdeSearch.ClearHighlights;
+  Result.KeepResults := TAtlasIdeSearch.KeepResults;
+  Result.ShowKeptResults := TAtlasIdeSearch.ShowKeptResults;
   Result.SearchNext := SearchNext;
   Result.ExitPointNext := ExitPointNext;
   Result.ShowUnitSearch := ShowUnitSearch;

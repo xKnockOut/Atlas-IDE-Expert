@@ -22,7 +22,9 @@ type
     SettingsSearchMessages, SettingsUnitSearchReplaceUseUnit, SettingsUnitSearchReplaceForms,
     SettingsSearchReplaceBar, SettingsSearchRegex, SettingsSearchHistory, SettingsSearchMultiFile,
     SettingsSearchFileMasks, SettingsSearchFileMasksDefault, SettingsSearchFromFirst, SettingsSearchByRoutine,
-    SettingsSearchPreserveCase, SettingsQuery, MenuGroupUnits, SettingsUnitSearchRecent);
+    SettingsSearchPreserveCase, SettingsQuery, MenuGroupUnits, SettingsUnitSearchRecent,
+    // Trefferlisten festhalten (#2292).
+    SearchKeepCommand, SearchKeptCommand, SettingsSearchKeptResults, SettingsSearchKeepKey);
 
   TAtlasSearchStrings = class
   public
@@ -82,7 +84,11 @@ const
      'Schalter „AB“: Schreibweise des Treffers beim Ersetzen erhalten',
      'Code-Abfragen (Fenster „Atlas-Abfrage“, MCP query_code, AtlasServer --query)',
      'Units und Abfragen',
-     'Zuletzt benutzte Units oben (Anzahl, 0 = aus; derselbe Verlauf wie „Schnell öffnen“)'),
+     'Zuletzt benutzte Units oben (Anzahl, 0 = aus; derselbe Verlauf wie „Schnell öffnen“)',
+     'Atlas-Suche: Trefferliste festhalten',
+     'Atlas-Suche: festgehaltene Trefferlisten …',
+     'Festgehaltene Trefferlisten (älteste fällt weg; 0 = Festhalten aus)',
+     'Taste „Festhalten“ in der Suchleiste'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -126,7 +132,11 @@ const
      'Switch “AB”: preserve the case of the match when replacing',
      'Code queries (window “Atlas Query”, MCP query_code, AtlasServer --query)',
      'Units and queries',
-     'Recently used units on top (count, 0 = off; same history as Quick Open)'));
+     'Recently used units on top (count, 0 = off; same history as Quick Open)',
+     'Atlas Search: keep results',
+     'Atlas Search: kept result lists …',
+     'Kept result lists (the oldest is dropped; 0 = keeping off)',
+     'Key “Keep” in the search bar'));
 
 { TAtlasSearchStrings }
 

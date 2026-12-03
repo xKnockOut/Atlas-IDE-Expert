@@ -112,6 +112,9 @@ begin
   Line('search.fileMasks.default', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFileMasksDefault));
   Switch('search.fromFirstHit', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchFromFirst));
   Switch('search.resultsByRoutine', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchByRoutine));
+  // Trefferlisten festhalten (#2292).
+  Number('search.keptResults', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchKeptResults));
+  Key('keys.searchKeepResults', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchKeepKey));
 end;
 
 { TAtlasSearchQuerySection }

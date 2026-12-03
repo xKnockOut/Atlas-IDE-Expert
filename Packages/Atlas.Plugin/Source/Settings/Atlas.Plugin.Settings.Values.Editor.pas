@@ -57,6 +57,8 @@ const
   /// <summary>search.history (#893): Vorgabe und Höchstwert.</summary>
   cDefaultSearchHistory = 20;
   cMaxSearchHistory = 100;
+  cDefaultSearchKeptResults = 5;
+  cMaxSearchKeptResults = 20;
   /// <summary>Vorgabe für designer.showInDesigner.key (#511): Umschalt+F12 (cKeyShift + VK_F12).</summary>
   cDefaultShowInDesignerKey = cKeyShift + cKeyF12;
   /// <summary>Vorgabe für designer.usages.key (#750): Umschalt+Alt+F7 (cKeyShift + cKeyAlt + VK_F7).</summary>
@@ -368,6 +370,9 @@ type
     /// <summary>Länge des Such- und Ersetzen-Verlaufs (#893, search.history; 0 = kein Verlauf, Vorgabe 20).
     /// </summary>
     SearchHistory: Integer;
+    /// <summary>Höchstzahl festgehaltener Trefferlisten der Atlas-Suche (#2292, search.keptResults; 0 = Festhalten
+    /// aus, Vorgabe 5); die älteste fällt weg.</summary>
+    SearchKeptResults: Integer;
     /// <summary>Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“ in der Suchleiste (#893, search.multiFile).
     /// Vorgabe an.</summary>
     SearchMultiFile: Boolean;
@@ -1279,6 +1284,7 @@ begin
   Result.SearchReplace := True;
   Result.SearchRegex := True;
   Result.SearchHistory := cDefaultSearchHistory;
+  Result.SearchKeptResults := cDefaultSearchKeptResults;
   Result.SearchMultiFile := True;
   Result.SearchFileMasks := True;
   Result.SearchFileMasksDefault := '';
@@ -1319,6 +1325,7 @@ begin
   begin
     SearchRegexSnippets := '[]';
   end;
+  SearchKeptResults := EnsureRange(SearchKeptResults, 0, cMaxSearchKeptResults);
 end;
 
 procedure TAtlasPluginEditorNavigationSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -1329,6 +1336,7 @@ begin
   AIo.Flag('SearchReplace', SearchReplace);
   AIo.Flag('SearchRegex', SearchRegex);
   AIo.Number('SearchHistory', SearchHistory);
+  AIo.Number('SearchKeptResults', SearchKeptResults);
   AIo.Flag('SearchMultiFile', SearchMultiFile);
   AIo.Flag('SearchFileMasks', SearchFileMasks);
   AIo.Text('SearchFileMasksDefault', SearchFileMasksDefault);

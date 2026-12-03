@@ -30,7 +30,10 @@ type
     SnippetWordBoundary, SnippetAnyLazy, SnippetGroup, SnippetLineStart, SnippetLineEnd, SnippetDigits,
     SnippetStringLiteral, SnippetIdentifier, SnippetTypeCast, SnippetDirective, SnippetMethodHead, SnippetHexNumber,
     SnippetLineComment, SnippetBraceComment, SnippetParenComment, SnippetReplaceWhole, SnippetReplaceGroup,
-    SnippetReplaceNamed, SnippetReplaceDollar, SnippetExample, SnippetIdentifierOff, SnippetInvalid);
+    SnippetReplaceNamed, SnippetReplaceDollar, SnippetExample, SnippetIdentifierOff, SnippetInvalid,
+    // Trefferlisten festhalten (#2292).
+    SearchKeepButton, SearchKeepHint, SearchKeptName, SearchKept, SearchKeepOff, SearchKeepNothing,
+    SearchKeptNone, SearchKeptRenew, SearchKeptToBar, SearchKeptClose, SearchKeptCloseAll);
 
   TAtlasFindStrings = class
   public
@@ -161,7 +164,18 @@ const
      'Dollarzeichen',
      'Beispiel: %s',
      'Im Modus „Bezeichner“ ohne Wirkung (sucht Kommentare oder Strings)',
-     'Ungültige eigene Regex-Bausteine (search.regexSnippets): %s'),
+     'Ungültige eigene Regex-Bausteine (search.regexSnippets): %s',
+     'Festhalten',
+     'Liste im Reiter „Atlas-Suche“ als eigenen Reiter festhalten; neue Suchen lassen ihn unverändert',
+     '%s: %s',
+     'Festgehalten als „%s“.',
+     'Festhalten ist aus (search.keptResults = 0).',
+     'Keine Trefferliste zum Festhalten.',
+     'Keine festgehaltenen Trefferlisten.',
+     'Neu suchen',
+     'In die Suchleiste',
+     'Schließen',
+     'Alle schließen'),
     ('Find:',
      'Scope:',
      'Method',
@@ -272,7 +286,18 @@ const
      'Dollar sign',
      'Example: %s',
      'No effect in “Identifier” mode (matches comments or strings)',
-     'Invalid custom regex snippets (search.regexSnippets): %s'));
+     'Invalid custom regex snippets (search.regexSnippets): %s',
+     'Keep',
+     'Keep the list of the “Atlas Search” tab as a tab of its own; new searches leave it unchanged',
+     '%s: %s',
+     'Kept as “%s”.',
+     'Keeping results is off (search.keptResults = 0).',
+     'No result list to keep.',
+     'No kept result lists.',
+     'Search again',
+     'To search bar',
+     'Close',
+     'Close all'));
 
 { TAtlasFindStrings }
 

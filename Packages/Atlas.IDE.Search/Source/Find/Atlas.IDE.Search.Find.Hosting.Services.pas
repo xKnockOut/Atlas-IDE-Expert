@@ -17,6 +17,8 @@ type
     Snippets: IAtlasRegexSnippets;
     /// <summary>Text einer Datei, wie ihn die IDE gerade hat (offener Puffer, sonst die Platte).</summary>
     CurrentText: TFunc<string, string>;
+    /// <summary>Festgehaltene Trefferlisten (#2292).</summary>
+    KeptLists: IAtlasSearchKeptLists;
   end;
 
 /// <summary>Logik und Dienste setzen; Default(TAtlasFindServices) nimmt sie zurück.</summary>
@@ -27,6 +29,8 @@ function FindLogic: IAtlasFindLogic;
 function FindSnippets: IAtlasRegexSnippets;
 /// <summary>Aktueller Text von AFileName; '' ohne Dienst.</summary>
 function FindCurrentText(const AFileName: string): string;
+/// <summary>Festgehaltene Trefferlisten (#2292); nil vor UseFindServices.</summary>
+function FindKeptLists: IAtlasSearchKeptLists;
 
 implementation
 
@@ -55,6 +59,11 @@ begin
   begin
     Result := GServices.CurrentText(AFileName);
   end;
+end;
+
+function FindKeptLists: IAtlasSearchKeptLists;
+begin
+  Result := GServices.KeptLists;
 end;
 
 initialization
