@@ -83,8 +83,6 @@ type
     function SelectionBounds(out AScreen, AArea: TRect): Boolean;
     function Props(const APath, AType: string): TArray<TAtlasBarProp>;
     function ButtonOf(AItem: TAtlasBarItem): TAtlasBarButton;
-    /// <summary>Format-Pinsel übertragen: grau, solange nichts aufgenommen ist.</summary>
-    function TransferButton: TAtlasBarButton;
     procedure ShowBar;
     /// <summary>Nach einer eigenen Änderung: Auswahl neu lesen und die Leiste gleich wieder zeigen.</summary>
     procedure Refresh;
@@ -241,6 +239,26 @@ begin
     AItem.Bitmap := mBitmap;
   finally
     mBitmap.Free;
+  end;
+end;
+
+/// <summary>Format-Pinsel APainter übertragen: grau, solange nichts aufgenommen ist.</summary>
+function TransferButton(APainter: TAtlasIdePropertyPainter): TAtlasBarButton;
+begin
+  if not TAtlasIdeSettings.Current.DesignerPropertyPainter then
+  begin
+    Result := TAtlasBarButton.Create(TAtlasBarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.None,
+      TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarTransferOff));
+  end
+  else if Assigned(APainter) and APainter.CanApply then
+  begin
+    Result := TAtlasBarButton.Create(TAtlasBarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.Off,
+      TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarTransfer));
+  end
+  else
+  begin
+    Result := TAtlasBarButton.Create(TAtlasBarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.None,
+      TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarTransferNeeds));
   end;
 end;
 
@@ -433,7 +451,7 @@ var
 begin
   if AItem = TAtlasBarItem.Transfer then
   begin
-    Exit(TransferButton);
+    Exit(TransferButton(FPainter));
   end;
   mProps := Props(TAtlasBarItems.PathOf(AItem), TAtlasBarItems.PropTypeOf(AItem));
   mValue := TAtlasSelectionBar.Combine(mProps);
@@ -467,25 +485,6 @@ begin
   begin
     Result.Hint := TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.BarPartial,
       [Result.Hint, mValue.Count, mValue.Total]);
-  end;
-end;
-
-function TAtlasIdeSelectionBar.TransferButton: TAtlasBarButton;
-begin
-  if not TAtlasIdeSettings.Current.DesignerPropertyPainter then
-  begin
-    Result := TAtlasBarButton.Create(TAtlasBarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.None,
-      TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarTransferOff));
-  end
-  else if Assigned(FPainter) and FPainter.CanApply then
-  begin
-    Result := TAtlasBarButton.Create(TAtlasBarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.Off,
-      TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarTransfer));
-  end
-  else
-  begin
-    Result := TAtlasBarButton.Create(TAtlasBarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.None,
-      TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarTransferNeeds));
   end;
 end;
 

@@ -1676,9 +1676,9 @@
         "showFmxUnits": {
           "type": "boolean",
           "default": false,
-          "description": "Varianten aus FireMonkey-Units (FMX.*) zeigen. Aus: Die Fußzeile nennt sie als ausgeblendet.",
-          "x-description-en": "Show variants from FireMonkey units (FMX.*). Off: the footer names them as hidden.",
-          "x-issue": "#475"
+          "description": "Varianten aus FireMonkey-Units (FMX.*) zeigen. Aus: Die Fußzeile nennt sie als ausgeblendet, und im VCL-Projekt schlägt die Vervollständigung keine Units von FireMonkey und anderen Plattformen vor (im FMX-Projekt keine VCL-Units). An: alle Units.",
+          "x-description-en": "Show variants from FireMonkey units (FMX.*). Off: the footer names them as hidden, and in a VCL project completion offers no units of FireMonkey and other platforms (no VCL units in an FMX project). On: all units.",
+          "x-issue": "#475, #3503"
         },
         "nameSuggestions": {
           "type": "boolean",
