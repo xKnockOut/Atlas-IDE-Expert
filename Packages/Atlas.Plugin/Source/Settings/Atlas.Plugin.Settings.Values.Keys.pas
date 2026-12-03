@@ -213,6 +213,8 @@ type
     PeekDefinitionKey: Integer;
     /// <summary>Kürzel „Referenzen einblenden“ (#505, keys.peekReferences); Vorgabe Umschalt+Alt+F12.</summary>
     PeekReferencesKey: Integer;
+    /// <summary>Kürzel „Gegenstück zeigen“ (#2564, keys.counterpartView); Vorgabe 0 = keins.</summary>
+    CounterpartViewKey: Integer;
     /// <summary>Taste für „Lesezeichen 1 setzen“; 2–9 mit denselben Umschalttasten (#1104,
     /// bookmarks.quick.setKey); 0 = keine.</summary>
     QuickBookmarkSetKey: Integer;
@@ -497,6 +499,7 @@ begin
   Result.LastEditKey := cKeyCtrl + cKeyAlt + Ord('Q'); // Strg+Alt+Q
   Result.PeekDefinitionKey := cKeyAlt + cKeyF12; // Alt+F12
   Result.PeekReferencesKey := cKeyShift + cKeyAlt + cKeyF12; // Umschalt+Alt+F12
+  Result.CounterpartViewKey := 0;
   Result.QuickBookmarkSetKey := cKeyShift + cKeyCtrl + Ord('1'); // Strg+Umschalt+1
   Result.QuickBookmarkJumpKey := cKeyCtrl + Ord('1'); // Strg+1
   Result.NextBookmarkKey := 0;
@@ -530,6 +533,7 @@ begin
   LastEditKey := EnsureRange(LastEditKey, 0, $FFFF);
   PeekDefinitionKey := EnsureRange(PeekDefinitionKey, 0, $FFFF);
   PeekReferencesKey := EnsureRange(PeekReferencesKey, 0, $FFFF);
+  CounterpartViewKey := EnsureRange(CounterpartViewKey, 0, $FFFF);
   BreadcrumbsKey := EnsureRange(BreadcrumbsKey, 0, $FFFF);
   SectionAppendKey := EnsureRange(SectionAppendKey, 0, $FFFF);
   QuickBookmarkSetKey := EnsureRange(QuickBookmarkSetKey, 0, $FFFF);
@@ -588,6 +592,7 @@ begin
   AIo.Number('LastEditKey', LastEditKey);
   AIo.Number('PeekDefinitionKey', PeekDefinitionKey);
   AIo.Number('PeekReferencesKey', PeekReferencesKey);
+  AIo.Number('CounterpartViewKey', CounterpartViewKey);
   AIo.Number('QuickBookmarkSetKey', QuickBookmarkSetKey);
   AIo.Number('QuickBookmarkJumpKey', QuickBookmarkJumpKey);
   AIo.Number('NextBookmarkKey', NextBookmarkKey);

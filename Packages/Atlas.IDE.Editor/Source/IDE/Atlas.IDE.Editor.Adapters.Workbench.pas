@@ -162,6 +162,8 @@ type
     class procedure FocusBreadcrumbs; static;
     /// <summary>Neue Zeile am Ende des Abschnitts am Cursor.</summary>
     class procedure AppendSectionLine; static;
+    /// <summary>Gegenstück neben dem Editor ein- bzw. ausschalten.</summary>
+    class procedure ToggleCounterpart; static;
   end;
 
   TAtlasEditorLineChanges = class
@@ -706,6 +708,14 @@ begin
   if FSource <> nil then
   begin
     FSource.AppendSectionLine;
+  end;
+end;
+
+class procedure TAtlasNavigationWindows.ToggleCounterpart;
+begin
+  if FSource <> nil then
+  begin
+    FSource.ToggleCounterpart;
   end;
 end;
 

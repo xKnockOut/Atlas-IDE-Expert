@@ -259,6 +259,8 @@ begin
     // Nächster/vorheriger Befund (#509): nur mit Problemen im Editor.
     Create(TAtlasKeyFunction.NextProblem, Word(ASettings.NextProblemKey), mShared, ASettings.Problems),
     Create(TAtlasKeyFunction.PreviousProblem, Word(ASettings.PreviousProblemKey), mShared, ASettings.Problems),
+    // Gegenstück neben dem Editor (#2564): ohne Vorgabe (0 = keins).
+    Create(TAtlasKeyFunction.CounterpartView, Word(ASettings.CounterpartViewKey), mShared, ASettings.Peek),
     // Schnell öffnen (#503): aus = Strg+P bleibt der IDE.
     Create(TAtlasKeyFunction.QuickOpen, Word(ASettings.QuickOpenKey), mShared, ASettings.QuickOpen)];
   Result := Result + MoreFromSettings(ASettings, mShared) + BoxKeys(ASettings);
@@ -665,6 +667,8 @@ begin
       ASettings.PasteAsKey := AEntry.Key;
     TAtlasKeyFunction.SearchSelectAll:
       ASettings.SearchSelectAllKey := AEntry.Key;
+    TAtlasKeyFunction.CounterpartView:
+      ASettings.CounterpartViewKey := AEntry.Key;
   else
     // Gehört zu einem anderen Teil.
   end;

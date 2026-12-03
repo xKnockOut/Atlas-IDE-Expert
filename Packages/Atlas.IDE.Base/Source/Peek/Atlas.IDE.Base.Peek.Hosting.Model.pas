@@ -99,6 +99,10 @@ type
     class function ExpandTabs(const AText: string; ATabWidth: Integer): string; static;
     /// <summary>Getrimmte, gekürzte Zeile für die Liste.</summary>
     class function Excerpt(const ALine: string): string; static;
+    /// <summary>Codezeile ALine aus ALines mit aufgelösten Tabs; bei AMarkTarget und der Zeile von ATarget ist sie
+    /// Zielzeile mit markiertem Namen (Bezeichner an ATarget.Character).</summary>
+    class function CodeRow(const AFileName: string; const ALines: TArray<string>; ALine, ATabWidth: Integer;
+      const ATarget: TAtlasPeekPlace; AMarkTarget: Boolean): TAtlasPeekRow; static;
     /// <summary>Zeilen für ein Definitionsziel: Deklaration aus ADeclLines, bei AShowBody und HasBody eine
     /// Trennzeile und die Implementierung aus ABodyLines.</summary>
     class function DefinitionRows(const ATarget: TAtlasPeekTarget; const ADeclLines, ABodyLines: TArray<string>;
@@ -880,8 +884,8 @@ begin
   end;
 end;
 
-function CodeRow(const AFileName: string; const ALines: TArray<string>; ALine, ATabWidth: Integer;
-  const ATarget: TAtlasPeekPlace; AMarkTarget: Boolean): TAtlasPeekRow;
+class function TAtlasPeek.CodeRow(const AFileName: string; const ALines: TArray<string>; ALine,
+  ATabWidth: Integer; const ATarget: TAtlasPeekPlace; AMarkTarget: Boolean): TAtlasPeekRow;
 var
   mOriginal: string;
   mFirst, mLast: Integer;

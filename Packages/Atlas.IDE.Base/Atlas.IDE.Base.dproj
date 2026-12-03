@@ -875,7 +875,11 @@
         <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.Model.pas"/>
         <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.Plan.pas"/>
         <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.Strings.pas"/>
+        <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.Painter.pas"/>
         <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.View.pas"/>
+        <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.Counterpart.pas"/>
+        <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.CounterpartBar.pas"/>
+        <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.CounterpartBars.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.EditorStrings.pas"/>
         <DCCReference Include="Source\Peek\Atlas.IDE.Base.Peek.Hosting.Commands.pas"/>
         <DCCReference Include="Source\Platform\Results\Atlas.IDE.Base.Platform.Results.Impact.pas"/>

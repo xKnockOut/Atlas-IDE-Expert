@@ -104,6 +104,8 @@ type
     procedure PlaceGuarded(ABar: TControl; AEditorParent: TWinControl);
     /// <summary>Leisten ein- bzw. ausblenden; eingeblendet wird nur, was zur Ansicht passt.</summary>
     procedure ShowBars(AShown: Boolean);
+    /// <summary>Leiste ohne Rückmeldung des Wächters freigeben; Fehler nur protokollieren.</summary>
+    procedure FreeBar(ABar: TControl);
   public
     /// <summary>AName steht im Protokoll („Editorleiste“); AFeature ist die Sicherung der Leisten. APlace darf
     /// nil sein, wenn DockTop bzw. DockBottom einordnen.</summary>
@@ -126,6 +128,9 @@ type
     procedure ForEach(const AAction: TProc<TControl>);
     /// <summary>Alle Leisten freigeben (Funktion aus, Einstellungen geändert, Abbau).</summary>
     procedure Clear;
+    /// <summary>Nur die Leiste ABar freigeben (Leiste auf Abruf je Fenster ausgeschaltet); ohne OnRemoved.
+    /// </summary>
+    procedure Release(ABar: TControl);
     /// <summary>Von außen gesperrte Leisten (und ihre Fenster) wieder freigeben.</summary>
     procedure Enable;
     /// <summary>Die Leiste ABar wird gesperrt: Aufrufer protokollieren (im Moment des Sperrens rufen).</summary>
@@ -425,18 +430,37 @@ begin
   try
     for mBar in FBars.ToArray do
     begin
-      mBar.RemoveFreeNotification(FWatcher);
-      try
-        mBar.Free;
-      except
-        on E: Exception do
-          TAtlasGuard.Log(Format('%s: Leiste nicht freigegeben: %s', [FName, TAtlasGuard.MessageText(E.Message)]));
-      end;
+      FreeBar(mBar);
     end;
   finally
     FBars.Clear;
     FParents.Clear;
     FWatcher.FHost := Self;
+  end;
+end;
+
+procedure TAtlasEditorBarHost.Release(ABar: TControl);
+var
+  mIndex: Integer;
+begin
+  mIndex := FBars.IndexOf(ABar);
+  if mIndex < 0 then
+  begin
+    Exit;
+  end;
+  FBars.Delete(mIndex);
+  FParents.Delete(mIndex);
+  FreeBar(ABar);
+end;
+
+procedure TAtlasEditorBarHost.FreeBar(ABar: TControl);
+begin
+  ABar.RemoveFreeNotification(FWatcher);
+  try
+    ABar.Free;
+  except
+    on E: Exception do
+      TAtlasGuard.Log(Format('%s: Leiste nicht freigegeben: %s', [FName, TAtlasGuard.MessageText(E.Message)]));
   end;
 end;
 

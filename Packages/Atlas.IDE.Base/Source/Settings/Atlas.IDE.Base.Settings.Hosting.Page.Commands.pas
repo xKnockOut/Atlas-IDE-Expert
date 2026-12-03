@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Commands;
 
 // Reiter „Editorbefehle“ (#399): Tasten der Befehle und Blockkommentar (#703),
-// Untermenü Atlas im Kontextmenü des Editors (#2102).
+// Untermenü Atlas im Kontextmenü des Editors (#2102), Gegenstück (#2564).
 
 interface
 
@@ -23,6 +23,8 @@ type
     FOutlineSort: TAtlasChoiceBox;
     /// <summary>Atlas-Gliederung in der Strukturansicht (#2655, outline.structureView).</summary>
     FOutlineStructureView: TAtlasChoiceBox;
+    /// <summary>Gegenstück rechts oder unten (#2564).</summary>
+    FCounterpartPosition: TAtlasChoiceBox;
     /// <summary>Gezeigte Untermenüs im Kontextmenü Atlas des Editors (#2102), je Gruppe ein Häkchen.</summary>
     FContextGroups: array[TAtlasContextMenuGroup] of TCheckBox;
     procedure BuildContextMenu;
@@ -39,6 +41,7 @@ type
     property ToggleBlockCommentScope: TAtlasChoiceBox read FToggleBlockCommentScope;
     property OutlineSort: TAtlasChoiceBox read FOutlineSort;
     property OutlineStructureView: TAtlasChoiceBox read FOutlineStructureView;
+    property CounterpartPosition: TAtlasChoiceBox read FCounterpartPosition;
   end;
 
 implementation
@@ -80,6 +83,7 @@ begin
   begin
     FOutlineStructureView.Choice := cStructureViewDefault;
   end;
+  FCounterpartPosition.Choice := Max(0, IndexText(ASettings.CounterpartPosition, ['right', 'bottom']));
 end;
 
 procedure TAtlasSettingsCommandsPart.Save(var ASettings: TAtlasPluginSettings);
@@ -114,6 +118,11 @@ begin
   ASettings.OutlineSort := cOutlineSortValues[EnsureRange(FOutlineSort.Choice, 0, High(cOutlineSortValues))];
   ASettings.OutlineStructureView := cStructureViewValues[EnsureRange(FOutlineStructureView.Choice, 0,
     High(cStructureViewValues))];
+  ASettings.CounterpartPosition := 'right';
+  if FCounterpartPosition.Choice = 1 then
+  begin
+    ASettings.CounterpartPosition := 'bottom';
+  end;
 end;
 
 procedure TAtlasSettingsCommandsPart.BindMarks;
@@ -129,6 +138,7 @@ begin
   FPage.Marks.Bind(FToggleBlockCommentScope, ['ToggleBlockCommentWithoutSelection']);
   FPage.Marks.Bind(FOutlineSort, ['OutlineSort']);
   FPage.Marks.Bind(FOutlineStructureView, ['OutlineStructureView']);
+  FPage.Marks.Bind(FCounterpartPosition, ['CounterpartPosition']);
 end;
 
 procedure TAtlasSettingsCommandsPart.BuildContextMenu;
@@ -251,6 +261,12 @@ begin
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsPeekImplementation)));
   BindKey('PeekDefinitionKey', AddKey(TAtlasStrings.Text(TAtlasTextId.PeekDefinitionCommand)));
   BindKey('PeekReferencesKey', AddKey(TAtlasStrings.Text(TAtlasTextId.PeekReferencesCommand)));
+  // Gegenstück neben dem Editor (#2564).
+  BindKey('CounterpartViewKey', AddKey(TAtlasStrings.Text(TAtlasTextId.CounterpartViewCommand)));
+  FCounterpartPosition := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCounterpartPosition),
+    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCounterpartRight),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCounterpartBottom)]);
+  BindText('CounterpartWidth', AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCounterpartWidth)));
   // Treffersicherheit der Verwendungen (#1119).
   BindCheck('ReferencesInferred',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsReferencesInferred)));
