@@ -41,7 +41,8 @@ uses
   ToolsAPI,
   Atlas.Core.Editor.TextUndo,
   Atlas.IDE.Foundation.Settings,
-  Atlas.ToolsApi.Editor.Buffer;
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Refresh;
 
 /// <summary>Puffer der IDE als Fläche für TAtlasTextUndoSteps.</summary>
 function BufferSurface(const ABuffer: IOTAEditBuffer): IAtlasTextUndoSurface;
@@ -116,7 +117,9 @@ begin
   if mResult.Changed then
   begin
     mView.MoveViewToCursor;
-    mView.Paint;
+    // Nur ungültig machen, nicht gleich zeichnen: Ein Paint hier ließ die Zeichenteile (Klammerpaare analysieren
+    // die ganze Datei neu) noch im Tastendruck laufen, rund 44 ms (#3431). Die IDE zeichnet wie nach jeder Eingabe.
+    TAtlasIdeEditorRefresh.InvalidateCurrent;
   end;
 end;
 

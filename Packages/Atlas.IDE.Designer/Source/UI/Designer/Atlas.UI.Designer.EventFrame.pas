@@ -321,20 +321,6 @@ begin
   end;
 end;
 
-/// <summary>Überschrift der Gruppe von ARow.</summary>
-function HeaderOf(const ARow: TAtlasEventRow; AGroup: TAtlasEventGroup): string;
-begin
-  Result := TAtlasEventMap.GroupKey(ARow, AGroup);
-  if Result = '' then
-  begin
-    Result := cNoGroup;
-  end
-  else if (AGroup = TAtlasEventGroup.Handler) and (ARow.UseCount > 1) then
-  begin
-    Result := Result + ' (' + IntToStr(ARow.UseCount) + ')';
-  end;
-end;
-
 procedure TAtlasEventFrame.RemoveClick(Sender: TObject);
 var
   mRow: TAtlasEventRow;
@@ -452,49 +438,35 @@ end;
 procedure TAtlasEventFrame.ShowRows(const ARows: TArray<TAtlasEventRow>; const AEvents: TArray<string>;
   const AFinding: TFunc<TAtlasEventRow, string>);
 var
-  mRow: TAtlasEventRow;
   mItem: TListItem;
-  mHeaders: TStringList;
-  mGroup: TAtlasEventGroup;
+  mHeaders: TArray<string>;
   mHeader: Integer;
-  mIndex: Integer;
+  mRow: Integer;
 begin
   FUpdating := True;
   FParts.List.Items.BeginUpdate;
-  mHeaders := TStringList.Create;
   try
     FillEvents(AEvents);
     FParts.List.Items.Clear;
     FRows := ARows;
-    FItemRows := nil;
     FLastJump := -1;
-    mGroup := Group;
-    // Überschriften in der Reihenfolge ihres ersten Auftretens, darunter ihre Zeilen.
-    for mRow in ARows do
+    // Überschriften in der Reihenfolge ihres ersten Auftretens, darunter ihre Zeilen; in einem Durchlauf (#3431).
+    FItemRows := TAtlasEventMap.Layout(ARows, Group, cNoGroup, mHeaders);
+    mHeader := 0;
+    for mRow in FItemRows do
     begin
-      if mHeaders.IndexOf(HeaderOf(mRow, mGroup)) < 0 then
+      if mRow < 0 then
       begin
-        mHeaders.Add(HeaderOf(mRow, mGroup));
-      end;
-    end;
-    for mHeader := 0 to mHeaders.Count - 1 do
-    begin
-      mItem := FParts.List.Items.Add;
-      mItem.Caption := mHeaders[mHeader];
-      FItemRows := FItemRows + [-1];
-      for mIndex := 0 to High(ARows) do
+        mItem := FParts.List.Items.Add;
+        mItem.Caption := mHeaders[mHeader];
+        Inc(mHeader);
+      end
+      else
       begin
-        mRow := ARows[mIndex];
-        if HeaderOf(mRow, mGroup) <> mHeaders[mHeader] then
-        begin
-          Continue;
-        end;
-        AddRowItem(FParts.List.Items, mRow, AFinding(mRow));
-        FItemRows := FItemRows + [mIndex];
+        AddRowItem(FParts.List.Items, ARows[mRow], AFinding(ARows[mRow]));
       end;
     end;
   finally
-    mHeaders.Free;
     FParts.List.Items.EndUpdate;
     FUpdating := False;
   end;
