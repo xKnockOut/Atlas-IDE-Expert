@@ -739,7 +739,7 @@
         <DCCReference Include="Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Service.pas"/>
         <DCCReference Include="Source\Platform\Status\Atlas.IDE.Base.Platform.Status.Lines.pas"/>
         <DCCReference Include="Source\Platform\Status\Atlas.IDE.Base.Platform.Status.ServerWindow.pas"/>
-        <DCCReference Include="Source\Adapters\Status\Atlas.IDE.Base.Adapters.Status.FieldSurface.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.StatusFieldSurface.pas"/>
         <DCCReference Include="Source\Platform\Files\Atlas.IDE.Base.Platform.Files.DirtyExport.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Calls\Atlas.Plugin.Calls.Optional.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Calls\Atlas.Plugin.Calls.Contract.pas"/>
