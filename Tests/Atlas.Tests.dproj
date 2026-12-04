@@ -1038,6 +1038,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.WrapLabel.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ZoomView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ZoomView.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.VirtualTree.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.VirtualTree.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Helpers.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.Helpers.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.EditorFont.pas"/>

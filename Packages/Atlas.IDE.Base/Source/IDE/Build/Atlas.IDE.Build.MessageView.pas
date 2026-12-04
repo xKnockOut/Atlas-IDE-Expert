@@ -56,10 +56,9 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Winapi.Windows,
   System.Rtti,
-  System.TypInfo,
-  Vcl.Forms;
+  Vcl.Forms,
+  Atlas.Vcl.Controls.VirtualTree;
 
 const
   cFormClass = 'TMessageViewForm';
@@ -69,7 +68,7 @@ const
   // Diagnosetexte für das Protokoll (nicht in der Oberfläche).
   cFormMissing = '%s nicht gefunden';
   cTreeMissing = 'Meldungsbaum nicht gefunden';
-  cNoRtti = '%s: über RTTI nicht erreichbar (GetFirst %s, GetNext %s, GetNodeData %s)';
+  cNoRtti = '%s: über RTTI nicht erreichbar (%s)';
   cWalked = '%d Knoten, %d Meldungen';
 
 function FindTree(AOwner: TComponent): TComponent;
@@ -89,46 +88,6 @@ begin
       Exit;
     end;
   end;
-end;
-
-function MethodWith(AType: TRttiType; const AName: string; AParamCount: Integer): TRttiMethod;
-var
-  mMethod: TRttiMethod;
-begin
-  for mMethod in AType.GetMethods(AName) do
-  begin
-    if Length(mMethod.GetParameters) = AParamCount then
-    begin
-      Exit(mMethod);
-    end;
-  end;
-  Result := nil;
-end;
-
-/// <summary>Argument für einen Parameter vom Typ PVirtualNode (Zeiger).</summary>
-function PointerArg(AParameter: TRttiParameter; APointer: Pointer): TValue;
-begin
-  TValue.Make(@APointer, AParameter.ParamType.Handle, Result);
-end;
-
-/// <summary>APointer zeigt auf ein Delphi-Objekt (Klassenzeiger zeigt auf sich selbst), ohne Zugriffsfehler.</summary>
-function LooksLikeObject(APointer: Pointer): Boolean;
-var
-  mInfo: TMemoryBasicInformation;
-  mClassPtr: Pointer;
-begin
-  Result := False;
-  if (APointer = nil) or (VirtualQuery(APointer, mInfo, SizeOf(mInfo)) = 0) or (mInfo.State <> MEM_COMMIT) then
-  begin
-    Exit;
-  end;
-  mClassPtr := PPointer(APointer)^;
-  if (mClassPtr = nil) or (VirtualQuery(PByte(mClassPtr) + vmtSelfPtr, mInfo, SizeOf(mInfo)) = 0) or
-    (mInfo.State <> MEM_COMMIT) then
-  begin
-    Exit;
-  end;
-  Result := PPointer(PByte(mClassPtr) + vmtSelfPtr)^ = mClassPtr;
 end;
 
 function InheritsFromName(AObject: TObject; const AClassName: string): Boolean;
@@ -269,13 +228,12 @@ function MessageOf(const AContext: TRttiContext; AData: Pointer; out AMessage: T
 var
   mLine: TObject;
 begin
-  Result := (AData <> nil) and LooksLikeObject(PPointer(AData)^);
-  if not Result then
+  mLine := nil;
+  if AData <> nil then
   begin
-    Exit;
+    mLine := TAtlasVirtualTree.ObjectAt(PPointer(AData)^);
   end;
-  mLine := TObject(PPointer(AData)^);
-  Result := InheritsFromName(mLine, cMessageLineClass);
+  Result := (mLine <> nil) and InheritsFromName(mLine, cMessageLineClass);
   if Result then
   begin
     AMessage := TAtlasCompilerMessages.FromIde(PropValue(AContext, mLine, 'Kind').ToString,
@@ -284,97 +242,30 @@ begin
   end;
 end;
 
-type
-  /// <summary>Durchlauf durch den Baum über RTTI; je nach Version mit oder ohne ConsiderChildrenAbove.</summary>
-  TTreeWalk = record
-    Tree: TComponent;
-    GetFirst: TRttiMethod;
-    GetNext: TRttiMethod;
-    GetNodeData: TRttiMethod;
-    /// <summary>Methoden suchen; False mit Grund in AInfo, wenn eine fehlt.</summary>
-    function Resolve(const AContext: TRttiContext; out AInfo: string): Boolean;
-    function First: Pointer;
-    function Next(ANode: Pointer): Pointer;
-    function DataOf(ANode: Pointer): Pointer;
-  end;
-
-{ TTreeWalk }
-
-function TTreeWalk.Resolve(const AContext: TRttiContext; out AInfo: string): Boolean;
-var
-  mType: TRttiType;
-begin
-  mType := AContext.GetType(Tree.ClassType);
-  GetFirst := MethodWith(mType, 'GetFirst', 1);
-  if GetFirst = nil then
-  begin
-    GetFirst := MethodWith(mType, 'GetFirst', 0);
-  end;
-  GetNext := MethodWith(mType, 'GetNext', 2);
-  if GetNext = nil then
-  begin
-    GetNext := MethodWith(mType, 'GetNext', 1);
-  end;
-  GetNodeData := MethodWith(mType, 'GetNodeData', 1);
-  Result := (GetFirst <> nil) and (GetNext <> nil) and (GetNodeData <> nil);
-  if not Result then
-  begin
-    AInfo := Format(cNoRtti, [Tree.ClassName,
-      BoolToStr(GetFirst <> nil, True), BoolToStr(GetNext <> nil, True), BoolToStr(GetNodeData <> nil, True)]);
-  end;
-end;
-
-function TTreeWalk.First: Pointer;
-begin
-  if Length(GetFirst.GetParameters) = 1 then
-  begin
-    Result := GetFirst.Invoke(Tree, [False]).AsType<Pointer>;
-  end
-  else
-  begin
-    Result := GetFirst.Invoke(Tree, []).AsType<Pointer>;
-  end;
-end;
-
-function TTreeWalk.Next(ANode: Pointer): Pointer;
-begin
-  if Length(GetNext.GetParameters) = 2 then
-  begin
-    Result := GetNext.Invoke(Tree, [PointerArg(GetNext.GetParameters[0], ANode), False]).AsType<Pointer>;
-  end
-  else
-  begin
-    Result := GetNext.Invoke(Tree, [PointerArg(GetNext.GetParameters[0], ANode)]).AsType<Pointer>;
-  end;
-end;
-
-function TTreeWalk.DataOf(ANode: Pointer): Pointer;
-begin
-  Result := GetNodeData.Invoke(Tree, [PointerArg(GetNodeData.GetParameters[0], ANode)]).AsType<Pointer>;
-end;
-
 { TAtlasMessageView }
 
 class function TAtlasMessageView.Read(out AMessages: TArray<TAtlasCompilerMessage>; out AInfo: string): Boolean;
 var
   mCount: Integer;
   mContext: TRttiContext;
-  mWalk: TTreeWalk;
+  mTree: TComponent;
+  mWalk: TAtlasVirtualTree;
   mNode: Pointer;
   mMessage: TAtlasCompilerMessage;
 begin
   Result := False;
   AMessages := nil;
-  mWalk := Default(TTreeWalk);
-  mWalk.Tree := MessageTree(AInfo);
-  if mWalk.Tree = nil then
+  mTree := MessageTree(AInfo);
+  if mTree = nil then
   begin
     Exit;
   end;
   mContext := TRttiContext.Create;
   try
-    if not mWalk.Resolve(mContext, AInfo) then
+    mWalk := TAtlasVirtualTree.Open(mContext, mTree);
+    if not (mWalk.CanWalk and mWalk.HasNodeData) then
     begin
+      AInfo := Format(cNoRtti, [mTree.ClassName, mWalk.Capabilities]);
       Exit;
     end;
     mNode := mWalk.First;

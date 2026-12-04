@@ -3,9 +3,10 @@
 // Tools › Optionen der IDE aus Atlas heraus öffnen und darin springen (#628,
 // #1903): Dialog über IOTAEnvironmentOptions140.EditOptions auf einer Seite
 // öffnen, sonst über Aktion bzw. Menüpunkt „Optionen…“; im offenen Dialog den
-// Knoten Atlas › … wählen. Der Baum des Dialogs ist seit Delphi 13 eine eigene
-// Ableitung von TCustomTreeView und legt Unterknoten erst beim Aufklappen an.
-// Nur im Hauptthread.
+// Knoten Atlas › … wählen. Der sichtbare Baum des Dialogs ist in Delphi 13 kein
+// TCustomTreeView, sondern ein Virtual Tree (#3501), und legt Unterknoten erst beim
+// Aufklappen an. Gesucht wird in sichtbaren TCustomTreeView, dann in sichtbaren
+// Virtual Trees, zuletzt in verdeckten Bäumen. Nur im Hauptthread.
 
 interface
 
@@ -44,6 +45,9 @@ type
     /// <summary>Wählt im offenen Optionsdialog den Knoten Atlas › APath (#1903). False, wenn sich Baum oder Knoten
     /// nicht finden lassen; dann steht im Protokoll, welche Baumklassen der Dialog hat.</summary>
     class function SelectNode(const APath: TArray<string>): Boolean; static;
+    /// <summary>Knoten Atlas › APath in einem Baum unter AForm wählen: sichtbare TCustomTreeView, dann sichtbare
+    /// Virtual Trees (Delphi 13), zuletzt verdeckte Bäume. False, wenn keiner ihn hat.</summary>
+    class function SelectIn(AForm: TWinControl; const APath: TArray<string>): Boolean; static;
   end;
 
 implementation
@@ -65,6 +69,9 @@ type
 const
   /// <summary>Trenner der Knoten im Protokoll.</summary>
   cPathSeparator = ' › ';
+  /// <summary>Protokoll, wenn kein Baum den Knoten hat: Pfad, Bäume (TCustomTreeView), sichtbare Bäume (#3501).
+  /// </summary>
+  cNodeMissing = 'Optionen: Knoten Atlas › %s in keinem Baum;%s Sichtbare Bäume:%s'; // german-ok Protokoll
 
 { TAtlasOptionsSelector }
 
@@ -103,12 +110,10 @@ begin
       Exit;
     end;
     // Die Seite heißt „Atlas“ (GetCaption) und hängt unter „Drittanbieter“, nicht oben im Baum. Gesucht wird in
-    // jedem Baum des Dialogs, nicht nur im ersten (#3298).
-    if TAtlasOptionsTree.Locate(mForm, nil, mTree, mNode) then
+    // jedem Baum des Dialogs, nicht nur im ersten (#3298), in Delphi 13 im Virtual Tree (#3501).
+    if TAtlasIdeOptionsDialog.SelectIn(mForm, nil) then
     begin
       Stop;
-      mNode.MakeVisible;
-      mTree.Selected := mNode;
       Exit;
     end;
     // Nicht gefunden: Delphi 13 legt die Unterseiten erst beim Aufklappen an ("Fremdhersteller" zu). Obere
@@ -127,6 +132,7 @@ begin
         end;
       end;
     end;
+    TAtlasOptionsVirtualTree.ExpandRoots(mForm);
   except
     on E: Exception do
     begin
@@ -178,8 +184,6 @@ end;
 class function TAtlasIdeOptionsDialog.SelectNode(const APath: TArray<string>): Boolean;
 var
   mForm: TCustomForm;
-  mTree: TCustomTreeView;
-  mNode: TTreeNode;
 begin
   Result := False;
   mForm := Screen.ActiveCustomForm;
@@ -187,22 +191,38 @@ begin
   begin
     Exit;
   end;
-  if TAtlasOptionsTree.FindAll(mForm) = nil then
+  if (TAtlasOptionsTree.FindAll(mForm) = nil) and (TAtlasOptionsVirtualTree.FindAll(mForm) = nil) then
   begin
     TAtlasGuard.Log('Optionen: kein Baum im Dialog zum Springen gefunden; Klassen:' + // german-ok Protokoll
       TreeLikeClasses(mForm));
     Exit;
   end;
   // Jeden Baum nach dem Knoten fragen: Der erste Baum nach der Lage war nicht immer der des Dialogs (#3298).
-  if not TAtlasOptionsTree.Locate(mForm, APath, mTree, mNode) then
+  Result := SelectIn(mForm, APath);
+  if not Result then
   begin
-    TAtlasGuard.Log(Format('Optionen: Knoten Atlas › %s in keinem Baum;%s', // german-ok Protokoll
-      [string.Join(cPathSeparator, APath), TAtlasOptionsTree.Describe(mForm)]));
-    Exit;
+    TAtlasGuard.Log(Format(cNodeMissing,
+      [string.Join(cPathSeparator, APath), TAtlasOptionsTree.Describe(mForm),
+      TAtlasOptionsVirtualTree.Describe(mForm)]));
   end;
-  mNode.MakeVisible;
-  mTree.Selected := mNode;
-  Result := True;
+end;
+
+class function TAtlasIdeOptionsDialog.SelectIn(AForm: TWinControl; const APath: TArray<string>): Boolean;
+var
+  mTree: TCustomTreeView;
+  mNode: TTreeNode;
+begin
+  // Locate fragt sichtbare Bäume zuerst; ein Treffer in einem verdeckten zählt erst nach dem Virtual Tree.
+  Result := TAtlasOptionsTree.Locate(AForm, APath, mTree, mNode);
+  if not (Result and mTree.Showing) and TAtlasOptionsVirtualTree.Select(AForm, APath) then
+  begin
+    Exit(True);
+  end;
+  if Result then
+  begin
+    mNode.MakeVisible;
+    mTree.Selected := mNode;
+  end;
 end;
 
 /// <summary>Aktion bzw. Menüpunkt „Optionen…“ der IDE ausführen; False, wenn keins zu finden ist.</summary>
