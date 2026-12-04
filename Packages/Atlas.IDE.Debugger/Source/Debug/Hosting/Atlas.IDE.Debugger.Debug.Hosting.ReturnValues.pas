@@ -104,7 +104,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.StepInto,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.OwnCode,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
@@ -124,7 +124,7 @@ end;
 /// <summary>Gehört AFileName zum eigenen Code (#578)?</summary>
 function IsOwn(const AFileName: string): Boolean;
 begin
-  Result := TAtlasIdeDebugSources.OwnCode.IsOwnFile(AFileName);
+  Result := TAtlasDebugCallStackSlot.Get.IsOwnFile(TAtlasIdeDebugSources.OwnCode, AFileName);
 end;
 
 /// <summary>Zeile ALine (ab 0) aus AText; '' außerhalb.</summary>

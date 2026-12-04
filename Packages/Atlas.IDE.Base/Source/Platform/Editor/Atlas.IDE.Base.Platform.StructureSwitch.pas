@@ -59,7 +59,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   Winapi.Windows,

@@ -83,7 +83,6 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Search.UnitSearch.Hosting.Texts,
   Atlas.IDE.Search.UnitSearch.Hosting.Data,
-  Atlas.IDE.Search.UnitSearch.State,
   Atlas.IDE.Search.UnitSearch.Hosting.Window,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,

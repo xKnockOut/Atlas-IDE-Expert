@@ -13,6 +13,10 @@ uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract;
 
+const
+  /// <summary>Registry-Schlüssel der Plugin-Einstellungen unter HKCU (#227).</summary>
+  cAtlasRegistryKey = 'Software\Atlas\IdePlugin';
+
 type
   /// <summary>Art eines Werts. In der Ablage stehen alle Werte als Text: Wahrheitswerte „1“/„0“, Zahlen
   /// dezimal.</summary>

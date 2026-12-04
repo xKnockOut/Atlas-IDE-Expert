@@ -29,7 +29,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Contract.Store,
   Winapi.Windows,
   System.SysUtils,
   System.Variants,

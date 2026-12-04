@@ -20,10 +20,6 @@ uses
   Atlas.IDE.Search.UnitSearch.Contract,
   Atlas.Plugin.Files.DataFile;
 
-const
-  /// <summary>Name der Ablage im Protokoll (TAtlasDataFile).</summary>
-  cUnitSearchStateKind = 'Zustand von Units suchen';
-
 type
   TAtlasUnitSearchState = class
   private type

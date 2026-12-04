@@ -20,6 +20,9 @@ const
   cAtlasUnitFormsFilter = 't:form|frame|dm';
   /// <summary>Schlüssel der Gruppe „Zuletzt“ (#2288); kein Projekt- oder Ordnername sieht so aus.</summary>
   cAtlasUnitRecentGroup = '<recent>';
+  /// <summary>Name der Ablage des Zustands im Protokoll (TAtlasDataFile); hier, damit Hosting ihn ohne die
+  /// Root-Unit State kennt (Rollenmatrix).</summary>
+  cUnitSearchStateKind = 'Zustand von Units suchen';
 
 type
 {$SCOPEDENUMS ON}

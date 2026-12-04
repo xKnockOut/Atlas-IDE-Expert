@@ -130,7 +130,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.OwnCode,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
@@ -226,7 +226,7 @@ begin
   Result.Note.Pending := True;
   mLocated := StopLocation(mFileName, mLine);
   mFacts := TAtlasUnavailableFacts.Create(LaunchFacts, mLocated and
-    not TAtlasIdeDebugSources.OwnCode.IsOwnFile(mFileName));
+    not TAtlasDebugCallStackSlot.Get.IsOwnFile(TAtlasIdeDebugSources.OwnCode, mFileName));
   mName := TAtlasDebugUnavailableSlot.Get.RootName(AValue.Expression);
   mSession := nil;
   if Assigned(FSession) then

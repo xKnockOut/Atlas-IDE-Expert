@@ -42,7 +42,8 @@ uses
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.QuickToggles,
-  Atlas.Plugin.Settings.ModuleSwitches;
+  Atlas.Plugin.Settings.ModuleSwitches,
+  Atlas.Plugin.Settings.Contract.Store;
 
 type
   PAtlasPluginSettings = Atlas.Plugin.Settings.Values.PAtlasPluginSettings;
@@ -118,7 +119,8 @@ type
   end;
 
 const
-  cAtlasRegistryKey = 'Software\Atlas\IdePlugin';
+  /// <summary>Gleicher Wert wie im Vertrag; dort lesen ihn Hosting und Platform ohne Core (Rollenmatrix).</summary>
+  cAtlasRegistryKey = Atlas.Plugin.Settings.Contract.Store.cAtlasRegistryKey;
 
 implementation
 
@@ -134,7 +136,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Files.Contract;
 
 type
