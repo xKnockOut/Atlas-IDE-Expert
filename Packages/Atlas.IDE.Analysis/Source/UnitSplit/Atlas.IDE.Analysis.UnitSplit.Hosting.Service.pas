@@ -104,7 +104,8 @@ end;
 
 class procedure TAtlasIdeUnitSplit.Message(const AText: string);
 begin
-  if Assigned(FServices.Message) then
+  // Ohne Meldungsansicht (Abbau läuft) bleibt die Meldung still.
+  if FInstalled and Assigned(FServices.Message) then
   begin
     FServices.Message(AText);
   end;

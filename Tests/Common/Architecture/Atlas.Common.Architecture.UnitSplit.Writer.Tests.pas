@@ -18,7 +18,6 @@ type
     FReason: string;
     function Split(const AText: string; const AGroups: TArray<TUnitSplitPlanGroup>): Boolean;
     function TextOf(const AUnitName: string): string;
-    procedure AssertParses(const AText: string);
   public
     [TearDown]
     procedure TearDown;
@@ -67,7 +66,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TreeCache;
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Tests.SourceText;
 
 const
   cBreak = #13#10;
@@ -137,18 +137,6 @@ begin
   Assert.Fail('Unit fehlt: ' + AUnitName);
 end;
 
-procedure TUnitSplitWriterTests.AssertParses(const AText: string);
-var
-  mTree: TSyntaxTree;
-begin
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)), AText);
-  finally
-    mTree.Free;
-  end;
-end;
-
 procedure TUnitSplitWriterTests.MovesClassWithItsMethodsIntoNewUnit;
 var
   mKeeper, mGamma: string;
@@ -215,8 +203,8 @@ begin
   Assert.IsTrue(Pos('interface' + cBreak + cBreak + '  function Helper(AValue: Integer): Integer;' + cBreak +
     cBreak + 'implementation', mHelper) > 0, mHelper);
   Assert.IsTrue(Pos('function Helper(AValue: Integer): Integer;' + cBreak + 'begin', mHelper) > 0, mHelper);
-  AssertParses(mHelper);
-  AssertParses(TextOf('Probe'));
+  TTestSource.AssertParses(mHelper);
+  TTestSource.AssertParses(TextOf('Probe'));
 end;
 
 procedure TUnitSplitWriterTests.TypesOfMovedHeaderFollowIntoInterface;
@@ -240,7 +228,7 @@ begin
     cBreak + 'type' + cBreak + '  TList = array of Integer;' + cBreak + cBreak +
     '  function Helper(AList: TList): Integer;' + cBreak + cBreak + 'implementation' + cBreak + cBreak +
     'function Helper', mHelper) > 0, mHelper);
-  AssertParses(mHelper);
+  TTestSource.AssertParses(mHelper);
 end;
 
 procedure TUnitSplitWriterTests.MethodsOfMovedClassStayInImplementation;
@@ -262,8 +250,8 @@ begin
   Assert.IsTrue(Pos('  TRun = class', mKeeper) < Pos('implementation', mKeeper), mKeeper);
   Assert.IsTrue(Pos('procedure TRun.Step;', mKeeper) > Pos('implementation', mKeeper), mKeeper);
   Assert.AreEqual(1, Integer(Length(mKeeper.Split(['TRun.Step']))) - 1, mKeeper);
-  AssertParses(mKeeper);
-  AssertParses(TextOf('Probe.Scan'));
+  TTestSource.AssertParses(mKeeper);
+  TTestSource.AssertParses(TextOf('Probe.Scan'));
 end;
 
 procedure TUnitSplitWriterTests.KeeperTakesOnlyNeededUsesIntoInterface;
@@ -299,7 +287,7 @@ begin
     0, mKeeper);
   Assert.IsTrue(Pos('const' + cBreak + '  cHello: TText = ''x'';' + cBreak + cBreak + 'implementation' + cBreak +
     cBreak + 'uses' + cBreak + '  Other;', mKeeper) > 0, mKeeper);
-  AssertParses(mKeeper);
+  TTestSource.AssertParses(mKeeper);
 end;
 
 procedure TUnitSplitWriterTests.ConstantsShareOneKeyword;
@@ -345,7 +333,7 @@ begin
   Assert.IsTrue(Pos('initialization' + cBreak + '  One;' + cBreak + cBreak + 'finalization' + cBreak + '  One;' +
     cBreak + cBreak + 'end.', mInit) > 0, mInit);
   Assert.AreEqual(0, Pos('initialization', TextOf('Probe')));
-  AssertParses(mInit);
+  TTestSource.AssertParses(mInit);
 end;
 
 procedure TUnitSplitWriterTests.EmptyGroupWritesNoUnit;
@@ -361,7 +349,7 @@ begin
   Assert.IsTrue(Split(TwoClasses, [PlanGroup('Probe', ['TAlpha']), PlanGroup('Probe.Gamma', ['TGamma'])]), FReason);
   for mFile in FFiles do
   begin
-    AssertParses(mFile.Text);
+    TTestSource.AssertParses(mFile.Text);
   end;
 end;
 
