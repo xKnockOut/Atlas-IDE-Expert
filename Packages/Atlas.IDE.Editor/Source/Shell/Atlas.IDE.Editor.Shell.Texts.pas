@@ -17,7 +17,7 @@ type
     SettingsMultiCursorBoxShortLines, SettingsBoxShortLinesEnd, SettingsBoxShortLinesSkip,
     SettingsTemplateScripts, SettingsTemplateBuiltins, TemplateInsertCommand, SettingsExpressionTypeRadix,
     SettingsParameterValues, SettingsUnitTab, UnitTabFindings,
-    UnitTabMetrics, UnitTabTests, UnitTabDependencies, UnitTabDocs);
+    UnitTabMetrics, UnitTabTests, UnitTabDependencies, UnitTabDocs, ActivityOutline);
 
   TAtlasEditorStrings = class
   public
@@ -69,7 +69,8 @@ const
      'Reiter „Atlas“: Metriken',
      'Reiter „Atlas“: Tests',
      'Reiter „Atlas“: Abhängigkeiten',
-     'Reiter „Atlas“: Doku'),
+     'Reiter „Atlas“: Doku',
+     'Gliederung'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -105,7 +106,8 @@ const
      '“Atlas” tab: metrics',
      '“Atlas” tab: tests',
      '“Atlas” tab: dependencies',
-     '“Atlas” tab: documentation'));
+     '“Atlas” tab: documentation',
+     'Outline'));
 
 { TAtlasEditorStrings }
 

@@ -1,0 +1,3 @@
+### Neu
+
+- Aktivitätsleisten, Beiträge der Module (#3055): Suche (Plakette mit der Zahl der Treffer), Ausführen und Debuggen (Variablen), Tests, Lesezeichen und Gliederung links, Issues und Assistent (KI-Protokoll) rechts. Einträge lassen sich mit der Maus in und zwischen den Leisten ziehen; ein Strich zeigt die Einfügestelle. Ein Fenster, das per Klick erscheint, dockt an der Seite seiner Leiste an (Modus `toggle` einmal je Sitzung, Modus `switch` immer). Im Modus `switch` teilen sich die Fenster einer Seite einen Bereich wie in VS Code; das Kontextmenü der Leiste schaltet unter „Click Behavior“ zwischen beiden Modi.

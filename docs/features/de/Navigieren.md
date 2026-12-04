@@ -99,6 +99,10 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
   - Ersetzen ausgewählter Treffer über Dateien mit Häkchen
   - Treffer in Formulardateien (#2291, `search.formHitsInDesigner`): Die Zeile nennt Komponente und Eigenschaft (`Kunden.dfm(17): grdDaten · Columns[1].FieldName = 'Kunde'`), auch in Frames, verschachtelten Panels, Sammlungen und mehrzeiligen Werten. Doppelklick öffnet das Formular im Designer und wählt die Komponente, die Eigenschaft steht in der Meldungszeile; Umschalt+Doppelklick öffnet den Text. Ohne Modul Designer bleibt es beim Text.
 
+### Suche nach Bedeutung
+
+In der Befehlspalette mit **„?“** davor (`search.meaning`, #2294): Die Eingabe ist eine Frage oder ein paar Stichworte, etwa „?wo wird der Rabatt berechnet“. Enter zeigt die passendsten Routinen und Typen (bis 20) im Ergebnisfenster, je Datei gruppiert, mit dem Grund („Name: nachlass ≈ rabatt“, „Doku: preisminderung“); Doppelklick oder Enter springt zur Deklaration. Gesucht wird ohne KI im Atlas-Server über Namen (CamelCase zerlegt), XML-Doku, Kommentare und Strings, mit Wortstämmen auf Deutsch und Englisch und einer Synonymliste; eigene Synonyme stehen in `navigation.meaningSynonyms`. Die erste Frage liest alle Projekt-Units, danach nur geänderte. Dieselbe Suche bietet das MCP-Werkzeug `search_meaning`.
+
 ## Projektaufgaben
 
 Aus `atlas.json` (`tasks`):

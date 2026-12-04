@@ -26,6 +26,7 @@ uses
   Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Base.Core.Modules.ActivityItem,
   Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Platform.Problems.Window,
   Atlas.IDE.Base.ActivityBar.Hosting.Items,
@@ -76,6 +77,11 @@ begin
     procedure
     begin
       TAtlasIdeProblemsWindow.Hide;
+    end;
+  mParts.DockTo :=
+    procedure(ASide: TAtlasActivitySide)
+    begin
+      TAtlasIdeProblemsWindow.DockTo(ASide);
     end;
   Result := TAtlasActivityItem.Create(mParts);
 end;

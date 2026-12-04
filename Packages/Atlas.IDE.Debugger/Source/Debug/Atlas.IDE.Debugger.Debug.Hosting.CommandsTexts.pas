@@ -23,7 +23,7 @@ type
     ReattachWaitCommand, RuntimeReportPasteCommand, RuntimeReportClearCommand, LaunchCommandWindow, LaunchCommandRun,
     LaunchCommandStop, DataBreakCommand,
     // Untermenü „Haltepunkte“ im Hauptmenü Atlas.
-    MenuGroupBreakpoints);
+    MenuGroupBreakpoints, ActivityDebug);
 
   TAtlasDebugCommandsStrings = class
   public
@@ -95,7 +95,8 @@ const
      'Atlas: Startverbund starten',
      'Atlas: Startverbund beenden',
      'Anhalten bei Datenzugriff …',
-     'Haltepunkte'),
+     'Haltepunkte',
+     'Ausführen und Debuggen'),
     ('Break on next event…',
      'Breakpoint on methods …',
      'Method breakpoint groups …',
@@ -148,7 +149,8 @@ const
      'Atlas: Start launch group',
      'Atlas: Stop launch group',
      'Break on data access …',
-     'Breakpoints'));
+     'Breakpoints',
+     'Run and Debug'));
 
 { TAtlasDebugCommandsStrings }
 

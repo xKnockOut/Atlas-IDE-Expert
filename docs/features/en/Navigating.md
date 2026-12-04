@@ -99,6 +99,10 @@ Below the editor (Ctrl+F):
   - replacing checked matches across files
   - matches in form files (#2291, `search.formHitsInDesigner`): the line names component and property (`Kunden.dfm(17): grdDaten · Columns[1].FieldName = 'Kunde'`), also in frames, nested panels, collections and multi-line values. A double click opens the form in the designer and selects the component, the property is named in the message line; Shift+double-click opens the text. Without the Designer module it stays text.
 
+### Search by meaning
+
+In the command palette with a leading **"?"** (`search.meaning`, #2294): the input is a question or a few keywords, such as "?where is the discount calculated". Enter shows the best matching routines and types (up to 20) in the results window, grouped by file, with the reason ("name: discount ≈ rebate", "doc: price reduction"); a double click or Enter jumps to the declaration. The Atlas server searches without AI over names (split at CamelCase), XML doc, comments and strings, with German and English word stems and a synonym list; your own synonyms go in `navigation.meaningSynonyms`. The first question reads all project units, later ones only changed units. The MCP tool `search_meaning` offers the same search.
+
 ## Results, impact and data flow
 
 <a id="window-atlasresults"></a>

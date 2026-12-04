@@ -108,6 +108,7 @@
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteStore.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Gutter.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Bookmarks.Adapters.Module.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.Activity.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.Todos.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord.pas"/>

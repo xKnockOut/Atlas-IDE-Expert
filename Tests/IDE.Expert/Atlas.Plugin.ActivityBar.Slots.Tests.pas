@@ -1,7 +1,8 @@
 ﻿unit Atlas.Plugin.ActivityBar.Slots.Tests;
 
 // Aktivitätsleisten (#3055), Lage der Felder: Einträge oben, feste Felder unten; reicht die Höhe nicht, nimmt das
-// letzte Feld oben „Weitere …“ auf, und nichts überlappt.
+// letzte Feld oben „Weitere …“ auf, und nichts überlappt; beim Ziehen fällt ein Eintrag vor das Feld, über
+// dessen Mitte er liegt.
 
 interface
 
@@ -22,6 +23,8 @@ type
     procedure NothingOverlaps;
     [Test]
     procedure SlotRectSpansWidth;
+    [Test]
+    procedure DropIndexByMiddle;
   end;
 
 implementation
@@ -123,6 +126,20 @@ begin
   Assert.AreEqual(84, mRect.Top);
   Assert.AreEqual(44, mRect.Right);
   Assert.AreEqual(124, mRect.Bottom);
+end;
+
+procedure TAtlasActivitySlotsTests.DropIndexByMiddle;
+var
+  mTops: TArray<Integer>;
+begin
+  // Felder bei 4, 44, 84; Mitten bei 24, 64, 104.
+  mTops := TArray<Integer>.Create(4, 44, 84);
+  Assert.AreEqual(0, TAtlasActivitySlots.DropIndex(mTops, cSlot, 0), 'ganz oben');
+  Assert.AreEqual(0, TAtlasActivitySlots.DropIndex(mTops, cSlot, 23), 'obere Hälfte des ersten');
+  Assert.AreEqual(1, TAtlasActivitySlots.DropIndex(mTops, cSlot, 24), 'Mitte des ersten');
+  Assert.AreEqual(2, TAtlasActivitySlots.DropIndex(mTops, cSlot, 70));
+  Assert.AreEqual(3, TAtlasActivitySlots.DropIndex(mTops, cSlot, 500), 'unter allen');
+  Assert.AreEqual(0, TAtlasActivitySlots.DropIndex(nil, cSlot, 50), 'leere Leiste');
 end;
 
 initialization

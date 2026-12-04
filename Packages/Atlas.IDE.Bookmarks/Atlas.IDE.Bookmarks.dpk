@@ -78,6 +78,7 @@ contains
   Atlas.IDE.Bookmarks.Marks.Hosting.TourBar in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.TourBar.pas',
   Atlas.IDE.Bookmarks.Marks.NoteReminderService in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteReminderService.pas',
   Atlas.IDE.Bookmarks.Adapters.Module in 'Source\Adapters\Atlas.IDE.Bookmarks.Adapters.Module.pas',
+  Atlas.IDE.Bookmarks.Shell.Activity in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.Activity.pas',
   Atlas.IDE.Bookmarks.Shell.Composition in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.Composition.pas',
   Atlas.IDE.Bookmarks.Shell.Todos in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.Todos.pas',
   Atlas.IDE.Bookmarks.Marks.Hosting.Gutter in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.Gutter.pas',

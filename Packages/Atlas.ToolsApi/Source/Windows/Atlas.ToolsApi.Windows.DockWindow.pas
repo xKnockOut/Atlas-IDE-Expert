@@ -28,6 +28,7 @@
 // Wurzel des Atlas-Fensters, alle Kinder erben; ein geänderter Name legt die
 // Fenster mit dem neuen Stil neu an. Liefert die Wurzel danach trotzdem einen
 // anderen Stil, steht die Kette im Protokoll.
+// DockToSide legt das Fenster auf die Seite einer Aktivitätsleiste (#3055, TAtlasIdeSideDock).
 // OnFrameCreated meldet jeden neu angelegten Frame mit der Kennung des Fensters; so hängen andere Teile von
 // Base (F1-Hilfe, #1886) etwas an, ohne dass die Grundlage sie kennt.
 
@@ -40,6 +41,7 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   ToolsAPI,
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.Vcl.Controls.WndProcHook;
 
 type
@@ -106,6 +108,9 @@ type
     class function IsShown(AHost: TAtlasIdeDockWindow): Boolean; static;
     /// <summary>AHost verstecken; nichts ohne AHost.</summary>
     class procedure HideIfAny(AHost: TAtlasIdeDockWindow); static;
+    /// <summary>Fenster von AHost auf der Seite ASide einer Aktivitätsleiste andocken, wenn es noch nicht dort liegt
+    /// (#3055); nichts ohne AHost oder Form.</summary>
+    class procedure DockToSide(AHost: TAtlasIdeDockWindow; ASide: TAtlasActivitySide); static;
     /// <summary>Thema der IDE auf AControl anwenden (beim Anlegen und bei jedem Themenwechsel).</summary>
     class procedure ApplyIdeTheme(AControl: TWinControl); static;
     /// <summary>AForm ist die Form eines Atlas-Dockfensters. Wer Fenster der IDE nach dem Namen sucht
@@ -126,6 +131,7 @@ uses
   Vcl.ComCtrls,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Windows.DockPlan,
+  Atlas.ToolsApi.Windows.SideDock,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Theme.Symbol;
 
@@ -574,6 +580,14 @@ begin
   if AHost <> nil then
   begin
     AHost.Hide;
+  end;
+end;
+
+class procedure TAtlasIdeDockWindow.DockToSide(AHost: TAtlasIdeDockWindow; ASide: TAtlasActivitySide);
+begin
+  if AHost <> nil then
+  begin
+    TAtlasIdeSideDock.DockTo(AHost.Form, ASide);
   end;
 end;
 
