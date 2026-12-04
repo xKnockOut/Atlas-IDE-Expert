@@ -37,6 +37,8 @@
 // die Auswahl „Atlas und IDE“, „nur Atlas“, „nur IDE“; ohne fehlen beide.
 // Ereignisse, Steuerelemente und die virtuelle Liste mit Spalten und Zellen stehen in
 // Atlas.IDE.Base.Platform.Problems.FrameList; hier Aufbau, Leiste, Tasten und Kontextmenü.
+// Leiste anpassen (#3541, problems.window.hiddenControls): Rechtsklick auf Leiste, Statuszeile oder Liste blendet
+// einzelne Elemente aus; Menü und Wirkung in Atlas.IDE.Base.Platform.Problems.FrameBar.
 // Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
 // Ressource verlangt; aufgebaut wird im Code.
 
@@ -60,11 +62,12 @@ uses
   Atlas.Plugin.Problems.ScopeProjects,
   Atlas.Plugin.Settings.ProblemsUpdate,
   Atlas.Vcl.Problems.ScopeBox,
-  Atlas.IDE.Base.Platform.Problems.FrameList;
+  Atlas.IDE.Base.Platform.Problems.FrameList,
+  Atlas.IDE.Base.Platform.Problems.FrameBar;
 
 type
   /// <summary>Kontextmenü und Aktionen auf markierten Befunden.</summary>
-  TAtlasProblemsFrameMenu = class(TAtlasProblemsFrameList)
+  TAtlasProblemsFrameMenu = class(TAtlasProblemsFrameBar)
   private
     FOpenItem: TMenuItem;
     FFixItem: TMenuItem;
@@ -255,6 +258,7 @@ begin
   BuildTools;
   // Statuszeile, Symbole, Kontextmenü, Liste: in dieser Reihenfolge, die Ausrichtung hängt daran.
   BuildList;
+  BuildBarMenu;
   FColumns := TAtlasFindings.ParseColumns('');
   FShowCompilerCode := True;
   BuildImages;
@@ -473,6 +477,7 @@ begin
   begin
     Result.Origin := TAtlasFindingOrigin(FOrigin.ItemIndex);
   end;
+  Result := WithoutHidden(Result);
 end;
 
 procedure TAtlasProblemsFrame.FindingsChanged;
@@ -972,6 +977,7 @@ var
 begin
   mHas := Current(mFinding);
   mRule := mHas and IsRule(mFinding);
+  UpdateBarItems;
   FOpenItem.Enabled := mHas;
   if mHas and (mFinding.Problem.FixTitle <> '') then
   begin

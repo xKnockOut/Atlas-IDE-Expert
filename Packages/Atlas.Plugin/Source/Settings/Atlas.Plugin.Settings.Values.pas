@@ -394,6 +394,8 @@ type
       write FRules.ProblemsWindowScopeProject;
     property ProblemsWindowGroupBy: string read FRules.ProblemsWindowGroupBy write FRules.ProblemsWindowGroupBy;
     property ProblemsWindowColumns: string read FRules.ProblemsWindowColumns write FRules.ProblemsWindowColumns;
+    property ProblemsWindowHiddenControls: string read FRules.ProblemsWindowHiddenControls
+      write FRules.ProblemsWindowHiddenControls;
     property ProblemsWindowCompiler: Boolean read FRules.ProblemsWindowCompiler write FRules.ProblemsWindowCompiler;
     property ProblemsWindowFollowCursor: Boolean read FRules.ProblemsWindowFollowCursor
       write FRules.ProblemsWindowFollowCursor;

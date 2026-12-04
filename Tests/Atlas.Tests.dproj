@@ -2101,6 +2101,8 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameList.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameBar.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Problems.FrameBar.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Problems\Atlas.Vcl.Problems.ScopeBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Explain.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Explanation.pas"/>
@@ -4216,6 +4218,12 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Toolbar.Hosting.Customize.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StatusBarItems.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StatusBarItems.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ItemList.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.ItemList.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsBar.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.ProblemsBar.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.HiddenControls.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.HiddenControls.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Switches.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Problems.Switches.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\StatusBar\Atlas.Plugin.StatusBar.Layout.pas"/>

@@ -231,6 +231,8 @@ type
     GroupBy: string;
     Columns: string;
     OpenFirst: Boolean;
+    /// <summary>Ausgeblendete Elemente der Leiste (problems.window.hiddenControls, #3541).</summary>
+    HiddenControls: string;
     class function FromSettings(const ASettings: TAtlasPluginSettings): TAtlasFindingsLayout; static;
     /// <summary>Aufbau des Fensters: Bereich AScope, Einzelprojekt AScopeProject, Gruppierung, Spalten, offene
     /// zuerst. Das Einzelprojekt (#1843) bleibt wie in ABefore, solange ein anderer Bereich als Projekt gilt.
@@ -826,6 +828,7 @@ begin
   Result.GroupBy := ASettings.ProblemsWindowGroupBy;
   Result.Columns := ASettings.ProblemsWindowColumns;
   Result.OpenFirst := ASettings.ProblemsWindowOpenFirst;
+  Result.HiddenControls := ASettings.ProblemsWindowHiddenControls;
 end;
 
 class function TAtlasFindingsLayout.Create(const ABefore: TAtlasFindingsLayout; AScope: TAtlasFindingScope;
@@ -846,7 +849,7 @@ end;
 function TAtlasFindingsLayout.Same(const AOther: TAtlasFindingsLayout): Boolean;
 begin
   Result := (Scope = AOther.Scope) and (ScopeProject = AOther.ScopeProject) and (GroupBy = AOther.GroupBy) and
-    (Columns = AOther.Columns) and (OpenFirst = AOther.OpenFirst);
+    (Columns = AOther.Columns) and (OpenFirst = AOther.OpenFirst) and (HiddenControls = AOther.HiddenControls);
 end;
 
 procedure TAtlasFindingsLayout.ApplyTo(var ASettings: TAtlasPluginSettings);
@@ -856,6 +859,7 @@ begin
   ASettings.ProblemsWindowGroupBy := GroupBy;
   ASettings.ProblemsWindowColumns := Columns;
   ASettings.ProblemsWindowOpenFirst := OpenFirst;
+  ASettings.ProblemsWindowHiddenControls := HiddenControls;
 end;
 
 { TAtlasFindingsWindow }

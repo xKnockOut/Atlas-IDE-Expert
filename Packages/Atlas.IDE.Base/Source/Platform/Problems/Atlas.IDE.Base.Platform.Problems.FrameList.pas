@@ -318,6 +318,7 @@ begin
   end;
   ReadColumns;
   FShowIdeErrors := AValue;
+  // Ist „Quelle“ ausgeblendet (#3541), blendet ApplyBarSettings sie danach wieder aus.
   FOrigin.Visible := AValue;
   // Ausgeschaltet: wieder alle Befunde, der Filter steht beim nächsten Einschalten auf „Atlas und IDE“.
   if not AValue then
