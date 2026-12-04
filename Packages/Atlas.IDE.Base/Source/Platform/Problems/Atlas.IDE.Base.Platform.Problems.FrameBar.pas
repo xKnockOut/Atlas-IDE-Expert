@@ -17,6 +17,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.Menus,
+  Atlas.Plugin.Problems.Findings,
   Atlas.IDE.Base.Platform.Problems.FrameList;
 
 type
@@ -41,6 +42,10 @@ type
     /// <summary>Neue Ausblendliste übernehmen; AFromMenu: zum Speichern melden.</summary>
     procedure SetHidden(const AHidden: TArray<string>; AFromMenu: Boolean);
   protected
+    /// <summary>Ausgeblendete Elemente (problems.window.hiddenControls).</summary>
+    FHidden: TArray<string>;
+    /// <summary>AFilter ohne die Einschränkungen ausgeblendeter Filter.</summary>
+    function WithoutHidden(const AFilter: TAtlasFindingFilter): TAtlasFindingFilter;
     /// <summary>Menü der Leiste und Untermenü im Kontextmenü der Liste anlegen; nach Leiste, Statuszeile und
     /// Kontextmenü.</summary>
     procedure BuildBarMenu;
@@ -62,7 +67,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Problems.Findings,
   Atlas.Plugin.Settings.ProblemsBar,
   Atlas.Plugin.Problems.HiddenControls,
   Atlas.IDE.Base.Platform.Problems.Texts;
@@ -88,6 +92,11 @@ const
 function TAtlasProblemsFrameBar.IsHidden(const AId: string): Boolean;
 begin
   Result := TAtlasProblemsBar.IsHidden(FHidden, AId);
+end;
+
+function TAtlasProblemsFrameBar.WithoutHidden(const AFilter: TAtlasFindingFilter): TAtlasFindingFilter;
+begin
+  Result := TAtlasProblemsHiddenControls.Effective(AFilter, FHidden);
 end;
 
 function TAtlasProblemsFrameBar.BarCaption(AIndex: Integer): string;
@@ -252,7 +261,7 @@ procedure TAtlasProblemsFrameBar.SetHidden(const AHidden: TArray<string>; AFromM
 begin
   FHidden := TAtlasProblemsBar.Parse(TAtlasProblemsBar.Format(AHidden));
   ResetHiddenFilters;
-  FView.Filter := TAtlasProblemsHiddenControls.Effective(FView.Filter, FHidden);
+  FView.Filter := WithoutHidden(FView.Filter);
   ApplyHidden;
   Refill;
   if AFromMenu and Assigned(FOnLayout) then
@@ -268,6 +277,8 @@ begin
   mHidden := TAtlasProblemsBar.Parse(AHidden);
   if TAtlasProblemsBar.Format(mHidden) = HiddenControlsText then
   begin
+    // Unverändert: nur die Sichtbarkeit nachziehen; ShowIdeErrors zeigt „Quelle“ ohne Blick auf die Liste.
+    ApplyHidden;
     Exit;
   end;
   SetHidden(mHidden, False);

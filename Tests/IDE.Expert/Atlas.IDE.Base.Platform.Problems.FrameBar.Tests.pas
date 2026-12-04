@@ -171,6 +171,15 @@ begin
     mFrame.ApplyBarSettings('');
     Assert.AreEqual(2, Integer(mFrame.List.Items.Count));
     Assert.IsTrue(mFrame.FilterEdit.Visible);
+    // „Quelle“ bleibt ausgeblendet, auch wenn die IDE-Fehler danach neu eingeschaltet werden.
+    mFrame.ShowIdeErrors := True;
+    Assert.IsTrue(mFrame.OriginBox.Visible);
+    mFrame.ApplyBarSettings('source');
+    Assert.IsFalse(mFrame.OriginBox.Visible);
+    mFrame.ShowIdeErrors := False;
+    mFrame.ShowIdeErrors := True;
+    mFrame.ApplyBarSettings('source');
+    Assert.IsFalse(mFrame.OriginBox.Visible);
   finally
     mHost.Free;
   end;

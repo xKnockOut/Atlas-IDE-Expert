@@ -183,7 +183,6 @@ uses
   Vcl.Themes,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Problems.Prompt,
-  Atlas.Plugin.Problems.HiddenControls,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Platform.Problems.Texts,
   Atlas.Vcl.Theme.Service;
@@ -478,7 +477,7 @@ begin
   begin
     Result.Origin := TAtlasFindingOrigin(FOrigin.ItemIndex);
   end;
-  Result := TAtlasProblemsHiddenControls.Effective(Result, FHidden);
+  Result := WithoutHidden(Result);
 end;
 
 procedure TAtlasProblemsFrame.FindingsChanged;
