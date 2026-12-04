@@ -558,6 +558,12 @@ begin
     Linked('ATL-133', 'Anlegen', 'Open', TAtlasTrackerLinkKind.Subtask, False));
 end;
 
+/// <summary>Regeln der Ansicht für die Texte der Verknüpfungen.</summary>
+function ViewRules: IAtlasIssueViewRules;
+begin
+  Result := TAtlasIssueViewRules.Create;
+end;
+
 /// <summary>Drei Gruppen des Baums zu TreeSample in fester Reihenfolge: Hängt ab von, Unteraufgaben, Duplikat von.
 /// </summary>
 procedure CheckLinkGroups(ATree: TTreeView);

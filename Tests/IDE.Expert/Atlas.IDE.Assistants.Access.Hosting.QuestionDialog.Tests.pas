@@ -272,7 +272,7 @@ begin
     mFrame.SetRevertState(TAtlasLogRevertBlock.ChangedSince);
     Assert.IsFalse(mFrame.Buttons[TAtlasLogButton.Revert].Enabled);
     Assert.AreEqual(TAtlasAssistantsLogTexts.BlockText(TAtlasLogRevertBlock.ChangedSince), mFrame.Note.Caption);
-    mFrame.SetEntries(nil, Default(TAtlasAssistantsLogCounts), '', 0);
+    mFrame.SetEntries(nil, Default(TAtlasAssistantsLogCounts), 0);
     Assert.IsFalse(mFrame.Buttons[TAtlasLogButton.Clear].Enabled);
   finally
     mFrame.Free;

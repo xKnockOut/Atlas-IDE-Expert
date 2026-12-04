@@ -177,6 +177,18 @@ begin
   Result := mOpened;
 end;
 
+/// <summary>Formulardatei (.dfm/.fmx)?</summary>
+function IsFormFile(const AFileName: string): Boolean;
+begin
+  Result := SameText(ExtractFileExt(AFileName), '.dfm') or SameText(ExtractFileExt(AFileName), '.fmx');
+end;
+
+/// <summary>Modul, das die Formulardatei AFileName führt: das der Unit daneben (.pas), nil ohne.</summary>
+function FormOwnerModule(const AModules: IOTAModuleServices; const AFileName: string): IOTAModule;
+begin
+  Result := AModules.FindModule(ChangeFileExt(AFileName, '.pas'));
+end;
+
 /// <summary>Modul von AFileName; öffnet die Datei nur, wenn sie noch nicht offen ist. OpenFile öffnete sie sonst
 /// jedes Mal neu (Doppelklick in „Atlas-Prüfung“), bei Formular-Units samt Designer. nil, wenn das scheitert.
 /// </summary>
@@ -205,18 +217,6 @@ begin
       Result := FormOwnerModule(mModules, AFileName);
     end;
   end;
-end;
-
-/// <summary>Formulardatei (.dfm/.fmx)?</summary>
-function IsFormFile(const AFileName: string): Boolean;
-begin
-  Result := SameText(ExtractFileExt(AFileName), '.dfm') or SameText(ExtractFileExt(AFileName), '.fmx');
-end;
-
-/// <summary>Modul, das die Formulardatei AFileName führt: das der Unit daneben (.pas), nil ohne.</summary>
-function FormOwnerModule(const AModules: IOTAModuleServices; const AFileName: string): IOTAModule;
-begin
-  Result := AModules.FindModule(ChangeFileExt(AFileName, '.pas'));
 end;
 
 /// <summary>Editor des Moduls für die Datei AFileName; nil ohne.</summary>

@@ -10,6 +10,7 @@ interface
 
 uses
   System.JSON,
+  System.Generics.Collections,
   Atlas.IDE.Base.Foundation.GhostSuggestions;
 
 type

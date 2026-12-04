@@ -76,7 +76,7 @@ type
   [TestFixture]
   TAtlasVirtualTreeTests = class
   private
-    FForm: TCustomControl;
+    FForm: TWinControl;
   public
     [TearDown]
     procedure TearDown;

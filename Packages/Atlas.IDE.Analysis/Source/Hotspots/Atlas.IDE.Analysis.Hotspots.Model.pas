@@ -46,6 +46,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  System.Generics.Collections,
   Atlas.Text.Json;
 
 function FullPath(const ARoot, APath: string): string;

@@ -31,6 +31,7 @@ type
 implementation
 
 uses
+  System.Classes,
   Vcl.Menus,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Settings.Hosting.Page,
