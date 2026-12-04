@@ -34,6 +34,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Shell.Composition.SettingsPalette,
+  Atlas.IDE.Base.Commands.Adapters.PaletteSources,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.IDE.Base.Core.Settings,
@@ -209,19 +210,18 @@ function PaletteSourceOfModules: IAtlasPaletteSource;
 var
   mItem: IInterface;
   mProvider: IAtlasPaletteSourceProvider;
+  mSources: TArray<IAtlasPaletteSource>;
 begin
-  Result := nil;
+  // Quellen mit Präfix (#2294, „?“) neben der einen ohne (#1270); die Verteilung wählt je Eingabe.
+  mSources := nil;
   for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasPaletteSourceProvider) do
   begin
     if Supports(mItem, IAtlasPaletteSourceProvider, mProvider) then
     begin
-      Result := mProvider.PaletteSource;
-      if Result <> nil then
-      begin
-        Exit;
-      end;
+      mSources := mSources + [mProvider.PaletteSource];
     end;
   end;
+  Result := TAtlasModulePaletteSources.Combine(mSources);
 end;
 
 /// <summary>Alle Befehle von Base in der Reihenfolge, in der die Palette sie bei Gleichstand zeigt.</summary>

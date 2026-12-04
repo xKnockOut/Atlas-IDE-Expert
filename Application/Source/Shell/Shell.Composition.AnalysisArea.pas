@@ -49,7 +49,7 @@ type
     FServices: TShellAnalysisAreaServices;
     FAnalysis: TShellAnalysis;
     FOverviews: TShellOverviews;
-    /// <summary>Befehle der Atlas-Suche im Plugin (Werte #2607).</summary>
+    /// <summary>Befehle der Atlas-Suche im Plugin (Werte #2607, Bedeutung #2294).</summary>
     FSearch: TShellSearchCommands;
     FBaselines: TShellBaselines;
     FDocServer: TShellDocServer;
@@ -59,6 +59,8 @@ type
     function AnalysisServices: TShellAnalysisServices;
     function OverviewServices: TShellOverviewServices;
     function SearchServices: TShellSearchServices;
+    /// <summary>navigation.meaningSynonyms der Einstellungen zu AUri (#2294).</summary>
+    function MeaningSynonyms(AUri: string): TArray<string>;
     function BaselineServices: TShellBaselineServices;
     function AffectedTestsServices: TShellAffectedTestsServices;
   public
@@ -99,7 +101,7 @@ begin
   TShellAffectedTestsRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   TShellCoveredByRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   // Webseiten des Doku-Browsers (#2430) erst auf Anfrage; sie enden mit dieser Teilwurzel.
-  FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners);
+  FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners());
   TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices, FDocServer);
   FOverviews := TShellOverviews.Create(OverviewServices);
   FOverviews.Attach(FServices.Dispatcher);
@@ -188,6 +190,12 @@ begin
   Result := Default(TShellSearchServices);
   Result.Index := FServices.Index;
   Result.ReadText := ReadText;
+  Result.MeaningSynonyms := MeaningSynonyms;
+end;
+
+function TShellAnalysisArea.MeaningSynonyms(AUri: string): TArray<string>;
+begin
+  Result := FCore.Settings.SettingsFor(AUri).Navigation.MeaningSynonyms;
 end;
 
 function TShellAnalysisArea.BaselineServices: TShellBaselineServices;

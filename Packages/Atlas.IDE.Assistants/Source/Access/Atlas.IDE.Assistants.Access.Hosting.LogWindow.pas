@@ -17,7 +17,8 @@ uses
   System.SysUtils,
   Vcl.ExtCtrls,
   Atlas.IDE.Assistants.Access.Contract.Log,
-  Atlas.IDE.Assistants.Access.Hosting.LogFrame;
+  Atlas.IDE.Assistants.Access.Hosting.LogFrame,
+  Atlas.Plugin.ActivityBar.Contract;
 
 type
   TAtlasIdeAssistantsLogWindow = class
@@ -29,7 +30,10 @@ type
     class function Show: TAtlasAssistantsLogFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasAssistantsLogFrame; static;
+    class function Visible: Boolean; static;
     class procedure Hide; static;
+    /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
+    class procedure DockTo(ASide: TAtlasActivitySide); static;
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt.
     /// </summary>
@@ -209,9 +213,19 @@ begin
   end;
 end;
 
+class function TAtlasIdeAssistantsLogWindow.Visible: Boolean;
+begin
+  Result := TAtlasIdeDockWindow.IsShown(Host);
+end;
+
 class procedure TAtlasIdeAssistantsLogWindow.Hide;
 begin
   TAtlasIdeDockWindow.HideIfAny(Host);
+end;
+
+class procedure TAtlasIdeAssistantsLogWindow.DockTo(ASide: TAtlasActivitySide);
+begin
+  TAtlasIdeDockWindow.DockToSide(Host, ASide);
 end;
 
 class procedure TAtlasIdeAssistantsLogWindow.ApplyTheme;
