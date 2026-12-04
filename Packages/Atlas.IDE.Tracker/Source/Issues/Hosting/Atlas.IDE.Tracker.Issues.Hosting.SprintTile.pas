@@ -951,7 +951,8 @@ begin
   begin
     ACanvas.Font.Color := StyleServices(AView).GetSystemColor(clWindowText);
   end;
-  ACanvas.TextRect(Rect(mIndent, 0, AView.ContentWidth - mIndent, AView.ScaleValue(TAtlasTrackerSprintView.cHeadHeight)),
+  ACanvas.TextRect(Rect(mIndent, 0, AView.ContentWidth - mIndent,
+    AView.ScaleValue(TAtlasTrackerSprintView.cHeadHeight)),
     mIndent, AView.ScaleValue(cHeadTextTop), TAtlasTrackerSprintView.HeadingText(AView.Tile));
   ACanvas.Font.Assign(AView.Font);
 end;
