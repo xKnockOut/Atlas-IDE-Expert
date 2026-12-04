@@ -33,7 +33,6 @@ uses
   Atlas.IDE.Search.Shell.Texts,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
@@ -450,7 +449,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasTakenActions, mRef);
-  GScope.Provide(IAtlasActivityItem, SearchActivityItem);
+  ProvideSearchActivity(GScope);
   ProvideSettingsSections;
   Result := True;
 end;

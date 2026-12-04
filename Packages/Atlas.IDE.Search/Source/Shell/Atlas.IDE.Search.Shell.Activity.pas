@@ -7,14 +7,15 @@
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.ActivityBar;
+  Atlas.IDE.Base.Foundation.Modules;
 
-/// <summary>Suchleiste als Eintrag der Aktivitätsleisten.</summary>
-function SearchActivityItem: IAtlasActivityItem;
+/// <summary>Suchleiste als Eintrag der Aktivitätsleisten über AScope anmelden.</summary>
+procedure ProvideSearchActivity(const AScope: IAtlasModuleScope);
 
 implementation
 
 uses
+  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Base.Core.Modules.ActivityItem,
   Atlas.IDE.Search.Find.Hosting.Commands,
   Atlas.IDE.Search.Find.Hosting.Session,
@@ -42,9 +43,10 @@ begin
   end;
 end;
 
-function SearchActivityItem: IAtlasActivityItem;
+procedure ProvideSearchActivity(const AScope: IAtlasModuleScope);
 var
   mParts: TAtlasActivityItemParts;
+  mItem: IAtlasActivityItem;
 begin
   mParts := Default(TAtlasActivityItemParts);
   mParts.Info := TAtlasActivityItem.NewInfo(cId, TAtlasSearchStrings.Text(TAtlasSearchTextId.ActivitySearch), cGlyph,
@@ -53,7 +55,8 @@ begin
   mParts.Show := TAtlasIdeSearch.Show;
   mParts.Hide := TAtlasIdeSearch.CloseBar;
   mParts.Badge := HitCount;
-  Result := TAtlasActivityItem.Create(mParts);
+  mItem := TAtlasActivityItem.Create(mParts);
+  AScope.Provide(IAtlasActivityItem, mItem);
 end;
 
 end.
