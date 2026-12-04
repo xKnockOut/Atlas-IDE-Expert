@@ -43,7 +43,8 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 type
   /// <summary>Ereignisse der Zeichenfläche; nil = nichts.</summary>
@@ -133,6 +134,8 @@ type
     FBoardIds: TArray<string>;
     FSprintIds: TArray<string>;
     FFilling: Boolean;
+    /// <summary>Leiste anpassen (#3546); zeigt die Auswahlen statt Fill, sobald gesetzt.</summary>
+    FBars: TAtlasBarCustomizer;
     function Chosen(ABox: TComboBox; const AIds: TArray<string>; out AId: string): Boolean;
   public
     constructor Create(ABoards, ASprints: TComboBox);
@@ -593,7 +596,7 @@ begin
     BoardLists(ASnapshot.Boards, mNames, FBoardIds);
     FillBox(FBoards, mNames, FBoardIds, ASnapshot.Board.Id);
     // Eine Auswahl nur, wenn es mehrere Boards gibt.
-    FBoards.Visible := Length(ASnapshot.Boards) > 1;
+    FBoards.Visible := Length(FBoardIds) > 1;
     SprintLists(ASnapshot.Sprints, mNames, FSprintIds);
     FillBox(FSprints, mNames, FSprintIds, ASnapshot.Sprint.Id);
     if (FSprints.ItemIndex < 0) and (ASnapshot.Sprint.Name <> '') then
@@ -603,6 +606,11 @@ begin
       FSprints.ItemIndex := FSprints.Items.Count - 1;
     end;
     FSprints.Visible := FSprints.Items.Count > 0;
+    if Assigned(FBars) then
+    begin
+      // Ausgeblendete Auswahlen (Leiste anpassen) bleiben verborgen.
+      FBars.Apply;
+    end;
   finally
     FFilling := False;
   end;
@@ -836,6 +844,46 @@ begin
   FParts.Empty.Visible := False;
 end;
 
+/// <summary>Leiste anpassen (#3546): Kopfleiste; „Nur meine“ ausgeblendet zeigt alle Karten.</summary>
+procedure CustomizeBoardBar(AFrame: TAtlasBoardFrame; AChoices: TAtlasBoardChoices);
+var
+  mBars: TAtlasBarCustomizer;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'tracker.board');
+  mBars.Add('board', AFrame.FParts.Boards.Hint, [AFrame.FParts.Boards]);
+  mBars.SetAvailable('board',
+    function: Boolean
+    begin
+      Result := Length(AChoices.FBoardIds) > 1;
+    end);
+  mBars.Add('sprint', AFrame.FParts.Sprints.Hint, [AFrame.FParts.Sprints]);
+  mBars.SetAvailable('sprint',
+    function: Boolean
+    begin
+      Result := Length(AChoices.FSprintIds) > 0;
+    end);
+  mBars.Add('onlyMine', AFrame.FParts.Mine.Caption, [AFrame.FParts.Mine, AFrame.FParts.All]);
+  mBars.SetOnHide('onlyMine',
+    procedure
+    begin
+      AFrame.FParts.All.Down := True;
+      AFrame.ButtonClick(AFrame.FParts.All);
+    end);
+  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Search]);
+  mBars.SetOnHide('search',
+    procedure
+    begin
+      AFrame.FParts.Search.Text := '';
+    end);
+  mBars.EndGroup;
+  mBars.AddControl('refresh', AFrame.FParts.Refresh);
+  mBars.AddBars([AFrame.FParts.Head]);
+  mBars.AttachMenu(AFrame.FParts.Scroll);
+  mBars.AttachMenu(AFrame.FParts.Empty);
+  mBars.Load;
+  AChoices.FBars := mBars;
+end;
+
 constructor TAtlasBoardFrame.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
@@ -845,6 +893,7 @@ begin
   AddBody;
   FChoices := TAtlasBoardChoices.Create(FParts.Boards, FParts.Sprints);
   FCardMenu := TAtlasBoardCardMenu.Create(Self);
+  CustomizeBoardBar(Self, FChoices);
 end;
 
 destructor TAtlasBoardFrame.Destroy;
