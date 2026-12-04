@@ -349,6 +349,7 @@ Lsp.Mutants.Tests
 Editing.BoundaryTests.Protocol.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
+Lsp.ValueSearch.Tests
 Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
 Mcp.BuildTools.Tests
@@ -1095,6 +1096,7 @@ Atlas.IDE.Debugger.Debug.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.BarPlan.Tests
 Atlas.IDE.Search.Find.SelectAll.Tests
 Atlas.IDE.Search.Find.PreserveCase.Tests
+Atlas.IDE.Search.Find.ValueHits.Tests
 Atlas.IDE.Search.Find.RegexSnippets.Tests
 Atlas.IDE.Search.Find.FormPlaces.Tests
 Atlas.IDE.Designer.Adapters.FormLocate.Tests
@@ -1171,6 +1173,7 @@ Shell.Mcp.RefactorHost.Tests
 Shell.Mcp.RefactorSources.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
+Shell.Composition.SearchCommands.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Lsp.ConfigurationProtocol.Tests

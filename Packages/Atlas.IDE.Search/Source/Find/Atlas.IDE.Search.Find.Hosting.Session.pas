@@ -167,7 +167,15 @@ end;
 class function TAtlasIdeSearchSession.IdentifierModeOf(const AQuery: TAtlasSearchQuery): string;
 begin
   Result := '';
-  if AQuery.Options.Identifier then
+  if AQuery.Options.Value then
+  begin
+    // Wert (#2607): „(Wert 15790320 ($F0F0F0))“, damit man sieht, wie die Eingabe gelesen wurde.
+    if FindValues <> nil then
+    begin
+      Result := TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchListValue, [FindValues.Display(AQuery.Text)]);
+    end;
+  end
+  else if AQuery.Options.Identifier then
   begin
     Result := TAtlasFindStrings.Text(TAtlasFindTextId.SearchListIdentifier);
   end;

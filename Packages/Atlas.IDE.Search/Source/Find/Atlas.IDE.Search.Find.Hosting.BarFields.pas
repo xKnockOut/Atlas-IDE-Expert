@@ -50,6 +50,9 @@ type
     procedure UpdateStates;
     /// <summary>Sichtbarkeit, Freigabe und Hinweis des Schalters „AB“ (#2285).</summary>
     procedure UpdatePreserveCase;
+    /// <summary>Sichtbarkeit des Schalters „Wert“ (#2607) und Freigabe der Optionen, die mit ihm nicht gelten.
+    /// </summary>
+    procedure UpdateValue;
     /// <summary>Zeigt die Leiste das Maskenfeld (#2287)? Mit search.fileMasks und search.multiFile bei einem Bereich
     /// über Dateien.</summary>
     function MasksShown: Boolean;
@@ -210,6 +213,7 @@ begin
     mParts.WholeBox.Checked := mQuery.Options.WholeWord;
     mParts.IdentifierBox.Checked := mQuery.Options.Identifier;
     mParts.RegexBox.Checked := mQuery.Options.Regex and FState.Features.Regex;
+    mParts.ValueBox.Checked := mQuery.Options.Value and FState.Features.Value;
     mParts.PreserveCaseBox.Checked := mQuery.Options.PreserveCase;
     // Ohne Masken der Suche bleibt, was im Feld steht (Vorgabe oder früher getippt).
     if mQuery.FileMasks <> '' then
@@ -237,6 +241,13 @@ begin
   Result.Options := TAtlasSearchOptions.Create(FParts.CaseBox.Checked, FParts.WholeBox.Checked,
     FParts.IdentifierBox.Checked, FParts.RegexBox.Checked and FState.Features.Regex);
   Result.Options.PreserveCase := FParts.PreserveCaseBox.Checked and FState.Features.PreserveCase;
+  // Wert (#2607): ein eigener Modus, die übrigen Optionen gelten dann nicht.
+  if FParts.ValueBox.Checked and FState.Features.Value then
+  begin
+    Result.Options := TAtlasSearchOptions.Create(False, False, False, False);
+    Result.Options.PreserveCase := FParts.PreserveCaseBox.Checked and FState.Features.PreserveCase;
+    Result.Options.Value := True;
+  end;
   Result.Scope := SelectedScope;
   Result.FileMasks := MaskText;
   Result.Level := SelectedLevel;
@@ -258,11 +269,31 @@ begin
   mParts.CaseBox.Enabled := not mParts.IdentifierBox.Checked or mParts.RegexBox.Checked;
   mParts.WholeBox.Enabled := not mParts.IdentifierBox.Checked or mParts.RegexBox.Checked;
   mParts.RegexBox.Visible := FState.Features.Regex;
+  UpdateValue;
   // Bausteinmenüs (#2293) gehören zu „.*“.
   mParts.RegexMenuButton.Visible := FState.Features.Regex;
   mParts.ReplaceMenuButton.Visible := FState.Features.Regex;
   mParts.MaskFrame.Visible := MasksShown;
   UpdatePreserveCase;
+end;
+
+procedure TAtlasSearchBarFields.UpdateValue;
+var
+  mParts: TAtlasSearchBarParts;
+  mValue: Boolean;
+begin
+  mParts := FParts;
+  // „Wert“ (#2607) ist ein eigener Modus: Groß/klein, ganzes Wort, Bezeichner und „.*“ gelten dann nicht.
+  mParts.ValueBox.Visible := FState.Features.Value;
+  mValue := FState.Features.Value and mParts.ValueBox.Checked;
+  if mValue then
+  begin
+    mParts.CaseBox.Enabled := False;
+    mParts.WholeBox.Enabled := False;
+  end;
+  mParts.IdentifierBox.Enabled := not mValue;
+  mParts.RegexBox.Enabled := not mValue;
+  mParts.RegexMenuButton.Enabled := not mValue;
 end;
 
 procedure TAtlasSearchBarFields.UpdatePreserveCase;

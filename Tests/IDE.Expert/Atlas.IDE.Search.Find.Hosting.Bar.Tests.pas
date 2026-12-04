@@ -70,6 +70,9 @@ type
     procedure MaskHistoryAndDefault;
     [Test]
     procedure PreserveCaseSwitch;
+    /// <summary>Schalter „Wert“ (#2607): nur mit search.value, schaltet die übrigen Optionen ab.</summary>
+    [Test]
+    procedure ValueSwitch;
     [Test]
     procedure SnippetMenuInsertsAndSwitchesRegexOn;
     [Test]
@@ -140,7 +143,7 @@ var
 begin
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
-  mLogic := TAtlasFindLogic.Create(nil);
+  mLogic := TAtlasFindLogic.Create(nil, nil);
   mServices := Default(TAtlasFindServices);
   mServices.Logic := mLogic;
   mServices.Snippets := TAtlasRegexSnippets.Create;
@@ -474,10 +477,10 @@ begin
     mBar := NewBar(mHost);
     mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False, False);
     mBar.Prepare(SampleQuery, nil, False);
-    mBar.SetError('missing )');
+    mBar.SetError('missing )', False);
     Assert.IsTrue(mBar.HasError);
     Assert.AreEqual('Ungültiger Ausdruck: missing )', mBar.InfoText);
-    mBar.SetError('');
+    mBar.SetError('', False);
     Assert.IsFalse(mBar.HasError);
     Assert.AreEqual('', mBar.InfoText);
     mBar.SetPreview('IntToStr(Kunde.Nr)', 'Kunde.Nr.ToString');
@@ -615,12 +618,12 @@ begin
     mBar.SetMaskError(TAtlasFileMaskError.InvalidPattern, '[a');
     Assert.AreEqual('Ungültige Dateimaske „[a“: Muster nicht lesbar', mBar.InfoText);
     // Wieder gültig: Rahmen und Zeile zurück.
-    mBar.SetError('');
+    mBar.SetError('', False);
     Assert.IsFalse(mBar.HasError);
     Assert.AreEqual('', mBar.InfoText);
     Assert.IsTrue(mBar.Parts.MaskFrame.ParentColor);
     // Ungültiger Ausdruck färbt dagegen das Suchfeld.
-    mBar.SetError('missing )');
+    mBar.SetError('missing )', False);
     Assert.IsFalse(mBar.Parts.TextFrame.ParentColor);
     Assert.IsTrue(mBar.Parts.MaskFrame.ParentColor);
     mBar.SetMaskError(TAtlasFileMaskError.InvalidChar, 'x|');
@@ -748,6 +751,55 @@ begin
     mQuery.Options.PreserveCase := False;
     mBar.Prepare(mQuery, nil, False);
     Assert.IsFalse(mBar.Parts.PreserveCaseBox.Checked);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.ValueSwitch;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mFeatures: TAtlasSearchBarFeatures;
+  mQuery: TAtlasSearchQuery;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Prepare(SampleQuery, nil, False);
+    mBar.Features := TAtlasSearchBarFeatures.Create(True, True, False, False);
+    // search.value aus: kein Schalter, gesucht wird Text.
+    Assert.IsFalse(mBar.Parts.ValueBox.Visible);
+    mBar.Parts.ValueBox.Checked := True;
+    Assert.IsFalse(mBar.Query.Options.Value);
+    mFeatures := TAtlasSearchBarFeatures.Create(True, True, False, False);
+    mFeatures.Value := True;
+    mBar.Features := mFeatures;
+    mBar.Parts.ValueBox.Checked := False;
+    Assert.IsTrue(mBar.Parts.ValueBox.Visible);
+    mBar.Parts.IdentifierBox.Checked := True;
+    mBar.Parts.RegexBox.Checked := True;
+    mBar.Parts.ValueBox.Checked := True;
+    // Ein eigener Modus: die übrigen Optionen ausgegraut und ohne Wirkung.
+    Assert.IsTrue(mBar.Query.Options.Value);
+    Assert.IsFalse(mBar.Query.Options.Regex);
+    Assert.IsFalse(mBar.Query.Options.Identifier);
+    Assert.IsFalse(mBar.Parts.CaseBox.Enabled);
+    Assert.IsFalse(mBar.Parts.WholeBox.Enabled);
+    Assert.IsFalse(mBar.Parts.IdentifierBox.Enabled);
+    Assert.IsFalse(mBar.Parts.RegexBox.Enabled);
+    mBar.Parts.ValueBox.Checked := False;
+    Assert.IsTrue(mBar.Parts.IdentifierBox.Enabled);
+    Assert.IsTrue(mBar.Parts.RegexBox.Enabled);
+    Assert.IsTrue(mBar.Query.Options.Regex);
+    // Prepare übernimmt den Schalter aus der Suche.
+    mQuery := SampleQuery;
+    mQuery.Options.Value := True;
+    mBar.Prepare(mQuery, nil, False);
+    Assert.IsTrue(mBar.Parts.ValueBox.Checked);
+    // Kein Wert: Fehler ohne „Ungültiger Ausdruck“ davor.
+    mBar.SetError('No value recognizable', True);
+    Assert.AreEqual('No value recognizable', mBar.InfoText);
   finally
     mHost.Free;
   end;

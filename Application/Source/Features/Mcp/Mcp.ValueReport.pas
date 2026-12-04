@@ -63,9 +63,6 @@ const
     (De: 'Keine Fundstellen für %s in %d Units des Projekts.'; En: 'No occurrences of %s in %d project units.'),
     (De: '… und %d weitere; mit unit eingrenzen.'; En: '… and %d more; narrow down with unit.'));
 
-  cLow32 = -2147483648;
-  cMask32 = $FFFFFFFF;
-
 class function TMcpValueRequest.FromArguments(const AArguments: TJSONObject): TMcpValueRequest;
 begin
   Result := Default(TMcpValueRequest);
@@ -79,14 +76,7 @@ end;
 
 class function TMcpValueReport.ValueText(AValue: Int64): string;
 begin
-  if (AValue < 0) and (AValue >= cLow32) then
-  begin
-    Result := Format('%d ($%s)', [AValue, IntToHex(AValue and cMask32, 8)]);
-  end
-  else
-  begin
-    Result := Format('%d ($%s)', [AValue, IntToHex(AValue, 1)]);
-  end;
+  Result := TValueSearch.Display(AValue);
 end;
 
 /// <summary>Zeile je Fundstelle in ALines, bis cMaxHits Zeilen; liefert die Zahl der Fundstellen.</summary>

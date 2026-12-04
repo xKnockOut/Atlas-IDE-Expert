@@ -52,9 +52,14 @@ uses
   Atlas.IDE.Search.UnitSearch.Hosting.Commands,
   Atlas.IDE.Search.Query.Hosting.Service,
   Atlas.IDE.Search.Shell.BookmarkHits,
-  Atlas.IDE.Search.Adapters.Module;
+  Atlas.IDE.Search.Adapters.Module,
+  Atlas.Plugin.Settings.Access;
 
 const
+  /// <summary>Werte der Suchleiste (#2607): beim Tippen lieber kein Treffer als die IDE aufhalten; der Server
+  /// rechnet je Text nur Millisekunden.</summary>
+  cValueTimeoutMs = 2000;
+  cValueCommand = 'atlas.server.findValue';
   /// <summary>Symbolnamen beim Tippen im Fenster „Atlas-Abfrage“: lieber keine Vorschläge als die IDE aufhalten.
   /// </summary>
   cQuerySymbolTimeoutMs = 1500;
@@ -64,6 +69,9 @@ var
   GSearchStarted: Boolean;
   GUnitSearchStarted: Boolean;
   GQueryStarted: Boolean;
+  /// <summary>search.valueSystemColors (#2607), im Hauptthread gelesen: Die Suche über Dateien fragt aus ihrem
+  /// eigenen Thread und liest die Einstellungen dort nicht.</summary>
+  GValueSystemColors: Boolean;
 
 { Gemeinsam }
 
@@ -89,9 +97,48 @@ begin
   Result := TAtlasIdeExitPoints.TryJump(ABackward);
 end;
 
+/// <summary>atlas.server.findValue (#2607) am laufenden Server (startet keinen); '' ohne Server oder Antwort. Aus
+/// jedem Thread: Die Suche über Dateien fragt aus ihrem eigenen.</summary>
+function ValueAnswer(const AValue, AText: string; AWithText: Boolean): string;
+var
+  mSession: TLspSession;
+  mArgument: TJSONObject;
+  mArguments: TJSONArray;
+  mAnswer: TJSONValue;
+begin
+  Result := '';
+  if TThread.CurrentThread.ThreadID = MainThreadID then
+  begin
+    GValueSystemColors := TAtlasSettings.Current.SearchValueSystemColors;
+  end;
+  mSession := TAtlasIdeHost.RunningSession;
+  if (mSession = nil) or not mSession.Initialized then
+  begin
+    Exit;
+  end;
+  mArgument := TJSONObject.Create;
+  mArgument.AddPair('value', AValue);
+  mArgument.AddPair('systemColors', TJSONBool.Create(GValueSystemColors));
+  if AWithText then
+  begin
+    mArgument.AddPair('text', AText);
+  end;
+  mArguments := TJSONArray.Create;
+  mArguments.AddElement(mArgument);
+  mAnswer := mSession.ExecuteCommand(cValueCommand, mArguments, cValueTimeoutMs);
+  try
+    if mAnswer <> nil then
+    begin
+      Result := mAnswer.ToJSON([]);
+    end;
+  finally
+    mAnswer.Free;
+  end;
+end;
+
 function FindServices: TAtlasFindServices;
 begin
-  Result := SearchFindServices;
+  Result := SearchFindServices(ValueAnswer);
 end;
 
 procedure StartSearch;

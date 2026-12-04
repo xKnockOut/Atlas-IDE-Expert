@@ -4,8 +4,8 @@
 // Editors (statt des früheren Suchdialogs).
 // - Suchzeile, von links: Knopf zum Auf- und Zuklappen der Ersetzen-Zeile
 //   (nur mit search.replace); Suchfeld mit Verlauf; Optionen Groß-/Klein-
-//   schreibung, ganzes Wort, Bezeichner statt Text und „.*“ (Regex, nur mit
-//   search.regex); Bereich Unit, Methode, Auswahl (nur mit Auswahl) und mit
+//   schreibung, ganzes Wort, Bezeichner statt Text, „.*“ (Regex, nur mit
+//   search.regex) und „Wert“ (#2607, nur mit search.value); Bereich Unit, Methode, Auswahl (nur mit Auswahl) und mit
 //   search.multiFile „Offene Dateien“, „Projekt“, „Projektgruppe“; bei Methode
 //   die Stufe (innerste … äußerste umgebende Routine); bei Bereichen über Dateien
 //   und mit search.fileMasks das Feld „Dateien: *.dfm; !Tests\*“ (#2287); Zähler „n von m“;
@@ -92,10 +92,10 @@ type
     /// <summary>Text des Zählers: „3 von 9“, „9 Treffer“, „Keine Treffer“ oder eine Meldung.</summary>
     procedure SetCounter(const AText: string);
     /// <summary>Fehlertext eines ungültigen Ausdrucks ('' = keiner): Suchfeld rot umrandet, Zeile darunter.
-    /// </summary>
-    procedure SetError(const AText: string);
+    /// APlain: Text so zeigen, ohne „Ungültiger Ausdruck“ davor (kein Wert, #2607).</summary>
+    procedure SetError(const AText: string; APlain: Boolean);
     /// <summary>Ungültige Dateimaske (#2287): Maskenfeld rot umrandet, Fehlertext nach dem Code; ADetail ist die
-    /// betroffene Maske. SetError('') nimmt beides zurück.</summary>
+    /// betroffene Maske. SetError('', False) nimmt beides zurück.</summary>
     procedure SetMaskError(AError: TAtlasFileMaskError; const ADetail: string);
     /// <summary>Vorschau des aktuellen Treffers (alter Text durchgestrichen → neuer Text).</summary>
     procedure SetPreview(const ABefore, AAfter: string);
@@ -226,7 +226,8 @@ var
   mButton: TButton;
 begin
   Canvas.Font := Font;
-  mBoxes := [FParts.CaseBox, FParts.WholeBox, FParts.IdentifierBox, FParts.RegexBox, FParts.PreserveCaseBox];
+  mBoxes := [FParts.CaseBox, FParts.WholeBox, FParts.IdentifierBox, FParts.RegexBox, FParts.ValueBox,
+    FParts.PreserveCaseBox];
   for mBox in mBoxes do
   begin
     mBox.Width := Canvas.TextWidth(mBox.Caption) + ScaleValue(cCheckBoxExtra);
@@ -344,6 +345,10 @@ begin
     FParts.RegexBox.Checked := False;
     ClearPreview;
   end;
+  if not AValue.Value then
+  begin
+    FParts.ValueBox.Checked := False;
+  end;
   FFields.UpdateStates;
   UpdateLayout;
   if HandleAllocated and not FFields.Pending then
@@ -441,9 +446,13 @@ begin
   FParts.CounterLabel.Caption := AText;
 end;
 
-procedure TAtlasSearchBar.SetError(const AText: string);
+procedure TAtlasSearchBar.SetError(const AText: string; APlain: Boolean);
 begin
-  if AText <> '' then
+  if (AText <> '') and APlain then
+  begin
+    FParts.InfoLine.ShowErrorText(AText);
+  end
+  else if AText <> '' then
   begin
     FParts.InfoLine.ShowError(AText);
   end
@@ -472,7 +481,7 @@ begin
   end;
   if mText = '' then
   begin
-    SetError('');
+    SetError('', False);
     Exit;
   end;
   FParts.InfoLine.ShowErrorText(mText);

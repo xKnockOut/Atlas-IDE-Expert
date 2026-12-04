@@ -49,9 +49,10 @@ type
     /// <summary>Treffer in einem Text (ganzer Text als Bereich).</summary>
     class function SearchText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery): TAtlasFileHits;
       static;
+    /// <summary>ASearch sucht in einer Datei; nil = SearchText (Text, Bezeichner, Regex).</summary>
     class function Run(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery;
       const ALoad: TAtlasSearchLoader; const ACancelled: TFunc<Boolean>;
-      const AFound: TProc<TAtlasFileHits>): TAtlasFileSearchSummary; static;
+      const AFound: TProc<TAtlasFileHits>; const ASearch: TAtlasSearchFileText): TAtlasFileSearchSummary; static;
     class function HitCount(const AResults: TArray<TAtlasFileHits>): Integer; static;
     class function IndexOfFile(const AResults: TArray<TAtlasFileHits>; const AFileName: string): Integer; static;
     /// <summary>Nächster (ABackward: voriger) Treffer ab AFrom in AFileName über alle Dateien. False ohne
@@ -226,7 +227,7 @@ end;
 
 class function TAtlasFileSearch.Run(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery;
   const ALoad: TAtlasSearchLoader; const ACancelled: TFunc<Boolean>;
-  const AFound: TProc<TAtlasFileHits>): TAtlasFileSearchSummary;
+  const AFound: TProc<TAtlasFileHits>; const ASearch: TAtlasSearchFileText): TAtlasFileSearchSummary;
 var
   mSource: TAtlasSearchSource;
   mText: string;
@@ -246,7 +247,14 @@ begin
       Continue;
     end;
     Inc(Result.Files);
-    mFound := SearchText(mSource.FileName, mText, AQuery);
+    if Assigned(ASearch) then
+    begin
+      mFound := ASearch(mSource.FileName, mText, AQuery);
+    end
+    else
+    begin
+      mFound := SearchText(mSource.FileName, mText, AQuery);
+    end;
     if Length(mFound.Hits) > 0 then
     begin
       Inc(Result.FilesWithHits);
