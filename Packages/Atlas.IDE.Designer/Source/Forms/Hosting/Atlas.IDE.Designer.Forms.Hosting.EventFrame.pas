@@ -49,6 +49,8 @@ type
       List: TListView;
       Menu: TPopupMenu;
       RemoveItem: TMenuItem;
+      /// <summary>Untermenü „Leiste anpassen“ (#3546); gilt auch ohne gewählte Zeile.</summary>
+      BarItem: TMenuItem;
     end;
   private
     FComboFills: TArray<TComboFill>;
@@ -110,7 +112,8 @@ uses
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 {$R *.dfm}
 
@@ -129,6 +132,41 @@ const
   cLinesColumn = 4;
 
 { TAtlasEventFrame }
+
+/// <summary>Leiste anpassen (#3546); ausgeblendete Filter wirken nicht, der Weg zurück auch im Menü der Liste.
+/// </summary>
+procedure CustomizeEventBar(AFrame: TAtlasEventFrame);
+var
+  mBars: TAtlasBarCustomizer;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'designer.events');
+  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Filter]);
+  mBars.SetOnHide('filter',
+    procedure
+    begin
+      AFrame.FParts.Filter.Text := '';
+    end);
+  mBars.AddControl('onlyFindings', AFrame.FParts.OnlyFindings);
+  mBars.SetOnHide('onlyFindings',
+    procedure
+    begin
+      AFrame.FParts.OnlyFindings.Checked := False;
+    end);
+  mBars.Add('grouping', TAtlasBarCustomizer.Text(TAtlasBarTextId.Grouping), [AFrame.FParts.Group]);
+  mBars.Add('event', TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmColEvent), [AFrame.FParts.Event]);
+  mBars.SetOnHide('event',
+    procedure
+    begin
+      if AFrame.FParts.Event.ItemIndex > 0 then
+      begin
+        AFrame.FParts.Event.ItemIndex := 0;
+        AFrame.OptionsChanged(nil);
+      end;
+    end);
+  mBars.AddBars([AFrame.FParts.Top]);
+  AFrame.FParts.BarItem := mBars.AddToMenu(AFrame.FParts.Menu, -1);
+  mBars.Load;
+end;
 
 constructor TAtlasEventFrame.Create(AOwner: TComponent);
 var
@@ -193,6 +231,7 @@ begin
   FParts.List.OnCustomDrawItem := ListCustomDrawItem;
   FParts.List.OnCustomDraw := ListPaint;
   FParts.List.OnSelectItem := ListSelectItem;
+  CustomizeEventBar(Self);
 end;
 
 procedure TAtlasEventFrame.CreateWnd;
@@ -297,7 +336,7 @@ begin
   mHas := SelectedRow(mRow);
   for mItem := 0 to FParts.Menu.Items.Count - 1 do
   begin
-    FParts.Menu.Items[mItem].Enabled := mHas;
+    FParts.Menu.Items[mItem].Enabled := mHas or (FParts.Menu.Items[mItem] = FParts.BarItem);
   end;
   FParts.RemoveItem.Enabled := mHas and (mRow.Finding in [TAtlasEventFinding.Empty, TAtlasEventFinding.Unassigned]);
 end;
