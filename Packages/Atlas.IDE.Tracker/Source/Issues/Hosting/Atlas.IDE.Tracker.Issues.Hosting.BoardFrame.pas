@@ -902,14 +902,7 @@ end;
 procedure TAtlasBoardFrame.UseIdeColors(AEnabled: Boolean);
 begin
   // In der IDE liefert der Stil des Frames die Fensterfarben ihres Themas.
-  if AEnabled then
-  begin
-    ApplyColors(TAtlasUiTheme.WindowColors(Self));
-  end
-  else
-  begin
-    ApplyColors(TAtlasUiTheme.Colors);
-  end;
+  ApplyColors(TAtlasUiTheme.WindowColorsIf(Self, AEnabled));
 end;
 
 function TAtlasBoardFrame.GetSnapshot: TAtlasBoardSnapshot;
