@@ -25,6 +25,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Buttons,
   Vcl.Menus,
+  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView;
 
@@ -109,6 +110,8 @@ type
     FLinesKey: string;
     FLinesOk: Boolean;
     FLinesText: string;
+    /// <summary>Leiste anpassen (#3546); setzt der Frame. Ohne ihn zeigt UpdateButtons „Tabelle“ selbst.</summary>
+    FBars: TAtlasBarCustomizer;
     procedure BuildBar(AFrame: TWinControl);
     procedure ViewClick(Sender: TObject);
     procedure ModifyClick(Sender: TObject);
@@ -147,6 +150,7 @@ type
     property PinButton: TButton read FPinButton;
     property IdeDialogButton: TButton read FIdeDialogButton;
     property Memo: TMemo read FMemo;
+    property Bars: TAtlasBarCustomizer read FBars write FBars;
   end;
 
 implementation
@@ -544,7 +548,15 @@ begin
   end;
   FIdeDialogButton.Enabled := Assigned(FHooks.IdeDialog);
   // Tabelle nur für Objekte (strukturierter Wert); ob es eine Datenmenge ist, prüft das Tabellenfenster.
-  FTableButton.Visible := Assigned(FHooks.Table);
+  if FBars <> nil then
+  begin
+    // Sichtbar, wenn es die Tabelle gibt und sie nicht ausgeblendet ist (SetAvailable im Frame).
+    FBars.Apply;
+  end
+  else
+  begin
+    FTableButton.Visible := Assigned(FHooks.Table);
+  end;
   FTableButton.Enabled := mHasExpression and (mNode.State = TAtlasEvalState.Value) and
     TAtlasDebugVisualizersSlot.Get.IsStructured(mNode.Value);
 end;

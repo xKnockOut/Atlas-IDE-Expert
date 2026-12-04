@@ -35,6 +35,8 @@ type
     procedure BuildKeys;
     procedure BuildSplitter;
     procedure BuildTree;
+    /// <summary>Leiste anpassen (#3546): Ansichten und Knöpfe über der Ansicht, Nebenwirkungen, Tastenhilfe.</summary>
+    procedure CustomizeBar;
     /// <summary>Höhe der Tastenhilfe für ihre jetzige Breite (Zeilen umbrochen wie beim Zeichnen).</summary>
     procedure FitKeys;
     /// <summary>Entf: nur ganze Zeilen; Felder gehören zum Ausdruck.</summary>
@@ -79,8 +81,13 @@ uses
   Vcl.Graphics,
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
+  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service;
+
+const
+  /// <summary>Kennungen der Ansichten für „Leiste anpassen“ (#3546).</summary>
+  cViewIds: array[TAtlasEvalView] of string = ('viewText', 'viewLines', 'viewJson', 'viewHex');
 
 {$R *.dfm}
 
@@ -123,7 +130,43 @@ begin
   FDetail := TAtlasEvalDetailPanel.CreateIn(Self, FHooks, Selected);
   BuildSplitter;
   BuildTree;
+  CustomizeBar;
   FDetail.UpdateButtons;
+end;
+
+procedure TAtlasDebugEvaluateFrame.CustomizeBar;
+var
+  mBars: TAtlasBarCustomizer;
+  mView: TAtlasEvalView;
+  mHooks: TAtlasEvalFrameHooks;
+begin
+  mBars := TAtlasBarCustomizer.Create(Self, 'debugger.evaluate');
+  mBars.AddControl('sideEffects', FInputBar.SideEffectsCheck);
+  mBars.EndGroup;
+  for mView := Low(TAtlasEvalView) to High(TAtlasEvalView) do
+  begin
+    mBars.AddControl(cViewIds[mView], FDetail.ViewButtons[mView]);
+  end;
+  mBars.EndGroup;
+  mBars.AddControl('table', FDetail.TableButton);
+  // „Tabelle“ gibt es nur, wenn die IDE-Schicht sie anbietet.
+  mHooks := FHooks;
+  mBars.SetAvailable('table',
+    function: Boolean
+    begin
+      Result := Assigned(mHooks.Table);
+    end);
+  mBars.AddControl('modify', FDetail.ModifyButton);
+  mBars.AddControl('pin', FDetail.PinButton);
+  mBars.AddControl('ideDialog', FDetail.IdeDialogButton);
+  mBars.EndGroup;
+  mBars.Add('keys', TAtlasBarCustomizer.Text(TAtlasBarTextId.KeyLine), [FKeys]);
+  mBars.AddBars([FDetail.Bar]);
+  // Das Eingabefeld bleibt immer sichtbar: Rechtsklick daneben führt auch ohne Leiste zurück.
+  mBars.AttachMenu(FInputBar);
+  mBars.AttachMenu(FKeys);
+  FDetail.Bars := mBars;
+  mBars.Load;
 end;
 
 destructor TAtlasDebugEvaluateFrame.Destroy;
