@@ -4131,8 +4131,8 @@
     },
     "format": {
       "type": "object",
-      "description": "Formatierung (Dokument und Auswahl formatieren). Gesetzte Werte haben Vorrang vor .editorconfig.",
-      "x-description-en": "Formatting (format document and selection). Values set here take precedence over .editorconfig.",
+      "description": "Formatierung (Dokument und Auswahl formatieren). Global in settings.json als persönliche Vorgabe für alle Projekte, atlas.json übersteuert je Glied. Reihenfolge: Editor < settings.json < .editorconfig < atlas.json.",
+      "x-description-en": "Formatting (format document and selection). Globally in settings.json as a personal default for all projects, atlas.json overrides per member. Order: editor < settings.json < .editorconfig < atlas.json.",
       "additionalProperties": false,
       "properties": {
         "indentSize": {
@@ -4255,7 +4255,8 @@
           "x-issue": "#2965"
         }
       },
-      "x-scope": "project",
+      "x-scope": "both",
+      "x-area": "editor",
       "x-page": "Formatierung",
       "x-control": "Zahlenfeld, Kontrollkästchen, Auswahl",
       "x-issue": "#43"
