@@ -29,7 +29,10 @@ type
     SettingsSearchSelectAll,
     BookmarkHitsCommand,
     // Werte suchen (#2607).
-    SettingsSearchValue, SettingsSearchValueSystemColors);
+    SettingsSearchValue, SettingsSearchValueSystemColors,
+    // Suche nach Bedeutung (#2294).
+    SettingsSearchMeaning, MeaningTitle, MeaningStatus, MeaningEmpty, MeaningPath, MeaningListTitle, MeaningNoWords,
+    MeaningNoHits, MeaningNoServer, MeaningNoResults);
 
   TAtlasSearchStrings = class
   public
@@ -98,7 +101,18 @@ const
      'Knopf „Alle markieren“ (jeder Treffer eine Mehrfachmarke, Alt+Enter in der Suchleiste)',
      'Atlas-Suche: Treffer als Lesezeichengruppe',
      'Schalter „Wert“: Zahlen und Farben in allen Schreibweisen finden ($F0F0F0 = 15790320 = RGB(240, 240, 240))',
-     'Mit „Wert“ auch Systemfarben mit diesem Standardwert (clBtnFace …)'),
+     'Mit „Wert“ auch Systemfarben mit diesem Standardwert (clBtnFace …)',
+     'Suche nach Bedeutung: „?“ in der Befehlspalette stellt eine Frage („?wo wird der Rabatt berechnet“)',
+     'Suche nach Bedeutung',
+     'Enter: passende Routinen und Typen im Ergebnisfenster · ohne KI',
+     'Frage nach dem „?“ eingeben, etwa „?wo wird der Rabatt berechnet“',
+     'Suche',
+     'Bedeutung „%s“ · %d Stellen · ohne KI',
+     'Suche nach Bedeutung: Die Frage enthält keine Wörter mit Inhalt.',
+     'Suche nach Bedeutung: keine Treffer für „%s“. Andere Wörter versuchen oder Synonyme in ' +
+       'navigation.meaningSynonyms eintragen.',
+     'Suche nach Bedeutung: Der Atlas-Server läuft nicht.',
+     'Suche nach Bedeutung: Das Ergebnisfenster ist nicht verfügbar.'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -151,7 +165,17 @@ const
      'Button “Select all” (every match a multi-caret, Alt+Enter in the search bar)',
      'Atlas Search: matches as bookmark group',
      'Switch “Value”: find numbers and colors in every notation ($F0F0F0 = 15790320 = RGB(240, 240, 240))',
-     'With “Value” also system colors with this default value (clBtnFace …)'));
+     'With “Value” also system colors with this default value (clBtnFace …)',
+     'Search by meaning: “?” in the command palette asks a question (“?where is the discount calculated”)',
+     'Search by meaning',
+     'Enter: matching routines and types in the results window · without AI',
+     'Type a question after the “?”, e.g. “?where is the discount calculated”',
+     'Search',
+     'Meaning “%s” · %d places · without AI',
+     'Search by meaning: the question contains no words with content.',
+     'Search by meaning: no matches for “%s”. Try other words or add synonyms in navigation.meaningSynonyms.',
+     'Search by meaning: the Atlas server is not running.',
+     'Search by meaning: the results window is not available.'));
 
 { TAtlasSearchStrings }
 

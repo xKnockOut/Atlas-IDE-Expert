@@ -720,6 +720,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.SymbolPath.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Todos.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ValueSearch.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.MeaningSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Architecture.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Hotspots.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DebugDisplay.pas"/>

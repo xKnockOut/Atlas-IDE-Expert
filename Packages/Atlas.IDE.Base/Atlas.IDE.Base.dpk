@@ -471,6 +471,7 @@ contains
   Atlas.Plugin.Commands.Contract in '..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.Contract.pas',
   Atlas.Vcl.Commands.Palette in '..\Atlas.Vcl\Source\Commands\Atlas.Vcl.Commands.Palette.pas',
   Atlas.IDE.Base.Commands.Hosting.Palette in 'Source\Commands\Atlas.IDE.Base.Commands.Hosting.Palette.pas',
+  Atlas.IDE.Base.Commands.Adapters.PaletteSources in 'Source\Commands\Atlas.IDE.Base.Commands.Adapters.PaletteSources.pas',
   Atlas.IDE.Base.Commands.Hosting.PaletteRegistry in 'Source\Commands\Atlas.IDE.Base.Commands.Hosting.PaletteRegistry.pas',
   Atlas.Plugin.Commands.QuickOpen in '..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.QuickOpen.pas',
   Atlas.Plugin.Commands.QuickOpenTarget in '..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.QuickOpenTarget.pas',

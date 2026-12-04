@@ -6,6 +6,7 @@
 // Initialisierung das Modul „atlas.search“ (Modulschalter search, #1454) bei
 // der Registry von Base an und stellt über dessen Scope bereit:
 // - die Teile Search, UnitSearch und Query der Feature-Tabelle,
+// - die Suche nach Bedeutung (#2294) als Zusatzquelle der Palette mit „?“ (Atlas.IDE.Search.Shell.Meaning),
 // - Befehle (Palette), darunter „Treffer als Lesezeichengruppe“ (#2557) über den Vertrag IAtlasBookmarkGroups,
 //   den das Modul Lesezeichen bereitstellt (sichtbar nur mit diesem Modul), Einträge im Atlas-Menü und unter
 //   Ansicht › Atlas,
@@ -53,6 +54,7 @@ uses
   Atlas.IDE.Search.Query.Hosting.Service,
   Atlas.IDE.Search.Shell.BookmarkHits,
   Atlas.IDE.Search.Adapters.Module,
+  Atlas.IDE.Search.Shell.Meaning,
   Atlas.Plugin.Settings.Access;
 
 const
@@ -148,9 +150,20 @@ begin
   GSearchStarted := True;
 end;
 
+/// <summary>Zusatzquelle der Palette mit „?“ (#2294); nil, solange die Suche nicht läuft.</summary>
+function MeaningPaletteSource: IAtlasPaletteSource;
+begin
+  Result := nil;
+  if GSearchStarted then
+  begin
+    Result := TAtlasSearchMeaning.PaletteSource(GScope);
+  end;
+end;
+
 procedure StopSearch;
 begin
   GSearchStarted := False;
+  TAtlasSearchMeaning.Release;
   TAtlasIdeSearch.Uninstall;
   UseFindServices(Default(TAtlasFindServices));
 end;
@@ -397,6 +410,7 @@ begin
   Result.ApplySettings := ApplySettings;
   Result.ThemeChanged := ThemeChanged;
   Result.Captions := ModuleCaptions;
+  Result.PaletteSource := MeaningPaletteSource;
 end;
 
 function Parts: TArray<IAtlasFeaturePart>;
@@ -446,6 +460,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasTakenActions, mRef);
+  GScope.Provide(IAtlasPaletteSourceProvider, mRef);
   ProvideSettingsSections;
   Result := True;
 end;
