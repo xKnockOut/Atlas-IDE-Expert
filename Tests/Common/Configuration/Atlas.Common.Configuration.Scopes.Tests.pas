@@ -41,6 +41,10 @@ type
     /// <summary>#834: Hauptschalter experimental.enabled; ohne ihn fallen experimentelle Schlüssel weg.</summary>
     [Test]
     procedure ExperimentalKeysNeedMasterSwitch;
+    /// <summary>format global als Vorgabe, atlas.json übersteuert je Glied; Given nennt nur die Projektwerte.
+    /// </summary>
+    [Test]
+    procedure GlobalFormatIsDefaultProjectOverrides;
   end;
 
 implementation
@@ -63,7 +67,7 @@ begin
     TConfigurationScopes.ScopeOf('hints.xmlDocFull'), 'erbt von hints');
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Both,
     TConfigurationScopes.ScopeOf('rules'), 'global und Projekt');
-  Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Project, TConfigurationScopes.ScopeOf('format.indentSize'));
+  Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Both, TConfigurationScopes.ScopeOf('format.indentSize'));
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Global, TConfigurationScopes.ScopeOf('completion.matching'));
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Project,
     TConfigurationScopes.ScopeOf('completion.senderCast'));
@@ -82,9 +86,9 @@ begin
   begin
     for mProjectPath in cProjectSettingPaths do
     begin
-      // rules, tasks (#900) und excludeTests (x-scope "both") stehen absichtlich in beiden Listen.
+      // rules, tasks (#900), excludeTests und format (x-scope "both") stehen absichtlich in beiden Listen.
       if (mGlobalPath = mProjectPath) and ((mGlobalPath = 'rules') or (mGlobalPath = 'tasks') or
-        (mGlobalPath = 'excludeTests')) then
+        (mGlobalPath = 'excludeTests') or (mGlobalPath = 'format')) then
       begin
         Continue;
       end;
@@ -198,7 +202,7 @@ begin
   Assert.IsFalse(mSettings.IndexUsages);
   Assert.AreEqual(1, Integer(Length(mSettings.IndexExclude)));
   Assert.IsTrue(mSettings.Formatting.UseTabs);
-  Assert.AreEqual(TFormatStyle.Default.IndentSize, mSettings.Formatting.IndentSize, 'format nur im Projekt');
+  Assert.AreEqual(4, mSettings.Formatting.IndentSize, 'format auch global');
   Assert.AreEqual('', TConfigurationScopes.Effective('', '', ''));
 end;
 
@@ -336,6 +340,30 @@ begin
   begin
     Assert.AreNotEqual('experimental.enabled', mText);
   end;
+end;
+
+
+procedure TConfigurationScopesTests.GlobalFormatIsDefaultProjectOverrides;
+var
+  mIssues: TArray<TConfigurationIssue>;
+  mSettings: TServerSettings;
+begin
+  // Global erlaubt, ohne Meldung.
+  TConfigurationScopes.Filter('{"format": {"indentSize": 4}}', TConfigurationScope.Global, mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  mSettings := TConfigurationScopes.Settings('{"format": {"indentSize": 4, "keywordCase": "lower", "sortUses": true}}',
+    '', '{"format": {"indentSize": 3, "useTabs": true}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual(3, mSettings.Formatting.IndentSize, 'Projekt übersteuert');
+  Assert.IsTrue(mSettings.Formatting.UseTabs);
+  Assert.AreEqual<TKeywordCase>(TKeywordCase.Lower, mSettings.Formatting.KeywordCase, 'global');
+  Assert.IsTrue(mSettings.Formatting.SortUses, 'global');
+  Assert.AreEqual<TFormatKeys>([TFormatKey.IndentSize, TFormatKey.UseTabs], mSettings.Formatting.Given);
+  Assert.AreEqual<TFormatKeys>([TFormatKey.KeywordCase], mSettings.Formatting.Defaults);
+  // Ohne atlas.json ist alles Vorgabe.
+  mSettings := TConfigurationScopes.Settings('{"format": {"indentSize": 4}}', '', '', mIssues);
+  Assert.AreEqual<TFormatKeys>([], mSettings.Formatting.Given);
+  Assert.AreEqual<TFormatKeys>([TFormatKey.IndentSize], mSettings.Formatting.Defaults);
 end;
 
 initialization

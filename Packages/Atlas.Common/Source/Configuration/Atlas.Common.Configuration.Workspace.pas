@@ -178,8 +178,7 @@ var
   mIgnored: TArray<TConfigurationIssue>;
 begin
   // Die Meldungen zur Datei sind schon veröffentlicht.
-  Apply(TConfigurationParser.Parse(TConfigurationScopes.Effective(FTexts.Global, FTexts.Editor, FTexts.Workspace),
-    mIgnored));
+  Apply(TConfigurationScopes.Settings(FTexts.Global, FTexts.Editor, FTexts.Workspace, mIgnored));
 end;
 
 procedure TWorkspaceConfiguration.HandleDocumentEvent(AKind: TDocumentEventKind; const ADocument: ITextDocument);

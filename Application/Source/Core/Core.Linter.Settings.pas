@@ -201,7 +201,7 @@ begin
   mGlobalText := TCoreBootstrap.LoadGlobalSettings(nil);
   mFileName := ConfigFileOf(ARoot);
   TCoreBootstrap.ReadSourceText(mFileName, mText);
-  Result := TConfigurationParser.Parse(TConfigurationScopes.Effective(mGlobalText, '', mText), mMisplaced);
+  Result := TConfigurationScopes.Settings(mGlobalText, '', mText, mMisplaced);
   // server.statusFile (#1901) gilt für jeden Lauf ohne Editor; alle Befehle laden ihre Einstellungen hier.
   TServerActivity.Shared.Enabled := Result.ServerStatusFile;
   if mText <> '' then
