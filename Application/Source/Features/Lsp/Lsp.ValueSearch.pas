@@ -61,23 +61,6 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Text.Locked;
 
-const
-  cLow32 = -2147483648;
-  cMask32 = $FFFFFFFF;
-
-/// <summary>"15790320 ($F0F0F0)"; negative 32-Bit-Werte mit 8 Stellen.</summary>
-function DisplayOf(AValue: Int64): string;
-begin
-  if (AValue < 0) and (AValue >= cLow32) then
-  begin
-    Result := Format('%d ($%s)', [AValue, IntToHex(AValue and cMask32, 8)]);
-  end
-  else
-  begin
-    Result := Format('%d ($%s)', [AValue, IntToHex(AValue, 1)]);
-  end;
-end;
-
 { TLspValueRequest }
 
 class function TLspValueRequest.From(const AArguments: TJSONArray): TLspValueRequest;
@@ -192,7 +175,7 @@ var
 begin
   Result := TJSONObject.Create;
   Result.AddPair('value', TJSONNumber.Create(AQuery.Value));
-  Result.AddPair('display', DisplayOf(AQuery.Value));
+  Result.AddPair('display', TValueSearch.Display(AQuery.Value));
   mHits := TJSONArray.Create;
   Result.AddPair('hits', mHits);
   for mHit in AHits do
