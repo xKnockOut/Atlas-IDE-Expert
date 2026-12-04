@@ -1,9 +1,8 @@
 ﻿unit Atlas.IDE.Base.Settings.Hosting.PageOptions;
 
-// Haken der Optionsseite „Atlas“ zu anderen Teilen der IDE-Schicht: Version des Servers (#227), angeheftete Favoriten
-// (#458), Befehle für „Leiste anpassen …“ (#1101), Projektdatei .atlas (#486),
-// Export, Import und „Alles zurücksetzen“ (#723), F1 zur Einstellung unter dem Fokus (#1886), Symbolindex (#492). Ohne
-// Zustand; die Seite hält die Methodenreferenzen.
+// Haken der Optionsseite „Atlas“ zu anderen Teilen der IDE-Schicht: Version des Servers (#227), Projektdatei .atlas
+// (#486), Export, Import und „Alles zurücksetzen“ (#723), F1 zur Einstellung unter dem Fokus (#1886), Symbolindex
+// (#492). Ohne Zustand; die Seite hält die Methodenreferenzen.
 
 interface
 
@@ -28,8 +27,6 @@ type
     /// <summary>Version der gewählten AtlasServer.exe (#227). Wege zu den Regeln und Baseline liefert das Modul
     /// Prüfregeln als Abschnitt (#1755).</summary>
     class procedure ConnectServerVersion(APage: TAtlasSettingsPage); static;
-    /// <summary>Angeheftete Favoriten (#458) und „Leiste anpassen …“ (#1101) über IAtlasToolbarCustomizer.</summary>
-    class procedure ConnectFavorites(APage: TAtlasSettingsPage); static;
     /// <summary>Projektdatei .atlas (#486), Export, Import und „Alles zurücksetzen“ (#723).</summary>
     class procedure ConnectTransfer(APage: TAtlasSettingsPage); static;
     /// <summary>F1 (#1886): Hilfe zur Einstellung unter dem Fokus, sonst zur Optionsseite.</summary>
@@ -51,18 +48,13 @@ uses
   Atlas.IDE.Base.Foundation.HelpKeys,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.Plugin.Completion.Favorites,
-  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.IDE.Base.Settings.Hosting.ServerTool,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
-  Atlas.IDE.Base.Settings.Hosting.Page.Completion,
-  Atlas.IDE.Base.Settings.Hosting.Page.EditorView,
   Atlas.IDE.Base.Settings.Hosting.Page.TeamFile,
   Atlas.IDE.Base.Settings.Hosting.Page.Transfer,
-  Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Base.Foundation.EditorToolbar;
+  Atlas.ToolsApi.Files.Service;
 
 /// <summary>Text der Antwort auf „Index neu aufbauen“.</summary>
 function RebuildText(AAnswer: TJSONValue): string;
@@ -129,33 +121,6 @@ begin
     function(APath: string): string
     begin
       Result := TAtlasServerTool.FileVersion(APath);
-    end;
-end;
-
-class procedure TAtlasPageOptions.ConnectFavorites(APage: TAtlasSettingsPage);
-begin
-  APage.Part<TAtlasSettingsFavoritesPart>.OnRemoveFavorites :=
-    procedure(AKeys: TArray<string>)
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Settings,
-        procedure
-        begin
-          TAtlasIdeFavorites.Remove(AKeys);
-        end);
-    end;
-  APage.Part<TAtlasSettingsFavoritesPart>.OnFavorites :=
-    function: TArray<TAtlasFavorite>
-    begin
-      Result := TAtlasIdeFavorites.Items;
-    end;
-  // Den Dialog hat die Editorleiste, solange sie angemeldet ist (#2935).
-  APage.Part<TAtlasSettingsEditorViewPart>.OnCustomizeToolbar :=
-    function(var ALayout: TAtlasToolbarLayout): Boolean
-    var
-      mCustomizer: IAtlasToolbarCustomizer;
-    begin
-      Result := TAtlasSettingsHost.First(IAtlasToolbarCustomizer, mCustomizer) and
-        mCustomizer.Customize(ALayout);
     end;
 end;
 

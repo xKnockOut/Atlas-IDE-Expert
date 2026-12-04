@@ -15,12 +15,28 @@ uses
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Editor.Toolbar.Contract,
+  Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Editor.Shell.Composition.Start,
   Atlas.IDE.Editor.Shell.SettingsSection,
+  Atlas.IDE.Editor.Shell.SettingsSection.Completion,
+  Atlas.IDE.Editor.Shell.SettingsProvider,
+  Atlas.IDE.Editor.Shell.SettingsSection.Code,
   Atlas.IDE.Editor.Adapters.Module;
 
 var
   GScope: IAtlasModuleScope;
+
+/// <summary>„Leiste anpassen …“ der Optionsseite: Dialog der Editorleiste (#1101).</summary>
+function ToolbarCustomizer: TAtlasToolbarCustomizeFunc;
+begin
+  Result :=
+    function(var ALayout: TAtlasToolbarArrangement): Boolean
+    begin
+      Result := TAtlasToolbarComposition.Customize(ALayout);
+    end;
+end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
 /// nicht passt.</summary>
@@ -39,7 +55,12 @@ begin
   mModule := TAtlasEditorModule.Create;
   GScope := mRegistry.RegisterModule(mModule);
   StartEditorComposition(GScope);
-  // Ab der Anmeldung, damit sich die Einstellungen des Moduls auch ausgeschaltet einstellen lassen (#3412).
+  // Ab der Anmeldung, damit sich die Einstellungen des Moduls auch ausgeschaltet einstellen lassen (#3412). Reiter
+  // „Vervollständigung“ und auf „Editor“ zuerst Anzeige, dann Bearbeiten, dann Mausrad und Vorlagen.
+  TAtlasEditorCompletionSection.ProvideIn(GScope);
+  GScope.Provide(IAtlasSettingsSectionProvider,
+    TAtlasEditorViewSettings.Create(ToolbarCustomizer()) as IAtlasSettingsSectionProvider);
+  TAtlasEditorCodeSection.ProvideIn(GScope);
   TAtlasEditorSettingsSection.ProvideIn(GScope);
   Result := True;
 end;

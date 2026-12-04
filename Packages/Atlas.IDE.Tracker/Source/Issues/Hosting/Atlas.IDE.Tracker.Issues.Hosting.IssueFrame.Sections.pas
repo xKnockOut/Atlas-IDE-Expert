@@ -64,7 +64,6 @@ type
     /// <summary>Alle Abschnitte des Issues in FState.</summary>
     procedure BuildDetails;
     function SelectedListLink(out ALink: TAtlasTrackerLink): Boolean;
-    function SelectedTreeLink(out ALink: TAtlasTrackerLink): Boolean;
   public
     /// <summary>Teile gehören AOwner und liegen in ABox; Klicks gehen an AOnClick.</summary>
     constructor Create(AOwner: TComponent; ABox: TScrollBox; AOnClick: TNotifyEvent;
@@ -797,23 +796,24 @@ begin
   end;
 end;
 
-function TAtlasIssueSections.SelectedTreeLink(out ALink: TAtlasTrackerLink): Boolean;
+/// <summary>Gewählte Verknüpfung im Baum von AContent; False ohne.</summary>
+function SelectedTreeLink(const AContent: TAtlasIssueFrameContent; out ALink: TAtlasTrackerLink): Boolean;
 var
   mTree: TTreeView;
   mIndex: NativeInt;
 begin
   ALink := Default(TAtlasTrackerLink);
   Result := False;
-  mTree := FContent.LinkTree;
+  mTree := AContent.LinkTree;
   if (mTree = nil) or (mTree.Selected = nil) or (mTree.Selected.Data = nil) then
   begin
     Exit;
   end;
   mIndex := NativeInt(mTree.Selected.Data) - 1;
-  Result := (mIndex >= 0) and (mIndex <= High(FContent.TreeLinks));
+  Result := (mIndex >= 0) and (mIndex <= High(AContent.TreeLinks));
   if Result then
   begin
-    ALink := FContent.TreeLinks[mIndex];
+    ALink := AContent.TreeLinks[mIndex];
   end;
 end;
 
@@ -821,7 +821,7 @@ function TAtlasIssueSections.SelectedLink(APart: TAtlasIssuePart; out ALink: TAt
 begin
   if APart = TAtlasIssuePart.LinkTree then
   begin
-    Result := SelectedTreeLink(ALink);
+    Result := SelectedTreeLink(FContent, ALink);
   end
   else
   begin

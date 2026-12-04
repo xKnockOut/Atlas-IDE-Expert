@@ -36,6 +36,11 @@ function PaletteRegistry(APalette: TAtlasIdePalette): IAtlasCommandRegistry;
 /// <summary>Atlas-Feld (#591) über ARegistry mit den Statuszeilen der Editorfenster als Oberfläche und den
 /// Einstellungen der IDE.</summary>
 function NewStatusField(const ARegistry: IAtlasStatusRegistry): TAtlasStatusFieldFlow;
+/// <summary>Kategorie Atlas in der Galerie der IDE (Datei › Neu › Weitere, #1821) anlegen bzw. lösen.</summary>
+procedure StartGallery;
+procedure StopGallery;
+/// <summary>Kategorie Atlas angelegt.</summary>
+function GalleryStarted: Boolean;
 
 implementation
 
@@ -45,6 +50,8 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Adapters.ActiveEditor,
   Atlas.IDE.Base.Adapters.EditorFiles,
+  Atlas.IDE.Base.Core.Generate.Gallery,
+  Atlas.IDE.Base.Adapters.Gallery,
   Atlas.IDE.Base.Adapters.RegistryStore,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Base.Adapters.EditSurface,
@@ -108,6 +115,21 @@ begin
     begin
       Result := TAtlasIdeSettings.Current;
     end);
+end;
+
+procedure StartGallery;
+begin
+  TAtlasIdeGallery.Install(TAtlasIdeGalleryWizards.Ide);
+end;
+
+procedure StopGallery;
+begin
+  TAtlasIdeGallery.Uninstall;
+end;
+
+function GalleryStarted: Boolean;
+begin
+  Result := TAtlasIdeGallery.Installed;
 end;
 
 end.

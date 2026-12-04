@@ -251,6 +251,7 @@ contains
   Atlas.IDE.Tracker.Issues.IssueWorkLink in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueWorkLink.pas',
   Atlas.IDE.Tracker.Issues.IdeAttach in 'Source\Issues\Atlas.IDE.Tracker.Issues.IdeAttach.pas',
   Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.DesignerImage in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.DesignerImage.pas',
   Atlas.IDE.Tracker.Issues.TestResults in 'Source\Issues\Atlas.IDE.Tracker.Issues.TestResults.pas',
   Atlas.IDE.Tracker.Issues.Contract.TestResults in 'Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.TestResults.pas',
   Atlas.IDE.Tracker.Issues.Contract.Welcome in 'Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Welcome.pas',

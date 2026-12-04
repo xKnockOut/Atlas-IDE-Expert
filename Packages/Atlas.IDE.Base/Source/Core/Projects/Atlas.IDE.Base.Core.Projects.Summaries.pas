@@ -26,7 +26,6 @@ interface
 
 uses
   System.SysUtils,
-  ToolsAPI,
   Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.Baseline,
   Atlas.IDE.Base.Core.Projects.VcsQueries,
@@ -39,20 +38,11 @@ type
   IAtlasProjectSummaryListener = Atlas.IDE.Base.Foundation.Projects.IAtlasProjectSummaryListener;
 
   TAtlasIdeProjectSummaries = class
-  private type
-    TIdeNotifier = class(TNotifierObject, IOTAIDENotifier)
-    private
-      FOwner: TAtlasIdeProjectSummaries;
-    public
-      procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
-      procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
-      procedure AfterCompile(Succeeded: Boolean); overload;
-    end;
   private class var
     FCurrent: TAtlasIdeProjectSummaries;
   private
-    FNotifier: TIdeNotifier;
-    FNotifierIndex: Integer;
+    // Beendet die Beobachtung geöffneter Dateien (TAtlasHostIdeAccess.WatchFiles); nil ohne.
+    FUnwatch: TProc;
     FStopped: Boolean;
     // Probleme, die das Plugin vom Server hat (#398); nil ohne.
     FProblems: TFunc<TAtlasProblemStore>;
@@ -61,6 +51,8 @@ type
     procedure Changed(const AProject: string);
     procedure Opened(const AProject: string);
     procedure Closing(const AProject: string);
+    procedure FileOpened(AFileName: string);
+    procedure FileClosing(AFileName: string);
     /// <summary>Mit ABuildUtc &gt; 0 trägt das Ergebnis Branch und Commit in den Messpunkt dieses Builds ein
     /// (#758).</summary>
     procedure Query(const AProject: string; ABuildUtc: TDateTime);
@@ -143,49 +135,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Editor.SourceFiles,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.VersionControl;
-
-{ TAtlasIdeProjectSummaries.TIdeNotifier }
-
-procedure TAtlasIdeProjectSummaries.TIdeNotifier.FileNotification(NotifyCode: TOTAFileNotification;
-  const FileName: string; var Cancel: Boolean);
-var
-  mOwner: TAtlasIdeProjectSummaries;
-  mName: string;
-begin
-  mOwner := FOwner;
-  if (mOwner = nil) or not ((NotifyCode = ofnFileOpened) or (NotifyCode = ofnFileClosing)) or
-    not IsProjectFile(FileName) then
-  begin
-    Exit;
-  end;
-  mName := FileName;
-  // Keine Exception an die IDE (#493).
-  if NotifyCode = ofnFileOpened then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.WelcomePage,
-      procedure
-      begin
-        mOwner.Opened(mName);
-      end);
-  end
-  else
-  begin
-    TAtlasGuard.Run(TAtlasFeature.WelcomePage,
-      procedure
-      begin
-        mOwner.Closing(mName);
-      end);
-  end;
-end;
-
-procedure TAtlasIdeProjectSummaries.TIdeNotifier.BeforeCompile(const Project: IOTAProject; var Cancel: Boolean);
-begin
-end;
-
-procedure TAtlasIdeProjectSummaries.TIdeNotifier.AfterCompile(Succeeded: Boolean);
-begin
-end;
 
 { TAtlasIdeProjectSummaries }
 
@@ -193,7 +144,6 @@ constructor TAtlasIdeProjectSummaries.Create(const AProblems: TFunc<TAtlasProble
 begin
   inherited Create;
   FProblems := AProblems;
-  FNotifierIndex := -1;
   FQueries := TAtlasProjectVcsQueries.Create;
   FCurrent := Self;
 end;
@@ -427,38 +377,53 @@ begin
   Result := FCurrent;
 end;
 
+procedure TAtlasIdeProjectSummaries.FileOpened(AFileName: string);
+begin
+  if FStopped or not IsProjectFile(AFileName) then
+  begin
+    Exit;
+  end;
+  // Keine Exception an die IDE (#493).
+  TAtlasGuard.Run(TAtlasFeature.WelcomePage,
+    procedure
+    begin
+      Opened(AFileName);
+    end);
+end;
+
+procedure TAtlasIdeProjectSummaries.FileClosing(AFileName: string);
+begin
+  if FStopped or not IsProjectFile(AFileName) then
+  begin
+    Exit;
+  end;
+  TAtlasGuard.Run(TAtlasFeature.WelcomePage,
+    procedure
+    begin
+      Closing(AFileName);
+    end);
+end;
+
 procedure TAtlasIdeProjectSummaries.Start;
-var
-  mServices: IOTAServices;
 begin
   FStopped := False;
-  if (FNotifier = nil) and Supports(BorlandIDEServices, IOTAServices, mServices) then
+  if not Assigned(FUnwatch) then
   begin
-    FNotifier := TIdeNotifier.Create;
-    FNotifier.FOwner := Self;
-    FNotifierIndex := mServices.AddNotifier(FNotifier);
+    FUnwatch := TAtlasHostIdeAccess.WatchFiles(FileOpened, FileClosing);
   end;
 end;
 
 procedure TAtlasIdeProjectSummaries.Stop;
-var
-  mServices: IOTAServices;
 begin
   if FStopped then
   begin
     Exit;
   end;
   FStopped := True;
-  if FNotifier <> nil then
+  if Assigned(FUnwatch) then
   begin
-    FNotifier.FOwner := nil;
-    // RemoveNotifier gibt die Referenz der IDE frei und damit den Beobachter (#493).
-    if (FNotifierIndex >= 0) and Supports(BorlandIDEServices, IOTAServices, mServices) then
-    begin
-      mServices.RemoveNotifier(FNotifierIndex);
-    end;
-    FNotifier := nil;
-    FNotifierIndex := -1;
+    FUnwatch();
+    FUnwatch := nil;
   end;
 end;
 
@@ -706,27 +671,22 @@ end;
 
 class function TAtlasIdeProjectSummaries.GroupOf(const AProject: string): string;
 var
-  mModules: IOTAModuleServices;
-  mGroup: IOTAProjectGroup;
+  mGroup: TArray<string>;
   mIndex: Integer;
 begin
   // Liegt das Projekt in der offenen Projektgruppe, zählt sein Build auch für die Gruppe (die Liste der IDE
   // führt oft nur die Gruppe).
   Result := '';
-  if not Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  mGroup := TAtlasHostIdeAccess.ProjectGroup;
+  if (Length(mGroup) = 0) or (mGroup[0] = '') or SameText(mGroup[0], AProject) then
   begin
     Exit;
   end;
-  mGroup := mModules.MainProjectGroup;
-  if (mGroup = nil) or (mGroup.FileName = '') or SameText(mGroup.FileName, AProject) then
+  for mIndex := 1 to High(mGroup) do
   begin
-    Exit;
-  end;
-  for mIndex := 0 to mGroup.ProjectCount - 1 do
-  begin
-    if (mGroup.Projects[mIndex] <> nil) and SameText(mGroup.Projects[mIndex].FileName, AProject) then
+    if SameText(mGroup[mIndex], AProject) then
     begin
-      Exit(mGroup.FileName);
+      Exit(mGroup[0]);
     end;
   end;
 end;

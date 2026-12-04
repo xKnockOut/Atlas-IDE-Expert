@@ -9,7 +9,7 @@ interface
 
 uses
   System.Win.Registry,
-  Atlas.Plugin.Settings.StoreIo;
+  Atlas.Plugin.Settings.Contract.Store;
 
 type
   TAtlasRegistrySettingsStore = class(TInterfacedObject, IAtlasSettingsStore, IAtlasSettingsNames)

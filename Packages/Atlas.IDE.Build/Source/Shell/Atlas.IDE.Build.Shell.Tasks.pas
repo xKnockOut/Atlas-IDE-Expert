@@ -53,7 +53,7 @@ uses
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Base.Platform.Problems.Controller,
-  Atlas.IDE.Base.Core.Projects.Context,
+  Atlas.IDE.Base.Platform.Projects.Context,
   Atlas.ToolsApi.Files.Service;
 
 const

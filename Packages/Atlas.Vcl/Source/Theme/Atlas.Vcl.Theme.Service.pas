@@ -53,6 +53,8 @@ type
     /// andockbaren Fenstern wie die Fenster der IDE (Objektinspektor) aussehen; Akzent und Signale aus der
     /// Palette. AControl = nil: Stil der Anwendung.</summary>
     class function WindowColors(AControl: TControl): TAtlasColors; static;
+    /// <summary>AWindow: WindowColors(AControl), sonst Colors (Schalter „Farben der IDE“ eines Fensters).</summary>
+    class function WindowColorsIf(AControl: TControl; AWindow: Boolean): TAtlasColors; static;
     /// <summary>Textfarbe einer Meldung auf der Fensterfläche: Fehler, Warnung und Ok aus der Palette (für Text
     /// gedacht, nicht die Signalpunkte); Hinweis und ohne Aussage = Textfarbe des Stils (clWindowText).</summary>
     class function TextColor(AKind: TAtlasSignalKind): TColor; static;
@@ -207,6 +209,18 @@ begin
   mStyle := StyleServices(AControl);
   Result := TAtlasColors.ForWindow(TAtlasColor(ColorToRGB(mStyle.GetSystemColor(clWindow))),
     TAtlasColor(ColorToRGB(mStyle.GetSystemColor(clWindowText))));
+end;
+
+class function TAtlasUiTheme.WindowColorsIf(AControl: TControl; AWindow: Boolean): TAtlasColors;
+begin
+  if AWindow then
+  begin
+    Result := WindowColors(AControl);
+  end
+  else
+  begin
+    Result := Colors;
+  end;
 end;
 
 class function TAtlasUiTheme.TextColor(AKind: TAtlasSignalKind): TColor;

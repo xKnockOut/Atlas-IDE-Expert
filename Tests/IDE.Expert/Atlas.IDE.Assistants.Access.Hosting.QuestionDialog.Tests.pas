@@ -55,17 +55,23 @@ type
     procedure FrameShowsEntriesWithoutWindow;
     [Test]
     procedure FilterShowsOneAssistant;
+    /// <summary>Knöpfe und Auswahl „Alle Assistenten“ überdecken sich bei keiner Breite, ragen nicht aus ihrer
+    /// Zeile und nicht in die Liste; schmal bricht die Zeile um.</summary>
+    [Test]
+    procedure BarWrapsInsteadOfOverlapping;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Types,
+  Vcl.Controls,
+  Vcl.Forms,
   Atlas.IDE.Assistants.Access.Log,
   Atlas.IDE.Assistants.Access.Hosting.Texts,
   Atlas.IDE.Assistants.Access.Hosting.LogFrame,
   Atlas.IDE.Assistants.Access.Hosting.LogModel,
-  Atlas.IDE.Assistants.Access.Questions,
   Atlas.Text.AssistantOrigin,
   Atlas.IDE.Assistants.Access.Contract.Log,
   Atlas.IDE.Assistants.Access.Contract.Questions;
@@ -320,6 +326,63 @@ begin
   finally
     mFrame.Free;
   end;
+end;
+
+/// <summary>Höhe der Knopfzeile, wenn der Frame AWidth breit ist; prüft dabei, dass sich ihre Elemente nicht
+/// überdecken, ganz in der Zeile liegen und die Zeile nicht in die Liste ragt.</summary>
+function BarHeight(AWidth: Integer): Integer;
+var
+  mHost: TForm;
+  mFrame: TAtlasAssistantsLogFrame;
+  mBar: TWinControl;
+  mIndex, mOther: Integer;
+  mControl: TControl;
+  mOverlap: TRect;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mHost.ClientWidth := AWidth;
+    mHost.ClientHeight := mHost.ScaleValue(400);
+    mFrame := TAtlasAssistantsLogFrame.Create(mHost);
+    mFrame.Align := alClient;
+    mFrame.Parent := mHost;
+    mFrame.HandleNeeded;
+    mFrame.Realign;
+    // Knöpfe und Auswahl teilen eine Zeile.
+    mBar := mFrame.AssistantBox.Parent;
+    Assert.IsTrue(mBar.ContainsControl(mFrame.Buttons[TAtlasLogButton.Diff]), 'Auswahl gehört in die Knopfzeile');
+    Assert.IsTrue(mBar.Top + mBar.Height <= mFrame.List.Top, Format('Breite %d: Zeile ragt in die Liste', [AWidth]));
+    for mIndex := 0 to mBar.ControlCount - 1 do
+    begin
+      mControl := mBar.Controls[mIndex];
+      Assert.IsTrue(mControl.Left >= 0, Format('Breite %d: %s links abgeschnitten', [AWidth, mControl.ClassName]));
+      Assert.IsTrue(mControl.Left + mControl.Width <= mBar.ClientWidth,
+        Format('Breite %d: %s rechts abgeschnitten', [AWidth, mControl.ClassName]));
+      Assert.IsTrue(mControl.Top + mControl.Height <= mBar.ClientHeight,
+        Format('Breite %d: %s unten abgeschnitten', [AWidth, mControl.ClassName]));
+      for mOther := mIndex + 1 to mBar.ControlCount - 1 do
+      begin
+        Assert.IsFalse(IntersectRect(mOverlap, mControl.BoundsRect, mBar.Controls[mOther].BoundsRect),
+          Format('Breite %d: Element %d überdeckt Element %d', [AWidth, mIndex, mOther]));
+      end;
+    end;
+    Result := mBar.Height;
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasAssistantsLogFrameTests.BarWrapsInsteadOfOverlapping;
+var
+  mWide, mMiddle, mNarrow: Integer;
+begin
+  mWide := BarHeight(1000);
+  mMiddle := BarHeight(450);
+  mNarrow := BarHeight(230);
+  // Schmaler als die Auswahl: Sie passt sich an.
+  BarHeight(200);
+  Assert.IsTrue(mMiddle > mWide, Format('mittel %d, breit %d: Zeile bricht nicht um', [mMiddle, mWide]));
+  Assert.IsTrue(mNarrow > mMiddle, Format('schmal %d, mittel %d: Zeile bricht nicht weiter um', [mNarrow, mMiddle]));
 end;
 
 initialization

@@ -2,9 +2,10 @@
 
 // Inhalt des Fensters „Atlas-KI-Protokoll“ (#2049), reine VCL: oben die Kopfzeile („seit 10:38 · 3 Änderungen ·
 // 1 Build · 1 abgelehnt“) und die Knöpfe „Unterschied“, „Zurücknehmen“, „Alle dieser Sitzung“, „Leeren“, darunter die
-// virtuelle Liste mit Zeit, Art, Assistent, Datei · Stelle und Ergebnis, neueste unten. Rechts über der Liste wählt
-// eine Auswahl „Alle Assistenten“ oder einen davon (#2616); die Spalte Assistent trägt die Farbe seiner Sitzung
-// (TAtlasAssistantColors.ColorOf), unbekannte Herkunft grau. Unten steht, warum sich der gewählte
+// virtuelle Liste mit Zeit, Art, Assistent, Datei · Stelle und Ergebnis, neueste unten. Hinter den Knöpfen wählt
+// eine Auswahl „Alle Assistenten“ oder einen davon (#2616). Knöpfe und Auswahl stehen in einer Fließzeile, die bei
+// schmalem Fenster in weitere Zeilen umbricht, statt sich zu überdecken; die Spalte Assistent trägt die Farbe
+// seiner Sitzung (TAtlasAssistantColors.ColorOf), unbekannte Herkunft grau. Unten steht, warum sich der gewählte
 // Eintrag nicht zurücknehmen lässt („Stelle wurde seither geändert“). Doppelklick oder Enter springt zur Stelle.
 // Ob Zurücknehmen geht, fragt der Frame bei jeder Auswahl über OnSelect; die IDE-Schicht antwortet mit
 // SetRevertState. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt;
@@ -93,6 +94,7 @@ type
     procedure SelectionChanged;
   protected
     procedure CreateWnd; override;
+    procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Einträge (älteste zuerst), Zahlen und Beginn zeigen; die Auswahl bleibt, ohne Auswahl rollt die
@@ -136,7 +138,10 @@ uses
 const
   // Maße in logischen Pixeln (96 dpi).
   cBarHeight = 30;
-  cButtonPadding = 24;
+  cButtonHeight = 24;
+  /// <summary>Knopfbreite: Textbreite plus Zugabe, mindestens cButtonMinWidth.</summary>
+  cButtonPadding = 32;
+  cButtonMinWidth = 75;
   cTimeWidth = 70;
   cKindWidth = 110;
   cAssistantWidth = 150;
@@ -236,6 +241,8 @@ begin
   FNote.Align := alBottom;
   FNote.AlignWithMargins := True;
   FNote.ShowAccelChar := False;
+  FNote.EllipsisPosition := epEndEllipsis;
+  FNote.ShowHint := True;
   TAtlasUiTheme.UseFontColor(FNote, clGrayText);
   FNote.Caption := '';
   CreateList;
@@ -256,17 +263,42 @@ begin
   Refill;
 end;
 
+procedure TAtlasAssistantsLogFrame.Resize;
+var
+  mWidth: Integer;
+begin
+  inherited Resize;
+  if FAssistantBox = nil then
+  begin
+    // Resize kommt schon aus dem geerbten Konstruktor.
+    Exit;
+  end;
+  // Schmaler als die Auswahl: Sie wird schmaler, statt rechts abgeschnitten zu werden.
+  mWidth := ClientWidth - FAssistantBox.Margins.Left - FAssistantBox.Margins.Right;
+  if mWidth > MulDiv(cAssistantBoxWidth, CurrentPPI, 96) then
+  begin
+    mWidth := MulDiv(cAssistantBoxWidth, CurrentPPI, 96);
+  end;
+  if (mWidth > 0) and (FAssistantBox.Width <> mWidth) then
+  begin
+    FAssistantBox.Width := mWidth;
+  end;
+end;
+
 function TAtlasAssistantsLogFrame.AddButton(AParent: TWinControl; const ACaption: string;
   AButton: TAtlasLogButton): TButton;
 begin
   Result := TButton.Create(Self);
-  // Lage vor Align und Parent: alLeft ordnet nach Left, die Knöpfe sollen in der Reihenfolge des Anlegens stehen.
-  Result.Left := (AParent.ControlCount + 1) * MulDiv(cBarHeight, CurrentPPI, 96) * 10;
-  Result.Align := alLeft;
+  // Die Fließzeile ordnet nach der Reihenfolge des Anlegens.
   Result.AlignWithMargins := True;
   Result.Caption := ACaption;
   // Breite nach dem Text, Rand links und rechts.
   Result.Width := TAtlasDialog.TextWidth(Font, ACaption) + MulDiv(cButtonPadding, CurrentPPI, 96);
+  if Result.Width < MulDiv(cButtonMinWidth, CurrentPPI, 96) then
+  begin
+    Result.Width := MulDiv(cButtonMinWidth, CurrentPPI, 96);
+  end;
+  Result.Height := MulDiv(cButtonHeight, CurrentPPI, 96);
   Result.Parent := AParent;
   Result.Tag := Ord(AButton);
   Result.OnClick := ButtonClick;
@@ -280,7 +312,7 @@ end;
 
 procedure TAtlasAssistantsLogFrame.CreateBar;
 var
-  mBar: TPanel;
+  mBar: TFlowPanel;
   mButton: TAtlasLogButton;
 begin
   FHeader := TLabel.Create(Self);
@@ -288,10 +320,15 @@ begin
   FHeader.Align := alTop;
   FHeader.AlignWithMargins := True;
   FHeader.ShowAccelChar := False;
+  // Einzeilig: bei schmalem Fenster mit „…“ gekürzt, ganz im Hinweis.
+  FHeader.EllipsisPosition := epEndEllipsis;
+  FHeader.ShowHint := True;
   FHeader.Caption := '';
   FHeader.Parent := Self;
 
-  mBar := TPanel.Create(Self);
+  // Knöpfe und Auswahl brechen bei schmalem Fenster in weitere Zeilen um; die Höhe folgt den Zeilen.
+  mBar := TFlowPanel.Create(Self);
+  // Top und Height vor Align und Parent: alTop ordnet nach Top.
   mBar.Top := FHeader.Top + FHeader.Height + 1;
   mBar.Height := MulDiv(cBarHeight, CurrentPPI, 96);
   mBar.Align := alTop;
@@ -299,14 +336,15 @@ begin
   mBar.BevelOuter := bvNone;
   mBar.ShowCaption := False;
   mBar.ParentBackground := True;
+  mBar.AutoWrap := True;
+  mBar.AutoSize := True;
   for mButton := Low(TAtlasLogButton) to High(TAtlasLogButton) do
   begin
     AddButton(mBar, TAtlasAssistantsViewStrings.Text(cButtonTexts[mButton]), mButton);
   end;
-  // Filter je Assistent rechts; gefüllt erst mit Fenster (FillAssistants).
+  // Filter je Assistent am Ende der Zeile; gefüllt erst mit Fenster (Fill).
   FAssistantBox := TAtlasLogAssistantBox.Create(Self);
   FAssistantBox.Width := MulDiv(cAssistantBoxWidth, CurrentPPI, 96);
-  FAssistantBox.Align := alRight;
   FAssistantBox.AlignWithMargins := True;
   FAssistantBox.Parent := mBar;
   FAssistantBox.Style := csDropDownList;
@@ -390,6 +428,7 @@ var
   mHadSelection: Boolean;
 begin
   FHeader.Caption := TAtlasAssistantsLogTexts.HeaderText(FCounts, FSince);
+  FHeader.Hint := FHeader.Caption;
   FEmpty.Visible := FAssistantBox.All = nil;
   FList.Visible := FAssistantBox.All <> nil;
   FButtons[TAtlasLogButton.Session].Enabled := FCounts.Edits > 0;
@@ -451,11 +490,13 @@ begin
     FButtons[TAtlasLogButton.Diff].Enabled := False;
     FButtons[TAtlasLogButton.Revert].Enabled := False;
     FNote.Caption := '';
+    FNote.Hint := '';
     Exit;
   end;
   FButtons[TAtlasLogButton.Diff].Enabled := mEntry.HasChange and mEntry.Change.Kept;
   FButtons[TAtlasLogButton.Revert].Enabled := False;
   FNote.Caption := '';
+  FNote.Hint := '';
   if (mEntry.Kind = TAtlasAssistantsLogKind.Edited) and Assigned(FEvents.Select) then
   begin
     FEvents.Select(mEntry);
@@ -466,6 +507,7 @@ procedure TAtlasAssistantsLogFrame.SetRevertState(ABlock: TAtlasLogRevertBlock);
 begin
   FButtons[TAtlasLogButton.Revert].Enabled := ABlock = TAtlasLogRevertBlock.None;
   FNote.Caption := TAtlasAssistantsLogTexts.BlockText(ABlock);
+  FNote.Hint := FNote.Caption;
 end;
 
 procedure TAtlasAssistantsLogFrame.ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);

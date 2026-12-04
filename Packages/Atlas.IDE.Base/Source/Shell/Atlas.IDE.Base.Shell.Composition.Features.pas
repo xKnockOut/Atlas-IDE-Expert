@@ -42,7 +42,6 @@ uses
   Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
-  Atlas.IDE.Base.Core.Generate.Gallery,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,
@@ -56,6 +55,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Drawing,
   Atlas.IDE.Base.Shell.Composition.Keys,
   Atlas.IDE.Base.Shell.Composition.Startup,
+  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Core.Host;
 
 var
@@ -217,21 +217,6 @@ end;
 function ModuleOn(const AModule: string): Boolean;
 begin
   Result := TAtlasIdeSettings.ModuleOn(AModule);
-end;
-
-procedure StartGallery;
-begin
-  TAtlasIdeGallery.Install;
-end;
-
-procedure StopGallery;
-begin
-  TAtlasIdeGallery.Uninstall;
-end;
-
-function GalleryStarted: Boolean;
-begin
-  Result := TAtlasIdeGallery.Installed;
 end;
 
 /// <summary>Tasten, Paketbeobachtung, Hauptmenü und die Dateiwege der MCP-Werkzeuge und des Neuladens.</summary>

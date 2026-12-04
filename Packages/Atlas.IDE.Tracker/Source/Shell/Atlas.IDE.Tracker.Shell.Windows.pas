@@ -35,6 +35,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
   Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.DesignerImage,
   Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
@@ -95,7 +96,7 @@ begin
   Result.Time := TAtlasTimeDialogs.Create;
   Result.Workflow := TAtlasWorkflowDialogs.Create(mCommentRules);
   Result.Links := TAtlasLinkDialogs.Create;
-  Result.Attach := TAtlasAttachDialogs.Create(DebugReports());
+  Result.Attach := TAtlasAttachDialogs.Create(DebugReports(), TAtlasIdeDesignerImage.Capture);
   Result.Review := TAtlasReviewDialogs.Create(mCommentRules);
   Result.NewIssue := TAtlasNewIssueDialogs.Create;
   Result.NewIssueEditor := TAtlasNewIssueEditor.Create;
