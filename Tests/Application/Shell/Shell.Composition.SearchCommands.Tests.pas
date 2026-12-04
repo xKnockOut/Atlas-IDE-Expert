@@ -33,7 +33,9 @@ uses
   System.SysUtils,
   System.JSON,
   Lsp.Commands,
-  Lsp.ValueSearch;
+  Lsp.ValueSearch,
+  Lsp.MeaningSearch,
+  Lsp.OutputSearch;
 
 { TShellSearchCommandsTests }
 
@@ -76,6 +78,9 @@ begin
     end;
     Assert.IsTrue(Pos('"' + TLspValueSearch.cCommand + '"', mText) > 0, mText);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspValueSearch.cCommand));
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspMeaningSearch.cCommand));
+    Assert.IsTrue(Pos('"' + TLspOutputSearch.cCommand + '"', mText) > 0, mText);
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspOutputSearch.cCommand));
   finally
     mCommands.Free;
     mSearch.Free;

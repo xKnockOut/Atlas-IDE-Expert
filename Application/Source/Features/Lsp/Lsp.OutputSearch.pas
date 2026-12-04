@@ -1,0 +1,185 @@
+﻿unit Lsp.OutputSearch;
+
+// Befehl atlas.server.findOutputSource (#2613): eingefügte Ausgabe (Logzeile, Meldung) aus dem Dialog der
+// Atlas-Suche auf die Muster zurückführen, die sie erzeugt haben können. Sammeln, Merken und Abgleich macht
+// TOutputSourceService (Semantics.OutputSource); der Dienst entsteht erst beim ersten Aufruf, weil er alle
+// Projekt-Units liest.
+// Argument: {"text": "Zeile 1\nZeile 2", "limit": 5}; je nicht leerer Zeile (höchstens cMaxLines) die besten
+// limit Muster.
+// Antwort: {"units", "patterns", "lines": [{"text", "matches": [{"pattern", "file", "line", "character",
+// "values", "partner"}]}]} mit absoluten Dateinamen, Zeilen und Zeichen ab 0.
+
+interface
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Semantics.OutputSource;
+
+type
+  /// <summary>Argument von atlas.server.findOutputSource.</summary>
+  TLspOutputRequest = record
+    /// <summary>Nicht leere Zeilen, getrimmt, höchstens TLspOutputSearch.cMaxLines.</summary>
+    Lines: TArray<string>;
+    Limit: Integer;
+    class function From(const AArguments: TJSONArray): TLspOutputRequest; static;
+  end;
+
+  TLspOutputSearch = class
+  public const
+    cCommand = 'atlas.server.findOutputSource';
+    cDefaultLimit = 5;
+    cMaxLimit = 50;
+    cMaxLines = 50;
+  private
+    FIndex: ISymbolIndex;
+    FReadText: TDocumentReadText;
+    FLock: TObject;
+    FService: TOutputSourceService;
+    /// <summary>Dienst, beim ersten Aufruf angelegt.</summary>
+    function Service: TOutputSourceService;
+  public
+    constructor Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText);
+    destructor Destroy; override;
+    /// <summary>Führt den Befehl aus; das Ergebnis gehört dem Aufrufer.</summary>
+    function Execute(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Antwort für ALines mit den Treffern AMatches (parallel), höchstens ALimit je Zeile.</summary>
+    class function AnswerJson(const ALines: TArray<string>; const AMatches: TArray<TArray<TOutputMatch>>;
+      ALimit, AUnits, APatterns: Integer): TJSONObject; static;
+  end;
+
+implementation
+
+uses
+  System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
+  Atlas.Text.Locked;
+
+{ TLspOutputRequest }
+
+class function TLspOutputRequest.From(const AArguments: TJSONArray): TLspOutputRequest;
+var
+  mObject: TJSONObject;
+  mText, mLine: string;
+begin
+  Result := Default(TLspOutputRequest);
+  Result.Limit := TLspOutputSearch.cDefaultLimit;
+  if (AArguments = nil) or (AArguments.Count = 0) or not (AArguments.Items[0] is TJSONObject) then
+  begin
+    Exit;
+  end;
+  mObject := TJSONObject(AArguments.Items[0]);
+  if not mObject.TryGetValue<Integer>('limit', Result.Limit) or (Result.Limit < 1) then
+  begin
+    Result.Limit := TLspOutputSearch.cDefaultLimit;
+  end;
+  if Result.Limit > TLspOutputSearch.cMaxLimit then
+  begin
+    Result.Limit := TLspOutputSearch.cMaxLimit;
+  end;
+  if not mObject.TryGetValue<string>('text', mText) then
+  begin
+    Exit;
+  end;
+  for mLine in mText.Replace(#13#10, #10).Replace(#13, #10).Split([#10]) do
+  begin
+    if (mLine.Trim <> '') and (Length(Result.Lines) < TLspOutputSearch.cMaxLines) then
+    begin
+      Result.Lines := Result.Lines + [mLine.Trim];
+    end;
+  end;
+end;
+
+{ TLspOutputSearch }
+
+constructor TLspOutputSearch.Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText);
+begin
+  inherited Create;
+  FIndex := AIndex;
+  FReadText := AReadText;
+  FLock := TAtlasSharedLock.New;
+end;
+
+destructor TLspOutputSearch.Destroy;
+begin
+  FreeAndNil(FService);
+  FreeAndNil(FLock);
+  inherited;
+end;
+
+function TLspOutputSearch.Service: TOutputSourceService;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    if FService = nil then
+    begin
+      FService := TOutputSourceService.Create(FIndex, FReadText);
+    end;
+    Result := FService;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+function TLspOutputSearch.Execute(const AArguments: TJSONArray): TJSONValue;
+var
+  mRequest: TLspOutputRequest;
+  mMatches: TArray<TArray<TOutputMatch>>;
+  mUnits, mPatterns: Integer;
+begin
+  mRequest := TLspOutputRequest.From(AArguments);
+  mUnits := 0;
+  mPatterns := 0;
+  mMatches := nil;
+  if Length(mRequest.Lines) > 0 then
+  begin
+    mMatches := Service.Find(mRequest.Lines, '', mUnits, mPatterns);
+  end;
+  Result := AnswerJson(mRequest.Lines, mMatches, mRequest.Limit, mUnits, mPatterns);
+end;
+
+class function TLspOutputSearch.AnswerJson(const ALines: TArray<string>;
+  const AMatches: TArray<TArray<TOutputMatch>>; ALimit, AUnits, APatterns: Integer): TJSONObject;
+var
+  mLines, mItems: TJSONArray;
+  mLine, mItem: TJSONObject;
+  mIndex, mMatch: Integer;
+  mFound: TOutputMatch;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('units', TJSONNumber.Create(AUnits));
+  Result.AddPair('patterns', TJSONNumber.Create(APatterns));
+  mLines := TJSONArray.Create;
+  Result.AddPair('lines', mLines);
+  for mIndex := 0 to High(ALines) do
+  begin
+    mLine := TJSONObject.Create;
+    mLines.AddElement(mLine);
+    mLine.AddPair('text', ALines[mIndex]);
+    mItems := TJSONArray.Create;
+    mLine.AddPair('matches', mItems);
+    if mIndex > High(AMatches) then
+    begin
+      Continue;
+    end;
+    for mMatch := 0 to High(AMatches[mIndex]) do
+    begin
+      if mMatch >= ALimit then
+      begin
+        Break;
+      end;
+      mFound := AMatches[mIndex][mMatch];
+      mItem := TJSONObject.Create;
+      mItems.AddElement(mItem);
+      mItem.AddPair('pattern', mFound.Pattern.Text);
+      mItem.AddPair('file', mFound.Pattern.FileName);
+      mItem.AddPair('line', TJSONNumber.Create(mFound.Pattern.Position.Line));
+      mItem.AddPair('character', TJSONNumber.Create(mFound.Pattern.Position.Character));
+      mItem.AddPair('values', mFound.ValuesText);
+      mItem.AddPair('partner', mFound.Pattern.Partner);
+    end;
+  end;
+end;
+
+end.

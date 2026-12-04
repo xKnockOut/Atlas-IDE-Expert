@@ -117,9 +117,13 @@
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.PreserveCase.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.ValueHits.pas"/>
         <DCCReference Include="Source\Meaning\Atlas.IDE.Search.Meaning.Answer.pas"/>
+        <DCCReference Include="Source\OutputSource\Atlas.IDE.Search.OutputSource.Answer.pas"/>
+        <DCCReference Include="Source\OutputSource\Atlas.IDE.Search.OutputSource.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Meaning\Atlas.IDE.Search.Meaning.Adapters.Palette.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Meaning.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Query.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Results.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.OutputSource.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.RegexSnippets.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.ReplaceList.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Results.pas"/>

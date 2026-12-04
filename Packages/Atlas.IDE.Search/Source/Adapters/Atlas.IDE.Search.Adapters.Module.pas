@@ -4,7 +4,7 @@
 // (Atlas.IDE.Search.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle und Menüeinträge von
 // Units suchen (#777, #786), Atlas-Suche (#877, #878, #893) und Atlas-Abfrage (#1351), ihre Tasten, übernommene
 // Einstellungen, das Thema, die übernommene IDE-Aktion von Strg+F12 und die Zusatzquelle der Palette mit „?“ für die
-// Suche nach Bedeutung (#2294).
+// Suche nach Bedeutung (#2294) sowie der Befehl „Herkunft einer Ausgabe“ (#2613).
 // Was die Beiträge tun, reicht die Shell (Atlas.IDE.Search.Shell.Composition) als Methodenreferenzen im Konstruktor
 // (TAtlasSearchModuleParts); die Modulklasse kennt keine Unit der Features.
 
@@ -33,6 +33,8 @@ type
     SearchKeepCommand: string;
     SearchKeptCommand: string;
     BookmarkHitsCommand: string;
+    /// <summary>Herkunft einer Ausgabe (#2613).</summary>
+    OutputCommand: string;
   end;
 
   /// <summary>Teile der Features, die die Modulklasse aufruft; setzt die Shell.</summary>
@@ -65,6 +67,9 @@ type
     Captions: TFunc<TAtlasSearchModuleCaptions>;
     /// <summary>Zusatzquelle der Palette (Suche nach Bedeutung, #2294); liefert nil, solange sie aus ist.</summary>
     PaletteSource: TFunc<IAtlasPaletteSource>;
+    /// <summary>Herkunft einer Ausgabe (#2613): Dialog und Suche, sichtbar mit search.output.</summary>
+    FindOutputSource: TProc;
+    FindOutputSourceVisible: TFunc<Boolean>;
   end;
 
   TAtlasSearchModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
@@ -242,6 +247,9 @@ begin
     // Treffer als Lesezeichengruppe (#2557); nur mit Treffern über Dateien und dem Modul Lesezeichen.
     Command('Atlas.SearchBookmarkHits', mCaptions.BookmarkHitsCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.BookmarkHits), FParts.BookmarkHitsVisible),
+    // Herkunft einer Ausgabe (#2613); nur mit search.output.
+    Command('Atlas.SearchOutputSource', mCaptions.OutputCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Search, FParts.FindOutputSource), FParts.FindOutputSourceVisible),
     // Code-Abfragen (#1351); nur sichtbar, solange query.enabled an ist.
     Command('Atlas.Query', mCaptions.QueryCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Query, FParts.ShowQuery), FParts.QueryEnabled)];

@@ -37,8 +37,6 @@ type
     procedure SaveClick(Sender: TObject);
     procedure CancelClick(Sender: TObject);
     procedure DeleteClick(Sender: TObject);
-    procedure MemoKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-    procedure MemoKeyPress(Sender: TObject; var Key: Char);
     procedure RemindKindChange(Sender: TObject);
     procedure BuildRemind;
   public
@@ -71,7 +69,6 @@ type
 implementation
 
 uses
-  Winapi.Windows,
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling;
@@ -136,8 +133,7 @@ begin
   FMemo.ScrollBars := ssVertical;
   FMemo.WantReturns := True;
   FMemo.WantTabs := False;
-  FMemo.OnKeyDown := MemoKeyDown;
-  FMemo.OnKeyPress := MemoKeyPress;
+  AcceptOnCtrlEnter(FMemo, Accept);
   FMemo.Lines.Text := AText.Replace(#13#10, #10).Replace(#10, #13#10);
   FHint.FocusControl := FMemo;
   ActiveControl := FMemo;
@@ -247,24 +243,6 @@ procedure TAtlasNoteDialog.DeleteClick(Sender: TObject);
 begin
   FChoice := TAtlasNoteChoice.Delete;
   ModalResult := mrOk;
-end;
-
-procedure TAtlasNoteDialog.MemoKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-begin
-  if (Key = VK_RETURN) and (ssCtrl in Shift) then
-  begin
-    Key := 0;
-    Accept;
-  end;
-end;
-
-procedure TAtlasNoteDialog.MemoKeyPress(Sender: TObject; var Key: Char);
-begin
-  // Strg+Enter erzeugt zusätzlich ein Zeichen #10; es soll keine Zeile einfügen.
-  if Key = #10 then
-  begin
-    Key := #0;
-  end;
 end;
 
 procedure TAtlasNoteDialog.Accept;
