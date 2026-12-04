@@ -3,7 +3,8 @@
 // Modulklasse der Suche (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
 // (Atlas.IDE.Search.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle und Menüeinträge von
 // Units suchen (#777, #786), Atlas-Suche (#877, #878, #893) und Atlas-Abfrage (#1351), ihre Tasten, übernommene
-// Einstellungen, das Thema und die übernommene IDE-Aktion von Strg+F12.
+// Einstellungen, das Thema, die übernommene IDE-Aktion von Strg+F12 und die Zusatzquelle der Palette mit „?“ für die
+// Suche nach Bedeutung (#2294).
 // Was die Beiträge tun, reicht die Shell (Atlas.IDE.Search.Shell.Composition) als Methodenreferenzen im Konstruktor
 // (TAtlasSearchModuleParts); die Modulklasse kennt keine Unit der Features.
 
@@ -62,10 +63,12 @@ type
     ApplySettings, ThemeChanged: TProc;
     /// <summary>Texte der Befehle und des Menüs, je Aufruf in der aktuellen Sprache.</summary>
     Captions: TFunc<TAtlasSearchModuleCaptions>;
+    /// <summary>Zusatzquelle der Palette (Suche nach Bedeutung, #2294); liefert nil, solange sie aus ist.</summary>
+    PaletteSource: TFunc<IAtlasPaletteSource>;
   end;
 
   TAtlasSearchModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
-    IAtlasKeySource, IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasTakenActions)
+    IAtlasKeySource, IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasTakenActions, IAtlasPaletteSourceProvider)
   public const
     cModuleId = 'atlas.search';
     cSwitch = 'search';
@@ -85,6 +88,7 @@ type
     procedure ApplySettings;
     procedure ThemeChanged;
     function TakenActions: TArray<TAtlasTakenAction>;
+    function PaletteSource: IAtlasPaletteSource;
   end;
 
 implementation
@@ -334,6 +338,15 @@ begin
   mTaken.Func := TAtlasKeyFunction.UnitSearchIde;
   mTaken.ActionName := mName;
   Result := [mTaken];
+end;
+
+function TAtlasSearchModule.PaletteSource: IAtlasPaletteSource;
+begin
+  Result := nil;
+  if FActive and Assigned(FParts.PaletteSource) then
+  begin
+    Result := FParts.PaletteSource();
+  end;
 end;
 
 end.
