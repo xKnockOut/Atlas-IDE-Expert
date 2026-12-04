@@ -253,6 +253,21 @@ begin
   end;
 end;
 
+/// <summary>CheckNewUnit für jede neue Unit in ADirectory.</summary>
+procedure CheckNewUnits(const AContext: TSplitUnitContext; const ADirectory: string;
+  const AFiles: TArray<TUnitSplitFile>);
+var
+  mFile: TUnitSplitFile;
+begin
+  for mFile in AFiles do
+  begin
+    if not mFile.Keeps then
+    begin
+      CheckNewUnit(AContext, mFile.UnitName, TProjectPaths.Combine(ADirectory, mFile.UnitName + '.pas'));
+    end;
+  end;
+end;
+
 /// <summary>uses der Units, die die Ausgangsunit einbinden.</summary>
 procedure AddClientEdits(AChanges: TWorkspaceChanges; const AContext: TSplitUnitContext; const AFileName,
   AUnitName: string; const AFiles: TArray<TUnitSplitFile>);
@@ -295,13 +310,7 @@ begin
     raise Failed(mReason);
   end;
   mDirectory := TProjectPaths.DirectoryOf(AFileName);
-  for mFile in mFiles do
-  begin
-    if not mFile.Keeps then
-    begin
-      CheckNewUnit(AContext, mFile.UnitName, TProjectPaths.Combine(mDirectory, mFile.UnitName + '.pas'));
-    end;
-  end;
+  CheckNewUnits(AContext, mDirectory, mFiles);
   mNewUris := nil;
   mChanges := TWorkspaceChanges.Create;
   try

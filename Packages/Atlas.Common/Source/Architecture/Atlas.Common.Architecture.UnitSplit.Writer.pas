@@ -151,6 +151,10 @@ type
     procedure AddPart(const APart: TDeclarationPart; const ALeading: string);
     function Region(AFrom, ATo: Integer; AInterface: Boolean): Boolean;
     procedure AddTail;
+    /// <summary>Gruppe je Mitglied und die Namen, die ins interface kommen.</summary>
+    procedure IndexGroups;
+    /// <summary>Die Dateien: zuerst die Ausgangsunit, dann die Gruppen mit Mitgliedern.</summary>
+    function Files: TArray<TUnitSplitFile>;
     function UsesText(AUses: TSyntaxNode; const AExtra: TArray<string>): string;
     function MergedUses(AFirst, ASecond: TSyntaxNode; const AExtra: TArray<string>): string;
     function ExtraUses(AGroup: Integer; AInterface: Boolean): TArray<string>;
@@ -823,11 +827,50 @@ begin
   Result := Result + 'end.' + FBreak;
 end;
 
-function TSplitWriterRun.Run(out AFiles: TArray<TUnitSplitFile>): Boolean;
+procedure TSplitWriterRun.IndexGroups;
 var
   mGroup: Integer;
   mName: string;
+begin
+  for mGroup := 0 to High(FProposal.Groups) do
+  begin
+    for mName in FProposal.Groups[mGroup].Members do
+    begin
+      FGroupOf.AddOrSetValue(LowerCase(mName), mGroup);
+    end;
+    for mName in FProposal.Groups[mGroup].ToInterface do
+    begin
+      FExported.AddOrSetValue(LowerCase(mName), True);
+    end;
+  end;
+end;
+
+function TSplitWriterRun.Files: TArray<TUnitSplitFile>;
+var
+  mGroup: Integer;
   mFile: TUnitSplitFile;
+begin
+  Result := nil;
+  mFile := Default(TUnitSplitFile);
+  mFile.UnitName := FProposal.Groups[FKeeper].UnitName;
+  mFile.Keeps := True;
+  mFile.Text := Render(FKeeper);
+  mFile.Declared := FUnits[FKeeper].Declared;
+  Result := Result + [mFile];
+  for mGroup := 0 to High(FProposal.Groups) do
+  begin
+    if (mGroup <> FKeeper) and (Length(FProposal.Groups[mGroup].Members) > 0) then
+    begin
+      mFile.UnitName := FProposal.Groups[mGroup].UnitName;
+      mFile.Keeps := False;
+      mFile.Text := Render(mGroup);
+      mFile.Declared := FUnits[mGroup].Declared;
+      Result := Result + [mFile];
+    end;
+  end;
+end;
+
+function TSplitWriterRun.Run(out AFiles: TArray<TUnitSplitFile>): Boolean;
 begin
   AFiles := nil;
   Result := False;
@@ -851,39 +894,14 @@ begin
   FParts := TDeclarationParts.Collect(FTree);
   CollectSections(FIntf);
   CollectSections(FImpl);
-  for mGroup := 0 to High(FProposal.Groups) do
-  begin
-    for mName in FProposal.Groups[mGroup].Members do
-    begin
-      FGroupOf.AddOrSetValue(LowerCase(mName), mGroup);
-    end;
-    for mName in FProposal.Groups[mGroup].ToInterface do
-    begin
-      FExported.AddOrSetValue(LowerCase(mName), True);
-    end;
-  end;
+  IndexGroups;
   SetLength(FUnits, Length(FProposal.Groups));
   if not Region(BodyStart(FIntf), FImpl.StartOffset, True) or not Region(BodyStart(FImpl), BodyEnd, False) then
   begin
     Exit;
   end;
   AddTail;
-  mFile.UnitName := FProposal.Groups[FKeeper].UnitName;
-  mFile.Keeps := True;
-  mFile.Text := Render(FKeeper);
-  mFile.Declared := FUnits[FKeeper].Declared;
-  AFiles := AFiles + [mFile];
-  for mGroup := 0 to High(FProposal.Groups) do
-  begin
-    if (mGroup <> FKeeper) and (Length(FProposal.Groups[mGroup].Members) > 0) then
-    begin
-      mFile.UnitName := FProposal.Groups[mGroup].UnitName;
-      mFile.Keeps := False;
-      mFile.Text := Render(mGroup);
-      mFile.Declared := FUnits[mGroup].Declared;
-      AFiles := AFiles + [mFile];
-    end;
-  end;
+  AFiles := Files;
   Result := True;
 end;
 

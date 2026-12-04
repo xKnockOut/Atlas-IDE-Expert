@@ -72,6 +72,34 @@ const
   /// für eine hängende Verbindung.</summary>
   cTimeoutMs = 120000;
 
+/// <summary>Antwort von atlas.server.splitUnit.apply: Änderung, Warnungen und Zahl der neuen Dateien; False ohne
+/// lesbare Antwort.</summary>
+function ReadEdit(const AAnswer: string; out AEdit: TLspWorkspaceEdit; out AWarnings: TArray<string>;
+  out AFiles: Integer): Boolean;
+var
+  mRoot: TJSONValue;
+begin
+  AEdit := Default(TLspWorkspaceEdit);
+  AWarnings := nil;
+  AFiles := 0;
+  mRoot := nil;
+  if AAnswer <> '' then
+  begin
+    mRoot := TJSONValue.ParseJSONValue(AAnswer);
+  end;
+  try
+    Result := mRoot is TJSONObject;
+    if Result then
+    begin
+      AEdit := TLspWorkspaceEditReader.FromJson(TJSONObject(mRoot).GetValue('edit'));
+      AWarnings := TJsonRead.Strings(TJSONObject(mRoot), 'warnings');
+      AFiles := Length(TJsonRead.Strings(TJSONObject(mRoot), 'files'));
+    end;
+  finally
+    mRoot.Free;
+  end;
+end;
+
 { TAtlasIdeUnitSplit }
 
 class procedure TAtlasIdeUnitSplit.Message(const AText: string);
@@ -243,7 +271,6 @@ end;
 class procedure TAtlasIdeUnitSplit.EditArrived(ARequest: Integer; const AModel: TAtlasUnitSplitModel;
   const AAnswer: string);
 var
-  mRoot: TJSONValue;
   mEdit: TLspWorkspaceEdit;
   mWarnings: TArray<string>;
   mWarning, mHint: string;
@@ -255,25 +282,7 @@ begin
     Exit;
   end;
   FBusy := False;
-  mFiles := 0;
-  mRoot := nil;
-  if AAnswer <> '' then
-  begin
-    mRoot := TJSONValue.ParseJSONValue(AAnswer);
-  end;
-  try
-    if not (mRoot is TJSONObject) then
-    begin
-      Message(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitNoAnswer));
-      Exit;
-    end;
-    mEdit := TLspWorkspaceEditReader.FromJson(TJSONObject(mRoot).GetValue('edit'));
-    mWarnings := TJsonRead.Strings(TJSONObject(mRoot), 'warnings');
-    mFiles := Length(TJsonRead.Strings(TJSONObject(mRoot), 'files'));
-  finally
-    mRoot.Free;
-  end;
-  if mEdit.IsEmpty then
+  if not ReadEdit(AAnswer, mEdit, mWarnings, mFiles) or mEdit.IsEmpty then
   begin
     Message(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitNoAnswer));
     Exit;

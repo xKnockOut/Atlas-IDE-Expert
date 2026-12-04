@@ -23,8 +23,7 @@
 interface
 
 uses
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.DeclarationParts;
+  Atlas.Common.Pascal.SyntaxTree;
 
 type
   /// <summary>Knoten der Unit (Teil oberster Ebene) für die Anzeige.</summary>
@@ -122,6 +121,7 @@ uses
   System.Math,
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.DeclarationParts,
   Atlas.Common.Architecture.Louvain,
   Atlas.Text.Names;
 

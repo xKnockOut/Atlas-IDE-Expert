@@ -157,7 +157,7 @@ begin
   Assert.AreEqual(2, Integer(Length(FFiles)));
   mKeeper := TextOf('Probe');
   mGamma := TextOf('Probe.Gamma');
-  Assert.IsTrue(Pos('unit Probe.Gamma;', mGamma) = 1, mGamma);
+  Assert.AreEqual(1, Pos('unit Probe.Gamma;', mGamma), mGamma);
   Assert.IsTrue(Pos('TGamma = class', mGamma) > 0);
   Assert.IsTrue(Pos('procedure TGamma.Run;', mGamma) > 0);
   Assert.AreEqual(0, Pos('TAlpha', mGamma));
@@ -171,7 +171,7 @@ begin
   Assert.IsTrue(Split(TwoClasses, [PlanGroup('Probe.Gamma', ['TGamma']), PlanGroup('Probe', ['TAlpha'])]), FReason);
   Assert.IsTrue(FFiles[0].Keeps);
   Assert.AreEqual('Probe', FFiles[0].UnitName);
-  Assert.IsTrue(Pos('unit Probe;' + cBreak + cBreak + '// Kopf der Unit.', FFiles[0].Text) = 1, FFiles[0].Text);
+  Assert.AreEqual(1, Pos('unit Probe;' + cBreak + cBreak + '// Kopf der Unit.', FFiles[0].Text), FFiles[0].Text);
   // Die neue Unit übernimmt die Direktiven des Kopfs, nicht seinen Kommentar.
   Assert.IsTrue(Pos('{$WARN SYMBOL_PLATFORM OFF}', FFiles[1].Text) > 0);
   Assert.AreEqual(0, Pos('Kopf der Unit', FFiles[1].Text));
