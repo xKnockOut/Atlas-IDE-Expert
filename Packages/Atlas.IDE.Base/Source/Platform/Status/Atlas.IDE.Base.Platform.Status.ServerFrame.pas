@@ -178,6 +178,7 @@ type
     /// <summary>ALabel als Zeile unter APrevious setzen.</summary>
     function PlaceLine(ALabel: TLabel; APrevious: TControl): TLabel;
     procedure UpdateTexts;
+    procedure CustomizeBar;
     procedure UpdateServerTexts;
     /// <summary>Reiter in FPages, zunächst verborgen (ohne Fenster scheitert ein sichtbarer Reiter).</summary>
     function NewTab(const ACaption: string): TTabSheet;
@@ -214,6 +215,7 @@ uses
   System.Math,
   Atlas.Text.LogMarks,
   Atlas.Plugin.Status.Strings,
+  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service;
@@ -916,7 +918,23 @@ begin
   FTables := TAtlasServerTables.Create(Self);
   FTables.Parent := FServerTab;
   FTables.Align := alClient;
+  CustomizeBar;
   UpdateTexts;
+end;
+
+procedure TAtlasServerFrame.CustomizeBar;
+var
+  mBars: TAtlasBarCustomizer;
+begin
+  // Leiste anpassen (#3546): Knöpfe und Hinweiszeile einzeln ausblenden.
+  mBars := TAtlasBarCustomizer.Create(Self, 'atlas.server');
+  mBars.AddControl('refresh', FButtons.RefreshButton);
+  mBars.AddControl('rebuild', FButtons.RebuildButton);
+  mBars.AddControl('package', FButtons.PackageButton);
+  mBars.EndGroup;
+  mBars.Add('note', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [FButtons.Note]);
+  mBars.AddBars([FButtons]);
+  mBars.Load;
 end;
 
 destructor TAtlasServerFrame.Destroy;

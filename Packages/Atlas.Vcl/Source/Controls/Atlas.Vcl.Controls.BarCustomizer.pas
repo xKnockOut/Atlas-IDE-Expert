@@ -78,6 +78,9 @@ type
     class function Text(AId: TAtlasBarTextId): string; static;
     /// <summary>Neues Element; AControls gehören zusammen (Beschriftung und Feld).</summary>
     procedure Add(const AId, ACaption: string; const AControls: array of TControl);
+    /// <summary>Neues Element mit der Beschriftung von AControl (Knopf, Kontrollkästchen), ohne Kürzelzeichen.
+    /// </summary>
+    procedure AddControl(const AId: string; AControl: TControl);
     /// <summary>Trennstrich im Menü nach dem zuletzt angemeldeten Element.</summary>
     procedure EndGroup;
     procedure SetAvailable(const AId: string; const AAvailable: TFunc<Boolean>);
@@ -112,6 +115,9 @@ uses
   Atlas.Plugin.Settings.WindowBars,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Controls.Menus;
+
+type
+  TControlAccess = class(TControl);
 
 const
   cTexts: array[TAtlasLanguage, TAtlasBarTextId] of string = (
@@ -232,6 +238,11 @@ begin
   FEntries := FEntries + [mEntry];
 end;
 
+procedure TAtlasBarCustomizer.AddControl(const AId: string; AControl: TControl);
+begin
+  Add(AId, StripHotkey(TControlAccess(AControl).Caption), [AControl]);
+end;
+
 procedure TAtlasBarCustomizer.EndGroup;
 begin
   if FEntries <> nil then
@@ -272,9 +283,6 @@ begin
     AttachMenu(mBar);
   end;
 end;
-
-type
-  TControlAccess = class(TControl);
 
 procedure TAtlasBarCustomizer.AttachMenu(AControl: TControl);
 begin

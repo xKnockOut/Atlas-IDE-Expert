@@ -81,6 +81,7 @@ begin
   Bar1 := NewBar(Form, 0);
   Bar2 := NewBar(Form, 30);
   Run := TButton.Create(Form);
+  Run.Caption := 'Aus&führen';
   Run.Parent := Bar1;
   Refresh := TButton.Create(Form);
   Refresh.Parent := Bar1;
@@ -95,7 +96,8 @@ begin
   Menu := TPopupMenu.Create(Form);
   Menu.Items.Add(NewItem('Kopieren', 0, False, True, nil, 0, ''));
   Bars := TAtlasBarCustomizer.Create(Form, 'test.window');
-  Bars.Add('run', 'Ausführen', [Run]);
+  // Beschriftung aus dem Knopf, ohne Kürzelzeichen.
+  Bars.AddControl('run', Run);
   Bars.Add('refresh', 'Neu einlesen', [Refresh]);
   Bars.EndGroup;
   Bars.Add('search', 'Suchfeld', [Search]);
