@@ -131,7 +131,8 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Assistants.Access.Hosting.Texts,
   Atlas.IDE.Assistants.Access.Hosting.LogModel,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 {$R *.dfm}
 
@@ -230,6 +231,43 @@ end;
 
 { TAtlasAssistantsLogFrame }
 
+const
+  cLogButtonIds: array[TAtlasLogButton] of string = ('diff', 'revert', 'session', 'clear');
+
+/// <summary>Leiste anpassen (#3546): Knöpfe, Auswahl des Assistenten (ausgeblendet wieder alle) und Hinweiszeile;
+/// der Weg zurück auf der Liste. Freie Routine: Der Frame hat keinen Platz für weitere Mitglieder.</summary>
+procedure CustomizeLogBar(AFrame: TAtlasAssistantsLogFrame);
+var
+  mBars: TAtlasBarCustomizer;
+  mButton: TAtlasLogButton;
+  mBox: TAtlasLogAssistantBox;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'assistants.log');
+  for mButton := Low(TAtlasLogButton) to High(TAtlasLogButton) do
+  begin
+    mBars.AddControl(cLogButtonIds[mButton], AFrame.FButtons[mButton]);
+  end;
+  mBars.EndGroup;
+  mBox := AFrame.FAssistantBox;
+  mBars.Add('assistant', TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnAssistant), [mBox]);
+  mBars.SetOnHide('assistant',
+    procedure
+    begin
+      if mBox.ItemIndex > 0 then
+      begin
+        mBox.ItemIndex := 0;
+        mBox.ShowAssistant(Default(TAtlasAssistantOrigin), False);
+      end;
+    end);
+  mBars.EndGroup;
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AFrame.FNote]);
+  mBars.AddBars([mBox.Parent]);
+  mBars.AttachMenu(AFrame.FList);
+  mBars.AttachMenu(AFrame.FEmpty);
+  mBars.AttachMenu(AFrame.FHeader);
+  mBars.Load;
+end;
+
 constructor TAtlasAssistantsLogFrame.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
@@ -254,6 +292,7 @@ begin
   TAtlasUiTheme.UseFontColor(FEmpty, clGrayText);
   FEmpty.Caption := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogEmpty);
   FEmpty.Visible := False;
+  CustomizeLogBar(Self);
 end;
 
 procedure TAtlasAssistantsLogFrame.CreateWnd;
