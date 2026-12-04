@@ -351,6 +351,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.Compile.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.Services.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.Structure.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.SplitUnit.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.Visibility.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.Conversions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.Types.pas"/>
@@ -511,6 +512,7 @@
         <DCCReference Include="Source\Features\Editing\Editing.ChangeSignature.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.ChangeSignature.Collector.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MoveClass.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.SplitUnit.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.UnitRename.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SmartPaste.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.AssignmentSwap.pas"/>
