@@ -66,6 +66,8 @@ uses
   Atlas.IDE.Debugger.Shell.SettingsSection,
   Atlas.IDE.Rules.Shell.SettingsSection,
   Atlas.IDE.Assistants.Shell.SettingsSection,
+  Atlas.IDE.Editor.Shell.SettingsSection.View,
+  Atlas.IDE.Editor.Shell.SettingsSection.Code,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -285,6 +287,8 @@ begin
   // (Debugger, #852), „Wer gibt das frei?“ (Prüfregeln, #1877) und Mutationslauf (Tests, #1460).
   mModules := ProvideSections([TAtlasTestsEditorSection, TAtlasBookmarksEditorSection, TAtlasAnalysisEditorSection,
     TAtlasDebugSettingsSection, TAtlasRulesEditorSection, TAtlasTestsCompilerSection,
+    // Blockende, uses abblenden, Unterstreichung und die übrigen Zeilen des Moduls Editor (#1455).
+    TAtlasEditorViewSection, TAtlasEditorCodeSection,
     // Änderungsmarken der KI-Assistenten (#2616).
     TAtlasAssistantsSettingsSection]);
   mHost := TForm.CreateNew(nil);

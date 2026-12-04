@@ -1467,7 +1467,6 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Results.Strings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.EditorTexts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Setup\Hosting\Atlas.IDE.Base.Setup.Hosting.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Setup.Hosting.Texts.Tests.pas"/>
@@ -1546,11 +1545,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Sheets.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Host.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.General.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Completion.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Transfer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.TeamFile.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.EditorView.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.EditorToolbar.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.EditorCode.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Colors.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Index.pas"/>
@@ -2639,7 +2636,6 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hide.Hosting.Popup.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Folds\Atlas.IDE.Editor.Folds.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Folds.Texts.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Settings.Hosting.EditorTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.LearnedList.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.Hosting.LearnedList.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Typing.Texts.Tests.pas"/>
@@ -4960,6 +4956,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\TextUndo\Atlas.IDE.Editor.TextUndo.Steps.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\TextUndo\Atlas.IDE.Editor.TextUndo.Providers.Rules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.Completion.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.View.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.Code.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsProvider.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Wheel.Steps.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.TextUndo.Steps.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.CodeTemplates.pas"/>
@@ -4969,6 +4969,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Templates\Atlas.IDE.Editor.Templates.Builtins.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Templates.Expressions.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Shell.SettingsSection.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Shell.SettingsSection.Completion.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Shell.SettingsSection.View.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Shell.SettingsSection.Code.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Shell.SettingsProvider.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Keys.pas"/>

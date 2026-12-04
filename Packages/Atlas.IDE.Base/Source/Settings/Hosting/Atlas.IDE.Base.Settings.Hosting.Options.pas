@@ -2,8 +2,7 @@
 
 // Meldet die Seite „Atlas“ unter Tools › Optionen › Drittanbieter an
 // (INTAAddInOptions, #227) und verbindet sie mit den Einstellungen in der
-// Registry. „Verlauf zurücksetzen“ leert die lernende Gewichtung (#418).
-// Die Liste der angehefteten Favoriten (#458) kommt aus TAtlasIdeFavorites; „Entfernen“ wirkt sofort.
+// Registry. Vervollständigung und Favoriten (#418, #458) bringt das Modul Editor als Abschnitt mit.
 // Die Unterseiten „Snippets“ (#51), „Tastenkonflikte“ (#494) und „Server“
 // (#227) stehen in Atlas.IDE.Base.Settings.Hosting.SubPages.
 // Abschnitt Symbolindex (#492): Kennzahlen aus atlas.server.status, „Index neu
@@ -51,8 +50,6 @@ type
   /// importieren Befehlszählung, Tipps, Code Insight-Manager und Vervollständigung nicht). Nicht gesetzte Haken
   /// bleiben ohne Wirkung bzw. liefern ''.</summary>
   TAtlasOptionsHooks = record
-    /// <summary>Lernende Gewichtung zurücksetzen (#418).</summary>
-    ResetHistory: TProc;
     /// <summary>Befehl an den Server (#492).</summary>
     Command: TAtlasServerCommand;
     /// <summary>Pfad der AtlasServer.exe nach den Einstellungen.</summary>
@@ -103,7 +100,6 @@ uses
   Atlas.IDE.Base.Settings.Hosting.ModuleNodes,
   Atlas.IDE.Base.Settings.Hosting.PageOptions,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
-  Atlas.IDE.Base.Settings.Hosting.Page.Completion,
   Atlas.IDE.Base.Settings.Hosting.Page.Index,
   Atlas.IDE.Base.Settings.Hosting.Page.Sections,
   Atlas.IDE.Base.Settings.Hosting.Texts,
@@ -373,14 +369,12 @@ begin
   Inc(FGeneration);
   FPage := APage;
   FPage.Part<TAtlasSettingsGeneralPart>.DefaultServerPath := HookText(Hooks.DefaultServerPath);
-  FPage.Part<TAtlasSettingsCompletionPart>.OnResetHistory := Hooks.ResetHistory;
   TAtlasPageOptions.ConnectServerVersion(FPage);
   // „Einstellungen dazu …“ (#628): gewünschte Zeile zeigen.
   if PendingReveal <> '' then
   begin
     FPage.Reveal(PendingReveal);
   end;
-  TAtlasPageOptions.ConnectFavorites(FPage);
   // Symbolindex (#492): vor LoadFrom, das die Kennzahlen gleich anzeigt.
   TAtlasPageOptions.ConnectIndex(FPage, Run);
   TAtlasPageOptions.ConnectTransfer(FPage);

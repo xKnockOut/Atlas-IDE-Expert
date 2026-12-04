@@ -1,4 +1,4 @@
-﻿program Atlas.Tests;
+program Atlas.Tests;
 
 {$IFNDEF TESTINSIGHT}
 {$APPTYPE CONSOLE}
@@ -1316,7 +1316,6 @@ uses
   Atlas.Plugin.Results.Strings in '..\Packages\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas',
   Atlas.Plugin.Results.Strings.Tests in 'IDE.Expert\Atlas.Plugin.Results.Strings.Tests.pas',
   Atlas.IDE.Base.Settings.Hosting.Texts in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.pas',
-  Atlas.IDE.Base.Settings.Hosting.EditorTexts in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.EditorTexts.pas',
   Atlas.IDE.Base.Settings.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.Base.Settings.Hosting.Texts.Tests.pas',
   Atlas.IDE.Base.Setup.Hosting.Texts in '..\Packages\Atlas.IDE.Base\Source\Setup\Hosting\Atlas.IDE.Base.Setup.Hosting.Texts.pas',
   Atlas.IDE.Base.Setup.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.Base.Setup.Hosting.Texts.Tests.pas',
@@ -1391,11 +1390,9 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page.Sheets in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Sheets.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.Host in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Host.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.General in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.General.pas',
-  Atlas.IDE.Base.Settings.Hosting.Page.Completion in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Completion.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.Transfer in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Transfer.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.TeamFile in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.TeamFile.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.EditorView in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.EditorView.pas',
-  Atlas.IDE.Base.Foundation.EditorToolbar in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.EditorToolbar.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.EditorCode in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.EditorCode.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.Colors in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Colors.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.Index in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Index.pas',
@@ -2436,7 +2433,6 @@ uses
   Atlas.IDE.Editor.Hide.Hosting.Popup.Tests in 'IDE.Expert\Atlas.IDE.Editor.Hide.Hosting.Popup.Tests.pas',
   Atlas.IDE.Editor.Folds.Texts in '..\Packages\Atlas.IDE.Editor\Source\Folds\Atlas.IDE.Editor.Folds.Texts.pas',
   Atlas.IDE.Editor.Folds.Texts.Tests in 'IDE.Expert\Atlas.IDE.Editor.Folds.Texts.Tests.pas',
-  Atlas.IDE.Base.Settings.Hosting.EditorTexts.Tests in 'IDE.Expert\Atlas.IDE.Base.Settings.Hosting.EditorTexts.Tests.pas',
   Atlas.IDE.Editor.Typing.Hosting.LearnedList in '..\Packages\Atlas.IDE.Editor\Source\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.LearnedList.pas',
   Atlas.IDE.Editor.Typing.Hosting.LearnedList.Tests in 'IDE.Expert\Atlas.IDE.Editor.Typing.Hosting.LearnedList.Tests.pas',
   Atlas.IDE.Editor.Typing.Texts.Tests in 'IDE.Expert\Atlas.IDE.Editor.Typing.Texts.Tests.pas',
@@ -4787,6 +4783,10 @@ uses
   Atlas.IDE.Editor.TextUndo.Steps in '..\Packages\Atlas.IDE.Editor\Source\TextUndo\Atlas.IDE.Editor.TextUndo.Steps.pas',
   Atlas.IDE.Editor.TextUndo.Providers.Rules in '..\Packages\Atlas.IDE.Editor\Source\TextUndo\Atlas.IDE.Editor.TextUndo.Providers.Rules.pas',
   Atlas.IDE.Editor.Shell.SettingsSection in '..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.pas',
+  Atlas.IDE.Editor.Shell.SettingsSection.Completion in '..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.Completion.pas',
+  Atlas.IDE.Editor.Shell.SettingsSection.View in '..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.View.pas',
+  Atlas.IDE.Editor.Shell.SettingsSection.Code in '..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.Code.pas',
+  Atlas.IDE.Editor.Shell.SettingsProvider in '..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsProvider.pas',
   Atlas.IDE.Editor.Wheel.Steps.Tests in 'IDE.Expert\Atlas.IDE.Editor.Wheel.Steps.Tests.pas',
   Atlas.IDE.Editor.TextUndo.Steps.Tests in 'IDE.Expert\Atlas.IDE.Editor.TextUndo.Steps.Tests.pas',
   Atlas.IDE.Base.Foundation.CodeTemplates in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.CodeTemplates.pas',
@@ -4796,6 +4796,10 @@ uses
   Atlas.IDE.Editor.Templates.Builtins in '..\Packages\Atlas.IDE.Editor\Source\Templates\Atlas.IDE.Editor.Templates.Builtins.pas',
   Atlas.IDE.Editor.Templates.Expressions.Tests in 'IDE.Expert\Atlas.IDE.Editor.Templates.Expressions.Tests.pas',
   Atlas.IDE.Editor.Shell.SettingsSection.Tests in 'IDE.Expert\Atlas.IDE.Editor.Shell.SettingsSection.Tests.pas',
+  Atlas.IDE.Editor.Shell.SettingsSection.Completion.Tests in 'IDE.Expert\Atlas.IDE.Editor.Shell.SettingsSection.Completion.Tests.pas',
+  Atlas.IDE.Editor.Shell.SettingsSection.View.Tests in 'IDE.Expert\Atlas.IDE.Editor.Shell.SettingsSection.View.Tests.pas',
+  Atlas.IDE.Editor.Shell.SettingsSection.Code.Tests in 'IDE.Expert\Atlas.IDE.Editor.Shell.SettingsSection.Code.Tests.pas',
+  Atlas.IDE.Editor.Shell.SettingsProvider.Tests in 'IDE.Expert\Atlas.IDE.Editor.Shell.SettingsProvider.Tests.pas',
   Atlas.IDE.Editor.Structure.Hosting.GuideStroke in '..\Packages\Atlas.IDE.Editor\Source\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.pas',
   Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests in 'IDE.Expert\Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests.pas',
   Atlas.IDE.Editor.LinkedEditing.Keys in '..\Packages\Atlas.IDE.Editor\Source\LinkedEditing\Atlas.IDE.Editor.LinkedEditing.Keys.pas',

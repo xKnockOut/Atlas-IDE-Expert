@@ -378,7 +378,6 @@
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Sheets.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Host.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.General.pas"/>
-        <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Completion.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Transfer.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.TeamFile.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.EditorView.pas"/>
@@ -499,7 +498,6 @@
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.EditorTexts.pas"/>
         <DCCReference Include="Source\Setup\Hosting\Atlas.IDE.Base.Setup.Hosting.Texts.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Strings.pas"/>
         <DCCReference Include="Source\Platform\StatusBar\Atlas.IDE.Base.Platform.StatusBar.Texts.pas"/>
@@ -633,7 +631,6 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.CodeTemplates.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Problems.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorPreview.pas"/>
-        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorToolbar.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.CodeEdits.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.KeySink.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.EditorMenu.pas"/>

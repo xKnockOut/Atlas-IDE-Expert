@@ -133,14 +133,14 @@ begin
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
-    Assert.IsFalse(mPage.Marks.IsMarked(CheckOf(mPage, 'HoverProblemActions')), 'Standard ohne Punkt');
+    Assert.IsFalse(mPage.Marks.IsMarked(CheckOf(mPage, 'CallHierarchyDiagram')), 'Standard ohne Punkt');
     Assert.IsFalse(mPage.Marks.IsMarked(mPage.Part<TAtlasSettingsTransferPart>.SettingsExportSecretsChoice));
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.HoverProblemActions := False;
+    mSettings.CallHierarchyDiagram := False;
     mSettings.SettingsExportSecrets := 'placeholder';
     mPage.LoadFrom(mSettings);
-    Assert.IsTrue(mPage.Marks.IsMarked(CheckOf(mPage, 'HoverProblemActions')), 'geändert: Punkt');
-    Assert.IsTrue(string(CheckOf(mPage, 'HoverProblemActions').Caption).StartsWith(TAtlasSettingsMarks.cDot));
+    Assert.IsTrue(mPage.Marks.IsMarked(CheckOf(mPage, 'CallHierarchyDiagram')), 'geändert: Punkt');
+    Assert.IsTrue(string(CheckOf(mPage, 'CallHierarchyDiagram').Caption).StartsWith(TAtlasSettingsMarks.cDot));
     Assert.IsTrue(mPage.Marks.IsMarked(mPage.Part<TAtlasSettingsTransferPart>.SettingsExportSecretsChoice), 'Punkt an der Beschriftung');
     Assert.IsFalse(mPage.Marks.IsMarked(CheckOf(mPage, 'SettingsBackupBeforeImport')));
     // Ändern auf der Seite setzt den Punkt sofort.
@@ -150,8 +150,8 @@ begin
     Assert.IsFalse(mPage.Marks.IsMarked(CheckOf(mPage, 'SettingsBackupBeforeImport')), 'zurück auf Standard: kein Punkt');
     // settings.markModified aus: keine Punkte, gespeichert wird der Text ohne Punkt.
     mPage.Part<TAtlasSettingsTransferPart>.SettingsMarkModifiedCheck.Checked := False;
-    Assert.IsFalse(mPage.Marks.IsMarked(CheckOf(mPage, 'HoverProblemActions')));
-    Assert.IsFalse(string(CheckOf(mPage, 'HoverProblemActions').Caption).StartsWith(TAtlasSettingsMarks.cDot));
+    Assert.IsFalse(mPage.Marks.IsMarked(CheckOf(mPage, 'CallHierarchyDiagram')));
+    Assert.IsFalse(string(CheckOf(mPage, 'CallHierarchyDiagram').Caption).StartsWith(TAtlasSettingsMarks.cDot));
   finally
     mPage.Free;
   end;
@@ -165,17 +165,17 @@ begin
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.HoverProblemActions := False;
+    mSettings.CallHierarchyDiagram := False;
     mSettings.SettingsBackupBeforeImport := False;
     mPage.LoadFrom(mSettings);
-    mPage.ResetNames(['HoverProblemActions']);
-    Assert.IsTrue(CheckOf(mPage, 'HoverProblemActions').Checked, 'Befund-Hover zurück auf Standard');
+    mPage.ResetNames(['CallHierarchyDiagram']);
+    Assert.IsTrue(CheckOf(mPage, 'CallHierarchyDiagram').Checked, 'Aufrufdiagramm zurück auf Standard');
     Assert.IsFalse(CheckOf(mPage, 'SettingsBackupBeforeImport').Checked, 'anderer Wert bleibt');
-    Assert.IsFalse(mPage.Marks.IsMarked(CheckOf(mPage, 'HoverProblemActions')));
+    Assert.IsFalse(mPage.Marks.IsMarked(CheckOf(mPage, 'CallHierarchyDiagram')));
     // Erst OK speichert: SaveTo liefert den zurückgesetzten Wert.
     mSaved := mSettings;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.HoverProblemActions);
+    Assert.IsTrue(mSaved.CallHierarchyDiagram);
     Assert.IsFalse(mSaved.SettingsBackupBeforeImport);
   finally
     mPage.Free;
@@ -195,19 +195,19 @@ begin
     mPage.Parent := mHost;
     mPage.HandleNeeded;
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.HoverProblemActions := False;
+    mSettings.CallHierarchyDiagram := False;
     mSettings.SettingsBackupBeforeImport := False;
     mSettings.SettingsExportSecrets := 'placeholder';
     mPage.LoadFrom(mSettings);
     mGeneral := SheetOf(CheckOf(mPage, 'SettingsBackupBeforeImport'));
     Assert.IsNotNull(mGeneral);
-    Assert.AreNotSame(mGeneral, SheetOf(CheckOf(mPage, 'HoverProblemActions')), 'Befund-Hover auf einem anderen Reiter');
+    Assert.AreNotSame(mGeneral, SheetOf(CheckOf(mPage, 'CallHierarchyDiagram')), 'Aufrufdiagramm auf einem anderen Reiter');
     mPage.Pages.ActivePage := mGeneral;
     mPage.ResetPage;
     Assert.IsTrue(CheckOf(mPage, 'SettingsBackupBeforeImport').Checked, 'Reiter zurückgesetzt');
     Assert.AreEqual(0, mPage.Part<TAtlasSettingsTransferPart>.SettingsExportSecretsChoice.Choice);
-    Assert.IsFalse(CheckOf(mPage, 'HoverProblemActions').Checked, 'anderer Reiter bleibt');
-    Assert.IsTrue(mPage.Marks.IsMarked(CheckOf(mPage, 'HoverProblemActions')));
+    Assert.IsFalse(CheckOf(mPage, 'CallHierarchyDiagram').Checked, 'anderer Reiter bleibt');
+    Assert.IsTrue(mPage.Marks.IsMarked(CheckOf(mPage, 'CallHierarchyDiagram')));
   finally
     mHost.Free;
   end;
@@ -222,18 +222,18 @@ begin
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.HoverProblemActions := False;
+    mSettings.CallHierarchyDiagram := False;
     mPage.LoadFrom(mSettings);
-    Assert.AreSame(mPage.Marks.Menu, CheckOf(mPage, 'HoverProblemActions').PopupMenu, 'Kontextmenü am Feld');
-    Assert.AreEqual(1, Integer(Length(mPage.Marks.NamesOf(CheckOf(mPage, 'HoverProblemActions')))));
+    Assert.AreSame(mPage.Marks.Menu, CheckOf(mPage, 'CallHierarchyDiagram').PopupMenu, 'Kontextmenü am Feld');
+    Assert.AreEqual(1, Integer(Length(mPage.Marks.NamesOf(CheckOf(mPage, 'CallHierarchyDiagram')))));
     // Wie beim Rechtsklick (ohne das Menü modal zu zeigen).
-    mPage.Marks.Menu.PopupComponent := CheckOf(mPage, 'HoverProblemActions');
+    mPage.Marks.Menu.PopupComponent := CheckOf(mPage, 'CallHierarchyDiagram');
     mPage.Marks.Menu.OnPopup(mPage.Marks.Menu);
     Assert.IsTrue(mPage.Marks.Menu.Items[0].Enabled);
     // Erster Eintrag: „Auf Standard zurücksetzen“.
     mItem := 0;
     mPage.Marks.Menu.Items[mItem].Click;
-    Assert.IsTrue(CheckOf(mPage, 'HoverProblemActions').Checked, 'zurückgesetzt');
+    Assert.IsTrue(CheckOf(mPage, 'CallHierarchyDiagram').Checked, 'zurückgesetzt');
   finally
     mPage.Free;
   end;
@@ -252,13 +252,13 @@ begin
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.HoverProblemActions := False;
+    mSettings.CallHierarchyDiagram := False;
     mPage.LoadFrom(mSettings);
     mPage.Part<TAtlasSettingsTransferPart>.OnExportSettings :=
       procedure(ACurrent: TAtlasPluginSettings)
       begin
         Inc(mExported);
-        Assert.IsFalse(ACurrent.HoverProblemActions, 'Werte der Seite');
+        Assert.IsFalse(ACurrent.CallHierarchyDiagram, 'Werte der Seite');
       end;
     mPage.Part<TAtlasSettingsTransferPart>.OnImportSettings :=
       function(const ACurrent: TAtlasPluginSettings; AProfile: Boolean; out AResult: TAtlasPluginSettings): Boolean
@@ -266,7 +266,7 @@ begin
         Inc(mAsked);
         mProfile := AProfile;
         AResult := ACurrent;
-        AResult.HoverProblemActions := True;
+        AResult.CallHierarchyDiagram := True;
         AResult.SettingsBackupBeforeImport := False;
         Result := True;
       end;
@@ -281,7 +281,7 @@ begin
     mPage.Part<TAtlasSettingsTransferPart>.ImportButton.Click;
     Assert.AreEqual(1, mAsked);
     Assert.IsFalse(mProfile, 'Import aus Datei');
-    Assert.IsTrue(CheckOf(mPage, 'HoverProblemActions').Checked, 'Seite zeigt den Import');
+    Assert.IsTrue(CheckOf(mPage, 'CallHierarchyDiagram').Checked, 'Seite zeigt den Import');
     Assert.IsFalse(CheckOf(mPage, 'SettingsBackupBeforeImport').Checked);
     Assert.IsTrue(mPage.Marks.IsMarked(CheckOf(mPage, 'SettingsBackupBeforeImport')));
     mPage.Part<TAtlasSettingsTransferPart>.ResetAllButton.Click;

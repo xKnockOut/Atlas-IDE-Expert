@@ -3,12 +3,11 @@
 // Setzt das Feature Editorleiste zusammen: Rechnung und Rücksprungpunkte (Providers) und die Dienste des Moduls
 // (TAtlasToolbarHooks) gehen ins Hosting; die Befehle des Hostings (TAtlasToolbarActions) setzt die Shell für Menü,
 // Tasten und Befehlspalette. Den Dialog „Leiste anpassen“
-// reicht NewCustomizer der Optionsseite.
+// öffnet Customize für den Reiter „Editor“ des Moduls.
 
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.EditorToolbar,
   Atlas.IDE.Editor.Toolbar.Contract;
 
 type
@@ -22,8 +21,9 @@ type
     class procedure ThemeChanged; static;
     /// <summary>Befehle des Hostings für Menü, Tasten und Befehlspalette.</summary>
     class function Actions: TAtlasToolbarActions; static;
-    /// <summary>Dialog „Leiste anpassen“ für die Optionsseite.</summary>
-    class function NewCustomizer: IAtlasToolbarCustomizer; static;
+    /// <summary>Dialog „Leiste anpassen“ auf den Werten der Optionsseite; True, wenn er mit OK geschlossen wurde.
+    /// </summary>
+    class function Customize(var ALayout: TAtlasToolbarArrangement): Boolean; static;
   end;
 
 implementation
@@ -100,9 +100,9 @@ begin
     end;
 end;
 
-class function TAtlasToolbarComposition.NewCustomizer: IAtlasToolbarCustomizer;
+class function TAtlasToolbarComposition.Customize(var ALayout: TAtlasToolbarArrangement): Boolean;
 begin
-  Result := TAtlasToolbarCustomizerAdapter.Create;
+  Result := TAtlasToolbarCustomizer.Customize(ALayout);
 end;
 
 end.
