@@ -327,6 +327,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Appearance.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Background.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.BaseContracts.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsSource.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Build.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Drawing.pas"/>

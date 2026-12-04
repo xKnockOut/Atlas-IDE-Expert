@@ -281,6 +281,7 @@ contains
   Atlas.IDE.Base.Shell.Composition.Appearance in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Appearance.pas',
   Atlas.IDE.Base.Shell.Composition.Background in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Background.pas',
   Atlas.IDE.Base.Shell.Composition.BaseContracts in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.BaseContracts.pas',
+  Atlas.IDE.Base.Shell.Composition.SettingsSource in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsSource.pas',
   Atlas.IDE.Base.Shell.Composition.SettingsServices in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsServices.pas',
   Atlas.IDE.Base.Shell.Composition.Build in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Build.pas',
   Atlas.IDE.Base.Shell.Composition.Drawing in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.Drawing.pas',

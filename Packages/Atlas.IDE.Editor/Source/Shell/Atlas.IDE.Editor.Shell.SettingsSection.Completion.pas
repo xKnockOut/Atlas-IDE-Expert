@@ -17,9 +17,44 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Completion.Favorites,
   Atlas.Vcl.Options.ChoiceBox,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Core.SettingsSection;
 
 type
+  /// <summary>Liste der angehefteten Favoriten (#458) mit „Entfernen“ und „Alle entfernen“ im Reiter
+  /// „Vervollständigung“; wirkt sofort, nicht erst mit OK.</summary>
+  TAtlasEditorFavoriteRows = class
+  private
+    FHost: IAtlasSettingsSectionHost;
+    FList: TListBox;
+    FRemove: TButton;
+    FRemoveAll: TButton;
+    /// <summary>Schlüssel je Zeile der Liste.</summary>
+    FKeys: TArray<string>;
+    FOnFavorites: TFunc<TArray<TAtlasFavorite>>;
+    FOnRemove: TProc<TArray<string>>;
+    procedure RemoveClick(Sender: TObject);
+    procedure RemoveAllClick(Sender: TObject);
+  public
+    /// <summary>Favoriten aus TAtlasIdeFavorites; Tests ersetzen OnFavorites und OnRemove.</summary>
+    constructor Create;
+    /// <summary>Liste und Knöpfe in AHost anlegen (Elemente gehören AOwner); gesperrt, wenn ASwitch aus ist.
+    /// </summary>
+    procedure Build(const AHost: IAtlasSettingsSectionHost; AOwner: TComponent; ASwitch: TComponent);
+    /// <summary>Liste neu lesen; ohne Fenster füllt sie der nächste Aufruf mit Fenster.</summary>
+    procedure Refresh;
+    /// <summary>Elemente vergessen; danach greift nichts mehr auf die Seite zu.</summary>
+    procedure Close;
+    /// <summary>Angeheftete Favoriten für die Liste; nil = keine Liste.</summary>
+    property OnFavorites: TFunc<TArray<TAtlasFavorite>> read FOnFavorites write FOnFavorites;
+    /// <summary>Favoriten mit diesen Schlüsseln lösen, sofort.</summary>
+    property OnRemove: TProc<TArray<string>> read FOnRemove write FOnRemove;
+    /// <summary>Zum Testen.</summary>
+    property List: TListBox read FList;
+    property Remove: TButton read FRemove;
+    property RemoveAll: TButton read FRemoveAll;
+  end;
+
   /// <summary>Reiter „Vervollständigung“ (#2929): Werte der Liste, Favoriten, Verlauf.</summary>
   TAtlasEditorCompletionSection = class(TAtlasSettingsSection)
   public const
@@ -38,16 +73,10 @@ type
     FListScope: TAtlasChoiceBox;
     FResetHistory: TButton;
     FResetWidths: TButton;
-    FFavoritesList: TListBox;
-    FFavoritesRemove: TButton;
-    FFavoritesRemoveAll: TButton;
-    /// <summary>Schlüssel je Zeile der Favoritenliste.</summary>
-    FFavoriteKeys: TArray<string>;
+    FFavoriteRows: TAtlasEditorFavoriteRows;
     /// <summary>Breiten der Liste (gezogen bzw. zurückgesetzt), gespeichert mit OK.</summary>
     FListWidth: Integer;
     FPanelWidth: Integer;
-    FOnFavorites: TFunc<TArray<TAtlasFavorite>>;
-    FOnRemoveFavorites: TProc<TArray<string>>;
     FOnResetHistory: TProc;
     procedure AddRowsUpDown;
     procedure BuildList;
@@ -57,34 +86,26 @@ type
     procedure AutoWidthClick(Sender: TObject);
     procedure ResetHistoryClick(Sender: TObject);
     procedure ResetWidthsClick(Sender: TObject);
-    procedure FavoritesRemoveClick(Sender: TObject);
-    procedure FavoritesRemoveAllClick(Sender: TObject);
     procedure ShowAutoWidth;
   protected
     procedure BuildRows; override;
   public
     /// <summary>Favoriten aus TAtlasIdeFavorites, Verlauf über TAtlasIdeHistory; Tests ersetzen beides.</summary>
     constructor Create; override;
+    destructor Destroy; override;
     function OwnerId: string; override;
     function AreaId: string; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
     procedure WindowReady; override;
     procedure Close; override;
-    /// <summary>Liste der angehefteten Favoriten neu lesen (#458).</summary>
-    procedure RefreshFavorites;
-    /// <summary>Angeheftete Favoriten für die Liste; nil = keine Liste.</summary>
-    property OnFavorites: TFunc<TArray<TAtlasFavorite>> read FOnFavorites write FOnFavorites;
-    /// <summary>Favoriten mit diesen Schlüsseln lösen („Entfernen“, „Alle entfernen“), sofort.</summary>
-    property OnRemoveFavorites: TProc<TArray<string>> read FOnRemoveFavorites write FOnRemoveFavorites;
+    /// <summary>Liste der angehefteten Favoriten (#458).</summary>
+    property Favorites: TAtlasEditorFavoriteRows read FFavoriteRows;
     /// <summary>„Verlauf zurücksetzen“ der lernenden Gewichtung (#418), sofort.</summary>
     property OnResetHistory: TProc read FOnResetHistory write FOnResetHistory;
     /// <summary>Zum Testen.</summary>
     property AutoWidth: TCheckBox read FAutoWidth;
     property FavoritesCheck: TCheckBox read FFavorites;
-    property FavoritesList: TListBox read FFavoritesList;
-    property FavoritesRemove: TButton read FFavoritesRemove;
-    property FavoritesRemoveAll: TButton read FFavoritesRemoveAll;
     property ResetHistoryButton: TButton read FResetHistory;
     property ListModeChoice: TAtlasChoiceBox read FListMode;
     property ListScopeChoice: TAtlasChoiceBox read FListScope;
@@ -143,9 +164,9 @@ begin
   end;
 end;
 
-{ TAtlasEditorCompletionSection }
+{ TAtlasEditorFavoriteRows }
 
-constructor TAtlasEditorCompletionSection.Create;
+constructor TAtlasEditorFavoriteRows.Create;
 begin
   inherited Create;
   FOnFavorites :=
@@ -153,7 +174,7 @@ begin
     begin
       Result := TAtlasIdeFavorites.Items;
     end;
-  FOnRemoveFavorites :=
+  FOnRemove :=
     procedure(AKeys: TArray<string>)
     begin
       TAtlasGuard.Run(TAtlasFeature.Settings,
@@ -162,7 +183,124 @@ begin
           TAtlasIdeFavorites.Remove(AKeys);
         end);
     end;
+end;
+
+procedure TAtlasEditorFavoriteRows.Build(const AHost: IAtlasSettingsSectionHost; AOwner: TComponent;
+  ASwitch: TComponent);
+var
+  mList, mButtons: TWinControl;
+begin
+  FHost := AHost;
+  mList := FHost.AddRow(cFavoritesListHeight, nil) as TWinControl;
+  FList := TAtlasListBox.Create(AOwner);
+  FList.Parent := mList;
+  FList.Align := alClient;
+  FList.MultiSelect := True;
+  mButtons := FHost.AddRow(cButtonRowHeight, nil) as TWinControl;
+  FRemove := TAtlasSettingsPageSheets.NewRowButton(AOwner, mButtons, 0, cRowButtonWidth,
+    Txt(TAtlasEditorTextId.SettingsFavoritesRemove), RemoveClick);
+  FRemoveAll := TAtlasSettingsPageSheets.NewRowButton(AOwner, mButtons, cRowButtonStep, cRowButtonWidth,
+    Txt(TAtlasEditorTextId.SettingsFavoritesRemoveAll), RemoveAllClick);
+  // Liste und Knöpfe gehören zum Schalter: gesperrt, wenn er aus ist (#890).
+  FHost.Attach(mList, ASwitch);
+  FHost.Attach(mButtons, ASwitch);
+end;
+
+procedure TAtlasEditorFavoriteRows.Refresh;
+var
+  mFavorites: TArray<TAtlasFavorite>;
+  mFavorite: TAtlasFavorite;
+  mAny: Boolean;
+begin
+  // Ohne Fenster füllt WindowReady die Liste.
+  if (FList = nil) or not FHost.ListReady(FList) then
+  begin
+    Exit;
+  end;
+  mFavorites := nil;
+  if Assigned(FOnFavorites) then
+  begin
+    mFavorites := FOnFavorites();
+  end;
+  FKeys := nil;
+  mAny := Length(mFavorites) > 0;
+  FList.Items.BeginUpdate;
+  try
+    FList.Items.Clear;
+    for mFavorite in mFavorites do
+    begin
+      FList.Items.Add(mFavorite.DisplayName);
+      FKeys := FKeys + [mFavorite.Key];
+    end;
+    if not mAny then
+    begin
+      FList.Items.Add(Txt(TAtlasEditorTextId.SettingsFavoritesNone));
+    end;
+  finally
+    FList.Items.EndUpdate;
+  end;
+  FHost.Allow(FList, mAny);
+  FHost.Allow(FRemove, mAny and Assigned(FOnRemove));
+  FHost.Allow(FRemoveAll, mAny and Assigned(FOnRemove));
+end;
+
+procedure TAtlasEditorFavoriteRows.RemoveClick(Sender: TObject);
+var
+  mKeys: TArray<string>;
+  mIndex: Integer;
+begin
+  if not Assigned(FOnRemove) then
+  begin
+    Exit;
+  end;
+  mKeys := nil;
+  for mIndex := 0 to Min(FList.Items.Count, Length(FKeys)) - 1 do
+  begin
+    if FList.Selected[mIndex] then
+    begin
+      mKeys := mKeys + [FKeys[mIndex]];
+    end;
+  end;
+  if Length(mKeys) = 0 then
+  begin
+    Exit;
+  end;
+  FOnRemove(mKeys);
+  Refresh;
+end;
+
+procedure TAtlasEditorFavoriteRows.RemoveAllClick(Sender: TObject);
+begin
+  if not Assigned(FOnRemove) or (Length(FKeys) = 0) then
+  begin
+    Exit;
+  end;
+  FOnRemove(Copy(FKeys));
+  Refresh;
+end;
+
+procedure TAtlasEditorFavoriteRows.Close;
+begin
+  FList := nil;
+  FRemove := nil;
+  FRemoveAll := nil;
+  FKeys := nil;
+  FHost := nil;
+end;
+
+{ TAtlasEditorCompletionSection }
+
+constructor TAtlasEditorCompletionSection.Create;
+begin
+  inherited Create;
+  FFavoriteRows := TAtlasEditorFavoriteRows.Create;
   FOnResetHistory := TAtlasIdeHistory.Reset;
+end;
+
+destructor TAtlasEditorCompletionSection.Destroy;
+begin
+  FFavoriteRows.Free;
+  inherited Destroy;
 end;
 
 function TAtlasEditorCompletionSection.OwnerId: string;
@@ -239,23 +377,9 @@ begin
 end;
 
 procedure TAtlasEditorCompletionSection.BuildFavorites;
-var
-  mList, mButtons: TWinControl;
 begin
   Title(Txt(TAtlasEditorTextId.SettingsFavoritesTitle));
-  mList := Host.AddRow(cFavoritesListHeight, nil) as TWinControl;
-  FFavoritesList := TAtlasListBox.Create(FOwner);
-  FFavoritesList.Parent := mList;
-  FFavoritesList.Align := alClient;
-  FFavoritesList.MultiSelect := True;
-  mButtons := Host.AddRow(cButtonRowHeight, nil) as TWinControl;
-  FFavoritesRemove := TAtlasSettingsPageSheets.NewRowButton(FOwner, mButtons, 0, cRowButtonWidth,
-    Txt(TAtlasEditorTextId.SettingsFavoritesRemove), FavoritesRemoveClick);
-  FFavoritesRemoveAll := TAtlasSettingsPageSheets.NewRowButton(FOwner, mButtons, cRowButtonStep, cRowButtonWidth,
-    Txt(TAtlasEditorTextId.SettingsFavoritesRemoveAll), FavoritesRemoveAllClick);
-  // Liste und Knöpfe gehören zum Schalter: gesperrt, wenn er aus ist (#890).
-  Host.Attach(mList, FFavorites);
-  Host.Attach(mButtons, FFavorites);
+  FFavoriteRows.Build(Host, FOwner, FFavorites);
 end;
 
 procedure TAtlasEditorCompletionSection.BuildRows;
@@ -332,80 +456,7 @@ end;
 procedure TAtlasEditorCompletionSection.WindowReady;
 begin
   inherited WindowReady;
-  RefreshFavorites;
-end;
-
-procedure TAtlasEditorCompletionSection.RefreshFavorites;
-var
-  mFavorites: TArray<TAtlasFavorite>;
-  mFavorite: TAtlasFavorite;
-  mAny: Boolean;
-begin
-  // Ohne Fenster füllt WindowReady die Liste.
-  if Closed or (FFavoritesList = nil) or not Host.ListReady(FFavoritesList) then
-  begin
-    Exit;
-  end;
-  mFavorites := nil;
-  if Assigned(FOnFavorites) then
-  begin
-    mFavorites := FOnFavorites();
-  end;
-  FFavoriteKeys := nil;
-  mAny := Length(mFavorites) > 0;
-  FFavoritesList.Items.BeginUpdate;
-  try
-    FFavoritesList.Items.Clear;
-    for mFavorite in mFavorites do
-    begin
-      FFavoritesList.Items.Add(mFavorite.DisplayName);
-      FFavoriteKeys := FFavoriteKeys + [mFavorite.Key];
-    end;
-    if not mAny then
-    begin
-      FFavoritesList.Items.Add(Txt(TAtlasEditorTextId.SettingsFavoritesNone));
-    end;
-  finally
-    FFavoritesList.Items.EndUpdate;
-  end;
-  Host.Allow(FFavoritesList, mAny);
-  Host.Allow(FFavoritesRemove, mAny and Assigned(FOnRemoveFavorites));
-  Host.Allow(FFavoritesRemoveAll, mAny and Assigned(FOnRemoveFavorites));
-end;
-
-procedure TAtlasEditorCompletionSection.FavoritesRemoveClick(Sender: TObject);
-var
-  mKeys: TArray<string>;
-  mIndex: Integer;
-begin
-  if not Assigned(FOnRemoveFavorites) then
-  begin
-    Exit;
-  end;
-  mKeys := nil;
-  for mIndex := 0 to Min(FFavoritesList.Items.Count, Length(FFavoriteKeys)) - 1 do
-  begin
-    if FFavoritesList.Selected[mIndex] then
-    begin
-      mKeys := mKeys + [FFavoriteKeys[mIndex]];
-    end;
-  end;
-  if Length(mKeys) = 0 then
-  begin
-    Exit;
-  end;
-  FOnRemoveFavorites(mKeys);
-  RefreshFavorites;
-end;
-
-procedure TAtlasEditorCompletionSection.FavoritesRemoveAllClick(Sender: TObject);
-begin
-  if not Assigned(FOnRemoveFavorites) or (Length(FFavoriteKeys) = 0) then
-  begin
-    Exit;
-  end;
-  FOnRemoveFavorites(Copy(FFavoriteKeys));
-  RefreshFavorites;
+  FFavoriteRows.Refresh;
 end;
 
 procedure TAtlasEditorCompletionSection.Close;
@@ -417,10 +468,7 @@ begin
   FListScope := nil;
   FResetHistory := nil;
   FResetWidths := nil;
-  FFavoritesList := nil;
-  FFavoritesRemove := nil;
-  FFavoritesRemoveAll := nil;
-  FFavoriteKeys := nil;
+  FFavoriteRows.Close;
   FreeAndNil(FOwner);
   inherited Close;
 end;

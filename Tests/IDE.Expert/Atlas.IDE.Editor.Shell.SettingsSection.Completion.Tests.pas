@@ -145,7 +145,7 @@ end;
 /// <summary>ASection liest und löst Favoriten über AFavorites.</summary>
 procedure WireFavorites(ASection: TAtlasEditorCompletionSection; AFavorites: TAtlasFavorites);
 begin
-  ASection.OnRemoveFavorites :=
+  ASection.Favorites.OnRemove :=
     procedure(AKeys: TArray<string>)
     var
       mKey: string;
@@ -155,7 +155,7 @@ begin
         AFavorites.Remove(mKey);
       end;
     end;
-  ASection.OnFavorites :=
+  ASection.Favorites.OnFavorites :=
     function: TArray<TAtlasFavorite>
     begin
       Result := AFavorites.Items;
@@ -199,18 +199,18 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.Favorites, 'abschaltbar');
-    Assert.IsFalse(FSection.FavoritesRemove.Enabled, 'Liste gehört zum Schalter (#890)');
+    Assert.IsFalse(FSection.Favorites.Remove.Enabled, 'Liste gehört zum Schalter (#890)');
     FSection.FavoritesCheck.Checked := True;
-    Assert.AreEqual(3, Integer(FSection.FavoritesList.Items.Count));
-    Assert.AreEqual('TDataSet.Open', FSection.FavoritesList.Items[0]);
-    FSection.FavoritesList.Selected[1] := True;
-    FSection.FavoritesRemove.Click;
+    Assert.AreEqual(3, Integer(FSection.Favorites.List.Items.Count));
+    Assert.AreEqual('TDataSet.Open', FSection.Favorites.List.Items[0]);
+    FSection.Favorites.List.Selected[1] := True;
+    FSection.Favorites.Remove.Click;
     Assert.AreEqual(2, Integer(mFavorites.Count), 'Close gelöst');
-    Assert.AreEqual('TDataSet.ParamByName', FSection.FavoritesList.Items[1]);
-    FSection.FavoritesRemoveAll.Click;
+    Assert.AreEqual('TDataSet.ParamByName', FSection.Favorites.List.Items[1]);
+    FSection.Favorites.RemoveAll.Click;
     Assert.AreEqual(0, Integer(mFavorites.Count));
-    Assert.AreEqual(1, Integer(FSection.FavoritesList.Items.Count), 'nur der Hinweis „keine“');
-    Assert.IsFalse(FSection.FavoritesRemoveAll.Enabled);
+    Assert.AreEqual(1, Integer(FSection.Favorites.List.Items.Count), 'nur der Hinweis „keine“');
+    Assert.IsFalse(FSection.Favorites.RemoveAll.Enabled);
   finally
     mHost.Free;
     mFavorites.Free;

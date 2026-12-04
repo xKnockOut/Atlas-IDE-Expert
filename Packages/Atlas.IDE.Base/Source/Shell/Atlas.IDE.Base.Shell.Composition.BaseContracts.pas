@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Base.Shell.Composition.BaseContracts;
 
 // Verträge von Base für die Editor-Funktionen (#2929) anmelden: die Einstellungen als Quelle von TAtlasSettings
-// (Atlas.Plugin.Settings.Access, #3093), die gezeichneten Elemente als IAtlasEditorElements, die Änderungen am
+// (Atlas.Plugin.Settings.Access, #3093; Quelle aus Atlas.IDE.Base.Shell.Composition.SettingsSource), die gezeichneten Elemente als IAtlasEditorElements, die Änderungen am
 // Code als IAtlasCodeEdits und die Befehle für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“
 // (IAtlasUndoCommands, IAtlasResultsCommands, IAtlasResultsItems, IAtlasProblemsCommands) samt den Befunden der
 // Dateien (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands, IAtlasNavigationWindows), das Kontextmenü
@@ -23,7 +23,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.Access,
@@ -42,16 +41,14 @@ uses
   Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Base.Adapters.ModuleContributions,
   Atlas.IDE.Base.Shell.Adapters.EditorPreview,
-  Atlas.Plugin.Settings.QuickToggles,
-  Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Platform.StructureSwitch,
   Atlas.IDE.Base.Shell.Adapters.EditorElements,
   Atlas.IDE.Base.Shell.Adapters.CodeEdits,
   Atlas.IDE.Base.Shell.Adapters.ResultsItems,
   Atlas.IDE.Base.Shell.Adapters.Workbench,
   Atlas.IDE.Base.Shell.Adapters.HostServices,
   Atlas.IDE.Base.Shell.Adapters.RecentFiles,
-  Atlas.IDE.Base.Shell.Composition.Commands;
+  Atlas.IDE.Base.Shell.Composition.Commands,
+  Atlas.IDE.Base.Shell.Composition.SettingsSource;
 
 var
   /// <summary>Anmeldung von IAtlasEditorElements bis RevokeBaseContracts.</summary>
@@ -73,80 +70,6 @@ begin
     begin
       Result := AtlasModuleRegistry;
     end;
-end;
-
-/// <summary>Schnellschalter für die Quelle von TAtlasSettings: Sitzungswerte, Beschriftung, Abgleich mit der IDE.
-/// </summary>
-procedure AddSessionAccess(var ASource: TAtlasSettingsSource);
-begin
-  ASource.SessionValue :=
-    function(const AKey: string; out AValue: Boolean): Boolean
-    begin
-      AValue := False;
-      Result := TAtlasIdeSettings.Session.TryGet(AKey, AValue);
-    end;
-  ASource.PutSessionValue :=
-    procedure(AKey: string; AValue: Boolean)
-    var
-      mSession: TAtlasToggleSession;
-    begin
-      mSession := TAtlasIdeSettings.Session;
-      mSession.Put(AKey, AValue);
-      TAtlasIdeSettings.SetSession(mSession);
-    end;
-  ASource.DropSessionValue :=
-    procedure(AKey: string)
-    var
-      mSession: TAtlasToggleSession;
-    begin
-      mSession := TAtlasIdeSettings.Session;
-      mSession.Drop(AKey);
-      TAtlasIdeSettings.SetSession(mSession);
-    end;
-  ASource.ToggleCaption :=
-    function(AKey: string): string
-    var
-      mToggle: TAtlasQuickToggle;
-    begin
-      Result := '';
-      if TAtlasQuickToggles.Find(TAtlasIdeSettings.QuickToggles, AKey, mToggle) then
-      begin
-        Result := mToggle.Caption;
-      end;
-    end;
-  ASource.SyncIde :=
-    procedure
-    begin
-      TAtlasIdeStructureSwitch.Sync;
-    end;
-end;
-
-/// <summary>Quelle von TAtlasSettings über TAtlasIdeSettings: So lesen die Module die Einstellungen, ohne
-/// Atlas.IDE.Base.Core.Settings einzubinden.</summary>
-function IdeSettingsSource: TAtlasSettingsSource;
-begin
-  Result := Default(TAtlasSettingsSource);
-  Result.Current :=
-    function: TAtlasPluginSettings
-    begin
-      Result := TAtlasIdeSettings.Current;
-    end;
-  Result.Stored :=
-    function: TAtlasPluginSettings
-    begin
-      Result := TAtlasIdeSettings.Stored;
-    end;
-  Result.Update :=
-    procedure(ASettings: TAtlasPluginSettings)
-    begin
-      TAtlasIdeSettings.Update(ASettings);
-    end;
-  Result.Revision :=
-    function: Cardinal
-    begin
-      Result := TAtlasIdeSettings.Revision;
-    end;
-  AddSessionAccess(Result);
 end;
 
 procedure ProvideBaseContracts;
