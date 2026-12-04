@@ -303,6 +303,7 @@ begin
   mStored := TAtlasFindingsLayout.FromSettings(mNext);
   mLayout := TAtlasFindingsLayout.Create(mStored, AFrame.Scope, AFrame.ScopeProject, AFrame.Grouping,
     AFrame.ColumnsText, AFrame.OpenFirst);
+  mLayout.HiddenControls := AFrame.HiddenControlsText;
   if mLayout.Same(mStored) then
   begin
     Exit;
@@ -630,6 +631,7 @@ begin
   AFrame.ApplyScopeSettings(mSettings.ProblemsWindowScopeProjects, mSettings.ProblemsWindowScopeProject);
   AFrame.ApplyTierSettings(mSettings.ProblemsWindowOpenFirst, ClosedUnitsOf(mSettings.ProblemsWindowClosedUnits),
     mSettings.ProblemsWindowShowCleanActive);
+  AFrame.ApplyBarSettings(mSettings.ProblemsWindowHiddenControls);
 end;
 
 /// <summary>Öffnen, Beheben und Unterdrücken aus der Liste.</summary>
@@ -913,6 +915,7 @@ begin
     mFrame.ApplyScopeSettings(Settings.ProblemsWindowScopeProjects, Settings.ProblemsWindowScopeProject);
     mFrame.ApplyTierSettings(Settings.ProblemsWindowOpenFirst, ClosedUnitsOf(Settings.ProblemsWindowClosedUnits),
       Settings.ProblemsWindowShowCleanActive);
+    mFrame.ApplyBarSettings(Settings.ProblemsWindowHiddenControls);
     Refresh(True);
   end;
 end;

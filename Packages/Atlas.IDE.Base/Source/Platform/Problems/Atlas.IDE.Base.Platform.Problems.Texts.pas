@@ -31,7 +31,10 @@ type
     ProblemsMenuCopyPrompt, ProblemsPromptCopied, ProblemsPromptFailed,
     UsesUnusedHint, UsesInitializationHint, UsesAllowlistHint, UsesImplementationHint,
     // Abruf der IDE-Fehler angehalten (dauerte zu lange).
-    ProblemsIdeErrorsPaused);
+    ProblemsIdeErrorsPaused,
+    // Leiste anpassen (#3541): Untermenü und Einträge, die kein Steuerelement beschriften.
+    ProblemsMenuCustomizeBar, ProblemsBarScope, ProblemsBarCategory, ProblemsBarGrouping, ProblemsBarFilter,
+    ProblemsBarSource, ProblemsBarLive, ProblemsBarStatus, ProblemsBarShowAll);
 
   TAtlasProblemsStrings = class
   public
@@ -121,7 +124,16 @@ const
      '%s wird wegen initialization nicht als ungenutzt gezeigt',
      '%s steht in usesKeep (atlas.json) und wird nicht als ungenutzt gezeigt',
      '%s wird nur in der implementation gebraucht',
-     'Fehler der IDE: Der Abruf dauerte %d ms. Atlas fragt in dieser Sitzung nicht mehr nach (problems.ideErrors).'),
+     'Fehler der IDE: Der Abruf dauerte %d ms. Atlas fragt in dieser Sitzung nicht mehr nach (problems.ideErrors).',
+     'Leiste anpassen',
+     'Bereich',
+     'Kategorien',
+     'Gruppierung',
+     'Filter',
+     'Quelle (Atlas und IDE)',
+     'Live-Anzeige',
+     'Statuszeile',
+     'Alle zeigen'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -195,7 +207,16 @@ const
      '%s is not shown as unused because of its initialization',
      '%s is listed in usesKeep (atlas.json) and not shown as unused',
      '%s is only needed in the implementation',
-     'IDE errors: the request took %d ms. Atlas stops asking for the rest of this session (problems.ideErrors).'));
+     'IDE errors: the request took %d ms. Atlas stops asking for the rest of this session (problems.ideErrors).',
+     'Customize bar',
+     'Scope',
+     'Categories',
+     'Grouping',
+     'Filter',
+     'Source (Atlas and IDE)',
+     'Live indicator',
+     'Status line',
+     'Show all'));
 
 { TAtlasProblemsStrings }
 

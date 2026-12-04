@@ -5092,6 +5092,16 @@
       "x-control": "Spaltenkopf im Fenster (Ziehen, Breite, Kontextmenü)",
       "x-issue": "#909"
     },
+    "ProblemsWindowHiddenControls": {
+      "type": "string",
+      "default": "",
+      "description": "Ausgeblendete Elemente der Werkzeugleiste und der Statuszeile des Fensters, durch Komma getrennt: scope (Bereich), error, warning, info (Umschalter je Art), category, groupBy, openFirst, filter (Textfilter), source (Quelle), live (Anzeige „Live“), status (Statuszeile); leer = alle sichtbar. Ein ausgeblendeter Filter filtert nicht. Ein- und ausblenden auch über „Leiste anpassen“ (Rechtsklick auf Leiste, Statuszeile oder Liste).",
+      "x-key": "problems.window.hiddenControls",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Textfeld und Menü „Leiste anpassen“ im Fenster",
+      "x-issue": "#3541"
+    },
     "ProblemsWindowCompiler": {
       "type": "boolean",
       "default": false,

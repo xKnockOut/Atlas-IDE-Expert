@@ -797,6 +797,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ProblemsServer.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ProblemsEditors.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameList.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameBar.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Frame.pas">
             <Form>AtlasProblemsFrame</Form>
             <FormType>dfm</FormType>
@@ -940,6 +941,9 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Toolbar\Atlas.Plugin.Toolbar.Glyphs.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Images\Atlas.Vcl.Images.ToolbarGlyphs.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StatusBarItems.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ItemList.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsBar.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.HiddenControls.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Switches.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\StatusBar\Atlas.Plugin.StatusBar.Layout.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\StatusBar\Atlas.Plugin.StatusBar.Content.pas"/>

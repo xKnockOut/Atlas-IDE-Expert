@@ -989,6 +989,10 @@ Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Members.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree.Tests
 Atlas.Plugin.Settings.StoreIo.Tests
+Atlas.Plugin.Settings.ItemList.Tests
+Atlas.Plugin.Settings.ProblemsBar.Tests
+Atlas.Plugin.Settings.StatusBarItems.Tests
+Atlas.Plugin.Problems.HiddenControls.Tests
 Atlas.IDE.Tests.Testing.Stale.Tests
 Atlas.IDE.Tests.Testing.OnSave.Tests
 Atlas.IDE.Tests.Testing.Leaks.Tests

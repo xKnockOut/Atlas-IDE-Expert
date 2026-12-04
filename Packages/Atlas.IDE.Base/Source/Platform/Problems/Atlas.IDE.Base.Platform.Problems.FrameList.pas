@@ -111,6 +111,8 @@ type
     FCategoryTexts: TArray<string>;
     FGroupingTexts: TArray<string>;
     FOriginTexts: TArray<string>;
+    /// <summary>Ausgeblendete Elemente der Leiste (problems.window.hiddenControls, #3541).</summary>
+    FHidden: TArray<string>;
     function AddMenuItem(AParent: TMenuItem; const ACaption: string; AClick: TNotifyEvent): TMenuItem;
     function AddCombo(AWidth: Integer): TComboBox;
     class procedure FillCombo(ACombo: TComboBox; const ATexts: TArray<string>; AIndex: Integer); static;
@@ -215,6 +217,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Platform.Problems.Texts,
   Atlas.Vcl.Problems.KindIcon,
+  Atlas.Plugin.Settings.ProblemsBar,
   Atlas.Plugin.Problems.IdeErrors;
 
 const
@@ -318,7 +321,7 @@ begin
   end;
   ReadColumns;
   FShowIdeErrors := AValue;
-  FOrigin.Visible := AValue;
+  FOrigin.Visible := AValue and not TAtlasProblemsBar.IsHidden(FHidden, TAtlasProblemsBar.cSource);
   // Ausgeschaltet: wieder alle Befunde, der Filter steht beim nächsten Einschalten auf „Atlas und IDE“.
   if not AValue then
   begin
