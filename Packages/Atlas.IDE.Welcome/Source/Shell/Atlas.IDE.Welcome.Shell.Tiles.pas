@@ -16,6 +16,10 @@
 // nächsten Rebuild) halten danach nichts mehr vom Modul und geben beim
 // Freigeben keinen Code des entladenen Moduls frei.
 // Umgekehrt stellt es IAtlasWelcomeBoard und IAtlasWelcomeProjects bereit.
+// Jeder Aufruf in die Ansicht einer Kachel ist Code eines anderen Moduls: Wirft
+// er, meldet die Seite den Fehler als Quelle der Kachel und ruft diese Ansicht
+// nicht mehr. Die Kachel bleibt leer, Tafel und übrige Bereiche stehen (früher
+// riss eine werfende Kachel den Aufbau der ganzen Tafel ab).
 // Alles im Hauptthread.
 
 interface
@@ -83,7 +87,14 @@ type
     FHost: THost;
     FHostRef: IAtlasWelcomeTileHost;
     FView: IAtlasWelcomeTileView;
+    // Ein Aufruf in die Ansicht hat geworfen: keiner mehr bis zum Detach.
+    FFailed: Boolean;
     procedure Attach(const AView: IAtlasWelcomeTileView);
+    /// <summary>AStep ruft die Ansicht der Kachel; ohne Ansicht oder nach einem Fehler nicht.</summary>
+    procedure ViewCall(const AStep: TProc);
+    /// <summary>Ein Aufruf in die Ansicht hat geworfen: der Sicherung als Quelle der Kachel melden, danach keiner
+    /// mehr.</summary>
+    procedure ViewFailed(AError: Exception);
     /// <summary>Ansicht in das Fenster der Fläche legen; ohne Fenster nichts.</summary>
     procedure PlaceView;
     /// <summary>Ansicht aus dem Fenster der Fläche nehmen, bevor es verschwindet.</summary>
@@ -167,7 +178,12 @@ type
 implementation
 
 uses
-  System.Types;
+  System.Types,
+  Atlas.Plugin.Diagnostics.Guard;
+
+const
+  // Quelle der Sicherung je Kachel: Fehler einer Kachel legen nur sie still.
+  cTileSource = 'welcome.tile.%s';
 
 type
   TTileLink = class(TInterfacedObject, IAtlasWelcomeTileLink)
@@ -263,21 +279,48 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasWelcomeTileFrame.BodyHeight: Integer;
+procedure TAtlasWelcomeTileFrame.ViewFailed(AError: Exception);
 begin
-  Result := 0;
-  if FView <> nil then
+  FFailed := True;
+  TAtlasGuard.ReportProvider(Format(cTileSource, [SectionId]), AError);
+end;
+
+procedure TAtlasWelcomeTileFrame.ViewCall(const AStep: TProc);
+begin
+  if (FView = nil) or FFailed then
   begin
-    Result := FView.BodyHeight;
+    Exit;
   end;
+  try
+    AStep();
+  except
+    on E: Exception do
+    begin
+      ViewFailed(E);
+    end;
+  end;
+end;
+
+function TAtlasWelcomeTileFrame.BodyHeight: Integer;
+var
+  mHeight: Integer;
+begin
+  mHeight := 0;
+  ViewCall(
+    procedure
+    begin
+      mHeight := FView.BodyHeight;
+    end);
+  Result := mHeight;
 end;
 
 procedure TAtlasWelcomeTileFrame.UpdateContent;
 begin
-  if FView <> nil then
-  begin
-    FView.UpdateContent;
-  end;
+  ViewCall(
+    procedure
+    begin
+      FView.UpdateContent;
+    end);
   inherited UpdateContent;
 end;
 
@@ -297,17 +340,29 @@ end;
 
 procedure TAtlasWelcomeTileFrame.PlaceView;
 begin
-  if (FView <> nil) and (FArea <> nil) and FArea.HandleAllocated then
+  if (FArea <> nil) and FArea.HandleAllocated then
   begin
-    FView.Place(FArea.Handle, FArea.ClientRect, FArea.CurrentPPI);
+    ViewCall(
+      procedure
+      begin
+        FView.Place(FArea.Handle, FArea.ClientRect, FArea.CurrentPPI);
+      end);
   end;
 end;
 
 procedure TAtlasWelcomeTileFrame.UnplaceView;
 begin
+  // Auch nach einem Fehler: Die Ansicht darf nicht im Fenster bleiben, das gleich verschwindet.
   if (FView <> nil) and (FArea <> nil) and FArea.HandleAllocated then
   begin
-    FView.Place(0, TRect.Empty, 0);
+    try
+      FView.Place(0, TRect.Empty, 0);
+    except
+      on E: Exception do
+      begin
+        ViewFailed(E);
+      end;
+    end;
   end;
 end;
 
@@ -320,6 +375,7 @@ begin
   UnplaceView;
   // Mit der letzten Referenz gibt das Modul sein Steuerelement frei, solange es noch geladen ist (Regel 3).
   FView := nil;
+  FFailed := False;
   FreeAndNil(FArea);
   Invalidate;
 end;
@@ -514,6 +570,7 @@ function TAtlasIdeWelcomeTiles.CreateFrame(const AId: string; AOwner: TComponent
 var
   mTile: IAtlasWelcomeTile;
   mFrame: TAtlasWelcomeTileFrame;
+  mView: IAtlasWelcomeTileView;
 begin
   Result := nil;
   if not FTiles.TryGetValue(AId, mTile) then
@@ -524,7 +581,17 @@ begin
   mFrame.SectionId := AId;
   mFrame.FTiles := Self;
   FFrames.Add(mFrame);
-  mFrame.Attach(mTile.CreateView(mFrame.FHostRef));
+  mView := nil;
+  try
+    mView := mTile.CreateView(mFrame.FHostRef);
+  except
+    // Ohne Ansicht bleibt der Rahmen leer; die Tafel baut die übrigen Bereiche trotzdem auf.
+    on E: Exception do
+    begin
+      TAtlasGuard.ReportProvider(Format(cTileSource, [AId]), E);
+    end;
+  end;
+  mFrame.Attach(mView);
   Result := mFrame;
 end;
 

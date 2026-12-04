@@ -2,7 +2,9 @@
 
 // Tests der Sprint-Kachel (#1277) ohne IDE: Texte (Kopf, Zahlen, Vergleich,
 // Hinweise, Stand, Tooltip je Tag) auf Deutsch und Englisch, Klickflächen und
-// dass Klicks die Quelle erst über die Nachrichtenschleife erreichen.
+// dass Klicks die Quelle erst über die Nachrichtenschleife erreichen. Ohne
+// Parent (die Willkommensseite hängt die Kachel nur über ParentWindow ein)
+// misst sie, ohne ein Fenster anzulegen.
 
 interface
 
@@ -33,6 +35,11 @@ type
     /// „zuordnen …“.</summary>
     [Test]
     procedure ClicksReachSource;
+    /// <summary>Wie auf der Willkommensseite: ohne Parent und ohne Fenster nennt die Kachel ihre Höhe, ohne ein
+    /// Fenster anzulegen (vorher „Element … hat kein übergeordnetes Fenster“, die Tafel blieb leer); über
+    /// ParentWindow eingehängt dieselbe Breite.</summary>
+    [Test]
+    procedure HeightWithoutParent;
   end;
 
 implementation
@@ -370,6 +377,39 @@ begin
     CheckSynchronize;
     Assert.AreEqual('assign', mFake.Calls[0]);
   finally
+    mHost.Free;
+    mFake.Calls := nil;
+  end;
+end;
+
+procedure TAtlasTrackerSprintViewTests.HeightWithoutParent;
+var
+  mHost: TForm;
+  mFake: TFakeSprint;
+  mSource: IAtlasSprintSource;
+  mView: TAtlasTrackerSprintView;
+  mHeight: Integer;
+begin
+  mFake := TFakeSprint.Create;
+  mSource := mFake;
+  mHost := nil;
+  mView := TAtlasTrackerSprintView.Create(nil);
+  try
+    mFake.FTile := Running;
+    mView.Width := 600;
+    mView.Source := mSource;
+    mHeight := mView.BodyHeight;
+    Assert.IsFalse(mView.HandleAllocated, 'Messen legt kein Fenster an');
+    Assert.AreEqual(600, mView.ContentWidth);
+    Assert.IsTrue(mHeight > 0);
+    mHost := TForm.CreateNew(nil);
+    mView.ParentWindow := mHost.Handle;
+    mView.HandleNeeded;
+    Assert.AreEqual(mView.ClientWidth, mView.ContentWidth, 'mit Fenster die Breite des Fensters');
+    Assert.AreEqual(mHeight, mView.BodyHeight, 'gleiche Höhe mit Fenster');
+    mView.ParentWindow := 0;
+  finally
+    mView.Free;
     mHost.Free;
     mFake.Calls := nil;
   end;

@@ -7,6 +7,10 @@
 // über OnHeightChanged. Den Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles setzt
 // die Shell des Moduls darauf um (Atlas.IDE.Tracker.Adapters.Tiles). Ohne Fenster
 // misst sie keinen Text und holt UpdateContent in CreateWnd nach.
+// Die Seite hängt die Kachel nur über ParentWindow ein (#3091), einen Parent hat
+// sie nie. Breiten deshalb über ContentWidth: ClientWidth fragt in Delphi das
+// Fenster ab und legt ohne Fenster eins an, was ohne Parent mit „Element … hat
+// kein übergeordnetes Fenster“ scheitert.
 
 interface
 
@@ -36,6 +40,9 @@ type
     /// <summary>Hängt die Ansicht an einem Fenster? Vorher kein Messen von Text („kein übergeordnetes Fenster“);
     /// ohne Fenster holt CreateWnd das UpdateContent nach.</summary>
     function HasWindow: Boolean;
+    /// <summary>Breite des Inhalts: mit Fenster ClientWidth, sonst Width (die Kachel hat keinen Rand). Nie
+    /// ClientWidth ohne Fenster: Das legt in Delphi eins an und scheitert ohne Parent.</summary>
+    function ContentWidth: Integer;
     /// <summary>Höhe des Inhalts in Pixeln bei der aktuellen Skalierung.</summary>
     function BodyHeight: Integer; virtual;
     /// <summary>Inhalt neu lesen und zeichnen.</summary>
@@ -81,6 +88,18 @@ end;
 function TAtlasTrackerTileView.HasWindow: Boolean;
 begin
   Result := TAtlasControls.WindowOrPending(Self, FPendingUpdate);
+end;
+
+function TAtlasTrackerTileView.ContentWidth: Integer;
+begin
+  if HandleAllocated then
+  begin
+    Result := ClientWidth;
+  end
+  else
+  begin
+    Result := Width;
+  end;
 end;
 
 function TAtlasTrackerTileView.BodyHeight: Integer;

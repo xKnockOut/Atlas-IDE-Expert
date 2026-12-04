@@ -330,7 +330,7 @@ end;
 
 function TAtlasTrackerSprintView.BodyHeight: Integer;
 begin
-  FContentHeight := HeightFor(ClientWidth);
+  FContentHeight := HeightFor(ContentWidth);
   Result := FContentHeight;
 end;
 
@@ -342,7 +342,7 @@ begin
   begin
     Exit;
   end;
-  mOldHeight := HeightFor(ClientWidth);
+  mOldHeight := HeightFor(ContentWidth);
   FTile := Default(TAtlasSprintTile);
   if FSource <> nil then
   begin
@@ -351,7 +351,7 @@ begin
   FHintKey := '';
   FBox.Invalidate;
   inherited;
-  if mOldHeight <> HeightFor(ClientWidth) then
+  if mOldHeight <> HeightFor(ContentWidth) then
   begin
     HeightChanged;
   end;
@@ -373,9 +373,9 @@ begin
     FBox.Cursor := crDefault;
   end;
   mDay := -1;
-  if (mHit = TAtlasSprintHitKind.Chart) and FTile.Burndown and (Y >= ChartRect(ClientWidth).Top) then
+  if (mHit = TAtlasSprintHitKind.Chart) and FTile.Burndown and (Y >= ChartRect(ContentWidth).Top) then
   begin
-    mDay := DayAt(X, ClientWidth);
+    mDay := DayAt(X, ContentWidth);
   end;
   mKey := Format(cHintKeyFormat, [Ord(mHit), mDay], TFormatSettings.Invariant);
   if mKey = FHintKey then
@@ -416,7 +416,7 @@ end;
 
 procedure TAtlasTrackerSprintView.BodyResize(Sender: TObject);
 begin
-  TAtlasControls.Remeasure(FContentHeight, HeightFor(ClientWidth), HeightChanged);
+  TAtlasControls.Remeasure(FContentHeight, HeightFor(ContentWidth), HeightChanged);
 end;
 
 function TAtlasTrackerSprintView.HeightFor(AWidth: Integer): Integer;
@@ -753,7 +753,7 @@ begin
   mFound := -1;
   for mIndex := 0 to cNumberCount - 1 do
   begin
-    if AView.NumberRect(mIndex, AView.ClientWidth).Contains(APoint) then
+    if AView.NumberRect(mIndex, AView.ContentWidth).Contains(APoint) then
     begin
       mFound := mIndex;
     end;
@@ -762,7 +762,7 @@ begin
   begin
     Result := NumberHit(AView.Tile, mFound);
   end
-  else if APoint.Y < AView.StatusTop(AView.ClientWidth) then
+  else if APoint.Y < AView.StatusTop(AView.ContentWidth) then
   begin
     Result := TAtlasSprintHitKind.Chart;
   end
@@ -951,7 +951,7 @@ begin
   begin
     ACanvas.Font.Color := StyleServices(AView).GetSystemColor(clWindowText);
   end;
-  ACanvas.TextRect(Rect(mIndent, 0, AView.ClientWidth - mIndent, AView.ScaleValue(TAtlasTrackerSprintView.cHeadHeight)),
+  ACanvas.TextRect(Rect(mIndent, 0, AView.ContentWidth - mIndent, AView.ScaleValue(TAtlasTrackerSprintView.cHeadHeight)),
     mIndent, AView.ScaleValue(cHeadTextTop), TAtlasTrackerSprintView.HeadingText(AView.Tile));
   ACanvas.Font.Assign(AView.Font);
 end;
@@ -977,7 +977,7 @@ begin
   mCanvas := FBox.Canvas;
   mCanvas.Brush.Style := bsClear;
   mCanvas.Font.Assign(Font);
-  mWidth := ClientWidth;
+  mWidth := ContentWidth;
   if FTile.Status <> TAtlasSprintTileStatus.Ready then
   begin
     PaintNotice(Self, mCanvas);
