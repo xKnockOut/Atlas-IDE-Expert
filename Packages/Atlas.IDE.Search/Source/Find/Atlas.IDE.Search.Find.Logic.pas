@@ -21,8 +21,11 @@ type
   TAtlasFindLogic = class(TInterfacedObject, IAtlasFindLogic)
   private
     FApply: TAtlasFindApplyEdit;
+    /// <summary>Treffer im Modus „Wert“ (#2607) über den Server.</summary>
+    FValues: IAtlasValueSearch;
   public
-    constructor Create(const AApply: TAtlasFindApplyEdit);
+    /// <summary>AValues findet Werte (#2607); nil = der Modus „Wert“ findet nichts.</summary>
+    constructor Create(const AApply: TAtlasFindApplyEdit; const AValues: IAtlasValueSearch);
     function FindAll(const ALines: TArray<string>; const ANeedle: string; const AOptions: TAtlasSearchOptions;
       const AArea: TAtlasSearchArea): TArray<TAtlasSearchHit>;
     function NextHit(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; ABackward: Boolean;
@@ -231,16 +234,28 @@ end;
 
 { TAtlasFindLogic }
 
-constructor TAtlasFindLogic.Create(const AApply: TAtlasFindApplyEdit);
+constructor TAtlasFindLogic.Create(const AApply: TAtlasFindApplyEdit; const AValues: IAtlasValueSearch);
 begin
   inherited Create;
   FApply := AApply;
+  FValues := AValues;
 end;
 
 function TAtlasFindLogic.FindAll(const ALines: TArray<string>; const ANeedle: string;
   const AOptions: TAtlasSearchOptions; const AArea: TAtlasSearchArea): TArray<TAtlasSearchHit>;
 begin
-  Result := TAtlasTextSearch.FindAll(ALines, ANeedle, AOptions, AArea);
+  if AOptions.Value then
+  begin
+    Result := nil;
+    if FValues <> nil then
+    begin
+      Result := FValues.FindAll(ALines, ANeedle, AArea);
+    end;
+  end
+  else
+  begin
+    Result := TAtlasTextSearch.FindAll(ALines, ANeedle, AOptions, AArea);
+  end;
 end;
 
 function TAtlasFindLogic.NextHit(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; ABackward: Boolean;
@@ -296,13 +311,17 @@ end;
 function TAtlasFindLogic.SearchText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery): TAtlasFileHits;
 begin
   Result := TAtlasFileSearch.SearchText(AFileName, AText, AQuery);
+  if AQuery.Options.Value then
+  begin
+    Result.Hits := FindAll(Result.Lines, AQuery.Text, AQuery.Options, TAtlasSearchArea.Whole(Result.Lines));
+  end;
 end;
 
 function TAtlasFindLogic.RunFiles(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery;
   const ALoad: TAtlasSearchLoader; const ACancelled: TFunc<Boolean>; const AFound: TProc<TAtlasFileHits>):
   TAtlasFileSearchSummary;
 begin
-  Result := TAtlasFileSearch.Run(ASources, AQuery, ALoad, ACancelled, AFound);
+  Result := TAtlasFileSearch.Run(ASources, AQuery, ALoad, ACancelled, AFound, SearchText);
 end;
 
 function TAtlasFindLogic.IndexOfFile(const AResults: TArray<TAtlasFileHits>; const AFileName: string): Integer;

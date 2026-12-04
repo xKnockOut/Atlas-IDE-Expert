@@ -383,6 +383,7 @@ begin
   Result := TAtlasSearchBarFeatures.Create(mSettings.SearchReplace, mSettings.SearchRegex, mSettings.SearchMultiFile,
     mSettings.SearchFileMasks);
   Result.PreserveCase := mSettings.SearchPreserveCase;
+  Result.Value := mSettings.SearchValue;
   Result.RegexSnippets := mSettings.SearchRegexSnippets;
 end;
 
@@ -727,6 +728,11 @@ begin
   end;
   // search.keptResults verkleinert oder aus (#2292).
   TAtlasIdeSearchKeep.ApplySettings;
+  // search.valueSystemColors kann sich geändert haben (#2607): Antworten des Servers neu holen.
+  if FindValues <> nil then
+  begin
+    FindValues.Clear;
+  end;
   if FHost <> nil then
   begin
     FHost.ForEach(

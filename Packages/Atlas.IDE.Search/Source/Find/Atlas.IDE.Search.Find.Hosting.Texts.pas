@@ -36,7 +36,9 @@ type
     SearchKeptNone, SearchKeptRenew, SearchKeptToBar, SearchKeptClose, SearchKeptCloseAll,
     // Alle Treffer markieren (#2284).
     SearchSelectAllButton, SearchSelectAllHint, SearchSelectAllFiles, SearchSelectAllOff, SearchSelectAllTooMany,
-    SearchSelectAllFailed);
+    SearchSelectAllFailed,
+    // Werte suchen (#2607).
+    SearchValue, SearchValueHint, SearchListValue, SearchValueNoServer);
 
   TAtlasFindStrings = class
   public
@@ -184,7 +186,11 @@ const
      'Alle markieren geht nur in der aktiven Datei (Bereich Unit, Methode oder Auswahl); über Dateien bleibt „Alle ersetzen“.',
      'Alle markieren braucht mehrere Einfügemarken (editor.multiCursor, experimentell).',
      '%d Treffer: mehr als %d Marken, keine gesetzt.',
-     'Marken nicht gesetzt: Die Datei steht nicht vorn im Editor oder ist schreibgeschützt.'),
+     'Marken nicht gesetzt: Die Datei steht nicht vorn im Editor oder ist schreibgeschützt.',
+     'Wert',
+     'Wert suchen: Zahl, #Zeichen, RGB(r, g, b), Farbe oder Konstante in allen Schreibweisen ($F0F0F0, 15790320, RGB(240, 240, 240), cPanel)',
+     ' (Wert %s)',
+     'Die Suche nach Werten braucht den Atlas-Server; er läuft noch nicht.'),
     ('Find:',
      'Scope:',
      'Method',
@@ -312,7 +318,11 @@ const
      'Select all works only in the active file (scope Unit, Method or Selection); across files use “Replace all”.',
      'Select all needs multiple carets (editor.multiCursor, experimental).',
      '%d matches: more than %d carets, none set.',
-     'Carets not set: the file is not in front in the editor or is read-only.'));
+     'Carets not set: the file is not in front in the editor or is read-only.',
+     'Value',
+     'Find a value: number, #char, RGB(r, g, b), color or constant in every notation ($F0F0F0, 15790320, RGB(240, 240, 240), cPanel)',
+     ' (value %s)',
+     'Value search needs the Atlas server; it is not running yet.'));
 
 { TAtlasFindStrings }
 

@@ -418,6 +418,12 @@ type
     /// <summary>„Alle markieren“ in der Suchleiste (#2284, search.selectAll): jeder Treffer wird eine Mehrfachmarke.
     /// Vorgabe an.</summary>
     SearchSelectAll: Boolean;
+    /// <summary>Schalter „Wert“ in der Suchleiste (#2607, search.value): Zahlen und Farben in allen Schreibweisen.
+    /// Vorgabe an.</summary>
+    SearchValue: Boolean;
+    /// <summary>Mit „Wert“ auch Systemfarben gleichen Standardwerts (#2607, search.valueSystemColors). Vorgabe aus.
+    /// </summary>
+    SearchValueSystemColors: Boolean;
     /// <summary>Eigene Regex-Bausteine für das Menü am Schalter „.*“ (#2293, search.regexSnippets) als JSON-Text
     /// (Liste aus name und pattern). Vorgabe '[]'.</summary>
     SearchRegexSnippets: string;
@@ -1316,6 +1322,8 @@ begin
   Result.SearchFileMasksDefault := '';
   Result.SearchPreserveCase := True;
   Result.SearchSelectAll := True;
+  Result.SearchValue := True;
+  Result.SearchValueSystemColors := False;
   Result.SearchRegexSnippets := '[]';
   Result.SearchFromFirstHit := False;
   Result.SymbolPath := True;
@@ -1384,6 +1392,8 @@ begin
   AIo.Text('SearchFileMasksDefault', SearchFileMasksDefault);
   AIo.Flag('SearchPreserveCase', SearchPreserveCase);
   AIo.Flag('SearchSelectAll', SearchSelectAll);
+  AIo.Flag('SearchValue', SearchValue);
+  AIo.Flag('SearchValueSystemColors', SearchValueSystemColors);
   AIo.Text('SearchRegexSnippets', SearchRegexSnippets);
   AIo.Flag('SearchFromFirstHit', SearchFromFirstHit);
   AIo.Flag('SymbolPath', SymbolPath);

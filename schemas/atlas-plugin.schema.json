@@ -4790,6 +4790,30 @@
       "description": "Knopf „Alle markieren“ und keys.searchSelectAll (Alt+Enter) in der Atlas-Suchleiste: setzt an jeden Treffer im Bereich Unit, Methode oder Auswahl eine Mehrfachmarke mit Markierung, schließt die Leiste und gibt den Fokus an den Editor; Tippen ändert alle Treffer, Esc beendet; höchstens 500 Treffer; braucht editor.multiCursor; aus = kein Knopf, keine Taste",
       "x-issue": "#2284"
     },
+    "SearchValue": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.value",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Werte suchen",
+      "x-captionEn": "Find values",
+      "description": "Schalter „Wert“ in der Atlas-Suchleiste: Das Suchfeld gilt als Wert und findet alle Schreibweisen (dezimal, $hex, %binär, 1_000, #Zeichen, RGB(r, g, b), benannte Farbe, Konstante mit diesem Wert, konstanter Ausdruck wie 10 * 60 * 1000); Kommentare und Strings zählen nicht; jeder Treffer nennt in der Trefferliste seine Schreibweise; braucht den Atlas-Server; aus = kein Schalter",
+      "x-issue": "#2607"
+    },
+    "SearchValueSystemColors": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "search.valueSystemColors",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Werte: auch Systemfarben",
+      "x-captionEn": "Values: system colors too",
+      "description": "Mit dem Schalter „Wert“ auch Systemfarben (clBtnFace …) finden, deren Standardwert gleich ist; ihr echter Wert hängt vom Rechner ab; aus = Systemfarben zählen nicht",
+      "x-issue": "#2607"
+    },
     "SearchRegexSnippets": {
       "type": "array",
       "default": [],

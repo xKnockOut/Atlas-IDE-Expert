@@ -106,6 +106,9 @@ begin
   Switch('search.replace', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchReplaceBar));
   Switch('search.regex', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchRegex));
   Switch('search.preserveCase', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchPreserveCase));
+  // Werte in allen Schreibweisen (#2607).
+  Switch('search.value', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchValue));
+  Switch('search.valueSystemColors', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchValueSystemColors));
   Switch('search.selectAll', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchSelectAll));
   Number('search.history', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchHistory));
   Switch('search.multiFile', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchMultiFile));

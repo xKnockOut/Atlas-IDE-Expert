@@ -17,6 +17,7 @@ uses
   Shell.Composition.Core,
   Shell.Composition.Analysis,
   Shell.Composition.Overviews,
+  Shell.Composition.SearchCommands,
   Shell.Composition.Baselines,
   Shell.Composition.AffectedTests,
   Shell.Composition.DocBrowser;
@@ -48,6 +49,8 @@ type
     FServices: TShellAnalysisAreaServices;
     FAnalysis: TShellAnalysis;
     FOverviews: TShellOverviews;
+    /// <summary>Befehle der Atlas-Suche im Plugin (Werte #2607).</summary>
+    FSearch: TShellSearchCommands;
     FBaselines: TShellBaselines;
     FDocServer: TShellDocServer;
     function ReadText(const AFileName: string; out AText: string): Boolean;
@@ -55,6 +58,7 @@ type
     function Namespaces: TArray<string>;
     function AnalysisServices: TShellAnalysisServices;
     function OverviewServices: TShellOverviewServices;
+    function SearchServices: TShellSearchServices;
     function BaselineServices: TShellBaselineServices;
     function AffectedTestsServices: TShellAffectedTestsServices;
   public
@@ -68,6 +72,7 @@ type
     function ImpactOptionsFor(const AUri: string): TImpactOptions;
     property Analysis: TShellAnalysis read FAnalysis;
     property Overviews: TShellOverviews read FOverviews;
+    property Search: TShellSearchCommands read FSearch;
     property Baselines: TShellBaselines read FBaselines;
   end;
 
@@ -98,6 +103,7 @@ begin
   TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices, FDocServer);
   FOverviews := TShellOverviews.Create(OverviewServices);
   FOverviews.Attach(FServices.Dispatcher);
+  FSearch := TShellSearchCommands.Create(SearchServices);
   FBaselines := TShellBaselines.Create(BaselineServices);
 end;
 
@@ -105,6 +111,7 @@ destructor TShellAnalysisArea.Destroy;
 begin
   FreeAndNil(FAnalysis);
   FreeAndNil(FOverviews);
+  FreeAndNil(FSearch);
   FreeAndNil(FBaselines);
   FreeAndNil(FDocServer);
   inherited;
@@ -174,6 +181,13 @@ begin
   Result.UnitRelationsOptionsFor := FCore.Sources.UnitRelationsOptions();
   Result.SymbolPathSourceFor := FCore.Sources.SymbolPathSource();
   Result.Namespaces := Namespaces;
+end;
+
+function TShellAnalysisArea.SearchServices: TShellSearchServices;
+begin
+  Result := Default(TShellSearchServices);
+  Result.Index := FServices.Index;
+  Result.ReadText := ReadText;
 end;
 
 function TShellAnalysisArea.BaselineServices: TShellBaselineServices;
