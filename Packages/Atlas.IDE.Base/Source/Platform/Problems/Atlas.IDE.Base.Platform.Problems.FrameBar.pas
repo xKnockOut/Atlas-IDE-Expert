@@ -32,6 +32,8 @@ type
     function BarCaption(const AId: string): string;
     /// <summary>Element AId melden; ein Filter bekommt AReset für seine Vorgabe.</summary>
     procedure AddBarItem(const AId: string; AControl: TControl; const AReset: TProc);
+    /// <summary>Alle Elemente in der Reihenfolge der Leiste (TAtlasProblemsBar.All), Gruppen wie im Menü.</summary>
+    procedure AddBarItems;
     /// <summary>Nach einer Änderung im Menü: Filter neu, Liste neu, OnLayout.</summary>
     procedure BarsChanged;
     /// <summary>Ausblendliste des Bausteins übernehmen und den Filter danach richten.</summary>
@@ -139,12 +141,10 @@ begin
     end;
 end;
 
-procedure TAtlasProblemsFrameBar.BuildBarMenu;
+procedure TAtlasProblemsFrameBar.AddBarItems;
 var
   mKind: TAtlasFindingKind;
-  mStore: TAtlasBarStore;
 begin
-  FBars := TAtlasBarCustomizer.Create(Self, 'atlas.problems');
   AddBarItem(TAtlasProblemsBar.cScope, FScope, nil);
   for mKind := Low(TAtlasFindingKind) to High(TAtlasFindingKind) do
   begin
@@ -179,6 +179,14 @@ begin
   AddBarItem(TAtlasProblemsBar.cLive, FLive, nil);
   FBars.EndGroup;
   AddBarItem(TAtlasProblemsBar.cStatus, FStatus, nil);
+end;
+
+procedure TAtlasProblemsFrameBar.BuildBarMenu;
+var
+  mStore: TAtlasBarStore;
+begin
+  FBars := TAtlasBarCustomizer.Create(Self, 'atlas.problems');
+  AddBarItems;
   // „Quelle“ gibt es nur mit IDE-Fehlern.
   FBars.SetAvailable(TAtlasProblemsBar.cSource,
     function: Boolean

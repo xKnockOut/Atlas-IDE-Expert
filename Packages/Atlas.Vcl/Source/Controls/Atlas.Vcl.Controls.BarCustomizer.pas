@@ -23,7 +23,12 @@ uses
   Vcl.Controls,
   Vcl.Menus;
 
+{$SCOPEDENUMS ON}
+
 type
+  /// <summary>Texte des Menüs und häufige Beschriftungen von Elementen, die viele Fenster haben.</summary>
+  TAtlasBarTextId = (CustomizeBar, ShowAll, StatusLine, KeyLine, SearchField);
+
   /// <summary>Lesen und Schreiben der ausgeblendeten Kennungen eines Fensters (Komma-Liste).</summary>
   TAtlasBarStore = record
     Load: TFunc<string>;
@@ -70,6 +75,7 @@ type
     constructor Create(AOwner: TComponent; const AWindowId: string); reintroduce;
     destructor Destroy; override;
     class procedure ApplyAll; static;
+    class function Text(AId: TAtlasBarTextId): string; static;
     /// <summary>Neues Element; AControls gehören zusammen (Beschriftung und Feld).</summary>
     procedure Add(const AId, ACaption: string; const AControls: array of TControl);
     /// <summary>Trennstrich im Menü nach dem zuletzt angemeldeten Element.</summary>
@@ -104,8 +110,13 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.ItemList,
   Atlas.Plugin.Settings.WindowBars,
-  Atlas.Vcl.Controls.Menus,
-  Atlas.Vcl.Forms.Strings;
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Vcl.Controls.Menus;
+
+const
+  cTexts: array[TAtlasLanguage, TAtlasBarTextId] of string = (
+    ('Leiste anpassen', 'Alle zeigen', 'Statuszeile', 'Tastenzeile', 'Suchfeld'),
+    ('Customize bar', 'Show all', 'Status line', 'Key line', 'Search field'));
 
 function DefaultStore(const AWindowId: string): TAtlasBarStore;
 begin
@@ -168,6 +179,11 @@ begin
   begin
     TAtlasBarCustomizer(FLive[mIndex]).Load;
   end;
+end;
+
+class function TAtlasBarCustomizer.Text(AId: TAtlasBarTextId): string;
+begin
+  Result := cTexts[TAtlasStrings.Language, AId];
 end;
 
 function TAtlasBarCustomizer.IndexOf(const AId: string): Integer;
@@ -271,7 +287,7 @@ end;
 function TAtlasBarCustomizer.AddToMenu(AMenu: TPopupMenu; AIndex: Integer): TMenuItem;
 begin
   Result := TMenuItem.Create(AMenu);
-  Result.Caption := TAtlasFormsStrings.Text(TAtlasFormsTextId.CustomizeBar);
+  Result.Caption := Text(TAtlasBarTextId.CustomizeBar);
   Result.OnClick := SubMenuClick;
   if (AIndex < 0) or (AIndex > AMenu.Items.Count) then
   begin
@@ -303,7 +319,7 @@ begin
     end;
   end;
   AParent.Add(NewLine);
-  TAtlasMenus.Add(AOwner, AParent, TAtlasFormsStrings.Text(TAtlasFormsTextId.ShowAll), 0, ShowAllClick);
+  TAtlasMenus.Add(AOwner, AParent, Text(TAtlasBarTextId.ShowAll), 0, ShowAllClick);
 end;
 
 procedure TAtlasBarCustomizer.SubMenuClick(Sender: TObject);

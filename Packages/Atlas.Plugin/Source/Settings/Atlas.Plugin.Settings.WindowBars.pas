@@ -33,27 +33,14 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Settings.ItemList;
 
 type
   TWindowEntry = record
     Window: string;
     Items: TArray<string>;
   end;
-
-function ContainsText(const AItems: TArray<string>; const AId: string): Boolean;
-var
-  mItem: string;
-begin
-  for mItem in AItems do
-  begin
-    if SameText(mItem, AId) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
 
 function IndexOfWindow(const AEntries: TArray<TWindowEntry>; const AWindow: string): Integer;
 var
@@ -78,7 +65,7 @@ begin
   for mPart in AText.Split([TAtlasWindowBars.cItemDelimiter]) do
   begin
     mId := Trim(mPart);
-    if TAtlasWindowBars.IsValidId(mId) and not ContainsText(Result, mId) then
+    if TAtlasWindowBars.IsValidId(mId) and not TAtlasItemList.Contains(Result, mId) then
     begin
       Result := Result + [mId];
     end;
