@@ -618,6 +618,7 @@ uses
   Editing.VarBlock in 'Source\Features\Editing\Editing.VarBlock.pas',
   Editing.Formatting.Protocol in 'Source\Features\Editing\Editing.Formatting.Protocol.pas',
   Editing.SmartIndent.Protocol in 'Source\Features\Editing\Editing.SmartIndent.Protocol.pas',
+  Editing.SmartIndent.ProjectStyle in 'Source\Features\Editing\Editing.SmartIndent.ProjectStyle.pas',
   Editing.PasteAsTypes.Code in 'Source\Features\Editing\Editing.PasteAsTypes.Code.pas',
   Editing.PasteAsTypes.Json in 'Source\Features\Editing\Editing.PasteAsTypes.Json.pas',
   Editing.PasteAsTypes.Tables in 'Source\Features\Editing\Editing.PasteAsTypes.Tables.pas',
