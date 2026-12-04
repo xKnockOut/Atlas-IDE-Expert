@@ -25,9 +25,17 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 type
+  /// <summary>Leiste anpassen (#3546) und der Stand, nach dem die Knöpfe je Issue sichtbar sind.</summary>
+  TAtlasIssueBarState = record
+    Bars: TAtlasBarCustomizer;
+    HasDetails: Boolean;
+    Flags: TAtlasIssueFlags;
+  end;
+
   /// <summary>Werkzeugleiste, Statuszeile, Kommentarfeld und Reiter des Fensters „Atlas-Issue“; sie und die
   /// Steuerelemente gehören AFrame. Angelegt vor den Steuerelementen, wird sie erst nach ihnen freigegeben.</summary>
   TAtlasIssueChrome = class(TComponent)
@@ -36,6 +44,7 @@ type
     FOnClick: TNotifyEvent;
     FParts: TAtlasIssueFrameParts;
     FFixKind: TAtlasIssueFix;
+    FBarState: TAtlasIssueBarState;
     /// <summary>Knopf in der Werkzeugleiste hinter den bisherigen.</summary>
     function AddTool(const ACaption: string; ATool: TAtlasIssueTool): TButton;
     /// <summary>Knopf mit Text und Tooltip aus den Texten des Fensters.</summary>
@@ -127,6 +136,52 @@ const
   cScrollPadSide = 8;
   cScrollPadTop = 4;
 
+/// <summary>Leiste anpassen (#3546): Knöpfe der Werkzeugleiste; Knöpfe, die es nur in manchen Zuständen gibt,
+/// sind nur dann verfügbar. Der Weg zurück liegt im Kontextmenü des Fensters.</summary>
+procedure CustomizeIssueBar(AChrome: TAtlasIssueChrome);
+var
+  mBars: TAtlasBarCustomizer;
+begin
+  mBars := TAtlasBarCustomizer.Create(AChrome, 'tracker.issue');
+  AChrome.FBarState.Bars := mBars;
+  mBars.Add('back', AChrome.FParts.Back.Hint, [AChrome.FParts.Back]);
+  mBars.Add('forward', AChrome.FParts.Forward.Hint, [AChrome.FParts.Forward]);
+  mBars.EndGroup;
+  mBars.AddControl('start', AChrome.FParts.Start);
+  mBars.AddControl('finish', AChrome.FParts.Finish);
+  mBars.SetAvailable('finish',
+    function: Boolean
+    begin
+      Result := TAtlasIssueFlag.CanWrite in AChrome.FBarState.Flags;
+    end);
+  mBars.AddControl('review', AChrome.FParts.Review);
+  mBars.SetAvailable('review',
+    function: Boolean
+    begin
+      Result := AChrome.FBarState.HasDetails and (TAtlasIssueFlag.CanReview in AChrome.FBarState.Flags);
+    end);
+  mBars.EndGroup;
+  mBars.AddControl('browse', AChrome.FParts.Browse);
+  mBars.AddControl('copyKey', AChrome.FParts.CopyKey);
+  mBars.AddControl('attach', AChrome.FParts.Attach);
+  mBars.SetAvailable('attach',
+    function: Boolean
+    begin
+      Result := TAtlasIssueFlag.CanAttach in AChrome.FBarState.Flags;
+    end);
+  mBars.AddControl('summarize', AChrome.FParts.Summarize);
+  mBars.SetAvailable('summarize',
+    function: Boolean
+    begin
+      Result := AChrome.FBarState.HasDetails and ([TAtlasIssueFlag.CanSummarize, TAtlasIssueFlag.SummaryButton] <=
+        AChrome.FBarState.Flags);
+    end);
+  mBars.AddControl('refresh', AChrome.FParts.Refresh);
+  mBars.AddBars([AChrome.FParts.Tools]);
+  mBars.AddToMenu(AChrome.FParts.Menu, -1);
+  mBars.Load;
+end;
+
 { TAtlasIssueChrome }
 
 constructor TAtlasIssueChrome.Create(AFrame: TFrame; AOnClick: TNotifyEvent);
@@ -139,6 +194,7 @@ begin
   AddCommentPanel;
   AddPages;
   AddActions;
+  CustomizeIssueBar(Self);
 end;
 
 function TAtlasIssueChrome.AddTool(const ACaption: string; ATool: TAtlasIssueTool): TButton;
@@ -226,7 +282,6 @@ var
   mCan: Boolean;
 begin
   mCan := AHasDetails and (TAtlasIssueFlag.CanSummarize in AFlags);
-  FParts.Summarize.Visible := mCan and (TAtlasIssueFlag.SummaryButton in AFlags);
   FParts.SummarizeItem.Visible := mCan;
 end;
 
@@ -373,19 +428,15 @@ begin
   mAttach := TAtlasIssueFlag.CanAttach in AFlags;
   mLoading := TAtlasIssueFlag.Loading in AFlags;
   FParts.Start.Enabled := AHasDetails and (TAtlasIssueFlag.CanStart in AFlags);
-  // Ausgeblendete Knöpfe mit alLeft reihen sich nach Left ein: direkt hinter „Beginnen“.
-  if mWrite and not FParts.Finish.Visible then
-  begin
-    FParts.Finish.Left := FParts.Start.Left + FParts.Start.Width + 1;
-  end;
-  FParts.Finish.Visible := mWrite;
+  FBarState.HasDetails := AHasDetails;
+  FBarState.Flags := AFlags;
+  // Sichtbar je nach Zustand und Leiste anpassen; ein wieder gezeigter Knopf kommt an seinen Platz.
+  FBarState.Bars.Apply;
   FParts.Finish.Enabled := AHasDetails and (TAtlasIssueFlag.CanEnd in AFlags);
-  FParts.Review.Visible := AHasDetails and (TAtlasIssueFlag.CanReview in AFlags);
   FParts.CommentPanel.Visible := mWrite and AHasDetails;
   FParts.CommentSend.Enabled := AHasDetails and not (TAtlasIssueFlag.CommentSending in AFlags);
   FParts.Browse.Enabled := AHasDetails;
   FParts.CopyKey.Enabled := AHasDetails;
-  FParts.Attach.Visible := mAttach;
   FParts.Attach.Enabled := AHasDetails;
   FParts.AttachItem.Visible := mAttach;
   FParts.AttachItem.Enabled := AHasDetails;
