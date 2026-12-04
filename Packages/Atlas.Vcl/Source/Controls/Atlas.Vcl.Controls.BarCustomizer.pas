@@ -27,7 +27,7 @@ uses
 
 type
   /// <summary>Texte des Menüs und häufige Beschriftungen von Elementen, die viele Fenster haben.</summary>
-  TAtlasBarTextId = (CustomizeBar, ShowAll, StatusLine, KeyLine, SearchField);
+  TAtlasBarTextId = (CustomizeBar, ShowAll, StatusLine, KeyLine, SearchField, Grouping);
 
   /// <summary>Lesen und Schreiben der ausgeblendeten Kennungen eines Fensters (Komma-Liste).</summary>
   TAtlasBarStore = record
@@ -121,8 +121,8 @@ type
 
 const
   cTexts: array[TAtlasLanguage, TAtlasBarTextId] of string = (
-    ('Leiste anpassen', 'Alle zeigen', 'Statuszeile', 'Tastenzeile', 'Suchfeld'),
-    ('Customize bar', 'Show all', 'Status line', 'Key line', 'Search field'));
+    ('Leiste anpassen', 'Alle zeigen', 'Statuszeile', 'Tastenzeile', 'Suchfeld', 'Gruppierung'),
+    ('Customize bar', 'Show all', 'Status line', 'Key line', 'Search field', 'Grouping'));
 
 function DefaultStore(const AWindowId: string): TAtlasBarStore;
 begin
