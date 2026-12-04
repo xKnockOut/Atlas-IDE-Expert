@@ -103,6 +103,10 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
 
 In der Befehlspalette mit **„?“** davor (`search.meaning`, #2294): Die Eingabe ist eine Frage oder ein paar Stichworte, etwa „?wo wird der Rabatt berechnet“. Enter zeigt die passendsten Routinen und Typen (bis 20) im Ergebnisfenster, je Datei gruppiert, mit dem Grund („Name: nachlass ≈ rabatt“, „Doku: preisminderung“); Doppelklick oder Enter springt zur Deklaration. Gesucht wird ohne KI im Atlas-Server über Namen (CamelCase zerlegt), XML-Doku, Kommentare und Strings, mit Wortstämmen auf Deutsch und Englisch und einer Synonymliste; eigene Synonyme stehen in `navigation.meaningSynonyms`. Die erste Frage liest alle Projekt-Units, danach nur geänderte. Dieselbe Suche bietet das MCP-Werkzeug `search_meaning`.
 
+### Herkunft einer Ausgabe
+
+Befehl **„Atlas-Suche: Herkunft einer Ausgabe …“** in der Befehlspalette (`search.output`, #2613): Im Dialog fügt man eine Ausgabe ein, wie ein Programm sie geschrieben hat, etwa eine Logzeile, eine Fehlermeldung oder mehrere Zeilen aus einem Bericht; Strg+Enter sucht. Der Atlas-Server sucht für jede Zeile die Muster, die sie erzeugt haben können: Formatmuster mit `%d`, `%s`, `%n`, `%.2f`, `%x` und Index (`%1:s`), Stringliterale und Verkettungen, resourcestrings und Texttabellen (`De`/`En`). Das Ergebnisfenster zeigt je Zeile die passenden Muster (bis 5, beste zuerst) mit Stelle, eingesetzten Werten („%d = 600“) und dem Text der anderen Sprache; Doppelklick oder Enter springt zum Muster. Ein englischer Bericht führt so auf denselben Eintrag wie ein deutscher. Die erste Suche liest alle Projekt-Units, danach nur geänderte. Dieselbe Suche bietet das MCP-Werkzeug `find_output_source`.
+
 ## Projektaufgaben
 
 Aus `atlas.json` (`tasks`):

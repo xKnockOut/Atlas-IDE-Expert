@@ -30,8 +30,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Search.Shell.Results,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Search.Meaning.Answer,
   Atlas.IDE.Search.Meaning.Adapters.Palette,
@@ -41,14 +40,6 @@ const
   /// <summary>Die erste Frage liest alle Projekt-Units, danach rechnet der Server Millisekunden.</summary>
   cTimeoutMs = 60000;
   cCommand = 'atlas.server.searchMeaning';
-
-function ResultsWindow: IAtlasResultsItems;
-begin
-  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasResultsItems, Result) then
-  begin
-    Result := nil;
-  end;
-end;
 
 procedure Hint(const AText: string);
 begin
@@ -62,7 +53,7 @@ var
   mResults: IAtlasResultsItems;
 begin
   mAnswer := TAtlasMeaningAnswer.Parse(AJson);
-  mResults := ResultsWindow;
+  mResults := TAtlasSearchResults.Window;
   if not mAnswer.Answered then
   begin
     Hint(TAtlasSearchStrings.Text(TAtlasSearchTextId.MeaningNoServer));
@@ -147,14 +138,8 @@ begin
 end;
 
 class procedure TAtlasSearchMeaning.Release;
-var
-  mResults: IAtlasResultsItems;
 begin
-  mResults := ResultsWindow;
-  if mResults <> nil then
-  begin
-    mResults.ReleaseItems(TAtlasMeaningList.cOwner);
-  end;
+  TAtlasSearchResults.Release(TAtlasMeaningList.cOwner);
 end;
 
 end.

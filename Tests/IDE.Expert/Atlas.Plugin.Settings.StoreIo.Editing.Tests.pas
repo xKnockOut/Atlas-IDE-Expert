@@ -591,9 +591,11 @@ begin
   Assert.IsTrue(mSettings.SearchValue);
   Assert.IsFalse(mSettings.SearchValueSystemColors);
   Assert.IsTrue(mSettings.SearchMeaning, '#2294');
+  Assert.IsTrue(mSettings.SearchOutput, '#2613');
   mSettings.SearchValue := False;
   mSettings.SearchValueSystemColors := True;
   mSettings.SearchMeaning := False;
+  mSettings.SearchOutput := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -601,6 +603,7 @@ begin
   Assert.IsFalse(mLoaded.SearchValue);
   Assert.IsTrue(mLoaded.SearchValueSystemColors);
   Assert.IsFalse(mLoaded.SearchMeaning);
+  Assert.IsFalse(mLoaded.SearchOutput);
 end;
 
 procedure TAtlasEditingSettingsTests.GenerateMenuOptions;

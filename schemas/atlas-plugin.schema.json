@@ -4826,6 +4826,18 @@
       "description": "Befehlspalette mit „?“ davor: Die Eingabe ist eine Frage („?wo wird der Rabatt berechnet“), Enter zeigt die passendsten Routinen und Typen mit Grund im Ergebnisfenster; ohne KI, über Namen, Doku, Kommentare und Strings mit Wortstämmen und Synonymen (eigene in navigation.meaningSynonyms); braucht den Atlas-Server; aus = „?“ sucht wie sonst in den Befehlen",
       "x-issue": "#2294"
     },
+    "SearchOutput": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.output",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Herkunft einer Ausgabe",
+      "x-captionEn": "Find source of output",
+      "description": "Befehl „Atlas-Suche: Herkunft einer Ausgabe …“: eingefügte Ausgabe (Logzeilen, Fehlermeldung) auf die Formatmuster, resourcestrings, Texttabellen und Verkettungen zurückführen, die sie erzeugt haben können; je Zeile die passenden Muster mit eingesetzten Werten und dem Text der anderen Sprache im Ergebnisfenster; braucht den Atlas-Server; aus = Befehl fehlt",
+      "x-issue": "#2613"
+    },
     "SearchRegexSnippets": {
       "type": "array",
       "default": [],

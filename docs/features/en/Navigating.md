@@ -103,6 +103,10 @@ Below the editor (Ctrl+F):
 
 In the command palette with a leading **"?"** (`search.meaning`, #2294): the input is a question or a few keywords, such as "?where is the discount calculated". Enter shows the best matching routines and types (up to 20) in the results window, grouped by file, with the reason ("name: discount ≈ rebate", "doc: price reduction"); a double click or Enter jumps to the declaration. The Atlas server searches without AI over names (split at CamelCase), XML doc, comments and strings, with German and English word stems and a synonym list; your own synonyms go in `navigation.meaningSynonyms`. The first question reads all project units, later ones only changed units. The MCP tool `search_meaning` offers the same search.
 
+### Find source of output
+
+Command **"Atlas Search: find source of output …"** in the command palette (`search.output`, #2613): paste output as a program wrote it into the dialog, such as a log line, an error message or several lines from a report; Ctrl+Enter searches. For each line the Atlas server looks for the patterns that can have produced it: format patterns with `%d`, `%s`, `%n`, `%.2f`, `%x` and index (`%1:s`), string literals and concatenations, resourcestrings and text tables (`De`/`En`). The results window shows the matching patterns per line (up to 5, best first) with place, inserted values ("%d = 600") and the text in the other language; a double click or Enter jumps to the pattern. An English report thus leads to the same entry as a German one. The first search reads all project units, later ones only changed units. The MCP tool `find_output_source` offers the same search.
+
 ## Results, impact and data flow
 
 <a id="window-atlasresults"></a>

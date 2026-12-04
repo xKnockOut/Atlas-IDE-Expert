@@ -1,8 +1,9 @@
 ﻿unit Shell.Composition.SearchCommands;
 
 // Internals-Rolle Shell: Befehle der Atlas-Suche im Plugin, die Wissen des Servers brauchen: Werte in allen
-// Schreibweisen (#2607, atlas.server.findValue) und Suche nach Bedeutung (#2294, atlas.server.searchMeaning). Die
-// Komposition reicht Index, Quelltext und die eigenen Synonyme herein.
+// Schreibweisen (#2607, atlas.server.findValue), Suche nach Bedeutung (#2294, atlas.server.searchMeaning) und Herkunft
+// einer Ausgabe (#2613, atlas.server.findOutputSource). Die Komposition reicht Index, Quelltext und die eigenen
+// Synonyme herein.
 
 interface
 
@@ -11,7 +12,8 @@ uses
   Atlas.Common.Index.Contract,
   Lsp.Commands,
   Lsp.ValueSearch,
-  Lsp.MeaningSearch;
+  Lsp.MeaningSearch,
+  Lsp.OutputSearch;
 
 type
   /// <summary>Was die Befehle der Suche von der Komposition brauchen.</summary>
@@ -26,6 +28,7 @@ type
   private
     FValues: TLspValueSearch;
     FMeaning: TLspMeaningSearch;
+    FOutput: TLspOutputSearch;
   public
     constructor Create(const AServices: TShellSearchServices);
     destructor Destroy; override;
@@ -47,12 +50,14 @@ begin
   inherited Create;
   FValues := TLspValueSearch.Create(AServices.Index, AServices.ReadText);
   FMeaning := TLspMeaningSearch.Create(AServices.Index, AServices.ReadText, AServices.MeaningSynonyms);
+  FOutput := TLspOutputSearch.Create(AServices.Index, AServices.ReadText);
 end;
 
 destructor TShellSearchCommands.Destroy;
 begin
   FreeAndNil(FValues);
   FreeAndNil(FMeaning);
+  FreeAndNil(FOutput);
   inherited;
 end;
 
@@ -60,9 +65,11 @@ procedure TShellSearchCommands.RegisterCommands(ACommands: TLspCommands);
 var
   mValues: TLspValueSearch;
   mMeaning: TLspMeaningSearch;
+  mOutput: TLspOutputSearch;
 begin
   mValues := FValues;
   mMeaning := FMeaning;
+  mOutput := FOutput;
   ACommands.RegisterConcurrent(TLspValueSearch.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
@@ -72,6 +79,11 @@ begin
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := mMeaning.Execute(AArguments);
+    end);
+  ACommands.RegisterConcurrent(TLspOutputSearch.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := mOutput.Execute(AArguments);
     end);
 end;
 
