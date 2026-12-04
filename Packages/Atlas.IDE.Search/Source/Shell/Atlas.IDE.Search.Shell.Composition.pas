@@ -7,6 +7,7 @@
 // der Registry von Base an und stellt über dessen Scope bereit:
 // - die Teile Search, UnitSearch und Query der Feature-Tabelle,
 // - die Suche nach Bedeutung (#2294) als Zusatzquelle der Palette mit „?“ (Atlas.IDE.Search.Shell.Meaning),
+// - den Befehl „Herkunft einer Ausgabe“ (#2613, Atlas.IDE.Search.Shell.OutputSource),
 // - Befehle (Palette), darunter „Treffer als Lesezeichengruppe“ (#2557) über den Vertrag IAtlasBookmarkGroups,
 //   den das Modul Lesezeichen bereitstellt (sichtbar nur mit diesem Modul), Einträge im Atlas-Menü und unter
 //   Ansicht › Atlas,
@@ -53,6 +54,7 @@ uses
   Atlas.IDE.Search.Shell.Activity,
   Atlas.IDE.Search.Adapters.Module,
   Atlas.IDE.Search.Shell.Meaning,
+  Atlas.IDE.Search.Shell.OutputSource,
   Atlas.Plugin.Settings.Access;
 
 const
@@ -154,10 +156,20 @@ begin
   end;
 end;
 
+/// <summary>Herkunft einer Ausgabe (#2613); nur, solange die Suche läuft.</summary>
+procedure FindOutputSource;
+begin
+  if GSearchStarted then
+  begin
+    TAtlasSearchOutput.Run(GScope);
+  end;
+end;
+
 procedure StopSearch;
 begin
   GSearchStarted := False;
   TAtlasSearchMeaning.Release;
+  TAtlasSearchOutput.Release;
   TAtlasIdeSearch.Uninstall;
   UseFindServices(Default(TAtlasFindServices));
 end;
@@ -280,6 +292,7 @@ begin
   Result.SearchKeptCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.SearchKeptCommand);
   Result.QueryCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.QueryCommand);
   Result.BookmarkHitsCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.BookmarkHitsCommand);
+  Result.OutputCommand := TAtlasSearchStrings.Text(TAtlasSearchTextId.OutputCommand);
 end;
 
 function ModuleParts: TAtlasSearchModuleParts;
@@ -311,6 +324,8 @@ begin
   Result.ThemeChanged := ThemeChanged;
   Result.Captions := ModuleCaptions;
   Result.PaletteSource := MeaningPaletteSource;
+  Result.FindOutputSource := FindOutputSource;
+  Result.FindOutputSourceVisible := TAtlasSearchOutput.Visible;
 end;
 
 function Parts: TArray<IAtlasFeaturePart>;

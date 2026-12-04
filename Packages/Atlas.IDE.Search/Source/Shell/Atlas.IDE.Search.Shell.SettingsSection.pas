@@ -110,6 +110,7 @@ begin
   Switch('search.value', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchValue));
   Switch('search.valueSystemColors', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchValueSystemColors));
   Switch('search.meaning', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchMeaning));
+  Switch('search.output', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchOutput));
   Switch('search.selectAll', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchSelectAll));
   Number('search.history', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchHistory));
   Switch('search.multiFile', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchMultiFile));

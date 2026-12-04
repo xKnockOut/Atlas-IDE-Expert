@@ -677,6 +677,7 @@ uses
   Lsp.Todos in 'Source\Features\Lsp\Lsp.Todos.pas',
   Lsp.ValueSearch in 'Source\Features\Lsp\Lsp.ValueSearch.pas',
   Lsp.MeaningSearch in 'Source\Features\Lsp\Lsp.MeaningSearch.pas',
+  Lsp.OutputSearch in 'Source\Features\Lsp\Lsp.OutputSearch.pas',
   Lsp.Architecture in 'Source\Features\Lsp\Lsp.Architecture.pas',
   Lsp.Hotspots in 'Source\Features\Lsp\Lsp.Hotspots.pas',
   Lsp.DebugDisplay in 'Source\Features\Lsp\Lsp.DebugDisplay.pas',

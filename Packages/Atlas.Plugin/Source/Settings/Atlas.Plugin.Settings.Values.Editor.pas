@@ -426,6 +426,8 @@ type
     SearchValueSystemColors: Boolean;
     /// <summary>Suche nach Bedeutung in der Befehlspalette mit „?“ (#2294, search.meaning). Vorgabe an.</summary>
     SearchMeaning: Boolean;
+    /// <summary>Befehl „Herkunft einer Ausgabe“ (#2613, search.output). Vorgabe an.</summary>
+    SearchOutput: Boolean;
     /// <summary>Eigene Regex-Bausteine für das Menü am Schalter „.*“ (#2293, search.regexSnippets) als JSON-Text
     /// (Liste aus name und pattern). Vorgabe '[]'.</summary>
     SearchRegexSnippets: string;
@@ -1327,6 +1329,7 @@ begin
   Result.SearchValue := True;
   Result.SearchValueSystemColors := False;
   Result.SearchMeaning := True;
+  Result.SearchOutput := True;
   Result.SearchRegexSnippets := '[]';
   Result.SearchFromFirstHit := False;
   Result.SymbolPath := True;
@@ -1398,6 +1401,7 @@ begin
   AIo.Flag('SearchValue', SearchValue);
   AIo.Flag('SearchValueSystemColors', SearchValueSystemColors);
   AIo.Flag('SearchMeaning', SearchMeaning);
+  AIo.Flag('SearchOutput', SearchOutput);
   AIo.Text('SearchRegexSnippets', SearchRegexSnippets);
   AIo.Flag('SearchFromFirstHit', SearchFromFirstHit);
   AIo.Flag('SymbolPath', SymbolPath);

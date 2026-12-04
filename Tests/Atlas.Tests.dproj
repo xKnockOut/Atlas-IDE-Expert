@@ -456,6 +456,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.Todos.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.ValueSearch.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.MeaningSearch.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.OutputSearch.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Architecture.Tests.pas"/>
         <DCCReference Include="Common\Query\Atlas.Common.Query.Requests.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Hotspots.Tests.pas"/>
@@ -3094,6 +3095,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.PreserveCase.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.ValueHits.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Meaning\Atlas.IDE.Search.Meaning.Answer.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\OutputSource\Atlas.IDE.Search.OutputSource.Answer.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\OutputSource\Atlas.IDE.Search.OutputSource.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Meaning\Atlas.IDE.Search.Meaning.Adapters.Palette.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.RegexSnippets.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Hosting.History.pas"/>
@@ -3105,6 +3108,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.PreserveCase.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.ValueHits.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Meaning.Answer.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Search.OutputSource.Answer.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Search.OutputSource.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.RegexSnippets.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Hosting.History.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.FileMasks.Tests.pas"/>
@@ -3726,6 +3731,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Todos.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ValueSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.MeaningSearch.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.OutputSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Architecture.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Hotspots.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.DebugDisplay.pas"/>

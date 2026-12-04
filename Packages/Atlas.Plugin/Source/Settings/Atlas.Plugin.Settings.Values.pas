@@ -356,6 +356,7 @@ type
     property SearchValueSystemColors: Boolean read FEditorNavigation.SearchValueSystemColors
       write FEditorNavigation.SearchValueSystemColors;
     property SearchMeaning: Boolean read FEditorNavigation.SearchMeaning write FEditorNavigation.SearchMeaning;
+    property SearchOutput: Boolean read FEditorNavigation.SearchOutput write FEditorNavigation.SearchOutput;
     property SearchRegexSnippets: string read FEditorNavigation.SearchRegexSnippets
       write FEditorNavigation.SearchRegexSnippets;
     property SearchReplaceKey: Integer read FNavigationKeys.SearchReplaceKey write FNavigationKeys.SearchReplaceKey;
