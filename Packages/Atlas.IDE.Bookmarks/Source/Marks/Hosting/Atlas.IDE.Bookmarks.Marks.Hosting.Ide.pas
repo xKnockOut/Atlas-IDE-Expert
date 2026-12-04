@@ -187,7 +187,7 @@ begin
   AFrame.OnGroups := GroupHandlers(AAccess);
   // Codevorschau beim Überfahren (#2560); gehört der Liste.
   mPreview := TAtlasListPreview.Create(AFrame.List, PreviewSource(AFrame, AAccess));
-  mPreview.Style := PreviewStyle;
+  mPreview.Style := PreviewStyle();
 end;
 
 /// <summary>Meldung für neue Frames: verdrahten und füllen. Eigene Routine, damit die anonyme Methode nur den
