@@ -332,6 +332,7 @@ Lsp.ResourceStringCommands.Tests
 Lsp.RoutineParameters.Tests
 Lsp.SettingsCommands.Tests
 Editing.SmartIndent.Protocol.Tests
+Editing.SmartIndent.ProjectStyle.Tests
 Editing.PasteAsTypes.Tests
 Editing.PasteAsTypes.Json.Tests
 Editing.PasteAsTypes.Tables.Tests

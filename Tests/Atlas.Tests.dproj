@@ -251,6 +251,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.InlineValues.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Formatting.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.SmartIndent.Protocol.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.SmartIndent.ProjectStyle.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.PasteAsTypes.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.PasteAsTypes.Json.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.PasteAsTypes.Tables.Tests.pas"/>
@@ -3641,6 +3642,7 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.VarBlock.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Formatting.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SmartIndent.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.SmartIndent.ProjectStyle.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.Code.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.Json.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.Tables.pas"/>
