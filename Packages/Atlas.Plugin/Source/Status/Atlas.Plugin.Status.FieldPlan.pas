@@ -7,7 +7,7 @@
 // Schnellschalter öffnet (#604, statusField.toggles) und ob das Feld in die
 // Atlas-Statusleiste umgezogen ist (#1155). Den Ablauf führt
 // Atlas.Plugin.Status.FieldFlow; Panels, Hooks und Zeichnen liegen im Adapter
-// Atlas.IDE.Base.Adapters.Status.FieldSurface.
+// Atlas.IDE.Base.Adapters.StatusFieldSurface.
 
 {$SCOPEDENUMS ON}
 

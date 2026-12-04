@@ -49,7 +49,7 @@ uses
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Base.Adapters.EditSurface,
   Atlas.IDE.Base.Commands.Hosting.PaletteRegistry,
-  Atlas.IDE.Base.Adapters.Status.FieldSurface,
+  Atlas.IDE.Base.Adapters.StatusFieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
   Atlas.IDE.Base.Shell.Composition.SettingsServices,

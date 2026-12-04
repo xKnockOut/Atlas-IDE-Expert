@@ -656,7 +656,7 @@ contains
   Atlas.IDE.Base.Platform.Updates.Service in 'Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Service.pas',
   Atlas.IDE.Base.Platform.Status.Lines in 'Source\Platform\Status\Atlas.IDE.Base.Platform.Status.Lines.pas',
   Atlas.IDE.Base.Platform.Status.ServerWindow in 'Source\Platform\Status\Atlas.IDE.Base.Platform.Status.ServerWindow.pas',
-  Atlas.IDE.Base.Adapters.Status.FieldSurface in 'Source\Adapters\Status\Atlas.IDE.Base.Adapters.Status.FieldSurface.pas',
+  Atlas.IDE.Base.Adapters.StatusFieldSurface in 'Source\Adapters\Atlas.IDE.Base.Adapters.StatusFieldSurface.pas',
   Atlas.IDE.Base.Platform.Files.DirtyExport in 'Source\Platform\Files\Atlas.IDE.Base.Platform.Files.DirtyExport.pas',
   Atlas.Plugin.Calls.Optional in '..\Atlas.Plugin\Source\Calls\Atlas.Plugin.Calls.Optional.pas',
   Atlas.Plugin.Calls.Contract in '..\Atlas.Plugin\Source\Calls\Atlas.Plugin.Calls.Contract.pas',
