@@ -32,7 +32,6 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Core.Settings;
 
 { TAtlasRegistrySettingsStore }
