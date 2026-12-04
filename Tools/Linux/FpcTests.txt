@@ -332,6 +332,7 @@ Lsp.ResourceStringCommands.Tests
 Lsp.RoutineParameters.Tests
 Lsp.SettingsCommands.Tests
 Editing.SmartIndent.Protocol.Tests
+Editing.SmartIndent.ProjectStyle.Tests
 Editing.PasteAsTypes.Tests
 Editing.PasteAsTypes.Json.Tests
 Editing.PasteAsTypes.Tables.Tests
@@ -348,6 +349,7 @@ Lsp.Mutants.Tests
 Editing.BoundaryTests.Protocol.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
+Lsp.ValueSearch.Tests
 Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
 Mcp.BuildTools.Tests
@@ -667,6 +669,7 @@ Atlas.Common.Updates.Tests
 
 # Plugin-Kern
 Atlas.Plugin.Calls.Optional.Tests
+Atlas.IDE.Base.Core.Modules.ActivityItem.Tests
 Atlas.IDE.Base.Core.Modules.Contributions.Tests
 Atlas.IDE.Base.Settings.Hosting.Services.Tests
 Atlas.IDE.Base.Core.DebugSource.Tests
@@ -721,6 +724,7 @@ Atlas.Plugin.Problems.Plan.Tests
 Atlas.Plugin.Problems.Flow.Tests
 Atlas.Plugin.Problems.Marks.Tests
 Atlas.Plugin.Editor.LineTracking.Tests
+Atlas.Plugin.Editor.CodeSnippet.Tests
 Atlas.Core.Status.Tests
 Atlas.Plugin.Status.FieldPlan.Tests
 Atlas.Plugin.Status.FieldFlow.Tests
@@ -950,6 +954,7 @@ Atlas.IDE.Base.Setup.Hosting.Texts.Tests
 Atlas.Plugin.Status.Strings.Tests
 Atlas.IDE.Base.Platform.StatusBar.Texts.Tests
 Atlas.IDE.Base.ActivityBar.Hosting.Texts.Tests
+Atlas.Plugin.ActivityBar.Docking.Tests
 Atlas.Plugin.ActivityBar.Layout.Tests
 Atlas.Plugin.UnitProfile.Layout.Tests
 Atlas.IDE.Rules.UnitProfile.Findings.Tests
@@ -1062,6 +1067,7 @@ Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests
 Atlas.IDE.Bookmarks.Marks.GroupPlan.Tests
 Atlas.IDE.Bookmarks.Marks.PlaceStack.Tests
+Atlas.IDE.Bookmarks.Marks.NoteRemind.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
@@ -1092,6 +1098,7 @@ Atlas.IDE.Debugger.Debug.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.BarPlan.Tests
 Atlas.IDE.Search.Find.SelectAll.Tests
 Atlas.IDE.Search.Find.PreserveCase.Tests
+Atlas.IDE.Search.Find.ValueHits.Tests
 Atlas.IDE.Search.Find.RegexSnippets.Tests
 Atlas.IDE.Search.Find.FormPlaces.Tests
 Atlas.IDE.Designer.Adapters.FormLocate.Tests
@@ -1168,6 +1175,7 @@ Shell.Mcp.RefactorHost.Tests
 Shell.Mcp.RefactorSources.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
+Shell.Composition.SearchCommands.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Lsp.ConfigurationProtocol.Tests

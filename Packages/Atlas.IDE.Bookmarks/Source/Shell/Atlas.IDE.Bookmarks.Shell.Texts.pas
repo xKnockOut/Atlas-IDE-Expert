@@ -15,7 +15,9 @@ type
     SettingsQuickBookmarkChordWait, SettingsQuickBookmarksScope, SettingsQuickBookmarksScopeProject,
     SettingsQuickBookmarksScopeFile, SettingsQuickBookmarksImportIde, TodoListCommand, TodoListNoProject,
     TodoListFailed, TodoListEmpty, TodoListTitle, TodoListBusy, TodoFilterCommand, TodoListFilteredTitle,
-    TodoListNoMatch, SettingsBookmarkGroupsAutoDone, SettingsPlaceStack, PlaceStackListCommand);
+    TodoListNoMatch, SettingsBookmarkGroupsAutoDone, SettingsPlaceStack, PlaceStackListCommand,
+    SettingsNoteReminders, SettingsHoverPreview, SettingsTours, TourRecordCommand, TourAddStepCommand,
+    TourPlayCommand, TourDeleteCommand, ActivityBookmarks);
 
   TAtlasBookmarksShellTexts = class
   public
@@ -62,7 +64,15 @@ const
      'Keine TODOs in %s passen zum Filter (%s).',
      'Stellen einer Gruppe abhaken, an denen der Suchtext nicht mehr steht',
      'Ortsstapel: Stellen merken und gezielt zurückkehren (höchstens 20, nur für die Sitzung)',
-     'Ortsstapel: gemerkte Stellen …'),
+     'Ortsstapel: gemerkte Stellen …',
+     'Erinnerungen an Notizen (Tag, Issue geschlossen, Branch gemergt)',
+     'Codevorschau beim Überfahren von Lesezeichen und Notizen',
+     'Code-Rundgänge (Stellen mit Erklärtext aufnehmen und abspielen)',
+     'Rundgang aufnehmen…',
+     'Stelle zum Rundgang hinzufügen…',
+     'Rundgang abspielen…',
+     'Rundgang löschen…',
+     'Lesezeichen'),
     ('Notes and bookmarks',
      'Note on this line…',
      'Delete note on this line',
@@ -93,7 +103,15 @@ const
      'No TODOs in %s match the filter (%s).',
      'Tick off group places where the search text is gone',
      'Place stack: save places and return to them on purpose (up to 20, this session only)',
-     'Place stack: saved places …'));
+     'Place stack: saved places …',
+     'Note reminders (day, issue closed, branch merged)',
+     'Code preview when hovering bookmarks and notes',
+     'Code tours (record and play places with explanations)',
+     'Record tour…',
+     'Add place to tour…',
+     'Play tour…',
+     'Delete tour…',
+     'Bookmarks'));
 
 { TAtlasBookmarksShellTexts }
 

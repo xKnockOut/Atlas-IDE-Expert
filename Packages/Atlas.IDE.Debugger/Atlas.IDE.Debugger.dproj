@@ -289,6 +289,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.BreakpointList.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsWindow.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Values.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Activity.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Contracts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Breakpoints.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Session.pas"/>

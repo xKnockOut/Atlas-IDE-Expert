@@ -92,6 +92,7 @@ Below the editor (Ctrl+F):
   - snippets for Delphi in the menu at ".*" (arrow, right-click or Alt+↓): string literal, identifier, type cast, conditional directive, method header, comments and more, `$1`/`$0` for the replace field, your own in `search.regexSnippets` (#2293)
 - **preserve case** when replacing (switch "AB", `search.preserveCase`, #2285): `PAINTER` becomes `RENDERER`, `Painter` becomes `Renderer`, per part with `-` or `_`
 - **select all matches** (button "Select all", Alt+Enter in the search bar, `keys.searchSelectAll`, palette "Atlas Search: select all matches", `search.selectAll`, #2284): every match in the scope Unit, Method or Selection becomes a multi-caret with its selection, the bar closes and typing changes all places in one undo step; Esc ends. At most 500 matches; across files use "Replace all". Needs multiple carets (`editor.multiCursor`, experimental). In the editor Alt+Enter stays with code actions.
+- **search for values** (switch "Value", `search.value`, #2607): the input is a value instead of text, such as `$F0F0F0`, `15790320`, `RGB(240, 240, 240)`, `clRed`, a constant or `10 * 60 * 1000`. Matches are all notations of this value, including constants with this value from other units; the result list names the value in its title and the notation per line ("hex", "rgb", "constant cPanel"). The server recognizes and compares (`atlas.server.findValue`), comments and strings do not count. System colors such as `clBtnFace` only with `search.valueSystemColors`. Without a value the bar shows the reason; match case, whole word, identifier and regex are off meanwhile.
 - search and replace **history** (arrow up/down, kept across restarts)
 - scopes: method, unit, selection, **open files, project and project group**
   - searched in the background, unsaved buffers first
@@ -169,6 +170,25 @@ From `atlas.json` (`tasks`):
   - the IDE's folding chords keep working
   - they follow code changes and take over the IDE bookmarks as soon as the column is drawn
 
+### Code preview on hover
+
+If several bookmarks sit in the same method, you see which one you are after before jumping (`bookmarks.hoverPreview`, on by default):
+
+- Rest the mouse on an entry in the "Bookmarks" window and a preview opens below it with ±4 lines around the place, the line itself highlighted, the name and the surrounding method on top.
+- The same when hovering a bookmark or note in the gutter and a marker in the quick bookmarks column; for notes the note text is shown above the code, several bookmarks on one line share one preview.
+- The code comes from the open editor (unsaved changes included), otherwise from the file without opening it. Bookmarks that are not found show their last known lines with the hint "Not found" instead of the code that is there now.
+- Syntax colors, editor font and theme as in the editor; the preview goes away when the mouse leaves, on Esc and on a click.
+
+### Note reminders
+
+A note can carry a reminder (`notes.reminders`, on by default). In the note dialog under "Remind me":
+
+- **On a day** (YYYY-MM-DD): due from that day.
+- **When an issue is closed** (key like "#1234" or "ATL-12"): due as soon as the issue tracker knows the issue as done (from its cache).
+- **When a branch is merged**: Git reports once the branch has no commits ahead of the main branch; SVN once the branch has been removed from `^/branches` after reintegration.
+
+Reminders are checked when a file of the project is first opened, then at most hourly, when the list opens and after saving. A due note shows up once in the notification center (source "Notes") with "Go to note", "Remind tomorrow", "Remind in a week" and "Remove reminder"; the note list shows it first under "Due", and the gutter tooltip names the reminder. If the issue tracker or version control module is not running, the condition stays open and the dialog says why. Like the note, the reminder is only stored under `%LOCALAPPDATA%\Atlas\Notes`.
+
 ### Place stack
 
 For diving in and returning on purpose (to the declaration, to a caller, to its caller, then back to the start):
@@ -188,6 +208,17 @@ For clean-ups across many places ("check every `FreeAndNil`"):
 - **Ctrl+Alt+N** ("Bookmarks: next open in group", `keys.bookmarks.nextOpen`) jumps to the next open place of the group used last; the group's context menu does the same, removes done places or deletes the group.
 - With `bookmarks.groups.autoDone`, Atlas ticks a place off by itself once the search text is no longer on its line (not for regular expressions).
 - Groups live in the same file as the bookmarks and need named bookmarks (`bookmarks.named`). Without the Bookmarks module the command is missing.
+
+### Code tours
+
+A tour is an ordered series of places with an explanation each, for onboarding ("how a booking flows through") or a review (`bookmarks.tours`, on by default):
+
+- **"Record tour…"** (Atlas menu › Notes and bookmarks, command palette) asks for the name; if the tour exists, recording continues there.
+- **"Add place to tour…"** (also in the editor context menu) appends the caret line with an explanation and saves right away; without a recording, Atlas asks for the name first.
+- **"Play tour…"** picks a tour of the project and jumps to the first step, closed files included. A bar at the top of the editor shows "Tour “Name” · step 3 of 7" and the explanation, with **◀ Back**, **Next ▶**, **Earlier** (move the step one place forward), **Text…** (change the explanation), **Remove** and **✕**; Esc ends the tour as well.
+- Each step moves with the code like a bookmark (method, offset, line text). If Atlas cannot find the place any more, it jumps to the last known line and puts "not found" before the text.
+- **"Delete tour…"** removes a tour after asking.
+- Storage: one file per tour, `atlas-tours/<Name>.json` next to the project file, to check in; paths relative with "/", unknown fields are kept.
 
 ## Regions
 

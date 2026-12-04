@@ -209,6 +209,8 @@ begin
   Assert.AreEqual('21:-5 (decimal), 24:$FFFFFFFB (hex)', Found('$FFFFFFFB'));
   Assert.IsTrue(TValueSearch.SameValue(ValueOf('$80004005'), ValueOf('-2147467259')));
   Assert.IsFalse(TValueSearch.SameValue(ValueOf('$180004005'), ValueOf('-2147467259')));
+  Assert.AreEqual('-5 ($FFFFFFFB)', TValueSearch.Display(-5));
+  Assert.AreEqual('15790320 ($F0F0F0)', TValueSearch.Display(15790320));
 end;
 
 procedure TValueSearchTests.ConstantFromOtherUnit;

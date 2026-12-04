@@ -24,7 +24,7 @@
 //   statusField.toggles. Rückrufe laufen unter dem Wächter.
 // - Statuszeilen, Panels, Zeichnen und das Statusfenster übernimmt
 //   IAtlasStatusFieldSurface: in der IDE der Adapter
-//   Atlas.IDE.Base.Adapters.Status.FieldSurface, in den Tests eine Fälschung.
+//   Atlas.IDE.Base.Adapters.StatusFieldSurface, in den Tests eine Fälschung.
 // - ReleaseOwned beim Abmelden eines Moduls (Regel 3): entfernt die
 //   Zusatzfelder, deren Klick dem Modul gehört, auch wenn es sie nicht selbst
 //   geleert hat; sonst gäbe das Feld beim Freigeben Code eines entladenen

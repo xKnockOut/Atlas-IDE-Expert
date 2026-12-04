@@ -5,7 +5,8 @@
 // - gemeinsame Datentypen: Kennungen der Texte, Art eines Lesezeichens, Wahl im Notizdialog, IDE-Lesezeichen,
 //   Ansichten eines Lesezeichens bzw. einer Notiz für Fenster, Rinne und Spalte, Einträge der Palette;
 // - TAtlasMarksBase: Dienste von Base, die die Shell zusammenstellt;
-// - IAtlasMarksIde: was die Logik von der IDE braucht (Hosting erfüllt es);
+// - IAtlasMarksIde: was die Logik von der IDE braucht (Hosting erfüllt es), auch Leiste und Eingaben der
+//   Code-Rundgänge (#2551);
 // - IAtlasMarksAccess: was die Oberfläche von der Logik braucht (Providers erfüllt es).
 // Nur Typen, kein Ablauf.
 
@@ -14,6 +15,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Status.Contract;
 
 const
@@ -26,7 +28,54 @@ type
   TAtlasBookmarkKind = (Named, Quick);
   /// <summary>Ergebnis des Notizdialogs.</summary>
   TAtlasNoteChoice = (Cancel, Save, Delete);
+  /// <summary>Erinnerung einer Notiz (#2553): keine, an einem Tag, wenn ein Issue geschlossen ist, wenn ein Branch
+  /// gemergt ist.</summary>
+  TAtlasNoteRemindKind = (None, Date, Issue, Merged);
+  /// <summary>Stand einer Bedingung: Missing = das zuständige Modul läuft nicht, Unknown = noch nicht bekannt
+  /// (Abfrage läuft, kein Netz, Branch nicht gefunden), Waiting = noch nicht eingetreten, Met = eingetreten.
+  /// </summary>
+  TAtlasNoteCheck = (Missing, Unknown, Waiting, Met);
+  /// <summary>Knöpfe der Leiste eines Code-Rundgangs (#2551).</summary>
+  TAtlasTourButton = (Previous, Next, Earlier, Edit, Remove, Close);
   {$SCOPEDENUMS OFF}
+
+  /// <summary>Erinnerung einer Notiz (#2553), so wie sie in der Notizdatei steht.</summary>
+  TAtlasNoteRemind = record
+    Kind: TAtlasNoteRemindKind;
+    /// <summary>Date: Tag als "2026-12-24"; Issue: Kennung wie im Tracker ("#1234", "ATL-12"); Merged: Name des
+    /// Branches.</summary>
+    Value: string;
+    /// <summary>„Später erinnern“: vorher keine Meldung (UTC); 0 ohne.</summary>
+    NotBefore: TDateTime;
+  end;
+
+  /// <summary>Ein- und Ausgabe des Notizdialogs.</summary>
+  TAtlasNoteAsk = record
+    /// <summary>Text der Notiz; nach „Speichern“ der neue.</summary>
+    Text: string;
+    /// <summary>Erinnerung (#2553); nach „Speichern“ die eingegebene.</summary>
+    Remind: TAtlasNoteRemind;
+    /// <summary>Zeile „Erinnern“ zeigen (notes.reminders).</summary>
+    WithRemind: Boolean;
+    /// <summary>Stand der Erinnerung („Fällig: …“, „Wartet: … Tracker läuft nicht“); '' ohne.</summary>
+    State: string;
+    /// <summary>Die Notiz gibt es schon: „Löschen“ anbieten.</summary>
+    Existing: Boolean;
+  end;
+
+  /// <summary>Stand einer Bedingung mit Grund für den Dialog ("" ohne).</summary>
+  TAtlasNoteCheckResult = record
+    Check: TAtlasNoteCheck;
+    Reason: string;
+    class function Make(ACheck: TAtlasNoteCheck; const AReason: string): TAtlasNoteCheckResult; static;
+  end;
+
+  /// <summary>Zustand des Issues AKey im Tracker von AProject; Missing ohne Tracker-Modul.</summary>
+  TAtlasNoteIssueCheck = reference to function(const AProject, AKey: string): TAtlasNoteCheckResult;
+  /// <summary>Ist ABranch im Hauptbranch der Arbeitskopie von AProject enthalten? Fragt im Hintergrund und ruft
+  /// ADone im Hauptthread; False (ohne ADone), wenn das Modul Versionsverwaltung nicht läuft.</summary>
+  TAtlasNoteBranchCheck = reference to function(const AProject, ABranch: string;
+    const ADone: TProc<TAtlasNoteCheckResult>): Boolean;
 
   /// <summary>Gesetztes IDE-Lesezeichen: Nummer 1–9 und Zeile (0-basiert).</summary>
   TAtlasIdeBookmarkPos = record
@@ -76,6 +125,10 @@ type
     Line: Integer;
     Created: TDateTime;
     Changed: TDateTime;
+    /// <summary>Die Erinnerung ist fällig (#2553).</summary>
+    Due: Boolean;
+    /// <summary>Beschreibung der Erinnerung („on 2026-12-24“); '' ohne.</summary>
+    RemindText: string;
   end;
 
   /// <summary>Eintrag der Palette „Gehe zu Lesezeichen…“.</summary>
@@ -88,6 +141,17 @@ type
     Description: string;
   end;
 
+  /// <summary>Stand der Leiste eines Code-Rundgangs (#2551).</summary>
+  TAtlasTourBarView = record
+    /// <summary>„Rundgang „Name“ · Schritt 3 von 7“.</summary>
+    Title: string;
+    /// <summary>Erklärtext des Schritts; nicht gefunden mit Hinweis davor.</summary>
+    Text: string;
+    Lost: Boolean;
+    CanPrevious: Boolean;
+    CanNext: Boolean;
+  end;
+
   /// <summary>Zeile, die zuletzt per Rechtsklick in der Rinne von AFileName gewählt wurde (0-basiert).</summary>
   TAtlasMarksTakeLine = reference to function(const AFileName: string; out ALine: Integer): Boolean;
   /// <summary>Zur Zeile ALine (0-basiert) von AFileName springen (mit Navigationsverlauf).</summary>
@@ -95,6 +159,9 @@ type
   /// <summary>Zu Zeile ALine und Spalte AColumn (0-basiert) von AFileName springen (mit Navigationsverlauf).
   /// </summary>
   TAtlasMarksOpenAt = reference to procedure(const AFileName: string; ALine, AColumn: Integer);
+  /// <summary>Projektdatei, zu der AFileName gehört, sonst die des aktiven Projekts ('' = keins; AFileName '' =
+  /// aktives Projekt).</summary>
+  TAtlasMarksProjectOf = reference to function(const AFileName: string): string;
   /// <summary>Hat der Nutzer die Marker der schnellen Lesezeichen an dieser Zeile ausgeblendet?</summary>
   TAtlasMarksElementHidden = reference to function(const AFileName, ALineText: string): Boolean;
   /// <summary>Marker der schnellen Lesezeichen an ALine (0-basiert) in ARect gezeichnet.</summary>
@@ -123,6 +190,12 @@ type
     /// <summary>Zusatzfeld im Atlas-Statusfeld setzen bzw. mit leerem Text entfernen (Ortsstapel, #2563); nil
     /// ohne Statusfeld.</summary>
     StatusItem: TProc<TAtlasStatusExtra>;
+    /// <summary>Zustand eines Issues für Erinnerungen an Notizen (#2553).</summary>
+    IssueCheck: TAtlasNoteIssueCheck;
+    /// <summary>Branch gemergt? für Erinnerungen an Notizen (#2553).</summary>
+    BranchCheck: TAtlasNoteBranchCheck;
+    /// <summary>Projekt einer Datei für die Ablage der Code-Rundgänge (#2551).</summary>
+    ProjectOf: TAtlasMarksProjectOf;
   end;
 
   /// <summary>Was die Logik von der IDE braucht; Atlas.IDE.Bookmarks.Marks.Hosting.Ide erfüllt es. Nur im
@@ -135,8 +208,9 @@ type
     function ActiveColumn: Integer;
     /// <summary>Namen für ein Lesezeichen an ALine (0-basiert) von AFileName erfragen; False bei Abbruch.</summary>
     function AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
-    /// <summary>Notizdialog für ALine (0-basiert) von AFileName; AExisting: Löschen anbieten.</summary>
-    function AskNote(const AFileName: string; ALine: Integer; var AText: string; AExisting: Boolean): TAtlasNoteChoice;
+    /// <summary>Notizdialog für ALine (0-basiert) von AFileName mit Text und Erinnerung aus AAsk; nach „Speichern“
+    /// steht die Eingabe in AAsk.</summary>
+    function AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
     /// <summary>Ja/Nein-Rückfrage; True bei Ja.</summary>
     function Confirm(const AQuestion: string): Boolean;
     /// <summary>Palette über APicks; die Auswahl ruft AOpen mit der Kennung.</summary>
@@ -162,6 +236,12 @@ type
       const APlace, ASelectId: string);
     /// <summary>Fokus in den Filter des Seitenfensters.</summary>
     procedure FocusWindow;
+    // Code-Rundgänge (#2551)
+    /// <summary>Mehrzeiligen Text (Name oder Erklärtext) erfragen, vorbelegt mit AText; False bei Abbruch.</summary>
+    function AskText(const ATitle: string; var AText: string): Boolean;
+    /// <summary>Leiste des Rundgangs im Editor zeigen bzw. auffrischen; AOnButton nimmt Klicks und Esc.</summary>
+    procedure ShowTourBar(const AView: TAtlasTourBarView; const AOnButton: TProc<TAtlasTourButton>);
+    procedure HideTourBar;
   end;
 
   /// <summary>Was die Oberfläche (Seitenfenster, Spalte, Rinne) von der Logik braucht; erfüllt von
@@ -189,6 +269,10 @@ type
     procedure RemoveDone(const AGroupId: string);
     /// <summary>Gruppe samt ihren Lesezeichen löschen (mit Rückfrage).</summary>
     procedure DeleteGroup(const AGroupId: string);
+    // Codevorschau (#2560)
+    /// <summary>Ausschnitt um das Lesezeichen AId des Seitenfensters; nicht gefunden die gemerkten Zeilen mit
+    /// Hinweis; leer ohne Lesezeichen.</summary>
+    function PreviewOf(const AId: string): TAtlasCodeSnippet;
     // Spalte der schnellen Lesezeichen
     /// <summary>Oberer Editor zeigt AFileName mit AText; True, wenn sich Lesezeichen bewegt haben.</summary>
     function Track(const AFileName, AText: string): Boolean;
@@ -210,6 +294,14 @@ type
   end;
 
 implementation
+
+{ TAtlasNoteCheckResult }
+
+class function TAtlasNoteCheckResult.Make(ACheck: TAtlasNoteCheck; const AReason: string): TAtlasNoteCheckResult;
+begin
+  Result.Check := ACheck;
+  Result.Reason := AReason;
+end;
 
 { TAtlasIdeBookmarkPos }
 

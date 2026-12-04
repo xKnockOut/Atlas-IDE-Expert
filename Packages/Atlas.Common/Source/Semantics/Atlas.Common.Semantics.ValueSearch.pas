@@ -72,6 +72,9 @@ type
     /// <summary>decimal, hex, binary, octal, char, expression, rgb, named color, system color, constant &lt;Name&gt;.
     /// </summary>
     class function FormName(const AHit: TValueHit): string; static;
+    /// <summary>„15790320 ($F0F0F0)“; negative 32-Bit-Werte hexadezimal mit 8 Stellen („-5 ($FFFFFFFB)“).
+    /// </summary>
+    class function Display(AValue: Int64): string; static;
   end;
 
 implementation
@@ -673,6 +676,18 @@ begin
   if AHit.Form = TValueForm.Constant then
   begin
     Result := Result + ' ' + AHit.Constant;
+  end;
+end;
+
+class function TValueSearch.Display(AValue: Int64): string;
+begin
+  if (AValue < 0) and (AValue >= cLow32) then
+  begin
+    Result := Format('%d ($%s)', [AValue, IntToHex(AValue and cHigh32, 8)]);
+  end
+  else
+  begin
+    Result := Format('%d ($%s)', [AValue, IntToHex(AValue, 1)]);
   end;
 end;
 

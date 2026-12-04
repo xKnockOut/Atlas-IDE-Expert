@@ -433,6 +433,7 @@ contains
   Atlas.IDE.Debugger.Debug.AssistantControl in 'Source\Debug\Atlas.IDE.Debugger.Debug.AssistantControl.pas',
   Atlas.IDE.Debugger.Debug.Hosting.AssistantControlAdapter in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.AssistantControlAdapter.pas',
   Atlas.IDE.Debugger.Shell.Values in 'Source\Shell\Atlas.IDE.Debugger.Shell.Values.pas',
+  Atlas.IDE.Debugger.Shell.Activity in 'Source\Shell\Atlas.IDE.Debugger.Shell.Activity.pas',
   Atlas.IDE.Debugger.Shell.Contracts in 'Source\Shell\Atlas.IDE.Debugger.Shell.Contracts.pas',
   Atlas.IDE.Debugger.Shell.Breakpoints in 'Source\Shell\Atlas.IDE.Debugger.Shell.Breakpoints.pas',
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame in 'Source\Debug\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame.pas' {AtlasDebugBreakpointsFrame: TFrame},

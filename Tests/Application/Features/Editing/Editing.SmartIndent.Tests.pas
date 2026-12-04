@@ -58,6 +58,12 @@ type
     /// <summary>auto (#3317): Stil der Datei hinter then/else/do.</summary>
     [Test]
     procedure FollowsFileStyleAfterThenDo;
+    /// <summary>auto ohne Beispiele in der Datei (#3317): Stil des Projekts; mit Beispielen nicht gefragt.</summary>
+    [Test]
+    procedure FollowsProjectStyleWithoutExamples;
+    /// <summary>Zählung für den Stil des Projekts (#3317).</summary>
+    [Test]
+    procedure CountsThenDoStyle;
     /// <summary>Unfertige Bedingung (#3328): nicht einrücken.</summary>
     [Test]
     procedure NoIndentAfterEmptyCondition;
@@ -499,6 +505,69 @@ begin
   Assert.AreEqual('procedure A;/begin/  if B then/  begin/    C;/  end;/end;/procedure D;/begin/  if A then/  |',
     Entered(['procedure A;', 'begin', '  if B then', '  begin', '    C;', '  end;', 'end;', 'procedure D;', 'begin',
     '  if A then', ''], 10));
+end;
+
+/// <summary>Stil des Projekts, der AStyle liefert und seine Aufrufe in ACalls zählt.</summary>
+function ProjectStyle(AStyle: TThenDoIndent; var ACalls: Integer): TThenDoStyleFunc;
+var
+  mCalls: PInteger;
+begin
+  mCalls := @ACalls;
+  Result :=
+    function: TThenDoIndent
+    begin
+      Inc(mCalls^);
+      Result := AStyle;
+    end;
+end;
+
+procedure TSmartIndentTests.FollowsProjectStyleWithoutExamples;
+var
+  mOptions: TSmartIndentOptions;
+  mCalls: Integer;
+begin
+  mCalls := 0;
+  mOptions := TSmartIndentOptions.Default;
+  mOptions.ProjectAfterThenDo := ProjectStyle(TThenDoIndent.Keep, mCalls);
+  // Keine Zeile hinter then/else/do in der Datei: Das Projekt schreibt begin unter if.
+  Assert.AreEqual('begin/  if A then/  |', Entered(['begin', '  if A then', ''], 2, mOptions));
+  Assert.IsTrue(mCalls > 0);
+  // Auch über den Ausschnitt hinaus (die Rechnung über die ganze Datei fragt das Projekt).
+  Assert.AreEqual('procedure A;/begin/end;/procedure D;/begin/  while A do/  |',
+    Entered(['procedure A;', 'begin', 'end;', 'procedure D;', 'begin', '  while A do', ''], 6, mOptions));
+  // Das Projekt rückt ein: wie bisher.
+  mOptions.ProjectAfterThenDo := ProjectStyle(TThenDoIndent.Indent, mCalls);
+  Assert.AreEqual('begin/  if A then/    |', Entered(['begin', '  if A then', ''], 2, mOptions));
+  // Ohne Stil des Projekts wie bisher.
+  mOptions.ProjectAfterThenDo := nil;
+  Assert.AreEqual('begin/  if A then/    |', Entered(['begin', '  if A then', ''], 2, mOptions));
+  // Beispiele in der Datei gehen vor; das Projekt wird nicht gefragt.
+  mCalls := 0;
+  mOptions.ProjectAfterThenDo := ProjectStyle(TThenDoIndent.Keep, mCalls);
+  Assert.AreEqual('begin/  if B then/    C;/  if A then/    |', Entered(['begin', '  if B then', '    C;', '  if A then', ''],
+    4, mOptions));
+  Assert.AreEqual(0, mCalls);
+  // Gleichstand mit Beispielen: wie bisher, nicht das Projekt.
+  Assert.AreEqual('begin/  if B then/    C;/  if D then/  begin/    E;/  end;/  if A then/    |',
+    Entered(['begin', '  if B then', '    C;', '  if D then', '  begin', '    E;', '  end;', '  if A then', ''], 8,
+    mOptions));
+  Assert.AreEqual(0, mCalls);
+  // keep und indent fragen das Projekt nie.
+  mOptions.AfterThenDo := TThenDoIndent.Indent;
+  Assert.AreEqual('begin/  if A then/    |', Entered(['begin', '  if A then', ''], 2, mOptions));
+  Assert.AreEqual(0, mCalls);
+end;
+
+procedure TSmartIndentTests.CountsThenDoStyle;
+var
+  mCount: TThenDoCount;
+begin
+  mCount := TSmartIndent.ThenDoCount(string.Join(cLF, ['begin', '  if A then', '  begin', '    B;', '  end;',
+    '  while C do', '    D;', '  for I := 0 to 9 do', '  begin', '  end;', '  if E then F;', 'end.']), 2);
+  Assert.AreEqual(2, mCount.Aligned);
+  Assert.AreEqual(1, mCount.Indented);
+  mCount := TSmartIndent.ThenDoCount('', 2);
+  Assert.AreEqual(0, mCount.Aligned + mCount.Indented);
 end;
 
 procedure TSmartIndentTests.NoIndentAfterEmptyCondition;

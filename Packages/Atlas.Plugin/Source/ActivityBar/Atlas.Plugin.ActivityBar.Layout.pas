@@ -11,8 +11,12 @@
 //   Modul hängt seine Einträge so hinten an.
 // - Verschieben, Ausblenden und Einblenden arbeiten auf der aufgelösten Liste und liefern sie ganz zurück; danach
 //   steht jeder bekannte Eintrag in der Einstellung. MoveToSide hängt den Eintrag ans Ende der anderen Leiste,
-//   MoveBy tauscht ihn mit dem sichtbaren Nachbarn derselben Leiste.
-// - Click entscheidet, was ein Klick auf einen Eintrag tut (Modus Toggle bzw. Switch).
+//   MoveBy tauscht ihn mit dem sichtbaren Nachbarn derselben Leiste, MoveTo legt ihn beim Ziehen an eine Stelle
+//   einer Leiste.
+// - Click entscheidet, was ein Klick auf einen Eintrag tut (Modus Toggle bzw. Switch) und ob das Fenster auf der
+//   Seite der Leiste andockt: Im Modus Toggle nur beim ersten Zeigen über die Leiste je Seite und Sitzung (DockKey),
+//   danach bleibt es, wohin der Nutzer es zieht; im Modus Switch immer, weil alle Fenster einer Seite sich dort einen
+//   Bereich teilen. SwitchExtras nennt beim Wechsel nach Switch die Fenster, die ausgehen.
 
 interface
 
@@ -48,6 +52,18 @@ type
   TAtlasActivityClick = record
     Show: Boolean;
     HideOthers: TArray<string>;
+    /// <summary>Das Fenster nach dem Zeigen auf der Seite der Leiste andocken.</summary>
+    Dock: Boolean;
+  end;
+
+  /// <summary>Über die Leiste schon angedockte Fenster einer Sitzung (Schlüssel aus TAtlasActivityLayout.DockKey).
+  /// </summary>
+  TAtlasActivityDockMemory = record
+  private
+    FKeys: TArray<string>;
+  public
+    function Has(const AKey: string): Boolean;
+    procedure Add(const AKey: string);
   end;
 
   TAtlasActivityLayout = class
@@ -89,12 +105,24 @@ type
     /// <summary>AId mit dem sichtbaren Nachbarn seiner Leiste tauschen; ohne Nachbarn unverändert.</summary>
     class function MoveBy(const AEntries: TAtlasActivityEntries; const APlacements: TAtlasActivityPlacements;
       const AId: string; ADelta: Integer): TAtlasActivityPlacements; static;
+    /// <summary>AId sichtbar in die Leiste ASide vor die Stelle AIndex der dort gezeigten Einträge legen (Ziehen);
+    /// AIndex zählt die Einträge, wie die Leiste sie vor dem Ziehen zeigt, samt AId selbst; ab ihrer Zahl ans Ende.
+    /// </summary>
+    class function MoveTo(const AEntries: TAtlasActivityEntries; const APlacements: TAtlasActivityPlacements;
+      const AId: string; ASide: TAtlasActivitySide; AIndex: Integer): TAtlasActivityPlacements; static;
     /// <summary>AId aus- bzw. an seiner Stelle wieder einblenden.</summary>
     class function SetHidden(const AEntries: TAtlasActivityEntries; const APlacements: TAtlasActivityPlacements;
       const AId: string; AHidden: Boolean): TAtlasActivityPlacements; static;
-    /// <summary>Klick auf AId (gezeigt: AShown); AShownOnSide: gezeigte Einträge derselben Leiste.</summary>
-    class function Click(AMode: TAtlasActivityMode; const AId: string; AShown: Boolean;
+    /// <summary>Klick auf AId (gezeigt: AShown); ADocked: auf dieser Seite schon einmal über die Leiste angedockt;
+    /// AShownOnSide: gezeigte Einträge derselben Leiste.</summary>
+    class function Click(AMode: TAtlasActivityMode; const AId: string; AShown, ADocked: Boolean;
       const AShownOnSide: TArray<string>): TAtlasActivityClick; static;
+    /// <summary>Merkname „Kennung auf Seite“ für die schon angedockten Fenster einer Sitzung; nach einem Wechsel der
+    /// Leiste ist er neu.</summary>
+    class function DockKey(const AId: string; ASide: TAtlasActivitySide): string; static;
+    /// <summary>Modus Switch: Von den gezeigten Einträgen einer Leiste bleibt der erste, die übrigen gehen aus.
+    /// </summary>
+    class function SwitchExtras(const AShownOnSide: TArray<string>): TArray<string>; static;
     /// <summary>ui.activityBar.mode lesen; Unbekanntes ist Toggle.</summary>
     class function ModeOf(const AText: string): TAtlasActivityMode; static;
     class function ModeText(AMode: TAtlasActivityMode): string; static;
@@ -245,6 +273,30 @@ begin
     begin
       Result := Result + [mIndex];
     end;
+  end;
+end;
+
+{ TAtlasActivityDockMemory }
+
+function TAtlasActivityDockMemory.Has(const AKey: string): Boolean;
+var
+  mKey: string;
+begin
+  for mKey in FKeys do
+  begin
+    if mKey = AKey then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+procedure TAtlasActivityDockMemory.Add(const AKey: string);
+begin
+  if not Has(AKey) then
+  begin
+    FKeys := FKeys + [AKey];
   end;
 end;
 
@@ -436,6 +488,51 @@ begin
   Result[mOther] := mSwap;
 end;
 
+class function TAtlasActivityLayout.MoveTo(const AEntries: TAtlasActivityEntries;
+  const APlacements: TAtlasActivityPlacements; const AId: string; ASide: TAtlasActivitySide;
+  AIndex: Integer): TAtlasActivityPlacements;
+var
+  mVisible: TArray<Integer>;
+  mIndex, mPosition, mTarget: Integer;
+  mPlacement: TAtlasActivityPlacement;
+begin
+  Result := Resolve(AEntries, APlacements);
+  mIndex := IndexOfId(Result, AId);
+  if (mIndex < 0) or not IsKnown(AEntries, AId) then
+  begin
+    Exit;
+  end;
+  // Stelle ohne den gezogenen Eintrag: Lag er in derselben Leiste darüber, rückt alles darunter eins nach oben.
+  mVisible := VisibleIndexes(AEntries, Result, ASide);
+  for mPosition := 0 to High(mVisible) do
+  begin
+    if (mVisible[mPosition] = mIndex) and (mPosition < AIndex) then
+    begin
+      Dec(AIndex);
+    end;
+  end;
+  mPlacement := TAtlasActivityPlacement.Create(Result[mIndex].Id, ASide, False);
+  Delete(Result, mIndex, 1);
+  mVisible := VisibleIndexes(AEntries, Result, ASide);
+  if AIndex < 0 then
+  begin
+    AIndex := 0;
+  end;
+  if AIndex <= High(mVisible) then
+  begin
+    mTarget := mVisible[AIndex];
+  end
+  else if mVisible <> nil then
+  begin
+    mTarget := mVisible[High(mVisible)] + 1;
+  end
+  else
+  begin
+    mTarget := Length(Result);
+  end;
+  Insert(mPlacement, Result, mTarget);
+end;
+
 class function TAtlasActivityLayout.SetHidden(const AEntries: TAtlasActivityEntries;
   const APlacements: TAtlasActivityPlacements; const AId: string; AHidden: Boolean): TAtlasActivityPlacements;
 var
@@ -449,13 +546,14 @@ begin
   end;
 end;
 
-class function TAtlasActivityLayout.Click(AMode: TAtlasActivityMode; const AId: string; AShown: Boolean;
+class function TAtlasActivityLayout.Click(AMode: TAtlasActivityMode; const AId: string; AShown, ADocked: Boolean;
   const AShownOnSide: TArray<string>): TAtlasActivityClick;
 var
   mId: string;
 begin
   Result := Default(TAtlasActivityClick);
   Result.Show := not AShown;
+  Result.Dock := Result.Show and ((AMode = TAtlasActivityMode.Switch) or not ADocked);
   if not Result.Show or (AMode <> TAtlasActivityMode.Switch) then
   begin
     Exit;
@@ -466,6 +564,20 @@ begin
     begin
       Result.HideOthers := Result.HideOthers + [mId];
     end;
+  end;
+end;
+
+class function TAtlasActivityLayout.DockKey(const AId: string; ASide: TAtlasActivitySide): string;
+begin
+  Result := LowerCase(AId) + cSeparator + SideText(ASide);
+end;
+
+class function TAtlasActivityLayout.SwitchExtras(const AShownOnSide: TArray<string>): TArray<string>;
+begin
+  Result := nil;
+  if Length(AShownOnSide) > 1 then
+  begin
+    Result := Copy(AShownOnSide, 1, Length(AShownOnSide) - 1);
   end;
 end;
 

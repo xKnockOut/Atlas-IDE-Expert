@@ -10,10 +10,11 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Search.Find.Hosting.Services,
+  Atlas.IDE.Search.Find.ValueHits,
   Atlas.IDE.Search.UnitSearch.Hosting.Actions;
 
-/// <summary>Logik und Puffertext für die Atlas-Suche.</summary>
-function SearchFindServices: TAtlasFindServices;
+/// <summary>Logik und Puffertext für die Atlas-Suche; AValueRequest fragt den Server nach Werten (#2607).</summary>
+function SearchFindServices(const AValueRequest: TAtlasValueRequest): TAtlasFindServices;
 /// <summary>Logik, Sitzung, Meldungen, Serverbefehle, Änderungen und Verlauf (#2288) für „Units suchen“.</summary>
 function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
   const ARunAsync: TAtlasUnitSearchCommandAsync): TAtlasUnitSearchServices;
@@ -83,16 +84,19 @@ begin
   end;
 end;
 
-function SearchFindServices: TAtlasFindServices;
+function SearchFindServices(const AValueRequest: TAtlasValueRequest): TAtlasFindServices;
 var
   mLogic: IAtlasFindLogic;
+  mValues: IAtlasValueSearch;
   mPlaces: IAtlasFormPlaces;
   mKept: IAtlasSearchKeptLists;
 begin
-  mLogic := TAtlasFindLogic.Create(ApplySearchEdit);
+  mValues := TAtlasValueHits.Create(AValueRequest);
+  mLogic := TAtlasFindLogic.Create(ApplySearchEdit, mValues);
   mKept := TAtlasSearchKeptLists.Create;
   Result := Default(TAtlasFindServices);
   Result.Logic := mLogic;
+  Result.Values := mValues;
   Result.Snippets := TAtlasRegexSnippets.Create;
   Result.CurrentText := CurrentText;
   mPlaces := TAtlasFormPlacesService.Create;

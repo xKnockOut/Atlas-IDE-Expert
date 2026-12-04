@@ -91,6 +91,10 @@ begin
   CheckOf(APage, 'SearchFileMasks').Checked := False;
   CheckOf(APage, 'SearchPreserveCase').Checked := False;
   CheckOf(APage, 'SearchSelectAll').Checked := False;
+  Assert.IsTrue(CheckOf(APage, 'SearchValue').Checked, '#2607: Schalter „Wert“, Vorgabe an');
+  CheckOf(APage, 'SearchValue').Checked := False;
+  Assert.IsFalse(CheckOf(APage, 'SearchValueSystemColors').Checked, '#2607: Systemfarben, Vorgabe aus');
+  CheckOf(APage, 'SearchValueSystemColors').Checked := True;
   EditOf(APage, 'SearchFileMasksDefault').Text := '!Tests\*';
   CheckOf(APage, 'QueryEnabled').Checked := False;
 end;
@@ -127,6 +131,8 @@ begin
     Assert.IsFalse(mSaved.SearchFileMasks);
     Assert.IsFalse(mSaved.SearchPreserveCase, 'abschaltbar');
     Assert.IsFalse(mSaved.SearchSelectAll, '#2284 abschaltbar');
+    Assert.IsFalse(mSaved.SearchValue, '#2607 abschaltbar');
+    Assert.IsTrue(mSaved.SearchValueSystemColors, '#2607');
     Assert.AreEqual('!Tests\*', mSaved.SearchFileMasksDefault);
     Assert.IsFalse(mSaved.QueryEnabled, 'abschaltbar');
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);

@@ -121,7 +121,7 @@ Beispiele für einen Pre-Commit-Hook und eine GitHub Action, die nur Geändertes
 
 ### Formatieren ohne IDE
 
-Derselbe Formatierer wie *Dokument formatieren* im Plugin (#1358) läuft ohne IDE, etwa im Pre-Commit-Hook, in der CI oder für Claude Code. Ziel und Auswahl wie bei `--check` (`.dproj`, Ordner oder Datei, `--units`, `--changed`/`--diff`, `--include-uncommitted`, Ausschlüsse aus `atlas.json`). Es gelten die Formatregeln des Projekts: `format.*` aus `atlas.json` über `.editorconfig` über den Vorgaben. Die Einrückung aus den Editor-Optionen der IDE kennt die Kommandozeile nicht; wer sie überall gleich haben will, setzt `format.indentSize` und `format.useTabs`.
+Derselbe Formatierer wie *Dokument formatieren* im Plugin (#1358) läuft ohne IDE, etwa im Pre-Commit-Hook, in der CI oder für Claude Code. Ziel und Auswahl wie bei `--check` (`.dproj`, Ordner oder Datei, `--units`, `--changed`/`--diff`, `--include-uncommitted`, Ausschlüsse aus `atlas.json`). Es gelten die Formatregeln des Projekts: `format.*` aus `atlas.json` über `.editorconfig` über `format.*` aus der globalen `settings.json` über den Vorgaben. Die Einrückung aus den Editor-Optionen der IDE kennt die Kommandozeile nicht; wer sie überall gleich haben will, setzt `format.indentSize` und `format.useTabs`.
 
 | Parameter | Bedeutung |
 |---|---|

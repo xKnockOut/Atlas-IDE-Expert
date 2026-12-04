@@ -92,6 +92,7 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
   - Bausteine für Delphi im Menü am Schalter „.*“ (Pfeil, Rechtsklick oder Alt+↓): String-Literal, Bezeichner, Typumwandlung, bedingte Direktive, Methodenkopf, Kommentare und mehr, `$1`/`$0` für das Ersetzen-Feld, eigene über `search.regexSnippets` (#2293)
 - **Schreibweise erhalten** beim Ersetzen (Schalter „AB“, `search.preserveCase`, #2285): aus `PAINTER` wird `RENDERER`, aus `Painter` wird `Renderer`, mit `-` oder `_` je Teil
 - **Alle Treffer markieren** (Knopf „Alle markieren“, Alt+Enter in der Suchleiste, `keys.searchSelectAll`, Palette „Atlas-Suche: alle Treffer markieren“, `search.selectAll`, #2284): jeder Treffer im Bereich Unit, Methode oder Auswahl wird eine Mehrfachmarke mit Markierung, die Leiste schließt und Tippen ändert alle Stellen in einem Rückgängig-Schritt; Esc beendet. Höchstens 500 Treffer; über Dateien bleibt „Alle ersetzen“. Braucht mehrere Einfügemarken (`editor.multiCursor`, experimentell). Im Editor bleibt Alt+Enter bei den Code-Aktionen.
+- **Werte suchen** (Schalter „Wert“, `search.value`, #2607): Die Eingabe ist ein Wert statt Text, etwa `$F0F0F0`, `15790320`, `RGB(240, 240, 240)`, `clRed`, eine Konstante oder `10 * 60 * 1000`. Treffer sind alle Schreibweisen dieses Werts, auch Konstanten mit diesem Wert aus anderen Units; die Trefferliste nennt den Wert im Titel und je Zeile die Schreibweise („hex“, „rgb“, „constant cPanel“). Erkennen und Vergleichen macht der Server (`atlas.server.findValue`), Kommentare und Strings zählen nicht. Systemfarben wie `clBtnFace` nur mit `search.valueSystemColors`. Ohne Wert zeigt die Leiste den Grund; Groß/Klein, ganzes Wort, Bezeichner und Regex sind dabei aus.
 - Such- und Ersetzen-**Verlauf** (Pfeil hoch/runter, über Neustarts)
 - Bereiche Methode, Unit, Auswahl, **offene Dateien, Projekt und Projektgruppe**
   - Suche im Hintergrund, ungespeicherte Puffer zuerst
@@ -164,6 +165,25 @@ Weiter:
 
 - Sie wandern mit dem Code mit und übernehmen die IDE-Lesezeichen, sobald die Spalte gezeichnet ist.
 
+### Codevorschau beim Überfahren
+
+Wer mehrere Lesezeichen in derselben Methode hat, sieht vor dem Sprung, welches das gesuchte ist (`bookmarks.hoverPreview`, Vorgabe an):
+
+- Bleibt die Maus kurz auf einem Eintrag im Fenster „Lesezeichen“, erscheint darunter ein Vorschaufenster mit ±4 Zeilen um die Stelle, die Zeile selbst hinterlegt, darüber Name und umgebende Methode.
+- Dasselbe beim Überfahren eines Lesezeichens oder einer Notiz in der Rinne und eines Markers in der Spalte der schnellen Lesezeichen; bei Notizen steht der Notiztext über dem Code, mehrere Lesezeichen an einer Zeile teilen sich eine Vorschau.
+- Der Code kommt aus dem offenen Editor (auch ungespeicherte Änderungen), sonst aus der Datei, ohne sie zu öffnen. Nicht gefundene Lesezeichen zeigen die zuletzt bekannten Zeilen mit dem Hinweis „Nicht gefunden“ statt des Codes, der jetzt dort steht.
+- Syntaxfarben, Editorschrift und Thema wie im Editor; die Vorschau verschwindet beim Verlassen, bei Esc und beim Klick.
+
+### Erinnerungen an Notizen
+
+Eine Notiz kann eine Erinnerung tragen (`notes.reminders`, Vorgabe an). Im Notizdialog unter „Erinnern“:
+
+- **An einem Tag** (JJJJ-MM-TT): fällig ab diesem Tag.
+- **Wenn ein Issue geschlossen ist** (Kennung wie „#1234“ oder „ATL-12“): fällig, sobald der Issue-Tracker das Issue als erledigt kennt (aus seinem Zwischenspeicher).
+- **Wenn ein Branch gemergt ist**: Git meldet, sobald der Branch keine Commits mehr vor dem Hauptbranch hat; SVN, sobald der Branch nach dem Reintegrieren unter `^/branches` entfernt ist.
+
+Geprüft wird beim ersten Öffnen einer Datei des Projekts, danach höchstens stündlich, beim Öffnen der Liste und nach dem Speichern. Eine fällige Notiz erscheint einmal in der Benachrichtigungszentrale (Quelle „Notizen“) mit „Zur Stelle“, „Morgen erinnern“, „In einer Woche erinnern“ und „Erinnerung entfernen“; in der Notizliste steht sie vorn unter „Fällig“, der Tooltip in der Rinne nennt die Erinnerung. Läuft das Modul Issue-Tracker bzw. Versionsverwaltung nicht, bleibt die Bedingung offen; der Dialog sagt warum. Die Erinnerung liegt wie die Notiz nur unter `%LOCALAPPDATA%\Atlas\Notes`.
+
 ### Ortsstapel
 
 Zum Abtauchen und gezielten Zurückkehren (zur Deklaration, zum Aufrufer, zu dessen Aufrufer, dann zurück zum Anfang):
@@ -183,6 +203,17 @@ Für Aufräumarbeiten über viele Stellen („alle `FreeAndNil` prüfen“):
 - **Strg+Alt+N** („Lesezeichen: nächstes offenes der Gruppe“, `keys.bookmarks.nextOpen`) springt zur nächsten offenen Stelle der zuletzt benutzten Gruppe; das Kontextmenü der Gruppe kann das auch, entfernt abgehakte Stellen oder löscht die Gruppe.
 - Mit `bookmarks.groups.autoDone` hakt Atlas eine Stelle selbst ab, sobald der Suchtext nicht mehr in ihrer Zeile steht (nicht bei regulären Ausdrücken).
 - Gruppen stehen in derselben Datei wie die Lesezeichen und brauchen benannte Lesezeichen (`bookmarks.named`). Ohne das Modul Lesezeichen fehlt der Befehl.
+
+### Code-Rundgänge
+
+Ein Rundgang ist eine geordnete Folge von Stellen mit Erklärtext, etwa für die Einarbeitung („So läuft eine Buchung durch“) oder ein Review (`bookmarks.tours`, Vorgabe an):
+
+- **„Rundgang aufnehmen…“** (Menü Atlas › Notizen und Lesezeichen, Befehlspalette) fragt nach dem Namen; gibt es den Rundgang schon, geht die Aufnahme dort weiter.
+- **„Stelle zum Rundgang hinzufügen…“** (auch im Kontextmenü des Editors) hängt die Zeile der Schreibmarke mit einem Erklärtext an und speichert sofort; ohne laufende Aufnahme fragt Atlas zuerst nach dem Namen.
+- **„Rundgang abspielen…“** wählt einen Rundgang des Projekts und springt zum ersten Schritt, auch in geschlossene Dateien. Oben im Editor steht eine Leiste mit „Rundgang „Name“ · Schritt 3 von 7“ und dem Erklärtext, dazu **◀ Zurück**, **Weiter ▶**, **Früher** (den Schritt eine Stelle nach vorn stellen), **Text…** (Erklärtext ändern), **Entfernen** und **✕**; Esc beendet den Rundgang ebenfalls.
+- Jeder Schritt wandert wie ein Lesezeichen mit dem Code (Methode, Abstand, Zeilentext). Findet Atlas die Stelle nicht mehr, springt es zur zuletzt bekannten Zeile und schreibt „nicht gefunden“ vor den Text.
+- **„Rundgang löschen…“** entfernt einen Rundgang nach Rückfrage.
+- Ablage: je Rundgang eine Datei `atlas-tours/<Name>.json` neben der Projektdatei, zum Einchecken; Pfade relativ mit „/“, unbekannte Felder bleiben erhalten.
 
 ## Regionen
 

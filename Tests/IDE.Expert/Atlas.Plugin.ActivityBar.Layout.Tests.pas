@@ -2,7 +2,7 @@
 
 // Aktivitätsleisten (#3055), Belegung: Einstellung lesen und schreiben, gelistete Einträge vor den übrigen
 // bekannten, Verschieben zwischen und in den Leisten, Aus- und Einblenden, Klick in den Modi Toggle und Switch,
-// Text der Plakette.
+// Text der Plakette; Ziehen an eine Stelle, Andocken beim Klick und Bereinigen beim Wechsel nach Switch.
 
 interface
 
@@ -35,6 +35,14 @@ type
     procedure ClickToggleAndSwitch;
     [Test]
     procedure ModeAndBadgeTexts;
+    [Test]
+    procedure MoveToPlacesWithinAndAcrossBars;
+    [Test]
+    procedure ClickDocksOncePerSideInToggle;
+    [Test]
+    procedure SwitchExtrasKeepFirst;
+    [Test]
+    procedure DockMemoryRemembersKeys;
   end;
 
 implementation
@@ -183,15 +191,15 @@ var
   mShown: TArray<string>;
 begin
   mShown := TArray<string>.Create('a', 'b');
-  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Toggle, 'c', False, mShown);
+  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Toggle, 'c', False, True, mShown);
   Assert.IsTrue(mClick.Show, 'zeigen');
   Assert.AreEqual(0, Integer(Length(mClick.HideOthers)), 'Toggle lässt die anderen');
-  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Toggle, 'a', True, mShown);
+  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Toggle, 'a', True, True, mShown);
   Assert.IsFalse(mClick.Show, 'ausblenden');
-  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Switch, 'A', False, mShown);
+  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Switch, 'A', False, True, mShown);
   Assert.IsTrue(mClick.Show);
   Assert.AreEqual('b', Joined(mClick.HideOthers), 'Switch blendet die anderen derselben Leiste aus');
-  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Switch, 'a', True, mShown);
+  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Switch, 'a', True, True, mShown);
   Assert.IsFalse(mClick.Show);
   Assert.AreEqual(0, Integer(Length(mClick.HideOthers)), 'Ausblenden lässt die anderen');
 end;
@@ -209,6 +217,67 @@ begin
   Assert.AreEqual('7', TAtlasActivityLayout.BadgeText(7));
   Assert.AreEqual('99', TAtlasActivityLayout.BadgeText(99));
   Assert.AreEqual('99+', TAtlasActivityLayout.BadgeText(100));
+end;
+
+procedure TAtlasActivityLayoutTests.MoveToPlacesWithinAndAcrossBars;
+var
+  mPlacements: TAtlasActivityPlacements;
+begin
+  // Links a, b; rechts c, d (Vorgabe). a hinter b ziehen: Stelle 2 zählt a selbst noch mit.
+  mPlacements := TAtlasActivityLayout.MoveTo(Known, nil, 'a', cLeft, 2);
+  Assert.AreEqual('b,a', Joined(TAtlasActivityLayout.Visible(Known, mPlacements, cLeft)), 'nach unten');
+  mPlacements := TAtlasActivityLayout.MoveTo(Known, mPlacements, 'a', cLeft, 0);
+  Assert.AreEqual('a,b', Joined(TAtlasActivityLayout.Visible(Known, mPlacements, cLeft)), 'nach oben');
+  mPlacements := TAtlasActivityLayout.MoveTo(Known, mPlacements, 'b', cRight, 1);
+  Assert.AreEqual('c,b,d', Joined(TAtlasActivityLayout.Visible(Known, mPlacements, cRight)), 'in die andere Leiste');
+  Assert.AreEqual('a', Joined(TAtlasActivityLayout.Visible(Known, mPlacements, cLeft)));
+  mPlacements := TAtlasActivityLayout.MoveTo(Known, mPlacements, 'a', cRight, 99);
+  Assert.AreEqual('c,b,d,a', Joined(TAtlasActivityLayout.Visible(Known, mPlacements, cRight)), 'ans Ende');
+  Assert.AreEqual('', Joined(TAtlasActivityLayout.Visible(Known, mPlacements, cLeft)), 'links leer');
+  mPlacements := TAtlasActivityLayout.MoveTo(Known, mPlacements, 'd', cLeft, 5);
+  Assert.AreEqual('d', Joined(TAtlasActivityLayout.Visible(Known, mPlacements, cLeft)), 'in leere Leiste');
+  // Ausgeblendetes wird beim Ziehen sichtbar; Unbekanntes bleibt unverändert.
+  mPlacements := TAtlasActivityLayout.SetHidden(Known, mPlacements, 'c', True);
+  mPlacements := TAtlasActivityLayout.MoveTo(Known, mPlacements, 'c', cLeft, 0);
+  Assert.AreEqual('c,d', Joined(TAtlasActivityLayout.Visible(Known, mPlacements, cLeft)));
+  Assert.AreEqual(TAtlasActivityLayout.Format(mPlacements),
+    TAtlasActivityLayout.Format(TAtlasActivityLayout.MoveTo(Known, mPlacements, 'x', cLeft, 0)), 'unbekannt');
+end;
+
+procedure TAtlasActivityLayoutTests.ClickDocksOncePerSideInToggle;
+var
+  mClick: TAtlasActivityClick;
+begin
+  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Toggle, 'a', False, False, nil);
+  Assert.IsTrue(mClick.Dock, 'erstes Zeigen dockt an');
+  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Toggle, 'a', False, True, nil);
+  Assert.IsFalse(mClick.Dock, 'danach bleibt es, wo der Nutzer es hinzieht');
+  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Switch, 'a', False, True, nil);
+  Assert.IsTrue(mClick.Dock, 'Switch: immer in den Bereich der Seite');
+  mClick := TAtlasActivityLayout.Click(TAtlasActivityMode.Switch, 'a', True, False, nil);
+  Assert.IsFalse(mClick.Dock, 'Ausblenden dockt nicht');
+  Assert.AreEqual('ide.projects:right', TAtlasActivityLayout.DockKey('IDE.Projects', cRight));
+  Assert.AreNotEqual(TAtlasActivityLayout.DockKey('a', cLeft), TAtlasActivityLayout.DockKey('a', cRight),
+    'neue Seite, neuer Merkname');
+end;
+
+procedure TAtlasActivityLayoutTests.SwitchExtrasKeepFirst;
+begin
+  Assert.AreEqual('b,c', Joined(TAtlasActivityLayout.SwitchExtras(TArray<string>.Create('a', 'b', 'c'))));
+  Assert.AreEqual('', Joined(TAtlasActivityLayout.SwitchExtras(TArray<string>.Create('a'))));
+  Assert.AreEqual('', Joined(TAtlasActivityLayout.SwitchExtras(nil)));
+end;
+
+procedure TAtlasActivityLayoutTests.DockMemoryRemembersKeys;
+var
+  mMemory: TAtlasActivityDockMemory;
+begin
+  mMemory := Default(TAtlasActivityDockMemory);
+  Assert.IsFalse(mMemory.Has('a:left'), 'leer');
+  mMemory.Add('a:left');
+  mMemory.Add('a:left');
+  Assert.IsTrue(mMemory.Has('a:left'));
+  Assert.IsFalse(mMemory.Has('a:right'), 'andere Seite');
 end;
 
 initialization

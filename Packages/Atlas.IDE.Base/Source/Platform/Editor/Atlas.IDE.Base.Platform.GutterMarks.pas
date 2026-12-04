@@ -14,6 +14,9 @@
 // - Überfahren eines Symbols zeigt nach HoverMs den Tooltip seiner Schicht
 //   (TAtlasTitledTip), auf Wunsch der Schicht mit anklickbaren Links darunter
 //   (TipLinks, OpenLink; etwa die Kette der Rekursionssymbole #623).
+//   Wünscht die Schicht Code (TipCode, #2560), steht darunter ein Ausschnitt
+//   aus dem Text des oberen Editors (TAtlasCodeSnippets), der Titel nennt die
+//   umgebende Methode.
 // - Rechtsklick in die Rinne merkt die Zeile für die Befehle im
 //   Atlas-Untermenü des Kontextmenüs (TakeLine, höchstens LineMs alt, gleiche
 //   Datei); jeder andere Klick vergisst sie.
@@ -78,6 +81,9 @@ type
     function TipLinks(const AFileName: string; ALine: Integer): TArray<string>;
     /// <summary>Klick auf Link Nummer AIndex (ab 0) des Tooltips an ALine.</summary>
     procedure OpenLink(const AFileName: string; ALine, AIndex: Integer);
+    /// <summary>Codeausschnitt um ALine unter dem Text des Tooltips zeigen (#2560)? Ohne Überschreiben nein.
+    /// </summary>
+    function TipCode(const AFileName: string; ALine: Integer): Boolean;
   end;
 
   /// <summary>Die angemeldeten Schichten der Module in ihrer Reihenfolge.</summary>
@@ -98,6 +104,7 @@ type
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; virtual; abstract;
     function TipLinks(const AFileName: string; ALine: Integer): TArray<string>; virtual;
     procedure OpenLink(const AFileName: string; ALine, AIndex: Integer); virtual;
+    function TipCode(const AFileName: string; ALine: Integer): Boolean; virtual;
   end;
 
   TAtlasIdeGutterMarks = class
@@ -189,6 +196,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Editor.CodeSnippet,
   Winapi.Windows,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
@@ -284,6 +292,11 @@ end;
 procedure TAtlasGutterLayer.OpenLink(const AFileName: string; ALine, AIndex: Integer);
 begin
   // Ohne Links nichts zu tun.
+end;
+
+function TAtlasGutterLayer.TipCode(const AFileName: string; ALine: Integer): Boolean;
+begin
+  Result := False;
 end;
 
 { TAtlasIdeGutterMarks.TEvents }
@@ -529,6 +542,8 @@ var
   mLayer: IAtlasGutterLayer;
   mTitle, mText, mFileName: string;
   mLine: Integer;
+  mAt: TPoint;
+  mCode: TAtlasCodeSnippet;
 begin
   if (FHover.Layer < 0) or (FHover.Layer > High(FLayers)) then
   begin
@@ -553,8 +568,22 @@ begin
       mLayer.OpenLink(mFileName, mLine, AIndex);
     end;
   TAtlasIdeStyle.Apply(FTip, FHover.Screen);
-  FTip.ShowNote(mTitle, mText, mLayer.TipLinks(mFileName, mLine),
-    Point(FHover.Screen.Right + cTipGap, FHover.Screen.Bottom + 2));
+  mAt := Point(FHover.Screen.Right + cTipGap, FHover.Screen.Bottom + 2);
+  // Codeausschnitt aus dem Text des letzten Blicks auf den oberen Editor (ungespeicherte Änderungen inklusive).
+  if mLayer.TipCode(mFileName, mLine) and SameText(FTracker.FileName, mFileName) then
+  begin
+    mCode := TAtlasCodeSnippets.Cut(FTracker.Text, mLine);
+    if not mCode.IsEmpty then
+    begin
+      if mCode.Title <> '' then
+      begin
+        mTitle := mTitle + ' · ' + mCode.Title;
+      end;
+      FTip.ShowCode(mTitle, mText, mCode, mAt);
+      Exit;
+    end;
+  end;
+  FTip.ShowNote(mTitle, mText, mLayer.TipLinks(mFileName, mLine), mAt);
 end;
 
 

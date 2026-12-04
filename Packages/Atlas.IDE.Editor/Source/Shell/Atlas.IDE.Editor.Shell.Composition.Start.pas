@@ -3,7 +3,8 @@
 // Startpunkt der Editor-Funktionen im Modul Atlas.IDE.Editor (#2935, #2929): Hier melden sich seine Teile über den
 // Scope des Moduls bei Base an; die Editor-Features des CodeInsight-Managers über IAtlasEditorFeatureSource. Die
 // Anmeldung des Moduls (Atlas.IDE.Editor.Shell.Composition) ruft StartEditorComposition, sein Abmelden
-// StopEditorComposition; Base kennt keine Editor-Unit.
+// StopEditorComposition; Base kennt keine Editor-Unit. Das Fenster „Gliederung“ ist ein Eintrag der
+// Aktivitätsleisten (#3055).
 
 interface
 
@@ -38,6 +39,8 @@ uses
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Foundation.EditorMenu,
+  Atlas.IDE.Base.Foundation.ActivityBar,
+  Atlas.IDE.Editor.Shell.Activity,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Base.Shell.Session.Editors,
   Atlas.IDE.Editor.Adapters.EditorContributions,
@@ -173,7 +176,8 @@ begin
       AScope.Provide(IAtlasCommandSource, mContributions as IAtlasCommandSource),
       // Befehle am Editor für andere Module (Symbolpfad, Suche, Testunit).
       AScope.Provide(IAtlasEditorCommands,
-        TAtlasEditorCommandsAdapter.Create(EditorCommandsActions) as IAtlasEditorCommands)];
+        TAtlasEditorCommandsAdapter.Create(EditorCommandsActions) as IAtlasEditorCommands),
+      AScope.Provide(IAtlasActivityItem, OutlineActivityItem)];
   end;
 end;
 

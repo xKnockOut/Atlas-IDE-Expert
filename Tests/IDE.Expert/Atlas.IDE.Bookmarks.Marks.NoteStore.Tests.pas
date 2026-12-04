@@ -35,6 +35,12 @@ type
     [Test]
     procedure JsonRoundTrip;
     [Test]
+    procedure RemindRoundTripAndOldFiles;
+    [Test]
+    procedure SetRemindResetsReminded;
+    [Test]
+    procedure GroupsListDueNotesFirst;
+    [Test]
     procedure ParsesDocumentedFormat;
     [Test]
     procedure KeepsUnknownFields;
@@ -68,6 +74,7 @@ uses
   System.JSON,
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.Plugin.Files.DataFile,
+  Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.NoteStore,
   Atlas.Plugin.Projects.Summary,
   Atlas.Tests.TempFolder;
@@ -237,6 +244,76 @@ begin
   Assert.IsTrue(SameTime(mBook.Notes[0].Changed, mRead.Notes[0].Changed));
   Assert.IsFalse(mRead.Notes[0].Orphaned);
   Assert.IsTrue(mRead.Notes[1].Orphaned);
+end;
+
+procedure TAtlasNoteStoreTests.RemindRoundTripAndOldFiles;
+var
+  mBook, mRead: TAtlasNoteBook;
+  mRemind: TAtlasNoteRemind;
+  mJson: string;
+begin
+  mBook := TAtlasNoteBook.Create(cProject);
+  mBook.Add(cUnitFile, Code, 8, 'nach dem Release', At(2026, 10, 15, 9, 30, 0));
+  mBook.Add(cUnitFile, Code, 2, 'ohne', At(2026, 10, 15, 9, 31, 0));
+  mRemind := Default(TAtlasNoteRemind);
+  mRemind.Kind := TAtlasNoteRemindKind.Issue;
+  mRemind.Value := ' 1234 ';
+  Assert.IsTrue(mBook.SetRemind(mBook.Notes[0].Id, mRemind));
+  mBook.Notes[0].Remind.NotBefore := At(2026, 12, 4, 8, 0, 0);
+  mBook.Notes[0].Reminded := At(2026, 12, 3, 8, 0, 0);
+  mJson := TAtlasNotes.ToJson(mBook);
+  Assert.IsTrue(TAtlasNotes.Parse(mJson, mRead));
+  Assert.AreEqual(Ord(TAtlasNoteRemindKind.Issue), Ord(mRead.Notes[0].Remind.Kind));
+  Assert.AreEqual('#1234', mRead.Notes[0].Remind.Value, 'Nummer wird wie bei GitHub "#1234"');
+  Assert.IsTrue(SameTime(At(2026, 12, 4, 8, 0, 0), mRead.Notes[0].Remind.NotBefore));
+  Assert.IsTrue(SameTime(At(2026, 12, 3, 8, 0, 0), mRead.Notes[0].Reminded));
+  Assert.AreEqual(Ord(TAtlasNoteRemindKind.None), Ord(mRead.Notes[1].Remind.Kind));
+  Assert.AreEqual(1, Integer(Length(mJson.Split(['"remind"']))) - 1, 'nur die Notiz mit Erinnerung hat das Feld');
+  // Eine ältere Datei ohne die Felder liest sich wie bisher; eine unbekannte Art fällt weg.
+  Assert.IsTrue(TAtlasNotes.Parse('{"format": 1, "project": "p", "notes": [{"id": "a", "file": "f.pas", "line": 3,' +
+    ' "remind": {"kind": "version", "value": "2.4"}}]}', mRead));
+  Assert.AreEqual(Ord(TAtlasNoteRemindKind.None), Ord(mRead.Notes[0].Remind.Kind));
+  Assert.IsTrue(Pos('"format":1', mJson) > 0, 'Format bleibt 1');
+end;
+
+procedure TAtlasNoteStoreTests.SetRemindResetsReminded;
+var
+  mBook: TAtlasNoteBook;
+  mRemind: TAtlasNoteRemind;
+begin
+  mBook := TAtlasNoteBook.Create(cProject);
+  mBook.Add(cUnitFile, Code, 8, 'x', Now);
+  mRemind := Default(TAtlasNoteRemind);
+  mRemind.Kind := TAtlasNoteRemindKind.Date;
+  mRemind.Value := '2026-12-24';
+  mBook.SetRemind(mBook.Notes[0].Id, mRemind);
+  mBook.Notes[0].Reminded := Now;
+  mBook.Notes[0].Remind.NotBefore := Now + 1;
+  // Gleiche Bedingung: nichts zurücksetzen.
+  mBook.SetRemind(mBook.Notes[0].Id, mRemind);
+  Assert.IsTrue(mBook.Notes[0].Reminded > 0);
+  // Andere Bedingung: neu melden, „Später“ gilt nicht mehr.
+  mRemind.Value := '2026-12-31';
+  mBook.SetRemind(mBook.Notes[0].Id, mRemind);
+  Assert.IsFalse(mBook.Notes[0].Reminded > 0);
+  Assert.IsFalse(mBook.Notes[0].Remind.NotBefore > 0);
+  Assert.IsFalse(mBook.SetRemind('fehlt', mRemind));
+end;
+
+procedure TAtlasNoteStoreTests.GroupsListDueNotesFirst;
+var
+  mBook: TAtlasNoteBook;
+  mGroups: TArray<TAtlasNoteGroup>;
+begin
+  mBook := TAtlasNoteBook.Create(cProject);
+  mBook.Add('C:\Projekte\Alpha.pas', Code, 8, 'a', Now);
+  mBook.Add(cUnitFile, Code, 9, 'fällig', Now);
+  mBook.Notes[1].Due := True;
+  mGroups := mBook.Groups;
+  Assert.AreEqual(2, Integer(Length(mGroups)));
+  Assert.IsTrue(mGroups[0].Due, 'fällige vorn');
+  Assert.AreEqual('fällig', mGroups[0].Notes[0].Text);
+  Assert.AreEqual('C:\Projekte\Alpha.pas', mGroups[1].FileName, 'nicht doppelt in der Datei');
 end;
 
 procedure TAtlasNoteStoreTests.ParsesDocumentedFormat;

@@ -5,7 +5,8 @@
 // die TODO-Liste des Projekts (#68) erzeugt. Sie meldet in ihrer
 // Initialisierung das Modul „atlas.bookmarks“ (Modulschalter bookmarks,
 // #1454) bei der Registry von Base an und stellt über dessen Scope bereit:
-// - die Teile der Feature-Tabelle (Notes, Bookmarks, QuickBookmarks, PlaceStack für den Ortsstapel #2563),
+// - die Teile der Feature-Tabelle (Notes, Bookmarks, QuickBookmarks, PlaceStack für den Ortsstapel #2563, Tours
+//   für die Code-Rundgänge #2551),
 // - Befehle (Palette), Einträge im Atlas-Menü (Untermenü „Notizen und
 //   Lesezeichen“) und im Kontextmenü des Editors, die Tasten der
 //   Lesezeichen (Strg+Alt+K, Strg+Umschalt+1…9, Strg+1…9, Strg+Umschalt+K
@@ -13,7 +14,8 @@
 // - die Schichten der Rinne (IAtlasGutterLayer) und die eigenen Lesezeichen
 //   der Übersichtsleiste (IAtlasOverviewBookmarks),
 // - Hörer für Einstellungen und Thema,
-// - Lesezeichengruppen aus Suchtreffern für andere Module (IAtlasBookmarkGroups, #2557).
+// - Lesezeichengruppen aus Suchtreffern für andere Module (IAtlasBookmarkGroups, #2557),
+// - das Fenster „Lesezeichen“ als Eintrag der Aktivitätsleisten (#3055).
 // Die Dienste von Base (Atlas.IDE.Bookmarks.Shell.BaseServices) reicht sie
 // den Features als TAtlasMarksBase, die Fenster und Dialoge als
 // IAtlasMarksIde, die Liste im Ergebnisfenster als IAtlasResultsItems.
@@ -31,8 +33,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes,
-  Vcl.Menus,
   Atlas.IDE.Bookmarks.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
@@ -47,6 +47,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Service,
   Atlas.IDE.Bookmarks.Marks.Providers.Access,
   Atlas.IDE.Bookmarks.Marks.Hosting.Ide,
+  Atlas.IDE.Bookmarks.Shell.Activity,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord,
   Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces,
@@ -54,6 +55,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Adapters.BookmarkGroups,
   Atlas.IDE.Bookmarks.Marks.GroupService,
   Atlas.IDE.Bookmarks.Marks.PlaceService,
+  Atlas.IDE.Bookmarks.Marks.TourService,
   Atlas.IDE.Bookmarks.Shell.GutterLayers,
   Atlas.IDE.Bookmarks.Shell.Commands,
   Atlas.IDE.Bookmarks.Shell.BaseServices,
@@ -74,7 +76,7 @@ procedure NeedMarks;
 begin
   if GAccess = nil then
   begin
-    GAccess := TAtlasMarksAccess.Create;
+    GAccess := TAtlasMarksAccess.Create(BookmarksBaseServices.CurrentText);
   end;
   if GIde = nil then
   begin
@@ -148,12 +150,6 @@ end;
 
 { Ortsstapel (#2563) }
 
-/// <summary>Taste „Zurück zur gemerkten Stelle“ als Text für den Tooltip des Statusfelds.</summary>
-function PlaceStackPopKeyText: string;
-begin
-  Result := ShortCutToText(TShortCut(TAtlasSettings.Current.PlaceStackPopKey));
-end;
-
 procedure StartPlaceStack;
 begin
   NeedMarks;
@@ -168,6 +164,24 @@ end;
 function PlaceStackStarted: Boolean;
 begin
   Result := TAtlasIdePlaceStack.Running;
+end;
+
+{ Code-Rundgänge (#2551) }
+
+procedure StartTours;
+begin
+  NeedMarks;
+  TAtlasIdeTours.Start(BookmarksBaseServices, GIde);
+end;
+
+procedure StopTours;
+begin
+  TAtlasIdeTours.Release;
+end;
+
+function ToursStarted: Boolean;
+begin
+  Result := TAtlasIdeTours.Running;
 end;
 
 { TODO-Liste des Projekts (#68) }
@@ -200,7 +214,10 @@ begin
     // Ortsstapel (#2563): nur Merken und Springen, auch abgesichert; navHistory.placeStack prüfen Befehle und
     // Tasten selbst.
     TAtlasFeaturePart.AtLevel('PlaceStack', TAtlasSafeLevel.Safe, PlaceStackStarted, StartPlaceStack,
-      StopPlaceStack)];
+      StopPlaceStack),
+    // Code-Rundgänge (#2551): Dateien neben dem Projekt, Leiste im Editor; auch abgesichert. bookmarks.tours prüfen
+    // die Befehle selbst.
+    TAtlasFeaturePart.AtLevel('Tours', TAtlasSafeLevel.Safe, ToursStarted, StartTours, StopTours)];
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
@@ -246,6 +263,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasOverviewBookmarks, mRef);
+  ProvideBookmarksActivity(GScope);
   // Reiter „Gemerkt“ der Willkommensseite (#755) über den Vertrag (#1456).
   GScope.Provide(IAtlasSavedPlacesSource, TAtlasIdeSavedPlaces.Create as IAtlasSavedPlacesSource);
   // Treffer der Atlas-Suche als Lesezeichengruppe (#2557) über den Vertrag.

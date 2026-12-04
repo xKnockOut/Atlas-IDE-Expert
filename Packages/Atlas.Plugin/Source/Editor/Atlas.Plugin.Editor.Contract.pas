@@ -4,7 +4,8 @@
 // Ersetzungen im Text und die Schnittstellen zum Editorpuffer (IAtlasEditSurface), zur
 // Umgebung des Planers von Arbeitsbereichsänderungen (IAtlasEditEnvironment) und zu eigenen
 // Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507), die Abschnitte einer Unit, die
-// gezeichneten Elemente samt Ziel des Ausblendens (#628) und der Umgang mit nicht geöffneten Dateien. Die
+// gezeichneten Elemente samt Ziel des Ausblendens (#628), der Umgang mit nicht geöffneten Dateien und
+// Codeausschnitte für Vorschauen (#2560). Die
 // Root-Units des Features führen die Typen als Alias weiter.
 
 interface
@@ -242,6 +243,24 @@ type
     Error: string;
   end;
 
+  /// <summary>Codeausschnitt um eine Zeile für Vorschauen (#2560); gebildet von TAtlasCodeSnippets
+  /// (Atlas.Plugin.Editor.CodeSnippet).</summary>
+  TAtlasCodeSnippet = record
+    /// <summary>Umgebende Methode (z. B. TFoo.Run); '' außerhalb jeder Methode.</summary>
+    Title: string;
+    /// <summary>Zeilennummer (ab 1) von Lines[0].</summary>
+    FirstLine: Integer;
+    Lines: TArray<string>;
+    /// <summary>Index der hervorgehobenen Zeile in Lines; -1 ohne.</summary>
+    Marked: Integer;
+    /// <summary>Hinweis über dem Code, z. B. „nicht gefunden“; '' ohne.</summary>
+    Hint: string;
+    /// <summary>Ohne Zeilen.</summary>
+    function IsEmpty: Boolean;
+    /// <summary>Leerer Ausschnitt.</summary>
+    class function None: TAtlasCodeSnippet; static;
+  end;
+
 implementation
 
 uses
@@ -294,6 +313,19 @@ begin
   Result.Start := AStart;
   Result.Count := ACount;
   Result.Insert := AInsert;
+end;
+
+{ TAtlasCodeSnippet }
+
+function TAtlasCodeSnippet.IsEmpty: Boolean;
+begin
+  Result := Length(Lines) = 0;
+end;
+
+class function TAtlasCodeSnippet.None: TAtlasCodeSnippet;
+begin
+  Result := Default(TAtlasCodeSnippet);
+  Result.Marked := -1;
 end;
 
 end.

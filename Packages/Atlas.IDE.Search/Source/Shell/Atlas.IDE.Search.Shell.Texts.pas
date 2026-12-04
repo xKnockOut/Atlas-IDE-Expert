@@ -27,7 +27,9 @@ type
     SearchKeepCommand, SearchKeptCommand, SettingsSearchKeptResults, SettingsSearchKeepKey,
     // Alle Treffer markieren (#2284).
     SettingsSearchSelectAll,
-    BookmarkHitsCommand);
+    BookmarkHitsCommand,
+    // Werte suchen (#2607).
+    SettingsSearchValue, SettingsSearchValueSystemColors, ActivitySearch);
 
   TAtlasSearchStrings = class
   public
@@ -94,7 +96,10 @@ const
      'Festgehaltene Trefferlisten (älteste fällt weg; 0 = Festhalten aus)',
      'Taste „Festhalten“ in der Suchleiste',
      'Knopf „Alle markieren“ (jeder Treffer eine Mehrfachmarke, Alt+Enter in der Suchleiste)',
-     'Atlas-Suche: Treffer als Lesezeichengruppe'),
+     'Atlas-Suche: Treffer als Lesezeichengruppe',
+     'Schalter „Wert“: Zahlen und Farben in allen Schreibweisen finden ($F0F0F0 = 15790320 = RGB(240, 240, 240))',
+     'Mit „Wert“ auch Systemfarben mit diesem Standardwert (clBtnFace …)',
+     'Suche'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -145,7 +150,10 @@ const
      'Kept result lists (the oldest is dropped; 0 = keeping off)',
      'Key “Keep” in the search bar',
      'Button “Select all” (every match a multi-caret, Alt+Enter in the search bar)',
-     'Atlas Search: matches as bookmark group'));
+     'Atlas Search: matches as bookmark group',
+     'Switch “Value”: find numbers and colors in every notation ($F0F0F0 = 15790320 = RGB(240, 240, 240))',
+     'With “Value” also system colors with this default value (clBtnFace …)',
+     'Search'));
 
 { TAtlasSearchStrings }
 

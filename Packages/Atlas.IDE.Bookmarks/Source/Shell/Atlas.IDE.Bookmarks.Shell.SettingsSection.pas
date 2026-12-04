@@ -48,6 +48,12 @@ var
 begin
   ModuleSwitch('bookmarks.enabled');
   Switch('notes.enabled', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsNotes));
+  // Erinnerungen an Notizen (#2553).
+  Switch('notes.reminders', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsNoteReminders));
+  // Codevorschau beim Überfahren (#2560).
+  Switch('bookmarks.hoverPreview', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsHoverPreview));
+  // Code-Rundgänge (#2551).
+  Switch('bookmarks.tours', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsTours));
   // Benannte Lesezeichen: Funktion und Ablage für das Team; die Taste steht bei den Befehlen.
   Switch('bookmarks.named', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsBookmarksNamed));
   Switch('bookmarks.shared', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsBookmarksShared));

@@ -352,6 +352,9 @@ type
       write FEditorNavigation.SearchPreserveCase;
     property SearchSelectAll: Boolean read FEditorNavigation.SearchSelectAll
       write FEditorNavigation.SearchSelectAll;
+    property SearchValue: Boolean read FEditorNavigation.SearchValue write FEditorNavigation.SearchValue;
+    property SearchValueSystemColors: Boolean read FEditorNavigation.SearchValueSystemColors
+      write FEditorNavigation.SearchValueSystemColors;
     property SearchRegexSnippets: string read FEditorNavigation.SearchRegexSnippets
       write FEditorNavigation.SearchRegexSnippets;
     property SearchReplaceKey: Integer read FNavigationKeys.SearchReplaceKey write FNavigationKeys.SearchReplaceKey;
@@ -1215,6 +1218,10 @@ type
     property BookmarkNextOpenKey: Integer read FNavigationKeys.BookmarkNextOpenKey
       write FNavigationKeys.BookmarkNextOpenKey;
     property PlaceStack: Boolean read FBookmarks.PlaceStack write FBookmarks.PlaceStack;
+    property NoteReminders: Boolean read FBookmarks.NoteReminders write FBookmarks.NoteReminders;
+    property BookmarksHoverPreview: Boolean read FBookmarks.BookmarksHoverPreview
+      write FBookmarks.BookmarksHoverPreview;
+    property BookmarksTours: Boolean read FBookmarks.BookmarksTours write FBookmarks.BookmarksTours;
     property PlaceStackPushKey: Integer read FNavigationKeys.PlaceStackPushKey
       write FNavigationKeys.PlaceStackPushKey;
     property PlaceStackPopKey: Integer read FNavigationKeys.PlaceStackPopKey write FNavigationKeys.PlaceStackPopKey;

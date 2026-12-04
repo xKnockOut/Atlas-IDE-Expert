@@ -4,26 +4,31 @@
 // Editoransicht und IDE-Lesezeichen (Open Tools API), Dialoge für Namen und Notizen, Rückfragen, die Palette
 // „Gehe zu Lesezeichen…“ (TAtlasPaletteWindow über dem Popup-Bereich von Base) und das Seitenfenster „Lesezeichen“
 // (TAtlasIdeBookmarksWindow). Einen neuen Inhalt des Seitenfensters verdrahtet es mit IAtlasMarksAccess und meldet
-// ihn dort (WindowReady). Nur im Hauptthread verwenden.
+// ihn dort (WindowReady); dazu die Codevorschau beim Überfahren der Liste (#2560, TAtlasListPreview) sowie
+// Eingaben und Leiste der Code-Rundgänge (#2551, TAtlasIdeTourBar). Nur im Hauptthread verwenden.
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Bookmarks.Marks.Contract;
+  Atlas.IDE.Bookmarks.Marks.Contract,
+  Atlas.IDE.Bookmarks.Marks.Hosting.TourBar;
 
 type
   TAtlasMarksIde = class(TInterfacedObject, IAtlasMarksIde)
   private
     FBase: TAtlasMarksBase;
     FAccess: IAtlasMarksAccess;
+    /// <summary>Leiste der Code-Rundgänge; erst beim ersten Rundgang angelegt.</summary>
+    FTourBar: TAtlasIdeTourBar;
   public
     /// <summary>ABase: Popup-Bereich für die Palette; AAccess: Logik für das Seitenfenster.</summary>
     constructor Create(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
+    destructor Destroy; override;
     function ActiveFile(out AFileName: string; out ALine: Integer): Boolean;
     function ActiveColumn: Integer;
     function AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
-    function AskNote(const AFileName: string; ALine: Integer; var AText: string; AExisting: Boolean): TAtlasNoteChoice;
+    function AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
     function Confirm(const AQuestion: string): Boolean;
     procedure ShowPalette(const APicks: TArray<TAtlasBookmarkPick>; const AOpen: TProc<string>);
     function IdeMarks: TArray<TAtlasIdeBookmarkPos>;
@@ -38,6 +43,9 @@ type
     procedure FillWindow(const ACurrentFile: string; const AMarks: TArray<TAtlasBookmarkView>;
       const APlace, ASelectId: string);
     procedure FocusWindow;
+    function AskText(const ATitle: string; var AText: string): Boolean;
+    procedure ShowTourBar(const AView: TAtlasTourBarView; const AOnButton: TProc<TAtlasTourButton>);
+    procedure HideTourBar;
   end;
 
 implementation
@@ -56,7 +64,10 @@ uses
   Atlas.IDE.Bookmarks.Marks.Hosting.Dialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.Frame,
+  Atlas.Plugin.Editor.Contract,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Hosting.GroupView,
+  Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview,
   Atlas.IDE.Bookmarks.Marks.Hosting.Window;
 
 /// <summary>Aktive Editoransicht mit Datei; nil ohne.</summary>
@@ -93,6 +104,33 @@ begin
     procedure(AGroup: string)
     begin
       AAccess.DeleteGroup(AGroup);
+    end;
+end;
+
+/// <summary>Codevorschau (#2560) zur Zeile AIndex der Liste von AFrame: Name des Lesezeichens, dahinter die umgebende
+/// Methode; nur mit bookmarks.hoverPreview.</summary>
+function PreviewSource(AFrame: TAtlasBookmarksFrame; const AAccess: IAtlasMarksAccess): TAtlasListPreviewSource;
+begin
+  Result :=
+    function(AIndex: Integer; out ATitle: string; out ACode: TAtlasCodeSnippet): Boolean
+    var
+      mShown: TArray<TAtlasBookmarkView>;
+    begin
+      ATitle := '';
+      ACode := TAtlasCodeSnippet.None;
+      mShown := AFrame.Shown;
+      Result := TAtlasSettings.Current.BookmarksHoverPreview and (AIndex >= 0) and (AIndex <= High(mShown));
+      if not Result then
+      begin
+        Exit;
+      end;
+      ACode := AAccess.PreviewOf(mShown[AIndex].Id);
+      ATitle := mShown[AIndex].DisplayName;
+      if ACode.Title <> '' then
+      begin
+        ATitle := ATitle + ' · ' + ACode.Title;
+      end;
+      Result := not ACode.IsEmpty;
     end;
 end;
 
@@ -134,6 +172,8 @@ begin
       Result := AAccess.Filter(AMarks, APattern);
     end;  // Gruppen (#2557).
   AFrame.OnGroups := GroupHandlers(AAccess);
+  // Codevorschau beim Überfahren (#2560); gehört der Liste.
+  TAtlasListPreview.Create(AFrame.List, PreviewSource(AFrame, AAccess));
 end;
 
 /// <summary>Meldung für neue Frames: verdrahten und füllen. Eigene Routine, damit die anonyme Methode nur den
@@ -155,6 +195,13 @@ begin
   inherited Create;
   FBase := ABase;
   FAccess := AAccess;
+end;
+
+destructor TAtlasMarksIde.Destroy;
+begin
+  FreeAndNil(FTourBar);
+  FAccess := nil;
+  inherited Destroy;
 end;
 
 function TAtlasMarksIde.ActiveFile(out AFileName: string; out ALine: Integer): Boolean;
@@ -191,11 +238,10 @@ begin
     [ExtractFileName(AFileName), ALine + 1]), AName);
 end;
 
-function TAtlasMarksIde.AskNote(const AFileName: string; ALine: Integer; var AText: string;
-  AExisting: Boolean): TAtlasNoteChoice;
+function TAtlasMarksIde.AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
 begin
   Result := TAtlasNoteDialog.Execute(TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.NotesDialogTitle,
-    [ExtractFileName(AFileName), ALine + 1]), AText, AExisting);
+    [ExtractFileName(AFileName), ALine + 1]), AAsk);
 end;
 
 function TAtlasMarksIde.Confirm(const AQuestion: string): Boolean;
@@ -367,6 +413,41 @@ begin
   if (mFrame <> nil) and mFrame.Filter.CanFocus then
   begin
     mFrame.Filter.SetFocus;
+  end;
+end;
+
+function TAtlasMarksIde.AskText(const ATitle: string; var AText: string): Boolean;
+var
+  mDialog: TAtlasBookmarkDialog;
+begin
+  mDialog := TAtlasBookmarkDialog.CreateDialog(nil, TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.TourDialogTitle),
+    AText);
+  try
+    mDialog.Prompt.Caption := ATitle;
+    Result := (mDialog.ShowModal = mrOk) and (mDialog.BookmarkName <> '');
+    if Result then
+    begin
+      AText := mDialog.BookmarkName;
+    end;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasMarksIde.ShowTourBar(const AView: TAtlasTourBarView; const AOnButton: TProc<TAtlasTourButton>);
+begin
+  if FTourBar = nil then
+  begin
+    FTourBar := TAtlasIdeTourBar.Create;
+  end;
+  FTourBar.Show(AView, AOnButton);
+end;
+
+procedure TAtlasMarksIde.HideTourBar;
+begin
+  if FTourBar <> nil then
+  begin
+    FTourBar.Hide;
   end;
 end;
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Adapters.Status.FieldSurface;
+﻿unit Atlas.IDE.Base.Adapters.StatusFieldSurface;
 
 // Statuszeilen der Editorfenster für das Atlas-Feld (#591): erfüllt
 // IAtlasStatusFieldSurface. Was das Feld zeigt und was ein Klick auslöst,

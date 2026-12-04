@@ -65,7 +65,9 @@ type
 implementation
 
 uses
+  Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Search.Find.Hosting.FormHitMessage,
   Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Find.Hosting.Services,
   Atlas.IDE.Search.Find.Hosting.Texts;
@@ -135,13 +137,23 @@ begin
   end;
 end;
 
-/// <summary>Trefferzeile unter AParentRef schreiben; mit ARecord auch in die mitgeschriebene Liste.</summary>
+/// <summary>Trefferzeile unter AParentRef schreiben; mit ARecord auch in die mitgeschriebene Liste. Treffer in
+/// einer Formulardatei als eigene Meldung ohne Eltern: Die IDE öffnet eine .dfm/.fmx aus einer Werkzeugmeldung
+/// nicht.</summary>
 function AddHitLine(const AMessages: IOTAMessageServices; const ATarget: IOTAMessageGroup;
   const ALine: TAtlasSearchListLine; AParentRef: Pointer; ARecord: Boolean): THitLineRef;
 begin
   Result.Ref := nil;
-  AMessages.AddToolMessage(ALine.FileName, ALine.Text, TAtlasFindStrings.Text(TAtlasFindTextId.SearchGroup),
-    ALine.Line, ALine.Column, AParentRef, Result.Ref, ATarget);
+  if TAtlasIdeFiles.IsFormFile(ALine.FileName) then
+  begin
+    AMessages.AddCustomMessage(TAtlasSearchFormHitMessage.Create(ALine.FileName, ALine.Line, ALine.Column,
+      TAtlasSearchFormHitMessage.Caption(ALine.FileName, ALine.Line, ALine.Text)) as IOTACustomMessage, ATarget);
+  end
+  else
+  begin
+    AMessages.AddToolMessage(ALine.FileName, ALine.Text, TAtlasFindStrings.Text(TAtlasFindTextId.SearchGroup),
+      ALine.Line, ALine.Column, AParentRef, Result.Ref, ATarget);
+  end;
   Result.Index := -1;
   if ARecord then
   begin

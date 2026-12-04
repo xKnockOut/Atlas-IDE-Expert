@@ -874,6 +874,32 @@
       "x-captionEn": "Bookmarks and notes",
       "x-issue": "#1454"
     },
+    "BookmarksHoverPreview": {
+      "description": "Codevorschau beim Überfahren: Ein Eintrag im Fenster „Lesezeichen“, ein Lesezeichen oder eine Notiz in der Rinne und ein schnelles Lesezeichen in der Atlas-Spalte zeigen nach kurzer Verzögerung ±4 Zeilen um die Stelle, die Zeile hinterlegt, darüber die umgebende Methode.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "bookmarks.hoverPreview",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "bookmarks.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Codevorschau beim Überfahren von Lesezeichen und Notizen",
+      "x-captionEn": "Code preview when hovering bookmarks and notes",
+      "x-issue": "#2560"
+    },
+    "BookmarksTours": {
+      "description": "Code-Rundgänge: geordnete Stellen mit Erklärtext aufnehmen, als atlas-tours/<Name>.json neben dem Projekt ablegen und Schritt für Schritt mit einer Leiste im Editor abspielen (Befehle „Rundgang aufnehmen…“, „Stelle zum Rundgang hinzufügen…“, „Rundgang abspielen…“, „Rundgang löschen…“).",
+      "type": "boolean",
+      "default": true,
+      "x-key": "bookmarks.tours",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "bookmarks.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Code-Rundgänge",
+      "x-captionEn": "Code tours",
+      "x-issue": "#2551"
+    },
     "BookmarksNamed": {
       "type": "boolean",
       "default": true,
@@ -4528,6 +4554,19 @@
       "x-control": "Tastenkürzel",
       "x-issue": "#2557"
     },
+    "NoteReminders": {
+      "description": "Erinnerungen an persönliche Notizen: Eine Notiz kann an einem Tag, nach dem Schließen eines Issues oder nach dem Mergen eines Branches melden (Benachrichtigungszentrale, Quelle „Notizen“). Geprüft beim Öffnen einer Datei des Projekts, danach höchstens stündlich.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "notes.reminders",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "notes.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Erinnerungen an Notizen",
+      "x-captionEn": "Note reminders",
+      "x-issue": "#2553"
+    },
     "PlaceStack": {
       "description": "Ortsstapel: die Stelle am Cursor bewusst merken (Strg+Alt+Einfg) und gezielt dorthin zurückkehren (Strg+Alt+Pos1), unabhängig von den Zwischenschritten im Navigationsverlauf. Höchstens 20 Stellen, nur für die laufende Sitzung; das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“ mit Liste.",
       "type": "boolean",
@@ -4750,6 +4789,30 @@
       "x-captionEn": "Select all matches",
       "description": "Knopf „Alle markieren“ und keys.searchSelectAll (Alt+Enter) in der Atlas-Suchleiste: setzt an jeden Treffer im Bereich Unit, Methode oder Auswahl eine Mehrfachmarke mit Markierung, schließt die Leiste und gibt den Fokus an den Editor; Tippen ändert alle Treffer, Esc beendet; höchstens 500 Treffer; braucht editor.multiCursor; aus = kein Knopf, keine Taste",
       "x-issue": "#2284"
+    },
+    "SearchValue": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.value",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Werte suchen",
+      "x-captionEn": "Find values",
+      "description": "Schalter „Wert“ in der Atlas-Suchleiste: Das Suchfeld gilt als Wert und findet alle Schreibweisen (dezimal, $hex, %binär, 1_000, #Zeichen, RGB(r, g, b), benannte Farbe, Konstante mit diesem Wert, konstanter Ausdruck wie 10 * 60 * 1000); Kommentare und Strings zählen nicht; jeder Treffer nennt in der Trefferliste seine Schreibweise; braucht den Atlas-Server; aus = kein Schalter",
+      "x-issue": "#2607"
+    },
+    "SearchValueSystemColors": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "search.valueSystemColors",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Werte: auch Systemfarben",
+      "x-captionEn": "Values: system colors too",
+      "description": "Mit dem Schalter „Wert“ auch Systemfarben (clBtnFace …) finden, deren Standardwert gleich ist; ihr echter Wert hängt vom Rechner ab; aus = Systemfarben zählen nicht",
+      "x-issue": "#2607"
     },
     "SearchRegexSnippets": {
       "type": "array",

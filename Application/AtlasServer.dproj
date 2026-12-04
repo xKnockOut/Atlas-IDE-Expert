@@ -361,6 +361,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.Profiler.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Baselines.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Overviews.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.SearchCommands.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Analysis.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Navigation.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Completion.pas"/>
@@ -663,6 +664,7 @@
         <DCCReference Include="Source\Features\Editing\Editing.VarBlock.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Formatting.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SmartIndent.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.SmartIndent.ProjectStyle.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.PasteAsTypes.Code.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.PasteAsTypes.Json.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.PasteAsTypes.Tables.pas"/>
@@ -717,6 +719,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitRelations.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.SymbolPath.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Todos.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ValueSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Architecture.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Hotspots.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DebugDisplay.pas"/>

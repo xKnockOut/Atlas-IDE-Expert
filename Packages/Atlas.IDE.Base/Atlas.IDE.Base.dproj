@@ -188,6 +188,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WndProcHook.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapLabel.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ZoomView.pas"/>
+        <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.VirtualTree.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Dialog.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Strings.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.FillFrame.pas"/>
@@ -229,6 +230,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.SideDock.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Environment\Atlas.ToolsApi.Environment.Registry.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Progress.pas"/>
@@ -612,6 +614,7 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHost.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Registry.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.FeatureParts.pas"/>
+        <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.ActivityItem.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Contributions.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Watch.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Answer.pas"/>
@@ -737,7 +740,7 @@
         <DCCReference Include="Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Service.pas"/>
         <DCCReference Include="Source\Platform\Status\Atlas.IDE.Base.Platform.Status.Lines.pas"/>
         <DCCReference Include="Source\Platform\Status\Atlas.IDE.Base.Platform.Status.ServerWindow.pas"/>
-        <DCCReference Include="Source\Adapters\Status\Atlas.IDE.Base.Adapters.Status.FieldSurface.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.StatusFieldSurface.pas"/>
         <DCCReference Include="Source\Platform\Files\Atlas.IDE.Base.Platform.Files.DirtyExport.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Calls\Atlas.Plugin.Calls.Optional.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Calls\Atlas.Plugin.Calls.Contract.pas"/>
@@ -859,6 +862,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Contract.Anchors.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Contract.Pairs.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineAnchor.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CodeSnippet.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MethodAnchor.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas"/>
         <DCCReference Include="Source\Outline\Atlas.IDE.Base.Outline.Hosting.CrumbCardPopup.pas"/>
@@ -943,6 +947,7 @@
         <DCCReference Include="Source\Platform\StatusBar\Atlas.IDE.Base.Platform.StatusBar.Service.pas"/>
         <DCCReference Include="Source\Platform\StatusBar\Atlas.IDE.Base.Platform.StatusBar.View.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Docking.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Layout.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Slots.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\UnitProfile\Atlas.Plugin.UnitProfile.Contract.pas"/>
