@@ -2044,6 +2044,12 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.NoteRemind.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Preview.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.Preview.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Tours.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.Tours.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.TourService.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.TourService.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.Hosting.TourBarView.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.Hosting.TourBarView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteReminderService.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Bookmarks.Marks.NoteReminderService.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.TitledTip.pas"/>

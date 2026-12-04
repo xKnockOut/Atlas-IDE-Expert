@@ -19,7 +19,8 @@ type
     PlaceStackHint, PlaceStackNoEditor, RemindOnDate, RemindIssue, RemindMerged, RemindDue, RemindWaiting,
     RemindNoTracker, RemindNoVcs, RemindIssueUnknown, RemindBranchNotFound, RemindSvnWaiting, RemindFailed,
     RemindNotifyTitle, RemindGoTo, RemindTomorrow, RemindNextWeek, RemindRemove, NotesDueGroup, RemindInvalid,
-    BookmarksPreviewLost);
+    BookmarksPreviewLost, TourAskName, TourRecording, TourAskStep, TourAskEdit, TourNone, TourNoEditor, TourTitle,
+    TourLost, TourDeleteConfirm, TourSaveFailed, TourSteps, TourEmpty, TourStepAdded, TourNoProject);
 
   TAtlasMarksTexts = class
   public
@@ -93,7 +94,21 @@ const
      'Erinnerung entfernen',
      'Fällig (%d)',
      'Erinnerung nicht gespeichert: Bitte ein Datum als JJJJ-MM-TT bzw. eine Issue-Kennung oder einen Branch angeben.',
-     'Nicht gefunden – zuletzt bekannte Zeile:'),
+     'Nicht gefunden – zuletzt bekannte Zeile:',
+     'Name des Rundgangs',
+     'Rundgang „%s“: Stellen mit „Stelle zum Rundgang hinzufügen“ anfügen.',
+     'Schritt %d von „%s“ (%s:%d) – Erklärtext',
+     'Text von Schritt %d',
+     'Keine Rundgänge in %s.',
+     'Kein Editor mit einer Datei geöffnet.',
+     'Rundgang „%s“ · Schritt %d von %d',
+     'nicht gefunden · %s',
+     'Rundgang „%s“ löschen?',
+     'Rundgang „%s“ konnte nicht gespeichert werden.',
+     '%d Schritte',
+     'Rundgang „%s“ hat keine Schritte.',
+     'Schritt %d zu „%s“ hinzugefügt.',
+     'Kein Projekt geöffnet: Rundgänge liegen neben der Projektdatei.'),
     ('Notes in %s: %d, %d of them orphaned',
      'Orphaned (%d)',
      '%s, line %d: %s',
@@ -151,7 +166,21 @@ const
      'Remove reminder',
      'Due (%d)',
      'Reminder not saved: please enter a date as YYYY-MM-DD, an issue key or a branch.',
-     'Not found – last known line:'));
+     'Not found – last known line:',
+     'Name of the tour',
+     'Tour “%s”: add places with “Add place to tour”.',
+     'Step %d of “%s” (%s:%d) – explanation',
+     'Text of step %d',
+     'No tours in %s.',
+     'No editor with a file is open.',
+     'Tour “%s” · step %d of %d',
+     'not found · %s',
+     'Delete tour “%s”?',
+     'Tour “%s” could not be saved.',
+     '%d steps',
+     'Tour “%s” has no steps.',
+     'Step %d added to “%s”.',
+     'No project open: tours are stored next to the project file.'));
 
 { TAtlasMarksTexts }
 

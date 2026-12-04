@@ -5,7 +5,8 @@
 // - gemeinsame Datentypen: Kennungen der Texte, Art eines Lesezeichens, Wahl im Notizdialog, IDE-Lesezeichen,
 //   Ansichten eines Lesezeichens bzw. einer Notiz für Fenster, Rinne und Spalte, Einträge der Palette;
 // - TAtlasMarksBase: Dienste von Base, die die Shell zusammenstellt;
-// - IAtlasMarksIde: was die Logik von der IDE braucht (Hosting erfüllt es);
+// - IAtlasMarksIde: was die Logik von der IDE braucht (Hosting erfüllt es), auch Leiste und Eingaben der
+//   Code-Rundgänge (#2551);
 // - IAtlasMarksAccess: was die Oberfläche von der Logik braucht (Providers erfüllt es).
 // Nur Typen, kein Ablauf.
 
@@ -34,6 +35,8 @@ type
   /// (Abfrage läuft, kein Netz, Branch nicht gefunden), Waiting = noch nicht eingetreten, Met = eingetreten.
   /// </summary>
   TAtlasNoteCheck = (Missing, Unknown, Waiting, Met);
+  /// <summary>Knöpfe der Leiste eines Code-Rundgangs (#2551).</summary>
+  TAtlasTourButton = (Previous, Next, Earlier, Edit, Remove, Close);
   {$SCOPEDENUMS OFF}
 
   /// <summary>Erinnerung einer Notiz (#2553), so wie sie in der Notizdatei steht.</summary>
@@ -138,6 +141,17 @@ type
     Description: string;
   end;
 
+  /// <summary>Stand der Leiste eines Code-Rundgangs (#2551).</summary>
+  TAtlasTourBarView = record
+    /// <summary>„Rundgang „Name“ · Schritt 3 von 7“.</summary>
+    Title: string;
+    /// <summary>Erklärtext des Schritts; nicht gefunden mit Hinweis davor.</summary>
+    Text: string;
+    Lost: Boolean;
+    CanPrevious: Boolean;
+    CanNext: Boolean;
+  end;
+
   /// <summary>Zeile, die zuletzt per Rechtsklick in der Rinne von AFileName gewählt wurde (0-basiert).</summary>
   TAtlasMarksTakeLine = reference to function(const AFileName: string; out ALine: Integer): Boolean;
   /// <summary>Zur Zeile ALine (0-basiert) von AFileName springen (mit Navigationsverlauf).</summary>
@@ -145,6 +159,9 @@ type
   /// <summary>Zu Zeile ALine und Spalte AColumn (0-basiert) von AFileName springen (mit Navigationsverlauf).
   /// </summary>
   TAtlasMarksOpenAt = reference to procedure(const AFileName: string; ALine, AColumn: Integer);
+  /// <summary>Projektdatei, zu der AFileName gehört, sonst die des aktiven Projekts ('' = keins; AFileName '' =
+  /// aktives Projekt).</summary>
+  TAtlasMarksProjectOf = reference to function(const AFileName: string): string;
   /// <summary>Hat der Nutzer die Marker der schnellen Lesezeichen an dieser Zeile ausgeblendet?</summary>
   TAtlasMarksElementHidden = reference to function(const AFileName, ALineText: string): Boolean;
   /// <summary>Marker der schnellen Lesezeichen an ALine (0-basiert) in ARect gezeichnet.</summary>
@@ -177,6 +194,8 @@ type
     IssueCheck: TAtlasNoteIssueCheck;
     /// <summary>Branch gemergt? für Erinnerungen an Notizen (#2553).</summary>
     BranchCheck: TAtlasNoteBranchCheck;
+    /// <summary>Projekt einer Datei für die Ablage der Code-Rundgänge (#2551).</summary>
+    ProjectOf: TAtlasMarksProjectOf;
   end;
 
   /// <summary>Was die Logik von der IDE braucht; Atlas.IDE.Bookmarks.Marks.Hosting.Ide erfüllt es. Nur im
@@ -217,6 +236,12 @@ type
       const APlace, ASelectId: string);
     /// <summary>Fokus in den Filter des Seitenfensters.</summary>
     procedure FocusWindow;
+    // Code-Rundgänge (#2551)
+    /// <summary>Mehrzeiligen Text (Name oder Erklärtext) erfragen, vorbelegt mit AText; False bei Abbruch.</summary>
+    function AskText(const ATitle: string; var AText: string): Boolean;
+    /// <summary>Leiste des Rundgangs im Editor zeigen bzw. auffrischen; AOnButton nimmt Klicks und Esc.</summary>
+    procedure ShowTourBar(const AView: TAtlasTourBarView; const AOnButton: TProc<TAtlasTourButton>);
+    procedure HideTourBar;
   end;
 
   /// <summary>Was die Oberfläche (Seitenfenster, Spalte, Rinne) von der Logik braucht; erfüllt von
