@@ -2586,6 +2586,13 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Hotspots.Model.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Model.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Providers.Protocol.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.UnitSplit.Model.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.UnitSplit.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Chart.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Frame.pas">
             <Form>AtlasHotspotsFrame</Form>

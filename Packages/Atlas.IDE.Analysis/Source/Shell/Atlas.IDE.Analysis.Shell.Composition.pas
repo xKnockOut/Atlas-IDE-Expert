@@ -3,12 +3,12 @@
 // Modul Analyse (#1455): einzige Unit, die die Fenster
 // „Atlas-Architektur“ (#1118, teuerste Units #554), „Unit-Beziehungen“ (#593,
 // Kosten einer interface-Änderung #554), „Atlas-Hotspots“ (#1354) und den Weg
-// zwischen Symbolen (#1117) und die Code Lens mit Code-Metriken (#66, #1756)
+// zwischen Symbolen (#1117), den Dialog „Unit aufteilen“ (#2154) und die Code Lens mit Code-Metriken (#66, #1756)
 // einbindet. Sie meldet in ihrer Initialisierung das
 // Modul „atlas.analysis“ (Modulschalter analysis, #1454) bei der Registry von
 // Base an und stellt über dessen Scope bereit:
-// - die Teile Architecture, UnitRelations, Hotspots, SymbolPath und
-//   MetricsLens der Feature-Tabelle,
+// - die Teile Architecture, UnitRelations, Hotspots, SymbolPath, UnitSplit
+//   und MetricsLens der Feature-Tabelle,
 // - Befehle (Palette), Einträge im Atlas-Menü, unter Ansicht › Atlas,
 //   „Weg von hier nach …“ im Kontextmenü des Editors sowie „Unit-Beziehungen“
 //   und „Abhängige Units (n)“ im Kontextmenü der Projektverwaltung (#1817; nur
@@ -44,6 +44,8 @@ implementation
 
 uses
   System.SysUtils,
+  ToolsAPI,
+  Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Analysis.Shell.SettingsSection,
   System.Types,
   System.JSON,
@@ -68,6 +70,9 @@ uses
   Atlas.IDE.Analysis.Hotspots.Hosting.Service,
   Atlas.IDE.Analysis.Hotspots.Providers.Protocol,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Service,
+  Atlas.IDE.Analysis.UnitSplit.Contract,
+  Atlas.IDE.Analysis.UnitSplit.Hosting.Service,
+  Atlas.IDE.Analysis.UnitSplit.Providers.Protocol,
   Atlas.IDE.Analysis.MetricsLens.Hosting.Lens,
   Atlas.IDE.Analysis.Adapters.Module,
   Atlas.IDE.Analysis.Shell.Commands,
@@ -85,6 +90,7 @@ var
   GUnitRelationsStarted: Boolean;
   GHotspotsStarted: Boolean;
   GSymbolPathStarted: Boolean;
+  GUnitSplitStarted: Boolean;
   GMetricsLens: TAtlasAnalysisMetricsLens;
 
 { Gemeinsam }
@@ -341,6 +347,61 @@ begin
   Result := GSymbolPathStarted;
 end;
 
+{ Unit aufteilen (#2154) }
+
+/// <summary>Nebenläufig zum einen Hintergrundbefehl, weil der Dialog bei jeder Änderung neu rechnen lässt; startet
+/// den Server bei Bedarf.</summary>
+function UnitSplitRun(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+  const ADone: TProc<string>): Boolean;
+begin
+  Result := (TAtlasIdeHost.ActiveSession <> nil) and TAtlasIdeHost.RunServerCommandAsync(GScope,
+    TAtlasFeature.UnitSplit, ACommand, AArgumentsJson, ATimeoutMs, ADone);
+end;
+
+/// <summary>Datei der Unit im Editor; '' ohne.</summary>
+function UnitSplitActiveFile: string;
+var
+  mView: IOTAEditView;
+begin
+  Result := '';
+  // Nur Units lassen sich aufteilen.
+  mView := TAtlasEditorBuffer.ActiveView;
+  if (mView <> nil) and (mView.Buffer <> nil) and SameText(ExtractFileExt(mView.Buffer.FileName), '.pas') then
+  begin
+    Result := mView.Buffer.FileName;
+  end;
+end;
+
+procedure UnitSplitMessage(AText: string);
+begin
+  TAtlasIdeHost.Message(AText);
+end;
+
+procedure StartUnitSplit;
+var
+  mServices: TAtlasUnitSplitServices;
+begin
+  mServices := Default(TAtlasUnitSplitServices);
+  mServices.Run := UnitSplitRun;
+  mServices.Protocol := TAtlasUnitSplitProtocol.Create;
+  mServices.CodeEdits := CodeEdits;
+  mServices.ActiveFile := UnitSplitActiveFile;
+  mServices.Message := UnitSplitMessage;
+  TAtlasIdeUnitSplit.Install(mServices);
+  GUnitSplitStarted := True;
+end;
+
+procedure StopUnitSplit;
+begin
+  GUnitSplitStarted := False;
+  TAtlasIdeUnitSplit.Uninstall;
+end;
+
+function UnitSplitStarted: Boolean;
+begin
+  Result := GUnitSplitStarted;
+end;
+
 { Code Lens mit Code-Metriken (#66, #1756) }
 
 procedure StartMetricsLens;
@@ -369,6 +430,8 @@ begin
     TAtlasFeaturePart.AtLevel('Hotspots', TAtlasSafeLevel.Safe, HotspotsStarted, StartHotspots, StopHotspots),
     TAtlasFeaturePart.AtLevel('SymbolPath', TAtlasSafeLevel.Safe, SymbolPathStarted, StartSymbolPath,
       StopSymbolPath),
+    TAtlasFeaturePart.AtLevel('UnitSplit', TAtlasSafeLevel.Safe, UnitSplitStarted, StartUnitSplit,
+      StopUnitSplit),
     TAtlasFeaturePart.AtLevel('MetricsLens', TAtlasSafeLevel.Safe, MetricsLensStarted, StartMetricsLens,
       StopMetricsLens)];
 end;

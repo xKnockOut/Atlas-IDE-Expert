@@ -164,6 +164,12 @@
         </DCCReference>
         <DCCReference Include="Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\SymbolPath\Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions.pas"/>
+        <DCCReference Include="Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Contract.pas"/>
+        <DCCReference Include="Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Model.pas"/>
+        <DCCReference Include="Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Providers.Protocol.pas"/>
+        <DCCReference Include="Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Hosting.Service.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Caption.pas"/>
         <DCCReference Include="Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Lens.pas"/>

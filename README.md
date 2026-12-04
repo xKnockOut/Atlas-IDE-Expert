@@ -118,6 +118,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Rename** project-wide including forms, **change signature**, **change type** along the data flow, **safe delete**
 - **Extract method, introduce variable, convert `if` ⇄ `case`** and many more conversions; *Extract method* also replaces equal places in the unit on request, each one deselectable in the preview; **out parameter ⇄ result** including all callers
 - **Class actions:** implement interface, extract interface, superclass or class, generate properties, raise the visibility of a member
+- **Split unit:** break a unit that is too large into several units by cohesion; the dialog proposes groups, warns about cycles, lets you move declarations and registers the new units including the uses of their clients
 - **uses:** add missing units, sort (with `/sortuses` grouped by origin: System, Delphi components, VCL/FMX, library, packages of the project group, project; optionally also when formatting the whole file, `format.sortUses`), remove unused ones; a unit counts as used only when a name really resolves to it, as dcc decides (members of its classes and names shadowed later do not count; enum values, helpers, attributes and inline bodies do)
 - **Quick fixes** for many rules (Alt+Enter) and **undo Atlas changes** across files
 

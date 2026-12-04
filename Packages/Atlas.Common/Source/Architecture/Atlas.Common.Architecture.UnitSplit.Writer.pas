@@ -914,7 +914,7 @@ end;
 class function TUnitSplitWriter.Write(const AText: string; ATree: TSyntaxTree; const AProposal: TUnitSplitProposal;
   out AFiles: TArray<TUnitSplitFile>; out AReason: string): Boolean;
 begin
-  Result := Write(AText, ATree, AProposal, nil, AFiles, AReason);
+  Result := TUnitSplitWriter.Write(AText, ATree, AProposal, nil, AFiles, AReason);
 end;
 
 class function TUnitSplitWriter.Write(const AText: string; ATree: TSyntaxTree; const AProposal: TUnitSplitProposal;

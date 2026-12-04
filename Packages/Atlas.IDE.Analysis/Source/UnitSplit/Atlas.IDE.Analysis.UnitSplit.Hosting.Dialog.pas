@@ -1,0 +1,526 @@
+﻿unit Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog;
+
+// Modaler Dialog „Unit aufteilen“ (#2154, Stufe 2), reine VCL, im Code gebaut:
+// - Kopfzeile: Unit, Zeilen und Grenze der Längenmetrik.
+// - Links ein Baum der Gruppen (Unit-Namen) mit ihren Deklarationen; Deklarationen per Ziehen in eine andere Gruppe,
+//   F2 benennt eine Gruppe um, „Neue Gruppe“ legt eine leere an.
+// - Rechts die Gruppen mit Zeilen und uses auf die anderen Gruppen, darunter die Warnungen (Zyklus im interface,
+//   viel genutzte Deklarationen, private Mitglieder, Deklarationen, die ins interface kommen).
+// - Nach jeder Änderung rechnet der Server neu (OnRecalculate, Antwort über ShowModel); solange ist „Vorschau …“
+//   gesperrt. „Vorschau …“ schließt nur mit einer Zuordnung, die sich anwenden lässt (IAtlasUnitSplitProtocol).
+
+interface
+
+uses
+  System.SysUtils,
+  System.Classes,
+  Vcl.Controls,
+  Vcl.ComCtrls,
+  Vcl.StdCtrls,
+  Vcl.ExtCtrls,
+  Atlas.IDE.Analysis.UnitSplit.Contract,
+  Atlas.Vcl.Controls.ListBox,
+  Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.WrapLabel,
+  Atlas.Vcl.Forms.Dialog;
+
+type
+  /// <summary>Zuordnung neu durchrechnen lassen; die Antwort kommt über ShowModel.</summary>
+  TAtlasUnitSplitRecalculate = reference to procedure(const AModel: TAtlasUnitSplitModel);
+
+  TAtlasUnitSplitDialog = class(TAtlasDialog)
+  private
+    FProtocol: IAtlasUnitSplitProtocol;
+    FModel: TAtlasUnitSplitModel;
+    FOnRecalculate: TAtlasUnitSplitRecalculate;
+    FPending: Boolean;
+    FSummary: TAtlasWrapLabel;
+    FTree: TTreeView;
+    FGroups: TAtlasListView;
+    FWarnings: TAtlasListBox;
+    FNote: TAtlasNoteLabel;
+    FPreview: TButton;
+    procedure BuildMain(ARow: TPanel);
+    procedure BuildButtons;
+    procedure FillTree;
+    procedure FillGroups;
+    procedure FillWarnings;
+    procedure ShowState;
+    /// <summary>Nach einer Änderung des Benutzers: zeigen und neu rechnen lassen.</summary>
+    procedure Changed;
+    function GroupOfNode(ANode: TTreeNode): Integer;
+    procedure TreeDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState; var Accept: Boolean);
+    procedure TreeDragDrop(Sender, Source: TObject; X, Y: Integer);
+    procedure TreeEditing(Sender: TObject; Node: TTreeNode; var AllowEdit: Boolean);
+    procedure TreeEdited(Sender: TObject; Node: TTreeNode; var S: string);
+    procedure NewGroupClick(Sender: TObject);
+    procedure PreviewClick(Sender: TObject);
+  public
+    constructor CreateDialog(AOwner: TComponent; const AProtocol: IAtlasUnitSplitProtocol;
+      const AModel: TAtlasUnitSplitModel);
+    /// <summary>Antwort des Servers zur letzten Änderung zeigen.</summary>
+    procedure ShowModel(const AModel: TAtlasUnitSplitModel);
+    /// <summary>Fehler beim Neurechnen; „Vorschau …“ bleibt gesperrt, bis eine Antwort kommt.</summary>
+    procedure ShowError(const AText: string);
+    /// <summary>Deklaration AName in die Gruppe AGroup verschieben (wie Ziehen).</summary>
+    procedure MoveMember(const AName: string; AGroup: Integer);
+    /// <summary>Text der Problemzeile zu AProblem für die Gruppe AGroup.</summary>
+    class function ProblemText(const AModel: TAtlasUnitSplitModel; AProblem: TAtlasUnitSplitProblem;
+      AGroup: Integer): string; static;
+    /// <summary>Zeilen der Warnungsliste.</summary>
+    class function WarningLines(const AModel: TAtlasUnitSplitModel): TArray<string>; static;
+    property Model: TAtlasUnitSplitModel read FModel;
+    property Pending: Boolean read FPending;
+    property OnRecalculate: TAtlasUnitSplitRecalculate read FOnRecalculate write FOnRecalculate;
+  end;
+
+implementation
+
+uses
+  System.UITypes,
+  Atlas.Plugin.Style.Signal,
+  Atlas.IDE.Analysis.UnitSplit.Hosting.Texts;
+
+const
+  // Logische Pixel bei 96 dpi.
+  cDialogWidth = 820;
+  cSummaryHeight = 36;
+  cMainHeight = 380;
+  cTreeWidth = 320;
+  cSplitterWidth = 4;
+  cHeadingHeight = 20;
+  cWarningsHeight = 110;
+  cNoteHeight = 20;
+  cUnitColumnWidth = 220;
+  cLinesColumnWidth = 70;
+  cUsesColumnWidth = 160;
+
+/// <summary>Überschrift über einer Fläche in AParent (alTop).</summary>
+function NewHeading(AParent: TWinControl; AOwner: TComponent; const ACaption: string; AHeight: Integer): TLabel;
+begin
+  Result := TLabel.Create(AOwner);
+  Result.Top := 0;
+  Result.Height := AHeight;
+  Result.AutoSize := False;
+  Result.Layout := tlCenter;
+  Result.ShowAccelChar := False;
+  Result.Caption := ACaption;
+  Result.Align := alTop;
+  Result.Parent := AParent;
+end;
+
+function NewPanel(AParent: TWinControl; AOwner: TComponent; AAlign: TAlign): TPanel;
+begin
+  Result := TPanel.Create(AOwner);
+  Result.BevelOuter := bvNone;
+  Result.Caption := '';
+  Result.Align := AAlign;
+  Result.Parent := AParent;
+end;
+
+{ TAtlasUnitSplitDialog }
+
+constructor TAtlasUnitSplitDialog.CreateDialog(AOwner: TComponent; const AProtocol: IAtlasUnitSplitProtocol;
+  const AModel: TAtlasUnitSplitModel);
+var
+  mRow: TPanel;
+begin
+  FProtocol := AProtocol;
+  FModel := AModel;
+  inherited CreateDialog(AOwner, TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitTitle,
+    [AModel.UnitName]), cDialogWidth);
+  mRow := AddRow(cSummaryHeight);
+  FSummary := TAtlasWrapLabel.Create(Self);
+  FSummary.ShowAccelChar := False;
+  FSummary.Align := alClient;
+  FSummary.Parent := mRow;
+  mRow := AddRow(cMainHeight);
+  BuildMain(mRow);
+  FNote := AddNote(cNoteHeight);
+  FNote.ShowAccelChar := False;
+  BuildButtons;
+  FitHeight;
+  // Größer ziehen: Baum und Listen nehmen die Höhe auf.
+  AllowResize(mRow);
+  FillTree;
+  FillGroups;
+  FillWarnings;
+  ShowState;
+  ActiveControl := FTree;
+end;
+
+procedure TAtlasUnitSplitDialog.BuildMain(ARow: TPanel);
+var
+  mLeft, mRight, mBottom: TPanel;
+  mSplitter: TSplitter;
+begin
+  mLeft := NewPanel(ARow, Self, alLeft);
+  mLeft.Width := ScaleValue(cTreeWidth);
+  NewHeading(mLeft, Self, TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitGroups),
+    ScaleValue(cHeadingHeight));
+  FTree := TTreeView.Create(Self);
+  FTree.Align := alClient;
+  FTree.Parent := mLeft;
+  FTree.ReadOnly := False;
+  FTree.RowSelect := True;
+  FTree.HideSelection := False;
+  FTree.DragMode := dmAutomatic;
+  FTree.OnDragOver := TreeDragOver;
+  FTree.OnDragDrop := TreeDragDrop;
+  FTree.OnEditing := TreeEditing;
+  FTree.OnEdited := TreeEdited;
+  mSplitter := TSplitter.Create(Self);
+  mSplitter.Left := mLeft.Width + 1;
+  mSplitter.Width := ScaleValue(cSplitterWidth);
+  mSplitter.Align := alLeft;
+  mSplitter.Parent := ARow;
+  mRight := NewPanel(ARow, Self, alClient);
+  // Warnungen unten: vor der Liste anlegen, damit alClient den Rest nimmt.
+  mBottom := NewPanel(mRight, Self, alBottom);
+  mBottom.Height := ScaleValue(cHeadingHeight + cWarningsHeight);
+  NewHeading(mBottom, Self, TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitWarnings),
+    ScaleValue(cHeadingHeight));
+  FWarnings := TAtlasListBox.Create(Self);
+  FWarnings.Align := alClient;
+  FWarnings.Parent := mBottom;
+  NewHeading(mRight, Self, TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitUses),
+    ScaleValue(cHeadingHeight));
+  FGroups := TAtlasListView.Create(Self);
+  FGroups.Align := alClient;
+  FGroups.Parent := mRight;
+  FGroups.ReadOnly := True;
+  FGroups.RowSelect := True;
+  FGroups.HideSelection := False;
+  FGroups.AddColumn(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitColumnUnit), cUnitColumnWidth);
+  FGroups.AddColumn(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitColumnLines), cLinesColumnWidth,
+    taRightJustify);
+  FGroups.AddColumn(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitColumnUses), cUsesColumnWidth);
+  FGroups.FillColumn(2, cUsesColumnWidth);
+end;
+
+procedure TAtlasUnitSplitDialog.BuildButtons;
+var
+  mButtons: TAtlasButtonRow;
+begin
+  mButtons := AddButtonRow;
+  mButtons.AddButton(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitNewGroup)).OnClick := NewGroupClick;
+  FPreview := mButtons.AddButton(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitPreview),
+    TAtlasButtonKind.Default);
+  FPreview.OnClick := PreviewClick;
+  mButtons.AddButton(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitCancel), TAtlasButtonKind.Cancel);
+end;
+
+procedure TAtlasUnitSplitDialog.FillTree;
+var
+  mGroup, mExpanded: Integer;
+  mNode: TTreeNode;
+  mName, mCaption: string;
+  mOpen: TArray<Boolean>;
+begin
+  // Aufklappzustand und Auswahl bleiben beim Neuaufbau erhalten.
+  SetLength(mOpen, Length(FModel.Groups));
+  for mExpanded := 0 to FTree.Items.Count - 1 do
+  begin
+    mNode := FTree.Items[mExpanded];
+    if (mNode.Level = 0) and (mNode.Index <= High(mOpen)) then
+    begin
+      mOpen[mNode.Index] := mNode.Expanded;
+    end;
+  end;
+  FTree.Items.BeginUpdate;
+  try
+    FTree.Items.Clear;
+    for mGroup := 0 to High(FModel.Groups) do
+    begin
+      mCaption := FModel.Groups[mGroup].UnitName;
+      mNode := FTree.Items.Add(nil, mCaption);
+      for mName in FModel.Groups[mGroup].Members do
+      begin
+        FTree.Items.AddChild(mNode, TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitGroupCaption,
+          [mName, FModel.LinesOf(mName)]));
+      end;
+      mNode.Expanded := mOpen[mGroup] or (Length(FModel.Groups[mGroup].Members) <= 12);
+    end;
+  finally
+    FTree.Items.EndUpdate;
+  end;
+end;
+
+procedure TAtlasUnitSplitDialog.FillGroups;
+var
+  mGroup: TAtlasUnitSplitGroup;
+  mUse: TAtlasUnitSplitUse;
+  mItem: TListItem;
+  mUses, mCaption: string;
+begin
+  FGroups.Items.BeginUpdate;
+  try
+    FGroups.Items.Clear;
+    for mGroup in FModel.Groups do
+    begin
+      mCaption := mGroup.UnitName;
+      if SameText(mGroup.UnitName, FModel.UnitName) then
+      begin
+        mCaption := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitKeeps, [mGroup.UnitName]);
+      end;
+      mItem := FGroups.Items.Add;
+      mItem.Caption := mCaption;
+      mItem.SubItems.Add(IntToStr(mGroup.Lines));
+      mUses := '';
+      for mUse in mGroup.Uses_ do
+      begin
+        if mUses <> '' then
+        begin
+          mUses := mUses + ', ';
+        end;
+        mUses := mUses + mUse.UnitName;
+        if mUse.InInterface then
+        begin
+          mUses := mUses + ' (interface)';
+        end;
+      end;
+      mItem.SubItems.Add(mUses);
+    end;
+  finally
+    FGroups.Items.EndUpdate;
+  end;
+end;
+
+class function TAtlasUnitSplitDialog.WarningLines(const AModel: TAtlasUnitSplitModel): TArray<string>;
+var
+  mGroup: TAtlasUnitSplitGroup;
+  mName: string;
+begin
+  Result := nil;
+  for mGroup in AModel.Groups do
+  begin
+    if mGroup.OnCycle then
+    begin
+      Result := Result + [TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitWarnCycle, [mGroup.UnitName])];
+    end;
+  end;
+  for mName in AModel.WidelyUsed do
+  begin
+    Result := Result + [TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitWarnWidelyUsed, [mName])];
+  end;
+  if Length(AModel.MemberVisibility) > 0 then
+  begin
+    Result := Result + [TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitWarnMembers,
+      [string.Join(', ', AModel.MemberVisibility)])];
+  end;
+  for mGroup in AModel.Groups do
+  begin
+    if Length(mGroup.ToInterface) > 0 then
+    begin
+      Result := Result + [TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitWarnToInterface,
+        [mGroup.UnitName, string.Join(', ', mGroup.ToInterface)])];
+    end;
+  end;
+end;
+
+procedure TAtlasUnitSplitDialog.FillWarnings;
+var
+  mLines: TArray<string>;
+  mLine: string;
+begin
+  mLines := WarningLines(FModel);
+  FWarnings.Items.BeginUpdate;
+  try
+    FWarnings.Items.Clear;
+    for mLine in mLines do
+    begin
+      FWarnings.Items.Add(mLine);
+    end;
+    if Length(mLines) = 0 then
+    begin
+      FWarnings.Items.Add(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitNoWarnings));
+    end;
+  finally
+    FWarnings.Items.EndUpdate;
+  end;
+end;
+
+class function TAtlasUnitSplitDialog.ProblemText(const AModel: TAtlasUnitSplitModel;
+  AProblem: TAtlasUnitSplitProblem; AGroup: Integer): string;
+var
+  mName: string;
+begin
+  mName := '';
+  if (AGroup >= 0) and (AGroup <= High(AModel.Groups)) then
+  begin
+    mName := AModel.Groups[AGroup].UnitName;
+  end;
+  case AProblem of
+    TAtlasUnitSplitProblem.Single:
+      Result := TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitProblemSingle);
+    TAtlasUnitSplitProblem.EmptyName:
+      Result := TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitProblemEmptyName);
+    TAtlasUnitSplitProblem.BadName:
+      Result := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitProblemBadName, [mName]);
+    TAtlasUnitSplitProblem.DuplicateName:
+      Result := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitProblemDuplicate, [mName]);
+    TAtlasUnitSplitProblem.KeeperRenamed:
+      Result := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitProblemKeeper, [AModel.UnitName]);
+    TAtlasUnitSplitProblem.Cycle:
+      Result := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitProblemCycle, [mName]);
+  else
+    Result := '';
+  end;
+end;
+
+procedure TAtlasUnitSplitDialog.ShowState;
+var
+  mProblem: TAtlasUnitSplitProblem;
+  mGroup: Integer;
+begin
+  FSummary.Caption := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitSummary,
+    [FModel.UnitName, FModel.Lines, FModel.MaxLines]);
+  if FPending then
+  begin
+    FNote.ShowNote(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitCalculating), TAtlasSignalKind.Idle);
+    FPreview.Enabled := False;
+    Exit;
+  end;
+  mProblem := FProtocol.Problem(FModel, mGroup);
+  if mProblem = TAtlasUnitSplitProblem.None then
+  begin
+    FNote.ShowNote('', TAtlasSignalKind.Idle);
+  end
+  else
+  begin
+    FNote.ShowNote(ProblemText(FModel, mProblem, mGroup), TAtlasSignalKind.Error);
+  end;
+  FPreview.Enabled := mProblem = TAtlasUnitSplitProblem.None;
+end;
+
+procedure TAtlasUnitSplitDialog.Changed;
+begin
+  FillTree;
+  FillGroups;
+  FPending := Assigned(FOnRecalculate);
+  ShowState;
+  if FPending then
+  begin
+    FOnRecalculate(FModel);
+  end;
+end;
+
+procedure TAtlasUnitSplitDialog.ShowModel(const AModel: TAtlasUnitSplitModel);
+begin
+  FModel := AModel;
+  FPending := False;
+  FillTree;
+  FillGroups;
+  FillWarnings;
+  ShowState;
+end;
+
+procedure TAtlasUnitSplitDialog.ShowError(const AText: string);
+begin
+  FNote.ShowNote(AText, TAtlasSignalKind.Error);
+end;
+
+function TAtlasUnitSplitDialog.GroupOfNode(ANode: TTreeNode): Integer;
+begin
+  Result := -1;
+  if ANode = nil then
+  begin
+    Exit;
+  end;
+  if ANode.Level > 0 then
+  begin
+    ANode := ANode.Parent;
+  end;
+  Result := ANode.Index;
+end;
+
+procedure TAtlasUnitSplitDialog.MoveMember(const AName: string; AGroup: Integer);
+begin
+  FProtocol.MoveMember(FModel, AName, AGroup);
+  Changed;
+end;
+
+procedure TAtlasUnitSplitDialog.TreeDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState;
+  var Accept: Boolean);
+begin
+  Accept := (Source = FTree) and (FTree.Selected <> nil) and (FTree.Selected.Level = 1) and
+    (GroupOfNode(FTree.GetNodeAt(X, Y)) >= 0);
+end;
+
+procedure TAtlasUnitSplitDialog.TreeDragDrop(Sender, Source: TObject; X, Y: Integer);
+var
+  mDragged: TTreeNode;
+  mGroup, mFrom: Integer;
+begin
+  mDragged := FTree.Selected;
+  mGroup := GroupOfNode(FTree.GetNodeAt(X, Y));
+  if (mDragged = nil) or (mDragged.Level <> 1) or (mGroup < 0) then
+  begin
+    Exit;
+  end;
+  mFrom := GroupOfNode(mDragged);
+  MoveMember(FModel.Groups[mFrom].Members[mDragged.Index], mGroup);
+end;
+
+procedure TAtlasUnitSplitDialog.TreeEditing(Sender: TObject; Node: TTreeNode; var AllowEdit: Boolean);
+begin
+  // Nur Gruppen lassen sich umbenennen.
+  AllowEdit := Node.Level = 0;
+end;
+
+procedure TAtlasUnitSplitDialog.TreeEdited(Sender: TObject; Node: TTreeNode; var S: string);
+begin
+  FProtocol.RenameGroup(FModel, Node.Index, S);
+  S := FModel.Groups[Node.Index].UnitName;
+  // Der Baum zeigt den neuen Namen erst nach dem Ereignis; neu aufbauen erst danach (Changed baut ihn neu).
+  FillGroups;
+  FPending := Assigned(FOnRecalculate);
+  ShowState;
+  if FPending then
+  begin
+    FOnRecalculate(FModel);
+  end;
+end;
+
+procedure TAtlasUnitSplitDialog.NewGroupClick(Sender: TObject);
+var
+  mGroup: Integer;
+begin
+  mGroup := FProtocol.AddGroup(FModel);
+  FillTree;
+  FillGroups;
+  ShowState;
+  if (mGroup >= 0) and (mGroup < FTree.Items.Count) then
+  begin
+    FTree.Selected := FTree.Items.GetFirstNode;
+    while (FTree.Selected <> nil) and (FTree.Selected.Index <> mGroup) do
+    begin
+      FTree.Selected := FTree.Selected.getNextSibling;
+    end;
+    if (FTree.Selected <> nil) and FTree.Showing then
+    begin
+      FTree.SetFocus;
+      FTree.Selected.EditText;
+    end;
+  end;
+end;
+
+procedure TAtlasUnitSplitDialog.PreviewClick(Sender: TObject);
+var
+  mProblem: TAtlasUnitSplitProblem;
+  mGroup: Integer;
+begin
+  if FPending then
+  begin
+    Exit;
+  end;
+  mProblem := FProtocol.Problem(FModel, mGroup);
+  if mProblem = TAtlasUnitSplitProblem.None then
+  begin
+    ModalResult := mrOk;
+    Exit;
+  end;
+  FNote.ShowNote(ProblemText(FModel, mProblem, mGroup), TAtlasSignalKind.Error);
+end;
+
+end.

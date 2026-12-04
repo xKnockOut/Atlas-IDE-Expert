@@ -106,6 +106,14 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 - In der IDE zeigt der Dialog „Mitglieder herauslösen“ Name der neuen Klasse, Ziel-Unit, Feld der alten Klasse und den Haken „Aufrufer umschreiben statt weiterleiten“; die Spalte „Grund“ nennt den Hinweis („nutzt auch FName“). Wer dort ein weiteres Feld anhakt, bekommt die Methoden und Properties dazu, die nur Gewähltes benutzen.
 - Vorschau aller Dateien und ein Rückgängig-Schritt; Einstellung `refactoring.extractClass` (Vorgabe an)
 
+### **Unit aufteilen**
+
+- Strg+. auf der Zeile `unit` einer Unit, die länger ist als die Grenze von `metric-unit-length`, oder „Unit aufteilen …“ im Kontextmenü des Editors.
+- Der Dialog schlägt Gruppen eng verbundener Deklarationen vor (Klassen samt Methodenrümpfen bleiben zusammen); was viele Gruppen brauchen, liegt in `<Unit>.Internals`, Gruppen, die private Mitglieder der anderen brauchen, werden zusammengelegt.
+- Links der Baum der Gruppen mit ihren Deklarationen und Zeilen, rechts die uses zwischen den Gruppen und die Warnungen: Zyklus im interface, viel genutzte Deklarationen, private oder geschützte Mitglieder, Deklarationen, die ins interface kommen.
+- Deklarationen per Ziehen in eine andere Gruppe, F2 benennt eine Gruppe um, „Neue Gruppe“ legt eine leere an; der Server rechnet nach jeder Änderung neu. Eine Gruppe behält den Namen der Ausgangsunit.
+- „Vorschau …“ zeigt alle Dateien: die neuen Units neben der alten, die verkleinerte Ausgangsunit, die uses der Units, die sie verwenden, und die Einträge in .dpr bzw. .dpk und .dproj. Ein Rückgängig-Schritt; Einstellung `refactoring.splitUnit` (Vorgabe an). Über MCP liefert `split_unit` denselben Vorschlag ohne Änderung.
+
 ### **Typ ändern über den Datenfluss**
 
 - Strg+. auf einem Feld, einer Variablen, einer Inline-Variablen, einem Parameter, einem Rückgabetyp oder einer Property: „Typ ändern (FUmsatzCent: Integer) …“ fragt den neuen Typ, etwa `Int64`, `TGUID` oder `TObjectList<TPosition>`.

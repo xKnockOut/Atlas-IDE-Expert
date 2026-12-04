@@ -884,6 +884,8 @@ Atlas.IDE.Analysis.MetricsLens.Caption.Tests
 Atlas.IDE.Analysis.RoleUnit.Hosting.Texts.Tests
 Atlas.IDE.Analysis.UnitRelations.Hosting.Texts.Tests
 Atlas.IDE.Analysis.Hotspots.Hosting.Texts.Tests
+Atlas.IDE.Analysis.UnitSplit.Hosting.Texts.Tests
+Atlas.IDE.Analysis.UnitSplit.Model.Tests
 Atlas.IDE.Analysis.Architecture.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView.Tests
