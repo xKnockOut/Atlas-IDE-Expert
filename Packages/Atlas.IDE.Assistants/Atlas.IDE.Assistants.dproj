@@ -107,7 +107,7 @@
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.ContextState.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LinkFrames.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LinkLock.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Contract.Link.pas"/>
+        <DCCReference Include="Source\Access\Contract\Atlas.IDE.Assistants.Access.Contract.Link.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LinkProtocol.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LinkState.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.EditPlan.pas"/>
@@ -129,30 +129,30 @@
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Activity.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Contract.IdeAi.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.IdeProviders.pas"/>
-        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Adapters.TextRequests.pas"/>
-        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Adapters.TextSource.pas"/>
+        <DCCReference Include="Source\Ai\Adapters\Atlas.IDE.Assistants.Ai.Adapters.TextRequests.pas"/>
+        <DCCReference Include="Source\Ai\Adapters\Atlas.IDE.Assistants.Ai.Adapters.TextSource.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.IdeBridge.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Texts.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Contract.DebugBar.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Contract.Log.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Contract.Questions.pas"/>
+        <DCCReference Include="Source\Access\Contract\Atlas.IDE.Assistants.Access.Contract.DebugBar.pas"/>
+        <DCCReference Include="Source\Access\Contract\Atlas.IDE.Assistants.Access.Contract.Log.pas"/>
+        <DCCReference Include="Source\Access\Contract\Atlas.IDE.Assistants.Access.Contract.Questions.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.DebugBarSource.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.LinkMenu.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.LogModel.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LinkMenu.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LogModel.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LogActions.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Services.pas"/>
-        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Texts.pas"/>
         <DCCReference Include="Source\Instructions\Atlas.IDE.Assistants.Instructions.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.SettingsSection.pas"/>
-        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame.pas">
+        <DCCReference Include="Source\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame.pas">
             <Form>AtlasAssistantsIdePluginFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.QuestionDialog.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.LogFrame.pas">
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.QuestionDialog.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LogFrame.pas">
             <Form>AtlasAssistantsLogFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
@@ -164,25 +164,25 @@
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LogEntries.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.HeldOffers.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.QuestionIntake.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.LogWindow.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LogWindow.pas"/>
         <DCCReference Include="Source\Instructions\Atlas.IDE.Assistants.Instructions.Adapters.Command.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.DebugIntake.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.DebugBarView.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.DebugBar.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.DebugBarView.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.DebugBar.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Banner.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LinkServer.pas"/>
-        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Hosting.LinkEditor.pas"/>
+        <DCCReference Include="Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LinkEditor.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Link.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.FolderSignal.pas"/>
-        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Adapters.Ghost.pas"/>
+        <DCCReference Include="Source\Ai\Adapters\Atlas.IDE.Assistants.Ai.Adapters.Ghost.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.DailyCount.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Errors.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Probe.pas"/>
-        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Hosting.IdeProviders.pas"/>
-        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Hosting.IdePlugin.pas"/>
+        <DCCReference Include="Source\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.IdeProviders.pas"/>
+        <DCCReference Include="Source\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.IdePlugin.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.HostAdapters.pas"/>
-        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Adapters.Text.pas"/>
+        <DCCReference Include="Source\Ai\Adapters\Atlas.IDE.Assistants.Ai.Adapters.Text.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Assistants.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Debug.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Marks.pas"/>

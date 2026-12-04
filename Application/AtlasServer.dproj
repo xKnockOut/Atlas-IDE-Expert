@@ -492,12 +492,12 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnLayout.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.LineTrace.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Tools.pas"/>
-        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Providers.Git.pas"/>
-        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Providers.Svn.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Null.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Detection.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Composition.pas"/>
-        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Providers.ProcessRunner.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.ProcessRunner.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.Files.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CommitPrefix.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CurrentIssue.pas"/>

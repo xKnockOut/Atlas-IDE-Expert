@@ -104,15 +104,15 @@
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.FileMasks.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.KeptLists.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Files.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.History.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.History.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Matching.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Contract.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Contract.FormPlaces.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.FormPlaces.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.FormHits.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.FormHitMessage.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.FormHits.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.FormHitMessage.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Logic.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Services.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Services.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Replace.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.PreserveCase.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.ValueHits.pas"/>
@@ -131,51 +131,51 @@
         <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.State.pas"/>
         <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.UseUnit.pas"/>
         <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Plan.pas"/>
-        <DCCReference Include="Source\Query\Atlas.IDE.Search.Query.Hosting.Service.pas"/>
-        <DCCReference Include="Source\Query\Atlas.IDE.Search.Query.Hosting.Window.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Editor.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.HistoryFile.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Keep.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Session.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.SnippetMenu.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.BarSnippets.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Painter.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Counter.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.AcrossFiles.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Stepping.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Replacing.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Commands.pas"/>
+        <DCCReference Include="Source\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Window.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Editor.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.HistoryFile.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Keep.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Session.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.SnippetMenu.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.BarSnippets.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Painter.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Counter.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.AcrossFiles.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Stepping.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Replacing.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Commands.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Search.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Activity.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Services.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.BookmarkHits.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.FileSearch.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.MessageList.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.ReplaceWindow.pas"/>
-        <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Hosting.Actions.pas"/>
-        <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Hosting.Commands.pas"/>
-        <DCCReference Include="Source\Query\Atlas.IDE.Search.Query.Hosting.Parts.pas"/>
-        <DCCReference Include="Source\Query\Atlas.IDE.Search.Query.Hosting.Frame.pas">
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.FileSearch.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.MessageList.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.ReplaceWindow.pas"/>
+        <DCCReference Include="Source\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Actions.pas"/>
+        <DCCReference Include="Source\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Commands.pas"/>
+        <DCCReference Include="Source\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Parts.pas"/>
+        <DCCReference Include="Source\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Frame.pas">
             <Form>AtlasCodeQueryFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Bar.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.BarParts.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.BarFields.pas"/>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.ReplaceFrame.pas">
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Bar.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.BarParts.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.BarFields.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.ReplaceFrame.pas">
             <Form>AtlasSearchReplaceFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Texts.pas"/>
-        <DCCReference Include="Source\Query\Atlas.IDE.Search.Query.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Hosting.Data.pas"/>
-        <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Hosting.Painter.pas"/>
-        <DCCReference Include="Source\UnitSearch\Atlas.IDE.Search.UnitSearch.Hosting.Window.pas"/>
+        <DCCReference Include="Source\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Data.pas"/>
+        <DCCReference Include="Source\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Painter.pas"/>
+        <DCCReference Include="Source\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Window.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.SettingsSection.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

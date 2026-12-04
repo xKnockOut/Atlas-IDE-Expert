@@ -5,7 +5,7 @@
   "Packages/Atlas.IDE.Designer/Source/Forms/Atlas.IDE.Designer.Forms.Magnifier.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Rules/Source/RuleEditor/Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas": {
+  "Packages/Atlas.IDE.Rules/Source/RuleEditor/Hosting/Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas": {
     "cl-red": 1
   },
   "Packages/Atlas.IDE.Tracker/Source/Shell/Atlas.IDE.Tracker.Shell.SettingsRows.pas": {
@@ -17,7 +17,7 @@
   "Packages/Atlas.IDE.VersionControl/Source/Shell/Atlas.IDE.VersionControl.Shell.SettingsProjects.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Welcome/Source/Page/Atlas.IDE.Welcome.Page.Hosting.SearchBox.pas": {
+  "Packages/Atlas.IDE.Welcome/Source/Page/Hosting/Atlas.IDE.Welcome.Page.Hosting.SearchBox.pas": {
     "segoe-font": 1
   }
 }
