@@ -38,7 +38,7 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Keep, wenn in den Units unter AFiles (.pas, .dpr) begin auf der Spalte der Anweisung überwiegt;
+    /// <summary>Keep, wenn in den Units unter AFiles (.pas, .dpr, .dpk) begin auf der Spalte der Anweisung überwiegt;
     /// sonst, auch ohne Beispiele, Indent.</summary>
     class function StyleOf(const AFiles: TArray<string>; AIndentSize: Integer;
       const ARead: TDocumentReadText): TThenDoIndent; static;
@@ -51,7 +51,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes;
+  System.Classes,
+  Atlas.Text.Names;
 
 { TSmartIndentProjectStyles }
 
@@ -69,15 +70,6 @@ begin
   inherited;
 end;
 
-/// <summary>Unit, deren Stil zählt.</summary>
-function IsSourceFile(const AFileName: string): Boolean;
-var
-  mExtension: string;
-begin
-  mExtension := ExtractFileExt(AFileName);
-  Result := SameText(mExtension, '.pas') or SameText(mExtension, '.dpr');
-end;
-
 class function TSmartIndentProjectStyles.StyleOf(const AFiles: TArray<string>; AIndentSize: Integer;
   const ARead: TDocumentReadText): TThenDoIndent;
 var
@@ -93,7 +85,7 @@ begin
     begin
       Break;
     end;
-    if IsSourceFile(mFileName) and ARead(mFileName, mText) then
+    if TTextNames.IsPascalFile(mFileName) and ARead(mFileName, mText) then
     begin
       Inc(mRead);
       mCount := TSmartIndent.ThenDoCount(mText, AIndentSize);
