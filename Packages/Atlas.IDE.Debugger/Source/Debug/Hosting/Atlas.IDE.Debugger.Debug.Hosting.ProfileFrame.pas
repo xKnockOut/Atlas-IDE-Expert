@@ -98,7 +98,8 @@ implementation
 uses
   Winapi.Windows,
   Winapi.CommCtrl,
-  Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 {$R *.dfm}
 
@@ -159,6 +160,51 @@ end;
 
 { TAtlasDebugProfileFrame }
 
+/// <summary>Ein Häkchen der Leiste, ausgeblendet aus (Leiste anpassen).</summary>
+procedure AddProfileCheck(ABars: TAtlasBarCustomizer; const AId: string; ACheck: TCheckBox);
+begin
+  ABars.AddControl(AId, ACheck);
+  ABars.SetOnHide(AId,
+    procedure
+    begin
+      ACheck.Checked := False;
+    end);
+end;
+
+/// <summary>Leiste anpassen (#3546): Läufe mit Beschriftung, Häkchen, Knöpfe und Summenzeile; ausgeblendete
+/// Häkchen sind aus. Der Weg zurück auf der Liste.</summary>
+procedure CustomizeProfileBar(AFrame: TAtlasDebugProfileFrame);
+var
+  mBars: TAtlasBarCustomizer;
+  mBar: TWinControl;
+  mRuns: TArray<TControl>;
+  mIndex: Integer;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'debugger.profile');
+  mBar := AFrame.FControls.RunBox.Parent;
+  mRuns := nil;
+  for mIndex := 0 to mBar.ControlCount - 1 do
+  begin
+    if mBar.Controls[mIndex] is TLabel then
+    begin
+      mRuns := mRuns + [mBar.Controls[mIndex]];
+    end;
+  end;
+  mRuns := mRuns + [TControl(AFrame.FControls.RunBox)];
+  mBars.Add('runs', TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileRunsLabel).TrimRight([':']), mRuns);
+  AddProfileCheck(mBars, 'ownOnly', AFrame.FControls.OwnOnly);
+  AddProfileCheck(mBars, 'compare', AFrame.FControls.Compare);
+  mBars.EndGroup;
+  mBars.AddControl('toggle', AFrame.FControls.Toggle);
+  mBars.AddControl('reload', AFrame.FControls.Reload);
+  mBars.EndGroup;
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AFrame.FControls.Summary]);
+  mBars.AddBars([mBar]);
+  mBars.AttachMenu(AFrame.FControls.List);
+  mBars.AttachMenu(AFrame.FControls.Summary);
+  mBars.Load;
+end;
+
 constructor TAtlasDebugProfileFrame.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
@@ -174,6 +220,7 @@ begin
   FControls.Summary.Caption := TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileEmpty);
   CreateList;
   SetRunning(False);
+  CustomizeProfileBar(Self);
 end;
 
 procedure TAtlasDebugProfileFrame.CreateWnd;

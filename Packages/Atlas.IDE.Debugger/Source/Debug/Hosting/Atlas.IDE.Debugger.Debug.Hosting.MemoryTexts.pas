@@ -16,7 +16,7 @@ type
     MemoryNoAccess, MemoryHover, SettingsDebugMemoryTimeline, SettingsDebugMemoryTimelineInterval,
     ObjectCountButton, ObjectCountFilter, ObjectCountColumnClass, ObjectCountColumnCount, ObjectCountColumnDelta,
     ObjectCountColumnBytes, ObjectCountSummary, ObjectCountCompared, ObjectCountHint, ObjectCountNotStopped,
-    ObjectCountNoAccess, SettingsDebugMemoryTimelineObjectCount);
+    ObjectCountNoAccess, SettingsDebugMemoryTimelineObjectCount, MemorySeriesCaption);
 
   TAtlasMemoryStrings = class
   public
@@ -68,7 +68,8 @@ const
        'Zählung wird mit der vorigen verglichen.',
      'Objekte zählen geht nur, solange das Programm angehalten ist.',
      'Der Speicher des Prozesses %d ist nicht lesbar (%s).',
-     'Objekte je Klasse zählen und vergleichen (experimentell)'),
+     'Objekte je Klasse zählen und vergleichen (experimentell)',
+     'Reihe'),
     ('Memory timeline',
      'Atlas: Memory',
      'Private bytes',
@@ -104,7 +105,8 @@ const
        'count is compared with the previous one.',
      'Counting objects only works while the program is paused.',
      'The memory of process %d cannot be read (%s).',
-     'Count and compare objects per class (experimental)'));
+     'Count and compare objects per class (experimental)',
+     'Series'));
 
 { TAtlasMemoryStrings }
 

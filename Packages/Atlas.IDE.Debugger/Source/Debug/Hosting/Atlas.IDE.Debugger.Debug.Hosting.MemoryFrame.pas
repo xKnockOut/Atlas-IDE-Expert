@@ -94,7 +94,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 {$R *.dfm}
 
@@ -232,6 +233,29 @@ begin
   AFrame.FControls.ObjectCountSplitter.Parent := AFrame;
 end;
 
+/// <summary>Leiste anpassen (#3546): Leiste oben, Hinweis- und Standzeilen unten; der Weg zurück auf dem
+/// Diagramm.</summary>
+procedure CustomizeMemoryBar(AFrame: TAtlasDebugMemoryFrame; AHint: TLabel);
+var
+  mBars: TAtlasBarCustomizer;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'debugger.memory');
+  mBars.Add('series', TAtlasMemoryStrings.Text(TAtlasMemoryTextId.MemorySeriesCaption),
+    [AFrame.FControls.SeriesBox]);
+  mBars.EndGroup;
+  mBars.AddControl('mark', AFrame.FControls.Mark);
+  mBars.AddControl('copyCsv', AFrame.FControls.CopyCsv);
+  mBars.AddControl('clear', AFrame.FControls.Clear);
+  mBars.EndGroup;
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine),
+    [AFrame.FControls.NowLabel, AFrame.FControls.RangeLabel]);
+  mBars.Add('keys', TAtlasBarCustomizer.Text(TAtlasBarTextId.KeyLine), [AHint]);
+  mBars.AddBars([AFrame.FControls.SeriesBox.Parent]);
+  mBars.AttachMenu(AFrame.FControls.Chart);
+  mBars.AttachMenu(AHint);
+  mBars.Load;
+end;
+
 { TAtlasDebugMemoryFrame }
 
 constructor TAtlasDebugMemoryFrame.Create(AOwner: TComponent);
@@ -254,6 +278,7 @@ begin
   FControls.Chart.EmptyText := TAtlasMemoryStrings.Text(TAtlasMemoryTextId.MemoryEmpty);
   FControls.Chart.OnSelection := ChartSelection;
   UpdateLabels;
+  CustomizeMemoryBar(Self, mHint);
 end;
 
 procedure TAtlasDebugMemoryFrame.CreateWnd;
