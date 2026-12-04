@@ -40,7 +40,7 @@ uses
   Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Base.Core.Projects.Context,
+  Atlas.IDE.Base.Platform.Projects.Context,
   Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Debugger.Debug.Hosting.Host;
 

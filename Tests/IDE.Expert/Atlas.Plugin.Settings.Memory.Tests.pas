@@ -24,6 +24,8 @@ type
     /// <summary>FromSettings und LoadFrom(Io) tauschen die Werte mit TAtlasPluginSettings.</summary>
     [Test]
     procedure ExchangesWithPluginSettings;
+    [Test]
+    procedure JsonOfNamesSettings;
     /// <summary>Ein Name in anderer Schreibweise ist derselbe Name: Names führt ihn einmal, in der ersten
     /// Schreibweise.</summary>
     [Test]
@@ -122,6 +124,22 @@ begin
     Assert.AreEqual(mSettings.VisibleRows, mLoaded.VisibleRows);
   finally
     mMemory.Free;
+  end;
+end;
+
+procedure TAtlasSettingsMemoryTests.JsonOfNamesSettings;
+var
+  mSettings: TAtlasPluginSettings;
+  mJson: TJSONValue;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings.VisibleRows := 17;
+  mJson := TJSONObject.ParseJSONValue(TAtlasSettingsMemory.JsonOf(mSettings));
+  try
+    Assert.IsTrue(mJson is TJSONObject, 'JSON-Objekt');
+    Assert.AreEqual(17, TJSONObject(mJson).GetValue<Integer>('VisibleRows'));
+  finally
+    mJson.Free;
   end;
 end;
 

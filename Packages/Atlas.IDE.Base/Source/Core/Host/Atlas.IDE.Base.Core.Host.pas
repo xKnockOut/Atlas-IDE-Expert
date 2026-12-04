@@ -16,8 +16,9 @@
 // neu, statt sie zu speichern: Der Server kann neu starten.
 // Antworten des Servers erreichen das Modul nur, solange sein Scope offen
 // ist (Regel 3, TAtlasModuleAnswer), und immer im Hauptthread.
-// Ohne Open Tools API: Meldungsansicht und Registrierungsschlüssel der IDE setzt die Kompositionswurzel ab der
-// Unit-Initialisierung über TAtlasHostIdeAccess.Use.
+// Ohne Open Tools API: Meldungsansicht, Registrierungsschlüssel, offene Projektgruppe und Beobachten geöffneter
+// Dateien setzt die Kompositionswurzel ab der Unit-Initialisierung über
+// TAtlasHostIdeAccess.Use.
 
 interface
 
@@ -115,6 +116,11 @@ type
       const ACancelled: TFunc<Boolean>): TAtlasServerRequest; static;
   end;
 
+  /// <summary>Öffnen und Schließen von Projektdateien in der IDE beobachten: AOpened bzw. AClosing bekommen den
+  /// Dateinamen (jede Datei, die die IDE meldet; filtern muss der Aufrufer). Liefert die Prozedur, die die
+  /// Beobachtung beendet.</summary>
+  TAtlasHostFileWatch = reference to function(const AOpened, AClosing: TProc<string>): TProc;
+
   /// <summary>Zugang zur IDE, den die Kompositionswurzel ab der Unit-Initialisierung setzt; jedes Feld darf fehlen.
   /// </summary>
   TAtlasHostIde = record
@@ -122,6 +128,11 @@ type
     Message: TProc<string>;
     /// <summary>Registrierungsschlüssel der IDE (etwa Software\Embarcadero\BDS\37.0).</summary>
     RegistryKey: TFunc<string>;
+    /// <summary>Offene Projektgruppe: erst die Gruppendatei, dann die Dateien ihrer Projekte; leer ohne Gruppe.
+    /// </summary>
+    ProjectGroup: TFunc<TArray<string>>;
+    /// <summary>Dateien beobachten, die die IDE öffnet und schließt.</summary>
+    WatchFiles: TAtlasHostFileWatch;
   end;
 
   /// <summary>Hält den Zugang zur IDE für TAtlasIdeHost.</summary>
@@ -218,6 +229,12 @@ type
     /// <summary>Registrierungsschlüssel der IDE (IOTAServices.GetBaseRegistryKey, etwa Software\Embarcadero\BDS\37.0);
     /// '' ohne Zugang zur IDE.</summary>
     class function BaseRegistryKey: string; static;
+    /// <summary>Offene Projektgruppe: erst die Gruppendatei, dann ihre Projekte; leer ohne Gruppe oder ohne IDE.
+    /// </summary>
+    class function ProjectGroup: TArray<string>; static;
+    /// <summary>Öffnen und Schließen von Dateien in der IDE beobachten (TAtlasHostFileWatch); nil ohne Zugang zur
+    /// IDE, sonst die Prozedur, die die Beobachtung beendet.</summary>
+    class function WatchFiles(const AOpened, AClosing: TProc<string>): TProc; static;
   end;
 
 implementation
@@ -599,6 +616,24 @@ begin
   if Assigned(TAtlasHostIdeAccess.Current.RegistryKey) then
   begin
     Result := TAtlasHostIdeAccess.Current.RegistryKey();
+  end;
+end;
+
+class function TAtlasIdeHost.ProjectGroup: TArray<string>;
+begin
+  Result := nil;
+  if Assigned(TAtlasHostIdeAccess.Current.ProjectGroup) then
+  begin
+    Result := TAtlasHostIdeAccess.Current.ProjectGroup();
+  end;
+end;
+
+class function TAtlasIdeHost.WatchFiles(const AOpened, AClosing: TProc<string>): TProc;
+begin
+  Result := nil;
+  if Assigned(TAtlasHostIdeAccess.Current.WatchFiles) then
+  begin
+    Result := TAtlasHostIdeAccess.Current.WatchFiles(AOpened, AClosing);
   end;
 end;
 

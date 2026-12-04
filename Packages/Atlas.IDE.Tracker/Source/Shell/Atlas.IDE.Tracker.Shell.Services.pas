@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.IDE.Base.Core.Projects.Context,
+  Atlas.IDE.Base.Platform.Projects.Context,
   Atlas.IDE.Base.Platform.Problems.Files,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Development,

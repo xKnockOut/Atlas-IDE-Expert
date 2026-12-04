@@ -242,7 +242,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.ToolsApi.Theme.Style,
+  Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.Helpers;
 
 {$R *.dfm}
@@ -901,7 +901,15 @@ end;
 
 procedure TAtlasBoardFrame.UseIdeColors(AEnabled: Boolean);
 begin
-  ApplyColors(TAtlasIdeStyle.WindowColorsIf(AEnabled));
+  // In der IDE liefert der Stil des Frames die Fensterfarben ihres Themas.
+  if AEnabled then
+  begin
+    ApplyColors(TAtlasUiTheme.WindowColors(Self));
+  end
+  else
+  begin
+    ApplyColors(TAtlasUiTheme.Colors);
+  end;
 end;
 
 function TAtlasBoardFrame.GetSnapshot: TAtlasBoardSnapshot;

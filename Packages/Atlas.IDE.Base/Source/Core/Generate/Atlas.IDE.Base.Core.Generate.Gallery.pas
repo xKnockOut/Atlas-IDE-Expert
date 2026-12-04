@@ -2,13 +2,13 @@
 
 // Kategorie „Atlas“ in Datei › Neu › Weitere (#1821, generate.galleryWizards).
 // Die Assistenten bieten die Module als Menüeinträge mit
-// TAtlasMenuPlace.Gallery an (Atlas.IDE.Base.Core.Generate.GalleryItems); Base meldet je
-// Eintrag einen IOTARepositoryWizard80 unter der Kategorie „Atlas“ an
-// (IOTAGalleryCategoryManager, unter „Delphi-Projekte“ bzw. „Delphi
-// Projects“ der IDE) und baut die Liste neu, wenn sich die Registry ändert
+// TAtlasMenuPlace.Gallery an (Atlas.IDE.Base.Core.Generate.GalleryItems). Dieser Ablauf
+// entscheidet, welche Assistenten gelten, und baut die Liste neu, wenn sich die Registry ändert
 // (Modul an- oder abgemeldet, Beitrag bereitgestellt oder zurückgezogen) und
 // nach geänderten Einstellungen (Modulschalter, generate.galleryWizards; aus
-// = keine Assistenten und keine Kategorie). Ein Assistent sucht beim
+// = keine Assistenten und keine Kategorie). Das Anmelden in der IDE (IOTARepositoryWizard80 unter der
+// Kategorie „Atlas“) übernimmt der Adapter Atlas.IDE.Base.Adapters.Gallery, den die Shell über
+// TAtlasGalleryIde hereinreicht. Ein Assistent sucht beim
 // Ausführen seinen Befehl über die Id neu: Ein abgemeldetes Modul erreicht er
 // nicht mehr (Regel 3). Uninstall meldet alle Assistenten ab und löscht die
 // Kategorie, damit die Galerie nach dem Entladen keine toten Einträge behält.
@@ -16,11 +16,29 @@
 
 interface
 
+uses
+  System.SysUtils,
+  Atlas.IDE.Base.Core.Generate.GalleryItems;
+
 type
+  /// <summary>Assistenten AItems in der Kategorie „Atlas“ anmelden (Kategorie bei Bedarf anlegen); ARun führt den
+  /// Befehl eines Assistenten über seine Id aus. Liefert die Zahl der angemeldeten Assistenten.</summary>
+  TAtlasGalleryAdd = reference to function(const AItems: TArray<TAtlasGalleryItem>;
+    const ARun: TProc<string>): Integer;
+
+  /// <summary>Zugang zur Galerie der IDE; ohne Einträge (Tests, ohne IDE) meldet der Ablauf nichts an.</summary>
+  TAtlasGalleryIde = record
+    Add: TAtlasGalleryAdd;
+    /// <summary>Alle angemeldeten Assistenten abmelden.</summary>
+    RemoveWizards: TProc;
+    /// <summary>Kategorie „Atlas“ löschen.</summary>
+    DeleteCategory: TProc;
+  end;
+
   TAtlasIdeGallery = class
   public
-    /// <summary>Auf die Registry hören und angleichen (Refresh).</summary>
-    class procedure Install; static;
+    /// <summary>Auf die Registry hören und angleichen (Refresh); AIde meldet in der IDE an.</summary>
+    class procedure Install(const AIde: TAtlasGalleryIde); static;
     /// <summary>Assistenten an die laufenden Module und die Einstellung angleichen (nur bei geänderter Liste neu
     /// anmelden); ohne Assistenten auch ohne Kategorie.</summary>
     class procedure Refresh; static;
@@ -32,48 +50,20 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Base.Core.Generate.GalleryItems,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Registration.Contract;
 
-type
-  /// <summary>Ein Assistent der Galerie; die IDE hält ihn bis RemoveWizard.</summary>
-  TGalleryWizard = class(TNotifierObject, IOTAWizard, IOTARepositoryWizard, IOTARepositoryWizard60,
-    IOTARepositoryWizard80, IOTAFormWizard)
-  private
-    FItem: TAtlasGalleryItem;
-  public
-    constructor Create(const AItem: TAtlasGalleryItem);
-    { IOTAWizard }
-    function GetIDString: string;
-    function GetName: string;
-    function GetState: TWizardState;
-    procedure Execute;
-    { IOTARepositoryWizard }
-    function GetAuthor: string;
-    function GetComment: string;
-    function GetPage: string;
-    function GetGlyph: THandle;
-    { IOTARepositoryWizard60 }
-    function GetDesigner: string;
-    { IOTARepositoryWizard80 }
-    function GetGalleryCategory: IOTAGalleryCategory;
-    function GetPersonality: string;
-  end;
-
 var
   GInstalled: Boolean;
-  GCategory: IOTAGalleryCategory;
+  GIde: TAtlasGalleryIde;
   GItems: TArray<TAtlasGalleryItem>;
-  /// <summary>Indizes von IOTAWizardServices.AddWizard in Reihenfolge von GItems.</summary>
-  GWizards: TArray<Integer>;
+  /// <summary>Zahl der in der IDE angemeldeten Assistenten (Reihenfolge von GItems).</summary>
+  GWizardCount: Integer;
   GSubscription: IAtlasRegistration;
 
 /// <summary>Assistenten der laufenden Module; leer, wenn die Einstellung aus ist.</summary>
@@ -90,62 +80,21 @@ begin
 end;
 
 procedure RemoveWizards;
-var
-  mServices: IOTAWizardServices;
-  mIndex: Integer;
 begin
-  if Supports(BorlandIDEServices, IOTAWizardServices, mServices) then
+  if Assigned(GIde.RemoveWizards) then
   begin
-    for mIndex := High(GWizards) downto 0 do
-    begin
-      mServices.RemoveWizard(GWizards[mIndex]);
-    end;
+    GIde.RemoveWizards();
   end;
-  GWizards := nil;
+  GWizardCount := 0;
   GItems := nil;
 end;
 
-procedure AddWizards(const AItems: TArray<TAtlasGalleryItem>);
-var
-  mServices: IOTAWizardServices;
-  mItem: TAtlasGalleryItem;
-begin
-  GItems := AItems;
-  if not Supports(BorlandIDEServices, IOTAWizardServices, mServices) then
-  begin
-    Exit;
-  end;
-  for mItem in AItems do
-  begin
-    GWizards := GWizards + [mServices.AddWizard(TGalleryWizard.Create(mItem))];
-  end;
-end;
-
-procedure CreateCategory;
-var
-  mManager: IOTAGalleryCategoryManager;
-begin
-  if (GCategory <> nil) or not Supports(BorlandIDEServices, IOTAGalleryCategoryManager, mManager) then
-  begin
-    Exit;
-  end;
-  GCategory := mManager.FindCategory(TAtlasGallery.cCategoryId);
-  if GCategory = nil then
-  begin
-    GCategory := mManager.AddCategory(mManager.FindCategory(sCategoryDelphiNew), TAtlasGallery.cCategoryId,
-      TAtlasGallery.cCategoryName);
-  end;
-end;
-
 procedure DeleteCategory;
-var
-  mManager: IOTAGalleryCategoryManager;
 begin
-  if (GCategory <> nil) and Supports(BorlandIDEServices, IOTAGalleryCategoryManager, mManager) then
+  if Assigned(GIde.DeleteCategory) then
   begin
-    mManager.DeleteCategory(GCategory);
+    GIde.DeleteCategory();
   end;
-  GCategory := nil;
 end;
 
 /// <summary>Befehl des Assistenten ausführen; der Befehl wird neu gesucht.</summary>
@@ -162,72 +111,21 @@ begin
   TAtlasCommandScope.Run(TAtlasFeature.Generate, mCommand.Caption, mCommand.Run);
 end;
 
-{ TGalleryWizard }
-
-constructor TGalleryWizard.Create(const AItem: TAtlasGalleryItem);
+procedure AddWizards(const AItems: TArray<TAtlasGalleryItem>);
 begin
-  inherited Create;
-  FItem := AItem;
-end;
-
-function TGalleryWizard.GetIDString: string;
-begin
-  Result := TAtlasGallery.WizardId(FItem.CommandId);
-end;
-
-function TGalleryWizard.GetName: string;
-begin
-  Result := FItem.Caption;
-end;
-
-function TGalleryWizard.GetState: TWizardState;
-begin
-  Result := [wsEnabled];
-end;
-
-procedure TGalleryWizard.Execute;
-begin
-  TAtlasGuard.Run(TAtlasFeature.Generate,
-    procedure
-    begin
-      RunCommand(FItem.CommandId);
-    end);
-end;
-
-function TGalleryWizard.GetAuthor: string;
-begin
-  Result := TAtlasGallery.cCategoryName;
-end;
-
-function TGalleryWizard.GetComment: string;
-begin
-  Result := FItem.Comment;
-end;
-
-function TGalleryWizard.GetPage: string;
-begin
-  Result := TAtlasGallery.cCategoryName;
-end;
-
-function TGalleryWizard.GetGlyph: THandle;
-begin
-  // 0: Symbol der IDE für Assistenten.
-  Result := 0;
-end;
-
-function TGalleryWizard.GetDesigner: string;
-begin
-  Result := dAny;
-end;
-
-function TGalleryWizard.GetGalleryCategory: IOTAGalleryCategory;
-begin
-  Result := GCategory;
-end;
-
-function TGalleryWizard.GetPersonality: string;
-begin
-  Result := sDelphiPersonality;
+  GItems := AItems;
+  if Assigned(GIde.Add) then
+  begin
+    GWizardCount := GIde.Add(AItems,
+      procedure(ACommandId: string)
+      begin
+        TAtlasGuard.Run(TAtlasFeature.Generate,
+          procedure
+          begin
+            RunCommand(ACommandId);
+          end);
+      end);
+  end;
 end;
 
 procedure RefreshGallery;
@@ -246,13 +144,14 @@ end;
 
 { TAtlasIdeGallery }
 
-class procedure TAtlasIdeGallery.Install;
+class procedure TAtlasIdeGallery.Install(const AIde: TAtlasGalleryIde);
 begin
   if GInstalled then
   begin
     Exit;
   end;
   GInstalled := True;
+  GIde := AIde;
   GSubscription := TAtlasRegistryWatch.Subscribe(AtlasModuleRegistry, GalleryRegistryChanged);
   Refresh;
 end;
@@ -266,7 +165,7 @@ begin
     Exit;
   end;
   mItems := CurrentItems;
-  if TAtlasGallery.Same(mItems, GItems) and (Length(GWizards) = Length(GItems)) then
+  if TAtlasGallery.Same(mItems, GItems) and (GWizardCount = Length(GItems)) then
   begin
     Exit;
   end;
@@ -276,7 +175,6 @@ begin
     DeleteCategory;
     Exit;
   end;
-  CreateCategory;
   AddWizards(mItems);
 end;
 
@@ -294,6 +192,7 @@ begin
   end;
   RemoveWizards;
   DeleteCategory;
+  GIde := Default(TAtlasGalleryIde);
 end;
 
 class function TAtlasIdeGallery.Installed: Boolean;

@@ -263,12 +263,15 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Snapshot.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.EditorElements.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditorFiles.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.Gallery.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.HostIde.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.EditorPreview.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ActiveEditor.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Navigation.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.WorkspaceEdit.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditEnvironment.pas"/>
-        <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Context.pas"/>
+        <DCCReference Include="Source\Platform\Projects\Atlas.IDE.Base.Platform.Projects.Context.pas"/>
+        <DCCReference Include="Source\Platform\Projects\Atlas.IDE.Base.Platform.Projects.Macros.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Projects.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.RecentFiles.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.UnitRename.pas"/>

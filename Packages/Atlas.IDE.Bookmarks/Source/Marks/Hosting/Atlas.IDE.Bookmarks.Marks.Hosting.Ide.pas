@@ -60,6 +60,7 @@ uses
   Atlas.Vcl.Commands.Palette,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
+  Atlas.Vcl.Popup.TitledTip,
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
   Atlas.IDE.Bookmarks.Marks.Hosting.Dialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog,
@@ -134,8 +135,20 @@ begin
     end;
 end;
 
+/// <summary>Farben und Editorschrift des IDE-Themas für den Tooltip der Codevorschau.</summary>
+function PreviewStyle: TAtlasListPreviewStyle;
+begin
+  Result :=
+    procedure(ATip: TAtlasTitledTip; const AAt: TRect)
+    begin
+      TAtlasIdeStyle.Apply(ATip, AAt);
+    end;
+end;
+
 /// <summary>Neuen Inhalt des Seitenfensters mit der Logik verdrahten.</summary>
 procedure WireFrame(AFrame: TAtlasBookmarksFrame; const AAccess: IAtlasMarksAccess);
+var
+  mPreview: TAtlasListPreview;
 begin
   if (AFrame = nil) or (AAccess = nil) then
   begin
@@ -173,7 +186,8 @@ begin
     end;  // Gruppen (#2557).
   AFrame.OnGroups := GroupHandlers(AAccess);
   // Codevorschau beim Überfahren (#2560); gehört der Liste.
-  TAtlasListPreview.Create(AFrame.List, PreviewSource(AFrame, AAccess));
+  mPreview := TAtlasListPreview.Create(AFrame.List, PreviewSource(AFrame, AAccess));
+  mPreview.Style := PreviewStyle;
 end;
 
 /// <summary>Meldung für neue Frames: verdrahten und füllen. Eigene Routine, damit die anonyme Methode nur den

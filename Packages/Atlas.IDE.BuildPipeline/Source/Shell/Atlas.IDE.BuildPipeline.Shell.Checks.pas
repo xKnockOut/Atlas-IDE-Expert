@@ -39,7 +39,7 @@ uses
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.StartOptions,
-  Atlas.IDE.Base.Core.Projects.Context,
+  Atlas.IDE.Base.Platform.Projects.Context,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,

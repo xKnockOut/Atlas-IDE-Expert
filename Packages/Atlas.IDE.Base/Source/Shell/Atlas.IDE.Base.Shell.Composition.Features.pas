@@ -56,6 +56,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Drawing,
   Atlas.IDE.Base.Shell.Composition.Keys,
   Atlas.IDE.Base.Shell.Composition.Startup,
+  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Core.Host;
 
 var
@@ -221,7 +222,7 @@ end;
 
 procedure StartGallery;
 begin
-  TAtlasIdeGallery.Install;
+  TAtlasIdeGallery.Install(GalleryIde);
 end;
 
 procedure StopGallery;

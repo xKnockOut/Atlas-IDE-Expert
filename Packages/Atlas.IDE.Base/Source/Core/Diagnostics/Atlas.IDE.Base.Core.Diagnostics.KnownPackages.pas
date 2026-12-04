@@ -60,7 +60,7 @@ type
     class function OtherIdes: Integer; static;
     class function ModuleCount: Integer; static;
   public
-    /// <summary>ARegistryKey: IOTAServices.GetBaseRegistryKey; ABaseFile: Pfad der BPL von Base.</summary>
+    /// <summary>ARegistryKey: TAtlasIdeHost.BaseRegistryKey; ABaseFile: Pfad der BPL von Base.</summary>
     constructor Create(const ARegistryKey, ABaseFile: string);
     destructor Destroy; override;
     /// <summary>Prüfen, protokollieren, bei fehlenden Modulen melden, Beobachtung starten.</summary>
@@ -86,11 +86,11 @@ uses
   Winapi.TlHelp32,
   System.Win.Registry,
   System.IOUtils,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Language,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
@@ -441,13 +441,15 @@ end;
 
 procedure StartKnownPackages;
 var
-  mServices: IOTAServices;
+  mRegistryKey: string;
 begin
-  if (Instance <> nil) or not Supports(BorlandIDEServices, IOTAServices, mServices) then
+  // Den Schlüssel der IDE reicht die Shell über TAtlasIdeHost herein; ohne IDE bleibt er leer.
+  mRegistryKey := TAtlasIdeHost.BaseRegistryKey;
+  if (Instance <> nil) or (mRegistryKey = '') then
   begin
     Exit;
   end;
-  Instance := TAtlasIdeKnownPackages.Create(mServices.GetBaseRegistryKey, GetModuleName(HInstance));
+  Instance := TAtlasIdeKnownPackages.Create(mRegistryKey, GetModuleName(HInstance));
   Instance.Start;
 end;
 

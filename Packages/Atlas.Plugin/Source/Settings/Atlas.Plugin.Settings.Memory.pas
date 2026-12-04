@@ -29,6 +29,8 @@ type
     destructor Destroy; override;
     /// <summary>Speicher mit den Werten von ASettings; der Aufrufer gibt ihn frei.</summary>
     class function FromSettings(const ASettings: TAtlasPluginSettings): TAtlasSettingsMemory; static;
+    /// <summary>Werte von ASettings als eingerücktes JSON (Fehlerbericht, Diagnosemodus).</summary>
+    class function JsonOf(const ASettings: TAtlasPluginSettings): string; static;
     function ReadInteger(const AName: string; ADefault: Integer): Integer;
     procedure WriteInteger(const AName: string; AValue: Integer);
     function ReadString(const AName, ADefault: string): string;
@@ -82,6 +84,24 @@ begin
   except
     Result.Free;
     raise;
+  end;
+end;
+
+class function TAtlasSettingsMemory.JsonOf(const ASettings: TAtlasPluginSettings): string;
+var
+  mMemory: TAtlasSettingsMemory;
+  mValues: TJSONObject;
+begin
+  mMemory := FromSettings(ASettings);
+  try
+    mValues := mMemory.ToJson;
+    try
+      Result := mValues.Format(2);
+    finally
+      mValues.Free;
+    end;
+  finally
+    mMemory.Free;
   end;
 end;
 

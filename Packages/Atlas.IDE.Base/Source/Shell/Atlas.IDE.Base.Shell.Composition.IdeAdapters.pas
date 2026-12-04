@@ -16,7 +16,8 @@ uses
   Atlas.IDE.Base.Commands.Hosting.Palette,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Status.Contract,
-  Atlas.Plugin.Status.FieldFlow;
+  Atlas.Plugin.Status.FieldFlow,
+  Atlas.IDE.Base.Core.Generate.Gallery;
 
 /// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, Puffer
 /// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), die
@@ -36,6 +37,8 @@ function PaletteRegistry(APalette: TAtlasIdePalette): IAtlasCommandRegistry;
 /// <summary>Atlas-Feld (#591) über ARegistry mit den Statuszeilen der Editorfenster als Oberfläche und den
 /// Einstellungen der IDE.</summary>
 function NewStatusField(const ARegistry: IAtlasStatusRegistry): TAtlasStatusFieldFlow;
+/// <summary>Galerie der IDE (Datei › Neu › Weitere) für TAtlasIdeGallery.Install (#1821).</summary>
+function GalleryIde: TAtlasGalleryIde;
 
 implementation
 
@@ -45,6 +48,7 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Adapters.ActiveEditor,
   Atlas.IDE.Base.Adapters.EditorFiles,
+  Atlas.IDE.Base.Adapters.Gallery,
   Atlas.IDE.Base.Adapters.RegistryStore,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Base.Adapters.EditSurface,
@@ -108,6 +112,11 @@ begin
     begin
       Result := TAtlasIdeSettings.Current;
     end);
+end;
+
+function GalleryIde: TAtlasGalleryIde;
+begin
+  Result := TAtlasIdeGalleryWizards.Ide;
 end;
 
 end.

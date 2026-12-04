@@ -206,21 +206,8 @@ begin
 end;
 
 class function TAtlasIdeBugReport.SettingsJson: string;
-var
-  mMemory: TAtlasSettingsMemory;
-  mValues: TJSONObject;
 begin
-  mMemory := TAtlasSettingsMemory.FromSettings(TAtlasSettings.Current);
-  try
-    mValues := mMemory.ToJson;
-    try
-      Result := mValues.Format(2);
-    finally
-      mValues.Free;
-    end;
-  finally
-    mMemory.Free;
-  end;
+  Result := TAtlasSettingsMemory.JsonOf(TAtlasSettings.Current);
 end;
 
 class function TAtlasIdeBugReport.Identity: TArray<string>;

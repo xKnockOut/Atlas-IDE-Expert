@@ -31,6 +31,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.ToolsApi.Environment.Registry,
+  Atlas.IDE.Base.Adapters.HostIde,
+  Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
@@ -208,7 +210,9 @@ begin
   TAtlasIdeHost.Uninstall;
 end;
 
-/// <summary>Zugang der Host-Rolle Core zur IDE: Meldungsansicht und Registrierungsschlüssel.</summary>
+/// <summary>Zugang der Host-Rolle Core zur IDE: Meldungsansicht, Registrierungsschlüssel, offene Projektgruppe und
+/// Beobachten geöffneter Dateien; dazu der Installationsordner für die Suche nach dem Kommandozeilen-Compiler.
+/// </summary>
 procedure InstallHostIde;
 var
   mIde: TAtlasHostIde;
@@ -220,11 +224,19 @@ begin
     begin
       Result := TAtlasIdeRegistry.BaseKey;
     end;
+  mIde.ProjectGroup := TAtlasIdeHostAdapter.ProjectGroup;
+  mIde.WatchFiles := TAtlasIdeHostAdapter.WatchFiles;
   TAtlasHostIdeAccess.Use(mIde);
+  TAtlasIdeEdition.UseRootDirectory(
+    function: string
+    begin
+      Result := TAtlasIdeHostAdapter.RootDirectory;
+    end);
 end;
 
 procedure UninstallHostIde;
 begin
+  TAtlasIdeEdition.UseRootDirectory(nil);
   TAtlasHostIdeAccess.Use(Default(TAtlasHostIde));
 end;
 
