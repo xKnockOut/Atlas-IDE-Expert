@@ -3,7 +3,8 @@
 // Aktivitätsleisten (#3055), Lage der Felder ohne VCL: Oben stehen die Einträge der Leiste von oben nach unten,
 // unten die festen Felder (Atlas-Server, Einstellungen) von unten nach oben, alle gleich hoch. Reicht die Höhe
 // nicht für alle Einträge, nimmt das letzte Feld oben „Weitere …“ auf (Menü mit den übrigen Einträgen); es
-// verschwindet nichts, nur die festen Felder unten gehen bei sehr kleiner Höhe vor.
+// verschwindet nichts, nur die festen Felder unten gehen bei sehr kleiner Höhe vor. Beim Ziehen eines Eintrags
+// nennt DropIndex die Stelle, vor die er fällt.
 
 interface
 
@@ -29,6 +30,9 @@ type
     class function Plan(ATopCount, ABottomCount, AHeight, ASlot, ARim: Integer): TAtlasActivitySlotPlan; static;
     /// <summary>Feld an der Oberkante ATop in einer Leiste der Breite AWidth.</summary>
     class function SlotRect(ATop, AWidth, ASlot: Integer): TRect; static;
+    /// <summary>Einfügestelle beim Ziehen auf der Höhe AY: Zahl der Felder ATops (Höhe ASlot), deren Mitte darüber
+    /// liegt (0 = vor den ersten, Length(ATops) = ans Ende).</summary>
+    class function DropIndex(const ATops: TArray<Integer>; ASlot, AY: Integer): Integer; static;
   end;
 
 implementation
@@ -84,6 +88,20 @@ end;
 class function TAtlasActivitySlots.SlotRect(ATop, AWidth, ASlot: Integer): TRect;
 begin
   Result := TRect.Create(0, ATop, AWidth, ATop + ASlot);
+end;
+
+class function TAtlasActivitySlots.DropIndex(const ATops: TArray<Integer>; ASlot, AY: Integer): Integer;
+var
+  mTop: Integer;
+begin
+  Result := 0;
+  for mTop in ATops do
+  begin
+    if mTop + ASlot div 2 <= AY then
+    begin
+      Inc(Result);
+    end;
+  end;
 end;
 
 end.

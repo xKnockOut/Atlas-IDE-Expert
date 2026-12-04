@@ -206,6 +206,7 @@ contains
   Atlas.IDE.Editor.Toolbar.Hosting.Customizer in 'Source\Toolbar\Atlas.IDE.Editor.Toolbar.Hosting.Customizer.pas',
   Atlas.IDE.Editor.Shell.Composition.Editing in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.Editing.pas',
   Atlas.IDE.Editor.Shell.Composition.Start in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.Start.pas',
+  Atlas.IDE.Editor.Shell.Activity in 'Source\Shell\Atlas.IDE.Editor.Shell.Activity.pas',
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorAdapters.pas',
   Atlas.IDE.Editor.Shell.Composition.EditorAppearance in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorAppearance.pas',
   Atlas.IDE.Editor.Shell.Composition.EditorCommands in 'Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorCommands.pas',

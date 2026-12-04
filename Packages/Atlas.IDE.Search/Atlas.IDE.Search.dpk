@@ -103,6 +103,7 @@ contains
   Atlas.IDE.Search.Find.Hosting.Replacing in 'Source\Find\Atlas.IDE.Search.Find.Hosting.Replacing.pas',
   Atlas.IDE.Search.Find.Hosting.Commands in 'Source\Find\Atlas.IDE.Search.Find.Hosting.Commands.pas',
   Atlas.IDE.Search.Adapters.Module in 'Source\Adapters\Atlas.IDE.Search.Adapters.Module.pas',
+  Atlas.IDE.Search.Shell.Activity in 'Source\Shell\Atlas.IDE.Search.Shell.Activity.pas',
   Atlas.IDE.Search.Shell.Composition in 'Source\Shell\Atlas.IDE.Search.Shell.Composition.pas',
   Atlas.IDE.Search.Shell.Services in 'Source\Shell\Atlas.IDE.Search.Shell.Services.pas',
   Atlas.IDE.Search.Shell.BookmarkHits in 'Source\Shell\Atlas.IDE.Search.Shell.BookmarkHits.pas',

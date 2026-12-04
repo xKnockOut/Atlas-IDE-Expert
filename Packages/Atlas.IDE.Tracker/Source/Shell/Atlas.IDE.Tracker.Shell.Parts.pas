@@ -23,6 +23,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Access,
   Atlas.Plugin.Commands.Contract;
@@ -44,6 +45,8 @@ type
     class procedure ApplySettings; static;
     /// <summary>Issues in der Befehlspalette (#1270); nil ohne „Meine Issues“.</summary>
     class function PaletteSource: IAtlasPaletteSource; static;
+    /// <summary>Fenster „Atlas-Board“ als Eintrag „Issues“ der Aktivitätsleisten (#3055), rechts.</summary>
+    class function ActivityItem: IAtlasActivityItem; static;
   end;
 
 implementation
@@ -52,6 +55,8 @@ uses
   System.Types,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
+  Atlas.IDE.Base.Core.Modules.ActivityItem,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Core.LineChanges,
@@ -418,6 +423,26 @@ begin
   begin
     Result := TAtlasTrackerAdapters.PaletteSource(ActiveIssues);
   end;
+end;
+
+class function TAtlasTrackerParts.ActivityItem: IAtlasActivityItem;
+const
+  cId = 'atlas.issues';
+  /// <summary>Codepunkt „Mehrfachauswahl“ (Liste mit Häkchen) in Segoe Fluent Icons / MDL2 Assets.</summary>
+  cGlyph = $E762;
+  /// <summary>Rechte Leiste unter Projekten und Tool-Palette.</summary>
+  cOrder = 30;
+var
+  mParts: TAtlasActivityItemParts;
+begin
+  mParts := Default(TAtlasActivityItemParts);
+  mParts.Info := TAtlasActivityItem.NewInfo(cId, TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ActivityIssues),
+    cGlyph, TAtlasActivitySide.Right, cOrder);
+  mParts.IsShown := TAtlasIdeBoardWindow.Visible;
+  mParts.Show := ShowBoard;
+  mParts.Hide := TAtlasIdeBoardWindow.Hide;
+  mParts.DockTo := TAtlasIdeBoardWindow.DockTo;
+  Result := TAtlasActivityItem.Create(mParts);
 end;
 
 

@@ -117,7 +117,6 @@ type
     class procedure Removed(ABar: TControl); static;
     class procedure ThemeBar(ABar: TAtlasSearchBar); static;
     class procedure BarStep(ABackward: Boolean); static;
-    class procedure CloseBar; static;
     class procedure Probe; static;
     /// <summary>Kurz nach dem Klick in die Leiste wieder im Editor: Die IDE hat den Fokus zurückgeholt; einmal
     /// zurück.</summary>
@@ -135,6 +134,8 @@ type
     class procedure ThemeChanged; static;
     /// <summary>Suchleiste (Strg+F, Befehl Atlas.Search).</summary>
     class procedure Show; static;
+    /// <summary>Suchleiste schließen wie Esc (auch Aktivitätsleisten, #3055); nichts ohne offene Leiste.</summary>
+    class procedure CloseBar; static;
     /// <summary>Suchleiste mit Bereich Methode (#877, Befehl Atlas.SearchInMethod).</summary>
     class procedure ShowInMethod; static;
     /// <summary>Suchleiste mit Ersetzen-Zeile (#893, Strg+H, Befehl Atlas.SearchReplace); mit search.replace aus

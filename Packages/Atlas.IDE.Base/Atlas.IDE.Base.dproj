@@ -230,6 +230,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.SideDock.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Environment\Atlas.ToolsApi.Environment.Registry.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Progress.pas"/>
@@ -613,6 +614,7 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHost.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Registry.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.FeatureParts.pas"/>
+        <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.ActivityItem.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Contributions.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Watch.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Answer.pas"/>
@@ -945,6 +947,7 @@
         <DCCReference Include="Source\Platform\StatusBar\Atlas.IDE.Base.Platform.StatusBar.Service.pas"/>
         <DCCReference Include="Source\Platform\StatusBar\Atlas.IDE.Base.Platform.StatusBar.View.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Docking.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Layout.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Slots.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\UnitProfile\Atlas.Plugin.UnitProfile.Contract.pas"/>
