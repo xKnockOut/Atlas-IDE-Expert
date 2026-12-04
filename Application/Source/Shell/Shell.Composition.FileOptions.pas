@@ -3,7 +3,8 @@
 // Internals-Rolle Shell: Vorgaben je Datei für Editor, Vervollständigung, Code-Aktionen und Refactorings. Delphi-
 // Version (#47) und Sprachstand (#1126), Schnellbefehle (#293), Doku-Kommentare (#88), Formatstil mit
 // .editorconfig (#43), Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890), Einfügen als Delphi-Typen
-// (#2558) und Präfixe neuer Namen der Namensregel.
+// (#2558) und Präfixe neuer Namen der Namensregel. Hinter then/else/do ohne Beispiele in der Datei gilt der Stil
+// des Projekts (#3317).
 
 interface
 
@@ -13,6 +14,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Editing.Contract,
   Editing.SmartIndent,
+  Editing.SmartIndent.ProjectStyle,
   Editing.MethodOrder,
   Editing.LearnedSuggestions,
   Editing.PasteAsTypes.Code,
@@ -26,13 +28,18 @@ type
   private
     FWorkspaces: TShellWorkspaceRegistry;
     FSettings: TShellSettings;
+    FProjectStyles: TSmartIndentProjectStyles;
     /// <summary>Formatstil mit den Editor-Optionen AEditorOptions (nil = keine) und .editorconfig.</summary>
     function ResolvedFormatStyleWith(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle;
     /// <summary>Umfeld der Prüfregeln für AUri (Pfad, Unit, Vorgaben der Projektdatei) und die Einstellungen.
     /// </summary>
     function NamingContext(const AUri: string; out ASettings: TServerSettings): TRuleContext;
+    /// <summary>Stil des Projekts von AUri hinter then/else/do (#3317), erst beim Aufruf gezählt; Indent ohne
+    /// Projekt.</summary>
+    function ProjectThenDoFor(const AUri: string; AIndentSize: Integer): TThenDoStyleFunc;
   public
     constructor Create(AWorkspaces: TShellWorkspaceRegistry; ASettings: TShellSettings);
+    destructor Destroy; override;
     /// <summary>Tatsächlich gewählte Installation (#47), sonst die konfigurierte Version; '' ohne Arbeitsbereich.
     /// </summary>
     function DelphiVersionFor(const AUri: string): string;
@@ -96,19 +103,29 @@ begin
   inherited Create;
   FWorkspaces := AWorkspaces;
   FSettings := ASettings;
+  FProjectStyles := TSmartIndentProjectStyles.Create;
+end;
+
+destructor TShellFileOptions.Destroy;
+begin
+  FProjectStyles.Free;
+  inherited;
+end;
+
+/// <summary>Text der Datei AFileName von der Platte.</summary>
+function ReadFileText(const AFileName: string; out AText: string): Boolean;
+begin
+  AText := '';
+  Result := FileExists(AFileName);
+  if Result then
+  begin
+    AText := TFileEncoding.LoadText(AFileName);
+  end;
 end;
 
 function TShellFileOptions.ResolvedFormatStyleWith(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle;
 begin
-  Result := TFormatStyles.Resolve(AEditorOptions, TDocumentUris.ToPath(AUri), FormatStyleFor(AUri),
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := FileExists(AFileName);
-      if Result then
-      begin
-        AText := TFileEncoding.LoadText(AFileName);
-      end;
-    end);
+  Result := TFormatStyles.Resolve(AEditorOptions, TDocumentUris.ToPath(AUri), FormatStyleFor(AUri), ReadFileText);
 end;
 
 function TShellFileOptions.DelphiVersionFor(const AUri: string): string;
@@ -175,6 +192,44 @@ function TShellFileOptions.SmartIndentFor(const AUri: string; const AEditorOptio
 begin
   Result := TSmartIndentProtocol.OptionsFrom(FSettings.SettingsFor(AUri).SmartIndent,
     ResolvedFormatStyleWith(AUri, AEditorOptions), AOptions);
+  if AOptions.AfterThenDo = TThenDoIndent.Auto then
+  begin
+    AOptions.ProjectAfterThenDo := ProjectThenDoFor(AUri, AOptions.IndentSize);
+  end;
+end;
+
+function TShellFileOptions.ProjectThenDoFor(const AUri: string; AIndentSize: Integer): TThenDoStyleFunc;
+begin
+  Result :=
+    function: TThenDoIndent
+    var
+      mWorkspace: TCoreWorkspace;
+      mKey: string;
+      mFiles: TArray<string>;
+    begin
+      mKey := '';
+      mFiles := nil;
+      System.TMonitor.Enter(FWorkspaces.Lock);
+      try
+        mWorkspace := FWorkspaces.Pick(TDocumentUris.ToPath(AUri));
+        if mWorkspace <> nil then
+        begin
+          mKey := mWorkspace.State.ProjectFileName;
+          if mKey = '' then
+          begin
+            mKey := mWorkspace.Root;
+          end;
+          mFiles := mWorkspace.State.ProjectFiles;
+        end;
+      finally
+        System.TMonitor.Exit(FWorkspaces.Lock);
+      end;
+      Result := TThenDoIndent.Indent;
+      if Length(mFiles) > 0 then
+      begin
+        Result := FProjectStyles.StyleFor(mKey, mFiles, AIndentSize, ReadFileText);
+      end;
+    end;
 end;
 
 function TShellFileOptions.MethodOrderFor(const AUri: string): TMethodOrderOptions;
