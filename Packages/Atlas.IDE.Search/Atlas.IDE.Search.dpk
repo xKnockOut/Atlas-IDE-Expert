@@ -76,6 +76,7 @@ contains
   Atlas.IDE.Search.Find.RoutineGroups in 'Source\Find\Atlas.IDE.Search.Find.RoutineGroups.pas',
   Atlas.IDE.Search.Find.Replace in 'Source\Find\Atlas.IDE.Search.Find.Replace.pas',
   Atlas.IDE.Search.Find.PreserveCase in 'Source\Find\Atlas.IDE.Search.Find.PreserveCase.pas',
+  Atlas.IDE.Search.Find.ValueHits in 'Source\Find\Atlas.IDE.Search.Find.ValueHits.pas',
   Atlas.IDE.Search.Find.RegexSnippets in 'Source\Find\Atlas.IDE.Search.Find.RegexSnippets.pas',
   Atlas.IDE.Search.Find.Hosting.History in 'Source\Find\Atlas.IDE.Search.Find.Hosting.History.pas',
   Atlas.IDE.Search.Find.FileMasks in 'Source\Find\Atlas.IDE.Search.Find.FileMasks.pas',

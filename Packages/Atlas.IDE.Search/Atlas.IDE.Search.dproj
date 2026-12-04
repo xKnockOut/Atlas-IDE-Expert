@@ -115,6 +115,7 @@
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Services.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Replace.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.PreserveCase.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.ValueHits.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.RegexSnippets.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.ReplaceList.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Results.pas"/>

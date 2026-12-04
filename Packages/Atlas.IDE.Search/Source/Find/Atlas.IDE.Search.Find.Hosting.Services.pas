@@ -16,6 +16,8 @@ uses
 type
   TAtlasFindServices = record
     Logic: IAtlasFindLogic;
+    /// <summary>Suche nach Werten (#2607).</summary>
+    Values: IAtlasValueSearch;
     /// <summary>Regex-Bausteine für die Menüs der Leiste (#2293).</summary>
     Snippets: IAtlasRegexSnippets;
     /// <summary>Text einer Datei, wie ihn die IDE gerade hat (offener Puffer, sonst die Platte).</summary>
@@ -34,6 +36,8 @@ type
 procedure UseFindServices(const AServices: TAtlasFindServices);
 /// <summary>Logik der Suche; nil vor UseFindServices.</summary>
 function FindLogic: IAtlasFindLogic;
+/// <summary>Suche nach Werten (#2607); nil vor UseFindServices.</summary>
+function FindValues: IAtlasValueSearch;
 /// <summary>Regex-Bausteine (#2293); nil vor UseFindServices.</summary>
 function FindSnippets: IAtlasRegexSnippets;
 /// <summary>Aktueller Text von AFileName; '' ohne Dienst.</summary>
@@ -60,6 +64,11 @@ end;
 function FindLogic: IAtlasFindLogic;
 begin
   Result := GServices.Logic;
+end;
+
+function FindValues: IAtlasValueSearch;
+begin
+  Result := GServices.Values;
 end;
 
 function FindSnippets: IAtlasRegexSnippets;

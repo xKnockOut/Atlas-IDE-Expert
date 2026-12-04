@@ -129,6 +129,11 @@ begin
     Result[mIndex].Line := AHits[mIndex].Line + 1;
     Result[mIndex].Column := TTextColumns.ColumnOf(mLineText, AHits[mIndex].Character, ATabWidth);
     Result[mIndex].Text := TAtlasTextSearch.HitText(ALines, AHits[mIndex]);
+    // Schreibweise eines Werts (#2607) hinter dem Zeilentext: „C := RGB(240, 240, 240);   (rgb)“.
+    if AHits[mIndex].Note <> '' then
+    begin
+      Result[mIndex].Text := Result[mIndex].Text + '   (' + AHits[mIndex].Note + ')';
+    end;
   end;
 end;
 

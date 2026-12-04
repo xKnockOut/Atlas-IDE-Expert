@@ -37,6 +37,8 @@ type
     FileMasks: Boolean;
     /// <summary>search.preserveCase (#2285): Schalter „AB“ (Schreibweise erhalten) in der Ersetzen-Zeile.</summary>
     PreserveCase: Boolean;
+    /// <summary>search.value (#2607): Schalter „Wert“ (Zahlen und Farben in allen Schreibweisen).</summary>
+    Value: Boolean;
     /// <summary>search.regexSnippets (#2293): eigene Regex-Bausteine als JSON-Text; '' oder '[]' = keine.</summary>
     RegexSnippets: string;
     class function Create(AReplace, ARegex, AMultiFile, AFileMasks: Boolean): TAtlasSearchBarFeatures; static;
@@ -106,6 +108,8 @@ type
     RegexBox: TCheckBox;
     /// <summary>Pfeil am Schalter „.*“: Menü der Regex-Bausteine (#2293).</summary>
     RegexMenuButton: TButton;
+    /// <summary>„Wert“ (#2607): Suchtext als Wert in allen Schreibweisen.</summary>
+    ValueBox: TCheckBox;
     ScopeBox: TComboBox;
     /// <summary>Dateimasken (#2287), nur bei Bereichen über Dateien; im Rahmen (rot bei ungültiger Maske).</summary>
     MaskFrame: TPanel;
@@ -267,6 +271,7 @@ begin
   Result.MultiFile := AMultiFile;
   Result.FileMasks := AFileMasks;
   Result.PreserveCase := False;
+  Result.Value := False;
   Result.RegexSnippets := '';
 end;
 
@@ -648,6 +653,9 @@ begin
   FParts.RegexBox := AddCheck(FParts.SearchRow, '.*', TAtlasFindTextId.SearchRegexHint);
   FParts.RegexMenuButton := AddButton(FParts.SearchRow, '▾', TAtlasFindTextId.SnippetMenuHint, cMenuButtonWidth);
   FParts.RegexMenuButton.Margins.Left := 0;
+  FParts.ValueBox := AddCheck(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchValue),
+    TAtlasFindTextId.SearchValueHint);
+  FParts.ValueBox.Visible := False;
   mLabel := AddLabel(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchScopeLabel));
   FParts.ScopeBox := AddCombo(FParts.SearchRow, csDropDownList);
   Place(FParts.SearchRow, FParts.ScopeBox, cScopeWidth);

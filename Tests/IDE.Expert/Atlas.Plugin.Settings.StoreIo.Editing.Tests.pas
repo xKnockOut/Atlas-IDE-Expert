@@ -67,6 +67,9 @@ type
     /// <summary>Dateimasken der Suchleiste (#2287): Vorgaben, Speichern und Laden.</summary>
     [Test]
     procedure SearchFileMasksOptions;
+    /// <summary>Werte suchen (#2607): Vorgaben, Speichern und Laden.</summary>
+    [Test]
+    procedure SearchValueOptions;
     /// <summary>Erzeugen-Menü (#719): Vorgaben, Normalisieren, Speichern und Laden.</summary>
     [Test]
     procedure GenerateMenuOptions;
@@ -577,6 +580,24 @@ begin
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.SearchFileMasks);
   Assert.AreEqual('!Tests\*', mLoaded.SearchFileMasksDefault);
+end;
+
+procedure TAtlasEditingSettingsTests.SearchValueOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.SearchValue);
+  Assert.IsFalse(mSettings.SearchValueSystemColors);
+  mSettings.SearchValue := False;
+  mSettings.SearchValueSystemColors := True;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.SearchValue);
+  Assert.IsTrue(mLoaded.SearchValueSystemColors);
 end;
 
 procedure TAtlasEditingSettingsTests.GenerateMenuOptions;
