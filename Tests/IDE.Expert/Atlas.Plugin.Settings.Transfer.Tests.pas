@@ -354,13 +354,18 @@ begin
   Assert.IsFalse(FCatalog[FCatalog.IndexOfKey('delphiVersion')].Transferable);
   Assert.IsTrue(FCatalog[FCatalog.IndexOfKey('logFile')].IsPath);
   // Projektwerte (atlas.json) gehören nicht dazu, auch nicht die Projekt-Glieder gemischter Objekte.
-  Assert.AreEqual(-1, FCatalog.IndexOfKey('format.indentSize'));
+  Assert.AreEqual(-1, FCatalog.IndexOfKey('stringLiteral.maxLineLength'));
   // x-scope "both": der globale Wert gehört dazu, atlas.json überdeckt ihn.
   mIndex := FCatalog.IndexOfKey('rules');
   Assert.IsTrue(mIndex >= 0, 'rules global (both)');
   Assert.AreEqual('rules', FCatalog[mIndex].Area);
   Assert.AreEqual('rules', FCatalog[mIndex].ProjectPath);
   Assert.IsTrue(FCatalog.IsProjectPath('rules'));
+  // format ist "both": jedes Glied global mit dem Projektpfad, der es überdeckt.
+  mIndex := FCatalog.IndexOfKey('format.indentSize');
+  Assert.IsTrue(mIndex >= 0, 'format global (both)');
+  Assert.AreEqual('editor', FCatalog[mIndex].Area);
+  Assert.AreEqual('format.indentSize', FCatalog[mIndex].ProjectPath);
   Assert.AreEqual(-1, FCatalog.IndexOfKey('completion.interfaceSection'));
   Assert.IsTrue(FCatalog.IsProjectPath('format.indentSize'));
   Assert.IsTrue(FCatalog.IsProjectPath('rules.empty-except'));
@@ -811,7 +816,7 @@ end;
 
 procedure TAtlasSettingsTransferTests.ProjectValuesStayUntouched;
 const
-  cProjectText = '{"format": {"indentSize": 4}}';
+  cProjectText = '{"stringLiteral": {"maxLineLength": 4}}';
   cTeamText = '{"version": 1, "ci": {"provider": "jenkins", "url": "https://ci"}}';
 var
   mPreview: TAtlasImportPreview;
@@ -820,21 +825,21 @@ var
   mResult_: TAtlasExportResult;
 begin
   mPreview := TAtlasSettingsTransfer.Preview(FCatalog, State(TAtlasPluginSettings.Defaults, '{"language": "de"}'),
-    FileOf('"format.indentSize": 2, "completion.interfaceSection": "x", "welcomePage.tests.ci.provider": "jenkins",' +
+    FileOf('"stringLiteral.maxLineLength": 2, "completion.interfaceSection": "x", "welcomePage.tests.ci.provider": "jenkins",' +
     '"welcomePage.tests.ci.intervalMinutes": 30'), TAtlasImportOptions.Create(imReplace, nil, Macros(), cProjectText,
       cTeamText));
   // Projektwerte in der Datei werden übersprungen.
-  Assert.AreEqual<TAtlasImportStatus>(isSkipped, ItemOf(mPreview, 'format.indentSize').Status);
+  Assert.AreEqual<TAtlasImportStatus>(isSkipped, ItemOf(mPreview, 'stringLiteral.maxLineLength').Status);
   Assert.AreEqual<TAtlasImportStatus>(isSkipped, ItemOf(mPreview, 'completion.interfaceSection').Status);
   // Die Vorschau zeigt, was .atlas überdeckt.
   Assert.Contains(ItemOf(mPreview, 'welcomePage.tests.ci.provider').Covered, '.atlas: ci.provider = jenkins');
   Assert.AreEqual('', ItemOf(mPreview, 'welcomePage.tests.ci.intervalMinutes').Covered);
   mAfter := TAtlasSettingsTransfer.Apply(FCatalog, State(TAtlasPluginSettings.Defaults, '{"language": "de"}'), mPreview);
-  Assert.DoesNotContain(mAfter.GlobalText, 'indentSize', 'nicht nach settings.json');
+  Assert.DoesNotContain(mAfter.GlobalText, 'maxLineLength', 'nicht nach settings.json');
   Assert.DoesNotContain(mAfter.GlobalText, 'interfaceSection');
   // Export: nie Projektwerte (atlas.json-Schlüssel in settings.json werden ignoriert).
   S := TAtlasPluginSettings.Defaults;
-  mResult_ := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(S, '{"format": {"useTabs": true}}'),
+  mResult_ := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(S, '{"stringLiteral": {"style": "concat"}}'),
     TAtlasExportOptions.Create(nil, smOmit), Macros());
   Assert.AreEqual(0, Integer(mResult_.Count));
   // x-scope "both" (rules): der globale Wert wandert mit, die Vorschau nennt den Projektwert, der ihn überdeckt.

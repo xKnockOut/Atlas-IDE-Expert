@@ -167,7 +167,7 @@ Back to the [README](../../../README.md)
 
 - The same formatter as *Format document* in the plugin (#1358) runs without the IDE, for example in a pre-commit hook, in CI or for Claude Code.
 - Target and selection as with `--check` (`.dproj`, folder or file, `--units`, `--changed`/`--diff`, `--include-uncommitted`, exclusions from `atlas.json`).
-- The project's formatting rules apply: `format.*` from `atlas.json` over `.editorconfig` over the defaults.
+- The project's formatting rules apply: `format.*` from `atlas.json` over `.editorconfig` over `format.*` from the global `settings.json` over the defaults.
 - The command line does not know the indentation from the IDE's editor options; to get the same everywhere, set `format.indentSize` and `format.useTabs`.
 
 | Parameter | Meaning |

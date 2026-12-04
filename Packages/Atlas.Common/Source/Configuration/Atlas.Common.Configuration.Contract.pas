@@ -362,8 +362,9 @@ type
     PropertyRange: TTextRange;
   end;
 
-  /// <summary>Formatierung (#43). Given sagt, welche Werte aus atlas.json bzw. dem
-  /// Editor stammen; nur die haben Vorrang vor .editorconfig.</summary>
+  /// <summary>Formatierung (#43). Given sagt, welche Werte aus atlas.json stammen; nur die haben Vorrang vor
+  /// .editorconfig. Defaults nennt die Werte, die nur global gesetzt sind (settings.json bzw. Editor-Ebene):
+  /// Sie gelten vor den Editor-Optionen, .editorconfig geht ihnen vor.</summary>
   TFormatStyle = record
     IndentSize: Integer;
     UseTabs: Boolean;
@@ -393,6 +394,7 @@ type
     /// <summary>Beim Formatieren der ganzen Datei die uses sortieren wie /sortuses, ohne zu streichen.</summary>
     SortUses: Boolean;
     Given: TFormatKeys;
+    Defaults: TFormatKeys;
     class function Default: TFormatStyle; static;
     /// <summary>Eine Einrückstufe: Tab, IndentSize Leerzeichen oder (ohne Größe) zwei Leerzeichen.</summary>
     function IndentUnit: string;
@@ -1420,6 +1422,7 @@ begin
   Result.AlignComments := False;
   Result.SortUses := False;
   Result.Given := [];
+  Result.Defaults := [];
 end;
 
 { TCompilerSettings }

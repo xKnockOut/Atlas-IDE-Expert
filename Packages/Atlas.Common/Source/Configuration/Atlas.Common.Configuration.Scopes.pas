@@ -5,14 +5,16 @@
 //   persönliche und rechnerbezogene Einstellungen wie Index, Speicher, Hints,
 //   Protokoll und Sprache.
 // - Projekt (atlas.json im Projektordner): Code und Team, also Prüfregeln,
-//   Format, Code-Stil, Konfiguration, Plattform und Ausschlüsse.
+//   Code-Stil, Konfiguration, Plattform und Ausschlüsse.
 // Filter entfernt aus einem Text die Schlüssel des anderen Orts und meldet sie
 // als Warnung; ein Schlüssel am falschen Ort wirkt also nicht, auch nicht als
 // Überschreibung. Gemischte Objekte (index, completion) werden je Glied
-// gefiltert. Ausnahme rules (x-scope "both"): Prüfregeln gelten global für alle
-// Projekte, atlas.json übersteuert je Regel (Effective führt Objekte je Glied
-// zusammen). Die Zuordnung erzeugt Tools/Update-ConfigDoc.ps1 aus x-scope im
-// Schema (Internals.ScopeData).
+// gefiltert. Ausnahmen mit x-scope "both" (rules, excludeTests, tasks, format):
+// Sie gelten global für alle Projekte, atlas.json übersteuert je Glied (Effective
+// führt Objekte je Glied zusammen). Bei format liegt .editorconfig zwischen den
+// Ebenen: Settings trennt die Werte aus atlas.json (TFormatStyle.Given) von den
+// nur global gesetzten (TFormatStyle.Defaults). Die Zuordnung erzeugt
+// Tools/Update-ConfigDoc.ps1 aus x-scope im Schema (Internals.ScopeData).
 // Effective setzt die Ebenen zusammen: global < Editor < Projekt. Die
 // Editor-Ebene (initializationOptions und didChangeConfiguration) zählt wie
 // global.
@@ -57,6 +59,11 @@ type
     /// <summary>Wirksamer Text aus globaler Datei, Editor-Einstellungen und atlas.json, jeweils auf ihren
     /// Ort gefiltert; je Schlüssel gilt die oberste Ebene, Objekte werden je Glied zusammengeführt.</summary>
     class function Effective(const AGlobalText, AEditorText, AProjectText: string): string; static;
+    /// <summary>Einstellungen aus dem wirksamen Text (Effective). Die Formatierung nennt in Given nur die Werte aus
+    /// atlas.json (sie gehen .editorconfig vor) und in Defaults die nur global gesetzten (.editorconfig geht ihnen
+    /// vor).</summary>
+    class function Settings(const AGlobalText, AEditorText, AProjectText: string;
+      out AIssues: TArray<TConfigurationIssue>): TServerSettings; static;
     /// <summary>Steht in AText "experimental": {"enabled": true}?</summary>
     class function ExperimentalEnabled(const AText: string): Boolean; static;
     /// <summary>Ohne Hauptschalter in AText fallen die Schlüssel aus APaths ("objekt" oder "objekt.glied")
@@ -358,6 +365,44 @@ var
   mIgnored: TArray<TConfigurationIssue>;
 begin
   Result := Filter(AText, AKeep, mIgnored);
+end;
+
+/// <summary>Gültig gesetzte Glieder von "format" in AProjectText (atlas.json); [] ohne Datei oder Objekt.</summary>
+function ProjectFormatKeys(const AProjectText: string): TFormatKeys;
+var
+  mRoot: TJsonNode;
+  mIndex: Integer;
+  mIgnored: TArray<TConfigurationIssue>;
+begin
+  Result := [];
+  mRoot := ParseRootObject(AProjectText);
+  if mRoot = nil then
+  begin
+    Exit;
+  end;
+  try
+    for mIndex := 0 to mRoot.Count - 1 do
+    begin
+      if (mRoot.Keys[mIndex] = 'format') and (mRoot[mIndex].Kind = TJsonKind.Object_) then
+      begin
+        Result := TConfigurationParser.Parse('{' + Member(AProjectText, 'format', mRoot[mIndex]) + '}',
+          mIgnored).Formatting.Given;
+      end;
+    end;
+  finally
+    mRoot.Free;
+  end;
+end;
+
+class function TConfigurationScopes.Settings(const AGlobalText, AEditorText, AProjectText: string;
+  out AIssues: TArray<TConfigurationIssue>): TServerSettings;
+var
+  mProject: TFormatKeys;
+begin
+  Result := TConfigurationParser.Parse(Effective(AGlobalText, AEditorText, AProjectText), AIssues);
+  mProject := ProjectFormatKeys(AProjectText) * Result.Formatting.Given;
+  Result.Formatting.Defaults := Result.Formatting.Given - mProject;
+  Result.Formatting.Given := mProject;
 end;
 
 class function TConfigurationScopes.Effective(const AGlobalText, AEditorText, AProjectText: string): string;
