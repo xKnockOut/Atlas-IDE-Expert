@@ -390,8 +390,11 @@ begin
   while not HasConfiguration(AReadFile, Result) do
   begin
     mParent := ExtractFilePath(ExcludeTrailingPathDelimiter(Result));
+    // Am Laufwerksstamm (C:\) wäre der „Elternordner“ C: ohne Trennzeichen; C:atlas.json läge dann relativ zum
+    // aktuellen Verzeichnis des Laufwerks (dort z. B. die atlas.json eines Repositorys).
     if DirectoryExists(Result + '.git') or DirectoryExists(Result + '.svn') or FileExists(Result + '.git') or
-      (mParent = '') or SameText(mParent, Result) then
+      (mParent = '') or SameText(mParent, Result) or
+      SameText(ExcludeTrailingPathDelimiter(Result), ExtractFileDrive(Result)) then
     begin
       Exit('');
     end;
