@@ -38,14 +38,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.Plugin.Lsp.Client,
-  Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Session,
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
   System.JSON,
-  Atlas.IDE.Search.Query.Contract,
-  Atlas.IDE.Search.Query.Model,
-  Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Search.UnitSearch.Hosting.Actions,
@@ -53,7 +48,7 @@ uses
   Atlas.IDE.Search.Shell.Services,
   Atlas.IDE.Search.Find.Hosting.Commands,
   Atlas.IDE.Search.UnitSearch.Hosting.Commands,
-  Atlas.IDE.Search.Query.Hosting.Service,
+  Atlas.IDE.Search.Shell.Query,
   Atlas.IDE.Search.Shell.BookmarkHits,
   Atlas.IDE.Search.Shell.Activity,
   Atlas.IDE.Search.Adapters.Module,
@@ -65,15 +60,11 @@ const
   /// rechnet je Text nur Millisekunden.</summary>
   cValueTimeoutMs = 2000;
   cValueCommand = 'atlas.server.findValue';
-  /// <summary>Symbolnamen beim Tippen im Fenster „Atlas-Abfrage“: lieber keine Vorschläge als die IDE aufhalten.
-  /// </summary>
-  cQuerySymbolTimeoutMs = 1500;
 
 var
   GScope: IAtlasModuleScope;
   GSearchStarted: Boolean;
   GUnitSearchStarted: Boolean;
-  GQueryStarted: Boolean;
   /// <summary>search.valueSystemColors (#2607), im Hauptthread gelesen: Die Suche über Dateien fragt aus ihrem
   /// eigenen Thread und liest die Einstellungen dort nicht.</summary>
   GValueSystemColors: Boolean;
@@ -255,103 +246,9 @@ end;
 
 { Atlas-Abfrage (#1351) }
 
-/// <summary>Abbrechbare Anfrage an den laufenden Server (startet keinen); die Antwort nur, solange das Modul
-/// angemeldet ist.</summary>
-function QueryRequest(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>;
-  const ADone: TProc<string>): Boolean;
-begin
-  Result := TAtlasIdeHost.RunRequestAsync(GScope, TAtlasFeature.Query,
-    TAtlasServerRequest.Create(AMethod, AParamsJson, ATimeoutMs, ACancelled), ADone);
-end;
-
-/// <summary>Symbolnamen hinter APredicate für die Vervollständigung der Abfrage; nur mit laufendem Server.</summary>
-function QuerySymbols(const APredicate, APrefix: string): TArray<string>;
-var
-  mSession: TLspSession;
-  mSymbols: TArray<TAtlasSymbol>;
-begin
-  mSession := TAtlasIdeHost.RunningSession;
-  if mSession = nil then
-  begin
-    Exit(nil);
-  end;
-  try
-    mSymbols := mSession.WorkspaceSymbols(APrefix, cQuerySymbolTimeoutMs);
-  except
-    on ELspClientError do
-      mSymbols := nil;
-  end;
-  Result := TAtlasQueryCompletion.SymbolNames(APredicate, mSymbols);
-end;
-
-/// <summary>Bisherige Liste queries der atlas.json des Projekts als JSON; '' ohne.</summary>
-function ExistingQueriesJson: string;
-var
-  mProject: TJSONObject;
-  mExisting: TJSONValue;
-begin
-  Result := '';
-  mProject := TAtlasProjectSettings.ReadProject;
-  try
-    if mProject <> nil then
-    begin
-      mExisting := mProject.GetValue('queries');
-      if mExisting is TJSONArray then
-      begin
-        Result := mExisting.ToJSON([]);
-      end;
-    end;
-  finally
-    mProject.Free;
-  end;
-end;
-
-function QuerySettingsFile: string;
-begin
-  Result := TAtlasProjectSettings.SettingsFile;
-end;
-
-function WriteQueryValue(APath, AJson: string): Boolean;
-begin
-  Result := TAtlasProjectSettings.WriteValue(APath, AJson);
-end;
-
-/// <summary>atlas.json des Projekts für „Als Regel speichern …“.</summary>
-function QueryProjectFile: TAtlasQueryProjectFile;
-begin
-  Result.SettingsFile := QuerySettingsFile;
-  Result.ExistingQueries := ExistingQueriesJson;
-  Result.WriteValue := WriteQueryValue;
-end;
-
 procedure StartQuery;
-var
-  mModel: IAtlasQueryModel;
 begin
-  mModel := TAtlasQueryModel.Create;
-  TAtlasIdeCodeQuery.Install(QueryRequest, QuerySymbols, mModel, QueryProjectFile);
-  GQueryStarted := True;
-end;
-
-procedure StopQuery;
-begin
-  GQueryStarted := False;
-  TAtlasIdeCodeQuery.Uninstall;
-end;
-
-function QueryStarted: Boolean;
-begin
-  Result := GQueryStarted;
-end;
-
-procedure ShowQuery;
-begin
-  TAtlasIdeCodeQuery.ShowWindow;
-end;
-
-function QueryEnabled: Boolean;
-begin
-  Result := TAtlasIdeCodeQuery.Enabled;
+  TAtlasSearchQuery.Start(GScope);
 end;
 
 { Modulklasse }
@@ -359,12 +256,12 @@ end;
 procedure ApplySettings;
 begin
   TAtlasIdeSearch.ApplySettings;
-  TAtlasIdeCodeQuery.ApplySettings;
+  TAtlasSearchQuery.ApplySettings;
 end;
 
 procedure ThemeChanged;
 begin
-  TAtlasIdeCodeQuery.ThemeChanged;
+  TAtlasSearchQuery.ThemeChanged;
   TAtlasIdeSearch.ThemeChanged;
 end;
 
@@ -406,8 +303,8 @@ begin
   Result.ShowForms := ShowForms;
   Result.ShowFormsIde := ShowFormsIde;
   Result.HookedActionName := HookedActionName;
-  Result.ShowQuery := ShowQuery;
-  Result.QueryEnabled := QueryEnabled;
+  Result.ShowQuery := TAtlasSearchQuery.Show;
+  Result.QueryEnabled := TAtlasSearchQuery.Enabled;
   Result.BookmarkHits := TAtlasSearchBookmarkHits.Run;
   Result.BookmarkHitsVisible := TAtlasSearchBookmarkHits.Visible;
   Result.ApplySettings := ApplySettings;
@@ -423,7 +320,8 @@ begin
     TAtlasFeaturePart.AtLevel('Search', TAtlasSafeLevel.Safe, SearchStarted, StartSearch, StopSearch),
     TAtlasFeaturePart.AtLevel('UnitSearch', TAtlasSafeLevel.Safe, UnitSearchStarted, StartUnitSearch,
       StopUnitSearch),
-    TAtlasFeaturePart.AtLevel('Query', TAtlasSafeLevel.Safe, QueryStarted, StartQuery, StopQuery)];
+    TAtlasFeaturePart.AtLevel('Query', TAtlasSafeLevel.Safe, TAtlasSearchQuery.Started, StartQuery,
+      TAtlasSearchQuery.Stop)];
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch

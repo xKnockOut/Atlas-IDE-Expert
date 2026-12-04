@@ -80,6 +80,7 @@ contains
   Atlas.IDE.Search.Meaning.Answer in 'Source\Meaning\Atlas.IDE.Search.Meaning.Answer.pas',
   Atlas.IDE.Search.Meaning.Adapters.Palette in 'Source\Meaning\Atlas.IDE.Search.Meaning.Adapters.Palette.pas',
   Atlas.IDE.Search.Shell.Meaning in 'Source\Shell\Atlas.IDE.Search.Shell.Meaning.pas',
+  Atlas.IDE.Search.Shell.Query in 'Source\Shell\Atlas.IDE.Search.Shell.Query.pas',
   Atlas.IDE.Search.Find.RegexSnippets in 'Source\Find\Atlas.IDE.Search.Find.RegexSnippets.pas',
   Atlas.IDE.Search.Find.Hosting.History in 'Source\Find\Atlas.IDE.Search.Find.Hosting.History.pas',
   Atlas.IDE.Search.Find.FileMasks in 'Source\Find\Atlas.IDE.Search.Find.FileMasks.pas',
