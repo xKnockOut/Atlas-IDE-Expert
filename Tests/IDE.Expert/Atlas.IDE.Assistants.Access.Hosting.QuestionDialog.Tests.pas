@@ -338,6 +338,7 @@ var
   mIndex, mOther: Integer;
   mControl: TControl;
   mOverlap: TRect;
+  mContent: TControl;
 begin
   mHost := TForm.CreateNew(nil);
   try
@@ -351,7 +352,18 @@ begin
     // Knöpfe und Auswahl teilen eine Zeile.
     mBar := mFrame.AssistantBox.Parent;
     Assert.IsTrue(mBar.ContainsControl(mFrame.Buttons[TAtlasLogButton.Diff]), 'Auswahl gehört in die Knopfzeile');
-    Assert.IsTrue(mBar.Top + mBar.Height <= mFrame.List.Top, Format('Breite %d: Zeile ragt in die Liste', [AWidth]));
+    // Ohne Einträge zeigt der Frame statt der Liste den Hinweis (beide alClient). Die VCL ordnet unsichtbare
+    // Steuerelemente nicht, die Lage der versteckten Liste ist dann alt: geprüft wird, was zu sehen ist.
+    mContent := mFrame.List;
+    for mIndex := 0 to mFrame.ControlCount - 1 do
+    begin
+      if not mContent.Visible and mFrame.Controls[mIndex].Visible and (mFrame.Controls[mIndex].Align = alClient) then
+      begin
+        mContent := mFrame.Controls[mIndex];
+      end;
+    end;
+    Assert.IsTrue(mContent.Visible, 'Liste oder Hinweis sichtbar');
+    Assert.IsTrue(mBar.Top + mBar.Height <= mContent.Top, Format('Breite %d: Zeile ragt in die Liste', [AWidth]));
     for mIndex := 0 to mBar.ControlCount - 1 do
     begin
       mControl := mBar.Controls[mIndex];

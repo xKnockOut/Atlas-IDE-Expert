@@ -81,6 +81,7 @@ uses
   System.SysUtils,
   System.UITypes,
   Vcl.Controls,
+  Vcl.Graphics,
   Vcl.Forms,
   Vcl.ComCtrls,
   Vcl.StdCtrls,
@@ -467,8 +468,7 @@ begin
     mPage.LoadFrom(mSettings);
     mMaster := mPage.ControlOf('PairColors') as TCheckBox;
     Assert.IsTrue(mPage.Reveal('PairGuides'));
-    // System.UITypes deklariert TFontStyle mit Bereich; ohne Vcl.Graphics kennt Delphi fsBold nicht (E2003).
-    Assert.IsTrue(TFontStyle.fsBold in mMaster.Font.Style, 'Hauptschalter hervorgehoben');
+    Assert.IsTrue(fsBold in mMaster.Font.Style, 'Hauptschalter hervorgehoben');
     Assert.AreSame(SheetOf(mMaster), mPage.Pages.ActivePage, 'dessen Seite gewählt');
     Assert.IsNotNull(mPage.Navigation.Selected);
   finally

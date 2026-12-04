@@ -68,6 +68,8 @@ uses
   Atlas.IDE.Assistants.Shell.SettingsSection,
   Atlas.IDE.Editor.Shell.SettingsSection.View,
   Atlas.IDE.Editor.Shell.SettingsSection.Code,
+  Atlas.IDE.Editor.Shell.SettingsSection.Completion,
+  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -289,6 +291,8 @@ begin
     TAtlasDebugSettingsSection, TAtlasRulesEditorSection, TAtlasTestsCompilerSection,
     // Blockende, uses abblenden, Unterstreichung und die übrigen Zeilen des Moduls Editor (#1455).
     TAtlasEditorViewSection, TAtlasEditorCodeSection,
+    // Vorschau der Vervollständigung (Reiter Vervollständigung des Moduls Editor, #1455).
+    TAtlasEditorCompletionSection,
     // Änderungsmarken der KI-Assistenten (#2616).
     TAtlasAssistantsSettingsSection]);
   mHost := TForm.CreateNew(nil);
@@ -323,6 +327,8 @@ begin
     mHost.Free;
     mWelcome.Revoke;
     RevokeAll(mModules);
+    // Die Favoriten liest der Reiter Vervollständigung beim ersten Zeigen; freigeben wie das Modul Editor beim Stop.
+    TAtlasIdeFavorites.Release;
   end;
 end;
 

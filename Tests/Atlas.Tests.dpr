@@ -1,4 +1,4 @@
-program Atlas.Tests;
+﻿program Atlas.Tests;
 
 {$IFNDEF TESTINSIGHT}
 {$APPTYPE CONSOLE}

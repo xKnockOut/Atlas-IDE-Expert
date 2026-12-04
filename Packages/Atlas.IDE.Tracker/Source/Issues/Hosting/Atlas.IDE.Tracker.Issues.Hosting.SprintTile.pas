@@ -338,17 +338,18 @@ procedure TAtlasTrackerSprintView.UpdateContent;
 var
   mOldHeight: Integer;
 begin
-  if not HasWindow then
-  begin
-    Exit;
-  end;
   mOldHeight := HeightFor(ContentWidth);
+  // Die Daten auch ohne Fenster übernehmen: BodyHeight misst sie, bevor die Kachel ein Fenster hat.
   FTile := Default(TAtlasSprintTile);
   if FSource <> nil then
   begin
     FTile := FSource.View;
   end;
   FHintKey := '';
+  if not HasWindow then
+  begin
+    Exit;
+  end;
   FBox.Invalidate;
   inherited;
   if mOldHeight <> HeightFor(ContentWidth) then

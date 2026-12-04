@@ -39,6 +39,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Types,
+  Atlas.Plugin.Diagnostics.Guard,
   Vcl.Controls,
   Vcl.Forms,
   Atlas.IDE.Base.Foundation.Modules,
@@ -409,6 +410,8 @@ begin
   mKeep := nil;
   mProvided := nil;
   mRegistry := nil;
+  // Die Fehler der Kachel zählt die gemeinsame Sicherung (TAtlasGuard.Fuse) prozessweit.
+  TAtlasGuard.Fuse.ResetAll;
 end;
 
 end.

@@ -74,6 +74,12 @@ begin
         Result := UpperCase(AInput);
       end;
     end;
+  // Wie die IDE (Atlas.IDE.Tracker.Issues.IdeAttach): Ende der Logdatei über TAtlasAttachLog.
+  Result.Sources.ReadLog :=
+    function(const AFileName: string; ALines: Integer; out AText: string): Boolean
+    begin
+      Result := TAtlasAttachLog.ReadTail(AFileName, ALines, TAtlasAttachLog.cMaxBytes, AText);
+    end;
 end;
 
 function Bitmap(AWidth, AHeight: Integer): TBitmap;
