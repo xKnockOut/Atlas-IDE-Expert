@@ -14,7 +14,9 @@
 //   Markierungssuche von Base, In Methode suchen, Units suchen),
 // - Hörer für Einstellungen und Thema,
 // - die übernommene IDE-Aktion „Units“ (Strg+F12) für die
-//   Tastenkürzel-Übersicht (IAtlasTakenActions).
+//   Tastenkürzel-Übersicht (IAtlasTakenActions),
+// - den Eintrag „Suche“ der Aktivitätsleisten (#3055): öffnet bzw. schließt die Suchleiste, Plakette mit den
+//   Treffern der letzten Suche über Dateien.
 // Anfragen der Abfrage gehen über TAtlasIdeHost.RunRequestAsync: Antworten
 // erreichen das Modul nur, solange es angemeldet ist (Regel 3).
 // Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
@@ -53,6 +55,7 @@ uses
   Atlas.IDE.Search.UnitSearch.Hosting.Commands,
   Atlas.IDE.Search.Query.Hosting.Service,
   Atlas.IDE.Search.Shell.BookmarkHits,
+  Atlas.IDE.Search.Shell.Activity,
   Atlas.IDE.Search.Adapters.Module,
   Atlas.IDE.Search.Shell.Meaning,
   Atlas.Plugin.Settings.Access;
@@ -461,6 +464,7 @@ begin
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasTakenActions, mRef);
   GScope.Provide(IAtlasPaletteSourceProvider, mRef);
+  ProvideSearchActivity(GScope);
   ProvideSettingsSections;
   Result := True;
 end;

@@ -257,6 +257,7 @@
         <DCCReference Include="Source\Toolbar\Atlas.IDE.Editor.Toolbar.Hosting.Customizer.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Editing.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Start.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Activity.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorAdapters.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorAppearance.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorCommands.pas"/>

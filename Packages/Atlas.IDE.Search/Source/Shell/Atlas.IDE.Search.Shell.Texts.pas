@@ -29,7 +29,7 @@ type
     SettingsSearchSelectAll,
     BookmarkHitsCommand,
     // Werte suchen (#2607).
-    SettingsSearchValue, SettingsSearchValueSystemColors,
+    SettingsSearchValue, SettingsSearchValueSystemColors, ActivitySearch,
     // Suche nach Bedeutung (#2294).
     SettingsSearchMeaning, MeaningTitle, MeaningStatus, MeaningEmpty, MeaningPath, MeaningListTitle, MeaningNoWords,
     MeaningNoHits, MeaningNoServer, MeaningNoResults);
@@ -102,6 +102,7 @@ const
      'Atlas-Suche: Treffer als Lesezeichengruppe',
      'Schalter „Wert“: Zahlen und Farben in allen Schreibweisen finden ($F0F0F0 = 15790320 = RGB(240, 240, 240))',
      'Mit „Wert“ auch Systemfarben mit diesem Standardwert (clBtnFace …)',
+     'Suche',
      'Suche nach Bedeutung: „?“ in der Befehlspalette stellt eine Frage („?wo wird der Rabatt berechnet“)',
      'Suche nach Bedeutung',
      'Enter: passende Routinen und Typen im Ergebnisfenster · ohne KI',
@@ -166,6 +167,7 @@ const
      'Atlas Search: matches as bookmark group',
      'Switch “Value”: find numbers and colors in every notation ($F0F0F0 = 15790320 = RGB(240, 240, 240))',
      'With “Value” also system colors with this default value (clBtnFace …)',
+     'Search',
      'Search by meaning: “?” in the command palette asks a question (“?where is the discount calculated”)',
      'Search by meaning',
      'Enter: matching routines and types in the results window · without AI',

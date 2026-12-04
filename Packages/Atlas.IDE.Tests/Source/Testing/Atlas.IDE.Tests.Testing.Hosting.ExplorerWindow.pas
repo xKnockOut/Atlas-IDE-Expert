@@ -15,7 +15,8 @@ uses
   System.Classes,
   Vcl.Forms,
   Atlas.IDE.Tests.Testing.Contract.Explorer,
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame;
+  Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame,
+  Atlas.Plugin.ActivityBar.Contract;
 
 type
   TAtlasIdeTestsExplorerWindow = class
@@ -29,6 +30,8 @@ type
     class function ExistingFrame: TAtlasTestsExplorerFrame; static;
     class function Visible: Boolean; static;
     class procedure Hide; static;
+    /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
+    class procedure DockTo(ASide: TAtlasActivitySide); static;
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
@@ -211,6 +214,11 @@ end;
 class procedure TAtlasIdeTestsExplorerWindow.Hide;
 begin
   TAtlasIdeDockWindow.HideIfAny(Host);
+end;
+
+class procedure TAtlasIdeTestsExplorerWindow.DockTo(ASide: TAtlasActivitySide);
+begin
+  TAtlasIdeDockWindow.DockToSide(Host, ASide);
 end;
 
 class procedure TAtlasIdeTestsExplorerWindow.ApplyTheme;

@@ -52,6 +52,7 @@ uses
   Atlas.IDE.Debugger.Shell.Contracts,
   Atlas.IDE.Debugger.Debug.Composition,
   Atlas.IDE.Debugger.Shell.Values,
+  Atlas.IDE.Debugger.Shell.Activity,
   Atlas.IDE.Debugger.Shell.Breakpoints,
   Atlas.IDE.Debugger.Shell.Run,
   Atlas.IDE.Debugger.Shell.Session,
@@ -340,6 +341,7 @@ begin
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasFollowsEditorView, mRef);
   GScope.Provide(IAtlasHoverValueSource, mRef);
+  ProvideVariablesActivity(GScope);
   // Verträge zwischen Modulen: Debug-Notiz und Exception-Verlauf für „An Issue anhängen …“ (#1276), Halt für
   // „Test daraus anlegen …“ (#1873).
   ProvideDebugContracts(GScope);

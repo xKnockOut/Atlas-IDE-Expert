@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Base.ActivityBar.Hosting.Service;
 
 // Aktivitätsleisten links und rechts am IDE-Hauptfenster (#3055), Gastgeber:
-// - Einhängen: je Seite eine TAtlasActivityBar im Panel PanelFrame des Hauptfensters, links mit alLeft vor
+// - Einhängen: je Seite eine TAtlasActivityDragBar im Panel PanelFrame des Hauptfensters, links mit alLeft vor
 //   PanelLeft, rechts mit alRight hinter PanelRight, beide unter der ControlBar1 und außerhalb von EditWindow_0 (Probe
 //   im Issue). Ohne angedockten Editor (schwebendes Layout: EditWindow_0 liegt nicht in PanelFrame) bleiben beide
 //   aus. Gibt die IDE das Panel frei (Desktop-Wechsel, Beenden), meldet FreeNotification das; der nächste Takt hängt
@@ -12,7 +12,14 @@
 //   trägt unten Atlas-Server und Zahnrad.
 // - Takt (300 ms): IsShown und Badge je Eintrag; die Leiste zeichnet nur bei geändertem Inhalt.
 // - Klick: TAtlasActivityLayout.Click nach ui.activityBar.mode, nach dem Klick ausgeführt (die IDE holt beim
-//   Drücken den Fokus). Rechtsklick: In linke/rechte Leiste, Nach oben/unten, Ausblenden, Ausgeblendete zeigen,
+//   Drücken den Fokus). Gezeigt wird das Fenster, wo es liegt; beim ersten Zeigen über die Leiste je Seite und
+//   Sitzung (Modus Switch: jedes Mal) dockt es danach im Dockbereich der Seite der Leiste an (DockTo).
+// - Modus Switch (ui.activityBar.mode): Alle Fenster einer Seite teilen sich deren Dockbereich, gezeigt ist je Seite
+//   höchstens eins. Beim Wechsel nach Switch gehen die übrigen gezeigten Fenster einer Seite aus. Umschalten im
+//   Zahnradmenü unter „Klickverhalten“.
+// - Ziehen: Während ein Eintrag gezogen wird, sind beide Leisten zu sehen; die Leiste unter der Maus zeigt die
+//   Einfügestelle. Loslassen über einer Leiste legt den Eintrag dorthin (TAtlasActivityLayout.MoveTo), anderswo
+//   bleibt alles, wie es war. Rechtsklick: In linke/rechte Leiste, Nach oben/unten, Ausblenden, Ausgeblendete zeigen,
 //   Vorgabe wiederherstellen, Aktivitätsleisten ausblenden; Zahnrad: Atlas- und IDE-Optionen, Anpassen, Ausblenden.
 //   Jede Änderung schreibt ui.activityBar.items bzw. ui.activityBar.enabled.
 // - Fehler in Einträgen oder Leisten zählt die Sicherung TAtlasFeature.ActivityBar; löst sie aus, verschwinden die
@@ -33,6 +40,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.ActivityBar,
+  Atlas.Plugin.ActivityBar.Layout,
   Atlas.IDE.Base.ActivityBar.Hosting.Bar,
   Atlas.IDE.Base.ActivityBar.Hosting.Menu;
 
@@ -49,6 +57,28 @@ type
     ServerHint: TFunc<string>;
     ShowServer: TProc;
     AtlasOptions: TProc;
+  end;
+
+  /// <summary>Ablegen eines gezogenen Eintrags: Kennung, und ob er über einer Leiste losgelassen wurde (Seite,
+  /// Einfügestelle).</summary>
+  TAtlasActivityDropEvent = reference to procedure(const AId: string; AHit: Boolean; ASide: TAtlasActivitySide;
+    AIndex: Integer);
+
+  /// <summary>Ziehen zwischen den Leisten (#3055): Leiste unter der Maus, Einfügestrich, Ablegen. ABar liefert die
+  /// Leiste einer Seite (nil ohne).</summary>
+  TAtlasActivityDrops = class
+  private
+    FBar: TFunc<TAtlasActivitySide, TAtlasActivityDragBar>;
+    FOnDrop: TAtlasActivityDropEvent;
+    function Target(const APoint: TPoint; out ASide: TAtlasActivitySide; out AIndex: Integer): Boolean;
+    procedure Mark(AHit: Boolean; ATarget: TAtlasActivitySide; AIndex: Integer);
+  public
+    constructor Create(const ABar: TFunc<TAtlasActivitySide, TAtlasActivityDragBar>;
+      const AOnDrop: TAtlasActivityDropEvent);
+    /// <summary>Maus beim Ziehen über APoint (Bildschirm): beide Leisten zeigen, Einfügestrich setzen.</summary>
+    procedure Moved(const APoint: TPoint);
+    /// <summary>Losgelassen über APoint (Bildschirm): Strich weg, OnDrop melden.</summary>
+    procedure Dropped(const AId: string; const APoint: TPoint);
   end;
 
   TAtlasActivityBars = class
@@ -79,14 +109,19 @@ type
     FSubscription: IAtlasRegistration;
     FItems: TArray<IAtlasActivityItem>;
     FDirty: Boolean;
-    FBars: array[TAtlasActivitySide] of TAtlasActivityBar;
+    FBars: array[TAtlasActivitySide] of TAtlasActivityDragBar;
     FWatch: TWatch;
     FTimer: TTimer;
     FMenu: TAtlasActivityMenu;
+    /// <summary>Über die Leiste schon angedockte Fenster dieser Sitzung.</summary>
+    FDocked: TAtlasActivityDockMemory;
+    FDrops: TAtlasActivityDrops;
+    /// <summary>Zuletzt angewandter Modus; ein Wechsel nach Switch räumt die Seiten auf.</summary>
+    FMode: TAtlasActivityMode;
     procedure Tick(Sender: TObject);
     procedure ReadItems;
     function EnsureBars: Boolean;
-    function NewBar(AFrame: TWinControl; ASide: TAtlasActivitySide): TAtlasActivityBar;
+    function NewBar(AFrame: TWinControl; ASide: TAtlasActivitySide): TAtlasActivityDragBar;
     procedure RemoveBars;
     procedure Refresh;
     function ViewOf(ASide: TAtlasActivitySide): TAtlasActivityBarView;
@@ -100,7 +135,9 @@ type
     procedure ShowItemMenu(const AId: string; const APoint: TPoint);
     procedure ShowSettingsMenu(const APoint: TPoint);
     procedure ShowMoreMenu(ASide: TAtlasActivitySide; const APoint: TPoint);
-    procedure WireBar(ABar: TAtlasActivityBar);
+    procedure WireBar(ABar: TAtlasActivityDragBar);
+    procedure AddModeMenu;
+    procedure ApplyMode;
     procedure BarFreed(AComponent: TComponent);
   public
     constructor Create(const AHooks: TAtlasActivityBarHooks);
@@ -133,12 +170,12 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Vcl.Menus,
-  Atlas.Plugin.ActivityBar.Layout,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
+  Atlas.ToolsApi.Windows.SideDock,
   Atlas.IDE.Base.ActivityBar.Hosting.Items,
   Atlas.IDE.Base.ActivityBar.Hosting.Texts;
 
@@ -154,33 +191,6 @@ const
 function Texts(AId: TAtlasActivityBarTextId): string;
 begin
   Result := TAtlasActivityBarStrings.Text(AId);
-end;
-
-function FindChild(AParent: TWinControl; const AName: string; ADepth: Integer): TWinControl;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  if (AParent = nil) or (ADepth < 0) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to AParent.ControlCount - 1 do
-  begin
-    if AParent.Controls[mIndex] is TWinControl then
-    begin
-      Result := TWinControl(AParent.Controls[mIndex]);
-      if SameText(Result.Name, AName) then
-      begin
-        Exit;
-      end;
-      Result := FindChild(Result, AName, ADepth - 1);
-      if Result <> nil then
-      begin
-        Exit;
-      end;
-    end;
-  end;
 end;
 
 { Freie Hilfen }
@@ -271,7 +281,7 @@ begin
 end;
 
 /// <summary>Klick auf AId wie in der Leiste (Menü „Weitere …“).</summary>
-function ClickAction(AOwner: TAtlasActivityBars; const AId: string): TProc;
+function ClickAction(const AClicked: TAtlasActivityIdEvent; const AId: string): TProc;
 var
   mId: string;
 begin
@@ -279,7 +289,7 @@ begin
   Result :=
     procedure
     begin
-      AOwner.ItemClicked(mId);
+      AClicked(mId);
     end;
 end;
 
@@ -337,6 +347,21 @@ begin
   FListener := mListener;
   FListenerRef := mListener;
   FDirty := True;
+  FDrops := TAtlasActivityDrops.Create(
+    function(ASide: TAtlasActivitySide): TAtlasActivityDragBar
+    begin
+      Result := mOwner.FBars[ASide];
+    end,
+    procedure(const AId: string; AHit: Boolean; ASide: TAtlasActivitySide; AIndex: Integer)
+    begin
+      if AHit then
+      begin
+        StorePlacements(TAtlasActivityLayout.MoveTo(EntriesOf(mOwner.FItems), StoredPlacements, AId, ASide,
+          AIndex));
+      end;
+      mOwner.Refresh;
+    end);
+  FMode := TAtlasActivityLayout.ModeOf(TAtlasSettings.Current.ActivityBarMode);
   if Assigned(FHooks.Subscribe) then
   begin
     FSubscription := FHooks.Subscribe(FListenerRef);
@@ -368,6 +393,8 @@ begin
   FListenerRef := nil;
   RemoveBars;
   FItems := nil;
+  FDocked := Default(TAtlasActivityDockMemory);
+  FreeAndNil(FDrops);
   FreeAndNil(FMenu);
   if FWatch <> nil then
   begin
@@ -383,10 +410,42 @@ begin
   if Wanted then
   begin
     Refresh;
+    ApplyMode;
   end
   else
   begin
     RemoveBars;
+  end;
+end;
+
+procedure TAtlasActivityBars.ApplyMode;
+var
+  mMode: TAtlasActivityMode;
+  mSide: TAtlasActivitySide;
+  mId: string;
+  mItem: IAtlasActivityItem;
+begin
+  mMode := TAtlasActivityLayout.ModeOf(TAtlasSettings.Current.ActivityBarMode);
+  if mMode = FMode then
+  begin
+    Exit;
+  end;
+  FMode := mMode;
+  if mMode <> TAtlasActivityMode.Switch then
+  begin
+    Exit;
+  end;
+  // Ein Bereich je Seite: Von den gezeigten Fenstern einer Seite bleibt das oberste.
+  for mSide := Low(TAtlasActivitySide) to High(TAtlasActivitySide) do
+  begin
+    for mId in TAtlasActivityLayout.SwitchExtras(ShownOn(mSide)) do
+    begin
+      mItem := ItemIn(FItems, mId);
+      if mItem <> nil then
+      begin
+        mItem.Hide;
+      end;
+    end;
   end;
 end;
 
@@ -460,9 +519,9 @@ begin
   end;
 end;
 
-function TAtlasActivityBars.NewBar(AFrame: TWinControl; ASide: TAtlasActivitySide): TAtlasActivityBar;
+function TAtlasActivityBars.NewBar(AFrame: TWinControl; ASide: TAtlasActivitySide): TAtlasActivityDragBar;
 begin
-  Result := TAtlasActivityBar.Create(nil);
+  Result := TAtlasActivityDragBar.Create(nil);
   Result.Side := ASide;
   Result.SetColors(TAtlasIdeStyle.ChromeColors);
   WireBar(Result);
@@ -490,9 +549,9 @@ begin
   begin
     Exit;
   end;
-  mFrame := FindChild(Application.MainForm, cFrameName, 0);
+  mFrame := TAtlasIdeSideDock.FindChild(Application.MainForm, cFrameName, 0);
   // Schwebendes Layout: Der Editor liegt nicht im Hauptfenster.
-  if (mFrame = nil) or (FindChild(mFrame, cEditWindowName, cEditWindowDepth) = nil) then
+  if (mFrame = nil) or (TAtlasIdeSideDock.FindChild(mFrame, cEditWindowName, cEditWindowDepth) = nil) then
   begin
     RemoveBars;
     Exit;
@@ -527,7 +586,7 @@ end;
 procedure TAtlasActivityBars.RemoveBars;
 var
   mSide: TAtlasActivitySide;
-  mBar: TAtlasActivityBar;
+  mBar: TAtlasActivityDragBar;
 begin
   for mSide := Low(TAtlasActivitySide) to High(TAtlasActivitySide) do
   begin
@@ -635,15 +694,16 @@ var
   mItem, mOther: IAtlasActivityItem;
   mPlacement: TAtlasActivityPlacement;
   mClick: TAtlasActivityClick;
-  mId: string;
+  mId, mKey: string;
 begin
   mItem := ItemIn(FItems, AId);
   if (mItem = nil) or not TAtlasActivityLayout.Find(EntriesOf(FItems), StoredPlacements, AId, mPlacement) then
   begin
     Exit;
   end;
+  mKey := TAtlasActivityLayout.DockKey(AId, mPlacement.Side);
   mClick := TAtlasActivityLayout.Click(TAtlasActivityLayout.ModeOf(TAtlasSettings.Current.ActivityBarMode), AId,
-    mItem.IsShown, ShownOn(mPlacement.Side));
+    mItem.IsShown, FDocked.Has(mKey), ShownOn(mPlacement.Side));
   for mId in mClick.HideOthers do
   begin
     mOther := ItemIn(FItems, mId);
@@ -652,17 +712,22 @@ begin
       mOther.Hide;
     end;
   end;
-  if mClick.Show then
-  begin
-    mItem.Show;
-  end
-  else
+  if not mClick.Show then
   begin
     mItem.Hide;
+    Exit;
+  end;
+  // Erst zeigen (legt ein neues Fenster an), dann andocken, dann erneut zeigen (Reiter wählen, Gastgeber zeigen).
+  mItem.Show;
+  if mClick.Dock then
+  begin
+    mItem.DockTo(mPlacement.Side);
+    FDocked.Add(mKey);
+    mItem.Show;
   end;
 end;
 
-procedure TAtlasActivityBars.WireBar(ABar: TAtlasActivityBar);
+procedure TAtlasActivityBars.WireBar(ABar: TAtlasActivityDragBar);
 var
   mOwner: TAtlasActivityBars;
   mSide: TAtlasActivitySide;
@@ -672,7 +737,7 @@ begin
   ABar.OnItem :=
     procedure(const AId: string)
     begin
-      mOwner.Later(ClickAction(mOwner, AId));
+      mOwner.Later(ClickAction(mOwner.ItemClicked, AId));
     end;
   ABar.OnItemMenu :=
     procedure(const AId: string; const APoint: TPoint)
@@ -684,12 +749,125 @@ begin
     begin
       mOwner.ShowMoreMenu(mSide, APoint);
     end;
+  ABar.OnDragMove :=
+    procedure(const AId: string; const APoint: TPoint)
+    begin
+      try
+        mOwner.FDrops.Moved(APoint);
+      except
+        on E: Exception do
+        begin
+          mOwner.Failed(E);
+        end;
+      end;
+    end;
+  ABar.OnDragDrop :=
+    procedure(const AId: string; const APoint: TPoint)
+    begin
+      try
+        mOwner.FDrops.Dropped(AId, APoint);
+      except
+        on E: Exception do
+        begin
+          mOwner.Failed(E);
+        end;
+      end;
+    end;
   ABar.OnServer := FHooks.ShowServer;
   ABar.OnSettings :=
     procedure(APoint: TPoint)
     begin
       mOwner.ShowSettingsMenu(APoint);
     end;
+end;
+
+{ TAtlasActivityDrops }
+
+constructor TAtlasActivityDrops.Create(const ABar: TFunc<TAtlasActivitySide, TAtlasActivityDragBar>;
+  const AOnDrop: TAtlasActivityDropEvent);
+begin
+  inherited Create;
+  FBar := ABar;
+  FOnDrop := AOnDrop;
+end;
+
+function TAtlasActivityDrops.Target(const APoint: TPoint; out ASide: TAtlasActivitySide;
+  out AIndex: Integer): Boolean;
+var
+  mSide: TAtlasActivitySide;
+  mBar: TAtlasActivityDragBar;
+  mLocal: TPoint;
+begin
+  Result := False;
+  ASide := TAtlasActivitySide.Left;
+  AIndex := -1;
+  for mSide := Low(TAtlasActivitySide) to High(TAtlasActivitySide) do
+  begin
+    mBar := FBar(mSide);
+    if (mBar = nil) or not mBar.Visible or not mBar.HandleAllocated then
+    begin
+      Continue;
+    end;
+    mLocal := mBar.ScreenToClient(APoint);
+    if mBar.ClientRect.Contains(mLocal) then
+    begin
+      ASide := mSide;
+      AIndex := mBar.DropIndexAt(mLocal.Y);
+      Exit(True);
+    end;
+  end;
+end;
+
+procedure TAtlasActivityDrops.Mark(AHit: Boolean; ATarget: TAtlasActivitySide; AIndex: Integer);
+var
+  mSide: TAtlasActivitySide;
+  mBar: TAtlasActivityDragBar;
+begin
+  for mSide := Low(TAtlasActivitySide) to High(TAtlasActivitySide) do
+  begin
+    mBar := FBar(mSide);
+    if mBar = nil then
+    begin
+      Continue;
+    end;
+    if AHit and (mSide = ATarget) then
+    begin
+      mBar.SetDropMark(AIndex);
+    end
+    else
+    begin
+      mBar.SetDropMark(-1);
+    end;
+  end;
+end;
+
+procedure TAtlasActivityDrops.Moved(const APoint: TPoint);
+var
+  mSide, mTarget: TAtlasActivitySide;
+  mIndex: Integer;
+  mBar: TAtlasActivityDragBar;
+begin
+  // Auch eine leere Leiste nimmt Einträge auf: Während des Ziehens sind beide zu sehen.
+  for mSide := Low(TAtlasActivitySide) to High(TAtlasActivitySide) do
+  begin
+    mBar := FBar(mSide);
+    if (mBar <> nil) and not mBar.Visible then
+    begin
+      mBar.Visible := True;
+    end;
+  end;
+  Mark(Target(APoint, mTarget, mIndex), mTarget, mIndex);
+end;
+
+procedure TAtlasActivityDrops.Dropped(const AId: string; const APoint: TPoint);
+var
+  mSide: TAtlasActivitySide;
+  mIndex: Integer;
+  mHit: Boolean;
+begin
+  Mark(False, TAtlasActivitySide.Left, -1);
+  mHit := Target(APoint, mSide, mIndex);
+  FOnDrop(AId, mHit, mSide, mIndex);
 end;
 
 { Menüs }
@@ -779,6 +957,43 @@ begin
   end;
 end;
 
+/// <summary>ui.activityBar.mode auf AMode setzen und mit AApply anwenden; eigene Routine, damit jede Aktion ihren
+/// Modus behält.</summary>
+function ModeAction(AMode: TAtlasActivityMode; const AApply: TProc): TProc;
+begin
+  Result :=
+    procedure
+    var
+      mNext: TAtlasPluginSettings;
+    begin
+      mNext := TAtlasSettings.Stored;
+      mNext.ActivityBarMode := TAtlasActivityLayout.ModeText(AMode);
+      TAtlasSettings.Update(mNext);
+      AApply();
+    end;
+end;
+
+procedure TAtlasActivityBars.AddModeMenu;
+var
+  mParent: TMenuItem;
+  mMode: TAtlasActivityMode;
+  mOwner: TAtlasActivityBars;
+  mApply: TProc;
+begin
+  mOwner := Self;
+  mApply :=
+    procedure
+    begin
+      mOwner.ApplyMode;
+    end;
+  mMode := TAtlasActivityLayout.ModeOf(TAtlasSettings.Current.ActivityBarMode);
+  mParent := FMenu.AddSub(Texts(TAtlasActivityBarTextId.ClickBehavior));
+  FMenu.AddState(mParent, Texts(TAtlasActivityBarTextId.ModeToggle), ModeAction(TAtlasActivityMode.Toggle, mApply),
+    True, mMode = TAtlasActivityMode.Toggle);
+  FMenu.AddState(mParent, Texts(TAtlasActivityBarTextId.ModeSwitch), ModeAction(TAtlasActivityMode.Switch, mApply),
+    True, mMode = TAtlasActivityMode.Switch);
+end;
+
 procedure TAtlasActivityBars.ShowItemMenu(const AId: string; const APoint: TPoint);
 begin
   FMenu.Start;
@@ -802,6 +1017,7 @@ begin
     end);
   FMenu.AddLine;
   AddCustomizeMenu;
+  AddModeMenu;
   FMenu.Add(nil, Texts(TAtlasActivityBarTextId.HideBars), ToggleEnabled);
   FMenu.Popup(APoint);
 end;
@@ -821,7 +1037,7 @@ begin
     mItem := ItemIn(FItems, mId);
     if mItem <> nil then
     begin
-      FMenu.AddState(nil, mItem.Info.Caption, ClickAction(Self, mId), True, mItem.IsShown);
+      FMenu.AddState(nil, mItem.Info.Caption, ClickAction(ItemClicked, mId), True, mItem.IsShown);
     end;
   end;
   FMenu.Popup(APoint);
