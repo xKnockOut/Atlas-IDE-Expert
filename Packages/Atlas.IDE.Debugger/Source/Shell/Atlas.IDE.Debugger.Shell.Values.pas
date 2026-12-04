@@ -6,14 +6,12 @@
 // Debugger-Dialogen, Fenster „Auswerten“, „Warum bin ich hier?“, Laufzeit zwischen Haltepunkten, Werte ändern,
 // Debug-Hover aufklappen und Fenster „Variablen“. Sie fragen den Server nur, wenn er ohnehin läuft. Dazu der
 // Speicherverlauf (#858, Werte des Prozesses über die Sitzung; ohne Server), der nach dem Schrittfilter startet.
-// Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls bereit, dazu das Fenster „Variablen“ als
-// Eintrag „Ausführen und Debuggen“ der Aktivitätsleisten (#3055).
+// Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls bereit.
 
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.ActivityBar;
+  Atlas.IDE.Base.Foundation.Modules;
 
 /// <summary>Teile für Werte und Ausdrücke in ihrer Startreihenfolge; AScope ist der Scope des Moduls für
 /// Serverbefehle.</summary>
@@ -29,8 +27,6 @@ procedure ValueThemeChanged;
 procedure ShowVariablesWindow;
 /// <summary>Befehl „Variablen“ sichtbar: debug.variablesWindow an.</summary>
 function VariablesWindowVisible: Boolean;
-/// <summary>Fenster „Variablen“ als Eintrag „Ausführen und Debuggen“ der Aktivitätsleisten (#3055).</summary>
-function VariablesActivityItem: IAtlasActivityItem;
 /// <summary>Befehl Atlas.DebugMemory: Fenster „Atlas: Speicher“.</summary>
 procedure ShowDebugMemory;
 function DebugMemoryVisible: Boolean;
@@ -48,8 +44,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Base.Core.Modules.ActivityItem,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.DataFlow,
@@ -707,26 +701,6 @@ end;
 function VariablesWindowVisible: Boolean;
 begin
   Result := TAtlasIdeSettings.Current.DebugVariablesWindow;
-end;
-
-function VariablesActivityItem: IAtlasActivityItem;
-const
-  cId = 'atlas.debug';
-  /// <summary>Codepunkt „Käfer“ in Segoe Fluent Icons / MDL2 Assets.</summary>
-  cGlyph = $EBE8;
-  /// <summary>Linke Leiste vor Tests und „Atlas-Prüfung“.</summary>
-  cOrder = 50;
-var
-  mParts: TAtlasActivityItemParts;
-begin
-  mParts := Default(TAtlasActivityItemParts);
-  mParts.Info := TAtlasActivityItem.NewInfo(cId,
-    TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.ActivityDebug), cGlyph, TAtlasActivitySide.Left, cOrder);
-  mParts.IsShown := TAtlasIdeDebugVariablesWindow.Visible;
-  mParts.Show := ShowVariablesWindow;
-  mParts.Hide := TAtlasIdeDebugVariablesWindow.Hide;
-  mParts.DockTo := TAtlasIdeDebugVariablesWindow.DockTo;
-  Result := TAtlasActivityItem.Create(mParts);
 end;
 
 end.

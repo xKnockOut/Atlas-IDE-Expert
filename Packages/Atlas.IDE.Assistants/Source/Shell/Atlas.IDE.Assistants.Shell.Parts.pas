@@ -4,14 +4,12 @@
 // Start und Stopp der Eingänge (Builds, Änderungen, Rückfragen, Debuggen), des KI-Protokolls, der Anzeige
 // „KI-Assistent aktiv“ mit Pause, des IDE-Zustands, der Kopplung und der Teile mit KI-Anbieter, dazu ein
 // TAtlasAssistantsTick je laufendem Teil. Aktivität und Protokoll gehören der Composition, die sie mit AttachParts
-// übergibt; die Modulklasse erreicht die Teile über ModuleHooks. Das KI-Protokoll ist der Eintrag „Assistent“ der
-// Aktivitätsleisten (#3055).
+// übergibt; die Modulklasse erreicht die Teile über ModuleHooks.
 
 interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Assistants.Access.Activity,
   Atlas.IDE.Assistants.Access.Log,
   Atlas.IDE.Assistants.Adapters.Module;
@@ -23,8 +21,6 @@ procedure AttachParts(AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistant
 function Parts: TArray<IAtlasFeaturePart>;
 /// <summary>Was die Modulklasse von den Teilen braucht.</summary>
 function ModuleHooks: TAtlasAssistantsModuleHooks;
-/// <summary>Fenster „Atlas-KI-Protokoll“ als Eintrag „Assistent“ der Aktivitätsleisten (#3055), rechts.</summary>
-function ActivityItem: IAtlasActivityItem;
 
 implementation
 
@@ -34,7 +30,6 @@ uses
   Atlas.IDE.Assistants.Access.BuildInbox,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Base.Core.Modules.ActivityItem,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Base.Core.Host,
@@ -436,27 +431,6 @@ begin
 end;
 
 /// <summary>Was die Modulklasse von den Teilen braucht.</summary>
-function ActivityItem: IAtlasActivityItem;
-const
-  cId = 'atlas.assistant';
-  /// <summary>Codepunkt „Roboter“ in Segoe Fluent Icons / MDL2 Assets.</summary>
-  cGlyph = $E99A;
-  /// <summary>Rechte Leiste unter „Issues“.</summary>
-  cOrder = 40;
-var
-  mParts: TAtlasActivityItemParts;
-begin
-  mParts := Default(TAtlasActivityItemParts);
-  mParts.Info := TAtlasActivityItem.NewInfo(cId,
-    TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.ActivityAssistant), cGlyph,
-    TAtlasActivitySide.Right, cOrder);
-  mParts.IsShown := TAtlasIdeAssistantsLogWindow.Visible;
-  mParts.Show := ShowLog;
-  mParts.Hide := TAtlasIdeAssistantsLogWindow.Hide;
-  mParts.DockTo := TAtlasIdeAssistantsLogWindow.DockTo;
-  Result := TAtlasActivityItem.Create(mParts);
-end;
-
 function ModuleHooks: TAtlasAssistantsModuleHooks;
 begin
   Result := Default(TAtlasAssistantsModuleHooks);

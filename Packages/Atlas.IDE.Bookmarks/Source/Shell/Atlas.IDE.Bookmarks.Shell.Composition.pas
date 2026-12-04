@@ -36,8 +36,6 @@ uses
   Atlas.IDE.Bookmarks.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.ActivityBar,
-  Atlas.IDE.Base.Core.Modules.ActivityItem,
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
@@ -49,8 +47,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Service,
   Atlas.IDE.Bookmarks.Marks.Providers.Access,
   Atlas.IDE.Bookmarks.Marks.Hosting.Ide,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Window,
-  Atlas.IDE.Bookmarks.Shell.Texts,
+  Atlas.IDE.Bookmarks.Shell.Activity,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord,
   Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces,
@@ -223,28 +220,6 @@ begin
     TAtlasFeaturePart.AtLevel('Tours', TAtlasSafeLevel.Safe, ToursStarted, StartTours, StopTours)];
 end;
 
-/// <summary>Fenster „Lesezeichen“ als Eintrag der Aktivitätsleisten (#3055), links unten.</summary>
-function ActivityItem: IAtlasActivityItem;
-const
-  cId = 'atlas.bookmarks';
-  /// <summary>Codepunkt „Lesezeichen“ in Segoe Fluent Icons / MDL2 Assets.</summary>
-  cGlyph = $E8A4;
-  /// <summary>Linke Leiste unter „Atlas-Prüfung“.</summary>
-  cOrder = 70;
-var
-  mParts: TAtlasActivityItemParts;
-begin
-  mParts := Default(TAtlasActivityItemParts);
-  mParts.Info := TAtlasActivityItem.NewInfo(cId,
-    TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.ActivityBookmarks), cGlyph, TAtlasActivitySide.Left,
-    cOrder);
-  mParts.IsShown := TAtlasIdeBookmarksWindow.Visible;
-  mParts.Show := TAtlasIdeBookmarks.ShowWindow;
-  mParts.Hide := TAtlasIdeBookmarksWindow.Hide;
-  mParts.DockTo := TAtlasIdeBookmarksWindow.DockTo;
-  Result := TAtlasActivityItem.Create(mParts);
-end;
-
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
 /// ausgeschaltet einstellen lässt.</summary>
 procedure ProvideSettingsSections;
@@ -288,7 +263,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasOverviewBookmarks, mRef);
-  GScope.Provide(IAtlasActivityItem, ActivityItem);
+  ProvideBookmarksActivity(GScope);
   // Reiter „Gemerkt“ der Willkommensseite (#755) über den Vertrag (#1456).
   GScope.Provide(IAtlasSavedPlacesSource, TAtlasIdeSavedPlaces.Create as IAtlasSavedPlacesSource);
   // Treffer der Atlas-Suche als Lesezeichengruppe (#2557) über den Vertrag.

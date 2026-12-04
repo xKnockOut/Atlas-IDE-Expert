@@ -145,6 +145,7 @@
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Replacing.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Hosting.Commands.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Search.Adapters.Module.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Activity.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Services.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.BookmarkHits.pas"/>

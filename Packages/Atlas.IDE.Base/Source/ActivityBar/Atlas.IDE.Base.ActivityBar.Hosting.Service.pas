@@ -157,6 +157,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
+  Atlas.ToolsApi.Windows.SideDock,
   Atlas.IDE.Base.ActivityBar.Hosting.Items,
   Atlas.IDE.Base.ActivityBar.Hosting.Texts;
 
@@ -172,33 +173,6 @@ const
 function Texts(AId: TAtlasActivityBarTextId): string;
 begin
   Result := TAtlasActivityBarStrings.Text(AId);
-end;
-
-function FindChild(AParent: TWinControl; const AName: string; ADepth: Integer): TWinControl;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  if (AParent = nil) or (ADepth < 0) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to AParent.ControlCount - 1 do
-  begin
-    if AParent.Controls[mIndex] is TWinControl then
-    begin
-      Result := TWinControl(AParent.Controls[mIndex]);
-      if SameText(Result.Name, AName) then
-      begin
-        Exit;
-      end;
-      Result := FindChild(Result, AName, ADepth - 1);
-      if Result <> nil then
-      begin
-        Exit;
-      end;
-    end;
-  end;
 end;
 
 { Freie Hilfen }
@@ -556,9 +530,9 @@ begin
   begin
     Exit;
   end;
-  mFrame := FindChild(Application.MainForm, cFrameName, 0);
+  mFrame := TAtlasIdeSideDock.FindChild(Application.MainForm, cFrameName, 0);
   // Schwebendes Layout: Der Editor liegt nicht im Hauptfenster.
-  if (mFrame = nil) or (FindChild(mFrame, cEditWindowName, cEditWindowDepth) = nil) then
+  if (mFrame = nil) or (TAtlasIdeSideDock.FindChild(mFrame, cEditWindowName, cEditWindowDepth) = nil) then
   begin
     RemoveBars;
     Exit;

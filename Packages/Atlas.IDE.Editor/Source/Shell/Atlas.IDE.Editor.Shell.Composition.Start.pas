@@ -40,10 +40,7 @@ uses
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Base.Foundation.ActivityBar,
-  Atlas.IDE.Base.Core.Modules.ActivityItem,
-  Atlas.IDE.Editor.Outline.Hosting.Service,
-  Atlas.IDE.Editor.Outline.Hosting.Window,
-  Atlas.IDE.Editor.Shell.Texts,
+  Atlas.IDE.Editor.Shell.Activity,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Base.Shell.Session.Editors,
   Atlas.IDE.Editor.Adapters.EditorContributions,
@@ -142,28 +139,6 @@ begin
     begin
       Result := ProvideEditorSources(AScope, AHooks);
     end;
-end;
-
-/// <summary>Fenster „Gliederung“ (#537) als Eintrag der Aktivitätsleisten (#3055), links unter der Struktur.
-/// </summary>
-function OutlineActivityItem: IAtlasActivityItem;
-const
-  cId = 'atlas.outline';
-  /// <summary>Codepunkt „Liste“ in Segoe Fluent Icons / MDL2 Assets.</summary>
-  cGlyph = $EA37;
-  /// <summary>Linke Leiste unter Objektinspektor und Struktur.</summary>
-  cOrder = 30;
-var
-  mParts: TAtlasActivityItemParts;
-begin
-  mParts := Default(TAtlasActivityItemParts);
-  mParts.Info := TAtlasActivityItem.NewInfo(cId, TAtlasEditorStrings.Text(TAtlasEditorTextId.ActivityOutline), cGlyph,
-    TAtlasActivitySide.Left, cOrder);
-  mParts.IsShown := TAtlasIdeOutlineWindow.Visible;
-  mParts.Show := TAtlasIdeOutline.ShowWindow;
-  mParts.Hide := TAtlasIdeOutlineWindow.Hide;
-  mParts.DockTo := TAtlasIdeOutlineWindow.DockTo;
-  Result := TAtlasActivityItem.Create(mParts);
 end;
 
 procedure StartEditorComposition(const AScope: IAtlasModuleScope);

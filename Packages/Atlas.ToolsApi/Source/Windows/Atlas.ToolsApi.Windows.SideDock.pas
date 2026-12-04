@@ -19,6 +19,9 @@ uses
 type
   TAtlasIdeSideDock = class
   public
+    /// <summary>Steuerelement AName unter AParent bis zur Tiefe ADepth (0 = nur direkte Kinder); nil ohne.
+    /// </summary>
+    class function FindChild(AParent: TWinControl; const AName: string; ADepth: Integer): TWinControl; static;
     /// <summary>Lage von AForm; None ohne Form.</summary>
     class function PlaceOf(AForm: TCustomForm): TAtlasActivityDockPlace; static;
     /// <summary>Dockbereich der Seite ASide im Hauptfenster; nil ohne angedockten Editor.</summary>
@@ -39,7 +42,33 @@ const
   /// </summary>
   cEditWindowDepth = 3;
 
-function FindChild(AParent: TWinControl; const AName: string; ADepth: Integer): TWinControl;
+/// <summary>Reiterfenster im Bereich APanel, das Fenster als Reiter aufnimmt; nil ohne.</summary>
+function TabSite(APanel: TWinControl): TWinControl;
+var
+  mIndex: Integer;
+  mControl: TControl;
+begin
+  Result := nil;
+  for mIndex := 0 to APanel.ControlCount - 1 do
+  begin
+    mControl := APanel.Controls[mIndex];
+    if (mControl is TCustomTabControl) and TWinControl(mControl).DockSite then
+    begin
+      Exit(TWinControl(mControl));
+    end;
+    if mControl is TWinControl then
+    begin
+      Result := TabSite(TWinControl(mControl));
+      if Result <> nil then
+      begin
+        Exit;
+      end;
+    end;
+  end;
+end;
+
+class function TAtlasIdeSideDock.FindChild(AParent: TWinControl; const AName: string;
+  ADepth: Integer): TWinControl;
 var
   mIndex: Integer;
 begin
@@ -58,31 +87,6 @@ begin
         Exit;
       end;
       Result := FindChild(Result, AName, ADepth - 1);
-      if Result <> nil then
-      begin
-        Exit;
-      end;
-    end;
-  end;
-end;
-
-/// <summary>Reiterfenster im Bereich APanel, das Fenster als Reiter aufnimmt; nil ohne.</summary>
-function TabSite(APanel: TWinControl): TWinControl;
-var
-  mIndex: Integer;
-  mControl: TControl;
-begin
-  Result := nil;
-  for mIndex := 0 to APanel.ControlCount - 1 do
-  begin
-    mControl := APanel.Controls[mIndex];
-    if (mControl is TCustomTabControl) and TWinControl(mControl).DockSite then
-    begin
-      Exit(TWinControl(mControl));
-    end;
-    if mControl is TWinControl then
-    begin
-      Result := TabSite(TWinControl(mControl));
       if Result <> nil then
       begin
         Exit;
