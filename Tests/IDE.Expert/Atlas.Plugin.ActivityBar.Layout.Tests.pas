@@ -41,6 +41,8 @@ type
     procedure ClickDocksOncePerSideInToggle;
     [Test]
     procedure SwitchExtrasKeepFirst;
+    [Test]
+    procedure DockMemoryRemembersKeys;
   end;
 
 implementation
@@ -264,6 +266,18 @@ begin
   Assert.AreEqual('b,c', Joined(TAtlasActivityLayout.SwitchExtras(TArray<string>.Create('a', 'b', 'c'))));
   Assert.AreEqual('', Joined(TAtlasActivityLayout.SwitchExtras(TArray<string>.Create('a'))));
   Assert.AreEqual('', Joined(TAtlasActivityLayout.SwitchExtras(nil)));
+end;
+
+procedure TAtlasActivityLayoutTests.DockMemoryRemembersKeys;
+var
+  mMemory: TAtlasActivityDockMemory;
+begin
+  mMemory := Default(TAtlasActivityDockMemory);
+  Assert.IsFalse(mMemory.Has('a:left'), 'leer');
+  mMemory.Add('a:left');
+  mMemory.Add('a:left');
+  Assert.IsTrue(mMemory.Has('a:left'));
+  Assert.IsFalse(mMemory.Has('a:right'), 'andere Seite');
 end;
 
 initialization

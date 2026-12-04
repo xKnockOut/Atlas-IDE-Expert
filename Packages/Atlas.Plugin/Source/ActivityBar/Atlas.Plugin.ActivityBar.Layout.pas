@@ -56,6 +56,16 @@ type
     Dock: Boolean;
   end;
 
+  /// <summary>Über die Leiste schon angedockte Fenster einer Sitzung (Schlüssel aus TAtlasActivityLayout.DockKey).
+  /// </summary>
+  TAtlasActivityDockMemory = record
+  private
+    FKeys: TArray<string>;
+  public
+    function Has(const AKey: string): Boolean;
+    procedure Add(const AKey: string);
+  end;
+
   TAtlasActivityLayout = class
   public const
     cDelimiter = ',';
@@ -263,6 +273,30 @@ begin
     begin
       Result := Result + [mIndex];
     end;
+  end;
+end;
+
+{ TAtlasActivityDockMemory }
+
+function TAtlasActivityDockMemory.Has(const AKey: string): Boolean;
+var
+  mKey: string;
+begin
+  for mKey in FKeys do
+  begin
+    if mKey = AKey then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+procedure TAtlasActivityDockMemory.Add(const AKey: string);
+begin
+  if not Has(AKey) then
+  begin
+    FKeys := FKeys + [AKey];
   end;
 end;
 

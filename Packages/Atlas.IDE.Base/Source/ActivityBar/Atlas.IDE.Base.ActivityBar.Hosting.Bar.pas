@@ -12,10 +12,10 @@
 // - Klick beim Loslassen (TAtlasEditorBar): Eintrag OnItem, „Weitere …“ OnMore, Server OnServer, Zahnrad
 //   OnSettings. Rechtsklick bzw. Menütaste: OnItemMenu mit der Kennung des Eintrags ('' außerhalb eines Eintrags).
 //   Tooltip je Feld aus der View.
-// - Ziehen eines Eintrags (linke Taste, ab der Ziehschwelle der VCL): OnDragMove meldet laufend Kennung und Ort auf
-//   dem Bildschirm, OnDragDrop beim Loslassen; der Klick fällt dann aus. Welche Leiste das Ziel ist, entscheiden die
-//   Leisten gemeinsam (TAtlasActivityBars); SetDropMark zeigt die Einfügestelle als Strich, DropIndexAt rechnet sie
-//   aus der Höhe.
+// - TAtlasActivityDragBar ergänzt das Ziehen eines Eintrags (linke Taste, ab der Ziehschwelle der VCL): OnDragMove
+//   meldet laufend Kennung und Ort auf dem Bildschirm, OnDragDrop beim Loslassen; der Klick fällt dann aus. Welche
+//   Leiste das Ziel ist, entscheiden die Leisten gemeinsam (TAtlasActivityBars); SetDropMark zeigt die
+//   Einfügestelle als Strich, DropIndexAt rechnet sie aus der Höhe.
 // Nur im Hauptthread.
 
 interface
@@ -88,8 +88,6 @@ type
     cGlyphMore = $E712;
     cGlyphServer = $E968;
     cGlyphSettings = $E713;
-    /// <summary>Dicke des Strichs an der Einfügestelle beim Ziehen.</summary>
-    cDropMarkHeight = 2;
   private
     FSide: TAtlasActivitySide;
     FView: TAtlasActivityBarView;
@@ -98,28 +96,18 @@ type
     FOnMore: TProc<TPoint>;
     FOnServer: TProc;
     FOnSettings: TProc<TPoint>;
-    FOnDragMove: TAtlasActivityDragEvent;
-    FOnDragDrop: TAtlasActivityDragEvent;
-    /// <summary>Eintrag unter der gedrückten Taste ('' ohne), Ort des Drückens, Ziehen läuft, Klick fällt aus.
-    /// </summary>
-    FDragId: string;
-    FDragFrom: TPoint;
-    FDragging: Boolean;
-    FSkipClick: Boolean;
-    /// <summary>Einfügestelle beim Ziehen; -1 ohne.</summary>
-    FDropMark: Integer;
-    function Plan: TAtlasActivitySlotPlan;
     function BottomCount: Integer;
     function ScreenPointOf(APart: Integer): TPoint;
-    function ItemIdOf(APart: Integer): string;
     procedure PaintSlot(const ARect: TRect; AGlyph: Integer; AActive, AHot: Boolean);
     procedure PaintAccent(const ARect: TRect);
     procedure PaintBadge(const ARect: TRect; const AText: string);
     procedure PaintServerDot(const ARect: TRect);
     procedure PaintEdge;
-    procedure PaintDropMark;
     procedure SetSide(AValue: TAtlasActivitySide);
   protected
+    function Plan: TAtlasActivitySlotPlan;
+    /// <summary>Kennung des Eintrags APart; '' außerhalb der Einträge.</summary>
+    function ItemIdOf(APart: Integer): string;
     function PartAt(AX, AY: Integer): Integer; override;
     function PartHint(APart: Integer): string; override;
     function PartEnabled(APart: Integer): Boolean; override;
@@ -127,9 +115,6 @@ type
     procedure ContextMenu(const APoint: TPoint; APart: Integer); override;
     procedure Paint; override;
     procedure Resize; override;
-    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
-    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
-    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
     procedure SetView(const AView: TAtlasActivityBarView);
@@ -138,12 +123,6 @@ type
     function PartRect(APart: Integer): TRect;
     /// <summary>Kennungen der Einträge, die nicht in die Leiste passen (Menü „Weitere …“).</summary>
     function OverflowIds: TArray<string>;
-    /// <summary>Einfügestelle beim Ziehen auf der Höhe AY (Client): vor den wievielten gezeigten Eintrag.</summary>
-    function DropIndexAt(AY: Integer): Integer;
-    /// <summary>Einfügestelle zeigen (vor Eintrag AIndex, ab ihrer Zahl unter dem letzten); -1 = keine.</summary>
-    procedure SetDropMark(AIndex: Integer);
-    /// <summary>Ein Eintrag wird gerade gezogen.</summary>
-    function Dragging: Boolean;
     /// <summary>Symbolzeichensatz: Segoe Fluent Icons, sonst Segoe MDL2 Assets.</summary>
     class function IconFont: string; static;
     /// <summary>Breite der Leiste bei APPI.</summary>
@@ -155,6 +134,37 @@ type
     property OnMore: TProc<TPoint> read FOnMore write FOnMore;
     property OnServer: TProc read FOnServer write FOnServer;
     property OnSettings: TProc<TPoint> read FOnSettings write FOnSettings;
+  end;
+
+  /// <summary>Aktivitätsleiste, deren Einträge sich ziehen lassen (#3055).</summary>
+  TAtlasActivityDragBar = class(TAtlasActivityBar)
+  public const
+    /// <summary>Dicke des Strichs an der Einfügestelle beim Ziehen.</summary>
+    cDropMarkHeight = 2;
+  private
+    FOnDragMove: TAtlasActivityDragEvent;
+    FOnDragDrop: TAtlasActivityDragEvent;
+    /// <summary>Eintrag unter der gedrückten Taste ('' ohne), Ort des Drückens, Ziehen läuft, Klick fällt aus.
+    /// </summary>
+    FDragId: string;
+    FDragFrom: TPoint;
+    FDragging: Boolean;
+    FSkipClick: Boolean;
+    /// <summary>Einfügestelle beim Ziehen; -1 ohne.</summary>
+    FDropMark: Integer;
+    procedure PaintDropMark;
+  protected
+    procedure PartClicked(APart: Integer; AShift: TShiftState; AX, AY: Integer); override;
+    procedure Paint; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    /// <summary>Einfügestelle beim Ziehen auf der Höhe AY (Client): vor den wievielten gezeigten Eintrag.</summary>
+    function DropIndexAt(AY: Integer): Integer;
+    /// <summary>Einfügestelle zeigen (vor Eintrag AIndex, ab ihrer Zahl unter dem letzten); -1 = keine.</summary>
+    procedure SetDropMark(AIndex: Integer);
     property OnDragMove: TAtlasActivityDragEvent read FOnDragMove write FOnDragMove;
     property OnDragDrop: TAtlasActivityDragEvent read FOnDragDrop write FOnDragDrop;
     property DropMark: Integer read FDropMark;
@@ -224,7 +234,6 @@ begin
   FixedHeight := False;
   Width := ScaleValue(cBaseWidth);
   FSide := TAtlasActivitySide.Left;
-  FDropMark := -1;
 end;
 
 class function TAtlasActivityBar.IconFont: string;
@@ -394,11 +403,6 @@ end;
 
 procedure TAtlasActivityBar.PartClicked(APart: Integer; AShift: TShiftState; AX, AY: Integer);
 begin
-  // Loslassen nach dem Ziehen ist kein Klick.
-  if FSkipClick then
-  begin
-    Exit;
-  end;
   case APart of
     cPartMore:
       if Assigned(FOnMore) then
@@ -428,93 +432,6 @@ begin
   if Assigned(FOnItemMenu) then
   begin
     FOnItemMenu(ItemIdOf(APart), ClientToScreen(APoint));
-  end;
-end;
-
-function TAtlasActivityBar.DropIndexAt(AY: Integer): Integer;
-begin
-  Result := TAtlasActivitySlots.DropIndex(Plan.Tops, Scale(cSlot), AY);
-end;
-
-procedure TAtlasActivityBar.SetDropMark(AIndex: Integer);
-begin
-  if AIndex < 0 then
-  begin
-    AIndex := -1;
-  end;
-  if FDropMark = AIndex then
-  begin
-    Exit;
-  end;
-  FDropMark := AIndex;
-  Invalidate;
-end;
-
-function TAtlasActivityBar.Dragging: Boolean;
-begin
-  Result := FDragging;
-end;
-
-procedure TAtlasActivityBar.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-begin
-  inherited MouseDown(Button, Shift, X, Y);
-  FDragging := False;
-  FDragId := '';
-  if Button = mbLeft then
-  begin
-    FDragId := ItemIdOf(PartAt(X, Y));
-    FDragFrom := TPoint.Create(X, Y);
-  end;
-end;
-
-procedure TAtlasActivityBar.MouseMove(Shift: TShiftState; X, Y: Integer);
-begin
-  inherited MouseMove(Shift, X, Y);
-  if (FDragId = '') or not (ssLeft in Shift) then
-  begin
-    Exit;
-  end;
-  if not FDragging and ((Abs(X - FDragFrom.X) > Mouse.DragThreshold) or
-    (Abs(Y - FDragFrom.Y) > Mouse.DragThreshold)) then
-  begin
-    FDragging := True;
-  end;
-  if FDragging then
-  begin
-    Cursor := crDrag;
-    if Assigned(FOnDragMove) then
-    begin
-      FOnDragMove(FDragId, ClientToScreen(TPoint.Create(X, Y)));
-    end;
-  end;
-end;
-
-procedure TAtlasActivityBar.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-var
-  mId: string;
-  mDropped: Boolean;
-begin
-  mDropped := FDragging and (Button = mbLeft);
-  mId := FDragId;
-  FSkipClick := mDropped;
-  try
-    inherited MouseUp(Button, Shift, X, Y);
-  finally
-    FSkipClick := False;
-  end;
-  if Button <> mbLeft then
-  begin
-    Exit;
-  end;
-  FDragging := False;
-  FDragId := '';
-  if mDropped then
-  begin
-    Cursor := crDefault;
-    if Assigned(FOnDragDrop) then
-    begin
-      FOnDragDrop(mId, ClientToScreen(TPoint.Create(X, Y)));
-    end;
   end;
 end;
 
@@ -641,34 +558,6 @@ begin
   Canvas.Ellipse(mLeft, mTop, mLeft + mSize, mTop + mSize);
 end;
 
-procedure TAtlasActivityBar.PaintDropMark;
-var
-  mTops: TArray<Integer>;
-  mTop: Integer;
-begin
-  if FDropMark < 0 then
-  begin
-    Exit;
-  end;
-  mTops := Plan.Tops;
-  if FDropMark <= High(mTops) then
-  begin
-    mTop := mTops[FDropMark];
-  end
-  else if mTops <> nil then
-  begin
-    mTop := mTops[High(mTops)] + Scale(cSlot);
-  end
-  else
-  begin
-    mTop := Scale(cRim);
-  end;
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := ToColor(Colors.Accent);
-  Canvas.FillRect(TRect.Create(Scale(cHotInset), mTop - Scale(cDropMarkHeight) div 2, ClientWidth - Scale(cHotInset),
-    mTop + Scale(cDropMarkHeight) - Scale(cDropMarkHeight) div 2));
-end;
-
 procedure TAtlasActivityBar.Paint;
 var
   mPlan: TAtlasActivitySlotPlan;
@@ -697,7 +586,140 @@ begin
   begin
     PaintSlot(PartRect(cPartSettings), cGlyphSettings, False, Hot = cPartSettings);
   end;
+end;
+
+{ TAtlasActivityDragBar }
+
+constructor TAtlasActivityDragBar.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FDropMark := -1;
+end;
+
+procedure TAtlasActivityDragBar.PartClicked(APart: Integer; AShift: TShiftState; AX, AY: Integer);
+begin
+  // Loslassen nach dem Ziehen ist kein Klick.
+  if FSkipClick then
+  begin
+    Exit;
+  end;
+  inherited PartClicked(APart, AShift, AX, AY);
+end;
+
+procedure TAtlasActivityDragBar.Paint;
+begin
+  inherited Paint;
   PaintDropMark;
+end;
+
+function TAtlasActivityDragBar.DropIndexAt(AY: Integer): Integer;
+begin
+  Result := TAtlasActivitySlots.DropIndex(Plan.Tops, Scale(cSlot), AY);
+end;
+
+procedure TAtlasActivityDragBar.SetDropMark(AIndex: Integer);
+begin
+  if AIndex < 0 then
+  begin
+    AIndex := -1;
+  end;
+  if FDropMark = AIndex then
+  begin
+    Exit;
+  end;
+  FDropMark := AIndex;
+  Invalidate;
+end;
+
+procedure TAtlasActivityDragBar.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  FDragging := False;
+  FDragId := '';
+  if Button = mbLeft then
+  begin
+    FDragId := ItemIdOf(PartAt(X, Y));
+    FDragFrom := TPoint.Create(X, Y);
+  end;
+end;
+
+procedure TAtlasActivityDragBar.MouseMove(Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseMove(Shift, X, Y);
+  if (FDragId = '') or not (ssLeft in Shift) then
+  begin
+    Exit;
+  end;
+  if not FDragging and ((Abs(X - FDragFrom.X) > Mouse.DragThreshold) or
+    (Abs(Y - FDragFrom.Y) > Mouse.DragThreshold)) then
+  begin
+    FDragging := True;
+  end;
+  if FDragging then
+  begin
+    Cursor := crDrag;
+    if Assigned(FOnDragMove) then
+    begin
+      FOnDragMove(FDragId, ClientToScreen(TPoint.Create(X, Y)));
+    end;
+  end;
+end;
+
+procedure TAtlasActivityDragBar.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  mId: string;
+  mDropped: Boolean;
+begin
+  mDropped := FDragging and (Button = mbLeft);
+  mId := FDragId;
+  FSkipClick := mDropped;
+  try
+    inherited MouseUp(Button, Shift, X, Y);
+  finally
+    FSkipClick := False;
+  end;
+  if Button <> mbLeft then
+  begin
+    Exit;
+  end;
+  FDragging := False;
+  FDragId := '';
+  if mDropped then
+  begin
+    Cursor := crDefault;
+    if Assigned(FOnDragDrop) then
+    begin
+      FOnDragDrop(mId, ClientToScreen(TPoint.Create(X, Y)));
+    end;
+  end;
+end;
+
+procedure TAtlasActivityDragBar.PaintDropMark;
+var
+  mTops: TArray<Integer>;
+  mTop: Integer;
+begin
+  if FDropMark < 0 then
+  begin
+    Exit;
+  end;
+  mTops := Plan.Tops;
+  if FDropMark <= High(mTops) then
+  begin
+    mTop := mTops[FDropMark];
+  end
+  else if mTops <> nil then
+  begin
+    mTop := mTops[High(mTops)] + Scale(cSlot);
+  end
+  else
+  begin
+    mTop := Scale(cRim);
+  end;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := ToColor(Colors.Accent);
+  Canvas.FillRect(TRect.Create(Scale(cHotInset), mTop - Scale(cDropMarkHeight) div 2, ClientWidth - Scale(cHotInset),
+    mTop + Scale(cDropMarkHeight) - Scale(cDropMarkHeight) div 2));
 end;
 
 end.
