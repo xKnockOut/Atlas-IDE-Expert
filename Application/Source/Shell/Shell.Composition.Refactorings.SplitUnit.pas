@@ -27,6 +27,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,

@@ -250,7 +250,9 @@ begin
   TAtlasUnitSearch.SortByName(mList);
   mAll := TAtlasUnitSearch.OriginsForScope('library');
   // Abnahme #777: "-t:test sett" blendet Tests aus.
-  Assert.AreEqual('Atlas.Plugin.Settings.StoreIo,Atlas.IDE.Base.Settings.Hosting.Page',
+  // Nach der Umbenennung (#3093) trifft "sett" als Teilfolge auch Base.Platform.Results (baSE plaTform resulTs).
+  Assert.AreEqual('Atlas.IDE.Base.Settings.Hosting.Page,Atlas.Plugin.Settings.StoreIo,' +
+    'Atlas.IDE.Base.Platform.Results.Frame',
     Names(mList, TAtlasUnitSearch.Order(mList, TAtlasUnitQuery.Parse('-t:test sett', True), mAll, [])));
   // "p:ide t:form" zeigt nur Formulare aus Atlas.IDE.Expert.
   Assert.AreEqual('Atlas.IDE.Base.Platform.Results.Frame',
@@ -277,7 +279,9 @@ begin
   // "Settings" trifft Page (aktives Projekt), Tests (andere) und Plugin (aktiv) gleich gut.
   mOrder := TAtlasUnitSearch.Order(mList, TAtlasUnitQuery.Parse('Settings', True),
     TAtlasUnitSearch.OriginsForScope('group'), []);
-  Assert.AreEqual('Atlas.Plugin.Settings.StoreIo,Atlas.IDE.Base.Settings.Hosting.Page,Atlas.Plugin.Settings.StoreIo.Tests', Names(mList, mOrder));
+  // Gleich gute Treffer nach Namen (#3093 benannte die Units um).
+  Assert.AreEqual('Atlas.IDE.Base.Settings.Hosting.Page,Atlas.Plugin.Settings.StoreIo,' +
+    'Atlas.Plugin.Settings.StoreIo.Tests', Names(mList, mOrder));
   for mIndex := 0 to High(mList) do
   begin
     mList[mIndex].IsOpen := mList[mIndex].Name = 'Atlas.Plugin.Settings.StoreIo.Tests';

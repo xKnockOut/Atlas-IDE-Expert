@@ -737,7 +737,8 @@ begin
     Assert.IsTrue(mBar.Parts.PreserveCaseBox.Visible);
     Assert.IsTrue(mBar.Parts.PreserveCaseBox.Parent = mBar.Parts.ReplaceRow, 'in der Ersetzen-Zeile');
     Assert.IsTrue(mBar.Query.Options.PreserveCase);
-    // Mit „Groß/klein“ ausgegraut und ohne Wirkung.
+    // Mit „Groß/klein“ ausgegraut und ohne Wirkung. SampleQuery sucht Bezeichner; dort gilt „Groß/klein“ nicht.
+    mBar.Parts.IdentifierBox.Checked := False;
     mBar.Parts.CaseBox.Checked := True;
     Assert.IsFalse(mBar.Parts.PreserveCaseBox.Enabled);
     Assert.AreEqual(TAtlasFindStrings.Text(TAtlasFindTextId.SearchPreserveCaseOffHint),

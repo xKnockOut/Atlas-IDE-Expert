@@ -325,7 +325,7 @@ begin
   Assert.AreEqual(2, Integer(Length(mBuild.Failures)), 'FAILED und REGRESSION, nicht FIXED');
   Assert.AreEqual('Atlas.Core.Index.Tests.TIndexTests.FindsDeclarations', mBuild.Failures[0].Test);
   Assert.AreEqual('Erwartet 3 Deklarationen, gefunden 0', mBuild.Failures[0].Message, 'nur die erste Zeile');
-  Assert.AreEqual('Atlas.IDE.Editor.Hover.Tests.THoverTests.ShowsDocumentation', mBuild.Failures[1].Test);
+  Assert.AreEqual('Atlas.Core.Hover.Tests.THoverTests.ShowsDocumentation', mBuild.Failures[1].Test);
   Assert.AreEqual(482, mBuild.Number, 'Build bleibt');
 end;
 

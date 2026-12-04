@@ -537,6 +537,8 @@ begin
   mEntries := TAtlasKeyEntry.AllFromSettings(mSettings);
   for mEntry in mEntries do
   begin
+    // Gegenstück (#2564) hängt an Peek; Undo/Redo (#3412) sind ohne editor.undoSingleStep aus (Vorgabe);
+    // „Nächste offene“ der Lesezeichengruppen (#2557) hängt an BookmarksNamed.
     if mEntry.Func in [TAtlasKeyFunction.MethodToggleUp, TAtlasKeyFunction.MethodToggleDown,
       TAtlasKeyFunction.UnitSearch, TAtlasKeyFunction.UnitSearchIde, TAtlasKeyFunction.WelcomeSearch,
       TAtlasKeyFunction.Bookmark, TAtlasKeyFunction.GenerateMenu, TAtlasKeyFunction.Notifications,
@@ -554,7 +556,9 @@ begin
       TAtlasKeyFunction.ExpressionType, TAtlasKeyFunction.SafeDelete, TAtlasKeyFunction.CheckFile,
       TAtlasKeyFunction.SectionAppend, TAtlasKeyFunction.AssistantsMention, TAtlasKeyFunction.MultiCursorBoxUp,
       TAtlasKeyFunction.MultiCursorBoxDown, TAtlasKeyFunction.MultiCursorBoxLeft,
-      TAtlasKeyFunction.MultiCursorBoxRight, TAtlasKeyFunction.MultiCursorSequence] then
+      TAtlasKeyFunction.MultiCursorBoxRight, TAtlasKeyFunction.MultiCursorSequence,
+      TAtlasKeyFunction.CounterpartView, TAtlasKeyFunction.TextUndo, TAtlasKeyFunction.TextRedo,
+      TAtlasKeyFunction.BookmarkNextOpen] then
     begin
       Assert.IsTrue(mEntry.Disabled, 'abgeschaltet: ' + IntToStr(Ord(mEntry.Func)));
       Assert.AreEqual(Ord(TAtlasKeyStatus.NoKey), Ord(mEntry.Status('IDE: Klassennavigation')),

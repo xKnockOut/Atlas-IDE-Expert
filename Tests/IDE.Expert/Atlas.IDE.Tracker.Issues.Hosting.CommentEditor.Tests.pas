@@ -193,6 +193,8 @@ begin
   Result := TAtlasCommentEditor.Create(AHost);
   Result.Parent := AHost;
   Result.Align := alClient;
+  // Die Regeln setzt sonst der Gastgeber (Frame, Dialoge); ohne sie reagiert das Feld auf keine Taste.
+  Result.Rules := TAtlasCommentRules.Create;
   Result.Suggest.RequestDelay := 0;
 end;
 

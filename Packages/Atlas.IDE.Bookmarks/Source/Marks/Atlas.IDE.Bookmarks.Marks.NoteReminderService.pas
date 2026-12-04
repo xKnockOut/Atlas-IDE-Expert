@@ -124,6 +124,7 @@ var
   mState: TBranchState;
   mGeneration: Integer;
   mProject: string;
+  mNowUtc: TDateTime;
 begin
   mKey := Key(AProject) + '|' + Trim(ABranch);
   if FBranches.TryGetValue(mKey, mState) and (MinutesBetween(ANowUtc, mState.AtUtc) < cCheckEveryMinutes) then
@@ -138,6 +139,8 @@ begin
   end;
   mGeneration := FGeneration;
   mProject := AProject;
+  // Zeitpunkt der Prüfung (Uhr des Aufrufers), mit dem auch das Alter verglichen wird.
+  mNowUtc := ANowUtc;
   if not Assigned(FBase.BranchCheck) or not FBase.BranchCheck(AProject, Trim(ABranch),
     procedure(ACheck: TAtlasNoteCheckResult)
     var
@@ -150,7 +153,7 @@ begin
       end;
       FPending.Remove(mKey);
       mDone.Check := ACheck;
-      mDone.AtUtc := TTimeZone.Local.ToUniversalTime(Now);
+      mDone.AtUtc := mNowUtc;
       FBranches.AddOrSetValue(mKey, mDone);
       if Assigned(FHooks.Changed) then
       begin

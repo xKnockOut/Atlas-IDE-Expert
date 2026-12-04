@@ -349,7 +349,9 @@ begin
   begin
     mText := mText + StringOfChar(' ', FFrame.Rows[mIndex].Depth) + FFrame.RowText(mIndex) + '|';
   end;
-  Assert.Contains(mText, 'Button1Click|   − Missing|  + Make · class|   ' +
+  // Missing hat keinen Rumpf: „nicht implementiert“ (#2577).
+  Assert.Contains(mText, 'Button1Click|   − Missing · ' +
+    TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineUnimplemented) + '|  + Make · class|   ' +
     TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineReferenceAbove, ['Missing']) + '|  ' +
     TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineDataGroup) + '|', False);
   // Der Verweis steht für den Eintrag, auf den er zeigt; die Kopfzeile „Daten“ für kein Element.

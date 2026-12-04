@@ -303,9 +303,10 @@ begin
     mAllow := True;
     mFrame.List.OnEditing(mFrame.List, mFrame.List.Items[0], mAllow);
     Assert.IsFalse(mAllow);
-    // Kontextmenü: Springen, Umbenennen, Löschen.
+    // Kontextmenü: Springen, Umbenennen, Löschen; die fünf Gruppeneinträge (#2557) nur bei einer Gruppe.
     mFrame.Menu.OnPopup(mFrame.Menu);
-    Assert.AreEqual(3, Integer(mFrame.Menu.Items.Count));
+    Assert.AreEqual(8, Integer(mFrame.Menu.Items.Count));
+    Assert.IsFalse(mFrame.Menu.Items[3].Visible, 'Gruppeneinträge ohne Gruppe verborgen');
     Assert.IsTrue(mFrame.Menu.Items[1].Enabled);
     Assert.AreEqual('Umbenennen', mFrame.Menu.Items[1].Caption);
     mOpened := '';

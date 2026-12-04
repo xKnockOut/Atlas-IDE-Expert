@@ -93,6 +93,8 @@ begin
   FFrame := TAtlasCodeQueryFrame.Create(FForm);
   FFrame.Parent := FForm;
   FFrame.Align := alClient;
+  // Sortieren, Vorschläge und CSV entscheidet das Modell; im Plugin setzt es der Dienst (#3093).
+  FFrame.Events.Model := TAtlasQueryModel.Create;
   FFrame.Events.OnOpenLocation :=
     procedure(AFileName: string; ALine, ACharacter: Integer)
     begin

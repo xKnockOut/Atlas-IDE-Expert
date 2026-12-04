@@ -121,15 +121,15 @@ var
   mQuery: TAtlasQuickOpenQuery;
 begin
   // Der Doppelpunkt vor dem Ergebnistyp ist keine Zeile; das ganze Muster geht an den Server.
-  mQuery := TAtlasQuickOpenQuery.Parse('  fn(string, *, ...): Boolean');
+  mQuery := TAtlasQuickOpenQuery.Parse('  fn(string, *, ...): Boolean', True);
   Assert.AreEqual(Ord(TAtlasQuickOpenMode.ProjectSymbols), Ord(mQuery.Mode));
   Assert.IsTrue(mQuery.Signature);
   Assert.AreEqual('fn(string, *, ...): Boolean', mQuery.Text);
   Assert.AreEqual(0, mQuery.Line);
-  mQuery := TAtlasQuickOpenQuery.Parse('FN (Integer)');
+  mQuery := TAtlasQuickOpenQuery.Parse('FN (Integer)', True);
   Assert.IsTrue(mQuery.Signature);
   // Ohne Klammer ist es ein Dateiname wie jeder andere.
-  mQuery := TAtlasQuickOpenQuery.Parse('fnHaupt');
+  mQuery := TAtlasQuickOpenQuery.Parse('fnHaupt', True);
   Assert.AreEqual(Ord(TAtlasQuickOpenMode.Files), Ord(mQuery.Mode));
   Assert.IsFalse(mQuery.Signature);
   // Mit quickOpen.signatureSearch aus ist fn( gewöhnlicher Suchtext.

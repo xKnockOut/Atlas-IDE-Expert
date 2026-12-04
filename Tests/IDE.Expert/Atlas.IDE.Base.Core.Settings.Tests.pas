@@ -75,13 +75,14 @@ procedure TIdeSettingsTests.TearDown;
 begin
   TAtlasIdeSettings.SetSession(Default(TAtlasToggleSession));
   TAtlasIdeSettings.StoreFactory := FFactory;
-  TAtlasIdeSettings.Release;
-  TAtlasIdeSettings.Reload;
+  // Erst den Ordner zurücksetzen, dann neu lesen: sonst bleibt der Stand aus der Test-settings.json geladen.
   Winapi.Windows.SetEnvironmentVariable('APPDATA', PChar(FAppData));
   if TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);
   end;
+  TAtlasIdeSettings.Release;
+  TAtlasIdeSettings.Reload;
   FFactory := nil;
   FStore := nil;
   FFolder := '';

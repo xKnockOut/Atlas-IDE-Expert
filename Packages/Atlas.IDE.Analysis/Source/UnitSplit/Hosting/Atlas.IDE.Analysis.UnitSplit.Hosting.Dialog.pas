@@ -129,6 +129,8 @@ var
 begin
   FProtocol := AProtocol;
   FModel := AModel;
+  // Eigene Gruppen: Verschieben ändert sonst das geteilte Array des Aufrufers.
+  FModel.Groups := Copy(AModel.Groups);
   inherited CreateDialog(AOwner, TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitTitle,
     [AModel.UnitName]), cDialogWidth);
   mRow := AddRow(cSummaryHeight);
@@ -414,6 +416,7 @@ end;
 procedure TAtlasUnitSplitDialog.ShowModel(const AModel: TAtlasUnitSplitModel);
 begin
   FModel := AModel;
+  FModel.Groups := Copy(AModel.Groups);
   FPending := False;
   FillTree;
   FillGroups;

@@ -86,8 +86,12 @@ begin
   begin
     Assert.IsTrue(TAtlasSearchRegex.Check(mSnippet.Pattern, mError), mSnippet.Pattern + ': ' + mError);
     Assert.AreNotEqual('', mSnippet.Example, mSnippet.Pattern);
-    // Auch leere Treffer zählen (Wortgrenze, Zeilenanfang).
-    Assert.IsTrue(TRegEx.IsMatch(mSnippet.Example, mSnippet.Pattern), mSnippet.Pattern + ' trifft ' + mSnippet.Example);
+    // Auch leere Treffer zählen (Wortgrenze, Zeilenanfang). Delphis TRegEx lässt leere Treffer aus
+    // (preNotEmpty), daher die Grenze zusammen mit dem Zeichen davor oder danach prüfen.
+    Assert.IsTrue(TRegEx.IsMatch(mSnippet.Example, mSnippet.Pattern) or
+      TRegEx.IsMatch(mSnippet.Example, '(?:' + mSnippet.Pattern + ')[\s\S]') or
+      TRegEx.IsMatch(mSnippet.Example, '[\s\S](?:' + mSnippet.Pattern + ')'),
+      mSnippet.Pattern + ' trifft ' + mSnippet.Example);
   end;
 end;
 

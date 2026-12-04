@@ -54,6 +54,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.Text.IndexCache,
+  Atlas.Common.Index.Meaning.Terms,
   Atlas.Tests.FirstUse.Vcl;
 
 /// <summary>Katalog, Export und Import der Einstellungen (#723) einmal durchlaufen: Was dabei beim ersten
@@ -545,6 +546,13 @@ begin
   end;
 end;
 
+/// <summary>Die eingebauten Synonyme der Bedeutungssuche legt TMeaningTerms beim ersten Gebrauch an (Klassenvariable
+/// bis Programmende).</summary>
+procedure WarmUpMeaningSynonyms;
+begin
+  TMeaningTerms.BuiltInSynonyms;
+end;
+
 class procedure TFirstUse.WarmUp;
 begin
   SwitchOffComponentFieldCache;
@@ -568,6 +576,7 @@ begin
   WarmUpVcsTools;
   WarmUpStackTraceMap;
   WarmUpRtlSingletons;
+  WarmUpMeaningSynonyms;
   ShellWarmUpPlatformId;
   TFirstUseVcl.WarmUp;
 end;
