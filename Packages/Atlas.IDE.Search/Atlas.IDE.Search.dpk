@@ -68,6 +68,7 @@ contains
   Atlas.UI.Search.BarFields in 'Source\UI\Search\Atlas.UI.Search.BarFields.pas',
   Atlas.UI.Search.ReplaceFrame in 'Source\UI\Search\Atlas.UI.Search.ReplaceFrame.pas' {AtlasSearchReplaceFrame: TFrame},
   Atlas.IDE.Search.MessageList in 'Source\IDE\Search\Atlas.IDE.Search.MessageList.pas',
+  Atlas.IDE.Search.FormHitMessage in 'Source\IDE\Search\Atlas.IDE.Search.FormHitMessage.pas',
   Atlas.IDE.Search.FileSearch in 'Source\IDE\Search\Atlas.IDE.Search.FileSearch.pas',
   Atlas.IDE.Search.ReplaceWindow in 'Source\IDE\Search\Atlas.IDE.Search.ReplaceWindow.pas',
   Atlas.IDE.Search.Editor in 'Source\IDE\Search\Atlas.IDE.Search.Editor.pas',

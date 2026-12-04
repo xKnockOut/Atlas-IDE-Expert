@@ -1378,6 +1378,7 @@ Atlas.IDE.Search	Atlas.IDE.Search.Composition	IDE/Search/Atlas.IDE.Search.Compos
 Atlas.IDE.Search	Atlas.IDE.Search.Counter	IDE/Search/Atlas.IDE.Search.Counter.pas	Ordner `IDE/Search`
 Atlas.IDE.Search	Atlas.IDE.Search.Editor	IDE/Search/Atlas.IDE.Search.Editor.pas	Ordner `IDE/Search`
 Atlas.IDE.Search	Atlas.IDE.Search.FileSearch	IDE/Search/Atlas.IDE.Search.FileSearch.pas	Ordner `IDE/Search`
+Atlas.IDE.Search	Atlas.IDE.Search.FormHitMessage	IDE/Search/Atlas.IDE.Search.FormHitMessage.pas	Ordner `IDE/Search`
 Atlas.IDE.Search	Atlas.IDE.Search.HistoryFile	IDE/Search/Atlas.IDE.Search.HistoryFile.pas	Ordner `IDE/Search`
 Atlas.IDE.Search	Atlas.IDE.Search.MessageList	IDE/Search/Atlas.IDE.Search.MessageList.pas	Ordner `IDE/Search`
 Atlas.IDE.Search	Atlas.IDE.Search.Painter	IDE/Search/Atlas.IDE.Search.Painter.pas	Ordner `IDE/Search`
