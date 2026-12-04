@@ -915,6 +915,8 @@ uses
   Atlas.Vcl.Controls.WrapLabel.Tests in 'IDE.Expert\Atlas.Vcl.Controls.WrapLabel.Tests.pas',
   Atlas.Vcl.Controls.ZoomView in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ZoomView.pas',
   Atlas.Vcl.Controls.ZoomView.Tests in 'IDE.Expert\Atlas.Vcl.Controls.ZoomView.Tests.pas',
+  Atlas.Vcl.Controls.VirtualTree in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.VirtualTree.pas',
+  Atlas.Vcl.Controls.VirtualTree.Tests in 'IDE.Expert\Atlas.Vcl.Controls.VirtualTree.Tests.pas',
   Atlas.Vcl.Controls.Helpers in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Helpers.pas',
   Atlas.Vcl.Controls.Helpers.Tests in 'IDE.Expert\Atlas.Vcl.Controls.Helpers.Tests.pas',
   Atlas.Vcl.Theme.EditorFont in '..\Packages\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.EditorFont.pas',

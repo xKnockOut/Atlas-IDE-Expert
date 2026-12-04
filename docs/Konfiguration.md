@@ -69,7 +69,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `exclude` | Projekt (atlas.json) | array<string> | – | z. B. `["ThirdParty/**","Generated/*.pas"]` | Ordner und Dateien, die nicht geprüft werden (Glob-Muster relativ zu diesem Ordner: *, **, ?). |
 | `mcp` | gemischt, siehe unten | object | – | z. B. `{"disabledTools":["rename_symbol","apply_code_action"]}`, `{"globalSettings":false}`, `{"prompts":true,"promptLanguage":"en"}` | MCP-Modus (--mcp) für KI-Assistenten. |
 | `assistants` | Projekt (atlas.json) | object | – | z. B. `{"protected":[{"path":"CHANGELOG.md","reason":"Wird beim Release aus Fragmenten erzeugt","use":"Fragment changelog.d/<Issue>-<Stichwort>.md anlegen"},{"path":"**/*SchemaData.pas","reason":"Erzeugt von Tools/Update-ConfigDoc.ps1"}]}` | Regeln für KI-Assistenten: geschützte Dateien, die sie über Atlas (MCP-Werkzeuge, Hook hook_check) nicht ändern dürfen (#2608), und der Abschnitt mit den Regeln aus atlas.json in ihren Anweisungsdateien (#2615, AtlasServer --write-instructions, Befehl „Anweisungen für KI-Assistenten aktualisieren“). |
-| `format` | Projekt (atlas.json) | object | – |  | Formatierung (Dokument und Auswahl formatieren). Gesetzte Werte haben Vorrang vor .editorconfig. |
+| `format` | global und Projekt | object | – |  | Formatierung (Dokument und Auswahl formatieren). Global in settings.json als persönliche Vorgabe für alle Projekte, atlas.json übersteuert je Glied. Reihenfolge: Editor < settings.json < .editorconfig < atlas.json. |
 | `tasks` | global und Projekt | array<object> | – |  | Projektaufgaben (#900): Befehle des Projekts, die das Plugin per Befehlspalette, Menü Atlas › Build, Taste, Statusfeld oder Schnellaktion startet; die Ausgabe steht im Register „Atlas-Aufgaben“, erkannte Fundstellen als Befunde in Problemliste und Editor. Projekt vor global bei gleichem Namen. Variablen in command, args, cwd und env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}. |
 | `issues` | global (settings.json) | object | – |  | Issue-Tracker im Plugin (Tools › Optionen › Atlas › Issue-Tracker, Bereich „Meine Issues“). Persönlich, daher nur in settings.json; der Abschnitt tracker der Projektdatei .atlas gilt daneben für das Team. |
 | `logLevel` | global (settings.json) | string | `"info"` | `"debug"`, `"info"`, `"warning"`, `"error"` | Mindeststufe der Meldungen im Ausgabefenster und in der Logdatei. Gilt ab dem nächsten Start; die Kommandozeilenoption --log-level hat Vorrang. |
@@ -464,22 +464,22 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 
 | Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
 |---|---|---|---|---|---|
-| `format.indentSize` | Projekt (atlas.json) | integer | `2` | 1…16 | Breite einer Einrückungsebene. |
-| `format.useTabs` | Projekt (atlas.json) | boolean | `false` |  | Mit Tabs statt Leerzeichen einrücken. |
-| `format.keywordCase` | Projekt (atlas.json) | string | `"preserve"` | `"preserve"`, `"lower"`, `"upper"` | Schreibweise reservierter Wörter. |
-| `format.trimTrailingWhitespace` | Projekt (atlas.json) | boolean | `true` |  | Leerzeichen am Zeilenende entfernen. |
-| `format.insertFinalNewline` | Projekt (atlas.json) | boolean | `false` |  | Datei mit einem Zeilenende abschließen. |
-| `format.spaceAroundAssignment` | Projekt (atlas.json) | boolean | `true` |  | Genau ein Leerzeichen vor und nach :=. |
-| `format.spaceAfterComma` | Projekt (atlas.json) | boolean | `true` |  | Genau ein Leerzeichen nach Kommas. |
-| `format.endOfLine` | Projekt (atlas.json) | string | – | `"lf"`, `"crlf"` | Zeilenenden vereinheitlichen; ohne Angabe bleiben sie. |
-| `format.reindent` | Projekt (atlas.json) | boolean | `true` |  | Zeilen nach der Blockstruktur einrücken (begin/end, try, case, repeat, Abschnitte). Ausgeschaltet bleibt die vorhandene Einrückung und nur Tabs und Leerzeichen werden umgerechnet. |
-| `format.beginPlacement` | Projekt (atlas.json) | string | `"preserve"` | `"preserve"`, `"newLine"`, `"sameLine"` | begin nach then, else und do: wie vorhanden, in einer eigenen Zeile oder in derselben Zeile. |
-| `format.elsePlacement` | Projekt (atlas.json) | string | `"preserve"` | `"preserve"`, `"newLine"`, `"sameLine"` | else nach end: wie vorhanden, in einer eigenen Zeile oder in derselben Zeile (end else). |
-| `format.maxLineLength` | Projekt (atlas.json) | integer | `0` | 0…1000 | Längere Zeilen nach einem Komma oder vor einem Operator umbrechen; 0 = nie. Gesetzt hat es Vorrang vor max_line_length aus .editorconfig. |
-| `format.alignAssignments` | Projekt (atlas.json) | boolean | `false` |  | := untereinander stehender Zuweisungen ausrichten. |
-| `format.alignDeclarations` | Projekt (atlas.json) | boolean | `false` |  | Doppelpunkte bzw. = untereinander stehender Deklarationen (var, const, Felder, Parameter) ausrichten. |
-| `format.alignComments` | Projekt (atlas.json) | boolean | `false` |  | Kommentare am Zeilenende untereinander stehender Zeilen ausrichten. |
-| `format.sortUses` | Projekt (atlas.json) | boolean | `false` |  | Beim Formatieren der ganzen Datei im Editor (nicht bei einer Auswahl, nicht --format-check/--format-write) die uses-Listen sortieren wie /sortuses: Reihenfolge nach slashCommands.sortUsesOrder, Gruppen nach usesGroupStyle, Kommentar-Abschnitte bleiben, doppelte Einträge fallen weg. Ungenutzte Units streicht das Formatieren nie; Listen mit {$IFDEF} bleiben unberührt. Achtung: Die Reihenfolge bestimmt die Initialisierung der Units. |
+| `format.indentSize` | global und Projekt | integer | `2` | 1…16 | Breite einer Einrückungsebene. |
+| `format.useTabs` | global und Projekt | boolean | `false` |  | Mit Tabs statt Leerzeichen einrücken. |
+| `format.keywordCase` | global und Projekt | string | `"preserve"` | `"preserve"`, `"lower"`, `"upper"` | Schreibweise reservierter Wörter. |
+| `format.trimTrailingWhitespace` | global und Projekt | boolean | `true` |  | Leerzeichen am Zeilenende entfernen. |
+| `format.insertFinalNewline` | global und Projekt | boolean | `false` |  | Datei mit einem Zeilenende abschließen. |
+| `format.spaceAroundAssignment` | global und Projekt | boolean | `true` |  | Genau ein Leerzeichen vor und nach :=. |
+| `format.spaceAfterComma` | global und Projekt | boolean | `true` |  | Genau ein Leerzeichen nach Kommas. |
+| `format.endOfLine` | global und Projekt | string | – | `"lf"`, `"crlf"` | Zeilenenden vereinheitlichen; ohne Angabe bleiben sie. |
+| `format.reindent` | global und Projekt | boolean | `true` |  | Zeilen nach der Blockstruktur einrücken (begin/end, try, case, repeat, Abschnitte). Ausgeschaltet bleibt die vorhandene Einrückung und nur Tabs und Leerzeichen werden umgerechnet. |
+| `format.beginPlacement` | global und Projekt | string | `"preserve"` | `"preserve"`, `"newLine"`, `"sameLine"` | begin nach then, else und do: wie vorhanden, in einer eigenen Zeile oder in derselben Zeile. |
+| `format.elsePlacement` | global und Projekt | string | `"preserve"` | `"preserve"`, `"newLine"`, `"sameLine"` | else nach end: wie vorhanden, in einer eigenen Zeile oder in derselben Zeile (end else). |
+| `format.maxLineLength` | global und Projekt | integer | `0` | 0…1000 | Längere Zeilen nach einem Komma oder vor einem Operator umbrechen; 0 = nie. Gesetzt hat es Vorrang vor max_line_length aus .editorconfig. |
+| `format.alignAssignments` | global und Projekt | boolean | `false` |  | := untereinander stehender Zuweisungen ausrichten. |
+| `format.alignDeclarations` | global und Projekt | boolean | `false` |  | Doppelpunkte bzw. = untereinander stehender Deklarationen (var, const, Felder, Parameter) ausrichten. |
+| `format.alignComments` | global und Projekt | boolean | `false` |  | Kommentare am Zeilenende untereinander stehender Zeilen ausrichten. |
+| `format.sortUses` | global und Projekt | boolean | `false` |  | Beim Formatieren der ganzen Datei im Editor (nicht bei einer Auswahl, nicht --format-check/--format-write) die uses-Listen sortieren wie /sortuses: Reihenfolge nach slashCommands.sortUsesOrder, Gruppen nach usesGroupStyle, Kommentar-Abschnitte bleiben, doppelte Einträge fallen weg. Ungenutzte Units streicht das Formatieren nie; Listen mit {$IFDEF} bleiben unberührt. Achtung: Die Reihenfolge bestimmt die Initialisierung der Units. |
 
 ## issues
 

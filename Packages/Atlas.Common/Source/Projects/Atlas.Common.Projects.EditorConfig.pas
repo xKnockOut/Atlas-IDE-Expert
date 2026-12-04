@@ -5,7 +5,8 @@
 // Dateien und spätere Abschnitte gewinnen. Ausgewertet werden indent_style,
 // indent_size, tab_width, end_of_line, trim_trailing_whitespace,
 // insert_final_newline und max_line_length (Zahl oder off). Abschnittsmuster: *, *.ext, *.{a,b}, Dateiname.
-// TFormatStyles legt Editor-Optionen, .editorconfig und atlas.json übereinander (Editor, Kommandozeile, MCP).
+// TFormatStyles legt Editor-Optionen, globale Vorgaben aus settings.json, .editorconfig und atlas.json
+// übereinander (Editor, Kommandozeile, MCP).
 
 interface
 
@@ -32,8 +33,9 @@ type
     class function Matches(const APattern, AFileName: string): Boolean; static;
   end;
 
-  /// <summary>Formatregeln für eine Datei (#43) in drei Ebenen: die FormattingOptions des Editors (LSP), darüber
-  /// .editorconfig und darüber ausdrücklich gesetzte Werte aus "format" in atlas.json.</summary>
+  /// <summary>Formatregeln für eine Datei (#43) in vier Ebenen: die FormattingOptions des Editors (LSP), darüber
+  /// die globalen Vorgaben aus "format" in settings.json (TFormatStyle.Defaults), darüber .editorconfig und darüber
+  /// ausdrücklich gesetzte Werte aus "format" in atlas.json (TFormatStyle.Given).</summary>
   TFormatStyles = class
   public
     /// <summary>Einstellungen für AFileName aus Editor-Optionen AOptions (nil = keine), .editorconfig (AReadFile
@@ -337,48 +339,48 @@ begin
   end;
 end;
 
-/// <summary>Übernimmt Einrückung, Schreibweise und Zeilenende-Leerraum, wenn AConfigured sie ausdrücklich setzt.
+/// <summary>Übernimmt Einrückung, Schreibweise und Zeilenende-Leerraum aus AConfigured, soweit AKeys sie nennt.
 /// </summary>
-procedure ApplyGivenLayout(var AStyle: TFormatStyle; const AConfigured: TFormatStyle);
+procedure ApplyGivenLayout(var AStyle: TFormatStyle; const AConfigured: TFormatStyle; AKeys: TFormatKeys);
 begin
-  if TFormatKey.IndentSize in AConfigured.Given then
+  if TFormatKey.IndentSize in AKeys then
   begin
     AStyle.IndentSize := AConfigured.IndentSize;
   end;
-  if TFormatKey.UseTabs in AConfigured.Given then
+  if TFormatKey.UseTabs in AKeys then
   begin
     AStyle.UseTabs := AConfigured.UseTabs;
   end;
-  if TFormatKey.KeywordCase in AConfigured.Given then
+  if TFormatKey.KeywordCase in AKeys then
   begin
     AStyle.KeywordCase := AConfigured.KeywordCase;
   end;
-  if TFormatKey.TrimTrailingWhitespace in AConfigured.Given then
+  if TFormatKey.TrimTrailingWhitespace in AKeys then
   begin
     AStyle.TrimTrailingWhitespace := AConfigured.TrimTrailingWhitespace;
   end;
-  if TFormatKey.InsertFinalNewline in AConfigured.Given then
+  if TFormatKey.InsertFinalNewline in AKeys then
   begin
     AStyle.InsertFinalNewline := AConfigured.InsertFinalNewline;
   end;
 end;
 
-/// <summary>Übernimmt Abstände, Zeilenende und Zeilenlänge, wenn AConfigured sie ausdrücklich setzt.</summary>
-procedure ApplyGivenSpacing(var AStyle: TFormatStyle; const AConfigured: TFormatStyle);
+/// <summary>Übernimmt Abstände, Zeilenende und Zeilenlänge aus AConfigured, soweit AKeys sie nennt.</summary>
+procedure ApplyGivenSpacing(var AStyle: TFormatStyle; const AConfigured: TFormatStyle; AKeys: TFormatKeys);
 begin
-  if TFormatKey.SpaceAroundAssignment in AConfigured.Given then
+  if TFormatKey.SpaceAroundAssignment in AKeys then
   begin
     AStyle.SpaceAroundAssignment := AConfigured.SpaceAroundAssignment;
   end;
-  if TFormatKey.SpaceAfterComma in AConfigured.Given then
+  if TFormatKey.SpaceAfterComma in AKeys then
   begin
     AStyle.SpaceAfterComma := AConfigured.SpaceAfterComma;
   end;
-  if TFormatKey.EndOfLine in AConfigured.Given then
+  if TFormatKey.EndOfLine in AKeys then
   begin
     AStyle.EndOfLine := AConfigured.EndOfLine;
   end;
-  if TFormatKey.MaxLineLength in AConfigured.Given then
+  if TFormatKey.MaxLineLength in AKeys then
   begin
     AStyle.MaxLineLength := AConfigured.MaxLineLength;
   end;
@@ -390,12 +392,15 @@ class function TFormatStyles.Resolve(const AOptions: TJSONValue; const AFileName
   const AConfigured: TFormatStyle; const AReadFile: TEditorConfigReadFile): TFormatStyle;
 begin
   Result := EditorStyle(AOptions);
+  // Globale Vorgaben (settings.json) gelten für alle Projekte; die .editorconfig des Projekts geht ihnen vor.
+  ApplyGivenLayout(Result, AConfigured, AConfigured.Defaults);
+  ApplyGivenSpacing(Result, AConfigured, AConfigured.Defaults);
   if Assigned(AReadFile) and (AFileName <> '') then
   begin
     Result := TEditorConfig.ForFile(AFileName, AReadFile, Result);
   end;
-  ApplyGivenLayout(Result, AConfigured);
-  ApplyGivenSpacing(Result, AConfigured);
+  ApplyGivenLayout(Result, AConfigured, AConfigured.Given);
+  ApplyGivenSpacing(Result, AConfigured, AConfigured.Given);
   // Diese Schalter kennt weder der Editor noch .editorconfig (#43).
   Result.Reindent := AConfigured.Reindent;
   Result.BeginPlacement := AConfigured.BeginPlacement;
@@ -405,6 +410,7 @@ begin
   Result.AlignComments := AConfigured.AlignComments;
   Result.SortUses := AConfigured.SortUses;
   Result.Given := AConfigured.Given;
+  Result.Defaults := AConfigured.Defaults;
 end;
 
 end.
