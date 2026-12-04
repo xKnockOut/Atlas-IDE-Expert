@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Base.Platform.Problems.FrameBar.Tests;
 
-// Fenster „Atlas-Prüfung“: Leiste anpassen (#3541). Untermenü an Leiste, Statuszeile und Liste, Häkchen je Element,
-// Ausblenden und „Alle zeigen“, ausgeblendete Filter wirken neutral, ganz leere Leiste verschwindet, „Quelle“ ist
-// ohne IDE-Fehler gesperrt.
+// Fenster „Atlas-Prüfung“: Leiste anpassen (#3541) über TAtlasBarCustomizer. Untermenü an Leiste, Statuszeile
+// und Liste, Häkchen je Element, Ausblenden und „Alle zeigen“, ausgeblendete Filter wirken neutral, ganz leere
+// Leiste verschwindet, „Quelle“ ist ohne IDE-Fehler gesperrt.
 
 interface
 
@@ -119,7 +119,7 @@ begin
     Assert.AreSame(mFrame.BarMenu, mFrame.StatusLabel.PopupMenu, 'Rechtsklick auf die Statuszeile');
     mSub := ItemOf(mFrame.BarMenu.Items, 'Leiste anpassen');
     Assert.IsNotNull(mSub);
-    mFrame.BarMenu.OnPopup(mFrame.BarMenu);
+    mSub.Click;
     Assert.IsTrue(ItemOf(mSub, 'Info').Checked);
     Assert.IsFalse(ItemOf(mSub, 'Quelle (Atlas und IDE)').Enabled, 'ohne IDE-Fehler gibt es keine Quelle');
     Click(mSub, 'Info');
@@ -131,7 +131,7 @@ begin
     Assert.IsFalse(mFrame.ScopeBox.Visible);
     Assert.AreEqual('scope,info,status', mFrame.HiddenControlsText);
     Assert.AreEqual(3, mLayout, 'jede Änderung im Menü wird gespeichert');
-    mFrame.BarMenu.OnPopup(mFrame.BarMenu);
+    mSub.Click;
     Assert.IsFalse(ItemOf(mSub, 'Info').Checked);
     Click(mSub, 'Alle zeigen');
     Assert.AreEqual('', mFrame.HiddenControlsText);
@@ -198,6 +198,7 @@ begin
     Assert.AreEqual('Spalten', StripHotkey(mFrame.Menu.Items[mIndex - 1].Caption));
     mFrame.ApplyBarSettings('live');
     mFrame.Menu.OnPopup(mFrame.Menu);
+    mFrame.ListBarItem.Click;
     Assert.IsFalse(ItemOf(mFrame.ListBarItem, 'Live-Anzeige').Checked);
     Assert.IsTrue(ItemOf(mFrame.ListBarItem, 'Filter').Checked);
     Click(mFrame.ListBarItem, 'Live-Anzeige');

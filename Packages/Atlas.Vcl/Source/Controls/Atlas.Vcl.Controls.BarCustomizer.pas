@@ -1,0 +1,500 @@
+﻿unit Atlas.Vcl.Controls.BarCustomizer;
+
+// Leiste anpassen in den Andockfenstern (#TBD, Baustein aus der Atlas-Prüfung #3541): Ein Fenster meldet die
+// Elemente seiner Leisten mit Kennung und Beschriftung an (Knöpfe, Auswahllisten, Filter, Suchfeld, Status- oder
+// Tastenzeile). Rechtsklick auf eine angemeldete Leiste öffnet das Untermenü „Leiste anpassen“ mit einem Häkchen
+// je Element und „Alle zeigen“; AddToMenu setzt dasselbe Untermenü in ein vorhandenes Kontextmenü (Liste), damit
+// man auch ohne sichtbare Leiste zurückkommt.
+// - Ausgeblendet wird über Visible. Eine Leiste, in der nichts mehr sichtbar ist, verschwindet; beim Einblenden
+//   kommt sie an ihre alte Stelle zurück (Reihenfolge der alTop-/alBottom-Geschwister vom ersten Apply).
+// - Zeigt das Fenster ein Element selbst nur zeitweise, meldet es das über SetAvailable und ruft danach Apply,
+//   statt Visible selbst zu setzen; im Menü ist das Element dann gesperrt.
+// - Ein ausgeblendeter Filter soll nicht unsichtbar filtern: SetOnHide setzt ihn beim Ausblenden und beim Laden
+//   auf seine Vorgabe.
+// - Gespeichert werden die AUSgeblendeten Kennungen je Fenster in ui.windowBars.hiddenControls (TAtlasWindowBars);
+//   SetStore ersetzt das (Atlas-Prüfung mit eigener Einstellung, Tests). ApplyAll liest nach einer Änderung der
+//   Einstellungen alle lebenden Leisten neu.
+
+interface
+
+uses
+  System.SysUtils,
+  System.Classes,
+  Vcl.Controls,
+  Vcl.Menus;
+
+type
+  /// <summary>Lesen und Schreiben der ausgeblendeten Kennungen eines Fensters (Komma-Liste).</summary>
+  TAtlasBarStore = record
+    Load: TFunc<string>;
+    Save: TProc<string>;
+  end;
+
+  TAtlasBarCustomizer = class(TComponent)
+  private type
+    TEntry = record
+      Id: string;
+      Caption: string;
+      Controls: TArray<TControl>;
+      Available: TFunc<Boolean>;
+      OnHide: TProc;
+      GroupEnd: Boolean;
+    end;
+    TOrder = record
+      Parent: TWinControl;
+      Controls: TArray<TControl>;
+    end;
+  private class var
+    FLive: TList;
+  private
+    FWindowId: string;
+    FEntries: TArray<TEntry>;
+    FBars: TArray<TWinControl>;
+    FHidden: TArray<string>;
+    FOrders: TArray<TOrder>;
+    FBarMenu: TPopupMenu;
+    FStore: TAtlasBarStore;
+    FOnChanged: TProc;
+    function IndexOf(const AId: string): Integer;
+    function Known: TArray<string>;
+    function EntryAvailable(AIndex: Integer): Boolean;
+    procedure AddItems(AOwner: TComponent; AParent: TMenuItem);
+    procedure SubMenuClick(Sender: TObject);
+    procedure ToggleClick(Sender: TObject);
+    procedure ShowAllClick(Sender: TObject);
+    procedure TakeOrder(AControl: TControl);
+    procedure ShowInPlace(AControl: TControl);
+    procedure SetShown(AControl: TControl; AShown: Boolean);
+    procedure ResetHidden;
+  public
+    constructor Create(AOwner: TComponent; const AWindowId: string); reintroduce;
+    destructor Destroy; override;
+    class procedure ApplyAll; static;
+    /// <summary>Neues Element; AControls gehören zusammen (Beschriftung und Feld).</summary>
+    procedure Add(const AId, ACaption: string; const AControls: array of TControl);
+    /// <summary>Trennstrich im Menü nach dem zuletzt angemeldeten Element.</summary>
+    procedure EndGroup;
+    procedure SetAvailable(const AId: string; const AAvailable: TFunc<Boolean>);
+    procedure SetOnHide(const AId: string; const AOnHide: TProc);
+    /// <summary>Leisten, die verschwinden, wenn nichts in ihnen sichtbar ist; Rechtsklick zeigt das Menü, wenn
+    /// sie noch keines haben.</summary>
+    procedure AddBars(const ABars: array of TWinControl);
+    /// <summary>Rechtsklick auf AControl (etwa die Statuszeile) zeigt das Menü.</summary>
+    procedure AttachMenu(AControl: TControl);
+    /// <summary>Untermenü „Leiste anpassen“ an AIndex (-1: am Ende) in AMenu.</summary>
+    function AddToMenu(AMenu: TPopupMenu; AIndex: Integer): TMenuItem;
+    procedure SetStore(const AStore: TAtlasBarStore);
+    /// <summary>Ausgeblendete Kennungen aus der Einstellung lesen und anwenden.</summary>
+    procedure Load;
+    /// <summary>Sichtbarkeit nach Ausblendliste und Verfügbarkeit.</summary>
+    procedure Apply;
+    procedure SetHidden(const AHidden: TArray<string>);
+    function IsHidden(const AId: string): Boolean;
+    property Hidden: TArray<string> read FHidden;
+    property WindowId: string read FWindowId;
+    property BarMenu: TPopupMenu read FBarMenu;
+    /// <summary>Nach einer Änderung über das Menü (gespeichert ist sie dann schon).</summary>
+    property OnChanged: TProc read FOnChanged write FOnChanged;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.ItemList,
+  Atlas.Plugin.Settings.WindowBars,
+  Atlas.Vcl.Controls.Menus,
+  Atlas.Vcl.Forms.Strings;
+
+function DefaultStore(const AWindowId: string): TAtlasBarStore;
+begin
+  Result.Load :=
+    function: string
+    begin
+      Result := string.Join(TAtlasItemList.cDelimiter,
+        TAtlasWindowBars.HiddenOf(TAtlasSettings.Current.WindowBarsHidden, AWindowId));
+    end;
+  Result.Save :=
+    procedure(AText: string)
+    var
+      mNext: TAtlasPluginSettings;
+    begin
+      mNext := TAtlasSettings.Stored;
+      mNext.WindowBarsHidden := TAtlasWindowBars.WithHidden(mNext.WindowBarsHidden, AWindowId,
+        AText.Split([TAtlasItemList.cDelimiter]));
+      TAtlasSettings.Update(mNext);
+    end;
+end;
+
+{ TAtlasBarCustomizer }
+
+constructor TAtlasBarCustomizer.Create(AOwner: TComponent; const AWindowId: string);
+begin
+  inherited Create(AOwner);
+  FWindowId := AWindowId;
+  FStore := DefaultStore(AWindowId);
+  FBarMenu := TPopupMenu.Create(Self);
+  AddToMenu(FBarMenu, -1);
+  if FLive = nil then
+  begin
+    FLive := TList.Create;
+  end;
+  FLive.Add(Self);
+end;
+
+destructor TAtlasBarCustomizer.Destroy;
+begin
+  if FLive <> nil then
+  begin
+    FLive.Remove(Self);
+    if FLive.Count = 0 then
+    begin
+      FreeAndNil(FLive);
+    end;
+  end;
+  inherited Destroy;
+end;
+
+class procedure TAtlasBarCustomizer.ApplyAll;
+var
+  mIndex: Integer;
+begin
+  if FLive = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := FLive.Count - 1 downto 0 do
+  begin
+    TAtlasBarCustomizer(FLive[mIndex]).Load;
+  end;
+end;
+
+function TAtlasBarCustomizer.IndexOf(const AId: string): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(FEntries) do
+  begin
+    if SameText(FEntries[mIndex].Id, AId) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+function TAtlasBarCustomizer.Known: TArray<string>;
+var
+  mIndex: Integer;
+begin
+  SetLength(Result, Length(FEntries));
+  for mIndex := 0 to High(FEntries) do
+  begin
+    Result[mIndex] := FEntries[mIndex].Id;
+  end;
+end;
+
+function TAtlasBarCustomizer.EntryAvailable(AIndex: Integer): Boolean;
+begin
+  Result := not Assigned(FEntries[AIndex].Available) or FEntries[AIndex].Available();
+end;
+
+procedure TAtlasBarCustomizer.Add(const AId, ACaption: string; const AControls: array of TControl);
+var
+  mEntry: TEntry;
+  mIndex: Integer;
+begin
+  mEntry := Default(TEntry);
+  mEntry.Id := AId;
+  mEntry.Caption := ACaption;
+  SetLength(mEntry.Controls, Length(AControls));
+  for mIndex := 0 to High(AControls) do
+  begin
+    mEntry.Controls[mIndex] := AControls[mIndex];
+  end;
+  FEntries := FEntries + [mEntry];
+end;
+
+procedure TAtlasBarCustomizer.EndGroup;
+begin
+  if FEntries <> nil then
+  begin
+    FEntries[High(FEntries)].GroupEnd := True;
+  end;
+end;
+
+procedure TAtlasBarCustomizer.SetAvailable(const AId: string; const AAvailable: TFunc<Boolean>);
+var
+  mIndex: Integer;
+begin
+  mIndex := IndexOf(AId);
+  if mIndex >= 0 then
+  begin
+    FEntries[mIndex].Available := AAvailable;
+  end;
+end;
+
+procedure TAtlasBarCustomizer.SetOnHide(const AId: string; const AOnHide: TProc);
+var
+  mIndex: Integer;
+begin
+  mIndex := IndexOf(AId);
+  if mIndex >= 0 then
+  begin
+    FEntries[mIndex].OnHide := AOnHide;
+  end;
+end;
+
+procedure TAtlasBarCustomizer.AddBars(const ABars: array of TWinControl);
+var
+  mBar: TWinControl;
+begin
+  for mBar in ABars do
+  begin
+    FBars := FBars + [mBar];
+    AttachMenu(mBar);
+  end;
+end;
+
+type
+  TControlAccess = class(TControl);
+
+procedure TAtlasBarCustomizer.AttachMenu(AControl: TControl);
+begin
+  if TControlAccess(AControl).PopupMenu = nil then
+  begin
+    TControlAccess(AControl).PopupMenu := FBarMenu;
+  end;
+end;
+
+function TAtlasBarCustomizer.AddToMenu(AMenu: TPopupMenu; AIndex: Integer): TMenuItem;
+begin
+  Result := TMenuItem.Create(AMenu);
+  Result.Caption := TAtlasFormsStrings.Text(TAtlasFormsTextId.CustomizeBar);
+  Result.OnClick := SubMenuClick;
+  if (AIndex < 0) or (AIndex > AMenu.Items.Count) then
+  begin
+    AMenu.Items.Add(Result);
+  end
+  else
+  begin
+    AMenu.Items.Insert(AIndex, Result);
+  end;
+  // Die Einträge entstehen beim Aufklappen (SubMenuClick): Bis dahin können noch Elemente dazukommen. Ein
+  // Platzhalter macht den Eintrag zum Untermenü.
+  Result.Add(NewLine);
+end;
+
+procedure TAtlasBarCustomizer.AddItems(AOwner: TComponent; AParent: TMenuItem);
+var
+  mIndex: Integer;
+  mItem: TMenuItem;
+begin
+  AParent.Clear;
+  for mIndex := 0 to High(FEntries) do
+  begin
+    mItem := TAtlasMenus.Add(AOwner, AParent, FEntries[mIndex].Caption, mIndex, ToggleClick);
+    mItem.Checked := not IsHidden(FEntries[mIndex].Id);
+    mItem.Enabled := EntryAvailable(mIndex);
+    if FEntries[mIndex].GroupEnd and (mIndex < High(FEntries)) then
+    begin
+      AParent.Add(NewLine);
+    end;
+  end;
+  AParent.Add(NewLine);
+  TAtlasMenus.Add(AOwner, AParent, TAtlasFormsStrings.Text(TAtlasFormsTextId.ShowAll), 0, ShowAllClick);
+end;
+
+procedure TAtlasBarCustomizer.SubMenuClick(Sender: TObject);
+begin
+  AddItems(Sender as TMenuItem, Sender as TMenuItem);
+end;
+
+procedure TAtlasBarCustomizer.ToggleClick(Sender: TObject);
+begin
+  SetHidden(TAtlasItemList.Toggle(Known, FHidden, FEntries[(Sender as TMenuItem).Tag].Id));
+end;
+
+procedure TAtlasBarCustomizer.ShowAllClick(Sender: TObject);
+begin
+  SetHidden(nil);
+end;
+
+procedure TAtlasBarCustomizer.ResetHidden;
+var
+  mEntry: TEntry;
+begin
+  for mEntry in FEntries do
+  begin
+    if Assigned(mEntry.OnHide) and IsHidden(mEntry.Id) then
+    begin
+      mEntry.OnHide();
+    end;
+  end;
+end;
+
+procedure TAtlasBarCustomizer.SetHidden(const AHidden: TArray<string>);
+begin
+  FHidden := TAtlasItemList.Parse(Known, string.Join(TAtlasItemList.cDelimiter, AHidden));
+  ResetHidden;
+  Apply;
+  if Assigned(FStore.Save) then
+  begin
+    FStore.Save(string.Join(TAtlasItemList.cDelimiter, FHidden));
+  end;
+  if Assigned(FOnChanged) then
+  begin
+    FOnChanged();
+  end;
+end;
+
+procedure TAtlasBarCustomizer.SetStore(const AStore: TAtlasBarStore);
+begin
+  FStore := AStore;
+end;
+
+procedure TAtlasBarCustomizer.Load;
+var
+  mText: string;
+begin
+  mText := '';
+  if Assigned(FStore.Load) then
+  begin
+    mText := FStore.Load();
+  end;
+  FHidden := TAtlasItemList.Parse(Known, mText);
+  ResetHidden;
+  Apply;
+end;
+
+function TAtlasBarCustomizer.IsHidden(const AId: string): Boolean;
+begin
+  Result := TAtlasItemList.Contains(FHidden, AId);
+end;
+
+/// <summary>Reihenfolge der gleich ausgerichteten Geschwister von AControl merken, solange alle stehen, wie das
+/// Fenster sie gebaut hat (erstes Apply).</summary>
+procedure TAtlasBarCustomizer.TakeOrder(AControl: TControl);
+var
+  mOrder: TOrder;
+  mIndex, mInner: Integer;
+  mSwap: TControl;
+begin
+  if (AControl.Parent = nil) or not (AControl.Align in [alTop, alBottom]) then
+  begin
+    Exit;
+  end;
+  for mOrder in FOrders do
+  begin
+    if mOrder.Parent = AControl.Parent then
+    begin
+      Exit;
+    end;
+  end;
+  mOrder.Parent := AControl.Parent;
+  mOrder.Controls := nil;
+  for mIndex := 0 to AControl.Parent.ControlCount - 1 do
+  begin
+    if AControl.Parent.Controls[mIndex].Align in [alTop, alBottom] then
+    begin
+      mOrder.Controls := mOrder.Controls + [AControl.Parent.Controls[mIndex]];
+    end;
+  end;
+  for mIndex := 1 to High(mOrder.Controls) do
+  begin
+    mInner := mIndex;
+    while (mInner > 0) and (mOrder.Controls[mInner - 1].Top > mOrder.Controls[mInner].Top) do
+    begin
+      mSwap := mOrder.Controls[mInner - 1];
+      mOrder.Controls[mInner - 1] := mOrder.Controls[mInner];
+      mOrder.Controls[mInner] := mSwap;
+      Dec(mInner);
+    end;
+  end;
+  FOrders := FOrders + [mOrder];
+end;
+
+/// <summary>AControl (alTop/alBottom) vor das nächste sichtbare Geschwister seiner gemerkten Reihenfolge setzen, bevor
+/// es sichtbar wird; sonst stellt die VCL es ans Ende.</summary>
+procedure TAtlasBarCustomizer.ShowInPlace(AControl: TControl);
+var
+  mOrder: TOrder;
+  mIndex: Integer;
+  mFound: Boolean;
+begin
+  for mOrder in FOrders do
+  begin
+    if mOrder.Parent <> AControl.Parent then
+    begin
+      Continue;
+    end;
+    mFound := False;
+    for mIndex := 0 to High(mOrder.Controls) do
+    begin
+      if mOrder.Controls[mIndex] = AControl then
+      begin
+        mFound := True;
+      end
+      else if mFound and mOrder.Controls[mIndex].Visible and
+        (mOrder.Controls[mIndex].Align = AControl.Align) then
+      begin
+        AControl.Top := mOrder.Controls[mIndex].Top - 1;
+        Exit;
+      end;
+    end;
+    AControl.Top := AControl.Parent.ClientHeight;
+    Exit;
+  end;
+end;
+
+procedure TAtlasBarCustomizer.SetShown(AControl: TControl; AShown: Boolean);
+begin
+  if AControl.Visible = AShown then
+  begin
+    Exit;
+  end;
+  if AShown and (AControl.Align in [alTop, alBottom]) then
+  begin
+    ShowInPlace(AControl);
+  end;
+  AControl.Visible := AShown;
+end;
+
+procedure TAtlasBarCustomizer.Apply;
+var
+  mIndex: Integer;
+  mControl: TControl;
+  mBar: TWinControl;
+  mAny: Boolean;
+begin
+  for mIndex := 0 to High(FEntries) do
+  begin
+    for mControl in FEntries[mIndex].Controls do
+    begin
+      TakeOrder(mControl);
+    end;
+  end;
+  for mBar in FBars do
+  begin
+    TakeOrder(mBar);
+  end;
+  for mIndex := 0 to High(FEntries) do
+  begin
+    for mControl in FEntries[mIndex].Controls do
+    begin
+      SetShown(mControl, EntryAvailable(mIndex) and not IsHidden(FEntries[mIndex].Id));
+    end;
+  end;
+  for mBar in FBars do
+  begin
+    mAny := False;
+    for mIndex := 0 to mBar.ControlCount - 1 do
+    begin
+      mAny := mAny or mBar.Controls[mIndex].Visible;
+    end;
+    SetShown(mBar, mAny);
+  end;
+end;
+
+end.

@@ -1134,6 +1134,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Forms.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.FillFrame.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Menus.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.BarCustomizer.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ListView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Scaling.pas"/>
@@ -1142,6 +1143,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ListBox.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapLabel.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.WrapLabel.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.BarCustomizer.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ZoomView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ZoomView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.VirtualTree.pas"/>
@@ -4219,7 +4221,9 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StatusBarItems.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StatusBarItems.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ItemList.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.WindowBars.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.ItemList.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.WindowBars.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsBar.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.ProblemsBar.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.HiddenControls.pas"/>

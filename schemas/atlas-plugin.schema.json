@@ -6759,6 +6759,16 @@
       "x-captionEn": "Counters on the icons",
       "x-issue": "#3055"
     },
+    "WindowBarsHidden": {
+      "type": "string",
+      "default": "",
+      "description": "Ausgeblendete Elemente der Leisten in den Atlas-Andockfenstern, je Fenster Kennung:Element,Element, Fenster durch Semikolon getrennt, z. B. atlas.tests:refresh,flaky;debugger.breakpoints:tag. Gemerkt werden die ausgeblendeten Elemente, damit neue Elemente sichtbar dazukommen; ein ausgeblendeter Filter wirkt nicht. Schreibt das Menü „Leiste anpassen“ (Rechtsklick auf eine Leiste oder im Kontextmenü der Liste); leer = alles sichtbar. Die Atlas-Prüfung hat ihre eigene Einstellung problems.window.hiddenControls.",
+      "x-key": "ui.windowBars.hiddenControls",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-control": "Textfeld und Menü „Leiste anpassen“ in den Fenstern",
+      "x-issue": "#TBD"
+    },
     "KeyOverview": {
       "type": "boolean",
       "default": true,

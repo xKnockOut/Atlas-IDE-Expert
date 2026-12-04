@@ -32,9 +32,9 @@ type
     UsesUnusedHint, UsesInitializationHint, UsesAllowlistHint, UsesImplementationHint,
     // Abruf der IDE-Fehler angehalten (dauerte zu lange).
     ProblemsIdeErrorsPaused,
-    // Leiste anpassen (#3541): Untermenü und Einträge, die kein Steuerelement beschriften.
-    ProblemsMenuCustomizeBar, ProblemsBarScope, ProblemsBarCategory, ProblemsBarGrouping, ProblemsBarFilter,
-    ProblemsBarSource, ProblemsBarLive, ProblemsBarStatus, ProblemsBarShowAll);
+    // Leiste anpassen (#3541): Einträge, die kein Steuerelement beschriften.
+    ProblemsBarScope, ProblemsBarCategory, ProblemsBarGrouping, ProblemsBarFilter, ProblemsBarSource, ProblemsBarLive,
+    ProblemsBarStatus);
 
   TAtlasProblemsStrings = class
   public
@@ -125,15 +125,13 @@ const
      '%s steht in usesKeep (atlas.json) und wird nicht als ungenutzt gezeigt',
      '%s wird nur in der implementation gebraucht',
      'Fehler der IDE: Der Abruf dauerte %d ms. Atlas fragt in dieser Sitzung nicht mehr nach (problems.ideErrors).',
-     'Leiste anpassen',
      'Bereich',
      'Kategorien',
      'Gruppierung',
      'Filter',
      'Quelle (Atlas und IDE)',
      'Live-Anzeige',
-     'Statuszeile',
-     'Alle zeigen'),
+     'Statuszeile'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -208,15 +206,13 @@ const
      '%s is listed in usesKeep (atlas.json) and not shown as unused',
      '%s is only needed in the implementation',
      'IDE errors: the request took %d ms. Atlas stops asking for the rest of this session (problems.ideErrors).',
-     'Customize bar',
      'Scope',
      'Categories',
      'Grouping',
      'Filter',
      'Source (Atlas and IDE)',
      'Live indicator',
-     'Status line',
-     'Show all'));
+     'Status line'));
 
 { TAtlasProblemsStrings }
 

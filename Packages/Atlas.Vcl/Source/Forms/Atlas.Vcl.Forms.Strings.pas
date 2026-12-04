@@ -1,6 +1,6 @@
 ﻿unit Atlas.Vcl.Forms.Strings;
 
-// Allgemeine Knopf- und Feldtexte der Dialog-Bausteine von Atlas.Vcl (Auswahl, Unterschied) auf Deutsch und
+// Allgemeine Knopf- und Feldtexte der Bausteine von Atlas.Vcl (Auswahl, Unterschied, Leiste anpassen) auf Deutsch und
 // Englisch. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Texte eines Features
 // bleiben in dessen Strings-Unit.
 
@@ -9,7 +9,7 @@ interface
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasFormsTextId = (Search, Ok, Cancel, Close);
+  TAtlasFormsTextId = (Search, Ok, Cancel, Close, CustomizeBar, ShowAll, BarStatusLine, BarKeyLine, BarSearch);
 
   TAtlasFormsStrings = class
   public
@@ -23,8 +23,9 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasFormsTextId] of string = (
-    ('Suchen', 'OK', 'Abbrechen', 'Schließen'),
-    ('Search', 'OK', 'Cancel', 'Close'));
+    ('Suchen', 'OK', 'Abbrechen', 'Schließen', 'Leiste anpassen', 'Alle zeigen', 'Statuszeile', 'Tastenzeile',
+      'Suchfeld'),
+    ('Search', 'OK', 'Cancel', 'Close', 'Customize bar', 'Show all', 'Status line', 'Key line', 'Search field'));
 
 { TAtlasFormsStrings }
 

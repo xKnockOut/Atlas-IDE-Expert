@@ -791,6 +791,7 @@ type
     property ActivityBarMode: string read FGeneral.ActivityBarMode write FGeneral.ActivityBarMode;
     property ActivityBarItems: string read FGeneral.ActivityBarItems write FGeneral.ActivityBarItems;
     property ActivityBarBadges: Boolean read FGeneral.ActivityBarBadges write FGeneral.ActivityBarBadges;
+    property WindowBarsHidden: string read FGeneral.WindowBarsHidden write FGeneral.WindowBarsHidden;
     property KeyOverview: Boolean read FNavigationKeys.KeyOverview write FNavigationKeys.KeyOverview;
     property KeyStartupCheck: Boolean read FEditingKeys.KeyStartupCheck write FEditingKeys.KeyStartupCheck;
     property ShortcutTips: Boolean read FGeneral.ShortcutTips write FGeneral.ShortcutTips;
