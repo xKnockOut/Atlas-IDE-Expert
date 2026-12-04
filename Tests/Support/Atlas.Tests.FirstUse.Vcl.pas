@@ -21,8 +21,14 @@ uses
   System.SysUtils,
   System.Types,
   System.Classes,
+  System.Rtti,
+  Vcl.Controls,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.Plugin.Status.Contract,
+  Atlas.Plugin.Status.Registry,
+  Atlas.Vcl.Controls.VirtualTree.Tests,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Settings.Hosting.Page,
@@ -348,6 +354,88 @@ begin
   end;
 end;
 
+type
+  /// <summary>Modul ohne Beiträge, nur zum Aufwärmen der Registry.</summary>
+  TWarmUpModule = class(TInterfacedObject, IAtlasModule)
+  public
+    function Info: TAtlasModuleInfo;
+    procedure Start;
+    procedure Stop;
+    function IsActive: Boolean;
+  end;
+
+function TWarmUpModule.Info: TAtlasModuleInfo;
+begin
+  Result := Default(TAtlasModuleInfo);
+  Result.Id := 'atlas.tests.warmup';
+end;
+
+procedure TWarmUpModule.Start;
+begin
+end;
+
+procedure TWarmUpModule.Stop;
+begin
+end;
+
+function TWarmUpModule.IsActive: Boolean;
+begin
+  Result := False;
+end;
+
+/// <summary>Listen der angemeldeten und der bekannten Module in der Modul-Registry (TAtlasModuleRegistry, frei mit
+/// der Registry in der Finalisierung von Base): Ihre Kapazität entsteht beim ersten RegisterModule (zusammen 512 Byte,
+/// z. B. im Test der Debugwert-Quelle). Einmal anmelden, abmelden und vergessen.</summary>
+procedure WarmUpRegistryModules;
+var
+  mModule: IAtlasModule;
+begin
+  mModule := TWarmUpModule.Create;
+  AtlasModuleRegistry.RegisterModule(mModule);
+  AtlasModuleRegistry.UnregisterModule('atlas.tests.warmup');
+  AtlasModuleRegistry.ForgetModule('atlas.tests.warmup');
+end;
+
+/// <summary>Gemeinsame Registry der Statusleiste (TAtlasStatusRegistry.Default): entsteht beim ersten Zugriff (z. B.
+/// Tastenkürzel der Aufgaben im Aufgaben-Starter, 376 Byte) und lebt bis zur Finalisierung von
+/// Atlas.Plugin.Status.Registry. Ein Eintrag hinzu und wieder weg: Die Werteliste des Wörterbuchs der Zuhörer
+/// (TDictionary.Values, 24 Byte) entsteht bei der ersten Änderung und bleibt mit dem Wörterbuch.</summary>
+procedure WarmUpStatusRegistry;
+var
+  mRegistry: IAtlasStatusRegistry;
+  mItem: IAtlasStatusItem;
+begin
+  mRegistry := TAtlasStatusRegistry.Default;
+  mItem := TAtlasStatusLine.Create(mRegistry, 'atlas.tests.warmup', 0);
+  mRegistry.Add(mItem);
+  mRegistry.Remove('atlas.tests.warmup');
+  mItem := nil;
+end;
+
+/// <summary>RTTI der Steuerelemente (System.Rtti): Methoden und Eigenschaften von TCustomControl und seinen Vorfahren
+/// liest der gemeinsame RTTI-Pool beim ersten GetMethods/GetProperties ein (z. B. TAtlasVirtualTree.Open, rund
+/// 70 KB) und hält sie, solange irgendein TRttiContext lebt, bis zur Finalisierung von System.Rtti. Dazu die Nachbauten
+/// des Virtual Tree aus Atlas.Vcl.Controls.VirtualTree.Tests (eigene Methoden, rund 6 KB).</summary>
+procedure WarmUpControlRtti;
+var
+  mContext: TRttiContext;
+  mClass: TClass;
+  mType: TRttiType;
+begin
+  mContext := TRttiContext.Create;
+  try
+    for mClass in TArray<TClass>.Create(TCustomControl, TFakeStringTree, TFakeItem) do
+    begin
+      mType := mContext.GetType(mClass);
+      mType.GetMethods;
+      mType.GetProperties;
+      mType.GetIndexedProperties;
+    end;
+  finally
+    mContext.Free;
+  end;
+end;
+
 { TFirstUseVcl }
 
 class procedure TFirstUseVcl.WarmUp;
@@ -366,6 +454,9 @@ begin
   WarmUpVclControlCanvas;
   WarmUpVclDpiChange;
   WarmUpRegistryProvisions;
+  WarmUpRegistryModules;
+  WarmUpStatusRegistry;
+  WarmUpControlRtti;
   WelcomeWarmUpApplicationEvents;
   WelcomeWarmUpPictureFormats;
   DiagnosticsWarmUpFirstModal;

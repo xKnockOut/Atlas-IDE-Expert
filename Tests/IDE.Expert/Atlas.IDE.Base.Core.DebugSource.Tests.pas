@@ -147,6 +147,14 @@ begin
   mScope.Provide(IAtlasDebugValueDetails, AValues);
 end;
 
+/// <summary>Meldet das Modul ab und vergisst es: Die Registry merkt sich angemeldete Module über das Abmelden hinaus
+/// (bekannte Module); ohne Vergessen bliebe der Eintrag bis Programmende und zählte als Leck des Tests.</summary>
+procedure UnregisterValues;
+begin
+  AtlasModuleRegistry.UnregisterModule(cModuleId);
+  AtlasModuleRegistry.ForgetModule(cModuleId);
+end;
+
 { TAtlasHoverDebugSourceTests }
 
 procedure TAtlasHoverDebugSourceTests.WithoutModuleNothing;
@@ -174,7 +182,7 @@ begin
   finally
     mFound := nil;
     mDetails := nil;
-    AtlasModuleRegistry.UnregisterModule(cModuleId);
+    UnregisterValues;
   end;
 end;
 
@@ -185,7 +193,7 @@ var
 begin
   mValues := TFakeValues.Create;
   RegisterValues(mValues);
-  AtlasModuleRegistry.UnregisterModule(cModuleId);
+  UnregisterValues;
   Assert.IsTrue(TAtlasHoverDebugSource.Current = nil, 'abgemeldet: keine Quelle');
   Assert.IsFalse(TAtlasHoverDebugSource.Details(mDetails), 'abgemeldet: keine Ergänzungen');
 end;

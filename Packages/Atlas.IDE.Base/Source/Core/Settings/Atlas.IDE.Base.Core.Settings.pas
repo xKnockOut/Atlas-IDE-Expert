@@ -109,7 +109,8 @@ type
     class procedure Restore(AIndex: Integer); static;
     /// <summary>Beim Entladen: Einstellungsstände freigeben.</summary>
     class procedure Release; static;
-    /// <summary>Für Diagnose und Tests: beim nächsten Zugriff neu lesen.</summary>
+    /// <summary>Für Diagnose und Tests: gelesene Werte und Schalter verwerfen, beim nächsten Zugriff neu lesen.
+    /// </summary>
     class procedure Reload; static;
     /// <summary>Nach Update (Optionsseite, Menü Atlas): z. B. Tastenkürzel neu belegen (#494).</summary>
     class property OnChanged: TProc read FOnChanged write FOnChanged;
@@ -581,6 +582,12 @@ end;
 class procedure TAtlasIdeSettings.Reload;
 begin
   GState.Loaded := False;
+  // Den alten Stand nicht bis zum nächsten Lesen halten: Der nächste Zugriff liest ohnehin neu.
+  GState.Stored := Default(TAtlasPluginSettings);
+  GState.Effective := Default(TAtlasPluginSettings);
+  GState.OffModules := nil;
+  GState.Toggles := nil;
+  GState.TogglesBuilt := False;
 end;
 
 end.

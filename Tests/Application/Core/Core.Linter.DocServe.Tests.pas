@@ -41,6 +41,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Http.Contract,
+  Atlas.Common.Documents.FileEncoding,
   Shell.Composition.Platform,
   Core.CommandLine,
   Core.Linter.DocServe,
@@ -66,6 +67,8 @@ end;
 procedure TLinterDocServeTests.TearDown;
 begin
   TSharedUnitListings.Clear;
+  // Die Kodierung des Ordners merkt sich --doc-serve prozessweit (wie jeder Befehl der Kommandozeile).
+  TFileEncodingDefaults.RemoveFolder(FFolder);
   TTestTempFolder.Remove(FFolder);
   FFolder := '';
 end;
