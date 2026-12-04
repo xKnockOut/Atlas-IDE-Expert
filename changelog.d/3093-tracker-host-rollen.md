@@ -1,3 +1,0 @@
-### Geändert
-
-- Modul Issue-Tracker nach Host-Rollen umgebaut und aus `layerPackages` gestrichen: Root (`Atlas.IDE.Tracker.Issues.*`) ohne VCL, Open Tools API und Base-Schichten, Fenster und Dialoge in `Hosting` hinter `Contract`-Interfaces, Dienste von Base über `TAtlasTrackerServices`, fremde Verträge nur in `Atlas.IDE.Tracker.Adapters.*`, Zusammenbau in `Atlas.IDE.Tracker.Shell.*`. Issue-Vorschau, Statusfeld, Commit-Präfix, Beginnen/Beenden, Zugang, bekannte Fehler, Arbeit am Issue, Einstellungstabellen, Anhängen und „Issues zu dieser Methode“ folgen den Rollen; Texte aufgeteilt in `Issues.Texts`, `Issues.Hosting.Texts` und `Shell.Texts` (#3093).

@@ -36,7 +36,8 @@ type
     class function Add(const AProject: TAtlasHideProjectFile; const APlace: TAtlasHiddenPlace; out AFileName: string;
       out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean; static;
     /// <summary>Nimmt APlace aus AFileName wieder heraus; False, wenn die Datei fehlt.</summary>
-    class function Remove(const AFileName: string; const APlace: TAtlasHiddenPlace): Boolean; static;
+    class function Remove(const AProject: TAtlasHideProjectFile; const AFileName: string;
+      const APlace: TAtlasHiddenPlace): Boolean; static;
   end;
 
 implementation
@@ -129,7 +130,8 @@ begin
   end;
 end;
 
-class function TAtlasIdeHideTeamFile.Remove(const AFileName: string; const APlace: TAtlasHiddenPlace): Boolean;
+class function TAtlasIdeHideTeamFile.Remove(const AProject: TAtlasHideProjectFile; const AFileName: string;
+  const APlace: TAtlasHiddenPlace): Boolean;
 var
   mContent: TAtlasTextFileContent;
   mUpdated: string;
@@ -146,7 +148,7 @@ begin
     mContent.Text := mUpdated;
     TAtlasTextFile.Save(AFileName, mContent);
   end;
-  TAtlasIdeTeamFile.Refresh;
+  AProject.Refresh();
 end;
 
 end.

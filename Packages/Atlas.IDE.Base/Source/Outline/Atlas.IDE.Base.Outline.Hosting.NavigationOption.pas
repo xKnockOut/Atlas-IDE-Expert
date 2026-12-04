@@ -29,6 +29,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Base.Core.Settings,
   Winapi.Windows,
   System.SysUtils,
   System.Variants,

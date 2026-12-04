@@ -218,7 +218,7 @@ begin
     Exit;
   end;
   mText := TAtlasDebugBreakpointAnchorsSlot.Get.NewText(mSource);
-  mNow.LineCount := Length(mText.Lines);
+  mNow.LineCount := mText.LineCount;
   mExternal := TAtlasDebugBreakpointAnchorsSlot.Get.IsExternal(mKnown, mKnown and (mSeen.Age <> mNow.Age),
     mSeen.LineCount,
     mNow.LineCount);

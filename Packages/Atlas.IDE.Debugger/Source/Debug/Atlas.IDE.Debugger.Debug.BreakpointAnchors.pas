@@ -63,6 +63,8 @@ type
     function Follow(const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult;
     /// <inheritdoc/>
     function Capture(const AFileName: string; ALine: Integer): TAtlasAnchoredBreakpoint;
+    /// <inheritdoc/>
+    function LineCount: Integer;
   end;
 
 implementation
@@ -308,6 +310,11 @@ end;
 function TAtlasAnchorText.Capture(const AFileName: string; ALine: Integer): TAtlasAnchoredBreakpoint;
 begin
   Result := TAtlasAnchoredBreakpoint.Create(AFileName, ALine, TAtlasMethodAnchors.Capture(FText, ALine));
+end;
+
+function TAtlasAnchorText.LineCount: Integer;
+begin
+  Result := Length(FText.Lines);
 end;
 
 end.

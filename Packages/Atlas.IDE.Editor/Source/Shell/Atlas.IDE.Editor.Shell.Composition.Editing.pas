@@ -149,7 +149,7 @@ begin
   Result.ActiveSession := TAtlasIdeHost.ActiveSession;
   Result.Message := TAtlasIdeMessages.Sink();
   Result.GhostProviders := GhostProviders;
-  Result.Warning := Warnings();
+  Result.Warning := TAtlasIdeHost.Warnings();
   Result.Busy := TypingBusy;
   Result.CompletionVisible := CompletionVisible;
   Result.GhostStatus := GhostStatus;
@@ -183,7 +183,7 @@ begin
   TAtlasIdeEditorCommands.OnSignatureHelp := OpenSignature;
   // Änderungsmarken und Zeilenhistorie (#507) installiert das Modul Versionsverwaltung (#1905).
   // Zeilen verschieben und duplizieren (#634): Meldung ohne Nachbarmethode.
-  TAtlasLineMoveComposition.Install(Warnings());
+  TAtlasLineMoveComposition.Install(TAtlasIdeHost.Warnings());
   TAtlasEditorFeatureActions.LineMove := TAtlasLineMoveComposition.Actions;
   // Tipphilfen: nie neben Vervollständigung, Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
   TAtlasTypingComposition.Install(TypingHost);

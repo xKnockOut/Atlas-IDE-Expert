@@ -1,3 +1,0 @@
-### Neu
-
-- Vervollständigung nach dem Verlauf der Routine (#3248): Nach `Free`, `FreeAndNil` oder `:= nil` steht der Wert hinter den übrigen passenden und trägt „freigegeben“ (#3249); bei `Result :=` steht die angelegte lokale Variable vorn (#3250); im Konstruktor angelegte Felder gelten in anderen Methoden als belegt (#3251); bei `TButton.Create(` stehen `Self` vorn und `nil` als eigener Eintrag, und `.Create` bekommt nur bei Konstruktoren mit Parametern eine Klammer (#3252); zuletzt verwendete Werte zuerst (#3253); das Tippen von `try` nach `X := TK.Create;` bietet `try … finally` mit Freigabe an, nicht bei `Result` (#3254); im Zweig `if X = nil then X :=` steht `.Create` vorn (#3255). Entscheidungen über die Deklaration, nicht über den Namen.

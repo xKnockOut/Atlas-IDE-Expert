@@ -60,6 +60,8 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Tip,
   Atlas.IDE.Editor.Hover.Hosting.TipMeasure,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.Snippets;
 

@@ -104,6 +104,7 @@ uses
   Atlas.IDE.Base.Core.Session.Sources,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}

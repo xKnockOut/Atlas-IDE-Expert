@@ -40,6 +40,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  System.Generics.Collections,
   Atlas.Common.Localization.Texts,
   Atlas.Tests.SymbolIndex;
 

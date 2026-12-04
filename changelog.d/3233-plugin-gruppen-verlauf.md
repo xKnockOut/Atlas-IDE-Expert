@@ -1,3 +1,0 @@
-### Neu
-
-- Vervollständigung nach erwartetem Typ im Plugin (#3233, #3248, #3435): Die Liste zeigt „Passt zu T“, „Enthält T“ (`Memo1.Lines`) und „Weitere“; Typen, die nicht passen, sind abgeblendet, nicht passende Formularfelder folgen als eigener Block hinter „Enthält“. In „Passt zu“ stehen die bei `Result :=` angelegte Variable und der vorgeschlagene Owner zuerst, ohne Präfix dann die zuletzt verwendeten Werte, abstrakte Typen hinter den konkreten, freigegebene Werte mit der Marke „freigegeben“ und zuletzt `.Create` für ein schon belegtes Ziel. Abschaltbar über `completion.expectedTypeGroups` (Optionsseite „Vervollständigung“).

@@ -75,7 +75,6 @@ type
   private
     FRules: IAtlasInlayRules;
     FStore: IAtlasInlayHintStore;
-    FElements: IAtlasEditorElements;
     FMethodActions: TProc;
     FHits: IAtlasInlayPillHits;
     /// <summary>Ist die Art von AHit noch an, und steht eine Marke „braucht kein Self“ noch im Speicher?</summary>
@@ -129,6 +128,7 @@ type
     FBrush: HGDIOBJ;
     FMinLines: Integer;
     FClicks: TAtlasInlayHintClicks;
+    FElements: IAtlasEditorElements;
     /// <summary>Baut FHintFont nur neu, wenn sich Name, Größe oder PPI der Editorschrift geändert haben.</summary>
     procedure EnsureHintFont(const AEditorFont: TFont);
     /// <summary>Stift, Pinsel und Textfarbe nur neu, wenn sich der Hintergrund geändert hat.</summary>

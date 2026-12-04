@@ -202,7 +202,7 @@ function TAtlasTestsIdeAccess.ProjectContains(const AProject, AFileName: string)
 var
   mProject: IOTAProject;
 begin
-  mProject := OpenProject(AProject);
+  mProject := Atlas.IDE.Tests.Testing.Hosting.Ide.OpenProject(AProject);
   Result := (mProject <> nil) and (SameText(mProject.FileName, AFileName) or
     (mProject.FindModuleInfo(AFileName) <> nil));
 end;
@@ -213,7 +213,7 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  mProject := OpenProject(AProject);
+  mProject := Atlas.IDE.Tests.Testing.Hosting.Ide.OpenProject(AProject);
   if mProject = nil then
   begin
     Exit;
@@ -230,7 +230,7 @@ var
   mOptions: IOTAProjectOptions;
 begin
   AInfo := Default(TAtlasTestProjectInfo);
-  mProject := OpenProject(AProject);
+  mProject := Atlas.IDE.Tests.Testing.Hosting.Ide.OpenProject(AProject);
   Result := mProject <> nil;
   if not Result then
   begin

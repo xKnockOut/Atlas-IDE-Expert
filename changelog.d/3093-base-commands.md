@@ -1,3 +1,0 @@
-### Geändert
-
-- Befehle, Menüs, Palette und Tasten von Base nach Rollen benannt (#3093): die Logik ohne Base-Bezug liegt in Platform (`Atlas.Plugin.Commands.*`, neu `KeyCaptions` für die Namen der Atlas-Funktionen), Fenster und IDE-Anbindung im Feature `Atlas.IDE.Base.Commands.Hosting.*`, F1 zu Atlas-Elementen im Feature `Atlas.IDE.Base.ElementHelp`, Hauptmenü und Menüaktionen in der Shell. Dienste anderer Bereiche (Registry, Beiträge der Module, Meldungsansicht, Palette, Projekteinstellungen) reicht die Shell herein. Neue Verträge `Atlas.IDE.Base.Foundation.KeyBindings` (Tasten belegen) und `Atlas.IDE.Base.Foundation.HelpKeys` (F1 in Fenstern) für andere Features und Module.

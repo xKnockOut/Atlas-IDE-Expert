@@ -289,7 +289,7 @@ end;
 
 class function TAtlasIdeUnitSearchActions.UsesTarget(const AFileName: string): Boolean;
 begin
-  Result := Assigned(Logic) and Logic.UsesTarget(AFileName);
+  Result := (Logic <> nil) and Logic.UsesTarget(AFileName);
 end;
 
 class procedure TAtlasIdeUnitSearchActions.ForgetRecent(const AFileName: string);
@@ -359,7 +359,7 @@ end;
 class function TAtlasIdeUnitSearchActions.LoadEntries(const AActiveProject: string;
   const ADone: TProc<TAtlasUnitEntries>): Boolean;
 begin
-  Result := Assigned(FServices.RunAsync) and Assigned(Logic) and FServices.RunAsync(cUnitsCommand,
+  Result := Assigned(FServices.RunAsync) and (Logic <> nil) and FServices.RunAsync(cUnitsCommand,
     Logic.UnitsArguments(TAtlasSettings.Current.UnitSearchFormCaptions), cUnitsTimeoutMs,
     EntriesDone(AActiveProject, ADone));
 end;
@@ -423,7 +423,7 @@ class function TAtlasIdeUnitSearchActions.LoadUseInfo(ALive: TLspSession; const 
 begin
   // Der Server braucht den Stand des Puffers; das Senden ist kurz und gehört in den Hauptthread.
   SyncBuffer(ALive, ATarget);
-  Result := Assigned(FServices.RunAsync) and Assigned(Logic) and FServices.RunAsync(cAtlasUseUnitCommand,
+  Result := Assigned(FServices.RunAsync) and (Logic <> nil) and FServices.RunAsync(cAtlasUseUnitCommand,
     Logic.UseUnit.UseUnitArguments(TLspSession.PathToUri(ATarget)), cCommandTimeoutMs, UseInfoDone(ADone));
 end;
 

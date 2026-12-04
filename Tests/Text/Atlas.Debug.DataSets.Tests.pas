@@ -46,6 +46,7 @@ uses
   System.Variants,
   MidasLib,
   Atlas.IDE.Debugger.Debug.DataSetTable,
+  Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.Debug.DataSets;
 
 { TAtlasDebugDataSetsTests }

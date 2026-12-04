@@ -24,6 +24,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.EditorElements,

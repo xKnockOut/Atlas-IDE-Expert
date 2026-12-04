@@ -1,3 +1,0 @@
-### Geändert
-
-- Modul Designer nach Host-Rollen umgebaut (#3093): Feature `Forms` mit `Contract.*`, Root und `Hosting.*`, dazu `Shell.*` und `Adapters.Module`. Das Hosting erreicht die Logik aus Root nur noch über Verträge in vier Gruppen (Layout, Werkzeuge, Modell, Zustand), die die Shell beim Anmelden reicht; Dienste von Base (Änderungen am Code, Host-Dienste, Ergebnisliste, Serversitzung, Leerlauf-Wächter) kommen ebenfalls über die Shell. Texte aufgeteilt in `Forms.Hosting.Texts`/`ViewTexts`/`ToolTexts` (Ansicht) und `Shell.Texts` (Optionsseite, Befehlsnamen). Der DFM-Text eines Formulars liegt jetzt in Platform (`Atlas.Plugin.Forms.Text`).

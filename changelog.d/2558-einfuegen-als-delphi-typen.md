@@ -1,3 +1,0 @@
-### Neu
-
-- Editor: „Einfügen als Delphi-Typen …“ (Strg+Umschalt+Alt+V, Kontextmenü *Atlas*, Befehlspalette). JSON aus der Zwischenablage wird zu Records (oder mit `editor.pasteAs.objectKind` = `class` zu Klassen) mit Feldern in Pascal-Schreibweise und Typen aus den Werten (`Integer`/`Int64` nach Größe, `Double`, `Boolean`, `string`, `TArray<T>`, verschachtelte Objekte als eigene Typen, gleich aufgebaute als einer); `null`, leere Listen und gemischte Werte bekommen einen Kommentar. Eine Tabelle aus CSV, TSV oder Markdown wird Record-Typ und Array-Konstante. Präfixe nach `naming-prefix`, im `type`-Abschnitt ohne `type`; nichts erkannt oder über 1 MB: Meldung statt Einfügen. Neuer Serverbefehl `atlas.server.pasteAs` (#2558).

@@ -98,6 +98,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Editor.Elements,
+  Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,

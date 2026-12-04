@@ -1,4 +1,4 @@
-﻿# Atlas IDE Expert
+# Atlas IDE Expert
 
 [![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?logo=paypal)](https://www.paypal.com/paypalme/xKnockOut288)
 
@@ -32,25 +32,25 @@ More: [Installation](#installation).
 
 ## Packages of the IDE plugin
 
-The plugin consists of the core `Atlas.IDE.Base` and 14 modules. Install Base plus only the modules you need; each module can also be switched off in the options. The number of units gives the rough size (as of 2.3).
+The plugin consists of the core `Atlas.IDE.Base` and 14 modules. Install Base plus only the modules you need; each module can also be switched off in the options. The number of units gives the rough size (as of 2.4).
 
 | Package | Scope | Units | Switch |
 |---|---|--:|---|
-| `Atlas.IDE.Base` | Core, always needed: server session and code insight (completion, hover with parameters and unit contents, parameter hint, learned suggestions as ghost text), editor (breadcrumb bar, sticky header, minimap, inlay hints, editor bar, finding marks), navigation and result window, refactorings and light bulb, findings and the “Atlas Findings” window, compiler messages explained, options with search, command palette, diagnostic mode; registry and all contracts between the modules | 921 | – |
-| `Atlas.IDE.Designer` | Designer bar: “Arrange” (width to text, button bar, form grid, duplicate in a row, insert space, fit to content, layers, wrap in container, fonts and colors, suggest anchors, format painter, groups), measure spacing and set it by handle, shared size handles, quick bar, magnifier, tab order, try sizes and scaling, meaningful names, “Atlas Structure” and “Event map” windows, data binding, extract to frame, usages in code, find components and properties, undo (experimental) | 142 | `designer.enabled` |
-| `Atlas.IDE.Tracker` | Issue tracker (YouTrack, GitHub and others): “My issues” with project choice, start, finish and review along the workflow transitions, time tracking, state in the status bar, board with swimlanes, sprint tile, flow map, “Attach to issue”, issue ids in code | 238 | `issues.enabled` |
-| `Atlas.IDE.Welcome` | Welcome page with projects, “Continue” with the work state per issue, “What's new in Atlas”, “Discover Atlas” and “Atlas setup” with index progress per project; “Atlas Start” | 91 | `welcomePage.enabled` |
-| `Atlas.IDE.Debugger` | Debugging: values in hover and editor, evaluate window, exceptions, step filters, step into a chosen call, custom value display per type, explain access violations including the module of the fault address, what threads wait for, check breakpoints before starting, breakpoints on methods by pattern, parallel stacks, breakpoint sets, threads in source, run to here by clicking the margin, “Why am I here?”, predict upcoming conditions, event log, origin of queued methods, logpoints, “no source” window, restart, reattach to process, launch groups, leak report at program end (“Atlas leaks” window), breakpoints window with search, tags and hit counts, pinned values, change values while debugging, expandable debug hover with changed values, breakpoints only for one object, breakpoints move with the code, breakpoint rules, break when a field changes | 325 | `debug.enabled` |
-| `Atlas.IDE.Search` | Atlas search with replace, regex and project scope, unit search, code queries | 43 | `search.enabled` |
-| `Atlas.IDE.Analysis` | Architecture, hotspots, unit relations, path between symbols, code lens with code metrics, “Unit relations” and “Dependent units” also from the project manager | 38 | `analysis.enabled` |
-| `Atlas.IDE.VersionControl` | Version control: Git and SVN, change marks with inline diff, line history, branch when starting an issue, working copies, project state | 25 | `vcs.enabled` |
-| `Atlas.IDE.Bookmarks` | Notes, named and quick bookmarks, TODO list | 27 | `bookmarks.enabled` |
-| `Atlas.IDE.Build` | Build tools: build on open, project tasks, start profiles, compiler switches | 36 | `buildTools.enabled` |
-| `Atlas.IDE.Rules` | Rule checks: rule editor, baseline and suppressions, compiler messages into the baseline, form property rules, bulk fix, IDE errors (Error Insight) next to the findings; suppress, configure and disable a rule from a finding (without the module only the findings and “Explain rule” remain) | 21 | `ruleChecks.enabled` |
-| `Atlas.IDE.Tests` | DUnitX runner, test at cursor, code lens, “tested by” marks, untested methods, affected tests, wizard “DUnitX test unit for unit …”, leak check setup | 93 | `tests.enabled` |
-| `Atlas.IDE.BuildPipeline` | Builds on request (also for MCP), check before compiling, release guard, verdict and build summary | 11 | `buildPipeline.enabled` |
-| `Atlas.IDE.Assistants` | AI assistants: builds through `build_project` and changes to open files by MCP clients, own options page | 68 | `assistants.enabled` |
-| `Atlas.IDE.Help` | F1 help: rule, setting and window pages of the documentation | 6 | `help.enabled` |
+| `Atlas.IDE.Base` | Core, always needed: server session and code insight (completion, hover with parameters and unit contents, parameter hint, learned suggestions as ghost text), editor (breadcrumb bar, sticky header, minimap, inlay hints, editor bar, finding marks), navigation and result window, refactorings and light bulb, findings and the “Atlas Findings” window, compiler messages explained, options with search, command palette, diagnostic mode; registry and all contracts between the modules | 849 | – |
+| `Atlas.IDE.Designer` | Designer bar: “Arrange” (width to text, button bar, form grid, duplicate in a row, insert space, fit to content, layers, wrap in container, fonts and colors, suggest anchors, format painter, groups), measure spacing and set it by handle, shared size handles, quick bar, magnifier, tab order, try sizes and scaling, meaningful names, “Atlas Structure” and “Event map” windows, data binding, extract to frame, usages in code, find components and properties, undo (experimental) | 215 | `designer.enabled` |
+| `Atlas.IDE.Tracker` | Issue tracker (YouTrack, GitHub and others): “My issues” with project choice, start, finish and review along the workflow transitions, time tracking, state in the status bar, board with swimlanes, sprint tile, flow map, “Attach to issue”, issue ids in code | 265 | `issues.enabled` |
+| `Atlas.IDE.Welcome` | Welcome page with projects, “Continue” with the work state per issue, “What's new in Atlas”, “Discover Atlas” and “Atlas setup” with index progress per project; “Atlas Start” | 97 | `welcomePage.enabled` |
+| `Atlas.IDE.Debugger` | Debugging: values in hover and editor, evaluate window, exceptions, step filters, step into a chosen call, custom value display per type, explain access violations including the module of the fault address, what threads wait for, check breakpoints before starting, breakpoints on methods by pattern, parallel stacks, breakpoint sets, threads in source, run to here by clicking the margin, “Why am I here?”, predict upcoming conditions, event log, origin of queued methods, logpoints, “no source” window, restart, reattach to process, launch groups, leak report at program end (“Atlas leaks” window), breakpoints window with search, tags and hit counts, pinned values, change values while debugging, expandable debug hover with changed values, breakpoints only for one object, breakpoints move with the code, breakpoint rules, break when a field changes | 453 | `debug.enabled` |
+| `Atlas.IDE.Search` | Atlas search with replace, regex and project scope, unit search, code queries | 67 | `search.enabled` |
+| `Atlas.IDE.Analysis` | Architecture, hotspots, unit relations, path between symbols, code lens with code metrics, “Unit relations” and “Dependent units” also from the project manager | 61 | `analysis.enabled` |
+| `Atlas.IDE.VersionControl` | Version control: Git and SVN, change marks with inline diff, line history, branch when starting an issue, working copies, project state | 36 | `vcs.enabled` |
+| `Atlas.IDE.Bookmarks` | Notes, named and quick bookmarks, TODO list | 44 | `bookmarks.enabled` |
+| `Atlas.IDE.Build` | Build tools: build on open, project tasks, start profiles, compiler switches | 47 | `buildTools.enabled` |
+| `Atlas.IDE.Rules` | Rule checks: rule editor, baseline and suppressions, compiler messages into the baseline, form property rules, bulk fix, IDE errors (Error Insight) next to the findings; suppress, configure and disable a rule from a finding (without the module only the findings and “Explain rule” remain) | 40 | `ruleChecks.enabled` |
+| `Atlas.IDE.Tests` | DUnitX runner, test at cursor, code lens, “tested by” marks, untested methods, affected tests, wizard “DUnitX test unit for unit …”, leak check setup | 118 | `tests.enabled` |
+| `Atlas.IDE.BuildPipeline` | Builds on request (also for MCP), check before compiling, release guard, verdict and build summary | 17 | `buildPipeline.enabled` |
+| `Atlas.IDE.Assistants` | AI assistants: builds through `build_project` and changes to open files by MCP clients, own options page | 85 | `assistants.enabled` |
+| `Atlas.IDE.Help` | F1 help: rule, setting and window pages of the documentation | 21 | `help.enabled` |
 
 ## Features
 

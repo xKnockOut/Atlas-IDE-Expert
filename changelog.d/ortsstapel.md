@@ -1,3 +1,0 @@
-### Neu
-
-- Ortsstapel (#2563, `navHistory.placeStack`, Vorgabe an): Strg+Alt+Einfg merkt die Stelle am Cursor, Strg+Alt+Pos1 springt gezielt dorthin zurück, auch in geschlossene Dateien und ohne die Zwischenstationen des Navigationsverlaufs. Das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“ mit Liste; ein Eintrag springt hin und nimmt alles darüber vom Stapel. Höchstens 20 Stellen, nur für die Sitzung; Tasten `keys.placeStack.push`/`keys.placeStack.pop`. <!-- whatsnew title="Ortsstapel" text="Stelle mit Strg+Alt+Einfg merken, nach dem Abtauchen mit Strg+Alt+Pos1 gezielt zurück." titleEn="Place stack" textEn="Save a place with Ctrl+Alt+Ins and return to it on purpose with Ctrl+Alt+Home after diving in." setting="navHistory.placeStack" -->

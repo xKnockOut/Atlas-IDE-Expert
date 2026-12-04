@@ -93,6 +93,7 @@ uses
   Atlas.Plugin.Forms.Changes,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Base.Platform.FormDesigner,
   Atlas.Plugin.Localization.Language;
 
@@ -347,7 +348,7 @@ var
 begin
   if APrepared.Buffer <> nil then
   begin
-    TAtlasIdeWorkspaceEdit.WriteBuffer(APrepared.Buffer, APrepared.Text, APrepared.Ranges);
+    TAtlasEditorSnapshots.WriteRanges(APrepared.Buffer, APrepared.Text, APrepared.Ranges);
     Exit;
   end;
   TAtlasTextFile.Save(APrepared.FileName, APrepared.Disk);

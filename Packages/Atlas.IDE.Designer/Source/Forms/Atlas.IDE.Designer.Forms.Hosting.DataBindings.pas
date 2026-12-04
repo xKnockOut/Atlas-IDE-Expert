@@ -387,7 +387,7 @@ begin
       begin
         FPalette.Remember(mComponent.ClassType);
         Result[mCount] := ObjectOf(mComponent, ARoot.Name, mProps.Named(mComponent.ClassType));
-        mByName.AddOrSetValue(mComponent.Name.ToLower, mCount);
+        mByName.AddOrSetValue(string(mComponent.Name).ToLower, mCount);
         Inc(mCount);
       end;
     end;
@@ -396,7 +396,7 @@ begin
     begin
       mComponent := ARoot.Components[mIndex];
       if IsField(mComponent, mProps.Named(mComponent.ClassType), mDataSet, mField) and
-        mByName.TryGetValue(mDataSet.Name.ToLower, mSet) then
+        mByName.TryGetValue(string(mDataSet.Name).ToLower, mSet) then
       begin
         Result[mSet].Fields := Result[mSet].Fields + [mField];
       end;

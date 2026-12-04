@@ -62,11 +62,21 @@ end;
 { Befehle }
 
 function Command(const AId: string; ACaption: TAtlasAnalysisTextId; const ARun: TProc;
-  const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
+  const AVisible: TFunc<Boolean>): TAtlasModuleCommand; overload;
 begin
   Result := Default(TAtlasModuleCommand);
   Result.Id := AId;
   Result.Caption := TAtlasAnalysisStrings.Text(ACaption);
+  Result.Run := ARun;
+  Result.Visible := AVisible;
+end;
+/// <summary>Befehl mit Beschriftung aus den Texten des Assistenten „Unit nach Architekturrolle“.</summary>
+function Command(const AId: string; ACaption: TAtlasRoleUnitTextId; const ARun: TProc;
+  const AVisible: TFunc<Boolean>): TAtlasModuleCommand; overload;
+begin
+  Result := Default(TAtlasModuleCommand);
+  Result.Id := AId;
+  Result.Caption := TAtlasRoleUnitStrings.Text(ACaption);
   Result.Run := ARun;
   Result.Visible := AVisible;
 end;

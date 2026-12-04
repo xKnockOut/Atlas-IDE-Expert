@@ -116,6 +116,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.JSON,
+  System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Configuration.Contract,

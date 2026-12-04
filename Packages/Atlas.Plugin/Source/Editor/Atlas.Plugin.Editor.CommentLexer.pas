@@ -45,6 +45,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Math,
   Atlas.Text.Chars;
 

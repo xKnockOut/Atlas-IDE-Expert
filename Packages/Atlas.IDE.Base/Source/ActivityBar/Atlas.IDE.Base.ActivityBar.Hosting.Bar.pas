@@ -135,6 +135,7 @@ uses
   Winapi.Windows,
   System.Math,
   Vcl.Forms,
+  Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Signal,
   Atlas.Plugin.Status.Signal;
 

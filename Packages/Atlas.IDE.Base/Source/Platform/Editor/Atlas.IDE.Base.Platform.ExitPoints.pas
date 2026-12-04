@@ -125,6 +125,7 @@ uses
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Platform.EditorSettings,
+  Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Base.Platform.Elements,
@@ -289,7 +290,7 @@ var
 begin
   mView := nil;
   mBadge := False;
-  if TAtlasIdeEditorSettings.ExitPointsOn(mExceptions, mLoops, mBadge) and
+  if TAtlasEditorSettings.ExitPointsOn(mExceptions, mLoops, mBadge) and
     not TAtlasGuard.Disabled(TAtlasFeature.ExitPoints) then
   begin
     mView := TAtlasEditorBuffer.ActiveView;

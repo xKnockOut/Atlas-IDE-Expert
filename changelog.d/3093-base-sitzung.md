@@ -1,3 +1,0 @@
-### Geändert
-
-- Base: Der Code Insight-Manager und die Serversitzung heißen `Atlas.IDE.Base.Shell.Session.*` (an die Code Insight der IDE gebunden), die prüfbaren Teile `Atlas.IDE.Base.Core.Session.*`, die Dienste für die Module `Atlas.IDE.Base.Core.Host` (ohne Open Tools API, Meldungen und Registrierungsschlüssel setzt die Kompositionswurzel); die Texte der IDE-Grundlagen liegen in `Atlas.Plugin.Localization.FoundationTexts`. Probleme, Code-Metriken und Projektkontexte der Sitzung reicht die Kompositionswurzel herein, Änderungen des Servers und Debugwerte holt der Manager über die Registry (#3093).

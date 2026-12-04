@@ -235,7 +235,7 @@ end;
 /// </summary>
 procedure InstallGenerate;
 begin
-  TAtlasIdeGenerate.Install(TAtlasIdeHost.ActiveSession, Warnings(), Snippets,
+  TAtlasIdeGenerate.Install(TAtlasIdeHost.ActiveSession, TAtlasIdeHost.Warnings(), Snippets,
     procedure(AView: IOTAEditView; ASnippet: TAtlasSnippet)
     var
       mEditing: IAtlasSnippetEditing;
@@ -255,8 +255,8 @@ end;
 
 procedure InstallNavigation;
 begin
-  TAtlasIdeResults.Install(TAtlasIdeHost.ActiveSession, Warnings());
-  TAtlasIdeEditorCommands.Install(TAtlasIdeHost.ActiveSession, Warnings());
+  TAtlasIdeResults.Install(TAtlasIdeHost.ActiveSession, TAtlasIdeHost.Warnings());
+  TAtlasIdeEditorCommands.Install(TAtlasIdeHost.ActiveSession, TAtlasIdeHost.Warnings());
   // Auswirkungsanalyse (#1120): „Betroffene Tests ausführen“ über den Testläufer des Moduls Tests (#69, #1455).
   TAtlasIdeImpact.Install(RunTestsOfModule);
   // Klick auf die Testunit-Lens (#189); die Lens kennt die Editorbefehle nicht.

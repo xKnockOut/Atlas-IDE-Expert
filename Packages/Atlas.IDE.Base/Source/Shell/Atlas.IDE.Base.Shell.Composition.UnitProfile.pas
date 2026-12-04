@@ -14,6 +14,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.UnitProfile,
   Atlas.IDE.Base.Core.Modules.Registry,

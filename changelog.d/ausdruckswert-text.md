@@ -1,3 +1,0 @@
-### Neu
-
-- Werte für Gleitkomma-, Text- und Mengenausdrücke bei „Typ des Ausdrucks“, Serverteil (#2561): `atlas.server.expressionType` liefert neben `value` (Ganzzahlen) neu `valueText`, etwa `2.5` für `cTimeout / 1000`, `'Atlas.x'` für `cPrefix + '.x'` (gekürzt nach 60 Zeichen) und `[fsBold, fsItalic]` für `[fsBold] + cExtra`. Nur sicher berechenbare Ausdrücke aus Literalen und Konstanten ohne Typ bekommen einen Wert; Division durch null, typisierte Konstanten und Variablen zeigen wie bisher nur den Typ. Konstanten ohne Typ wie `cFaktor = 1.5` oder `cTab = #9` haben jetzt den Typ ihres Ausdrucks statt keines bzw. `Integer`. Die Anzeige im Plugin (dazu hexadezimal und binär) folgt.

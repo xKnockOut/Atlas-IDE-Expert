@@ -35,6 +35,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Editor.Adapters.Sources,
   Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Shell.Composition.FeatureSet,

@@ -216,7 +216,7 @@ begin
     RunBody('TA3', ['TA1', 'TA2', 'Text'], 10) + RunBody('TB1', ['TB2', 'TB3', 'Text'], 10) +
     RunBody('TB2', ['TB1', 'TB3', 'Text'], 10) + RunBody('TB3', ['TB1', 'TB2', 'Text'], 10)), 70);
   mHelper := GroupOf('Text');
-  Assert.AreEqual(High(FProposal.Groups), mHelper);
+  Assert.AreEqual(Integer(High(FProposal.Groups)), mHelper);
   Assert.IsTrue(FProposal.Groups[mHelper].Shared);
   Assert.AreEqual('Probe.Internals', FProposal.Groups[mHelper].UnitName);
   Assert.AreEqual(1, Integer(Length(FProposal.Groups[mHelper].Members)));

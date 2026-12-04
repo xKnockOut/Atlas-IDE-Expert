@@ -45,6 +45,7 @@ uses
   Atlas.IDE.Assistants.Ai.Adapters.Text,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Values.Assistants,
   Atlas.IDE.Assistants.Ai.Contract.IdeAi,
   Atlas.IDE.Assistants.Ai.Adapters.TextRequests,

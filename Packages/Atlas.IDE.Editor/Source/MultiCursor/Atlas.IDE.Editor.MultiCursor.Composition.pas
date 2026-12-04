@@ -8,6 +8,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor;

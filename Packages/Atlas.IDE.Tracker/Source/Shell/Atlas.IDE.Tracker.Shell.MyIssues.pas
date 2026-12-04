@@ -29,6 +29,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Types,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Contract.Ci,

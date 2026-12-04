@@ -104,6 +104,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.StepInto,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Debugger.Debug.OwnCode,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,

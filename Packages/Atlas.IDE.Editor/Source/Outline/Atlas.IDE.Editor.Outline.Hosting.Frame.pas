@@ -336,6 +336,7 @@ implementation
 
 uses
   Winapi.Windows,
+  Winapi.Messages,
   System.Math,
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Editor.Outline.Hosting.Texts,

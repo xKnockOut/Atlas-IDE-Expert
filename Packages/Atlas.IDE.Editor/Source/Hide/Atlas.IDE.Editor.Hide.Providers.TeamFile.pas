@@ -49,7 +49,8 @@ end;
 
 function TAtlasHideTeamFileProvider.Remove(const AFileName, ASetting, APlaceFile, AAnchor: string): Boolean;
 begin
-  Result := TAtlasIdeHideTeamFile.Remove(AFileName, TAtlasHiddenPlace.Create(ASetting, APlaceFile, AAnchor));
+  Result := TAtlasIdeHideTeamFile.Remove(FProject, AFileName,
+    TAtlasHiddenPlace.Create(ASetting, APlaceFile, AAnchor));
 end;
 
 end.

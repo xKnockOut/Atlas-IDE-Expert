@@ -1,3 +1,0 @@
-### Geändert
-
-- Einstellungen von Base nach Rollen benannt (#3093): die Logik ohne IDE als Platform `Atlas.Plugin.Settings.*` (Speicher und Dateiformat in `Atlas.Plugin.Settings.StoreIo`), Optionsseiten, Dialoge und Befehle als Feature `Atlas.IDE.Base.Settings.Hosting.*`, Einstellungsspeicher und Projektdatei in `Atlas.IDE.Base.Core.*` bzw. `Atlas.IDE.Base.Adapters.RegistryStore`. Der Vertrag der Optionsabschnitte der Module liegt als `Atlas.IDE.Base.Foundation.SettingsSections` ohne VCL in Foundation (Steuerelemente als `TComponent`); Registry, Schnellschalter, globale Einstellungsdatei und Projektdatei reicht die Shell über `TAtlasSettingsHost` herein.

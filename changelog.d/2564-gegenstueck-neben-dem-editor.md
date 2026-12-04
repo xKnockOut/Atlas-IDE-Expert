@@ -1,3 +1,0 @@
-### Neu
-
-- Editor: „Gegenstück neben dem Editor“ (Befehlspalette, Ansicht › Atlas, frei belegbare Taste `keys.counterpartView`). Eine Leiste rechts neben dem Editor (oder darunter, `editor.counterpartView.position`; Breite bzw. Höhe in Prozent mit `editor.counterpartView.width`) zeigt zur Methode am Cursor ihr Gegenstück: in der Deklaration den Rumpf, im Rumpf die Deklaration samt XMLDoc. Sie folgt dem Cursor entprellt, bleibt beim Tippen stehen, ordnet Überladungen richtig zu, zeigt bei Methoden ohne Rumpf einen Hinweis und außerhalb einer Methode den letzten Inhalt grau. Darstellung wie „Definition einblenden“, Doppelklick springt an die Stelle; je Editorfenster ein- und ausschaltbar, nur lesend (#2564).

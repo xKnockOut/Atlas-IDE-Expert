@@ -166,8 +166,8 @@ begin
   Result := Default(TDocCoverageInput);
   Result.Units := AUnits;
   Result.Root := cRoot;
-  Result.ReadText := ReadText;
-  Result.UsageCount := UsageCount;
+  Result.ReadText := ReadText();
+  Result.UsageCount := UsageCount();
 end;
 
 function GapNames(const AResult: TDocCoverageResult): string;
@@ -281,7 +281,7 @@ var
   mResult: TDocCoverageResult;
 begin
   mResult := TDocCoverage.FromIndex(TTestIndex.Build([cKunden, cKundenFile, cWerkzeug, cWerkzeugFile]), 'C:\P\Src',
-    nil, cRoot, ReadText, TDocCoverageOptions.Default);
+    nil, cRoot, ReadText(), TDocCoverageOptions.Default);
   Assert.AreEqual(10, mResult.Total);
   Assert.AreEqual(3, mResult.Documented);
   Assert.AreEqual('Src/Kunden.pas', mResult.Gaps[0].FileName);

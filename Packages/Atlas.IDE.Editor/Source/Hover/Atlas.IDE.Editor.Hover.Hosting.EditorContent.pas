@@ -341,14 +341,14 @@ end;
 
 /// <summary>Neu zugewiesen (#712): nur mit der Einstellung und für die gewählten Arten; der Server kennt sie
 /// nicht.</summary>
-function ShowsReassigned(const AData: TAtlasHoverData): Boolean;
+function ShowsReassigned(const ARules: IAtlasHoverRules; const AData: TAtlasHoverData): Boolean;
 var
   mTargets, mStyle, mColor: string;
   mEnabled: Boolean;
 begin
   mEnabled := TAtlasEditorSettings.ReassignedOn(mTargets, mStyle, mColor) and
     not TAtlasGuard.Disabled(TAtlasFeature.Reassigned);
-  Result := FRules.ShowsReassigned(mEnabled, mTargets, AData.ReassignedTarget);
+  Result := ARules.ShowsReassigned(mEnabled, mTargets, AData.ReassignedTarget);
 end;
 
 function TAtlasEditorHoverContent.CurrentView: TAtlasHoverView;
@@ -369,7 +369,7 @@ begin
     Result.Display := TAtlasDocDisplay.Create(TAtlasDocDisplay.ExpandOf(TAtlasEditorSettings.Current.XmlDocExpand),
       TAtlasEditorSettings.Current.XmlDocMaxLines);
   end;
-  if not ShowsReassigned(Result.Data) then
+  if not ShowsReassigned(FRules, Result.Data) then
   begin
     Result.Data.ClearReassigned;
   end;

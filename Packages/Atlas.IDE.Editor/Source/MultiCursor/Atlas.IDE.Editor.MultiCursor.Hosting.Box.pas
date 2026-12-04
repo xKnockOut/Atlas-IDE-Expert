@@ -89,6 +89,7 @@ implementation
 
 uses
   System.Math,
+  System.Classes,
   Winapi.Messages,
   Vcl.Controls,
   Vcl.Graphics,

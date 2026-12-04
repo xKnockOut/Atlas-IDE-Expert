@@ -1,3 +1,0 @@
-### Neu
-
-- Umbauen in der IDE: „out-Parameter zum Rückgabewert machen“ und zurück (#2152), „Typ ändern …“ (#2153) und „Klasse herauslösen …“ (#2151) stehen jetzt auch im Atlas-Aktionsmenü (Strg+.) des Editors. „Typ ändern“ fragt den neuen Typ, zeigt die Deklarationen entlang des Datenflusses zum Abwählen und die Stellen zum Prüfen; „Klasse herauslösen“ zeigt den Dialog „Mitglieder herauslösen“ mit Feld der alten Klasse und „Aufrufer umschreiben statt weiterleiten“, ein angehaktes Feld hakt die Mitglieder dazu, die nur Gewähltes benutzen. Alle drei mit Vorschau aller Dateien vor dem Übernehmen.

@@ -9,6 +9,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.Types,
   Winapi.Messages,
   Vcl.Controls,
   Vcl.Graphics,
@@ -56,6 +57,8 @@ type
     property OnReference: TProc<TAtlasDocTarget> read FOnReference write FOnReference;
     /// <summary>Klick auf eine Adresse.</summary>
     property OnUrl: TProc<string> read FOnUrl write FOnUrl;
+    /// <summary>Tasten im Textfeld (Fenster setzt die Navigation).</summary>
+    property OnKeyDown;
   end;
 
 implementation
@@ -63,7 +66,6 @@ implementation
 uses
   Winapi.Windows,
   System.Math,
-  System.Types,
   System.UITypes,
   Vcl.Clipbrd,
   Atlas.Plugin.Documentation.Layout,

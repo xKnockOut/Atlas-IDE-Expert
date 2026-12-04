@@ -12,6 +12,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Common.Documents.Contract,
   Editing.PasteAsTypes.Code;

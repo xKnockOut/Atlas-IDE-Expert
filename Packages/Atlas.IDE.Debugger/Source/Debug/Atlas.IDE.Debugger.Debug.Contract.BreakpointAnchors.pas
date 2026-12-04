@@ -74,6 +74,8 @@ type
     function Follow(const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult;
     /// <summary>Anker der Zeile ALine (ab 0) für einen Haltepunkt in AFileName.</summary>
     function Capture(const AFileName: string; ALine: Integer): TAtlasAnchoredBreakpoint;
+    /// <summary>Zeilenzahl des Texts.</summary>
+    function LineCount: Integer;
   end;
 
   /// <summary>Kam die Änderung von außen (Platte oder großer Sprung der Zeilenzahl)?</summary>

@@ -61,6 +61,7 @@ uses
   System.Math,
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Base.Peek.Hosting.Strings,
+  Atlas.Vcl.Popup.Draw,
   Atlas.Vcl.Popup.Styled;
 
 const

@@ -35,6 +35,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  System.Generics.Collections,
   System.Diagnostics,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,

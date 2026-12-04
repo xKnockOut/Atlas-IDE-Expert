@@ -213,6 +213,7 @@ var
   mText: string;
   mIndex, mSaved: Integer;
   mRanges: TAtlasLinkedRanges;
+  mPrimary: TAtlasLinkedRange;
   mColor: COLORREF;
   mDC: HDC;
   mCode: TRect;
@@ -221,6 +222,7 @@ var
 begin
   mText := TTextLines.LineAt(ASession.Lines, ALine);
   mRanges := ASession.Ranges;
+  mPrimary := ASession.PrimaryRange;
   mColor := COLORREF(ColorToRGB(TColor(TAtlasIdeStyle.Colors.Accent)));
   if ASession.Problem <> TAtlasLinkedProblem.None then
   begin
@@ -241,7 +243,8 @@ begin
       if mRanges[mIndex].Line = ALine then
       begin
         PaintFrame(mDC, FrameOf(AContext, mText, mRanges[mIndex], ATabWidth, ARect),
-          mIndex = ASession.Primary, mBrush, mPen);
+          (mRanges[mIndex].Line = mPrimary.Line) and (mRanges[mIndex].Character = mPrimary.Character), mBrush,
+          mPen);
       end;
     end;
     // Marke hinter der Zeile des bearbeiteten Vorkommens: Anzahl bzw. Konflikt.

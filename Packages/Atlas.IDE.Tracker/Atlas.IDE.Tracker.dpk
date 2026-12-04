@@ -94,6 +94,7 @@ contains
   Atlas.IDE.Tracker.Issues.Providers.YouTrack in 'Source\Issues\Atlas.IDE.Tracker.Issues.Providers.YouTrack.pas',
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackWorkflow.pas',
   Atlas.IDE.Tracker.Issues.Contract.Transitions in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Transitions.pas',
+  Atlas.IDE.Tracker.Issues.Contract.Workflow in 'Source\Issues\Atlas.IDE.Tracker.Issues.Contract.Workflow.pas',
   Atlas.IDE.Tracker.Issues.EndSteps in 'Source\Issues\Atlas.IDE.Tracker.Issues.EndSteps.pas',
   Atlas.IDE.Tracker.Issues.StatusState in 'Source\Issues\Atlas.IDE.Tracker.Issues.StatusState.pas',
   Atlas.IDE.Tracker.Issues.Hosting.StateDialog in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.StateDialog.pas',

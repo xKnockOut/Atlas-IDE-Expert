@@ -44,6 +44,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssuesContext,
   System.Types,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Review,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.IDE.Base.Core.Projects.Summaries,

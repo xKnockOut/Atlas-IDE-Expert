@@ -182,7 +182,9 @@ var
   mLength: Integer;
 begin
   mSocket := NewSocket(APort, mAddress);
-  if (bind(mSocket, PSockAddr(@mAddress), SizeOf(mAddress)) = SOCKET_ERROR) or
+  // Delphis Winapi.Winsock2 nimmt die Adresse als var-Parameter, FPC als Zeiger (E2197).
+  if (bind(mSocket, {$IFDEF FPC}PSockAddr(@mAddress){$ELSE}PSockAddr(@mAddress)^{$ENDIF},
+    SizeOf(mAddress)) = SOCKET_ERROR) or
     (listen(mSocket, cBacklog) = SOCKET_ERROR) then
   begin
     closesocket(mSocket);
@@ -190,7 +192,7 @@ begin
     raise EHttpListenError.CreateFmt('bind 127.0.0.1:%d', [APort]);
   end;
   mLength := SizeOf(mAddress);
-  getsockname(mSocket, PSockAddr(@mAddress), mLength);
+  getsockname(mSocket, {$IFDEF FPC}PSockAddr(@mAddress){$ELSE}PSockAddr(@mAddress)^{$ENDIF}, mLength);
   Result := TSocketListener.Create(mSocket, ntohs(mAddress.sin_port));
 end;
 
@@ -200,7 +202,8 @@ var
   mAddress: TSockAddrIn;
 begin
   mSocket := NewSocket(APort, mAddress);
-  if Winapi.Winsock2.connect(mSocket, PSockAddr(@mAddress), SizeOf(mAddress)) = SOCKET_ERROR then
+  if Winapi.Winsock2.connect(mSocket, {$IFDEF FPC}PSockAddr(@mAddress){$ELSE}PSockAddr(@mAddress)^{$ENDIF},
+    SizeOf(mAddress)) = SOCKET_ERROR then
   begin
     closesocket(mSocket);
     WSACleanup;

@@ -93,6 +93,7 @@ uses
   Winapi.Windows,
   System.Math,
   Atlas.Plugin.Style.Color,
+  Atlas.Vcl.Popup.Draw,
   Atlas.IDE.Base.Peek.Hosting.Strings;
 
 const

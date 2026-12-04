@@ -584,7 +584,8 @@ var
   mTarget: Boolean;
 begin
   mTarget := TAtlasToolLogic.SelectionBar.Target(TAtlasToolLogic.BarItems.StateOf(AItem,
-    Props(TAtlasToolLogic.BarItems.PathOf(AItem), TAtlasToolLogic.BarItems.PropTypeOf(AItem))));
+    FValues.Props(FSelection.Controls, TAtlasToolLogic.BarItems.PathOf(AItem),
+      TAtlasToolLogic.BarItems.PropTypeOf(AItem))));
   ChangeTo(TAtlasToolLogic.BarItems.PathOf(AItem), TAtlasToolLogic.BarItems.PropTypeOf(AItem), BoolToStr(mTarget, True),
     ALabel);
 end;
@@ -595,7 +596,8 @@ var
   mElement: string;
 begin
   mTarget := TAtlasToolLogic.SelectionBar.Target(TAtlasToolLogic.BarItems.StateOf(AItem,
-    Props(TAtlasToolLogic.BarItems.PathOf(AItem), TAtlasToolLogic.BarItems.PropTypeOf(AItem))));
+    FValues.Props(FSelection.Controls, TAtlasToolLogic.BarItems.PathOf(AItem),
+      TAtlasToolLogic.BarItems.PropTypeOf(AItem))));
   mElement := TAtlasToolLogic.BarItems.ElementOf(AItem);
   Change(TAtlasToolLogic.BarItems.PathOf(AItem), TAtlasToolLogic.BarItems.PropTypeOf(AItem),
     function(AOld: string): string
@@ -614,7 +616,7 @@ var
   mSize: Integer;
   mValue: TAtlasBarValue;
 begin
-  mValue := TAtlasToolLogic.SelectionBar.Combine(Props('Font.Size', ''));
+  mValue := TAtlasToolLogic.SelectionBar.Combine(FValues.Props(FSelection.Controls, 'Font.Size', ''));
   mText := mValue.Value;
   if not InputQuery(TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarSizeTitle),
     TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarSizePrompt), mText) then

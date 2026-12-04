@@ -431,7 +431,7 @@ function TAtlasIdeIssues.View: TAtlasIssuesView;
 begin
   Result := Default(TAtlasIssuesView);
   Result.Items := nil;
-  if not FContext.Started or not Active then
+  if not FContext.Started or not TAtlasIdeIssuesTargets.Active then
   begin
     Exit;
   end;
