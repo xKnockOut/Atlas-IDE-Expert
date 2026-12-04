@@ -387,7 +387,7 @@ begin
     mHeight := mFrame.PreferredHeight;
     Assert.IsTrue(mHeight >= 0, 'Höhe ohne Fehler an die Tafel');
     Assert.AreEqual(1, mTile.Heights);
-    mHeight := mFrame.PreferredHeight;
+    Assert.IsTrue(mFrame.PreferredHeight >= 0, 'zweite Höhe ohne Fehler');
     mFrame.UpdateContent;
     Assert.AreEqual(1, mTile.Heights, 'danach kein Aufruf mehr in die Ansicht');
     Assert.AreEqual(0, mTile.Updates);
