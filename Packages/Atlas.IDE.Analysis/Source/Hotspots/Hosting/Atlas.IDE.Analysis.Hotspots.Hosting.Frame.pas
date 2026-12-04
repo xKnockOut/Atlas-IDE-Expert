@@ -174,7 +174,8 @@ uses
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.Menus,
-  Atlas.Vcl.Controls.Helpers;
+  Atlas.Vcl.Controls.Helpers,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 {$R *.dfm}
 
@@ -826,6 +827,31 @@ end;
 
 { TAtlasHotspotsFrame }
 
+/// <summary>Leiste anpassen (#3546): obere Leiste und Statuszeile; der Weg zurück auch im Kontextmenü der Listen.
+/// </summary>
+procedure CustomizeHotspotsBar(AFrame: TAtlasHotspotsFrame);
+var
+  mBars: TAtlasBarCustomizer;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'analysis.hotspots');
+  mBars.AddControl('refresh', AFrame.FParts.Refresh);
+  mBars.AddControl('saveReport', AFrame.FParts.Save);
+  mBars.EndGroup;
+  mBars.Add('level', TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLevelCaption), [AFrame.FParts.Level]);
+  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Filter]);
+  mBars.SetOnHide('filter',
+    procedure
+    begin
+      AFrame.FParts.Filter.Text := '';
+    end);
+  mBars.EndGroup;
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AFrame.FParts.Status]);
+  mBars.AddBars([AFrame.FParts.Top]);
+  mBars.AttachMenu(AFrame.FParts.Status);
+  mBars.AddToMenu(AFrame.FParts.Menu, -1);
+  mBars.Load;
+end;
+
 constructor TAtlasHotspotsFrame.Create(AOwner: TComponent);
 var
   mEvents: TEvents;
@@ -842,6 +868,7 @@ begin
   BuildChart(Self);
   BuildSheets(Self, mEvents);
   FillHotspotColumns(Self);
+  CustomizeHotspotsBar(Self);
 end;
 
 procedure TAtlasHotspotsFrame.CreateWnd;

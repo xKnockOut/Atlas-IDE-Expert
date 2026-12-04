@@ -18,7 +18,8 @@ type
     HotspotsTrendRising, HotspotsTrendSteady, HotspotsTrendFalling, HotspotsTrendNew, HotspotsMenuOpen,
     HotspotsMenuHistory, HotspotsMenuImpact, HotspotsHistoryOf, HotspotsHistoryNone, HotspotsStatus, HotspotsRange,
     HotspotsLoading, HotspotsNoProject, HotspotsNoServer, HotspotsFailed, HotspotsDisabled, HotspotsNoVcs,
-    HotspotsSaved, HotspotsSaveFilter, HotspotsChartHint, HotspotsBubbleHint, HotspotsNoEntries);
+    HotspotsSaved, HotspotsSaveFilter, HotspotsChartHint, HotspotsBubbleHint, HotspotsNoEntries,
+    HotspotsLevelCaption);
 
   TAtlasHotspotsStrings = class
   public
@@ -83,7 +84,8 @@ const
      'HTML-Seite (*.html)|*.html|Markdown (*.md)|*.md|Daten (*.json)|*.json',
      'x = Änderungen, y = Komplexität, Größe = Zeilen; Doppelklick springt',
      '%s: %d Änderungen, kognitiv %d, %d Zeilen, Wert %s',
-     'Keine geänderten Units im Zeitraum'),
+     'Keine geänderten Units im Zeitraum',
+     'Ebene'),
     ('Atlas Hotspots',
      'Recalculate',
      'Save report …',
@@ -132,7 +134,8 @@ const
      'HTML page (*.html)|*.html|Markdown (*.md)|*.md|Data (*.json)|*.json',
      'x = changes, y = complexity, size = lines; double-click jumps',
      '%s: %d changes, cognitive %d, %d lines, score %s',
-     'No changed units in the period'));
+     'No changed units in the period',
+     'Level'));
 
 class function TAtlasHotspotsStrings.Text(AId: TAtlasHotspotsTextId): string;
 begin
