@@ -37,6 +37,8 @@ type
     FTabMenu: TPopupMenu;
     FEditRules: TMenuItem;
     FTreeMenu: TPopupMenu;
+    /// <summary>Menü des Baums ohne Testlisten (Leiste anpassen, #3546).</summary>
+    FFallbackMenu: TPopupMenu;
     FAddTo: TMenuItem;
     FRemove: TMenuItem;
     FLists: TArray<TAtlasTestsListTab>;
@@ -57,6 +59,7 @@ type
     procedure AddToClick(Sender: TObject);
     procedure RemoveClick(Sender: TObject);
     procedure RunClick(Sender: TObject);
+    procedure SetFallbackMenu(AValue: TPopupMenu);
   public
     /// <summary>Reiter und Kopfzeile unter den Leisten oben auf AFrame anlegen; Kontextmenü für ATree.</summary>
     constructor Create(AFrame: TCustomFrame; ATree: TTreeView); reintroduce;
@@ -72,6 +75,10 @@ type
     property Handlers: TAtlasTestsListHandlers read FHandlers write FHandlers;
     /// <summary>Gewählte Liste; -1 = „Alle“.</summary>
     property Current: Integer read FCurrent;
+    /// <summary>Kontextmenü des Baums mit Testlisten.</summary>
+    property TreeMenu: TPopupMenu read FTreeMenu;
+    /// <summary>Kontextmenü des Baums ohne Testlisten; auch sofort gesetzt, solange sie aus sind.</summary>
+    property FallbackMenu: TPopupMenu read FFallbackMenu write SetFallbackMenu;
   end;
 
 implementation
@@ -383,10 +390,19 @@ begin
   end
   else
   begin
-    FTree.PopupMenu := nil;
+    FTree.PopupMenu := FFallbackMenu;
     FCurrent := -1;
   end;
   ShowHeader;
+end;
+
+procedure TAtlasTestsListBar.SetFallbackMenu(AValue: TPopupMenu);
+begin
+  FFallbackMenu := AValue;
+  if not FActive then
+  begin
+    FTree.PopupMenu := FFallbackMenu;
+  end;
 end;
 
 procedure TAtlasTestsListBar.SetBusy(ABusy: Boolean);
