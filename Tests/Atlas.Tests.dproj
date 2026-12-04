@@ -419,6 +419,8 @@
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitRelations.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Tests.pas"/>
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Report.Tests.pas"/>
+        <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Writer.Tests.pas"/>
+        <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Clients.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.UnitRelations.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SymbolPath.Search.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SymbolPath.Request.Tests.pas"/>
@@ -867,6 +869,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.ValueEdit.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Refactorings.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.MoveClass.Protocol.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.SplitUnit.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.UnitRename.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.SmartPaste.Protocol.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.DeclareUnknown.Tests.pas"/>
@@ -2594,6 +2597,13 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Hotspots.Model.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Model.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Providers.Protocol.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\UnitSplit\Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.UnitSplit.Model.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.UnitSplit.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Chart.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Hotspots\Atlas.IDE.Analysis.Hotspots.Hosting.Frame.pas">
             <Form>AtlasHotspotsFrame</Form>
@@ -3510,6 +3520,7 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ChangeSignature.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.ChangeSignature.Collector.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.MoveClass.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.SplitUnit.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.UnitRename.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SmartPaste.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.AssignmentSwap.pas"/>
@@ -3973,6 +3984,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.Compile.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.Services.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.Structure.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.SplitUnit.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.Visibility.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.Conversions.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Refactorings.Types.pas"/>

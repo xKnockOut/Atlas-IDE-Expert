@@ -340,6 +340,7 @@ begin
   FOnPlaceholders := nil;
   FOnSignatureHelp := nil;
   FOnUnitRelations := nil;
+  FOnSplitUnit := nil;
 end;
 
 class procedure TAtlasIdeEditorCommands.ApplySettings;

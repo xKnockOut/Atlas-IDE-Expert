@@ -65,6 +65,8 @@ Atlas.Common.Architecture.Snapshot.Tests
 Atlas.Common.Architecture.UnitRelations.Tests
 Atlas.Common.Architecture.UnitSplit.Tests
 Atlas.Common.Architecture.UnitSplit.Report.Tests
+Atlas.Common.Architecture.UnitSplit.Writer.Tests
+Atlas.Common.Architecture.UnitSplit.Clients.Tests
 Atlas.Common.Architecture.UsesGraph.Tests
 Atlas.Common.Architecture.UsesLocator.Tests
 Atlas.Common.Architecture.UsesService.Tests
@@ -115,6 +117,7 @@ Editing.OutToResult.Tests
 Editing.OutToResult.Protocol.Tests
 Editing.ExtractClass.Tests
 Editing.ExtractClass.Protocol.Tests
+Editing.SplitUnit.Protocol.Tests
 Editing.ChangeType.Tests
 Editing.ChangeType.Protocol.Tests
 Atlas.Common.Pascal.Colors.Tests
@@ -887,6 +890,8 @@ Atlas.IDE.Analysis.MetricsLens.Caption.Tests
 Atlas.IDE.Analysis.RoleUnit.Hosting.Texts.Tests
 Atlas.IDE.Analysis.UnitRelations.Hosting.Texts.Tests
 Atlas.IDE.Analysis.Hotspots.Hosting.Texts.Tests
+Atlas.IDE.Analysis.UnitSplit.Hosting.Texts.Tests
+Atlas.IDE.Analysis.UnitSplit.Model.Tests
 Atlas.IDE.Analysis.Architecture.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView.Tests

@@ -3,12 +3,12 @@
 // Modul Analyse (#1455): einzige Unit, die die Fenster
 // „Atlas-Architektur“ (#1118, teuerste Units #554), „Unit-Beziehungen“ (#593,
 // Kosten einer interface-Änderung #554), „Atlas-Hotspots“ (#1354) und den Weg
-// zwischen Symbolen (#1117) und die Code Lens mit Code-Metriken (#66, #1756)
+// zwischen Symbolen (#1117), den Dialog „Unit aufteilen“ (#2154) und die Code Lens mit Code-Metriken (#66, #1756)
 // einbindet. Sie meldet in ihrer Initialisierung das
 // Modul „atlas.analysis“ (Modulschalter analysis, #1454) bei der Registry von
 // Base an und stellt über dessen Scope bereit:
-// - die Teile Architecture, UnitRelations, Hotspots, SymbolPath und
-//   MetricsLens der Feature-Tabelle,
+// - die Teile Architecture, UnitRelations, Hotspots, SymbolPath, UnitSplit
+//   und MetricsLens der Feature-Tabelle,
 // - Befehle (Palette), Einträge im Atlas-Menü, unter Ansicht › Atlas,
 //   „Weg von hier nach …“ im Kontextmenü des Editors sowie „Unit-Beziehungen“
 //   und „Abhängige Units (n)“ im Kontextmenü der Projektverwaltung (#1817; nur
@@ -341,6 +341,13 @@ begin
   Result := GSymbolPathStarted;
 end;
 
+{ Unit aufteilen (#2154) }
+
+procedure StartUnitSplitPart;
+begin
+  StartUnitSplit(GScope);
+end;
+
 { Code Lens mit Code-Metriken (#66, #1756) }
 
 procedure StartMetricsLens;
@@ -369,6 +376,8 @@ begin
     TAtlasFeaturePart.AtLevel('Hotspots', TAtlasSafeLevel.Safe, HotspotsStarted, StartHotspots, StopHotspots),
     TAtlasFeaturePart.AtLevel('SymbolPath', TAtlasSafeLevel.Safe, SymbolPathStarted, StartSymbolPath,
       StopSymbolPath),
+    TAtlasFeaturePart.AtLevel('UnitSplit', TAtlasSafeLevel.Safe, UnitSplitStarted, StartUnitSplitPart,
+      StopUnitSplit),
     TAtlasFeaturePart.AtLevel('MetricsLens', TAtlasSafeLevel.Safe, MetricsLensStarted, StartMetricsLens,
       StopMetricsLens)];
 end;

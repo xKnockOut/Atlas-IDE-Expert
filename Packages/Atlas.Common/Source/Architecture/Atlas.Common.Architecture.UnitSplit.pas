@@ -16,14 +16,30 @@
 // - Zyklen sind nur im interface verboten: Gruppen auf einem Zyklus aus interface-Kanten verschmelzen. Kanten
 //   aus Rümpfen dürfen in beide Richtungen laufen (zyklische uses im implementation-Teil erlaubt Delphi).
 // - Die größte Gruppe behält den Namen der Unit, die anderen heißen Unit + Hauptmitglied ohne T-Präfix.
+// - Evaluate (Stufe 2, Fenster „Unit aufteilen …“): rechnet eine vom Benutzer festgelegte Zuordnung durch, ohne
+//   Louvain und ohne Verschmelzen. Gruppen auf einem Zyklus im interface sind markiert (OnCycle); Knoten, die
+//   viele Gruppen verwenden, stehen in WidelyUsed.
 
 interface
 
 uses
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.DeclarationParts;
+  Atlas.Common.Pascal.SyntaxTree;
 
 type
+  /// <summary>Knoten der Unit (Teil oberster Ebene) für die Anzeige.</summary>
+  TUnitSplitNode = record
+    Name: string;
+    Lines: Integer;
+    InInterface: Boolean;
+    IsType: Boolean;
+  end;
+
+  /// <summary>Vom Benutzer festgelegte Gruppe für Evaluate: Name der Unit und Knoten.</summary>
+  TUnitSplitPlanGroup = record
+    UnitName: string;
+    Members: TArray<string>;
+  end;
+
   /// <summary>uses einer Gruppe auf eine andere.</summary>
   TUnitSplitUse = record
     /// <summary>Stelle der verwendeten Gruppe in TUnitSplitProposal.Groups.</summary>
@@ -47,6 +63,9 @@ type
     /// müssen.</summary>
     ToInterface: TArray<string>;
     Uses_: TArray<TUnitSplitUse>;
+    /// <summary>Liegt auf einem Zyklus aus uses im interface (nur Evaluate; Propose verschmilzt solche Gruppen).
+    /// </summary>
+    OnCycle: Boolean;
   end;
 
   TUnitSplitProposal = record
@@ -62,6 +81,12 @@ type
     /// <summary>Mitglieder (TFoo.Bar) mit private oder protected, die eine andere Gruppe vermutlich verwendet
     /// und die deshalb public werden müssten.</summary>
     MemberVisibility: TArray<string>;
+    /// <summary>Alle Knoten in Quelltextreihenfolge.</summary>
+    Nodes: TArray<TUnitSplitNode>;
+    /// <summary>Knoten, die mindestens cWidelyUsedGroups andere Gruppen verwenden.</summary>
+    WidelyUsed: TArray<string>;
+    /// <summary>Anzahl der Gruppen mit OnCycle.</summary>
+    function CycleCount: Integer;
   end;
 
   TUnitSplitter = class
@@ -75,19 +100,28 @@ type
     /// cLargeInterfaceDivisor) Zeilen kommt nie nach Internals: Er ist die Schnittstelle der Unit.</summary>
     cMinLargeInterfaceLines = 20;
     cLargeInterfaceDivisor = 10;
+    /// <summary>Ein Knoten, den so viele andere Gruppen verwenden, steht in WidelyUsed.</summary>
+    cWidelyUsedGroups = 3;
   public
     /// <summary>Vorschlag für die Unit AUnitName aus ATree; AMaxLines ist die Zielgröße je Unit.</summary>
     class function Propose(ATree: TSyntaxTree; const AUnitName: string; AMaxLines: Integer): TUnitSplitProposal;
       static;
+    /// <summary>Zuordnung AGroups für die Unit AUnitName aus ATree durchrechnen: uses, Sichtbarkeit, Zyklen im
+    /// interface (markiert, nicht verschmolzen). Knoten ohne Gruppe kommen in die Gruppe mit dem Namen der Unit
+    /// (sonst die erste); unbekannte Namen zählen nicht. Ohne Gruppen eine Gruppe mit allen Knoten.</summary>
+    class function Evaluate(ATree: TSyntaxTree; const AUnitName: string; AMaxLines: Integer;
+      const AGroups: TArray<TUnitSplitPlanGroup>): TUnitSplitProposal; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Math,
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.DeclarationParts,
   Atlas.Common.Architecture.Louvain,
   Atlas.Text.Names;
 
@@ -126,6 +160,11 @@ type
     FMaxLines: Integer;
     FMerged: Integer;
     FMemberUses: TArray<string>;
+    /// <summary>Gruppen (Nutzer, Besitzer) des ersten Zugriffs auf private/protected Mitglieder; leer ohne.
+    /// </summary>
+    FMemberPair: TArray<Integer>;
+    /// <summary>Je Knoten: steht nach dem Schnitt im interface (RefreshExported).</summary>
+    FExported: TArray<Boolean>;
     procedure BuildNodes;
     procedure AddEdge(ASource, ATarget: Integer; AWeight: Double; ADeclaration: Boolean);
     procedure ScanTokens;
@@ -139,11 +178,15 @@ type
     procedure MergeSmallGroups;
     procedure Renumber;
     procedure Group;
+    procedure RefreshExported;
     function Exported(ANode: Integer): Boolean;
     function InterfaceEdge(const AEdge: TSplitEdge): Boolean;
     procedure MergeInterfaceCycles;
     function CheckMember(APart: Integer; const AName: string): Boolean;
     procedure ScanMemberUses;
+    /// <summary>Gruppen zusammenlegen, die auf private oder protected Mitglieder der anderen zugreifen (sonst
+    /// übersetzen die neuen Units nicht).</summary>
+    procedure MergeMemberUses;
     function Keeper: Integer;
     function LargestOther(AGroup: Integer): Integer;
     function GroupName(const AUnitName: string; AGroup, AKeeper: Integer): string;
@@ -153,10 +196,15 @@ type
     function HasEdge(AFrom, ATo: Integer): Boolean;
     function GroupOrder: TArray<Integer>;
     procedure CollectEdges;
+    function Prepare(const AUnitName: string; out AProposal: TUnitSplitProposal): Boolean;
+    procedure AssignPlan(const AUnitName: string; const AGroups: TArray<TUnitSplitPlanGroup>; out AKeeper: Integer);
+    function CycleGroups(ACount: Integer): TArray<Boolean>;
+    function WidelyUsed(AGroupCount: Integer): TArray<string>;
   public
     constructor Create(ATree: TSyntaxTree; AMaxLines: Integer);
     destructor Destroy; override;
     function Proposal(const AUnitName: string): TUnitSplitProposal;
+    function Evaluation(const AUnitName: string; const AGroups: TArray<TUnitSplitPlanGroup>): TUnitSplitProposal;
   end;
 
 function EdgeKey(ASource, ATarget: Integer): Int64;
@@ -269,11 +317,19 @@ begin
   end;
   for mNode := 0 to High(FNodes) do
   begin
-    if (FGroup[mNode] <> mGroup) and InNames(FNodes[mNode].UnitVisible, AName) and
-      not InNames(FMemberUses, FNodes[mNode].Name + '.' + AName) then
+    if (FGroup[mNode] <> mGroup) and InNames(FNodes[mNode].UnitVisible, AName) then
     begin
-      FMemberUses := FMemberUses + [FNodes[mNode].Name + '.' + AName];
-      Result := True;
+      if Length(FMemberPair) = 0 then
+      begin
+        SetLength(FMemberPair, 2);
+        FMemberPair[0] := mGroup;
+        FMemberPair[1] := FGroup[mNode];
+      end;
+      if not InNames(FMemberUses, FNodes[mNode].Name + '.' + AName) then
+      begin
+        FMemberUses := FMemberUses + [FNodes[mNode].Name + '.' + AName];
+        Result := True;
+      end;
     end;
   end;
 end;
@@ -580,27 +636,68 @@ begin
   end;
 end;
 
-function TSplitRun.Exported(ANode: Integer): Boolean;
+procedure TSplitRun.RefreshExported;
 var
   mEdge: TSplitEdge;
+  mNode: Integer;
+  mChanged: Boolean;
 begin
-  Result := FNodes[ANode].InInterface;
-  if Result then
+  // Im interface steht, was schon dort steht oder eine andere Gruppe verwendet; dazu, was eine solche Deklaration
+  // in ihrer eigenen Gruppe nennt (Typ eines Parameters im Kopf einer Routine, die ins interface kommt).
+  SetLength(FExported, Length(FNodes));
+  for mNode := 0 to High(FNodes) do
   begin
-    Exit;
+    FExported[mNode] := FNodes[mNode].InInterface;
   end;
   for mEdge in FEdgeList do
   begin
-    if (mEdge.Target = ANode) and (FGroup[mEdge.Source] <> FGroup[ANode]) then
+    if FGroup[mEdge.Source] <> FGroup[mEdge.Target] then
     begin
-      Exit(True);
+      FExported[mEdge.Target] := True;
     end;
   end;
+  repeat
+    mChanged := False;
+    for mEdge in FEdgeList do
+    begin
+      if mEdge.Declaration and FExported[mEdge.Source] and not FExported[mEdge.Target] and
+        (FGroup[mEdge.Source] = FGroup[mEdge.Target]) then
+      begin
+        FExported[mEdge.Target] := True;
+        mChanged := True;
+      end;
+    end;
+  until not mChanged;
+end;
+
+function TSplitRun.Exported(ANode: Integer): Boolean;
+begin
+  Result := FExported[ANode];
 end;
 
 function TSplitRun.InterfaceEdge(const AEdge: TSplitEdge): Boolean;
 begin
   Result := AEdge.Declaration and (FGroup[AEdge.Source] <> FGroup[AEdge.Target]) and Exported(AEdge.Source);
+end;
+
+procedure TSplitRun.MergeMemberUses;
+var
+  mChanged: Boolean;
+begin
+  repeat
+    FMemberUses := nil;
+    FMemberPair := nil;
+    ScanMemberUses;
+    mChanged := Length(FMemberPair) = 2;
+    if mChanged then
+    begin
+      MoveGroup(FGroup, Max(FMemberPair[0], FMemberPair[1]), Min(FMemberPair[0], FMemberPair[1]));
+      Renumber;
+      MergeInterfaceCycles;
+    end;
+  until not mChanged;
+  FMemberUses := nil;
+  FMemberPair := nil;
 end;
 
 procedure TSplitRun.MergeInterfaceCycles;
@@ -611,6 +708,7 @@ var
   mChanged: Boolean;
 begin
   repeat
+    RefreshExported;
     mCount := GroupCount;
     SetLength(mReach, 0);
     SetLength(mReach, mCount, mCount);
@@ -665,6 +763,7 @@ begin
     Renumber;
     MergeSmallGroups;
     MergeInterfaceCycles;
+    MergeMemberUses;
     mFits := True;
     for mGroup := 0 to GroupCount - 1 do
     begin
@@ -864,30 +963,82 @@ begin
   end;
 end;
 
+function TSplitRun.Prepare(const AUnitName: string; out AProposal: TUnitSplitProposal): Boolean;
+var
+  mNode: Integer;
+begin
+  AProposal := Default(TUnitSplitProposal);
+  AProposal.UnitName := AUnitName;
+  AProposal.MaxLines := FMaxLines;
+  if (FTree <> nil) and (FTree.Root <> nil) then
+  begin
+    AProposal.TotalLines := FTree.Root.EndPos.Line + 1;
+  end;
+  FParts := TDeclarationParts.Collect(FTree);
+  BuildNodes;
+  AProposal.NodeCount := Length(FNodes);
+  SetLength(AProposal.Nodes, Length(FNodes));
+  for mNode := 0 to High(FNodes) do
+  begin
+    AProposal.Nodes[mNode].Name := FNodes[mNode].Name;
+    AProposal.Nodes[mNode].Lines := FNodes[mNode].Lines;
+    AProposal.Nodes[mNode].InInterface := FNodes[mNode].InInterface;
+    AProposal.Nodes[mNode].IsType := FNodes[mNode].IsType;
+  end;
+  Result := Length(FNodes) > 0;
+  if Result then
+  begin
+    ScanTokens;
+    AddInheritance;
+    CollectEdges;
+  end;
+end;
+
+function TSplitRun.WidelyUsed(AGroupCount: Integer): TArray<string>;
+var
+  mNode, mCount, mGroup: Integer;
+  mUsers: TArray<Boolean>;
+  mEdge: TSplitEdge;
+begin
+  Result := nil;
+  for mNode := 0 to High(FNodes) do
+  begin
+    mUsers := nil;
+    SetLength(mUsers, AGroupCount);
+    for mEdge in FEdgeList do
+    begin
+      if (mEdge.Target = mNode) and (FGroup[mEdge.Source] <> FGroup[mNode]) then
+      begin
+        mUsers[FGroup[mEdge.Source]] := True;
+      end;
+    end;
+    mCount := 0;
+    for mGroup := 0 to High(mUsers) do
+    begin
+      if mUsers[mGroup] then
+      begin
+        Inc(mCount);
+      end;
+    end;
+    if mCount >= TUnitSplitter.cWidelyUsedGroups then
+    begin
+      Result := Result + [FNodes[mNode].Name];
+    end;
+  end;
+end;
+
 function TSplitRun.Proposal(const AUnitName: string): TUnitSplitProposal;
 var
   mOrder: TArray<Integer>;
   mIndex, mKeeper: Integer;
 begin
-  Result := Default(TUnitSplitProposal);
-  Result.UnitName := AUnitName;
-  Result.MaxLines := FMaxLines;
-  if (FTree <> nil) and (FTree.Root <> nil) then
-  begin
-    Result.TotalLines := FTree.Root.EndPos.Line + 1;
-  end;
-  FParts := TDeclarationParts.Collect(FTree);
-  BuildNodes;
-  Result.NodeCount := Length(FNodes);
-  if Length(FNodes) = 0 then
+  if not Prepare(AUnitName, Result) then
   begin
     Exit;
   end;
-  ScanTokens;
-  AddInheritance;
-  CollectEdges;
   FindShared;
   Group;
+  RefreshExported;
   ScanMemberUses;
   mOrder := GroupOrder;
   mKeeper := Keeper;
@@ -902,9 +1053,142 @@ begin
   Result.MergedForCycles := FMerged;
   Result.BackEdges := BackEdges;
   Result.MemberVisibility := FMemberUses;
+  Result.WidelyUsed := WidelyUsed(GroupCount);
+end;
+
+procedure TSplitRun.AssignPlan(const AUnitName: string; const AGroups: TArray<TUnitSplitPlanGroup>;
+  out AKeeper: Integer);
+var
+  mGroup, mNode: Integer;
+  mName: string;
+begin
+  AKeeper := 0;
+  for mGroup := 0 to High(AGroups) do
+  begin
+    if SameText(AGroups[mGroup].UnitName, AUnitName) then
+    begin
+      AKeeper := mGroup;
+      Break;
+    end;
+  end;
+  SetLength(FShared, Length(FNodes));
+  SetLength(FGroup, Length(FNodes));
+  for mNode := 0 to High(FGroup) do
+  begin
+    FGroup[mNode] := AKeeper;
+  end;
+  for mGroup := 0 to High(AGroups) do
+  begin
+    for mName in AGroups[mGroup].Members do
+    begin
+      if FNames.TryGetValue(LowerCase(mName), mNode) and SameText(FNodes[mNode].Name, mName) then
+      begin
+        FGroup[mNode] := mGroup;
+      end;
+    end;
+  end;
+end;
+
+function TSplitRun.CycleGroups(ACount: Integer): TArray<Boolean>;
+var
+  mReach: TArray<TArray<Boolean>>;
+  mA, mB, mVia: Integer;
+  mEdge: TSplitEdge;
+begin
+  SetLength(mReach, ACount, ACount);
+  for mEdge in FEdgeList do
+  begin
+    if InterfaceEdge(mEdge) then
+    begin
+      mReach[FGroup[mEdge.Source]][FGroup[mEdge.Target]] := True;
+    end;
+  end;
+  for mVia := 0 to ACount - 1 do
+  begin
+    for mA := 0 to ACount - 1 do
+    begin
+      for mB := 0 to ACount - 1 do
+      begin
+        mReach[mA][mB] := mReach[mA][mB] or (mReach[mA][mVia] and mReach[mVia][mB]);
+      end;
+    end;
+  end;
+  SetLength(Result, ACount);
+  for mA := 0 to ACount - 1 do
+  begin
+    Result[mA] := mReach[mA][mA];
+  end;
+end;
+
+function TSplitRun.Evaluation(const AUnitName: string; const AGroups: TArray<TUnitSplitPlanGroup>):
+  TUnitSplitProposal;
+var
+  mGroups: TArray<TUnitSplitPlanGroup>;
+  mOrder: TArray<Integer>;
+  mCycles: TArray<Boolean>;
+  mIndex, mKeeper: Integer;
+begin
+  if not Prepare(AUnitName, Result) then
+  begin
+    Exit;
+  end;
+  mGroups := AGroups;
+  if Length(mGroups) = 0 then
+  begin
+    SetLength(mGroups, 1);
+    mGroups[0].UnitName := AUnitName;
+  end;
+  AssignPlan(AUnitName, mGroups, mKeeper);
+  RefreshExported;
+  ScanMemberUses;
+  SetLength(mOrder, Length(mGroups));
+  SetLength(Result.Groups, Length(mGroups));
+  mCycles := CycleGroups(Length(mGroups));
+  for mIndex := 0 to High(mGroups) do
+  begin
+    mOrder[mIndex] := mIndex;
+    Result.Groups[mIndex] := BuildGroup(mIndex);
+    Result.Groups[mIndex].UnitName := mGroups[mIndex].UnitName;
+    Result.Groups[mIndex].Keeps := mIndex = mKeeper;
+    Result.Groups[mIndex].Shared := EndsText('.Internals', mGroups[mIndex].UnitName);
+    Result.Groups[mIndex].OnCycle := mCycles[mIndex];
+  end;
+  AddUses(Result.Groups, mOrder);
+  Result.BackEdges := BackEdges;
+  Result.MemberVisibility := FMemberUses;
+  Result.WidelyUsed := WidelyUsed(Length(mGroups));
 end;
 
 { TUnitSplitter }
+
+{ TUnitSplitProposal }
+
+function TUnitSplitProposal.CycleCount: Integer;
+var
+  mGroup: TUnitSplitGroup;
+begin
+  Result := 0;
+  for mGroup in Groups do
+  begin
+    if mGroup.OnCycle then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+class function TUnitSplitter.Evaluate(ATree: TSyntaxTree; const AUnitName: string; AMaxLines: Integer;
+  const AGroups: TArray<TUnitSplitPlanGroup>): TUnitSplitProposal;
+var
+  mRun: TSplitRun;
+begin
+  mRun := TSplitRun.Create(ATree, Max(1, AMaxLines));
+  try
+    Result := mRun.Evaluation(AUnitName, AGroups);
+  finally
+    mRun.Free;
+  end;
+end;
 
 class function TUnitSplitter.Propose(ATree: TSyntaxTree; const AUnitName: string;
   AMaxLines: Integer): TUnitSplitProposal;

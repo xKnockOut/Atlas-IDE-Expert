@@ -56,6 +56,7 @@ type
     FOnPlaceholders: TAtlasPlaceholdersProc;
     FOnSignatureHelp: TProc;
     FOnUnitRelations: TProc;
+    FOnSplitUnit: TProc;
   protected
     class function Session: TLspSession; static;
     class procedure Say(const AText: string); static;
@@ -85,6 +86,9 @@ type
     /// <summary>Unit-Beziehungen der Unit im Editor zeigen (atlas.showUnitRelations, #896); setzt die
     /// Composition, nil = nichts.</summary>
     class property OnUnitRelations: TProc read FOnUnitRelations write FOnUnitRelations;
+    /// <summary>Dialog „Unit aufteilen“ zeigen (atlas.splitUnit, #2154); setzt die Composition, nil = nichts.
+    /// </summary>
+    class property OnSplitUnit: TProc read FOnSplitUnit write FOnSplitUnit;
   end;
 
 implementation

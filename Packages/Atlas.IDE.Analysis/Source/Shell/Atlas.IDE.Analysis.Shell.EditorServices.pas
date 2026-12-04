@@ -2,13 +2,14 @@
 
 // Dienste von Base für die Features des Moduls Analyse am Editor (#3093): Abruf der Metriken und gezeichnete
 // Elemente für die Code Lens mit Code-Metriken (#66, #1756), Änderungen am Code für die Unit-Beziehungen (#593) und
-// die Dienste des Assistenten „Unit nach Architekturrolle“ (#1821). Die Komposition reicht sie beim Start herein und
-// löst sie beim Abmelden.
+// die Dienste des Assistenten „Unit nach Architekturrolle“ (#1821) und des Dialogs „Unit aufteilen“ (#2154). Die
+// Komposition reicht sie beim Start herein und löst sie beim Abmelden.
 
 interface
 
 uses
   Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Analysis.MetricsLens.Hosting.Lens;
 
 /// <summary>Teile der Metrik-Lens: Abruf über Base, Beschriftung aus dem Feature.</summary>
@@ -24,10 +25,24 @@ procedure UseRoleUnit;
 /// <summary>Dienste des Assistenten lösen (Regel 3).</summary>
 procedure ReleaseRoleUnit;
 
+/// <summary>Dialog „Unit aufteilen“ (#2154) mit den Diensten von Base starten; Befehle über AScope.</summary>
+procedure StartUnitSplit(const AScope: IAtlasModuleScope);
+
+/// <summary>Dialog „Unit aufteilen“ stoppen; danach erreicht keine Antwort mehr das Feature (Regel 3).</summary>
+procedure StopUnitSplit;
+
+function UnitSplitStarted: Boolean;
+
 implementation
 
 uses
   System.SysUtils,
+  ToolsAPI,
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Analysis.UnitSplit.Contract,
+  Atlas.IDE.Analysis.UnitSplit.Hosting.Service,
+  Atlas.IDE.Analysis.UnitSplit.Providers.Protocol,
   System.JSON,
   Atlas.Text.Json,
   Atlas.Plugin.Metrics.Values,
@@ -42,6 +57,10 @@ uses
   Atlas.IDE.Analysis.RoleUnit.Contract,
   Atlas.IDE.Analysis.RoleUnit.Providers.Rules,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Command;
+
+var
+  /// <summary>Scope des Moduls für die Befehle von „Unit aufteilen“; nil, solange es nicht läuft.</summary>
+  GUnitSplitScope: IAtlasModuleScope;
 
 const
   /// <summary>Kennung der Metrik-Lens beim Abruf von Base.</summary>
@@ -173,6 +192,56 @@ end;
 procedure ReleaseRoleUnit;
 begin
   TAtlasIdeRoleUnit.Use(nil, Default(TAtlasRoleUnitServices));
+end;
+
+{ Unit aufteilen (#2154) }
+
+/// <summary>Nebenläufig zum einen Hintergrundbefehl, weil der Dialog bei jeder Änderung neu rechnen lässt; startet
+/// den Server bei Bedarf.</summary>
+function UnitSplitRun(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+  const ADone: TProc<string>): Boolean;
+begin
+  Result := (TAtlasIdeHost.ActiveSession <> nil) and TAtlasIdeHost.RunServerCommandAsync(GUnitSplitScope,
+    TAtlasFeature.UnitSplit, ACommand, AArgumentsJson, ATimeoutMs, ADone);
+end;
+
+/// <summary>Datei der Unit im Editor; '' ohne.</summary>
+function UnitSplitActiveFile: string;
+var
+  mView: IOTAEditView;
+begin
+  Result := '';
+  // Nur Units lassen sich aufteilen.
+  mView := TAtlasEditorBuffer.ActiveView;
+  if (mView <> nil) and (mView.Buffer <> nil) and SameText(ExtractFileExt(mView.Buffer.FileName), '.pas') then
+  begin
+    Result := mView.Buffer.FileName;
+  end;
+end;
+
+procedure StartUnitSplit(const AScope: IAtlasModuleScope);
+var
+  mServices: TAtlasUnitSplitServices;
+begin
+  GUnitSplitScope := AScope;
+  mServices := Default(TAtlasUnitSplitServices);
+  mServices.Run := UnitSplitRun;
+  mServices.Protocol := TAtlasUnitSplitProtocol.Create;
+  mServices.CodeEdits := CodeEdits;
+  mServices.ActiveFile := UnitSplitActiveFile;
+  mServices.Message := HostMessage;
+  TAtlasIdeUnitSplit.Install(mServices);
+end;
+
+procedure StopUnitSplit;
+begin
+  TAtlasIdeUnitSplit.Uninstall;
+  GUnitSplitScope := nil;
+end;
+
+function UnitSplitStarted: Boolean;
+begin
+  Result := GUnitSplitScope <> nil;
 end;
 
 end.

@@ -106,6 +106,14 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 - In the IDE the dialog "Extract members" shows the name of the new class, the target unit, the field of the old class and the check box "Rewrite callers instead of forwarding"; the "Reason" column shows the note ("also uses FName"). Ticking another field there also ticks the methods and properties that only use chosen members.
 - Preview of all files and one undo step; setting `refactoring.extractClass` (on by default)
 
+### Split unit
+
+- Ctrl+. on the `unit` line of a unit longer than the limit of `metric-unit-length`, or "Split unit…" in the context menu of the editor.
+- The dialog proposes groups of closely connected declarations (classes stay together with their method bodies); what many groups need goes into `<Unit>.Internals`, groups that need private members of another are merged.
+- On the left the tree of groups with their declarations and lines, on the right the uses between the groups and the warnings: cycle in the interface, widely used declarations, private or protected members, declarations that move into the interface.
+- Drag declarations into another group, F2 renames a group, "New group" adds an empty one; the server recalculates after every change. One group keeps the name of the original unit.
+- "Preview…" shows all files: the new units next to the old one, the reduced original unit, the uses of the units that use it and the entries in .dpr or .dpk and .dproj. One undo step; setting `refactoring.splitUnit` (on by default). Over MCP, `split_unit` returns the same proposal without changing anything.
+
 ### Change type along the data flow
 
 - Ctrl+. on a field, variable, inline variable, parameter, result type or property: "Change type (FUmsatzCent: Integer) …" asks for the new type, for example `Int64`, `TGUID` or `TObjectList<TPosition>`.
