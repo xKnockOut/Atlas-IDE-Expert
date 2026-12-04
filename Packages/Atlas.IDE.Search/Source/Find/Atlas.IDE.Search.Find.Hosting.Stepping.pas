@@ -83,8 +83,32 @@ begin
   TAtlasIdeSearchSession.Bar.ClearPreview;
 end;
 
-/// <summary>Ungültiger Ausdruck (#893) oder ungültige Dateimaske (#2287): Feld rot, Fehlertext, nichts markiert,
-/// gezählt oder gesucht. Der Ausdruck geht vor.</summary>
+/// <summary>Ist AText ein Wert (#2607)? Sonst der Grund des Servers bzw. dass er nicht läuft.</summary>
+function ValueValid(const AText: string; out AError: string): Boolean;
+var
+  mCheck: TAtlasValueCheck;
+begin
+  AError := '';
+  mCheck := TAtlasValueCheck.NoServer;
+  if FindValues <> nil then
+  begin
+    mCheck := FindValues.Check(AText, AError);
+  end;
+  case mCheck of
+    TAtlasValueCheck.Invalid:
+      Result := False;
+    TAtlasValueCheck.NoServer:
+      begin
+        AError := TAtlasFindStrings.Text(TAtlasFindTextId.SearchValueNoServer);
+        Result := False;
+      end;
+  else
+    Result := True;
+  end;
+end;
+
+/// <summary>Ungültiger Ausdruck (#893), kein Wert (#2607) oder ungültige Dateimaske (#2287): Feld rot, Fehlertext,
+/// nichts markiert, gezählt oder gesucht. Der Ausdruck geht vor.</summary>
 function RejectInvalid(const AQuery: TAtlasSearchQuery): Boolean;
 var
   mError: string;
@@ -92,10 +116,17 @@ var
   mMaskError: TAtlasFileMaskError;
   mDetail: string;
 begin
+  Result := AQuery.Options.Value and not ValueValid(AQuery.Text, mError);
+  if Result then
+  begin
+    TAtlasIdeSearchSession.Bar.SetError(mError, True);
+    DropInvalid(AQuery);
+    Exit;
+  end;
   Result := AQuery.Options.Regex and not FindLogic.RegexValid(AQuery.Text, mError);
   if Result then
   begin
-    TAtlasIdeSearchSession.Bar.SetError(mError);
+    TAtlasIdeSearchSession.Bar.SetError(mError, False);
     DropInvalid(AQuery);
     Exit;
   end;
@@ -405,7 +436,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.Bar.SetError('');
+  TAtlasIdeSearchSession.Bar.SetError('', False);
   // Eine Meldung wie „12 Ersetzungen in 3 Dateien“ gilt bis zur nächsten Suche.
   TAtlasIdeSearchSession.Bar.SetNotice('');
   if not FindLogic.AreaFor(mText, mQuery.Scope, TAtlasIdeSearchSession.Origin,

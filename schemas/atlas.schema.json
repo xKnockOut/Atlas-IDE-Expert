@@ -3212,8 +3212,8 @@
           "type": "string",
           "enum": ["indent", "keep", "auto"],
           "default": "auto",
-          "description": "Neue Zeile nach Enter hinter then, else oder do am Zeilenende: indent = eine Ebene tiefer (für eine Einzelanweisung); keep = auf der Spalte von if, else bzw. for/while/with (für begin darunter); auto = wie die Datei es meist hält: Steht dort öfter begin auf der Spalte der Anweisung als eine eingerückte Zeile, keep, sonst indent. Bei unfertiger Bedingung (if () then, while do) rückt Atlas nie ein.",
-          "x-description-en": "New line after Enter behind then, else or do at the end of a line: indent = one level deeper (for a single statement); keep = at the column of if, else or for/while/with (for a begin below); auto = as the file usually does it: if begin at the column of the statement occurs more often there than an indented line, keep, otherwise indent. With an unfinished condition (if () then, while do) Atlas never indents.",
+          "description": "Neue Zeile nach Enter hinter then, else oder do am Zeilenende: indent = eine Ebene tiefer (für eine Einzelanweisung); keep = auf der Spalte von if, else bzw. for/while/with (für begin darunter); auto = wie die Datei es meist hält: Steht dort öfter begin auf der Spalte der Anweisung als eine eingerückte Zeile, keep, sonst indent; ohne Beispiele in der Datei zählen die übrigen Units des Projekts. Bei unfertiger Bedingung (if () then, while do) rückt Atlas nie ein.",
+          "x-description-en": "New line after Enter behind then, else or do at the end of a line: indent = one level deeper (for a single statement); keep = at the column of if, else or for/while/with (for a begin below); auto = as the file usually does it: if begin at the column of the statement occurs more often there than an indented line, keep, otherwise indent; without examples in the file the other units of the project count. With an unfinished condition (if () then, while do) Atlas never indents.",
           "x-control": "Auswahl",
           "x-issue": "#3317, #3320, #3328"
         },
@@ -4138,8 +4138,8 @@
     },
     "format": {
       "type": "object",
-      "description": "Formatierung (Dokument und Auswahl formatieren). Gesetzte Werte haben Vorrang vor .editorconfig.",
-      "x-description-en": "Formatting (format document and selection). Values set here take precedence over .editorconfig.",
+      "description": "Formatierung (Dokument und Auswahl formatieren). Global in settings.json als persönliche Vorgabe für alle Projekte, atlas.json übersteuert je Glied. Reihenfolge: Editor < settings.json < .editorconfig < atlas.json.",
+      "x-description-en": "Formatting (format document and selection). Globally in settings.json as a personal default for all projects, atlas.json overrides per member. Order: editor < settings.json < .editorconfig < atlas.json.",
       "additionalProperties": false,
       "properties": {
         "indentSize": {
@@ -4262,7 +4262,8 @@
           "x-issue": "#2965"
         }
       },
-      "x-scope": "project",
+      "x-scope": "both",
+      "x-area": "editor",
       "x-page": "Formatierung",
       "x-control": "Zahlenfeld, Kontrollkästchen, Auswahl",
       "x-issue": "#43"

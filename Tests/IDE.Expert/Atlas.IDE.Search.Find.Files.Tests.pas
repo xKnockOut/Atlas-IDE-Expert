@@ -147,7 +147,7 @@ begin
     begin
       mFound := mFound + [Format('%s:%d', [AHits.FileName, Length(AHits.Hits)])];
     end;
-  mSummary := TAtlasFileSearch.Run(mSources, Query('foo'), mLoad, nil, mReport);
+  mSummary := TAtlasFileSearch.Run(mSources, Query('foo'), mLoad, nil, mReport, nil);
   Assert.AreEqual('A.pas:2 B.pas:1', string.Join(' ', mFound));
   Assert.AreEqual(3, mSummary.Files);
   Assert.AreEqual(2, mSummary.FilesWithHits);
@@ -177,7 +177,7 @@ begin
     begin
       Inc(mCount);
     end;
-  mSummary := TAtlasFileSearch.Run(mSources, Query('foo'), nil, mCancelled, mReport);
+  mSummary := TAtlasFileSearch.Run(mSources, Query('foo'), nil, mCancelled, mReport, nil);
   Assert.AreEqual(1, mCount);
   Assert.IsTrue(mSummary.Cancelled);
 end;

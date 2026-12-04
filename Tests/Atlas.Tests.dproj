@@ -251,6 +251,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.InlineValues.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.Formatting.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.SmartIndent.Protocol.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.SmartIndent.ProjectStyle.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.PasteAsTypes.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.PasteAsTypes.Json.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.PasteAsTypes.Tables.Tests.pas"/>
@@ -453,6 +454,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.DebugDisplay.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Registration.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Todos.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.ValueSearch.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Architecture.Tests.pas"/>
         <DCCReference Include="Common\Query\Atlas.Common.Query.Requests.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Hotspots.Tests.pas"/>
@@ -1142,6 +1144,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.WrapLabel.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ZoomView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ZoomView.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.VirtualTree.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.VirtualTree.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Helpers.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.Helpers.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.EditorFont.pas"/>
@@ -3081,6 +3085,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Hosting.Bar.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Replace.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.PreserveCase.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.ValueHits.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.RegexSnippets.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Hosting.History.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.FileMasks.pas"/>
@@ -3089,6 +3094,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.ReplaceList.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Replace.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.PreserveCase.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.ValueHits.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.RegexSnippets.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Hosting.History.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.FileMasks.Tests.pas"/>
@@ -3652,6 +3658,7 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.VarBlock.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.Formatting.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SmartIndent.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.SmartIndent.ProjectStyle.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.Code.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.Json.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.PasteAsTypes.Tables.pas"/>
@@ -3707,6 +3714,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.UnitRelations.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SymbolPath.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Todos.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ValueSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Architecture.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Hotspots.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.DebugDisplay.pas"/>
@@ -3970,6 +3978,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Profiler.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Baselines.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Overviews.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.SearchCommands.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Analysis.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Navigation.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Completion.pas"/>
@@ -4084,6 +4093,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.TestSupport.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Baselines.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Overviews.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.SearchCommands.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Analysis.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Navigation.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Completion.Tests.pas"/>

@@ -71,7 +71,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `exclude` | project (atlas.json) | array<string> | – | e.g. `["ThirdParty/**","Generated/*.pas"]` | Folders and files that are not checked (glob patterns relative to this folder: *, **, ?). |
 | `mcp` | mixed, see below | object | – | e.g. `{"disabledTools":["rename_symbol","apply_code_action"]}`, `{"globalSettings":false}`, `{"prompts":true,"promptLanguage":"en"}` | MCP mode (--mcp) for AI assistants. |
 | `assistants` | project (atlas.json) | object | – | e.g. `{"protected":[{"path":"CHANGELOG.md","reason":"Wird beim Release aus Fragmenten erzeugt","use":"Fragment changelog.d/<Issue>-<Stichwort>.md anlegen"},{"path":"**/*SchemaData.pas","reason":"Erzeugt von Tools/Update-ConfigDoc.ps1"}]}` | Rules for AI assistants: protected files they must not change through Atlas (MCP tools, hook hook_check) (#2608), and the section with the rules from atlas.json in their instruction files (#2615, AtlasServer --write-instructions, command "Update instructions for AI assistants"). |
-| `format` | project (atlas.json) | object | – |  | Formatting (format document and selection). Values set here take precedence over .editorconfig. |
+| `format` | global and project | object | – |  | Formatting (format document and selection). Globally in settings.json as a personal default for all projects, atlas.json overrides per member. Order: editor < settings.json < .editorconfig < atlas.json. |
 | `tasks` | global and project | array<object> | – |  | Project tasks (#900): commands of the project that the plugin starts via command palette, menu Atlas › Build, key, status field or quick action; the output goes to the tab "Atlas Tasks", detected locations as findings in the problem list and editor. Project before global for the same name. Variables in command, args, cwd and env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}. |
 | `issues` | global (settings.json) | object | – |  | Issue tracker in the plugin (Tools › Options › Atlas › Issue tracker, area "My issues"). Personal, therefore only in settings.json; the section tracker of the project file .atlas applies alongside for the team. |
 | `logLevel` | global (settings.json) | string | `"info"` | `"debug"`, `"info"`, `"warning"`, `"error"` | Minimum level of the messages in the output window and in the log file. Applies from the next start; the command line option --log-level takes precedence. |
@@ -340,7 +340,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 |---|---|---|---|---|---|
 | `smartIndent.enabled` | global (settings.json) | boolean | `true` |  | Main switch: false = none of the parts is active, the IDE indents as usual. |
 | `smartIndent.afterEnter` | global (settings.json) | boolean | `true` |  | Indent the new line by the block structure: one level deeper after then, else, do, begin, try, repeat, case labels, var/type/const and visibilities, back after the single statement behind then/do, inside an open parenthesis under the first argument. Shift+Enter inserts the new line without indentation by Atlas. |
-| `smartIndent.afterThenDo` | global (settings.json) | string | `"auto"` | `"indent"`, `"keep"`, `"auto"` | New line after Enter behind then, else or do at the end of a line: indent = one level deeper (for a single statement); keep = at the column of if, else or for/while/with (for a begin below); auto = as the file usually does it: if begin at the column of the statement occurs more often there than an indented line, keep, otherwise indent. With an unfinished condition (if () then, while do) Atlas never indents. |
+| `smartIndent.afterThenDo` | global (settings.json) | string | `"auto"` | `"indent"`, `"keep"`, `"auto"` | New line after Enter behind then, else or do at the end of a line: indent = one level deeper (for a single statement); keep = at the column of if, else or for/while/with (for a begin below); auto = as the file usually does it: if begin at the column of the statement occurs more often there than an indented line, keep, otherwise indent; without examples in the file the other units of the project count. With an unfinished condition (if () then, while do) Atlas never indents. |
 | `smartIndent.outdentClosers` | global (settings.json) | boolean | `true` |  | If the line before Enter starts with end, until, finally, except or else, Atlas moves it to the column of its counterpart (begin, repeat, try, if). A begin on its own line after then, else or do moves to the column of if, else or for/while/with, together with an end right below it, unless the file otherwise indents such a begin. A line holding only begin moves back while you type. |
 | `smartIndent.splitStrings` | global (settings.json) | boolean | `true` |  | Enter inside a string closes it with ' + and reopens it on the new line instead of leaving an unterminated string (E2052). Not in multiline strings ('''). |
 | `smartIndent.splitStringsIndent` | global (settings.json) | string | `"indent"` | `"indent"`, `"align"` | Continuation line of a split string: indent = one level deeper than the statement; align = under the first argument of the open parenthesis, without parenthesis under the first value after :=. |
@@ -467,22 +467,22 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 
 | Key | Place | Type | Default | Values | Meaning |
 |---|---|---|---|---|---|
-| `format.indentSize` | project (atlas.json) | integer | `2` | 1…16 | Width of one indentation level. |
-| `format.useTabs` | project (atlas.json) | boolean | `false` |  | Indent with tabs instead of spaces. |
-| `format.keywordCase` | project (atlas.json) | string | `"preserve"` | `"preserve"`, `"lower"`, `"upper"` | Case of reserved words. |
-| `format.trimTrailingWhitespace` | project (atlas.json) | boolean | `true` |  | Remove spaces at the end of lines. |
-| `format.insertFinalNewline` | project (atlas.json) | boolean | `false` |  | End the file with a line break. |
-| `format.spaceAroundAssignment` | project (atlas.json) | boolean | `true` |  | Exactly one space before and after :=. |
-| `format.spaceAfterComma` | project (atlas.json) | boolean | `true` |  | Exactly one space after commas. |
-| `format.endOfLine` | project (atlas.json) | string | – | `"lf"`, `"crlf"` | Unify line endings; without a value they stay. |
-| `format.reindent` | project (atlas.json) | boolean | `true` |  | Indent lines according to the block structure (begin/end, try, case, repeat, sections). When off, the existing indentation stays and only tabs and spaces are converted. |
-| `format.beginPlacement` | project (atlas.json) | string | `"preserve"` | `"preserve"`, `"newLine"`, `"sameLine"` | begin after then, else and do: as existing, on its own line or on the same line. |
-| `format.elsePlacement` | project (atlas.json) | string | `"preserve"` | `"preserve"`, `"newLine"`, `"sameLine"` | else after end: as existing, on its own line or on the same line (end else). |
-| `format.maxLineLength` | project (atlas.json) | integer | `0` | 0…1000 | Wrap longer lines after a comma or before an operator; 0 = never. When set it takes precedence over max_line_length from .editorconfig. |
-| `format.alignAssignments` | project (atlas.json) | boolean | `false` |  | Align := of assignments on consecutive lines. |
-| `format.alignDeclarations` | project (atlas.json) | boolean | `false` |  | Align colons or = of declarations on consecutive lines (var, const, fields, parameters). |
-| `format.alignComments` | project (atlas.json) | boolean | `false` |  | Align end-of-line comments of consecutive lines. |
-| `format.sortUses` | project (atlas.json) | boolean | `false` |  | When formatting the whole file in the editor (not for a selection, not --format-check/--format-write) sort the uses lists like /sortuses: order from slashCommands.sortUsesOrder, groups as in usesGroupStyle, comment sections stay, duplicate entries are dropped. Formatting never removes unused units; lists with {$IFDEF} stay untouched. Caution: the order determines the initialization of the units. |
+| `format.indentSize` | global and project | integer | `2` | 1…16 | Width of one indentation level. |
+| `format.useTabs` | global and project | boolean | `false` |  | Indent with tabs instead of spaces. |
+| `format.keywordCase` | global and project | string | `"preserve"` | `"preserve"`, `"lower"`, `"upper"` | Case of reserved words. |
+| `format.trimTrailingWhitespace` | global and project | boolean | `true` |  | Remove spaces at the end of lines. |
+| `format.insertFinalNewline` | global and project | boolean | `false` |  | End the file with a line break. |
+| `format.spaceAroundAssignment` | global and project | boolean | `true` |  | Exactly one space before and after :=. |
+| `format.spaceAfterComma` | global and project | boolean | `true` |  | Exactly one space after commas. |
+| `format.endOfLine` | global and project | string | – | `"lf"`, `"crlf"` | Unify line endings; without a value they stay. |
+| `format.reindent` | global and project | boolean | `true` |  | Indent lines according to the block structure (begin/end, try, case, repeat, sections). When off, the existing indentation stays and only tabs and spaces are converted. |
+| `format.beginPlacement` | global and project | string | `"preserve"` | `"preserve"`, `"newLine"`, `"sameLine"` | begin after then, else and do: as existing, on its own line or on the same line. |
+| `format.elsePlacement` | global and project | string | `"preserve"` | `"preserve"`, `"newLine"`, `"sameLine"` | else after end: as existing, on its own line or on the same line (end else). |
+| `format.maxLineLength` | global and project | integer | `0` | 0…1000 | Wrap longer lines after a comma or before an operator; 0 = never. When set it takes precedence over max_line_length from .editorconfig. |
+| `format.alignAssignments` | global and project | boolean | `false` |  | Align := of assignments on consecutive lines. |
+| `format.alignDeclarations` | global and project | boolean | `false` |  | Align colons or = of declarations on consecutive lines (var, const, fields, parameters). |
+| `format.alignComments` | global and project | boolean | `false` |  | Align end-of-line comments of consecutive lines. |
+| `format.sortUses` | global and project | boolean | `false` |  | When formatting the whole file in the editor (not for a selection, not --format-check/--format-write) sort the uses lists like /sortuses: order from slashCommands.sortUsesOrder, groups as in usesGroupStyle, comment sections stay, duplicate entries are dropped. Formatting never removes unused units; lists with {$IFDEF} stay untouched. Caution: the order determines the initialization of the units. |
 
 ## issues
 

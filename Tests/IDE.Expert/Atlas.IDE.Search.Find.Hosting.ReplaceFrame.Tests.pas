@@ -52,7 +52,7 @@ begin
   mQuery := Default(TAtlasSearchQuery);
   mQuery.Text := 'foo';
   mQuery.Options := TAtlasSearchOptions.Create(False, False, False);
-  mLogic := TAtlasFindLogic.Create(nil);
+  mLogic := TAtlasFindLogic.Create(nil, nil);
   Result := mLogic.NewReplaceList(mQuery, 'bar');
   Result.Add(TAtlasFileSearch.SearchText('C:\P\A.pas', 'foo' + #13#10 + 'x foo', mQuery));
   Result.Add(TAtlasFileSearch.SearchText('C:\P\B.pas', 'foo', mQuery));

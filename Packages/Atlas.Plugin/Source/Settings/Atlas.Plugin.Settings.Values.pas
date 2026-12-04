@@ -352,6 +352,9 @@ type
       write FEditorNavigation.SearchPreserveCase;
     property SearchSelectAll: Boolean read FEditorNavigation.SearchSelectAll
       write FEditorNavigation.SearchSelectAll;
+    property SearchValue: Boolean read FEditorNavigation.SearchValue write FEditorNavigation.SearchValue;
+    property SearchValueSystemColors: Boolean read FEditorNavigation.SearchValueSystemColors
+      write FEditorNavigation.SearchValueSystemColors;
     property SearchRegexSnippets: string read FEditorNavigation.SearchRegexSnippets
       write FEditorNavigation.SearchRegexSnippets;
     property SearchReplaceKey: Integer read FNavigationKeys.SearchReplaceKey write FNavigationKeys.SearchReplaceKey;

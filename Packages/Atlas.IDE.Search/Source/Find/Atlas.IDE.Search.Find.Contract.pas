@@ -30,6 +30,9 @@ type
     /// <summary>Ersatz übernimmt die Schreibweise des Treffers (#2285, Schalter „AB“); wirkt nur ohne
     /// CaseSensitive. Gehört nicht zum Schlüssel der Suche (FilesKey): Gefunden wird dasselbe.</summary>
     PreserveCase: Boolean;
+    /// <summary>Suchtext ist ein Wert (#2607, Schalter „Wert“, search.value): Zahlen, Zeichen und Farben in allen
+    /// Schreibweisen; die übrigen Optionen gelten dann nicht.</summary>
+    Value: Boolean;
     class function Create(ACaseSensitive, AWholeWord, AIdentifier: Boolean): TAtlasSearchOptions; overload; static;
     class function Create(ACaseSensitive, AWholeWord, AIdentifier, ARegex: Boolean): TAtlasSearchOptions; overload;
       static;
@@ -64,6 +67,9 @@ type
     Line: Integer;
     Character: Integer;
     Length: Integer;
+    /// <summary>Zusatz für die Trefferliste, etwa die Schreibweise eines Werts („hex“, „constant cPanel“, #2607);
+    /// '' ohne.</summary>
+    Note: string;
     class function Create(ALine, ACharacter, ALength: Integer): TAtlasSearchHit; static;
     function StartPos: TAtlasSearchPos;
     function StopPos: TAtlasSearchPos;
@@ -89,6 +95,9 @@ type
 
   {$SCOPEDENUMS ON}
   TAtlasFileMaskError = (None, EmptyExclude, InvalidChar, InvalidPattern);
+  /// <summary>Eingabe im Modus „Wert“ (#2607): ein Wert, kein Wert (Grund vom Server) oder keine Antwort des
+  /// Servers.</summary>
+  TAtlasValueCheck = (Valid, Invalid, NoServer);
   {$SCOPEDENUMS OFF}
 
   TAtlasFileMasks = record
@@ -126,6 +135,10 @@ type
   end;
 
   TAtlasSearchLoader = reference to function(const AFileName: string; out AText: string): Boolean;
+
+  /// <summary>Treffer der Suche AQuery im ganzen Text AText der Datei AFileName.</summary>
+  TAtlasSearchFileText = reference to function(const AFileName, AText: string; const AQuery: TAtlasSearchQuery):
+    TAtlasFileHits;
 
   TAtlasFileSearchSummary = record
     Files: Integer;
@@ -348,6 +361,22 @@ const
   cAtlasSearchSelectAllLimit = 500;
 
 type
+  /// <summary>Suche nach Werten (#2607, TAtlasValueHits): Treffer eines Werts in allen Schreibweisen über den
+  /// Server. Threadsicher.</summary>
+  IAtlasValueSearch = interface
+    ['{B29AA7AC-36BC-40B3-A05D-EC67B8CEE143}']
+    /// <summary>Treffer von AValue in ALines, die ganz im Bereich AArea liegen, in Textreihenfolge.</summary>
+    function FindAll(const ALines: TArray<string>; const AValue: string; const AArea: TAtlasSearchArea):
+      TArray<TAtlasSearchHit>;
+    /// <summary>Ist AValue ein Wert? Invalid mit dem Grund des Servers, NoServer ohne Antwort. Leer ist gültig.
+    /// </summary>
+    function Check(const AValue: string; out AError: string): TAtlasValueCheck;
+    /// <summary>„15790320 ($F0F0F0)“ für den Titel der Trefferliste; '' ohne Wert.</summary>
+    function Display(const AValue: string): string;
+    /// <summary>Gemerkte Antworten vergessen (Einstellung „auch Systemfarben“ geändert).</summary>
+    procedure Clear;
+  end;
+
   /// <summary>Logik der Atlas-Suche für die Teile des Fensters.</summary>
   IAtlasFindLogic = interface
     ['{8E638E57-B7D6-4CDC-8456-9F92E53404CD}']
@@ -431,6 +460,7 @@ begin
   Result.Identifier := AIdentifier;
   Result.Regex := False;
   Result.PreserveCase := False;
+  Result.Value := False;
 end;
 
 class function TAtlasSearchOptions.Create(ACaseSensitive, AWholeWord, AIdentifier,
@@ -520,6 +550,7 @@ begin
   Result.Line := ALine;
   Result.Character := ACharacter;
   Result.Length := ALength;
+  Result.Note := '';
 end;
 
 function TAtlasSearchHit.StartPos: TAtlasSearchPos;
@@ -542,7 +573,8 @@ end;
 function TAtlasSearchQuery.FilesKey: string;
 begin
   Result := Text + #0 + BoolToStr(Options.CaseSensitive) + BoolToStr(Options.WholeWord) +
-    BoolToStr(Options.Identifier) + BoolToStr(Options.Regex) + #0 + IntToStr(Ord(Scope)) + #0 + FileMasks;
+    BoolToStr(Options.Identifier) + BoolToStr(Options.Regex) + BoolToStr(Options.Value) + #0 +
+    IntToStr(Ord(Scope)) + #0 + FileMasks;
 end;
 
 { TAtlasFileMasks }

@@ -147,6 +147,7 @@ begin
   FAnalysis.Analysis.RegisterReportCommands(FCommands);
   FAnalysis.Overviews.RegisterReportCommands(FCommands);
   FAnalysis.Overviews.RegisterUnitCommands(FCommands);
+  FAnalysis.Search.RegisterCommands(FCommands);
   FEditorCommands := TShellEditorCommands.Create(EditorServices);
   FEditorCommands.RegisterMarkCommands(FCommands);
   FAnalysis.Baselines.RegisterCommands(FCommands);

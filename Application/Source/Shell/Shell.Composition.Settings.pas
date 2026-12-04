@@ -63,7 +63,6 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.StringLiterals,
@@ -151,7 +150,7 @@ var
   mSettings: TServerSettings;
   mIssues: TArray<TConfigurationIssue>;
 begin
-  mSettings := TConfigurationParser.Parse(TConfigurationScopes.Effective(FGlobalSettings, AText, ''), mIssues);
+  mSettings := TConfigurationScopes.Settings(FGlobalSettings, AText, '', mIssues);
   System.TMonitor.Enter(FWorkspaces.Lock);
   try
     FEditorSettings := AText;
@@ -172,7 +171,7 @@ begin
     Exit;
   end;
   FGlobalSettings := AText;
-  mSettings := TConfigurationParser.Parse(TConfigurationScopes.Effective(AText, EditorSettings, ''), mIssues);
+  mSettings := TConfigurationScopes.Settings(AText, EditorSettings, '', mIssues);
   SetLoose(mSettings);
 end;
 
