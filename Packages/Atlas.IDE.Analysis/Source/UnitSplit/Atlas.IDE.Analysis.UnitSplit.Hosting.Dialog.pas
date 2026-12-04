@@ -94,6 +94,8 @@ const
   cUnitColumnWidth = 220;
   cLinesColumnWidth = 70;
   cUsesColumnWidth = 160;
+  /// <summary>Gruppen mit höchstens so vielen Deklarationen sind beim ersten Zeigen aufgeklappt.</summary>
+  cExpandedMembers = 12;
 
 /// <summary>Überschrift über einer Fläche in AParent (alTop).</summary>
 function NewHeading(AParent: TWinControl; AOwner: TComponent; const ACaption: string; AHeight: Integer): TLabel;
@@ -239,19 +241,36 @@ begin
         FTree.Items.AddChild(mNode, TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitGroupCaption,
           [mName, FModel.LinesOf(mName)]));
       end;
-      mNode.Expanded := mOpen[mGroup] or (Length(FModel.Groups[mGroup].Members) <= 12);
+      mNode.Expanded := mOpen[mGroup] or (Length(FModel.Groups[mGroup].Members) <= cExpandedMembers);
     end;
   finally
     FTree.Items.EndUpdate;
   end;
 end;
 
+/// <summary>uses einer Gruppe als Zeile: „A (interface), B“.</summary>
+function UsesText(const AUses: TArray<TAtlasUnitSplitUse>): string;
+var
+  mNames: TArray<string>;
+  mIndex: Integer;
+begin
+  SetLength(mNames, Length(AUses));
+  for mIndex := 0 to High(AUses) do
+  begin
+    mNames[mIndex] := AUses[mIndex].UnitName;
+    if AUses[mIndex].InInterface then
+    begin
+      mNames[mIndex] := AUses[mIndex].UnitName + ' (interface)';
+    end;
+  end;
+  Result := string.Join(', ', mNames);
+end;
+
 procedure TAtlasUnitSplitDialog.FillGroups;
 var
   mGroup: TAtlasUnitSplitGroup;
-  mUse: TAtlasUnitSplitUse;
   mItem: TListItem;
-  mUses, mCaption: string;
+  mCaption: string;
 begin
   FGroups.Items.BeginUpdate;
   try
@@ -266,20 +285,7 @@ begin
       mItem := FGroups.Items.Add;
       mItem.Caption := mCaption;
       mItem.SubItems.Add(IntToStr(mGroup.Lines));
-      mUses := '';
-      for mUse in mGroup.Uses_ do
-      begin
-        if mUses <> '' then
-        begin
-          mUses := mUses + ', ';
-        end;
-        mUses := mUses + mUse.UnitName;
-        if mUse.InInterface then
-        begin
-          mUses := mUses + ' (interface)';
-        end;
-      end;
-      mItem.SubItems.Add(mUses);
+      mItem.SubItems.Add(UsesText(mGroup.Uses_));
     end;
   finally
     FGroups.Items.EndUpdate;

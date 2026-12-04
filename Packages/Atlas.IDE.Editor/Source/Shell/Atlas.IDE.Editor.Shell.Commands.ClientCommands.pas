@@ -3,8 +3,8 @@
 // Client-Befehle der Code-Aktionen (#399) für TAtlasIdeEditorCommands.RunCommand
 // (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort): atlas.copyText,
 // atlas.openFile, atlas.goToPosition (#915), atlas.showSignatureHelp (#1007),
-// atlas.showUnitRelations (#896), atlas.splitUnit (#2154, Fenster „Unit aufteilen“ des Moduls Analyse über
-// Atlas.SplitUnit), die Befehle der fehlenden Unit (#550) und
+// atlas.showUnitRelations (#896), atlas.splitUnit (#2154, Dialog „Unit aufteilen“ des Moduls Analyse),
+// die Befehle der fehlenden Unit (#550) und
 // der Projektwarnung (#531) sowie die Umbaudialoge (Signatur ändern #100,
 // Klasse verschieben #103, Klasse herauslösen #2151, out-Parameter zum
 // Rückgabewert #2152, Typ ändern #2153 usw.), die den Server selbst fragen. Alle übrigen
@@ -26,6 +26,8 @@ type
     Say: TProc<string>;
     SignatureHelp: TProc;
     UnitRelations: TProc;
+    /// <summary>Dialog „Unit aufteilen“ (#2154).</summary>
+    SplitUnit: TProc;
     /// <summary>Platzhalter-Modus nach „Überladung anlegen“ in der aktiven Ansicht der Datei.</summary>
     Placeholders: TAtlasOverloadPlaceholdersProc;
   end;
@@ -67,7 +69,6 @@ uses
   Atlas.IDE.Editor.Refactoring.ChangeTypeAction,
   Atlas.IDE.Editor.Refactoring.ExtractClassAction,
   Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Editor.Shell.Texts;
 
 const
@@ -78,7 +79,6 @@ const
   cShowUnitRelationsCommand = 'atlas.showUnitRelations';
   /// <summary>Code-Aktion „Unit aufteilen …“ (#2154); das Fenster gehört dem Modul Analyse.</summary>
   cSplitUnitCommand = 'atlas.splitUnit';
-  cSplitUnitCommandId = 'Atlas.SplitUnit';
 
 type
   /// <summary>Umbaudialog, der den Server selbst fragt (Signatur von Execute der Umbauten).</summary>
@@ -243,7 +243,7 @@ begin
   end
   else if ACommand = cSplitUnitCommand then
   begin
-    TAtlasIdeHost.ExecuteCommand(cSplitUnitCommandId);
+    TAtlasCalls.Call(AHost.SplitUnit);
   end
   else
   begin
