@@ -37,6 +37,8 @@ uses
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Platform.Compile.IdleGate,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Base.Platform.Diagnostics.PluginFrame,
+  Atlas.IDE.Base.Platform.Diagnostics.TimingWindow,
   Atlas.IDE.Base.Platform.Diagnostics.BugReport;
 
 var
@@ -130,6 +132,29 @@ begin
   Result.RegistryKey := TAtlasIdeHost.BaseRegistryKey;
 end;
 
+/// <summary>Das andockbare Fenster „Atlas-Diagnose“ für den Diagnosemodus.</summary>
+function DiagnosticWindow: TAtlasDiagnosticWindow;
+begin
+  Result := Default(TAtlasDiagnosticWindow);
+  Result.Prepare :=
+    procedure(AOnFrame: TProc<TAtlasDiagnosticsFrame>)
+    begin
+      TAtlasIdeTimingWindow.OnFrame := AOnFrame;
+      TAtlasIdeTimingWindow.Prepare;
+    end;
+  Result.Release :=
+    procedure
+    begin
+      TAtlasIdeTimingWindow.Release;
+      TAtlasIdeTimingWindow.OnFrame := nil;
+    end;
+  Result.Show := TAtlasIdeTimingWindow.Show;
+  Result.Frame := TAtlasIdeTimingWindow.ExistingFrame;
+  Result.Visible := TAtlasIdeTimingWindow.Visible;
+  Result.Hide := TAtlasIdeTimingWindow.Hide;
+  Result.ApplyTheme := TAtlasIdeTimingWindow.ApplyTheme;
+end;
+
 function DiagnosticModeHost: TAtlasDiagnosticModeHost;
 begin
   ReleaseDiagnosticModeHost;
@@ -157,6 +182,7 @@ begin
         DiagnosticModeGate.Run(AProc);
       end;
     end;
+  Result.Window := DiagnosticWindow;
 end;
 
 procedure ReleaseDiagnosticModeHost;

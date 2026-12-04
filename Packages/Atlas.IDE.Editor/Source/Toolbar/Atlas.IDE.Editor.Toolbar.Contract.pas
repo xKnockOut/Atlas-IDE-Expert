@@ -89,6 +89,17 @@ type
     function ContextAt(const ANodes: TAtlasOutlineNodes; ALine: Integer): string;
   end;
 
+  /// <summary>Belegung der Leiste wie in den Einstellungen: editor.toolbar.items, .labels, .position.</summary>
+  TAtlasToolbarArrangement = record
+    Items: string;
+    Labels: Boolean;
+    Position: string;
+  end;
+
+  /// <summary>Dialog „Leiste anpassen“ auf ALayout öffnen; True und ALayout geändert, wenn er mit OK geschlossen
+  /// wurde (#1101). Nur im Hauptthread.</summary>
+  TAtlasToolbarCustomizeFunc = reference to function(var ALayout: TAtlasToolbarArrangement): Boolean;
+
   /// <summary>Dienste des Moduls für die Leiste; die Composition des Moduls füllt sie.</summary>
   TAtlasToolbarHooks = record
     /// <summary>Sichtbare Atlas-Befehle der Palette (mit Taste).</summary>

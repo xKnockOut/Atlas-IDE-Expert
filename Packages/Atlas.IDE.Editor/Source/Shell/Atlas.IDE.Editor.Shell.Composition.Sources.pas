@@ -18,8 +18,7 @@ uses
 function ProvideEditorSources(const AScope: IAtlasModuleScope;
   const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureParts;
 /// <summary>Editorleisten anmelden: den mitlaufenden Kopf beim Manager (IAtlasStickyHeader; Strg+Klick im Kopf
-/// springt über IAtlasDefinitionJump) und „Leiste anpassen“ für die Optionsseite (IAtlasToolbarCustomizer). Nach
-/// dem Installieren der Leisten; Anmeldung über AScope.</summary>
+/// springt über IAtlasDefinitionJump). Nach dem Installieren der Leisten; Anmeldung über AScope.</summary>
 procedure ConnectEditorBars(const AScope: IAtlasModuleScope);
 /// <summary>Anmeldungen der Editorleisten zurücknehmen; vor dem Deinstallieren der Leisten.</summary>
 procedure DisconnectEditorBars;
@@ -40,15 +39,12 @@ uses
   Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Shell.Composition.FeatureSet,
   Atlas.IDE.Editor.Adapters.StickyHeader,
-  Atlas.IDE.Editor.Toolbar.Composition,
-  Atlas.IDE.Base.Foundation.EditorToolbar,
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
   Atlas.IDE.Editor.Shell.Composition.Features,
   Atlas.IDE.Base.Foundation.ExpressionCompletion;
 
 var
   GStickyHeader: IAtlasRegistration;
-  GToolbarCustomizer: IAtlasRegistration;
 
 
 /// <summary>Freigeben nach dem Zurücknehmen der Anmeldungen: offene Liste eines Eingabefelds schließen (gibt Popup
@@ -125,8 +121,6 @@ begin
     end);
   GStickyHeader := AScope.Provide(IAtlasStickyHeader,
     TAtlasStickyHeaderAdapter.Create(TAtlasStructureComposition.HeaderSource) as IAtlasStickyHeader);
-  GToolbarCustomizer := AScope.Provide(IAtlasToolbarCustomizer,
-    TAtlasToolbarComposition.NewCustomizer);
 end;
 
 procedure DisconnectEditorBars;
@@ -135,8 +129,6 @@ begin
   begin
     Exit;
   end;
-  GToolbarCustomizer.Revoke;
-  GToolbarCustomizer := nil;
   GStickyHeader.Revoke;
   GStickyHeader := nil;
   TAtlasStructureComposition.SetDefinitionJump(nil);

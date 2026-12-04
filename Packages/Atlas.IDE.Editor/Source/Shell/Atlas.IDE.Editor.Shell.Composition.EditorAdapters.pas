@@ -51,7 +51,6 @@ uses
   Atlas.IDE.Editor.Completion.Providers.XmlDoc,
   Atlas.IDE.Editor.Completion.Providers.Expression,
   Atlas.IDE.Editor.Signature.Providers.Server,
-  Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Editor.Completion.Composition.Parts,
   Atlas.IDE.Editor.Completion.Hosting.Popup,
   Atlas.IDE.Editor.Completion.Hosting.PopupView,

@@ -21,6 +21,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.Forms,
+  Vcl.Graphics,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Atlas.IDE.Tracker.Issues.Hosting.AttachSources,
@@ -115,16 +116,21 @@ type
     property Sources: TAtlasAttachSources read FSources;
   end;
 
+  /// <summary>Bild des Formulars bzw. Frames im Designer mit seinem Namen; nil ohne. Der Aufrufer gibt es frei.
+  /// </summary>
+  TAtlasDesignerImageFunc = reference to function(out AName: string): TBitmap;
+
   /// <summary>„An Issue anhängen“ als Fenster (IAtlasAttachDialogs); die Quellen der IDE sammelt es selbst.
   /// </summary>
   TAtlasAttachDialogs = class(TInterfacedObject, IAtlasAttachDialogs)
   private
     FReport: TFunc<IAtlasDebugReportSource>;
+    FDesignerImage: TAtlasDesignerImageFunc;
     function DebugReport: IAtlasDebugReportSource;
   public
     /// <summary>AReport liefert den Bericht des Debuggers (#1455) oder nil, solange kein Modul eine Debug-Sitzung
-    /// kennt.</summary>
-    constructor Create(const AReport: TFunc<IAtlasDebugReportSource>);
+    /// kennt; ADesignerImage das Bild des Formulars im Designer (nil = keins).</summary>
+    constructor Create(const AReport: TFunc<IAtlasDebugReportSource>; const ADesignerImage: TAtlasDesignerImageFunc);
     function LaunchProject: string;
     function Ask(const AAsk: TAtlasAttachAsk; out AAnswer: TAtlasAttachAnswer): Boolean;
     function CopyImages(const AImages: TAtlasAttachFiles; AGap: Integer): Integer;
@@ -137,7 +143,6 @@ uses
   Vcl.ExtCtrls,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Vcl.Graphics,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Vcl.Controls.WrapLabel,
@@ -523,10 +528,12 @@ end;
 
 { TAtlasAttachDialogs }
 
-constructor TAtlasAttachDialogs.Create(const AReport: TFunc<IAtlasDebugReportSource>);
+constructor TAtlasAttachDialogs.Create(const AReport: TFunc<IAtlasDebugReportSource>;
+  const ADesignerImage: TAtlasDesignerImageFunc);
 begin
   inherited Create;
   FReport := AReport;
+  FDesignerImage := ADesignerImage;
 end;
 
 function TAtlasAttachDialogs.DebugReport: IAtlasDebugReportSource;
@@ -545,7 +552,8 @@ end;
 
 /// <summary>Eingaben des Dialogs aus AAsk und den Quellen der IDE: Prozess, Debug-Notiz, Exceptions und Bild des
 /// Formulars (ohne es weiter; der Rest des Dialogs bleibt nutzbar).</summary>
-function DialogInput(const AAsk: TAtlasAttachAsk; const AReport: IAtlasDebugReportSource): TAtlasAttachDialogInput;
+function DialogInput(const AAsk: TAtlasAttachAsk; const AReport: IAtlasDebugReportSource;
+  const ADesignerImage: TAtlasDesignerImageFunc): TAtlasAttachDialogInput;
 begin
   Result := TAtlasAttachDialogInput.Empty;
   Result.Tracker := AAsk.Tracker;
@@ -563,8 +571,12 @@ begin
   Result.Sources.ProcessId := TAtlasIdeAttachSources.ProcessId(AReport);
   TAtlasIdeAttachSources.DebugNote(AReport, Result.Sources.DebugNote, Result.Sources.DebugNoteName);
   Result.Sources.ExceptionsText := TAtlasIdeAttachSources.ExceptionsText(AReport, Result.Sources.ExceptionCount);
+  if not Assigned(ADesignerImage) then
+  begin
+    Exit;
+  end;
   try
-    Result.Sources.FormImage := TAtlasIdeAttachSources.DesignerImage(Result.Sources.FormName);
+    Result.Sources.FormImage := ADesignerImage(Result.Sources.FormName);
   except
     on E: Exception do
     begin
@@ -580,7 +592,7 @@ var
   mDialog: TAtlasAttachDialog;
 begin
   AAnswer := Default(TAtlasAttachAnswer);
-  mInput := DialogInput(AAsk, DebugReport);
+  mInput := DialogInput(AAsk, DebugReport, FDesignerImage);
   try
     mDialog := TAtlasAttachDialog.CreateFor(nil, mInput, AAsk.Temp);
   finally

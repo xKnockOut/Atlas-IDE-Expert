@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Base.Core.Projects.Context;
+﻿unit Atlas.IDE.Base.Platform.Projects.Context;
 
 // Projektkontext aus der laufenden IDE (#396): Konfiguration und Plattform
 // des Projekts, bedingte Symbole, Suchpfade und Unit-Namespaces aus den
@@ -15,11 +15,7 @@
 // Diagnose=1 im Protokoll.
 //
 // Macros (#759): Werte für $(…) in Such- und Bibliothekspfaden wie die IDE
-// sie kennt: Umgebungsvariablen aus den IDE-Optionen (Registry "Environment
-// Variables" des laufenden Profils), BDS-Ordner der laufenden IDE (BDS,
-// BDSLIB, BDSBIN, BDSINCLUDE), BDSCOMMONDIR, BDSUSERDIR und
-// BDSCatalogRepository der Version, Projekt, Plattform und Konfiguration;
-// zuletzt die Umgebung des Prozesses.
+// sie kennt; berechnet in Atlas.IDE.Base.Platform.Projects.Macros.
 //
 // Präfixe (#452): Read übernimmt die Vorgaben unter "naming" aus der
 // Projektdatei .atlas (#486, nur wenn sie eingeschaltet und gültig ist),
@@ -66,17 +62,15 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes,
-  System.IOUtils,
   System.Variants,
   System.Win.Registry,
   Winapi.Windows,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Projects.Version,
   Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.IDE.Base.Platform.Projects.Macros,
   Atlas.ToolsApi.Environment.Registry,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Text.Files;
+  Atlas.Plugin.Diagnostics.Guard;
 
 /// <summary>Konfiguration AConfiguration ('' = aktive), für APlatform deren Plattformkonfiguration; nil ohne.
 /// </summary>
@@ -220,39 +214,6 @@ begin
   end;
 end;
 
-/// <summary>Umgebungsvariablen der IDE-Optionen unter ABaseKey in AMacros; nichts ohne Schlüssel.</summary>
-procedure AddIdeEnvironment(var AMacros: TAtlasPathMacros; const ABaseKey: string);
-var
-  mRegistry: TRegistry;
-  mNames: TStringList;
-  mName: string;
-begin
-  if ABaseKey = '' then
-  begin
-    Exit;
-  end;
-  mRegistry := TRegistry.Create(KEY_READ);
-  mNames := TStringList.Create;
-  try
-    mRegistry.RootKey := HKEY_CURRENT_USER;
-    if mRegistry.OpenKeyReadOnly(ABaseKey + '\Environment Variables') then
-    begin
-      mRegistry.GetValueNames(mNames);
-      for mName in mNames do
-      begin
-        // Nur Texte; andere Arten (etwa REG_DWORD) übergehen.
-        if mRegistry.GetDataType(mName) in [rdString, rdExpandString] then
-        begin
-          AMacros.Add(mName, mRegistry.ReadString(mName));
-        end;
-      end;
-    end;
-  finally
-    mNames.Free;
-    mRegistry.Free;
-  end;
-end;
-
 procedure ReadNaming(var AContext: TAtlasProjectContext);
 var
   mTeam: TAtlasTeamSettings;
@@ -335,42 +296,15 @@ end;
 
 class function TAtlasIdeProjectContext.Macros(const AContext: TAtlasProjectContext): TAtlasPathMacros;
 var
-  mStudio: string;
   mServices: IOTAServices;
+  mRoot: string;
 begin
-  Result := TAtlasPathMacros.Create(
-    function(const AName: string): string
-    begin
-      Result := GetEnvironmentVariable(AName);
-    end);
-  // Umgebungsvariablen aus den IDE-Optionen (Tools › Optionen › Umgebungsvariablen) gehen allem vor.
-  AddIdeEnvironment(Result, TAtlasIdeRegistry.BaseKey);
-  // Ordner der laufenden IDE.
+  mRoot := '';
   if Supports(BorlandIDEServices, IOTAServices, mServices) then
   begin
-    Result.AddBds(mServices.GetRootDirectory);
+    mRoot := mServices.GetRootDirectory;
   end;
-  // Ordner der Version unter „Öffentliche Dokumente“ und „Dokumente“, wie sie die IDE setzt.
-  if AContext.BdsVersion <> '' then
-  begin
-    mStudio := 'Embarcadero\Studio\' + AContext.BdsVersion;
-    try
-      Result.AddDefault('BDSCOMMONDIR', IncludeTrailingPathDelimiter(TPath.GetSharedDocumentsPath) + mStudio);
-      Result.AddDefault('BDSUSERDIR', IncludeTrailingPathDelimiter(TPath.GetDocumentsPath) + mStudio);
-      Result.AddDefault('BDSCatalogRepository', IncludeTrailingPathDelimiter(TPath.GetDocumentsPath) + mStudio +
-        '\CatalogRepository');
-    except
-      on E: Exception do
-      begin
-        if not TTextFiles.IsFileError(E) then
-        begin
-          raise;
-        end;
-        // Ordner nicht ermittelbar: dann gilt die Umgebung des Prozesses.
-    end;
-      end;
-  end;
-  Result.AddProject(AContext.Project, AContext.Platform, AContext.Configuration);
+  Result := TAtlasIdeProjectMacros.Read(AContext, TAtlasIdeRegistry.BaseKey, mRoot);
 end;
 
 class function TAtlasIdeProjectContext.ConfigurationValue(const AProject: IOTAProject; const AConfiguration,

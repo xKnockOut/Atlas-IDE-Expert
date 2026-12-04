@@ -1,11 +1,11 @@
 ﻿unit Atlas.IDE.Base.Platform.Diagnostics.Edition;
 
-// Kommandozeilen-Compiler der IDE (#1822): TAtlasIdeEdition sieht einmal je Sitzung im Ordner der Installation
-// nach (IOTAServices.GetRootDirectory, sonst $(BDS)) und beantwortet für Base und Module, ob er fehlt; die Startzeile
-// des Protokolls nennt das Ergebnis (LogNote). TAtlasIdeEditionNotice zeigt ohne Compiler einmal überhaupt einen
-// Hinweis mit „Einstellungen“ (Benachrichtigungszentrale, Quelle edition; gemerkt in ui.editionNoticeShown).
-// diagnostics.editionCheck aus: der Compiler gilt als vorhanden, kein Hinweis, Startzeile wie vorher.
-// Builds für KI-Assistenten laufen ohnehin über IOTAProjectBuilder (Modul Build-Pipeline) und brauchen keinen.
+// Kommandozeilen-Compiler der IDE (#1822): TAtlasIdeEdition sieht einmal je Sitzung im Ordner der Installation nach
+// (den Ordner reicht die Kompositionswurzel über UseRootDirectory herein, sonst $(BDS)) und beantwortet für Base und
+// Module, ob er fehlt; die Startzeile des Protokolls nennt das Ergebnis (LogNote). TAtlasIdeEditionNotice zeigt ohne
+// Compiler einmal überhaupt einen Hinweis mit „Einstellungen“ (Benachrichtigungszentrale, Quelle edition; gemerkt in
+// ui.editionNoticeShown). diagnostics.editionCheck aus: der Compiler gilt als vorhanden, kein Hinweis, Startzeile wie
+// vorher. Builds für KI-Assistenten laufen ohnehin über IOTAProjectBuilder (Modul Build-Pipeline) und brauchen keinen.
 // Nur im Hauptthread verwenden.
 
 interface
@@ -20,7 +20,11 @@ type
   private class var
     FTools: TAtlasCompilerTools;
     FDetected: Boolean;
+    FRootDirectory: TFunc<string>;
   public
+    /// <summary>Quelle des Installationsordners der IDE (IOTAServices.GetRootDirectory); nil = nur $(BDS).
+    /// </summary>
+    class procedure UseRootDirectory(const ARootDirectory: TFunc<string>); static;
     /// <summary>Ergebnis der Suche; gesucht wird beim ersten Aufruf.</summary>
     class function Tools: TAtlasCompilerTools; static;
     /// <summary>diagnostics.editionCheck an und kein dcc32/dcc64 gefunden.</summary>
@@ -45,26 +49,23 @@ implementation
 
 uses
   System.Types,
-  ToolsAPI,
   Vcl.Forms,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Theme.Style,
+  Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Popup.Window,
   Atlas.Plugin.Diagnostics.Strings;
 
 /// <summary>Ordner der Installation; '' unbekannt.</summary>
-function RootDirectory: string;
-var
-  mServices: IOTAServices;
+function RootDirectory(const ASource: TFunc<string>): string;
 begin
   Result := '';
-  if Supports(BorlandIDEServices, IOTAServices, mServices) then
+  if Assigned(ASource) then
   begin
-    Result := mServices.GetRootDirectory;
+    Result := ASource();
   end;
   if Result = '' then
   begin
@@ -74,11 +75,16 @@ end;
 
 { TAtlasIdeEdition }
 
+class procedure TAtlasIdeEdition.UseRootDirectory(const ARootDirectory: TFunc<string>);
+begin
+  FRootDirectory := ARootDirectory;
+end;
+
 class function TAtlasIdeEdition.Tools: TAtlasCompilerTools;
 begin
   if not FDetected then
   begin
-    FTools := TAtlasEdition.Detect(RootDirectory,
+    FTools := TAtlasEdition.Detect(RootDirectory(FRootDirectory),
       function(const AFileName: string): Boolean
       begin
         Result := FileExists(AFileName);
@@ -156,7 +162,7 @@ begin
   begin
     mArea := Application.MainForm.BoundsRect;
   end;
-  FToast.Colors := TAtlasIdeStyle.Colors;
+  FToast.Colors := TAtlasUiTheme.Colors;
   FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.BottomRight), 1, '', 10);
   FToast.ShowNotice(mTitle, mText, [mCaption], mArea);
 end;

@@ -32,7 +32,6 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.Host,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
-  Atlas.IDE.Base.Settings.Hosting.Page.Completion,
   Atlas.IDE.Base.Settings.Hosting.Page.Colors,
   Atlas.IDE.Base.Settings.Hosting.Page.Index,
   Atlas.IDE.Base.Settings.Hosting.Page.Sections;
@@ -52,8 +51,6 @@ begin
   try
     Assert.IsNotNull(mPage.Part<TAtlasSettingsGeneralPart>);
     Assert.IsNotNull(mPage.Part<TAtlasSettingsNotificationsPart>);
-    Assert.IsNotNull(mPage.Part<TAtlasSettingsCompletionPart>);
-    Assert.IsNotNull(mPage.Part<TAtlasSettingsFavoritesPart>);
     Assert.IsNotNull(mPage.Part<TAtlasSettingsColorsPart>);
     Assert.IsNotNull(mPage.Part<TAtlasSettingsIndexPart>);
     Assert.IsNotNull(mPage.Part<TAtlasSettingsSectionsPart>);

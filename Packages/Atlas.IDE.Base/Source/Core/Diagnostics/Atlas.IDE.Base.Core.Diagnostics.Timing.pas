@@ -43,12 +43,29 @@ type
   /// <summary>Taste des Diagnosemodus neu belegen (Taste, Vorrang vor der IDE, Beschriftung für Konflikte).</summary>
   TAtlasDiagnosticKeyRebind = reference to procedure(AKey: Word; APriority: Boolean; const AWhat: string);
 
+  /// <summary>Das andockbare Fenster „Atlas-Diagnose“ (TAtlasIdeTimingWindow); setzt die Shell. Nicht zugewiesene
+  /// Teile tun nichts bzw. liefern nil.</summary>
+  TAtlasDiagnosticWindow = record
+    /// <summary>Früh bei der IDE anmelden (Andockplatz im Desktop); der Parameter bekommt jeden neuen Frame.
+    /// </summary>
+    Prepare: TProc<TProc<TAtlasDiagnosticsFrame>>;
+    Release: TProc;
+    /// <summary>Fenster zeigen, bei Bedarf anlegen; nil ohne andockbare Fenster.</summary>
+    Show: TFunc<TAtlasDiagnosticsFrame>;
+    /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
+    Frame: TFunc<TAtlasDiagnosticsFrame>;
+    Visible: TFunc<Boolean>;
+    Hide: TProc;
+    ApplyTheme: TProc;
+  end;
+
   /// <summary>Was der Diagnosemodus von der IDE braucht (#3093); setzt die Shell. Die Taste löst
   /// TAtlasIdeDiagnosticMode.Toggle aus. Nicht zugewiesene Teile tun nichts.</summary>
   TAtlasDiagnosticModeHost = record
     RebindKey: TAtlasDiagnosticKeyRebind;
     /// <summary>Prozedur ausführen, sobald kein Compile läuft.</summary>
     RunWhenIdle: TProc<TProc>;
+    Window: TAtlasDiagnosticWindow;
   end;
 
   TAtlasIdeDiagnosticMode = class
@@ -83,6 +100,9 @@ type
     procedure AddStatusLine;
     procedure RemoveStatusLine;
     procedure SaveLastData;
+    function ExistingFrame: TAtlasDiagnosticsFrame;
+    function WindowVisible: Boolean;
+    procedure HideWindow;
   public
     constructor Create(const ARegistry: IAtlasStatusRegistry; const AHost: TAtlasDiagnosticModeHost);
     destructor Destroy; override;
@@ -120,10 +140,9 @@ uses
   Atlas.Plugin.Updates.Check,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Diagnostics.Strings,
-  Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Platform.Diagnostics.TimingWindow,
-  Atlas.IDE.Base.Platform.Diagnostics.BugReport;
+  Atlas.Plugin.Settings.Memory,
+  Atlas.Vcl.Theme.Service;
 
 { TAtlasIdeDiagnosticMode }
 
@@ -141,16 +160,18 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := cRefreshMs;
   FTimer.OnTimer := TimerTick;
-  TAtlasIdeTimingWindow.OnFrame :=
-    procedure(AFrame: TAtlasDiagnosticsFrame)
-    begin
-      if FInstance <> nil then
-      begin
-        FInstance.FrameCreated(AFrame);
-      end;
-    end;
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
-  TAtlasIdeTimingWindow.Prepare;
+  if Assigned(FHost.Window.Prepare) then
+  begin
+    FHost.Window.Prepare(
+      procedure(AFrame: TAtlasDiagnosticsFrame)
+      begin
+        if FInstance <> nil then
+        begin
+          FInstance.FrameCreated(AFrame);
+        end;
+      end);
+  end;
   Rebind;
   ApplySettings;
 end;
@@ -170,7 +191,10 @@ begin
   TAtlasQueryTimings.Enabled := False;
   FPlugin.Apply(False, nil);
   RemoveStatusLine;
-  TAtlasIdeTimingWindow.Release;
+  if Assigned(FHost.Window.Release) then
+  begin
+    FHost.Window.Release();
+  end;
   FPlugin.Free;
   inherited;
 end;
@@ -180,9 +204,9 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Settings,
     procedure
     begin
-      if TAtlasIdeTimingWindow.Visible then
+      if WindowVisible then
       begin
-        Refresh(TAtlasIdeTimingWindow.ExistingFrame, False);
+        Refresh(ExistingFrame, False);
       end;
       if (DataVersion <> FSavedVersion) and
         (TThread.GetTickCount64 - FSavedAt >= cSaveEveryMs) then
@@ -204,7 +228,7 @@ begin
   mVersion := TAtlasQueryTimings.Shared.Version;
   if AForce then
   begin
-    AFrame.SetColors(TAtlasIdeStyle.WindowColors);
+    AFrame.SetColors(TAtlasUiTheme.WindowColors(AFrame));
   end
   else if mVersion = FShownVersion then
   begin
@@ -225,7 +249,7 @@ var
   mFrame: TAtlasDiagnosticsFrame;
 begin
   Clipboard.AsText := Report(AFileNames);
-  mFrame := TAtlasIdeTimingWindow.ExistingFrame;
+  mFrame := ExistingFrame;
   if mFrame <> nil then
   begin
     mFrame.Completion.ShowNote(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagnosticCopied));
@@ -333,7 +357,7 @@ var
 begin
   mWanted := TAtlasSettings.Current.DiagnosticMode;
   // Schalter und Schwelle der Plugin-Zeiten gelten auch bei unverändertem Modus.
-  FPlugin.Apply(mWanted, TAtlasIdeTimingWindow.ExistingFrame);
+  FPlugin.Apply(mWanted, ExistingFrame);
   if mWanted = FActive then
   begin
     Exit;
@@ -367,7 +391,7 @@ begin
     FTimer.Enabled := False;
     SaveLastData;
     RemoveStatusLine;
-    TAtlasIdeTimingWindow.Hide;
+    HideWindow;
   end;
 end;
 
@@ -388,7 +412,11 @@ procedure TAtlasIdeDiagnosticMode.ShowWindow;
 var
   mFrame: TAtlasDiagnosticsFrame;
 begin
-  mFrame := TAtlasIdeTimingWindow.Show;
+  mFrame := nil;
+  if Assigned(FHost.Window.Show) then
+  begin
+    mFrame := FHost.Window.Show();
+  end;
   if mFrame <> nil then
   begin
     Refresh(mFrame, True);
@@ -418,8 +446,11 @@ end;
 
 procedure TAtlasIdeDiagnosticMode.ThemeChanged;
 begin
-  TAtlasIdeTimingWindow.ApplyTheme;
-  Refresh(TAtlasIdeTimingWindow.ExistingFrame, True);
+  if Assigned(FHost.Window.ApplyTheme) then
+  begin
+    FHost.Window.ApplyTheme();
+  end;
+  Refresh(ExistingFrame, True);
 end;
 
 class procedure TAtlasIdeDiagnosticMode.Toggle;
@@ -447,13 +478,35 @@ begin
   {$ELSE}
   mInput.Platform := 'Win32';
   {$ENDIF}
-  mInput.Settings := TAtlasIdeBugReport.SettingsJson;
+  mInput.Settings := TAtlasSettingsMemory.JsonOf(TAtlasSettings.Current);
   mInput.Identity := [GetEnvironmentVariable('USERNAME'), GetEnvironmentVariable('COMPUTERNAME'),
     GetEnvironmentVariable('USERDOMAIN')];
   mInput.FileNames := AFileNames;
   mInput.Created := Now;
   mInput.Plugin := TAtlasIdePluginTimings.Report;
   Result := TAtlasTimingReport.Build(TAtlasQueryTimings.Shared.Snapshot, mInput);
+end;
+
+function TAtlasIdeDiagnosticMode.ExistingFrame: TAtlasDiagnosticsFrame;
+begin
+  Result := nil;
+  if Assigned(FHost.Window.Frame) then
+  begin
+    Result := FHost.Window.Frame();
+  end;
+end;
+
+function TAtlasIdeDiagnosticMode.WindowVisible: Boolean;
+begin
+  Result := Assigned(FHost.Window.Visible) and FHost.Window.Visible();
+end;
+
+procedure TAtlasIdeDiagnosticMode.HideWindow;
+begin
+  if Assigned(FHost.Window.Hide) then
+  begin
+    FHost.Window.Hide();
+  end;
 end;
 
 class function TAtlasIdeDiagnosticMode.LastDataFile: string;

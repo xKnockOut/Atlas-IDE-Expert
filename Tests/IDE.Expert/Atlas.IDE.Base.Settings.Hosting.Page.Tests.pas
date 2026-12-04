@@ -30,16 +30,10 @@ type
     procedure SafeModeRoundTrips;
     [Test]
     procedure UndoSettingsRoundTrip;
-    /// <summary>Favoriten (#458): Schalter, Liste, „Entfernen“ und „Alle entfernen“.</summary>
-    [Test]
-    procedure FavoritesListAndRemove;
     [Test]
     procedure AcceptOptionsRoundTrip;
     [Test]
     procedure PageHeaderShowsSymbol;
-    /// <summary>Filter im Baum und „Seite zurücksetzen“ je Knoten (#890).</summary>
-    [Test]
-    procedure FilterAndResetPerNode;
     /// <summary>„Wächter testen“ nur im Diagnosemodus.</summary>
     [Test]
     procedure HangTestOnlyInDiagnosticMode;
@@ -71,8 +65,6 @@ uses
   System.Classes,
   System.UITypes,
   Atlas.Plugin.Settings.StoreIo,
-  Atlas.Plugin.Completion.Contract,
-  Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Settings.TeamFile,
@@ -88,7 +80,6 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Base.Settings.Hosting.Page.Completion,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
   Atlas.IDE.Base.Settings.Hosting.Page.Index,
   Atlas.IDE.Base.Settings.Hosting.Page.Robustness,
@@ -100,12 +91,6 @@ uses
 procedure SetPageRoundTrip(var ASettings: TAtlasPluginSettings);
 begin
   ASettings.Enabled := False;
-  ASettings.VisibleRows := 12;
-  ASettings.Preview := True;
-  ASettings.HoverTooltip := False;
-  ASettings.XmlDocExpand := 'collapsed';
-  ASettings.XmlDocMaxLines := 7;
-  ASettings.ListWidth := 333;
   ASettings.ActionsKey := 0;
   ASettings.ExpandKey := $C057;
   ASettings.EditorKeysPriority := True;
@@ -113,12 +98,7 @@ begin
   ASettings.Snippets := False;
   ASettings.ImportIdeTemplates := False;
   ASettings.ProviderTimeLimitMs := 400;
-  ASettings.PairOwners := False;
-  ASettings.PairGuideWidth := 3;
-  ASettings.PairGuideOpacity := 70;
   ASettings.PairColorsLight := '#0071E3,#007C8A,#C000E0,#008700,#4040FF';
-  ASettings.NestedRoutines := 'outer';
-  ASettings.NestedRoutineBand := True;
   ASettings.NestedRoutineColorDark := '#123456';
   ASettings.TodoList := False;
   ASettings.MetricsReport := False;
@@ -129,12 +109,6 @@ end;
 procedure AssertPageRoundTrip(const ASaved: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ASaved.Enabled);
-  Assert.AreEqual(12, ASaved.VisibleRows);
-  Assert.IsTrue(ASaved.Preview);
-  Assert.IsFalse(ASaved.HoverTooltip);
-  Assert.AreEqual('collapsed', ASaved.XmlDocExpand);
-  Assert.AreEqual(7, ASaved.XmlDocMaxLines);
-  Assert.AreEqual(333, ASaved.ListWidth);
   Assert.AreEqual(0, ASaved.ActionsKey);
   Assert.AreEqual($C057, ASaved.ExpandKey);
   Assert.AreEqual($6057, ASaved.ShrinkKey);
@@ -143,13 +117,8 @@ begin
   Assert.IsFalse(ASaved.Snippets);
   Assert.IsFalse(ASaved.ImportIdeTemplates);
   Assert.AreEqual(400, ASaved.ProviderTimeLimitMs);
-  Assert.IsFalse(ASaved.PairOwners);
-  Assert.AreEqual(3, ASaved.PairGuideWidth);
-  Assert.AreEqual(70, ASaved.PairGuideOpacity);
   Assert.AreEqual('#0071E3,#007C8A,#C000E0,#008700,#4040FF', ASaved.PairColorsLight);
   Assert.AreEqual('', ASaved.PairColorsDark, 'Standardfarben bleiben leer');
-  Assert.AreEqual('outer', ASaved.NestedRoutines, 'Färbung lokaler Routinen (#1788)');
-  Assert.IsTrue(ASaved.NestedRoutineBand, 'Band lokaler Routinen (#1788)');
   Assert.AreEqual('#123456', ASaved.NestedRoutineColorDark, 'eigene Farbe lokaler Routinen (#1788)');
   Assert.AreEqual('', ASaved.NestedRoutineColorLight, 'Standardfarbe bleibt leer (#1788)');
   Assert.IsFalse(ASaved.TodoList, 'Befehl (#68)');
@@ -183,25 +152,6 @@ begin
   Result.MemoryBudgetMb := 512;
 end;
 
-/// <summary>Die Seite liest und löst Favoriten über AFavorites.</summary>
-procedure WireFavorites(APage: TAtlasSettingsPage; AFavorites: TAtlasFavorites);
-begin
-  APage.Part<TAtlasSettingsFavoritesPart>.OnRemoveFavorites :=
-    procedure(AKeys: TArray<string>)
-    var
-      Key: string;
-    begin
-      for Key in AKeys do
-      begin
-        AFavorites.Remove(Key);
-      end;
-    end;
-  APage.Part<TAtlasSettingsFavoritesPart>.OnFavorites :=
-    function: TArray<TAtlasFavorite>
-    begin
-      Result := AFavorites.Items;
-    end;
-end;
 /// <summary>Knoten des Bereichs Regeln: Prüffenster; „Profile und Baseline“ und die Regelgruppen kommen vom
 /// Modul Prüfregeln (#1755).</summary>
 procedure AssertRulesNodes(APage: TAtlasSettingsPage);
@@ -223,7 +173,6 @@ begin
   Assert.IsTrue(ASettings.ProblemsWindowCompiler);
   Assert.AreEqual('save', ASettings.ProblemsUpdate, 'Aktualisierung gespeichert');
   Assert.AreEqual(800, ASettings.ProblemsLiveDelayMs, 'Verzögerung gespeichert');
-  Assert.IsFalse(ASettings.HoverProblemActions, 'Hover-Aktionen gespeichert');
 end;
 
 { TAtlasSettingsPageTests }
@@ -534,69 +483,18 @@ begin
     mPage.Free;
   end;
 end;
-procedure TAtlasSettingsPageTests.FavoritesListAndRemove;
-var
-  mHost: TForm;
-  mPage: TAtlasSettingsPage;
-  mFavorites: TAtlasFavorites;
-  mSettings, mSaved: TAtlasPluginSettings;
-  mItem: TAtlasCompletionItem;
-  mNames: TArray<string>;
-  mName: string;
-begin
-  mNames := ['Open', 'Close', 'ParamByName'];
-  mFavorites := TAtlasFavorites.Create;
-  mHost := TForm.CreateNew(nil);
-  try
-    for mName in mNames do
-    begin
-      mItem := Default(TAtlasCompletionItem);
-      mItem.Name := mName;
-      mItem.DeclaringClass := 'TDataSet';
-      mFavorites.Toggle(mItem);
-    end;
-    // Die Liste braucht ein Fenster, wie in der IDE.
-    mPage := TAtlasSettingsPage.Create(mHost);
-    mPage.Parent := mHost;
-    mPage.HandleNeeded;
-    WireFavorites(mPage, mFavorites);
-    mSettings := TAtlasPluginSettings.Defaults;
-    mPage.LoadFrom(mSettings);
-    Assert.IsTrue(mPage.Part<TAtlasSettingsCompletionPart>.FavoritesCheck.Checked);
-    mPage.Part<TAtlasSettingsCompletionPart>.FavoritesCheck.Checked := False;
-    mSaved := TAtlasPluginSettings.Defaults;
-    mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.Favorites, 'abschaltbar');
-    Assert.IsFalse(mPage.Part<TAtlasSettingsFavoritesPart>.FavoritesRemove.Enabled, 'Liste gehört zum Schalter (#890)');
-    mPage.Part<TAtlasSettingsCompletionPart>.FavoritesCheck.Checked := True;
-    Assert.AreEqual(3, Integer(mPage.Part<TAtlasSettingsFavoritesPart>.FavoritesList.Items.Count));
-    Assert.AreEqual('TDataSet.Open', mPage.Part<TAtlasSettingsFavoritesPart>.FavoritesList.Items[0]);
-    mPage.Part<TAtlasSettingsFavoritesPart>.FavoritesList.Selected[1] := True;
-    mPage.Part<TAtlasSettingsFavoritesPart>.FavoritesRemove.Click;
-    Assert.AreEqual(2, Integer(mFavorites.Count), 'Close gelöst');
-    Assert.AreEqual('TDataSet.ParamByName', mPage.Part<TAtlasSettingsFavoritesPart>.FavoritesList.Items[1]);
-    mPage.Part<TAtlasSettingsFavoritesPart>.FavoritesRemoveAll.Click;
-    Assert.AreEqual(0, Integer(mFavorites.Count));
-    Assert.AreEqual(1, Integer(mPage.Part<TAtlasSettingsFavoritesPart>.FavoritesList.Items.Count), 'nur der Hinweis „keine“');
-    Assert.IsFalse(mPage.Part<TAtlasSettingsFavoritesPart>.FavoritesRemoveAll.Enabled);
-  finally
-    mHost.Free;
-    mFavorites.Free;
-  end;
-end;
 procedure TAtlasSettingsPageTests.AcceptOptionsRoundTrip;
 var
   mPage: TAtlasSettingsPage;
   mSettings, mSaved: TAtlasPluginSettings;
 begin
-  // ARG-046 (#227): Commit-Zeichen, uses, Parameter-Hint, Verzögerung und automatische Breite.
+  // ARG-046 (#227): Commit-Zeichen, uses und Parameter-Hint; Verzögerung und automatische Breite testet das Modul
+  // Editor (Atlas.IDE.Editor.Shell.SettingsSection.Completion.Tests).
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.CommitCharacters := False;
   mSettings.AutoUses := False;
   mSettings.ParameterHints := False;
   mSettings.FormatPlaceholders := False;
-  mSettings.OpenDelayMs := 300;
-  mSettings.ListWidth := 400;
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(mSettings);
@@ -604,20 +502,14 @@ begin
     Assert.IsFalse(CheckOf(mPage, 'AutoUses').Checked);
     Assert.IsFalse(CheckOf(mPage, 'ParameterHints').Checked);
     Assert.IsFalse(CheckOf(mPage, 'FormatPlaceholders').Checked);
-    Assert.AreEqual('300', EditOf(mPage, 'OpenDelayMs').Text);
-    Assert.IsFalse(mPage.Part<TAtlasSettingsCompletionPart>.AutoWidth.Checked);
     CheckOf(mPage, 'CommitCharacters').Checked := True;
     CheckOf(mPage, 'FormatPlaceholders').Checked := True;
-    EditOf(mPage, 'OpenDelayMs').Text := '0';
-    mPage.Part<TAtlasSettingsCompletionPart>.AutoWidth.Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.CommitCharacters);
     Assert.IsFalse(mSaved.AutoUses);
     Assert.IsFalse(mSaved.ParameterHints);
     Assert.IsTrue(mSaved.FormatPlaceholders);
-    Assert.AreEqual(0, mSaved.OpenDelayMs);
-    Assert.AreEqual(0, mSaved.ListWidth, 'automatische Breite');
     // Version des Servers neben dem Pfad.
     mPage.Part<TAtlasSettingsGeneralPart>.OnServerVersion :=
       function(APath: string): string
@@ -639,48 +531,6 @@ begin
     Assert.AreEqual(TAtlasSymbol.PixelSize(TAtlasSymbol.cHeaderSize, mPage.Symbol.CurrentPPI), mPage.Symbol.Width);
   finally
     mPage.Free;
-  end;
-end;
-procedure TAtlasSettingsPageTests.FilterAndResetPerNode;
-var
-  mHost: TForm;
-  mPage: TAtlasSettingsPage;
-  mSettings, mSaved: TAtlasPluginSettings;
-  mMinimap: TTabSheet;
-begin
-  // #890: Der Filter blendet Knoten ohne Treffer aus; „Seite zurücksetzen“ wirkt auf den gewählten Knoten.
-  TAtlasSettingsPageTree.ForgetTreeState;
-  mHost := TForm.CreateNew(nil);
-  try
-    mPage := TAtlasSettingsPage.Create(mHost);
-    mPage.Parent := mHost;
-    mPage.HandleNeeded;
-    mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.ExperimentalEnabled := True;
-    mSettings.Minimap := True;
-    mPage.LoadFrom(mSettings);
-    mMinimap := mPage.NodeSheet('editor.minimap');
-    mPage.Filter.Choice := 2;
-    mPage.Filter.OnChange(mPage.Filter);
-    Assert.IsTrue(Length(TopLevelNodes(mPage)) < 14, 'Bereiche ohne experimentelle Einstellung fehlen');
-    Assert.IsNotNull(TreeNodeOf(mPage, mMinimap), 'Minikarte ist experimentell');
-    mPage.Filter.Choice := 0;
-    mPage.Filter.OnChange(mPage.Filter);
-    // Bereiche von Base ohne Module (#1456), darunter „Prüfregeln“ (#909); ohne Versionsverwaltung (#1905).
-    Assert.AreEqual(14, Integer(Length(TopLevelNodes(mPage))));
-    // Zurücksetzen auf dem Unterpunkt: nur die Minikarte.
-    EditOf(mPage, 'MinimapWidth').Text := '90';
-    EditOf(mPage, 'StickyScrollMaxLines').Text := '7';
-    mPage.Navigation.OnChange(mPage.Navigation, TreeNodeOf(mPage, mMinimap));
-    mPage.ResetPage;
-    mSaved := TAtlasPluginSettings.Defaults;
-    mPage.SaveTo(mSaved);
-    Assert.AreEqual(TAtlasPluginSettings.Defaults.MinimapWidth, mSaved.MinimapWidth, 'zurückgesetzt');
-    Assert.AreEqual(7, mSaved.StickyScrollMaxLines, 'anderer Unterpunkt bleibt');
-    Assert.IsTrue(mSaved.ExperimentalEnabled);
-  finally
-    mHost.Free;
-    TAtlasSettingsPageTree.ForgetTreeState;
   end;
 end;
 procedure TAtlasSettingsPageTests.HangTestOnlyInDiagnosticMode;
@@ -726,7 +576,6 @@ begin
     mSettings.ProblemsWindowGroupBy := 'rule';
     mSettings.ProblemsUpdate := 'manual';
     mSettings.ProblemsLiveDelayMs := 1200;
-    mSettings.HoverProblemActions := False;
     mPage.LoadFrom(mSettings);
     Assert.AreEqual(1, mPage.Part<TAtlasSettingsRulesPart>.ProblemsWindowScopeChoice.Choice);
     Assert.AreEqual(2, mPage.Part<TAtlasSettingsRulesPart>.ProblemsWindowGroupByChoice.Choice);
@@ -734,7 +583,6 @@ begin
     Assert.AreEqual('1200', mPage.Part<TAtlasSettingsRulesPart>.ProblemsLiveDelayEdit.Text, 'Verzögerung geladen');
     mPage.Part<TAtlasSettingsRulesPart>.ProblemsUpdateChoice.Choice := 1;
     mPage.Part<TAtlasSettingsRulesPart>.ProblemsLiveDelayEdit.Text := '800';
-    Assert.IsFalse(CheckOf(mPage, 'HoverProblemActions').Checked, 'Hover-Aktionen geladen');
     mPage.Part<TAtlasSettingsRulesPart>.ProblemsWindowScopeChoice.Choice := 0;
     Assert.IsTrue(CheckOf(mPage, 'ProblemsWindowScopeProjects').Checked, 'Einzelprojekte (#1843) geladen');
     CheckOf(mPage, 'ProblemsWindowScopeProjects').Checked := False;

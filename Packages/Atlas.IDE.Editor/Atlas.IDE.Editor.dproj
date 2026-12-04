@@ -318,6 +318,10 @@
         <DCCReference Include="Source\TextUndo\Atlas.IDE.Editor.TextUndo.Hosting.Editor.pas"/>
         <DCCReference Include="Source\TextUndo\Atlas.IDE.Editor.TextUndo.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.Completion.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.View.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.Code.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.SettingsProvider.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.WheelUndo.pas"/>
         <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Contract.pas"/>
         <DCCReference Include="Source\Templates\Atlas.IDE.Editor.Templates.Expressions.pas"/>

@@ -32,7 +32,6 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Base.Settings.Hosting.Experimental,
-  Atlas.Plugin.Completion.History,
   Atlas.IDE.Base.Platform.Snippets,
   Atlas.IDE.Base.Core.Generate.Gallery,
   Atlas.IDE.Base.Platform.Undo.Changes,
@@ -131,7 +130,6 @@ var
   mHooks: TAtlasOptionsHooks;
 begin
   mHooks := Default(TAtlasOptionsHooks);
-  mHooks.ResetHistory := TAtlasIdeHistory.Reset;
   // Kennzahlen, „Index neu aufbauen“ und „Index löschen“ der Einstellungsseite (#492), im Hintergrund (#874).
   mHooks.Command :=
     procedure(ACommand: string; ADone: TProc<TJSONValue>)

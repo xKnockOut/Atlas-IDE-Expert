@@ -179,7 +179,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.ToolsApi.Theme.Style,
+  Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.Helpers;
 
 {$R *.dfm}
@@ -822,7 +822,8 @@ end;
 
 procedure TAtlasFlowFrame.UseIdeColors(AEnabled: Boolean);
 begin
-  ApplyColors(TAtlasIdeStyle.WindowColorsIf(AEnabled));
+  // In der IDE liefert der Stil des Frames die Fensterfarben ihres Themas.
+  ApplyColors(TAtlasUiTheme.WindowColorsIf(Self, AEnabled));
 end;
 
 function TAtlasFlowFrame.GetHasMap: Boolean;

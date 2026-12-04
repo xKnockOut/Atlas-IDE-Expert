@@ -28,6 +28,10 @@ type
   TAtlasListPreviewSource = reference to function(AIndex: Integer; out ATitle: string;
     out ACode: TAtlasCodeSnippet): Boolean;
 
+  /// <summary>Farben und Editorschrift des IDE-Themas auf den Tooltip übertragen; AAt: Stelle in
+  /// Bildschirmkoordinaten (Monitor und Zoom).</summary>
+  TAtlasListPreviewStyle = reference to procedure(ATip: TAtlasTitledTip; const AAt: TRect);
+
   TAtlasListPreview = class(TComponent)
   public const
     /// <summary>So lange ruht die Maus auf einer Zeile, bevor die Vorschau erscheint.</summary>
@@ -44,6 +48,7 @@ type
     FSince: UInt64;
     FItemRect: TRect;
     FCursorAt: TFunc<TPoint>;
+    FStyle: TAtlasListPreviewStyle;
     FMouseMove: TMouseMoveEvent;
     FMouseDown: TMouseEvent;
     FKeyDown: TKeyEvent;
@@ -68,6 +73,8 @@ type
     property HoveredIndex: Integer read FIndex;
     /// <summary>Lage der Maus (Bildschirm); Vorgabe Mouse.CursorPos, für Tests ersetzbar.</summary>
     property CursorAt: TFunc<TPoint> read FCursorAt write FCursorAt;
+    /// <summary>Stil des Tooltips vor dem Zeigen (in der IDE ihr Thema); nil = Vorgabe des Tooltips.</summary>
+    property Style: TAtlasListPreviewStyle read FStyle write FStyle;
   end;
 
 implementation
@@ -75,8 +82,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Forms,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.ToolsApi.Theme.Style;
+  Atlas.Plugin.Diagnostics.Guard;
 
 function MouseCursor: TPoint;
 begin
@@ -230,7 +236,10 @@ begin
   end;
   mAt := Point(FItemRect.Left + FItemRect.Height, FItemRect.Bottom + 1);
   // Farben und Editorschrift des IDE-Themas, sonst hell im dunklen Editor.
-  TAtlasIdeStyle.Apply(FTip, TRect.Create(mAt, mAt));
+  if Assigned(FStyle) then
+  begin
+    FStyle(FTip, TRect.Create(mAt, mAt));
+  end;
   FTip.ShowCode(mTitle, '', mCode, mAt);
 end;
 

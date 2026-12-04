@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Build.Tests;
 
-// Tests der Einstellungsseite: Reiter „Compiler“ von Base und Listenmodus der Vervollständigung. Die Einstellungen
-// der Module zum Compiler testen deren Abschnitte (#1456).
+// Tests der Einstellungsseite: Reiter „Compiler“ von Base. Die Einstellungen der Module zum Compiler testen deren
+// Abschnitte (#1456); den Listenmodus der Vervollständigung testet das Modul Editor
+// (Atlas.IDE.Editor.Shell.SettingsSection.Completion.Tests).
 
 interface
 
@@ -17,8 +18,6 @@ type
     /// einer interface-Änderung (#554).</summary>
     [Test]
     procedure AfterSaveRoundTrip;
-    [Test]
-    procedure ListModeRoundTrip;
   end;
 
 implementation
@@ -27,8 +26,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Base.Settings.Hosting.Page.Build,
-  Atlas.IDE.Base.Settings.Hosting.Page.Completion;
+  Atlas.IDE.Base.Settings.Hosting.Page.Build;
 
 { TAtlasSettingsPageBuildTests }
 
@@ -59,34 +57,6 @@ begin
     mPage.LoadFrom(mSaved);
     Assert.AreEqual(1, mPage.Part<TAtlasSettingsBuildPart>.AfterSaveChoice.Choice);
     Assert.IsFalse(CheckOf(mPage, 'ShowInterfaceCost').Checked);
-  finally
-    mPage.Free;
-  end;
-end;
-
-procedure TAtlasSettingsPageBuildTests.ListModeRoundTrip;
-var
-  mPage: TAtlasSettingsPage;
-  mSaved: TAtlasPluginSettings;
-begin
-  // Listenmodus der Vervollständigung (#497).
-  mPage := TAtlasSettingsPage.Create(nil);
-  try
-    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
-    Assert.AreEqual(0, mPage.Part<TAtlasSettingsCompletionPart>.ListModeChoice.Choice, 'nur Treffer');
-    Assert.AreEqual(0, mPage.Part<TAtlasSettingsCompletionPart>.ListScopeChoice.Choice, 'Mitgliederlisten');
-    mPage.Part<TAtlasSettingsCompletionPart>.ListModeChoice.Choice := 2;
-    mPage.Part<TAtlasSettingsCompletionPart>.ListScopeChoice.Choice := 1;
-    mSaved := TAtlasPluginSettings.Defaults;
-    mPage.SaveTo(mSaved);
-    Assert.AreEqual('rest', mSaved.CompletionListMode);
-    Assert.AreEqual('everywhere', mSaved.CompletionListScope);
-    mPage.Part<TAtlasSettingsCompletionPart>.ListModeChoice.Choice := 1;
-    mPage.SaveTo(mSaved);
-    Assert.AreEqual('all', mSaved.CompletionListMode);
-    mPage.LoadFrom(mSaved);
-    Assert.AreEqual(1, mPage.Part<TAtlasSettingsCompletionPart>.ListModeChoice.Choice);
-    Assert.AreEqual(1, mPage.Part<TAtlasSettingsCompletionPart>.ListScopeChoice.Choice);
   finally
     mPage.Free;
   end;

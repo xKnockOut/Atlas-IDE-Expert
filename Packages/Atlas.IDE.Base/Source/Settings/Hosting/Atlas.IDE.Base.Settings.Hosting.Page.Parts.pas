@@ -24,7 +24,6 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page.Build,
   Atlas.IDE.Base.Settings.Hosting.Page.Colors,
   Atlas.IDE.Base.Settings.Hosting.Page.Commands,
-  Atlas.IDE.Base.Settings.Hosting.Page.Completion,
   Atlas.IDE.Base.Settings.Hosting.Page.EditorCode,
   Atlas.IDE.Base.Settings.Hosting.Page.EditorView,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
@@ -43,8 +42,6 @@ begin
   APage.AddPart(TAtlasSettingsGeneralPart.Create(APage));
   APage.AddPart(TAtlasSettingsNotificationsPart.Create(APage));
   APage.AddPart(TAtlasSettingsTransferPart.Create(APage));
-  APage.AddPart(TAtlasSettingsCompletionPart.Create(APage));
-  APage.AddPart(TAtlasSettingsFavoritesPart.Create(APage));
   APage.AddPart(TAtlasSettingsTeamFilePart.Create(APage));
   APage.AddPart(TAtlasSettingsEditorViewPart.Create(APage));
   APage.AddPart(TAtlasSettingsEditorCodePart.Create(APage));
@@ -55,7 +52,8 @@ begin
   APage.AddPart(TAtlasSettingsCommandsPart.Create(APage));
   APage.AddPart(TAtlasSettingsRobustnessPart.Create(APage));
   APage.AddPart(TAtlasSettingsStartupPart.Create(APage));
-  // Seite Versionsverwaltung: Abschnitt des Moduls Versionsverwaltung (#1905).
+  // Seite Versionsverwaltung: Abschnitt des Moduls Versionsverwaltung (#1905). Reiter Vervollständigung und der
+  // Großteil von Editor: Abschnitte des Moduls Editor (#1455).
   // Zuletzt: Die Abschnitte der Module laden und speichern nach den Einstellungen von Base.
   APage.AddPart(TAtlasSettingsSectionsPart.Create(APage));
 end;
@@ -67,16 +65,9 @@ begin
   APage.Part<TAtlasSettingsGeneralPart>.Build2;
   APage.Part<TAtlasSettingsNotificationsPart>.Build;
   APage.Part<TAtlasSettingsTransferPart>.Build;
-  APage.Part<TAtlasSettingsCompletionPart>.Build;
-  APage.Part<TAtlasSettingsCompletionPart>.Build2;
-  APage.Part<TAtlasSettingsFavoritesPart>.Build;
   APage.Part<TAtlasSettingsTeamFilePart>.Build;
   APage.Part<TAtlasSettingsEditorViewPart>.Build;
-  APage.Part<TAtlasSettingsEditorViewPart>.Build2;
-  APage.Part<TAtlasSettingsEditorViewPart>.Build3;
   APage.Part<TAtlasSettingsEditorCodePart>.Build;
-  APage.Part<TAtlasSettingsEditorCodePart>.Build2;
-  APage.Part<TAtlasSettingsEditorCodePart>.Build3;
   APage.Part<TAtlasSettingsColorsPart>.Build;
   APage.Part<TAtlasSettingsIndexPart>.Build;
   APage.Part<TAtlasSettingsBuildPart>.Build;
