@@ -144,6 +144,12 @@ type
     class procedure Use(const AIde: TAtlasHostIde); static;
     /// <summary>Der gesetzte Zugang; ohne Use leer.</summary>
     class function Current: TAtlasHostIde; static;
+    /// <summary>Offene Projektgruppe: erst die Gruppendatei, dann ihre Projekte; leer ohne Gruppe oder ohne IDE.
+    /// </summary>
+    class function ProjectGroup: TArray<string>; static;
+    /// <summary>Öffnen und Schließen von Dateien in der IDE beobachten (TAtlasHostFileWatch); nil ohne Zugang zur
+    /// IDE, sonst die Prozedur, die die Beobachtung beendet.</summary>
+    class function WatchFiles(const AOpened, AClosing: TProc<string>): TProc; static;
   end;
 
   TAtlasIdeHost = class
@@ -229,12 +235,6 @@ type
     /// <summary>Registrierungsschlüssel der IDE (IOTAServices.GetBaseRegistryKey, etwa Software\Embarcadero\BDS\37.0);
     /// '' ohne Zugang zur IDE.</summary>
     class function BaseRegistryKey: string; static;
-    /// <summary>Offene Projektgruppe: erst die Gruppendatei, dann ihre Projekte; leer ohne Gruppe oder ohne IDE.
-    /// </summary>
-    class function ProjectGroup: TArray<string>; static;
-    /// <summary>Öffnen und Schließen von Dateien in der IDE beobachten (TAtlasHostFileWatch); nil ohne Zugang zur
-    /// IDE, sonst die Prozedur, die die Beobachtung beendet.</summary>
-    class function WatchFiles(const AOpened, AClosing: TProc<string>): TProc; static;
   end;
 
 implementation
@@ -265,6 +265,24 @@ end;
 class function TAtlasHostIdeAccess.Current: TAtlasHostIde;
 begin
   Result := FIde;
+end;
+
+class function TAtlasHostIdeAccess.ProjectGroup: TArray<string>;
+begin
+  Result := nil;
+  if Assigned(FIde.ProjectGroup) then
+  begin
+    Result := FIde.ProjectGroup();
+  end;
+end;
+
+class function TAtlasHostIdeAccess.WatchFiles(const AOpened, AClosing: TProc<string>): TProc;
+begin
+  Result := nil;
+  if Assigned(FIde.WatchFiles) then
+  begin
+    Result := FIde.WatchFiles(AOpened, AClosing);
+  end;
 end;
 
 { TAtlasIdeHost }
@@ -616,24 +634,6 @@ begin
   if Assigned(TAtlasHostIdeAccess.Current.RegistryKey) then
   begin
     Result := TAtlasHostIdeAccess.Current.RegistryKey();
-  end;
-end;
-
-class function TAtlasIdeHost.ProjectGroup: TArray<string>;
-begin
-  Result := nil;
-  if Assigned(TAtlasHostIdeAccess.Current.ProjectGroup) then
-  begin
-    Result := TAtlasHostIdeAccess.Current.ProjectGroup();
-  end;
-end;
-
-class function TAtlasIdeHost.WatchFiles(const AOpened, AClosing: TProc<string>): TProc;
-begin
-  Result := nil;
-  if Assigned(TAtlasHostIdeAccess.Current.WatchFiles) then
-  begin
-    Result := TAtlasHostIdeAccess.Current.WatchFiles(AOpened, AClosing);
   end;
 end;
 

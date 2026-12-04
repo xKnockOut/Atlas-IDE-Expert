@@ -22,6 +22,8 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Generate.GalleryItems;
 
 type
@@ -138,11 +140,22 @@ begin
 end;
 
 procedure TGalleryWizard.Execute;
+var
+  mRun: TProc<string>;
+  mCommandId: string;
 begin
-  if Assigned(FRun) then
+  mRun := FRun;
+  if not Assigned(mRun) then
   begin
-    FRun(FItem.CommandId);
+    Exit;
   end;
+  mCommandId := FItem.CommandId;
+  // Keine Exception an die IDE (#493).
+  TAtlasGuard.Run(TAtlasFeature.Generate,
+    procedure
+    begin
+      mRun(mCommandId);
+    end);
 end;
 
 function TGalleryWizard.GetAuthor: string;

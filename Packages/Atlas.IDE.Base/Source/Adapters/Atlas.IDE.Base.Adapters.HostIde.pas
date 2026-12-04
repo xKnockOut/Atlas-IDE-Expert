@@ -24,7 +24,9 @@ type
 implementation
 
 uses
-  ToolsAPI;
+  ToolsAPI,
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.Plugin.Diagnostics.Guard;
 
 type
   /// <summary>Gibt geöffnete und geschlossene Dateien weiter; nach Detach nichts mehr.</summary>
@@ -57,15 +59,30 @@ end;
 
 procedure TFileNotifier.FileNotification(NotifyCode: TOTAFileNotification; const FileName: string;
   var Cancel: Boolean);
+var
+  mNotify: TProc<string>;
+  mName: string;
 begin
-  if (NotifyCode = ofnFileOpened) and Assigned(FOpened) then
+  mNotify := nil;
+  if NotifyCode = ofnFileOpened then
   begin
-    FOpened(FileName);
+    mNotify := FOpened;
   end
-  else if (NotifyCode = ofnFileClosing) and Assigned(FClosing) then
+  else if NotifyCode = ofnFileClosing then
   begin
-    FClosing(FileName);
+    mNotify := FClosing;
   end;
+  if not Assigned(mNotify) then
+  begin
+    Exit;
+  end;
+  mName := FileName;
+  // Keine Exception an die IDE (#493); die Dateien beobachtet die Willkommensseite (Projektübersichten).
+  TAtlasGuard.Run(TAtlasFeature.WelcomePage,
+    procedure
+    begin
+      mNotify(mName);
+    end);
 end;
 
 procedure TFileNotifier.BeforeCompile(const Project: IOTAProject; var Cancel: Boolean);

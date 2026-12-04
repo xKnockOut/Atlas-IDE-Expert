@@ -37,7 +37,6 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.Catalog,
@@ -126,6 +125,7 @@ const
 implementation
 
 uses
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.QueryMigration,
   System.IOUtils,
   System.DateUtils,

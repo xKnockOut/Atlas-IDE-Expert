@@ -41,7 +41,7 @@ type
   private class var
     FCurrent: TAtlasIdeProjectSummaries;
   private
-    // Beendet die Beobachtung geöffneter Dateien (TAtlasIdeHost.WatchFiles); nil ohne.
+    // Beendet die Beobachtung geöffneter Dateien (TAtlasHostIdeAccess.WatchFiles); nil ohne.
     FUnwatch: TProc;
     FStopped: Boolean;
     // Probleme, die das Plugin vom Server hat (#398); nil ohne.
@@ -409,7 +409,7 @@ begin
   FStopped := False;
   if not Assigned(FUnwatch) then
   begin
-    FUnwatch := TAtlasIdeHost.WatchFiles(FileOpened, FileClosing);
+    FUnwatch := TAtlasHostIdeAccess.WatchFiles(FileOpened, FileClosing);
   end;
 end;
 
@@ -677,7 +677,7 @@ begin
   // Liegt das Projekt in der offenen Projektgruppe, zählt sein Build auch für die Gruppe (die Liste der IDE
   // führt oft nur die Gruppe).
   Result := '';
-  mGroup := TAtlasIdeHost.ProjectGroup;
+  mGroup := TAtlasHostIdeAccess.ProjectGroup;
   if (Length(mGroup) = 0) or (mGroup[0] = '') or SameText(mGroup[0], AProject) then
   begin
     Exit;

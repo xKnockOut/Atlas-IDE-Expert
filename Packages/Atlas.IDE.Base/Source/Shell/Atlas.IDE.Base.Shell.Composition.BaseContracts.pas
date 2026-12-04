@@ -1,12 +1,12 @@
 ﻿unit Atlas.IDE.Base.Shell.Composition.BaseContracts;
 
 // Verträge von Base für die Editor-Funktionen (#2929) anmelden: die Einstellungen als Quelle von TAtlasSettings
-// (Atlas.Plugin.Settings.Access, #3093; Quelle aus Atlas.IDE.Base.Shell.Composition.SettingsSource), die gezeichneten Elemente als IAtlasEditorElements, die Änderungen am
-// Code als IAtlasCodeEdits und die Befehle für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“
-// (IAtlasUndoCommands, IAtlasResultsCommands, IAtlasResultsItems, IAtlasProblemsCommands) samt den Befunden der
-// Dateien (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands, IAtlasNavigationWindows), das Kontextmenü
-// (IAtlasEditorMenuState), die Änderungsmarken (IAtlasLineChangesLookup) und die Debugwerte
-// (IAtlasDebugValueLookup), für alle Module die Dienste des Hosts (IAtlasHostServices, #3093) und den
+// (Atlas.Plugin.Settings.Access, #3093; Quelle aus Atlas.IDE.Base.Shell.Composition.SettingsSource), die gezeichneten
+// Elemente als IAtlasEditorElements, die Änderungen am Code als IAtlasCodeEdits und die Befehle für Rückgängig,
+// Ergebnisfenster und „Atlas-Prüfung“ (IAtlasUndoCommands, IAtlasResultsCommands, IAtlasResultsItems,
+// IAtlasProblemsCommands) samt den Befunden der Dateien (IAtlasProblemStore), die Sprünge (IAtlasNavigationCommands,
+// IAtlasNavigationWindows), das Kontextmenü (IAtlasEditorMenuState), die Änderungsmarken (IAtlasLineChangesLookup) und
+// die Debugwerte (IAtlasDebugValueLookup), für alle Module die Dienste des Hosts (IAtlasHostServices, #3093) und den
 // Vorschautext im Editor (IAtlasEditorPreviews) und der Verlauf von „Schnell öffnen“ (IAtlasRecentFiles, #2288).
 // Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 // RevokeBaseContracts nach dem Abbau der Editor-Funktionen.
