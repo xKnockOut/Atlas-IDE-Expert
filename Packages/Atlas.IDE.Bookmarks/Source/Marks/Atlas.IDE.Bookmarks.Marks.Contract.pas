@@ -14,6 +14,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Status.Contract;
 
 const
@@ -243,6 +244,10 @@ type
     procedure RemoveDone(const AGroupId: string);
     /// <summary>Gruppe samt ihren Lesezeichen löschen (mit Rückfrage).</summary>
     procedure DeleteGroup(const AGroupId: string);
+    // Codevorschau (#2560)
+    /// <summary>Ausschnitt um das Lesezeichen AId des Seitenfensters; nicht gefunden die gemerkten Zeilen mit
+    /// Hinweis; leer ohne Lesezeichen.</summary>
+    function PreviewOf(const AId: string): TAtlasCodeSnippet;
     // Spalte der schnellen Lesezeichen
     /// <summary>Oberer Editor zeigt AFileName mit AText; True, wenn sich Lesezeichen bewegt haben.</summary>
     function Track(const AFileName, AText: string): Boolean;

@@ -164,6 +164,15 @@ Weiter:
 
 - Sie wandern mit dem Code mit und übernehmen die IDE-Lesezeichen, sobald die Spalte gezeichnet ist.
 
+### Codevorschau beim Überfahren
+
+Wer mehrere Lesezeichen in derselben Methode hat, sieht vor dem Sprung, welches das gesuchte ist (`bookmarks.hoverPreview`, Vorgabe an):
+
+- Bleibt die Maus kurz auf einem Eintrag im Fenster „Lesezeichen“, erscheint darunter ein Vorschaufenster mit ±4 Zeilen um die Stelle, die Zeile selbst hinterlegt, darüber Name und umgebende Methode.
+- Dasselbe beim Überfahren eines Lesezeichens oder einer Notiz in der Rinne und eines Markers in der Spalte der schnellen Lesezeichen; bei Notizen steht der Notiztext über dem Code, mehrere Lesezeichen an einer Zeile teilen sich eine Vorschau.
+- Der Code kommt aus dem offenen Editor (auch ungespeicherte Änderungen), sonst aus der Datei, ohne sie zu öffnen. Nicht gefundene Lesezeichen zeigen die zuletzt bekannten Zeilen mit dem Hinweis „Nicht gefunden“ statt des Codes, der jetzt dort steht.
+- Syntaxfarben, Editorschrift und Thema wie im Editor; die Vorschau verschwindet beim Verlassen, bei Esc und beim Klick.
+
 ### Erinnerungen an Notizen
 
 Eine Notiz kann eine Erinnerung tragen (`notes.reminders`, Vorgabe an). Im Notizdialog unter „Erinnern“:

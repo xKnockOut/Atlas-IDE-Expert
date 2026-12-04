@@ -4,7 +4,8 @@
 // Editoransicht und IDE-Lesezeichen (Open Tools API), Dialoge für Namen und Notizen, Rückfragen, die Palette
 // „Gehe zu Lesezeichen…“ (TAtlasPaletteWindow über dem Popup-Bereich von Base) und das Seitenfenster „Lesezeichen“
 // (TAtlasIdeBookmarksWindow). Einen neuen Inhalt des Seitenfensters verdrahtet es mit IAtlasMarksAccess und meldet
-// ihn dort (WindowReady). Nur im Hauptthread verwenden.
+// ihn dort (WindowReady); dazu die Codevorschau beim Überfahren der Liste (#2560, TAtlasListPreview). Nur im
+// Hauptthread verwenden.
 
 interface
 
@@ -56,7 +57,10 @@ uses
   Atlas.IDE.Bookmarks.Marks.Hosting.Dialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.Frame,
+  Atlas.Plugin.Editor.Contract,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Hosting.GroupView,
+  Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview,
   Atlas.IDE.Bookmarks.Marks.Hosting.Window;
 
 /// <summary>Aktive Editoransicht mit Datei; nil ohne.</summary>
@@ -93,6 +97,33 @@ begin
     procedure(AGroup: string)
     begin
       AAccess.DeleteGroup(AGroup);
+    end;
+end;
+
+/// <summary>Codevorschau (#2560) zur Zeile AIndex der Liste von AFrame: Name des Lesezeichens, dahinter die umgebende
+/// Methode; nur mit bookmarks.hoverPreview.</summary>
+function PreviewSource(AFrame: TAtlasBookmarksFrame; const AAccess: IAtlasMarksAccess): TAtlasListPreviewSource;
+begin
+  Result :=
+    function(AIndex: Integer; out ATitle: string; out ACode: TAtlasCodeSnippet): Boolean
+    var
+      mShown: TArray<TAtlasBookmarkView>;
+    begin
+      ATitle := '';
+      ACode := TAtlasCodeSnippet.None;
+      mShown := AFrame.Shown;
+      Result := TAtlasSettings.Current.BookmarksHoverPreview and (AIndex >= 0) and (AIndex <= High(mShown));
+      if not Result then
+      begin
+        Exit;
+      end;
+      ACode := AAccess.PreviewOf(mShown[AIndex].Id);
+      ATitle := mShown[AIndex].DisplayName;
+      if ACode.Title <> '' then
+      begin
+        ATitle := ATitle + ' · ' + ACode.Title;
+      end;
+      Result := not ACode.IsEmpty;
     end;
 end;
 
@@ -134,6 +165,8 @@ begin
       Result := AAccess.Filter(AMarks, APattern);
     end;  // Gruppen (#2557).
   AFrame.OnGroups := GroupHandlers(AAccess);
+  // Codevorschau beim Überfahren (#2560); gehört der Liste.
+  TAtlasListPreview.Create(AFrame.List, PreviewSource(AFrame, AAccess));
 end;
 
 /// <summary>Meldung für neue Frames: verdrahten und füllen. Eigene Routine, damit die anonyme Methode nur den

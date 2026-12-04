@@ -9,11 +9,16 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
   TAtlasMarksAccess = class(TInterfacedObject, IAtlasMarksAccess)
+  private
+    FTextOf: TFunc<string, string>;
   public
+    /// <summary>ATextOf: aktueller Text einer Datei (Puffer, sonst Platte) für die Codevorschau (#2560).</summary>
+    constructor Create(const ATextOf: TFunc<string, string>);
     procedure WindowReady;
     procedure OpenBookmark(const AId: string);
     procedure RenameBookmark(const AId, AName: string);
@@ -26,6 +31,7 @@ type
     procedure NextOpen(const AGroupId: string);
     procedure RemoveDone(const AGroupId: string);
     procedure DeleteGroup(const AGroupId: string);
+    function PreviewOf(const AId: string): TAtlasCodeSnippet;
     function Track(const AFileName, AText: string): Boolean;
     procedure ColumnPainted(APainted: Boolean);
     procedure ExpireStatus;
@@ -48,10 +54,17 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Bookmarks.Marks.Store,
   Atlas.IDE.Bookmarks.Marks.Service,
+  Atlas.IDE.Bookmarks.Marks.Preview,
   Atlas.IDE.Bookmarks.Marks.GroupService,
   Atlas.IDE.Bookmarks.Marks.QuickService;
 
 { TAtlasMarksAccess }
+
+constructor TAtlasMarksAccess.Create(const ATextOf: TFunc<string, string>);
+begin
+  inherited Create;
+  FTextOf := ATextOf;
+end;
 
 procedure TAtlasMarksAccess.WindowReady;
 begin
@@ -176,6 +189,16 @@ begin
     begin
       TAtlasIdeBookmarkGroups.DeleteGroup(mGroup);
     end);
+end;
+
+function TAtlasMarksAccess.PreviewOf(const AId: string): TAtlasCodeSnippet;
+begin
+  Result := TAtlasCodeSnippet.None;
+  if TAtlasIdeBookmarks.Running and (TAtlasIdeBookmarks.WindowProject <> '') then
+  begin
+    Result := TAtlasBookmarkPreviews.PreviewOf(TAtlasIdeBookmarks.List(TAtlasIdeBookmarks.WindowProject), AId,
+      FTextOf);
+  end;
 end;
 
 function TAtlasMarksAccess.Track(const AFileName, AText: string): Boolean;

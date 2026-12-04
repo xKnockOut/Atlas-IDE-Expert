@@ -7,6 +7,7 @@
 //   TAtlasIdeBookmarks),
 // - Symbol und Tooltip über die Maler im Hosting (TAtlasNotesGutterPainter,
 //   TAtlasBookmarksGutterPainter).
+// - Codevorschau im Tooltip (#2560), abschaltbar über bookmarks.hoverPreview.
 // Abschaltbar über notes.enabled bzw. bookmarks.named; Sicherung über
 // TAtlasFeature.Notes bzw. TAtlasFeature.Bookmarks (#493).
 
@@ -34,6 +35,7 @@ type
     procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); override;
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
+    function TipCode(const AFileName: string; ALine: Integer): Boolean; override;
   end;
 
   TAtlasBookmarksGutterLayer = class(TAtlasGutterLayer)
@@ -48,6 +50,7 @@ type
     procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); override;
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
+    function TipCode(const AFileName: string; ALine: Integer): Boolean; override;
   end;
 
 implementation
@@ -108,6 +111,11 @@ begin
   Result := Length(mNotes) > 0;
 end;
 
+function TAtlasNotesGutterLayer.TipCode(const AFileName: string; ALine: Integer): Boolean;
+begin
+  Result := TAtlasSettings.Current.BookmarksHoverPreview;
+end;
+
 { TAtlasBookmarksGutterLayer }
 
 function TAtlasBookmarksGutterLayer.Feature: TAtlasFeature;
@@ -155,6 +163,11 @@ begin
   mMarks := TAtlasIdeBookmarks.BookmarksAt(AFileName, ALine);
   TAtlasBookmarksGutterPainter.BookmarksTipText(mMarks, ATitle, AText);
   Result := Length(mMarks) > 0;
+end;
+
+function TAtlasBookmarksGutterLayer.TipCode(const AFileName: string; ALine: Integer): Boolean;
+begin
+  Result := TAtlasSettings.Current.BookmarksHoverPreview;
 end;
 
 end.

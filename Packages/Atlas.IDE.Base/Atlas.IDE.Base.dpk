@@ -771,6 +771,7 @@ contains
   Atlas.Plugin.Editor.Contract.Anchors in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Contract.Anchors.pas',
   Atlas.Plugin.Editor.Contract.Pairs in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Contract.Pairs.pas',
   Atlas.Plugin.Editor.LineAnchor in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineAnchor.pas',
+  Atlas.Plugin.Editor.CodeSnippet in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CodeSnippet.pas',
   Atlas.Plugin.Editor.MethodAnchor in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MethodAnchor.pas',
   Atlas.Plugin.Editor.LineTracking in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas',
   Atlas.IDE.Base.Outline.Hosting.CrumbCardPopup in 'Source\Outline\Atlas.IDE.Base.Outline.Hosting.CrumbCardPopup.pas',

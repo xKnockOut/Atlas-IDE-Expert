@@ -874,6 +874,19 @@
       "x-captionEn": "Bookmarks and notes",
       "x-issue": "#1454"
     },
+    "BookmarksHoverPreview": {
+      "description": "Codevorschau beim Überfahren: Ein Eintrag im Fenster „Lesezeichen“, ein Lesezeichen oder eine Notiz in der Rinne und ein schnelles Lesezeichen in der Atlas-Spalte zeigen nach kurzer Verzögerung ±4 Zeilen um die Stelle, die Zeile hinterlegt, darüber die umgebende Methode.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "bookmarks.hoverPreview",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "bookmarks.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Codevorschau beim Überfahren von Lesezeichen und Notizen",
+      "x-captionEn": "Code preview when hovering bookmarks and notes",
+      "x-issue": "#2560"
+    },
     "BookmarksNamed": {
       "type": "boolean",
       "default": true,
