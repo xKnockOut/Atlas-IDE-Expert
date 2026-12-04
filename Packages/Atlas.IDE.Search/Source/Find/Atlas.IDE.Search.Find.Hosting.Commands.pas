@@ -135,6 +135,12 @@ type
     class procedure ThemeChanged; static;
     /// <summary>Suchleiste (Strg+F, Befehl Atlas.Search).</summary>
     class procedure Show; static;
+    /// <summary>Suchleiste offen (Aktivitätsleisten, #3055).</summary>
+    class function BarShown: Boolean; static;
+    /// <summary>Suchleiste schließen wie Esc; nichts ohne offene Leiste.</summary>
+    class procedure HideBar; static;
+    /// <summary>Treffer der letzten Suche über Dateien (Plakette der Aktivitätsleiste); 0 ohne.</summary>
+    class function HitCount: Integer; static;
     /// <summary>Suchleiste mit Bereich Methode (#877, Befehl Atlas.SearchInMethod).</summary>
     class procedure ShowInMethod; static;
     /// <summary>Suchleiste mit Ersetzen-Zeile (#893, Strg+H, Befehl Atlas.SearchReplace); mit search.replace aus
@@ -751,6 +757,28 @@ begin
       end);
   end;
   TAtlasIdeSearchReplaceWindow.ApplyTheme;
+end;
+
+class function TAtlasIdeSearch.BarShown: Boolean;
+begin
+  Result := TAtlasIdeSearchSession.BarOpen;
+end;
+
+class procedure TAtlasIdeSearch.HideBar;
+begin
+  if TAtlasIdeSearchSession.BarOpen then
+  begin
+    CloseBar;
+  end;
+end;
+
+class function TAtlasIdeSearch.HitCount: Integer;
+begin
+  Result := 0;
+  if TAtlasIdeSearchSession.FilesCurrent then
+  begin
+    Result := TAtlasIdeSearchSession.Files.List.HitCount;
+  end;
 end;
 
 class procedure TAtlasIdeSearch.Show;

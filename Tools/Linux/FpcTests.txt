@@ -667,6 +667,7 @@ Atlas.Common.Updates.Tests
 
 # Plugin-Kern
 Atlas.Plugin.Calls.Optional.Tests
+Atlas.IDE.Base.Core.Modules.ActivityItem.Tests
 Atlas.IDE.Base.Core.Modules.Contributions.Tests
 Atlas.IDE.Base.Settings.Hosting.Services.Tests
 Atlas.IDE.Base.Core.DebugSource.Tests
@@ -951,6 +952,7 @@ Atlas.IDE.Base.Setup.Hosting.Texts.Tests
 Atlas.Plugin.Status.Strings.Tests
 Atlas.IDE.Base.Platform.StatusBar.Texts.Tests
 Atlas.IDE.Base.ActivityBar.Hosting.Texts.Tests
+Atlas.Plugin.ActivityBar.Docking.Tests
 Atlas.Plugin.ActivityBar.Layout.Tests
 Atlas.Plugin.UnitProfile.Layout.Tests
 Atlas.IDE.Rules.UnitProfile.Findings.Tests

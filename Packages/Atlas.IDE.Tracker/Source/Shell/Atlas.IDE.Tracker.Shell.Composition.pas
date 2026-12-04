@@ -27,6 +27,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.Plugin.Commands.Contract,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -181,6 +182,7 @@ begin
   GScope.Provide(IAtlasKeySource, mRef);
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasPaletteSourceProvider, mRef);
+  GScope.Provide(IAtlasActivityItem, TAtlasTrackerParts.ActivityItem);
   GScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeTrackerSettings.Create as IAtlasSettingsSectionProvider);
   // Unterpunkt „Versionsverwaltung“ (#1903): nur, wenn ein Modul deren Vertrag bereitstellt.
   TAtlasTrackerBranchSection.Available := VcsProvided;

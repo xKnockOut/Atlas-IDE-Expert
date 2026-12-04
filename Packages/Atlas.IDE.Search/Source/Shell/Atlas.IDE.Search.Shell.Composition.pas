@@ -13,7 +13,9 @@
 //   Markierungssuche von Base, In Methode suchen, Units suchen),
 // - Hörer für Einstellungen und Thema,
 // - die übernommene IDE-Aktion „Units“ (Strg+F12) für die
-//   Tastenkürzel-Übersicht (IAtlasTakenActions).
+//   Tastenkürzel-Übersicht (IAtlasTakenActions),
+// - den Eintrag „Suche“ der Aktivitätsleisten (#3055): öffnet bzw. schließt die Suchleiste, Plakette mit den
+//   Treffern der letzten Suche über Dateien.
 // Anfragen der Abfrage gehen über TAtlasIdeHost.RunRequestAsync: Antworten
 // erreichen das Modul nur, solange es angemeldet ist (Regel 3).
 // Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
@@ -31,6 +33,8 @@ uses
   Atlas.IDE.Search.Shell.Texts,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.ActivityBar,
+  Atlas.IDE.Base.Core.Modules.ActivityItem,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
@@ -55,6 +59,11 @@ uses
   Atlas.IDE.Search.Adapters.Module;
 
 const
+  cActivityId = 'atlas.search';
+  /// <summary>Codepunkt „Suchen“ in Segoe Fluent Icons / MDL2 Assets.</summary>
+  cActivityGlyph = $E721;
+  /// <summary>Linke Leiste unter Struktur und Gliederung.</summary>
+  cActivityOrder = 40;
   /// <summary>Symbolnamen beim Tippen im Fenster „Atlas-Abfrage“: lieber keine Vorschläge als die IDE aufhalten.
   /// </summary>
   cQuerySymbolTimeoutMs = 1500;
@@ -362,6 +371,21 @@ begin
     TAtlasFeaturePart.AtLevel('Query', TAtlasSafeLevel.Safe, QueryStarted, StartQuery, StopQuery)];
 end;
 
+/// <summary>Suchleiste als Eintrag der Aktivitätsleisten (#3055); sie liegt im Editor und dockt nicht an.</summary>
+function ActivityItem: IAtlasActivityItem;
+var
+  mParts: TAtlasActivityItemParts;
+begin
+  mParts := Default(TAtlasActivityItemParts);
+  mParts.Info := TAtlasActivityItem.NewInfo(cActivityId, TAtlasSearchStrings.Text(TAtlasSearchTextId.ActivitySearch),
+    cActivityGlyph, TAtlasActivitySide.Left, cActivityOrder);
+  mParts.IsShown := TAtlasIdeSearch.BarShown;
+  mParts.Show := TAtlasIdeSearch.Show;
+  mParts.Hide := TAtlasIdeSearch.HideBar;
+  mParts.Badge := TAtlasIdeSearch.HitCount;
+  Result := TAtlasActivityItem.Create(mParts);
+end;
+
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
 /// ausgeschaltet einstellen lässt.</summary>
 procedure ProvideSettingsSections;
@@ -399,6 +423,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasTakenActions, mRef);
+  GScope.Provide(IAtlasActivityItem, ActivityItem);
   ProvideSettingsSections;
   Result := True;
 end;

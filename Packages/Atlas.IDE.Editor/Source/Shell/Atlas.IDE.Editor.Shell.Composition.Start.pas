@@ -3,7 +3,8 @@
 // Startpunkt der Editor-Funktionen im Modul Atlas.IDE.Editor (#2935, #2929): Hier melden sich seine Teile über den
 // Scope des Moduls bei Base an; die Editor-Features des CodeInsight-Managers über IAtlasEditorFeatureSource. Die
 // Anmeldung des Moduls (Atlas.IDE.Editor.Shell.Composition) ruft StartEditorComposition, sein Abmelden
-// StopEditorComposition; Base kennt keine Editor-Unit.
+// StopEditorComposition; Base kennt keine Editor-Unit. Das Fenster „Gliederung“ ist ein Eintrag der
+// Aktivitätsleisten (#3055).
 
 interface
 
@@ -38,6 +39,11 @@ uses
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Foundation.EditorMenu,
+  Atlas.IDE.Base.Foundation.ActivityBar,
+  Atlas.IDE.Base.Core.Modules.ActivityItem,
+  Atlas.IDE.Editor.Outline.Hosting.Service,
+  Atlas.IDE.Editor.Outline.Hosting.Window,
+  Atlas.IDE.Editor.Shell.Texts,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Base.Shell.Session.Editors,
   Atlas.IDE.Editor.Adapters.EditorContributions,
@@ -138,6 +144,28 @@ begin
     end;
 end;
 
+/// <summary>Fenster „Gliederung“ (#537) als Eintrag der Aktivitätsleisten (#3055), links unter der Struktur.
+/// </summary>
+function OutlineActivityItem: IAtlasActivityItem;
+const
+  cId = 'atlas.outline';
+  /// <summary>Codepunkt „Liste“ in Segoe Fluent Icons / MDL2 Assets.</summary>
+  cGlyph = $EA37;
+  /// <summary>Linke Leiste unter Objektinspektor und Struktur.</summary>
+  cOrder = 30;
+var
+  mParts: TAtlasActivityItemParts;
+begin
+  mParts := Default(TAtlasActivityItemParts);
+  mParts.Info := TAtlasActivityItem.NewInfo(cId, TAtlasEditorStrings.Text(TAtlasEditorTextId.ActivityOutline), cGlyph,
+    TAtlasActivitySide.Left, cOrder);
+  mParts.IsShown := TAtlasIdeOutlineWindow.Visible;
+  mParts.Show := TAtlasIdeOutline.ShowWindow;
+  mParts.Hide := TAtlasIdeOutlineWindow.Hide;
+  mParts.DockTo := TAtlasIdeOutlineWindow.DockTo;
+  Result := TAtlasActivityItem.Create(mParts);
+end;
+
 procedure StartEditorComposition(const AScope: IAtlasModuleScope);
 var
   mContributions: TAtlasEditorContributionsAdapter;
@@ -173,7 +201,8 @@ begin
       AScope.Provide(IAtlasCommandSource, mContributions as IAtlasCommandSource),
       // Befehle am Editor für andere Module (Symbolpfad, Suche, Testunit).
       AScope.Provide(IAtlasEditorCommands,
-        TAtlasEditorCommandsAdapter.Create(EditorCommandsActions) as IAtlasEditorCommands)];
+        TAtlasEditorCommandsAdapter.Create(EditorCommandsActions) as IAtlasEditorCommands),
+      AScope.Provide(IAtlasActivityItem, OutlineActivityItem)];
   end;
 end;
 

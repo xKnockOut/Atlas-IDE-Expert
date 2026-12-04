@@ -67,6 +67,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Tests.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
@@ -602,6 +603,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasKeySource, mRef);
+  GScope.Provide(IAtlasActivityItem, ExplorerActivityItem);
   // Läufe, Build und Speichern; Karte Tests (#763) und Schnellaktionen (#764) der Willkommensseite.
   TAtlasTestsShellRuns.ProvideIn(GScope, RunParts);
   // „Vergleichen“ (#1779) im Befund-Hover und auf der Kachel „Testergebnisse“.

@@ -68,6 +68,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Assistants.Access.Activity,
   Atlas.IDE.Assistants.Access.Log,
@@ -129,6 +130,7 @@ begin
   // „Auswahl an den Assistenten“ (#2377) im Kontextmenü und als Taste.
   GScope.Provide(IAtlasMenuSource, mModule as IAtlasMenuSource);
   GScope.Provide(IAtlasKeySource, mModule as IAtlasKeySource);
+  GScope.Provide(IAtlasActivityItem, ActivityItem);
   // KI-Protokoll (#2049): früh bei der IDE anmelden, damit der Desktop das Fenster wiederherstellt.
   TAtlasIdeAssistantsLogWindow.Prepare;
   // Modulschalter im Optionsdialog ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.

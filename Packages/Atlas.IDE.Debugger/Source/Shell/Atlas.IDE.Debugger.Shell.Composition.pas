@@ -37,6 +37,7 @@ uses
   System.JSON,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
@@ -340,6 +341,7 @@ begin
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasFollowsEditorView, mRef);
   GScope.Provide(IAtlasHoverValueSource, mRef);
+  GScope.Provide(IAtlasActivityItem, VariablesActivityItem);
   // Verträge zwischen Modulen: Debug-Notiz und Exception-Verlauf für „An Issue anhängen …“ (#1276), Halt für
   // „Test daraus anlegen …“ (#1873).
   ProvideDebugContracts(GScope);

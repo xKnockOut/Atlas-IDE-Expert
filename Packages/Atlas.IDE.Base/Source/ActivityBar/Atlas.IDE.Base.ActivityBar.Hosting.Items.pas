@@ -1,15 +1,14 @@
 ﻿unit Atlas.IDE.Base.ActivityBar.Hosting.Items;
 
-// Einträge der Aktivitätsleisten (#3055), die Base selbst bereitstellt:
-// - TAtlasActivityItem setzt IAtlasActivityItem aus Methodenreferenzen zusammen (Fenster von Base wie
-//   „Atlas-Prüfung“; die Shell kennt deren Zeigen und Verstecken). Fehlt eine Referenz, gilt das Fenster als
-//   ausgeblendet bzw. der Aufruf tut nichts.
+// Einträge der Aktivitätsleisten (#3055) für die Fenster der IDE (Atlas-Fenster bauen Base und Module mit
+// TAtlasActivityItem aus Atlas.IDE.Base.Core.Modules.ActivityItem):
 // - TAtlasIdeWindowItem ist ein Fenster der IDE (Projekte, Struktur, Objektinspektor, Tool-Palette). Gezeigt wird
 //   es über die Aktion der IDE (ViewPrjMgrCommand …), wie im Menü Ansicht: Sie legt das Fenster an, klappt
 //   eingeklappte Reiter aus und holt es nach vorn. Zustand und Ausblenden laufen über die Form (Name aus der Probe
 //   im Issue) und ihre Gastgeberkette: Ein Gastgeber unsichtbar oder die Form ohne Fläche (eingeklappt in
 //   LeftDockTabSet/RightTabDock) zählt als ausgeblendet. Form und Aktion werden bei jedem Aufruf neu gesucht, weil
-//   die IDE Fenster beim Desktop-Wechsel neu anlegt.
+//   die IDE Fenster beim Desktop-Wechsel neu anlegt. DockTo legt die Form in den Dockbereich der Seite
+//   (TAtlasIdeSideDock), wenn sie nicht schon dort liegt.
 // Nur im Hauptthread.
 
 interface
@@ -19,28 +18,6 @@ uses
   Atlas.IDE.Base.Foundation.ActivityBar;
 
 type
-  /// <summary>Teile eines Eintrags aus Methodenreferenzen; jedes Feld außer Info darf fehlen.</summary>
-  TAtlasActivityItemParts = record
-    Info: TAtlasActivityItemInfo;
-    IsShown: TFunc<Boolean>;
-    Show: TProc;
-    Hide: TProc;
-    Badge: TFunc<Integer>;
-  end;
-
-  TAtlasActivityItem = class(TInterfacedObject, IAtlasActivityItem)
-  private
-    FParts: TAtlasActivityItemParts;
-  public
-    constructor Create(const AParts: TAtlasActivityItemParts);
-    function Info: TAtlasActivityItemInfo;
-    function IsShown: Boolean;
-    procedure Show;
-    procedure Hide;
-    procedure DockTo(ASide: TAtlasActivitySide);
-    function Badge: Integer;
-  end;
-
   TAtlasIdeWindowItem = class(TInterfacedObject, IAtlasActivityItem)
   public const
     cProjectsId = 'ide.projects';
@@ -75,6 +52,7 @@ uses
   Vcl.ActnList,
   Vcl.Menus,
   ToolsAPI,
+  Atlas.ToolsApi.Windows.SideDock,
   Atlas.IDE.Base.ActivityBar.Hosting.Texts;
 
 const
@@ -86,54 +64,6 @@ const
   /// <summary>Reihenfolge in der Vorgabe-Leiste; Lücken lassen Platz für Module.</summary>
   cOrderFirst = 10;
   cOrderSecond = 20;
-
-{ TAtlasActivityItem }
-
-constructor TAtlasActivityItem.Create(const AParts: TAtlasActivityItemParts);
-begin
-  inherited Create;
-  FParts := AParts;
-end;
-
-function TAtlasActivityItem.Info: TAtlasActivityItemInfo;
-begin
-  Result := FParts.Info;
-end;
-
-function TAtlasActivityItem.IsShown: Boolean;
-begin
-  Result := Assigned(FParts.IsShown) and FParts.IsShown();
-end;
-
-procedure TAtlasActivityItem.Show;
-begin
-  if Assigned(FParts.Show) then
-  begin
-    FParts.Show();
-  end;
-end;
-
-procedure TAtlasActivityItem.Hide;
-begin
-  if Assigned(FParts.Hide) then
-  begin
-    FParts.Hide();
-  end;
-end;
-
-procedure TAtlasActivityItem.DockTo(ASide: TAtlasActivitySide);
-begin
-  // Andocken auf der Seite der Leiste kommt mit Stufe 3 des Issues.
-end;
-
-function TAtlasActivityItem.Badge: Integer;
-begin
-  Result := 0;
-  if Assigned(FParts.Badge) then
-  begin
-    Result := FParts.Badge();
-  end;
-end;
 
 { TAtlasIdeWindowItem }
 
@@ -285,7 +215,7 @@ end;
 
 procedure TAtlasIdeWindowItem.DockTo(ASide: TAtlasActivitySide);
 begin
-  // Andocken auf der Seite der Leiste kommt mit Stufe 3 des Issues.
+  TAtlasIdeSideDock.DockTo(FindIdeForm(FFormName), ASide);
 end;
 
 function TAtlasIdeWindowItem.Badge: Integer;

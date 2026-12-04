@@ -11,7 +11,7 @@ type
   TAtlasActivityBarTextId = (
     ItemObjectInspector, ItemStructure, ItemProjects, ItemToolPalette, ItemProblems, Server, Settings, More,
     MoveLeft, MoveRight, MoveUp, MoveDown, Hide, ShowHidden, AtlasOptions, IdeOptions, Customize, Reset, HideBars,
-    ToggleCommand, ViewMenu, HintClick, HintShortcut, ServerHint);
+    ToggleCommand, ViewMenu, HintClick, HintShortcut, ServerHint, ClickBehavior, ModeToggle, ModeSwitch);
 
   TAtlasActivityBarStrings = class
   public
@@ -49,9 +49,12 @@ const
      'Aktivitätsleisten ausblenden',
      'Aktivitätsleisten ein/aus',
      'Aktivitätsleisten',
-     '%s · Klick: zeigen bzw. ausblenden',
+     '%s · Klick: zeigen bzw. ausblenden · Ziehen: verschieben',
      '%s (%s)',
-     '%s · Klick: Fenster „Atlas-Server“'),
+     '%s · Klick: Fenster „Atlas-Server“',
+     'Klickverhalten',
+     'Ein- und ausblenden, wo das Fenster liegt',
+     'Ein Bereich je Seite (wie VS Code)'),
     ('Object Inspector',
      'Structure',
      'Projects',
@@ -73,9 +76,12 @@ const
      'Hide Activity Bars',
      'Toggle Activity Bars',
      'Activity Bars',
-     '%s · Click: show or hide',
+     '%s · Click: show or hide · Drag: move',
      '%s (%s)',
-     '%s · Click: “Atlas Server” window'));
+     '%s · Click: “Atlas Server” window',
+     'Click Behavior',
+     'Toggle Where Docked',
+     'One Area per Side (Like VS Code)'));
 
 { TAtlasActivityBarStrings }
 

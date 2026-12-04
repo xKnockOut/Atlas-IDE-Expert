@@ -63,7 +63,7 @@ type
   end;
 
   TAtlasCommandsTextId = (AttachCommand, BoardCommand, BoardViewMenu, FlowCommand, FlowViewMenu, BlameIssuesCommand,
-    IssuePreviewCommand, TimeOpenCommand, MenuGroupTracker);
+    IssuePreviewCommand, TimeOpenCommand, MenuGroupTracker, ActivityIssues);
 
   TAtlasCommandsStrings = class
   public
@@ -445,7 +445,8 @@ const
      'Issues zu dieser Methode',
      'Issue anzeigen …',
      'Offene Zeitbuchungen …',
-     'Issue-Tracker'),
+     'Issue-Tracker',
+     'Issues'),
     ('Attach to issue …',
      'Board',
      'Board',
@@ -454,7 +455,8 @@ const
      'Issues for this method',
      'Show issue…',
      'Pending time entries …',
-     'Issue tracker'));
+     'Issue tracker',
+     'Issues'));
 
 { TAtlasCommandsStrings }
 
