@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Base.Platform.Problems.FrameBar;
 
-// Fenster „Atlas-Prüfung“: Leiste anpassen (#3541) über den gemeinsamen Baustein TAtlasBarCustomizer (#TBD).
+// Fenster „Atlas-Prüfung“: Leiste anpassen (#3541) über den gemeinsamen Baustein TAtlasBarCustomizer (#3546).
 // Rechtsklick auf die Leiste oder die Statuszeile öffnet das Untermenü „Leiste anpassen“; dasselbe steht im
 // Kontextmenü der Liste neben „Spalten“, damit man auch ohne sichtbare Leiste zurückkommt. Je Element ein Häkchen
 // (Bereich, Error, Warnung, Info, Kategorien, Gruppierung, Offene zuerst, Filter, Quelle, Live-Anzeige,

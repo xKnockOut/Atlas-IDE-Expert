@@ -1,0 +1,2 @@
+### Neu
+- Leisten der Atlas-Andockfenster anpassen (#3546, `ui.windowBars.hiddenControls`, Vorgabe alles sichtbar): gemeinsamer Baustein „Leiste anpassen“ aus der Atlas-Prüfung. Rechtsklick auf eine Leiste oder im Kontextmenü der Liste blendet Knöpfe, Auswahllisten, Filter, Suchfeld und Status- oder Tastenzeile einzeln aus und wieder ein („Alle zeigen“); leere Leisten verschwinden, ein ausgeblendeter Filter filtert nicht. Die Atlas-Prüfung läuft schon über den Baustein, die übrigen Fenster folgen.

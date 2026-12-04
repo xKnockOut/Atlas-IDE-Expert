@@ -6767,7 +6767,7 @@
       "x-area": "general",
       "x-page": "Allgemein",
       "x-control": "Textfeld und Menü „Leiste anpassen“ in den Fenstern",
-      "x-issue": "#TBD"
+      "x-issue": "#3546"
     },
     "KeyOverview": {
       "type": "boolean",

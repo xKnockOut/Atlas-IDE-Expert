@@ -114,7 +114,7 @@ begin
   TAtlasIdeCounterpart.ApplySettings;
   // editor.statusBar* (#1155); das Atlas-Feld zieht um oder zurück (RequestRefresh am Ende).
   TAtlasIdeStatusBar.ApplySettings;
-  // ui.windowBars.hiddenControls: Leisten aller offenen Andockfenster neu lesen (#TBD).
+  // ui.windowBars.hiddenControls: Leisten aller offenen Andockfenster neu lesen (#3546).
   TAtlasBarCustomizer.ApplyAll;
   // editor.gitGutter, editor.gitBlame (#507): übernimmt das Modul Versionsverwaltung (#1905).
 end;

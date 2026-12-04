@@ -1,6 +1,6 @@
 ﻿unit Atlas.Vcl.Controls.BarCustomizer;
 
-// Leiste anpassen in den Andockfenstern (#TBD, Baustein aus der Atlas-Prüfung #3541): Ein Fenster meldet die
+// Leiste anpassen in den Andockfenstern (#3546, Baustein aus der Atlas-Prüfung #3541): Ein Fenster meldet die
 // Elemente seiner Leisten mit Kennung und Beschriftung an (Knöpfe, Auswahllisten, Filter, Suchfeld, Status- oder
 // Tastenzeile). Rechtsklick auf eine angemeldete Leiste öffnet das Untermenü „Leiste anpassen“ mit einem Häkchen
 // je Element und „Alle zeigen“; AddToMenu setzt dasselbe Untermenü in ein vorhandenes Kontextmenü (Liste), damit
