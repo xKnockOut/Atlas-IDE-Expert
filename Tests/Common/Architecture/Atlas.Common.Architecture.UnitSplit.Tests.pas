@@ -41,11 +41,39 @@ type
     [Test]
     procedure ImplementationOnlyRoutineUsedElsewhereMustMoveToInterface;
     [Test]
-    procedure PrivateMemberUsedByOtherGroupIsReported;
+    procedure PrivateMemberUsedByOtherGroupKeepsGroupsTogether;
     [Test]
     procedure SmallUnitStaysOneGroup;
     [Test]
     procedure EmptyTreeGivesNoGroups;
+  end;
+
+  /// <summary>Zuordnung des Benutzers durchrechnen (Fenster „Unit aufteilen …“, #2154 Stufe 2).</summary>
+  [TestFixture]
+  TUnitSplitEvaluateTests = class
+  private
+    FProposal: TUnitSplitProposal;
+    procedure Evaluate(const AText: string; const AGroups: TArray<TUnitSplitPlanGroup>);
+    function GroupOf(const AMember: string): Integer;
+  public
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure KeepsTheGivenAssignment;
+    [Test]
+    procedure UnassignedNodesGoToTheKeeper;
+    [Test]
+    procedure InterfaceCycleIsMarkedNotMerged;
+    [Test]
+    procedure EmptyGroupStaysInPlace;
+    [Test]
+    procedure WithoutGroupsAllNodesStayTogether;
+    [Test]
+    procedure ListsNodesWithLines;
+    [Test]
+    procedure PrivateMemberUsedByOtherGroupIsReported;
+    [Test]
+    procedure WidelyUsedNodeIsReported;
   end;
 
 implementation
@@ -309,9 +337,9 @@ begin
   Assert.AreEqual('GammaCount', FProposal.Groups[mGroup].ToInterface[0]);
 end;
 
-procedure TUnitSplitTests.PrivateMemberUsedByOtherGroupIsReported;
+procedure TUnitSplitTests.PrivateMemberUsedByOtherGroupKeepsGroupsTogether;
 begin
-  // TAlpha.Secret ist private; TGamma ruft es über eine Variable auf.
+  // TAlpha.Secret ist private; TGamma ruft es über eine Variable auf. Getrennt übersetzte TGamma nicht mehr.
   Propose(UnitText(
     ClassDecl('TAlpha', '', '  private' + sLineBreak + '    procedure Secret;' + sLineBreak) +
     ClassDecl('TBeta', '', '') + ClassDecl('TGamma', '', '') + ClassDecl('TDelta', '', ''),
@@ -321,9 +349,8 @@ begin
     sLineBreak + '  TAlpha(mA).Secret;' + sLineBreak + '  TDelta.Create.Free;' + sLineBreak +
     '  TDelta.Create.Free;' + sLineBreak + '  TDelta.Create.Free;' + sLineBreak + Filler(20) + 'end;' + sLineBreak +
     sLineBreak + RunBody('TDelta', ['TGamma', 'TGamma'], 22)), 60);
-  Assert.AreNotEqual(GroupOf('TAlpha'), GroupOf('TGamma'));
-  Assert.AreEqual(1, Integer(Length(FProposal.MemberVisibility)));
-  Assert.AreEqual('TAlpha.Secret', FProposal.MemberVisibility[0]);
+  Assert.AreEqual(GroupOf('TAlpha'), GroupOf('TGamma'));
+  Assert.AreEqual(0, Integer(Length(FProposal.MemberVisibility)));
 end;
 
 procedure TUnitSplitTests.SmallUnitStaysOneGroup;
@@ -342,7 +369,142 @@ begin
   Assert.AreEqual(0, FProposal.NodeCount);
 end;
 
+function PlanGroup(const AUnitName: string; const AMembers: TArray<string>): TUnitSplitPlanGroup;
+begin
+  Result.UnitName := AUnitName;
+  Result.Members := AMembers;
+end;
+
+{ TUnitSplitEvaluateTests }
+
+procedure TUnitSplitEvaluateTests.TearDown;
+begin
+  FProposal := Default(TUnitSplitProposal);
+end;
+
+procedure TUnitSplitEvaluateTests.Evaluate(const AText: string; const AGroups: TArray<TUnitSplitPlanGroup>);
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TSyntaxTreeCache.Parse(AText);
+  try
+    FProposal := TUnitSplitter.Evaluate(mTree, 'Probe', 60, AGroups);
+  finally
+    mTree.Free;
+  end;
+end;
+
+function TUnitSplitEvaluateTests.GroupOf(const AMember: string): Integer;
+var
+  mGroup: Integer;
+  mName: string;
+begin
+  for mGroup := 0 to High(FProposal.Groups) do
+  begin
+    for mName in FProposal.Groups[mGroup].Members do
+    begin
+      if mName = AMember then
+      begin
+        Exit(mGroup);
+      end;
+    end;
+  end;
+  Result := -1;
+end;
+
+procedure TUnitSplitEvaluateTests.KeepsTheGivenAssignment;
+begin
+  // Louvain würde TAlpha/TBeta und TGamma/TDelta trennen; der Benutzer legt TBeta zu TGamma.
+  Evaluate(TwoClusters, [PlanGroup('Probe', ['TAlpha', 'TDelta']), PlanGroup('Probe.Beta', ['TBeta', 'TGamma'])]);
+  Assert.AreEqual(2, Integer(Length(FProposal.Groups)));
+  Assert.AreEqual(0, GroupOf('TAlpha'));
+  Assert.AreEqual(0, GroupOf('TDelta'));
+  Assert.AreEqual(1, GroupOf('TBeta'));
+  Assert.AreEqual(1, GroupOf('TGamma'));
+  Assert.AreEqual('Probe.Beta', FProposal.Groups[1].UnitName);
+  Assert.IsTrue(FProposal.Groups[0].Keeps);
+  Assert.IsFalse(FProposal.Groups[1].Keeps);
+  Assert.AreEqual(0, FProposal.MergedForCycles);
+  // Beide verwenden sich gegenseitig nur in Rümpfen.
+  Assert.AreEqual(1, FProposal.BackEdges);
+end;
+
+procedure TUnitSplitEvaluateTests.UnassignedNodesGoToTheKeeper;
+begin
+  Evaluate(TwoClusters, [PlanGroup('Probe.Gamma', ['TGamma']), PlanGroup('Probe', ['TAlpha'])]);
+  Assert.AreEqual(1, GroupOf('TBeta'));
+  Assert.AreEqual(1, GroupOf('TDelta'));
+  Assert.IsTrue(FProposal.Groups[1].Keeps);
+end;
+
+procedure TUnitSplitEvaluateTests.InterfaceCycleIsMarkedNotMerged;
+begin
+  // TA nennt TB im interface und umgekehrt: getrennt ergibt das einen Zyklus im interface.
+  Evaluate(UnitText(
+    '  TB = class;' + sLineBreak + '  TA = class' + sLineBreak + '    FB: TB;' + sLineBreak + '  end;' + sLineBreak +
+    '  TB = class' + sLineBreak + '    FA: TA;' + sLineBreak + '  end;' + sLineBreak, ''),
+    [PlanGroup('Probe', ['TA']), PlanGroup('Probe.B', ['TB'])]);
+  Assert.AreEqual(2, Integer(Length(FProposal.Groups)));
+  Assert.IsTrue(FProposal.Groups[0].OnCycle);
+  Assert.IsTrue(FProposal.Groups[1].OnCycle);
+  Assert.AreEqual(2, FProposal.CycleCount);
+end;
+
+procedure TUnitSplitEvaluateTests.EmptyGroupStaysInPlace;
+begin
+  Evaluate(TwoClusters, [PlanGroup('Probe', []), PlanGroup('Probe.Leer', [])]);
+  Assert.AreEqual(2, Integer(Length(FProposal.Groups)));
+  Assert.AreEqual(4, Integer(Length(FProposal.Groups[0].Members)));
+  Assert.AreEqual(0, Integer(Length(FProposal.Groups[1].Members)));
+  Assert.AreEqual(0, FProposal.Groups[1].Lines);
+end;
+
+procedure TUnitSplitEvaluateTests.WithoutGroupsAllNodesStayTogether;
+begin
+  Evaluate(TwoClusters, nil);
+  Assert.AreEqual(1, Integer(Length(FProposal.Groups)));
+  Assert.AreEqual('Probe', FProposal.Groups[0].UnitName);
+  Assert.AreEqual(4, Integer(Length(FProposal.Groups[0].Members)));
+end;
+
+procedure TUnitSplitEvaluateTests.ListsNodesWithLines;
+begin
+  Evaluate(TwoClusters, nil);
+  Assert.AreEqual(4, Integer(Length(FProposal.Nodes)));
+  Assert.AreEqual('TAlpha', FProposal.Nodes[0].Name);
+  Assert.IsTrue(FProposal.Nodes[0].IsType);
+  Assert.IsTrue(FProposal.Nodes[0].InInterface);
+  Assert.IsTrue(FProposal.Nodes[0].Lines > 20);
+end;
+
+procedure TUnitSplitEvaluateTests.WidelyUsedNodeIsReported;
+begin
+  // TAlpha wird von drei anderen Gruppen verwendet.
+  Evaluate(UnitText(ClassDecl('TAlpha', '', '') + ClassDecl('TB', '', '') + ClassDecl('TC', '', '') +
+    ClassDecl('TD', '', ''), RunBody('TAlpha', [], 2) + RunBody('TB', ['TAlpha'], 2) + RunBody('TC', ['TAlpha'], 2) +
+    RunBody('TD', ['TAlpha'], 2)),
+    [PlanGroup('Probe', ['TAlpha']), PlanGroup('Probe.B', ['TB']), PlanGroup('Probe.C', ['TC']),
+    PlanGroup('Probe.D', ['TD'])]);
+  Assert.AreEqual(1, Integer(Length(FProposal.WidelyUsed)));
+  Assert.AreEqual('TAlpha', FProposal.WidelyUsed[0]);
+end;
+
+procedure TUnitSplitEvaluateTests.PrivateMemberUsedByOtherGroupIsReported;
+begin
+  // Die Zuordnung des Benutzers bleibt; der Zugriff auf TAlpha.Secret wird gemeldet.
+  Evaluate(UnitText(ClassDecl('TAlpha', '', '  private' + sLineBreak + '    procedure Secret;' + sLineBreak) +
+    ClassDecl('TGamma', '', ''),
+    'procedure TAlpha.Secret;' + sLineBreak + 'begin' + sLineBreak + 'end;' + sLineBreak + sLineBreak +
+    'procedure TGamma.Run;' + sLineBreak + 'var' + sLineBreak + '  mA: TObject;' + sLineBreak + 'begin' + sLineBreak +
+    '  TAlpha(mA).Secret;' + sLineBreak + 'end;' + sLineBreak + sLineBreak),
+    [PlanGroup('Probe', ['TAlpha']), PlanGroup('Probe.Gamma', ['TGamma'])]);
+  Assert.AreNotEqual(GroupOf('TAlpha'), GroupOf('TGamma'));
+  Assert.AreEqual(1, Integer(Length(FProposal.MemberVisibility)));
+  Assert.AreEqual('TAlpha.Secret', FProposal.MemberVisibility[0]);
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TUnitSplitTests);
+  TDUnitX.RegisterTestFixture(TUnitSplitEvaluateTests);
 
 end.

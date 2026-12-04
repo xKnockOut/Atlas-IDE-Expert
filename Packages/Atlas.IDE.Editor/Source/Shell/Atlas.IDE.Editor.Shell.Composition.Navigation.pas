@@ -50,6 +50,8 @@ uses
 const
   /// <summary>Befehl des Moduls Analyse (#1455): Abhängigkeiten der Unit im Editor (#554, #593).</summary>
   cUnitDependenciesCommandId = 'Atlas.UnitDependencies';
+  /// <summary>Befehl des Moduls Analyse: Dialog „Unit aufteilen“ (#2154).</summary>
+  cSplitUnitCommandId = 'Atlas.SplitUnit';
   cRelatedTag = 'related:';
   /// <summary>Regel-Aktionen im Tooltip (TAtlasEditorHoverActions.TipProblemAction).</summary>
   cConfigureTag = 'rule.configure';
@@ -187,6 +189,12 @@ begin
   TAtlasIdeHost.ExecuteCommand(cUnitDependenciesCommandId);
 end;
 
+/// <summary>Dialog „Unit aufteilen“ des Moduls Analyse (#2154) über seine Befehls-Id.</summary>
+procedure SplitUnit;
+begin
+  TAtlasIdeHost.ExecuteCommand(cSplitUnitCommandId);
+end;
+
 /// <summary>Tests einer Datei über den Testläufer des Moduls Tests (#69, #1455); ohne Modul ein Hinweis.</summary>
 procedure RunTestsOfModule(const AFileName: string; const ATests: TArray<string>);
 var
@@ -223,6 +231,8 @@ begin
   TAtlasIdeEditorCommands.OnProblemsOf := ProblemsOf;
   // „Graph zeigen“ als Code-Aktion an einem Unit-Zyklus (#896, atlas.showUnitRelations).
   TAtlasIdeEditorCommands.OnUnitRelations := UnitRelations;
+  // „Unit aufteilen …“ als Code-Aktion auf der Zeile unit (#2154, atlas.splitUnit).
+  TAtlasIdeEditorCommands.OnSplitUnit := SplitUnit;
   TAtlasIdeEditorCommands.OnPlaceholders := Placeholders;
 end;
 

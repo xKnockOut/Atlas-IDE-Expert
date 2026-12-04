@@ -67,6 +67,8 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Metrics.Contract,
+  Atlas.Common.Metrics.Limits,
   Core.Workspace;
 
 { TShellSettings }
@@ -210,8 +212,13 @@ begin
 end;
 
 function TShellSettings.Refactoring(const AUri: string): TRefactoringSettings;
+var
+  mSettings: TServerSettings;
 begin
-  Result := SettingsFor(AUri).Refactoring;
+  mSettings := SettingsFor(AUri);
+  Result := mSettings.Refactoring;
+  // Zielgröße von „Unit aufteilen“ (#2154): die Grenze der Längenmetrik.
+  Result.SplitUnitMaxLines := TMetricSettings.Limits(mSettings).Structure[TStructureKind.UnitLength];
 end;
 
 function TShellSettings.Completion(const AUri: string): TCompletionSettings;

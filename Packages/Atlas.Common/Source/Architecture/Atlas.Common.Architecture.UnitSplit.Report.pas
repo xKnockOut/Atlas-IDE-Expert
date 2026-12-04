@@ -6,12 +6,14 @@
 // Mitglieder), uses zwischen den Gruppen, Sichtbarkeit (Deklarationen ins interface, private Mitglieder) und
 // Hinweise (Zyklen verschmolzen, Rückkanten, Internals-Vorschlag, Gruppen über der Grenze, Nacharbeit).
 // JSON: {"unit", "lines", "maxLines", "nodes", "mergedForCycles", "backEdges", "memberVisibility": [...],
-// "groups": [{"unit", "keeps", "shared", "lines", "members": [...], "toInterface": [...],
+// "widelyUsed": [...], "declarations": [{"name", "lines", "interface", "type"}],
+// "groups": [{"unit", "keeps", "shared", "onCycle", "lines", "members": [...], "toInterface": [...],
 // "uses": [{"unit", "interface", "names": [...]}]}]}.
 
 interface
 
 uses
+  System.JSON,
   Atlas.Common.Architecture.UnitSplit;
 
 type
@@ -23,13 +25,14 @@ type
   public
     class function Markdown(const AProposal: TUnitSplitProposal): string; static;
     class function Json(const AProposal: TUnitSplitProposal): string; static;
+    /// <summary>Wie Json als Objekt; der Aufrufer übernimmt es.</summary>
+    class function JsonObject(const AProposal: TUnitSplitProposal): TJSONObject; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.JSON,
   System.Classes,
   Atlas.Text.Json,
   Atlas.Common.Localization.Texts;
@@ -241,6 +244,7 @@ begin
   Result.AddPair('unit', AGroup.UnitName);
   Result.AddPair('keeps', TJSONBool.Create(AGroup.Keeps));
   Result.AddPair('shared', TJSONBool.Create(AGroup.Shared));
+  Result.AddPair('onCycle', TJSONBool.Create(AGroup.OnCycle));
   Result.AddPair('lines', TJSONNumber.Create(AGroup.Lines));
   Result.AddPair('members', TJsonBuild.Strings(AGroup.Members));
   Result.AddPair('toInterface', TJsonBuild.Strings(AGroup.ToInterface));
@@ -256,27 +260,52 @@ begin
   end;
 end;
 
-class function TUnitSplitReport.Json(const AProposal: TUnitSplitProposal): string;
+function NodesJson(const AProposal: TUnitSplitProposal): TJSONArray;
 var
-  mRoot: TJSONObject;
+  mNode: TUnitSplitNode;
+  mItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mNode in AProposal.Nodes do
+  begin
+    mItem := TJSONObject.Create;
+    Result.AddElement(mItem);
+    mItem.AddPair('name', mNode.Name);
+    mItem.AddPair('lines', TJSONNumber.Create(mNode.Lines));
+    mItem.AddPair('interface', TJSONBool.Create(mNode.InInterface));
+    mItem.AddPair('type', TJSONBool.Create(mNode.IsType));
+  end;
+end;
+
+class function TUnitSplitReport.JsonObject(const AProposal: TUnitSplitProposal): TJSONObject;
+var
   mGroups: TJSONArray;
   mGroup: TUnitSplitGroup;
 begin
-  mRoot := TJSONObject.Create;
+  Result := TJSONObject.Create;
+  Result.AddPair('unit', AProposal.UnitName);
+  Result.AddPair('lines', TJSONNumber.Create(AProposal.TotalLines));
+  Result.AddPair('maxLines', TJSONNumber.Create(AProposal.MaxLines));
+  Result.AddPair('nodes', TJSONNumber.Create(AProposal.NodeCount));
+  Result.AddPair('mergedForCycles', TJSONNumber.Create(AProposal.MergedForCycles));
+  Result.AddPair('backEdges', TJSONNumber.Create(AProposal.BackEdges));
+  Result.AddPair('memberVisibility', TJsonBuild.Strings(AProposal.MemberVisibility));
+  Result.AddPair('widelyUsed', TJsonBuild.Strings(AProposal.WidelyUsed));
+  Result.AddPair('declarations', NodesJson(AProposal));
+  mGroups := TJSONArray.Create;
+  Result.AddPair('groups', mGroups);
+  for mGroup in AProposal.Groups do
+  begin
+    mGroups.AddElement(GroupJson(AProposal, mGroup));
+  end;
+end;
+
+class function TUnitSplitReport.Json(const AProposal: TUnitSplitProposal): string;
+var
+  mRoot: TJSONObject;
+begin
+  mRoot := JsonObject(AProposal);
   try
-    mRoot.AddPair('unit', AProposal.UnitName);
-    mRoot.AddPair('lines', TJSONNumber.Create(AProposal.TotalLines));
-    mRoot.AddPair('maxLines', TJSONNumber.Create(AProposal.MaxLines));
-    mRoot.AddPair('nodes', TJSONNumber.Create(AProposal.NodeCount));
-    mRoot.AddPair('mergedForCycles', TJSONNumber.Create(AProposal.MergedForCycles));
-    mRoot.AddPair('backEdges', TJSONNumber.Create(AProposal.BackEdges));
-    mRoot.AddPair('memberVisibility', TJsonBuild.Strings(AProposal.MemberVisibility));
-    mGroups := TJSONArray.Create;
-    mRoot.AddPair('groups', mGroups);
-    for mGroup in AProposal.Groups do
-    begin
-      mGroups.AddElement(GroupJson(AProposal, mGroup));
-    end;
     Result := mRoot.ToJSON([]);
   finally
     mRoot.Free;

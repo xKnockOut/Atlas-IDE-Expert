@@ -1,10 +1,10 @@
 ﻿unit Atlas.IDE.Analysis.Shell.Commands;
 
 // Beiträge des Moduls Analyse (#1455) für die Modulklasse (Atlas.IDE.Analysis.Adapters.Module, #3093): Befehle
-// (Palette), Einträge im Atlas-Menü, unter Ansicht › Atlas, „Weg von hier nach …“ im Kontextmenü des Editors sowie
-// „Unit-Beziehungen“ und „Abhängige Units (n)“ im Kontextmenü der Projektverwaltung (#1817), den Assistenten „Unit
-// nach Architekturrolle“ (#1821) und Einstellungen und Thema an die Fenster. Die Shell kennt die Fenster der
-// Features; die Modulklasse bekommt nur die Methoden.
+// (Palette), Einträge im Atlas-Menü, unter Ansicht › Atlas, „Weg von hier nach …“ und „Unit aufteilen …“ (#2154) im
+// Kontextmenü des Editors sowie „Unit-Beziehungen“ und „Abhängige Units (n)“ im Kontextmenü der Projektverwaltung
+// (#1817), den Assistenten „Unit nach Architekturrolle“ (#1821) und Einstellungen und Thema an die Fenster. Die Shell
+// kennt die Fenster der Features; die Modulklasse bekommt nur die Methoden.
 
 interface
 
@@ -30,6 +30,8 @@ uses
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
   Atlas.IDE.Analysis.Hotspots.Hosting.Service,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Service,
+  Atlas.IDE.Analysis.UnitSplit.Hosting.Service,
+  Atlas.IDE.Analysis.UnitSplit.Hosting.Texts,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Texts,
   Atlas.IDE.Analysis.Shell.Texts;
 
@@ -127,6 +129,23 @@ procedure ShowSymbolPath;
 begin
   TAtlasIdeSymbolPath.ShowDialog;
 end;
+function UnitSplitVisible: Boolean;
+begin
+  Result := TAtlasIdeUnitSplit.Enabled;
+end;
+procedure SplitUnit;
+begin
+  TAtlasIdeUnitSplit.Execute;
+end;
+/// <summary>„Unit aufteilen …“ (#2154): eigener Text des Features.</summary>
+function SplitUnitCommand: TAtlasModuleCommand;
+begin
+  Result := Default(TAtlasModuleCommand);
+  Result.Id := 'Atlas.SplitUnit';
+  Result.Caption := TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitCommand);
+  Result.Run := TAtlasGuard.Wrap(TAtlasFeature.UnitSplit, SplitUnit);
+  Result.Visible := UnitSplitVisible;
+end;
 
 { Projektverwaltung (#1817) }
 
@@ -215,6 +234,8 @@ begin
       SymbolPathVisible),
     Command('Atlas.SymbolPathFromHere', TAtlasAnalysisTextId.SymbolPathFromHere,
       TAtlasGuard.Wrap(TAtlasFeature.SymbolPath, SymbolPathFromHere), SymbolPathVisible),
+    // Unit aufteilen (#2154): Dialog zur Unit im Editor; auch über die Code-Aktion des Servers.
+    SplitUnitCommand,
     // Assistent in Datei › Neu › Weitere (#1821); auch in der Palette.
     Described(Command('Atlas.NewRoleUnit', TAtlasRoleUnitTextId.RoleUnitCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Generate, NewRoleUnit), nil), TAtlasAnalysisTextId.RoleUnitHint),
@@ -237,6 +258,7 @@ begin
     ViewEntry('Atlas.Hotspots', TAtlasAnalysisTextId.HotspotsViewMenu),
     ViewEntry('Atlas.UnitRelations', TAtlasAnalysisTextId.UnitRelationsViewMenu),
     MenuEntry('Atlas.SymbolPathFromHere', TAtlasMenuPlace.EditorContext),
+    MenuEntry('Atlas.SplitUnit', TAtlasMenuPlace.EditorContext),
     MenuEntry('-', TAtlasMenuPlace.ProjectContext),
     MenuEntry('Atlas.ProjectUnitRelations', TAtlasMenuPlace.ProjectContext),
     MenuEntry('Atlas.ProjectDependents', TAtlasMenuPlace.ProjectContext),

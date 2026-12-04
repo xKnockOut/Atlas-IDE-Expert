@@ -34,6 +34,7 @@ implementation
 
 uses
   Shell.Composition.Refactorings.Structure,
+  Shell.Composition.Refactorings.SplitUnit,
   Shell.Composition.Refactorings.Visibility,
   Shell.Composition.Refactorings.Conversions,
   Shell.Composition.Refactorings.Types,
@@ -51,6 +52,7 @@ begin
   inherited Create(AServices);
   mProfiler := TShellProfiler.Create(AServices);
   FParts := TArray<TShellRefactoringPart>.Create(TShellStructureRefactorings.Create(AServices),
+    TShellSplitUnitRefactorings.Create(AServices),
     TShellVisibilityRefactorings.Create(AServices),
     TShellConversionRefactorings.Create(AServices), TShellTypeRefactorings.Create(AServices),
     TShellFixRefactorings.Create(AServices), TShellEditingRefactorings.Create(AServices),

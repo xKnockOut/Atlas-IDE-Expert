@@ -1,0 +1,127 @@
+﻿unit Shell.Composition.Refactorings.SplitUnit;
+
+// Internals-Rolle Shell: „Unit aufteilen“ (#2154): Code-Aktion auf der Zeile unit zu langer Units, Befehle zum
+// Durchrechnen einer Zuordnung und zum Anwenden (Editing.SplitUnit.Protocol).
+
+interface
+
+uses
+  System.JSON,
+  Atlas.Common.Documents.Contract,
+  Lsp.Commands,
+  Shell.Composition.Refactorings.Services;
+
+type
+  TShellSplitUnitRefactorings = class(TShellRefactoringPart)
+  private
+    /// <summary>Die Datei liegt auf der Platte oder ist im Editor geöffnet.</summary>
+    function Exists(const AFileName: string): Boolean;
+    function Analyze(const AArguments: TJSONArray): TJSONValue;
+    function Apply(const AArguments: TJSONArray): TJSONValue;
+  public
+    procedure Register(ACommands: TLspCommands); override;
+    function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Documents.Uris,
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Architecture.UnitSplit,
+  Editing.SplitUnit.Protocol,
+  Atlas.Common.Localization.Texts;
+
+type
+{$SCOPEDENUMS ON}
+  TSplitUnitPartText = (SplitUnit);
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[TSplitUnitPartText] of TAtlasText = (
+    (De: 'Unit aufteilen'; En: 'Split unit'));
+
+{ TShellSplitUnitRefactorings }
+
+procedure TShellSplitUnitRefactorings.Register(ACommands: TLspCommands);
+begin
+  ACommands.Register(TSplitUnitProtocol.cAnalyzeCommand, Analyze);
+  ACommands.Register(TSplitUnitProtocol.cApplyCommand, Apply);
+end;
+
+function TShellSplitUnitRefactorings.Exists(const AFileName: string): Boolean;
+begin
+  Result := SourceExists(AFileName);
+end;
+
+function TShellSplitUnitRefactorings.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
+var
+  mSettings: TRefactoringSettings;
+  mDocument: ITextDocument;
+begin
+  Result := nil;
+  mSettings := Settings(AUri);
+  if not TryOpen(AUri, mSettings.SplitUnit, mDocument) then
+  begin
+    Exit;
+  end;
+  Result := TSplitUnitProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, AUri, ARange.StartPos,
+    mSettings.SplitUnitMaxLines);
+end;
+
+function TShellSplitUnitRefactorings.Analyze(const AArguments: TJSONArray): TJSONValue;
+var
+  mUri: string;
+  mDocument: ITextDocument;
+  mOptions: TJSONValue;
+  mGroups: TArray<TUnitSplitPlanGroup>;
+begin
+  // Argumente: URI, optional {"groups"}.
+  Require(AArguments, ['uri']);
+  mUri := AArguments.Items[0].Value;
+  mDocument := Open(mUri, Settings(mUri).SplitUnit, Disabled(cTexts[TSplitUnitPartText.SplitUnit].Text,
+    'refactoring.splitUnit'));
+  mOptions := nil;
+  if AArguments.Count > 1 then
+  begin
+    mOptions := AArguments.Items[1];
+  end;
+  mGroups := TSplitUnitProtocol.ReadGroups(mOptions);
+  Result := TSplitUnitProtocol.Analyze(TSyntaxTreeCache.Get(mDocument, nil).Tree, TDocumentUris.ToPath(mUri),
+    Settings(mUri).SplitUnitMaxLines, mGroups);
+  Log(Format('Unit aufteilen: %d Gruppen vorgegeben', [Length(mGroups)]));
+end;
+
+function TShellSplitUnitRefactorings.Apply(const AArguments: TJSONArray): TJSONValue;
+var
+  mUri, mFileName: string;
+  mDocument: ITextDocument;
+  mContext: TSplitUnitContext;
+  mOptions: TJSONValue;
+  mAnswer: TJSONObject;
+begin
+  // Argumente: URI, {"groups"}.
+  Require(AArguments, ['uri', 'groups']);
+  mUri := AArguments.Items[0].Value;
+  mDocument := Open(mUri, Settings(mUri).SplitUnit, Disabled(cTexts[TSplitUnitPartText.SplitUnit].Text,
+    'refactoring.splitUnit'));
+  mFileName := TDocumentUris.ToPath(mUri);
+  mOptions := AArguments.Items[1];
+  mContext := Default(TSplitUnitContext);
+  mContext.Index := Index;
+  mContext.Files := ProjectFiles;
+  mContext.ReadText := Reader;
+  mContext.Exists := Exists;
+  mContext.HasProject := Project(mFileName, mContext.Project);
+  mAnswer := TSplitUnitProtocol.Execute(TSyntaxTreeCache.Get(mDocument, nil).Tree, mFileName, mDocument.Text,
+    Settings(mUri).SplitUnitMaxLines, TSplitUnitProtocol.ReadGroups(mOptions), mContext);
+  Log(Format('Unit aufteilen: %d neue Units', [Count(mAnswer, 'files')]));
+  Result := mAnswer;
+end;
+
+initialization
+  TAtlasTextTables.Add('Shell.Composition.Refactorings.SplitUnit', cTexts);
+
+end.

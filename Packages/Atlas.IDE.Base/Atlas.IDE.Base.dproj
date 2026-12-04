@@ -539,6 +539,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.Contract.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Commands\Atlas.Vcl.Commands.Palette.pas"/>
         <DCCReference Include="Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.Palette.pas"/>
+        <DCCReference Include="Source\Commands\Atlas.IDE.Base.Commands.Adapters.PaletteSources.pas"/>
         <DCCReference Include="Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.PaletteRegistry.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.QuickOpen.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.QuickOpenTarget.pas"/>

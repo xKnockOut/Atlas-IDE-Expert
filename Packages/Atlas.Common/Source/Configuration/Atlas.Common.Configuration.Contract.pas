@@ -553,6 +553,12 @@ type
     InlineCode: Boolean;
     /// <summary>Code-Aktion „Klasse in eigene Unit verschieben“ (#103, experimentell).</summary>
     MoveClass: Boolean;
+    /// <summary>Unit aufteilen nach Zusammenhang (#2154): Code-Aktion auf zu langen Units und Fenster im Plugin.
+    /// </summary>
+    SplitUnit: Boolean;
+    /// <summary>Zielgröße beim Aufteilen: Grenze von metric-unit-length (gesetzt von der Shell, nicht gelesen).
+    /// </summary>
+    SplitUnitMaxLines: Integer;
     /// <summary>Nach dem Umbenennen einer Unit anbieten, uses und qualifizierte Bezeichner nachzuziehen (#512,
     /// experimentell); "ask" = True, "off" = False.</summary>
     UnitRenameFollowUp: Boolean;
@@ -1457,6 +1463,8 @@ begin
   ASettings.ResolveWith := True;
   ASettings.InlineCode := False;
   ASettings.MoveClass := False;
+  ASettings.SplitUnit := True;
+  ASettings.SplitUnitMaxLines := 0;
   ASettings.UnitRenameFollowUp := False;
   ASettings.CreateMethod := True;
   ASettings.CreateMethodSection := 'private';

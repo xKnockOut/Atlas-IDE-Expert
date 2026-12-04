@@ -61,6 +61,15 @@ type
     procedure Closed;
   end;
 
+  /// <summary>Zusatzquelle, die nur mit einem Präfix gilt (#2294, „?“ für die Suche nach Bedeutung): Beginnt die
+  /// Eingabe damit, bekommt nur sie die Eingabe und zeigt ihre Gruppe; sonst gilt die Quelle ohne Präfix. Eine
+  /// Quelle eines Moduls bietet es zusätzlich zu IAtlasPaletteSource an. Hauptthread.</summary>
+  IAtlasPalettePrefix = interface
+    ['{AD9829B3-66F8-4AAF-AF87-2B8B7D0145AD}']
+    /// <summary>Zeichen am Anfang der Eingabe, etwa „?“.</summary>
+    function Prefix: string;
+  end;
+
   /// <summary>Liefert beim Öffnen der Palette eine Zusatzquelle (#1270, #1455); ein Modul stellt es über seinen
   /// Scope bereit (etwa „Meine Issues“). nil = gerade keine Quelle. Hauptthread.</summary>
   IAtlasPaletteSourceProvider = interface

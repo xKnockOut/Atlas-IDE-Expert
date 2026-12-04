@@ -274,6 +274,7 @@ begin
     end;
   mHost.SignatureHelp := FOnSignatureHelp;
   mHost.UnitRelations := FOnUnitRelations;
+  mHost.SplitUnit := FOnSplitUnit;
   mHost.Placeholders := PlaceholdersInFile(FOnPlaceholders);
   if TAtlasClientCommands.TryRun(ACommand, AArgumentsJson, mHost) then
   begin

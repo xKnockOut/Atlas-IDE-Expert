@@ -29,7 +29,13 @@ type
     SettingsSearchSelectAll,
     BookmarkHitsCommand,
     // Werte suchen (#2607).
-    SettingsSearchValue, SettingsSearchValueSystemColors, ActivitySearch);
+    SettingsSearchValue, SettingsSearchValueSystemColors, ActivitySearch,
+    // Suche nach Bedeutung (#2294).
+    SettingsSearchMeaning, MeaningTitle, MeaningStatus, MeaningEmpty, MeaningPath, MeaningListTitle, MeaningNoWords,
+    MeaningNoHits, MeaningNoServer, MeaningNoResults,
+    // Herkunft einer Ausgabe (#2613).
+    SettingsSearchOutput, OutputCommand, OutputTitle, OutputHint, OutputSearch, OutputCancel, OutputListTitle,
+    OutputNoServer, OutputNoHits, OutputNoResults);
 
   TAtlasSearchStrings = class
   public
@@ -99,7 +105,30 @@ const
      'Atlas-Suche: Treffer als Lesezeichengruppe',
      'Schalter „Wert“: Zahlen und Farben in allen Schreibweisen finden ($F0F0F0 = 15790320 = RGB(240, 240, 240))',
      'Mit „Wert“ auch Systemfarben mit diesem Standardwert (clBtnFace …)',
-     'Suche'),
+     'Suche',
+     'Suche nach Bedeutung: „?“ in der Befehlspalette stellt eine Frage („?wo wird der Rabatt berechnet“)',
+     'Suche nach Bedeutung',
+     'Enter: passende Routinen und Typen im Ergebnisfenster · ohne KI',
+     'Frage nach dem „?“ eingeben, etwa „?wo wird der Rabatt berechnet“',
+     'Suche',
+     'Bedeutung „%s“ · %d Stellen · ohne KI',
+     'Suche nach Bedeutung: Die Frage enthält keine Wörter mit Inhalt.',
+     'Suche nach Bedeutung: keine Treffer für „%s“. Andere Wörter versuchen oder Synonyme in ' +
+       'navigation.meaningSynonyms eintragen.',
+     'Suche nach Bedeutung: Der Atlas-Server läuft nicht.',
+     'Suche nach Bedeutung: Das Ergebnisfenster ist nicht verfügbar.',
+     'Herkunft einer Ausgabe: eingefügte Logzeile oder Meldung auf Formatmuster, resourcestrings und ' +
+       'Texttabellen zurückführen',
+     'Atlas-Suche: Herkunft einer Ausgabe …',
+     'Herkunft einer Ausgabe',
+     'Ausgabe einfügen, wie ein Programm sie geschrieben hat (Logzeilen, Fehlermeldung). Jede Zeile wird ' +
+       'einzeln gesucht, auch in der anderen Sprache der Texttabellen. Strg+Enter sucht.',
+     'Suchen',
+     'Abbrechen',
+     'Herkunft der Ausgabe · %d von %d Zeilen zugeordnet',
+     'Herkunft einer Ausgabe: Der Atlas-Server läuft nicht.',
+     'Herkunft einer Ausgabe: Kein Muster in %d Units des Projekts erzeugt diese Ausgabe.',
+     'Herkunft einer Ausgabe: Das Ergebnisfenster ist nicht verfügbar.'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -153,7 +182,29 @@ const
      'Atlas Search: matches as bookmark group',
      'Switch “Value”: find numbers and colors in every notation ($F0F0F0 = 15790320 = RGB(240, 240, 240))',
      'With “Value” also system colors with this default value (clBtnFace …)',
-     'Search'));
+     'Search',
+     'Search by meaning: “?” in the command palette asks a question (“?where is the discount calculated”)',
+     'Search by meaning',
+     'Enter: matching routines and types in the results window · without AI',
+     'Type a question after the “?”, e.g. “?where is the discount calculated”',
+     'Search',
+     'Meaning “%s” · %d places · without AI',
+     'Search by meaning: the question contains no words with content.',
+     'Search by meaning: no matches for “%s”. Try other words or add synonyms in navigation.meaningSynonyms.',
+     'Search by meaning: the Atlas server is not running.',
+     'Search by meaning: the results window is not available.',
+     'Find source of output: lead a pasted log line or message back to format patterns, resourcestrings and ' +
+       'text tables',
+     'Atlas Search: find source of output …',
+     'Find source of output',
+     'Paste output as a program wrote it (log lines, error message). Each line is searched on its own, also in ' +
+       'the other language of text tables. Ctrl+Enter searches.',
+     'Search',
+     'Cancel',
+     'Output source · %d of %d lines traced',
+     'Find source of output: the Atlas server is not running.',
+     'Find source of output: no pattern in %d project units produces this output.',
+     'Find source of output: the results window is not available.'));
 
 { TAtlasSearchStrings }
 

@@ -2279,6 +2279,13 @@
           "x-experimental": true,
           "x-issue": "#103"
         },
+        "splitUnit": {
+          "type": "boolean",
+          "default": true,
+          "description": "Unit aufteilen nach Zusammenhang: Code-Aktion „Unit aufteilen …“ auf der Zeile unit, wenn die Unit länger ist als die Grenze von metric-unit-length, und der Befehl „Unit aufteilen …“ im Kontextmenü des Editors. Das Fenster schlägt Gruppen vor (Deklarationen, die sich gegenseitig brauchen), zeigt die uses zwischen ihnen und warnt vor Zyklen im interface, viel genutzten Deklarationen und privaten Mitgliedern, die eine andere Gruppe braucht. Mitglieder lassen sich zwischen Gruppen ziehen und Gruppen umbenennen; nach der Vorschau entstehen die neuen Units neben der alten, stehen in .dpr bzw. .dpk und .dproj, und Units, die die alte verwenden, binden die neuen ein. Ein Schritt rückgängig.",
+          "x-description-en": "Split a unit by cohesion: code action \"Split unit …\" on the unit line when the unit is longer than the limit of metric-unit-length, and the command \"Split unit …\" in the editor context menu. The window proposes groups (declarations that need each other), shows the uses between them and warns about cycles in the interface, widely used declarations and private members another group needs. Members can be dragged between groups and groups renamed; after the preview the new units are created next to the old one, listed in .dpr or .dpk and .dproj, and units using the old one include the new ones. One undo step.",
+          "x-issue": "#2154"
+        },
         "unitRenameFollowUp": {
           "type": "string",
           "enum": ["ask", "off"],

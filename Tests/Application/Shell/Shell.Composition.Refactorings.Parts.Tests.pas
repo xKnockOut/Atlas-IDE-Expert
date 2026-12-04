@@ -39,7 +39,9 @@ uses
   Lsp.MethodBreakpoints,
   Editing.UnitRename.Protocol,
   Editing.RaiseVisibility.Protocol,
+  Editing.SplitUnit.Protocol,
   Shell.Composition.Refactorings.Structure,
+  Shell.Composition.Refactorings.SplitUnit,
   Shell.Composition.Refactorings.Visibility,
   Shell.Composition.Refactorings.Conversions,
   Shell.Composition.Refactorings.Types,
@@ -110,6 +112,9 @@ begin
     'Methodenhaltepunkte');
   Assert.IsTrue(Pos(TRaiseVisibilityProtocol.cCommand, CommandsOf(TShellVisibilityRefactorings.Create(FServices))) > 0,
     'Sichtbarkeit');
+  mText := CommandsOf(TShellSplitUnitRefactorings.Create(FServices));
+  Assert.IsTrue(Pos(TSplitUnitProtocol.cApplyCommand, mText) > 0, 'Unit aufteilen');
+  Assert.IsFalse(Pos(TChangeSignatureProtocol.cApplyCommand, mText) > 0, 'Unit aufteilen ohne Aufbau');
 end;
 
 initialization

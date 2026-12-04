@@ -351,6 +351,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.Compile.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.Services.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.Structure.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.SplitUnit.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.Visibility.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.Conversions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Refactorings.Types.pas"/>
@@ -512,6 +513,7 @@
         <DCCReference Include="Source\Features\Editing\Editing.ChangeSignature.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.ChangeSignature.Collector.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MoveClass.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.SplitUnit.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.UnitRename.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SmartPaste.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.AssignmentSwap.pas"/>
@@ -720,6 +722,8 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.SymbolPath.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Todos.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ValueSearch.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.MeaningSearch.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.OutputSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Architecture.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Hotspots.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DebugDisplay.pas"/>
