@@ -2,16 +2,17 @@
 
 // Suchleiste der Atlas-Suche (#877, #878, #893): Zeilen am unteren Rand des
 // Editors (statt des früheren Suchdialogs).
-// - Suchzeile, von links: Knopf zum Auf- und Zuklappen der Ersetzen-Zeile
-//   (nur mit search.replace); Suchfeld mit Verlauf; Optionen Groß-/Klein-
-//   schreibung, ganzes Wort, Bezeichner statt Text, „.*“ (Regex, nur mit
-//   search.regex) und „Wert“ (#2607, nur mit search.value); Bereich Unit, Methode, Auswahl (nur mit Auswahl) und mit
-//   search.multiFile „Offene Dateien“, „Projekt“, „Projektgruppe“; bei Methode
+// - Suchzeile in Gruppen, die als Ganzes umbrechen, wenn der Editor schmal ist (#3552; Umbruch über
+//   IAtlasFindLogic.BarPlaces, Trennstrich zwischen Gruppen derselben Zeile), von links: Knopf zum Auf- und
+//   Zuklappen der Ersetzen-Zeile (nur mit search.replace), Suchfeld mit Verlauf und Hinweistext „Suchen“,
+//   voriger/nächster Treffer, Zähler „n von m“ (ohne Treffer „0 von 0“ und das Suchfeld rot umrandet);
+//   Optionen als Umschalter (Text im Tooltip) Aa Groß-/Kleinschreibung, ab ganzes Wort, Id Bezeichner statt Text,
+//   „.*“ (Regex, nur mit search.regex) und „Wert“ (#2607, nur mit search.value); Bereich Unit, Methode, Auswahl
+//   (nur mit Auswahl) und mit search.multiFile „Offene Dateien“, „Projekt“, „Projektgruppe“; bei Methode
 //   die Stufe (innerste … äußerste umgebende Routine); bei Bereichen über Dateien
-//   und mit search.fileMasks das Feld „Dateien: *.dfm; !Tests\*“ (#2287); Zähler „n von m“;
-//   voriger/nächster Treffer; „Alle markieren“ (#2284, mit search.selectAll); „In Meldungen“;
-//   „Abbrechen“ während der Suche über Dateien; rechts Schließen.
-// - Ersetzen-Zeile: Feld „Ersetzen durch“ mit Verlauf, Schalter „AB“ (Schreibweise
+//   und mit search.fileMasks das Feld „Dateien: *.dfm; !Tests\*“ (#2287); „Alle markieren“ (#2284, mit
+//   search.selectAll); „In Meldungen“; „Abbrechen“ während der Suche über Dateien; oben rechts Schließen.
+// - Ersetzen-Zeile: Feld mit Hinweistext „Ersetzen durch“ und Verlauf, Schalter „AB“ (Schreibweise
 //   erhalten, #2285, nur mit search.preserveCase), „Ersetzen“ (aktuellen
 //   Treffer ersetzen, zum nächsten springen), „Alle ersetzen“ und „Auswahl …“
 //   (Treffer einzeln wählen, Fenster „Atlas-Suche: Ersetzen“).
@@ -51,6 +52,7 @@ uses
   Atlas.IDE.Search.Find.Hosting.History,
   Atlas.IDE.Search.Find.Hosting.BarParts,
   Atlas.IDE.Search.Find.Hosting.BarFields,
+  Atlas.IDE.Search.Find.Hosting.BarArrange,
   Atlas.IDE.Search.Find.Contract;
 
 type
@@ -65,7 +67,8 @@ type
     FEvents: TAtlasSearchBarEvents;
     /// <summary>Was die Felder zeigen.</summary>
     FFields: TAtlasSearchBarFields;
-    procedure FitWidths;
+    /// <summary>Umbruch der Suchzeile und roter Rahmen des Suchfelds (#3552); gehört der Leiste.</summary>
+    FArrange: TAtlasSearchBarArrange;
     procedure ControlEnter(Sender: TObject);
     procedure ControlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure ButtonClick(Sender: TObject);
@@ -89,8 +92,9 @@ type
     procedure Prepare(const AQuery: TAtlasSearchQuery; const ALevels: TArray<string>; AHasSelection: Boolean);
     /// <summary>Suche nach den Feldern der Leiste.</summary>
     function Query: TAtlasSearchQuery;
-    /// <summary>Text des Zählers: „3 von 9“, „9 Treffer“, „Keine Treffer“ oder eine Meldung.</summary>
-    procedure SetCounter(const AText: string);
+    /// <summary>Text des Zählers: „3 von 9“, „9 Treffer“, „0 von 0“ oder eine Meldung; ANoHits umrandet das
+    /// Suchfeld rot (#3552).</summary>
+    procedure SetCounter(const AText: string; ANoHits: Boolean);
     /// <summary>Fehlertext eines ungültigen Ausdrucks ('' = keiner): Suchfeld rot umrandet, Zeile darunter.
     /// APlain: Text so zeigen, ohne „Ungültiger Ausdruck“ davor (kein Wert, #2607).</summary>
     procedure SetError(const AText: string; APlain: Boolean);
@@ -140,23 +144,6 @@ uses
   Atlas.IDE.Search.Find.Hosting.Services,
   Atlas.IDE.Search.Find.Hosting.BarSnippets;
 
-/// <summary>Rahmen eines Felds rot (Fehler) oder wie der Hintergrund der Leiste.</summary>
-procedure MarkFrame(AFrame: TPanel; ABad: Boolean);
-begin
-  if ABad then
-  begin
-    AFrame.ParentBackground := False;
-    AFrame.StyleElements := AFrame.StyleElements - [seClient];
-    AFrame.Color := TAtlasSearchInfoLine.cErrorColor;
-  end
-  else
-  begin
-    AFrame.StyleElements := AFrame.StyleElements + [seClient];
-    AFrame.ParentColor := True;
-    AFrame.ParentBackground := True;
-  end;
-end;
-
 /// <summary>Pfeil hoch/runter ohne Alt: blättert im Verlauf (Alt+Pfeil öffnet die Liste).</summary>
 function IsHistoryKey(AKey: Word; AShift: TShiftState): Boolean;
 begin
@@ -198,6 +185,15 @@ begin
       Result := ScaleValue(AValue);
     end);
   FFields.Parts := FParts;
+  FArrange := TAtlasSearchBarArrange.Create(Self, FParts,
+    function(AValue: Integer): Integer
+    begin
+      Result := ScaleValue(AValue);
+    end,
+    procedure
+    begin
+      UpdateLayout;
+    end);
   // Regex-Bausteine (#2293) an „.*“ und am Ersetzen-Feld; gehören der Leiste.
   TAtlasSearchBarSnippets.Create(Self, FFields,
     procedure(AText: string)
@@ -209,35 +205,11 @@ end;
 
 destructor TAtlasSearchBar.Destroy;
 begin
-  // Die Steuerelemente gehören der Leiste und gehen mit ihr; die Felder halten nur Verweise darauf.
+  // Die Steuerelemente gehören der Leiste und gehen mit ihr; die Felder halten nur Verweise darauf. Der Umbruch geht
+  // zuerst: Er löst seine Ereignisse an Gruppen und Suchzeile, bevor diese beim Abbau neu ausrichten.
+  FreeAndNil(FArrange);
   FreeAndNil(FFields);
   inherited Destroy;
-end;
-
-procedure TAtlasSearchBar.FitWidths;
-const
-  // Zur Textbreite: Kästchen samt Abstand bzw. Rand des Knopfs (logische Pixel).
-  cCheckBoxExtra = 24;
-  cButtonExtra = 20;
-var
-  mBoxes: TArray<TCheckBox>;
-  mBox: TCheckBox;
-  mButtons: TArray<TButton>;
-  mButton: TButton;
-begin
-  Canvas.Font := Font;
-  mBoxes := [FParts.CaseBox, FParts.WholeBox, FParts.IdentifierBox, FParts.RegexBox, FParts.ValueBox,
-    FParts.PreserveCaseBox];
-  for mBox in mBoxes do
-  begin
-    mBox.Width := Canvas.TextWidth(mBox.Caption) + ScaleValue(cCheckBoxExtra);
-  end;
-  mButtons := [FParts.SelectAllButton, FParts.ListButton, FParts.KeepButton, FParts.CancelButton,
-    FParts.ReplaceOneButton, FParts.ReplaceAllButton, FParts.ChooseButton];
-  for mButton in mButtons do
-  begin
-    mButton.Width := Canvas.TextWidth(mButton.Caption) + ScaleValue(cButtonExtra);
-  end;
 end;
 
 procedure TAtlasSearchBar.ControlEnter(Sender: TObject);
@@ -381,8 +353,21 @@ begin
 end;
 
 procedure TAtlasSearchBar.UpdateLayout;
+var
+  mLines: Integer;
 begin
-  Height := FFields.Arrange * ScaleValue(TAtlasSearchBarBuilder.cRowHeight);
+  if (FArrange = nil) or FArrange.Arranging then
+  begin
+    Exit;
+  end;
+  FArrange.Arranging := True;
+  try
+    mLines := FArrange.SearchRowLines;
+    // Arrange zählt die Suchzeile als eine; jede weitere Zeile der umgebrochenen Suchzeile kommt dazu.
+    Height := (FFields.Arrange + mLines - 1) * ScaleValue(TAtlasSearchBarBuilder.cRowHeight);
+  finally
+    FArrange.Arranging := False;
+  end;
 end;
 
 procedure TAtlasSearchBar.Step(ABackward: Boolean);
@@ -419,7 +404,9 @@ end;
 procedure TAtlasSearchBar.CreateWnd;
 begin
   inherited CreateWnd;
-  FitWidths;
+  Canvas.Font := Font;
+  FArrange.FitWidths(Canvas);
+  UpdateLayout;
   if FFields.Pending then
   begin
     FFields.Apply;
@@ -441,9 +428,11 @@ begin
   Result := FFields.Query;
 end;
 
-procedure TAtlasSearchBar.SetCounter(const AText: string);
+procedure TAtlasSearchBar.SetCounter(const AText: string; ANoHits: Boolean);
 begin
   FParts.CounterLabel.Caption := AText;
+  FArrange.SetNoHits(ANoHits);
+  UpdateLayout;
 end;
 
 procedure TAtlasSearchBar.SetError(const AText: string; APlain: Boolean);
@@ -460,8 +449,8 @@ begin
   begin
     FParts.InfoLine.ClearError;
   end;
-  MarkFrame(FParts.TextFrame, AText <> '');
-  MarkFrame(FParts.MaskFrame, False);
+  FArrange.MarkText(AText <> '');
+  TAtlasSearchBarArrange.MarkFrame(FParts.MaskFrame, False);
   UpdateLayout;
 end;
 
@@ -485,8 +474,8 @@ begin
     Exit;
   end;
   FParts.InfoLine.ShowErrorText(mText);
-  MarkFrame(FParts.TextFrame, False);
-  MarkFrame(FParts.MaskFrame, True);
+  FArrange.MarkText(False);
+  TAtlasSearchBarArrange.MarkFrame(FParts.MaskFrame, True);
   UpdateLayout;
 end;
 
