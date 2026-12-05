@@ -18,6 +18,9 @@ type
     procedure FollowsLanguageOfBase;
     [Test]
     procedure NamesTheAssistant;
+    /// <summary>Name der Modulseite unter Optionen › Atlas › Module folgt der Sprache (#3569).</summary>
+    [Test]
+    procedure ModuleNameFollowsLanguage;
   end;
 
 implementation
@@ -94,6 +97,15 @@ begin
   finally
     TAtlasStrings.Language := mSaved;
   end;
+end;
+
+procedure TAtlasAssistantsStringsTests.ModuleNameFollowsLanguage;
+begin
+  AssertModuleName('KI-Assistenten', 'AI assistants',
+    function: string
+    begin
+      Result := TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.ModuleName);
+    end);
 end;
 
 initialization

@@ -249,8 +249,8 @@ end;
 function TAtlasWelcomeModule.Info: TAtlasModuleInfo;
 begin
   // Die Seite startet keinen Server und liest nur lokale Daten: auch im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Willkommensseite', TAtlasVersion.cVersion, HInstance,
-    TAtlasSafeLevel.Safe, cSwitch);
+  Result := TAtlasModuleHost.Info(cModuleId, TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.ModuleName),
+    TAtlasVersion.cVersion, HInstance, TAtlasSafeLevel.Safe, cSwitch);
 end;
 
 procedure TAtlasWelcomeModule.Start;

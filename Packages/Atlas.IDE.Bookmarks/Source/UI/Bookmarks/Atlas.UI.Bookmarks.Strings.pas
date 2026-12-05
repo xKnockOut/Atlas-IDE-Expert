@@ -31,7 +31,7 @@ type
     SettingsNotes, SettingsBookmarksNamed, SettingsBookmarksShared, SettingsQuickBookmarks,
     SettingsQuickBookmarksGutter, SettingsQuickBookmarksGutterClick, SettingsQuickBookmarksNumberedKeys,
     SettingsQuickBookmarkChordWait, SettingsQuickBookmarksScope, SettingsQuickBookmarksScopeProject,
-    SettingsQuickBookmarksScopeFile, SettingsQuickBookmarksImportIde);
+    SettingsQuickBookmarksScopeFile, SettingsQuickBookmarksImportIde, ModuleName);
 
   TAtlasBookmarksStrings = class
   public
@@ -151,7 +151,8 @@ const
      'Strg+1…9 springt:',
      'projektweit',
      'nur in der aktuellen Datei',
-     'IDE-Lesezeichen 1–9 beim ersten Öffnen übernehmen und dort entfernen'),
+     'IDE-Lesezeichen 1–9 beim ersten Öffnen übernehmen und dort entfernen',
+     'Lesezeichen'),
     ('Notes and bookmarks',
      'Note on this line…',
      'Delete note on this line',
@@ -255,7 +256,8 @@ const
      'Ctrl+1…9 jumps:',
      'project-wide',
      'only in the current file',
-     'Take over IDE bookmarks 1–9 on first open and remove them there'));
+     'Take over IDE bookmarks 1–9 on first open and remove them there',
+     'Bookmarks'));
 
 { TAtlasBookmarksStrings }
 

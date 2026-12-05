@@ -12,7 +12,7 @@ type
   TAtlasCommandsTextId = (AttachCommand, BoardCommand, BoardViewMenu, FlowCommand, FlowViewMenu, BlameIssuesCommand,
     IssuePreviewCommand, TrackerLoginCommand, CiLoginCommand, TimeOpenCommand,
     // Untermenü im Hauptmenü Atlas.
-    MenuGroupTracker);
+    MenuGroupTracker, ModuleName);
 
   TAtlasCommandsStrings = class
   public
@@ -36,6 +36,7 @@ const
      'Zugang zum Issue-Tracker hinterlegen …',
      'Zugang zum Build-Server hinterlegen …',
      'Offene Zeitbuchungen …',
+     'Issue-Tracker',
      'Issue-Tracker'),
     ('Attach to issue …',
      'Board',
@@ -47,6 +48,7 @@ const
      'Store issue tracker access …',
      'Store build server access …',
      'Pending time entries …',
+     'Issue tracker',
      'Issue tracker'));
 
 { TAtlasCommandsStrings }

@@ -18,6 +18,9 @@ type
     procedure FollowsLanguageOfBase;
     [Test]
     procedure LocalTimeEmptyWithoutTime;
+    /// <summary>Name der Modulseite unter Optionen › Atlas › Module folgt der Sprache (#3569).</summary>
+    [Test]
+    procedure ModuleNameFollowsLanguage;
   end;
 
 implementation
@@ -81,6 +84,15 @@ procedure TAtlasWelcomeStringsTests.LocalTimeEmptyWithoutTime;
 begin
   Assert.AreEqual('', TAtlasWelcomeStrings.LocalTime(0));
   Assert.AreNotEqual('', TAtlasWelcomeStrings.LocalTime(EncodeDate(2026, 11, 21)));
+end;
+
+procedure TAtlasWelcomeStringsTests.ModuleNameFollowsLanguage;
+begin
+  AssertModuleName('Willkommensseite', 'Welcome page',
+    function: string
+    begin
+      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.ModuleName);
+    end);
 end;
 
 initialization

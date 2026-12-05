@@ -123,7 +123,7 @@ type
     WelcomeIssuesSwitchFailed, WelcomeIssuesBranchMissing, SettingsWelcomeContinueIssues,
     SettingsWelcomeContinueIssuesCount,
     // Untermenü im Hauptmenü Atlas.
-    MenuGroupWelcome);
+    MenuGroupWelcome, ModuleName);
 
   TAtlasWelcomeStrings = class
   public
@@ -601,6 +601,7 @@ const
      'Weiterarbeiten: Branch %s nicht mehr vorhanden, nur Reiter.',
      'Reiter „Issues“ (Arbeitsstand je aktivem Issue merken)',
      'Anzahl der Arbeitsstände je Issue (1–30)',
+     'Willkommensseite',
      'Willkommensseite'),
     ('Good night',
      'Good morning',
@@ -1060,6 +1061,7 @@ const
      'Continue working: branch %s no longer exists, only tabs.',
      '"Issues" tab (remember the work state per active issue)',
      'Number of work states per issue (1–30)',
+     'Welcome page',
      'Welcome page'));
 
 { TAtlasWelcomeStrings }

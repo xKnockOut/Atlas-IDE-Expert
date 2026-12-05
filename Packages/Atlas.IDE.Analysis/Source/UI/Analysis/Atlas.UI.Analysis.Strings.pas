@@ -78,7 +78,7 @@ type
     RoleUnitBadThing, RoleUnitReservedThing, RoleUnitFailed,
     ArchitectureScopeProject, ArchitectureScopeGroup,
     // Untermenü im Hauptmenü Atlas.
-    MenuGroupAnalysis);
+    MenuGroupAnalysis, ModuleName);
 
   TAtlasAnalysisStrings = class
   public
@@ -372,6 +372,7 @@ const
      'Unit nach Architekturrolle: %s',
      'Projekt',
      'Projektgruppe',
+     'Analyse',
      'Analyse'),
     ('Atlas Architecture',
      'Architecture overview',
@@ -649,6 +650,7 @@ const
      'Unit by architecture role: %s',
      'Project',
      'Project group',
+     'Analysis',
      'Analysis'));
 
 { TAtlasAnalysisStrings }

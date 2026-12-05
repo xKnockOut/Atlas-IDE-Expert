@@ -178,8 +178,8 @@ end;
 function TAtlasRulesModule.Info: TAtlasModuleInfo;
 begin
   // Die Befehle liefen mit den Editorbefehlen schon im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Prüfregeln', TAtlasVersion.cVersion, HInstance, // german-ok
-    TAtlasSafeLevel.Safe, cSwitch);
+  Result := TAtlasModuleHost.Info(cModuleId, TAtlasRulesStrings.Text(TAtlasRulesTextId.ModuleName),
+    TAtlasVersion.cVersion, HInstance, TAtlasSafeLevel.Safe, cSwitch);
 end;
 
 procedure TAtlasRulesModule.Start;

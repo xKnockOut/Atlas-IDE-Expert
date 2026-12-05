@@ -213,8 +213,8 @@ end;
 function TAtlasBookmarksModule.Info: TAtlasModuleInfo;
 begin
   // Notizen und benannte Lesezeichen gab es schon im abgesicherten Start (nur lokale Dateien).
-  Result := TAtlasModuleHost.Info(cModuleId, 'Lesezeichen', TAtlasVersion.cVersion, HInstance,
-    TAtlasSafeLevel.Safe, cSwitch);
+  Result := TAtlasModuleHost.Info(cModuleId, TAtlasBookmarksStrings.Text(TAtlasBookmarksTextId.ModuleName),
+    TAtlasVersion.cVersion, HInstance, TAtlasSafeLevel.Safe, cSwitch);
 end;
 procedure TAtlasBookmarksModule.Start;
 begin

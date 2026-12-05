@@ -64,8 +64,8 @@ end;
 function TAtlasHelpModule.Info: TAtlasModuleInfo;
 begin
   // Nur Verweise auf die Doku, kein Editoreingriff: auch im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Help', TAtlasVersion.cVersion, HInstance,
-    TAtlasSafeLevel.Safe, cSwitch);
+  Result := TAtlasModuleHost.Info(cModuleId, TAtlasHelpStrings.Text(TAtlasHelpTextId.ModuleName),
+    TAtlasVersion.cVersion, HInstance, TAtlasSafeLevel.Safe, cSwitch);
 end;
 
 procedure TAtlasHelpModule.Start;

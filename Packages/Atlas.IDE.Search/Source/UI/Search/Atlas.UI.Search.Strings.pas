@@ -53,7 +53,7 @@ type
     UnitSearchGroupProject, UnitSearchGroupFolder, UnitSearchGroupNone, UnitSearchOriginActive,
     UnitSearchOriginGroup, UnitSearchOriginSearchPath, UnitSearchOriginLibrary,
     // Untermenü im Hauptmenü Atlas.
-    MenuGroupUnits);
+    MenuGroupUnits, ModuleName);
 
   TAtlasSearchStrings = class
   public
@@ -278,7 +278,8 @@ const
      'Projektgruppe',
      'Suchpfad',
      'Bibliothek',
-     'Units und Abfragen'),
+     'Units und Abfragen',
+     'Suche'),
     ('IDE dialog Search units',
      'Search unit …  p:project  t:form  -t:test',
      'Unit',
@@ -487,7 +488,8 @@ const
      'Project group',
      'Search path',
      'Library',
-     'Units and queries'));
+     'Units and queries',
+     'Search'));
 
 { TAtlasSearchStrings }
 

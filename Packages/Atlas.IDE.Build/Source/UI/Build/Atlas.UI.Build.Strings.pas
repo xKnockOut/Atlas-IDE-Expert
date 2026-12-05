@@ -52,7 +52,7 @@ type
     TasksIssueTasksType, TasksIssueTaskType, TasksIssueDuplicateName,
     RunningProgramTitle, RunningProgramText, RunningProgramStop, RunningProgramKeep, RunningProgramAlways,
     RunningProgramNotStopped, RunningProgramPackageLoaded, SettingsStopRunningProgram,
-    SettingsStopRunningProgramAsk, SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever);
+    SettingsStopRunningProgramAsk, SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, ModuleName);
 
   TAtlasBuildStrings = class
   public
@@ -242,7 +242,8 @@ const
      'Läuft das Programm noch, vor dem Build:',
      'fragen',
      'beenden',
-     'nichts tun'),
+     'nichts tun',
+     'Build-Werkzeuge'),
     ('Start profile: …',
      'Start profile: %s',
      'Start profile: –',
@@ -415,7 +416,8 @@ const
      'If the program is still running, before the build:',
      'ask',
      'stop it',
-     'do nothing'));
+     'do nothing',
+     'Build tools'));
 
 { TAtlasBuildStrings }
 

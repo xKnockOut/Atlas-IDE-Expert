@@ -189,8 +189,8 @@ end;
 function TAtlasAnalysisModule.Info: TAtlasModuleInfo;
 begin
   // Lief mit den Editorbefehlen schon im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Analyse', TAtlasVersion.cVersion, HInstance,
-    TAtlasSafeLevel.Safe, cSwitch);
+  Result := TAtlasModuleHost.Info(cModuleId, TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ModuleName),
+    TAtlasVersion.cVersion, HInstance, TAtlasSafeLevel.Safe, cSwitch);
 end;
 procedure TAtlasAnalysisModule.Start;
 begin

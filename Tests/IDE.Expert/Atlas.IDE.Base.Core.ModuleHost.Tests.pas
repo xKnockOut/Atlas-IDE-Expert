@@ -16,6 +16,10 @@ type
   public
     [Test]
     procedure InfoCarriesAllFields;
+    /// <summary>#3569: Kein Modul gibt seinen Namen als festes Wort an, das sich zwischen Deutsch und Englisch
+    /// unterscheidet; der Name kommt aus den Texten des Moduls (Seite unter Optionen › Atlas › Module).</summary>
+    [Test]
+    procedure ModuleNamesFollowLanguage;
     [Test]
     procedure AdmitOnlyWithMatchingContract;
     [Test]
@@ -47,13 +51,16 @@ uses
   System.SysUtils,
   System.Classes,
   System.SyncObjs,
+  System.IOUtils,
+  System.StrUtils,
   Atlas.Plugin.Diagnostics.UnloadSafety,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Handshake,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.Tests.Lists;
+  Atlas.Tests.Lists,
+  Atlas.Tests.Files;
 
 type
   TLog = class
@@ -151,6 +158,66 @@ begin
   Result := ARegistry.RegisterModule(mModule);
 end;
 
+const
+  cInfoCall = 'TAtlasModuleHost.Info(';
+  /// <summary>Modulnamen, die auf Deutsch und Englisch gleich lauten.</summary>
+  cNeutralModuleNames: array[0..4] of string = ('Build-Pipeline', 'Debugger', 'Designer', 'Editor', 'Tests');
+
+/// <summary>Zweites Argument des Aufrufs, der bei AStart (hinter der Klammer) beginnt, wenn es ein
+/// Zeichenkettenliteral ist; sonst ''.</summary>
+function NameLiteral(const AText: string; AStart: Integer): string;
+var
+  mPos: Integer;
+  mEnd: Integer;
+begin
+  Result := '';
+  mPos := PosEx(',', AText, AStart);
+  if mPos = 0 then
+  begin
+    Exit;
+  end;
+  Inc(mPos);
+  while (mPos <= Length(AText)) and CharInSet(AText[mPos], [' ', #9, #13, #10]) do
+  begin
+    Inc(mPos);
+  end;
+  if (mPos > Length(AText)) or (AText[mPos] <> '''') then
+  begin
+    Exit;
+  end;
+  mEnd := PosEx('''', AText, mPos + 1);
+  if mEnd > 0 then
+  begin
+    Result := Copy(AText, mPos + 1, mEnd - mPos - 1);
+  end;
+end;
+
+/// <summary>Units unter AFolder, die TAtlasModuleHost.Info einen festen Namen geben, der nicht in beiden
+/// Sprachen gleich lautet; je Fund " Unit: Name".</summary>
+function FixedModuleNames(const AFolder: string): string;
+var
+  mFileName: string;
+  mText: string;
+  mName: string;
+  mPos: Integer;
+begin
+  Result := '';
+  for mFileName in TDirectory.GetFiles(AFolder, '*.pas', TSearchOption.soAllDirectories) do
+  begin
+    mText := TFile.ReadAllText(mFileName, TEncoding.UTF8);
+    mPos := Pos(cInfoCall, mText);
+    while mPos > 0 do
+    begin
+      mName := NameLiteral(mText, mPos + Length(cInfoCall));
+      if (mName <> '') and not MatchText(mName, cNeutralModuleNames) then
+      begin
+        Result := Result + ' ' + ExtractFileName(mFileName) + ': ' + mName;
+      end;
+      mPos := PosEx(cInfoCall, mText, mPos + 1);
+    end;
+  end;
+end;
+
 { TModuleHostTests }
 
 procedure TModuleHostTests.InfoCarriesAllFields;
@@ -164,6 +231,15 @@ begin
   Assert.AreEqual(UInt64(42), UInt64(mInfo.Handle));
   Assert.AreEqual<TAtlasSafeLevel>(TAtlasSafeLevel.Safe, mInfo.MinLevel);
   Assert.AreEqual('schalter', mInfo.Switch);
+end;
+
+procedure TModuleHostTests.ModuleNamesFollowLanguage;
+var
+  mFolder: string;
+begin
+  mFolder := TTestData.Path(TPath.Combine('..', 'Packages'));
+  Assert.AreNotEqual('', mFolder, 'Quelltexte nicht gefunden');
+  Assert.AreEqual('', FixedModuleNames(mFolder), 'Modulname fest statt aus den Texten des Moduls');
 end;
 
 procedure TModuleHostTests.AdmitOnlyWithMatchingContract;
