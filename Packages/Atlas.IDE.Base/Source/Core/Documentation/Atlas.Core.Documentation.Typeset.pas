@@ -70,8 +70,13 @@ type
     Color: TAtlasDocColor;
     HasLink: Boolean;
     Link: TAtlasDocLink;
+    /// <summary>Text einzeilig, zu lang mit „…“ gekürzt statt umbrochen (Namen, #3565).</summary>
+    Clip: Boolean;
     class function OfRuns(const ARuns: TAtlasDocRuns; AColor: TAtlasDocColor): TDocCell; static;
     class function OfText(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor): TDocCell;
+      static;
+    /// <summary>Name in einer Namensspalte: einzeilig, zu lang mit „…“ gekürzt.</summary>
+    class function OfName(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor): TDocCell;
       static;
   end;
 
@@ -205,6 +210,12 @@ begin
   Result.Text := AText;
   Result.Face := AFace;
   Result.Color := AColor;
+end;
+
+class function TDocCell.OfName(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor): TDocCell;
+begin
+  Result := OfText(AText, AFace, AColor);
+  Result.Clip := True;
 end;
 
 { TLayoutBuilder }
@@ -658,6 +669,33 @@ begin
   end;
 end;
 
+/// <summary>Text für eine Zeile der Breite AWidth: passt er nicht, gekürzt mit „…“ (mindestens ein Zeichen).
+/// </summary>
+function ClippedText(const AText: string; const AFace: TAtlasDocFace; AWidth: Integer;
+  const AMeasure: TAtlasDocMeasure): string;
+const
+  cEllipsis = '…';
+var
+  mCount: Integer;
+begin
+  if AMeasure(AText, AFace) <= AWidth then
+  begin
+    Result := AText;
+    Exit;
+  end;
+  mCount := Length(AText) - 1;
+  while (mCount > 1) and (AMeasure(Copy(AText, 1, mCount) + cEllipsis, AFace) > AWidth) do
+  begin
+    Dec(mCount);
+  end;
+  // Kein halbes Ersatzzeichenpaar vor der Auslassung.
+  if (mCount > 1) and (AText[mCount] >= #$D800) and (AText[mCount] <= #$DBFF) then
+  begin
+    Dec(mCount);
+  end;
+  Result := Copy(AText, 1, mCount) + cEllipsis;
+end;
+
 procedure TLayoutBuilder.AddWhole(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor;
   ALink: Integer);
 begin
@@ -914,7 +952,16 @@ begin
         begin
           mLinkIndex := mBuilders[mIndex].AddLink(mCell.Link);
         end;
-        mBuilders[mIndex].AddWords(mCell.Text, mCell.Face, mCell.Color, mCell.HasLink, mLinkIndex);
+        if mCell.Clip then
+        begin
+          // Ein neuer Baustein beginnt am linken Rand: verfügbar ist die ganze Spaltenbreite.
+          mBuilders[mIndex].AddSpan(ClippedText(mCell.Text, mCell.Face, Max(1, mWidth), FMeasure), mCell.Face,
+            mCell.Color, mCell.HasLink, mLinkIndex);
+        end
+        else
+        begin
+          mBuilders[mIndex].AddWords(mCell.Text, mCell.Face, mCell.Color, mCell.HasLink, mLinkIndex);
+        end;
       end;
       Inc(mLeft, mWidth + FMetrics.ColumnGap);
     end;
@@ -1184,7 +1231,7 @@ end;
 
 function TDocSections.LinkCell(const ASection: TAtlasDocSection): TDocCell;
 begin
-  Result := TDocCell.OfText(ASection.Name, FMono, TAtlasDocColor.Error);
+  Result := TDocCell.OfName(ASection.Name, FMono, TAtlasDocColor.Error);
   // Klasse anklickbar, wenn der Server sie gefunden hat.
   if ASection.NameRef.HasLocation then
   begin
@@ -1220,12 +1267,12 @@ procedure TDocSections.ParamRow(const AName, AType: string; const ARuns: TAtlasD
 begin
   if FThreeColumns then
   begin
-    FBuilder.Columns([TDocCell.OfText(AName, FName, ANameColor), TDocCell.OfText(AType, FMono,
+    FBuilder.Columns([TDocCell.OfName(AName, FName, ANameColor), TDocCell.OfText(AType, FMono,
       TAtlasDocColor.Muted), TDocCell.OfRuns(ARuns, ATextColor)], [FNameWidth, FTypeWidth]);
   end
   else
   begin
-    FBuilder.Columns([TDocCell.OfText(AName, FName, ANameColor), TDocCell.OfRuns(ARuns, ATextColor)],
+    FBuilder.Columns([TDocCell.OfName(AName, FName, ANameColor), TDocCell.OfRuns(ARuns, ATextColor)],
       [FNameWidth]);
   end;
 end;
@@ -1243,6 +1290,8 @@ begin
     FNameWidth := Max(FNameWidth, Width(mParam.Name, FName, TAtlasDocLayout.cNameColumnPercent));
     FTypeWidth := Max(FTypeWidth, Width(mParam.TypeText, FMono, TAtlasDocLayout.cTypeColumnPercent));
   end;
+  // Der Name bleibt ganz (#3565): Wird es mit dem Typ zu breit, gibt die Typspalte nach.
+  FTypeWidth := Max(1, Min(FTypeWidth, FWidth * TAtlasDocLayout.cNameTypeColumnPercent div 100 - FNameWidth));
 end;
 
 procedure TDocSections.KnownParams(const ASections: TArray<TAtlasDocSection>);
@@ -1284,7 +1333,7 @@ begin
   mNameWidth := NameColumn(ASections, ACount, FName, TAtlasDocLayout.cNameColumnPercent);
   for mIndex := 0 to Min(ACount, Length(ASections)) - 1 do
   begin
-    FBuilder.Columns([TDocCell.OfText(ASections[mIndex].Name, FName, TAtlasDocColor.Accent),
+    FBuilder.Columns([TDocCell.OfName(ASections[mIndex].Name, FName, TAtlasDocColor.Accent),
       TDocCell.OfRuns(ASections[mIndex].Runs, TAtlasDocColor.Text)], [mNameWidth]);
   end;
 end;
