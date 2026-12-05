@@ -51,9 +51,8 @@ type
     /// <summary>Gezeigte Liste für die Texte der Fußzeile.</summary>
     function ListState: TAtlasCompletionList;
   public
-    /// <summary>Details zum gewählten Eintrag im Panelbereich zeigen; öffnet ihn bei Bedarf.</summary>
-    /// <summary>AHidePanel (#3567): Details leeren und den Bereich ausblenden statt sie zu zeigen; ShowDetails mit
-    /// Inhalt zeigt ihn wieder.</summary>
+    /// <summary>Details zum gewählten Eintrag im Panelbereich zeigen; öffnet ihn bei Bedarf. Mit AHidePanel (#3567)
+    /// stattdessen leeren und den Bereich ausblenden; ShowDetails mit Inhalt zeigt ihn wieder.</summary>
     procedure ShowDetails(const ADetails: TAtlasItemDetails; AHidePanel: Boolean = False);
     /// <summary>Details leeren; ein offener Panelbereich bleibt mit Hinweis stehen, außer mit AHidePanel (#3567).
     /// </summary>
