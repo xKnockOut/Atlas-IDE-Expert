@@ -65,13 +65,133 @@ uses
   Winapi.Windows,
   System.Math;
 
+type
+  /// <summary>Rechnung zu TAtlasToolRowLayout.Arrange: Eingaben, laufende Zeile und Stelle.</summary>
+  TToolRowPlan = record
+    Widths: TArray<Integer>;
+    LeftCount: Integer;
+    Width: Integer;
+    MinFirst: Integer;
+    RowHeight: Integer;
+    Gap: Integer;
+    ControlHeight: Integer;
+    Row: Integer;
+    X: Integer;
+    /// <summary>Sichtbare Elemente AFrom..ATo samt Abstand dahinter.</summary>
+    function GroupWidth(AFrom, ATo: Integer): Integer;
+    function HasFirst: Boolean;
+    function FitsOneRow(ALeftRest, ARight: Integer): Boolean;
+    procedure Place(var ALayout: TAtlasToolRowLayout; AIndex, AWidth: Integer);
+    procedure PlaceOneRow(var ALayout: TAtlasToolRowLayout; ALeftRest, ARight: Integer);
+    /// <summary>AFrom..ATo von links in Zeilen, je höchstens so breit wie die Leiste.</summary>
+    procedure Flow(var ALayout: TAtlasToolRowLayout; AFrom, ATo: Integer);
+  end;
+
+{ TToolRowPlan }
+
+function TToolRowPlan.GroupWidth(AFrom, ATo: Integer): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := 0;
+  for mIndex := AFrom to ATo do
+  begin
+    if Widths[mIndex] > 0 then
+    begin
+      Inc(Result, Widths[mIndex] + Gap);
+    end;
+  end;
+end;
+
+function TToolRowPlan.HasFirst: Boolean;
+begin
+  Result := (LeftCount > 0) and (Widths[0] > 0);
+end;
+
+function TToolRowPlan.FitsOneRow(ALeftRest, ARight: Integer): Boolean;
+var
+  mLeftMin: Integer;
+begin
+  if not HasFirst and (ALeftRest = 0) then
+  begin
+    Exit(Gap + ARight <= Width);
+  end;
+  mLeftMin := ALeftRest;
+  if HasFirst then
+  begin
+    Inc(mLeftMin, Min(MinFirst, Widths[0]));
+  end
+  else
+  begin
+    // Ohne erstes Element zählt der Abstand vor dem ersten sichtbaren nicht doppelt.
+    Dec(mLeftMin, Gap);
+  end;
+  Result := Gap + mLeftMin + ARight + Gap <= Width;
+end;
+
+procedure TToolRowPlan.Place(var ALayout: TAtlasToolRowLayout; AIndex, AWidth: Integer);
+begin
+  ALayout.Rects[AIndex] := TRect.Create(X, Row * RowHeight + Gap, X + AWidth, Row * RowHeight + Gap +
+    ControlHeight);
+  Inc(X, AWidth + Gap);
+end;
+
+procedure TToolRowPlan.PlaceOneRow(var ALayout: TAtlasToolRowLayout; ALeftRest, ARight: Integer);
+var
+  mIndex: Integer;
+begin
+  if HasFirst then
+  begin
+    // Das erste schrumpft auf den Platz, den die übrigen lassen.
+    Place(ALayout, 0, Max(Min(Widths[0], Width - 2 * Gap - ARight - ALeftRest), 1));
+  end;
+  for mIndex := 1 to LeftCount - 1 do
+  begin
+    if Widths[mIndex] > 0 then
+    begin
+      Place(ALayout, mIndex, Widths[mIndex]);
+    end;
+  end;
+  // Rechte rechtsbündig in Zeile 0, in der gegebenen Reihenfolge.
+  X := Max(Width - ARight, Gap);
+  for mIndex := LeftCount to High(Widths) do
+  begin
+    if Widths[mIndex] > 0 then
+    begin
+      Place(ALayout, mIndex, Widths[mIndex]);
+    end;
+  end;
+  ALayout.Height := RowHeight;
+end;
+
+procedure TToolRowPlan.Flow(var ALayout: TAtlasToolRowLayout; AFrom, ATo: Integer);
+var
+  mIndex, mWidth: Integer;
+begin
+  for mIndex := AFrom to ATo do
+  begin
+    if Widths[mIndex] <= 0 then
+    begin
+      Continue;
+    end;
+    // Höchstens so breit wie die Leiste (auch Elemente, die allein nicht passen).
+    mWidth := Max(Min(Widths[mIndex], Width - 2 * Gap), 1);
+    if (X > Gap) and (X + mWidth > Width - Gap) then
+    begin
+      Inc(Row);
+      X := Gap;
+    end;
+    Place(ALayout, mIndex, mWidth);
+  end;
+end;
+
 { TAtlasToolRowLayout }
 
 class function TAtlasToolRowLayout.Arrange(AWidth: Integer; const AWidths: TArray<Integer>; ALeftCount, AMinFirst,
   ARowHeight, AGap: Integer): TAtlasToolRowLayout;
 var
-  mIndex, mRight, mLeftRest, mLeftMin, mRow, mX, mWidth, mControlHeight, mLeftCount: Integer;
-  mHasFirst, mHasLeft, mOneRow: Boolean;
+  mPlan: TToolRowPlan;
+  mIndex, mLeftRest, mRight: Integer;
 begin
   Result := Default(TAtlasToolRowLayout);
   Result.Rects := nil;
@@ -80,126 +200,37 @@ begin
   begin
     Result.Rects[mIndex] := TRect.Empty;
   end;
-  mLeftCount := Max(0, Min(ALeftCount, Length(AWidths)));
-  mControlHeight := Max(ARowHeight - 2 * AGap, 1);
-  mHasFirst := (mLeftCount > 0) and (AWidths[0] > 0);
-  mHasLeft := False;
-  // Weitere linke Elemente samt Abstand davor, rechte samt Abstand davor.
-  mLeftRest := 0;
-  for mIndex := 0 to mLeftCount - 1 do
+  mPlan := Default(TToolRowPlan);
+  mPlan.Widths := AWidths;
+  mPlan.LeftCount := Max(0, Min(ALeftCount, Length(AWidths)));
+  mPlan.Width := AWidth;
+  mPlan.MinFirst := AMinFirst;
+  mPlan.RowHeight := ARowHeight;
+  mPlan.Gap := AGap;
+  mPlan.ControlHeight := Max(ARowHeight - 2 * AGap, 1);
+  mPlan.X := AGap;
+  // Weitere linke Elemente samt Abstand, rechte samt Abstand.
+  mLeftRest := mPlan.GroupWidth(1, mPlan.LeftCount - 1);
+  mRight := mPlan.GroupWidth(mPlan.LeftCount, High(AWidths));
+  if mPlan.FitsOneRow(mLeftRest, mRight) then
   begin
-    if AWidths[mIndex] > 0 then
-    begin
-      mHasLeft := True;
-      if mIndex > 0 then
-      begin
-        Inc(mLeftRest, AWidths[mIndex] + AGap);
-      end;
-    end;
-  end;
-  mRight := 0;
-  for mIndex := mLeftCount to High(AWidths) do
-  begin
-    if AWidths[mIndex] > 0 then
-    begin
-      Inc(mRight, AWidths[mIndex] + AGap);
-    end;
-  end;
-  if mHasLeft then
-  begin
-    mLeftMin := mLeftRest;
-    if mHasFirst then
-    begin
-      Inc(mLeftMin, Min(AMinFirst, AWidths[0]));
-    end
-    else if mLeftMin > 0 then
-    begin
-      // Ohne erstes Element zählt der Abstand vor dem ersten sichtbaren nicht doppelt.
-      Dec(mLeftMin, AGap);
-    end;
-    mOneRow := AGap + mLeftMin + mRight + AGap <= AWidth;
-  end
-  else
-  begin
-    mOneRow := AGap + mRight <= AWidth;
-  end;
-  mRow := 0;
-  mX := AGap;
-  if mOneRow then
-  begin
-    for mIndex := 0 to mLeftCount - 1 do
-    begin
-      if AWidths[mIndex] <= 0 then
-      begin
-        Continue;
-      end;
-      mWidth := AWidths[mIndex];
-      if mIndex = 0 then
-      begin
-        mWidth := Max(Min(mWidth, AWidth - 2 * AGap - mRight - mLeftRest), 1);
-      end;
-      Result.Rects[mIndex] := TRect.Create(mX, AGap, mX + mWidth, AGap + mControlHeight);
-      Inc(mX, mWidth + AGap);
-    end;
-    // Rechte rechtsbündig in Zeile 0, in der gegebenen Reihenfolge.
-    mX := Max(AWidth - mRight, AGap);
-    for mIndex := mLeftCount to High(AWidths) do
-    begin
-      if AWidths[mIndex] > 0 then
-      begin
-        Result.Rects[mIndex] := TRect.Create(mX, AGap, mX + AWidths[mIndex], AGap + mControlHeight);
-        Inc(mX, AWidths[mIndex] + AGap);
-      end;
-    end;
-    Result.Height := ARowHeight;
+    mPlan.PlaceOneRow(Result, mLeftRest, mRight);
     Exit;
   end;
-  // Umbruch: linke von links, neue Zeile, sobald eines nicht mehr passt; das erste höchstens so breit wie die Leiste.
-  for mIndex := 0 to mLeftCount - 1 do
+  // Umbruch: linke von links, die rechten beginnen eine neue Zeile.
+  mPlan.Flow(Result, 0, mPlan.LeftCount - 1);
+  if mPlan.HasFirst or (mLeftRest > 0) then
   begin
-    if AWidths[mIndex] <= 0 then
-    begin
-      Continue;
-    end;
-    // Höchstens so breit wie die Leiste (das erste wie bisher; weitere, die allein nicht passen, ebenso).
-    mWidth := Max(Min(AWidths[mIndex], AWidth - 2 * AGap), 1);
-    if (mX > AGap) and (mX + mWidth > AWidth - AGap) then
-    begin
-      Inc(mRow);
-      mX := AGap;
-    end;
-    Result.Rects[mIndex] := TRect.Create(mX, mRow * ARowHeight + AGap, mX + mWidth,
-      mRow * ARowHeight + AGap + mControlHeight);
-    Inc(mX, mWidth + AGap);
+    Inc(mPlan.Row);
+    mPlan.X := AGap;
   end;
-  if mHasLeft then
-  begin
-    // Die rechten beginnen eine neue Zeile.
-    Inc(mRow);
-    mX := AGap;
-  end;
-  for mIndex := mLeftCount to High(AWidths) do
-  begin
-    if AWidths[mIndex] <= 0 then
-    begin
-      Continue;
-    end;
-    mWidth := Max(Min(AWidths[mIndex], AWidth - 2 * AGap), 1);
-    if (mX > AGap) and (mX + mWidth > AWidth - AGap) then
-    begin
-      Inc(mRow);
-      mX := AGap;
-    end;
-    Result.Rects[mIndex] := TRect.Create(mX, mRow * ARowHeight + AGap, mX + mWidth,
-      mRow * ARowHeight + AGap + mControlHeight);
-    Inc(mX, mWidth + AGap);
-  end;
-  if (mX = AGap) and (mRow > 0) then
+  mPlan.Flow(Result, mPlan.LeftCount, High(AWidths));
+  if (mPlan.X = AGap) and (mPlan.Row > 0) then
   begin
     // Kein Element in der letzten Zeile.
-    Dec(mRow);
+    Dec(mPlan.Row);
   end;
-  Result.Height := (mRow + 1) * ARowHeight;
+  Result.Height := (mPlan.Row + 1) * ARowHeight;
 end;
 
 { TAtlasToolRow }

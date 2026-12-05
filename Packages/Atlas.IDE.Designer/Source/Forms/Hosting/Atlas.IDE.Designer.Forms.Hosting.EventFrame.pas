@@ -68,14 +68,15 @@ type
     FOnOptions: TProc;
     FOnPainted: TProc;
     function AddCombo(const AItems: array of string): TComboBox;
-    function AddMenuItem(const ACaption: string; const AOnClick: TNotifyEvent): TMenuItem;
+    /// <summary>Eintrag des Kontextmenüs für die gewählte Zeile; ACommand: cShowCommand, cRenameCommand oder
+    /// cRemoveCommand, ausgeführt von RowCommandClick.</summary>
+    function AddMenuItem(const ACaption: string; ACommand: Integer): TMenuItem;
     function SelectedRow(out ARow: TAtlasEventRow): Boolean;
     procedure OptionsChanged(Sender: TObject);
     procedure ListDblClick(Sender: TObject);
     procedure MenuPopup(Sender: TObject);
-    procedure ShowClick(Sender: TObject);
-    procedure RenameClick(Sender: TObject);
-    procedure RemoveClick(Sender: TObject);
+    /// <summary>Befehl des Menüeintrags (Tag) mit der gewählten Zeile: OnShow, OnRename oder OnRemove.</summary>
+    procedure RowCommandClick(Sender: TObject);
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
@@ -132,6 +133,10 @@ const
 
   cNoGroup = '–';
   cLinesColumn = 4;
+  /// <summary>Befehle des Kontextmenüs (Tag der Einträge).</summary>
+  cShowCommand = 0;
+  cRenameCommand = 1;
+  cRemoveCommand = 2;
 
 { TAtlasEventFrame }
 
@@ -180,10 +185,43 @@ begin
   mBars.Load;
 end;
 
-constructor TAtlasEventFrame.Create(AOwner: TComponent);
+/// <summary>Kontextmenü und Liste der Ereignisse samt Spalten.</summary>
+procedure CreateEventList(AFrame: TAtlasEventFrame);
 var
   mIndex: Integer;
   mColumn: TListColumn;
+begin
+  AFrame.FParts.Menu := TPopupMenu.Create(AFrame);
+  AFrame.FParts.Menu.OnPopup := AFrame.MenuPopup;
+  AFrame.AddMenuItem(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmShow), cShowCommand);
+  AFrame.AddMenuItem(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmRename), cRenameCommand);
+  AFrame.FParts.RemoveItem := AFrame.AddMenuItem(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmRemove),
+    cRemoveCommand);
+  AFrame.FParts.List := TAtlasListView.Create(AFrame);
+  AFrame.FParts.List.Parent := AFrame;
+  AFrame.FParts.List.Align := alClient;
+  AFrame.FParts.List.ViewStyle := vsReport;
+  AFrame.FParts.List.RowSelect := True;
+  AFrame.FParts.List.ReadOnly := True;
+  AFrame.FParts.List.HideSelection := False;
+  // Keine Gruppen von Windows: Deren Köpfe folgen nicht dem IDE-Thema (dunkelblau auf dunkel). Überschriften
+  // sind eigene Zeilen, gezeichnet in ListCustomDrawItem.
+  AFrame.FParts.List.PopupMenu := AFrame.FParts.Menu;
+  for mIndex := 0 to High(cColumnWidths) do
+  begin
+    mColumn := AFrame.FParts.List.Columns.Add;
+    mColumn.Caption := TAtlasDesignerViewStrings.Text(cColumnTexts[mIndex]);
+    mColumn.Width := MulDiv(cColumnWidths[mIndex], AFrame.CurrentPPI, cBasePpi);
+  end;
+  AFrame.FParts.List.Columns[cLinesColumn].Alignment := taRightJustify;
+  AFrame.FParts.List.OnDblClick := AFrame.ListDblClick;
+  AFrame.FParts.List.OnCustomDrawItem := AFrame.ListCustomDrawItem;
+  AFrame.FParts.List.OnCustomDraw := AFrame.ListPaint;
+  AFrame.FParts.List.OnSelectItem := AFrame.ListSelectItem;
+end;
+
+constructor TAtlasEventFrame.Create(AOwner: TComponent);
+var
   mFilterBar: TAtlasFilterBar;
 begin
   inherited Create(AOwner);
@@ -220,32 +258,7 @@ begin
     TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmGroupEvent),
     TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmGroupHandler)]);
   FParts.Event := AddCombo([TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmAllEvents)]);
-  FParts.Menu := TPopupMenu.Create(Self);
-  FParts.Menu.OnPopup := MenuPopup;
-  AddMenuItem(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmShow), ShowClick);
-  AddMenuItem(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmRename), RenameClick);
-  FParts.RemoveItem := AddMenuItem(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmRemove), RemoveClick);
-  FParts.List := TAtlasListView.Create(Self);
-  FParts.List.Parent := Self;
-  FParts.List.Align := alClient;
-  FParts.List.ViewStyle := vsReport;
-  FParts.List.RowSelect := True;
-  FParts.List.ReadOnly := True;
-  FParts.List.HideSelection := False;
-  // Keine Gruppen von Windows: Deren Köpfe folgen nicht dem IDE-Thema (dunkelblau auf dunkel). Überschriften
-  // sind eigene Zeilen, gezeichnet in ListCustomDrawItem.
-  FParts.List.PopupMenu := FParts.Menu;
-  for mIndex := 0 to High(cColumnWidths) do
-  begin
-    mColumn := FParts.List.Columns.Add;
-    mColumn.Caption := TAtlasDesignerViewStrings.Text(cColumnTexts[mIndex]);
-    mColumn.Width := MulDiv(cColumnWidths[mIndex], CurrentPPI, cBasePpi);
-  end;
-  FParts.List.Columns[cLinesColumn].Alignment := taRightJustify;
-  FParts.List.OnDblClick := ListDblClick;
-  FParts.List.OnCustomDrawItem := ListCustomDrawItem;
-  FParts.List.OnCustomDraw := ListPaint;
-  FParts.List.OnSelectItem := ListSelectItem;
+  CreateEventList(Self);
   FParts.BarItem := CustomizeEventBar(Self, FParts, OptionsChanged);
 end;
 
@@ -294,11 +307,12 @@ begin
   Result.OnChange := OptionsChanged;
 end;
 
-function TAtlasEventFrame.AddMenuItem(const ACaption: string; const AOnClick: TNotifyEvent): TMenuItem;
+function TAtlasEventFrame.AddMenuItem(const ACaption: string; ACommand: Integer): TMenuItem;
 begin
   Result := TMenuItem.Create(FParts.Menu);
   Result.Caption := ACaption;
-  Result.OnClick := AOnClick;
+  Result.Tag := ACommand;
+  Result.OnClick := RowCommandClick;
   FParts.Menu.Items.Add(Result);
 end;
 
@@ -356,33 +370,22 @@ begin
   FParts.RemoveItem.Enabled := mHas and (mRow.Finding in [TAtlasEventFinding.Empty, TAtlasEventFinding.Unassigned]);
 end;
 
-procedure TAtlasEventFrame.ShowClick(Sender: TObject);
+procedure TAtlasEventFrame.RowCommandClick(Sender: TObject);
 var
   mRow: TAtlasEventRow;
+  mAction: TProc<TAtlasEventRow>;
 begin
-  if SelectedRow(mRow) and Assigned(FOnShow) then
-  begin
-    FOnShow(mRow);
+  case (Sender as TMenuItem).Tag of
+    cShowCommand:
+      mAction := FOnShow;
+    cRenameCommand:
+      mAction := FOnRename;
+  else
+    mAction := FOnRemove;
   end;
-end;
-
-procedure TAtlasEventFrame.RenameClick(Sender: TObject);
-var
-  mRow: TAtlasEventRow;
-begin
-  if SelectedRow(mRow) and Assigned(FOnRename) then
+  if SelectedRow(mRow) and Assigned(mAction) then
   begin
-    FOnRename(mRow);
-  end;
-end;
-
-procedure TAtlasEventFrame.RemoveClick(Sender: TObject);
-var
-  mRow: TAtlasEventRow;
-begin
-  if SelectedRow(mRow) and Assigned(FOnRemove) then
-  begin
-    FOnRemove(mRow);
+    mAction(mRow);
   end;
 end;
 

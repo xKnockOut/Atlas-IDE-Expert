@@ -58,28 +58,6 @@ type
     Login: Boolean;
   end;
 
-  /// <summary>Texte des Bereichs „Weiterarbeiten“, ohne Steuerelement.</summary>
-  TAtlasContinueTexts = class
-  public
-    /// <summary>Kopfzeile: „Name · 7 Reiter“.</summary>
-    class function TitleText(const AEntry: TAtlasContinueEntry): string; static;
-    /// <summary>Zweite Zeile: zuletzt bearbeitete Datei und Methode, z. B. „Kunde.pas › TKunde.Laden“.</summary>
-    class function DetailText(const AEntry: TAtlasContinueEntry): string; static;
-    /// <summary>„7 Reiter“ bzw. „1 Reiter“.</summary>
-    class function TabsText(ACount: Integer): string; static;
-    /// <summary>„gerade eben“, „vor 5 Min.“, „vor 2 Std.“, „gestern 18:40“ bzw. Datum mit Uhrzeit.</summary>
-    class function AgeText(AAtUtc, ANowUtc: TDateTime): string; static;
-    /// <summary>Zeile eines Commits: „abc1234 Betreff — Autor · Kunde.pas“.</summary>
-    class function CommitText(const ACommit: TAtlasContinueCommit): string; static;
-    class function CommitHint(const ACommit: TAtlasContinueCommit): string; static;
-    class function HintFor(const AEntry: TAtlasContinueEntry): string; static;
-    /// <summary>Spalten einer Zeile der Liste „Gemerkt“: Art, Text, Datei und Zeile, Projekt.</summary>
-    class function SavedCells(const AItem: TAtlasSavedItem): TArray<string>; static;
-    class function KindText(AKind: TAtlasSavedKind): string; static;
-    class function NowUtc: TDateTime; static;
-    class function LocalText(AUtc: TDateTime): string; static;
-  end;
-
   /// <summary>Reiter „Gemerkt“: Filterfeld und Liste der Notizen, Lesezeichen und Favoriten; Doppelklick oder
   /// Enter springt hin.</summary>
   TAtlasContinueSavedPage = class(TPanel)
@@ -233,7 +211,6 @@ uses
   Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
-  System.DateUtils,
   System.UITypes,
   Winapi.Windows,
   Vcl.Themes,
@@ -241,11 +218,11 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.Text.Uris,
   Atlas.Text.Arrays,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.IDE.Welcome.Page.Hosting.Rules,
+  Atlas.IDE.Welcome.Page.Hosting.ContinueTexts;
 
 const
   /// <summary>Marke mit dem Stand der letzten Schnellaktion: Innenabstand links und rechts, Unterkante und
@@ -253,9 +230,6 @@ const
   cBadgePadding = 6;
   cBadgeBottom = 19;
   cBadgeRadius = 16;
-  cSeparator = ' · ';
-  cArrow = ' ' + #$203A + ' ';
-  cDash = ' ' + #$2014 + ' ';
   cNoticeColor = TAtlasWelcomeMarks.cWarning;
 
 type
@@ -343,143 +317,6 @@ begin
     begin
       Result := AEntry.Project;
     end);
-end;
-
-{ TAtlasContinueTexts }
-
-class function TAtlasContinueTexts.TitleText(const AEntry: TAtlasContinueEntry): string;
-begin
-  Result := AEntry.Name + cSeparator + TabsText(AEntry.State.TabCount);
-end;
-
-class function TAtlasContinueTexts.DetailText(const AEntry: TAtlasContinueEntry): string;
-var
-  mTab: TAtlasWorkTab;
-begin
-  mTab := AEntry.LastTab;
-  Result := TTextUris.FileNameOf(Trim(mTab.FileName));
-  if mTab.Method <> '' then
-  begin
-    Result := Result + cArrow + mTab.Method;
-  end;
-end;
-
-class function TAtlasContinueTexts.TabsText(ACount: Integer): string;
-begin
-  // Gemeinsam mit dem Reiter „Issues“ (#2052).
-  Result := TAtlasContinueIssueTexts.TabsText(ACount);
-end;
-
-class function TAtlasContinueTexts.AgeText(AAtUtc, ANowUtc: TDateTime): string;
-begin
-  Result := TAtlasContinueIssueTexts.AgeText(AAtUtc, ANowUtc);
-end;
-
-class function TAtlasContinueTexts.CommitText(const ACommit: TAtlasContinueCommit): string;
-var
-  mNames: TArray<string>;
-  mFileName: string;
-begin
-  mNames := nil;
-  for mFileName in ACommit.Files do
-  begin
-    mNames := mNames + [TTextUris.FileNameOf(Trim(mFileName))];
-  end;
-  Result := ACommit.Commit.ShortHash + '  ' + ACommit.Commit.Summary + cDash + ACommit.Commit.Author;
-  if Length(mNames) > 0 then
-  begin
-    Result := Result + cSeparator + string.Join(', ', mNames);
-  end;
-end;
-
-class function TAtlasContinueTexts.CommitHint(const ACommit: TAtlasContinueCommit): string;
-var
-  mLines: TStringList;
-begin
-  mLines := TStringList.Create;
-  try
-    mLines.Add(ACommit.Commit.ShortHash + ' ' + ACommit.Commit.Summary);
-    mLines.Add(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueCommitAuthor, [ACommit.Commit.Author]));
-    mLines.Add(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueCommitDate,
-      [LocalText(ACommit.Commit.Date)]));
-    mLines.Add(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueCommitAffects,
-      [string.Join(', ', ACommit.Files)]));
-    mLines.Add(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeContinueCommitClick));
-    Result := TrimRight(mLines.Text);
-  finally
-    mLines.Free;
-  end;
-end;
-
-class function TAtlasContinueTexts.HintFor(const AEntry: TAtlasContinueEntry): string;
-var
-  mLines: TStringList;
-  mTab: TAtlasWorkTab;
-  mPlace: string;
-begin
-  mLines := TStringList.Create;
-  try
-    mLines.Add(AEntry.Project);
-    mLines.Add(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueHintSaved, [TabsText(AEntry.State.TabCount),
-      LocalText(AEntry.State.At)]));
-    mTab := AEntry.LastTab;
-    if mTab.FileName <> '' then
-    begin
-      mPlace := mTab.FileName;
-      if mTab.Line > 0 then
-      begin
-        mPlace := mPlace + ':' + IntToStr(mTab.Line);
-      end;
-      if mTab.Method <> '' then
-      begin
-        mPlace := mPlace + cArrow + mTab.Method;
-      end;
-      mLines.Add(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueHintLast, [mPlace]));
-    end;
-    mLines.Add(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeContinueHintResume));
-    Result := TrimRight(mLines.Text);
-  finally
-    mLines.Free;
-  end;
-end;
-
-class function TAtlasContinueTexts.SavedCells(const AItem: TAtlasSavedItem): TArray<string>;
-var
-  mText, mProject: string;
-begin
-  mText := AItem.Text;
-  if AItem.Lost then
-  begin
-    mText := mText + ' ' + TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSavedLost);
-  end;
-  mProject := AItem.ProjectName;
-  if AItem.Kind = TAtlasSavedKind.Favorite then
-  begin
-    mProject := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSavedAllProjects);
-  end;
-  Result := [KindText(AItem.Kind), mText, TAtlasWelcomeRules.Work.Place(AItem), mProject];
-end;
-
-class function TAtlasContinueTexts.KindText(AKind: TAtlasSavedKind): string;
-begin
-  case AKind of
-    TAtlasSavedKind.Note:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSavedNote);
-    TAtlasSavedKind.Bookmark:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSavedBookmark);
-  else
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSavedFavorite);
-  end;
-end;
-
-class function TAtlasContinueTexts.NowUtc: TDateTime;
-begin
-  Result := TTimeZone.Local.ToUniversalTime(Now);
-end;
-
-class function TAtlasContinueTexts.LocalText(AUtc: TDateTime): string;
-begin
-  Result := TAtlasWelcomeStrings.LocalTime(AUtc);
 end;
 
 { TContinuePainter }
@@ -580,7 +417,7 @@ begin
   begin
     Canvas.Font.Color := Colors.Muted;
     Canvas.TextRect(Rect(mLeft, mNameTop, ALimit, mNameBottom), mLeft, mNameTop,
-      cSeparator + TAtlasContinueTexts.TabsText(mEntry.State.TabCount));
+      TAtlasContinueTexts.cSeparator + TAtlasContinueTexts.TabsText(mEntry.State.TabCount));
   end;
   // Zweite Zeile: Datei und Methode; ohne Knöpfe bis vor „Fortsetzen“.
   mLeft := Scaled(TAtlasContinueRecentView.cIndent);

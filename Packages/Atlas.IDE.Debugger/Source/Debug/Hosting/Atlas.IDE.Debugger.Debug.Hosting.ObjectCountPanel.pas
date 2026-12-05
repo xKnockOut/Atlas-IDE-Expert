@@ -16,7 +16,6 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Grids,
-  Atlas.Vcl.Controls.FilterBar,
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
 
 type
@@ -63,6 +62,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Winapi.Windows,

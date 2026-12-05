@@ -293,6 +293,28 @@ begin
   Result.FileName := AFileName;
 end;
 
+/// <summary>Vorbereitete Leiste zeigen, nach vorn holen, Fokus ins Suchfeld und den Takt starten.</summary>
+procedure ShowPrepared(ABar: TAtlasSearchBar);
+begin
+  ABar.Visible := True;
+  // Vor alle Geschwister: Kein Fenster der IDE soll über der Leiste liegen.
+  ABar.BringToFront;
+  // Das Editorpanel ordnete beim ersten Einhängen nicht neu: Die Leiste stand über 90 px leerer Fläche statt
+  // ganz unten (erstes Strg+F wirkte zu hoch).
+  if ABar.Parent <> nil then
+  begin
+    ABar.Parent.Realign;
+  end;
+  TAtlasIdeSearch.LogLayout(ABar);
+  ABar.FocusText;
+  TAtlasIdeSearch.FProbed := 0;
+  TAtlasIdeSearch.FEntered := nil;
+  if TAtlasIdeSearch.FProbe <> nil then
+  begin
+    TAtlasIdeSearch.FProbe.Enabled := True;
+  end;
+end;
+
 class procedure TAtlasIdeSearch.Open(AInMethod, AReplace: Boolean; const APreset: TAtlasSearchQuery);
 var
   mView: IOTAEditView;
@@ -346,23 +368,7 @@ begin
   // Strg+H mit, Strg+F ohne Ersetzen-Zeile.
   mBar.ReplaceShown := AReplace;
   mBar.Prepare(mQuery, FindLogic.BarLevels(mText, mCursor), mHasSelection);
-  mBar.Visible := True;
-  // Vor alle Geschwister: Kein Fenster der IDE soll über der Leiste liegen.
-  mBar.BringToFront;
-  // Das Editorpanel ordnete beim ersten Einhängen nicht neu: Die Leiste stand über 90 px leerer Fläche statt
-  // ganz unten (erstes Strg+F wirkte zu hoch).
-  if mBar.Parent <> nil then
-  begin
-    mBar.Parent.Realign;
-  end;
-  LogLayout(mBar);
-  mBar.FocusText;
-  FProbed := 0;
-  FEntered := nil;
-  if FProbe <> nil then
-  begin
-    FProbe.Enabled := True;
-  end;
+  ShowPrepared(mBar);
   // Hervorheben und zählen, ohne zu springen: Der Vorschlag steht meist schon am Cursor.
   TAtlasIdeSearchSteps.Sync(False);
 end;
