@@ -14,6 +14,10 @@
 // - Gespeichert werden die AUSgeblendeten Kennungen je Fenster in ui.windowBars.hiddenControls (TAtlasWindowBars);
 //   SetStore ersetzt das (Atlas-Prüfung mit eigener Einstellung, Tests). ApplyAll liest nach einer Änderung der
 //   Einstellungen alle lebenden Leisten neu.
+// - Die Einträge des Untermenüs stehen fest, bevor das Menü aufgeht: Add und EndGroup bauen sie neu, Apply und das
+//   Aufgehen des eigenen Menüs setzen Häkchen und Sperre. Erst beim Aufklappen (OnClick des Untermenüs) zu füllen
+//   reicht in der IDE nicht: Ihr Kontextmenü der Andockfenster (Andocken, Immer im Vordergrund) übernimmt nur die
+//   vorhandenen Einträge und ruft dieses OnClick nicht, das Untermenü bliebe leer.
 
 interface
 
@@ -59,18 +63,24 @@ type
     FHidden: TArray<string>;
     FOrders: TArray<TOrder>;
     FBarMenu: TPopupMenu;
+    FSubMenus: TArray<TMenuItem>;
     FStore: TAtlasBarStore;
     FOnChanged: TProc;
     function IndexOf(const AId: string): Integer;
     function Known: TArray<string>;
     function EntryAvailable(AIndex: Integer): Boolean;
-    procedure AddItems(AOwner: TComponent; AParent: TMenuItem);
-    procedure SubMenuClick(Sender: TObject);
+    procedure AddItems(AParent: TMenuItem);
+    /// <summary>Alle Untermenüs „Leiste anpassen“ neu aufbauen (ARebuild) oder nur Häkchen und Sperre setzen.
+    /// </summary>
+    procedure RefreshMenus(ARebuild: Boolean);
+    procedure BarMenuPopup(Sender: TObject);
     procedure ToggleClick(Sender: TObject);
     procedure ShowAllClick(Sender: TObject);
     procedure TakeOrder(AControl: TControl);
     procedure SetShown(AControl: TControl; AShown: Boolean);
     procedure ResetHidden;
+  protected
+    procedure Notification(AComponent: TComponent; AOperation: TOperation); override;
   public
     constructor Create(AOwner: TComponent; const AWindowId: string); reintroduce;
     destructor Destroy; override;
@@ -154,6 +164,7 @@ begin
   FWindowId := AWindowId;
   FStore := DefaultStore(AWindowId);
   FBarMenu := TPopupMenu.Create(Self);
+  FBarMenu.OnPopup := BarMenuPopup;
   AddToMenu(FBarMenu, -1);
   if FLive = nil then
   begin
@@ -238,6 +249,7 @@ begin
     mEntry.Controls[mIndex] := AControls[mIndex];
   end;
   FEntries := FEntries + [mEntry];
+  RefreshMenus(True);
 end;
 
 procedure TAtlasBarCustomizer.AddControl(const AId: string; AControl: TControl);
@@ -250,6 +262,7 @@ begin
   if FEntries <> nil then
   begin
     FEntries[High(FEntries)].GroupEnd := True;
+    RefreshMenus(True);
   end;
 end;
 
@@ -298,7 +311,6 @@ function TAtlasBarCustomizer.AddToMenu(AMenu: TPopupMenu; AIndex: Integer): TMen
 begin
   Result := TMenuItem.Create(AMenu);
   Result.Caption := Text(TAtlasBarTextId.CustomizeBar);
-  Result.OnClick := SubMenuClick;
   if (AIndex < 0) or (AIndex > AMenu.Items.Count) then
   begin
     AMenu.Items.Add(Result);
@@ -307,34 +319,76 @@ begin
   begin
     AMenu.Items.Insert(AIndex, Result);
   end;
-  // Die Einträge entstehen beim Aufklappen (SubMenuClick): Bis dahin können noch Elemente dazukommen. Ein
-  // Platzhalter macht den Eintrag zum Untermenü.
-  Result.Add(NewLine);
+  // Das Menü kann vor dem Customizer gehen (Kontextmenü der Liste): dann aus FSubMenus (Notification).
+  Result.FreeNotification(Self);
+  FSubMenus := FSubMenus + [Result];
+  AddItems(Result);
+  RefreshMenus(False);
 end;
 
-procedure TAtlasBarCustomizer.AddItems(AOwner: TComponent; AParent: TMenuItem);
+procedure TAtlasBarCustomizer.Notification(AComponent: TComponent; AOperation: TOperation);
 var
   mIndex: Integer;
-  mItem: TMenuItem;
+begin
+  inherited Notification(AComponent, AOperation);
+  if AOperation <> opRemove then
+  begin
+    Exit;
+  end;
+  for mIndex := High(FSubMenus) downto 0 do
+  begin
+    if FSubMenus[mIndex] = AComponent then
+    begin
+      Delete(FSubMenus, mIndex, 1);
+    end;
+  end;
+end;
+
+/// <summary>Einträge von AParent neu: ein Häkchen je Element (Tag = Index), Trennstriche, „Alle zeigen“ (Tag -1).
+/// </summary>
+procedure TAtlasBarCustomizer.AddItems(AParent: TMenuItem);
+var
+  mIndex: Integer;
 begin
   AParent.Clear;
   for mIndex := 0 to High(FEntries) do
   begin
-    mItem := TAtlasMenus.Add(AOwner, AParent, FEntries[mIndex].Caption, mIndex, ToggleClick);
-    mItem.Checked := not IsHidden(FEntries[mIndex].Id);
-    mItem.Enabled := EntryAvailable(mIndex);
+    TAtlasMenus.Add(AParent, AParent, FEntries[mIndex].Caption, mIndex, ToggleClick);
     if FEntries[mIndex].GroupEnd and (mIndex < High(FEntries)) then
     begin
       AParent.Add(NewLine);
     end;
   end;
   AParent.Add(NewLine);
-  TAtlasMenus.Add(AOwner, AParent, Text(TAtlasBarTextId.ShowAll), 0, ShowAllClick);
+  TAtlasMenus.Add(AParent, AParent, Text(TAtlasBarTextId.ShowAll), -1, ShowAllClick);
 end;
 
-procedure TAtlasBarCustomizer.SubMenuClick(Sender: TObject);
+procedure TAtlasBarCustomizer.RefreshMenus(ARebuild: Boolean);
+var
+  mSub, mItem: TMenuItem;
+  mIndex: Integer;
 begin
-  AddItems(Sender as TMenuItem, Sender as TMenuItem);
+  for mSub in FSubMenus do
+  begin
+    if ARebuild then
+    begin
+      AddItems(mSub);
+    end;
+    for mIndex := 0 to mSub.Count - 1 do
+    begin
+      mItem := mSub.Items[mIndex];
+      if not mItem.IsLine and (mItem.Tag >= 0) and (mItem.Tag <= High(FEntries)) then
+      begin
+        mItem.Checked := not IsHidden(FEntries[mItem.Tag].Id);
+        mItem.Enabled := EntryAvailable(mItem.Tag);
+      end;
+    end;
+  end;
+end;
+
+procedure TAtlasBarCustomizer.BarMenuPopup(Sender: TObject);
+begin
+  RefreshMenus(False);
 end;
 
 procedure TAtlasBarCustomizer.ToggleClick(Sender: TObject);
@@ -523,6 +577,7 @@ begin
     end;
     SetShown(mBar, mAny);
   end;
+  RefreshMenus(False);
 end;
 
 end.
