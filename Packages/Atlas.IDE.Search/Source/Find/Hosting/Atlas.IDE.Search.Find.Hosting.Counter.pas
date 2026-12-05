@@ -24,14 +24,15 @@ uses
   Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Hosting.Services;
 
-/// <summary>„3 von 12“, ohne Treffer an der Schreibmarke „12 Treffer“, ohne Treffer „keine Treffer“.</summary>
+/// <summary>„3 von 12“, ohne Treffer an der Schreibmarke „12 Treffer“, ohne Treffer „0 von 0“ (#3552; das
+/// Suchfeld ist dann rot umrandet).</summary>
 function PositionText(const AHits: TArray<TAtlasSearchHit>; const AAt: TAtlasSearchPos): string;
 var
   mIndex: Integer;
 begin
   if Length(AHits) = 0 then
   begin
-    Exit(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoHits));
+    Exit(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchHitPosition, [0, 0]));
   end;
   mIndex := FindLogic.IndexAt(AHits, AAt);
   if mIndex >= 0 then
@@ -67,7 +68,7 @@ begin
   end;
   if TAtlasIdeSearchSession.Last.Text = '' then
   begin
-    TAtlasIdeSearchSession.Bar.SetCounter('');
+    TAtlasIdeSearchSession.Bar.SetCounter('', False);
     TAtlasIdeSearchSession.Bar.ClearPreview;
     Exit;
   end;
@@ -78,18 +79,18 @@ begin
     if TAtlasIdeSearchSession.Files.Done then
     begin
       TAtlasIdeSearchSession.Bar.SetCounter(TAtlasIdeSearchSession.FilesCounter(
-        TAtlasFindTextId.SearchFilesCounter));
+        TAtlasFindTextId.SearchFilesCounter), False);
     end
     else
     begin
       TAtlasIdeSearchSession.Bar.SetCounter(TAtlasIdeSearchSession.FilesCounter(
-        TAtlasFindTextId.SearchFilesRunning));
+        TAtlasFindTextId.SearchFilesRunning), False);
     end;
   end
   else
   begin
     mHits := TAtlasIdeSearchEditor.HitsAtCursor(mView, TAtlasIdeSearchSession.Last, mLines, mAt);
-    TAtlasIdeSearchSession.Bar.SetCounter(PositionText(mHits, mAt));
+    TAtlasIdeSearchSession.Bar.SetCounter(PositionText(mHits, mAt), Length(mHits) = 0);
   end;
 end;
 

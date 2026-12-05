@@ -1109,6 +1109,7 @@ Atlas.IDE.Debugger.Debug.DataBreak.Tests
 Atlas.IDE.Debugger.Debug.DataBreakPatterns.Tests
 Atlas.IDE.Debugger.Debug.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.BarPlan.Tests
+Atlas.IDE.Search.Find.BarLayout.Tests
 Atlas.IDE.Search.Find.SelectAll.Tests
 Atlas.IDE.Search.Find.PreserveCase.Tests
 Atlas.IDE.Search.Find.ValueHits.Tests

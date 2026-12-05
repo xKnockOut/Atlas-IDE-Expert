@@ -79,6 +79,17 @@ type
     procedure SnippetMenuGraysCommentsInIdentifierMode;
     [Test]
     procedure SnippetMenuReportsInvalidOwnSnippets;
+    /// <summary>Ohne Beschriftungen (#3552): ↑, ↓ und Zähler in der Gruppe des Suchfelds, Hinweistexte in den
+    /// Feldern, Optionen als Umschalter.</summary>
+    [Test]
+    procedure ArrowsAndCounterBesideTheField;
+    /// <summary>Schmaler Editor (#3552): Gruppen brechen um, die Leiste wird höher, Schließen bleibt oben rechts.
+    /// </summary>
+    [Test]
+    procedure NarrowBarWrapsGroups;
+    /// <summary>Ohne Treffer (#3552): „0 von 0“ und das Suchfeld rot umrandet, mit Treffern nicht mehr.</summary>
+    [Test]
+    procedure NoHitsMarkTheField;
   end;
 
 implementation
@@ -343,7 +354,7 @@ begin
     mBar.Parts.IdentifierBox.Checked := False;
     Assert.AreEqual(2, mCount);
     Assert.IsTrue(mBar.Parts.CaseBox.Enabled, 'ohne Bezeichner-Modus wieder wählbar');
-    mBar.SetCounter('3 von 9');
+    mBar.SetCounter('3 von 9', False);
     Assert.AreEqual('3 von 9', mBar.Parts.CounterLabel.Caption);
   finally
     mHost.Free;
@@ -932,6 +943,90 @@ begin
     Assert.IsTrue(SnippetIndex(SnippetsOf(mBar).Menu, TAtlasRegexSnippetId.Own) >= 0, 'eigener Baustein im Menü');
     Assert.AreEqual('Eigen', SnippetsOf(mBar).Menu.Snippets[High(SnippetsOf(mBar).Menu.Snippets)].Name);
     Assert.Contains(mBar.InfoText, 'Kaputt', 'ungültiger Baustein gemeldet');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.ArrowsAndCounterBesideTheField;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mFind: TAtlasSearchBarGroup;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mFind := mBar.Parts.Groups[TAtlasSearchBarGroupKind.Find];
+    Assert.AreSame(TObject(mFind), TObject(mBar.Parts.TextFrame.Parent));
+    Assert.AreSame(TObject(mFind), TObject(mBar.Parts.PreviousButton.Parent), '↑ am Suchfeld');
+    Assert.AreSame(TObject(mFind), TObject(mBar.Parts.NextButton.Parent), '↓ am Suchfeld');
+    Assert.AreSame(TObject(mFind), TObject(mBar.Parts.CounterLabel.Parent), 'Zähler an den Pfeilen');
+    Assert.IsTrue(mBar.Parts.PreviousButton.Left > mBar.Parts.TextFrame.Left);
+    Assert.IsTrue(mBar.Parts.CounterLabel.Left > mBar.Parts.NextButton.Left);
+    Assert.AreEqual('Suchen', mBar.Parts.TextEdit.TextHint);
+    Assert.AreEqual('Ersetzen durch', mBar.Parts.ReplaceEdit.TextHint);
+    Assert.AreEqual('Bereich', mBar.Parts.ScopeBox.Hint);
+    Assert.AreEqual('Aa', mBar.Parts.CaseBox.Caption);
+    Assert.AreEqual(TAtlasFindStrings.Text(TAtlasFindTextId.SearchCaseHint), mBar.Parts.CaseBox.Hint);
+    Assert.IsTrue(mBar.Parts.PreviousButton.Width <= mBar.ScaleValue(TAtlasSearchBarBuilder.cButtonWidth),
+      'schmale Pfeile');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.NarrowBarWrapsGroups;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mRow: Integer;
+  mFind: TAtlasSearchBarGroup;
+  mCommands: TAtlasSearchBarGroup;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Align := alTop;
+    mRow := mBar.ScaleValue(TAtlasSearchBarBuilder.cRowHeight);
+    mFind := mBar.Parts.Groups[TAtlasSearchBarGroupKind.Find];
+    mCommands := mBar.Parts.Groups[TAtlasSearchBarGroupKind.Commands];
+    Assert.AreEqual(mRow, mBar.Parts.SearchRow.Height, 'breit: eine Zeile');
+    Assert.AreEqual(mRow, mBar.Height);
+    Assert.AreEqual(0, mCommands.Top);
+    mHost.ClientWidth := mBar.ScaleValue(420);
+    Assert.IsTrue(mBar.Parts.SearchRow.Height >= 2 * mRow, 'schmal: umgebrochen');
+    Assert.AreEqual(mBar.Parts.SearchRow.Height, mBar.Height, 'Leiste so hoch wie die Zeilen');
+    Assert.IsTrue(mCommands.Top > mFind.Top, 'Knöpfe in einer späteren Zeile');
+    Assert.IsTrue(mCommands.Visible, 'nichts verschwindet');
+    Assert.AreEqual(0, mBar.Parts.CloseButton.Top div mRow, 'Schließen in der ersten Zeile');
+    Assert.IsTrue(mBar.Parts.CloseButton.Left + mBar.Parts.CloseButton.Width <= mBar.ClientWidth,
+      'Schließen ganz sichtbar');
+    mHost.ClientWidth := mBar.ScaleValue(1200);
+    Assert.AreEqual(mRow, mBar.Height, 'wieder breit: eine Zeile');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.NoHitsMarkTheField;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.SetCounter(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchHitPosition, [0, 0]), True);
+    Assert.AreEqual('0 von 0', mBar.Parts.CounterLabel.Caption);
+    Assert.IsFalse(mBar.Parts.TextFrame.ParentColor, 'rot umrandet');
+    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color));
+    Assert.IsFalse(mBar.HasError, 'kein Fehlertext in der Hinweiszeile');
+    mBar.SetCounter('1 von 2', False);
+    Assert.IsTrue(mBar.Parts.TextFrame.ParentColor, 'mit Treffern wieder normal');
+    mBar.SetCounter('0 von 0', True);
+    mBar.SetError('', False);
+    Assert.IsFalse(mBar.Parts.TextFrame.ParentColor, 'Fehler weg, ohne Treffer bleibt rot');
   finally
     mHost.Free;
   end;

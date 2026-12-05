@@ -177,7 +177,7 @@ begin
   if ASummary.Cancelled and (TAtlasIdeSearchSession.Bar <> nil) then
   begin
     TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesCancelled,
-      [ASummary.Files]));
+      [ASummary.Files]), False);
   end;
   RefreshReplaceWindow('');
   // Was auf die fertige Suche gewartet hat (Alle ersetzen, F3); nicht nach einem Abbruch.
@@ -219,7 +219,7 @@ begin
   end;
   if TAtlasIdeSearchSession.Bar <> nil then
   begin
-    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoFiles));
+    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoFiles), False);
   end;
   RunAfter;
 end;

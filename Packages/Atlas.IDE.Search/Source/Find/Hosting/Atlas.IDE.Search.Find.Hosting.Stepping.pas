@@ -79,7 +79,7 @@ begin
   TAtlasIdeSearchSession.Highlight := False;
   TAtlasIdeSearchAcrossFiles.Drop;
   TAtlasIdeSearchSession.Repaint;
-  TAtlasIdeSearchSession.Bar.SetCounter('');
+  TAtlasIdeSearchSession.Bar.SetCounter('', False);
   TAtlasIdeSearchSession.Bar.ClearPreview;
 end;
 
@@ -149,11 +149,11 @@ begin
   TAtlasIdeSearchSession.Repaint;
   if AQuery.Scope = TAtlasSearchScope.Method then
   begin
-    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoMethod));
+    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoMethod), False);
   end
   else
   begin
-    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoSelection));
+    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoSelection), False);
   end;
 end;
 
