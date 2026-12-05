@@ -15,7 +15,6 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Settings.Strings,
-  Atlas.Vcl.Options.CaptionRow,
   Atlas.Vcl.Options.ChoiceBox;
 
 const
@@ -116,7 +115,8 @@ uses
   System.SysUtils,
   System.Math,
   Vcl.Graphics,
-  Atlas.Vcl.Controls.WrapLabel;
+  Atlas.Vcl.Controls.WrapLabel,
+  Atlas.Vcl.Options.CaptionRow;
 
 const
   /// <summary>Breiten der Eingabefelder je Art (logische Pixel).</summary>
