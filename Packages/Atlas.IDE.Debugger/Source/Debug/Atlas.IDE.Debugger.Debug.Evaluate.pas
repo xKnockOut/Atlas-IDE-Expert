@@ -474,8 +474,8 @@ var
   mIndex: Integer;
 begin
   mText := Trim(AValue);
-  if (mText = '') or SameText(mText, 'nil') or SameText(mText, 'True') or SameText(mText, 'False') or
-    TryDecodeString(mText, mDecoded) or IsNumber(mText) then
+  if (mText = '') or (IndexText(mText, ['nil', 'True', 'False']) >= 0) or TryDecodeString(mText, mDecoded) or
+    IsNumber(mText) then
   begin
     Exit(True);
   end;
