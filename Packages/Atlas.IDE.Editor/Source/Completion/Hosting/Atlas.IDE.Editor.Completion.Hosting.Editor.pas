@@ -480,7 +480,7 @@ begin
   // Unit im uses-Abschnitt (#469): alles Nötige liefert schon die Liste.
   if mItem.UsesGroup <> '' then
   begin
-    FPopup.ShowDetails(TAtlasItemPresentation.UsesDetails(mItem));
+    FPopup.ShowDetails(TAtlasItemPresentation.UsesDetails(mItem), False);
   end
   else
   begin
@@ -535,7 +535,7 @@ begin
     mDetails := Default(TAtlasItemDetails);
     mDetails.Availability := mAvailability;
     TAtlasItemPresentation.AddSameName(mItem, mDetails);
-    FPopup.ShowDetails(mDetails);
+    FPopup.ShowDetails(mDetails, False);
   end
   else
   begin

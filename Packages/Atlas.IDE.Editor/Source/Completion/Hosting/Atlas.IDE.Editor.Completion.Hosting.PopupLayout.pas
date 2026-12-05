@@ -53,10 +53,10 @@ type
   public
     /// <summary>Details zum gewählten Eintrag im Panelbereich zeigen; öffnet ihn bei Bedarf. Mit AHidePanel (#3567)
     /// stattdessen leeren und den Bereich ausblenden; ShowDetails mit Inhalt zeigt ihn wieder.</summary>
-    procedure ShowDetails(const ADetails: TAtlasItemDetails; AHidePanel: Boolean = False);
+    procedure ShowDetails(const ADetails: TAtlasItemDetails; AHidePanel: Boolean);
     /// <summary>Details leeren; ein offener Panelbereich bleibt mit Hinweis stehen, außer mit AHidePanel (#3567).
     /// </summary>
-    procedure ClearDetails(AHidePanel: Boolean = False);
+    procedure ClearDetails(AHidePanel: Boolean);
     /// <summary>Panel ein- bzw. ausklappen (Strg+Q, #428).</summary>
     procedure TogglePanel;
     /// <summary>Gezeigte Überladung im Panel (#425); ACount 1 = keine Kopfzeile.</summary>

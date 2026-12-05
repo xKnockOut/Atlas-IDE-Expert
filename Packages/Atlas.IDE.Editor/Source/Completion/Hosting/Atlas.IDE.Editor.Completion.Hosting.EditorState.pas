@@ -351,7 +351,7 @@ end;
 
 procedure TAtlasEditorCompletionState.HideDetails;
 begin
-  FPopup.ClearDetails;
+  FPopup.ClearDetails(False);
   FDetails.Key := '';
   FDetails.Requested := False;
 end;
