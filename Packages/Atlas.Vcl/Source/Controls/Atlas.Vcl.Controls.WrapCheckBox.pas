@@ -14,6 +14,8 @@ interface
 uses
   System.Classes,
   Winapi.Messages,
+  // CM_TEXTCHANGED und CM_FONTCHANGED stehen in Delphi in Vcl.Controls (FPC/LCL anders).
+  Vcl.Controls,
   Vcl.StdCtrls;
 
 type
@@ -33,6 +35,7 @@ type
     procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Integer); override;
     /// <summary>Höhe für den Text bei der aktuellen Breite.</summary>
     procedure FitHeight;
     /// <summary>Höhe, die der Text bei der Breite AWidth braucht (ohne sie zu setzen).</summary>
@@ -59,6 +62,7 @@ function TAtlasWrapCheckBox.NeededHeight(AWidth: Integer): Integer;
 var
   mText: string;
   mRect: TRect;
+  mLine: TRect;
   mDC: HDC;
   mOld: HGDIOBJ;
 begin
@@ -74,13 +78,20 @@ begin
     mOld := SelectObject(mDC, Font.Handle);
     try
       DrawText(mDC, PChar(mText), Length(mText), mRect, DT_CALCRECT or DT_WORDBREAK or DT_EXPANDTABS);
+      // Höhe einer Textzeile: Passt der Text in eine Zeile, bleibt die Höhe des einzeiligen Kästchens (unter
+      // Delphi ist die Zeile der IDE-Schrift 15 px hoch, mit Rand also höher als cLineHeight).
+      mLine := TRect.Create(0, 0, 0, 0);
+      DrawText(mDC, 'Wg', 2, mLine, DT_CALCRECT or DT_SINGLELINE);
     finally
       SelectObject(mDC, mOld);
     end;
   finally
     ReleaseDC(0, mDC);
   end;
-  Result := Max(Result, mRect.Bottom + 2 * ScaleValue(cTextMargin));
+  if mRect.Bottom > mLine.Bottom then
+  begin
+    Result := Max(Result, mRect.Bottom + 2 * ScaleValue(cTextMargin));
+  end;
 end;
 
 procedure TAtlasWrapCheckBox.FitHeight;
@@ -101,6 +112,17 @@ begin
     Height := mHeight;
   finally
     FFitting := False;
+  end;
+end;
+
+procedure TAtlasWrapCheckBox.SetBounds(ALeft, ATop, AWidth, AHeight: Integer);
+begin
+  inherited SetBounds(ALeft, ATop, AWidth, AHeight);
+  // Delphi ruft Resize nur mit Fenster (WM_SIZE); ohne Fenster hier nachrechnen.
+  if not HandleAllocated and (Width <> FFitWidth) then
+  begin
+    FFitWidth := Width;
+    FitHeight;
   end;
 end;
 
