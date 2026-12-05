@@ -73,8 +73,7 @@ uses
   Atlas.IDE.Rules.Shell.DialogProvider,
   Atlas.IDE.Rules.Shell.SettingsSection,
   Atlas.Plugin.Problems.Contract,
-  Atlas.IDE.Rules.Adapters.Module,
-  Atlas.IDE.Rules.Shell.Texts;
+  Atlas.IDE.Rules.Adapters.Module;
 
 var
   GScope: IAtlasModuleScope;
@@ -168,7 +167,7 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasRulesModule.Create(TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ModuleName),
+  mModule := TAtlasRulesModule.Create(TAtlasRulesCommands.ModuleName,
     RulesCommands, StartBaselineUpdate, ApplyOwnershipSettings);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);

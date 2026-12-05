@@ -22,6 +22,9 @@ function BookmarksModuleHooks(const AAllTodos, AFilterTodos: TProc;
 procedure ReleaseModuleHooks;
 /// <summary>Taste „Zurück zur gemerkten Stelle“ (#2563) als Text für den Tooltip des Statusfelds.</summary>
 function PlaceStackPopKeyText: string;
+/// <summary>Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module,
+/// #3569).</summary>
+function BookmarksModuleName: string;
 
 implementation
 
@@ -121,6 +124,11 @@ end;
 function PlaceStackPushKey: Integer;
 begin
   Result := TAtlasBookmarksPlan.KeyWhen(TAtlasSettings.Current.PlaceStack, TAtlasSettings.Current.PlaceStackPushKey);
+end;
+
+function BookmarksModuleName: string;
+begin
+  Result := TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.ModuleName);
 end;
 
 function PlaceStackPopKeyText: string;

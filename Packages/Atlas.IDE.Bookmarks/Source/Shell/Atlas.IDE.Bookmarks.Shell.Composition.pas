@@ -61,8 +61,7 @@ uses
   Atlas.IDE.Bookmarks.Shell.BaseServices,
   Atlas.IDE.Bookmarks.Shell.Todos,
   Atlas.Plugin.SavedPlaces.Contract,
-  Atlas.IDE.Bookmarks.Adapters.Module,
-  Atlas.IDE.Bookmarks.Shell.Texts;
+  Atlas.IDE.Bookmarks.Adapters.Module;
 
 var
   GScope: IAtlasModuleScope;
@@ -251,7 +250,7 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasBookmarksModule.Create(TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.ModuleName),
+  mModule := TAtlasBookmarksModule.Create(BookmarksModuleName,
     ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
