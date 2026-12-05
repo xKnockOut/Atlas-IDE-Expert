@@ -56,6 +56,15 @@ type
     procedure SummaryOnlyHasNoToggle;
     [Test]
     procedure ParamsInSignatureOrderWithTypes;
+    /// <summary>#3565: Ein langer Parametername bleibt in einer Zeile, die Beschreibung bricht um.</summary>
+    [Test]
+    procedure LongParamNameStaysOnOneLine;
+    /// <summary>#3565: Name und Typ zusammen höchstens 70 %; die Typspalte gibt nach.</summary>
+    [Test]
+    procedure TypeColumnYieldsToLongName;
+    /// <summary>#3565: Typparameter und Ausnahmen kürzen ihren Namen ebenso mit „…“.</summary>
+    [Test]
+    procedure TypeParamAndExceptionNamesClipped;
     [Test]
     procedure PropertyTypeUnderValue;
     [Test]
@@ -383,11 +392,11 @@ begin
   Assert.AreEqual(mColumn, mResult_.Lines[4].Spans[0].Left);
   // Rückgabe ohne Signatur: nur der Text, gedämpft.
   Assert.AreEqual(Ord(TAtlasDocColor.Muted), Ord(mResult_.Lines[6].Spans[0].Color));
-  // Sehr lange Namen: Spalte höchstens 30 % (45 Pixel), der Name bricht an Zeichen um.
+  // Sehr lange Namen (#3565): Spalte höchstens 40 % (60 Pixel), der Name bleibt einzeilig und endet mit „…“.
   mResult_ := Layout('{"sections":[{"kind":"param","name":"AEinSehrSehrLangerName","runs":' +
     '[{"kind":"text","text":"Text"}]}]}', 150);
-  Assert.AreEqual('AEinS', mResult_.Lines[1].Spans[0].Text);
-  Assert.AreEqual(45 + Metrics.ColumnGap, mResult_.Lines[1].Spans[1].Left);
+  Assert.AreEqual('PARAMETER|AEinSe…Text|Weniger anzeigen ▴|', Texts(mResult_));
+  Assert.AreEqual(60 + Metrics.ColumnGap, mResult_.Lines[1].Spans[1].Left);
 end;
 
 procedure TAtlasDocumentationTests.ExceptionClassIsClickable;
@@ -623,6 +632,55 @@ begin
     'function F: Integer;', True);
   Assert.AreEqual('RÜCKGABE|IntegerTreffer|Weniger anzeigen ▴|', Texts(mResult_));
   Assert.AreEqual(Ord(TAtlasDocColor.Muted), Ord(mResult_.Lines[1].Spans[1].Color));
+end;
+
+procedure TAtlasDocumentationTests.LongParamNameStaysOnOneLine;
+var
+  mResult_: TAtlasDocLayout;
+  mLine: TAtlasDocLine;
+begin
+  // 400 Pixel: "ADiscountPercent" (128 Pixel) ist breiter als 30 %, aber schmaler als 40 %.
+  mResult_ := LayoutWith('{"sections":[{"kind":"param","name":"ADiscountPercent","runs":' +
+    '[{"kind":"text","text":"Discount in percent, 0 to 100, applied before taxes and rounding."}]}]}', 400,
+    'function Total(ADiscountPercent: Double = 0): Currency;', True);
+  mLine := mResult_.Lines[1];
+  Assert.AreEqual('ADiscountPercent', mLine.Spans[0].Text);
+  Assert.AreEqual(128 + Metrics.ColumnGap, mLine.Spans[1].Left);
+  // Die Folgezeile gehört der Beschreibung, nicht einem Rest des Namens.
+  Assert.AreEqual(1, Integer(Length(mResult_.Lines[2].Spans)));
+  Assert.AreEqual(mLine.Spans[2].Left, mResult_.Lines[2].Spans[0].Left);
+  Assert.AreEqual(Ord(TAtlasDocColor.Text), Ord(mResult_.Lines[2].Spans[0].Color));
+end;
+
+procedure TAtlasDocumentationTests.TypeColumnYieldsToLongName;
+var
+  mResult_: TAtlasDocLayout;
+  mNameWidth: Integer;
+begin
+  // 400 Pixel: Typspalte höchstens 35 % (140), Name und Typ zusammen höchstens 70 % (280).
+  // Name mit 17 Zeichen (136): 136 + 140 passen, die Typspalte bleibt bei 140.
+  mResult_ := LayoutWith('{"sections":[{"kind":"param","name":"AVeryLongNameHere","runs":' +
+    '[{"kind":"text","text":"x"}]}]}', 400, 'procedure P(AVeryLongNameHere: TArray<TPair<string, Integer>>);',
+    True);
+  mNameWidth := 17 * 8;
+  Assert.AreEqual(mNameWidth + 140 + 2 * Metrics.ColumnGap, mResult_.Lines[1].Spans[2].Left);
+  // Name mit 20 Zeichen (160): Die Typspalte gibt auf 120 nach, der Name bleibt ganz.
+  mResult_ := LayoutWith('{"sections":[{"kind":"param","name":"AVeryVeryLongNameXyz","runs":' +
+    '[{"kind":"text","text":"x"}]}]}', 400, 'procedure P(AVeryVeryLongNameXyz: TArray<TPair<string, Integer>>);',
+    True);
+  Assert.AreEqual('AVeryVeryLongNameXyz', mResult_.Lines[1].Spans[0].Text);
+  Assert.AreEqual(280 + 2 * Metrics.ColumnGap, mResult_.Lines[1].Spans[2].Left);
+end;
+
+procedure TAtlasDocumentationTests.TypeParamAndExceptionNamesClipped;
+var
+  mResult_: TAtlasDocLayout;
+begin
+  // 150 Pixel: Typparameter höchstens 40 % (60), Ausnahmen höchstens 50 % (75).
+  mResult_ := Layout('{"sections":[{"kind":"typeparam","name":"TSehrLangerTypParameter","runs":' +
+    '[{"kind":"text","text":"T"}]},{"kind":"exception","name":"EUnglaublichLangerFehler","runs":' +
+    '[{"kind":"text","text":"E"}]}]}', 150);
+  Assert.AreEqual('TYPPARAMETER|TSehrL…T|AUSNAHMEN|EUnglaub…E|Weniger anzeigen ▴|', Texts(mResult_));
 end;
 
 procedure TAtlasDocumentationTests.PropertyTypeUnderValue;
