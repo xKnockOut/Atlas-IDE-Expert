@@ -110,7 +110,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 
 ### [Code analysis](docs/features/en/Code-analysis.md)
 
-<!-- Screenshot pending: ![Atlas Findings window with marks in the editor](docs/images/findings.png) -->
+![Atlas Findings window grouped by rule: empty except block, CurrToStr without TFormatSettings, local object not freed, missing begin … end](docs/images/findings.png)
 - **383 check rules** while you type: 252 bugs, 120 code smells, 11 security rules; findings follow their line immediately while you edit, before the server answers (`editor.trackLines`)
 - **"Compiler ahead":** dcc errors and warnings before you build, with quick fixes; Atlas finds units like dcc, including namespaces and unit aliases (`WinTypes`, `WinProcs`)
 - **Window "Atlas Findings"** for file, project or group, with bulk fixes; with a group open, the scope list also offers each project of the group; optionally the IDE errors (Error Insight) appear next to them, with a "Source" column and filter (`problems.ideErrors`); right-click "Customize bar" hides single buttons, lists, filters and the status line (`problems.window.hiddenControls`)

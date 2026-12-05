@@ -110,7 +110,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 ### [Code-Analyse](docs/features/de/Code-Analyse.md)
 
-<!-- Bild folgt: ![Fenster Atlas Findings mit Marken im Editor](docs/images/findings.png) -->
+![Fenster Atlas Findings nach Regel gruppiert: leerer except-Block, CurrToStr ohne TFormatSettings, lokales Objekt nicht freigegeben, fehlendes begin … end](docs/images/findings.png)
 - **383 Prüfregeln** schon beim Tippen: 252 Fehler, 120 Code-Smells, 11 Sicherheitsregeln; Befunde folgen ihrer Zeile beim Bearbeiten sofort, schon bevor der Server antwortet (`editor.trackLines`)
 - **„Compiler vorab“:** Fehler und Warnungen von dcc vor dem Build, mit Schnellkorrekturen; Units sucht Atlas wie dcc, samt Namespaces und Unit-Aliasen (`WinTypes`, `WinProcs`)
 - **Fenster „Atlas-Prüfung“** für Datei, Projekt oder Gruppe, mit Sammelkorrekturen; bei offener Gruppe bietet die Bereichsliste auch jedes Projekt der Gruppe einzeln an; auf Wunsch stehen die Fehler der IDE (Error Insight) daneben, mit Spalte und Filter „Quelle“ (`problems.ideErrors`); per Rechtsklick „Leiste anpassen“ lassen sich Knöpfe, Auswahllisten, Filter und Statuszeile einzeln ausblenden (`problems.window.hiddenControls`)
