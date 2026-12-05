@@ -336,6 +336,24 @@ begin
   Assert.IsTrue(mFound, 'Kopf der .dfm');
 end;
 
+/// <summary>Prüft die Änderungen in AFileName (nur der Rahmen in Zeile 1, Spalte 17) und liefert ihre Zahl.
+/// </summary>
+function CheckFrameEdits(const AEdits: TArray<TRenameEdit>; const AFileName: string): Integer;
+var
+  mEdit: TRenameEdit;
+begin
+  Result := 0;
+  for mEdit in AEdits do
+  begin
+    if SameText(mEdit.FileName, AFileName) then
+    begin
+      Inc(Result);
+      Assert.AreEqual(1, mEdit.Range.StartPos.Line, 'nur der Rahmen, nicht TAndere');
+      Assert.AreEqual(17, mEdit.Range.StartPos.Character);
+    end;
+  end;
+end;
+
 procedure TRenamesTests.RenamesFrameClassInOtherForm;
 const
   cAndereDfm = 'C:\P\Andere.dfm';
@@ -350,8 +368,6 @@ var
   mTree: TSyntaxTree;
   mEdits: TArray<TRenameEdit>;
   mUnchanged: TArray<TReferenceLocation>;
-  mEdit: TRenameEdit;
-  mCount: Integer;
 begin
   mIndex := TSymbolIndex.Create;
   mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitMaske, cMaskeFile, nil));
@@ -384,17 +400,7 @@ begin
     mTree.Free;
     mResolver.Free;
   end;
-  mCount := 0;
-  for mEdit in mEdits do
-  begin
-    if SameText(mEdit.FileName, cAndereDfm) then
-    begin
-      Inc(mCount);
-      Assert.AreEqual(1, mEdit.Range.StartPos.Line, 'nur der Rahmen, nicht TAndere');
-      Assert.AreEqual(17, mEdit.Range.StartPos.Character);
-    end;
-  end;
-  Assert.AreEqual(1, mCount);
+  Assert.AreEqual(1, CheckFrameEdits(mEdits, cAndereDfm));
   Assert.AreEqual(0, Integer(Length(mUnchanged)), 'nichts zum Prüfen');
 end;
 
