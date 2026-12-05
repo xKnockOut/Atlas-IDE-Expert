@@ -57,6 +57,13 @@ type
     procedure RenamesTypeComments;
     [Test]
     procedure KeepsTypeCommentsWhenOff;
+    /// <summary>Formularklasse umbenennen: Der Kopf object Maske: TMaske ändert sich mit (Handtest rc.1).</summary>
+    [Test]
+    procedure RenamesFormClassInFormHeader;
+    /// <summary>Eindeutige Klasse als Rahmen in der Formulardatei einer anderen Unit (inline Rahmen: TMaske), die
+    /// unter den Projektdateien steht.</summary>
+    [Test]
+    procedure RenamesFrameClassInOtherForm;
   end;
 
 implementation
@@ -307,6 +314,88 @@ begin
     mTree.Free;
     mResolver.Free;
   end;
+end;
+
+procedure TRenamesTests.RenamesFormClassInFormHeader;
+var
+  mEdit: TRenameEdit;
+  mFound: Boolean;
+begin
+  mFound := False;
+  for mEdit in FormEdits('TMaske = ', 'TMaskeForm', False) do
+  begin
+    if SameText(mEdit.FileName, cMaskeDfm) then
+    begin
+      Assert.IsFalse(mFound, 'nur einmal');
+      mFound := True;
+      Assert.AreEqual(0, mEdit.Range.StartPos.Line);
+      Assert.AreEqual(14, mEdit.Range.StartPos.Character, 'Klasse im Kopf, nicht der Name');
+      Assert.AreEqual('TMaskeForm', mEdit.NewText);
+    end;
+  end;
+  Assert.IsTrue(mFound, 'Kopf der .dfm');
+end;
+
+procedure TRenamesTests.RenamesFrameClassInOtherForm;
+const
+  cAndereDfm = 'C:\P\Andere.dfm';
+  cFormAndere =
+    'object Andere: TAndere'#10 +
+    '  inline Rahmen: TMaske'#10 +
+    '  end'#10 +
+    'end';
+var
+  mIndex: ISymbolIndex;
+  mResolver: TNameResolver;
+  mTree: TSyntaxTree;
+  mEdits: TArray<TRenameEdit>;
+  mUnchanged: TArray<TReferenceLocation>;
+  mEdit: TRenameEdit;
+  mCount: Integer;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitMaske, cMaskeFile, nil));
+  mResolver := TNameResolver.Create(mIndex);
+  mTree := TPascalParser.Parse(cUnitMaske);
+  try
+    mEdits := TRenames.Edits(mResolver, mIndex, mTree, TReferenceSearch.Create(cMaskeFile,
+      TTestSource.PositionOf(cUnitMaske, 'TMaske = '), True, [cMaskeFile, cAndereDfm],
+      function(const AFileName: string; out AText: string): Boolean
+      begin
+        Result := True;
+        if SameText(AFileName, cMaskeFile) then
+        begin
+          AText := cUnitMaske;
+        end
+        else if SameText(AFileName, cMaskeDfm) then
+        begin
+          AText := cFormMaske;
+        end
+        else if SameText(AFileName, cAndereDfm) then
+        begin
+          AText := cFormAndere;
+        end
+        else
+        begin
+          Result := False;
+        end;
+      end), TRenameRequest.Create('TMaskeForm', False, TReferenceSettings.Default, nil), mUnchanged);
+  finally
+    mTree.Free;
+    mResolver.Free;
+  end;
+  mCount := 0;
+  for mEdit in mEdits do
+  begin
+    if SameText(mEdit.FileName, cAndereDfm) then
+    begin
+      Inc(mCount);
+      Assert.AreEqual(1, mEdit.Range.StartPos.Line, 'nur der Rahmen, nicht TAndere');
+      Assert.AreEqual(17, mEdit.Range.StartPos.Character);
+    end;
+  end;
+  Assert.AreEqual(1, mCount);
+  Assert.AreEqual(0, Integer(Length(mUnchanged)), 'nichts zum Prüfen');
 end;
 
 procedure TRenamesTests.Setup;

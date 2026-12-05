@@ -174,8 +174,10 @@ end;
 
 procedure TReferencesTests.IncludesFormReferences;
 begin
-  // Der Typname kommt in der .dfm als Klasse, nicht als Objektname vor.
-  Assert.AreEqual('Haupt.pas:6:5 Werkzeug.pas:3:2 Werkzeug.pas:8:9', Describe(FindAt('TRechner;', True)));
+  // Der Typname kommt in der .dfm als Klasse im Kopf vor (object Rechner: TRechner), nicht als Objektname; der
+  // Kopf zählt mit, damit Umbenennen ihn ändert.
+  Assert.AreEqual('Haupt.pas:6:5 Werkzeug.pas:3:2 Werkzeug.pas:8:9 Werkzeug.dfm:0:16',
+    Describe(FindAt('TRechner;', True)));
 end;
 
 procedure TReferencesTests.ReadsDfmEventsAndObjects;
