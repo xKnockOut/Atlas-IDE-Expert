@@ -21,6 +21,10 @@ type
     /// <summary>Schon sichtbar, wenn OnBuild gesetzt wird: sofort bauen.</summary>
     [Test]
     procedure ShownFrameBuildsWhenHandlerSet;
+    /// <summary>Der Elternteil wird erst nach dem Rahmen sichtbar (VCL zeigt Kinder vor dem Elternteil): Die Seite
+    /// ist nach dem ersten Zeigen sichtbar, nicht erst nach Verbergen und erneutem Zeigen.</summary>
+    [Test]
+    procedure ContentShowsOnFirstShowThroughHiddenParent;
     /// <summary>Attach füllt den Rahmen mit dem Inhalt.</summary>
     [Test]
     procedure AttachFillsFrame;
@@ -39,11 +43,17 @@ uses
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.UI.Settings.NodeFrame;
 
+/// <summary>Holt die gepostete Nachricht zum Bauen ab.</summary>
+procedure Settle;
+begin
+  Application.ProcessMessages;
+end;
+
 /// <summary>Formular mit einem Rahmen; AFrame zeigt darauf.</summary>
 function NewHost(out AFrame: TAtlasSettingsNodeFrame): TForm;
 begin
   Result := TForm.CreateNew(nil);
-  Result.SetBounds(0, 0, 600, 500);
+  Result.SetBounds(0, 0, Result.ScaleValue(600), Result.ScaleValue(500));
   AFrame := TAtlasSettingsNodeFrame.Create(Result);
   AFrame.Parent := Result;
 end;
@@ -87,12 +97,14 @@ begin
         Inc(mCount);
       end;
     mHost.Show;
+    Settle;
     Assert.AreEqual(1, mCount, 'erstes Zeigen');
     Assert.IsTrue(mFrame.Built);
     mFrame.Visible := False;
     mFrame.Visible := True;
     mHost.Hide;
     mHost.Show;
+    Settle;
     Assert.AreEqual(1, mCount, 'nur einmal');
   finally
     mHost.Free;
@@ -120,6 +132,38 @@ begin
   end;
 end;
 
+procedure TAtlasSettingsNodeFrameTests.ContentShowsOnFirstShowThroughHiddenParent;
+var
+  mHost: TForm;
+  mArea: TPanel;
+  mFrame: TAtlasSettingsNodeFrame;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mHost.SetBounds(0, 0, mHost.ScaleValue(600), mHost.ScaleValue(500));
+    mHost.Show;
+    // Wie der Bereich der Seiten im Optionsdialog: verborgen, Rahmen darin, dann eingeblendet.
+    mArea := TPanel.Create(mHost);
+    mArea.Visible := False;
+    mArea.Align := alClient;
+    mArea.Parent := mHost;
+    mFrame := TAtlasSettingsNodeFrame.Create(mHost);
+    mFrame.Parent := mArea;
+    mFrame.OnBuild :=
+      procedure(AFrame: TAtlasSettingsNodeFrame)
+      begin
+        AFrame.Attach(TPanel.Create(AFrame));
+      end;
+    Assert.IsFalse(mFrame.Built, 'verborgen');
+    mArea.Visible := True;
+    Settle;
+    Assert.IsTrue(mFrame.Built, 'gebaut');
+    Assert.IsTrue(mFrame.Content.Showing, 'Seite sichtbar');
+  finally
+    mHost.Free;
+  end;
+end;
+
 procedure TAtlasSettingsNodeFrameTests.AttachFillsFrame;
 var
   mHost: TForm;
@@ -135,7 +179,7 @@ begin
     mFrame.EnsureBuilt;
     Assert.IsNotNull(mFrame.Content);
     Assert.AreSame(TControl(mFrame), TControl(mFrame.Content.Parent));
-    Assert.IsTrue(mFrame.Content.Align = alClient, 'alClient');
+    Assert.AreEqual(Ord(alClient), Ord(mFrame.Content.Align), 'alClient');
   finally
     mHost.Free;
   end;
