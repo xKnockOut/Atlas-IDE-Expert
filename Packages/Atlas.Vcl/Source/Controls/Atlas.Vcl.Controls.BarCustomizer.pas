@@ -67,9 +67,6 @@ type
     FStore: TAtlasBarStore;
     FOnChanged: TProc;
     function IndexOf(const AId: string): Integer;
-    function Known: TArray<string>;
-    function EntryAvailable(AIndex: Integer): Boolean;
-    procedure AddItems(AParent: TMenuItem);
     /// <summary>Alle Untermenüs „Leiste anpassen“ neu aufbauen (ARebuild) oder nur Häkchen und Sperre setzen.
     /// </summary>
     procedure RefreshMenus(ARebuild: Boolean);
@@ -156,6 +153,44 @@ begin
     end;
 end;
 
+/// <summary>Kennungen von AEntries in ihrer Reihenfolge.</summary>
+function IdsOf(const AEntries: TArray<TAtlasBarCustomizer.TEntry>): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  SetLength(Result, Length(AEntries));
+  for mIndex := 0 to High(AEntries) do
+  begin
+    Result[mIndex] := AEntries[mIndex].Id;
+  end;
+end;
+
+/// <summary>Das Fenster zeigt AEntry gerade (ohne SetAvailable immer).</summary>
+function IsAvailable(const AEntry: TAtlasBarCustomizer.TEntry): Boolean;
+begin
+  Result := not Assigned(AEntry.Available) or AEntry.Available();
+end;
+
+/// <summary>Einträge von ASub neu: ein Häkchen je Element (Tag = Index), Trennstriche, „Alle zeigen“ (Tag -1).
+/// </summary>
+procedure FillSubMenu(ASub: TMenuItem; const AEntries: TArray<TAtlasBarCustomizer.TEntry>;
+  AToggle, AShowAll: TNotifyEvent);
+var
+  mIndex: Integer;
+begin
+  ASub.Clear;
+  for mIndex := 0 to High(AEntries) do
+  begin
+    TAtlasMenus.Add(ASub, ASub, AEntries[mIndex].Caption, mIndex, AToggle);
+    if AEntries[mIndex].GroupEnd and (mIndex < High(AEntries)) then
+    begin
+      ASub.Add(NewLine);
+    end;
+  end;
+  ASub.Add(NewLine);
+  TAtlasMenus.Add(ASub, ASub, TAtlasBarCustomizer.Text(TAtlasBarTextId.ShowAll), -1, AShowAll);
+end;
+
 { TAtlasBarCustomizer }
 
 constructor TAtlasBarCustomizer.Create(AOwner: TComponent; const AWindowId: string);
@@ -217,22 +252,6 @@ begin
     end;
   end;
   Result := -1;
-end;
-
-function TAtlasBarCustomizer.Known: TArray<string>;
-var
-  mIndex: Integer;
-begin
-  SetLength(Result, Length(FEntries));
-  for mIndex := 0 to High(FEntries) do
-  begin
-    Result[mIndex] := FEntries[mIndex].Id;
-  end;
-end;
-
-function TAtlasBarCustomizer.EntryAvailable(AIndex: Integer): Boolean;
-begin
-  Result := not Assigned(FEntries[AIndex].Available) or FEntries[AIndex].Available();
 end;
 
 procedure TAtlasBarCustomizer.Add(const AId, ACaption: string; const AControls: array of TControl);
@@ -322,8 +341,7 @@ begin
   // Das Menü kann vor dem Customizer gehen (Kontextmenü der Liste): dann aus FSubMenus (Notification).
   Result.FreeNotification(Self);
   FSubMenus := FSubMenus + [Result];
-  AddItems(Result);
-  RefreshMenus(False);
+  RefreshMenus(True);
 end;
 
 procedure TAtlasBarCustomizer.Notification(AComponent: TComponent; AOperation: TOperation);
@@ -344,25 +362,6 @@ begin
   end;
 end;
 
-/// <summary>Einträge von AParent neu: ein Häkchen je Element (Tag = Index), Trennstriche, „Alle zeigen“ (Tag -1).
-/// </summary>
-procedure TAtlasBarCustomizer.AddItems(AParent: TMenuItem);
-var
-  mIndex: Integer;
-begin
-  AParent.Clear;
-  for mIndex := 0 to High(FEntries) do
-  begin
-    TAtlasMenus.Add(AParent, AParent, FEntries[mIndex].Caption, mIndex, ToggleClick);
-    if FEntries[mIndex].GroupEnd and (mIndex < High(FEntries)) then
-    begin
-      AParent.Add(NewLine);
-    end;
-  end;
-  AParent.Add(NewLine);
-  TAtlasMenus.Add(AParent, AParent, Text(TAtlasBarTextId.ShowAll), -1, ShowAllClick);
-end;
-
 procedure TAtlasBarCustomizer.RefreshMenus(ARebuild: Boolean);
 var
   mSub, mItem: TMenuItem;
@@ -372,7 +371,7 @@ begin
   begin
     if ARebuild then
     begin
-      AddItems(mSub);
+      FillSubMenu(mSub, FEntries, ToggleClick, ShowAllClick);
     end;
     for mIndex := 0 to mSub.Count - 1 do
     begin
@@ -380,7 +379,7 @@ begin
       if not mItem.IsLine and (mItem.Tag >= 0) and (mItem.Tag <= High(FEntries)) then
       begin
         mItem.Checked := not IsHidden(FEntries[mItem.Tag].Id);
-        mItem.Enabled := EntryAvailable(mItem.Tag);
+        mItem.Enabled := IsAvailable(FEntries[mItem.Tag]);
       end;
     end;
   end;
@@ -393,7 +392,7 @@ end;
 
 procedure TAtlasBarCustomizer.ToggleClick(Sender: TObject);
 begin
-  SetHidden(TAtlasItemList.Toggle(Known, FHidden, FEntries[(Sender as TMenuItem).Tag].Id));
+  SetHidden(TAtlasItemList.Toggle(IdsOf(FEntries), FHidden, FEntries[(Sender as TMenuItem).Tag].Id));
 end;
 
 procedure TAtlasBarCustomizer.ShowAllClick(Sender: TObject);
@@ -416,7 +415,7 @@ end;
 
 procedure TAtlasBarCustomizer.SetHidden(const AHidden: TArray<string>);
 begin
-  FHidden := TAtlasItemList.Parse(Known, string.Join(TAtlasItemList.cDelimiter, AHidden));
+  FHidden := TAtlasItemList.Parse(IdsOf(FEntries), string.Join(TAtlasItemList.cDelimiter, AHidden));
   ResetHidden;
   Apply;
   if Assigned(FStore.Save) then
@@ -443,7 +442,7 @@ begin
   begin
     mText := FStore.Load();
   end;
-  FHidden := TAtlasItemList.Parse(Known, mText);
+  FHidden := TAtlasItemList.Parse(IdsOf(FEntries), mText);
   ResetHidden;
   Apply;
 end;
@@ -565,7 +564,7 @@ begin
   begin
     for mControl in FEntries[mIndex].Controls do
     begin
-      SetShown(mControl, EntryAvailable(mIndex) and not IsHidden(FEntries[mIndex].Id));
+      SetShown(mControl, IsAvailable(FEntries[mIndex]) and not IsHidden(FEntries[mIndex].Id));
     end;
   end;
   for mBar in FBars do

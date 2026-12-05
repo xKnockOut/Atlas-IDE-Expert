@@ -42,29 +42,13 @@ uses
   System.Types,
   System.Classes,
   Vcl.ExtCtrls,
-  Vcl.Graphics,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
-  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineTracking,
-  Atlas.Vcl.Theme.EditorFont;
+  Atlas.IDE.Base.Platform.Problems.LinePaint;
 
 type
-  /// <summary>Element AElement an AAnchor in AFileName per .atlas ausgeblendet (#628)?</summary>
-  TAtlasProblemsElementHidden = reference to function(AElement: TAtlasDrawnElement;
-    const AFileName, AAnchor: string): Boolean;
-  /// <summary>Gezeichnetes Element melden, damit es sich ausblenden lässt (#628).</summary>
-  TAtlasProblemsElementPainted = reference to procedure(const ATarget: TAtlasHideTarget; const ARect: TRect;
-    ATopRow, ALineHeight: Integer);
-
-  /// <summary>Ausblenden am Element (#628); setzt die Shell. Ohne gilt nichts als ausgeblendet.</summary>
-  TAtlasProblemsElementHooks = record
-    Hidden: TAtlasProblemsElementHidden;
-    Painted: TAtlasProblemsElementPainted;
-  end;
-
   TAtlasProblemsPainter = class
   private type
     TEvents = class(TNTACodeEditorNotifier)
@@ -77,8 +61,8 @@ type
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
     FStore: TAtlasProblemStore;
-    // Fehlertext am Zeilenende (#509).
-    FFont: TAtlasEditorFont;
+    // Marken und Fehlertext am Zeilenende (#509).
+    FLine: TAtlasProblemLinePaint;
     FTimer: TTimer;
     FCursorKey: string;
     FCursorText: string;
@@ -95,15 +79,10 @@ type
     procedure FollowTick(Sender: TObject);
     /// <summary>Zeilen der Befunde in AFileName verfolgen; nach einem Fehler bis zum nächsten Stand ohne.</summary>
     procedure FollowFile(const AFileName: string);
-    procedure PaintInline(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
-      const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer);
     /// <summary>Text der Zeile aus dem Speicher, wenn er dem Editor entspricht und gezeichnet werden soll; ABusy
     /// während der Tipp-Pause in der Cursorzeile.</summary>
     function LineToPaint(const AContext: INTACodeEditorPaintContext; ALine: Integer; out AText: string;
       out ATabWidth: Integer; out ABusy: Boolean): Boolean;
-    /// <summary>Wellen, Punkte und Durchstreichungen der Probleme AProblems.</summary>
-    class procedure PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
-      const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer); static;
     /// <summary>Zuordnung der verfolgten Befundzeilen im Puffer von AContext (#1818); nil ohne Verfolgung oder
     /// solange der Stand noch nicht angemeldet ist (dann merkt sie die Datei für FollowTick vor).</summary>
     function Tracked(const AContext: INTACodeEditorPaintContext): TAtlasTrackedLines;
@@ -117,49 +96,22 @@ type
     class procedure Invalidate; static;
     /// <summary>Nichts zeichnen (#2962, beim Debuggen); der Aufrufer lässt danach neu zeichnen.</summary>
     property Hidden: Boolean read FHidden write FHidden;
-  public class var
-    /// <summary>Ausblenden am Element (#628); setzt die Shell ab der Unit-Initialisierung.</summary>
-    Elements: TAtlasProblemsElementHooks;
   end;
 
 implementation
 
 uses
-  System.UITypes,
+  Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Winapi.Windows,
-  System.Math,
-  Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Problems.Colors,
   Atlas.Text.Columns,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Problems.Switches,
   Atlas.Plugin.Editor.Elements,
-  Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Problems.InlineHints,
   Atlas.Plugin.Problems.Marks,
-  Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.EditorLines.Tracker;
-
-/// <summary>Element per .atlas ausgeblendet (#628); False ohne Dienst.</summary>
-function ElementHidden(AElement: TAtlasDrawnElement; const AFileName, AAnchor: string): Boolean;
-begin
-  Result := Assigned(TAtlasProblemsPainter.Elements.Hidden) and
-    TAtlasProblemsPainter.Elements.Hidden(AElement, AFileName, AAnchor);
-end;
-
-/// <summary>Gezeichnetes Element melden (#628); ohne Dienst nichts.</summary>
-procedure ElementPainted(const ATarget: TAtlasHideTarget; const ARect: TRect; ATopRow, ALineHeight: Integer);
-begin
-  if Assigned(TAtlasProblemsPainter.Elements.Painted) then
-  begin
-    TAtlasProblemsPainter.Elements.Painted(ATarget, ARect, ATopRow, ALineHeight);
-  end;
-end;
 
 { TAtlasProblemsPainter.TEvents }
 
@@ -185,7 +137,7 @@ begin
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
   FEvents.OnEditorPaintLine := PaintLine;
-  FFont := TAtlasEditorFont.Create([fsItalic]);
+  FLine := TAtlasProblemLinePaint.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := TAtlasInlineDiagnostics.cPauseMs;
@@ -218,7 +170,7 @@ begin
   FreeAndNil(FTimer);
   FreeAndNil(FFollowTimer);
   FreeAndNil(FFollowFiles);
-  FreeAndNil(FFont);
+  FreeAndNil(FLine);
   inherited Destroy;
 end;
 
@@ -317,185 +269,7 @@ begin
   // Nur, wenn die Zeile im Editor der im Speicher entspricht; nicht in .atlas ausgeblendet (#628).
   Result := (TrimRight(TTextColumns.DisplayLine(mLineState.Text, ATabWidth)) =
     TrimRight(TTextColumns.DisplayLine(AText, ATabWidth))) and
-    not ElementHidden(TAtlasDrawnElement.Problems, AContext.FileName, AText);
-end;
-
-procedure TAtlasProblemsPainter.PaintInline(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
-  const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer);
-const
-  // Deckkraft der Farbe über dem Hintergrund: gedimmt, aber lesbar.
-  cStrength = 0.7;
-var
-  mMode: TAtlasInlineDiagnosticsMode;
-  mFound: TAtlasInlineDiagnostic;
-  mCaption, mKey: string;
-  mCell: TRect;
-  mDC: HDC;
-  mSaved, X, mTop: Integer;
-  mSample: COLORREF;
-  mFront: TAtlasColor;
-  mSize: TSize;
-begin
-  mMode := TAtlasProblemSwitches.InlineDiagnostics(TAtlasSettings.CurrentRef^);
-  if (mMode = TAtlasInlineDiagnosticsMode.Off) or
-    not TAtlasInlineDiagnostics.Pick(AProblems, ALine, mMode, mFound) then
-  begin
-    Exit;
-  end;
-  mCaption := TAtlasInlineDiagnostics.Caption(mFound);
-  // In .atlas ausgeblendet (#628): an dieser Codezeile oder in der Datei.
-  if (mCaption = '') or ElementHidden(TAtlasDrawnElement.InlineDiagnostics, AContext.FileName, AText) then
-  begin
-    Exit;
-  end;
-  // Zwei Zeichen hinter dem letzten Zeichen, hinter Inlay-Hints und Beschriftungen derselben Zeile.
-  mCell := AContext.EditorState.GetCharacterPosPx(
-    TAtlasProblemMarks.Column(AText, Length(TrimRight(AText)), ATabWidth) + 2,
-    AContext.EditorLineNum);
-  mKey := TAtlasLineTail.KeyOf(AContext.FileName, AContext.LogicalLineNum, AContext.EditorLineNum, ARect.Top);
-  X := TAtlasLineTail.Start(Self, mKey, mCell.Left);
-  mDC := AContext.Canvas.Handle;
-  // Hintergrund des Editor-Farbschemas am rechten Rand (dort steht nichts), nicht das IDE-Thema.
-  mSample := GetPixel(mDC, ARect.Right - 2, ARect.Top + 1);
-  if mSample = CLR_INVALID then
-  begin
-    mSample := COLORREF(ColorToRGB(AContext.Canvas.Brush.Color));
-  end;
-  mFront := ProblemColor(TAtlasIdeStyle.Colors, mFound.Problem);
-  if TAtlasInlineDiagnostics.IsShortTest(mFound.Problem) then
-  begin
-    // „erwartet 4, erhalten 3“ hinter der Assert-Zeile grau wie Inlay-Hinweise (#1771).
-    mFront := TAtlasIdeStyle.Colors.Muted;
-  end;
-  mFront := TAtlasColorMath.Mix(mFront, TAtlasColor(mSample), cStrength);
-  FFont.Follow(AContext.Canvas.Font);
-  mSaved := SaveDC(mDC);
-  try
-    SelectObject(mDC, FFont.Font.Handle);
-    SetTextColor(mDC, COLORREF(ColorToRGB(TColor(mFront))));
-    SetBkMode(mDC, TRANSPARENT);
-    GetTextExtentPoint32W(mDC, PChar(mCaption), Length(mCaption), mSize);
-    mTop := ARect.Top + Max(0, (ARect.Bottom - ARect.Top - mSize.cy) div 2);
-    TextOutW(mDC, X, mTop, PChar(mCaption), Length(mCaption));
-  finally
-    RestoreDC(mDC, mSaved);
-  end;
-  TAtlasLineTail.Finish(Self, mKey, X + mSize.cx);
-  ElementPainted(
-    TAtlasHideTarget.Create(TAtlasDrawnElement.InlineDiagnostics, AContext.FileName, AContext.LogicalLineNum - 1,
-    AText), TRect.Create(X, mTop, X + mSize.cx, mTop + mSize.cy), AContext.EditView.TopRow, ARect.Height);
-end;
-
-const
-  /// <summary>Punkte der Hinweislinie: Länge und Abstand in Pixeln.</summary>
-  cDotLength = 2;
-  cDotStep = 4;
-  /// <summary>Mindestbreite einer Markierung in Pixeln.</summary>
-  cMinMarkWidth = 4;
-
-/// <summary>Gepunktete Linie (Hinweis).</summary>
-procedure DrawDots(ADC: HDC; ALeft, ARight, AY: Integer);
-var
-  mX: Integer;
-begin
-  mX := ALeft;
-  while mX < ARight do
-  begin
-    MoveToEx(ADC, mX, AY, nil);
-    LineTo(ADC, mX + cDotLength, AY);
-    Inc(mX, cDotStep);
-  end;
-end;
-
-/// <summary>Welle: je 2 Pixel auf und ab.</summary>
-procedure DrawWave(ADC: HDC; ALeft, ARight, AY: Integer);
-var
-  mX: Integer;
-  mUp: Boolean;
-begin
-  mX := ALeft;
-  mUp := False;
-  MoveToEx(ADC, mX, AY, nil);
-  while mX < ARight do
-  begin
-    Inc(mX, 2);
-    mUp := not mUp;
-    if mUp then
-    begin
-      LineTo(ADC, mX, AY - 2);
-    end
-    else
-    begin
-      LineTo(ADC, mX, AY);
-    end;
-  end;
-end;
-
-/// <summary>Markierung des Problems zwischen ALeft und ARight in der Zeile ARect.</summary>
-procedure DrawMark(ADC: HDC; AColor: TColor; const AProblem: TAtlasProblem; ALeft, ARight: Integer;
-  const ARect: TRect);
-var
-  mPen, mOld: HGDIOBJ;
-begin
-  mPen := CreatePen(PS_SOLID, 1, ColorToRGB(AColor));
-  mOld := SelectObject(ADC, mPen);
-  try
-    if AProblem.Deprecated then
-    begin
-      // Veraltetes Symbol (#38): durchgestrichen.
-      MoveToEx(ADC, ALeft, ARect.Top + ARect.Height div 2, nil);
-      LineTo(ADC, ARight, ARect.Top + ARect.Height div 2);
-    end
-    else if AProblem.Severity = TAtlasProblemSeverity.Hint then
-    begin
-      DrawDots(ADC, ALeft, ARight, ARect.Bottom - 2);
-    end
-    else
-    begin
-      DrawWave(ADC, ALeft, ARight, ARect.Bottom - 2);
-    end;
-  finally
-    SelectObject(ADC, mOld);
-    DeleteObject(mPen);
-  end;
-end;
-
-class procedure TAtlasProblemsPainter.PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
-  const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer);
-var
-  mProblem: TAtlasProblem;
-  mLine, mFrom, mTill, mLeft, mRight: Integer;
-  mColors: TAtlasColors;
-  mCode, mFirst, mLast: TRect;
-  mDC: HDC;
-  mSaved: Integer;
-begin
-  mLine := AContext.LogicalLineNum - 1;
-  mColors := TAtlasIdeStyle.Colors;
-  mCode := AContext.LineState.CodeRect;
-  mDC := AContext.Canvas.Handle;
-  mSaved := SaveDC(mDC);
-  try
-    if mCode.Right > mCode.Left then
-    begin
-      IntersectClipRect(mDC, mCode.Left, ARect.Top, ARect.Right, ARect.Bottom);
-    end;
-    for mProblem in AProblems do
-    begin
-      TAtlasProblemMarks.CharRange(mProblem, ALine, AText, mFrom, mTill);
-      mFirst := AContext.EditorState.GetCharacterPosPx(TAtlasProblemMarks.Column(AText, mFrom, ATabWidth),
-        AContext.EditorLineNum);
-      mLast := AContext.EditorState.GetCharacterPosPx(TAtlasProblemMarks.Column(AText, mTill, ATabWidth),
-        AContext.EditorLineNum);
-      mLeft := mFirst.Left;
-      mRight := Max(mLast.Left, mLeft + Max(cMinMarkWidth, mFirst.Width));
-      DrawMark(mDC, TColor(ProblemColor(mColors, mProblem)), mProblem, mLeft, mRight, ARect);
-      ElementPainted(TAtlasHideTarget.ForProblem(AContext.FileName, mProblem, mLine, AText),
-        TRect.Create(mLeft, ARect.Top, mRight, ARect.Bottom), AContext.EditView.TopRow, ARect.Height);
-    end;
-  finally
-    RestoreDC(mDC, mSaved);
-  end;
+    not TAtlasProblemLinePaint.Hidden(TAtlasDrawnElement.Problems, AContext.FileName, AText);
 end;
 
 procedure TAtlasProblemsPainter.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
@@ -530,10 +304,10 @@ begin
     if (Length(mProblems) > 0) and TAtlasSettings.CurrentRef.ProblemMarksOn and
       LineToPaint(Context, mSource, mText, mTabWidth, mBusy) then
     begin
-      PaintMarks(Rect, Context, mProblems, mSource, mText, mTabWidth);
+      TAtlasProblemLinePaint.PaintMarks(Rect, Context, mProblems, mSource, mText, mTabWidth);
       if not mBusy then
       begin
-        PaintInline(Rect, Context, mProblems, mSource, mText, mTabWidth);
+        FLine.PaintInline(Rect, Context, mProblems, mSource, mText, mTabWidth);
       end;
     end;
   except

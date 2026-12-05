@@ -82,13 +82,11 @@ uses
   Vcl.ExtCtrls,
   Vcl.Menus,
   ToolsAPI,
-  DesignIntf,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Designer.Forms.Contract.Components,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Search,
@@ -98,7 +96,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.NonVisualAction,
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
   Atlas.IDE.Designer.Forms.Hosting.SearchItems,
-  Atlas.IDE.Designer.Forms.Hosting.ShowComponent,
+  Atlas.IDE.Designer.Forms.Hosting.BarActions,
   Atlas.IDE.Designer.Forms.Hosting.TabOrder,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Keys.Hook,
@@ -170,8 +168,9 @@ begin
   Result := TDesignerBarState(TAtlasIdeDesignerBar.FState);
 end;
 
-/// <summary>Zeile im Protokoll und in der Meldungsansicht.</summary>
-procedure Say(const AText: string);
+/// <summary>Zeile im Protokoll und in der Meldungsansicht. Ohne const, damit Say als TProc<string> an
+/// TAtlasDesignerBarActions geht.</summary>
+procedure Say(AText: string);
 begin
   TAtlasGuard.Log('Designer-Leiste: ' + AText);
   if Assigned(TAtlasIdeDesignerBar.FHooks.Message) then
@@ -201,160 +200,6 @@ begin
   end;
 end;
 
-procedure SelectParent;
-var
-  mEditor: IOTAFormEditor;
-  mRoot: TComponent;
-  mSelected: TArray<TComponent>;
-  mDesigner: IDesigner;
-begin
-  if not TAtlasDesignerAccess.Current(mEditor, mRoot) then
-  begin
-    Exit;
-  end;
-  mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
-  mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
-  if (mDesigner = nil) or (Length(mSelected) = 0) then
-  begin
-    Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerBarNoSelection));
-    Exit;
-  end;
-  if not (mSelected[0] is TControl) or (TControl(mSelected[0]).Parent = nil) then
-  begin
-    Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerBarNoParent));
-    Exit;
-  end;
-  mDesigner.SelectComponent(TControl(mSelected[0]).Parent);
-end;
-
-/// <summary>Steuerelemente der Auswahl mit demselben Elternelement wie das erste: Lagen in verschiedenen
-/// Elternelementen sind nicht vergleichbar.</summary>
-function SiblingControls(const ASelected: TArray<TComponent>; out AParent: TWinControl): TArray<TControl>;
-var
-  mComponent: TComponent;
-begin
-  Result := nil;
-  AParent := nil;
-  for mComponent in ASelected do
-  begin
-    if not (mComponent is TControl) then
-    begin
-      Continue;
-    end;
-    if AParent = nil then
-    begin
-      AParent := TControl(mComponent).Parent;
-    end;
-    if TControl(mComponent).Parent = AParent then
-    begin
-      Result := Result + [TControl(mComponent)];
-    end;
-  end;
-end;
-
-procedure AlignSelection(AKind: TAtlasAlignKind);
-var
-  mEditor: IOTAFormEditor;
-  mRoot: TComponent;
-  mDesigner: IDesigner;
-  mControls: TArray<TControl>;
-  mRects, mNew: TArray<TRect>;
-  mParent: TWinControl;
-  mIndex: Integer;
-begin
-  if not TAtlasSettings.Current.DesignerAlign or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
-  begin
-    Exit;
-  end;
-  mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
-  if mDesigner = nil then
-  begin
-    Exit;
-  end;
-  mControls := SiblingControls(TAtlasDesignerAccess.Selection(mEditor, mRoot), mParent);
-  if (mParent = nil) or not TAtlasLayoutLogic.DesignerAlign.Applicable(AKind, Length(mControls)) then
-  begin
-    Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerBarAlignNeeds));
-    Exit;
-  end;
-  SetLength(mRects, Length(mControls));
-  for mIndex := 0 to High(mControls) do
-  begin
-    mRects[mIndex] := mControls[mIndex].BoundsRect;
-  end;
-  mNew := TAtlasLayoutLogic.DesignerAlign.Apply(AKind, mRects, mParent.ClientRect);
-  for mIndex := 0 to High(mControls) do
-  begin
-    if mNew[mIndex] <> mRects[mIndex] then
-    begin
-      mControls[mIndex].BoundsRect := mNew[mIndex];
-    end;
-  end;
-  mDesigner.Modified;
-end;
-
-/// <summary>Auswahl ohne das Formular selbst und ohne AComponent, dahinter AComponent (#539).</summary>
-function SelectionPlus(const AEditor: IOTAFormEditor; ARoot, AComponent: TComponent): TArray<TComponent>;
-var
-  mItem: TComponent;
-begin
-  Result := nil;
-  for mItem in TAtlasDesignerAccess.Selection(AEditor, ARoot) do
-  begin
-    if (mItem <> ARoot) and (mItem <> AComponent) then
-    begin
-      Result := Result + [mItem];
-    end;
-  end;
-  Result := Result + [AComponent];
-end;
-
-procedure SearchAction(AAction: TAtlasComponentSearchAction; const AItem: TAtlasDesignerItem);
-var
-  mEditor: IOTAFormEditor;
-  mRoot, mComponent: TComponent;
-  mDesigner: IDesigner;
-  mMethod: string;
-begin
-  if not TAtlasDesignerAccess.Current(mEditor, mRoot) then
-  begin
-    Exit;
-  end;
-  // Auch in eingebetteten Frames (#539).
-  mComponent := TAtlasIdeShowComponent.FindComponent(mRoot, AItem.Name);
-  mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
-  // Umbenannt oder gelöscht, seit das Fenster offen ist.
-  if (mComponent = nil) or (mDesigner = nil) then
-  begin
-    Exit;
-  end;
-  if AAction = TAtlasComponentSearchAction.Select then
-  begin
-    TAtlasIdeShowComponent.Show(mEditor, mComponent);
-  end
-  else if AAction = TAtlasComponentSearchAction.Add then
-  begin
-    // Ohne den Designer nach vorn zu holen: Das Suchfenster bleibt offen und behält den Fokus.
-    if TAtlasIdeShowComponent.Reveal(mComponent) then
-    begin
-      mDesigner.Modified;
-    end;
-    TAtlasDesignerAccess.Select(mDesigner, mRoot, SelectionPlus(mEditor, mRoot, mComponent));
-  end
-  else if AAction = TAtlasComponentSearchAction.Event then
-  begin
-    mMethod := TAtlasDesignerSearchItems.EventMethod(AItem);
-    if mMethod = '' then
-    begin
-      Exit;
-    end;
-    mDesigner.SelectComponent(mComponent);
-    if mDesigner.MethodExists(mMethod) then
-    begin
-      mDesigner.ShowMethod(mMethod);
-    end;
-  end;
-end;
 
 { TSearchKeyClient }
 
@@ -541,16 +386,10 @@ function TDesignerBarState.Buttons: TArray<TAtlasDesignerButton>;
 var
   mSettings: TAtlasPluginSettings;
   mButton: TAtlasDesignerButton;
-  mHint: string;
 begin
   mSettings := TAtlasSettings.Current;
-  mHint := TAtlasStrings.Text(TAtlasTextId.DesignerBarSearchHint);
-  if mSettings.DesignerSearchKey <> 0 then
-  begin
-    mHint := mHint + ' (' + ShortCutToText(TShortCut(mSettings.DesignerSearchKey)) + ')';
-  end;
   Result := TArray<TAtlasDesignerButton>.Create(TAtlasDesignerButton.Create(cIdSearch,
-    TAtlasToolbarIcon.ComponentSearch, mHint));
+    TAtlasToolbarIcon.ComponentSearch, TAtlasDesignerBarActions.SearchHint(mSettings.DesignerSearchKey)));
   Result := Result + [NonVisualButton];
   mButton := TAtlasDesignerButton.Create(cIdParent, TAtlasToolbarIcon.SelectParent,
     TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerBarParentHint));
@@ -654,7 +493,7 @@ begin
   end
   else if SameText(AId, cIdParent) then
   begin
-    SelectParent;
+    TAtlasDesignerBarActions.SelectParent(Say);
   end
   else if SameText(AId, TAtlasIdeDesignerTabOrder.cId) then
   begin
@@ -662,7 +501,7 @@ begin
   end
   else if SameText(AId, cIdAlign) then
   begin
-    AlignSelection(FLastAlign);
+    TAtlasDesignerBarActions.AlignSelection(FLastAlign, Say);
   end;
   UpdateBars;
 end;
@@ -727,7 +566,7 @@ begin
     procedure
     begin
       FLastAlign := mKind;
-      AlignSelection(mKind);
+      TAtlasDesignerBarActions.AlignSelection(mKind, Say);
       UpdateBars;
     end);
 end;
@@ -777,7 +616,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.DesignerBar,
         procedure
         begin
-          SearchAction(AAction, mItem);
+          TAtlasDesignerBarActions.SearchAction(AAction, mItem);
         end);
     end;
   mWindow.OnClosed :=

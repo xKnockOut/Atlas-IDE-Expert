@@ -38,7 +38,8 @@
 //   halb auf- bzw. abgebauten Designer (Öffnen, Schließen, Formularwechsel)
 //   stürzt die IDE dabei ab. Öffnen und Schließen merken daher nur den
 //   Wunsch; ausgeführt wird im Takt, sobald ein visuelles Formular seit dem
-//   vorigen Takt unverändert im Designer steht (TAtlasStructureHide).
+//   vorigen Takt unverändert im Designer steht (TAtlasIdeStructureHide in
+//   Atlas.IDE.Designer.Forms.Hosting.StructureHide).
 // Nur im Hauptthread.
 
 interface
@@ -58,36 +59,10 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.StructureFrame,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Designer.Forms.Hosting.PaletteImages,
-  Atlas.IDE.Designer.Forms.Hosting.OpenWatch;
+  Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
+  Atlas.IDE.Designer.Forms.Hosting.StructureHide;
 
 type
-  /// <summary>Symbole auf der Formularfläche über den Befehl der IDE aus- und wieder einblenden, nur wenn ein
-  /// visuelles Formular fertig im Designer steht.</summary>
-  TAtlasIdeStructureHide = class
-  private
-    FOnMessage: TProc<string>;
-    /// <summary>Atlas hat ausgeblendet und stellt beim Schließen zurück.</summary>
-    FHid: Boolean;
-    /// <summary>Symbole sollen ausgeblendet sein (Fenster offen und Einstellung an).</summary>
-    FWanted: Boolean;
-    FPending: Boolean;
-    /// <summary>Wurzel des Designers beim vorigen Versuch; nur verglichen, nie benutzt.</summary>
-    FSettledRoot: Pointer;
-    /// <summary>Ein visuelles Formular steht fertig im Designer, seit dem vorigen Aufruf dasselbe (AFinal: ohne
-    /// diesen Vergleich, beim Entladen).</summary>
-    function DesignerSettled(AFinal: Boolean): Boolean;
-  public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
-    /// <summary>Wunsch merken; ausgeführt wird erst mit Apply.</summary>
-    procedure Want(AHidden: Boolean);
-    /// <summary>Vorgemerktes Aus- bzw. Einblenden ausführen, wenn der Designer es zulässt; sonst vorgemerkt
-    /// lassen (außer AFinal).</summary>
-    procedure Apply(AFinal: Boolean);
-    /// <summary>Wunsch noch nicht umgesetzt: Der Takt läuft weiter, auch bei verstecktem Fenster.</summary>
-    function Pending: Boolean;
-  end;
-
   TAtlasIdeStructure = class
   public const
     cId = 'structure';
@@ -123,14 +98,11 @@ type
     procedure Tick(Sender: TObject);
     /// <summary>Der Baum wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
-    /// <summary>Kennung des Formulars im Designer für TAtlasDesignerChangePoll; leer ohne.</summary>
-    class function RootKey: string; static;
     function Items(ARoot: TComponent): TArray<TAtlasStructureItem>;
     procedure Fill(AForce: Boolean);
     procedure SyncSelection;
     function NodeImage(const ANode: TAtlasStructureNode): Integer;
     procedure SelectName(const AName: string);
-    class procedure OpenName(const AName: string); static;
     procedure MenuFor(const AName: string; const APoint: TPoint);
     procedure MenuClick(Sender: TObject);
     procedure Drop;
@@ -156,8 +128,6 @@ type
 implementation
 
 uses
-  System.Actions,
-  Vcl.ActnList,
   ToolsAPI,
   PaletteAPI,
   DesignIntf,
@@ -179,7 +149,6 @@ const
   cFullMs = 3000;
   cWindowWidth = 320;
   cBasePpi = 96;
-  cHideAction = 'ToggleNonVisualComponentVisibilityCommand';
 
 { Hilfen }
 
@@ -228,25 +197,6 @@ begin
   end;
 end;
 
-function FindHideAction: TContainedAction;
-var
-  mServices: INTAServices;
-  mIndex: Integer;
-begin
-  Result := nil;
-  if not Supports(BorlandIDEServices, INTAServices, mServices) or (mServices.ActionList = nil) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
-  begin
-    if SameText(mServices.ActionList.Actions[mIndex].Name, cHideAction) then
-    begin
-      Exit(mServices.ActionList.Actions[mIndex]);
-    end;
-  end;
-end;
-
 /// <summary>Klasse der in der Palette gewählten Komponente; nil ohne Auswahl oder bei einem Steuerelement.
 /// </summary>
 function PaletteClass: TComponentClass;
@@ -286,95 +236,38 @@ begin
   Result := ARoot.FindComponent(AName);
 end;
 
-{ TAtlasIdeStructureHide }
-
-constructor TAtlasIdeStructureHide.Create(const AOnMessage: TProc<string>);
-begin
-  inherited Create;
-  FOnMessage := AOnMessage;
-end;
-
-procedure TAtlasIdeStructureHide.Want(AHidden: Boolean);
-begin
-  FWanted := AHidden;
-  FPending := FWanted <> FHid;
-  // Der Designer muss ab jetzt zwei Takte lang derselbe sein.
-  FSettledRoot := nil;
-end;
-
-function TAtlasIdeStructureHide.Pending: Boolean;
-begin
-  Result := FPending;
-end;
-
-function TAtlasIdeStructureHide.DesignerSettled(AFinal: Boolean): Boolean;
+/// <summary>Kennung des Formulars im Designer für TAtlasDesignerChangePoll; leer ohne.</summary>
+function DesignerRootKey: string;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
-  mPrevious: Pointer;
 begin
-  mPrevious := FSettledRoot;
-  FSettledRoot := nil;
-  // Nur ein visuelles Formular oder ein Frame: Ein Datenmodul besteht ganz aus nichtvisuellen Komponenten.
-  if not TAtlasDesignerAccess.Current(mEditor, mRoot) or not (mRoot is TWinControl) or
-    ([csLoading, csReading, csDestroying] * mRoot.ComponentState <> []) then
+  Result := '';
+  if TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
-    Exit(False);
+    Result := mEditor.FileName.ToLower + #0 + mRoot.Name;
   end;
-  FSettledRoot := mRoot;
-  Result := AFinal or (mPrevious = Pointer(mRoot));
 end;
 
-procedure TAtlasIdeStructureHide.Apply(AFinal: Boolean);
+/// <summary>Komponente AName wie mit Doppelklick im Designer öffnen (Standardbefehl ihres Editors).</summary>
+procedure OpenComponent(const AName: string);
 var
-  mAction: TContainedAction;
-  mState: TAtlasStructureHideState;
+  mEditor: IOTAFormEditor;
+  mRoot, mComponent: TComponent;
+  mDesigner: IDesigner;
 begin
-  if not FPending then
+  if not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;
-  FPending := False;
-  mAction := FindHideAction;
-  if not (mAction is TCustomAction) then
+  mComponent := ComponentOf(mRoot, AName);
+  mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
+  if (mComponent = nil) or (mDesigner = nil) then
   begin
-    if FWanted then
-    begin
-      FOnMessage(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StHideMissing));
-    end;
     Exit;
   end;
-  mState := Default(TAtlasStructureHideState);
-  mState.Wanted := FWanted;
-  mState.Hid := FHid;
-  mState.Settled := DesignerSettled(AFinal);
-  if mState.Settled then
-  begin
-    mAction.Update;
-    // Checked = ausgeblendet.
-    mState.Checked := TCustomAction(mAction).Checked;
-    mState.Enabled := mAction.Enabled;
-  end;
-  case TAtlasModelLogic.StructureHide.Step(mState) of
-    TAtlasStructureHideStep.Execute:
-      begin
-        // Arbeit der IDE (alle offenen Designer), nicht von Atlas Structure.
-        TAtlasGuard.RunIde(
-          procedure
-          begin
-            mAction.Execute;
-          end);
-        FHid := FWanted;
-      end;
-    TAtlasStructureHideStep.Forget:
-      begin
-        FHid := False;
-      end;
-    TAtlasStructureHideStep.Wait:
-      begin
-        FPending := not AFinal;
-      end;
-  end;
+  // Wie Doppelklick im Designer: Standardbefehl des Komponenten-Editors.
+  mDesigner.Edit(mComponent);
 end;
 
 { TAtlasIdeStructure }
@@ -520,7 +413,7 @@ begin
   AFrame.OnOpen :=
     procedure(AName: string)
     begin
-      OpenName(AName);
+      OpenComponent(AName);
     end;
   AFrame.OnMenu :=
     procedure(AName: string; APoint: TPoint)
@@ -597,23 +490,11 @@ begin
   end;
   SetOpen(True);
   FHide.Apply(False);
-  if FChanges.Due(RootKey, cFullMs) then
+  if FChanges.Due(DesignerRootKey, cFullMs) then
   begin
     Fill(False);
   end;
   SyncSelection;
-end;
-
-class function TAtlasIdeStructure.RootKey: string;
-var
-  mEditor: IOTAFormEditor;
-  mRoot: TComponent;
-begin
-  Result := '';
-  if TAtlasDesignerAccess.Current(mEditor, mRoot) then
-  begin
-    Result := mEditor.FileName.ToLower + #0 + mRoot.Name;
-  end;
 end;
 
 procedure TAtlasIdeStructure.Painted;
@@ -747,26 +628,6 @@ begin
     FMarked := mComponent.Name;
     TAtlasDesignerAccess.Select(TAtlasDesignerAccess.DesignerOf(mEditor), mRoot, [mComponent]);
   end;
-end;
-
-class procedure TAtlasIdeStructure.OpenName(const AName: string);
-var
-  mEditor: IOTAFormEditor;
-  mRoot, mComponent: TComponent;
-  mDesigner: IDesigner;
-begin
-  if not TAtlasDesignerAccess.Current(mEditor, mRoot) then
-  begin
-    Exit;
-  end;
-  mComponent := ComponentOf(mRoot, AName);
-  mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
-  if (mComponent = nil) or (mDesigner = nil) then
-  begin
-    Exit;
-  end;
-  // Wie Doppelklick im Designer: Standardbefehl des Komponenten-Editors.
-  mDesigner.Edit(mComponent);
 end;
 
 procedure TAtlasIdeStructure.MenuFor(const AName: string; const APoint: TPoint);
