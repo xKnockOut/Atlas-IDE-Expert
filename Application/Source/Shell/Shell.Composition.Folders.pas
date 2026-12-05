@@ -561,7 +561,7 @@ begin
   begin
     // Die Schleife ist zu Ende: Es lädt nichts mehr.
     FLoadScheduled := False;
-    FServices.Logger.Warning(Format('%d Projekte der Gruppe nicht geladen, die Verbindung ist beendet',
+    FServices.Logger.Warning(Format('%d Projekte der Gruppe nicht geladen, die Verbindung ist beendet', // german-ok: Diagnoseprotokoll
       [FPending.Count]));
     FPending.Clear;
   end;
