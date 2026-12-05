@@ -40,7 +40,7 @@ type
     SettingsVcsProjectQuerying, SettingsVcsSourceSetting, SettingsVcsProjectsGuess, SettingsVcsProjectsCoveredHint,
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
-    SettingsVcsServerNoWorkingCopy);
+    SettingsVcsServerNoWorkingCopy, ModuleName);
 
   TAtlasVcsShellTexts = class
   public
@@ -170,7 +170,8 @@ const
      'erreichbar · geprüft %s',
      'kein Server',
      'Konsole offen – nach dem Schließen prüft Atlas erneut.',
-     'keine Arbeitskopie im Ordner'),
+     'keine Arbeitskopie im Ordner',
+     'Versionsverwaltung'),
     ('Kind',
      'Version control:',
      'Off',
@@ -284,7 +285,8 @@ const
      'reachable · checked %s',
      'no server',
      'Console open – Atlas checks again after it is closed.',
-     'no working copy in the folder'));
+     'no working copy in the folder',
+     'Version control'));
 
 { TAtlasVcsShellTexts }
 

@@ -34,10 +34,13 @@ type
     cModuleId = 'atlas.bookmarks';
     cSwitch = 'bookmarks';
   private
+    FName: string;
     FActive: Boolean;
     FHooks: TAtlasBookmarksModuleHooks;
   public
-    constructor Create(const AHooks: TAtlasBookmarksModuleHooks);
+    /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
+    /// </summary>
+    constructor Create(const AName: string; const AHooks: TAtlasBookmarksModuleHooks);
     function Info: TAtlasModuleInfo;
     procedure Start;
     procedure Stop;
@@ -58,16 +61,17 @@ uses
 
 { TAtlasBookmarksModule }
 
-constructor TAtlasBookmarksModule.Create(const AHooks: TAtlasBookmarksModuleHooks);
+constructor TAtlasBookmarksModule.Create(const AName: string; const AHooks: TAtlasBookmarksModuleHooks);
 begin
   inherited Create;
+  FName := AName;
   FHooks := AHooks;
 end;
 
 function TAtlasBookmarksModule.Info: TAtlasModuleInfo;
 begin
   // Notizen und benannte Lesezeichen gab es schon im abgesicherten Start (nur lokale Dateien).
-  Result := TAtlasModuleHost.Info(cModuleId, 'Lesezeichen', TAtlasVersion.cVersion, HInstance,
+  Result := TAtlasModuleHost.Info(cModuleId, FName, TAtlasVersion.cVersion, HInstance,
     TAtlasSafeLevel.Safe, cSwitch);
 end;
 

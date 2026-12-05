@@ -289,7 +289,8 @@ begin
     Exit;
   end;
   TAtlasIdeHelpPages.Use(PageServices);
-  mModule := TAtlasHelpModule.Create(HasHelp, ShowHelp, FindingHelp,
+  mModule := TAtlasHelpModule.Create(TAtlasHelpStrings.Text(TAtlasHelpTextId.ModuleName),
+    HasHelp, ShowHelp, FindingHelp,
     TAtlasHelpStrings.Text(TAtlasHelpTextId.KeyFindingHelp), DocBrowserParts);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);

@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Name der Modulseite unter Optionen › Atlas › Module folgt der Sprache (#3569).</summary>
+    [Test]
+    procedure ModuleNameFollowsLanguage;
   end;
 
 implementation
@@ -72,6 +75,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasHelpStringsTests.ModuleNameFollowsLanguage;
+begin
+  AssertModuleName('Hilfe', 'Help',
+    function: string
+    begin
+      Result := TAtlasHelpStrings.Text(TAtlasHelpTextId.ModuleName);
+    end);
 end;
 
 initialization

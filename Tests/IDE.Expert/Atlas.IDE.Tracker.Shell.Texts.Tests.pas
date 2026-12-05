@@ -19,6 +19,9 @@ type
     procedure FollowsLanguageOfBase;
     [Test]
     procedure EnglishFollowsLanguageOfBase;
+    /// <summary>Name der Modulseite unter Optionen › Atlas › Module folgt der Sprache (#3569).</summary>
+    [Test]
+    procedure ModuleNameFollowsLanguage;
   end;
 
 implementation
@@ -189,6 +192,15 @@ begin
   finally
     TAtlasStrings.Language := mSaved;
   end;
+end;
+
+procedure TAtlasTrackerStringsTests.ModuleNameFollowsLanguage;
+begin
+  AssertModuleName('Issue-Tracker', 'Issue tracker',
+    function: string
+    begin
+      Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ModuleName);
+    end);
 end;
 
 initialization

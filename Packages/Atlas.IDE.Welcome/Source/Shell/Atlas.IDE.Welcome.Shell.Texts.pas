@@ -48,7 +48,8 @@ type
     SettingsWelcomeWhatsNew, SettingsWelcomeWhatsNewAfterUpdate, SettingsWelcomeWhatsNewAlways,
     SettingsWelcomeWhatsNewOff, WelcomeQuickReasonNotOpened, WelcomeQuickReasonTasksOff, WelcomeQuickReasonTestsOff,
     BaselineUpdateModuleOff, WelcomeIssuesRestorePrompt, WelcomeIssuesSwitchPrompt, WelcomeIssuesSwitchFailed,
-    WelcomeIssuesBranchMissing, SettingsWelcomeContinueIssues, SettingsWelcomeContinueIssuesCount, MenuGroupWelcome);
+    WelcomeIssuesBranchMissing, SettingsWelcomeContinueIssues, SettingsWelcomeContinueIssuesCount, MenuGroupWelcome,
+    ModuleName);
 
   TAtlasWelcomeShellStrings = class
   public
@@ -217,6 +218,7 @@ const
      'Weiterarbeiten: Branch %s nicht mehr vorhanden, nur Reiter.',
      'Reiter „Issues“ (Arbeitsstand je aktivem Issue merken)',
      'Anzahl der Arbeitsstände je Issue (1–30)',
+     'Willkommensseite',
      'Willkommensseite'),
     ('Atlas',
      'Atlas layout applied; the previous layout has been backed up.',
@@ -370,6 +372,7 @@ const
      'Continue working: branch %s no longer exists, only tabs.',
      '"Issues" tab (remember the work state per active issue)',
      'Number of work states per issue (1–30)',
+     'Welcome page',
      'Welcome page'));
 
 { TAtlasWelcomeShellStrings }

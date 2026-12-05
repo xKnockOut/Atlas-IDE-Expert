@@ -14,7 +14,7 @@ type
     InterfaceCostRankingCommand, SymbolPathCommand, SymbolPathFromHere, HotspotsCommand, HotspotsViewMenu,
     SettingsArchitecture, SettingsArchitectureScope, SettingsArchitectureLibrary, SettingsArchitectureCentral,
     SettingsHotspots, SettingsHotspotsMonths, SettingsHotspotsMinCommits, SettingsCodeLensMetrics,
-    ProjectUnitRelations, ProjectDependents, ProjectDependentsCount, RoleUnitHint, MenuGroupAnalysis);
+    ProjectUnitRelations, ProjectDependents, ProjectDependentsCount, RoleUnitHint, MenuGroupAnalysis, ModuleName);
 
   TAtlasAnalysisStrings = class
   public
@@ -54,6 +54,7 @@ const
      'Abhängige Units (%d)',
      'Legt eine Unit Ausgabeartefakt.Feature.Rolle.Sache an, mit uses nach den Importregeln der Rolle ' +
        '(docs/Architektur.md, Prüfregel architecture-role-import).',
+     'Analyse',
      'Analyse'),
     ('Architecture overview',
      'Architecture',
@@ -78,6 +79,7 @@ const
      'Dependent units (%d)',
      'Creates a unit OutputArtifact.Feature.Role.Thing with a uses clause following the import rules of the role ' +
        '(docs/Architektur.md, rule architecture-role-import).',
+     'Analysis',
      'Analysis'));
 
 class function TAtlasAnalysisStrings.Text(AId: TAtlasAnalysisTextId): string;

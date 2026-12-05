@@ -35,7 +35,7 @@ type
     MeaningNoHits, MeaningNoServer, MeaningNoResults,
     // Herkunft einer Ausgabe (#2613).
     SettingsSearchOutput, OutputCommand, OutputTitle, OutputHint, OutputSearch, OutputCancel, OutputListTitle,
-    OutputNoServer, OutputNoHits, OutputNoResults);
+    OutputNoServer, OutputNoHits, OutputNoResults, ModuleName);
 
   TAtlasSearchStrings = class
   public
@@ -128,7 +128,8 @@ const
      'Herkunft der Ausgabe · %d von %d Zeilen zugeordnet',
      'Herkunft einer Ausgabe: Der Atlas-Server läuft nicht.',
      'Herkunft einer Ausgabe: Kein Muster in %d Units des Projekts erzeugt diese Ausgabe.',
-     'Herkunft einer Ausgabe: Das Ergebnisfenster ist nicht verfügbar.'),
+     'Herkunft einer Ausgabe: Das Ergebnisfenster ist nicht verfügbar.',
+     'Suche'),
     ('IDE dialog Search units',
      'Clear search highlights',
      'Use unit (Atlas)',
@@ -204,7 +205,8 @@ const
      'Output source · %d of %d lines traced',
      'Find source of output: the Atlas server is not running.',
      'Find source of output: no pattern in %d project units produces this output.',
-     'Find source of output: the results window is not available.'));
+     'Find source of output: the results window is not available.',
+     'Search'));
 
 { TAtlasSearchStrings }
 

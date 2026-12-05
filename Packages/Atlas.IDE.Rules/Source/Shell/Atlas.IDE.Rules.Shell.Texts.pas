@@ -15,7 +15,7 @@ type
     RulesProfilesNode, RulesProfilesText, ServerPageBaselineDelete, ServerPageBaselineDeleteConfirm,
     ServerPageBaselineUpdate, ServerPageSuppressionsRefresh, ServerPageSuppressionsTitle, RulesProjectButton,
     RulesGlobalButton, ServerPageBaselineTitle, RulesGalleryCustomRule, RulesGalleryCustomRuleHint,
-    SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems);
+    SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName);
 
   TAtlasRulesShellStrings = class
   public
@@ -55,7 +55,8 @@ const
      'Legt in der Projektdatei atlas.json eine neue Schichtregel an (Prüfregel forbidden-uses: welche Units ' +
      'welche anderen nicht verwenden dürfen) und öffnet den Regel-Editor dazu.',
      'Marke „Wer gibt das frei?“ an jedem Create',
-     'Nur Problemfälle zeigen'),
+     'Nur Problemfälle zeigen',
+     'Prüfregeln'),
     ('Update project baseline',
      'Apply property rules: form',
      'Apply property rules: project',
@@ -79,7 +80,8 @@ const
      'Creates a new layer rule in the project file atlas.json (rule forbidden-uses: which units must not use ' +
      'which others) and opens the rule editor for it.',
      '“Who frees this?” mark on every Create',
-     'Show problem cases only'));
+     'Show problem cases only',
+     'Check rules'));
 
 { TAtlasRulesShellStrings }
 

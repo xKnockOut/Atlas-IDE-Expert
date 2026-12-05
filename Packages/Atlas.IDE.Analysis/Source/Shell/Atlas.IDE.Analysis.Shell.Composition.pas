@@ -72,7 +72,8 @@ uses
   Atlas.IDE.Analysis.Adapters.Module,
   Atlas.IDE.Analysis.Shell.Commands,
   Atlas.IDE.Analysis.Shell.UnitProfile,
-  Atlas.IDE.Analysis.Shell.EditorServices;
+  Atlas.IDE.Analysis.Shell.EditorServices,
+  Atlas.IDE.Analysis.Shell.Texts;
 
 const
   /// <summary>Feld im Atlas-Statusfeld für die Kosten einer interface-Änderung (#554).</summary>
@@ -415,7 +416,8 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasAnalysisModule.Create(AnalysisModuleParts(ApplyLensSettings));
+  mModule := TAtlasAnalysisModule.Create(TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ModuleName),
+    AnalysisModuleParts(ApplyLensSettings));
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   for mPart in Parts do

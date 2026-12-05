@@ -44,7 +44,8 @@ uses
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.Dialogs,
   Atlas.IDE.VersionControl.Adapters.Module,
-  Atlas.IDE.Base.Foundation.SettingsSections;
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.VersionControl.Shell.Texts;
 
 const
   /// <summary>Zeitlimit des Serverbefehls nach einem Branch.</summary>
@@ -154,7 +155,7 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasVcsModule.Create(ModuleHooks);
+  mModule := TAtlasVcsModule.Create(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName), ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   for mPart in Parts do

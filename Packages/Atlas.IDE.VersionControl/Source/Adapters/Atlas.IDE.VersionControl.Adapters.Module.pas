@@ -29,10 +29,13 @@ type
     cModuleId = 'atlas.vcs';
     cSwitch = 'vcs';
   private
+    FName: string;
     FActive: Boolean;
     FHooks: TAtlasVcsModuleHooks;
   public
-    constructor Create(const AHooks: TAtlasVcsModuleHooks);
+    /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
+    /// </summary>
+    constructor Create(const AName: string; const AHooks: TAtlasVcsModuleHooks);
     function Info: TAtlasModuleInfo;
     procedure Start;
     procedure Stop;
@@ -49,16 +52,17 @@ uses
 
 { TAtlasVcsModule }
 
-constructor TAtlasVcsModule.Create(const AHooks: TAtlasVcsModuleHooks);
+constructor TAtlasVcsModule.Create(const AName: string; const AHooks: TAtlasVcsModuleHooks);
 begin
   inherited Create;
+  FName := AName;
   FHooks := AHooks;
 end;
 
 function TAtlasVcsModule.Info: TAtlasModuleInfo;
 begin
   // Die Versionsverwaltung lief bisher auch im abgesicherten Start (Projektzustand, Änderungsmarken).
-  Result := TAtlasModuleHost.Info(cModuleId, 'Versionsverwaltung', TAtlasVersion.cVersion, HInstance,
+  Result := TAtlasModuleHost.Info(cModuleId, FName, TAtlasVersion.cVersion, HInstance,
     TAtlasSafeLevel.Safe, cSwitch);
 end;
 

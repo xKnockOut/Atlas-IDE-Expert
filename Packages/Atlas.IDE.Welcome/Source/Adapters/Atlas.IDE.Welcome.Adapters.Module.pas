@@ -52,6 +52,7 @@ type
     cContinueId = 'Atlas.Continue';
     cMenuSection = 'menu';
   private
+    FName: string;
     FActive: Boolean;
     FHooks: TAtlasWelcomeModuleHooks;
     function Command(const AId: string; const ARun: TProc; const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
@@ -69,7 +70,9 @@ type
     procedure AskSetup;
     procedure ContinueLatest;
   public
-    constructor Create(const AHooks: TAtlasWelcomeModuleHooks);
+    /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
+    /// </summary>
+    constructor Create(const AName: string; const AHooks: TAtlasWelcomeModuleHooks);
     function Info: TAtlasModuleInfo;
     procedure Start;
     procedure Stop;
@@ -123,9 +126,10 @@ end;
 
 { TAtlasWelcomeModule }
 
-constructor TAtlasWelcomeModule.Create(const AHooks: TAtlasWelcomeModuleHooks);
+constructor TAtlasWelcomeModule.Create(const AName: string; const AHooks: TAtlasWelcomeModuleHooks);
 begin
   inherited Create;
+  FName := AName;
   FHooks := AHooks;
 end;
 
@@ -234,7 +238,7 @@ end;
 function TAtlasWelcomeModule.Info: TAtlasModuleInfo;
 begin
   // Die Seite startet keinen Server und liest nur lokale Daten: auch im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Willkommensseite', TAtlasVersion.cVersion, HInstance,
+  Result := TAtlasModuleHost.Info(cModuleId, FName, TAtlasVersion.cVersion, HInstance,
     TAtlasSafeLevel.Safe, cSwitch);
 end;
 
