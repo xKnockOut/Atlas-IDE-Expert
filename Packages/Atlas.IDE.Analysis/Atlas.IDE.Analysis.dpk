@@ -71,6 +71,7 @@ contains
   Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog in 'Source\RoleUnit\Hosting\Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog.pas',
   Atlas.IDE.Analysis.Architecture.Hosting.Captions in 'Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Captions.pas',
   Atlas.IDE.Analysis.Architecture.Hosting.Frame in 'Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.pas' {AtlasArchitectureFrame: TFrame},
+  Atlas.IDE.Analysis.Architecture.Hosting.FileDialogs in 'Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.FileDialogs.pas',
   Atlas.IDE.Analysis.Architecture.Hosting.Window in 'Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Window.pas',
   Atlas.IDE.Analysis.Architecture.Hosting.Service in 'Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Service.pas',
   Atlas.IDE.Analysis.RoleUnit.Hosting.Command in 'Source\RoleUnit\Hosting\Atlas.IDE.Analysis.RoleUnit.Hosting.Command.pas',

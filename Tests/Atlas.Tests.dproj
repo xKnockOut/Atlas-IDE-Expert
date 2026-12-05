@@ -2124,6 +2124,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameList.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameBar.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Problems.FrameBar.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameMenu.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Problems\Atlas.Vcl.Problems.ScopeBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Explain.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Explanation.pas"/>
@@ -2417,6 +2418,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Setup.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SetupPreview.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Continue.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.ContinueTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.ContinueIssues.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts.pas"/>
@@ -2584,6 +2586,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Assignment.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.Architecture.Hosting.Assignment.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Captions.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.FileDialogs.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.pas">
             <Form>AtlasArchitectureFrame</Form>
             <FormType>dfm</FormType>

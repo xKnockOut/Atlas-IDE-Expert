@@ -810,6 +810,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ProblemsEditors.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameList.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameBar.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.FrameMenu.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Frame.pas">
             <Form>AtlasProblemsFrame</Form>
             <FormType>dfm</FormType>

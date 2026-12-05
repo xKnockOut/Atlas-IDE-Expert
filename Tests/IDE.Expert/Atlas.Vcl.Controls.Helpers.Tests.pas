@@ -45,6 +45,9 @@ type
     /// gezeigt und freigegeben True.</summary>
     [Test]
     procedure CanFocusNowChecksTheForm;
+    /// <summary>ForgetRemoved leert das Feld nur bei opRemove der gemerkten Komponente.</summary>
+    [Test]
+    procedure ForgetRemovedClearsOnlyTheRemovedField;
   end;
 
 implementation
@@ -314,6 +317,29 @@ begin
     mForm.Hide;
   finally
     mForm.Free;
+  end;
+end;
+
+procedure TAtlasControlsTests.ForgetRemovedClearsOnlyTheRemovedField;
+var
+  mKept, mOther: TComponent;
+  mField: TComponent;
+begin
+  mKept := TComponent.Create(nil);
+  mOther := TComponent.Create(nil);
+  try
+    mField := mKept;
+    TAtlasControls.ForgetRemoved<TComponent>(mField, mOther, opRemove);
+    Assert.AreSame(mKept, mField, 'andere Komponente');
+    TAtlasControls.ForgetRemoved<TComponent>(mField, mKept, opInsert);
+    Assert.AreSame(mKept, mField, 'nur opRemove');
+    TAtlasControls.ForgetRemoved<TComponent>(mField, mKept, opRemove);
+    Assert.IsNull(mField);
+    TAtlasControls.ForgetRemoved<TComponent>(mField, mKept, opRemove);
+    Assert.IsNull(mField, 'leeres Feld bleibt leer');
+  finally
+    mOther.Free;
+    mKept.Free;
   end;
 end;
 
