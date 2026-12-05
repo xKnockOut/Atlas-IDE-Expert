@@ -174,6 +174,7 @@ implementation
 
 uses
   System.Types,
+  System.Math,
   Vcl.Dialogs,
   Atlas.Plugin.Settings.Values.Assistants,
   Atlas.IDE.Assistants.Ai.Texts,
@@ -423,6 +424,8 @@ begin
   if FList <> nil then
   begin
     FList.Caption := ProviderLines(FProviders());
+    // Die Zeile wächst mit der Liste: Mehr Anbieter als vier lagen sonst unter der nächsten Zeile (#3554).
+    FList.Parent.Height := Max(FList.ScaleValue(cIdeListHeight), FList.Top + FList.Height);
   end;
 end;
 
