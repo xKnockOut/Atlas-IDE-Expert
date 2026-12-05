@@ -15,6 +15,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
   Atlas.UI.Settings.Strings,
+  Atlas.Vcl.Options.CaptionRow,
   Atlas.Vcl.Options.ChoiceBox;
 
 const
@@ -90,8 +91,11 @@ type
     /// <summary>Knopf der Breite cRowButtonWidth in der Spalte AColumn (ab 0) einer Knopfzeile.</summary>
     function AddColumnButton(AParent: TWinControl; AColumn: Integer; const ACaption: string;
       AClick: TNotifyEvent): TButton;
-    /// <summary>Zeile der Höhe cFieldRowHeight mit der Beschriftung ACaption links.</summary>
+    /// <summary>Zeile der Höhe cFieldRowHeight mit der Beschriftung ACaption links; Felder an cFieldLeft. Eine
+    /// längere Beschriftung bricht vor der Spalte um, die Zeile wird höher (#3554).</summary>
     function AddCaptionRow(const ACaption: string): TWinControl;
+    /// <summary>Wie AddCaptionRow, Felder ab AColumn (logische Pixel, 96 dpi).</summary>
+    function AddColumnRow(const ACaption: string; AColumn: Integer): TWinControl;
     /// <summary>Knopf mit Besitzer AOwner in AParent; ALeft und AWidth in logischen Pixeln (96 dpi). Auch für die
     /// Abschnitte der Module, die die Seite nicht selbst bauen.</summary>
     class function NewRowButton(AOwner: TComponent; AParent: TWinControl; ALeft, AWidth: Integer;
@@ -208,15 +212,23 @@ begin
 end;
 
 function TAtlasSettingsPageSheets.AddCaptionRow(const ACaption: string): TWinControl;
-var
-  mCaption: TLabel;
 begin
-  Result := AddPanel(cFieldRowHeight);
-  mCaption := TLabel.Create(Self);
-  mCaption.Parent := Result;
-  mCaption.Caption := ACaption;
-  mCaption.Left := 0;
-  mCaption.Top := mCaption.ScaleValue(cFieldCaptionTop);
+  Result := AddColumnRow(ACaption, cFieldLeft);
+end;
+
+function TAtlasSettingsPageSheets.AddColumnRow(const ACaption: string; AColumn: Integer): TWinControl;
+var
+  mRow: TAtlasSettingsCaptionRow;
+begin
+  // Misst die Beschriftung und bricht sie vor der Spalte um, statt sie vom Feld verdecken zu lassen (#3554).
+  mRow := TAtlasSettingsCaptionRow.Create(Self);
+  mRow.Parent := FContent;
+  mRow.Align := alTop;
+  mRow.AlignWithMargins := True;
+  mRow.Top := FNextTop;
+  Inc(FNextTop, 100);
+  mRow.SetCaption(ACaption, AColumn);
+  Result := mRow;
 end;
 
 function TAtlasSettingsPageSheets.AddNumber(const ACaption: string): TEdit;
@@ -284,7 +296,7 @@ end;
 function TAtlasSettingsPageSheets.AddFieldRow(AId: TAtlasTextId; AControl: TWinControl;
   AWidth: Integer): TWinControl;
 begin
-  Result := AddCaptionRow(TAtlasStrings.Text(AId) + ':');
+  Result := AddColumnRow(TAtlasStrings.Text(AId) + ':', cShortFieldLeft);
   AControl.Parent := Result;
   AControl.Left := AControl.ScaleValue(cShortFieldLeft);
   AControl.Top := 1;

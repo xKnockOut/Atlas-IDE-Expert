@@ -357,16 +357,10 @@ end;
 procedure TAtlasSettingsNotificationsPart.AddNotificationSources;
 var
   mPanel: TWinControl;
-  mCaption: TLabel;
   mNames: TArray<string>;
   mSource: string;
 begin
-  mPanel := AddPanel(cFieldRowHeight);
-  mCaption := TLabel.Create(FPage);
-  mCaption.Parent := mPanel;
-  mCaption.Caption := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsNotificationsSources);
-  mCaption.Left := 0;
-  mCaption.Top := mCaption.ScaleValue(cFieldCaptionTop);
+  mPanel := FPage.AddCaptionRow(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsNotificationsSources));
   mNames := nil;
   for mSource in TAtlasNotificationSources.Known do
   begin

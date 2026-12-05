@@ -87,8 +87,10 @@ type
 implementation
 
 uses
+  Winapi.Windows,
   System.SysUtils,
   System.Classes,
+  System.Math,
   Vcl.StdCtrls,
   Vcl.Forms,
   Vcl.Graphics,
@@ -101,8 +103,43 @@ uses
   Atlas.Vcl.Theme.Service;
 
 const
-  /// <summary>Breite der linken Spalte mit Suchfeld und Baum der Bereiche.</summary>
+  /// <summary>Breite der linken Spalte mit Suchfeld und Baum der Bereiche: Vorgabe und Obergrenze beim Anpassen an
+  /// den längsten Knoten (#3554); breiter zieht der Teiler.</summary>
   cNavigationWidth = 176;
+  cNavigationMaxWidth = 280;
+  /// <summary>Kleinste Breite beim Ziehen am Teiler.</summary>
+  cNavigationMinWidth = 120;
+  /// <summary>Platz neben dem Text eines Knotens: Rand des Baums, Abstand vor dem Text, Rand des Panels.</summary>
+  cNodeSpare = 24;
+
+/// <summary>Breite, die der Baum ATree braucht, damit kein Knoten abgeschnitten wird: Einrückung je Stufe, Text,
+/// Rand und senkrechte Bildlaufleiste. Braucht das Fenster des Baums (Items, Canvas).</summary>
+function NeededTreeWidth(ATree: TTreeView): Integer;
+var
+  mIndex: Integer;
+  mNode: TTreeNode;
+begin
+  Result := 0;
+  ATree.Canvas.Font := ATree.Font;
+  for mIndex := 0 to ATree.Items.Count - 1 do
+  begin
+    mNode := ATree.Items[mIndex];
+    // Wurzelknoten haben mit ShowRoot den Platz des Knopfs vor sich: Stufe 0 rückt einmal ein.
+    Result := Max(Result, (mNode.Level + 1) * ATree.Indent + ATree.Canvas.TextWidth(mNode.Text));
+  end;
+  Inc(Result, ATree.ScaleValue(cNodeSpare) + GetSystemMetrics(SM_CXVSCROLL));
+end;
+
+/// <summary>Spalte des Baums (Parent von ATree) so breit wie der längste Knoten, höchstens cNavigationMaxWidth;
+/// nie schmaler als jetzt, damit eine am Teiler gezogene Breite bleibt (#3554).</summary>
+procedure FitNavigationWidth(ATree: TTreeView);
+var
+  mColumn: TControl;
+begin
+  mColumn := ATree.Parent;
+  mColumn.Width := Max(mColumn.Width, Min(NeededTreeWidth(ATree) + ATree.Margins.Left + ATree.Margins.Right,
+    mColumn.ScaleValue(cNavigationMaxWidth)));
+end;
 
 procedure AddUnique(var AList: TArray<string>; const AText: string);
 var
@@ -156,6 +193,7 @@ end;
 procedure TAtlasSettingsPageTree.AddNavigation;
 var
   mPanel: TPanel;
+  mSplitter: TSplitter;
 begin
   // Reiter je Bereich (#227); jeder stapelt seine Elemente neu von oben. Viele Reiter: in Zeilen.
   // Bereiche und Unterpunkte als Baum links (#890); die Reiter selbst bleiben unsichtbar, der Baum schaltet sie um.
@@ -166,6 +204,13 @@ begin
   mPanel.Width := mPanel.ScaleValue(cNavigationWidth);
   mPanel.BevelOuter := bvNone;
   mPanel.ParentBackground := True;
+  // Teiler rechts neben dem Baum: lange Knotennamen lassen sich lesbar ziehen (#3554).
+  mSplitter := TSplitter.Create(Self);
+  mSplitter.Parent := Self;
+  mSplitter.Align := alLeft;
+  mSplitter.Left := mPanel.Left + mPanel.Width + 1;
+  mSplitter.MinSize := mSplitter.ScaleValue(cNavigationMinWidth);
+  mSplitter.ResizeStyle := rsUpdate;
   FSearch := TAtlasSettingsSearchBox.Create(Self, mPanel, Catalog,
     function: TAtlasSettingsGroups
     begin
@@ -211,6 +256,7 @@ begin
     FFillingTree := False;
   end;
   RefreshTree;
+  FitNavigationWidth(FTree);
 end;
 
 function TAtlasSettingsPageTree.ActiveNode: Integer;

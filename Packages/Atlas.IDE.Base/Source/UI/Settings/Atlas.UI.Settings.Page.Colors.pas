@@ -91,15 +91,9 @@ end;
 procedure TAtlasSettingsColorsPart.AddSwatches(const ACaption: string; var ASwatches: array of TShape);
 var
   mPanel: TWinControl;
-  mCaption: TLabel;
   mIndex: Integer;
 begin
-  mPanel := AddPanel(cFieldRowHeight);
-  mCaption := TLabel.Create(FPage);
-  mCaption.Parent := mPanel;
-  mCaption.Caption := ACaption;
-  mCaption.Left := 0;
-  mCaption.Top := mCaption.ScaleValue(cFieldCaptionTop);
+  mPanel := FPage.AddCaptionRow(ACaption);
   for mIndex := 0 to High(ASwatches) do
   begin
     ASwatches[mIndex] := TShape.Create(FPage);
