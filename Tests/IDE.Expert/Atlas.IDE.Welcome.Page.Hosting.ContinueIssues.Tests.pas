@@ -36,6 +36,7 @@ uses
   Atlas.IDE.Welcome.Page.Saved,
   Atlas.IDE.Welcome.Page.Hosting.Continue,
   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues,
+  Atlas.IDE.Welcome.Page.Hosting.ContinueTexts,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 type

@@ -207,6 +207,14 @@ begin
   Result := TAtlasSettings.Current.ActivityBar and not TAtlasGuard.Disabled(TAtlasFeature.ActivityBar);
 end;
 
+/// <summary>Die IDE wird beendet (Application.Terminate bzw. Hauptfenster im Abbau): keine Fragen mehr an die IDE.
+/// </summary>
+function IdeClosing: Boolean;
+begin
+  Result := Application.Terminated or (Application.MainForm = nil) or
+    (csDestroying in Application.MainForm.ComponentState);
+end;
+
 /// <summary>Kontext der IDE: Debug-Sitzung läuft, sonst Formular-Designer vorn, sonst Editor.</summary>
 function IdeContext: TAtlasActivityContext;
 var
@@ -369,6 +377,12 @@ begin
   // Sofort vergessen (Regel 3); neu gelesen im Hauptthread.
   FOwner.FItems := nil;
   FOwner.FDirty := True;
+  // Beim Beenden der IDE melden sich Module beim Entladen ab; die IDE ist dann halb abgebaut, CurrentModule
+  // greift ins Leere (Zugriffsverletzung, Delphi hing beim Schließen). Dann nichts mehr neu aufbauen.
+  if IdeClosing then
+  begin
+    Exit;
+  end;
   if GetCurrentThreadId = MainThreadID then
   begin
     FOwner.Tick(nil);
