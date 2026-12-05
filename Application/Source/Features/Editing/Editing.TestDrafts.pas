@@ -31,6 +31,12 @@ type
     Todo: Boolean;
     /// <summary>Nur Felder: von der Testunit aus zuweisbar (public/published); sonst nur als Kommentar.</summary>
     Accessible: Boolean;
+    /// <summary>Nur Parameter: Klasse der Unit (nicht out); der Entwurf legt ein Objekt an und gibt es frei
+    /// (#3570).</summary>
+    ClassType: Boolean;
+    /// <summary>Bei ClassType: Konstruktoraufruf mit Platzhaltern (TKunde.Create(0)); '' ohne öffentlichen
+    /// Konstruktor (nil mit Hinweis).</summary>
+    CreateText: string;
     class function Create(const AName, ATypeName, AModifier, AValue: string): TTestDraftValue; static;
   end;
 
@@ -102,6 +108,10 @@ type
       static;
     /// <summary>Platzhalter für einen Wert des Typs: 0, '', False, nil, Default(T).</summary>
     class function Placeholder(const ATypeName: string): string; static;
+    /// <summary>Konstruktoraufruf für ein Objekt der Klasse AClassName der Unit: der öffentliche Konstruktor mit
+    /// den wenigsten Pflichtargumenten, Argumente als Platzhalter; ohne eigenen Konstruktor Create bzw. bei
+    /// Komponenten Create(nil). '' ohne öffentlichen Konstruktor und bei generischen Klassen (#3570).</summary>
+    class function InstanceText(const AUnit: TUnitIndex; const AClassName: string): string; static;
     /// <summary>Name der lokalen Variablen zum Parameter: AMenge wird Menge, wenn das frei und kein reserviertes
     /// Wort ist.</summary>
     class function LocalName(const AParameter: string; const ATaken: TArray<string>): string; static;
@@ -133,7 +143,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Documents.TextChanges;
+  Atlas.Common.Documents.TextChanges,
+  Editing.TestUnits;
 
 {$SCOPEDENUMS ON}
 
@@ -261,6 +272,52 @@ begin
   Result := TPascalSignatures.ReadHeader(AText, ATokens, mNameToken, AHeader);
 end;
 
+function IsClassNamed(const AUnit: TUnitIndex; const AName: string): Boolean;
+var
+  mSymbol: TIndexSymbol;
+  mName: string;
+begin
+  mName := AName;
+  if Pos('<', mName) > 0 then
+  begin
+    mName := Copy(mName, 1, Pos('<', mName) - 1);
+  end;
+  for mSymbol in AUnit.Symbols do
+  begin
+    if (mSymbol.Kind = TIndexSymbolKind.ClassType) and SameText(mSymbol.Name, mName) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Parameter vom Typ einer Klasse der Unit bekommen ein Objekt statt Default(T), das nil wäre (#3570);
+/// out-Parameter legt die Routine selbst an, sie beginnen mit nil.</summary>
+procedure MarkClassParameters(const AUnit: TUnitIndex; var ADraft: TTestDraft);
+var
+  mIndex: Integer;
+  mType: string;
+begin
+  for mIndex := 0 to High(ADraft.Parameters) do
+  begin
+    mType := Trim(ADraft.Parameters[mIndex].TypeName);
+    if (mType = '') or (Pos('<', mType) > 0) or not IsClassNamed(AUnit, mType) then
+    begin
+      Continue;
+    end;
+    if SameText(ADraft.Parameters[mIndex].Modifier, 'out') then
+    begin
+      ADraft.Parameters[mIndex].Value := 'nil';
+    end
+    else
+    begin
+      ADraft.Parameters[mIndex].ClassType := True;
+      ADraft.Parameters[mIndex].CreateText := TTestDrafts.InstanceText(AUnit, mType);
+    end;
+  end;
+end;
+
 class function TTestDrafts.DraftAt(const AText: string; const ATokens: TArray<TPascalToken>;
   const AUnit: TUnitIndex; ALine: Integer; out ADraft: TTestDraft): Boolean;
 var
@@ -280,6 +337,7 @@ begin
     mClassName := Copy(mClassName, 1, Pos('<', mClassName) - 1);
   end;
   ADraft := FromHeader('', mClassName, mHeader);
+  MarkClassParameters(AUnit, ADraft);
   // Von der Testunit aus nicht aufrufbar (privat, geschützt, nur im implementation-Teil): nur Assert.Fail.
   ADraft.Bare := not mDeclaration.InInterface or
     not (mDeclaration.Visibility in [TIndexVisibility.Public, TIndexVisibility.Published]);
@@ -288,26 +346,6 @@ end;
 function IsRoutineKind(const ASymbol: TIndexSymbol): Boolean;
 begin
   Result := ASymbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Routine];
-end;
-
-function IsClassNamed(const AUnit: TUnitIndex; const AName: string): Boolean;
-var
-  mSymbol: TIndexSymbol;
-  mName: string;
-begin
-  mName := AName;
-  if Pos('<', mName) > 0 then
-  begin
-    mName := Copy(mName, 1, Pos('<', mName) - 1);
-  end;
-  for mSymbol in AUnit.Symbols do
-  begin
-    if (mSymbol.Kind = TIndexSymbolKind.ClassType) and SameText(mSymbol.Name, mName) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
 end;
 
 /// <summary>Gleiche Parametertypen (Rumpf mit Parametern gegen Deklaration).</summary>
@@ -447,6 +485,16 @@ begin
   end;
 end;
 
+function PlaceholderArgument(const ATypeName: string): string;
+begin
+  Result := TTestDrafts.Placeholder(ATypeName);
+end;
+
+class function TTestDrafts.InstanceText(const AUnit: TUnitIndex; const AClassName: string): string;
+begin
+  Result := TTestUnits.InstanceExpression(AUnit, AClassName, PlaceholderArgument);
+end;
+
 class function TTestDrafts.LocalName(const AParameter: string; const ATaken: TArray<string>): string;
 var
   mNumber: Integer;
@@ -477,7 +525,17 @@ type
     Locals: TArray<string>;
     Subject: string;
     LocalSubject: Boolean;
+    /// <summary>Parameter mit eigenem Objekt (ClassType), in Reihenfolge der Parameter (#3570).</summary>
+    Owned: TArray<Integer>;
+    /// <summary>Parameter, dessen Objekt ohne lokales Objekt unter Test vor try entsteht; -1 sonst.</summary>
+    Lead: Integer;
     procedure Line(const AText: string);
+    /// <summary>Zuweisung des Objekts an den Parameter AIndex, ohne Einrückung.</summary>
+    function InstanceLine(AIndex: Integer): string;
+    /// <summary>Zeile im Abschnitt Vorbereiten für den Parameter AIndex, ohne Einrückung.</summary>
+    function ArrangeLine(AIndex: Integer): string;
+    /// <summary>Hat der Rumpf try…finally (lokales Objekt unter Test oder Objekte für Parameter)?</summary>
+    function HasObjects: Boolean;
     function ValueText(const AValue: TTestDraftValue): string;
     function CallText: string;
     function CheckText(const AExpected, AActual, ATypeName: string): string;
@@ -489,8 +547,11 @@ type
     procedure WriteRaises(const AIndent: string);
     procedure Prepare(const ADraft: TTestDraft);
     procedure WriteBare;
-    /// <summary>Lokales Objekt anlegen und try; Einrückung des Rumpfs danach.</summary>
-    function WriteSubjectStart: string;
+    /// <summary>Lokales Objekt unter Test und Objekte der Parameter anlegen bzw. mit nil vorbelegen, dann try;
+    /// Einrückung des Rumpfs danach.</summary>
+    function WriteObjectsStart: string;
+    /// <summary>finally: Objekte in umgekehrter Reihenfolge freigeben.</summary>
+    procedure WriteObjectsEnd;
     procedure WriteBody;
   end;
 
@@ -499,6 +560,27 @@ type
 procedure TDraftWriter.Line(const AText: string);
 begin
   Builder.Append(LineBreak).Append(AText);
+end;
+
+function TDraftWriter.InstanceLine(AIndex: Integer): string;
+var
+  mValue: TTestDraftValue;
+begin
+  mValue := Draft.Parameters[AIndex];
+  if mValue.CreateText = '' then
+  begin
+    Exit(Locals[AIndex] + ' := nil; // ' + cTexts[TTestDraftsText.CreateSubject].Fmt([mValue.TypeName]));
+  end;
+  Result := Locals[AIndex] + ' := ' + mValue.CreateText + ';';
+  if mValue.Todo then
+  begin
+    Result := Result + ' // ' + cTexts[TTestDraftsText.BuildValue].Fmt([Locals[AIndex], mValue.TypeName]);
+  end;
+end;
+
+function TDraftWriter.HasObjects: Boolean;
+begin
+  Result := LocalSubject or (Length(Owned) > 0);
 end;
 
 function TDraftWriter.ValueText(const AValue: TTestDraftValue): string;
@@ -635,30 +717,44 @@ begin
   end;
 end;
 
+function TDraftWriter.ArrangeLine(AIndex: Integer): string;
+var
+  mValue: TTestDraftValue;
+begin
+  mValue := Draft.Parameters[AIndex];
+  if mValue.ClassType then
+  begin
+    Result := InstanceLine(AIndex);
+    Exit;
+  end;
+  Result := Locals[AIndex] + ' := ' + ValueText(mValue) + ';';
+  if mValue.TypeName = '' then
+  begin
+    Result := Result + ' // ' + cTexts[TTestDraftsText.ChooseType].Fmt([mValue.Name]);
+  end
+  else if mValue.Todo then
+  begin
+    Result := Result + ' // ' + cTexts[TTestDraftsText.BuildValue].Fmt([Locals[AIndex], mValue.TypeName]);
+  end;
+end;
+
 procedure TDraftWriter.WriteArrange(const AIndent: string);
 var
   mIndex: Integer;
   mValue: TTestDraftValue;
-  mText: string;
 begin
-  if Draft.Parameterized or ((Length(Draft.Parameters) = 0) and (Length(Draft.Fields) = 0)) then
+  // Das Objekt vor try (Lead) braucht hier keine Zeile mehr.
+  if Draft.Parameterized or ((Length(Draft.Parameters) = Ord(Lead >= 0)) and (Length(Draft.Fields) = 0)) then
   begin
     Exit;
   end;
   Line(AIndent + cTexts[TTestDraftsText.Arrange].Text);
   for mIndex := 0 to High(Draft.Parameters) do
   begin
-    mValue := Draft.Parameters[mIndex];
-    mText := AIndent + Locals[mIndex] + ' := ' + ValueText(mValue) + ';';
-    if mValue.TypeName = '' then
+    if mIndex <> Lead then
     begin
-      mText := mText + ' // ' + cTexts[TTestDraftsText.ChooseType].Fmt([mValue.Name]);
-    end
-    else if mValue.Todo then
-    begin
-      mText := mText + ' // ' + cTexts[TTestDraftsText.BuildValue].Fmt([Locals[mIndex], mValue.TypeName]);
+      Line(AIndent + ArrangeLine(mIndex));
     end;
-    Line(mText);
   end;
   for mValue in Draft.Fields do
   begin
@@ -776,6 +872,7 @@ end;
 procedure TDraftWriter.Prepare(const ADraft: TTestDraft);
 var
   mValue: TTestDraftValue;
+  mIndex: Integer;
 begin
   Draft := ADraft;
   Subject := ADraft.Subject;
@@ -790,6 +887,8 @@ begin
     Locals := Locals + [TTestDrafts.LocalName(mValue.Name, Locals)];
   end;
   Locals := Copy(Locals, 3, MaxInt);
+  Owned := nil;
+  Lead := -1;
   if ADraft.Parameterized then
   begin
     Locals := nil;
@@ -797,6 +896,18 @@ begin
     begin
       Locals := Locals + [mValue.Name];
     end;
+    Exit;
+  end;
+  for mIndex := 0 to High(ADraft.Parameters) do
+  begin
+    if ADraft.Parameters[mIndex].ClassType then
+    begin
+      Owned := Owned + [mIndex];
+    end;
+  end;
+  if not LocalSubject and (Length(Owned) > 0) then
+  begin
+    Lead := Owned[0];
   end;
 end;
 
@@ -807,23 +918,57 @@ begin
   Line('end;');
 end;
 
-function TDraftWriter.WriteSubjectStart: string;
+function TDraftWriter.WriteObjectsStart: string;
+var
+  mIndex: Integer;
 begin
   Result := '  ';
-  if not LocalSubject then
+  if not HasObjects then
   begin
     Exit;
   end;
-  if Draft.CreateText = '' then
+  if LocalSubject and (Draft.CreateText = '') then
   begin
     Line('  ' + Subject + ' := nil; // ' + cTexts[TTestDraftsText.CreateSubject].Fmt([Draft.ClassName]));
   end
-  else
+  else if LocalSubject then
   begin
     Line('  ' + Subject + ' := ' + Draft.CreateText + ';');
   end;
+  // Nur ein Objekt entsteht vor try; die übrigen erst darin, damit finally nie ein unbelegtes freigibt.
+  for mIndex in Owned do
+  begin
+    if mIndex = Lead then
+    begin
+      Line('  ' + InstanceLine(mIndex));
+    end
+    else
+    begin
+      Line('  ' + Locals[mIndex] + ' := nil;');
+    end;
+  end;
   Line('  try');
   Result := '    ';
+end;
+
+procedure TDraftWriter.WriteObjectsEnd;
+var
+  mIndex: Integer;
+begin
+  if not HasObjects then
+  begin
+    Exit;
+  end;
+  Line('  finally');
+  for mIndex := High(Owned) downto 0 do
+  begin
+    Line('    ' + Locals[Owned[mIndex]] + '.Free;');
+  end;
+  if LocalSubject then
+  begin
+    Line('    ' + Subject + '.Free;');
+  end;
+  Line('  end;');
 end;
 
 procedure TDraftWriter.WriteBody;
@@ -836,7 +981,7 @@ begin
   begin
     Line('  // ' + Draft.Comment);
   end;
-  mIndent := WriteSubjectStart;
+  mIndent := WriteObjectsStart;
   WriteArrange(mIndent);
   if Draft.Kind = TTestDraftKind.Raises then
   begin
@@ -846,12 +991,7 @@ begin
   begin
     WriteWorks(mIndent);
   end;
-  if LocalSubject then
-  begin
-    Line('  finally');
-    Line('    ' + Subject + '.Free;');
-    Line('  end;');
-  end;
+  WriteObjectsEnd;
   Line('end;');
 end;
 

@@ -1,0 +1,2 @@
+### Behoben
+- Testfall-Entwurf (#3570): Parameter vom Typ einer Klasse der Unit bekamen `Default(TKunde)`, also nil, und der Entwurf endete mit einer Zugriffsverletzung statt mit seiner Meldung. Jetzt legt der Entwurf ein Objekt an (öffentlicher Konstruktor mit den wenigsten Argumenten, Platzhalterwerte) und gibt es im `finally` frei; ohne öffentlichen Konstruktor bleibt `nil` mit Hinweis. Auch das lokale Objekt unter Test entsteht jetzt, wenn sein Konstruktor Argumente braucht.
