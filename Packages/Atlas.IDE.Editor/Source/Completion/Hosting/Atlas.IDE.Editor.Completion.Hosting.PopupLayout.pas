@@ -52,9 +52,12 @@ type
     function ListState: TAtlasCompletionList;
   public
     /// <summary>Details zum gewählten Eintrag im Panelbereich zeigen; öffnet ihn bei Bedarf.</summary>
-    procedure ShowDetails(const ADetails: TAtlasItemDetails);
-    /// <summary>Details leeren; ein offener Panelbereich bleibt mit Hinweis stehen.</summary>
-    procedure ClearDetails;
+    /// <summary>AHidePanel (#3567): Details leeren und den Bereich ausblenden statt sie zu zeigen; ShowDetails mit
+    /// Inhalt zeigt ihn wieder.</summary>
+    procedure ShowDetails(const ADetails: TAtlasItemDetails; AHidePanel: Boolean = False);
+    /// <summary>Details leeren; ein offener Panelbereich bleibt mit Hinweis stehen, außer mit AHidePanel (#3567).
+    /// </summary>
+    procedure ClearDetails(AHidePanel: Boolean = False);
     /// <summary>Panel ein- bzw. ausklappen (Strg+Q, #428).</summary>
     procedure TogglePanel;
     /// <summary>Gezeigte Überladung im Panel (#425); ACount 1 = keine Kopfzeile.</summary>
@@ -494,8 +497,13 @@ begin
   Result.Inaccessible := FInaccessible;
 end;
 
-procedure TAtlasCompletionPopupLayout.ShowDetails(const ADetails: TAtlasItemDetails);
+procedure TAtlasCompletionPopupLayout.ShowDetails(const ADetails: TAtlasItemDetails; AHidePanel: Boolean);
 begin
+  if AHidePanel then
+  begin
+    ClearDetails(True);
+    Exit;
+  end;
   FDetailView.Details := ADetails;
   if not FPanel.Shown and ADetails.IsEmpty then
   begin
@@ -509,13 +517,22 @@ begin
   Invalidate;
 end;
 
-procedure TAtlasCompletionPopupLayout.ClearDetails;
+procedure TAtlasCompletionPopupLayout.ClearDetails(AHidePanel: Boolean);
 begin
   FDetailView.Details := Default(TAtlasItemDetails);
-  if FPanel.Shown then
+  if not FPanel.Shown then
   begin
-    Invalidate;
+    Exit;
   end;
+  if AHidePanel then
+  begin
+    FPanel.Shown := False;
+    if IsShown then
+    begin
+      Relayout;
+    end;
+  end;
+  Invalidate;
 end;
 
 procedure TAtlasCompletionPopupLayout.TogglePanel;

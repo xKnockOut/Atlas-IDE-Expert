@@ -186,6 +186,7 @@ begin
   Result.Index := FServices.Index;
   Result.DelphiVersion := FServices.LanguageLevelFor(AUri);
   Result.Host := FServices.SlashHost;
+  Result.EnsureUnit := FServices.EnsureUnit;
 end;
 
 /// <summary>Symbole des Projekts aus ADefinesFor für die uses-Aktionen; nil ohne.</summary>

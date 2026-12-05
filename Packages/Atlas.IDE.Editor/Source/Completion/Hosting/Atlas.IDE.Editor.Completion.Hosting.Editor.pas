@@ -523,7 +523,8 @@ begin
         mShown.AddsUnit := mAddsUnit;
         // Gleichnamige Bezeichner (#475): alles Nötige liefert die Liste.
         TAtlasItemPresentation.AddSameName(mItem, mShown);
-        FPopup.ShowDetails(mShown);
+        // Aktion ohne Vorschau (#3567): Bereich ausblenden statt „Keine Details“.
+        FPopup.ShowDetails(mShown, TAtlasCompletionEditorPlan.HidesEmptyDetails(mItem, mShown));
       end;
     end) then
   begin
@@ -538,7 +539,7 @@ begin
   end
   else
   begin
-    FPopup.ClearDetails;
+    FPopup.ClearDetails(TAtlasCompletionEditorPlan.HidesEmptyDetails(mItem, Default(TAtlasItemDetails)));
   end;
 end;
 

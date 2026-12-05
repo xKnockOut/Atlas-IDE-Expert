@@ -84,6 +84,10 @@ type
     class function OverloadItem(const AItem: TAtlasCompletionItem; AIndex: Integer): TAtlasCompletionItem; static;
     /// <summary>Hinweis „nicht verfügbar unter …“: nicht verfügbar mit Bedingung, außer der Plattform.</summary>
     class function ShowsAvailability(const AItem: TAtlasCompletionItem): Boolean; static;
+    /// <summary>Detailbereich ausblenden statt „Keine Details“ (#3567): Aktion (Anlegen, neue Methode) ohne
+    /// Vorschau.</summary>
+    class function HidesEmptyDetails(const AItem: TAtlasCompletionItem; const ADetails: TAtlasItemDetails): Boolean;
+      static;
   end;
 
 implementation
@@ -238,6 +242,12 @@ end;
 class function TAtlasCompletionEditorPlan.ShowsAvailability(const AItem: TAtlasCompletionItem): Boolean;
 begin
   Result := AItem.Unavailable and (AItem.Condition <> '') and not SameText(AItem.Condition, 'platform');
+end;
+
+class function TAtlasCompletionEditorPlan.HidesEmptyDetails(const AItem: TAtlasCompletionItem;
+  const ADetails: TAtlasItemDetails): Boolean;
+begin
+  Result := AItem.IsAction and ADetails.IsEmpty;
 end;
 
 end.

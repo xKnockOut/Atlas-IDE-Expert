@@ -1,0 +1,3 @@
+### Neu
+- Alt+Enter bzw. die Glühbirne auf einem unbekannten Bezeichner bietet zuerst dieselben Anlege-Aktionen wie die Vervollständigung an (lokale Variable, Inline-Variable, Feld, Konstante), mit dem erkannten Typ im Titel, z. B. „Create a local variable (VipDiscount: Double)“ (#3566). Unterdrücken und KI-Auftrag folgen danach. Beide Wege nutzen dieselbe Quelle.
+- Vervollständigung: Der Detailbereich zeigt für die Anlege-Einträge eines unbekannten Namens die neue Deklaration und ihren Ort („In DiscountFor, var section“) statt „No details for this entry“; Aktionen ohne Vorschau blenden den Bereich aus (#3567).
