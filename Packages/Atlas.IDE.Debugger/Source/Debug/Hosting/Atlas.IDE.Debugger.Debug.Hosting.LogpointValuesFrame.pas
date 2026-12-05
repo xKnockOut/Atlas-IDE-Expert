@@ -97,6 +97,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Vcl.Controls.WrapLabel,
+  Atlas.Vcl.Controls.ToolRow,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
@@ -213,37 +214,31 @@ end;
 
 procedure TAtlasDebugLogpointValuesFrame.BuildTopBar;
 var
-  mBar: TPanel;
+  mBar: TAtlasToolRow;
 begin
-  mBar := TPanel.Create(Self);
+  // Umbrechende Leiste: schmal steht „CSV kopieren“ unter den Auswahlfeldern statt darüber.
+  mBar := TAtlasToolRow.Create(Self);
+  mBar.RowHeight := cBarHeight;
   mBar.Height := MulDiv(cBarHeight, CurrentPPI, 96);
   mBar.Align := alTop;
   mBar.Parent := Self;
-  mBar.BevelOuter := bvNone;
-  mBar.ShowCaption := False;
-  mBar.ParentBackground := True;
   FControls.CopyCsv := TButton.Create(Self);
   FControls.CopyCsv.Parent := mBar;
-  FControls.CopyCsv.Align := alRight;
-  FControls.CopyCsv.AlignWithMargins := True;
   FControls.CopyCsv.Width := MulDiv(cButtonWidth, CurrentPPI, 96);
   FControls.CopyCsv.Caption := TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.ValuesCopyCsv);
   FControls.CopyCsv.OnClick := CopyCsvClick;
   FControls.SeriesBox := TComboBox.Create(Self);
   FControls.SeriesBox.Parent := mBar;
-  FControls.SeriesBox.Align := alLeft;
-  FControls.SeriesBox.AlignWithMargins := True;
   FControls.SeriesBox.Style := csDropDownList;
   FControls.SeriesBox.Width := MulDiv(cSeriesWidth, CurrentPPI, 96);
   FControls.SeriesBox.OnChange := SeriesChange;
   FControls.ThreadBox := TComboBox.Create(Self);
-  FControls.ThreadBox.Left := FControls.SeriesBox.Left + FControls.SeriesBox.Width + 1;
   FControls.ThreadBox.Parent := mBar;
-  FControls.ThreadBox.Align := alLeft;
-  FControls.ThreadBox.AlignWithMargins := True;
   FControls.ThreadBox.Style := csDropDownList;
   FControls.ThreadBox.Width := MulDiv(cThreadWidth, CurrentPPI, 96);
   FControls.ThreadBox.OnChange := ThreadChange;
+  mBar.SetItems(TArray<TControl>.Create(FControls.SeriesBox, FControls.ThreadBox),
+    TArray<TControl>.Create(FControls.CopyCsv), TArray<Integer>.Create(cSeriesWidth, cThreadWidth, cButtonWidth));
 end;
 
 function TAtlasDebugLogpointValuesFrame.AddBottomText(AOrder: Integer): TLabel;

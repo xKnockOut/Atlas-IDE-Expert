@@ -176,6 +176,8 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.EmptyNote,
+  Atlas.Vcl.Controls.StatusLine,
   Atlas.Plugin.Problems.FindingsView,
   System.Math,
   Winapi.CommCtrl,
@@ -398,14 +400,8 @@ end;
 
 procedure TAtlasProblemsFrame.BuildList;
 begin
-  FStatus := TLabel.Create(Self);
+  FStatus := TAtlasStatusLine.Create(Self);
   FStatus.Parent := Self;
-  FStatus.Align := alBottom;
-  FStatus.AlignWithMargins := True;
-  FStatus.ShowAccelChar := False;
-  FStatus.EllipsisPosition := epEndEllipsis;
-  TAtlasUiTheme.UseFontColor(FStatus, clGrayText);
-  FStatus.Caption := '';
 
   FImages := TImageList.Create(Self);
   FImages.Width := MulDiv(cIconSize, CurrentPPI, 96);
@@ -439,14 +435,9 @@ begin
   FList.OnCustomDrawItem := ListCustomDrawItem;
   FList.OnMouseUp := ListMouseUp;
 
-  FEmpty := TLabel.Create(Self);
+  FEmpty := TAtlasEmptyNote.Create(Self);
   FEmpty.Parent := Self;
-  FEmpty.Align := alClient;
-  FEmpty.AlignWithMargins := True;
-  FEmpty.ShowAccelChar := False;
-  TAtlasUiTheme.UseFontColor(FEmpty, clGrayText);
   FEmpty.Caption := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsEmpty);
-  FEmpty.Visible := False;
 
   FNewTimer := TTimer.Create(Self);
   FNewTimer.Enabled := False;

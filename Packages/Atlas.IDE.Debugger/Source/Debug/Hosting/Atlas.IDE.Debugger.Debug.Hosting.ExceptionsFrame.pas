@@ -129,6 +129,8 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
+  Atlas.Vcl.Controls.EmptyNote,
+  Atlas.Vcl.Controls.StatusLine,
   System.Math,
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
@@ -138,17 +140,6 @@ uses
   Atlas.Vcl.Theme.Service;
 
 {$R *.dfm}
-
-/// <summary>Graue Beschriftung in AFrame (Summe unten bzw. Hinweis ohne Exceptions).</summary>
-function GrayLabel(AFrame: TAtlasDebugExceptionsFrame; AAlign: TAlign): TLabel;
-begin
-  Result := TLabel.Create(AFrame);
-  Result.Parent := AFrame;
-  Result.Align := AAlign;
-  Result.AlignWithMargins := True;
-  Result.ShowAccelChar := False;
-  TAtlasUiTheme.UseFontColor(Result, clGrayText);
-end;
 
 /// <summary>Zeile AItem ist eine still fortgesetzte Exception aus AShown.</summary>
 function ShownIgnored(const AShown: TAtlasDebugExceptions; AItem: TListItem): Boolean;
@@ -303,19 +294,17 @@ begin
   FIgnore := TAtlasDebugIgnoreList.Empty;
   FHooks := TAtlasDebugExceptionsHooks.Create;
   FFilterBar := TAtlasDebugExceptionsFilterBar.CreateIn(Self, FilterChange, FilterKeyDown);
-  FSummary := GrayLabel(Self, alBottom);
-  FSummary.Caption := '';
-  // Schmales Fenster: mit „…“ kürzen statt abschneiden.
-  FSummary.EllipsisPosition := epEndEllipsis;
+  // Schmales Fenster: mit „…“ kürzen statt abschneiden (TAtlasStatusLine).
+  FSummary := TAtlasStatusLine.Create(Self);
+  FSummary.Parent := Self;
   // Aufrufstapel des gewählten Eintrags (#578) über der Summe.
   FStack := TAtlasDebugExceptionStack.CreateIn(Self);
   FMenu := TListMenu.CreateFor(Self);
   BuildList;
   // Ohne Exceptions: Hinweis statt leerer Liste.
-  FEmpty := GrayLabel(Self, alClient);
-  FEmpty.WordWrap := True; // window-ok: alClient, die Höhe kommt aus der Ausrichtung
+  FEmpty := TAtlasEmptyNote.Create(Self);
+  FEmpty.Parent := Self;
   FEmpty.Caption := TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsEmpty);
-  FEmpty.Visible := False;
 end;
 
 destructor TAtlasDebugExceptionsFrame.Destroy;

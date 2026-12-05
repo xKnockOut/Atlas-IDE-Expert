@@ -74,6 +74,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.SplitPane,
   System.SysUtils,
   Winapi.Windows,
   System.Types,
@@ -200,15 +201,9 @@ end;
 
 /// <summary>Teiler über der Ansicht.</summary>
 procedure TAtlasDebugEvaluateFrame.BuildSplitter;
-var
-  mSplitter: TSplitter;
 begin
-  mSplitter := TSplitter.Create(Self);
-  mSplitter.Parent := Self;
-  mSplitter.Height := MulDiv(cSplitterHeight, CurrentPPI, 96);
-  // Erst über die Ansicht stellen, dann ausrichten: sonst landet der Teiler unter ihr.
-  mSplitter.Top := FDetail.Top - mSplitter.Height;
-  mSplitter.Align := alBottom;
+  // Über die Ansicht, nicht darunter (TAtlasSplitPane stellt ihn vor dem Ausrichten darüber).
+  TAtlasSplitPane.Place(Self, Self, FDetail, alBottom, 0, cSplitterHeight);
 end;
 
 procedure TAtlasDebugEvaluateFrame.BuildTree;

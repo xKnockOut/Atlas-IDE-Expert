@@ -254,6 +254,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.PaintSurface,
   Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Winapi.Windows,
   System.Math,
@@ -566,7 +567,7 @@ begin
   AFrame.FParts.AssignmentSplit.Align := alLeft;
   AFrame.FParts.AssignmentSplit.Left := AFrame.FParts.AssignmentBox.Left + AFrame.FParts.AssignmentBox.Width + 1;
   AFrame.FParts.AssignmentSplit.Visible := False;
-  AFrame.FParts.Assignment := TPaintBox.Create(AFrame);
+  AFrame.FParts.Assignment := TAtlasPaintSurface.Create(AFrame);
   AFrame.FParts.Assignment.Parent := AFrame.FParts.AssignmentBox;
   TAtlasControlScaling.Place(AFrame.FParts.Assignment, 0, 0, 10, 10);
   AFrame.FParts.Assignment.OnPaint := AFrame.FState.Events.AssignmentPaint;

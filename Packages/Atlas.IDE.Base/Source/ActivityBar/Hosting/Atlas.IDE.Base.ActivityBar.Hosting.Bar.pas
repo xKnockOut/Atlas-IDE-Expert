@@ -178,6 +178,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Signal,
+  Atlas.Vcl.Controls.StatusDot,
   Atlas.Plugin.Status.Signal;
 
 const
@@ -553,10 +554,7 @@ begin
   mLeft := (ARect.Left + ARect.Right) div 2 + Scale(cGlyphSize) div 2 - mSize div 2;
   mTop := (ARect.Top + ARect.Bottom) div 2 + Scale(cGlyphSize) div 2 - mSize div 2;
   mSignal := TAtlasStatusSignal.ForState(Colors.Signals, FView.ServerState);
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := ToColor(mSignal.Fill);
-  Canvas.Pen.Color := ToColor(mSignal.Ring);
-  Canvas.Ellipse(mLeft, mTop, mLeft + mSize, mTop + mSize);
+  TAtlasStatusDot.Paint(Canvas, TAtlasStatusDot.InSquare(mLeft, mTop, mSize), mSignal);
 end;
 
 procedure TAtlasActivityBar.Paint;

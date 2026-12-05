@@ -101,6 +101,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.PaintSurface,
   Atlas.Plugin.Style.Color,
   Winapi.Windows,
   System.Math;
@@ -182,7 +183,7 @@ begin
   VertScrollBar.Tracking := True;
   FColors := TAtlasColors.Light;
   FSelected := -1;
-  FBox := TPaintBox.Create(Self);
+  FBox := TAtlasPaintSurface.Create(Self);
   FBox.Parent := Self;
   FBox.Align := alTop;
   FBox.OnPaint := BoxPaint;

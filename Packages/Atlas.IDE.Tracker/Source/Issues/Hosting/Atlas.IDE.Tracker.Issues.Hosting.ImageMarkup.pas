@@ -95,6 +95,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.PaintSurface,
   System.Math,
   System.UITypes,
   Atlas.Plugin.Localization.Strings,  Atlas.IDE.Tracker.Issues.Hosting.Texts,
@@ -215,7 +216,7 @@ begin
   AddToolBar;
   AddBottomButtons;
 
-  FBox := TPaintBox.Create(Self);
+  FBox := TAtlasPaintSurface.Create(Self);
   FBox.Parent := Self;
   FBox.Align := alClient;
   FBox.AlignWithMargins := True;

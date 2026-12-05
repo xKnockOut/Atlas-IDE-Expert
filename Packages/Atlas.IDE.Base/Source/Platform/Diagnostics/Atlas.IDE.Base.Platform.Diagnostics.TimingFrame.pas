@@ -76,6 +76,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.PaintSurface,
   Atlas.Plugin.Style.Color,
   Winapi.Windows,
   Vcl.Menus,
@@ -173,7 +174,7 @@ begin
   FNote.ShowAccelChar := False;
   FNote.Caption := '';
   TAtlasUiTheme.UseFontColor(FNote, clGrayText);
-  FGrid := TPaintBox.Create(Self);
+  FGrid := TAtlasPaintSurface.Create(Self);
   FGrid.Parent := Self;
   FGrid.Align := alClient;
   FGrid.AlignWithMargins := True;

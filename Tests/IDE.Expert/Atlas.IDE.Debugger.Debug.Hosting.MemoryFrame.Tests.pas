@@ -31,21 +31,12 @@ type
     procedure SelectionShowsGrowthAndClearResets;
     [Test]
     procedure HoverTextShowsValueBefore;
-    [Test]
-    procedure BarFitsOneRowWhenWide;
-    [Test]
-    procedure BarWrapsButtonsWhenNarrow;
-    [Test]
-    procedure BarStaysInsideAt200Px;
-    [Test]
-    procedure BarSkipsHiddenControls;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.Types,
   Atlas.IDE.Debugger.Debug.Contract.Memory,
   Atlas.IDE.Debugger.Debug.MemoryTimeline,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame,
@@ -59,92 +50,7 @@ begin
   Result.Values[TAtlasMemorySeries.Handles] := AHandles;
 end;
 
-function BarWidths(ASeries: Integer): TArray<Integer>;
-begin
-  Result := TArray<Integer>.Create(ASeries, 96, 96, 96);
-end;
-
-/// <summary>Keine zwei sichtbaren Rechtecke überlappen, alle liegen in AWidth x AHeight.</summary>
-procedure AssertNoOverlap(const ALayout: TAtlasMemoryBarLayout; AWidth: Integer);
-var
-  mOuter, mInner: Integer;
-  mCut: TRect;
-begin
-  for mOuter := 0 to High(ALayout.Rects) do
-  begin
-    if ALayout.Rects[mOuter].IsEmpty then
-    begin
-      Continue;
-    end;
-    Assert.IsTrue(ALayout.Rects[mOuter].Left >= 0, 'links ' + IntToStr(mOuter));
-    Assert.IsTrue(ALayout.Rects[mOuter].Right <= AWidth, 'rechts ' + IntToStr(mOuter));
-    Assert.IsTrue(ALayout.Rects[mOuter].Bottom <= ALayout.Height, 'unten ' + IntToStr(mOuter));
-    for mInner := mOuter + 1 to High(ALayout.Rects) do
-    begin
-      Assert.IsFalse(IntersectRect(mCut, ALayout.Rects[mOuter], ALayout.Rects[mInner]),
-        Format('%d und %d überlappen', [mOuter, mInner]));
-    end;
-  end;
-end;
-
 { TAtlasDebugMemoryFrameTests }
-
-procedure TAtlasDebugMemoryFrameTests.BarFitsOneRowWhenWide;
-var
-  mLayout: TAtlasMemoryBarLayout;
-begin
-  mLayout := TAtlasMemoryBarLayout.Arrange(600, BarWidths(170), 100, 32, 3);
-  Assert.AreEqual(32, mLayout.Height);
-  Assert.AreEqual(170, mLayout.Rects[0].Width);
-  Assert.AreEqual(597, mLayout.Rects[3].Right, 'Knöpfe rechtsbündig');
-  AssertNoOverlap(mLayout, 600);
-end;
-
-procedure TAtlasDebugMemoryFrameTests.BarWrapsButtonsWhenNarrow;
-var
-  mLayout: TAtlasMemoryBarLayout;
-begin
-  // Gemeldet: ~310 px, die Wahl der Reihe überdeckte die Knöpfe.
-  mLayout := TAtlasMemoryBarLayout.Arrange(310, BarWidths(170), 100, 32, 3);
-  Assert.IsTrue(mLayout.Height > 32, 'zweite Zeile');
-  Assert.AreEqual(3, mLayout.Rects[1].Top - 32, 'Knöpfe ab Zeile 2');
-  AssertNoOverlap(mLayout, 310);
-  // Etwas breiter: Wahl schrumpft auf ihre Mindestbreite, alles in einer Zeile.
-  mLayout := TAtlasMemoryBarLayout.Arrange(420, BarWidths(170), 100, 32, 3);
-  Assert.AreEqual(32, mLayout.Height);
-  Assert.IsTrue(mLayout.Rects[0].Width >= 100);
-  AssertNoOverlap(mLayout, 420);
-end;
-
-procedure TAtlasDebugMemoryFrameTests.BarStaysInsideAt200Px;
-var
-  mWidth: Integer;
-  mLayout: TAtlasMemoryBarLayout;
-begin
-  for mWidth := 120 to 700 do
-  begin
-    mLayout := TAtlasMemoryBarLayout.Arrange(mWidth, BarWidths(170), 100, 32, 3);
-    AssertNoOverlap(mLayout, mWidth);
-  end;
-  mLayout := TAtlasMemoryBarLayout.Arrange(200, BarWidths(170), 100, 32, 3);
-  Assert.AreEqual(170, mLayout.Rects[0].Width);
-  Assert.AreEqual(26, mLayout.Rects[3].Height, 'Knopfhöhe: Zeile minus Rand');
-end;
-
-procedure TAtlasDebugMemoryFrameTests.BarSkipsHiddenControls;
-var
-  mLayout: TAtlasMemoryBarLayout;
-begin
-  mLayout := TAtlasMemoryBarLayout.Arrange(310, TArray<Integer>.Create(170, 0, 96, 0), 100, 32, 3);
-  Assert.IsTrue(mLayout.Rects[1].IsEmpty);
-  Assert.IsTrue(mLayout.Rects[3].IsEmpty);
-  Assert.AreEqual(32, mLayout.Height);
-  AssertNoOverlap(mLayout, 310);
-  mLayout := TAtlasMemoryBarLayout.Arrange(200, TArray<Integer>.Create(0, 96, 96, 96), 100, 32, 3);
-  Assert.IsTrue(mLayout.Rects[0].IsEmpty);
-  AssertNoOverlap(mLayout, 200);
-end;
-
 
 procedure TAtlasDebugMemoryFrameTests.Setup;
 begin

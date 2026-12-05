@@ -80,6 +80,7 @@ uses
   System.Math,
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Status.Signal,
+  Atlas.Vcl.Controls.StatusDot,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Popup.Draw,
   Atlas.Plugin.Localization.Strings;
@@ -319,10 +320,8 @@ var
 begin
   mRadius := ScaleValue(cDotRadius);
   // Signalfarbe mit Rand (#1255), nicht die Textfarben Add/Warn/Error.
-  Canvas.Pen.Color := ToColor(TAtlasStatusSignal.ForState(Colors.Signals, AState).Ring);
-  Canvas.Brush.Color := ToColor(TAtlasStatusSignal.ForState(Colors.Signals, AState).Fill);
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Ellipse(ACenter.X - mRadius, ACenter.Y - mRadius, ACenter.X + mRadius + 1, ACenter.Y + mRadius + 1);
+  TAtlasStatusDot.Paint(Canvas, TAtlasStatusDot.AroundCenter(ACenter, mRadius),
+    TAtlasStatusSignal.ForState(Colors.Signals, AState));
 end;
 
 procedure TAtlasStatusWindow.FormDeactivate(Sender: TObject);

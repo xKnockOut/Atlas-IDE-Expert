@@ -33,6 +33,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.PaintSurface,
   System.SysUtils,
   System.Types;
 
@@ -48,7 +49,7 @@ constructor TAtlasDebugViewerImage.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   BorderStyle := bsNone;
-  FPaintBox := TPaintBox.Create(Self);
+  FPaintBox := TAtlasPaintSurface.Create(Self);
   FPaintBox.Parent := Self;
   FPaintBox.OnPaint := BoxPaint;
 end;

@@ -144,6 +144,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.SplitPane,
   Winapi.Windows,
   System.Math,
   System.UITypes,
@@ -297,11 +298,7 @@ begin
   mTree.OnKeyDown := AEvents.TreeKeyDown;
   mTree.OnCustomDrawItem := AEvents.TreeCustomDrawItem;
   AFrame.FParts.Tree := mTree;
-  AFrame.FParts.Splitter := TSplitter.Create(AFrame);
-  AFrame.FParts.Splitter.Parent := AFrame;
-  AFrame.FParts.Splitter.Left := mTree.Left + mTree.Width + 1;
-  AFrame.FParts.Splitter.Align := alLeft;
-  AFrame.FParts.Splitter.MinSize := AFrame.ScaleValue(cTreeMinWidth);
+  AFrame.FParts.Splitter := TAtlasSplitPane.Place(AFrame, AFrame, mTree, alLeft, cTreeMinWidth);
   mBox := TAtlasDocBrowserBox.Create(AFrame);
   mBox.Parent := AFrame;
   mBox.Align := alClient;

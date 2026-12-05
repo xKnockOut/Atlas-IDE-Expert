@@ -128,7 +128,8 @@ uses
   Vcl.Themes,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView,
-  Atlas.Vcl.Controls.WrapLabel,
+  Atlas.Vcl.Controls.EmptyNote,
+  Atlas.Vcl.Controls.StatusLine,
   Atlas.IDE.Assistants.Access.Hosting.Texts,
   Atlas.IDE.Assistants.Access.Hosting.LogModel,
   Atlas.Vcl.Theme.Service,
@@ -277,24 +278,13 @@ begin
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
   Name := '';
   CreateBar;
-  FNote := TLabel.Create(Self);
+  FNote := TAtlasStatusLine.Create(Self);
   FNote.Parent := Self;
-  FNote.Align := alBottom;
-  FNote.AlignWithMargins := True;
-  FNote.ShowAccelChar := False;
-  FNote.EllipsisPosition := epEndEllipsis;
   FNote.ShowHint := True;
-  TAtlasUiTheme.UseFontColor(FNote, clGrayText);
-  FNote.Caption := '';
   CreateList;
-  FEmpty := TAtlasWrapLabel.Create(Self);
+  FEmpty := TAtlasEmptyNote.Create(Self);
   FEmpty.Parent := Self;
-  FEmpty.Align := alClient;
-  FEmpty.AlignWithMargins := True;
-  FEmpty.ShowAccelChar := False;
-  TAtlasUiTheme.UseFontColor(FEmpty, clGrayText);
   FEmpty.Caption := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogEmpty);
-  FEmpty.Visible := False;
   CustomizeLogBar(Self, FAssistantBox, [FList, FEmpty, FHeader]);
 end;
 

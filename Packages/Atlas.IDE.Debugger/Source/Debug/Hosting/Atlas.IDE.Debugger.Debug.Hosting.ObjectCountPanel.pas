@@ -16,6 +16,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Grids,
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
 
 type
@@ -108,6 +109,7 @@ end;
 procedure TAtlasDebugObjectCountPanel.CreateBar;
 var
   mBar: TPanel;
+  mFilterBar: TAtlasFilterBar;
 begin
   mBar := TPanel.Create(Self);
   mBar.Height := MulDiv(cBarHeight, CurrentPPI, 96);
@@ -123,14 +125,15 @@ begin
   FControls.Count.Width := MulDiv(cButtonWidth, CurrentPPI, 96);
   FControls.Count.Caption := TAtlasMemoryStrings.Text(TAtlasMemoryTextId.ObjectCountButton);
   FControls.Count.OnClick := CountClick;
-  FControls.Filter := TEdit.Create(Self);
-  FControls.Filter.Left := FControls.Count.Left + FControls.Count.Width + 1;
-  FControls.Filter.Parent := mBar;
-  FControls.Filter.Align := alLeft;
-  FControls.Filter.AlignWithMargins := True;
-  FControls.Filter.Width := MulDiv(cFilterWidth, CurrentPPI, 96);
+  mFilterBar := TAtlasFilterBar.Create(Self);
+  mFilterBar.Left := FControls.Count.Left + FControls.Count.Width + 1;
+  mFilterBar.Parent := mBar;
+  mFilterBar.Align := alLeft;
+  mFilterBar.Width := MulDiv(cFilterWidth, CurrentPPI, 96);
+  mFilterBar.Delay := 0;
+  mFilterBar.OnFilter := FilterChange;
+  FControls.Filter := mFilterBar.Edit;
   FControls.Filter.TextHint := TAtlasMemoryStrings.Text(TAtlasMemoryTextId.ObjectCountFilter);
-  FControls.Filter.OnChange := FilterChange;
   FControls.Summary := TLabel.Create(Self);
   FControls.Summary.Parent := mBar;
   FControls.Summary.Align := alClient;

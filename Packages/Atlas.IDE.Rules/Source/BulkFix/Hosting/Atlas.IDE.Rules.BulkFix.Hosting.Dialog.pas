@@ -60,6 +60,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.SplitPane,
   Atlas.IDE.Rules.BulkFix.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel;
 
@@ -161,8 +162,6 @@ end;
 
 /// <summary>Links die Dateien, rechts der Diff der markierten Datei.</summary>
 procedure TAtlasBulkFixDialog.CreateLists;
-var
-  mSplitter: TSplitter;
 begin
   FFiles := TCheckListBox.Create(Self);
   FFiles.Parent := Self;
@@ -172,10 +171,7 @@ begin
   FFiles.Width := ScaleValue(cFilesWidth);
   FFiles.OnClick := FilesClick;
   FFiles.OnClickCheck := FilesClickCheck;
-  mSplitter := TSplitter.Create(Self);
-  mSplitter.Parent := Self;
-  mSplitter.Align := alLeft;
-  mSplitter.Left := FFiles.Left + FFiles.Width + 1;
+  TAtlasSplitPane.Place(Self, Self, FFiles, alLeft);
   FDiff := TMemo.Create(Self);
   FDiff.Parent := Self;
   FDiff.Align := alClient;

@@ -152,6 +152,7 @@ uses
   Winapi.CommCtrl,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.BarCustomizer,
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 {$R *.dfm}
@@ -455,18 +456,20 @@ begin
   AParent.Add(Result);
 end;
 
-/// <summary>Suche über die ganze Breite.</summary>
+/// <summary>Suche über die ganze Breite (Filterleiste, filtert sofort).</summary>
 procedure CreateSearchBar(AFrame: TAtlasDebugBreakpointsFrame);
 var
-  mBar: TPanel;
+  mBar: TAtlasFilterBar;
 begin
-  mBar := AddBar(AFrame, 0);
-  AFrame.FControls.Search := TEdit.Create(AFrame);
-  AFrame.FControls.Search.Parent := mBar;
-  AFrame.FControls.Search.Align := alClient;
-  AFrame.FControls.Search.AlignWithMargins := True;
+  mBar := TAtlasFilterBar.Create(AFrame);
+  mBar.Top := 0;
+  mBar.Height := ScaleLogical(AFrame, cBarHeight);
+  mBar.Align := alTop;
+  mBar.Parent := AFrame;
+  mBar.Delay := 0;
+  mBar.OnFilter := AFrame.FilterChanged;
+  AFrame.FControls.Search := mBar.Edit;
   AFrame.FControls.Search.TextHint := TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointsSearchHint);
-  AFrame.FControls.Search.OnChange := AFrame.FilterChanged;
 end;
 
 /// <summary>Gruppierung, Filterchips und „Zähler zurücksetzen“ in einer fließenden Leiste.</summary>

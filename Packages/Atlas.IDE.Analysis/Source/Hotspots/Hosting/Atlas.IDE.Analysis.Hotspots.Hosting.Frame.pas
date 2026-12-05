@@ -166,6 +166,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.SplitPane,
   System.StrUtils,
   Winapi.Windows,
   System.Math,
@@ -647,11 +648,7 @@ begin
   mChart.OnSelect := ChartSelectHandler(AFrame);
   mChart.OnOpen := ChartOpenHandler(AFrame);
   AFrame.FParts.Chart := mChart;
-  AFrame.FParts.Splitter := TSplitter.Create(AFrame);
-  AFrame.FParts.Splitter.Parent := AFrame;
-  AFrame.FParts.Splitter.Align := alTop;
-  AFrame.FParts.Splitter.Top := mChart.Top + mChart.Height + 1;
-  AFrame.FParts.Splitter.MinSize := MulDiv(cSplitterMinSize, AFrame.CurrentPPI, 96);
+  AFrame.FParts.Splitter := TAtlasSplitPane.Place(AFrame, AFrame, mChart, alTop, cSplitterMinSize);
   AFrame.FParts.Pages := TPageControl.Create(AFrame);
   AFrame.FParts.Pages.Parent := AFrame;
   AFrame.FParts.Pages.Align := alClient;

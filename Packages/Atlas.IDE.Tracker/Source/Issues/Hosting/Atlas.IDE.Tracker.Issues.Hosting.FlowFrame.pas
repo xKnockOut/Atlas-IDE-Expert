@@ -173,6 +173,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.SplitPane,
   Atlas.Vcl.Controls.ListView,
   System.Math,
   Winapi.Windows,
@@ -653,10 +654,7 @@ begin
   AFrame.FParts.Bottom.Align := alBottom;
   AFrame.FParts.Bottom.Parent := AFrame;
   AFrame.FParts.Bottom.BevelOuter := bvNone;
-  AFrame.FParts.Splitter := TSplitter.Create(AFrame);
-  AFrame.FParts.Splitter.Align := alBottom;
-  AFrame.FParts.Splitter.Parent := AFrame;
-  AFrame.FParts.Splitter.Top := AFrame.FParts.Bottom.Top - 1;
+  AFrame.FParts.Splitter := TAtlasSplitPane.Place(AFrame, AFrame, AFrame.FParts.Bottom, alBottom);
   AFrame.FParts.ListTitle := TLabel.Create(AFrame);
   AFrame.FParts.ListTitle.Parent := AFrame.FParts.Bottom;
   AFrame.FParts.ListTitle.Align := alTop;

@@ -118,7 +118,8 @@ uses
   Winapi.CommCtrl,
   Vcl.Clipbrd,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
-  Atlas.Vcl.Controls.WrapLabel,
+  Atlas.Vcl.Controls.EmptyNote,
+  Atlas.Vcl.Controls.StatusLine,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.Menus,
@@ -161,23 +162,13 @@ begin
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
   Name := '';
   CreateFilterBar;
-  FSummary := TLabel.Create(Self);
+  FSummary := TAtlasStatusLine.Create(Self);
   FSummary.Parent := Self;
-  FSummary.Align := alBottom;
-  FSummary.AlignWithMargins := True;
-  FSummary.ShowAccelChar := False;
-  TAtlasUiTheme.UseFontColor(FSummary, clGrayText);
-  FSummary.Caption := '';
   FMenu := TListMenu.CreateFor(Self);
   CreateList;
-  FEmpty := TAtlasWrapLabel.Create(Self);
+  FEmpty := TAtlasEmptyNote.Create(Self);
   FEmpty.Parent := Self;
-  FEmpty.Align := alClient;
-  FEmpty.AlignWithMargins := True;
-  FEmpty.ShowAccelChar := False;
-  TAtlasUiTheme.UseFontColor(FEmpty, clGrayText);
   FEmpty.Caption := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogEmpty);
-  FEmpty.Visible := False;
 end;
 
 procedure TAtlasDebugEventLogFrame.CreateWnd;

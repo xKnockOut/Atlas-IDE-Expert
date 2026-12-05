@@ -149,6 +149,7 @@ implementation
 uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Status.Signal,
+  Atlas.Vcl.Controls.StatusDot,
   System.Math,
   Atlas.Vcl.Theme.Service,
   Atlas.Plugin.Setup.Extensions,
@@ -680,10 +681,8 @@ end;
 procedure TAtlasSetupPainter.Dot(const ACenter: TPoint; ARadius: Integer; AState: TAtlasStatusState);
 begin
   // Signalfarbe mit Rand (#1255), nicht die Textfarben Add/Warn/Error.
-  Window.Canvas.Pen.Color := ToColor(TAtlasStatusSignal.ForState(Window.FColors.Signals, AState).Ring);
-  Window.Canvas.Brush.Color := ToColor(TAtlasStatusSignal.ForState(Window.FColors.Signals, AState).Fill);
-  Window.Canvas.Brush.Style := bsSolid;
-  Window.Canvas.Ellipse(ACenter.X - ARadius, ACenter.Y - ARadius, ACenter.X + ARadius + 1, ACenter.Y + ARadius + 1);
+  TAtlasStatusDot.Paint(Window.Canvas, TAtlasStatusDot.AroundCenter(ACenter, ARadius),
+    TAtlasStatusSignal.ForState(Window.FColors.Signals, AState));
 end;
 
 procedure TAtlasSetupPainter.Header;

@@ -151,6 +151,7 @@ uses
   Atlas.Vcl.Popup.Draw,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Style.Signal,
+  Atlas.Vcl.Controls.StatusDot,
   Atlas.Plugin.Notifications.Strings,
   Atlas.Plugin.Notifications.Texts;
 
@@ -404,10 +405,7 @@ var
 begin
   mRadius := Scale(cSeverityRadius);
   mSignal := TAtlasNotificationTexts.SeveritySignal(Colors, ASeverity);
-  Canvas.Pen.Color := ToColor(mSignal.Ring);
-  Canvas.Brush.Color := ToColor(mSignal.Fill);
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Ellipse(ACenter.X - mRadius, ACenter.Y - mRadius, ACenter.X + mRadius + 1, ACenter.Y + mRadius + 1);
+  TAtlasStatusDot.Paint(Canvas, TAtlasStatusDot.AroundCenter(ACenter, mRadius), mSignal);
   case ASeverity of
     TAtlasNotificationSeverity.Warning:
       mGlyph := '!';

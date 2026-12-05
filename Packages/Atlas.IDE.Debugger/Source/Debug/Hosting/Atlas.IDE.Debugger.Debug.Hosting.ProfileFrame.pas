@@ -100,7 +100,8 @@ uses
   Winapi.Windows,
   Winapi.CommCtrl,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
-  Atlas.Vcl.Controls.BarCustomizer;
+  Atlas.Vcl.Controls.BarCustomizer,
+  Atlas.Vcl.Controls.ToolRow;
 
 {$R *.dfm}
 
@@ -125,21 +126,16 @@ function AddButton(AFrame: TAtlasDebugProfileFrame; AParent: TWinControl; const 
 begin
   Result := TButton.Create(AFrame);
   Result.Parent := AParent;
-  Result.Align := alRight;
-  Result.AlignWithMargins := True;
   Result.Width := Px(AFrame, cButtonWidth);
   Result.Caption := ACaption;
   Result.OnClick := AClick;
 end;
 
-function AddCheck(AFrame: TAtlasDebugProfileFrame; AParent: TWinControl; ALeft: Integer; const ACaption: string;
+function AddCheck(AFrame: TAtlasDebugProfileFrame; AParent: TWinControl; const ACaption: string;
   AClick: TNotifyEvent): TCheckBox;
 begin
   Result := TCheckBox.Create(AFrame);
-  Result.Left := ALeft;
-  Result.Align := alLeft;
   Result.Parent := AParent;
-  Result.AlignWithMargins := True;
   Result.Width := Px(AFrame, cCheckWidth);
   Result.Caption := ACaption;
   Result.OnClick := AClick;
@@ -234,38 +230,38 @@ end;
 
 procedure TAtlasDebugProfileFrame.CreateTopBar;
 var
-  mBar: TPanel;
+  mBar: TAtlasToolRow;
   mLabel: TLabel;
 begin
-  mBar := TPanel.Create(Self);
+  // Umbrechende Leiste: schmal stehen die Knöpfe unter Lauf und Kästchen statt darüber.
+  mBar := TAtlasToolRow.Create(Self);
+  mBar.RowHeight := cBarHeight;
   mBar.Height := Px(Self, cBarHeight);
   mBar.Align := alTop;
   mBar.Parent := Self;
-  mBar.BevelOuter := bvNone;
-  mBar.ShowCaption := False;
-  mBar.ParentBackground := True;
   FControls.Reload := AddButton(Self, mBar, TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileReload),
     ReloadClick);
   FControls.Toggle := AddButton(Self, mBar, TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileStart),
     ToggleClick);
   mLabel := TLabel.Create(Self);
-  mLabel.Align := alLeft;
   mLabel.Parent := mBar;
-  mLabel.AlignWithMargins := True;
   mLabel.Layout := tlCenter;
   mLabel.Caption := TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileRunsLabel);
+  // Breite aus dem Text, danach fest, damit die Leiste die Höhe der Zeile setzen kann (mittig).
+  mLabel.AutoSize := False;
   FControls.RunBox := TComboBox.Create(Self);
-  FControls.RunBox.Left := mLabel.Left + mLabel.Width + 1;
-  FControls.RunBox.Align := alLeft;
   FControls.RunBox.Parent := mBar;
-  FControls.RunBox.AlignWithMargins := True;
   FControls.RunBox.Style := csDropDownList;
   FControls.RunBox.Width := Px(Self, cRunWidth);
   FControls.RunBox.OnChange := RunBoxChange;
-  FControls.OwnOnly := AddCheck(Self, mBar, FControls.RunBox.Left + FControls.RunBox.Width + 1,
-    TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileOwnOnly), OptionClick);
-  FControls.Compare := AddCheck(Self, mBar, FControls.OwnOnly.Left + FControls.OwnOnly.Width + 1,
-    TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileCompare), OptionClick);
+  FControls.OwnOnly := AddCheck(Self, mBar, TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileOwnOnly),
+    OptionClick);
+  FControls.Compare := AddCheck(Self, mBar, TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileCompare),
+    OptionClick);
+  // Rechts wie bisher mit alRight: „Start“ links von „Neu laden“.
+  mBar.SetItems(TArray<TControl>.Create(mLabel, FControls.RunBox, FControls.OwnOnly, FControls.Compare),
+    TArray<TControl>.Create(FControls.Toggle, FControls.Reload), TArray<Integer>.Create(0, cRunWidth, cCheckWidth,
+    cCheckWidth, cButtonWidth, cButtonWidth));
 end;
 
 procedure TAtlasDebugProfileFrame.CreateList;

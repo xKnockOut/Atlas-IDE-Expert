@@ -188,6 +188,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Controls.StatusLine,
   Winapi.Windows,
   Winapi.CommCtrl,
   Vcl.Themes,
@@ -240,14 +241,8 @@ end;
 
 function BuildPlace(AFrame: TAtlasBookmarksFrame): TLabel;
 begin
-  Result := TLabel.Create(AFrame);
+  Result := TAtlasStatusLine.Create(AFrame);
   Result.Parent := AFrame;
-  Result.Align := alBottom;
-  Result.AlignWithMargins := True;
-  Result.ShowAccelChar := False;
-  Result.EllipsisPosition := epEndEllipsis;
-  TAtlasUiTheme.UseFontColor(Result, clGrayText);
-  Result.Caption := '';
 end;
 
 procedure BuildMenu(AFrame: TAtlasBookmarksFrame; AEvents: TAtlasBookmarksFrame.TEvents;

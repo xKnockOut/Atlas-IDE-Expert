@@ -23,6 +23,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Menus,
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView,
@@ -76,26 +77,20 @@ type
   end;
 
   /// <summary>Suchfeld mit „In Werten“ und „Unterelemente“; meldet über Hooks.Search.</summary>
-  TAtlasVariablesSearchBar = class(TPanel)
-  public const
-    /// <summary>So lange nach der letzten Eingabe startet die Suche.</summary>
-    cSearchDelayMs = 300;
+  TAtlasVariablesSearchBar = class(TAtlasFilterBar)
   private
     FHooks: TAtlasVariablesFrameHooks;
-    FEdit: TEdit;
     FValuesCheck: TCheckBox;
     FDeepCheck: TCheckBox;
-    FTimer: TTimer;
     procedure SearchChange(Sender: TObject);
-    procedure SearchTimer(Sender: TObject);
-    procedure SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+  protected
+    /// <summary>Suche über Hooks.Search mit Modus und Tiefe aus den Kästchen.</summary>
+    procedure DoFilter; override;
   public
     /// <summary>AFrame ist Besitzer und Elternfenster; seine Auflösung bestimmt die Größen. ATop ordnet die Leiste
     /// unter die anderen oben ausgerichteten.</summary>
     constructor CreateIn(AFrame: TWinControl; AHooks: TAtlasVariablesFrameHooks; ATop, AHeight: Integer);
-    destructor Destroy; override;
     procedure FocusSearch;
-    property Edit: TEdit read FEdit;
   end;
 
   /// <summary>Kontextmenü und Tasten je Zeile des Baums.</summary>
@@ -208,46 +203,24 @@ begin
   Top := ATop;
   Height := AHeight;
   Align := alTop;
-  BevelOuter := bvNone;
-  ShowCaption := False;
-  ParentBackground := True;
   Parent := AFrame;
   FValuesCheck := AddCheck(AFrame, Self, TAtlasVariablesTextId.VariablesSearchValues, 1, SearchChange);
   FDeepCheck := AddCheck(AFrame, Self, TAtlasVariablesTextId.VariablesSearchDeep, 2, SearchChange);
-  FEdit := TEdit.Create(Self);
-  FEdit.Parent := Self;
-  FEdit.Align := alClient;
-  FEdit.AlignWithMargins := True;
-  FEdit.TextHint := TAtlasVariablesStrings.Text(TAtlasVariablesTextId.VariablesSearchHint);
-  FEdit.OnChange := SearchChange;
-  FEdit.OnKeyDown := SearchKeyDown;
-  FTimer := TTimer.Create(Self);
-  FTimer.Enabled := False;
-  FTimer.Interval := cSearchDelayMs;
-  FTimer.OnTimer := SearchTimer;
-end;
-
-destructor TAtlasVariablesSearchBar.Destroy;
-begin
-  if FTimer <> nil then
-  begin
-    FTimer.Enabled := False;
-  end;
-  inherited Destroy;
+  // Tab-Reihenfolge wie bisher: erst die Kästchen, dann das Suchfeld.
+  Edit.TabOrder := 2;
+  Edit.TextHint := TAtlasVariablesStrings.Text(TAtlasVariablesTextId.VariablesSearchHint);
 end;
 
 procedure TAtlasVariablesSearchBar.SearchChange(Sender: TObject);
 begin
   // Neu anstoßen: Die Suche startet erst, wenn eine Weile nichts mehr kommt.
-  FTimer.Enabled := False;
-  FTimer.Enabled := True;
+  Restart;
 end;
 
-procedure TAtlasVariablesSearchBar.SearchTimer(Sender: TObject);
+procedure TAtlasVariablesSearchBar.DoFilter;
 var
   mMode: TAtlasVariableSearchMode;
 begin
-  FTimer.Enabled := False;
   mMode := TAtlasVariableSearchMode.Name;
   if FValuesCheck.Checked then
   begin
@@ -255,31 +228,14 @@ begin
   end;
   if Assigned(FHooks.Search) then
   begin
-    FHooks.Search(Trim(FEdit.Text), mMode, FDeepCheck.Checked);
+    FHooks.Search(FilterText, mMode, FDeepCheck.Checked);
   end;
-end;
-
-procedure TAtlasVariablesSearchBar.SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-begin
-  if (Key = VK_RETURN) and (Shift = []) then
-  begin
-    Key := 0;
-    SearchTimer(Sender);
-  end
-  else if (Key = VK_ESCAPE) and (Shift = []) and (FEdit.Text <> '') then
-  begin
-    Key := 0;
-    FEdit.Text := '';
-  end;
+  inherited DoFilter;
 end;
 
 procedure TAtlasVariablesSearchBar.FocusSearch;
 begin
-  if FEdit.CanFocus and FEdit.Showing then
-  begin
-    FEdit.SetFocus;
-    FEdit.SelectAll;
-  end;
+  FocusFilter;
 end;
 
 { TAtlasVariablesRowActions }

@@ -62,6 +62,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.SplitPane,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Winapi.Windows,
   Vcl.Themes,
@@ -102,11 +103,7 @@ begin
   FList.OnCustomDrawSubItem := ListCustomDrawSubItem;
   FList.OnResize := ListResize;
 
-  FSplitter := TSplitter.Create(Self);
-  FSplitter.Parent := AParent;
-  FSplitter.Align := alBottom;
-  FSplitter.Top := FList.Top - 1;
-  FSplitter.MinSize := MulDiv(cSplitterMinSize, AParent.CurrentPPI, 96);
+  FSplitter := TAtlasSplitPane.Place(Self, AParent, FList, alBottom, cSplitterMinSize);
 end;
 
 procedure TAtlasDebugExceptionStack.ListResize(Sender: TObject);

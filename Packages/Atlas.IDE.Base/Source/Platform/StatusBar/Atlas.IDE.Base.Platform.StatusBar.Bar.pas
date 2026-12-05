@@ -234,6 +234,7 @@ uses
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Vcl.Images.ToolbarGlyphs,
   Atlas.Vcl.Problems.KindIcon,
+  Atlas.Vcl.Controls.StatusDot,
   Atlas.Plugin.Status.Signal;
 
 const
@@ -736,11 +737,9 @@ var
   mDot: Integer;
 begin
   mDot := Measure.DotSize;
-  Canvas.Brush.Style := bsSolid;
   // Signalfarbe der Leistenfläche mit Rand (#1255).
-  Canvas.Brush.Color := ToColor(TAtlasStatusSignal.ForState(Colors.Signals, AState).Fill);
-  Canvas.Pen.Color := ToColor(TAtlasStatusSignal.ForState(Colors.Signals, AState).Ring);
-  Canvas.Ellipse(ALeft, ACenter - mDot div 2, ALeft + mDot, ACenter - mDot div 2 + mDot);
+  TAtlasStatusDot.Paint(Canvas, TAtlasStatusDot.InSquare(ALeft, ACenter - mDot div 2, mDot),
+    TAtlasStatusSignal.ForState(Colors.Signals, AState));
 end;
 
 procedure TAtlasStatusBarPainter.Status(const ARect: TRect);

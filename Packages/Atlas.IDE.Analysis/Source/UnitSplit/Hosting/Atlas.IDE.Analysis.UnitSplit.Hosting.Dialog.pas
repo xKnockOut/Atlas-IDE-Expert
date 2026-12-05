@@ -77,6 +77,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.SplitPane,
   System.UITypes,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Analysis.UnitSplit.Hosting.Texts;
@@ -156,7 +157,6 @@ end;
 procedure TAtlasUnitSplitDialog.BuildMain(ARow: TPanel);
 var
   mLeft, mRight, mBottom: TPanel;
-  mSplitter: TSplitter;
 begin
   mLeft := NewPanel(ARow, Self, alLeft);
   mLeft.Width := ScaleValue(cTreeWidth);
@@ -173,11 +173,7 @@ begin
   FTree.OnDragDrop := TreeDragDrop;
   FTree.OnEditing := TreeEditing;
   FTree.OnEdited := TreeEdited;
-  mSplitter := TSplitter.Create(Self);
-  mSplitter.Left := mLeft.Width + 1;
-  mSplitter.Width := ScaleValue(cSplitterWidth);
-  mSplitter.Align := alLeft;
-  mSplitter.Parent := ARow;
+  TAtlasSplitPane.Place(Self, ARow, mLeft, alLeft, 0, cSplitterWidth);
   mRight := NewPanel(ARow, Self, alClient);
   // Warnungen unten: vor der Liste anlegen, damit alClient den Rest nimmt.
   mBottom := NewPanel(mRight, Self, alBottom);

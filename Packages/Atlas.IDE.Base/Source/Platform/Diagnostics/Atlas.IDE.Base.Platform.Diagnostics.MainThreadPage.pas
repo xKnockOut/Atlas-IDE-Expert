@@ -67,6 +67,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.SplitPane,
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.IDE.Base.Platform.Diagnostics.PluginRows;
@@ -91,10 +92,7 @@ begin
   FFeatures.EmptyText := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagEmpty);
   FFeatures.SetColumns(TAtlasPluginGridRows.FeatureColumns);
   FFeatures.OnOpen := FeatureOpen;
-  mSplitter := TSplitter.Create(Self);
-  mSplitter.Parent := Self;
-  mSplitter.Align := alTop;
-  mSplitter.Top := FFeatures.Top + FFeatures.Height;
+  mSplitter := TAtlasSplitPane.Place(Self, Self, FFeatures, alTop);
   FSlowCaption := TLabel.Create(Self);
   FSlowCaption.Parent := Self;
   FSlowCaption.Align := alTop;

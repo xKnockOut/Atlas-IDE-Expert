@@ -113,7 +113,7 @@ begin
     mEditor := NewEditor(mHost, 'threads', mCatalog, '', '');
     Assert.AreEqual(1, mEditor.List.Items.Count);
     Assert.AreEqual('lock-without-finally', mEditor.List.Items[0].Caption);
-    Assert.IsFalse(mEditor.Search.Parent.Visible, 'feste Gruppe: keine Suche');
+    Assert.IsFalse(mEditor.Search.Parent.Parent.Visible, 'feste Gruppe: keine Suche');
     Assert.IsTrue(mEditor.Master.Visible);
     Assert.IsTrue(mEditor.Master.Checked);
     Assert.AreEqual('Regeln der Gruppe „Threads“ prüfen', mEditor.Master.Caption);

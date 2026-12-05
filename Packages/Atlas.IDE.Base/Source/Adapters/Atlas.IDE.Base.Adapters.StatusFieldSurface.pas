@@ -175,6 +175,7 @@ uses
   Atlas.Plugin.Style.Symbol,
   Atlas.Plugin.Style.Signal,
   Atlas.Plugin.Status.Signal,
+  Atlas.Vcl.Controls.StatusDot,
   Atlas.Vcl.Images.Symbol,
   Atlas.ToolsApi.Theme.Symbol;
 
@@ -384,11 +385,8 @@ begin
   mLeft := DrawSymbol(mCanvas, mPPI, ARect.Left, mCenter);
   // Signalfarben der Statusleiste der IDE (Fläche clBtnFace), nicht der Editorfläche (#1255).
   mSignals := TAtlasIdeStyle.ChromeColors.Signals;
-  mCanvas.Pen.Color := TColor(TAtlasStatusSignal.ForState(mSignals, AView.State).Ring);
-  mCanvas.Brush.Color := TColor(TAtlasStatusSignal.ForState(mSignals, AView.State).Fill);
-  mCanvas.Brush.Style := bsSolid;
-  mCanvas.Ellipse(mLeft + 2 * mRadius - mRadius, mCenter - mRadius, mLeft + 2 * mRadius + mRadius + 1,
-    mCenter + mRadius + 1);
+  TAtlasStatusDot.Paint(mCanvas, TAtlasStatusDot.AroundCenter(Point(mLeft + 2 * mRadius, mCenter), mRadius),
+    TAtlasStatusSignal.ForState(mSignals, AView.State));
   mCanvas.Brush.Style := bsClear;
   mPart := ARect;
   mPart.Left := mLeft + cRadiusSteps * mRadius + MulDiv(2, mPPI, 96);

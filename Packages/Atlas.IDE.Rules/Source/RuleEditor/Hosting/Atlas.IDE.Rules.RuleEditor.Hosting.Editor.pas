@@ -37,6 +37,7 @@ uses
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
   Vcl.Grids,
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.IDE.Rules.RuleEditor.Contract;
 
 type
@@ -77,6 +78,7 @@ type
   private
     FTable: IAtlasRuleTable;
     FTopBar: TAtlasRulesBox;
+    FSearchBar: TAtlasFilterBar;
     FSearch: TEdit;
     FGroupChoice: TComboBox;
     FMaster: TCheckBox;
@@ -601,9 +603,11 @@ begin
   FTopBar := TAtlasRulesBox.Create(Self);
   FTopBar.Height := FTopBar.ScaleValue(cTopBarHeight);
   Stack(Self, FTopBar);
-  FSearch := TEdit.Create(Self);
-  FSearch.Parent := FTopBar;
-  FSearch.Align := alClient;
+  FSearchBar := TAtlasFilterBar.Create(Self);
+  FSearchBar.Parent := FTopBar;
+  FSearchBar.Align := alClient;
+  FSearchBar.Delay := 0;
+  FSearch := FSearchBar.Edit;
   FSearch.TextHint := TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId.RulesSearchHint);
   FGroupChoice := TComboBox.Create(Self);
   FGroupChoice.Parent := FTopBar;
@@ -928,7 +932,7 @@ end;
 constructor TAtlasRulesEditor.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Search.OnChange := FilterChange;
+  FSearchBar.OnFilter := FilterChange;
   GroupChoice.OnChange := FilterChange;
   Master.OnClick := MasterClick;
   TypeLevel.OnClick := TypeLevelClick;

@@ -142,6 +142,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.PaintSurface,
   System.Math,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
@@ -274,7 +275,7 @@ begin
   FParts.Box.Parent := Self;
   FParts.Box.Align := alClient;
   FParts.Box.BorderStyle := bsNone;
-  FParts.Paint := TPaintBox.Create(Self);
+  FParts.Paint := TAtlasPaintSurface.Create(Self);
   FParts.Paint.Parent := FParts.Box;
   FParts.Paint.OnPaint := PaintPreview;
   FParts.Paint.OnMouseDown := PreviewMouseDown;

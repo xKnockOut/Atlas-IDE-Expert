@@ -183,6 +183,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.SplitPane,
   Atlas.IDE.Tests.Testing.Hosting.Texts,
   Atlas.IDE.Tests.Testing.Hosting.ListText,
   Atlas.IDE.Tests.Testing.Hosting.SeriesMenu,
@@ -597,18 +598,12 @@ begin
   FDetails := ADetails;
   FDetails.FreeNotification(Self);
   FWanted := ADetails.Height;
-  mSplitter := TSplitter.Create(AFrame);
-  mSplitter.Height := FramePixels(AFrame, cSplitterHeight);
-  // Erst über die Einzelheiten stellen, dann ausrichten: Die VCL ordnet alBottom nach der Unterkante. Ohne Top
-  // lag der Teiler über dem Tastenhinweis und zog dessen Höhe statt der der Einzelheiten (großer leerer Bereich
-  // unter dem Hinweis, der Baum schrumpfte).
-  mSplitter.Top := ADetails.Top - mSplitter.Height;
-  mSplitter.Align := alBottom;
-  mSplitter.MinSize := FramePixels(AFrame, cMinDetailsHeight);
+  // Über den Einzelheiten, nicht über dem Tastenhinweis (TAtlasSplitPane stellt ihn vor dem Ausrichten darüber; sonst
+  // zog er die Höhe des Hinweises, großer leerer Bereich, der Baum schrumpfte).
+  mSplitter := TAtlasSplitPane.Place(AFrame, AFrame, ADetails, alBottom, cMinDetailsHeight, cSplitterHeight);
   mSplitter.AutoSnap := False;
   mSplitter.ResizeStyle := rsUpdate;
   mSplitter.OnMoved := Moved;
-  mSplitter.Parent := AFrame;
 end;
 
 procedure TAtlasTestsDetailsSplit.SetTreeArea(AValue: TPanel);
