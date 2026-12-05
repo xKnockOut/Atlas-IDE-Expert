@@ -128,6 +128,8 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 ### [Umbauen und Code-Aktionen](docs/features/de/Umbauen.md)
 
 ![Unbekannter Bezeichner VipDiscount: Atlas bietet an, eine lokale Variable oder eine Konstante mit passendem Typ anzulegen](docs/images/code-actions.png)
+
+![Umbenennen von „Revenue“ in „TotalRevenue“: Vorschau aller 5 Stellen in 4 Dateien einschließlich der Testunit, vorher und nachher](docs/images/refactoring.png)
 - **Umbenennen** projektweit samt Formularen, **Signatur ändern**, **Typ ändern** über den Datenfluss, **sicheres Löschen**
 - **Methode extrahieren, Variable einführen, `if` ⇄ `case`** und viele weitere Umwandlungen; *Methode extrahieren* ersetzt auf Wunsch auch gleiche Stellen der Unit, jede in der Vorschau abwählbar; **out-Parameter ⇄ Rückgabewert** samt aller Aufrufer
 - **Klassenaktionen:** Interface implementieren, Interface, Basisklasse oder eigene Klasse herauslösen, Properties erzeugen, Sichtbarkeit eines Mitglieds anheben
