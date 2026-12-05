@@ -282,7 +282,8 @@ begin
     // nicht abbrechen: Die übrigen Bereiche und das Layout kämen sonst nicht mehr an (leere Seite, rc.1).
     on E: ERegistryException do
     begin
-      TAtlasGuard.Log(Format('Welcome: Layout der IDE beim Anmelden von %s nicht gespeichert (%s)',
+      TAtlasGuard.Log(Format('Welcome: Layout der IDE beim Anmelden von %s nicht gespeichert (%s)', // german-ok
+
         [APluginId, E.ClassName]));
     end;
   end;
