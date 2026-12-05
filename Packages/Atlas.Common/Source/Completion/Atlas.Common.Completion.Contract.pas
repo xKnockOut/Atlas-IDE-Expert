@@ -191,6 +191,11 @@ type
     /// <summary>Eintrag deklariert diesen unbekannten Namen (#471); Atlas zeigt die Gruppe „Name ist
     /// unbekannt“.</summary>
     Unknown: string;
+    /// <summary>Vorschau der Deklaration, die der Eintrag anlegt (#3567), z. B. "Wert: Double;"; '' ohne. Der
+    /// Detailbereich zeigt sie über completionItem/resolve.</summary>
+    Preview: string;
+    /// <summary>Ort der Vorschau, z. B. "In Summe, var section"; '' ohne.</summary>
+    PreviewPlace: string;
     /// <summary>Interface implementieren (#466): Eintrag der Liste mit Kontrollkästchen (SetOf = Interfaces,
     /// SetChecked, SetRange = getipptes Wort). Atlas übernimmt die AdditionalEdits aller angehakten Einträge in
     /// Ordinal-Reihenfolge und fasst Einfügungen an derselben Stelle zusammen.</summary>

@@ -38,6 +38,10 @@ type
     procedure OverloadItemTakesData;
     [Test]
     procedure AvailabilityHintWithCondition;
+    /// <summary>Aktion ohne Vorschau blendet den Detailbereich aus (#3567); andere Einträge und Aktionen mit
+    /// Vorschau nicht.</summary>
+    [Test]
+    procedure ActionWithoutPreviewHidesDetails;
   end;
 
 implementation
@@ -249,6 +253,22 @@ begin
   mItem.Condition := 'DEBUG';
   mItem.Unavailable := False;
   Assert.IsFalse(TAtlasCompletionEditorPlan.ShowsAvailability(mItem));
+end;
+
+procedure TCompletionEditorPlanTests.ActionWithoutPreviewHidesDetails;
+var
+  mItem: TAtlasCompletionItem;
+  mDetails: TAtlasItemDetails;
+begin
+  mItem := Default(TAtlasCompletionItem);
+  mDetails := Default(TAtlasItemDetails);
+  Assert.IsFalse(TAtlasCompletionEditorPlan.HidesEmptyDetails(mItem, mDetails), 'Bezeichner');
+  mItem.IsAction := True;
+  Assert.IsTrue(TAtlasCompletionEditorPlan.HidesEmptyDetails(mItem, mDetails));
+  mDetails.Declaration := 'Wert: Double;';
+  Assert.IsFalse(TAtlasCompletionEditorPlan.HidesEmptyDetails(mItem, mDetails));
+  mItem := Default(TAtlasCompletionItem);
+  mDetails := Default(TAtlasItemDetails);
 end;
 
 end.

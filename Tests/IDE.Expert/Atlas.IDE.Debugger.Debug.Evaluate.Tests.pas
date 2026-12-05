@@ -23,6 +23,8 @@ type
     [Test]
     procedure PartsOfArrayAndNested;
     [Test]
+    procedure PartsKeepDecimalComma;
+    [Test]
     procedure NotStructured;
     [Test]
     procedure DecodesStrings;
@@ -98,6 +100,29 @@ begin
   Assert.AreEqual(0, Integer(Length(TAtlasEvalText.Parts('()'))), 'leer');
 end;
 
+procedure TAtlasDebugEvaluateTests.PartsKeepDecimalComma;
+var
+  mParts: TAtlasEvalParts;
+begin
+  // Deutsches Gebietsschema (#3571): Der Debugger schreibt Currency/Double mit Dezimalkomma.
+  mParts := TAtlasEvalText.Parts('(Article: ''Desk lamp''; Quantity: 4; UnitPrice: 39,9)');
+  Assert.AreEqual(3, Integer(Length(mParts)), 'keine zusätzliche Zeile [3]');
+  Assert.AreEqual('UnitPrice', mParts[2].Name);
+  Assert.AreEqual('39,9', mParts[2].Value);
+  mParts := TAtlasEvalText.Parts('(''Desk lamp'', 4, 39,9)');
+  Assert.AreEqual(3, Integer(Length(mParts)), 'ohne Feldnamen');
+  Assert.AreEqual('39,9', mParts[2].Value);
+  mParts := TAtlasEvalText.Parts('(1,5, -2,25, 3,99E+10)');
+  Assert.AreEqual(3, Integer(Length(mParts)), 'Array von Gleitkommazahlen');
+  Assert.AreEqual('-2,25', mParts[1].Value);
+  Assert.AreEqual('3,99E+10', mParts[2].Value);
+  mParts := TAtlasEvalText.Parts('(Name: ''a, b''; Wert: 1)');
+  Assert.AreEqual(2, Integer(Length(mParts)), 'Komma im String');
+  Assert.AreEqual('''a, b''', mParts[0].Value);
+  mParts := TAtlasEvalText.Parts('(1, 2, 3)');
+  Assert.AreEqual(3, Integer(Length(mParts)), 'Elemente mit Leerzeichen bleiben getrennt');
+end;
+
 procedure TAtlasDebugEvaluateTests.NotStructured;
 begin
   Assert.IsFalse(TAtlasEvalText.IsStructured('(1) + (2)'));
@@ -129,6 +154,8 @@ procedure TAtlasDebugEvaluateTests.SimpleValues;
 begin
   Assert.IsTrue(TAtlasEvalText.IsSimple('42'));
   Assert.IsTrue(TAtlasEvalText.IsSimple('-3.5'));
+  Assert.IsTrue(TAtlasEvalText.IsSimple('39,9'), 'Dezimalkomma (#3571)');
+  Assert.IsTrue(TAtlasEvalText.IsSimple('-1,5E+3'), 'Dezimalkomma mit Exponent');
   Assert.IsTrue(TAtlasEvalText.IsSimple('''Text'''));
   Assert.IsTrue(TAtlasEvalText.IsSimple('nil'));
   Assert.IsTrue(TAtlasEvalText.IsSimple('True'));

@@ -460,6 +460,12 @@ end;
 
 procedure TCodeActionBuilder.AddEditingActions(const ASite: TCodeActionSite);
 begin
+  // Unbekannter Name (#3566): zuerst dieselben Anlege-Aktionen wie in der Vervollständigung, danach Unterdrücken
+  // und KI-Auftrag.
+  if WantsCode and (FOwner.FSourceActions <> nil) then
+  begin
+    Add(FOwner.FSourceActions.Unknowns(ASite));
+  end;
   AddRuleActions(ASite.Refactoring, ASite.Style);
   // Klassen-Aktionen (#42) und Felder im Destruktor freigeben (#666).
   if WantsCode and (FOwner.FSourceActions <> nil) then

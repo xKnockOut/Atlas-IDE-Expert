@@ -2,11 +2,14 @@
 
 // Unbekannte Namen deklarieren (#471): Am unbekannten Namen im Rumpf einer Routine bietet die Vervollständigung
 // lokale Variable (auch als Inline-Variable), Feld der Klasse und Konstante an. Editing meldet die Quelle an der
-// Stelle TCompletionSlot.Declare an; die Einträge kommen ans Ende der Liste.
+// Stelle TCompletionSlot.Declare an; die Einträge kommen ans Ende der Liste. Jeder Eintrag bringt die Vorschau
+// der neuen Deklaration mit Ort mit (#3567). Die Glühbirne (Alt+Enter) bietet dieselben Einträge als
+// Code-Aktionen an (#3566, Actions), damit beide Wege nicht auseinanderlaufen.
 
 interface
 
 uses
+  Atlas.Common.CodeActions.Contract,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Answer;
@@ -24,6 +27,10 @@ type
     /// <summary>Quelle für TCompletionSlot.Declare: hängt die Einträge an den Schluss der Antwort, die dann
     /// unvollständig ist (der Name ändert sich beim Weitertippen).</summary>
     class function Source: TCompletionSource; static;
+    /// <summary>Dieselben Einträge wie Items als Schnellkorrekturen (#3566): Titel mit der Vorschau, die erste
+    /// bevorzugt, Änderungen ohne Cursormarke; die Verwendung nur, wenn sie sich ändert (Feld mit F-Präfix). False,
+    /// wenn Items nichts anbietet.</summary>
+    class function Actions(ARequest: TCompletionRequest; out AActions: TArray<TCodeAction>): Boolean; static;
   end;
 
 implementation
@@ -44,14 +51,20 @@ uses
 
 type
   /// <summary>Texte der Deklarieren-Einträge in beiden Sprachen (#1458).</summary>
-  TDeclareText = (CreateALocalVariable, CreateInlineVariable, CreateField, CreateConstant);
+  TDeclareText = (CreateALocalVariable, CreateInlineVariable, CreateField, CreateConstant, InVarSection,
+    AtTheUsage, InPrivateSection, InImplementationConst, ActionTitle);
 
 const
   cTexts: array[TDeclareText] of TAtlasText = (
     (De: 'Lokale Variable anlegen'; En: 'Create a local variable'),
     (De: 'Inline-Variable anlegen'; En: 'Create inline variable'),
     (De: 'Feld %s anlegen'; En: 'Create field %s'),
-    (De: 'Konstante anlegen'; En: 'Create constant'));
+    (De: 'Konstante anlegen'; En: 'Create constant'),
+    (De: 'In %s, var-Abschnitt'; En: 'In %s, var section'),
+    (De: 'An der Verwendung'; En: 'At the usage'),
+    (De: 'In %s, private-Abschnitt'; En: 'In %s, private section'),
+    (De: 'In der implementation, const-Abschnitt'; En: 'In the implementation, const section'),
+    (De: '%s (%s)'; En: '%s (%s)'));
 
 type
   /// <summary>Baut die Einträge von TEditingDeclareCompletion.Items (#471) für einen unbekannten Namen.</summary>
@@ -242,9 +255,11 @@ begin
   mItem.Name := cTexts[TDeclareText.CreateALocalVariable].Text;
   mItem.Kind := cKindVariable;
   mItem.Detail := Format('%s: %s', [FSlot.Name, FDeclType]);
+  mItem.Preview := mItem.Detail + ';';
+  mItem.PreviewPlace := cTexts[TDeclareText.InVarSection].Fmt([FRoutine.Name]);
   mItem.TextEdit := TTextEdit.Create(FSlot.NameRange, TDeclareUnknown.WithCaret(FSlot.Name, FSlot.CursorOffset));
   mItem.AdditionalEdits := [Editing.CommandSource.AddLocal(FSource, FRoutine, TSyntaxKind.VarSection,
-    'var', Format('%s: %s;', [FSlot.Name, FDeclType]))] + TypeEdits(FRoutine.StartOffset);
+    'var', mItem.Preview)] + TypeEdits(FRoutine.StartOffset);
   Items := Items + [mItem];
   // Inline-Variable an der Stelle (ab Delphi 10.3): Den Typ leitet der Compiler ab.
   if AInlineVar and FSlot.InlineAllowed then
@@ -253,6 +268,8 @@ begin
     mItem.Name := cTexts[TDeclareText.CreateInlineVariable].Text;
     mItem.Kind := cKindVariable;
     mItem.Detail := Format('var %s := …', [FSlot.Name]);
+    mItem.Preview := mItem.Detail;
+    mItem.PreviewPlace := cTexts[TDeclareText.AtTheUsage].Text;
     mItem.TextEdit := TTextEdit.Create(FSlot.NameRange, TDeclareUnknown.WithCaret('var ' + FSlot.Name,
       FSlot.CursorOffset + 4));
     Items := Items + [mItem];
@@ -281,6 +298,8 @@ begin
   mItem.Name := cTexts[TDeclareText.CreateField].Fmt([mField]);
   mItem.Kind := cKindField;
   mItem.Detail := Format('%s: %s', [mField, FDeclType]);
+  mItem.Preview := mItem.Detail + ';';
+  mItem.PreviewPlace := cTexts[TDeclareText.InPrivateSection].Fmt([mClass.Name]);
   // Die Verwendung heißt danach wie das Feld; der Cursor bleibt an derselben Stelle im Namen.
   mItem.TextEdit := TTextEdit.Create(FSlot.NameRange, TDeclareUnknown.WithCaret(mField,
     FSlot.CursorOffset + Length(mField) - Length(FSlot.Name)));
@@ -301,6 +320,8 @@ begin
   mItem.Name := cTexts[TDeclareText.CreateConstant].Text;
   mItem.Kind := cKindConstant;
   mItem.Detail := Format('%s = %s;', [FSlot.Name, TDeclareUnknown.DefaultValue(FTypeName)]);
+  mItem.Preview := mItem.Detail;
+  mItem.PreviewPlace := cTexts[TDeclareText.InImplementationConst].Text;
   mItem.TextEdit := TTextEdit.Create(FSlot.NameRange, TDeclareUnknown.WithCaret(FSlot.Name, FSlot.CursorOffset));
   mItem.AdditionalEdits := [ConstantEdit(mItem.Detail)];
   Items := Items + [mItem];
@@ -356,6 +377,46 @@ begin
         AAnswer.Incomplete := True;
       end;
     end;
+end;
+
+/// <summary>Code-Aktion aus einem Eintrag von Items: Titel mit der Vorschau ohne Semikolon, Änderungen ohne "$0".
+/// </summary>
+function ActionOf(const AItem: TCompletionItem; const AName: string): TCodeAction;
+var
+  mUsage: TTextEdit;
+begin
+  Result := Default(TCodeAction);
+  Result.Title := cTexts[TDeclareText.ActionTitle].Fmt([AItem.Name, AItem.Preview.TrimRight([';'])]);
+  Result.Kind := cQuickFixKind;
+  Result.Preview := AItem.Preview;
+  Result.Edits := nil;
+  mUsage := AItem.TextEdit;
+  mUsage.NewText := StringReplace(mUsage.NewText, '$0', '', []);
+  if mUsage.NewText <> AName then
+  begin
+    Result.Edits := [mUsage];
+  end;
+  Result.Edits := Result.Edits + AItem.AdditionalEdits;
+end;
+
+class function TEditingDeclareCompletion.Actions(ARequest: TCompletionRequest;
+  out AActions: TArray<TCodeAction>): Boolean;
+var
+  mItems: TArray<TCompletionItem>;
+  mIndex: Integer;
+begin
+  AActions := nil;
+  if not Items(ARequest, nil, mItems) then
+  begin
+    Exit(False);
+  end;
+  SetLength(AActions, Length(mItems));
+  for mIndex := 0 to High(mItems) do
+  begin
+    AActions[mIndex] := ActionOf(mItems[mIndex], mItems[mIndex].Unknown);
+  end;
+  AActions[0].IsPreferred := True;
+  Result := True;
 end;
 
 initialization

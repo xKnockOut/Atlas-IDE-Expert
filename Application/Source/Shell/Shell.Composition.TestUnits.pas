@@ -232,6 +232,7 @@ begin
   AContext.Exists := DocumentOrFileExists;
   // Nur der Index: Diese Abfrage läuft bei jeder Code-Aktion und soll nichts nachladen.
   AContext.FindUnit := ProjectUnitFile;
+  AContext.Index := FServices.Index;
   Result := True;
   if AContext.Settings.Project <> '' then
   begin

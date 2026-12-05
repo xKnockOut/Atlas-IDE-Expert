@@ -36,6 +36,9 @@ type
     /// <summary>documentation für completionItem/resolve aus Details: Markdown als MarkupContent, sonst Klartext
     /// (ganzer XMLDoc-Text, ersatzweise der Kurztext); nil ohne Doku.</summary>
     class function ResolveDocumentation(const ADetails: TJSONObject; AMarkdown: Boolean): TJSONValue; static;
+    /// <summary>Details aus data.preview eines Eintrags, der eine Deklaration anlegt (#3567): declaration ist die
+    /// neue Deklaration, container ihr Ort. False ohne Vorschau; der Aufrufer übernimmt ADetails.</summary>
+    class function FromPreview(AData: TJSONObject; out ADetails: TJSONObject): Boolean; static;
   end;
 
 implementation
@@ -402,6 +405,27 @@ begin
     (ADetails.TryGetValue<string>('summary', mText) and (mText <> '')) then
   begin
     Result := TJSONString.Create(mText);
+  end;
+end;
+
+class function TCompletionDetails.FromPreview(AData: TJSONObject; out ADetails: TJSONObject): Boolean;
+var
+  mPreview: TJSONObject;
+  mCode: string;
+begin
+  ADetails := nil;
+  Result := (AData <> nil) and (AData.GetValue('preview') is TJSONObject);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mPreview := TJSONObject(AData.GetValue('preview'));
+  Result := mPreview.TryGetValue<string>('code', mCode) and (mCode <> '');
+  if Result then
+  begin
+    ADetails := TJSONObject.Create;
+    ADetails.AddPair('declaration', mCode);
+    ADetails.AddPair('container', mPreview.GetValue<string>('place', ''));
   end;
 end;
 

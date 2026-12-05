@@ -50,6 +50,9 @@ type
     /// Zeitlimit).</summary>
     [Test]
     procedure UsesClauseAsksOnlyForUsesActions;
+    /// <summary>Anlege-Aktionen für unbekannte Namen stehen vor den Korrekturen der Prüfregeln (#3566).</summary>
+    [Test]
+    procedure UnknownNameActionsComeFirst;
   end;
 
 implementation
@@ -287,6 +290,7 @@ type
     function UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
     function Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
     function OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    function Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
     property Asked: string read FAsked write FAsked;
   end;
 
@@ -328,6 +332,15 @@ begin
   Result := False;
 end;
 
+function TCountingSources.Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
+begin
+  FAsked := FAsked + 'Unknowns|';
+  SetLength(Result, 1);
+  Result[0] := Default(TCodeAction);
+  Result[0].Title := 'Anlegen';
+  Result[0].Kind := cQuickFixKind;
+end;
+
 procedure TLspCodeActionsTests.UsesClauseAsksOnlyForUsesActions;
 const
   cUsesText = 'unit Haupt;' + cLB + 'interface' + cLB + 'uses' + cLB + '  Vcl.Grids, Vcl.Menus;' + cLB +
@@ -354,10 +367,26 @@ begin
   // Im Rumpf von P fragt er alles.
   mSources.Asked := '';
   Titles(cUsesText, 7);
-  Assert.AreEqual('MissingBodies|Uses|Structure|Statements|Declarations|', mSources.Asked);
+  Assert.AreEqual('MissingBodies|Uses|Unknowns|Structure|Statements|Declarations|', mSources.Asked);
   Assert.AreEqual(1, mExtras);
   FActions.SourceActions := nil;
   FActions.ExtraActions := nil;
+  mKeep := nil;
+end;
+
+procedure TLspCodeActionsTests.UnknownNameActionsComeFirst;
+var
+  mSources: TCountingSources;
+  mKeep: ILspSourceActions;
+  mFound: string;
+begin
+  mSources := TCountingSources.Create;
+  mKeep := mSources;
+  FActions.SourceActions := mKeep;
+  mFound := Titles(cText, 12);
+  Assert.AreEqual(1, Pos('Anlegen|', mFound), mFound);
+  Assert.IsTrue(Pos('try/finally mit L.Free ergänzen|', mFound) > 0, mFound);
+  FActions.SourceActions := nil;
   mKeep := nil;
 end;
 

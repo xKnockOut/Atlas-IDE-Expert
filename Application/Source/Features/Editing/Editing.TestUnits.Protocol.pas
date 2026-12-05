@@ -42,6 +42,8 @@ type
     /// <summary>Testprogramm (.dpr); '' wenn keins gefunden.</summary>
     TestProgram: string;
     FindUnit: TTestUnitFindFunc;
+    /// <summary>Index des Arbeitsbereichs (Klassen aus anderen Units im Testentwurf, #3570); nil erlaubt.</summary>
+    Index: ISymbolIndex;
     ReadText: TTestUnitReadText;
     Exists: TTestUnitExistsFunc;
   end;
@@ -552,7 +554,7 @@ begin
   APlace.Context := AContext;
   APlace.Target := ATarget;
   Result := CanDraft(ATarget, ALine) and SourceOf(AUri, AContext, mText, mTokens) and
-    TTestDrafts.DraftAt(mText, mTokens, ATarget.Source, ALine, APlace.Draft);
+    TTestDrafts.DraftAt(mText, mTokens, ATarget.Source, ALine, APlace.Draft, AContext.Index);
   if not Result then
   begin
     Exit;
@@ -561,7 +563,7 @@ begin
   APlace.Draft.UnitName := ATarget.UnitName;
   if not APlace.Draft.ClassMethod and (APlace.Draft.ClassName <> '') then
   begin
-    APlace.Draft.CreateText := TTestUnits.CreateExpression(ATarget.Source, APlace.Draft.ClassName);
+    APlace.Draft.CreateText := TTestDrafts.InstanceText(ATarget.Source, APlace.Draft.ClassName);
   end;
 end;
 

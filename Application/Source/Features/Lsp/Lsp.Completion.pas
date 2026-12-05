@@ -436,6 +436,15 @@ begin
   // Antwort ist der Eintrag selbst, ergänzt um Details; ohne data unverändert.
   mItem := TJSONObject(AParams.Clone);
   Result := mItem;
+  // Anlege-Einträge (#3567): Die Vorschau der neuen Deklaration steht schon in data.
+  if (mItem.GetValue('data') is TJSONObject) and
+    TCompletionDetails.FromPreview(TJSONObject(mItem.GetValue('data')), mDetails) then
+  begin
+    mItem.RemovePair('detail').Free;
+    mItem.AddPair('detail', mDetails.GetValue<string>('declaration'));
+    TJSONObject(mItem.GetValue('data')).AddPair('atlas', mDetails);
+    Exit;
+  end;
   if not Assigned(FHooks.ReadText) or not SymbolOf(mItem, mData, mFileName, mPosition) or
     not ReadCached(mFileName, mText) then
   begin

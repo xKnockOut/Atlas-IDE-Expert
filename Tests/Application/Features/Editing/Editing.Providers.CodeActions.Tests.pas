@@ -18,6 +18,10 @@ type
     procedure UsesActionsNeedContext;
     [Test]
     procedure OrganizeImportsRemovesDuplicates;
+    /// <summary>Alt+Enter auf einem unbekannten Bezeichner (#3566): dieselben Anlege-Aktionen wie das Popup, mit
+    /// Typ; auch mit dem Cursor am Anfang des Namens. Ohne Index keine.</summary>
+    [Test]
+    procedure UnknownsOfferDeclarations;
   end;
 
 implementation
@@ -30,6 +34,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.Contract,
+  Atlas.Common.Index.SymbolIndex,
   Editing.Contract.CodeActions,
   Editing.Composition;
 
@@ -58,6 +63,23 @@ const
     'uses' + cLB +
     '  System.SysUtils, System.SysUtils;' + cLB +
     'implementation' + cLB +
+    'end.';
+
+  cUnknownText =
+    'unit Haupt;' + cLB +
+    'interface' + cLB +
+    'type' + cLB +
+    '  TCustomer = class' + cLB +
+    '    Vip: Boolean;' + cLB +
+    '  end;' + cLB +
+    'implementation' + cLB +
+    'function DiscountFor(ACustomer: TCustomer): Double;' + cLB +
+    'begin' + cLB +
+    '  if ACustomer.Vip then' + cLB +
+    '    Result := VipDiscount' + cLB +       // 10
+    '  else' + cLB +
+    '    Result := 0;' + cLB +
+    'end;' + cLB +
     'end.';
 
 function Titles(const AActions: TArray<TCodeAction>): string;
@@ -155,6 +177,34 @@ begin
     Assert.IsTrue(Length(mAction.Edits) > 0);
     mSite := Default(TCodeActionSite);
     mAction := Default(TCodeAction);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TEditingCodeActionsProviderTests.UnknownsOfferDeclarations;
+var
+  mActions: IEditingCodeActions;
+  mTree: TSyntaxTree;
+  mSite: TCodeActionSite;
+  mFound: string;
+begin
+  mActions := TEditingComposition.CodeActions(Default(TEditingCodeActionSettings));
+  mTree := TSyntaxTreeCache.Parse(cUnknownText);
+  try
+    mSite := SiteAt(cUnknownText, mTree, 10);
+    mSite.Range := TTextRange.Create(TTextPosition.Create(10, 14), TTextPosition.Create(10, 14));
+    Assert.AreEqual(0, Integer(Length(mActions.Unknowns(mSite))), 'ohne Index');
+    mSite.Index := TSymbolIndex.Create;
+    // Cursor am Anfang von VipDiscount.
+    mFound := Titles(mActions.Unknowns(mSite));
+    Assert.AreEqual('Lokale Variable anlegen (VipDiscount: Double)|Konstante anlegen (VipDiscount = 0.0)|', mFound);
+    // Mitten im Namen dasselbe; auf einem bekannten Namen nichts.
+    mSite.Range := TTextRange.Create(TTextPosition.Create(10, 17), TTextPosition.Create(10, 17));
+    Assert.AreEqual(mFound, Titles(mActions.Unknowns(mSite)));
+    mSite.Range := TTextRange.Create(TTextPosition.Create(10, 6), TTextPosition.Create(10, 6));
+    Assert.AreEqual('', Titles(mActions.Unknowns(mSite)));
+    mSite := Default(TCodeActionSite);
   finally
     mTree.Free;
   end;

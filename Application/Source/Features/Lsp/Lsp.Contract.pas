@@ -189,6 +189,8 @@ type
     function UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
     function Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
     function OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    /// <summary>Anlege-Aktionen für einen unbekannten Namen (#3566); sie stehen vor allen anderen.</summary>
+    function Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
   end;
 
   /// <summary>Prüfregeln der Code-Aktionen je Dokument; ohne Anbieter gibt es keine Aktionen zu Treffern.</summary>

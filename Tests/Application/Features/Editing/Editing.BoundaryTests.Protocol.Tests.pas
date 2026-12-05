@@ -205,9 +205,9 @@ begin
     '    [TestCase(''AMenge 100'', ''100;a,b;5'', '';'')]' + cBreak +
     '    procedure TestRabattCases(const AMenge: Integer; const AName: string; const AExpected: Integer);'),
     mPlan.NewText);
-  Assert.IsTrue(ContainsStr(mPlan.NewText, '  Actual := FSubject.Rabatt(AMenge, AName);') or
-    ContainsStr(mPlan.NewText, '    Actual := Subject.Rabatt(AMenge, AName);'), mPlan.NewText);
-  Assert.IsTrue(ContainsStr(mPlan.NewText, 'Assert.AreEqual(AExpected, Actual);'), mPlan.NewText);
+  Assert.IsTrue(ContainsStr(mPlan.NewText, '  mActual := FSubject.Rabatt(AMenge, AName);') or
+    ContainsStr(mPlan.NewText, '    mActual := mSubject.Rabatt(AMenge, AName);'), mPlan.NewText);
+  Assert.IsTrue(ContainsStr(mPlan.NewText, 'Assert.AreEqual(AExpected, mActual);'), mPlan.NewText);
 end;
 
 procedure TBoundaryTestsProtocolTests.AppendsToExistingTable;

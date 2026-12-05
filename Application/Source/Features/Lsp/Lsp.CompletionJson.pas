@@ -228,12 +228,21 @@ begin
   end;
 end;
 
-// Unbekannter Name (#471).
+// Unbekannter Name (#471) und Vorschau der neuen Deklaration (#3567) für completionItem/resolve.
 procedure WriteUnknown(const AItem: TCompletionItem; AData: TJSONObject);
+var
+  mPreview: TJSONObject;
 begin
   if AItem.Unknown <> '' then
   begin
     AData.AddPair('unknown', AItem.Unknown);
+  end;
+  if AItem.Preview <> '' then
+  begin
+    mPreview := TJSONObject.Create;
+    mPreview.AddPair('code', AItem.Preview);
+    mPreview.AddPair('place', AItem.PreviewPlace);
+    AData.AddPair('preview', mPreview);
   end;
 end;
 
