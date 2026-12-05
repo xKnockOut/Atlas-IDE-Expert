@@ -55,6 +55,7 @@ implementation
 uses
   Winapi.Windows,
   System.Generics.Collections,
+  System.Win.Registry,
   Vcl.Controls,
   Vcl.Graphics,
   ToolsAPI,
@@ -273,7 +274,18 @@ begin
   mPlugin := TPlugin.Create(APluginId, ACaption, AFactory);
   Plugins.Add(LowerCase(APluginId), mPlugin);
   ServiceGone := False;
-  WelcomePagePluginService.RegisterPluginCreator(mPlugin);
+  try
+    WelcomePagePluginService.RegisterPluginCreator(mPlugin);
+  except
+    // Die IDE speichert beim Anmelden ihr Layout (TLayoutStorage.SaveInstalled) und scheitert daran
+    // gelegentlich mit ERegistryException, nachdem das Plugin schon angemeldet ist. Das darf den Abgleich
+    // nicht abbrechen: Die übrigen Bereiche und das Layout kämen sonst nicht mehr an (leere Seite, rc.1).
+    on E: ERegistryException do
+    begin
+      TAtlasGuard.Log(Format('Welcome: Layout der IDE beim Anmelden von %s nicht gespeichert (%s)',
+        [APluginId, E.ClassName]));
+    end;
+  end;
 end;
 
 class procedure TAtlasIdeWelcomePage.Unregister(const APluginId: string);

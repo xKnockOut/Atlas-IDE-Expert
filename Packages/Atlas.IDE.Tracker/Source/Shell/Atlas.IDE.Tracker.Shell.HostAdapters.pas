@@ -60,7 +60,9 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues,
   Atlas.IDE.Tracker.Issues.Hosting.SprintTile,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults,
-  Atlas.IDE.Tracker.Issues.Contract.TestResultsView;
+  Atlas.IDE.Tracker.Issues.Contract.TestResultsView,
+  Atlas.ToolsApi.Windows.DockWindow,
+  Atlas.Vcl.Theme.Service;
 
 type
   /// <summary>Geänderte Zusammenfassungen von Base an ATests (Testlauf, Branch).</summary>
@@ -78,6 +80,8 @@ type
   TAtlasTrackerTileViewLink = class(TInterfacedObject, IAtlasWelcomeTileView)
   private
     FView: TAtlasTrackerTileView;
+    /// <summary>Neues IDE-Thema auf die Kachel, solange sie an der Seite hängt.</summary>
+    procedure ThemeChanged;
   public
     constructor Create(AView: TAtlasTrackerTileView; const AHost: IAtlasWelcomeTileHost);
     destructor Destroy; override;
@@ -106,10 +110,12 @@ begin
   inherited Create;
   FView := AView;
   FView.OnHeightChanged := HeightToHost(AHost);
+  TAtlasUiTheme.Subscribe(Self, ThemeChanged);
 end;
 
 destructor TAtlasTrackerTileViewLink.Destroy;
 begin
+  TAtlasUiTheme.Unsubscribe(Self);
   FView.Free;
   inherited Destroy;
 end;
@@ -126,9 +132,24 @@ begin
   begin
     FView.ScaleForPPI(APixelsPerInch);
   end;
-  FView.ParentWindow := AParent;
+  if FView.ParentWindow <> AParent then
+  begin
+    FView.ParentWindow := AParent;
+    // Ohne Parent (#3091) erbt die Kachel keinen StyleName und zeichnete im Systemstil: im dunklen Thema weiß
+    // (Sprint, Meine Issues). Den Stil der IDE ausdrücklich an die Wurzel der Kachel setzen.
+    TAtlasIdeDockWindow.ApplyIdeTheme(FView);
+  end;
   FView.BoundsRect := ABounds;
   FView.Visible := True;
+end;
+
+procedure TAtlasTrackerTileViewLink.ThemeChanged;
+begin
+  if FView.ParentWindow <> 0 then
+  begin
+    TAtlasIdeDockWindow.ApplyIdeTheme(FView);
+    FView.Invalidate;
+  end;
 end;
 
 function TAtlasTrackerTileViewLink.BodyHeight: Integer;

@@ -118,6 +118,10 @@ type
     procedure AtlasOnTopShiftsOtherSections;
     [Test]
     procedure AtlasOnTopDropsSingleAtlasSections;
+    /// <summary>Alle IDE-Bereiche ausgeblendet (Stand von Marcos rc.1-IDE): Unter Atlas stehen wieder die der
+    /// IDE-Vorgabe, die Seite bleibt nicht leer.</summary>
+    [Test]
+    procedure AtlasOnTopRestoresHiddenIdeSections;
     [Test]
     procedure DetectsMovedBoard;
     [Test]
@@ -864,6 +868,30 @@ begin
   Assert.IsFalse(mPlaced.Contains('Atlas.Welcome.state'));
   Assert.AreEqual('Embarcadero.WelcomePagePlugin.GetItPromoted,Embarcadero.WelcomePagePlugin.CreateNew',
     Joined(mPlaced.Available), 'Atlas weder ausgeblendet noch einzeln');
+end;
+
+procedure TAtlasHostLayoutTests.AtlasOnTopRestoresHiddenIdeSections;
+var
+  mLayout, mPlaced: TAtlasHostLayout;
+begin
+  // Sicherung vom 05.12.2026: nur Atlas.Welcome.header im Raster, alle IDE-Bereiche ausgeblendet.
+  mLayout.Rows := 1;
+  mLayout.Columns := 2;
+  mLayout.Items := [TAtlasHostItem.Create('Atlas.Welcome.header', 0, 0, 1, 1)];
+  mLayout.Available := TArray<string>.Create('Atlas.Welcome.state', 'Embarcadero.WelcomePagePlugin.OpenRecent',
+    'Embarcadero.WelcomePagePlugin.Learn', 'Embarcadero.WelcomePagePlugin.GetItPromoted',
+    'Embarcadero.WelcomePagePlugin.CreateNew', 'Embarcadero.WelcomePagePlugin.GetItNewIn');
+  Assert.IsFalse(mLayout.HasAtlasOnTop('Atlas.Welcome.board', TAtlasWelcomeIds.cPluginPrefix));
+  mPlaced := mLayout.WithAtlasOnTop('Atlas.Welcome.board', TAtlasWelcomeIds.cPluginPrefix);
+  Assert.AreEqual(4, Integer(Length(mPlaced.Items)), 'Atlas und drei IDE-Bereiche');
+  Assert.AreEqual(TAtlasHostLayout.cBoardRows, mPlaced.Items[mPlaced.IndexOf('Embarcadero.WelcomePagePlugin.OpenRecent')]
+    .Row);
+  Assert.AreEqual('Embarcadero.WelcomePagePlugin.GetItPromoted,Embarcadero.WelcomePagePlugin.CreateNew',
+    Joined(mPlaced.Available));
+  Assert.IsTrue(mPlaced.HasAtlasOnTop('Atlas.Welcome.board', TAtlasWelcomeIds.cPluginPrefix));
+  // Nur Atlas im Raster (Stand nach dem Fehler) gilt nicht als angeordnet: Atlas-Layout anwenden repariert.
+  mPlaced.Items := [mPlaced.Items[0]];
+  Assert.IsFalse(mPlaced.HasAtlasOnTop('Atlas.Welcome.board', TAtlasWelcomeIds.cPluginPrefix));
 end;
 
 procedure TAtlasHostLayoutTests.DetectsMovedBoard;

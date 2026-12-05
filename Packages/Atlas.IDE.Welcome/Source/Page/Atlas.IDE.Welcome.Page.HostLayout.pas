@@ -94,7 +94,8 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  System.StrUtils;
 
 const
   /// <summary>Spalten des Rasters der IDE-Willkommensseite im Auslieferungszustand.</summary>
@@ -363,19 +364,58 @@ begin
   CompactRows(Result);
 end;
 
+/// <summary>Steht ein Bereich, der nicht zu Atlas gehört, im Raster?</summary>
+function HasForeignItems(const ALayout: TAtlasHostLayout; const ABoardId, APrefix: string): Boolean;
+var
+  mItem: TAtlasHostItem;
+begin
+  Result := True;
+  for mItem in ALayout.Items do
+  begin
+    if not SameText(mItem.PluginId, ABoardId) and not StartsWith(mItem.PluginId, APrefix) then
+    begin
+      Exit;
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Raster ohne IDE-Bereiche (alle ausgeblendet, etwa nach einem abgebrochenen Speichern der IDE):
+/// Vorgabe der IDE, ausgeblendet bleibt, was dort nicht steht. Sonst wäre die Seite unter Atlas leer.</summary>
+function WithIdeSections(const ALayout: TAtlasHostLayout; const ABoardId, APrefix: string): TAtlasHostLayout;
+var
+  mId: string;
+begin
+  if HasForeignItems(ALayout, ABoardId, APrefix) then
+  begin
+    Result := ALayout;
+    Exit;
+  end;
+  Result := TAtlasHostLayout.IdeDefault;
+  for mId in ALayout.Available do
+  begin
+    if not Result.Contains(mId) and (IndexText(mId, Result.Available) < 0) then
+    begin
+      Result.Available := Result.Available + [mId];
+    end;
+  end;
+end;
+
 function TAtlasHostLayout.WithAtlasOnTop(const ABoardId, APrefix: string): TAtlasHostLayout;
 var
+  mBase: TAtlasHostLayout;
   mItem: TAtlasHostItem;
   mId: string;
 begin
-  Result.Columns := Columns;
+  mBase := WithIdeSections(Self, ABoardId, APrefix);
+  Result.Columns := mBase.Columns;
   if Result.Columns < 1 then
   begin
     Result.Columns := 1;
   end;
-  Result.Rows := Rows + cBoardRows;
+  Result.Rows := mBase.Rows + cBoardRows;
   Result.Items := [TAtlasHostItem.Create(ABoardId, 0, 0, cBoardRows, Result.Columns)];
-  for mItem in Items do
+  for mItem in mBase.Items do
   begin
     if not SameText(mItem.PluginId, ABoardId) and not StartsWith(mItem.PluginId, APrefix) then
     begin
@@ -384,7 +424,7 @@ begin
     end;
   end;
   Result.Available := nil;
-  for mId in Available do
+  for mId in mBase.Available do
   begin
     if not SameText(mId, ABoardId) and not StartsWith(mId, APrefix) then
     begin
@@ -405,7 +445,9 @@ begin
     Exit(False);
   end;
   mItem := Items[mIndex];
-  if (mItem.Row <> 0) or (mItem.Column <> 0) or (mItem.ColumnSpan < Columns) then
+  // Ohne IDE-Bereiche unter Atlas ist die Seite sonst leer: neu anordnen.
+  if (mItem.Row <> 0) or (mItem.Column <> 0) or (mItem.ColumnSpan < Columns) or
+    not HasForeignItems(Self, ABoardId, APrefix) then
   begin
     Exit(False);
   end;
