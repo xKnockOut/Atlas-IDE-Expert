@@ -12,6 +12,7 @@
 // - CanFocusNow: Fokus jetzt möglich, auch am Formular. CanFocus prüft das Formular selbst nicht, SetFocus wirft
 //   dann EInvalidOperation („kann nicht fokussiert werden“), etwa wenn die IDE ihr Hauptfenster beim Start eines
 //   Programms sperrt.
+// - ForgetRemoved: Feld in Notification vergessen, wenn die gemerkte Komponente freigegeben wird.
 
 interface
 
@@ -62,6 +63,10 @@ type
     /// <summary>True, wenn SetFocus auf AControl jetzt gelingt: CanFocus, gezeigt, und das Formular darüber
     /// sichtbar und freigegeben (CanFocus prüft das Formular selbst nicht).</summary>
     class function CanFocusNow(AControl: TWinControl): Boolean; static;
+    /// <summary>Für Notification: Wird AComponent freigegeben (AOperation = opRemove) und ist es AField, wird AField
+    /// nil.</summary>
+    class procedure ForgetRemoved<T: TComponent>(var AField: T; AComponent: TComponent; AOperation: TOperation);
+      static;
   end;
 
 implementation
@@ -193,6 +198,14 @@ begin
   // Wie TWinControl.SetFocus: das oberste Formular (FocusControl, dort SetFocus mit Visible und Enabled).
   mForm := GetParentForm(AControl);
   Result := (mForm <> nil) and mForm.Visible and mForm.Enabled;
+end;
+
+class procedure TAtlasControls.ForgetRemoved<T>(var AField: T; AComponent: TComponent; AOperation: TOperation);
+begin
+  if (AOperation = opRemove) and (AComponent <> nil) and (TComponent(AField) = AComponent) then
+  begin
+    AField := nil;
+  end;
 end;
 
 end.

@@ -29,7 +29,13 @@ type
     /// <summary>Teiler mit Besitzer AOwner in AParent neben ANeighbor; AMinSize und ASize in 96 dpi, 0 = Vorgabe
     /// des TSplitter.</summary>
     class function Place(AOwner: TComponent; AParent: TWinControl; ANeighbor: TControl; AAlign: TAlign;
-      AMinSize: Integer = 0; ASize: Integer = 0): TSplitter; static;
+      AMinSize, ASize: Integer): TSplitter; overload; static;
+    /// <summary>Wie oben mit der Dicke des TSplitter.</summary>
+    class function Place(AOwner: TComponent; AParent: TWinControl; ANeighbor: TControl; AAlign: TAlign;
+      AMinSize: Integer): TSplitter; overload; static;
+    /// <summary>Wie oben mit Mindestgröße und Dicke des TSplitter.</summary>
+    class function Place(AOwner: TComponent; AParent: TWinControl; ANeighbor: TControl; AAlign: TAlign): TSplitter;
+      overload; static;
   end;
 
 implementation
@@ -52,6 +58,18 @@ begin
     alBottom:
       Result.Y := ANeighbor.Top - ASize - 1;
   end;
+end;
+
+class function TAtlasSplitPane.Place(AOwner: TComponent; AParent: TWinControl; ANeighbor: TControl; AAlign: TAlign;
+  AMinSize: Integer): TSplitter;
+begin
+  Result := Place(AOwner, AParent, ANeighbor, AAlign, AMinSize, 0);
+end;
+
+class function TAtlasSplitPane.Place(AOwner: TComponent; AParent: TWinControl; ANeighbor: TControl;
+  AAlign: TAlign): TSplitter;
+begin
+  Result := Place(AOwner, AParent, ANeighbor, AAlign, 0, 0);
 end;
 
 class function TAtlasSplitPane.Place(AOwner: TComponent; AParent: TWinControl; ANeighbor: TControl; AAlign: TAlign;
