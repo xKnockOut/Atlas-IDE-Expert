@@ -1394,6 +1394,8 @@ uses
   Atlas.Plugin.Completion.Parentheses.Tests in 'IDE.Expert\Atlas.Plugin.Completion.Parentheses.Tests.pas',
   Atlas.Plugin.Completion.Preview in '..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Preview.pas',
   Atlas.IDE.Base.Settings.Hosting.Page in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.pas' {AtlasSettingsPage: TFrame},
+  Atlas.Vcl.Options.CaptionRow in '..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.CaptionRow.pas',
+  Atlas.Vcl.Options.CaptionRow.Tests in 'IDE.Expert\Atlas.Vcl.Options.CaptionRow.Tests.pas',
   Atlas.Vcl.Options.ChoiceBox in '..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.ChoiceBox.pas',
   Atlas.IDE.Base.Settings.Hosting.Bindings in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Bindings.pas',
   Atlas.IDE.Base.Settings.Hosting.OptionsTree in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.OptionsTree.pas',
