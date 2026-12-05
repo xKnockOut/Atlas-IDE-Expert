@@ -207,9 +207,11 @@ type
     cMaxRationale = 3;
     /// <summary>Tabellen: Spalte der Begriffe höchstens so viel Prozent der Breite.</summary>
     cTermColumnPercent = 45;
-    /// <summary>Parameter: Namens- und Typspalte höchstens so viel Prozent der Breite.</summary>
-    cNameColumnPercent = 30;
+    /// <summary>Parameter: Namens- und Typspalte höchstens so viel Prozent der Breite, zusammen höchstens
+    /// cNameTypeColumnPercent; die Typspalte gibt einem langen Namen nach (#3565).</summary>
+    cNameColumnPercent = 40;
     cTypeColumnPercent = 35;
+    cNameTypeColumnPercent = 70;
     /// <summary>Ausnahmen: Spalte der Klassennamen höchstens so viel Prozent der Breite.</summary>
     cExceptionColumnPercent = 50;
     cSeparator = ' · ';
