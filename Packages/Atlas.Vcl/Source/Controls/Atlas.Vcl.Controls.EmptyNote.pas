@@ -36,6 +36,7 @@ implementation
 
 uses
   Vcl.Graphics,
+  Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Theme.Service;
 
 { TAtlasEmptyNote }
@@ -52,10 +53,7 @@ end;
 procedure TAtlasEmptyNote.Notification(AComponent: TComponent; Operation: TOperation);
 begin
   inherited Notification(AComponent, Operation);
-  if (Operation = opRemove) and (AComponent = FList) then
-  begin
-    FList := nil;
-  end;
+  TAtlasControls.ForgetRemoved<TControl>(FList, AComponent, Operation);
 end;
 
 procedure TAtlasEmptyNote.SetList(AValue: TControl);

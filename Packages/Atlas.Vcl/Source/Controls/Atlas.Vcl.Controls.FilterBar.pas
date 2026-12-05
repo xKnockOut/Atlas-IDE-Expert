@@ -1,8 +1,8 @@
 ﻿unit Atlas.Vcl.Controls.FilterBar;
 
-// Filter- bzw. Suchleiste über einer Liste oder einem Baum: ein Eingabefeld mit Platzhalter, das erst filtert, wenn eine
-// Weile nichts mehr getippt wurde. Fenster bauten das je selbst (TPanel, TEdit mit TextHint, TTimer, OnKeyDown) und
-// unterschieden sich in Kleinigkeiten: mal startete Eingabe die Suche sofort, mal blieb der Zeitgeber nach dem
+// Filter- bzw. Suchleiste über einer Liste oder einem Baum: ein Eingabefeld mit Platzhalter, das erst filtert, wenn
+// eine Weile nichts mehr getippt wurde. Fenster bauten das je selbst (TPanel, TEdit mit TextHint, TTimer, OnKeyDown)
+// und unterschieden sich in Kleinigkeiten: mal startete Eingabe die Suche sofort, mal blieb der Zeitgeber nach dem
 // Schließen aktiv, mal leerte Esc das Feld nicht, sondern schloss gleich das Fenster.
 // - Edit füllt die Leiste (alClient, mit Rand); weitere Steuerelemente (Kästchen, Knöpfe) legt der Aufrufer mit alLeft
 //   bzw. alRight in die Leiste.
@@ -10,9 +10,9 @@
 // - Delay 0 filtert bei jeder Eingabe sofort (die meisten Listenfilter: Tests setzen Text und prüfen gleich).
 // - Enter: OnAccept, ohne Handler sofort filtern. Esc (EscMode Clear): leert ein nicht leeres Feld und verschluckt die
 //   Taste nur dann, damit ein leeres Feld Esc an das Fenster weitergibt; PassThrough: Esc geht immer an das Fenster
-//   (Dialog schließen). PassEnter: Enter geht an das Fenster (Standardknopf eines Dialogs). Pfeil runter geht in ListTarget, wenn die Liste sichtbar und fokussierbar ist.
-//   OnEditKeyDown kommt vor allem anderen; setzt es Key auf 0, bleibt die Taste dort. Die Zuordnung rechnet KeyAction
-//   (rein, getestet). Enter und Esc piepen nicht.
+//   (Dialog schließen). PassEnter: Enter geht an das Fenster (Standardknopf eines Dialogs). Pfeil runter geht in
+//   ListTarget, wenn die Liste sichtbar und fokussierbar ist. OnEditKeyDown kommt vor allem anderen; setzt es Key auf
+//   0, bleibt die Taste dort. Die Zuordnung rechnet KeyAction (rein, getestet). Enter und Esc piepen nicht.
 // - Restart: Aufrufer stoßen nach geänderten Optionen (Kästchen) dieselbe Verzögerung an.
 // - Der Zeitgeber steht im Destruktor still, damit nach dem Freigeben nichts mehr filtert.
 

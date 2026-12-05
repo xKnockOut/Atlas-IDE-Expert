@@ -47,7 +47,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Theme.Service;
 
 { TAtlasStatusDot }

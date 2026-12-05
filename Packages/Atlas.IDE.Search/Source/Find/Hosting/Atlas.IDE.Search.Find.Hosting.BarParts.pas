@@ -204,6 +204,8 @@ type
     /// <summary>Einstellbare Tasten der Leiste (Festhalten #2292, Alle markieren #2284; Kürzel im Tag des sichtbaren
     /// Knopfs): True mit dem Ereignis, wenn AShortCut eine davon ist.</summary>
     function KeyEvent(const AParts: TAtlasSearchBarParts; AShortCut: Integer; out AEvent: TProc): Boolean;
+    /// <summary>OnEnter der Felder: meldet das Feld über OnControlEnter.</summary>
+    procedure ControlEnter(Sender: TObject);
   end;
 
   /// <summary>Stand der Leiste: vorbereitete Suche, Stufen, angebotene Bereiche, Einstellungen.</summary>
@@ -546,6 +548,14 @@ begin
   else
   begin
     Result := False;
+  end;
+end;
+
+procedure TAtlasSearchBarEvents.ControlEnter(Sender: TObject);
+begin
+  if Assigned(FOnControlEnter) and (Sender is TWinControl) then
+  begin
+    FOnControlEnter(TWinControl(Sender));
   end;
 end;
 

@@ -134,10 +134,6 @@ type
     procedure AddWords(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor); overload;
     procedure AddWords(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor;
       AUnderline: Boolean; ALink: Integer); overload;
-    /// <summary>Text einzeilig ab der aktuellen Stelle; passt er nicht, gekürzt mit „…“ (mindestens ein
-    /// Zeichen).</summary>
-    procedure AddClipped(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor;
-      AUnderline: Boolean; ALink: Integer);
     /// <summary>Text ohne Umbruch; passt er nicht mehr, in die nächste Zeile.</summary>
     procedure AddWhole(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor; ALink: Integer);
     procedure FlowRuns(const ARuns: TAtlasDocRuns; ABaseColor: TAtlasDocColor);
@@ -675,20 +671,22 @@ begin
   end;
 end;
 
-procedure TLayoutBuilder.AddClipped(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor;
-  AUnderline: Boolean; ALink: Integer);
+/// <summary>Text für eine Zeile der Breite AWidth: passt er nicht, gekürzt mit „…“ (mindestens ein Zeichen).
+/// </summary>
+function ClippedText(const AText: string; const AFace: TAtlasDocFace; AWidth: Integer;
+  const AMeasure: TAtlasDocMeasure): string;
 const
   cEllipsis = '…';
 var
   mCount: Integer;
 begin
-  if FMeasure(AText, AFace) <= Available then
+  if AMeasure(AText, AFace) <= AWidth then
   begin
-    AddSpan(AText, AFace, AColor, AUnderline, ALink);
+    Result := AText;
     Exit;
   end;
   mCount := Length(AText) - 1;
-  while (mCount > 1) and (FMeasure(Copy(AText, 1, mCount) + cEllipsis, AFace) > Available) do
+  while (mCount > 1) and (AMeasure(Copy(AText, 1, mCount) + cEllipsis, AFace) > AWidth) do
   begin
     Dec(mCount);
   end;
@@ -697,7 +695,7 @@ begin
   begin
     Dec(mCount);
   end;
-  AddSpan(Copy(AText, 1, mCount) + cEllipsis, AFace, AColor, AUnderline, ALink);
+  Result := Copy(AText, 1, mCount) + cEllipsis;
 end;
 
 procedure TLayoutBuilder.AddWhole(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor;
@@ -958,7 +956,9 @@ begin
         end;
         if mCell.Clip then
         begin
-          mBuilders[mIndex].AddClipped(mCell.Text, mCell.Face, mCell.Color, mCell.HasLink, mLinkIndex);
+          // Ein neuer Baustein beginnt am linken Rand: verfügbar ist die ganze Spaltenbreite.
+          mBuilders[mIndex].AddSpan(ClippedText(mCell.Text, mCell.Face, Max(1, mWidth), FMeasure), mCell.Face,
+            mCell.Color, mCell.HasLink, mLinkIndex);
         end
         else
         begin

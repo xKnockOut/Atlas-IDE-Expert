@@ -340,7 +340,6 @@ uses
   System.Math,
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Editor.Outline.Hosting.Texts,
-  Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
