@@ -727,14 +727,14 @@ end;
 
 /// <summary>Leiste anpassen (#3546): Suche, Gruppierung, Filterchips, Zähler, Etiketten und Zusammenfassung einzeln
 /// ausblenden; leere Leisten verschwinden. Ein ausgeblendeter Filter filtert nicht.</summary>
-procedure CustomizeBar(AFrame: TAtlasDebugBreakpointsFrame);
+procedure CustomizeBar(AFrame: TFrame; const AControls: TAtlasDebugBreakpointsFrame.TControls);
 var
   mBars: TAtlasBarCustomizer;
   mFilter: TAtlasBreakpointFilter;
   mSearch: TEdit;
 begin
   mBars := TAtlasBarCustomizer.Create(AFrame, 'debugger.breakpoints');
-  mSearch := AFrame.FControls.Search;
+  mSearch := AControls.Search;
   mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [mSearch]);
   mBars.SetOnHide('search',
     procedure
@@ -742,21 +742,21 @@ begin
       mSearch.Text := '';
     end);
   mBars.EndGroup;
-  mBars.Add('grouping', TAtlasBarCustomizer.Text(TAtlasBarTextId.Grouping), [AFrame.FControls.Grouping]);
+  mBars.Add('grouping', TAtlasBarCustomizer.Text(TAtlasBarTextId.Grouping), [AControls.Grouping]);
   for mFilter := Low(TAtlasBreakpointFilter) to High(TAtlasBreakpointFilter) do
   begin
-    mBars.AddControl(cChipIds[mFilter], AFrame.FControls.Chips[mFilter]);
-    mBars.SetOnHide(cChipIds[mFilter], UncheckChip(AFrame.FControls.Chips[mFilter]));
+    mBars.AddControl(cChipIds[mFilter], AControls.Chips[mFilter]);
+    mBars.SetOnHide(cChipIds[mFilter], UncheckChip(AControls.Chips[mFilter]));
   end;
-  mBars.AddControl('resetHits', AFrame.FControls.ResetHits);
+  mBars.AddControl('resetHits', AControls.ResetHits);
   mBars.EndGroup;
   mBars.Add('tags', TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointsColumnTags),
-    [AFrame.FControls.Tag, AFrame.FControls.AddTag, AFrame.FControls.RemoveTag]);
+    [AControls.Tag, AControls.AddTag, AControls.RemoveTag]);
   mBars.EndGroup;
-  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AFrame.FControls.Summary]);
-  mBars.AddBars([mSearch.Parent, AFrame.FControls.Grouping.Parent, AFrame.FControls.Tag.Parent]);
-  mBars.AttachMenu(AFrame.FControls.Summary);
-  mBars.AddToMenu(AFrame.FControls.Menu, -1);
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AControls.Summary]);
+  mBars.AddBars([mSearch.Parent, AControls.Grouping.Parent, AControls.Tag.Parent]);
+  mBars.AttachMenu(AControls.Summary);
+  mBars.AddToMenu(AControls.Menu, -1);
   mBars.Load;
 end;
 
@@ -776,7 +776,7 @@ begin
   CreateTagBar(Self, mActions);
   CreateList(Self, mActions);
   CreateMenu(Self, mActions);
-  CustomizeBar(Self);
+  CustomizeBar(Self, FControls);
   SetUndoCount(0);
 end;
 

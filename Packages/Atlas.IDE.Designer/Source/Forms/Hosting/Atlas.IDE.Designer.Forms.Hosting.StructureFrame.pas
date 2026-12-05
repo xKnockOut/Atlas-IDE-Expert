@@ -589,18 +589,26 @@ end;
 
 /// <summary>Leiste anpassen (#3546): Knöpfe der Leiste, Filterfeld und Hinweiszeile; der Baum hat das Menü der
 /// IDE, der Weg zurück liegt deshalb auf der Hinweiszeile.</summary>
-procedure CustomizeStructureBar(AFrame: TAtlasStructureFrame; ABar: TFlowPanel; AStatus: TLabel);
+procedure CustomizeStructureBar(AFrame: TFrame; ABar: TFlowPanel; AFilter: TEdit; AStatus: TLabel);
+const
+  // Kinder der Leiste in der Reihenfolge des Anlegens.
+  cExpand = 0;
+  cCollapse = 1;
+  cByClass = 2;
+  cByKind = 3;
+  cImages = 4;
 var
   mBars: TAtlasBarCustomizer;
   mFilter: TEdit;
 begin
   mBars := TAtlasBarCustomizer.Create(AFrame, 'designer.structure');
-  mBars.Add('expandAll', ABar.Controls[0].Hint, [ABar.Controls[0]]);
-  mBars.Add('collapseAll', ABar.Controls[1].Hint, [ABar.Controls[1]]);
+  mBars.Add('expandAll', ABar.Controls[cExpand].Hint, [ABar.Controls[cExpand]]);
+  mBars.Add('collapseAll', ABar.Controls[cCollapse].Hint, [ABar.Controls[cCollapse]]);
   mBars.EndGroup;
-  mBars.Add('grouping', TAtlasBarCustomizer.Text(TAtlasBarTextId.Grouping), [ABar.Controls[2], ABar.Controls[3]]);
-  mBars.AddControl('images', ABar.Controls[4]);
-  mFilter := AFrame.FFilter;
+  mBars.Add('grouping', TAtlasBarCustomizer.Text(TAtlasBarTextId.Grouping),
+    [ABar.Controls[cByClass], ABar.Controls[cByKind]]);
+  mBars.AddControl('images', ABar.Controls[cImages]);
+  mFilter := AFilter;
   mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [mFilter]);
   mBars.SetOnHide('filter',
     procedure
@@ -662,7 +670,7 @@ begin
   FFilter.TextHint := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StFilter);
   FFilter.OnChange := Changed;
   CreateTree;
-  CustomizeStructureBar(Self, mBar, AddStatus(Self));
+  CustomizeStructureBar(Self, mBar, FFilter, AddStatus(Self));
 end;
 
 destructor TAtlasStructureFrame.Destroy;

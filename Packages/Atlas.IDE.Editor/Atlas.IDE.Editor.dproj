@@ -225,6 +225,7 @@
         <DCCReference Include="Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.TipMeasure.pas"/>
         <DCCReference Include="Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Tip.pas"/>
+        <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Bar.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.pas">
             <Form>AtlasOutlineFrame</Form>
             <FormType>dfm</FormType>

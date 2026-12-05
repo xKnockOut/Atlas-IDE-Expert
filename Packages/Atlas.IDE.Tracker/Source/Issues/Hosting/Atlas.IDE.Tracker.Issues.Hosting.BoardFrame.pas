@@ -845,41 +845,48 @@ begin
 end;
 
 /// <summary>Leiste anpassen (#3546): Kopfleiste; „Nur meine“ ausgeblendet zeigt alle Karten.</summary>
-procedure CustomizeBoardBar(AFrame: TAtlasBoardFrame; AChoices: TAtlasBoardChoices);
+procedure CustomizeBoardBar(AFrame: TFrame; const AParts: TAtlasBoardFrameParts; AChoices: TAtlasBoardChoices;
+  const AButtonClick: TNotifyEvent);
 var
   mBars: TAtlasBarCustomizer;
+  mAll: TSpeedButton;
+  mSearch: TEdit;
+  mClick: TNotifyEvent;
 begin
   mBars := TAtlasBarCustomizer.Create(AFrame, 'tracker.board');
-  mBars.Add('board', AFrame.FParts.Boards.Hint, [AFrame.FParts.Boards]);
+  mAll := AParts.All;
+  mSearch := AParts.Search;
+  mClick := AButtonClick;
+  mBars.Add('board', AParts.Boards.Hint, [AParts.Boards]);
   mBars.SetAvailable('board',
     function: Boolean
     begin
       Result := Length(AChoices.FBoardIds) > 1;
     end);
-  mBars.Add('sprint', AFrame.FParts.Sprints.Hint, [AFrame.FParts.Sprints]);
+  mBars.Add('sprint', AParts.Sprints.Hint, [AParts.Sprints]);
   mBars.SetAvailable('sprint',
     function: Boolean
     begin
       Result := Length(AChoices.FSprintIds) > 0;
     end);
-  mBars.Add('onlyMine', AFrame.FParts.Mine.Caption, [AFrame.FParts.Mine, AFrame.FParts.All]);
+  mBars.Add('onlyMine', AParts.Mine.Caption, [AParts.Mine, AParts.All]);
   mBars.SetOnHide('onlyMine',
     procedure
     begin
-      AFrame.FParts.All.Down := True;
-      AFrame.ButtonClick(AFrame.FParts.All);
+      mAll.Down := True;
+      mClick(mAll);
     end);
-  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Search]);
+  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AParts.Search]);
   mBars.SetOnHide('search',
     procedure
     begin
-      AFrame.FParts.Search.Text := '';
+      mSearch.Text := '';
     end);
   mBars.EndGroup;
-  mBars.AddControl('refresh', AFrame.FParts.Refresh);
-  mBars.AddBars([AFrame.FParts.Head]);
-  mBars.AttachMenu(AFrame.FParts.Scroll);
-  mBars.AttachMenu(AFrame.FParts.Empty);
+  mBars.AddControl('refresh', AParts.Refresh);
+  mBars.AddBars([AParts.Head]);
+  mBars.AttachMenu(AParts.Scroll);
+  mBars.AttachMenu(AParts.Empty);
   mBars.Load;
   AChoices.FBars := mBars;
 end;
@@ -893,7 +900,7 @@ begin
   AddBody;
   FChoices := TAtlasBoardChoices.Create(FParts.Boards, FParts.Sprints);
   FCardMenu := TAtlasBoardCardMenu.Create(Self);
-  CustomizeBoardBar(Self, FChoices);
+  CustomizeBoardBar(Self, FParts, FChoices, ButtonClick);
 end;
 
 destructor TAtlasBoardFrame.Destroy;

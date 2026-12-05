@@ -344,7 +344,7 @@ uses
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
-  Atlas.Vcl.Controls.BarCustomizer,
+  Atlas.IDE.Editor.Outline.Hosting.Bar,
   Atlas.Vcl.Controls.Menus;
 
 {$R *.dfm}
@@ -419,7 +419,7 @@ begin
   BuildBar;
   BuildMenus;
   BuildList;
-  CustomizeOutlineBar(Self);
+  TAtlasOutlineBar.Customize(Self, FSearch, FVisibilityButton, FKindButton, FSortButton, FListMenu);
   FMessageText := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineEmpty);
   UpdateButtons;
   UpdateMessage;
@@ -429,32 +429,6 @@ procedure TAtlasOutlineFrame.SetFollowCursor(AValue: Boolean);
 begin
   FFollowCursor := AValue;
   FFollowItem.Checked := AValue;
-end;
-
-/// <summary>Leiste anpassen (#3546): Suchfeld, Sichtbarkeit, Art und Sortierung einzeln ausblenden; auch im
-/// Kontextmenü der Liste. Sichtbarkeit, Art und Sortierung behalten ihre Wahl, die Suche wird geleert.</summary>
-procedure CustomizeOutlineBar(AFrame: TAtlasOutlineFrame);
-var
-  mBars: TAtlasBarCustomizer;
-  mSearch: TEdit;
-begin
-  mBars := TAtlasBarCustomizer.Create(AFrame, 'editor.outline');
-  mSearch := AFrame.FSearch;
-  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [mSearch]);
-  mBars.SetOnHide('search',
-    procedure
-    begin
-      mSearch.Text := '';
-    end);
-  mBars.EndGroup;
-  mBars.Add('visibility', TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineVisibilityButton),
-    [AFrame.FVisibilityButton]);
-  mBars.Add('kind', TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineKindButton),
-    [AFrame.FKindButton]);
-  mBars.Add('sort', TAtlasBarCustomizer.Text(TAtlasBarTextId.Sorting), [AFrame.FSortButton]);
-  mBars.AddBars([AFrame.FTop]);
-  mBars.AddToMenu(AFrame.FListMenu, -1);
-  mBars.Load;
 end;
 
 /// <summary>Obere Leiste: Suchfeld und die Knöpfe Sichtbarkeit, Art, Sortierung (fließend).</summary>

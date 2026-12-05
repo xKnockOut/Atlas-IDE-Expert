@@ -135,36 +135,45 @@ const
 
 /// <summary>Leiste anpassen (#3546); ausgeblendete Filter wirken nicht, der Weg zurück auch im Menü der Liste.
 /// </summary>
-procedure CustomizeEventBar(AFrame: TAtlasEventFrame);
+function CustomizeEventBar(AFrame: TFrame; const AParts: TAtlasEventFrame.TParts;
+  const AOptionsChanged: TNotifyEvent): TMenuItem;
 var
   mBars: TAtlasBarCustomizer;
+  mFilter: TEdit;
+  mOnlyFindings: TCheckBox;
+  mEvent: TComboBox;
+  mChanged: TNotifyEvent;
 begin
   mBars := TAtlasBarCustomizer.Create(AFrame, 'designer.events');
-  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Filter]);
+  mFilter := AParts.Filter;
+  mOnlyFindings := AParts.OnlyFindings;
+  mEvent := AParts.Event;
+  mChanged := AOptionsChanged;
+  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [mFilter]);
   mBars.SetOnHide('filter',
     procedure
     begin
-      AFrame.FParts.Filter.Text := '';
+      mFilter.Text := '';
     end);
-  mBars.AddControl('onlyFindings', AFrame.FParts.OnlyFindings);
+  mBars.AddControl('onlyFindings', mOnlyFindings);
   mBars.SetOnHide('onlyFindings',
     procedure
     begin
-      AFrame.FParts.OnlyFindings.Checked := False;
+      mOnlyFindings.Checked := False;
     end);
-  mBars.Add('grouping', TAtlasBarCustomizer.Text(TAtlasBarTextId.Grouping), [AFrame.FParts.Group]);
-  mBars.Add('event', TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmColEvent), [AFrame.FParts.Event]);
+  mBars.Add('grouping', TAtlasBarCustomizer.Text(TAtlasBarTextId.Grouping), [AParts.Group]);
+  mBars.Add('event', TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmColEvent), [mEvent]);
   mBars.SetOnHide('event',
     procedure
     begin
-      if AFrame.FParts.Event.ItemIndex > 0 then
+      if mEvent.ItemIndex > 0 then
       begin
-        AFrame.FParts.Event.ItemIndex := 0;
-        AFrame.OptionsChanged(nil);
+        mEvent.ItemIndex := 0;
+        mChanged(nil);
       end;
     end);
-  mBars.AddBars([AFrame.FParts.Top]);
-  AFrame.FParts.BarItem := mBars.AddToMenu(AFrame.FParts.Menu, -1);
+  mBars.AddBars([AParts.Top]);
+  Result := mBars.AddToMenu(AParts.Menu, -1);
   mBars.Load;
 end;
 
@@ -231,7 +240,7 @@ begin
   FParts.List.OnCustomDrawItem := ListCustomDrawItem;
   FParts.List.OnCustomDraw := ListPaint;
   FParts.List.OnSelectItem := ListSelectItem;
-  CustomizeEventBar(Self);
+  FParts.BarItem := CustomizeEventBar(Self, FParts, OptionsChanged);
 end;
 
 procedure TAtlasEventFrame.CreateWnd;

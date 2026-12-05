@@ -165,7 +165,6 @@ begin
   // Das Eingabefeld bleibt immer sichtbar: Rechtsklick daneben führt auch ohne Leiste zurück.
   mBars.AttachMenu(FInputBar);
   mBars.AttachMenu(FKeys);
-  FDetail.Bars := mBars;
   mBars.Load;
 end;
 

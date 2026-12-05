@@ -1706,7 +1706,9 @@ begin
   FParts.Resolution.Visible := AValue;
   FParts.ResolutionInfo.Visible := AValue;
   if Assigned(FState.Bars) then
+  begin
     FState.Bars.Apply;
+  end;
 end;
 
 procedure TAtlasArchitectureFrame.CreateWnd;
