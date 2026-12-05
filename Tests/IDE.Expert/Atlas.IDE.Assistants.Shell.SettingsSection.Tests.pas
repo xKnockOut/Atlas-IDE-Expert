@@ -39,6 +39,9 @@ type
     procedure IdeProviderSettingsRoundTrip;
     [Test]
     procedure IdeProvidersAreListed;
+    /// <summary>#3554: Mehr Anbieter, als die Zeile anfangs fasst, schieben die nächste Zeile nach unten.</summary>
+    [Test]
+    procedure IdeListRowGrowsWithProviders;
     [Test]
     procedure ProviderLinesShowStateAndFeatures;
     [Test]
@@ -316,22 +319,35 @@ begin
   end;
 end;
 
-/// <summary>Irgendein TLabel unter AParent, dessen Beschriftung AText enthält.</summary>
-function HasLabelWith(AParent: TWinControl; const AText: string): Boolean;
+/// <summary>Erstes TLabel unter AParent, dessen Beschriftung AText enthält; nil = keins.</summary>
+function LabelWith(AParent: TWinControl; const AText: string): TLabel;
 var
   mIndex: Integer;
   mControl: TControl;
 begin
+  Result := nil;
   for mIndex := 0 to AParent.ControlCount - 1 do
   begin
     mControl := AParent.Controls[mIndex];
-    if ((mControl is TLabel) and (Pos(AText, TLabel(mControl).Caption) > 0)) or
-      ((mControl is TWinControl) and HasLabelWith(TWinControl(mControl), AText)) then
+    if (mControl is TLabel) and (Pos(AText, TLabel(mControl).Caption) > 0) then
     begin
-      Exit(True);
+      Exit(TLabel(mControl));
+    end;
+    if mControl is TWinControl then
+    begin
+      Result := LabelWith(TWinControl(mControl), AText);
+      if Result <> nil then
+      begin
+        Exit;
+      end;
     end;
   end;
-  Result := False;
+end;
+
+/// <summary>Irgendein TLabel unter AParent, dessen Beschriftung AText enthält.</summary>
+function HasLabelWith(AParent: TWinControl; const AText: string): Boolean;
+begin
+  Result := LabelWith(AParent, AText) <> nil;
 end;
 
 procedure TAssistantsSettingsSectionTests.IdeProvidersAreListed;
@@ -360,6 +376,43 @@ begin
     // mPage ist der Reiter dann noch nicht zu finden.
     Assert.IsTrue(HasLabelWith(SheetOf(CheckOf(mPage, 'AssistantsIdeProvider')), 'OpenAI: '),
       'Liste der Anbieter der IDE');
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TAssistantsSettingsSectionTests.IdeListRowGrowsWithProviders;
+var
+  mSection: TAtlasAssistantsSettingsSection;
+  mProvided: IAtlasSettingsSection;
+  mPage: TAtlasSettingsPage;
+  mHooks: TAtlasAssistantsKeyHooks;
+  mList: TLabel;
+begin
+  RevokeAll(FRegistrations);
+  mHooks := Default(TAtlasAssistantsKeyHooks);
+  mHooks.IdeProviders :=
+    function: TArray<TAtlasIdeAiProvider>
+    var
+      mIndex: Integer;
+    begin
+      SetLength(Result, 7);
+      for mIndex := 0 to High(Result) do
+      begin
+        Result[mIndex] := TAtlasIdeAiProvider.Make('Anbieter' + IntToStr(mIndex), True,
+          [TAtlasIdeAiFeature.Chat]);
+      end;
+    end;
+  TAtlasAssistantsSettingsSection.KeyHooks := mHooks;
+  mSection := TAtlasAssistantsSettingsSection.Create;
+  mProvided := mSection;
+  FRegistrations := [ProvideSection(mProvided)];
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    mList := LabelWith(SheetOf(CheckOf(mPage, 'AssistantsIdeProvider')), 'Anbieter6: ');
+    Assert.IsNotNull(mList, 'Liste der Anbieter der IDE');
+    Assert.IsTrue(mList.Top + mList.Height <= mList.Parent.Height, 'alle Zeilen der Liste in ihrer Zeile');
   finally
     mPage.Free;
   end;
