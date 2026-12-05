@@ -685,6 +685,10 @@ begin
   // „Leiste anpassen“ auch im Kontextmenü des Baums; ohne Testlisten hat der Baum nur dieses Menü.
   FBar.Bars.AddToMenu(FListBar.TreeMenu, -1);
   FListBar.FallbackMenu := FBar.Bars.BarMenu;
+  if FTree.PopupMenu = nil then
+  begin
+    FTree.PopupMenu := FBar.Bars.BarMenu;
+  end;
   FBar.Bars.Load;
 end;
 

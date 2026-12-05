@@ -59,7 +59,6 @@ type
     procedure AddToClick(Sender: TObject);
     procedure RemoveClick(Sender: TObject);
     procedure RunClick(Sender: TObject);
-    procedure SetFallbackMenu(AValue: TPopupMenu);
   public
     /// <summary>Reiter und Kopfzeile unter den Leisten oben auf AFrame anlegen; Kontextmenü für ATree.</summary>
     constructor Create(AFrame: TCustomFrame; ATree: TTreeView); reintroduce;
@@ -77,8 +76,8 @@ type
     property Current: Integer read FCurrent;
     /// <summary>Kontextmenü des Baums mit Testlisten.</summary>
     property TreeMenu: TPopupMenu read FTreeMenu;
-    /// <summary>Kontextmenü des Baums ohne Testlisten; auch sofort gesetzt, solange sie aus sind.</summary>
-    property FallbackMenu: TPopupMenu read FFallbackMenu write SetFallbackMenu;
+    /// <summary>Kontextmenü des Baums ohne Testlisten (beim Ausschalten der Listen gesetzt).</summary>
+    property FallbackMenu: TPopupMenu read FFallbackMenu write FFallbackMenu;
   end;
 
 implementation
@@ -394,15 +393,6 @@ begin
     FCurrent := -1;
   end;
   ShowHeader;
-end;
-
-procedure TAtlasTestsListBar.SetFallbackMenu(AValue: TPopupMenu);
-begin
-  FFallbackMenu := AValue;
-  if not FActive then
-  begin
-    FTree.PopupMenu := FFallbackMenu;
-  end;
 end;
 
 procedure TAtlasTestsListBar.SetBusy(ABusy: Boolean);
