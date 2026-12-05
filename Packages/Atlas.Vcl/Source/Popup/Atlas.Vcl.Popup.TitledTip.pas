@@ -7,6 +7,12 @@
 // Unter dem Text optional Links, je einer pro Zeile in der Akzentfarbe (etwa
 // die Methoden einer Rekursionskette, #623); ein Klick meldet ihre Nummer an
 // OnLink.
+// Mit Codeausschnitt (ShowCode, #2560: Vorschau von Lesezeichen und Notizen)
+// steht unter dem Text ein Codeblock in der Editorschrift (Font): optional
+// ein gedämpfter Hinweis („nicht gefunden“), dann die Zeilen mit Nummern und
+// Syntaxfarben (TAtlasSyntax.LineTokens), die Zielzeile hinterlegt; ohne Text
+// folgt der Code direkt auf den Titel. Mit Code ist der Tooltip bis
+// cMaxCodeWidth breit.
 
 interface
 
@@ -17,6 +23,8 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
+  Atlas.Plugin.Style.Syntax,
+  Atlas.Plugin.Editor.CodeSnippet,
   Atlas.Vcl.Popup.Window;
 
 type
@@ -24,12 +32,16 @@ type
   public const
     /// <summary>Höchstbreite des Textes in logischen Pixeln (96 dpi).</summary>
     cMaxWidth = 420;
+    /// <summary>Höchstbreite mit Codeausschnitt in logischen Pixeln (96 dpi).</summary>
+    cMaxCodeWidth = 760;
     cPadding = 9;
   private const
     /// <summary>Logische Bildpunkte bei 96 dpi: Abstand zwischen Überschrift und Text bzw. zwischen Text und
     /// Links.</summary>
     cTitleGap = 4;
     cLinksGap = 6;
+    /// <summary>Abstand zwischen Zeilennummer und Code.</summary>
+    cCodeGap = 8;
   private
     FTitle: string;
     FText: string;
@@ -37,7 +49,22 @@ type
     FLinkRects: TArray<TRect>;
     FOnLink: TProc<Integer>;
     FBodyHeight: Integer;
-    function TextFlags: Cardinal;
+    FCode: TAtlasCodeSnippet;
+    FTokens: TArray<TAtlasTokens>;
+    class function TextFlags: Cardinal; static;
+    function HasCode: Boolean;
+    /// <summary>Oberkante des Codeblocks bzw. der Links unter dem Text; dieselbe beim Messen und Zeichnen.
+    /// </summary>
+    function BelowText(AClientWidth: Integer): Integer;
+    /// <summary>Breite der Zeilennummern samt Abstand, in der Editorschrift.</summary>
+    function CodeGutter: Integer;
+    /// <summary>Größe des Codeblocks (Hinweis und Zeilen); 0 ohne Code.</summary>
+    function CodeSize: TSize;
+    procedure PaintCode(ATop: Integer);
+    procedure PaintCodeRow(AIndex: Integer; const ARow: TRect; AGutter: Integer);
+    function MeasureAll(const ATitle, AText: string; const ALinks: TArray<string>;
+      const ACode: TAtlasCodeSnippet): TSize;
+    procedure ShowMeasured(const ASize: TSize; const APoint: TPoint);
     function MeasureText(AWidth: Integer): TRect;
     /// <summary>Zeile der Überschrift; dieselbe Lage beim Messen und Zeichnen.</summary>
     function TitleArea(AClientWidth: Integer): TRect;
@@ -54,6 +81,10 @@ type
     /// <summary>Größe für ATitle und AText (ohne zu zeigen), für Tests.</summary>
     function Measure(const ATitle, AText: string): TSize; overload;
     function Measure(const ATitle, AText: string; const ALinks: TArray<string>): TSize; overload;
+    /// <summary>Größe mit Codeausschnitt ACode unter dem Text (ohne zu zeigen), für Tests.</summary>
+    function Measure(const ATitle, AText: string; const ACode: TAtlasCodeSnippet): TSize; overload;
+    /// <summary>Zeigt Überschrift, Text (darf leer sein) und darunter den Codeausschnitt ACode.</summary>
+    procedure ShowCode(const ATitle, AText: string; const ACode: TAtlasCodeSnippet; const APoint: TPoint);
     /// <summary>Nummer des Links unter X/Y (Client-Koordinaten nach dem Zeichnen); -1 ohne.</summary>
     function LinkAt(AX, AY: Integer): Integer;
     /// <summary>Bereich des Textes in einem Tooltip der Größe ASize (#1281: Messen und Zeichnen teilen die Lage,
@@ -66,6 +97,8 @@ type
     property Title: string read FTitle;
     property Text: string read FText;
     property Links: TArray<string> read FLinks;
+    /// <summary>Codeausschnitt aus dem letzten Measure; leer ohne.</summary>
+    property Code: TAtlasCodeSnippet read FCode;
     /// <summary>Klick auf einen Link (Nummer ab 0).</summary>
     property OnLink: TProc<Integer> read FOnLink write FOnLink;
   end;
@@ -75,6 +108,7 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Vcl.Popup.Styled,
   Atlas.Vcl.Popup.Accessibility;
 
 { TAtlasTitledTip }
@@ -100,21 +134,37 @@ begin
   Canvas.Font.Color := ToColor(Colors.Muted);
   DrawText(Canvas.Handle, PChar(FTitle), -1, mArea, DT_LEFT or DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS);
   mArea := BodyArea(TSize.Create(ClientWidth, ClientHeight));
+  mTop := BelowText(ClientWidth);
   // MeasureText setzt die Schrift neu: vor der Farbe messen.
-  if Length(FLinks) > 0 then
+  if HasCode then
+  begin
+    mArea.Bottom := mArea.Top + FBodyHeight;
+  end
+  else if Length(FLinks) > 0 then
   begin
     mArea.Bottom := mArea.Top + MeasureText(mArea.Width).Height;
+    mTop := mArea.Bottom + Scale(cLinksGap);
   end;
+  Canvas.Font := UIFont;
   Canvas.Brush.Style := bsClear;
   Canvas.Font.Color := ToColor(Colors.Text);
-  DrawText(Canvas.Handle, PChar(FText), -1, mArea, TextFlags or DT_END_ELLIPSIS);
+  if FBodyHeight > 0 then
+  begin
+    DrawText(Canvas.Handle, PChar(FText), -1, mArea, TextFlags or DT_END_ELLIPSIS);
+  end;
+  if HasCode then
+  begin
+    PaintCode(mTop);
+    mTop := mTop + CodeSize.cy + Scale(cLinksGap);
+  end;
   // Links darunter, je eine Zeile, unterstrichen im Akzent.
   SetLength(FLinkRects, Length(FLinks));
   if Length(FLinks) > 0 then
   begin
+    Canvas.Font := UIFont;
+    Canvas.Brush.Style := bsClear;
     Canvas.Font.Color := ToColor(Colors.Accent);
     Canvas.Font.Style := [fsUnderline];
-    mTop := mArea.Bottom + Scale(cLinksGap);
     for mIndex := 0 to High(FLinks) do
     begin
       mLinkArea := Rect(Scale(cPadding), mTop, Min(ClientWidth - Scale(cPadding), Scale(cPadding) +
@@ -128,6 +178,110 @@ begin
   end;
   Canvas.Brush.Style := bsSolid;
   PaintBorder;
+end;
+
+function TAtlasTitledTip.HasCode: Boolean;
+begin
+  Result := not FCode.IsEmpty;
+end;
+
+function TAtlasTitledTip.BelowText(AClientWidth: Integer): Integer;
+begin
+  Result := TitleArea(AClientWidth).Bottom + Scale(cTitleGap) + FBodyHeight;
+  if FBodyHeight > 0 then
+  begin
+    Inc(Result, Scale(cLinksGap));
+  end;
+end;
+
+function TAtlasTitledTip.CodeGutter: Integer;
+begin
+  Canvas.Font := Font;
+  Result := Canvas.TextWidth(IntToStr(FCode.FirstLine + High(FCode.Lines))) + Scale(cCodeGap);
+end;
+
+function TAtlasTitledTip.CodeSize: TSize;
+var
+  mLine: string;
+  mRowHeight: Integer;
+begin
+  Result := TSize.Create(0, 0);
+  if not HasCode then
+  begin
+    Exit;
+  end;
+  if FCode.Hint <> '' then
+  begin
+    Canvas.Font := UIFont;
+    Result.cx := Canvas.TextWidth(FCode.Hint);
+    Result.cy := Canvas.TextHeight('Wg') + Scale(cTitleGap);
+  end;
+  Canvas.Font := Font;
+  mRowHeight := Canvas.TextHeight('Wg');
+  for mLine in FCode.Lines do
+  begin
+    Result.cx := Max(Result.cx, Canvas.TextWidth(mLine));
+  end;
+  Result.cx := Result.cx + CodeGutter;
+  Result.cy := Result.cy + Length(FCode.Lines) * mRowHeight;
+end;
+
+procedure TAtlasTitledTip.PaintCode(ATop: Integer);
+var
+  mRow: TRect;
+  mIndex, mRowHeight, mGutter: Integer;
+begin
+  if FCode.Hint <> '' then
+  begin
+    Canvas.Font := UIFont;
+    Canvas.Font.Color := ToColor(Colors.Muted);
+    Canvas.Font.Style := [fsItalic];
+    mRow := Rect(Scale(cPadding), ATop, ClientWidth - Scale(cPadding), ATop + Canvas.TextHeight('Wg'));
+    DrawText(Canvas.Handle, PChar(FCode.Hint), -1, mRow, DT_LEFT or DT_SINGLELINE or DT_NOPREFIX or
+      DT_END_ELLIPSIS);
+    Canvas.Font.Style := [];
+    ATop := mRow.Bottom + Scale(cTitleGap);
+  end;
+  mGutter := CodeGutter;
+  mRowHeight := Canvas.TextHeight('Wg');
+  for mIndex := 0 to High(FCode.Lines) do
+  begin
+    mRow := Rect(Scale(cPadding), ATop + mIndex * mRowHeight, ClientWidth - Scale(cPadding),
+      ATop + (mIndex + 1) * mRowHeight);
+    if mIndex = FCode.Marked then
+    begin
+      Canvas.Brush.Style := bsSolid;
+      Canvas.Brush.Color := ToColor(Colors.Selection);
+      Canvas.FillRect(Rect(1, mRow.Top, ClientWidth - 1, mRow.Bottom));
+    end;
+    Canvas.Brush.Style := bsClear;
+    PaintCodeRow(mIndex, mRow, mGutter);
+  end;
+end;
+
+procedure TAtlasTitledTip.PaintCodeRow(AIndex: Integer; const ARow: TRect; AGutter: Integer);
+var
+  mNumber: TRect;
+  mValue: string;
+  mStyled: TAtlasStyledText;
+  mX: Integer;
+begin
+  Canvas.Font := Font;
+  Canvas.Font.Color := ToColor(Colors.Muted);
+  mNumber := Rect(ARow.Left, ARow.Top, ARow.Left + AGutter - Scale(cCodeGap), ARow.Bottom);
+  mValue := IntToStr(FCode.FirstLine + AIndex);
+  DrawText(Canvas.Handle, PChar(mValue), Length(mValue), mNumber, DT_RIGHT or DT_VCENTER or DT_SINGLELINE or
+    DT_NOPREFIX);
+  mStyled := TAtlasStyledText.Create(FCode.Lines[AIndex]);
+  if AIndex <= High(FTokens) then
+  begin
+    mStyled.Tokens := FTokens[AIndex];
+  end;
+  mX := ARow.Left + AGutter;
+  Canvas.Font := Font;
+  Canvas.Font.Color := ToColor(Colors.Text);
+  mStyled.Draw(TAtlasStyledTarget.Create(Canvas, Colors, Scale(TAtlasStyledTarget.cRadius)),
+    Point(0, Length(mStyled.Text)), mX, ARow, False);
 end;
 
 procedure TAtlasTitledTip.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
@@ -159,7 +313,7 @@ begin
   end;
 end;
 
-function TAtlasTitledTip.TextFlags: Cardinal;
+class function TAtlasTitledTip.TextFlags: Cardinal;
 begin
   Result := DT_LEFT or DT_TOP or DT_WORDBREAK or DT_NOPREFIX or DT_EXPANDTABS;
 end;
@@ -191,11 +345,46 @@ begin
 end;
 
 procedure TAtlasTitledTip.ShowNote(const ATitle, AText: string; const ALinks: TArray<string>; const APoint: TPoint);
+begin
+  ShowMeasured(Measure(ATitle, AText, ALinks), APoint);
+  if Length(ALinks) > 0 then
+  begin
+    Announce(ATitle + '. ' + AText + '. ' + string.Join(', ', ALinks));
+  end
+  else
+  begin
+    Announce(ATitle + '. ' + AText);
+  end;
+end;
+
+procedure TAtlasTitledTip.ShowCode(const ATitle, AText: string; const ACode: TAtlasCodeSnippet;
+  const APoint: TPoint);
+var
+  mSpoken: string;
+begin
+  ShowMeasured(Measure(ATitle, AText, ACode), APoint);
+  mSpoken := ATitle;
+  if AText <> '' then
+  begin
+    mSpoken := mSpoken + '. ' + AText;
+  end;
+  if ACode.Hint <> '' then
+  begin
+    mSpoken := mSpoken + '. ' + ACode.Hint;
+  end;
+  if (ACode.Marked >= 0) and (ACode.Marked <= High(ACode.Lines)) then
+  begin
+    mSpoken := mSpoken + '. ' + ACode.Lines[ACode.Marked].Trim;
+  end;
+  Announce(mSpoken);
+end;
+
+procedure TAtlasTitledTip.ShowMeasured(const ASize: TSize; const APoint: TPoint);
 var
   mArea, mBounds: TRect;
   mSize: TSize;
 begin
-  mSize := Measure(ATitle, AText, ALinks);
+  mSize := ASize;
   mArea := WorkAreaAt(APoint);
   mSize.cx := Min(mSize.cx, mArea.Width);
   mSize.cy := Min(mSize.cy, mArea.Height);
@@ -208,17 +397,9 @@ begin
   begin
     mBounds.SetLocation(mBounds.Left, Max(mArea.Top, mArea.Bottom - mSize.cy));
   end;
-  SetAccessible(cUiaToolTipControlType, ATitle);
+  SetAccessible(cUiaToolTipControlType, FTitle);
   ShowAt(mBounds);
   Invalidate;
-  if Length(ALinks) > 0 then
-  begin
-    Announce(ATitle + '. ' + AText + '. ' + string.Join(', ', ALinks));
-  end
-  else
-  begin
-    Announce(ATitle + '. ' + AText);
-  end;
 end;
 
 function TAtlasTitledTip.Measure(const ATitle, AText: string): TSize;
@@ -227,22 +408,44 @@ begin
 end;
 
 function TAtlasTitledTip.Measure(const ATitle, AText: string; const ALinks: TArray<string>): TSize;
+begin
+  Result := MeasureAll(ATitle, AText, ALinks, TAtlasCodeSnippet.None);
+end;
+
+function TAtlasTitledTip.Measure(const ATitle, AText: string; const ACode: TAtlasCodeSnippet): TSize;
+begin
+  Result := MeasureAll(ATitle, AText, nil, ACode);
+end;
+
+function TAtlasTitledTip.MeasureAll(const ATitle, AText: string; const ALinks: TArray<string>;
+  const ACode: TAtlasCodeSnippet): TSize;
 var
   mBody: TRect;
-  mTitleWidth, mWidth, mLinkWidth, mLineHeight: Integer;
+  mCode: TSize;
+  mTitleWidth, mWidth, mLinkWidth, mLineHeight, mMaxWidth: Integer;
   mLink: string;
 begin
   FTitle := ATitle;
   FLinks := ALinks;
   FLinkRects := nil;
+  FCode := ACode;
+  FTokens := TAtlasSyntax.LineTokens(FCode.Lines);
   // Zeilenumbrüche der Notiz als Windows-Umbrüche, damit DrawText sie einhält.
   FText := AText.Replace(#13#10, #10).Replace(#10, #13#10);
   Canvas.Font := UIFont;
   mTitleWidth := Canvas.TextWidth(FTitle);
-  mBody := MeasureText(Scale(cMaxWidth));
+  mLineHeight := Canvas.TextHeight('Wg');
+  if HasCode and (FText = '') then
+  begin
+    mBody := Rect(0, 0, 0, 0);
+  end
+  else
+  begin
+    mBody := MeasureText(Scale(cMaxWidth));
+  end;
   FBodyHeight := mBody.Height;
   mWidth := Max(mTitleWidth, mBody.Width);
-  mLineHeight := Canvas.TextHeight('Wg');
+  Canvas.Font := UIFont;
   for mLink in FLinks do
   begin
     mLinkWidth := Canvas.TextWidth(mLink);
@@ -251,9 +454,24 @@ begin
       mWidth := mLinkWidth;
     end;
   end;
-  Result.cx := Min(mWidth, Scale(cMaxWidth)) + 2 * Scale(cPadding);
-  // Wie TitleArea und BodyArea: Überschrift ab Padding - 2, Abstand cTitleGap, Text, Padding unten.
-  Result.cy := TitleArea(Result.cx).Bottom + Scale(cTitleGap) + mBody.Height + Scale(cPadding);
+  mMaxWidth := Scale(cMaxWidth);
+  mCode := CodeSize;
+  if HasCode then
+  begin
+    mWidth := Max(mWidth, mCode.cx);
+    mMaxWidth := Scale(cMaxCodeWidth);
+  end;
+  Result.cx := Min(mWidth, mMaxWidth) + 2 * Scale(cPadding);
+  if HasCode then
+  begin
+    // Wie Paint: Code ab BelowText, darunter Padding.
+    Result.cy := BelowText(Result.cx) + mCode.cy + Scale(cPadding);
+  end
+  else
+  begin
+    // Wie TitleArea und BodyArea: Überschrift ab Padding - 2, Abstand cTitleGap, Text, Padding unten.
+    Result.cy := TitleArea(Result.cx).Bottom + Scale(cTitleGap) + mBody.Height + Scale(cPadding);
+  end;
   if Length(FLinks) > 0 then
   begin
     Inc(Result.cy, Scale(cLinksGap) + Length(FLinks) * (mLineHeight + Scale(2)));

@@ -47,7 +47,9 @@
 //   Laufs schreibt das Modul in die Projekt-Zusammenfassung von Base
 //   (TAtlasIdeProjectSummaries, #69) und meldet es jedem IAtlasTestsListener,
 // - IAtlasTestValues (#1779): „Vergleichen“ im Befund-Hover von Base und auf
-//   der Kachel „Testergebnisse“ der Willkommensseite.
+//   der Kachel „Testergebnisse“ der Willkommensseite,
+// - den Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor (#2654, IAtlasUnitProfileSection,
+//   Atlas.IDE.Tests.Shell.Profile).
 // Gebaut wird über den Läufer der Builds auf Auftrag der Build-Pipeline
 // (IAtlasBuildJobs aus Atlas.IDE.Base.Foundation.BuildPipeline, ohne Modul nicht), die
 // Probleme gehen an das Problemfenster von Base; die fehlgeschlagenen Tests des
@@ -65,6 +67,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Tests.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
@@ -80,6 +83,7 @@ uses
   Atlas.IDE.Tests.Shell.Services,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Shell.Lenses,
+  Atlas.IDE.Tests.Shell.Profile,
   Atlas.IDE.Tests.Shell.Cases,
   Atlas.IDE.Tests.Testing.Affected,
   Atlas.IDE.Tests.Shell.Explorer,
@@ -599,6 +603,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasKeySource, mRef);
+  GScope.Provide(IAtlasActivityItem, ExplorerActivityItem);
   // Läufe, Build und Speichern; Karte Tests (#763) und Schnellaktionen (#764) der Willkommensseite.
   TAtlasTestsShellRuns.ProvideIn(GScope, RunParts);
   // „Vergleichen“ (#1779) im Befund-Hover und auf der Kachel „Testergebnisse“.
@@ -606,6 +611,8 @@ begin
   // Balken der Testabdeckung (#275) und Ergebnisse des Mutationslaufs (#1460) in der Rinne.
   ProvideGutterMarks(GScope);
   ProvideSettingsSections;
+  // Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor (#2654).
+  ProvideUnitProfileSection(GScope, CurrentTests);
   Result := True;
 end;
 

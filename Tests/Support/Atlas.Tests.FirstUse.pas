@@ -47,13 +47,14 @@ uses
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.Core.Settings.Plugin,
-  Atlas.Core.Settings.Transfer,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.Transfer,
   Atlas.Common.Projects.PackageLocator,
   Atlas.Windows.Diagnostics.StackTrace,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.Text.IndexCache,
+  Atlas.Common.Index.Meaning.Terms,
   Atlas.Tests.FirstUse.Vcl;
 
 /// <summary>Katalog, Export und Import der Einstellungen (#723) einmal durchlaufen: Was dabei beim ersten
@@ -469,7 +470,7 @@ begin
   end;
 end;
 
-/// <summary>Ungültige Dateimaske (Atlas.Core.Search.FileMasks, #2287): MatchesMask löst EMaskException aus; die RTL lädt
+/// <summary>Ungültige Dateimaske (Atlas.IDE.Search.Find.FileMasks, #2287): MatchesMask löst EMaskException aus; die RTL lädt
 /// dabei den Ressourcentext der Meldung (SInvalidMask) und behält ihn bis zum Programmende. Das träfe sonst den ersten
 /// Test mit einer ungültigen Maske.</summary>
 procedure WarmUpMaskErrors;
@@ -545,6 +546,13 @@ begin
   end;
 end;
 
+/// <summary>Die eingebauten Synonyme der Bedeutungssuche legt TMeaningTerms beim ersten Gebrauch an (Klassenvariable
+/// bis Programmende).</summary>
+procedure WarmUpMeaningSynonyms;
+begin
+  TMeaningTerms.BuiltInSynonyms;
+end;
+
 class procedure TFirstUse.WarmUp;
 begin
   SwitchOffComponentFieldCache;
@@ -568,6 +576,7 @@ begin
   WarmUpVcsTools;
   WarmUpStackTraceMap;
   WarmUpRtlSingletons;
+  WarmUpMeaningSynonyms;
   ShellWarmUpPlatformId;
   TFirstUseVcl.WarmUp;
 end;

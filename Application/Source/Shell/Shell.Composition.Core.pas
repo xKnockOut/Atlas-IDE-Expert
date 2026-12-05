@@ -53,6 +53,9 @@ type
     SettingsChanged: TProc<TServerSettings>;
     /// <summary>Beobachtete Dateien geändert; im Thread der Nachrichtenschleife verarbeiten.</summary>
     FilesChanged: TFileWatcherChanged;
+    /// <summary>Arbeit hinter den eingegangenen Nachrichten in die Nachrichtenschleife (Projekte einer Gruppe).
+    /// </summary>
+    RunLater: TShellFoldersRunLater;
   end;
 
   /// <summary>Hält die Arbeitsbereiche und alles, was je Datei aus ihnen folgt.</summary>
@@ -187,6 +190,7 @@ begin
   Result.IndexStageDone := FServices.IndexStageDone;
   Result.IndexEvent := FServices.IndexEvent;
   Result.SettingsChanged := FServices.SettingsChanged;
+  Result.RunLater := FServices.RunLater;
 end;
 
 function TShellCore.RuleContextServices: TShellRuleContextServices;

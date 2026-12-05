@@ -31,6 +31,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  System.Generics.Collections,
   Atlas.Common.Localization.Texts;
 
 function Item(const AClassName: string; AOrigin: TRaiseOrigin; const APath: TArray<string>;

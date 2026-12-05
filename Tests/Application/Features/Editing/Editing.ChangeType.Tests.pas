@@ -453,7 +453,7 @@ begin
   Assert.IsTrue(ContainsStr(mText, 'FListe: TObjectList<TPosition>;'), mText);
   Assert.IsTrue(ContainsStr(mText, 'System.Generics.Collections'), mText);
   Assert.IsTrue(ContainsStr(mText, 'Positionen'), mText);
-  Assert.AreEqual(1, Length(mText.Split(['System.Classes'])) - 1, mText);
+  Assert.AreEqual(1, Integer(Length(mText.Split(['System.Classes'])) - 1), mText);
 end;
 
 procedure TChangeTypeTests.CheckNamesRule;

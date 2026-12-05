@@ -8,7 +8,7 @@
 //     Klammer im Index, damit die Auswertung nie etwas im Programm ausführt.
 //     Mit AAllowCalls gehören Aufrufe dazu (FKunden.FieldByName('Name').AsString,
 //     #3110); ausgewertet wird so ein Ausdruck nur mit erlaubten Nebenwirkungen.
-//   - Zustand des Werts im Tooltip (TAtlasDebugValue, Atlas.Core.Hover.Contract.
+//   - Zustand des Werts im Tooltip (TAtlasDebugValue, Atlas.IDE.Editor.Hover.Contract.
 //     DebugValue): ausstehend (der Debugger antwortet
 //     verzögert, Win64/LLDB), Wert, Fehler. Fehler zeigt der Tooltip nur mit
 //     Erklärung (#840, Note): „‹kein Zugriff›“, Ursache, Herkunft des

@@ -1,0 +1,141 @@
+﻿unit Atlas.IDE.Tracker.Shell.TestResults;
+
+// Teil „Testergebnisse“ (#763) des Moduls Tracker, Rolle Shell: Kachel mit eigener Verbindung zur Willkommensseite,
+// Aktionen und Zuhörer der Zusammenfassungen; abgefragt wird erst beim Anzeigen. Alle Anmeldungen laufen über den
+// Scope des Moduls (Regel 4). Hauptthread.
+
+interface
+
+uses
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Tracker.Issues.Access;
+
+type
+  TAtlasTrackerShellTests = class
+  public
+    /// <summary>Startet den Teil mit dem Scope des Moduls und dem Zugang zum Build-Server.</summary>
+    class procedure Start(const AScope: IAtlasModuleScope; const ACiAccess: IAtlasCiAccess); static;
+    /// <summary>Löst zuerst Kachel und Zuhörer, dann die Abfrage (wartet kurz auf den Build-Server).</summary>
+    class procedure Stop; static;
+    class function Started: Boolean; static;
+    /// <summary>Zugang zum Build-Server für die .atlas des aktiven Projekts (#763).</summary>
+    class procedure EnterCredentials; static;
+    /// <summary>Befehl „Zugang zum Build-Server“ sichtbar: ci.login und laufende Kachel.</summary>
+    class function LoginVisible: Boolean; static;
+    /// <summary>welcomePage.tests, .maxFailures und .ci (#763) neu anwenden.</summary>
+    class procedure Refresh; static;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Base.Core.Host,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.IDE.Tracker.Issues.Contract.Welcome,
+  Atlas.IDE.Tracker.Issues.Contract.TestResults,
+  Atlas.IDE.Tracker.Issues.IdeTestResults,
+  Atlas.IDE.Tracker.Shell.WelcomeLink,
+  Atlas.IDE.Tracker.Shell.TestActions,
+  Atlas.IDE.Tracker.Shell.HostAdapters;
+
+var
+  GWelcome: TAtlasTrackerWelcomeLink;
+  GWelcomeRef: IAtlasTrackerWelcome;
+  GActions: TAtlasTestResultsActions;
+  GActionsRef: IAtlasTestResultsActions;
+  GTests: TAtlasIdeTestResults;
+  GTestsRef: IInterface;
+  GRegistrations: TArray<IAtlasRegistration>;
+
+procedure TestsMessage(AText: string);
+begin
+  TAtlasIdeHost.Message(AText);
+end;
+
+/// <summary>Stand der .atlas eines Projekts für „Testergebnisse“.</summary>
+function TestsTeamOf(const AProject: string): TAtlasTeamSettings;
+begin
+  Result := TAtlasIdeTeamFile.ForProject(AProject);
+end;
+
+{ TAtlasTrackerShellTests }
+
+class procedure TAtlasTrackerShellTests.Start(const AScope: IAtlasModuleScope; const ACiAccess: IAtlasCiAccess);
+var
+  mServices: TAtlasTestResultsServices;
+begin
+  GWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
+  GWelcomeRef := GWelcome;
+  GActions := TAtlasTestResultsActions.Create(GWelcome, ACiAccess, TestsMessage);
+  GActionsRef := GActions;
+  mServices := Default(TAtlasTestResultsServices);
+  mServices.Welcome := GWelcomeRef;
+  mServices.Access := ACiAccess;
+  mServices.Actions := GActionsRef;
+  mServices.TeamOf := TestsTeamOf;
+  mServices.Message := TestsMessage;
+  GTests := TAtlasIdeTestResults.Create(mServices);
+  GTestsRef := GTests;
+  GTests.Start;
+  GRegistrations := TAtlasTrackerAdapters.ProvideTests(AScope, GTests);
+end;
+
+class procedure TAtlasTrackerShellTests.Stop;
+var
+  mIndex: Integer;
+begin
+  for mIndex := High(GRegistrations) downto 0 do
+  begin
+    GRegistrations[mIndex].Revoke;
+  end;
+  GRegistrations := nil;
+  if GTests <> nil then
+  begin
+    GTests.Stop;
+  end;
+  GTests := nil;
+  GTestsRef := nil;
+  if GActions <> nil then
+  begin
+    GActions.Detach;
+  end;
+  GActions := nil;
+  GActionsRef := nil;
+  if GWelcome <> nil then
+  begin
+    GWelcome.Detach;
+  end;
+  GWelcome := nil;
+  GWelcomeRef := nil;
+end;
+
+class function TAtlasTrackerShellTests.Started: Boolean;
+begin
+  Result := GTests <> nil;
+end;
+
+class procedure TAtlasTrackerShellTests.EnterCredentials;
+begin
+  if GTests <> nil then
+  begin
+    GTests.EnterCredentialsForActive;
+  end;
+end;
+
+class function TAtlasTrackerShellTests.LoginVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.CiLogin and (GTests <> nil);
+end;
+
+class procedure TAtlasTrackerShellTests.Refresh;
+begin
+  if GTests <> nil then
+  begin
+    GTests.Refresh;
+  end;
+end;
+
+end.

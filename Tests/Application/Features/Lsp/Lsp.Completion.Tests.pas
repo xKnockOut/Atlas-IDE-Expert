@@ -221,7 +221,9 @@ end;
 procedure TLspCompletionTests.ScopeListsLocalsMembersAndUsedUnits;
 begin
   // Nächster Gültigkeitsbereich zuerst; Versteckt steht nur in implementation von Werkzeug.
-  Assert.AreEqual('Wert Anzahl Self Name Bar Zaehler Melde TFoo TBasis Rechne',
+  // In der leeren Anweisungszeile folgen die Schlüsselwörter (#3472).
+  Assert.AreEqual('Wert Anzahl Self Name Bar Zaehler Melde TFoo TBasis Rechne ' +
+    'begin if for while repeat case try with raise inherited var',
     Names(ItemsAt(WithCode('  '), #10'begin'#10'  ')));
 end;
 procedure TLspCompletionTests.OwnMethodsSurviveTruncation;
@@ -551,7 +553,9 @@ begin
   mItems := ItemsAt(WithCode('  me'), '  me', TCompletionMatching.Fuzzy);
   Assert.AreEqual('Melde', mItems.Items[0].Name, Names(mItems));
   // Ohne Eingabe bleibt die Reihenfolge der Gültigkeitsbereiche.
-  Assert.AreEqual('Wert Anzahl Self Name Bar Zaehler Melde TFoo TBasis Rechne',
+  // In der leeren Anweisungszeile folgen die Schlüsselwörter (#3472).
+  Assert.AreEqual('Wert Anzahl Self Name Bar Zaehler Melde TFoo TBasis Rechne ' +
+    'begin if for while repeat case try with raise inherited var',
     Names(ItemsAt(WithCode('  '), #10'begin'#10'  ', TCompletionMatching.Fuzzy)));
 end;
 procedure TLspCompletionTests.FuzzySetsFilterTextAndIsIncomplete;
@@ -662,7 +666,8 @@ begin
     Assert.AreEqual(2, Integer(mStages.Count));
     Assert.AreEqual('Wert Anzahl Self Name Bar Zaehler Melde TFoo', mStages[0]);
     Assert.AreEqual('TBasis Rechne', mStages[1]);
-    Assert.AreEqual('', Names(mItems));
+    // Der Rest: die Schlüsselwörter der leeren Anweisungszeile (#3472).
+    Assert.AreEqual('begin if for while repeat case try with raise inherited var', Names(mItems));
     Assert.IsTrue(mItems.Incomplete, 'ohne Eingabe fehlen noch die Importe');
   finally
     mStages.Free;

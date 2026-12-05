@@ -30,6 +30,14 @@
 // - NamesUsed (#1921) sagt je Name, ob die Datei ihn außerhalb der uses-Listen
 //   nennt, mit derselben großzügigen Namensprüfung; der Hover über einem
 //   Unit-Namen zeigt damit die benutzten Typen der Unit zuerst.
+// - DeclaredNames (#3445) liefert TUsesRewrite.DeclaredOf aus dem Index: Beim
+//   Sortieren bleibt so die Unit hinten, aus der Delphi einen gleichnamigen
+//   Bezeichner nimmt.
+// - MoveChangesResolution (#3447) sagt, ob das Verschieben zwischen interface-
+//   und implementation-uses ändert, welche Unit einen gleichnamigen Bezeichner
+//   ohne Punkt davor liefert: Im implementation-Teil sucht Delphi zuerst im
+//   implementation-uses (von hinten nach vorn), dann im interface-uses; die
+//   verschobene Unit steht danach am Ende der anderen Liste.
 
 interface
 
@@ -116,6 +124,10 @@ type
     /// wäre.</summary>
     class function RemoveEntries(const AText: string; const ARanges: TArray<TTextRange>;
       out AEdit: TTextEdit): Boolean; static;
+    /// <summary>TUsesRewrite.DeclaredOf aus AInfo (#3445): Namen auf Unit-Ebene; eine Unit ohne Namespace
+    /// (SysUtils) auch über ANamespaces. nil ohne AInfo.</summary>
+    class function DeclaredNames(const AInfo: TUsesUnitInfoFunc; const ANamespaces: TArray<string>):
+      TUsesDeclaredFunc; static;
     /// <summary>Entfernbare Units in Reihenfolge der uses-Listen.</summary>
     class function UnusedUnits(const ATokens: TArray<TPascalToken>; const AInfo: TUsesUnitInfoFunc;
       const AKeep: TArray<string>): TArray<string>; overload; static;
@@ -143,6 +155,12 @@ type
     /// <summary>Edits, die AUnits aus dem interface- ins implementation-uses verschieben.</summary>
     class function MoveUnits(const ATokens: TArray<TPascalToken>; const AText: string;
       const AUnits: TArray<string>; const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean; static;
+    /// <summary>Ändert das Verschieben von AUnits ins implementation-uses (AToInterface False) bzw. ins
+    /// interface-uses, aus welcher Unit ein Bezeichner ohne Punkt davor kommt (#3447)? ADeclaredOf liefert die Namen
+    /// auf Unit-Ebene (DeclaredNames); ohne ihn nie. AName: der erste solche Name, AFrom: die Unit, die ihn bisher
+    /// lieferte.</summary>
+    class function MoveChangesResolution(const ATokens: TArray<TPascalToken>; const AUnits: TArray<string>;
+      AToInterface: Boolean; const ADeclaredOf: TUsesDeclaredFunc; out AName, AFrom: string): Boolean; static;
     /// <summary>Edits, die AUnits aus dem implementation- ins interface-uses verschieben (#593); False in
     /// Programmen, ohne interface-Teil oder wenn eine Liste nicht schlicht ist.</summary>
     class function MoveUnitsToInterface(const ATokens: TArray<TPascalToken>; const AText: string;
@@ -245,6 +263,36 @@ begin
       ((mToken.Kind = TPascalTokenKind.Identifier) and SameText(mToken.Text, 'package'));
     Exit;
   end;
+end;
+
+class function TUsesActions.DeclaredNames(const AInfo: TUsesUnitInfoFunc;
+  const ANamespaces: TArray<string>): TUsesDeclaredFunc;
+begin
+  Result := nil;
+  if not Assigned(AInfo) then
+  begin
+    Exit;
+  end;
+  Result :=
+    function(const AUnitName: string): TArray<string>
+    var
+      mInfo: TUsesUnitInfo;
+      mNamespace: string;
+    begin
+      mInfo := AInfo(AUnitName);
+      if Pos('.', AUnitName) = 0 then
+      begin
+        for mNamespace in ANamespaces do
+        begin
+          if mInfo.Known then
+          begin
+            Break;
+          end;
+          mInfo := AInfo(mNamespace + '.' + AUnitName);
+        end;
+      end;
+      Result := mInfo.TopNames;
+    end;
 end;
 
 class function TUsesActions.Entries(const ATokens: TArray<TPascalToken>; const AInactive: TArray<TTextRange>;
@@ -1072,6 +1120,186 @@ begin
   end;
   AEdits := AEdits + [mAdded];
   Result := True;
+end;
+
+/// <summary>AList ohne die Namen aus AUnits.</summary>
+function Without(const AList, AUnits: TArray<string>): TArray<string>;
+var
+  mName: string;
+begin
+  Result := nil;
+  for mName in AList do
+  begin
+    if IndexText(mName, AUnits) < 0 then
+    begin
+      Result := Result + [mName];
+    end;
+  end;
+end;
+
+type
+  /// <summary>Wer liefert einen Namen vor und nach dem Verschieben (#3447)? Namen klein geschrieben.</summary>
+  TUsesMoveResolution = record
+    DeclaredOf: TUsesDeclaredFunc;
+    /// <summary>Namen auf Unit-Ebene je Unit (Schlüssel klein geschrieben).</summary>
+    Cache: TDictionary<string, TArray<string>>;
+    /// <summary>uses-Listen vor und nach dem Verschieben.</summary>
+    InterfaceBefore, ImplementationBefore, InterfaceAfter, ImplementationAfter: TArray<string>;
+    function Declares(const AUnitName, AName: string): Boolean;
+    /// <summary>Listen aus den uses-Klauseln von ATokens füllen, AUnits ans Ende des Ziels.</summary>
+    procedure Load(const ATokens: TArray<TPascalToken>; const AUnits: TArray<string>; AToInterface: Boolean);
+    /// <summary>Kommt AName (klein) nach dem Verschieben aus einer anderen Unit? AInImplementation/AInInterface:
+    /// Wo der Name ohne Punkt vorkommt; ABefore die Unit davor.</summary>
+    function Changes(const AName: string; AInImplementation, AInInterface: Boolean; out ABefore: string): Boolean;
+    /// <summary>Die Unit, aus der Delphi AName nimmt: zuletzt genannte in AImplementation, sonst in AInterface;
+    /// '' ohne.</summary>
+    function Winner(const AImplementation, AInterface: TArray<string>; const AName: string): string;
+  end;
+
+function TUsesMoveResolution.Declares(const AUnitName, AName: string): Boolean;
+var
+  mNames: TArray<string>;
+  mName: string;
+begin
+  if not Cache.TryGetValue(LowerCase(AUnitName), mNames) then
+  begin
+    mNames := nil;
+    for mName in DeclaredOf(AUnitName) do
+    begin
+      mNames := mNames + [LowerCase(mName)];
+    end;
+    Cache.Add(LowerCase(AUnitName), mNames);
+  end;
+  Result := IndexStr(AName, mNames) >= 0;
+end;
+
+function TUsesMoveResolution.Winner(const AImplementation, AInterface: TArray<string>; const AName: string): string;
+var
+  mIndex: Integer;
+begin
+  for mIndex := High(AImplementation) downto 0 do
+  begin
+    if Declares(AImplementation[mIndex], AName) then
+    begin
+      Exit(AImplementation[mIndex]);
+    end;
+  end;
+  for mIndex := High(AInterface) downto 0 do
+  begin
+    if Declares(AInterface[mIndex], AName) then
+    begin
+      Exit(AInterface[mIndex]);
+    end;
+  end;
+  Result := '';
+end;
+
+procedure TUsesMoveResolution.Load(const ATokens: TArray<TPascalToken>; const AUnits: TArray<string>;
+  AToInterface: Boolean);
+var
+  mClause: TUsesClauseInfo;
+begin
+  InterfaceBefore := nil;
+  ImplementationBefore := nil;
+  for mClause in TPascalUses.Clauses(ATokens) do
+  begin
+    if mClause.InInterface then
+    begin
+      InterfaceBefore := InterfaceBefore + mClause.Names;
+    end
+    else
+    begin
+      ImplementationBefore := ImplementationBefore + mClause.Names;
+    end;
+  end;
+  InterfaceAfter := Without(InterfaceBefore, AUnits);
+  ImplementationAfter := Without(ImplementationBefore, AUnits);
+  if AToInterface then
+  begin
+    InterfaceAfter := InterfaceAfter + AUnits;
+  end
+  else
+  begin
+    ImplementationAfter := ImplementationAfter + AUnits;
+  end;
+end;
+
+function TUsesMoveResolution.Changes(const AName: string; AInImplementation, AInInterface: Boolean;
+  out ABefore: string): Boolean;
+begin
+  Result := False;
+  ABefore := '';
+  // Im implementation-Teil zählen beide Listen, im interface-Teil nur das interface-uses.
+  if AInImplementation then
+  begin
+    ABefore := Winner(ImplementationBefore, InterfaceBefore, AName);
+    Result := not SameText(ABefore, Winner(ImplementationAfter, InterfaceAfter, AName));
+  end;
+  if not Result and AInInterface then
+  begin
+    ABefore := Winner(nil, InterfaceBefore, AName);
+    Result := (ABefore <> '') and not SameText(ABefore, Winner(nil, InterfaceAfter, AName));
+  end;
+end;
+
+/// <summary>Index des ersten Schlüsselworts AKeyword; -1 ohne.</summary>
+function KeywordIndex(const ATokens: TArray<TPascalToken>; const AKeyword: string): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(ATokens) do
+  begin
+    if ATokens[mIndex].IsKeyword(AKeyword) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+class function TUsesActions.MoveChangesResolution(const ATokens: TArray<TPascalToken>; const AUnits: TArray<string>;
+  AToInterface: Boolean; const ADeclaredOf: TUsesDeclaredFunc; out AName, AFrom: string): Boolean;
+var
+  mInterfaceIndex, mImplementationIndex: Integer;
+  mInterfaceNames, mImplementationNames: TDictionary<string, Boolean>;
+  mResolution: TUsesMoveResolution;
+  mUnit, mName: string;
+begin
+  AName := '';
+  AFrom := '';
+  Result := False;
+  mInterfaceIndex := KeywordIndex(ATokens, 'interface');
+  mImplementationIndex := KeywordIndex(ATokens, 'implementation');
+  if not Assigned(ADeclaredOf) or (AUnits = nil) or (mInterfaceIndex < 0) or
+    (mImplementationIndex < mInterfaceIndex) then
+  begin
+    Exit;
+  end;
+  mResolution := Default(TUsesMoveResolution);
+  mResolution.DeclaredOf := ADeclaredOf;
+  mResolution.Load(ATokens, AUnits, AToInterface);
+  mResolution.Cache := TDictionary<string, TArray<string>>.Create;
+  mInterfaceNames := TPascalUsesEdits.NamesWithoutDot(ATokens, mInterfaceIndex + 1, mImplementationIndex - 1);
+  mImplementationNames := TPascalUsesEdits.NamesWithoutDot(ATokens, mImplementationIndex + 1, High(ATokens));
+  try
+    for mUnit in AUnits do
+    begin
+      for mName in ADeclaredOf(mUnit) do
+      begin
+        if mResolution.Changes(LowerCase(mName), mImplementationNames.ContainsKey(LowerCase(mName)),
+          mInterfaceNames.ContainsKey(LowerCase(mName)), AFrom) then
+        begin
+          AName := mName;
+          Exit(True);
+        end;
+      end;
+    end;
+    AFrom := '';
+  finally
+    mImplementationNames.Free;
+    mInterfaceNames.Free;
+    mResolution.Cache.Free;
+  end;
 end;
 
 function IsDeclaredIn(ANode: TSyntaxNode; const AName: string): Boolean;

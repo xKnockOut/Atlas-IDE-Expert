@@ -3,7 +3,7 @@
 // Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2929): im Code springen über den Verlauf der
 // Sprünge (#1102, Zurück, Vor, letzte Änderung) und zwischen den Austrittspunkten einer Routine (#1011). Base
 // stellt IAtlasNavigationCommands ab der Unit-Initialisierung bereit (TAtlasIdeNavHistory, TAtlasIdeExitPoints);
-// dazu IAtlasNavigationWindows für Schnellöffnen, Vorschau, Meldungen und Brotkrumenleiste. Tasten und
+// dazu IAtlasNavigationWindows für Schnellöffnen, Vorschau, Meldungen, Brotkrumenleiste und Gegenstück. Tasten und
 // Editorleiste der Editor-Funktionen rufen darüber, ohne die Units von Base einzubinden. Nur Interfaces, kein Code.
 
 interface
@@ -42,6 +42,8 @@ type
     procedure FocusBreadcrumbs;
     /// <summary>Neue Zeile am Ende des Abschnitts am Cursor (#1768).</summary>
     procedure AppendSectionLine;
+    /// <summary>Gegenstück neben dem vordersten Editor ein- bzw. ausschalten (#2564).</summary>
+    procedure ToggleCounterpart;
   end;
 
 implementation

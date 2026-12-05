@@ -71,6 +71,12 @@ type
     procedure ListModeRestSkipsTyposAndEmptyPattern;
     [Test]
     procedure ListModeNames;
+    /// <summary>#3233: Überschriften „Passt zu“, „Enthält“, Formularblock und „Weitere“.</summary>
+    [Test]
+    procedure ExpectedTypeHeaders;
+    /// <summary>#3233, #3248: Felder des erwarteten Typs und des Verlaufs der Routine aus data.</summary>
+    [Test]
+    procedure ReadOriginReadsExpectedTypeAndFlow;
   end;
 
   [TestFixture]
@@ -105,15 +111,17 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Completion.Contract,
-  Atlas.Core.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Contract,
   Atlas.Plugin.Completion.Ranking,
   Atlas.Plugin.Completion.Presentation,
   Atlas.Plugin.Completion.Usage,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Core.Completion.Controller,
-  Atlas.Core.Completion.Providers.Fixed,
-  Atlas.Core.Completion.Providers.Server,
+  Atlas.IDE.Editor.Completion.Controller,
+  Atlas.IDE.Editor.Completion.Providers.Fixed,
+  Atlas.IDE.Editor.Completion.Providers.Server,
   Atlas.Plugin.Style.Palette,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Editor.Completion.Hosting.PopupTexts,
   Atlas.Tests.Wait,
   Atlas.Core.Completion.TestSupport;
 
@@ -1001,6 +1009,77 @@ begin
   Assert.AreEqual<TAtlasListMode>(TAtlasListMode.Filter, TAtlasListModes.ModeOf('alles'), 'Unbekanntes wird Filter');
   Assert.AreEqual<TAtlasListScope>(TAtlasListScope.Everywhere, TAtlasListModes.ScopeOf('everywhere'));
   Assert.AreEqual<TAtlasListScope>(TAtlasListScope.Members, TAtlasListModes.ScopeOf(''));
+end;
+
+/// <summary>Eintrag mit erwartetem Typ TStrings (#3233).</summary>
+function Expecting(const AName: string; ARank: Integer; AKind: TAtlasItemKind): TAtlasCompletionItem;
+begin
+  Result := Member(AName, '', 0, ARank, AKind);
+  Result.ExpectedType := 'TStrings';
+end;
+
+procedure TAtlasRankingTests.ExpectedTypeHeaders;
+var
+  mItems: TAtlasCompletionItems;
+  mOrder: TArray<Integer>;
+  mSaved: TAtlasLanguage;
+begin
+  mItems := [Expecting('Panel1', 0, TAtlasItemKind.Field), Expecting('mList', 1, TAtlasItemKind.Variable),
+    Expecting('Memo1.Lines', 2, TAtlasItemKind.Property_), Expecting('TStream', 3, TAtlasItemKind.Class_)];
+  mItems[0].Form := 'fDlgLogin';
+  mItems[1].Fits := True;
+  mItems[2].ContainsVia := 'Lines';
+  mItems[2].Form := 'fDlgLogin';
+  mOrder := TAtlasRanking.Order(mItems, '', TAtlasRankOptions.Defaults);
+  Assert.AreEqual('#,mList,#,Memo1.Lines,#,Panel1,#,TStream', OrderNames(mItems, mOrder));
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Passt zu TStrings', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 0));
+    Assert.AreEqual('Enthält TStrings', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 2));
+    Assert.AreEqual('Formular fDlgLogin', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 4));
+    Assert.AreEqual('Weitere', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 6));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('Contains TStrings', TAtlasCompletionTexts.HeaderText(mItems, mOrder, 2));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasRankingTests.ReadOriginReadsExpectedTypeAndFlow;
+const
+  cLines: array[0..2] of string = (
+    '{"label":"Memo1.Lines","kind":10,"data":{"expected":"TStrings","containsVia":"Lines"}}',
+    '{"label":"TStrings","kind":7,"data":{"expected":"TStrings","fits":true,"abstractType":true,"fitsLate":true}}',
+    '{"label":"mList","kind":6,"data":{"expected":"TStrings","fits":true,"released":true,"recentUse":2,' +
+    '"createdHere":true,"preferredOwner":true}}');
+var
+  mJson: TJSONObject;
+  mItems: TAtlasCompletionItems;
+  mIndex: Integer;
+begin
+  mItems := nil;
+  for mIndex := 0 to High(cLines) do
+  begin
+    mJson := TJSONObject.ParseJSONValue(cLines[mIndex]) as TJSONObject;
+    try
+      SetLength(mItems, Length(mItems) + 1);
+      mItems[High(mItems)] := TAtlasServerCompletionProvider.ItemFromLsp(mJson, mIndex);
+    finally
+      mJson.Free;
+    end;
+  end;
+  Assert.AreEqual('Lines', mItems[0].ContainsVia);
+  Assert.IsFalse(mItems[0].Fits);
+  Assert.IsFalse(mItems[0].AbstractType);
+  Assert.IsTrue(mItems[1].AbstractType);
+  Assert.IsTrue(mItems[1].FitsLate);
+  Assert.IsFalse(mItems[1].Released);
+  Assert.IsTrue(mItems[2].Released);
+  Assert.AreEqual(2, mItems[2].RecentUse);
+  Assert.IsTrue(mItems[2].CreatedHere);
+  Assert.IsTrue(mItems[2].PreferredOwner);
+  Assert.AreEqual(0, mItems[1].RecentUse);
 end;
 
 { TAtlasUsageTests }

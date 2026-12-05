@@ -24,6 +24,7 @@ type
     FConfiguration: TWorkspaceConfiguration;
     FDiskText: string;
     FLegacyText: string;
+    FDriveText: string;
     FChanges: Integer;
   public
     [Setup]
@@ -42,6 +43,10 @@ type
     /// <summary>Basis für "exclude": Ordner der Datei, nicht der Unterordner des Projekts.</summary>
     [Test]
     procedure ConfigRootIsFolderOfFile;
+    /// <summary>Die Suche nach oben endet am Laufwerksstamm: „c:atlas.json“ (relativ zum aktuellen Verzeichnis
+    /// des Laufwerks) wird nie gelesen.</summary>
+    [Test]
+    procedure SearchStopsAtDriveRoot;
     [Test]
     procedure LoadsLegacyFileWithoutNewOne;
     [Test]
@@ -82,6 +87,7 @@ begin
   FPublished := nil;
   FDiskText := '';
   FLegacyText := '';
+  FDriveText := '';
   FChanges := 0;
   FConfiguration := TWorkspaceConfiguration.Create(FStore,
     procedure(const AUri: string; AVersion: Integer; const AIssues: TArray<TConfigurationIssue>)
@@ -102,6 +108,10 @@ begin
       else if SameText(AFileName, cRoot + '\' + cConfigurationFileName) then
       begin
         AText := FDiskText;
+      end
+      else if SameText(AFileName, 'c:' + cConfigurationFileName) then
+      begin
+        AText := FDriveText;
       end
       else
       begin
@@ -125,6 +135,7 @@ begin
   // Sonst gibt erst das nächste Setup den Text frei (Leck-Monitor).
   FDiskText := '';
   FLegacyText := '';
+  FDriveText := '';
 end;
 
 procedure TWorkspaceConfigurationTests.UsesDefaultsWithoutFile;
@@ -176,6 +187,14 @@ begin
   FDiskText := '';
   FConfiguration.LoadWorkspace(cRoot + '\Packages\Expert');
   Assert.AreEqual(cRoot + '\Packages\Expert', FConfiguration.ConfigRoot);
+end;
+
+procedure TWorkspaceConfigurationTests.SearchStopsAtDriveRoot;
+begin
+  FDriveText := '{"platform": "Win64"}';
+  FConfiguration.LoadWorkspace(cRoot + '\Packages\Expert');
+  Assert.AreEqual(cRoot + '\Packages\Expert', FConfiguration.ConfigRoot);
+  Assert.AreEqual(TServerSettings.Default.Platform, FConfiguration.Settings.Platform);
 end;
 
 procedure TWorkspaceConfigurationTests.LoadsLegacyFileWithoutNewOne;

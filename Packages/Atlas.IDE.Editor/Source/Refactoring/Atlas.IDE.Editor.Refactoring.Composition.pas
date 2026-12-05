@@ -42,6 +42,11 @@ begin
   mServices.NewTimer := TAtlasRefactoringEditorHost.Timers();
   mServices.ShowResults := AShowResults;
   mServices.Preview := APreview;
+  mServices.ShowMessages :=
+    procedure
+    begin
+      TAtlasRefactoringEditorHost.ShowMessages;
+    end;
   TAtlasRefactoringHost.Use(mServices);
 end;
 

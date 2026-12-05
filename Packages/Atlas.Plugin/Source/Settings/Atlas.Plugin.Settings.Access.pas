@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Settings.Access;
 
 // Zugang zu den Einstellungen des Plugins für jede Funktion (#3093): Base setzt die Quelle (TAtlasSettingsSource)
-// ab der Unit-Initialisierung über TAtlasSettings.Use (Atlas.IDE.CodeInsight.Composition.BaseContracts) und nimmt
+// ab der Unit-Initialisierung über TAtlasSettings.Use (Atlas.IDE.Base.Shell.Composition.BaseContracts) und nimmt
 // sie beim Abbau zurück. Module lesen hier statt über TAtlasIdeSettings, das im IDE-Teil von Base liegt und für
 // Features eines Moduls nicht sichtbar ist. Ohne Quelle gelten die Vorgaben, Schreiben tut dann nichts.
 // CurrentRef behält eine Kopie der wirksamen Werte, bis die Revision der Quelle wächst; nur im Hauptthread.

@@ -38,6 +38,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Common.Architecture.UnitSplit.Report;
 

@@ -65,6 +65,10 @@ type
     Signatures: TArray<TSignature>;
     ActiveSignature: Integer;
     ActiveParameter: Integer;
+    /// <summary>Überladung, die die Namensauflösung für den ganzen Aufruf wählt (wie der Hover, nach Anzahl und
+    /// Typen aller Argumente); -1, wenn sie unter den Signaturen fehlt. Inlay-Hints nehmen ihre Parameternamen.
+    /// </summary>
+    Resolved: Integer;
     /// <summary>Signaturen aus der eingebauten Liste von System (#880), ohne Quelltext.</summary>
     Intrinsic: Boolean;
     /// <summary>Platzhalter einer Formatroutine (#451); Found = False sonst.</summary>
@@ -84,6 +88,9 @@ type
     Routines: TArray<TFormatRoutine>;
     /// <summary>hints.xmlDocAtBody (#2426); Create setzt True.</summary>
     XmlDocAtBody: Boolean;
+    /// <summary>Platzhalter auch zuordnen, wenn der Cursor im Formatstring steht (Vervollständigung, #2579); der
+    /// Hint selbst zeigt sie dort nicht.</summary>
+    FormatAtCursor: Boolean;
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const ATreeText, AFileName: string; const AReadText: THoverReadText): TSignatureHelpRequest; static;
   end;
@@ -188,11 +195,15 @@ type
     FLines: TArray<string>;
     FStarts: TArray<TTextPosition>;
     FStartSymbols: TArray<TResolvedSymbol>;
+    /// <summary>Schlüssel (SignatureKey) der Signatur von FResolved; '' ohne.</summary>
+    FResolvedKey: string;
     procedure ResolveSite;
     function IntrinsicHelp: TSignatureHelp;
     function ReadLines: Boolean;
     procedure AddStart(const APosition: TTextPosition; const ASymbol: TResolvedSymbol);
     function IsOverload(const ASymbol: TIndexSymbol): Boolean;
+    function IsResolvedStart(AIndex: Integer): Boolean;
+    function ResolvedIndex(const ASignatures: TArray<TSignature>): Integer;
     function OwnerUnit(out AOwner: TUnitIndex): Boolean;
     function CollectUnitStarts: Boolean;
     function CollectStarts: Boolean;
@@ -944,6 +955,12 @@ begin
   Result := ActiveSignatureOf(ASignatures, AActiveParameter);
 end;
 
+/// <summary>Text einer Signatur ohne Leerzeichen und Groß-/Kleinschreibung: Deklaration und Rumpf gleich.</summary>
+function SignatureKey(const AText: string): string;
+begin
+  Result := UpperCase(StringReplace(AText, ' ', '', [rfReplaceAll]));
+end;
+
 { THelpRun }
 
 constructor THelpRun.Create(const ARequest: TSignatureHelpRequest; const APosition: TTextPosition);
@@ -972,6 +989,7 @@ var
 begin
   // Unbekannt: vielleicht eine Routine von System ohne Quelltext (SetLength, Inc ...; #880).
   Result := Default(TSignatureHelp);
+  Result.Resolved := -1;
   if TSystemIntrinsics.NameAt(FRequest.Tree, FSite.NamePosition, mName) then
   begin
     Result.Signatures := IntrinsicSignatures(mName);
@@ -1007,6 +1025,30 @@ function THelpRun.IsOverload(const ASymbol: TIndexSymbol): Boolean;
 begin
   Result := (ASymbol.Kind in cRoutineKinds) and SameText(ASymbol.Name, FResolved.Name) and
     SameText(ASymbol.Container, FResolved.Container);
+end;
+
+function THelpRun.IsResolvedStart(AIndex: Integer): Boolean;
+begin
+  Result := SameText(FStartSymbols[AIndex].FileName, FResolved.FileName) and
+    (FStarts[AIndex].Line = FResolved.Range.StartPos.Line) and
+    (FStarts[AIndex].Character = FResolved.Range.StartPos.Character);
+end;
+
+function THelpRun.ResolvedIndex(const ASignatures: TArray<TSignature>): Integer;
+var
+  mIndex: Integer;
+begin
+  if FResolvedKey <> '' then
+  begin
+    for mIndex := 0 to High(ASignatures) do
+    begin
+      if SignatureKey(ASignatures[mIndex].Text) = FResolvedKey then
+      begin
+        Exit(mIndex);
+      end;
+    end;
+  end;
+  Result := -1;
 end;
 
 function THelpRun.OwnerUnit(out AOwner: TUnitIndex): Boolean;
@@ -1113,7 +1155,12 @@ begin
     end;
     mSignature := TLspSignatureHelp.ParseSignature(HeaderLines(mStart, ABindings), mStart.Line, mStart.Character);
     // Deklaration und Rumpf derselben Routine nur einmal; die Deklaration steht vorn und trägt die Doku.
-    mKey := UpperCase(StringReplace(mSignature.Text, ' ', '', [rfReplaceAll]));
+    mKey := SignatureKey(mSignature.Text);
+    // Die Namensauflösung kann auf den Rumpf zeigen; der Schlüssel findet dann die Deklaration.
+    if (mSignature.Text <> '') and IsResolvedStart(mIndex) then
+    begin
+      FResolvedKey := mKey;
+    end;
     if (mSignature.Text = '') or mSignature.Qualified or MatchStr(mKey, mSeen) then
     begin
       Continue;
@@ -1181,12 +1228,17 @@ begin
   mCall.Firsts := FSite.ArgumentFirst;
   mCall.Lasts := FSite.ArgumentLast;
   mCall.ActiveParameter := FSite.ActiveParameter;
+  if FRequest.FormatAtCursor then
+  begin
+    mCall.ActiveParameter := -1;
+  end;
   AHelp.Format := TSignatureFormats.Analyze(mCall, mRoutine);
 end;
 
 function THelpRun.Run: TSignatureHelp;
 begin
   Result := Default(TSignatureHelp);
+  Result.Resolved := -1;
   FSite := TPascalCallSites.At(FRequest.Tree, FPosition);
   if not FSite.Found then
   begin
@@ -1201,6 +1253,7 @@ begin
   begin
     Result.Signatures := Signatures;
     Result.ActiveParameter := FSite.ActiveParameter;
+    Result.Resolved := ResolvedIndex(Result.Signatures);
     MatchArguments(Result.Signatures);
     Result.ActiveSignature := PreferredSignature(Result.Signatures, FSite.ActiveParameter);
     AddFormat(Result);

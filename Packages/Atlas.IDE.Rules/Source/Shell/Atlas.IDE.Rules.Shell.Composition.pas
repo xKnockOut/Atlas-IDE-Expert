@@ -28,7 +28,9 @@
 //   (Atlas.IDE.Rules.CustomRule.Command), danach der Regel-Editor bei der Regel,
 // - die Marke „Wer gibt das frei?“ an jedem Create (#1877,
 //   Atlas.IDE.Rules.Ownership.Hosting.Hints) als Teil „OwnershipHints“ der
-//   Feature-Tabelle.
+//   Feature-Tabelle,
+// - den Abschnitt „Befunde“ des Reiters „Atlas“ unter dem Editor (#2654,
+//   IAtlasUnitProfileSection, Atlas.IDE.Rules.UnitProfile.Adapters.Section).
 // Prüfen selbst, Fenster „Atlas-Prüfung“ mit Erklären, Inline-Hinweise,
 // Übersichtsleiste, der Hinweis bei abgeschaltetem Modul (#1454) sowie Stand
 // und Format der Baseline-Datei bleiben in Base: Sie zeigen auch
@@ -47,8 +49,13 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Foundation.Rules,
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Foundation.UnitProfile,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Rules.UnitProfile.Adapters.Section,
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
   Atlas.IDE.Rules.RuleEditor.Contract,
@@ -119,6 +126,32 @@ begin
   TAtlasRulesEditorSection.ProvideIn(GScope);
 end;
 
+{ Reiter „Atlas“ (#2654) }
+
+/// <summary>Problemspeicher von Base; nil ohne.</summary>
+function ProblemStore: IAtlasProblemStore;
+var
+  mItem: IInterface;
+begin
+  Result := nil;
+  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemStore, mItem) then
+  begin
+    Supports(mItem, IAtlasProblemStore, Result);
+  end;
+end;
+
+/// <summary>Befehle des Fensters „Atlas-Prüfung“; nil ohne.</summary>
+function ProblemsCommands: IAtlasProblemsCommands;
+var
+  mItem: IInterface;
+begin
+  Result := nil;
+  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemsCommands, mItem) then
+  begin
+    Supports(mItem, IAtlasProblemsCommands, Result);
+  end;
+end;
+
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
 /// nicht passt.</summary>
 function RegisterModule: Boolean;
@@ -152,6 +185,8 @@ begin
     TAtlasRulesServices.RuleActions) as IAtlasRuleActions);
   GScope.Provide(IAtlasIdeErrors, TAtlasIdeRulesIdeErrors.Create as IAtlasIdeErrors);
   GScope.Provide(IAtlasSettingsDialogProvider, TAtlasRulesDialogProvider.Create as IAtlasSettingsDialogProvider);
+  GScope.Provide(IAtlasUnitProfileSection, TAtlasRulesFindingsSection.Create(ProblemStore, ProblemsCommands)
+    as IAtlasUnitProfileSection);
   ProvideSettingsSections;
   Result := True;
 end;

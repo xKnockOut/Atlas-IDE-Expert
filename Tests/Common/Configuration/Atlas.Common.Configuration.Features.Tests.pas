@@ -801,6 +801,9 @@ begin
   Assert.IsTrue(Parse('{"refactoring": {"inline": true}}', mIssues).Refactoring.InlineCode);
   Assert.IsFalse(Parse('{}', mIssues).Refactoring.MoveClass);
   Assert.IsTrue(Parse('{"refactoring": {"moveClass": true}}', mIssues).Refactoring.MoveClass);
+  // #2154: Unit aufteilen.
+  Assert.IsTrue(Parse('{}', mIssues).Refactoring.SplitUnit);
+  Assert.IsFalse(Parse('{"refactoring": {"splitUnit": false}}', mIssues).Refactoring.SplitUnit);
   // #512: uses nachziehen, experimentell und daher "off".
   Assert.IsFalse(Parse('{}', mIssues).Refactoring.UnitRenameFollowUp);
   Assert.IsTrue(Parse('{"refactoring": {"unitRenameFollowUp": "ask"}}', mIssues).Refactoring.UnitRenameFollowUp);

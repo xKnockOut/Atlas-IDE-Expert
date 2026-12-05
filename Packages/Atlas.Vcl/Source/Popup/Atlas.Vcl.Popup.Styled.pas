@@ -50,7 +50,7 @@ type
     function PieceOf(AStart, AStop: Integer; AKind: TAtlasTokenKind): TPiece;
     function PieceText(const APiece: TPiece): string;
     function PieceWidths(ACanvas: TCanvas; const APieces: TArray<TPiece>): TArray<Integer>;
-    procedure ApplyFont(ACanvas: TCanvas; const APiece: TPiece);
+    class procedure ApplyFont(ACanvas: TCanvas; const APiece: TPiece); static;
   public
     Text: string;
     Tokens: TAtlasTokens;
@@ -239,7 +239,7 @@ begin
   end;
 end;
 
-procedure TAtlasStyledText.ApplyFont(ACanvas: TCanvas; const APiece: TPiece);
+class procedure TAtlasStyledText.ApplyFont(ACanvas: TCanvas; const APiece: TPiece);
 begin
   // Breite und Zeichnung gleich: Schlüsselwörter auch gedämpft halbfett.
   if APiece.Active or (not APiece.Muted and (APiece.Kind = TAtlasTokenKind.Keyword)) then

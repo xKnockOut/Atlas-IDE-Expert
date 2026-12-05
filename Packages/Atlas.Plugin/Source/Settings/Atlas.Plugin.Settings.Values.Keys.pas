@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Settings.Values.Keys;
 
 // Einstellungen des IDE-Plugins, Bereich Tastenkürzel (keys.*) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
+// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
 // fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 
 interface
@@ -91,6 +91,8 @@ type
     /// <summary>Kürzel „Anweisung vervollständigen“ (#697, keys.completeStatement); Vorgabe Strg+Umschalt+Enter.
     /// </summary>
     CompleteStatementKey: Integer;
+    /// <summary>Kürzel „Einfügen als Delphi-Typen“ (#2558, keys.pasteAs); Vorgabe Strg+Umschalt+Alt+V.</summary>
+    PasteAsKey: Integer;
     /// <summary>Kürzel „Formatieren“ (#43, keys.format); Vorgabe Strg+Umschalt+Alt+L, weil Strg+D „Methode suchen“
     /// hat (#2938) und RAD Studio 13 keinen eigenen Formatierer mehr hat.</summary>
     FormatCodeKey: Integer;
@@ -103,6 +105,14 @@ type
     MultiCursorLineEndsKey: Integer;
     MultiCursorAboveKey: Integer;
     MultiCursorBelowKey: Integer;
+    /// <summary>Rahmen der Mehrfachmarken mit der Tastatur erweitern bzw. verkleinern (#2290,
+    /// keys.multiCursor.boxUp/Down/Left/Right; Vorgabe Strg+Umschalt+Alt+Pfeile).</summary>
+    MultiCursorBoxUpKey: Integer;
+    MultiCursorBoxDownKey: Integer;
+    MultiCursorBoxLeftKey: Integer;
+    MultiCursorBoxRightKey: Integer;
+    /// <summary>Leiste „Fortlaufende Werte“ an allen Marken (#2559).</summary>
+    MultiCursorSequenceKey: Integer;
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle ohne eigene Einstellung (#2938, keys.commands):
     /// „Befehlskennung=Taste“ durch „;“ getrennt (TAtlasCommandKeys); Vorgabe Strg+D für „Methode suchen …“.
     /// </summary>
@@ -161,6 +171,12 @@ type
     /// <summary>„In Methode suchen“ (#877): Suchleiste mit Bereich Methode und dem Bezeichner am Cursor; gilt
     /// auch mit search.replaceIdeSearch aus (Vorgabe Strg+Umschalt+Alt+F).</summary>
     SearchMethodKey: Integer;
+    /// <summary>Aktuelle Trefferliste der Atlas-Suche festhalten (#2292, keys.searchKeepResults; in der Suchleiste
+    /// und im Editor; Vorgabe Strg+Umschalt+Enter).</summary>
+    SearchKeepResultsKey: Integer;
+    /// <summary>Alle Treffer der Atlas-Suche als Mehrfachmarken (#2284, keys.searchSelectAll; in der Suchleiste;
+    /// Vorgabe Alt+Enter).</summary>
+    SearchSelectAllKey: Integer;
     /// <summary>Fenster öffnen (TShortCut, 0 = keins; Vorgabe Strg+Alt+P).</summary>
     ProblemsWindowKey: Integer;
     /// <summary>„Datei jetzt prüfen“ (#1744, keys.checkFile): offene Datei sofort prüfen, in jedem Modus von
@@ -197,6 +213,8 @@ type
     PeekDefinitionKey: Integer;
     /// <summary>Kürzel „Referenzen einblenden“ (#505, keys.peekReferences); Vorgabe Umschalt+Alt+F12.</summary>
     PeekReferencesKey: Integer;
+    /// <summary>Kürzel „Gegenstück zeigen“ (#2564, keys.counterpartView); Vorgabe 0 = keins.</summary>
+    CounterpartViewKey: Integer;
     /// <summary>Taste für „Lesezeichen 1 setzen“; 2–9 mit denselben Umschalttasten (#1104,
     /// bookmarks.quick.setKey); 0 = keine.</summary>
     QuickBookmarkSetKey: Integer;
@@ -207,6 +225,12 @@ type
     NextBookmarkKey: Integer;
     /// <summary>Taste „Voriges Lesezeichen“ (#1104, keys.previousBookmark); 0 = keine.</summary>
     PreviousBookmarkKey: Integer;
+    /// <summary>Taste „Nächstes offenes Lesezeichen der Gruppe“ (#2557, keys.bookmarks.nextOpen); 0 = keine.</summary>
+    BookmarkNextOpenKey: Integer;
+    /// <summary>Tasten des Ortsstapels „Stelle merken“ und „Zur gemerkten Stelle zurück“ (#2563,
+    /// keys.placeStack.push/pop); 0 = keine.</summary>
+    PlaceStackPushKey: Integer;
+    PlaceStackPopKey: Integer;
     /// <summary>Kürzel „Brotkrumenleiste“ (#590, keys.breadcrumbs); Vorgabe Strg+Umschalt+Punkt.</summary>
     BreadcrumbsKey: Integer;
     /// <summary>„Neue Zeile am Ende des Abschnitts“ (#1768, keys.sectionAppend): leere Zeile hinter dem letzten
@@ -293,6 +317,7 @@ begin
   Result.DuplicateLinesUpKey := cKeyShift + cKeyAlt + cKeyUp; // Umschalt+Alt+↑
   Result.DuplicateLinesDownKey := cKeyShift + cKeyAlt + cKeyDown; // Umschalt+Alt+↓
   Result.CompleteStatementKey := cKeyShift + cKeyCtrl + cKeyReturn; // Strg+Umschalt+Enter
+  Result.PasteAsKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('V'); // Strg+Umschalt+Alt+V
   // Strg+Umschalt+Alt+F hat die Suche in der Methode (#877).
   Result.FormatCodeKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('L'); // Strg+Umschalt+Alt+L
   Result.MultiCursorNextKey := cKeyCtrl + cKeyAlt + Ord('D'); // Strg+Alt+D
@@ -300,6 +325,12 @@ begin
   Result.MultiCursorLineEndsKey := cKeyShift + cKeyAlt + Ord('I'); // Alt+Umschalt+I
   Result.MultiCursorAboveKey := cKeyCtrl + cKeyAlt + cKeyUp; // Strg+Alt+↑
   Result.MultiCursorBelowKey := cKeyCtrl + cKeyAlt + cKeyDown; // Strg+Alt+↓
+  // Umschalt+Alt+↑/↓ gehören „Zeilen duplizieren“ (#634): darum mit Strg.
+  Result.MultiCursorBoxUpKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyUp; // Strg+Umschalt+Alt+↑
+  Result.MultiCursorBoxDownKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyDown; // Strg+Umschalt+Alt+↓
+  Result.MultiCursorBoxLeftKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyLeft; // Strg+Umschalt+Alt+←
+  Result.MultiCursorBoxRightKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyRight; // Strg+Umschalt+Alt+→
+  Result.MultiCursorSequenceKey := cKeyCtrl + cKeyAlt + Ord('N'); // Strg+Alt+N
   Result.CommandKeys := cDefaultCommandKeys;
 end;
 
@@ -328,12 +359,18 @@ begin
   DuplicateLinesUpKey := EnsureRange(DuplicateLinesUpKey, 0, $FFFF);
   DuplicateLinesDownKey := EnsureRange(DuplicateLinesDownKey, 0, $FFFF);
   CompleteStatementKey := EnsureRange(CompleteStatementKey, 0, $FFFF);
+  PasteAsKey := EnsureRange(PasteAsKey, 0, $FFFF);
   FormatCodeKey := EnsureRange(FormatCodeKey, 0, $FFFF);
   MultiCursorNextKey := EnsureRange(MultiCursorNextKey, 0, $FFFF);
   MultiCursorSkipKey := EnsureRange(MultiCursorSkipKey, 0, $FFFF);
   MultiCursorLineEndsKey := EnsureRange(MultiCursorLineEndsKey, 0, $FFFF);
   MultiCursorAboveKey := EnsureRange(MultiCursorAboveKey, 0, $FFFF);
   MultiCursorBelowKey := EnsureRange(MultiCursorBelowKey, 0, $FFFF);
+  MultiCursorBoxUpKey := EnsureRange(MultiCursorBoxUpKey, 0, $FFFF);
+  MultiCursorBoxDownKey := EnsureRange(MultiCursorBoxDownKey, 0, $FFFF);
+  MultiCursorBoxLeftKey := EnsureRange(MultiCursorBoxLeftKey, 0, $FFFF);
+  MultiCursorBoxRightKey := EnsureRange(MultiCursorBoxRightKey, 0, $FFFF);
+  MultiCursorSequenceKey := EnsureRange(MultiCursorSequenceKey, 0, $FFFF);
   CreateIssueKey := EnsureRange(CreateIssueKey, 0, $FFFF);
   GenerateMenuKey := EnsureRange(GenerateMenuKey, 0, $FFFF);
 end;
@@ -376,12 +413,18 @@ begin
   AIo.Number('DuplicateLinesUpKey', DuplicateLinesUpKey);
   AIo.Number('DuplicateLinesDownKey', DuplicateLinesDownKey);
   AIo.Number('CompleteStatementKey', CompleteStatementKey);
+  AIo.Number('PasteAsKey', PasteAsKey);
   AIo.Number('FormatCodeKey', FormatCodeKey);
   AIo.Number('MultiCursorNextKey', MultiCursorNextKey);
   AIo.Number('MultiCursorSkipKey', MultiCursorSkipKey);
   AIo.Number('MultiCursorLineEndsKey', MultiCursorLineEndsKey);
   AIo.Number('MultiCursorAboveKey', MultiCursorAboveKey);
   AIo.Number('MultiCursorBelowKey', MultiCursorBelowKey);
+  AIo.Number('MultiCursorBoxUpKey', MultiCursorBoxUpKey);
+  AIo.Number('MultiCursorBoxDownKey', MultiCursorBoxDownKey);
+  AIo.Number('MultiCursorBoxLeftKey', MultiCursorBoxLeftKey);
+  AIo.Number('MultiCursorBoxRightKey', MultiCursorBoxRightKey);
+  AIo.Number('MultiCursorSequenceKey', MultiCursorSequenceKey);
   ExchangeCommandKeys(AIo);
 end;
 
@@ -440,6 +483,8 @@ begin
   Result.SearchNextKey := cKeyF3; // F3
   Result.SearchPreviousKey := cKeyShift + cKeyF3; // Umschalt+F3
   Result.SearchMethodKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('F'); // Strg+Umschalt+Alt+F
+  Result.SearchKeepResultsKey := cKeyShift + cKeyCtrl + cKeyReturn; // Strg+Umschalt+Enter
+  Result.SearchSelectAllKey := cKeyAlt + cKeyReturn; // Alt+Enter
   Result.ProblemsWindowKey := cKeyCtrl + cKeyAlt + Ord('P'); // Strg+Alt+P
   Result.CheckFileKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('P'); // Strg+Umschalt+Alt+P
   Result.GotoInterfaceKey := 0;
@@ -458,10 +503,14 @@ begin
   Result.LastEditKey := cKeyCtrl + cKeyAlt + Ord('Q'); // Strg+Alt+Q
   Result.PeekDefinitionKey := cKeyAlt + cKeyF12; // Alt+F12
   Result.PeekReferencesKey := cKeyShift + cKeyAlt + cKeyF12; // Umschalt+Alt+F12
+  Result.CounterpartViewKey := 0;
   Result.QuickBookmarkSetKey := cKeyShift + cKeyCtrl + Ord('1'); // Strg+Umschalt+1
   Result.QuickBookmarkJumpKey := cKeyCtrl + Ord('1'); // Strg+1
   Result.NextBookmarkKey := 0;
   Result.PreviousBookmarkKey := 0;
+  Result.BookmarkNextOpenKey := cKeyCtrl + cKeyAlt + Ord('N'); // Strg+Alt+N
+  Result.PlaceStackPushKey := cKeyCtrl + cKeyAlt + cKeyInsert; // Strg+Alt+Einfg
+  Result.PlaceStackPopKey := cKeyCtrl + cKeyAlt + cKeyHome; // Strg+Alt+Pos1
   Result.BreadcrumbsKey := cKeyShift + cKeyCtrl + cKeyPeriod; // Strg+Umschalt+.
   Result.SectionAppendKey := 0;
   // Strg+Alt+↑/↓ springt in RAD Studio schon zwischen Methoden.
@@ -490,12 +539,16 @@ begin
   LastEditKey := EnsureRange(LastEditKey, 0, $FFFF);
   PeekDefinitionKey := EnsureRange(PeekDefinitionKey, 0, $FFFF);
   PeekReferencesKey := EnsureRange(PeekReferencesKey, 0, $FFFF);
+  CounterpartViewKey := EnsureRange(CounterpartViewKey, 0, $FFFF);
   BreadcrumbsKey := EnsureRange(BreadcrumbsKey, 0, $FFFF);
   SectionAppendKey := EnsureRange(SectionAppendKey, 0, $FFFF);
   QuickBookmarkSetKey := EnsureRange(QuickBookmarkSetKey, 0, $FFFF);
   QuickBookmarkJumpKey := EnsureRange(QuickBookmarkJumpKey, 0, $FFFF);
   NextBookmarkKey := EnsureRange(NextBookmarkKey, 0, $FFFF);
   PreviousBookmarkKey := EnsureRange(PreviousBookmarkKey, 0, $FFFF);
+  BookmarkNextOpenKey := EnsureRange(BookmarkNextOpenKey, 0, $FFFF);
+  PlaceStackPushKey := EnsureRange(PlaceStackPushKey, 0, $FFFF);
+  PlaceStackPopKey := EnsureRange(PlaceStackPopKey, 0, $FFFF);
   NextChangeKey := EnsureRange(NextChangeKey, 0, $FFFF);
   PreviousChangeKey := EnsureRange(PreviousChangeKey, 0, $FFFF);
   JumpToMatchKey := EnsureRange(JumpToMatchKey, 0, $FFFF);
@@ -513,6 +566,8 @@ begin
   SearchNextKey := EnsureRange(SearchNextKey, 0, $FFFF);
   SearchPreviousKey := EnsureRange(SearchPreviousKey, 0, $FFFF);
   SearchMethodKey := EnsureRange(SearchMethodKey, 0, $FFFF);
+  SearchKeepResultsKey := EnsureRange(SearchKeepResultsKey, 0, $FFFF);
+  SearchSelectAllKey := EnsureRange(SearchSelectAllKey, 0, $FFFF);
   NotificationsKey := EnsureRange(NotificationsKey, 0, $FFFF);
 end;
 
@@ -525,6 +580,8 @@ begin
   AIo.Number('SearchNextKey', SearchNextKey);
   AIo.Number('SearchPreviousKey', SearchPreviousKey);
   AIo.Number('SearchMethodKey', SearchMethodKey);
+  AIo.Number('SearchKeepResultsKey', SearchKeepResultsKey);
+  AIo.Number('SearchSelectAllKey', SearchSelectAllKey);
   AIo.Number('ProblemsWindowKey', ProblemsWindowKey);
   AIo.Number('CheckFileKey', CheckFileKey);
   AIo.Number('GotoInterfaceKey', GotoInterfaceKey);
@@ -543,10 +600,14 @@ begin
   AIo.Number('LastEditKey', LastEditKey);
   AIo.Number('PeekDefinitionKey', PeekDefinitionKey);
   AIo.Number('PeekReferencesKey', PeekReferencesKey);
+  AIo.Number('CounterpartViewKey', CounterpartViewKey);
   AIo.Number('QuickBookmarkSetKey', QuickBookmarkSetKey);
   AIo.Number('QuickBookmarkJumpKey', QuickBookmarkJumpKey);
   AIo.Number('NextBookmarkKey', NextBookmarkKey);
   AIo.Number('PreviousBookmarkKey', PreviousBookmarkKey);
+  AIo.Number('BookmarkNextOpenKey', BookmarkNextOpenKey);
+  AIo.Number('PlaceStackPushKey', PlaceStackPushKey);
+  AIo.Number('PlaceStackPopKey', PlaceStackPopKey);
   AIo.Number('BreadcrumbsKey', BreadcrumbsKey);
   AIo.Number('SectionAppendKey', SectionAppendKey);
   AIo.Number('NextChangeKey', NextChangeKey);

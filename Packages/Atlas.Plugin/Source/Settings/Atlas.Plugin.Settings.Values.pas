@@ -7,11 +7,11 @@
 // Die Server-Einstellungen unter den Feldern (Index, Speicher, XMLDoc,
 // Inlay-Hints, Schnellbefehle, Kompilieren nach dem Speichern) liegen in
 // %APPDATA%\Atlas\settings.json; TAtlasRoutedSettingsStore leitet sie dorthin
-// (Atlas.Core.Settings.Scopes).
+// (Atlas.Plugin.Settings.Scopes).
 // Die Felder liegen je Bereich in Atlas.Plugin.Settings.Values.<Bereich> (Records je Bereich nach x-area des
 // Plugin-Schemas); TAtlasPluginSettings reicht sie als Eigenschaften durch, die Zugriffe bleiben gleich.
 // Platform (#2929), damit Module die Werte ohne Fachcode von Base lesen; Laden und Speichern über
-// IAtlasSettingsStore bietet Atlas.Core.Settings.Plugin.
+// IAtlasSettingsStore bietet Atlas.Plugin.Settings.StoreIo.
 
 interface
 
@@ -23,6 +23,7 @@ uses
   Atlas.Plugin.Settings.Values.Completion,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.Values.Editor,
+  Atlas.Plugin.Settings.Values.Editor.UnitSearch,
   Atlas.Plugin.Settings.Values.General,
   Atlas.Plugin.Settings.Values.Highlighting,
   Atlas.Plugin.Settings.Values.Issues,
@@ -122,6 +123,8 @@ type
     cMaxMinimapScale = Atlas.Plugin.Settings.Values.Editor.cMaxMinimapScale;
     cMinMinimapColumn = Atlas.Plugin.Settings.Values.Editor.cMinMinimapColumn;
     cMaxMinimapColumn = Atlas.Plugin.Settings.Values.Editor.cMaxMinimapColumn;
+    cMinCounterpartWidth = Atlas.Plugin.Settings.Values.Editor.cMinCounterpartWidth;
+    cMaxCounterpartWidth = Atlas.Plugin.Settings.Values.Editor.cMaxCounterpartWidth;
     cMinBlockEndLines = Atlas.Plugin.Settings.Values.Editor.cMinBlockEndLines;
     cMaxBlockEndLines = Atlas.Plugin.Settings.Values.Editor.cMaxBlockEndLines;
     cMinInlineValuesPerLine = Atlas.Plugin.Settings.Values.Debug.cMinInlineValuesPerLine;
@@ -187,11 +190,19 @@ type
     cTryKindFinally = Atlas.Plugin.Settings.Values.Editor.cTryKindFinally;
     cTryKindExcept = Atlas.Plugin.Settings.Values.Editor.cTryKindExcept;
     cTryKindAsk = Atlas.Plugin.Settings.Values.Editor.cTryKindAsk;
+    cPasteAsRecord = Atlas.Plugin.Settings.Values.Editor.cPasteAsRecord;
+    cPasteAsClass = Atlas.Plugin.Settings.Values.Editor.cPasteAsClass;
     cMultiCursorModifierAlt = Atlas.Plugin.Settings.Values.Editor.cMultiCursorModifierAlt;
     cMultiCursorModifierCtrl = Atlas.Plugin.Settings.Values.Editor.cMultiCursorModifierCtrl;
+    cMultiCursorBoxShortLinesEnd = Atlas.Plugin.Settings.Values.Editor.cMultiCursorBoxShortLinesEnd;
+    cMultiCursorBoxShortLinesSkip = Atlas.Plugin.Settings.Values.Editor.cMultiCursorBoxShortLinesSkip;
     cDesignerSearchWindow = Atlas.Plugin.Settings.Values.Editor.cDesignerSearchWindow;
     cHelpSourceOnline = Atlas.Plugin.Settings.Values.General.cHelpSourceOnline;
     cHelpSourceLocal = Atlas.Plugin.Settings.Values.General.cHelpSourceLocal;
+    cDocVisibilityPublished = Atlas.Plugin.Settings.Values.General.cDocVisibilityPublished;
+    cDocVisibilityPublic = Atlas.Plugin.Settings.Values.General.cDocVisibilityPublic;
+    cDocVisibilityProtected = Atlas.Plugin.Settings.Values.General.cDocVisibilityProtected;
+    cDocVisibilityAll = Atlas.Plugin.Settings.Values.General.cDocVisibilityAll;
     cDesignerSearchPopup = Atlas.Plugin.Settings.Values.Editor.cDesignerSearchPopup;
     cDesignerScopeForm = Atlas.Plugin.Settings.Values.Editor.cDesignerScopeForm;
     cDesignerUsagesUnit = Atlas.Plugin.Settings.Values.Editor.cDesignerUsagesUnit;
@@ -261,6 +272,9 @@ type
     property AutoUses: Boolean read FCompletion.AutoUses write FCompletion.AutoUses;
     property ParameterHints: Boolean read FCompletion.ParameterHints write FCompletion.ParameterHints;
     property FormatPlaceholders: Boolean read FCompletion.FormatPlaceholders write FCompletion.FormatPlaceholders;
+    /// <summary>Erlaubte Werte im Parameter-Hint (#2584).</summary>
+    property ParameterValues: Boolean read FCompletion.ParameterValues write FCompletion.ParameterValues;
+    property FormatSpecifiers: Boolean read FCompletion.FormatSpecifiers write FCompletion.FormatSpecifiers;
     property OpenDelayMs: Integer read FCompletion.OpenDelayMs write FCompletion.OpenDelayMs;
     property PaletteKey: Integer read FEditingKeys.PaletteKey write FEditingKeys.PaletteKey;
     property CheckKey: Integer read FEditingKeys.CheckKey write FEditingKeys.CheckKey;
@@ -278,9 +292,12 @@ type
     property GroupInherited: Boolean read FCompletion.GroupInherited write FCompletion.GroupInherited;
     property CompletionVariantBranch: Boolean read FCompletion.CompletionVariantBranch
       write FCompletion.CompletionVariantBranch;
+    property CompletionExpectedTypeGroups: Boolean read FCompletion.CompletionExpectedTypeGroups
+      write FCompletion.CompletionExpectedTypeGroups;
     property CompletionListMode: string read FCompletion.CompletionListMode write FCompletion.CompletionListMode;
     property CompletionListScope: string read FCompletion.CompletionListScope write FCompletion.CompletionListScope;
     property SuggestionsLearned: Boolean read FCompletion.SuggestionsLearned write FCompletion.SuggestionsLearned;
+    property SuggestionsGuard: Boolean read FCompletion.SuggestionsGuard write FCompletion.SuggestionsGuard;
     property SuggestionsDelayMs: Integer read FCompletion.SuggestionsDelayMs write FCompletion.SuggestionsDelayMs;
     property SuggestionsMinShare: Integer read FCompletion.SuggestionsMinShare write FCompletion.SuggestionsMinShare;
     property SuggestionsMinCount: Integer read FCompletion.SuggestionsMinCount write FCompletion.SuggestionsMinCount;
@@ -320,13 +337,28 @@ type
       write FEditorNavigation.SearchResultsInMessages;
     property SearchResultsByRoutine: Boolean read FEditorNavigation.SearchResultsByRoutine
       write FEditorNavigation.SearchResultsByRoutine;
+    property SearchFormHitsInDesigner: Boolean read FEditorNavigation.SearchFormHitsInDesigner
+      write FEditorNavigation.SearchFormHitsInDesigner;
     property SearchReplace: Boolean read FEditorNavigation.SearchReplace write FEditorNavigation.SearchReplace;
     property SearchRegex: Boolean read FEditorNavigation.SearchRegex write FEditorNavigation.SearchRegex;
     property SearchHistory: Integer read FEditorNavigation.SearchHistory write FEditorNavigation.SearchHistory;
+    property SearchKeptResults: Integer read FEditorNavigation.SearchKeptResults
+      write FEditorNavigation.SearchKeptResults;
     property SearchMultiFile: Boolean read FEditorNavigation.SearchMultiFile write FEditorNavigation.SearchMultiFile;
     property SearchFileMasks: Boolean read FEditorNavigation.SearchFileMasks write FEditorNavigation.SearchFileMasks;
     property SearchFileMasksDefault: string read FEditorNavigation.SearchFileMasksDefault
       write FEditorNavigation.SearchFileMasksDefault;
+    property SearchPreserveCase: Boolean read FEditorNavigation.SearchPreserveCase
+      write FEditorNavigation.SearchPreserveCase;
+    property SearchSelectAll: Boolean read FEditorNavigation.SearchSelectAll
+      write FEditorNavigation.SearchSelectAll;
+    property SearchValue: Boolean read FEditorNavigation.SearchValue write FEditorNavigation.SearchValue;
+    property SearchValueSystemColors: Boolean read FEditorNavigation.SearchValueSystemColors
+      write FEditorNavigation.SearchValueSystemColors;
+    property SearchMeaning: Boolean read FEditorNavigation.SearchMeaning write FEditorNavigation.SearchMeaning;
+    property SearchOutput: Boolean read FEditorNavigation.SearchOutput write FEditorNavigation.SearchOutput;
+    property SearchRegexSnippets: string read FEditorNavigation.SearchRegexSnippets
+      write FEditorNavigation.SearchRegexSnippets;
     property SearchReplaceKey: Integer read FNavigationKeys.SearchReplaceKey write FNavigationKeys.SearchReplaceKey;
     property SearchFromFirstHit: Boolean read FEditorNavigation.SearchFromFirstHit
       write FEditorNavigation.SearchFromFirstHit;
@@ -334,6 +366,10 @@ type
     property SearchNextKey: Integer read FNavigationKeys.SearchNextKey write FNavigationKeys.SearchNextKey;
     property SearchPreviousKey: Integer read FNavigationKeys.SearchPreviousKey write FNavigationKeys.SearchPreviousKey;
     property SearchMethodKey: Integer read FNavigationKeys.SearchMethodKey write FNavigationKeys.SearchMethodKey;
+    property SearchKeepResultsKey: Integer read FNavigationKeys.SearchKeepResultsKey
+      write FNavigationKeys.SearchKeepResultsKey;
+    property SearchSelectAllKey: Integer read FNavigationKeys.SearchSelectAllKey
+      write FNavigationKeys.SearchSelectAllKey;
     property ServerPath: string read FGeneralServer.ServerPath write FGeneralServer.ServerPath;
     property PairGuides: Boolean read FHighlighting.PairGuides write FHighlighting.PairGuides;
     property PairOwners: Boolean read FHighlighting.PairOwners write FHighlighting.PairOwners;
@@ -358,6 +394,8 @@ type
       write FRules.ProblemsWindowScopeProject;
     property ProblemsWindowGroupBy: string read FRules.ProblemsWindowGroupBy write FRules.ProblemsWindowGroupBy;
     property ProblemsWindowColumns: string read FRules.ProblemsWindowColumns write FRules.ProblemsWindowColumns;
+    property ProblemsWindowHiddenControls: string read FRules.ProblemsWindowHiddenControls
+      write FRules.ProblemsWindowHiddenControls;
     property ProblemsWindowCompiler: Boolean read FRules.ProblemsWindowCompiler write FRules.ProblemsWindowCompiler;
     property ProblemsWindowFollowCursor: Boolean read FRules.ProblemsWindowFollowCursor
       write FRules.ProblemsWindowFollowCursor;
@@ -574,6 +612,8 @@ type
     property DebugEvaluateWindow: Boolean read FDebug.DebugEvaluateWindow write FDebug.DebugEvaluateWindow;
     property DebugEvaluateReplaceCtrlF7: Boolean read FDebug.DebugEvaluateReplaceCtrlF7
       write FDebug.DebugEvaluateReplaceCtrlF7;
+    property DebugEvaluateQualifyWith: Boolean read FDebug.DebugEvaluateQualifyWith
+      write FDebug.DebugEvaluateQualifyWith;
     property DebugEvaluateDataSetTable: Boolean read FDebug.DebugEvaluateDataSetTable
       write FDebug.DebugEvaluateDataSetTable;
     property DebugEvaluateDataSetTablePageSize: Integer read FDebug.DebugEvaluateDataSetTablePageSize
@@ -747,6 +787,11 @@ type
       write FGeneralServer.ExperimentalEnabled;
     property SetupChecklist: Boolean read FGeneral.SetupChecklist write FGeneral.SetupChecklist;
     property SetupChecklistSeen: Boolean read FGeneral.SetupChecklistSeen write FGeneral.SetupChecklistSeen;
+    property ActivityBar: Boolean read FGeneral.ActivityBar write FGeneral.ActivityBar;
+    property ActivityBarMode: string read FGeneral.ActivityBarMode write FGeneral.ActivityBarMode;
+    property ActivityBarItems: string read FGeneral.ActivityBarItems write FGeneral.ActivityBarItems;
+    property ActivityBarBadges: Boolean read FGeneral.ActivityBarBadges write FGeneral.ActivityBarBadges;
+    property WindowBarsHidden: string read FGeneral.WindowBarsHidden write FGeneral.WindowBarsHidden;
     property KeyOverview: Boolean read FNavigationKeys.KeyOverview write FNavigationKeys.KeyOverview;
     property KeyStartupCheck: Boolean read FEditingKeys.KeyStartupCheck write FEditingKeys.KeyStartupCheck;
     property ShortcutTips: Boolean read FGeneral.ShortcutTips write FGeneral.ShortcutTips;
@@ -807,9 +852,12 @@ type
     property UnitSearchGroupBy: string read FUnitSearch.UnitSearchGroupBy write FUnitSearch.UnitSearchGroupBy;
     property UnitSearchDefaultScope: string read FUnitSearch.UnitSearchDefaultScope
       write FUnitSearch.UnitSearchDefaultScope;
+    property UnitSearchRecent: Integer read FUnitSearch.UnitSearchRecent write FUnitSearch.UnitSearchRecent;
     property UnitSearchKey: Integer read FNavigationKeys.UnitSearchKey write FNavigationKeys.UnitSearchKey;
     property QuickOpen: Boolean read FEditorNavigation.QuickOpen write FEditorNavigation.QuickOpen;
     property QuickOpenLibrary: Boolean read FEditorNavigation.QuickOpenLibrary write FEditorNavigation.QuickOpenLibrary;
+    property QuickOpenSignatures: Boolean read FEditorNavigation.QuickOpenSignatures
+      write FEditorNavigation.QuickOpenSignatures;
     property QuickOpenKey: Integer read FNavigationKeys.QuickOpenKey write FNavigationKeys.QuickOpenKey;
     property NavHistory: Boolean read FEditorNavigation.NavHistory write FEditorNavigation.NavHistory;
     property MouseNavButtons: Boolean read FEditorNavigation.MouseNavButtons
@@ -823,6 +871,8 @@ type
       write FEditorNavigation.PeekShowImplementation;
     property ReferencesInferred: Boolean read FEditorNavigation.ReferencesInferred
       write FEditorNavigation.ReferencesInferred;
+    property ReferencesAccess: Boolean read FEditorNavigation.ReferencesAccess
+      write FEditorNavigation.ReferencesAccess;
     property ReferencesTextMatches: Boolean read FEditorNavigation.ReferencesTextMatches
       write FEditorNavigation.ReferencesTextMatches;
     property CallHierarchyDiagram: Boolean read FEditorNavigation.CallHierarchyDiagram
@@ -835,13 +885,22 @@ type
       write FEditorNavigation.DataFlowExcludeTests;
     property PeekDefinitionKey: Integer read FNavigationKeys.PeekDefinitionKey write FNavigationKeys.PeekDefinitionKey;
     property PeekReferencesKey: Integer read FNavigationKeys.PeekReferencesKey write FNavigationKeys.PeekReferencesKey;
+    property CounterpartViewKey: Integer read FNavigationKeys.CounterpartViewKey
+      write FNavigationKeys.CounterpartViewKey;
     property Outline: Boolean read FEditorNavigation.Outline write FEditorNavigation.Outline;
-    property OutlineAlphabetical: Boolean read FEditorNavigation.OutlineAlphabetical
-      write FEditorNavigation.OutlineAlphabetical;
+    property OutlineSort: string read FEditorNavigation.OutlineSort write FEditorNavigation.OutlineSort;
     property OutlineFollowCursor: Boolean read FEditorNavigation.OutlineFollowCursor
       write FEditorNavigation.OutlineFollowCursor;
     property OutlineConditions: Boolean read FEditorNavigation.OutlineConditions
       write FEditorNavigation.OutlineConditions;
+    property OutlineInherited: Boolean read FEditorNavigation.OutlineInherited
+      write FEditorNavigation.OutlineInherited;
+    property OutlineDragMembers: Boolean read FEditorNavigation.OutlineDragMembers
+      write FEditorNavigation.OutlineDragMembers;
+    property OutlineStructureView: string read FEditorNavigation.OutlineStructureView
+      write FEditorNavigation.OutlineStructureView;
+    property OutlineStructureViewFindings: Boolean read FEditorNavigation.OutlineStructureViewFindings
+      write FEditorNavigation.OutlineStructureViewFindings;
     property Breadcrumbs: Boolean read FStickyScroll.Breadcrumbs write FStickyScroll.Breadcrumbs;
     property BreadcrumbsShowUnit: Boolean read FStickyScroll.BreadcrumbsShowUnit
       write FStickyScroll.BreadcrumbsShowUnit;
@@ -957,6 +1016,8 @@ type
     property DesignerStructure: Boolean read FEditorView.DesignerStructure write FEditorView.DesignerStructure;
     property DesignerStructureHideOnForm: Boolean read FEditorView.DesignerStructureHideOnForm
       write FEditorView.DesignerStructureHideOnForm;
+    property DesignerStructureReparent: Boolean read FEditorView.DesignerStructureReparent
+      write FEditorView.DesignerStructureReparent;
     property DesignerDataBindings: Boolean read FEditorView.DesignerDataBindings
       write FEditorView.DesignerDataBindings;
     property DesignerExtractFrame: Boolean read FEditorView.DesignerExtractFrame
@@ -1157,6 +1218,18 @@ type
     property NextBookmarkKey: Integer read FNavigationKeys.NextBookmarkKey write FNavigationKeys.NextBookmarkKey;
     property PreviousBookmarkKey: Integer read FNavigationKeys.PreviousBookmarkKey
       write FNavigationKeys.PreviousBookmarkKey;
+    property BookmarkGroupsAutoDone: Boolean read FBookmarks.BookmarkGroupsAutoDone
+      write FBookmarks.BookmarkGroupsAutoDone;
+    property BookmarkNextOpenKey: Integer read FNavigationKeys.BookmarkNextOpenKey
+      write FNavigationKeys.BookmarkNextOpenKey;
+    property PlaceStack: Boolean read FBookmarks.PlaceStack write FBookmarks.PlaceStack;
+    property NoteReminders: Boolean read FBookmarks.NoteReminders write FBookmarks.NoteReminders;
+    property BookmarksHoverPreview: Boolean read FBookmarks.BookmarksHoverPreview
+      write FBookmarks.BookmarksHoverPreview;
+    property BookmarksTours: Boolean read FBookmarks.BookmarksTours write FBookmarks.BookmarksTours;
+    property PlaceStackPushKey: Integer read FNavigationKeys.PlaceStackPushKey
+      write FNavigationKeys.PlaceStackPushKey;
+    property PlaceStackPopKey: Integer read FNavigationKeys.PlaceStackPopKey write FNavigationKeys.PlaceStackPopKey;
     property StickyScroll: Boolean read FStickyScroll.StickyScroll write FStickyScroll.StickyScroll;
     property StickyScrollMaxLines: Integer read FStickyScroll.StickyScrollMaxLines
       write FStickyScroll.StickyScrollMaxLines;
@@ -1183,6 +1256,8 @@ type
       write FEditorView.MinimapHighlightMethod;
     property MinimapMarkers: Boolean read FEditorView.MinimapMarkers write FEditorView.MinimapMarkers;
     property MinimapClickJumps: Boolean read FEditorView.MinimapClickJumps write FEditorView.MinimapClickJumps;
+    property CounterpartPosition: string read FEditorView.CounterpartPosition write FEditorView.CounterpartPosition;
+    property CounterpartWidth: Integer read FEditorView.CounterpartWidth write FEditorView.CounterpartWidth;
     property MinimapNoticeShown: Boolean read FEditorView.MinimapNoticeShown write FEditorView.MinimapNoticeShown;
     property BreadcrumbsKey: Integer read FNavigationKeys.BreadcrumbsKey write FNavigationKeys.BreadcrumbsKey;
     property SectionAppendKey: Integer read FNavigationKeys.SectionAppendKey write FNavigationKeys.SectionAppendKey;
@@ -1237,6 +1312,9 @@ type
       write FEditorInsight.ExpressionTypeConversions;
     property ExpressionTypeConstValue: Boolean read FEditorInsight.ExpressionTypeConstValue
       write FEditorInsight.ExpressionTypeConstValue;
+    /// <summary>Ganzzahlige Werte auch hexadezimal und binär (#2561).</summary>
+    property ExpressionTypeRadix: Boolean read FEditorInsight.ExpressionTypeRadix
+      write FEditorInsight.ExpressionTypeRadix;
     property ExpressionTypeKey: Integer read FEditingKeys.ExpressionTypeKey write FEditingKeys.ExpressionTypeKey;
     property MethodPlacement: string read FEditorTyping.MethodPlacement write FEditorTyping.MethodPlacement;
     property RegionFolds: string read FEditorTyping.RegionFolds write FEditorTyping.RegionFolds;
@@ -1276,6 +1354,8 @@ type
       write FEditorTyping.CompleteStatementTryKind;
     property CompleteStatementMethodBody: Boolean read FEditorTyping.CompleteStatementMethodBody
       write FEditorTyping.CompleteStatementMethodBody;
+    property PasteAsObjectKind: string read FEditorTyping.PasteAsObjectKind write FEditorTyping.PasteAsObjectKind;
+    property PasteAsKey: Integer read FEditingKeys.PasteAsKey write FEditingKeys.PasteAsKey;
     property FormatCode: Boolean read FEditorTyping.FormatCode write FEditorTyping.FormatCode;
     property FormatCodeKey: Integer read FEditingKeys.FormatCodeKey write FEditingKeys.FormatCodeKey;
     property ContinuePattern: Boolean read FEditorTyping.ContinuePattern write FEditorTyping.ContinuePattern;
@@ -1285,12 +1365,39 @@ type
     property LinkedEditing: Boolean read FEditorTyping.LinkedEditing write FEditorTyping.LinkedEditing;
     property SmartPaste: string read FEditorTyping.SmartPaste write FEditorTyping.SmartPaste;
     property MultiCursorModifier: string read FEditorTyping.MultiCursorModifier write FEditorTyping.MultiCursorModifier;
+    /// <summary>Rahmen der Mehrfachmarken (#2290).</summary>
+    property MultiCursorBox: Boolean read FEditorTyping.MultiCursorBox write FEditorTyping.MultiCursorBox;
+    property MultiCursorBoxShortLines: string read FEditorTyping.MultiCursorBoxShortLines
+      write FEditorTyping.MultiCursorBoxShortLines;
+    /// <summary>Umschalt+Mausrad scrollt waagerecht (#3412).</summary>
+    property ShiftWheelHScroll: Boolean read FEditorTyping.ShiftWheelHScroll write FEditorTyping.ShiftWheelHScroll;
+    /// <summary>Strg+Z nur für Textänderungen (#3412).</summary>
+    property UndoSingleStep: Boolean read FEditorTyping.UndoSingleStep write FEditorTyping.UndoSingleStep;
+    /// <summary>Markierung wächst beim Mausrad mit (#3412).</summary>
+    property SelectWhileWheel: Boolean read FEditorTyping.SelectWhileWheel write FEditorTyping.SelectWhileWheel;
+    /// <summary>Skript-Engine „atlas“ für die Code-Vorlagen der IDE (#2656).</summary>
+    property TemplateScripts: Boolean read FEditorTyping.TemplateScripts write FEditorTyping.TemplateScripts;
+    /// <summary>Mitgelieferte Atlas-Vorlagen (#2656).</summary>
+    property TemplateBuiltins: Boolean read FEditorTyping.TemplateBuiltins write FEditorTyping.TemplateBuiltins;
+    /// <summary>Reiter „Atlas“ unter dem Editor (#2654).</summary>
+    property UnitTab: Boolean read FEditorTyping.UnitTab write FEditorTyping.UnitTab;
+    /// <summary>Abschnitte des Reiters „Atlas“, kommagetrennt (#2654).</summary>
+    property UnitTabSections: string read FEditorTyping.UnitTabSections write FEditorTyping.UnitTabSections;
     property MultiCursorNextKey: Integer read FEditingKeys.MultiCursorNextKey write FEditingKeys.MultiCursorNextKey;
     property MultiCursorSkipKey: Integer read FEditingKeys.MultiCursorSkipKey write FEditingKeys.MultiCursorSkipKey;
     property MultiCursorLineEndsKey: Integer read FEditingKeys.MultiCursorLineEndsKey
       write FEditingKeys.MultiCursorLineEndsKey;
     property MultiCursorAboveKey: Integer read FEditingKeys.MultiCursorAboveKey write FEditingKeys.MultiCursorAboveKey;
     property MultiCursorBelowKey: Integer read FEditingKeys.MultiCursorBelowKey write FEditingKeys.MultiCursorBelowKey;
+    property MultiCursorBoxUpKey: Integer read FEditingKeys.MultiCursorBoxUpKey write FEditingKeys.MultiCursorBoxUpKey;
+    property MultiCursorBoxDownKey: Integer read FEditingKeys.MultiCursorBoxDownKey
+      write FEditingKeys.MultiCursorBoxDownKey;
+    property MultiCursorBoxLeftKey: Integer read FEditingKeys.MultiCursorBoxLeftKey
+      write FEditingKeys.MultiCursorBoxLeftKey;
+    property MultiCursorBoxRightKey: Integer read FEditingKeys.MultiCursorBoxRightKey
+      write FEditingKeys.MultiCursorBoxRightKey;
+    property MultiCursorSequenceKey: Integer read FEditingKeys.MultiCursorSequenceKey
+      write FEditingKeys.MultiCursorSequenceKey;
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle (#2938, keys.commands; TAtlasCommandKeys).</summary>
     property CommandKeys: string read FEditingKeys.CommandKeys write FEditingKeys.CommandKeys;
     property DebugEnabled: Boolean read FDebug.DebugEnabled write FDebug.DebugEnabled;
@@ -1530,6 +1637,13 @@ type
     property PaletteSettingsPrefix: Boolean read FGeneral.PaletteSettingsPrefix write FGeneral.PaletteSettingsPrefix;
     property HelpEnabled: Boolean read FGeneral.HelpEnabled write FGeneral.HelpEnabled;
     property HelpSource: string read FGeneral.HelpSource write FGeneral.HelpSource;
+    property HelpDocBrowser: Boolean read FGeneral.HelpDocBrowser write FGeneral.HelpDocBrowser;
+    property HelpDocBrowserLinkWithEditor: Boolean read FGeneral.HelpDocBrowserLinkWithEditor
+      write FGeneral.HelpDocBrowserLinkWithEditor;
+    property HelpDocBrowserVisibility: string read FGeneral.HelpDocBrowserVisibility
+      write FGeneral.HelpDocBrowserVisibility;
+    property DocBrowserWindowPlaced: Boolean read FGeneral.DocBrowserWindowPlaced
+      write FGeneral.DocBrowserWindowPlaced;
     property DiagnosticsEditionCheck: Boolean read FGeneral.DiagnosticsEditionCheck
       write FGeneral.DiagnosticsEditionCheck;
     property EditionNoticeShown: Boolean read FGeneral.EditionNoticeShown write FGeneral.EditionNoticeShown;

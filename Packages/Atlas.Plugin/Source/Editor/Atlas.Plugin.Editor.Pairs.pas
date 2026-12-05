@@ -31,50 +31,13 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Plugin.Editor.Contract.Pairs;
 
 type
-  TAtlasPairToken = record
-    /// <summary>0-basierte Zeile und Zeichenindex in der Zeile.</summary>
-    Line: Integer;
-    Character: Integer;
-    Length: Integer;
-    Depth: Integer;
-    Unpaired: Boolean;
-    IsWord: Boolean;
-    /// <summary>Schlüsselwort der Anweisung, zu der der Block gehört (if, then, for, procedure …, #653).</summary>
-    Owner: Boolean;
-    /// <summary>Verschachtelung der Routine, in der das Token steht; 0 = Routine auf oberster Ebene (#1788).</summary>
-    Routine: Integer;
-  end;
-
-  /// <summary>Gepaarter Block (begin … end, repeat … until, class … end …), 0-basiert.</summary>
-  TAtlasPairBlock = record
-    OpenLine: Integer;
-    OpenCharacter: Integer;
-    CloseLine: Integer;
-    CloseCharacter: Integer;
-    Depth: Integer;
-    /// <summary>Erstes Besitzer-Schlüsselwort vor dem Öffner (if, else, for, procedure …), sonst der Öffner
-    /// (#653).</summary>
-    OwnerLine: Integer;
-    OwnerCharacter: Integer;
-    /// <summary>Verschachtelung der Routine, in der der Block steht; 0 = oberste Ebene (#1788).</summary>
-    Routine: Integer;
-    /// <summary>Rumpf einer Routine (begin bzw. asm nach dem Kopf, #1788).</summary>
-    IsRoutine: Boolean;
-  end;
-
-  /// <summary>Gefärbter Teil eines abgeleiteten Texts, z. B. des mitlaufenden Kopfs (#1229); Start 1-basiert.
-  /// </summary>
-  TAtlasPairSpan = record
-    Start: Integer;
-    Length: Integer;
-    Depth: Integer;
-    Unpaired: Boolean;
-    /// <summary>Verschachtelung der Routine (#1788).</summary>
-    Routine: Integer;
-  end;
+  TAtlasPairToken = Atlas.Plugin.Editor.Contract.Pairs.TAtlasPairToken;
+  TAtlasPairBlock = Atlas.Plugin.Editor.Contract.Pairs.TAtlasPairBlock;
+  TAtlasPairSpan = Atlas.Plugin.Editor.Contract.Pairs.TAtlasPairSpan;
 
   TAtlasPairs = class
   public
@@ -95,7 +58,6 @@ implementation
 uses
   System.Math,
   System.Generics.Defaults,
-  System.StrUtils,
   Atlas.Text.Chars;
 
 type
@@ -128,6 +90,8 @@ type
     FLine: Integer;
     FLineStart: Integer;
     FList: TList<TLexToken>;
+    /// <summary>Satzzeichen als geteilte Strings: eine große Unit hat Hunderttausende davon (#3504).</summary>
+    FSingles: array[0..127] of string;
     function CharAt(AIndex: Integer): Char;
     procedure Add(AStart, ALength: Integer; AIsWord, APlain: Boolean);
     procedure NewLine;
@@ -188,6 +152,67 @@ type
     function Run(const AText: string; out ABlocks: TArray<TAtlasPairBlock>): TArray<TAtlasPairToken>;
   end;
 
+const
+  /// <summary>Abstand von Groß- zu Kleinbuchstaben in ASCII.</summary>
+  cLowerOffset = Ord('a') - Ord('A');
+  /// <summary>Wörter, auf die HandleToken reagiert (Kopf, Öffner, Schließer). Jedes andere Wort ändert nichts; es
+  /// wird nur als Nachbar über TextAt gelesen.</summary>
+  cActionWords: array[0..21] of string = ('procedure', 'function', 'constructor', 'destructor', 'operator',
+    'implementation', 'interface', 'forward', 'external', 'begin', 'try', 'repeat', 'asm', 'case', 'record', 'class',
+    'dispinterface', 'object', 'end', 'until', 'finally', 'except');
+
+/// <summary>AText ist eines der Wörter AWords (Groß-/Kleinschreibung zählt). Wie MatchStr, aber ohne Vergleich
+/// über das Gebietsschema: Die Analyse prüft jedes Token einer Unit mehrfach (#3504).</summary>
+function InWords(const AText: string; const AWords: array of string): Boolean;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(AWords) do
+  begin
+    if AText = AWords[mIndex] then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Das Wort aus cActionWords, das AText ohne Rücksicht auf Groß-/Kleinschreibung (ASCII) ist; '' sonst.
+/// Ohne neuen String: Bezeichner sind fast alle Token einer Unit.</summary>
+function ActionWord(const AText: string): string;
+var
+  mIndex, mChar: Integer;
+  mSame: Boolean;
+  mCh: Char;
+begin
+  for mIndex := 0 to High(cActionWords) do
+  begin
+    if Length(cActionWords[mIndex]) <> Length(AText) then
+    begin
+      Continue;
+    end;
+    mSame := True;
+    for mChar := 1 to Length(AText) do
+    begin
+      mCh := AText[mChar];
+      if (mCh >= 'A') and (mCh <= 'Z') then
+      begin
+        mCh := Char(Ord(mCh) + cLowerOffset);
+      end;
+      if mCh <> cActionWords[mIndex][mChar] then
+      begin
+        mSame := False;
+        Break;
+      end;
+    end;
+    if mSame then
+    begin
+      Exit(cActionWords[mIndex]);
+    end;
+  end;
+  Result := '';
+end;
+
 { TPairLexer }
 
 function TPairLexer.CharAt(AIndex: Integer): Char;
@@ -199,7 +224,18 @@ procedure TPairLexer.Add(AStart, ALength: Integer; AIsWord, APlain: Boolean);
 var
   mToken: TLexToken;
 begin
-  mToken.Text := Copy(FText, AStart, ALength);
+  if (ALength = 1) and not AIsWord and (Ord(FText[AStart]) <= High(FSingles)) then
+  begin
+    if FSingles[Ord(FText[AStart])] = '' then
+    begin
+      FSingles[Ord(FText[AStart])] := FText[AStart];
+    end;
+    mToken.Text := FSingles[Ord(FText[AStart])];
+  end
+  else
+  begin
+    mToken.Text := Copy(FText, AStart, ALength);
+  end;
   mToken.Line := FLine;
   mToken.Character := AStart - FLineStart;
   mToken.IsWord := AIsWord;
@@ -232,9 +268,9 @@ end;
 
 procedure TPairLexer.LexSlash;
 begin
+  // Geteilt durch: wie die übrigen Rechenzeichen kein Token.
   if CharAt(FIndex + 1) <> '/' then
   begin
-    Add(FIndex, 1, False, False);
     Exit;
   end;
   while (FIndex < Length(FText)) and (FText[FIndex + 1] <> #10) do
@@ -350,7 +386,9 @@ begin
       begin
         SkipNumber;
       end;
-    ' ', #9, #13:
+    // Rechenzeichen und Vergleiche liest die Analyse nie, auch nicht als Nachbarn eines Schlüsselworts; in einer
+    // großen Unit sind sie die meisten Token (#3504).
+    ' ', #9, #13, '+', '-', '*', '<', '>', '@':
       begin
       end;
   else
@@ -508,21 +546,21 @@ var
   mPrevious: string;
 begin
   mPrevious := TextAt(AIndex - 1);
-  if MatchStr(AWord, ['begin', 'try', 'repeat', 'asm']) then
+  if InWords(AWord, ['begin', 'try', 'repeat', 'asm']) then
   begin
     Result := True;
   end
   else if AWord = 'case' then
   begin
-    Result := not MatchStr(TopWord, ['record', 'class', 'object']);
+    Result := not InWords(TopWord, ['record', 'class', 'object']);
   end
   else if AWord = 'record' then
   begin
-    Result := MatchStr(mPrevious, ['=', ':', 'of', 'packed']);
+    Result := InWords(mPrevious, ['=', ':', 'of', 'packed']);
   end
-  else if MatchStr(AWord, ['class', 'interface', 'dispinterface']) then
+  else if InWords(AWord, ['class', 'interface', 'dispinterface']) then
   begin
-    Result := MatchStr(mPrevious, ['=', 'packed']) and (TextAt(AIndex + 1) <> 'of') and
+    Result := InWords(mPrevious, ['=', 'packed']) and (TextAt(AIndex + 1) <> 'of') and
       (AfterParens(AIndex + 1) <> ';');
   end
   else
@@ -557,11 +595,11 @@ begin
   while Result >= 0 do
   begin
     mText := TextAt(Result);
-    if MatchStr(mText, AWords) then
+    if InWords(mText, AWords) then
     begin
       Exit;
     end;
-    if MatchStr(mText, [';', 'begin', 'end', 'then', 'do', 'else', 'of', 'try', 'finally', 'except', 'repeat',
+    if InWords(mText, [';', 'begin', 'end', 'then', 'do', 'else', 'of', 'try', 'finally', 'except', 'repeat',
       'until', 'asm']) then
     begin
       Break;
@@ -584,11 +622,11 @@ begin
   while not mDone and (mFound <= High(FTokens)) do
   begin
     mText := TextAt(mFound);
-    if MatchStr(mText, ['(', '[']) then
+    if InWords(mText, ['(', '[']) then
     begin
       Inc(mParens);
     end
-    else if MatchStr(mText, [')', ']']) then
+    else if InWords(mText, [')', ']']) then
     begin
       Dec(mParens);
     end
@@ -599,7 +637,7 @@ begin
     end
     else
     begin
-      mDone := MatchStr(mText, [';', 'begin', 'end']);
+      mDone := InWords(mText, [';', 'begin', 'end']);
     end;
     Inc(mFound);
   end;
@@ -682,7 +720,7 @@ begin
   begin
     AddCaseOwner(AOpen, AIndex, FBlocks.Count);
   end
-  else if MatchStr(AOpen.Word, ['begin', 'asm']) then
+  else if InWords(AOpen.Word, ['begin', 'asm']) then
   begin
     AddStatementOwners(AOpen, AIndex, FBlocks.Count);
   end;
@@ -693,14 +731,14 @@ var
   mPrevious: string;
 begin
   mPrevious := TextAt(AIndex - 1);
-  Result := (FBlocks.Count = 0) and not MatchStr(mPrevious, ['=', ':', 'to', 'of', '(', ',']);
+  Result := (FBlocks.Count = 0) and not InWords(mPrevious, ['=', ':', 'to', 'of', '(', ',']);
   if Result and (AWord = 'operator') then
   begin
     Result := mPrevious = 'class';
   end
   else if Result then
   begin
-    Result := MatchStr(AWord, ['procedure', 'function', 'constructor', 'destructor']);
+    Result := InWords(AWord, ['procedure', 'function', 'constructor', 'destructor']);
   end;
 end;
 
@@ -719,12 +757,12 @@ begin
     FInInterface := False;
   end
   // Abschnitt interface der Unit, nicht der Typ "IFoo = interface" (#1788).
-  else if (AWord = 'interface') and (FBlocks.Count = 0) and not MatchStr(TextAt(AIndex - 1), ['=', 'packed']) then
+  else if (AWord = 'interface') and (FBlocks.Count = 0) and not InWords(TextAt(AIndex - 1), ['=', 'packed']) then
   begin
     FHeaders.Clear;
     FInInterface := True;
   end
-  else if MatchStr(AWord, ['forward', 'external']) and (FBlocks.Count = 0) and (FHeaders.Count > 0) then
+  else if InWords(AWord, ['forward', 'external']) and (FBlocks.Count = 0) and (FHeaders.Count > 0) then
   begin
     FHeaders.Delete(FHeaders.Count - 1);
   end;
@@ -795,7 +833,7 @@ begin
   begin
     Emit(AIndex, 0, True);
   end
-  else if MatchStr(AWord, ['finally', 'except']) and (TopWord = 'try') then
+  else if InWords(AWord, ['finally', 'except']) and (TopWord = 'try') then
   begin
     Emit(AIndex, FBlocks.Count - 1, False);
   end;
@@ -807,18 +845,22 @@ var
 begin
   if not FTokens[AIndex].IsWord then
   begin
-    if MatchStr(FTokens[AIndex].Text, ['(', '[']) then
+    if InWords(FTokens[AIndex].Text, ['(', '[']) then
     begin
       OpenBracket(AIndex);
     end
-    else if MatchStr(FTokens[AIndex].Text, [')', ']']) then
+    else if InWords(FTokens[AIndex].Text, [')', ']']) then
     begin
       CloseBracket(AIndex);
     end;
   end
   else if not FTokens[AIndex].Plain then
   begin
-    mWord := LowerCase(FTokens[AIndex].Text);
+    mWord := ActionWord(FTokens[AIndex].Text);
+    if mWord = '' then
+    begin
+      Exit;
+    end;
     TrackHeaders(AIndex, mWord);
     if Opens(AIndex, mWord) then
     begin

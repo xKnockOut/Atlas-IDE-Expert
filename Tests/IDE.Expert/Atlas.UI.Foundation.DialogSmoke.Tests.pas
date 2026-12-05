@@ -37,9 +37,9 @@ uses
   Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices,
   Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog,
   Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog,
-  Atlas.UI.Editor.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Hosting.LearnedList,
   Atlas.Vcl.Forms.Choice,
-  Atlas.UI.Settings.Transfer,
+  Atlas.IDE.Base.Settings.Hosting.TransferDialog,
   Atlas.Tests.DialogSmoke;
 
 { TAtlasBaseDialogSmokeTests }

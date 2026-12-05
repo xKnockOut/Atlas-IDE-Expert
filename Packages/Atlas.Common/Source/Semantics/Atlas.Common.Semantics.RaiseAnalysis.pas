@@ -477,7 +477,7 @@ type
     FQueue: TList<TRaiseStep>;
     function TextOf(const AFileName: string; out AText: string): Boolean;
     function TreeOf(const AFileName: string): TSyntaxTree;
-    function FactsKey(const ASymbol: TResolvedSymbol; const AText: string): string;
+    function FactsKey(const ASymbol: TResolvedSymbol): string;
     function FactsOf(const ASymbol: TResolvedSymbol): TRaiseRoutineFacts;
     function ScanFacts(const ASymbol: TResolvedSymbol): TRaiseRoutineFacts;
     function ChainOf(const AClassName: string): TArray<string>;
@@ -558,7 +558,7 @@ begin
   end;
 end;
 
-function TRaiseRun.FactsKey(const ASymbol: TResolvedSymbol; const AText: string): string;
+function TRaiseRun.FactsKey(const ASymbol: TResolvedSymbol): string;
 var
   mGeneration: Int64;
 begin
@@ -613,7 +613,7 @@ begin
   begin
     Exit;
   end;
-  mKey := FactsKey(ASymbol, mText);
+  mKey := FactsKey(ASymbol);
   if Assigned(FSource.Cache) and FSource.Cache.TryGet(mKey, Result) then
   begin
     Exit;

@@ -8,14 +8,17 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.ToolsApi.EditorLines.Lens;
 
 type
   TAtlasTestUnitLensComposition = record
   public
     /// <summary>Neue Code Lens zur Testunit; ASession liefert die laufende Sitzung (startet keinen Server), ARun
-    /// schickt Befehle an den Server. Der Aufrufer gibt das Objekt frei.</summary>
-    class function NewLens(const ASession: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc): TObject; static;
+    /// schickt Befehle an den Server, AElements kennt gezeichnete und ausgeblendete Elemente. Der Aufrufer gibt das
+    /// Objekt frei.</summary>
+    class function NewLens(const ASession: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc;
+      const AElements: IAtlasEditorElements): TObject; static;
   end;
 
 implementation
@@ -26,7 +29,7 @@ uses
 { TAtlasTestUnitLensComposition }
 
 class function TAtlasTestUnitLensComposition.NewLens(const ASession: TFunc<TLspSession>;
-  const ARun: TAtlasLensCommandProc): TObject;
+  const ARun: TAtlasLensCommandProc; const AElements: IAtlasEditorElements): TObject;
 var
   mSession: TFunc<TLspSession>;
 begin
@@ -35,7 +38,7 @@ begin
     function: TLspSession
     begin
       Result := mSession();
-    end, ARun);
+    end, ARun, AElements);
 end;
 
 end.

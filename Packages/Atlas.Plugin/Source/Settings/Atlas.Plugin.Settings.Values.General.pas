@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Settings.Values.General;
 
 // Einstellungen des IDE-Plugins, Bereich Allgemein (Statusfeld, Server, Index, Robustheit) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
+// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
 // fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 
 interface
@@ -53,6 +53,12 @@ const
   /// </summary>
   cHelpSourceOnline = 'online';
   cHelpSourceLocal = 'local';
+  /// <summary>Werte von help.docBrowser.visibility (#2430): kleinste Sichtbarkeit im Fenster „Atlas-Doku“.
+  /// </summary>
+  cDocVisibilityPublished = 'published';
+  cDocVisibilityPublic = 'public';
+  cDocVisibilityProtected = 'protected';
+  cDocVisibilityAll = 'all';
 
 type
   /// <summary>Plugin-Einstellungen: Server, Index, sicherer Modus, Architektur und Hotspots.</summary>
@@ -180,6 +186,18 @@ type
     /// <summary>Die Prüfliste war schon einmal offen (#625); vorher öffnet sie beim Start in jedem Fall. Kein
     /// Schlüssel in atlas.json, nur Zustand des Plugins.</summary>
     SetupChecklistSeen: Boolean;
+    /// <summary>Aktivitätsleisten links und rechts am IDE-Hauptfenster (#3055, ui.activityBar.enabled); Vorgabe aus.
+    /// </summary>
+    ActivityBar: Boolean;
+    /// <summary>Klickverhalten der Aktivitätsleisten: toggle (Vorgabe) oder switch (ui.activityBar.mode).</summary>
+    ActivityBarMode: string;
+    /// <summary>Lage der Einträge (ui.activityBar.items), Form in TAtlasActivityLayout; '' = Vorgabe.</summary>
+    ActivityBarItems: string;
+    /// <summary>Zähler an den Symbolen der Aktivitätsleisten (ui.activityBar.badges).</summary>
+    ActivityBarBadges: Boolean;
+    /// <summary>Ausgeblendete Elemente der Leisten der Andockfenster (ui.windowBars.hiddenControls), Form in
+    /// TAtlasWindowBars; '' = alles sichtbar.</summary>
+    WindowBarsHidden: string;
     /// <summary>Tastenkürzel-Tipps (#600, shortcutTips.enabled): nach einem Aufruf per Maus kurz das Kürzel
     /// zeigen; aus: Atlas beobachtet keine Aufrufe und zählt nichts.</summary>
     ShortcutTips: Boolean;
@@ -223,6 +241,15 @@ type
     HelpEnabled: Boolean;
     /// <summary>Quelle der Hilfe (#1886, help.source): cHelpSourceOnline oder cHelpSourceLocal.</summary>
     HelpSource: string;
+    /// <summary>Fenster „Atlas-Doku“ anbieten (#2430, help.docBrowser).</summary>
+    HelpDocBrowser: Boolean;
+    /// <summary>Auswahl im Fenster „Atlas-Doku“ folgt dem Cursor (#2430, help.docBrowser.linkWithEditor).</summary>
+    HelpDocBrowserLinkWithEditor: Boolean;
+    /// <summary>Kleinste gezeigte Sichtbarkeit (#2430, help.docBrowser.visibility): cDocVisibility….</summary>
+    HelpDocBrowserVisibility: string;
+    /// <summary>Zustand: Das Fenster „Atlas-Doku“ wurde einmal rechts neben die Projektverwaltung gelegt
+    /// (ui.docBrowserWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
+    DocBrowserWindowPlaced: Boolean;
     /// <summary>Kommandozeilen-Compiler prüfen (#1822, diagnostics.editionCheck): ohne dcc32/dcc64 Hinweis und
     /// Projektaufgaben mit dcc oder MSBuild abgeschaltet.</summary>
     DiagnosticsEditionCheck: Boolean;
@@ -247,7 +274,9 @@ implementation
 uses
   System.Math,
   System.SysUtils,
-  Atlas.Plugin.Notifications.Sources;
+  Atlas.Plugin.ActivityBar.Layout,
+  Atlas.Plugin.Notifications.Sources,
+  Atlas.Plugin.Settings.WindowBars;
 
 { TAtlasPluginGeneralServerSettings }
 
@@ -359,6 +388,11 @@ begin
   Result.HotspotsWindowPlaced := False;
   Result.SetupChecklist := True;
   Result.SetupChecklistSeen := False;
+  Result.ActivityBar := False;
+  Result.ActivityBarMode := TAtlasActivityLayout.cToggle;
+  Result.ActivityBarItems := '';
+  Result.ActivityBarBadges := True;
+  Result.WindowBarsHidden := '';
   Result.ShortcutTips := True;
   Result.ShortcutTipsScope := 'all';
   Result.UpdatesCheck := False;
@@ -374,6 +408,10 @@ begin
   Result.PaletteSettingsPrefix := True;
   Result.HelpEnabled := True;
   Result.HelpSource := cHelpSourceOnline;
+  Result.HelpDocBrowser := True;
+  Result.HelpDocBrowserLinkWithEditor := False;
+  Result.HelpDocBrowserVisibility := cDocVisibilityPublic;
+  Result.DocBrowserWindowPlaced := False;
   Result.DiagnosticsEditionCheck := True;
   Result.EditionNoticeShown := False;
   Result.SettingsBackupBeforeImport := True;
@@ -421,6 +459,11 @@ begin
   UpdatesChannel := Choice(UpdatesChannel, ['stable', 'prerelease']);
   UpdatesNewModules := Choice(UpdatesNewModules, ['ask', 'install', 'skip']);
   HelpSource := Choice(HelpSource, [cHelpSourceOnline, cHelpSourceLocal]);
+  HelpDocBrowserVisibility := Choice(HelpDocBrowserVisibility, [cDocVisibilityPublic, cDocVisibilityPublished,
+    cDocVisibilityProtected, cDocVisibilityAll]);
+  ActivityBarMode := Choice(ActivityBarMode, [TAtlasActivityLayout.cToggle, TAtlasActivityLayout.cSwitch]);
+  ActivityBarItems := TAtlasActivityLayout.Normalize(ActivityBarItems);
+  WindowBarsHidden := TAtlasWindowBars.Normalize(WindowBarsHidden);
 end;
 
 procedure TAtlasPluginGeneralSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -435,6 +478,11 @@ begin
   AIo.Flag('HotspotsWindowPlaced', HotspotsWindowPlaced);
   AIo.Flag('SetupChecklist', SetupChecklist);
   AIo.Flag('SetupChecklistSeen', SetupChecklistSeen);
+  AIo.Flag('ActivityBar', ActivityBar);
+  AIo.Text('ActivityBarMode', ActivityBarMode);
+  AIo.Text('ActivityBarItems', ActivityBarItems);
+  AIo.Flag('ActivityBarBadges', ActivityBarBadges);
+  AIo.Text('WindowBarsHidden', WindowBarsHidden);
   AIo.Flag('ShortcutTips', ShortcutTips);
   AIo.Text('ShortcutTipsScope', ShortcutTipsScope);
   AIo.Flag('UpdatesCheck', UpdatesCheck);
@@ -450,6 +498,10 @@ begin
   AIo.Flag('PaletteSettingsPrefix', PaletteSettingsPrefix);
   AIo.Flag('HelpEnabled', HelpEnabled);
   AIo.Text('HelpSource', HelpSource);
+  AIo.Flag('HelpDocBrowser', HelpDocBrowser);
+  AIo.Flag('HelpDocBrowserLinkWithEditor', HelpDocBrowserLinkWithEditor);
+  AIo.Text('HelpDocBrowserVisibility', HelpDocBrowserVisibility);
+  AIo.Flag('DocBrowserWindowPlaced', DocBrowserWindowPlaced);
   AIo.Flag('DiagnosticsEditionCheck', DiagnosticsEditionCheck);
   AIo.Flag('EditionNoticeShown', EditionNoticeShown);
   AIo.Flag('SettingsBackupBeforeImport', SettingsBackupBeforeImport);

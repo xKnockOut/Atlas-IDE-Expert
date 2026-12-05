@@ -8,7 +8,7 @@ interface
 
 uses
   Vcl.StdCtrls,
-  Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.VersionControl.Shell.SettingsPart;
 
@@ -87,10 +87,12 @@ begin
     [TAtlasVcsShellTextId.SettingsVcsBranchSvnSourceHead, TAtlasVcsShellTextId.SettingsVcsBranchSvnSourceWorkingCopy],
     TArray<string>.Create('head', 'workingCopy'));
   FVcsBranchSvnSource.Width := FVcsBranchSvnSource.ScaleValue(cSvnChoiceWidth);
-  FVcsBranchSvnAfter := AddChoice('vcs.branch.svn.after', TAtlasVcsShellTextId.SettingsVcsBranchSvnAfter,
-    [TAtlasVcsBranchingTextId.VcsBranchAfterSwitch, TAtlasVcsBranchingTextId.VcsBranchAfterCheckout,
-      TAtlasVcsBranchingTextId.VcsBranchAfterNone],
-    TArray<string>.Create('switch', 'checkout', 'none'));
+  FVcsBranchSvnAfter := Host.AddChoice('vcs.branch.svn.after',
+    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchSvnAfter),
+    TArray<string>.Create(TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchAfterSwitch),
+      TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchAfterCheckout),
+      TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchAfterNone)),
+    TArray<string>.Create('switch', 'checkout', 'none')) as TAtlasChoiceBox;
   FVcsBranchSvnAfter.Width := FVcsBranchSvnAfter.ScaleValue(cSvnChoiceWidth);
   Host.AddText('vcs.branch.svn.checkoutFolder', TAtlasVcsShellTexts.Text(
     TAtlasVcsShellTextId.SettingsVcsBranchSvnFolder));

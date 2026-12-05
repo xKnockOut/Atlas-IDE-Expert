@@ -38,9 +38,6 @@ type
   TDocTarget = Atlas.Common.Semantics.DocJson.TDocTarget;
 
   TLspDocumentation = class
-  public const
-    /// <summary>Höchstens so viele Stufen inheritdoc hintereinander.</summary>
-    cMaxInheritDepth = TDocLoader.cMaxInheritDepth;
   public type
     /// <summary>Liest und parst jede Datei einmal (#2426); für mehrere Load einer Anfrage (Überladungen der
     /// Parameterhilfe) gemeinsam nutzbar. Der Aufrufer gibt ihn frei.</summary>

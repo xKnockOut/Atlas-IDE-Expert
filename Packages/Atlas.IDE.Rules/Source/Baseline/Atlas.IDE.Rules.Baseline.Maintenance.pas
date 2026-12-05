@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Rules.Baseline.Maintenance;
 
 // Baseline und Unterdrückungen des aktiven Projekts im Modul Prüfregeln (#97,
-// #147, #1755; vorher Atlas.IDE.Settings.ServerActions in Base): Stand der
+// #147, #1755; vorher Atlas.IDE.Base.Settings.Hosting.ServerActions in Base): Stand der
 // Baseline zählen, neu erzeugen (--check … --update-baseline) und löschen,
 // Unterdrückungen je Regel auswerten (--suppression-stats). AtlasServer.exe
 // läuft über TAtlasIdeServerActions.RunTool von Base; Werkzeug und Datei der

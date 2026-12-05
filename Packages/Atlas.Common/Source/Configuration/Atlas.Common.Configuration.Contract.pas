@@ -362,8 +362,9 @@ type
     PropertyRange: TTextRange;
   end;
 
-  /// <summary>Formatierung (#43). Given sagt, welche Werte aus atlas.json bzw. dem
-  /// Editor stammen; nur die haben Vorrang vor .editorconfig.</summary>
+  /// <summary>Formatierung (#43). Given sagt, welche Werte aus atlas.json stammen; nur die haben Vorrang vor
+  /// .editorconfig. Defaults nennt die Werte, die nur global gesetzt sind (settings.json bzw. Editor-Ebene):
+  /// Sie gelten vor den Editor-Optionen, .editorconfig geht ihnen vor.</summary>
   TFormatStyle = record
     IndentSize: Integer;
     UseTabs: Boolean;
@@ -393,6 +394,7 @@ type
     /// <summary>Beim Formatieren der ganzen Datei die uses sortieren wie /sortuses, ohne zu streichen.</summary>
     SortUses: Boolean;
     Given: TFormatKeys;
+    Defaults: TFormatKeys;
     class function Default: TFormatStyle; static;
     /// <summary>Eine Einrückstufe: Tab, IndentSize Leerzeichen oder (ohne Größe) zwei Leerzeichen.</summary>
     function IndentUnit: string;
@@ -551,6 +553,12 @@ type
     InlineCode: Boolean;
     /// <summary>Code-Aktion „Klasse in eigene Unit verschieben“ (#103, experimentell).</summary>
     MoveClass: Boolean;
+    /// <summary>Unit aufteilen nach Zusammenhang (#2154): Code-Aktion auf zu langen Units und Fenster im Plugin.
+    /// </summary>
+    SplitUnit: Boolean;
+    /// <summary>Zielgröße beim Aufteilen: Grenze von metric-unit-length (gesetzt von der Shell, nicht gelesen).
+    /// </summary>
+    SplitUnitMaxLines: Integer;
     /// <summary>Nach dem Umbenennen einer Unit anbieten, uses und qualifizierte Bezeichner nachzuziehen (#512,
     /// experimentell); "ask" = True, "off" = False.</summary>
     UnitRenameFollowUp: Boolean;
@@ -1420,6 +1428,7 @@ begin
   Result.AlignComments := False;
   Result.SortUses := False;
   Result.Given := [];
+  Result.Defaults := [];
 end;
 
 { TCompilerSettings }
@@ -1454,6 +1463,8 @@ begin
   ASettings.ResolveWith := True;
   ASettings.InlineCode := False;
   ASettings.MoveClass := False;
+  ASettings.SplitUnit := True;
+  ASettings.SplitUnitMaxLines := 0;
   ASettings.UnitRenameFollowUp := False;
   ASettings.CreateMethod := True;
   ASettings.CreateMethodSection := 'private';

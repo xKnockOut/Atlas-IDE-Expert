@@ -1,0 +1,176 @@
+﻿unit Atlas.IDE.Base.Commands.Adapters.PaletteSources.Tests;
+
+// Tests der Verteilung der Zusatzquellen der Befehlspalette (#2294): Präfix wählt die Quelle, sonst die ohne
+// Präfix; Gruppe und Ausführen der aktiven Quelle; Combine reicht eine einzelne Quelle ohne Präfix durch.
+
+interface
+
+uses
+  System.SysUtils,
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TAtlasModulePaletteSourcesTests = class
+  private
+    FShown: string;
+    FLog: string;
+    function Log: TProc<string>;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure PrefixChoosesSource;
+    [Test]
+    procedure ExecuteGoesToActiveSource;
+    [Test]
+    procedure CombineKeepsSingleSource;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Commands.Contract,
+  Atlas.IDE.Base.Commands.Adapters.PaletteSources;
+
+type
+  /// <summary>Quelle zum Schein: zeigt ihren Namen samt Eingabe als Gruppe und meldet Aufrufe an ALog.</summary>
+  TFakeSource = class(TInterfacedObject, IAtlasPaletteSource)
+  private
+    FName: string;
+    FLog: TProc<string>;
+    FShow: TProc<TAtlasPaletteGroup>;
+  public
+    constructor Create(const AName: string; const ALog: TProc<string>);
+    procedure Opened(const AShow: TProc<TAtlasPaletteGroup>);
+    procedure Changed(const APattern: string);
+    procedure Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
+    procedure Closed;
+  end;
+
+  TFakePrefixSource = class(TFakeSource, IAtlasPalettePrefix)
+  public
+    function Prefix: string;
+  end;
+
+constructor TFakeSource.Create(const AName: string; const ALog: TProc<string>);
+begin
+  inherited Create;
+  FName := AName;
+  FLog := ALog;
+end;
+
+procedure TFakeSource.Opened(const AShow: TProc<TAtlasPaletteGroup>);
+begin
+  FShow := AShow;
+end;
+
+procedure TFakeSource.Changed(const APattern: string);
+begin
+  FLog(FName + ':' + APattern + ';');
+  FShow(TAtlasPaletteGroup.Create(FName, '', APattern, nil));
+end;
+
+procedure TFakeSource.Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
+begin
+  FLog(FName + '!' + AItem.Id + ';');
+end;
+
+procedure TFakeSource.Closed;
+begin
+  FShow := nil;
+end;
+
+function TFakePrefixSource.Prefix: string;
+begin
+  Result := '?';
+end;
+
+{ TAtlasModulePaletteSourcesTests }
+
+function TAtlasModulePaletteSourcesTests.Log: TProc<string>;
+var
+  mSelf: TAtlasModulePaletteSourcesTests;
+begin
+  mSelf := Self;
+  Result :=
+    procedure(AText: string)
+    begin
+      mSelf.FLog := mSelf.FLog + AText;
+    end;
+end;
+
+procedure TAtlasModulePaletteSourcesTests.Setup;
+begin
+  FShown := '';
+  FLog := '';
+end;
+
+procedure TAtlasModulePaletteSourcesTests.TearDown;
+begin
+  FShown := '';
+  FLog := '';
+end;
+
+procedure TAtlasModulePaletteSourcesTests.PrefixChoosesSource;
+var
+  mSources, mMeaning, mIssues: IAtlasPaletteSource;
+  mSelf: TAtlasModulePaletteSourcesTests;
+begin
+  mSelf := Self;
+  mMeaning := TFakePrefixSource.Create('meaning', Log());
+  mIssues := TFakeSource.Create('issues', Log());
+  mSources := TAtlasModulePaletteSources.Combine(TArray<IAtlasPaletteSource>.Create(mMeaning, nil, mIssues));
+  mSources.Opened(
+    procedure(AGroup: TAtlasPaletteGroup)
+    begin
+      mSelf.FShown := AGroup.Title;
+    end);
+  mSources.Changed('build');
+  Assert.AreEqual('issues', FShown);
+  mSources.Changed('?rabatt');
+  Assert.AreEqual('meaning', FShown);
+  Assert.AreEqual('issues:build;meaning:?rabatt;', FLog, 'nur die aktive Quelle fragt');
+  mSources.Closed;
+end;
+
+procedure TAtlasModulePaletteSourcesTests.ExecuteGoesToActiveSource;
+var
+  mSources, mMeaning, mIssues: IAtlasPaletteSource;
+  mItem: TAtlasCommand;
+begin
+  mIssues := TFakeSource.Create('issues', Log());
+  mMeaning := TFakePrefixSource.Create('meaning', Log());
+  mSources := TAtlasModulePaletteSources.Combine(TArray<IAtlasPaletteSource>.Create(mIssues, mMeaning));
+  mSources.Opened(
+    procedure(AGroup: TAtlasPaletteGroup)
+    begin
+    end);
+  mItem := Default(TAtlasCommand);
+  mItem.Id := 'x';
+  mSources.Changed('?frage');
+  mSources.Execute(mItem, TAtlasPaletteAction.Open);
+  Assert.AreEqual('meaning:?frage;meaning!x;', FLog);
+  mSources.Closed;
+end;
+
+procedure TAtlasModulePaletteSourcesTests.CombineKeepsSingleSource;
+var
+  mSingle, mCombined: IAtlasPaletteSource;
+begin
+  mSingle := TFakeSource.Create('issues', Log());
+  mCombined := TAtlasModulePaletteSources.Combine(TArray<IAtlasPaletteSource>.Create(nil, mSingle));
+  Assert.AreSame(mSingle, mCombined, 'eine Quelle ohne Präfix bleibt sie selbst');
+  mCombined := TAtlasModulePaletteSources.Combine(nil);
+  Assert.IsNull(mCombined);
+  mSingle := TFakePrefixSource.Create('meaning', Log());
+  mCombined := TAtlasModulePaletteSources.Combine(TArray<IAtlasPaletteSource>.Create(mSingle));
+  Assert.AreNotSame(mSingle, mCombined, 'mit Präfix verteilt');
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasModulePaletteSourcesTests);
+
+end.

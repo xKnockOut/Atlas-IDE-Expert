@@ -139,7 +139,7 @@ var
 begin
   mUnit := Default(TUnitIndex);
   mUnit.UnitName := AName;
-  mUnit.FileName := '/p/' + AName + '.pas';
+  mUnit.FileName := PathDelim + 'p' + PathDelim + AName + '.pas';
   mUnit.Stamp := AStamp;
   mUnit.Library_ := ALibrary;
   FIndex.AddUnit(mUnit);
@@ -152,7 +152,7 @@ var
 begin
   mTree := TSyntaxTreeCache.Parse(AText);
   try
-    Result := TMeaningDocuments.Build(mTree, 'uAuftrag', '/p/uAuftrag.pas');
+    Result := TMeaningDocuments.Build(mTree, 'uAuftrag', PathDelim + 'p' + PathDelim + 'uAuftrag.pas');
   finally
     mTree.Free;
   end;
@@ -249,7 +249,7 @@ begin
   mResult := FService.Search('Einlagern', 5, nil);
   Assert.AreEqual(1, mResult.Units, 'Bibliotheks-Unit zählt nicht');
   Assert.AreEqual(0, Integer(Length(mResult.Hits)));
-  FIndex.RemoveFile('/p/uAuftrag.pas');
+  FIndex.RemoveFile(PathDelim + 'p' + PathDelim + 'uAuftrag.pas');
   mResult := FService.Search('Nachlass', 5, nil);
   Assert.AreEqual(0, mResult.Units);
   Assert.AreEqual(0, mResult.Documents);
@@ -289,7 +289,7 @@ begin
   mSaved := TAtlasLocale.Language;
   TAtlasLocale.Use(TTextLanguage.German);
   try
-    mText := TMeaningReport.Text(FService.Search('Rabatt', 5, TArray<string>.Create('rabatt=nachlass')), '/p');
+    mText := TMeaningReport.Text(FService.Search('Rabatt', 5, TArray<string>.Create('rabatt=nachlass')), PathDelim + 'p');
   finally
     TAtlasLocale.Use(mSaved);
   end;
@@ -337,7 +337,7 @@ var
   mRoot, mHit: TJSONObject;
 begin
   AddUnit('uAuftrag', cOrders, 1);
-  mRoot := TJsonRead.ParseObject(TMeaningReport.Json(FService.Search('Skonto', 5, nil), '/p'));
+  mRoot := TJsonRead.ParseObject(TMeaningReport.Json(FService.Search('Skonto', 5, nil), PathDelim + 'p'));
   try
     Assert.AreEqual('Skonto', TJsonRead.Text(mRoot, 'query'));
     mHit := (mRoot.GetValue('hits') as TJSONArray).Items[0] as TJSONObject;

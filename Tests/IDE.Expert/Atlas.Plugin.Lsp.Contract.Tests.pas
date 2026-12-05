@@ -20,6 +20,9 @@ type
     /// <summary>atlasConfidence (#1119): erschlossen mit Grund; ohne Feld sicher.</summary>
     [Test]
     procedure ConfidenceFromJson;
+    /// <summary>atlasAccess (#2994): Art je Verwendung; ohne Feld oder bei fremdem Namen None.</summary>
+    [Test]
+    procedure AccessFromJson;
     /// <summary>relatedInformation (#896): Stellen eines Unit-Zyklus.</summary>
     [Test]
     procedure RelatedFromJson;
@@ -92,6 +95,29 @@ begin
   Assert.IsFalse(mProblem.CanSuppress);
   mProblem.Code := '';
   Assert.IsFalse(mProblem.CanSuppress);
+end;
+
+procedure TLspContractTests.AccessFromJson;
+var
+  mJson: TJSONValue;
+begin
+  mJson := TJSONObject.ParseJSONValue('{"uri":"file:///c%3A/a.pas","atlasAccess":"write"}');
+  try
+    Assert.AreEqual(Ord(TAtlasAccess.Write), Ord(TAtlasAccesses.FromJson(mJson)));
+  finally
+    mJson.Free;
+  end;
+  mJson := TJSONObject.ParseJSONValue('{"uri":"file:///c%3A/a.pas"}');
+  try
+    Assert.AreEqual(Ord(TAtlasAccess.None), Ord(TAtlasAccesses.FromJson(mJson)));
+  finally
+    mJson.Free;
+  end;
+  Assert.AreEqual(Ord(TAtlasAccess.TypeRef), Ord(TAtlasAccesses.Parse('type')));
+  Assert.AreEqual(Ord(TAtlasAccess.Address), Ord(TAtlasAccesses.Parse('Address')));
+  Assert.AreEqual(Ord(TAtlasAccess.Unknown), Ord(TAtlasAccesses.Parse('unknown')));
+  Assert.AreEqual(Ord(TAtlasAccess.None), Ord(TAtlasAccesses.Parse('später')));
+  Assert.AreEqual(Ord(TAtlasAccess.None), Ord(TAtlasAccesses.FromJson(nil)));
 end;
 
 procedure TLspContractTests.ConfidenceFromJson;

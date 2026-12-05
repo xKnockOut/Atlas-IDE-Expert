@@ -26,6 +26,9 @@ type
   private
     FFolder: string;
     FOutput: string;
+    /// <summary>APPDATA vor dem Test: Die globale settings.json des Benutzers (z. B. format.endOfLine) darf den
+    /// Linter im Test nicht beeinflussen; Setup lenkt APPDATA in den Testordner um.</summary>
+    FAppData: string;
     function Path(const AName: string): string;
     function Run(const AArgs: TArray<string>): Integer;
     function OutputText: string;
@@ -127,6 +130,9 @@ type
 implementation
 
 uses
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,
+  {$ENDIF}
   Atlas.Tests.Files,
   System.SysUtils,
   System.IOUtils,
@@ -180,6 +186,10 @@ begin
   // Randomize gäbe jedes Mal denselben Ordner und damit den Stand des vorigen Laufs.
   FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-ShellLinter-' + TGUID.NewGuid.ToString.Substring(1, 8));
   ForceDirectories(TPath.Combine(FFolder, 'Src'));
+  {$IFDEF MSWINDOWS}
+  FAppData := GetEnvironmentVariable('APPDATA');
+  Winapi.Windows.SetEnvironmentVariable('APPDATA', PChar(FFolder));
+  {$ENDIF}
   FOutput := TPath.Combine(FFolder, 'ergebnis.txt');
   TFile.WriteAllText(Path('Src/Gut.pas'), cCleanUnit);
   TFile.WriteAllText(Path('Src/Kaputt.pas'), cBrokenUnit);
@@ -187,6 +197,10 @@ end;
 
 procedure TShellLinterTests.TearDown;
 begin
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows.SetEnvironmentVariable('APPDATA', PChar(FAppData));
+  {$ENDIF}
+  FAppData := '';
   if TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);

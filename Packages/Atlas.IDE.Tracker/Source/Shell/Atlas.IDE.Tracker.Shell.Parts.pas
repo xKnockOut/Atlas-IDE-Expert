@@ -1,0 +1,449 @@
+﻿unit Atlas.IDE.Tracker.Shell.Parts;
+
+// Teile, Befehle und Menüeinträge des Moduls Tracker (#1455), eigene
+// Unit neben Atlas.IDE.Tracker.Shell.Composition, damit die Komposition nur
+// anmeldet und die Adapter baut (Rolle Composition). Die Komposition übergibt
+// Scope und Zugänge (Install) und reicht Teile, Befehle, Menü, Tasten,
+// Einstellungen und Palette ihres Moduls hierher weiter. Die Adapter der Teile
+// (Kacheln, Zuhörer, Palette, Kommentar-Hilfe) legt
+// Atlas.IDE.Tracker.Shell.HostAdapters an.
+// - MyIssues: „Meine Issues“ (#765) in Atlas.IDE.Tracker.Shell.MyIssues; hier
+//   die Befehle der Sitzung.
+// - IssueLinks und BlameIssues: Issue-Kennungen im Code (#1265) und in der
+//   Zeilenhistorie (#1275) mit den Haken aus Atlas.IDE.Tracker.Shell.CodeLinkHooks;
+//   Base hält die Haken nur, solange BlameIssues läuft (Regel 3).
+// - TestResults: Kachel „Testergebnisse“ (#763) in
+//   Atlas.IDE.Tracker.Shell.TestResults.
+// Ohne MyIssues sind die Befehle des Trackers unsichtbar. Alle Anmeldungen
+// laufen über den Scope des Moduls (Regel 4). Hauptthread; nur der Transport
+// des Trackers läuft auch im Hintergrund.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.ActivityBar,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Access,
+  Atlas.Plugin.Commands.Contract;
+
+type
+  TAtlasTrackerParts = class
+  public
+    /// <summary>Vor Parts: AScope des Moduls, AAccess Zugang zum Tracker, ACiAccess Zugang zum Build-Server.
+    /// </summary>
+    class procedure Install(const AScope: IAtlasModuleScope; const AAccess: IAtlasTrackerAccess;
+      const ACiAccess: IAtlasCiAccess); static;
+    /// <summary>Nach dem Abmelden (alle Teile gestoppt): Scope und Zugänge loslassen.</summary>
+    class procedure Uninstall; static;
+    class function Parts: TArray<IAtlasFeaturePart>; static;
+    class function Commands: TArray<TAtlasModuleCommand>; static;
+    class function MenuEntries: TArray<TAtlasMenuEntry>; static;
+    class function Keys: TArray<TAtlasModuleKey>; static;
+    /// <summary>Geänderte Einstellungen an „Meine Issues“, Sprint und „Testergebnisse“.</summary>
+    class procedure ApplySettings; static;
+    /// <summary>Issues in der Befehlspalette (#1270); nil ohne „Meine Issues“.</summary>
+    class function PaletteSource: IAtlasPaletteSource; static;
+    /// <summary>Fenster „Atlas-Board“ als Eintrag „Issues“ der Aktivitätsleisten (#3055), rechts.</summary>
+    class function ActivityItem: IAtlasActivityItem; static;
+  end;
+
+implementation
+
+uses
+  System.Types,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Base.Core.Modules.FeatureParts,
+  Atlas.IDE.Base.Core.Modules.ActivityItem,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.Base.Core.LineChanges,
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Hosting.BlameLinks,
+  Atlas.IDE.Tracker.Issues.IdeMyIssues,
+  Atlas.IDE.Tracker.Issues.IdeNewIssue,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Tracker.Shell.HostAdapters,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Shell.Windows,
+  Atlas.IDE.Tracker.Shell.CodeLinkHooks,
+  Atlas.IDE.Tracker.Shell.TestResults,
+  Atlas.IDE.Tracker.Shell.MyIssues;
+
+var
+  GScope: IAtlasModuleScope;
+  GIssueLinks: TAtlasIdeCodeLinks;
+  GBlameIssues: TAtlasIdeBlameLinks;
+  /// <summary>Zugang zum Build-Server für „Testergebnisse“.</summary>
+  GCiAccess: IAtlasCiAccess;
+
+{ „Meine Issues“ }
+
+function ActiveIssues: TAtlasIdeIssues;
+begin
+  Result := TAtlasTrackerShellMyIssues.Session;
+end;
+
+function SessionAvailable: Boolean;
+begin
+  Result := ActiveIssues <> nil;
+end;
+
+/// <summary>„Meine Issues“, solange es läuft; nil sonst.</summary>
+function IssuesSession: TFunc<TAtlasIdeIssues>;
+begin
+  Result :=
+    function: TAtlasIdeIssues
+    begin
+      Result := TAtlasTrackerShellMyIssues.Session;
+    end;
+end;
+
+{ Teile }
+
+/// <summary>Nach „Meine Issues“ und nicht in der Stufe Minimal.</summary>
+function WithSession(ALevel: TAtlasSafeLevel): Boolean;
+begin
+  Result := (ALevel <> TAtlasSafeLevel.Minimal) and SessionAvailable;
+end;
+
+// „Testergebnisse“ (#763): Kachel und Zuhörer der Zusammenfassungen; abgefragt wird erst beim Anzeigen.
+procedure StartTestResults;
+begin
+  TAtlasTrackerShellTests.Start(GScope, GCiAccess);
+end;
+
+procedure StartMyIssues;
+begin
+  TAtlasTrackerShellMyIssues.Start(GScope);
+end;
+
+function MyIssuesStarted: Boolean;
+begin
+  Result := SessionAvailable;
+end;
+
+// Issue-Kennungen im Code (#1265): issues.codeLinks prüft der Zeitgeber selbst (Schnellschalter ohne Neustart).
+procedure StartIssueLinks;
+begin
+  GIssueLinks := TAtlasIdeCodeLinks.Create(TAtlasTrackerCodeLinkHooks.Hooks(IssuesSession()));
+end;
+
+procedure StopIssueLinks;
+begin
+  FreeAndNil(GIssueLinks);
+end;
+
+function IssueLinksStarted: Boolean;
+begin
+  Result := GIssueLinks <> nil;
+end;
+
+// Issues in der Zeilenhistorie (#1275): issues.blameLinks prüfen die Haken selbst (Schnellschalter ohne Neustart).
+procedure StartBlameIssues;
+begin
+  // Dieselben Haken wie die Kennungen im Code; die Zeilenhistorie bekommt ihre Ergänzungen (kein Zyklus).
+  GBlameIssues := TAtlasIdeBlameLinks.Create(TAtlasTrackerCodeLinkHooks.Hooks(IssuesSession()));
+  TAtlasLineChangeMarks.SetBlameHooks(GBlameIssues.LineHooks);
+end;
+
+procedure StopBlameIssues;
+begin
+  // Base hält danach keinen Haken des Moduls mehr (Regel 3).
+  TAtlasLineChangeMarks.SetBlameHooks(Default(TAtlasBlameHooks));
+  FreeAndNil(GBlameIssues);
+end;
+
+function BlameIssuesStarted: Boolean;
+begin
+  Result := GBlameIssues <> nil;
+end;
+
+{ Befehle }
+
+function Command(const AId, ACaption: string; const ARun: TProc;
+  const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
+begin
+  Result := TAtlasModuleContributions.NewCommand(AId, ACaption, ARun, AVisible);
+end;
+
+procedure EnterCredentials;
+begin
+  if SessionAvailable then
+  begin
+    ActiveIssues.Query.EnterCredentialsForActive;
+  end;
+end;
+
+function TrackerLoginVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.TrackerLogin and SessionAvailable;
+end;
+
+procedure CreateIssueNow;
+begin
+  if SessionAvailable and TAtlasIdeNewIssue.Enabled then
+  begin
+    TAtlasIdeNewIssue.FromEditor;
+  end;
+end;
+
+procedure CreateIssue;
+begin
+  // Läuft in „Issue anlegen“ der Willkommensseite, daher deren Sicherung.
+  TAtlasGuard.Run(TAtlasFeature.Tracker, CreateIssueNow);
+end;
+
+function CreateIssueVisible: Boolean;
+begin
+  Result := SessionAvailable and TAtlasIdeNewIssue.Enabled;
+end;
+
+function CreateIssueKey: Integer;
+begin
+  Result := TAtlasSettings.Current.CreateIssueKey;
+end;
+
+procedure ShowPreviewPrompt;
+begin
+  if SessionAvailable then
+  begin
+    ActiveIssues.Commands.ShowPreviewPrompt;
+  end;
+end;
+
+function PreviewVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.IssuesPreview and SessionAvailable;
+end;
+
+procedure ShowBlameScope;
+begin
+  if GBlameIssues <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.BlameIssues, GBlameIssues.ShowScope);
+  end;
+end;
+
+function BlameVisible: Boolean;
+begin
+  Result := TAtlasIdeBlameLinks.Enabled and (GBlameIssues <> nil);
+end;
+
+procedure ShowTimeOpen;
+begin
+  if SessionAvailable then
+  begin
+    ActiveIssues.Services.Tracking.ShowTimeOpen;
+  end;
+end;
+
+function TimeVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.IssuesTimeTracking and SessionAvailable;
+end;
+
+procedure ShowBoard;
+begin
+  if SessionAvailable and (ActiveIssues.Services.Board <> nil) then
+  begin
+    ActiveIssues.Services.Board.Show;
+  end;
+end;
+
+function BoardVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.IssuesBoard and SessionAvailable;
+end;
+
+procedure ShowFlowMap;
+begin
+  if SessionAvailable and (ActiveIssues.Services.FlowMap <> nil) then
+  begin
+    ActiveIssues.Services.FlowMap.Show;
+  end;
+end;
+
+function FlowMapVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.IssuesFlowMap and SessionAvailable;
+end;
+
+procedure AttachPrompt;
+begin
+  if SessionAvailable then
+  begin
+    ActiveIssues.Commands.AttachPrompt;
+  end;
+end;
+
+function AttachVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.IssuesAttach and SessionAvailable;
+end;
+
+{ TAtlasTrackerParts }
+
+class procedure TAtlasTrackerParts.Install(const AScope: IAtlasModuleScope; const AAccess: IAtlasTrackerAccess;
+  const ACiAccess: IAtlasCiAccess);
+begin
+  GScope := AScope;
+  TAtlasTrackerShellMyIssues.UseAccess(AAccess);
+  GCiAccess := ACiAccess;
+  TAtlasTrackerViews.Use(TAtlasTrackerShellWindows.Windows);
+end;
+
+class procedure TAtlasTrackerParts.Uninstall;
+begin
+  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  GScope := nil;
+  GCiAccess := nil;
+  TAtlasTrackerShellMyIssues.UseAccess(nil);
+end;
+
+class function TAtlasTrackerParts.Parts: TArray<IAtlasFeaturePart>;
+begin
+  // Zuerst „Meine Issues“ (Tracker und Vorschau), danach die Teile, die es brauchen; Abbau rückwärts.
+  Result := [
+    TAtlasFeaturePart.AtLevel('MyIssues', TAtlasSafeLevel.Safe, MyIssuesStarted, StartMyIssues,
+      TAtlasTrackerShellMyIssues.Stop),
+    TAtlasFeaturePart.When('IssueLinks', WithSession, IssueLinksStarted, StartIssueLinks, StopIssueLinks),
+    TAtlasFeaturePart.When('BlameIssues', WithSession, BlameIssuesStarted, StartBlameIssues, StopBlameIssues),
+    // Unabhängig von „Meine Issues“: lokale Testläufe auch ohne Tracker.
+    TAtlasFeaturePart.AtLevel('TestResults', TAtlasSafeLevel.Safe, TAtlasTrackerShellTests.Started, StartTestResults,
+      TAtlasTrackerShellTests.Stop)];
+end;
+
+class function TAtlasTrackerParts.Commands: TArray<TAtlasModuleCommand>;
+var
+  mCreate: TAtlasModuleCommand;
+begin
+  // Issue anlegen (#1268): aus Auswahl bzw. TODO im Editor; sichtbar mit issues.create.
+  mCreate := Command('Atlas.CreateIssue', TAtlasStrings.Text(TAtlasTextId.CreateIssueCommand),
+    CreateIssue, CreateIssueVisible);
+  mCreate.Key := CreateIssueKey;
+  Result := [
+    // Zugang zum Issue-Tracker (#765): für die .atlas des aktiven Projekts; sichtbar mit TrackerLogin.
+    Command('Atlas.TrackerLogin', TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginCommand),
+      EnterCredentials, TrackerLoginVisible),
+    mCreate,
+    // Issue-Vorschau (#1264): Kennung abfragen und das Issue in „Atlas-Issue“ zeigen; sichtbar mit issues.preview.
+    Command('Atlas.IssueShow', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.IssuePreviewCommand), ShowPreviewPrompt,
+      PreviewVisible),
+    // Issues zu dieser Methode (#1275); sichtbar mit issues.blameLinks.
+    Command('Atlas.BlameIssues', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.BlameIssuesCommand), ShowBlameScope,
+      BlameVisible),
+    // Offene Zeitbuchungen (#1267): sichtbar mit issues.timeTracking.
+    Command('Atlas.IssueTimeOpen', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.TimeOpenCommand), ShowTimeOpen,
+      TimeVisible),
+    // Atlas-Board (#1272): Sprint als Spalten nach Zustand; sichtbar mit issues.board.
+    Command('Atlas.Board', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.BoardCommand), ShowBoard, BoardVisible),
+    // Atlas-Ablauf (#2125): genutzte Übergänge, Verweildauer, liegen gebliebene Issues; sichtbar mit issues.flowMap.
+    Command('Atlas.FlowMap', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.FlowCommand), ShowFlowMap,
+      FlowMapVisible),
+    // An Issue anhängen (#1276): Bildschirmfoto, Formular, Log, Debug-Notiz; sichtbar mit issues.attach.
+    Command('Atlas.IssueAttach', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.AttachCommand), AttachPrompt,
+      AttachVisible),
+    // Zugang zum Build-Server (#763): für die .atlas des aktiven Projekts; sichtbar mit ci.login und der Kachel.
+    Command('Atlas.CiLogin', TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.CiLoginCommand),
+      TAtlasTrackerShellTests.EnterCredentials, TAtlasTrackerShellTests.LoginVisible)];
+end;
+
+class function TAtlasTrackerParts.Keys: TArray<TAtlasModuleKey>;
+var
+  mKey: TAtlasModuleKey;
+begin
+  Result := nil;
+  // Issue anlegen (#1268): frei belegbar, ohne Vorgabe.
+  if TAtlasSettings.Current.CreateIssueKey = 0 then
+  begin
+    Exit;
+  end;
+  mKey := Default(TAtlasModuleKey);
+  mKey.Id := 'Atlas.CreateIssue';
+  mKey.Caption := TAtlasStrings.Text(TAtlasTextId.CreateIssueCommand);
+  mKey.Key := TAtlasSettings.Current.CreateIssueKey;
+  mKey.Priority := TAtlasKeyPriority.Shared;
+  mKey.Run := CreateIssue;
+  Result := [mKey];
+end;
+
+function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
+begin
+  Result := Default(TAtlasMenuEntry);
+  Result.CommandId := ACommandId;
+  Result.Place := APlace;
+end;
+
+/// <summary>Eintrag im eigenen Untermenü des Atlas-Menüs („-“ = Trennlinie).</summary>
+function AtlasEntry(const ACommandId: string): TAtlasMenuEntry;
+begin
+  Result := MenuEntry(ACommandId, TAtlasMenuPlace.AtlasMenu);
+  Result.Section := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.MenuGroupTracker);
+end;
+
+class function TAtlasTrackerParts.MenuEntries: TArray<TAtlasMenuEntry>;
+var
+  mBoard, mFlow: TAtlasMenuEntry;
+begin
+  // Ansicht › Atlas › Board (#1272) mit dem bisherigen Text.
+  mBoard := MenuEntry('Atlas.Board', TAtlasMenuPlace.ViewMenu);
+  mBoard.Caption := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.BoardViewMenu);
+  // Ansicht › Atlas › Ablauf (#2125).
+  mFlow := MenuEntry('Atlas.FlowMap', TAtlasMenuPlace.ViewMenu);
+  mFlow.Caption := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.FlowViewMenu);
+  Result := [
+    AtlasEntry('Atlas.IssueAttach'),
+    mBoard,
+    mFlow,
+    // Issue anlegen (#1268): aus Auswahl bzw. TODO an der Schreibmarke, nur mit issues.create.
+    MenuEntry('Atlas.CreateIssue', TAtlasMenuPlace.EditorContext)];
+end;
+
+class procedure TAtlasTrackerParts.ApplySettings;
+begin
+  // welcomePage.issues, issues.tracker, .query, die Muster, issues.notify, welcomePage.sprint (#765, #1277).
+  if SessionAvailable then
+  begin
+    ActiveIssues.Refresh;
+  end;
+  // welcomePage.tests, .maxFailures und .ci (#763).
+  TAtlasTrackerShellTests.Refresh;
+end;
+
+class function TAtlasTrackerParts.PaletteSource: IAtlasPaletteSource;
+begin
+  Result := nil;
+  if SessionAvailable then
+  begin
+    Result := TAtlasTrackerAdapters.PaletteSource(ActiveIssues);
+  end;
+end;
+
+class function TAtlasTrackerParts.ActivityItem: IAtlasActivityItem;
+const
+  cId = 'atlas.issues';
+  /// <summary>Codepunkt „Mehrfachauswahl“ (Liste mit Häkchen) in Segoe Fluent Icons / MDL2 Assets.</summary>
+  cGlyph = $E762;
+  /// <summary>Rechte Leiste unter Projekten und Tool-Palette.</summary>
+  cOrder = 30;
+var
+  mParts: TAtlasActivityItemParts;
+begin
+  mParts := Default(TAtlasActivityItemParts);
+  mParts.Info := TAtlasActivityItem.NewInfo(cId, TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ActivityIssues),
+    cGlyph, TAtlasActivitySide.Right, cOrder);
+  mParts.IsShown := TAtlasIdeBoardWindow.Visible;
+  mParts.Show := ShowBoard;
+  mParts.Hide := TAtlasIdeBoardWindow.Hide;
+  mParts.DockTo := TAtlasIdeBoardWindow.DockTo;
+  Result := TAtlasActivityItem.Create(mParts);
+end;
+
+
+end.

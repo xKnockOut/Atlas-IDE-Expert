@@ -76,7 +76,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Layout,
   Atlas.IDE.Welcome.Page.Layouts;

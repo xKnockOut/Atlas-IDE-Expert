@@ -1,0 +1,123 @@
+﻿unit Shell.Composition.SearchCommands.Tests;
+
+// Befehle der Atlas-Suche im Server: angemeldet und nebenläufig, Quelltext über die Dienste der Komposition.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Shell.Composition.SearchCommands;
+
+type
+  [TestFixture]
+  TShellSearchCommandsTests = class
+  private
+    FReads: Integer;
+    function NewServices: TShellSearchServices;
+    function CountRead(const AFileName: string; out AText: string): Boolean;
+  public
+    [Setup]
+    procedure Setup;
+    /// <summary>Die Befehle stehen in executeCommandProvider und laufen nebenläufig.</summary>
+    [Test]
+    procedure RegistersConcurrentCommands;
+    /// <summary>findValue liest eine Datei über den Dienst der Komposition.</summary>
+    [Test]
+    procedure ValueReadsThroughServices;
+  end;
+
+implementation
+
+uses
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  System.SysUtils,
+  System.JSON,
+  Lsp.Commands,
+  Lsp.ValueSearch,
+  Lsp.MeaningSearch,
+  Lsp.OutputSearch;
+
+{ TShellSearchCommandsTests }
+
+function TShellSearchCommandsTests.NewServices: TShellSearchServices;
+begin
+  Result := Default(TShellSearchServices);
+  Result.ReadText := CountRead;
+end;
+
+function TShellSearchCommandsTests.CountRead(const AFileName: string; out AText: string): Boolean;
+begin
+  Inc(FReads);
+  AText := 'unit U;'#10'implementation'#10'const c = 42;'#10'end.';
+  Result := True;
+end;
+
+procedure TShellSearchCommandsTests.Setup;
+begin
+  FReads := 0;
+end;
+
+procedure TShellSearchCommandsTests.RegistersConcurrentCommands;
+var
+  mSearch: TShellSearchCommands;
+  mCommands: TLspCommands;
+  mCapability: TJSONObject;
+  mText: string;
+begin
+  mSearch := nil;
+  mCommands := nil;
+  try
+    mSearch := TShellSearchCommands.Create(NewServices);
+    mCommands := TLspCommands.Create;
+    mSearch.RegisterCommands(mCommands);
+    mCapability := mCommands.Capability;
+    try
+      mText := mCapability.ToJSON;
+    finally
+      mCapability.Free;
+    end;
+    Assert.IsTrue(Pos('"' + TLspValueSearch.cCommand + '"', mText) > 0, mText);
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspValueSearch.cCommand));
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspMeaningSearch.cCommand));
+    Assert.IsTrue(Pos('"' + TLspOutputSearch.cCommand + '"', mText) > 0, mText);
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspOutputSearch.cCommand));
+  finally
+    mCommands.Free;
+    mSearch.Free;
+  end;
+end;
+
+procedure TShellSearchCommandsTests.ValueReadsThroughServices;
+var
+  mSearch: TShellSearchCommands;
+  mCommands: TLspCommands;
+  mArguments: TJSONArray;
+  mResult: TJSONValue;
+begin
+  mSearch := nil;
+  mCommands := nil;
+  mArguments := nil;
+  try
+    mSearch := TShellSearchCommands.Create(NewServices);
+    mCommands := TLspCommands.Create;
+    mArguments := TJSONArray.Create;
+    mSearch.RegisterCommands(mCommands);
+    mArguments.AddElement(TJSONObject.ParseJSONValue('{"value": "$2A", "uri": "file:///tmp/u.pas"}'));
+    mResult := mCommands.Execute(TLspValueSearch.cCommand, mArguments);
+    try
+      Assert.AreEqual(1, FReads);
+      Assert.IsTrue(mResult.ToJSON.Contains('"line":2'), mResult.ToJSON);
+    finally
+      mResult.Free;
+    end;
+  finally
+    mArguments.Free;
+    mCommands.Free;
+    mSearch.Free;
+  end;
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TShellSearchCommandsTests);
+
+end.

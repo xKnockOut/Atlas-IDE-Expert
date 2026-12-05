@@ -21,7 +21,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Affected;
@@ -57,14 +57,14 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.CodeInsight.Manager.Paths,
+  Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Foundation.BuildPipeline,
-  Atlas.IDE.Problems.Controller,
+  Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Tests.Testing.LeakSetupCommand,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Plugin.Localization.Strings;
 
 /// <summary>Builds auf Auftrag des Moduls Build-Pipeline (Vertrag); False ohne laufendes Modul.</summary>

@@ -1,3 +1,0 @@
-### Neu
-
-- Umbauen: „out-Parameter zum Rückgabewert machen“ und zurück. Strg+. auf dem Kopf einer Prozedur mit einem `out`-Parameter macht daraus eine Funktion und schreibt Rumpf (`Result`, bloßes `inherited`) und alle Aufrufer (`S := Lies(1);`) über alle Units, Vorfahren und Überschreibungen um; auf einer Funktion geht es zurück zu `out AResult`, mit Hilfsvariable dort, wo der Aufruf in einem Ausdruck steht. Gesperrt mit Begründung bei Ereignissen und Methodenzeigern, Aufrufe in Schleifenbedingungen oder hinter `and`/`or` werden abgelehnt. Auch über das MCP-Werkzeug `refactor` (`outToResult`); mit `refactoring.outToResult` (Vorgabe an) abschaltbar (#2152).

@@ -40,6 +40,9 @@ type
     cHidden = 'hidden';
     /// <summary>uses nachziehen nach dem Umbenennen einer Unit (#512).</summary>
     cUnitRename = 'unitRename';
+    /// <summary>Umbenennen und Code-Aktionen mit Vorschau (#3433): Fehler und „nichts geändert“. Wie Minimap nicht
+    /// in Known (Meldung auf eine Aktion des Benutzers hin).</summary>
+    cRename = 'rename';
     /// <summary>Minimap (#873): Hinweis, wenn auch die Minimap der IDE sichtbar ist.</summary>
     cMinimap = 'minimap';
     /// <summary>„Issue anlegen …“ (#1268): Kennung des neuen Issues mit „Im Browser öffnen“. Wie Minimap nicht in
@@ -47,6 +50,8 @@ type
     cNewIssue = 'newIssue';
     /// <summary>Änderungen an meinen Issues im Issue-Tracker (#1271).</summary>
     cIssues = 'issues';
+    /// <summary>Erinnerungen an persönliche Notizen (#2553): Notiz fällig mit „Zur Stelle“ und „Später“.</summary>
+    cNotes = 'notes';
     /// <summary>Modulschalter (#1454): atlas.json legt Prüfregeln fest, das Modul Prüfregeln ist aus. Wie Minimap
     /// nicht in Known (einmal je atlas.json und Sitzung).</summary>
     cRuleChecks = 'ruleChecks';
@@ -89,7 +94,8 @@ implementation
 
 class function TAtlasNotificationSources.Known: TArray<string>;
 begin
-  Result := [cBuild, cCheck, cReload, cServer, cShortcutTips, cBuildServer, cOpenBuild, cHidden, cUnitRename, cIssues];
+  Result := [cBuild, cCheck, cReload, cServer, cShortcutTips, cBuildServer, cOpenBuild, cHidden, cUnitRename, cIssues,
+    cNotes];
 end;
 
 class function TAtlasNotificationSources.ModeName(AMode: TAtlasNotificationMode): string;

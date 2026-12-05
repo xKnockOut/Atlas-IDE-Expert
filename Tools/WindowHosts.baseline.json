@@ -1,14 +1,17 @@
 {
-  "Packages/Atlas.IDE.Debugger/Source/Core/Atlas.Core.Debug.Visualizers.Format.pas": {
+  "Packages/Atlas.IDE.Base/Source/Platform/Status/Atlas.IDE.Base.Platform.Status.ServerFrame.pas": {
+    "plain-listview": 2
+  },
+  "Packages/Atlas.IDE.Debugger/Source/Debug/Atlas.IDE.Debugger.Debug.Visualizers.Format.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Designer/Source/Core/Atlas.Core.Designer.Magnifier.pas": {
+  "Packages/Atlas.IDE.Designer/Source/Forms/Atlas.IDE.Designer.Forms.Magnifier.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Rules/Source/RuleEditor/Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas": {
+  "Packages/Atlas.IDE.Rules/Source/RuleEditor/Hosting/Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Tracker/Source/UI/Atlas.UI.Tracker.SettingsRows.pas": {
+  "Packages/Atlas.IDE.Tracker/Source/Shell/Atlas.IDE.Tracker.Shell.SettingsRows.pas": {
     "cl-red": 1
   },
   "Packages/Atlas.IDE.VersionControl/Source/Shell/Atlas.IDE.VersionControl.Shell.SettingsBranch.pas": {
@@ -17,7 +20,7 @@
   "Packages/Atlas.IDE.VersionControl/Source/Shell/Atlas.IDE.VersionControl.Shell.SettingsProjects.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Welcome/Source/Page/Atlas.IDE.Welcome.Page.Hosting.SearchBox.pas": {
+  "Packages/Atlas.IDE.Welcome/Source/Page/Hosting/Atlas.IDE.Welcome.Page.Hosting.SearchBox.pas": {
     "segoe-font": 1
   }
 }

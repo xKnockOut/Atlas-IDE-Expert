@@ -178,8 +178,7 @@ var
   mIgnored: TArray<TConfigurationIssue>;
 begin
   // Die Meldungen zur Datei sind schon veröffentlicht.
-  Apply(TConfigurationParser.Parse(TConfigurationScopes.Effective(FTexts.Global, FTexts.Editor, FTexts.Workspace),
-    mIgnored));
+  Apply(TConfigurationScopes.Settings(FTexts.Global, FTexts.Editor, FTexts.Workspace, mIgnored));
 end;
 
 procedure TWorkspaceConfiguration.HandleDocumentEvent(AKind: TDocumentEventKind; const ADocument: ITextDocument);
@@ -391,8 +390,11 @@ begin
   while not HasConfiguration(AReadFile, Result) do
   begin
     mParent := ExtractFilePath(ExcludeTrailingPathDelimiter(Result));
+    // Am Laufwerksstamm (C:\) wäre der „Elternordner“ C: ohne Trennzeichen; C:atlas.json läge dann relativ zum
+    // aktuellen Verzeichnis des Laufwerks (dort z. B. die atlas.json eines Repositorys).
     if DirectoryExists(Result + '.git') or DirectoryExists(Result + '.svn') or FileExists(Result + '.git') or
-      (mParent = '') or SameText(mParent, Result) then
+      (mParent = '') or SameText(mParent, Result) or
+      SameText(ExcludeTrailingPathDelimiter(Result), ExtractFileDrive(Result)) then
     begin
       Exit('');
     end;

@@ -6,7 +6,7 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 
 ## Rename and signature
 
-- **Rename** project-wide with preview, including `.dfm`/`.fmx` and automatically named event handlers; the XML documentation follows (`<param>`, `<paramref>`, `cref`)
+- **Rename** project-wide with preview, including `.dfm`/`.fmx` and automatically named event handlers; the XML documentation follows (`<param>`, `<paramref>`, `<typeparam>`, `<typeparamref>`, `cref`); type parameters (`T` in `TListe<T>` including the method bodies, `U` in `Suche<U>`) can be renamed too
 - **Change signature** in a dialog: add, remove, move and rename parameters, with preview; the `<param>` elements of the XML documentation follow the new order, removed ones stay as a comment
 
 ## Extract and introduce
@@ -103,7 +103,16 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 - The new field is created in every constructor right after `inherited` and freed in the destructor before `inherited` (`refactoring.freeFieldsStyle`); if they are missing, Atlas adds `Create` (or `AfterConstruction` when there is an ancestor) and `Destroy`. Freeing chosen fields moves into a destructor of the new class.
 - Not selectable, with a reason: published members, class members, non-private fields, virtual methods and message handlers, methods with `inherited` or `Self` on its own, index and array properties, generic classes.
 - Refused with a reason: a chosen member needs one that stays, a field is used outside the class, a constructor uses a chosen member before it is created.
+- In the IDE the dialog "Extract members" shows the name of the new class, the target unit, the field of the old class and the check box "Rewrite callers instead of forwarding"; the "Reason" column shows the note ("also uses FName"). Ticking another field there also ticks the methods and properties that only use chosen members.
 - Preview of all files and one undo step; setting `refactoring.extractClass` (on by default)
+
+### Split unit
+
+- Ctrl+. on the `unit` line of a unit longer than the limit of `metric-unit-length`, or "Split unit…" in the context menu of the editor.
+- The dialog proposes groups of closely connected declarations (classes stay together with their method bodies); what many groups need goes into `<Unit>.Internals`, groups that need private members of another are merged.
+- On the left the tree of groups with their declarations and lines, on the right the uses between the groups and the warnings: cycle in the interface, widely used declarations, private or protected members, declarations that move into the interface.
+- Drag declarations into another group, F2 renames a group, "New group" adds an empty one; the server recalculates after every change. One group keeps the name of the original unit.
+- "Preview…" shows all files: the new units next to the old one, the reduced original unit, the uses of the units that use it and the entries in .dpr or .dpk and .dproj. One undo step; setting `refactoring.splitUnit` (on by default). Over MCP, `split_unit` returns the same proposal without changing anything.
 
 ### Change type along the data flow
 
@@ -111,7 +120,7 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 - Atlas follows the data flow in both directions (where from and where to) across the project and changes every declaration that holds the same value with the same old type:
   - the property and its setter parameter, parameters the value is passed to, local variables that store it, result types of functions that return it,
   - for parameters and result types every header of the routine: declaration, body, ancestors, overrides and interfaces.
-- Preview with check boxes: every declaration with its location and the place the value comes through; an unchecked one stays, and the propagation stops there.
+- Preview with check boxes: every declaration with its location and the place the value comes through; an unchecked one stays, and the propagation stops there. In the IDE the list follows the question for the type, the places to check are shown above it and, after applying, in the Messages view as well.
 - Check, not changed: targets outside the project (VCL property, RTL routine), declarations with another type, type casts, unsafe edges (pointers, `absolute`, `Move`) and values that leave the project (`IntToStr(X)`) are listed with a reason.
 - Checked in advance: the "Compiler ahead" rules run over the changed text (including `narrowing-assignment` from the strict profile); whatever only fires afterwards, such as the assignment to an unchosen `Integer` variable, is listed under "Check" with its rule.
 - A name declared together with others (`FAnzahl, FRest: Integer`) gets a declaration of its own; units of the new type are added to `uses`.
@@ -152,6 +161,7 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
   - in forms
   - in uses clauses
 - Overrides and members that become unused can go too
+- Several members of one class in one pass through the outline’s multiple selection (#2578): uses among them do not count, one preview, one undo step per file
 
 ## Experimental
 

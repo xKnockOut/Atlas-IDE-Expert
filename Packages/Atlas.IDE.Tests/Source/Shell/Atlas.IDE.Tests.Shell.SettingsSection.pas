@@ -13,7 +13,7 @@
 interface
 
 uses
-  Atlas.UI.Settings.Section;
+  Atlas.IDE.Base.Core.SettingsSection;
 
 type
   TAtlasTestsCompilerSection = class(TAtlasSettingsSection)

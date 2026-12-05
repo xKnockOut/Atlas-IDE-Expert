@@ -38,7 +38,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tests.Testing.Untested;
 
 const

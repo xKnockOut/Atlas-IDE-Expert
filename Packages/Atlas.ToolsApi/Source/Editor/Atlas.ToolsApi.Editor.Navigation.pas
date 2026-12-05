@@ -9,6 +9,9 @@
 // über AfterClick bzw. JumpAfterClick: Der Editor behandelt denselben Klick selbst (im Text beginnt er eine
 // Markierung, in der Gutter-Leiste markiert er die Zeile). Gehandelt wird erst nach dem Loslassen der Maustaste,
 // davor wird seine Markierung verworfen.
+// Formulardateien (.dfm/.fmx): Die IDE führt eine Formular-Unit unter ihrer .pas, FindModule mit dem Namen der
+// Formulardatei bleibt nil, der Sprung tat dann nichts (Treffer der Suche in den Meldungen). Gesucht wird der Editor,
+// dessen Datei die Formulardatei ist: als Text an der Zeile, sonst ihr Designer; nie der Quelltext der Unit.
 
 interface
 
@@ -174,6 +177,18 @@ begin
   Result := mOpened;
 end;
 
+/// <summary>Formulardatei (.dfm/.fmx)?</summary>
+function IsFormFile(const AFileName: string): Boolean;
+begin
+  Result := SameText(ExtractFileExt(AFileName), '.dfm') or SameText(ExtractFileExt(AFileName), '.fmx');
+end;
+
+/// <summary>Modul, das die Formulardatei AFileName führt: das der Unit daneben (.pas), nil ohne.</summary>
+function FormOwnerModule(const AModules: IOTAModuleServices; const AFileName: string): IOTAModule;
+begin
+  Result := AModules.FindModule(ChangeFileExt(AFileName, '.pas'));
+end;
+
 /// <summary>Modul von AFileName; öffnet die Datei nur, wenn sie noch nicht offen ist. OpenFile öffnete sie sonst
 /// jedes Mal neu (Doppelklick in „Atlas-Prüfung“), bei Formular-Units samt Designer. nil, wenn das scheitert.
 /// </summary>
@@ -188,19 +203,49 @@ begin
     Exit;
   end;
   Result := mModules.FindModule(AFileName);
+  if (Result = nil) and IsFormFile(AFileName) then
+  begin
+    // Offene Formular-Unit: Die IDE öffnete die Formulardatei nicht noch einmal.
+    Result := FormOwnerModule(mModules, AFileName);
+  end;
   if (Result = nil) and Supports(BorlandIDEServices, IOTAActionServices, mActions) and
     OpenFile(mActions, AFileName) then
   begin
     Result := mModules.FindModule(AFileName);
+    if (Result = nil) and IsFormFile(AFileName) then
+    begin
+      Result := FormOwnerModule(mModules, AFileName);
+    end;
   end;
 end;
 
-/// <summary>Erster Quelltexteditor des Moduls; nil ohne.</summary>
-function SourceEditorOf(const AModule: IOTAModule): IOTASourceEditor;
+/// <summary>Editor des Moduls für die Datei AFileName; nil ohne.</summary>
+function FileEditorOf(const AModule: IOTAModule; const AFileName: string): IOTAEditor;
 var
   mIndex: Integer;
 begin
   Result := nil;
+  for mIndex := 0 to AModule.ModuleFileCount - 1 do
+  begin
+    if SameText(AModule.ModuleFileEditors[mIndex].FileName, AFileName) then
+    begin
+      Result := AModule.ModuleFileEditors[mIndex];
+      Exit;
+    end;
+  end;
+end;
+
+/// <summary>Quelltexteditor des Moduls für AFileName; ohne einen solchen der erste des Moduls, außer bei einer
+/// Formulardatei (deren Zeile steht nicht in der Unit). nil ohne.</summary>
+function SourceEditorOf(const AModule: IOTAModule; const AFileName: string): IOTASourceEditor;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  if Supports(FileEditorOf(AModule, AFileName), IOTASourceEditor, Result) or IsFormFile(AFileName) then
+  begin
+    Exit;
+  end;
   for mIndex := 0 to AModule.ModuleFileCount - 1 do
   begin
     if Supports(AModule.ModuleFileEditors[mIndex], IOTASourceEditor, Result) then
@@ -209,6 +254,31 @@ begin
     end;
   end;
   Result := nil;
+end;
+
+/// <summary>Formulardatei AFileName ohne Text-Editor: ihren Designer zeigen, wenn ihre Unit offen ist. False ohne.
+/// </summary>
+function ShowFormDesigner(const AModule: IOTAModule; const AFileName: string): Boolean;
+var
+  mModules: IOTAModuleServices;
+  mModule: IOTAModule;
+  mEditor: IOTAEditor;
+begin
+  Result := False;
+  mModule := AModule;
+  if (mModule = nil) and Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  begin
+    mModule := FormOwnerModule(mModules, AFileName);
+  end;
+  if mModule <> nil then
+  begin
+    mEditor := FileEditorOf(mModule, AFileName);
+    if mEditor <> nil then
+    begin
+      mEditor.Show;
+      Result := True;
+    end;
+  end;
 end;
 
 { TAtlasIdeNavigation }
@@ -226,9 +296,10 @@ begin
   begin
     Exit;
   end;
-  mEditor := SourceEditorOf(mModule);
+  mEditor := SourceEditorOf(mModule, AFileName);
   if mEditor = nil then
   begin
+    ShowFormDesigner(mModule, AFileName);
     Exit;
   end;
   mEditor.Show;
@@ -288,7 +359,6 @@ var
   mActions: IOTAActionServices;
   mModules: IOTAModuleServices;
   mModule: IOTAModule;
-  mIndex: Integer;
   mEditor: IOTASourceEditor;
 begin
   Result := False;
@@ -300,14 +370,16 @@ begin
   mModule := mModules.FindModule(AFileName);
   if mModule <> nil then
   begin
-    for mIndex := 0 to mModule.ModuleFileCount - 1 do
+    mEditor := SourceEditorOf(mModule, AFileName);
+    if mEditor <> nil then
     begin
-      if Supports(mModule.ModuleFileEditors[mIndex], IOTASourceEditor, mEditor) then
-      begin
-        mEditor.Show;
-        Exit(True);
-      end;
+      mEditor.Show;
+      Exit(True);
     end;
+  end;
+  if IsFormFile(AFileName) and ShowFormDesigner(mModule, AFileName) then
+  begin
+    Exit(True);
   end;
   Result := Supports(BorlandIDEServices, IOTAActionServices, mActions) and mActions.OpenFile(AFileName);
 end;

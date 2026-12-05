@@ -1,6 +1,7 @@
 ﻿unit Atlas.Common.Projects.EditorConfig.Tests;
 
-// TFormatStyles.Resolve: Editor-Optionen als Grundlage, .editorconfig darüber, ausdrücklich gesetzte Werte zuoberst.
+// TFormatStyles.Resolve: Editor-Optionen als Grundlage, globale Vorgaben aus settings.json darüber, dann
+// .editorconfig, ausdrücklich gesetzte Werte aus atlas.json zuoberst.
 
 interface
 
@@ -17,6 +18,8 @@ type
     procedure EditorConfigOverridesEditor;
     [Test]
     procedure ConfiguredKeysOverrideEditorConfig;
+    [Test]
+    procedure GlobalDefaultsBetweenEditorAndEditorConfig;
   end;
 
 implementation
@@ -110,6 +113,31 @@ begin
   mConfigured.Given := [TFormatKey.MaxLineLength];
   mStyle := TFormatStyles.Resolve(nil, 'C:\P\Unit1.pas', mConfigured, nil);
   Assert.AreEqual(90, mStyle.MaxLineLength);
+end;
+
+procedure TFormatStylesTests.GlobalDefaultsBetweenEditorAndEditorConfig;
+var
+  mJson: TJSONObject;
+  mConfigured, mStyle: TFormatStyle;
+begin
+  mConfigured := TFormatStyle.Default;
+  mConfigured.IndentSize := 6;
+  mConfigured.KeywordCase := TKeywordCase.Lower;
+  mConfigured.Defaults := [TFormatKey.IndentSize, TFormatKey.KeywordCase];
+  mJson := Options;
+  try
+    // Ohne .editorconfig gehen die globalen Vorgaben den Editor-Optionen vor.
+    mStyle := TFormatStyles.Resolve(mJson, 'C:\P\Unit1.pas', mConfigured, nil);
+    Assert.AreEqual(6, mStyle.IndentSize);
+    Assert.AreEqual<TKeywordCase>(TKeywordCase.Lower, mStyle.KeywordCase);
+    Assert.IsTrue(mStyle.UseTabs, 'nicht global gesetzt: Editor');
+    // .editorconfig des Projekts geht den globalen Vorgaben vor.
+    mStyle := TFormatStyles.Resolve(mJson, 'C:\P\Unit1.pas', mConfigured, ReadTabsConfig());
+    Assert.AreEqual(3, mStyle.IndentSize);
+    Assert.AreEqual<TKeywordCase>(TKeywordCase.Lower, mStyle.KeywordCase, '.editorconfig kennt keine Schreibweise');
+  finally
+    mJson.Free;
+  end;
 end;
 
 initialization

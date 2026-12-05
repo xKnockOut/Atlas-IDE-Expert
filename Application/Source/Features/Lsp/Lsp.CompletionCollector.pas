@@ -23,6 +23,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Index.UnitFrameworks,
   Lsp.Completion.TypeFit,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Contract;
@@ -89,6 +90,11 @@ type
     // Typ-Einträge zum erwarteten Typ (#3233); Indexsymbol des gerade geprüften Imports.
     FTypeFit: TCompletionTypeFit;
     FImportType: TResolvedSymbol;
+    // Framework des Projekts für die Vorschläge aus anderen Units (#3503); erst beim ersten Bedarf ermittelt.
+    FFramework: TUnitFramework;
+    FFrameworkKnown: Boolean;
+    /// <summary>Passt die Unit AUnitName zum Framework des Projekts (keine FMX-Units im VCL-Projekt)?</summary>
+    function UnitFits(const AUnitName: string): Boolean;
     function MemberFits(const AMember: TResolvedSymbol; out AExact: Boolean): Boolean; overload;
     function MemberFits(const AMember: TResolvedSymbol): Boolean; overload;
     procedure NoteAccessors(const ACandidates: TArray<TResolvedSymbol>);
@@ -304,6 +310,21 @@ begin
       FExpected);
     FDescends.Add(LowerCase(mTypeText), Result);
   end;
+end;
+
+function TCompletionCollector.UnitFits(const AUnitName: string): Boolean;
+begin
+  if not FFrameworkKnown then
+  begin
+    FFrameworkKnown := True;
+    FFramework := TUnitFramework.Unknown;
+    // completion.showFmxUnits an: alle Units, wie bei den gleichnamigen Varianten.
+    if (FRequest.Tree <> nil) and not FRequest.Settings.ShowFmxUnits then
+    begin
+      FFramework := TUnitFrameworks.OfProject(TPascalUses.UsedUnits(FRequest.Tree.Tokens), FRequest.Index);
+    end;
+  end;
+  Result := TUnitFrameworks.Fits(AUnitName, FFramework);
 end;
 
 function TCompletionCollector.MemberFits(const AMember: TResolvedSymbol): Boolean;
@@ -639,7 +660,7 @@ begin
   end;
   // Das Ziel der Zuweisung selbst (gleiche Deklaration) passt nicht: "mList := mList" ist sinnlos.
   mScored.Item.Fits := (FExpected <> '') and (ASymbol.Name <> '') and MemberFits(mType, mExact) and
-    not FTypeFit.IsAssignTarget(ASymbol);
+    not FTypeFit.ExcludesValue(ASymbol);
   if mScored.Item.Fits then
   begin
     FAnyFits := True;
@@ -1067,7 +1088,9 @@ begin
   begin
     mUnitName := Names.Units[AEntry.UnitPos].UnitName;
     UnitState[AEntry.UnitPos] := 2;
-    if SameText(mUnitName, Own) or TPascalUses.IsUsed(Used, mUnitName, Collector.Request.Resolver.Namespaces) then
+    // Units, die nicht zum Framework des Projekts passen (FMX im VCL-Projekt, #3503), wie eingebundene überspringen.
+    if SameText(mUnitName, Own) or TPascalUses.IsUsed(Used, mUnitName, Collector.Request.Resolver.Namespaces) or
+      not Collector.UnitFits(mUnitName) then
     begin
       UnitState[AEntry.UnitPos] := 1;
     end;
@@ -1394,7 +1417,9 @@ begin
   Result := AVariant.Symbol.Unavailable or SameText(AVariant.UnitInfo.UnitName, Own) or
     SameText(AVariant.UnitInfo.UnitName, Collector.FList[AVariant.Active].Item.UnitName) or
     MatchText(AVariant.UnitInfo.UnitName, Units[AVariant.Active]) or
-    not KindAllowed(Collector, AVariant.Symbol.Kind);
+    not KindAllowed(Collector, AVariant.Symbol.Kind) or
+    // Units anderer Plattformen im VCL-Projekt (#3503); FMX-Varianten regelt completion.showFmxUnits.
+    not (Collector.UnitFits(AVariant.UnitInfo.UnitName) or TCompletionSameNames.IsFmx(AVariant.UnitInfo.UnitName));
 end;
 
 procedure TSameNameScan.Take(const AVariant: TSameNameVariant);
@@ -1633,7 +1658,7 @@ begin
     mAdded := 0;
     for mType in FRequest.IdeTypes do
     begin
-      if mKnown.ContainsKey(UpperCase(mType.Name)) or SameText(mType.UnitName, mOwn) or
+      if mKnown.ContainsKey(UpperCase(mType.Name)) or SameText(mType.UnitName, mOwn) or not UnitFits(mType.UnitName) or
         not AddIdeType(Self, mType, TPascalUses.IsUsed(mUsed, mType.UnitName, FRequest.Resolver.Namespaces)) then
       begin
         Continue;

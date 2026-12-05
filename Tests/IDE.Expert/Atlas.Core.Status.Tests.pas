@@ -126,10 +126,10 @@ uses
   Atlas.Plugin.Files.Format,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Progress,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Lsp.Framing,
-  Atlas.Core.Settings.Contract,
-  Atlas.Core.Settings.TestSupport,
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Core.Lsp.TestSupport;
 
 type

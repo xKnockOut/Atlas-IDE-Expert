@@ -130,6 +130,12 @@ begin
         AParts.Protocol.CrashCases.SkipEnabled := ASettings.ServerCrashSkip;
       end;
     end;
+  // Weitere Projekte einer Gruppe je eins hinter den Anfragen des Clients laden.
+  AServices.RunLater :=
+    function(const AWork: TProc): Boolean
+    begin
+      Result := (AParts.Connection <> nil) and AParts.Connection.QueueBehind(AWork);
+    end;
   // Im Thread der Nachrichtenschleife verarbeiten wie eine Meldung des Clients.
   AServices.FilesChanged :=
     procedure(const AFiles: TArray<string>)

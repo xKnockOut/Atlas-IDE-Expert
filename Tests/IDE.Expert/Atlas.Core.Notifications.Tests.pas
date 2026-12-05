@@ -101,7 +101,7 @@ uses
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Core.Build.Notices;
+  Atlas.Plugin.Build.Notices;
 
 const
   cServerSource = TAtlasNotificationSources.cServer;
@@ -585,7 +585,7 @@ procedure TAtlasNotificationSourcesTests.KnownSourcesAndModeNames;
 var
   mMode: TAtlasNotificationMode;
 begin
-  Assert.AreEqual(10, Integer(Length(TAtlasNotificationSources.Known)));
+  Assert.AreEqual(11, Integer(Length(TAtlasNotificationSources.Known)));
   Assert.AreEqual('build', TAtlasNotificationSources.Known[0]);
   Assert.AreEqual('shortcutTips', TAtlasNotificationSources.Known[4]);
   Assert.AreEqual('buildServer', TAtlasNotificationSources.Known[5], 'Build-Server (#763)');
@@ -593,6 +593,7 @@ begin
   Assert.AreEqual('hidden', TAtlasNotificationSources.Known[7], 'Ausblenden am Element (#628)');
   Assert.AreEqual('unitRename', TAtlasNotificationSources.Known[8], 'uses nachziehen (#512)');
   Assert.AreEqual('issues', TAtlasNotificationSources.Known[9], 'Meldungen zu meinen Issues (#1271)');
+  Assert.AreEqual('notes', TAtlasNotificationSources.Known[10], 'Erinnerungen an Notizen (#2553)');
   Assert.AreEqual('show', TAtlasNotificationSources.ModeName(TAtlasNotificationMode.Show));
   Assert.AreEqual('collect', TAtlasNotificationSources.ModeName(TAtlasNotificationMode.Collect));
   Assert.AreEqual('off', TAtlasNotificationSources.ModeName(TAtlasNotificationMode.Off));

@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.BuildPipeline.Shell.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
@@ -37,10 +37,10 @@ type
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Build.PipelineSettings,
-  Atlas.UI.Settings.Page,
-  Atlas.UI.Settings.Page.TestSupport;
+  Atlas.IDE.Base.Settings.Hosting.Page,
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
 
 { TBuildPipelineSettingsSectionTests }
 

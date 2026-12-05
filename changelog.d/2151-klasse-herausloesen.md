@@ -1,3 +1,0 @@
-### Neu
-
-- Umbauen: „Klasse herauslösen“. Strg+. auf dem Kopf oder einem Mitglied einer Klasse macht gewählte private Felder samt der Methoden und Properties, die nur mit ihnen arbeiten, zu einer eigenständigen Klasse, die die alte als Feld besitzt; die Vorauswahl folgt den benutzten Feldern, Mitglieder, die auch anderes lesen, bleiben mit Hinweis. Öffentliche Methoden und Properties bleiben als Weiterleitung, sodass sich kein Aufrufer ändert; Erzeugen im Konstruktor und Freigeben im Destruktor legt Atlas an. Ziel dieselbe Unit oder eine neue; auch über das MCP-Werkzeug `refactor` (`extractClass`); mit `refactoring.extractClass` (Vorgabe an) abschaltbar (#2151).

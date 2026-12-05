@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnArchitecture: array[0..260] of string = (
+  cCatalogLinesEnArchitecture: array[0..236] of string = (
     '{',
     '      "id": "forbidden-uses",',
     '      "name": "Forbidden uses",',
@@ -102,18 +102,6 @@ const
     '          "description": "Domain-code package that counts as part of the host for every other domain package; hosted features of a module see only its Foundation."',
     '        },',
     '        {',
-    '          "name": "layerPrefixes",',
-    '          "type": "string-list",',
-    '          "default": [],',
-    '          "description": "Prefixes of the old layer names (e.g. \"Atlas.Core\", \"Atlas.UI\", \"Atlas.IDE\") for packages in \"layerPackages\"."',
-    '        },',
-    '        {',
-    '          "name": "layerPackages",',
-    '          "type": "string-list",',
-    '          "default": [],',
-    '          "description": "Domain-code packages still named after their layer; the old layer rule applies to them."',
-    '        },',
-    '        {',
     '          "name": "frameworks",',
     '          "type": "string-list",',
     '          "default": [],',
@@ -162,18 +150,6 @@ const
     '          "description": "Domain-code package that counts as part of the host for every other domain package; hosted features of a module see only its Foundation."',
     '        },',
     '        {',
-    '          "name": "layerPrefixes",',
-    '          "type": "string-list",',
-    '          "default": [],',
-    '          "description": "Prefixes of the old layer names (e.g. \"Atlas.Core\", \"Atlas.UI\", \"Atlas.IDE\") for packages in \"layerPackages\"."',
-    '        },',
-    '        {',
-    '          "name": "layerPackages",',
-    '          "type": "string-list",',
-    '          "default": [],',
-    '          "description": "Domain-code packages still named after their layer; the old layer rule applies to them."',
-    '        },',
-    '        {',
     '          "name": "allow",',
     '          "type": "string-list",',
     '          "default": [],',
@@ -194,7 +170,7 @@ const
     '      "description": "A uses entry closes a cycle between features of the same output artefact (Atlas.Core.Lsp uses Atlas.Core.Hover, which uses Atlas.Core.Lsp again), or it runs against a direction f' +
     'rom \"directions\". Every uses entry counts, interface and implementation, including contract units. Off by default; switch it on in atlas.json with the option \"prefixes\". Existing cycles go to \"kn' +
     'own\" as a shrinking list: a cycle within an entry stays silent. Tools/Check-PackageDependencies.ps1 checks the same and also reports entries that no longer match. Test units are not checked.",',
-    '      "bad": "unit Atlas.Core.Lsp.Session;\ninterface\nuses Atlas.Core.Hover.Contract; // Atlas.Core.Hover.View uses Atlas.Core.Lsp.Contract",',
+    '      "bad": "unit Atlas.Core.Lsp.Session;\ninterface\nuses Atlas.IDE.Editor.Hover.Contract; // Atlas.IDE.Editor.Hover.View uses Atlas.Core.Lsp.Contract",',
     '      "good": "unit Atlas.Core.Lsp.Session;\ninterface\nuses Atlas.Core.Lsp.Contract; // Hover registers itself through a contract of Lsp",',
     '      "options": [',
     '        {',

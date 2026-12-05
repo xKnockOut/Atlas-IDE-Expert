@@ -61,6 +61,15 @@ type
     procedure Closed;
   end;
 
+  /// <summary>Zusatzquelle, die nur mit einem Präfix gilt (#2294, „?“ für die Suche nach Bedeutung): Beginnt die
+  /// Eingabe damit, bekommt nur sie die Eingabe und zeigt ihre Gruppe; sonst gilt die Quelle ohne Präfix. Eine
+  /// Quelle eines Moduls bietet es zusätzlich zu IAtlasPaletteSource an. Hauptthread.</summary>
+  IAtlasPalettePrefix = interface
+    ['{AD9829B3-66F8-4AAF-AF87-2B8B7D0145AD}']
+    /// <summary>Zeichen am Anfang der Eingabe, etwa „?“.</summary>
+    function Prefix: string;
+  end;
+
   /// <summary>Liefert beim Öffnen der Palette eine Zusatzquelle (#1270, #1455); ein Modul stellt es über seinen
   /// Scope bereit (etwa „Meine Issues“). nil = gerade keine Quelle. Hauptthread.</summary>
   IAtlasPaletteSourceProvider = interface
@@ -108,7 +117,24 @@ type
     DesignerSearch, CheckFile, SectionAppend, DesignerSelectionSetsSave, DesignerShowComponent,
     DesignerInlineCaption, DesignerSelectionBar, DesignerMagnifier, DesignerUsages, TestsListRun, DebugReattach,
     // Auswahl an den Assistenten (Modul KI-Assistenten): fehlte in der Übersicht der Tasten.
-    AssistantsMention);
+    AssistantsMention,
+    // Strg+Z und Umschalt+Strg+Z nur für Textänderungen (#3412, Modul Editor): feste Tasten.
+    TextUndo, TextRedo,
+    // Trefferliste der Atlas-Suche festhalten (#2292, Modul Suche): wirkt nur in der Suchleiste.
+    SearchKeepResults,
+    // Alle Treffer der Atlas-Suche als Mehrfachmarken (#2284, Modul Suche): wirkt nur in der Suchleiste.
+    SearchSelectAll,
+    // Rahmen der Mehrfachmarken mit der Tastatur (#2290, Modul Editor): Editorbefehle mit Rückfall an die IDE.
+    MultiCursorBoxUp, MultiCursorBoxDown, MultiCursorBoxLeft, MultiCursorBoxRight,
+    MultiCursorSequence,
+    // Nächstes offenes Lesezeichen einer Gruppe (#2557, Modul Lesezeichen).
+    BookmarkNextOpen,
+    // Einfügen als Delphi-Typen (#2558, Modul Editor).
+    PasteAs,
+    // Ortsstapel (#2563, Modul Lesezeichen): Stelle merken, zur gemerkten Stelle zurück.
+    PlaceStackPush, PlaceStackPop,
+    // Gegenstück neben dem Editor ein- und ausschalten (#2564, Base über das Modul Editor).
+    CounterpartView);
 
   /// <summary>Aktion der IDE, die ein Modul übernommen hat, etwa Strg+F12 „Units“ für „Units suchen“ (#777).
   /// </summary>

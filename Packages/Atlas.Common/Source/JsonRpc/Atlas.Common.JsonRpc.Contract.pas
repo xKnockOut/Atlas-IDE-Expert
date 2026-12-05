@@ -22,6 +22,9 @@ type
     cRequestCancelled = -32800;
     /// <summary>Das Dokument hat sich geändert, das Ergebnis wäre veraltet (LSP, #283).</summary>
     cContentModified = -32801;
+    /// <summary>Der Server hat die Anfrage selbst abgebrochen; der Client darf sie wiederholen (LSP 3.17, etwa
+    /// textDocument/diagnostic, wenn die Prüfung länger als die Wartezeit rechnet).</summary>
+    cServerCancelled = -32802;
     /// <summary>Die Anfrage war gültig, ließ sich aber nicht ausführen; die Meldung nennt den Grund (LSP 3.17,
     /// z. B. „Projekt kompilieren“ ohne nutzbaren Compiler, #261).</summary>
     cRequestFailed = -32803;

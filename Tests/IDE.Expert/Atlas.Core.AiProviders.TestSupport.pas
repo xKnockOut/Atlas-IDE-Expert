@@ -6,7 +6,7 @@
 interface
 
 uses
-  Atlas.Core.AiProviders.Contract;
+  Atlas.IDE.Assistants.Ai.Contract;
 
 type
   /// <summary>Transport mit fester Antwort; merkt sich die letzte Anfrage und zählt die Aufrufe.</summary>

@@ -59,12 +59,12 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
-  Atlas.Core.Settings.History,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.History,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.Projects,
-  Atlas.Core.Settings.Contract,
-  Atlas.Core.Projects.TestSupport;
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Plugin.Projects.TestSupport;
 
 function Entry(const ASummary: TAtlasProjectSummary): TAtlasProjectEntry;
 begin

@@ -35,12 +35,12 @@ type
 implementation
 
 uses
-  Atlas.UI.Settings.Page.Tree,
+  Atlas.IDE.Base.Settings.Hosting.Page.Tree,
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.Plugin.Projects.VersionControl,
-  Atlas.UI.Settings.Page,
+  Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.ToolCheck,
@@ -49,12 +49,12 @@ uses
   System.Generics.Collections,
   Vcl.Forms,
   Vcl.ComCtrls,
-  Atlas.UI.Settings.Marks,
+  Atlas.IDE.Base.Settings.Hosting.Marks,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
-  Atlas.UI.Settings.Contract,
-  Atlas.UI.Settings.Page.TestSupport,
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.VersionControl.Shell.SettingsKind,
   Atlas.IDE.VersionControl.Shell.SettingsProject,
   Atlas.IDE.VersionControl.Shell.SettingsProjects,
@@ -388,7 +388,11 @@ begin
   mServer.State := TAtlasVcsServerState.Unreachable;
   Assert.AreEqual(TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.SettingsVcsServerUnreachable),
     TAtlasSettingsVcsServersPart.VcsServerStateText(mServer, False));
+  // #3410: Ordner ohne Arbeitskopie (übergeordneter Ordner einer Zeile) ist kein fehlender Server.
   mServer.State := TAtlasVcsServerState.NoServer;
+  Assert.AreEqual(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerNoWorkingCopy),
+    TAtlasSettingsVcsServersPart.VcsServerStateText(mServer, False));
+  mServer.Kind := TAtlasVcsKind.Svn;
   Assert.AreEqual(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerNoServer),
     TAtlasSettingsVcsServersPart.VcsServerStateText(mServer, False));
   mServer.State := TAtlasVcsServerState.ToolMissing;

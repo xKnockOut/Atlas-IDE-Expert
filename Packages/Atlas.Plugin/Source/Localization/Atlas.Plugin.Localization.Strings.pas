@@ -144,6 +144,24 @@ type
     DebugReattachCommand,
     // Auswahl an den Assistenten (KI-Assistenten): Taste in der Übersicht.
     AssistantsMentionCommand,
+    // Strg+Z nur für Textänderungen (#3412): Tasten in der Übersicht.
+    TextUndoCommand, TextRedoCommand,
+    // Trefferliste der Atlas-Suche festhalten (#2292): Taste in der Übersicht.
+    SearchKeepResultsCommand,
+    // Alle Treffer der Atlas-Suche markieren (#2284): Taste in der Übersicht.
+    SearchSelectAllCommand,
+    // Rahmen der Mehrfachmarken mit der Tastatur (#2290): Tasten in der Übersicht und Befehle der Palette.
+    MultiCursorBoxUpCommand, MultiCursorBoxDownCommand, MultiCursorBoxLeftCommand, MultiCursorBoxRightCommand,
+    // Fortlaufende Werte an allen Marken (#2559): Taste in der Übersicht und Befehl der Palette.
+    MultiCursorSequenceCommand,
+    // Nächstes offenes Lesezeichen der Gruppe (#2557): Taste in der Übersicht.
+    BookmarkNextOpenCommand,
+    // Einfügen als Delphi-Typen (#2558): Befehl, Taste und Kontextmenü.
+    PasteAsCommand,
+    // Ortsstapel (#2563): Tasten in der Übersicht.
+    PlaceStackPushCommand, PlaceStackPopCommand,
+    // Gegenstück neben dem Editor (#2564): Befehl und Taste.
+    CounterpartViewCommand,
     // Titel des Menüs „Atlas“ (Haupt- und Kontextmenü).
     MenuAtlas);
 
@@ -419,6 +437,20 @@ const
      'Tests: zuletzt benutzte Testliste ausführen',
      'Debugger: erneut an Prozess anhängen',
      'KI-Assistenten: Auswahl an den Assistenten',
+     'Textänderung zurücknehmen',
+     'Textänderung wiederherstellen',
+     'Atlas-Suche: Trefferliste festhalten',
+     'Atlas-Suche: alle Treffer markieren',
+     'Rahmen der Marken nach oben',
+     'Rahmen der Marken nach unten',
+     'Rahmen der Marken nach links',
+     'Rahmen der Marken nach rechts',
+     'Fortlaufende Werte an allen Marken …',
+     'Lesezeichen: nächstes offenes der Gruppe',
+     'Einfügen als Delphi-Typen …',
+     'Ortsstapel: Stelle merken',
+     'Ortsstapel: zur gemerkten Stelle zurück',
+     'Gegenstück neben dem Editor',
      'Atlas'),
     ( 'optional, default %s', 'No overload with %d parameters.', '… %d more',
      'All', 'Methods', 'Properties', 'Events', 'Types', 'Snippets', 'Atlas: compile cancelled – %s', 'Test watchdog (1 s)',
@@ -636,6 +668,20 @@ const
      'Tests: run last used test list',
      'Debugger: reattach to process',
      'AI assistants: selection to the assistant',
+     'Undo text change',
+     'Redo text change',
+     'Atlas Search: keep results',
+     'Atlas Search: select all matches',
+     'Caret box up',
+     'Caret box down',
+     'Caret box left',
+     'Caret box right',
+     'Insert a sequence at all cursors …',
+     'Bookmarks: next open in group',
+     'Paste as Delphi types…',
+     'Place stack: save place',
+     'Place stack: back to saved place',
+     'Counterpart beside the editor',
      'Atlas'));
 
 { TAtlasStrings }

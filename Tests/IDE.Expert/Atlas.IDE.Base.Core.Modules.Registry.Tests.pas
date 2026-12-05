@@ -84,8 +84,8 @@ uses
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.Core.Settings.Contract,
-  Atlas.Core.Settings.Parts,
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Plugin.Settings.Parts,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.Plugin.Registration.Contract;
 

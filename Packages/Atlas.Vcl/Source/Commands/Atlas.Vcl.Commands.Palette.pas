@@ -134,7 +134,7 @@ type
     /// <summary>Um ADelta weiter; Überschrift und Status werden übersprungen.</summary>
     procedure Step(ADelta: Integer);
     function Rows: TAtlasPaletteRows;
-    procedure SelectFirst;
+    procedure SelectFirstEntry;
     procedure Execute;
     procedure ExecuteItem(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
     procedure DrawRow(ARow: Integer);
@@ -498,7 +498,7 @@ begin
   end;
   FSelected := 0;
   FTop := 0;
-  SelectFirst;
+  SelectFirstEntry;
   if (FPattern = '') and (FInitialId <> '') then
   begin
     for mIndex := 0 to High(FOrder) do
@@ -544,7 +544,7 @@ begin
   Result := TAtlasPaletteRows.Create(Length(FOrder), FGroup);
 end;
 
-procedure TAtlasPaletteWindow.SelectFirst;
+procedure TAtlasPaletteWindow.SelectFirstEntry;
 var
   mRow: Integer;
 begin
@@ -699,7 +699,7 @@ begin
   if not mOnCommand then
   begin
     FTop := 0;
-    SelectFirst;
+    SelectFirstEntry;
   end;
   Invalidate;
 end;

@@ -67,6 +67,7 @@ begin
     TFlagOption.Create('resolveWith', ARefactoring.ResolveWith),
     TFlagOption.Create('inline', ARefactoring.InlineCode),
     TFlagOption.Create('moveClass', ARefactoring.MoveClass),
+    TFlagOption.Create('splitUnit', ARefactoring.SplitUnit),
     TFlagOption.Create('createMethod', ARefactoring.CreateMethod),
     TFlagOption.Create('constParameters', ARefactoring.ConstParameters),
     TFlagOption.Create('propertyFromAccessors', ARefactoring.PropertyFromAccessors),

@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Settings.Values.Completion;
 
 // Einstellungen des IDE-Plugins, Bereich Vervollständigung (completion.*) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
+// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
 // fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 
 interface
@@ -64,6 +64,11 @@ type
     ParameterHints: Boolean;
     /// <summary>Platzhalter von Format im Parameter-Hint zuordnen und im Editor einfärben (#451).</summary>
     FormatPlaceholders: Boolean;
+    /// <summary>Erlaubte Werte des aktiven Parameters im Parameter-Hint (#2584, completion.parameterValues).
+    /// </summary>
+    ParameterValues: Boolean;
+    /// <summary>Nach "%" im Formatstring Platzhalter vorschlagen (completion.formatSpecifiers, #2579).</summary>
+    FormatSpecifiers: Boolean;
     /// <summary>Millisekunden zwischen automatischem Auslösen (".") und dem Öffnen der Liste (ARG-046).</summary>
     OpenDelayMs: Integer;
     /// <summary>Filter-Chips über der Liste (#422).</summary>
@@ -77,6 +82,9 @@ type
     GroupInherited: Boolean;
     /// <summary>Marke „Zweig 0“ an Feldern varianter Records (#846, completion.variantBranch).</summary>
     CompletionVariantBranch: Boolean;
+    /// <summary>Gruppe „Enthält“, Abblenden unpassender Typen und Reihenfolge nach dem Verlauf der Routine
+    /// (completion.expectedTypeGroups, #3233, #3248).</summary>
+    CompletionExpectedTypeGroups: Boolean;
     /// <summary>Beim Tippen nur Treffer (filter), alle Einträge mit Treffern oben (all) oder Treffer und darunter
     /// gedämpft der Rest (rest) (completion.listMode, #497).</summary>
     CompletionListMode: string;
@@ -87,6 +95,8 @@ type
     Preview: Boolean;
     /// <summary>Gelernte Vorschläge als Schattentext nach einem Auslöser (#1890, suggestions.learned).</summary>
     SuggestionsLearned: Boolean;
+    /// <summary>Absicherung nach .Create als Schattentext nach Enter (suggestions.guard, #3254).</summary>
+    SuggestionsGuard: Boolean;
     /// <summary>Tipp-Pause bis zum Vorschlag in ms (suggestions.delayMs).</summary>
     SuggestionsDelayMs: Integer;
     /// <summary>Mindestanteil der Folge an allen Folgen des Auslösers in % (suggestions.minShare).</summary>
@@ -125,16 +135,20 @@ begin
   Result.AutoUses := True;
   Result.ParameterHints := True;
   Result.FormatPlaceholders := True;
+  Result.ParameterValues := True;
+  Result.FormatSpecifiers := True;
   Result.OpenDelayMs := cDefaultCompletionOpenDelay;
   Result.FilterChips := True;
   Result.Learning := True;
   Result.Favorites := True;
   Result.GroupInherited := True;
   Result.CompletionVariantBranch := True;
+  Result.CompletionExpectedTypeGroups := True;
   Result.CompletionListMode := cCompletionListModeNames[0];
   Result.CompletionListScope := cCompletionListScopeNames[0];
   Result.Preview := False;
   Result.SuggestionsLearned := True;
+  Result.SuggestionsGuard := True;
   Result.SuggestionsDelayMs := cDefaultSuggestionDelay;
   Result.SuggestionsMinShare := cDefaultSuggestionShare;
   Result.SuggestionsMinCount := cDefaultSuggestionCount;
@@ -171,16 +185,20 @@ begin
   AIo.Flag('AutoUses', AutoUses);
   AIo.Flag('ParameterHints', ParameterHints);
   AIo.Flag('FormatPlaceholders', FormatPlaceholders);
+  AIo.Flag('ParameterValues', ParameterValues);
+  AIo.Flag('FormatSpecifiers', FormatSpecifiers);
   AIo.Number('OpenDelayMs', OpenDelayMs);
   AIo.Flag('FilterChips', FilterChips);
   AIo.Flag('Learning', Learning);
   AIo.Flag('Favorites', Favorites);
   AIo.Flag('GroupInherited', GroupInherited);
   AIo.Flag('CompletionVariantBranch', CompletionVariantBranch);
+  AIo.Flag('CompletionExpectedTypeGroups', CompletionExpectedTypeGroups);
   AIo.Text('CompletionListMode', CompletionListMode);
   AIo.Text('CompletionListScope', CompletionListScope);
   AIo.Flag('Preview', Preview);
   AIo.Flag('SuggestionsLearned', SuggestionsLearned);
+  AIo.Flag('SuggestionsGuard', SuggestionsGuard);
   AIo.Number('SuggestionsDelayMs', SuggestionsDelayMs);
   AIo.Number('SuggestionsMinShare', SuggestionsMinShare);
   AIo.Number('SuggestionsMinCount', SuggestionsMinCount);

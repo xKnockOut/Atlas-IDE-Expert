@@ -20,6 +20,8 @@ type
     class function Group(const AMessages: IOTAMessageServices; const AName: string): IOTAMessageGroup; static;
     /// <summary>Add als Methodenreferenz für Abläufe, die Zeilen melden.</summary>
     class function Sink: TProc<string>; static;
+    /// <summary>Meldungsansicht mit der Gruppe „Atlas“ zeigen (#3433, Knopf „Meldungen öffnen“).</summary>
+    class procedure Show; static;
   end;
 
 implementation
@@ -43,6 +45,16 @@ begin
   if Result = nil then
   begin
     Result := AMessages.AddMessageGroup(AName);
+  end;
+end;
+
+class procedure TAtlasIdeMessages.Show;
+var
+  mMessages: IOTAMessageServices;
+begin
+  if Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  begin
+    mMessages.ShowMessageView(Group(mMessages, cGroup));
   end;
 end;
 

@@ -1,0 +1,211 @@
+﻿unit Atlas.IDE.Base.Shell.Composition.EditorBars;
+
+// Leisten und Fenster am Editor, die Base gehören: Navigationsverlauf (#504), Maustasten (#1889), Einblenden (#505) und
+// Gegenstück (#2564), gemeinsamer Stand der Gliederung, Brotkrumen (#590), Atlas-Statusleiste (#1155) und Schnell
+// öffnen (#503), als Teil „Commands“ der Feature-Tabelle in seiner Start- und Abbaureihenfolge. Editorbefehle,
+// Gliederungsfenster, Editorleiste, mitlaufender Kopf, Bearbeitungshilfen, Übersichtsleiste und Minimap melden die
+// Editor-Funktionen als Teil „EditorTools“ an (Composition.EditorTools, #2935).
+
+interface
+
+/// <summary>Teil „Commands“ (#399, #400) anmelden: Verlauf, Leisten und Schnell öffnen in Startreihenfolge.
+/// </summary>
+procedure StartCommands;
+/// <summary>Teil „Commands“ in umgekehrter Reihenfolge abmelden.</summary>
+procedure StopCommands;
+function CommandsStarted: Boolean;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Metrics.Values,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Base.Platform.NavHistory,
+  Atlas.IDE.Base.Platform.MouseButtons,
+  Atlas.IDE.Base.Core.MouseHistory,
+  Atlas.IDE.Base.Peek.Hosting.Commands,
+  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
+  Atlas.ToolsApi.Outline.Cache,
+  Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
+  Atlas.IDE.Base.Outline.Hosting.CrumbMenu,
+  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.IDE.Base.Platform.WorkspaceEdit,
+  Atlas.IDE.Base.Platform.StatusBar.Service,
+  Atlas.IDE.Base.Platform.MetricsSource,
+  Atlas.IDE.Base.Commands.Hosting.QuickOpen,
+  Atlas.IDE.Base.Shell.Composition.Session,
+  Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Tools,
+  Atlas.IDE.Base.Core.Host;
+
+var
+  // Ergebnisfenster (#400) und Editorbefehle (#399) angemeldet.
+  CommandsInstalled: Boolean;
+
+/// <summary>Klick auf die Live-Prüfung (#1231); startet keinen Server.</summary>
+procedure Recheck;
+const
+  cRecheckTimeoutMs = 10000;
+begin
+  if Manager <> nil then
+  begin
+    Manager.RunServerCommandAsync('atlas.server.recheck', '[]', cRecheckTimeoutMs, nil);
+  end;
+end;
+
+const
+  /// <summary>Kennung der Statusleiste beim Abruf der Metriken.</summary>
+  cStatusBarClient = 'atlas.statusBar';
+
+/// <summary>Bedarf der Statusleiste beim Abruf der Metriken: lesen oder keiner.</summary>
+procedure WantStatusMetrics(AOn: Boolean);
+begin
+  if AOn then
+  begin
+    TAtlasEditorMetricsSource.Want(cStatusBarClient, TAtlasMetricsDemand.Read);
+  end
+  else
+  begin
+    TAtlasEditorMetricsSource.Want(cStatusBarClient, TAtlasMetricsDemand.None);
+  end;
+end;
+
+/// <summary>Atlas-Statusleiste (#1155): Atlas-Feld, Metriken aus dem Abruf von Base (#66) und Meldungen über Hooks.
+/// Zeigt die Leiste das Element status, öffnet das Feld Statusfenster und Schnellschalter an der Leiste.</summary>
+procedure StartStatusBar;
+var
+  mHooks: TAtlasIdeStatusBar.THooks;
+begin
+  mHooks := Default(TAtlasIdeStatusBar.THooks);
+  mHooks.Field := StatusField;
+  mHooks.Metrics :=
+    function(const AFileName: string; out AMetrics: TAtlasFileMetrics): Boolean
+    begin
+      Result := TAtlasEditorMetricsSource.Latest(AFileName, AMetrics);
+    end;
+  mHooks.WantMetrics :=
+    WantStatusMetrics;
+  mHooks.Message := TAtlasIdeHost.Messages();
+  mHooks.Recheck := Recheck;
+  TAtlasIdeStatusBar.Install(mHooks);
+  RequestStatusRefresh;
+end;
+
+/// <summary>Haken des Kontextmenüs der Brotkrumen (#1786): Umbenennen, Verwendungen, Formulartext.</summary>
+function CrumbMenuHooks: TAtlasCrumbMenuHooks;
+begin
+  Result := Default(TAtlasCrumbMenuHooks);
+  Result.Rename := RenameSymbol;
+  Result.References :=
+    procedure(const AFileName: string; ALine, ACharacter: Integer; const AName: string)
+    begin
+      TAtlasIdeResults.ShowReferences(AFileName, ALine, ACharacter, AName, nil);
+    end;
+  Result.CurrentText :=
+    function(AFileName: string): string
+    begin
+      Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+    end;
+end;
+
+const
+  /// <summary>Kennung der Brotkrumen beim Abruf der Metriken (Kennzahlen-Karte, #1787).</summary>
+  cBreadcrumbsClient = 'atlas.breadcrumbs';
+
+/// <summary>Kennzahlen-Karte der Brotkrumen (#1787): dieselben Metriken wie Statusleiste und Metrik-Linse.</summary>
+function CrumbCardHooks: TAtlasCrumbCardHooks;
+begin
+  Result := Default(TAtlasCrumbCardHooks);
+  Result.Metrics :=
+    function(const AFileName: string; out AMetrics: TAtlasFileMetrics): Boolean
+    begin
+      Result := TAtlasEditorMetricsSource.Latest(AFileName, AMetrics);
+    end;
+  Result.WantMetrics :=
+    procedure(AOn: Boolean)
+    begin
+      if AOn then
+      begin
+        TAtlasEditorMetricsSource.Want(cBreadcrumbsClient, TAtlasMetricsDemand.Read);
+      end
+      else
+      begin
+        TAtlasEditorMetricsSource.Want(cBreadcrumbsClient, TAtlasMetricsDemand.None);
+      end;
+    end;
+end;
+
+/// <summary>Dienste von Base für „Definition und Referenzen einblenden“ (#505).</summary>
+function PeekServices: TAtlasPeekServices;
+begin
+  Result.SymbolAt :=
+    function(out AFileName: string; out ALine, ACharacter: Integer; out AName: string): Boolean
+    begin
+      Result := TAtlasIdeResults.AtCursor(AFileName, ALine, ACharacter, AName);
+    end;
+  Result.Session :=
+    function: TLspSession
+    begin
+      Result := TAtlasIdeResults.Session;
+    end;
+  Result.Say :=
+    procedure(AText: string)
+    begin
+      TAtlasIdeResults.Say(AText);
+    end;
+  Result.CurrentText :=
+    function(AFileName: string): string
+    begin
+      Result := TAtlasIdeWorkspaceEdit.CurrentText(AFileName);
+    end;
+end;
+
+/// <summary>Verlauf, Einblenden, Stand der Gliederung, Brotkrumen und Statusleiste.</summary>
+procedure InstallBars;
+begin
+  // Navigationsverlauf (#504): Sprünge und Bearbeitungsstellen der Sitzung.
+  TAtlasIdeNavHistory.Install;
+  // Zurück-/Vor-Taste der Maus durch denselben Verlauf (#1889).
+  TAtlasIdeMouseButtons.Install(
+    function(AWindow: THandle; AForward: Boolean): Boolean
+    begin
+      Result := TAtlasMouseHistory.Route(AWindow, AForward);
+    end);
+  // Definition und Referenzen einblenden (#505).
+  TAtlasIdePeek.Install(PeekServices);
+  // Gegenstück neben dem Editor (#2564), Leisten auf Abruf je Editorfenster.
+  TAtlasIdeCounterpart.Install;
+  // Gemeinsamer Stand der Gliederung für Gliederungsfenster (#537), Brotkrumenleiste (#590) und Minimap.
+  TAtlasIdeOutlineCache.Install(ActiveSession);
+  TAtlasIdeBreadcrumbs.Install(CrumbMenuHooks, CrumbCardHooks);
+  StartStatusBar;
+end;
+
+procedure StartCommands;
+begin
+  CommandsInstalled := True;
+  InstallBars;
+  // Schnell öffnen (#503): Dateiliste im Hintergrund, zuletzt geöffnete Dateien zählen.
+  TAtlasIdeQuickOpen.Install(ActiveSession);
+end;
+
+procedure StopCommands;
+begin
+  TAtlasIdeQuickOpen.Uninstall;
+  TAtlasIdeCounterpart.Uninstall;
+  TAtlasIdePeek.Uninstall;
+  TAtlasIdeStatusBar.Uninstall;
+  TAtlasIdeBreadcrumbs.Uninstall;
+  TAtlasIdeOutlineCache.Uninstall;
+  TAtlasIdeMouseButtons.Uninstall;
+  TAtlasIdeNavHistory.Uninstall;
+  CommandsInstalled := False;
+end;
+
+function CommandsStarted: Boolean;
+begin
+  Result := CommandsInstalled;
+end;
+
+end.

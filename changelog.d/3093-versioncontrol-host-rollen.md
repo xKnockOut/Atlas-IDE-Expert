@@ -1,3 +1,0 @@
-### Geändert
-
-- Modul Versionsverwaltung nach Host-Rollen und Features benannt (`Atlas.IDE.VersionControl.Shell.*`, `.Adapters.Module`, Features `.Repository.*`, `.Branching.*`, `.WorkingCopies.*`, `.LineChanges.*`) und aus `layerPackages` gestrichen. Die Entscheidungen von Branch anlegen und Änderungsmarken erreicht das Hosting über Verträge im Contract, Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen) reicht die Shell hinein. Texte aufgeteilt in `Shell.Texts` und je Feature `Hosting.Texts` bzw. `Repository.Texts`. Werte je Projekt liegen jetzt in Platform (`Atlas.Plugin.Projects.VcsSettings`) (#3093).

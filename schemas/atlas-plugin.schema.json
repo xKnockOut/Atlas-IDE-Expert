@@ -1,4 +1,4 @@
-{
+﻿{
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Atlas-Plugin-Einstellungen",
   "description": "Katalog der Einstellungen des IDE-Plugins (#227, #604, #723). Schlüssel = Name in TAtlasPluginSettings.Load/Save (Registry HKCU\\Software\\Atlas\\IdePlugin; ein Teil liegt in %APPDATA%\\Atlas\\settings.json). x-key: Schlüssel in Doku und Exportdatei atlas-settings.json; x-area: Bereich für Export, Import und Zurücksetzen (x-areas); x-page: Seite; x-state: interner Zustand (nicht exportiert, nicht zurückgesetzt, nicht markiert); x-machine: gilt nur für diesen Rechner (nicht exportiert); x-path: Pfad (Benutzerordner als Pfadmakro, sonst ausgelassen); x-secret: Zugangsdaten; x-formerKeys: frühere Schlüssel, die der Import umrechnet; x-renamedFrom (#1280): frühere Registry-Namen derselben Einstellung mit unverändertem Wert, beim ersten Start übernommen und entfernt; x-format \"shortcut\": Tastenkürzel (TShortCut) für die Anzeige; x-team: Pfad in der Projektdatei .atlas, deren Wert die Einstellung überdeckt; x-project: Pfad in atlas.json, dessen Wert sie überdeckt; x-quickToggle, x-caption, x-captionEn, x-drawing, x-feature: Schnellschalter (#604); x-keywords (#1884): Synonyme für die Suche über die Einstellungen (Liste von Wörtern, deutsch oder englisch), gelten abgeschwächt auch für die Unteroptionen; x-experimental: experimentelle Funktion (#834), Vorgabe aus, wirkt nur mit experimental.enabled. x-parent (#890): x-key des Hauptschalters (boolesch), der die Einstellung auf der Optionsseite sperrt, \"\" = keiner; ohne x-parent gilt die Präfixregel (längstes Präfix P mit boolescher Einstellung P oder P.enabled); x-node (#890): Unterpunkt im Baum der Optionsseite (Kennung aus x-nodes), \"\" = Hauptknoten des Reiters; ohne x-node erbt die Einstellung den Unterpunkt ihres Hauptschalters. x-module (#1454): Kennung des Moduls an dessen Modul-Schalter; alles darunter (x-parent bzw. Präfixregel) gehört zum Modul. Ist der Schalter aus, liefern die wirksamen Werte für jede boolesche Einstellung des Moduls „aus“ und für eine mit x-offValue diesen Wert; gespeichert bleibt der eigene Wert. Neue Plugin-Einstellung: Eintrag hier (mit x-key, x-area, x-page), Feld in TAtlasPluginSettings, Test; dann pwsh Tools/Update-ConfigDoc.ps1.",
@@ -93,6 +93,10 @@
     "general.hotspots": {
       "caption": "Hotspots",
       "captionEn": "Hotspots"
+    },
+    "general.activityBar": {
+      "caption": "Aktivitätsleisten",
+      "captionEn": "Activity bars"
     },
     "issues.vcs": {
       "caption": "Versionsverwaltung",
@@ -197,6 +201,18 @@
     "editor.ownershipHints": {
       "caption": "Wer gibt das frei?",
       "captionEn": "Who frees this?"
+    },
+    "editor.wheelUndo": {
+      "caption": "Mausrad und Rückgängig",
+      "captionEn": "Mouse wheel and undo"
+    },
+    "editor.codeTemplates": {
+      "caption": "Code-Vorlagen",
+      "captionEn": "Code templates"
+    },
+    "editor.unitTab": {
+      "caption": "Reiter „Atlas“",
+      "captionEn": "“Atlas” tab"
     },
     "compiler.problems": {
       "caption": "Probleme",
@@ -858,6 +874,32 @@
       "x-captionEn": "Bookmarks and notes",
       "x-issue": "#1454"
     },
+    "BookmarksHoverPreview": {
+      "description": "Codevorschau beim Überfahren: Ein Eintrag im Fenster „Lesezeichen“, ein Lesezeichen oder eine Notiz in der Rinne und ein schnelles Lesezeichen in der Atlas-Spalte zeigen nach kurzer Verzögerung ±4 Zeilen um die Stelle, die Zeile hinterlegt, darüber die umgebende Methode.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "bookmarks.hoverPreview",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "bookmarks.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Codevorschau beim Überfahren von Lesezeichen und Notizen",
+      "x-captionEn": "Code preview when hovering bookmarks and notes",
+      "x-issue": "#2560"
+    },
+    "BookmarksTours": {
+      "description": "Code-Rundgänge: geordnete Stellen mit Erklärtext aufnehmen, als atlas-tours/<Name>.json neben dem Projekt ablegen und Schritt für Schritt mit einer Leiste im Editor abspielen (Befehle „Rundgang aufnehmen…“, „Stelle zum Rundgang hinzufügen…“, „Rundgang abspielen…“, „Rundgang löschen…“).",
+      "type": "boolean",
+      "default": true,
+      "x-key": "bookmarks.tours",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "bookmarks.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Code-Rundgänge",
+      "x-captionEn": "Code tours",
+      "x-issue": "#2551"
+    },
     "BookmarksNamed": {
       "type": "boolean",
       "default": true,
@@ -1270,6 +1312,19 @@
       "x-captionEn": "Learn from usage",
       "x-issue": "#1890"
     },
+    "SuggestionsGuard": {
+      "description": "Nach Enter hinter X := TKlasse.Create; erscheint try … finally X.Free; end; als grauer Schattentext (bei Result := …Create; try … except Result.Free; raise; end;). Tab übernimmt, Weitertippen verwirft. Nicht, wenn schon ein try folgt, X freigegeben oder weitergereicht wird, und nicht bei Feldern. Folgt completion.offerTryFinally.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "suggestions.guard",
+      "x-area": "completion",
+      "x-feature": "Completion",
+      "x-page": "Vervollständigung",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "try … finally nach .Create als Schattentext",
+      "x-captionEn": "Protect .Create with try … finally as ghost text",
+      "x-issue": "#3254"
+    },
     "GroupInherited": {
       "type": "boolean",
       "default": true,
@@ -1293,6 +1348,19 @@
       "x-caption": "Zweig varianter Record-Felder zeigen",
       "x-captionEn": "Show the branch of variant record fields",
       "x-issue": "#846"
+    },
+    "CompletionExpectedTypeGroups": {
+      "description": "Bei erwartetem Klassen- oder Interfacetyp: Gruppe „Enthält“ (Memo1.Lines), passende Werte nach dem Verlauf der Routine (angelegt, zuletzt verwendet, freigegeben), unpassende Typen abgeblendet. Aus: nur „Passt zu“ und „Weitere“.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "completion.expectedTypeGroups",
+      "x-area": "completion",
+      "x-feature": "Completion",
+      "x-page": "Vervollständigung",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Nach erwartetem Typ ordnen",
+      "x-captionEn": "Order by expected type",
+      "x-issue": "#3233"
     },
     "CompletionListMode": {
       "type": "string",
@@ -2514,6 +2582,18 @@
       "x-caption": "Strg+F7 öffnet das Atlas-Fenster",
       "x-captionEn": "Ctrl+F7 opens the Atlas window",
       "x-issue": "#784"
+    },
+    "DebugEvaluateQualifyWith": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "debug.evaluateWindow.qualifyWith",
+      "x-area": "debug",
+      "x-feature": "Debugger",
+      "x-page": "Debuggen",
+      "x-parent": "debug.evaluateWindow",
+      "x-caption": "with-Variable ergänzen",
+      "x-captionEn": "Add the with variable",
+      "x-issue": "#3491"
     },
     "DebugEvaluateDataSetTable": {
       "type": "boolean",
@@ -4129,6 +4209,30 @@
       "x-parent": "completion.parameterHints",
       "x-issue": "#451"
     },
+    "ParameterValues": {
+      "description": "Im Parameter-Hint die erlaubten Werte des aktiven Parameters zeigen, wenn er eine Aufzählung, eine Menge darüber oder Boolean ist: „Werte: acCommand · acSetting · … · +4“ in Deklarationsreihenfolge, gekürzt auf die Breite des Hints, der Standardwert der Deklaration halbfett. Ein Klick setzt den Wert an der Schreibmarke ein, bei Mengen in Klammern ([fsBold]). Bei {$SCOPEDENUMS ON} mit Typpräfix.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "completion.parameterValues",
+      "x-area": "completion",
+      "x-page": "Einfügen",
+      "x-parent": "completion.parameterHints",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2584"
+    },
+    "FormatSpecifiers": {
+      "description": "Nach \"%\" im Formatstring von Format und anderen Formatroutinen öffnet sich die Vervollständigung mit Platzhaltern passend zum Typ des zugehörigen Arguments (%d und %x bei Ganzzahlen, %.2f und %n bei Gleitkomma, %s bei Text), mit einer Beispielausgabe nach den Formateinstellungen des Systems. Steht das Argument noch nicht da, kommen alle Platzhalter, häufige im Dokument zuerst. Eigene Formatroutinen wie bei completion.formatPlaceholders.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "completion.formatSpecifiers",
+      "x-area": "completion",
+      "x-feature": "Completion",
+      "x-page": "Vervollständigung",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Platzhalter nach % im Formatstring vorschlagen",
+      "x-captionEn": "Suggest placeholders after % in format strings",
+      "x-issue": "#2579"
+    },
     "OpenDelayMs": {
       "type": "integer",
       "default": 150,
@@ -4426,6 +4530,82 @@
       "x-node": "",
       "x-issue": "#1104"
     },
+    "BookmarkGroupsAutoDone": {
+      "description": "Lesezeichengruppen aus Suchtreffern: eine Stelle abhaken, sobald der gesuchte Text dort nicht mehr steht (geprüft nach jeder Tipp-Pause in der Datei).",
+      "type": "boolean",
+      "default": false,
+      "x-key": "bookmarks.groups.autoDone",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "bookmarks.named",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2557"
+    },
+    "BookmarkNextOpenKey": {
+      "description": "Tastenkürzel „Nächstes offenes Lesezeichen der Gruppe“ (springt reihum zur nächsten nicht abgehakten Stelle der zuletzt benutzten Gruppe; 0 = keins).",
+      "type": "integer",
+      "default": 49230,
+      "x-key": "keys.bookmarks.nextOpen",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-parent": "bookmarks.named",
+      "x-node": "",
+      "x-control": "Tastenkürzel",
+      "x-issue": "#2557"
+    },
+    "NoteReminders": {
+      "description": "Erinnerungen an persönliche Notizen: Eine Notiz kann an einem Tag, nach dem Schließen eines Issues oder nach dem Mergen eines Branches melden (Benachrichtigungszentrale, Quelle „Notizen“). Geprüft beim Öffnen einer Datei des Projekts, danach höchstens stündlich.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "notes.reminders",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "notes.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Erinnerungen an Notizen",
+      "x-captionEn": "Note reminders",
+      "x-issue": "#2553"
+    },
+    "PlaceStack": {
+      "description": "Ortsstapel: die Stelle am Cursor bewusst merken (Strg+Alt+Einfg) und gezielt dorthin zurückkehren (Strg+Alt+Pos1), unabhängig von den Zwischenschritten im Navigationsverlauf. Höchstens 20 Stellen, nur für die laufende Sitzung; das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“ mit Liste.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "navHistory.placeStack",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-node": "",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Ortsstapel",
+      "x-captionEn": "Place stack",
+      "x-issue": "#2563"
+    },
+    "PlaceStackPushKey": {
+      "description": "Tastenkürzel „Ortsstapel: Stelle merken“ (legt die Stelle am Cursor oben auf den Stapel; 0 = keins).",
+      "type": "integer",
+      "default": 49197,
+      "x-key": "keys.placeStack.push",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-parent": "navHistory.placeStack",
+      "x-node": "",
+      "x-control": "Tastenkürzel",
+      "x-issue": "#2563"
+    },
+    "PlaceStackPopKey": {
+      "description": "Tastenkürzel „Ortsstapel: zur gemerkten Stelle zurück“ (nimmt die oberste Stelle und springt hin, auch in geschlossene Dateien; 0 = keins).",
+      "type": "integer",
+      "default": 49188,
+      "x-key": "keys.placeStack.pop",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-parent": "navHistory.placeStack",
+      "x-node": "",
+      "x-control": "Tastenkürzel",
+      "x-issue": "#2563"
+    },
     "HideElementKey": {
       "type": "integer",
       "default": 16574,
@@ -4508,6 +4688,16 @@
       "description": "Treffer der Atlas-Suche im Fenster Meldungen nach Routine gruppieren: eine Kopfzeile je Routine mit Anzahl, darunter ihre Treffer; Treffer außerhalb einer Routine unter „Unit-Ebene“; aus = flache Liste wie bisher",
       "x-issue": "#2286"
     },
+    "SearchFormHitsInDesigner": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.formHitsInDesigner",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "description": "Treffer der Atlas-Suche in Formulardateien (.dfm, .fmx) nennen Komponente und Eigenschaft; Doppelklick zeigt die Komponente im Designer, Umschalt+Doppelklick öffnet den Text; aus = Zeile als Text wie bisher",
+      "x-issue": "#2291"
+    },
     "SearchReplace": {
       "type": "boolean",
       "default": true,
@@ -4540,6 +4730,20 @@
       "description": "Länge des Such- und Ersetzen-Verlaufs der Atlas-Suchleiste (Pfeil hoch/runter, Alt+↓), gespeichert über IDE-Neustarts; 0 = kein Verlauf",
       "x-issue": "#893"
     },
+    "SearchKeptResults": {
+      "type": "integer",
+      "default": 5,
+      "minimum": 0,
+      "maximum": 20,
+      "x-key": "search.keptResults",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Zahl",
+      "x-caption": "Festgehaltene Trefferlisten",
+      "x-captionEn": "Kept result lists",
+      "description": "Höchstzahl festgehaltener Trefferlisten der Atlas-Suche: „Festhalten“ (Knopf in der Suchleiste, Strg+Umschalt+Enter) legt die aktuelle Liste als eigenen Reiter „Atlas-Suche: …“ im Fenster Meldungen ab, neue Suchen lassen sie unverändert; „Festgehaltene Trefferlisten …“ sucht neu, übernimmt in die Leiste oder schließt; die älteste fällt weg; bis zum Neustart der IDE; 0 = Festhalten aus",
+      "x-issue": "#2292"
+    },
     "SearchMultiFile": {
       "type": "boolean",
       "default": true,
@@ -4561,6 +4765,90 @@
       "x-captionEn": "File masks",
       "description": "Feld „Dateien“ in der Atlas-Suchleiste bei Suchen über Dateien: Masken wie *.pas, *.dfm oder !Tests\\* (ausschließen), durch Komma oder Semikolon getrennt; wirkt auch auf „Alle ersetzen“ und F3; aus = kein Feld, alle Dateien des Bereichs",
       "x-issue": "#2287"
+    },
+    "SearchPreserveCase": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.preserveCase",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Schreibweise erhalten",
+      "x-captionEn": "Preserve case",
+      "description": "Schalter „AB“ in der Ersetzen-Zeile der Atlas-Suchleiste: Der Ersatz übernimmt die Schreibweise des Treffers (PAINTER → RENDERER, Painter → Renderer, mit - oder _ je Teil); gilt für Ersetzen, Alle ersetzen, Auswahl und Vorschau, wirkungslos mit „Groß/klein“; aus = kein Schalter, Ersatz wie getippt",
+      "x-issue": "#2285"
+    },
+    "SearchSelectAll": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.selectAll",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Alle Treffer markieren",
+      "x-captionEn": "Select all matches",
+      "description": "Knopf „Alle markieren“ und keys.searchSelectAll (Alt+Enter) in der Atlas-Suchleiste: setzt an jeden Treffer im Bereich Unit, Methode oder Auswahl eine Mehrfachmarke mit Markierung, schließt die Leiste und gibt den Fokus an den Editor; Tippen ändert alle Treffer, Esc beendet; höchstens 500 Treffer; braucht editor.multiCursor; aus = kein Knopf, keine Taste",
+      "x-issue": "#2284"
+    },
+    "SearchValue": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.value",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Werte suchen",
+      "x-captionEn": "Find values",
+      "description": "Schalter „Wert“ in der Atlas-Suchleiste: Das Suchfeld gilt als Wert und findet alle Schreibweisen (dezimal, $hex, %binär, 1_000, #Zeichen, RGB(r, g, b), benannte Farbe, Konstante mit diesem Wert, konstanter Ausdruck wie 10 * 60 * 1000); Kommentare und Strings zählen nicht; jeder Treffer nennt in der Trefferliste seine Schreibweise; braucht den Atlas-Server; aus = kein Schalter",
+      "x-issue": "#2607"
+    },
+    "SearchValueSystemColors": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "search.valueSystemColors",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Werte: auch Systemfarben",
+      "x-captionEn": "Values: system colors too",
+      "description": "Mit dem Schalter „Wert“ auch Systemfarben (clBtnFace …) finden, deren Standardwert gleich ist; ihr echter Wert hängt vom Rechner ab; aus = Systemfarben zählen nicht",
+      "x-issue": "#2607"
+    },
+    "SearchMeaning": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.meaning",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Suche nach Bedeutung",
+      "x-captionEn": "Search by meaning",
+      "description": "Befehlspalette mit „?“ davor: Die Eingabe ist eine Frage („?wo wird der Rabatt berechnet“), Enter zeigt die passendsten Routinen und Typen mit Grund im Ergebnisfenster; ohne KI, über Namen, Doku, Kommentare und Strings mit Wortstämmen und Synonymen (eigene in navigation.meaningSynonyms); braucht den Atlas-Server; aus = „?“ sucht wie sonst in den Befehlen",
+      "x-issue": "#2294"
+    },
+    "SearchOutput": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.output",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Herkunft einer Ausgabe",
+      "x-captionEn": "Find source of output",
+      "description": "Befehl „Atlas-Suche: Herkunft einer Ausgabe …“: eingefügte Ausgabe (Logzeilen, Fehlermeldung) auf die Formatmuster, resourcestrings, Texttabellen und Verkettungen zurückführen, die sie erzeugt haben können; je Zeile die passenden Muster mit eingesetzten Werten und dem Text der anderen Sprache im Ergebnisfenster; braucht den Atlas-Server; aus = Befehl fehlt",
+      "x-issue": "#2613"
+    },
+    "SearchRegexSnippets": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object"
+      },
+      "x-key": "search.regexSnippets",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "description": "Eigene Regex-Bausteine für das Menü am Schalter „.*“ der Atlas-Suchleiste, je mit name und pattern (höchstens 50); erscheinen als Gruppe „Eigene“ nach „Allgemein“ und „Delphi“. Ein ungültiger Ausdruck wird beim Laden gemeldet und nicht angeboten. Im Plugin als JSON-Text gelesen und geschrieben.",
+      "x-issue": "#2293"
     },
     "SearchFileMasksDefault": {
       "type": "string",
@@ -4619,6 +4907,24 @@
       "x-format": "shortcut",
       "x-page": "Befehle",
       "x-issue": "#877"
+    },
+    "SearchKeepResultsKey": {
+      "type": "integer",
+      "default": 24589,
+      "x-key": "keys.searchKeepResults",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-issue": "#2292"
+    },
+    "SearchSelectAllKey": {
+      "type": "integer",
+      "default": 32781,
+      "x-key": "keys.searchSelectAll",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-issue": "#2284"
     },
     "ServerPath": {
       "type": "string",
@@ -4785,6 +5091,16 @@
       "x-page": "Prüfregeln",
       "x-control": "Spaltenkopf im Fenster (Ziehen, Breite, Kontextmenü)",
       "x-issue": "#909"
+    },
+    "ProblemsWindowHiddenControls": {
+      "type": "string",
+      "default": "",
+      "description": "Ausgeblendete Elemente der Werkzeugleiste und der Statuszeile des Fensters, durch Komma getrennt: scope (Bereich), error, warning, info (Umschalter je Art), category, groupBy, openFirst, filter (Textfilter), source (Quelle), live (Anzeige „Live“), status (Statuszeile); leer = alle sichtbar. Ein ausgeblendeter Filter filtert nicht. Ein- und ausblenden auch über „Leiste anpassen“ (Rechtsklick auf Leiste, Statuszeile oder Liste).",
+      "x-key": "problems.window.hiddenControls",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Textfeld und Menü „Leiste anpassen“ im Fenster",
+      "x-issue": "#3541"
     },
     "ProblemsWindowCompiler": {
       "type": "boolean",
@@ -5605,6 +5921,31 @@
       "x-page": "Editor",
       "x-issue": "#697"
     },
+    "PasteAsObjectKind": {
+      "description": "Einfügen als Delphi-Typen (Strg+Umschalt+Alt+V, Kontextmenü, Befehlspalette): JSON-Objekte aus der Zwischenablage werden Records (record) oder Klassen mit Feldern und Eigenschaften (class). Tabellen (CSV, TSV, Markdown) werden immer Record und Array-Konstante.",
+      "type": "string",
+      "enum": [
+        "record",
+        "class"
+      ],
+      "default": "record",
+      "x-key": "editor.pasteAs.objectKind",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Auswahl",
+      "x-issue": "#2558"
+    },
+    "PasteAsKey": {
+      "description": "Tastenkürzel „Einfügen als Delphi-Typen“ (0 = keins; der Befehl bleibt in Kontextmenü und Befehlspalette).",
+      "type": "integer",
+      "default": 57430,
+      "x-key": "keys.pasteAs",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-control": "Tastenkürzel",
+      "x-issue": "#2558"
+    },
     "FormatCode": {
       "description": "Befehl „Formatieren“ (Strg+Umschalt+Alt+F, Menü Atlas, Kontextmenü, Befehlspalette): formatiert die ganze Datei bzw. die Zeilen der Auswahl nach den Regeln unter format in atlas.json und .editorconfig. RAD Studio 13 hat keinen eigenen Formatierer mehr; Strg+D gehört den Mehrfachmarken. Aus = Befehl und Taste fehlen.",
       "type": "boolean",
@@ -5717,6 +6058,136 @@
       "x-parent": "editor.multiCursor",
       "x-issue": "#589"
     },
+    "MultiCursorBox": {
+      "description": "Rahmen setzt Marken: Alt+Ziehen (bzw. Strg+Ziehen bei editor.multiCursorModifier = ctrl) zieht einen Rahmen über Zeilen; beim Loslassen bekommt jede Zeile eine Marke an der Maus mit dem Rahmenstück als Markierung, die oberste ist die Hauptmarke. Ein Rahmen der Breite 0 setzt Marken ohne Markierung. Ohne Ziehen setzt bzw. entfernt der Klick wie bisher eine Marke. Die Tasten keys.multiCursor.box* erweitern bzw. verkleinern den Rahmen ab dem Cursor. Braucht editor.multiCursor; aus = Ziehen mit der Taste bleibt der IDE (Spaltenblock).",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.multiCursor.box",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Rahmen mit Alt+Ziehen setzt Marken",
+      "x-captionEn": "Alt+drag a box to place cursors",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxShortLines": {
+      "description": "Zeilen, die die linke Kante des Rahmens nicht erreichen: end = Marke am Zeilenende, skip = keine Marke.",
+      "type": "string",
+      "enum": [
+        "end",
+        "skip"
+      ],
+      "default": "end",
+      "x-key": "editor.multiCursor.boxShortLines",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-control": "Auswahl",
+      "x-caption": "Kürzere Zeilen",
+      "x-captionEn": "Shorter lines",
+      "x-issue": "#2290"
+    },
+    "ShiftWheelHScroll": {
+      "description": "Umschalt+Mausrad scrollt im Editor waagerecht: nach unten gedreht nach rechts, nach oben nach links, so viele Zeichen je Raste wie in Windows eingestellt (Maus › Horizontaler Bildlauf, Vorgabe 3). Strg+Mausrad und Alt+Mausrad bleiben der IDE. Aus = Umschalt+Mausrad wie bisher.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.shiftWheelHScroll",
+      "x-area": "editor",
+      "x-feature": "MouseWheel",
+      "x-page": "Editor",
+      "x-node": "editor.wheelUndo",
+      "x-issue": "#3412"
+    },
+    "SelectWhileWheel": {
+      "description": "Markieren beim Mausrad: Hält man beim Markieren die linke Maustaste gedrückt und dreht das Mausrad, scrollt der Editor (Zeilen je Raste wie in Windows eingestellt) und die Markierung wächst mit, auch als Spaltenblock (Alt+Ziehen). Aus = das Mausrad wirkt beim Ziehen wie bisher.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.selectWhileWheel",
+      "x-area": "editor",
+      "x-feature": "MouseWheel",
+      "x-page": "Editor",
+      "x-node": "editor.wheelUndo",
+      "x-issue": "#3412"
+    },
+    "UndoSingleStep": {
+      "description": "Strg+Z nimmt nur Textänderungen zurück: Der Rückgängig-Puffer der IDE enthält auch reine Cursorsprünge; mit dieser Einstellung überspringt Strg+Z sie und nimmt sofort die letzte Änderung am Text zurück (höchstens 200 Schritte der IDE je Tastendruck). Umschalt+Strg+Z stellt entsprechend wieder her. Bei offener Vervollständigung, mehreren Einfügemarken, beim Mitziehen von Bezeichnern und im Formular-Designer bleibt die Taste der IDE. Aus = Strg+Z wie in der IDE.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "editor.undoSingleStep",
+      "x-area": "editor",
+      "x-feature": "TextUndo",
+      "x-page": "Editor",
+      "x-node": "editor.wheelUndo",
+      "x-issue": "#3412"
+    },
+    "TemplateScripts": {
+      "description": "Code-Vorlagen der IDE mit Atlas-Platzhaltern: Atlas meldet die Skript-Engine „atlas“ an. Eine Vorlage mit <script language=\"atlas\" onenter=\"true\">issue := atlas.issue</script> setzt beim Einsetzen Platzhalter aus Atlas: atlas.issue und atlas.issueTitle (begonnenes Issue des Moduls Tracker), atlas.unitName, atlas.className, atlas.methodName (Ort der Schreibmarke), atlas.testedClass (Klasse unter Test einer DUnitX-Testunit), atlas.prefix(<art>, <name>) (Name nach der Konfiguration der Regel naming-prefix, z. B. atlas.prefix(field, Count) → FCount), atlas.point(<name>) (Wert eines anderen Platzhalters), atlas.date und atlas.user (git config user.name); Texte in Hochkommas, mit + verkettet. Unbekanntes bleibt leer und steht im Protokoll. Befehl „Atlas-Vorlage einfügen …“ in der Befehlspalette. Die Engine wird beim Start angemeldet; aus wirkt sofort, an nach einem Neustart der IDE. Aus = Vorlagen mit language=\"atlas\" laufen als Text.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.templateScripts",
+      "x-area": "editor",
+      "x-feature": "CodeTemplates",
+      "x-page": "Editor",
+      "x-node": "editor.codeTemplates",
+      "x-caption": "Code-Vorlagen mit Atlas-Platzhaltern",
+      "x-captionEn": "Code templates with Atlas placeholders",
+      "x-issue": "#2656",
+      "x-keywords": [
+        "Vorlagen",
+        "Templates",
+        "Live Templates",
+        "Platzhalter"
+      ]
+    },
+    "TemplateBuiltins": {
+      "description": "Mitgelieferte Atlas-Vorlagen installieren: atodo (TODO mit Nummer und Titel des begonnenen Issues), atest (DUnitX-Testmethode zur Klasse unter Test) und afield (Feld und Eigenschaft, Feld nach der Namensregel). Atlas legt sie in %LOCALAPPDATA%\\Atlas\\codetemplates ab und lädt sie in die Vorlagen der IDE; aus nimmt sie wieder heraus. Eigene Kopien im Vorlagenordner der IDE bleiben unberührt.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.templateScripts.builtins",
+      "x-area": "editor",
+      "x-feature": "CodeTemplates",
+      "x-page": "Editor",
+      "x-node": "editor.codeTemplates",
+      "x-parent": "editor.templateScripts",
+      "x-caption": "Mitgelieferte Atlas-Vorlagen",
+      "x-captionEn": "Bundled Atlas templates",
+      "x-issue": "#2656"
+    },
+    "UnitTab": {
+      "description": "Reiter „Atlas“ unter jedem Pascal-Editor neben Code, Design und Verlauf mit dem Steckbrief der Unit: Kopf (Unit, Zeilen, Klassen, Methoden, größte Komplexität), Befunde, Metriken, Tests, Abhängigkeiten und Doku. Jeder Abschnitt kommt aus seinem Modul (Analyse, Prüfregeln, Tests, Hilfe); fehlt ein Modul, fehlt nur sein Abschnitt. Geladen wird erst beim Zeigen des Reiters. Doppelklick auf eine Zeile springt in den Code. Aus = kein Reiter bei neu geöffneten Editoren.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.unitTab",
+      "x-area": "editor",
+      "x-feature": "UnitProfile",
+      "x-page": "Editor",
+      "x-node": "editor.unitTab",
+      "x-caption": "Reiter „Atlas“ unter dem Editor",
+      "x-captionEn": "“Atlas” tab below the editor",
+      "x-issue": "#2654",
+      "x-keywords": [
+        "Steckbrief",
+        "Unit",
+        "Reiter",
+        "Tab"
+      ]
+    },
+    "UnitTabSections": {
+      "description": "Angezeigte Abschnitte des Reiters „Atlas“, kommagetrennt: findings (Befunde), metrics (Metriken), tests (Tests), dependencies (Abhängigkeiten), docs (Doku); unbekannte Namen fallen weg, leer = nur der Kopf.",
+      "type": "string",
+      "default": "findings,metrics,tests,dependencies,docs",
+      "x-key": "editor.unitTab.sections",
+      "x-area": "editor",
+      "x-feature": "UnitProfile",
+      "x-page": "Editor",
+      "x-node": "editor.unitTab",
+      "x-parent": "editor.unitTab",
+      "x-control": "Kontrollkästchen je Art",
+      "x-caption": "Abschnitte des Reiters „Atlas“",
+      "x-captionEn": "Sections of the “Atlas” tab",
+      "x-issue": "#2654"
+    },
     "MultiCursorNextKey": {
       "description": "Tastenkürzel „Wort bzw. nächstes Vorkommen markieren“ der Mehrfachmarken (0 = keins).",
       "type": "integer",
@@ -5771,6 +6242,61 @@
       "x-page": "Editor",
       "x-parent": "editor.multiCursor",
       "x-issue": "#589"
+    },
+    "MultiCursorBoxUpKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach oben“: setzt ab dem Cursor einen Rahmen bzw. zieht sein Ende eine Zeile hoch (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57382,
+      "x-key": "keys.multiCursor.boxUp",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxDownKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach unten“ (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57384,
+      "x-key": "keys.multiCursor.boxDown",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxLeftKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach links“ (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57381,
+      "x-key": "keys.multiCursor.boxLeft",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorBoxRightKey": {
+      "description": "Tastenkürzel „Rahmen der Marken nach rechts“ (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 57383,
+      "x-key": "keys.multiCursor.boxRight",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor.box",
+      "x-issue": "#2290"
+    },
+    "MultiCursorSequenceKey": {
+      "description": "Tastenkürzel „Fortlaufende Werte an allen Marken“: Leiste mit Start, Schritt und Format über dem Editor; Enter fügt an jeder Marke einen Wert ein (0 = keins, die Taste bleibt der IDE).",
+      "type": "integer",
+      "default": 49230,
+      "x-key": "keys.multiCursor.sequence",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Editor",
+      "x-parent": "editor.multiCursor",
+      "x-issue": "#2559"
     },
     "CommandKeys": {
       "description": "Frei zugewiesene Tastenkürzel für Befehle der Befehlspalette ohne eigene Einstellung: „Befehlskennung=Taste“ durch „;“ getrennt, die Taste als Zahl wie bei den übrigen Tastenkürzeln (Strg+D = 16452). Zugewiesen im Fenster „Atlas – Tastenkürzel“ (Doppelklick oder „Zuweisen …“); die Taste wirkt im Editor ohne Neustart.",
@@ -6178,6 +6704,71 @@
       "x-page": "Allgemein",
       "x-state": true
     },
+    "ActivityBar": {
+      "description": "Zwei schmale, senkrechte Leisten ganz außen am IDE-Hauptfenster (links und rechts, wie die Aktivitätsleiste in VS Code) mit je einem Symbol für die IDE- und Atlas-Fenster: Klick zeigt das Fenster, ein zweiter Klick auf das aktive Symbol blendet es aus; Rechtsklick verschiebt einen Eintrag in die andere Leiste, nach oben oder unten oder blendet ihn aus. Unten links stehen der Atlas-Server (Statuspunkt) und das Zahnrad mit Atlas- und IDE-Optionen. Ohne angedockten Editor (schwebendes Layout) bleiben die Leisten aus. Auch über Ansicht › Atlas und den Befehl „Atlas: Toggle Activity Bars“.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "ui.activityBar.enabled",
+      "x-area": "general",
+      "x-feature": "ActivityBar",
+      "x-page": "Allgemein",
+      "x-node": "general.activityBar",
+      "x-quickToggle": true,
+      "x-caption": "Aktivitätsleisten",
+      "x-captionEn": "Activity bars",
+      "x-issue": "#3055"
+    },
+    "ActivityBarMode": {
+      "type": "string",
+      "enum": [
+        "toggle",
+        "switch"
+      ],
+      "default": "toggle",
+      "description": "Klick auf ein Symbol der Aktivitätsleiste: toggle blendet nur dieses Fenster ein und aus, dort wo es angedockt ist; switch blendet beim Zeigen die anderen gezeigten Fenster derselben Leiste aus (ein Fenster je Leiste wie in VS Code).",
+      "x-key": "ui.activityBar.mode",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "ui.activityBar.enabled",
+      "x-control": "Auswahlliste",
+      "x-caption": "Klick auf ein Symbol",
+      "x-captionEn": "Clicking an icon",
+      "x-issue": "#3055"
+    },
+    "ActivityBarItems": {
+      "type": "string",
+      "default": "",
+      "description": "Lage der Einträge der Aktivitätsleisten in Reihenfolge, durch Komma getrennt, je Eintrag Kennung:Seite oder Kennung:Seite:hidden (Seite left oder right), z. B. ide.projects:left,atlas.problems:right:hidden. Je Kontext eigene Belegung in Abschnitten designer=…;editor=…;debugger=… (Debug-Sitzung vor Formular-Designer vor Code-Editor); ein Text ohne Abschnitte gilt für alle Kontexte, ein leerer Abschnitt für die Vorgabe des Kontexts. Fehlende Einträge stehen nach der Vorgabe ihres Moduls hinten; leer = Vorgabe. Schreibt das Kontextmenü der Leisten (In linke/rechte Leiste, Nach oben/unten, Ausblenden).",
+      "x-key": "ui.activityBar.items",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "ui.activityBar.enabled",
+      "x-control": "Kontextmenü der Leisten",
+      "x-issue": "#3055"
+    },
+    "ActivityBarBadges": {
+      "type": "boolean",
+      "default": true,
+      "description": "Zähler an den Symbolen der Aktivitätsleisten (Treffer, Befunde, geänderte Dateien …), bis 99, darüber 99+.",
+      "x-key": "ui.activityBar.badges",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "ui.activityBar.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Zähler an den Symbolen",
+      "x-captionEn": "Counters on the icons",
+      "x-issue": "#3055"
+    },
+    "WindowBarsHidden": {
+      "type": "string",
+      "default": "",
+      "description": "Ausgeblendete Elemente der Leisten in den Atlas-Andockfenstern, je Fenster Kennung:Element,Element, Fenster durch Semikolon getrennt, z. B. atlas.tests:refresh,flaky;debugger.breakpoints:tag. Gemerkt werden die ausgeblendeten Elemente, damit neue Elemente sichtbar dazukommen; ein ausgeblendeter Filter wirkt nicht. Schreibt das Menü „Leiste anpassen“ (Rechtsklick auf eine Leiste oder im Kontextmenü der Liste); leer = alles sichtbar. Die Atlas-Prüfung hat ihre eigene Einstellung problems.window.hiddenControls.",
+      "x-key": "ui.windowBars.hiddenControls",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-control": "Textfeld und Menü „Leiste anpassen“ in den Fenstern",
+      "x-issue": "#3546"
+    },
     "KeyOverview": {
       "type": "boolean",
       "default": true,
@@ -6506,6 +7097,20 @@
       "x-area": "editor",
       "x-page": "Units suchen"
     },
+    "UnitSearchRecent": {
+      "description": "Höchstzahl der Einträge in der Gruppe „Zuletzt“ (0 bis 50; 0 = aus). Zuletzt benutzte Units stehen bei leerem Suchfeld oben und bei gleicher Güte vor anderen; der Verlauf ist derselbe wie bei „Schnell öffnen“.",
+      "type": "integer",
+      "default": 10,
+      "minimum": 0,
+      "maximum": 50,
+      "x-key": "unitSearch.recent",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Zahl",
+      "x-caption": "Zuletzt benutzte Units",
+      "x-captionEn": "Recently used units",
+      "x-issue": "#2288"
+    },
     "UnitSearchKey": {
       "type": "integer",
       "default": 0,
@@ -6536,6 +7141,17 @@
       "x-area": "editor",
       "x-page": "Units suchen",
       "x-issue": "#503"
+    },
+    "QuickOpenSignatures": {
+      "description": "„Schnell öffnen“ sucht mit fn( nach Signatur statt nach Namen, z. B. fn(string, *, ...): Boolean (* = beliebiger Typ, ... = weitere Parameter). Aus: fn( ist gewöhnlicher Suchtext.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "quickOpen.signatureSearch",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "checkbox",
+      "x-parent": "quickOpen.enabled",
+      "x-issue": "#2610"
     },
     "QuickOpenKey": {
       "description": "Tastenkürzel für „Schnell öffnen“ (0 = keins).",
@@ -6646,6 +7262,18 @@
       "x-parent": "references.inferred",
       "x-node": "commands.references",
       "x-issue": "#1119"
+    },
+    "ReferencesAccess": {
+      "description": "Verwendungen zeigen die Art des Zugriffs (liest, schreibt, ruft auf, Adresse, Typ) hinter der Zeilennummer; die Umschalter „Lesen“, „Schreiben“ und „Aufrufe“ im Ergebnisfenster blenden Arten aus. Aus = Liste ohne Zugriffsart.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "references.access",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-parent": "",
+      "x-node": "commands.references",
+      "x-control": "Kontrollkästchen; Umschalter „Lesen“, „Schreiben“, „Aufrufe“ im Ergebnisfenster",
+      "x-issue": "#2994"
     },
     "CallHierarchyDiagram": {
       "description": "Aufrufhierarchie auch als Diagramm: Umschalter „Diagramm“ im Ergebnisfenster und Befehl „Aufrufdiagramm“ (ausgehend oder eingehend, Ebenen aufklappbar, Aufrufe über Interface oder virtuelle Methode gestrichelt, Export als HTML). Aus = nur die Baumansicht.",
@@ -6765,6 +7393,45 @@
       "x-parent": "peek.enabled",
       "x-issue": "#505"
     },
+    "CounterpartViewKey": {
+      "description": "Tastenkürzel „Gegenstück neben dem Editor“ (0 = keins; der Befehl bleibt in Befehlspalette und Ansicht › Atlas). Schaltet für das vorderste Editorfenster eine Leiste ein bzw. aus, die zur Methode am Cursor ihr Gegenstück zeigt: in der Deklaration den Rumpf, im Rumpf die Deklaration samt XMLDoc.",
+      "type": "integer",
+      "default": 0,
+      "x-key": "keys.counterpartView",
+      "x-area": "keys",
+      "x-format": "shortcut",
+      "x-page": "Befehle",
+      "x-parent": "peek.enabled",
+      "x-issue": "#2564"
+    },
+    "CounterpartPosition": {
+      "description": "Gegenstück neben dem Editor: right (rechts neben dem Editor) oder bottom (darunter, für schmale Bildschirme).",
+      "type": "string",
+      "enum": [
+        "right",
+        "bottom"
+      ],
+      "default": "right",
+      "x-key": "editor.counterpartView.position",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-parent": "peek.enabled",
+      "x-control": "Auswahl",
+      "x-issue": "#2564"
+    },
+    "CounterpartWidth": {
+      "description": "Breite (rechts) bzw. Höhe (unten) des Gegenstücks in Prozent des Editors (20 bis 70).",
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 70,
+      "default": 40,
+      "x-key": "editor.counterpartView.width",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-parent": "peek.enabled",
+      "x-control": "Zahl",
+      "x-issue": "#2564"
+    },
     "Outline": {
       "description": "Andockbares Fenster „Gliederung“: Typen mit Feldern, Methoden und Eigenschaften sowie globale Routinen, Konstanten und Variablen der aktiven Unit, mit Suche, Filter nach Sichtbarkeit und Art und Markierung nicht implementierter Methoden.",
       "type": "boolean",
@@ -6793,14 +7460,24 @@
       "x-captionEn": "Symbol path",
       "x-issue": "#1117"
     },
-    "OutlineAlphabetical": {
-      "description": "Gliederung alphabetisch statt in Quelltextreihenfolge sortieren (auch über den Knopf im Fenster).",
-      "type": "boolean",
-      "default": false,
-      "x-key": "outline.alphabetical",
+    "OutlineSort": {
+      "type": "string",
+      "enum": [
+        "source",
+        "alphabetical",
+        "calls"
+      ],
+      "default": "source",
+      "description": "Ordnung der Gliederung (auch über den Knopf im Fenster): source = Quelltextreihenfolge; alphabetical = alphabetisch; calls = Aufrufe: je Klasse oben die Einstiege (öffentliche Methoden, override, Methoden ohne Aufrufer in der Klasse), darunter eingerückt die gerufenen Methoden derselben Klasse in Aufrufreihenfolge, Felder und Properties unten unter „Daten“. Ersetzt outline.alphabetical (an = alphabetical, aus = source).",
+      "x-key": "outline.sort",
       "x-area": "editor",
       "x-page": "Befehle",
-      "x-issue": "#537"
+      "x-control": "Auswahl „Quelltext / Alphabetisch / Aufrufe“",
+      "x-formerKeys": [
+        "outline.alphabetical",
+        "OutlineAlphabetical"
+      ],
+      "x-issue": "#2580"
     },
     "OutlineFollowCursor": {
       "description": "In der Gliederung den Eintrag am Cursor hervorheben und mitlaufen lassen.",
@@ -6819,6 +7496,51 @@
       "x-area": "editor",
       "x-page": "Befehle",
       "x-issue": "#845"
+    },
+    "OutlineInherited": {
+      "description": "In der Gliederung unter jeder Klasse und jedem Interface die geerbten Mitglieder je Vorfahr zeigen: überschriebene gekennzeichnet, abstrakte, die niemand überschreibt, rot oben; Vorfahren aus Bibliotheken zugeklappt.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "outline.inherited",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2581"
+    },
+    "OutlineDragMembers": {
+      "description": "Mitglieder einer Klasse in der Gliederung durch Ziehen oder Strg+Alt+↑/↓ umordnen: Die Deklaration wandert samt Kommentaren, der Rumpf folgt nach editor.methodPlacement (Strg beim Loslassen: nur die Deklaration). Ein anderer Abschnitt ändert die Sichtbarkeit nach einer Vorschau, ein Vorfahr oder Nachfahr öffnet „Mitglied verschieben“. Nur in Quelltextreihenfolge ohne Suchtext.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "outline.dragMembers",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2373"
+    },
+    "OutlineStructureView": {
+      "type": "string",
+      "enum": [
+        "replace",
+        "fallback",
+        "off"
+      ],
+      "default": "fallback",
+      "description": "Atlas-Gliederung in der Strukturansicht der IDE (Units der uses-Klauseln, Typen mit Mitgliedern, Routinen, {$REGION}-Blöcke; Klick springt, die Auswahl folgt der Einfügemarke): replace = für Pascal-Units immer statt der Struktur der IDE; fallback = nur, wenn die IDE für die Unit keine Struktur liefert (DelphiLSP aus oder Fehler); off = wie ohne Atlas. Formulare im Designer behalten die Struktur der IDE.",
+      "x-key": "outline.structureView",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Auswahl „Ersetzen / Wenn leer / Aus“",
+      "x-issue": "#2655"
+    },
+    "OutlineStructureViewFindings": {
+      "description": "In der Atlas-Gliederung der Strukturansicht hinter jeder Routine die Zahl ihrer Befunde zeigen (▲2), mit der schwersten Stufe als Symbol; nur mit dem Modul der Probleme.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "outline.structureView.findings",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2655"
     },
     "Breadcrumbs": {
       "description": "Brotkrumenleiste über dem Editor: Pfad des Carets (Typ › Methode › lokale Prozedur), jedes Glied öffnet ein Sprungmenü mit seinen Geschwistern.",
@@ -7573,6 +8295,16 @@
       "x-parent": "designer.structure",
       "x-node": "editor.designerBar",
       "x-issue": "#609"
+    },
+    "DesignerStructureReparent": {
+      "description": "Steuerelemente in einen anderen vorhandenen Container verschieben: im Fenster „Atlas-Struktur“ per Ziehen einer Zeile auf ein Panel, eine GroupBox, eine Registerseite oder eine ScrollBox, und über „In Container verschieben …“ im Menü „Anordnen“. Atlas setzt Parent im Designer; Name, Ereignisse und Verweise bleiben. Die Lage bleibt bildschirmgleich, wenn das Ziel sie enthält, sonst links oben im Ziel; die Tab-Reihenfolge reiht sich nach Lesereihenfolge ein. Anker, die nicht mehr passen, und ein zweites alClient meldet Atlas. Ist markiert, was gezogen wird, wandert die ganze Auswahl.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "designer.structureReparent",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-node": "editor.designerBar",
+      "x-issue": "#2565"
     },
     "DesignerDataBindings": {
       "description": "Knopf „Datenbindung“ in der Designer-Leiste: schaltet eine einzeilige Leiste am unteren Rand des Designers ein und aus, ähnlich der Brotkrumenleiste des Editors. Sie zeigt für die gewählte Komponente ihr Datenkonstrukt, etwa SQLConnection1 › qryKunden › dspKunden › cdsKunden › dsKunden › edtOrt (über Connection, SQLConnection, DataSet, ProviderName, MasterSource, DataSource und ListSource, auch in geöffneten Datenmodulen), je Glied mit Symbol der Palette und Feld. Hat eine Stufe weitere Glieder, klappt „n ▾“ die Liste nach oben auf; Klick wählt die Komponente, auch im Datenmodul. Ein Feld, das in der Datenmenge fehlt, und ein DataField ohne DataSource sind rot.",
@@ -9318,6 +10050,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#689"
     },
+    "ExpressionTypeRadix": {
+      "description": "Ganzzahlige Werte im Tooltip „Typ des Ausdrucks“ zusätzlich hexadezimal und binär zeigen, etwa 69 · $45 · %0100_0101 (binär in Vierergruppen, mehr als 32 Stellen gekürzt, negative Werte als Zweierkomplement in der Breite des Typs: -1 als Integer ist $FFFFFFFF). Ein Klick auf eine Schreibweise kopiert sie; „Wert einsetzen“ ersetzt die Markierung durch den Wert, „Als Kommentar anhängen“ setzt { = 69 } dahinter. Aus = nur dezimal.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "hints.expressionType.radix",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2561"
+    },
     "ExpressionTypeKey": {
       "description": "Tastenkürzel „Typ des Ausdrucks“ (0 = keins). Atlas nimmt es mit Vorrang vor der Belegung der IDE.",
       "type": "integer",
@@ -10022,6 +10764,64 @@
       "x-caption": "Quelle der Hilfe",
       "x-captionEn": "Help source",
       "x-issue": "#1886"
+    },
+    "HelpDocBrowser": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fenster „Atlas-Doku“ (Ansicht › Atlas, Befehlspalette): die XML-Doku des Projekts als Baum Projekt › Unit › Typ › Mitglied mit Abdeckung, rechts die gesetzte Doku der Auswahl wie im Hover, Links, zurück/vor, Suche, „Zur Quelle“, „Doku anlegen“ und „Im Browser öffnen“. Aus = Fenster, Menüeintrag und Befehle verschwinden.",
+      "x-key": "help.docBrowser",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "help.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Fenster „Atlas-Doku“ anbieten",
+      "x-captionEn": "Offer the Atlas Docs window",
+      "x-keywords": [
+        "XMLDoc",
+        "Doku-Browser",
+        "Documentation browser"
+      ],
+      "x-issue": "#2430"
+    },
+    "HelpDocBrowserLinkWithEditor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Die Auswahl im Fenster „Atlas-Doku“ folgt dem Cursor im Editor: Typ bzw. Mitglied an der Einfügemarke (auch im Methodenrumpf). Lässt sich im Fenster mit „Mit Editor verknüpfen“ umschalten.",
+      "x-key": "help.docBrowser.linkWithEditor",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "help.docBrowser",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Auswahl folgt dem Cursor",
+      "x-captionEn": "Selection follows the cursor",
+      "x-issue": "#2430"
+    },
+    "HelpDocBrowserVisibility": {
+      "type": "string",
+      "enum": [
+        "published",
+        "public",
+        "protected",
+        "all"
+      ],
+      "default": "public",
+      "description": "Kleinste Sichtbarkeit der Mitglieder im Fenster „Atlas-Doku“: nur published, ab public, ab protected oder alle (auch private).",
+      "x-key": "help.docBrowser.visibility",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-parent": "help.docBrowser",
+      "x-control": "Auswahlliste",
+      "x-caption": "Gezeigte Mitglieder",
+      "x-captionEn": "Members shown",
+      "x-issue": "#2430"
+    },
+    "DocBrowserWindowPlaced": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "ui.docBrowserWindowPlaced",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-state": true
     },
     "DiagnosticsEditionCheck": {
       "type": "boolean",

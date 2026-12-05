@@ -7,13 +7,15 @@
 // - je Testliste ein Befehl „Testliste ausführen: <Name>“ und die Taste tests.lists.runKey für die zuletzt
 //   benutzte,
 // - Einstellungen, Farbschema und gespeicherte Testunits reicht die Composition herein,
-// - das Ende jedes Laufs auch (ExplorerRunEnded): Ging er schief, öffnet sich das Fenster (#2467).
+// - das Ende jedes Laufs auch (ExplorerRunEnded): Ging er schief, öffnet sich das Fenster (#2467),
+// - das Fenster als Eintrag „Tests“ der Aktivitätsleisten (#3055).
 
 interface
 
 uses
   Atlas.Text.TestResults,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.LastRun,
   Atlas.IDE.Tests.Testing.Runner,
@@ -38,6 +40,8 @@ procedure StopFlakyTests;
 /// <summary>Befehl „Atlas-Tests“ sichtbar: tests.run, tests.window und Fenster angelegt.</summary>
 function ExplorerVisible: Boolean;
 procedure ShowExplorer;
+/// <summary>Fenster „Atlas-Tests“ als Eintrag der Aktivitätsleisten (#3055).</summary>
+function ExplorerActivityItem: IAtlasActivityItem;
 /// <summary>Befehl „Wackelnde Tests zeigen“ sichtbar: zusätzlich tests.flaky.</summary>
 function FlakyVisible: Boolean;
 procedure ShowFlaky;
@@ -61,6 +65,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Base.Core.Modules.ActivityItem,
+  Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Testing.ExplorerController,
   Atlas.IDE.Tests.Testing.FlakyRuns,
   Atlas.IDE.Tests.Testing.ListCommands,
@@ -142,6 +148,26 @@ begin
   begin
     TAtlasGuard.Run(TAtlasFeature.Build, ShowAll);
   end;
+end;
+
+function ExplorerActivityItem: IAtlasActivityItem;
+const
+  cId = 'atlas.tests';
+  /// <summary>Codepunkt „Prüfliste“ in Segoe Fluent Icons / MDL2 Assets.</summary>
+  cGlyph = $E9D5;
+  /// <summary>Linke Leiste zwischen „Ausführen und Debuggen“ und „Atlas-Prüfung“.</summary>
+  cOrder = 55;
+var
+  mParts: TAtlasActivityItemParts;
+begin
+  mParts := Default(TAtlasActivityItemParts);
+  mParts.Info := TAtlasActivityItem.NewInfo(cId, TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.ActivityTests),
+    cGlyph, TAtlasActivitySide.Left, cOrder);
+  mParts.IsShown := TAtlasIdeTestsExplorerWindow.Visible;
+  mParts.Show := ShowExplorer;
+  mParts.Hide := TAtlasIdeTestsExplorerWindow.Hide;
+  mParts.DockTo := TAtlasIdeTestsExplorerWindow.DockTo;
+  Result := TAtlasActivityItem.Create(mParts);
 end;
 
 function FlakyVisible: Boolean;

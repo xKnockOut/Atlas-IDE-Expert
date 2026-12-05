@@ -25,10 +25,8 @@
        deren Unit zu einem Modul gehört, trägt [Category('<Package>')], z. B.
        [Category('Atlas.IDE.Debugger')]; damit laufen die Tests eines Moduls
        allein (--include:Atlas.IDE.Debugger). Das Package der Unit "<Unit>"
-       steht in Tools/UnitAssignment.tsv; fehlt dort eine Zeile, gilt
-       Tools/UnitAssignment.Folders.tsv nach dem dritten Namensteil (Atlas.Core.Notes → Notes),
-       sofern die Testunit eine Unit dieses Moduls nennt. Tests des Kerns
-       tragen keine Modulkategorie.
+       steht in ihrem Namen (<Package>.*, #3093). Tests des Kerns und von
+       Atlas.IDE.Base tragen keine Modulkategorie.
 
     IDE- und UI-Units (Packages/Atlas.IDE.*/Source/IDE, .../UI) brauchen die
     laufende IDE bzw. ein Fenster; ihre Logik gehört in den Kern (Core) und wird
@@ -69,13 +67,13 @@ $Exempt = @{
     'Atlas.Windows.Process.ParentWatcher'               = 'wartet auf das Ende des Elternprozesses'
     'Atlas.Windows.Console.StdStreams'                  = 'Handles der Konsole (stdin/stdout)'
     'Atlas.Plugin.Files.Providers.FolderWatcher'          = 'Ordnerbeobachtung des Systems (ReadDirectoryChangesW)'
-    'Atlas.Core.Results.CallDiagramTemplate'            = 'erzeugt; Update-ArchitectureMap.ps1 prüft sie gegen Aufrufdiagramm.html'
-    'Atlas.Core.Updates.Providers.HttpSource'           = 'HTTP-Zugriff; die Auswertung testet Atlas.Core.Updates'
-    'Atlas.Core.Ci.Providers.Http'                      = 'HTTP-Zugriff; die Anbieter testen Atlas.Core.Ci.Providers.*'
-    'Atlas.Core.Credentials.Providers.Windows'          = 'Anmeldeinformationsverwaltung von Windows'
-    'Atlas.Core.AiProviders.Providers.Http'             = 'HTTP-Zugriff; die Anbieter testen Atlas.Core.AiProviders.*'
-    'Atlas.Core.Tasks.Providers.Process'                 = 'Prozessstart mit Pipe und Job-Objekt; die Befehlszeile testet Atlas.Core.Tasks.Commands'
-    'Atlas.Core.Tracker.Providers.Shell'                = 'ShellExecute; die Aufrufer prüfen Adressen und Dateien selbst'
+    'Atlas.Plugin.Results.CallDiagramTemplate' = 'erzeugt; Update-ArchitectureMap.ps1 prüft sie gegen Aufrufdiagramm.html'
+    'Atlas.Plugin.Updates.Providers.HttpSource'         = 'HTTP-Zugriff; die Auswertung testet Atlas.Plugin.Updates.Check'
+    'Atlas.IDE.Tracker.Issues.Providers.CiHttp'                      = 'HTTP-Zugriff; die Anbieter testen Atlas.Core.Ci.Providers.*'
+    'Atlas.Plugin.Credentials.Providers.Windows'          = 'Anmeldeinformationsverwaltung von Windows'
+    'Atlas.IDE.Assistants.Ai.Providers.Http'             = 'HTTP-Zugriff; die Anbieter testen Atlas.Core.AiProviders.*'
+    'Atlas.IDE.Build.Tasks.Providers.Process'                 = 'Prozessstart mit Pipe und Job-Objekt; die Befehlszeile testet Atlas.IDE.Build.Tasks.Commands'
+    'Atlas.IDE.Tracker.Issues.Providers.Shell'                = 'ShellExecute; die Aufrufer prüfen Adressen und Dateien selbst'
     'Shell.Application'                                 = 'Einstieg des Servers (Prozessstart, Konsole)'
     'Atlas.Windows.Updates.Adapters.Registry'           = 'Registry des Benutzers; die Planung testet Atlas.Common.Updates.KnownPackages'
     'Atlas.Windows.Updates.Adapters.Files'              = 'Dateisystem; Tausch und Rückfall testet Atlas.Common.Updates.FileSwap'
@@ -198,45 +196,17 @@ foreach ($key in $needed.Keys) {
 }
 
 # Testkategorie je Modul (#1455).
-# Zuordnung der Units zu Packages: Tools/UnitAssignment.tsv (Package, Unit, Datei, Grund) und
-# Tools/UnitAssignment.Folders.tsv (Ordner, Package); die Form prüft Check-PackageDependencies.
-$assignmentPath = Join-Path $Root 'Tools/UnitAssignment.tsv'
-$folderPath = Join-Path $Root 'Tools/UnitAssignment.Folders.tsv'
-if ((Test-Path $assignmentPath) -and (Test-Path $folderPath)) {
-    $unitPackage = @{}
-    $folderPackage = @{}
-    foreach ($line in [IO.File]::ReadAllLines($folderPath) | Select-Object -Skip 1) {
-        $cells = $line.Split("`t")
-        if ($cells.Count -eq 2 -and $cells[0] -ne '*') { $folderPackage[$cells[0].Trim()] = $cells[1].Trim() }
-    }
-    foreach ($line in [IO.File]::ReadAllLines($assignmentPath) | Select-Object -Skip 1) {
-        $cells = $line.Split("`t")
-        if ($cells.Count -ge 2 -and -not $line.StartsWith('#')) { $unitPackage[$cells[1].Trim()] = $cells[0].Trim() }
-    }
-    # Modul-Packages (Ordner Packages/Atlas.IDE.*), längster Name zuerst.
-    $domainFolders = @(Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory -Filter 'Atlas.IDE.*' |
-        ForEach-Object { $_.Name } | Sort-Object Length -Descending)
+# Das Package einer Unit steht in ihrem Namen (<Package>.*, #3093); Modul-Packages sind die Ordner
+# Packages/Atlas.IDE.*, längster Name zuerst.
+$domainFolders = @(Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory -Filter 'Atlas.IDE.*' |
+    ForEach-Object { $_.Name } | Sort-Object Length -Descending)
+if ($domainFolders.Count -gt 0) {
     foreach ($file in $testFiles | Where-Object { $_.Name -like '*.Tests.pas' }) {
         $unit = $file.BaseName.Substring(0, $file.BaseName.Length - '.Tests'.Length)
         $text = [IO.File]::ReadAllText($file.FullName)
         $relative = [IO.Path]::GetRelativePath($Root, $file.FullName)
-        $package = $null
-        $switched = $domainFolders | Where-Object { $unit.StartsWith("$_.", [StringComparison]::OrdinalIgnoreCase) } |
+        $package = $domainFolders | Where-Object { $unit.StartsWith("$_.", [StringComparison]::OrdinalIgnoreCase) } |
             Select-Object -First 1
-        if ($unitPackage.ContainsKey($unit)) {
-            $package = $unitPackage[$unit]
-        } elseif ($switched) {
-            # Umgestelltes Modul (#3093): Die Unit trägt ihr Package im Namen und hat keine Zeile der Zuordnung.
-            $package = $switched
-        } else {
-            $parts = $unit.Split('.')
-            if ($parts.Count -ge 3 -and @('Core', 'IDE', 'UI') -contains $parts[1] -and $folderPackage.ContainsKey($parts[2])) {
-                $candidate = $folderPackage[$parts[2]]
-                foreach ($m in [regex]::Matches($text, '\bAtlas\.[\w.]+')) {
-                    if ($unitPackage[$m.Value] -eq $candidate) { $package = $candidate; break }
-                }
-            }
-        }
         if ($package -eq 'Atlas.IDE.Base') { $package = $null }
         foreach ($m in [regex]::Matches($text, '(?m)^[ \t]*\[TestFixture[^\]\r\n]*\]\s*((?:\[[^\]\r\n]*\]\s*)*)(\w+)\s*=\s*class\b')) {
             $attributes = $m.Groups[1].Value

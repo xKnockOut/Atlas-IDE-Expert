@@ -4,7 +4,7 @@
 // mit Arbeit laufen sollen. Vorher liefen Brotkrumen (150 ms),
 // Übersichtsleiste (200 ms), Unit-Beziehungen (250 ms), Statusfeld der Tests
 // (500 ms) und andere auch auf der Willkommensseite ohne Projekt und Editor.
-// Vorbild: Atlas.IDE.Designer.OpenWatch (offene Formular-Designer).
+// Vorbild: Atlas.IDE.Designer.Forms.Hosting.OpenWatch (offene Formular-Designer).
 // - Register meldet einen Zuhörer an; er hört, sobald sich EditorOpen oder
 //   ProjectOpen ändert, und liest dann beide neu. Der erste Zuhörer meldet die
 //   Notifier an (INTAEditServicesNotifier, IOTAIDENotifier), der letzte ab.

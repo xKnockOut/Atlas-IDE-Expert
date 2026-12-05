@@ -11,7 +11,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Welcome.Shell.SettingsSection,
   Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper,
   Atlas.Plugin.Registration.Contract;
@@ -50,19 +50,19 @@ type
 implementation
 
 uses
-  Atlas.UI.Settings.Page.Tree,
+  Atlas.IDE.Base.Settings.Hosting.Page.Tree,
   System.SysUtils,
   Vcl.Controls,
   Vcl.Forms,
   Vcl.ComCtrls,
   Vcl.Menus,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.Core.Settings.Plugin,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.QuickActions,
   Atlas.IDE.Welcome.Page.Layouts,
-  Atlas.UI.Settings.Page,
-  Atlas.UI.Settings.Page.TestSupport,
+  Atlas.IDE.Base.Settings.Hosting.Page,
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,
   Atlas.IDE.Welcome.Shell.Texts;
 

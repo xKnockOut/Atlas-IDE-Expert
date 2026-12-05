@@ -38,6 +38,21 @@ type
     /// <summary>Die Reihenfolge der Indexaufbauten besteht ab dem Anlegen (#648).</summary>
     [Test]
     procedure SchedulerExists;
+    /// <summary>Wartende Projekte einer Gruppe kommen in Reihenfolge; ein entfernter Eintrag verwirft seine.
+    /// </summary>
+    [Test]
+    procedure PendingProjectsInOrderAndRemovedByOrigin;
+    /// <summary>Eine Datei im Ordner eines wartenden Projekts (auch darunter) gilt als abgedeckt, eine daneben
+    /// nicht.</summary>
+    [Test]
+    procedure PendingProjectsCoverFilesBelowRoot;
+    /// <summary>Datei eines noch ladenden Projekts: kein abgeleiteter Arbeitsbereich, auch mit .dproj im Ordner.
+    /// </summary>
+    [Test]
+    procedure DeriveSkipsFileOfPendingProject;
+    /// <summary>Remove verwirft noch nicht geladene Projekte des Eintrags.</summary>
+    [Test]
+    procedure RemoveDropsPendingProjects;
   end;
 
 implementation
@@ -138,6 +153,85 @@ end;
 procedure TShellFoldersTests.SchedulerExists;
 begin
   Assert.IsNotNull(FFolders.Scheduler);
+end;
+
+function Pending(const ARoot, AProjectFile, AOrigin: string): TShellPendingProject;
+begin
+  Result := Default(TShellPendingProject);
+  Result.Root := ARoot;
+  Result.Name := ChangeFileExt(ExtractFileName(AProjectFile), '');
+  Result.ProjectFile := AProjectFile;
+  Result.Origin := AOrigin;
+  Result.Deferred := True;
+end;
+
+procedure TShellFoldersTests.PendingProjectsInOrderAndRemovedByOrigin;
+var
+  mPending: TShellPendingProjects;
+  mProject: TShellPendingProject;
+begin
+  mPending := TShellPendingProjects.Create;
+  try
+    mPending.Add(Pending('C:\G\A', 'C:\G\A\A.dproj', 'gruppe'));
+    mPending.Add(Pending('C:\H\B', 'C:\H\B\B.dproj', 'andere'));
+    mPending.Add(Pending('C:\G\C', 'C:\G\C\C.dproj', 'gruppe'));
+    mPending.MarkDerived('andere');
+    Assert.IsTrue(mPending.TakeNext(mProject));
+    Assert.AreEqual('C:\G\A\A.dproj', mProject.ProjectFile);
+    Assert.IsFalse(mProject.Derived);
+    mPending.RemoveOrigin('GRUPPE');
+    Assert.AreEqual(1, mPending.Count);
+    Assert.IsTrue(mPending.TakeNext(mProject));
+    Assert.AreEqual('B', mProject.Name);
+    Assert.IsTrue(mProject.Derived);
+    Assert.IsFalse(mPending.TakeNext(mProject));
+  finally
+    mPending.Free;
+  end;
+end;
+
+procedure TShellFoldersTests.PendingProjectsCoverFilesBelowRoot;
+var
+  mPending: TShellPendingProjects;
+begin
+  mPending := TShellPendingProjects.Create;
+  try
+    Assert.IsFalse(mPending.Covers('C:\G\A\Haupt.pas'));
+    mPending.Add(Pending('C:\G\A', 'C:\G\A\A.dproj', 'gruppe'));
+    Assert.IsTrue(mPending.Covers('C:\G\A\Haupt.pas'));
+    Assert.IsTrue(mPending.Covers('c:/g/a/Source/Teil.pas'));
+    Assert.IsFalse(mPending.Covers('C:\G\AB\Haupt.pas'));
+    Assert.IsFalse(mPending.Covers('C:\G\Haupt.pas'));
+    mPending.Clear;
+    Assert.IsFalse(mPending.Covers('C:\G\A\Haupt.pas'));
+  finally
+    mPending.Free;
+  end;
+end;
+
+procedure TShellFoldersTests.DeriveSkipsFileOfPendingProject;
+var
+  mFile: string;
+begin
+  // Ohne den Vorbehalt legte Derive für den Ordner mit .dproj einen Arbeitsbereich an, und das wartende Projekt
+  // käme ein zweites Mal dazu.
+  TFile.WriteAllText(TPath.Combine(FTempDir, 'Teil.dproj'), '<Project/>');
+  mFile := TPath.Combine(FTempDir, 'Teil.pas');
+  TFile.WriteAllText(mFile, 'unit Teil; interface implementation end.');
+  FFolders.Pending.Add(Pending(FTempDir, TPath.Combine(FTempDir, 'Teil.dproj'), 'gruppe'));
+  FFolders.Derive(mFile);
+  Assert.AreEqual(0, Integer(FRegistry.Items.Count));
+  Assert.AreEqual(0, FLoaded);
+end;
+
+procedure TShellFoldersTests.RemoveDropsPendingProjects;
+var
+  mFolder: TWorkspaceFolder;
+begin
+  mFolder := TWorkspaceFolder.Create(FTempDir, 'Gruppe');
+  FFolders.Pending.Add(Pending(FTempDir, TPath.Combine(FTempDir, 'Teil.dproj'), mFolder.Key));
+  FFolders.Remove(mFolder);
+  Assert.AreEqual(0, FFolders.Pending.Count);
 end;
 
 initialization

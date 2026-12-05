@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Settings.StatusBarItems;
 
 // Atlas-Statusleiste (#1155), Belegung ohne VCL und OTA. Gehört zu den
-// Einstellungen, weil der Parser (Atlas.Core.Settings.Plugin) die Liste
+// Einstellungen, weil der Parser (Atlas.Plugin.Settings.StoreIo) die Liste
 // bereinigt.
 // - editor.statusBar.items ist die Liste der sichtbaren Elemente in
 //   Reihenfolge, durch Komma getrennt: status, findings, liveCheck, method.
@@ -11,6 +11,7 @@
 // - Toggle ist der Schritt im Menü „Leiste anpassen“: Ein sichtbares Element
 //   verschwindet, ein ausgeblendetes kommt an seine Stelle nach der Vorgabe
 //   zurück (vor das erste vorhandene, das in der Vorgabe nach ihm steht).
+// Die Listenlogik teilt sie mit der Leiste der Atlas-Prüfung: Atlas.Plugin.Settings.ItemList (#3541).
 
 interface
 
@@ -44,35 +45,14 @@ type
 
 implementation
 
-const
-  cKnown: array[0..3] of string = (TAtlasStatusBarItems.cStatus, TAtlasStatusBarItems.cFindings,
-    TAtlasStatusBarItems.cLiveCheck, TAtlasStatusBarItems.cMethod);
-
-function RankOf(const AId: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(cKnown) do
-  begin
-    if SameText(cKnown[mIndex], AId) then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
+uses
+  Atlas.Plugin.Settings.ItemList;
 
 { TAtlasStatusBarItems }
 
 class function TAtlasStatusBarItems.All: TArray<string>;
-var
-  mIndex: Integer;
 begin
-  SetLength(Result, Length(cKnown));
-  for mIndex := 0 to High(cKnown) do
-  begin
-    Result[mIndex] := cKnown[mIndex];
-  end;
+  Result := TArray<string>.Create(cStatus, cFindings, cLiveCheck, cMethod);
 end;
 
 class function TAtlasStatusBarItems.DefaultText: string;
@@ -81,82 +61,33 @@ begin
 end;
 
 class function TAtlasStatusBarItems.Canonical(const AId: string): string;
-var
-  mRank: Integer;
 begin
-  mRank := RankOf(Trim(AId));
-  if mRank < 0 then
-  begin
-    Exit('');
-  end;
-  Result := cKnown[mRank];
+  Result := TAtlasItemList.Canonical(All, AId);
 end;
 
 class function TAtlasStatusBarItems.Parse(const AText: string): TArray<string>;
-var
-  mPart, mId: string;
 begin
-  Result := nil;
-  for mPart in AText.Split([cDelimiter]) do
-  begin
-    mId := Canonical(mPart);
-    if (mId <> '') and not Contains(Result, mId) then
-    begin
-      Result := Result + [mId];
-    end;
-  end;
+  Result := TAtlasItemList.Parse(All, AText);
 end;
 
 class function TAtlasStatusBarItems.Format(const AItems: TArray<string>): string;
 begin
-  Result := string.Join(cDelimiter, AItems);
+  Result := TAtlasItemList.Format(AItems);
 end;
 
 class function TAtlasStatusBarItems.Normalize(const AText: string): string;
 begin
-  Result := Format(Parse(AText));
+  Result := TAtlasItemList.Normalize(All, AText);
 end;
 
 class function TAtlasStatusBarItems.Contains(const AItems: TArray<string>; const AId: string): Boolean;
-var
-  mItem: string;
 begin
-  for mItem in AItems do
-  begin
-    if SameText(mItem, AId) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  Result := TAtlasItemList.Contains(AItems, AId);
 end;
 
 class function TAtlasStatusBarItems.Toggle(const AItems: TArray<string>; const AId: string): TArray<string>;
-var
-  mId: string;
-  mIndex, mRank: Integer;
 begin
-  Result := Parse(Format(AItems));
-  mId := Canonical(AId);
-  if mId = '' then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to High(Result) do
-  begin
-    if Result[mIndex] = mId then
-    begin
-      Delete(Result, mIndex, 1);
-      Exit;
-    end;
-  end;
-  mRank := RankOf(mId);
-  mIndex := 0;
-  while (mIndex <= High(Result)) and (RankOf(Result[mIndex]) < mRank) do
-  begin
-    Inc(mIndex);
-  end;
-  Insert(mId, Result, mIndex);
+  Result := TAtlasItemList.Toggle(All, AItems, AId);
 end;
 
 end.

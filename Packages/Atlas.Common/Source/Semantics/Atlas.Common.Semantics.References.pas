@@ -223,9 +223,18 @@ type
     // Listen statt Result := Result + [...]; bei vielen Treffern quadratisch.
     FLocations: TList<TReferenceLocation>;
     FSearched: TDictionary<string, Boolean>;
+    /// <summary>Formulardateien, deren Klassen im Kopf schon gesucht sind.</summary>
+    FFormClasses: TDictionary<string, Boolean>;
+    /// <summary>Datei der gesuchten Deklaration.</summary>
+    FWantedFile: string;
     procedure AddRanges(const AFile: string; const ARanges: TArray<TTextRange>);
     procedure AddHits(const AFile: string; const AHits: TArray<TReferenceHit>);
     procedure SearchFile(const AFileName: string);
+    /// <summary>Gibt es im Index genau eine Klasse (nicht verschachtelt) namens FName?</summary>
+    function UniqueClass: Boolean;
+    /// <summary>Klasse FName im Kopf der Objekte (object/inherited/inline Name: TKlasse) der Formulardatei
+    /// AFormFile; nur bei Klassen, je Datei einmal.</summary>
+    procedure AddFormClass(const AFormFile, AFormText: string);
   public
     constructor Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; const ASearch: TReferenceSearch;
       const ASettings: TReferenceSettings; const ACancellation: IJsonRpcCancellationToken);
@@ -253,10 +262,12 @@ begin
   FCancellation := ACancellation;
   FLocations := TList<TReferenceLocation>.Create;
   FSearched := TDictionary<string, Boolean>.Create;
+  FFormClasses := TDictionary<string, Boolean>.Create;
 end;
 
 destructor TReferenceRun.Destroy;
 begin
+  FFormClasses.Free;
   FClassifier.Free;
   FSearched.Free;
   FLocations.Free;
@@ -297,6 +308,85 @@ begin
   end;
 end;
 
+function IsFormFile(const AFileName: string): Boolean;
+begin
+  Result := MatchText(ExtractFileExt(AFileName), ['.dfm', '.fmx', '.lfm', '.xfm']);
+end;
+
+function TReferenceRun.UniqueClass: Boolean;
+var
+  mLocation: TSymbolLocation;
+  mCount: Integer;
+begin
+  mCount := 0;
+  for mLocation in FIndex.FindSymbols(FName) do
+  begin
+    if (mLocation.Symbol.Kind = TIndexSymbolKind.ClassType) and (mLocation.Symbol.Container = '') then
+    begin
+      Inc(mCount);
+    end;
+  end;
+  Result := mCount = 1;
+end;
+
+procedure TReferenceRun.AddFormClass(const AFormFile, AFormText: string);
+var
+  mModel: TFormModel;
+  mComponent: TFormComponent;
+  mRanges: TArray<TTextRange>;
+  mRange: TTextRange;
+  mLocation: TReferenceLocation;
+  mSure: Boolean;
+begin
+  // Nur Klassen: Der Kopf object/inherited/inline Name: TKlasse nennt sie.
+  if not FHasKind or (FKind <> TIndexSymbolKind.ClassType) or FFormClasses.ContainsKey(AnsiUpperCase(AFormFile)) then
+  begin
+    Exit;
+  end;
+  FFormClasses.Add(AnsiUpperCase(AFormFile), True);
+  mRanges := nil;
+  mModel := TFormModel.Create(AFormText);
+  try
+    if mModel.Binary or (mModel.Document = nil) then
+    begin
+      Exit;
+    end;
+    if (mModel.Document.Root <> nil) and SameText(mModel.Document.Root.TypeName, FName) then
+    begin
+      mRanges := mRanges + [mModel.Document.Root.TypeRange];
+    end;
+    for mComponent in mModel.Components do
+    begin
+      if SameText(mComponent.Obj.TypeName, FName) then
+      begin
+        mRanges := mRanges + [mComponent.Obj.TypeRange];
+      end;
+    end;
+  finally
+    mModel.Free;
+  end;
+  // Sicher im Formular der eigenen Unit ({$R *.dfm}) oder wenn nur eine Klasse so heißt; sonst zum Prüfen.
+  mSure := SameText(TFormFiles.UnitFile(AFormFile), FWantedFile) or UniqueClass;
+  for mRange in mRanges do
+  begin
+    mLocation.FileName := AFormFile;
+    mLocation.Range := mRange;
+    if mSure then
+    begin
+      mLocation.Confidence := TReferenceConfidence.Sure;
+    end
+    else
+    begin
+      mLocation.Confidence := TReferenceConfidence.Inferred(TReferenceReason.Unresolved, '', False);
+    end;
+    mLocation.Access := TIndexAccess.Unknown;
+    if mSure or FSettings.Inferred then
+    begin
+      FLocations.Add(mLocation);
+    end;
+  end;
+end;
+
 procedure TReferenceRun.SearchFile(const AFileName: string);
 var
   mText: string;
@@ -307,6 +397,16 @@ begin
     Exit;
   end;
   FSearched.Add(AnsiUpperCase(AFileName), True);
+  // Formulardateien sind kein Pascal: Der Parser sah in object frmHaupt: TfrmHaupt nur einen Bezeichner ohne
+  // Typ (erschlossen, „Typ unbekannt“). Klassen im Kopf über das Formularmodell.
+  if IsFormFile(AFileName) then
+  begin
+    if Assigned(FSearch.ReadText) and FSearch.ReadText(AFileName, mText) then
+    begin
+      AddFormClass(AFileName, mText);
+    end;
+    Exit;
+  end;
   // Die kürzere Schreibweise ist in der längeren enthalten.
   if not (Assigned(FSearch.ReadText) and FSearch.ReadText(AFileName, mText)) or not (ContainsText(mText, FName) or
     ContainsText(mText, AlternativeName(FName))) then
@@ -328,6 +428,7 @@ var
   mSymbol: TIndexSymbol;
 begin
   FName := AName;
+  FWantedFile := AWanted.FileName;
   // Die Art des Symbols verfeinert die Art je Stelle (Typ, Routine); Interface und virtual brauchen die
   // Deklaration, ohne erschlossene Treffer genügt das Ziel.
   FHasKind := TReferenceClassifier.SymbolOf(FResolver, FIndex, ATree, FSearch.FileName, AWanted, mSymbol);
@@ -384,6 +485,7 @@ begin
     if FSearch.ReadText(mDfmName, mText) then
     begin
       AddRanges(mDfmName, InForm(mText, FName));
+      AddFormClass(mDfmName, mText);
     end;
   end;
 end;

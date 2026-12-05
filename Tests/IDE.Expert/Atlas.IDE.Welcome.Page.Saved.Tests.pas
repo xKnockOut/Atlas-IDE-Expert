@@ -6,7 +6,7 @@
 // Zeile sowie Projekt; Filter; Sprungziel eines Favoriten (Deklaration in der
 // Unit, Unit aus dem Index-Cache) und die Projekte einer Projektgruppe für die
 // Lesezeichen. Wie Notizen und Lesezeichen zu Einträgen werden, testet
-// Atlas.Core.Bookmarks.SavedPlaces.Tests.
+// Atlas.IDE.Bookmarks.Marks.SavedPlaces.Tests.
 
 interface
 

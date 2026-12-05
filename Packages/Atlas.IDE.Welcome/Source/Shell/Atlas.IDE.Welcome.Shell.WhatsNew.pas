@@ -89,13 +89,13 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Settings.Values,
-  Atlas.Core.Settings.History,
-  Atlas.Core.Settings.QuickToggles,
+  Atlas.Plugin.Settings.History,
+  Atlas.Plugin.Settings.QuickToggles,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Results.Commands,
-  Atlas.IDE.Foundation.Host;
+  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.IDE.Base.Core.Host;
 
 { TAtlasIdeWhatsNew }
 

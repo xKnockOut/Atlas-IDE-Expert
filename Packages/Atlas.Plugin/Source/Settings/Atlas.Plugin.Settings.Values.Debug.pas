@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Settings.Values.Debug;
 
 // Einstellungen des IDE-Plugins, Bereich Debuggen (debug.*) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
+// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
 // fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 
 interface
@@ -221,6 +221,10 @@ type
     /// unter dem Cursor statt des Dialogs „Auswerten/Ändern“; mit Umschalttaste bzw. Befehl
     /// Atlas.DebugEvaluateIdeDialog kommt der Dialog der IDE. Aus = Strg+F7 gehört der IDE.</summary>
     DebugEvaluateReplaceCtrlF7: Boolean;
+    /// <summary>with-Variable ergänzen (#3491, debug.evaluateWindow.qualifyWith): Strg+F7 im Rumpf einer
+    /// with-Anweisung stellt dem Ausdruck das with-Element voran, zu dem sein erster Name gehört (Namensauflösung
+    /// des Servers). Aus = der Ausdruck bleibt, wie er im Editor steht.</summary>
+    DebugEvaluateQualifyWith: Boolean;
     /// <summary>Datenmenge als Tabelle (#3024, debug.evaluateWindow.dataSetTable): Knopf „Tabelle …“ im Fenster
     /// „Auswerten“ öffnet ein Fenster mit den Datensätzen eines TDataSet. Aus = kein Knopf.</summary>
     DebugEvaluateDataSetTable: Boolean;
@@ -512,6 +516,7 @@ begin
   Result.DebugCompletionInDialogs := True;
   Result.DebugEvaluateWindow := True;
   Result.DebugEvaluateReplaceCtrlF7 := True;
+  Result.DebugEvaluateQualifyWith := True;
   Result.DebugEvaluateDataSetTable := True;
   Result.DebugEvaluateDataSetTablePageSize := cDefaultDataSetTablePageSize;
   Result.DebugEvaluateDataSetTableMoveCursor := cDefaultDataSetTableMoveCursor;
@@ -619,6 +624,7 @@ begin
   AIo.Flag('DebugCompletionInDialogs', DebugCompletionInDialogs);
   AIo.Flag('DebugEvaluateWindow', DebugEvaluateWindow);
   AIo.Flag('DebugEvaluateReplaceCtrlF7', DebugEvaluateReplaceCtrlF7);
+  AIo.Flag('DebugEvaluateQualifyWith', DebugEvaluateQualifyWith);
   AIo.Flag('DebugEvaluateDataSetTable', DebugEvaluateDataSetTable);
   AIo.Number('DebugEvaluateDataSetTablePageSize', DebugEvaluateDataSetTablePageSize);
   AIo.Text('DebugEvaluateDataSetTableMoveCursor', DebugEvaluateDataSetTableMoveCursor);

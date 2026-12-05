@@ -4,7 +4,7 @@
 // Vorgabe, Zerlegen und Normalisieren. Liegt bei den Einstellungen, damit
 // der Parser ohne den Debug-Kern auskommt (wie
 // Atlas.Plugin.Settings.EventBreakNames); welche Methoden und Ausdrücke zu einer
-// Klasse gehören, weiß Atlas.Core.Debug.DataBreak.
+// Klasse gehören, weiß Atlas.IDE.Debugger.Debug.DataBreak.
 // Ein Eintrag ist ein Klassenname (TFDQuery) oder ein Klassenname mit Art
 // (TMeineAbfrage=sql, TMeinClient=http) für Klassen, die der Kern nicht kennt.
 // Getrennt wird an Komma, Semikolon und Zeilenumbruch.

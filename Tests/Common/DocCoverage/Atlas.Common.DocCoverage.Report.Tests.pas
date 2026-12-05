@@ -28,6 +28,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  System.Generics.Collections,
   Atlas.Common.Localization.Texts,
   Atlas.Common.DocCoverage.Analysis,
   Atlas.Common.DocCoverage.Report;

@@ -320,16 +320,27 @@ begin
 end;
 
 /// <summary>„In implementation-uses verschieben“ (sortiert wie sortUses), geteilt von uses-cycle und
-/// uses-only-in-implementation; nil, wenn das uses es nicht zulässt.</summary>
+/// uses-only-in-implementation; nil, wenn das uses es nicht zulässt oder ein gleichnamiger Bezeichner danach aus der
+/// verschobenen Unit käme (#3447).</summary>
 function MoveToImplementationFixes(const AContext: TRuleContext; const AUnitName: string): TArray<TRuleFix>;
 var
   mEdits, mSortEdits: TArray<TTextEdit>;
-  mLineBreak, mNewText: string;
+  mLineBreak, mNewText, mName, mFrom: string;
+  mOptions: TUsesRewrite;
+  mDeclaredOf: TUsesDeclaredFunc;
 begin
   Result := nil;
   mLineBreak := TTextLines.LineBreakOf(AContext.Text);
-  if not TUsesActions.MoveUnits(AContext.Tree.Tokens, AContext.Text, TArray<string>.Create(AUnitName), mLineBreak,
-    mEdits) then
+  mDeclaredOf := nil;
+  if AContext.Index <> nil then
+  begin
+    mDeclaredOf := TUsesActions.DeclaredNames(TUsesUsage.UnitInfo(AContext.Index, AContext.EnsureUnit, nil),
+      AContext.Namespaces);
+  end;
+  // Kein Fix, wenn danach ein gleichnamiger Bezeichner aus der verschobenen Unit käme (#3447).
+  if TUsesActions.MoveChangesResolution(AContext.Tree.Tokens, TArray<string>.Create(AUnitName), False, mDeclaredOf,
+    mName, mFrom) or not TUsesActions.MoveUnits(AContext.Tree.Tokens, AContext.Text, TArray<string>.Create(AUnitName),
+    mLineBreak, mEdits) then
   begin
     Exit;
   end;
@@ -337,8 +348,13 @@ begin
   begin
     // Wie „uses aufräumen“ mit sortUses: erst verschieben, dann sortieren, als eine kleinste Ersetzung.
     mNewText := TTextChanges.Apply(AContext.Text, mEdits);
-    if TPascalUsesEdits.Organize(TPascalLexer.Tokenize(mNewText), mNewText, True, mLineBreak, mSortEdits,
-      AContext.SortUsesByNamespace) then
+    mOptions := Default(TUsesRewrite);
+    mOptions.Dedupe := True;
+    mOptions.Sort := True;
+    mOptions.ByNamespace := AContext.SortUsesByNamespace;
+    // Gleichnamige Deklarationen: Sortieren ändert nicht, aus welcher Unit ein Bezeichner kommt (#3445).
+    mOptions.DeclaredOf := mDeclaredOf;
+    if TPascalUsesEdits.Rewrite(TPascalLexer.Tokenize(mNewText), mNewText, mOptions, mLineBreak, mSortEdits) then
     begin
       mNewText := TTextChanges.Apply(mNewText, mSortEdits);
     end;

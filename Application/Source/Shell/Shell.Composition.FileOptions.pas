@@ -2,8 +2,9 @@
 
 // Internals-Rolle Shell: Vorgaben je Datei für Editor, Vervollständigung, Code-Aktionen und Refactorings. Delphi-
 // Version (#47) und Sprachstand (#1126), Schnellbefehle (#293), Doku-Kommentare (#88), Formatstil mit
-// .editorconfig (#43), Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890) und Präfixe neuer Namen der
-// Namensregel.
+// .editorconfig (#43), Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890), Einfügen als Delphi-Typen
+// (#2558) und Präfixe neuer Namen der Namensregel. Hinter then/else/do ohne Beispiele in der Datei gilt der Stil
+// des Projekts (#3317).
 
 interface
 
@@ -13,8 +14,11 @@ uses
   Atlas.Common.Pascal.Contract,
   Editing.Contract,
   Editing.SmartIndent,
+  Editing.SmartIndent.ProjectStyle,
   Editing.MethodOrder,
   Editing.LearnedSuggestions,
+  Editing.PasteAsTypes.Code,
+  Rules.Contract,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings;
 
@@ -24,10 +28,18 @@ type
   private
     FWorkspaces: TShellWorkspaceRegistry;
     FSettings: TShellSettings;
+    FProjectStyles: TSmartIndentProjectStyles;
     /// <summary>Formatstil mit den Editor-Optionen AEditorOptions (nil = keine) und .editorconfig.</summary>
     function ResolvedFormatStyleWith(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle;
+    /// <summary>Umfeld der Prüfregeln für AUri (Pfad, Unit, Vorgaben der Projektdatei) und die Einstellungen.
+    /// </summary>
+    function NamingContext(const AUri: string; out ASettings: TServerSettings): TRuleContext;
+    /// <summary>Stil des Projekts von AUri hinter then/else/do (#3317), erst beim Aufruf gezählt; Indent ohne
+    /// Projekt.</summary>
+    function ProjectThenDoFor(const AUri: string; AIndentSize: Integer): TThenDoStyleFunc;
   public
     constructor Create(AWorkspaces: TShellWorkspaceRegistry; ASettings: TShellSettings);
+    destructor Destroy; override;
     /// <summary>Tatsächlich gewählte Installation (#47), sonst die konfigurierte Version; '' ohne Arbeitsbereich.
     /// </summary>
     function DelphiVersionFor(const AUri: string): string;
@@ -59,6 +71,13 @@ type
     /// <summary>Präfixe neuer Namen für Refactorings: die der Namensregel, wenn sie für die Datei läuft (dieselbe
     /// Entscheidung wie in der Prüfung, TRuleEngine.NewNames).</summary>
     function NewNamesFor(const AUri: string): TPascalNamePrefixes;
+    /// <summary>Einfügen als Delphi-Typen (#2558): Präfixe aus NewNamesFor, Einrückung aus dem Formatstil samt
+    /// Editor-Optionen; Wurzelname und Art der Objekte setzt der Befehl.</summary>
+    function PasteAsFor(const AUri: string; const AEditorOptions: TJSONValue): TPasteAsOptions;
+    /// <summary>Präfixe nach der Konfiguration der Namensregel, auch wenn sie nicht läuft (Code-Vorlagen, #2656):
+    /// Option in atlas.json, sonst Projektdatei .atlas, sonst die Vorgabe der Regel; leer = Art ohne Präfix.
+    /// </summary>
+    function NamingFor(const AUri: string): TPascalNamePrefixes;
   end;
 
 implementation
@@ -68,9 +87,10 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Pascal.LanguageFeatures,
-  Rules.Contract,
   Rules.Engine,
   Rules.Builtin,
+  Rules.Builtin.Naming,
+  Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.EditorConfig,
   Editing.SmartIndent.Protocol,
   Atlas.Common.Pascal.TypeComments,
@@ -83,19 +103,29 @@ begin
   inherited Create;
   FWorkspaces := AWorkspaces;
   FSettings := ASettings;
+  FProjectStyles := TSmartIndentProjectStyles.Create;
+end;
+
+destructor TShellFileOptions.Destroy;
+begin
+  FProjectStyles.Free;
+  inherited;
+end;
+
+/// <summary>Text der Datei AFileName von der Platte.</summary>
+function ReadFileText(const AFileName: string; out AText: string): Boolean;
+begin
+  AText := '';
+  Result := FileExists(AFileName);
+  if Result then
+  begin
+    AText := TFileEncoding.LoadText(AFileName);
+  end;
 end;
 
 function TShellFileOptions.ResolvedFormatStyleWith(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle;
 begin
-  Result := TFormatStyles.Resolve(AEditorOptions, TDocumentUris.ToPath(AUri), FormatStyleFor(AUri),
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := FileExists(AFileName);
-      if Result then
-      begin
-        AText := TFileEncoding.LoadText(AFileName);
-      end;
-    end);
+  Result := TFormatStyles.Resolve(AEditorOptions, TDocumentUris.ToPath(AUri), FormatStyleFor(AUri), ReadFileText);
 end;
 
 function TShellFileOptions.DelphiVersionFor(const AUri: string): string;
@@ -162,6 +192,44 @@ function TShellFileOptions.SmartIndentFor(const AUri: string; const AEditorOptio
 begin
   Result := TSmartIndentProtocol.OptionsFrom(FSettings.SettingsFor(AUri).SmartIndent,
     ResolvedFormatStyleWith(AUri, AEditorOptions), AOptions);
+  if AOptions.AfterThenDo = TThenDoIndent.Auto then
+  begin
+    AOptions.ProjectAfterThenDo := ProjectThenDoFor(AUri, AOptions.IndentSize);
+  end;
+end;
+
+function TShellFileOptions.ProjectThenDoFor(const AUri: string; AIndentSize: Integer): TThenDoStyleFunc;
+begin
+  Result :=
+    function: TThenDoIndent
+    var
+      mWorkspace: TCoreWorkspace;
+      mKey: string;
+      mFiles: TArray<string>;
+    begin
+      mKey := '';
+      mFiles := nil;
+      System.TMonitor.Enter(FWorkspaces.Lock);
+      try
+        mWorkspace := FWorkspaces.Pick(TDocumentUris.ToPath(AUri));
+        if mWorkspace <> nil then
+        begin
+          mKey := mWorkspace.State.ProjectFileName;
+          if mKey = '' then
+          begin
+            mKey := mWorkspace.Root;
+          end;
+          mFiles := mWorkspace.State.ProjectFiles;
+        end;
+      finally
+        System.TMonitor.Exit(FWorkspaces.Lock);
+      end;
+      Result := TThenDoIndent.Indent;
+      if Length(mFiles) > 0 then
+      begin
+        Result := FProjectStyles.StyleFor(mKey, mFiles, AIndentSize, ReadFileText);
+      end;
+    end;
 end;
 
 function TShellFileOptions.MethodOrderFor(const AUri: string): TMethodOrderOptions;
@@ -187,34 +255,66 @@ begin
   Result.Team := FSettings.SettingsFor(AUri).Suggestions.Patterns;
 end;
 
-function TShellFileOptions.NewNamesFor(const AUri: string): TPascalNamePrefixes;
+function TShellFileOptions.PasteAsFor(const AUri: string; const AEditorOptions: TJSONValue): TPasteAsOptions;
+var
+  mStyle: TFormatStyle;
+begin
+  Result := TPasteAsOptions.Default;
+  mStyle := ResolvedFormatStyleWith(AUri, AEditorOptions);
+  Result.IndentSize := mStyle.IndentSize;
+  Result.UseTabs := mStyle.UseTabs;
+  Result.Prefixes := NewNamesFor(AUri);
+end;
+
+function TShellFileOptions.NamingContext(const AUri: string; out ASettings: TServerSettings): TRuleContext;
 var
   mFileName: string;
   mWorkspace: TCoreWorkspace;
-  mSettings: TServerSettings;
-  mContext: TRuleContext;
 begin
   mFileName := TDocumentUris.ToPath(AUri);
-  mContext := Default(TRuleContext);
+  Result := Default(TRuleContext);
   System.TMonitor.Enter(FWorkspaces.Lock);
   try
     mWorkspace := FWorkspaces.Pick(mFileName);
     if mWorkspace = nil then
     begin
-      mSettings := FSettings.Loose;
+      ASettings := FSettings.Loose;
     end
     else
     begin
-      mSettings := mWorkspace.Configuration.Settings;
-      mContext.RelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(mWorkspace.Configuration.ConfigRoot),
+      ASettings := mWorkspace.Configuration.Settings;
+      Result.RelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(mWorkspace.Configuration.ConfigRoot),
         mFileName);
-      mContext.Naming := mWorkspace.CheckServices.Naming;
+      Result.Naming := mWorkspace.CheckServices.Naming;
     end;
   finally
     System.TMonitor.Exit(FWorkspaces.Lock);
   end;
-  mContext.UnitName := ChangeFileExt(ExtractFileName(mFileName), '');
+  Result.UnitName := ChangeFileExt(ExtractFileName(mFileName), '');
+end;
+
+function TShellFileOptions.NewNamesFor(const AUri: string): TPascalNamePrefixes;
+var
+  mSettings: TServerSettings;
+  mContext: TRuleContext;
+begin
+  mContext := NamingContext(AUri, mSettings);
   Result := TRuleEngine.NewNames(BuiltinRules, mSettings, mContext);
+end;
+
+function TShellFileOptions.NamingFor(const AUri: string): TPascalNamePrefixes;
+var
+  mSettings: TServerSettings;
+  mContext: TRuleContext;
+  mConvention: TNamingConvention;
+begin
+  mContext := NamingContext(AUri, mSettings);
+  mContext.Options := TRuleEngine.RuleOptions(cNamingPrefixRuleId, mSettings);
+  mConvention := TNamingConvention.Resolve(mContext);
+  Result.LocalPrefix := mConvention.Prefixes[TProjectNamingKind.Local];
+  Result.FieldPrefix := mConvention.Prefixes[TProjectNamingKind.Field];
+  Result.ParameterPrefix := mConvention.Prefixes[TProjectNamingKind.Parameter];
+  Result.ConstantPrefix := mConvention.Prefixes[TProjectNamingKind.Constant];
 end;
 
 end.

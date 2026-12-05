@@ -4,7 +4,8 @@
 // Code-Aktion, Löschen ohne Verwendungen, Verwendungen in einer anderen Unit
 // (Abbruch bzw. trotzdem löschen), Überschreibungen in Nachfahren,
 // Folgeschritte (private Mitglieder, Getter, uses), Formular (Ereignis und
-// Komponente) und das Löschen einer ganzen Unit samt uses-Einträgen.
+// Komponente) und das Löschen einer ganzen Unit samt uses-Einträgen; mehrere
+// Mitglieder einer Klasse in einem Durchgang (#2578).
 
 interface
 
@@ -36,6 +37,14 @@ type
     procedure FindsFormReferences;
     [Test]
     procedure DeletesWholeUnit;
+    [Test]
+    procedure DeletesSeveralMembers;
+    [Test]
+    procedure IgnoresUsesAmongSelected;
+    [Test]
+    procedure RejectsMixedTargets;
+    [Test]
+    procedure ReadsPositionLists;
   end;
 
 implementation
@@ -65,6 +74,7 @@ const
   cHelpersFile = 'C:\P\Helpers.pas';
   cMainFile = 'C:\P\Main.pas';
   cMainForm = 'C:\P\Main.dfm';
+  cPairFile = 'C:\P\Pair.pas';
 
   cUnitHelpers =
     'unit Helpers;'#10'interface'#10 +
@@ -124,6 +134,19 @@ const
     '{$R *.dfm}'#10#10 +
     'procedure TMainForm.Button1Click(Sender: TObject);'#10'begin'#10'end;'#10#10 +
     'end.'#10;
+  cUnitPair =
+    'unit Pair;'#10 +                                                     // 0
+    'interface'#10 +                                                      // 1
+    'type'#10 +                                                           // 2
+    '  TPair = class'#10 +                                                // 3
+    '  public'#10 +                                                       // 4
+    '    procedure First;'#10 +                                           // 5
+    '    procedure Second;'#10 +                                          // 6
+    '  end;'#10 +                                                         // 7
+    'implementation'#10#10 +                                              // 8
+    'procedure TPair.First;'#10'begin'#10'  Second;'#10'end;'#10#10 +     // 10
+    'procedure TPair.Second;'#10'begin'#10'end;'#10#10 +                  // 15
+    'end.'#10;
   cFormMain =
     'object MainForm: TMainForm'#10 +
     '  Caption = ''Main'''#10 +
@@ -154,6 +177,10 @@ begin
   begin
     Result := cUnitMain;
   end
+  else if SameText(AFileName, cPairFile) then
+  begin
+    Result := cUnitPair;
+  end
   else if SameText(AFileName, cMainForm) then
   begin
     Result := cFormMain;
@@ -168,7 +195,7 @@ function Context(const AIndex: ISymbolIndex): TSafeDeleteContext;
 begin
   Result := Default(TSafeDeleteContext);
   Result.Index := AIndex;
-  Result.Files := [cShapesFile, cCircleFile, cUseFile, cHelpersFile, cMainFile];
+  Result.Files := [cShapesFile, cCircleFile, cUseFile, cHelpersFile, cMainFile, cPairFile];
   Result.ReadText :=
     function(const AFileName: string; out AText: string): Boolean
     begin
@@ -246,7 +273,8 @@ begin
   end;
 end;
 
-function Prepare(const AIndex: ISymbolIndex; const AFileName: string; ALine, ACharacter: Integer): TJSONObject;
+function PrepareAll(const AIndex: ISymbolIndex; const AFileName: string;
+  const APositions: TArray<TTextPosition>): TJSONObject;
 var
   mTree: TSyntaxTree;
   mResolver: TNameResolver;
@@ -254,15 +282,20 @@ begin
   mTree := TPascalParser.Parse(TextOf(AFileName));
   mResolver := TNameResolver.Create(AIndex, nil);
   try
-    Result := TSafeDeleteProtocol.Prepare(mResolver, mTree, AFileName, TextOf(AFileName),
-      TTextPosition.Create(ALine, ACharacter), Context(AIndex));
+    Result := TSafeDeleteProtocol.Prepare(mResolver, mTree, AFileName, TextOf(AFileName), APositions,
+      Context(AIndex));
   finally
     mResolver.Free;
     mTree.Free;
   end;
 end;
 
-function Execute(const AIndex: ISymbolIndex; const AFileName: string; ALine, ACharacter: Integer;
+function Prepare(const AIndex: ISymbolIndex; const AFileName: string; ALine, ACharacter: Integer): TJSONObject;
+begin
+  Result := PrepareAll(AIndex, AFileName, [TTextPosition.Create(ALine, ACharacter)]);
+end;
+
+function ExecuteAll(const AIndex: ISymbolIndex; const AFileName: string; const APositions: TArray<TTextPosition>;
   const AChoices: TSafeDeleteChoices): TJSONObject;
 var
   mTree: TSyntaxTree;
@@ -274,12 +307,17 @@ begin
   mTree := TPascalParser.Parse(TextOf(AFileName));
   mResolver := TNameResolver.Create(AIndex, nil);
   try
-    Result := TSafeDeleteProtocol.Execute(mResolver, mTree, AFileName, TextOf(AFileName),
-      TTextPosition.Create(ALine, ACharacter), mWithChoices);
+    Result := TSafeDeleteProtocol.Execute(mResolver, mTree, AFileName, TextOf(AFileName), APositions, mWithChoices);
   finally
     mResolver.Free;
     mTree.Free;
   end;
+end;
+
+function Execute(const AIndex: ISymbolIndex; const AFileName: string; ALine, ACharacter: Integer;
+  const AChoices: TSafeDeleteChoices): TJSONObject;
+begin
+  Result := ExecuteAll(AIndex, AFileName, [TTextPosition.Create(ALine, ACharacter)], AChoices);
 end;
 
 function Items(AAnswer: TJSONObject; const AName: string): string;
@@ -311,6 +349,7 @@ begin
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitCircle, cCircleFile, nil));
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitUse, cUseFile, nil));
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitMain, cMainFile, nil));
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitPair, cPairFile, nil));
 end;
 
 procedure TSafeDeleteProtocolTests.TearDown;
@@ -491,6 +530,105 @@ begin
     Assert.IsTrue(ContainsText(mText, 'uses'#10'  Shapes;'), mText);
   finally
     mAnswer.Free;
+  end;
+end;
+
+procedure TSafeDeleteProtocolTests.DeletesSeveralMembers;
+var
+  mAnswer: TJSONObject;
+  mText: string;
+begin
+  // Unused und Refresh zusammen: FCache und Helpers werden frei.
+  mAnswer := PrepareAll(FIndex, cShapesFile, [TTextPosition.Create(9, 15), TTextPosition.Create(11, 15)]);
+  try
+    Assert.AreEqual('Unused, Refresh', mAnswer.GetValue('name').Value);
+    Assert.IsTrue(ContainsText(mAnswer.GetValue('title').Value, '2'), mAnswer.GetValue('title').Value);
+    Assert.AreEqual('', Items(mAnswer, 'usages'));
+    Assert.AreEqual('FCache|uses Helpers|', Items(mAnswer, 'cascade'));
+  finally
+    mAnswer.Free;
+  end;
+  mAnswer := ExecuteAll(FIndex, cShapesFile, [TTextPosition.Create(9, 15), TTextPosition.Create(11, 15)],
+    Choices(False, True, False));
+  try
+    mText := After(mAnswer, cShapesFile);
+    Assert.IsFalse(ContainsText(mText, 'Unused'), mText);
+    Assert.IsFalse(ContainsText(mText, 'Refresh'), mText);
+    Assert.IsFalse(ContainsText(mText, 'FCache'), mText);
+    Assert.IsTrue(ContainsText(mText, 'procedure TShape.Used;'), mText);
+    Assert.AreEqual(4, (mAnswer.GetValue('deleted') as TJSONNumber).AsInt);
+    Assert.AreEqual(1, (mAnswer.GetValue('files') as TJSONNumber).AsInt);
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TSafeDeleteProtocolTests.IgnoresUsesAmongSelected;
+var
+  mAnswer: TJSONObject;
+  mText: string;
+begin
+  // Second allein: First ruft es.
+  mAnswer := Prepare(FIndex, cPairFile, 6, 14);
+  try
+    Assert.AreEqual('Pair.pas:12:code|', Items(mAnswer, 'usages'));
+  finally
+    mAnswer.Free;
+  end;
+  // Beide zusammen: die Verwendung liegt im Gelöschten.
+  mAnswer := PrepareAll(FIndex, cPairFile, [TTextPosition.Create(5, 14), TTextPosition.Create(6, 14)]);
+  try
+    Assert.AreEqual('', Items(mAnswer, 'usages'));
+  finally
+    mAnswer.Free;
+  end;
+  mAnswer := ExecuteAll(FIndex, cPairFile, [TTextPosition.Create(5, 14), TTextPosition.Create(6, 14),
+    TTextPosition.Create(6, 15)], Choices(False, False, False));
+  try
+    mText := After(mAnswer, cPairFile);
+    Assert.IsFalse(ContainsText(mText, 'First'), mText);
+    Assert.IsFalse(ContainsText(mText, 'Second'), mText);
+    Assert.AreEqual(2, (mAnswer.GetValue('deleted') as TJSONNumber).AsInt, 'doppelte Position zählt einmal');
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TSafeDeleteProtocolTests.RejectsMixedTargets;
+begin
+  // Mitglied von TShape und die Unit Helpers: nicht gemeinsam.
+  Assert.WillRaise(
+    procedure
+    begin
+      PrepareAll(FIndex, cShapesFile, [TTextPosition.Create(9, 15), TTextPosition.Create(0, 6)]).Free;
+    end, EJsonRpcError);
+  Assert.WillRaise(
+    procedure
+    begin
+      PrepareAll(FIndex, cShapesFile, nil).Free;
+    end, EJsonRpcError, 'leere Liste');
+end;
+
+procedure TSafeDeleteProtocolTests.ReadsPositionLists;
+var
+  mValue: TJSONValue;
+  mPositions: TArray<TTextPosition>;
+begin
+  mValue := TJSONObject.ParseJSONValue('{"line": 3, "character": 4}');
+  try
+    mPositions := TSafeDeleteProtocol.ReadPositions(mValue);
+    Assert.AreEqual(1, Integer(Length(mPositions)));
+    Assert.AreEqual(3, mPositions[0].Line);
+  finally
+    mValue.Free;
+  end;
+  mValue := TJSONObject.ParseJSONValue('[{"line": 1, "character": 2}, {"line": 5, "character": 6}]');
+  try
+    mPositions := TSafeDeleteProtocol.ReadPositions(mValue);
+    Assert.AreEqual(2, Integer(Length(mPositions)));
+    Assert.AreEqual(6, mPositions[1].Character);
+  finally
+    mValue.Free;
   end;
 end;
 

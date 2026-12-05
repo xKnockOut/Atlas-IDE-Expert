@@ -55,6 +55,13 @@ $Unit = Join-Path $Root 'Packages/Atlas.Text/Source/Product/Atlas.Text.Product.V
 $Text = [IO.File]::ReadAllText($Unit) -replace "(Version\s*=\s*')[^']+(')", "`${1}$Version`${2}"
 [IO.File]::WriteAllText($Unit, $Text, $Utf8Bom)
 
+# Vertragsversion von Base aus der Version: Major * 10000 + Minor * 100 + Patch (Tools/Check-ContractVersion.ps1).
+$Parts = [regex]::Match($Version, '^(\d+)\.(\d+)\.(\d+)')
+$Contract = [int]$Parts.Groups[1].Value * 10000 + [int]$Parts.Groups[2].Value * 100 + [int]$Parts.Groups[3].Value
+$Unit = Join-Path $Root 'Packages/Atlas.IDE.Base/Source/Foundation/Atlas.IDE.Base.Foundation.Modules.pas'
+$Text = [IO.File]::ReadAllText($Unit) -replace '(cAtlasCoreContractVersion\s*=\s*)\d+(\s*;)', "`${1}$Contract`${2}"
+[IO.File]::WriteAllText($Unit, $Text, $Utf8Bom)
+
 # Claude-Code-Plugin und Marketplace-Eintrag (#101).
 foreach ($Json in @('Editors/ClaudeCode/atlas/.claude-plugin/plugin.json', '.claude-plugin/marketplace.json')) {
     $Path = Join-Path $Root $Json

@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Settings.Values.Editor;
 
 // Einstellungen des IDE-Plugins, Bereich Editor (editor.*, Navigation, Suche, Hinweise) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
+// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
 // fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 
 interface
@@ -35,6 +35,9 @@ const
   cMaxMinimapScale = 3;
   cMinMinimapColumn = 20;
   cMaxMinimapColumn = 500;
+  /// <summary>Grenzen für editor.counterpartView.width in Prozent des Editors (#2564).</summary>
+  cMinCounterpartWidth = 20;
+  cMaxCounterpartWidth = 70;
   /// <summary>Grenzen für editor.blockEndLabels.minLines (#620).</summary>
   cMinBlockEndLines = 1;
   cMaxBlockEndLines = 1000;
@@ -55,6 +58,8 @@ const
   /// <summary>search.history (#893): Vorgabe und Höchstwert.</summary>
   cDefaultSearchHistory = 20;
   cMaxSearchHistory = 100;
+  cDefaultSearchKeptResults = 5;
+  cMaxSearchKeptResults = 20;
   /// <summary>Vorgabe für designer.showInDesigner.key (#511): Umschalt+F12 (cKeyShift + VK_F12).</summary>
   cDefaultShowInDesignerKey = cKeyShift + cKeyF12;
   /// <summary>Vorgabe für designer.usages.key (#750): Umschalt+Alt+F7 (cKeyShift + cKeyAlt + VK_F7).</summary>
@@ -73,9 +78,16 @@ const
   cTryKindFinally = 'finally';
   cTryKindExcept = 'except';
   cTryKindAsk = 'ask';
+  /// <summary>Werte von editor.pasteAs.objectKind (#2558): JSON-Objekte als Record oder Klasse.</summary>
+  cPasteAsRecord = 'record';
+  cPasteAsClass = 'class';
   /// <summary>Werte von editor.multiCursorModifier (#589): Taste für den Klick mit neuer Marke.</summary>
   cMultiCursorModifierAlt = 'alt';
   cMultiCursorModifierCtrl = 'ctrl';
+  /// <summary>Zeilen, die den Rahmen nicht erreichen (#2290, editor.multiCursor.boxShortLines): Marke am
+  /// Zeilenende bzw. keine.</summary>
+  cMultiCursorBoxShortLinesEnd = 'end';
+  cMultiCursorBoxShortLinesSkip = 'skip';
   /// <summary>Werte von editor.designerBar.searchStyle (#1442).</summary>
   cDesignerSearchWindow = 'window';
   cDesignerSearchPopup = 'popup';
@@ -198,6 +210,9 @@ type
     CompleteStatementTryKind: string;
     /// <summary>Methodenrumpf anlegen (#697, editor.completeStatement.methodBody).</summary>
     CompleteStatementMethodBody: Boolean;
+    /// <summary>JSON-Objekte beim Einfügen als Delphi-Typen: PasteAsRecord, PasteAsClass (#2558,
+    /// editor.pasteAs.objectKind).</summary>
+    PasteAsObjectKind: string;
     /// <summary>Befehl „Formatieren“ für Datei oder Auswahl (#43, editor.format).</summary>
     FormatCode: Boolean;
     /// <summary>Nächste Zeile eines erkannten Musters als Schattentext vorschlagen (#671, editor.continuePattern).
@@ -215,6 +230,28 @@ type
     SmartPaste: string;
     /// <summary>MultiCursorModifierAlt oder MultiCursorModifierCtrl (#589, editor.multiCursorModifier).</summary>
     MultiCursorModifier: string;
+    /// <summary>Rahmen mit Alt+Ziehen bzw. Alt+Umschalt+Pfeilen setzt Marken (#2290, editor.multiCursor.box).
+    /// </summary>
+    MultiCursorBox: Boolean;
+    /// <summary>cMultiCursorBoxShortLinesEnd oder ...Skip (#2290, editor.multiCursor.boxShortLines).</summary>
+    MultiCursorBoxShortLines: string;
+    /// <summary>Umschalt+Mausrad scrollt waagerecht (#3412, editor.shiftWheelHScroll).</summary>
+    ShiftWheelHScroll: Boolean;
+    /// <summary>Strg+Z überspringt reine Cursorsprünge im Rückgängig-Puffer der IDE (#3412, editor.undoSingleStep).
+    /// </summary>
+    UndoSingleStep: Boolean;
+    /// <summary>Mausrad bei gedrückter linker Maustaste lässt die Markierung mitwachsen (#3412,
+    /// editor.selectWhileWheel).</summary>
+    SelectWhileWheel: Boolean;
+    /// <summary>Skript-Engine „atlas“ für die Code-Vorlagen der IDE (#2656, editor.templateScripts).</summary>
+    TemplateScripts: Boolean;
+    /// <summary>Mitgelieferte Atlas-Vorlagen atodo, atest, afield (#2656, editor.templateScripts.builtins).</summary>
+    TemplateBuiltins: Boolean;
+    /// <summary>Reiter „Atlas“ unter dem Editor (#2654, editor.unitTab).</summary>
+    UnitTab: Boolean;
+    /// <summary>Gezeigte Abschnitte des Reiters, kommagetrennt (#2654, editor.unitTab.sections): findings, metrics,
+    /// tests, dependencies, docs; leer = nur der Kopf.</summary>
+    UnitTabSections: string;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginEditorTypingSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -325,6 +362,8 @@ type
     ExpressionTypeConversions: Boolean;
     /// <summary>Wert konstanter Ausdrücke im Tooltip zeigen (#689).</summary>
     ExpressionTypeConstValue: Boolean;
+    /// <summary>Ganzzahlige Werte zusätzlich hexadezimal und binär (#2561, hints.expressionType.radix).</summary>
+    ExpressionTypeRadix: Boolean;
     /// <summary>Modul-Schalter designer.enabled (#1454): Designer-Werkzeuge; aus = die wirksamen Werte aller
     /// Einstellungen des Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -349,6 +388,9 @@ type
     /// <summary>Treffer in den Meldungen nach Routine gruppieren (#2286, search.resultsByRoutine); aus = flache
     /// Liste. Vorgabe an.</summary>
     SearchResultsByRoutine: Boolean;
+    /// <summary>Treffer in Formulardateien mit Komponente und Eigenschaft, Doppelklick in den Designer (#2291,
+    /// search.formHitsInDesigner). Vorgabe an.</summary>
+    SearchFormHitsInDesigner: Boolean;
     /// <summary>Ersetzen-Zeile der Suchleiste und Strg+H (#893, search.replace); aus = keine Ersetzen-Zeile, Strg+H
     /// gehört der IDE. Vorgabe an.</summary>
     SearchReplace: Boolean;
@@ -358,6 +400,9 @@ type
     /// <summary>Länge des Such- und Ersetzen-Verlaufs (#893, search.history; 0 = kein Verlauf, Vorgabe 20).
     /// </summary>
     SearchHistory: Integer;
+    /// <summary>Höchstzahl festgehaltener Trefferlisten der Atlas-Suche (#2292, search.keptResults; 0 = Festhalten
+    /// aus, Vorgabe 5); die älteste fällt weg.</summary>
+    SearchKeptResults: Integer;
     /// <summary>Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“ in der Suchleiste (#893, search.multiFile).
     /// Vorgabe an.</summary>
     SearchMultiFile: Boolean;
@@ -367,6 +412,25 @@ type
     /// <summary>Masken, die eine neue Suche im leeren Feld vorfindet (#2287, search.fileMasks.default). Vorgabe leer.
     /// </summary>
     SearchFileMasksDefault: string;
+    /// <summary>Schalter „AB“ (Schreibweise erhalten) in der Ersetzen-Zeile der Suchleiste (#2285,
+    /// search.preserveCase). Vorgabe an.</summary>
+    SearchPreserveCase: Boolean;
+    /// <summary>„Alle markieren“ in der Suchleiste (#2284, search.selectAll): jeder Treffer wird eine Mehrfachmarke.
+    /// Vorgabe an.</summary>
+    SearchSelectAll: Boolean;
+    /// <summary>Schalter „Wert“ in der Suchleiste (#2607, search.value): Zahlen und Farben in allen Schreibweisen.
+    /// Vorgabe an.</summary>
+    SearchValue: Boolean;
+    /// <summary>Mit „Wert“ auch Systemfarben gleichen Standardwerts (#2607, search.valueSystemColors). Vorgabe aus.
+    /// </summary>
+    SearchValueSystemColors: Boolean;
+    /// <summary>Suche nach Bedeutung in der Befehlspalette mit „?“ (#2294, search.meaning). Vorgabe an.</summary>
+    SearchMeaning: Boolean;
+    /// <summary>Befehl „Herkunft einer Ausgabe“ (#2613, search.output). Vorgabe an.</summary>
+    SearchOutput: Boolean;
+    /// <summary>Eigene Regex-Bausteine für das Menü am Schalter „.*“ (#2293, search.regexSnippets) als JSON-Text
+    /// (Liste aus name und pattern). Vorgabe '[]'.</summary>
+    SearchRegexSnippets: string;
     /// <summary>Beim Tippen zum ersten Treffer der Unit bzw. des Bereichs springen statt zum nächsten ab der
     /// Cursorposition (#1242, search.fromFirstHit). Vorgabe aus.</summary>
     SearchFromFirstHit: Boolean;
@@ -377,6 +441,8 @@ type
     QuickOpen: Boolean;
     /// <summary>Auch die Quellen von RTL/VCL ($(BDS)\source) auflisten (#503, quickOpen.librarySources).</summary>
     QuickOpenLibrary: Boolean;
+    /// <summary>Präfix fn( sucht nach Signatur (#2610, quickOpen.signatureSearch); aus ist fn( Suchtext.</summary>
+    QuickOpenSignatures: Boolean;
     /// <summary>Navigationsverlauf über Dateien (#504, navHistory.enabled): Sprünge und Bearbeitungsstellen
     /// merken, Zurück/Vor, letzte Bearbeitungsstelle, Liste.</summary>
     NavHistory: Boolean;
@@ -391,6 +457,9 @@ type
     PeekShowImplementation: Boolean;
     /// <summary>Erschlossene Verwendungen zeigen (#1119, references.inferred in settings.json).</summary>
     ReferencesInferred: Boolean;
+    /// <summary>Zugriffsart der Verwendungen (#2994, references.access): Kennzeichen je Zeile und Umschalter
+    /// Lesen/Schreiben/Aufrufe im Ergebnisfenster.</summary>
+    ReferencesAccess: Boolean;
     /// <summary>Namen in String-Literalen als erschlossene Verwendung (#1119, references.textMatches).</summary>
     ReferencesTextMatches: Boolean;
     /// <summary>Aufrufhierarchie auch als Diagramm (#1122, callHierarchy.diagram).</summary>
@@ -410,69 +479,29 @@ type
     DataFlowExcludeTests: Boolean;
     /// <summary>Fenster „Gliederung“ (#537, outline.enabled).</summary>
     Outline: Boolean;
-    /// <summary>Gliederung alphabetisch sortieren (#537, outline.alphabetical).</summary>
-    OutlineAlphabetical: Boolean;
+    /// <summary>Ordnung der Gliederung (#2580, outline.sort): 'source', 'alphabetical' oder 'calls'; ersetzt
+    /// outline.alphabetical (#537).</summary>
+    OutlineSort: string;
     /// <summary>Eintrag am Cursor hervorheben (#537, outline.followCursor).</summary>
     OutlineFollowCursor: Boolean;
     /// <summary>Bedingung des aktiven {$IFDEF}-Zweigs hinter dem Eintrag (#845, outline.conditions).</summary>
     OutlineConditions: Boolean;
+    /// <summary>Geerbte Mitglieder je Vorfahr unter den Typen (#2581, outline.inherited).</summary>
+    OutlineInherited: Boolean;
+    /// <summary>Mitglieder in der Gliederung durch Ziehen und Strg+Alt+↑/↓ umordnen (#2373, outline.dragMembers).
+    /// </summary>
+    OutlineDragMembers: Boolean;
+    /// <summary>Atlas-Gliederung in der Strukturansicht der IDE (#2655, outline.structureView): 'replace',
+    /// 'fallback' oder 'off'.</summary>
+    OutlineStructureView: string;
+    /// <summary>Befundzahlen an Routinen in der Strukturansicht (#2655, outline.structureView.findings).</summary>
+    OutlineStructureViewFindings: Boolean;
     /// <summary>Modul-Schalter search.enabled (#1454): Suche (Atlas-Suche, Unitsuche, Abfragen); aus = die wirksamen
     /// Werte aller Einstellungen des Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
     SearchEnabled: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginEditorNavigationSettings; static;
-    /// <summary>Werte in ihre Grenzen bringen.</summary>
-    procedure Normalize;
-    /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
-    procedure Exchange(const AIo: TAtlasSettingsExchange);
-  end;
-
-  /// <summary>Plugin-Einstellungen: Units suchen (unitSearch.*).</summary>
-  TAtlasPluginUnitSearchSettings = record
-    /// <summary>Hauptschalter für das Fenster „Units suchen“ (#777, unitSearch.enabled); Vorgabe an.</summary>
-    UnitSearchEnabled: Boolean;
-    /// <summary>Strg+F12 und Ansicht › Units öffnen das Atlas-Fenster statt des IDE-Dialogs (#777,
-    /// unitSearch.replaceIdeDialog); Vorgabe an.</summary>
-    UnitSearchReplaceIdeDialog: Boolean;
-    /// <summary>Alt+F11 und Datei › Unit verwenden öffnen das Atlas-Fenster im Modus „Unit verwenden“ (#786,
-    /// unitSearch.replaceUseUnitDialog); Vorgabe an.</summary>
-    UnitSearchReplaceUseUnitDialog: Boolean;
-    /// <summary>Umschalt+F12 und Ansicht › Formulare öffnen das Atlas-Fenster mit Filter Formulare (#786,
-    /// unitSearch.replaceFormsDialog); Vorgabe an.</summary>
-    UnitSearchReplaceFormsDialog: Boolean;
-    /// <summary>Eingeklappte Gruppen je Projektgruppe merken (#777, unitSearch.rememberCollapsed); Vorgabe
-    /// an.</summary>
-    UnitSearchRememberCollapsed: Boolean;
-    /// <summary>Chipzeile mit Herkunft und Art (#777, unitSearch.filters); Vorgabe an.</summary>
-    UnitSearchFilters: Boolean;
-    /// <summary>Tippsyntax p:/t: im Suchfeld (#777, unitSearch.filterSyntax); Vorgabe an.</summary>
-    UnitSearchFilterSyntax: Boolean;
-    /// <summary>Formulare auch über ihre Caption finden (#1310, unitSearch.formCaptions); Vorgabe an.</summary>
-    UnitSearchFormCaptions: Boolean;
-    /// <summary>Vorschaubereich (#777, unitSearch.preview); Vorgabe an.</summary>
-    UnitSearchPreview: Boolean;
-    /// <summary>Formularskizze in der Vorschau (#777, unitSearch.preview.form); Vorgabe an.</summary>
-    UnitSearchPreviewForm: Boolean;
-    /// <summary>„Verwendet von“ in der Vorschau (#777, unitSearch.preview.usedBy); Vorgabe an.</summary>
-    UnitSearchPreviewUsedBy: Boolean;
-    /// <summary>Abschnitte der Vorschau einklappen, wenn sie nicht passen (#876,
-    /// unitSearch.preview.autoCollapse); Vorgabe an.</summary>
-    UnitSearchPreviewAutoCollapse: Boolean;
-    /// <summary>Häkchen und Mehrfachauswahl (#777, unitSearch.multiSelect); Vorgabe an.</summary>
-    UnitSearchMultiSelect: Boolean;
-    /// <summary>Aktionsleiste (#777, unitSearch.actions); Vorgabe an.</summary>
-    UnitSearchActions: Boolean;
-    /// <summary>Aktion „In uses aufnehmen“ (#777, unitSearch.actions.addUses); Vorgabe an.</summary>
-    UnitSearchActionsAddUses: Boolean;
-    /// <summary>Pfadanzeige in der zweiten Zeile (#777, unitSearch.pathStyle): relative, compact, absolute.</summary>
-    UnitSearchPathStyle: string;
-    /// <summary>Gruppierung (#777, unitSearch.groupBy): none, project, folder.</summary>
-    UnitSearchGroupBy: string;
-    /// <summary>Vorgewählte Herkunft (#777, unitSearch.defaultScope): project, group, searchPath, library.</summary>
-    UnitSearchDefaultScope: string;
-    /// <summary>Vorgaben.</summary>
-    class function Defaults: TAtlasPluginUnitSearchSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
     procedure Normalize;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
@@ -669,6 +698,7 @@ type
     /// <summary>Symbole nichtvisueller Komponenten auf der Formularfläche ausblenden, solange das Fenster offen ist
     /// (#609, designer.structureHideOnForm).</summary>
     DesignerStructureHideOnForm: Boolean;
+    DesignerStructureReparent: Boolean;
     /// <summary>Knopf „Datenbindung“ mit der Brotkrumenleiste unter dem Designer (#610, designer.dataBindings).
     /// </summary>
     DesignerDataBindings: Boolean;
@@ -894,6 +924,12 @@ type
     MinimapMarkers: Boolean;
     /// <summary>Klick springt an die Stelle; sonst scrollt er nur (#873).</summary>
     MinimapClickJumps: Boolean;
+    /// <summary>Gegenstück rechts neben (right) oder unter (bottom) dem Editor (#2564,
+    /// editor.counterpartView.position).</summary>
+    CounterpartPosition: string;
+    /// <summary>Breite bzw. Höhe des Gegenstücks in Prozent des Editors (#2564, editor.counterpartView.width).
+    /// </summary>
+    CounterpartWidth: Integer;
     /// <summary>Hinweis „IDE-Minimap ist auch sichtbar“ schon gezeigt (#873, interner Zustand).</summary>
     MinimapNoticeShown: Boolean;
     /// <summary>Atlas-Spalte in der Zeilenleiste (#768, editor.gutterColumn).</summary>
@@ -941,9 +977,11 @@ implementation
 uses
   System.Math,
   System.SysUtils,
+  System.StrUtils,
   Atlas.Plugin.Settings.OverviewKinds,
   Atlas.Plugin.Settings.StatusBarItems,
-  Atlas.Plugin.Settings.ToolbarItems;
+  Atlas.Plugin.Settings.ToolbarItems,
+  Atlas.Plugin.UnitProfile.Layout;
 
 const
   /// <summary>Knöpfe der Schnellleiste im Designer ab Werk, in dieser Reihenfolge (Kennungen, kein Text).</summary>
@@ -969,9 +1007,11 @@ const
   /// <summary>Vorgaben für undo.multiFile.depth und undo.multiFile.maxSizeMb.</summary>
   cDefaultUndoDepth = 20;
   cDefaultUndoMaxSizeMb = 50;
-  /// <summary>Vorgaben für editor.minimap.width (Pixel) und editor.minimap.maxColumn (Zeichen).</summary>
+  /// <summary>Vorgaben für editor.minimap.width (Pixel), editor.minimap.maxColumn (Zeichen) und
+  /// editor.counterpartView.width (Prozent).</summary>
   cDefaultMinimapWidth = 120;
   cDefaultMinimapColumn = 120;
+  cDefaultCounterpartWidth = 40;
   /// <summary>Designer, an Text anpassen: kleinste Breite und Zugabe in Pixel.</summary>
   cDefaultFitToTextMinWidth = 75;
   cDefaultFitToTextPadding = 16;
@@ -1056,6 +1096,7 @@ begin
   Result.CompleteStatementBeginEnd := cBeginEndMultiLine;
   Result.CompleteStatementTryKind := cTryKindFinally;
   Result.CompleteStatementMethodBody := True;
+  Result.PasteAsObjectKind := cPasteAsRecord;
   Result.FormatCode := True;
   Result.ContinuePattern := True;
   Result.ContinuePatternMinLines := 2;
@@ -1063,6 +1104,15 @@ begin
   Result.LinkedEditing := False;
   Result.SmartPaste := 'off';
   Result.MultiCursorModifier := cMultiCursorModifierAlt;
+  Result.MultiCursorBox := True;
+  Result.MultiCursorBoxShortLines := cMultiCursorBoxShortLinesEnd;
+  Result.ShiftWheelHScroll := True;
+  Result.UndoSingleStep := False;
+  Result.SelectWhileWheel := True;
+  Result.TemplateScripts := True;
+  Result.TemplateBuiltins := True;
+  Result.UnitTab := True;
+  Result.UnitTabSections := TAtlasUnitProfileLayout.cAllSections;
 end;
 
 procedure TAtlasPluginEditorTypingSettings.Normalize;
@@ -1076,9 +1126,13 @@ begin
   ContinueCommentsBlockPrefix := NormalizedBlockPrefix(ContinueCommentsBlockPrefix);
   CompleteStatementBeginEnd := Choice(CompleteStatementBeginEnd, [cBeginEndMultiLine, cBeginEndAlways, cBeginEndNever]);
   CompleteStatementTryKind := Choice(CompleteStatementTryKind, [cTryKindFinally, cTryKindExcept, cTryKindAsk]);
+  PasteAsObjectKind := Choice(PasteAsObjectKind, [cPasteAsRecord, cPasteAsClass]);
   MultiCursorModifier := Choice(MultiCursorModifier, [cMultiCursorModifierAlt, cMultiCursorModifierCtrl]);
+  MultiCursorBoxShortLines := Choice(MultiCursorBoxShortLines, [cMultiCursorBoxShortLinesEnd,
+    cMultiCursorBoxShortLinesSkip]);
   SmartPaste := Choice(SmartPaste, ['off', 'uses', 'indent', 'both']);
   InlineDiagnostics := Choice(InlineDiagnostics, ['errors', 'off', 'errorsAndWarnings', 'all']);
+  UnitTabSections := TAtlasUnitProfileLayout.Normalize(UnitTabSections);
 end;
 
 procedure TAtlasPluginEditorTypingSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -1110,6 +1164,7 @@ begin
   AIo.Text('CompleteStatementBeginEnd', CompleteStatementBeginEnd);
   AIo.Text('CompleteStatementTryKind', CompleteStatementTryKind);
   AIo.Flag('CompleteStatementMethodBody', CompleteStatementMethodBody);
+  AIo.Text('PasteAsObjectKind', PasteAsObjectKind);
   AIo.Flag('FormatCode', FormatCode);
   AIo.Flag('ContinuePattern', ContinuePattern);
   AIo.Number('ContinuePatternMinLines', ContinuePatternMinLines);
@@ -1117,6 +1172,15 @@ begin
   AIo.Flag('LinkedEditing', LinkedEditing);
   AIo.Text('SmartPaste', SmartPaste);
   AIo.Text('MultiCursorModifier', MultiCursorModifier);
+  AIo.Flag('MultiCursorBox', MultiCursorBox);
+  AIo.Text('MultiCursorBoxShortLines', MultiCursorBoxShortLines);
+  AIo.Flag('ShiftWheelHScroll', ShiftWheelHScroll);
+  AIo.Flag('UndoSingleStep', UndoSingleStep);
+  AIo.Flag('SelectWhileWheel', SelectWhileWheel);
+  AIo.Flag('TemplateScripts', TemplateScripts);
+  AIo.Flag('TemplateBuiltins', TemplateBuiltins);
+  AIo.Flag('UnitTab', UnitTab);
+  AIo.Text('UnitTabSections', UnitTabSections);
 end;
 
 { TAtlasPluginEditorInsightSettings }
@@ -1161,6 +1225,7 @@ begin
   Result.ExpressionType := True;
   Result.ExpressionTypeConversions := True;
   Result.ExpressionTypeConstValue := True;
+  Result.ExpressionTypeRadix := True;
   Result.DesignerEnabled := True;
 end;
 
@@ -1240,6 +1305,7 @@ begin
   AIo.Flag('ExpressionType', ExpressionType);
   AIo.Flag('ExpressionTypeConversions', ExpressionTypeConversions);
   AIo.Flag('ExpressionTypeConstValue', ExpressionTypeConstValue);
+  AIo.Flag('ExpressionTypeRadix', ExpressionTypeRadix);
   AIo.Flag('DesignerEnabled', DesignerEnabled);
 end;
 
@@ -1250,22 +1316,33 @@ begin
   Result.SearchReplaceIde := True;
   Result.SearchResultsInMessages := True;
   Result.SearchResultsByRoutine := True;
+  Result.SearchFormHitsInDesigner := True;
   Result.SearchReplace := True;
   Result.SearchRegex := True;
   Result.SearchHistory := cDefaultSearchHistory;
+  Result.SearchKeptResults := cDefaultSearchKeptResults;
   Result.SearchMultiFile := True;
   Result.SearchFileMasks := True;
   Result.SearchFileMasksDefault := '';
+  Result.SearchPreserveCase := True;
+  Result.SearchSelectAll := True;
+  Result.SearchValue := True;
+  Result.SearchValueSystemColors := False;
+  Result.SearchMeaning := True;
+  Result.SearchOutput := True;
+  Result.SearchRegexSnippets := '[]';
   Result.SearchFromFirstHit := False;
   Result.SymbolPath := True;
   Result.QuickOpen := True;
   Result.QuickOpenLibrary := False;
+  Result.QuickOpenSignatures := True;
   Result.NavHistory := True;
   Result.MouseNavButtons := True;
   Result.Peek := True;
   Result.PeekHeightLines := cDefaultPeekLines;
   Result.PeekShowImplementation := True;
   Result.ReferencesInferred := True;
+  Result.ReferencesAccess := True;
   Result.ReferencesTextMatches := False;
   Result.CallHierarchyDiagram := True;
   Result.Impact := True;
@@ -1274,9 +1351,13 @@ begin
   Result.DataFlowMaxDepth := cDefaultDataFlowDepth;
   Result.DataFlowExcludeTests := False;
   Result.Outline := True;
-  Result.OutlineAlphabetical := False;
+  Result.OutlineSort := 'source';
   Result.OutlineFollowCursor := True;
   Result.OutlineConditions := True;
+  Result.OutlineInherited := False;
+  Result.OutlineDragMembers := True;
+  Result.OutlineStructureView := 'fallback';
+  Result.OutlineStructureViewFindings := True;
   Result.SearchEnabled := True;
 end;
 
@@ -1286,6 +1367,20 @@ begin
   ImpactDepth := EnsureRange(ImpactDepth, cMinImpactDepth, cMaxImpactDepth);
   DataFlowMaxDepth := EnsureRange(DataFlowMaxDepth, cMinDataFlowDepth, cMaxDataFlowDepth);
   SearchHistory := EnsureRange(SearchHistory, 0, cMaxSearchHistory);
+  SearchRegexSnippets := Trim(SearchRegexSnippets);
+  if SearchRegexSnippets = '' then
+  begin
+    SearchRegexSnippets := '[]';
+  end;
+  if not MatchText(OutlineSort, ['source', 'alphabetical', 'calls']) then
+  begin
+    OutlineSort := 'source';
+  end;
+  if not MatchText(OutlineStructureView, ['replace', 'fallback', 'off']) then
+  begin
+    OutlineStructureView := 'fallback';
+  end;
+  SearchKeptResults := EnsureRange(SearchKeptResults, 0, cMaxSearchKeptResults);
 end;
 
 procedure TAtlasPluginEditorNavigationSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -1293,22 +1388,33 @@ begin
   AIo.Flag('SearchReplaceIde', SearchReplaceIde);
   AIo.Flag('SearchResultsInMessages', SearchResultsInMessages);
   AIo.Flag('SearchResultsByRoutine', SearchResultsByRoutine);
+  AIo.Flag('SearchFormHitsInDesigner', SearchFormHitsInDesigner);
   AIo.Flag('SearchReplace', SearchReplace);
   AIo.Flag('SearchRegex', SearchRegex);
   AIo.Number('SearchHistory', SearchHistory);
+  AIo.Number('SearchKeptResults', SearchKeptResults);
   AIo.Flag('SearchMultiFile', SearchMultiFile);
   AIo.Flag('SearchFileMasks', SearchFileMasks);
   AIo.Text('SearchFileMasksDefault', SearchFileMasksDefault);
+  AIo.Flag('SearchPreserveCase', SearchPreserveCase);
+  AIo.Flag('SearchSelectAll', SearchSelectAll);
+  AIo.Flag('SearchValue', SearchValue);
+  AIo.Flag('SearchValueSystemColors', SearchValueSystemColors);
+  AIo.Flag('SearchMeaning', SearchMeaning);
+  AIo.Flag('SearchOutput', SearchOutput);
+  AIo.Text('SearchRegexSnippets', SearchRegexSnippets);
   AIo.Flag('SearchFromFirstHit', SearchFromFirstHit);
   AIo.Flag('SymbolPath', SymbolPath);
   AIo.Flag('QuickOpen', QuickOpen);
   AIo.Flag('QuickOpenLibrary', QuickOpenLibrary);
+  AIo.Flag('QuickOpenSignatures', QuickOpenSignatures);
   AIo.Flag('NavHistory', NavHistory);
   AIo.Flag('MouseNavButtons', MouseNavButtons);
   AIo.Flag('Peek', Peek);
   AIo.Number('PeekHeightLines', PeekHeightLines);
   AIo.Flag('PeekShowImplementation', PeekShowImplementation);
   AIo.Flag('ReferencesInferred', ReferencesInferred);
+  AIo.Flag('ReferencesAccess', ReferencesAccess);
   AIo.Flag('ReferencesTextMatches', ReferencesTextMatches);
   AIo.Flag('CallHierarchyDiagram', CallHierarchyDiagram);
   AIo.Flag('Impact', Impact);
@@ -1317,63 +1423,26 @@ begin
   AIo.Number('DataFlowMaxDepth', DataFlowMaxDepth);
   AIo.Flag('DataFlowExcludeTests', DataFlowExcludeTests);
   AIo.Flag('Outline', Outline);
-  AIo.Flag('OutlineAlphabetical', OutlineAlphabetical);
+  // Vor outline.sort: outline.alphabetical (#537) übernehmen, an = alphabetisch, aus = Quelltext.
+  if not AIo.Writing and (AIo.Store.ReadString('OutlineSort', '') = '') then
+  begin
+    OutlineSort := 'source';
+    if AIo.Store.ReadInteger('OutlineAlphabetical', 0) <> 0 then
+    begin
+      OutlineSort := 'alphabetical';
+    end;
+  end
+  else
+  begin
+    AIo.Text('OutlineSort', OutlineSort);
+  end;
   AIo.Flag('OutlineFollowCursor', OutlineFollowCursor);
   AIo.Flag('OutlineConditions', OutlineConditions);
+  AIo.Flag('OutlineInherited', OutlineInherited);
+  AIo.Flag('OutlineDragMembers', OutlineDragMembers);
+  AIo.Text('OutlineStructureView', OutlineStructureView);
+  AIo.Flag('OutlineStructureViewFindings', OutlineStructureViewFindings);
   AIo.Flag('SearchEnabled', SearchEnabled);
-end;
-
-{ TAtlasPluginUnitSearchSettings }
-
-class function TAtlasPluginUnitSearchSettings.Defaults: TAtlasPluginUnitSearchSettings;
-begin
-  Result.UnitSearchEnabled := True;
-  Result.UnitSearchReplaceIdeDialog := True;
-  Result.UnitSearchReplaceUseUnitDialog := True;
-  Result.UnitSearchReplaceFormsDialog := True;
-  Result.UnitSearchRememberCollapsed := True;
-  Result.UnitSearchFilters := True;
-  Result.UnitSearchFilterSyntax := True;
-  Result.UnitSearchFormCaptions := True;
-  Result.UnitSearchPreview := True;
-  Result.UnitSearchPreviewForm := True;
-  Result.UnitSearchPreviewUsedBy := True;
-  Result.UnitSearchPreviewAutoCollapse := True;
-  Result.UnitSearchMultiSelect := True;
-  Result.UnitSearchActions := True;
-  Result.UnitSearchActionsAddUses := True;
-  Result.UnitSearchPathStyle := 'relative';
-  Result.UnitSearchGroupBy := 'project';
-  Result.UnitSearchDefaultScope := 'group';
-end;
-
-procedure TAtlasPluginUnitSearchSettings.Normalize;
-begin
-  UnitSearchPathStyle := Choice(UnitSearchPathStyle, ['relative', 'compact', 'absolute']);
-  UnitSearchGroupBy := Choice(UnitSearchGroupBy, ['project', 'folder', 'none']);
-  UnitSearchDefaultScope := Choice(UnitSearchDefaultScope, ['group', 'project', 'searchPath', 'library']);
-end;
-
-procedure TAtlasPluginUnitSearchSettings.Exchange(const AIo: TAtlasSettingsExchange);
-begin
-  AIo.Flag('UnitSearchEnabled', UnitSearchEnabled);
-  AIo.Flag('UnitSearchReplaceIdeDialog', UnitSearchReplaceIdeDialog);
-  AIo.Flag('UnitSearchReplaceUseUnitDialog', UnitSearchReplaceUseUnitDialog);
-  AIo.Flag('UnitSearchReplaceFormsDialog', UnitSearchReplaceFormsDialog);
-  AIo.Flag('UnitSearchRememberCollapsed', UnitSearchRememberCollapsed);
-  AIo.Flag('UnitSearchFilters', UnitSearchFilters);
-  AIo.Flag('UnitSearchFilterSyntax', UnitSearchFilterSyntax);
-  AIo.Flag('UnitSearchFormCaptions', UnitSearchFormCaptions);
-  AIo.Flag('UnitSearchPreview', UnitSearchPreview);
-  AIo.Flag('UnitSearchPreviewForm', UnitSearchPreviewForm);
-  AIo.Flag('UnitSearchPreviewUsedBy', UnitSearchPreviewUsedBy);
-  AIo.Flag('UnitSearchPreviewAutoCollapse', UnitSearchPreviewAutoCollapse);
-  AIo.Flag('UnitSearchMultiSelect', UnitSearchMultiSelect);
-  AIo.Flag('UnitSearchActions', UnitSearchActions);
-  AIo.Flag('UnitSearchActionsAddUses', UnitSearchActionsAddUses);
-  AIo.Text('UnitSearchPathStyle', UnitSearchPathStyle);
-  AIo.Text('UnitSearchGroupBy', UnitSearchGroupBy);
-  AIo.Text('UnitSearchDefaultScope', UnitSearchDefaultScope);
 end;
 
 { TAtlasPluginStickyScrollSettings }
@@ -1504,6 +1573,8 @@ begin
   Result.MinimapHighlightMethod := True;
   Result.MinimapMarkers := True;
   Result.MinimapClickJumps := True;
+  Result.CounterpartPosition := 'right';
+  Result.CounterpartWidth := cDefaultCounterpartWidth;
   Result.MinimapNoticeShown := False;
   Result.GutterColumn := True;
   Result.GutterColumnProblems := True;
@@ -1531,6 +1602,7 @@ begin
   AIo.Text('DesignerNameSuggestPrefixes', DesignerNameSuggestPrefixes);
   AIo.Flag('DesignerStructure', DesignerStructure);
   AIo.Flag('DesignerStructureHideOnForm', DesignerStructureHideOnForm);
+  AIo.Flag('DesignerStructureReparent', DesignerStructureReparent);
   AIo.Flag('DesignerDataBindings', DesignerDataBindings);
   AIo.Flag('DesignerExtractFrame', DesignerExtractFrame);
   AIo.Flag('DesignerEventMap', DesignerEventMap);
@@ -1764,6 +1836,8 @@ begin
   MinimapWidth := EnsureRange(MinimapWidth, cMinMinimapWidth, cMaxMinimapWidth);
   MinimapScale := EnsureRange(MinimapScale, cMinMinimapScale, cMaxMinimapScale);
   MinimapMaxColumn := EnsureRange(MinimapMaxColumn, cMinMinimapColumn, cMaxMinimapColumn);
+  CounterpartPosition := Choice(CounterpartPosition, ['right', 'bottom']);
+  CounterpartWidth := EnsureRange(CounterpartWidth, cMinCounterpartWidth, cMaxCounterpartWidth);
   MinimapSide := Choice(MinimapSide, ['right', 'left']);
   MinimapShowSlider := Choice(MinimapShowSlider, ['always', 'mouseover']);
   EditorToolbarPosition := Choice(EditorToolbarPosition, ['belowBreadcrumbs', 'aboveBreadcrumbs', 'inBreadcrumbs']);
@@ -1840,6 +1914,7 @@ begin
   DesignerNameSuggestPrefixes := '';
   DesignerStructure := False;
   DesignerStructureHideOnForm := False;
+  DesignerStructureReparent := True;
   DesignerDataBindings := False;
   DesignerExtractFrame := True;
   DesignerEventMap := True;
@@ -1901,6 +1976,8 @@ begin
   AIo.Flag('MinimapHighlightMethod', MinimapHighlightMethod);
   AIo.Flag('MinimapMarkers', MinimapMarkers);
   AIo.Flag('MinimapClickJumps', MinimapClickJumps);
+  AIo.Text('CounterpartPosition', CounterpartPosition);
+  AIo.Number('CounterpartWidth', CounterpartWidth);
   AIo.Flag('MinimapNoticeShown', MinimapNoticeShown);
   AIo.Flag('GutterColumn', GutterColumn);
   AIo.Flag('GutterColumnProblems', GutterColumnProblems);

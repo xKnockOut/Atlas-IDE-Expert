@@ -45,7 +45,7 @@
 //   Quelle, Fehlerklasse, Meldung (eine Zeile, gekürzt) und den Stack-Trace;
 //   nie Quelltext aus dem Editor. Den Stack-Trace liefert Exception.StackTrace
 //   (falls ein Anbieter installiert ist), sonst der Haken StackOf
-//   (Atlas.IDE.Diagnostics.StackCapture: Mitschnitt beim Auslösen).
+//   (Atlas.IDE.Base.Platform.Diagnostics.StackCapture: Mitschnitt beim Auslösen).
 // - Schreibfehler des Protokolls: Ein Fehler beim Rotieren darf das Anhängen
 //   nicht verhindern, und kein Fehler darf still verschwinden. Ein
 //   benannter Mutex je Ordner sperrt Rotieren und Schreiben über alle IDE-Prozesse
@@ -75,22 +75,13 @@ uses
   System.SysUtils,
   System.SyncObjs,
   System.Generics.Collections,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.LogRedaction;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasFeature = (Completion, Signature, Hover, Pairs, Problems, Reloader, Palette, CheckOnSave, Watchdog, Server,
-    Settings, Menu, Files, InlayHints, Results, EditorCommands, Forms, Build, Status, WelcomePage, ShortcutTips,
-    Notes, Bookmarks, Notifications, Breadcrumbs, Outline, StickyScroll, Minimap, LineChanges, GutterColumn,
-    RecursionMarkers, OverviewRuler, SelectionMatches, MultiCursor, LinkedEditing, CodeLens, NavHistory, Peek,
-    SmartPaste, WrapSelection, Unwrap, Hide, Search, UnitSearch, Generate, ContinueLines, SlashCommands,
-    GoToDefinition, EditorToolbar, QuickBookmarks, StatusBar, Architecture, UnitRelations, SymbolPath, Tasks, Debugger,
-    ExitPoints, Reassigned, ExpressionType, MethodPlacement, IssueLinks,
-    BlameIssues, Query, Hotspots, DesignerBar, Tracker, WelcomeUpdates, RegionFolds, SmartIndent,
-    LearnedSuggestions);
-{$SCOPEDENUMS OFF}
-
-  TAtlasFeatures = set of TAtlasFeature;
+  /// <summary>Funktion, der Fehler angerechnet werden (Atlas.Plugin.Diagnostics.Contract).</summary>
+  TAtlasFeature = Atlas.Plugin.Diagnostics.Contract.TAtlasFeature;
+  TAtlasFeatures = Atlas.Plugin.Diagnostics.Contract.TAtlasFeatures;
 
   /// <summary>Protokoll gestört: Grund des Schreibfehlers; '' = schreibt wieder.</summary>
   TAtlasLogError = reference to procedure(const AMessage: string);
@@ -1085,7 +1076,8 @@ const
       'Austrittspunkte', 'Neu zugewiesene Variablen', 'Typ des Ausdrucks', 'Methodenreihenfolge',
       'Issue-Kennungen', 'Issues in der Zeilenhistorie', 'Code-Abfragen', 'Hotspots', 'Designer-Leiste', 'Tracker',
       'Willkommensseite: Aktualisieren', 'Regionen falten', 'Einrückung beim Tippen',
-      'Gelernte Vorschläge'),
+      'Gelernte Vorschläge', 'Mausrad im Editor', 'Rückgängig nur für Text', 'Aktivitätsleisten', 'Atlas-Doku',
+      'Code-Vorlagen mit Atlas-Platzhaltern', 'Reiter „Atlas“ unter dem Editor', 'Unit aufteilen'),
     ('Completion', 'Parameter hint', 'Tooltip', 'Bracket pairs',
       'Problems', 'Reload', 'Command palette', 'Check on save', 'Watchdog', 'Server', 'Settings', 'Menu',
       'Files', 'Inlay hints', 'Results window', 'Editor commands', 'Forms', 'Compile events', 'Status field',
@@ -1100,7 +1092,8 @@ const
       'Exit points', 'Reassigned variables', 'Type of expression', 'Method order',
       'Issue keys', 'Issues in line history', 'Code queries', 'Hotspots', 'Designer bar', 'Tracker',
       'Welcome page: updates', 'Region folding', 'Indent while typing',
-      'Learned suggestions'));
+      'Learned suggestions', 'Mouse wheel in editor', 'Undo text changes only', 'Activity bars', 'Atlas Docs',
+      'Code templates with Atlas placeholders', '“Atlas” tab below the editor', 'Split unit'));
 begin
   Result := cNames[TAtlasTextLanguage.Current, AFeature];
 end;

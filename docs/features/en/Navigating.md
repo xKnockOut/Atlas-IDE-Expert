@@ -8,6 +8,7 @@ Back to the [README](../../../README.md)
 - Switch between declaration and implementation (Ctrl+Shift+↑/↓)
 - **Jump to the counterpart** (begin ⇄ end, try → finally → end, `{$IFDEF}` → `{$ENDIF}`)
 - **Peek definition** (Alt+F12) below the line without switching files
+- **Counterpart beside the editor** (#2564): a bar to the right of the editor (or below it, `editor.counterpartView.position`, width or height in percent with `editor.counterpartView.width`) shows the counterpart of the method at the cursor: the body when the cursor is in the declaration, the declaration with its XMLDoc and attributes when it is in the body. When the cursor moves to another method, the bar follows after a short pause; typing does not close it. Overloads are matched correctly, methods without a body (abstract, interface, external) and routines that exist only in the implementation section show a hint, and outside a method the last content stays greyed out. It looks like Peek definition (line numbers, syntax colours, editor font and zoom), the mouse wheel scrolls and a double-click jumps there. Switch it on and off per editor window from the command palette, View › Atlas or a key of your own (`keys.counterpartView`); the pairing comes from the outline, so moving the cursor never asks the server. Read only.
 - **Navigation history** across files; the mouse back and forward buttons step through it like Alt+←/Alt+→ in the code editor and the form designer, and over the issue preview through its own history (`navigation.mouseButtons`)
 
 ## Bars above and below the editor
@@ -68,12 +69,18 @@ At the bottom of each editor window (state colours tuned separately for light an
 ## Finding
 
 - <a id="window-atlasoutline"></a>**Outline** as a dockable window with filter; local procedures and functions appear below their method
+  - Methods without a body appear in italics with “not implemented”. Context menu “Create body”, or on the type “Create all missing bodies (n)”; below the list the button “Create all missing (n)” for the type at the cursor (#2577). Class completion creates the bodies (ordered by `editor.methodPlacement`, one undo step), then the cursor sits in the first new body. Abstract methods and interfaces get no mark.
+  - Button “Order”: source order, alphabetical, or “Calls” (#2580, `outline.sort`). “Calls” shows the entry points of each class at the top (public and published methods, `override`, and methods nobody in the class calls), with the methods of the same class they call indented below in order of first call. A method called more than once stands under its first caller; elsewhere only “↗ Name (above)” appears, and clicking it selects the entry. Recursion ends the same way. Fields, properties and constants are listed at the bottom under “Data”. Calls via `inherited`, other objects, `with`, method pointers and anonymous methods do not count; targets are only methods with a body in the unit.
+  - “Show inherited” in the “Kind” menu (#2581, `outline.inherited`, off by default): below each class and interface, after its own members, come the groups “inherited from TBase” up to `TObject` with the methods, properties and fields visible from here (never strict private, private only from the same unit). Abstract methods that nothing overrides up to here stand in red at the top of the block (“abstract, not overridden”); the context menu “Override” puts the declaration with `override` before the type’s `end` and creates the body. Overridden ones are struck through (same name and parameter types). Ancestors from the RTL, VCL and other libraries start collapsed. Clicking opens the declaration in the ancestor, even in a unit that is not open. If the server cannot find an ancestor (no index or library path), “Ancestor TFoo not found” appears there. The server is asked only with the switch on and when the file or its types change.
+  - Multiple selection (#2578): Ctrl+click, Shift+click and Shift+↑/↓ select several fields, methods and properties of the same class without jumping; a click in another class starts a new selection. The context menu then shows “n members selected” and the refactorings the server offers for the members: “Move to ancestor …”, “Move to descendants …”, “Extract interface …”, “Extract superclass …” and “Safe delete …”. The dialogs open with exactly the selected members checked; “Safe delete” checks all of them in one pass. Disabled refactorings (`refactoring.moveMember` and so on) are missing. Filtering, collapsing or a new outline state start over with a single selection.
+  - Reordering (#2373, `outline.dragMembers`): a field, method or property of a class can be dragged in the list; a line shows the insertion point (upper half of a row: before, lower half: after) and a hint says what happens (“Move Load after Save · body follows”). Ctrl+Alt+↑/↓ moves the selected entry before or after its neighbour the same way, Esc cancels a drag. The declaration moves with the comments directly above it, the body follows according to `editor.methodPlacement` like ordering the class, but only for this member; bodies in regions or `{$IF…}` branches stay. Ctrl on release moves the declaration only. If the target is in another visibility section, that visibility applies, after a preview like renaming. Dropping on a member of an ancestor or descendant in the same unit opens “Move member” with the member checked; Atlas rejects other targets with a reason. One undo step per action. With search text or any order other than source order, dragging is locked.
+  - IDE Structure view (#2655, `outline.structureView`, default “When empty”): the outline also appears in the IDE’s “Structure” window, with the units of the uses clauses, types with their members, routines and `{$REGION}` blocks (collapsed; a region takes the entries that start inside it). Behind each routine is the number of its findings in declaration and body (`▲2`, hint “Atlas findings: 2”; `outline.structureView.findings`, only with the checks module). A click jumps to the place, the selection follows the caret. “When empty” takes over only when the IDE’s structure for a Pascal unit stays empty for two seconds (DelphiLSP off or failing) and hands it back as soon as the IDE delivers after all; “Replace” always shows the Atlas outline for Pascal units; “Off” leaves the Structure view alone. Forms in the designer keep the IDE’s component structure. When Atlas is unloaded, the IDE’s content comes back. Filter, order and editing stay in the Outline window.
 - **Quick open** of files and symbols (Ctrl+P) across project, project group and search path
 - Project-wide **symbol search**, also for local procedures and functions of the project units
-- **Search by signature** (#2610): `fn(string, string): TArray<string>` finds routines and methods by parameter and result types instead of names; `*` stands for any type, `...` for any number of further parameters, without `: type` procedures count too. Types match exactly, via alias (`TFileName` = `string`), type parameter, `array of T` = `TArray<T>` or ancestor (`TFileStream` fits a `TStream` parameter); untyped parameters only match `*`. Exact hits first, then the same parameter count before default values, project before library. Via MCP `find_symbol` (`signature`, `order: "any"`), in code queries (`routines where signature matches 'fn(TStream, ...): Boolean'`) and with `fn(` in the symbol search `workspace/symbol`
+- **Search by signature** (#2610): `fn(string, string): TArray<string>` finds routines and methods by parameter and result types instead of names; `*` stands for any type, `...` for any number of further parameters, without `: type` procedures count too. Types match exactly, via alias (`TFileName` = `string`), type parameter, `array of T` = `TArray<T>` or ancestor (`TFileStream` fits a `TStream` parameter); untyped parameters only match `*`. Exact hits first, then the same parameter count before default values, project before library. Via MCP `find_symbol` (`signature`, `order: "any"`), in code queries (`routines where signature matches 'fn(TStream, ...): Boolean'`) and with `fn(` in the symbol search `workspace/symbol` and in quick open (Ctrl+P, can be turned off with `quickOpen.signatureSearch`)
 - **Search by value** (#2607): find a number or color in every notation, e.g. `$00F0F0F0` also as `$F0F0F0`, `15790320`, `RGB(240, 240, 240)` and via a constant `cPanel = $00F0F0F0`. The input may be decimal, `$hex`, `0x…`, `%binary`, `&octal`, with separators (`1_000_000`), a char (`#13`), `RGB(r, g, b)`, a named color (`clRed`), a project constant or a constant expression (`10 * 60 * 1000`). It finds numbers and chars with the same value, constant expressions that give the value as a whole (`10 * cMinute` with `cMinute` from another unit), constants with this value, `RGB(…)` and named colors; system colors (`clBtnFace`) only on request because their value depends on the machine. Comments and strings do not count, `X - 5` is no `-5`, numbers equal as 32-bit values count as equal (`$FFFFFFFB` = `-5`). A constant with different values in several units does not count. Via MCP `find_value` (`value`, `systemColors`, `unit`)
 - **Output to source** (#2613): trace a line as a program wrote it back to the source patterns that can have produced it. Patterns are string literals and concatenations (`'Run ' + mName + ' finished'`, the variable part becomes a gap), format patterns of `Format`, `CreateFmt` and the like with `%d` (integer), `%n`/`%f`/`%.2f` (number with separators of both languages), `%x`, `%s` and index (`%1:s`), resourcestrings and text tables (`(De: …; En: …)`, then with the text of the other language). Patterns with fewer than 6 fixed characters are left out. Matches are ordered by covered length of the line, then fixed characters; leading parts such as file:line or a rule ID do not get in the way. Per match the inserted values (`%d = 600`). The patterns of the project units are kept and only re-read for changed units. Via MCP `find_output_source` (`text`, `unit`, `limit`); on a sample of 142 real Atlas messages the right pattern came first for about 93 %
-- **Unit search** (Ctrl+F12) in its own window with preview, groups, filters and "add to uses"
+- **Unit search** (Ctrl+F12) in its own window with preview, groups, filters and "add to uses"; with an empty search field the group "Recent" on top lists recently used units (same history as Quick Open, Del removes an entry, `unitSearch.recent`, #2288), and while typing they win ties
 - **TODO overview** of the project from `// TODO`, `// FIXME` and the IDE's to-do format
 
 ### Search bar
@@ -82,10 +89,23 @@ Below the editor (Ctrl+F):
 
 - **replace** (Ctrl+H, "Replace all" as one undo step)
 - **regular expressions** with a "before → after" preview
+  - snippets for Delphi in the menu at ".*" (arrow, right-click or Alt+↓): string literal, identifier, type cast, conditional directive, method header, comments and more, `$1`/`$0` for the replace field, your own in `search.regexSnippets` (#2293)
+- **preserve case** when replacing (switch "AB", `search.preserveCase`, #2285): `PAINTER` becomes `RENDERER`, `Painter` becomes `Renderer`, per part with `-` or `_`
+- **select all matches** (button "Select all", Alt+Enter in the search bar, `keys.searchSelectAll`, palette "Atlas Search: select all matches", `search.selectAll`, #2284): every match in the scope Unit, Method or Selection becomes a multi-caret with its selection, the bar closes and typing changes all places in one undo step; Esc ends. At most 500 matches; across files use "Replace all". Needs multiple carets (`editor.multiCursor`, experimental). In the editor Alt+Enter stays with code actions.
+- **search for values** (switch "Value", `search.value`, #2607): the input is a value instead of text, such as `$F0F0F0`, `15790320`, `RGB(240, 240, 240)`, `clRed`, a constant or `10 * 60 * 1000`. Matches are all notations of this value, including constants with this value from other units; the result list names the value in its title and the notation per line ("hex", "rgb", "constant cPanel"). The server recognizes and compares (`atlas.server.findValue`), comments and strings do not count. System colors such as `clBtnFace` only with `search.valueSystemColors`. Without a value the bar shows the reason; match case, whole word, identifier and regex are off meanwhile.
 - search and replace **history** (arrow up/down, kept across restarts)
 - scopes: method, unit, selection, **open files, project and project group**
   - searched in the background, unsaved buffers first
   - replacing checked matches across files
+  - matches in form files (#2291, `search.formHitsInDesigner`): the line names component and property (`Kunden.dfm(17): grdDaten · Columns[1].FieldName = 'Kunde'`), also in frames, nested panels, collections and multi-line values. A double click opens the form in the designer and selects the component, the property is named in the message line; Shift+double-click opens the text. Without the Designer module it stays text.
+
+### Search by meaning
+
+In the command palette with a leading **"?"** (`search.meaning`, #2294): the input is a question or a few keywords, such as "?where is the discount calculated". Enter shows the best matching routines and types (up to 20) in the results window, grouped by file, with the reason ("name: discount ≈ rebate", "doc: price reduction"); a double click or Enter jumps to the declaration. The Atlas server searches without AI over names (split at CamelCase), XML doc, comments and strings, with German and English word stems and a synonym list; your own synonyms go in `navigation.meaningSynonyms`. The first question reads all project units, later ones only changed units. The MCP tool `search_meaning` offers the same search.
+
+### Find source of output
+
+Command **"Atlas Search: find source of output …"** in the command palette (`search.output`, #2613): paste output as a program wrote it into the dialog, such as a log line, an error message or several lines from a report; Ctrl+Enter searches. For each line the Atlas server looks for the patterns that can have produced it: format patterns with `%d`, `%s`, `%n`, `%.2f`, `%x` and index (`%1:s`), string literals and concatenations, resourcestrings and text tables (`De`/`En`). The results window shows the matching patterns per line (up to 5, best first) with place, inserted values ("%d = 600") and the text in the other language; a double click or Enter jumps to the pattern. An English report thus leads to the same entry as a German one. The first search reads all project units, later ones only changed units. The MCP tool `find_output_source` offers the same search.
 
 ## Results, impact and data flow
 
@@ -94,6 +114,7 @@ Below the editor (Ctrl+F):
 
 - For references (including forms), implementations, callers, calls and inheritance
 - Usages split into "Sure" and "Inferred · check before renaming" with a reason (interface, override, ambiguous overload, inactive branch)
+- Usages with the **access kind** (#2994) after the line number: read, write (also `Inc`, loop variable), call, address (`@X`, passing to `var`/`out`), type; the switches "Read", "Write" and "Calls" with counts hide kinds, addresses count as writes, type references and unclear places always stay visible (`references.access`)
 - A "Sure only" filter
 
 ### Show impact
@@ -156,6 +177,56 @@ From `atlas.json` (`tasks`):
 
   - the IDE's folding chords keep working
   - they follow code changes and take over the IDE bookmarks as soon as the column is drawn
+
+### Code preview on hover
+
+If several bookmarks sit in the same method, you see which one you are after before jumping (`bookmarks.hoverPreview`, on by default):
+
+- Rest the mouse on an entry in the "Bookmarks" window and a preview opens below it with ±4 lines around the place, the line itself highlighted, the name and the surrounding method on top.
+- The same when hovering a bookmark or note in the gutter and a marker in the quick bookmarks column; for notes the note text is shown above the code, several bookmarks on one line share one preview.
+- The code comes from the open editor (unsaved changes included), otherwise from the file without opening it. Bookmarks that are not found show their last known lines with the hint "Not found" instead of the code that is there now.
+- Syntax colors, editor font and theme as in the editor; the preview goes away when the mouse leaves, on Esc and on a click.
+
+### Note reminders
+
+A note can carry a reminder (`notes.reminders`, on by default). In the note dialog under "Remind me":
+
+- **On a day** (YYYY-MM-DD): due from that day.
+- **When an issue is closed** (key like "#1234" or "ATL-12"): due as soon as the issue tracker knows the issue as done (from its cache).
+- **When a branch is merged**: Git reports once the branch has no commits ahead of the main branch; SVN once the branch has been removed from `^/branches` after reintegration.
+
+Reminders are checked when a file of the project is first opened, then at most hourly, when the list opens and after saving. A due note shows up once in the notification center (source "Notes") with "Go to note", "Remind tomorrow", "Remind in a week" and "Remove reminder"; the note list shows it first under "Due", and the gutter tooltip names the reminder. If the issue tracker or version control module is not running, the condition stays open and the dialog says why. Like the note, the reminder is only stored under `%LOCALAPPDATA%\Atlas\Notes`.
+
+### Place stack
+
+For diving in and returning on purpose (to the declaration, to a caller, to its caller, then back to the start):
+
+- **Ctrl+Alt+Ins** ("Place stack: save place", `keys.placeStack.push`) puts the place at the cursor, with its method, on top of the stack.
+- **Ctrl+Alt+Home** ("Place stack: back to saved place", `keys.placeStack.pop`) takes the top place and jumps there, also into closed files. The line follows edits; if the file is gone, the place is dropped with a notice.
+- The Atlas status field shows "⤒ 2 saved" while places are saved. A click shows the list (top first); an entry jumps there and removes everything above it. The same list is in the command palette ("Place stack: saved places …").
+- Difference to Alt+←: the navigation history walks through every stop in between, the place stack jumps straight to the place you saved on purpose.
+- Up to 20 places, for the current session only. Switch off with `navHistory.placeStack` (Options › Editor); both keys are then free.
+
+### Search matches as a bookmark group
+
+For clean-ups across many places ("check every `FreeAndNil`"):
+
+- After a search across files (scope "Open files", "Project" or "Project group"), **"Atlas Search: matches as bookmark group"** in the command palette sets one bookmark per matching line. Atlas asks for the group name (suggested: the search text), and asks first above 500 places.
+- The "Bookmarks" window shows the group with the header "Name · 3 of 12 done". Clicking the box in the "No." column or pressing Space ticks a place off; done rows are grey.
+- **Ctrl+Alt+N** ("Bookmarks: next open in group", `keys.bookmarks.nextOpen`) jumps to the next open place of the group used last; the group's context menu does the same, removes done places or deletes the group.
+- With `bookmarks.groups.autoDone`, Atlas ticks a place off by itself once the search text is no longer on its line (not for regular expressions).
+- Groups live in the same file as the bookmarks and need named bookmarks (`bookmarks.named`). Without the Bookmarks module the command is missing.
+
+### Code tours
+
+A tour is an ordered series of places with an explanation each, for onboarding ("how a booking flows through") or a review (`bookmarks.tours`, on by default):
+
+- **"Record tour…"** (Atlas menu › Notes and bookmarks, command palette) asks for the name; if the tour exists, recording continues there.
+- **"Add place to tour…"** (also in the editor context menu) appends the caret line with an explanation and saves right away; without a recording, Atlas asks for the name first.
+- **"Play tour…"** picks a tour of the project and jumps to the first step, closed files included. A bar at the top of the editor shows "Tour “Name” · step 3 of 7" and the explanation, with **◀ Back**, **Next ▶**, **Earlier** (move the step one place forward), **Text…** (change the explanation), **Remove** and **✕**; Esc ends the tour as well.
+- Each step moves with the code like a bookmark (method, offset, line text). If Atlas cannot find the place any more, it jumps to the last known line and puts "not found" before the text.
+- **"Delete tour…"** removes a tour after asking.
+- Storage: one file per tour, `atlas-tours/<Name>.json` next to the project file, to check in; paths relative with "/", unknown fields are kept.
 
 ## Regions
 

@@ -63,11 +63,12 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Metrics.Contract,
+  Atlas.Common.Metrics.Limits,
   Core.Workspace;
 
 { TShellSettings }
@@ -149,7 +150,7 @@ var
   mSettings: TServerSettings;
   mIssues: TArray<TConfigurationIssue>;
 begin
-  mSettings := TConfigurationParser.Parse(TConfigurationScopes.Effective(FGlobalSettings, AText, ''), mIssues);
+  mSettings := TConfigurationScopes.Settings(FGlobalSettings, AText, '', mIssues);
   System.TMonitor.Enter(FWorkspaces.Lock);
   try
     FEditorSettings := AText;
@@ -170,7 +171,7 @@ begin
     Exit;
   end;
   FGlobalSettings := AText;
-  mSettings := TConfigurationParser.Parse(TConfigurationScopes.Effective(AText, EditorSettings, ''), mIssues);
+  mSettings := TConfigurationScopes.Settings(AText, EditorSettings, '', mIssues);
   SetLoose(mSettings);
 end;
 
@@ -211,8 +212,13 @@ begin
 end;
 
 function TShellSettings.Refactoring(const AUri: string): TRefactoringSettings;
+var
+  mSettings: TServerSettings;
 begin
-  Result := SettingsFor(AUri).Refactoring;
+  mSettings := SettingsFor(AUri);
+  Result := mSettings.Refactoring;
+  // Zielgröße von „Unit aufteilen“ (#2154): die Grenze der Längenmetrik.
+  Result.SplitUnitMaxLines := TMetricSettings.Limits(mSettings).Structure[TStructureKind.UnitLength];
 end;
 
 function TShellSettings.Completion(const AUri: string): TCompletionSettings;

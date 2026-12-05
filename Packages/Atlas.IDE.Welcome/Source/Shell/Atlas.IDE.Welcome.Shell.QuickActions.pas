@@ -141,7 +141,7 @@ type
 implementation
 
 uses
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Winapi.Windows,
   Winapi.ShellAPI,
   System.Classes,
@@ -157,9 +157,9 @@ uses
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.VersionControl,
-  Atlas.IDE.Commands.ShortcutTips,
+  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Projects.Summaries;
+  Atlas.IDE.Base.Core.Projects.Summaries;
 
 const
   /// <summary>ShellExecute meldet Erfolg mit einem Wert über 32, kleinere Werte sind Fehlercodes.</summary>

@@ -1,0 +1,2 @@
+### Geändert
+- Suchleiste im Editor kompakter (#3552): ohne die Beschriftungen „Suchen:“, „Bereich:“ und „Ersetzen durch:“ (Hinweistexte in den Feldern), ↑, ↓ und der Zähler „3 von 17“ direkt rechts am Suchfeld, Optionen als schmale Umschalter Aa (Groß/klein), ab (ganzes Wort), Id (Bezeichner), .* und Wert mit dem vollen Text im Tooltip, schmalere Knöpfe. Ohne Treffer steht „0 von 0“ und das Suchfeld ist rot umrandet. Bei schmalem Editor bricht die Leiste in Gruppen um (Suchfeld, Optionen, Bereich, Knöpfe) statt rechts abzuschneiden; Schließen bleibt oben rechts.

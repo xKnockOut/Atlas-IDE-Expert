@@ -5,7 +5,8 @@
 // der Inhaltsfläche, sobald es eins gibt, und verschwinden samt Ansicht,
 // sobald es sie zurückzieht; Board und Projekte erreichen
 // nach dem Stopp nichts mehr. Kopien eines Bereichs (die Tafel hält sie bis
-// zum nächsten Rebuild) halten die zurückgezogene Kachel nicht fest.
+// zum nächsten Rebuild) halten die zurückgezogene Kachel nicht fest. Eine
+// werfende Kachel bleibt leer, ohne den Aufbau der Seite abzubrechen.
 
 interface
 
@@ -25,6 +26,11 @@ type
     procedure BoardAndProjectsStopWithTiles;
     [Test]
     procedure SectionCopyDoesNotHoldRevokedTile;
+    /// <summary>Wirft die Ansicht einer Kachel (etwa „kein übergeordnetes Fenster“), bleibt ihr Rahmen leer: kein
+    /// Fehler an die Tafel, danach kein Aufruf mehr in die Ansicht; wirft schon CreateView, gibt es den Rahmen ohne
+    /// Ansicht.</summary>
+    [Test]
+    procedure FailingTileLeavesPageStanding;
   end;
 
 implementation
@@ -33,6 +39,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Types,
+  Atlas.Plugin.Diagnostics.Guard,
   Vcl.Controls,
   Vcl.Forms,
   Atlas.IDE.Base.Foundation.Modules,
@@ -65,6 +72,10 @@ type
     Views: Integer;
     Places: Integer;
     Updates: Integer;
+    Heights: Integer;
+    /// <summary>BodyHeight bzw. CreateView werfen.</summary>
+    FailHeight: Boolean;
+    FailCreate: Boolean;
     LastParent: THandle;
     /// <summary>Wird beim Freigeben True gesetzt; nil = keiner.</summary>
     Freed: PBoolean;
@@ -100,6 +111,11 @@ end;
 
 function TFakeView.BodyHeight: Integer;
 begin
+  Inc(FTile.Heights);
+  if FTile.FailHeight then
+  begin
+    raise Exception.Create('Element hat kein übergeordnetes Fenster');
+  end;
   Result := 77;
 end;
 
@@ -137,6 +153,10 @@ end;
 function TFakeTile.CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
 begin
   LastHost := AHost;
+  if FailCreate then
+  begin
+    raise Exception.Create('Ansicht nicht angelegt');
+  end;
   Result := TFakeView.Create(Self);
 end;
 
@@ -338,6 +358,60 @@ begin
   end;
   mCopy := Default(TAtlasWelcomeSection);
   mRegistry := nil;
+end;
+
+procedure TAtlasIdeWelcomeTilesTests.FailingTileLeavesPageStanding;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mSections: TAtlasWelcomeSections;
+  mTiles: TAtlasIdeWelcomeTiles;
+  mTile: TFakeTile;
+  mKeep: IAtlasWelcomeTile;
+  mProvided: IAtlasRegistration;
+  mFrame: TAtlasWelcomeSectionFrame;
+  mHeight: Integer;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mSections := nil;
+  mTiles := nil;
+  mFrame := nil;
+  try
+    mSections := TAtlasWelcomeSections.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mTiles.Start(NewAccess(''));
+    mTile := TFakeTile.Create;
+    mKeep := mTile;
+    mProvided := mRegistry.Provide(IAtlasWelcomeTile, mKeep);
+    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    Assert.IsTrue((mFrame as TAtlasWelcomeTileFrame).HasView);
+    mTile.FailHeight := True;
+    mHeight := mFrame.PreferredHeight;
+    Assert.IsTrue(mHeight >= 0, 'Höhe ohne Fehler an die Tafel');
+    Assert.AreEqual(1, mTile.Heights);
+    Assert.IsTrue(mFrame.PreferredHeight >= 0, 'zweite Höhe ohne Fehler');
+    mFrame.UpdateContent;
+    Assert.AreEqual(1, mTile.Heights, 'danach kein Aufruf mehr in die Ansicht');
+    Assert.AreEqual(0, mTile.Updates);
+    FreeAndNil(mFrame);
+    // Wirft schon das Anlegen der Ansicht: Rahmen ohne Ansicht statt Fehler.
+    mTile.FailCreate := True;
+    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    Assert.IsNotNull(mFrame);
+    Assert.IsFalse((mFrame as TAtlasWelcomeTileFrame).HasView);
+    FreeAndNil(mFrame);
+    mProvided.Revoke;
+    Assert.AreEqual(0, mTile.Views, 'Ansicht freigegeben');
+  finally
+    mFrame.Free;
+    mTiles.Free;
+    mSections.Free;
+  end;
+  mTile.LastHost := nil;
+  mKeep := nil;
+  mProvided := nil;
+  mRegistry := nil;
+  // Die Fehler der Kachel zählt die gemeinsame Sicherung (TAtlasGuard.Fuse) prozessweit.
+  TAtlasGuard.Fuse.ResetAll;
 end;
 
 end.

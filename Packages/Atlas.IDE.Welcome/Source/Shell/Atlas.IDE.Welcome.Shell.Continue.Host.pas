@@ -49,7 +49,7 @@ uses
   Winapi.Windows,
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.Continue,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Shell.Texts,
@@ -58,7 +58,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Welcome.Shell.Continue.Editor;
 

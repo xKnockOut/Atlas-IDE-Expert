@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Settings.Values.Bookmarks;
 
 // Einstellungen des IDE-Plugins, Bereich Lesezeichen (bookmarks.*) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
+// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
 // fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 
 interface
@@ -48,6 +48,17 @@ type
     /// Einstellungen des Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
     BookmarksEnabled: Boolean;
+    /// <summary>Stellen einer Lesezeichengruppe abhaken, an denen der Suchtext nicht mehr steht (#2557,
+    /// bookmarks.groups.autoDone).</summary>
+    BookmarkGroupsAutoDone: Boolean;
+    /// <summary>Ortsstapel: Stellen merken und gezielt zurückkehren (#2563, navHistory.placeStack).</summary>
+    PlaceStack: Boolean;
+    /// <summary>Erinnerungen an Notizen zu einem Datum oder einer Bedingung (#2553, notes.reminders).</summary>
+    NoteReminders: Boolean;
+    /// <summary>Codevorschau beim Überfahren von Lesezeichen und Notizen (#2560, bookmarks.hoverPreview).</summary>
+    BookmarksHoverPreview: Boolean;
+    /// <summary>Code-Rundgänge (#2551, bookmarks.tours).</summary>
+    BookmarksTours: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginBookmarksSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -77,6 +88,11 @@ begin
   Result.QuickBookmarksScope := 'project';
   Result.QuickBookmarksImportIde := True;
   Result.BookmarksEnabled := True;
+  Result.BookmarkGroupsAutoDone := False;
+  Result.PlaceStack := True;
+  Result.NoteReminders := True;
+  Result.BookmarksHoverPreview := True;
+  Result.BookmarksTours := True;
 end;
 
 procedure TAtlasPluginBookmarksSettings.Normalize;
@@ -99,6 +115,11 @@ begin
   AIo.Text('QuickBookmarksScope', QuickBookmarksScope);
   AIo.Flag('QuickBookmarksImportIde', QuickBookmarksImportIde);
   AIo.Flag('BookmarksEnabled', BookmarksEnabled);
+  AIo.Flag('BookmarkGroupsAutoDone', BookmarkGroupsAutoDone);
+  AIo.Flag('PlaceStack', PlaceStack);
+  AIo.Flag('NoteReminders', NoteReminders);
+  AIo.Flag('BookmarksHoverPreview', BookmarksHoverPreview);
+  AIo.Flag('BookmarksTours', BookmarksTours);
 end;
 
 end.

@@ -390,7 +390,7 @@ end;
 
 procedure TFreeFieldRulesTests.IndexedOwnerAndDynamicArrayAreSilent;
 const
-  // Wie Atlas.IDE.Compile.CheckOnSave: Der Dienst aus einer anderen Unit hält seine Teilnehmer in einer
+  // Wie Atlas.IDE.Base.Core.Compile.CheckOnSave: Der Dienst aus einer anderen Unit hält seine Teilnehmer in einer
   // TObjectList; dazu ein TArray<string>, das der Index neben der Klasse TArray kennt.
   cSource = 'unit U;'#10'interface'#10'type'#10'  TFoo = class'#10'  private type'#10 +
     '    TWatcher = class(TParticipant)'#10'    end;'#10'  private'#10'    FEvents: TEvents;'#10 +

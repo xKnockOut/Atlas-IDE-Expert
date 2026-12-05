@@ -36,7 +36,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tests.Testing.OnSave;
 
 { TAtlasTestsOnSaveTests }

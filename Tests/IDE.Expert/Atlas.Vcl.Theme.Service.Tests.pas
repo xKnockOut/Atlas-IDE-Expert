@@ -218,6 +218,10 @@ begin
     Assert.AreEqual(Integer(ColorToRGB(StyleServices(mForm).GetSystemColor(clWindowText))), Integer(mColors.Text));
     mColors := TAtlasUiTheme.WindowColors(nil);
     Assert.AreEqual(Integer(ColorToRGB(StyleServices.GetSystemColor(clWindow))), Integer(mColors.Surface), 'ohne');
+    mColors := TAtlasUiTheme.WindowColorsIf(mForm, True);
+    Assert.AreEqual(Integer(ColorToRGB(StyleServices(mForm).GetSystemColor(clWindow))), Integer(mColors.Surface), 'an');
+    mColors := TAtlasUiTheme.WindowColorsIf(mForm, False);
+    Assert.AreEqual(Integer(TAtlasColors.Dark.Surface), Integer(mColors.Surface), 'aus: Palette');
   finally
     mForm.Free;
   end;

@@ -254,7 +254,7 @@ begin
   Result.Instructions := WriteInstructions;
   Result.Rules := TShellLinterRules.Create;
   Result.Formatter := FormatText;
-  Result.HttpListener := TShellPlatformAdapters.HttpListeners;
+  Result.HttpListener := TShellPlatformAdapters.HttpListeners();
   Result.IndexFileSystem := TShellPlatformAdapters.WorkspaceFactories.IndexFileSystem;
 end;
 

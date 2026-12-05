@@ -18,7 +18,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Welcome.Shell.SettingsSection;
 
 type
@@ -43,7 +43,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.Catalog,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
-  Atlas.IDE.Commands.Usage;
+  Atlas.IDE.Base.Commands.Hosting.Usage;
 
 /// <summary>Schalter der Kacheln anderer Module in Reihenfolge ihrer Kacheln.</summary>
 function TileSwitches: TArray<TAtlasWelcomeTileSwitch>;

@@ -23,10 +23,10 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Projects,
-  Atlas.IDE.Projects.Summaries,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Base.Foundation.Projects,
@@ -97,7 +97,7 @@ uses
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Results.Commands,
+  Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Welcome.Page.Hosting.Projects;

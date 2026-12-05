@@ -58,14 +58,18 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Hide.Hosting.Texts,
   Atlas.IDE.Editor.Hide.Hosting.Popup,
-  Atlas.UI.Settings.Page,
-  Atlas.UI.Settings.Page.TestSupport,
-  Atlas.UI.Analysis.SettingsSection,
+  Atlas.IDE.Base.Settings.Hosting.Page,
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Analysis.Shell.SettingsSection,
   Atlas.IDE.Tests.Shell.SettingsSection,
-  Atlas.UI.Bookmarks.SettingsSection,
-  Atlas.UI.Debug.SettingsSection,
+  Atlas.IDE.Bookmarks.Shell.SettingsSection,
+  Atlas.IDE.Debugger.Shell.SettingsSection,
   Atlas.IDE.Rules.Shell.SettingsSection,
-  Atlas.UI.Assistants.SettingsSection,
+  Atlas.IDE.Assistants.Shell.SettingsSection,
+  Atlas.IDE.Editor.Shell.SettingsSection.View,
+  Atlas.IDE.Editor.Shell.SettingsSection.Code,
+  Atlas.IDE.Editor.Shell.SettingsSection.Completion,
+  Atlas.Plugin.Completion.SavedFavorites,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -285,6 +289,10 @@ begin
   // (Debugger, #852), „Wer gibt das frei?“ (Prüfregeln, #1877) und Mutationslauf (Tests, #1460).
   mModules := ProvideSections([TAtlasTestsEditorSection, TAtlasBookmarksEditorSection, TAtlasAnalysisEditorSection,
     TAtlasDebugSettingsSection, TAtlasRulesEditorSection, TAtlasTestsCompilerSection,
+    // Blockende, uses abblenden, Unterstreichung und die übrigen Zeilen des Moduls Editor (#1455).
+    TAtlasEditorViewSection, TAtlasEditorCodeSection,
+    // Vorschau der Vervollständigung (Reiter Vervollständigung des Moduls Editor, #1455).
+    TAtlasEditorCompletionSection,
     // Änderungsmarken der KI-Assistenten (#2616).
     TAtlasAssistantsSettingsSection]);
   mHost := TForm.CreateNew(nil);
@@ -319,6 +327,8 @@ begin
     mHost.Free;
     mWelcome.Revoke;
     RevokeAll(mModules);
+    // Die Favoriten liest der Reiter Vervollständigung beim ersten Zeigen; freigeben wie das Modul Editor beim Stop.
+    TAtlasIdeFavorites.Release;
   end;
 end;
 

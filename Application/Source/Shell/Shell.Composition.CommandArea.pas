@@ -97,6 +97,7 @@ uses
   Editing.SmartIndent,
   Editing.LearnedSuggestions,
   Editing.MethodOrder,
+  Editing.PasteAsTypes.Code,
   Atlas.Common.Index.Scheduler,
   Atlas.Common.Diagnostics.ServerActivity,
   Rules.CheckContext,
@@ -146,6 +147,7 @@ begin
   FAnalysis.Analysis.RegisterReportCommands(FCommands);
   FAnalysis.Overviews.RegisterReportCommands(FCommands);
   FAnalysis.Overviews.RegisterUnitCommands(FCommands);
+  FAnalysis.Search.RegisterCommands(FCommands);
   FEditorCommands := TShellEditorCommands.Create(EditorServices);
   FEditorCommands.RegisterMarkCommands(FCommands);
   FAnalysis.Baselines.RegisterCommands(FCommands);
@@ -304,6 +306,11 @@ begin
     function(const AUri: string; const AEditorOptions: TJSONValue): TLearnedOptions
     begin
       Result := mCore.FileOptions.LearnedOptionsFor(AUri, AEditorOptions);
+    end;
+  Result.PasteAsFor :=
+    function(const AUri: string; const AEditorOptions: TJSONValue): TPasteAsOptions
+    begin
+      Result := mCore.FileOptions.PasteAsFor(AUri, AEditorOptions);
     end;
 end;
 

@@ -54,7 +54,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Settings.HiddenPlaces,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TeamFile;
 
 const

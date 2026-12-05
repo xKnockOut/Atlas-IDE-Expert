@@ -4,9 +4,9 @@
 // Netz: Ergebnis und Testbericht des letzten Builds (TAtlasCiBuild), Fehlerart
 // einer Abfrage und der abgefragte Job (TAtlasCiJob, aus der .atlas #486 und
 // der Versionsverwaltung #571; nie Zugangsdaten). Liegt in Base, weil die
-// Projekt-Zusammenfassung (Atlas.Core.Projects.Summary) den Stand speichert
+// Projekt-Zusammenfassung (Atlas.Plugin.Projects.Summary) den Stand speichert
 // (#1455); Abfrage, Anbieter und Transport
-// bleiben im Modul Tracker (Atlas.Core.Ci.Contract).
+// bleiben im Modul Tracker (Atlas.IDE.Tracker.Issues.Contract.Ci).
 
 interface
 

@@ -164,6 +164,10 @@ type
     /// <summary>AControl wächst mit der Breite seiner Zeile: rechter Rand wie der linke Abstand zur Zeile, oder
     /// bündig, wenn es links bei 0 steht.</summary>
     procedure FitRight(AControl: TControl);
+    /// <summary>Mehrzeiliges Feld AMemo: Strg+Enter ruft AAccept, Enter allein beginnt eine neue Zeile; das
+    /// Zeichen #10, das Strg+Enter zusätzlich schickt, fügt keine Zeile ein. Setzt OnKeyDown und OnKeyPress.
+    /// </summary>
+    class procedure AcceptOnCtrlEnter(AMemo: TMemo; const AAccept: TProc); static;
   end;
 
   /// <summary>Nicht modale Frage, die nur eine Antwort annimmt: Answer schließt das Fenster und führt die Aktion
@@ -252,6 +256,35 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Vcl.Theme.Service;
+
+type
+  /// <summary>Tastenbehandlung von AcceptOnCtrlEnter; gehört dem Textfeld.</summary>
+  TAtlasCtrlEnterHook = class(TComponent)
+  private
+    FAccept: TProc;
+    procedure KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure KeyPress(Sender: TObject; var Key: Char);
+  end;
+
+procedure TAtlasCtrlEnterHook.KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if (Key = VK_RETURN) and (ssCtrl in Shift) then
+  begin
+    Key := 0;
+    if Assigned(FAccept) then
+    begin
+      FAccept();
+    end;
+  end;
+end;
+
+procedure TAtlasCtrlEnterHook.KeyPress(Sender: TObject; var Key: Char);
+begin
+  if Key = #10 then
+  begin
+    Key := #0;
+  end;
+end;
 
 { TAtlasButtonRow }
 
@@ -595,6 +628,16 @@ begin
   finally
     EnableAlign;
   end;
+end;
+
+class procedure TAtlasDialog.AcceptOnCtrlEnter(AMemo: TMemo; const AAccept: TProc);
+var
+  mHook: TAtlasCtrlEnterHook;
+begin
+  mHook := TAtlasCtrlEnterHook.Create(AMemo);
+  mHook.FAccept := AAccept;
+  AMemo.OnKeyDown := mHook.KeyDown;
+  AMemo.OnKeyPress := mHook.KeyPress;
 end;
 
 procedure TAtlasDialog.FitRight(AControl: TControl);

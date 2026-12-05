@@ -1,30 +1,39 @@
 ﻿unit Atlas.IDE.Editor.Adapters.ProblemFixes;
 
-// Code-Aktionen an einem Befund (TAtlasIdeEditorCommands.ApplyTagged) als IAtlasProblemFixes für das Fenster
-// „Atlas-Prüfung“ in Base (#909, #2935). Composition.EditorDrawing meldet sie an und ab. Nur im Hauptthread.
+// Code-Aktionen an einem Befund als IAtlasProblemFixes für das Fenster „Atlas-Prüfung“ in Base (#909, #2935). Die
+// Shell reicht das Anwenden (TAtlasIdeEditorCommands.ApplyTagged) als Methodenreferenz herein und meldet den Adapter
+// an und ab. Nur im Hauptthread.
 
 interface
 
 uses
+  Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Base.Foundation.Problems;
 
 type
+  TAtlasApplyTaggedProc = reference to procedure(const ARange: TLspRange; const ATag: string);
+
   TAtlasProblemFixesAdapter = class(TInterfacedObject, IAtlasProblemFixes)
+  private
+    FApply: TAtlasApplyTaggedProc;
   public
+    constructor Create(const AApply: TAtlasApplyTaggedProc);
     procedure ApplyTagged(const AProblem: TAtlasProblem; const ATag: string);
   end;
 
 implementation
 
-uses
-  Atlas.Plugin.Lsp.TextChanges,
-  Atlas.IDE.Editor.Commands.Editor;
+constructor TAtlasProblemFixesAdapter.Create(const AApply: TAtlasApplyTaggedProc);
+begin
+  inherited Create;
+  FApply := AApply;
+end;
 
 procedure TAtlasProblemFixesAdapter.ApplyTagged(const AProblem: TAtlasProblem; const ATag: string);
 begin
-  TAtlasIdeEditorCommands.ApplyTagged(TLspRange.Create(AProblem.StartLine, AProblem.StartCharacter,
-    AProblem.EndLine, AProblem.EndCharacter), ATag);
+  FApply(TLspRange.Create(AProblem.StartLine, AProblem.StartCharacter, AProblem.EndLine, AProblem.EndCharacter),
+    ATag);
 end;
 
 end.

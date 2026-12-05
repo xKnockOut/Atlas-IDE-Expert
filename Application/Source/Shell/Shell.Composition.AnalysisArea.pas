@@ -17,8 +17,10 @@ uses
   Shell.Composition.Core,
   Shell.Composition.Analysis,
   Shell.Composition.Overviews,
+  Shell.Composition.SearchCommands,
   Shell.Composition.Baselines,
-  Shell.Composition.AffectedTests;
+  Shell.Composition.AffectedTests,
+  Shell.Composition.DocBrowser;
 
 type
   /// <summary>Zeitlimit einer Anfrage in Millisekunden; kann sich mit den Einstellungen ändern.</summary>
@@ -47,24 +49,32 @@ type
     FServices: TShellAnalysisAreaServices;
     FAnalysis: TShellAnalysis;
     FOverviews: TShellOverviews;
+    /// <summary>Befehle der Atlas-Suche im Plugin (Werte #2607, Bedeutung #2294).</summary>
+    FSearch: TShellSearchCommands;
     FBaselines: TShellBaselines;
+    FDocServer: TShellDocServer;
     function ReadText(const AFileName: string; out AText: string): Boolean;
     function ProjectFiles: TArray<string>;
     function Namespaces: TArray<string>;
     function AnalysisServices: TShellAnalysisServices;
     function OverviewServices: TShellOverviewServices;
+    function SearchServices: TShellSearchServices;
+    /// <summary>navigation.meaningSynonyms der Einstellungen zu AUri (#2294).</summary>
+    function MeaningSynonyms(AUri: string): TArray<string>;
     function BaselineServices: TShellBaselineServices;
     function AffectedTestsServices: TShellAffectedTestsServices;
   public
     /// <summary>Legt die drei Teile an und meldet sie an AServices.Dispatcher an; ACore muss bestehen.</summary>
     constructor Create(ACore: TShellCore; const AServices: TShellAnalysisAreaServices);
-    /// <summary>Gibt Analysen, Übersichten und Baselines in dieser Reihenfolge frei.</summary>
+    /// <summary>Gibt Analysen, Übersichten, Baselines und die Webseiten des Doku-Browsers in dieser Reihenfolge frei.
+    /// </summary>
     destructor Destroy; override;
     /// <summary>Optionen der Auswirkungsanalyse: Tiefe und Verweise aus den Einstellungen, vier Fünftel des
     /// Zeitlimits, Testunits aus dem Testprogramm.</summary>
     function ImpactOptionsFor(const AUri: string): TImpactOptions;
     property Analysis: TShellAnalysis read FAnalysis;
     property Overviews: TShellOverviews read FOverviews;
+    property Search: TShellSearchCommands read FSearch;
     property Baselines: TShellBaselines read FBaselines;
   end;
 
@@ -76,8 +86,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Preprocessor,
   Editing.TestUnits.Protocol,
-  Shell.Composition.CoveredBy,
-  Shell.Composition.DocBrowser;
+  Shell.Composition.Platform,
+  Shell.Composition.CoveredBy;
 
 { TShellAnalysisArea }
 
@@ -90,9 +100,12 @@ begin
   FAnalysis.Attach(FServices.Dispatcher);
   TShellAffectedTestsRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   TShellCoveredByRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
-  TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
+  // Webseiten des Doku-Browsers (#2430) erst auf Anfrage; sie enden mit dieser Teilwurzel.
+  FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners());
+  TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices, FDocServer);
   FOverviews := TShellOverviews.Create(OverviewServices);
   FOverviews.Attach(FServices.Dispatcher);
+  FSearch := TShellSearchCommands.Create(SearchServices);
   FBaselines := TShellBaselines.Create(BaselineServices);
 end;
 
@@ -100,7 +113,9 @@ destructor TShellAnalysisArea.Destroy;
 begin
   FreeAndNil(FAnalysis);
   FreeAndNil(FOverviews);
+  FreeAndNil(FSearch);
   FreeAndNil(FBaselines);
+  FreeAndNil(FDocServer);
   inherited;
 end;
 
@@ -168,6 +183,19 @@ begin
   Result.UnitRelationsOptionsFor := FCore.Sources.UnitRelationsOptions();
   Result.SymbolPathSourceFor := FCore.Sources.SymbolPathSource();
   Result.Namespaces := Namespaces;
+end;
+
+function TShellAnalysisArea.SearchServices: TShellSearchServices;
+begin
+  Result := Default(TShellSearchServices);
+  Result.Index := FServices.Index;
+  Result.ReadText := ReadText;
+  Result.MeaningSynonyms := MeaningSynonyms;
+end;
+
+function TShellAnalysisArea.MeaningSynonyms(AUri: string): TArray<string>;
+begin
+  Result := FCore.Settings.SettingsFor(AUri).Navigation.MeaningSynonyms;
 end;
 
 function TShellAnalysisArea.BaselineServices: TShellBaselineServices;

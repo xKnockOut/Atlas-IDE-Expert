@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.Settings.Values.Rules;
 
 // Einstellungen des IDE-Plugins, Bereich Prüfregeln (problems.*) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Core.Settings.Plugin)
+// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
 // fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 
 interface
@@ -27,6 +27,9 @@ type
     /// <summary>Spalten mit Reihenfolge, Breite und Sichtbarkeit ("kind:70,-rule,…", TAtlasFindings.ParseColumns); '' =
     /// alle in der Vorgabe-Reihenfolge.</summary>
     ProblemsWindowColumns: string;
+    /// <summary>Ausgeblendete Elemente der Werkzeugleiste und Statuszeile (#3541, TAtlasProblemsBar); '' = alle
+    /// sichtbar.</summary>
+    ProblemsWindowHiddenControls: string;
     /// <summary>Compilermeldungen (dcc) im Fenster mit anzeigen.</summary>
     ProblemsWindowCompiler: Boolean;
     /// <summary>Eintrag zur Cursorzeile im Fenster markieren.</summary>
@@ -76,6 +79,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Settings.ProblemsBar,
   Atlas.Plugin.Settings.ProblemsUpdate;
 
 { TAtlasPluginRulesSettings }
@@ -88,6 +92,7 @@ begin
   Result.ProblemsWindowScopeProject := '';
   Result.ProblemsWindowGroupBy := 'file';
   Result.ProblemsWindowColumns := '';
+  Result.ProblemsWindowHiddenControls := '';
   Result.ProblemsWindowCompiler := False;
   Result.ProblemsWindowFollowCursor := True;
   Result.ProblemsWindowOpenFirst := True;
@@ -108,6 +113,7 @@ begin
   ProblemsWindowScope := Choice(ProblemsWindowScope, ['group', 'file', 'project']);
   ProblemsWindowScopeProject := Trim(ProblemsWindowScopeProject);
   ProblemsWindowGroupBy := Choice(ProblemsWindowGroupBy, ['file', 'none', 'rule', 'category']);
+  ProblemsWindowHiddenControls := TAtlasProblemsBar.Normalize(ProblemsWindowHiddenControls);
   ProblemsWindowClosedUnits := Choice(ProblemsWindowClosedUnits, ['dimmed', 'normal', 'hidden']);
   ProblemsCompilerMerge := Choice(ProblemsCompilerMerge, ['merge', 'both']);
   ProblemsUpdate := TAtlasProblemsUpdateSetting.Normalize(ProblemsUpdate);
@@ -122,6 +128,7 @@ begin
   AIo.Text('ProblemsWindowScopeProject', ProblemsWindowScopeProject);
   AIo.Text('ProblemsWindowGroupBy', ProblemsWindowGroupBy);
   AIo.Text('ProblemsWindowColumns', ProblemsWindowColumns);
+  AIo.Text('ProblemsWindowHiddenControls', ProblemsWindowHiddenControls);
   AIo.Flag('ProblemsWindowCompiler', ProblemsWindowCompiler);
   AIo.Flag('ProblemsWindowFollowCursor', ProblemsWindowFollowCursor);
   AIo.Flag('ProblemsWindowOpenFirst', ProblemsWindowOpenFirst);

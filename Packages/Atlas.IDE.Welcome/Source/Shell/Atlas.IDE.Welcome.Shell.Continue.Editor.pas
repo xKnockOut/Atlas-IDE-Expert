@@ -45,8 +45,8 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Tabs,
-  Atlas.IDE.Results.Commands,
-  Atlas.IDE.Projects.Summaries;
+  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.IDE.Base.Core.Projects.Summaries;
 
 type
   /// <summary>Quelltext-Puffer der offenen Reiter (großgeschriebener Pfad) mit Reiter und Dateiname.</summary>

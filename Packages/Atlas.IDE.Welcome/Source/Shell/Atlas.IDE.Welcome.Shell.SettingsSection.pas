@@ -24,10 +24,10 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Atlas.Core.Settings.Contract,
-  Atlas.UI.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.Core.Projects.Summary,
+  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.QuickActions,
   Atlas.IDE.Welcome.Shell.SettingsSection.Layouts;
 
@@ -201,7 +201,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Trends,
-  Atlas.UI.Settings.Page.Sheets;
+  Atlas.IDE.Base.Settings.Hosting.Page.Sheets;
 
 const
   cRowHeight = 26;
@@ -352,7 +352,7 @@ function TAtlasWelcomeSettingsSection.OwnCheck(const AKey, ACaption: string): TC
 var
   mRow: TWinControl;
 begin
-  mRow := FHost.AddRow(cRowHeight, TArray<string>.Create(AKey));
+  mRow := FHost.AddRow(cRowHeight, TArray<string>.Create(AKey)) as TWinControl;
   Result := TCheckBox.Create(FOwner);
   Result.Parent := mRow;
   Result.Caption := ACaption;
@@ -368,7 +368,7 @@ var
   mCaption: TLabel;
 begin
   // Als Text wie im Menü („Strg+Umschalt+P“); leer = keine Taste.
-  mRow := FHost.AddRow(cRowHeight, TArray<string>.Create(AKey));
+  mRow := FHost.AddRow(cRowHeight, TArray<string>.Create(AKey)) as TWinControl;
   mCaption := TLabel.Create(FOwner);
   mCaption.Parent := mRow;
   mCaption.Caption := StringReplace(ACaption, '…', '', []);
@@ -510,7 +510,7 @@ begin
   // Karte „Atlas entdecken“ und Nutzungszählung (#757); die Knöpfe sind nur mit dem Schalter frei (#890).
   FMore.Discover := Check('welcomePage.discover', TAtlasWelcomeShellTextId.SettingsWelcomeDiscover);
   FMore.TipsUsageTracking := Check('tips.usageTracking', TAtlasWelcomeShellTextId.SettingsTipsUsageTracking);
-  mRow := FHost.AddRow(cButtonRow, nil);
+  mRow := FHost.AddRow(cButtonRow, nil) as TWinControl;
   FMore.ResetUsage := AddButton(mRow, 0, cResetUsageWidth,
     TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsResetUsage), FHooks.ResetUsageClick);
   FMore.UnblockTips := AddButton(mRow, cResetUsageWidth + cRowButtonGap, cUnblockTipsWidth,
@@ -556,7 +556,7 @@ begin
     mLink := nil;
     if FHooks.TileSwitches[mIndex].SettingsKey <> '' then
     begin
-      mRow := FHost.AddRow(cButtonRow, nil);
+      mRow := FHost.AddRow(cButtonRow, nil) as TWinControl;
       mLink := AddButton(mRow, 0, cTileLinkWidth,
         TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeIssuesLink), FHooks.TileLinkClick);
       mLink.Tag := mIndex;

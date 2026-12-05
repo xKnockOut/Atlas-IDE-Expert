@@ -79,6 +79,28 @@ type
     /// Eintrag im interface, auch ohne Feld in der Unit.</summary>
     [Test]
     procedure FormClassCountsAsInterfaceUse;
+    /// <summary>#3445: Namen auf Unit-Ebene aus dem Index, eine Unit ohne Namespace über die Namespaces.</summary>
+    [Test]
+    procedure DeclaredNamesFromInfoAndNamespaces;
+    /// <summary>#3447: Ins implementation-uses verschoben gewinnt die Unit gegen alle interface-Einträge.</summary>
+    [Test]
+    procedure MoveToImplementationChangesSameName;
+    /// <summary>#3447: Lieferte die Unit den Namen schon, ändert das Verschieben nichts.</summary>
+    [Test]
+    procedure MoveToImplementationKeepsWinner;
+    /// <summary>#3447: Ans Ende des implementation-uses gewinnt sie auch gegen dessen Einträge.</summary>
+    [Test]
+    procedure MoveToImplementationBeatsImplementationEntry;
+    /// <summary>#3447: Qualifizierte Namen, fremde Namen und ohne Index ändert sich nichts.</summary>
+    [Test]
+    procedure MoveIgnoresQualifiedAndUnknown;
+    /// <summary>#3447: Ins interface-uses verschoben verliert die Unit gegen das implementation-uses.</summary>
+    [Test]
+    procedure MoveToInterfaceChangesSameName;
+    /// <summary>#3447: Die Code-Aktion „ins implementation-uses verschieben“ fehlt, wenn danach ein gleichnamiger
+    /// Bezeichner aus der verschobenen Unit käme.</summary>
+    [Test]
+    procedure MoveActionSkipsUnitThatWouldWin;
   end;
 
 implementation
@@ -738,6 +760,170 @@ begin
   mText := Source('Units.A, Units.Comp', '', '', 'procedure P;'#10'begin'#10'  Foo;'#10'end;'#10);
   Assert.AreEqual('Units.A:impl|', States(mText, nil, nil));
   Assert.AreEqual(0, Integer(Length(TUsesActions.UnusedUnits(TPascalLexer.Tokenize(mText), Info, nil))));
+end;
+
+procedure TUsesActionsTests.DeclaredNamesFromInfoAndNamespaces;
+var
+  mDeclared: TUsesDeclaredFunc;
+begin
+  Assert.IsFalse(Assigned(TUsesActions.DeclaredNames(nil, nil)));
+  mDeclared := TUsesActions.DeclaredNames(
+    function(const AUnitName: string): TUsesUnitInfo
+    begin
+      Result := Default(TUsesUnitInfo);
+      if SameText(AUnitName, 'System.SysUtils') then
+      begin
+        Result.Known := True;
+        Result.TopNames := ['DeleteFile', 'Format'];
+      end;
+    end, ['Vcl', 'System']);
+  Assert.AreEqual('DeleteFile,Format', string.Join(',', mDeclared('System.SysUtils')));
+  Assert.AreEqual('DeleteFile,Format', string.Join(',', mDeclared('SysUtils')));
+  Assert.AreEqual(0, Integer(Length(mDeclared('Unbekannt'))));
+end;
+
+{ Gleichnamige Deklarationen beim Verschieben (#3447) }
+
+/// <summary>Winapi.Windows und System.SysUtils deklarieren beide DeleteFile.</summary>
+function SameNames: TUsesDeclaredFunc;
+begin
+  Result :=
+    function(const AUnitName: string): TArray<string>
+    begin
+      Result := nil;
+      if SameText(AUnitName, 'Winapi.Windows') then
+      begin
+        Result := TArray<string>.Create('DeleteFile', 'MAX_PATH');
+      end
+      else if SameText(AUnitName, 'System.SysUtils') then
+      begin
+        Result := TArray<string>.Create('DeleteFile', 'Format');
+      end;
+    end;
+end;
+
+/// <summary>Unit mit AInterface und AImplementation (je '' = ohne uses) und dem Rumpf ABody.</summary>
+function MoveSource(const AInterface, AImplementation, ABody: string): TArray<TPascalToken>;
+var
+  mText: string;
+begin
+  mText := 'unit U;'#10'interface'#10;
+  if AInterface <> '' then
+  begin
+    mText := mText + 'uses ' + AInterface + ';'#10;
+  end;
+  mText := mText + 'implementation'#10;
+  if AImplementation <> '' then
+  begin
+    mText := mText + 'uses ' + AImplementation + ';'#10;
+  end;
+  mText := mText + 'procedure P;'#10'begin'#10'  ' + ABody + #10'end;'#10'end.'#10;
+  Result := TPascalLexer.Tokenize(mText);
+end;
+
+procedure TUsesActionsTests.MoveToImplementationChangesSameName;
+var
+  mName, mFrom: string;
+begin
+  Assert.IsTrue(TUsesActions.MoveChangesResolution(MoveSource('Winapi.Windows, System.SysUtils', '',
+    'DeleteFile(''a'');'), ['Winapi.Windows'], False, SameNames(), mName, mFrom));
+  Assert.AreEqual('DeleteFile', mName);
+  Assert.AreEqual('System.SysUtils', mFrom);
+end;
+
+procedure TUsesActionsTests.MoveToImplementationKeepsWinner;
+var
+  mName, mFrom: string;
+begin
+  Assert.IsFalse(TUsesActions.MoveChangesResolution(MoveSource('System.SysUtils, Winapi.Windows', '',
+    'DeleteFile(''a'');'), ['Winapi.Windows'], False, SameNames(), mName, mFrom));
+  Assert.AreEqual('', mName);
+  // Ohne DeleteFile im Rumpf zählt der gleiche Name nicht.
+  Assert.IsFalse(TUsesActions.MoveChangesResolution(MoveSource('Winapi.Windows, System.SysUtils', '',
+    'Format(''a'', []);'), ['Winapi.Windows'], False, SameNames(), mName, mFrom));
+end;
+
+procedure TUsesActionsTests.MoveToImplementationBeatsImplementationEntry;
+var
+  mName, mFrom: string;
+begin
+  Assert.IsTrue(TUsesActions.MoveChangesResolution(MoveSource('System.SysUtils', 'Winapi.Windows',
+    'DeleteFile(''a'');'), ['System.SysUtils'], False, SameNames(), mName, mFrom));
+  Assert.AreEqual('Winapi.Windows', mFrom);
+end;
+
+procedure TUsesActionsTests.MoveIgnoresQualifiedAndUnknown;
+var
+  mName, mFrom: string;
+begin
+  Assert.IsFalse(TUsesActions.MoveChangesResolution(MoveSource('Winapi.Windows, System.SysUtils', '',
+    'System.SysUtils.DeleteFile(''a'');'), ['Winapi.Windows'], False, SameNames(), mName, mFrom));
+  Assert.IsFalse(TUsesActions.MoveChangesResolution(MoveSource('Winapi.Windows, System.SysUtils', '',
+    'DeleteFile(''a'');'), ['Winapi.Windows'], False, nil, mName, mFrom));
+  Assert.IsFalse(TUsesActions.MoveChangesResolution(MoveSource('Kunden, System.SysUtils', '',
+    'DeleteFile(''a'');'), ['Kunden'], False, SameNames(), mName, mFrom));
+end;
+
+procedure TUsesActionsTests.MoveToInterfaceChangesSameName;
+var
+  mName, mFrom: string;
+begin
+  // Vorher gewinnt System.SysUtils als letzter implementation-Eintrag, danach Winapi.Windows.
+  Assert.IsTrue(TUsesActions.MoveChangesResolution(MoveSource('', 'Winapi.Windows, System.SysUtils',
+    'DeleteFile(''a'');'), ['System.SysUtils'], True, SameNames(), mName, mFrom));
+  Assert.AreEqual('System.SysUtils', mFrom);
+  // Bleibt der Gewinner im implementation-uses, ändert sich nichts.
+  Assert.IsFalse(TUsesActions.MoveChangesResolution(MoveSource('', 'Winapi.Windows, System.SysUtils',
+    'DeleteFile(''a'');'), ['Winapi.Windows'], True, SameNames(), mName, mFrom));
+end;
+
+/// <summary>Units.A und Units.D deklarieren beide Foo auf Unit-Ebene.</summary>
+function SameNameInfo(const AUnitName: string): TUsesUnitInfo;
+begin
+  Result := Default(TUsesUnitInfo);
+  Result.Known := SameText(AUnitName, 'Units.A') or SameText(AUnitName, 'Units.D');
+  if Result.Known then
+  begin
+    Result.Names := ['Foo'];
+    Result.TopNames := ['Foo'];
+  end;
+end;
+
+/// <summary>Titel der Aktionen mit Kennung an der Stelle ALine:ACharacter, je mit „|“ dahinter.</summary>
+function TaggedActions(const AText: string; ALine, ACharacter: Integer): string;
+var
+  mContext: TUsesContext;
+  mAction: TCodeAction;
+  mTree: TSyntaxTree;
+begin
+  Result := '';
+  mContext := Default(TUsesContext);
+  mContext.Info := SameNameInfo;
+  mTree := TPascalParser.Parse(AText);
+  try
+    for mAction in TCodeActions.UsesActions(AText, mTree, TTextRange.Create(ALine, ACharacter, ALine, ACharacter),
+      mContext, True, False) do
+    begin
+      if mAction.Tag <> '' then
+      begin
+        Result := Result + mAction.Title + '|';
+      end;
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TUsesActionsTests.MoveActionSkipsUnitThatWouldWin;
+var
+  mBody: string;
+begin
+  mBody := 'procedure P;'#10'begin'#10'  Foo;'#10'end;'#10;
+  // Units.A liefert Foo schon (zuletzt genannt): verschieben ändert nichts.
+  Assert.AreEqual('Units.A ins implementation-uses verschieben|',
+    TaggedActions(Source('Units.D, Units.A', '', '', mBody), 3, 12));
+  // Foo kommt aus Units.D; verschoben käme es aus Units.A.
+  Assert.AreEqual('', TaggedActions(Source('Units.A, Units.D', '', '', mBody), 3, 3));
 end;
 
 initialization

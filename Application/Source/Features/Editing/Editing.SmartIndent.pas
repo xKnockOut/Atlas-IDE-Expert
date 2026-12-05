@@ -19,7 +19,9 @@
 // - Hinter then, else oder do (#3320): AfterThenDo Keep lässt die neue Zeile
 //   auf der Spalte der Anweisung, Auto (#3317) nur, wenn die Datei dort
 //   mehrheitlich begin auf dieser Spalte schreibt statt eingerückter
-//   Anweisungen. Ist die Bedingung unfertig ("if () then", "while do"), rückt
+//   Anweisungen. Hat die Datei dort keine Beispiele, gilt der Stil des
+//   Projekts (ProjectAfterThenDo, Editing.SmartIndent.ProjectStyle).
+//   Ist die Bedingung unfertig ("if () then", "while do"), rückt
 //   Atlas nie ein (#3328).
 // - begin getippt (#3322): TypedBegin rückt eine Zeile, die nur begin enthält,
 //   schon beim Tippen nach derselben Regel zurück wie nach dem nächsten Enter.
@@ -46,6 +48,17 @@ type
   TThenDoIndent = (Indent, Keep, Auto);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Stil des Projekts hinter then, else und do (#3317): Keep oder Indent; erst gefragt, wenn die Datei
+  /// selbst keine Beispiele hat.</summary>
+  TThenDoStyleFunc = reference to function: TThenDoIndent;
+
+  /// <summary>Zeilen hinter then, else und do am Zeilenende (#3317): begin auf der Spalte der Anweisung bzw.
+  /// eingerückt (Einzelanweisung oder eingerücktes begin).</summary>
+  TThenDoCount = record
+    Aligned: Integer;
+    Indented: Integer;
+  end;
+
   TSmartIndentOptions = record
     /// <summary>Neue Zeile nach der Blockstruktur einrücken (smartIndent.afterEnter).</summary>
     AfterEnter: Boolean;
@@ -56,6 +69,9 @@ type
     StringContinuation: TStringContinuation;
     /// <summary>Neue Zeile hinter then, else und do (smartIndent.afterThenDo).</summary>
     AfterThenDo: TThenDoIndent;
+    /// <summary>Stil des Projekts für AfterThenDo Auto, wenn die Datei keine Beispiele hat; nil = wie Indent.
+    /// </summary>
+    ProjectAfterThenDo: TThenDoStyleFunc;
     /// <summary>Breite einer Ebene in Spalten.</summary>
     IndentSize: Integer;
     /// <summary>Neue Einrückung mit Tabulatoren je Ebene.</summary>
@@ -98,6 +114,9 @@ type
     /// wenn nichts zu tun ist oder OutdentClosers aus ist.</summary>
     class function TypedBegin(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions;
       out AResult: TSmartIndentResult): Boolean; static;
+    /// <summary>Zeilen hinter then, else und do in der ganzen Datei AText (#3317), für den Stil des Projekts.
+    /// </summary>
+    class function ThenDoCount(const AText: string; AIndentSize: Integer): TThenDoCount; static;
   end;
 
 implementation
@@ -167,9 +186,8 @@ type
     function OpensStatement(ALine: Integer): Boolean;
     /// <summary>Zwischen if, while, for bzw. with und dem then/do an AToken stehen nur Klammern (#3328).</summary>
     function EmptyCondition(AToken: Integer): Boolean;
-    /// <summary>Hinter then/else/do am Zeilenende steht in der Datei (ohne ALine) öfter begin auf der Spalte der
-    /// Anweisung als eine eingerückte Zeile (#3317).</summary>
-    function AlignsAfterHeaders(ALine: Integer): Boolean;
+    /// <summary>Was hinter then/else/do am Zeilenende in der Datei (ohne ALine) folgt (#3317).</summary>
+    function CountAfterHeaders(ALine: Integer): TThenDoCount;
     /// <summary>begin in ALine gehört auf die Spalte seines Kopfs: BeginAfterHeader, und die übrigen begin
     /// dieser Art stehen nicht mehrheitlich eingerückt (Stil der Datei).</summary>
     function OutdentsBegin(ALine: Integer): Boolean;
@@ -193,16 +211,19 @@ type
     FScan: TIndentScan;
     FLine: Integer;
     FOptions: TSmartIndentOptions;
+    /// <summary>Die Rechnung läuft über die ganze Datei (nicht den Ausschnitt).</summary>
+    FWhole: Boolean;
     FResult: TSmartIndentResult;
     function IndentText(AColumn: Integer): string;
     procedure SetIndent(ALine, AColumn: Integer; const ASuffix: string);
     function SplitString: Boolean;
     function CloserColumn(out AColumn: Integer): Boolean;
+    function AlignsAfterHeaders: Boolean;
     function HeaderColumn(ACloser: Boolean; ACloserColumn: Integer; out AColumn: Integer): Boolean;
     function NewLineColumn(ACloser: Boolean; ACloserColumn: Integer; out AColumn: Integer): Boolean;
     function Reindent: Boolean;
   public
-    constructor Create(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions);
+    constructor Create(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions; AWhole: Boolean);
     destructor Destroy; override;
     function Run(out AResult: TSmartIndentResult): Boolean;
     property Scan: TIndentScan read FScan;
@@ -217,6 +238,7 @@ begin
   Result.SplitStrings := True;
   Result.StringContinuation := TStringContinuation.Indent;
   Result.AfterThenDo := TThenDoIndent.Auto;
+  Result.ProjectAfterThenDo := nil;
   Result.IndentSize := 2;
   Result.UseTabs := False;
 end;
@@ -529,28 +551,26 @@ begin
   end;
 end;
 
-function TIndentScan.AlignsAfterHeaders(ALine: Integer): Boolean;
+function TIndentScan.CountAfterHeaders(ALine: Integer): TThenDoCount;
 var
-  mLine, mToken, mHeader, mIndented, mAligned: Integer;
+  mLine, mToken, mHeader: Integer;
 begin
   FStyleCounted := True;
-  mIndented := 0;
-  mAligned := 0;
+  Result := Default(TThenDoCount);
   for mLine := 0 to High(FLines) do
   begin
     if (mLine <> ALine) and HeaderBefore(mLine, mToken, mHeader) and IsCode(FTokens[FFirst[mLine]]) then
     begin
       if FTokens[FFirst[mLine]].IsKeyword('begin') and (FColumns[mLine] <= FColumns[mHeader]) then
       begin
-        Inc(mAligned);
+        Inc(Result.Aligned);
       end
       else
       begin
-        Inc(mIndented);
+        Inc(Result.Indented);
       end;
     end;
   end;
-  Result := mAligned > mIndented;
 end;
 
 function TIndentScan.OutdentsBegin(ALine: Integer): Boolean;
@@ -604,10 +624,12 @@ end;
 
 { TEnterRun }
 
-constructor TEnterRun.Create(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions);
+constructor TEnterRun.Create(const AText: string; ALine: Integer; const AOptions: TSmartIndentOptions;
+  AWhole: Boolean);
 begin
   inherited Create;
   FLine := ALine;
+  FWhole := AWhole;
   FOptions := AOptions;
   FScan := TIndentScan.Create(AText, ALine, AOptions.IndentSize);
   FResult := Default(TSmartIndentResult);
@@ -670,6 +692,23 @@ begin
     FScan.TargetColumn(FLine - 1, AColumn);
 end;
 
+/// <summary>Hinter then/else/do steht in der Datei öfter begin auf der Spalte der Anweisung als eine eingerückte
+/// Zeile (#3317). Ohne Beispiele gilt der Stil des Projekts; den fragt nur die Rechnung über die ganze Datei, der
+/// Ausschnitt wird ohnehin über die ganze Datei wiederholt.</summary>
+function TEnterRun.AlignsAfterHeaders: Boolean;
+var
+  mCount: TThenDoCount;
+begin
+  mCount := FScan.CountAfterHeaders(FLine);
+  if (mCount.Aligned = 0) and (mCount.Indented = 0) then
+  begin
+    Result := FWhole and Assigned(FOptions.ProjectAfterThenDo) and
+      (FOptions.ProjectAfterThenDo() = TThenDoIndent.Keep);
+    Exit;
+  end;
+  Result := mCount.Aligned > mCount.Indented;
+end;
+
 /// <summary>Neue Zeile hinter then, else oder do (leer oder mit begin) auf der Spalte der Anweisung: unfertige
 /// Bedingung (#3328), AfterThenDo Keep oder Auto nach dem Stil der Datei (#3317, #3320).</summary>
 function TEnterRun.HeaderColumn(ACloser: Boolean; ACloserColumn: Integer; out AColumn: Integer): Boolean;
@@ -679,7 +718,7 @@ begin
   AColumn := 0;
   Result := FScan.OpensStatement(FLine) and FScan.HeaderBefore(FLine, mToken, mHeader) and
     (FScan.EmptyCondition(mToken) or (FOptions.AfterThenDo = TThenDoIndent.Keep) or
-    ((FOptions.AfterThenDo = TThenDoIndent.Auto) and FScan.AlignsAfterHeaders(FLine)));
+    ((FOptions.AfterThenDo = TThenDoIndent.Auto) and AlignsAfterHeaders));
   if not Result then
   begin
     Exit;
@@ -904,11 +943,12 @@ begin
   end;
   if mWindow.Whole then
   begin
-    mRun := TEnterRun.Create(AText, ALine, AOptions);
+    mRun := TEnterRun.Create(AText, ALine, AOptions, True);
   end
   else
   begin
-    mRun := TEnterRun.Create(Copy(AText, mWindow.Start, mWindow.Count), ALine - mWindow.FirstLine, AOptions);
+    mRun := TEnterRun.Create(Copy(AText, mWindow.Start, mWindow.Count), ALine - mWindow.FirstLine, AOptions,
+      False);
   end;
   try
     Result := mRun.Run(AResult);
@@ -953,6 +993,18 @@ begin
     mIndent := TBlockIndenter.IndentText(mColumn, mScan.Step, AOptions.UseTabs);
     AResult.Edits := [TTextEdit.Create(TTextRange.Create(ALine, 0, ALine, mLength), mIndent)];
     AResult.Cursor := TTextPosition.Create(ALine, Length(mIndent) + Length(Trim(mScan.Lines[ALine])));
+  finally
+    mScan.Free;
+  end;
+end;
+
+class function TSmartIndent.ThenDoCount(const AText: string; AIndentSize: Integer): TThenDoCount;
+var
+  mScan: TIndentScan;
+begin
+  mScan := TIndentScan.Create(AText, -1, AIndentSize);
+  try
+    Result := mScan.CountAfterHeaders(-1);
   finally
     mScan.Free;
   end;

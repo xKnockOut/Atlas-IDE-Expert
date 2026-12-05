@@ -509,12 +509,25 @@ begin
   end;
 end;
 
+/// <summary>Gewollter Abbruch statt Fehler: Das Dokument hat sich geändert (ContentModified) oder der Server hat
+/// die Anfrage abgegeben, der Client fragt nach refresh erneut (ServerCancelled, textDocument/diagnostic nach der
+/// Wartezeit).</summary>
+function IsExpectedAbort(const AError: Exception): Boolean;
+begin
+  Result := (AError is EJsonRpcError) and ((EJsonRpcError(AError).Code = TJsonRpcErrorCode.cContentModified) or
+    (EJsonRpcError(AError).Code = TJsonRpcErrorCode.cServerCancelled));
+end;
+
 procedure TShellDiagnostics.SetOutcome(var ARequest: TDiagnosticRequest; const AResult: TJSONValue;
   const AError: Exception; ANoteCount: Integer);
 begin
   if AError is EJsonRpcRequestCancelled then
   begin
     ARequest.Outcome := CancelOutcome(FTimeoutMs, ARequest.QueueMs + ARequest.ElapsedMs);
+  end
+  else if IsExpectedAbort(AError) then
+  begin
+    ARequest.Outcome := TDiagnosticOutcome.Cancelled;
   end
   else if AError <> nil then
   begin

@@ -36,11 +36,11 @@ uses
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Foundation.Host,
-  Atlas.IDE.Foundation.Settings,
-  Atlas.IDE.Settings.Project,
-  Atlas.IDE.Settings.ServerActions,
-  Atlas.IDE.Settings.ServerTool,
+  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Settings.Hosting.Project,
+  Atlas.IDE.Base.Settings.Hosting.ServerActions,
+  Atlas.IDE.Base.Settings.Hosting.ServerTool,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service;
 

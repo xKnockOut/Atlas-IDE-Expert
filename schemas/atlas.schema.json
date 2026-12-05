@@ -212,22 +212,6 @@
                 "description": "Nur architecture-role-import und architecture-contract-content: das Fachcode-Package, das die anderen aufnimmt. Beim Import aus einem anderen Fachcode-Package gilt es als Teil des Hosts; Hosted-Features sehen von ihm nur Foundation.",
                 "x-description-en": "Only architecture-role-import and architecture-contract-content: the domain package that hosts the others. On import from another domain package it counts as part of the host; hosted features see only its Foundation."
               },
-              "layerPrefixes": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "Nur architecture-role-import und architecture-contract-content: Präfixe alter Schichtnamen, die wie Ausgabeartefakte eingeordnet werden, solange Units sie tragen. Aus einem Fachcode-Package gilt eine solche Unit als Hosted-Feature von basePackage. Vorgabe: keine.",
-                "x-description-en": "Only architecture-role-import and architecture-contract-content: prefixes of old layer names, classified like output artifacts as long as units carry them. From a domain package such a unit counts as a hosted feature of basePackage. Default: none."
-              },
-              "layerPackages": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "Nur architecture-role-import und architecture-contract-content: Fachcode-Packages, deren Units noch Schichtnamen tragen. Ihr Präfix gilt bis zur Umstellung nicht, für ihre Units gilt die alte Regel. Vorgabe: keine.",
-                "x-description-en": "Only architecture-role-import and architecture-contract-content: domain packages whose units still carry layer names. Their prefix does not apply until they are switched over, the old rule applies to their units. Default: none."
-              },
               "frameworks": {
                 "type": "array",
                 "items": {
@@ -472,8 +456,8 @@
                   "type": "string"
                 },
                 "default": ["DCC_UnitSearchPath", "DCC_IncludePath", "DCC_ResourcePath", "DCC_ObjPath"],
-                "description": "Nur search-path-invalid: geprüfte Pfadlisten der .dproj (#3127).",
-                "x-description-en": "Only search-path-invalid: checked path lists of the .dproj (#3127)."
+                "description": "search-path-invalid (#3127): geprüfte Pfadlisten der .dproj; project-output-shared (#3484): verglichene Ausgabe-Einstellungen (Vorgabe DCC_DcuOutput, DCC_ExeOutput, DCC_BplOutput, DCC_DcpOutput).",
+                "x-description-en": "search-path-invalid (#3127): checked path lists of the .dproj; project-output-shared (#3484): compared output settings (default DCC_DcuOutput, DCC_ExeOutput, DCC_BplOutput, DCC_DcpOutput)."
               },
               "countNames": {
                 "type": "array",
@@ -920,11 +904,50 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "enum": ["name", "resource", "initialize", "single-uses"]
+                  "enum": ["name", "resource", "initialize", "single-uses", "absolute-path", "path-case", "missing", "kind",
+                    "superfluous", "after-run", "taskbar", "style", "datamodules-first", "define", "switches", "platforms",
+                    "configurations", "design-requires", "register", "requires-designonly"]
                 },
-                "default": ["name", "resource", "initialize", "single-uses"],
-                "description": "Nur project-source-layout (#3126): geprüfte Fälle der .dpr (Projektname gleich Dateiname, {$R *.res}, Application.Initialize vor dem ersten CreateForm, Projekteinträge nur in der ersten uses-Klausel).",
-                "x-description-en": "Only project-source-layout (#3126): checked cases of the .dpr (project name equals file name, {$R *.res}, Application.Initialize before the first CreateForm, project entries only in the first uses clause)."
+                "default": ["name", "resource", "initialize", "single-uses", "absolute-path"],
+                "description": "Geprüfte Fälle je Regel. project-source-layout (#3126, #3488): name (Projektname gleich Dateiname), resource ({$R *.res}), initialize (Application.Initialize vor dem ersten CreateForm), single-uses (Projekteinträge nur in der ersten uses-Klausel), absolute-path, path-case (Vorgabe ohne path-case). project-form-comment (#3480): missing, name, kind, superfluous. application-startup-order (#3483): after-run, taskbar, style, datamodules-first (Vorgabe ohne datamodules-first). project-define-scope (#3482): define, switches. project-output-shared (#3484): platforms, configurations (Vorgabe platforms). package-kind-mismatch (#3486): design-requires, register, requires-designonly.",
+                "x-description-en": "Checked cases per rule. project-source-layout (#3126, #3488): name (project name equals file name), resource ({$R *.res}), initialize (Application.Initialize before the first CreateForm), single-uses (project entries only in the first uses clause), absolute-path, path-case (default without path-case). project-form-comment (#3480): missing, name, kind, superfluous. application-startup-order (#3483): after-run, taskbar, style, datamodules-first (default without datamodules-first). project-define-scope (#3482): define, switches. project-output-shared (#3484): platforms, configurations (default platforms). package-kind-mismatch (#3486): design-requires, register, requires-designonly."
+              },
+              "units": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["FastMM4", "FastMM5", "ShareMem", "SimpleShareMem", "BorlndMM"],
+                "description": "memory-manager-not-first (#3481): Units, die den Speichermanager ersetzen; package-kind-mismatch (#3486): IDE-Units, die ein Laufzeit-Package nicht einbinden darf (Vorgabe DesignIntf, DesignEditors, ToolsAPI).",
+                "x-description-en": "memory-manager-not-first (#3481): units that replace the memory manager; package-kind-mismatch (#3486): IDE units a runtime package must not use (default DesignIntf, DesignEditors, ToolsAPI)."
+              },
+              "packages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["designide"],
+                "description": "Nur package-kind-mismatch (#3486): IDE-Packages, die ein Laufzeit-Package nicht requiren darf.",
+                "x-description-en": "Only package-kind-mismatch (#3486): IDE packages a runtime package must not require."
+              },
+              "configurations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["Release"],
+                "description": "Nur release-config-debug (#3485): Konfigurationen, die nicht mit Debug-Einstellungen bauen dürfen.",
+                "x-description-en": "Only release-config-debug (#3485): configurations that must not build with debug settings."
+              },
+              "settings": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["optimization", "assertions", "debug-information", "local-symbols", "debug-dcus"]
+                },
+                "default": ["optimization", "assertions", "debug-information", "local-symbols", "debug-dcus"],
+                "description": "Nur release-config-debug (#3485): geprüfte Einstellungen optimization, assertions, debug-information, local-symbols, debug-dcus.",
+                "x-description-en": "Only release-config-debug (#3485): checked settings optimization, assertions, debug-information, local-symbols, debug-dcus."
               },
               "projectKinds": {
                 "type": "array",
@@ -1701,9 +1724,9 @@
         "showFmxUnits": {
           "type": "boolean",
           "default": false,
-          "description": "Varianten aus FireMonkey-Units (FMX.*) zeigen. Aus: Die Fußzeile nennt sie als ausgeblendet.",
-          "x-description-en": "Show variants from FireMonkey units (FMX.*). Off: the footer names them as hidden.",
-          "x-issue": "#475"
+          "description": "Varianten aus FireMonkey-Units (FMX.*) zeigen. Aus: Die Fußzeile nennt sie als ausgeblendet, und im VCL-Projekt schlägt die Vervollständigung keine Units von FireMonkey und anderen Plattformen vor (im FMX-Projekt keine VCL-Units). An: alle Units.",
+          "x-description-en": "Show variants from FireMonkey units (FMX.*). Off: the footer names them as hidden, and in a VCL project completion offers no units of FireMonkey and other platforms (no VCL units in an FMX project). On: all units.",
+          "x-issue": "#475, #3503"
         },
         "nameSuggestions": {
           "type": "boolean",
@@ -2255,6 +2278,13 @@
           "x-description-en": "Code action \"Move class to its own unit …\" on the first line of a class or record declaration: the declaration with attributes, comment and method bodies goes into a new unit next to the old one (name from the class name without T, editable in the dialog). The new unit is then listed in .dpr or .dpk and .dproj; its uses are built from the names needed, and all units using the class include it. Not offered for access to names from the implementation part of the old unit, circular reference, form classes and conditional compilation.",
           "x-experimental": true,
           "x-issue": "#103"
+        },
+        "splitUnit": {
+          "type": "boolean",
+          "default": true,
+          "description": "Unit aufteilen nach Zusammenhang: Code-Aktion „Unit aufteilen …“ auf der Zeile unit, wenn die Unit länger ist als die Grenze von metric-unit-length, und der Befehl „Unit aufteilen …“ im Kontextmenü des Editors. Das Fenster schlägt Gruppen vor (Deklarationen, die sich gegenseitig brauchen), zeigt die uses zwischen ihnen und warnt vor Zyklen im interface, viel genutzten Deklarationen und privaten Mitgliedern, die eine andere Gruppe braucht. Mitglieder lassen sich zwischen Gruppen ziehen und Gruppen umbenennen; nach der Vorschau entstehen die neuen Units neben der alten, stehen in .dpr bzw. .dpk und .dproj, und Units, die die alte verwenden, binden die neuen ein. Ein Schritt rückgängig.",
+          "x-description-en": "Split a unit by cohesion: code action \"Split unit …\" on the unit line when the unit is longer than the limit of metric-unit-length, and the command \"Split unit …\" in the editor context menu. The window proposes groups (declarations that need each other), shows the uses between them and warns about cycles in the interface, widely used declarations and private members another group needs. Members can be dragged between groups and groups renamed; after the preview the new units are created next to the old one, listed in .dpr or .dpk and .dproj, and units using the old one include the new ones. One undo step.",
+          "x-issue": "#2154"
         },
         "unitRenameFollowUp": {
           "type": "string",
@@ -3182,8 +3212,8 @@
           "type": "string",
           "enum": ["indent", "keep", "auto"],
           "default": "auto",
-          "description": "Neue Zeile nach Enter hinter then, else oder do am Zeilenende: indent = eine Ebene tiefer (für eine Einzelanweisung); keep = auf der Spalte von if, else bzw. for/while/with (für begin darunter); auto = wie die Datei es meist hält: Steht dort öfter begin auf der Spalte der Anweisung als eine eingerückte Zeile, keep, sonst indent. Bei unfertiger Bedingung (if () then, while do) rückt Atlas nie ein.",
-          "x-description-en": "New line after Enter behind then, else or do at the end of a line: indent = one level deeper (for a single statement); keep = at the column of if, else or for/while/with (for a begin below); auto = as the file usually does it: if begin at the column of the statement occurs more often there than an indented line, keep, otherwise indent. With an unfinished condition (if () then, while do) Atlas never indents.",
+          "description": "Neue Zeile nach Enter hinter then, else oder do am Zeilenende: indent = eine Ebene tiefer (für eine Einzelanweisung); keep = auf der Spalte von if, else bzw. for/while/with (für begin darunter); auto = wie die Datei es meist hält: Steht dort öfter begin auf der Spalte der Anweisung als eine eingerückte Zeile, keep, sonst indent; ohne Beispiele in der Datei zählen die übrigen Units des Projekts. Bei unfertiger Bedingung (if () then, while do) rückt Atlas nie ein.",
+          "x-description-en": "New line after Enter behind then, else or do at the end of a line: indent = one level deeper (for a single statement); keep = at the column of if, else or for/while/with (for a begin below); auto = as the file usually does it: if begin at the column of the statement occurs more often there than an indented line, keep, otherwise indent; without examples in the file the other units of the project count. With an unfinished condition (if () then, while do) Atlas never indents.",
           "x-control": "Auswahl",
           "x-issue": "#3317, #3320, #3328"
         },
@@ -4108,8 +4138,8 @@
     },
     "format": {
       "type": "object",
-      "description": "Formatierung (Dokument und Auswahl formatieren). Gesetzte Werte haben Vorrang vor .editorconfig.",
-      "x-description-en": "Formatting (format document and selection). Values set here take precedence over .editorconfig.",
+      "description": "Formatierung (Dokument und Auswahl formatieren). Global in settings.json als persönliche Vorgabe für alle Projekte, atlas.json übersteuert je Glied. Reihenfolge: Editor < settings.json < .editorconfig < atlas.json.",
+      "x-description-en": "Formatting (format document and selection). Globally in settings.json as a personal default for all projects, atlas.json overrides per member. Order: editor < settings.json < .editorconfig < atlas.json.",
       "additionalProperties": false,
       "properties": {
         "indentSize": {
@@ -4232,7 +4262,8 @@
           "x-issue": "#2965"
         }
       },
-      "x-scope": "project",
+      "x-scope": "both",
+      "x-area": "editor",
       "x-page": "Formatierung",
       "x-control": "Zahlenfeld, Kontrollkästchen, Auswahl",
       "x-issue": "#43"
@@ -4412,8 +4443,8 @@
                 "default": [],
                 "items": { "type": "string", "minLength": 1 },
                 "examples": [["D:\\SVN\\Kasse\\trunk", "D:\\SVN\\Basis\\Packages\\trunk"]],
-                "description": "Arbeitskopien des Tracker-Projekts in Git bzw. SVN (#1926); die erste ist die Haupt-Arbeitskopie („Beginnen“ legt dort den Branch an, Branch und Reiter „Entwicklung“ lesen dort), weitere gehen mit vcs.externals.branch beim Branch mit. Leer = Ordner aus match.",
-                "x-description-en": "Working copies of the tracker project in Git or SVN (#1926); the first is the main working copy (“Start” creates the branch there, branch and the “Development” tab read there), further ones follow the branch with vcs.externals.branch. Empty = folder from match."
+                "description": "Arbeitskopien des Tracker-Projekts in Git bzw. SVN (#1926); die erste ist die Haupt-Arbeitskopie („Beginnen“ legt dort den Branch an, Branch und Reiter „Entwicklung“ lesen dort). Weitere Arbeitskopien bekommen denselben Branch mit (#3410: gleiche Versionsverwaltung, ohne lokale Änderungen, SVN-Ort und -Ordner nach der eigenen Arbeitskopie); Externals der Haupt-Arbeitskopie folgen vcs.externals. Leer = Ordner aus match.",
+                "x-description-en": "Working copies of the tracker project in Git or SVN (#1926); the first is the main working copy (“Start” creates the branch there, branch and the “Development” tab read there). Further working copies get the same branch (#3410: same version control, no local changes, SVN location and folder from their own working copy); externals of the main working copy follow vcs.externals. Empty = folder from match."
               }
             }
           }

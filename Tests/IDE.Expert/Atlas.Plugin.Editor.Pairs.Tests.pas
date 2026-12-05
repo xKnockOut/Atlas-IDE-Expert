@@ -29,6 +29,8 @@ type
     [Test]
     procedure SwitchTurnsIdeStructureOffAndOnlyRestoresOwnChange;
     [Test]
+    procedure ReleaseOnUnloadOnlyWhileIdeKeepsRunning;
+    [Test]
     procedure IfThenAndElseTakeTheColorOfTheirBlock;
     [Test]
     procedure ElseIfThenColorsAllThreeWords;
@@ -62,12 +64,18 @@ type
     procedure LocalTypesBelongToTheirRoutine;
     [Test]
     procedure SpansAndGuidesCarryTheNesting;
+    [Test]
+    procedure OperatorsDoNotChangeThePairs;
+    [Test]
+    [Category('Benchmark')]
+    procedure LargeUnitStaysFast;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides;
 
@@ -236,6 +244,25 @@ begin
   mNext := TAtlasGuides.Switch(mState, True);
   Assert.IsFalse(mNext.Enabled);
   Assert.IsFalse(mNext.DisabledByAtlas);
+end;
+
+procedure TAtlasPairsTests.ReleaseOnUnloadOnlyWhileIdeKeepsRunning;
+var
+  mState, mNext: TAtlasIdeStructure;
+begin
+  // Packages entfernt, IDE läuft weiter: zurückgeben (#3379).
+  Assert.IsTrue(TAtlasGuides.ReleaseOnUnload(False));
+  // IDE endet: nicht zurückgeben, sonst zeigt der nächste Start mit Atlas alles doppelt.
+  Assert.IsFalse(TAtlasGuides.ReleaseOnUnload(True));
+  // Zurückgegeben wird nur, was Atlas abgeschaltet hat; ein vom Benutzer abgeschalteter Schalter bleibt aus.
+  mState.Enabled := False;
+  mState.DisabledByAtlas := True;
+  mNext := TAtlasGuides.Switch(mState, False);
+  Assert.IsTrue(mNext.Enabled, 'von Atlas abgeschaltet: wieder an');
+  Assert.IsFalse(mNext.DisabledByAtlas);
+  mState.DisabledByAtlas := False;
+  mNext := TAtlasGuides.Switch(mState, False);
+  Assert.IsFalse(mNext.Enabled, 'vom Benutzer abgeschaltet: bleibt aus');
 end;
 
 procedure TAtlasPairsTests.IfThenAndElseTakeTheColorOfTheirBlock;
@@ -463,6 +490,80 @@ begin
   Assert.AreEqual(1, mGuides[1].Routine);
   Assert.AreEqual(1, mGuides[1].FirstLine, 'Linie ab dem Kopf');
   Assert.AreEqual(0, mGuides[2].Routine);
+end;
+
+/// <summary>Rechenzeichen und Vergleiche sind keine Token mehr (#3504): Klammern, Blöcke und Besitzer bleiben
+/// gleich, auch direkt neben Schlüsselwörtern.</summary>
+procedure TAtlasPairsTests.OperatorsDoNotChangeThePairs;
+const
+  cWith = 'procedure A;'#10'begin'#10'  if (B + 1) * 2 >= C[3 - D] then'#10'  begin'#10'    E := @F;'#10 +
+    '    G := H / (I - J) <> K;'#10'  end;'#10'end;';
+  cWithout = 'procedure A;'#10'begin'#10'  if (B   1)   2  = C[3   D] then'#10'  begin'#10'    E :=  F;'#10 +
+    '    G := H   (I   J)    K;'#10'  end;'#10'end;';
+var
+  mWith, mWithout: TArray<TAtlasPairToken>;
+  mIndex: Integer;
+begin
+  mWith := TAtlasPairs.Analyze(cWith);
+  mWithout := TAtlasPairs.Analyze(cWithout);
+  Assert.AreEqual(Integer(Length(mWithout)), Integer(Length(mWith)));
+  for mIndex := 0 to High(mWith) do
+  begin
+    Assert.AreEqual(mWithout[mIndex].Line, mWith[mIndex].Line);
+    Assert.AreEqual(mWithout[mIndex].Character, mWith[mIndex].Character);
+    Assert.AreEqual(mWithout[mIndex].Depth, mWith[mIndex].Depth);
+    Assert.AreEqual(mWithout[mIndex].Unpaired, mWith[mIndex].Unpaired);
+    Assert.AreEqual(mWithout[mIndex].Owner, mWith[mIndex].Owner);
+  end;
+  Assert.AreEqual('procedure@0* begin@0 if@1* (@0 )@0 [@0 ]@0 then@1* begin@1 (@0 )@0 end@1 end@0',
+    DescribeTokens(cWith, True));
+end;
+
+/// <summary>Unit wie im Handtest (#3504): 1 500 Routinen mit je einer langen Zeile voller Rechenzeichen. Vorher
+/// las die Analyse jedes Rechenzeichen als Token und verglich jedes Wort über MatchStr mit allen Schlüsselwörtern.
+/// </summary>
+procedure TAtlasPairsTests.LargeUnitStaysFast;
+var
+  mBuilder: TStringBuilder;
+  mLong, mText: string;
+  mIndex: Integer;
+  mBlocks: TArray<TAtlasPairBlock>;
+  mTokens: TArray<TAtlasPairToken>;
+  mWatch: TStopwatch;
+begin
+  mLong := 'AWert + 1';
+  for mIndex := 1 to 25 do
+  begin
+    mLong := mLong + ' + AWert * 2 - 3';
+  end;
+  mBuilder := TStringBuilder.Create;
+  try
+    mBuilder.Append('unit Gross;'#10'interface'#10'type'#10'  TRechner = class'#10'  public'#10);
+    for mIndex := 1 to 1500 do
+    begin
+      mBuilder.Append('    function Schritt' + IntToStr(mIndex) + '(AWert: Integer): Integer;'#10);
+    end;
+    mBuilder.Append('  end;'#10'implementation'#10);
+    for mIndex := 1 to 1500 do
+    begin
+      mBuilder.Append('function TRechner.Schritt' + IntToStr(mIndex) + '(AWert: Integer): Integer;'#10'begin'#10 +
+        '  Result := ' + mLong + ';'#10'end;'#10);
+    end;
+    mBuilder.Append('end.');
+    mText := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+  mWatch := TStopwatch.StartNew;
+  mTokens := TAtlasPairs.Analyze(mText, mBlocks);
+  mWatch.Stop;
+  // class … end, je Routine Kopf, begin, end und die Klammern im Interface- und im Implementation-Kopf.
+  Assert.AreEqual(2 + 1500 * 7, Integer(Length(mTokens)));
+  Assert.AreEqual(1 + 1500, Integer(Length(mBlocks)));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 80, Format('Analyse %d ms', [mWatch.ElapsedMilliseconds]));
+  mText := '';
+  mTokens := nil;
+  mBlocks := nil;
 end;
 
 initialization

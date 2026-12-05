@@ -26,6 +26,8 @@ type
     procedure CodeStartSkipsBlanks;
     [Test]
     procedure SymbolColorFollowsTheKind;
+    [Test]
+    procedure HideTargetIsTheColumnAtTheLine;
   end;
 
 implementation
@@ -34,6 +36,8 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Editor.Elements,
+  Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Editor.GutterColumn,
   Atlas.IDE.Editor.Gutter.Hosting.Panel;
 
@@ -138,6 +142,17 @@ begin
     Cardinal(TAtlasGutterPanel.SymbolColor(TAtlasGutterSymbol.Hint, mColors, $FFFFFF)));
   Assert.AreEqual(Cardinal(TAtlasColorMath.Mix(mColors.Accent, $FFFFFF, 0.95)),
     Cardinal(TAtlasGutterPanel.SymbolColor(TAtlasGutterSymbol.Action, mColors, $FFFFFF)));
+end;
+
+procedure TAtlasGutterPanelTests.HideTargetIsTheColumnAtTheLine;
+var
+  mTarget: TAtlasHideTarget;
+begin
+  mTarget := TAtlasGutterPanel.HideTarget('C:\Src\Main.pas', 12, '  Run;');
+  Assert.AreEqual(Ord(TAtlasDrawnElement.GutterColumn), Ord(mTarget.Element));
+  Assert.AreEqual('C:\Src\Main.pas', mTarget.FileName);
+  Assert.AreEqual(12, mTarget.Line);
+  Assert.AreEqual(TAtlasDrawnElements.Anchor('  Run;'), mTarget.Anchor);
 end;
 
 initialization

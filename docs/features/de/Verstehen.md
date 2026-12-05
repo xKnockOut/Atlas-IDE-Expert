@@ -8,14 +8,14 @@ Zurück zum [README](../../../README_DE.md)
 
 **Hover-Tooltip** im Atlas-Stil statt Help Insight:
 
-- Deklaration, bei Mitgliedern generischer Typen mit den Typargumenten der Instanz (`Add(const Value: TFinding)` bei `FFindings: TObjectList<TFinding>`) und der Bindung samt Herkunft darunter (#2566, `hints.genericBindings`)
+- Deklaration, bei Mitgliedern generischer Typen mit den Typargumenten der Instanz (`Add(const Value: TFinding)` bei `FFindings: TObjectList<TFinding>`) und der Bindung samt Herkunft darunter, im Atlas-Tooltip mit anklickbaren Typen (#2566, `hints.genericBindings`)
 - XMLDoc in auf- und zuklappbaren Abschnitten
 - anklickbare Typen, Vererbungskette
 - Werte von Konstanten, Mengen und Resourcestrings
 - published-Mitglieder von Komponenten als Tabelle
-- Mitglieder von Records, Klassen und Interfaces: Felder (mit Zweig des varianten Teils), Properties mit Zugriff, Methoden zugeklappt, geerbte mit deklarierendem Typ; nur was von der Hover-Stelle aus sichtbar ist (#3076, `hints.typeMembers`)
-- „Kann auslösen“ über Routinen: Exception-Klassen aus raise, XMLDoc und bekannten RTL-Routinen, auch über aufgerufene Routinen bis Tiefe 3 (`hints.raisesDepth`), je Klasse mit dem kürzesten Weg; was ein except derselben Routine fängt, fällt weg; virtuelle Aufrufe und Methodenzeiger werden als nicht verfolgt gezählt (#2598, `hints.raises`)
-- über Ereignis-Eigenschaften die verdrahteten Handler aus Formular und Code (#2592, `hints.eventBindings`)
+- Mitglieder von Records, Klassen und Interfaces: Felder (mit Zweig des varianten Teils), Properties mit Zugriff, Methoden zugeklappt, geerbte mit deklarierendem Typ; nur was von der Hover-Stelle aus sichtbar ist; im Atlas-Tooltip als Tabelle mit Namen als Sprung zur Deklaration, dem Schalter „geerbte“, „Liste kopieren“ (Strg+C) und bei Komponenten dem Wechsel „Alle Mitglieder (n)“ neben der published-Ansicht (#3076, `hints.typeMembers`)
+- „Kann auslösen“ über Routinen: Exception-Klassen aus raise, XMLDoc und bekannten RTL-Routinen, auch über aufgerufene Routinen bis Tiefe 3 (`hints.raisesDepth`), je Klasse mit dem kürzesten Weg; was ein except derselben Routine fängt, fällt weg; virtuelle Aufrufe und Methodenzeiger werden als nicht verfolgt gezählt; im Atlas-Tooltip springt ein Klick auf die Klasse zur Fundstelle (#2598, `hints.raises`)
+- über Ereignis-Eigenschaften die verdrahteten Handler aus Formular und Code, im Atlas-Tooltip mit dem Handler als Sprung zum Rumpf (#2592, `hints.eventBindings`)
 - Symbole in `{$IFDEF}` mit ihrer Herkunft
 - Aktionen (Gehe zu, Verwendungen, Deklaration kopieren, Hilfe)
 
@@ -155,6 +155,18 @@ Einstellungen: `callHierarchy.diagram`
 
 ## Units und Abhängigkeiten
 
+<a id="window-atlasdocbrowser"></a>
+## Atlas-Doku (#2430)
+
+Fenster *Atlas-Doku*, *Ansicht › Atlas › Atlas-Doku*, `help.docBrowser`.
+
+- XMLDoc des Projekts als Baum Unit › Typ › Mitglied, je Knoten mit Abdeckung; undokumentierte Einträge grau
+- Suche über Namen und Doku, Filter *Nur undokumentiert*, Sichtbarkeit nach `help.docBrowser.visibility`
+- rechts die Seite wie im Hover: Signatur, Beschreibung, Abschnitte, Vorfahren, Interfaces, Nachfahren, Mitglieder und Überladungen; Namen sind Verweise
+- Verlauf mit Alt+←/→ und den Maustasten 4/5
+- *Zur Quelle* springt in den Editor, *Doku anlegen* fügt ein ///-Gerüst ein, *Im Browser öffnen* zeigt die Seite der Doku-Webseite
+- *Mit Editor verknüpfen* (`help.docBrowser.linkWithEditor`) folgt dem Cursor; *In Atlas-Doku zeigen* im Kontextmenü des Editors öffnet die Seite zur Stelle
+
 <a id="window-atlasunitrelations"></a>
 ### Unit-Beziehungen (#593)
 
@@ -201,6 +213,7 @@ Einstellungen: `unitSearch.replaceUseUnitDialog`, `unitSearch.replaceFormsDialog
 - Nur solche Zyklen nennen den Compilercode (F2092 bei einer Unit, die sich selbst nennt), Zyklen über implementation-uses nicht, weil Delphi sie übersetzt (#1383).
 - Im Hover ist jede Unit ein Verweis auf ihren uses-Eintrag, dazu „Graph zeigen“ (Unit-Beziehungen).
 - Korrektur „In implementation-uses verschieben“ (sortiert wie `sortUses`), wenn das interface nichts aus der Unit braucht, sonst Sprünge zu den Bezeichnern, die sie brauchen.
+- Würde das Verschieben ändern, aus welcher Unit ein gleichnamiger Bezeichner im implementation-Teil kommt (Delphi sucht die letzte Unit zuerst), bietet Atlas die Korrektur nicht an; der Befehl „Verschieben“ der Unit-Beziehungen lehnt mit „Nach dem Verschieben käme … aus … statt aus …“ ab (#3447).
 - Eine Unit, die sich selbst nennt, ist ein Fehler mit „Eintrag entfernen“.
 - implementation-Zyklen nur mit `usesCycleImplementation` als Hinweis.
 - Dieselbe Meldung in Problemliste, MCP und CLI.

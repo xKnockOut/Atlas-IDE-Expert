@@ -6,11 +6,16 @@
 interface
 
 uses
-  Atlas.IDE.Editor.Hide.Contract;
+  Atlas.IDE.Editor.Hide.Contract,
+  Atlas.IDE.Editor.Hide.TeamFile;
 
 type
   TAtlasHideTeamFileProvider = class(TInterfacedObject, IAtlasHideTeamFile)
+  private
+    FProject: TAtlasHideProjectFile;
   public
+    /// <summary>AProject ist die Teamdatei des aktiven Projekts.</summary>
+    constructor Create(const AProject: TAtlasHideProjectFile);
     function Folder(out AFileName: string): string;
     function Add(const ASetting, APlaceFile, AAnchor: string; out AFileName: string;
       out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean;
@@ -20,26 +25,32 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.HiddenPlaces,
-  Atlas.IDE.Editor.Hide.TeamFile;
+  Atlas.Plugin.Settings.HiddenPlaces;
 
 { TAtlasHideTeamFileProvider }
 
+constructor TAtlasHideTeamFileProvider.Create(const AProject: TAtlasHideProjectFile);
+begin
+  inherited Create;
+  FProject := AProject;
+end;
+
 function TAtlasHideTeamFileProvider.Folder(out AFileName: string): string;
 begin
-  Result := TAtlasIdeHideTeamFile.Folder(AFileName);
+  Result := TAtlasIdeHideTeamFile.Folder(FProject, AFileName);
 end;
 
 function TAtlasHideTeamFileProvider.Add(const ASetting, APlaceFile, AAnchor: string; out AFileName: string;
   out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean;
 begin
-  Result := TAtlasIdeHideTeamFile.Add(TAtlasHiddenPlace.Create(ASetting, APlaceFile, AAnchor), AFileName, AFailure,
-    AError);
+  Result := TAtlasIdeHideTeamFile.Add(FProject, TAtlasHiddenPlace.Create(ASetting, APlaceFile, AAnchor), AFileName,
+    AFailure, AError);
 end;
 
 function TAtlasHideTeamFileProvider.Remove(const AFileName, ASetting, APlaceFile, AAnchor: string): Boolean;
 begin
-  Result := TAtlasIdeHideTeamFile.Remove(AFileName, TAtlasHiddenPlace.Create(ASetting, APlaceFile, AAnchor));
+  Result := TAtlasIdeHideTeamFile.Remove(FProject, AFileName,
+    TAtlasHiddenPlace.Create(ASetting, APlaceFile, AAnchor));
 end;
 
 end.

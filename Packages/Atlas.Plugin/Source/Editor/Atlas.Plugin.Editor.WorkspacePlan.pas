@@ -21,10 +21,8 @@ uses
   Atlas.Plugin.Editor.Contract;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Nicht geöffnete Dateien: im Editor öffnen oder auf die Platte schreiben.</summary>
-  TAtlasUnopenedPolicy = (OpenInEditor, WriteToDisk);
-{$SCOPEDENUMS OFF}
+  /// <summary>Nicht geöffnete Dateien (Atlas.Plugin.Editor.Contract).</summary>
+  TAtlasUnopenedPolicy = Atlas.Plugin.Editor.Contract.TAtlasUnopenedPolicy;
 
   TAtlasUnopenedPolicies = class
   public
@@ -128,7 +126,7 @@ type
     procedure DropCreate(const AFileName: string);
     procedure PlanCreate(const AFileName, AProject: string; const AContent: TAtlasTextFileContent);
     /// <summary>Ziel existiert schon: True = ersetzen, False = Operation auslassen.</summary>
-    function MayReplace(const AFileName: string; const AOperation: TLspFileOperation): Boolean;
+    class function MayReplace(const AFileName: string; const AOperation: TLspFileOperation): Boolean; static;
     procedure SetTarget(const AFileName, AProject: string; const AContent: TAtlasTextFileContent);
     /// <summary>Projekt für eine neue Datei: das des Edits (#274) oder das aktive.</summary>
     function NewFileProject(const AFileName: string): string;
@@ -151,7 +149,7 @@ type
     /// <summary>Änderungen an neuen Dateien in deren Inhalt, die übrigen in APlan.Files; ersetzte Dateien ohne
     /// eigene Änderungen bekommen einen Eintrag. False mit APlan.Error, wenn eine Datei gelöscht wird.</summary>
     function PlanTexts(const AFiles: TArray<TLspFileEdits>; var APlan: TAtlasEditPlan): Boolean;
-    function Operations(AList: TList<TAtlasPlannedOperation>): TArray<TAtlasPlannedOperation>;
+    class function Operations(AList: TList<TAtlasPlannedOperation>): TArray<TAtlasPlannedOperation>; static;
   public
     constructor Create(const AEnvironment: IAtlasEditEnvironment);
     destructor Destroy; override;
@@ -299,7 +297,7 @@ begin
   end;
 end;
 
-function TPlanBuilder.MayReplace(const AFileName: string; const AOperation: TLspFileOperation): Boolean;
+class function TPlanBuilder.MayReplace(const AFileName: string; const AOperation: TLspFileOperation): Boolean;
 begin
   if AOperation.Overwrite then
   begin
@@ -535,7 +533,7 @@ begin
   end;
 end;
 
-function TPlanBuilder.Operations(AList: TList<TAtlasPlannedOperation>): TArray<TAtlasPlannedOperation>;
+class function TPlanBuilder.Operations(AList: TList<TAtlasPlannedOperation>): TArray<TAtlasPlannedOperation>;
 var
   mKept: TList<TAtlasPlannedOperation>;
   mItem: TAtlasPlannedOperation;

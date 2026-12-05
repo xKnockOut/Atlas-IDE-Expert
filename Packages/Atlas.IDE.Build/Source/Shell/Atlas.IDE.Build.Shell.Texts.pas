@@ -1,0 +1,137 @@
+﻿unit Atlas.IDE.Build.Shell.Texts;
+
+// Oberflächentexte des Moduls Build-Werkzeuge: Optionsseite, Befehle und Menü,
+// auf Deutsch und Englisch (#1455).
+// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+// daher keine eigene Meldung.
+// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+
+interface
+
+{$SCOPEDENUMS ON}
+
+type
+  TAtlasBuildTextId = (
+    StartProfilesCommand, TasksRunCommand, TasksRunChecksCommand, TasksRepeatCommand, TasksCancelCommand,
+    TasksOutputCommand, TasksFindingsCommand, MenuGroupBuild, TasksMenuEmpty, CompilerSwitchesCommand,
+    SettingsStartProfiles, SettingsStartProfilesStatusField, SettingsOpenBuildTitle, SettingsOpenBuild,
+    SettingsOpenBuildNone, SettingsOpenBuildCheck, SettingsOpenBuildMake, SettingsOpenBuildBuild,
+    SettingsOpenBuildScope, SettingsOpenBuildScopeAll, SettingsOpenBuildScopeActive, SettingsOpenBuildDelay,
+    SettingsOpenBuildExclude, SettingsOpenBuildConfig, SettingsOpenBuildPlatform, SettingsTasksTitle,
+    SettingsTasksEnabled, SettingsTasksProblemsFromOutput, SettingsTasksBeforeBuild, SettingsTasksBeforeBuildOff,
+    SettingsTasksBeforeBuildWarn, SettingsTasksBeforeBuildBlock, SettingsTasksSaveBeforeRun,
+    SettingsTasksRunChecksParallel, SettingsTasksOnlyFindings, SettingsBuildCompilerSwitches,
+    SettingsBuildSwitchesInStatusBar, SettingsStopRunningProgram, SettingsStopRunningProgramAsk,
+    SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever);
+
+  TAtlasBuildTexts = class
+  public
+    class function Text(AId: TAtlasBuildTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasBuildTextId; const AArgs: array of const): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Localization.Strings;
+
+const
+  cTexts: array[TAtlasLanguage, TAtlasBuildTextId] of string = (
+    ('Startprofil: …',
+     'Aufgabe ausführen …',
+     'Alle Prüfungen ausführen',
+     'Letzte Aufgabe wiederholen',
+     'Aufgaben abbrechen',
+     'Aufgaben: nur Befunde / ganze Ausgabe',
+     'Aufgaben: Befunde ein- oder ausblenden …',
+     'Build',
+     '(keine Aufgaben in atlas.json)',
+     'Atlas: Compiler-Schalter',
+     'Startprofile (Befehl „Startprofil: …“, Startoptionen setzen)',
+     'Startprofil in der Statusleiste anzeigen',
+     'Beim Öffnen eines Projekts oder einer Projektgruppe',
+     'Einmal bauen:',
+     'nicht bauen',
+     'Syntaxprüfung',
+     'Compilieren (Make)',
+     'Erzeugen (Build)',
+     'In einer Projektgruppe:',
+     'alle Projekte',
+     'nur das aktive Projekt',
+     'Warten, bis die IDE ruhig ist (ms):',
+     'Nicht bauen (Projektnamen, durch Komma getrennt):',
+     'Konfiguration (leer = wie im Projekt):',
+     'Zielplattform (leer = wie im Projekt):',
+     'Projektaufgaben',
+     'Projektaufgaben aus atlas.json anbieten',
+     'Fundstellen als Befunde in Problemliste und Editor',
+     'Prüfungen (Gruppe check) vor dem Build',
+     'nicht ausführen',
+     'ausführen, der Build läuft weiter',
+     'ausführen, Verstöße brechen den Build ab',
+     'Geänderte Dateien vor dem Start speichern',
+     'Prüfungen gleichzeitig statt nacheinander',
+     'Im Register „Atlas-Aufgaben“ nur Befunde zeigen',
+     'Fenster „Compiler-Schalter“ (wirksame Schalter an der Cursorposition mit Herkunft)',
+     'Abweichende Schalter in der Statusleiste zeigen',
+     'Läuft das Programm noch, vor dem Build:',
+     'fragen',
+     'beenden',
+     'nichts tun'),
+    ('Start profile: …',
+     'Run task …',
+     'Run all checks',
+     'Repeat last task',
+     'Cancel tasks',
+     'Tasks: findings only / whole output',
+     'Tasks: show or hide findings …',
+     'Build',
+     '(no tasks in atlas.json)',
+     'Atlas: Compiler switches',
+     'Start profiles (command “Start profile: …”, set run options)',
+     'Show start profile in the status bar',
+     'When opening a project or project group',
+     'Build once:',
+     'do not build',
+     'Syntax check',
+     'Compile (Make)',
+     'Build',
+     'In a project group:',
+     'all projects',
+     'only the active project',
+     'Wait until the IDE is idle (ms):',
+     'Do not build (project names, separated by commas):',
+     'Configuration (empty = as in the project):',
+     'Target platform (empty = as in the project):',
+     'Project tasks',
+     'Offer project tasks from atlas.json',
+     'Findings in the problem list and the editor',
+     'Checks (group check) before the build',
+     'do not run',
+     'run, the build continues',
+     'run, violations cancel the build',
+     'Save changed files before running',
+     'Run checks in parallel',
+     'Show only findings in the "Atlas tasks" tab',
+     'Compiler switches window (effective switches at the cursor with their origin)',
+     'Show deviating switches in the status bar',
+     'If the program is still running, before the build:',
+     'ask',
+     'stop it',
+     'do nothing'));
+
+{ TAtlasBuildTexts }
+
+class function TAtlasBuildTexts.Text(AId: TAtlasBuildTextId): string;
+begin
+  Result := cTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasBuildTexts.Fmt(AId: TAtlasBuildTextId; const AArgs: array of const): string;
+begin
+  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+end.

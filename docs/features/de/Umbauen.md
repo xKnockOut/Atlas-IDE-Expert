@@ -6,7 +6,7 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 
 ## Umbenennen und Signatur
 
-- **Umbenennen** projektweit mit Vorschau, samt `.dfm`/`.fmx` und automatisch benannter Ereignis-Handler; die XML-Doku zieht mit (`<param>`, `<paramref>`, `cref`)
+- **Umbenennen** projektweit mit Vorschau, samt `.dfm`/`.fmx` und automatisch benannter Ereignis-Handler; die XML-Doku zieht mit (`<param>`, `<paramref>`, `<typeparam>`, `<typeparamref>`, `cref`); auch Typparameter (`T` in `TListe<T>` samt Rümpfen, `U` in `Suche<U>`) lassen sich umbenennen
 - **Signatur ändern** im Dialog: Parameter hinzufügen, entfernen, verschieben, umbenennen, mit Vorschau; die `<param>` der XML-Doku folgen der neuen Reihenfolge, entfernte bleiben als Kommentar stehen
 
 ## Umbauten im Code
@@ -103,7 +103,16 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 - Das neue Feld wird in jedem Konstruktor direkt hinter `inherited` erzeugt und im Destruktor vor `inherited` freigegeben (`refactoring.freeFieldsStyle`); fehlen sie, legt Atlas `Create` bzw. bei einem Vorfahren `AfterConstruction` und `Destroy` an. Freigaben gewählter Felder wandern in einen Destruktor der neuen Klasse.
 - Nicht wählbar mit Grund: published-Mitglieder, class-Mitglieder, nicht private Felder, virtuelle Methoden und Nachrichten, Methoden mit `inherited` oder `Self` allein, Index- und Array-Properties, generische Klassen.
 - Abgelehnt mit Grund: Gewähltes braucht ein bleibendes Mitglied, ein Feld wird außerhalb der Klasse benutzt, ein Konstruktor benutzt Gewähltes vor dem Erzeugen.
+- In der IDE zeigt der Dialog „Mitglieder herauslösen“ Name der neuen Klasse, Ziel-Unit, Feld der alten Klasse und den Haken „Aufrufer umschreiben statt weiterleiten“; die Spalte „Grund“ nennt den Hinweis („nutzt auch FName“). Wer dort ein weiteres Feld anhakt, bekommt die Methoden und Properties dazu, die nur Gewähltes benutzen.
 - Vorschau aller Dateien und ein Rückgängig-Schritt; Einstellung `refactoring.extractClass` (Vorgabe an)
+
+### **Unit aufteilen**
+
+- Strg+. auf der Zeile `unit` einer Unit, die länger ist als die Grenze von `metric-unit-length`, oder „Unit aufteilen …“ im Kontextmenü des Editors.
+- Der Dialog schlägt Gruppen eng verbundener Deklarationen vor (Klassen samt Methodenrümpfen bleiben zusammen); was viele Gruppen brauchen, liegt in `<Unit>.Internals`, Gruppen, die private Mitglieder der anderen brauchen, werden zusammengelegt.
+- Links der Baum der Gruppen mit ihren Deklarationen und Zeilen, rechts die uses zwischen den Gruppen und die Warnungen: Zyklus im interface, viel genutzte Deklarationen, private oder geschützte Mitglieder, Deklarationen, die ins interface kommen.
+- Deklarationen per Ziehen in eine andere Gruppe, F2 benennt eine Gruppe um, „Neue Gruppe“ legt eine leere an; der Server rechnet nach jeder Änderung neu. Eine Gruppe behält den Namen der Ausgangsunit.
+- „Vorschau …“ zeigt alle Dateien: die neuen Units neben der alten, die verkleinerte Ausgangsunit, die uses der Units, die sie verwenden, und die Einträge in .dpr bzw. .dpk und .dproj. Ein Rückgängig-Schritt; Einstellung `refactoring.splitUnit` (Vorgabe an). Über MCP liefert `split_unit` denselben Vorschlag ohne Änderung.
 
 ### **Typ ändern über den Datenfluss**
 
@@ -111,7 +120,7 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 - Atlas folgt dem Datenfluss in beide Richtungen (Woher und Wohin) über das Projekt und ändert jede Deklaration, die denselben Wert mit demselben alten Typ hält:
   - die Property und ihren Setter-Parameter, Parameter, an die der Wert geht, lokale Variablen, die ihn zwischenspeichern, Rückgabetypen von Funktionen, die ihn liefern,
   - bei Parametern und Rückgabetypen alle Köpfe der Routine: Deklaration, Rumpf, Vorfahren, Überschreibungen und Interfaces.
-- Vorschau mit Haken: jede Deklaration mit Fundort und der Stelle, über die der Wert kommt; eine abgewählte bleibt, und dort endet die Ausbreitung.
+- Vorschau mit Haken: jede Deklaration mit Fundort und der Stelle, über die der Wert kommt; eine abgewählte bleibt, und dort endet die Ausbreitung. In der IDE kommt die Liste nach der Frage nach dem Typ, die Stellen zum Prüfen stehen darüber und nach dem Übernehmen auch in der Meldungsansicht.
 - Prüfen, nicht geändert: Ziele außerhalb des Projekts (VCL-Property, RTL-Routine), Deklarationen mit anderem Typ, Typumwandlungen, unsichere Kanten (Zeiger, `absolute`, `Move`) und Werte, die das Projekt verlassen (`IntToStr(X)`), stehen mit Grund in einer eigenen Liste.
 - Vorab geprüft: Die Regeln der Gruppe „Compiler vorab“ laufen über den geänderten Text (auch `narrowing-assignment` aus dem Profil strict); was erst danach anschlägt, etwa die Zuweisung an eine abgewählte `Integer`-Variable, steht mit der Regel unter „Prüfen“.
 - Steht der Name mit anderen in einer Deklaration (`FAnzahl, FRest: Integer`), wird sie geteilt; Units des neuen Typs kommen ins `uses`.
@@ -142,6 +151,7 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 - **Sicher löschen** (Alt+Entf):
   - Methode, Feld, Property, Typ, Konstante, Variable, Routine oder ganze Unit erst nach der Suche nach Verwendungen im Projekt, in Formularen und uses-Listen löschen
   - Überschreibungen und Freigewordenes auf Wunsch mit
+  - mehrere Mitglieder einer Klasse in einem Durchgang über die Mehrfachauswahl der Gliederung (#2578): Verwendungen untereinander zählen nicht, eine Vorschau, je Datei ein Rückgängig-Schritt
 - **Variable und Methode einbetten** *(experimentell)*
 - **Klasse in eigene Unit verschieben** *(experimentell)*
 - **uses nachziehen nach dem Umbenennen einer Unit** *(experimentell)*

@@ -69,7 +69,7 @@ type
     FRefresh: ILspSignal;
     FProgress: ILspProgress;
     FTimeoutMs: Cardinal;
-    function PositionParams(const AFileName: string; ALine, ACharacter: Integer): TJSONObject;
+    class function PositionParams(const AFileName: string; ALine, ACharacter: Integer): TJSONObject; static;
     /// <summary>ATimeoutMs, wenn gesetzt; sonst das Zeitlimit der Sitzung.</summary>
     function TimeoutOr(ATimeoutMs: Cardinal): Cardinal;
     /// <summary>Wurde AFileName abgeglichen und nicht geschlossen? Threadsicher.</summary>
@@ -382,7 +382,7 @@ begin
   end;
 end;
 
-function TLspSessionBase.PositionParams(const AFileName: string; ALine, ACharacter: Integer): TJSONObject;
+class function TLspSessionBase.PositionParams(const AFileName: string; ALine, ACharacter: Integer): TJSONObject;
 var
   mPosition: TJSONObject;
 begin

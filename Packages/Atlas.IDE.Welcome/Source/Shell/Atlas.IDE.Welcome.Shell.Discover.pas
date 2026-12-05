@@ -113,15 +113,15 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Commands.Usage,
   Atlas.Plugin.Settings.Values,
-  Atlas.Core.Commands.ShortcutTips,
+  Atlas.Plugin.Commands.ShortcutTips,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Commands.Usage,
-  Atlas.IDE.Commands.ShortcutTips,
-  Atlas.IDE.Results.Commands,
-  Atlas.IDE.Foundation.Host,
+  Atlas.IDE.Base.Commands.Hosting.Usage,
+  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
+  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Welcome.Page.Hosting.Discover;
 
 function English: Boolean;

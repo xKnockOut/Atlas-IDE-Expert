@@ -44,6 +44,14 @@
 //     des Kontexts ohne Überschrift hinter die Treffer, Rest unter der Überschrift RestHeader („Weitere
 //     Einträge“, gedämpft). Beide in Rang- und Namensfolge, ohne Aktionen, Hinweise und Tippfehler-Treffer,
 //     vor der Gruppe des unbekannten Namens.
+//   - Erwarteter Typ T (#3233, abschaltbar über ExpectedTypeGroups): „Passt zu T“, dann „Enthält T“ (Einträge mit
+//     ContainsVia wie Memo1.Lines), dann „Weitere“. Ein Enthält-Eintrag hält die Gruppen auch ohne Passendes.
+//     Nicht passende Formulareinträge stehen dann als Formularblock vor „Weitere“, passende bleiben oben.
+//     Typ-Einträge, die nicht passen, blendet das Popup ab (UnfitType).
+//   - Innerhalb von „Passt zu“ (#3248, FitRank): die bei Result := angelegte Variable (CreatedHere) und der
+//     vorgeschlagene Owner (PreferredOwner) zuerst, ohne Präfix dann die zuletzt verwendeten Werte (RecentUse),
+//     dann die übrigen, abstrakte Typen (AbstractType), freigegebene Werte (Released) und zuletzt Typen mit
+//     .Create für ein schon belegtes Ziel (FitsLate). Mit Präfix ordnet RecentUse nur bei gleicher Güte.
 
 interface
 
@@ -58,11 +66,9 @@ type
 
   TAtlasChipCounts = Atlas.Plugin.Completion.Contract.TAtlasChipCounts;
 
-  /// <summary>Was mit Präfix außer den Treffern sichtbar bleibt (#497).</summary>
-  TAtlasListMode = (Filter, All, Rest);
+  TAtlasListMode = Atlas.Plugin.Completion.Contract.TAtlasListMode;
 
-  /// <summary>Wo der Listenmodus gilt (#497): nur in Mitgliederlisten nach "." oder überall.</summary>
-  TAtlasListScope = (Members, Everywhere);
+  TAtlasListScope = Atlas.Plugin.Completion.Contract.TAtlasListScope;
 
   /// <summary>Schreibweise der Listenmodi in den Einstellungen.</summary>
   TAtlasListModes = class
@@ -87,6 +93,9 @@ type
     ListMode: TAtlasListMode;
     /// <summary>Nur wegen der Sichtbarkeit fehlende Mitglieder zeigen (#2108, zweites Strg+Leertaste).</summary>
     ShowInaccessible: Boolean;
+    /// <summary>Gruppe „Enthält“, Formularblock, Reihenfolge nach dem Verlauf der Routine (#3233, #3248); Vorgabe
+    /// an. Aus: Einträge mit ContainsVia fehlen, die Felder des Verlaufs zählen nicht.</summary>
+    ExpectedTypeGroups: Boolean;
     class function Defaults: TAtlasRankOptions; static;
   end;
 
@@ -137,6 +146,18 @@ type
     /// <summary>Zuschlag für ACount Stellen im Projekt (#2109): 0 ohne, sonst 1 bis cMaxProjectBoost, logarithmisch
     /// (1 → 1, 8 → 5, 200 → 12).</summary>
     class function ProjectBoost(ACount: Integer): Integer; static;
+    /// <summary>Passt ein Typ-Eintrag (Typ, Klasse, Interface) zum erwarteten Typ (#3233)? Einmal je Liste.
+    /// </summary>
+    class function AnyTypeFits(const AItems: TAtlasCompletionItems): Boolean; static;
+    /// <summary>Typ-Eintrag, der weder zum erwarteten Typ passt noch ihn enthält (#3233): wird abgeblendet, aber
+    /// nur, wenn AAnyTypeFits (die Erwartung ist eine Klasse bzw. ein Interface).</summary>
+    class function UnfitType(const AItem: TAtlasCompletionItem; AAnyTypeFits: Boolean): Boolean; static;
+    /// <summary>Steht AItem unter der Überschrift des Formulars (#455)? Ein Eintrag „Enthält …“ (#3233) steht
+    /// unter seiner eigenen Gruppe.</summary>
+    class function InFormGroup(const AItem: TAtlasCompletionItem): Boolean; static;
+    /// <summary>Steht AItem in der Gruppe einer Typprüfung (#2107)? Ein Eintrag „Enthält …“ (#3233) nicht.
+    /// </summary>
+    class function InGuardGroup(const AItem: TAtlasCompletionItem): Boolean; static;
   end;
 
 implementation
@@ -156,6 +177,7 @@ begin
   Result.Boost := nil;
   Result.ListMode := TAtlasListMode.Filter;
   Result.ShowInaccessible := False;
+  Result.ExpectedTypeGroups := True;
 end;
 
 { TAtlasListModes }
@@ -382,25 +404,99 @@ end;
 /// <summary>Eintrag der Gruppe oben nach einer Typprüfung (#2107)?</summary>
 function IsGuarded(const AItem: TAtlasCompletionItem): Boolean;
 begin
-  Result := (AItem.Narrowed <> '') or (AItem.DescendantOf <> '');
+  Result := TAtlasRanking.InGuardGroup(AItem);
 end;
 
-/// <summary>0 = passt zum erwarteten Typ, 1 = übrige, 2 = ohne erwarteten Typ.</summary>
+/// <summary>Eintrag der Formulargruppe (#455)?</summary>
+function InForm(const AItem: TAtlasCompletionItem): Boolean;
+begin
+  Result := TAtlasRanking.InFormGroup(AItem);
+end;
+
+const
+  /// <summary>Gruppen zum erwarteten Typ (#417, #3233).</summary>
+  cGroupFitting = 0;
+  cGroupContaining = 1;
+  cGroupOther = 2;
+  cGroupUntyped = 3;
+
+/// <summary>Passt zum erwarteten Typ, enthält ihn (#3233), übrige, ohne erwarteten Typ.</summary>
 function GroupOf(const AItem: TAtlasCompletionItem; AAnyFits: Boolean): Integer;
 begin
-  // Gruppen nur, wenn etwas passt: Teilergebnisse (#616) behalten den erwarteten Typ, auch wenn erst ein
-  // späteres Teil einen passenden Eintrag bringt.
+  // Gruppen nur, wenn etwas passt oder den Typ enthält: Teilergebnisse (#616) behalten den erwarteten Typ, auch
+  // wenn erst ein späteres Teil einen passenden Eintrag bringt.
   if not AAnyFits or (AItem.ExpectedType = '') then
   begin
-    Result := 2;
+    Result := cGroupUntyped;
   end
   else if AItem.Fits then
   begin
-    Result := 0;
+    Result := cGroupFitting;
+  end
+  else if AItem.ContainsVia <> '' then
+  begin
+    Result := cGroupContaining;
   end
   else
   begin
-    Result := 1;
+    Result := cGroupOther;
+  end;
+end;
+
+const
+  /// <summary>Stufen in „Passt zu“ (#3233, #3248), siehe FitRank.</summary>
+  cFitLead = 0;
+  cFitRecent = 1;
+  cFitPlain = 2;
+  cFitAbstract = 3;
+  cFitReleased = 4;
+  cFitLate = 5;
+
+/// <summary>Stufe eines passenden Eintrags; ARecent: zuletzt verwendete Werte bilden eine eigene Stufe (ohne
+/// Präfix).</summary>
+function FitRank(const AItem: TAtlasCompletionItem; ARecent: Boolean): Integer;
+begin
+  if not AItem.Fits then
+  begin
+    Result := cFitPlain;
+  end
+  else if AItem.FitsLate then
+  begin
+    // Typen mit .Create für ein schon belegtes Ziel: ein zweites Create leckte (#3233, #3251).
+    Result := cFitLate;
+  end
+  else if AItem.Released then
+  begin
+    Result := cFitReleased;
+  end
+  else if AItem.CreatedHere or AItem.PreferredOwner then
+  begin
+    Result := cFitLead;
+  end
+  else if AItem.AbstractType then
+  begin
+    Result := cFitAbstract;
+  end
+  else if ARecent and (AItem.RecentUse > 0) then
+  begin
+    Result := cFitRecent;
+  end
+  else
+  begin
+    Result := cFitPlain;
+  end;
+end;
+
+/// <summary>Rang der letzten Verwendung zum Vergleichen: 1 zuerst, ohne Verwendung zuletzt.</summary>
+function RecentKey(const AItem: TAtlasCompletionItem): Integer;
+begin
+  if AItem.Fits and (AItem.RecentUse > 0) then
+  begin
+    Result := AItem.RecentUse;
+  end
+  else
+  begin
+    Result := MaxInt;
   end;
 end;
 
@@ -625,6 +721,8 @@ type
     FNone: TAtlasCompletionItem;
     function ScoreOf(AIndex: Integer; const APattern: string): Integer;
     procedure Collect(const APattern: string; AFound: TList<Integer>);
+    function FormLeads(const AItem: TAtlasCompletionItem): Boolean;
+    function CompareFlow(A, B: Integer): Integer;
     function CompareKind(A, B: Integer): Integer;
     function CompareGroup(A, B: Integer): Integer;
     function CompareSecondary(A, B: Integer): Integer;
@@ -661,7 +759,8 @@ begin
   FAnyFits := False;
   for mIndex := 0 to High(FItems) do
   begin
-    if FItems[mIndex].Fits then
+    // Ein Eintrag „Enthält …“ (#3233) hält die Gruppen auch ohne Passendes.
+    if FItems[mIndex].Fits or (FOptions.ExpectedTypeGroups and (FItems[mIndex].ContainsVia <> '')) then
     begin
       FAnyFits := True;
       Break;
@@ -682,6 +781,18 @@ begin
   end;
 end;
 
+/// <summary>Bleibt AItem beim Sammeln außen vor? Umwandlungen (#490) setzt WithConversions vor ihr Original; nicht
+/// sichtbare Mitglieder (#2108) erst auf Wunsch; Einträge „Enthält …“ (#3233) nur mit ExpectedTypeGroups.</summary>
+function Skipped(const AItem: TAtlasCompletionItem; const AOptions: TAtlasRankOptions): Boolean;
+begin
+  Result := not TAtlasRanking.Matches(AItem, AOptions.Chip) or (AItem.Conversion <> '');
+  if not Result then
+  begin
+    Result := ((AItem.Inaccessible <> '') and not AOptions.ShowInaccessible) or
+      ((AItem.ContainsVia <> '') and not AOptions.ExpectedTypeGroups);
+  end;
+end;
+
 procedure TRanker.Collect(const APattern: string; AFound: TList<Integer>);
 const
   cMaxBoost = 99;
@@ -691,10 +802,7 @@ begin
   for mIndex := 0 to High(FItems) do
   begin
     FScores[mIndex] := TAtlasCompletionMatcher.cNoMatch;
-    // Umwandlungen (#490) setzt WithConversions vor ihr Original; nicht sichtbare Mitglieder (#2108) erst auf
-    // Wunsch.
-    if not TAtlasRanking.Matches(FItems[mIndex], FOptions.Chip) or (FItems[mIndex].Conversion <> '') or
-      ((FItems[mIndex].Inaccessible <> '') and not FOptions.ShowInaccessible) then
+    if Skipped(FItems[mIndex], FOptions) then
     begin
       Continue;
     end;
@@ -716,6 +824,38 @@ begin
   end;
 end;
 
+/// <summary>Steht AItem in der Formulargruppe ganz oben? Bei erwartetem Typ (#3233) nur, wenn er passt; die
+/// übrigen Formulareinträge folgen hinter „Passt zu“ und „Enthält“ als eigener Block.</summary>
+function TRanker.FormLeads(const AItem: TAtlasCompletionItem): Boolean;
+begin
+  Result := InForm(AItem) and not (FOptions.ExpectedTypeGroups and FAnyFits and (AItem.ExpectedType <> '') and
+    not AItem.Fits);
+end;
+
+/// <summary>Reihenfolge in „Passt zu“ nach dem Verlauf der Routine und der Art des Typs (#3233, #3248).</summary>
+function TRanker.CompareFlow(A, B: Integer): Integer;
+begin
+  Result := 0;
+  if not FOptions.ExpectedTypeGroups then
+  begin
+    Exit;
+  end;
+  // Nicht passende Formulareinträge als Block vorn in den übrigen.
+  Result := Ord(InForm(FItems[B])) - Ord(InForm(FItems[A]));
+  if (Result = 0) and InForm(FItems[A]) then
+  begin
+    Result := Ord(FItems[A].ByType) - Ord(FItems[B].ByType);
+  end;
+  if Result = 0 then
+  begin
+    Result := FitRank(FItems[A], FNoPattern) - FitRank(FItems[B], FNoPattern);
+  end;
+  if (Result = 0) and FNoPattern then
+  begin
+    Result := CompareValue(RecentKey(FItems[A]), RecentKey(FItems[B]));
+  end;
+end;
+
 /// <summary>Art des Eintrags: Favoriten, Hinweise, Formular, Angeheftetes, Aktionen, Postfix, Verfügbarkeit.</summary>
 function TRanker.CompareKind(A, B: Integer): Integer;
 begin
@@ -731,9 +871,9 @@ begin
   end;
   if Result = 0 then
   begin
-    Result := Ord(FItems[B].Form <> '') - Ord(FItems[A].Form <> '');
+    Result := Ord(FormLeads(FItems[B])) - Ord(FormLeads(FItems[A]));
   end;
-  if (Result = 0) and (FItems[A].Form <> '') then
+  if (Result = 0) and FormLeads(FItems[A]) then
   begin
     Result := Ord(FItems[A].ByType) - Ord(FItems[B].ByType);
   end;
@@ -765,6 +905,10 @@ end;
 function TRanker.CompareGroup(A, B: Integer): Integer;
 begin
   Result := GroupOf(FItems[A], FAnyFits) - GroupOf(FItems[B], FAnyFits);
+  if Result = 0 then
+  begin
+    Result := CompareFlow(A, B);
+  end;
   // Vollständige inherited-Aufrufe vor den Namen der Vorfahrmethoden (#482).
   if Result = 0 then
   begin
@@ -842,6 +986,11 @@ begin
   begin
     Result := CompareSecondary(A, B);
   end;
+  // Mit Präfix ordnet die letzte Verwendung in der Routine (#3253) erst bei gleicher Güte.
+  if (Result = 0) and FOptions.ExpectedTypeGroups then
+  begin
+    Result := CompareValue(RecentKey(FItems[A]), RecentKey(FItems[B]));
+  end;
   if Result = 0 then
   begin
     Result := ScopeRank(FItems[A]) - ScopeRank(FItems[B]);
@@ -902,9 +1051,10 @@ begin
   begin
     Result := AIsFirst or (APrevious.Unknown = '');
   end
-  else if AItem.Form <> '' then
+  else if InForm(AItem) then
   begin
-    Result := AIsFirst or (APrevious.Form = '');
+    // Bei erwartetem Typ (#3233) bilden die nicht passenden Formulareinträge einen eigenen Block.
+    Result := AIsFirst or not InForm(APrevious) or (FormLeads(AItem) <> FormLeads(APrevious));
   end
   else if IsGuarded(AItem) then
   begin
@@ -930,7 +1080,7 @@ function TRanker.FollowingHeader(const AItem, APrevious: TAtlasCompletionItem; c
 begin
   // Nach der Formulargruppe bzw. der Gruppe einer Typprüfung (#2107) eine Überschrift über dem Rest („Weitere“
   // bzw. die Gruppe zum erwarteten Typ).
-  if (APrevious.Form <> '') or IsGuarded(APrevious) then
+  if InForm(APrevious) or IsGuarded(APrevious) then
   begin
     Result := True;
   end
@@ -1124,6 +1274,39 @@ begin
       Inc(Result);
     end;
   end;
+end;
+
+class function TAtlasRanking.AnyTypeFits(const AItems: TAtlasCompletionItems): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to High(AItems) do
+  begin
+    if AItems[mIndex].Fits and (AItems[mIndex].Kind in [TAtlasItemKind.Type_, TAtlasItemKind.Class_,
+      TAtlasItemKind.Interface_]) then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;
+
+class function TAtlasRanking.UnfitType(const AItem: TAtlasCompletionItem; AAnyTypeFits: Boolean): Boolean;
+begin
+  Result := AAnyTypeFits and (AItem.Kind in [TAtlasItemKind.Type_, TAtlasItemKind.Class_, TAtlasItemKind.Interface_,
+    TAtlasItemKind.Record_, TAtlasItemKind.Enum]) and (AItem.ExpectedType <> '') and not AItem.Fits and
+    (AItem.ContainsVia = '');
+end;
+
+class function TAtlasRanking.InFormGroup(const AItem: TAtlasCompletionItem): Boolean;
+begin
+  Result := (AItem.Form <> '') and (AItem.ContainsVia = '');
+end;
+
+class function TAtlasRanking.InGuardGroup(const AItem: TAtlasCompletionItem): Boolean;
+begin
+  Result := ((AItem.Narrowed <> '') or (AItem.DescendantOf <> '')) and (AItem.ContainsVia = '');
 end;
 
 class function TAtlasRanking.IsHeader(AValue: Integer): Boolean;

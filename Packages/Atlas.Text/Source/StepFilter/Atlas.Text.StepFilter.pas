@@ -15,14 +15,12 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.StepFilter.Contract;
 
 type
-{$SCOPEDENUMS ON}
-  TStepFilterKind = (Getters, Setters, Trivial, Operators, EmptyConstructors);
-{$SCOPEDENUMS OFF}
-
-  TStepFilterKinds = set of TStepFilterKind;
+  TStepFilterKind = Atlas.Text.StepFilter.Contract.TStepFilterKind;
+  TStepFilterKinds = Atlas.Text.StepFilter.Contract.TStepFilterKinds;
 
   TStepFilterNames = class
   public const

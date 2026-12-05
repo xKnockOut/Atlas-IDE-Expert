@@ -8,13 +8,13 @@ Back to the [README](../../../README.md)
 
 In Atlas style instead of Help Insight:
 
-- declaration, for members of generic types with the type arguments of the instance (`Add(const Value: TFinding)` for `FFindings: TObjectList<TFinding>`) and the binding with its origin below (#2566, `hints.genericBindings`)
+- declaration, for members of generic types with the type arguments of the instance (`Add(const Value: TFinding)` for `FFindings: TObjectList<TFinding>`) and the binding with its origin below, in the Atlas tooltip with clickable types (#2566, `hints.genericBindings`)
 - XMLDoc in collapsible sections
 - clickable types, inheritance chain
 - values of constants, sets and resource strings
-- members of records, classes and interfaces: fields (with the branch of the variant part), properties with access, methods collapsed, inherited ones with their declaring type; only what is visible from the hover position (#3076, `hints.typeMembers`)
-- “Can raise” over routines: exception classes from raise, XMLDoc and known RTL routines, also through called routines up to depth 3 (`hints.raisesDepth`), each class with the shortest path; what an except of the same routine catches is left out; virtual calls and method pointers are counted as not followed (#2598, `hints.raises`)
-- over event properties the wired handlers from form and code (#2592, `hints.eventBindings`)
+- members of records, classes and interfaces: fields (with the branch of the variant part), properties with access, methods collapsed, inherited ones with their declaring type; only what is visible from the hover position; in the Atlas tooltip as a table with names as jumps to the declaration, the “inherited” switch, “Copy list” (Ctrl+C) and for components the switch “All members (n)” next to the published view (#3076, `hints.typeMembers`)
+- “Can raise” over routines: exception classes from raise, XMLDoc and known RTL routines, also through called routines up to depth 3 (`hints.raisesDepth`), each class with the shortest path; what an except of the same routine catches is left out; virtual calls and method pointers are counted as not followed; in the Atlas tooltip a click on the class jumps to its place (#2598, `hints.raises`)
+- over event properties the wired handlers from form and code, in the Atlas tooltip with the handler as a jump to its body (#2592, `hints.eventBindings`)
 - symbols in `{$IFDEF}` with their origin
 - actions (go to, usages, copy declaration, help)
 
@@ -178,6 +178,18 @@ Window *Atlas Hotspots*, *View › Atlas › Hotspots*, `hotspots.enabled`.
 
 ## Units and dependencies
 
+<a id="window-atlasdocbrowser"></a>
+## Atlas Docs (#2430)
+
+Window *Atlas Docs*, *View › Atlas › Atlas Docs*, `help.docBrowser`.
+
+- The project's XMLDoc as a tree unit › type › member, each node with its coverage; undocumented entries in grey
+- Search over names and docs, filter *Only undocumented*, visibility from `help.docBrowser.visibility`
+- On the right the page as in the hover: signature, description, sections, ancestors, interfaces, descendants, members and overloads; names are links
+- History with Alt+←/→ and mouse buttons 4/5
+- *Go to source* jumps into the editor, *Create docs* inserts a /// skeleton, *Open in browser* shows the page of the docs web page
+- *Link with editor* (`help.docBrowser.linkWithEditor`) follows the caret; *Show in Atlas Docs* in the editor's context menu opens the page for that place
+
 <a id="window-atlasunitrelations"></a>
 ### Unit relations (#593)
 
@@ -225,6 +237,7 @@ Settings: `diagnostics.usesCycleLive`, `diagnostics.usesCycleImplementation`
 - Each unit in the hover is a link to its uses entry, plus "Show graph" (Unit relations)
 - Quick fix "Move to implementation uses" (sorted like `sortUses`) when the interface needs nothing from the unit
   - otherwise jumps to the identifiers that need it
+- No fix when the move would change which unit a same-named identifier in the implementation part comes from (Delphi searches the last unit first); the "Move" command of Unit relations refuses with "After the move … would come from … instead of …" (#3447)
 - A unit naming itself is an error with "Remove entry"
 - Implementation cycles only as a hint with `usesCycleImplementation`
 - Same message in the problem list, MCP and CLI

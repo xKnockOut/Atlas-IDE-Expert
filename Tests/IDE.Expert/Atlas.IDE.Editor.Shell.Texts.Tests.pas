@@ -1,0 +1,141 @@
+﻿unit Atlas.IDE.Editor.Shell.Texts.Tests;
+
+// Texte des Features Editor: jede Id in beiden Sprachen, gleiche Platzhalter; ebenso die Tabellen der Editorteile
+// (Atlas.IDE.Editor.<Feature>.Hosting.Texts), und jede folgt der Sprache von Base.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.Editor')]
+  TAtlasEditorStringsTests = class
+  public
+    [Test]
+    procedure EveryTextExistsInBothLanguages;
+    [Test]
+    procedure FollowsLanguageOfBase;
+    [Test]
+    procedure FeatureTextsExistInBothLanguages;
+    [Test]
+    procedure FeatureTextsFollowLanguageOfBase;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Localization.Strings.Tests,
+  Atlas.IDE.Editor.Shell.Texts,
+  Atlas.IDE.Editor.ExpressionType.Hosting.Texts,
+  Atlas.IDE.Editor.LinkedEditing.Hosting.Texts,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Texts,
+  Atlas.IDE.Editor.Selection.Hosting.Texts,
+  Atlas.IDE.Editor.Typing.Hosting.Texts,
+  Atlas.IDE.Editor.Unwrap.Hosting.Texts;
+
+/// <summary>Texttabellen der Editorteile.</summary>
+function FeatureTables: TArray<TAtlasTextTable>;
+begin
+  SetLength(Result, 6);
+  Result[0] := TextTable('ExpressionType', Ord(High(TAtlasExpressionTypeUiTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasExpressionTypeUiTexts.Text(TAtlasExpressionTypeUiTextId(AIndex));
+    end);
+  Result[1] := TextTable('LinkedEditing', Ord(High(TAtlasLinkedEditingUiTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasLinkedEditingUiTexts.Text(TAtlasLinkedEditingUiTextId(AIndex));
+    end);
+  Result[2] := TextTable('MultiCursor', Ord(High(TAtlasMultiCursorUiTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasMultiCursorUiTexts.Text(TAtlasMultiCursorUiTextId(AIndex));
+    end);
+  Result[3] := TextTable('Selection', Ord(High(TAtlasSelectionUiTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasSelectionUiTexts.Text(TAtlasSelectionUiTextId(AIndex));
+    end);
+  Result[4] := TextTable('Typing', Ord(High(TAtlasTypingUiTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasTypingUiTexts.Text(TAtlasTypingUiTextId(AIndex));
+    end);
+  Result[5] := TextTable('Unwrap', Ord(High(TAtlasUnwrapUiTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasUnwrapUiTexts.Text(TAtlasUnwrapUiTextId(AIndex));
+    end);
+end;
+
+{ TAtlasEditorStringsTests }
+
+procedure TAtlasEditorStringsTests.EveryTextExistsInBothLanguages;
+var
+  mId: TAtlasEditorTextId;
+  mGerman: string;
+  mCount: Integer;
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  mCount := 0;
+  try
+    for mId := Low(TAtlasEditorTextId) to High(TAtlasEditorTextId) do
+    begin
+      TAtlasStrings.Language := TAtlasLanguage.German;
+      mGerman := TAtlasEditorStrings.Text(mId);
+      TAtlasStrings.Language := TAtlasLanguage.English;
+      AssertTextPair(mGerman, TAtlasEditorStrings.Text(mId), Ord(mId));
+      Inc(mCount);
+    end;
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+  Assert.AreEqual(Ord(High(TAtlasEditorTextId)) + 1, mCount, 'jede Id geprüft');
+end;
+
+procedure TAtlasEditorStringsTests.FollowsLanguageOfBase;
+var
+  mId: TAtlasEditorTextId;
+  mGerman: string;
+  mDiffers: Integer;
+  mSaved: TAtlasLanguage;
+begin
+  // Kein eigener Sprachschalter: Ein Wechsel in Base gilt sofort auch für die Texte des Features.
+  mSaved := TAtlasStrings.Language;
+  mDiffers := 0;
+  try
+    for mId := Low(TAtlasEditorTextId) to High(TAtlasEditorTextId) do
+    begin
+      TAtlasStrings.Language := TAtlasLanguage.German;
+      mGerman := TAtlasEditorStrings.Text(mId);
+      TAtlasStrings.Language := TAtlasLanguage.English;
+      if mGerman <> TAtlasEditorStrings.Text(mId) then
+      begin
+        Inc(mDiffers);
+      end;
+    end;
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+  Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasEditorStringsTests.FeatureTextsExistInBothLanguages;
+begin
+  AssertTablesInBothLanguages(FeatureTables);
+end;
+
+procedure TAtlasEditorStringsTests.FeatureTextsFollowLanguageOfBase;
+begin
+  AssertTablesFollowLanguage(FeatureTables);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasEditorStringsTests);
+
+end.

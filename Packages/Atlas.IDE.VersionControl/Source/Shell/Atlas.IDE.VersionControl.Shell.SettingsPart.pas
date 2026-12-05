@@ -15,10 +15,10 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
-  Atlas.Core.Settings.Contract,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.Shell.Texts,
-  Atlas.UI.Settings.Contract,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.Vcl.Options.ChoiceBox;
 
 const
@@ -158,12 +158,12 @@ end;
 
 function TAtlasVcsSettingsPart.AddPanel(AHeight: Integer): TWinControl;
 begin
-  Result := Host.AddRow(AHeight, nil);
+  Result := Host.AddRow(AHeight, nil) as TWinControl;
 end;
 
 function TAtlasVcsSettingsPart.AddPanel(AHeight: Integer; const AKeys: TArray<string>): TWinControl;
 begin
-  Result := Host.AddRow(AHeight, AKeys);
+  Result := Host.AddRow(AHeight, AKeys) as TWinControl;
 end;
 
 function TAtlasVcsSettingsPart.AddWrappedLabel(AHeight: Integer; const ACaption: string): TLabel;

@@ -40,6 +40,12 @@ type
     procedure ShowsConditionUnlessSwitchedOff;
     [Test]
     procedure ListKeepsRowsOnErase;
+    [Test]
+    procedure OffersMissingBodies;
+    [Test]
+    procedure CallOrderWithReferences;
+    [Test]
+    procedure InheritedRowsAndOpen;
   end;
 
 implementation
@@ -54,6 +60,9 @@ uses
   Atlas.Common.Pascal.Parser,
   Lsp.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
+  Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
+  Atlas.IDE.Editor.Outline.Hosting.CallPlan,
+  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Core.Outline.TestSupport;
 
@@ -247,15 +256,55 @@ begin
     TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineGoToImplementation)).Enabled);
 end;
 
+procedure TAtlasOutlineFrameTests.OffersMissingBodies;
+var
+  mRequest: TAtlasOutlineBodyRequest;
+  mBody, mAll: TMenuItem;
+begin
+  mRequest := Default(TAtlasOutlineBodyRequest);
+  FFrame.OnCreateBodies :=
+    procedure(ARequest: TAtlasOutlineBodyRequest)
+    begin
+      mRequest := ARequest;
+    end;
+  mBody := MenuItem(FFrame.ListMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineCreateBody));
+  // Ohne CanCreateBodies: keine Einträge, kein Knopf.
+  FFrame.SelectRow(RowOf(FFrame, 'Missing'));
+  FFrame.ListMenu.OnPopup(FFrame.ListMenu);
+  Assert.IsFalse(mBody.Visible);
+  FFrame.CursorAt(8, 6);
+  Assert.IsFalse(FFrame.BodiesButton.Visible);
+  FFrame.CanCreateBodies := True;
+  FFrame.ListMenu.OnPopup(FFrame.ListMenu);
+  Assert.IsTrue(mBody.Visible, 'Missing hat keinen Rumpf');
+  mBody.Click;
+  Assert.AreEqual('Missing', FFrame.Nodes[mRequest.Nodes[0]].Name);
+  Assert.AreEqual(8, mRequest.StartLine);
+  // Nur ein Rumpf fehlt: kein zweiter Eintrag für alle.
+  mAll := FFrame.ListMenu.Items[3];
+  Assert.IsFalse(mAll.Visible);
+  // Mit Rumpf: nichts anzulegen.
+  FFrame.SelectRow(RowOf(FFrame, 'Make'));
+  FFrame.ListMenu.OnPopup(FFrame.ListMenu);
+  Assert.IsFalse(mBody.Visible);
+  // Knopf unter der Liste für den Typ am Cursor.
+  FFrame.CursorAt(10, 6);
+  Assert.IsTrue(FFrame.BodiesButton.Visible);
+  Assert.AreEqual(TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineCreateAllMissing, [1]),
+    FFrame.BodiesButton.Caption);
+  FFrame.CursorAt(0, 0);
+  Assert.IsFalse(FFrame.BodiesButton.Visible);
+end;
+
 procedure TAtlasOutlineFrameTests.SortButtonAndMessage;
 var
-  mSorted: Boolean;
+  mSorted: TAtlasOutlineSort;
   mFollow: Boolean;
 begin
-  mSorted := False;
+  mSorted := TAtlasOutlineSort.Source;
   mFollow := True;
   FFrame.OnSortChanged :=
-    procedure(AValue: Boolean)
+    procedure(AValue: TAtlasOutlineSort)
     begin
       mSorted := AValue;
     end;
@@ -264,16 +313,104 @@ begin
     begin
       mFollow := AValue;
     end;
-  FFrame.Alphabetical := True;
+  FFrame.Sort := TAtlasOutlineSort.Alphabetical;
   Assert.AreEqual('interface,TForm1,Button1,Button1Click,FCount,Make,Missing', Names(FFrame));
   MenuItem(FFrame.ListMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineFollowCursor)).Click;
   Assert.IsFalse(mFollow);
   Assert.IsFalse(FFrame.FollowCursor);
-  Assert.IsFalse(mSorted);
+  Assert.AreEqual(Ord(TAtlasOutlineSort.Source), Ord(mSorted));
+  // Ordnung über das Menü des Knopfs (#2580).
+  MenuItem(FFrame.SortMenu, TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineSortCalls)).Click;
+  Assert.AreEqual(Ord(TAtlasOutlineSort.Calls), Ord(mSorted));
+  Assert.AreEqual(Ord(TAtlasOutlineSort.Calls), Ord(FFrame.Sort));
   FFrame.SetMessage('Keine Gliederung');
   Assert.AreEqual(0, Integer(Length(FFrame.Rows)));
   Assert.IsTrue(FFrame.MessageLabel.Visible);
   Assert.AreEqual('Keine Gliederung', FFrame.MessageLabel.Caption);
+end;
+
+procedure TAtlasOutlineFrameTests.CallOrderWithReferences;
+var
+  mCalls: TAtlasOutlineCalls;
+  mText: string;
+  mIndex: Integer;
+begin
+  SetLength(mCalls, 2);
+  mCalls[0].Owner := 'TForm1';
+  mCalls[0].Name := 'Button1Click';
+  mCalls[0].Callees := TArray<string>.Create('Missing');
+  mCalls[1].Owner := 'TForm1';
+  mCalls[1].Name := 'Make';
+  mCalls[1].Callees := TArray<string>.Create('Missing');
+  FFrame.SetCalls(mCalls);
+  FFrame.Sort := TAtlasOutlineSort.Calls;
+  mText := '';
+  for mIndex := 0 to High(FFrame.Rows) do
+  begin
+    mText := mText + StringOfChar(' ', FFrame.Rows[mIndex].Depth) + FFrame.RowText(mIndex) + '|';
+  end;
+  // Missing hat keinen Rumpf: „nicht implementiert“ (#2577).
+  Assert.Contains(mText, 'Button1Click|   − Missing · ' +
+    TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineUnimplemented) + '|  + Make · class|   ' +
+    TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineReferenceAbove, ['Missing']) + '|  ' +
+    TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineDataGroup) + '|', False);
+  // Der Verweis steht für den Eintrag, auf den er zeigt; die Kopfzeile „Daten“ für kein Element.
+  mIndex := 0;
+  while FFrame.Rows[mIndex].Kind <> TAtlasOutlineRowKind.Reference do
+  begin
+    Inc(mIndex);
+  end;
+  FFrame.SelectRow(mIndex);
+  Assert.AreEqual('Missing', FFrame.Nodes[FFrame.SelectedNode].Name);
+  FFrame.SelectRow(mIndex + 1);
+  Assert.AreEqual(-1, FFrame.SelectedNode);
+end;
+
+procedure TAtlasOutlineFrameTests.InheritedRowsAndOpen;
+const
+  cAnswer = '{"found": true, "missing": "", "ancestors": [{"name": "TForm", "unit": "Vcl.Forms",' +
+    ' "uri": "file:///C:/RTL/Vcl.Forms.pas", "depth": 1, "library": false, "members": [{"name": "Loaded",' +
+    ' "kind": "method", "visibility": "protected", "signature": "procedure Loaded; virtual; abstract;",' +
+    ' "uri": "file:///C:/RTL/Vcl.Forms.pas", "line": 12, "character": 14, "abstract": true,' +
+    ' "overridden": false}]}]}';
+var
+  mItem: TAtlasOutlineInherited;
+  mText, mFile: string;
+  mIndex, mLine: Integer;
+begin
+  Assert.IsTrue(TAtlasOutlineInheritedPlan.FromJson('TForm1', cAnswer, mItem));
+  FFrame.SetInherited([mItem]);
+  // Ohne Schalter keine geerbten Zeilen.
+  for mIndex := 0 to High(FFrame.Rows) do
+  begin
+    Assert.AreNotEqual(Ord(TAtlasOutlineRowKind.Extra), Ord(FFrame.Rows[mIndex].Kind));
+  end;
+  FFrame.ShowInherited := True;
+  mText := '';
+  mLine := -1;
+  for mIndex := 0 to High(FFrame.Rows) do
+  begin
+    mText := mText + FFrame.RowText(mIndex) + '|';
+    if FFrame.Rows[mIndex].Kind = TAtlasOutlineRowKind.Extra then
+    begin
+      mLine := mIndex;
+    end;
+  end;
+  Assert.Contains(mText, TAtlasOutlineWindowStrings.Fmt(TAtlasOutlineWindowTextId.OutlineInheritedFrom, ['TForm']) +
+    ' · Vcl.Forms|# Loaded · ' + TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineInheritedOpen),
+    False);
+  // Klick auf das geerbte Mitglied öffnet seine Deklaration im Vorfahr, kein Knoten der Unit.
+  mFile := '';
+  FFrame.OnOpenLocation :=
+    procedure(AUri: string; ALine, ACharacter: Integer)
+    begin
+      mFile := AUri + ':' + IntToStr(ALine);
+    end;
+  FFrame.SelectRow(mLine);
+  Assert.AreEqual(-1, FFrame.SelectedNode);
+  FFrame.OpenSelected(False);
+  Assert.AreEqual('file:///C:/RTL/Vcl.Forms.pas:12', mFile);
+  FFrame.OnOpenLocation := nil;
 end;
 
 procedure TAtlasOutlineFrameTests.ShowsConditionUnlessSwitchedOff;

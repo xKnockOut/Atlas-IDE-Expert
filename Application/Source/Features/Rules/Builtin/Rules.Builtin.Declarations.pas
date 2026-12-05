@@ -118,13 +118,10 @@ type
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Abweichungen des Rumpfs ABody von der Deklaration ADeclaration, z. B. "Betrag ohne const",
-    /// "Datum TDateTime statt TDate"; leer, wenn die Köpfe gleich sind. Typen vergleicht TTypeIdentity.Same.
-    /// </summary>
-    class function Differences(const ADeclaration, ABody: TSignatureShape): TArray<string>; overload; static;
-    /// <summary>Wie oben; Typen vergleicht AMatch (#1324). Nur sicher verschiedene Typen zählen als Abweichung.
-    /// </summary>
+    /// "Datum TDateTime statt TDate"; leer, wenn die Köpfe gleich sind. Typen vergleicht AMatch (#1324). Nur
+    /// sicher verschiedene Typen zählen als Abweichung.</summary>
     class function Differences(const ADeclaration, ABody: TSignatureShape;
-      const AMatch: TSignatureTypeMatch): TArray<string>; overload; static;
+      const AMatch: TSignatureTypeMatch): TArray<string>; static;
   end;
 
   /// <summary>Liegt in Rules.Builtin.Declarations.FieldOrder.</summary>
@@ -1177,15 +1174,6 @@ begin
   begin
     Result := 'register';
   end;
-end;
-
-class function TSignatureMismatchRule.Differences(const ADeclaration, ABody: TSignatureShape): TArray<string>;
-var
-  mMatch: TSignatureTypeMatch;
-begin
-  // Typisierte Variable: Delphi wählt die Überladung sonst nicht sicher.
-  mMatch := TextTypeMatch;
-  Result := Differences(ADeclaration, ABody, mMatch);
 end;
 
 class function TSignatureMismatchRule.Differences(const ADeclaration, ABody: TSignatureShape;

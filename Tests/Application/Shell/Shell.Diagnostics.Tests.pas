@@ -49,6 +49,11 @@ type
     /// <summary>#1094: Ein Fehler nennt die Unit (anonym) und die Prüfregel, an der die Anfrage scheiterte.</summary>
     [Test]
     procedure ErrorLineNamesUnitAndRule;
+    /// <summary>Gewollte Abbrüche (ServerCancelled nach der Wartezeit von textDocument/diagnostic,
+    /// ContentModified) stehen als cancelled im Log, nicht als error:EJsonRpcError; echte Fehler bleiben error.
+    /// </summary>
+    [Test]
+    procedure ServerCancelledIsLoggedAsCancelled;
   end;
 
 implementation
@@ -493,6 +498,54 @@ begin
   Assert.Contains(mText, 'rule=hides-virtual');
   Assert.DoesNotContain(mText, 'MarkerUnitZk3', False);
   Assert.DoesNotContain(mText, 'MarkerPfadXq7', False);
+end;
+
+procedure TShellDiagnosticsTests.ServerCancelledIsLoggedAsCancelled;
+var
+  mDiagnostics: TShellDiagnostics;
+  mRef: IJsonRpcRequestObserver;
+  mSettings: TServerSettings;
+  mText, mLine: string;
+  mCount: Integer;
+
+  procedure Finish(ACode: Integer);
+  var
+    mError: Exception;
+  begin
+    mDiagnostics.Started('textDocument/diagnostic');
+    mError := EJsonRpcError.Create(ACode, 'Prüfung läuft noch');
+    try
+      mDiagnostics.Finished('textDocument/diagnostic', nil, nil, mError, 0, 5035);
+    finally
+      mError.Free;
+    end;
+  end;
+
+begin
+  mDiagnostics := TShellDiagnostics.Create(FLogFolder, 'test', nil, nil);
+  mRef := mDiagnostics;
+  mDiagnostics.AllowMethods(['textDocument/diagnostic']);
+  mDiagnostics.BeginRun('1.0.0', 1024 * 1024);
+  mSettings := TServerSettings.Default;
+  mSettings.DiagnosticsLog := True;
+  mDiagnostics.ApplySettings(mSettings);
+  Finish(TJsonRpcErrorCode.cServerCancelled);
+  Finish(TJsonRpcErrorCode.cContentModified);
+  Finish(TJsonRpcErrorCode.cRequestFailed);
+  mDiagnostics.EndRun(TDiagnosticEndReason.ParentExited, 0, 2 * 1024 * 1024);
+  mRef := nil;
+  mText := AllLogText;
+  mCount := 0;
+  for mLine in mText.Split([#13#10, #10]) do
+  begin
+    if mLine.Contains('textDocument/diagnostic') and mLine.Contains(' cancelled') then
+    begin
+      Inc(mCount);
+    end;
+  end;
+  Assert.AreEqual(2, mCount, mText);
+  // Nur der echte Fehler (RequestFailed) erscheint als error.
+  Assert.AreEqual(1, Integer(Length(mText.Split(['error:EJsonRpcError']))) - 1, mText);
 end;
 
 initialization

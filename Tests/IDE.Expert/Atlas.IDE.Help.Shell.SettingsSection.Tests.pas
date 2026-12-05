@@ -22,14 +22,16 @@ type
     procedure TearDown;
     [Test]
     procedure SwitchAndSourceRoundTrip;
+    [Test]
+    procedure DocBrowserRoundTrip;
   end;
 
 implementation
 
 uses
-  Atlas.Core.Settings.Plugin,
-  Atlas.UI.Settings.Page,
-  Atlas.UI.Settings.Page.TestSupport,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Base.Settings.Hosting.Page,
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Help.Shell.SettingsSection;
 
 { THelpSettingsSectionTests }
@@ -64,6 +66,31 @@ begin
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'HelpEnabled').Checked);
     Assert.AreEqual(1, ChoiceOf(mPage, 'HelpSource').Choice);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure THelpSettingsSectionTests.DocBrowserRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  // Fenster „Atlas-Doku“ (#2430): an, ohne Verknüpfung, public; alles umstellbar.
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.IsTrue(CheckOf(mPage, 'HelpDocBrowser').Checked, 'Fenster an');
+    Assert.IsFalse(CheckOf(mPage, 'HelpDocBrowserLinkWithEditor').Checked, 'nicht verknüpft');
+    Assert.AreEqual(1, ChoiceOf(mPage, 'HelpDocBrowserVisibility').Choice, 'public');
+    CheckOf(mPage, 'HelpDocBrowser').Checked := False;
+    CheckOf(mPage, 'HelpDocBrowserLinkWithEditor').Checked := True;
+    ChoiceOf(mPage, 'HelpDocBrowserVisibility').Choice := 3;
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.IsFalse(mSaved.HelpDocBrowser, 'abschaltbar');
+    Assert.IsTrue(mSaved.HelpDocBrowserLinkWithEditor);
+    Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityAll, mSaved.HelpDocBrowserVisibility);
   finally
     mPage.Free;
   end;

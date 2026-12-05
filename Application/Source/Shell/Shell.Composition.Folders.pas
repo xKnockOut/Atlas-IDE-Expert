@@ -4,6 +4,11 @@
 // .groupproj wird zu einem Arbeitsbereich je Projekt (#648); Ordner ohne Meldung leitet es aus geöffneten Dateien ab
 // (#175). Beim Entfernen verlassen die Units der Projekte den Index, sofern kein anderes sie enthält. Units, die
 // eine Anfrage braucht, lädt es aus den Suchpfaden nach.
+//
+// Projektgruppe: Das erste Projekt lädt sofort, die übrigen je eins über RunLater hinter den schon eingegangenen
+// Nachrichten des Clients. Jedes Laden (atlas.json, .dproj, Dateilisten, Cache) braucht rund eine halbe Sekunde in
+// der Nachrichtenschleife; alle am Stück hielten bei 23 Projekten 13 s lang jede Anfrage an, auch documentSymbol und
+// linkedEditingRange, die den Index gar nicht brauchen (Zeitüberschreitung im Diagnoselog).
 
 interface
 
@@ -34,6 +39,39 @@ type
   TShellFoldersAnonymizerFunc = reference to function: ILogAnonymizer;
   TShellFoldersTextFunc = reference to function: string;
   TShellFoldersReadText = reference to function(const AFileName: string; out AText: string): Boolean;
+  /// <summary>Stellt AWork hinter die eingegangenen Nachrichten in die Nachrichtenschleife; False ohne Schleife.
+  /// </summary>
+  TShellFoldersRunLater = reference to function(const AWork: TProc): Boolean;
+
+  /// <summary>Ein Projekt einer Gruppe, das noch nicht geladen ist.</summary>
+  TShellPendingProject = record
+    Root: string;
+    Name: string;
+    ProjectFile: string;
+    Origin: string;
+    Deferred: Boolean;
+    /// <summary>Der Eintrag ist aus einer geöffneten Datei abgeleitet (#175).</summary>
+    Derived: Boolean;
+  end;
+
+  /// <summary>Noch zu ladende Projekte in Reihenfolge; nur im Thread der Nachrichtenschleife.</summary>
+  TShellPendingProjects = class
+  private
+    FItems: TArray<TShellPendingProject>;
+  public
+    procedure Add(const AProject: TShellPendingProject);
+    /// <summary>Nimmt das nächste Projekt heraus; False, wenn keins wartet.</summary>
+    function TakeNext(out AProject: TShellPendingProject): Boolean;
+    /// <summary>Verwirft die Projekte des Eintrags AOrigin (Ordner entfernt, bevor sie geladen sind).</summary>
+    procedure RemoveOrigin(const AOrigin: string);
+    /// <summary>Markiert die Projekte des Eintrags AOrigin als abgeleitet.</summary>
+    procedure MarkDerived(const AOrigin: string);
+    /// <summary>Liegt AFileName im Ordner eines wartenden Projekts oder darunter? Dann bekommt die Datei ihren
+    /// Arbeitsbereich mit dem Projekt, nicht einen abgeleiteten.</summary>
+    function Covers(const AFileName: string): Boolean;
+    function Count: Integer;
+    procedure Clear;
+  end;
 
   /// <summary>Was das Anlegen und Entfernen der Arbeitsbereiche von der Komposition braucht. Die Funktionen fragen
   /// erst beim Anlegen; was sie liefern, entsteht nach den Ordnern.</summary>
@@ -61,6 +99,9 @@ type
     IndexEvent: TProc<string>;
     /// <summary>Einstellungen eines Ordners gelesen, für serverweite Werte (#283).</summary>
     SettingsChanged: TProc<TServerSettings>;
+    /// <summary>Weitere Projekte einer Gruppe hinter den Nachrichten des Clients laden; ohne (Tests) sofort.
+    /// </summary>
+    RunLater: TShellFoldersRunLater;
   end;
 
   /// <summary>Legt Arbeitsbereiche an und entfernt sie.</summary>
@@ -70,6 +111,13 @@ type
     FScheduler: TIndexScheduler;
     FCounter: Integer;
     FPriority: Integer;
+    FPending: TShellPendingProjects;
+    // Ein Schritt für FPending steht in der Nachrichtenschleife.
+    FLoadScheduled: Boolean;
+    /// <summary>Stellt den nächsten Ladeschritt ein, falls Projekte warten und keiner eingestellt ist.</summary>
+    procedure ScheduleNext;
+    /// <summary>Lädt das nächste wartende Projekt und stellt den folgenden Schritt ein.</summary>
+    procedure LoadNext;
     /// <summary>Projekte zu einem Eintrag: die .dproj, die Projekte der .groupproj bzw. der einzigen im Ordner.
     /// </summary>
     function ProjectsOf(const AFolder: TWorkspaceFolder): TArray<string>;
@@ -98,6 +146,8 @@ type
     function EnsureUnitFunc: TEnsureUnitFunc;
     /// <summary>Reihenfolge der Indexaufbauten aller Projekte (#648).</summary>
     property Scheduler: TIndexScheduler read FScheduler;
+    /// <summary>Projekte von Gruppen, die noch in der Nachrichtenschleife auf ihr Laden warten.</summary>
+    property Pending: TShellPendingProjects read FPending;
   end;
 
 implementation
@@ -191,6 +241,87 @@ begin
   end;
 end;
 
+/// <summary>Ist AFolder gleich ADir oder ein Ordner darüber?</summary>
+function FolderContains(const AFolder, ADir: string): Boolean;
+var
+  mFolder: string;
+begin
+  mFolder := IncludeTrailingPathDelimiter(AFolder.Replace('/', PathDelim));
+  Result := (AFolder <> '') and IncludeTrailingPathDelimiter(ADir.Replace('/', PathDelim)).ToLower.StartsWith(
+    mFolder.ToLower);
+end;
+
+{ TShellPendingProjects }
+
+procedure TShellPendingProjects.Add(const AProject: TShellPendingProject);
+begin
+  SetLength(FItems, Length(FItems) + 1);
+  FItems[High(FItems)] := AProject;
+end;
+
+function TShellPendingProjects.TakeNext(out AProject: TShellPendingProject): Boolean;
+begin
+  AProject := Default(TShellPendingProject);
+  Result := Length(FItems) > 0;
+  if Result then
+  begin
+    AProject := FItems[0];
+    Delete(FItems, 0, 1);
+  end;
+end;
+
+procedure TShellPendingProjects.RemoveOrigin(const AOrigin: string);
+var
+  mIndex: Integer;
+begin
+  for mIndex := High(FItems) downto 0 do
+  begin
+    if SameText(FItems[mIndex].Origin, AOrigin) then
+    begin
+      Delete(FItems, mIndex, 1);
+    end;
+  end;
+end;
+
+procedure TShellPendingProjects.MarkDerived(const AOrigin: string);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(FItems) do
+  begin
+    if SameText(FItems[mIndex].Origin, AOrigin) then
+    begin
+      FItems[mIndex].Derived := True;
+    end;
+  end;
+end;
+
+function TShellPendingProjects.Covers(const AFileName: string): Boolean;
+var
+  mProject: TShellPendingProject;
+  mDir: string;
+begin
+  Result := False;
+  mDir := ExtractFileDir(AFileName.Replace('/', PathDelim));
+  for mProject in FItems do
+  begin
+    if FolderContains(mProject.Root, mDir) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+function TShellPendingProjects.Count: Integer;
+begin
+  Result := Length(FItems);
+end;
+
+procedure TShellPendingProjects.Clear;
+begin
+  FItems := nil;
+end;
+
 { TShellFolders }
 
 constructor TShellFolders.Create(const AServices: TShellFoldersServices);
@@ -198,10 +329,12 @@ begin
   inherited Create;
   FServices := AServices;
   FScheduler := TIndexScheduler.Create;
+  FPending := TShellPendingProjects.Create;
 end;
 
 destructor TShellFolders.Destroy;
 begin
+  FreeAndNil(FPending);
   FreeAndNil(FScheduler);
   inherited Destroy;
 end;
@@ -387,6 +520,7 @@ var
   mProjects: TArray<string>;
   mIndex: Integer;
   mHasOthers: Boolean;
+  mPending: TShellPendingProject;
 begin
   mProjects := ProjectsOf(AFolder);
   if Length(mProjects) = 0 then
@@ -397,8 +531,59 @@ begin
   mHasOthers := FServices.Workspaces.AddGroupProjects(mProjects);
   for mIndex := 0 to High(mProjects) do
   begin
-    AddProject(ExtractFileDir(mProjects[mIndex]), ChangeFileExt(ExtractFileName(mProjects[mIndex]), ''),
-      mProjects[mIndex], AFolder.Key, mHasOthers or (mIndex > 0));
+    mPending := Default(TShellPendingProject);
+    mPending.Root := ExtractFileDir(mProjects[mIndex]);
+    mPending.Name := ChangeFileExt(ExtractFileName(mProjects[mIndex]), '');
+    mPending.ProjectFile := mProjects[mIndex];
+    mPending.Origin := AFolder.Key;
+    mPending.Deferred := mHasOthers or (mIndex > 0);
+    // Das erste Projekt sofort, die übrigen je eins hinter den Anfragen des Clients.
+    if (mIndex = 0) or not Assigned(FServices.RunLater) then
+    begin
+      AddProject(mPending.Root, mPending.Name, mPending.ProjectFile, mPending.Origin, mPending.Deferred);
+    end
+    else
+    begin
+      FPending.Add(mPending);
+    end;
+  end;
+  ScheduleNext;
+end;
+
+procedure TShellFolders.ScheduleNext;
+begin
+  if FLoadScheduled or (FPending.Count = 0) then
+  begin
+    Exit;
+  end;
+  FLoadScheduled := True;
+  if not FServices.RunLater(LoadNext) then
+  begin
+    // Die Schleife ist zu Ende: Es lädt nichts mehr.
+    FLoadScheduled := False;
+    FServices.Logger.Warning(Format('%d Projekte der Gruppe nicht geladen, die Verbindung ist beendet', // german-ok: Diagnoseprotokoll
+      [FPending.Count]));
+    FPending.Clear;
+  end;
+end;
+
+procedure TShellFolders.LoadNext;
+var
+  mProject: TShellPendingProject;
+begin
+  FLoadScheduled := False;
+  if FPending.TakeNext(mProject) then
+  begin
+    try
+      AddProject(mProject.Root, mProject.Name, mProject.ProjectFile, mProject.Origin, mProject.Deferred);
+      if mProject.Derived then
+      begin
+        FServices.Workspaces.MarkDerived(mProject.Origin);
+      end;
+    finally
+      // Auch nach einem Fehler die übrigen Projekte laden.
+      ScheduleNext;
+    end;
   end;
 end;
 
@@ -408,6 +593,8 @@ var
   mRemaining: TArray<TCoreWorkspace>;
   mWorkspace: TCoreWorkspace;
 begin
+  // Noch nicht geladene Projekte des Eintrags laden nicht mehr.
+  FPending.RemoveOrigin(AFolder.Key);
   // Ein Eintrag (Ordner, .dproj oder .groupproj) kann mehrere Arbeitsbereiche erzeugt haben (#648).
   mRemoved := FServices.Workspaces.Extract(AFolder.Key, mRemaining);
   if Length(mRemoved) = 0 then
@@ -441,7 +628,8 @@ begin
   finally
     System.TMonitor.Exit(FServices.Workspaces.Lock);
   end;
-  if mKnown then
+  // Gehört die Datei zu einem Projekt, das noch lädt, kommt ihr Arbeitsbereich mit ihm.
+  if mKnown or FPending.Covers(AFileName) then
   begin
     Exit;
   end;
@@ -451,6 +639,7 @@ begin
     mDerived := TWorkspaceFolder.Create(mFolder, ExtractFileName(mFolder));
     Add(mDerived);
     FServices.Workspaces.MarkDerived(mDerived.Key);
+    FPending.MarkDerived(mDerived.Key);
   end;
 end;
 

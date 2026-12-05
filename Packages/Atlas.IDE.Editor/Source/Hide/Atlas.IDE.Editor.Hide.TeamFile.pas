@@ -9,33 +9,44 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.IDE.Editor.Hide.Contract;
 
 type
+  /// <summary>Teamdatei des aktiven Projekts; setzt die Shell ein.</summary>
+  TAtlasHideProjectFile = record
+    /// <summary>Pfad der .atlas des aktiven Projekts (vorhandene Datei, sonst neben der .dproj); ohne Projekt leer.
+    /// </summary>
+    TargetFile: TFunc<string>;
+    /// <summary>Ordner der geladenen .atlas, ohne geladene Datei leer.</summary>
+    LoadedFolder: TFunc<string>;
+    /// <summary>Teamdatei neu lesen.</summary>
+    Refresh: TProc;
+  end;
+
   TAtlasIdeHideTeamFile = class
   public
     /// <summary>Ordner der .atlas des aktiven Projekts (vorhandene Datei, sonst neben der .dproj); AFileName ist
     /// der Pfad der Datei. Ohne Projekt beide leer.</summary>
-    class function Folder(out AFileName: string): string; static;
+    class function Folder(const AProject: TAtlasHideProjectFile; out AFileName: string): string; static;
     /// <summary>Trägt APlace ein; AFileName ist die geschriebene Datei. False mit dem Grund in AFailure, wenn die
     /// Teamdatei aus ist, kein Projekt offen ist, APlace schon drinsteht oder das Schreiben scheitert (Meldung in
     /// AError).</summary>
-    class function Add(const APlace: TAtlasHiddenPlace; out AFileName: string; out AFailure: TAtlasHideTeamFileFailure;
-      out AError: string): Boolean; static;
+    class function Add(const AProject: TAtlasHideProjectFile; const APlace: TAtlasHiddenPlace; out AFileName: string;
+      out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean; static;
     /// <summary>Nimmt APlace aus AFileName wieder heraus; False, wenn die Datei fehlt.</summary>
-    class function Remove(const AFileName: string; const APlace: TAtlasHiddenPlace): Boolean; static;
+    class function Remove(const AProject: TAtlasHideProjectFile; const AFileName: string;
+      const APlace: TAtlasHiddenPlace): Boolean; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Foundation.TeamFile;
+  Atlas.Plugin.Editor.Settings;
 
 /// <summary>Inhalt von AFileName oder eine leere Datei in UTF-8 ohne BOM.</summary>
 function LoadOrNew(const AFileName: string): TAtlasTextFileContent;
@@ -84,22 +95,19 @@ end;
 
 { TAtlasIdeHideTeamFile }
 
-class function TAtlasIdeHideTeamFile.Folder(out AFileName: string): string;
-var
-  mTeam: TAtlasTeamSettings;
+class function TAtlasIdeHideTeamFile.Folder(const AProject: TAtlasHideProjectFile; out AFileName: string): string;
 begin
   // Vorhandene .atlas des aktiven Projekts, sonst neben der .dproj (wie „Projektdatei öffnen“).
-  AFileName := TAtlasIdeTeamFile.TargetFile;
-  mTeam := TAtlasIdeTeamFile.Current;
-  if mTeam.FileName <> '' then
+  AFileName := AProject.TargetFile();
+  Result := AProject.LoadedFolder();
+  if Result = '' then
   begin
-    Exit(mTeam.Folder);
+    Result := ExtractFileDir(AFileName);
   end;
-  Result := ExtractFileDir(AFileName);
 end;
 
-class function TAtlasIdeHideTeamFile.Add(const APlace: TAtlasHiddenPlace; out AFileName: string;
-  out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean;
+class function TAtlasIdeHideTeamFile.Add(const AProject: TAtlasHideProjectFile; const APlace: TAtlasHiddenPlace;
+  out AFileName: string; out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean;
 begin
   Result := False;
   AFileName := '';
@@ -109,7 +117,7 @@ begin
     AFailure := TAtlasHideTeamFileFailure.TeamFileOff;
     Exit;
   end;
-  Folder(AFileName);
+  Folder(AProject, AFileName);
   if AFileName = '' then
   begin
     AFailure := TAtlasHideTeamFileFailure.NoProject;
@@ -118,11 +126,12 @@ begin
   Result := WritePlace(AFileName, APlace, AFailure, AError);
   if Result then
   begin
-    TAtlasIdeTeamFile.Refresh;
+    AProject.Refresh();
   end;
 end;
 
-class function TAtlasIdeHideTeamFile.Remove(const AFileName: string; const APlace: TAtlasHiddenPlace): Boolean;
+class function TAtlasIdeHideTeamFile.Remove(const AProject: TAtlasHideProjectFile; const AFileName: string;
+  const APlace: TAtlasHiddenPlace): Boolean;
 var
   mContent: TAtlasTextFileContent;
   mUpdated: string;
@@ -139,7 +148,7 @@ begin
     mContent.Text := mUpdated;
     TAtlasTextFile.Save(AFileName, mContent);
   end;
-  TAtlasIdeTeamFile.Refresh;
+  AProject.Refresh();
 end;
 
 end.

@@ -543,7 +543,7 @@ Settings: `debug.completionInDialogs`
 | "Modify …" | sets a new value |
 | Ctrl+Enter | pins an expression for the project |
 | Down in the empty field | shows the last 50 expressions |
-| Ctrl+F7 | opens the window with the expression under the cursor |
+| Ctrl+F7 | opens the window and evaluates the expression under the cursor or the selection right away; inside a with statement with the with variable in front when the name belongs to it (`Form1.Caption`) |
 | Shift+Ctrl+F7, or command "Evaluate/Modify (IDE dialog)" | opens the IDE dialog |
 
 Settings: `debug.evaluateWindow`, `debug.evaluateWindow.replaceCtrlF7`

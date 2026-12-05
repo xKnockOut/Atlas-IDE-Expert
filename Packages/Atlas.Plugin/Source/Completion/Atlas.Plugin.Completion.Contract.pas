@@ -5,7 +5,7 @@
 // damit Matching und Darstellung (Atlas.Plugin.Completion.Matching,
 // .Presentation) und andere Module (Watch-Fenster des Debuggers, Suche) sie
 // ohne die Vervollständigung selbst nutzen. Quellen, Senken und Ansichten
-// stehen im Contract des Features (Atlas.Core.Completion.Contract).
+// stehen im Contract des Features (Atlas.IDE.Editor.Completion.Contract).
 
 interface
 
@@ -176,6 +176,23 @@ type
     /// <summary>Passt nur über Familie oder Vererbung, nicht mit genau ExpectedType: in der passenden Gruppe hinter
     /// den genauen.</summary>
     FitsLoosely: Boolean;
+    /// <summary>Passt nicht, enthält ExpectedType aber über dieses Mitglied (Memo1.Lines, #3233); '' ohne. Steht
+    /// unter „Enthält …“ zwischen den passenden und den übrigen.</summary>
+    ContainsVia: string;
+    /// <summary>Passender, aber abstrakter Typ (#3233): hinter den konkreten.</summary>
+    AbstractType: Boolean;
+    /// <summary>Passender Typ mit .Create, dessen Ziel schon belegt ist (#3233, #3251): am Ende der passenden.
+    /// </summary>
+    FitsLate: Boolean;
+    /// <summary>Wert ist in der Routine freigegeben (Free, FreeAndNil, := nil; #3249): hinter den übrigen
+    /// passenden, Marke „freigegeben“.</summary>
+    Released: Boolean;
+    /// <summary>Rang der letzten Verwendung in der Routine (#3253): 1 = zuletzt verwendet; 0 ohne.</summary>
+    RecentUse: Integer;
+    /// <summary>Bei Result := die in der Routine mit .Create angelegte lokale Variable (#3250): vorn.</summary>
+    CreatedHere: Boolean;
+    /// <summary>Owner beim Anlegen einer Komponente (#3252, Self in Formularmethoden): vorn.</summary>
+    PreferredOwner: Boolean;
     /// <summary>Getter, Setter oder Feld einer Property, die ebenfalls in der Liste steht: deren Name; '' sonst.
     /// Steht bei gleicher Güte hinter den übrigen Einträgen.</summary>
     AccessorOf: string;
@@ -315,6 +332,44 @@ type
 
   TAtlasChipCounts = array[TAtlasChip] of Integer;
 
+  /// <summary>Was mit Präfix außer den Treffern sichtbar bleibt (#497).</summary>
+  TAtlasListMode = (Filter, All, Rest);
+
+  /// <summary>Wo der Listenmodus gilt (#497): nur in Mitgliederlisten nach "." oder überall.</summary>
+  TAtlasListScope = (Members, Everywhere);
+
+  /// <summary>Ergebnis von TAtlasFavorites.Toggle.</summary>
+  TAtlasFavoriteToggle = (
+    /// <summary>Angeheftet.</summary>
+    Added,
+    /// <summary>Gelöst.</summary>
+    Removed,
+    /// <summary>Schon MaxPerType Favoriten bei diesem Typ; nichts geändert.</summary>
+    Full,
+    /// <summary>Eintrag lässt sich nicht anheften (Aktion, Hinweis, „Alle Werte einfügen“ …).</summary>
+    NotAllowed);
+
+  /// <summary>Taste, die die offene Liste der Vervollständigung bedient.</summary>
+  TAtlasNavigationKey = (Up, Down, PageUp, PageDown, First, Last, Accept, Cancel, Toggle);
+
+  /// <summary>Platzhalter einer Vorlage (#51): Nummer ($1, $2 …; 0 = Endposition), Anfang und Länge als
+  /// 0-basierte Offsets in UTF-16-Einheiten im ganzen Text.</summary>
+  TAtlasPlaceholderField = record
+    Number: Integer;
+    Start: Integer;
+    Length: Integer;
+    function Stop: Integer;
+  end;
+
+  /// <summary>Ersetzt Start bis Stop (Offsets im Text vor der Änderung) durch Text.</summary>
+  TAtlasPlaceholderEdit = record
+    Start: Integer;
+    Stop: Integer;
+    Text: string;
+  end;
+
+  TAtlasPlaceholderEdits = TArray<TAtlasPlaceholderEdit>;
+
   TAtlasDocEntry = record
     /// <summary>Parametername bzw. Exception-Klasse.</summary>
     Name: string;
@@ -374,7 +429,59 @@ type
     function IsEmpty: Boolean;
   end;
 
+  // Code-Vorlagen (#51, Atlas.Plugin.Completion.Snippets)
+  /// <summary>Herkunft; bei gleichem Kürzel gilt User vor Ide vor BuiltIn.</summary>
+  TAtlasSnippetOrigin = (BuiltIn, Ide, User);
+
+  TAtlasSnippet = record
+    /// <summary>Anzeigename, z. B. „try…finally mit Create/Free“; '' = Prefix.</summary>
+    Name: string;
+    /// <summary>Kürzel, nach dem die Liste filtert, z. B. "tryf".</summary>
+    Prefix: string;
+    Description: string;
+    /// <summary>Text mit Platzhaltern, Zeilen mit #10.</summary>
+    Body: string;
+    Origin: TAtlasSnippetOrigin;
+    /// <summary>Datei einer eigenen Vorlage; '' bei mitgelieferten.</summary>
+    FileName: string;
+    /// <summary>Postfix-Vorlage (#188): Kürzel hinter "Ausdruck."; $expr im Text steht für den Ausdruck.</summary>
+    Postfix: Boolean;
+    /// <summary>Bedingung einer Postfix-Vorlage: Merkmal oder Typname; '' = jeder Ausdruck.</summary>
+    TypeCondition: string;
+    /// <summary>Kontext im Erzeugen-Menü (#719): statement, declaration, any oder Orte des Servers, kommagetrennt;
+    /// '' = überall.</summary>
+    Context: string;
+    /// <summary>Dateivorlage (#759): "unit", "form" oder "test"; '' = Code-Vorlage.</summary>
+    FileKind: string;
+  end;
+
+  TAtlasSnippetList = TArray<TAtlasSnippet>;
+
+  /// <summary>Platzhalter im eingesetzten Text.</summary>
+  TAtlasSnippetStop = record
+    /// <summary>0 = Endposition.</summary>
+    Number: Integer;
+    /// <summary>0-basiert, UTF-16-Einheiten ab dem Anfang des eingesetzten Texts.</summary>
+    Start: Integer;
+    Length: Integer;
+  end;
+
+  TAtlasSnippetExpansion = record
+    Text: string;
+    /// <summary>In Textreihenfolge.</summary>
+    Stops: TArray<TAtlasSnippetStop>;
+    /// <summary>Gibt es Platzhalter mit Nummer ab 1?</summary>
+    function HasPlaceholders: Boolean;
+  end;
+
 implementation
+
+{ TAtlasPlaceholderField }
+
+function TAtlasPlaceholderField.Stop: Integer;
+begin
+  Result := Start + Length;
+end;
 
 { TAtlasCompletionItem }
 
@@ -389,6 +496,22 @@ function TAtlasItemDetails.IsEmpty: Boolean;
 begin
   Result := (Declaration = '') and (Summary = '') and (UnitName = '') and (Availability = '') and (LossyFrom = '') and
     (AddsUnit = '') and (UnitPath = '') and (Length(SameNameUnits) = 0);
+end;
+
+{ TAtlasSnippetExpansion }
+
+function TAtlasSnippetExpansion.HasPlaceholders: Boolean;
+var
+  mStop: TAtlasSnippetStop;
+begin
+  Result := False;
+  for mStop in Stops do
+  begin
+    if mStop.Number > 0 then
+    begin
+      Exit(True);
+    end;
+  end;
 end;
 
 end.

@@ -1,0 +1,165 @@
+﻿unit Atlas.IDE.Editor.Shell.Commands.FeatureActions;
+
+// Befehle der Features des Moduls für Menü, Tasten und Befehlspalette (#3093): Die Befehle erreichen das Hosting
+// eines Features nie direkt, sondern über den Record seines Contracts. Die Composition des Moduls setzt ihn beim
+// Start aus der Composition des Features und leert ihn beim Stop; ohne laufendes Feature sind alle Einträge leer.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Editor.Folds.Contract,
+  Atlas.IDE.Editor.Hide.Contract,
+  Atlas.IDE.Editor.Outline.Contract,
+  Atlas.IDE.Editor.ExpressionType.Contract,
+  Atlas.IDE.Editor.LineMove.Contract,
+  Atlas.IDE.Editor.LinkedEditing.Contract,
+  Atlas.IDE.Editor.MultiCursor.Contract,
+  Atlas.IDE.Editor.Typing.Contract.Actions,
+  Atlas.IDE.Editor.TextUndo.Contract,
+  Atlas.IDE.Editor.Templates.Contract,
+  Atlas.IDE.Editor.Unwrap.Contract,
+  Atlas.IDE.Editor.Toolbar.Contract;
+
+type
+  TAtlasEditorFeatureActions = record
+  private class var
+    FFolds: TAtlasRegionFoldActions;
+    FHide: TAtlasHideActions;
+    FOutline: TAtlasOutlineActions;
+    FExpressionType: TAtlasExpressionTypeActions;
+    FLineMove: TAtlasLineMoveActions;
+    FLinkedEditing: TAtlasLinkedEditingActions;
+    FMultiCursor: TAtlasMultiCursorActions;
+    FTyping: TAtlasTypingActions;
+    FTextUndo: TAtlasTextUndoActions;
+    FTemplates: TAtlasTemplateActions;
+    FUnwrap: TAtlasUnwrapActions;
+    FToolbar: TAtlasToolbarActions;
+  public
+    /// <summary>Ruft AAction (einen Eintrag der Befehls-Records), wenn gesetzt.</summary>
+    class procedure Run(const AAction: TProc); static;
+    /// <summary>Befehle der Bearbeitungshilfen leeren (Typ des Ausdrucks, Faltungen, Zeilen verschieben, Mitziehen,
+    /// mehrere Einfügemarken, Tipphilfen, Umschließung entfernen); beim Abmelden.</summary>
+    class procedure ClearEditing; static;
+    /// <summary>Regionen zu- und aufklappen (#1814).</summary>
+    class property Folds: TAtlasRegionFoldActions read FFolds write FFolds;
+    /// <summary>Ausblenden am Element (#628).</summary>
+    class property Hide: TAtlasHideActions read FHide write FHide;
+    /// <summary>Gliederungsfenster (#537).</summary>
+    class property Outline: TAtlasOutlineActions read FOutline write FOutline;
+    /// <summary>Typ des Ausdrucks (#689).</summary>
+    class property ExpressionType: TAtlasExpressionTypeActions read FExpressionType write FExpressionType;
+    /// <summary>Zeilen verschieben und duplizieren (#634).</summary>
+    class property LineMove: TAtlasLineMoveActions read FLineMove write FLineMove;
+    /// <summary>Bezeichner mitziehen (#658).</summary>
+    class property LinkedEditing: TAtlasLinkedEditingActions read FLinkedEditing write FLinkedEditing;
+    /// <summary>Mehrere Einfügemarken (#589).</summary>
+    class property MultiCursor: TAtlasMultiCursorActions read FMultiCursor write FMultiCursor;
+    /// <summary>Tipphilfen: Muster, Schattentext, Einrücken, Einfügen, Blockkommentar, neue Zeile, Anweisung.
+    /// </summary>
+    class property Typing: TAtlasTypingActions read FTyping write FTyping;
+    /// <summary>Strg+Z nur für Textänderungen (#3412).</summary>
+    class property TextUndo: TAtlasTextUndoActions read FTextUndo write FTextUndo;
+    /// <summary>Code-Vorlagen mit Atlas-Platzhaltern (#2656).</summary>
+    class property Templates: TAtlasTemplateActions read FTemplates write FTemplates;
+    /// <summary>Umschließung entfernen (#657).</summary>
+    class property Unwrap: TAtlasUnwrapActions read FUnwrap write FUnwrap;
+    /// <summary>Folds.ViewActivated, wenn gesetzt (aus EditorViewActivated).</summary>
+    class procedure FoldsViewActivated; static;
+    /// <summary>Ruft AEvent mit der Ansicht AView (IOTAEditView als IInterface), wenn gesetzt.</summary>
+    class procedure RunView(const AEvent: TProc<IInterface>; const AView: IInterface); static;
+    /// <summary>Ruft AAction, wenn gesetzt; sonst False (die Taste bleibt bei der IDE).</summary>
+    class function Attempt(const AAction: TFunc<Boolean>): Boolean; static;
+    /// <summary>Editorleiste (#1101).</summary>
+    class property Toolbar: TAtlasToolbarActions read FToolbar write FToolbar;
+    /// <summary>Befehle der Editorleiste, wenn gesetzt; für Menü, Tasten und Palette, die eine Prozedur
+    /// brauchen.</summary>
+    class procedure ToolbarGotoInterface; static;
+    class procedure ToolbarGotoImplementation; static;
+    class procedure ToolbarGotoUses; static;
+    class procedure ToolbarGotoInitialization; static;
+    class procedure ToolbarReturnFromSection; static;
+    class procedure ToolbarFindMethod; static;
+    class procedure ToolbarCustomize; static;
+  end;
+
+implementation
+
+{ TAtlasEditorFeatureActions }
+
+class procedure TAtlasEditorFeatureActions.Run(const AAction: TProc);
+begin
+  if Assigned(AAction) then
+  begin
+    AAction();
+  end;
+end;
+
+class procedure TAtlasEditorFeatureActions.ClearEditing;
+begin
+  FUnwrap := Default(TAtlasUnwrapActions);
+  FTyping := Default(TAtlasTypingActions);
+  FTextUndo := Default(TAtlasTextUndoActions);
+  FTemplates := Default(TAtlasTemplateActions);
+  FMultiCursor := Default(TAtlasMultiCursorActions);
+  FLinkedEditing := Default(TAtlasLinkedEditingActions);
+  FLineMove := Default(TAtlasLineMoveActions);
+  FExpressionType := Default(TAtlasExpressionTypeActions);
+  FFolds := Default(TAtlasRegionFoldActions);
+end;
+
+class procedure TAtlasEditorFeatureActions.FoldsViewActivated;
+begin
+  Run(FFolds.ViewActivated);
+end;
+
+class procedure TAtlasEditorFeatureActions.RunView(const AEvent: TProc<IInterface>; const AView: IInterface);
+begin
+  if Assigned(AEvent) then
+  begin
+    AEvent(AView);
+  end;
+end;
+
+class function TAtlasEditorFeatureActions.Attempt(const AAction: TFunc<Boolean>): Boolean;
+begin
+  Result := Assigned(AAction) and AAction();
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarGotoInterface;
+begin
+  Run(FToolbar.GotoInterface);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarGotoImplementation;
+begin
+  Run(FToolbar.GotoImplementation);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarGotoUses;
+begin
+  Run(FToolbar.GotoUses);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarGotoInitialization;
+begin
+  Run(FToolbar.GotoInitialization);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarReturnFromSection;
+begin
+  Run(FToolbar.ReturnFromSection);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarFindMethod;
+begin
+  Run(FToolbar.FindMethod);
+end;
+
+class procedure TAtlasEditorFeatureActions.ToolbarCustomize;
+begin
+  Run(FToolbar.Customize);
+end;
+
+end.

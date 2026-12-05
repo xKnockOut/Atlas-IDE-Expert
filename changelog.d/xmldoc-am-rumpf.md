@@ -1,3 +1,0 @@
-### Neu
-
-- XMLDoc am Methodenrumpf (#2426, `hints.xmlDocAtBody`, Vorgabe an): Hat eine Methode in der Deklaration keinen ///-Kommentar, aber über dem Rumpf in der Implementierung, zeigen Hover, Parameter-Hint, Detailpanel und `get_declaration` diesen, mit Hinweis auf die Herkunft. Die Regel `xmldoc-mismatch` zählt die Methode dann als dokumentiert. Ausgeschaltet gilt nur die Deklaration. <!-- whatsnew title="Doku am Methodenrumpf" text="Steht der XMLDoc-Kommentar über dem Rumpf statt an der Deklaration, zeigen ihn Hover und Hint trotzdem." titleEn="Docs at the method body" textEn="If the XMLDoc comment sits above the body instead of the declaration, hover and hint show it anyway." setting="hints.xmlDocAtBody" -->

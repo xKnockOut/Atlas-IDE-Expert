@@ -1,0 +1,59 @@
+﻿unit Atlas.IDE.Editor.Refactoring.OutToResultAction;
+
+// Code-Aktion „out-Parameter X zum Rückgabewert machen“ bzw. „Rückgabewert zum
+// out-Parameter machen“ (#2152): Der Server bietet sie als Client-Befehl
+// atlas.outToResult mit URI und Position an. Atlas schickt die offenen Puffer,
+// holt das WorkspaceEdit über alle Dateien (atlas.server.outToResult: Köpfe,
+// Überschreibungen, Rumpf, Aufrufer), zeigt die Vorschau wie beim Umbenennen
+// mit der Erklärung und den Hinweisen des Servers (erschlossene Aufrufer) und
+// übernimmt erst nach Bestätigung; der Ablauf liegt in
+// TAtlasIdeNamedRefactoring (ohne Namensabfrage). Gesperrte Fälle zeigt der
+// Server grau mit Grund. Abschaltbar über refactoring.outToResult: Dann bietet
+// der Server die Aktion nicht an. Nur im Hauptthread.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Editor.WorkspacePlan;
+
+type
+  TAtlasIdeOutToResult = class
+  public const
+    cClientCommand = 'atlas.outToResult';
+  public
+    /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position]); ASession: laufende Sitzung oder nil;
+    /// AMessage: Zeile für die Meldungsansicht.</summary>
+    class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
+      const AMessage: TProc<string>); static;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Editor.Refactoring.NamedAction,
+  Atlas.IDE.Editor.Refactoring.Texts;
+
+const
+  cApplyCommand = 'atlas.server.outToResult';
+
+{ TAtlasIdeOutToResult }
+
+class procedure TAtlasIdeOutToResult.Execute(ASession: TLspSession; const AArgumentsJson: string;
+  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>);
+var
+  mTexts: TAtlasNamedRefactoringTexts;
+begin
+  mTexts.Title := TAtlasRefactoringTextId.OutToResultTitle;
+  mTexts.Prompt := TAtlasRefactoringTextId.OutToResultTitle;
+  mTexts.Failed := TAtlasRefactoringTextId.OutToResultFailed;
+  mTexts.Nothing := TAtlasRefactoringTextId.OutToResultNothing;
+  mTexts.PreviewHint := TAtlasRefactoringTextId.OutToResultPreviewHint;
+  mTexts.Apply := TAtlasRefactoringTextId.OutToResultApply;
+  mTexts.Done := TAtlasRefactoringTextId.OutToResultDone;
+  mTexts.Warning := TAtlasRefactoringTextId.OutToResultWarning;
+  TAtlasIdeNamedRefactoring.ExecuteWithoutName(ASession, AArgumentsJson, cApplyCommand, mTexts, APolicy, AMessage);
+end;
+
+end.

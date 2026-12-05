@@ -3,7 +3,8 @@
 // Tests der Rekursionsanalyse (#623): direkte Rekursion, Kette über zwei
 // Methoden, Tiefe, Getter und Setter der eigenen Property, inherited und
 // andere nicht verfolgte Aufrufe, Antwort von atlas.server.recursion und
-// Laufzeit für eine Unit mit 5000 Zeilen.
+// Laufzeit für eine Unit mit 5000 Zeilen; Aufrufe je Methode für die
+// Gliederung (#2580, atlas.server.unitCalls).
 
 interface
 
@@ -32,6 +33,15 @@ type
     procedure LocalRoutineCallsItself;
     [Test]
     procedure CommandJson;
+    [Test]
+    procedure MemberCallsInOrderOfFirstCall;
+    [Test]
+    procedure MemberCallsThroughLocalRoutines;
+    [Test]
+    procedure UnitCallsCommandJson;
+    [Test]
+    [Category('Benchmark')]
+    procedure MemberCallsFiveThousandLinesUnderFiftyMilliseconds;
     [Test]
     [Category('Benchmark')]
     procedure FiveThousandLinesUnderFiftyMilliseconds;
@@ -79,6 +89,64 @@ begin
     Result := TRecursionAnalysis.Calls(mTree, ADepth);
   finally
     mTree.Free;
+  end;
+end;
+
+function MemberCallsOf(const ASource: string): TArray<TMemberCalls>;
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TSyntaxTreeCache.Parse(ASource);
+  try
+    Result := TRecursionAnalysis.MemberCalls(mTree);
+  finally
+    mTree.Free;
+  end;
+end;
+
+function CallsText(const ACalls: TArray<TMemberCalls>): string;
+var
+  mCalls: TMemberCalls;
+begin
+  Result := '';
+  for mCalls in ACalls do
+  begin
+    Result := Result + mCalls.Owner + '.' + mCalls.Name + ':' + string.Join(',', mCalls.Callees) + ';';
+  end;
+end;
+
+/// <summary>Unit mit ACount Methoden; jede fünfte ruft die vier davor.</summary>
+function LargeUnit(ACount: Integer): string;
+var
+  mBuilder: TStringBuilder;
+  mIndex: Integer;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    mBuilder.Append('unit U;'#10'interface'#10'type'#10'  TBig = class'#10);
+    for mIndex := 0 to ACount - 1 do
+    begin
+      mBuilder.Append('    procedure M' + IntToStr(mIndex) + ';'#10);
+    end;
+    mBuilder.Append('  end;'#10'implementation'#10);
+    for mIndex := 0 to ACount - 1 do
+    begin
+      mBuilder.Append('procedure TBig.M' + IntToStr(mIndex) + ';'#10'begin'#10);
+      if (mIndex mod 5 = 4) then
+      begin
+        mBuilder.Append('  M' + IntToStr(mIndex - 1) + ';'#10'  M' + IntToStr(mIndex - 2) + ';'#10 +
+          '  M' + IntToStr(mIndex - 3) + ';'#10'  M' + IntToStr(mIndex - 4) + ';'#10);
+      end
+      else
+      begin
+        mBuilder.Append('  Writeln(1);'#10);
+      end;
+      mBuilder.Append('end;'#10);
+    end;
+    mBuilder.Append('end.');
+    Result := mBuilder.ToString;
+  finally
+    mBuilder.Free;
   end;
 end;
 
@@ -264,6 +332,96 @@ begin
     end;
   finally
     mCommand.Free;
+  end;
+end;
+
+procedure TRecursionAnalysisTests.MemberCallsInOrderOfFirstCall;
+begin
+  // Reihenfolge des ersten Aufrufs, jede Methode einmal; Felder, fremde Objekte, freie Routinen und inherited
+  // und Properties zählen nicht, Self.X schon; direkte Rekursion bleibt sichtbar.
+  Assert.AreEqual('TFoo.Speichern:Pruefen,Speichern;TFoo.Pruefen:;TFoo.Run:Speichern,Pruefen;',
+    CallsText(MemberCallsOf(cHeader +
+    'procedure Frei;'#10'begin'#10'end;'#10 +
+    'procedure TFoo.Speichern;'#10'begin'#10'  Pruefen;'#10'  FCount := 1;'#10'  Frei;'#10 +
+    '  Writeln(Name);'#10'  Self.Pruefen;'#10'  Other.Run;'#10'  Speichern;'#10'end;'#10 +
+    'procedure TFoo.Pruefen;'#10'begin'#10'  inherited;'#10'end;'#10 +
+    'procedure TFoo.Run;'#10'begin'#10'  Speichern;'#10'  Pruefen;'#10'  Speichern;'#10'end;'#10'end.')));
+end;
+
+procedure TRecursionAnalysisTests.MemberCallsThroughLocalRoutines;
+begin
+  // Aufrufe einer lokalen Prozedur zählen an der Stelle, an der die Methode sie ruft. Ziele sind nur
+  // implementierte Methoden.
+  Assert.AreEqual('TFoo.Speichern:;TFoo.Pruefen:;TFoo.Run:Pruefen,Speichern;',
+    CallsText(MemberCallsOf(cHeader +
+    'procedure TFoo.Speichern;'#10'begin'#10'end;'#10'procedure TFoo.Pruefen;'#10'begin'#10'end;'#10 +
+    'procedure TFoo.Run;'#10 +
+    '  procedure Inner;'#10'  begin'#10'    Speichern;'#10'    Inner;'#10'  end;'#10 +
+    'begin'#10'  Pruefen;'#10'  Inner;'#10'end;'#10'end.')));
+end;
+
+procedure TRecursionAnalysisTests.UnitCallsCommandJson;
+var
+  mCommand: TLspRecursion;
+  mArguments: TJSONArray;
+  mValue: TJSONValue;
+  mMethod: TJSONObject;
+begin
+  mCommand := TLspRecursion.Create(
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := cHeader + 'procedure TFoo.Pruefen;'#10'begin'#10'end;'#10 +
+        'procedure TFoo.Run;'#10'begin'#10'  Pruefen;'#10'end;'#10'end.';
+      Result := SameText(ExtractFileName(AFileName), 'U.pas');
+    end);
+  try
+    mArguments := TJSONArray.Create;
+    try
+      mArguments.Add('file:///C:/P/U.pas');
+      mValue := mCommand.ExecuteUnitCalls(mArguments);
+      try
+        Assert.AreEqual(2, Integer(TJSONObject(mValue).GetValue<TJSONArray>('methods').Count));
+        mMethod := TJSONObject(TJSONObject(mValue).GetValue<TJSONArray>('methods').Items[1]);
+        Assert.AreEqual('TFoo', mMethod.GetValue<string>('owner'));
+        Assert.AreEqual('Run', mMethod.GetValue<string>('name'));
+        Assert.AreEqual(21, mMethod.GetValue<Integer>('line'));
+        Assert.AreEqual(15, mMethod.GetValue<Integer>('character'));
+        Assert.AreEqual('Pruefen', mMethod.GetValue<TJSONArray>('calls').Items[0].Value);
+      finally
+        mValue.Free;
+      end;
+      mArguments.Remove(0).Free;
+      mArguments.Add('file:///C:/P/Fehlt.pas');
+      mValue := mCommand.ExecuteUnitCalls(mArguments);
+      try
+        Assert.AreEqual(0, Integer(TJSONObject(mValue).GetValue<TJSONArray>('methods').Count));
+      finally
+        mValue.Free;
+      end;
+    finally
+      mArguments.Free;
+    end;
+  finally
+    mCommand.Free;
+  end;
+end;
+
+procedure TRecursionAnalysisTests.MemberCallsFiveThousandLinesUnderFiftyMilliseconds;
+var
+  mTree: TSyntaxTree;
+  mWatch: TStopwatch;
+  mCalls: TArray<TMemberCalls>;
+begin
+  mTree := TSyntaxTreeCache.Parse(LargeUnit(800));
+  try
+    mWatch := TStopwatch.StartNew;
+    mCalls := TRecursionAnalysis.MemberCalls(mTree);
+    mWatch.Stop;
+    Assert.AreEqual(800, Integer(Length(mCalls)));
+    Assert.AreEqual(4, Integer(Length(mCalls[4].Callees)));
+    Assert.IsTrue(mWatch.ElapsedMilliseconds < 50, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  finally
+    mTree.Free;
   end;
 end;
 

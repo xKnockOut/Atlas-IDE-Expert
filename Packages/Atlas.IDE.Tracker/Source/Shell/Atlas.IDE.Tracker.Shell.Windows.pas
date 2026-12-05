@@ -1,0 +1,108 @@
+﻿unit Atlas.IDE.Tracker.Shell.Windows;
+
+// Fenster und Dialoge des Trackers für die Steuerung (TAtlasTrackerWindows), Rolle Shell: legt die Klassen aus
+// Hosting an und reicht ihnen, was sie von Base brauchen (Maustasten Zurück/Vor, Bericht des Debuggers), dazu die
+// Dienste aus Atlas.IDE.Tracker.Shell.Services.
+
+interface
+
+uses
+  Atlas.IDE.Tracker.Issues.Views;
+
+type
+  TAtlasTrackerShellWindows = class
+  public
+    /// <summary>Fenster, Dialoge und Dienste für TAtlasTrackerViews.Use.</summary>
+    class function Windows: TAtlasTrackerWindows; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Foundation.DebugReport,
+  Atlas.IDE.Base.Foundation.MouseHistory,
+  Atlas.IDE.Base.Core.MouseHistory,
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
+  Atlas.IDE.Tracker.Issues.CommentEditor,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
+  Atlas.IDE.Tracker.Issues.Hosting.FlowWindow,
+  Atlas.IDE.Tracker.Issues.Hosting.Prompts,
+  Atlas.IDE.Tracker.Issues.Hosting.Host,
+  Atlas.IDE.Tracker.Issues.Hosting.Notice,
+  Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
+  Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.DesignerImage,
+  Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueWindow,
+  Atlas.IDE.Tracker.Shell.Services;
+
+/// <summary>Maustasten Zurück/Vor über dem Fenster „Atlas-Issue“ (#1889) über Base.</summary>
+function IssueMouse: TAtlasIssueMouseHooks;
+begin
+  Result.Register :=
+    function(AHandler: TAtlasMouseHistoryHandler): Integer
+    begin
+      Result := TAtlasMouseHistory.Register(AHandler);
+    end;
+  Result.Unregister :=
+    procedure(AId: Integer)
+    begin
+      TAtlasMouseHistory.Unregister(AId);
+    end;
+end;
+
+/// <summary>Bericht des Debuggers (#1455) aus der Registry; nil, solange kein Modul eine Debug-Sitzung kennt.
+/// </summary>
+function DebugReports: TFunc<IAtlasDebugReportSource>;
+begin
+  Result :=
+    function: IAtlasDebugReportSource
+    var
+      mItem: IInterface;
+    begin
+      Result := nil;
+      if AtlasModuleRegistry = nil then
+      begin
+        Exit;
+      end;
+      for mItem in AtlasModuleRegistry.FindAll(IAtlasDebugReportSource) do
+      begin
+        if Supports(mItem, IAtlasDebugReportSource, Result) then
+        begin
+          Exit;
+        end;
+      end;
+    end;
+end;
+
+{ TAtlasTrackerShellWindows }
+
+class function TAtlasTrackerShellWindows.Windows: TAtlasTrackerWindows;
+var
+  mCommentRules: IAtlasCommentRules;
+begin
+  mCommentRules := TAtlasCommentRules.Create;
+  Result := Default(TAtlasTrackerWindows);
+  Result.Board := TAtlasBoardWindowView.Create;
+  Result.Flow := TAtlasFlowWindowView.Create;
+  Result.Prompts := TAtlasTrackerPrompts.Create;
+  Result.Host := TAtlasTrackerHost.Create;
+  Result.Time := TAtlasTimeDialogs.Create;
+  Result.Workflow := TAtlasWorkflowDialogs.Create(mCommentRules);
+  Result.Links := TAtlasLinkDialogs.Create;
+  Result.Attach := TAtlasAttachDialogs.Create(DebugReports(), TAtlasIdeDesignerImage.Capture);
+  Result.Review := TAtlasReviewDialogs.Create(mCommentRules);
+  Result.NewIssue := TAtlasNewIssueDialogs.Create;
+  Result.NewIssueEditor := TAtlasNewIssueEditor.Create;
+  Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);
+  Result.Services := TAtlasTrackerShellServices.Services;
+  Result.Notice := TAtlasNoticeView.Create;
+end;
+
+end.

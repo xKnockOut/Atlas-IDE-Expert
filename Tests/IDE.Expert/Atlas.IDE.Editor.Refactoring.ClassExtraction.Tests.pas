@@ -4,7 +4,9 @@
 // Antwort von prepare, Häkchen (gesperrte bleiben), Prüfung von Name,
 // Auswahl und Ziel-Unit sowie das JSON für den Server; für die Basisklasse
 // abstrakte Methoden, Abhängigkeiten und das vorgewählte Ziel; für „Mitglied
-// verschieben“ Ziele, Wahl und freiwillige Abhängigkeiten.
+// verschieben“ Ziele, Wahl und freiwillige Abhängigkeiten; für „Klasse
+// herauslösen“ (#2151) Feld, Hinweise, Vorauswahl über Felder und „Aufrufer
+// umschreiben“; Vorauswahl aus der Gliederung (#2578).
 
 interface
 
@@ -63,6 +65,20 @@ type
     procedure MoveUpPicksOneTarget;
     [Test]
     procedure MoveDownTakesSeveralTargets;
+    [Test]
+    procedure LoadsExtractClassFieldAndNotes;
+    [Test]
+    procedure CheckingFieldChecksItsUsers;
+    [Test]
+    procedure UncheckingFieldKeepsUsers;
+    [Test]
+    procedure SuperclassFieldChecksNothingElse;
+    [Test]
+    procedure RejectsBadFieldName;
+    [Test]
+    procedure RequestJsonCarriesFieldAndRewrite;
+    [Test]
+    procedure PreselectChecksExactlyNamed;
   end;
 
 implementation
@@ -110,7 +126,43 @@ const
     '"targets":[{"name":"TChild","unit":"Kind","checked":true},{"name":"TOther","unit":"Kind","checked":true}],' +
     '"multiTarget":true,"needsRequired":false,"option":{"kind":"keepAbstract","value":false},"notes":[]}';
 
+  // Klasse herauslösen (#2151): Aufruf auf FStrasse; FormatAdresse nutzt FStrasse und FOrt, Ort liest FOrt,
+  // Anschrift nutzt FName und FormatAdresse.
+  cExtract = '{"className":"TKunde","ownUnit":"Kunden","name":"TKundeStrasse","field":"FStrasse_",' +
+    '"candidates":[' +
+    '{"id":0,"name":"FName","kind":"field","display":"FName: string;","visibility":"private",' +
+    '"checked":false,"enabled":true,"reason":"","note":"","needs":[]},' +
+    '{"id":1,"name":"FStrasse","kind":"field","display":"FStrasse: string;","visibility":"private",' +
+    '"checked":true,"enabled":true,"reason":"","note":"","needs":[]},' +
+    '{"id":2,"name":"FOrt","kind":"field","display":"FOrt: string;","visibility":"private",' +
+    '"checked":false,"enabled":true,"reason":"","note":"","needs":[]},' +
+    '{"id":3,"name":"FormatAdresse","kind":"method","display":"function FormatAdresse: string;",' +
+    '"visibility":"public","checked":false,"enabled":true,"reason":"","note":"nutzt auch FOrt","needs":[1,2]},' +
+    '{"id":4,"name":"Ort","kind":"property","display":"property Ort: string","visibility":"public",' +
+    '"checked":false,"enabled":true,"reason":"","note":"nutzt auch FOrt","needs":[2]},' +
+    '{"id":5,"name":"Anschrift","kind":"method","display":"function Anschrift: string;","visibility":"public",' +
+    '"checked":false,"enabled":true,"reason":"","note":"nutzt auch FName","needs":[0,3]},' +
+    '{"id":6,"name":"Show","kind":"method","display":"procedure Show; virtual;","visibility":"public",' +
+    '"checked":false,"enabled":false,"reason":"virtual","note":"","needs":[2]}],' +
+    '"units":["Kunden.KundeStrasse"],"unit":""}';
+
 { TClassExtractionModelTests }
+
+procedure TClassExtractionModelTests.PreselectChecksExactlyNamed;
+var
+  mModel: IAtlasClassExtractionModel;
+begin
+  mModel := Prepared(cBasis);
+  // Laden und Name gewählt, Create gesperrt: bleibt aus; Speichern war vom Server angehakt.
+  FObject.Preselect(['laden', 'Name', 'Create']);
+  Assert.IsFalse(mModel[0].Checked, 'Speichern');
+  Assert.IsTrue(mModel[1].Checked, 'Laden');
+  Assert.IsFalse(mModel[2].Checked, 'Create');
+  Assert.IsTrue(mModel[3].Checked, 'Name');
+  // Ohne Namen bleibt die Auswahl.
+  FObject.Preselect(nil);
+  Assert.AreEqual(2, FObject.CheckedCount);
+end;
 
 function TClassExtractionModelTests.Prepared(const AJson: string): IAtlasClassExtractionModel;
 var
@@ -410,6 +462,107 @@ begin
   mRequest := FObject.RequestJson;
   try
     Assert.AreEqual('{"members":[1],"targets":["TOther"],"option":true}', mRequest.ToJSON);
+  finally
+    mRequest.Free;
+  end;
+end;
+
+procedure TClassExtractionModelTests.LoadsExtractClassFieldAndNotes;
+var
+  mModel: IAtlasClassExtractionModel;
+begin
+  mModel := Prepared(cExtract);
+  Assert.IsTrue(mModel.Source.WithField);
+  Assert.AreEqual('FStrasse_', mModel.Field.Name);
+  Assert.IsFalse(mModel.Field.RewriteCallers);
+  Assert.AreEqual('nutzt auch FOrt', mModel[3].Note);
+  Assert.AreEqual('virtual', mModel[6].Reason);
+  Assert.AreEqual(1, FObject.CheckedCount);
+  Assert.IsFalse(Prepared(cBasis).Source.WithField);
+end;
+
+procedure TClassExtractionModelTests.CheckingFieldChecksItsUsers;
+var
+  mModel: IAtlasClassExtractionModel;
+begin
+  mModel := Prepared(cExtract);
+  mModel.SetChecked(2, True);
+  // FormatAdresse und Ort benutzen nur gewählte Felder; Anschrift nutzt auch FName, Show ist gesperrt.
+  Assert.IsTrue(mModel[3].Checked);
+  Assert.IsTrue(mModel[4].Checked);
+  Assert.IsFalse(mModel[5].Checked);
+  Assert.IsFalse(mModel[6].Checked);
+  // Über mehrere Stufen: Mit FName nutzt Anschrift nur Gewähltes (FormatAdresse ist jetzt gewählt).
+  mModel.SetChecked(0, True);
+  Assert.IsTrue(mModel[5].Checked);
+end;
+
+procedure TClassExtractionModelTests.UncheckingFieldKeepsUsers;
+var
+  mModel: IAtlasClassExtractionModel;
+begin
+  mModel := Prepared(cExtract);
+  mModel.SetChecked(2, True);
+  mModel.SetChecked(2, False);
+  // Abwählen nimmt nichts zurück; die Prüfung meldet die fehlende Abhängigkeit.
+  Assert.IsTrue(mModel[3].Checked);
+  Assert.AreEqual(Ord(TAtlasExtractionProblem.MissingDependency), Ord(mModel.Validate));
+  // Eine Methode anhaken hakt nichts weiter an.
+  mModel := Prepared(cExtract);
+  mModel.SetChecked(5, True);
+  Assert.IsFalse(mModel[0].Checked);
+  Assert.IsFalse(mModel[3].Checked);
+end;
+
+procedure TClassExtractionModelTests.SuperclassFieldChecksNothingElse;
+var
+  mModel: IAtlasClassExtractionModel;
+begin
+  mModel := Prepared(cSuper);
+  mModel.CheckAll(False);
+  mModel.SetChecked(0, True);
+  Assert.IsFalse(mModel[1].Checked);
+end;
+
+/// <summary>Feld AName ohne „Aufrufer umschreiben“.</summary>
+function FieldOf(const AName: string): TAtlasExtractionField;
+begin
+  Result := Default(TAtlasExtractionField);
+  Result.Name := AName;
+end;
+
+procedure TClassExtractionModelTests.RejectsBadFieldName;
+var
+  mModel: IAtlasClassExtractionModel;
+  mSubject: string;
+begin
+  mModel := Prepared(cExtract);
+  Assert.AreEqual(Ord(TAtlasExtractionProblem.None), Ord(mModel.Validate));
+  mModel.Field := FieldOf('1Adresse');
+  Assert.AreEqual(Ord(TAtlasExtractionProblem.BadField), Ord(mModel.Validate(mSubject)));
+  Assert.AreEqual('1Adresse', mSubject);
+  mModel.Field := FieldOf(' begin ');
+  Assert.AreEqual(Ord(TAtlasExtractionProblem.BadField), Ord(mModel.Validate));
+  mModel.Field := FieldOf(' FAdresse ');
+  Assert.AreEqual(Ord(TAtlasExtractionProblem.None), Ord(mModel.Validate));
+end;
+
+procedure TClassExtractionModelTests.RequestJsonCarriesFieldAndRewrite;
+var
+  mField: TAtlasExtractionField;
+  mModel: IAtlasClassExtractionModel;
+  mRequest: TJSONObject;
+begin
+  mModel := Prepared(cExtract);
+  mModel.Name := 'TKundenAdresse';
+  mField := FieldOf(' FAdresse');
+  mField.RewriteCallers := True;
+  mModel.Field := mField;
+  mModel.SetChecked(2, True);
+  mRequest := FObject.RequestJson;
+  try
+    Assert.AreEqual('{"name":"TKundenAdresse","unit":"","field":"FAdresse","rewriteCallers":true,' +
+      '"members":[1,2,3,4]}', mRequest.ToJSON);
   finally
     mRequest.Free;
   end;

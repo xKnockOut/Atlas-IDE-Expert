@@ -53,7 +53,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Core.Settings.Plugin,
+  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,

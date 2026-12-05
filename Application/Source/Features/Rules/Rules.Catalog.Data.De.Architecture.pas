@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeArchitecture: array[0..131] of string = (
+  cCatalogLinesDeArchitecture: array[0..115] of string = (
     '{',
     '      "id": "forbidden-uses",',
     '      "name": "Verbotene uses-Beziehung",',
@@ -62,14 +62,6 @@ const
     '          "description": "Fachcode-Package, das für jedes andere Fachcode-Package zum Host zählt; Hosted-Features eines Moduls sehen nur seine Foundation."',
     '        },',
     '        {',
-    '          "name": "layerPrefixes",',
-    '          "description": "Präfixe der alten Schichtnamen (z. B. \"Atlas.Core\", \"Atlas.UI\", \"Atlas.IDE\") für Packages in \"layerPackages\"."',
-    '        },',
-    '        {',
-    '          "name": "layerPackages",',
-    '          "description": "Fachcode-Packages, die noch nach ihrer Schicht heißen; für sie gilt die alte Schichtregel."',
-    '        },',
-    '        {',
     '          "name": "frameworks",',
     '          "description": "Framework-Units als Name oder Namensanfang vor einem Punkt (z. B. \"Vcl\", \"ToolsAPI\"); nur Hosting und Host-Rollen binden sie ein."',
     '        },',
@@ -99,14 +91,6 @@ const
     '          "description": "Fachcode-Package, das für jedes andere Fachcode-Package zum Host zählt; Hosted-Features eines Moduls sehen nur seine Foundation."',
     '        },',
     '        {',
-    '          "name": "layerPrefixes",',
-    '          "description": "Präfixe der alten Schichtnamen (z. B. \"Atlas.Core\", \"Atlas.UI\", \"Atlas.IDE\") für Packages in \"layerPackages\"."',
-    '        },',
-    '        {',
-    '          "name": "layerPackages",',
-    '          "description": "Fachcode-Packages, die noch nach ihrer Schicht heißen; für sie gilt die alte Schichtregel."',
-    '        },',
-    '        {',
     '          "name": "allow",',
     '          "description": "Genehmigte Ausnahmen \"Unit.Typ\" als Glob."',
     '        }',
@@ -119,7 +103,7 @@ const
     'gen eine Richtung aus \"directions\". Es zählt jeder uses-Eintrag, interface und implementation, auch auf Contract-Units. Standardmäßig aus; in atlas.json mit der Option \"prefixes\" einschalten. Best' +
     'ehende Zyklen stehen unter \"known\" als schrumpfende Liste: Ein Zyklus innerhalb eines Eintrags bleibt still. Tools/Check-PackageDependencies.ps1 prüft dasselbe und meldet zusätzlich Einträge, die ni' +
     'cht mehr stimmen. Testunits prüft die Regel nicht.",',
-    '      "bad": "unit Atlas.Core.Lsp.Session;\ninterface\nuses Atlas.Core.Hover.Contract; // Atlas.Core.Hover.View verwendet Atlas.Core.Lsp.Contract",',
+    '      "bad": "unit Atlas.Core.Lsp.Session;\ninterface\nuses Atlas.IDE.Editor.Hover.Contract; // Atlas.IDE.Editor.Hover.View verwendet Atlas.Core.Lsp.Contract",',
     '      "good": "unit Atlas.Core.Lsp.Session;\ninterface\nuses Atlas.Core.Lsp.Contract; // Hover meldet sich über einen Vertrag von Lsp an",',
     '      "options": [',
     '        {',

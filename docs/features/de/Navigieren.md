@@ -1,4 +1,4 @@
-# Navigieren
+﻿# Navigieren
 
 Zurück zum [README](../../../README_DE.md)
 
@@ -9,13 +9,14 @@ Zurück zum [README](../../../README_DE.md)
 | **Gehe zu** Definition | Strg+Klick |
 | Wechsel zwischen Deklaration und Implementierung | Strg+Umschalt+↑/↓ |
 | **Definition einblenden** unter der Zeile, ohne die Datei zu wechseln | Alt+F12 |
+| **Gegenstück neben dem Editor** ein- und ausschalten | frei belegbar (`keys.counterpartView`) |
 | **Datei und Symbol schnell öffnen** über Projekt, Projektgruppe und Suchpfad | Strg+P |
-| **Units suchen** im eigenen Fenster mit Vorschau, Gruppen, Filtern und „In uses aufnehmen“ | Strg+F12 |
+| **Units suchen** im eigenen Fenster mit Vorschau, Gruppen, Filtern und „In uses aufnehmen“; bei leerem Suchfeld oben die Gruppe „Zuletzt“ mit den zuletzt benutzten Units (derselbe Verlauf wie „Schnell öffnen“, Entf entfernt einen Eintrag, `unitSearch.recent`, #2288), beim Tippen gehen sie bei gleicher Güte vor | Strg+F12 |
 
 - **Gehe zu** auch Implementierung und Typdefinition
 - **Sprung zum Gegenstück** (begin ⇄ end, try → finally → end, `{$IFDEF}` → `{$ENDIF}`)
 - projektweite **Symbolsuche**, auch nach lokalen Prozeduren und Funktionen der Projekt-Units
-- **Suche nach Signatur** (#2610): `fn(string, string): TArray<string>` findet Routinen und Methoden nach Parameter- und Ergebnistypen statt nach Namen; `*` steht für einen beliebigen Typ, `...` für beliebig viele weitere Parameter, ohne `: Typ` zählen auch Prozeduren. Typen passen genau, über Alias (`TFileName` = `string`), Typparameter, `array of T` = `TArray<T>` oder Vorfahr (`TFileStream` passt auf einen Parameter `TStream`); untypisierte Parameter nur auf `*`. Genaue Treffer zuerst, dann gleiche Parameterzahl vor Standardwerten, Projekt vor Bibliothek. Über MCP `find_symbol` (`signature`, `order: "any"`), in Code-Abfragen (`routines where signature matches 'fn(TStream, ...): Boolean'`) und mit `fn(` in der Symbolsuche `workspace/symbol`
+- **Suche nach Signatur** (#2610): `fn(string, string): TArray<string>` findet Routinen und Methoden nach Parameter- und Ergebnistypen statt nach Namen; `*` steht für einen beliebigen Typ, `...` für beliebig viele weitere Parameter, ohne `: Typ` zählen auch Prozeduren. Typen passen genau, über Alias (`TFileName` = `string`), Typparameter, `array of T` = `TArray<T>` oder Vorfahr (`TFileStream` passt auf einen Parameter `TStream`); untypisierte Parameter nur auf `*`. Genaue Treffer zuerst, dann gleiche Parameterzahl vor Standardwerten, Projekt vor Bibliothek. Über MCP `find_symbol` (`signature`, `order: "any"`), in Code-Abfragen (`routines where signature matches 'fn(TStream, ...): Boolean'`) und mit `fn(` in der Symbolsuche `workspace/symbol` sowie in „Datei und Symbol schnell öffnen“ (Strg+P, abschaltbar mit `quickOpen.signatureSearch`)
 - **Suche nach Werten** (#2607): eine Zahl oder Farbe in allen Schreibweisen finden, z. B. `$00F0F0F0` auch als `$F0F0F0`, `15790320`, `RGB(240, 240, 240)` und über eine Konstante `cPanel = $00F0F0F0`. Die Eingabe darf dezimal, `$hex`, `0x…`, `%binär`, `&oktal`, mit Trennern (`1_000_000`), ein Zeichen (`#13`), `RGB(r, g, b)`, eine benannte Farbe (`clRed`), eine Konstante des Projekts oder ein konstanter Ausdruck (`10 * 60 * 1000`) sein. Gefunden werden Zahlen und Zeichen mit gleichem Wert, konstante Ausdrücke, die als Ganzes den Wert ergeben (`10 * cMinute` mit `cMinute` aus einer anderen Unit), Konstanten mit diesem Wert, `RGB(…)` und benannte Farben; Systemfarben (`clBtnFace`) nur auf Wunsch, weil ihr Wert vom Rechner abhängt. Kommentare und Strings zählen nicht, `X - 5` ist kein `-5`, als 32-Bit-Wert gleiche Zahlen gelten als gleich (`$FFFFFFFB` = `-5`). Eine Konstante, die in mehreren Units verschiedene Werte hat, zählt nicht. Über MCP `find_value` (`value`, `systemColors`, `unit`)
 - **Ausgabe zur Stelle** (#2613): eine Zeile, wie ein Programm sie ausgegeben hat, auf die Muster im Quelltext zurückführen, die sie erzeugt haben können. Muster sind Stringliterale und Verkettungen (`'Lauf ' + mName + ' beendet'`, der Variablenteil wird eine Lücke), Formatmuster von `Format`, `CreateFmt` und Co. mit `%d` (ganze Zahl), `%n`/`%f`/`%.2f` (Zahl mit Trennern beider Sprachen), `%x`, `%s` und Index (`%1:s`), resourcestrings und Texttabellen (`(De: …; En: …)`, dann mit dem Text der anderen Sprache). Muster mit weniger als 6 festen Zeichen bleiben weg. Die Treffer stehen nach überdeckter Länge der Zeile, dann festen Zeichen; davor stehende Teile wie Datei:Zeile oder eine Regel-ID stören nicht. Je Treffer die eingesetzten Werte (`%d = 600`). Die Muster der Projekt-Units werden gemerkt und nur bei geänderten Units neu gelesen. Über MCP `find_output_source` (`text`, `unit`, `limit`); an einer Stichprobe von 142 echten Meldungen von Atlas stand bei rund 93 % das richtige Muster vorn
 - **Navigationsverlauf** über Dateien hinweg; die Zurück- und Vor-Taste der Maus blättern darin wie Alt+←/Alt+→, im Code-Editor und im Formular-Designer. Über der Issue-Vorschau blättern sie in deren Verlauf (`navigation.mouseButtons`)
@@ -70,6 +71,13 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
 ### Weitere Ansichten
 
 - <a id="window-atlasoutline"></a>**Gliederung** als andockbares Fenster mit Filter; lokale Prozeduren und Funktionen stehen unter ihrer Methode
+  - Methoden ohne Rumpf stehen kursiv mit „nicht implementiert“. Kontextmenü „Rumpf anlegen“ bzw. am Typ „Alle fehlenden Rümpfe anlegen (n)“, unter der Liste der Knopf „Alle fehlenden anlegen (n)“ für den Typ am Cursor (#2577). Die Rümpfe legt die Klassenvervollständigung an (Reihenfolge nach `editor.methodPlacement`, ein Rückgängig-Schritt), danach steht der Cursor im ersten neuen Rumpf. Abstrakte Methoden und Interfaces bekommen keine Marke.
+  - Knopf „Ordnung“: Quelltextreihenfolge, alphabetisch oder „Aufrufe“ (#2580, `outline.sort`). „Aufrufe“ zeigt je Klasse oben die Einstiege (öffentliche und veröffentlichte Methoden, `override` und Methoden, die in der Klasse niemand ruft), darunter eingerückt die gerufenen Methoden derselben Klasse in der Reihenfolge des ersten Aufrufs. Wird eine Methode mehrfach gerufen, steht sie unter dem ersten Aufrufer, sonst nur „↗ Name (oben)“; Klick darauf wählt den Eintrag. Rekursion endet ebenso. Felder, Properties und Konstanten stehen unten unter „Daten“. Aufrufe über `inherited`, andere Objekte, `with`, Methodenzeiger und anonyme Methoden zählen nicht; Ziele sind nur Methoden mit Rumpf in der Unit.
+  - „Geerbte zeigen“ im Menü „Art“ (#2581, `outline.inherited`, Vorgabe aus): Unter jeder Klasse und jedem Interface folgen nach den eigenen Mitgliedern die Gruppen „geerbt von TBasis“ bis vor `TObject` mit den von hier sichtbaren Methoden, Properties und Feldern (strict private nie, private nur aus derselben Unit). Abstrakte Methoden, die bis hierher niemand überschreibt, stehen rot oben im Block („abstrakt, nicht überschrieben“); Kontextmenü „Überschreiben“ setzt die Deklaration mit `override` vor das `end` des Typs und legt den Rumpf an. Überschriebene sind durchgestrichen (gleicher Name und gleiche Parametertypen). Vorfahren aus RTL, VCL und anderen Bibliotheken sind zugeklappt. Klick öffnet die Deklaration im Vorfahr, auch in einer nicht geöffneten Unit. Findet der Server einen Vorfahr nicht (ohne Index oder Bibliothekspfad), steht dort „Vorfahr TFoo nicht gefunden“. Gefragt wird nur mit Schalter und wenn sich Datei oder Typen ändern.
+  - Mehrfachauswahl (#2578): Strg+Klick, Umschalt+Klick und Umschalt+↑/↓ wählen mehrere Felder, Methoden und Properties derselben Klasse, ohne zu springen; ein Klick in eine andere Klasse beginnt eine neue Auswahl. Das Kontextmenü zeigt dann „n Mitglieder ausgewählt“ und die Umbauten, die der Server für die Mitglieder anbietet: „In Vorfahr verschieben …“, „In Nachfahren verschieben …“, „Interface herauslösen …“, „Basisklasse herauslösen …“ und „Sicher löschen …“. Die Dialoge öffnen mit genau den gewählten Mitgliedern angehakt; „Sicher löschen“ prüft alle in einem Durchgang. Abgeschaltete Umbauten (`refactoring.moveMember` usw.) fehlen. Filtern, Zuklappen oder ein neuer Stand der Gliederung beginnen wieder mit einer Auswahl.
+  - Umordnen (#2373, `outline.dragMembers`): Ein Feld, eine Methode oder Property einer Klasse lässt sich in der Liste ziehen; eine Linie zeigt die Einfügestelle (obere Hälfte einer Zeile: davor, untere: dahinter), ein Hinweis, was geschieht („Laden hinter Speichern verschieben · Rumpf folgt“). Strg+Alt+↑/↓ verschiebt den gewählten Eintrag ebenso vor bzw. hinter seinen Nachbarn, Esc bricht das Ziehen ab. Die Deklaration wandert samt Kommentaren direkt darüber, der Rumpf folgt nach `editor.methodPlacement` wie beim Ordnen der Klasse, aber nur für dieses Mitglied; Rümpfe in Regionen oder `{$IF…}`-Zweigen bleiben stehen. Strg beim Loslassen verschiebt nur die Deklaration. Liegt das Ziel in einem anderen Sichtbarkeitsabschnitt, gilt dort dessen Sichtbarkeit, vorher kommt die Vorschau wie beim Umbenennen. Auf ein Mitglied eines Vorfahren oder Nachfahren in derselben Unit öffnet sich „Mitglied verschieben“ mit dem Mitglied angehakt; andere Ziele lehnt Atlas mit Grund ab. Ein Rückgängig-Schritt je Aktion. Mit Suchtext oder einer anderen Ordnung als der Quelltextreihenfolge ist Ziehen gesperrt.
+  - Strukturansicht der IDE (#2655, `outline.structureView`, Standard „Wenn leer“): Die Gliederung erscheint auch im Fenster „Struktur“ der IDE, mit den Units der uses-Klauseln, Typen samt Mitgliedern, Routinen und `{$REGION}`-Blöcken (zugeklappt; eine Region nimmt die Einträge auf, die in ihr beginnen). Hinter jeder Routine steht die Zahl ihrer Befunde aus Deklaration und Rumpf (`▲2`, Hinweis „Atlas-Befunde: 2“; `outline.structureView.findings`, nur mit dem Modul der Prüfung). Klick springt an die Stelle, die Auswahl folgt der Einfügemarke. „Wenn leer“ übernimmt erst, wenn die Struktur der IDE für eine Pascal-Unit zwei Sekunden leer bleibt (DelphiLSP aus oder Fehler), und gibt sie zurück, sobald die IDE doch liefert; „Ersetzen“ zeigt für Pascal-Units immer die Atlas-Gliederung; „Aus“ lässt die Strukturansicht unberührt. Formulare im Designer behalten die Komponenten-Struktur der IDE. Beim Entladen von Atlas kommt der Inhalt der IDE zurück. Filter, Ordnung und Bearbeiten bleiben dem Fenster Gliederung vorbehalten.
+- **Gegenstück neben dem Editor** (#2564): Eine Leiste rechts neben dem Editor (oder darunter, `editor.counterpartView.position`, Breite bzw. Höhe in Prozent mit `editor.counterpartView.width`) zeigt zur Methode am Cursor ihr Gegenstück: Steht der Cursor in der Deklaration, den Rumpf; steht er im Rumpf, die Deklaration samt XMLDoc und Attributen. Bewegt sich der Cursor in eine andere Methode, folgt die Leiste nach einer kurzen Pause; Tippen schließt sie nicht. Überladungen werden richtig zugeordnet, Methoden ohne Rumpf (abstract, Interface, external) und Routinen nur im implementation-Abschnitt zeigen einen Hinweis, außerhalb einer Methode bleibt der letzte Inhalt grau stehen. Darstellung wie „Definition einblenden“ (Zeilennummern, Syntaxfarben, Schrift und Zoom des Editors), das Mausrad scrollt, Doppelklick springt an die Stelle. Ein- und ausschalten je Editorfenster über die Befehlspalette, Ansicht › Atlas oder eine eigene Taste; die Zuordnung kommt aus der Gliederung, Cursorbewegungen fragen nie den Server. Nur lesend.
 - **Übersichtsleiste** an der Scrollleiste mit Fehlern, Treffern und Änderungen
 - **Minimap** *(experimentell)*
 - **mitlaufender Kopf** der umgebenden Klasse, Routine und großen Blöcke, je Art abschaltbar *(experimentell)*
@@ -81,10 +89,23 @@ Unten in jedem Editorfenster (Zustandsfarben für helles und dunkles Design eige
 
 - **Ersetzen** (Strg+H, „Alle ersetzen“ als ein Rückgängig-Schritt)
 - **regulären Ausdrücken** mit Vorschau „vorher → nachher“
+  - Bausteine für Delphi im Menü am Schalter „.*“ (Pfeil, Rechtsklick oder Alt+↓): String-Literal, Bezeichner, Typumwandlung, bedingte Direktive, Methodenkopf, Kommentare und mehr, `$1`/`$0` für das Ersetzen-Feld, eigene über `search.regexSnippets` (#2293)
+- **Schreibweise erhalten** beim Ersetzen (Schalter „AB“, `search.preserveCase`, #2285): aus `PAINTER` wird `RENDERER`, aus `Painter` wird `Renderer`, mit `-` oder `_` je Teil
+- **Alle Treffer markieren** (Knopf „Alle markieren“, Alt+Enter in der Suchleiste, `keys.searchSelectAll`, Palette „Atlas-Suche: alle Treffer markieren“, `search.selectAll`, #2284): jeder Treffer im Bereich Unit, Methode oder Auswahl wird eine Mehrfachmarke mit Markierung, die Leiste schließt und Tippen ändert alle Stellen in einem Rückgängig-Schritt; Esc beendet. Höchstens 500 Treffer; über Dateien bleibt „Alle ersetzen“. Braucht mehrere Einfügemarken (`editor.multiCursor`, experimentell). Im Editor bleibt Alt+Enter bei den Code-Aktionen.
+- **Werte suchen** (Schalter „Wert“, `search.value`, #2607): Die Eingabe ist ein Wert statt Text, etwa `$F0F0F0`, `15790320`, `RGB(240, 240, 240)`, `clRed`, eine Konstante oder `10 * 60 * 1000`. Treffer sind alle Schreibweisen dieses Werts, auch Konstanten mit diesem Wert aus anderen Units; die Trefferliste nennt den Wert im Titel und je Zeile die Schreibweise („hex“, „rgb“, „constant cPanel“). Erkennen und Vergleichen macht der Server (`atlas.server.findValue`), Kommentare und Strings zählen nicht. Systemfarben wie `clBtnFace` nur mit `search.valueSystemColors`. Ohne Wert zeigt die Leiste den Grund; Groß/Klein, ganzes Wort, Bezeichner und Regex sind dabei aus.
 - Such- und Ersetzen-**Verlauf** (Pfeil hoch/runter, über Neustarts)
 - Bereiche Methode, Unit, Auswahl, **offene Dateien, Projekt und Projektgruppe**
   - Suche im Hintergrund, ungespeicherte Puffer zuerst
   - Ersetzen ausgewählter Treffer über Dateien mit Häkchen
+  - Treffer in Formulardateien (#2291, `search.formHitsInDesigner`): Die Zeile nennt Komponente und Eigenschaft (`Kunden.dfm(17): grdDaten · Columns[1].FieldName = 'Kunde'`), auch in Frames, verschachtelten Panels, Sammlungen und mehrzeiligen Werten. Doppelklick öffnet das Formular im Designer und wählt die Komponente, die Eigenschaft steht in der Meldungszeile; Umschalt+Doppelklick öffnet den Text. Ohne Modul Designer bleibt es beim Text.
+
+### Suche nach Bedeutung
+
+In der Befehlspalette mit **„?“** davor (`search.meaning`, #2294): Die Eingabe ist eine Frage oder ein paar Stichworte, etwa „?wo wird der Rabatt berechnet“. Enter zeigt die passendsten Routinen und Typen (bis 20) im Ergebnisfenster, je Datei gruppiert, mit dem Grund („Name: nachlass ≈ rabatt“, „Doku: preisminderung“); Doppelklick oder Enter springt zur Deklaration. Gesucht wird ohne KI im Atlas-Server über Namen (CamelCase zerlegt), XML-Doku, Kommentare und Strings, mit Wortstämmen auf Deutsch und Englisch und einer Synonymliste; eigene Synonyme stehen in `navigation.meaningSynonyms`. Die erste Frage liest alle Projekt-Units, danach nur geänderte. Dieselbe Suche bietet das MCP-Werkzeug `search_meaning`.
+
+### Herkunft einer Ausgabe
+
+Befehl **„Atlas-Suche: Herkunft einer Ausgabe …“** in der Befehlspalette (`search.output`, #2613): Im Dialog fügt man eine Ausgabe ein, wie ein Programm sie geschrieben hat, etwa eine Logzeile, eine Fehlermeldung oder mehrere Zeilen aus einem Bericht; Strg+Enter sucht. Der Atlas-Server sucht für jede Zeile die Muster, die sie erzeugt haben können: Formatmuster mit `%d`, `%s`, `%n`, `%.2f`, `%x` und Index (`%1:s`), Stringliterale und Verkettungen, resourcestrings und Texttabellen (`De`/`En`). Das Ergebnisfenster zeigt je Zeile die passenden Muster (bis 5, beste zuerst) mit Stelle, eingesetzten Werten („%d = 600“) und dem Text der anderen Sprache; Doppelklick oder Enter springt zum Muster. Ein englischer Bericht führt so auf denselben Eintrag wie ein deutscher. Die erste Suche liest alle Projekt-Units, danach nur geänderte. Dieselbe Suche bietet das MCP-Werkzeug `find_output_source`.
 
 ## Projektaufgaben
 
@@ -102,6 +123,7 @@ Aus `atlas.json` (`tasks`):
 
 - für Referenzen (auch in Formularen), Implementierungen, Aufrufer, Aufrufe und Vererbung
 - Verwendungen getrennt in „Sicher“ und „Erschlossen · vor dem Umbenennen prüfen“ mit Grund (Interface, überschrieben, Überladung unklar, inaktiver Zweig)
+- Verwendungen mit **Art des Zugriffs** (#2994) hinter der Zeilennummer: liest, schreibt (auch `Inc`, Laufvariable), ruft auf, Adresse (`@X`, Übergabe an `var`/`out`), Typ; die Umschalter „Lesen“, „Schreiben“ und „Aufrufe“ mit Anzahl blenden Arten aus, Adressen zählen zum Schreiben, Typverweise und unklare Stellen bleiben immer sichtbar (`references.access`)
 - Filter „Nur sichere“
 
 ### Auswirkungen anzeigen
@@ -150,6 +172,56 @@ Weiter:
 | Strg+Umschalt+K | unnummeriert (die Faltungsakkorde der IDE bleiben) |
 
 - Sie wandern mit dem Code mit und übernehmen die IDE-Lesezeichen, sobald die Spalte gezeichnet ist.
+
+### Codevorschau beim Überfahren
+
+Wer mehrere Lesezeichen in derselben Methode hat, sieht vor dem Sprung, welches das gesuchte ist (`bookmarks.hoverPreview`, Vorgabe an):
+
+- Bleibt die Maus kurz auf einem Eintrag im Fenster „Lesezeichen“, erscheint darunter ein Vorschaufenster mit ±4 Zeilen um die Stelle, die Zeile selbst hinterlegt, darüber Name und umgebende Methode.
+- Dasselbe beim Überfahren eines Lesezeichens oder einer Notiz in der Rinne und eines Markers in der Spalte der schnellen Lesezeichen; bei Notizen steht der Notiztext über dem Code, mehrere Lesezeichen an einer Zeile teilen sich eine Vorschau.
+- Der Code kommt aus dem offenen Editor (auch ungespeicherte Änderungen), sonst aus der Datei, ohne sie zu öffnen. Nicht gefundene Lesezeichen zeigen die zuletzt bekannten Zeilen mit dem Hinweis „Nicht gefunden“ statt des Codes, der jetzt dort steht.
+- Syntaxfarben, Editorschrift und Thema wie im Editor; die Vorschau verschwindet beim Verlassen, bei Esc und beim Klick.
+
+### Erinnerungen an Notizen
+
+Eine Notiz kann eine Erinnerung tragen (`notes.reminders`, Vorgabe an). Im Notizdialog unter „Erinnern“:
+
+- **An einem Tag** (JJJJ-MM-TT): fällig ab diesem Tag.
+- **Wenn ein Issue geschlossen ist** (Kennung wie „#1234“ oder „ATL-12“): fällig, sobald der Issue-Tracker das Issue als erledigt kennt (aus seinem Zwischenspeicher).
+- **Wenn ein Branch gemergt ist**: Git meldet, sobald der Branch keine Commits mehr vor dem Hauptbranch hat; SVN, sobald der Branch nach dem Reintegrieren unter `^/branches` entfernt ist.
+
+Geprüft wird beim ersten Öffnen einer Datei des Projekts, danach höchstens stündlich, beim Öffnen der Liste und nach dem Speichern. Eine fällige Notiz erscheint einmal in der Benachrichtigungszentrale (Quelle „Notizen“) mit „Zur Stelle“, „Morgen erinnern“, „In einer Woche erinnern“ und „Erinnerung entfernen“; in der Notizliste steht sie vorn unter „Fällig“, der Tooltip in der Rinne nennt die Erinnerung. Läuft das Modul Issue-Tracker bzw. Versionsverwaltung nicht, bleibt die Bedingung offen; der Dialog sagt warum. Die Erinnerung liegt wie die Notiz nur unter `%LOCALAPPDATA%\Atlas\Notes`.
+
+### Ortsstapel
+
+Zum Abtauchen und gezielten Zurückkehren (zur Deklaration, zum Aufrufer, zu dessen Aufrufer, dann zurück zum Anfang):
+
+- **Strg+Alt+Einfg** („Ortsstapel: Stelle merken“, `keys.placeStack.push`) legt die Stelle am Cursor mit ihrer Methode oben auf den Stapel.
+- **Strg+Alt+Pos1** („Ortsstapel: zur gemerkten Stelle zurück“, `keys.placeStack.pop`) nimmt die oberste Stelle und springt hin, auch in geschlossene Dateien. Die Zeile wandert mit Bearbeitungen; fehlt die Datei, fällt die Stelle mit Hinweis weg.
+- Das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“, solange Stellen gemerkt sind. Ein Klick zeigt die Liste (oberste zuerst); ein Eintrag springt hin und nimmt alles darüber vom Stapel. Dieselbe Liste gibt es in der Befehlspalette („Ortsstapel: gemerkte Stellen …“).
+- Unterschied zu Alt+←: Der Navigationsverlauf geht Schritt für Schritt durch alle Zwischenstationen, der Ortsstapel springt direkt zur bewusst gemerkten Stelle.
+- Höchstens 20 Stellen, nur für die laufende Sitzung. Abschaltbar mit `navHistory.placeStack` (Optionen › Editor); dann sind beide Tasten frei.
+
+### Suchtreffer als Lesezeichengruppe
+
+Für Aufräumarbeiten über viele Stellen („alle `FreeAndNil` prüfen“):
+
+- Nach einer Suche über Dateien (Bereich „Offene Dateien“, „Projekt“ oder „Projektgruppe“) legt **„Atlas-Suche: Treffer als Lesezeichengruppe“** in der Befehlspalette je Trefferzeile ein Lesezeichen an. Atlas fragt nach dem Namen der Gruppe (Vorschlag: der Suchtext), ab 500 Stellen vorher nach.
+- Das Fenster „Lesezeichen“ zeigt die Gruppe mit Kopf „Name · 3 von 12 erledigt“. Ein Klick auf das Kästchen in der Spalte „Nr.“ oder die Leertaste hakt eine Stelle ab; abgehakte Zeilen stehen grau.
+- **Strg+Alt+N** („Lesezeichen: nächstes offenes der Gruppe“, `keys.bookmarks.nextOpen`) springt zur nächsten offenen Stelle der zuletzt benutzten Gruppe; das Kontextmenü der Gruppe kann das auch, entfernt abgehakte Stellen oder löscht die Gruppe.
+- Mit `bookmarks.groups.autoDone` hakt Atlas eine Stelle selbst ab, sobald der Suchtext nicht mehr in ihrer Zeile steht (nicht bei regulären Ausdrücken).
+- Gruppen stehen in derselben Datei wie die Lesezeichen und brauchen benannte Lesezeichen (`bookmarks.named`). Ohne das Modul Lesezeichen fehlt der Befehl.
+
+### Code-Rundgänge
+
+Ein Rundgang ist eine geordnete Folge von Stellen mit Erklärtext, etwa für die Einarbeitung („So läuft eine Buchung durch“) oder ein Review (`bookmarks.tours`, Vorgabe an):
+
+- **„Rundgang aufnehmen…“** (Menü Atlas › Notizen und Lesezeichen, Befehlspalette) fragt nach dem Namen; gibt es den Rundgang schon, geht die Aufnahme dort weiter.
+- **„Stelle zum Rundgang hinzufügen…“** (auch im Kontextmenü des Editors) hängt die Zeile der Schreibmarke mit einem Erklärtext an und speichert sofort; ohne laufende Aufnahme fragt Atlas zuerst nach dem Namen.
+- **„Rundgang abspielen…“** wählt einen Rundgang des Projekts und springt zum ersten Schritt, auch in geschlossene Dateien. Oben im Editor steht eine Leiste mit „Rundgang „Name“ · Schritt 3 von 7“ und dem Erklärtext, dazu **◀ Zurück**, **Weiter ▶**, **Früher** (den Schritt eine Stelle nach vorn stellen), **Text…** (Erklärtext ändern), **Entfernen** und **✕**; Esc beendet den Rundgang ebenfalls.
+- Jeder Schritt wandert wie ein Lesezeichen mit dem Code (Methode, Abstand, Zeilentext). Findet Atlas die Stelle nicht mehr, springt es zur zuletzt bekannten Zeile und schreibt „nicht gefunden“ vor den Text.
+- **„Rundgang löschen…“** entfernt einen Rundgang nach Rückfrage.
+- Ablage: je Rundgang eine Datei `atlas-tours/<Name>.json` neben der Projektdatei, zum Einchecken; Pfade relativ mit „/“, unbekannte Felder bleiben erhalten.
 
 ## Regionen
 

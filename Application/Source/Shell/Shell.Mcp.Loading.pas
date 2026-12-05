@@ -21,12 +21,19 @@ uses
   Atlas.Common.Logging.Contract;
 
 type
+  /// <summary>Ist der Index fertig? Sonst der Grund in AReason (TCoreWorkspaceGroup.Ready).</summary>
+  TMcpReadyCheck = reference to function(out AReason: string): Boolean;
+
   /// <summary>Lädt die Projektgruppe einmal im Hintergrund und lässt Aufrufe bis zum Ende warten.</summary>
   TMcpLoading = class
   public const
     /// <summary>So lange wartet ein Werkzeugaufruf auf das Laden, bevor er „wird noch geladen“ meldet; mit Abstand
     /// unter dem Zeitlimit üblicher Clients für einen Aufruf.</summary>
     cToolWaitMs = 20000;
+    /// <summary>So lange wartet ein Werkzeug, das den Index braucht, auf die ersten Units.</summary>
+    cIndexWaitMs = 15000;
+    /// <summary>Abstand der Nachfrage beim Warten auf den Index.</summary>
+    cIndexPollMs = 100;
   private
     FLoad: TProc;
     FSetClient: TProc<string>;
@@ -57,8 +64,11 @@ type
     procedure SetClient(const AClient: string);
     /// <summary>Wartet, bis der Thread fertig ist, und gibt ihn frei (vor Stop und Free der Gruppe).</summary>
     procedure Finish;
-    /// <summary>Dauer des Ladens in Millisekunden; 0, solange es läuft.</summary>
-    property Milliseconds: Int64 read FMilliseconds;
+    /// <summary>Wartet höchstens ATimeoutMs, bis der Index Units hat (AHasUnits) oder fertig ist (AReady, auch
+    /// leer); '' dann, sonst die Meldung mit dem Grund aus AReady. Ein leerer Index lieferte sonst still „0 Units“,
+    /// etwa solange ein lesender Prozess auf den Cache des Servers der IDE wartet (#62, bis 2 Minuten).</summary>
+    class function WaitIndex(const AHasUnits: TFunc<Boolean>; const AReady: TMcpReadyCheck;
+      ATimeoutMs: Cardinal): string; static;
   end;
 
 implementation
@@ -71,7 +81,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TMcpLoadingText = (StillLoading, Loaded, LoadFailed);
+  TMcpLoadingText = (StillLoading, Loaded, LoadFailed, IndexEmpty);
 
 const
   cTexts: array[TMcpLoadingText] of TAtlasText = (
@@ -80,7 +90,11 @@ const
      En: 'Atlas is still loading the project (configuration and the projects of the group). Repeat the call in a ' +
       'few seconds.'),
     (De: 'Projektgruppe geladen nach %d ms'; En: 'Project group loaded after %d ms'),
-    (De: 'Laden der Projektgruppe fehlgeschlagen: %s: %s'; En: 'Loading the project group failed: %s: %s'));
+    (De: 'Laden der Projektgruppe fehlgeschlagen: %s: %s'; En: 'Loading the project group failed: %s: %s'),
+    (De: 'Der Symbolindex ist noch leer (%s). Liest dieser Prozess den Cache des Atlas-Servers der IDE, wartet er ' +
+      'bis zu 2 Minuten auf dessen Stand. Den Aufruf gleich wiederholen.';
+     En: 'The symbol index is still empty (%s). If this process reads the cache of the IDE''s Atlas server, it ' +
+      'waits up to 2 minutes for its state. Repeat the call shortly.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -231,6 +245,27 @@ begin
   begin
     FThread.WaitFor;
     FreeAndNil(FThread);
+  end;
+end;
+
+class function TMcpLoading.WaitIndex(const AHasUnits: TFunc<Boolean>; const AReady: TMcpReadyCheck;
+  ATimeoutMs: Cardinal): string;
+var
+  mWatch: TStopwatch;
+  mReason: string;
+begin
+  mWatch := TStopwatch.StartNew;
+  while True do
+  begin
+    if AHasUnits() or AReady(mReason) then
+    begin
+      Exit('');
+    end;
+    if mWatch.ElapsedMilliseconds >= ATimeoutMs then
+    begin
+      Exit(cTexts[TMcpLoadingText.IndexEmpty].Fmt([mReason]));
+    end;
+    TThread.Sleep(cIndexPollMs);
   end;
 end;
 

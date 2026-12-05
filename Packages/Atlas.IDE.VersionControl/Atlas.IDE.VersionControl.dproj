@@ -56,11 +56,11 @@
         <DCC_BplOutput>..\..\Output\$(Platform)\$(Config)\Bpl</DCC_BplOutput>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_MajorVer>2</VerInfo_MajorVer>
-        <VerInfo_MinorVer>3</VerInfo_MinorVer>
+        <VerInfo_MinorVer>4</VerInfo_MinorVer>
         <VerInfo_Release>0</VerInfo_Release>
-        <VerInfo_Build>9000</VerInfo_Build>
+        <VerInfo_Build>3001</VerInfo_Build>
         <VerInfo_Locale>1033</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=xKnockOut;FileDescription=Atlas IDE Expert - $(MSBuildProjectName);FileVersion=2.3.0.9000;InternalName=$(MSBuildProjectName);LegalCopyright=Copyright (c) xKnockOut, MIT License;LegalTrademarks=;OriginalFilename=;ProgramID=io.github.xknockout.atlas.$(MSBuildProjectName);ProductName=Atlas IDE Expert;ProductVersion=2.3.0.9000;Comments=2.3.0</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=xKnockOut;FileDescription=Atlas IDE Expert - $(MSBuildProjectName);FileVersion=2.4.0.3001;InternalName=$(MSBuildProjectName);LegalCopyright=Copyright (c) xKnockOut, MIT License;LegalTrademarks=;OriginalFilename=;ProgramID=io.github.xknockout.atlas.$(MSBuildProjectName);ProductName=Atlas IDE Expert;ProductVersion=2.4.0.3001;Comments=2.4.0-rc.1</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base_Win32)'!=''">
         <DCC_UsePackage>vcl;rtl;$(DCC_UsePackage)</DCC_UsePackage>
@@ -110,12 +110,12 @@
         <DCCReference Include="Source\Branching\Atlas.IDE.VersionControl.Branching.Contract.pas"/>
         <DCCReference Include="Source\Branching\Atlas.IDE.VersionControl.Branching.Plan.pas"/>
         <DCCReference Include="Source\Branching\Atlas.IDE.VersionControl.Branching.Providers.Plan.pas"/>
-        <DCCReference Include="Source\Branching\Atlas.IDE.VersionControl.Branching.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\WorkingCopies\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\Branching\Atlas.IDE.VersionControl.Branching.Hosting.Dialog.pas"/>
-        <DCCReference Include="Source\WorkingCopies\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.pas"/>
-        <DCCReference Include="Source\Branching\Atlas.IDE.VersionControl.Branching.Hosting.Flow.pas"/>
-        <DCCReference Include="Source\WorkingCopies\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow.pas"/>
+        <DCCReference Include="Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Flow.pas"/>
+        <DCCReference Include="Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsPart.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsKind.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsTools.pas"/>
@@ -125,10 +125,10 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.FeatureServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsHooks.pas"/>
-        <DCCReference Include="Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Hosting.Data.pas"/>
-        <DCCReference Include="Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Hosting.Paint.pas"/>
-        <DCCReference Include="Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Hosting.Markers.pas"/>
+        <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Data.pas"/>
+        <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Paint.pas"/>
+        <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Markers.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.LineChanges.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Commands.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.VersionControl.Adapters.Module.pas"/>

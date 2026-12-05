@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 20 |
+| [Packages und Tests](#gruppe-packages) | 27 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -464,6 +464,13 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`project-unit-not-listed`](#project-unit-not-listed) | Projekt-Unit nicht eingetragen | Code Smell | Warnung |
 | [`project-unit-orphan`](#project-unit-orphan) | Verwaiste Unit im Projektordner | Code Smell | Hinweis |
 | [`project-source-layout`](#project-source-layout) | Projektquelle nicht so aufgebaut, wie die IDE sie erwartet | Code Smell | Hinweis |
+| [`project-form-comment`](#project-form-comment) | Formular-Kommentar eines Projekteintrags fehlt oder stimmt nicht | Code Smell | Warnung |
+| [`memory-manager-not-first`](#memory-manager-not-first) | Speichermanager nicht als erste Unit der .dpr | Bug | Warnung |
+| [`application-startup-order`](#application-startup-order) | Anweisung an falscher Stelle beim Programmstart | Bug | Warnung |
+| [`project-define-scope`](#project-define-scope) | {$DEFINE} in der .dpr gilt nicht für die Units | Bug | Warnung |
+| [`project-output-shared`](#project-output-shared) | Plattformen teilen sich den Ausgabeordner | Code Smell | Warnung |
+| [`release-config-debug`](#release-config-debug) | Release-Konfiguration mit Debug-Einstellungen | Code Smell | Hinweis |
+| [`package-kind-mismatch`](#package-kind-mismatch) | Laufzeit- und Entwurfszeit-Package vertauscht | Bug | Warnung |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
 | [`register-does-work`](#register-does-work) | Register startet Arbeit statt nur anzumelden | Code Smell | Warnung |
@@ -808,8 +815,6 @@ Experimentell: Die Regel läuft nur im Profil `strict` oder wenn sie unter `rule
 | `hostedFeatures` | string-list | `[]` | Hosted-Features der Anwendung: erstes Namenssegment ohne Präfix; sie importieren nur Foundation und Platform-Features, nie einander. |
 | `domainPackages` | string-list | `[]` | Fachcode-Packages des Plugins (Base und die Module); ihre Units heißen <Package>.<Host-Rolle>.* oder <Package>.<Feature>.<Rolle>.* und folgen Host- und Hosted-Feature-Matrix. |
 | `basePackage` | string | `""` | Fachcode-Package, das für jedes andere Fachcode-Package zum Host zählt; Hosted-Features eines Moduls sehen nur seine Foundation. |
-| `layerPrefixes` | string-list | `[]` | Präfixe der alten Schichtnamen (z. B. "Atlas.Core", "Atlas.UI", "Atlas.IDE") für Packages in "layerPackages". |
-| `layerPackages` | string-list | `[]` | Fachcode-Packages, die noch nach ihrer Schicht heißen; für sie gilt die alte Schichtregel. |
 | `frameworks` | string-list | `[]` | Framework-Units als Name oder Namensanfang vor einem Punkt (z. B. "Vcl", "ToolsAPI"); nur Hosting und Host-Rollen binden sie ein. |
 | `allow` | string-list | `[]` | Genehmigte Ausnahmen "Quelle -> Ziel" (beide Globs). |
 
@@ -843,8 +848,6 @@ Experimentell: Die Regel läuft nur im Profil `strict` oder wenn sie unter `rule
 | `prefixes` | string-list | `[]` | Präfixe der Ausgabeartefakte, z. B. "Atlas.Common". |
 | `domainPackages` | string-list | `[]` | Fachcode-Packages des Plugins (Base und die Module); ihre Units heißen <Package>.<Host-Rolle>.* oder <Package>.<Feature>.<Rolle>.* und folgen Host- und Hosted-Feature-Matrix. |
 | `basePackage` | string | `""` | Fachcode-Package, das für jedes andere Fachcode-Package zum Host zählt; Hosted-Features eines Moduls sehen nur seine Foundation. |
-| `layerPrefixes` | string-list | `[]` | Präfixe der alten Schichtnamen (z. B. "Atlas.Core", "Atlas.UI", "Atlas.IDE") für Packages in "layerPackages". |
-| `layerPackages` | string-list | `[]` | Fachcode-Packages, die noch nach ihrer Schicht heißen; für sie gilt die alte Schichtregel. |
 | `allow` | string-list | `[]` | Genehmigte Ausnahmen "Unit.Typ" als Glob. |
 
 Mit Treffer:
@@ -888,7 +891,7 @@ Mit Treffer:
 ```pascal
 unit Atlas.Core.Lsp.Session;
 interface
-uses Atlas.Core.Hover.Contract; // Atlas.Core.Hover.View uses Atlas.Core.Lsp.Contract
+uses Atlas.IDE.Editor.Hover.Contract; // Atlas.IDE.Editor.Hover.View uses Atlas.Core.Lsp.Contract
 ```
 
 Richtig:
@@ -3632,11 +3635,11 @@ Kasse/
 
 **Projektquelle nicht so aufgebaut, wie die IDE sie erwartet** · Code Smell · Hinweis · Gruppe Packages und Tests
 
-Die .dpr übersetzt, hat aber nicht den Aufbau, den die IDE erwartet, wenn sie die Projektquelle selbst pflegt (Units oder Formulare hinzufügen, speichern). Gemeldete Fälle (Option cases): name: Der Programm- bzw. Bibliotheksname weicht vom Dateinamen ab (die IDE benennt ihn beim Speichern um; verglichen ohne Beachtung von Groß-/Kleinschreibung, Punkte gehören dazu wie in Atlas.Tests; ungemeldet, wenn der Dateiname kein gültiger Bezeichner ist, z. B. Mein-Tool.dpr). resource: {$R *.res} bzw. eine andere .res fehlt (keine Versionsinfo und kein Symbol). initialize: Application.Initialize fehlt oder steht nach dem ersten Application.CreateForm; nur VCL- und FMX-Anwendungen (Application.CreateForm oder Vcl.Forms/FMX.Forms im uses), nicht Bibliotheken (DLLs mit Formularen), Konsolenprogramme, Dienste (Vcl.SvcMgr) und DUnitX-Runner. single-uses: Ein Projekteintrag X in '…' steht in einer zweiten uses-Klausel, die die IDE nicht pflegt. Einträge in inaktiven {$IFDEF}-Zweigen zählen nicht. Packages und Units werden nicht geprüft. Nur projektweit, nicht beim Tippen. Schnellkorrekturen: Projekt umbenennen, {$R *.res} vor begin ergänzen (sicher), Application.Initialize vor das erste CreateForm einfügen bzw. verschieben.
+Die .dpr übersetzt, hat aber nicht den Aufbau, den die IDE erwartet, wenn sie die Projektquelle selbst pflegt (Units oder Formulare hinzufügen, speichern). Gemeldete Fälle (Option cases): name: Der Programm- bzw. Bibliotheksname weicht vom Dateinamen ab (die IDE benennt ihn beim Speichern um; verglichen ohne Beachtung von Groß-/Kleinschreibung, Punkte gehören dazu wie in Atlas.Tests; ungemeldet, wenn der Dateiname kein gültiger Bezeichner ist, z. B. Mein-Tool.dpr). resource: {$R *.res} bzw. eine andere .res fehlt (keine Versionsinfo und kein Symbol). initialize: Application.Initialize fehlt oder steht nach dem ersten Application.CreateForm; nur VCL- und FMX-Anwendungen (Application.CreateForm oder Vcl.Forms/FMX.Forms im uses), nicht Bibliotheken (DLLs mit Formularen), Konsolenprogramme, Dienste (Vcl.SvcMgr) und DUnitX-Runner. single-uses: Ein Projekteintrag X in '…' steht in einer zweiten uses-Klausel, die die IDE nicht pflegt. absolute-path: Der Pfad hinter in ist absolut (C:\…, \\server\…); das Projekt bricht in einem anderen Ordner. path-case (Vorgabe aus): Die Schreibweise in in '…' weicht von der Datei auf der Platte ab; unter Windows gleich, für Git, CI unter Linux und Werkzeuge mit Groß-/Kleinschreibung nicht. Die beiden Pfad-Fälle gelten auch für contains einer .dpk. Einträge in inaktiven {$IFDEF}-Zweigen zählen nicht. Units werden nicht geprüft. Nur projektweit, nicht beim Tippen. Schnellkorrekturen: Projekt umbenennen, {$R *.res} vor begin ergänzen (sicher), Application.Initialize vor das erste CreateForm einfügen bzw. verschieben, den relativen Pfad einsetzen (auch im DCCReference der .dproj; nicht bei anderem Laufwerk oder UNC-Pfad), die Schreibweise der Datei übernehmen.
 
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
-| `cases` | string-list | `["name","resource","initialize","single-uses"]` | Geprüfte Fälle: name, resource, initialize, single-uses. |
+| `cases` | string-list | `["name","resource","initialize","single-uses","absolute-path"]` | Geprüfte Fälle: name, resource, initialize, single-uses, absolute-path, path-case. |
 
 Mit Treffer:
 
@@ -3665,6 +3668,218 @@ begin
   Application.CreateForm(TfrmHaupt, frmHaupt);
   Application.Run;
 end.
+```
+
+<a id="project-form-comment"></a>
+### project-form-comment
+
+**Formular-Kommentar eines Projekteintrags fehlt oder stimmt nicht** · Code Smell · Warnung · Gruppe Packages und Tests
+
+Hinter X in 'X.pas' nennt die .dpr bzw. .dpk das Formular der Unit als Kommentar ({frmX}), bei Rahmen und Datenmodulen mit Klasse ({fraX: TFrame}, {dmX: TDataModule}). Der Compiler übergeht ihn, die IDE liest ihn: Ohne ihn ist die Unit für Projektverwaltung, Designer und die Liste „Automatisch erzeugen“ reiner Code. Gemeldete Fälle (Option cases): missing: Die Unit bindet eine Formulardatei ein ({$R *.dfm}, {$R *.fmx}), der Eintrag hat keinen Kommentar. name: Der Name im Kommentar weicht vom Wurzelobjekt der Formulardatei ab. kind: Rahmen ohne ": TFrame", Datenmodul ohne Klasse, Formular mit Klasse; die Art kommt aus der Vorfahrenkette (Unit, dann Index), ist sie unbekannt, schweigt der Fall. superfluous: Kommentar an einer Unit ohne Formulardatei. Still für Einträge, deren Unit oder Formulardatei nicht lesbar ist, und in inaktiven {$IFDEF}-Zweigen; eine fehlende Formulardatei meldet form-resource-missing. Schnellkorrekturen (sicher) ergänzen, benennen um, ändern oder entfernen den Kommentar und gleichen <Form> und <DesignClass> der .dproj mit an, damit project-files-out-of-sync still bleibt.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix project-form-comment`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `cases` | string-list | `["missing","name","kind","superfluous"]` | Geprüfte Fälle: missing, name, kind, superfluous. |
+
+Mit Treffer:
+
+```pascal
+uses
+  Haupt in 'Haupt.pas',            // Haupt.pas: {$R *.dfm}, TfrmHaupt
+  Rahmen in 'Rahmen.pas' {fraRahmen};  // TFrame
+```
+
+Richtig:
+
+```pascal
+uses
+  Haupt in 'Haupt.pas' {frmHaupt},
+  Rahmen in 'Rahmen.pas' {fraRahmen: TFrame};
+```
+
+<a id="memory-manager-not-first"></a>
+### memory-manager-not-first
+
+**Speichermanager nicht als erste Unit der .dpr** · Bug · Warnung · Gruppe Packages und Tests
+
+Ein Ersatz-Speichermanager (FastMM4, FastMM5, ShareMem, SimpleShareMem, BorlndMM; Option units) muss die erste Unit im uses der .dpr sein. Jede Unit davor hat in ihrer Initialisierung schon mit dem Standard-Speichermanager angelegt; gibt der neue diesen Speicher frei, folgen Invalid pointer operation beim Beenden, falsche Leckberichte oder Abstürze über DLL-Grenzen. Programme und Bibliotheken; Einträge in inaktiven {$IFDEF}-Zweigen zählen nicht. Schnellkorrektur (sicher): die Unit an den Anfang des uses verschieben.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix memory-manager-not-first`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `units` | string-list | `["FastMM4","FastMM5","ShareMem","SimpleShareMem","BorlndMM"]` | Units, die den Speichermanager ersetzen. |
+
+Mit Treffer:
+
+```pascal
+program Kasse;
+uses
+  Vcl.Forms,
+  FastMM4,
+  Haupt in 'Haupt.pas' {frmHaupt};
+```
+
+Richtig:
+
+```pascal
+program Kasse;
+uses
+  FastMM4,
+  Vcl.Forms,
+  Haupt in 'Haupt.pas' {frmHaupt};
+```
+
+<a id="application-startup-order"></a>
+### application-startup-order
+
+**Anweisung an falscher Stelle beim Programmstart** · Bug · Warnung · Gruppe Packages und Tests
+
+Manche Anweisungen im Hauptblock eines VCL- oder FMX-Programms wirken nur an bestimmter Stelle. Gemeldete Fälle (Option cases): after-run: Application.CreateForm nach Application.Run läuft erst beim Beenden. taskbar: Application.MainFormOnTaskbar nach dem ersten CreateForm wirkt aufs Hauptformular nicht mehr. style: TStyleManager.TrySetStyle bzw. SetStyle nach dem ersten CreateForm (das Hauptformular entsteht ohne Stil und wechselt sichtbar). datamodules-first (Vorgabe aus): Datenmodul nach einem Formular erzeugt, das es im OnCreate schon braucht; die Art kommt aus dem Formular-Kommentar der .dpr. Nur Anweisungen am Anweisungsanfang in aktiven Zweigen; Konsolenprogramme, Dienste und Bibliotheken werden nicht geprüft. Application.Initialize prüft project-source-layout. Schnellkorrektur: die Zeile vor das erste CreateForm bzw. vor Run verschieben, wenn die Anweisung allein auf ihrer Zeile steht.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `cases` | string-list | `["after-run","taskbar","style"]` | Geprüfte Fälle: after-run, taskbar, style, datamodules-first. |
+
+Mit Treffer:
+
+```pascal
+begin
+  Application.Initialize;
+  Application.CreateForm(TfrmHaupt, frmHaupt);
+  Application.MainFormOnTaskbar := True;
+  Application.Run;
+end.
+```
+
+Richtig:
+
+```pascal
+begin
+  Application.Initialize;
+  Application.MainFormOnTaskbar := True;
+  Application.CreateForm(TfrmHaupt, frmHaupt);
+  Application.Run;
+end.
+```
+
+<a id="project-define-scope"></a>
+### project-define-scope
+
+**{$DEFINE} in der .dpr gilt nicht für die Units** · Bug · Warnung · Gruppe Packages und Tests
+
+Direktiven in der .dpr gelten nur für die .dpr selbst, nicht für die Units des Projekts. Gemeldete Fälle (Option cases): define: {$DEFINE X} in der .dpr, während eine eingetragene Unit (X in 'X.pas') X mit {$IFDEF X}, {$IFNDEF X} oder Defined(X) in {$IF}/{$ELSEIF} prüft und X nicht in DCC_Define der .dproj steht; der Zweig ist in der Unit nie aktiv. Die Meldung nennt bis zu drei Units. switches (als Hinweis): Compilerschalter in der .dpr wie {$R+}, {$Q+}, {$O-}, {$C+} und ihre Langformen, die die Units ebenfalls nicht erreichen. Nur Programme und Bibliotheken; Direktiven in inaktiven Zweigen zählen nicht; nicht lesbare Units werden übergangen. Schnellkorrektur für define: X in DCC_Define der Basiskonfiguration der .dproj aufnehmen und die Direktive aus der .dpr entfernen.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `cases` | string-list | `["define","switches"]` | Geprüfte Fälle: define, switches. |
+
+Mit Treffer:
+
+```pascal
+program Kasse;
+{$DEFINE KASSE_DEMO}   // Haupt.pas: {$IFDEF KASSE_DEMO}
+uses
+  Haupt in 'Haupt.pas';
+```
+
+Richtig:
+
+```pascal
+// Kasse.dproj, base configuration:
+<DCC_Define>KASSE_DEMO;$(DCC_Define)</DCC_Define>
+```
+
+<a id="project-output-shared"></a>
+### project-output-shared
+
+**Plattformen teilen sich den Ausgabeordner** · Code Smell · Warnung · Gruppe Packages und Tests
+
+Zwei Plattformen der .dproj schreiben ihre .dcu (bzw. Programme, Packages, .dcp-Dateien) in denselben Ordner, etwa .\Dcu für Win32 und Win64. Sie überschreiben sich gegenseitig; nach einem Plattformwechsel folgen Fehler wie F2051, oder der Linker nimmt die falschen Units. Ausgewertet je Konfiguration und Plattform mit Vererbung, wie der DprojReader sie liest, mit eingesetztem $(Platform) und $(Config) und normalisierten Pfaden; Ordner mit unbekanntem Makro zählen nicht. Option paths wählt die Ausgabe-Einstellungen (Vorgabe DCC_DcuOutput, DCC_ExeOutput, DCC_BplOutput, DCC_DcpOutput). Option cases: platforms (zwei Plattformen teilen einen Ordner) und configurations (Vorgabe aus: zwei Konfigurationen einer Plattform teilen einen Ordner, etwa Debug und Release). Gemeldet am Projektnamen der .dpr bzw. .dpk. Schnellkorrektur: \$(Platform)\$(Config) (was davon fehlt) an den Wert der Basiskonfiguration hängen; nur angeboten, wenn der Wert dort steht und die Ziele danach getrennt sind.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `paths` | string-list | `["DCC_DcuOutput","DCC_ExeOutput","DCC_BplOutput","DCC_DcpOutput"]` | Verglichene Ausgabe-Einstellungen der .dproj. |
+| `cases` | string-list | `["platforms"]` | Geprüfte Fälle: platforms, configurations. |
+
+Mit Treffer:
+
+```pascal
+<PropertyGroup Condition="'$(Base)'!=''">
+  <DCC_DcuOutput>.\Dcu</DCC_DcuOutput>   <!-- Win32 and Win64 -->
+</PropertyGroup>
+```
+
+Richtig:
+
+```pascal
+<PropertyGroup Condition="'$(Base)'!=''">
+  <DCC_DcuOutput>.\Dcu\$(Platform)\$(Config)</DCC_DcuOutput>
+</PropertyGroup>
+```
+
+<a id="release-config-debug"></a>
+### release-config-debug
+
+**Release-Konfiguration mit Debug-Einstellungen** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine Release-Konfiguration, die mit Debug-Einstellungen baut, fällt erst beim Kunden auf: langsam, Assertions aktiv, Debug-Informationen im Programm. Geprüft werden die Konfigurationen aus Option configurations (Vorgabe Release) auf die Einstellungen aus Option settings: optimization (DCC_Optimize false), assertions (DCC_AssertionsAtRuntime true), debug-information (DCC_DebugInformation 2, voll; 1, nur Zeilennummern für Stapelverfolgung, zählt nicht), local-symbols (DCC_LocalDebugSymbols true), debug-dcus (DCC_DebugDCUs true). Bereichs- und Überlaufprüfung stehen bewusst nicht in der Liste (eine bewusste Entscheidung vieler Teams). Nur Werte, die in der .dproj gesetzt sind, zählen, mit Vererbung (Basiskonfiguration, Plattformgruppen), nicht die Vorgaben des Compilers. Eine Meldung je Konfiguration mit allen betroffenen Einstellungen, am Projektnamen der .dpr bzw. .dpk. Schnellkorrektur: die Release-Werte in der PropertyGroup der Konfiguration setzen; nur angeboten, wenn das alle Plattformen behebt.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `configurations` | string-list | `["Release"]` | Konfigurationen, die nicht mit Debug-Einstellungen bauen dürfen. |
+| `settings` | string-list | `["optimization","assertions","debug-information","local-symbols","debug-dcus"]` | Geprüfte Einstellungen: optimization, assertions, debug-information, local-symbols, debug-dcus. |
+
+Mit Treffer:
+
+```pascal
+<PropertyGroup Condition="'$(Cfg_2)'!=''">   <!-- Release -->
+  <DCC_Optimize>false</DCC_Optimize>
+  <DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
+</PropertyGroup>
+```
+
+Richtig:
+
+```pascal
+<PropertyGroup Condition="'$(Cfg_2)'!=''">   <!-- Release -->
+  <DCC_Optimize>true</DCC_Optimize>
+  <DCC_AssertionsAtRuntime>false</DCC_AssertionsAtRuntime>
+</PropertyGroup>
+```
+
+<a id="package-kind-mismatch"></a>
+### package-kind-mismatch
+
+**Laufzeit- und Entwurfszeit-Package vertauscht** · Bug · Warnung · Gruppe Packages und Tests
+
+Ein Laufzeit-Package ({$RUNONLY}) darf nichts aus der IDE brauchen, ein Entwurfszeit-Package ({$DESIGNONLY}) darf nicht von einem Package requiret werden, das selbst keins ist. Sonst lässt sich das Package nicht installieren, oder eine Anwendung mit Laufzeit-Packages startet nicht. Gemeldete Fälle (Option cases): design-requires: Ein {$RUNONLY}-Package requiret ein IDE-Package (Option packages, Vorgabe designide; am requires-Eintrag), oder eine Unit aus contains bindet eine IDE-Unit ein (Option units, Vorgabe DesignIntf, DesignEditors, ToolsAPI; an der Direktive). register: Ein {$RUNONLY}-Package enthält eine Unit, die im interface procedure Register deklariert; die IDE installiert es nie (an der Direktive, die Unit wird genannt). requires-designonly: Ein Package ohne {$DESIGNONLY} requiret ein {$DESIGNONLY}-Package, dessen .dpk neben dieser oder in einem Nachbarordner gleichen Namens liegt (Name.dpk, ..\Name\Name.dpk). Units und andere Packages werden von der Platte gelesen; nicht lesbare Dateien werden übergangen, inaktive Zweige zählen nicht. Schnellkorrektur (sicher) nur für design-requires, wenn keine Unit aus contains eine IDE-Unit einbindet: den requires-Eintrag entfernen.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `cases` | string-list | `["design-requires","register","requires-designonly"]` | Geprüfte Fälle: design-requires, register, requires-designonly. |
+| `packages` | string-list | `["designide"]` | IDE-Packages, die ein Laufzeit-Package nicht requiren darf. |
+| `units` | string-list | `["DesignIntf","DesignEditors","ToolsAPI"]` | IDE-Units, die ein Laufzeit-Package nicht einbinden darf. |
+
+Mit Treffer:
+
+```pascal
+package MeineControls;
+{$RUNONLY}
+requires
+  rtl, vcl, designide;   // runtime package requires designide
+```
+
+Richtig:
+
+```pascal
+package MeineControls;
+{$RUNONLY}
+requires
+  rtl, vcl;
+// Register and editors in a {$DESIGNONLY} package MeineControlsDesign
 ```
 
 <a id="type-used-before-declaration"></a>
@@ -9124,7 +9339,7 @@ procedure TfrmKunde.FormShow(Sender: TObject);
 
 **Formular automatisch und zusätzlich von Hand erzeugt** · Bug · Warnung · Gruppe Formulare und Daten
 
-Die .dpr erzeugt ein Formular mit Application.CreateForm, der Code weist derselben globalen Variablen zusätzlich TfrmX.Create(…) zu. Es gibt dann zwei Instanzen, die erste bleibt unsichtbar im Speicher. Die automatisch erzeugten Formulare kommen aus der .dpr des Projekts, zu dem die Unit gehört; kann die Regel die .dpr lesen, muss die Klasse zum CreateForm-Aufruf passen. Still bleibt sie, wenn die Routine die Variable prüft (Assigned, Vergleich mit nil) oder vorher freigibt (Free, FreeAndNil, Release), bei lokalen Namen und gleichnamigen Feldern der eigenen Klasse und bei Units ohne Projekt. Sicherheit hoch. Korrektur: die Zeile mit Application.CreateForm aus der .dpr entfernen (das Formular erzeugt dann nur noch der Code).
+Die .dpr erzeugt ein Formular mit Application.CreateForm, der Code weist derselben globalen Variablen zusätzlich TfrmX.Create(…) zu. Es gibt dann zwei Instanzen, die erste bleibt unsichtbar im Speicher. Die automatisch erzeugten Formulare kommen aus der .dpr des Projekts, zu dem die Unit gehört; kann die Regel die .dpr lesen, muss die Klasse zum CreateForm-Aufruf passen. Still bleibt sie, wenn die Routine die Variable prüft (Assigned, Vergleich mit nil) oder vorher freigibt (Free, FreeAndNil, Release), bei lokalen Namen und gleichnamigen Feldern der eigenen Klasse und bei Units ohne Projekt. In der .dpr selbst meldet sie auch ein zweites Application.CreateForm für dieselbe Variable (Korrektur, sicher: den zweiten Aufruf entfernen). Sicherheit hoch. Korrektur: die Zeile mit Application.CreateForm aus der .dpr entfernen (das Formular erzeugt dann nur noch der Code).
 
 Mit Treffer:
 
