@@ -113,6 +113,8 @@ uses
   Atlas.Plugin.Settings.ItemList,
   Atlas.Plugin.Settings.WindowBars,
   Atlas.Plugin.Localization.Strings,
+  // System.Types für die Inline-Fassung von TList.Remove (H2443).
+  System.Types,
   Atlas.Vcl.Controls.Menus;
 
 type

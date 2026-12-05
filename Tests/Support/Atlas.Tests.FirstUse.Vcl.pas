@@ -37,6 +37,7 @@ uses
   Vcl.Clipbrd,
   Vcl.AppEvnts,
   Vcl.ComCtrls,
+  Vcl.Menus,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Base.Settings.Hosting.Keys,
   Atlas.IDE.Base.Settings.Hosting.Overview,
@@ -436,6 +437,37 @@ begin
   end;
 end;
 
+/// <summary>Tabellen der Menüs (Vcl.Menus): PopupList trägt jedes TPopupMenu ein, ihre Kapazität wächst auf den
+/// Höchststand gleichzeitig lebender Popup-Menüs (80 Byte, seit #3547 hat jedes Fenster mit Leiste ein weiteres);
+/// UniqueCommand vergibt die Befehlsnummern der Menüeinträge über ein TBits, das auf die höchste Nummer wächst
+/// (8 Byte). Beides bleibt bis zur Finalisierung von Vcl.Menus. Viele Menüs und Einträge auf einmal anlegen und
+/// freigeben setzt die Höchststände über die jedes Tests.</summary>
+procedure WarmUpVclMenus;
+const
+  cMenus = 256;
+  cItems = 4096;
+var
+  mMenus: TArray<TPopupMenu>;
+  mIndex: Integer;
+begin
+  SetLength(mMenus, cMenus);
+  try
+    for mIndex := 0 to High(mMenus) do
+    begin
+      mMenus[mIndex] := TPopupMenu.Create(nil);
+    end;
+    for mIndex := 1 to cItems do
+    begin
+      mMenus[0].Items.Add(TMenuItem.Create(mMenus[0]));
+    end;
+  finally
+    for mIndex := 0 to High(mMenus) do
+    begin
+      mMenus[mIndex].Free;
+    end;
+  end;
+end;
+
 { TFirstUseVcl }
 
 class procedure TFirstUseVcl.WarmUp;
@@ -453,6 +485,7 @@ begin
   WarmUpVclPatternBitmap;
   WarmUpVclControlCanvas;
   WarmUpVclDpiChange;
+  WarmUpVclMenus;
   WarmUpRegistryProvisions;
   WarmUpRegistryModules;
   WarmUpStatusRegistry;
