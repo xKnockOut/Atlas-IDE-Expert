@@ -438,13 +438,33 @@ begin
   FOrders := FOrders + [mOrder];
 end;
 
+/// <summary>Top für AControl in der gemerkten Reihenfolge AControls: knapp über dem nächsten sichtbaren Nachbarn
+/// gleicher Ausrichtung, ohne ihn ans Ende.</summary>
+function TopInOrder(const AControls: TArray<TControl>; AControl: TControl): Integer;
+var
+  mIndex: Integer;
+  mFound: Boolean;
+begin
+  Result := AControl.Parent.ClientHeight;
+  mFound := False;
+  for mIndex := 0 to High(AControls) do
+  begin
+    if AControls[mIndex] = AControl then
+    begin
+      mFound := True;
+    end
+    else if mFound and AControls[mIndex].Visible and (AControls[mIndex].Align = AControl.Align) then
+    begin
+      Exit(AControls[mIndex].Top - 1);
+    end;
+  end;
+end;
+
 /// <summary>AControl zeigen oder verbergen; alTop/alBottom vor dem Zeigen vor das nächste sichtbare Geschwister
 /// seiner gemerkten Reihenfolge setzen, sonst stellt die VCL es ans Ende.</summary>
 procedure TAtlasBarCustomizer.SetShown(AControl: TControl; AShown: Boolean);
 var
   mOrder: TOrder;
-  mIndex: Integer;
-  mFound: Boolean;
 begin
   if AControl.Visible = AShown then
   begin
@@ -459,21 +479,7 @@ begin
       begin
         Continue;
       end;
-      AControl.Top := AControl.Parent.ClientHeight;
-      mFound := False;
-      for mIndex := 0 to High(mOrder.Controls) do
-      begin
-        if mOrder.Controls[mIndex] = AControl then
-        begin
-          mFound := True;
-        end
-        else if mFound and mOrder.Controls[mIndex].Visible and
-          (mOrder.Controls[mIndex].Align = AControl.Align) then
-        begin
-          AControl.Top := mOrder.Controls[mIndex].Top - 1;
-          Break;
-        end;
-      end;
+      AControl.Top := TopInOrder(mOrder.Controls, AControl);
       Break;
     end;
   end;
