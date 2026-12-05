@@ -197,6 +197,7 @@ begin
       Result := Default(TEditingClassEnvironment);
       Result.Index := FServices.Index;
       Result.DelphiVersion := LanguageLevel(AUri);
+      Result.EnsureUnit := FServices.EnsureUnit;
     end;
 end;
 

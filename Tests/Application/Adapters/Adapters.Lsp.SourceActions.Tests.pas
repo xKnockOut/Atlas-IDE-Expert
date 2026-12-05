@@ -38,6 +38,7 @@ type
     function UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
     function Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
     function OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    function Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
   end;
 
 function TNamedEditingActions.Named(const AName: string; const ASite: TCodeActionSite): TCodeAction;
@@ -70,6 +71,12 @@ begin
   Result[0] := Named('Uses', ASite);
 end;
 
+function TNamedEditingActions.Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
+begin
+  SetLength(Result, 1);
+  Result[0] := Named('Unknowns', ASite);
+end;
+
 function TNamedEditingActions.Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
 begin
   SetLength(Result, 1);
@@ -99,6 +106,7 @@ begin
   Assert.AreEqual('Statements@u', mLsp.Statements(mSite)[0].Title);
   Assert.AreEqual('Uses@u', mLsp.UsesActions(mSite)[0].Title);
   Assert.AreEqual('Declarations@u', mLsp.Declarations(mSite)[0].Title);
+  Assert.AreEqual('Unknowns@u', mLsp.Unknowns(mSite)[0].Title);
   Assert.IsTrue(mLsp.MissingBodies(mSite, mAction));
   Assert.AreEqual('MissingBodies@u', mAction.Title);
   Assert.IsFalse(mLsp.OrganizeImports(mSite, mAction));

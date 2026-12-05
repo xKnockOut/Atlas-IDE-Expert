@@ -25,6 +25,13 @@ type
     /// <summary>Die Quelle hängt die Einträge an den Schluss und macht die Antwort unvollständig.</summary>
     [Test]
     procedure SourceAppendsToTailIncomplete;
+    /// <summary>Jeder Eintrag bringt die Vorschau der neuen Deklaration mit Ort mit (#3567).</summary>
+    [Test]
+    procedure ItemsCarryDeclarationPreview;
+    /// <summary>Code-Aktionen aus denselben Einträgen wie das Popup (#3566): Titel mit Typ, Änderungen ohne
+    /// Cursormarke, die Verwendung nur, wenn sie sich ändert.</summary>
+    [Test]
+    procedure ActionsFollowItems;
   end;
 
 implementation
@@ -39,6 +46,7 @@ uses
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Answer,
+  Atlas.Common.CodeActions.Contract,
   Editing.Completion.Declare,
   Atlas.Tests.SourceText;
 
@@ -206,6 +214,116 @@ begin
     Assert.AreEqual('declare', mAnswer.Tail[1].Action);
   finally
     mAnswer.Free;
+    mRequest.Free;
+    mResolver.Free;
+    mTree.Free;
+  end;
+end;
+
+/// <summary>Eintrag AName aus AItems; schlägt fehl, wenn er fehlt.</summary>
+function ItemNamed(const AItems: TArray<TCompletionItem>; const AName: string): TCompletionItem;
+var
+  mItem: TCompletionItem;
+begin
+  for mItem in AItems do
+  begin
+    if mItem.Name = AName then
+    begin
+      Exit(mItem);
+    end;
+  end;
+  Result := Default(TCompletionItem);
+  Assert.Fail(Format('Eintrag "%s" fehlt', [AName]));
+end;
+
+/// <summary>Aktion, deren Titel mit APrefix beginnt; schlägt fehl, wenn sie fehlt.</summary>
+function ActionStarting(const AActions: TArray<TCodeAction>; const APrefix: string): TCodeAction;
+var
+  mAction: TCodeAction;
+begin
+  for mAction in AActions do
+  begin
+    if Pos(APrefix, mAction.Title) = 1 then
+    begin
+      Exit(mAction);
+    end;
+  end;
+  Result := Default(TCodeAction);
+  Assert.Fail(Format('Aktion "%s" fehlt', [APrefix]));
+end;
+
+procedure TEditingDeclareCompletionTests.ItemsCarryDeclarationPreview;
+var
+  mTree: TSyntaxTree;
+  mResolver: TNameResolver;
+  mItems: TArray<TCompletionItem>;
+  mItem: TCompletionItem;
+begin
+  mTree := TSyntaxTreeCache.Parse(cUnknownText);
+  mResolver := TNameResolver.Create(FIndex);
+  try
+    Assert.IsTrue(DeclareAt(mResolver, mTree, FIndex,
+      TTestSource.PositionAfter(cUnknownText, '  TotalCount'), True, nil, mItems));
+    mItem := ItemNamed(mItems, 'Lokale Variable anlegen');
+    Assert.AreEqual('TotalCount: Integer;', mItem.Preview);
+    Assert.AreEqual('In TRechner.Summe, var-Abschnitt', mItem.PreviewPlace);
+    mItem := ItemNamed(mItems, 'Inline-Variable anlegen');
+    Assert.AreEqual('var TotalCount := …', mItem.Preview);
+    Assert.AreEqual('An der Verwendung', mItem.PreviewPlace);
+    mItem := ItemNamed(mItems, 'Feld FTotalCount anlegen');
+    Assert.AreEqual('FTotalCount: Integer;', mItem.Preview);
+    Assert.AreEqual('In TRechner, private-Abschnitt', mItem.PreviewPlace);
+    Assert.IsTrue(DeclareAt(mResolver, mTree, FIndex,
+      TTestSource.PositionAfter(cUnknownText, 'Zeige(Anzahl'), False, nil, mItems));
+    mItem := ItemNamed(mItems, 'Konstante anlegen');
+    Assert.AreEqual('Anzahl = 0;', mItem.Preview);
+    Assert.AreEqual('In der implementation, const-Abschnitt', mItem.PreviewPlace);
+    mItems := nil;
+    mItem := Default(TCompletionItem);
+  finally
+    mResolver.Free;
+    mTree.Free;
+  end;
+end;
+
+procedure TEditingDeclareCompletionTests.ActionsFollowItems;
+var
+  mTree: TSyntaxTree;
+  mResolver: TNameResolver;
+  mRequest: TCompletionRequest;
+  mActions: TArray<TCodeAction>;
+  mAction: TCodeAction;
+begin
+  mTree := TSyntaxTreeCache.Parse(cUnknownText);
+  mResolver := TNameResolver.Create(FIndex);
+  mRequest := nil;
+  try
+    mRequest := RequestAt(mResolver, mTree, FIndex, TTestSource.PositionAfter(cUnknownText, 'Zeige(Anzahl'), False);
+    Assert.IsTrue(TEditingDeclareCompletion.Actions(mRequest, mActions));
+    // Reihenfolge wie im Popup: lokale Variable zuerst, bevorzugt.
+    Assert.AreEqual('Lokale Variable anlegen (Anzahl: Integer)', mActions[0].Title);
+    Assert.IsTrue(mActions[0].IsPreferred);
+    Assert.AreEqual(cQuickFixKind, mActions[0].Kind);
+    Assert.AreEqual('Anzahl: Integer;', mActions[0].Preview);
+    // Der Name bleibt: nur die Deklaration, ohne Cursormarke.
+    Assert.AreEqual(1, Integer(Length(mActions[0].Edits)));
+    Assert.AreEqual(0, Pos('$0', mActions[0].Edits[0].NewText));
+    mAction := ActionStarting(mActions, 'Konstante anlegen');
+    Assert.AreEqual('Konstante anlegen (Anzahl = 0)', mAction.Title);
+    Assert.IsFalse(mAction.IsPreferred);
+    // Feld: Die Verwendung heißt danach FAnzahl.
+    mAction := ActionStarting(mActions, 'Feld FAnzahl anlegen');
+    Assert.AreEqual(2, Integer(Length(mAction.Edits)));
+    Assert.AreEqual('FAnzahl', mAction.Edits[0].NewText);
+    // Bekannter Name: keine Aktionen.
+    mRequest.Free;
+    mRequest := RequestAt(mResolver, mTree, FIndex,
+      TTestSource.PositionAfter(cUnknownText, 'Zeige(Anzahl);'#13#10'  FLines'), False);
+    Assert.IsFalse(TEditingDeclareCompletion.Actions(mRequest, mActions));
+    Assert.AreEqual(0, Integer(Length(mActions)));
+    mActions := nil;
+    mAction := Default(TCodeAction);
+  finally
     mRequest.Free;
     mResolver.Free;
     mTree.Free;

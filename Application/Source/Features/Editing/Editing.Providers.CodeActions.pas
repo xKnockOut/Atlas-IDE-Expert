@@ -1,7 +1,8 @@
 ﻿unit Editing.Providers.CodeActions;
 
-// IEditingCodeActions über TClassActions, TFreeFields, TCodeActions, TDocComments und TMemberOrder: rechnet die
-// Stelle einer Anfrage in die Eingaben der Erzeuger um und liest die Einstellungen je Datei.
+// IEditingCodeActions über TClassActions, TFreeFields, TCodeActions, TDocComments, TMemberOrder und
+// TEditingDeclareCompletion (Anlege-Aktionen, #3566): rechnet die Stelle einer Anfrage in die Eingaben der Erzeuger
+// um und liest die Einstellungen je Datei.
 
 interface
 
@@ -22,6 +23,7 @@ type
     function UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
     function Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
     function OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    function Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
   end;
 
 implementation
@@ -35,6 +37,11 @@ uses
   Atlas.Common.Pascal.InactiveRegions,
   Atlas.Common.Pascal.Destructors,
   Atlas.Common.Pascal.DocComments,
+  Atlas.Common.Pascal.LanguageFeatures,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Completion.Request,
+  Editing.Completion.Declare,
   Editing.ClassActions,
   Editing.FreeFields,
   Editing.CodeActions,
@@ -197,6 +204,75 @@ begin
   end;
   mOrder.Dedupe := True;
   Result := TCodeActions.OrganizeImports(ASite.Text, mOrder, AAction);
+end;
+
+/// <summary>Ende des Bezeichners, in oder hinter dem APosition steht; False ohne. Die Vervollständigung erwartet den
+/// Cursor im Namen, die Glühbirne fragt oft mit dem Anfang des Worts.</summary>
+function IdentifierEnd(ATree: TSyntaxTree; const APosition: TTextPosition; out AEnd: TTextPosition): Boolean;
+var
+  mToken: TPascalToken;
+begin
+  Result := False;
+  AEnd := APosition;
+  for mToken in ATree.Tokens do
+  begin
+    if TTextPosition.Compare(mToken.StartPos, APosition) > 0 then
+    begin
+      Exit;
+    end;
+    if (mToken.Kind = TPascalTokenKind.Identifier) and (TTextPosition.Compare(APosition, mToken.EndPos) <= 0) then
+    begin
+      AEnd := mToken.EndPos;
+      Exit(True);
+    end;
+  end;
+end;
+
+function TEditingCodeActionsProvider.Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
+var
+  mTree: TSyntaxTree;
+  mEnvironment: TEditingClassEnvironment;
+  mIndex: ISymbolIndex;
+  mPosition: TTextPosition;
+  mResolver: TNameResolver;
+  mRequest: TCompletionRequest;
+begin
+  Result := nil;
+  mTree := TSyntaxTree.FromHandle(ASite.Tree);
+  if (mTree = nil) or not IdentifierEnd(mTree, ASite.Range.StartPos, mPosition) then
+  begin
+    Exit;
+  end;
+  mEnvironment := Default(TEditingClassEnvironment);
+  if Assigned(FSettings.ClassEnvironmentFor) then
+  begin
+    mEnvironment := FSettings.ClassEnvironmentFor(ASite.Uri);
+  end;
+  mIndex := ASite.Index;
+  if mIndex = nil then
+  begin
+    mIndex := mEnvironment.Index;
+  end;
+  if mIndex = nil then
+  begin
+    Exit;
+  end;
+  // Dieselbe Quelle wie die Vervollständigung: Einträge und Typ entstehen nur einmal.
+  mResolver := TNameResolver.Create(mIndex, mEnvironment.EnsureUnit);
+  mRequest := nil;
+  try
+    mRequest := TCompletionRequest.Create(ASite.Text, TDocumentUris.ToPath(ASite.Uri), mPosition);
+    mRequest.Uri := ASite.Uri;
+    mRequest.Tree := mTree;
+    mRequest.Resolver := mResolver;
+    mRequest.Index := mIndex;
+    mRequest.InlineVar := ASite.Refactoring.InlineVar and
+      TLanguageFeatures.IsAvailable(TLanguageFeature.InlineVariable, mEnvironment.DelphiVersion);
+    TEditingDeclareCompletion.Actions(mRequest, Result);
+  finally
+    mRequest.Free;
+    mResolver.Free;
+  end;
 end;
 
 initialization

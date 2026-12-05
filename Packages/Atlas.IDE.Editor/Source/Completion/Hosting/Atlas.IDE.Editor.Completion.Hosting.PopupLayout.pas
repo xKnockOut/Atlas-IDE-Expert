@@ -51,10 +51,12 @@ type
     /// <summary>Gezeigte Liste für die Texte der Fußzeile.</summary>
     function ListState: TAtlasCompletionList;
   public
-    /// <summary>Details zum gewählten Eintrag im Panelbereich zeigen; öffnet ihn bei Bedarf.</summary>
-    procedure ShowDetails(const ADetails: TAtlasItemDetails);
-    /// <summary>Details leeren; ein offener Panelbereich bleibt mit Hinweis stehen.</summary>
-    procedure ClearDetails;
+    /// <summary>Details zum gewählten Eintrag im Panelbereich zeigen; öffnet ihn bei Bedarf. Mit AHidePanel (#3567)
+    /// stattdessen leeren und den Bereich ausblenden; ShowDetails mit Inhalt zeigt ihn wieder.</summary>
+    procedure ShowDetails(const ADetails: TAtlasItemDetails; AHidePanel: Boolean);
+    /// <summary>Details leeren; ein offener Panelbereich bleibt mit Hinweis stehen, außer mit AHidePanel (#3567).
+    /// </summary>
+    procedure ClearDetails(AHidePanel: Boolean);
     /// <summary>Panel ein- bzw. ausklappen (Strg+Q, #428).</summary>
     procedure TogglePanel;
     /// <summary>Gezeigte Überladung im Panel (#425); ACount 1 = keine Kopfzeile.</summary>
@@ -494,8 +496,13 @@ begin
   Result.Inaccessible := FInaccessible;
 end;
 
-procedure TAtlasCompletionPopupLayout.ShowDetails(const ADetails: TAtlasItemDetails);
+procedure TAtlasCompletionPopupLayout.ShowDetails(const ADetails: TAtlasItemDetails; AHidePanel: Boolean);
 begin
+  if AHidePanel then
+  begin
+    ClearDetails(True);
+    Exit;
+  end;
   FDetailView.Details := ADetails;
   if not FPanel.Shown and ADetails.IsEmpty then
   begin
@@ -509,13 +516,22 @@ begin
   Invalidate;
 end;
 
-procedure TAtlasCompletionPopupLayout.ClearDetails;
+procedure TAtlasCompletionPopupLayout.ClearDetails(AHidePanel: Boolean);
 begin
   FDetailView.Details := Default(TAtlasItemDetails);
-  if FPanel.Shown then
+  if not FPanel.Shown then
   begin
-    Invalidate;
+    Exit;
   end;
+  if AHidePanel then
+  begin
+    FPanel.Shown := False;
+    if IsShown then
+    begin
+      Relayout;
+    end;
+  end;
+  Invalidate;
 end;
 
 procedure TAtlasCompletionPopupLayout.TogglePanel;

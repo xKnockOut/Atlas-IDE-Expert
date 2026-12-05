@@ -1,7 +1,7 @@
 ﻿unit Editing.Contract.CodeActions;
 
-// Code-Aktionen, die Editing dem Sprachserver anbietet (API, #42): Klassen-Aktionen und Felder freigeben,
-// fehlende Methodenrümpfe, Zuweisung tauschen und String-Literale, uses-Aktionen, Dokumentationskommentar und
+// Code-Aktionen, die Editing dem Sprachserver anbietet (API, #42): Anlege-Aktionen für unbekannte Namen (#3566),
+// Klassen-Aktionen und Felder freigeben, fehlende Methodenrümpfe, Zuweisung tauschen und String-Literale, uses-Aktionen, Dokumentationskommentar und
 // Klassenmitglieder ordnen, uses aufräumen. Erzeugt wird die Umsetzung (Editing.Providers.CodeActions) von der
 // Zusammensetzung des Hosts; der Sprachserver erreicht sie über einen Host-Adapter.
 
@@ -39,6 +39,8 @@ type
     DelphiVersion: string;
     /// <summary>Für die Einstellungen der Erzeuger (z. B. Abschnitt der Interface-Methoden); nil ohne.</summary>
     Host: ISlashHost;
+    /// <summary>Lädt Units nach, deren Namen die Anlege-Aktionen auflösen (#3566); nil ohne.</summary>
+    EnsureUnit: TEnsureUnitFunc;
   end;
 
   TEditingClassEnvironmentFunc = reference to function(const AUri: string): TEditingClassEnvironment;
@@ -72,6 +74,9 @@ type
     function Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
     /// <summary>source.organizeImports (#182); False, wenn es nichts aufzuräumen gibt.</summary>
     function OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    /// <summary>Unbekannter Name an ASite.Range (#3566): dieselben Anlege-Aktionen wie die Vervollständigung (lokale
+    /// Variable, Inline-Variable, Feld, Konstante); leer ohne Index oder bei bekanntem Namen.</summary>
+    function Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
   end;
 
 implementation

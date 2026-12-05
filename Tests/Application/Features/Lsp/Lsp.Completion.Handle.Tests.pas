@@ -224,6 +224,35 @@ begin
   end;
 end;
 
+/// <summary>Antwort auf completionItem/resolve für label und data von AItem; der Aufrufer gibt sie frei.</summary>
+function Resolve(ADispatcher: TJsonRpcDispatcher; var AId: Integer; AItem: TJSONObject): TJSONObject;
+var
+  mParams: TJSONObject;
+  mRequest, mResponse: TJSONObject;
+begin
+  mParams := TJSONObject.Create;
+  mParams.AddPair('label', AItem.GetValue<string>('label'));
+  mParams.AddPair('data', AItem.GetValue('data').Clone as TJSONValue);
+  Inc(AId);
+  mRequest := TJSONObject.Create;
+  mRequest.AddPair('jsonrpc', '2.0');
+  mRequest.AddPair('id', TJSONNumber.Create(AId));
+  mRequest.AddPair('method', 'completionItem/resolve');
+  mRequest.AddPair('params', mParams);
+  try
+    mResponse := ADispatcher.DispatchMessage(mRequest);
+  finally
+    mRequest.Free;
+  end;
+  Assert.IsNotNull(mResponse);
+  try
+    Assert.IsTrue(mResponse.GetValue('result') is TJSONObject, mResponse.ToJSON);
+    Result := mResponse.GetValue('result').Clone as TJSONObject;
+  finally
+    mResponse.Free;
+  end;
+end;
+
 procedure TLspCompletionHandleTests.Setup;
 begin
   FIndex := TSymbolIndex.Create;
@@ -726,6 +755,9 @@ procedure TLspCompletionHandleTests.DeclareItemsLastAndIncomplete;
 var
   mAnswer: TJSONObject;
   mLast: TJSONObject;
+  mLocal: TJSONObject;
+  mResolved: TJSONObject;
+  mIndex: Integer;
 begin
   mAnswer := Complete(
     'unit Haupt;'#13#10 +
@@ -744,6 +776,25 @@ begin
     Assert.AreEqual('declare', mLast.GetValue<string>('data.action'), mAnswer.ToJSON);
     Assert.AreEqual('TotalCount', mLast.GetValue<string>('data.unknown'));
     Assert.IsTrue(mAnswer.GetValue<Boolean>('isIncomplete'));
+    // Vorschau der Deklaration im Detailbereich (#3567): completionItem/resolve liefert sie wie eine Deklaration.
+    mLocal := nil;
+    for mIndex := 0 to ItemCount(mAnswer) - 1 do
+    begin
+      if ItemAt(mAnswer, mIndex).GetValue<string>('label') = 'Lokale Variable anlegen' then
+      begin
+        mLocal := ItemAt(mAnswer, mIndex);
+      end;
+    end;
+    Assert.IsNotNull(mLocal, mAnswer.ToJSON);
+    mResolved := Resolve(FDispatcher, FId, mLocal);
+    try
+      Assert.AreEqual('TotalCount: Integer;', mResolved.GetValue<string>('data.atlas.declaration'),
+        mResolved.ToJSON);
+      Assert.AreEqual('In Summe, var-Abschnitt', mResolved.GetValue<string>('data.atlas.container'));
+      Assert.AreEqual('TotalCount: Integer;', mResolved.GetValue<string>('detail'));
+    finally
+      mResolved.Free;
+    end;
   finally
     mAnswer.Free;
   end;

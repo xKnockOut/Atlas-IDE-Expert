@@ -26,6 +26,7 @@ type
     function UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
     function Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
     function OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    function Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
     /// <summary>Adapter über AActions; nil ohne.</summary>
     class function Wrap(const AActions: IEditingCodeActions): ILspSourceActions; static;
   end;
@@ -68,6 +69,11 @@ end;
 function TLspSourceActionsAdapter.OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
 begin
   Result := FActions.OrganizeImports(ASite, AAction);
+end;
+
+function TLspSourceActionsAdapter.Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
+begin
+  Result := FActions.Unknowns(ASite);
 end;
 
 class function TLspSourceActionsAdapter.Wrap(const AActions: IEditingCodeActions): ILspSourceActions;
