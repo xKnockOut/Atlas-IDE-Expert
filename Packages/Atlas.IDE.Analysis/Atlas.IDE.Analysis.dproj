@@ -149,6 +149,7 @@
         <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Assignment.pas"/>
         <DCCReference Include="Source\RoleUnit\Hosting\Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Captions.pas"/>
+        <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.FileDialogs.pas"/>
         <DCCReference Include="Source\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Frame.pas">
             <Form>AtlasArchitectureFrame</Form>
             <FormType>dfm</FormType>

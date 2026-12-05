@@ -25,6 +25,7 @@ type
     FArranging: Boolean;
     FNoHits: Boolean;
     FTextError: Boolean;
+    FLaidWidth: Integer;
     procedure Realigned(Sender: TObject);
   public
     /// <summary>Lage der Teile AParts in der Leiste AOwner; AScale skaliert nach ihrer DPI, AOnChanged lässt sie
@@ -47,6 +48,8 @@ type
     class procedure MarkFrame(AFrame: TPanel; ABad: Boolean); static;
     /// <summary>Umbruch läuft: neue Breiten der Gruppen lösen keinen zweiten aus.</summary>
     property Arranging: Boolean read FArranging write FArranging;
+    /// <summary>Breite der Leiste beim letzten Umbruch; Resize bricht nur bei neuer Breite um.</summary>
+    property LaidWidth: Integer read FLaidWidth write FLaidWidth;
   end;
 
 implementation

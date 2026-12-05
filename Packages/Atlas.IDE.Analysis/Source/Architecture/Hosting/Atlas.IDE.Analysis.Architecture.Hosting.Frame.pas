@@ -260,12 +260,11 @@ uses
   Winapi.Windows,
   System.Math,
   System.Types,
-  Vcl.Dialogs,
   Atlas.IDE.Analysis.Architecture.Hosting.MapState,
-  Atlas.Plugin.Style.Palette,
   Atlas.IDE.Analysis.Architecture.Hosting.Assignment,
   Atlas.IDE.Analysis.Architecture.Hosting.Captions,
   Atlas.IDE.Analysis.Architecture.Hosting.Texts,
+  Atlas.IDE.Analysis.Architecture.Hosting.FileDialogs,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Theme.Scaling,
@@ -1294,48 +1293,6 @@ begin
   end;
 end;
 
-/// <summary>Speicherdialog; True mit gewählter Datei.</summary>
-function ChooseTarget(AFilter: TAtlasArchitectureTextId; const AExtension,
-  ATitle: string; out AFileName: string): Boolean;
-var
-  mDialog: TSaveDialog;
-begin
-  mDialog := TSaveDialog.Create(nil);
-  try
-    mDialog.Filter := TAtlasArchitectureStrings.Text(AFilter);
-    mDialog.DefaultExt := AExtension;
-    mDialog.Options := mDialog.Options + [ofOverwritePrompt, ofPathMustExist];
-    if ATitle <> '' then
-    begin
-      mDialog.FileName := 'Architektur-' + ATitle + '.' + AExtension;
-    end;
-    Result := mDialog.Execute;
-    AFileName := mDialog.FileName;
-  finally
-    mDialog.Free;
-  end;
-end;
-
-function ChooseBaseline(const ACurrent: string; out AFileName: string): Boolean;
-var
-  mDialog: TOpenDialog;
-begin
-  mDialog := TOpenDialog.Create(nil);
-  try
-    mDialog.Filter := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureStateFilter);
-    mDialog.DefaultExt := 'json';
-    mDialog.Options := mDialog.Options + [ofFileMustExist, ofPathMustExist];
-    if ACurrent <> '' then
-    begin
-      mDialog.FileName := ACurrent;
-    end;
-    Result := mDialog.Execute;
-    AFileName := mDialog.FileName;
-  finally
-    mDialog.Free;
-  end;
-end;
-
 { TAtlasArchitectureFrame.TEvents }
 
 constructor TAtlasArchitectureFrame.TEvents.Create(AFrame: TAtlasArchitectureFrame);
@@ -1353,7 +1310,8 @@ procedure TAtlasArchitectureFrame.TEvents.SaveClick(Sender: TObject);
 var
   mFileName: string;
 begin
-  if ChooseTarget(TAtlasArchitectureTextId.ArchitectureSaveFilter, 'html', FFrame.FState.Model.Title, mFileName) and
+  if TAtlasArchFileDialogs.ChooseTarget(TAtlasArchitectureTextId.ArchitectureSaveFilter, 'html',
+    FFrame.FState.Model.Title, mFileName) and
     Assigned(FFrame.FHandlers.OnSave) then
   begin
     FFrame.FHandlers.OnSave(mFileName);
@@ -1364,7 +1322,8 @@ procedure TAtlasArchitectureFrame.TEvents.SaveStateClick(Sender: TObject);
 var
   mFileName: string;
 begin
-  if ChooseTarget(TAtlasArchitectureTextId.ArchitectureStateFilter, 'json', FFrame.FState.Model.Title, mFileName) and
+  if TAtlasArchFileDialogs.ChooseTarget(TAtlasArchitectureTextId.ArchitectureStateFilter, 'json',
+    FFrame.FState.Model.Title, mFileName) and
     Assigned(FFrame.FHandlers.OnSaveState) then
   begin
     FFrame.FHandlers.OnSaveState(mFileName);
@@ -1375,7 +1334,8 @@ procedure TAtlasArchitectureFrame.TEvents.CompareClick(Sender: TObject);
 var
   mFileName: string;
 begin
-  if ChooseBaseline(FFrame.FState.Model.Comparison.Baseline, mFileName) and Assigned(FFrame.FHandlers.OnCompare) then
+  if TAtlasArchFileDialogs.ChooseBaseline(FFrame.FState.Model.Comparison.Baseline, mFileName) and
+    Assigned(FFrame.FHandlers.OnCompare) then
   begin
     FFrame.FHandlers.OnCompare(mFileName);
   end;
@@ -1571,7 +1531,6 @@ end;
 
 procedure TAtlasArchitectureFrame.TEvents.AssignmentPaint(Sender: TObject);
 var
-  mColors: TAtlasColors;
   mSize: TSize;
   mBox: TPaintBox;
   mSelected, mPpi: Integer;
@@ -1583,11 +1542,10 @@ begin
   end;
   mBox := FFrame.FParts.Assignment;
   mPpi := FFrame.CurrentPPI;
-  mColors := TAtlasUiTheme.WindowColors(FFrame);
   mBox.Canvas.Font.Assign(FFrame.Font);
   mSize := TAtlasArchitectureAssignment.Measure(mBox.Canvas, FFrame.FState.Model, mSelected, mPpi);
   TAtlasArchitectureAssignment.Draw(mBox.Canvas, Rect(0, 0, Min(mSize.cx, mBox.Width), mSize.cy),
-    FFrame.FState.Model, mSelected, mPpi, mColors);
+    FFrame.FState.Model, mSelected, mPpi, TAtlasUiTheme.WindowColors(FFrame));
 end;
 
 procedure TAtlasArchitectureFrame.TEvents.ExplainClick(Sender: TObject);
