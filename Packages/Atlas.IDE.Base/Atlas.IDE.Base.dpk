@@ -712,6 +712,7 @@ contains
   Atlas.Plugin.Forms.PropertyValues in '..\Atlas.Plugin\Source\Forms\Atlas.Plugin.Forms.PropertyValues.pas',
   Atlas.IDE.Base.Platform.FormDesigner in 'Source\Platform\Forms\Atlas.IDE.Base.Platform.FormDesigner.pas',
   Atlas.IDE.Base.Platform.Problems.Painter in 'Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Painter.pas',
+  Atlas.IDE.Base.Platform.Problems.LinePaint in 'Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.LinePaint.pas',
   Atlas.IDE.Base.Platform.Problems.MessageList in 'Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.MessageList.pas',
   Atlas.IDE.Base.Platform.Problems.Controller in 'Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Controller.pas',
   Atlas.IDE.Base.Adapters.ProblemsServer in 'Source\Adapters\Atlas.IDE.Base.Adapters.ProblemsServer.pas',

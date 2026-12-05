@@ -131,7 +131,6 @@ type
     procedure RemoveBars;
     procedure Refresh;
     function ViewOf(ASide: TAtlasActivitySide): TAtlasActivityBarView;
-    function ShownOn(ASide: TAtlasActivitySide): TArray<string>;
     procedure Failed(AError: Exception);
     procedure Later(const AAction: TProc);
     procedure ItemClicked(const AId: string);
@@ -269,6 +268,24 @@ begin
     mInfo := mItem.Info;
     Result := Result + [TAtlasActivityEntry.CreateHidden(mInfo.Id, mInfo.DefaultSide, mInfo.Order,
       AContext in mInfo.HiddenIn)];
+  end;
+end;
+
+/// <summary>Kennungen der Einträge auf der Seite ASide im Kontext AContext, deren Fenster zu sehen ist.</summary>
+function ShownOn(const AItems: TArray<IAtlasActivityItem>; AContext: TAtlasActivityContext;
+  ASide: TAtlasActivitySide): TArray<string>;
+var
+  mId: string;
+  mItem: IAtlasActivityItem;
+begin
+  Result := nil;
+  for mId in TAtlasActivityLayout.Visible(EntriesOf(AItems, AContext), StoredPlacements(AContext), ASide) do
+  begin
+    mItem := ItemIn(AItems, mId);
+    if (mItem <> nil) and mItem.IsShown then
+    begin
+      Result := Result + [mId];
+    end;
   end;
 end;
 
@@ -487,7 +504,7 @@ begin
   // Ein Bereich je Seite: Von den gezeigten Fenstern einer Seite bleibt das oberste.
   for mSide := Low(TAtlasActivitySide) to High(TAtlasActivitySide) do
   begin
-    for mId in TAtlasActivityLayout.SwitchExtras(ShownOn(mSide)) do
+    for mId in TAtlasActivityLayout.SwitchExtras(ShownOn(FItems, FContext, mSide)) do
     begin
       mItem := ItemIn(FItems, mId);
       if mItem <> nil then
@@ -701,22 +718,6 @@ begin
   end;
 end;
 
-function TAtlasActivityBars.ShownOn(ASide: TAtlasActivitySide): TArray<string>;
-var
-  mId: string;
-  mItem: IAtlasActivityItem;
-begin
-  Result := nil;
-  for mId in TAtlasActivityLayout.Visible(EntriesOf(FItems, FContext), StoredPlacements(FContext), ASide) do
-  begin
-    mItem := ItemIn(FItems, mId);
-    if (mItem <> nil) and mItem.IsShown then
-    begin
-      Result := Result + [mId];
-    end;
-  end;
-end;
-
 procedure TAtlasActivityBars.Later(const AAction: TProc);
 var
   mOwner: TAtlasActivityBars;
@@ -754,7 +755,7 @@ begin
   end;
   mKey := TAtlasActivityLayout.DockKey(AId, mPlacement.Side);
   mClick := TAtlasActivityLayout.Click(TAtlasActivityLayout.ModeOf(TAtlasSettings.Current.ActivityBarMode), AId,
-    mItem.IsShown, FDocked.Has(mKey), ShownOn(mPlacement.Side));
+    mItem.IsShown, FDocked.Has(mKey), ShownOn(FItems, FContext, mPlacement.Side));
   for mId in mClick.HideOthers do
   begin
     mOther := ItemIn(FItems, mId);

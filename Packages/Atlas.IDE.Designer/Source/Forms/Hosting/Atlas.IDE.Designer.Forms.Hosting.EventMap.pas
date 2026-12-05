@@ -79,11 +79,11 @@ type
     /// <summary>Menü Ansicht › Atlas: Fenster öffnen bzw. nach vorn holen, nie schließen.</summary>
     procedure Present;
     /// <summary>Wirklich zu sehen (Aktivitätsleiste, #3055).</summary>
-    function IsShown: Boolean;
+    class function IsShown: Boolean; static;
     /// <summary>Fenster schließen, wenn es zu sehen ist.</summary>
     procedure HideWindow;
     /// <summary>Auf der Seite ASide einer Aktivitätsleiste andocken; nichts ohne Fenster.</summary>
-    procedure DockTo(ASide: TAtlasActivitySide);
+    class procedure DockTo(ASide: TAtlasActivitySide); static;
     procedure ApplyTheme;
     /// <summary>Text des Befunds für die Liste.</summary>
     class function FindingText(const ARow: TAtlasEventRow): string; static;
@@ -532,7 +532,7 @@ begin
   end;
 end;
 
-function TAtlasIdeEventMap.IsShown: Boolean;
+class function TAtlasIdeEventMap.IsShown: Boolean;
 begin
   Result := TAtlasIdeDockWindow.IsShown(Host);
 end;
@@ -547,7 +547,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeEventMap.DockTo(ASide: TAtlasActivitySide);
+class procedure TAtlasIdeEventMap.DockTo(ASide: TAtlasActivitySide);
 begin
   TAtlasIdeDockWindow.DockToSide(Host, ASide);
 end;

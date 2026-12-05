@@ -265,6 +265,7 @@
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Surface.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Undo.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Bar.pas"/>
+        <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.BarActions.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Designer.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.Services.pas"/>
@@ -277,6 +278,7 @@
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ScalePreview.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.NameSuggest.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Structure.pas"/>
+        <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.StructureHide.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.StructureDock.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.PaletteImages.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.DataBindings.pas"/>

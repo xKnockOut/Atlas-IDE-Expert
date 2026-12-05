@@ -96,7 +96,6 @@ begin
     Assert.AreSame(mFrame.BarMenu, mFrame.StatusLabel.PopupMenu, 'Rechtsklick auf die Statuszeile');
     mSub := TAtlasTestMenus.ItemOf(mFrame.BarMenu.Items, 'Leiste anpassen');
     Assert.IsNotNull(mSub);
-    mSub.Click;
     Assert.IsTrue(TAtlasTestMenus.ItemOf(mSub, 'Info').Checked);
     Assert.IsFalse(TAtlasTestMenus.ItemOf(mSub, 'Quelle (Atlas und IDE)').Enabled,
       'ohne IDE-Fehler gibt es keine Quelle');
@@ -109,7 +108,6 @@ begin
     Assert.IsFalse(mFrame.ScopeBox.Visible);
     Assert.AreEqual('scope,info,status', mFrame.HiddenControlsText);
     Assert.AreEqual(3, mLayout, 'jede Änderung im Menü wird gespeichert');
-    mSub.Click;
     Assert.IsFalse(TAtlasTestMenus.ItemOf(mSub, 'Info').Checked);
     TAtlasTestMenus.Click(mSub, 'Alle zeigen');
     Assert.AreEqual('', mFrame.HiddenControlsText);
@@ -176,7 +174,6 @@ begin
     Assert.AreEqual('Spalten', StripHotkey(mFrame.Menu.Items[mIndex - 1].Caption));
     mFrame.ApplyBarSettings('live');
     mFrame.Menu.OnPopup(mFrame.Menu);
-    mFrame.ListBarItem.Click;
     Assert.IsFalse(TAtlasTestMenus.ItemOf(mFrame.ListBarItem, 'Live-Anzeige').Checked);
     Assert.IsTrue(TAtlasTestMenus.ItemOf(mFrame.ListBarItem, 'Filter').Checked);
     TAtlasTestMenus.Click(mFrame.ListBarItem, 'Live-Anzeige');

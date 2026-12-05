@@ -2,7 +2,8 @@
 
 // Leiste anpassen in den Andockfenstern (Baustein TAtlasBarCustomizer): Untermenü mit Häkchen je Element, Ausblenden
 // und „Alle zeigen“, leere Leiste verschwindet und kommt an ihre Stelle zurück, gesperrte Elemente, Filter auf
-// ihre Vorgabe, Untermenü im Kontextmenü der Liste, Neuladen nach geänderten Einstellungen.
+// ihre Vorgabe, Untermenü im Kontextmenü der Liste, Neuladen nach geänderten Einstellungen. Die Einträge stehen,
+// ohne dass jemand das Untermenü aufklappt (OnClick): Die gethemten Menüs der IDE rufen es nicht.
 
 interface
 
@@ -30,6 +31,10 @@ type
     procedure ListMenuGetsTheSameSubMenu;
     [Test]
     procedure ApplyAllReloadsFromTheStore;
+    [Test]
+    procedure SubMenuIsFilledWithoutOpening;
+    [Test]
+    procedure ToggleKeepsTheClickedItem;
   end;
 
 implementation
@@ -125,12 +130,11 @@ begin
   inherited Destroy;
 end;
 
-/// <summary>Untermenü „Leiste anpassen“ in AMenu, aufgeklappt (Einträge entstehen beim Aufklappen).</summary>
+/// <summary>Untermenü „Leiste anpassen“ in AMenu, ohne es aufzuklappen.</summary>
 function OpenSub(AMenu: TPopupMenu): TMenuItem;
 begin
   Result := TAtlasTestMenus.ItemOf(AMenu.Items, 'Leiste anpassen');
   Assert.IsNotNull(Result);
-  Result.Click;
 end;
 
 { TAtlasBarCustomizerTests }
@@ -239,7 +243,6 @@ begin
     mHost.Bars.Load;
     mSub := mHost.Bars.AddToMenu(mHost.Menu, 1);
     Assert.AreEqual(1, mHost.Menu.Items.IndexOf(mSub));
-    mSub.Click;
     TAtlasTestMenus.Click(mSub, 'Suchfeld');
     Assert.IsFalse(mHost.Search.Visible);
     Assert.AreEqual('search', mHost.Stored);
@@ -260,6 +263,60 @@ begin
     TAtlasBarCustomizer.ApplyAll;
     Assert.IsFalse(mHost.Status.Visible);
     Assert.AreEqual(0, mHost.Saves, 'Neuladen schreibt nichts');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasBarCustomizerTests.SubMenuIsFilledWithoutOpening;
+var
+  mHost: TBarHost;
+  mSub: TMenuItem;
+  mAvailable: Boolean;
+begin
+  mHost := TBarHost.Create;
+  try
+    mAvailable := True;
+    mHost.Bars.SetAvailable('search',
+      function: Boolean
+      begin
+        Result := mAvailable;
+      end);
+    mSub := mHost.Bars.AddToMenu(mHost.Menu, -1);
+    // Nach dem Untermenü angemeldet: steht trotzdem darin.
+    mHost.Bars.Add('later', 'Später', [mHost.List]);
+    mHost.Stored := 'refresh';
+    mHost.Bars.Load;
+    Assert.IsNotNull(TAtlasTestMenus.ItemOf(mSub, 'Später'), 'später angemeldet');
+    Assert.IsFalse(TAtlasTestMenus.ItemOf(mSub, 'Neu einlesen').Checked, 'geladen ausgeblendet');
+    Assert.IsTrue(TAtlasTestMenus.ItemOf(mSub, 'Ausführen').Checked);
+    Assert.IsNotNull(TAtlasTestMenus.ItemOf(OpenSub(mHost.Bars.BarMenu), 'Alle zeigen'), 'Menü der Leiste');
+    mHost.Bars.SetHidden(TArray<string>.Create('run'));
+    Assert.IsFalse(TAtlasTestMenus.ItemOf(mSub, 'Ausführen').Checked, 'Häkchen ohne Aufklappen');
+    Assert.IsTrue(TAtlasTestMenus.ItemOf(mSub, 'Neu einlesen').Checked);
+    mAvailable := False;
+    mHost.Bars.Apply;
+    Assert.IsFalse(TAtlasTestMenus.ItemOf(mSub, 'Suchfeld').Enabled, 'Sperre nach Apply');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasBarCustomizerTests.ToggleKeepsTheClickedItem;
+var
+  mHost: TBarHost;
+  mSub, mItem: TMenuItem;
+begin
+  mHost := TBarHost.Create;
+  try
+    mHost.Bars.Load;
+    mSub := OpenSub(mHost.Bars.BarMenu);
+    mItem := TAtlasTestMenus.ItemOf(mSub, 'Suchfeld');
+    mItem.Click;
+    // Der Klick läuft noch im Eintrag: Er darf dabei nicht freigegeben und neu angelegt werden.
+    Assert.AreSame(mItem, TAtlasTestMenus.ItemOf(mSub, 'Suchfeld'));
+    Assert.IsFalse(mItem.Checked);
+    Assert.IsFalse(mHost.Search.Visible);
   finally
     mHost.Free;
   end;
