@@ -151,7 +151,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 
 ### [Build, test, debug](docs/features/en/Build-test-debug.md)
 
-<!-- Screenshot pending: ![Atlas Tests window with DUnitX results](docs/images/tests.png) -->
+![Atlas Tests window: DUnitX tests as a tree with passed and failed tests, test cases per parameter set and the failure message of the selected test](docs/images/tests.png)
 - **Build gate** for hints and warnings, quick fixes for compiler messages, release build guard
 - **Stop the running program before the build** instead of F2039 at the end of the build
 - **Without a command-line compiler** (Starter, Community): Atlas detects it at startup, says so once, and project tasks using dcc or MSBuild give the reason instead of failing (`diagnostics.editionCheck`)
