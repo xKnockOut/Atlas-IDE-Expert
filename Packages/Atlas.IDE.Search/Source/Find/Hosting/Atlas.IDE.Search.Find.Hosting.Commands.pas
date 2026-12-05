@@ -349,6 +349,12 @@ begin
   mBar.Visible := True;
   // Vor alle Geschwister: Kein Fenster der IDE soll über der Leiste liegen.
   mBar.BringToFront;
+  // Das Editorpanel ordnete beim ersten Einhängen nicht neu: Die Leiste stand über 90 px leerer Fläche statt
+  // ganz unten (erstes Strg+F wirkte zu hoch).
+  if mBar.Parent <> nil then
+  begin
+    mBar.Parent.Realign;
+  end;
   LogLayout(mBar);
   mBar.FocusText;
   FProbed := 0;
