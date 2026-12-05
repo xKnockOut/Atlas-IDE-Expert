@@ -220,6 +220,11 @@ begin
   Assert.IsTrue(TAtlasVisualizerFormat.FieldValue(mFields, 'Inner', mValue));
   Assert.AreEqual('(1, 2)', mValue);
   Assert.IsFalse(TAtlasVisualizerFormat.ParseFields('42', mFields));
+  // Dezimalkomma (#3571): TPointF im deutschen Gebietsschema.
+  Assert.IsTrue(TAtlasVisualizerFormat.ParseFields('(X: 1,5; Y: 2,25)', mFields));
+  Assert.AreEqual(2, Integer(Length(mFields)), 'Dezimalkomma trennt nicht');
+  Assert.IsTrue(TAtlasVisualizerFormat.FieldValue(mFields, 'Y', mValue));
+  Assert.AreEqual('2,25', mValue);
   Assert.IsTrue(TAtlasVisualizerFormat.ParseInteger(' -16777201 ', mNumber));
   Assert.AreEqual(Int64(-16777201), mNumber);
   Assert.IsTrue(TAtlasVisualizerFormat.ParseInteger('$FF', mNumber));

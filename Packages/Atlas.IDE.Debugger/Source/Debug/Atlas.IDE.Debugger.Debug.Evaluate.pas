@@ -35,6 +35,10 @@ type
     class function IsStructured(const AValue: string): Boolean; static;
     /// <summary>Teile eines strukturierten Werts; leer, wenn AValue keiner ist.</summary>
     class function Parts(const AValue: string): TAtlasEvalParts; static;
+    /// <summary>Teile von AInner (Wert ohne äußere Klammern) an „;“ bzw. „,“ der obersten Ebene, getrimmt. Strings
+    /// und Klammern trennen nicht, ebenso wenig das Dezimalkomma des Gebietsschemas („39,9“: Ziffer davor und
+    /// danach; zwischen Teilen schreibt der Debugger „, “).</summary>
+    class function SplitTopLevel(const AInner: string): TArray<string>; static;
     /// <summary>Delphi-Stringliteral (auch 'a'#13#10'b', #65) in Text; False, wenn AValue keins ist.</summary>
     class function TryDecodeString(const AValue: string; out AText: string): Boolean; static;
     /// <summary>Zahl, String, Boolean, nil oder Aufzählungswert: nichts aufzuklappen.</summary>
@@ -214,6 +218,14 @@ begin
   Result := 0;
 end;
 
+/// <summary>AText[AIndex] ist ein Komma zwischen zwei Ziffern ohne Leerzeichen: Dezimalkomma einer Zahl („39,9“),
+/// kein Trenner zwischen Teilen.</summary>
+function IsDecimalComma(const AText: string; AIndex: Integer): Boolean;
+begin
+  Result := (AIndex > 1) and (AIndex < Length(AText)) and CharInSet(AText[AIndex - 1], ['0'..'9']) and
+    CharInSet(AText[AIndex + 1], ['0'..'9']);
+end;
+
 /// <summary>Teile von AInner (ohne äußere Klammern) an ";" bzw. "," der obersten Ebene.</summary>
 function SplitTop(const AInner: string): TArray<string>;
 var
@@ -244,7 +256,7 @@ begin
     begin
       Dec(mDepth);
     end
-    else if (mDepth = 0) and CharInSet(C, [';', ',']) then
+    else if (mDepth = 0) and ((C = ';') or ((C = ',') and not IsDecimalComma(AInner, mIndex))) then
     begin
       Result := Result + [Trim(Copy(AInner, mStart, mIndex - mStart))];
       mStart := mIndex + 1;
@@ -332,6 +344,11 @@ begin
     Inc(mIndex);
   end;
   Result := mDepth = 0;
+end;
+
+class function TAtlasEvalText.SplitTopLevel(const AInner: string): TArray<string>;
+begin
+  Result := SplitTop(AInner);
 end;
 
 class function TAtlasEvalText.Parts(const AValue: string): TAtlasEvalParts;
@@ -444,6 +461,7 @@ var
   mText, mDecoded: string;
   mNumber: Double;
   mIndex: Integer;
+  mDecimalComma: TFormatSettings;
 begin
   mText := Trim(AValue);
   if (mText = '') or SameText(mText, 'nil') or SameText(mText, 'True') or SameText(mText, 'False') then
@@ -455,6 +473,14 @@ begin
     Exit(True);
   end;
   if TryStrToFloat(mText, mNumber, TFormatSettings.Invariant) then
+  begin
+    Exit(True);
+  end;
+  // Gleitkomma im deutschen Gebietsschema: „39,9“ (#3571).
+  mDecimalComma := TFormatSettings.Invariant;
+  mDecimalComma.DecimalSeparator := ',';
+  mDecimalComma.ThousandSeparator := '.';
+  if TryStrToFloat(mText, mNumber, mDecimalComma) then
   begin
     Exit(True);
   end;
