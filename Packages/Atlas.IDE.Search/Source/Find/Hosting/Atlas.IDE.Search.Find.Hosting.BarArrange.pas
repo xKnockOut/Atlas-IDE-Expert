@@ -68,6 +68,12 @@ begin
     Result := ARow.ClientWidth;
   end
   else
+  if (ARow.Align = alTop) and (ARow.Parent <> nil) then
+  begin
+    // Ohne Fenster richtet die VCL nicht aus: Die Zeile hätte noch ihre Startbreite und bräche zu oft um.
+    Result := ARow.Parent.Width;
+  end
+  else
   begin
     Result := ARow.Width;
   end;

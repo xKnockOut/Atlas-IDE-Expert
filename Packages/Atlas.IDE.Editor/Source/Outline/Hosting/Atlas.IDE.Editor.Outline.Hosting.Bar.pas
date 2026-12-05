@@ -16,7 +16,8 @@ uses
 type
   TAtlasOutlineBar = class
   public
-    /// <summary>Leiste der Knöpfe ist das Elternfenster von AVisibility; der Customizer gehört AOwner.</summary>
+    /// <summary>Leiste der Knöpfe ist das Elternfenster von AVisibility; ASearch liegt in einer Filterleiste
+    /// (TAtlasFilterBar), die mit ausgeblendet wird; der Customizer gehört AOwner.</summary>
     class function Customize(AOwner: TComponent; ASearch: TEdit; AVisibility, AKind, ASort: TControl;
       AListMenu: TPopupMenu): TAtlasBarCustomizer; static;
   end;
@@ -32,7 +33,8 @@ var
   mBars: TAtlasBarCustomizer;
 begin
   mBars := TAtlasBarCustomizer.Create(AOwner, 'editor.outline');
-  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [ASearch]);
+  // Die Filterleiste um das Feld ein- und ausblenden.
+  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [ASearch.Parent]);
   mBars.SetOnHide('search',
     procedure
     begin

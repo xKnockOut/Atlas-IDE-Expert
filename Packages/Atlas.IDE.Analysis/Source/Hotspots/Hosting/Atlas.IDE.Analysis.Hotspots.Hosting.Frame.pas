@@ -166,6 +166,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.SplitPane,
   System.StrUtils,
   Winapi.Windows,
@@ -550,6 +551,7 @@ end;
 procedure BuildTop(AFrame: THotspotsFrame; AEvents: THotspotsFrame.TEvents);
 var
   mTop: TFlowPanel;
+  mFilterBar: TAtlasFilterBar;
 begin
   // Fließende Leiste: bei schmalem Fenster brechen die Bedienelemente in weitere Zeilen um.
   mTop := TFlowPanel.Create(AFrame);
@@ -579,13 +581,15 @@ begin
   AFrame.FParts.Level.Style := csDropDownList;
   AFrame.FParts.Level.Width := AFrame.FParts.Level.ScaleValue(cLevelWidth);
   AFrame.FParts.Level.OnChange := AEvents.LevelChange;
-  AFrame.FParts.Filter := TEdit.Create(AFrame);
-  AFrame.FParts.Filter.Parent := mTop;
-  AFrame.FParts.Filter.AlignWithMargins := True;
+  mFilterBar := TAtlasFilterBar.Create(AFrame);
+  mFilterBar.Parent := mTop;
+  mFilterBar.FitToEdit;
   // Feste Breite statt alClient, damit das Feld in der fließenden Leiste umbrechen kann.
-  AFrame.FParts.Filter.Width := AFrame.FParts.Filter.ScaleValue(cFilterWidth);
+  mFilterBar.Width := mFilterBar.ScaleValue(cFilterWidth);
+  mFilterBar.Delay := 0;
+  mFilterBar.OnFilter := AEvents.FilterChange;
+  AFrame.FParts.Filter := mFilterBar.Edit;
   AFrame.FParts.Filter.TextHint := TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsFilterHint);
-  AFrame.FParts.Filter.OnChange := AEvents.FilterChange;
 end;
 
 function NewMenuItem(AMenu: TPopupMenu; AText: TAtlasHotspotsTextId; const AOnClick: TNotifyEvent): TMenuItem;
@@ -835,7 +839,7 @@ begin
   mBars.AddControl('saveReport', AFrame.FParts.Save);
   mBars.EndGroup;
   mBars.Add('level', TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsLevelCaption), [AFrame.FParts.Level]);
-  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Filter]);
+  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Filter.Parent]);
   mBars.SetOnHide('filter',
     procedure
     begin

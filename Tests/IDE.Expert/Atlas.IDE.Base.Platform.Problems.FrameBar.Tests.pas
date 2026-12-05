@@ -146,7 +146,7 @@ begin
     Assert.AreEqual(0, mLayout, 'Übernehmen der Einstellungen meldet nichts');
     mFrame.ApplyBarSettings('');
     Assert.AreEqual(2, Integer(mFrame.List.Items.Count));
-    Assert.IsTrue(mFrame.FilterEdit.Visible);
+    Assert.IsTrue(mFrame.FilterEdit.Parent.Visible);
     // „Quelle“ bleibt ausgeblendet, auch wenn die IDE-Fehler danach neu eingeschaltet werden.
     mFrame.ShowIdeErrors := True;
     Assert.IsTrue(mFrame.OriginBox.Visible);

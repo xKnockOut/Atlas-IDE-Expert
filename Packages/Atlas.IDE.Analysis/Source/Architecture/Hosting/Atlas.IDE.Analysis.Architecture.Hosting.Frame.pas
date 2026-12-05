@@ -254,6 +254,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.PaintSurface,
   Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
   Winapi.Windows,
@@ -535,14 +536,18 @@ begin
 end;
 
 procedure BuildFilterAndStatus(AFrame: TArchFrame);
+var
+  mFilterBar: TAtlasFilterBar;
 begin
-  AFrame.FParts.Filter := TEdit.Create(AFrame);
-  AFrame.FParts.Filter.Parent := AFrame.FParts.Top;
-  AFrame.FParts.Filter.AlignWithMargins := True;
+  mFilterBar := TAtlasFilterBar.Create(AFrame);
+  mFilterBar.Parent := AFrame.FParts.Top;
+  mFilterBar.FitToEdit;
   // Feste Breite statt alClient: in der fließenden Leiste bricht das Feld bei Bedarf um.
-  AFrame.FParts.Filter.Width := AFrame.ScaleValue(cFilterWidth);
+  mFilterBar.Width := AFrame.ScaleValue(cFilterWidth);
+  mFilterBar.Delay := 0;
+  mFilterBar.OnFilter := AFrame.FState.Events.FilterChange;
+  AFrame.FParts.Filter := mFilterBar.Edit;
   AFrame.FParts.Filter.TextHint := TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureFilterHint);
-  AFrame.FParts.Filter.OnChange := AFrame.FState.Events.FilterChange;
   AFrame.FParts.Status := NewLabel(AFrame, AFrame, alBottom);
   AFrame.FParts.Status.EllipsisPosition := epEndEllipsis;
   AFrame.FParts.Status.Caption := '';
@@ -1634,7 +1639,7 @@ begin
     begin
       Result := AFrame.FState.ShowResolution;
     end);
-  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Filter]);
+  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Filter.Parent]);
   ArchitectureClearFilter(AFrame, 'filter');
   mBars.EndGroup;
   mBars.AddControl('fit', AFrame.FParts.Fit);

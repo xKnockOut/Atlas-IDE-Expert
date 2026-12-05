@@ -17,6 +17,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
@@ -51,8 +52,8 @@ type
     property ShowRules: TProc read FShowRules write FShowRules;
   end;
 
-  /// <summary>Auswahl der Klasse und Textfilter über der Liste.</summary>
-  TAtlasDebugExceptionsFilterBar = class(TPanel)
+  /// <summary>Auswahl der Klasse und Textfilter über der Liste (Filterleiste, filtert sofort).</summary>
+  TAtlasDebugExceptionsFilterBar = class(TAtlasFilterBar)
   private
     FClassBox: TComboBox;
     FFilter: TEdit;
@@ -99,9 +100,10 @@ begin
   inherited Create(AFrame);
   Parent := AFrame;
   Align := alTop;
-  BevelOuter := bvNone;
-  ShowCaption := False;
-  ParentBackground := True;
+  Delay := 0;
+  OnFilter := AChange;
+  // Pfeil runter in die Liste samt erster Zeile bleibt beim Fenster.
+  OnEditKeyDown := AKeyDown;
   Height := MulDiv(cBarHeight, AFrame.CurrentPPI, 96);
 
   FClassBox := TComboBox.Create(Self);
@@ -112,13 +114,8 @@ begin
   FClassBox.Width := MulDiv(cClassBoxWidth, AFrame.CurrentPPI, 96);
   FClassBox.OnChange := AChange;
 
-  FFilter := TEdit.Create(Self);
-  FFilter.Parent := Self;
-  FFilter.Align := alClient;
-  FFilter.AlignWithMargins := True;
+  FFilter := Edit;
   FFilter.TextHint := TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsFilterHint);
-  FFilter.OnChange := AChange;
-  FFilter.OnKeyDown := AKeyDown;
 end;
 
 procedure TAtlasDebugExceptionsFilterBar.SetBounds(ALeft, ATop, AWidth, AHeight: Integer);

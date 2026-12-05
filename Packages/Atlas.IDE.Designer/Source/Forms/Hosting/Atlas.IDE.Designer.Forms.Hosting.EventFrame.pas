@@ -107,6 +107,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListView,
   Vcl.Themes,
   Atlas.Plugin.Style.Signal,
@@ -150,7 +151,8 @@ begin
   mOnlyFindings := AParts.OnlyFindings;
   mEvent := AParts.Event;
   mChanged := AOptionsChanged;
-  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [mFilter]);
+  // Die Filterleiste um das Feld ein- und ausblenden.
+  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [mFilter.Parent]);
   mBars.SetOnHide('filter',
     procedure
     begin
@@ -182,6 +184,7 @@ constructor TAtlasEventFrame.Create(AOwner: TComponent);
 var
   mIndex: Integer;
   mColumn: TListColumn;
+  mFilterBar: TAtlasFilterBar;
 begin
   inherited Create(AOwner);
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
@@ -197,12 +200,14 @@ begin
   FParts.Top.ShowCaption := False;
   FParts.Top.AutoWrap := True;
   FParts.Top.AutoSize := True;
-  FParts.Filter := TEdit.Create(Self);
-  FParts.Filter.Parent := FParts.Top;
-  FParts.Filter.AlignWithMargins := True;
-  FParts.Filter.Width := MulDiv(cFilterWidth, CurrentPPI, cBasePpi);
+  mFilterBar := TAtlasFilterBar.Create(Self);
+  mFilterBar.Parent := FParts.Top;
+  mFilterBar.FitToEdit;
+  mFilterBar.Width := MulDiv(cFilterWidth, CurrentPPI, cBasePpi);
+  mFilterBar.Delay := 0;
+  mFilterBar.OnFilter := OptionsChanged;
+  FParts.Filter := mFilterBar.Edit;
   FParts.Filter.TextHint := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StFilter);
-  FParts.Filter.OnChange := OptionsChanged;
   FParts.OnlyFindings := TCheckBox.Create(Self);
   FParts.OnlyFindings.Parent := FParts.Top;
   FParts.OnlyFindings.AlignWithMargins := True;

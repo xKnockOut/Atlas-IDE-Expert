@@ -87,6 +87,10 @@ type
     /// </summary>
     [Test]
     procedure NarrowBarWrapsGroups;
+    /// <summary>Erstes Strg+F: Leiste ohne Parent erzeugt, dann unten in einen breiten Editor gehängt; eine Zeile,
+    /// nicht nach der Startbreite umgebrochen.</summary>
+    [Test]
+    procedure BarBuiltWithoutParentFitsWideHost;
     /// <summary>Ohne Treffer (#3552): „0 von 0“ und das Suchfeld rot umrandet, mit Treffern nicht mehr.</summary>
     [Test]
     procedure NoHitsMarkTheField;
@@ -1004,6 +1008,27 @@ begin
       'Schließen ganz sichtbar');
     mHost.ClientWidth := mBar.ScaleValue(1200);
     Assert.AreEqual(mRow, mBar.Height, 'wieder breit: eine Zeile');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.BarBuiltWithoutParentFitsWideHost;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+begin
+  mHost := NewHost;
+  try
+    // Wie TAtlasIdeSearch: ohne Parent, unsichtbar, dann alBottom eingehängt.
+    mBar := TAtlasSearchBar.Create(mHost);
+    mBar.Visible := False;
+    mBar.Top := mHost.ClientHeight;
+    mBar.Align := alBottom;
+    mBar.Parent := mHost;
+    mBar.Visible := True;
+    mBar.HandleNeeded;
+    Assert.AreEqual(mBar.ScaleValue(TAtlasSearchBarBuilder.cRowHeight), mBar.Height, 'eine Zeile');
   finally
     mHost.Free;
   end;

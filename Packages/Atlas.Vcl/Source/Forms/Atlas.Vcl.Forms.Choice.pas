@@ -44,6 +44,7 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Plugin.Generate.Choice,
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Forms.Strings;
 
@@ -68,6 +69,7 @@ constructor TAtlasChoiceDialog.CreateDialog(AOwner: TComponent; const ACaption, 
   const AItems: TArray<string>);
 var
   mGap, mY: Integer;
+  mSearchBar: TAtlasFilterBar;
 begin
   inherited CreateDialog(AOwner, '', 0);
   FItems := AItems;
@@ -80,14 +82,21 @@ begin
   FPrompt.SetBounds(mGap, mY, ScaledPx(Self, cWidth), FPrompt.Height);
   FPrompt.Caption := APrompt;
   Inc(mY, FPrompt.Height + ScaledPx(Self, cLineGap));
-  FSearch := TEdit.Create(Self);
-  FSearch.Parent := Self;
-  FSearch.SetBounds(mGap, mY, ScaledPx(Self, cWidth), FSearch.Height);
+  // Filterleiste: Enter (Standardknopf) und Esc (Abbrechen) gehen an den Dialog, Pfeile bewegen die Wahl.
+  mSearchBar := TAtlasFilterBar.Create(Self);
+  mSearchBar.Parent := Self;
+  mSearchBar.Delay := 0;
+  mSearchBar.PassEnter := True;
+  mSearchBar.EscMode := TAtlasFilterEsc.PassThrough;
+  mSearchBar.OnFilter := SearchChange;
+  mSearchBar.OnEditKeyDown := SearchKeyDown;
+  FSearch := mSearchBar.Edit;
+  FSearch.AlignWithMargins := False;
+  mSearchBar.FitToEdit;
+  mSearchBar.SetBounds(mGap, mY, ScaledPx(Self, cWidth), mSearchBar.Height);
   FSearch.TextHint := TAtlasFormsStrings.Text(TAtlasFormsTextId.Search);
-  FSearch.OnChange := SearchChange;
-  FSearch.OnKeyDown := SearchKeyDown;
   FPrompt.FocusControl := FSearch;
-  Inc(mY, FSearch.Height + ScaledPx(Self, cLineGap));
+  Inc(mY, mSearchBar.Height + ScaledPx(Self, cLineGap));
   FList := TAtlasListBox.Create(Self);
   FList.Parent := Self;
   FList.SetBounds(mGap, mY, ScaledPx(Self, cWidth), ScaledPx(Self, cListHeight));

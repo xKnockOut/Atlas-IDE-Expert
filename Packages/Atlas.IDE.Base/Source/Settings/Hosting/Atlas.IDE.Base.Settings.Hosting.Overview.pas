@@ -83,6 +83,7 @@ implementation
 {$R *.dfm}
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Winapi.Windows,
   System.UITypes,
   Vcl.Graphics,
@@ -105,6 +106,7 @@ constructor TAtlasSettingsOverview.Create(AOwner: TComponent);
 var
   mTop: Integer;
   mLabel: TLabel;
+  mSearchBar: TAtlasFilterBar;
 begin
   inherited Create(AOwner);
   FCatalog := TAtlasSettingsCatalog.CreateDefault;
@@ -122,11 +124,16 @@ begin
   FSearchCaption := TLabel.Create(Self);
   FSearchCaption.Caption := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsAtlasSearch);
   AddRow(mTop, FSearchCaption, cSearchCaptionHeight);
-  FSearch := TEdit.Create(Self);
+  mSearchBar := TAtlasFilterBar.Create(Self);
+  mSearchBar.Delay := 0;
+  mSearchBar.OnFilter := SearchChange;
+  // Enter: erster Treffer bleibt beim Fenster.
+  mSearchBar.OnEditKeyDown := SearchKeyDown;
+  FSearch := mSearchBar.Edit;
+  FSearch.AlignWithMargins := False;
   FSearch.TextHint := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsSearchPrompt);
-  FSearch.OnChange := SearchChange;
-  FSearch.OnKeyDown := SearchKeyDown;
-  AddRow(mTop, FSearch, cSearchHeight);
+  mSearchBar.FitToEdit;
+  AddRow(mTop, mSearchBar, cSearchHeight);
   FHits := TPanel.Create(Self);
   FHits.BevelOuter := bvNone;
   FHits.ParentBackground := True;
@@ -332,7 +339,7 @@ end;
 procedure TAtlasSettingsOverview.SetSearchAvailable(AValue: Boolean);
 begin
   FSearchCaption.Visible := AValue;
-  FSearch.Visible := AValue;
+  FSearch.Parent.Visible := AValue;
   FHits.Visible := AValue;
 end;
 

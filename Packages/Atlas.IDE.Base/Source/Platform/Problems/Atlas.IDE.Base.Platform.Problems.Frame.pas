@@ -175,6 +175,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.EmptyNote,
   Atlas.Vcl.Controls.StatusLine,
@@ -355,6 +356,8 @@ begin
 end;
 
 procedure TAtlasProblemsFrame.BuildTools;
+var
+  mFilterBar: TAtlasFilterBar;
 begin
   // Offene Units zuerst (#1108): gedrückt = an; eigene Gruppe, damit er allein an und aus geht.
   FOpenFirst := TSpeedButton.Create(Self);
@@ -371,21 +374,25 @@ begin
   FOpenFirst.Hint := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsOpenFirstHint);
   FOpenFirst.ShowHint := True;
   FOpenFirst.OnClick := OpenFirstClick;
-  FFilter := TEdit.Create(Self);
-  FFilter.Parent := FBar;
-  FFilter.AlignWithMargins := True;
-  FFilter.Top := MulDiv(cFilterTop, CurrentPPI, 96);
-  FFilter.Left := FOpenFirst.Left + FOpenFirst.Width + MulDiv(cControlGap, CurrentPPI, 96);
-  FFilter.Width := MulDiv(cFilterWidth, CurrentPPI, 96);
+  mFilterBar := TAtlasFilterBar.Create(Self);
+  mFilterBar.Parent := FBar;
+  mFilterBar.Delay := 0;
+  mFilterBar.OnFilter := ControlsChanged;
+  // Pfeil runter in die Liste samt erster Zeile bleibt beim Fenster.
+  mFilterBar.OnEditKeyDown := FilterKeyDown;
+  FFilter := mFilterBar.Edit;
+  FFilter.AlignWithMargins := False;
   FFilter.TextHint := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsFilterHint);
-  FFilter.OnChange := ControlsChanged;
-  FFilter.OnKeyDown := FilterKeyDown;
+  mFilterBar.FitToEdit;
+  mFilterBar.Top := MulDiv(cFilterTop, CurrentPPI, 96);
+  mFilterBar.Left := FOpenFirst.Left + FOpenFirst.Width + MulDiv(cControlGap, CurrentPPI, 96);
+  mFilterBar.Width := MulDiv(cFilterWidth, CurrentPPI, 96);
   // Filter „Quelle“ (#1819): erst mit ShowIdeErrors sichtbar.
   FOriginTexts := [TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsOriginAll),
     TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsOriginAtlas),
     TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsOriginIde)];
   FOrigin := AddCombo(cOriginWidth);
-  FOrigin.Left := FFilter.Left + FFilter.Width + MulDiv(cOriginGap, CurrentPPI, 96);
+  FOrigin.Left := mFilterBar.Left + mFilterBar.Width + MulDiv(cOriginGap, CurrentPPI, 96);
   FOrigin.Visible := False;
   FOrigin.OnChange := ControlsChanged;
   FLive := TLabel.Create(Self);

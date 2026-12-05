@@ -69,6 +69,8 @@ type
     FFields: TAtlasSearchBarFields;
     /// <summary>Umbruch der Suchzeile und roter Rahmen des Suchfelds (#3552); gehört der Leiste.</summary>
     FArrange: TAtlasSearchBarArrange;
+    /// <summary>Breite beim letzten Umbruch; Resize bricht nur bei neuer Breite um.</summary>
+    FLaidWidth: Integer;
     procedure ControlEnter(Sender: TObject);
     procedure ControlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure ButtonClick(Sender: TObject);
@@ -85,6 +87,7 @@ type
     procedure PressReturn(ASender: TObject; AShift: TShiftState);
   protected
     procedure CreateWnd; override;
+    procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -362,6 +365,7 @@ begin
   end;
   FArrange.Arranging := True;
   try
+    FLaidWidth := Width;
     mLines := FArrange.SearchRowLines;
     // Arrange zählt die Suchzeile als eine; jede weitere Zeile der umgebrochenen Suchzeile kommt dazu.
     Height := (FFields.Arrange + mLines - 1) * ScaleValue(TAtlasSearchBarBuilder.cRowHeight);
@@ -398,6 +402,16 @@ begin
   if not (ssShift in AShift) and FParts.ListButton.Visible then
   begin
     TAtlasCalls.Call(FEvents.OnList);
+  end;
+end;
+
+procedure TAtlasSearchBar.Resize;
+begin
+  inherited Resize;
+  // Erst beim Einhängen kommt die echte Breite (erstes Strg+F): neu umbrechen, sonst bleibt die Leiste hoch.
+  if Width <> FLaidWidth then
+  begin
+    UpdateLayout;
   end;
 end;
 

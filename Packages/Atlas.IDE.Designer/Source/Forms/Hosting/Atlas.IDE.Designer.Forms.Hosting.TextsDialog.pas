@@ -73,6 +73,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListView,
   System.Generics.Defaults,
   System.Generics.Collections,
@@ -122,6 +123,7 @@ end;
 procedure TAtlasTextsDialog.AddTop;
 var
   mPanel: TPanel;
+  mFilterBar: TAtlasFilterBar;
 begin
   mPanel := TPanel.Create(Self);
   mPanel.Parent := Self;
@@ -129,19 +131,25 @@ begin
   mPanel.BevelOuter := bvNone;
   mPanel.AlignWithMargins := True;
   mPanel.Margins.SetBounds(Gap, Gap, Gap, 0);
-  FFilter := TEdit.Create(Self);
-  FFilter.Parent := mPanel;
-  FFilter.Align := alLeft;
-  FFilter.Width := ScaleValue(cColumnWidths[cComponentColumn] * 2);
+  // Filterleiste: Enter und Esc gehen wie bisher an den Dialog.
+  mFilterBar := TAtlasFilterBar.Create(Self);
+  mFilterBar.Parent := mPanel;
+  mFilterBar.Align := alLeft;
+  mFilterBar.Width := ScaleValue(cColumnWidths[cComponentColumn] * 2);
+  mFilterBar.Delay := 0;
+  mFilterBar.PassEnter := True;
+  mFilterBar.EscMode := TAtlasFilterEsc.PassThrough;
+  mFilterBar.OnFilter := FilterChange;
+  FFilter := mFilterBar.Edit;
+  FFilter.AlignWithMargins := False;
   FFilter.TextHint := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerTextsFilter);
-  FFilter.OnChange := FilterChange;
   mPanel.Height := FFilter.Height;
   FOnlyFindings := TCheckBox.Create(Self);
   FOnlyFindings.Parent := mPanel;
   FOnlyFindings.Align := alLeft;
   FOnlyFindings.AlignWithMargins := True;
   FOnlyFindings.Margins.SetBounds(Gap, 0, 0, 0);
-  FOnlyFindings.Left := FFilter.Width + 1;
+  FOnlyFindings.Left := mFilterBar.Width + 1;
   FOnlyFindings.Width := ScaleValue(cColumnWidths[cTextColumn]);
   FOnlyFindings.Caption := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerTextsOnlyFindings);
   FOnlyFindings.OnClick := FilterChange;

@@ -236,6 +236,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.Plugin.Style.Color,
   System.Math,
   Winapi.Windows,
@@ -748,6 +749,8 @@ const
   cSearchWidth = 150;
   cRefreshWidth = 90;
   cHeadMargin = 4;
+var
+  mSearchBar: TAtlasFilterBar;
 begin
   FParts.Head := TFlowPanel.Create(Self);
   FParts.Head.Parent := Self;
@@ -765,12 +768,14 @@ begin
   FParts.Mine.Down := True;
   FParts.All := AddToggle(Self, FParts.Head, cAllWidth, cToggleHeight,
     TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardAll), ButtonClick);
-  FParts.Search := TEdit.Create(Self);
-  FParts.Search.Parent := FParts.Head;
-  FParts.Search.Width := ScaleValue(cSearchWidth);
+  mSearchBar := TAtlasFilterBar.Create(Self);
+  mSearchBar.Parent := FParts.Head;
+  mSearchBar.FitToEdit;
+  mSearchBar.Width := ScaleValue(cSearchWidth);
+  mSearchBar.Delay := 0;
+  mSearchBar.OnFilter := ChoiceChange;
+  FParts.Search := mSearchBar.Edit;
   FParts.Search.TextHint := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardSearchHint);
-  FParts.Search.AlignWithMargins := True;
-  FParts.Search.OnChange := ChoiceChange;
   FParts.Refresh := TButton.Create(Self);
   FParts.Refresh.Parent := FParts.Head;
   FParts.Refresh.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardRefresh);
@@ -876,7 +881,7 @@ begin
       mAll.Down := True;
       mClick(mAll);
     end);
-  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AParts.Search]);
+  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AParts.Search.Parent]);
   mBars.SetOnHide('search',
     procedure
     begin
@@ -1154,7 +1159,8 @@ procedure TAtlasBoardFrame.ChoiceChange(Sender: TObject);
 var
   mId: string;
 begin
-  if Sender = FParts.Search then
+  // Die Suche meldet sich über ihre Filterleiste.
+  if Sender = FParts.Search.Parent then
   begin
     if FBoard.HasSnapshot then
     begin

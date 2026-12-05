@@ -162,7 +162,8 @@ begin
   AddBarItem(TAtlasProblemsBar.cGroupBy, FGrouping, nil);
   AddBarItem(TAtlasProblemsBar.cOpenFirst, FOpenFirst, nil);
   FBars.EndGroup;
-  AddBarItem(TAtlasProblemsBar.cFilter, FFilter,
+  // Die Filterleiste um das Feld ein- und ausblenden.
+  AddBarItem(TAtlasProblemsBar.cFilter, FFilter.Parent,
     procedure
     begin
       FFilter.Text := '';

@@ -295,7 +295,6 @@ type
     procedure BuildList;
     procedure SearchChange(Sender: TObject);
     procedure SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-    procedure SearchKeyPress(Sender: TObject; var Key: Char);
     procedure VisibilityClick(Sender: TObject);
     procedure KindClick(Sender: TObject);
     procedure SortClick(Sender: TObject);
@@ -335,6 +334,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Winapi.Windows,
   Winapi.Messages,
   System.Math,
@@ -433,21 +433,25 @@ end;
 
 /// <summary>Obere Leiste: Suchfeld und die Knöpfe Sichtbarkeit, Art, Sortierung (fließend).</summary>
 procedure TAtlasOutlineFrame.BuildBar;
+var
+  mSearchBar: TAtlasFilterBar;
 begin
   // Suchfeld oben über die ganze Breite, darunter die Knöpfe in einer fließenden Leiste (brechen bei schmalem
   // Fenster um). Mit fester Breite in der Leiste schnitte das Suchfeld den Sortierknopf ab.
-  FSearch := TEdit.Create(Self);
-  FSearch.Top := 0;
-  FSearch.Align := alTop;
-  FSearch.AlignWithMargins := True;
-  FSearch.Parent := Self;
+  mSearchBar := TAtlasFilterBar.Create(Self);
+  mSearchBar.Top := 0;
+  mSearchBar.FitToEdit;
+  mSearchBar.Align := alTop;
+  mSearchBar.Parent := Self;
+  mSearchBar.Delay := 0;
+  mSearchBar.OnFilter := SearchChange;
+  // Pfeil runter, Enter (erster Treffer) und Esc (immer leeren) bleiben beim Fenster.
+  mSearchBar.OnEditKeyDown := SearchKeyDown;
+  FSearch := mSearchBar.Edit;
   FSearch.TextHint := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineSearchHint);
-  FSearch.OnChange := SearchChange;
-  FSearch.OnKeyDown := SearchKeyDown;
-  FSearch.OnKeyPress := SearchKeyPress;
 
   FTop := TFlowPanel.Create(Self);
-  FTop.Top := FSearch.Top + FSearch.Height + 1;
+  FTop.Top := mSearchBar.Top + mSearchBar.Height + 1;
   FTop.Align := alTop;
   FTop.Parent := Self;
   FTop.BevelOuter := bvNone;
@@ -1433,11 +1437,6 @@ begin
         Key := 0;
       end;
   end;
-end;
-
-procedure TAtlasOutlineFrame.SearchKeyPress(Sender: TObject; var Key: Char);
-begin
-  TAtlasControls.SuppressBeep(Key);
 end;
 
 procedure TAtlasOutlineFrame.VisibilityClick(Sender: TObject);

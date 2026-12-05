@@ -154,6 +154,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Winapi.Windows,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
@@ -425,17 +426,25 @@ begin
 end;
 
 procedure TAtlasKeyMapWindow.CreateTop;
+var
+  mSearchBar: TAtlasFilterBar;
 begin
   FTop := TPanel.Create(Self);
   FTop.Height := ScaleValue(cTopHeight);
   FTop.Align := alTop;
   FTop.Parent := Self;
   FTop.BevelOuter := bvNone;
-  FSearch := TEdit.Create(Self);
-  FSearch.Parent := FTop;
-  FSearch.SetBounds(ScaleValue(cEdge), ScaleValue(cSearchTop), ScaleValue(cSearchWidth), ScaleValue(cSearchHeight));
+  // Filterleiste: Esc schließt weiter das Fenster, Enter geht an das Fenster.
+  mSearchBar := TAtlasFilterBar.Create(Self);
+  mSearchBar.Parent := FTop;
+  mSearchBar.SetBounds(ScaleValue(cEdge), ScaleValue(cSearchTop), ScaleValue(cSearchWidth), ScaleValue(cSearchHeight));
+  mSearchBar.Delay := 0;
+  mSearchBar.PassEnter := True;
+  mSearchBar.EscMode := TAtlasFilterEsc.PassThrough;
+  mSearchBar.OnFilter := SearchChange;
+  FSearch := mSearchBar.Edit;
+  FSearch.AlignWithMargins := False;
   FSearch.TextHint := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.KeyMapSearchHint);
-  FSearch.OnChange := SearchChange;
   FOnlyConflicts := TCheckBox.Create(Self);
   FOnlyConflicts.Parent := FTop;
   FOnlyConflicts.SetBounds(ScaleValue(cConflictsLeft), ScaleValue(cConflictsTop), ScaleValue(cConflictsWidth),

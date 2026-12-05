@@ -27,6 +27,7 @@
 interface
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Winapi.Windows,
   System.SysUtils,
   System.Classes,
@@ -57,6 +58,7 @@ type
     FDebugSelected: TButton;
     FRefresh: TButton;
     FFilterChecks: array[TAtlasTestFilter] of TCheckBox;
+    FSearchBar: TAtlasFilterBar;
     FSearch: TEdit;
     FStatus: TLabel;
     FStatusBar: TPanel;
@@ -299,7 +301,7 @@ begin
     FBars.AddControl(cFilterIds[mFilter], mCheck);
     FBars.SetOnHide(cFilterIds[mFilter], UncheckProc(mCheck));
   end;
-  FBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [FSearch]);
+  FBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [FSearchBar]);
   FBars.SetOnHide('search', ClearProc(FSearch));
   FBars.EndGroup;
   FBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [FStatusBar]);
@@ -424,12 +426,14 @@ begin
     FFilterChecks[mFilter].Parent := mBar;
     Inc(mLeft, Scaled96(cCheckWidth));
   end;
-  FSearch := TEdit.Create(FFrame);
+  FSearchBar := TAtlasFilterBar.Create(FFrame);
+  FSearchBar.SetBounds(mLeft, Scaled96(cGap) div 2, Scaled96(cSearchWidth), Scaled96(cBarHeight - cGap));
+  FSearchBar.Delay := 0;
+  FSearchBar.OnFilter := FilterChange;
+  FSearchBar.Parent := mBar;
+  FSearch := FSearchBar.Edit;
+  FSearch.AlignWithMargins := False;
   FSearch.TextHint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerSearchHint);
-  FSearch.AlignWithMargins := True;
-  FSearch.SetBounds(mLeft, Scaled96(cGap) div 2, Scaled96(cSearchWidth), Scaled96(cBarHeight - cGap));
-  FSearch.OnChange := FilterChange;
-  FSearch.Parent := mBar;
   Result := mBar.Top + mBar.Height;
 end;
 

@@ -188,6 +188,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Winapi.Windows,
   Vcl.Graphics,
   Atlas.Plugin.Style.Signal,
@@ -609,7 +610,8 @@ begin
     [ABar.Controls[cByClass], ABar.Controls[cByKind]]);
   mBars.AddControl('images', ABar.Controls[cImages]);
   mFilter := AFilter;
-  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [mFilter]);
+  // Die Filterleiste um das Feld ein- und ausblenden.
+  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [mFilter.Parent]);
   mBars.SetOnHide('filter',
     procedure
     begin
@@ -627,6 +629,7 @@ constructor TAtlasStructureFrame.Create(AOwner: TComponent);
 var
   mBar: TFlowPanel;
   mButton: TSpeedButton;
+  mFilterBar: TAtlasFilterBar;
 begin
   inherited Create(AOwner);
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
@@ -662,13 +665,15 @@ begin
   FShowImages.Width := TAtlasDialog.TextWidth(Font, FShowImages.Caption) + MulDiv(cCheckBox, CurrentPPI, cBasePpi);
   FShowImages.Checked := True;
   FShowImages.OnClick := ImagesClick;
-  FFilter := TEdit.Create(Self);
-  FFilter.Parent := Self;
-  FFilter.Align := alTop;
-  FFilter.Top := mBar.Height;
-  FFilter.AlignWithMargins := True;
+  mFilterBar := TAtlasFilterBar.Create(Self);
+  mFilterBar.FitToEdit;
+  mFilterBar.Top := mBar.Height;
+  mFilterBar.Align := alTop;
+  mFilterBar.Parent := Self;
+  mFilterBar.Delay := 0;
+  mFilterBar.OnFilter := Changed;
+  FFilter := mFilterBar.Edit;
   FFilter.TextHint := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StFilter);
-  FFilter.OnChange := Changed;
   CreateTree;
   CustomizeStructureBar(Self, mBar, FFilter, AddStatus(Self));
 end;

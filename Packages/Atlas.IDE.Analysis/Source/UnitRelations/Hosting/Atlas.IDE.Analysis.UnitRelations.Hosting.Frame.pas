@@ -173,6 +173,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Lists,
   System.UITypes,
   Winapi.Windows,
@@ -525,18 +526,20 @@ end;
 procedure BuildBar(AFrame: TRelationsFrame; AEvents: TRelationsFrame.TEvents);
 var
   mBar: TPanel;
+  mFilterBar: TAtlasFilterBar;
 begin
   mBar := NewPanel(AFrame, cBarHeight);
   mBar.Top := AFrame.FParts.Info.Top + AFrame.FParts.Info.Height + 1;
   AFrame.FParts.AllLevels := NewRadio(mBar, cAllLevelsWidth, TAtlasUnitRelationsTextId.UnitRelationsAllLevels, AEvents);
   AFrame.FParts.Direct := NewRadio(mBar, cDirectWidth, TAtlasUnitRelationsTextId.UnitRelationsDirect, AEvents);
   AFrame.FParts.Direct.Checked := True;
-  AFrame.FParts.Filter := TEdit.Create(AFrame);
-  AFrame.FParts.Filter.Parent := mBar;
-  AFrame.FParts.Filter.Align := alClient;
-  AFrame.FParts.Filter.AlignWithMargins := True;
+  mFilterBar := TAtlasFilterBar.Create(AFrame);
+  mFilterBar.Parent := mBar;
+  mFilterBar.Align := alClient;
+  mFilterBar.Delay := 0;
+  mFilterBar.OnFilter := AEvents.FilterChange;
+  AFrame.FParts.Filter := mFilterBar.Edit;
   AFrame.FParts.Filter.TextHint := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsFilterHint);
-  AFrame.FParts.Filter.OnChange := AEvents.FilterChange;
 end;
 
 /// <summary>Baum und Kontextmenü.</summary>

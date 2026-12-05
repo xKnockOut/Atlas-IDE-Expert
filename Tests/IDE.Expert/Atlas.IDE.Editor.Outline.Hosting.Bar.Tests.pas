@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Outline.Hosting.Bar.Tests;
 
 // Leiste anpassen im Fenster „Atlas-Gliederung“ (#3546): Untermenü im Kontextmenü der Liste, ausgeblendetes
-// Suchfeld wird geleert, die leere Leiste verschwindet.
+// Suchfeld (Filterleiste) wird geleert, die leere Leiste verschwindet.
 
 interface
 
@@ -31,6 +31,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Menus,
   Atlas.Vcl.Controls.BarCustomizer,
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.IDE.Editor.Outline.Hosting.Bar;
 
 procedure TAtlasOutlineBarTests.TearDown;
@@ -41,6 +42,7 @@ end;
 
 procedure TAtlasOutlineBarTests.HidesSearchAndEmptyBar;
 var
+  mSearchBar: TAtlasFilterBar;
   mSearch: TEdit;
   mBar: TFlowPanel;
   mButtons: array[0..2] of TButton;
@@ -50,8 +52,9 @@ var
   mStore: TAtlasBarStore;
 begin
   FForm := TForm.CreateNew(nil);
-  mSearch := TEdit.Create(FForm);
-  mSearch.Parent := FForm;
+  mSearchBar := TAtlasFilterBar.Create(FForm);
+  mSearchBar.Parent := FForm;
+  mSearch := mSearchBar.Edit;
   mBar := TFlowPanel.Create(FForm);
   mBar.Parent := FForm;
   for mIndex := 0 to High(mButtons) do
@@ -75,11 +78,11 @@ begin
     mMenu.Items[mMenu.Items.Count - 1].Caption);
   mSearch.Text := 'Form';
   mBars.SetHidden(TArray<string>.Create('search', 'visibility', 'kind', 'sort'));
-  Assert.IsFalse(mSearch.Visible);
+  Assert.IsFalse(mSearchBar.Visible);
   Assert.AreEqual('', mSearch.Text);
   Assert.IsFalse(mBar.Visible, 'leere Leiste');
   mBars.SetHidden(nil);
-  Assert.IsTrue(mSearch.Visible);
+  Assert.IsTrue(mSearchBar.Visible);
   Assert.IsTrue(mBar.Visible);
 end;
 

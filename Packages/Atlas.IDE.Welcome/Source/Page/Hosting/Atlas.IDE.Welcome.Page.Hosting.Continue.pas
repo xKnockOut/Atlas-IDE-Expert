@@ -230,6 +230,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
   System.DateUtils,
@@ -736,19 +737,24 @@ end;
 { TAtlasContinueSavedPage }
 
 constructor TAtlasContinueSavedPage.Create(AOwner: TComponent);
+var
+  mFilterBar: TAtlasFilterBar;
 begin
   inherited Create(AOwner);
   BevelOuter := bvNone;
   ParentBackground := True;
   ShowCaption := False;
 
-  FFilter := TEdit.Create(Self);
-  FFilter.Parent := Self;
-  FFilter.Align := alTop;
-  FFilter.AlignWithMargins := True;
+  mFilterBar := TAtlasFilterBar.Create(Self);
+  mFilterBar.FitToEdit;
+  mFilterBar.Parent := Self;
+  mFilterBar.Align := alTop;
+  mFilterBar.Delay := 0;
+  mFilterBar.OnFilter := FilterChange;
+  // Pfeil runter in die Liste und Enter (Öffnen) bleiben beim Fenster.
+  mFilterBar.OnEditKeyDown := FilterKeyDown;
+  FFilter := mFilterBar.Edit;
   FFilter.TextHint := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSavedFilter);
-  FFilter.OnChange := FilterChange;
-  FFilter.OnKeyDown := FilterKeyDown;
 
   FSavedEmpty := TAtlasWrapLabel.Create(Self);
   FSavedEmpty.Parent := Self;

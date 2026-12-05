@@ -97,7 +97,6 @@ type
       procedure FilterChange(Sender: TObject);
       procedure OnlyFileClick(Sender: TObject);
       procedure FilterKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-      procedure FilterKeyPress(Sender: TObject; var Key: Char);
       procedure ListClick(Sender: TObject);
       procedure ListDblClick(Sender: TObject);
       procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -187,6 +186,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.StatusLine,
   Winapi.Windows,
@@ -216,15 +216,19 @@ begin
 end;
 
 function BuildFilter(AFrame: TAtlasBookmarksFrame; AEvents: TAtlasBookmarksFrame.TEvents): TEdit;
+var
+  mBar: TAtlasFilterBar;
 begin
-  Result := TEdit.Create(AFrame);
-  Result.Parent := AFrame;
-  Result.Align := alTop;
-  Result.AlignWithMargins := True;
+  mBar := TAtlasFilterBar.Create(AFrame);
+  mBar.Parent := AFrame;
+  mBar.Align := alTop;
+  mBar.FitToEdit;
+  mBar.Delay := 0;
+  mBar.OnFilter := AEvents.FilterChange;
+  // Pfeil runter in die Liste und Enter zum ersten Treffer bleiben beim Fenster.
+  mBar.OnEditKeyDown := AEvents.FilterKeyDown;
+  Result := mBar.Edit;
   Result.TextHint := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksFilterHint);
-  Result.OnChange := AEvents.FilterChange;
-  Result.OnKeyDown := AEvents.FilterKeyDown;
-  Result.OnKeyPress := AEvents.FilterKeyPress;
 end;
 
 function BuildOnlyFile(AFrame: TAtlasBookmarksFrame; AEvents: TAtlasBookmarksFrame.TEvents;
@@ -234,7 +238,7 @@ begin
   Result.Parent := AFrame;
   Result.Align := alTop;
   Result.AlignWithMargins := True;
-  Result.Top := AFilter.Top + AFilter.Height;
+  Result.Top := AFilter.Parent.Top + AFilter.Parent.Height;
   Result.Caption := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksOnlyFile);
   Result.OnClick := AEvents.OnlyFileClick;
 end;
@@ -364,15 +368,6 @@ begin
           FFrame.OpenSelected;
         end;
       end;
-  end;
-end;
-
-procedure TAtlasBookmarksFrame.TEvents.FilterKeyPress(Sender: TObject; var Key: Char);
-begin
-  // Enter springt; kein Signalton des Eingabefelds.
-  if Key = #13 then
-  begin
-    Key := #0;
   end;
 end;
 
