@@ -379,18 +379,6 @@ begin
   Result := MulDiv(AValue, AFrame.CurrentPPI, cDefaultPpi);
 end;
 
-function AddBar(AFrame: TAtlasDebugBreakpointsFrame; ATop: Integer): TPanel;
-begin
-  Result := TPanel.Create(AFrame);
-  Result.Top := ATop;
-  Result.Height := ScaleLogical(AFrame, cBarHeight);
-  Result.Align := alTop;
-  Result.Parent := AFrame;
-  Result.BevelOuter := bvNone;
-  Result.ShowCaption := False;
-  Result.ParentBackground := True;
-end;
-
 /// <summary>Leiste, deren Bedienelemente bei schmalem Fenster in weitere Zeilen umbrechen; ihre Höhe folgt den
 /// Zeilen. Die Elemente stehen in der Reihenfolge, in der sie angelegt werden.</summary>
 function AddFlowBar(AFrame: TAtlasDebugBreakpointsFrame; ATop: Integer): TFlowPanel;

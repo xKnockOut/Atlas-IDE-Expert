@@ -69,9 +69,6 @@ type
     FFields: TAtlasSearchBarFields;
     /// <summary>Umbruch der Suchzeile und roter Rahmen des Suchfelds (#3552); gehört der Leiste.</summary>
     FArrange: TAtlasSearchBarArrange;
-    /// <summary>Breite beim letzten Umbruch; Resize bricht nur bei neuer Breite um.</summary>
-    FLaidWidth: Integer;
-    procedure ControlEnter(Sender: TObject);
     procedure ControlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure ButtonClick(Sender: TObject);
     function GetFeatures: TAtlasSearchBarFeatures;
@@ -179,7 +176,7 @@ begin
   mHandlers.OnChanged := FFields.Changed;
   mHandlers.OnReplaceChanged := FFields.ReplaceChanged;
   mHandlers.OnDropDown := FFields.HistoryDropDown;
-  mHandlers.OnEnter := ControlEnter;
+  mHandlers.OnEnter := FEvents.ControlEnter;
   mHandlers.OnKeyDown := ControlKeyDown;
   mHandlers.OnButton := ButtonClick;
   FParts := TAtlasSearchBarBuilder.Build(Self, mHandlers,
@@ -213,14 +210,6 @@ begin
   FreeAndNil(FArrange);
   FreeAndNil(FFields);
   inherited Destroy;
-end;
-
-procedure TAtlasSearchBar.ControlEnter(Sender: TObject);
-begin
-  if Assigned(FEvents.OnControlEnter) and (Sender is TWinControl) then
-  begin
-    FEvents.OnControlEnter(TWinControl(Sender));
-  end;
 end;
 
 procedure TAtlasSearchBar.ControlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -365,7 +354,7 @@ begin
   end;
   FArrange.Arranging := True;
   try
-    FLaidWidth := Width;
+    FArrange.LaidWidth := Width;
     mLines := FArrange.SearchRowLines;
     // Arrange zählt die Suchzeile als eine; jede weitere Zeile der umgebrochenen Suchzeile kommt dazu.
     Height := (FFields.Arrange + mLines - 1) * ScaleValue(TAtlasSearchBarBuilder.cRowHeight);
@@ -409,7 +398,7 @@ procedure TAtlasSearchBar.Resize;
 begin
   inherited Resize;
   // Erst beim Einhängen kommt die echte Breite (erstes Strg+F): neu umbrechen, sonst bleibt die Leiste hoch.
-  if Width <> FLaidWidth then
+  if (FArrange <> nil) and (Width <> FArrange.LaidWidth) then
   begin
     UpdateLayout;
   end;

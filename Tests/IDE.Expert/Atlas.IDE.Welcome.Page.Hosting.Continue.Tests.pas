@@ -40,6 +40,7 @@ uses
   Atlas.IDE.Welcome.Page.Continue,
   Atlas.IDE.Welcome.Page.Saved,
   Atlas.IDE.Welcome.Page.Hosting.Continue,
+  Atlas.IDE.Welcome.Page.Hosting.ContinueTexts,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Tests,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 

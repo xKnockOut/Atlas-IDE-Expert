@@ -36,7 +36,8 @@
 // Spalte „Quelle“ (Atlas, Atlas + IDE, IDE) und rechts neben dem Textfilter
 // die Auswahl „Atlas und IDE“, „nur Atlas“, „nur IDE“; ohne fehlen beide.
 // Ereignisse, Steuerelemente und die virtuelle Liste mit Spalten und Zellen stehen in
-// Atlas.IDE.Base.Platform.Problems.FrameList; hier Aufbau, Leiste, Tasten und Kontextmenü.
+// Atlas.IDE.Base.Platform.Problems.FrameList, das Kontextmenü in Atlas.IDE.Base.Platform.Problems.FrameMenu; hier
+// Aufbau, Leiste und Tasten.
 // Leiste anpassen (#3541, problems.window.hiddenControls): Rechtsklick auf Leiste, Statuszeile oder Liste blendet
 // einzelne Elemente aus; Menü und Wirkung in Atlas.IDE.Base.Platform.Problems.FrameBar.
 // Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
@@ -55,57 +56,15 @@ uses
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
   Vcl.Buttons,
-  Vcl.Menus,
   Vcl.ImgList,
   Vcl.Forms,
   Atlas.Plugin.Problems.Findings,
   Atlas.Plugin.Problems.ScopeProjects,
   Atlas.Plugin.Settings.ProblemsUpdate,
   Atlas.Vcl.Problems.ScopeBox,
-  Atlas.IDE.Base.Platform.Problems.FrameList,
-  Atlas.IDE.Base.Platform.Problems.FrameBar;
+  Atlas.IDE.Base.Platform.Problems.FrameMenu;
 
 type
-  /// <summary>Kontextmenü und Aktionen auf markierten Befunden.</summary>
-  TAtlasProblemsFrameMenu = class(TAtlasProblemsFrameBar)
-  private
-    FOpenItem: TMenuItem;
-    FFixItem: TMenuItem;
-    FFixAllItem: TMenuItem;
-    FSuppressItem: TMenuItem;
-    FConfigureItem: TMenuItem;
-    FDisableItem: TMenuItem;
-    FExplainItem: TMenuItem;
-    FIssueItem: TMenuItem;
-    FCopyItem: TMenuItem;
-    FPromptItem: TMenuItem;
-    FResetSortItem: TMenuItem;
-    function SelectedRows: TArray<Integer>;
-    function Current(out AFinding: TAtlasFinding): Boolean;
-    class function IsRule(const AFinding: TAtlasFinding): Boolean; static;
-    /// <summary>Einträge der Regel-Aktionen nach CanRuleActions zeigen und freigeben.</summary>
-    procedure ShowRuleActions(ACanSuppress, ARule: Boolean);
-    procedure Fire(const AEvent: TAtlasFindingEvent);
-    procedure MenuPopup(Sender: TObject);
-    procedure OpenClick(Sender: TObject);
-    procedure FixClick(Sender: TObject);
-    procedure FixAllClick(Sender: TObject);
-    procedure SuppressClick(Sender: TObject);
-    procedure ConfigureClick(Sender: TObject);
-    procedure DisableClick(Sender: TObject);
-    procedure ExplainClick(Sender: TObject);
-    procedure IssueClick(Sender: TObject);
-    procedure CopyClick(Sender: TObject);
-    procedure PromptClick(Sender: TObject);
-    procedure ResetSortClick(Sender: TObject);
-    /// <summary>Kontextmenü der Liste anlegen.</summary>
-    procedure BuildMenu;
-  public
-    procedure CopySelection;
-    /// <summary>Markierte Befunde ohne Gruppen- und Trennzeilen, in Anzeigereihenfolge.</summary>
-    function SelectedFindings: TArray<TAtlasFinding>;
-  end;
-
   TAtlasProblemsFrame = class(TAtlasProblemsFrameMenu)
   private
     /// <summary>Leiste mit Bereich, Arten, Kategorie, Gruppierung, „Offene zuerst“ und Filter.</summary>
@@ -182,11 +141,7 @@ uses
   Atlas.Plugin.Problems.FindingsView,
   System.Math,
   Winapi.CommCtrl,
-  System.JSON,
-  Vcl.Clipbrd,
   Vcl.Themes,
-  Atlas.Plugin.Problems.Explanation,
-  Atlas.Plugin.Problems.Prompt,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Platform.Problems.Texts,
   Atlas.Vcl.Theme.Service;
@@ -219,36 +174,6 @@ const
   cFilterTop = 3;
   /// <summary>Grün der Live-Anzeige, wenn die Prüfung beim Tippen läuft.</summary>
   cLiveColor = $0050A030;
-
-/// <summary>Text der Antwort auf atlas.server.findingsPrompt in die Zwischenablage (#2570).</summary>
-function CopyPromptAnswer(AAnswer: TJSONValue): Boolean;
-var
-  mText: string;
-begin
-  mText := TAtlasFindingsPrompt.TextOf(AAnswer);
-  Result := mText <> '';
-  if Result then
-  begin
-    Clipboard.AsText := mText;
-  end;
-end;
-
-{ TAtlasProblemsFrame }
-
-{ TAtlasProblemsFrameMenu }
-
-function TAtlasProblemsFrameMenu.SelectedRows: TArray<Integer>;
-var
-  mItem: TListItem;
-begin
-  Result := nil;
-  mItem := FList.Selected;
-  while mItem <> nil do
-  begin
-    Result := Result + [mItem.Index];
-    mItem := FList.GetNextItem(mItem, sdAll, [isSelected]);
-  end;
-end;
 
 { TAtlasProblemsFrame }
 
@@ -922,225 +847,6 @@ begin
   begin
     FList.Items[FView.SelectedRow].MakeVisible(False);
   end;
-end;
-
-function TAtlasProblemsFrameMenu.Current(out AFinding: TAtlasFinding): Boolean;
-var
-  mRow: TAtlasFindingRow;
-begin
-  Result := RowAt(FList.ItemIndex, mRow) and not mRow.IsGroup and not mRow.IsSection;
-  if Result then
-  begin
-    AFinding := FView.Finding(mRow.Finding);
-  end
-  else
-  begin
-    AFinding := Default(TAtlasFinding);
-  end;
-end;
-
-class function TAtlasProblemsFrameMenu.IsRule(const AFinding: TAtlasFinding): Boolean;
-begin
-  // Regeln von Atlas lassen sich einstellen und unterdrücken; Compilermeldungen nicht.
-  Result := (AFinding.Category <> TAtlasFindingCategory.Compiler) and (AFinding.Rule <> '');
-end;
-
-procedure TAtlasProblemsFrameMenu.ShowRuleActions(ACanSuppress, ARule: Boolean);
-var
-  mVisible: Boolean;
-begin
-  mVisible := Assigned(FCanRuleActions) and FCanRuleActions();
-  FSuppressItem.Visible := mVisible and Assigned(FOnSuppress);
-  FConfigureItem.Visible := mVisible and Assigned(FOnConfigure);
-  FDisableItem.Visible := mVisible and Assigned(FOnDisable);
-  FSuppressItem.Enabled := ACanSuppress;
-  FConfigureItem.Enabled := ARule;
-  FDisableItem.Enabled := ARule;
-end;
-
-procedure TAtlasProblemsFrameMenu.Fire(const AEvent: TAtlasFindingEvent);
-var
-  mFinding: TAtlasFinding;
-begin
-  if Assigned(AEvent) and Current(mFinding) then
-  begin
-    AEvent(mFinding);
-  end;
-end;
-
-procedure TAtlasProblemsFrameMenu.MenuPopup(Sender: TObject);
-var
-  mFinding: TAtlasFinding;
-  mHas, mRule: Boolean;
-  mCount: Integer;
-begin
-  mHas := Current(mFinding);
-  mRule := mHas and IsRule(mFinding);
-  FOpenItem.Enabled := mHas;
-  if mHas and (mFinding.Problem.FixTitle <> '') then
-  begin
-    FFixItem.Caption := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuFix, [mFinding.Problem.FixTitle]);
-  end
-  else
-  begin
-    FFixItem.Caption := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuFixNone);
-  end;
-  FFixItem.Enabled := mHas and (mFinding.Problem.FixTitle <> '');
-  // Sammelkorrektur (#1352): je Regel; welche Treffer sicher sind, entscheidet der Server.
-  FFixAllItem.Visible := Assigned(FOnFixAll) and Assigned(FCanFixAll) and FCanFixAll();
-  FFixAllItem.Enabled := mRule;
-  if mRule then
-  begin
-    FFixAllItem.Caption := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuFixAll, [mFinding.Rule]);
-  end
-  else
-  begin
-    FFixAllItem.Caption := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuFixAll, ['…']);
-  end;
-  // Regel-Aktionen liefert das Modul Prüfregeln (#1755); Syntaxfehler (#1022) lassen sich nicht per Kommentar
-  // unterdrücken.
-  ShowRuleActions(mRule and mFinding.Problem.CanSuppress, mRule);
-  // Compilermeldungen mit Nummer erklärt der Katalog ebenfalls (#54).
-  FExplainItem.Enabled := mRule or (mHas and (TAtlasRuleExplanation.MessageCode(mFinding.Problem) <> ''));
-  if mRule or not FExplainItem.Enabled then
-  begin
-    FExplainItem.Caption := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuExplain);
-  end
-  else
-  begin
-    FExplainItem.Caption := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuExplainMessage);
-  end;
-  // Issue anlegen (#1268): auch für Compilermeldungen; mehrere markierte ergeben ein Issue mit Liste.
-  mCount := Length(SelectedFindings);
-  FIssueItem.Visible := Assigned(FOnCreateIssue) and Assigned(FCanCreateIssue) and FCanCreateIssue();
-  FIssueItem.Enabled := mCount > 0;
-  if mCount > 1 then
-  begin
-    FIssueItem.Caption := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuCreateIssueMany, [mCount]);
-  end
-  else
-  begin
-    FIssueItem.Caption := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuCreateIssue);
-  end;
-  FCopyItem.Enabled := Length(SelectedRows) > 0;
-  // Auftrag für KI-Assistenten (#2570): einer oder mehrere markierte Befunde, Text vom Server.
-  FPromptItem.Visible := Assigned(FOnCopyPrompt);
-  FPromptItem.Enabled := mCount > 0;
-  FResetSortItem.Enabled := FView.SortCustom;
-end;
-
-procedure TAtlasProblemsFrameMenu.OpenClick(Sender: TObject);
-begin
-  Fire(FOnOpen);
-end;
-
-procedure TAtlasProblemsFrameMenu.FixClick(Sender: TObject);
-begin
-  Fire(FOnFix);
-end;
-
-procedure TAtlasProblemsFrameMenu.FixAllClick(Sender: TObject);
-begin
-  Fire(FOnFixAll);
-end;
-
-procedure TAtlasProblemsFrameMenu.SuppressClick(Sender: TObject);
-begin
-  Fire(FOnSuppress);
-end;
-
-procedure TAtlasProblemsFrameMenu.ConfigureClick(Sender: TObject);
-begin
-  Fire(FOnConfigure);
-end;
-
-procedure TAtlasProblemsFrameMenu.DisableClick(Sender: TObject);
-begin
-  Fire(FOnDisable);
-end;
-
-procedure TAtlasProblemsFrameMenu.ExplainClick(Sender: TObject);
-begin
-  Fire(FOnExplain);
-end;
-
-procedure TAtlasProblemsFrameMenu.IssueClick(Sender: TObject);
-var
-  mFindings: TArray<TAtlasFinding>;
-begin
-  mFindings := SelectedFindings;
-  if Assigned(FOnCreateIssue) and (Length(mFindings) > 0) then
-  begin
-    FOnCreateIssue(mFindings);
-  end;
-end;
-
-procedure TAtlasProblemsFrameMenu.CopyClick(Sender: TObject);
-begin
-  CopySelection;
-end;
-
-procedure TAtlasProblemsFrameMenu.PromptClick(Sender: TObject);
-var
-  mFindings: TArray<TAtlasFinding>;
-begin
-  mFindings := SelectedFindings;
-  if Assigned(FOnCopyPrompt) and (Length(mFindings) > 0) then
-  begin
-    FOnCopyPrompt(TAtlasFindingsPrompt.cCommand, TAtlasFindingsPrompt.Arguments(mFindings), Length(mFindings),
-      CopyPromptAnswer);
-  end;
-end;
-
-procedure TAtlasProblemsFrameMenu.ResetSortClick(Sender: TObject);
-begin
-  FView.ResetSort;
-  Refill;
-end;
-
-procedure TAtlasProblemsFrameMenu.BuildMenu;
-begin
-  FMenu := TPopupMenu.Create(Self);
-  FMenu.OnPopup := MenuPopup;
-  FOpenItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuOpen), OpenClick);
-  FOpenItem.Default := True;
-  FFixItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuFixNone), FixClick);
-  FFixItem.ShortCut := ShortCut(VK_RETURN, [ssAlt]);
-  FFixAllItem := AddMenuItem(nil, TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuFixAll, ['…']),
-    FixAllClick);
-  FFixAllItem.Visible := False;
-  FSuppressItem := AddMenuItem(nil, TAtlasStrings.Text(TAtlasTextId.ProblemsMenuSuppress), SuppressClick);
-  FMenu.Items.Add(NewLine);
-  FConfigureItem := AddMenuItem(nil, TAtlasStrings.Text(TAtlasTextId.ProblemsMenuConfigure), ConfigureClick);
-  FDisableItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuDisable), DisableClick);
-  FExplainItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuExplain), ExplainClick);
-  FIssueItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuCreateIssue), IssueClick);
-  FIssueItem.Visible := False;
-  FMenu.Items.Add(NewLine);
-  FCopyItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuCopy), CopyClick);
-  FCopyItem.ShortCut := ShortCut(Ord('C'), [ssCtrl]);
-  FPromptItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuCopyPrompt),
-    PromptClick);
-  FPromptItem.Visible := False;
-  FColumnsItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuColumns), nil);
-  FResetSortItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuResetSort),
-    ResetSortClick);
-end;
-
-procedure TAtlasProblemsFrameMenu.CopySelection;
-var
-  mText: string;
-begin
-  mText := TAtlasFindings.AsText(FView.FindingsOfRows(SelectedRows));
-  if mText <> '' then
-  begin
-    Clipboard.AsText := mText;
-  end;
-end;
-
-function TAtlasProblemsFrameMenu.SelectedFindings: TArray<TAtlasFinding>;
-begin
-  Result := FView.FindingsOfRows(SelectedRows);
 end;
 
 end.

@@ -48,6 +48,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
+  Atlas.Vcl.Controls.Helpers,
   Atlas.ToolsApi.Windows.DockWindow;
 
 const
@@ -97,10 +98,7 @@ end;
 procedure TAtlasIdeEventLogMirror.Notification(AComponent: TComponent; Operation: TOperation);
 begin
   inherited Notification(AComponent, Operation);
-  if (Operation = opRemove) and (AComponent = FList) then
-  begin
-    FList := nil;
-  end;
+  TAtlasControls.ForgetRemoved<TWinControl>(FList, AComponent, Operation);
 end;
 
 function TAtlasIdeEventLogMirror.Find(out ADetails: string): TWinControl;

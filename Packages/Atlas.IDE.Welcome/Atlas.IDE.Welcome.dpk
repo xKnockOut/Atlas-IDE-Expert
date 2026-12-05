@@ -86,6 +86,7 @@ contains
   Atlas.IDE.Welcome.Page.Hosting.Trends in 'Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Trends.pas',
   Atlas.IDE.Welcome.Page.Hosting.Unsaved in 'Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Unsaved.pas',
   Atlas.IDE.Welcome.Page.Hosting.Continue in 'Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Continue.pas',
+  Atlas.IDE.Welcome.Page.Hosting.ContinueTexts in 'Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.ContinueTexts.pas',
   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues in 'Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.ContinueIssues.pas',
   Atlas.IDE.Welcome.Page.Hosting.QuickActions in 'Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.pas',
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts in 'Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts.pas',
