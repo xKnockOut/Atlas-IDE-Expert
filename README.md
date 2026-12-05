@@ -127,7 +127,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 
 ### [Refactorings and code actions](docs/features/en/Refactorings.md)
 
-<!-- Screenshot pending: ![Light bulb with code actions on an unknown identifier](docs/images/code-actions.png) -->
+![Unknown identifier VipDiscount: Atlas offers to create a local variable or a constant with the fitting type](docs/images/code-actions.png)
 - **Rename** project-wide including forms, **change signature**, **change type** along the data flow, **safe delete**
 - **Extract method, introduce variable, convert `if` ⇄ `case`** and many more conversions; *Extract method* also replaces equal places in the unit on request, each one deselectable in the preview; **out parameter ⇄ result** including all callers
 - **Class actions:** implement interface, extract interface, superclass or class, generate properties, raise the visibility of a member
