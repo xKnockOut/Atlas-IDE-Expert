@@ -928,7 +928,8 @@ function DraftFor(ASource: TCommandSource; const AContext: TSlashContext; ARouti
 var
   mClassName, mMethodName: string;
 begin
-  if TTestDrafts.DraftAt(ASource.Text, ASource.Tree.Tokens, ASource.UnitIndex, AContext.Line, Result) then
+  if TTestDrafts.DraftAt(ASource.Text, ASource.Tree.Tokens, ASource.UnitIndex, AContext.Line, Result,
+    AContext.Index) then
   begin
     Exit;
   end;
@@ -966,7 +967,7 @@ begin
   APlan.Draft.UnitName := APlan.UnitName;
   if not APlan.Draft.ClassMethod and (APlan.Draft.ClassName <> '') then
   begin
-    APlan.Draft.CreateText := TTestUnits.CreateExpression(ASource.UnitIndex, APlan.Draft.ClassName);
+    APlan.Draft.CreateText := TTestDrafts.InstanceText(ASource.UnitIndex, APlan.Draft.ClassName);
   end;
   Result := '';
   if not AContext.Host.TestUnit(AContext.Uri, ASource.Text, APlan.Target) then

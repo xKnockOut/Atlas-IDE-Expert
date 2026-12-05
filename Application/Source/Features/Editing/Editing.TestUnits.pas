@@ -30,6 +30,9 @@ type
   /// <summary>Text einer Datei; '' wenn sie fehlt.</summary>
   TTestUnitReadText = reference to function(const AFileName: string): string;
 
+  /// <summary>Platzhalter für ein Argument des Typs ATypeName (0, '''', nil …).</summary>
+  TTestUnitArgumentText = reference to function(const ATypeName: string): string;
+
   TTestUnits = class
   public const
     /// <summary>Platzhalter in testUnits.folder (#2800): Ordner der Unit unter dem Quellordner.</summary>
@@ -53,6 +56,11 @@ type
     /// <summary>Ausdruck, der ein Objekt der Klasse erzeugt (TKunde.Create, TForm1.Create(nil));
     /// '' wenn der Konstruktor Argumente braucht oder die Klasse generisch ist.</summary>
     class function CreateExpression(const AUnit: TUnitIndex; const AClassName: string): string; static;
+    /// <summary>Wie CreateExpression, aber auch für Konstruktoren mit Argumenten: der öffentliche mit den
+    /// wenigsten Pflichtargumenten, jedes über AArgument (Owner einer Komponente nil). '' ohne öffentlichen
+    /// Konstruktor und bei generischen Klassen (#3570).</summary>
+    class function InstanceExpression(const AUnit: TUnitIndex; const AClassName: string;
+      const AArgument: TTestUnitArgumentText): string; static;
     /// <summary>Text der Testunit. AClassName leer: Tests für die Routinen der Unit.</summary>
     class function UnitText(const ATestUnitName: string; const AUnit: TUnitIndex; const AClassName: string;
       const ALineBreak: string): string; overload; static;
@@ -343,6 +351,78 @@ begin
   else
   begin
     Result := AClassName + '.Create';
+  end;
+end;
+
+/// <summary>Argumente der ersten AConstructor.MinArgs Parameter; ein Owner (TComponent, TObject) ist nil.
+/// </summary>
+function ConstructorArguments(const AConstructor: TIndexSymbol; const AArgument: TTestUnitArgumentText): string;
+var
+  mIndex: Integer;
+  mType: string;
+begin
+  Result := '';
+  for mIndex := 0 to AConstructor.MinArgs - 1 do
+  begin
+    mType := '';
+    if mIndex <= High(AConstructor.ParamTypes) then
+    begin
+      mType := AConstructor.ParamTypes[mIndex];
+    end;
+    if Result <> '' then
+    begin
+      Result := Result + ', ';
+    end;
+    if MatchText(mType, ['TComponent', 'TObject']) then
+    begin
+      Result := Result + 'nil';
+    end
+    else
+    begin
+      Result := Result + AArgument(mType);
+    end;
+  end;
+  if Result <> '' then
+  begin
+    Result := '(' + Result + ')';
+  end;
+end;
+
+class function TTestUnits.InstanceExpression(const AUnit: TUnitIndex; const AClassName: string;
+  const AArgument: TTestUnitArgumentText): string;
+var
+  mSymbol, mBest: TIndexSymbol;
+  mHasConstructor, mFound, mComponent: Boolean;
+begin
+  Result := '';
+  if ClassTraits(AUnit, AClassName, mComponent) then
+  begin
+    Exit;
+  end;
+  mHasConstructor := False;
+  mFound := False;
+  mBest := Default(TIndexSymbol);
+  for mSymbol in AUnit.Symbols do
+  begin
+    if not IsOwnConstructor(mSymbol, AClassName) then
+    begin
+      Continue;
+    end;
+    mHasConstructor := True;
+    if (mSymbol.Visibility in [TIndexVisibility.Public, TIndexVisibility.Published]) and
+      (not mFound or (mSymbol.MinArgs < mBest.MinArgs)) then
+    begin
+      mBest := mSymbol;
+      mFound := True;
+    end;
+  end;
+  if mFound then
+  begin
+    Result := AClassName + '.' + mBest.Name + ConstructorArguments(mBest, AArgument);
+  end
+  else if not mHasConstructor then
+  begin
+    Result := CreateExpression(AUnit, AClassName);
   end;
 end;
 

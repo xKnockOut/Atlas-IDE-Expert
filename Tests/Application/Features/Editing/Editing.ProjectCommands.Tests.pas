@@ -949,9 +949,9 @@ begin
     '    procedure TestBerechne2;'#13#10'  end;'), mText);
   Assert.IsTrue(ContainsStr(mText, 'procedure TKundeTests.TestBerechne2;'), mText);
   // Entwurf (#1226): Die Testklasse hat kein Feld vom Typ TKunde, also ein lokales Objekt mit Aufruf.
-  Assert.IsTrue(ContainsStr(mText, '  Subject := TKunde.Create;'), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Actual := Subject.Berechne(A);'), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Assert.AreEqual(0, Actual);'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  mSubject := TKunde.Create;'), mText);
+  Assert.IsTrue(ContainsStr(mText, '    mActual := mSubject.Berechne(mA);'), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Assert.AreEqual(0, mActual);'), mText);
   Assert.IsTrue(ContainsStr(mText, '  DUnitX.TestFramework, Kunden;'), mText);
   Assert.IsTrue(Pos('procedure TKundeTests.TestBerechne2;', mText) < Pos('initialization', mText), mText);
 end;

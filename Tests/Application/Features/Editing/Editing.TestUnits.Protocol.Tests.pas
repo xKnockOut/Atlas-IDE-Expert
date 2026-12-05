@@ -334,7 +334,7 @@ begin
       mText := mText + TJSONObject(mItem).GetValue<string>('newText');
     end;
     Assert.IsTrue(Pos('procedure TestSpeichern;', mText) > 0, mText);
-    Assert.IsTrue(Pos('    Subject.Speichern;', mText) > 0, mText);
+    Assert.IsTrue(Pos('    mSubject.Speichern;', mText) > 0, mText);
     Assert.IsTrue(Pos('Kunden', mText) > 0, 'uses: ' + mText);
     Assert.AreEqual('Zur Testunit Kunden.Tests wechseln', mActions[1].GetValue<string>('title'));
   finally
