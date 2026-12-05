@@ -8,6 +8,13 @@
 // - Der Rahmen selbst ist leer. OnBuild läuft einmal, sobald er zum ersten Mal sichtbar wird (bzw. sofort, wenn er
 //   es beim Setzen schon ist); der Aufrufer legt dann die Seite an und hängt sie mit Attach ein. Ein Knoten, den
 //   niemand öffnet, kostet so nur den leeren Rahmen.
+// - Erstes Zeigen über einen noch verborgenen Elternteil (die IDE blendet den Bereich der Seite nach dem Rahmen
+//   ein): Die VCL zeigt in TWinControl.UpdateShowing erst die Kinder und setzt danach Showing des Elternteils.
+//   Eine Seite, die der Rahmen in diesem Moment einhängt, bleibt unsichtbar (UpdateControlState bricht am noch
+//   verborgenen Elternteil ab, und niemand geht die Kinder danach erneut durch): Die Seite zeigte nur die
+//   Überschrift der IDE, erst nach einem Wechsel zu einem anderen Knoten und zurück den Inhalt. Ist die Kette der
+//   Eltern noch nicht sichtbar, baut der Rahmen deshalb erst über eine an sich selbst gepostete Nachricht, wenn
+//   die VCL das Zeigen abgeschlossen hat.
 // - Measure misst den Aufbau einer Optionsseite als Funktion „Einstellungen“ in den Plugin-Zeiten, mit dem Namen
 //   der Seite als Aktion. Vorher lief FrameCreated ohne Messung, und ein Hänger beim Öffnen stand im Bericht ohne
 //   Funktion.
@@ -28,6 +35,9 @@ type
   TAtlasSettingsNodeBuild = reference to procedure(AFrame: TAtlasSettingsNodeFrame);
 
   TAtlasSettingsNodeFrame = class(TFrame)
+  private const
+    /// <summary>Gepostete Nachricht an den eigenen Rahmen: nach dem Zeigen bauen.</summary>
+    cWmBuild = WM_USER + 1;
   public const
     /// <summary>Vorsilbe der Aktion je Optionsseite für den Einfrier-Wächter (Protokollname, nicht übersetzt).
     /// </summary>
@@ -42,6 +52,11 @@ type
     FContent: TControl;
     procedure SetOnBuild(const AValue: TAtlasSettingsNodeBuild);
     procedure CMShowingChanged(var AMessage: TMessage); message CM_SHOWINGCHANGED;
+    procedure WMBuild(var AMessage: TMessage); message cWmBuild;
+    /// <summary>Rahmen und alle Eltern bis zum Formular sind sichtbar: Eingehängtes wird sofort gezeigt.</summary>
+    function ParentsShowing: Boolean;
+    /// <summary>Baut sofort, wenn die Eltern sichtbar sind, sonst nach dem Zeigen (cWmBuild).</summary>
+    procedure BuildWhenShown;
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Ruft OnBuild, falls noch nicht geschehen; ohne OnBuild nichts.</summary>
@@ -64,6 +79,7 @@ implementation
 {$R *.dfm}
 
 uses
+  Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs;
 
@@ -81,18 +97,51 @@ end;
 procedure TAtlasSettingsNodeFrame.SetOnBuild(const AValue: TAtlasSettingsNodeBuild);
 begin
   FOnBuild := AValue;
-  if Showing then
-  begin
-    EnsureBuilt;
-  end;
+  BuildWhenShown;
 end;
 
 procedure TAtlasSettingsNodeFrame.CMShowingChanged(var AMessage: TMessage);
 begin
   inherited;
-  if Showing then
+  BuildWhenShown;
+end;
+
+procedure TAtlasSettingsNodeFrame.WMBuild(var AMessage: TMessage);
+begin
+  // Wieder verborgen, ehe die Nachricht kam: Das nächste Zeigen baut.
+  if ParentsShowing then
   begin
     EnsureBuilt;
+  end;
+end;
+
+function TAtlasSettingsNodeFrame.ParentsShowing: Boolean;
+var
+  mControl: TWinControl;
+begin
+  Result := Showing;
+  mControl := Parent;
+  while Result and (mControl <> nil) do
+  begin
+    Result := mControl.Showing;
+    mControl := mControl.Parent;
+  end;
+end;
+
+procedure TAtlasSettingsNodeFrame.BuildWhenShown;
+begin
+  if FBuilt or not Assigned(FOnBuild) or not Showing then
+  begin
+    Exit;
+  end;
+  if ParentsShowing then
+  begin
+    EnsureBuilt;
+  end
+  else
+  begin
+    // Showing ist gesetzt, also hat der Rahmen ein Fenster. Geht es vorher zu, verfällt die Nachricht.
+    PostMessage(Handle, cWmBuild, 0, 0);
   end;
 end;
 
