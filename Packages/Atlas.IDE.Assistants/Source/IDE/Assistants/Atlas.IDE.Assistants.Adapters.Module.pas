@@ -155,8 +155,8 @@ end;
 function TAtlasAssistantsModule.Info: TAtlasModuleInfo;
 begin
   // Wie bisher: Aufträge nimmt die IDE nur im normalen Start an.
-  Result := TAtlasModuleHost.Info(cModuleId, 'KI-Assistenten', TAtlasVersion.cVersion, HInstance,
-    TAtlasSafeLevel.Normal, cSwitch);
+  Result := TAtlasModuleHost.Info(cModuleId, TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.ModuleName),
+    TAtlasVersion.cVersion, HInstance, TAtlasSafeLevel.Normal, cSwitch);
 end;
 procedure TAtlasAssistantsModule.Start;
 begin

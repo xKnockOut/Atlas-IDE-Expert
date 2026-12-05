@@ -43,7 +43,8 @@ type
     OwnershipWhyInterface, OwnershipWhyReturned, OwnershipWhyPassed, OwnershipWhyUnknown, OwnershipWhyNever,
     OwnershipWhyOwnsElements, OwnershipWhyElementsOwned, OwnershipTipTitle, OwnershipTipJump,
     // Freigabe über Unit-Grenzen: was die gerufene Routine mit dem Objekt macht.
-    OwnershipFreedBy, OwnershipTakenBy, OwnershipLent, OwnershipWhyFreedBy, OwnershipWhyTakenBy, OwnershipWhyLent);
+    OwnershipFreedBy, OwnershipTakenBy, OwnershipLent, OwnershipWhyFreedBy, OwnershipWhyTakenBy, OwnershipWhyLent,
+    ModuleName);
 
   TAtlasRulesStrings = class
   public
@@ -208,7 +209,8 @@ const
      'Die gerufene Routine gibt das Objekt frei; Atlas hat ihren Rumpf geprüft, auch in einer anderen Unit.',
      'Die gerufene Routine übernimmt das Objekt (Feld, Liste, Rückgabe …); freigeben muss es danach ihr Besitzer.',
      'Die gerufene Routine liest bzw. füllt das Objekt nur und gibt es nicht frei; freigeben muss es weiter ' +
-     'diese Routine.'),
+     'diese Routine.',
+     'Prüfregeln'),
     ('Update project baseline',
      'Update baseline: no active project.',
      'Update baseline: the Atlas server wrote no baseline (project not loaded yet, server not ready or ' +
@@ -356,7 +358,8 @@ const
      'The called routine frees the object; Atlas checked its body, also in another unit.',
      'The called routine takes over the object (field, list, result …); its owner has to free it afterwards.',
      'The called routine only reads or fills the object and does not free it; this routine still has to free ' +
-     'it.'));
+     'it.',
+     'Check rules'));
 
 { TAtlasRulesStrings }
 

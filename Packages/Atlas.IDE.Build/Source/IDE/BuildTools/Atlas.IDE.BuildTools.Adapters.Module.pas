@@ -160,8 +160,8 @@ end;
 function TAtlasBuildModule.Info: TAtlasModuleInfo;
 begin
   // Die Compiler-Schalter liefen schon im abgesicherten Start; die übrigen Teile verlangen den normalen Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Build-Werkzeuge', TAtlasVersion.cVersion, HInstance,
-    TAtlasSafeLevel.Safe, cSwitch);
+  Result := TAtlasModuleHost.Info(cModuleId, TAtlasBuildStrings.Text(TAtlasBuildTextId.ModuleName),
+    TAtlasVersion.cVersion, HInstance, TAtlasSafeLevel.Safe, cSwitch);
 end;
 procedure TAtlasBuildModule.Start;
 begin

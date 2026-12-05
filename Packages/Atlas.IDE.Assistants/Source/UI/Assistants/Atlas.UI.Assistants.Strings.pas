@@ -71,7 +71,7 @@ type
     IdeOptionsMissing,
     // Mehrere Assistenten unterscheiden: Protokoll, Filter, Randmarken (#2616).
     AssistantUnknown, LogColumnAssistant, LogFilterAll, LogFilterHint, MarkTipTitle, MarkTipText, MarkTipRemoved,
-    SettingsEditMarks);
+    SettingsEditMarks, ModuleName);
 
   TAtlasAssistantsStrings = class
   public
@@ -339,7 +339,8 @@ const
      'Von %s geändert',
      'Um %s geändert; die Marke verschwindet, sobald die Datei gespeichert ist.',
      'Um %s: %d Zeilen davor entfernt; die Marke verschwindet, sobald die Datei gespeichert ist.',
-     'Von KI-Assistenten geänderte Zeilen am Rand markieren, bis die Datei gespeichert ist'),
+     'Von KI-Assistenten geänderte Zeilen am Rand markieren, bis die Datei gespeichert ist',
+     'KI-Assistenten'),
     ('AI assistant %s is building %s in the IDE …',
      'Build for %s finished: %s, %d errors',
      'Build for %s refused: %s (%s)',
@@ -584,7 +585,8 @@ const
      'Changed by %s',
      'Changed at %s; the mark disappears once the file is saved.',
      'At %s: %d lines removed above; the mark disappears once the file is saved.',
-     'Mark lines changed by AI assistants in the gutter until the file is saved'));
+     'Mark lines changed by AI assistants in the gutter until the file is saved',
+     'AI assistants'));
 
 { TAtlasAssistantsStrings }
 

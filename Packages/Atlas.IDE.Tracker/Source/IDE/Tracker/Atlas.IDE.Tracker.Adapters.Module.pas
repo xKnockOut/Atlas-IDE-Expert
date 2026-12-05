@@ -50,7 +50,8 @@ implementation
 
 uses
   Atlas.Text.Product.Version,
-  Atlas.IDE.Base.Core.ModuleHost;
+  Atlas.IDE.Base.Core.ModuleHost,
+  Atlas.UI.Tracker.Commands.Strings;
 
 { TAtlasTrackerModule }
 
@@ -63,8 +64,8 @@ end;
 function TAtlasTrackerModule.Info: TAtlasModuleInfo;
 begin
   // Lief mit der Willkommensseite schon im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Issue-Tracker', TAtlasVersion.cVersion, HInstance,
-    TAtlasSafeLevel.Safe, cSwitch);
+  Result := TAtlasModuleHost.Info(cModuleId, TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ModuleName),
+    TAtlasVersion.cVersion, HInstance, TAtlasSafeLevel.Safe, cSwitch);
 end;
 
 procedure TAtlasTrackerModule.Start;

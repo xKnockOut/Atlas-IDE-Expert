@@ -35,7 +35,8 @@ uses
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.VersionControl.LineChanges;
+  Atlas.IDE.VersionControl.LineChanges,
+  Atlas.UI.VersionControl.Strings;
 
 { TAtlasVcsModule }
 
@@ -48,8 +49,8 @@ end;
 function TAtlasVcsModule.Info: TAtlasModuleInfo;
 begin
   // Die Versionsverwaltung lief bisher auch im abgesicherten Start (Projektzustand, Änderungsmarken).
-  Result := TAtlasModuleHost.Info(cModuleId, 'Versionsverwaltung', TAtlasVersion.cVersion, HInstance,
-    TAtlasSafeLevel.Safe, cSwitch);
+  Result := TAtlasModuleHost.Info(cModuleId, TAtlasVcsStrings.Text(TAtlasVcsTextId.ModuleName),
+    TAtlasVersion.cVersion, HInstance, TAtlasSafeLevel.Safe, cSwitch);
 end;
 
 procedure TAtlasVcsModule.Start;
