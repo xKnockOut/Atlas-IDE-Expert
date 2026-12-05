@@ -117,7 +117,6 @@ uses
   Winapi.Windows,
   Winapi.CommCtrl,
   Vcl.Clipbrd,
-  Vcl.Themes,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.ListView,
@@ -301,7 +300,7 @@ end;
 
 procedure TAtlasDebugEventLogFrame.CreateList;
 begin
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;
@@ -460,7 +459,14 @@ procedure TAtlasDebugEventLogFrame.RowColor(AItem: TListItem);
 var
   mColor: Cardinal;
 begin
-  if (AItem = nil) or AItem.Selected or (FLog = nil) or (AItem.Index > High(FShown)) or
+  if AItem = nil then
+  begin
+    Exit;
+  end;
+  // Fläche und Schrift über den Stil (TAtlasUiTheme.RowColors): Sobald der Handler die Canvas anfasst, malt die
+  // Liste mit Canvas.Brush; eine Systemfarbe dort wäre im dunklen IDE-Thema weiß.
+  TAtlasUiTheme.RowColors(FList.Canvas, FList, AItem.Selected, False);
+  if AItem.Selected or (FLog = nil) or (AItem.Index > High(FShown)) or
     (FShown[AItem.Index] >= FLog.Count) then
   begin
     Exit;
@@ -468,10 +474,6 @@ begin
   if TAtlasDebugEventLogSlot.Get.EventColorOf(FColors, FLog[FShown[AItem.Index]].Text, mColor) then
   begin
     FList.Canvas.Font.Color := TColor(mColor);
-  end
-  else
-  begin
-    FList.Canvas.Font.Color := StyleServices(FList).GetSystemColor(clWindowText);
   end;
 end;
 

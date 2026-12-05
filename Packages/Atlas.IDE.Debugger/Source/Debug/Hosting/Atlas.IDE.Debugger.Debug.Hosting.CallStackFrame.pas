@@ -141,6 +141,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.Types,
   System.Math,
   Winapi.Windows,
@@ -434,7 +435,7 @@ end;
 /// <summary>Liste für Rahmen: Bericht, ganze Zeile, nur lesen.</summary>
 function NewList(AOwner: TComponent; AParent: TWinControl): TListView;
 begin
-  Result := TListView.Create(AOwner);
+  Result := TAtlasListView.Create(AOwner);
   Result.ViewStyle := vsReport;
   Result.RowSelect := True;
   Result.HideSelection := False;

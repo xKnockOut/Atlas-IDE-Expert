@@ -161,6 +161,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Winapi.Windows,
   System.Math,
   System.DateUtils,
@@ -249,7 +250,7 @@ var
   mCaption: string;
   mColumn: TListColumn;
 begin
-  Result := TListView.Create(FView);
+  Result := TAtlasListView.Create(FView);
   Place(Result);
   Result.ViewStyle := vsReport;
   Result.ReadOnly := True;

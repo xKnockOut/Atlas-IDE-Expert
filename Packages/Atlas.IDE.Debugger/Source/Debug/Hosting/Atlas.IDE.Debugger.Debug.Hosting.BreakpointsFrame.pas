@@ -147,6 +147,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Winapi.Windows,
   Winapi.CommCtrl,
   Atlas.Vcl.Forms.Dialog,
@@ -523,7 +524,7 @@ begin
   AFrame.FControls.Summary.Align := alBottom;
   AFrame.FControls.Summary.AlignWithMargins := True;
   AFrame.FControls.Summary.ShowAccelChar := False;
-  AFrame.FControls.List := TListView.Create(AFrame);
+  AFrame.FControls.List := TAtlasListView.Create(AFrame);
   AFrame.FControls.List.Parent := AFrame;
   AFrame.FControls.List.Align := alClient;
   AFrame.FControls.List.AlignWithMargins := True;

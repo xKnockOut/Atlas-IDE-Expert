@@ -189,6 +189,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   System.Math,
@@ -321,7 +322,7 @@ begin
   AddTitle(TAtlasVcsShellTextId.SettingsVcsProjects);
   mPanel := AddPanel(cVcsProjectListHeight, [cProjectsKey]);
   // Die Zeilen erst mit Fenster (RefreshVcsProjects, auch aus CreateWnd).
-  FVcsProjectList := TListView.Create(FPage);
+  FVcsProjectList := TAtlasListView.Create(FPage);
   FVcsProjectList.Parent := mPanel;
   FVcsProjectList.Align := alClient;
   FVcsProjectList.ViewStyle := vsReport;
@@ -777,7 +778,7 @@ begin
   FVcsServerSelected := -1;
   AddTitle(TAtlasVcsShellTextId.SettingsVcsServers);
   mPanel := AddPanel(cVcsServerListHeight);
-  FVcsServerList := TListView.Create(FPage);
+  FVcsServerList := TAtlasListView.Create(FPage);
   FVcsServerList.Parent := mPanel;
   FVcsServerList.Align := alClient;
   FVcsServerList.ViewStyle := vsReport;

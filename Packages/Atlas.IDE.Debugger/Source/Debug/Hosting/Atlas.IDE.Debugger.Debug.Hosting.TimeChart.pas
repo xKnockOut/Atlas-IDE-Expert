@@ -122,6 +122,8 @@ uses
 const
   /// <summary>Teilstriche der Wertachse.</summary>
   cTicks = 4;
+  /// <summary>Rand links und rechts des Hinweises ohne Messwerte, logische Pixel.</summary>
+  cEmptyMargin = 12;
   /// <summary>Kürzester Zeitraum der Zeitachse in ms, damit der erste Punkt nicht am Rand klebt.</summary>
   cMinSpanMs = 10000;
   /// <summary>Kürzeste Zugstrecke in logischen Pixeln, die als Bereich gilt (sonst Klick).</summary>
@@ -233,7 +235,7 @@ var
   mColors: TAtlasColors;
   mScale: TAtlasTimeChartScale;
   mPlot: TRect;
-  mSize: TSize;
+  mText, mBox: TRect;
 begin
   mColors := TAtlasUiTheme.WindowColors(Self);
   Canvas.Brush.Style := bsSolid;
@@ -244,8 +246,15 @@ begin
   if PointCount = 0 then
   begin
     Canvas.Brush.Style := bsClear;
-    mSize := Canvas.TextExtent(FEmptyText);
-    Canvas.TextOut((ClientWidth - mSize.cx) div 2, (ClientHeight - mSize.cy) div 2, FEmptyText);
+    // Umbrechen und zentrieren innerhalb der Fläche mit Rand (schmale Andockbreite).
+    mText := TRect.Create(Px(cEmptyMargin), 0, Max(ClientWidth - Px(cEmptyMargin), Px(cEmptyMargin) + 1), 0);
+    mBox := mText;
+    Winapi.Windows.DrawText(Canvas.Handle, PChar(FEmptyText), Length(FEmptyText), mBox,
+      DT_CALCRECT or DT_WORDBREAK or DT_CENTER or DT_NOPREFIX);
+    mText.Top := Max((ClientHeight - mBox.Height) div 2, 0);
+    mText.Bottom := mText.Top + mBox.Height;
+    Winapi.Windows.DrawText(Canvas.Handle, PChar(FEmptyText), Length(FEmptyText), mText,
+      DT_WORDBREAK or DT_CENTER or DT_NOPREFIX);
     Exit;
   end;
   mPlot := PlotRect;

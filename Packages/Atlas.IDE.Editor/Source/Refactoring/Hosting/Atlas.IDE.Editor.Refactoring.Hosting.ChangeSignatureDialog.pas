@@ -191,7 +191,7 @@ begin
   CreateOptions;
   CreateFields;
   CreateSide;
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;

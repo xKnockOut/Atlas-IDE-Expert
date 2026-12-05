@@ -1,4 +1,7 @@
 {
+  "Packages/Atlas.IDE.Base/Source/Platform/Status/Atlas.IDE.Base.Platform.Status.ServerFrame.pas": {
+    "plain-listview": 2
+  },
   "Packages/Atlas.IDE.Debugger/Source/Debug/Atlas.IDE.Debugger.Debug.Visualizers.Format.pas": {
     "cl-red": 1
   },

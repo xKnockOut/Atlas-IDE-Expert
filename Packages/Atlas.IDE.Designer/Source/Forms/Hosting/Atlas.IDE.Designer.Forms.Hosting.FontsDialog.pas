@@ -98,6 +98,8 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
+  Atlas.Vcl.Theme.Service,
   System.Types,
   System.UITypes,
   Vcl.Dialogs,
@@ -171,7 +173,7 @@ begin
   mSheet := TTabSheet.Create(Self);
   mSheet.PageControl := FPages;
   mSheet.Caption := ACaption;
-  Result := TListView.Create(Self);
+  Result := TAtlasListView.Create(Self);
   Result.Parent := mSheet;
   Result.Align := alClient;
   Result.ViewStyle := vsReport;
@@ -288,6 +290,8 @@ procedure TAtlasFontsDialog.ListDrawItem(Sender: TCustomListView; AItem: TListIt
 var
   mOutlier: Boolean;
 begin
+  // Fläche und Schrift über den Stil: Systemfarben auf der Canvas wären im dunklen IDE-Thema hell.
+  TAtlasUiTheme.RowColors(Sender.Canvas, Sender, AItem.Selected, False);
   mOutlier := ((Sender = FFonts) and (AItem.Index <= High(FFontRows)) and FFontRows[AItem.Index].Outlier) or
     ((Sender = FColors) and (AItem.Index <= High(FColorRows)) and FColorRows[AItem.Index].Outlier);
   if mOutlier then
@@ -304,6 +308,7 @@ var
   mColor: TColor;
 begin
   ADefaultDraw := True;
+  TAtlasUiTheme.RowColors(Sender.Canvas, Sender, AItem.Selected, False);
   if (ASubItem <> cColorColumn) or (AItem.Index > High(FColorRows)) then
   begin
     Exit;

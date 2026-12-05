@@ -71,6 +71,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Winapi.Windows,
   Vcl.Graphics,
   Atlas.IDE.Search.Find.Hosting.Texts;
@@ -126,7 +127,7 @@ begin
   FNotice.Layout := tlCenter;
   FNotice.ShowAccelChar := False;
 
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;

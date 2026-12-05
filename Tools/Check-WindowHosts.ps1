@@ -39,7 +39,11 @@
       Höhe bei der Anfangsbreite (65 Pixel) und behält sie, wenn Align oder
       Anker es danach breiter machen; über der Liste blieb so ein großer
       leerer Bereich (wrap-label, jedes „.WordWrap := True“). Memos und
-      TAtlasNoteLabel brechen ohnehin um. Die Altstellen (Dialoge
+      TAtlasNoteLabel brechen ohnehin um.
+    - Listen im Code sind TAtlasListView (Atlas.Vcl.Controls.ListView), nicht
+      TListView.Create (plain-listview): Die Atlas-Liste bringt Doppelpuffer,
+      DPI-Spalten und FillColumn mit. DFM-Frames behalten TListView und legen
+      Spalten über TAtlasListView.AddColumnTo an. Die Altstellen (Dialoge
       von vor #2064, Fenster ohne TAtlasDialog) stehen mit ihrer Anzahl je Datei in
       Tools/WindowHosts.baseline.json; mehr Treffer sind ein Verstoß, weniger
       verlangen das Senken der Baseline (-UpdateBaseline). Eine Zeile mit
@@ -125,6 +129,7 @@ $DialogUnit = 'Atlas.Vcl.Forms.Dialog.pas'
 $ThemeUnit = 'Atlas.Vcl.Theme.Service.pas'
 $WrapLabelUnit = 'Atlas.Vcl.Controls.WrapLabel.pas'
 $ListBoxUnit = 'Atlas.Vcl.Controls.ListBox.pas'
+$ListViewUnit = 'Atlas.Vcl.Controls.ListView.pas'
 $BaselineFile = Join-Path $Root 'Tools/WindowHosts.baseline.json'
 
 function Remove-PascalComments([string] $Text) {
@@ -208,7 +213,9 @@ $DialogRules = @(
     @{ Id = 'form-class'; Pattern = '(?i)=\s*class\s*\(\s*TForm\s*\)'; Allowed = $DialogUnit
        Message = 'Fensterklasse direkt von TForm (ohne Dialogschrift und IDE-Thema); von TAtlasDialog erben' },
     @{ Id = 'wrap-label'; Pattern = '(?i)\.\s*WordWrap\s*:=\s*True\b'; Allowed = $WrapLabelUnit
-       Message = 'WordWrap von Hand: TLabel rechnet die Höhe bei der Anfangsbreite und behält sie, wenn Align oder Anker die Breite ändern; TAtlasWrapLabel verwenden (Memos brechen ohnehin um)' }
+       Message = 'WordWrap von Hand: TLabel rechnet die Höhe bei der Anfangsbreite und behält sie, wenn Align oder Anker die Breite ändern; TAtlasWrapLabel verwenden (Memos brechen ohnehin um)' },
+    @{ Id = 'plain-listview'; Pattern = '(?i)\bTListView\s*\.\s*Create\s*\('; Allowed = $ListViewUnit
+       Message = 'TListView im Code angelegt (ohne Doppelpuffer, DPI-Spalten, FillColumn); TAtlasListView.Create verwenden' }
 )
 
 function Get-ExemptLines([string] $RawText) {

@@ -126,6 +126,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Vcl.Theme.Service;
 
@@ -223,7 +224,7 @@ end;
 /// <summary>Liste in Berichtsansicht, nur zum Lesen.</summary>
 function NewList(AOwner: TComponent; AParent: TWinControl): TListView;
 begin
-  Result := TListView.Create(AOwner);
+  Result := TAtlasListView.Create(AOwner);
   Result.Parent := AParent;
   Result.Align := alClient;
   Result.AlignWithMargins := True;

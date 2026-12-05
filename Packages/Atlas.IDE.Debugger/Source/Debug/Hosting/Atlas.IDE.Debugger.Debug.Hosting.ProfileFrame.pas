@@ -96,6 +96,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Winapi.Windows,
   Winapi.CommCtrl,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
@@ -269,7 +270,7 @@ end;
 
 procedure TAtlasDebugProfileFrame.CreateList;
 begin
-  FControls.List := TListView.Create(Self);
+  FControls.List := TAtlasListView.Create(Self);
   FControls.List.Parent := Self;
   FControls.List.Align := alClient;
   FControls.List.AlignWithMargins := True;

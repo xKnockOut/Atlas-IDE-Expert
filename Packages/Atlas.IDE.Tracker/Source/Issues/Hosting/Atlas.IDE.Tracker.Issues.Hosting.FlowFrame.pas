@@ -173,6 +173,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.Math,
   Winapi.Windows,
   Atlas.Plugin.Style.Color,
@@ -662,7 +663,7 @@ begin
   AFrame.FParts.ListTitle.AlignWithMargins := True;
   TAtlasControlScaling.SetMargins(AFrame.FParts.ListTitle, cTextMarginX, cTitleMarginTop, cTextMarginX, cTextMarginY);
   AFrame.FParts.ListTitle.Font.Style := [fsBold];
-  AFrame.FParts.List := TListView.Create(AFrame);
+  AFrame.FParts.List := TAtlasListView.Create(AFrame);
   AFrame.FParts.List.Parent := AFrame.FParts.Bottom;
   AFrame.FParts.List.Align := alClient;
   AFrame.FParts.List.ViewStyle := vsReport;

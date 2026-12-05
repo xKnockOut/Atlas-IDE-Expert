@@ -338,7 +338,7 @@ end;
 
 function NewList(AFrame: TArchFrame; AParent: TWinControl): TListView;
 begin
-  Result := TListView.Create(AFrame);
+  Result := TAtlasListView.Create(AFrame);
   Result.Parent := AParent;
   Result.Align := alClient;
   Result.ViewStyle := vsReport;

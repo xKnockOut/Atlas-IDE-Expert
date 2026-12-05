@@ -86,6 +86,10 @@ type
     /// (Indexaufbau). Ohne laufende Schleife False; AWork läuft dann nicht. Threadsicher.
     /// Ausnahmen von AWork gehen an OnError.</summary>
     function Queue(const AWork: TProc): Boolean;
+    /// <summary>Wie Queue, aber hinter den schon eingegangenen Nachrichten des Clients: für lange Arbeit in
+    /// Schritten (weitere Projekte einer Gruppe beim Start), zwischen denen Anfragen nicht warten sollen.
+    /// Ohne laufende Schleife False; AWork läuft dann nicht. Threadsicher.</summary>
+    function QueueBehind(const AWork: TProc): Boolean;
     /// <summary>Wird aus der Schleife und aus Worker-Threads aufgerufen.</summary>
     property OnError: TJsonRpcErrorEvent read FOnError write FOnError;
     property WorkTimeout: Cardinal read FWorkTimeout write FWorkTimeout;
@@ -154,8 +158,8 @@ type
   /// <summary>Posteingang zwischen Lese-Thread und Nachrichtenschleife.</summary>
   IJsonRpcInbox = interface
     ['{C1F5A8E2-4B7D-4D39-A6E0-8F3B2C9D5E14}']
-    /// <summary>Stellt ein Element ein; nach Close wird es verworfen.</summary>
-    procedure Put(const AItem: TJsonRpcInboxItem);
+    /// <summary>Stellt ein Element ein; nach Close wird es verworfen (False).</summary>
+    function Put(const AItem: TJsonRpcInboxItem): Boolean;
     /// <summary>Wie Put, aber vor allen Elementen aus Put; untereinander in Reihenfolge. False nach Close.</summary>
     function PutFirst(const AItem: TJsonRpcInboxItem): Boolean;
     /// <summary>Wartet auf das nächste Element.</summary>
@@ -177,7 +181,7 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    procedure Put(const AItem: TJsonRpcInboxItem);
+    function Put(const AItem: TJsonRpcInboxItem): Boolean;
     function PutFirst(const AItem: TJsonRpcInboxItem): Boolean;
     function Take: TJsonRpcInboxItem;
     procedure Close;
@@ -229,14 +233,15 @@ begin
   inherited;
 end;
 
-procedure TJsonRpcInbox.Put(const AItem: TJsonRpcInboxItem);
+function TJsonRpcInbox.Put(const AItem: TJsonRpcInboxItem): Boolean;
 var
   mItem: TJsonRpcInboxItem;
 begin
   mItem := AItem;
   TMonitor.Enter(FQueue);
   try
-    if not FClosed then
+    Result := not FClosed;
+    if Result then
     begin
       FQueue.Enqueue(mItem);
       TMonitor.Pulse(FQueue);
@@ -793,6 +798,23 @@ begin
     mItem.Release;
     Result := False;
   end;
+end;
+
+function TJsonRpcConnection.QueueBehind(const AWork: TProc): Boolean;
+var
+  mInbox: IJsonRpcInbox;
+  mItem: TJsonRpcInboxItem;
+begin
+  mItem := InboxItem(ikWork);
+  mItem.Work := AWork;
+  Result := Supports(LockedInbox, IJsonRpcInbox, mInbox);
+  if not Result then
+  begin
+    mItem.Release;
+    Exit;
+  end;
+  // Put gibt das Element bei geschlossener Schleife selbst frei; AWork läuft dann nicht.
+  Result := mInbox.Put(mItem);
 end;
 
 initialization

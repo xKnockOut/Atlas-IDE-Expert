@@ -125,6 +125,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.Math,
   Vcl.Dialogs,
   Atlas.Plugin.Settings.Values,
@@ -383,7 +384,7 @@ var
   mColumn: TListColumn;
   mList: TListView;
 begin
-  mList := TListView.Create(Self);
+  mList := TAtlasListView.Create(Self);
   mList.Parent := Self;
   mList.Align := alClient;
   mList.AlignWithMargins := True;

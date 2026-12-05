@@ -14,6 +14,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.Types,
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.StdCtrls,
@@ -33,6 +34,18 @@ type
     /// <summary>„Bereich 4,0 s bis 64,0 s (60,0 s): Privater Speicher +38,0 MB · …“; '' ohne gültigen Bereich.
     /// </summary>
     class function RangeText(const AGrowth: TAtlasMemoryGrowth): string; static;
+  end;
+
+  /// <summary>Anordnung der Leiste oben, reine Rechnung (getestet): Rects[0] ist die Wahl der Reihe, danach
+  /// die Knöpfe. Breite <= 0 heißt verborgen (leeres Rechteck). Passt alles in eine Zeile, steht die Wahl
+  /// links (zwischen AMinFirst und ihrer Wunschbreite) und die Knöpfe rechts; sonst steht die Wahl allein
+  /// in der ersten Zeile und die Knöpfe brechen von links in weitere Zeilen um. Nichts überlappt.</summary>
+  TAtlasMemoryBarLayout = record
+    Rects: TArray<TRect>;
+    /// <summary>Höhe der Leiste: Zeilen mal ARowHeight.</summary>
+    Height: Integer;
+    class function Arrange(AWidth: Integer; const AWidths: TArray<Integer>; AMinFirst, ARowHeight,
+      AGap: Integer): TAtlasMemoryBarLayout; static;
   end;
 
   TAtlasDebugMemoryFrame = class(TFrame)
@@ -91,6 +104,7 @@ implementation
 
 uses
   Winapi.Windows,
+  System.Math,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
@@ -116,6 +130,153 @@ const
   cOrderObjectCount = 50000;
   cOrderSplitter = 40000;
   cObjectCountHeight = 220;
+
+  /// <summary>Mindestbreite der Wahl der Reihe und Abstand in der Leiste, logische Pixel.</summary>
+  cSeriesMinWidth = 100;
+  cBarGap = 3;
+
+type
+  /// <summary>Leiste oben (#858): ordnet Items nach TAtlasMemoryBarLayout an und passt die eigene Höhe an;
+  /// AlignControls läuft bei Größen- und Sichtbarkeitswechsel (auch über „Leiste anpassen“).</summary>
+  TAtlasMemoryBar = class(TPanel)
+  private
+    FArranging: Boolean;
+  protected
+    procedure AlignControls(AControl: TControl; var ARect: TRect); override;
+  public
+    Items: TArray<TControl>;
+  end;
+
+procedure TAtlasMemoryBar.AlignControls(AControl: TControl; var ARect: TRect);
+var
+  mWidths: TArray<Integer>;
+  mLayout: TAtlasMemoryBarLayout;
+  mIndex: Integer;
+begin
+  inherited AlignControls(AControl, ARect);
+  if FArranging or (Length(Items) = 0) then
+  begin
+    Exit;
+  end;
+  FArranging := True;
+  try
+    SetLength(mWidths, Length(Items));
+    for mIndex := 0 to High(Items) do
+    begin
+      mWidths[mIndex] := 0;
+      if Items[mIndex].Visible then
+      begin
+        mWidths[mIndex] := MulDiv(cButtonWidth, CurrentPPI, 96);
+      end;
+    end;
+    if Items[0].Visible then
+    begin
+      mWidths[0] := MulDiv(cSeriesWidth, CurrentPPI, 96);
+    end;
+    // Width statt ClientWidth: ClientWidth legt das Fenster an.
+    mLayout := TAtlasMemoryBarLayout.Arrange(Width, mWidths, MulDiv(cSeriesMinWidth, CurrentPPI, 96),
+      MulDiv(cBarHeight, CurrentPPI, 96), MulDiv(cBarGap, CurrentPPI, 96));
+    for mIndex := 0 to High(Items) do
+    begin
+      if mWidths[mIndex] > 0 then
+      begin
+        Items[mIndex].BoundsRect := mLayout.Rects[mIndex];
+      end;
+    end;
+    if Height <> mLayout.Height then
+    begin
+      Height := mLayout.Height;
+    end;
+  finally
+    FArranging := False;
+  end;
+end;
+
+{ TAtlasMemoryBarLayout }
+
+class function TAtlasMemoryBarLayout.Arrange(AWidth: Integer; const AWidths: TArray<Integer>; AMinFirst,
+  ARowHeight, AGap: Integer): TAtlasMemoryBarLayout;
+var
+  mIndex, mButtons, mRow, mX, mFirst, mControlHeight: Integer;
+  mHasFirst, mOneRow: Boolean;
+begin
+  Result := Default(TAtlasMemoryBarLayout);
+  Result.Rects := nil;
+  SetLength(Result.Rects, Length(AWidths));
+  for mIndex := 0 to High(Result.Rects) do
+  begin
+    Result.Rects[mIndex] := TRect.Empty;
+  end;
+  mControlHeight := Max(ARowHeight - 2 * AGap, 1);
+  mHasFirst := (Length(AWidths) > 0) and (AWidths[0] > 0);
+  // Knöpfe samt Abstand davor.
+  mButtons := 0;
+  for mIndex := 1 to High(AWidths) do
+  begin
+    if AWidths[mIndex] > 0 then
+    begin
+      Inc(mButtons, AWidths[mIndex] + AGap);
+    end;
+  end;
+  mOneRow := not mHasFirst;
+  if mHasFirst then
+  begin
+    mOneRow := AGap + Min(AMinFirst, AWidths[0]) + mButtons + AGap <= AWidth;
+  end;
+  mRow := 0;
+  if mHasFirst then
+  begin
+    if mOneRow then
+    begin
+      mFirst := Min(AWidths[0], AWidth - 2 * AGap - mButtons);
+    end
+    else
+    begin
+      mFirst := Min(AWidths[0], AWidth - 2 * AGap);
+      mRow := 1;
+    end;
+    mFirst := Max(mFirst, 1);
+    Result.Rects[0] := TRect.Create(AGap, AGap, AGap + mFirst, AGap + mControlHeight);
+  end;
+  if mOneRow and (mHasFirst or (AGap + mButtons <= AWidth)) then
+  begin
+    // Knöpfe rechtsbündig in Zeile 0, in der gegebenen Reihenfolge.
+    mX := Max(AWidth - mButtons, AGap);
+    for mIndex := 1 to High(AWidths) do
+    begin
+      if AWidths[mIndex] > 0 then
+      begin
+        Result.Rects[mIndex] := TRect.Create(mX, AGap, mX + AWidths[mIndex], AGap + mControlHeight);
+        Inc(mX, AWidths[mIndex] + AGap);
+      end;
+    end;
+    Result.Height := ARowHeight;
+    Exit;
+  end;
+  // Umbruch: Knöpfe von links, neue Zeile, sobald einer nicht mehr passt.
+  mX := AGap;
+  for mIndex := 1 to High(AWidths) do
+  begin
+    if AWidths[mIndex] <= 0 then
+    begin
+      Continue;
+    end;
+    if (mX > AGap) and (mX + AWidths[mIndex] > AWidth - AGap) then
+    begin
+      Inc(mRow);
+      mX := AGap;
+    end;
+    Result.Rects[mIndex] := TRect.Create(mX, mRow * ARowHeight + AGap, mX + AWidths[mIndex],
+      mRow * ARowHeight + AGap + mControlHeight);
+    Inc(mX, AWidths[mIndex] + AGap);
+  end;
+  if (mX = AGap) and (mRow > 0) then
+  begin
+    // Kein Knopf in der letzten Zeile.
+    Dec(mRow);
+  end;
+  Result.Height := (mRow + 1) * ARowHeight;
+end;
 
 function Seconds(AMs: Int64): string;
 begin
@@ -171,8 +332,6 @@ function AddButton(AFrame: TAtlasDebugMemoryFrame; AParent: TWinControl; const A
 begin
   Result := TButton.Create(AFrame);
   Result.Parent := AParent;
-  Result.Align := alRight;
-  Result.AlignWithMargins := True;
   Result.Width := MulDiv(cButtonWidth, AFrame.CurrentPPI, 96);
   Result.Caption := ACaption;
   Result.OnClick := AClick;
@@ -193,9 +352,9 @@ end;
 /// <summary>Leiste oben: Wahl der Reihe links, Knöpfe rechts.</summary>
 procedure CreateTopBar(AFrame: TAtlasDebugMemoryFrame);
 var
-  mBar: TPanel;
+  mBar: TAtlasMemoryBar;
 begin
-  mBar := TPanel.Create(AFrame);
+  mBar := TAtlasMemoryBar.Create(AFrame);
   mBar.Height := MulDiv(cBarHeight, AFrame.CurrentPPI, 96);
   mBar.Align := alTop;
   mBar.Parent := AFrame;
@@ -210,11 +369,11 @@ begin
     AFrame.MarkClick);
   AFrame.FControls.SeriesBox := TComboBox.Create(AFrame);
   AFrame.FControls.SeriesBox.Parent := mBar;
-  AFrame.FControls.SeriesBox.Align := alLeft;
-  AFrame.FControls.SeriesBox.AlignWithMargins := True;
   AFrame.FControls.SeriesBox.Style := csDropDownList;
   AFrame.FControls.SeriesBox.Width := MulDiv(cSeriesWidth, AFrame.CurrentPPI, 96);
   AFrame.FControls.SeriesBox.OnChange := AFrame.SeriesChange;
+  mBar.Items := [AFrame.FControls.SeriesBox, AFrame.FControls.Mark, AFrame.FControls.CopyCsv,
+    AFrame.FControls.Clear];
 end;
 
 /// <summary>Bereich „Objekte zählen“ samt Trennleiste, zunächst verborgen.</summary>

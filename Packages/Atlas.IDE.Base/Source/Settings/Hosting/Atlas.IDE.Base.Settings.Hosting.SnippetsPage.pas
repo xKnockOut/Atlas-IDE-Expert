@@ -64,6 +64,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Atlas.Plugin.Completion.Snippets,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
@@ -180,7 +181,7 @@ procedure TAtlasSnippetsPage.CreateList;
 var
   mColumn: TListColumn;
 begin
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alLeft;
   FList.AlignWithMargins := True;

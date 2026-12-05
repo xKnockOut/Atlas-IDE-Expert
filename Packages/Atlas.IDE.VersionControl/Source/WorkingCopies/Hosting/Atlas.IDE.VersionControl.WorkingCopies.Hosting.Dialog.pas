@@ -141,6 +141,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
@@ -452,7 +453,7 @@ var
   mIndex: Integer;
   mCaptions: TArray<TAtlasVcsWorkingCopiesTextId>;
 begin
-  FView := TListView.Create(Self);
+  FView := TAtlasListView.Create(Self);
   FView.Parent := Self;
   FView.Align := alClient;
   FView.AlignWithMargins := True;

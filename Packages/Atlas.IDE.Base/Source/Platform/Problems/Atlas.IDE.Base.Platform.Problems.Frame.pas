@@ -175,6 +175,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Atlas.Plugin.Problems.FindingsView,
   System.Math,
   Winapi.CommCtrl,
@@ -412,7 +413,7 @@ begin
 
   BuildMenu;
 
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;

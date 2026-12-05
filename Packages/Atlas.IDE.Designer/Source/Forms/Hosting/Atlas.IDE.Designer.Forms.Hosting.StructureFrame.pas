@@ -885,6 +885,8 @@ var
   mIndex: Integer;
 begin
   DefaultDraw := True;
+  // Fläche und Schrift über den Stil: Systemfarben auf der Canvas wären im dunklen IDE-Thema hell.
+  TAtlasUiTheme.RowColors(Sender.Canvas, Sender, Node.Selected, False);
   mIndex := NodeOf(Node);
   if (mIndex < 0) or Node.Selected then
   begin

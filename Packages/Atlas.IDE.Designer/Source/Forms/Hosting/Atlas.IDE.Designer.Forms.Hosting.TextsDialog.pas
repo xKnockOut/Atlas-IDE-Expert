@@ -73,6 +73,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.Generics.Defaults,
   System.Generics.Collections,
   Winapi.Windows,
@@ -156,7 +157,7 @@ var
   mColumn: TListColumn;
   mIndex: Integer;
 begin
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;

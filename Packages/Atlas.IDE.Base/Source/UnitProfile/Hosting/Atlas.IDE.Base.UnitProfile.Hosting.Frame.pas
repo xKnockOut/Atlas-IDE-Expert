@@ -91,6 +91,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.Math,
   Atlas.Plugin.UnitProfile.Layout,
   Atlas.IDE.Base.UnitProfile.Hosting.Texts;
@@ -239,7 +240,7 @@ begin
   Result.Summary.Align := alTop;
   Result.Summary.Visible := False;
   Result.Summary.Parent := Result.Panel;
-  Result.List := TListView.Create(Self);
+  Result.List := TAtlasListView.Create(Self);
   Result.List.ViewStyle := vsReport;
   Result.List.ReadOnly := True;
   Result.List.RowSelect := True;

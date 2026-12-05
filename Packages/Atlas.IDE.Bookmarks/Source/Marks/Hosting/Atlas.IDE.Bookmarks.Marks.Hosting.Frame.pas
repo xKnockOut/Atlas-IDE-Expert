@@ -187,6 +187,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Winapi.Windows,
   Winapi.CommCtrl,
   Vcl.Themes,
@@ -288,7 +289,7 @@ end;
 function BuildList(AFrame: TAtlasBookmarksFrame; AEvents: TAtlasBookmarksFrame.TEvents;
   AMenu: TPopupMenu): TListView;
 begin
-  Result := TListView.Create(AFrame);
+  Result := TAtlasListView.Create(AFrame);
   Result.Parent := AFrame;
   Result.Align := alClient;
   Result.AlignWithMargins := True;

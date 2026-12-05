@@ -89,6 +89,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
@@ -130,7 +131,7 @@ begin
   TAtlasControlScaling.SetMargins(FIntro, cGap, cGap, cGap, 0);
   FIntro.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.SuggestIntro);
 
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Top := NextTop;
   FList.Height := ScaleValue(cListHeight);

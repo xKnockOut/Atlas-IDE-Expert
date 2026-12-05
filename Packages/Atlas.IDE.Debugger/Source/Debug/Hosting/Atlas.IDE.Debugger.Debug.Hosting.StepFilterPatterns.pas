@@ -68,6 +68,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.SysUtils,
   Winapi.Windows,
   Atlas.Text.StepFilter,
@@ -126,7 +127,7 @@ procedure TAtlasStepFilterPatterns.BuildList(AFrame: TWinControl);
 var
   mColumn: TListColumn;
 begin
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := AFrame;
   FList.Align := alClient;
   FList.AlignWithMargins := True;

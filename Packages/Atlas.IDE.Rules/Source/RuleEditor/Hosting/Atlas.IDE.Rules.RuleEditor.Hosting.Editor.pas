@@ -226,6 +226,7 @@ function AtlasRuleGroupCaption(const AGroup: string): string;
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.StrUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Rules.RuleEditor.Hosting.Texts,
@@ -625,7 +626,7 @@ begin
   FStatus := AddLabel(Self, '');
   TAtlasUiTheme.UseFontColor(FStatus, clGrayText);
   FStatus.Visible := False;
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
   FList.RowSelect := True;

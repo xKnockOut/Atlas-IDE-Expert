@@ -53,6 +53,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 const
@@ -72,7 +73,7 @@ begin
     cDialogWidth, bsDialog);
   FRows := ARows;
   FOnSelect := AOnSelect;
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alTop;
   FList.AlignWithMargins := True;

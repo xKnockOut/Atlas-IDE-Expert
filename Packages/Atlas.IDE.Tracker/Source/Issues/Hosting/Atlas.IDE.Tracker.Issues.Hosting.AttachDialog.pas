@@ -139,6 +139,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.UITypes,
   Vcl.ExtCtrls,
   Atlas.Plugin.Localization.Strings,
@@ -281,7 +282,7 @@ begin
   TAtlasControlScaling.Place(mLabel, cGap, ATop, cDialogWidth - 2 * cGap, cLabelHeight);
   mLabel.Caption := TAtlasAttachStrings.Text(TAtlasAttachTextId.AttachFiles);
   Inc(ATop, cListLabelRow);
-  FParts.List := TListView.Create(Self);
+  FParts.List := TAtlasListView.Create(Self);
   FParts.List.Parent := Self;
   TAtlasControlScaling.Place(FParts.List, cGap, ATop, cDialogWidth - 2 * cGap, cListHeight);
   FParts.List.Anchors := [akLeft, akTop, akRight];

@@ -205,6 +205,8 @@ var
   mRow: Integer;
 begin
   DefaultDraw := True;
+  // Fläche und Schrift über den Stil: Systemfarben auf der Canvas wären im dunklen IDE-Thema hell.
+  TAtlasUiTheme.RowColors(Sender.Canvas, Sender, Node.Selected, False);
   mRow := Integer(NativeInt(Node.Data));
   if (mRow < 0) or (mRow > High(FRows)) or (FRows[mRow].Kind <> TAtlasLeakRowKind.Name) then
   begin

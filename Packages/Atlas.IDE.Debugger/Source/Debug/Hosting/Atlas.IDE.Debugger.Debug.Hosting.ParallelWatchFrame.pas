@@ -94,6 +94,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Winapi.Windows,
   Vcl.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
@@ -130,7 +131,7 @@ begin
   FStatus.Align := alBottom;
   FStatus.Parent := Self;
   BuildMenu;
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Align := alClient;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;

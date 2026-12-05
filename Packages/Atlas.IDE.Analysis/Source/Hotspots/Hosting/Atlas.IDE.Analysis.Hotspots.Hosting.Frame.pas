@@ -233,7 +233,7 @@ end;
 
 function NewList(AFrame: THotspotsFrame; AParent: TWinControl; AEvents: THotspotsFrame.TEvents): TListView;
 begin
-  Result := TListView.Create(AFrame);
+  Result := TAtlasListView.Create(AFrame);
   Result.Parent := AParent;
   Result.Align := alClient;
   Result.ViewStyle := vsReport;

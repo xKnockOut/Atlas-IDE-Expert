@@ -69,6 +69,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
   Atlas.Vcl.Theme.Service,
@@ -107,7 +108,7 @@ begin
   FFooter.Caption := TAtlasObjectMarksStrings.Text(TAtlasObjectMarksTextId.ObjectMarksFooter);
   FFooter.Align := alBottom;
   FFooter.Parent := Self;
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Align := alClient;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
@@ -313,6 +314,8 @@ var
   mIndex: Integer;
 begin
   DefaultDraw := True;
+  // Fläche und Schrift über den Stil: Systemfarben auf der Canvas wären im dunklen IDE-Thema hell.
+  TAtlasUiTheme.RowColors(Sender.Canvas, Sender, Item.Selected, False);
   mIndex := Item.Index;
   if (mIndex < 0) or (mIndex > High(FMarks)) or Item.Selected then
   begin

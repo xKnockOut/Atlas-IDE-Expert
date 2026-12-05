@@ -64,6 +64,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.UITypes,
   Winapi.Windows,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts;
@@ -159,7 +160,7 @@ procedure TAtlasNameDialog.AddList;
 var
   mIndex: Integer;
 begin
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;

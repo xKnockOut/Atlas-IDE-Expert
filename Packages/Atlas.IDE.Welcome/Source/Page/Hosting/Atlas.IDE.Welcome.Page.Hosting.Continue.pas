@@ -230,6 +230,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
   System.DateUtils,
   System.UITypes,
@@ -757,7 +758,7 @@ begin
   TAtlasUiTheme.UseFontColor(FSavedEmpty, clGrayText);
   FSavedEmpty.Visible := False;
 
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;

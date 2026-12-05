@@ -96,6 +96,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit;
@@ -161,7 +162,7 @@ var
   mColumn: TListColumn;
 begin
   mRow := AddRow(cListHeight);
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Align := alClient;
   FList.ViewStyle := vsReport;
   FList.RowSelect := True;

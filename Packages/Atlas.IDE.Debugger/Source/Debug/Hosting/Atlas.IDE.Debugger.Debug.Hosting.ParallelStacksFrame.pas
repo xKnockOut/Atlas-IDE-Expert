@@ -72,6 +72,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Controls.Helpers,
+  Atlas.Vcl.Theme.Service,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView;
 
@@ -189,6 +190,8 @@ var
   mIndex: Integer;
 begin
   DefaultDraw := True;
+  // Fläche und Schrift über den Stil: Systemfarben auf der Canvas wären im dunklen IDE-Thema hell.
+  TAtlasUiTheme.RowColors(Sender.Canvas, Sender, Node.Selected, False);
   mIndex := Integer(NativeInt(Node.Data));
   if (mIndex < 0) or (mIndex > High(FData.Nodes)) then
   begin

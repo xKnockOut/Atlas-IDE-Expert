@@ -107,6 +107,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   Vcl.Themes,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
@@ -219,7 +220,7 @@ begin
   AddMenuItem(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmShow), ShowClick);
   AddMenuItem(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmRename), RenameClick);
   FParts.RemoveItem := AddMenuItem(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmRemove), RemoveClick);
-  FParts.List := TListView.Create(Self);
+  FParts.List := TAtlasListView.Create(Self);
   FParts.List.Parent := Self;
   FParts.List.Align := alClient;
   FParts.List.ViewStyle := vsReport;
@@ -434,19 +435,10 @@ begin
   // Farben immer ausdrücklich aus dem Stil der Liste: Nach geänderter Schrift (fett) zeichnet die Liste sonst mit
   // Systemfarben, im dunklen Thema also weiße Zellen. Ausgewählt laut Item.Selected: cdsSelected ist in der IDE
   // bei jeder Zeile gesetzt.
-  if Item.Selected then
+  TAtlasUiTheme.RowColors(Sender.Canvas, FParts.List, Item.Selected, False);
+  if not Item.Selected and (mRow >= 0) and (FRows[mRow].Finding <> TAtlasEventFinding.None) then
   begin
-    Sender.Canvas.Brush.Color := ColorToRGB(StyleServices(FParts.List).GetSystemColor(clHighlight));
-    Sender.Canvas.Font.Color := ColorToRGB(StyleServices(FParts.List).GetSystemColor(clHighlightText));
-  end
-  else
-  begin
-    Sender.Canvas.Brush.Color := ColorToRGB(StyleServices(FParts.List).GetSystemColor(clWindow));
-    Sender.Canvas.Font.Color := ColorToRGB(StyleServices(FParts.List).GetSystemColor(clWindowText));
-    if (mRow >= 0) and (FRows[mRow].Finding <> TAtlasEventFinding.None) then
-    begin
-      Sender.Canvas.Font.Color := FErrorColor;
-    end;
+    Sender.Canvas.Font.Color := FErrorColor;
   end;
 end;
 

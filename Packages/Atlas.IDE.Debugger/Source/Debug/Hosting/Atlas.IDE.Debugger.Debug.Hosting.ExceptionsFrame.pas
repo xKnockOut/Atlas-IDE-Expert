@@ -336,7 +336,7 @@ const
 var
   mList: TListView;
 begin
-  mList := TListView.Create(Self);
+  mList := TAtlasListView.Create(Self);
   FList := mList;
   mList.Parent := Self;
   mList.Align := alClient;

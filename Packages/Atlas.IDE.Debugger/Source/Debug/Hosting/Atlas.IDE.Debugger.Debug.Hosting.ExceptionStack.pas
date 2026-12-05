@@ -81,7 +81,7 @@ const
   cSplitterMinSize = 40;
 begin
   inherited Create(AParent);
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := AParent;
   FList.Align := alBottom;
   FList.AlignWithMargins := True;

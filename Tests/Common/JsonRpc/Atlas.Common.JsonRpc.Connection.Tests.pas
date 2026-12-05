@@ -48,6 +48,12 @@ type
     procedure QueuedWorkRunsInLoopBeforeRemainingInput;
     [Test]
     procedure QueueWithoutLoopReturnsFalse;
+    /// <summary>QueueBehind: Arbeit läuft im Thread von Run nach der schon eingegangenen Eingabe (Laden weiterer
+    /// Projekte beim Start, ohne Anfragen des Clients warten zu lassen).</summary>
+    [Test]
+    procedure QueuedBehindWorkRunsAfterRemainingInput;
+    [Test]
+    procedure QueueBehindWithoutLoopReturnsFalse;
     [Test]
     procedure QueuedWorkErrorIsReported;
     /// <summary>Der Watchdog beantwortet eine hängende nebenläufige Anfrage, die späte
@@ -70,6 +76,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   System.Diagnostics,
+  System.SyncObjs,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.JsonRpc.Connection,
@@ -724,6 +731,129 @@ begin
     mConnection := TJsonRpcConnection.Create(nil, mDispatcher);
     try
       Assert.IsFalse(mConnection.Queue(
+        procedure
+        begin
+          mRan := True;
+        end));
+    finally
+      mConnection.Free;
+    end;
+  finally
+    mDispatcher.Free;
+  end;
+  Assert.IsFalse(mRan);
+end;
+
+type
+  /// <summary>Eingabe, die am Ende wartet, bis Release kommt: Die Schleife sieht das Ende der Eingabe erst danach.
+  /// </summary>
+  TBlockingInput = class(TBytesStream)
+  private
+    FRelease: TEvent;
+  public
+    constructor Create(const ABytes: TBytes);
+    destructor Destroy; override;
+    function Read(var Buffer; Count: Longint): Longint; override;
+    procedure Release;
+  end;
+
+constructor TBlockingInput.Create(const ABytes: TBytes);
+begin
+  inherited Create(ABytes);
+  FRelease := TEvent.Create(nil, True, False, '');
+end;
+
+destructor TBlockingInput.Destroy;
+begin
+  FRelease.Free;
+  inherited Destroy;
+end;
+
+function TBlockingInput.Read(var Buffer; Count: Longint): Longint;
+begin
+  if Position >= Size then
+  begin
+    // Höchstens 5 s, damit ein Fehler den Test nicht aufhängt.
+    FRelease.WaitFor(5000);
+  end;
+  Result := inherited Read(Buffer, Count);
+end;
+
+procedure TBlockingInput.Release;
+begin
+  FRelease.SetEvent;
+end;
+
+procedure TJsonRpcConnectionTests.QueuedBehindWorkRunsAfterRemainingInput;
+var
+  mDispatcher: TJsonRpcDispatcher;
+  mResponses: TObjectList<TJSONObject>;
+  mConnection: TJsonRpcConnection;
+  mInput: TBlockingInput;
+  mSource: TBytesStream;
+  mOrder: string;
+  mLoopThread, mWorkThread: TThreadID;
+begin
+  mOrder := '';
+  mLoopThread := 0;
+  mWorkThread := 0;
+  mSource := TJsonRpcTestSupport.InputOf([
+    '{"jsonrpc":"2.0","method":"first"}',
+    '{"jsonrpc":"2.0","method":"last"}']);
+  try
+    mInput := TBlockingInput.Create(Copy(mSource.Bytes, 0, mSource.Size));
+  finally
+    mSource.Free;
+  end;
+  mDispatcher := CreateEchoDispatcher;
+  try
+    mConnection := nil;
+    mDispatcher.RegisterNotification('first',
+      procedure(const AParams: TJSONValue)
+      begin
+        mOrder := mOrder + 'first ';
+        mLoopThread := TThread.Current.ThreadID;
+        // Der Lese-Thread stellt in dieser Zeit „last“ in die Schleife und wartet dann am Ende der Eingabe.
+        Sleep(200);
+        Assert.IsTrue(mConnection.QueueBehind(
+          procedure
+          begin
+            mOrder := mOrder + 'behind';
+            mWorkThread := TThread.Current.ThreadID;
+            mInput.Release;
+          end));
+      end);
+    mDispatcher.RegisterNotification('last',
+      procedure(const AParams: TJSONValue)
+      begin
+        mOrder := mOrder + 'last ';
+      end);
+    // RunConnectionOn gibt mInput frei.
+    mResponses := RunConnectionOn(mInput, mDispatcher,
+      procedure(AConnection: TJsonRpcConnection)
+      begin
+        mConnection := AConnection;
+      end);
+    mResponses.Free;
+  finally
+    mDispatcher.Free;
+  end;
+  Assert.AreEqual('first last behind', mOrder);
+  Assert.AreEqual<TThreadID>(mLoopThread, mWorkThread, 'Arbeit lief nicht im Thread der Schleife');
+end;
+
+procedure TJsonRpcConnectionTests.QueueBehindWithoutLoopReturnsFalse;
+var
+  mDispatcher: TJsonRpcDispatcher;
+  mConnection: TJsonRpcConnection;
+  mRan: Boolean;
+begin
+  mRan := False;
+  mDispatcher := TJsonRpcDispatcher.Create;
+  try
+    mConnection := TJsonRpcConnection.Create(nil, mDispatcher);
+    try
+      Assert.IsFalse(mConnection.QueueBehind(
         procedure
         begin
           mRan := True;

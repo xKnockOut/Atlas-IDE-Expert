@@ -407,7 +407,7 @@ end;
 
 procedure TAtlasAssistantsLogFrame.CreateList;
 begin
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;
@@ -449,8 +449,13 @@ procedure TAtlasAssistantsLogFrame.ListCustomDrawSubItem(Sender: TCustomListView
   State: TCustomDrawState; var DefaultDraw: Boolean);
 begin
   DefaultDraw := True;
-  // Gewählte Zeilen in den Farben der Auswahl.
-  if (Item = nil) or Item.Selected or (Item.Index > High(FEntries)) then
+  if Item = nil then
+  begin
+    Exit;
+  end;
+  // Fläche und Schrift über den Stil: Systemfarben auf der Canvas wären im dunklen IDE-Thema hell.
+  TAtlasUiTheme.RowColors(Sender.Canvas, FList, Item.Selected, False);
+  if Item.Selected or (Item.Index > High(FEntries)) then
   begin
     Exit;
   end;
@@ -458,10 +463,6 @@ begin
   begin
     Sender.Canvas.Font.Color := TColor(TAtlasAssistantColors.ColorOf(FEntries[Item.Index].Assistant,
       TAtlasUiTheme.WindowColors(FList)));
-  end
-  else
-  begin
-    Sender.Canvas.Font.Color := StyleServices(FList).GetSystemColor(clWindowText);
   end;
 end;
 

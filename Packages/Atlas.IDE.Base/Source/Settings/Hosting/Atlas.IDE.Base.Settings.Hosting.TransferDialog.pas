@@ -409,7 +409,7 @@ begin
   FMode.ItemIndex := Ord(APreview.Mode);
   FMode.OnClick := Recalculate;
   FAreaBoxes := NewAreaBoxes(Self, ACatalog, APreview.Areas, False, Recalculate, FAreaIds);
-  FList := TListView.Create(Self);
+  FList := TAtlasListView.Create(Self);
   FList.Parent := Self;
   FList.Align := alClient;
   FList.AlignWithMargins := True;

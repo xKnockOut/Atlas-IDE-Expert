@@ -296,7 +296,7 @@ end;
 
 function TAtlasTrackerSettingsRows.AddList(AParent: TWinControl; ASelect: TLVSelectItemEvent): TListView;
 begin
-  Result := TListView.Create(FOwner);
+  Result := TAtlasListView.Create(FOwner);
   Result.Parent := AParent;
   Result.Align := alClient;
   Result.ViewStyle := vsReport;

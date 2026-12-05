@@ -113,6 +113,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.UITypes,
   Winapi.Windows,
   Vcl.Themes,
@@ -172,7 +173,7 @@ begin
   FParts.CopyItem := TAtlasMenus.Add(FParts.Menu, TAtlasCompilerSwitchesTexts.Text(TAtlasCompilerSwitchesTextId.Copy),
     CopyClick);
 
-  FParts.List := TListView.Create(Self);
+  FParts.List := TAtlasListView.Create(Self);
   FParts.List.Parent := Self;
   FParts.List.Align := alClient;
   FParts.List.AlignWithMargins := True;

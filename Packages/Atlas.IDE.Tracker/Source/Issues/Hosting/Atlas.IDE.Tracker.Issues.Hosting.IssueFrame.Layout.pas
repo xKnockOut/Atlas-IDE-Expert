@@ -88,6 +88,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.ListView,
   System.Math,
   System.UITypes,
   Winapi.Windows,
@@ -235,7 +236,7 @@ var
   mCaption: string;
   mColumn: TListColumn;
 begin
-  Result := TListView.Create(FOwner);
+  Result := TAtlasListView.Create(FOwner);
   Place(Result);
   Result.ViewStyle := vsReport;
   Result.ReadOnly := True;
