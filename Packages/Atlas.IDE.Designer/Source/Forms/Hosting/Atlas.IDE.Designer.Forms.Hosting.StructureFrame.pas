@@ -195,7 +195,8 @@ uses
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 {$R *.dfm}
 
@@ -273,15 +274,13 @@ begin
 end;
 
 /// <summary>Hinweiszeile unten: Klick, Doppelklick, Rechtsklick.</summary>
-procedure AddStatus(AFrame: TFrame);
-var
-  mStatus: TLabel;
+function AddStatus(AFrame: TFrame): TLabel;
 begin
-  mStatus := TLabel.Create(AFrame);
-  mStatus.Parent := AFrame;
-  mStatus.Align := alBottom;
-  mStatus.AlignWithMargins := True;
-  mStatus.Caption := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StStatus);
+  Result := TLabel.Create(AFrame);
+  Result.Parent := AFrame;
+  Result.Align := alBottom;
+  Result.AlignWithMargins := True;
+  Result.Caption := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StStatus);
 end;
 
 /// <summary>Verknüpfungen einer Komponente sind anfangs zu, alles andere offen.</summary>
@@ -588,6 +587,42 @@ end;
 
 { TAtlasStructureFrame }
 
+/// <summary>Leiste anpassen (#3546): Knöpfe der Leiste, Filterfeld und Hinweiszeile; der Baum hat das Menü der
+/// IDE, der Weg zurück liegt deshalb auf der Hinweiszeile.</summary>
+procedure CustomizeStructureBar(AFrame: TFrame; ABar: TFlowPanel; AFilter: TEdit; AStatus: TLabel);
+const
+  // Kinder der Leiste in der Reihenfolge des Anlegens.
+  cExpand = 0;
+  cCollapse = 1;
+  cByClass = 2;
+  cByKind = 3;
+  cImages = 4;
+var
+  mBars: TAtlasBarCustomizer;
+  mFilter: TEdit;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'designer.structure');
+  mBars.Add('expandAll', ABar.Controls[cExpand].Hint, [ABar.Controls[cExpand]]);
+  mBars.Add('collapseAll', ABar.Controls[cCollapse].Hint, [ABar.Controls[cCollapse]]);
+  mBars.EndGroup;
+  mBars.Add('grouping', TAtlasBarCustomizer.Text(TAtlasBarTextId.Grouping),
+    [ABar.Controls[cByClass], ABar.Controls[cByKind]]);
+  mBars.AddControl('images', ABar.Controls[cImages]);
+  mFilter := AFilter;
+  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [mFilter]);
+  mBars.SetOnHide('filter',
+    procedure
+    begin
+      mFilter.Text := '';
+    end);
+  mBars.EndGroup;
+  mBars.Add('keys', TAtlasBarCustomizer.Text(TAtlasBarTextId.KeyLine), [AStatus]);
+  mBars.AddBars([ABar]);
+  mBars.AttachMenu(AStatus);
+  mBars.AttachMenu(ABar);
+  mBars.Load;
+end;
+
 constructor TAtlasStructureFrame.Create(AOwner: TComponent);
 var
   mBar: TFlowPanel;
@@ -634,8 +669,8 @@ begin
   FFilter.AlignWithMargins := True;
   FFilter.TextHint := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StFilter);
   FFilter.OnChange := Changed;
-  AddStatus(Self);
   CreateTree;
+  CustomizeStructureBar(Self, mBar, FFilter, AddStatus(Self));
 end;
 
 destructor TAtlasStructureFrame.Destroy;

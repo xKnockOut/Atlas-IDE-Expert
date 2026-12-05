@@ -131,7 +131,8 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Assistants.Access.Hosting.Texts,
   Atlas.IDE.Assistants.Access.Hosting.LogModel,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 {$R *.dfm}
 
@@ -230,6 +231,46 @@ end;
 
 { TAtlasAssistantsLogFrame }
 
+const
+  cLogButtonIds: array[TAtlasLogButton] of string = ('diff', 'revert', 'session', 'clear');
+
+/// <summary>Leiste anpassen (#3546): Knöpfe, Auswahl des Assistenten (ausgeblendet wieder alle) und Hinweiszeile;
+/// der Weg zurück auf der Liste. Freie Routine: Der Frame hat keinen Platz für weitere Mitglieder.</summary>
+procedure CustomizeLogBar(AFrame: TAtlasAssistantsLogFrame; ABox: TAtlasLogAssistantBox;
+  const AMenuControls: array of TControl);
+var
+  mBars: TAtlasBarCustomizer;
+  mButton: TAtlasLogButton;
+  mBox: TAtlasLogAssistantBox;
+  mControl: TControl;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'assistants.log');
+  for mButton := Low(TAtlasLogButton) to High(TAtlasLogButton) do
+  begin
+    mBars.AddControl(cLogButtonIds[mButton], AFrame.Buttons[mButton]);
+  end;
+  mBars.EndGroup;
+  mBox := ABox;
+  mBars.Add('assistant', TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogColumnAssistant), [mBox]);
+  mBars.SetOnHide('assistant',
+    procedure
+    begin
+      if mBox.ItemIndex > 0 then
+      begin
+        mBox.ItemIndex := 0;
+        mBox.ShowAssistant(Default(TAtlasAssistantOrigin), False);
+      end;
+    end);
+  mBars.EndGroup;
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AFrame.Note]);
+  mBars.AddBars([mBox.Parent]);
+  for mControl in AMenuControls do
+  begin
+    mBars.AttachMenu(mControl);
+  end;
+  mBars.Load;
+end;
+
 constructor TAtlasAssistantsLogFrame.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
@@ -254,6 +295,7 @@ begin
   TAtlasUiTheme.UseFontColor(FEmpty, clGrayText);
   FEmpty.Caption := TAtlasAssistantsViewStrings.Text(TAtlasAssistantsViewTextId.LogEmpty);
   FEmpty.Visible := False;
+  CustomizeLogBar(Self, FAssistantBox, [FList, FEmpty, FHeader]);
 end;
 
 procedure TAtlasAssistantsLogFrame.CreateWnd;

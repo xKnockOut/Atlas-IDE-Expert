@@ -184,6 +184,7 @@ contains
   Atlas.IDE.Editor.Signature.Hosting.Texts in 'Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.Texts.pas',
   Atlas.IDE.Editor.Signature.Hosting.ValueRow in 'Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.ValueRow.pas',
   Atlas.IDE.Editor.Outline.Hosting.Frame in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.pas' {AtlasOutlineFrame: TFrame},
+  Atlas.IDE.Editor.Outline.Hosting.Bar in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Bar.pas',
   Atlas.IDE.Editor.Outline.Hosting.Texts in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Texts.pas',
   Atlas.IDE.Editor.Outline.Hosting.BodyPlan in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.CallPlan in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.CallPlan.pas',

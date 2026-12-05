@@ -977,7 +977,6 @@ var
 begin
   mHas := Current(mFinding);
   mRule := mHas and IsRule(mFinding);
-  UpdateBarItems;
   FOpenItem.Enabled := mHas;
   if mHas and (mFinding.Problem.FixTitle <> '') then
   begin

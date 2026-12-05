@@ -344,6 +344,7 @@ uses
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Editor.Outline.Hosting.Bar,
   Atlas.Vcl.Controls.Menus;
 
 {$R *.dfm}
@@ -418,6 +419,7 @@ begin
   BuildBar;
   BuildMenus;
   BuildList;
+  TAtlasOutlineBar.Customize(Self, FSearch, FVisibilityButton, FKindButton, FSortButton, FListMenu);
   FMessageText := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineEmpty);
   UpdateButtons;
   UpdateMessage;

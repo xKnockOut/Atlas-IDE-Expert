@@ -195,6 +195,9 @@ type
     ActivityBarItems: string;
     /// <summary>Zähler an den Symbolen der Aktivitätsleisten (ui.activityBar.badges).</summary>
     ActivityBarBadges: Boolean;
+    /// <summary>Ausgeblendete Elemente der Leisten der Andockfenster (ui.windowBars.hiddenControls), Form in
+    /// TAtlasWindowBars; '' = alles sichtbar.</summary>
+    WindowBarsHidden: string;
     /// <summary>Tastenkürzel-Tipps (#600, shortcutTips.enabled): nach einem Aufruf per Maus kurz das Kürzel
     /// zeigen; aus: Atlas beobachtet keine Aufrufe und zählt nichts.</summary>
     ShortcutTips: Boolean;
@@ -272,7 +275,8 @@ uses
   System.Math,
   System.SysUtils,
   Atlas.Plugin.ActivityBar.Layout,
-  Atlas.Plugin.Notifications.Sources;
+  Atlas.Plugin.Notifications.Sources,
+  Atlas.Plugin.Settings.WindowBars;
 
 { TAtlasPluginGeneralServerSettings }
 
@@ -388,6 +392,7 @@ begin
   Result.ActivityBarMode := TAtlasActivityLayout.cToggle;
   Result.ActivityBarItems := '';
   Result.ActivityBarBadges := True;
+  Result.WindowBarsHidden := '';
   Result.ShortcutTips := True;
   Result.ShortcutTipsScope := 'all';
   Result.UpdatesCheck := False;
@@ -458,6 +463,7 @@ begin
     cDocVisibilityProtected, cDocVisibilityAll]);
   ActivityBarMode := Choice(ActivityBarMode, [TAtlasActivityLayout.cToggle, TAtlasActivityLayout.cSwitch]);
   ActivityBarItems := TAtlasActivityLayout.Normalize(ActivityBarItems);
+  WindowBarsHidden := TAtlasWindowBars.Normalize(WindowBarsHidden);
 end;
 
 procedure TAtlasPluginGeneralSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -476,6 +482,7 @@ begin
   AIo.Text('ActivityBarMode', ActivityBarMode);
   AIo.Text('ActivityBarItems', ActivityBarItems);
   AIo.Flag('ActivityBarBadges', ActivityBarBadges);
+  AIo.Text('WindowBarsHidden', WindowBarsHidden);
   AIo.Flag('ShortcutTips', ShortcutTips);
   AIo.Text('ShortcutTipsScope', ShortcutTipsScope);
   AIo.Flag('UpdatesCheck', UpdatesCheck);

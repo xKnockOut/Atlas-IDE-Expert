@@ -37,6 +37,8 @@ type
     FTabMenu: TPopupMenu;
     FEditRules: TMenuItem;
     FTreeMenu: TPopupMenu;
+    /// <summary>Menü des Baums ohne Testlisten (Leiste anpassen, #3546).</summary>
+    FFallbackMenu: TPopupMenu;
     FAddTo: TMenuItem;
     FRemove: TMenuItem;
     FLists: TArray<TAtlasTestsListTab>;
@@ -72,6 +74,10 @@ type
     property Handlers: TAtlasTestsListHandlers read FHandlers write FHandlers;
     /// <summary>Gewählte Liste; -1 = „Alle“.</summary>
     property Current: Integer read FCurrent;
+    /// <summary>Kontextmenü des Baums mit Testlisten.</summary>
+    property TreeMenu: TPopupMenu read FTreeMenu;
+    /// <summary>Kontextmenü des Baums ohne Testlisten (beim Ausschalten der Listen gesetzt).</summary>
+    property FallbackMenu: TPopupMenu read FFallbackMenu write FFallbackMenu;
   end;
 
 implementation
@@ -383,7 +389,7 @@ begin
   end
   else
   begin
-    FTree.PopupMenu := nil;
+    FTree.PopupMenu := FFallbackMenu;
     FCurrent := -1;
   end;
   ShowHeader;
