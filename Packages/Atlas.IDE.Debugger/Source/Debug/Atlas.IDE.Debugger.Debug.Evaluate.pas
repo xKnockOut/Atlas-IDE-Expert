@@ -456,31 +456,26 @@ begin
   end;
 end;
 
-class function TAtlasEvalText.IsSimple(const AValue: string): Boolean;
+/// <summary>Zahl mit Punkt oder mit Dezimalkomma des deutschen Gebietsschemas („39,9“, #3571).</summary>
+function IsNumber(const AText: string): Boolean;
 var
-  mText, mDecoded: string;
   mNumber: Double;
-  mIndex: Integer;
   mDecimalComma: TFormatSettings;
 begin
-  mText := Trim(AValue);
-  if (mText = '') or SameText(mText, 'nil') or SameText(mText, 'True') or SameText(mText, 'False') then
-  begin
-    Exit(True);
-  end;
-  if TryDecodeString(mText, mDecoded) then
-  begin
-    Exit(True);
-  end;
-  if TryStrToFloat(mText, mNumber, TFormatSettings.Invariant) then
-  begin
-    Exit(True);
-  end;
-  // Gleitkomma im deutschen Gebietsschema: „39,9“ (#3571).
   mDecimalComma := TFormatSettings.Invariant;
   mDecimalComma.DecimalSeparator := ',';
   mDecimalComma.ThousandSeparator := '.';
-  if TryStrToFloat(mText, mNumber, mDecimalComma) then
+  Result := TryStrToFloat(AText, mNumber, TFormatSettings.Invariant) or TryStrToFloat(AText, mNumber, mDecimalComma);
+end;
+
+class function TAtlasEvalText.IsSimple(const AValue: string): Boolean;
+var
+  mText, mDecoded: string;
+  mIndex: Integer;
+begin
+  mText := Trim(AValue);
+  if (mText = '') or SameText(mText, 'nil') or SameText(mText, 'True') or SameText(mText, 'False') or
+    TryDecodeString(mText, mDecoded) or IsNumber(mText) then
   begin
     Exit(True);
   end;
