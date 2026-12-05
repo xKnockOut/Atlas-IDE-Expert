@@ -68,6 +68,7 @@ type
     procedure Fill(AIndex: Integer; const ABlock: TAtlasUnitProfileBlock);
     procedure PlaceBlocks;
     procedure PlaceColumns;
+    procedure FitColumnHeights;
     procedure ListDblClick(ASender: TObject);
     procedure ButtonClick(ASender: TObject);
     procedure RefreshClick(ASender: TObject);
@@ -154,14 +155,14 @@ begin
   FScroll.BorderStyle := bsNone;
   FScroll.VertScrollBar.Tracking := True;
   FScroll.Parent := Self;
-  // Spalten ohne Align, mit AutoSize: Nur so kennt die Scrollbox die Höhe des Inhalts.
+  // Spalten ohne Align, damit die Scrollbox die Höhe des Inhalts kennt, aber ohne AutoSize: TWinControl.CanAutoSize
+  // setzt ein Panel ohne Align und ohne sichtbares Kind auf Breite 0, die alTop-Blöcke erben sie und halten sie fest
+  // (Reiter blieb leer). Breite und Höhe setzt PlaceColumns.
   FColumns[0] := TPanel.Create(Self);
   FColumns[0].BevelOuter := bvNone;
-  FColumns[0].AutoSize := True;
   FColumns[0].Parent := FScroll;
   FColumns[1] := TPanel.Create(Self);
   FColumns[1].BevelOuter := bvNone;
-  FColumns[1].AutoSize := True;
   FColumns[1].Parent := FScroll;
   OnResize := FrameResize;
 end;
@@ -325,6 +326,7 @@ begin
   if ABlock.Empty then
   begin
     mParts.Panel.Visible := False;
+    FitColumnHeights;
     Exit;
   end;
   mParts.Title.Caption := ABlock.Title;
@@ -351,6 +353,7 @@ begin
   end;
   mParts.Button.Caption := ABlock.ActionCaption;
   mParts.Button.Visible := ABlock.ActionCaption <> '';
+  FitColumnHeights;
 end;
 
 procedure TAtlasUnitProfileFrame.PlaceBlocks;
@@ -392,6 +395,28 @@ begin
   mWidth := FScroll.ClientWidth div FColumnCount;
   FColumns[0].SetBounds(0, 0, mWidth, FColumns[0].Height);
   FColumns[1].SetBounds(mWidth, 0, FScroll.ClientWidth - mWidth, FColumns[1].Height);
+  // Erst die Breite: Umbrechende Texte der Blöcke ändern damit ihre Höhe.
+  FitColumnHeights;
+end;
+
+procedure TAtlasUnitProfileFrame.FitColumnHeights;
+var
+  mColumn, mIndex, mBottom: Integer;
+  mControl: TControl;
+begin
+  for mColumn := Low(FColumns) to High(FColumns) do
+  begin
+    mBottom := 0;
+    for mIndex := 0 to FColumns[mColumn].ControlCount - 1 do
+    begin
+      mControl := FColumns[mColumn].Controls[mIndex];
+      if mControl.Visible then
+      begin
+        mBottom := Max(mBottom, mControl.Top + mControl.Height);
+      end;
+    end;
+    FColumns[mColumn].Height := mBottom;
+  end;
 end;
 
 function TAtlasUnitProfileFrame.BlockOf(ASender: TObject): Integer;
