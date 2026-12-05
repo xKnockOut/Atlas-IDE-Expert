@@ -662,6 +662,7 @@
         <DCCReference Include="Support\Atlas.Tests.AllocationTrace.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FirstUse.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FirstUse.Vcl.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.MenuItems.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LeakMonitor.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LeakMonitor.Tests.pas"/>
         <DCCReference Include="Support\Atlas.Tests.RuleAssert.pas"/>

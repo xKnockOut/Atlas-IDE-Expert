@@ -33,6 +33,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.MenuItems,
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
@@ -61,30 +62,6 @@ begin
   Result.SetFindings(TAtlasFindings.FromProblems('C:\P\Kunde.pas', [
     Problem(3, 'empty-except', TAtlasProblemSeverity.Warning),
     Problem(5, 'syntax', TAtlasProblemSeverity.Error)], nil), 'C:\P\Kunde.pas', nil);
-end;
-
-/// <summary>Eintrag mit der Beschriftung ACaption unter AParent.</summary>
-function ItemOf(AParent: TMenuItem; const ACaption: string): TMenuItem;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to AParent.Count - 1 do
-  begin
-    if SameStr(StripHotkey(AParent.Items[mIndex].Caption), ACaption) then
-    begin
-      Exit(AParent.Items[mIndex]);
-    end;
-  end;
-  Result := nil;
-end;
-
-procedure Click(AParent: TMenuItem; const ACaption: string);
-var
-  mItem: TMenuItem;
-begin
-  mItem := ItemOf(AParent, ACaption);
-  Assert.IsNotNull(mItem, ACaption);
-  mItem.Click;
 end;
 
 { TAtlasProblemsFrameBarTests }
@@ -117,14 +94,15 @@ begin
         Inc(mLayout);
       end;
     Assert.AreSame(mFrame.BarMenu, mFrame.StatusLabel.PopupMenu, 'Rechtsklick auf die Statuszeile');
-    mSub := ItemOf(mFrame.BarMenu.Items, 'Leiste anpassen');
+    mSub := TAtlasTestMenus.ItemOf(mFrame.BarMenu.Items, 'Leiste anpassen');
     Assert.IsNotNull(mSub);
     mSub.Click;
-    Assert.IsTrue(ItemOf(mSub, 'Info').Checked);
-    Assert.IsFalse(ItemOf(mSub, 'Quelle (Atlas und IDE)').Enabled, 'ohne IDE-Fehler gibt es keine Quelle');
-    Click(mSub, 'Info');
-    Click(mSub, 'Statuszeile');
-    Click(mSub, 'Bereich');
+    Assert.IsTrue(TAtlasTestMenus.ItemOf(mSub, 'Info').Checked);
+    Assert.IsFalse(TAtlasTestMenus.ItemOf(mSub, 'Quelle (Atlas und IDE)').Enabled,
+      'ohne IDE-Fehler gibt es keine Quelle');
+    TAtlasTestMenus.Click(mSub, 'Info');
+    TAtlasTestMenus.Click(mSub, 'Statuszeile');
+    TAtlasTestMenus.Click(mSub, 'Bereich');
     Assert.IsFalse(mFrame.KindButton(TAtlasFindingKind.Info).Visible);
     Assert.IsTrue(mFrame.KindButton(TAtlasFindingKind.Error).Visible);
     Assert.IsFalse(mFrame.StatusLabel.Visible);
@@ -132,8 +110,8 @@ begin
     Assert.AreEqual('scope,info,status', mFrame.HiddenControlsText);
     Assert.AreEqual(3, mLayout, 'jede Änderung im Menü wird gespeichert');
     mSub.Click;
-    Assert.IsFalse(ItemOf(mSub, 'Info').Checked);
-    Click(mSub, 'Alle zeigen');
+    Assert.IsFalse(TAtlasTestMenus.ItemOf(mSub, 'Info').Checked);
+    TAtlasTestMenus.Click(mSub, 'Alle zeigen');
     Assert.AreEqual('', mFrame.HiddenControlsText);
     Assert.IsTrue(mFrame.KindButton(TAtlasFindingKind.Info).Visible);
     Assert.IsTrue(mFrame.StatusLabel.Visible);
@@ -199,9 +177,9 @@ begin
     mFrame.ApplyBarSettings('live');
     mFrame.Menu.OnPopup(mFrame.Menu);
     mFrame.ListBarItem.Click;
-    Assert.IsFalse(ItemOf(mFrame.ListBarItem, 'Live-Anzeige').Checked);
-    Assert.IsTrue(ItemOf(mFrame.ListBarItem, 'Filter').Checked);
-    Click(mFrame.ListBarItem, 'Live-Anzeige');
+    Assert.IsFalse(TAtlasTestMenus.ItemOf(mFrame.ListBarItem, 'Live-Anzeige').Checked);
+    Assert.IsTrue(TAtlasTestMenus.ItemOf(mFrame.ListBarItem, 'Filter').Checked);
+    TAtlasTestMenus.Click(mFrame.ListBarItem, 'Live-Anzeige');
     Assert.IsTrue(mFrame.LiveLabel.Visible);
   finally
     mHost.Free;

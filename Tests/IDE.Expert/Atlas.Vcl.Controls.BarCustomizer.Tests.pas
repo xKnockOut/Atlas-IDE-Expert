@@ -35,6 +35,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.MenuItems,
   System.SysUtils,
   System.Classes,
   Vcl.Controls,
@@ -124,36 +125,12 @@ begin
   inherited Destroy;
 end;
 
-/// <summary>Eintrag mit der Beschriftung ACaption unter AParent.</summary>
-function ItemOf(AParent: TMenuItem; const ACaption: string): TMenuItem;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to AParent.Count - 1 do
-  begin
-    if SameStr(StripHotkey(AParent.Items[mIndex].Caption), ACaption) then
-    begin
-      Exit(AParent.Items[mIndex]);
-    end;
-  end;
-  Result := nil;
-end;
-
 /// <summary>Untermenü „Leiste anpassen“ in AMenu, aufgeklappt (Einträge entstehen beim Aufklappen).</summary>
 function OpenSub(AMenu: TPopupMenu): TMenuItem;
 begin
-  Result := ItemOf(AMenu.Items, 'Leiste anpassen');
+  Result := TAtlasTestMenus.ItemOf(AMenu.Items, 'Leiste anpassen');
   Assert.IsNotNull(Result);
   Result.Click;
-end;
-
-procedure Click(AParent: TMenuItem; const ACaption: string);
-var
-  mItem: TMenuItem;
-begin
-  mItem := ItemOf(AParent, ACaption);
-  Assert.IsNotNull(mItem, ACaption);
-  mItem.Click;
 end;
 
 { TAtlasBarCustomizerTests }
@@ -180,18 +157,18 @@ begin
     Assert.AreSame(mHost.Bars.BarMenu, mHost.Bar1.PopupMenu, 'Rechtsklick auf die Leiste');
     Assert.AreSame(mHost.Bars.BarMenu, mHost.Status.PopupMenu, 'Rechtsklick auf die Statuszeile');
     mSub := OpenSub(mHost.Bars.BarMenu);
-    Assert.IsTrue(ItemOf(mSub, 'Neu einlesen').Checked);
-    Click(mSub, 'Statuszeile');
+    Assert.IsTrue(TAtlasTestMenus.ItemOf(mSub, 'Neu einlesen').Checked);
+    TAtlasTestMenus.Click(mSub, 'Statuszeile');
     mSub := OpenSub(mHost.Bars.BarMenu);
-    Click(mSub, 'Neu einlesen');
+    TAtlasTestMenus.Click(mSub, 'Neu einlesen');
     Assert.IsFalse(mHost.Refresh.Visible);
     Assert.IsTrue(mHost.Run.Visible);
     Assert.IsFalse(mHost.Status.Visible);
     Assert.AreEqual('refresh,status', mHost.Stored, 'in der Reihenfolge der Leiste');
     Assert.AreEqual(2, mHost.Saves);
     mSub := OpenSub(mHost.Bars.BarMenu);
-    Assert.IsFalse(ItemOf(mSub, 'Neu einlesen').Checked);
-    Click(mSub, 'Alle zeigen');
+    Assert.IsFalse(TAtlasTestMenus.ItemOf(mSub, 'Neu einlesen').Checked);
+    TAtlasTestMenus.Click(mSub, 'Alle zeigen');
     Assert.AreEqual('', mHost.Stored);
     Assert.IsTrue(mHost.Refresh.Visible);
     Assert.IsTrue(mHost.Status.Visible);
@@ -245,8 +222,8 @@ begin
     Assert.AreEqual(1, mResets);
     Assert.IsFalse(mHost.Run.Visible, 'nicht verfügbar');
     mSub := OpenSub(mHost.Bars.BarMenu);
-    Assert.IsFalse(ItemOf(mSub, 'Ausführen').Enabled);
-    Assert.IsTrue(ItemOf(mSub, 'Ausführen').Checked, 'nicht ausgeblendet, nur gerade nicht da');
+    Assert.IsFalse(TAtlasTestMenus.ItemOf(mSub, 'Ausführen').Enabled);
+    Assert.IsTrue(TAtlasTestMenus.ItemOf(mSub, 'Ausführen').Checked, 'nicht ausgeblendet, nur gerade nicht da');
   finally
     mHost.Free;
   end;
@@ -263,7 +240,7 @@ begin
     mSub := mHost.Bars.AddToMenu(mHost.Menu, 1);
     Assert.AreEqual(1, mHost.Menu.Items.IndexOf(mSub));
     mSub.Click;
-    Click(mSub, 'Suchfeld');
+    TAtlasTestMenus.Click(mSub, 'Suchfeld');
     Assert.IsFalse(mHost.Search.Visible);
     Assert.AreEqual('search', mHost.Stored);
     Assert.AreNotSame(mHost.Bars.BarMenu, mHost.List.PopupMenu, 'fremde Menüs bleiben');
