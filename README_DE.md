@@ -154,6 +154,8 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 ### [Bauen, Testen, Debuggen](docs/features/de/Bauen-Testen-Debuggen.md)
 
 ![Fenster Atlas Tests: DUnitX-Tests als Baum mit bestandenen und fehlgeschlagenen Tests, Testfällen je Parametersatz und der Fehlermeldung des gewählten Tests](docs/images/tests.png)
+
+![Debuggen mit Atlas: Werte neben dem Code am Haltepunkt, Debug-Hover mit den Record-Feldern, Fenster Atlas Call Stack, Variables, Evaluate und Exceptions](docs/images/debugger.png)
 - **Schranke für Hinweise und Warnungen**, Schnellkorrekturen für Compilermeldungen, Wächter für den Release-Build
 - **Laufendes Programm vor dem Build beenden** statt F2039 am Ende des Builds
 - **Ohne Kommandozeilen-Compiler** (Starter, Community): Atlas erkennt das beim Start, sagt es einmal, und Projektaufgaben mit dcc oder MSBuild nennen den Grund, statt zu scheitern (`diagnostics.editionCheck`)
