@@ -137,7 +137,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 ### [Formulare](docs/features/de/Formulare.md)
 
-<!-- Bild folgt: ![Designerleiste „Arrange“ an einem Formular](docs/images/designer.png) -->
+![Formulardesigner mit Atlas: Tab-Reihenfolge als Nummern je Container mit dem Menü zur Tab-Reihenfolge, das Fenster Atlas Structure und die Event map mit den Handlern je Komponente](docs/images/designer.png)
 - **Designer-Ansichten** mit eigenen Knöpfen in der Designer-Leiste: Abstände messen beim Ziehen und mit Alt, Formulargröße ausprobieren, Skalierung und lange Texte prüfen, sprechende Namen vorschlagen, Fenster „Atlas-Struktur“ mit Verknüpfungen der Komponenten, Datenbindung der Auswahl als Brotkrumenleiste unter dem Designer, Auswahl in einen Frame auslagern, Ereignis-Karte, Rückgängig mit Strg+Z und Schrittliste (experimentell); eigenes Desktop-Layout beim Wechsel in den Designer; Umschaltknöpfe behalten ihren Zustand über IDE-Neustarts
 - **Ungespeicherter Stand des Designers** zählt für Referenzen, Umbenennen und Prüfungen
 - **Tab-Reihenfolge** in der Designer-Leiste: Marken mit Rücksprüngen, Lücken und Doppelten, verschachtelte Container in Farben, per Klick neu vergeben, nach Lesereihenfolge sortieren

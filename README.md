@@ -137,7 +137,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 
 ### [Forms](docs/features/en/Forms.md)
 
-<!-- Screenshot pending: ![Designer bar “Arrange” on a form](docs/images/designer.png) -->
+![Form designer with Atlas: tab order shown as numbers per container with the tab order menu, the Atlas Structure window and the Event map with the handlers per component](docs/images/designer.png)
 - **Designer views** with their own buttons in the designer bar: measure distances while dragging and with Alt, try form sizes, check scaling and long texts, suggest meaningful names, Atlas Structure window with links between components, data binding of the selection as a breadcrumb bar below the designer, extract the selection to a frame, event map, undo with Ctrl+Z and a step list (experimental); own desktop layout when switching to the designer; toggle buttons keep their state across IDE restarts
 - **Unsaved designer state** is seen by references, renames and checks
 - **Tab order** in the designer bar: badges with jumps, gaps and duplicates, nested containers in colours, click-to-renumber, sort by reading order
