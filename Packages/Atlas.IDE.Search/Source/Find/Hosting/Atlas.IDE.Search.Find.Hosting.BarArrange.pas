@@ -62,20 +62,23 @@ uses
 /// an; vor dem Einhängen der Leiste (Aufbau im Konstruktor) gibt es keins: dann die Breite (Zeile ohne Rand).
 /// </summary>
 function RowWidth(ARow: TWinControl): Integer;
+var
+  mBar: TWinControl;
 begin
-  if ARow.HandleAllocated then
-  begin
-    Result := ARow.ClientWidth;
-  end
-  else
+  // Die Suchzeile ist alTop: so breit wie die Leiste. Ihre eigene Breite ist beim ersten Einhängen noch alt
+  // (die VCL richtet sie erst aus, während die Leiste schon umbricht), daher die Leiste fragen.
+  mBar := ARow;
   if (ARow.Align = alTop) and (ARow.Parent <> nil) then
   begin
-    // Ohne Fenster richtet die VCL nicht aus: Die Zeile hätte noch ihre Startbreite und bräche zu oft um.
-    Result := ARow.Parent.Width;
+    mBar := ARow.Parent;
+  end;
+  if mBar.HandleAllocated then
+  begin
+    Result := mBar.ClientWidth;
   end
   else
   begin
-    Result := ARow.Width;
+    Result := mBar.Width;
   end;
 end;
 
