@@ -29,6 +29,10 @@ type
     /// <summary>Reveal einer gesperrten Einstellung hebt den Hauptschalter hervor (#890, #628).</summary>
     [Test]
     procedure RevealLockedShowsMaster;
+    /// <summary>#3554: Der Baum wird so breit wie sein längster Knoten (bis zur Obergrenze), nichts abgeschnitten.
+    /// </summary>
+    [Test]
+    procedure TreeFitsLongestNode;
   end;
 
 implementation
@@ -149,6 +153,44 @@ begin
     TAtlasSettingsPageTree.ForgetTreeState;
   end;
 end;
+procedure TAtlasSettingsPageTreeTests.TreeFitsLongestNode;
+const
+  // Wie im Baum: Vorgabe und Obergrenze der Spalte (logische Pixel).
+  cDefaultWidth = 176;
+  cMaxWidth = 280;
+var
+  mHost: TForm;
+  mPage: TAtlasSettingsPage;
+  mTree: TTreeView;
+  mIndex: Integer;
+  mNode: TTreeNode;
+  mRight: Integer;
+begin
+  TAtlasSettingsPageTree.ForgetTreeState;
+  mHost := TForm.CreateNew(nil);
+  try
+    mPage := TAtlasSettingsPage.Create(mHost);
+    mPage.Parent := mHost;
+    mPage.HandleNeeded;
+    mTree := mPage.Navigation;
+    Assert.IsTrue(mTree.Parent.Width >= mTree.ScaleValue(cDefaultWidth), 'nie schmaler als die Vorgabe');
+    Assert.IsTrue(mTree.Parent.Width <= mTree.ScaleValue(cMaxWidth), 'höchstens die Obergrenze');
+    if mTree.Parent.Width < mTree.ScaleValue(cMaxWidth) then
+    begin
+      mTree.Canvas.Font := mTree.Font;
+      for mIndex := 0 to mTree.Items.Count - 1 do
+      begin
+        mNode := mTree.Items[mIndex];
+        mRight := (mNode.Level + 1) * mTree.Indent + mTree.Canvas.TextWidth(mNode.Text);
+        Assert.IsTrue(mRight <= mTree.ClientWidth, 'Knoten passt: ' + mNode.Text);
+      end;
+    end;
+  finally
+    mHost.Free;
+    TAtlasSettingsPageTree.ForgetTreeState;
+  end;
+end;
+
 procedure TAtlasSettingsPageTreeTests.EveryBindingOnOneNode;
 var
   mPage: TAtlasSettingsPage;

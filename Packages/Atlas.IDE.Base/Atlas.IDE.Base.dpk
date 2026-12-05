@@ -140,6 +140,7 @@ contains
   Atlas.Vcl.Forms.Dialog in '..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Dialog.pas',
   Atlas.Vcl.Forms.FillFrame in '..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.FillFrame.pas',
   Atlas.Vcl.Images.Symbol in '..\Atlas.Vcl\Source\Images\Atlas.Vcl.Images.Symbol.pas',
+  Atlas.Vcl.Options.CaptionRow in '..\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.CaptionRow.pas',
   Atlas.Vcl.Options.ChoiceBox in '..\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.ChoiceBox.pas',
   Atlas.Vcl.Options.Group in '..\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.Group.pas',
   Atlas.Vcl.Popup.Accessibility in '..\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Accessibility.pas',

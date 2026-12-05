@@ -1172,6 +1172,8 @@ uses
   Atlas.Core.Completion.Parentheses.Tests in 'IDE.Expert\Atlas.Core.Completion.Parentheses.Tests.pas',
   Atlas.Core.Completion.Preview in '..\Packages\Atlas.IDE.Base\Source\Core\Completion\Atlas.Core.Completion.Preview.pas',
   Atlas.UI.Settings.Page in '..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.pas',
+  Atlas.Vcl.Options.CaptionRow in '..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.CaptionRow.pas',
+  Atlas.Vcl.Options.CaptionRow.Tests in 'IDE.Expert\Atlas.Vcl.Options.CaptionRow.Tests.pas',
   Atlas.Vcl.Options.ChoiceBox in '..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.ChoiceBox.pas',
   Atlas.UI.Settings.Bindings in '..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Bindings.pas',
   Atlas.UI.Settings.Page.Sheets in '..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.Sheets.pas',

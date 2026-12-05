@@ -1315,6 +1315,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Core.Completion.Parentheses.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Completion\Atlas.Core.Completion.Preview.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.CaptionRow.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Options.CaptionRow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.ChoiceBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Bindings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\UI\Settings\Atlas.UI.Settings.Page.Sheets.pas"/>
