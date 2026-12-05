@@ -116,7 +116,8 @@ uses
   System.StrUtils,
   System.Math,
   System.JSON,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Core.Debug.Evaluate;
 
 type
   TNamedValue = record
@@ -233,8 +234,7 @@ end;
 class function TAtlasVisualizerFormat.ParseFields(const AText: string; out AFields: TArray<TAtlasDebugField>): Boolean;
 var
   mText, mPart: string;
-  mIndex, mDepth, mStart, mColon: Integer;
-  mInString: Boolean;
+  mColon: Integer;
   mField: TAtlasDebugField;
 
   procedure AddPart(const APart: string);
@@ -275,37 +275,11 @@ begin
   begin
     Exit;
   end;
-  mText := Copy(mText, 2, Length(mText) - 2);
-  mDepth := 0;
-  mInString := False;
-  mStart := 1;
-  for mIndex := 1 to Length(mText) do
+  // Gemeinsamer Zerleger mit dem Fenster „Auswerten“: Strings, Klammern und das Dezimalkomma („1,5“) trennen nicht.
+  for mPart in TAtlasEvalText.SplitTopLevel(Copy(mText, 2, Length(mText) - 2)) do
   begin
-    if mInString then
-    begin
-      if mText[mIndex] = '''' then
-      begin
-        mInString := False;
-      end;
-      Continue;
-    end;
-    case mText[mIndex] of
-      '''':
-        mInString := True;
-      '(', '[':
-        Inc(mDepth);
-      ')', ']':
-        Dec(mDepth);
-      ';', ',':
-        if mDepth = 0 then
-        begin
-          mPart := Copy(mText, mStart, mIndex - mStart);
-          AddPart(mPart);
-          mStart := mIndex + 1;
-        end;
-    end;
+    AddPart(mPart);
   end;
-  AddPart(Copy(mText, mStart, MaxInt));
 end;
 
 class function TAtlasVisualizerFormat.FieldValue(const AFields: TArray<TAtlasDebugField>; const AName: string;
