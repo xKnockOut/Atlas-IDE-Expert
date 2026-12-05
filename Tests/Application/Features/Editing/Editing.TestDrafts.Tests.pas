@@ -2,7 +2,8 @@
 
 // Tests für den Entwurf eines Testfalls (#1226): Methode an der Zeile finden,
 // Kopf lesen, Platzhalter je Typ, Aufruf über Objekt, Klasse oder lokales
-// Objekt, WillRaise mit Werten (#1873) und Eintragen in eine Testunit.
+// Objekt, WillRaise mit Werten (#1873), Objekte für Klassenparameter (#3570)
+// und Eintragen in eine Testunit.
 
 interface
 
@@ -39,6 +40,12 @@ type
     procedure AddToTestUnitWithoutFixtureFails;
     [Test]
     procedure ParameterizedWithTestCases;
+    [Test]
+    procedure ClassParameterGetsInstance;
+    [Test]
+    procedure ClassParametersUseFewestConstructorArguments;
+    [Test]
+    procedure ClassParameterWithLocalSubject;
   end;
 
 implementation
@@ -113,12 +120,68 @@ const
     '  TDUnitX.RegisterTestFixture(TKundeTests);'#13#10 +
     'end.'#13#10;
 
+  // Klassen als Parameter (#3570): eigener Konstruktor ohne Argumente, mit Argumenten (überladen) und nur privat.
+  cBestellText =
+    'unit Bestellung;'#13#10 +                                                          // 0
+    'interface'#13#10 +                                                                 // 1
+    'type'#13#10 +                                                                      // 2
+    '  TKunde = class'#13#10 +                                                          // 3
+    '  public'#13#10 +                                                                  // 4
+    '    constructor Create;'#13#10 +                                                   // 5
+    '    function Bonus(AKunde: TKunde): Integer;'#13#10 +                              // 6
+    '  end;'#13#10 +                                                                    // 7
+    '  TPosten = class'#13#10 +                                                         // 8
+    '  public'#13#10 +                                                                  // 9
+    '    constructor Create(ANummer: Integer; const AText: string); overload;'#13#10 + // 10
+    '    constructor Create(ANummer: Integer); overload;'#13#10 +                       // 11
+    '  end;'#13#10 +                                                                    // 12
+    '  TGeheim = class'#13#10 +                                                         // 13
+    '  private'#13#10 +                                                                 // 14
+    '    constructor Create;'#13#10 +                                                   // 15
+    '  end;'#13#10 +                                                                    // 16
+    'function Rabatt(ACustomer: TKunde): Double;'#13#10 +                               // 17
+    'procedure Buche(AKunde: TKunde; APosten: TPosten; AGeheim: TGeheim; out AKopie: TKunde);'#13#10 + // 18
+    'implementation'#13#10 +                                                            // 19
+    'function Rabatt(ACustomer: TKunde): Double;'#13#10 +                               // 20
+    'begin'#13#10 +                                                                     // 21
+    '  Result := 0;'#13#10 +                                                            // 22
+    'end;'#13#10 +                                                                      // 23
+    'procedure Buche(AKunde: TKunde; APosten: TPosten; AGeheim: TGeheim; out AKopie: TKunde);'#13#10 + // 24
+    'begin'#13#10 +                                                                     // 25
+    '  AKopie := nil;'#13#10 +                                                          // 26
+    'end;'#13#10 +                                                                      // 27
+    'constructor TKunde.Create;'#13#10 +                                                // 28
+    'begin'#13#10 +                                                                     // 29
+    'end;'#13#10 +                                                                      // 30
+    'function TKunde.Bonus(AKunde: TKunde): Integer;'#13#10 +                           // 31
+    'begin'#13#10 +                                                                     // 32
+    '  Result := 0;'#13#10 +                                                            // 33
+    'end;'#13#10 +                                                                      // 34
+    'constructor TPosten.Create(ANummer: Integer; const AText: string);'#13#10 +        // 35
+    'begin'#13#10 +                                                                     // 36
+    'end;'#13#10 +                                                                      // 37
+    'constructor TPosten.Create(ANummer: Integer);'#13#10 +                             // 38
+    'begin'#13#10 +                                                                     // 39
+    'end;'#13#10 +                                                                      // 40
+    'constructor TGeheim.Create;'#13#10 +                                               // 41
+    'begin'#13#10 +                                                                     // 42
+    'end;'#13#10 +                                                                      // 43
+    'end.'#13#10;
+
 function DraftAt(ALine: Integer; out ADraft: TTestDraft): Boolean;
 begin
   Result := TTestDrafts.DraftAt(cKundenText, TPascalLexer.Tokenize(cKundenText),
     TIndexExtractor.ExtractText(cKundenText, 'Kunden.pas', nil), ALine, ADraft);
   ADraft.Fixture := 'TKundeTests';
   ADraft.UnitName := 'Kunden';
+end;
+
+function BestellDraftAt(ALine: Integer; out ADraft: TTestDraft): Boolean;
+begin
+  Result := TTestDrafts.DraftAt(cBestellText, TPascalLexer.Tokenize(cBestellText),
+    TIndexExtractor.ExtractText(cBestellText, 'Bestellung.pas', nil), ALine, ADraft);
+  ADraft.Fixture := 'TBestellungTests';
+  ADraft.UnitName := 'Bestellung';
 end;
 
 /// <summary>Der Rumpf AMethod in einer Testunit parst ohne Fehler.</summary>
@@ -379,6 +442,73 @@ begin
   Assert.IsTrue(ContainsStr(mNewText, '    procedure TestBerechne;'#13#10'    [TestCase(''Eins'', ''1,2,3'')]'#13#10 +
     '    [TestCase(''Null'', ''0,0,0'')]'#13#10'    procedure TestSummeGrenzen(const A: Integer; ' +
     'const B: Integer; const AExpected: Integer);'#13#10'  end;'), mNewText);
+end;
+
+procedure TTestDraftsTests.ClassParameterGetsInstance;
+var
+  mDraft: TTestDraft;
+  mText: string;
+begin
+  // Default(TKunde) wäre nil und der Entwurf stürzte mit einer Zugriffsverletzung ab statt mit Assert.Fail.
+  Assert.IsTrue(BestellDraftAt(22, mDraft));
+  Assert.IsTrue(mDraft.Parameters[0].ClassType);
+  Assert.AreEqual('TKunde.Create', mDraft.Parameters[0].CreateText);
+  mText := TTestDrafts.MethodText(mDraft, #13#10);
+  Assert.IsTrue(Parses(mText), mText);
+  Assert.IsFalse(ContainsStr(mText, 'Default(TKunde)'), mText);
+  Assert.IsTrue(ContainsStr(mText, 'var'#13#10'  Customer: TKunde;'#13#10'  Actual: Double;'#13#10'begin'#13#10 +
+    '  Customer := TKunde.Create;'#13#10'  try'#13#10'    // '), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Actual := Rabatt(Customer);'), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Assert.Fail('), mText);
+  Assert.IsTrue(EndsStr('  finally'#13#10'    Customer.Free;'#13#10'  end;'#13#10'end;', mText), mText);
+end;
+
+procedure TTestDraftsTests.ClassParametersUseFewestConstructorArguments;
+var
+  mDraft: TTestDraft;
+  mText: string;
+begin
+  Assert.IsTrue(BestellDraftAt(26, mDraft));
+  Assert.AreEqual('TPosten.Create(0)', mDraft.Parameters[1].CreateText);
+  Assert.IsTrue(mDraft.Parameters[2].ClassType, 'TGeheim ist eine Klasse');
+  Assert.AreEqual('', mDraft.Parameters[2].CreateText, 'kein öffentlicher Konstruktor');
+  Assert.IsFalse(mDraft.Parameters[3].ClassType, 'out-Parameter legt die Routine selbst an');
+  mText := TTestDrafts.MethodText(mDraft, #13#10);
+  Assert.IsTrue(Parses(mText), mText);
+  // Das erste Objekt vor try, die übrigen mit nil vorbelegt und im try angelegt: Scheitert ein Konstruktor,
+  // gibt finally nur Angelegtes frei.
+  Assert.IsTrue(ContainsStr(mText, 'begin'#13#10'  Kunde := TKunde.Create;'#13#10'  Posten := nil;'#13#10 +
+    '  Geheim := nil;'#13#10'  try'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Posten := TPosten.Create(0);'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Geheim := nil; // TODO: TGeheim anlegen'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Kopie := nil;'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Buche(Kunde, Posten, Geheim, Kopie);'), mText);
+  Assert.IsTrue(EndsStr('  finally'#13#10'    Geheim.Free;'#13#10'    Posten.Free;'#13#10'    Kunde.Free;'#13#10 +
+    '  end;'#13#10'end;', mText), mText);
+end;
+
+procedure TTestDraftsTests.ClassParameterWithLocalSubject;
+var
+  mDraft: TTestDraft;
+  mText: string;
+begin
+  Assert.IsTrue(BestellDraftAt(33, mDraft));
+  mDraft.CreateText := 'TKunde.Create';
+  mText := TTestDrafts.MethodText(mDraft, #13#10);
+  Assert.IsTrue(Parses(mText), mText);
+  Assert.IsTrue(ContainsStr(mText, 'begin'#13#10'  Subject := TKunde.Create;'#13#10'  Kunde := nil;'#13#10 +
+    '  try'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Kunde := TKunde.Create;'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Actual := Subject.Bonus(Kunde);'), mText);
+  Assert.IsTrue(EndsStr('  finally'#13#10'    Kunde.Free;'#13#10'    Subject.Free;'#13#10'  end;'#13#10'end;', mText),
+    mText);
+  // Mit Feld der Testklasse als Objekt unter Test: der Parameter führt die Freigabe an.
+  mDraft.Subject := 'FSubject';
+  mText := TTestDrafts.MethodText(mDraft, #13#10);
+  Assert.IsTrue(Parses(mText), mText);
+  Assert.IsTrue(ContainsStr(mText, 'begin'#13#10'  Kunde := TKunde.Create;'#13#10'  try'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Actual := FSubject.Bonus(Kunde);'), mText);
+  Assert.IsTrue(EndsStr('  finally'#13#10'    Kunde.Free;'#13#10'  end;'#13#10'end;', mText), mText);
 end;
 
 initialization

@@ -561,7 +561,7 @@ begin
   APlace.Draft.UnitName := ATarget.UnitName;
   if not APlace.Draft.ClassMethod and (APlace.Draft.ClassName <> '') then
   begin
-    APlace.Draft.CreateText := TTestUnits.CreateExpression(ATarget.Source, APlace.Draft.ClassName);
+    APlace.Draft.CreateText := TTestDrafts.InstanceText(ATarget.Source, APlace.Draft.ClassName);
   end;
 end;
 
