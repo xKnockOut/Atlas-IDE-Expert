@@ -203,7 +203,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 ### [Einstellungen](docs/features/de/Einstellungen.md)
 
-<!-- Bild folgt: ![Atlas-Optionen als Baum mit Suche](docs/images/settings.png) -->
+![Atlas-Optionen in der IDE: eine Seite je Modul, Baum aller Einstellungen der Seite mit eigener Suche, Funktionen des Bereichs mit Schaltern und Links zu den Details](docs/images/settings.png)
 - **Optionsseite als Baum**, jede Funktion mit eigenem Schalter
 - **Einstellungen suchen** über dem Baum (Strg+F) und mit `@` in der Befehlspalette, auch nach Schlüssel, Synonym oder mit Tippfehler; Alt+Enter schaltet Schnellschalter direkt um
 - **Modulschalter** für ganze Bereiche wie Debuggen, Tests oder Issue-Tracker; jedes Modul bringt seine Einstellungen selbst mit, ohne installiertes Modul fehlen sie
