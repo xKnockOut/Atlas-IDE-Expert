@@ -127,7 +127,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 
 ### [Refactorings and code actions](docs/features/en/Refactorings.md)
 
-![Unknown identifier VipDiscount: Atlas offers to create a local variable or a constant with the fitting type](docs/images/code-actions.png)
+![Alt+Enter on the unknown identifier VipDiscount: create a local variable or a constant with the fitting type, suppress the finding, hand it to an AI assistant, or create a test case](docs/images/code-actions.png)
 
 ![Rename “Revenue” to “TotalRevenue”: preview of all 5 places in 4 files including the test unit, before and after](docs/images/refactoring.png)
 - **Rename** project-wide including forms, **change signature**, **change type** along the data flow, **safe delete**

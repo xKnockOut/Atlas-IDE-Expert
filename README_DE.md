@@ -127,7 +127,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 ### [Umbauen und Code-Aktionen](docs/features/de/Umbauen.md)
 
-![Unbekannter Bezeichner VipDiscount: Atlas bietet an, eine lokale Variable oder eine Konstante mit passendem Typ anzulegen](docs/images/code-actions.png)
+![Alt+Enter auf dem unbekannten Bezeichner VipDiscount: lokale Variable oder Konstante mit passendem Typ anlegen, Befund unterdrücken, an einen KI-Assistenten geben oder einen Testfall anlegen](docs/images/code-actions.png)
 
 ![Umbenennen von „Revenue“ in „TotalRevenue“: Vorschau aller 5 Stellen in 4 Dateien einschließlich der Testunit, vorher und nachher](docs/images/refactoring.png)
 - **Umbenennen** projektweit samt Formularen, **Signatur ändern**, **Typ ändern** über den Datenfluss, **sicheres Löschen**
