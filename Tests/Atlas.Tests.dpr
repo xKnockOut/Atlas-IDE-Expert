@@ -812,6 +812,8 @@ uses
   Atlas.Vcl.Theme.Scaling.Tests in 'IDE.Expert\Atlas.Vcl.Theme.Scaling.Tests.pas',
   Atlas.Vcl.Controls.ListBox in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListBox.pas',
   Atlas.Vcl.Controls.ListBox.Tests in 'IDE.Expert\Atlas.Vcl.Controls.ListBox.Tests.pas',
+  Atlas.Vcl.Controls.WrapCheckBox in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapCheckBox.pas',
+  Atlas.Vcl.Controls.WrapCheckBox.Tests in 'IDE.Expert\Atlas.Vcl.Controls.WrapCheckBox.Tests.pas',
   Atlas.Vcl.Controls.WrapLabel in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapLabel.pas',
   Atlas.Vcl.Controls.WrapLabel.Tests in 'IDE.Expert\Atlas.Vcl.Controls.WrapLabel.Tests.pas',
   Atlas.Vcl.Controls.ZoomView in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ZoomView.pas',
