@@ -68,7 +68,6 @@ type
     procedure ToggleClick(Sender: TObject);
     procedure ShowAllClick(Sender: TObject);
     procedure TakeOrder(AControl: TControl);
-    procedure ShowInPlace(AControl: TControl);
     procedure SetShown(AControl: TControl; AShown: Boolean);
     procedure ResetHidden;
   public
@@ -439,40 +438,13 @@ begin
   FOrders := FOrders + [mOrder];
 end;
 
-/// <summary>AControl (alTop/alBottom) vor das nächste sichtbare Geschwister seiner gemerkten Reihenfolge setzen, bevor
-/// es sichtbar wird; sonst stellt die VCL es ans Ende.</summary>
-procedure TAtlasBarCustomizer.ShowInPlace(AControl: TControl);
+/// <summary>AControl zeigen oder verbergen; alTop/alBottom vor dem Zeigen vor das nächste sichtbare Geschwister
+/// seiner gemerkten Reihenfolge setzen, sonst stellt die VCL es ans Ende.</summary>
+procedure TAtlasBarCustomizer.SetShown(AControl: TControl; AShown: Boolean);
 var
   mOrder: TOrder;
   mIndex: Integer;
   mFound: Boolean;
-begin
-  for mOrder in FOrders do
-  begin
-    if mOrder.Parent <> AControl.Parent then
-    begin
-      Continue;
-    end;
-    mFound := False;
-    for mIndex := 0 to High(mOrder.Controls) do
-    begin
-      if mOrder.Controls[mIndex] = AControl then
-      begin
-        mFound := True;
-      end
-      else if mFound and mOrder.Controls[mIndex].Visible and
-        (mOrder.Controls[mIndex].Align = AControl.Align) then
-      begin
-        AControl.Top := mOrder.Controls[mIndex].Top - 1;
-        Exit;
-      end;
-    end;
-    AControl.Top := AControl.Parent.ClientHeight;
-    Exit;
-  end;
-end;
-
-procedure TAtlasBarCustomizer.SetShown(AControl: TControl; AShown: Boolean);
 begin
   if AControl.Visible = AShown then
   begin
@@ -480,7 +452,30 @@ begin
   end;
   if AShown and (AControl.Align in [alTop, alBottom]) then
   begin
-    ShowInPlace(AControl);
+    // An den alten Platz: knapp über den nächsten sichtbaren Nachbarn gleicher Ausrichtung, sonst ans Ende.
+    for mOrder in FOrders do
+    begin
+      if mOrder.Parent <> AControl.Parent then
+      begin
+        Continue;
+      end;
+      AControl.Top := AControl.Parent.ClientHeight;
+      mFound := False;
+      for mIndex := 0 to High(mOrder.Controls) do
+      begin
+        if mOrder.Controls[mIndex] = AControl then
+        begin
+          mFound := True;
+        end
+        else if mFound and mOrder.Controls[mIndex].Visible and
+          (mOrder.Controls[mIndex].Align = AControl.Align) then
+        begin
+          AControl.Top := mOrder.Controls[mIndex].Top - 1;
+          Break;
+        end;
+      end;
+      Break;
+    end;
   end;
   AControl.Visible := AShown;
 end;

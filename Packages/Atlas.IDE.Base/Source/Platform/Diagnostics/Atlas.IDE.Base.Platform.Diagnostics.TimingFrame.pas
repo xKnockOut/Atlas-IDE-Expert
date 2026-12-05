@@ -6,7 +6,8 @@
 // Budget aus #409; Werte über dem Budget stehen fett in Warnfarbe auf
 // abgesetzter Fläche. Je Quelle der Vervollständigung eine Zeile mit ihrem
 // Namen. Unten „Dateinamen in den Bericht“ (aus) und „Bericht kopieren“, das
-// OnCopy mit dieser Wahl aufruft; beide lassen sich ausblenden (Leiste anpassen, #3546). Die Zeilen kommen aus TAtlasTimingRows; die
+// OnCopy mit dieser Wahl aufruft; beide lassen sich ausblenden (Leiste
+// anpassen, #3546). Die Zeilen kommen aus TAtlasTimingRows; die
 // IDE-Schicht bettet den Frame in ein andockbares Fenster ein und ruft
 // SetQueries. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
 // Frames eine Ressource verlangt; aufgebaut wird im Code.
