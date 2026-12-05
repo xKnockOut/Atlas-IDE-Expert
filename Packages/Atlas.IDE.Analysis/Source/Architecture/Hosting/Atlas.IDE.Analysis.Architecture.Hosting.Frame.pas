@@ -56,7 +56,8 @@ uses
   Vcl.Menus,
   Atlas.IDE.Analysis.Architecture.Contract,
   Atlas.IDE.Analysis.Architecture.Hosting.Map,
-  Atlas.IDE.Analysis.Architecture.Hosting.Slider;
+  Atlas.IDE.Analysis.Architecture.Hosting.Slider,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 type
   /// <summary>Listen und Bäume des Frames, deren Text TAtlasArchitectureFrame.ListText liefert.</summary>
@@ -166,6 +167,8 @@ type
 
     /// <summary>Gezeigte Daten, Einstellungen und Zeilen der Listen.</summary>
     TState = record
+      /// <summary>Leiste anpassen (#3546); gehört dem Frame.</summary>
+      Bars: TAtlasBarCustomizer;
       Model: TAtlasArchitectureModel;
       HasModel: Boolean;
       MessageText: string;
@@ -1599,6 +1602,54 @@ end;
 
 { TAtlasArchitectureFrame }
 
+procedure ArchitectureClearFilter(AFrame: TArchFrame; const AId: string);
+begin
+  AFrame.FState.Bars.SetOnHide(AId,
+    procedure
+    begin
+      AFrame.FParts.Filter.Text := '';
+    end);
+end;
+
+/// <summary>Leiste anpassen (#3546): obere Leiste, Leiste der Übersicht und Statuszeile.</summary>
+procedure CustomizeBar(AFrame: TArchFrame);
+var
+  mBars: TAtlasBarCustomizer;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'analysis.architecture');
+  AFrame.FState.Bars := mBars;
+  mBars.AddControl('refresh', AFrame.FParts.Refresh);
+  mBars.AddControl('saveReport', AFrame.FParts.Save);
+  mBars.AddControl('saveState', AFrame.FParts.SaveState);
+  mBars.AddControl('compare', AFrame.FParts.Compare);
+  mBars.EndGroup;
+  mBars.Add('scope', TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureScopeCaption),
+    [AFrame.FParts.Scope]);
+  mBars.AddControl('libraryUnits', AFrame.FParts.LibraryUnits);
+  mBars.Add('resolution', AFrame.FParts.ResolutionCaption.Caption,
+    [AFrame.FParts.ResolutionCaption, AFrame.FParts.Resolution, AFrame.FParts.ResolutionInfo]);
+  mBars.SetAvailable('resolution',
+    function: Boolean
+    begin
+      Result := AFrame.FState.ShowResolution;
+    end);
+  mBars.Add('filter', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Filter]);
+  ArchitectureClearFilter(AFrame, 'filter');
+  mBars.EndGroup;
+  mBars.AddControl('fit', AFrame.FParts.Fit);
+  mBars.AddControl('names', AFrame.FParts.Names);
+  mBars.AddControl('implementationUses', AFrame.FParts.ImplementationUses);
+  mBars.AddControl('markCycles', AFrame.FParts.MarkCycles);
+  mBars.AddControl('changes', AFrame.FParts.Changes);
+  mBars.AddControl('subsystems', AFrame.FParts.SubsystemsButton);
+  mBars.EndGroup;
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AFrame.FParts.Status]);
+  mBars.AddBars([AFrame.FParts.Top, AFrame.FParts.MapBar]);
+  mBars.AttachMenu(AFrame.FParts.Status);
+  mBars.AttachMenu(AFrame.FParts.Pages);
+  mBars.Load;
+end;
+
 constructor TAtlasArchitectureFrame.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
@@ -1617,6 +1668,7 @@ begin
   BuildSubsystems(Self);
   BuildCyclesAndCrossLinks(Self);
   BuildComparison(Self);
+  CustomizeBar(Self);
 end;
 
 procedure TAtlasArchitectureFrame.SetScopeValue(const AValue: string);
@@ -1653,6 +1705,10 @@ begin
   FParts.ResolutionCaption.Visible := AValue;
   FParts.Resolution.Visible := AValue;
   FParts.ResolutionInfo.Visible := AValue;
+  if Assigned(FState.Bars) then
+  begin
+    FState.Bars.Apply;
+  end;
 end;
 
 procedure TAtlasArchitectureFrame.CreateWnd;

@@ -24,6 +24,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Theme.Service,
+  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -113,6 +114,8 @@ begin
   TAtlasIdeCounterpart.ApplySettings;
   // editor.statusBar* (#1155); das Atlas-Feld zieht um oder zurück (RequestRefresh am Ende).
   TAtlasIdeStatusBar.ApplySettings;
+  // ui.windowBars.hiddenControls: Leisten aller offenen Andockfenster neu lesen (#3546).
+  TAtlasBarCustomizer.ApplyAll;
   // editor.gitGutter, editor.gitBlame (#507): übernimmt das Modul Versionsverwaltung (#1905).
 end;
 

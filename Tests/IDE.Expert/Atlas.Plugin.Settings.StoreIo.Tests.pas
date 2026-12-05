@@ -857,6 +857,7 @@ begin
   ASettings.ProblemsWindowGroupBy := 'category';
   ASettings.ProblemsWindowColumns := 'kind:70,-rule';
   ASettings.ProblemsWindowHiddenControls := ' STATUS, info ,unbekannt';
+  ASettings.WindowBarsHidden := 'b.win: tag ;a.win:run,RUN';
   ASettings.ProblemsWindowCompiler := True;
   ASettings.ProblemsWindowFollowCursor := False;
   ASettings.ProblemsWindowKey := $C051;
@@ -878,6 +879,7 @@ begin
   Assert.AreEqual('category', ALoaded.ProblemsWindowGroupBy);
   Assert.AreEqual('kind:70,-rule', ALoaded.ProblemsWindowColumns);
   Assert.AreEqual('info,status', ALoaded.ProblemsWindowHiddenControls, '#3541: bereinigt, in Reihenfolge der Leiste');
+  Assert.AreEqual('a.win:run;b.win:tag', ALoaded.WindowBarsHidden, 'Leisten der Fenster: bereinigt und geordnet');
   Assert.IsTrue(ALoaded.ProblemsWindowCompiler);
   Assert.IsFalse(ALoaded.ProblemsWindowFollowCursor);
   Assert.AreEqual($C051, ALoaded.ProblemsWindowKey);
@@ -933,6 +935,7 @@ begin
   Assert.AreEqual('file', mSettings.ProblemsWindowGroupBy);
   Assert.AreEqual('', mSettings.ProblemsWindowColumns);
   Assert.AreEqual('', mSettings.ProblemsWindowHiddenControls, '#3541: alles sichtbar');
+  Assert.AreEqual('', mSettings.WindowBarsHidden, 'Leisten der Fenster: alles sichtbar');
   Assert.IsFalse(mSettings.ProblemsWindowCompiler);
   Assert.IsTrue(mSettings.ProblemsWindowFollowCursor);
   Assert.AreEqual($C050, mSettings.ProblemsWindowKey, 'Strg+Alt+P');

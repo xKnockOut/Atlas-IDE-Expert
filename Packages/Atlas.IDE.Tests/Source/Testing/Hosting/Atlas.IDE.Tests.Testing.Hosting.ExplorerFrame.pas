@@ -41,6 +41,7 @@ uses
   Atlas.IDE.Tests.Testing.Contract.Explorer,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerDetails,
   Atlas.IDE.Tests.Testing.Hosting.ListBar,
+  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.Vcl.Forms.FillFrame;
 
 type
@@ -58,6 +59,10 @@ type
     FFilterChecks: array[TAtlasTestFilter] of TCheckBox;
     FSearch: TEdit;
     FStatus: TLabel;
+    FStatusBar: TPanel;
+    /// <summary>Fließende Leisten (Knöpfe, Filter) für „Leiste anpassen“.</summary>
+    FFlows: TArray<TWinControl>;
+    FBars: TAtlasBarCustomizer;
     FProjects: TArray<string>;
     FProjectIndex: Integer;
     FHandlers: TAtlasTestsExplorerHandlers;
@@ -72,6 +77,8 @@ type
     procedure ButtonClick(Sender: TObject);
     procedure FilterChange(Sender: TObject);
     procedure ProjectChange(Sender: TObject);
+    /// <summary>Leiste anpassen (#3546): Elemente beim Baustein melden; geladen wird im Frame.</summary>
+    procedure CustomizeBar;
   public
     /// <summary>Leisten oben auf AFrame anlegen.</summary>
     constructor Create(AFrame: TCustomFrame); reintroduce;
@@ -87,6 +94,7 @@ type
     function SearchText: string;
     property Handlers: TAtlasTestsExplorerHandlers read FHandlers write FHandlers;
     property StatusLabel: TLabel read FStatus;
+    property Bars: TAtlasBarCustomizer read FBars;
   end;
 
   /// <summary>Teiler über den Einzelheiten: merkt die zuletzt gezogene Höhe und passt sie an den Platz neben dem
@@ -213,6 +221,30 @@ const
   /// <summary>Hintergrund der Punktbilder, wird durchsichtig.</summary>
   cMaskColor = clFuchsia;
 
+const
+  /// <summary>Kennungen der Filter für „Leiste anpassen“ (#3546).</summary>
+  cFilterIds: array[TAtlasTestFilter] of string = ('failed', 'notRun', 'stale', 'slow', 'flaky');
+
+/// <summary>Ausgeblendeter Filter: nicht angekreuzt, filtert also nicht.</summary>
+function UncheckProc(ACheck: TCheckBox): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      ACheck.Checked := False;
+    end;
+end;
+
+/// <summary>Ausgeblendete Suche: leer.</summary>
+function ClearProc(AEdit: TEdit): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      AEdit.Text := '';
+    end;
+end;
+
 { TAtlasTestsExplorerBar }
 
 constructor TAtlasTestsExplorerBar.Create(AFrame: TCustomFrame);
@@ -227,6 +259,7 @@ begin
   mTop := BuildButtonRow(FProjectBar.Top + FProjectBar.Height);
   mTop := BuildFilterRow(mTop);
   mStatusBar := NewPanel(mTop, Scaled96(cBarHeight - cGap));
+  FStatusBar := mStatusBar;
   // Volle Breite und mit „…“ gekürzt: Bei schmalem Fenster lief die Zahlenzeile sonst unter den Rand.
   FStatus := TLabel.Create(FFrame);
   FStatus.AutoSize := False;
@@ -237,6 +270,40 @@ begin
   FStatus.Margins.SetBounds(Scaled96(cGap), Scaled96(cGap) div 2, Scaled96(cGap), 0);
   FStatus.Align := alClient;
   FStatus.Parent := mStatusBar;
+  CustomizeBar;
+end;
+
+procedure TAtlasTestsExplorerBar.CustomizeBar;
+var
+  mFilter: TAtlasTestFilter;
+  mCheck: TCheckBox;
+begin
+  FBars := TAtlasBarCustomizer.Create(FFrame, 'atlas.tests');
+  FBars.Add('project', TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerProject).TrimRight([':']),
+    [FProjectBar]);
+  // Die Projektzeile gibt es nur bei mehreren Testprojekten.
+  FBars.SetAvailable('project',
+    function: Boolean
+    begin
+      Result := Length(FProjects) > 1;
+    end);
+  FBars.AddControl('runAll', FRunAll);
+  FBars.AddControl('runSelected', FRunSelected);
+  FBars.AddControl('debugSelected', FDebugSelected);
+  FBars.AddControl('refresh', FRefresh);
+  FBars.EndGroup;
+  for mFilter := Low(TAtlasTestFilter) to High(TAtlasTestFilter) do
+  begin
+    mCheck := FFilterChecks[mFilter];
+    FBars.AddControl(cFilterIds[mFilter], mCheck);
+    FBars.SetOnHide(cFilterIds[mFilter], UncheckProc(mCheck));
+  end;
+  FBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [FSearch]);
+  FBars.SetOnHide('search', ClearProc(FSearch));
+  FBars.EndGroup;
+  FBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [FStatusBar]);
+  FBars.AddBars(FFlows);
+  FBars.AttachMenu(FStatus);
 end;
 
 function TAtlasTestsExplorerBar.Scaled96(AValue: Integer): Integer;
@@ -267,6 +334,7 @@ begin
   Result.AutoSize := True;
   Result.Align := alTop;
   Result.Parent := FFrame;
+  FFlows := FFlows + [Result];
 end;
 
 /// <summary>Breite von AText in der Schrift des Frames.</summary>
@@ -402,7 +470,8 @@ procedure TAtlasTestsExplorerBar.SetProjects(const ANames: TArray<string>; AInde
 begin
   FProjects := ANames;
   FProjectIndex := AIndex;
-  FProjectBar.Visible := Length(ANames) > 1;
+  // Sichtbar bei mehreren Testprojekten, wenn nicht ausgeblendet (SetAvailable in CustomizeBar).
+  FBars.Apply;
   if FFrame.HandleAllocated then
   begin
     FillProjects;
@@ -613,6 +682,14 @@ begin
   FSplit := TAtlasTestsDetailsSplit.CreateIn(Self, FDetails.Panel);
   BuildTree;
   FListBar := TAtlasTestsListBar.Create(Self, FTree);
+  // „Leiste anpassen“ auch im Kontextmenü des Baums; ohne Testlisten hat der Baum nur dieses Menü.
+  FBar.Bars.AddToMenu(FListBar.TreeMenu, -1);
+  FListBar.FallbackMenu := FBar.Bars.BarMenu;
+  if FTree.PopupMenu = nil then
+  begin
+    FTree.PopupMenu := FBar.Bars.BarMenu;
+  end;
+  FBar.Bars.Load;
 end;
 
 procedure TAtlasTestsExplorerFrame.BuildTree;
@@ -635,6 +712,7 @@ begin
   mFooter.Margins.SetBounds(mGap, mGap div 2, mGap, mGap div 2);
   mFooter.Align := alBottom;
   mFooter.Parent := mTreeArea;
+  FBar.Bars.Add('keys', TAtlasBarCustomizer.Text(TAtlasBarTextId.KeyLine), [mFooter]);
   FTree := TTreeView.Create(Self);
   FTree.Align := alClient;
   FTree.ReadOnly := True;

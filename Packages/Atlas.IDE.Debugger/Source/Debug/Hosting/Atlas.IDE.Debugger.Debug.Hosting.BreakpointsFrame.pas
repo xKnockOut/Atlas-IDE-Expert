@@ -150,6 +150,7 @@ uses
   Winapi.Windows,
   Winapi.CommCtrl,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 {$R *.dfm}
@@ -177,6 +178,8 @@ const
     TAtlasBreakpointsTextId.BreakpointsColumnPassCount, TAtlasBreakpointsTextId.BreakpointsColumnHits,
     TAtlasBreakpointsTextId.BreakpointsColumnTags, TAtlasBreakpointsTextId.BreakpointsColumnGroup,
     TAtlasBreakpointsTextId.BreakpointsColumnSet, TAtlasBreakpointsTextId.BreakpointsColumnRules);
+  /// <summary>Kennungen der Filterchips für „Leiste anpassen“ (#3546).</summary>
+  cChipIds: array[TAtlasBreakpointFilter] of string = ('active', 'condition', 'neverHit', 'notEffective');
   cChipTexts: array[TAtlasBreakpointFilter] of TAtlasBreakpointsTextId = (TAtlasBreakpointsTextId.BreakpointsChipActive,
     TAtlasBreakpointsTextId.BreakpointsChipCondition, TAtlasBreakpointsTextId.BreakpointsChipNeverHit,
     TAtlasBreakpointsTextId.BreakpointsChipNotEffective);
@@ -712,6 +715,51 @@ end;
 
 { TAtlasDebugBreakpointsFrame }
 
+/// <summary>Ausgeblendeter Filterchip: nicht angekreuzt, filtert also nicht.</summary>
+function UncheckChip(AChip: TCheckBox): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      AChip.Checked := False;
+    end;
+end;
+
+/// <summary>Leiste anpassen (#3546): Suche, Gruppierung, Filterchips, Zähler, Etiketten und Zusammenfassung einzeln
+/// ausblenden; leere Leisten verschwinden. Ein ausgeblendeter Filter filtert nicht.</summary>
+procedure CustomizeBar(AFrame: TFrame; const AControls: TAtlasDebugBreakpointsFrame.TControls);
+var
+  mBars: TAtlasBarCustomizer;
+  mFilter: TAtlasBreakpointFilter;
+  mSearch: TEdit;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'debugger.breakpoints');
+  mSearch := AControls.Search;
+  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [mSearch]);
+  mBars.SetOnHide('search',
+    procedure
+    begin
+      mSearch.Text := '';
+    end);
+  mBars.EndGroup;
+  mBars.Add('grouping', TAtlasBarCustomizer.Text(TAtlasBarTextId.Grouping), [AControls.Grouping]);
+  for mFilter := Low(TAtlasBreakpointFilter) to High(TAtlasBreakpointFilter) do
+  begin
+    mBars.AddControl(cChipIds[mFilter], AControls.Chips[mFilter]);
+    mBars.SetOnHide(cChipIds[mFilter], UncheckChip(AControls.Chips[mFilter]));
+  end;
+  mBars.AddControl('resetHits', AControls.ResetHits);
+  mBars.EndGroup;
+  mBars.Add('tags', TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointsColumnTags),
+    [AControls.Tag, AControls.AddTag, AControls.RemoveTag]);
+  mBars.EndGroup;
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AControls.Summary]);
+  mBars.AddBars([mSearch.Parent, AControls.Grouping.Parent, AControls.Tag.Parent]);
+  mBars.AttachMenu(AControls.Summary);
+  mBars.AddToMenu(AControls.Menu, -1);
+  mBars.Load;
+end;
+
 constructor TAtlasDebugBreakpointsFrame.Create(AOwner: TComponent);
 var
   mActions: TBreakpointsActions;
@@ -728,6 +776,7 @@ begin
   CreateTagBar(Self, mActions);
   CreateList(Self, mActions);
   CreateMenu(Self, mActions);
+  CustomizeBar(Self, FControls);
   SetUndoCount(0);
 end;
 

@@ -149,7 +149,8 @@ uses
   System.UITypes,
   Vcl.Graphics,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Help.DocBrowser.Hosting.Texts;
+  Atlas.IDE.Help.DocBrowser.Hosting.Texts,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 {$R *.dfm}
 
@@ -488,6 +489,42 @@ end;
 
 { TAtlasDocBrowserFrame }
 
+/// <summary>Leiste anpassen (#3546): Knopfleiste, Tasten- und Statuszeile; ausgeblendete Filter wirken nicht.
+/// </summary>
+procedure CustomizeBar(AFrame: TAtlasDocBrowserFrame);
+var
+  mBars: TAtlasBarCustomizer;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'help.docBrowser');
+  mBars.AddControl('back', AFrame.FParts.Back);
+  mBars.AddControl('forward', AFrame.FParts.Ahead);
+  mBars.AddControl('source', AFrame.FParts.Source);
+  mBars.AddControl('createDoc', AFrame.FParts.CreateDoc);
+  mBars.AddControl('browser', AFrame.FParts.Browser);
+  mBars.EndGroup;
+  mBars.AddControl('onlyUndocumented', AFrame.FParts.OnlyUndocumented);
+  mBars.SetOnHide('onlyUndocumented',
+    procedure
+    begin
+      AFrame.FParts.OnlyUndocumented.Checked := False;
+    end);
+  mBars.AddControl('linkEditor', AFrame.FParts.LinkEditor);
+  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Search]);
+  mBars.SetOnHide('search',
+    procedure
+    begin
+      AFrame.FParts.Search.Text := '';
+    end);
+  mBars.EndGroup;
+  mBars.Add('keys', TAtlasBarCustomizer.Text(TAtlasBarTextId.KeyLine), [AFrame.FParts.Keys]);
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AFrame.FParts.Status]);
+  mBars.AddBars([AFrame.FParts.Bar]);
+  mBars.AttachMenu(AFrame.FParts.Tree);
+  mBars.AttachMenu(AFrame.FParts.Keys);
+  mBars.AttachMenu(AFrame.FParts.Status);
+  mBars.Load;
+end;
+
 constructor TAtlasDocBrowserFrame.Create(AOwner: TComponent);
 var
   mEvents: TEvents;
@@ -518,6 +555,7 @@ begin
       end;
     end;
   SetCommands(False, False, False, False, False);
+  CustomizeBar(Self);
 end;
 
 destructor TAtlasDocBrowserFrame.Destroy;
@@ -866,7 +904,8 @@ end;
 
 function TAtlasDocBrowserFrame.OnlyUndocumented: Boolean;
 begin
-  Result := FParts.OnlyUndocumented.Checked;
+  // Ausgeblendet (Leiste anpassen, #3546) wirkt der Filter nicht.
+  Result := FParts.OnlyUndocumented.Checked and FParts.OnlyUndocumented.Visible;
 end;
 
 function TAtlasDocBrowserFrame.LinkWithEditor: Boolean;

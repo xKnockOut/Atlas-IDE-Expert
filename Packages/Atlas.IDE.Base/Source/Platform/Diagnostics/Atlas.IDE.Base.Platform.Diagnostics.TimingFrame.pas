@@ -6,7 +6,8 @@
 // Budget aus #409; Werte über dem Budget stehen fett in Warnfarbe auf
 // abgesetzter Fläche. Je Quelle der Vervollständigung eine Zeile mit ihrem
 // Namen. Unten „Dateinamen in den Bericht“ (aus) und „Bericht kopieren“, das
-// OnCopy mit dieser Wahl aufruft. Die Zeilen kommen aus TAtlasTimingRows; die
+// OnCopy mit dieser Wahl aufruft; beide lassen sich ausblenden (Leiste
+// anpassen, #3546). Die Zeilen kommen aus TAtlasTimingRows; die
 // IDE-Schicht bettet den Frame in ein andockbares Fenster ein und ruft
 // SetQueries. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
 // Frames eine Ressource verlangt; aufgebaut wird im Code.
@@ -50,6 +51,8 @@ type
     procedure DrawRow(const ABounds: TRect; ATop: Integer; const ARow: TAtlasTimingRow);
     procedure CopyClick(Sender: TObject);
     procedure UpdateTitle;
+    /// <summary>Leiste anpassen (#3546): Dateinamen, Kopieren samt Hinweis.</summary>
+    procedure CustomizeBar;
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Abfragen, älteste zuerst; zeichnet neu.</summary>
@@ -75,7 +78,9 @@ implementation
 uses
   Atlas.Plugin.Style.Color,
   Winapi.Windows,
+  Vcl.Menus,
   Atlas.Plugin.Diagnostics.Strings,
+  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.Vcl.Theme.Service;
 
 const
@@ -106,6 +111,17 @@ begin
 end;
 
 { TAtlasTimingFrame }
+
+procedure TAtlasTimingFrame.CustomizeBar;
+var
+  mBars: TAtlasBarCustomizer;
+begin
+  mBars := TAtlasBarCustomizer.Create(Self, 'atlas.timing');
+  mBars.AddControl('fileNames', FFileNames);
+  mBars.Add('copy', StripHotkey(FCopy.Caption), [FCopy, FNote]);
+  mBars.AddBars([FBottom]);
+  mBars.Load;
+end;
 
 constructor TAtlasTimingFrame.Create(AOwner: TComponent);
 begin
@@ -162,6 +178,7 @@ begin
   FGrid.Align := alClient;
   FGrid.AlignWithMargins := True;
   FGrid.OnPaint := GridPaint;
+  CustomizeBar;
   SetQueries(nil);
 end;
 

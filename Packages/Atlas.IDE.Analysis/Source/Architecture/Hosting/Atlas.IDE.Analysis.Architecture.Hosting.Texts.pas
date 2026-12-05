@@ -38,7 +38,8 @@ type
     ArchitectureExplanationSettings, ArchitectureSplitShare, ArchitectureSplitCohesion, ArchitectureSettingOff,
     ArchitectureFoundationsGroup, ArchitectureFoundationsAttach, ArchitectureFoundationsSeparate,
     ArchitectureRenameSubsystems, ArchitectureRenameHint, ArchitectureStatusAlignedBaseline,
-    ArchitectureStatusAlignedLast, ArchitectureRoute, ArchitectureScopeProject, ArchitectureScopeGroup);
+    ArchitectureStatusAlignedLast, ArchitectureRoute, ArchitectureScopeProject, ArchitectureScopeGroup,
+    ArchitectureScopeCaption);
 
   TAtlasArchitectureStrings = class
   public
@@ -171,7 +172,8 @@ const
      ' · Teilsysteme an Stand vom %s angeglichen',
      'Weg zwischen Symbolen (%d Units, Esc hebt auf): %s',
      'Projekt',
-     'Projektgruppe'),
+     'Projektgruppe',
+     'Bereich'),
     ('Atlas Architecture',
      'Recalculate',
      'Save report …',
@@ -287,7 +289,8 @@ const
      ' · Subsystems matched to the state of %s',
      'Path between symbols (%d units, Esc clears): %s',
      'Project',
-     'Project group'));
+     'Project group',
+     'Scope'));
 
 class function TAtlasArchitectureStrings.Text(AId: TAtlasArchitectureTextId): string;
 begin

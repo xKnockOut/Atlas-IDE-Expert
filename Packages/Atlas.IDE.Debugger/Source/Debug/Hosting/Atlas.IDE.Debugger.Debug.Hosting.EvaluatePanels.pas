@@ -423,7 +423,8 @@ begin
   end;
   FTableButton := AddButton(AFrame, FBar, TAtlasDataSetTableStrings.Text(TAtlasDataSetTableTextId.EvaluateTableButton),
     TableClick);
-  FTableButton.Visible := False;
+  // Die Tabelle gibt es nur mit Hook; die Hooks bleiben, solange das Panel lebt.
+  FTableButton.Visible := Assigned(FHooks.Table);
   FModifyButton := AddButton(AFrame, FBar, TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluateModify),
     ModifyClick);
   FPinButton := AddButton(AFrame, FBar, TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluatePin), PinClick);
@@ -544,7 +545,6 @@ begin
   end;
   FIdeDialogButton.Enabled := Assigned(FHooks.IdeDialog);
   // Tabelle nur für Objekte (strukturierter Wert); ob es eine Datenmenge ist, prüft das Tabellenfenster.
-  FTableButton.Visible := Assigned(FHooks.Table);
   FTableButton.Enabled := mHasExpression and (mNode.State = TAtlasEvalState.Value) and
     TAtlasDebugVisualizersSlot.Get.IsStructured(mNode.Value);
 end;

@@ -97,9 +97,39 @@ implementation
 
 uses
   Vcl.Clipbrd,
+  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.IDE.Search.Query.Hosting.Texts;
 
 {$R *.dfm}
+
+/// <summary>Leiste anpassen (#3546): gespeicherte Abfragen, Knöpfe und Statuszeile einzeln ausblenden.</summary>
+procedure CustomizeBar(AFrame: TWinControl; AToolbar: TAtlasQueryToolbar; AInput: TWinControl; AStatus: TLabel);
+var
+  mBars: TAtlasBarCustomizer;
+  mSaved: string;
+begin
+  mBars := TAtlasBarCustomizer.Create(AFrame, 'search.query');
+  // „Gespeicherte Abfragen (queries in atlas.json)“ ohne die Klammer.
+  mSaved := TAtlasQueryStrings.Text(TAtlasQueryTextId.QuerySavedHint);
+  if Pos(' (', mSaved) > 0 then
+  begin
+    mSaved := Copy(mSaved, 1, Pos(' (', mSaved) - 1);
+  end;
+  mBars.Add('saved', mSaved, [AToolbar.SavedCombo]);
+  mBars.EndGroup;
+  mBars.AddControl('run', AToolbar.RunButton);
+  mBars.AddControl('cancel', AToolbar.CancelButton);
+  mBars.AddControl('saveRule', AToolbar.SaveRuleButton);
+  mBars.AddControl('copyCsv', AToolbar.CopyCsvButton);
+  mBars.AddControl('help', AToolbar.HelpButton);
+  mBars.EndGroup;
+  mBars.Add('status', TAtlasBarCustomizer.Text(TAtlasBarTextId.StatusLine), [AStatus]);
+  mBars.AddBars([AToolbar]);
+  mBars.AttachMenu(AStatus);
+  // Die Eingabezeile bleibt: Rechtsklick neben das Feld führt auch ohne Leiste zurück.
+  mBars.AttachMenu(AInput);
+  mBars.Load;
+end;
 
 { TAtlasCodeQueryFrame }
 
@@ -142,6 +172,7 @@ begin
   FHelp.TabStop := False;
   FHelp.Visible := False;
 
+  CustomizeBar(Self, FToolbar, FInputBar, FStatus);
   UpdateButtons;
 end;
 
