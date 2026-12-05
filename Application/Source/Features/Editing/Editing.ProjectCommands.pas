@@ -965,7 +965,7 @@ begin
   APlan.Draft.UnitName := APlan.UnitName;
   if not APlan.Draft.ClassMethod and (APlan.Draft.ClassName <> '') then
   begin
-    APlan.Draft.CreateText := TTestUnits.CreateExpression(ASource.UnitIndex, APlan.Draft.ClassName);
+    APlan.Draft.CreateText := TTestDrafts.InstanceText(ASource.UnitIndex, APlan.Draft.ClassName);
   end;
   Result := '';
   if not AContext.Host.TestUnit(AContext.Uri, ASource.Text, APlan.Target) then
