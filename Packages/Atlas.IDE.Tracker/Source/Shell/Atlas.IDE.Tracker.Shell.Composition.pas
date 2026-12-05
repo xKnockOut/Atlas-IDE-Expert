@@ -52,7 +52,8 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Tracker.Issues.TrackerAccess,
-  Atlas.IDE.Tracker.Adapters.Module;
+  Atlas.IDE.Tracker.Adapters.Module,
+  Atlas.IDE.Tracker.Shell.Texts;
 
 var
   GScope: IAtlasModuleScope;
@@ -164,7 +165,7 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasTrackerModule.Create(ModuleSources);
+  mModule := TAtlasTrackerModule.Create(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ModuleName), ModuleSources);
   mRef := mModule as IAtlasModule;
   // Platte und Shell vor allen Teilen: Sie lesen schon beim Start (Meldungen, Zeiterfassung, Board).
   TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, TAtlasTrackerShellExecute.Create);

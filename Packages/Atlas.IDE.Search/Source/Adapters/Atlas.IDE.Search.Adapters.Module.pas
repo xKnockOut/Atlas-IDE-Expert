@@ -78,11 +78,14 @@ type
     cModuleId = 'atlas.search';
     cSwitch = 'search';
   private
+    FName: string;
     FActive: Boolean;
     FParts: TAtlasSearchModuleParts;
     function SearchStep(ABackward: Boolean): TFunc<Boolean>;
   public
-    constructor Create(const AParts: TAtlasSearchModuleParts);
+    /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
+    /// </summary>
+    constructor Create(const AName: string; const AParts: TAtlasSearchModuleParts);
     function Info: TAtlasModuleInfo;
     procedure Start;
     procedure Stop;
@@ -155,9 +158,10 @@ begin
     mCommands.TryFindSelection(ABackward);
 end;
 
-constructor TAtlasSearchModule.Create(const AParts: TAtlasSearchModuleParts);
+constructor TAtlasSearchModule.Create(const AName: string; const AParts: TAtlasSearchModuleParts);
 begin
   inherited Create;
+  FName := AName;
   FParts := AParts;
 end;
 /// <summary>F3 bzw. Umschalt+F3: Austrittspunkte (#698), dann die letzte Atlas-Suche, dann Markierung suchen; ohne
@@ -176,7 +180,7 @@ end;
 function TAtlasSearchModule.Info: TAtlasModuleInfo;
 begin
   // Lief mit den Editorbefehlen schon im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Suche', TAtlasVersion.cVersion, HInstance,
+  Result := TAtlasModuleHost.Info(cModuleId, FName, TAtlasVersion.cVersion, HInstance,
     TAtlasSafeLevel.Safe, cSwitch);
 end;
 procedure TAtlasSearchModule.Start;

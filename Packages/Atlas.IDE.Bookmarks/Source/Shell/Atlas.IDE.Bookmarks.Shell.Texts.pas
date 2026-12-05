@@ -17,7 +17,7 @@ type
     TodoListFailed, TodoListEmpty, TodoListTitle, TodoListBusy, TodoFilterCommand, TodoListFilteredTitle,
     TodoListNoMatch, SettingsBookmarkGroupsAutoDone, SettingsPlaceStack, PlaceStackListCommand,
     SettingsNoteReminders, SettingsHoverPreview, SettingsTours, TourRecordCommand, TourAddStepCommand,
-    TourPlayCommand, TourDeleteCommand, ActivityBookmarks);
+    TourPlayCommand, TourDeleteCommand, ActivityBookmarks, ModuleName);
 
   TAtlasBookmarksShellTexts = class
   public
@@ -72,6 +72,7 @@ const
      'Stelle zum Rundgang hinzufügen…',
      'Rundgang abspielen…',
      'Rundgang löschen…',
+     'Lesezeichen',
      'Lesezeichen'),
     ('Notes and bookmarks',
      'Note on this line…',
@@ -111,6 +112,7 @@ const
      'Add place to tour…',
      'Play tour…',
      'Delete tour…',
+     'Bookmarks',
      'Bookmarks'));
 
 { TAtlasBookmarksShellTexts }

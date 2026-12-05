@@ -26,10 +26,13 @@ type
     cModuleId = 'atlas.analysis';
     cSwitch = 'analysis';
   private
+    FName: string;
     FActive: Boolean;
     FParts: TAtlasAnalysisModuleParts;
   public
-    constructor Create(const AParts: TAtlasAnalysisModuleParts);
+    /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
+    /// </summary>
+    constructor Create(const AName: string; const AParts: TAtlasAnalysisModuleParts);
     function Info: TAtlasModuleInfo;
     procedure Start;
     procedure Stop;
@@ -50,16 +53,17 @@ uses
 
 { TAtlasAnalysisModule }
 
-constructor TAtlasAnalysisModule.Create(const AParts: TAtlasAnalysisModuleParts);
+constructor TAtlasAnalysisModule.Create(const AName: string; const AParts: TAtlasAnalysisModuleParts);
 begin
   inherited Create;
+  FName := AName;
   FParts := AParts;
 end;
 
 function TAtlasAnalysisModule.Info: TAtlasModuleInfo;
 begin
   // Lief mit den Editorbefehlen schon im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Analyse', TAtlasVersion.cVersion, HInstance,
+  Result := TAtlasModuleHost.Info(cModuleId, FName, TAtlasVersion.cVersion, HInstance,
     TAtlasSafeLevel.Safe, cSwitch);
 end;
 procedure TAtlasAnalysisModule.Start;

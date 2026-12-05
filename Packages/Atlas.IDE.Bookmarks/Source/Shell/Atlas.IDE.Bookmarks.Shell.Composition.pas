@@ -250,7 +250,8 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasBookmarksModule.Create(ModuleHooks);
+  mModule := TAtlasBookmarksModule.Create(BookmarksModuleName,
+    ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   for mPart in Parts do

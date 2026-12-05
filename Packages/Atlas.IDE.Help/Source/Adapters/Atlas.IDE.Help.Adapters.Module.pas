@@ -38,6 +38,7 @@ type
     cSwitch = 'help';
     cFindingKeyId = 'Atlas.HelpFinding';
   private
+    FName: string;
     FActive: Boolean;
     FHasHelp: TAtlasHelpTopicFunc;
     FShowHelp: TAtlasHelpTopicFunc;
@@ -45,10 +46,11 @@ type
     FKeyCaption: string;
     FContributions: TAtlasHelpModuleParts;
   public
-    /// <summary>AHasHelp/AShowHelp: Seite zu einem Element; AFindingHelp: F1 am Befund (False = Taste an die IDE);
+    /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module);
+    /// AHasHelp/AShowHelp: Seite zu einem Element; AFindingHelp: F1 am Befund (False = Taste an die IDE);
     /// AKeyCaption: Name der Taste in der Tastenübersicht; AParts: Beiträge des Fensters „Atlas-Doku“.</summary>
-    constructor Create(const AHasHelp, AShowHelp: TAtlasHelpTopicFunc; const AFindingHelp: TFunc<Boolean>;
-      const AKeyCaption: string; const AParts: TAtlasHelpModuleParts);
+    constructor Create(const AName: string; const AHasHelp, AShowHelp: TAtlasHelpTopicFunc;
+      const AFindingHelp: TFunc<Boolean>; const AKeyCaption: string; const AParts: TAtlasHelpModuleParts);
     function Info: TAtlasModuleInfo;
     procedure Start;
     procedure Stop;
@@ -75,10 +77,11 @@ uses
 
 { TAtlasHelpModule }
 
-constructor TAtlasHelpModule.Create(const AHasHelp, AShowHelp: TAtlasHelpTopicFunc;
+constructor TAtlasHelpModule.Create(const AName: string; const AHasHelp, AShowHelp: TAtlasHelpTopicFunc;
   const AFindingHelp: TFunc<Boolean>; const AKeyCaption: string; const AParts: TAtlasHelpModuleParts);
 begin
   inherited Create;
+  FName := AName;
   FContributions := AParts;
   FHasHelp := AHasHelp;
   FShowHelp := AShowHelp;
@@ -89,7 +92,7 @@ end;
 function TAtlasHelpModule.Info: TAtlasModuleInfo;
 begin
   // Nur Verweise auf die Doku, kein Editoreingriff: auch im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Help', TAtlasVersion.cVersion, HInstance,
+  Result := TAtlasModuleHost.Info(cModuleId, FName, TAtlasVersion.cVersion, HInstance,
     TAtlasSafeLevel.Safe, cSwitch);
 end;
 

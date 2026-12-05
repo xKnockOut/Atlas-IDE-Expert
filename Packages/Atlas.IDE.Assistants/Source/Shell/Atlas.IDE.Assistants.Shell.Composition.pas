@@ -83,7 +83,8 @@ uses
   Atlas.IDE.Assistants.Instructions.Adapters.Command,
   Atlas.IDE.Assistants.Shell.SettingsSection,
   Atlas.IDE.Assistants.Adapters.Module,
-  Atlas.IDE.Assistants.Shell.Parts;
+  Atlas.IDE.Assistants.Shell.Parts,
+  Atlas.IDE.Assistants.Shell.Texts;
 
 var
   GScope: IAtlasModuleScope;
@@ -117,7 +118,8 @@ begin
   GLog := TAtlasAssistantsLog.Create;
   GLog.MethodAt := TAtlasAssistantsIdeAccess.MethodAt;
   AttachParts(GActivity, GLog);
-  mModule := TAtlasAssistantsModule.Create(ModuleHooks);
+  mModule := TAtlasAssistantsModule.Create(TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.ModuleName),
+    ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   // Letzter Build für den IDE-Zustand (#2050).

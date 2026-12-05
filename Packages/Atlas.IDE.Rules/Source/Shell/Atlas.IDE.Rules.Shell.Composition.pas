@@ -167,7 +167,8 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasRulesModule.Create(RulesCommands, StartBaselineUpdate, ApplyOwnershipSettings);
+  mModule := TAtlasRulesModule.Create(TAtlasRulesCommands.ModuleName,
+    RulesCommands, StartBaselineUpdate, ApplyOwnershipSettings);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   TAtlasIdeRulesBaseline.Install(GScope);

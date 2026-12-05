@@ -1,11 +1,13 @@
 ﻿unit Atlas.Plugin.Localization.Strings.Tests;
 
 // Tests für die Oberflächentexte (#446). Dazu die Prüfungen, die die Texttests der Module teilen: AssertTextPair
-// für ein Textpaar, AssertTablesInBothLanguages und AssertTablesFollowLanguage für die Tabellen je Feature.
+// für ein Textpaar, AssertTablesInBothLanguages und AssertTablesFollowLanguage für die Tabellen je Feature,
+// AssertModuleName für den Namen eines Moduls in beiden Sprachen.
 
 interface
 
 uses
+  System.SysUtils,
   DUnitX.TestFramework;
 
 type
@@ -48,11 +50,13 @@ procedure AssertTablesInBothLanguages(const ATables: TArray<TAtlasTextTable>);
 /// <summary>Kein eigener Sprachschalter: Ein Wechsel in Base gilt sofort für jede Tabelle (mindestens ein Text
 /// je Tabelle unterscheidet sich zwischen Deutsch und Englisch).</summary>
 procedure AssertTablesFollowLanguage(const ATables: TArray<TAtlasTextTable>);
+/// <summary>Name eines Moduls (Seite unter Optionen › Atlas › Module, #3569): AText liefert ihn auf Deutsch
+/// AGerman und auf Englisch AEnglish.</summary>
+procedure AssertModuleName(const AGerman, AEnglish: string; const AText: TFunc<string>);
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Completion.Hosting.Texts;
 
@@ -75,6 +79,25 @@ procedure AssertTextPair(const AGerman, AEnglish: string; AIndex: Integer);
 begin
   Assert.IsTrue((AGerman <> '') and (AEnglish <> ''), AIndex.ToString);
   Assert.AreEqual(Placeholders(AGerman), Placeholders(AEnglish), AGerman + ' / ' + AEnglish);
+end;
+
+procedure AssertModuleName(const AGerman, AEnglish: string; const AText: TFunc<string>);
+var
+  mSaved: TAtlasLanguage;
+  mGerman: string;
+  mEnglish: string;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mGerman := AText();
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    mEnglish := AText();
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+  Assert.AreEqual(AGerman, mGerman);
+  Assert.AreEqual(AEnglish, mEnglish);
 end;
 
 function TextTable(const AName: string; ACount: Integer; const AText: TAtlasTextTableText): TAtlasTextTable;

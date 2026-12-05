@@ -22,7 +22,7 @@ type
     SettingsTasksBeforeBuildWarn, SettingsTasksBeforeBuildBlock, SettingsTasksSaveBeforeRun,
     SettingsTasksRunChecksParallel, SettingsTasksOnlyFindings, SettingsBuildCompilerSwitches,
     SettingsBuildSwitchesInStatusBar, SettingsStopRunningProgram, SettingsStopRunningProgramAsk,
-    SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever);
+    SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, ModuleName);
 
   TAtlasBuildTexts = class
   public
@@ -79,7 +79,8 @@ const
      'Läuft das Programm noch, vor dem Build:',
      'fragen',
      'beenden',
-     'nichts tun'),
+     'nichts tun',
+     'Build-Werkzeuge'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -120,7 +121,8 @@ const
      'If the program is still running, before the build:',
      'ask',
      'stop it',
-     'do nothing'));
+     'do nothing',
+     'Build tools'));
 
 { TAtlasBuildTexts }
 

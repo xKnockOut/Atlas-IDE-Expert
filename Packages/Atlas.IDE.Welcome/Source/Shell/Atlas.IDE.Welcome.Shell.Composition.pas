@@ -242,7 +242,8 @@ begin
   end;
   // Die Ansichten entscheiden und formatieren nach den Regeln des Features; beim Abmelden zurück (ReleaseRules).
   TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
-  mModule := TAtlasWelcomeModule.Create(ModuleHooks);
+  mModule := TAtlasWelcomeModule.Create(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.ModuleName),
+    ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   for mPart in Parts do

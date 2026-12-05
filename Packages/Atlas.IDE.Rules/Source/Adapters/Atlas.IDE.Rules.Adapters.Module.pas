@@ -32,14 +32,16 @@ type
     /// <summary>Befehl des Assistenten „Eigene Prüfregel“; steht auch in Datei › Neu › Weitere.</summary>
     cNewCustomRuleCommand = 'Atlas.NewCustomRule';
   private
+    FName: string;
     FActive: Boolean;
     FCommands: TFunc<TArray<TAtlasModuleCommand>>;
     FStartUpdate: TAtlasRulesBaselineStart;
     FApplySettings: TProc;
   public
-    /// <summary>ACommands: Befehle des Moduls; AStartUpdate: Baseline aktualisieren; AApplySettings: geänderte
+    /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module);
+    /// ACommands: Befehle des Moduls; AStartUpdate: Baseline aktualisieren; AApplySettings: geänderte
     /// Einstellungen an die laufenden Teile der Feature-Tabelle.</summary>
-    constructor Create(const ACommands: TFunc<TArray<TAtlasModuleCommand>>;
+    constructor Create(const AName: string; const ACommands: TFunc<TArray<TAtlasModuleCommand>>;
       const AStartUpdate: TAtlasRulesBaselineStart; const AApplySettings: TProc);
     function Info: TAtlasModuleInfo;
     procedure Start;
@@ -59,10 +61,11 @@ uses
 
 { TAtlasRulesModule }
 
-constructor TAtlasRulesModule.Create(const ACommands: TFunc<TArray<TAtlasModuleCommand>>;
+constructor TAtlasRulesModule.Create(const AName: string; const ACommands: TFunc<TArray<TAtlasModuleCommand>>;
   const AStartUpdate: TAtlasRulesBaselineStart; const AApplySettings: TProc);
 begin
   inherited Create;
+  FName := AName;
   FCommands := ACommands;
   FStartUpdate := AStartUpdate;
   FApplySettings := AApplySettings;
@@ -71,7 +74,7 @@ end;
 function TAtlasRulesModule.Info: TAtlasModuleInfo;
 begin
   // Die Befehle liefen mit den Editorbefehlen schon im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Prüfregeln', TAtlasVersion.cVersion, HInstance, // german-ok
+  Result := TAtlasModuleHost.Info(cModuleId, FName, TAtlasVersion.cVersion, HInstance, // german-ok
     TAtlasSafeLevel.Safe, cSwitch);
 end;
 

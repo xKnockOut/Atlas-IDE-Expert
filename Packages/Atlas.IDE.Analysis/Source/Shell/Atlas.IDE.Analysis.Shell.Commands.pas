@@ -15,6 +15,9 @@ uses
 /// <summary>Teile der Modulklasse; AApplyLensSettings gibt geänderte Einstellungen an die laufende Metrik-Lens.
 /// </summary>
 function AnalysisModuleParts(const AApplyLensSettings: TProc): TAtlasAnalysisModuleParts;
+/// <summary>Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module,
+/// #3569).</summary>
+function AnalysisModuleName: string;
 
 implementation
 
@@ -292,6 +295,11 @@ begin
         AApplyLensSettings();
       end;
     end;
+end;
+
+function AnalysisModuleName: string;
+begin
+  Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ModuleName);
 end;
 
 function AnalysisModuleParts(const AApplyLensSettings: TProc): TAtlasAnalysisModuleParts;

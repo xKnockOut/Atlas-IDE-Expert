@@ -10,7 +10,7 @@ interface
 
 type
   TAtlasHelpTextId = (
-    SettingsHelpSource, SettingsHelpOnline, SettingsHelpLocal, KeyFindingHelp, LocalDocsMissing);
+    SettingsHelpSource, SettingsHelpOnline, SettingsHelpLocal, KeyFindingHelp, LocalDocsMissing, ModuleName);
 
   TAtlasHelpStrings = class
   public
@@ -31,12 +31,14 @@ const
      'Doku auf GitHub zur installierten Version',
      'Mit Atlas installierte Doku (ohne Netz)',
      'Hilfe zum Atlas-Befund (F1)',
-     'Die installierte Doku fehlt (%s); Atlas öffnet die Doku auf GitHub.'),
+     'Die installierte Doku fehlt (%s); Atlas öffnet die Doku auf GitHub.',
+     'Hilfe'),
     ('Help source',
      'Documentation on GitHub for the installed version',
      'Documentation installed with Atlas (offline)',
      'Help for the Atlas finding (F1)',
-     'The installed documentation is missing (%s); Atlas opens the documentation on GitHub.'));
+     'The installed documentation is missing (%s); Atlas opens the documentation on GitHub.',
+     'Help'));
 
 { TAtlasHelpStrings }
 

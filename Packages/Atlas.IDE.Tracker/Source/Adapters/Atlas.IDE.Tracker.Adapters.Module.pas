@@ -29,10 +29,13 @@ type
     cModuleId = 'atlas.tracker';
     cSwitch = 'issues';
   private
+    FName: string;
     FActive: Boolean;
     FSources: TAtlasTrackerModuleSources;
   public
-    constructor Create(const ASources: TAtlasTrackerModuleSources);
+    /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
+    /// </summary>
+    constructor Create(const AName: string; const ASources: TAtlasTrackerModuleSources);
     function Info: TAtlasModuleInfo;
     procedure Start;
     procedure Stop;
@@ -54,16 +57,17 @@ uses
 
 { TAtlasTrackerModule }
 
-constructor TAtlasTrackerModule.Create(const ASources: TAtlasTrackerModuleSources);
+constructor TAtlasTrackerModule.Create(const AName: string; const ASources: TAtlasTrackerModuleSources);
 begin
   inherited Create;
+  FName := AName;
   FSources := ASources;
 end;
 
 function TAtlasTrackerModule.Info: TAtlasModuleInfo;
 begin
   // Lief mit der Willkommensseite schon im abgesicherten Start.
-  Result := TAtlasModuleHost.Info(cModuleId, 'Issue-Tracker', TAtlasVersion.cVersion, HInstance,
+  Result := TAtlasModuleHost.Info(cModuleId, FName, TAtlasVersion.cVersion, HInstance,
     TAtlasSafeLevel.Safe, cSwitch);
 end;
 

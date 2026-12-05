@@ -415,7 +415,8 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasAnalysisModule.Create(AnalysisModuleParts(ApplyLensSettings));
+  mModule := TAtlasAnalysisModule.Create(AnalysisModuleName,
+    AnalysisModuleParts(ApplyLensSettings));
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   for mPart in Parts do

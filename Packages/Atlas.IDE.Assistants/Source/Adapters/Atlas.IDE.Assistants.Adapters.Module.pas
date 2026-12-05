@@ -55,11 +55,14 @@ type
     cModuleId = 'atlas.assistants';
     cSwitch = 'assistants';
   private
+    FName: string;
     FActive: Boolean;
     FHooks: TAtlasAssistantsModuleHooks;
     function PauseCaption: string;
   public
-    constructor Create(const AHooks: TAtlasAssistantsModuleHooks);
+    /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
+    /// </summary>
+    constructor Create(const AName: string; const AHooks: TAtlasAssistantsModuleHooks);
     function Info: TAtlasModuleInfo;
     procedure Start;
     procedure Stop;
@@ -107,9 +110,10 @@ begin
 end;
 { TAtlasAssistantsModule }
 
-constructor TAtlasAssistantsModule.Create(const AHooks: TAtlasAssistantsModuleHooks);
+constructor TAtlasAssistantsModule.Create(const AName: string; const AHooks: TAtlasAssistantsModuleHooks);
 begin
   inherited Create;
+  FName := AName;
   FHooks := AHooks;
 end;
 
@@ -167,7 +171,7 @@ end;
 function TAtlasAssistantsModule.Info: TAtlasModuleInfo;
 begin
   // Wie bisher: Aufträge nimmt die IDE nur im normalen Start an.
-  Result := TAtlasModuleHost.Info(cModuleId, 'KI-Assistenten', TAtlasVersion.cVersion, HInstance,
+  Result := TAtlasModuleHost.Info(cModuleId, FName, TAtlasVersion.cVersion, HInstance,
     TAtlasSafeLevel.Normal, cSwitch);
 end;
 procedure TAtlasAssistantsModule.Start;

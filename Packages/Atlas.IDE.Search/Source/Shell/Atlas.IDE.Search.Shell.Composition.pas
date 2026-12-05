@@ -363,7 +363,7 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasSearchModule.Create(ModuleParts);
+  mModule := TAtlasSearchModule.Create(TAtlasSearchStrings.Text(TAtlasSearchTextId.ModuleName), ModuleParts);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   for mPart in Parts do
