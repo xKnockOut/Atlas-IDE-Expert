@@ -179,6 +179,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Menus.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WndProcHook.pas"/>
+        <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapCheckBox.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapLabel.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ZoomView.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.VirtualTree.pas"/>

@@ -115,6 +115,7 @@ uses
   System.SysUtils,
   System.Math,
   Vcl.Graphics,
+  Atlas.Vcl.Controls.WrapCheckBox,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Options.CaptionRow;
 
@@ -189,7 +190,8 @@ end;
 
 function TAtlasSettingsPageSheets.AddCheck(const ACaption: string): TCheckBox;
 begin
-  Result := TCheckBox.Create(Self);
+  // Langer Text bricht um, das Kästchen wird höher, statt rechts abgeschnitten zu werden (#3554).
+  Result := TAtlasWrapCheckBox.Create(Self);
   Result.Parent := FContent;
   Result.Align := alTop;
   Result.AlignWithMargins := True;
