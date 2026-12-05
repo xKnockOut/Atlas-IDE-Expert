@@ -377,6 +377,15 @@ type
     procedure Clear;
   end;
 
+  /// <summary>Platz einer Gruppe der Suchzeile beim Umbruch (#3552): Zeile (-1 = unsichtbar), linker Rand in der
+  /// Zeile und ob sie mit einem Trennstrich beginnt (nicht am Zeilenanfang; der Strich gehört zur Breite der
+  /// Gruppe).</summary>
+  TAtlasSearchBarPlace = record
+    Line: Integer;
+    Left: Integer;
+    Separator: Boolean;
+  end;
+
   /// <summary>Logik der Atlas-Suche für die Teile des Fensters.</summary>
   IAtlasFindLogic = interface
     ['{8E638E57-B7D6-4CDC-8456-9F92E53404CD}']
@@ -444,6 +453,10 @@ type
     function BarOrigin(const ACursor: TAtlasSearchPos; AHasSelection: Boolean;
       const ASelection: TAtlasSearchArea): TAtlasSearchPos;
     function WithinFocusGrace(AEnteredAt, ANowMs: UInt64): Boolean;
+    /// <summary>Umbruch der Suchzeile (#3552): Plätze der Gruppen mit den Breiten AWidths (0 = unsichtbar) bei der
+    /// Breite AAvailable; ASeparator ist die Breite eines Trennstrichs samt Abstand.</summary>
+    function BarPlaces(const AWidths: TArray<Integer>; AAvailable, ASeparator: Integer):
+      TArray<TAtlasSearchBarPlace>;
     // Alle Treffer markieren (TAtlasSearchSelectAll, #2284)
     function SelectAllSpans(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; AMax: Integer;
       out ASpans: TArray<TAtlasCaretSpan>): TAtlasSelectAllCheck;

@@ -6,6 +6,10 @@
 // (TAtlasSearchBarEvents), die Steuerelemente selbst (TAtlasSearchBarParts)
 // und der Aufbau der Zeilen (TAtlasSearchBarBuilder). Was die Felder zeigen,
 // hält TAtlasSearchBarFields, die Leiste selbst ist TAtlasSearchBar.
+// Die Suchzeile besteht aus Gruppen (TAtlasSearchBarGroup, #3552), die als Ganzes umbrechen: Suchfeld mit ↑, ↓
+// und Zähler; Optionen als Umschalter (Aa, ab, Id, .*, Wert); Bereich mit Masken und Stufe; Knöpfe. Lage,
+// Trennstriche und Schließen setzt TAtlasSearchBarArrange (…Hosting.BarArrange); Beschriftungen gibt es nicht
+// mehr, die Felder tragen Hinweistexte.
 
 interface
 
@@ -18,12 +22,31 @@ uses
   Vcl.Graphics,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
+  Atlas.Vcl.Controls.ToggleButton,
   Atlas.IDE.Search.Find.Hosting.History,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.IDE.Search.Find.Contract;
 
 type
   TAtlasSearchBarStep = reference to procedure(ABackward: Boolean);
+
+{$SCOPEDENUMS ON}
+  /// <summary>Gruppen der Suchzeile in ihrer Reihenfolge; jede bricht als Ganzes um (#3552).</summary>
+  TAtlasSearchBarGroupKind = (Find, Options, Scope, Commands);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Panel einer Gruppe der Suchzeile. Richtet es seine Elemente neu aus (eines sichtbar geworden, Zähler
+  /// mit neuem Text), meldet es OnRealigned: Die Leiste bricht dann neu um.</summary>
+  TAtlasSearchBarGroup = class(TPanel)
+  private
+    FOnRealigned: TNotifyEvent;
+  protected
+    procedure AlignControls(AControl: TControl; var Rect: TRect); override;
+  public
+    /// <summary>Breite der sichtbaren Elemente samt Rändern; 0 = nichts sichtbar.</summary>
+    function ContentWidth: Integer;
+    property OnRealigned: TNotifyEvent read FOnRealigned write FOnRealigned;
+  end;
 
   /// <summary>Teile der Leiste nach den Einstellungen (#893); Vorgabe (Default) alles aus.</summary>
   TAtlasSearchBarFeatures = record
@@ -99,17 +122,21 @@ type
     SearchRow: TPanel;
     ReplaceRow: TPanel;
     InfoRow: TPanel;
+    /// <summary>Gruppen der Suchzeile (#3552) und der Trennstrich vor jeder (sichtbar nur mitten in einer Zeile).
+    /// </summary>
+    Groups: array[TAtlasSearchBarGroupKind] of TAtlasSearchBarGroup;
+    Separators: array[TAtlasSearchBarGroupKind] of TBevel;
     ToggleButton: TButton;
     TextFrame: TPanel;
     TextEdit: TAtlasSearchCombo;
-    CaseBox: TCheckBox;
-    WholeBox: TCheckBox;
-    IdentifierBox: TCheckBox;
-    RegexBox: TCheckBox;
+    CaseBox: TAtlasToggleButton;
+    WholeBox: TAtlasToggleButton;
+    IdentifierBox: TAtlasToggleButton;
+    RegexBox: TAtlasToggleButton;
     /// <summary>Pfeil am Schalter „.*“: Menü der Regex-Bausteine (#2293).</summary>
     RegexMenuButton: TButton;
     /// <summary>„Wert“ (#2607): Suchtext als Wert in allen Schreibweisen.</summary>
-    ValueBox: TCheckBox;
+    ValueBox: TAtlasToggleButton;
     ScopeBox: TComboBox;
     /// <summary>Dateimasken (#2287), nur bei Bereichen über Dateien; im Rahmen (rot bei ungültiger Maske).</summary>
     MaskFrame: TPanel;
@@ -131,7 +158,7 @@ type
     /// <summary>Pfeil am Ersetzen-Feld: Menü der Ersatz-Bausteine (#2293).</summary>
     ReplaceMenuButton: TButton;
     /// <summary>„AB“: Schreibweise des Treffers beim Ersetzen erhalten (#2285).</summary>
-    PreserveCaseBox: TCheckBox;
+    PreserveCaseBox: TAtlasToggleButton;
     ReplaceOneButton: TButton;
     ReplaceAllButton: TButton;
     ChooseButton: TButton;
@@ -209,6 +236,19 @@ type
   public const
     /// <summary>Höhe einer Zeile vor dem Skalieren.</summary>
     cRowHeight = 30;
+    /// <summary>Platz für einen Trennstrich zwischen zwei Gruppen vor dem Skalieren (#3552).</summary>
+    cSeparatorWidth = 9;
+    /// <summary>Strich: Breite und Abstand oben und unten in der Zeile vor dem Skalieren.</summary>
+    cSeparatorLine = 2;
+    cSeparatorInset = 7;
+    /// <summary>Rand um den Kurztext eines Umschalters bzw. den Text eines Knopfs vor dem Skalieren (#3552).
+    /// </summary>
+    cToggleRoom = 10;
+    cButtonRoom = 12;
+    /// <summary>Breite von ↑, ↓, × und dem Knopf zum Aufklappen vor dem Skalieren.</summary>
+    cButtonWidth = 22;
+    /// <summary>Abstand der Elemente vor dem Skalieren.</summary>
+    cGap = 6;
   private
     FBar: TWinControl;
     FParts: TAtlasSearchBarParts;
@@ -218,7 +258,8 @@ type
     procedure Place(ARow: TPanel; AControl: TControl; AWidth: Integer);
     function AddLabel(ARow: TPanel; const ACaption: string): TLabel;
     function AddPanel(ARow: TPanel; AWidth: Integer): TPanel;
-    function AddCheck(ARow: TPanel; const ACaption: string; AHint: TAtlasFindTextId): TCheckBox;
+    function AddGroup(AKind: TAtlasSearchBarGroupKind): TAtlasSearchBarGroup;
+    function AddToggle(ARow: TPanel; const ACaption: string; AHint: TAtlasFindTextId): TAtlasToggleButton;
     function AddButton(ARow: TPanel; const ACaption: string; AHint: TAtlasFindTextId; AWidth: Integer): TButton;
     function AddCombo(AParent: TWinControl; AStyle: TComboBoxStyle): TAtlasSearchCombo;
     procedure BuildTextPart;
@@ -238,13 +279,15 @@ uses
   Vcl.Forms;
 
 const
-  cGap = 6;
-  cToggleWidth = 24;
+  cGap = TAtlasSearchBarBuilder.cGap;
+  cToggleWidth = TAtlasSearchBarBuilder.cButtonWidth;
   cTextBoxWidth = 200;
   cScopeWidth = 120;
   cMaskBoxWidth = 160;
   cLevelWidth = 240;
-  cButtonWidth = 28;
+  cButtonWidth = TAtlasSearchBarBuilder.cButtonWidth;
+  // Abstand eines Umschalters zum vorigen: Optionen stehen dicht.
+  cToggleGap = 2;
   // Pfeil der Bausteinmenüs (#2293) dicht am Schalter bzw. Feld.
   cMenuButtonWidth = 16;
   // Knöpfe mit Text (Abbrechen, Ersetzen, Auswählen) und „Alle ersetzen“.
@@ -252,14 +295,38 @@ const
   cReplaceAllWidth = 110;
   // Rand über und unter jedem Element einer Zeile.
   cMarginY = 3;
-  // Geschätzte Breite eines Kästchens vor dem Messen: Kästchen plus Zeichen mal Zeichenbreite.
-  cCheckMarkWidth = 24;
-  cCharWidth = 7;
   // Abstand der Left-Werte, nach denen alLeft die Elemente einer Zeile ordnet.
   cPlaceStep = 10000;
   // Top-Werte, nach denen alTop die Zeilen ordnet: Suche, Ersetzen, Hinweis.
   cReplaceRowTop = 1000;
   cInfoRowTop = 2000;
+
+{ TAtlasSearchBarGroup }
+
+procedure TAtlasSearchBarGroup.AlignControls(AControl: TControl; var Rect: TRect);
+begin
+  inherited AlignControls(AControl, Rect);
+  if Assigned(FOnRealigned) then
+  begin
+    FOnRealigned(Self);
+  end;
+end;
+
+function TAtlasSearchBarGroup.ContentWidth: Integer;
+var
+  mIndex: Integer;
+  mControl: TControl;
+begin
+  Result := 0;
+  for mIndex := 0 to ControlCount - 1 do
+  begin
+    mControl := Controls[mIndex];
+    if mControl.Visible then
+    begin
+      Inc(Result, mControl.Width + mControl.Margins.Left + mControl.Margins.Right);
+    end;
+  end;
+end;
 
 { TAtlasSearchBarFeatures }
 
@@ -551,15 +618,32 @@ begin
   Place(ARow, Result, AWidth);
 end;
 
-function TAtlasSearchBarBuilder.AddCheck(ARow: TPanel; const ACaption: string; AHint: TAtlasFindTextId):
-  TCheckBox;
+function TAtlasSearchBarBuilder.AddGroup(AKind: TAtlasSearchBarGroupKind): TAtlasSearchBarGroup;
 begin
-  Result := TCheckBox.Create(FBar);
+  // Lage und Größe setzt der Umbruch (TAtlasSearchBarArrange); bis dahin eine Zeile hoch.
+  Result := TAtlasSearchBarGroup.Create(FBar);
+  Result.Parent := FParts.SearchRow;
+  Result.BevelOuter := bvNone;
+  Result.Caption := '';
+  Result.ShowCaption := False;
+  Result.Height := FScale(cRowHeight);
+  FParts.Groups[AKind] := Result;
+  FParts.Separators[AKind] := TBevel.Create(FBar);
+  FParts.Separators[AKind].Parent := FParts.SearchRow;
+  FParts.Separators[AKind].Shape := bsLeftLine;
+  FParts.Separators[AKind].Visible := False;
+end;
+
+function TAtlasSearchBarBuilder.AddToggle(ARow: TPanel; const ACaption: string; AHint: TAtlasFindTextId):
+  TAtlasToggleButton;
+begin
+  Result := TAtlasToggleButton.Create(FBar);
   Result.Parent := ARow;
   Result.Caption := ACaption;
   Result.Hint := TAtlasFindStrings.Text(AHint);
-  // Breite nach dem Text erst mit Fenster (FitWidths); bis dahin geschätzt.
-  Place(ARow, Result, cCheckMarkWidth + cCharWidth * Length(ACaption));
+  // Breite nach dem Text erst mit Fenster (FitWidths); bis dahin quadratisch.
+  Place(ARow, Result, cButtonWidth);
+  Result.Margins.Left := FScale(cToggleGap);
   Result.OnClick := FHandlers.OnChanged;
   Result.OnKeyDown := FHandlers.OnKeyDown;
   Result.OnEnter := FHandlers.OnEnter;
@@ -593,40 +677,43 @@ begin
   Result.OnEnter := FHandlers.OnEnter;
 end;
 
-/// <summary>Schließen rechts, Knopf zum Aufklappen, Suchfeld im Rahmen (rot bei ungültigem Ausdruck).</summary>
+/// <summary>Schließen oben rechts (Lage setzt die Leiste), Gruppe Suchfeld: Knopf zum Aufklappen, Suchfeld im
+/// Rahmen (rot bei ungültigem Ausdruck und ohne Treffer), ↑, ↓ und Zähler.</summary>
 procedure TAtlasSearchBarBuilder.BuildTextPart;
 var
-  mLabel: TLabel;
+  mGroup: TAtlasSearchBarGroup;
 begin
   FParts.CloseButton := TButton.Create(FBar);
   FParts.CloseButton.Parent := FParts.SearchRow;
-  FParts.CloseButton.Align := alRight;
-  FParts.CloseButton.AlignWithMargins := True;
-  FParts.CloseButton.Margins.SetBounds(FScale(cGap), FScale(cMarginY), FScale(cGap), FScale(cMarginY));
-  FParts.CloseButton.Width := FScale(cButtonWidth);
+  FParts.CloseButton.SetBounds(0, FScale(cMarginY), FScale(cButtonWidth), FScale(cRowHeight - 2 * cMarginY));
   FParts.CloseButton.Caption := '×';
   FParts.CloseButton.Hint := TAtlasFindStrings.Text(TAtlasFindTextId.SearchCloseHint);
   FParts.CloseButton.OnClick := FHandlers.OnButton;
   FParts.CloseButton.OnKeyDown := FHandlers.OnKeyDown;
   FParts.CloseButton.OnEnter := FHandlers.OnEnter;
-  FParts.ToggleButton := AddButton(FParts.SearchRow, '▸', TAtlasFindTextId.SearchToggleReplaceHint,
-    cToggleWidth);
-  mLabel := AddLabel(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchTextLabel));
-  FParts.TextFrame := AddPanel(FParts.SearchRow, cTextBoxWidth + 2);
+  mGroup := AddGroup(TAtlasSearchBarGroupKind.Find);
+  FParts.ToggleButton := AddButton(mGroup, '▸', TAtlasFindTextId.SearchToggleReplaceHint, cToggleWidth);
+  FParts.TextFrame := AddPanel(mGroup, cTextBoxWidth + 2);
   FParts.TextFrame.Padding.SetBounds(1, 1, 1, 1);
   FParts.TextFrame.Margins.SetBounds(FScale(cGap), FScale(2), 0, FScale(2));
   FParts.TextEdit := AddCombo(FParts.TextFrame, csDropDown);
   FParts.TextEdit.Align := alClient;
+  FParts.TextEdit.TextHint := TAtlasFindStrings.Text(TAtlasFindTextId.SearchTextHint);
   FParts.TextEdit.OnChange := FHandlers.OnChanged;
   FParts.TextEdit.OnDropDown := FHandlers.OnDropDown;
-  mLabel.FocusControl := FParts.TextEdit;
+  // ↑ ↓ direkt am Suchfeld, dahinter der Zähler „3 von 17“ (#3552).
+  FParts.PreviousButton := AddButton(mGroup, '↑', TAtlasFindTextId.SearchPreviousHint, cButtonWidth);
+  FParts.PreviousButton.Margins.Left := FScale(cToggleGap + 1);
+  FParts.NextButton := AddButton(mGroup, '↓', TAtlasFindTextId.SearchNextHint, cButtonWidth);
+  FParts.NextButton.Margins.Left := FScale(cToggleGap);
+  FParts.CounterLabel := AddLabel(mGroup, '');
 end;
 
 /// <summary>Dateimasken (#2287) hinter dem Bereich: Feld im Rahmen wie das Suchfeld, unsichtbar, bis die Leiste
 /// einen Bereich über Dateien zeigt.</summary>
 procedure TAtlasSearchBarBuilder.BuildMaskPart;
 begin
-  FParts.MaskFrame := AddPanel(FParts.SearchRow, cMaskBoxWidth + 2);
+  FParts.MaskFrame := AddPanel(FParts.Groups[TAtlasSearchBarGroupKind.Scope], cMaskBoxWidth + 2);
   FParts.MaskFrame.Padding.SetBounds(1, 1, 1, 1);
   FParts.MaskFrame.Margins.SetBounds(FScale(cGap), FScale(2), 0, FScale(2));
   FParts.MaskFrame.Visible := False;
@@ -638,69 +725,66 @@ begin
   FParts.MaskEdit.OnDropDown := FHandlers.OnDropDown;
 end;
 
-/// <summary>Optionen, Bereich, Stufe, Zähler und Knöpfe der Suchzeile.</summary>
+/// <summary>Gruppen der Suchzeile: Suchfeld, Optionen als Umschalter (Text im Tooltip), Bereich mit Masken und
+/// Stufe, Knöpfe.</summary>
 procedure TAtlasSearchBarBuilder.BuildSearchRow;
 var
-  mLabel: TLabel;
+  mGroup: TAtlasSearchBarGroup;
 begin
   BuildTextPart;
-  FParts.CaseBox := AddCheck(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchCaseSensitive),
-    TAtlasFindTextId.SearchCaseHint);
-  FParts.WholeBox := AddCheck(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchWholeWord),
-    TAtlasFindTextId.SearchWholeHint);
-  FParts.IdentifierBox := AddCheck(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchIdentifier),
-    TAtlasFindTextId.SearchIdentifierHint);
-  FParts.RegexBox := AddCheck(FParts.SearchRow, '.*', TAtlasFindTextId.SearchRegexHint);
-  FParts.RegexMenuButton := AddButton(FParts.SearchRow, '▾', TAtlasFindTextId.SnippetMenuHint, cMenuButtonWidth);
+  mGroup := AddGroup(TAtlasSearchBarGroupKind.Options);
+  FParts.CaseBox := AddToggle(mGroup, 'Aa', TAtlasFindTextId.SearchCaseHint);
+  FParts.CaseBox.Margins.Left := FScale(cGap);
+  FParts.WholeBox := AddToggle(mGroup, 'ab', TAtlasFindTextId.SearchWholeHint);
+  FParts.WholeBox.Underline := True;
+  FParts.IdentifierBox := AddToggle(mGroup, 'Id', TAtlasFindTextId.SearchIdentifierHint);
+  FParts.RegexBox := AddToggle(mGroup, '.*', TAtlasFindTextId.SearchRegexHint);
+  FParts.RegexMenuButton := AddButton(mGroup, '▾', TAtlasFindTextId.SnippetMenuHint, cMenuButtonWidth);
   FParts.RegexMenuButton.Margins.Left := 0;
-  FParts.ValueBox := AddCheck(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchValue),
+  FParts.ValueBox := AddToggle(mGroup, TAtlasFindStrings.Text(TAtlasFindTextId.SearchValue),
     TAtlasFindTextId.SearchValueHint);
   FParts.ValueBox.Visible := False;
-  mLabel := AddLabel(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchScopeLabel));
-  FParts.ScopeBox := AddCombo(FParts.SearchRow, csDropDownList);
-  Place(FParts.SearchRow, FParts.ScopeBox, cScopeWidth);
+  mGroup := AddGroup(TAtlasSearchBarGroupKind.Scope);
+  FParts.ScopeBox := AddCombo(mGroup, csDropDownList);
+  Place(mGroup, FParts.ScopeBox, cScopeWidth);
+  FParts.ScopeBox.Hint := TAtlasFindStrings.Text(TAtlasFindTextId.SearchScopeHint);
   FParts.ScopeBox.OnChange := FHandlers.OnChanged;
-  mLabel.FocusControl := FParts.ScopeBox;
   BuildMaskPart;
-  FParts.LevelBox := AddCombo(FParts.SearchRow, csDropDownList);
-  Place(FParts.SearchRow, FParts.LevelBox, cLevelWidth);
+  FParts.LevelBox := AddCombo(mGroup, csDropDownList);
+  Place(mGroup, FParts.LevelBox, cLevelWidth);
   FParts.LevelBox.OnChange := FHandlers.OnChanged;
-  FParts.CounterLabel := AddLabel(FParts.SearchRow, '');
-  FParts.PreviousButton := AddButton(FParts.SearchRow, '↑', TAtlasFindTextId.SearchPreviousHint, cButtonWidth);
-  FParts.NextButton := AddButton(FParts.SearchRow, '↓', TAtlasFindTextId.SearchNextHint, cButtonWidth);
-  // Alle markieren (#2284): neben Zähler und Pfeilen; sichtbar mit search.selectAll.
-  FParts.SelectAllButton := AddButton(FParts.SearchRow,
-    TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllButton), TAtlasFindTextId.SearchSelectAllHint,
-    cTextButtonWidth);
+  mGroup := AddGroup(TAtlasSearchBarGroupKind.Commands);
+  // Alle markieren (#2284): sichtbar mit search.selectAll.
+  FParts.SelectAllButton := AddButton(mGroup, TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllButton),
+    TAtlasFindTextId.SearchSelectAllHint, cTextButtonWidth);
   FParts.SelectAllButton.Visible := False;
-  FParts.ListButton := AddButton(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchListButton),
-    TAtlasFindTextId.SearchListHint, 100);
-  FParts.KeepButton := AddButton(FParts.SearchRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepButton),
+  FParts.ListButton := AddButton(mGroup, TAtlasFindStrings.Text(TAtlasFindTextId.SearchListButton),
+    TAtlasFindTextId.SearchListHint, cTextButtonWidth);
+  FParts.KeepButton := AddButton(mGroup, TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepButton),
     TAtlasFindTextId.SearchKeepHint, cTextButtonWidth);
   FParts.KeepButton.Visible := False;
-  FParts.CancelButton := AddButton(FParts.SearchRow,
-    TAtlasFindStrings.Text(TAtlasFindTextId.SearchCancelButton), TAtlasFindTextId.SearchCancelHint,
-    cTextButtonWidth);
+  FParts.CancelButton := AddButton(mGroup, TAtlasFindStrings.Text(TAtlasFindTextId.SearchCancelButton),
+    TAtlasFindTextId.SearchCancelHint, cTextButtonWidth);
   FParts.CancelButton.Visible := False;
 end;
 
-/// <summary>Ersetzen-Zeile: das Feld steht unter dem Suchfeld (Platz für den Knopf zum Aufklappen).</summary>
+/// <summary>Ersetzen-Zeile: das Feld steht genau unter dem Suchfeld (Platz für den Knopf zum Aufklappen), ohne
+/// Beschriftung, mit Hinweistext.</summary>
 procedure TAtlasSearchBarBuilder.BuildReplaceRow;
-var
-  mLabel: TLabel;
 begin
   AddPanel(FParts.ReplaceRow, cToggleWidth);
-  mLabel := AddLabel(FParts.ReplaceRow, TAtlasFindStrings.Text(TAtlasFindTextId.SearchReplaceLabel));
   FParts.ReplaceEdit := AddCombo(FParts.ReplaceRow, csDropDown);
   Place(FParts.ReplaceRow, FParts.ReplaceEdit, cTextBoxWidth);
+  // Wie das Suchfeld im Rahmen: 1 Pixel Rahmen, damit die Felder bündig untereinander stehen.
+  FParts.ReplaceEdit.Margins.SetBounds(FScale(cGap) + 1, FScale(2) + 1, 0, FScale(2) + 1);
+  FParts.ReplaceEdit.TextHint := TAtlasFindStrings.Text(TAtlasFindTextId.SearchReplaceTextHint);
   FParts.ReplaceEdit.OnChange := FHandlers.OnReplaceChanged;
   FParts.ReplaceEdit.OnDropDown := FHandlers.OnDropDown;
-  mLabel.FocusControl := FParts.ReplaceEdit;
   FParts.ReplaceMenuButton := AddButton(FParts.ReplaceRow, '▾', TAtlasFindTextId.SnippetReplaceMenuHint,
     cMenuButtonWidth);
   FParts.ReplaceMenuButton.Margins.Left := 0;
   // Schreibweise erhalten (#2285): ändert nur den Ersatz, nicht die Treffer.
-  FParts.PreserveCaseBox := AddCheck(FParts.ReplaceRow, 'AB', TAtlasFindTextId.SearchPreserveCaseHint);
+  FParts.PreserveCaseBox := AddToggle(FParts.ReplaceRow, 'AB', TAtlasFindTextId.SearchPreserveCaseHint);
   // Ändert die Suche (Last), damit Vorschau, Ersetzen und Liste sie sehen; gefunden wird dasselbe.
   FParts.PreserveCaseBox.OnClick := FHandlers.OnChanged;
   FParts.ReplaceOneButton := AddButton(FParts.ReplaceRow,

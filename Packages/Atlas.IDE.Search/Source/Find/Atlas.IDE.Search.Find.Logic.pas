@@ -81,6 +81,8 @@ type
     function BarOrigin(const ACursor: TAtlasSearchPos; AHasSelection: Boolean; const ASelection: TAtlasSearchArea):
       TAtlasSearchPos;
     function WithinFocusGrace(AEnteredAt, ANowMs: UInt64): Boolean;
+    function BarPlaces(const AWidths: TArray<Integer>; AAvailable, ASeparator: Integer):
+      TArray<TAtlasSearchBarPlace>;
     function SelectAllSpans(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; AMax: Integer;
       out ASpans: TArray<TAtlasCaretSpan>): TAtlasSelectAllCheck;
   end;
@@ -97,6 +99,7 @@ uses
   Atlas.IDE.Search.Find.RoutineGroups,
   Atlas.IDE.Search.Find.Scopes,
   Atlas.IDE.Search.Find.BarPlan,
+  Atlas.IDE.Search.Find.BarLayout,
   Atlas.IDE.Search.Find.SelectAll;
 
 type
@@ -458,6 +461,12 @@ end;
 function TAtlasFindLogic.WithinFocusGrace(AEnteredAt, ANowMs: UInt64): Boolean;
 begin
   Result := TAtlasSearchBarPlan.WithinFocusGrace(AEnteredAt, ANowMs);
+end;
+
+function TAtlasFindLogic.BarPlaces(const AWidths: TArray<Integer>; AAvailable, ASeparator: Integer):
+  TArray<TAtlasSearchBarPlace>;
+begin
+  Result := TAtlasSearchBarLayout.Place(AWidths, AAvailable, ASeparator);
 end;
 
 function TAtlasFindLogic.SelectAllSpans(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos;

@@ -48,6 +48,7 @@ implementation
 
 uses
   Winapi.Windows,
+  Atlas.Vcl.Controls.ToggleButton,
   Atlas.IDE.Search.Find.Hosting.Texts;
 
 { TAtlasSearchBarSnippets }
@@ -152,7 +153,7 @@ end;
 procedure TAtlasSearchBarSnippets.Inserted(ABox: TComboBox);
 var
   mCaret: Integer;
-  mRegex: TCheckBox;
+  mRegex: TAtlasToggleButton;
 begin
   mCaret := ABox.SelStart;
   mRegex := FFields.Parts.RegexBox;
