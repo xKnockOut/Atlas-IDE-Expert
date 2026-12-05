@@ -928,7 +928,8 @@ function DraftFor(ASource: TCommandSource; const AContext: TSlashContext; ARouti
 var
   mClassName, mMethodName: string;
 begin
-  if TTestDrafts.DraftAt(ASource.Text, ASource.Tree.Tokens, ASource.UnitIndex, AContext.Line, Result) then
+  if TTestDrafts.DraftAt(ASource.Text, ASource.Tree.Tokens, ASource.UnitIndex, AContext.Line, Result,
+    AContext.Index) then
   begin
     Exit;
   end;

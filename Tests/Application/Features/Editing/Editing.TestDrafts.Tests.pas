@@ -46,6 +46,8 @@ type
     procedure ClassParametersUseFewestConstructorArguments;
     [Test]
     procedure ClassParameterWithLocalSubject;
+    [Test]
+    procedure ClassFromUsedUnitViaIndex;
   end;
 
 implementation
@@ -55,6 +57,7 @@ uses
   System.StrUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TreeCache,
   Editing.TestDrafts,
@@ -206,12 +209,13 @@ end;
 
 procedure TTestDraftsTests.LocalNameAvoidsReservedWordsAndTakenNames;
 begin
-  Assert.AreEqual('Menge', TTestDrafts.LocalName('AMenge', nil));
-  Assert.AreEqual('AType', TTestDrafts.LocalName('AType', nil), 'type ist reserviert');
-  Assert.AreEqual('Wert', TTestDrafts.LocalName('Wert', nil));
-  Assert.AreEqual('AActual', TTestDrafts.LocalName('AActual', ['Actual']));
-  Assert.AreEqual('Actual2', TTestDrafts.LocalName('Actual', ['Actual']));
-  Assert.AreEqual('Alpha', TTestDrafts.LocalName('Alpha', nil), 'A ohne Großbuchstaben danach bleibt');
+  // Namensregel: Lokale mit m, das A des Parameters fällt weg (#3570).
+  Assert.AreEqual('mMenge', TTestDrafts.LocalName('AMenge', nil));
+  Assert.AreEqual('mType', TTestDrafts.LocalName('AType', nil));
+  Assert.AreEqual('mWert', TTestDrafts.LocalName('wert', nil));
+  Assert.AreEqual('mActual2', TTestDrafts.LocalName('AActual', ['mActual']));
+  Assert.AreEqual('mOd2', TTestDrafts.LocalName('AOd', nil), 'mod ist reserviert');
+  Assert.AreEqual('mAlpha', TTestDrafts.LocalName('Alpha', nil), 'A ohne Großbuchstaben danach bleibt');
 end;
 
 procedure TTestDraftsTests.DraftAtReadsMethodFromBodyAndDeclaration;
@@ -260,12 +264,12 @@ begin
   mText := TTestDrafts.MethodText(mDraft, #13#10);
   Assert.IsTrue(Parses(mText), mText);
   Assert.IsTrue(StartsStr('procedure TKundeTests.TestBerechne;'#13#10'var'#13#10 +
-    '  Menge: Integer;'#13#10'  Name: string;'#13#10'  Faktor: Double;'#13#10'  Actual: Double;'#13#10'begin', mText),
+    '  mMenge: Integer;'#13#10'  mName: string;'#13#10'  mFaktor: Double;'#13#10'  mActual: Double;'#13#10'begin', mText),
     mText);
-  Assert.IsTrue(ContainsStr(mText, '  Menge := 0;'#13#10'  Name := '''';'#13#10'  Faktor := 0;'), mText);
-  Assert.IsTrue(ContainsStr(mText, '  Actual := FSubject.Berechne(Menge, Name, Faktor);'), mText);
-  Assert.IsTrue(ContainsStr(mText, '  Assert.AreEqual(0.0, Actual, 1E-9);'), mText);
-  Assert.IsTrue(ContainsStr(mText, '  Assert.AreEqual('''', Name);'), 'var-Parameter wird geprüft: ' + mText);
+  Assert.IsTrue(ContainsStr(mText, '  mMenge := 0;'#13#10'  mName := '''';'#13#10'  mFaktor := 0;'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  mActual := FSubject.Berechne(mMenge, mName, mFaktor);'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  Assert.AreEqual(0.0, mActual, 1E-9);'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  Assert.AreEqual('''', mName);'), 'var-Parameter wird geprüft: ' + mText);
   // Ohne Umlaute im Vergleich: Das FPC-Testprogramm liest Literale mit anderer Codepage.
   Assert.IsTrue(ContainsStr(mText, '  Assert.Fail(''Entwurf f'), mText);
   Assert.IsTrue(ContainsStr(mText, ' TKunde.Berechne: erwartete Werte eintragen und diese Zeile l'), mText);
@@ -281,13 +285,13 @@ begin
   Assert.IsTrue(DraftAt(22, mDraft));
   mText := TTestDrafts.MethodText(mDraft, #13#10);
   Assert.IsTrue(Parses(mText), mText);
-  Assert.IsTrue(ContainsStr(mText, '  Actual := TKunde.Neu(Text);'), mText);
-  Assert.IsTrue(ContainsStr(mText, '  Assert.AreEqual<TKunde>(Default(TKunde), Actual);'), mText);
-  Assert.IsFalse(ContainsStr(mText, 'Subject'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  mActual := TKunde.Neu(mText);'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  Assert.AreEqual<TKunde>(Default(TKunde), mActual);'), mText);
+  Assert.IsFalse(ContainsStr(mText, 'mSubject'), mText);
   Assert.IsTrue(DraftAt(31, mDraft));
   mText := TTestDrafts.MethodText(mDraft, #13#10);
-  Assert.IsTrue(ContainsStr(mText, '  Actual := Summe(A, B);'), mText);
-  Assert.IsTrue(ContainsStr(mText, '  Assert.AreEqual(0, Actual);'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  mActual := Summe(mA, mB);'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  Assert.AreEqual(0, mActual);'), mText);
 end;
 
 procedure TTestDraftsTests.LocalSubjectIsFreedInFinally;
@@ -299,14 +303,14 @@ begin
   mDraft.CreateText := 'TKunde.Create';
   mText := TTestDrafts.MethodText(mDraft, #13#10);
   Assert.IsTrue(Parses(mText), mText);
-  Assert.IsTrue(ContainsStr(mText, '  Subject: TKunde;'), mText);
-  Assert.IsTrue(ContainsStr(mText, '  Subject := TKunde.Create;'#13#10'  try'#13#10), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Actual := Subject.Berechne(Menge, Name, Faktor);'), mText);
-  Assert.IsTrue(ContainsStr(mText, '  finally'#13#10'    Subject.Free;'#13#10'  end;'#13#10'end;'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  mSubject: TKunde;'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  mSubject := TKunde.Create;'#13#10'  try'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    mActual := mSubject.Berechne(mMenge, mName, mFaktor);'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  finally'#13#10'    mSubject.Free;'#13#10'  end;'#13#10'end;'), mText);
   mDraft.CreateText := '';
   mText := TTestDrafts.MethodText(mDraft, #13#10);
   Assert.IsTrue(Parses(mText), mText);
-  Assert.IsTrue(ContainsStr(mText, '  Subject := nil; // '), mText);
+  Assert.IsTrue(ContainsStr(mText, '  mSubject := nil; // '), mText);
 end;
 
 procedure TTestDraftsTests.RaisesWithValuesAndFields;
@@ -332,13 +336,13 @@ begin
   mText := TTestDrafts.MethodText(mDraft, #13#10);
   Assert.IsTrue(Parses(mText), mText);
   Assert.IsTrue(ContainsStr(mText, 'begin'#13#10'  // Aus Debug-Halt, EConvertError'#13#10), mText);
-  Assert.IsTrue(ContainsStr(mText, '  Menge := 12;'#13#10'  Name := ''12,5 kg'';'#13#10 +
-    '  Faktor := 0; // TODO: Faktor aufbauen (Double)'), mText);
+  Assert.IsTrue(ContainsStr(mText, '  mMenge := 12;'#13#10'  mName := ''12,5 kg'';'#13#10 +
+    '  mFaktor := 0; // TODO: mFaktor aufbauen (Double)'), mText);
   Assert.IsTrue(ContainsStr(mText, '  FSubject.Einheit := ''kg'';'), mText);
   Assert.IsTrue(ContainsStr(mText, '  // FIntern = 3 (nicht zug'), mText);
   Assert.IsTrue(ContainsStr(mText, '  Assert.WillRaise('#13#10'    procedure'#13#10'    begin'#13#10 +
-    '      FSubject.Berechne(Menge, Name, Faktor);'#13#10'    end, EConvertError);'#13#10'end;'), mText);
-  Assert.IsFalse(ContainsStr(mText, 'Actual'), mText);
+    '      FSubject.Berechne(mMenge, mName, mFaktor);'#13#10'    end, EConvertError);'#13#10'end;'), mText);
+  Assert.IsFalse(ContainsStr(mText, 'mActual'), mText);
   Assert.IsFalse(ContainsStr(mText, 'Assert.Fail'), mText);
 end;
 
@@ -401,7 +405,7 @@ begin
   Assert.AreEqual('TestBerechne2', mName);
   Assert.IsTrue(ContainsStr(mNewText, '    procedure TestBerechne;'#13#10'    [Test]'#13#10 +
     '    procedure TestBerechne2;'#13#10'  end;'), mNewText);
-  Assert.IsTrue(ContainsStr(mNewText, '  Actual := FKunde.Berechne(Menge, Name, Faktor);'), mNewText);
+  Assert.IsTrue(ContainsStr(mNewText, '  mActual := FKunde.Berechne(mMenge, mName, mFaktor);'), mNewText);
   Assert.IsTrue(ContainsStr(mNewText, '  DUnitX.TestFramework, Kunden;'), mNewText);
   Assert.IsTrue(Pos('procedure TKundeTests.TestBerechne2;', mNewText) < Pos('initialization', mNewText), mNewText);
   // Nur wenn er fehlt: TestBerechne gibt es schon, nichts ändert sich.
@@ -436,8 +440,8 @@ begin
   mText := TTestDrafts.MethodText(mDraft, #13#10);
   Assert.IsTrue(Parses(mText), mText);
   Assert.AreEqual('procedure TKundeTests.TestSummeGrenzen(const A: Integer; const B: Integer; ' +
-    'const AExpected: Integer);'#13#10'var'#13#10'  Actual: Integer;'#13#10'begin'#13#10 +
-    '  Actual := Summe(A, B);'#13#10'  Assert.AreEqual(AExpected, Actual);'#13#10'end;', mText);
+    'const AExpected: Integer);'#13#10'var'#13#10'  mActual: Integer;'#13#10'begin'#13#10 +
+    '  mActual := Summe(A, B);'#13#10'  Assert.AreEqual(AExpected, mActual);'#13#10'end;', mText);
   Assert.IsTrue(TTestDrafts.AddToTestUnit(cTestUnitText, mDraft, False, mNewText, mName, mReason), mReason);
   Assert.IsTrue(ContainsStr(mNewText, '    procedure TestBerechne;'#13#10'    [TestCase(''Eins'', ''1,2,3'')]'#13#10 +
     '    [TestCase(''Null'', ''0,0,0'')]'#13#10'    procedure TestSummeGrenzen(const A: Integer; ' +
@@ -456,11 +460,11 @@ begin
   mText := TTestDrafts.MethodText(mDraft, #13#10);
   Assert.IsTrue(Parses(mText), mText);
   Assert.IsFalse(ContainsStr(mText, 'Default(TKunde)'), mText);
-  Assert.IsTrue(ContainsStr(mText, 'var'#13#10'  Customer: TKunde;'#13#10'  Actual: Double;'#13#10'begin'#13#10 +
-    '  Customer := TKunde.Create;'#13#10'  try'#13#10'    // '), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Actual := Rabatt(Customer);'), mText);
+  Assert.IsTrue(ContainsStr(mText, 'var'#13#10'  mCustomer: TKunde;'#13#10'  mActual: Double;'#13#10'begin'#13#10 +
+    '  mCustomer := TKunde.Create;'#13#10'  try'#13#10'    // '), mText);
+  Assert.IsTrue(ContainsStr(mText, '    mActual := Rabatt(mCustomer);'), mText);
   Assert.IsTrue(ContainsStr(mText, '    Assert.Fail('), mText);
-  Assert.IsTrue(EndsStr('  finally'#13#10'    Customer.Free;'#13#10'  end;'#13#10'end;', mText), mText);
+  Assert.IsTrue(EndsStr('  finally'#13#10'    mCustomer.Free;'#13#10'  end;'#13#10'end;', mText), mText);
 end;
 
 procedure TTestDraftsTests.ClassParametersUseFewestConstructorArguments;
@@ -477,13 +481,13 @@ begin
   Assert.IsTrue(Parses(mText), mText);
   // Das erste Objekt vor try, die übrigen mit nil vorbelegt und im try angelegt: Scheitert ein Konstruktor,
   // gibt finally nur Angelegtes frei.
-  Assert.IsTrue(ContainsStr(mText, 'begin'#13#10'  Kunde := TKunde.Create;'#13#10'  Posten := nil;'#13#10 +
-    '  Geheim := nil;'#13#10'  try'#13#10), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Posten := TPosten.Create(0);'#13#10), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Geheim := nil; // TODO: TGeheim anlegen'#13#10), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Kopie := nil;'#13#10), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Buche(Kunde, Posten, Geheim, Kopie);'), mText);
-  Assert.IsTrue(EndsStr('  finally'#13#10'    Geheim.Free;'#13#10'    Posten.Free;'#13#10'    Kunde.Free;'#13#10 +
+  Assert.IsTrue(ContainsStr(mText, 'begin'#13#10'  mKunde := TKunde.Create;'#13#10'  mPosten := nil;'#13#10 +
+    '  mGeheim := nil;'#13#10'  try'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    mPosten := TPosten.Create(0);'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    mGeheim := nil; // TODO: TGeheim anlegen'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    mKopie := nil;'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    Buche(mKunde, mPosten, mGeheim, mKopie);'), mText);
+  Assert.IsTrue(EndsStr('  finally'#13#10'    mGeheim.Free;'#13#10'    mPosten.Free;'#13#10'    mKunde.Free;'#13#10 +
     '  end;'#13#10'end;', mText), mText);
 end;
 
@@ -496,19 +500,68 @@ begin
   mDraft.CreateText := 'TKunde.Create';
   mText := TTestDrafts.MethodText(mDraft, #13#10);
   Assert.IsTrue(Parses(mText), mText);
-  Assert.IsTrue(ContainsStr(mText, 'begin'#13#10'  Subject := TKunde.Create;'#13#10'  Kunde := nil;'#13#10 +
+  Assert.IsTrue(ContainsStr(mText, 'begin'#13#10'  mSubject := TKunde.Create;'#13#10'  mKunde := nil;'#13#10 +
     '  try'#13#10), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Kunde := TKunde.Create;'#13#10), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Actual := Subject.Bonus(Kunde);'), mText);
-  Assert.IsTrue(EndsStr('  finally'#13#10'    Kunde.Free;'#13#10'    Subject.Free;'#13#10'  end;'#13#10'end;', mText),
+  Assert.IsTrue(ContainsStr(mText, '    mKunde := TKunde.Create;'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    mActual := mSubject.Bonus(mKunde);'), mText);
+  Assert.IsTrue(EndsStr('  finally'#13#10'    mKunde.Free;'#13#10'    mSubject.Free;'#13#10'  end;'#13#10'end;', mText),
     mText);
   // Mit Feld der Testklasse als Objekt unter Test: der Parameter führt die Freigabe an.
   mDraft.Subject := 'FSubject';
   mText := TTestDrafts.MethodText(mDraft, #13#10);
   Assert.IsTrue(Parses(mText), mText);
-  Assert.IsTrue(ContainsStr(mText, 'begin'#13#10'  Kunde := TKunde.Create;'#13#10'  try'#13#10), mText);
-  Assert.IsTrue(ContainsStr(mText, '    Actual := FSubject.Bonus(Kunde);'), mText);
-  Assert.IsTrue(EndsStr('  finally'#13#10'    Kunde.Free;'#13#10'  end;'#13#10'end;', mText), mText);
+  Assert.IsTrue(ContainsStr(mText, 'begin'#13#10'  mKunde := TKunde.Create;'#13#10'  try'#13#10), mText);
+  Assert.IsTrue(ContainsStr(mText, '    mActual := FSubject.Bonus(mKunde);'), mText);
+  Assert.IsTrue(EndsStr('  finally'#13#10'    mKunde.Free;'#13#10'  end;'#13#10'end;', mText), mText);
+end;
+
+procedure TTestDraftsTests.ClassFromUsedUnitViaIndex;
+const
+  cStamm =
+    'unit Kundenstamm;'#13#10 +
+    'interface'#13#10 +
+    'type'#13#10 +
+    '  TKunde = class'#13#10 +
+    '  public'#13#10 +
+    '    constructor Create(const AName: string);'#13#10 +
+    '  end;'#13#10 +
+    'implementation'#13#10 +
+    'constructor TKunde.Create(const AName: string);'#13#10 +
+    'begin'#13#10 +
+    'end;'#13#10 +
+    'end.'#13#10;
+  cRabatt =
+    'unit Rabatte;'#13#10 +                                   // 0
+    'interface'#13#10 +                                       // 1
+    'uses'#13#10 +                                            // 2
+    '  Kundenstamm;'#13#10 +                                  // 3
+    'function Rabatt(AKunde: TKunde): Double;'#13#10 +        // 4
+    'implementation'#13#10 +                                  // 5
+    'function Rabatt(AKunde: TKunde): Double;'#13#10 +        // 6
+    'begin'#13#10 +                                           // 7
+    '  Result := 0;'#13#10 +                                  // 8
+    'end;'#13#10 +                                            // 9
+    'end.'#13#10;
+var
+  mIndex: ISymbolIndex;
+  mUnit: TUnitIndex;
+  mDraft: TTestDraft;
+  mText: string;
+begin
+  mUnit := TIndexExtractor.ExtractText(cRabatt, 'Rabatte.pas', nil);
+  // Ohne Index ist TKunde unbekannt: Platzhalter wie bisher.
+  Assert.IsTrue(TTestDrafts.DraftAt(cRabatt, TPascalLexer.Tokenize(cRabatt), mUnit, 8, mDraft));
+  Assert.IsFalse(mDraft.Parameters[0].ClassType);
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cStamm, 'Kundenstamm.pas', nil));
+  Assert.IsTrue(TTestDrafts.DraftAt(cRabatt, TPascalLexer.Tokenize(cRabatt), mUnit, 8, mDraft, mIndex));
+  Assert.IsTrue(mDraft.Parameters[0].ClassType);
+  Assert.AreEqual('TKunde.Create('''')', mDraft.Parameters[0].CreateText);
+  mDraft.Fixture := 'TRabatteTests';
+  mText := TTestDrafts.MethodText(mDraft, #13#10);
+  Assert.IsTrue(Parses(mText), mText);
+  Assert.IsTrue(ContainsStr(mText, '  mKunde := TKunde.Create('''');'#13#10'  try'#13#10), mText);
+  mIndex := nil;
 end;
 
 initialization

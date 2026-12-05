@@ -224,7 +224,7 @@ begin
   Assert.IsFalse(mDraft.Draft);
   mText := TTestDrafts.MethodText(mDraft, #13#10);
   Assert.IsTrue(ContainsStr(mText, 'procedure TGewichtTests.ParseMitPunkt;'), mText);
-  Assert.IsTrue(ContainsStr(mText, 'Assert.AreEqual(12.5, Actual, ' + TTestDrafts.cFloatTolerance + ');'), mText);
+  Assert.IsTrue(ContainsStr(mText, 'Assert.AreEqual(12.5, mActual, ' + TTestDrafts.cFloatTolerance + ');'), mText);
   Assert.IsFalse(ContainsStr(mText, 'Assert.Fail'), mText);
   Assert.IsTrue(Parses(mText), mText);
   // Ohne erwarteten Wert bleibt der Entwurf rot.
