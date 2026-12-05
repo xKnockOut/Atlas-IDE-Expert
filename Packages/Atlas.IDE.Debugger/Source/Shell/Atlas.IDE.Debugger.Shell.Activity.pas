@@ -97,7 +97,9 @@ begin
   TAtlasIdeDebugEvaluate.ShowWindow;
 end;
 
-procedure ProvideDebugActivities(const AScope: IAtlasModuleScope);
+/// <summary>Variablen, Aufrufstapel, Haltepunkte und Ereignisprotokoll: ohne Wahl nur im Kontext Debugger.
+/// </summary>
+procedure ProvideDebuggerContext(const AScope: IAtlasModuleScope);
 const
   cLeft = TAtlasActivitySide.Left;
   cRight = TAtlasActivitySide.Right;
@@ -135,7 +137,16 @@ begin
   mParts.Hide := TAtlasIdeDebugEventLogWindow.Hide;
   mParts.DockTo := TAtlasIdeDebugEventLogWindow.DockTo;
   Provide(AScope, mParts);
+end;
 
+/// <summary>Auswerten, Exceptions, Lecks, Speicher, Parallele Stacks, Profiler und Schrittfilter: rechts, in jedem
+/// Kontext nur wählbar.</summary>
+procedure ProvideOnRequest(const AScope: IAtlasModuleScope);
+const
+  cRight = TAtlasActivitySide.Right;
+var
+  mParts: TAtlasActivityItemParts;
+begin
   mParts := NewParts('atlas.debug.evaluate', TAtlasDebugCommandsTextId.ActivityEvaluate, cGlyphEvaluate, cRight,
     cOrderMore, Everywhere);
   mParts.IsShown := TAtlasIdeDebugEvaluateWindow.Visible;
@@ -191,6 +202,12 @@ begin
   mParts.Hide := TAtlasIdeDebugStepFilterWindow.Hide;
   mParts.DockTo := TAtlasIdeDebugStepFilterWindow.DockTo;
   Provide(AScope, mParts);
+end;
+
+procedure ProvideDebugActivities(const AScope: IAtlasModuleScope);
+begin
+  ProvideDebuggerContext(AScope);
+  ProvideOnRequest(AScope);
 end;
 
 end.

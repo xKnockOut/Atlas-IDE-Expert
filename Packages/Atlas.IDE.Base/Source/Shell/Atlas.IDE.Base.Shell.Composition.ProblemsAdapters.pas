@@ -24,7 +24,7 @@ uses
   Atlas.IDE.Base.ElementHelp.Hosting.Keys,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.Problems.Window,
-  Atlas.IDE.Base.Platform.Problems.Painter,
+  Atlas.IDE.Base.Platform.Problems.LinePaint,
   System.Types,
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Platform.Elements,
@@ -34,12 +34,12 @@ uses
 
 procedure InstallProblemsAdapters;
 begin
-  TAtlasProblemsPainter.Elements.Hidden :=
+  TAtlasProblemLinePaint.Elements.Hidden :=
     function(AElement: TAtlasDrawnElement; const AFileName, AAnchor: string): Boolean
     begin
       Result := TAtlasIdeElements.Hidden(AElement, AFileName, AAnchor);
     end;
-  TAtlasProblemsPainter.Elements.Painted :=
+  TAtlasProblemLinePaint.Elements.Painted :=
     procedure(const ATarget: TAtlasHideTarget; const ARect: TRect; ATopRow, ALineHeight: Integer)
     begin
       TAtlasIdeElements.Painted(ATarget, ARect, ATopRow, ALineHeight);

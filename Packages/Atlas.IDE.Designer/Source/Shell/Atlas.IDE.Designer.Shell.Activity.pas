@@ -39,17 +39,24 @@ const
   cOrderStructure = 30;
   cOrderEventMap = 40;
 
-/// <summary>Eintrag für das andockbare Fenster AViewId der Designer-Leiste.</summary>
-function ViewItem(const AId, AViewId: string; ATextId: TAtlasDesignerShellTextId; AGlyph: Integer;
-  ASide: TAtlasActivitySide; AOrder: Integer; AHiddenIn: TAtlasActivityContexts): IAtlasActivityItem;
+/// <summary>Angaben eines Eintrags: Kennung, Text, Zeichen, Seite, Stelle und Kontexte, in denen er nur wählbar
+/// ist.</summary>
+function ViewInfo(const AId: string; ATextId: TAtlasDesignerShellTextId; AGlyph: Integer; ASide: TAtlasActivitySide;
+  AOrder: Integer; AHiddenIn: TAtlasActivityContexts): TAtlasActivityItemInfo;
+begin
+  Result := TAtlasActivityItem.NewInfo(AId, TAtlasDesignerShellTexts.Text(ATextId), AGlyph, ASide, AOrder);
+  Result.HiddenIn := AHiddenIn;
+end;
+
+/// <summary>Eintrag AInfo für das andockbare Fenster AViewId der Designer-Leiste.</summary>
+function ViewItem(const AViewId: string; const AInfo: TAtlasActivityItemInfo): IAtlasActivityItem;
 var
   mParts: TAtlasActivityItemParts;
   mViewId: string;
 begin
   mViewId := AViewId;
   mParts := Default(TAtlasActivityItemParts);
-  mParts.Info := TAtlasActivityItem.NewInfo(AId, TAtlasDesignerShellTexts.Text(ATextId), AGlyph, ASide, AOrder);
-  mParts.Info.HiddenIn := AHiddenIn;
+  mParts.Info := AInfo;
   mParts.IsShown :=
     function: Boolean
     begin
@@ -81,13 +88,15 @@ procedure ProvideDesignerActivities(const AScope: IAtlasModuleScope);
 var
   mItem: IAtlasActivityItem;
 begin
-  mItem := ViewItem('designer.structure', TAtlasIdeStructure.cId, TAtlasDesignerShellTextId.ActivityStructure,
+  mItem := ViewItem(TAtlasIdeStructure.cId,
+    ViewInfo('designer.structure', TAtlasDesignerShellTextId.ActivityStructure,
     cGlyphStructure, TAtlasActivitySide.Left, cOrderStructure,
-    [TAtlasActivityContext.Editor, TAtlasActivityContext.Debugger]);
+    [TAtlasActivityContext.Editor, TAtlasActivityContext.Debugger]));
   AScope.Provide(IAtlasActivityItem, mItem);
-  mItem := ViewItem('designer.eventMap', TAtlasIdeEventMap.cId, TAtlasDesignerShellTextId.ActivityEventMap,
+  mItem := ViewItem(TAtlasIdeEventMap.cId,
+    ViewInfo('designer.eventMap', TAtlasDesignerShellTextId.ActivityEventMap,
     cGlyphEventMap, TAtlasActivitySide.Right, cOrderEventMap,
-    [TAtlasActivityContext.Designer, TAtlasActivityContext.Editor, TAtlasActivityContext.Debugger]);
+    [TAtlasActivityContext.Designer, TAtlasActivityContext.Editor, TAtlasActivityContext.Debugger]));
   AScope.Provide(IAtlasActivityItem, mItem);
 end;
 
