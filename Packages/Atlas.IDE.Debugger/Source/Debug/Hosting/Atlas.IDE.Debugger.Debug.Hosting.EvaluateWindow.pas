@@ -12,7 +12,8 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame,
+  Atlas.Plugin.ActivityBar.Contract;
 
 type
   TAtlasIdeDebugEvaluateWindow = class
@@ -26,6 +27,8 @@ type
     class function ExistingFrame: TAtlasDebugEvaluateFrame; static;
     class function Visible: Boolean; static;
     class procedure Hide; static;
+    /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
+    class procedure DockTo(ASide: TAtlasActivitySide); static;
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
@@ -194,6 +197,11 @@ end;
 class procedure TAtlasIdeDebugEvaluateWindow.Hide;
 begin
   TAtlasIdeDockWindow.HideIfAny(Host);
+end;
+
+class procedure TAtlasIdeDebugEvaluateWindow.DockTo(ASide: TAtlasActivitySide);
+begin
+  TAtlasIdeDockWindow.DockToSide(Host, ASide);
 end;
 
 class procedure TAtlasIdeDebugEvaluateWindow.ApplyTheme;

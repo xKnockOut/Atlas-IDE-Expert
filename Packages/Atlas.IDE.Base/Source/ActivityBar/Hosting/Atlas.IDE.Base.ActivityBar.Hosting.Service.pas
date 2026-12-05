@@ -10,7 +10,11 @@
 //   vergisst der Dienst sofort alle Einträge (Modulregel 3) und liest sie neu; Seite, Reihenfolge und Ausblenden
 //   aus ui.activityBar.items über TAtlasActivityLayout. Die rechte Leiste ohne Einträge ist ausgeblendet, die linke
 //   trägt unten Atlas-Server und Zahnrad.
-// - Takt (300 ms): IsShown und Badge je Eintrag; die Leiste zeichnet nur bei geändertem Inhalt.
+// - Kontext: Designer, Editor oder Debugger (Debug-Sitzung läuft, hat Vorrang), je Takt aus der IDE gelesen. Jeder
+//   Kontext hat seine eigene Belegung (Abschnitt in ui.activityBar.items); beim Wechsel tauschen die Leisten ihre
+//   Einträge. Ohne Wahl des Nutzers gilt je Eintrag Info.HiddenIn. Menüs ändern die Belegung des Kontexts, in dem
+//   sie geöffnet wurden.
+// - Takt (300 ms): Kontext, IsShown und Badge je Eintrag; die Leiste zeichnet nur bei geändertem Inhalt.
 // - Klick: TAtlasActivityLayout.Click nach ui.activityBar.mode, nach dem Klick ausgeführt (die IDE holt beim
 //   Drücken den Fokus). Gezeigt wird das Fenster, wo es liegt; beim ersten Zeigen über die Leiste je Seite und
 //   Sitzung (Modus Switch: jedes Mal) dockt es danach im Dockbereich der Seite der Leiste an (DockTo).
@@ -118,6 +122,8 @@ type
     FDrops: TAtlasActivityDrops;
     /// <summary>Zuletzt angewandter Modus; ein Wechsel nach Switch räumt die Seiten auf.</summary>
     FMode: TAtlasActivityMode;
+    /// <summary>Kontext beim letzten Takt; nach ihm richtet sich die Belegung.</summary>
+    FContext: TAtlasActivityContext;
     procedure Tick(Sender: TObject);
     procedure ReadItems;
     function EnsureBars: Boolean;
@@ -174,6 +180,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
+  ToolsAPI,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Windows.SideDock,
   Atlas.IDE.Base.ActivityBar.Hosting.Items,
@@ -201,19 +208,38 @@ begin
   Result := TAtlasSettings.Current.ActivityBar and not TAtlasGuard.Disabled(TAtlasFeature.ActivityBar);
 end;
 
-/// <summary>Belegung aus ui.activityBar.items.</summary>
-function StoredPlacements: TAtlasActivityPlacements;
+/// <summary>Kontext der IDE: Debug-Sitzung läuft, sonst Formular-Designer vorn, sonst Editor.</summary>
+function IdeContext: TAtlasActivityContext;
+var
+  mDebugger: IOTADebuggerServices;
+  mModules: IOTAModuleServices;
+  mModule: IOTAModule;
+  mDesigner: Boolean;
 begin
-  Result := TAtlasActivityLayout.Parse(TAtlasSettings.Current.ActivityBarItems);
+  mDesigner := False;
+  if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  begin
+    mModule := mModules.CurrentModule;
+    mDesigner := (mModule <> nil) and Supports(mModule.CurrentEditor, IOTAFormEditor);
+  end;
+  Result := TAtlasActivityLayout.ContextOf(Supports(BorlandIDEServices, IOTADebuggerServices, mDebugger) and
+    (mDebugger.ProcessCount > 0), mDesigner);
 end;
 
-/// <summary>Belegung nach ui.activityBar.items schreiben; nil = Vorgabe.</summary>
-procedure StorePlacements(const APlacements: TAtlasActivityPlacements);
+/// <summary>Belegung des Kontexts AContext aus ui.activityBar.items.</summary>
+function StoredPlacements(AContext: TAtlasActivityContext): TAtlasActivityPlacements;
+begin
+  Result := TAtlasActivityLayout.ContextPlacements(TAtlasSettings.Current.ActivityBarItems, AContext);
+end;
+
+/// <summary>Belegung des Kontexts AContext nach ui.activityBar.items schreiben (nil = Vorgabe); die übrigen
+/// Kontexte bleiben.</summary>
+procedure StorePlacements(AContext: TAtlasActivityContext; const APlacements: TAtlasActivityPlacements);
 var
   mNext: TAtlasPluginSettings;
 begin
   mNext := TAtlasSettings.Stored;
-  mNext.ActivityBarItems := TAtlasActivityLayout.Format(APlacements);
+  mNext.ActivityBarItems := TAtlasActivityLayout.WithContext(mNext.ActivityBarItems, AContext, APlacements);
   TAtlasSettings.Update(mNext);
 end;
 
@@ -231,7 +257,8 @@ begin
   Result := nil;
 end;
 
-function EntriesOf(const AItems: TArray<IAtlasActivityItem>): TAtlasActivityEntries;
+/// <summary>Bekannte Einträge mit ihrer Vorgabe im Kontext AContext.</summary>
+function EntriesOf(const AItems: TArray<IAtlasActivityItem>; AContext: TAtlasActivityContext): TAtlasActivityEntries;
 var
   mItem: IAtlasActivityItem;
   mInfo: TAtlasActivityItemInfo;
@@ -240,7 +267,8 @@ begin
   for mItem in AItems do
   begin
     mInfo := mItem.Info;
-    Result := Result + [TAtlasActivityEntry.Create(mInfo.Id, mInfo.DefaultSide, mInfo.Order)];
+    Result := Result + [TAtlasActivityEntry.CreateHidden(mInfo.Id, mInfo.DefaultSide, mInfo.Order,
+      AContext in mInfo.HiddenIn)];
   end;
 end;
 
@@ -264,9 +292,10 @@ begin
     TAtlasActivityBarStrings.Fmt(TAtlasActivityBarTextId.HintClick, [mHint]), AItem.IsShown, mBadge);
 end;
 
-/// <summary>AId aus- (AHide) bzw. einblenden; eigene Routine, damit jede Aktion ihre Kennung behält. AEntries sind
-/// die Einträge beim Öffnen des Menüs.</summary>
-function HiddenAction(const AEntries: TAtlasActivityEntries; const AId: string; AHide: Boolean): TProc;
+/// <summary>AId im Kontext AContext aus- (AHide) bzw. einblenden; eigene Routine, damit jede Aktion ihre Kennung
+/// behält. AEntries sind die Einträge beim Öffnen des Menüs.</summary>
+function HiddenAction(const AEntries: TAtlasActivityEntries; AContext: TAtlasActivityContext; const AId: string;
+  AHide: Boolean): TProc;
 var
   mEntries: TAtlasActivityEntries;
   mId: string;
@@ -276,8 +305,27 @@ begin
   Result :=
     procedure
     begin
-      StorePlacements(TAtlasActivityLayout.SetHidden(mEntries, StoredPlacements, mId, AHide));
+      StorePlacements(AContext, TAtlasActivityLayout.SetHidden(mEntries, StoredPlacements(AContext), mId, AHide));
     end;
+end;
+
+/// <summary>Belegung des Kontexts AContext auf die Vorgabe; eigene Routine, damit die Aktion ihren Kontext behält.
+/// </summary>
+function ResetAction(AContext: TAtlasActivityContext): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      StorePlacements(AContext, nil);
+    end;
+end;
+
+function ContextCaption(AContext: TAtlasActivityContext): string;
+const
+  cIds: array[TAtlasActivityContext] of TAtlasActivityBarTextId = (TAtlasActivityBarTextId.ContextDesigner,
+    TAtlasActivityBarTextId.ContextEditor, TAtlasActivityBarTextId.ContextDebugger);
+begin
+  Result := TAtlasActivityBarStrings.Fmt(TAtlasActivityBarTextId.ContextHeader, [Texts(cIds[AContext])]);
 end;
 
 /// <summary>Klick auf AId wie in der Leiste (Menü „Weitere …“).</summary>
@@ -356,12 +404,13 @@ begin
     begin
       if AHit then
       begin
-        StorePlacements(TAtlasActivityLayout.MoveTo(EntriesOf(mOwner.FItems), StoredPlacements, AId, ASide,
-          AIndex));
+        StorePlacements(mOwner.FContext, TAtlasActivityLayout.MoveTo(EntriesOf(mOwner.FItems, mOwner.FContext),
+          StoredPlacements(mOwner.FContext), AId, ASide, AIndex));
       end;
       mOwner.Refresh;
     end);
   FMode := TAtlasActivityLayout.ModeOf(TAtlasSettings.Current.ActivityBarMode);
+  FContext := TAtlasActivityContext.Editor;
   if Assigned(FHooks.Subscribe) then
   begin
     FSubscription := FHooks.Subscribe(FListenerRef);
@@ -602,7 +651,7 @@ var
   mItem: IAtlasActivityItem;
 begin
   Result := Default(TAtlasActivityBarView);
-  for mId in TAtlasActivityLayout.Visible(EntriesOf(FItems), StoredPlacements, ASide) do
+  for mId in TAtlasActivityLayout.Visible(EntriesOf(FItems, FContext), StoredPlacements(FContext), ASide) do
   begin
     mItem := ItemIn(FItems, mId);
     if mItem <> nil then
@@ -639,6 +688,7 @@ begin
   begin
     ReadItems;
   end;
+  FContext := IdeContext;
   if not EnsureBars then
   begin
     Exit;
@@ -657,7 +707,7 @@ var
   mItem: IAtlasActivityItem;
 begin
   Result := nil;
-  for mId in TAtlasActivityLayout.Visible(EntriesOf(FItems), StoredPlacements, ASide) do
+  for mId in TAtlasActivityLayout.Visible(EntriesOf(FItems, FContext), StoredPlacements(FContext), ASide) do
   begin
     mItem := ItemIn(FItems, mId);
     if (mItem <> nil) and mItem.IsShown then
@@ -697,7 +747,8 @@ var
   mId, mKey: string;
 begin
   mItem := ItemIn(FItems, AId);
-  if (mItem = nil) or not TAtlasActivityLayout.Find(EntriesOf(FItems), StoredPlacements, AId, mPlacement) then
+  if (mItem = nil) or not TAtlasActivityLayout.Find(EntriesOf(FItems, FContext), StoredPlacements(FContext), AId,
+    mPlacement) then
   begin
     Exit;
   end;
@@ -880,9 +931,11 @@ var
   mId: string;
   mOther: TAtlasActivitySide;
   mText: TAtlasActivityBarTextId;
+  mContext: TAtlasActivityContext;
 begin
-  mEntries := EntriesOf(FItems);
-  mPlacements := StoredPlacements;
+  mContext := FContext;
+  mEntries := EntriesOf(FItems, mContext);
+  mPlacements := StoredPlacements(mContext);
   if not TAtlasActivityLayout.Find(mEntries, mPlacements, AId, mPlacement) then
   begin
     Exit;
@@ -898,19 +951,19 @@ begin
   FMenu.Add(nil, Texts(mText),
     procedure
     begin
-      StorePlacements(TAtlasActivityLayout.MoveToSide(mEntries, StoredPlacements, mId, mOther));
+      StorePlacements(mContext, TAtlasActivityLayout.MoveToSide(mEntries, StoredPlacements(mContext), mId, mOther));
     end);
   FMenu.AddState(nil, Texts(TAtlasActivityBarTextId.MoveUp),
     procedure
     begin
-      StorePlacements(TAtlasActivityLayout.MoveBy(mEntries, StoredPlacements, mId, -1));
+      StorePlacements(mContext, TAtlasActivityLayout.MoveBy(mEntries, StoredPlacements(mContext), mId, -1));
     end, TAtlasActivityLayout.CanMove(mEntries, mPlacements, mId, -1), False);
   FMenu.AddState(nil, Texts(TAtlasActivityBarTextId.MoveDown),
     procedure
     begin
-      StorePlacements(TAtlasActivityLayout.MoveBy(mEntries, StoredPlacements, mId, 1));
+      StorePlacements(mContext, TAtlasActivityLayout.MoveBy(mEntries, StoredPlacements(mContext), mId, 1));
     end, TAtlasActivityLayout.CanMove(mEntries, mPlacements, mId, 1), False);
-  FMenu.Add(nil, Texts(TAtlasActivityBarTextId.Hide), HiddenAction(mEntries, mId, True));
+  FMenu.Add(nil, Texts(TAtlasActivityBarTextId.Hide), HiddenAction(mEntries, mContext, mId, True));
   FMenu.AddLine;
 end;
 
@@ -920,22 +973,21 @@ var
   mHidden: TArray<string>;
   mParent: TMenuItem;
   mIndex: Integer;
+  mContext: TAtlasActivityContext;
 begin
-  mEntries := EntriesOf(FItems);
-  mHidden := TAtlasActivityLayout.Hidden(mEntries, StoredPlacements);
+  mContext := FContext;
+  mEntries := EntriesOf(FItems, mContext);
+  mHidden := TAtlasActivityLayout.Hidden(mEntries, StoredPlacements(mContext));
   if mHidden <> nil then
   begin
     mParent := FMenu.AddSub(Texts(TAtlasActivityBarTextId.ShowHidden));
     for mIndex := 0 to High(mHidden) do
     begin
-      FMenu.Add(mParent, ItemIn(FItems, mHidden[mIndex]).Info.Caption, HiddenAction(mEntries, mHidden[mIndex], False));
+      FMenu.Add(mParent, ItemIn(FItems, mHidden[mIndex]).Info.Caption, HiddenAction(mEntries, mContext,
+        mHidden[mIndex], False));
     end;
   end;
-  FMenu.Add(nil, Texts(TAtlasActivityBarTextId.Reset),
-    procedure
-    begin
-      StorePlacements(nil);
-    end);
+  FMenu.Add(nil, Texts(TAtlasActivityBarTextId.Reset), ResetAction(mContext));
   FMenu.Add(nil, Texts(TAtlasActivityBarTextId.HideBars), ToggleEnabled);
 end;
 
@@ -946,14 +998,19 @@ var
   mItem: IAtlasActivityItem;
   mPlacement: TAtlasActivityPlacement;
   mShown: Boolean;
+  mContext: TAtlasActivityContext;
 begin
-  mEntries := EntriesOf(FItems);
+  mContext := FContext;
+  mEntries := EntriesOf(FItems, mContext);
   mParent := FMenu.AddSub(Texts(TAtlasActivityBarTextId.Customize));
+  // Kopfzeile: Die Haken gelten nur für den Kontext, in dem das Menü offen ist.
+  FMenu.AddState(mParent, ContextCaption(mContext), nil, False, False);
   for mItem in FItems do
   begin
-    mShown := TAtlasActivityLayout.Find(mEntries, StoredPlacements, mItem.Info.Id, mPlacement) and
+    mShown := TAtlasActivityLayout.Find(mEntries, StoredPlacements(mContext), mItem.Info.Id, mPlacement) and
       not mPlacement.Hidden;
-    FMenu.AddState(mParent, mItem.Info.Caption, HiddenAction(mEntries, mItem.Info.Id, mShown), True, mShown);
+    FMenu.AddState(mParent, mItem.Info.Caption, HiddenAction(mEntries, mContext, mItem.Info.Id, mShown), True,
+      mShown);
   end;
 end;
 

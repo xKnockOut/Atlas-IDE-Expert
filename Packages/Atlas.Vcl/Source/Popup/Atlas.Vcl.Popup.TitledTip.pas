@@ -51,7 +51,7 @@ type
     FBodyHeight: Integer;
     FCode: TAtlasCodeSnippet;
     FTokens: TArray<TAtlasTokens>;
-    function TextFlags: Cardinal;
+    class function TextFlags: Cardinal; static;
     function HasCode: Boolean;
     /// <summary>Oberkante des Codeblocks bzw. der Links unter dem Text; dieselbe beim Messen und Zeichnen.
     /// </summary>
@@ -313,7 +313,7 @@ begin
   end;
 end;
 
-function TAtlasTitledTip.TextFlags: Cardinal;
+class function TAtlasTitledTip.TextFlags: Cardinal;
 begin
   Result := DT_LEFT or DT_TOP or DT_WORDBREAK or DT_NOPREFIX or DT_EXPANDTABS;
 end;

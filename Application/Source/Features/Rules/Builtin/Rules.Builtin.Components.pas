@@ -1178,10 +1178,13 @@ begin
   end;
   mHelpers := ScalingHelpers(mModel);
   mConstants := PixelConstants(AContext.Tree.Root);
-  mAssigns := TList<TSyntaxNode>.Create;
-  mLiterals := TList<TSyntaxNode>.Create;
-  mScope := TTypedScope.Create(AContext);
+  mAssigns := nil;
+  mLiterals := nil;
+  mScope := nil;
   try
+    mAssigns := TList<TSyntaxNode>.Create;
+    mLiterals := TList<TSyntaxNode>.Create;
+    mScope := TTypedScope.Create(AContext);
     AContext.Tree.Root.Walk(
       function(AVisited: TSyntaxNode): Boolean
       begin

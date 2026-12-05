@@ -82,7 +82,7 @@ type
     FResetSortItem: TMenuItem;
     function SelectedRows: TArray<Integer>;
     function Current(out AFinding: TAtlasFinding): Boolean;
-    function IsRule(const AFinding: TAtlasFinding): Boolean;
+    class function IsRule(const AFinding: TAtlasFinding): Boolean; static;
     /// <summary>Einträge der Regel-Aktionen nach CanRuleActions zeigen und freigeben.</summary>
     procedure ShowRuleActions(ACanSuppress, ARule: Boolean);
     procedure Fire(const AEvent: TAtlasFindingEvent);
@@ -940,7 +940,7 @@ begin
   end;
 end;
 
-function TAtlasProblemsFrameMenu.IsRule(const AFinding: TAtlasFinding): Boolean;
+class function TAtlasProblemsFrameMenu.IsRule(const AFinding: TAtlasFinding): Boolean;
 begin
   // Regeln von Atlas lassen sich einstellen und unterdrücken; Compilermeldungen nicht.
   Result := (AFinding.Category <> TAtlasFindingCategory.Compiler) and (AFinding.Rule <> '');

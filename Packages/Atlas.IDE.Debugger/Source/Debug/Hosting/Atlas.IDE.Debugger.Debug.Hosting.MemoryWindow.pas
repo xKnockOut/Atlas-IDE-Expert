@@ -12,7 +12,8 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame,
+  Atlas.Plugin.ActivityBar.Contract;
 
 type
   TAtlasIdeDebugMemoryWindow = class
@@ -26,6 +27,8 @@ type
     class function ExistingFrame: TAtlasDebugMemoryFrame; static;
     class function Visible: Boolean; static;
     class procedure Hide; static;
+    /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
+    class procedure DockTo(ASide: TAtlasActivitySide); static;
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
@@ -195,6 +198,11 @@ end;
 class procedure TAtlasIdeDebugMemoryWindow.Hide;
 begin
   TAtlasIdeDockWindow.HideIfAny(Host);
+end;
+
+class procedure TAtlasIdeDebugMemoryWindow.DockTo(ASide: TAtlasActivitySide);
+begin
+  TAtlasIdeDockWindow.DockToSide(Host, ASide);
 end;
 
 class procedure TAtlasIdeDebugMemoryWindow.ApplyTheme;

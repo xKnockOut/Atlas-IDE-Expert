@@ -44,14 +44,14 @@ type
     /// erst später.</summary>
     procedure Shutdown;
     /// <summary>Ist die Liste der Vervollständigung offen (#671)?</summary>
-    function CompletionVisible: Boolean;
+    class function CompletionVisible: Boolean; static;
     /// <summary>Läuft der Platzhalter-Modus einer Vorlage (#589: dann keine Mehrfachmarken)?</summary>
-    function PlaceholdersActive: Boolean;
+    class function PlaceholdersActive: Boolean; static;
     /// <summary>Vervollständigung bzw. Parameter-Hint über eine eigene Taste von Atlas öffnen (#494).</summary>
     procedure OpenCompletion;
     procedure OpenSignature;
     /// <summary>Bietet IOTACodeInsightManager90 (Help Insight) nur an, solange der Atlas-Tooltip an ist.</summary>
-    function QueryInterface(const IID: TGUID; out Obj): HResult; stdcall;
+    function QueryInterface(const AIID: TGUID; out AObj): HResult; stdcall;
     { IOTACodeInsightManager100 }
     function GetName: string;
     function GetIDString: string;
@@ -294,12 +294,12 @@ begin
   end;
 end;
 
-function TAtlasCodeInsightManager.CompletionVisible: Boolean;
+class function TAtlasCodeInsightManager.CompletionVisible: Boolean;
 begin
   Result := TAtlasCodeInsightSources.CompletionVisible;
 end;
 
-function TAtlasCodeInsightManager.PlaceholdersActive: Boolean;
+class function TAtlasCodeInsightManager.PlaceholdersActive: Boolean;
 begin
   Result := TAtlasCodeInsightSources.PlaceholdersActive;
 end;
@@ -350,16 +350,16 @@ begin
   end;
 end;
 
-function TAtlasCodeInsightManager.QueryInterface(const IID: TGUID; out Obj): HResult;
+function TAtlasCodeInsightManager.QueryInterface(const AIID: TGUID; out AObj): HResult;
 begin
   // Ohne IOTACodeInsightManager90 holt sich die IDE Help Insight anderswo (DelphiLSP) und zeigt es neben dem
   // Atlas-Tooltip. Mit dem Atlas-Tooltip aus bleibt es beim Verhalten der IDE.
-  if IsEqualGUID(IID, IOTACodeInsightManager90) and not OwnTooltip then
+  if IsEqualGUID(AIID, IOTACodeInsightManager90) and not OwnTooltip then
   begin
-    Pointer(Obj) := nil;
+    Pointer(AObj) := nil;
     Exit(E_NOINTERFACE);
   end;
-  Result := inherited QueryInterface(IID, Obj);
+  Result := inherited QueryInterface(AIID, AObj);
 end;
 
 function TAtlasCodeInsightManager.GetName: string;

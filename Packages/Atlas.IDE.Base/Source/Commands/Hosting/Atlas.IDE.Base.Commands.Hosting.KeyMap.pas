@@ -108,6 +108,7 @@ type
 implementation
 
 uses
+  System.Actions,
   Winapi.Windows,
   Winapi.ShellAPI,
   System.Generics.Collections,

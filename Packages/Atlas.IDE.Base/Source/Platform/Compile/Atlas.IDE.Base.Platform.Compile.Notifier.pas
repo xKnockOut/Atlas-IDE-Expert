@@ -52,7 +52,7 @@ type
     // Art des laufenden Compiles; BeforeCompile kennt sie nicht selbst.
     FKind: TAtlasCompileKind;
     function ProjectInfo(const AProject: IOTAProject): TAtlasCompileProject;
-    procedure ShowCancel(const AReason: string);
+    class procedure ShowCancel(const AReason: string); static;
     class function KindOf(AMode: TOTACompileMode): TAtlasCompileKind; static;
   public
     /// <summary>Übernimmt AEvents und meldet die Notifier an.</summary>
@@ -277,7 +277,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeCompileEvents.ShowCancel(const AReason: string);
+class procedure TAtlasIdeCompileEvents.ShowCancel(const AReason: string);
 var
   mMessages: IOTAMessageServices;
   mGroup: IOTAMessageGroup;

@@ -158,7 +158,8 @@ begin
     mArea.Visible := True;
     Settle;
     Assert.IsTrue(mFrame.Built, 'gebaut');
-    Assert.IsTrue(mFrame.Content.Showing, 'Seite sichtbar');
+    // TControl hat in Delphi kein Showing (nur TWinControl); die Seite ist ein TPanel.
+    Assert.IsTrue((mFrame.Content as TWinControl).Showing, 'Seite sichtbar');
   finally
     mHost.Free;
   end;

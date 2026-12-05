@@ -29,6 +29,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Measure,
   Atlas.IDE.Designer.Forms.Hosting.NameSuggest,
@@ -61,6 +62,12 @@ type
     /// <summary>Andockbares Fenster AId (Atlas-Struktur, Ereignis-Karte) aus dem Hauptmenü öffnen oder nach vorn
     /// holen; False, wenn AId kein solches Fenster ist.</summary>
     function Present(const AId: string): Boolean;
+    /// <summary>Andockbares Fenster AId zu sehen (Aktivitätsleiste, #3055); False ohne solches Fenster.</summary>
+    function ViewShown(const AId: string): Boolean;
+    /// <summary>Andockbares Fenster AId schließen; False ohne solches Fenster.</summary>
+    function HideView(const AId: string): Boolean;
+    /// <summary>Andockbares Fenster AId auf der Seite ASide andocken; False ohne solches Fenster.</summary>
+    function DockView(const AId: string; ASide: TAtlasActivitySide): Boolean;
     procedure ApplyTheme;
   end;
 
@@ -163,6 +170,46 @@ begin
   else if SameText(AId, TAtlasIdeEventMap.cId) then
   begin
     FEvents.Present;
+  end
+  else
+  begin
+    Result := False;
+  end;
+end;
+
+function TAtlasIdeDesignerViews.ViewShown(const AId: string): Boolean;
+begin
+  Result := (SameText(AId, TAtlasIdeStructure.cId) and FStructure.IsShown) or
+    (SameText(AId, TAtlasIdeEventMap.cId) and FEvents.IsShown);
+end;
+
+function TAtlasIdeDesignerViews.HideView(const AId: string): Boolean;
+begin
+  Result := True;
+  if SameText(AId, TAtlasIdeStructure.cId) then
+  begin
+    FStructure.HideWindow;
+  end
+  else if SameText(AId, TAtlasIdeEventMap.cId) then
+  begin
+    FEvents.HideWindow;
+  end
+  else
+  begin
+    Result := False;
+  end;
+end;
+
+function TAtlasIdeDesignerViews.DockView(const AId: string; ASide: TAtlasActivitySide): Boolean;
+begin
+  Result := True;
+  if SameText(AId, TAtlasIdeStructure.cId) then
+  begin
+    FStructure.DockTo(ASide);
+  end
+  else if SameText(AId, TAtlasIdeEventMap.cId) then
+  begin
+    FEvents.DockTo(ASide);
   end
   else
   begin

@@ -4,7 +4,9 @@
 // IDE-Hauptfenster. Ein Modul stellt je Fenster ein IAtlasActivityItem über seinen Scope bereit (Search,
 // Versionsverwaltung, Tests …); Base stellt so die Fenster der IDE und die eigenen bereit. Die Leisten hören auf
 // die Registry: Ein neuer Beitrag erscheint, ein zurückgezogener verschwindet sofort, danach ruft die Leiste nichts
-// mehr am Modul. Seite und Reihenfolge legt der Nutzer fest (ui.activityBar.items); Info nennt nur die Vorgabe.
+// mehr am Modul. Seite und Reihenfolge legt der Nutzer fest (ui.activityBar.items), je Kontext (Designer, Editor,
+// Debugger) für sich; Info nennt nur die Vorgabe, HiddenIn die Kontexte, in denen der Eintrag ohne Wahl des Nutzers
+// ausgeblendet ist (so zeigt ein Modul ein Fenster nur im Designer bzw. nur beim Debuggen, ohne dass Base es kennt).
 // Die Leiste fragt IsShown und Badge in ihrem Takt (300 ms): beide müssen billig sein und dürfen nichts anlegen.
 // Seite und Klickverhalten stehen im Contract des Plugin-Features ActivityBar, mit dem Belegung und Klickentscheidung
 // rechnen (Atlas.Plugin.ActivityBar.Layout sieht keine Foundation); hier stehen sie als Alias, damit ein Modul nur
@@ -19,6 +21,8 @@ uses
 type
   TAtlasActivitySide = Atlas.Plugin.ActivityBar.Contract.TAtlasActivitySide;
   TAtlasActivityMode = Atlas.Plugin.ActivityBar.Contract.TAtlasActivityMode;
+  TAtlasActivityContext = Atlas.Plugin.ActivityBar.Contract.TAtlasActivityContext;
+  TAtlasActivityContexts = Atlas.Plugin.ActivityBar.Contract.TAtlasActivityContexts;
 
   TAtlasActivityItemInfo = record
     /// <summary>Kennung, eindeutig über alle Module, z. B. "atlas.search", "ide.projects"; steht in
@@ -34,6 +38,9 @@ type
     Order: Integer;
     /// <summary>Tastenkürzel als Text für den Tooltip (z. B. "Ctrl+Alt+F11"); '' = keins.</summary>
     Shortcut: string;
+    /// <summary>Kontexte, in denen der Eintrag ohne Wahl des Nutzers ausgeblendet ist (im Menü „Anpassen“ wählbar);
+    /// [] = überall zu sehen.</summary>
+    HiddenIn: TAtlasActivityContexts;
   end;
 
   /// <summary>Ein Fenster als Eintrag einer Aktivitätsleiste.</summary>

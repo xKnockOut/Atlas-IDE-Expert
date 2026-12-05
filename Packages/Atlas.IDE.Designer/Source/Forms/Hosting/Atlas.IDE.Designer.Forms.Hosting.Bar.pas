@@ -39,6 +39,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.ToolsApi.EditorBars.Host;
 
 type
@@ -61,6 +62,14 @@ type
     /// <summary>Andockbares Fenster AId der Leiste (Atlas-Struktur, Ereignis-Karte) aus dem Hauptmenü öffnen oder
     /// nach vorn holen; False ohne laufende Leiste oder ohne solches Fenster.</summary>
     class function Present(const AId: string): Boolean; static;
+    /// <summary>Andockbares Fenster AId der Leiste zu sehen (Aktivitätsleiste, #3055); False ohne laufende Leiste.
+    /// </summary>
+    class function ViewShown(const AId: string): Boolean; static;
+    /// <summary>Andockbares Fenster AId der Leiste schließen; nichts ohne laufende Leiste.</summary>
+    class procedure HideView(const AId: string); static;
+    /// <summary>Andockbares Fenster AId der Leiste auf der Seite ASide andocken; nichts ohne laufende Leiste.
+    /// </summary>
+    class procedure DockView(const AId: string; ASide: TAtlasActivitySide); static;
   end;
 
 implementation
@@ -85,6 +94,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Search,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Commands,
+  Atlas.IDE.Designer.Forms.Hosting.Views,
   Atlas.IDE.Designer.Forms.Hosting.NonVisualAction,
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
   Atlas.IDE.Designer.Forms.Hosting.SearchItems,
@@ -927,6 +937,27 @@ end;
 class function TAtlasIdeDesignerBar.Present(const AId: string): Boolean;
 begin
   Result := (FState <> nil) and State.Present(AId);
+end;
+
+class function TAtlasIdeDesignerBar.ViewShown(const AId: string): Boolean;
+begin
+  Result := (FState <> nil) and State.FCommands.Views.ViewShown(AId);
+end;
+
+class procedure TAtlasIdeDesignerBar.HideView(const AId: string);
+begin
+  if (FState <> nil) and State.FCommands.Views.HideView(AId) then
+  begin
+    State.UpdateBars;
+  end;
+end;
+
+class procedure TAtlasIdeDesignerBar.DockView(const AId: string; ASide: TAtlasActivitySide);
+begin
+  if FState <> nil then
+  begin
+    State.FCommands.Views.DockView(AId, ASide);
+  end;
 end;
 
 class procedure TAtlasIdeDesignerBar.ThemeChanged;

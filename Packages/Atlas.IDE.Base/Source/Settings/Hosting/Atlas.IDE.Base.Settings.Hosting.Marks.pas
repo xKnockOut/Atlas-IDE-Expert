@@ -144,7 +144,7 @@ type
     procedure CollectRows(AFilter: TAtlasSettingsFilter; AShown, AContainers: TList<TControl>);
     /// <summary>Lage aller Elemente von AContainer merken, die nicht in AShown stehen ausblenden.</summary>
     procedure HideRows(AContainer: TWinControl; AShown: TList<TControl>);
-    function FindCaption(AControl: TControl): TLabel;
+    class function FindCaption(AControl: TControl): TLabel; static;
     procedure ControlChanged(Sender: TObject);
     procedure MenuPopup(Sender: TObject);
     procedure ResetClick(Sender: TObject);
@@ -752,7 +752,7 @@ begin
   end;
 end;
 
-function TAtlasSettingsMarks.FindCaption(AControl: TControl): TLabel;
+class function TAtlasSettingsMarks.FindCaption(AControl: TControl): TLabel;
 var
   mParent, mAbove: TWinControl;
   mIndex: Integer;

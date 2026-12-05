@@ -90,6 +90,7 @@ type
 implementation
 
 uses
+  System.Actions,
   System.SysUtils,
   System.Classes,
   Vcl.Menus,

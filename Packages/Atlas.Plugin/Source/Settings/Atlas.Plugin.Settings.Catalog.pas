@@ -152,7 +152,8 @@ type
     /// <summary>Ist APath ein Projektschlüssel von atlas.json (oder liegt darunter)?</summary>
     function IsProjectPath(const APath: string): Boolean;
     /// <summary>Prüft AJson gegen das Schema von AEntry; AIssues: Meldungen.</summary>
-    function ValidValue(const AEntry: TAtlasCatalogEntry; const AJson: string; out AIssues: TArray<string>): Boolean;
+    class function ValidValue(const AEntry: TAtlasCatalogEntry; const AJson: string;
+      out AIssues: TArray<string>): Boolean; static;
     property Count: Integer read GetCount;
     property Entries[AIndex: Integer]: TAtlasCatalogEntry read GetEntry; default;
     property Areas: TArray<TAtlasCatalogArea> read FAreas;
@@ -798,7 +799,7 @@ begin
   end;
 end;
 
-function TAtlasSettingsCatalog.ValidValue(const AEntry: TAtlasCatalogEntry; const AJson: string;
+class function TAtlasSettingsCatalog.ValidValue(const AEntry: TAtlasCatalogEntry; const AJson: string;
   out AIssues: TArray<string>): Boolean;
 var
   mValue, mSchema: TJSONValue;

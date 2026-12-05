@@ -29,7 +29,7 @@ type
     FListBarSubItem: TMenuItem;
     /// <summary>Zuletzt übernommene Einstellung; Quelle für TAtlasBarCustomizer.Load.</summary>
     FSettingText: string;
-    function BarCaption(const AId: string): string;
+    class function BarCaption(const AId: string): string; static;
     /// <summary>Element AId melden; ein Filter bekommt AReset für seine Vorgabe.</summary>
     procedure AddBarItem(const AId: string; AControl: TControl; const AReset: TProc);
     /// <summary>Alle Elemente in der Reihenfolge der Leiste (TAtlasProblemsBar.All), Gruppen wie im Menü.</summary>
@@ -87,7 +87,7 @@ begin
   Result := TAtlasProblemsHiddenControls.Effective(AFilter, FHidden);
 end;
 
-function TAtlasProblemsFrameBar.BarCaption(const AId: string): string;
+class function TAtlasProblemsFrameBar.BarCaption(const AId: string): string;
 var
   mIndex: Integer;
   mKind: TAtlasFindingKind;

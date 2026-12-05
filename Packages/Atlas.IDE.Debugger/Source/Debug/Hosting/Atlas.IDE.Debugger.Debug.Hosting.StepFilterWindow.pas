@@ -12,7 +12,8 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame,
+  Atlas.Plugin.ActivityBar.Contract;
 
 type
   TAtlasIdeDebugStepFilterWindow = class
@@ -26,6 +27,8 @@ type
     class function ExistingFrame: TAtlasDebugStepFilterFrame; static;
     class function Visible: Boolean; static;
     class procedure Hide; static;
+    /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
+    class procedure DockTo(ASide: TAtlasActivitySide); static;
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
@@ -194,6 +197,11 @@ end;
 class procedure TAtlasIdeDebugStepFilterWindow.Hide;
 begin
   TAtlasIdeDockWindow.HideIfAny(Host);
+end;
+
+class procedure TAtlasIdeDebugStepFilterWindow.DockTo(ASide: TAtlasActivitySide);
+begin
+  TAtlasIdeDockWindow.DockToSide(Host, ASide);
 end;
 
 class procedure TAtlasIdeDebugStepFilterWindow.ApplyTheme;

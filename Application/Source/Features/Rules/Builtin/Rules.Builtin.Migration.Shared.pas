@@ -37,7 +37,6 @@ type
     function Reportable(const APosition: TTextPosition): Boolean;
     /// <summary>Offset von APosition im geprüften Text (für TokenFrom).</summary>
     function OffsetOf(const APosition: TTextPosition): Integer;
-    property Tokens: TArray<TPascalToken> read FTokens;
   end;
 
   TMigrationTypes = record

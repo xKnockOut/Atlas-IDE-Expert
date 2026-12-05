@@ -57,7 +57,9 @@ type
     SettingsGapHandles, SettingsGapSnap, SettingsGapAnchor, SettingsGapCenter, SettingsGapFirst, SettingsGapLast,
     SettingsResize, SettingsResizeMode, SettingsResizeDelta, SettingsResizeAlign, SettingsResizeLeftTop, SettingsBar,
     SettingsBarMode, SettingsBarAuto, SettingsBarShortcut, SettingsBarDelay, SettingsBarItems, SettingsBarKey,
-    SettingsMag, SettingsMagZoom, SettingsMagGrid, SettingsMagEdges, SettingsMagKey);
+    SettingsMag, SettingsMagZoom, SettingsMagGrid, SettingsMagEdges, SettingsMagKey,
+    // Einträge der Aktivitätsleisten (#3055).
+    ActivityStructure, ActivityEventMap);
 
 {$SCOPEDENUMS OFF}
 
@@ -251,7 +253,9 @@ const
      'Vergrößerung beim Öffnen (2, 4 oder 8)',
      'Pixelraster ab 4×',
      'Kanten der Auswahl und Nachbarn einzeichnen',
-     'Taste für Lupe und Einfrieren'),
+     'Taste für Lupe und Einfrieren',
+     'Atlas-Struktur',
+     'Ereignis-Karte'),
     ('Designer bar in the form designer (find components, non-visual, parent, tab order)',
      'Key for “Find components” (designer only):',
      '“Find components” window:',
@@ -424,7 +428,9 @@ const
      'Zoom when opened (2, 4 or 8)',
      'Pixel grid from 4×',
      'Draw edges of the selection and its neighbours',
-     'Key for magnifier and freeze'));
+     'Key for magnifier and freeze',
+     'Atlas Structure',
+     'Event Map'));
 
 { TAtlasDesignerShellTexts }
 

@@ -38,7 +38,7 @@ type
     TBinding = class(TNotifierObject, IOTAKeyboardBinding)
     private
       FOwner: TAtlasIdePalette;
-      procedure Open(const Context: IOTAKeyContext; KeyCode: TShortCut; var BindingResult: TKeyBindingResult);
+      procedure Open(const AContext: IOTAKeyContext; AKeyCode: TShortCut; var AResult: TKeyBindingResult);
     public
       function GetBindingType: TBindingType;
       function GetDisplayName: string;
@@ -57,7 +57,7 @@ type
     FBindingRef: IOTAKeyboardBinding;
     FBindingIndex: Integer;
     FKey: Word;
-    function HistoryFile: string;
+    class function HistoryFile: string; static;
     function Collect: TArray<TAtlasCommand>;
     procedure Run(const ACommand: TAtlasCommand);
     class function MenuPaths: TDictionary<TBasicAction, string>; static;
@@ -119,10 +119,10 @@ uses
 
 { TAtlasIdePalette.TBinding }
 
-procedure TAtlasIdePalette.TBinding.Open(const Context: IOTAKeyContext; KeyCode: TShortCut;
-  var BindingResult: TKeyBindingResult);
+procedure TAtlasIdePalette.TBinding.Open(const AContext: IOTAKeyContext; AKeyCode: TShortCut;
+  var AResult: TKeyBindingResult);
 begin
-  BindingResult := krHandled;
+  AResult := krHandled;
   if FOwner <> nil then
     try
       FOwner.Show;
@@ -198,7 +198,7 @@ begin
   inherited;
 end;
 
-function TAtlasIdePalette.HistoryFile: string;
+class function TAtlasIdePalette.HistoryFile: string;
 begin
   Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('APPDATA'), 'Atlas'), 'palette.json');
 end;

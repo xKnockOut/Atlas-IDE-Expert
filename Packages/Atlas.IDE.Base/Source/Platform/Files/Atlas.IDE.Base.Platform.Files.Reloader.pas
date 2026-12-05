@@ -42,7 +42,7 @@ type
     FReportFile: string;
     FOnSaved: TProc<string>;
     procedure Tick(Sender: TObject);
-    function OpenFiles: TArray<TAtlasObservedFile>;
+    class function OpenFiles: TArray<TAtlasObservedFile>; static;
     procedure Process(const ADecisions: TArray<TAtlasReloadDecision>);
     function Reload(const AFileName: string): Boolean;
     /// <summary>Unterschied Editor/Platte von AFileName ins Meldungsfenster; AShow zeigt das Fenster.</summary>
@@ -158,7 +158,7 @@ begin
   end;
 end;
 
-function TAtlasFileReloader.OpenFiles: TArray<TAtlasObservedFile>;
+class function TAtlasFileReloader.OpenFiles: TArray<TAtlasObservedFile>;
 var
   mServices: IOTAModuleServices;
   mIndex: Integer;

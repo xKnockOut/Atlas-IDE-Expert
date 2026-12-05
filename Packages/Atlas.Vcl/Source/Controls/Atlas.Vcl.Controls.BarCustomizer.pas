@@ -20,6 +20,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.Generics.Collections,
   Vcl.Controls,
   Vcl.Menus;
 
@@ -50,7 +51,7 @@ type
       Controls: TArray<TControl>;
     end;
   private class var
-    FLive: TList;
+    FLive: TList<TAtlasBarCustomizer>;
   private
     FWindowId: string;
     FEntries: TArray<TEntry>;
@@ -156,7 +157,7 @@ begin
   AddToMenu(FBarMenu, -1);
   if FLive = nil then
   begin
-    FLive := TList.Create;
+    FLive := TList<TAtlasBarCustomizer>.Create;
   end;
   FLive.Add(Self);
 end;
@@ -184,7 +185,7 @@ begin
   end;
   for mIndex := FLive.Count - 1 downto 0 do
   begin
-    TAtlasBarCustomizer(FLive[mIndex]).Load;
+    FLive[mIndex].Load;
   end;
 end;
 

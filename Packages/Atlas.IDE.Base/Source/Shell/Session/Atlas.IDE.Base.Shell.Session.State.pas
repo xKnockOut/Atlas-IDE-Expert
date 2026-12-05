@@ -109,7 +109,7 @@ type
     /// <summary>Zeile im Diagnoseprotokoll (nur mit Diagnose = 1).</summary>
     procedure Log(const AMessage: string);
     /// <summary>Zeile im Protokoll unabhängig von Diagnose, z. B. Hänger (#501).</summary>
-    procedure Report(const AMessage: string);
+    class procedure Report(const AMessage: string); static;
     /// <summary>Phase, Version oder Fortschritt haben sich geändert; aus jedem Thread.</summary>
     property OnServerChanged: TProc read FOnServerChanged write FOnServerChanged;
     /// <summary>„Protokoll öffnen“ für die Einträge der Quelle Server in der Benachrichtigungszentrale (#601).
@@ -320,7 +320,7 @@ begin
   Diagnose(AMessage);
 end;
 
-procedure TAtlasCodeInsightState.Report(const AMessage: string);
+class procedure TAtlasCodeInsightState.Report(const AMessage: string);
 begin
   TAtlasCodeInsightPaths.Append(AMessage);
 end;

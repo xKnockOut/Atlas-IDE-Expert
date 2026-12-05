@@ -2,7 +2,8 @@
 
 // Aktivitätsleisten (#3055), Belegung: Einstellung lesen und schreiben, gelistete Einträge vor den übrigen
 // bekannten, Verschieben zwischen und in den Leisten, Aus- und Einblenden, Klick in den Modi Toggle und Switch,
-// Text der Plakette; Ziehen an eine Stelle, Andocken beim Klick und Bereinigen beim Wechsel nach Switch.
+// Text der Plakette; Ziehen an eine Stelle, Andocken beim Klick und Bereinigen beim Wechsel nach Switch; Belegung je
+// Kontext (Designer, Editor, Debugger) samt Übernahme der alten Einstellung.
 
 interface
 
@@ -43,6 +44,18 @@ type
     procedure SwitchExtrasKeepFirst;
     [Test]
     procedure DockMemoryRemembersKeys;
+    [Test]
+    procedure ContextDebuggerBeforeDesigner;
+    [Test]
+    procedure ResolveUsesContextDefaultHidden;
+    [Test]
+    procedure LegacyTextAppliesToAllContexts;
+    [Test]
+    procedure WithContextWritesAllSections;
+    [Test]
+    procedure WithContextResetKeepsOthers;
+    [Test]
+    procedure NormalizeSections;
   end;
 
 implementation
@@ -278,6 +291,77 @@ begin
   mMemory.Add('a:left');
   Assert.IsTrue(mMemory.Has('a:left'));
   Assert.IsFalse(mMemory.Has('a:right'), 'andere Seite');
+end;
+
+
+procedure TAtlasActivityLayoutTests.ContextDebuggerBeforeDesigner;
+begin
+  Assert.IsTrue(TAtlasActivityLayout.ContextOf(True, True) = TAtlasActivityContext.Debugger, 'Debugger hat Vorrang');
+  Assert.IsTrue(TAtlasActivityLayout.ContextOf(True, False) = TAtlasActivityContext.Debugger);
+  Assert.IsTrue(TAtlasActivityLayout.ContextOf(False, True) = TAtlasActivityContext.Designer);
+  Assert.IsTrue(TAtlasActivityLayout.ContextOf(False, False) = TAtlasActivityContext.Editor);
+  Assert.AreEqual('debugger', TAtlasActivityLayout.ContextText(TAtlasActivityContext.Debugger));
+end;
+
+procedure TAtlasActivityLayoutTests.ResolveUsesContextDefaultHidden;
+var
+  mEntries: TAtlasActivityEntries;
+begin
+  mEntries := TAtlasActivityEntries.Create(
+    TAtlasActivityEntry.Create('a', cLeft, 10),
+    TAtlasActivityEntry.CreateHidden('b', cLeft, 20, True));
+  Assert.AreEqual('a:left,b:left:hidden', TAtlasActivityLayout.Format(TAtlasActivityLayout.Resolve(mEntries, nil)),
+    'b ist in diesem Kontext ohne Einstellung ausgeblendet');
+  Assert.AreEqual('b:left,a:left', TAtlasActivityLayout.Format(TAtlasActivityLayout.Resolve(mEntries,
+    TAtlasActivityLayout.Parse('b:left'))), 'gelistet gilt die Wahl des Nutzers');
+  Assert.AreEqual('a', Joined(TAtlasActivityLayout.Visible(mEntries, nil, cLeft)));
+  Assert.AreEqual('b', Joined(TAtlasActivityLayout.Hidden(mEntries, nil)));
+end;
+
+procedure TAtlasActivityLayoutTests.LegacyTextAppliesToAllContexts;
+const
+  cLegacy = 'a:right,b:left:hidden';
+var
+  mContext: TAtlasActivityContext;
+begin
+  for mContext := Low(TAtlasActivityContext) to High(TAtlasActivityContext) do
+  begin
+    Assert.AreEqual(cLegacy, TAtlasActivityLayout.Format(TAtlasActivityLayout.ContextPlacements(cLegacy, mContext)),
+      TAtlasActivityLayout.ContextText(mContext));
+  end;
+  Assert.AreEqual(0, Integer(Length(TAtlasActivityLayout.ContextPlacements('', TAtlasActivityContext.Editor))),
+    'leer = Vorgabe');
+  Assert.AreEqual('c:left', TAtlasActivityLayout.Format(TAtlasActivityLayout.ContextPlacements(
+    'designer=a:right;editor=c:left', TAtlasActivityContext.Editor)));
+  Assert.AreEqual(0, Integer(Length(TAtlasActivityLayout.ContextPlacements('designer=a:right;editor=c:left',
+    TAtlasActivityContext.Debugger))), 'Abschnitt fehlt, keine alte Liste: Vorgabe');
+end;
+
+procedure TAtlasActivityLayoutTests.WithContextWritesAllSections;
+begin
+  // Erstes Schreiben aus der alten Form: Die übrigen Kontexte behalten die alte Liste.
+  Assert.AreEqual('designer=a:right;editor=c:left;debugger=a:right',
+    TAtlasActivityLayout.WithContext('a:right', TAtlasActivityContext.Editor, TAtlasActivityLayout.Parse('c:left')));
+  Assert.AreEqual('designer=a:right;editor=x:left;debugger=d:left:hidden',
+    TAtlasActivityLayout.WithContext('designer=a:right;editor=x:left', TAtlasActivityContext.Debugger,
+    TAtlasActivityLayout.Parse('d:left:hidden')), 'fehlender Abschnitt ohne alte Liste wird gesetzt');
+end;
+
+procedure TAtlasActivityLayoutTests.WithContextResetKeepsOthers;
+begin
+  Assert.AreEqual('designer=a:right;editor=;debugger=a:right',
+    TAtlasActivityLayout.WithContext('a:right', TAtlasActivityContext.Editor, nil));
+  Assert.AreEqual('', TAtlasActivityLayout.WithContext('editor=a:right', TAtlasActivityContext.Editor, nil),
+    'alle Kontexte auf Vorgabe: leer');
+end;
+
+procedure TAtlasActivityLayoutTests.NormalizeSections;
+begin
+  Assert.AreEqual('designer=a:left;editor=;debugger=b:right:hidden',
+    TAtlasActivityLayout.Normalize(' debugger = b:Right:HIDDEN ; Designer=a:left,a:right ; foo=c:left'));
+  Assert.AreEqual('designer=z:left;editor=a:left;debugger=z:left',
+    TAtlasActivityLayout.Normalize('editor=a:left;z:left'), 'alte Liste füllt fehlende Abschnitte');
+  Assert.AreEqual('a:left', TAtlasActivityLayout.Normalize('a:left'), 'alte Form bleibt');
 end;
 
 initialization

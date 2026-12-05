@@ -112,10 +112,6 @@ type
     /// <summary>Wie oben für eine Datei des Projekts AProject (#943).</summary>
     class function CheckText(const ARules: TArray<IRule>; const ASettings: TServerSettings;
       const ARelativePath, AText: string; const AProject: TCheckProject): TArray<TRuleFinding>; overload; static;
-    class function CheckText(const ARules: TArray<IRule>; const ASettings: TServerSettings;
-      const ARelativePath, AText: string; const AProject: TCheckProject; out AScopes: TFindingScopes):
-      TArray<TRuleFinding>; overload; static;
-      static;
     /// <summary>Wie oben mit den Symbolen und Include-Dateien aus ASource (#860).</summary>
     class function CheckText(const ARules: TArray<IRule>; const ASettings: TServerSettings;
       const ARelativePath, AText: string; const ASource: TPascalSource): TArray<TRuleFinding>; overload; static;
@@ -429,14 +425,6 @@ var
 begin
   Result := CheckText(ARules, ASettings, ARelativePath, AText,
     TCheckOrigin.Make(AProject, TPascalSource.Default), mScopes);
-end;
-
-class function TFileChecker.CheckText(const ARules: TArray<IRule>; const ASettings: TServerSettings;
-  const ARelativePath, AText: string; const AProject: TCheckProject; out AScopes: TFindingScopes):
-  TArray<TRuleFinding>;
-begin
-  Result := CheckText(ARules, ASettings, ARelativePath, AText,
-    TCheckOrigin.Make(AProject, TPascalSource.Default), AScopes);
 end;
 
 class function TFileChecker.CheckText(const ARules: TArray<IRule>; const ASettings: TServerSettings;

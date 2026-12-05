@@ -341,7 +341,7 @@ begin
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasFollowsEditorView, mRef);
   GScope.Provide(IAtlasHoverValueSource, mRef);
-  ProvideVariablesActivity(GScope);
+  ProvideDebugActivities(GScope);
   // Verträge zwischen Modulen: Debug-Notiz und Exception-Verlauf für „An Issue anhängen …“ (#1276), Halt für
   // „Test daraus anlegen …“ (#1873).
   ProvideDebugContracts(GScope);

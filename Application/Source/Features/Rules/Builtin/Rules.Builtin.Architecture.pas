@@ -197,8 +197,6 @@ type
   end;
 
   TRoleImportRule = class(TInterfacedObject, IRule)
-  public const
-    cRuleId = 'architecture-role-import';
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -209,8 +207,6 @@ type
   end;
 
   TContractContentRule = class(TInterfacedObject, IRule)
-  public const
-    cRuleId = 'architecture-contract-content';
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);

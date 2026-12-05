@@ -23,7 +23,10 @@ type
     ReattachWaitCommand, RuntimeReportPasteCommand, RuntimeReportClearCommand, LaunchCommandWindow, LaunchCommandRun,
     LaunchCommandStop, DataBreakCommand,
     // Untermenü „Haltepunkte“ im Hauptmenü Atlas.
-    MenuGroupBreakpoints, ActivityDebug);
+    MenuGroupBreakpoints, ActivityDebug,
+    // Weitere Fenster als Einträge der Aktivitätsleisten (#3055).
+    ActivityCallStack, ActivityBreakpoints, ActivityEventLog, ActivityEvaluate, ActivityExceptions, ActivityLeaks,
+    ActivityMemory, ActivityParallelStacks, ActivityProfiler, ActivityStepFilter);
 
   TAtlasDebugCommandsStrings = class
   public
@@ -96,7 +99,17 @@ const
      'Atlas: Startverbund beenden',
      'Anhalten bei Datenzugriff …',
      'Haltepunkte',
-     'Ausführen und Debuggen'),
+     'Ausführen und Debuggen',
+     'Atlas-Aufrufstapel',
+     'Atlas-Haltepunkte',
+     'Atlas-Ereignisprotokoll',
+     'Atlas: Auswerten',
+     'Atlas-Exceptions',
+     'Atlas-Lecks',
+     'Atlas-Speicher',
+     'Parallele Stacks',
+     'Atlas-Profiler',
+     'Atlas-Schrittfilter'),
     ('Break on next event…',
      'Breakpoint on methods …',
      'Method breakpoint groups …',
@@ -150,7 +163,17 @@ const
      'Atlas: Stop launch group',
      'Break on data access …',
      'Breakpoints',
-     'Run and Debug'));
+     'Run and Debug',
+     'Atlas Call Stack',
+     'Atlas Breakpoints',
+     'Atlas Event Log',
+     'Atlas: Evaluate',
+     'Atlas Exceptions',
+     'Atlas Leaks',
+     'Atlas Memory',
+     'Parallel Stacks',
+     'Atlas Profiler',
+     'Atlas Step Filter'));
 
 { TAtlasDebugCommandsStrings }
 

@@ -20,6 +20,13 @@ type
     procedure FailingLoadEndsWaiting;
     [Test]
     procedure StartTwiceLoadsOnce;
+    /// <summary>Leerer Index (lesender Prozess wartet auf den Cache des IDE-Servers): Meldung mit Grund; mit Units oder
+    /// fertigem Index sofort ''.</summary>
+    [Test]
+    procedure WaitIndexReportsEmptyIndex;
+    /// <summary>tools/call endet mit dem Grund aus OnToolReady als Fehler, ohne das Werkzeug auszuführen.</summary>
+    [Test]
+    procedure CallToolStopsWhenNotReady;
   end;
 
 implementation
@@ -27,6 +34,7 @@ implementation
 uses
   System.SysUtils,
   System.SyncObjs,
+  System.JSON,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Mcp.Server,
@@ -192,6 +200,82 @@ begin
     end;
   finally
     mProbe.Free;
+  end;
+end;
+
+function Units(ACount: Integer): TFunc<Boolean>;
+begin
+  Result :=
+    function: Boolean
+    begin
+      Result := ACount > 0;
+    end;
+end;
+
+function Ready(AReady: Boolean): TMcpReadyCheck;
+begin
+  Result :=
+    function(out AReason: string): Boolean
+    begin
+      AReason := 'Index wird aufgebaut';
+      Result := AReady;
+    end;
+end;
+
+procedure TMcpLoadingTests.WaitIndexReportsEmptyIndex;
+var
+  mText: string;
+begin
+  mText := TMcpLoading.WaitIndex(Units(0), Ready(False), 50);
+  Assert.IsTrue(Pos('Index wird aufgebaut', mText) > 0, mText);
+  Assert.AreEqual('', TMcpLoading.WaitIndex(Units(3), Ready(False), 50), 'mit Units');
+  Assert.AreEqual('', TMcpLoading.WaitIndex(Units(0), Ready(True), 50), 'fertig, aber leer');
+end;
+
+procedure TMcpLoadingTests.CallToolStopsWhenNotReady;
+var
+  mServer: TMcpServer;
+  mParams: TJSONObject;
+  mResult: TJSONObject;
+  mCalls: Integer;
+  mReason: string;
+begin
+  mCalls := 0;
+  mReason := 'noch leer';
+  mServer := TMcpServer.Create('Atlas', '1');
+  mParams := TJSONObject.ParseJSONValue('{"name":"suche","arguments":{}}') as TJSONObject;
+  try
+    mServer.AddTool('suche', 'Suche', '{"type":"object"}',
+      function(const AArguments: TJSONObject): string
+      begin
+        Inc(mCalls);
+        Result := 'ok';
+      end);
+    mServer.OnToolReady :=
+      function(AName: string): string
+      begin
+        Result := mReason;
+      end;
+    mResult := mServer.CallTool(mParams);
+    try
+      Assert.IsTrue(mResult.GetValue<Boolean>('isError'));
+      Assert.IsTrue(Pos('noch leer', mResult.ToJSON) > 0);
+      Assert.AreEqual(0, mCalls, 'Werkzeug nicht ausgeführt');
+    finally
+      mResult.Free;
+    end;
+    mReason := '';
+    mResult := mServer.CallTool(mParams);
+    try
+      Assert.IsFalse(mResult.GetValue<Boolean>('isError'));
+      Assert.AreEqual(1, mCalls);
+    finally
+      mResult.Free;
+    end;
+  finally
+    mParams.Free;
+    mServer.Free;
+    mReason := '';
   end;
 end;
 

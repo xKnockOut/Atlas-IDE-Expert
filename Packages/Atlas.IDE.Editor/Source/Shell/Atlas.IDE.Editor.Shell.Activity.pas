@@ -1,7 +1,9 @@
 ﻿unit Atlas.IDE.Editor.Shell.Activity;
 
 // Modul Editor, Teil der Komposition: das Fenster „Gliederung“ (#537) als Eintrag der Aktivitätsleisten (#3055),
-// links unter der Struktur. Atlas.IDE.Editor.Shell.Composition.Start meldet ihn über den Scope des Moduls an.
+// links unter der Struktur. Atlas.IDE.Editor.Shell.Composition.Start meldet ihn über den Scope des Moduls an. Im
+// Kontext Designer ist er ohne Wahl des Nutzers ausgeblendet: Dort belegt die Atlas-Struktur des Designer-Moduls
+// dieselbe Stelle (Knopf „Struktur“ je Kontext).
 
 interface
 
@@ -32,6 +34,7 @@ begin
   mParts := Default(TAtlasActivityItemParts);
   mParts.Info := TAtlasActivityItem.NewInfo(cId, TAtlasEditorStrings.Text(TAtlasEditorTextId.ActivityOutline), cGlyph,
     TAtlasActivitySide.Left, cOrder);
+  mParts.Info.HiddenIn := [TAtlasActivityContext.Designer];
   mParts.IsShown := TAtlasIdeOutlineWindow.Visible;
   mParts.Show := TAtlasIdeOutline.ShowWindow;
   mParts.Hide := TAtlasIdeOutlineWindow.Hide;

@@ -27,6 +27,8 @@ implementation
 
 uses
   System.Generics.Collections,
+  System.StrUtils,
+  Shell.Mcp.Loading,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Providers.DiskFileSystem,
   Atlas.Common.JsonRpc.Contract,
@@ -138,6 +140,40 @@ begin
     end;
 end;
 
+const
+  /// <summary>Werkzeuge ohne Symbolindex: Sie laufen auch, solange er leer ist.</summary>
+  cWithoutIndex: array[0..21] of string = ('get_server_status', 'search_atlas_docs', 'ask_user', 'get_last_build',
+    'get_last_tests', 'get_ide_context', 'get_current_issue', 'get_profile', 'analyze_report', 'resolve_address',
+    'explain_compiler_message', 'build_project', 'run_tests', 'debug_start', 'debug_continue', 'debug_step',
+    'debug_state', 'debug_stop', 'debug_evaluate', 'set_breakpoint', 'remove_breakpoint', 'get_mutants');
+
+/// <summary>Vor Werkzeugen, die den Index brauchen: kurz auf die ersten Units warten, sonst eine klare Meldung mit
+/// Grund statt leerer Ergebnisse („0 Units“).</summary>
+function ToolReadyOf(const AServices: TMcpServices): TFunc<string, string>;
+var
+  mServices: TMcpServices;
+begin
+  mServices := AServices;
+  Result :=
+    function(AName: string): string
+    begin
+      Result := '';
+      if MatchText(AName, cWithoutIndex) then
+      begin
+        Exit;
+      end;
+      Result := TMcpLoading.WaitIndex(
+        function: Boolean
+        begin
+          Result := mServices.Index.UnitCount > 0;
+        end,
+        function(out AReason: string): Boolean
+        begin
+          Result := mServices.Group.Ready(AReason);
+        end, TMcpLoading.cIndexWaitMs);
+    end;
+end;
+
 /// <summary>Grenzen von batch (#2638): requestTimeoutMs und Abbruch über notifications/cancelled.</summary>
 function BatchLimitsOf(AWorkspace: TCoreWorkspace): TFunc<TMcpBatchLimits>;
 begin
@@ -171,6 +207,7 @@ begin
   AServer.OnAudit := ServerAuditOf(ALogger);
   TMcpConventions.Register(AServer, AServices.McpWorkspace, mContext.Adapters.Conventions);
   AServer.OnBeforeToolCall := BeforeToolCallOf(AServices, ALogger, AEnsureLoaded);
+  AServer.OnToolReady := ToolReadyOf(AServices);
 end;
 
 function PromptSettingsOf(AWorkspace: TCoreWorkspace): TFunc<TServerSettings>;

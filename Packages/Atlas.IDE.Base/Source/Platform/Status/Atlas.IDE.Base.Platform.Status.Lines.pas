@@ -97,11 +97,11 @@ type
     procedure RefreshServer;
     procedure RefreshIndex;
     procedure RefreshFile;
-    function ActiveFile: string;
+    class function ActiveFile: string; static;
     function DiskFormat(const AFileName: string; out AFormat: TAtlasFileFormat): Boolean;
     procedure ShowFormatMenu;
     procedure FormatClick(Sender: TObject);
-    procedure MarkModified(const AFileName: string);
+    class procedure MarkModified(const AFileName: string); static;
     class function Key(const AFileName: string): string; static;
   public
     constructor Create(const ARegistry: IAtlasStatusRegistry; const ASources: TAtlasStatusLineSources);
@@ -354,7 +354,7 @@ begin
   FFile.Update(TAtlasStatusLines.FileText(mInfo), TAtlasStatusLines.FileState(mInfo));
 end;
 
-function TAtlasIdeStatusLines.ActiveFile: string;
+class function TAtlasIdeStatusLines.ActiveFile: string;
 var
   mEditor: IOTAEditorServices;
   mBuffer: IOTAEditBuffer;
@@ -452,7 +452,7 @@ begin
     end);
 end;
 
-procedure TAtlasIdeStatusLines.MarkModified(const AFileName: string);
+class procedure TAtlasIdeStatusLines.MarkModified(const AFileName: string);
 var
   mModules: IOTAModuleServices;
   mModule: IOTAModule;

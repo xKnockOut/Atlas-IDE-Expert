@@ -155,7 +155,7 @@ type
     FImagesBack: TColor;
     procedure BuildImages;
     /// <summary>Text einer Trennzeile bzw. der Zeile „Keine Befunde“ (#1108).</summary>
-    function SectionText(const ARow: TAtlasFindingRow): string;
+    class function SectionText(const ARow: TAtlasFindingRow): string; static;
     procedure DrawSection(ACanvas: TCanvas; AItem: TListItem; const ARow: TAtlasFindingRow);
     procedure BuildColumns;
     procedure SetShowCompilerCode(AValue: Boolean);
@@ -168,7 +168,7 @@ type
     /// holt jede Zeile einzeln über OnData und hängt bei vielen Befunden die IDE auf.</summary>
     procedure ClearListSelection;
     procedure ApplyOrder;
-    function ColumnCaption(AColumn: TAtlasFindingColumn): string;
+    class function ColumnCaption(AColumn: TAtlasFindingColumn): string; static;
     /// <summary>Name der Gruppe: Datei, Regel (ohne Regel-ID nach RuleText) bzw. Kategorie wie in der Spalte.
     /// </summary>
     function GroupName(const ARow: TAtlasFindingRow): string;
@@ -407,7 +407,7 @@ begin
   end;
 end;
 
-function TAtlasProblemsFrameList.SectionText(const ARow: TAtlasFindingRow): string;
+class function TAtlasProblemsFrameList.SectionText(const ARow: TAtlasFindingRow): string;
 begin
   if ARow.IsCleanActive then
   begin
@@ -604,7 +604,7 @@ begin
   end;
 end;
 
-function TAtlasProblemsFrameList.ColumnCaption(AColumn: TAtlasFindingColumn): string;
+class function TAtlasProblemsFrameList.ColumnCaption(AColumn: TAtlasFindingColumn): string;
 begin
   case AColumn of
     TAtlasFindingColumn.Kind:

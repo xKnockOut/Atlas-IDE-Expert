@@ -235,8 +235,8 @@ type
     function PositionAt(AX, AY: Integer; const AMeasure: TAtlasDocMeasure): Integer;
     /// <summary>Pixelbereich [ALeft, ARight) des Stücks für den Klartextbereich [AFrom, ATo); False ohne
     /// Überschneidung.</summary>
-    function SpanRange(const ASpan: TAtlasDocSpan; AFrom, ATo: Integer; const AMeasure: TAtlasDocMeasure;
-      out ALeft, ARight: Integer): Boolean;
+    class function SpanRange(const ASpan: TAtlasDocSpan; AFrom, ATo: Integer; const AMeasure: TAtlasDocMeasure;
+      out ALeft, ARight: Integer): Boolean; static;
     /// <summary>Markierter Klartext; Reihenfolge von AFrom und ATo beliebig.</summary>
     function Selected(AFrom, ATo: Integer): string;
     /// <summary>Höhe der ersten ALines Zeilen samt Abständen (0 = alle).</summary>
@@ -609,7 +609,7 @@ begin
   Result := LinePosition(Lines[mLine].Spans, AX, AMeasure);
 end;
 
-function TAtlasDocLayout.SpanRange(const ASpan: TAtlasDocSpan; AFrom, ATo: Integer;
+class function TAtlasDocLayout.SpanRange(const ASpan: TAtlasDocSpan; AFrom, ATo: Integer;
   const AMeasure: TAtlasDocMeasure; out ALeft, ARight: Integer): Boolean;
 var
   mFrom, mTill: Integer;

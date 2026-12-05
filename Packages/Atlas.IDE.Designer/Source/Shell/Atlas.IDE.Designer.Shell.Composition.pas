@@ -53,6 +53,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.FormHits,
   Atlas.IDE.Designer.Shell.Services,
+  Atlas.IDE.Designer.Shell.Activity,
   Atlas.IDE.Designer.Shell.Texts,
   Atlas.IDE.Designer.Adapters.Surface,
   Atlas.IDE.Designer.Adapters.FormLocate,
@@ -346,6 +347,8 @@ begin
   // Suchtreffer in Formulardateien (#2291): die Suche fragt den Vertrag, ohne das Modul zu kennen.
   GScope.Provide(IAtlasFormLocate, TAtlasDesignerFormLocate.Create(FormHitShow()) as IAtlasFormLocate);
   ProvideSettingsSections;
+  // Atlas-Struktur und Ereignis-Karte in den Aktivitätsleisten (#3055).
+  ProvideDesignerActivities(GScope);
   Result := True;
 end;
 

@@ -17,6 +17,11 @@
 //   Seite der Leiste andockt: Im Modus Toggle nur beim ersten Zeigen über die Leiste je Seite und Sitzung (DockKey),
 //   danach bleibt es, wohin der Nutzer es zieht; im Modus Switch immer, weil alle Fenster einer Seite sich dort einen
 //   Bereich teilen. SwitchExtras nennt beim Wechsel nach Switch die Fenster, die ausgehen.
+// - Kontexte: Designer, Editor und Debugger (ContextOf, Debugger vor Designer) haben je eine eigene Liste. In
+//   ui.activityBar.items stehen sie als Abschnitte „designer=Liste;editor=Liste;debugger=Liste“. Ein Text ohne „=“
+//   (Form vor den Kontexten) gilt für jeden Kontext ohne eigenen Abschnitt; WithContext schreibt immer alle drei
+//   Abschnitte aus und übernimmt so die alte Belegung. Ein leerer Abschnitt ist die Vorgabe des Kontexts. Ein
+//   bekannter Eintrag trägt mit Hidden seine Vorgabe im Kontext (Resolve hängt ihn so an).
 
 interface
 
@@ -30,8 +35,12 @@ type
     Id: string;
     Side: TAtlasActivitySide;
     Order: Integer;
+    /// <summary>Ohne Wahl des Nutzers im aktuellen Kontext ausgeblendet.</summary>
+    Hidden: Boolean;
     class function Create(const AId: string; ASide: TAtlasActivitySide; AOrder: Integer): TAtlasActivityEntry;
       static;
+    class function CreateHidden(const AId: string; ASide: TAtlasActivitySide; AOrder: Integer;
+      AHidden: Boolean): TAtlasActivityEntry; static;
   end;
 
   TAtlasActivityEntries = TArray<TAtlasActivityEntry>;
@@ -75,6 +84,8 @@ type
     cHidden = 'hidden';
     cToggle = 'toggle';
     cSwitch = 'switch';
+    cSectionDelimiter = ';';
+    cSectionSeparator = '=';
     /// <summary>Höchste Zahl auf einer Plakette; darüber „99+“.</summary>
     cMaxBadge = 99;
   public
@@ -82,8 +93,20 @@ type
     /// <summary>Gültige Einträge in Reihenfolge, jede Kennung einmal.</summary>
     class function Parse(const AText: string): TAtlasActivityPlacements; static;
     class function Format(const APlacements: TAtlasActivityPlacements): string; static;
-    /// <summary>Format über Parse.</summary>
+    /// <summary>Format über Parse; mit Abschnitten je Kontext alle drei Abschnitte in fester Reihenfolge.</summary>
     class function Normalize(const AText: string): string; static;
+    /// <summary>Kontext der Leisten: laufende Debug-Sitzung vor Formular-Designer vor Code-Editor.</summary>
+    class function ContextOf(ADebugging, ADesigner: Boolean): TAtlasActivityContext; static;
+    /// <summary>Name des Abschnitts (designer, editor, debugger).</summary>
+    class function ContextText(AContext: TAtlasActivityContext): string; static;
+    /// <summary>Belegung des Kontexts aus ui.activityBar.items: sein Abschnitt, sonst die Liste ohne Abschnitt (alte
+    /// Form), sonst keine (Vorgabe).</summary>
+    class function ContextPlacements(const AText: string; AContext: TAtlasActivityContext): TAtlasActivityPlacements;
+      static;
+    /// <summary>ui.activityBar.items mit der Belegung APlacements für AContext (nil = Vorgabe), die übrigen Kontexte
+    /// wie bisher; '' wenn alle Kontexte bei der Vorgabe sind.</summary>
+    class function WithContext(const AText: string; AContext: TAtlasActivityContext;
+      const APlacements: TAtlasActivityPlacements): string; static;
     /// <summary>Gelistete Einträge in ihrer Reihenfolge, dahinter die übrigen bekannten nach Vorgabe.</summary>
     class function Resolve(const AEntries: TAtlasActivityEntries;
       const APlacements: TAtlasActivityPlacements): TAtlasActivityPlacements; static;
@@ -144,6 +167,14 @@ begin
   Result.Id := AId;
   Result.Side := ASide;
   Result.Order := AOrder;
+  Result.Hidden := False;
+end;
+
+class function TAtlasActivityEntry.CreateHidden(const AId: string; ASide: TAtlasActivitySide; AOrder: Integer;
+  AHidden: Boolean): TAtlasActivityEntry;
+begin
+  Result := Create(AId, ASide, AOrder);
+  Result.Hidden := AHidden;
 end;
 
 { TAtlasActivityPlacement }
@@ -348,9 +379,150 @@ begin
   Result := string.Join(cDelimiter, mParts);
 end;
 
-class function TAtlasActivityLayout.Normalize(const AText: string): string;
+/// <summary>Abschnitte je Kontext: AFound[c] mit Liste ALists[c]; ALegacy ist die Liste ohne Abschnitt ('' ohne).
+/// False, wenn der Text keinen Abschnitt hat (alte Form).</summary>
+function ReadSections(const AText: string; out AFound: TAtlasActivityContexts;
+  var ALists: array of string; out ALegacy: string): Boolean;
+var
+  mPart, mName: string;
+  mAt: Integer;
+  mContext: TAtlasActivityContext;
 begin
-  Result := Format(Parse(AText));
+  AFound := [];
+  ALegacy := '';
+  for mContext := Low(TAtlasActivityContext) to High(TAtlasActivityContext) do
+  begin
+    ALists[Ord(mContext)] := '';
+  end;
+  Result := Pos(TAtlasActivityLayout.cSectionSeparator, AText) > 0;
+  if not Result then
+  begin
+    ALegacy := AText;
+    Exit;
+  end;
+  for mPart in AText.Split([TAtlasActivityLayout.cSectionDelimiter]) do
+  begin
+    mAt := Pos(TAtlasActivityLayout.cSectionSeparator, mPart);
+    if mAt = 0 then
+    begin
+      if (ALegacy = '') and (Trim(mPart) <> '') then
+      begin
+        ALegacy := mPart;
+      end;
+      Continue;
+    end;
+    mName := Trim(Copy(mPart, 1, mAt - 1));
+    for mContext := Low(TAtlasActivityContext) to High(TAtlasActivityContext) do
+    begin
+      if SameText(mName, TAtlasActivityLayout.ContextText(mContext)) and not (mContext in AFound) then
+      begin
+        Include(AFound, mContext);
+        ALists[Ord(mContext)] := Copy(mPart, mAt + 1, MaxInt);
+      end;
+    end;
+  end;
+end;
+
+/// <summary>Alle drei Abschnitte aus den Listen; '' wenn alle leer.</summary>
+function WriteSections(const ALists: array of string): string;
+var
+  mContext: TAtlasActivityContext;
+  mParts: TArray<string>;
+  mAny: Boolean;
+begin
+  mParts := nil;
+  mAny := False;
+  for mContext := Low(TAtlasActivityContext) to High(TAtlasActivityContext) do
+  begin
+    mAny := mAny or (ALists[Ord(mContext)] <> '');
+    mParts := mParts + [TAtlasActivityLayout.ContextText(mContext) + TAtlasActivityLayout.cSectionSeparator +
+      ALists[Ord(mContext)]];
+  end;
+  Result := '';
+  if mAny then
+  begin
+    Result := string.Join(TAtlasActivityLayout.cSectionDelimiter, mParts);
+  end;
+end;
+
+class function TAtlasActivityLayout.Normalize(const AText: string): string;
+var
+  mFound: TAtlasActivityContexts;
+  mLists: array[TAtlasActivityContext] of string;
+  mLegacy: string;
+  mContext: TAtlasActivityContext;
+begin
+  if not ReadSections(AText, mFound, mLists, mLegacy) then
+  begin
+    Result := Format(Parse(AText));
+    Exit;
+  end;
+  for mContext := Low(TAtlasActivityContext) to High(TAtlasActivityContext) do
+  begin
+    mLists[mContext] := Format(ContextPlacements(AText, mContext));
+  end;
+  Result := WriteSections(mLists);
+end;
+
+class function TAtlasActivityLayout.ContextOf(ADebugging, ADesigner: Boolean): TAtlasActivityContext;
+begin
+  if ADebugging then
+  begin
+    Result := TAtlasActivityContext.Debugger;
+  end
+  else if ADesigner then
+  begin
+    Result := TAtlasActivityContext.Designer;
+  end
+  else
+  begin
+    Result := TAtlasActivityContext.Editor;
+  end;
+end;
+
+class function TAtlasActivityLayout.ContextText(AContext: TAtlasActivityContext): string;
+const
+  cNames: array[TAtlasActivityContext] of string = ('designer', 'editor', 'debugger');
+begin
+  Result := cNames[AContext];
+end;
+
+class function TAtlasActivityLayout.ContextPlacements(const AText: string;
+  AContext: TAtlasActivityContext): TAtlasActivityPlacements;
+var
+  mFound: TAtlasActivityContexts;
+  mLists: array[TAtlasActivityContext] of string;
+  mLegacy: string;
+begin
+  ReadSections(AText, mFound, mLists, mLegacy);
+  if AContext in mFound then
+  begin
+    Result := Parse(mLists[AContext]);
+  end
+  else
+  begin
+    Result := Parse(mLegacy);
+  end;
+end;
+
+class function TAtlasActivityLayout.WithContext(const AText: string; AContext: TAtlasActivityContext;
+  const APlacements: TAtlasActivityPlacements): string;
+var
+  mLists: array[TAtlasActivityContext] of string;
+  mContext: TAtlasActivityContext;
+begin
+  for mContext := Low(TAtlasActivityContext) to High(TAtlasActivityContext) do
+  begin
+    if mContext = AContext then
+    begin
+      mLists[mContext] := Format(APlacements);
+    end
+    else
+    begin
+      mLists[mContext] := Format(ContextPlacements(AText, mContext));
+    end;
+  end;
+  Result := WriteSections(mLists);
 end;
 
 class function TAtlasActivityLayout.Resolve(const AEntries: TAtlasActivityEntries;
@@ -369,7 +541,7 @@ begin
   end;
   for mEntry in Missing(AEntries, Result) do
   begin
-    Result := Result + [TAtlasActivityPlacement.Create(mEntry.Id, mEntry.Side, False)];
+    Result := Result + [TAtlasActivityPlacement.Create(mEntry.Id, mEntry.Side, mEntry.Hidden)];
   end;
 end;
 

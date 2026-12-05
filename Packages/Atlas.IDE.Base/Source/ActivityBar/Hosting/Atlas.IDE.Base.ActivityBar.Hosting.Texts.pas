@@ -11,7 +11,8 @@ type
   TAtlasActivityBarTextId = (
     ItemObjectInspector, ItemStructure, ItemProjects, ItemToolPalette, ItemProblems, Server, Settings, More,
     MoveLeft, MoveRight, MoveUp, MoveDown, Hide, ShowHidden, AtlasOptions, IdeOptions, Customize, Reset, HideBars,
-    ToggleCommand, ViewMenu, HintClick, HintShortcut, ServerHint, ClickBehavior, ModeToggle, ModeSwitch);
+    ToggleCommand, ViewMenu, HintClick, HintShortcut, ServerHint, ClickBehavior, ModeToggle, ModeSwitch,
+    ContextHeader, ContextDesigner, ContextEditor, ContextDebugger);
 
   TAtlasActivityBarStrings = class
   public
@@ -29,7 +30,7 @@ uses
 const
   cTexts: array[TAtlasLanguage, TAtlasActivityBarTextId] of string = (
     ('Objektinspektor',
-     'Struktur',
+     'Delphi-Struktur',
      'Projekte',
      'Tool-Palette',
      'Atlas-Prüfung',
@@ -54,9 +55,13 @@ const
      '%s · Klick: Fenster „Atlas-Server“',
      'Klickverhalten',
      'Ein- und ausblenden, wo das Fenster liegt',
-     'Ein Bereich je Seite (wie VS Code)'),
+     'Ein Bereich je Seite (wie VS Code)',
+     'Belegung für: %s',
+     'Designer',
+     'Editor',
+     'Debugger'),
     ('Object Inspector',
-     'Structure',
+     'Structure (Delphi)',
      'Projects',
      'Tool Palette',
      'Atlas Findings',
@@ -81,7 +86,11 @@ const
      '%s · Click: “Atlas Server” window',
      'Click Behavior',
      'Toggle Where Docked',
-     'One Area per Side (Like VS Code)'));
+     'One Area per Side (Like VS Code)',
+     'Layout for: %s',
+     'Designer',
+     'Editor',
+     'Debugger'));
 
 { TAtlasActivityBarStrings }
 

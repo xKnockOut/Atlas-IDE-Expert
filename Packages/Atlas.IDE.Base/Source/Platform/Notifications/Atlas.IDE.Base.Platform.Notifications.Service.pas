@@ -50,7 +50,7 @@ type
     FCheckErrors: TDictionary<string, Integer>;
     procedure Changed;
     procedure Refresh;
-    procedure Post(const ANotice: TAtlasBuildNotice; const AProject: TAtlasCompileProject);
+    class procedure Post(const ANotice: TAtlasBuildNotice; const AProject: TAtlasCompileProject); static;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -320,7 +320,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeNotifications.Post(const ANotice: TAtlasBuildNotice; const AProject: TAtlasCompileProject);
+class procedure TAtlasIdeNotifications.Post(const ANotice: TAtlasBuildNotice; const AProject: TAtlasCompileProject);
 const
   /// <summary>Stelle der ersten Meldung: Datei(Zeile): Text.</summary>
   cTargetFormat = '%s(%d): %s';

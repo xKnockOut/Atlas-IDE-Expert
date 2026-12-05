@@ -61,7 +61,7 @@ type
     TBinding = class(TNotifierObject, IOTAKeyboardBinding)
     private
       FOwner: TAtlasIdeCheckOnSave;
-      procedure Check(const Context: IOTAKeyContext; KeyCode: TShortCut; var BindingResult: TKeyBindingResult);
+      procedure Check(const AContext: IOTAKeyContext; AKeyCode: TShortCut; var AResult: TKeyBindingResult);
     public
       function GetBindingType: TBindingType;
       function GetDisplayName: string;
@@ -185,10 +185,10 @@ end;
 
 { TAtlasIdeCheckOnSave.TBinding }
 
-procedure TAtlasIdeCheckOnSave.TBinding.Check(const Context: IOTAKeyContext; KeyCode: TShortCut;
-  var BindingResult: TKeyBindingResult);
+procedure TAtlasIdeCheckOnSave.TBinding.Check(const AContext: IOTAKeyContext; AKeyCode: TShortCut;
+  var AResult: TKeyBindingResult);
 begin
-  BindingResult := krHandled;
+  AResult := krHandled;
   // Nicht im Tastaturhandler compilieren: der Timer holt es ab.
   if FOwner <> nil then
   begin

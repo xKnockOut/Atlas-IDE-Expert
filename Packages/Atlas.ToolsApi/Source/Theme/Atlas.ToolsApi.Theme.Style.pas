@@ -49,6 +49,7 @@ type
 implementation
 
 uses
+  System.UITypes,
   System.SysUtils,
   System.Win.Registry,
   ToolsAPI,

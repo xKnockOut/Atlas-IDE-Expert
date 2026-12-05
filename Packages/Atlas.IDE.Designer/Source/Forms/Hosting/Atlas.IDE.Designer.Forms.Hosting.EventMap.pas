@@ -32,6 +32,7 @@ uses
   System.Classes,
   Vcl.ExtCtrls,
   Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.EventMap,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
@@ -77,6 +78,12 @@ type
     procedure Toggle;
     /// <summary>Menü Ansicht › Atlas: Fenster öffnen bzw. nach vorn holen, nie schließen.</summary>
     procedure Present;
+    /// <summary>Wirklich zu sehen (Aktivitätsleiste, #3055).</summary>
+    function IsShown: Boolean;
+    /// <summary>Fenster schließen, wenn es zu sehen ist.</summary>
+    procedure HideWindow;
+    /// <summary>Auf der Seite ASide einer Aktivitätsleiste andocken; nichts ohne Fenster.</summary>
+    procedure DockTo(ASide: TAtlasActivitySide);
     procedure ApplyTheme;
     /// <summary>Text des Befunds für die Liste.</summary>
     class function FindingText(const ARow: TAtlasEventRow): string; static;
@@ -523,6 +530,26 @@ begin
   begin
     Toggle;
   end;
+end;
+
+function TAtlasIdeEventMap.IsShown: Boolean;
+begin
+  Result := TAtlasIdeDockWindow.IsShown(Host);
+end;
+
+procedure TAtlasIdeEventMap.HideWindow;
+begin
+  if IsShown then
+  begin
+    Host.Hide;
+    FShown := False;
+    FTimer.Enabled := False;
+  end;
+end;
+
+procedure TAtlasIdeEventMap.DockTo(ASide: TAtlasActivitySide);
+begin
+  TAtlasIdeDockWindow.DockToSide(Host, ASide);
 end;
 
 procedure TAtlasIdeEventMap.ApplyTheme;

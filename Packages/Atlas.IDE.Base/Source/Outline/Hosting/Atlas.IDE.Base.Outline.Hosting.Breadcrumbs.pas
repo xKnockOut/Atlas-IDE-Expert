@@ -178,7 +178,7 @@ type
     procedure ShowDisabled;
     procedure EnsureBars;
     function CreateBar: TAtlasBreadcrumbBar;
-    procedure Place(ABar: TAtlasBreadcrumbBar; AParent: TWinControl);
+    class procedure Place(ABar: TAtlasBreadcrumbBar; AParent: TWinControl); static;
     /// <summary>Sprungmenü AList am Glied AIndex, solange ABar die aktive Leiste ist.</summary>
     procedure Open(AList: TAtlasCrumbList; ABar: TAtlasBreadcrumbBar; AIndex: Integer; const APoint: TPoint);
     procedure ContextMenu(ABar: TAtlasBreadcrumbBar; AIndex: Integer; const APoint: TPoint);
@@ -456,7 +456,7 @@ begin
   Result := mBar;
 end;
 
-procedure TBreadcrumbsState.Place(ABar: TAtlasBreadcrumbBar; AParent: TWinControl);
+class procedure TBreadcrumbsState.Place(ABar: TAtlasBreadcrumbBar; AParent: TWinControl);
 begin
   if ABar.Parent = AParent then
   begin

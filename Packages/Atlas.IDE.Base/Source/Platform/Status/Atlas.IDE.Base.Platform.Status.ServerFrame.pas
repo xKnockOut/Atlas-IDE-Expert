@@ -49,11 +49,14 @@ type
     FSnapshot: TAtlasServerSnapshot;
     FRunning: Boolean;
     FColors: TAtlasColors;
+    FKey: string;
     FLabelWidth: Integer;
     FValueWidth: Integer;
     function Px(AValue: Integer): Integer;
     function RowHeight: Integer;
     function TotalText: string;
+    /// <summary>Alles, was Paint zeigt, als Text: gleicher Schlüssel, kein Neuzeichnen.</summary>
+    function DisplayKey: string;
     procedure DrawBar(const ABar: TRect; AFraction: Double; AWarnColor: Boolean);
     procedure DrawRow(AIndex: Integer; const ACaption, AValue: string; AFraction: Double; AWarnColor: Boolean);
   protected
@@ -72,12 +75,15 @@ type
     FRules: TListView;
     FRequests: TListView;
     FSnapshot: TAtlasServerSnapshot;
+    FKey: string;
     FOnOpenUnit: TProc<TAtlasServerSlowUnit>;
     FOnOpenRule: TProc<string>;
     function Px(AValue: Integer): Integer;
     /// <summary>Tabelle mit den Spalten AColumns; AWidths in logischen Pixeln (96 dpi), skaliert über die Liste.
     /// </summary>
     function NewList(const AColumns: array of string; const AWidths: array of Integer): TListView;
+    /// <summary>Alle Zellen als Text: gleicher Schlüssel, kein Neuzeichnen.</summary>
+    function DisplayKey: string;
     procedure UnitsData(Sender: TObject; Item: TListItem);
     procedure RulesData(Sender: TObject; Item: TListItem);
     procedure RequestsData(Sender: TObject; Item: TListItem);
@@ -109,6 +115,7 @@ type
     FDetail: TLabel;
     FSessions: TArray<TMcpAssistantSession>;
     FRows: TArray<TMcpAssistantRow>;
+    FKey: string;
     FColors: TAtlasColors;
     procedure ListData(Sender: TObject; Item: TListItem);
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
@@ -219,6 +226,25 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service;
+
+/// <summary>Beschriftung nur bei anderem Text setzen: Jede Zuweisung zeichnet das Label neu, beim
+/// regelmäßigen Aktualisieren flackerte das Fenster sonst alle paar Sekunden.</summary>
+procedure SetCaptionIfChanged(ALabel: TLabel; const AText: string);
+begin
+  if ALabel.Caption <> AText then
+  begin
+    ALabel.Caption := AText;
+  end;
+end;
+
+/// <summary>Anzahl einer virtuellen Liste nur bei Änderung setzen (setzen zeichnet die Liste neu).</summary>
+procedure SetCountIfChanged(AList: TListView; ACount: Integer);
+begin
+  if AList.Items.Count <> ACount then
+  begin
+    AList.Items.Count := ACount;
+  end;
+end;
 
 const
   // Breiten der Spalten Regel, ms und Aufrufe; Breite der Knöpfe der Leiste.
@@ -425,7 +451,29 @@ procedure TAtlasServerMemoryChart.Display(const ASnapshot: TAtlasServerSnapshot;
 begin
   FSnapshot := ASnapshot;
   FRunning := ARunning;
-  Invalidate;
+  // Nur neu zeichnen, wenn sich etwas Sichtbares geändert hat.
+  if DisplayKey <> FKey then
+  begin
+    FKey := DisplayKey;
+    Invalidate;
+  end;
+end;
+
+function TAtlasServerMemoryChart.DisplayKey: string;
+var
+  mPart: TAtlasServerMemoryPart;
+begin
+  Result := BoolToStr(FRunning) + '|' + BoolToStr(FSnapshot.Valid) + '|' + BoolToStr(FSnapshot.OverBudget) + '|' +
+    TotalText + '|' + IntToStr(Round(FSnapshot.TotalFraction * 1000));
+  for mPart := Low(TAtlasServerMemoryPart) to High(TAtlasServerMemoryPart) do
+  begin
+    Result := Result + '|' + TAtlasServerTexts.Megabytes(FSnapshot.Memory[mPart], FormatSettings) + ':' +
+      IntToStr(Round(FSnapshot.Fraction(mPart) * 1000));
+  end;
+  if FSnapshot.Scale > 0 then
+  begin
+    Result := Result + '|' + IntToStr(Round(Min(FSnapshot.MemoryBudget / FSnapshot.Scale, 1) * 1000));
+  end;
 end;
 
 procedure TAtlasServerMemoryChart.SetColors(const AColors: TAtlasColors);
@@ -504,6 +552,32 @@ begin
   end;
 end;
 
+function TAtlasServerTables.DisplayKey: string;
+var
+  mUnit: TAtlasServerSlowUnit;
+  mRule: TAtlasServerSlowRule;
+  mRequest: TAtlasServerRequest;
+begin
+  Result := '';
+  for mUnit in FSnapshot.SlowUnits do
+  begin
+    Result := Result + mUnit.Name + #9 + TAtlasServerTexts.Milliseconds(mUnit.Ms, FormatSettings) + #10;
+  end;
+  Result := Result + #11;
+  for mRule in FSnapshot.SlowRules do
+  begin
+    Result := Result + mRule.Id + #9 + TAtlasServerTexts.Milliseconds(mRule.Ms, FormatSettings) + #9 +
+      IntToStr(mRule.Calls) + #10;
+  end;
+  Result := Result + #11;
+  for mRequest in FSnapshot.Requests do
+  begin
+    Result := Result + mRequest.Method + #9 + IntToStr(mRequest.Count) + #9 +
+      TAtlasServerTexts.Milliseconds(mRequest.AverageMs, FormatSettings) + #9 +
+      TAtlasServerTexts.Milliseconds(mRequest.MaxMs, FormatSettings) + #9 + IntToStr(mRequest.Failed) + #10;
+  end;
+end;
+
 procedure TAtlasServerTables.UnitsData(Sender: TObject; Item: TListItem);
 var
   mUnit: TAtlasServerSlowUnit;
@@ -568,13 +642,18 @@ begin
   FSnapshot := ASnapshot;
   if AWithWindow then
   begin
-    FUnits.Items.Count := Length(FSnapshot.SlowUnits);
-    FRules.Items.Count := Length(FSnapshot.SlowRules);
-    FRequests.Items.Count := Length(FSnapshot.Requests);
+    SetCountIfChanged(FUnits, Length(FSnapshot.SlowUnits));
+    SetCountIfChanged(FRules, Length(FSnapshot.SlowRules));
+    SetCountIfChanged(FRequests, Length(FSnapshot.Requests));
   end;
-  FUnits.Invalidate;
-  FRules.Invalidate;
-  FRequests.Invalidate;
+  // Nur neu zeichnen, wenn sich eine Zeile geändert hat (sonst flackert das Fenster bei jeder Abfrage).
+  if DisplayKey <> FKey then
+  begin
+    FKey := DisplayKey;
+    FUnits.Invalidate;
+    FRules.Invalidate;
+    FRequests.Invalidate;
+  end;
 end;
 
 procedure TAtlasServerTables.OpenUnit(AIndex: Integer);
@@ -789,31 +868,49 @@ begin
   end;
   if (mIndex < 0) or (mIndex > High(FRows)) then
   begin
-    FDetail.Caption := TAtlasStatusStrings.Text(TAtlasStatusTextId.AssistantsSelect);
+    SetCaptionIfChanged(FDetail, TAtlasStatusStrings.Text(TAtlasStatusTextId.AssistantsSelect));
     Exit;
   end;
   mCall := FRows[mIndex].Call;
   if mCall.LastFailed.At = 0 then
   begin
-    FDetail.Caption := TAtlasStatusStrings.Fmt(TAtlasStatusTextId.AssistantsNoFailure, [mCall.Name]);
+    SetCaptionIfChanged(FDetail, TAtlasStatusStrings.Fmt(TAtlasStatusTextId.AssistantsNoFailure, [mCall.Name]));
   end
   else
   begin
-    FDetail.Caption := TAtlasStatusStrings.Fmt(TAtlasStatusTextId.AssistantsLastFailed, [mCall.Name,
-      mCall.LastFailedText]);
+    SetCaptionIfChanged(FDetail, TAtlasStatusStrings.Fmt(TAtlasStatusTextId.AssistantsLastFailed, [mCall.Name,
+      mCall.LastFailedText]));
   end;
 end;
 
 procedure TAtlasServerAssistants.Display(const ASessions: TArray<TMcpAssistantSession>; AWithWindow: Boolean);
+var
+  mKey: string;
+  mIndex: Integer;
+  mBuilder: TStringBuilder;
 begin
   FSessions := Copy(ASessions);
   FRows := TMcpAssistantSessions.Rows(FSessions);
-  FSummary.Caption := SummaryText(FSessions, FRows);
+  SetCaptionIfChanged(FSummary, SummaryText(FSessions, FRows));
   if AWithWindow then
   begin
-    FList.Items.Count := Length(FRows);
+    SetCountIfChanged(FList, Length(FRows));
   end;
-  FList.Invalidate;
+  mBuilder := TStringBuilder.Create;
+  try
+    for mIndex := 0 to High(FRows) do
+    begin
+      mBuilder.Append(string.Join(#9, Cells(mIndex))).Append(#9).Append(BoolToStr(Conspicuous(mIndex))).Append(#10);
+    end;
+    mKey := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+  if mKey <> FKey then
+  begin
+    FKey := mKey;
+    FList.Invalidate;
+  end;
   UpdateDetail;
 end;
 
@@ -992,26 +1089,36 @@ end;
 
 procedure TAtlasServerFrame.UpdateTexts;
 begin
-  FQueue.Caption := '';
-  FCheckRun.Caption := '';
+  // Beschriftungen nicht erst leeren: Jede Zuweisung zeichnet neu, gleiche Texte bleiben stehen.
+  if not (FRunning and FSnapshot.Valid and FSnapshot.Known) then
+  begin
+    SetCaptionIfChanged(FQueue, '');
+    SetCaptionIfChanged(FCheckRun, '');
+  end;
   if not FRunning then
   begin
-    FHeader.Caption := TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowNoServer);
+    SetCaptionIfChanged(FHeader, TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowNoServer));
   end
   else if not FSnapshot.Valid then
   begin
-    FHeader.Caption := TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowWaiting);
+    SetCaptionIfChanged(FHeader, TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowWaiting));
   end
   else if not FSnapshot.Known then
   begin
-    FHeader.Caption := TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowOldServer);
+    SetCaptionIfChanged(FHeader, TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowOldServer));
   end
   else
   begin
     UpdateServerTexts;
   end;
-  FOverBudget.Visible := FRunning and FSnapshot.OverBudget;
-  FOverBudget.Font.Color := ToColor(FColors.Warn);
+  if FOverBudget.Visible <> (FRunning and FSnapshot.OverBudget) then
+  begin
+    FOverBudget.Visible := FRunning and FSnapshot.OverBudget;
+  end;
+  if FOverBudget.Font.Color <> ToColor(FColors.Warn) then
+  begin
+    FOverBudget.Font.Color := ToColor(FColors.Warn);
+  end;
   // Die Anzahl der virtuellen Listen braucht ein Fenster; ohne Eltern setzt CreateWnd sie nach.
   FTables.Display(FSnapshot, HandleAllocated or (Parent <> nil));
   FAssistants.Display(FAssistantSessions, HandleAllocated or (Parent <> nil));
@@ -1020,27 +1127,28 @@ end;
 
 procedure TAtlasServerFrame.UpdateServerTexts;
 begin
-  FHeader.Caption := TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowHeader, [FSnapshot.ProcessId,
+  SetCaptionIfChanged(FHeader, TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowHeader, [FSnapshot.ProcessId,
     FSnapshot.Version,
-    TAtlasServerTexts.Duration(FSnapshot.UptimeMs), StateCaption(FSnapshot.State), FRestarts]);
-  FQueue.Caption := TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowQueue, [FSnapshot.IndexWaiting,
+    TAtlasServerTexts.Duration(FSnapshot.UptimeMs), StateCaption(FSnapshot.State), FRestarts]));
+  SetCaptionIfChanged(FQueue, TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowQueue, [FSnapshot.IndexWaiting,
     FSnapshot.IndexRunning, FSnapshot.CheckWaiting, FSnapshot.CheckRunning,
     TAtlasServerTexts.Duration(FSnapshot.OldestWaitMs)]) + sLineBreak +
     TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowCacheHits, [PercentText(FSnapshot.IndexHitPercent),
-    PercentText(FSnapshot.TreeHitPercent), Max(FSnapshot.Units, 0)]);
+    PercentText(FSnapshot.TreeHitPercent), Max(FSnapshot.Units, 0)]));
   if FSnapshot.CheckActive then
   begin
-    FCheckRun.Caption := TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowCheckRunning, [FSnapshot.CheckUnits]);
+    SetCaptionIfChanged(FCheckRun, TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowCheckRunning,
+      [FSnapshot.CheckUnits]));
   end
   else if FSnapshot.CheckSerial = 0 then
   begin
-    FCheckRun.Caption := TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowNoCheckRun);
+    SetCaptionIfChanged(FCheckRun, TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowNoCheckRun));
   end
   else
   begin
-    FCheckRun.Caption := TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowCheckRun,
+    SetCaptionIfChanged(FCheckRun, TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowCheckRun,
       [FormatDateTime('hh":"nn', FSnapshot.CheckStarted), FSnapshot.CheckUnits,
-      TAtlasServerTexts.Duration(FSnapshot.CheckDurationMs)]);
+      TAtlasServerTexts.Duration(FSnapshot.CheckDurationMs)]));
   end;
 end;
 

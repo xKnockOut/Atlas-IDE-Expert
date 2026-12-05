@@ -30,7 +30,7 @@ type
     FFocusedNode: TRttiProperty;
     FText: TRttiIndexedProperty;
     FExpanded: TRttiIndexedProperty;
-    function NodeArg(AParameter: TRttiParameter; ANode: Pointer): TValue;
+    class function NodeArg(AParameter: TRttiParameter; ANode: Pointer): TValue; static;
     function TextByProperty(ANode: Pointer; out AText: string): Boolean;
     function TextByData(const AContext: TRttiContext; ANode: Pointer; out AText: string): Boolean;
   public
@@ -211,7 +211,7 @@ begin
   Result.FExpanded := IndexedWith(mType, 'Expanded', 1);
 end;
 
-function TAtlasVirtualTree.NodeArg(AParameter: TRttiParameter; ANode: Pointer): TValue;
+class function TAtlasVirtualTree.NodeArg(AParameter: TRttiParameter; ANode: Pointer): TValue;
 begin
   TValue.Make(@ANode, AParameter.ParamType.Handle, Result);
 end;

@@ -34,7 +34,7 @@ type
     TBinding = class(TNotifierObject, IOTAKeyboardBinding)
     private
       FOwner: TAtlasIdeKeyBinding;
-      procedure Execute(const Context: IOTAKeyContext; KeyCode: TShortCut; var BindingResult: TKeyBindingResult);
+      procedure Execute(const AContext: IOTAKeyContext; AKeyCode: TShortCut; var AResult: TKeyBindingResult);
     public
       function GetBindingType: TBindingType;
       function GetDisplayName: string;
@@ -121,6 +121,7 @@ type
 implementation
 
 uses
+  System.Actions,
   Winapi.Windows,
   Atlas.Plugin.Processes.LoadedModules,
   Vcl.ActnList,
@@ -132,12 +133,12 @@ uses
 
 { TAtlasIdeKeyBinding.TBinding }
 
-procedure TAtlasIdeKeyBinding.TBinding.Execute(const Context: IOTAKeyContext; KeyCode: TShortCut;
-  var BindingResult: TKeyBindingResult);
+procedure TAtlasIdeKeyBinding.TBinding.Execute(const AContext: IOTAKeyContext; AKeyCode: TShortCut;
+  var AResult: TKeyBindingResult);
 begin
-  BindingResult := krHandled;
+  AResult := krHandled;
   // Denselben Tastendruck nicht ein zweites Mal ausführen, wenn ihn das Kontextmenü über sein Kürzel schon nahm.
-  if (FOwner <> nil) and Assigned(FOwner.FAction) and TAtlasKeyStroke.Claim(KeyCode, Cardinal(GetMessageTime)) then
+  if (FOwner <> nil) and Assigned(FOwner.FAction) and TAtlasKeyStroke.Claim(AKeyCode, Cardinal(GetMessageTime)) then
   begin
     if FOwner.FGuarded then
     begin

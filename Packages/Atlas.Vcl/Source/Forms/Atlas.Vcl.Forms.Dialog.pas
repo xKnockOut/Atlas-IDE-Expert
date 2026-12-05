@@ -167,7 +167,7 @@ type
     /// <summary>Mehrzeiliges Feld AMemo: Strg+Enter ruft AAccept, Enter allein beginnt eine neue Zeile; das
     /// Zeichen #10, das Strg+Enter zusätzlich schickt, fügt keine Zeile ein. Setzt OnKeyDown und OnKeyPress.
     /// </summary>
-    procedure AcceptOnCtrlEnter(AMemo: TMemo; const AAccept: TProc);
+    class procedure AcceptOnCtrlEnter(AMemo: TMemo; const AAccept: TProc); static;
   end;
 
   /// <summary>Nicht modale Frage, die nur eine Antwort annimmt: Answer schließt das Fenster und führt die Aktion
@@ -630,7 +630,7 @@ begin
   end;
 end;
 
-procedure TAtlasDialog.AcceptOnCtrlEnter(AMemo: TMemo; const AAccept: TProc);
+class procedure TAtlasDialog.AcceptOnCtrlEnter(AMemo: TMemo; const AAccept: TProc);
 var
   mHook: TAtlasCtrlEnterHook;
 begin

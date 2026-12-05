@@ -102,8 +102,8 @@ type
     function LineToPaint(const AContext: INTACodeEditorPaintContext; ALine: Integer; out AText: string;
       out ATabWidth: Integer; out ABusy: Boolean): Boolean;
     /// <summary>Wellen, Punkte und Durchstreichungen der Probleme AProblems.</summary>
-    procedure PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
-      const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer);
+    class procedure PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
+      const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer); static;
     /// <summary>Zuordnung der verfolgten Befundzeilen im Puffer von AContext (#1818); nil ohne Verfolgung oder
     /// solange der Stand noch nicht angemeldet ist (dann merkt sie die Datei für FollowTick vor).</summary>
     function Tracked(const AContext: INTACodeEditorPaintContext): TAtlasTrackedLines;
@@ -125,6 +125,7 @@ type
 implementation
 
 uses
+  System.UITypes,
   Atlas.Plugin.Diagnostics.Guard,
   Winapi.Windows,
   System.Math,
@@ -459,7 +460,7 @@ begin
   end;
 end;
 
-procedure TAtlasProblemsPainter.PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
+class procedure TAtlasProblemsPainter.PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
   const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer);
 var
   mProblem: TAtlasProblem;

@@ -127,6 +127,8 @@ type
   /// <summary>Ereignisse von TMcpServer (siehe die gleichnamigen Eigenschaften).</summary>
   TMcpServerEvents = record
     OnBeforeToolCall: TProc;
+    /// <summary>Nach OnBeforeToolCall je Werkzeugname: '' = bereit, sonst der Grund als Fehler des Aufrufs.</summary>
+    OnToolReady: TFunc<string, string>;
     OnDisabledTools: TFunc<TArray<string>>;
     OnAudit: TProc<string>;
     OnPrompts: TFunc<TArray<TMcpPrompt>>;
@@ -217,6 +219,9 @@ type
     property Instructions: string read FInfo.Instructions write FInfo.Instructions;
     /// <summary>Läuft vor jedem Werkzeugaufruf, z. B. um den Index aktuell zu halten (#48).</summary>
     property OnBeforeToolCall: TProc read FEvents.OnBeforeToolCall write FEvents.OnBeforeToolCall;
+    /// <summary>Ist alles bereit, was das Werkzeug braucht (z. B. der Symbolindex)? '' = ja, sonst der Grund; der
+    /// Aufruf endet dann mit diesem Text als Fehler statt mit leeren Ergebnissen.</summary>
+    property OnToolReady: TFunc<string, string> read FEvents.OnToolReady write FEvents.OnToolReady;
     /// <summary>Eingeschränkter Modus (#186): nur lesende Werkzeuge.</summary>
     property Restricted: Boolean read FRestricted write FRestricted;
     /// <summary>Abgeschaltete Werkzeuge (mcp.disabledTools), bei jedem Aufruf neu gelesen.</summary>
@@ -1147,6 +1152,14 @@ begin
     if Available(mTool) and Assigned(FEvents.OnBeforeToolCall) then
     begin
       FEvents.OnBeforeToolCall();
+    end;
+    if Available(mTool) and Assigned(FEvents.OnToolReady) then
+    begin
+      mText := FEvents.OnToolReady(mName);
+      if mText <> '' then
+      begin
+        raise EMcpToolError.Create(mText);
+      end;
     end;
     mIsError := Execute(mTool, mArguments, mText);
   except

@@ -54,6 +54,8 @@ type
     function Execute(const AId: string): Boolean;
     /// <summary>Andockbares Fenster AId aus dem Hauptmenü öffnen oder nach vorn holen; False ohne solches.</summary>
     function Present(const AId: string): Boolean;
+    /// <summary>Knöpfe mit andockbarem Fenster (Atlas-Struktur, Ereignis-Karte) für die Aktivitätsleiste.</summary>
+    property Views: TAtlasIdeDesignerViews read FViews;
     /// <summary>Takt der Leiste, solange sie gezeigt wird.</summary>
     procedure Tick;
     /// <summary>Fenster der Werkzeuge ausblenden (Leiste aus).</summary>

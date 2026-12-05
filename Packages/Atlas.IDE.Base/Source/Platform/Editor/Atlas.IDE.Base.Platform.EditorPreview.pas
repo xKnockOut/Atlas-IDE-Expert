@@ -44,7 +44,7 @@ type
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Gehört die Vorschau in die Zeile, die AContext zeichnet?</summary>
     function ShowsIn(const AContext: INTACodeEditorPaintContext): Boolean;
-    procedure InvalidateLine(ALine: Integer);
+    class procedure InvalidateLine(ALine: Integer); static;
   public
     constructor Create;
     destructor Destroy; override;
@@ -182,7 +182,7 @@ begin
   end;
 end;
 
-procedure TAtlasEditorPreview.InvalidateLine(ALine: Integer);
+class procedure TAtlasEditorPreview.InvalidateLine(ALine: Integer);
 var
   mServices: INTACodeEditorServices;
 begin

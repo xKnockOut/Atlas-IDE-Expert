@@ -52,6 +52,7 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.Structure,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.StructureFrame,
@@ -143,6 +144,12 @@ type
     procedure Toggle;
     /// <summary>Menü Ansicht › Atlas: Fenster öffnen bzw. nach vorn holen, nie schließen.</summary>
     procedure Present;
+    /// <summary>Wirklich zu sehen (Aktivitätsleiste, #3055).</summary>
+    function IsShown: Boolean;
+    /// <summary>Fenster schließen, wenn es zu sehen ist.</summary>
+    procedure HideWindow;
+    /// <summary>Auf der Seite ASide einer Aktivitätsleiste andocken; nichts ohne Fenster.</summary>
+    procedure DockTo(ASide: TAtlasActivitySide);
     procedure ApplyTheme;
   end;
 
@@ -902,6 +909,24 @@ begin
   begin
     Toggle;
   end;
+end;
+
+function TAtlasIdeStructure.IsShown: Boolean;
+begin
+  Result := TAtlasIdeDockWindow.IsShown(FHost);
+end;
+
+procedure TAtlasIdeStructure.HideWindow;
+begin
+  if IsShown then
+  begin
+    CloseWindow;
+  end;
+end;
+
+procedure TAtlasIdeStructure.DockTo(ASide: TAtlasActivitySide);
+begin
+  TAtlasIdeDockWindow.DockToSide(FHost, ASide);
 end;
 
 procedure TAtlasIdeStructure.ApplyTheme;

@@ -67,7 +67,7 @@ type
     TBinding = class(TNotifierObject, IOTAKeyboardBinding)
     private
       FOwner: TAtlasIdeEditorKeys;
-      procedure Pressed(const Context: IOTAKeyContext; KeyCode: TShortCut; var BindingResult: TKeyBindingResult);
+      procedure Pressed(const AContext: IOTAKeyContext; AKeyCode: TShortCut; var AResult: TKeyBindingResult);
     public
       function GetBindingType: TBindingType;
       function GetDisplayName: string;
@@ -222,8 +222,8 @@ end;
 
 { TAtlasIdeEditorKeys.TBinding }
 
-procedure TAtlasIdeEditorKeys.TBinding.Pressed(const Context: IOTAKeyContext; KeyCode: TShortCut;
-  var BindingResult: TKeyBindingResult);
+procedure TAtlasIdeEditorKeys.TBinding.Pressed(const AContext: IOTAKeyContext; AKeyCode: TShortCut;
+  var AResult: TKeyBindingResult);
 var
   mKey: TAtlasEditorKey;
   mFeature: TAtlasFeature;
@@ -232,20 +232,20 @@ var
   mDone: Boolean;
   mWhat: string;
 begin
-  BindingResult := krUnhandled;
+  AResult := krUnhandled;
   if FOwner = nil then
   begin
     Exit;
   end;
   // Hat das Kontextmenü denselben Tastendruck über das Kürzel seiner Aktion schon ausgeführt, nicht noch einmal.
-  if not TAtlasKeyStroke.Claim(KeyCode, Cardinal(GetMessageTime)) then
+  if not TAtlasKeyStroke.Claim(AKeyCode, Cardinal(GetMessageTime)) then
   begin
-    BindingResult := krHandled;
+    AResult := krHandled;
     Exit;
   end;
   for mKey in FOwner.Keys do
   begin
-    if mKey.Key = KeyCode then
+    if mKey.Key = AKeyCode then
     begin
       mFeature := mKey.Feature;
       if Assigned(mKey.Attempt) then
@@ -258,17 +258,17 @@ begin
             mDone := mAttempt();
           end);
         // Ohne Treffer zuerst die Aktion der IDE (F9, Strg+F2): krNextProc erreicht nur Tastaturbindungen.
-        if mDone or RunIdeAction(KeyCode) then
+        if mDone or RunIdeAction(AKeyCode) then
         begin
-          BindingResult := krHandled;
+          AResult := krHandled;
         end
         else
         begin
-          BindingResult := krNextProc;
+          AResult := krNextProc;
         end;
         Exit;
       end;
-      BindingResult := krHandled;
+      AResult := krHandled;
       mProc := mKey.Proc;
       mWhat := mKey.What;
       // Keine Exception an die IDE (#493); erst nach der Tastenverarbeitung. Ein Befehl des Benutzers: Sein

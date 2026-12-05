@@ -58,6 +58,21 @@ uses
   Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Hosting.Services;
 
+/// <summary>Innenbreite von ARow. ClientWidth fragt immer das Fenster ab (GetClientRect über Handle) und legt es
+/// an; vor dem Einhängen der Leiste (Aufbau im Konstruktor) gibt es keins: dann die Breite (Zeile ohne Rand).
+/// </summary>
+function RowWidth(ARow: TWinControl): Integer;
+begin
+  if ARow.HandleAllocated then
+  begin
+    Result := ARow.ClientWidth;
+  end
+  else
+  begin
+    Result := ARow.Width;
+  end;
+end;
+
 { TAtlasSearchBarArrange }
 
 constructor TAtlasSearchBarArrange.Create(AOwner: TComponent; const AParts: TAtlasSearchBarParts;
@@ -124,7 +139,7 @@ begin
     mWidths := mWidths + [FParts.Groups[mKind].ContentWidth];
   end;
   // Schließen steht immer oben rechts; die Gruppen teilen sich den Rest.
-  mPlaces := FindLogic.BarPlaces(mWidths, FParts.SearchRow.ClientWidth - FParts.CloseButton.Width - 2 * mGap,
+  mPlaces := FindLogic.BarPlaces(mWidths, RowWidth(FParts.SearchRow) - FParts.CloseButton.Width - 2 * mGap,
     mSeparator);
   for mKind := Low(TAtlasSearchBarGroupKind) to High(TAtlasSearchBarGroupKind) do
   begin
@@ -153,7 +168,7 @@ begin
       Result := mPlace.Line + 1;
     end;
   end;
-  FParts.CloseButton.Left := FParts.SearchRow.ClientWidth - FParts.CloseButton.Width - mGap;
+  FParts.CloseButton.Left := RowWidth(FParts.SearchRow) - FParts.CloseButton.Width - mGap;
   FParts.SearchRow.Height := Result * mRow;
 end;
 

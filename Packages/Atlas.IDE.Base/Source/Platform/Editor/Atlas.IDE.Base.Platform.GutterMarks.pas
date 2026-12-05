@@ -196,6 +196,7 @@ type
 implementation
 
 uses
+  System.UITypes,
   Atlas.Plugin.Editor.CodeSnippet,
   Winapi.Windows,
   Atlas.ToolsApi.Editor.Snapshot,
