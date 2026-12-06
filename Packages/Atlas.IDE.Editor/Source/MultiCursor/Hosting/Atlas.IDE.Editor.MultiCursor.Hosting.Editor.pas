@@ -735,7 +735,17 @@ begin
 end;
 
 class procedure TAtlasIdeMultiCursor.Dismiss;
+var
+  mView: IOTAEditView;
 begin
+  // Ansicht aktiviert: Dieselbe Datei bekommt nur den Fokus zurück (etwa nach „Alle markieren“ der Suchleiste),
+  // die Marken bleiben; nur der Wechsel in eine andere Datei beendet sie.
+  mView := TAtlasEditorBuffer.ActiveView;
+  if (FInstance <> nil) and (mView <> nil) and (mView.Buffer <> nil) and
+    FInstance.FSession.ShowsFile(mView.Buffer.FileName) then
+  begin
+    Exit;
+  end;
   if FInstance <> nil then
   begin
     FInstance.Finish;

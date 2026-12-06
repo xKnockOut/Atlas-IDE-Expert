@@ -85,7 +85,8 @@ type
     /// Zeilenumbruch, löscht jede andere Marke ohne Markierung gleich viele Zeichen davor und danach (auf ihre
     /// Zeile geklemmt) und fügt dasselbe ein. ACarets beziehen sich auf AOldText; AText ist AOldText mit allen
     /// Änderungen, ANewCarets die Marken darin. False, wenn die Änderung nicht an der Hauptmarke war (dann gilt
-    /// Shift).</summary>
+    /// Shift). Mit Markierung an der Hauptmarke: Ersetzt die Änderung genau diese Markierung, tippt Atlas das
+    /// Eingefügte an allen Marken (wie Edit mit Insert).</summary>
     class function Mirror(const AOldText, ANewText: string; const ACarets: TAtlasCarets; out AText: string;
       out ANewCarets: TAtlasCarets): Boolean; static;
     /// <summary>Zeilen von AText ohne Zeilenumbruch (CRLF oder LF); mindestens eine.</summary>
@@ -1289,6 +1290,38 @@ begin
   Result := Merge(Result);
 end;
 
+/// <summary>Hat die IDE genau die markierte Hauptmarke durch einen Text ersetzt (Tippen über die Markierung, etwa
+/// nach „Alle markieren“ der Suchleiste), tippt Atlas denselben Text an allen Marken (Edit mit Insert).</summary>
+function MirrorReplacedSelection(const AOldText, ANewText: string; const ACarets: TAtlasCarets; out AText: string;
+  out ANewCarets: TAtlasCarets): Boolean;
+var
+  mIndex: TLineIndex;
+  mFrom, mTo, mSwap, mKept: Integer;
+  mInsert: string;
+begin
+  AText := ANewText;
+  ANewCarets := Copy(ACarets);
+  Result := False;
+  mIndex := TLineIndex.Build(AOldText);
+  mFrom := mIndex.Offset(ACarets[0].AnchorLine, ACarets[0].AnchorCharacter);
+  mTo := mIndex.Offset(ACarets[0].Line, ACarets[0].Character);
+  if mFrom > mTo then
+  begin
+    mSwap := mFrom;
+    mFrom := mTo;
+    mTo := mSwap;
+  end;
+  // Neu = Alt bis zur Markierung + Eingefügtes + Alt ab ihrem Ende.
+  mKept := Length(AOldText) - (mTo - mFrom);
+  if (Length(ANewText) < mKept) or (Copy(ANewText, 1, mFrom) <> Copy(AOldText, 1, mFrom)) or
+    (Copy(ANewText, Length(ANewText) - (Length(AOldText) - mTo) + 1, MaxInt) <> Copy(AOldText, mTo + 1, MaxInt)) then
+  begin
+    Exit;
+  end;
+  mInsert := Copy(ANewText, mFrom + 1, Length(ANewText) - mKept);
+  Result := TAtlasMultiCursor.Edit(AOldText, ACarets, TAtlasCaretEditKind.Insert, mInsert, AText, ANewCarets);
+end;
+
 class function TAtlasMultiCursor.Mirror(const AOldText, ANewText: string; const ACarets: TAtlasCarets;
   out AText: string; out ANewCarets: TAtlasCarets): Boolean;
 var
@@ -1300,8 +1333,13 @@ begin
   AText := ANewText;
   ANewCarets := Copy(ACarets);
   Result := False;
-  if (Length(ACarets) = 0) or ACarets[0].HasSelection or (AOldText = ANewText) then
+  if (Length(ACarets) = 0) or (AOldText = ANewText) then
   begin
+    Exit;
+  end;
+  if ACarets[0].HasSelection then
+  begin
+    Result := MirrorReplacedSelection(AOldText, ANewText, ACarets, AText, ANewCarets);
     Exit;
   end;
   Difference(AOldText, ANewText, mStart, mStop, mInsert);

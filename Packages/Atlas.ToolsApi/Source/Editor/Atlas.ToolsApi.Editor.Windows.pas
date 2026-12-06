@@ -113,22 +113,22 @@ end;
 
 class procedure TAtlasIdeEditorWindows.FocusEditor(AControl: TControl);
 var
-  mForm: TCustomForm;
-  mEditor: TComponent;
+  mEditor: TWinControl;
 begin
   if AControl = nil then
   begin
     Exit;
   end;
-  mForm := GetParentForm(AControl);
-  if mForm = nil then
+  // Nächste Form, nicht die oberste: Im angedockten Editorfenster ist die oberste das Hauptfenster (TAppBuilder)
+  // ohne „Editor“; der Fokus blieb dort, und Mehrfachmarken aus der Suchleiste bekamen keine Tasten.
+  mEditor := EditorIn(AControl);
+  if mEditor = nil then
   begin
-    Exit;
+    mEditor := TopEditor;
   end;
-  mEditor := mForm.FindComponent('Editor');
-  if (mEditor is TWinControl) and TWinControl(mEditor).CanFocus then
+  if (mEditor <> nil) and mEditor.Showing and mEditor.CanFocus then
   begin
-    TWinControl(mEditor).SetFocus;
+    mEditor.SetFocus;
   end;
 end;
 

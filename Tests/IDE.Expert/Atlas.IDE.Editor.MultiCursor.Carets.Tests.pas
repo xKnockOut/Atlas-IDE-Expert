@@ -75,6 +75,8 @@ type
     [Test]
     procedure MirrorIgnoresChangesElsewhere;
     [Test]
+    procedure MirrorsTypingOverSelectedMatches;
+    [Test]
     procedure SplitsLines;
   end;
 
@@ -594,6 +596,25 @@ begin
   Assert.AreEqual('0:3|1:0>1:2', Show(mAfter));
 end;
 
+procedure TAtlasMultiCursorTests.MirrorsTypingOverSelectedMatches;
+var
+  mNewText: string;
+  mAfter: TAtlasCarets;
+begin
+  // „Alle markieren“: jede Marke markiert ein Vorkommen; die IDE ersetzt nur die Hauptmarke, Atlas zieht nach.
+  Assert.IsTrue(TAtlasMultiCursor.Mirror('Aus(1);'#13#10'Aus(2);', 'Aus(1);'#13#10'Z(2);',
+    Carets([Range(1, 0, 1, 3), Range(0, 0, 0, 3)]), mNewText, mAfter));
+  Assert.AreEqual('Z(1);'#13#10'Z(2);', mNewText);
+  Assert.AreEqual(2, Integer(Length(mAfter)));
+  Assert.IsFalse(mAfter[0].HasSelection);
+  Assert.AreEqual(1, mAfter[0].Line);
+  Assert.AreEqual(1, mAfter[0].Character);
+  // Ersetzt mit gemeinsamem Anfang (Aus → A): trotzdem die ganze Markierung.
+  Assert.IsTrue(TAtlasMultiCursor.Mirror('Aus Aus', 'A Aus', Carets([Range(0, 0, 0, 3), Range(0, 4, 0, 7)]),
+    mNewText, mAfter));
+  Assert.AreEqual('A A', mNewText);
+end;
+
 procedure TAtlasMultiCursorTests.MirrorIgnoresChangesElsewhere;
 var
   mAfter: TAtlasCarets;
@@ -605,7 +626,9 @@ begin
   // Gelöschter Zeilenumbruch: nicht spiegeln.
   Assert.IsFalse(TAtlasMultiCursor.Mirror('ab'#10'cd', 'abcd', Carets([At(0, 2), At(1, 1)]), mNewText, mAfter));
   // Hauptmarke mit Markierung oder keine Änderung.
-  Assert.IsFalse(TAtlasMultiCursor.Mirror('ab', 'aXb', Carets([Range(0, 0, 0, 1)]), mNewText, mAfter));
+  // Markierte Hauptmarke, Änderung außerhalb der Markierung: Shift.
+  Assert.IsFalse(TAtlasMultiCursor.Mirror('ab'#10'cd', 'ab'#10'cXd', Carets([Range(0, 0, 0, 1)]), mNewText,
+    mAfter));
   Assert.IsFalse(TAtlasMultiCursor.Mirror('ab', 'ab', Carets([At(0, 1)]), mNewText, mAfter));
 end;
 
