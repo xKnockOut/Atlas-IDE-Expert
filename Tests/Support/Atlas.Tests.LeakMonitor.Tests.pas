@@ -569,13 +569,26 @@ begin
 end;
 
 procedure TLeakMonitorTests.FirstUseWarmUpIsDoneOnce;
+const
+  // Die Messung gilt dem ganzen Prozess: Worker früherer Tests (Thread-Pool der RTL) belegen und geben
+  // nebenher frei. Nur Wachstum zählt, und nur wenn es in jedem Versuch auftritt.
+  cAttempts = 3;
 var
-  mBefore: Int64;
+  mAttempt: Integer;
+  mGrowth: Int64;
 begin
   // Selbst messen statt Assert.Pass: Dessen Ausnahme lebt noch, wenn der Leckmonitor misst, und zählte als Leck.
-  mBefore := TShutdownRest.AllocatedBytes;
-  TFirstUse.WarmUp;
-  Assert.AreEqual(mBefore, TShutdownRest.AllocatedBytes, 'Zweites Aufwärmen hat Speicher behalten');
+  for mAttempt := 1 to cAttempts do
+  begin
+    mGrowth := TShutdownRest.AllocatedBytes;
+    TFirstUse.WarmUp;
+    mGrowth := TShutdownRest.AllocatedBytes - mGrowth;
+    if mGrowth <= 0 then
+    begin
+      Break;
+    end;
+  end;
+  Assert.IsTrue(mGrowth <= 0, Format('Zweites Aufwärmen hat %d Bytes behalten', [mGrowth]));
 end;
 
 procedure TLeakMonitorTests.TraceNamesSurvivingAllocation;
