@@ -25,8 +25,9 @@ AtlasUpdate.exe         installation and updates (#1519): “AtlasUpdate install
 AtlasServer.map         Map file: stack traces in the server log with unit, routine and line
 Win32\Atlas.IDE.Base370.bpl   Core of the plugin for the classic IDE
 Win64\Atlas.IDE.Base370.bpl   Core of the plugin for the 64-bit IDE
-Win32\Atlas.IDE.<Module>370.bpl, Win64\…   from 2.0 one BPL per module (#1456): Debugger, Designer, Rules, Tests,
-                        Bookmarks, Analysis, Search, Build, BuildPipeline, Tracker, Welcome
+Win32\Atlas.IDE.<Module>370.bpl, Win64\…   from 2.0 one BPL per module (#1456): Editor, Debugger, Designer, Rules, Tests,
+                        Bookmarks, Analysis, Search, Build, BuildPipeline, Tracker, Welcome,
+                        VersionControl, Assistants, Help
 Win32\Atlas.IDE.*370.map, Win64\…   Map files of every plugin BPL for stack traces in atlas.log
 LICENSE, THIRD-PARTY-NOTICES.md
 EULA.txt                License agreement

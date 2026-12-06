@@ -4,7 +4,7 @@
 
 *English version: [README.md](README.md).*
 
-Atlas ist ein Experte für RAD Studio (Delphi/Object Pascal). Er ersetzt die eingebaute Code Insight durch eigene Fenster und ergänzt die IDE um Code-Analyse mit 383 Prüfregeln, Refactorings, Navigation, Formular-Unterstützung, Test- und Debug-Hilfen und eine eigene Willkommensseite. Die Daten liefert der **Atlas-Server**, ein eigener Language Server (LSP), der das Projekt indiziert und auch ohne IDE als Linter oder als MCP-Server für Claude Code läuft. Ab 2.0 besteht das Plugin aus dem Kern-Package `Atlas.IDE.Base` und 14 Modul-Packages, die man nach Bedarf installiert ([Aufbau](#aufbau)).
+Atlas ist ein Experte für RAD Studio (Delphi/Object Pascal). Er ersetzt die eingebaute Code Insight durch eigene Fenster und ergänzt die IDE um Code-Analyse mit 383 Prüfregeln, Refactorings, Navigation, Formular-Unterstützung, Test- und Debug-Hilfen und eine eigene Willkommensseite. Die Daten liefert der **Atlas-Server**, ein eigener Language Server (LSP), der das Projekt indiziert und auch ohne IDE als Linter oder als MCP-Server für Claude Code läuft. Ab 2.0 besteht das Plugin aus dem Kern-Package `Atlas.IDE.Base` und 15 Modul-Packages, die man nach Bedarf installiert ([Aufbau](#aufbau)).
 
 Funktionsumfang und Ausbaustufen stehen in den [Issues](https://github.com/xKnockOut/Atlas-IDE-Expert/issues).
 
@@ -34,11 +34,12 @@ Ausführlich: [Installation](#installation).
 
 ## Packages des IDE-Plugins
 
-Das Plugin besteht aus dem Kern `Atlas.IDE.Base` und 14 Modulen. Man installiert Base und dazu nur die Module, die man braucht; jedes Modul lässt sich auch in den Optionen mit seinem Schalter abschalten. Die Zahl der Units nennt den groben Umfang (Stand 2.4).
+Das Plugin besteht aus dem Kern `Atlas.IDE.Base` und 15 Modulen. Man installiert Base und dazu nur die Module, die man braucht; jedes Modul lässt sich auch in den Optionen mit seinem Schalter abschalten. Die Zahl der Units nennt den groben Umfang (Stand 2.4).
 
 | Package | Umfang | Units | Schalter |
 |---|---|--:|---|
-| `Atlas.IDE.Base` | Kern, immer nötig: Serversitzung und Code Insight (Vervollständigung, Hover mit Parametern und Unit-Inhalt, Parameter-Hint, gelernte Vorschläge als Schattentext), Editor (Brotkrumenleiste, mitlaufender Kopf, Minimap, Inlay-Hints, Editorleiste, Befund-Marken), Navigation und Ergebnisfenster, Refactorings und Glühbirne, Befunde und Fenster „Atlas-Prüfung“, Compilermeldungen erklärt, Optionen mit Suche, Befehlspalette, Diagnosemodus; Registry und alle Verträge zwischen den Modulen | 849 | – |
+| `Atlas.IDE.Base` | Kern, immer nötig: Serversitzung und Code-Insight-Manager, Brotkrumenleiste, Statusfeld, Befund-Marken und Fehlertext am Zeilenende, Navigation und Ergebnisfenster, Befunde und Fenster „Atlas-Prüfung“, Compilermeldungen erklärt, Optionen mit Suche, Befehlspalette, Diagnosemodus; Registry und alle Verträge zwischen den Modulen | 849 | – |
+| `Atlas.IDE.Editor` | Editor (#2929): Vervollständigung, Hover mit Parametern und Unit-Inhalt, Parameter-Hint, gelernte Vorschläge als Schattentext, mitlaufender Kopf, Minimap, Inlay-Hints, Editorleiste, Gliederung, Faltungen, Refactorings und Glühbirne, Mehrfachmarken, Vorlagen, Formatieren | 367 | – |
 | `Atlas.IDE.Designer` | Designer-Leiste: „Anordnen“ (Breite nach Text, Knopfleiste, Formularraster, In Reihe duplizieren, Platz einfügen, An Inhalt anpassen, Ebenen, Einpacken, Schriften und Farben, Anchors vorschlagen, Format-Pinsel, Gruppen), Abstände messen und per Griff setzen, gemeinsame Größengriffe, Schnellleiste, Lupe, Tab-Reihenfolge, Größe und Skalierung ausprobieren, sprechende Namen, Fenster „Atlas-Struktur“ und „Ereignis-Karte“, Datenbindung, In Frame auslagern, Verwendungen im Code, Komponenten und Eigenschaften suchen, Rückgängig (experimentell) | 215 | `designer.enabled` |
 | `Atlas.IDE.Tracker` | Issue-Tracker (YouTrack, GitHub u. a.): „Meine Issues“ mit Projektwahl, Beginnen, Beenden und Prüfen entlang der Workflow-Übergänge, Zeiterfassung, Zustand im Statusfeld, Board mit Swimlanes, Sprint-Kachel, Ablauf-Karte, „An Issue anhängen“, Issue-Kennungen im Code | 265 | `issues.enabled` |
 | `Atlas.IDE.Welcome` | Willkommensseite mit Projekten, „Weiterarbeiten“ samt Arbeitsstand je Issue, „Neu in Atlas“, „Atlas entdecken“ und „Atlas-Einrichtung“ mit Indexaufbau je Projekt; „Atlas-Start“ | 97 | `welcomePage.enabled` |
