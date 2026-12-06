@@ -37,6 +37,10 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Base.Commands.Hosting.KeyList,
   Atlas.IDE.Base.Commands.Hosting.Bindings,
   Atlas.IDE.Base.Foundation.EditorKeys,
@@ -69,6 +73,8 @@ end;
 var
   // Tastenkürzel der Editorbefehle (#399).
   EditorKeys: TAtlasIdeEditorKeys;
+  // Änderungen der Registry: Tasten der Module sofort vergessen (Regel 3).
+  EditorKeysWatch: IAtlasRegistration;
   // Eigene Tasten für Vervollständigung und Parameter-Hint (#494); ohne Einstellung keine.
   CompletionKey: TAtlasIdeKeyBinding;
   SignatureKey: TAtlasIdeKeyBinding;
@@ -129,13 +135,39 @@ begin
   Result := TAtlasEditorKeySinkAdapter.Create(AList);
 end;
 
+/// <summary>Ein Modul ging oder seine Tastengruppen änderten sich: Die Liste hält Methodenreferenzen des Moduls.
+/// Sofort leeren, solange das Modul noch besteht (sonst Zugriffsverletzung beim Abbau von Base), und im
+/// Hauptthread neu belegen.</summary>
+procedure EditorKeysRegistryChanged(const AChange: TAtlasRegistryChange);
+begin
+  if (EditorKeys = nil) or ((AChange.Kind <> rcModuleRemoved) and (AChange.IID <> IAtlasEditorKeyGroups)) then
+  begin
+    Exit;
+  end;
+  EditorKeys.Forget;
+  TAtlasMainThread.Queue(TAtlasFeature.EditorCommands,
+    procedure
+    begin
+      if EditorKeys <> nil then
+      begin
+        TAtlasGuard.Run(TAtlasFeature.EditorCommands,
+          procedure
+          begin
+            EditorKeys.Rebind;
+          end);
+      end;
+    end);
+end;
+
 procedure StartEditorKeys;
 begin
   EditorKeys := TAtlasIdeEditorKeys.Create(NewKeySink);
+  EditorKeysWatch := TAtlasRegistryWatch.Subscribe(AtlasModuleRegistry, EditorKeysRegistryChanged);
 end;
 
 procedure StopEditorKeys;
 begin
+  EditorKeysWatch := nil;
   FreeAndNil(EditorKeys);
 end;
 

@@ -92,6 +92,9 @@ type
     destructor Destroy; override;
     /// <summary>Tasten nach den Einstellungen (neu) belegen; bei Konflikt ohne Vorrang nicht (#494).</summary>
     procedure Rebind;
+    /// <summary>Alle Tasten verwerfen, ohne neu zu belegen: Ein Modul geht, seine Methodenreferenzen dürfen nicht
+    /// bleiben (Regel 3).</summary>
+    procedure Forget;
   end;
 
 implementation
@@ -399,6 +402,11 @@ begin
   begin
     mSource.AddKeys(mGroup, mSink);
   end;
+end;
+
+procedure TAtlasIdeEditorKeys.Forget;
+begin
+  Clear;
 end;
 
 procedure TAtlasIdeEditorKeys.Rebind;
