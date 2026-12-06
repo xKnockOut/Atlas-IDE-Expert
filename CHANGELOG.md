@@ -6,7 +6,7 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
-## [2.4.0-rc.1] - 2026-12-04
+## [2.4.0-rc.1] - 2026-12-06
 
 ### Neu
 - Leiste der Atlas-Prüfung anpassen (#3541, `problems.window.hiddenControls`, Vorgabe alles sichtbar): Rechtsklick auf die Werkzeugleiste, die Statuszeile oder die Liste öffnet „Leiste anpassen“; dort lassen sich Bereich, Error, Warnung, Info, Kategorien, Gruppierung, „Offene zuerst“, Filter, Quelle, Live-Anzeige und Statuszeile einzeln aus- und wieder einblenden („Alle zeigen“). Ein ausgeblendeter Filter filtert nicht. <!-- whatsnew title="Leiste der Atlas-Prüfung anpassen" text="Rechtsklick auf die Leiste blendet Knöpfe, Auswahllisten, Filter und Statuszeile einzeln aus." titleEn="Customize the Atlas Findings bar" textEn="Right-click the bar to hide single buttons, lists, filters and the status line." setting="problems.window.hiddenControls" -->
