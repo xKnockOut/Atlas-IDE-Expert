@@ -37,6 +37,10 @@ type
     /// mehr an. Ohne Registry nil.</summary>
     class function Subscribe(const ARegistry: IAtlasModuleRegistry;
       const AOnChange: TAtlasRegistryChangeProc): IAtlasRegistration; static;
+    /// <summary>Betrifft AChange die Beiträge zu AIID? Ein Modul ging (es nimmt alle seine Beiträge mit) oder ein
+    /// Objekt zu AIID kam bzw. ging. Wer Methodenreferenzen von Modulen hält, verwirft sie dann sofort (Regel 3).
+    /// </summary>
+    class function Touches(const AChange: TAtlasRegistryChange; const AIID: TGUID): Boolean; static;
   end;
 
   TAtlasProvidedWatch = class
@@ -115,6 +119,12 @@ begin
   mListener.FOnChange := AOnChange;
   mListener.FSubscription := ARegistry.Subscribe(mListenerRef);
   Result := mListener;
+end;
+
+class function TAtlasRegistryWatch.Touches(const AChange: TAtlasRegistryChange; const AIID: TGUID): Boolean;
+begin
+  Result := (AChange.Kind = rcModuleRemoved) or
+    (((AChange.Kind = rcProvided) or (AChange.Kind = rcRevoked)) and IsEqualGUID(AChange.IID, AIID));
 end;
 
 { TAtlasProvidedWatch.TListener }

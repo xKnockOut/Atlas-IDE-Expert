@@ -32,6 +32,14 @@ type
     procedure RevokedHearsNothing;
     [Test]
     procedure WithoutRegistryNil;
+    /// <summary>Touches: Modul weg oder Objekt der eigenen IID kam bzw. ging; sonst nicht.</summary>
+    [Test]
+    procedure TouchesModuleRemovedAndOwnInterface;
+    /// <summary>Wie die Editortasten von Base: Eine Liste hält Methodenreferenzen, die ein Objekt des Moduls
+    /// einfangen. Sie wird beim Abmelden synchron verworfen, solange das Modul noch besteht, nicht erst beim Abbau
+    /// von Base (Zugriffsverletzung beim Entladen, EditorKeys).</summary>
+    [Test]
+    procedure ContributionsDroppedWhenModuleUnregisters;
   end;
 
 implementation
@@ -285,6 +293,88 @@ begin
     begin
     end);
   Assert.IsNull(mRegistration);
+end;
+
+function Change(AKind: TAtlasRegistryChangeKind; const AIID: TGUID): TAtlasRegistryChange;
+begin
+  Result := Default(TAtlasRegistryChange);
+  Result.Kind := AKind;
+  Result.ModuleId := 'atlas.a';
+  Result.IID := AIID;
+end;
+
+procedure TRegistryWatchTests.TouchesModuleRemovedAndOwnInterface;
+const
+  cNone: TGUID = '{00000000-0000-0000-0000-000000000000}';
+begin
+  Assert.IsTrue(TAtlasRegistryWatch.Touches(Change(rcModuleRemoved, cNone), IWatchTestThing), 'Modul weg');
+  Assert.IsTrue(TAtlasRegistryWatch.Touches(Change(rcProvided, IWatchTestThing), IWatchTestThing));
+  Assert.IsTrue(TAtlasRegistryWatch.Touches(Change(rcRevoked, IWatchTestThing), IWatchTestThing));
+  Assert.IsFalse(TAtlasRegistryWatch.Touches(Change(rcProvided, IWatchTestOther), IWatchTestThing),
+    'fremdes Interface');
+  Assert.IsFalse(TAtlasRegistryWatch.Touches(Change(rcModuleAdded, cNone), IWatchTestThing), 'Modul kam');
+  Assert.IsFalse(TAtlasRegistryWatch.Touches(Change(rcKnownChanged, cNone), IWatchTestThing));
+end;
+
+/// <summary>Methodenreferenz, die AThing einfängt (wie eine Taste des Editor-Moduls); eigene Routine, damit der
+/// Rahmen nur AThing hält.</summary>
+function KeyOf(const AThing: IWatchTestThing): TFunc<string>;
+begin
+  Result :=
+    function: string
+    begin
+      Result := AThing.Name;
+    end;
+end;
+
+/// <summary>Liste mit einer Taste, die ein eigenes Objekt des Moduls einfängt. Eigene Routine: Delphi hielte
+/// temporäre Ergebnisse bis zum Ende des Tests fest.</summary>
+function ModuleKeys(const AName: string): TArray<TFunc<string>>;
+begin
+  Result := nil;
+  SetLength(Result, 1);
+  Result[0] := KeyOf(TThing.Create(AName) as IWatchTestThing);
+end;
+
+/// <summary>Erste Taste der Liste aufrufen; eigene Routine: Delphi hielte die temporäre Methodenreferenz eines
+/// direkten Aufrufs bis zum Ende des Tests fest.</summary>
+function CallFirst(const AKeys: TArray<TFunc<string>>): string;
+begin
+  Result := AKeys[0]();
+end;
+
+procedure TRegistryWatchTests.ContributionsDroppedWhenModuleUnregisters;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mScope: IAtlasModuleScope;
+  mRegistration: IAtlasRegistration;
+  mKeys: TArray<TFunc<string>>;
+  mDropped: Integer;
+begin
+  mDropped := 0;
+  mRegistry := TAtlasModuleRegistry.Create;
+  mRegistration := TAtlasRegistryWatch.Subscribe(mRegistry,
+    procedure(const AChange: TAtlasRegistryChange)
+    begin
+      if TAtlasRegistryWatch.Touches(AChange, IWatchTestThing) and (mKeys <> nil) then
+      begin
+        mKeys := nil;
+        Inc(mDropped);
+      end;
+    end);
+  mScope := mRegistry.RegisterModule(TFakeModule.Create('atlas.a') as IAtlasModule);
+  // Das Modul stellt seine Tastengruppen bereit; die Taste fängt ein eigenes Objekt des Moduls ein, das nur die
+  // Liste hält (die Registry hält das bereitgestellte selbst).
+  mScope.Provide(IWatchTestThing, TThing.Create('Gruppen') as IWatchTestThing);
+  mKeys := ModuleKeys('Taste');
+  Assert.AreEqual('Taste', CallFirst(mKeys), 'Taste ruft das Modul');
+  mScope := nil;
+  mRegistry.UnregisterModule('atlas.a');
+  Assert.AreEqual(1, mDropped, 'beim Abmelden verworfen');
+  Assert.AreEqual(0, Integer(Length(mKeys)), 'Liste sofort leer');
+  mRegistration.Revoke;
+  mRegistration := nil;
+  mRegistry := nil;
 end;
 
 initialization

@@ -140,7 +140,7 @@ end;
 /// Hauptthread neu belegen.</summary>
 procedure EditorKeysRegistryChanged(const AChange: TAtlasRegistryChange);
 begin
-  if (EditorKeys = nil) or ((AChange.Kind <> rcModuleRemoved) and (AChange.IID <> IAtlasEditorKeyGroups)) then
+  if (EditorKeys = nil) or not TAtlasRegistryWatch.Touches(AChange, IAtlasEditorKeyGroups) then
   begin
     Exit;
   end;

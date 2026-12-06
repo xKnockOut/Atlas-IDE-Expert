@@ -25,7 +25,7 @@ uses
 /// <summary>Betrifft AChange die Abschnitte des Reiters?</summary>
 function TouchesSections(const AChange: TAtlasRegistryChange): Boolean;
 begin
-  Result := (AChange.Kind = rcModuleRemoved) or (AChange.IID = IAtlasUnitProfileSection);
+  Result := TAtlasRegistryWatch.Touches(AChange, IAtlasUnitProfileSection);
 end;
 
 function Subscribe(const AOnChange: TProc): IAtlasRegistration;
