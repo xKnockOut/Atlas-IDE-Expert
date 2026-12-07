@@ -90,6 +90,7 @@ uses
   System.Classes,
   System.SyncObjs,
   Atlas.Text.Encoding,
+  Atlas.Text.Files,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Diagnostics.Guard;
 
@@ -250,11 +251,8 @@ end;
 
 class procedure TAtlasDataFile.RemoveQuietly(const AFileName: string);
 begin
-  // Gesperrt oder gerade fort: DeleteFile meldet es nur im Ergebnis, die Datei bleibt bis zum nächsten Aufräumen.
-  if FileExists(AFileName) then
-  begin
-    System.SysUtils.DeleteFile(AFileName);
-  end;
+  // Gesperrt oder gerade fort: Die Datei bleibt bis zum nächsten Aufräumen.
+  TTextFiles.DeleteQuietly(AFileName);
 end;
 
 class function TAtlasDataFile.SetAside(const AFileName, AKind, AReason: string): Boolean;

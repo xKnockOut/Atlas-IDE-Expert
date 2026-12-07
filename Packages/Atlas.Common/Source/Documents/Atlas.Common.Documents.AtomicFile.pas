@@ -59,7 +59,8 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Text.Files;
 
 {$SCOPEDENUMS ON}
 
@@ -85,14 +86,6 @@ begin
   else if AE is EOSError then
   begin
     Result := Format('%s %d', [Result, EOSError(AE).ErrorCode]);
-  end;
-end;
-
-procedure DeleteIfExists(const AFileName: string);
-begin
-  if FileExists(AFileName) then
-  begin
-    System.SysUtils.DeleteFile(AFileName);
   end;
 end;
 
@@ -129,7 +122,7 @@ begin
     begin
       RenameFile(ASource, ATarget); // lsp-ignore: inline-not-expanded -- Common ohne Winapi
     end;
-    DeleteIfExists(mBackup);
+    TTextFiles.DeleteQuietly(mBackup);
   end;
   Result := not FileExists(ASource);
 end;
@@ -175,7 +168,7 @@ begin
     end;
   finally
     // Keine Reste, weder bei Erfolg noch bei Fehler.
-    DeleteIfExists(mTemporary);
+    TTextFiles.DeleteQuietly(mTemporary);
   end;
 end;
 
