@@ -60,7 +60,7 @@ type
     SettingsHoverExplainMessages, SettingsHoverRuleExamples, SettingsFavoritesTitle, SettingsRegionFolds,
     SettingsRegionFoldsKeep, SettingsRegionFoldsCollapse, SettingsRegionFoldsExpand, SettingsRegionFoldsOff,
     SettingsBlockFolds, SettingsBlockFoldsMinLines, SettingsSuggestionsLearned, SettingsSuggestionsDelay,
-    SettingsSuggestionsMinShare, SettingsSuggestionsMinCount, SettingsSuggestionsLearnFromUsage);
+    SettingsSuggestionsMinShare, SettingsSuggestionsMinCount, SettingsSuggestionsLearnFromUsage, EditorActionsStale);
 
   TAtlasEditorStrings = class
   public
@@ -289,7 +289,8 @@ const
      'Pause bis zum Vorschlag (ms):',
      'Mindestanteil der Folge (%):',
      'Mindestzahl der Stellen:',
-     'Aus der Nutzung lernen (Tab und Esc zählen)'),
+     'Aus der Nutzung lernen (Tab und Esc zählen)',
+     'Atlas: Der Text hat sich geändert, während die Code-Aktionen geladen wurden. Bitte erneut aufrufen.'),
     ('Atlas: No code actions here.',
      'Atlas: Copied to the clipboard: %s',
      'Atlas: Text copied to the clipboard.',
@@ -502,7 +503,8 @@ const
      'Pause before the suggestion (ms):',
      'Minimum share of the follow-up (%):',
      'Minimum number of places:',
-     'Learn from usage (Tab and Esc count)'));
+     'Learn from usage (Tab and Esc count)',
+     'Atlas: The text changed while the code actions were loading. Please try again.'));
 
 { TAtlasEditorStrings }
 

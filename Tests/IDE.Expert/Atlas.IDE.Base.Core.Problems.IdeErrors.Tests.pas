@@ -39,7 +39,6 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Rules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Problems.IdeErrors;
