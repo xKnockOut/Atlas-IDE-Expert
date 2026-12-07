@@ -10,6 +10,8 @@
 //     (Base); ebenso ein vorhandenes Ziel, das eine Operation überschreibt.
 //   - Ändert das Edit eine .dproj (neue Testunit, #274) und ist dieses Projekt geladen, kommen neue Units
 //     in dieses Projekt und die Änderungen am Projekt entfallen (die IDE trägt sie selbst ein).
+//   - Projektdateien (.dproj, .groupproj) stehen in Files vor allen anderen: Nach dem Schreiben lädt die IDE das
+//     Projekt neu und liest dabei auch die .dpr ein; eine Änderung an deren Puffer davor ginge verloren.
 
 interface
 
@@ -146,6 +148,8 @@ type
     procedure AddReplaced(AList: TList<TAtlasPlannedEdit>);
     /// <summary>Ersetzte Dateien: neuer Inhalt als Basis der Änderungen.</summary>
     procedure SetBases(AList: TList<TAtlasPlannedEdit>);
+    /// <summary>Projektdateien vor alle anderen, sonst in der Reihenfolge des Edits.</summary>
+    class function ProjectFilesFirst(AList: TList<TAtlasPlannedEdit>): TArray<TAtlasPlannedEdit>; static;
     /// <summary>Änderungen an neuen Dateien in deren Inhalt, die übrigen in APlan.Files; ersetzte Dateien ohne
     /// eigene Änderungen bekommen einen Eintrag. False mit APlan.Error, wenn eine Datei gelöscht wird.</summary>
     function PlanTexts(const AFiles: TArray<TLspFileEdits>; var APlan: TAtlasEditPlan): Boolean;
@@ -159,6 +163,12 @@ type
 function KeyOf(const AFileName: string): string;
 begin
   Result := AnsiLowerCase(AFileName);
+end;
+
+/// <summary>.dproj oder .groupproj: Die IDE lädt das Projekt nach dem Schreiben neu.</summary>
+function IsProjectFile(const AFileName: string): Boolean;
+begin
+  Result := SameText(ExtractFileExt(AFileName), '.dproj') or SameText(ExtractFileExt(AFileName), '.groupproj');
 end;
 
 function Failure(const AFileName, AReason: string): string;
@@ -515,6 +525,33 @@ begin
   end;
 end;
 
+class function TPlanBuilder.ProjectFilesFirst(AList: TList<TAtlasPlannedEdit>): TArray<TAtlasPlannedEdit>;
+var
+  mOrdered: TList<TAtlasPlannedEdit>;
+  mEntry: TAtlasPlannedEdit;
+begin
+  mOrdered := TList<TAtlasPlannedEdit>.Create;
+  try
+    for mEntry in AList do
+    begin
+      if IsProjectFile(mEntry.FileName) then
+      begin
+        mOrdered.Add(mEntry);
+      end;
+    end;
+    for mEntry in AList do
+    begin
+      if not IsProjectFile(mEntry.FileName) then
+      begin
+        mOrdered.Add(mEntry);
+      end;
+    end;
+    Result := mOrdered.ToArray;
+  finally
+    mOrdered.Free;
+  end;
+end;
+
 function TPlanBuilder.PlanTexts(const AFiles: TArray<TLspFileEdits>; var APlan: TAtlasEditPlan): Boolean;
 var
   mFiles: TList<TAtlasPlannedEdit>;
@@ -526,7 +563,7 @@ begin
     begin
       AddReplaced(mFiles);
       SetBases(mFiles);
-      APlan.Files := mFiles.ToArray;
+      APlan.Files := ProjectFilesFirst(mFiles);
     end;
   finally
     mFiles.Free;

@@ -18,7 +18,9 @@
 //     gespeichertes Formular lehnt es ab (#121).
 //   - Projektdateien (.dproj, .groupproj, etwa von /define): nie als Text
 //     öffnen, sondern auf die Platte schreiben und das geladene Projekt neu
-//     laden. Hat es ungespeicherte Änderungen, ändert Atlas nichts.
+//     laden. Hat es ungespeicherte Änderungen, ändert Atlas nichts. Das
+//     Neuladen liest auch die .dpr neu ein; der Planer stellt Projektdateien
+//     deshalb vor alle anderen, und Puffer holt Atlas danach frisch.
 // Erst werden alle Dateien geprüft (Puffer vorhanden, Positionen gültig,
 // keine Überlappung); schlägt eine Prüfung fehl, ändert Atlas nichts.
 // Dateioperationen des Servers (#721: anlegen, umbenennen, löschen) plant
@@ -101,7 +103,8 @@ uses
 
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
-  TWorkspaceEditText = (OpenInTheDesignerThere, ReadOnly, FileNotFound, ProjectHasUnsavedChangesPlease);
+  TWorkspaceEditText = (OpenInTheDesignerThere, ReadOnly, FileNotFound, ProjectHasUnsavedChangesPlease,
+    ChangedWhenTheProjectWasReloaded);
 {$SCOPEDENUMS OFF}
 
 const
@@ -111,11 +114,13 @@ const
     ('im Designer offen; dort ändert Atlas nur Ereignis-Zuordnungen und Eigenschaften',
      'schreibgeschützt',
      'Datei nicht gefunden',
-     'Projekt hat ungespeicherte Änderungen; bitte erst speichern'),
+     'Projekt hat ungespeicherte Änderungen; bitte erst speichern',
+     'beim Neuladen des Projekts verändert'),
     ('open in the designer; there Atlas only changes event assignments and properties',
      'read-only',
      'file not found',
-     'project has unsaved changes; please save first'));
+     'project has unsaved changes; please save first',
+     'changed when the project was reloaded'));
 
 /// <summary>Text AId in der Sprache der Oberfläche.</summary>
 function UiText(AId: TWorkspaceEditText): string;
@@ -341,22 +346,42 @@ begin
   Result := True;
 end;
 
-/// <summary>Eine Unit oder Datei schreiben: in den Puffer bzw. auf die Platte.</summary>
-procedure WriteFile(const APrepared: TPreparedFile; var AResult: TAtlasWorkspaceEditResult);
+/// <summary>Puffer nach dem Neuladen eines Projekts: Die IDE kann ihn ersetzt haben (.dpr), also frisch holen; der
+/// Text muss noch der geprüfte sein, sonst bricht das ab.</summary>
+function BufferAfterReload(const APrepared: TPreparedFile): IOTAEditBuffer;
+begin
+  Result := TAtlasIdeFiles.BufferOf(APrepared.FileName);
+  if (Result = nil) or (TAtlasEditorBuffer.Text(Result) <> APrepared.Text) then
+  begin
+    raise ELspEditError.Create(UiText(TWorkspaceEditText.ChangedWhenTheProjectWasReloaded));
+  end;
+end;
+
+/// <summary>Eine Unit oder Datei schreiben: in den Puffer bzw. auf die Platte. AReloaded: ein Projekt wurde in
+/// diesem Edit schon neu geladen.</summary>
+procedure WriteFile(const APrepared: TPreparedFile; var AReloaded: Boolean; var AResult: TAtlasWorkspaceEditResult);
 var
   mActions: IOTAActionServices;
+  mBuffer: IOTAEditBuffer;
 begin
   if APrepared.Buffer <> nil then
   begin
-    TAtlasEditorSnapshots.WriteRanges(APrepared.Buffer, APrepared.Text, APrepared.Ranges);
+    mBuffer := APrepared.Buffer;
+    if AReloaded then
+    begin
+      mBuffer := BufferAfterReload(APrepared);
+    end;
+    TAtlasEditorSnapshots.WriteRanges(mBuffer, APrepared.Text, APrepared.Ranges);
     Exit;
   end;
   TAtlasTextFile.Save(APrepared.FileName, APrepared.Disk);
   Inc(AResult.Written);
-  // Geladenes Projekt neu einlesen, sonst schreibt die IDE beim Speichern ihren alten Stand zurück.
+  // Geladenes Projekt neu einlesen, sonst schreibt die IDE beim Speichern ihren alten Stand zurück. Das liest auch
+  // die .dpr neu ein; deren Änderung im Puffer kommt deshalb danach (Projektdateien plant der Planer zuerst).
   if (APrepared.Project <> nil) and Supports(BorlandIDEServices, IOTAActionServices, mActions) then
   begin
     mActions.ReloadFile(APrepared.FileName);
+    AReloaded := True;
   end;
 end;
 
@@ -365,8 +390,10 @@ function WriteFiles(const AFiles: TArray<TPreparedFile>; ARecorded: TList<TAtlas
   var AResult: TAtlasWorkspaceEditResult): Boolean;
 var
   mPrepared: TPreparedFile;
+  mReloaded: Boolean;
 begin
   Result := False;
+  mReloaded := False;
   for mPrepared in AFiles do
   begin
     if mPrepared.IsForm then
@@ -374,7 +401,7 @@ begin
       Continue;
     end;
     try
-      WriteFile(mPrepared, AResult);
+      WriteFile(mPrepared, mReloaded, AResult);
     except
       on E: Exception do
       begin
