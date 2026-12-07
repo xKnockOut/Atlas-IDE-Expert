@@ -4,12 +4,16 @@
 // TAtlasIdeEditorCommands (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort):
 // qualifizierter Name (#128), Formatieren (#43), Unit ⇄ Testunit (#189) und die
 // Schnellbefehle mit „/“ samt ///-Gerüsten (#293, #88).
-// Die Schnellbefehle fragen im Hintergrund (TAtlasBackgroundRequest): Wartet
-// der Hauptthread auf onTypeFormatting, hängt die IDE bis zu 3 s. Die Antwort gilt nur für den unveränderten Text
+// Die Schnellbefehle fragen im Hintergrund (TAtlasBackgroundRequest), die IDE wartet nicht auf
+// onTypeFormatting. Die Antwort gilt nur für den unveränderten Text
 // (TAtlasSlashTrigger.StillValid). Verfällt sie, weil sich der Text geändert hat, fragt Atlas mit dem neuen Stand
 // erneut; ein Auslöser während einer laufenden Anfrage wird nachgeholt. Kommt keine Antwort (Zeitlimit, Fehler),
 // steht ein Hinweis im Meldungsfenster, und Enter an derselben Stelle löst wieder aus. Vorher verschwand der Befehl
-// in allen drei Fällen still.
+// in allen drei Fällen still. Jeder Befehl schreibt seine Zeiten ins Protokoll
+// (TAtlasSlashTrigger.TimingText).
+// Das Zeitlimit stammt aus der Zeit, als der Hauptthread auf die Antwort wartete (3 s). Seit der Anfrage im
+// Hintergrund hält es niemanden mehr auf, verwarf aber in großen Units Antworten, die kurz danach gekommen wären:
+// Der Befehl wirkte dann gar nicht, und die nächste Anfrage begann von vorn. Jetzt gilt das Zeitlimit des Servers.
 // Ebenso Unit ⇄ Testunit: Ein Klick auf die Code Lens hielt die IDE 9 s an,
 // solange atlas.server.testUnit lief; jetzt öffnet die Antwort das Ziel.
 
@@ -33,6 +37,10 @@ type
       Kind: TAtlasSlashKind;
       FileName: string;
       Text: string;
+      /// <summary>Zeitpunkt der Änderung, die den Befehl ausgelöst hat (TThread.GetTickCount64).</summary>
+      TriggeredAt: UInt64;
+      /// <summary>Zeitpunkt der Anfrage.</summary>
+      AskedAt: UInt64;
     end;
   protected class var
     /// <summary>Anfrage der Schnellbefehle; gibt TAtlasIdeEditorCommands.Uninstall frei.</summary>
@@ -44,6 +52,9 @@ type
     /// <summary>Ein Auslöser kam, während eine Anfrage lief: nach deren Ende erneut auf die Schreibmarke sehen.
     /// </summary>
     FSlashPending: Boolean;
+    /// <summary>Zeitpunkt der Änderung, die den laufenden Befehl ausgelöst hat; 0 ohne. Bleibt über
+    /// Wiederholungen stehen, bis der Befehl endet.</summary>
+    FSlashTriggeredAt: UInt64;
   protected
     /// <summary>Qualifizierter Name am Cursor (#128); False mit Meldung ohne Server oder Editor, True mit
     /// AName = '' ohne Symbol.</summary>
@@ -88,6 +99,7 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  System.Classes,
   Atlas.Plugin.Lsp.TextChanges,
   System.SysUtils,
   System.JSON,
@@ -109,10 +121,17 @@ uses
   Atlas.IDE.Editor.Shell.Texts;
 
 const
-  // Beim Tippen: lieber nichts tun als die IDE aufhalten.
-  cSlashTimeoutMs = 3000;
+  // Wie das Zeitlimit des Servers für Anfragen: Die IDE wartet nicht, die Antwort gilt nur für den unveränderten
+  // Text.
+  cSlashTimeoutMs = 10000;
   cQualifiedNameCommand = 'atlas.server.qualifiedName';
   cTestUnitCommand = 'atlas.server.testUnit';
+  // Ausgang eines Schnellbefehls im Protokoll (TAtlasSlashTrigger.TimingText).
+  cSlashApplied = 'eingesetzt';
+  cSlashNothing = 'nichts zu tun';
+  cSlashAskedAgain = 'Text geändert, neue Anfrage'; // german-ok Protokoll
+  cSlashDropped = 'Text geändert, verworfen'; // german-ok Protokoll
+  cSlashNoAnswer = 'keine Antwort: '; // german-ok Protokoll
 
 /// <summary>Änderungen AEdits an AFileName als ein Rückgängig-Schritt AUndo; Fehlertext oder ''.</summary>
 function ApplyFileEdits(const AFileName: string; const AEdits: TArray<TLspTextEdit>; const AUndo: string): string;
@@ -248,6 +267,8 @@ begin
   mAsked.Kind := AKind;
   mAsked.FileName := mFileName;
   mAsked.Text := mText;
+  mAsked.TriggeredAt := FSlashTriggeredAt;
+  mAsked.AskedAt := TThread.GetTickCount64;
   mEdits := nil;
   FSlashRequest.Start(
     procedure
@@ -276,6 +297,32 @@ begin
   end;
 end;
 
+/// <summary>Ausgang eines beantworteten Schnellbefehls mit AEditCount Änderungen fürs Protokoll.</summary>
+function SlashOutcome(AEditCount: Integer): string;
+begin
+  Result := cSlashNothing;
+  if AEditCount > 0 then
+  begin
+    Result := cSlashApplied;
+  end;
+end;
+
+/// <summary>Zeiten der Anfrage AAsked mit Ausgang AOutcome ins Protokoll; ARetry Wiederholungen davor.</summary>
+procedure LogSlashTiming(const AAsked: TAtlasEditorServerCommands.TSlashAsked; ARetry: Integer;
+  const AOutcome: string);
+var
+  mNow, mTriggeredAt: UInt64;
+begin
+  mNow := TThread.GetTickCount64;
+  mTriggeredAt := AAsked.TriggeredAt;
+  if mTriggeredAt = 0 then
+  begin
+    mTriggeredAt := AAsked.AskedAt;
+  end;
+  TAtlasGuard.Log(TAtlasSlashTrigger.TimingText(Int64(mNow - mTriggeredAt), Int64(mNow - AAsked.AskedAt), ARetry,
+    AOutcome));
+end;
+
 class procedure TAtlasEditorServerCommands.SlashDone(const AAsked: TSlashAsked; AOk: Boolean; const AError: string;
   const AEdits: TArray<TLspTextEdit>);
 var
@@ -290,15 +337,15 @@ begin
   begin
     // Der Text hat sich seit der Anfrage geändert (Einrückung nach Enter, weitergetippt): mit dem neuen Stand
     // fragen, falls der Befehl noch über der Schreibmarke steht.
+    LogSlashTiming(AAsked, FSlashRetries, cSlashAskedAgain);
     Inc(FSlashRetries);
     FSlashPending := False;
     AskSlashAgain;
     Exit;
   end;
-  FSlashRetries := 0;
   if not AOk then
   begin
-    TAtlasGuard.Log('Schnellbefehl: ' + TAtlasGuard.MessageText(AError));
+    LogSlashTiming(AAsked, FSlashRetries, cSlashNoAnswer + TAtlasGuard.MessageText(AError));
     // Keine Antwort für den unveränderten Text (Zeitlimit, Fehler): sagen, und Enter an derselben Stelle löst
     // wieder aus.
     FLastSlash := '';
@@ -307,10 +354,17 @@ begin
       Say(TAtlasEditorStrings.Fmt(TAtlasEditorTextId.SlashNoAnswer, [TAtlasGuard.MessageText(AError)]));
     end;
   end
-  else if not mStale then
+  else if mStale then
   begin
+    LogSlashTiming(AAsked, FSlashRetries, cSlashDropped);
+  end
+  else
+  begin
+    LogSlashTiming(AAsked, FSlashRetries, SlashOutcome(Length(AEdits)));
     SlashAnswered(mView, AAsked.Kind, AAsked.FileName, AAsked.Text, AEdits);
   end;
+  FSlashRetries := 0;
+  FSlashTriggeredAt := 0;
   if FSlashPending then
   begin
     FSlashPending := False;
@@ -589,6 +643,11 @@ begin
     Exit;
   end;
   FLastSlash := mKey;
+  // Neuer Befehl: ab jetzt messen. Wiederholungen und nachgeholte Auslöser zählen zum laufenden.
+  if (FSlashRetries = 0) and not FSlashPending then
+  begin
+    FSlashTriggeredAt := TThread.GetTickCount64;
+  end;
   // Erst nach der Änderung, wenn die IDE den Cursor gesetzt hat; nie im Notifier.
   mView := AView;
   TAtlasMainThread.ForceQueue(TAtlasFeature.SlashCommands,

@@ -3,6 +3,10 @@
 // Befehlszeilen im Quelltext (#293): "/name Argumente" zerlegen und prüfen, ob
 // eine Zeile im Code steht (nicht in Kommentar, String oder asm). Welche Befehle
 // es gibt und was sie tun, weiß Editing.SlashCommands.
+// IsCodeLineIn zerlegt dafür nur den Text bis zum Ende der Befehlszeile: Nach
+// Enter fragte der Server sonst die ganze Datei ab, bei 33.000 Zeilen ein
+// Fünftel der Zeit eines Schnellbefehls. Was hinter der Zeile steht, ändert
+// das Urteil nicht (IsCodeLine bricht dort ab).
 
 interface
 
@@ -16,12 +20,37 @@ type
     class function Split(const ALine: string; out AName, AArguments: string): Boolean; static;
     /// <summary>Steht Zeile ALine im Code (nicht in Kommentar, String oder asm)?</summary>
     class function IsCodeLine(const ATokens: TArray<TPascalToken>; ALine: Integer): Boolean; static;
+    /// <summary>Wie IsCodeLine über die Token von AText, zerlegt aber nur bis zum Ende von Zeile ALine.</summary>
+    class function IsCodeLineIn(const AText: string; ALine: Integer): Boolean; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Common.Pascal.Lexer;
+
+/// <summary>Länge von AText bis einschließlich des Zeilenendes von Zeile ALine (gezählt an #10; ein
+/// Zeilenende aus #13 allein verlängert den Ausschnitt nur); ganzer Text, wenn es so viele Zeilen nicht gibt.
+/// </summary>
+function LengthThroughLine(const AText: string; ALine: Integer): Integer;
+var
+  mBreaks, mIndex: Integer;
+begin
+  Result := Length(AText);
+  mBreaks := 0;
+  for mIndex := 1 to Length(AText) do
+  begin
+    if AText[mIndex] = #10 then
+    begin
+      Inc(mBreaks);
+      if mBreaks > ALine then
+      begin
+        Exit(mIndex);
+      end;
+    end;
+  end;
+end;
 
 { TPascalCommandLines }
 
@@ -83,6 +112,11 @@ begin
     end;
   end;
   Result := not mInAsm;
+end;
+
+class function TPascalCommandLines.IsCodeLineIn(const AText: string; ALine: Integer): Boolean;
+begin
+  Result := IsCodeLine(TPascalLexer.Tokenize(Copy(AText, 1, LengthThroughLine(AText, ALine))), ALine);
 end;
 
 end.

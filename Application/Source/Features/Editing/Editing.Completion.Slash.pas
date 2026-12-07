@@ -33,7 +33,6 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.CommandLines,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.TypeImports,
@@ -81,7 +80,7 @@ end;
 /// <summary>Steht der Cursor in einer Codezeile (nicht in Kommentar oder String)?</summary>
 function InCodeLine(ARequest: TCompletionRequest): Boolean;
 begin
-  Result := TPascalCommandLines.IsCodeLine(TPascalLexer.Tokenize(ARequest.Text), ARequest.Position.Line);
+  Result := TPascalCommandLines.IsCodeLineIn(ARequest.Text, ARequest.Position.Line);
 end;
 
 /// <summary>Einträge für die Argumente AChoices von /AName. Typen aus nicht eingebundenen Units bringen ihren
