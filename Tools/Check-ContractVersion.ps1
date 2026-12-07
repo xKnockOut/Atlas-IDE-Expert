@@ -17,6 +17,7 @@
     - Hat sich unter Packages/Atlas.IDE.Base/Source seit dem neuesten Release-Tag (v*) im Stand etwas
       geändert, nennt sie ein Release nach diesem Tag. Sonst ist sie auf das kommende Release zu setzen
       (Hauptzweig: nächstes Minor-Release, Wartungszweig Release/vX.Y.Z: X.Y.Z).
+      Ist der neueste Tag eine Vorabversion (v2.4.0-rc.1), genügt ihre Nummer: Das Release entsteht noch.
     - Mit -Base <Ref> (Ziel des Pull Requests): Nennt das Ziel schon ein Release nach dem Tag, darf der Pull
       Request sie nicht ändern.
 
@@ -90,7 +91,11 @@ elseif ($Head -lt $Product) {
 
 & git -C $Root diff --quiet $Tag -- 'Packages/Atlas.IDE.Base/Source'
 $BaseChanged = $LASTEXITCODE -ne 0
-if ($BaseChanged -and $Head -le $Released) {
+# Vorab-Tag (v2.4.0-rc.1): Er trägt schon die Nummer des Releases, das noch entsteht; Änderungen an Base bis zum
+# Release bleiben bei dieser Nummer (2.4.0-rc.1 und 2.4.0 = 20400). Erst nach dem stabilen Tag ist das nächste
+# Release zu nennen.
+$Prerelease = $Tag.Contains('-')
+if ($BaseChanged -and ($Head -lt $Released -or ($Head -eq $Released -and -not $Prerelease))) {
     $Problems.Add("Base hat sich seit $Tag geändert, die Vertragsversion $Head nennt kein späteres Release; auf das kommende Release setzen (z. B. $($Released - $Released % 100 + 100) für das nächste Minor-Release, $($Released + 1) auf einem Wartungszweig)")
 }
 
