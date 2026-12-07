@@ -2,6 +2,8 @@
 
 // Reiter „Atlas“ (#2654), Rechnungen ohne VCL und OTA:
 // - IsPascalFile: Der Reiter gehört zu .pas, .dpr und .dpk.
+// - ProfileFile: Für den Editor der .dpr/.dpk nennt die IDE die Projektdatei (.dproj) des Moduls; der Reiter zeigt
+//   dann die Pascal-Datei unter den Dateien des Moduls.
 // - editor.unitTab.sections nennt die gezeigten Abschnitte kommagetrennt (findings, metrics, tests, dependencies,
 //   docs); Normalize behält nur bekannte Kennungen in fester Reihenfolge, jede einmal. Der Kopf (head) steht nicht
 //   in der Einstellung und ist immer da, solange ein Modul ihn liefert.
@@ -30,6 +32,9 @@ type
     cTwoColumnWidth = 720;
   public
     class function IsPascalFile(const AFileName: string): Boolean; static;
+    /// <summary>Datei, die der Reiter zeigt: AFileName, wenn es eine Pascal-Datei ist, sonst die erste unter
+    /// AModuleFiles (Projekt: .dproj → .dpr bzw. .dpk); '' ohne.</summary>
+    class function ProfileFile(const AFileName: string; const AModuleFiles: TArray<string>): string; static;
     /// <summary>Bekannte Kennungen aus ASetting, in fester Reihenfolge, jede einmal, kommagetrennt.</summary>
     class function Normalize(const ASetting: string): string; static;
     /// <summary>Wird der Abschnitt AId mit ASetting gezeigt? head immer.</summary>
@@ -86,6 +91,25 @@ var
 begin
   mExt := ExtractFileExt(AFileName).ToLower;
   Result := (mExt = '.pas') or (mExt = '.dpr') or (mExt = '.dpk');
+end;
+
+class function TAtlasUnitProfileLayout.ProfileFile(const AFileName: string;
+  const AModuleFiles: TArray<string>): string;
+var
+  mFile: string;
+begin
+  if IsPascalFile(AFileName) then
+  begin
+    Exit(AFileName);
+  end;
+  Result := '';
+  for mFile in AModuleFiles do
+  begin
+    if IsPascalFile(mFile) then
+    begin
+      Exit(mFile);
+    end;
+  end;
 end;
 
 class function TAtlasUnitProfileLayout.Normalize(const ASetting: string): string;
