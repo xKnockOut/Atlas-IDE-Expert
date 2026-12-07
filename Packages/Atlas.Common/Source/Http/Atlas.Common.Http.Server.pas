@@ -130,7 +130,6 @@ begin
     Result := FListener.Accept(100);
     AFailing := False;
   except
-    // lsp-ignore: catch-all-without-raise -- Annahmeschleife: Fehler gemeldet, der Server nimmt weiter an
     on E: Exception do
     begin
       Result := nil;
@@ -151,19 +150,27 @@ var
   mOptions: THttpServeOptions;
   mFailing: Boolean;
 begin
-  mOptions := THttpServeOptions.Create(FListener.Port, FReport);
-  mFailing := False;
-  while not Terminated do
-  begin
-    mConnection := NextConnection(mFailing);
-    if mConnection <> nil then
+  try
+    mOptions := THttpServeOptions.Create(FListener.Port, FReport);
+    mFailing := False;
+    while not Terminated do
     begin
-      try
-        THttpServer.Serve(mConnection, FHandler, mOptions);
-      except
-        // Gegenseite weg oder Socketfehler: diese Verbindung aufgeben, weiter annehmen.
+      mConnection := NextConnection(mFailing);
+      if mConnection <> nil then
+      begin
+        try
+          THttpServer.Serve(mConnection, FHandler, mOptions);
+        except
+          // Gegenseite weg oder Socketfehler: diese Verbindung aufgeben, weiter annehmen.
+        end;
+        mConnection := nil;
       end;
-      mConnection := nil;
+    end;
+  except
+    // Was außerhalb einer Verbindung schiefgeht, beendet den Thread nicht still.
+    on E: Exception do
+    begin
+      ReportError(E);
     end;
   end;
 end;
@@ -273,7 +280,6 @@ begin
   try
     Result := AHandler(mRequest);
   except
-    // lsp-ignore: catch-all-without-raise -- Fehlergrenze je Anfrage: 500 an den Client, Einzelheiten an den Melder
     on E: Exception do
     begin
       // Feste Meldung: Die Ausnahme kann Pfade und Bezeichner enthalten.

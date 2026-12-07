@@ -312,7 +312,7 @@ begin
     end);
   try
     mListener.Offer(mKeep);
-    Assert.IsTrue(mConnection.Done.WaitFor(5000) = wrSignaled);
+    Assert.AreEqual(Ord(wrSignaled), Ord(mConnection.Done.WaitFor(5000)));
   finally
     mServer.Free;
   end;
@@ -336,7 +336,7 @@ begin
   try
     Assert.AreEqual(4711, mServer.Port);
     mListener.Offer(mKeep);
-    Assert.IsTrue(mConnection.Done.WaitFor(5000) = wrSignaled);
+    Assert.AreEqual(Ord(wrSignaled), Ord(mConnection.Done.WaitFor(5000)));
   finally
     mServer.Free;
   end;
