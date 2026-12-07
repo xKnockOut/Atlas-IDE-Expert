@@ -1,2 +1,0 @@
-### Behoben
-- Fenster „Atlas-Doku“ (#2430): In großen Projektgruppen blieb es bei „Doku wird geladen …“ oder meldete „Die Doku ließ sich nicht laden.“, und „Im Browser öffnen“ blieb ausgegraut. Die Auswahl der Projekt-Units war quadratisch (bei ~6.000 Units über 40 s je Anfrage, auch für Seiten und Suche); der Baum mit Abdeckung rechnet der Server jetzt im Hintergrund, das Fenster fragt nach, bis er da ist. „Im Browser öffnen“ geht sofort.

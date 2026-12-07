@@ -1,2 +1,0 @@
-### Behoben
-- Ohne das Modul Atlas.IDE.Editor (nur Base installiert) blieb der Editor ohne Vervollständigung: Die IDE fragte weiter den Code-Insight-Manager von Atlas und startete DelphiLSP nicht. Base stellt den Manager dann auf den der IDE (Delphi LSP) um und nach der Rückkehr des Editor-Moduls wieder zurück, aber nur, was es selbst umgestellt hat. Die Änderung wirkt ab dem nächsten Start der IDE.

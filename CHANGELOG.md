@@ -6,6 +6,28 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.4.0-rc.2] - 2026-12-07
+
+### Behoben
+- Fenster „Atlas-Doku“ (#2430): In großen Projektgruppen blieb es bei „Doku wird geladen …“ oder meldete „Die Doku ließ sich nicht laden.“, und „Im Browser öffnen“ blieb ausgegraut. Die Auswahl der Projekt-Units war quadratisch (bei ~6.000 Units über 40 s je Anfrage, auch für Seiten und Suche); der Baum mit Abdeckung rechnet der Server jetzt im Hintergrund, das Fenster fragt nach, bis er da ist. „Im Browser öffnen“ geht sofort.
+- Der Reiter „Atlas“ unter dem Editor (#2654) fehlte bei der Projektdatei (.dpr bzw. .dpk): Die IDE nennt für deren Editor die .dproj, der Reiter erkennt jetzt die Pascal-Datei des Projekts.
+- Die Korrektur aus dem Befund-Hover (Alt+Enter) fand in großen Projekten oft nichts mehr, etwa „Formular-Kommentar umbenennen“ in der .dpr, und meldete fälschlich „Direktive oder Kommentar in der uses-Liste“. Die Projektprüfung verdrängte die Befunde der geöffneten Datei aus dem Zwischenspeicher des Servers; geöffnete Dateien behalten ihren Eintrag jetzt. Fehlt die Korrektur eines Befunds doch einmal, nennt Atlas den wirklichen Grund (Prüfung läuft noch oder Befund veraltet).
+- Korrekturen, die .dproj und .dpr zusammen ändern (etwa „Formular-Kommentar umbenennen (auch in .dproj)“): Der geänderte Kommentar sprang im Editor nach einem Augenblick zurück. Atlas lud nach dem Schreiben der .dproj das Projekt neu, und das las die .dpr wieder von der Platte. Jetzt schreibt Atlas zuerst die Projektdatei, lädt neu und ändert erst danach die .dpr im Editor.
+- Unit-Beziehungen: Mit „alle Ebenen“ legt das Fenster die Knoten tieferer Ebenen erst beim Aufklappen an. In großen Projekten hielt das Anlegen aller Ebenen die IDE bis zu 30 s an.
+- Server neu starten wartet nicht mehr im Hauptthread bis zu 2 s darauf, dass sich der alte Server beendet. Das übernimmt ein eigener Thread, der den alten Server nach der Frist beendet.
+- Diagnoseprotokoll und Diagnosebericht nennen bei einem Hänger unter dem obersten Atlas-Rahmen auch dessen Atlas-Aufrufer. Liegt der Rahmen tief in der RTL (etwa beim Lesen von JSON), war sonst nicht zu sehen, wer ihn auslöste.
+- Einfrier-Wächter: Die Auswertung eines Hängers (Module, Rahmen, Map-Dateien) läuft im Hintergrund statt im Hauptthread. Sie dauerte dort selbst über eine halbe Sekunde und erschien als weiterer Hänger mit Atlas im Aufrufstapel.
+- Einstellungen ändern parst den Einstellungskatalog nicht mehr jedes Mal neu (über eine halbe Sekunde je Änderung, etwa bei jedem Schnellschalter).
+- Testprojekte erkennen liest die Hauptdatei nur noch bis zur Verwendung von `DUnitX.TestFramework`: Große Testprogramme mit Tausenden Units hielten die IDE beim Füllen von Listen und Befehlen eine halbe Sekunde an.
+- Fehler der IDE (`problems.ideErrors`): Dauert der Abruf von Error Insight einmal zu lange (die IDE übersetzt dabei im Hauptthread, bis 30 s), fragt Atlas in dieser Delphi-Version auch nach einem Neustart nicht mehr nach. Aus- und wieder Einschalten der Einstellung versucht es neu.
+- Code-Aktionen (Auswahlliste und „Beheben“ im Fenster Atlas-Prüfung) fragen den Server im Hintergrund: Bei beschäftigtem Server stand die IDE bis zum Zeitlimit (6 s). Ändert sich der Text, bevor die Antwort kommt, meldet Atlas das, statt veraltete Änderungen anzuwenden.
+- Ohne das Modul Atlas.IDE.Editor (nur Base installiert) blieb der Editor ohne Vervollständigung: Die IDE fragte weiter den Code-Insight-Manager von Atlas und startete DelphiLSP nicht. Base stellt den Manager dann auf den der IDE (Delphi LSP) um und nach der Rückkehr des Editor-Moduls wieder zurück, aber nur, was es selbst umgestellt hat. Die Änderung wirkt ab dem nächsten Start der IDE.
+- Klammer- und Blockpaare: Zeilen, die der Editor zeichnet, bevor die Paaranalyse den neuen Text kennt (etwa nach mehrfachem `/helper` für Aufzählungen), blieben ohne Paarfarbe und Blocklinie, bis man scrollte; dann blieb zum Beispiel nur das `record` des ersten Record-Helpers gefärbt. Atlas zeichnet den Editor nach einer solchen Abweichung jetzt einmal neu.
+- Dateien werden überall atomar geschrieben (Nachbardatei, dann Ersetzen): Ein Absturz oder voller Datenträger beim Speichern hinterlässt keine halb geschriebene Datei mehr, auch bei Statusdatei, Einstellungen, Baselines, Formatierung und MCP-Ablage.
+- Der lokale Doku-Server antwortet nur noch auf Anfragen an 127.0.0.1 bzw. localhost mit seinem Port, bricht zu langsame Anfragen nach zehn Sekunden ab, nennt bei Fehlern keine internen Meldungen mehr und protokolliert sie stattdessen; ein Fehler beim Annehmen einer Verbindung beendet ihn nicht mehr.
+- `--check` auf einen Unterordner wendet Ausschlüsse aus `atlas.json` jetzt relativ zum Ordner der `atlas.json` an. Bisher galten sie relativ zum geprüften Ordner, sodass etwa `Tests/**` nicht griff und `architecture-feature-cycle` Testunits als Zyklen meldete; ebenso bei `--fix`, `--format-check`/`--format-write` und `--check-duplicates`.
+- Schnellbefehle mit „/“ (etwa `/helper`, `/sortuses`) wirkten in großen Units oft erst spät oder gar nicht („Schnellbefehl: keine Antwort …“): Die IDE verwarf Antworten nach 3 s, obwohl sie seit der Anfrage im Hintergrund gar nicht mehr wartet. Jetzt gilt das Zeitlimit des Servers (10 s), die Antwort wird weiterhin nur in den unveränderten Text eingesetzt. Der Server zerlegt für die Prüfung „steht der Befehl im Code?“ nur noch den Text bis zur Befehlszeile statt der ganzen Datei (bei 33.000 Zeilen rund ein Viertel schneller). Jeder Schnellbefehl schreibt seine Zeiten ins Atlas-Protokoll (bis zur Antwort, davon beim Server, Versuch, Ausgang).
+
 ## [2.4.0-rc.1] - 2026-12-06
 
 ### Neu
