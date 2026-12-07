@@ -131,6 +131,7 @@ uses
   System.StrUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Text.Locked,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Cache,
@@ -546,7 +547,7 @@ begin
   end;
   try
     ForceDirectories(ExtractFileDir(ACacheFile));
-    TFile.WriteAllText(TPath.Combine(ExtractFileDir(ACacheFile), cOriginFileName), AOrigin, TEncoding.UTF8);
+    TAtomicFile.WriteText(TPath.Combine(ExtractFileDir(ACacheFile), cOriginFileName), AOrigin, TEncoding.UTF8);
   except
     // Ohne Herkunft bleibt der Cache nur beim Aufräumen nach Größe.
     // lsp-ignore: catch-all-without-raise -- Cache nach Kräften; Fehler heißt kein Eintrag

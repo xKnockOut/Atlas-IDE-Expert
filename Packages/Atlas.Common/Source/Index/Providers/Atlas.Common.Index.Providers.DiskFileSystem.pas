@@ -2,9 +2,9 @@
 
 // IIndexFileSystem auf der echten Platte. Lesen erkennt die Kodierung wie
 // beim Öffnen im Editor; der binäre Index-Cache (#617) geht über ReadBytes und
-// WriteBytes. Schreiben (Cache) geht über eine temporäre Datei,
-// die die alte in einem Schritt ersetzt (TFile.Replace). So sieht ein Leser
-// nie einen halben Cache, auch nicht nach einem Abbruch (#184).
+// WriteBytes. Schreiben (Cache) geht über TAtomicFile: eine Nachbardatei,
+// die die alte in einem Schritt ersetzt. So sieht ein Leser nie einen halben
+// Cache, auch nicht nach einem Abbruch (#184).
 //
 // Ein Schreiber je Cache: Den Projekt-Cache schreibt nur die
 // Instanz, die seine Sperre hält (TCoreWorkspace.LockCache), den gemeinsamen
@@ -33,21 +33,8 @@ implementation
 
 uses
   System.Classes,
-  System.IOUtils,
-  Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Localization.Texts;
-
-{$SCOPEDENUMS ON}
-
-type
-  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TDiskFileSystemText = (TargetNotReplaced);
-
-const
-  cTexts: array[TDiskFileSystemText] of TAtlasText = (
-    (De: 'Ziel nicht ersetzt'; En: 'Target not replaced'));
-
-{$SCOPEDENUMS OFF}
+  Atlas.Common.Documents.AtomicFile,
+  Atlas.Common.Documents.FileEncoding;
 
 type
   /// <summary>Hält die Sperrdatei offen, solange jemand die Schnittstelle hält.</summary>
@@ -71,20 +58,6 @@ destructor TWriteLock.Destroy;
 begin
   FStream.Free;
   inherited;
-end;
-
-/// <summary>Grund ohne Pfad: Klasse, bei Ein-/Ausgabe- und Systemfehlern mit Fehlercode.</summary>
-function ErrorReason(AE: Exception): string;
-begin
-  Result := AE.ClassName;
-  if AE is EInOutError then
-  begin
-    Result := Format('%s %d', [Result, EInOutError(AE).ErrorCode]);
-  end
-  else if AE is EOSError then
-  begin
-    Result := Format('%s %d', [Result, EOSError(AE).ErrorCode]);
-  end;
 end;
 
 { TDiskIndexFileSystem }
@@ -156,59 +129,10 @@ begin
 end;
 
 function TDiskIndexFileSystem.WriteBytes(const AFileName: string; const ABytes: TBytes; out AError: string): Boolean;
-var
-  mTemp, mBackup: string;
-  mWritten: Boolean;
 begin
-  AError := '';
-  // Name je Thread: Auch ein Schreiber ohne Sperre (Tests, Aufräumen) überschreibt keine fremde Zwischendatei.
-  mTemp := Format('%s.%d.tmp', [AFileName, TThread.CurrentThread.ThreadID]);
-  // TFile.Replace braucht eine Sicherungsdatei: Mit '' scheitert es an
-  // TPath.GetFullPath('') ("Pfad ist leer"), sobald die Zieldatei existiert.
-  mBackup := Format('%s.%d.bak', [AFileName, TThread.CurrentThread.ThreadID]);
-  mWritten := False;
-  try
-    ForceDirectories(ExtractFileDir(AFileName));
-    TFile.WriteAllBytes(mTemp, ABytes);
-    mWritten := True;
-    if FileExists(AFileName) then
-    begin
-      TFile.Replace(mTemp, AFileName, mBackup);
-    end
-    else
-    begin
-      RenameFile(mTemp, AFileName); // lsp-ignore: inline-not-expanded -- Common ohne Winapi
-    end;
-  except
-    // Gemeldet, nicht verschluckt: Der Aufrufer schreibt den Grund ins Log.
-    on E: Exception do
-      AError := ErrorReason(E);
-  end;
-  // TFile.Replace wertet das Ergebnis von ReplaceFile nicht aus und wirft bei einem Fehler
-  // nichts (etwa ein Ziel, das ein fremdes Programm ohne FILE_SHARE_DELETE offen hält).
-  // Gelungen ist das Schreiben genau dann, wenn die temporäre Datei an die Stelle des Ziels
-  // getreten ist.
-  Result := mWritten and not FileExists(mTemp);
-  // ReplaceFile kann das alte Ziel schon zur Sicherung umbenannt haben, ohne die neue Datei
-  // nachzuschieben (ERROR_UNABLE_TO_MOVE_REPLACEMENT_2). Die temporäre Datei ist vollständig
-  // geschrieben, also an ihre Stelle setzen.
-  if mWritten and not Result and not FileExists(AFileName) then
-  begin
-    Result := RenameFile(mTemp, AFileName); // lsp-ignore: inline-not-expanded -- Common ohne Winapi
-  end;
-  if not Result and (AError = '') then
-  begin
-    AError := cTexts[TDiskFileSystemText.TargetNotReplaced].Text;
-  end;
-  // Keine Reste, weder bei Erfolg noch bei Fehler (Test FailedReplaceLeavesNoRemains).
-  if FileExists(mTemp) then
-  begin
-    System.SysUtils.DeleteFile(mTemp);
-  end;
-  if FileExists(mBackup) then
-  begin
-    System.SysUtils.DeleteFile(mBackup);
-  end;
+  // Fehlt der Ordner auch danach, meldet TryWriteBytes den Grund (ohne Pfad).
+  ForceDirectories(ExtractFileDir(AFileName));
+  Result := TAtomicFile.TryWriteBytes(AFileName, ABytes, AError);
 end;
 
 function TDiskIndexFileSystem.TryLockWrite(const AFileName: string): IInterface;
@@ -227,8 +151,5 @@ begin
       Result := nil;
   end;
 end;
-
-initialization
-  TAtlasTextTables.Add('Atlas.Common.Index.Providers.DiskFileSystem', cTexts);
 
 end.

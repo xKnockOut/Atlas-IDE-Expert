@@ -119,6 +119,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.TextDocumentSync.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.TextDocument.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.FileEncoding.Tests.pas"/>
+        <DCCReference Include="Common\Documents\Atlas.Common.Documents.AtomicFile.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.PackageReader.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.PackageLocator.Tests.pas"/>
@@ -535,6 +536,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.WorkspaceFolders.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.PathCanonicalizer.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.SharedRead.Tests.pas"/>
+        <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.AtomicReplace.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.FileWatcher.Tests.pas"/>
         <DCCReference Include="Windows\Process\Atlas.Windows.Process.Instances.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Lexer.Tests.pas"/>

@@ -105,6 +105,7 @@
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.FileBatch.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.TextDocument.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.FileEncoding.pas"/>
+        <DCCReference Include="Source\Documents\Atlas.Common.Documents.AtomicFile.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Contract.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Contract.Group.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Facts.pas"/>

@@ -42,6 +42,7 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Text.Files;
 
 { TMcpIdeWaiting }
@@ -68,8 +69,7 @@ begin
   mRequest := TPath.Combine(AInbox, mId + '.json');
   mAnswer := TPath.Combine(AInbox, mId + '.result.json');
   ForceDirectories(AInbox);
-  TFile.WriteAllText(mRequest + '.tmp', ARequestText, TEncoding.UTF8);
-  TFile.Move(mRequest + '.tmp', mRequest);
+  TAtomicFile.WriteText(mRequest, ARequestText, TEncoding.UTF8);
   mStarted := AWaiting.Clock();
   // Warten, bis das Plugin den Auftrag übernimmt (die .json verschwindet) oder schon antwortet.
   while (AWaiting.Clock() - mStarted < AWaiting.TakeMs) and FileExists(mRequest) and not FileExists(mAnswer) do

@@ -1,7 +1,7 @@
 ﻿unit Platform.Server.Tests;
 
-// Tests für die Plattformdienste des Servers (#1109): Ersetzendes Umbenennen,
-// kanonische Pfade und eigene Prozessnummer.
+// Tests für die Plattformdienste des Servers (#1109): kanonische Pfade und
+// eigene Prozessnummer. Ersetzendes Umbenennen prüft Atlas.Common.Documents.AtomicFile.Tests.
 
 interface
 
@@ -18,8 +18,6 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    [Test]
-    procedure MoveReplacingOverwritesTarget;
     [Test]
     procedure CanonicalizePathKeepsExistingFile;
     [Test]
@@ -45,20 +43,6 @@ end;
 procedure TServerPlatformTests.TearDown;
 begin
   TTestTempFolder.Remove(FFolder);
-end;
-
-procedure TServerPlatformTests.MoveReplacingOverwritesTarget;
-var
-  mSource, mTarget: string;
-begin
-  mSource := TPath.Combine(FFolder, 'neu.txt');
-  mTarget := TPath.Combine(FFolder, 'alt.txt');
-  TFile.WriteAllText(mSource, 'neu');
-  TFile.WriteAllText(mTarget, 'alt');
-  Assert.IsTrue(TServerPlatform.MoveReplacing(mSource, mTarget), 'ersetzt');
-  Assert.IsFalse(TFile.Exists(mSource), 'Quelle weg');
-  Assert.AreEqual('neu', TFile.ReadAllText(mTarget, TEncoding.UTF8));
-  Assert.IsFalse(TServerPlatform.MoveReplacing(mSource, mTarget), 'fehlende Quelle');
 end;
 
 procedure TServerPlatformTests.CanonicalizePathKeepsExistingFile;

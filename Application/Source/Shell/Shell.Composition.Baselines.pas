@@ -92,7 +92,7 @@ uses
   Adapters.Lsp.BulkFix,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Platform.Server,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts;
 
 type
@@ -143,7 +143,7 @@ function SetBaselineAside(const AFileName: string; out ATarget: string): Boolean
 begin
   ATarget := AFileName + '.defekt';
   // Eine ältere beiseitegelegte Datei wird in einem Schritt ersetzt: Die jüngere hat den neueren Stand.
-  Result := TServerPlatform.MoveReplacing(AFileName, ATarget);
+  Result := TAtomicFile.Replace(AFileName, ATarget);
 end;
 
 function BaselineFiles: TLspBaselineFiles;

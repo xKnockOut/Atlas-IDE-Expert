@@ -113,7 +113,8 @@ uses
   System.Math,
   Atlas.Text.Json,
   Atlas.Text.Timestamps,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Common.Documents.AtomicFile;
 
 /// <summary>Ordner zum Vergleichen: klein, beide Trenner als „/“, mit „/“ am Ende.</summary>
 function NormalFolder(const AFolder: string): string;
@@ -317,7 +318,7 @@ class procedure TServerStatusFile.Write(const ARoot: string; const AEntry: TServ
 var
   mEntry: TServerStatusEntry;
   mJson: TJSONObject;
-  mTarget, mTemp: string;
+  mTarget: string;
 begin
   if ARoot = '' then
   begin
@@ -330,14 +331,8 @@ begin
     try
       ForceDirectories(FolderOf(ARoot));
       mTarget := FileFor(ARoot, mEntry.Pid);
-      // Erst vollständig schreiben, dann ersetzen: Ein Leser sieht nie eine halbe Datei.
-      mTemp := mTarget + '.tmp';
-      TFile.WriteAllText(mTemp, mJson.ToJSON([]), TEncoding.UTF8);
-      if TFile.Exists(mTarget) then
-      begin
-        TFile.Delete(mTarget);
-      end;
-      TFile.Move(mTemp, mTarget);
+      // Erst vollständig schreiben, dann in einem Schritt ersetzen: Ein Leser sieht nie eine halbe Datei.
+      TAtomicFile.WriteText(mTarget, mJson.ToJSON([]), TEncoding.UTF8);
       DeleteOrphans(FolderOf(ARoot), mTarget, ANow);
     except
       // lsp-ignore: catch-all-without-raise -- Statusdatei nach Kräften; nur Anzeige
