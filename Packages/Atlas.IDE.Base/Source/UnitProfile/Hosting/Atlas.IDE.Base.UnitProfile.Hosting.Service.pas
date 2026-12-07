@@ -2,9 +2,9 @@
 
 // Reiter „Atlas“ unter dem Editor (#2654), Gastgeber:
 // - Unteransicht: meldet beim Start mit editor.unitTab eine INTACustomEditorSubView bei IOTAEditorViewServices an
-//   (Reiter neben Code, Design und Verlauf) und beim Abbau wieder ab. Handles nimmt nur Pascal-Units
-//   (TAtlasUnitProfileLayout.IsPascalFile) und nur mit editor.unitTab; die IDE legt je Editorfenster einen
-//   TAtlasUnitProfileFrame an.
+//   (Reiter neben Code, Design und Verlauf) und beim Abbau wieder ab. Handles nimmt nur Pascal-Dateien
+//   (TAtlasUnitProfileLayout.ProfileFile, auch die .dpr/.dpk, für die die IDE die .dproj nennt) und nur mit
+//   editor.unitTab; die IDE legt je Editorfenster einen TAtlasUnitProfileFrame an.
 // - Abschnitte: alle IAtlasUnitProfileSection aus der Registry, geordnet und gefiltert nach editor.unitTab.sections.
 //   Display (Reiter gezeigt) lädt sie in den Frame; Hide und ViewClosed leeren ihn, späte Antworten fallen weg.
 // - Ändert sich die Registry (Abschnitt dazu oder weg, Modul entladen), vergisst jeder Frame sofort seine
@@ -130,17 +130,45 @@ begin
     not TAtlasGuard.Disabled(TAtlasFeature.UnitProfile);
 end;
 
-/// <summary>Datei der Unteransicht; '' ohne.</summary>
+/// <summary>Dateien des Moduls hinter AContext; leer ohne.</summary>
+function ModuleFilesOf(const AServices: IOTAEditorViewServices; const AContext: IInterface): TArray<string>;
+var
+  mModule: IOTAModule;
+  mIndex: Integer;
+begin
+  Result := nil;
+  if not AServices.ContextToModule(AContext, mModule) or (mModule = nil) then
+  begin
+    Exit;
+  end;
+  SetLength(Result, mModule.ModuleFileCount);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := mModule.ModuleFileEditors[mIndex].FileName;
+  end;
+end;
+
+/// <summary>Pascal-Datei der Unteransicht; '' ohne. Für die .dpr bzw. .dpk nennt ContextToFilename die .dproj
+/// des Projekts, dann gilt die Pascal-Datei unter den Dateien des Moduls.</summary>
 function FileOf(const AContext: IInterface): string;
 var
   mServices: IOTAEditorViewServices;
+  mFileName: string;
 begin
   Result := '';
-  if (AContext <> nil) and Supports(BorlandIDEServices, IOTAEditorViewServices, mServices) and
-    not mServices.ContextToFilename(AContext, Result) then
+  if (AContext = nil) or not Supports(BorlandIDEServices, IOTAEditorViewServices, mServices) then
   begin
-    Result := '';
+    Exit;
   end;
+  if not mServices.ContextToFilename(AContext, mFileName) then
+  begin
+    mFileName := '';
+  end;
+  if TAtlasUnitProfileLayout.IsPascalFile(mFileName) then
+  begin
+    Exit(mFileName);
+  end;
+  Result := TAtlasUnitProfileLayout.ProfileFile(mFileName, ModuleFilesOf(mServices, AContext));
 end;
 
 procedure ClearFrame(AViewObject: TObject);
@@ -206,7 +234,7 @@ function TSubView.Handles(const AContext: IInterface): Boolean;
 begin
   Result := False;
   try
-    Result := Usable and TAtlasUnitProfileLayout.IsPascalFile(FileOf(AContext));
+    Result := Usable and (FileOf(AContext) <> '');
   except
     on E: Exception do
     begin

@@ -245,7 +245,7 @@ end;
 
 function BuildPlace(AFrame: TAtlasBookmarksFrame): TLabel;
 begin
-  Result := TAtlasStatusLine.Create(AFrame);
+  Result := TAtlasStatusLabel.Create(AFrame);
   Result.Parent := AFrame;
 end;
 

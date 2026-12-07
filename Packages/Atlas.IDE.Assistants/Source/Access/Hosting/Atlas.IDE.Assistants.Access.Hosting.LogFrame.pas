@@ -278,7 +278,7 @@ begin
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
   Name := '';
   CreateBar;
-  FNote := TAtlasStatusLine.Create(Self);
+  FNote := TAtlasStatusLabel.Create(Self);
   FNote.Parent := Self;
   FNote.ShowHint := True;
   CreateList;

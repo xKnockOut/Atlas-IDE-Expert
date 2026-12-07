@@ -332,7 +332,7 @@ end;
 
 procedure TAtlasProblemsFrame.BuildList;
 begin
-  FStatus := TAtlasStatusLine.Create(Self);
+  FStatus := TAtlasStatusLabel.Create(Self);
   FStatus.Parent := Self;
 
   FImages := TImageList.Create(Self);

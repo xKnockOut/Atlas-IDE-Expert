@@ -7,7 +7,7 @@ Viele Pull Requests laufen gleichzeitig gegen den Integrationsbranch `main-mergi
 | Stelle | Stattdessen |
 |---|---|
 | `CHANGELOG.md` | Eintrag als Fragment in `changelog.d/` (Aufbau in `changelog.d/README.md`). Der Release übernimmt die Fragmente. Die CI meldet neue Einträge direkt in `CHANGELOG.md` als Fehler. |
-| Vertragsversion `cAtlasCoreContractVersion` | Nennt das Release, zu dem Base gehört: Major · 10000 + Minor · 100 + Patch (2.4.0 = 20400, 2.3.5 = 20305). Nennt sie noch das letzte Release und ändert sich ein Vertrag von Base, auf das kommende setzen, sonst stehen lassen. `Tools/Check-ContractVersion.ps1` prüft das in der CI. Keine neue Zeile in der Versionsliste im Kommentar. |
+| Vertragsversion `cAtlasCoreContractVersion` | Nennt das Release, zu dem Base gehört: Major · 10000 + Minor · 100 + Patch (2.4.0 = 20400, 2.3.5 = 20305). Nennt sie noch das letzte Release und ändert sich ein Vertrag von Base, auf das kommende setzen, sonst stehen lassen. Nach einem Vorab-Tag (v2.4.0-rc.1) bleibt sie bis zum Release bei dessen Nummer. `Tools/Check-ContractVersion.ps1` prüft das in der CI. Keine neue Zeile in der Versionsliste im Kommentar. |
 | Pakettabelle im README (Spalten Umfang und Units) | Neue Funktionen als Aufzählungspunkt unter „Features“ bzw. „Funktionen“ und auf der Funktionsseite in `docs/features`. Die Spalte Units erneuert `Tools/Set-Version.ps1` beim Release. |
 | Erzeugte Dateien von Hand | Nur über ihr Werkzeug ändern: `Tools/Update-ConfigDoc.ps1` (Einstellungsdoku, `*SchemaData.pas`, `ProfileData.pas`, `ScopeData.pas`), `Tools/Update-RuleCatalog.ps1` (Regeldoku, `Rules.Catalog.Data*.pas`, Regelzahlen im README). |
 
