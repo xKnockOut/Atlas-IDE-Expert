@@ -274,6 +274,15 @@ type
     constructor Create(AProcess, AOutputRead: THandle; AWaitMs: Cardinal);
   end;
 
+/// <summary>Schließt AHandle, wenn es gesetzt ist (0 bzw. INVALID_HANDLE_VALUE bleiben unberührt).</summary>
+procedure CloseIfOpen(AHandle: THandle);
+begin
+  if (AHandle <> 0) and (AHandle <> INVALID_HANDLE_VALUE) then
+  begin
+    CloseHandle(AHandle);
+  end;
+end;
+
 constructor TExitThread.Create(AProcess, AOutputRead: THandle; AWaitMs: Cardinal);
 begin
   FProcess := AProcess;
@@ -343,15 +352,6 @@ begin
     Result) then
   begin
     RaiseLastOSError;
-  end;
-end;
-
-/// <summary>Schließt AHandle, wenn es gesetzt ist (0 bzw. INVALID_HANDLE_VALUE bleiben unberührt).</summary>
-procedure CloseIfOpen(AHandle: THandle);
-begin
-  if (AHandle <> 0) and (AHandle <> INVALID_HANDLE_VALUE) then
-  begin
-    CloseHandle(AHandle);
   end;
 end;
 
