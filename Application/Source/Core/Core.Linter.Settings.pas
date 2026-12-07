@@ -34,6 +34,9 @@ type
     /// <summary>atlas.json für ARoot: nach oben bis zum Stamm des Repositorys (.git/.svn) bzw. des Laufwerks.
     /// </summary>
     class function ConfigFileOf(const ARoot: string): string; static;
+    /// <summary>Ordner der atlas.json, die für ARoot gilt (ConfigFileOf); Regeln bekommen Pfade relativ dazu.
+    /// </summary>
+    class function ConfigFolderOf(const ARoot: string): string; static;
     /// <summary>Regelprofil der Kommandozeile (#146): --profile vor profile.cli vor profile.</summary>
     class procedure ApplyProfile(const AOptions: TCommandLineOptions; var ASettings: TServerSettings); static;
     /// <summary>Wurzel der SARIF-Pfade: --source-root, sonst die Git-Wurzel über AConfigRoot, sonst AConfigRoot.
@@ -172,6 +175,11 @@ begin
   begin
     Result := ConfigFileIn(mFolder);
   end;
+end;
+
+class function TLinterSettings.ConfigFolderOf(const ARoot: string): string;
+begin
+  Result := ExtractFileDir(ConfigFileOf(ARoot));
 end;
 
 /// <summary>Fehler in AText (atlas.json) mit Stelle auf stderr, auch gespeicherte Abfragen mit Fehler (#1351).

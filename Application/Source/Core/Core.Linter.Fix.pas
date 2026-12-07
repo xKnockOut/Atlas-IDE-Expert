@@ -33,6 +33,8 @@ type
     Rules: TCoreLinterCheckText;
     Settings: TServerSettings;
     RelativePath: string;
+    /// <summary>Pfad für die Regeln, relativ zum Konfigurationsordner; leer = RelativePath.</summary>
+    RulePath: string;
     FileName: string;
     Project: TCheckProject;
     Source: TPascalSource;
@@ -57,6 +59,8 @@ type
     FGit: TVcsChanges;
     FGroup: TCoreWorkspaceGroup;
     FRoot: string;
+    /// <summary>Ordner der geltenden atlas.json; Regeln bekommen Pfade relativ dazu.</summary>
+    FRulesRoot: string;
     FPackages: TArray<TPackageSource>;
     FPrograms: TArray<string>;
     FFormats: TDictionary<string, TFileFormat>;
@@ -136,12 +140,18 @@ end;
 function FindingsOf(const ACheck: TLinterFixCheck; const AText: string): TArray<TRuleFinding>;
 var
   mScopes: TFindingScopes;
+  mRulePath: string;
 begin
   if not Assigned(ACheck.Rules) then
   begin
     Exit(nil);
   end;
-  Result := ACheck.Rules(ACheck.Settings, ACheck.RelativePath, AText, ACheck.Project, ACheck.Source, mScopes);
+  mRulePath := ACheck.RulePath;
+  if mRulePath = '' then
+  begin
+    mRulePath := ACheck.RelativePath;
+  end;
+  Result := ACheck.Rules(ACheck.Settings, mRulePath, AText, ACheck.Project, ACheck.Source, mScopes);
   if ACheck.Baseline <> nil then
   begin
     Result := TLinterBaseline.NewFindings(ACheck.Baseline.Classify(ACheck.RelativePath, AText, mScopes, Result));
@@ -184,6 +194,7 @@ function TLinterFix.Prepare(const AConfigRoot: string): Boolean;
 var
   mBaselinePath: string;
 begin
+  FRulesRoot := TLinterSettings.ConfigFolderOf(AConfigRoot);
   FSettings := TLinterSettings.Load(AConfigRoot);
   TFileEncodingDefaults.SetFolder(AConfigRoot, FSettings.DefaultEncoding);
   TLinterSettings.ApplyProfile(FOptions, FSettings);
@@ -260,6 +271,7 @@ begin
     end;
   end;
   mCheck := CheckOf(AFileName, mRelativePath, ASource);
+  mCheck.RulePath := TLinterFiles.RulePathOf(FRulesRoot, AFileName, mRelativePath);
   mResult := TBulkFix.Run(AFileName, mText, FFixOptions, CheckFunc(mCheck), TBulkFix.SyntaxErrorsWith(mCheck.Source));
   FResults := FResults + [mResult];
   FFormats.AddOrSetValue(AFileName, mFormat);

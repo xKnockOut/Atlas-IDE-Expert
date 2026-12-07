@@ -38,6 +38,10 @@ type
     class function Programs(const AFiles: TArray<string>): TArray<string>; static;
     /// <summary>Text von AFileName in seiner Kodierung; False, wenn er nicht lesbar ist.</summary>
     class function ReadText(const AFileName: string; out AText: string): Boolean; static;
+    /// <summary>Pfad von AFileName für die Regeln: relativ zum Konfigurationsordner AConfigRoot, wie es
+    /// TRuleContext.RelativePath verlangt (Ausschlüsse, Feature-Wurzeln). Liegt die Datei nicht darunter
+    /// oder fehlt AConfigRoot: AFallback.</summary>
+    class function RulePathOf(const AConfigRoot, AFileName, AFallback: string): string; static;
     /// <summary>Index nur aus AFiles (keine Bibliothek), mit ihren Symbolen; Fehler je Datei auf stderr.</summary>
     class function IndexOf(const AFiles: TArray<string>; const ASources: TPascalSourceFunc): ISymbolIndex; static;
   end;
@@ -47,6 +51,7 @@ implementation
 uses
   Atlas.Common.Projects.Contract,
   System.IOUtils,
+  System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.DelphiVersions,
@@ -222,6 +227,22 @@ end;
 class function TLinterFiles.Programs(const AFiles: TArray<string>): TArray<string>;
 begin
   Result := TextsWithExt(AFiles, '.dpr');
+end;
+
+class function TLinterFiles.RulePathOf(const AConfigRoot, AFileName, AFallback: string): string;
+var
+  mRoot: string;
+begin
+  Result := AFallback;
+  if AConfigRoot = '' then
+  begin
+    Exit;
+  end;
+  mRoot := IncludeTrailingPathDelimiter(TPath.GetFullPath(AConfigRoot));
+  if StartsText(mRoot, AFileName) then
+  begin
+    Result := Copy(AFileName, Length(mRoot) + 1, MaxInt);
+  end;
 end;
 
 class function TLinterFiles.ReadText(const AFileName: string; out AText: string): Boolean;
