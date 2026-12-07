@@ -473,7 +473,7 @@ function CommandIssue(ARegistry: TSlashCommandRegistry; const AText: string; con
   const ADisabled: TArray<string>; out ACommand: TSlashCommand): string;
 begin
   Result := KnownIssue(ARegistry, AContext.Name, ADisabled, ACommand);
-  if (Result = '') and not TPascalCommandLines.IsCodeLine(TPascalLexer.Tokenize(AText), AContext.Line) then
+  if (Result = '') and not TPascalCommandLines.IsCodeLineIn(AText, AContext.Line) then
   begin
     Result := cTexts[TSlashCommandsText.SlashCommandsDoNotApply].Text;
   end;

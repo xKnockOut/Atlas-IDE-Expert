@@ -33,6 +33,9 @@ type
     procedure SlashAnswerOnlyForUnchangedText;
     [Test]
     procedure SlashAsksAgainAfterStaleAnswer;
+    /// <summary>Protokollzeile eines Schnellbefehls mit Gesamtzeit, Serverzeit, Versuch und Ausgang.</summary>
+    [Test]
+    procedure SlashTimingLine;
   end;
 
 implementation
@@ -177,6 +180,12 @@ begin
   Assert.IsFalse(TAtlasSlashTrigger.RetryAfterStale('A.pas', 'A.pas', TAtlasSlashTrigger.cMaxRetries),
     'nicht endlos');
   Assert.IsFalse(TAtlasSlashTrigger.RetryAfterStale('A.pas', 'B.pas', 0), 'andere Datei');
+end;
+
+procedure TAtlasEditorCommandsTests.SlashTimingLine;
+begin
+  Assert.AreEqual('Schnellbefehl: 4200 ms bis zur Antwort, davon Server 3900 ms, Versuch 2: eingesetzt',
+    TAtlasSlashTrigger.TimingText(4200, 3900, 1, 'eingesetzt'));
 end;
 
 initialization

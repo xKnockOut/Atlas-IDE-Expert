@@ -19,6 +19,10 @@ uses
   Atlas.IDE.Base.Commands.Hosting.Palette,
   Atlas.IDE.Base.Shell.Session.Manager;
 
+/// <summary>Nach dem Laden aller Packages: ohne Modul mit Vervollständigung oder Parameter-Hint den
+/// Code-Insight-Manager der IDE wählen, mit einem solchen zurückstellen, was Atlas umgestellt hat (ab dem nächsten
+/// Start der IDE).</summary>
+procedure SyncInsightManager;
 /// <summary>Code Insight-Manager von Atlas; nil, solange er nicht angemeldet ist.</summary>
 function Manager: TAtlasCodeInsightManager;
 /// <summary>Manager bei der IDE anmelden (Teil „Manager“ der Feature-Tabelle).</summary>
@@ -106,6 +110,9 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.BugReport,
   Atlas.IDE.Base.Shell.Composition.EditorServices,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Platform.InsightManagerSwitch,
+  Atlas.IDE.Base.Core.Session.Sources,
+  Atlas.IDE.Base.Core.Session.InsightManager,
   Atlas.Plugin.Diagnostics.UnloadSafety;
 
 const
@@ -469,6 +476,31 @@ procedure AddCommand(APalette: TAtlasIdePalette; const AId: string; ATextId: TAt
   const AVisible: TFunc<Boolean>);
 begin
   APalette.RegisterCommand(AId, TAtlasStrings.Text(ATextId), '', AProc, AVisible);
+end;
+
+/// <summary>Nach dem Laden aller Packages: Ohne Modul mit Vervollständigung oder Parameter-Hint den
+/// Code-Insight-Manager der IDE wählen, sonst bliebe der Editor ohne Liste; mit einem solchen Modul zurückstellen,
+/// was Atlas umgestellt hat. Wirkt ab dem nächsten Start der IDE.</summary>
+procedure SyncInsightManager;
+const
+  cInsightManagerSwitched = 'Code-Insight-Manager der IDE auf %s gestellt, wirkt ab dem nächsten Start'; // german-ok
+var
+  mState, mNext: TAtlasInsightManagerState;
+begin
+  if not TAtlasIdeInsightManagerSwitch.Read(mState.Manager, mState.SwitchedByAtlas) then
+  begin
+    Exit;
+  end;
+  mNext := TAtlasInsightManagerChoice.Next(mState, (TAtlasCodeInsightSources.Completion <> nil) or
+    (TAtlasCodeInsightSources.Signature <> nil));
+  if (mNext.Manager = mState.Manager) and (mNext.SwitchedByAtlas = mState.SwitchedByAtlas) then
+  begin
+    Exit;
+  end;
+  if TAtlasIdeInsightManagerSwitch.Write(mNext.Manager, mNext.SwitchedByAtlas) then
+  begin
+    TAtlasGuard.Log(Format(cInsightManagerSwitched, [mNext.Manager]));
+  end;
 end;
 
 end.
