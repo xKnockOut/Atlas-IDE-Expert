@@ -242,7 +242,7 @@ begin
       Inc(mOpened);
       Result := TIdleListener.Create;
     end;
-  mServer := TShellDocServer.Create(FServices, mFactory);
+  mServer := TShellDocServer.Create(FServices, mFactory, nil);
   try
     Assert.AreEqual('http://127.0.0.1:47123/', mServer.Url);
     Assert.AreEqual('http://127.0.0.1:47123/', mServer.Url);
@@ -257,7 +257,7 @@ var
   mServer: TShellDocServer;
   mFactory: THttpListenerFactory;
 begin
-  mServer := TShellDocServer.Create(FServices, nil);
+  mServer := TShellDocServer.Create(FServices, nil, nil);
   try
     Assert.AreEqual('', mServer.Url);
   finally
@@ -268,7 +268,7 @@ begin
     begin
       raise EHttpListenError.Create('belegt');
     end;
-  mServer := TShellDocServer.Create(FServices, mFactory);
+  mServer := TShellDocServer.Create(FServices, mFactory, nil);
   try
     Assert.AreEqual('', mServer.Url);
   finally

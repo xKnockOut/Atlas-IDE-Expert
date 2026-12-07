@@ -101,7 +101,8 @@ begin
   TShellAffectedTestsRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   TShellCoveredByRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   // Webseiten des Doku-Browsers (#2430) erst auf Anfrage; sie enden mit dieser Teilwurzel.
-  FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners());
+  FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners(),
+    FServices.Logger);
   TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices, FDocServer);
   FOverviews := TShellOverviews.Create(OverviewServices);
   FOverviews.Attach(FServices.Dispatcher);

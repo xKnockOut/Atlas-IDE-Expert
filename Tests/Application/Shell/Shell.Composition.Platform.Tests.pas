@@ -125,11 +125,12 @@ var
   mClient: IHttpConnection;
   mAnswer: string;
 begin
-  mServer := THttpServer.Create(TShellPlatformAdapters.HttpListeners()(0), Hello);
+  mServer := THttpServer.Create(TShellPlatformAdapters.HttpListeners()(0), Hello, nil);
   try
     Assert.IsTrue(mServer.Port > 0, 'freier Port');
     mClient := THttpLoopback.Connect(mServer.Port);
-    mClient.Send(TEncoding.ASCII.GetBytes('GET /?name=%C3%84 HTTP/1.1'#13#10'Host: 127.0.0.1'#13#10#13#10));
+    mClient.Send(TEncoding.ASCII.GetBytes('GET /?name=%C3%84 HTTP/1.1'#13#10'Host: 127.0.0.1:' + IntToStr(mServer.Port) +
+      #13#10#13#10));
     mAnswer := ReadAll(mClient);
     mClient := nil;
   finally

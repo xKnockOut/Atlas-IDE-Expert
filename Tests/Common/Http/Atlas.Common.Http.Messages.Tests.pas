@@ -1,6 +1,6 @@
 ﻿unit Atlas.Common.Http.Messages.Tests;
 
-// Tests von THttpWire (#2429): Anfragekopf lesen (Pfad mit %-Kodierung in UTF-8, Abfrage), Ende des Kopfes finden,
+// Tests von THttpWire (#2429): Anfragekopf lesen (Pfad mit %-Kodierung in UTF-8, Abfrage, Host), Ende des Kopfes finden,
 // Antwort mit Länge und Typ schreiben.
 
 interface
@@ -15,6 +15,10 @@ type
     /// <summary>GET mit kodiertem Pfad und Abfrage: Pfad dekodiert (UTF-8), Werte der Abfrage dekodiert.</summary>
     [Test]
     procedure ParsesPathAndQuery;
+    /// <summary>Kopfzeile Host ohne Rücksicht auf Groß- und Kleinschreibung des Namens, Wert ohne Leerraum; ohne
+    /// Kopfzeile leer.</summary>
+    [Test]
+    procedure ParsesHost;
     /// <summary>Kaputte erste Zeile oder fehlende Version: nicht lesbar.</summary>
     [Test]
     procedure RejectsBrokenRequestLine;
@@ -46,6 +50,17 @@ begin
   Assert.AreEqual('Parse Datei', mRequest.QueryValue('q'));
   Assert.AreEqual('5', mRequest.QueryValue('limit'));
   Assert.AreEqual('', mRequest.QueryValue('fehlt'));
+end;
+
+procedure THttpMessagesTests.ParsesHost;
+var
+  mRequest: THttpRequest;
+begin
+  Assert.IsTrue(THttpWire.TryParse('GET / HTTP/1.1'#13#10'Accept: */*'#13#10'HOST:  127.0.0.1:8080 '#13#10#13#10,
+    mRequest));
+  Assert.AreEqual('127.0.0.1:8080', mRequest.Host);
+  Assert.IsTrue(THttpWire.TryParse('GET / HTTP/1.0'#13#10#13#10, mRequest));
+  Assert.AreEqual('', mRequest.Host);
 end;
 
 procedure THttpMessagesTests.RejectsBrokenRequestLine;

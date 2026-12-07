@@ -19,8 +19,8 @@ uses
   System.SyncObjs,
   Atlas.Common.Http.Contract,
   Atlas.Common.Http.Server,
-  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
+  Atlas.Common.Logging.Contract,
   Core.DocServe.Site,
   Shell.Composition.AffectedTests;
 
@@ -33,14 +33,17 @@ type
   private
     FServices: TShellAffectedTestsServices;
     FListeners: THttpListenerFactory;
+    FLogger: ILogger;
     FLock: TCriticalSection;
     FSite: TDocServeSite;
     FServer: THttpServer;
     FGeneration: Int64;
     function Source: TDocServeSource;
   public
-    /// <summary>AListeners öffnet den Socket an 127.0.0.1 (Port 0 = frei).</summary>
-    constructor Create(const AServices: TShellAffectedTestsServices; const AListeners: THttpListenerFactory);
+    /// <summary>AListeners öffnet den Socket an 127.0.0.1 (Port 0 = frei); ALogger (darf nil sein) bekommt Fehler
+    /// des HTTP-Servers.</summary>
+    constructor Create(const AServices: TShellAffectedTestsServices; const AListeners: THttpListenerFactory;
+      const ALogger: ILogger);
     /// <summary>Hält den HTTP-Server an, dann die Seiten.</summary>
     destructor Destroy; override;
     /// <summary>Adresse der Startseite; startet beim ersten Aufruf. '' ohne Port (kein Listener, Port belegt).
@@ -70,7 +73,8 @@ implementation
 uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Http.Messages,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Text.LogMarks,
   Atlas.Common.DocBrowser.Model;
 
 type
@@ -222,14 +226,29 @@ begin
   end;
 end;
 
+/// <summary>Fehler des HTTP-Servers ins Protokoll (Meldung als Text markiert); nil ohne ALogger.</summary>
+function ErrorReport(const ALogger: ILogger): THttpErrorReport;
+begin
+  Result := nil;
+  if ALogger <> nil then
+  begin
+    Result :=
+      procedure(AError: Exception)
+      begin
+        ALogger.Error('Doku-Server: ' + AError.ClassName + ': ' + TLogMarks.Text(AError.Message));
+      end;
+  end;
+end;
+
 { TShellDocServer }
 
 constructor TShellDocServer.Create(const AServices: TShellAffectedTestsServices;
-  const AListeners: THttpListenerFactory);
+  const AListeners: THttpListenerFactory; const ALogger: ILogger);
 begin
   inherited Create;
   FServices := AServices;
   FListeners := AListeners;
+  FLogger := ALogger;
   FLock := TCriticalSection.Create;
   FGeneration := -1;
 end;
@@ -292,7 +311,7 @@ begin
       if mListener <> nil then
       begin
         FSite := TDocServeSite.Create(Source);
-        FServer := THttpServer.Create(mListener, FSite.Handler());
+        FServer := THttpServer.Create(mListener, FSite.Handler(), ErrorReport(FLogger));
       end;
     end;
     Result := '';

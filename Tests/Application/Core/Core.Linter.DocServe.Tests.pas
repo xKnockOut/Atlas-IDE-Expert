@@ -87,7 +87,8 @@ var
   mText: string;
 begin
   mConnection := THttpLoopback.Connect(APort);
-  mConnection.Send(TEncoding.ASCII.GetBytes('GET ' + APath + ' HTTP/1.1'#13#10'Host: 127.0.0.1'#13#10#13#10));
+  mConnection.Send(TEncoding.ASCII.GetBytes('GET ' + APath + ' HTTP/1.1'#13#10'Host: 127.0.0.1:' +
+    IntToStr(APort) + #13#10#13#10));
   mAll := nil;
   while mConnection.Receive(mData, 10000) do
   begin

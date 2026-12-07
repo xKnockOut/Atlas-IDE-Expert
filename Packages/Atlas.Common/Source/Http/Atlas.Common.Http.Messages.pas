@@ -18,6 +18,8 @@ type
     Path: string;
     /// <summary>Abfrage hinter ?, noch kodiert.</summary>
     Query: string;
+    /// <summary>Wert der Kopfzeile Host (ohne Leerraum); '' ohne.</summary>
+    Host: string;
     /// <summary>Wert des Abfrageparameters AName (dekodiert, + als Leerzeichen); '' wenn er fehlt.</summary>
     function QueryValue(const AName: string): string;
   end;
@@ -33,7 +35,8 @@ type
 
   THttpWire = record
   public
-    /// <summary>Liest den Kopf AHead (bis zur Leerzeile). False bei kaputter Anfragezeile oder Pfad ohne /.</summary>
+    /// <summary>Liest den Kopf AHead (bis zur Leerzeile): Anfragezeile und Host. False bei kaputter Anfragezeile oder
+    /// Pfad ohne /.</summary>
     class function TryParse(const AHead: string; out ARequest: THttpRequest): Boolean; static;
     /// <summary>Position hinter der Leerzeile (CR LF CR LF) in ABuffer; -1 wenn der Kopf noch nicht vollständig ist.
     /// </summary>
@@ -47,6 +50,9 @@ type
   end;
 
 implementation
+
+uses
+  System.StrUtils;
 
 function HexValue(AChar: Char): Integer;
 begin
@@ -143,15 +149,16 @@ end;
 class function THttpWire.TryParse(const AHead: string; out ARequest: THttpRequest): Boolean;
 var
   mLine: string;
-  mParts: TArray<string>;
+  mLines, mParts: TArray<string>;
   mTarget: string;
-  mQuestion: Integer;
+  mQuestion, mIndex: Integer;
 begin
   ARequest := Default(THttpRequest);
-  mLine := AHead;
-  if Pos(#13#10, mLine) > 0 then
+  mLines := AHead.Split([#13#10]);
+  mLine := '';
+  if mLines <> nil then
   begin
-    mLine := Copy(mLine, 1, Pos(#13#10, mLine) - 1);
+    mLine := mLines[0];
   end;
   mParts := mLine.Split([' ']);
   Result := (Length(mParts) = 3) and mParts[2].StartsWith('HTTP/') and mParts[1].StartsWith('/');
@@ -168,6 +175,13 @@ begin
     mTarget := Copy(mTarget, 1, mQuestion - 1);
   end;
   ARequest.Path := Decode(mTarget, False);
+  for mIndex := 1 to High(mLines) do
+  begin
+    if StartsText('Host:', mLines[mIndex]) then
+    begin
+      ARequest.Host := Trim(Copy(mLines[mIndex], Length('Host:') + 1, MaxInt));
+    end;
+  end;
 end;
 
 class function THttpWire.HeadEnd(const ABuffer: TBytes): Integer;
@@ -192,10 +206,14 @@ begin
       Result := 'OK';
     400:
       Result := 'Bad Request';
+    403:
+      Result := 'Forbidden';
     404:
       Result := 'Not Found';
     405:
       Result := 'Method Not Allowed';
+    408:
+      Result := 'Request Timeout';
     431:
       Result := 'Request Header Fields Too Large';
     500:
