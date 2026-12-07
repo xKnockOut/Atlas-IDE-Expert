@@ -162,7 +162,7 @@ begin
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
   Name := '';
   CreateFilterBar;
-  FSummary := TAtlasStatusLine.Create(Self);
+  FSummary := TAtlasStatusLabel.Create(Self);
   FSummary.Parent := Self;
   FMenu := TListMenu.CreateFor(Self);
   CreateList;
