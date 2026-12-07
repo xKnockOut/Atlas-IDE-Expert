@@ -13,6 +13,7 @@
 interface
 
 uses
+  System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -33,6 +34,8 @@ type
     /// <summary>Auch private Mitglieder in Seiten und Suche (Doku-Fenster, help.docBrowser.visibility = all).
     /// </summary>
     ShowPrivate: Boolean;
+    /// <summary>Tree fragt vor jeder Unit; True bricht ab (Baum im Hintergrund, #2430). nil = nie.</summary>
+    Cancelled: TFunc<Boolean>;
   end;
 
   TDocBrowser = class
@@ -74,7 +77,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
@@ -384,6 +386,7 @@ begin
   mInput.Units := FUnits;
   mInput.Root := FInput.Root;
   mInput.ReadText := FInput.ReadText;
+  mInput.Cancelled := FInput.Cancelled;
   mResult := TDocCoverage.Analyze(mInput, mOptions);
   Result := TJSONObject.Create;
   Result.AddPair('total', TJSONNumber.Create(mResult.Total));

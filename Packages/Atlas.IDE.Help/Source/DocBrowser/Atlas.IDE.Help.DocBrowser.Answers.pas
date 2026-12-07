@@ -183,6 +183,8 @@ begin
     begin
       Exit;
     end;
+    ATree.Pending := TJsonRead.Flag(mObject, 'pending');
+    ATree.Stale := TJsonRead.Flag(mObject, 'stale');
     ATree.Total := TJsonRead.Int(mObject, 'total');
     ATree.Documented := TJsonRead.Int(mObject, 'documented');
     ATree.Percent := TJsonRead.Float(mObject, 'percent');

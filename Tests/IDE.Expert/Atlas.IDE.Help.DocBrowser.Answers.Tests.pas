@@ -15,6 +15,9 @@ type
   public
     [Test]
     procedure ParsesTree;
+    /// <summary>Server rechnet noch ("pending") bzw. liefert einen älteren Baum ("stale").</summary>
+    [Test]
+    procedure ParsesPendingAndStaleTree;
     [Test]
     procedure ParsesTypePage;
     [Test]
@@ -87,6 +90,23 @@ begin
   Assert.AreEqual('Kunden', mTree.Units[1].Name);
   Assert.AreEqual(Double(62.5), mTree.Units[1].Percent, 0.001);
   Assert.IsFalse(TAtlasDocAnswers.ParseTree('', mTree), 'leere Antwort');
+end;
+
+procedure TAtlasDocAnswersTests.ParsesPendingAndStaleTree;
+var
+  mTree: TAtlasDocTreeInfo;
+begin
+  Assert.IsTrue(TAtlasDocAnswers.ParseTree('{"pending":true}', mTree));
+  Assert.IsTrue(mTree.Pending);
+  Assert.IsFalse(mTree.Stale);
+  Assert.AreEqual(Integer(0), Integer(Length(mTree.Units)));
+  Assert.IsTrue(TAtlasDocAnswers.ParseTree('{"total":1,"documented":0,"percent":0,"units":[{"name":"Basis",' +
+    '"file":"Basis.pas","total":1,"documented":0,"percent":0}],"stale":true}', mTree));
+  Assert.IsFalse(mTree.Pending);
+  Assert.IsTrue(mTree.Stale);
+  Assert.AreEqual('Basis', mTree.Units[0].Name);
+  Assert.IsTrue(TAtlasDocAnswers.ParseTree('{"total":0,"documented":0,"percent":100,"units":[]}', mTree));
+  Assert.IsFalse(mTree.Pending or mTree.Stale);
 end;
 
 procedure TAtlasDocAnswersTests.ParsesTypePage;

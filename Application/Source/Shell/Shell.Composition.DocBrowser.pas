@@ -1,7 +1,9 @@
 ﻿unit Shell.Composition.DocBrowser;
 
 // Anfragen des Doku-Browsers (#2429) über das Doku-Modell (TDocBrowser) der Projektdateien:
-// - atlas/docTree {textDocument?}: Units mit Doku-Abdeckung.
+// - atlas/docTree {textDocument?}: Units mit Doku-Abdeckung. Im Server rechnet TShellDocTree im Hintergrund
+//   (TDocTreeJob): Ohne Baum zum Stand kommt sofort {"pending": true}, mit älterem Baum dieser mit "stale": true;
+//   die Abdeckung parst jede Datei und dauert in großen Projektgruppen länger als das Zeitlimit einer Anfrage.
 // - atlas/docPage {unit, path?}: Seite der Unit, eines Typs ("TTyp"), Mitglieds ("TTyp.Name") oder einer Routine;
 //   null, wenn es sie nicht gibt.
 // - atlas/docSearch {query, limit?}: Namen und Kurzdoku, Vorgabe 50 Treffer.
@@ -22,6 +24,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Logging.Contract,
   Core.DocServe.Site,
+  Core.DocBrowser.TreeJob,
   Shell.Composition.AffectedTests;
 
 type
@@ -51,6 +54,21 @@ type
     function Url: string;
   end;
 
+  /// <summary>atlas/docTree im Hintergrund: ein Baum je Index-Generation, Einstellung und Dateiliste.</summary>
+  TShellDocTree = class
+  private
+    FServices: TShellAffectedTestsServices;
+    FJob: TDocTreeJob;
+  public
+    constructor Create(const AServices: TShellAffectedTestsServices);
+    /// <summary>Bricht eine laufende Rechnung ab.</summary>
+    destructor Destroy; override;
+    /// <summary>Antwort auf atlas/docTree mit AParams; der Aufrufer übernimmt sie.</summary>
+    function Answer(const AParams: TJSONValue): TJSONValue;
+    /// <summary>Wartet auf die laufende Rechnung (Tests).</summary>
+    procedure WaitIdle;
+  end;
+
   TShellDocBrowserRequest = class
   public const
     cTreeMethod = 'atlas/docTree';
@@ -59,10 +77,10 @@ type
     cServeMethod = 'atlas/docServe';
     cDefaultLimit = 50;
   public
-    /// <summary>Meldet die drei Anfragen nebenläufig am Verteiler an, dazu atlas/docServe über AServer (nil = ohne).
-    /// </summary>
+    /// <summary>Meldet die drei Anfragen nebenläufig am Verteiler an, atlas/docTree über ATree (nil = ohne
+    /// Hintergrund), dazu atlas/docServe über AServer (nil = ohne).</summary>
     class procedure Attach(ADispatcher: TJsonRpcDispatcher; const AServices: TShellAffectedTestsServices;
-      AServer: TShellDocServer); static;
+      ATree: TShellDocTree; AServer: TShellDocServer); static;
     /// <summary>Antwort auf AMethod mit AParams; der Aufrufer übernimmt sie.</summary>
     class function Handle(const AServices: TShellAffectedTestsServices; const AMethod: string;
       const AParams: TJSONValue): TJSONValue; static;
@@ -121,16 +139,34 @@ begin
     end;
 end;
 
+/// <summary>Antwort auf atlas/docTree über ATree; eigene Routine, damit der Handler nur ATree fängt.</summary>
+function TreeResponder(ATree: TShellDocTree): TJsonRpcRequestHandler;
+begin
+  Result :=
+    function(const AParams: TJSONValue): TJSONValue
+    begin
+      Result := ATree.Answer(AParams);
+    end;
+end;
+
 { TShellDocBrowserRequest }
 
 class procedure TShellDocBrowserRequest.Attach(ADispatcher: TJsonRpcDispatcher;
-  const AServices: TShellAffectedTestsServices; AServer: TShellDocServer);
+  const AServices: TShellAffectedTestsServices; ATree: TShellDocTree; AServer: TShellDocServer);
 var
   mMethod: string;
 begin
-  for mMethod in TArray<string>.Create(cTreeMethod, cPageMethod, cSearchMethod) do
+  for mMethod in TArray<string>.Create(cPageMethod, cSearchMethod) do
   begin
     ADispatcher.RegisterConcurrentPlain(mMethod, Responder(AServices, mMethod));
+  end;
+  if ATree <> nil then
+  begin
+    ADispatcher.RegisterConcurrentPlain(cTreeMethod, TreeResponder(ATree));
+  end
+  else
+  begin
+    ADispatcher.RegisterConcurrentPlain(cTreeMethod, Responder(AServices, cTreeMethod));
   end;
   if AServer <> nil then
   begin
@@ -157,7 +193,8 @@ begin
   end;
 end;
 
-function Browser(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue): TDocBrowser;
+function Browser(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue;
+  const ACancelled: TFunc<Boolean>): TDocBrowser;
 var
   mInput: TDocBrowserInput;
   mUri: string;
@@ -169,6 +206,7 @@ begin
   mInput.ReadText := AServices.ReadText;
   mInput.BodyDocs := AServices.Settings.SettingsFor(mUri).Hints.XmlDocAtBody;
   mInput.ShowPrivate := SameText(Optional(AParams, 'visibility'), 'all');
+  mInput.Cancelled := ACancelled;
   Result := TDocBrowser.Create(mInput);
 end;
 
@@ -203,7 +241,7 @@ begin
   begin
     mLimit := cDefaultLimit;
   end;
-  mBrowser := Browser(AServices, AParams);
+  mBrowser := Browser(AServices, AParams, nil);
   try
     if AMethod = cTreeMethod then
     begin
@@ -224,6 +262,111 @@ begin
   finally
     mBrowser.Free;
   end;
+end;
+
+{ TShellDocTree }
+
+constructor TShellDocTree.Create(const AServices: TShellAffectedTestsServices);
+begin
+  inherited Create;
+  FServices := AServices;
+  FJob := TDocTreeJob.Create;
+end;
+
+destructor TShellDocTree.Destroy;
+begin
+  FJob.Free;
+  inherited Destroy;
+end;
+
+/// <summary>Rechnung des Baums für den Arbeiter; AJson sind die Parameter der Anfrage als Text, denn die Anfrage
+/// ist vorbei, wenn der Arbeiter rechnet.</summary>
+function TreeCompute(const AServices: TShellAffectedTestsServices; const AJson: string): TDocTreeCompute;
+var
+  mServices: TShellAffectedTestsServices;
+  mJson: string;
+begin
+  mServices := AServices;
+  mJson := AJson;
+  Result :=
+    function(const ACancelled: TFunc<Boolean>): string
+    var
+      mParams: TJSONValue;
+      mBrowser: TDocBrowser;
+      mTree: TJSONObject;
+    begin
+      mParams := TJSONValue.ParseJSONValue(mJson);
+      try
+        mBrowser := Browser(mServices, mParams, ACancelled);
+      finally
+        mParams.Free;
+      end;
+      try
+        mTree := mBrowser.Tree;
+        try
+          Result := mTree.ToJSON([]);
+        finally
+          mTree.Free;
+        end;
+      finally
+        mBrowser.Free;
+      end;
+    end;
+end;
+
+function ParamsText(const AParams: TJSONValue): string;
+begin
+  Result := '{}';
+  if AParams <> nil then
+  begin
+    Result := AParams.ToJSON([]);
+  end;
+end;
+
+/// <summary>Schlüssel des Baums: Stand des Index, Doku am Rumpf und die Dateien des Projekts.</summary>
+function TreeKey(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue): string;
+var
+  mGeneration: Int64;
+  mBodyDocs: Boolean;
+begin
+  mGeneration := 0;
+  if AServices.Index <> nil then
+  begin
+    mGeneration := AServices.Index.Generation;
+  end;
+  mBodyDocs := AServices.Settings.SettingsFor(Optional(AParams, 'textDocument.uri')).Hints.XmlDocAtBody;
+  Result := IntToStr(mGeneration) + '|' + BoolToStr(mBodyDocs, True) + '|' +
+    string.Join(#10, AServices.ProjectFiles());
+end;
+
+function TShellDocTree.Answer(const AParams: TJSONValue): TJSONValue;
+var
+  mOutcome: TDocTreeOutcome;
+  mAnswer: TJSONObject;
+begin
+  try
+    mOutcome := FJob.Take(TreeKey(FServices, AParams), TreeCompute(FServices, ParamsText(AParams)));
+  except
+    on E: EDocTreeJob do
+      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInternalError, E.Message);
+  end;
+  if mOutcome.State = TDocTreeState.Pending then
+  begin
+    mAnswer := TJSONObject.Create;
+    mAnswer.AddPair('pending', TJSONBool.Create(True));
+    Exit(mAnswer);
+  end;
+  mAnswer := TJSONObject.ParseJSONValue(mOutcome.Json) as TJSONObject;
+  if mOutcome.State = TDocTreeState.Stale then
+  begin
+    mAnswer.AddPair('stale', TJSONBool.Create(True));
+  end;
+  Result := mAnswer;
+end;
+
+procedure TShellDocTree.WaitIdle;
+begin
+  FJob.WaitIdle;
 end;
 
 /// <summary>Fehler des HTTP-Servers ins Protokoll (Meldung als Text markiert); nil ohne ALogger.</summary>
@@ -272,7 +415,7 @@ begin
   Result.NewBrowser :=
     function: TDocBrowser
     begin
-      Result := Browser(mServer.FServices, nil);
+      Result := Browser(mServer.FServices, nil, nil);
     end;
   // Neu bauen, sobald sich der Index geändert hat; alle Seiten kommen aus dem einen Thread des HTTP-Servers.
   Result.Refresh :=

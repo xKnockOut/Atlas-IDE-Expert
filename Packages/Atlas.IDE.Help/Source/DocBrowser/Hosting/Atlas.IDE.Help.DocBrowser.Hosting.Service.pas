@@ -3,6 +3,9 @@
 // Fenster „Atlas-Doku“ (#2430) in der IDE:
 // - ShowWindow zeigt das Fenster (Ansicht › Atlas › Atlas-Doku, Befehlspalette Atlas.DocBrowser) und lädt beim ersten
 //   Öffnen den Baum (atlas/docTree); ShowHere zeigt dazu die Seite zur Stelle im Editor („In Atlas-Doku zeigen“).
+//   Der Server rechnet den Baum im Hintergrund: Antwortet er "pending", bleibt „Doku wird geladen …“ stehen und der
+//   Dienst fragt nach cTreePollMs wieder; einen älteren Baum ("stale") zeigt er, solange noch keiner da ist, und
+//   fragt ebenso nach, bis der aktuelle kommt.
 // - Auswahl im Baum, Verweise der Doku, Treffer der Suche (atlas/docSearch) und Zurück/Vor laden die Seite
 //   (atlas/docPage) und zeigen sie rechts; Aufklappen lädt die Seite der Unit bzw. des Typs für die Kinder.
 //   Ein Verweis ohne Seite (fremder Typ) springt zur Quelle.
@@ -84,6 +87,8 @@ const
   cSearchLimit = 100;
   /// <summary>Abstand, in dem „Mit Editor verknüpfen“ die Schreibmarke liest.</summary>
   cLinkPollMs = 400;
+  /// <summary>Abstand, in dem das Fenster nach dem Baum fragt, solange der Server ihn noch rechnet.</summary>
+  cTreePollMs = 1000;
 
 type
 {$SCOPEDENUMS ON}
@@ -112,6 +117,20 @@ type
     procedure SetEnabled(AValue: Boolean);
   end;
 
+  /// <summary>Fragt nach dem Baum, solange der Server ihn rechnet ("pending", "stale"): ein Takt je Later.
+  /// </summary>
+  TDocTreePoll = class
+  private
+    FTimer: TTimer;
+    FOnDue: TProc;
+    procedure Tick(Sender: TObject);
+  public
+    constructor Create(const AOnDue: TProc);
+    destructor Destroy; override;
+    /// <summary>In cTreePollMs einmal melden.</summary>
+    procedure Later;
+  end;
+
   TDocBrowserState = class
   private
     FServices: TAtlasDocBrowserServices;
@@ -127,18 +146,22 @@ type
     FShowRequest: Integer;
     FSearchRequest: Integer;
     FLink: TDocBrowserLink;
+    FTreePoll: TDocTreePoll;
     function Current: Boolean;
     procedure Ask(const AMethod, AParams: string; const ADone: TProc<string>);
     procedure LoadPage(const AAddress: TAtlasDocAddress; AUse: TPageUse; const AFallback: TAtlasDocTarget);
     procedure PageLoaded(const AAddress: TAtlasDocAddress; AUse: TPageUse; const APage: TAtlasDocPage);
     procedure ShowPage(const APage: TAtlasDocPage);
     procedure SelectInTree(const AAddress: TAtlasDocAddress);
-    procedure UpdateCommands;
+    /// <summary>Knöpfe von AFrame (nil = keins) nach Verlauf, Seite und Gerüst.</summary>
+    procedure UpdateCommands(AFrame: TAtlasDocBrowserFrame);
   public
     constructor Create(const AServices: TAtlasDocBrowserServices; AGeneration: Integer);
     destructor Destroy; override;
     /// <summary>Baum laden; AAgain auch, wenn er schon da ist oder unterwegs.</summary>
     procedure LoadTree(AAgain: Boolean);
+    /// <summary>Antwort AAnswer von atlas/docTree übernehmen; rechnet der Server noch, später neu fragen.</summary>
+    procedure TreeLoaded(const AAnswer: string);
     /// <summary>Fenster AFrame an den Dienst hängen; vom Desktop wiederhergestellt lädt es gleich.</summary>
     procedure Attach(AFrame: TAtlasDocBrowserFrame);
     /// <summary>Seite AAddress zeigen; AVisit trägt sie in den Verlauf ein.</summary>
@@ -346,38 +369,28 @@ function TreeAnswer(AState: TDocBrowserState): TProc<string>;
 begin
   Result :=
     procedure(AAnswer: string)
-    var
-      mTree: TAtlasDocTreeInfo;
     begin
-      if not AState.Current then
-      begin
-        Exit;
-      end;
-      AState.FTreePending := False;
-      if CurrentFrame = nil then
-      begin
-        Exit;
-      end;
-      if not AState.FServices.Protocol.ParseTree(AAnswer, mTree) then
-      begin
-        CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Failed));
-        Exit;
-      end;
-      AState.FHasTree := True;
-      AState.FOutline.SetTree(mTree);
-      CurrentFrame.SetMessage('');
-      CurrentFrame.ForgetChildren;
-      FillUnits(AState.FOutline);
-      UpdateStatus(AState.FOutline);
-      // Die gezeigte Seite neu laden (nach dem Speichern bzw. mit anderer Sichtbarkeit).
-      if AState.FHasPage then
-      begin
-        AState.LoadPage(AState.FPage.Address, TPageUse.Show, NoTarget);
-      end
-      else
-      begin
-        AState.UpdateCommands;
-      end;
+      AState.TreeLoaded(AAnswer);
+    end;
+end;
+
+/// <summary>Baum von AState neu laden.</summary>
+function TreeReload(AState: TDocBrowserState): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      AState.LoadTree(True);
+    end;
+end;
+
+/// <summary>Takt der Nachfrage nach dem Baum: neu laden.</summary>
+function TreeDue(AState: TDocBrowserState): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      TAtlasGuard.Run(TAtlasFeature.DocBrowser, TreeReload(AState));
     end;
 end;
 
@@ -542,6 +555,36 @@ begin
   FOnMoved();
 end;
 
+{ TDocTreePoll }
+
+constructor TDocTreePoll.Create(const AOnDue: TProc);
+begin
+  inherited Create;
+  FOnDue := AOnDue;
+  FTimer := TTimer.Create(nil);
+  FTimer.Enabled := False;
+  FTimer.Interval := cTreePollMs;
+  FTimer.OnTimer := Tick;
+end;
+
+destructor TDocTreePoll.Destroy;
+begin
+  FTimer.Free;
+  inherited Destroy;
+end;
+
+procedure TDocTreePoll.Later;
+begin
+  FTimer.Enabled := False;
+  FTimer.Enabled := True;
+end;
+
+procedure TDocTreePoll.Tick(Sender: TObject);
+begin
+  FTimer.Enabled := False;
+  FOnDue();
+end;
+
 { TDocBrowserState }
 
 constructor TDocBrowserState.Create(const AServices: TAtlasDocBrowserServices; AGeneration: Integer);
@@ -553,6 +596,7 @@ begin
   FOutline := TAtlasDocOutline.Create;
   FOutline.Visibility := CurrentVisibility;
   FLink := TDocBrowserLink.Create(AServices.Caret, CaretMoved(Self));
+  FTreePoll := TDocTreePoll.Create(TreeDue(Self));
   TAtlasIdeDocBrowserWindow.OnFrame := FrameCreated(Self);
   // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
   TAtlasIdeDocBrowserWindow.Prepare;
@@ -564,6 +608,8 @@ end;
 
 destructor TDocBrowserState.Destroy;
 begin
+  // Nach dem Abmelden fragt kein Takt mehr nach dem Baum (Regel 3).
+  FTreePoll.Free;
   FLink.Free;
   TAtlasIdeDocBrowserWindow.OnFrame := nil;
   UnwireFrame;
@@ -602,6 +648,7 @@ begin
   FillCommands(Self, mHandlers);
   AFrame.SetHandlers(mHandlers);
   FLink.SetEnabled(AFrame.LinkWithEditor);
+  UpdateCommands(AFrame);
   // Vom Desktop wiederhergestellt: laden, sobald der Aufbau durch ist (dann ist meist auch das Projekt da).
   FHasTree := False;
   if TAtlasIdeDocBrowserWindow.Visible then
@@ -626,14 +673,61 @@ begin
   Ask(cAtlasDocTreeMethod, FServices.Protocol.TreeParams(CurrentVisibility), TreeAnswer(Self));
 end;
 
-procedure TDocBrowserState.UpdateCommands;
+procedure TDocBrowserState.TreeLoaded(const AAnswer: string);
+var
+  mTree: TAtlasDocTreeInfo;
 begin
+  if not Current then
+  begin
+    Exit;
+  end;
+  FTreePending := False;
   if CurrentFrame = nil then
   begin
     Exit;
   end;
-  CurrentFrame.SetCommands(FHistory.CanGoBack, FHistory.CanGoForward, FHasPage and (FPage.FileName <> ''),
-    FHasPage and FPage.Skeleton.Exists and Assigned(FServices.Insert), FHasTree);
+  if not FServices.Protocol.ParseTree(AAnswer, mTree) then
+  begin
+    CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Failed));
+    Exit;
+  end;
+  // Der Server rechnet noch: „Doku wird geladen …“ bleibt stehen, gleich wieder fragen. Einen älteren Baum nur
+  // zeigen, solange keiner da ist; sonst klappte jede Nachfrage den Baum zu.
+  if mTree.Pending or mTree.Stale then
+  begin
+    FTreePending := True;
+    FTreePoll.Later;
+    if mTree.Pending or FHasTree then
+    begin
+      Exit;
+    end;
+  end;
+  FHasTree := True;
+  FOutline.SetTree(mTree);
+  CurrentFrame.SetMessage('');
+  CurrentFrame.ForgetChildren;
+  FillUnits(FOutline);
+  UpdateStatus(FOutline);
+  // Die gezeigte Seite neu laden (nach dem Speichern bzw. mit anderer Sichtbarkeit).
+  if FHasPage and not mTree.Stale then
+  begin
+    LoadPage(FPage.Address, TPageUse.Show, NoTarget);
+  end
+  else
+  begin
+    UpdateCommands(CurrentFrame);
+  end;
+end;
+
+procedure TDocBrowserState.UpdateCommands(AFrame: TAtlasDocBrowserFrame);
+begin
+  if AFrame = nil then
+  begin
+    Exit;
+  end;
+  // „Im Browser öffnen“ braucht nur den Server, nicht den Baum: Die Webseiten rechnen ihre Übersicht selbst.
+  AFrame.SetCommands(FHistory.CanGoBack, FHistory.CanGoForward, FHasPage and (FPage.FileName <> ''),
+    FHasPage and FPage.Skeleton.Exists and Assigned(FServices.Insert), True);
 end;
 
 { Seiten }
@@ -700,7 +794,7 @@ begin
   begin
     CurrentFrame.SetChildren(APage.Address, FOutline.Children(APage.Address), False);
   end;
-  UpdateCommands;
+  UpdateCommands(CurrentFrame);
 end;
 
 procedure TDocBrowserState.SelectInTree(const AAddress: TAtlasDocAddress);
@@ -736,7 +830,7 @@ begin
     FHistory.Visit(AAddress);
   end;
   LoadPage(AAddress, TPageUse.Show, NoTarget);
-  UpdateCommands;
+  UpdateCommands(CurrentFrame);
 end;
 
 procedure TDocBrowserState.Step(AForward: Boolean);
@@ -779,7 +873,7 @@ begin
   end;
   FHistory.Visit(mAddress);
   LoadPage(mAddress, TPageUse.Show, ATarget);
-  UpdateCommands;
+  UpdateCommands(CurrentFrame);
 end;
 
 { Befehle }

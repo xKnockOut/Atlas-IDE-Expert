@@ -13,6 +13,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract;
 
@@ -87,6 +88,8 @@ type
     ReadText: TDocumentReadText;
     /// <summary>nil = keine Verwendungen (alle 0).</summary>
     UsageCount: TDocCoverageUsageCount;
+    /// <summary>Vor jeder Unit gefragt; True hört auf, das Ergebnis ist dann unvollständig. nil = nie.</summary>
+    Cancelled: TFunc<Boolean>;
   end;
 
   TDocCoverage = class
@@ -108,7 +111,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
@@ -210,39 +212,56 @@ begin
   end;
 end;
 
+/// <summary>Schlüssel einer Datei für den Vergleich: Schrägstriche angeglichen, Groß-/Kleinschreibung egal.
+/// </summary>
+function FileKey(const APath: string): string;
+begin
+  Result := AnsiUpperCase(SlashPath(APath));
+end;
+
 class function TDocCoverage.Select(const AUnits: TArray<TUnitIndex>; const AFolder: string;
   const AFiles: TArray<string>): TArray<TUnitIndex>;
 var
   mUnit: TUnitIndex;
-  mFiles: TArray<string>;
+  mFiles: TDictionary<string, Boolean>;
   mFile, mFolder: string;
+  mCount: Integer;
 begin
   Result := nil;
-  mFiles := nil;
-  for mFile in AFiles do
-  begin
-    mFiles := mFiles + [SlashPath(mFile)];
-  end;
-  mFolder := WithSlash(AFolder);
-  for mUnit in AUnits do
-  begin
-    if mUnit.Library_ then
+  SetLength(Result, Length(AUnits));
+  mCount := 0;
+  // Nachschlagen statt Durchsuchen: Eine Projektgruppe hat Tausende Dateien und Units (Atlas-Doku, atlas/docTree).
+  mFiles := TDictionary<string, Boolean>.Create(Length(AFiles));
+  try
+    for mFile in AFiles do
     begin
-      Continue;
+      mFiles.AddOrSetValue(FileKey(mFile), True);
     end;
-    if mFiles <> nil then
+    mFolder := WithSlash(AFolder);
+    for mUnit in AUnits do
     begin
-      if IndexText(SlashPath(mUnit.FileName), mFiles) < 0 then
+      if mUnit.Library_ then
       begin
         Continue;
       end;
-    end
-    else if (mFolder <> '') and not StartsText(mFolder, SlashPath(mUnit.FileName)) then
-    begin
-      Continue;
+      if Length(AFiles) > 0 then
+      begin
+        if not mFiles.ContainsKey(FileKey(mUnit.FileName)) then
+        begin
+          Continue;
+        end;
+      end
+      else if (mFolder <> '') and not StartsText(mFolder, SlashPath(mUnit.FileName)) then
+      begin
+        Continue;
+      end;
+      Result[mCount] := mUnit;
+      Inc(mCount);
     end;
-    Result := Result + [mUnit];
+  finally
+    mFiles.Free;
   end;
+  SetLength(Result, mCount);
 end;
 
 /// <summary>Zählt die Sichtbarkeit unter AOptions?</summary>
@@ -474,6 +493,18 @@ begin
   end;
 end;
 
+/// <summary>AGaps sortiert in AResult, höchstens ALimit (0 = alle); GapCount zählt alle.</summary>
+procedure SetGaps(var AResult: TDocCoverageResult; AGaps: TArray<TDocGap>; ALimit: Integer);
+begin
+  SortGaps(AGaps);
+  AResult.GapCount := Length(AGaps);
+  if (ALimit > 0) and (Length(AGaps) > ALimit) then
+  begin
+    SetLength(AGaps, ALimit);
+  end;
+  AResult.Gaps := AGaps;
+end;
+
 class function TDocCoverage.Analyze(const AInput: TDocCoverageInput; const AOptions: TDocCoverageOptions):
   TDocCoverageResult;
 var
@@ -494,6 +525,10 @@ begin
   try
     for mUnit in AInput.Units do
     begin
+      if Assigned(AInput.Cancelled) and AInput.Cancelled() then
+      begin
+        Break;
+      end;
       for mSymbol in mUnit.Symbols do
       begin
         if not Counts(mSymbol, AOptions.Visibility) then
@@ -524,13 +559,7 @@ begin
     mUnits.Free;
     mFolders.Free;
   end;
-  SortGaps(mGaps);
-  Result.GapCount := Length(mGaps);
-  if (AOptions.Limit > 0) and (Length(mGaps) > AOptions.Limit) then
-  begin
-    SetLength(mGaps, AOptions.Limit);
-  end;
-  Result.Gaps := mGaps;
+  SetGaps(Result, mGaps, AOptions.Limit);
 end;
 
 class function TDocCoverage.FromIndex(const AIndex: ISymbolIndex; const AFolder: string;

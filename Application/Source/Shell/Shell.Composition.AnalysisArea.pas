@@ -53,6 +53,7 @@ type
     FSearch: TShellSearchCommands;
     FBaselines: TShellBaselines;
     FDocServer: TShellDocServer;
+    FDocTree: TShellDocTree;
     function ReadText(const AFileName: string; out AText: string): Boolean;
     function ProjectFiles: TArray<string>;
     function Namespaces: TArray<string>;
@@ -103,7 +104,9 @@ begin
   // Webseiten des Doku-Browsers (#2430) erst auf Anfrage; sie enden mit dieser Teilwurzel.
   FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners(),
     FServices.Logger);
-  TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices, FDocServer);
+  // Baum des Doku-Fensters im Hintergrund: Die Abdeckung großer Projektgruppen dauert länger als eine Anfrage darf.
+  FDocTree := TShellDocTree.Create(AffectedTestsServices);
+  TShellDocBrowserRequest.Attach(FServices.Dispatcher, AffectedTestsServices, FDocTree, FDocServer);
   FOverviews := TShellOverviews.Create(OverviewServices);
   FOverviews.Attach(FServices.Dispatcher);
   FSearch := TShellSearchCommands.Create(SearchServices);
@@ -117,6 +120,7 @@ begin
   FreeAndNil(FSearch);
   FreeAndNil(FBaselines);
   FreeAndNil(FDocServer);
+  FreeAndNil(FDocTree);
   inherited;
 end;
 
