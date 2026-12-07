@@ -57,6 +57,10 @@ type
     /// Repositorys.</summary>
     [Test]
     procedure ConfigurationFoundInParentFolder;
+    /// <summary>Ausschlüsse aus atlas.json gelten relativ zum Konfigurationsordner, auch wenn nur ein
+    /// Unterordner geprüft wird.</summary>
+    [Test]
+    procedure ExcludeRelativeToConfigurationInSubfolder;
     [Test]
     procedure SyntaxErrorGivesOne;
     [Test]
@@ -282,6 +286,22 @@ begin
     '--no-index']));
   Assert.IsTrue(Pos('"with-statement"', OutputText) > 0, OutputText);
   TFile.WriteAllText(Path('Repo/atlas.json'), '{"rules": {"with-statement": "off"}}');
+  Assert.AreEqual(0, Run(['--check', Path('Repo/Src/Tief/Tief.pas'), '--format', 'json', '--fail-on', 'never',
+    '--no-index']));
+  Assert.IsFalse(Pos('"with-statement"', OutputText) > 0, OutputText);
+end;
+
+procedure TShellLinterTests.ExcludeRelativeToConfigurationInSubfolder;
+const
+  cUnitText = 'unit Tief;'#13#10'interface'#13#10'implementation'#13#10'procedure Lauf;'#13#10'begin'#13#10 +
+    '  with TObject.Create do'#13#10'    Free;'#13#10'end;'#13#10'end.'#13#10;
+begin
+  ForceDirectories(Path('Repo/.git'));
+  ForceDirectories(Path('Repo/Src/Tief'));
+  TFile.WriteAllText(Path('Repo/Src/Tief/Tief.pas'), cUnitText);
+  TFile.WriteAllText(Path('Repo/atlas.json'), '{"exclude": ["Src/Tief/**"]}');
+  Assert.AreEqual(0, Run(['--check', Path('Repo/Src'), '--format', 'json', '--fail-on', 'never', '--no-index']));
+  Assert.IsFalse(Pos('"with-statement"', OutputText) > 0, OutputText);
   Assert.AreEqual(0, Run(['--check', Path('Repo/Src/Tief/Tief.pas'), '--format', 'json', '--fail-on', 'never',
     '--no-index']));
   Assert.IsFalse(Pos('"with-statement"', OutputText) > 0, OutputText);

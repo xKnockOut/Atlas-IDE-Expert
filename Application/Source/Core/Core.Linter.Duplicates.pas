@@ -111,11 +111,11 @@ begin
 end;
 
 /// <summary>Rümpfe aller Quelltexte von AFiles, die weder atlas.json noch AExclude ausschließt.</summary>
-function UnitsOf(const AFiles: TArray<string>; const ARoot: string; const ASettings: TServerSettings;
+function UnitsOf(const AFiles: TArray<string>; const ARoot, AConfigRoot: string; const ASettings: TServerSettings;
   const AFilter: TFindingFilter; const AExclude: TArray<string>): TArray<TDuplicateBodyUnit>;
 var
   mIndex: Integer;
-  mRelative, mText: string;
+  mRelative, mRulePath, mText: string;
 begin
   Result := nil;
   for mIndex := 0 to High(AFiles) do
@@ -123,7 +123,9 @@ begin
     TServerActivity.Shared.SetProgress(mIndex, Length(AFiles));
     mRelative := StringReplace(ExtractRelativePath(IncludeTrailingPathDelimiter(ARoot), AFiles[mIndex]), '\', '/',
       [rfReplaceAll]);
-    if ASettings.IsExcluded(mRelative) or MatchesAny(AExclude, mRelative) or not AFilter.AcceptsFile(mRelative) or
+    mRulePath := StringReplace(TLinterFiles.RulePathOf(AConfigRoot, AFiles[mIndex], mRelative), '\', '/',
+      [rfReplaceAll]);
+    if ASettings.IsExcluded(mRulePath) or MatchesAny(AExclude, mRulePath) or not AFilter.AcceptsFile(mRelative) or
       not TLinterFiles.ReadText(AFiles[mIndex], mText) then
     begin
       Continue;
@@ -303,7 +305,7 @@ begin
   mRuleOptions := RuleOptionsOf(mSettings);
   mMinLines := TRuleOptions.Int(mRuleOptions, 'minLines', TDuplicateBodies.cMinBodyLines);
   mFiles := TLinterFiles.Collect(AOptions.CheckTarget, mSettings, AHost.InstalledVersions, mRoot, mSources);
-  mUnits := UnitsOf(mFiles, mRoot, mSettings, TLinterSettings.FilterOf(AOptions),
+  mUnits := UnitsOf(mFiles, mRoot, TLinterSettings.ConfigFolderOf(ATarget.ConfigRoot), mSettings, TLinterSettings.FilterOf(AOptions),
     TRuleOptions.Strings(mRuleOptions, 'exclude', nil));
   mGroups := TDuplicateBodies.Find(mUnits, mMinLines);
   mBaselinePath := BaselinePathOf(AOptions, ATarget.ConfigRoot);

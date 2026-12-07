@@ -25,6 +25,8 @@ type
     Options: TCommandLineOptions;
     Settings: TServerSettings;
     Root: string;
+    /// <summary>Ordner der atlas.json; Ausschlüsse gelten relativ zu ihm.</summary>
+    RulesRoot: string;
     Sources: TPascalSourceFunc;
     Filter: TFindingFilter;
     /// <summary>Mit --changed bzw. --diff geladen, sonst nil.</summary>
@@ -189,7 +191,8 @@ begin
   for mFileName in ACandidates do
   begin
     mRelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(ARun.Root), mFileName);
-    if ARun.Filter.AcceptsFile(mRelativePath) and not ARun.Settings.IsExcluded(mRelativePath) and
+    if ARun.Filter.AcceptsFile(mRelativePath) and
+      not ARun.Settings.IsExcluded(TLinterFiles.RulePathOf(ARun.RulesRoot, mFileName, mRelativePath)) and
       FormatFile(ARun, mFileName, mRelativePath, mItem) then
     begin
       Result := Result + [mItem];
@@ -207,6 +210,7 @@ begin
   mRun := Default(TLinterFormatRun);
   mRun.Options := AOptions;
   mRun.Settings := ASettings;
+  mRun.RulesRoot := TLinterSettings.ConfigFolderOf(AConfigRoot);
   mRun.Formatter := AHost.Formatter;
   mRun.Filter := Default(TFindingFilter);
   mRun.Filter.Units := AOptions.UnitFilter;
