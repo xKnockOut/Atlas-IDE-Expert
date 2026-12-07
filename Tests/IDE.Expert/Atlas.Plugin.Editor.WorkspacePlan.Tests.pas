@@ -45,6 +45,8 @@ type
     [Test]
     procedure NewFileUsesActiveProjectWithoutOwner;
     [Test]
+    procedure ProjectFilesComeBeforeOtherFiles;
+    [Test]
     procedure PolicyFromSetting;
   end;
 
@@ -464,6 +466,30 @@ begin
   Assert.AreEqual('', mPlanned.Creates[0].Project);
   Assert.AreEqual(1, Integer(Length(mPlanned.Files)));
   Assert.IsFalse(mPlanned.Files[0].HasBase);
+end;
+
+procedure TWorkspacePlanTests.ProjectFilesComeBeforeOtherFiles;
+var
+  mEnvironment: TFakeEnvironment;
+  mPlanned: TAtlasEditPlan;
+begin
+  mEnvironment := TFakeEnvironment.Create;
+  mEnvironment.AddFile('C:\P\P.dpr', 'program P;');
+  mEnvironment.AddFile('C:\P\Unit1.pas', 'unit Unit1;');
+  mEnvironment.AddFile('C:\P\P.dproj', '<Project/>');
+  mEnvironment.AddFile('C:\P\Gruppe.groupproj', '<Project/>');
+  mEnvironment.AddLoadedProject('C:\P\P.dproj');
+  // Formular-Kommentar umbenennen: .dpr im Editor, .dproj auf der Platte. Das Neuladen des Projekts nach dem
+  // Schreiben der .dproj liest die .dpr neu ein; ihre Änderung im Editor muss danach kommen.
+  mPlanned := Plan(Edit(nil, [FileEdits('C:\P\P.dpr', [Insert(0, 0, 'a')]),
+    FileEdits('C:\P\Unit1.pas', [Insert(0, 0, 'b')]), FileEdits('C:\P\P.dproj', [Insert(0, 0, 'c')]),
+    FileEdits('C:\P\Gruppe.groupproj', [Insert(0, 0, 'd')])]), mEnvironment);
+  Assert.AreEqual('', mPlanned.Error);
+  Assert.AreEqual(4, Integer(Length(mPlanned.Files)));
+  Assert.AreEqual('C:\P\P.dproj', mPlanned.Files[0].FileName);
+  Assert.AreEqual('C:\P\Gruppe.groupproj', mPlanned.Files[1].FileName);
+  Assert.AreEqual('C:\P\P.dpr', mPlanned.Files[2].FileName);
+  Assert.AreEqual('C:\P\Unit1.pas', mPlanned.Files[3].FileName);
 end;
 
 procedure TWorkspacePlanTests.PolicyFromSetting;
