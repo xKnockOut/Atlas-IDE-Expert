@@ -44,7 +44,8 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Common.Documents.AtomicFile;
 
 const
   cSection = 'monitor';
@@ -123,8 +124,6 @@ begin
 end;
 
 function TMonitorSettings.Save(const AFileName: string): Boolean;
-var
-  mTemp: string;
 begin
   Result := False;
   if AFileName = '' then
@@ -133,13 +132,7 @@ begin
   end;
   try
     ForceDirectories(ExtractFileDir(AFileName));
-    mTemp := AFileName + '.tmp';
-    TFile.WriteAllText(mTemp, ToText(TTextFiles.ReadQuietly(AFileName)), TEncoding.UTF8);
-    if TFile.Exists(AFileName) then
-    begin
-      TFile.Delete(AFileName);
-    end;
-    TFile.Move(mTemp, AFileName);
+    TAtomicFile.WriteText(AFileName, ToText(TTextFiles.ReadQuietly(AFileName)), TEncoding.UTF8);
     Result := True;
   except
     // lsp-ignore: catch-all-without-raise -- Ergebnis False; die Oberfläche meldet den Fehler

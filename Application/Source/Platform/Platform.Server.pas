@@ -64,8 +64,6 @@ type
     class procedure InstallGuards; static;
     /// <summary>Aufrufkette der Exception AError bis zum raise.</summary>
     class function StackTraceOf(AError: Exception): string; static;
-    /// <summary>Benennt ASource in ATarget um und ersetzt ein vorhandenes ATarget in einem Schritt.</summary>
-    class function MoveReplacing(const ASource, ATarget: string): Boolean; static;
     /// <summary>Warteschritt für das Warten auf eine Datei in AFolder (Antwort des Plugins): Unter Windows
     /// kehrt er zurück, sobald sich dort Dateinamen ändern, spätestens nach ASafetyMs; lässt sich der Ordner nicht
     /// beobachten, und unter Linux, schläft er APollMs.</summary>
@@ -86,10 +84,10 @@ uses
   Winapi.Windows,
   Atlas.Windows.Documents.PathCanonicalizer,
   Atlas.Windows.Documents.SharedRead,
+  Atlas.Windows.Documents.AtomicReplace,
   Atlas.Windows.Diagnostics.StackGuard,
   Atlas.Windows.Pascal.SystemColors;
 {$ELSE}
-  BaseUnix,
   Atlas.Linux.Documents.PathCanonicalizer;
 {$ENDIF}
 
@@ -194,6 +192,9 @@ begin
   TWindowsStackGuard.Install;
   // Lesen teilt auch Löschen, damit Plugin und zweiter Server Dateien atomar ersetzen können.
   TWindowsSharedRead.Install;
+  // Schreiben über eine Nachbardatei, die per POSIX-Ersetzen an die Stelle der alten tritt (wie im Plugin).
+  // Unter Linux ersetzt TAtomicFile ohne Ersetzer über rename(2).
+  TWindowsAtomicReplace.Install;
 {$ENDIF}
 end;
 
@@ -203,16 +204,6 @@ begin
   Result := AError.StackTrace;
 {$ELSE}
   Result := TStackTrace.OfException(AError);
-{$ENDIF}
-end;
-
-class function TServerPlatform.MoveReplacing(const ASource, ATarget: string): Boolean;
-begin
-{$IFDEF MSWINDOWS}
-  Result := MoveFileEx(PChar(ASource), PChar(ATarget), MOVEFILE_REPLACE_EXISTING);
-{$ELSE}
-  // rename(2) ersetzt ein vorhandenes Ziel atomar.
-  Result := FpRename(UTF8String(ASource), UTF8String(ATarget)) = 0;
 {$ENDIF}
 end;
 

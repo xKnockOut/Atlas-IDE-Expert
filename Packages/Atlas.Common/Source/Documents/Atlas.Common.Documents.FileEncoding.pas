@@ -23,7 +23,8 @@
 // LoadFromFile ohne Vorgabe fragt dort nach, sodass alle schreibenden Pfade
 // (MCP, Code-Aktionen, Schnellbefehle) dieselbe Vorgabe nutzen.
 //
-// Binäre Formulare (TPF0) schreibt SaveToFile nie zurück.
+// Binäre Formulare (TPF0) schreibt SaveToFile nie zurück. Geschrieben wird atomar
+// über TAtomicFile (Nachbardatei, dann in einem Schritt ersetzen).
 //
 // Die Prüfungen (UTF-8, BOM, Codepage, TPF0, Windows-1252, Zeilenenden) stehen
 // in Atlas.Text und gelten gleich im Plugin.
@@ -180,7 +181,8 @@ type
     /// <summary>LoadText in Zeilen; ein Umbruch am Ende ergibt wie bei TFile.ReadAllLines keine leere letzte
     /// Zeile.</summary>
     class function LoadLines(const AFileName: string): TArray<string>; static;
-    /// <summary>Schreibt AText; ein vorhandenes binäres Formular wird nie überschrieben (EFileEncodingError).</summary>
+    /// <summary>Schreibt AText atomar (TAtomicFile; EAtomicFileError, wenn das Ersetzen scheitert, die Datei bleibt
+    /// dann unverändert); ein vorhandenes binäres Formular wird nie überschrieben (EFileEncodingError).</summary>
     class procedure SaveToFile(const AFileName, AText: string; const AFormat: TFileFormat); static;
   end;
 
@@ -192,6 +194,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Encoding,
   Atlas.Text.Locked,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -958,9 +961,6 @@ begin
 end;
 
 class procedure TFileEncoding.SaveToFile(const AFileName, AText: string; const AFormat: TFileFormat);
-var
-  mStream: TFileStream;
-  mBytes: TBytes;
 begin
   // Binäre Formulare nie überschreiben (#121): Positionen und Text passen nicht zur Datei.
   if IsBinaryFormFile(AFileName) then
@@ -968,16 +968,8 @@ begin
     // Ohne Dateinamen (#647): die Meldung kann im Diagnoseprotokoll landen.
     raise EFileEncodingError.Create(cTexts[TFileEncodingText.AFormStoredAsBinary].Text);
   end;
-  mBytes := Encode(AText, AFormat);
-  mStream := TFileStream.Create(AFileName, fmCreate);
-  try
-    if Length(mBytes) > 0 then
-    begin
-      mStream.WriteBuffer(mBytes[0], Length(mBytes));
-    end;
-  finally
-    mStream.Free;
-  end;
+  // Atomar: Ein Abbruch mitten im Schreiben hinterlässt nie eine leere oder halbe Quelldatei.
+  TAtomicFile.WriteBytes(AFileName, Encode(AText, AFormat));
 end;
 
 initialization

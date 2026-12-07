@@ -34,6 +34,7 @@ uses
   System.Classes,
   System.IOUtils,
   System.JSON,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Text.LogMarks,
   Atlas.Common.Diagnostics.Anonymizer,
   Platform.Server,
@@ -103,15 +104,9 @@ begin
 end;
 
 class procedure TLinterOutput.SaveUtf8(const AFileName, AText: string);
-var
-  mEncoding: TEncoding;
 begin
-  mEncoding := TUTF8Encoding.Create(False);
-  try
-    TFile.WriteAllText(AFileName, AText, mEncoding);
-  finally
-    mEncoding.Free;
-  end;
+  // Ohne BOM, atomar: Ein Abbruch hinterlässt keinen halben Bericht und keine halbe Baseline.
+  TAtomicFile.WriteBytes(AFileName, TEncoding.UTF8.GetBytes(AText));
 end;
 
 /// <summary>ATimings mit name#N statt der Unit-Namen.</summary>

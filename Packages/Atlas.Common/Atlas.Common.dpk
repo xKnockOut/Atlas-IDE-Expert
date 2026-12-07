@@ -67,6 +67,7 @@ contains
   Atlas.Common.Documents.FileBatch in 'Source\Documents\Atlas.Common.Documents.FileBatch.pas',
   Atlas.Common.Documents.TextDocument in 'Source\Documents\Atlas.Common.Documents.TextDocument.pas',
   Atlas.Common.Documents.FileEncoding in 'Source\Documents\Atlas.Common.Documents.FileEncoding.pas',
+  Atlas.Common.Documents.AtomicFile in 'Source\Documents\Atlas.Common.Documents.AtomicFile.pas',
   Atlas.Common.Projects.Contract in 'Source\Projects\Atlas.Common.Projects.Contract.pas',
   Atlas.Common.Projects.Contract.Group in 'Source\Projects\Contract\Atlas.Common.Projects.Contract.Group.pas',
   Atlas.Common.Projects.Facts in 'Source\Projects\Atlas.Common.Projects.Facts.pas',

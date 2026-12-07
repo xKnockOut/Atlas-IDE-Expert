@@ -68,6 +68,7 @@ implementation
 uses
   System.IOUtils,
   System.DateUtils,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Text.Files;
 
 { TCoreCompilerEditions }
@@ -117,7 +118,7 @@ begin
   end;
   try
     ForceDirectories(ExtractFileDir(FFileName));
-    TFile.WriteAllText(FFileName, FCache.ToJson, TEncoding.UTF8);
+    TAtomicFile.WriteText(FFileName, FCache.ToJson, TEncoding.UTF8);
   except
     on E: Exception do
       FLogger.Warning('Erkannte Delphi-Ausgaben nicht gespeichert: ' + E.ClassName);

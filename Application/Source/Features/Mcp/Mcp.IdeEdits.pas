@@ -64,6 +64,7 @@ implementation
 uses
   System.IOUtils,
   System.JSON,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts;
 
 type
@@ -211,8 +212,7 @@ begin
   mRequest := TPath.Combine(AInbox, mId + '.json');
   mAnswer := TPath.Combine(AInbox, mId + '.result.json');
   ForceDirectories(AInbox);
-  TFile.WriteAllText(mRequest + '.tmp', RequestText(AEdit), TEncoding.UTF8);
-  TFile.Move(mRequest + '.tmp', mRequest);
+  TAtomicFile.WriteText(mRequest, RequestText(AEdit), TEncoding.UTF8);
   if not AwaitAnswer(mAnswer, cAnswerMs, AWait, AClock) then
   begin
     // Nicht übernommen: zurückziehen und selbst schreiben.
