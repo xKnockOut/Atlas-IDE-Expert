@@ -2111,6 +2111,8 @@ uses
   Atlas.IDE.Base.Foundation.Snippets in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Snippets.pas',
   Atlas.Vcl.Popup.Area in '..\Packages\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Area.pas',
   Atlas.IDE.Base.Core.Session.Sources.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Session.Sources.Tests.pas',
+  Atlas.IDE.Base.Core.Session.InsightManager in '..\Packages\Atlas.IDE.Base\Source\Core\Session\Atlas.IDE.Base.Core.Session.InsightManager.pas',
+  Atlas.IDE.Base.Core.Session.InsightManager.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Session.InsightManager.Tests.pas',
   Atlas.IDE.Base.Core.Host.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Host.Tests.pas',
   Atlas.Plugin.Status.IndexStore in '..\Packages\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.IndexStore.pas',
   Atlas.Core.Status.Tests in 'IDE.Expert\Atlas.Core.Status.Tests.pas',

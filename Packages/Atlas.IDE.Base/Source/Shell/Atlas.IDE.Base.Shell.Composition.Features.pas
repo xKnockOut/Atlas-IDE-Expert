@@ -39,6 +39,9 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Platform.StructureSwitch,
+  Atlas.IDE.Base.Platform.InsightManagerSwitch,
+  Atlas.IDE.Base.Core.Session.Sources,
+  Atlas.IDE.Base.Core.Session.InsightManager,
   Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
@@ -311,6 +314,31 @@ begin
     [ALoadMs, ALimit, StartTimes.Total, mParts]));
 end;
 
+/// <summary>Nach dem Laden aller Packages: Ohne Modul mit Vervollständigung oder Parameter-Hint den
+/// Code-Insight-Manager der IDE wählen, sonst bliebe der Editor ohne Liste; mit einem solchen Modul zurückstellen,
+/// was Atlas umgestellt hat. Wirkt ab dem nächsten Start der IDE.</summary>
+procedure SyncInsightManager;
+const
+  cInsightManagerSwitched = 'Code-Insight-Manager der IDE auf %s gestellt, wirkt ab dem nächsten Start'; // german-ok
+var
+  mState, mNext: TAtlasInsightManagerState;
+begin
+  if not TAtlasIdeInsightManagerSwitch.Read(mState.Manager, mState.SwitchedByAtlas) then
+  begin
+    Exit;
+  end;
+  mNext := TAtlasInsightManagerChoice.Next(mState, (TAtlasCodeInsightSources.Completion <> nil) or
+    (TAtlasCodeInsightSources.Signature <> nil));
+  if (mNext.Manager = mState.Manager) and (mNext.SwitchedByAtlas = mState.SwitchedByAtlas) then
+  begin
+    Exit;
+  end;
+  if TAtlasIdeInsightManagerSwitch.Write(mNext.Manager, mNext.SwitchedByAtlas) then
+  begin
+    TAtlasGuard.Log(Format(cInsightManagerSwitched, [mNext.Manager]));
+  end;
+end;
+
 procedure ReportStartup(ALoadMs: Int64);
 var
   mLimit: Integer;
@@ -320,6 +348,7 @@ begin
   begin
     SafeMode.Loaded(ALoadMs);
   end;
+  SyncInsightManager;
   if StartTimes = nil then
   begin
     Exit;

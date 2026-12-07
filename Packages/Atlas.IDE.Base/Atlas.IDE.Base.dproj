@@ -593,6 +593,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Contract.Sync.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Flow.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.StructureSwitch.pas"/>
+        <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.InsightManagerSwitch.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Signal.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Registry.pas"/>
@@ -639,6 +640,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.CodeEdits.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.CodeInsight.pas"/>
         <DCCReference Include="Source\Core\Session\Atlas.IDE.Base.Core.Session.Sources.pas"/>
+        <DCCReference Include="Source\Core\Session\Atlas.IDE.Base.Core.Session.InsightManager.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.EditorServices.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.BaseServices.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ExpressionCompletion.pas"/>
