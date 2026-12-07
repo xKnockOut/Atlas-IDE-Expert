@@ -41,6 +41,14 @@ type
     [Test]
     [Category('Benchmark')]
     procedure BenchmarkManyUnits;
+    /// <summary>Auswahl über die Dateien einer großen Projektgruppe: früher je Unit eine Suche durch alle Dateien
+    /// (Atlas-Doku riss das Zeitlimit des Servers).</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure BenchmarkSelectManyFiles;
+    /// <summary>Abbruch: Analyze hört nach der laufenden Unit auf (Baum des Doku-Fensters im Hintergrund).</summary>
+    [Test]
+    procedure CancelledStopsAfterCurrentUnit;
   end;
 
 implementation
@@ -316,6 +324,63 @@ begin
   Assert.AreEqual(4000, mResult.Total);
   // 400 Units mit Rumpfsuche: großzügige Grenze, gemessen werden etwa 0,1 s.
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 5000, IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
+end;
+
+procedure TDocCoverageAnalysisTests.BenchmarkSelectManyFiles;
+const
+  cCount = 20000;
+var
+  mUnits: TArray<TUnitIndex>;
+  mFiles: TArray<string>;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+  mSelected: TArray<TUnitIndex>;
+begin
+  SetLength(mUnits, cCount);
+  SetLength(mFiles, cCount div 2);
+  for mIndex := 0 to High(mUnits) do
+  begin
+    mUnits[mIndex] := Default(TUnitIndex);
+    mUnits[mIndex].UnitName := 'Unit' + IntToStr(mIndex);
+    mUnits[mIndex].FileName := 'C:\P\Src\Unit' + IntToStr(mIndex) + '.pas';
+  end;
+  // Jede zweite Unit gehört zum Projekt, in anderer Schreibweise und mit Schrägstrichen.
+  for mIndex := 0 to High(mFiles) do
+  begin
+    mFiles[mIndex] := 'c:/p/src/UNIT' + IntToStr(2 * mIndex) + '.pas';
+  end;
+  mWatch := TStopwatch.StartNew;
+  mSelected := TDocCoverage.Select(mUnits, '', mFiles);
+  mWatch.Stop;
+  Assert.AreEqual(cCount div 2, Integer(Length(mSelected)));
+  Assert.AreEqual('Unit0', mSelected[0].UnitName);
+  Assert.AreEqual('Unit2', mSelected[1].UnitName);
+  // Linear gemessen wenige Millisekunden; quadratisch waren es viele Sekunden.
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 1000, IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
+  mUnits := nil;
+  mFiles := nil;
+  mSelected := nil;
+end;
+
+procedure TDocCoverageAnalysisTests.CancelledStopsAfterCurrentUnit;
+var
+  mInput: TDocCoverageInput;
+  mResult: TDocCoverageResult;
+  mAsked: Integer;
+begin
+  mAsked := 0;
+  mInput := Input(Units);
+  mInput.Cancelled :=
+    function: Boolean
+    begin
+      Inc(mAsked);
+      Result := mAsked > 1;
+    end;
+  mResult := TDocCoverage.Analyze(mInput, TDocCoverageOptions.Default);
+  // Nur Kunden gezählt (wie in CountsPublicMembersAndFreeRoutines), Werkzeug nicht mehr.
+  Assert.AreEqual(1, Integer(Length(mResult.Units)));
+  Assert.AreEqual('Kunden', mResult.Units[0].Name);
+  Assert.AreEqual(2, mAsked);
 end;
 
 end.

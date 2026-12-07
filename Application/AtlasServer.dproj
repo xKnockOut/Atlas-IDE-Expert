@@ -471,6 +471,7 @@
         <DCCReference Include="Source\Core\Core.Linter.DocServe.pas"/>
         <DCCReference Include="Source\Core\Core.DocServe.Pages.pas"/>
         <DCCReference Include="Source\Core\Core.DocServe.Site.pas"/>
+        <DCCReference Include="Source\Core\Core.DocBrowser.TreeJob.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Hotspots.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Mutation.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Formatting.pas"/>

@@ -67,6 +67,10 @@ type
     Documented: Integer;
     Percent: Double;
     Units: TArray<TAtlasDocUnitEntry>;
+    /// <summary>Der Server rechnet den Baum noch ("pending"); später neu fragen. Ohne Zahlen und Units.</summary>
+    Pending: Boolean;
+    /// <summary>Älterer Baum ("stale"); der Server rechnet den aktuellen, später neu fragen.</summary>
+    Stale: Boolean;
   end;
 
   /// <summary>Gerüst nach "///" (#88) für „Doku anlegen“: einfügen vor Zeile Line (1-basiert).</summary>

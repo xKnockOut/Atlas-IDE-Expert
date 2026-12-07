@@ -3,6 +3,8 @@
 // atlas/docTree, atlas/docPage und atlas/docSearch der Komposition (#2429): Projektdateien aus den Diensten,
 // Unit und Pfad bzw. Suchtext aus der Anfrage, unbekannte Seite als null, fehlende Angaben als InvalidParams.
 // atlas/docServe (#2430): Adresse der Webseiten, einmal gestartet; ohne Port keine.
+// atlas/docTree im Server (TShellDocTree): erst "pending", dann der Baum; nach einer Änderung am Index der alte als
+// "stale", bis der neue fertig ist.
 
 interface
 
@@ -27,6 +29,10 @@ type
     /// <summary>Baum über die Projektdateien der Dienste.</summary>
     [Test]
     procedure TreeCoversProjectFiles;
+    /// <summary>Baum im Hintergrund: sofort "pending", danach der Baum; nach einer Änderung "stale", dann neu.
+    /// </summary>
+    [Test]
+    procedure TreeInBackgroundPendingThenStale;
     /// <summary>Seite zu Unit und Pfad; ohne Pfad die Unit; unbekannt null.</summary>
     [Test]
     procedure PageByUnitAndPath;
@@ -188,6 +194,48 @@ procedure TShellDocBrowserRequestTests.TreeCoversProjectFiles;
 begin
   Assert.Contains(Answer(FServices, TShellDocBrowserRequest.cTreeMethod, '{}'),
     '"name":"Farben","file":"C:/P/Farben.pas","total":1,"documented":0');
+end;
+
+/// <summary>Antwort von ATree auf AJson als Text.</summary>
+function TreeAnswer(ATree: TShellDocTree; const AJson: string): string;
+var
+  mParams, mResult: TJSONValue;
+begin
+  mParams := TJSONObject.ParseJSONValue(AJson);
+  try
+    mResult := ATree.Answer(mParams);
+    try
+      Result := mResult.ToJSON([]);
+    finally
+      mResult.Free;
+    end;
+  finally
+    mParams.Free;
+  end;
+end;
+
+procedure TShellDocBrowserRequestTests.TreeInBackgroundPendingThenStale;
+var
+  mTree: TShellDocTree;
+  mText: string;
+begin
+  mTree := TShellDocTree.Create(FServices);
+  try
+    Assert.AreEqual('{"pending":true}', TreeAnswer(mTree, '{}'));
+    mTree.WaitIdle;
+    mText := TreeAnswer(mTree, '{}');
+    Assert.Contains(mText, '"name":"Farben","file":"C:/P/Farben.pas","total":1,"documented":0');
+    Assert.IsFalse(Pos('stale', mText) > 0, mText);
+    // Neuer Stand des Index: der alte Baum, markiert, bis der neue fertig ist.
+    FServices.Index.AddUnit(TIndexExtractor.ExtractText(cUnit, cFile, nil));
+    mText := TreeAnswer(mTree, '{}');
+    Assert.Contains(mText, '"name":"Farben"');
+    Assert.Contains(mText, '"stale":true');
+    mTree.WaitIdle;
+    Assert.IsFalse(Pos('stale', TreeAnswer(mTree, '{}')) > 0);
+  finally
+    mTree.Free;
+  end;
 end;
 
 procedure TShellDocBrowserRequestTests.PageByUnitAndPath;

@@ -425,6 +425,7 @@ uses
   Core.Linter.DocServe in 'Source\Core\Core.Linter.DocServe.pas',
   Core.DocServe.Pages in 'Source\Core\Core.DocServe.Pages.pas',
   Core.DocServe.Site in 'Source\Core\Core.DocServe.Site.pas',
+  Core.DocBrowser.TreeJob in 'Source\Core\Core.DocBrowser.TreeJob.pas',
   Core.Linter.Hotspots in 'Source\Core\Core.Linter.Hotspots.pas',
   Core.Linter.Mutation in 'Source\Core\Core.Linter.Mutation.pas',
   Core.Linter.Formatting in 'Source\Core\Core.Linter.Formatting.pas',
