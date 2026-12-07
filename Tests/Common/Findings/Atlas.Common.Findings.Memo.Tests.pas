@@ -20,6 +20,13 @@ type
     procedure FileNameIgnoresCase;
     [Test]
     procedure DropsLeastRecentlyUsed;
+    /// <summary>Die Projektprüfung legt die Treffer vieler ungeöffneter Dateien ab; die geöffnete Datei behält ihren
+    /// Eintrag, sonst findet die Korrektur aus dem Befund-Hover nichts mehr.</summary>
+    [Test]
+    procedure KeepsOpenFileWhileClosedFilesFill;
+    /// <summary>Sind alle Einträge geöffnet, fällt wieder der am längsten nicht benutzte heraus.</summary>
+    [Test]
+    procedure DropsOldestOpenFileWhenAllAreOpen;
     [Test]
     procedure HandsOutCopies;
     [Test]
@@ -216,6 +223,52 @@ begin
   Assert.IsTrue(mMemo.TryGet('C:\P\U1.pas', cText, mFound), 'zuletzt benutzt bleibt');
   Assert.IsFalse(mMemo.TryGet('C:\P\U2.pas', cText, mFound), 'ältester fällt heraus');
   Assert.IsTrue(mMemo.TryGet('C:\P\Neu.pas', cText, mFound));
+end;
+
+/// <summary>Nur cFileName ist geöffnet.</summary>
+function OnlyMainOpen(const AFileName: string): Boolean;
+begin
+  Result := SameText(AFileName, cFileName);
+end;
+
+function AllOpen(const AFileName: string): Boolean;
+begin
+  Result := AFileName <> '';
+end;
+
+procedure TRuleFindingsMemoTests.KeepsOpenFileWhileClosedFilesFill;
+var
+  mMemo: IRuleFindingsMemo;
+  mFound: TArray<TRuleFinding>;
+  mIndex: Integer;
+begin
+  mMemo := TRuleFindingsMemo.CreateForOpenFiles(OnlyMainOpen);
+  mMemo.Put(cFileName, cText, [Finding('regel-a', 2, 'Korrektur A')]);
+  for mIndex := 1 to 2 * TRuleFindingsMemo.cMaxEntries do
+  begin
+    mMemo.Put(Format('C:\P\U%d.pas', [mIndex]), cText, nil);
+  end;
+  Assert.IsTrue(mMemo.TryGet(cFileName, cText, mFound), 'geöffnete Datei bleibt');
+  Assert.AreEqual('regel-a', mFound[0].RuleId);
+  Assert.IsTrue(mMemo.TryGet(Format('C:\P\U%d.pas', [2 * TRuleFindingsMemo.cMaxEntries]), cText, mFound),
+    'zuletzt abgelegte ungeöffnete Datei bleibt');
+  Assert.IsFalse(mMemo.TryGet('C:\P\U1.pas', cText, mFound), 'älteste ungeöffnete fällt heraus');
+  mFound := nil;
+end;
+
+procedure TRuleFindingsMemoTests.DropsOldestOpenFileWhenAllAreOpen;
+var
+  mMemo: IRuleFindingsMemo;
+  mFound: TArray<TRuleFinding>;
+  mIndex: Integer;
+begin
+  mMemo := TRuleFindingsMemo.CreateForOpenFiles(AllOpen);
+  for mIndex := 1 to TRuleFindingsMemo.cMaxEntries + 1 do
+  begin
+    mMemo.Put(Format('C:\P\U%d.pas', [mIndex]), cText, nil);
+  end;
+  Assert.IsFalse(mMemo.TryGet('C:\P\U1.pas', cText, mFound), 'ältester fällt heraus');
+  Assert.IsTrue(mMemo.TryGet('C:\P\U2.pas', cText, mFound));
 end;
 
 procedure TRuleFindingsMemoTests.HandsOutCopies;

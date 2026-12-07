@@ -93,6 +93,8 @@ type
     procedure FreeWorkspaces;
     /// <summary>Text einer Datei; geöffnete Dokumente haben Vorrang vor der Platte.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Ist AFileName im Editor geöffnet (im Dokumentspeicher)?</summary>
+    function IsOpen(const AFileName: string): Boolean;
     /// <summary>Projektdateien aller Ordner und geöffnete Dateien außerhalb der Projekte.</summary>
     function ProjectFiles: TArray<string>;
     /// <summary>Dateien der Projektprüfung: ProjectFiles ohne Testunits, wenn excludeTests gilt.</summary>
@@ -208,6 +210,7 @@ begin
   Result.Queries := FServices.Queries;
   Result.EnsureUnit := FFolders.EnsureUnitFunc();
   Result.ReadText := ReadText;
+  Result.IsOpen := IsOpen;
 end;
 
 function TShellCore.SourcesServices: TShellSourcesServices;
@@ -281,6 +284,13 @@ end;
 procedure TShellCore.FreeWorkspaces;
 begin
   FWorkspaces.FreeWorkspaces;
+end;
+
+function TShellCore.IsOpen(const AFileName: string): Boolean;
+var
+  mDocument: ITextDocument;
+begin
+  Result := (FServices.Documents <> nil) and FServices.Documents.TryGet(TDocumentUris.FromPath(AFileName), mDocument);
 end;
 
 function TShellCore.ReadText(const AFileName: string; out AText: string): Boolean;

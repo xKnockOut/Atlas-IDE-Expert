@@ -16,7 +16,10 @@
 // - Await: nur abgelegte Treffer oder die eines laufenden Laufs am selben Text, nie ein eigener Lauf. Die
 //   Glühbirne fragt so (ein eigener Lauf aller Regeln dauert in einer Unit mit 27.000
 //   Zeilen rund 9 s); den Lauf übernimmt die Diagnose, die bei jeder Änderung ohnehin prüft.
-// - Höchstens MaxEntries Dateien; der am längsten nicht benutzte Eintrag fällt heraus.
+// - Höchstens MaxEntries Dateien; der am längsten nicht benutzte Eintrag fällt heraus, zuerst einer nicht
+//   geöffneten Datei (CreateForOpenFiles). Die Projektprüfung legt die Treffer vieler ungeöffneter Units ab; sie
+//   verdrängten sonst die geöffnete Datei, deren Befunde der Editor weiter zeigt, und die Korrektur aus dem
+//   Befund-Hover fand danach nichts mehr (Glühbirne und Hover rechnen nicht selbst).
 // - Threadsicher; Treffer gehen als Kopie hinein und heraus.
 
 interface
@@ -29,6 +32,10 @@ uses
 type
   /// <summary>Rechnet die Treffer der Prüfregeln einer Datei.</summary>
   TRuleFindingsRun = reference to function: TArray<TRuleFinding>;
+
+  /// <summary>Ist AFileName im Editor geöffnet? Darf andere Sperren nehmen; das Memo fragt nie unter seiner Sperre.
+  /// </summary>
+  TRuleFindingsOpenFile = reference to function(const AFileName: string): Boolean;
 
   /// <summary>Zuletzt gerechnete Treffer der Prüfregeln je Datei und Text.</summary>
   IRuleFindingsMemo = interface
@@ -60,6 +67,9 @@ type
       Text: string;
       Findings: TArray<TRuleFinding>;
       Used: Int64;
+      /// <summary>Die Datei war beim Ablegen geöffnet: fällt erst heraus, wenn kein ungeöffneter Eintrag mehr da ist.
+      /// </summary>
+      Open: Boolean;
     end;
   private
     FLock: TObject;
@@ -68,8 +78,13 @@ type
     /// <summary>Laufende Läufe: Schlüssel der Datei -> Text. Unter FLock; Release weckt Wartende mit PulseAll.
     /// </summary>
     FRunning: TDictionary<string, string>;
-    /// <summary>Den am längsten nicht benutzten Eintrag entfernen; nur unter FLock.</summary>
+    /// <summary>nil: Alle Einträge zählen als ungeöffnet (reine Reihenfolge der Benutzung).</summary>
+    FIsOpen: TRuleFindingsOpenFile;
+    /// <summary>Den am längsten nicht benutzten Eintrag entfernen, zuerst unter den ungeöffneten; nur unter FLock.
+    /// </summary>
     procedure DropOldest;
+    /// <summary>Ältester Eintrag mit Open = AOpen; '' ohne.</summary>
+    function OldestKey(AOpen: Boolean): string;
     /// <summary>Abgelegte Treffer zu AKey und AText; nur unter FLock.</summary>
     function Lookup(const AKey, AText: string; out AFindings: TArray<TRuleFinding>): Boolean;
     /// <summary>True: Der Aufrufer rechnet AKey/AText jetzt selbst. False mit ACached: abgelegte Treffer. False
@@ -78,6 +93,9 @@ type
     procedure Release(const AKey, AText: string);
   public
     constructor Create;
+    /// <summary>Wie Create; Einträge der Dateien, für die AIsOpen beim Ablegen True liefert, bleiben vor allen
+    /// anderen.</summary>
+    constructor CreateForOpenFiles(const AIsOpen: TRuleFindingsOpenFile);
     destructor Destroy; override;
     procedure Put(const AFileName, AText: string; const AFindings: TArray<TRuleFinding>);
     function TryGet(const AFileName, AText: string; out AFindings: TArray<TRuleFinding>): Boolean;
@@ -99,6 +117,12 @@ begin
   FRunning := TDictionary<string, string>.Create;
 end;
 
+constructor TRuleFindingsMemo.CreateForOpenFiles(const AIsOpen: TRuleFindingsOpenFile);
+begin
+  Create;
+  FIsOpen := AIsOpen;
+end;
+
 destructor TRuleFindingsMemo.Destroy;
 begin
   FRunning.Free;
@@ -107,22 +131,33 @@ begin
   inherited;
 end;
 
-procedure TRuleFindingsMemo.DropOldest;
+function TRuleFindingsMemo.OldestKey(AOpen: Boolean): string;
 var
   mPair: TPair<string, TEntry>;
-  mOldest: string;
   mUsed: Int64;
 begin
-  mOldest := '';
+  Result := '';
   mUsed := High(Int64);
   for mPair in FEntries do
   begin
     // Bei Gleichstand der kleinere Schlüssel: Die Reihenfolge des Wörterbuchs ist nicht festgelegt.
-    if (mPair.Value.Used < mUsed) or ((mPair.Value.Used = mUsed) and (mPair.Key < mOldest)) then
+    if (mPair.Value.Open = AOpen) and ((mPair.Value.Used < mUsed) or ((mPair.Value.Used = mUsed) and
+      (mPair.Key < Result))) then
     begin
-      mOldest := mPair.Key;
+      Result := mPair.Key;
       mUsed := mPair.Value.Used;
     end;
+  end;
+end;
+
+procedure TRuleFindingsMemo.DropOldest;
+var
+  mOldest: string;
+begin
+  mOldest := OldestKey(False);
+  if mOldest = '' then
+  begin
+    mOldest := OldestKey(True);
   end;
   FEntries.Remove(mOldest);
 end;
@@ -186,6 +221,8 @@ begin
   mKey := AnsiUpperCase(AFileName);
   mEntry.Text := AText;
   mEntry.Findings := Copy(AFindings);
+  // Außerhalb der Sperre fragen: AIsOpen darf die Sperre des Dokumentspeichers nehmen.
+  mEntry.Open := Assigned(FIsOpen) and FIsOpen(AFileName);
   System.TMonitor.Enter(FLock);
   try
     Inc(FClock);
