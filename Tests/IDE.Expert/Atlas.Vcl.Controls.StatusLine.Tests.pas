@@ -9,7 +9,7 @@ uses
 
 type
   [TestFixture]
-  TAtlasStatusLineTests = class
+  TAtlasStatusLabelTests = class
   public
     [Test]
     procedure DefaultsBottomEllipsisEmpty;
@@ -27,20 +27,20 @@ uses
   Vcl.Forms,
   Atlas.Vcl.Controls.StatusLine;
 
-{ TAtlasStatusLineTests }
+{ TAtlasStatusLabelTests }
 
-procedure TAtlasStatusLineTests.DefaultsBottomEllipsisEmpty;
+procedure TAtlasStatusLabelTests.DefaultsBottomEllipsisEmpty;
 var
   mForm: TForm;
-  mLine: TAtlasStatusLine;
+  mLine: TAtlasStatusLabel;
 begin
   mForm := TForm.CreateNew(nil);
   try
-    mLine := TAtlasStatusLine.Create(mForm);
+    mLine := TAtlasStatusLabel.Create(mForm);
     mLine.Parent := mForm;
-    Assert.IsTrue(mLine.Align = alBottom, 'alBottom');
+    Assert.AreEqual<TAlign>(alBottom, mLine.Align, 'alBottom');
     Assert.IsTrue(mLine.AlignWithMargins, 'mit Rand');
-    Assert.IsTrue(mLine.EllipsisPosition = epEndEllipsis, 'Kürzung am Ende');
+    Assert.AreEqual<TEllipsisPosition>(epEndEllipsis, mLine.EllipsisPosition, 'Kürzung am Ende');
     Assert.IsFalse(mLine.ShowAccelChar, 'ohne Kürzel');
     Assert.AreEqual('', string(mLine.Caption));
   finally
@@ -48,14 +48,14 @@ begin
   end;
 end;
 
-procedure TAtlasStatusLineTests.ShowFullFollowsCaption;
+procedure TAtlasStatusLabelTests.ShowFullFollowsCaption;
 var
   mForm: TForm;
-  mLine: TAtlasStatusLine;
+  mLine: TAtlasStatusLabel;
 begin
   mForm := TForm.CreateNew(nil);
   try
-    mLine := TAtlasStatusLine.Create(mForm);
+    mLine := TAtlasStatusLabel.Create(mForm);
     mLine.Parent := mForm;
     mLine.ShowFull := True;
     mLine.Caption := '3 von 7';
@@ -66,14 +66,14 @@ begin
   end;
 end;
 
-procedure TAtlasStatusLineTests.WithoutShowFullHintStays;
+procedure TAtlasStatusLabelTests.WithoutShowFullHintStays;
 var
   mForm: TForm;
-  mLine: TAtlasStatusLine;
+  mLine: TAtlasStatusLabel;
 begin
   mForm := TForm.CreateNew(nil);
   try
-    mLine := TAtlasStatusLine.Create(mForm);
+    mLine := TAtlasStatusLabel.Create(mForm);
     mLine.Parent := mForm;
     mLine.Hint := 'fest';
     mLine.Caption := 'anders';

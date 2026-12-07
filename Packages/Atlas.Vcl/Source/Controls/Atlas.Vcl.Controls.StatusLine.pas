@@ -17,7 +17,7 @@ uses
   Vcl.StdCtrls;
 
 type
-  TAtlasStatusLine = class(TLabel)
+  TAtlasStatusLabel = class(TLabel)
   private
     FShowFull: Boolean;
     procedure SetShowFull(AValue: Boolean);
@@ -35,9 +35,9 @@ uses
   Vcl.Graphics,
   Atlas.Vcl.Theme.Service;
 
-{ TAtlasStatusLine }
+{ TAtlasStatusLabel }
 
-constructor TAtlasStatusLine.Create(AOwner: TComponent);
+constructor TAtlasStatusLabel.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   Align := alBottom;
@@ -48,7 +48,7 @@ begin
   Caption := '';
 end;
 
-procedure TAtlasStatusLine.SetShowFull(AValue: Boolean);
+procedure TAtlasStatusLabel.SetShowFull(AValue: Boolean);
 begin
   FShowFull := AValue;
   if FShowFull then
@@ -58,7 +58,7 @@ begin
   end;
 end;
 
-procedure TAtlasStatusLine.CMTextChanged(var Message: TMessage);
+procedure TAtlasStatusLabel.CMTextChanged(var Message: TMessage);
 begin
   inherited;
   if FShowFull then

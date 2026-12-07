@@ -294,8 +294,8 @@ begin
   FIgnore := TAtlasDebugIgnoreList.Empty;
   FHooks := TAtlasDebugExceptionsHooks.Create;
   FFilterBar := TAtlasDebugExceptionsFilterBar.CreateIn(Self, FilterChange, FilterKeyDown);
-  // Schmales Fenster: mit „…“ kürzen statt abschneiden (TAtlasStatusLine).
-  FSummary := TAtlasStatusLine.Create(Self);
+  // Schmales Fenster: mit „…“ kürzen statt abschneiden (TAtlasStatusLabel).
+  FSummary := TAtlasStatusLabel.Create(Self);
   FSummary.Parent := Self;
   // Aufrufstapel des gewählten Eintrags (#578) über der Summe.
   FStack := TAtlasDebugExceptionStack.CreateIn(Self);

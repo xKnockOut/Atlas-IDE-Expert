@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.UnitProfile.Layout.Tests;
 
-// Reiter „Atlas“ (#2654), Rechnungen: Pascal-Dateien, Einstellung der Abschnitte, Reihenfolge der Abschnitte,
-// Sortierung der Zeilen nach Schwere, Spalten nach Breite.
+// Reiter „Atlas“ (#2654), Rechnungen: Pascal-Dateien, Datei des Reiters (auch für die .dpr eines Projekts),
+// Einstellung der Abschnitte, Reihenfolge der Abschnitte, Sortierung der Zeilen nach Schwere, Spalten nach Breite.
 
 interface
 
@@ -19,6 +19,12 @@ type
     [TestCase('dfm', 'Kunden.dfm,False')]
     [TestCase('inc', 'Defines.inc,False')]
     procedure PascalFiles(const AFileName: string; AExpected: Boolean);
+    [Test]
+    procedure UnitKeepsItsOwnFile;
+    [Test]
+    procedure ProjectShowsItsSource;
+    [Test]
+    procedure WithoutPascalFileNothing;
     [Test]
     procedure NormalizeKeepsKnownInFixedOrder;
     [Test]
@@ -42,6 +48,28 @@ uses
 procedure TAtlasUnitProfileLayoutTests.PascalFiles(const AFileName: string; AExpected: Boolean);
 begin
   Assert.AreEqual(AExpected, TAtlasUnitProfileLayout.IsPascalFile(AFileName));
+end;
+
+procedure TAtlasUnitProfileLayoutTests.UnitKeepsItsOwnFile;
+begin
+  Assert.AreEqual('C:\Q\Kunden.pas', TAtlasUnitProfileLayout.ProfileFile('C:\Q\Kunden.pas',
+    TArray<string>.Create('C:\Q\Kunden.dfm', 'C:\Q\Andere.pas')));
+end;
+
+procedure TAtlasUnitProfileLayoutTests.ProjectShowsItsSource;
+begin
+  // Die IDE nennt für den Editor der .dpr die Projektdatei (.dproj) des Moduls.
+  Assert.AreEqual('C:\Q\Projekt.dpr', TAtlasUnitProfileLayout.ProfileFile('C:\Q\Projekt.dproj',
+    TArray<string>.Create('C:\Q\Projekt.dproj', 'C:\Q\Projekt.dpr')));
+  Assert.AreEqual('C:\Q\Paket.dpk', TAtlasUnitProfileLayout.ProfileFile('C:\Q\Paket.dproj',
+    TArray<string>.Create('C:\Q\Paket.dpk')));
+end;
+
+procedure TAtlasUnitProfileLayoutTests.WithoutPascalFileNothing;
+begin
+  Assert.AreEqual('', TAtlasUnitProfileLayout.ProfileFile('C:\Q\Gruppe.groupproj',
+    TArray<string>.Create('C:\Q\Gruppe.groupproj')));
+  Assert.AreEqual('', TAtlasUnitProfileLayout.ProfileFile('', nil));
 end;
 
 procedure TAtlasUnitProfileLayoutTests.NormalizeKeepsKnownInFixedOrder;
