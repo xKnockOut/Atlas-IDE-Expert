@@ -19,6 +19,10 @@ type
     [Test]
     procedure SlowRequestPausesForTheSession;
     [Test]
+    procedure SlowVersionIsRemembered;
+    [Test]
+    procedure SwitchingOnAgainForgetsSlowVersion;
+    [Test]
     procedure SeverityFollowsLspAndUnknownIsError;
     [Test]
     procedure MatchesNeedSameLineOverlapAndKind;
@@ -123,6 +127,26 @@ begin
   Assert.IsTrue(mPause.Paused);
   Assert.IsFalse(mPause.Took(30000), 'nur einmal melden');
   Assert.IsTrue(mPause.Paused);
+end;
+
+procedure TAtlasIdeErrorsTests.SlowVersionIsRemembered;
+var
+  mPause: TAtlasIdeErrorPause;
+begin
+  // Jeder IDE-Start kostete einmal bis zu 30 s, bis die Pause griff: Die Delphi-Version bleibt gemerkt.
+  mPause := Default(TAtlasIdeErrorPause);
+  Assert.IsFalse(mPause.PausedFor('', '37'), 'nie zu lange');
+  Assert.IsTrue(mPause.PausedFor('37', '37'), 'in dieser Version zu lange');
+  Assert.IsFalse(mPause.PausedFor('36', '37'), 'andere Version fragt wieder');
+  Assert.IsTrue(mPause.Took(TAtlasIdeErrorPause.cLimitMs + 1));
+  Assert.IsTrue(mPause.PausedFor('', '37'), 'Pause der Sitzung gilt weiter');
+end;
+
+procedure TAtlasIdeErrorsTests.SwitchingOnAgainForgetsSlowVersion;
+begin
+  Assert.AreEqual('', TAtlasIdeErrorPause.SlowInAfter(False, True, '37'), 'wieder eingeschaltet: neu versuchen');
+  Assert.AreEqual('37', TAtlasIdeErrorPause.SlowInAfter(True, True, '37'), 'bleibt an: gemerkt');
+  Assert.AreEqual('37', TAtlasIdeErrorPause.SlowInAfter(True, False, '37'), 'ausgeschaltet: gemerkt');
 end;
 
 procedure TAtlasIdeErrorsTests.ConvertsIdeValuesToZeroBasedProblems;

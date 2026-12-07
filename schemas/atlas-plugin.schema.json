@@ -5326,6 +5326,16 @@
       "x-captionEn": "Show IDE errors (Error Insight) next to the Atlas findings",
       "x-issue": "#1819"
     },
+    "ProblemsIdeErrorsSlowIn": {
+      "type": "string",
+      "default": "",
+      "x-key": "problems.ideErrorsSlowIn",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-node": "rules.window",
+      "x-state": true,
+      "x-issue": "#1819"
+    },
     "HoverProblemActions": {
       "type": "boolean",
       "default": true,

@@ -19,7 +19,9 @@
 //   Regel, Art und Zeile.
 // - TAtlasIdeErrorPause: Der Abruf lässt die IDE im Hauptthread kompilieren
 //   (in großen Projekten bis 30 s). Dauert er einmal länger als cLimitMs,
-//   fragt Atlas in dieser Sitzung nicht mehr nach.
+//   fragt Atlas in dieser Sitzung nicht mehr nach und merkt sich die
+//   Delphi-Version (problems.ideErrorsSlowIn): Auch spätere Sitzungen fragen
+//   dort nicht, bis problems.ideErrors wieder eingeschaltet wird (SlowInAfter).
 
 interface
 
@@ -93,6 +95,12 @@ type
   public
     /// <summary>Nicht mehr abrufen.</summary>
     function Paused: Boolean;
+    /// <summary>Nicht abrufen: in dieser Sitzung pausiert oder in der Delphi-Version AVersion schon einmal zu lange
+    /// (ASlowIn aus problems.ideErrorsSlowIn).</summary>
+    function PausedFor(const ASlowIn, AVersion: string): Boolean;
+    /// <summary>problems.ideErrorsSlowIn nach dem Speichern der Optionen: Wer problems.ideErrors wieder einschaltet
+    /// (AWasOn False, AIsOn True), will es neu versuchen.</summary>
+    class function SlowInAfter(AWasOn, AIsOn: Boolean; const ASlowIn: string): string; static;
     /// <summary>Ein Abruf hat AMs Millisekunden gedauert; True genau bei dem Abruf, der die Pause auslöst.
     /// </summary>
     function Took(AMs: Int64): Boolean;
@@ -377,6 +385,20 @@ end;
 function TAtlasIdeErrorPause.Paused: Boolean;
 begin
   Result := FPaused;
+end;
+
+function TAtlasIdeErrorPause.PausedFor(const ASlowIn, AVersion: string): Boolean;
+begin
+  Result := FPaused or ((ASlowIn <> '') and SameText(ASlowIn, AVersion));
+end;
+
+class function TAtlasIdeErrorPause.SlowInAfter(AWasOn, AIsOn: Boolean; const ASlowIn: string): string;
+begin
+  Result := ASlowIn;
+  if AIsOn and not AWasOn then
+  begin
+    Result := '';
+  end;
 end;
 
 function TAtlasIdeErrorPause.Took(AMs: Int64): Boolean;

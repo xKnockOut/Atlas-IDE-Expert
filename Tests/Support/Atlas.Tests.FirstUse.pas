@@ -86,6 +86,8 @@ begin
   finally
     mCatalog.Free;
   end;
+  // Gemeinsamer Katalog (TAtlasSettingsCatalog.Shared): lebt bis zur Finalisierung von Atlas.Plugin.Settings.Catalog.
+  TAtlasSettingsCatalog.Shared;
 end;
 
 type

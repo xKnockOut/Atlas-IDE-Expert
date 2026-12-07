@@ -49,6 +49,9 @@ type
     /// <summary>Fehler der IDE (Error Insight) nach jeder Prüfung abfragen und im Fenster „Atlas-Prüfung“ neben die
     /// Atlas-Befunde stellen (#1819, problems.ideErrors); Vorgabe aus.</summary>
     ProblemsIdeErrors: Boolean;
+    /// <summary>Delphi-Version (CompilerVersion), in der ein Abruf von Error Insight zu lange dauerte; dort fragt Atlas
+    /// nicht mehr nach, bis problems.ideErrors wieder eingeschaltet wird ('' = nie zu lange).</summary>
+    ProblemsIdeErrorsSlowIn: string;
     /// <summary>Wann die offene Datei geprüft wird (problems.update): 'live' (beim Tippen, Vorgabe), 'save' (beim
     /// Speichern), 'manual' (nur auf Anforderung). Ersetzt ProblemsLive (#909).</summary>
     ProblemsUpdate: string;
@@ -101,6 +104,7 @@ begin
   Result.ProblemsCompilerMerge := 'merge';
   Result.ProblemsShowCompilerCode := True;
   Result.ProblemsIdeErrors := False;
+  Result.ProblemsIdeErrorsSlowIn := '';
   Result.ProblemsUpdate := TAtlasProblemsUpdateSetting.Name(TAtlasProblemsUpdate.Live);
   Result.ProblemsLiveDelayMs := TAtlasProblemsUpdateSetting.cDefaultDelayMs;
   Result.FixBulk := True;
@@ -137,6 +141,7 @@ begin
   AIo.Text('ProblemsCompilerMerge', ProblemsCompilerMerge);
   AIo.Flag('ProblemsShowCompilerCode', ProblemsShowCompilerCode);
   AIo.Flag('ProblemsIdeErrors', ProblemsIdeErrors);
+  AIo.Text('ProblemsIdeErrorsSlowIn', ProblemsIdeErrorsSlowIn);
   // Vor problems.update: problems.live (#909) übernehmen, an = live, aus = beim Speichern.
   if not AIo.Writing and (AIo.Store.ReadString('ProblemsUpdate', '') = '') then
   begin

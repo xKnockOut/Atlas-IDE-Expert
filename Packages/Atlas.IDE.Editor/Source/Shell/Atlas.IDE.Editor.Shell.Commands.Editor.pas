@@ -332,6 +332,7 @@ begin
   FNotifier := nil;
   // Wartet eine laufende Anfrage ab und verwirft ihre Antwort.
   FreeAndNil(FSlashRequest);
+  FreeAndNil(FActionRequest);
   FreeAndNil(FTestUnitRequest);
   FreeAndNil(FContextMenu);
   FSessionOf := nil;

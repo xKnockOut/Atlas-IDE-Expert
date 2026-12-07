@@ -4,18 +4,29 @@
 // (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort): Auswahl in einem Fenster wie
 // die Befehlspalette, Vorschau (#663), Änderung und danach der Befehl; die
 // Client-Befehle stehen in Atlas.IDE.Editor.Shell.Commands.ClientCommands.
+// Die Code-Aktionen fragen im Hintergrund (TAtlasBackgroundRequest): Wartete der Hauptthread auf
+// textDocument/codeAction, hing die IDE bei beschäftigtem Server bis zum Zeitlimit (6 s), etwa bei
+// „Beheben“ im Fenster Atlas-Prüfung. Die Antwort gilt nur für den unveränderten Text der Ansicht.
 
 interface
 
 uses
+  ToolsAPI,
   Atlas.Plugin.Lsp.TextChanges,
+  Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Shell.Commands.EditorServer;
 
 type
+  /// <summary>Abschluss einer Frage nach Code-Aktionen im Hauptthread; nur bei unverändertem Text.</summary>
+  TAtlasActionsAnswer = reference to procedure(const AFound: TArray<TLspCodeAction>);
+
   /// <summary>Code-Aktionen im Editor.</summary>
   TAtlasEditorActionCommands = class(TAtlasEditorServerCommands)
+  protected class var
+    /// <summary>Anfrage der Code-Aktionen; gibt TAtlasIdeEditorCommands.Uninstall frei.</summary>
+    FActionRequest: TAtlasBackgroundRequest;
   protected
     class procedure Apply(const AAction: TLspCodeAction); static;
     /// <summary>Vorschau der Änderungen mit AAction.Preview als Hinweis; True, wenn übernommen werden soll.</summary>
@@ -24,9 +35,10 @@ type
     /// </summary>
     class function ChooseParts(var AAction: TLspCodeAction): Boolean; static;
     class procedure RunCommand(const ACommand, AArgumentsJson: string); static;
-    /// <summary>Code-Aktionen des Servers für ARange; False mit Meldung bei einem Fehler.</summary>
-    class function FetchActions(const AFileName: string; const ARange: TLspRange;
-      out AFound: TArray<TLspCodeAction>): Boolean; static;
+    /// <summary>Code-Aktionen des Servers für ARange der Ansicht AView im Hintergrund; AAnswer im Hauptthread, wenn
+    /// der Text der Ansicht noch derselbe ist. Ohne Antwort eine Meldung; läuft schon eine Frage, nichts.</summary>
+    class procedure FetchActions(const AView: IOTAEditView; const AFileName: string; const ARange: TLspRange;
+      const AAnswer: TAtlasActionsAnswer); static;
     /// <summary>Aktionen zur Wahl in einem Fenster wie die Befehlspalette.</summary>
     class procedure ShowActions(const AUsable: TArray<TLspCodeAction>); static;
   public
@@ -54,8 +66,6 @@ uses
   System.Types,
   System.JSON,
   Vcl.Forms,
-  Vcl.Controls,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Commands.Palette,
@@ -309,25 +319,59 @@ begin
   end;
 end;
 
-class function TAtlasEditorActionCommands.FetchActions(const AFileName: string; const ARange: TLspRange;
-  out AFound: TArray<TLspCodeAction>): Boolean;
+class procedure TAtlasEditorActionCommands.FetchActions(const AView: IOTAEditView; const AFileName: string;
+  const ARange: TLspRange; const AAnswer: TAtlasActionsAnswer);
+var
+  mRunning: TLspSession;
+  mText: string;
+  mFound: TArray<TLspCodeAction>;
 begin
-  Result := True;
-  AFound := nil;
-  Screen.Cursor := crHourGlass;
-  try
-    try
-      AFound := Session.CodeActions(AFileName, ARange);
-    except
-      on E: ELspClientError do
-      begin
-        Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [E.Message]));
-        Result := False;
-      end;
-    end;
-  finally
-    Screen.Cursor := crDefault;
+  mRunning := Session;
+  if (mRunning = nil) or (AView = nil) or (AView.Buffer = nil) then
+  begin
+    Exit;
   end;
+  if FActionRequest = nil then
+  begin
+    FActionRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.EditorCommands);
+  end;
+  // Ein zweiter Aufruf, solange die erste Antwort aussteht, wendet nichts doppelt an.
+  if FActionRequest.Busy then
+  begin
+    Exit;
+  end;
+  // Den Stand hat Current im Hauptthread abgeglichen; die Antwort gilt nur für diesen Text.
+  mText := TAtlasEditorBuffer.Text(AView.Buffer);
+  mFound := nil;
+  FActionRequest.Start(
+    procedure
+    begin
+      mFound := mRunning.CodeActions(AFileName, ARange);
+    end,
+    procedure(AOk: Boolean; const AError: string)
+    begin
+      if not AOk then
+      begin
+        // EAbort ist ein stiller Abbruch (Sitzung beendet), keine Meldung.
+        if AError <> 'EAbort' then
+        begin
+          Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [AError]));
+        end;
+        Exit;
+      end;
+      // Inzwischen getippt oder Datei gewechselt: Bereiche und Änderungen passen nicht mehr.
+      if (AView.Buffer = nil) or not SameText(AView.Buffer.FileName, AFileName) or
+        (TAtlasEditorBuffer.Text(AView.Buffer) <> mText) then
+      begin
+        Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.EditorActionsStale));
+        Exit;
+      end;
+      TAtlasGuard.Run(TAtlasFeature.EditorCommands,
+        procedure
+        begin
+          AAnswer(mFound);
+        end);
+    end);
 end;
 
 class procedure TAtlasEditorActionCommands.ShowActions(const AUsable: TArray<TLspCodeAction>);
@@ -362,11 +406,14 @@ var
   mFileName: string;
   mLines: TArray<string>;
   mSelection: TLspRange;
-  mFound: TArray<TLspCodeAction>;
 begin
-  if Current(mView, mFileName, mLines, mSelection) and FetchActions(mFileName, mSelection, mFound) then
+  if Current(mView, mFileName, mLines, mSelection) then
   begin
-    OfferActions(mFound);
+    FetchActions(mView, mFileName, mSelection,
+      procedure(const AFound: TArray<TLspCodeAction>)
+      begin
+        OfferActions(AFound);
+      end);
   end;
 end;
 
@@ -400,41 +447,38 @@ var
   mFileName: string;
   mLines: TArray<string>;
   mSelection: TLspRange;
-  mFound: TArray<TLspCodeAction>;
-  mAction: TLspCodeAction;
+  mTag: string;
 begin
   // Current gleicht den Text ab; der Bereich stammt aus den Diagnosen desselben Stands.
   if not Current(mView, mFileName, mLines, mSelection) then
   begin
     Exit;
   end;
-  try
-    mFound := Session.CodeActions(mFileName, ARange);
-  except
-    on E: ELspClientError do
+  mTag := ATag;
+  FetchActions(mView, mFileName, ARange,
+    procedure(const AFound: TArray<TLspCodeAction>)
+    var
+      mAction: TLspCodeAction;
     begin
-      Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [E.Message]));
-      Exit;
-    end;
-  end;
-  for mAction in mFound do
-  begin
-    if SameText(mAction.Tag, ATag) and (mAction.Disabled = '') then
-    begin
-      Apply(mAction);
-      Exit;
-    end;
-  end;
-  // Der Hinweis auf Direktiven und Kommentare gilt nur für die Aktionen an uses-Einträgen (#621); fehlt die
-  // Korrektur eines Regelbefunds, ist der Befund veraltet oder die Prüfung noch nicht fertig.
-  if StartsStr(cUsesTagPrefix, ATag) then
-  begin
-    Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.UsesActionMissing));
-  end
-  else
-  begin
-    Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.ActionTagMissing));
-  end;
+      for mAction in AFound do
+      begin
+        if SameText(mAction.Tag, mTag) and (mAction.Disabled = '') then
+        begin
+          Apply(mAction);
+          Exit;
+        end;
+      end;
+      // Der Hinweis auf Direktiven und Kommentare gilt nur für die Aktionen an uses-Einträgen (#621); fehlt die
+      // Korrektur eines Regelbefunds, ist der Befund veraltet oder die Prüfung noch nicht fertig.
+      if StartsStr(cUsesTagPrefix, mTag) then
+      begin
+        Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.UsesActionMissing));
+      end
+      else
+      begin
+        Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.ActionTagMissing));
+      end;
+    end);
 end;
 
 end.

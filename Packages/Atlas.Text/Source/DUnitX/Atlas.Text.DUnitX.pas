@@ -670,18 +670,32 @@ begin
   Result := IsSym(AToken, ',') or IsSym(AToken, ';') or IsWord(AToken, 'in');
 end;
 
+/// <summary>Steht ab AIndex „DUnitX . TestFramework“ mit Trenner dahinter?</summary>
+function IsDUnitXUse(const ATokens: TArray<TToken>; AIndex: Integer): Boolean;
+begin
+  Result := IsWord(ATokens[AIndex], 'DUnitX') and IsSym(ATokens[AIndex + 1], '.') and
+    IsWord(ATokens[AIndex + 2], 'TestFramework') and IsUsesSeparator(ATokens[AIndex + cUsesPatternTokens - 1]);
+end;
+
 class function TDUnitXSource.UsesDUnitX(const ALines: TArray<string>): Boolean;
 var
-  mTokens: TArray<TToken>;
-  mIndex: Integer;
+  mTokenizer: TTokenizer;
+  mLineIndex, mNext: Integer;
 begin
-  mTokens := Tokenize(ALines);
-  for mIndex := 0 to Length(mTokens) - cUsesPatternTokens do
+  // Zeile für Zeile und nur bis zum Treffer: Ein großes Testprogramm (Tausende Units in uses) ganz zu zerlegen
+  // kostete im Hauptthread eine halbe Sekunde, und die IDE fragt es für jedes Projekt der Gruppe.
+  mTokenizer := Default(TTokenizer);
+  mNext := 0;
+  for mLineIndex := 0 to High(ALines) do
   begin
-    if IsWord(mTokens[mIndex], 'DUnitX') and IsSym(mTokens[mIndex + 1], '.') and
-      IsWord(mTokens[mIndex + 2], 'TestFramework') and IsUsesSeparator(mTokens[mIndex + cUsesPatternTokens - 1]) then
+    mTokenizer.ScanLine(mLineIndex, ALines[mLineIndex]);
+    while mNext + cUsesPatternTokens <= mTokenizer.Count do
     begin
-      Exit(True);
+      if IsDUnitXUse(mTokenizer.Tokens, mNext) then
+      begin
+        Exit(True);
+      end;
+      Inc(mNext);
     end;
   end;
   Result := False;

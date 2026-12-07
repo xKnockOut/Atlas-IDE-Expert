@@ -22,6 +22,9 @@ type
     FProblemsCompilerMerge: TAtlasChoiceBox;
     FProblemsUpdate: TAtlasChoiceBox;
     FProblemsLiveDelay: TEdit;
+    FProblemsIdeErrors: TCheckBox;
+    /// <summary>problems.ideErrors beim Laden: Wer es wieder einschaltet, will Error Insight neu versuchen.</summary>
+    FIdeErrorsWasOn: Boolean;
   public
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
@@ -40,6 +43,7 @@ implementation
 uses
   System.Math,
   System.StrUtils,
+  Atlas.Plugin.Problems.IdeErrors,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.Vcl.Problems.ScopeBox;
@@ -65,6 +69,7 @@ begin
   FProblemsWindowClosedUnits.Choice := Max(0, IndexText(ASettings.ProblemsWindowClosedUnits, cClosedUnitsValues));
   FProblemsCompilerMerge.Choice := Max(0, IndexText(ASettings.ProblemsCompilerMerge, cCompilerMergeValues));
   FProblemsUpdate.Choice := Max(0, IndexText(ASettings.ProblemsUpdate, cProblemsUpdateValues));
+  FIdeErrorsWasOn := ASettings.ProblemsIdeErrors;
 end;
 
 procedure TAtlasSettingsRulesPart.Save(var ASettings: TAtlasPluginSettings);
@@ -89,6 +94,9 @@ begin
   begin
     ASettings.ProblemsUpdate := cProblemsUpdateValues[FProblemsUpdate.Choice];
   end;
+  // Zu langsam gemerkte Delphi-Version (problems.ideErrorsSlowIn) vergessen, wenn Error Insight wieder an ist.
+  ASettings.ProblemsIdeErrorsSlowIn := TAtlasIdeErrorPause.SlowInAfter(FIdeErrorsWasOn, FProblemsIdeErrors.Checked,
+    ASettings.ProblemsIdeErrorsSlowIn);
 end;
 
 procedure TAtlasSettingsRulesPart.BindMarks;
@@ -138,8 +146,8 @@ begin
   // Liste „Atlas-Probleme“ im Meldungsfenster (#398), seit #909 nur noch zusätzlich zum Fenster.
   BindCheck('ProblemsMessageList', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsList)));
   // Fehler der IDE (Error Insight) neben die Atlas-Befunde (#1819).
-  BindCheck('ProblemsIdeErrors',
-    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsIdeErrors)));
+  FProblemsIdeErrors := AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsIdeErrors));
+  BindCheck('ProblemsIdeErrors', FProblemsIdeErrors);
   // Gruppe „Compiler vorab“ (#1024): stehen über x-node im Knoten der Gruppe unter dem Regel-Editor.
   FProblemsCompilerMerge := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsCompilerMerge),
     [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProblemsCompilerMergeMerge),

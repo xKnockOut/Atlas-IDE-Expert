@@ -124,7 +124,8 @@ const
      '%s wird wegen initialization nicht als ungenutzt gezeigt',
      '%s steht in usesKeep (atlas.json) und wird nicht als ungenutzt gezeigt',
      '%s wird nur in der implementation gebraucht',
-     'Fehler der IDE: Der Abruf dauerte %d ms. Atlas fragt in dieser Sitzung nicht mehr nach (problems.ideErrors).',
+     'Fehler der IDE: Der Abruf dauerte %d ms. Atlas fragt in dieser Delphi-Version nicht mehr nach; ' +
+       'zum neuen Versuch problems.ideErrors aus- und wieder einschalten.',
      'Bereich',
      'Kategorien',
      'Gruppierung',
@@ -205,7 +206,8 @@ const
      '%s is not shown as unused because of its initialization',
      '%s is listed in usesKeep (atlas.json) and not shown as unused',
      '%s is only needed in the implementation',
-     'IDE errors: the request took %d ms. Atlas stops asking for the rest of this session (problems.ideErrors).',
+     'IDE errors: the request took %d ms. Atlas stops asking in this Delphi version; ' +
+       'switch problems.ideErrors off and on again to retry.',
      'Scope',
      'Categories',
      'Grouping',

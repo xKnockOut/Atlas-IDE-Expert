@@ -28,6 +28,8 @@ type
     procedure ErrorsBecomeProblems;
     [Test]
     procedure UnknownFileGivesNil;
+    [Test]
+    procedure SlowVersionIsNotAskedAgain;
   end;
 
 implementation
@@ -37,7 +39,6 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Rules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Problems.IdeErrors;
@@ -171,6 +172,33 @@ begin
   mProvided := AtlasModuleRegistry.Provide(IAtlasIdeErrors, mKeep);
   try
     Assert.IsFalse(TAtlasIdeErrorSource.Query('b.pas', nil, mProblems));
+    Assert.AreEqual(0, Integer(Length(mProblems)));
+  finally
+    mProvided.Revoke;
+    mProvided := nil;
+    mKeep := nil;
+  end;
+end;
+
+procedure TIdeErrorSourceTests.SlowVersionIsNotAskedAgain;
+var
+  mFake: TFakeIdeErrors;
+  mKeep: IAtlasIdeErrors;
+  mProvided: IAtlasRegistration;
+  mProblems: TArray<TAtlasProblem>;
+  mSettings: TAtlasPluginSettings;
+begin
+  // In dieser Delphi-Version war ein Abruf schon einmal zu lange: auch nach einem Neustart nicht mehr fragen.
+  mSettings := SettingsWith(True, True, True);
+  mSettings.ProblemsIdeErrorsSlowIn := TAtlasIdeErrorSource.IdeVersion;
+  TAtlasSettings.Use(FixedSource(mSettings));
+  mFake := TFakeIdeErrors.Create;
+  mFake.Known := 'a.pas';
+  mKeep := mFake;
+  mProvided := AtlasModuleRegistry.Provide(IAtlasIdeErrors, mKeep);
+  try
+    Assert.IsFalse(TAtlasIdeErrorSource.Query('a.pas', nil, mProblems));
+    Assert.AreEqual('', mFake.Asked, 'die IDE wurde nicht gefragt');
     Assert.AreEqual(0, Integer(Length(mProblems)));
   finally
     mProvided.Revoke;

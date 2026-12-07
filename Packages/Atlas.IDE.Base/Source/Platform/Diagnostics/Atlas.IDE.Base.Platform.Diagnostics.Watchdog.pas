@@ -14,8 +14,8 @@
 // Bleibt sie über die Schwelle aus, hält er den Hauptthread kurz an, kopiert
 // Register und Stapel in einen vorab angelegten Puffer (kein Speicher, keine
 // Sperren, solange der Hauptthread steht) und lässt ihn weiterlaufen. Nach
-// dem Ende des Hängers wertet der Hauptthread die Kopie aus (Module, Fenster,
-// Atlas-Aktion) und meldet den Hänger über OnHang.
+// dem Ende des Hängers wertet der Wächter-Thread die Kopie aus (Module, Rahmen,
+// Atlas-Rahmen); gemeldet wird über OnHang im Hauptthread.
 // Der Wächter arbeitet im Hauptthread nur die Antwort auf die Messnachricht.
 // Gemessen wird erst, wenn die Nachrichtenschleife nach dem Laden frei ist;
 // das Laden der übrigen Packages beim Start ist kein Hänger (die Startzeit
@@ -63,6 +63,9 @@ type
       FOwner: TAtlasWatchdog;
       /// <summary>Eigener Rahmen je Bericht: Der Thread arbeitet weiter, während der Hauptthread meldet.</summary>
       procedure Report(const AHang: TAtlasHang; const AAddresses: TArray<UInt64>);
+      /// <summary>Rahmen und Atlas-Rahmen zum Abzug AAddresses; im Wächter-Thread, nachdem der Hänger vorbei ist.
+      /// </summary>
+      class function Evaluate(const AHang: TAtlasHang; const AAddresses: TArray<UInt64>): TAtlasHang; static;
       /// <summary>Wartet auf die Antwort zu ASeq; hält dabei einmal den Hänger fest (True).</summary>
       function AwaitPong(ASeq: Integer; ASentAt: Int64; out AHang: TAtlasHang): Boolean;
     protected
@@ -182,37 +185,53 @@ end;
 procedure TAtlasWatchdog.TWatchThread.Report(const AHang: TAtlasHang; const AAddresses: TArray<UInt64>);
 var
   mHang: TAtlasHang;
-  mAddresses: TArray<UInt64>;
 begin
-  mHang := AHang;
-  mAddresses := AAddresses;
+  // Auswerten hier im Wächter-Thread, nicht im Hauptthread: Module aufzählen, PE-Köpfe und Map-Dateien lesen
+  // dauerte dort selbst über eine halbe Sekunde und galt als neuer Hänger mit Atlas im Stapel. Der Hänger ist
+  // vorbei (die Antwort kam), der Hauptthread läuft also; die Ladersperre ist frei.
+  mHang := Evaluate(AHang, AAddresses);
   Queue(
     procedure
-    var
-      mModules: TArray<TAtlasModuleRange>;
     begin
-      // Hat inzwischen ein Compile begonnen, liefe die Auswertung in seiner Nachrichtenschleife: verwerfen.
+      // Hat inzwischen ein Compile begonnen, liefe die Meldung in seiner Nachrichtenschleife: verwerfen.
       if FOwner.Compiling then
       begin
         Exit;
-      end;
-      // Module erst jetzt im Hauptthread: Die Ladersperre ist frei.
-      // Rahmen im Atlas-Modul mit Unit, Routine und Zeile, wenn die Map-Datei neben der BPL liegt.
-      mModules := TAtlasIdeStackCapture.Modules;
-      mHang.Frames := TAtlasIdeStackCapture.Symbolize(TAtlasStackScan.Frames(mAddresses, mModules));
-      // Ob Atlas beteiligt ist, entscheidet der ganze Abzug, nicht nur die angezeigten Rahmen. Der Hook der
-      // Nachrichtenschleifen reicht nur durch und zählt nicht (#3504).
-      mHang.AtlasFrame := TAtlasStackScan.FirstIn(mAddresses, mModules, 'Atlas',
-        TArray<TAtlasCodeRange>.Create(TAtlasIdePluginTimings.HookCode));
-      if mHang.AtlasFrame <> '' then
-      begin
-        mHang.AtlasFrame := TAtlasIdeStackCapture.Symbolize([mHang.AtlasFrame])[0];
       end;
       if Assigned(FOwner.FOnHang) then
       begin
         FOwner.FOnHang(mHang);
       end;
     end);
+end;
+
+class function TAtlasWatchdog.TWatchThread.Evaluate(const AHang: TAtlasHang;
+  const AAddresses: TArray<UInt64>): TAtlasHang;
+var
+  mModules: TArray<TAtlasModuleRange>;
+begin
+  Result := AHang;
+  try
+    // Rahmen im Atlas-Modul mit Unit, Routine und Zeile, wenn die Map-Datei neben der BPL liegt.
+    mModules := TAtlasIdeStackCapture.Modules;
+    Result.Frames := TAtlasIdeStackCapture.Symbolize(TAtlasStackScan.Frames(AAddresses, mModules));
+    // Ob Atlas beteiligt ist, entscheidet der ganze Abzug, nicht nur die angezeigten Rahmen. Der Hook der
+    // Nachrichtenschleifen reicht nur durch und zählt nicht (#3504).
+    Result.AtlasFrame := TAtlasStackScan.FirstIn(AAddresses, mModules, 'Atlas',
+      TArray<TAtlasCodeRange>.Create(TAtlasIdePluginTimings.HookCode));
+    if Result.AtlasFrame <> '' then
+    begin
+      Result.AtlasFrame := TAtlasIdeStackCapture.Symbolize([Result.AtlasFrame])[0];
+    end;
+  except
+    // Ein Modul, das gerade entladen wird, darf den Wächter nicht beenden: Hänger ohne Rahmen melden.
+    on E: Exception do
+    begin
+      Result.Frames := nil;
+      Result.AtlasFrame := '';
+      TAtlasGuard.Log('Watchdog, evaluating a hang: ' + TAtlasGuard.ErrorText(E));
+    end;
+  end;
 end;
 
 function TAtlasWatchdog.TWatchThread.AwaitPong(ASeq: Integer; ASentAt: Int64; out AHang: TAtlasHang): Boolean;
