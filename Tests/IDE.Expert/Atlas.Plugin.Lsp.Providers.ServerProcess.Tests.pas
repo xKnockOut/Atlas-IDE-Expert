@@ -13,6 +13,10 @@ type
   [TestFixture]
   TLspServerProcessTests = class
   public
+    /// <summary>Seit #3603 wartet nach dem Freigeben ein eigener Thread auf das Ende des Servers; vor der
+    /// Leckmessung beenden lassen.</summary>
+    [TearDown]
+    procedure TearDown;
     // Startet den echten Server neben dem Testprogramm.
     [Test]
     procedure HoverAndDefinitionAgainstServer;
@@ -80,6 +84,11 @@ begin
 end;
 
 { TLspServerProcessTests }
+
+procedure TLspServerProcessTests.TearDown;
+begin
+  TAtlasOverdueThreads.Settle(HInstance, 10000);
+end;
 
 procedure TLspServerProcessTests.HoverAndDefinitionAgainstServer;
 const
