@@ -56,6 +56,7 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Text.Json;
 
@@ -103,7 +104,7 @@ begin
   end;
   try
     TDirectory.CreateDirectory(ExtractFileDir(FFileName));
-    TFile.WriteAllText(FFileName, ToText, TEncoding.UTF8);
+    TAtomicFile.WriteText(FFileName, ToText, TEncoding.UTF8);
   except
     // Ohne Schreibrecht gilt die Wahl bis zum Neustart.
     // lsp-ignore: catch-all-without-raise -- Auswahldatei unlesbar heißt keine Auswahl

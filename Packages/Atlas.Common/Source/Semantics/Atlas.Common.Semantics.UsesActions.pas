@@ -1161,6 +1161,10 @@ var
   mNames: TArray<string>;
   mName: string;
 begin
+  if not Assigned(DeclaredOf) then
+  begin
+    Exit(False);
+  end;
   if not Cache.TryGetValue(LowerCase(AUnitName), mNames) then
   begin
     mNames := nil;

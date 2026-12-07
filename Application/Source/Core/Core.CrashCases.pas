@@ -143,6 +143,7 @@ implementation
 uses
   System.IOUtils,
   System.StrUtils,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Diagnostics.StackGuard,
@@ -393,7 +394,7 @@ begin
       Exit;
     end;
     TDirectory.CreateDirectory(FRoot);
-    TFile.WriteAllText(SkipsFileOf(FRoot), FSkips.ToJson, TEncoding.UTF8);
+    TAtomicFile.WriteText(SkipsFileOf(FRoot), FSkips.ToJson, TEncoding.UTF8);
   except
     on E: Exception do
       FLogger.Warning('Überspringen: Merker nicht gespeichert: ' + E.ClassName);

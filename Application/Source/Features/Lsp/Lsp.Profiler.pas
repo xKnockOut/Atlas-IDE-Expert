@@ -83,6 +83,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.Math,
   System.IOUtils,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Profiling.Sampling,
@@ -307,7 +308,7 @@ begin
   TDirectory.CreateDirectory(FFolder);
   FLastFile := TAtlasProfileStore.FileNameFor(FProfile.StartedAt);
   mPath := TPath.Combine(FFolder, FLastFile);
-  TFile.WriteAllText(mPath, TAtlasProfileJson.ToText(FProfile), TEncoding.UTF8);
+  TAtomicFile.WriteText(mPath, TAtlasProfileJson.ToText(FProfile), TEncoding.UTF8);
   Prune;
   Result := TJSONObject.Create;
   Result.AddPair('file', FLastFile);

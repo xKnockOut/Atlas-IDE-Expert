@@ -175,6 +175,7 @@ uses
   System.IOUtils,
   System.Math,
   System.UITypes,
+  Atlas.Common.Documents.AtomicFile,
   Vcl.Dialogs,
   Vcl.Clipbrd,
   Atlas.Common.Localization.Texts,
@@ -217,7 +218,7 @@ end;
 procedure SaveText(const AFileName, AText: string; const AInform: TProc<string>);
 begin
   try
-    TFile.WriteAllText(AFileName, AText, TEncoding.UTF8);
+    TAtomicFile.WriteText(AFileName, AText, TEncoding.UTF8);
     AInform(TMonitorTexts.Fmt(TMonitorText.Exported, [AFileName]));
   except
     on E: Exception do

@@ -53,7 +53,6 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Output,
   Atlas.Common.DocBrowser.Model,
-  Atlas.Common.Http.Messages,
   Atlas.Common.Localization.Texts,
   Core.Linter.Output,
   Core.Linter.Settings,
@@ -103,13 +102,19 @@ begin
     end;
 end;
 
+/// <summary>Fehler des Servers auf stderr; der Browser bekommt nur eine feste Meldung.</summary>
+procedure ReportError(AError: Exception);
+begin
+  TLinterOutput.Error(AError.ClassName + ': ' + AError.Message);
+end;
+
 constructor TLinterDocServer.Create(AProject: TLinterProjectIndex; const ATitle: string; ABodyDocs: Boolean;
   const AListener: IHttpListener);
 begin
   inherited Create;
   FProject := AProject;
   FSite := TDocServeSite.Create(SourceOf(AProject, ATitle, ABodyDocs));
-  FServer := THttpServer.Create(AListener, FSite.Handler());
+  FServer := THttpServer.Create(AListener, FSite.Handler(), ReportError);
 end;
 
 destructor TLinterDocServer.Destroy;

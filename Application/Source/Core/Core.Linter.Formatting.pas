@@ -25,6 +25,8 @@ type
     Options: TCommandLineOptions;
     Settings: TServerSettings;
     Root: string;
+    /// <summary>Ordner der atlas.json; Ausschlüsse gelten relativ zu ihm.</summary>
+    RulesRoot: string;
     Sources: TPascalSourceFunc;
     Filter: TFindingFilter;
     /// <summary>Mit --changed bzw. --diff geladen, sonst nil.</summary>
@@ -38,8 +40,8 @@ type
     class function Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost): Integer; static;
     /// <summary>Ausgabeart aus --format; False mit Meldung bei einer unpassenden Kombination.</summary>
     class function KindOf(const AOptions: TCommandLineOptions; out AKind: TFormatOutputKind): Boolean; static;
-    /// <summary>Schreibt AText atomar: erst eine Nachbardatei, dann in einem Schritt ersetzen. Kodierung aus
-    /// AFormat, Zeilenumbrüche wie in AText.</summary>
+    /// <summary>Schreibt AText atomar (TAtomicFile): erst eine Nachbardatei, dann in einem Schritt ersetzen.
+    /// Kodierung aus AFormat, Zeilenumbrüche wie in AText.</summary>
     class procedure WriteFormatted(const AFileName, AText: string; const AFormat: TFileFormat); static;
   end;
 
@@ -47,11 +49,10 @@ implementation
 
 uses
   System.SysUtils,
-  System.IOUtils,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Findings.Output,
   Atlas.Common.Formatting.Outcome,
   Atlas.Common.Projects.EditorConfig,
-  Platform.Server,
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,
@@ -60,7 +61,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TLinterFormattingText = (Exclusive, Conflicts, Formats, BinaryForm, NotReplaceable);
+  TLinterFormattingText = (Exclusive, Conflicts, Formats, BinaryForm);
 {$SCOPEDENUMS OFF}
 
 const
@@ -73,9 +74,7 @@ const
     '--update-baseline'),
     (De: '--format-check und --format-write gibt es mit --format text, json oder diff';
     En: '--format-check and --format-write exist with --format text, json or diff'),
-    (De: 'Binär gespeichertes Formular wird nicht geändert'; En: 'A form saved as binary is not changed'),
-    (De: 'Datei nicht ersetzbar (gesperrt oder schreibgeschützt)';
-    En: 'File cannot be replaced (locked or read-only)'));
+    (De: 'Binär gespeichertes Formular wird nicht geändert'; En: 'A form saved as binary is not changed'));
 
 { TLinterFormatting }
 
@@ -110,23 +109,12 @@ begin
 end;
 
 class procedure TLinterFormatting.WriteFormatted(const AFileName, AText: string; const AFormat: TFileFormat);
-var
-  mTemp: string;
 begin
   if TFileEncoding.IsBinaryFormFile(AFileName) then
   begin
     raise EFileEncodingError.Create(cTexts[TLinterFormattingText.BinaryForm].Text);
   end;
-  mTemp := AFileName + '.atlas-format.tmp';
-  TFile.WriteAllBytes(mTemp, TFileEncoding.EncodeKeepingLineBreaks(AText, AFormat));
-  if not TServerPlatform.MoveReplacing(mTemp, AFileName) then
-  begin
-    if TFile.Exists(mTemp) then
-    begin
-      TFile.Delete(mTemp);
-    end;
-    raise EInOutError.Create(cTexts[TLinterFormattingText.NotReplaceable].Text);
-  end;
+  TAtomicFile.WriteBytes(AFileName, TFileEncoding.EncodeKeepingLineBreaks(AText, AFormat));
 end;
 
 function ReadEditorConfigFunc(): TEditorConfigReadFile;
@@ -203,7 +191,8 @@ begin
   for mFileName in ACandidates do
   begin
     mRelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(ARun.Root), mFileName);
-    if ARun.Filter.AcceptsFile(mRelativePath) and not ARun.Settings.IsExcluded(mRelativePath) and
+    if ARun.Filter.AcceptsFile(mRelativePath) and
+      not ARun.Settings.IsExcluded(TLinterFiles.RulePathOf(ARun.RulesRoot, mFileName, mRelativePath)) and
       FormatFile(ARun, mFileName, mRelativePath, mItem) then
     begin
       Result := Result + [mItem];
@@ -221,6 +210,7 @@ begin
   mRun := Default(TLinterFormatRun);
   mRun.Options := AOptions;
   mRun.Settings := ASettings;
+  mRun.RulesRoot := TLinterSettings.ConfigFolderOf(AConfigRoot);
   mRun.Formatter := AHost.Formatter;
   mRun.Filter := Default(TFindingFilter);
   mRun.Filter.Units := AOptions.UnitFilter;

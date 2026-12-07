@@ -51,8 +51,8 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  System.IOUtils,
   System.Math,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Product.Version,
   Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.Documents.Contract,
@@ -419,7 +419,7 @@ begin
   if mTarget <> '' then
   begin
     ForceDirectories(ExtractFileDir(mTarget));
-    TFile.WriteAllText(mTarget, mText, TEncoding.UTF8);
+    TAtomicFile.WriteText(mTarget, mText, TEncoding.UTF8);
     mAnswer.AddPair('file', mTarget);
   end;
   FServices.Logger.Info('Fehlerbericht erstellt');

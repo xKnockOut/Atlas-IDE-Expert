@@ -36,6 +36,8 @@ type
     FOptions: TCommandLineOptions;
     FHost: TCoreLinterHost;
     FConfigRoot: string;
+    /// <summary>Ordner der geltenden atlas.json; Regeln bekommen Pfade relativ dazu.</summary>
+    FRulesRoot: string;
     FSettings: TServerSettings;
     FFilter: TFindingFilter;
     FRules: TCoreLinterCheckText;
@@ -125,6 +127,7 @@ end;
 function TLinterCheck.Prepare: Boolean;
 begin
   FSettings := TLinterSettings.Load(FConfigRoot);
+  FRulesRoot := TLinterSettings.ConfigFolderOf(FConfigRoot);
   TFileEncodingDefaults.SetFolder(FConfigRoot, FSettings.DefaultEncoding);
   // Regelprofil der Kommandozeile (#146), z. B. "strict" im CI.
   TLinterSettings.ApplyProfile(FOptions, FSettings);
@@ -188,8 +191,8 @@ begin
   end
   else
   begin
-    AddFindings(AFileName, mRelativePath, mText, mScopes, RunRules(AFileName, mRelativePath, mText, ASource,
-      mScopes));
+    AddFindings(AFileName, mRelativePath, mText, mScopes, RunRules(AFileName,
+      TLinterFiles.RulePathOf(FRulesRoot, AFileName, mRelativePath), mText, ASource, mScopes));
   end;
 end;
 

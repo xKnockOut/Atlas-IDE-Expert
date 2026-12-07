@@ -87,8 +87,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.IOUtils,
   System.Generics.Collections,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.CacheDirectory,
   Mcp.BuildTools,
@@ -166,7 +166,7 @@ begin
   end;
   try
     ForceDirectories(TIndexCacheDirectory.DefaultRoot);
-    TFile.WriteAllText(TIndexCacheDirectory.BuildFileFor(TIndexCacheDirectory.DefaultRoot, mRoot),
+    TAtomicFile.WriteText(TIndexCacheDirectory.BuildFileFor(TIndexCacheDirectory.DefaultRoot, mRoot),
       TMcpBuildTools.ToFileText(ABuild), TEncoding.UTF8);
   except
     on E: Exception do

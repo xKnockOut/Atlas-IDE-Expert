@@ -37,6 +37,9 @@ type
     /// <summary>.dpr-Texte und nicht lesbare Dateien; Index aus den Dateien.</summary>
     [Test]
     procedure FilesProgramsReadTextAndIndex;
+    /// <summary>Regeln bekommen Pfade relativ zur atlas.json, außerhalb davon den Ersatz.</summary>
+    [Test]
+    procedure RulePathRelativeToConfiguration;
     /// <summary>--update-baseline schreibt unter dem neuen Namen; eine genannte fehlende Baseline scheitert.</summary>
     [Test]
     procedure BaselinePathAndLoad;
@@ -194,6 +197,14 @@ begin
   Assert.AreEqual(1, Integer(Length(TLinterFiles.Collect(Path('Src\A.pas'), TServerSettings.Default,
     TLinterShell.Host.InstalledVersions, mRoot, mSources))), 'einzelne Datei');
   Assert.IsTrue(Assigned(mSources));
+end;
+
+procedure TLinterPartsTests.RulePathRelativeToConfiguration;
+begin
+  Assert.AreEqual('Src' + PathDelim + 'A.pas', TLinterFiles.RulePathOf(FFolder, Path('Src\A.pas'), 'A.pas'));
+  Assert.AreEqual('A.pas', TLinterFiles.RulePathOf('', Path('Src\A.pas'), 'A.pas'));
+  Assert.AreEqual('A.pas', TLinterFiles.RulePathOf(Path('Anderer'), Path('Src\A.pas'), 'A.pas'));
+  Assert.AreEqual(FFolder, TLinterSettings.ConfigFolderOf(FFolder));
 end;
 
 procedure TLinterPartsTests.FilesProgramsReadTextAndIndex;

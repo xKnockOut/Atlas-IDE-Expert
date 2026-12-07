@@ -87,6 +87,7 @@ uses
   System.IOUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.JsonRpc.Messages,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
@@ -275,7 +276,7 @@ begin
   begin
     if SameText(mSetting.Name, AName) then
     begin
-      TFile.WriteAllText(TPath.Combine(AFolder, AName), mSetting.Text, TEncoding.UTF8);
+      TAtomicFile.WriteText(TPath.Combine(AFolder, AName), mSetting.Text, TEncoding.UTF8);
       Result := True;
     end;
   end;
@@ -287,7 +288,7 @@ begin
   Result := TPath.Combine(AFolder, 'settings.json');
   if not WriteCaseSetting(ACase, 'settings.json', AFolder) then
   begin
-    TFile.WriteAllText(Result, '{}', TEncoding.UTF8);
+    TAtomicFile.WriteText(Result, '{}', TEncoding.UTF8);
   end;
 end;
 
@@ -306,7 +307,7 @@ begin
   mFileName := TPath.Combine(ASetup.Folder, mFileName);
   if ACase.HasText then
   begin
-    TFile.WriteAllText(mFileName, ACase.Text, TEncoding.UTF8);
+    TAtomicFile.WriteText(mFileName, ACase.Text, TEncoding.UTF8);
   end;
   if ASetup.Uri = '' then
   begin
