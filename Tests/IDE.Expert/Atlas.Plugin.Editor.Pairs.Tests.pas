@@ -20,6 +20,9 @@ type
     procedure MissingEndMarksBeginRed;
     [Test]
     procedure TypeDeclarationsAndForwardsAndVariantCase;
+    /// <summary>Aufzählung und record helper im Wechsel: Jeder Helper öffnet mit record (/helper mehrfach).</summary>
+    [Test]
+    procedure AlternatingEnumsAndRecordHelpersAllOpen;
     [Test]
     procedure TryFinallyRepeatUntilAndEscapes;
     [Test]
@@ -179,6 +182,16 @@ begin
   Assert.AreEqual('record@0 (@0 )@0 end@0',
     Describe('TRec = record'#10'  case Integer of'#10'    0: (A: Integer);'#10'end;'));
   Assert.AreEqual('interface@0 end@0', Describe('IFoo = interface'#10'end;'));
+end;
+
+procedure TAtlasPairsTests.AlternatingEnumsAndRecordHelpersAllOpen;
+const
+  cHelper = '  TA = (A1, A2);'#10'  TAHelper = record helper for TA'#10'  private const'#10 +
+    '    cNames: array[TA] of string = (''a1'', ''a2'');'#10'  public'#10'    function ToString: string;'#10 +
+    '  end;'#10#10;
+begin
+  Assert.AreEqual('(@0 )@0 record@0 [@0 ]@0 (@0 )@0 end@0 (@0 )@0 record@0 [@0 ]@0 (@0 )@0 end@0 ' +
+    '(@0 )@0 record@0 [@0 ]@0 (@0 )@0 end@0', Describe('type'#10 + cHelper + cHelper + cHelper));
 end;
 
 procedure TAtlasPairsTests.TryFinallyRepeatUntilAndEscapes;

@@ -35,6 +35,9 @@
 // lokaler Routinen nach dem Zeichnen schwach in ihrer Farbe überblendet.
 // Einstellungen: je Zeichnen einmal gelesen (BeginPaint, FPaint), die Läufe und Zeilen lesen nur noch Felder.
 // TAtlasEditorSettings.Current liefert den ganzen Record als Kopie; je Textlauf wären das mehrere Kopien.
+// Nachholen (TAtlasPairsCatchUp): Passt ein Lauf oder eine Zeile nicht zur Analyse, bleibt sie ungefärbt; danach
+// wird der Editor einmal je Stand der Analyse neu gezeichnet. Sonst blieben z. B. per /helper eingefügte Zeilen bis
+// zum nächsten Bildlauf ohne Paarfarben und Blocklinien.
 // Ränder beim Bildlauf: Wo eine Linie am unteren Rand oder unter dem Kopf spitz ausläuft (oder im Rest darunter
 // fehlt), hängt der Strich an der Position im Fenster. Verschiebt der Editor beim Bildlauf die gemalten Pixel
 // (ScrollDC), wanderten diese Zeilen als Bruchstücke mit. Solche Zeilen werden gemerkt und nach einem Bildlauf
@@ -58,7 +61,8 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.EditorElements,
-  Atlas.IDE.Base.Foundation.Problems;
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp;
 
 type
   TAtlasEditorPairs = class
@@ -169,6 +173,8 @@ type
     // Texthöhe der Editorschrift bei 100 %, für die Linienbreite.
     FBaseTextHeight: Integer;
     FEdges: TEdges;
+    // Neuzeichnen nach Läufen oder Zeilen, die nicht zur Analyse passten.
+    FCatchUp: TAtlasPairsCatchUp;
     procedure BeginPaint(const Editor: TWinControl; const ForceFullRepaint: Boolean);
     procedure PaintText(const Rect: TRect; const ColNum: SmallInt; const Text: string;
       const SyntaxCode: TOTASyntaxCode; const Hilight, BeforeEvent: Boolean;
@@ -219,6 +225,7 @@ uses
   Atlas.Plugin.Editor.Guides,
   Atlas.IDE.Editor.Structure.Hosting.GuideStroke,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread,
   System.Math,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.ToolsApi.Editor.Buffer,
@@ -269,6 +276,27 @@ type
     HasBack: Boolean;
     Nesting: TAtlasRoutineNesting;
   end;
+
+var
+  /// <summary>Ein nachgeholtes Neuzeichnen steht schon in der Warteschlange.</summary>
+  GCatchUpPending: Boolean;
+
+/// <summary>Editor nach dem laufenden Zeichnen einmal neu zeichnen lassen (TAtlasPairsCatchUp); fängt kein Objekt
+/// ein, damit nach dem Abbau nichts mehr erreicht wird.</summary>
+procedure QueueCatchUpRepaint;
+begin
+  if GCatchUpPending then
+  begin
+    Exit;
+  end;
+  GCatchUpPending := True;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Pairs,
+    procedure
+    begin
+      GCatchUpPending := False;
+      TAtlasIdeEditorRefresh.InvalidateCurrent;
+    end);
+end;
 
 { TAtlasEditorPairs.TEvents }
 
@@ -678,6 +706,7 @@ begin
   FIndex := -1;
   // Die Einstellungen liest erst BeginPaint; bis dahin ist FPaint.Settings.Enabled False und nichts wird gefärbt.
   FPaint.TabWidth := -1;
+  FCatchUp := TAtlasPairsCatchUp.Create;
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
   FEvents.OnEditorBeginPaint := BeginPaint;
@@ -812,6 +841,7 @@ begin
   mActivity := TAtlasActivity.Scope('Klammerpaare');
   FFileName := AContext.FileName;
   FText := mText;
+  FCatchUp.Analyzed;
   mLines := mText.Split([#10]);
   FTabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
   FDisplay := nil;
@@ -1068,6 +1098,10 @@ begin
   if (ARun.Line < 0) or (ARun.Line > High(FLines)) or (ARun.Line > High(FDisplay)) or
     not TTextColumns.RunMatches(FDisplay[ARun.Line], ARun.Text, ARun.Column) then
   begin
+    if FCatchUp.RepaintAfterMismatch then
+    begin
+      QueueCatchUpRepaint;
+    end;
     Exit;
   end;
   for mToken in FLines[ARun.Line] do
@@ -1128,6 +1162,10 @@ begin
     Exit;
   end;
   Result := LineMatches(AContext, ALine, ACode);
+  if not Result and FCatchUp.RepaintAfterMismatch then
+  begin
+    QueueCatchUpRepaint;
+  end;
 end;
 
 procedure TAtlasEditorPairs.PaintGuides(const ARect: TRect; const AContext: INTACodeEditorPaintContext;

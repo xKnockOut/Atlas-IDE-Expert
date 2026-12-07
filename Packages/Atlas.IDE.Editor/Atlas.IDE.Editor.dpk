@@ -96,6 +96,7 @@ contains
   Atlas.IDE.Editor.Typing.StatementCompletion in 'Source\Typing\Atlas.IDE.Editor.Typing.StatementCompletion.pas',
   Atlas.IDE.Editor.Refactoring.SafeDelete in 'Source\Refactoring\Atlas.IDE.Editor.Refactoring.SafeDelete.pas',
   Atlas.IDE.Editor.Structure.StickyPlan in 'Source\Structure\Atlas.IDE.Editor.Structure.StickyPlan.pas',
+  Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp in 'Source\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.pas',
   Atlas.IDE.Editor.Unwrap.Answer in 'Source\Unwrap\Atlas.IDE.Editor.Unwrap.Answer.pas',
   Atlas.IDE.Editor.MultiCursor.Wrap in 'Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Wrap.pas',
   Atlas.IDE.Editor.Completion.Contract in 'Source\Completion\Atlas.IDE.Editor.Completion.Contract.pas',

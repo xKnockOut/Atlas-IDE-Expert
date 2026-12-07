@@ -2925,6 +2925,8 @@ uses
   Atlas.Plugin.Editor.SnapshotPolicy.Tests in 'IDE.Expert\Atlas.Plugin.Editor.SnapshotPolicy.Tests.pas',
   Atlas.IDE.Editor.Structure.StickyPlan in '..\Packages\Atlas.IDE.Editor\Source\Structure\Atlas.IDE.Editor.Structure.StickyPlan.pas',
   Atlas.IDE.Editor.Structure.StickyPlan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Structure.StickyPlan.Tests.pas',
+  Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp in '..\Packages\Atlas.IDE.Editor\Source\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.pas',
+  Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.Tests in 'IDE.Expert\Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.Tests.pas',
   Atlas.ToolsApi.Editor.CloseRules.Tests in 'IDE.Expert\Atlas.ToolsApi.Editor.CloseRules.Tests.pas',
   Atlas.Plugin.Build.Messages in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Messages.pas',
   Atlas.Plugin.Build.Contract in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.pas',
