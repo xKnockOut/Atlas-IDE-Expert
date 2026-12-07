@@ -4,7 +4,7 @@
 
 There are two ways:
 
-- **Recommended: the IDE plugin** `Atlas.IDE.Base` for RAD Studio 13 and 12. It registers as its own Code Insight manager; the windows for completion, parameter hint and hover come with the module `Atlas.IDE.Editor`, Base itself brings problems in the editor, bracket pairs, command palette and compiler check (overview in the [README](../../README.md)).
+- **Recommended: the IDE plugin** `Atlas.IDE.Base` for RAD Studio 13 and 12. It registers as its own Code Insight manager; the windows for completion, parameter hint and hover come with the module `Atlas.IDE.Editor`, Base itself brings problems in the editor, bracket pairs, command palette and compiler check (overview in the [README](../../README.md)). Without the Editor module, Base switches the Code Insight manager to the IDE's own (Delphi LSP), and Delphi shows its own completion from the next start; when the module comes back, Base switches back what it changed.
 - **Built-in LSP client** (section below). With it, outline and Error Insight work. However, RAD Studio does not show the hover of third-party servers this way.
 
 ## IDE plugin

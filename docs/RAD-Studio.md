@@ -4,7 +4,7 @@
 
 Es gibt zwei Wege:
 
-- **Empfohlen: das IDE-Plugin** `Atlas.IDE.Base` für RAD Studio 13 und 12. Es meldet sich als eigener Code Insight-Manager an; die Fenster für Vervollständigung, Parameter-Hint und Hover bringt das Modul `Atlas.IDE.Editor` mit, Base selbst Probleme im Editor, Klammerpaare, Befehlspalette und Compilerprüfung mit (Übersicht in der [README](../README_DE.md)).
+- **Empfohlen: das IDE-Plugin** `Atlas.IDE.Base` für RAD Studio 13 und 12. Es meldet sich als eigener Code Insight-Manager an; die Fenster für Vervollständigung, Parameter-Hint und Hover bringt das Modul `Atlas.IDE.Editor` mit, Base selbst Probleme im Editor, Klammerpaare, Befehlspalette und Compilerprüfung mit (Übersicht in der [README](../README_DE.md)). Ist das Modul Editor nicht installiert, stellt Base den Code Insight-Manager auf den der IDE (Delphi LSP) um, und Delphi zeigt ab dem nächsten Start seine eigene Vervollständigung; kommt das Modul zurück, stellt Base zurück, was es umgestellt hat.
 - **Eingebauter LSP-Client** (Abschnitt unten). Damit funktionieren Gliederung und Error Insight. Den Hover fremder Server zeigt RAD Studio auf diesem Weg aber nicht an.
 
 ## IDE-Plugin
