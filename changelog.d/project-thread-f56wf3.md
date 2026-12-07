@@ -1,0 +1,3 @@
+### Behoben
+- Dateien werden überall atomar geschrieben (Nachbardatei, dann Ersetzen): Ein Absturz oder voller Datenträger beim Speichern hinterlässt keine halb geschriebene Datei mehr, auch bei Statusdatei, Einstellungen, Baselines, Formatierung und MCP-Ablage.
+- `--check` auf einen Unterordner wendet Ausschlüsse aus `atlas.json` jetzt relativ zum Ordner der `atlas.json` an. Bisher galten sie relativ zum geprüften Ordner, sodass etwa `Tests/**` nicht griff und `architecture-feature-cycle` Testunits als Zyklen meldete; ebenso bei `--fix`, `--format-check`/`--format-write` und `--check-duplicates`.

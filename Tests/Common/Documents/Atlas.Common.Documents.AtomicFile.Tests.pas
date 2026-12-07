@@ -123,7 +123,7 @@ var
   mMessage: string;
 begin
   TFile.WriteAllText(PathOf('a.pas'), 'alt', TEncoding.ASCII);
-  TAtomicFile.Replacer := RefusingReplacer;
+  TAtomicFile.Replacer := RefusingReplacer();
   mMessage := '';
   try
     TAtomicFile.WriteBytes(PathOf('a.pas'), TEncoding.ASCII.GetBytes('neu'));
@@ -142,7 +142,7 @@ var
   mError: string;
 begin
   TFile.WriteAllText(PathOf('a.pas'), 'alt', TEncoding.ASCII);
-  TAtomicFile.Replacer := RefusingReplacer;
+  TAtomicFile.Replacer := RefusingReplacer();
   Assert.IsFalse(TAtomicFile.TryWriteBytes(PathOf('a.pas'), TEncoding.ASCII.GetBytes('neu'), mError));
   Assert.AreNotEqual('', mError);
   Assert.AreEqual('alt', TFile.ReadAllText(PathOf('a.pas'), TEncoding.ASCII));
@@ -219,7 +219,7 @@ var
 begin
   mFormat := Default(TFileFormat);
   TFile.WriteAllText(PathOf('a.pas'), 'unit Alt;', TEncoding.ASCII);
-  TAtomicFile.Replacer := RefusingReplacer;
+  TAtomicFile.Replacer := RefusingReplacer();
   Assert.WillRaise(
     procedure
     begin
