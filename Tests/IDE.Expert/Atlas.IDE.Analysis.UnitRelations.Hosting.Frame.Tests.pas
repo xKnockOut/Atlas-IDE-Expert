@@ -35,6 +35,8 @@ type
     [Test]
     procedure ShowsSectionsAndLibraryGroup;
     [Test]
+    procedure DeeperLevelsAppearOnExpand;
+    [Test]
     procedure MarksCycleAndCost;
     [Test]
     procedure FilterKeepsAncestors;
@@ -165,13 +167,39 @@ begin
   Assert.IsTrue(mUsedBy.Item[1].Expanded);
   Assert.AreEqual('E', mUsedBy.Item[0].Item[0].Text);
   Assert.AreEqual('F', mUsedBy.Item[1].Item[0].Text);
-  // Alle Ebenen: C hat Daten darunter, B die Wurzel A als „siehe oben“; tiefere Ebenen mit intf/impl.
+  // Alle Ebenen: C hat Daten darunter, B die Wurzel A als „siehe oben“; tiefere Ebenen mit intf/impl. Die Knoten
+  // darunter entstehen erst beim Aufklappen.
+  Assert.IsTrue(mImplementation.Item[0].HasChildren);
+  Assert.AreEqual(0, mImplementation.Item[0].Count, 'eingeklappt noch ohne Knoten');
+  mImplementation.Item[0].Expand(False);
+  mInterface.Item[0].Expand(False);
   Assert.AreEqual(1, mImplementation.Item[0].Count);
   Assert.AreEqual('Daten  ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsInterface),
     mImplementation.Item[0].Item[0].Text);
   Assert.AreEqual('A  ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsInterface) + ' · ' +
     TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsRepeated), mInterface.Item[0].Item[0].Text);
   Assert.IsTrue(FFrame.AllLevels, 'Antwort mit depth 0');
+end;
+
+procedure TAtlasUnitRelationsFrameTests.DeeperLevelsAppearOnExpand;
+var
+  mEntry: TTreeNode;
+  mBefore: Integer;
+begin
+  // Alle Ebenen eines großen Projekts als Knoten anzulegen hielt die IDE bis 30 s an: Tiefere Ebenen entstehen erst
+  // beim Aufklappen, einmal.
+  Load;
+  mEntry := FFrame.FindEntry('C', True);
+  Assert.IsNotNull(mEntry);
+  Assert.IsFalse(mEntry.Expanded);
+  mBefore := FFrame.Tree.Items.Count;
+  mEntry.Expand(False);
+  Assert.AreEqual(mBefore + 1, FFrame.Tree.Items.Count, 'Daten unter C');
+  mEntry.Collapse(False);
+  mEntry.Expand(False);
+  Assert.AreEqual(mBefore + 1, FFrame.Tree.Items.Count, 'nicht doppelt');
+  Assert.AreEqual('Daten  ' + TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsInterface),
+    mEntry.Item[0].Text);
 end;
 
 procedure TAtlasUnitRelationsFrameTests.MarksCycleAndCost;
@@ -279,12 +307,16 @@ begin
   Load;
   mLibrary_ := FFrame.Tree.Items.GetFirstNode.Item[0].Item[1];
   mLibrary_.Expand(False);
+  FFrame.FindEntry('C', True).Expand(False);
   FFrame.Tree.Selected := FFrame.FindEntry('F', False);
   // Dieselbe Unit, neue Antwort: Bibliothek bleibt offen, F bleibt gewählt.
   Assert.IsTrue(TAtlasUnitRelationsModel.Parse(SampleAnswer, mRelations));
   mRelations.RecompileCount := 9;
   FFrame.SetRelations(mRelations);
   Assert.IsTrue(FFrame.Tree.Items.GetFirstNode.Item[0].Item[1].Expanded);
+  // Auch eine aufgeklappte tiefere Ebene kommt wieder, ihre Knoten entstehen dabei neu.
+  Assert.IsTrue(FFrame.FindEntry('C', True).Expanded);
+  Assert.AreEqual(1, FFrame.FindEntry('C', True).Count);
   Assert.IsTrue(FFrame.EntryOf(FFrame.Tree.Selected, mRelation));
   Assert.AreEqual('F', mRelation.Name);
   // Andere Unit: Vorgaben.

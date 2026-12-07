@@ -27,6 +27,10 @@ type
     /// server-stderr.log.</summary>
     [Test]
     procedure EndReportsExitCodeAndStderr;
+    /// <summary>Endet der Server nach dem Ende der Eingabe nicht gleich, wartet Free nicht auf ihn: Ein Neustart
+    /// des Servers hielt die IDE bis zu 2 s an. Der Wartethread beendet ihn und endet selbst.</summary>
+    [Test]
+    procedure StopDoesNotWaitForTheServer;
   end;
 
 /// <summary>Startet AExeName mit AArguments wie die IDE; AClient ist der Client der Verbindung und lebt so lange wie
@@ -41,6 +45,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Crashes,
   Atlas.Plugin.Lsp.Session,
@@ -290,6 +295,23 @@ begin
   mText := TFile.ReadAllText(TAtlasServerExits.StderrFileName(TAtlasGuard.RotatingLog.Folder), TEncoding.UTF8);
   Assert.Contains(mText, 'Serverstart');
   Assert.Contains(mText, 'Testausgabe auf stderr');
+end;
+
+procedure TLspServerProcessTests.StopDoesNotWaitForTheServer;
+const
+  cFastMs = 1000;
+var
+  mServer: TLspServerProcess;
+  mClient: TLspClient;
+  mStarted: UInt64;
+begin
+  // Ein „Server“, der seine Eingabe nicht liest und etwa 4 s läuft.
+  mServer := StartLspServer(GetEnvironmentVariable('ComSpec'), '/c ping -n 5 127.0.0.1 >nul', mClient);
+  mStarted := GetTickCount64;
+  mServer.Free;
+  Assert.IsTrue(GetTickCount64 - mStarted < cFastMs, Format('Free brauchte %d ms', [GetTickCount64 - mStarted]));
+  // Nach der Frist (2 s) beendet der Wartethread den Prozess und endet; Settle gibt ihn frei.
+  Assert.IsTrue(TAtlasOverdueThreads.Settle(HInstance, 10000), 'Wartethread beendet');
 end;
 
 initialization

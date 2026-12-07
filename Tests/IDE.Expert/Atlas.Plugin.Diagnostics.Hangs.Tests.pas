@@ -35,6 +35,10 @@ type
     /// <summary>Ein Atlas-Rahmen unterhalb der 24 angezeigten zählt als beteiligt und steht im Bericht.</summary>
     [Test]
     procedure AtlasFrameBelowShownFramesCounts;
+    /// <summary>Unter dem obersten Atlas-Rahmen nennt der Hänger auch die Atlas-Aufrufer darunter: Sonst blieb
+    /// offen, wer etwa das JSON-Lesen auslöste.</summary>
+    [Test]
+    procedure AtlasCallersFollowTheAtlasFrame;
     [Test]
     procedure IgnoredCodeIsNoAtlasFrame;
     /// <summary>Für den Diagnosebericht nur Atlas-Rahmen, oberste zuerst, und die Zahl fremder Rahmen darüber
@@ -416,6 +420,52 @@ begin
   // Ohne Atlas-Modul im Abzug: leer.
   Assert.AreEqual('', TAtlasStackScan.FirstIn([UInt64($400010)], mModules, 'Atlas'));
   Assert.AreEqual('', TAtlasStackScan.FirstIn(mAddresses, [mModules[0]], 'Atlas'));
+end;
+
+procedure TAtlasHangTests.AtlasCallersFollowTheAtlasFrame;
+var
+  mModules: TArray<TAtlasModuleRange>;
+  mAddresses: TArray<UInt64>;
+  mIndex: Integer;
+  mMonitor: TAtlasHangMonitor;
+  mHang: TAtlasHang;
+  mFound: TArray<string>;
+  mText: string;
+begin
+  SetLength(mModules, 2);
+  mModules[0].Name := 'rtl370.bpl';
+  mModules[0].Base := $400000;
+  mModules[0].Size := $100000;
+  mModules[1].Name := 'Atlas.IDE.Base370.bpl';
+  mModules[1].Base := $50000000;
+  mModules[1].Size := $100000;
+  // 30 Rahmen der RTL (JSON lesen), darunter Parse und seine Aufrufer; Parse steht zweimal hintereinander.
+  mAddresses := nil;
+  for mIndex := 1 to 30 do
+  begin
+    mAddresses := mAddresses + [UInt64($400000 + mIndex * 16)];
+  end;
+  mAddresses := mAddresses + [UInt64($50000200), UInt64($50000200), UInt64($400010), UInt64($50000300),
+    UInt64($50000400), UInt64($50000500), UInt64($50000600)];
+  mFound := TAtlasStackScan.AllIn(mAddresses, mModules, 'Atlas', nil, 4);
+  Assert.AreEqual('Atlas.IDE.Base370.bpl+200|Atlas.IDE.Base370.bpl+300|Atlas.IDE.Base370.bpl+400|' +
+    'Atlas.IDE.Base370.bpl+500', string.Join('|', mFound));
+  mHang := MakeHang(512, '');
+  mHang.Frames := TAtlasStackScan.Frames(mAddresses, mModules);
+  mHang.AtlasFrame := mFound[0];
+  mHang.AtlasCallers := Copy(mFound, 1, Length(mFound) - 1);
+  mMonitor := TAtlasHangMonitor.Create(500);
+  try
+    mText := mMonitor.Finish(mHang);
+    Assert.Contains(mText, '… Atlas.IDE.Base370.bpl+200');
+    Assert.Contains(mText, 'Atlas.IDE.Base370.bpl+500');
+  finally
+    mMonitor.Free;
+  end;
+  // Im Diagnosebericht stehen die Aufrufer unter dem tiefen Rahmen.
+  Assert.AreEqual(4, Integer(Length(TAtlasHangMonitor.AtlasPart(mHang).Frames)));
+  Assert.IsTrue(TAtlasHangMonitor.AtlasPart(mHang).Deeper);
+  mHang := Default(TAtlasHang);
 end;
 
 /// <summary>Code, der nur durchreicht (Hook der Nachrichtenschleifen), zählt nicht als Atlas im Abzug (#3504):
