@@ -23,6 +23,8 @@ type
     [Test]
     procedure RealCatalogHasMasterSwitch;
     [Test]
+    procedure SharedCatalogIsReadOnce;
+    [Test]
     procedure QuickTogglesCarryMark;
     [Test]
     procedure ProfilesKeepExperimentalApart;
@@ -151,6 +153,22 @@ begin
     Assert.AreEqual('Experimentell an: a, b', TAtlasExperimental.Summary(['a', 'b'], False));
     Assert.AreEqual('Experimental on: a', TAtlasExperimental.Summary(['a'], True));
     Assert.AreEqual('', TAtlasExperimental.Summary(nil, False));
+  finally
+    mCatalog.Free;
+  end;
+end;
+
+procedure TAtlasExperimentalTests.SharedCatalogIsReadOnce;
+var
+  mCatalog: TAtlasSettingsCatalog;
+begin
+  // Wer häufig fragt (wirksame experimentelle Schalter je Änderung der Einstellungen), parst die Schemata nicht neu.
+  Assert.AreSame(TAtlasSettingsCatalog.Shared, TAtlasSettingsCatalog.Shared, 'derselbe Katalog bei jedem Aufruf');
+  mCatalog := TAtlasSettingsCatalog.CreateDefault;
+  try
+    Assert.AreEqual(mCatalog.Count, TAtlasSettingsCatalog.Shared.Count, 'gleicher Inhalt wie CreateDefault');
+    Assert.IsTrue(TAtlasSettingsCatalog.Shared.IndexOfKey(TAtlasExperimental.cMasterKey) >= 0,
+      'experimental.enabled im gemeinsamen Katalog');
   finally
     mCatalog.Free;
   end;

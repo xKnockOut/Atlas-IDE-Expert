@@ -8,8 +8,10 @@
 // der IDE in Probleme um (Atlas.Plugin.Problems.IdeErrors). Ohne Modul gibt es
 // keine Fehler der IDE. Nur im Hauptthread verwenden.
 // Der Abruf lässt die IDE im Hauptthread kompilieren; dauert er einmal zu
-// lange (TAtlasIdeErrorPause), fragt Atlas in dieser Sitzung nicht mehr nach
-// und sagt es einmal über AReport (der Adapter schreibt ins Meldungsfenster).
+// lange (TAtlasIdeErrorPause), fragt Atlas in dieser Delphi-Version nicht mehr
+// nach, auch in späteren Sitzungen (problems.ideErrorsSlowIn), und sagt es
+// einmal über AReport (der Adapter schreibt ins Meldungsfenster). Wieder
+// einschalten von problems.ideErrors in den Optionen versucht es neu.
 
 interface
 
@@ -30,11 +32,15 @@ type
     /// AReport (falls gesetzt) einmal den Hinweis.</summary>
     class function Query(const AFileName: string; const AReport: TProc<string>;
       out AProblems: TArray<TAtlasProblem>): Boolean; static;
+    /// <summary>Delphi-Version für problems.ideErrorsSlowIn (CompilerVersion des Plugins, z. B. "37").</summary>
+    class function IdeVersion: string; static;
   end;
 
 implementation
 
 uses
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
@@ -59,7 +65,27 @@ begin
   Result := False;
 end;
 
+/// <summary>Zu langsame Delphi-Version merken: Jeder IDE-Start kostete sonst einmal den ganzen Abruf. Eingereiht,
+/// nicht mitten in der Prüfung: Speichern meldet die Änderung an alle Funktionen.</summary>
+procedure RememberSlow;
+begin
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Problems,
+    procedure
+    var
+      mSettings: TAtlasPluginSettings;
+    begin
+      mSettings := TAtlasSettings.Stored;
+      mSettings.ProblemsIdeErrorsSlowIn := TAtlasIdeErrorSource.IdeVersion;
+      TAtlasSettings.Update(mSettings);
+    end);
+end;
+
 { TAtlasIdeErrorSource }
+
+class function TAtlasIdeErrorSource.IdeVersion: string;
+begin
+  Result := IntToStr(Trunc(CompilerVersion));
+end;
 
 class function TAtlasIdeErrorSource.Enabled: Boolean;
 var
@@ -77,16 +103,20 @@ var
   mWatch: TStopwatch;
 begin
   AProblems := nil;
-  if FPause.Paused or not Find(mSource) then
+  if FPause.PausedFor(TAtlasSettings.Current.ProblemsIdeErrorsSlowIn, IdeVersion) or not Find(mSource) then
   begin
     Exit(False);
   end;
   mWatch := TStopwatch.StartNew;
   Result := mSource.ErrorsOf(AFileName, mErrors);
-  if FPause.Took(mWatch.ElapsedMilliseconds) and Assigned(AReport) then
+  if FPause.Took(mWatch.ElapsedMilliseconds) then
   begin
-    AReport(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsIdeErrorsPaused,
-      [mWatch.ElapsedMilliseconds]));
+    RememberSlow;
+    if Assigned(AReport) then
+    begin
+      AReport(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsIdeErrorsPaused,
+        [mWatch.ElapsedMilliseconds]));
+    end;
   end;
   if Result then
   begin

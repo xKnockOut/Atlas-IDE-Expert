@@ -169,23 +169,24 @@ type
 var
   GState: TSettingsState;
 
+/// <summary>Katalog der eingebauten Schemata, einmal gelesen: Ihn je Änderung der Einstellungen neu zu parsen
+/// (ActiveExperimental) kostete über eine halbe Sekunde im Hauptthread.</summary>
+function Catalog: TAtlasSettingsCatalog;
+begin
+  Result := TAtlasSettingsCatalog.Shared;
+end;
+
 /// <summary>Umbenannte Einstellungen (x-renamedFrom, #1280) in der Registry übernehmen; jede Übernahme steht
 /// einmal im Protokoll.</summary>
 procedure ApplyRenames;
 var
   mStore: IAtlasSettingsStore;
-  mCatalog: TAtlasSettingsCatalog;
   mRename: TAtlasSettingsRename;
 begin
   mStore := TAtlasIdeSettings.Store(True);
-  mCatalog := TAtlasSettingsCatalog.CreateDefault;
-  try
-    for mRename in TAtlasSettingsRenames.Apply(mStore, mStore as IAtlasSettingsNames, mCatalog) do
-    begin
-      TAtlasGuard.Log(mRename.LogLine);
-    end;
-  finally
-    mCatalog.Free;
+  for mRename in TAtlasSettingsRenames.Apply(mStore, mStore as IAtlasSettingsNames, Catalog) do
+  begin
+    TAtlasGuard.Log(mRename.LogLine);
   end;
 end;
 
@@ -478,17 +479,10 @@ begin
 end;
 
 class function TAtlasIdeSettings.ModuleSwitches: TArray<TAtlasModuleSwitch>;
-var
-  mCatalog: TAtlasSettingsCatalog;
 begin
   if not GState.ModulesRead then
   begin
-    mCatalog := TAtlasSettingsCatalog.CreateDefault;
-    try
-      GState.Modules := TAtlasModuleSwitches.Read(mCatalog);
-    finally
-      mCatalog.Free;
-    end;
+    GState.Modules := TAtlasModuleSwitches.Read(Catalog);
     GState.ModulesRead := True;
   end;
   Result := GState.Modules;
@@ -503,49 +497,28 @@ begin
 end;
 
 class function TAtlasIdeSettings.ExperimentalEntries: TArray<TAtlasCatalogEntry>;
-var
-  mCatalog: TAtlasSettingsCatalog;
 begin
   if not GState.ExperimentalRead then
   begin
-    mCatalog := TAtlasSettingsCatalog.CreateDefault;
-    try
-      GState.Experimental := TAtlasExperimental.PluginEntries(mCatalog);
-    finally
-      mCatalog.Free;
-    end;
+    GState.Experimental := TAtlasExperimental.PluginEntries(Catalog);
     GState.ExperimentalRead := True;
   end;
   Result := GState.Experimental;
 end;
 
 class function TAtlasIdeSettings.ActiveExperimental: TArray<string>;
-var
-  mCatalog: TAtlasSettingsCatalog;
 begin
   EnsureLoaded;
-  mCatalog := TAtlasSettingsCatalog.CreateDefault;
-  try
-    Result := TAtlasExperimental.Active(GState.Session.Apply(GState.Stored, QuickToggles), GlobalText, mCatalog);
-  finally
-    mCatalog.Free;
-  end;
+  Result := TAtlasExperimental.Active(GState.Session.Apply(GState.Stored, QuickToggles), GlobalText, Catalog);
 end;
 
 class function TAtlasIdeSettings.History: TAtlasSettingsHistory;
-var
-  mCatalog: TAtlasSettingsCatalog;
 begin
   if GState.History = nil then
   begin
     GState.History := TAtlasSettingsHistory.Create;
     // Zustände (x-state) wie gemerkte Knöpfe und Breiten verdrängen keine echten Stände (#2546).
-    mCatalog := TAtlasSettingsCatalog.CreateDefault;
-    try
-      GState.History.Ignored := TAtlasSettingsHistory.StateNames(mCatalog);
-    finally
-      mCatalog.Free;
-    end;
+    GState.History.Ignored := TAtlasSettingsHistory.StateNames(Catalog);
     // Fehlt, unbrauchbar (dann als .defekt beiseitegelegt) oder gesperrt: ohne gemerkte Stände weiter.
     GState.HistoryKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(HistoryFile, 'Einstellungsverlauf',
       function(const AText: string): Boolean

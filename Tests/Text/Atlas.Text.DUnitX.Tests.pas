@@ -41,6 +41,11 @@ type
     [Test]
     procedure DetectsDUnitXProgram;
     [Test]
+    procedure DetectsDUnitXAcrossLines;
+    [Test]
+    [Category('Benchmark')]
+    procedure DetectionStopsAtTheMatch;
+    [Test]
     procedure CommandLineWithAndWithoutFilter;
     [Test]
     procedure CaptionLeavesOutEmptyParts;
@@ -68,6 +73,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   Atlas.Text.DUnitX,
   Atlas.Text.DUnitX.CommandLine;
 
@@ -344,6 +350,63 @@ begin
   Assert.AreEqual(9, mFound.LineOf('TRechnerTests', 'Unbekannt'), 'unbekannte Methode: Fixture');
   Assert.AreEqual(9, mFound.LineOf('TRechnerTests', ''));
   Assert.AreEqual(-1, mFound.LineOf('TAndere', 'Addiert'));
+end;
+
+procedure TDUnitXSourceTests.DetectsDUnitXAcrossLines;
+begin
+  Assert.IsTrue(TDUnitXSource.UsesDUnitX(['program P;', 'uses', '  DUnitX.', '  TestFramework', '  ;', 'end.']));
+  Assert.IsFalse(TDUnitXSource.UsesDUnitX(['program P;', 'uses', '  DUnitX.', '  TestFramework']),
+    'ohne Trenner dahinter kein Treffer');
+  Assert.IsFalse(TDUnitXSource.UsesDUnitX(['program P;', 'uses', '  Rechner.TestFramework;', 'end.']));
+end;
+
+/// <summary>Testprogramm mit ABodyLines Zeilen hinter der uses-Liste.</summary>
+function LongTestProgram(ABodyLines: Integer): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  SetLength(Result, ABodyLines + 4);
+  Result[0] := 'program Riesig.Tests;';
+  Result[1] := 'uses DUnitX.TestFramework,';
+  Result[2] := '  Einheit in ''Einheit.pas'';';
+  Result[3] := 'begin';
+  for mIndex := 4 to High(Result) do
+  begin
+    Result[mIndex] := '  Writeln(''Zeile'', ' + IntToStr(mIndex) + '); { Kommentar }';
+  end;
+end;
+
+/// <summary>Kürzeste von drei Laufzeiten (Ticks) für UsesDUnitX(ALines).</summary>
+function DetectTicks(const ALines: TArray<string>): Int64;
+var
+  mRound: Integer;
+  mWatch: TStopwatch;
+begin
+  Result := High(Int64);
+  for mRound := 1 to 3 do
+  begin
+    mWatch := TStopwatch.StartNew;
+    Assert.IsTrue(TDUnitXSource.UsesDUnitX(ALines));
+    mWatch.Stop;
+    if mWatch.ElapsedTicks < Result then
+    begin
+      Result := mWatch.ElapsedTicks;
+    end;
+  end;
+end;
+
+procedure TDUnitXSourceTests.DetectionStopsAtTheMatch;
+const
+  cShort = 100;
+  cLong = 100000;
+var
+  mShort, mLong: Int64;
+begin
+  // Die Testprojekte der Gruppe prüft die IDE beim Füllen von Listen im Hauptthread; ein großes Testprogramm
+  // (Tausende Units in uses) ganz zu zerlegen kostete eine halbe Sekunde. Hinter dem Treffer liest nichts mehr.
+  mShort := DetectTicks(LongTestProgram(cShort));
+  mLong := DetectTicks(LongTestProgram(cLong));
+  Assert.IsTrue(mLong < 20 * (mShort + 1000), Format('1000-mal mehr Zeilen: %d gegen %d Ticks', [mLong, mShort]));
 end;
 
 procedure TDUnitXSourceTests.DetectsDUnitXProgram;

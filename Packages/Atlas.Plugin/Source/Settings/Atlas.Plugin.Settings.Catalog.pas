@@ -136,6 +136,10 @@ type
     /// <summary>ACatalog, beim ersten Aufruf mit CreateDefault angelegt; freigeben bleibt beim Besitzer von ACatalog.
     /// </summary>
     class function Lazy(var ACatalog: TAtlasSettingsCatalog): TAtlasSettingsCatalog; static;
+    /// <summary>Gemeinsamer Katalog der eingebauten Schemata, beim ersten Aufruf gelesen und bis zum Entladen
+    /// gehalten; nie freigeben, nur lesen. Für häufige Aufrufer: Die Schemata je Aufruf neu zu parsen kostete
+    /// über eine halbe Sekunde.</summary>
+    class function Shared: TAtlasSettingsCatalog; static;
     /// <summary>Eintrag mit Schlüssel AKey (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     function IndexOfKey(const AKey: string): Integer;
     /// <summary>Plugin-Eintrag mit Registry-Name AName; -1 ohne.</summary>
@@ -183,6 +187,7 @@ implementation
 
 uses
   System.StrUtils,
+  System.SyncObjs,
   Atlas.Plugin.Settings.JsonText,
   Atlas.Plugin.Settings.SchemaCheck,
   Atlas.Plugin.Settings.SchemaData,
@@ -196,6 +201,10 @@ type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
   TCatalogText = (NotAValidJSONValue);
 {$SCOPEDENUMS OFF}
+
+var
+  /// <summary>TAtlasSettingsCatalog.Shared; frei in der Finalisierung.</summary>
+  SharedCatalog: TAtlasSettingsCatalog;
 
 const
   cTexts: array[TAtlasLanguage, TCatalogText] of string = (
@@ -685,6 +694,28 @@ begin
   Result := ACatalog;
 end;
 
+class function TAtlasSettingsCatalog.Shared: TAtlasSettingsCatalog;
+var
+  mCreated: TAtlasSettingsCatalog;
+begin
+  Result := SharedCatalog;
+  if Result <> nil then
+  begin
+    Exit;
+  end;
+  mCreated := CreateDefault;
+  // Kamen zwei Threads gleichzeitig, gilt der erste Katalog; der zweite geht wieder.
+  Result := TInterlocked.CompareExchange<TAtlasSettingsCatalog>(SharedCatalog, mCreated, nil);
+  if Result = nil then
+  begin
+    Result := mCreated;
+  end
+  else
+  begin
+    mCreated.Free;
+  end;
+end;
+
 function IndexOfLowerKey(AMap: TDictionary<string, Integer>; const AText: string): Integer;
 begin
   if not AMap.TryGetValue(LowerCase(AText), Result) then
@@ -825,5 +856,8 @@ end;
 
 initialization
   TAtlasTextLanguage.AddTable('Atlas.Plugin.Settings.Catalog', cTexts[TAtlasLanguage.German], cTexts[TAtlasLanguage.English]);
+
+finalization
+  FreeAndNil(SharedCatalog);
 
 end.
