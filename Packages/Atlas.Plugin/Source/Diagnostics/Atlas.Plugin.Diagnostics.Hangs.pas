@@ -113,6 +113,10 @@ type
     /// <summary>Wie oben, ohne Adressen in einem der Bereiche AIgnore (Code, der nur durchreicht).</summary>
     class function FirstIn(const AAddresses: TArray<UInt64>; const AModules: TArray<TAtlasModuleRange>;
       const APrefix: string; const AIgnore: TArray<TAtlasCodeRange>): string; overload; static;
+    /// <summary>Wie FirstIn, aber die ersten AMax Adressen (von oben) in diesen Modulen; gleiche direkt
+    /// hintereinander nur einmal.</summary>
+    class function AllIn(const AAddresses: TArray<UInt64>; const AModules: TArray<TAtlasModuleRange>;
+      const APrefix: string; const AIgnore: TArray<TAtlasCodeRange>; AMax: Integer): TArray<string>; static;
   end;
 
   TAtlasHang = record
@@ -125,6 +129,8 @@ type
     /// <summary>Oberster Rahmen aus einem Atlas-Modul im ganzen Abzug, auch unterhalb von Frames; '' ohne.
     /// </summary>
     AtlasFrame: string;
+    /// <summary>Weitere Atlas-Rahmen unter AtlasFrame (seine Aufrufer), oberste zuerst; nil ohne.</summary>
+    AtlasCallers: TArray<string>;
     /// <summary>Code-Insight-Kompilierungen bisher (#527).</summary>
     CodeInsightCount: Integer;
     CodeInsightMs: Int64;
@@ -394,6 +400,19 @@ end;
 
 class function TAtlasStackScan.FirstIn(const AAddresses: TArray<UInt64>; const AModules: TArray<TAtlasModuleRange>;
   const APrefix: string; const AIgnore: TArray<TAtlasCodeRange>): string;
+var
+  mFound: TArray<string>;
+begin
+  Result := '';
+  mFound := AllIn(AAddresses, AModules, APrefix, AIgnore, 1);
+  if mFound <> nil then
+  begin
+    Result := mFound[0];
+  end;
+end;
+
+class function TAtlasStackScan.AllIn(const AAddresses: TArray<UInt64>; const AModules: TArray<TAtlasModuleRange>;
+  const APrefix: string; const AIgnore: TArray<TAtlasCodeRange>; AMax: Integer): TArray<string>;
 
   function Ignored(AAddress: UInt64): Boolean;
   var
@@ -413,8 +432,10 @@ var
   mCandidates: TArray<TAtlasModuleRange>;
   mModule: TAtlasModuleRange;
   mAddress: UInt64;
+  mFrame, mLast: string;
 begin
-  Result := '';
+  Result := nil;
+  mLast := '';
   // Erst die wenigen passenden Module: Der Abzug hat bis zu 64K Adressen, die IDE Hunderte Module.
   mCandidates := nil;
   for mModule in AModules do
@@ -434,7 +455,16 @@ begin
     begin
       if mModule.HoldsCode(mAddress) and not Ignored(mAddress) then
       begin
-        Exit(Format('%s+%x', [mModule.Name, mAddress - mModule.Base]));
+        mFrame := Format('%s+%x', [mModule.Name, mAddress - mModule.Base]);
+        if mFrame <> mLast then
+        begin
+          Result := Result + [mFrame];
+          mLast := mFrame;
+        end;
+        if Length(Result) >= AMax then
+        begin
+          Exit;
+        end;
       end;
     end;
   end;
@@ -578,6 +608,10 @@ begin
     if (AHang.AtlasFrame <> '') and not Shown(AHang.Frames, AHang.AtlasFrame) then
     begin
       mLines.Append(sLineBreak).Append('    … ').Append(AHang.AtlasFrame);
+      for mFrame in AHang.AtlasCallers do
+      begin
+        mLines.Append(sLineBreak).Append('      ').Append(mFrame);
+      end;
     end;
     mLines.Append(sLineBreak).Append('    ').Append(Summary);
     Result := mLines.ToString;
@@ -612,7 +646,7 @@ begin
   end;
   if (Result.Frames = nil) and (AHang.AtlasFrame <> '') then
   begin
-    Result.Frames := [AHang.AtlasFrame];
+    Result.Frames := Copy(TArray<string>.Create(AHang.AtlasFrame) + AHang.AtlasCallers, 0, cReportFrames);
     Result.Deeper := True;
   end
   else if Result.Frames = nil then

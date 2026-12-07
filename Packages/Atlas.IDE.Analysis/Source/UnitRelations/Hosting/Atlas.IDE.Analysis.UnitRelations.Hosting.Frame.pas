@@ -17,7 +17,9 @@
 //   impl. Zyklen rot mit „Zyklus“ (Rundweg im Hinweis unter der Maus),
 //   ungenutzte Einträge und Bibliotheks-Units (RTL, VCL) abgeblendet. Mit
 //   „alle Ebenen“ hängen die weiteren Ebenen darunter; eine Unit, die weiter
-//   oben schon aufgeklappt ist, trägt „siehe oben“.
+//   oben schon aufgeklappt ist, trägt „siehe oben“. Die Knoten einer tieferen
+//   Ebene entstehen erst beim Aufklappen (OnExpanding): Alle Ebenen eines
+//   großen Projekts als Knoten anzulegen hielt die IDE bis 30 s an.
 //   interface-Einträge, die nur im implementation-Teil gebraucht werden,
 //   tragen „nur in implementation gebraucht“.
 // - Doppelklick oder Enter öffnet die Unit, Strg+Doppelklick bzw. Strg+Enter
@@ -115,6 +117,7 @@ type
       procedure TreeMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
       procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
         var DefaultDraw: Boolean);
+      procedure TreeExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
       procedure MenuPopup(Sender: TObject);
       procedure MoveImplementationClick(Sender: TObject);
       procedure MoveInterfaceClick(Sender: TObject);
@@ -265,6 +268,8 @@ begin
   end;
 end;
 
+/// <summary>Eine Ebene von Einträgen unter AParent; Einträge mit Kindern bekommen nur das Aufklapp-Zeichen,
+/// ihre Knoten legt AddChildEntries beim Aufklappen an.</summary>
 procedure AddEntries(AFrame: TRelationsFrame; AParent: TTreeNode; const AItems: TAtlasUnitRelationList;
   AUsesSide, ATopLevel: Boolean; const AKey: string);
 var
@@ -281,7 +286,23 @@ begin
     mData.TopLevel := ATopLevel;
     mData.Key := AKey + '/' + LowerCase(mItem.Name);
     mNode := AddNode(AFrame, AParent, EntryText(mItem, ATopLevel), mData);
-    AddEntries(AFrame, mNode, mItem.Children, AUsesSide, False, mData.Key);
+    mNode.HasChildren := mItem.Children <> nil;
+  end;
+end;
+
+/// <summary>Knoten der nächsten Ebene unter dem Eintrag ANode, wenn sie noch fehlen.</summary>
+procedure AddChildEntries(AFrame: TRelationsFrame; ANode: TTreeNode);
+var
+  mData: TNodeData;
+begin
+  if (ANode = nil) or (ANode.Count > 0) then
+  begin
+    Exit;
+  end;
+  mData := DataOf(AFrame, ANode);
+  if (mData.Kind = TNodeKind.Entry) and (mData.Relation.Children <> nil) then
+  begin
+    AddEntries(AFrame, ANode, mData.Relation.Children, mData.UsesSide, False, mData.Key);
   end;
 end;
 
@@ -561,6 +582,7 @@ begin
   mTree.OnKeyDown := AEvents.TreeKeyDown;
   mTree.OnMouseMove := AEvents.TreeMouseMove;
   mTree.OnCustomDrawItem := AEvents.TreeCustomDrawItem;
+  mTree.OnExpanding := AEvents.TreeExpanding;
   mTree.ShowHint := True;
   AFrame.FParts.Tree := mTree;
   mMenu := TPopupMenu.Create(AFrame);
@@ -632,6 +654,12 @@ begin
   FFrame.FState.HintNode := mNode;
   FFrame.FParts.Tree.Hint := FFrame.HintOf(mNode);
   Application.CancelHint;
+end;
+
+procedure TAtlasUnitRelationsFrame.TEvents.TreeExpanding(Sender: TObject; Node: TTreeNode;
+  var AllowExpansion: Boolean);
+begin
+  AddChildEntries(FFrame, Node);
 end;
 
 procedure TAtlasUnitRelationsFrame.TEvents.TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode;

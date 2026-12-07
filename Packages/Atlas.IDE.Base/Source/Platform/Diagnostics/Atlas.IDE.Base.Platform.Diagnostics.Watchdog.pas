@@ -207,8 +207,12 @@ end;
 
 class function TAtlasWatchdog.TWatchThread.Evaluate(const AHang: TAtlasHang;
   const AAddresses: TArray<UInt64>): TAtlasHang;
+const
+  // Oberster Atlas-Rahmen und so viele Aufrufer darunter.
+  cAtlasFrames = 4;
 var
   mModules: TArray<TAtlasModuleRange>;
+  mAtlas: TArray<string>;
 begin
   Result := AHang;
   try
@@ -217,11 +221,14 @@ begin
     Result.Frames := TAtlasIdeStackCapture.Symbolize(TAtlasStackScan.Frames(AAddresses, mModules));
     // Ob Atlas beteiligt ist, entscheidet der ganze Abzug, nicht nur die angezeigten Rahmen. Der Hook der
     // Nachrichtenschleifen reicht nur durch und zählt nicht (#3504).
-    Result.AtlasFrame := TAtlasStackScan.FirstIn(AAddresses, mModules, 'Atlas',
-      TArray<TAtlasCodeRange>.Create(TAtlasIdePluginTimings.HookCode));
-    if Result.AtlasFrame <> '' then
+    // Mit seinen Atlas-Aufrufern: Liegt der oberste Rahmen tief in der RTL, sagen erst sie, wer ihn auslöste.
+    mAtlas := TAtlasStackScan.AllIn(AAddresses, mModules, 'Atlas',
+      TArray<TAtlasCodeRange>.Create(TAtlasIdePluginTimings.HookCode), cAtlasFrames);
+    if mAtlas <> nil then
     begin
-      Result.AtlasFrame := TAtlasIdeStackCapture.Symbolize([Result.AtlasFrame])[0];
+      mAtlas := TAtlasIdeStackCapture.Symbolize(mAtlas);
+      Result.AtlasFrame := mAtlas[0];
+      Result.AtlasCallers := Copy(mAtlas, 1, Length(mAtlas) - 1);
     end;
   except
     // Ein Modul, das gerade entladen wird, darf den Wächter nicht beenden: Hänger ohne Rahmen melden.
@@ -229,6 +236,7 @@ begin
     begin
       Result.Frames := nil;
       Result.AtlasFrame := '';
+      Result.AtlasCallers := nil;
       TAtlasGuard.Log('Watchdog, evaluating a hang: ' + TAtlasGuard.ErrorText(E));
     end;
   end;

@@ -14,6 +14,12 @@
 // Warteschlange. Liest der Server gerade nicht (etwa beim Einlesen eines
 // großen Projekts), wartet so nie der Hauptthread der IDE an der Pipe; Anfragen
 // kehren nach ihrem Zeitlimit zurück, Benachrichtigungen sofort.
+// Beim Beenden bekommt der Server bis zu 2 s, um sich nach dem Ende der
+// Eingabe selbst zu beenden. Außer beim Schließen der IDE wartet darauf nicht
+// der Hauptthread (ein Neustart des Servers hielt die IDE sonst bis zu 2 s an):
+// Der Lese-Thread endet sofort, danach liest ein eigener Thread (TExitThread)
+// die restliche Ausgabe ins Leere, damit der Server nicht an einer vollen Pipe
+// hängt, und beendet ihn nach der Frist.
 
 interface
 
@@ -48,7 +54,11 @@ type
     function OpenStderr: THandle;
     procedure CreatePipes(var AInputRead, AOutputWrite: THandle);
     procedure StopWriter(AWriterMs, ACancelMs: Cardinal);
-    procedure StopProcess(AProcessMs: Cardinal);
+    /// <summary>Eingabe schließen und bis AProcessMs auf das Ende des Servers warten, sonst beenden. Mit
+    /// AInBackground wartet ein eigener Thread, wenn der Server nicht schon beendet ist.</summary>
+    procedure StopProcess(AProcessMs: Cardinal; AInBackground: Boolean);
+    /// <summary>Lese-Thread sofort beenden (Lesen abbrechen); danach erreicht nichts mehr die Verbindung.</summary>
+    procedure StopReader;
     /// <summary>Zeilen, die seit dem Start dieses Servers in server-stderr.log kamen (bei mehreren IDEs auch die
     /// der anderen Server).</summary>
     function StderrLines: Integer;
@@ -71,6 +81,7 @@ uses
   Atlas.WinBase.Process,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Lsp.Crashes,
   Atlas.Text.Files;
 
@@ -248,6 +259,79 @@ begin
   end;
 end;
 
+type
+  /// <summary>Wartet nach dem Schließen der Eingabe auf das Ende des Servers und liest dabei seine Ausgabe ins
+  /// Leere; nach FWaitMs beendet er ihn. Schließt beide Handles.</summary>
+  TExitThread = class(TThread)
+  private
+    FProcess: THandle;
+    FOutputRead: THandle;
+    FWaitMs: Cardinal;
+    procedure Drain;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AProcess, AOutputRead: THandle; AWaitMs: Cardinal);
+  end;
+
+constructor TExitThread.Create(AProcess, AOutputRead: THandle; AWaitMs: Cardinal);
+begin
+  FProcess := AProcess;
+  FOutputRead := AOutputRead;
+  FWaitMs := AWaitMs;
+  inherited Create(False);
+end;
+
+procedure TExitThread.Drain;
+const
+  cBufferSize = 65536;
+  cPollMs = 20;
+var
+  mBuffer: TBytes;
+  mAvailable, mRead: DWORD;
+  mDeadline: UInt64;
+begin
+  SetLength(mBuffer, cBufferSize);
+  mDeadline := TThread.GetTickCount64 + FWaitMs;
+  while WaitForSingleObject(FProcess, 0) <> WAIT_OBJECT_0 do
+  begin
+    if TThread.GetTickCount64 >= mDeadline then
+    begin
+      TerminateProcess(FProcess, 1);
+      Exit;
+    end;
+    // Nur lesen, was da ist: Ein blockierendes ReadFile käme ohne Ausgabe nicht zur Frist zurück.
+    mAvailable := 0;
+    if PeekNamedPipe(FOutputRead, nil, 0, nil, @mAvailable, nil) and (mAvailable > 0) then
+    begin
+      if not ReadFile(FOutputRead, mBuffer[0], Length(mBuffer), mRead, nil) then
+      begin
+        Sleep(cPollMs);
+      end;
+    end
+    else
+    begin
+      Sleep(cPollMs);
+    end;
+  end;
+end;
+
+procedure TExitThread.Execute;
+begin
+  try
+    try
+      Drain;
+    finally
+      CloseIfOpen(FProcess);
+      CloseIfOpen(FOutputRead);
+    end;
+  except
+    // Kein stilles Ende (#493).
+    on E: Exception do
+      TAtlasGuard.Report(TAtlasFeature.Server, E);
+  end;
+end;
+
 { TLspServerProcess }
 
 /// <summary>Startet AExeName mit den Kindenden der Pipes und ohne Fenster; nur diese erbt der Server.
@@ -323,12 +407,12 @@ begin
   if TAtlasShutdown.Signalled then
   begin
     StopWriter(cUnloadWriterMs, cUnloadCancelMs);
-    StopProcess(cUnloadProcessMs);
+    StopProcess(cUnloadProcessMs, False);
   end
   else
   begin
     StopWriter(cWriterMs, cCancelMs);
-    StopProcess(cProcessMs);
+    StopProcess(cProcessMs, True);
   end;
   // Erst nach beiden Threads: Sie halten die Verbindung bis zu ihrem Ende.
   FConnection := nil;
@@ -438,10 +522,42 @@ begin
   mWriter.Free;
 end;
 
-procedure TLspServerProcess.StopProcess(AProcessMs: Cardinal);
+procedure TLspServerProcess.StopReader;
+const
+  cCancelRetryMs = 50;
+begin
+  if FReader = nil then
+  begin
+    Exit;
+  end;
+  FReader.Terminate;
+  // Abbrechen, bis er endet: Steckt er zwischen der Prüfung auf Terminated und ReadFile, geht ein Abbruch ins Leere.
+  while WaitForSingleObject(FReader.Handle, cCancelRetryMs) <> WAIT_OBJECT_0 do
+  begin
+    CancelSynchronousIoOf(FReader.Handle);
+  end;
+  FReader.WaitFor;
+  FreeAndNil(FReader);
+end;
+
+procedure TLspServerProcess.StopProcess(AProcessMs: Cardinal; AInBackground: Boolean);
+var
+  mExit: TThread;
 begin
   // stdin schließen: Der Server sieht das Ende der Eingabe und beendet sich.
   CloseIfOpen(FInputWrite);
+  FInputWrite := 0;
+  if AInBackground and (FProcess <> 0) and (WaitForSingleObject(FProcess, 0) <> WAIT_OBJECT_0) then
+  begin
+    // Der Server räumt noch auf: Lese-Thread jetzt beenden, das Warten übernimmt ein eigener Thread mit beiden
+    // Handles. Das Package hält ihn TAtlasOverdueThreads fest, bis er endet.
+    StopReader;
+    mExit := TExitThread.Create(FProcess, FOutputRead, AProcessMs);
+    FProcess := 0;
+    FOutputRead := 0;
+    TAtlasOverdueThreads.Adopt(mExit, HInstance);
+    Exit;
+  end;
   if (FProcess <> 0) and (WaitForSingleObject(FProcess, AProcessMs) <> WAIT_OBJECT_0) then
   begin
     TerminateProcess(FProcess, 1);
