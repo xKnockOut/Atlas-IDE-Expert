@@ -706,7 +706,7 @@ begin
   FIndex := -1;
   // Die Einstellungen liest erst BeginPaint; bis dahin ist FPaint.Settings.Enabled False und nichts wird gefärbt.
   FPaint.TabWidth := -1;
-  FCatchUp := TAtlasPairsCatchUp.Create;
+  FCatchUp := Default(TAtlasPairsCatchUp);
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
   FEvents.OnEditorBeginPaint := BeginPaint;

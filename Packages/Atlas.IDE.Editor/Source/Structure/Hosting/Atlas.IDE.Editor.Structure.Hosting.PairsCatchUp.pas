@@ -12,13 +12,11 @@
 interface
 
 type
+  /// <summary>Default(TAtlasPairsCatchUp): für den aktuellen Stand noch nicht neu gezeichnet.</summary>
   TAtlasPairsCatchUp = record
   private
-    FVersion: Integer;
-    FRepaintedVersion: Integer;
+    FRepainted: Boolean;
   public
-    /// <summary>Ohne Analyse und ohne nachgeholtes Neuzeichnen.</summary>
-    class function Create: TAtlasPairsCatchUp; static;
     /// <summary>Die Analyse hat einen neuen Text gelesen.</summary>
     procedure Analyzed;
     /// <summary>Ein Lauf oder eine Zeile passte nicht zur Analyse: True, wenn für diesen Stand noch nicht neu
@@ -28,21 +26,15 @@ type
 
 implementation
 
-class function TAtlasPairsCatchUp.Create: TAtlasPairsCatchUp;
-begin
-  Result.FVersion := 0;
-  Result.FRepaintedVersion := -1;
-end;
-
 procedure TAtlasPairsCatchUp.Analyzed;
 begin
-  Inc(FVersion);
+  FRepainted := False;
 end;
 
 function TAtlasPairsCatchUp.RepaintAfterMismatch: Boolean;
 begin
-  Result := FRepaintedVersion <> FVersion;
-  FRepaintedVersion := FVersion;
+  Result := not FRepainted;
+  FRepainted := True;
 end;
 
 end.

@@ -31,7 +31,7 @@ procedure TAtlasPairsCatchUpTests.RepaintsOncePerAnalysis;
 var
   mCatchUp: TAtlasPairsCatchUp;
 begin
-  mCatchUp := TAtlasPairsCatchUp.Create;
+  mCatchUp := Default(TAtlasPairsCatchUp);
   mCatchUp.Analyzed;
   Assert.IsTrue(mCatchUp.RepaintAfterMismatch);
   Assert.IsFalse(mCatchUp.RepaintAfterMismatch);
@@ -42,7 +42,7 @@ procedure TAtlasPairsCatchUpTests.NewAnalysisAllowsAnotherRepaint;
 var
   mCatchUp: TAtlasPairsCatchUp;
 begin
-  mCatchUp := TAtlasPairsCatchUp.Create;
+  mCatchUp := Default(TAtlasPairsCatchUp);
   mCatchUp.Analyzed;
   Assert.IsTrue(mCatchUp.RepaintAfterMismatch);
   mCatchUp.Analyzed;
@@ -54,7 +54,7 @@ procedure TAtlasPairsCatchUpTests.MismatchBeforeFirstAnalysisRepaints;
 var
   mCatchUp: TAtlasPairsCatchUp;
 begin
-  mCatchUp := TAtlasPairsCatchUp.Create;
+  mCatchUp := Default(TAtlasPairsCatchUp);
   Assert.IsTrue(mCatchUp.RepaintAfterMismatch);
   Assert.IsFalse(mCatchUp.RepaintAfterMismatch);
 end;
