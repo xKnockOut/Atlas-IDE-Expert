@@ -3152,6 +3152,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.SnapshotPolicy.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Structure\Atlas.IDE.Editor.Structure.StickyPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Structure.StickyPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.ToolsApi.Editor.CloseRules.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Messages.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.pas"/>

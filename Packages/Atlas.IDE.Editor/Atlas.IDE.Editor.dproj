@@ -147,6 +147,7 @@
         <DCCReference Include="Source\Typing\Atlas.IDE.Editor.Typing.StatementCompletion.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.SafeDelete.pas"/>
         <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.StickyPlan.pas"/>
+        <DCCReference Include="Source\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.pas"/>
         <DCCReference Include="Source\Unwrap\Atlas.IDE.Editor.Unwrap.Answer.pas"/>
         <DCCReference Include="Source\MultiCursor\Atlas.IDE.Editor.MultiCursor.Wrap.pas"/>
         <DCCReference Include="Source\Completion\Atlas.IDE.Editor.Completion.Contract.pas"/>
