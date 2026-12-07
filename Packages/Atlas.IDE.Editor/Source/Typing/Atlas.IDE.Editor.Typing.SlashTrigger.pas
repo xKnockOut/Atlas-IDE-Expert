@@ -12,12 +12,16 @@
 // abgeschaltet, keine Deklaration darunter). Damit Atlas nicht bei jedem
 // weiteren Zeichen erneut fragt, merkt sich die IDE-Schicht den Schlüssel
 // des letzten Auslösers.
-// Die Anfrage läuft im Hintergrund (sonst bis zu 3 s Hänger beim Tippen);
+// Die Anfrage läuft im Hintergrund (sonst Hänger beim Tippen);
 // die Antwort gilt nur, solange Datei und Text unverändert sind (StillValid),
 // denn die Änderungen des Servers zählen auf diesen Stand. Hat sich der Text
 // inzwischen geändert (Einrückung nach Enter, weitergetippt), fragt die
 // IDE-Schicht mit dem neuen Stand erneut (RetryAfterStale, höchstens
 // cMaxRetries-mal hintereinander), statt den Befehl still fallen zu lassen.
+// Jeder Befehl hinterlässt eine Zeile im Protokoll (TimingText): Zeit von der
+// Änderung bis zur Antwort, davon beim Server, Versuch und Ausgang. Damit zeigt
+// ein Protokoll, ob ein langsamer Befehl am Server, an Wiederholungen oder am
+// Hauptthread der IDE hing.
 // Das eingesetzte Gerüst füllt der Platzhalter-Modus (#51): je Beschreibung
 // (zwischen ">" und "</") ein leerer Platzhalter, Tab springt weiter, am Ende
 // steht der Cursor hinter dem letzten Tag.
@@ -52,6 +56,10 @@ type
     /// <summary>Verfallene Antwort (StillValid False): erneut fragen? Nur in derselben Datei und nach weniger als
     /// cMaxRetries Wiederholungen ARetries.</summary>
     class function RetryAfterStale(const AAskedFile, ANowFile: string; ARetries: Integer): Boolean; static;
+    /// <summary>Protokollzeile zu einem Schnellbefehl: ATotalMs von der Änderung im Editor bis zur Antwort,
+    /// davon AServerMs für die Anfrage, ARetry Wiederholungen davor (0 = erster Versuch), AOutcome der Ausgang.
+    /// </summary>
+    class function TimingText(ATotalMs, AServerMs: Int64; ARetry: Integer; const AOutcome: string): string; static;
     /// <summary>Platzhalter für ein eingesetztes ///-Gerüst AText: je leerer Beschreibung zwischen "&gt;" und
     /// "&lt;/" einer, die Endposition hinter dem letzten Tag (ohne abschließenden Zeilenumbruch). Ohne
     /// Beschreibung keine Platzhalter.</summary>
@@ -110,6 +118,16 @@ end;
 class function TAtlasSlashTrigger.RetryAfterStale(const AAskedFile, ANowFile: string; ARetries: Integer): Boolean;
 begin
   Result := SameText(AAskedFile, ANowFile) and (ARetries < cMaxRetries);
+end;
+
+const
+  // Protokollzeile eines Schnellbefehls (TimingText).
+  cTimingFormat = 'Schnellbefehl: %d ms bis zur Antwort, davon Server %d ms, Versuch %d: %s'; // german-ok Protokoll
+
+class function TAtlasSlashTrigger.TimingText(ATotalMs, AServerMs: Int64; ARetry: Integer;
+  const AOutcome: string): string;
+begin
+  Result := Format(cTimingFormat, [ATotalMs, AServerMs, ARetry + 1, AOutcome]);
 end;
 
 class function TAtlasSlashTrigger.DocCommentExpansion(const AText: string): TAtlasSnippetExpansion;
