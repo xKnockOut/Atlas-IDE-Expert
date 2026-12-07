@@ -125,6 +125,8 @@ begin
     end;
   finally
     mServer.Free;
+    // Seit #3603 wartet ein eigener Thread auf das Ende des Servers; vor der Leckmessung beenden lassen.
+    TAtlasOverdueThreads.Settle(HInstance, 10000);
   end;
 end;
 procedure TLspServerProcessTests.PullsDiagnosticsAgainstServer;

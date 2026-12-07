@@ -141,8 +141,9 @@ begin
 end;
 
 /// <summary>Dateifehler einmal auslösen: Die RTL lädt dabei Ressourcen-Strings (EFOpenError, EFCreateError,
-/// EInOutError) und behält sie bis Programmende; das träfe sonst den ersten Test mit einer gesperrten oder fehlenden
-/// Datei (z. B. die Protokolldatei in TRotatingFileStream, die Sperre des Index-Caches).</summary>
+/// EInOutError) und behält sie bis Programmende; das träfe sonst den ersten Test mit einer gesperrten oder
+/// fehlenden Datei oder einem fehlenden Ordner (z. B. die Protokolldatei in TRotatingFileStream, die Sperre des
+/// Index-Caches).</summary>
 procedure WarmUpFileErrors;
 var
   mMissing: string;
@@ -157,6 +158,14 @@ begin
   end;
   try
     TFileStream.Create(mMissing, fmOpenRead or fmShareDenyNone).Free;
+  except
+    on Exception do
+      ;
+  end;
+  // Schreiben in einen fehlenden Ordner (TFile.WriteAllBytes prüft den Pfad, EInOutError), wie das atomare
+  // Schreiben (TAtomicFile, #3593).
+  try
+    TFile.WriteAllBytes(TPath.Combine(mMissing, 'a.bin'), nil);
   except
     on Exception do
       ;

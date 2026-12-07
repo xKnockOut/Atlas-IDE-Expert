@@ -114,6 +114,7 @@ uses
   System.Classes,
   System.SyncObjs,
   System.IOUtils,
+  Atlas.Plugin.Diagnostics.WorkerSlot,
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Completion.Contract,
@@ -659,6 +660,8 @@ begin
     end;
   finally
     mServer.Free;
+    // Seit #3603 wartet ein eigener Thread auf das Ende des Servers; vor der Leckmessung beenden lassen.
+    TAtlasOverdueThreads.Settle(HInstance, 10000);
   end;
 end;
 
