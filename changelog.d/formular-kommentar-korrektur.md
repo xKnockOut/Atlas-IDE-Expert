@@ -1,0 +1,2 @@
+### Behoben
+- Die Korrektur aus dem Befund-Hover (Alt+Enter) fand in großen Projekten oft nichts mehr, etwa „Formular-Kommentar umbenennen“ in der .dpr, und meldete fälschlich „Direktive oder Kommentar in der uses-Liste“. Die Projektprüfung verdrängte die Befunde der geöffneten Datei aus dem Zwischenspeicher des Servers; geöffnete Dateien behalten ihren Eintrag jetzt. Fehlt die Korrektur eines Befunds doch einmal, nennt Atlas den wirklichen Grund (Prüfung läuft noch oder Befund veraltet).

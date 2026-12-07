@@ -36,6 +36,9 @@ type
     EnsureUnit: TEnsureUnitFunc;
     /// <summary>Geöffnete Dokumente vor der Platte.</summary>
     ReadText: TProjectReadText;
+    /// <summary>Ist die Datei im Editor geöffnet? Ihre Treffer bleiben im Memo vor denen der Projektprüfung; nil ohne
+    /// Editor.</summary>
+    IsOpen: TRuleFindingsOpenFile;
   end;
 
   /// <summary>Umfeld der Prüfregeln je Datei.</summary>
@@ -86,7 +89,7 @@ begin
   inherited Create;
   FServices := AServices;
   FRuleChecksState := 1;
-  FMemo := TRuleFindingsMemo.Create;
+  FMemo := TRuleFindingsMemo.CreateForOpenFiles(AServices.IsOpen);
 end;
 
 procedure TShellRuleContext.WorkspaceContext(const AFileName: string; var AContext: TRuleCheckContext;

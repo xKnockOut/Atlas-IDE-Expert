@@ -50,6 +50,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Types,
   System.JSON,
   Vcl.Forms,
@@ -74,6 +75,10 @@ uses
   Atlas.Plugin.Completion.Snippets,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Vcl.Popup.Area;
+
+const
+  /// <summary>Kennungen der Aktionen an uses-Einträgen (uses.remove, uses.removeAll, uses.move).</summary>
+  cUsesTagPrefix = 'uses.';
 
 function KindCaption(const AKind: string): string;
 begin
@@ -420,7 +425,16 @@ begin
       Exit;
     end;
   end;
-  Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.UsesActionMissing));
+  // Der Hinweis auf Direktiven und Kommentare gilt nur für die Aktionen an uses-Einträgen (#621); fehlt die
+  // Korrektur eines Regelbefunds, ist der Befund veraltet oder die Prüfung noch nicht fertig.
+  if StartsStr(cUsesTagPrefix, ATag) then
+  begin
+    Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.UsesActionMissing));
+  end
+  else
+  begin
+    Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.ActionTagMissing));
+  end;
 end;
 
 end.
