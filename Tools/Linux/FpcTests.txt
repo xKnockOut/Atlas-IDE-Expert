@@ -726,7 +726,6 @@ Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.StructurePlan.Tests
-Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.Tests
 Atlas.IDE.Editor.Structure.StickyPlan.Tests
 Atlas.IDE.Editor.Folds.Blocks.Tests
 Atlas.Plugin.Problems.Plan.Tests
