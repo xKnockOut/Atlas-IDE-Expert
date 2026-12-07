@@ -59,6 +59,10 @@ type
 implementation
 
 uses
+  // Winapi.Windows: Delphi expandiert RenameFile nur damit (H2443).
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,
+  {$ENDIF}
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Documents.AtomicFile,

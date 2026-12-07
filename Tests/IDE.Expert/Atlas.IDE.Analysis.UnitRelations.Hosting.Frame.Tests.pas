@@ -292,6 +292,8 @@ begin
   Assert.IsFalse(FFrame.MoveInterfaceItem.Visible);
   Assert.IsFalse(FFrame.RemoveItem.Visible);
   Assert.IsTrue(FFrame.CopyPathItem.Visible);
+  // Kinder entstehen erst beim Aufklappen (#3603).
+  FFrame.FindEntry('C', True).Expand(False);
   FFrame.Tree.Selected := FFrame.FindEntry('C', True).Item[0];
   FFrame.UpdateMenu;
   Assert.IsFalse(FFrame.MoveImplementationItem.Visible, 'Daten gehört nicht zu den uses von A');
