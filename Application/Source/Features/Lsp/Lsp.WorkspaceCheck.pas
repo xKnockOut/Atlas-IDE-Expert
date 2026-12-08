@@ -298,6 +298,10 @@ type
     /// <summary>Eine Vordergrundprüfung (textDocument/diagnostic) beginnt bzw. endet.</summary>
     procedure EnterForeground;
     procedure LeaveForeground;
+    /// <summary>Wartet, bis keine Vordergrundprüfung mehr läuft, höchstens AMaxMs oder bis ACancelled True sagt
+    /// (nil = nie). Für Hintergrundanfragen, die der Prüfung der offenen Datei sonst Rechenzeit nehmen
+    /// (atlas/coveredBy bei jeder Änderung). True, wenn frei.</summary>
+    function AwaitBackground(AMaxMs: Cardinal; const ACancelled: TFunc<Boolean>): Boolean;
     /// <summary>Befunde, deren Id sich von APrevious (Uri -> Id) unterscheidet, höchstens AMax; geöffnete
     /// Dateien entfallen. Gehört dem Aufrufer.</summary>
     function Collect(const APrevious: TDictionary<string, string>; AMax: Integer): TJSONArray;
@@ -1357,6 +1361,30 @@ begin
       Dec(FPauses.Foreground);
     end;
     TMonitor.PulseAll(FLock);
+  finally
+    TMonitor.Exit(FLock);
+  end;
+end;
+
+function TLspWorkspaceCheck.AwaitBackground(AMaxMs: Cardinal; const ACancelled: TFunc<Boolean>): Boolean;
+const
+  // Takt, in dem das Abbruchsignal gefragt wird; LeaveForeground weckt sofort.
+  cSliceMs = 100;
+var
+  mClock: TStopwatch;
+begin
+  mClock := TStopwatch.StartNew;
+  TMonitor.Enter(FLock);
+  try
+    while FPauses.Foreground > 0 do
+    begin
+      if (mClock.ElapsedMilliseconds >= AMaxMs) or (Assigned(ACancelled) and ACancelled()) then
+      begin
+        Exit(False);
+      end;
+      TMonitor.Wait(FLock, cSliceMs);
+    end;
+    Result := True;
   finally
     TMonitor.Exit(FLock);
   end;

@@ -314,6 +314,12 @@ type
     /// <summary>Stellen mit dem Namen AName in den Verwendungen aller Projekt-Units (#2109); Bibliotheken zählen
     /// nicht. Bleibt, wenn Verwendungen wegen des Budgets ausgelagert werden.</summary>
     function UsageCount(const AName: string): Integer;
+    /// <summary>Wortindex: Dateien der Projekt-Units, deren Verwendungen AName enthalten (wie bei UsageCount auch
+    /// ausgelagerte). Ohne Include-Dateien; für Dateien, bei denen UsagesCounted False ist, sagt er nichts.
+    /// </summary>
+    function UsageFiles(const AName: string): TArray<string>;
+    /// <summary>Gehen die Verwendungen der Datei AFileName in UsageCount und UsageFiles ein?</summary>
+    function UsagesCounted(const AFileName: string): Boolean;
   end;
 
   /// <summary>Antworten, die nur vom Index und einem Namen abhängen, über alle Units eines Arbeitsbereichs

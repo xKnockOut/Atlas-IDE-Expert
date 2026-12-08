@@ -180,6 +180,8 @@ type
     function Budget: Int64;
     function Generation: Int64;
     function UsageCount(const AName: string): Integer;
+    function UsageFiles(const AName: string): TArray<string>;
+    function UsagesCounted(const AFileName: string): Boolean;
     /// <summary>Antwort auf Declared(X) in {$IF} (#847) über AIndex: X steht als Symbol ohne umgebenden Typ im
     /// Index. Server, MCP und --check melden sie beim Präprozessor an, sonst bleibt Declared(X) unbekannt und
     /// beide Zweige gelten.</summary>
@@ -909,6 +911,26 @@ begin
   FLock.Enter;
   try
     Result := FUsageCounts.Count(AName);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TSymbolIndex.UsageFiles(const AName: string): TArray<string>;
+begin
+  FLock.Enter;
+  try
+    Result := FUsageCounts.Files(AName);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TSymbolIndex.UsagesCounted(const AFileName: string): Boolean;
+begin
+  FLock.Enter;
+  try
+    Result := FUsageCounts.Counted(AnsiUpperCase(AFileName));
   finally
     FLock.Leave;
   end;
