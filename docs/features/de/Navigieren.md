@@ -115,6 +115,7 @@ Aus `atlas.json` (`tasks`):
 - Ausgabe im Register „Atlas-Aufgaben“ mit grüner bzw. roter Kopfzeile
 - Fundstellen (dcc, pwsh, msbuild, generic oder eigener regulärer Ausdruck) als Befunde in Problemliste und Editor
 - auf Wunsch vor jedem Build (`warn` oder `block`)
+- **Drei Quellen** (#2297): die `atlas.json` neben der `.dproj`, die `atlas.json` neben der `.groupproj` der geöffneten Projektgruppe und die globale `settings.json`. Eine Aufgabe in der Datei der Gruppe steht für jedes Projekt der Gruppe bereit (Palette, Menü, Tasten, „Alle Prüfungen ausführen“, `tasks.beforeBuild`), etwa eine Prüfung in der Wurzel eines Repositorys, dessen Projekte in eigenen Ordnern liegen. Bei gleichem Namen (Groß-/Kleinschreibung egal) gilt die nähere Quelle: Projekt vor Gruppe vor global. Das Palettenfenster „Aufgabe ausführen …“ zeigt hinter jeder Aufgabe ihre Herkunft (Projekt, Gruppe, Global); verworfene Einträge der Gruppendatei meldet Atlas einmal in der Meldungsansicht mit dem Namen der Gruppe. Eine geänderte Gruppendatei gilt ohne Neustart der IDE; ohne geöffnete Gruppe oder wenn die `.groupproj` im Ordner des Projekts liegt, ändert sich nichts.
 
 ## Verwendungen und Zusammenhänge
 

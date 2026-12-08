@@ -21,6 +21,8 @@ type
   private
     FFolder: string;
     FProject: string;
+    /// <summary>.groupproj, die GroupFileOf meldet; '' = keine Gruppe geöffnet.</summary>
+    FGroupFile: string;
     FFake: TAtlasTaskLauncherFake;
     FLauncher: IAtlasTaskLauncher;
     FSaid: TArray<string>;
@@ -28,6 +30,9 @@ type
     FPick: TProc<string>;
     function NewRunner: TAtlasTaskRunner;
     function Host: TAtlasTaskRunnerHost;
+    /// <summary>Das Projekt liegt in FFolder\Sub, die Gruppe in FFolder: Die atlas.json in FFolder gehört der
+    /// Gruppe.</summary>
+    procedure UseGroup;
   public
     [Setup]
     procedure Setup;
@@ -45,12 +50,23 @@ type
     /// <summary>Menü: ein Eintrag je Aufgabe mit Namen.</summary>
     [Test]
     procedure MenuItemsNameTasks;
+    /// <summary>Aufgaben der Gruppe stehen in der Palette mit ihrer Herkunft und laufen (#2297).</summary>
+    [Test]
+    procedure ChooseShowsGroupTasksWithOrigin;
+    /// <summary>Eine neue oder geänderte Gruppendatei lädt die Aufgaben ohne Neustart der IDE neu (#2297).</summary>
+    [Test]
+    procedure GroupFileChangeReloadsTasks;
+    /// <summary>Ohne geöffnete Gruppe zählt eine atlas.json im Ordner darüber nicht (#2297).</summary>
+    [Test]
+    procedure WithoutGroupTheFolderAboveDoesNotCount;
   end;
 
 implementation
 
 uses
   System.IOUtils,
+  Atlas.IDE.Build.Tasks.Definitions,
+  Atlas.IDE.Build.Tasks.Texts,
   Atlas.Plugin.Problems.Store;
 
 const
@@ -113,6 +129,15 @@ begin
   FSaid := nil;
   FCommands := nil;
   FPick := nil;
+  FGroupFile := '';
+end;
+
+procedure TAtlasTaskRunnerTests.UseGroup;
+begin
+  TDirectory.CreateDirectory(TPath.Combine(FFolder, 'Sub'));
+  FProject := TPath.Combine(TPath.Combine(FFolder, 'Sub'), 'App.dproj');
+  FGroupFile := TPath.Combine(FFolder, 'Gruppe.groupproj');
+  TFile.WriteAllText(FGroupFile, '<Project/>', TEncoding.UTF8);
 end;
 
 procedure TAtlasTaskRunnerTests.TearDown;
@@ -123,6 +148,7 @@ begin
   end;
   FFolder := '';
   FProject := '';
+  FGroupFile := '';
   FLauncher := nil;
   FFake := nil;
   FSaid := nil;
@@ -167,6 +193,11 @@ begin
     function: string
     begin
       Result := FProject;
+    end;
+  Result.GroupFileOf :=
+    function(const AProject: string): string
+    begin
+      Result := FGroupFile;
     end;
   Result.ReadLines :=
     function(const AFileName: string; out ALines: TArray<string>): Boolean
@@ -250,6 +281,60 @@ begin
     Assert.IsTrue(Length(mItems) >= 1);
     Assert.AreEqual(cTask, mItems[0].Name);
     Assert.IsTrue(mItems[0].Caption.Contains(cTask), mItems[0].Caption);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.ChooseShowsGroupTasksWithOrigin;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+begin
+  UseGroup;
+  mRunner := NewRunner;
+  try
+    mRunner.Choose;
+    Assert.IsTrue(Length(FCommands) >= 1, 'Palette gezeigt');
+    Assert.AreEqual(cTask, FCommands[0].Id);
+    Assert.IsTrue(FCommands[0].Description.Contains(TAtlasTaskTexts.OriginName(TAtlasTaskOrigin.Group)),
+      'Herkunft in der Beschreibung: ' + FCommands[0].Description);
+    Assert.IsTrue(mRunner.RunByName(cTask, mReason), mReason);
+    Assert.IsTrue(FFake.CallText.Contains('launch:'), FFake.CallText);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.GroupFileChangeReloadsTasks;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  UseGroup;
+  TFile.Delete(TPath.Combine(FFolder, 'atlas.json'));
+  mRunner := NewRunner;
+  try
+    Assert.AreEqual(-1, TAtlasTasks.IndexOf(mRunner.Definitions, cTask), 'ohne Gruppendatei nicht da');
+    TFile.WriteAllText(TPath.Combine(FFolder, 'atlas.json'), '{"tasks":[{"name":"' + cTask +
+      '","command":"lint.exe","group":"check"}]}', TEncoding.UTF8);
+    Assert.IsTrue(TAtlasTasks.IndexOf(mRunner.Definitions, cTask) >= 0, 'neue Gruppendatei geladen');
+    Assert.IsTrue(TAtlasTasks.IndexOf(mRunner.Definitions, cTask) >= 0);
+    Assert.AreEqual<TAtlasTaskOrigin>(TAtlasTaskOrigin.Group,
+      mRunner.Definitions[TAtlasTasks.IndexOf(mRunner.Definitions, cTask)].Origin);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.WithoutGroupTheFolderAboveDoesNotCount;
+var
+  mRunner: TAtlasTaskRunner;
+begin
+  UseGroup;
+  FGroupFile := '';
+  mRunner := NewRunner;
+  try
+    Assert.AreEqual(-1, TAtlasTasks.IndexOf(mRunner.Definitions, cTask), 'nur Projekt und global');
   finally
     mRunner.Free;
   end;
