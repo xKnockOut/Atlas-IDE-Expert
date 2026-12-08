@@ -1,3 +1,0 @@
-### Geändert
-- Atlas-Prüfung: `unused-public-member` fragt den neuen Wortindex des Symbolindex, in welchen Dateien ein Name vorkommt, statt jede Projektdatei einzeln. Dateien, deren Verwendungen wegen des Speicherbudgets ausgelagert sind, liest sie dafür nicht mehr. Jede andere Datei wird je Lauf nur einmal geparst. Einzelne Units prüft die Regel etwa doppelt so schnell, über den Ordner `Features/Lsp` sinkt ihre Zeit von 194 auf 137 s.
-- Die Marken „Getestet von“ (`atlas/coveredBy`) warten, bis die Prüfung der offenen Datei fertig ist (höchstens ein Viertel des Zeitlimits), statt ihr bei jeder Änderung Rechenzeit zu nehmen.
