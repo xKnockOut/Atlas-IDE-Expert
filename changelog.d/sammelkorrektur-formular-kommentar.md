@@ -1,2 +1,0 @@
-### Behoben
-- „Alle sicheren Treffer von project-form-comment korrigieren …“ im Fenster „Atlas-Prüfung“ (ebenso `--fix project-form-comment` und MCP `fix_findings`) korrigierte nichts: Die Sammelkorrektur übersprang jede Korrektur, die außer der .dpr auch die .dproj anpasst, als unsicher. Jetzt ändert sie beide; die Vorschau zeigt die .dproj im Diff der .dpr, und wer die .dpr wählt, bekommt die .dproj mit.

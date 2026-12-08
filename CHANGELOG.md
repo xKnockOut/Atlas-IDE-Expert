@@ -6,6 +6,24 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.4.0-rc.3] - 2026-12-08
+
+### Geändert
+- Atlas-Prüfung beim Tippen schneller: Die Regel `unused-public-member` merkt sich je Datei, wo ihre öffentlichen Mitglieder in den anderen Dateien gebraucht werden, und liest die anderen Dateien erst wieder, wenn sich eine davon oder die eigene Schnittstelle ändert. Im Atlas-Quelltext sinkt die Prüfzeit je Änderung von 1,6–2,0 s auf 0,8–1,0 s. Das Diagnoselog nennt bei `textDocument/diagnostic` jetzt die langsamste Regel und die Prüfdauer (`slowRule`, `checkMs`).
+
+### Behoben
+- Speichern über Atlas (Korrekturen, Umbenennen, Formatieren, `--fix`, Berichte) ersetzt keine Verknüpfung mehr durch eine gewöhnliche Datei: Ist die Zieldatei ein symbolischer Link, schreibt Atlas in die Datei dahinter; bei mehreren harten Links schreibt es an Ort und Stelle, damit alle Namen denselben Inhalt behalten. Zugriffsrechte, Besitzer, Attribute (versteckt, System), Erstellungszeit und benannte Datenströme der alten Datei bleiben erhalten, unter Linux Modus, Besitzer und erweiterte Attribute. Eine schreibgeschützte Datei bleibt unberührt, Atlas meldet das, statt sie zu ersetzen.
+- Reste eines abgebrochenen Schreibens (`*.atlas-tmp`, `*.atlas-bak`) bleiben nicht mehr liegen: Beim nächsten Schreiben in denselben Ordner löscht Atlas solche Dateien, wenn sie älter als eine Stunde sind (einmal je Ordner und Sitzung).
+- Code-Insight-Manager der IDE umstellen: Atlas merkt sich „von Atlas umgestellt“ nur noch, wenn das Umstellen in den Optionen der IDE wirklich gelang. Vorher konnte der Merker eine Umstellung behaupten, die es nie gab.
+- Fehler der IDE (Error Insight) im Fenster Probleme: Die Sperre nach einem zu langsamen Abruf (`problems.ideErrorsSlowIn`) fällt jetzt auch nach einem Update von Delphi, nicht erst mit der nächsten Delphi-Version. Nach diesem Atlas-Update versucht Atlas es einmal neu.
+- Server stoppen und IDE beenden: Antwortet der Leser der Serververbindung nicht, wartet Atlas höchstens 2 Sekunden (beim Entladen 0,3 Sekunden) statt unbegrenzt und gibt den Thread danach kontrolliert ab.
+- Architektur- und Brennpunktberichte, Architektur-Schnappschuss, umgewandelte binäre Formulare und die Vorlagendatei der Editor-Skripte werden atomar geschrieben: Ein Abbruch mitten im Schreiben hinterlässt keine halbe Datei mehr.
+- Fenster „Atlas-Prüfung“: Das Filterfeld saß in der Leiste höher und dichter am Nachbarn als Auswahllisten und Knöpfe; jetzt in einer Linie mit ihnen.
+- „Für diesen Befund liegt gerade keine Korrektur vor“ beim Korrigieren mehrerer Befunde nacheinander: Alt+Enter und die Korrektur eines Befunds warten jetzt auf die Prüfung des geänderten Texts (bzw. stoßen sie an), statt nach 1,5 s ohne die Korrekturen der Regeln zu antworten. Die Glühbirne bleibt bei der kurzen Wartezeit.
+- „Alle sicheren Treffer von project-form-comment korrigieren …“ im Fenster „Atlas-Prüfung“ (ebenso `--fix project-form-comment` und MCP `fix_findings`) korrigierte nichts: Die Sammelkorrektur übersprang jede Korrektur, die außer der .dpr auch die .dproj anpasst, als unsicher. Jetzt ändert sie beide; die Vorschau zeigt die .dproj im Diff der .dpr, und wer die .dpr wählt, bekommt die .dproj mit.
+- AtlasServer belegt beim Indizieren großer Projektgruppen deutlich weniger Speicher: Units aus dem Bibliothekspfad außerhalb des Delphi-Ordners (Komponenten, eigener Code) stehen in einem gemeinsamen Cache für alle Projekte mit gleichen Defines statt im Cache jedes Projekts. Bisher schrieb jedes Projekt der Gruppe alle diese Units der ganzen Gruppe in seinen eigenen Cache, bei jedem Start erneut, und hielt die Kopie bis zum Ende seines Aufbaus im Speicher (gemessen bis 7,8 GB bei 24 Projekten). Der Cache-Ordner wird dadurch auch viel kleiner, und der Aufbau ist schneller.
+- Fenster „Atlas-Doku“: Der Baum hielt beim Aufbau alle Units des Projekts gleichzeitig geparst im Speicher (Atlas-Gruppe: 1,3 GB Spitze, danach 0,66 GB mehr); jetzt nur die Unit, die gerade gezählt wird.
+
 ## [2.4.0-rc.2] - 2026-12-07
 
 ### Behoben
