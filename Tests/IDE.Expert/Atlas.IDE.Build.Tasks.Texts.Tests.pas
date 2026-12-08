@@ -31,6 +31,12 @@ type
     procedure LastResultAndDescription;
     [Test]
     procedure IssueInBothLanguages;
+    /// <summary>Herkunft der Aufgabe (#2297): Name in beiden Sprachen und in der Beschreibung der Palette.</summary>
+    [Test]
+    procedure OriginNamesInBothLanguages;
+    /// <summary>Meldung zu einem verworfenen Eintrag nennt die Datei, bei der Gruppe die Datei neben ihr.</summary>
+    [Test]
+    procedure IssueLineNamesTheFile;
   end;
 
   [TestFixture]
@@ -151,7 +157,10 @@ begin
   mTask.Command := 'pwsh';
   mTask.Args := TArray<string>.Create('Tools/Check-Delphi12.ps1');
   mTask.Group := TAtlasTaskGroup.Check;
-  Assert.AreEqual('Prüfung · pwsh Tools/Check-Delphi12.ps1 · bestanden 14:03',
+  Assert.AreEqual('Prüfung · pwsh Tools/Check-Delphi12.ps1 · bestanden 14:03 · Projekt',
+    TAtlasTaskTexts.Description(mTask, 'bestanden 14:03'));
+  mTask.Origin := TAtlasTaskOrigin.Group;
+  Assert.AreEqual('Prüfung · pwsh Tools/Check-Delphi12.ps1 · bestanden 14:03 · Gruppe',
     TAtlasTaskTexts.Description(mTask, 'bestanden 14:03'));
   Assert.AreEqual('Sonstiges', TAtlasTaskTexts.GroupName(TAtlasTaskGroup.Other));
 end;
@@ -176,6 +185,39 @@ begin
     Assert.IsTrue((mKind = TAtlasTaskIssueKind.TasksType) or (Pos('Stelle: ', TAtlasTaskTexts.Issue(mIssue)) = 1),
       TAtlasTaskTexts.Issue(mIssue));
   end;
+end;
+
+/// <summary>Pfad einer Datei im Ordner „Code“ mit dem Trenner der Plattform.</summary>
+function InCode(const AFileName: string): string;
+begin
+  Result := 'Code' + PathDelim + AFileName;
+end;
+
+procedure TAtlasTaskTextsTests.OriginNamesInBothLanguages;
+begin
+  Assert.AreEqual('Projekt', TAtlasTaskTexts.OriginName(TAtlasTaskOrigin.Project));
+  Assert.AreEqual('Gruppe', TAtlasTaskTexts.OriginName(TAtlasTaskOrigin.Group));
+  Assert.AreEqual('Global', TAtlasTaskTexts.OriginName(TAtlasTaskOrigin.Global));
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  Assert.AreEqual('Project', TAtlasTaskTexts.OriginName(TAtlasTaskOrigin.Project));
+  Assert.AreEqual('Group', TAtlasTaskTexts.OriginName(TAtlasTaskOrigin.Group));
+  Assert.AreEqual('Global', TAtlasTaskTexts.OriginName(TAtlasTaskOrigin.Global));
+end;
+
+procedure TAtlasTaskTextsTests.IssueLineNamesTheFile;
+var
+  mIssue: TAtlasTaskIssue;
+begin
+  mIssue := TAtlasTaskIssue.Create(TAtlasTaskIssueKind.MissingCommand, 'Lint');
+  Assert.AreEqual('Projektaufgaben (App.dproj): Lint: ohne command',
+    TAtlasTaskTexts.IssueLine(TAtlasTaskTexts.ProjectFileLabel(InCode('App.dproj')), mIssue));
+  Assert.AreEqual('Projektaufgaben (atlas.json der Gruppe Atlas.groupproj): Lint: ohne command',
+    TAtlasTaskTexts.IssueLine(TAtlasTaskTexts.GroupFileLabel(InCode('Atlas.groupproj')), mIssue));
+  Assert.AreEqual('Projektaufgaben (settings.json): Lint: ohne command',
+    TAtlasTaskTexts.IssueLine(TAtlasTaskTexts.GlobalFileLabel, mIssue));
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  Assert.AreEqual('Project tasks (atlas.json of the group Atlas.groupproj): Lint: without command',
+    TAtlasTaskTexts.IssueLine(TAtlasTaskTexts.GroupFileLabel(InCode('Atlas.groupproj')), mIssue));
 end;
 
 { TAtlasTasksTextsTests }

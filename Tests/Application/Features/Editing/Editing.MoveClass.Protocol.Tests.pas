@@ -39,6 +39,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Positions,
   Editing.MoveClass.Protocol,
   Lsp.Edits.TestSupport;
@@ -234,7 +235,7 @@ begin
       procedure
       begin
         TMoveClassProtocol.Execute(mResolver, mTree, cLagerFile, cUnitLager, TTextPosition.Create(8, 4), mMoved).Free;
-      end);
+      end, EJsonRpcError);
   finally
     mAnswer.Free;
     mResolver.Free;

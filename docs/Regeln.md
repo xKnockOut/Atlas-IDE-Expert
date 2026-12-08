@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 27 |
+| [Packages und Tests](#gruppe-packages) | 29 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -488,6 +488,8 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-category-empty`](#dunitx-category-empty) | [Category] ohne Namen | Bug | Warnung |
 | [`dunitx-fixture-without-test`](#dunitx-fixture-without-test) | [TestFixture] ohne Test | Bug | Warnung |
 | [`dunitx-duplicate-attribute`](#dunitx-duplicate-attribute) | Attribut doppelt | Code Smell | Hinweis |
+| [`dunitx-assert-pass`](#dunitx-assert-pass) | Assert.Pass verfälscht die Leckmessung | Code Smell | Hinweis |
+| [`dunitx-willraise-any`](#dunitx-willraise-any) | Erwartete Ausnahme ohne Klasse | Code Smell | Hinweis |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -10142,6 +10144,56 @@ Richtig:
 ```pascal
 Zahl := TFabrik.Neu<Integer>;
 TFabrik.Paar<string>('1', 'a');
+```
+
+<a id="dunitx-assert-pass"></a>
+### dunitx-assert-pass
+
+**Assert.Pass verfälscht die Leckmessung** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Assert.Pass in einer Unit, die DUnitX.TestFramework einbindet (Testmethoden und ihre Hilfsroutinen). Assert.Pass beendet den Test über eine Ausnahme, deren Objekt und Meldung der Leckmonitor von DUnitX (DUnitX.MemoryLeakMonitor.FastMM4 oder .FastMM5) als Leck des Tests zählt. Eine echte Prüfung schreiben oder den Test abtrennen ([Ignore('...')] oder eigene Kategorie); für „übersprungen, weil ein Werkzeug fehlt“ beendet Exit den Test ohne Ausnahme. Still in Units ohne DUnitX.TestFramework (dort ist Assert.Pass etwas anderes) und in Kommentaren und Zeichenketten. Die Schnellkorrektur von dunitx-test-without-assert fügt stattdessen Assert.Fail('Prüfung fehlt'); ein, das als Prüfung zählt, aber rot bleibt. Konfidenz hoch, keine Schnellkorrektur: Was an die Stelle gehört, entscheidet der Mensch.
+
+Mit Treffer:
+
+```pascal
+if not FileExists(mGit) then
+  Assert.Pass('git not installed');
+```
+
+Richtig:
+
+```pascal
+if not FileExists(mGit) then
+  Exit;
+```
+
+<a id="dunitx-willraise-any"></a>
+### dunitx-willraise-any
+
+**Erwartete Ausnahme ohne Klasse** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Assert.WillRaise ohne Ausnahmeklasse (ein Argument oder nil als Klasse) und Assert.WillRaiseAny in einer Unit, die DUnitX.TestFramework einbindet. Der Test ist auch bei einer Zugriffsverletzung oder einem EListError grün, obwohl der Code an ganz anderer Stelle abstürzt. Still bei Assert.WillRaise(Proc, EKlasse) und WillRaiseDescendant. Bei bewusst „irgendeiner Ausnahme“ (Fuzz-Tests) // lsp-ignore: dunitx-willraise-any mit Begründung schreiben. Benannte Konstanten (cAny = nil) erkennt die Regel nicht. Schnellkorrektur: Besteht die anonyme Methode aus genau einem Aufruf einer Routine, deren Auslösungen die Analyse über den Index vollständig kennt (auch über mehrere Aufrufebenen), wird die Klasse eingesetzt: sicher bei genau einer Klasse, sonst je Klasse eine Alternative. Die Klasse muss in der Unit sichtbar sein. Konfidenz hoch.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix dunitx-willraise-any`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+Mit Treffer:
+
+```pascal
+Assert.WillRaise(
+  procedure
+  begin
+    TLspResourceStrings.Execute(nil);
+  end);
+```
+
+Richtig:
+
+```pascal
+Assert.WillRaise(
+  procedure
+  begin
+    TLspResourceStrings.Execute(nil);
+  end, EArgumentException);
 ```
 
 <a id="dunitx-areequal-length"></a>

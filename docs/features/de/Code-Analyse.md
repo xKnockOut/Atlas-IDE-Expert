@@ -69,7 +69,7 @@ Einstellungen: `fix.bulk`
 
 ## Prüfregeln
 
-**386 Prüfregeln** in vier Kategorien: 254 Fehler, 121 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**388 Prüfregeln** in vier Kategorien: 254 Fehler, 123 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 

@@ -257,6 +257,11 @@ begin
     begin
       Result := TAtlasIdeFiles.ActiveProjectFile;
     end;
+  Result.GroupFileOf :=
+    function(const AProject: string): string
+    begin
+      Result := TAtlasIdeFiles.GroupOfProject(AProject);
+    end;
   Result.ReadLines :=
     function(const AFileName: string; out ALines: TArray<string>): Boolean
     begin
