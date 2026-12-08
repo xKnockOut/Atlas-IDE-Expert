@@ -66,7 +66,7 @@ Marks move along while typing.
 
 ## Check rules
 
-**385 check rules** in four categories: 253 bugs, 121 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**386 check rules** in four categories: 254 bugs, 121 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 

@@ -23,7 +23,8 @@ uses
   Rules.Builtin.Ownership.LocalObjects,
   Rules.Builtin.Ownership.CreateOrder,
   Rules.Builtin.Ownership.MethodReferences,
-  Rules.Builtin.Ownership.Interfaces;
+  Rules.Builtin.Ownership.Interfaces,
+  Rules.Builtin.Ownership.ConstInterfaceArgs;
 
 procedure RegisterBuiltinOwnershipRules(const ARegistry: TRuleRegistry);
 begin
@@ -35,6 +36,7 @@ begin
   RegisterOwnershipCreateOrderRules(ARegistry);
   RegisterOwnershipMethodReferenceRules(ARegistry);
   RegisterOwnershipInterfaceRules(ARegistry);
+  RegisterOwnershipConstInterfaceRules(ARegistry);
 end;
 
 end.

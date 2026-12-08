@@ -105,7 +105,8 @@ type
     // 39: Wert einer Aufzählung am Namen (#3131): B = A nennt A nicht mehr als zweiten Wert.
     // 40: {$IF} mit Konstanten und Aufzählungsgrößen der Datei entschieden (#3133): nur noch ein Zweig im Index.
     // 41: Art je Verwendung (#2994) in den unteren drei Bit der Spalte.
-    const cFormatVersion = 41;
+    // 42: Besitz-Zusammenfassung: Interface-Parameter, die der Rumpf nur liest, mit Kennzeichen 'r' (#3324).
+    const cFormatVersion = 42;
     class function Serialize(const AUnits: TArray<TUnitIndex>): TBytes; static;
     /// <summary>Liest nur die Köpfe; bei falscher Version, falscher Prüfsumme oder fremdem Inhalt leer.</summary>
     class function ReadEntries(const AData: TBytes): TArray<TIndexCacheEntry>; overload; static;

@@ -22,6 +22,8 @@ type
     procedure NothingToSay;
     [Test]
     procedure DecodeReadsEachParameter;
+    [Test]
+    procedure InterfaceParametersReadOnly;
   end;
 
 implementation
@@ -82,9 +84,26 @@ begin
     '  B.Free;'));
 end;
 
+procedure TParamOwnershipTests.InterfaceParametersReadOnly;
+var
+  mSummary: TParamSummary;
+begin
+  // Nur gelesen oder ungenutzt: r; gehalten, weitergegeben oder neu belegt: keine Aussage.
+  Assert.AreEqual('r', Summary('procedure P(const I: IFoo);', '  I.Cancel;'));
+  Assert.AreEqual('r;-;r', Summary('procedure P(const A: IFoo; N: Integer; B: IFoo);', '  N := 1;'));
+  Assert.AreEqual('', Summary('procedure P(const I: IFoo);', '  FFeld := I;'));
+  Assert.AreEqual('', Summary('procedure P(const I: IFoo);', '  Andere(I);'));
+  Assert.AreEqual('', Summary('procedure P(var I: IFoo);', '  I := nil;'));
+  Assert.IsTrue(TParamOwnership.Decode('r;-', 0, mSummary));
+  Assert.IsTrue(mSummary.OnlyRead);
+  Assert.IsTrue(mSummary.Effect = TParamEffect.NoObject);
+  Assert.IsTrue(TParamOwnership.Decode('r;-', 1, mSummary));
+  Assert.IsFalse(mSummary.OnlyRead);
+end;
+
 procedure TParamOwnershipTests.NothingToSay;
 begin
-  Assert.AreEqual('', Summary('procedure P(const S: string; N: Integer; const I: IInterface);', '  N := 1;'));
+  Assert.AreEqual('', Summary('procedure P(const S: string; N: Integer);', '  N := 1;'));
   Assert.AreEqual('', Summary('procedure P;', '  Exit;'));
   Assert.AreEqual('', Summary('procedure P(A: TStrings);', '  FListe.Add(A);'));
 end;

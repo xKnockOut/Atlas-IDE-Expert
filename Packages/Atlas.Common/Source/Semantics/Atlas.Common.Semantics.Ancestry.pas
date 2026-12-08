@@ -88,6 +88,9 @@ type
     function ParentOf(const ATypeName: string): string;
     /// <summary>Erbt ATypeName (auch über mehrere Stufen) von AAncestor? False, wenn die Kette abbricht.</summary>
     function DescendsFrom(const ATypeName, AAncestor: string): Boolean;
+    /// <summary>Zählt die Klasse AClassName Verweise wie TInterfacedObject? Die Kette muss TInterfacedObject
+    /// erreichen, ohne dass eine Stufe _AddRef oder _Release selbst deklariert (TComponent, eigene Zählung).</summary>
+    function IsReferenceCounted(const AClassName: string): Boolean;
     /// <summary>Deklariert die Klasse ATypeName selbst einen Konstruktor (Datei oder Index, #919)?</summary>
     function HasConstructor(const ATypeName: string): Boolean;
     /// <summary>Deklariert die Klasse ATypeName selbst einen Destruktor Destroy (Datei oder Index)?</summary>
@@ -611,6 +614,37 @@ begin
   else
   begin
     Result := TTextNames.BareTypeName(mLocation.Symbol.Ancestors[0]);
+  end;
+end;
+
+function TAncestry.IsReferenceCounted(const AClassName: string): Boolean;
+var
+  mName: string;
+  mDepth: Integer;
+  mType: TSymbolLocation;
+  mMethod: TIndexSymbol;
+begin
+  Result := False;
+  mName := AClassName;
+  mDepth := 0;
+  while (mName <> '') and (mDepth < 64) and not Result do
+  begin
+    if SameText(mName, 'TInterfacedObject') then
+    begin
+      Result := True;
+    end
+    else if FindClass(mName, mType) then
+    begin
+      for mMethod in Methods(mType) do
+      begin
+        if MatchText(mMethod.Name, ['_AddRef', '_Release']) then
+        begin
+          Exit(False);
+        end;
+      end;
+    end;
+    mName := ParentOf(mName);
+    Inc(mDepth);
   end;
 end;
 
