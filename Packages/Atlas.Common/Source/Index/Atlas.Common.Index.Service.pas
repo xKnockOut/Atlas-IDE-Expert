@@ -88,6 +88,11 @@ type
     /// Defines und Include-Pfaden (Speicher): Sonst stünde jede Suchpfad-Unit im Cache
     /// jedes Projekts, und eine Gruppe hielte beim Laden alle Kopien gleichzeitig. '' = im Projekt-Cache.</summary>
     SearchCacheFile: string;
+    /// <summary>Gemeinsamer Cache der Units, die über den Bibliothekspfad außerhalb von LibraryRoots gefunden wurden
+    /// (Komponenten, Firmencode), für alle Projekte mit denselben Defines, Bibliotheks- und Include-Pfaden. Der
+    /// Index ist mit der Gruppe geteilt: Im Projekt-Cache stünden diese Units jedes Projekts der Gruppe, in jedem
+    /// Projekt noch einmal, und jeder Aufbau hielte seine Kopie bis zum Ende. '' = im Projekt-Cache.</summary>
+    LibraryPathCacheFile: string;
     /// <summary>Cache nur lesen, z. B. weil eine andere Instanz ihn schreibt (#184).</summary>
     ReadOnlyCache: Boolean;
     /// <summary>Hält eine andere Instanz die Sperre noch? nil = nicht warten (#62).</summary>
@@ -144,8 +149,10 @@ type
     FCached: TArray<TIndexCacheEntry>;
     FLibraryCached: TArray<TIndexCacheEntry>;
     FSearchCached: TArray<TIndexCacheEntry>;
+    FLibraryPathCached: TArray<TIndexCacheEntry>;
     FLibraryHold: IInterface;
     FSearchHold: IInterface;
+    FLibraryPathHold: IInterface;
     /// <summary>Bis zum letzten Schreiben neu gelesene Units.</summary>
     FWrittenParsed: Integer;
     function ReadCache(const AFileName: string): TArray<TIndexCacheEntry>;
@@ -767,10 +774,10 @@ begin
   end;
 end;
 
-/// <summary>Verteilt AUnits auf die Caches: Bibliothek, Suchpfade, Projekt. Der Index ist mit anderen Projekten
-/// geteilt: in den Projekt-Cache nur die eigenen Units.</summary>
+/// <summary>Verteilt AUnits auf die Caches: Bibliothek, Bibliothekspfad, Suchpfade, Projekt. Der Index ist mit
+/// anderen Projekten geteilt: in den Projekt-Cache nur die eigenen Units.</summary>
 procedure SortUnits(const ARequest: TIndexRequest; const AUnits: TArray<TUnitIndex>;
-  AProject, ASearch, ALibrary: TList<TUnitIndex>);
+  AProject, ASearch, ALibrary, ALibraryPath: TList<TUnitIndex>);
 var
   mOwn, mSearched: TDictionary<string, Boolean>;
   mUnit: TUnitIndex;
@@ -788,6 +795,10 @@ begin
       begin
         ALibrary.Add(mUnit);
       end
+      else if mUnit.Library_ and (ARequest.LibraryPathCacheFile <> '') then
+      begin
+        ALibraryPath.Add(mUnit);
+      end
       else if (ARequest.SearchCacheFile <> '') and mSearched.ContainsKey(mKey) then
       begin
         ASearch.Add(mUnit);
@@ -795,7 +806,7 @@ begin
       else if mUnit.Library_ or mOwn.ContainsKey(mKey) or mSearched.ContainsKey(mKey) then
       begin
         // Über uses erreichte Units außerhalb der Installation (gemeinsamer Firmencode) liest
-        // der Builder mit den Defines des Projekts; sie gehören in dessen Cache (#647).
+        // der Builder mit den Defines des Projekts; ohne eigenen Cache dafür gehören sie in dessen Cache (#647).
         AProject.Add(mUnit);
       end;
     end;
@@ -928,14 +939,15 @@ end;
 
 procedure TIndexCacheWriter.WriteSplit(AParsed: Integer);
 var
-  mProject, mSearch, mLibrary: TList<TUnitIndex>;
+  mProject, mSearch, mLibrary, mLibraryPath: TList<TUnitIndex>;
 begin
   // Listen statt Array-Anhängen: das kopierte bei jeder Unit das ganze Array.
   mProject := TList<TUnitIndex>.Create;
   mSearch := TList<TUnitIndex>.Create;
   mLibrary := TList<TUnitIndex>.Create;
+  mLibraryPath := TList<TUnitIndex>.Create;
   try
-    SortUnits(FRequest, FIndex.Units, mProject, mSearch, mLibrary);
+    SortUnits(FRequest, FIndex.Units, mProject, mSearch, mLibrary, mLibraryPath);
     if (AParsed > 0) or (Length(FCached) <> mProject.Count) then
     begin
       WriteCache(False, FRequest.CacheFile, mProject.ToArray);
@@ -944,8 +956,13 @@ begin
     begin
       WriteSharedCache(FRequest.SearchCacheFile, FSearchCached, mSearch);
     end;
+    if FRequest.LibraryPathCacheFile <> '' then
+    begin
+      WriteSharedCache(FRequest.LibraryPathCacheFile, FLibraryPathCached, mLibraryPath);
+    end;
     WriteSharedCache(FRequest.LibraryCacheFile, FLibraryCached, mLibrary);
   finally
+    mLibraryPath.Free;
     mLibrary.Free;
     mSearch.Free;
     mProject.Free;
@@ -970,7 +987,13 @@ begin
     begin
       Result := ReadCache(FRequest.SearchCacheFile);
     end, FSearchHold);
-  Result := FLibraryCached + FSearchCached + FCached;
+  // Ebenso Units aus dem Bibliothekspfad außerhalb der Installation.
+  FLibraryPathCached := TSharedCacheHold.Acquire(FFileSystem, FRequest.LibraryPathCacheFile,
+    function: TArray<TIndexCacheEntry>
+    begin
+      Result := ReadCache(FRequest.LibraryPathCacheFile);
+    end, FLibraryPathHold);
+  Result := FLibraryCached + FLibraryPathCached + FSearchCached + FCached;
 end;
 
 procedure TIndexCacheWriter.WriteCaches(AParsedTotal: Integer);
@@ -1006,6 +1029,7 @@ begin
   FCached := nil;
   FLibraryCached := nil;
   FSearchCached := nil;
+  FLibraryPathCached := nil;
 end;
 
 /// <summary>Nach der Projektstufe schon schreiben (#647): In einer Projektgruppe endet der ganze Aufbau erst nach

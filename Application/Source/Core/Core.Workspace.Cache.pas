@@ -15,12 +15,14 @@ uses
   Core.Workspace.Setup;
 
 type
-  /// <summary>Cache-Dateien eines Aufbaus: Projekt, gemeinsame Bibliothek (#647) und Suchpfade ('' ohne).</summary>
+  /// <summary>Cache-Dateien eines Aufbaus: Projekt, gemeinsame Bibliothek (#647), Suchpfade und Units aus dem
+  /// Bibliothekspfad außerhalb der Installation ('' ohne).</summary>
   TCoreCacheFiles = record
     ProjectFile: string;
     LibraryFile: string;
     SearchFile: string;
-    class function Create(const AProject, ALibrary, ASearch: string): TCoreCacheFiles; static;
+    LibraryPathFile: string;
+    class function Create(const AProject, ALibrary, ASearch, ALibraryPath: string): TCoreCacheFiles; static;
   end;
 
   TCoreWorkspaceCache = class
@@ -92,11 +94,12 @@ const
 
 { TCoreCacheFiles }
 
-class function TCoreCacheFiles.Create(const AProject, ALibrary, ASearch: string): TCoreCacheFiles;
+class function TCoreCacheFiles.Create(const AProject, ALibrary, ASearch, ALibraryPath: string): TCoreCacheFiles;
 begin
   Result.ProjectFile := AProject;
   Result.LibraryFile := ALibrary;
   Result.SearchFile := ASearch;
+  Result.LibraryPathFile := ALibraryPath;
 end;
 
 { TCoreWorkspaceCache }
@@ -183,9 +186,11 @@ begin
     TIndexCacheDirectory.TouchUse(AFiles.ProjectFile);
     TIndexCacheDirectory.TouchUse(AFiles.LibraryFile);
     TIndexCacheDirectory.TouchUse(AFiles.SearchFile);
+    TIndexCacheDirectory.TouchUse(AFiles.LibraryPathFile);
     // Der gemeinsame Bibliotheks-Cache ist nicht gesperrt; ohne ihn hier zu nennen, löschte das Aufräumen
     // ihn bei jedem Start, sobald der Ordner über der Höchstgröße lag (#616: "0 aus dem Cache").
-    Housekeep(TArray<string>.Create(AFiles.ProjectFile, AFiles.LibraryFile, AFiles.SearchFile), ASettings);
+    Housekeep(TArray<string>.Create(AFiles.ProjectFile, AFiles.LibraryFile, AFiles.SearchFile,
+      AFiles.LibraryPathFile), ASettings);
   except
     on E: Exception do
       FLogger.Warning(Format('Aufräumen des Cache-Ordners fehlgeschlagen: %s', [TLogMarks.Text(E.Message)]));
@@ -315,6 +320,7 @@ begin
     TFile.Delete(AFiles.ProjectFile);
     DeleteIfExists(AFiles.LibraryFile);
     DeleteIfExists(AFiles.SearchFile);
+    DeleteIfExists(AFiles.LibraryPathFile);
     ALogger.Info('Index-Cache verworfen: ' + TLogMarks.Path(ExtractFileName(AFiles.ProjectFile)));
   except
     on E: Exception do

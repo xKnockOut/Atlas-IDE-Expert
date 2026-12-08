@@ -184,6 +184,16 @@ begin
     String.Join(';', AProject.Namespaces));
 end;
 
+/// <summary>Schlüssel des gemeinsamen Caches der Units aus dem Bibliothekspfad außerhalb der Installation: Der
+/// Builder liest sie mit den Defines des Projekts (#647), also gilt er für alle Projekte mit denselben Defines,
+/// Bibliotheks- und Include-Pfaden und Namensräumen.</summary>
+function LibraryPathCacheKey(const ARequest: TIndexRequest; const ALoaded: TCoreLoadedProject): string;
+begin
+  Result := AnsiUpperCase('librarypath|' + String.Join(';', ARequest.Defines) + '|' +
+    String.Join(';', ALoaded.LibraryPaths) + '|' + String.Join(';', ARequest.IncludePaths) + '|' +
+    String.Join(';', ALoaded.Project.Namespaces));
+end;
+
 /// <summary>Bibliothek des Auftrags: RTL, VCL und FMX einmal je Compiler und Plattform, unabhängig von Projekt und
 /// Konfiguration (#647). Nur der Ordner der Installation: Eigener Code im Bibliothekspfad wird oft mit dem Projekt
 /// übersetzt. $I-Dateien wie beim Compiler: Projekt-Suchpfade, dann Bibliothekspfade (#264).</summary>
@@ -219,6 +229,13 @@ begin
   begin
     Result.SearchCacheFile := TIndexCacheDirectory.SearchFileFor(ATarget.CacheRoot, ALoaded.Version,
       SearchCacheKey(Result, ALoaded.Project));
+  end;
+  // Units aus dem Bibliothekspfad außerhalb der Installation (Komponenten, Firmencode) einmal für alle Projekte
+  // mit gleichen Defines statt in jedem Projekt-Cache: Eine Gruppe hielt sonst jede Kopie beim Aufbau.
+  if ALoaded.Installation <> nil then
+  begin
+    Result.LibraryPathCacheFile := TIndexCacheDirectory.SearchFileFor(ATarget.CacheRoot, ALoaded.Version,
+      LibraryPathCacheKey(Result, ALoaded));
   end;
   Result.Usages := ATarget.Usages;
 end;
