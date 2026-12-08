@@ -186,7 +186,7 @@ Window *Atlas Docs*, *View › Atlas › Atlas Docs*, `help.docBrowser`.
 - The project's XMLDoc as a tree unit › type › member, each node with its coverage; undocumented entries in grey
 - In a project group the projects come first, each with its coverage, and their units below; a unit used by several projects is listed under each
 - After switching projects the window loads the tree and page of the new project; until the server has loaded it, it shows *Loading docs …*
-- Search over names and docs, filter *Only undocumented*, visibility from `help.docBrowser.visibility`
+- A search field above the tree (moves with the splitter) searches names and docs and lists the hits flat; ✕ or Esc clears it and brings the tree back. Filter *Only undocumented*, visibility from `help.docBrowser.visibility`
 - On the right the page as in the hover: signature, description, sections, ancestors, interfaces, descendants, members and overloads; names are links
 - History with Alt+←/→ and mouse buttons 4/5
 - *Go to source* jumps into the editor, *Create docs* inserts a /// skeleton, *Open in browser* shows the page of the docs web page
