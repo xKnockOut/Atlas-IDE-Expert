@@ -8,7 +8,10 @@
 //                               Als Prüfung zählen Aufrufe nach "assertPatterns" (Vorgabe Assert.*, WillRaise*,
 //                               Check*), System.Assert und Aufrufe an Klassen mit Assert im Namen
 //                               (TRuleAssert.Reports). Tests mit [WillRaise] oder [Ignore] bleiben still.
-//                               Korrekturen: Assert.Pass als Platzhalter oder Sprung zur Methode.
+//                               Korrekturen: Assert.Fail('Prüfung fehlt') als Platzhalter (zählt als Prüfung, ist aber
+//                               rot, ein leerer Test gilt so nie als fertig; Assert.Pass zählt der Leckmonitor als
+//                               Leck, #3321) oder Sprung zur Methode.
+//   dunitx-assert-pass          Assert.Pass in einer Testunit (#3321), in Rules.Builtin.Testing.AssertPass.
 //   dunitx-areequal-length      Assert.AreEqual mit Ganzzahl und Length eines dynamischen Arrays bzw. NativeInt
 //                               (#1937, wie E2532), in Rules.Builtin.Testing.AreEqual.
 //   dunitx-testcase-mismatch    [TestCase] passt nicht zu den Parametern der Methode (#1882), in
@@ -63,6 +66,7 @@ uses
   Atlas.Common.Semantics.Attributes,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Testing.AreEqual,
+  Rules.Builtin.Testing.AssertPass,
   Rules.Builtin.Testing.Asserts,
   Rules.Builtin.Testing.TestCases,
   Rules.Builtin.Testing.Registration,
@@ -77,14 +81,15 @@ uses
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TTestingText = (Title, InsertPass, JumpToMethod, ChecksNothing);
+  TTestingText = (Title, InsertFail, JumpToMethod, ChecksNothing, MissingCheck);
 
 const
   cTexts: array[TTestingText] of TAtlasText = (
     (De: 'DUnitX-Test ohne Assert'; En: 'DUnitX test without Assert'),
-    (De: 'Assert.Pass; als Platzhalter einfügen'; En: 'Insert Assert.Pass; as placeholder'),
+    (De: 'Assert.Fail(...) als Platzhalter einfügen'; En: 'Insert Assert.Fail(...) as placeholder'),
     (De: 'Zur Methode springen'; En: 'Go to method'),
-    (De: 'Der Test prüft nichts; er ist immer grün.'; En: 'The test checks nothing; it is always green.'));
+    (De: 'Der Test prüft nichts; er ist immer grün.'; En: 'The test checks nothing; it is always green.'),
+    (De: 'Prüfung fehlt'; En: 'Check missing'));
 
 {$SCOPEDENUMS OFF}
 
@@ -436,8 +441,8 @@ var
     end;
   end;
 
-  // "Assert.Pass;" vor das "end" des Rumpfs, wenn es allein in seiner Zeile steht.
-  function PassEdit(ABlock: TSyntaxNode; out AEdit: TTextEdit): Boolean;
+  // "Assert.Fail('Prüfung fehlt');" vor das "end" des Rumpfs, wenn es allein in seiner Zeile steht.
+  function FailEdit(ABlock: TSyntaxNode; out AEdit: TTextEdit): Boolean;
   var
     mLine: Integer;
     mIndent: string;
@@ -450,7 +455,7 @@ var
       Exit;
     end;
     mIndent := TTextLines.IndentOf(mLines[mLine]);
-    AEdit := TTextEdit.Create(TTextRange.Create(mLine, 0, mLine, 0), mIndent + '  Assert.Pass;' + mLineBreak);
+    AEdit := TTextEdit.Create(TTextRange.Create(mLine, 0, mLine, 0), mIndent + '  Assert.Fail(' + QuotedStr(cTexts[TTestingText.MissingCheck].Text) + ');' + mLineBreak);
     Result := True;
   end;
 
@@ -474,9 +479,9 @@ var
     end;
     mFixes := nil;
     mBlock := mBody.FindChild(TSyntaxKind.Block);
-    if (mBlock <> nil) and PassEdit(mBlock, mEdit) then
+    if (mBlock <> nil) and FailEdit(mBlock, mEdit) then
     begin
-      mFix := TRuleFix.Create(cTexts[TTestingText.InsertPass].Text, [mEdit]);
+      mFix := TRuleFix.Create(cTexts[TTestingText.InsertFail].Text, [mEdit]);
       mFix.Alternative := True;
       mFixes := mFixes + [mFix];
     end;
@@ -627,6 +632,7 @@ procedure RegisterTestingRules(const ARegistry: TRuleRegistry);
 begin
   ARegistry.Register(TDUnitXTestWithoutAssertRule.Create);
   ARegistry.Register(TDUnitXAreEqualLengthRule.Create);
+  ARegistry.Register(TDUnitXAssertPassRule.Create);
   ARegistry.Register(TDUnitXTestCaseMismatchRule.Create);
   ARegistry.Register(TDUnitXFixtureNotRegisteredRule.Create);
   ARegistry.Register(TDUnitXIsTrueEqualityRule.Create);

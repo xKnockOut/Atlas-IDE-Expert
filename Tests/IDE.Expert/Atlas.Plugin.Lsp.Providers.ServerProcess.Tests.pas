@@ -177,7 +177,8 @@ begin
   mServerExe := TPath.Combine(ExtractFilePath(ParamStr(0)), 'AtlasServer.exe');
   if not FileExists(mServerExe) then
   begin
-    Assert.Pass('Server nicht neben dem Testprogramm gebaut: ' + mServerExe);
+    // Server nicht neben dem Testprogramm gebaut
+    Exit;
   end;
   mFileName := TPath.Combine(TPath.GetTempPath, 'AtlasPluginProbe.pas');
   mServer := StartLspServer(mServerExe, '', mClient);
@@ -218,7 +219,8 @@ begin
   mServerExe := TPath.Combine(ExtractFilePath(ParamStr(0)), 'AtlasServer.exe');
   if not FileExists(mServerExe) then
   begin
-    Assert.Pass('Server nicht neben dem Testprogramm gebaut: ' + mServerExe);
+    // Server nicht neben dem Testprogramm gebaut
+    Exit;
   end;
   mFileName := TPath.Combine(TPath.GetTempPath, 'AtlasPluginProbeFehler.pas');
   mServer := StartLspServer(mServerExe, '', mClient);
@@ -259,7 +261,8 @@ begin
   mServerExe := TPath.Combine(ExtractFilePath(ParamStr(0)), 'AtlasServer.exe');
   if not FileExists(mServerExe) then
   begin
-    Assert.Pass('Server nicht neben dem Testprogramm gebaut: ' + mServerExe);
+    // Server nicht neben dem Testprogramm gebaut
+    Exit;
   end;
   mFileName := TPath.Combine(TPath.GetTempPath, 'AtlasPluginProbeCompiler.pas');
   mServer := StartLspServer(mServerExe, '', mClient);

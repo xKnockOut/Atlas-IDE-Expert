@@ -386,7 +386,8 @@ begin
   mFolder := TTestData.ReferenceFolder;
   if mFolder = '' then
   begin
-    Assert.Pass('Referenzprojekt nicht gefunden; Prüfung übersprungen');
+    // Referenzprojekt nicht gefunden; Prüfung übersprungen
+    Exit;
   end;
   mRules := BuiltinRules;
   mText := ReadSource(TPath.Combine(mFolder, 'geplante-regeln.txt'));
@@ -413,7 +414,8 @@ begin
   mFolder := TTestData.ReferenceFolder;
   if mFolder = '' then
   begin
-    Assert.Pass('Referenzprojekt nicht gefunden; Prüfung übersprungen');
+    // Referenzprojekt nicht gefunden; Prüfung übersprungen
+    Exit;
   end;
   mRun := Default(TIndexRun);
   mRun.Rules := BuiltinRules;
@@ -650,7 +652,8 @@ begin
   mFolder := TTestData.ReferenceFolder;
   if mFolder = '' then
   begin
-    Assert.Pass('Referenzprojekt nicht gefunden; Prüfung übersprungen');
+    // Referenzprojekt nicht gefunden; Prüfung übersprungen
+    Exit;
   end;
   mRun := MutationRun(mFolder);
   mMutations := TGoldenCorpus.Mutations(ReadSource(TPath.Combine(mFolder, 'mutationen.txt')), mErrors);
@@ -689,7 +692,8 @@ begin
   mFolder := TTestData.ReferenceFolder;
   if mFolder = '' then
   begin
-    Assert.Pass('Referenzprojekt nicht gefunden; Prüfung übersprungen');
+    // Referenzprojekt nicht gefunden; Prüfung übersprungen
+    Exit;
   end;
   mKnown := nil;
   for mRule in BuiltinRules do
@@ -824,7 +828,8 @@ begin
   mFolder := TTestData.ReferenceFolder;
   if mFolder = '' then
   begin
-    Assert.Pass('Referenzprojekt nicht gefunden; Prüfung übersprungen');
+    // Referenzprojekt nicht gefunden; Prüfung übersprungen
+    Exit;
   end;
   mProblems := '';
   TAtlasLocale.Use(TTextLanguage.English);
