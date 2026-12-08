@@ -590,6 +590,7 @@ Rules.Builtin.Style.Tests
 Rules.Builtin.Style.MethodOrder.Tests
 Rules.Builtin.Style.Tokens.Tests
 Rules.Builtin.Testing.AreEqual.Tests
+Rules.Builtin.Testing.AssertPass.Tests
 Rules.Builtin.PowerArguments.Tests
 Rules.Builtin.Testing.Asserts.Tests
 Rules.Builtin.Testing.LeakMonitor.Tests

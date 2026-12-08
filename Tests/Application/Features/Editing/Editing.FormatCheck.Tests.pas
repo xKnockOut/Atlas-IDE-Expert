@@ -256,7 +256,8 @@ begin
   mFolder := TTestData.ReferenceFolder;
   if mFolder = '' then
   begin
-    Assert.Pass('Referenzprojekt nicht gefunden');
+    // Referenzprojekt nicht gefunden
+    Exit;
     Exit;
   end;
   mStyle := TFormatStyle.Default;
