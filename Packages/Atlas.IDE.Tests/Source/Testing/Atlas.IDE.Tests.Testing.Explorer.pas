@@ -27,6 +27,7 @@ uses
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Flaky,
+  Atlas.IDE.Tests.Testing.Hang,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Series,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
@@ -75,13 +76,17 @@ type
     Tally: TAtlasTestTally;
     /// <summary>Wackelnde Tests darunter (#1773); ein Fall zählt seinen Test.</summary>
     Flaky: Integer;
+    /// <summary>Sekunden, die der Test (bzw. das Setup der Fixture) hing, als Atlas die Test-EXE beendete (#2397);
+    /// 0 = hängt nicht.</summary>
+    HungSeconds: Integer;
   end;
 
-  /// <summary>Texte einer Zeile: Ignored und Flaky (je %s Name samt Zählern, '' = ohne Marke „wackelt“) und das
-  /// Dezimaltrennzeichen der Dauer.</summary>
+  /// <summary>Texte einer Zeile: Ignored und Flaky (je %s Name samt Zählern, '' = ohne Marke „wackelt“), Hung (%s Name
+  /// samt Zählern, %d Sekunden; '' = ohne Marke „hängt“, #2397) und das Dezimaltrennzeichen der Dauer.</summary>
   TAtlasTestRowTexts = record
     Ignored: string;
     Flaky: string;
+    Hung: string;
     DecimalSeparator: Char;
   end;
 
@@ -120,7 +125,11 @@ type
       static;
     /// <summary>Knoten aller Testunits AUnits (nach Unitname sortiert) mit dem Stand aus ACases.</summary>
     class function Build(const AUnits: TArray<TAtlasTestUnitInput>;
-      const ACases: TArray<TTestCaseResult>): TArray<TAtlasTestNode>; static;
+      const ACases: TArray<TTestCaseResult>): TArray<TAtlasTestNode>; overload; static;
+    /// <summary>Wie Build, mit den Hängern AHung (#2397): Der Test, Fall bzw. die Fixture, die sie nennen, trägt
+    /// HungSeconds und den Stand Hung.</summary>
+    class function Build(const AUnits: TArray<TAtlasTestUnitInput>; const ACases: TArray<TTestCaseResult>;
+      const AHung: TArray<TAtlasTestHung>): TArray<TAtlasTestNode>; overload; static;
     /// <summary>Farbe des Punkts eines Knotens.</summary>
     class function StateOf(const ANode: TAtlasTestNode): TAtlasTestNodeState; static;
     /// <summary>Zähler „bestanden/alle“ (veraltete zählen nicht als bestanden); '' ohne Tests.</summary>
@@ -177,6 +186,9 @@ type
     /// mit den Namen aller; mehrere Knoten oder eine Testunit ohne einmaligen Haltepunkt.</summary>
     class function DebugSelection(const AUnits: TArray<TAtlasTestUnitInput>; const ANodes: TArray<TAtlasTestNode>;
       const AChosen: TArray<Integer>): TAtlasTestSelection; static;
+    /// <summary>Zeile für die Statuszeile zum ersten hängenden Knoten in ANodes: ATemplate mit %s (Fixture.Test.Fall
+    /// ohne Unit) und %d (Sekunden); '' ohne Hänger (#2397).</summary>
+    class function HungLine(const ANodes: TArray<TAtlasTestNode>; const ATemplate: string): string; static;
     /// <summary>Gegenstand einer Serie: der Knoten ANode in AUnit.</summary>
     class function SubjectOf(const AUnit: TDUnitXUnit; const ANode: TAtlasTestNode): TAtlasTestSeriesSubject; static;
     /// <summary>Namen für „In zufälliger Reihenfolge ausführen“: je Test bzw. Fall der gewählten Knoten ein Name.
@@ -425,6 +437,11 @@ begin
   begin
     Result := Format(ATexts.Flaky, [Result]);
   end;
+  // Hängt (#2397): Die Zeitgrenze je Test ist überschritten.
+  if (ANode.HungSeconds > 0) and (ATexts.Hung <> '') then
+  begin
+    Result := Format(ATexts.Hung, [Result, ANode.HungSeconds]);
+  end;
 end;
 
 class function TAtlasTestExplorer.Rows(const ANodes: TArray<TAtlasTestNode>; const AVisible: TArray<Boolean>;
@@ -481,8 +498,37 @@ end;
 
 class function TAtlasTestExplorer.Build(const AUnits: TArray<TAtlasTestUnitInput>;
   const ACases: TArray<TTestCaseResult>): TArray<TAtlasTestNode>;
+begin
+  Result := Build(AUnits, ACases, nil);
+end;
+
+/// <summary>Sekunden, die der Knoten ANode hing (#2397): ein Test oder Fall, dessen voller Name der Hänger nennt, bzw.
+/// eine Fixture, in deren Setup oder TearDown es hing; 0 sonst.</summary>
+function HungSecondsOf(const ANode: TAtlasTestNode; const AHung: TArray<TAtlasTestHung>): Integer;
 var
-  mUnitIndex: Integer;
+  mHung: TAtlasTestHung;
+begin
+  Result := 0;
+  for mHung in AHung do
+  begin
+    if not SameText(mHung.Running.Name, ANode.FullName) then
+    begin
+      Continue;
+    end;
+    if ((mHung.Running.Kind = TAtlasTestRunningKind.Test) and
+      (ANode.Kind in [TAtlasTestNodeKind.Test, TAtlasTestNodeKind.TestCase])) or
+      ((mHung.Running.Kind in [TAtlasTestRunningKind.Fixture, TAtlasTestRunningKind.FixtureSetup]) and
+      (ANode.Kind = TAtlasTestNodeKind.Fixture)) then
+    begin
+      Result := mHung.Seconds;
+    end;
+  end;
+end;
+
+class function TAtlasTestExplorer.Build(const AUnits: TArray<TAtlasTestUnitInput>;
+  const ACases: TArray<TTestCaseResult>; const AHung: TArray<TAtlasTestHung>): TArray<TAtlasTestNode>;
+var
+  mUnitIndex, mIndex: Integer;
 begin
   Result := nil;
   for mUnitIndex in SortedUnits(AUnits) do
@@ -492,10 +538,19 @@ begin
       AddUnit(Result, AUnits[mUnitIndex], mUnitIndex, ACases);
     end;
   end;
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex].HungSeconds := HungSecondsOf(Result[mIndex], AHung);
+  end;
 end;
 
 class function TAtlasTestExplorer.StateOf(const ANode: TAtlasTestNode): TAtlasTestNodeState;
 begin
+  if ANode.HungSeconds > 0 then
+  begin
+    // Ein Hänger ist weder grün noch rot: Der Test hat kein Ergebnis, die Testanwendung wurde beendet.
+    Exit(TAtlasTestNodeState.Hung);
+  end;
   case ANode.Tally.Shown of
     TAtlasTestStatus.Failed:
       Result := TAtlasTestNodeState.Failed;
@@ -537,7 +592,8 @@ begin
     Exit(True);
   end;
   mTally := ANode.Tally;
-  Result := ((TAtlasTestFilter.Failed in AFilters) and (mTally.Failed > 0)) or
+  // Ein Hänger gehört zu den Fehlschlägen, die man sucht (#2397).
+  Result := ((TAtlasTestFilter.Failed in AFilters) and ((mTally.Failed > 0) or (ANode.HungSeconds > 0))) or
     ((TAtlasTestFilter.NotRun in AFilters) and (mTally.Ran < mTally.Total)) or
     ((TAtlasTestFilter.Stale in AFilters) and mTally.IsStale) or
     ((TAtlasTestFilter.Slow in AFilters) and TAtlasTestDurations.IsSlow(mTally.SlowestMs, ASlowMs)) or
@@ -899,6 +955,31 @@ begin
   begin
     // Mehrere Tests: kein einmaliger Haltepunkt am Anfang eines davon.
     Result.BreakLine := -1;
+  end;
+end;
+
+class function TAtlasTestExplorerChoice.HungLine(const ANodes: TArray<TAtlasTestNode>;
+  const ATemplate: string): string;
+var
+  mIndex, mParent: Integer;
+  mCaption: string;
+begin
+  Result := '';
+  for mIndex := 0 to High(ANodes) do
+  begin
+    if ANodes[mIndex].HungSeconds <= 0 then
+    begin
+      Continue;
+    end;
+    // Fixture.Test.Fall: die Namen der Knoten bis zur Testunit, ohne sie.
+    mCaption := ANodes[mIndex].Caption;
+    mParent := ANodes[mIndex].Parent;
+    while (mParent >= 0) and (ANodes[mParent].Kind <> TAtlasTestNodeKind.TestUnit) do
+    begin
+      mCaption := ANodes[mParent].Caption + '.' + mCaption;
+      mParent := ANodes[mParent].Parent;
+    end;
+    Exit(Format(ATemplate, [mCaption, ANodes[mIndex].HungSeconds]));
   end;
 end;
 

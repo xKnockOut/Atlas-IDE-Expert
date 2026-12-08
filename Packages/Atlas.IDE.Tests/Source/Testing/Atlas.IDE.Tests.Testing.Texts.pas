@@ -69,7 +69,10 @@ type
     MutationDprUnclosed, MutationStarted, MutationBaseline, MutationBaselineFailed, MutationOutcome, MutationSurvivor,
     MutationFinished, MutationCancelled, MutationScore, MutationNoScore, MutationStatusKilledBy,
     MutationStatusKilledExit, MutationStatusKilled, MutationStatusSurvived, MutationStatusTimedOut,
-    MutationStatusBuildFailed, MutationStatusInvalid, MutationTipTitle, MutationTipLine);
+    MutationStatusBuildFailed, MutationStatusInvalid, MutationTipTitle, MutationTipLine,
+    // Zeitgrenze je Test (#2397).
+    HangTest, HangSetup, HangFixture, HangKept, HangOldLogger, HangRestStarted, HangRestNone, HangRestUnknown,
+    HangDebugPaused, ExplorerHungMark, ExplorerHungStatus);
 
   TAtlasTestsStrings = class
   public
@@ -355,7 +358,19 @@ const
      'nicht übersetzbar',
      'nicht anwendbar',
      'Mutationslauf: %d erkannt, %d überlebt',
-     '%s → %s: %s'),
+     '%s → %s: %s',
+     'Tests: %s: %s hängt seit %d s (Zeitgrenze je Test), Testanwendung beendet.',
+     'Tests: %s: %s hängt seit %d s im Setup oder TearDown der Fixture, Testanwendung beendet.',
+     'Tests: %s: Fixture %s hängt seit %d s, bevor ein Test begann, Testanwendung beendet.',
+     'Tests: %d Ergebnisse vor dem Hänger bleiben erhalten.',
+     'Tests: %d Tests waren fertig, ihre Ergebnisse gehen aber verloren: Der Atlas-Logger des Testprojekts schreibt ' +
+       'noch das alte Protokollformat (Vorlage Atlas.Testing.Log.pas erneuern).',
+     'Tests: Lauf ohne %s.',
+     'Tests: Kein hängender Test bekannt.',
+     'Tests: Der hängende Test steht in keiner Testunit von %s; stattdessen den Rest über eine Testliste ausführen.',
+     'Tests: %s läuft seit %d s im Debugger und wurde angehalten; der Stapel zeigt, worauf er wartet.',
+     '%s · hängt seit %d s',
+     '%s hängt seit %d s, abgebrochen'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -624,7 +639,19 @@ const
      'does not compile',
      'could not be applied',
      'Mutation run: %d killed, %d survived',
-     '%s → %s: %s'));
+     '%s → %s: %s',
+     'Tests: %s: %s hangs for %d s (time limit per test), test application ended.',
+     'Tests: %s: %s hangs for %d s in the setup or teardown of the fixture, test application ended.',
+     'Tests: %s: fixture %s hangs for %d s before a test began, test application ended.',
+     'Tests: %d results from before the hang are kept.',
+     'Tests: %d tests had finished, but their results are lost: the Atlas logger of the test project still writes ' +
+       'the old log format (renew the template Atlas.Testing.Log.pas).',
+     'Tests: run without %s.',
+     'Tests: no hanging test known.',
+     'Tests: the hanging test is not in any test unit of %s; run the rest from a test list instead.',
+     'Tests: %s has been running in the debugger for %d s and was paused; the stack shows what it waits for.',
+     '%s · hangs for %d s',
+     '%s hangs for %d s, ended'));
 
 { TAtlasTestsStrings }
 

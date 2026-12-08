@@ -43,7 +43,9 @@ type
     MutationMethodCommand, MutationUnitCommand, MutationChangedCommand, MutationCancelCommand, SettingsTestsMutation,
     SettingsTestsMutationTimeout, SettingsTestsMutationOperators, SettingsTestsMutationMarks,
     // Fenster „Atlas-Tests“ bei Fehlschlägen öffnen (#2467).
-    SettingsTestsWindowOnFailure, ActivityTests);
+    SettingsTestsWindowOnFailure,
+    // Zeitgrenze je Test (#2397).
+    SettingsTestsTestTimeout, ActivityTests);
 
   TAtlasTestsShellTexts = class
   public
@@ -142,6 +144,7 @@ const
      'Operatoren (leer = alle)',
      'Symbole des Mutationslaufs im Editor anzeigen',
      'Bei Fehlschlägen von selbst öffnen',
+     'Zeitgrenze je Test (Sekunden, 0 = aus)',
      'Tests'),
     ('Run tests',
      'Re-run failed tests',
@@ -225,6 +228,7 @@ const
      'Operators (empty = all)',
      'Show mutation testing marks in the editor',
      'Open automatically when tests fail',
+     'Time limit per test (seconds, 0 = off)',
      'Tests'));
 
 { TAtlasTestsShellTexts }

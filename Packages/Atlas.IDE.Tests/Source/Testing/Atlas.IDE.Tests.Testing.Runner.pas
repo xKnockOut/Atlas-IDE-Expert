@@ -43,6 +43,12 @@
 //   leere Seitendatei neben dem Bericht an (Atlas.IDE.Tests.Testing.Log); ist der
 //   Atlas-Logger im Testprojekt eingetragen, schreibt er hinein. Seitendatei
 //   und Konsolenausgabe stehen im gemeldeten Lauf (Output, LogFile).
+// - Zeitgrenze je Test (tests.testTimeoutSec, #2397): Während die EXE läuft, fragt der Läufer die Seitendatei des
+//   Atlas-Loggers im Takt ab (Atlas.IDE.Tests.Testing.Hang). Ist derselbe Test länger offen als die Grenze, beendet er
+//   die EXE, liest aus der Seitendatei die Ergebnisse der beendeten Tests (Teilbericht), meldet sie wie einen Bericht
+//   und merkt den Hänger je Testprojekt (HungOf): Das Fenster „Atlas-Tests“ zeigt ihn als „hängt“; RunRest führt alle
+//   Tests ohne ihn aus. Das gilt auch für Läufe aus Serie, Testlisten und Tests beim Speichern. Ohne Atlas-Logger im
+//   Testprojekt bzw. ohne tests.log bleibt es bei der Zeitgrenze des ganzen Laufs.
 // - RunQuiet (#1775, Tests beim Speichern): Lauf im Hintergrund ohne Frage
 //   nach dem Testprojekt und ohne Zeilen in der Meldungsansicht; die Ausgabe
 //   (Atlas.IDE.Tests.Testing.Output) merkt sie und meldet das Ende.
@@ -61,6 +67,7 @@ uses
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.Text.TestResults,
+  Atlas.IDE.Tests.Testing.Hang,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Output;
 
@@ -77,13 +84,16 @@ type
   /// <summary>Neuer Prozessläufer; ACancelled bricht ab.</summary>
   TAtlasTestsRunnerFactory = reference to function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner;
   /// <summary>Was die Test-EXE hinterlässt: Bericht, letzte Zeilen der Ausgabe, Leckbericht am Programmende ('' ohne)
-  /// und für das Protokoll je Test (#2168) die ganze Ausgabe und die Seitendatei des Atlas-Loggers.</summary>
+  /// und für das Protokoll je Test (#2168) die ganze Ausgabe und die Seitendatei des Atlas-Loggers. Hung: Ein Test
+  /// überschritt die Zeitgrenze je Test, Atlas beendete die EXE (#2397); HungTest nennt ihn.</summary>
   TAtlasTestsExeOutput = record
     Xml: string;
     Lines: TArray<string>;
     LeakText: string;
     Output: string;
     LogFile: string;
+    Hung: Boolean;
+    HungTest: TAtlasTestHung;
   end;
 
   TAtlasIdeTests = class
@@ -115,20 +125,32 @@ type
     FHooks: THooks;
     FDebugging: Boolean;
     FOutput: TAtlasIdeTestsOutput;
+    /// <summary>Hängende Tests je Testprojekt (Schlüssel klein) in dieser Sitzung (#2397).</summary>
+    FHungs: TDictionary<string, TArray<TAtlasTestHung>>;
     procedure SetDebugging(AValue: Boolean);
     procedure Start(const AProject: string; const ATests: TArray<string>; ABuildFirst: Boolean);
     procedure Execute(const ATarget: TAtlasTestTarget);
     procedure Finish(const ATarget: TAtlasTestTarget; AOutcome: TAtlasVcsOutcome; AExitCode: Integer;
       const AExe: TAtlasTestsExeOutput);
-    /// <summary>Meldet ATarget (gültiger Bericht ARun): Probleme, Meldungsansicht, Zusammenfassung; ALeakText wie
-    /// bei Finish.</summary>
-    procedure Report(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult; const ALeakText: string);
+    /// <summary>Ende eines Laufs, in dem ein Test die Zeitgrenze je Test überschritt (#2397): Hänger merken und
+    /// melden, die Ergebnisse vor dem Hänger wie einen Bericht übernehmen.</summary>
+    procedure FinishHung(const ATarget: TAtlasTestTarget; const AExe: TAtlasTestsExeOutput);
+    /// <summary>Meldet ATarget (gültiger Bericht ARun, bei AFinish Hung der Teilbericht): Probleme, Meldungsansicht,
+    /// Zusammenfassung; ALeakText wie bei Finish.</summary>
+    procedure Report(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult; const ALeakText: string;
+      AFinish: TAtlasTestFinish);
   public
     /// <summary>AOutput gehört dem Aufrufer und lebt länger.</summary>
     constructor Create(const ANewRunner: TAtlasTestsRunnerFactory; AOutput: TAtlasIdeTestsOutput);
     destructor Destroy; override;
     /// <summary>Alle Tests des Testprojekts.</summary>
     procedure RunAll;
+    /// <summary>Die hängenden Tests des Testprojekts AProject (#2397), die noch kein Ergebnis haben; leer ohne.
+    /// </summary>
+    function HungOf(const AProject: string): TArray<TAtlasTestHung>;
+    /// <summary>Die Tests ANames (Namen für --run, Atlas.IDE.Tests.Testing.RestRun) im Testprojekt AProject ohne
+    /// die hängenden (#2397).</summary>
+    procedure RunRest(const AProject: string; const ANames: TArray<string>);
     /// <summary>Die fehlgeschlagenen Tests des letzten Laufs (auch nach einem Neustart über OnLastFailed).</summary>
     procedure RunFailed;
     /// <summary>Tests ATests (Namen für --run) im Testprojekt der Datei AFileName (Code Lens); mit AAlwaysBuild
@@ -193,6 +215,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.Plugin.Settings.Access,
@@ -211,6 +235,7 @@ const
   cOutputLines = 5;
   /// <summary>Höchstens so viele Namen in der Zeile der Lecks am Programmende (#1774).</summary>
   cShutdownLeakNames = 5;
+  cMsPerSecond = 1000;
 
 function ProjectName(const AFileName: string): string;
 begin
@@ -282,6 +307,7 @@ begin
   FAlive.Alive := True;
   FAliveRef := FAlive;
   FLastFailed := TDictionary<string, TArray<string>>.Create;
+  FHungs := TDictionary<string, TArray<TAtlasTestHung>>.Create;
 end;
 
 destructor TAtlasIdeTests.Destroy;
@@ -295,6 +321,7 @@ begin
     FreeAndNil(FThread);
   end;
   FLastFailed.Free;
+  FHungs.Free;
   FAliveRef := nil;
   inherited Destroy;
 end;
@@ -373,6 +400,11 @@ var
 begin
   FBusy := False;
   Inc(FVersion);
+  if AExe.Hung then
+  begin
+    FinishHung(ATarget, AExe);
+    Exit;
+  end;
   mRun := Default(TTestRunResult);
   // Abgebrochen oder Zeitgrenze: kein Bericht zu lesen.
   if (AOutcome <> TAtlasVcsOutcome.Cancelled) and (AOutcome <> TAtlasVcsOutcome.TimedOut) then
@@ -403,8 +435,85 @@ begin
   else
     mRun.Output := AExe.Output;
     mRun.LogFile := AExe.LogFile;
-    Report(ATarget, mRun, AExe.LeakText);
+    Report(ATarget, mRun, AExe.LeakText, TAtlasTestFinish.Report);
   end;
+end;
+
+/// <summary>Meldung zum Hänger AHung im Testprojekt AProject (#2397): Test, Setup oder Fixture.</summary>
+function HungText(const AProject: string; const AHung: TAtlasTestHung): string;
+var
+  mName: string;
+begin
+  mName := AHung.Running.Name;
+  case AHung.Running.Kind of
+    TAtlasTestRunningKind.FixtureSetup:
+      Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.HangSetup, [ProjectName(AProject), mName, AHung.Seconds]);
+    TAtlasTestRunningKind.Fixture:
+      Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.HangFixture, [ProjectName(AProject), mName, AHung.Seconds]);
+  else
+    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.HangTest, [ProjectName(AProject), mName, AHung.Seconds]);
+  end;
+end;
+
+procedure TAtlasIdeTests.FinishHung(const ATarget: TAtlasTestTarget; const AExe: TAtlasTestsExeOutput);
+var
+  mPartial: TAtlasTestPartial;
+  mRun: TTestRunResult;
+  mKey: string;
+  mKnown: TArray<TAtlasTestHung>;
+begin
+  mKey := AnsiLowerCase(ATarget.Project);
+  mPartial := TAtlasTestHangs.Partial(AExe.LogFile);
+  mRun := Default(TTestRunResult);
+  if mPartial.HasResults then
+  begin
+    mRun := TAtlasTestLeaks.Shown(mPartial.Run, TAtlasSettings.Current.TestsLeaks);
+  end;
+  // Ergebnisse der Läufe davor, die Hänger waren und jetzt ein Ergebnis haben, fallen weg; der neue kommt dazu.
+  mKnown := nil;
+  FHungs.TryGetValue(mKey, mKnown);
+  FHungs.AddOrSetValue(mKey, TAtlasTestHangs.Added(TAtlasTestHangs.StillHung(mKnown, mRun.Cases), AExe.HungTest));
+  FOutput.Tell(HungText(ATarget.Project, AExe.HungTest));
+  if mPartial.HasResults then
+  begin
+    FOutput.Tell(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.HangKept, [mRun.Total]));
+  end
+  else if mPartial.Finished > 0 then
+  begin
+    FOutput.Tell(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.HangOldLogger, [mPartial.Finished]));
+  end;
+  if mRun.Total = 0 then
+  begin
+    // Keine Ergebnisse vor dem Hänger (er war der erste Test, oder der Logger ist alt): nichts zu melden außer dem
+    // Ende des Laufs.
+    FOutput.EndQuiet(False, Default(TTestRunResult));
+    FOutput.Ended(ATarget.Project, TAtlasTestFinish.Hung, mRun);
+    Exit;
+  end;
+  mRun.Output := AExe.Output;
+  mRun.LogFile := AExe.LogFile;
+  Report(ATarget, mRun, '', TAtlasTestFinish.Hung);
+end;
+
+function TAtlasIdeTests.HungOf(const AProject: string): TArray<TAtlasTestHung>;
+begin
+  Result := nil;
+  FHungs.TryGetValue(AnsiLowerCase(AProject), Result);
+end;
+
+procedure TAtlasIdeTests.RunRest(const AProject: string; const ANames: TArray<string>);
+begin
+  if not TAtlasSettings.Current.TestRun then
+  begin
+    Exit;
+  end;
+  if Length(HungOf(AProject)) = 0 then
+  begin
+    Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.HangRestNone));
+    Exit;
+  end;
+  Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.HangRestStarted, [ProjectName(AProject)]));
+  Start(AProject, ANames, TAtlasSettings.Current.TestsBuildFirst);
 end;
 
 procedure TAtlasIdeTests.RunAll;
@@ -680,14 +789,76 @@ begin
   Result.Lines := TAtlasTestRun.LastLines(TTextLines.SplitLines(mText), cOutputLines);
 end;
 
+type
+  /// <summary>Wache über die Seitendatei des Atlas-Loggers (#2397): liest sie höchstens alle cPollMs, während die EXE
+  /// läuft, und meldet, wenn ein Test länger offen ist als die Grenze (TAtlasTestWatch). Lebt im Thread des Laufs.
+  /// </summary>
+  TSideWatch = class
+  private const
+    /// <summary>Der Prozessläufer fragt alle 10 ms; die Datei zu lesen genügt fünfmal je Sekunde.</summary>
+    cPollMs = 200;
+  private
+    FWatch: TAtlasTestWatch;
+    FSideFile: string;
+    FStartedAt: UInt64;
+    FLastPoll: UInt64;
+    FFound: Boolean;
+    FHung: TAtlasTestHung;
+  public
+    constructor Create(ALimitMs: Int64; const ASideFile: string);
+    destructor Destroy; override;
+    /// <summary>Liest die Seitendatei, wenn es Zeit ist; True, sobald ein Test die Grenze erreicht hat (und danach).
+    /// </summary>
+    function Poll: Boolean;
+    property Found: Boolean read FFound;
+    property Hung: TAtlasTestHung read FHung;
+  end;
+
+constructor TSideWatch.Create(ALimitMs: Int64; const ASideFile: string);
+begin
+  inherited Create;
+  FWatch := TAtlasTestWatch.Create(ALimitMs);
+  FSideFile := ASideFile;
+  FStartedAt := TAtlasTicks.Now;
+  FLastPoll := FStartedAt;
+end;
+
+destructor TSideWatch.Destroy;
+begin
+  FWatch.Free;
+  inherited Destroy;
+end;
+
+function TSideWatch.Poll: Boolean;
+var
+  mBytes: TBytes;
+begin
+  Result := FFound;
+  if Result or (TAtlasTicks.Since(FLastPoll) < cPollMs) then
+  begin
+    Exit;
+  end;
+  FLastPoll := TAtlasTicks.Now;
+  // Die EXE schreibt gerade: ohne Ausnahme lesen; eine gesperrte oder fehlende Datei zählt später wieder.
+  if TAtlasTextFile.TryReadAllBytes(FSideFile, mBytes) and
+    FWatch.Update(TAtlasTestHangs.SideText(mBytes), TAtlasTicks.Since(FStartedAt)) then
+  begin
+    FFound := True;
+    FHung := TAtlasTestHangs.HungOf(FWatch.Hung, FWatch.ElapsedMs);
+  end;
+  Result := FFound;
+end;
+
 /// <summary>Test-EXE von ATarget mit Bericht in einer Temp-Datei ausführen (im Thread des Laufs). Mit ALog (#2168)
-/// liegt die Seitendatei des Atlas-Loggers bereit.</summary>
+/// liegt die Seitendatei des Atlas-Loggers bereit; mit ALimitMs &gt; 0 beendet der Läufer die EXE, sobald ein Test
+/// so lange offen ist (#2397, AExe.Hung).</summary>
 function RunTestExe(const AFactory: TAtlasTestsRunnerFactory; const ATarget: TAtlasTestTarget; ALog: Boolean;
-  out AExe: TAtlasTestsExeOutput): TAtlasVcsRunResult;
+  ALimitMs: Int64; out AExe: TAtlasTestsExeOutput): TAtlasVcsRunResult;
 var
   mRunner: IAtlasVcsRunner;
   mResultFile, mLeakFile, mSideFile: string;
   mLeakBefore: TDateTime;
+  mWatch: TSideWatch;
 begin
   AExe := Default(TAtlasTestsExeOutput);
   mSideFile := '';
@@ -699,21 +870,37 @@ begin
   begin
     mSideFile := PrepareSideFile(mResultFile);
   end;
+  mWatch := nil;
+  if (mSideFile <> '') and (ALimitMs > 0) then
+  begin
+    mWatch := TSideWatch.Create(ALimitMs, mSideFile);
+  end;
   try
-    mRunner := AFactory(
-      function: Boolean
+    try
+      mRunner := AFactory(
+        function: Boolean
+        begin
+          Result := TAtlasShutdown.Signalled or ((mWatch <> nil) and mWatch.Poll);
+        end);
+      Result := mRunner.Run(ATarget.Executable, TDUnitXCommandLine.Arguments(mResultFile, ATarget.Tests),
+        ExtractFileDir(ATarget.Executable), TAtlasTestRun.cTimeoutMs);
+      AExe := ReadExeOutput(Result, mResultFile, mSideFile, mLeakFile, mLeakBefore);
+      // Beendet, weil ein Test hing (nicht weil das Plugin entladen wird, nicht weil der Lauf fertig war).
+      if (mWatch <> nil) and mWatch.Found and (Result.Outcome = TAtlasVcsOutcome.Cancelled) and
+        not TAtlasShutdown.Signalled then
       begin
-        Result := TAtlasShutdown.Signalled;
-      end);
-    Result := mRunner.Run(ATarget.Executable, TDUnitXCommandLine.Arguments(mResultFile, ATarget.Tests),
-      ExtractFileDir(ATarget.Executable), TAtlasTestRun.cTimeoutMs);
-    AExe := ReadExeOutput(Result, mResultFile, mSideFile, mLeakFile, mLeakBefore);
-  except
-    on E: Exception do
-    begin
-      Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Failed, -1, nil);
-      AExe.Lines := [E.Message];
+        AExe.Hung := True;
+        AExe.HungTest := mWatch.Hung;
+      end;
+    except
+      on E: Exception do
+      begin
+        Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Failed, -1, nil);
+        AExe.Lines := [E.Message];
+      end;
     end;
+  finally
+    mWatch.Free;
   end;
   TTextFiles.DeleteQuietly(mResultFile);
   if mSideFile <> '' then
@@ -729,6 +916,7 @@ var
   mAlive: TAlive;
   mKeep: IInterface;
   mLog: Boolean;
+  mLimitMs: Int64;
 begin
   if (ATarget.Executable = '') or not FileExists(ATarget.Executable) then
   begin
@@ -741,6 +929,7 @@ begin
   mAlive := FAlive;
   mKeep := FAliveRef;
   mLog := TAtlasSettings.Current.TestsLog;
+  mLimitMs := Int64(TAtlasSettings.Current.TestsTestTimeoutSec) * cMsPerSecond;
   FBusy := True;
   Inc(FVersion);
   FOutput.Tell(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsStarted, [ProjectName(mTarget.Project),
@@ -753,7 +942,7 @@ begin
       mRun: TAtlasVcsRunResult;
       mExe: TAtlasTestsExeOutput;
     begin
-      mRun := RunTestExe(mFactory, mTarget, mLog, mExe);
+      mRun := RunTestExe(mFactory, mTarget, mLog, mLimitMs, mExe);
       TAtlasMainThread.Queue(TAtlasFeature.Build,
         procedure
         begin
@@ -812,8 +1001,10 @@ begin
 end;
 
 procedure TAtlasIdeTests.Report(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult;
-  const ALeakText: string);
+  const ALeakText: string; AFinish: TAtlasTestFinish);
 var
+  mKey: string;
+  mKnown: TArray<TAtlasTestHung>;
   mAll: TTestRunResult;
   mFailures: TArray<TAtlasTestFailure>;
   mAtAssert: Boolean;
@@ -828,6 +1019,12 @@ begin
     mInline := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsInlineValues);
   end;
   FCases := TAtlasTestRun.Merged(FCases, ARun.Cases);
+  // Ein Test mit Ergebnis hängt nicht mehr (#2397); ein Lauf ohne ihn (Rest-Lauf) lässt die Marke stehen.
+  mKey := AnsiLowerCase(ATarget.Project);
+  if FHungs.TryGetValue(mKey, mKnown) then
+  begin
+    FHungs.AddOrSetValue(mKey, TAtlasTestHangs.StillHung(mKnown, ARun.Cases));
+  end;
   if Assigned(FHooks.OnReported) then
   begin
     FHooks.OnReported(ATarget, ARun);
@@ -866,8 +1063,9 @@ begin
       TAtlasTestRun.Locate(TTestResults.Slowest(ARun.Cases, TAtlasProjectTests.cMaxSlowest),
       mUnitFiles, TAtlasIdeFiles.LineReader()), TTimeZone.Local.ToUniversalTime(Now)));
   end;
-  FOutput.EndQuiet(True, ARun);
-  FOutput.Ended(ATarget.Project, TAtlasTestFinish.Report, ARun);
+  // Ein Lauf mit Hänger ist für Serie und Tests beim Speichern kein vollständiger Bericht (#2397).
+  FOutput.EndQuiet(AFinish = TAtlasTestFinish.Report, ARun);
+  FOutput.Ended(ATarget.Project, AFinish, ARun);
 end;
 
 function TAtlasIdeTests.Busy: Boolean;

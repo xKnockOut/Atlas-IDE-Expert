@@ -669,6 +669,8 @@ begin
   Assert.IsTrue(TAtlasTestRun.WentWrong(TAtlasTestFinish.Report, RunOf([TTestOutcome.Error])), 'Fehler im Test');
   Assert.IsTrue(TAtlasTestRun.WentWrong(TAtlasTestFinish.NoReport, Default(TTestRunResult)), 'ohne Bericht');
   Assert.IsTrue(TAtlasTestRun.WentWrong(TAtlasTestFinish.TimedOut, Default(TTestRunResult)), 'Zeitgrenze');
+  Assert.IsTrue(TAtlasTestRun.WentWrong(TAtlasTestFinish.Hung, RunOf([TTestOutcome.Passed])),
+    'hängender Test, auch wenn der Teilbericht grün ist (#2397)');
   Assert.IsFalse(TAtlasTestRun.WentWrong(TAtlasTestFinish.Cancelled, Default(TTestRunResult)),
     'vom Benutzer abgebrochen');
   mGreen := Default(TTestRunResult);

@@ -30,6 +30,10 @@
 // - Protokoll je Test (#2168, tests.log): Atlas.IDE.Tests.Testing.ExplorerLog merkt
 //   sich das Protokoll der Läufe; der Reiter „Protokoll (n)“ zeigt es zum
 //   gewählten Test, Fall bzw. zur Fixture.
+// - Hängender Test (#2397): Der Läufer merkt ihn je Testprojekt (HungOf); der Baum zeigt ihn als „hängt“, die
+//   Statuszeile nennt ihn, im Kontextmenü führt „Rest ohne den hängenden Test“ alle anderen aus
+//   (Atlas.IDE.Tests.Testing.RestRun) und „Hängenden Test mit Debugger“ startet ihn erneut im Debugger, der ihn
+//   nach der Zeitgrenze anhält.
 // - Nach einem Lauf, der schiefging (Fehlschläge, kein Bericht, Zeitgrenze),
 //   zeigt ShowFailedRun das Fenster mit dem Testprojekt des Laufs und holt
 //   es nach vorn (#2467, tests.window.openOnFailure).
@@ -105,6 +109,14 @@ type
     procedure RunAll;
     procedure RunSelected;
     procedure DebugSelected;
+    /// <summary>Alle Tests außer dem hängenden ausführen (#2397).</summary>
+    procedure RunRest;
+    /// <summary>Den hängenden Test im Debugger erneut ausführen; er hält nach der Zeitgrenze an (#2397).</summary>
+    procedure DebugHung;
+    /// <summary>Hängt ein Test des gewählten Testprojekts (#2397)?</summary>
+    function HasHung: Boolean;
+    /// <summary>Baum aus den Testunits und den Ergebnissen des gewählten Testprojekts samt Hängern (#2397).</summary>
+    function BuildNodes: TArray<TAtlasTestNode>;
     /// <summary>Gewählte Knoten; ohne Auswahl eine Meldung und leer.</summary>
     function Chosen: TArray<Integer>;
     /// <summary>Gewählte Knoten als Serie (#1782): Datei, Gegenstand und Namen (AShuffle: je Test bzw. Fall ein
@@ -144,8 +156,11 @@ uses
   System.Math,
   System.DateUtils,
   System.StrUtils,
+  Atlas.Text.DUnitX,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tests.Testing.Debug,
+  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.RestRun,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
@@ -262,7 +277,7 @@ begin
         if AWithUnits then
         begin
           ReadUnits;
-          FNodes := TAtlasTestExplorer.Build(FUnits, StatusInput(FProject).Cases);
+          FNodes := BuildNodes;
           FTicker.MarkDirty;
         end;
         Result.Project := FProject;
@@ -313,6 +328,7 @@ end;
 procedure TAtlasIdeTestExplorer.Wire(AView: IAtlasTestsExplorerView);
 var
   mHandlers: TAtlasTestsExplorerHandlers;
+  mSeries: TAtlasTestsSeriesHandlers;
 begin
   mHandlers := Default(TAtlasTestsExplorerHandlers);
   mHandlers.OnRunAll := RunAll;
@@ -335,8 +351,16 @@ begin
       OpenAt(AFileName, ALine);
     end;
   AView.SetHandlers(mHandlers);
-  // Serien (#1782) im Kontextmenü des Baums.
-  AView.SetSeriesHandlers(SeriesHandlers(FSeries, SeriesChoice));
+  // Serien (#1782) und der hängende Test (#2397) im Kontextmenü des Baums.
+  mSeries := SeriesHandlers(FSeries, SeriesChoice);
+  mSeries.OnRunRest := RunRest;
+  mSeries.OnDebugHung := DebugHung;
+  mSeries.HasHung :=
+    function: Boolean
+    begin
+      Result := HasHung;
+    end;
+  AView.SetSeriesHandlers(mSeries);
   if Lists <> nil then
   begin
     Lists.Wire(AView);
@@ -359,7 +383,7 @@ begin
   end;
   ReadProjects;
   ReadUnits;
-  FNodes := TAtlasTestExplorer.Build(FUnits, StatusInput(FProject).Cases);
+  FNodes := BuildNodes;
   mNames := nil;
   for mProject in FProjects do
   begin
@@ -420,9 +444,15 @@ begin
   end;
 end;
 
+function TAtlasIdeTestExplorer.BuildNodes: TArray<TAtlasTestNode>;
+begin
+  Result := TAtlasTestExplorer.Build(FUnits, StatusInput(FProject).Cases, FTests.HungOf(FProject));
+end;
+
 function TAtlasIdeTestExplorer.StatusText: string;
 var
   mTotal, mPassed, mFailed, mNotRun: Integer;
+  mHung: string;
 begin
   case TAtlasTestExplorerChoice.Status(FTests.Busy, FProject, Length(FNodes)) of
     TAtlasTestExplorerStatus.Running:
@@ -434,6 +464,13 @@ begin
   else
     TAtlasTestExplorer.Totals(FNodes, mTotal, mPassed, mFailed, mNotRun);
     Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ExplorerSummary, [mTotal, mPassed, mFailed, mNotRun]);
+    // Der erste hängende Test (#2397).
+    mHung := TAtlasTestExplorerChoice.HungLine(FNodes,
+      TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerHungStatus));
+    if mHung <> '' then
+    begin
+      Result := Result + ' · ' + mHung;
+    end;
   end;
 end;
 
@@ -462,6 +499,7 @@ begin
   end;
   mTexts.Ignored := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerIgnored);
   mTexts.Flaky := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerFlakyMark);
+  mTexts.Hung := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerHungMark);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
   mVisible := TAtlasTestExplorer.Visible(FNodes, mFrame.Filters, mFrame.SearchText,
     TAtlasSettings.Current.TestsSlowMs);
@@ -526,6 +564,83 @@ begin
   begin
     FDebugger.Debug(FNodes[mChosen[0]].FileName, mSelection);
   end;
+end;
+
+procedure TAtlasIdeTestExplorer.RunRest;
+var
+  mHung: TArray<TAtlasTestHung>;
+  mFound: TArray<TDUnitXUnit>;
+  mRunning: TArray<TAtlasTestRunning>;
+  mInput: TAtlasTestUnitInput;
+  mEach: TAtlasTestHung;
+begin
+  mHung := FTests.HungOf(FProject);
+  if Length(mHung) = 0 then
+  begin
+    FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.HangRestNone));
+    Exit;
+  end;
+  mFound := nil;
+  for mInput in FUnits do
+  begin
+    mFound := mFound + [mInput.Found];
+  end;
+  mRunning := nil;
+  for mEach in mHung do
+  begin
+    mRunning := mRunning + [mEach.Running];
+  end;
+  // Steht ein Hänger in keiner Testunit, träfe jede Liste ihn mit: dann lieber nicht starten.
+  if not TAtlasTestRest.Excludes(mFound, mRunning) then
+  begin
+    FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.HangRestUnknown, [ProjectName(FProject)]));
+    Exit;
+  end;
+  FTests.RunRest(FProject, TAtlasTestRest.Names(mFound, mRunning));
+end;
+
+procedure TAtlasIdeTestExplorer.DebugHung;
+var
+  mHung: TArray<TAtlasTestHung>;
+  mChosen: TArray<Integer>;
+  mTarget: TAtlasTestHung;
+  mReason, mSelected: string;
+  mEach: TAtlasTestHung;
+begin
+  mHung := FTests.HungOf(FProject);
+  if Length(mHung) = 0 then
+  begin
+    FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.HangRestNone));
+    Exit;
+  end;
+  // Der gewählte Hänger, sonst der erste.
+  mTarget := mHung[0];
+  mSelected := '';
+  if TAtlasTestsHost.ExplorerWindow.View <> nil then
+  begin
+    mChosen := TAtlasTestsHost.ExplorerWindow.View.SelectedNodes;
+    if (Length(mChosen) > 0) and (mChosen[0] >= 0) and (mChosen[0] <= High(FNodes)) then
+    begin
+      mSelected := FNodes[mChosen[0]].FullName;
+    end;
+  end;
+  for mEach in mHung do
+  begin
+    if (mSelected <> '') and SameText(mEach.Running.Name, mSelected) then
+    begin
+      mTarget := mEach;
+    end;
+  end;
+  if not FDebugger.DebugHungTest(FProject, mTarget.Running.Name, TAtlasSettings.Current.TestsTestTimeoutSec,
+    mReason) then
+  begin
+    FTests.Say(mReason);
+  end;
+end;
+
+function TAtlasIdeTestExplorer.HasHung: Boolean;
+begin
+  Result := Length(FTests.HungOf(FProject)) > 0;
 end;
 
 function TAtlasIdeTestExplorer.SeriesChoice(AShuffle: Boolean; out AFileName: string;

@@ -126,6 +126,8 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Approval.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Durations.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Flaky.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hang.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.RestRun.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.LastRun.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Explorer.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Series.pas"/>

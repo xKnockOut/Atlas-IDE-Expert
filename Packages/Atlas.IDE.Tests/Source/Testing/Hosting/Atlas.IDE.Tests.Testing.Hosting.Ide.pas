@@ -31,6 +31,7 @@ type
     procedure ShowMessageView(const AGroup: string);
     function Debugging: Boolean;
     function ProcessStopped: Boolean;
+    procedure PauseProcess;
     function AddBreakpoint(const AFileName: string; ALine: Integer): IInterface;
     procedure RemoveBreakpoint(const ABreakpoint: IInterface);
     procedure ActivateProject(const AProject: string);
@@ -391,6 +392,17 @@ begin
   begin
     mProcess := mDebugger.CurrentProcess;
     Result := (mProcess <> nil) and (mProcess.ProcessState in [psStopped, psFault, psException]);
+  end;
+end;
+
+procedure TAtlasTestsIdeAccess.PauseProcess;
+var
+  mDebugger: IOTADebuggerServices;
+begin
+  if Supports(BorlandIDEServices, IOTADebuggerServices, mDebugger) and (mDebugger.ProcessCount > 0) and
+    (mDebugger.CurrentProcess <> nil) then
+  begin
+    mDebugger.CurrentProcess.Pause;
   end;
 end;
 

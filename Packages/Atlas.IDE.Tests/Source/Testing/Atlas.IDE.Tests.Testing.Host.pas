@@ -217,6 +217,7 @@ type
     procedure ShowMessageView(const AGroup: string);
     function Debugging: Boolean;
     function ProcessStopped: Boolean;
+    procedure PauseProcess;
     function AddBreakpoint(const AFileName: string; ALine: Integer): IInterface;
     procedure RemoveBreakpoint(const ABreakpoint: IInterface);
     procedure ActivateProject(const AProject: string);
@@ -356,6 +357,10 @@ end;
 function TAtlasTestsNoIde.Debugging: Boolean;
 begin
   Result := False;
+end;
+
+procedure TAtlasTestsNoIde.PauseProcess;
+begin
 end;
 
 function TAtlasTestsNoIde.ProcessStopped: Boolean;

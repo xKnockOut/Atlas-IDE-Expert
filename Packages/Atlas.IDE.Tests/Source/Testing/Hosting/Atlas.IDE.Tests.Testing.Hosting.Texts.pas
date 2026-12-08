@@ -47,7 +47,9 @@ type
     TestsBoundaryNoTestProject,
     // Wackelnde Tests (#1773).
     ExplorerFilterFlaky, SeriesShuffleAgainCommand, SeriesCancelCommand, SeriesMenuRepeat, SeriesMenuShuffle,
-    SeriesAskTitle, SeriesAskPrompt);
+    SeriesAskTitle, SeriesAskPrompt,
+    // Hängender Test (#2397).
+    HangMenuRunRest, HangMenuDebug);
 
   TAtlasTestsHostingTexts = class
   public
@@ -222,7 +224,9 @@ const
      'Ausgewählte N-mal ausführen …',
      'Ausgewählte in zufälliger Reihenfolge ausführen',
      'N-mal ausführen',
-     'Wie oft (%d bis %d)?'),
+     'Wie oft (%d bis %d)?',
+     'Rest ohne den hängenden Test ausführen',
+     'Hängenden Test mit Debugger erneut ausführen und anhalten'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -381,7 +385,9 @@ const
      'Run selected N times …',
      'Run selected in random order',
      'Run N times',
-     'How many times (%d to %d)?'));
+     'How many times (%d to %d)?',
+     'Run the rest without the hanging test',
+     'Run the hanging test again in the debugger and pause'));
 
 { TAtlasTestsHostingTexts }
 
