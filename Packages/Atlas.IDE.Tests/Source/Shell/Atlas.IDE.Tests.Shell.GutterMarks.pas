@@ -22,7 +22,8 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Form einer Marke: Balken über die Höhe der Zeile, Punkt oder Zweigmarke (Kreis, halb oder hohl).</summary>
+  /// <summary>Form einer Marke: Balken über die Höhe der Zeile, Punkt oder Zweigmarke (Kreis, halb oder hohl).
+  /// </summary>
   TAtlasTestsMarkShape = (Bar, Dot, Branch);
 
   TAtlasTestsGutterLayer = class(TAtlasGutterLayer)

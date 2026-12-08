@@ -56,6 +56,10 @@ type
     /// <summary>Lücken aus den Zielen und dem Bericht neu bestimmen.</summary>
     procedure Rebuild;
     function ShownFor(const AFileName: string): Boolean;
+    /// <summary>Datei und Text für die Ruhezeit merken und bei Bedarf fragen; AFileName steht im Bericht.</summary>
+    procedure Settle(const AFileName, AText: string);
+    /// <summary>Ist die Ruhezeit vorbei, und wurde dieser Stand weder gefragt noch gerade erst versucht?</summary>
+    function AskDue: Boolean;
   public
     constructor Create(const AScopeOf: TAtlasBranchScopeFunc);
     destructor Destroy; override;
@@ -152,10 +156,14 @@ begin
     Exit;
   end;
   // Ohne die Datei im Bericht gibt es nichts abzuleiten.
-  if not IsSource(AFileName) or not TAtlasTestsCoverageMarks.HasFile(AFileName) then
+  if IsSource(AFileName) and TAtlasTestsCoverageMarks.HasFile(AFileName) then
   begin
-    Exit;
+    Settle(AFileName, AText);
   end;
+end;
+
+procedure TAtlasTestsBranchMarks.Settle(const AFileName, AText: string);
+begin
   // Neuer Bericht: die Lücken der gezeigten Datei neu bestimmen.
   if ShownFor(AFileName) and (FShown.Version <> TAtlasTestsCoverageMarks.ReportVersion) then
   begin
@@ -167,19 +175,19 @@ begin
     FFileName := AFileName;
     FText := AText;
     FChangedAt := TAtlasTicks.Now;
-    Exit;
-  end;
-  if TAtlasTicks.Since(FChangedAt) < cQuietMs then
+  end
+  else if AskDue then
   begin
-    Exit;
+    Ask;
   end;
-  // Schon gefragt (mit diesem Text), oder gerade erst versucht: nichts tun.
-  if (SameText(FAskedFile, FFileName) and (FAskedText = FText)) or
-    ((FAskedAt <> 0) and (TAtlasTicks.Since(FAskedAt) < cRetryMs)) then
-  begin
-    Exit;
-  end;
-  Ask;
+end;
+
+function TAtlasTestsBranchMarks.AskDue: Boolean;
+begin
+  // Erst nach der Ruhezeit; nicht, wenn dieser Stand schon gefragt (mit diesem Text) oder gerade erst versucht wurde.
+  Result := (TAtlasTicks.Since(FChangedAt) >= cQuietMs) and
+    not ((SameText(FAskedFile, FFileName) and (FAskedText = FText)) or
+    ((FAskedAt <> 0) and (TAtlasTicks.Since(FAskedAt) < cRetryMs)));
 end;
 
 procedure TAtlasTestsBranchMarks.Ask;
@@ -269,6 +277,7 @@ end;
 function TAtlasTestsBranchMarks.TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean;
 var
   mIndex: Integer;
+  mLines: TArray<string>;
 begin
   ATitle := '';
   AText := '';
@@ -284,22 +293,20 @@ begin
   end;
   ATitle := TAtlasBranchStrings.Title(FShown.Gaps[mIndex].Glyph);
   // Alle Seiten dieser Zeile, je eine Zeile des Tooltips.
+  mLines := nil;
   while (mIndex <= High(FShown.Gaps)) and (FShown.Gaps[mIndex].Line = ALine) do
   begin
-    if AText <> '' then
-    begin
-      AText := AText + #10;
-    end;
-    AText := AText + TAtlasBranchStrings.SideText(FShown.Gaps[mIndex]);
+    mLines := mLines + [TAtlasBranchStrings.SideText(FShown.Gaps[mIndex])];
     Inc(mIndex);
   end;
-  AText := AText + #10 + TAtlasBranchStrings.Text(TAtlasBranchTextId.TipDerived);
+  mLines := mLines + [TAtlasBranchStrings.Text(TAtlasBranchTextId.TipDerived)];
   if TAtlasTestsCoverageMarks.SourceNewer(AFileName) then
   begin
-    AText := AText + #10 + TAtlasTestsStrings.Text(TAtlasTestsTextId.CoverageTipOutdated);
+    mLines := mLines + [TAtlasTestsStrings.Text(TAtlasTestsTextId.CoverageTipOutdated)];
   end;
-  AText := AText + #10 + TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoverageTipReport,
-    [TAtlasTestsCoverageMarks.ReportPath]);
+  mLines := mLines + [TAtlasTestsStrings.Fmt(TAtlasTestsTextId.CoverageTipReport,
+    [TAtlasTestsCoverageMarks.ReportPath])];
+  AText := string.Join(#10, mLines);
 end;
 
 end.

@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tests.Testing.Contract.Marks;
 
-// Marken des Moduls Tests in der Rinne (Testabdeckung #275, Mutationslauf #1460, Zweigabdeckung #2617): was an einer Zeile steht und was
-// der Tooltip sagt. Die Shell zeichnet sie als Schicht der gemeinsamen Rinne von Base.
+// Marken des Moduls Tests in der Rinne (Testabdeckung #275, Mutationslauf #1460, Zweigabdeckung #2617): was an
+// einer Zeile steht und was der Tooltip sagt. Die Shell zeichnet sie als Schicht der gemeinsamen Rinne von Base.
 
 interface
 
