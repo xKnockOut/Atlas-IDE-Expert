@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1330] of string = (
+  cCatalogLinesEnFindBugs: array[0..1341] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1185,6 +1185,22 @@ const
     '      "bad": "Counter := TCounter.Create;\nUse(Counter as ICounter);\nCounter.Increment;",',
     '      "good": "var Counter: ICounter := TCounter.Create;\nUse(Counter);\nCounter.Increment;",',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "create-to-const-interface-param",',
+    '      "name": "New object passed directly to a const interface parameter",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "T.Create(...) of a class with reference counting (descendant of TInterfacedObject, and no class in the chain declares _AddRef or _Release itself) is passed directly as an argumen' +
+    't to a const parameter of an interface type. For const, Delphi does not increase the reference counter: the counter of the new object stays at 0, nobody releases it (a leak, or a release in the middle' +
+    ' of the call when the routine passes the interface on and drops it again). The called routine is resolved through the symbol index, also in other units; with overloads all candidates that can take tha' +
+    't many arguments must have a const interface parameter at that position. Silent for parameters without const or with var or out, for (T.Create as IFoo), for classes without reference counting (compone' +
+    'nts, own _AddRef) and when the routine is not resolved for certain. Medium confidence. Safe quick fix: an interface variable before the statement (var mFoo: IFoo := T.Create;) and the argument replace' +
+    'd by it, offered for a call or an assignment that is a statement of its own in a begin-end block; the object then lives until the end of the block.",',
+    '      "bad": "procedure CheckFile(const AFile: string; const AToken: ICheckToken);\n...\nCheckFile(mFile, TCheckToken.Create);",',
+    '      "good": "var mToken: ICheckToken := TCheckToken.Create;\nCheckFile(mFile, mToken);",',
+    '      "safeFix": true',
     '    },',
     '{',
     '      "id": "interface-cycle-without-weak",',

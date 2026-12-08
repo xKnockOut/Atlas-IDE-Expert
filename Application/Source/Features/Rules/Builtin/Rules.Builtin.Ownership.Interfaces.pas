@@ -122,7 +122,6 @@ type
     FAncestry: TAncestry;
     FDerived: IRuleDerivedCache;
     FInterfaceLocals: TArray<string>;
-    function Counted(const AClassName: string): Boolean;
     function IsInterfaceTarget(ATarget: TSyntaxNode): Boolean;
     function MemberUse(AParent: TSyntaxNode; ACast: Boolean): TMixedUse;
     function CallStep(AParent, ACurrent: TSyntaxNode; var ACast: Boolean; out AUse: TMixedUse): Boolean;
@@ -150,39 +149,6 @@ destructor TMixedScan.Destroy;
 begin
   FAncestry.Free;
   inherited Destroy;
-end;
-
-/// <summary>Zählt die Klasse Verweise wie TInterfacedObject? Die Kette muss TInterfacedObject erreichen, ohne dass
-/// eine Stufe _AddRef oder _Release selbst deklariert (TComponent, eigene Zählung).</summary>
-function TMixedScan.Counted(const AClassName: string): Boolean;
-var
-  mName: string;
-  mDepth: Integer;
-  mType: TSymbolLocation;
-  mMethod: TIndexSymbol;
-begin
-  Result := False;
-  mName := AClassName;
-  mDepth := 0;
-  while (mName <> '') and (mDepth < 64) and not Result do
-  begin
-    if SameText(mName, 'TInterfacedObject') then
-    begin
-      Result := True;
-    end
-    else if FAncestry.FindClass(mName, mType) then
-    begin
-      for mMethod in FAncestry.Methods(mType) do
-      begin
-        if MatchText(mMethod.Name, ['_AddRef', '_Release']) then
-        begin
-          Exit(False);
-        end;
-      end;
-    end;
-    mName := FAncestry.ParentOf(mName);
-    Inc(mDepth);
-  end;
 end;
 
 /// <summary>Ist ATarget eine Interface-Variable der Routine oder Result einer Funktion mit Interface-Ergebnis?
@@ -327,7 +293,7 @@ begin
       begin
         FInterfaceLocals := FInterfaceLocals + [Trim(mName)];
       end
-      else if Counted(mType) then
+      else if FAncestry.IsReferenceCounted(mType) then
       begin
         AObjects := AObjects + [TPair<string, string>.Create(Trim(mName), mType)];
       end;

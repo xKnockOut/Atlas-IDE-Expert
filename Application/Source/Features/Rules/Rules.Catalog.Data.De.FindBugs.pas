@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..646] of string = (
+  cCatalogLinesDeFindBugs: array[0..651] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -678,6 +678,16 @@ const
     ' der Routine oder Result einer Funktion mit Interface-Ergebnis zugewiesen, oder mit as bzw. einer Typumwandlung zu einem Interface gemacht. Still, wenn eine Interface-Variable das Objekt für die Routi' +
     'ne hält, und nachdem die Variable ein neues Objekt erhalten hat. Inline-Variablen und stille Umwandlungen an Interface-Parameter prüft die Regel nicht. Konfidenz mittel. Keine Schnellkorrektur: das Ob' +
     'jekt nur in einer Interface-Variablen halten."',
+    '    },',
+    '{',
+    '      "id": "create-to-const-interface-param",',
+    '      "name": "Neues Objekt direkt an einen const-Interface-Parameter",',
+    '      "description": "T.Create(...) einer Klasse mit Referenzzählung (Nachfahre von TInterfacedObject, keine Klasse der Kette deklariert _AddRef oder _Release selbst) wird direkt als Argument an einen' +
+    ' const-Parameter mit Interface-Typ übergeben. Bei const erhöht Delphi den Referenzzähler nicht: Der Zähler des neuen Objekts bleibt bei 0, niemand gibt es frei (ein Leck, oder eine Freigabe mitten im ' +
+    'Aufruf, wenn die Routine das Interface weiterreicht und wieder loslässt). Die gerufene Routine wird über den Symbolindex aufgelöst, auch in anderen Units; bei Überladungen müssen alle Kandidaten, die ' +
+    'so viele Argumente nehmen können, an dieser Stelle einen const-Interface-Parameter haben. Still bei Parametern ohne const oder mit var bzw. out, bei (T.Create as IFoo), bei Klassen ohne Referenzzählun' +
+    'g (Komponenten, eigenes _AddRef) und wenn die Routine nicht sicher aufgelöst ist. Konfidenz mittel. Sichere Schnellkorrektur: eine Interface-Variable vor der Anweisung (var mFoo: IFoo := T.Create;) un' +
+    'd das Argument durch sie ersetzt, angeboten für einen Aufruf oder eine Zuweisung als eigene Anweisung in einem begin-end-Block; das Objekt lebt dann bis zum Ende des Blocks."',
     '    },',
     '{',
     '      "id": "interface-cycle-without-weak",',

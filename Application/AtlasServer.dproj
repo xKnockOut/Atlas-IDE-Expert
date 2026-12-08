@@ -173,6 +173,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ComponentInterface.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.CreateOrder.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.Interfaces.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.ConstInterfaceArgs.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.LocalObjects.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.MethodReferences.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.RawMemory.pas"/>
