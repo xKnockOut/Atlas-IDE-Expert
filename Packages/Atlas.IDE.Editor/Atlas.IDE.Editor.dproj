@@ -297,6 +297,7 @@
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.TypeChange.pas"/>
         <DCCReference Include="Source\Refactoring\Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction.pas"/>
         <DCCReference Include="Source\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.Column.pas"/>
+        <DCCReference Include="Source\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.Symbols.pas"/>
         <DCCReference Include="Source\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.ColumnState.pas"/>
         <DCCReference Include="Source\Hide\Hosting\Atlas.IDE.Editor.Hide.Hosting.Service.pas"/>

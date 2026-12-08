@@ -246,6 +246,7 @@ contains
   Atlas.IDE.Editor.Refactoring.TypeChange in 'Source\Refactoring\Atlas.IDE.Editor.Refactoring.TypeChange.pas',
   Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction in 'Source\Refactoring\Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction.pas',
   Atlas.IDE.Editor.Gutter.Hosting.Column in 'Source\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.Column.pas',
+  Atlas.IDE.Editor.Gutter.Hosting.Symbols in 'Source\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.Symbols.pas',
   Atlas.IDE.Editor.Gutter.Hosting.Texts in 'Source\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.Texts.pas',
   Atlas.IDE.Editor.Gutter.Hosting.ColumnState in 'Source\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.ColumnState.pas',
   Atlas.IDE.Editor.Hide.Hosting.Service in 'Source\Hide\Hosting\Atlas.IDE.Editor.Hide.Hosting.Service.pas',
