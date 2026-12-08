@@ -29,6 +29,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.ApplyEdit,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Index.IdeProject,
   Editing.TestUnits.Protocol,
   Atlas.Common.Compiler.Contract,
@@ -40,6 +41,7 @@ uses
   Shell.Composition.EditingArea,
   Shell.Composition.CodeArea,
   Shell.Composition.AnalysisArea,
+  Shell.Composition.AffectedTests,
   Shell.Composition.IdeArea,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Completion.Contract;
@@ -155,6 +157,25 @@ begin
   AParts.CodeArea := TShellCodeArea.Create(AParts.Core, mServices);
 end;
 
+/// <summary>Hintergrundanfragen warten auf die Prüfung offener Dateien, höchstens ein Viertel des Zeitlimits einer
+/// Anfrage; ohne Pull-Diagnosen nicht.</summary>
+function BackgroundAwaiter(AParts: TShellParts): TShellAwaitBackground;
+begin
+  Result :=
+    procedure(const ACancellation: IJsonRpcCancellationToken)
+    begin
+      if (AParts.DiagnosticsArea = nil) or (AParts.DiagnosticsArea.Pull = nil) then
+      begin
+        Exit;
+      end;
+      AParts.DiagnosticsArea.Pull.Check.AwaitBackground(AParts.CurrentRequestTimeout div 4,
+        function: Boolean
+        begin
+          Result := (ACancellation <> nil) and ACancellation.IsCancellationRequested;
+        end);
+    end;
+end;
+
 class procedure TShellFeatureWiring.Analysis(AParts: TShellParts);
 var
   mServices: TShellAnalysisAreaServices;
@@ -191,6 +212,7 @@ begin
     begin
       Result := AParts.CurrentRequestTimeout;
     end;
+  mServices.AwaitBackground := BackgroundAwaiter(AParts);
   AParts.AnalysisArea := TShellAnalysisArea.Create(AParts.Core, mServices);
 end;
 

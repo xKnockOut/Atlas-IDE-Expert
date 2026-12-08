@@ -86,11 +86,12 @@ class function TIndexUsages.Counted(const AName: string): Boolean;
 var
   mWord: string;
 begin
-  // SameText statt IndexText: Die Wörter sind ASCII, und IndexText vergleicht je nach Plattform über die
-  // Locale (unter Linux je Zeichen towupper), bei jeder Anfrage der projektweiten Regeln.
+  // CompareText statt IndexText/SameText: Die Wörter sind ASCII. IndexText vergleicht je nach Plattform über die
+  // Locale (unter Linux je Zeichen towupper), SameText wandelt unter FPC jeden Aufruf über iconv in AnsiString;
+  // beides bei jeder Anfrage der projektweiten Regeln (je Symbol und Datei).
   for mWord in cUncountedWords do
   begin
-    if SameText(mWord, AName) then
+    if (Length(mWord) = Length(AName)) and (CompareText(mWord, AName) = 0) then
     begin
       Exit(False);
     end;

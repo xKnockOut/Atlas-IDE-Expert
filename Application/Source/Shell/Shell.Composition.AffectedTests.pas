@@ -26,6 +26,8 @@ type
   TShellAffectedNamesFunc = reference to function: TArray<string>;
   TShellAffectedTestUnitFunc = reference to function(const AUri: string; out AContext: TTestUnitContext): Boolean;
   TShellAffectedImpactFunc = reference to function(const AUri: string): TImpactOptions;
+  /// <summary>Wartet, bis die Prüfung der offenen Datei fertig ist (begrenzt, mit Abbruch der Anfrage).</summary>
+  TShellAwaitBackground = reference to procedure(const ACancellation: IJsonRpcCancellationToken);
 
   /// <summary>Was atlas/affectedTests von der Komposition braucht.</summary>
   TShellAffectedTestsServices = record
@@ -41,6 +43,9 @@ type
     TestUnitContext: TShellAffectedTestUnitFunc;
     /// <summary>Treffersicherheit und Zeitlimit wie atlas/impact.</summary>
     ImpactOptions: TShellAffectedImpactFunc;
+    /// <summary>Vor rechenintensiven Hintergrundanfragen (atlas/coveredBy): erst die offene Datei prüfen lassen;
+    /// nil = nicht warten.</summary>
+    AwaitBackground: TShellAwaitBackground;
   end;
 
   /// <summary>Beantwortet atlas/affectedTests.</summary>

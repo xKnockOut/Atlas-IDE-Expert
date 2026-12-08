@@ -41,6 +41,8 @@ type
     function Budget: Int64;
     function Generation: Int64;
     function UsageCount(const AName: string): Integer;
+    function UsageFiles(const AName: string): TArray<string>;
+    function UsagesCounted(const AFileName: string): Boolean;
   end;
 
 implementation
@@ -198,6 +200,16 @@ function TIdeIndex.UsageCount(const AName: string): Integer;
 begin
   // Die Ersatz-Units der IDE haben keine Verwendungen.
   Result := FInner.UsageCount(AName);
+end;
+
+function TIdeIndex.UsageFiles(const AName: string): TArray<string>;
+begin
+  Result := FInner.UsageFiles(AName);
+end;
+
+function TIdeIndex.UsagesCounted(const AFileName: string): Boolean;
+begin
+  Result := FInner.UsagesCounted(AFileName);
 end;
 
 end.

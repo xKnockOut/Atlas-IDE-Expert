@@ -577,6 +577,7 @@ Rules.Builtin.Performance.DynamicArrays.Tests
 Rules.Builtin.Performance.StringResets.Tests
 Rules.Builtin.Performance.Tests
 Rules.Builtin.PublicMembers.Verdicts.Tests
+Rules.Builtin.PublicMembers.Files.Tests
 Rules.Builtin.Properties.Shapes.Tests
 Rules.Builtin.RtlPatterns.Tests
 Rules.Builtin.RtlTypePatterns.Tokens.Tests

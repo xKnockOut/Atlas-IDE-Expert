@@ -6,6 +6,10 @@
 // und Remove beim Entfernen, nie beim Verkleinern. Darum bleibt der Beitrag einer Unit auch dann, wenn ihre
 // Verwendungen später wegen des Budgets ausgelagert werden. Bibliotheken zählen nicht. Nicht threadsicher; der
 // Index ruft unter seiner Sperre.
+//
+// Daneben der Wortindex: zu jedem Namen die Dateien, in denen er vorkommt. Projektweite Regeln
+// (unused-public-member) fragten sonst für jedes Symbol jede Datei einzeln (bei 7.000 Dateien und Hunderten
+// Symbolen je Unit Millionen Anfragen) und lasen ausgelagerte Dateien neu.
 
 interface
 
@@ -28,7 +32,14 @@ type
     FTotals: TList<Integer>;
     // Dateischlüssel → Beitrag der Unit, damit eine neue Fassung den alten Beitrag abziehen kann.
     FFiles: TDictionary<string, TArray<TNameCount>>;
+    // Wortindex: Platz → Nummern der Dateien, in denen der Name vorkommt (unsortiert, je Datei einmal). Die
+    // Nummer einer Datei bleibt, auch wenn sie wegfällt; FKeys nennt ihren Schlüssel.
+    FUsers: TObjectList<TList<Integer>>;
+    FIds: TDictionary<string, Integer>;
+    FKeys: TList<string>;
     procedure Apply(const ACounts: TArray<TNameCount>; ASign: Integer);
+    procedure Link(const ACounts: TArray<TNameCount>; AId: Integer; AAdd: Boolean);
+    function IdOf(const AFileKey: string): Integer;
     function CountsOf(const AUnit: TUnitIndex): TArray<TNameCount>;
   public
     constructor Create;
@@ -39,6 +50,11 @@ type
     procedure Remove(const AFileKey: string);
     /// <summary>Stellen mit dem Namen AName in allen Projekt-Units; 0, wenn keine.</summary>
     function Count(const AName: string): Integer;
+    /// <summary>Schlüssel (AnsiUpperCase) der Dateien, deren Verwendungen AName enthalten; leer, wenn keine.
+    /// </summary>
+    function Files(const AName: string): TArray<string>;
+    /// <summary>Liegen die Verwendungen der Datei AFileKey in der Zählung (auch ausgelagert)?</summary>
+    function Counted(const AFileKey: string): Boolean;
     /// <summary>Zahl der verschiedenen Namen, die je gezählt wurden.</summary>
     function NameCount: Integer;
     /// <summary>Geschätzter Speicherbedarf in Byte; geteilte Strings zählen je Verwendung.</summary>
@@ -58,10 +74,16 @@ begin
   FSlots := TDictionary<string, Integer>.Create;
   FTotals := TList<Integer>.Create;
   FFiles := TDictionary<string, TArray<TNameCount>>.Create;
+  FUsers := TObjectList<TList<Integer>>.Create(True);
+  FIds := TDictionary<string, Integer>.Create;
+  FKeys := TList<string>.Create;
 end;
 
 destructor TIndexUsageCounts.Destroy;
 begin
+  FKeys.Free;
+  FIds.Free;
+  FUsers.Free;
   FFiles.Free;
   FTotals.Free;
   FSlots.Free;
@@ -75,6 +97,50 @@ begin
   for mEntry in ACounts do
   begin
     FTotals[mEntry.Slot] := FTotals[mEntry.Slot] + ASign * mEntry.Count;
+  end;
+end;
+
+function TIndexUsageCounts.IdOf(const AFileKey: string): Integer;
+begin
+  if not FIds.TryGetValue(AFileKey, Result) then
+  begin
+    Result := FKeys.Add(AFileKey);
+    FIds.Add(AFileKey, Result);
+  end;
+end;
+
+procedure TIndexUsageCounts.Link(const ACounts: TArray<TNameCount>; AId: Integer; AAdd: Boolean);
+var
+  mEntry: TNameCount;
+  mUsers: TList<Integer>;
+  mAt: Integer;
+begin
+  for mEntry in ACounts do
+  begin
+    while FUsers.Count <= mEntry.Slot do
+    begin
+      FUsers.Add(nil);
+    end;
+    mUsers := FUsers[mEntry.Slot];
+    if AAdd then
+    begin
+      if mUsers = nil then
+      begin
+        mUsers := TList<Integer>.Create;
+        FUsers[mEntry.Slot] := mUsers;
+      end;
+      mUsers.Add(AId);
+    end
+    else if mUsers <> nil then
+    begin
+      // Reihenfolge zählt nicht: den letzten Eintrag an die frei gewordene Stelle.
+      mAt := mUsers.IndexOf(AId);
+      if mAt >= 0 then
+      begin
+        mUsers[mAt] := mUsers[mUsers.Count - 1];
+        mUsers.Delete(mUsers.Count - 1);
+      end;
+    end;
   end;
 end;
 
@@ -113,6 +179,7 @@ begin
   mCounts := CountsOf(AUnit);
   FFiles.Add(AFileKey, mCounts);
   Apply(mCounts, 1);
+  Link(mCounts, IdOf(AFileKey), True);
 end;
 
 procedure TIndexUsageCounts.Remove(const AFileKey: string);
@@ -122,6 +189,7 @@ begin
   if FFiles.TryGetValue(AFileKey, mCounts) then
   begin
     Apply(mCounts, -1);
+    Link(mCounts, IdOf(AFileKey), False);
     FFiles.Remove(AFileKey);
   end;
 end;
@@ -135,6 +203,33 @@ begin
   begin
     Result := FTotals[mSlot];
   end;
+end;
+
+function TIndexUsageCounts.Files(const AName: string): TArray<string>;
+var
+  mSlot, mIndex: Integer;
+  mUsers: TList<Integer>;
+begin
+  Result := nil;
+  if not FSlots.TryGetValue(UpperCase(AName), mSlot) or (mSlot >= FUsers.Count) then
+  begin
+    Exit;
+  end;
+  mUsers := FUsers[mSlot];
+  if mUsers = nil then
+  begin
+    Exit;
+  end;
+  SetLength(Result, mUsers.Count);
+  for mIndex := 0 to mUsers.Count - 1 do
+  begin
+    Result[mIndex] := FKeys[mUsers[mIndex]];
+  end;
+end;
+
+function TIndexUsageCounts.Counted(const AFileKey: string): Boolean;
+begin
+  Result := FFiles.ContainsKey(AFileKey);
 end;
 
 function TIndexUsageCounts.NameCount: Integer;
@@ -158,8 +253,10 @@ begin
   end;
   for mCounts in FFiles.Values do
   begin
-    Inc(Result, cEntryBytes + cStringHead + Length(mCounts) * SizeOf(TNameCount));
+    // Beitrag der Unit und ihre Nummer in den Listen des Wortindex.
+    Inc(Result, cEntryBytes + cStringHead + Length(mCounts) * (SizeOf(TNameCount) + SizeOf(Integer)));
   end;
+  Inc(Result, FUsers.Count * (cEntryBytes + cStringHead) + FKeys.Count * (cEntryBytes + SizeOf(Pointer)));
 end;
 
 end.

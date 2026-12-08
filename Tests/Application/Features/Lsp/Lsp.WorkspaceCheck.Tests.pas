@@ -31,6 +31,10 @@ type
     procedure TypingInterruptsAndRequeues;
     [Test]
     procedure ForegroundDefersNextFile;
+    /// <summary>Hintergrundanfragen (atlas/coveredBy) warten, bis die Vordergrundprüfung endet; höchstens bis zur
+    /// Frist oder bis zum Abbruch.</summary>
+    [Test]
+    procedure BackgroundWaitsForForeground;
     [Test]
     procedure SlowFileFinishesAtEnd;
     [Test]
@@ -536,6 +540,45 @@ begin
     mFixture.Check.LeaveForeground;
     Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs));
     Assert.AreEqual(3, mFixture.Check.Computed);
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TLspWorkspaceCheckTests.BackgroundWaitsForForeground;
+var
+  mFixture: TFixture;
+  mClock: TStopwatch;
+  mCancelled: Boolean;
+  mLeaver: TThread;
+begin
+  mFixture := TFixture.Create;
+  try
+    Assert.IsTrue(mFixture.Check.AwaitBackground(1000, nil), 'ohne Vordergrund sofort frei');
+    mFixture.Check.EnterForeground;
+    mClock := TStopwatch.StartNew;
+    Assert.IsFalse(mFixture.Check.AwaitBackground(200, nil), 'Frist');
+    Assert.IsTrue(mClock.ElapsedMilliseconds >= 200, IntToStr(mClock.ElapsedMilliseconds));
+    mCancelled := True;
+    Assert.IsFalse(mFixture.Check.AwaitBackground(5000,
+      function: Boolean
+      begin
+        Result := mCancelled;
+      end), 'Abbruch');
+    mLeaver := TThread.CreateAnonymousThread(
+      procedure
+      begin
+        Sleep(100);
+        mFixture.Check.LeaveForeground;
+      end);
+    mLeaver.FreeOnTerminate := False;
+    mLeaver.Start;
+    try
+      Assert.IsTrue(mFixture.Check.AwaitBackground(5000, nil), 'Ende der Vordergrundprüfung weckt');
+    finally
+      mLeaver.WaitFor;
+      mLeaver.Free;
+    end;
   finally
     mFixture.Free;
   end;

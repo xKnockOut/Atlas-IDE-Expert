@@ -34,6 +34,7 @@ type
 implementation
 
 uses
+  System.Diagnostics,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Testing.AffectedTests.Types,
@@ -79,6 +80,23 @@ begin
   end;
 end;
 
+/// <summary>Zeitlimit ATimeoutMs nach AWaitedMs Warten, wenigstens cMinTimeoutMs; 0 (ohne Limit) bleibt 0.</summary>
+function LeftAfter(ATimeoutMs: Integer; AWaitedMs: Int64): Integer;
+const
+  cMinTimeoutMs = 1000;
+begin
+  Result := ATimeoutMs;
+  if Result <= 0 then
+  begin
+    Exit;
+  end;
+  Result := Result - Integer(AWaitedMs);
+  if Result < cMinTimeoutMs then
+  begin
+    Result := cMinTimeoutMs;
+  end;
+end;
+
 class function TShellCoveredByRequest.Handle(const AServices: TShellAffectedTestsServices;
   const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 var
@@ -86,6 +104,7 @@ var
   mRequest: TCoveredRequest;
   mResolver: TNameResolver;
   mFound: TCoveredResult;
+  mWaited: TStopwatch;
 begin
   mUri := UriOf(AParams, TCoveredBy.cMethod);
   mFileName := TDocumentUris.ToPath(mUri);
@@ -95,7 +114,16 @@ begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed,
       cTexts[TCoveredByRequestText.NotReadable].Fmt([ExtractFileName(mFileName)]));
   end;
+  // Das Plugin fragt nach jeder Änderung neu; die Anfrage rechnete bis zu 10 s gleichzeitig mit der Prüfung der
+  // offenen Datei und verzögerte deren Befunde. Erst die Prüfung, dann die Marken.
+  mWaited := TStopwatch.StartNew;
+  if Assigned(AServices.AwaitBackground) then
+  begin
+    AServices.AwaitBackground(ACancellation);
+  end;
   mRequest := RequestFor(AServices, mUri, TJSONObject(AParams));
+  // Die Wartezeit zählt zum Zeitlimit der Anfrage.
+  mRequest.Options.TimeoutMs := LeftAfter(mRequest.Options.TimeoutMs, mWaited.ElapsedMilliseconds);
   mResolver := TNameResolver.Create(AServices.Index, AServices.EnsureUnit);
   try
     mResolver.Namespaces := AServices.Namespaces();
