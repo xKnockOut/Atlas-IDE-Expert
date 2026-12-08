@@ -1075,6 +1075,8 @@ Atlas.Plugin.Files.Entries.Tests
 Atlas.IDE.Editor.InlayHints.Plan.Tests
 Atlas.Plugin.Completion.PlaceholderPlan.Tests
 Atlas.Plugin.Editor.TextOffsets.Tests
+Atlas.Plugin.Editor.BufferText.Tests
+Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.Tests
 Atlas.IDE.Debugger.Debug.EvaluateRows.Tests
 Atlas.IDE.Debugger.Debug.EvalSlices.Tests
 Atlas.IDE.Debugger.Debug.DialogInput.Tests
