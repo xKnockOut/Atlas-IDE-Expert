@@ -38,6 +38,13 @@ type
     procedure OffloadedUsagesKeepCount;
     [Test]
     procedure IdeIndexAsksInner;
+    /// <summary>Wortindex: Dateien je Name, fortgeschrieben bei neuer Fassung und beim Entfernen.</summary>
+    [Test]
+    procedure FilesFollowVersionsAndRemoval;
+    /// <summary>Ausgelagerte Verwendungen bleiben im Wortindex; Bibliotheken und Units ohne Verwendungen gelten
+    /// als nicht gezählt.</summary>
+    [Test]
+    procedure FilesKeepOffloadedAndSkipUncounted;
     [Test]
     [Category('Benchmark')]
     procedure ManyUnitsStaySmallAndFast;
@@ -48,6 +55,7 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
+  System.Generics.Collections,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.UsageCounts,
@@ -155,6 +163,48 @@ begin
   Assert.AreEqual(1, mIde.UsageCount('Add'));
 end;
 
+/// <summary>Dateinamen in Großbuchstaben, sortiert, mit "|" getrennt.</summary>
+function Joined(const AFiles: TArray<string>): string;
+var
+  mFiles: TArray<string>;
+begin
+  mFiles := Copy(AFiles);
+  TArray.Sort<string>(mFiles);
+  Result := string.Join('|', mFiles);
+end;
+
+procedure TIndexUsageCountsTests.FilesFollowVersionsAndRemoval;
+begin
+  AddUnit('C:\P\Eins.pas', '  AListe.Add(''a''); AListe.Add(''b'');');
+  AddUnit('C:\P\Zwei.pas', '  AListe.Add(''c''); AListe.Clear;');
+  Assert.AreEqual('C:\P\EINS.PAS|C:\P\ZWEI.PAS', Joined(FIndex.UsageFiles('add')));
+  Assert.AreEqual('C:\P\ZWEI.PAS', Joined(FIndex.UsageFiles('Clear')));
+  Assert.AreEqual('', Joined(FIndex.UsageFiles('Delete')));
+  AddUnit('C:\P\Eins.pas', '  AListe.Clear;');
+  Assert.AreEqual('C:\P\ZWEI.PAS', Joined(FIndex.UsageFiles('Add')));
+  Assert.AreEqual('C:\P\EINS.PAS|C:\P\ZWEI.PAS', Joined(FIndex.UsageFiles('Clear')));
+  FIndex.RemoveFile('c:\p\zwei.pas');
+  Assert.AreEqual('', Joined(FIndex.UsageFiles('Add')));
+  Assert.AreEqual('C:\P\EINS.PAS', Joined(FIndex.UsageFiles('Clear')));
+  Assert.IsTrue(FIndex.UsagesCounted('c:\p\eins.pas'));
+  Assert.IsFalse(FIndex.UsagesCounted('C:\P\Zwei.pas'));
+end;
+
+procedure TIndexUsageCountsTests.FilesKeepOffloadedAndSkipUncounted;
+begin
+  AddUnit('C:\Lib\Classes.pas', '  AListe.Add(''a'');', True);
+  FIndex.AddUnit(TIndexExtractor.ExtractText(UnitText('Ohne', '  AListe.Add(''a'');'), 'C:\P\Ohne.pas', nil));
+  AddUnit('C:\P\Eins.pas', '  AListe.Add(''b'');');
+  FIndex.SetBudget(1);
+  AddUnit('C:\P\Zwei.pas', '  AListe.Clear;');
+  Assert.IsTrue(FIndex.OffloadedCount > 0, 'Verwendungen nicht ausgelagert');
+  Assert.AreEqual('C:\P\EINS.PAS', Joined(FIndex.UsageFiles('Add')));
+  Assert.IsTrue(FIndex.UsagesCounted('C:\P\Eins.pas'));
+  Assert.IsFalse(FIndex.UsagesCounted('C:\Lib\Classes.pas'));
+  Assert.IsFalse(FIndex.UsagesCounted('C:\P\Ohne.pas'));
+  Assert.IsFalse(FIndex.UsagesCounted('C:\P\Fehlt.pas'));
+end;
+
 procedure TIndexUsageCountsTests.ManyUnitsStaySmallAndFast;
 const
   cUnits = 300;
@@ -190,9 +240,10 @@ begin
       mCounts.Replace('U' + IntToStr(mUnitIndex), mUnit);
     end;
     Assert.AreEqual(2 * cUnits, mCounts.Count('gemein7'));
+    Assert.AreEqual(cUnits, Integer(Length(mCounts.Files('gemein7'))));
     Assert.AreEqual(cNames div 2 + cUnits * (cNames div 2), mCounts.NameCount);
     mBytes := mCounts.Bytes;
-    // Je verschiedenem Namen ein String samt Eintrag, je Unit und Name acht Byte.
+    // Je verschiedenem Namen ein String samt Eintrag, je Unit und Name zwölf Byte (Zählung und Wortindex).
     Assert.IsTrue(mBytes < 4 * 1024 * 1024, Format('%d Byte', [mBytes]));
     mWatch := TStopwatch.StartNew;
     for mName := 1 to cLookups do

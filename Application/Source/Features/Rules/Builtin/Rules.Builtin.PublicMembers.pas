@@ -80,7 +80,8 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
   Rules.Trees,
-  Rules.Builtin.PublicMembers.Verdicts;
+  Rules.Builtin.PublicMembers.Verdicts,
+  Rules.Builtin.PublicMembers.Files;
 
 {$SCOPEDENUMS ON}
 
@@ -451,6 +452,9 @@ type
     // Antworten außerhalb der eigenen Datei über Prüfläufe hinweg (Formulare lesbar, registrierte Klassen); gehört
     // dem Lauf.
     FVerdicts: TPublicMemberVerdicts;
+    // Kandidaten je Name aus dem Wortindex und die schon geparsten Bäume anderer Dateien; nil bis zum ersten Bedarf.
+    FCandidates: TPublicMemberFiles;
+    FTrees: TPublicMemberTrees;
     procedure AddSource(ASeen: TDictionary<string, Integer>; const AProject: TGroupProject; const ASource: string);
     procedure AddForms(const AProject: TGroupProject);
     /// <summary>Nennt AFile einen der Registrieraufrufe? AUnknown: für einen ist es nicht sicher.</summary>
@@ -481,6 +485,11 @@ type
     /// <summary>Durchsuchter Bereich für den Befund-Hover: "Durchsucht: 214 Units und 37 Formulare der
     /// Projektgruppe".</summary>
     function SearchedText(AWholeGroup: Boolean): string;
+    /// <summary>Plätze in Files, in denen einer der Namen ANames stehen kann; ohne Wortindex alle.</summary>
+    function FilesNaming(const ANames: TArray<string>): TArray<Integer>;
+    /// <summary>Syntaxbaum der anderen Datei AFile; nil, wenn sie nicht lesbar ist. Gehört dem Suchbereich.
+    /// </summary>
+    function TreeOf(const AFile: string): TSyntaxTree;
     property Files: TList<TSearchFile> read FFiles;
     property Forms: TList<string> read FForms;
   end;
@@ -628,6 +637,8 @@ end;
 
 destructor TSearchArea.Destroy;
 begin
+  FTrees.Free;
+  FCandidates.Free;
   FTexts.Free;
   FRegistered.Free;
   FRegisterFiles.Free;
@@ -722,11 +733,14 @@ procedure TSearchArea.FindRegisterFiles;
 var
   mEntry: TSearchFile;
   mUnknown: Boolean;
+  mPlace: Integer;
 begin
   FRegisterFiles := TList<TSearchFile>.Create;
   FRegisterUnknown := False;
-  for mEntry in FFiles do
+  // Nur Dateien, die laut Wortindex einen der Aufrufe nennen können, statt jede Datei je Aufruf zu fragen.
+  for mPlace in FilesNaming(TArray<string>.Create(cRegisterCalls[0], cRegisterCalls[1], cRegisterCalls[2])) do
   begin
+    mEntry := FFiles[mPlace];
     if IsOwnFile(mEntry.FileName) then
     begin
       // Die eigene Datei prüft IsRegistered bei jedem Lauf selbst.
@@ -807,6 +821,46 @@ begin
   begin
     FTexts.Add(UpperCase(AFile), AText);
   end;
+end;
+
+function TSearchArea.FilesNaming(const ANames: TArray<string>): TArray<Integer>;
+var
+  mNames: TArray<string>;
+  mPlace: Integer;
+begin
+  if FCandidates = nil then
+  begin
+    SetLength(mNames, FFiles.Count);
+    for mPlace := 0 to FFiles.Count - 1 do
+    begin
+      mNames[mPlace] := FFiles[mPlace].FileName;
+    end;
+    FCandidates := TPublicMemberFiles.Create(FContext.Index, mNames);
+  end;
+  if not FCandidates.Candidates(ANames, Result) then
+  begin
+    SetLength(Result, FFiles.Count);
+    for mPlace := 0 to FFiles.Count - 1 do
+    begin
+      Result[mPlace] := mPlace;
+    end;
+  end;
+end;
+
+function TSearchArea.TreeOf(const AFile: string): TSyntaxTree;
+var
+  mText: string;
+begin
+  Result := nil;
+  if not TextOf(AFile, mText) then
+  begin
+    Exit;
+  end;
+  if FTrees = nil then
+  begin
+    FTrees := TPublicMemberTrees.Create;
+  end;
+  Result := FTrees.Get(AFile, mText);
 end;
 
 function TSearchArea.InForms(const AName: string): Boolean;
@@ -1114,7 +1168,6 @@ end;
 function TPublicMemberScan.UsedIn(const AFile: string; const ASymbol: TIndexSymbol; out AUsed: Boolean): Boolean;
 var
   mAnswer: TNameAnswer;
-  mText: string;
   mTree: TSyntaxTree;
 begin
   AUsed := False;
@@ -1129,16 +1182,12 @@ begin
   begin
     Exit(mAnswer = TNameAnswer.Absent);
   end;
-  Result := FArea.TextOf(AFile, mText);
-  if not Result then
+  // Derselbe Baum für alle Symbole des Laufs statt je Symbol neu geparst.
+  mTree := FArea.TreeOf(AFile);
+  Result := mTree <> nil;
+  if Result then
   begin
-    Exit;
-  end;
-  mTree := TSyntaxTreeCache.Parse(mText);
-  try
     AUsed := UsedInTree(mTree, AFile, ASymbol);
-  finally
-    mTree.Free;
   end;
 end;
 
@@ -1165,10 +1214,13 @@ function TPublicMemberScan.OtherUsage(const ASymbol: TIndexSymbol): TPublicMembe
 var
   mEntry: TSearchFile;
   mUsage: TUsage;
+  mPlace: Integer;
 begin
   Result := TPublicMemberVerdict.Create(TUsage.Unused, '');
-  for mEntry in FArea.Files do
+  // Nur die Dateien, in denen der Name laut Wortindex stehen kann (Reihenfolge wie im Suchbereich).
+  for mPlace in FArea.FilesNaming(TArray<string>.Create(ASymbol.Name, AttributeShortName(ASymbol))) do
   begin
+    mEntry := FArea.Files[mPlace];
     if FArea.IsOwnFile(mEntry.FileName) then
     begin
       Continue;

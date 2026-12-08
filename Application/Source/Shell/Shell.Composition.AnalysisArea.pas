@@ -40,6 +40,8 @@ type
     RefreshLater: TShellRefreshProc;
     TestUnitContext: TShellAffectedTestUnitFunc;
     RequestTimeout: TShellAnalysisTimeoutFunc;
+    /// <summary>Wartet auf das Ende der Prüfung offener Dateien (atlas/coveredBy); nil = nicht warten.</summary>
+    AwaitBackground: TShellAwaitBackground;
   end;
 
   /// <summary>Hält Analysen, Übersichten und Baselines; meldet sie und die betroffenen Tests am Verteiler an.</summary>
@@ -238,6 +240,7 @@ begin
   Result.ProjectFiles := ProjectFiles;
   Result.TestUnitContext := FServices.TestUnitContext;
   Result.ImpactOptions := ImpactOptionsFor;
+  Result.AwaitBackground := FServices.AwaitBackground;
 end;
 
 function TShellAnalysisArea.ImpactOptionsFor(const AUri: string): TImpactOptions;
