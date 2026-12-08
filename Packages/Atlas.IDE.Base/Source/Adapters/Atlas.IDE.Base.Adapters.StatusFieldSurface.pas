@@ -990,8 +990,10 @@ var
   mWindow: INTAEditWindow;
   mHook: THook;
   mBars: TList<TStatusBar>;
+  mKnown: THashSet<TStatusBar>;
 begin
   mBars := TList<TStatusBar>.Create;
+  mKnown := THashSet<TStatusBar>.Create;
   try
     if Supports(BorlandIDEServices, INTAEditorServices, mServices) then
     begin
@@ -1001,18 +1003,20 @@ begin
         if (mWindow <> nil) and (mWindow.StatusBar <> nil) then
         begin
           mBars.Add(mWindow.StatusBar);
+          mKnown.Add(mWindow.StatusBar);
         end;
       end;
     end;
     for mHook in FHooks do
     begin
-      if mBars.IndexOf(mHook.Bar) < 0 then
+      if mKnown.Add(mHook.Bar) then
       begin
         mBars.Add(mHook.Bar);
       end;
     end;
     Result := mBars.ToArray;
   finally
+    mKnown.Free;
     mBars.Free;
   end;
 end;

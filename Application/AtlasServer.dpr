@@ -147,6 +147,7 @@ uses
   Rules.Builtin.Performance.DynamicArrays in 'Source\Features\Rules\Builtin\Rules.Builtin.Performance.DynamicArrays.pas',
   Rules.Builtin.Performance.ManagedParams in 'Source\Features\Rules\Builtin\Rules.Builtin.Performance.ManagedParams.pas',
   Rules.Builtin.Performance.SetLengthInLoop in 'Source\Features\Rules\Builtin\Rules.Builtin.Performance.SetLengthInLoop.pas',
+  Rules.Builtin.Performance.LinearLookup in 'Source\Features\Rules\Builtin\Rules.Builtin.Performance.LinearLookup.pas',
   Rules.Builtin.Performance.StringResets in 'Source\Features\Rules\Builtin\Rules.Builtin.Performance.StringResets.pas',
   Rules.Builtin.Platform in 'Source\Features\Rules\Builtin\Rules.Builtin.Platform.pas',
   Rules.Builtin.Properties in 'Source\Features\Rules\Builtin\Rules.Builtin.Properties.pas',

@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePerformance: array[0..39] of string = (
+  cCatalogLinesDePerformance: array[0..44] of string = (
     '{',
     '      "id": "string-concat-in-loop",',
     '      "name": "String-Verkettung in einer Schleife",',
@@ -36,6 +36,15 @@ const
     ', ein Array-Typ der Datei oder ein bekannter RTL-Typ wie TBytes), nie bei Strings. In einer for-Schleife ist die Anzahl bekannt: Die Meldung nennt sie, und ist A eine lokale Variable, die vor der Schl' +
     'eife nicht benutzt und darin nur als A[High(A)] bzw. A[Length(A) - 1] beschrieben wird, setzt die Schnellkorrektur die Länge einmal vor der Schleife und indiziert mit der Schleifenvariable. Sonst die ' +
     'Werte in einer TList<T> sammeln."',
+    '    },',
+    '{',
+    '      "id": "linear-lookup-in-loop",',
+    '      "name": "Lineare Suche in einer Liste, die in der Schleife wächst",',
+    '      "description": "Contains oder IndexOf auf einer ungeordneten Liste, die in derselben Schleife wächst (Add, Insert, AddRange oder AddObject am selben Empfänger): Das Dedupe-Muster „if not L.Conta' +
+    'ins(X) then L.Add(X)“ durchsucht die Liste in jeder Runde linear und wird quadratisch. Listen: TList<T>, TObjectList<T>, TList, TObjectList und TStringList; der Typ des Empfängers muss sicher bekannt ' +
+    'sein. Still bei einer TStringList, deren Sorted irgendwo in der Unit gesetzt wird (die Suche ist dann binär), bei for-Schleifen mit fester Grenze (Konstanten, Low/High eines Aufzählungstyps), bei Wört' +
+    'erbüchern und Mengen, wenn die Liste in der Schleife nicht wächst und bei einer Suche außerhalb einer Schleife. Keine automatische Korrektur: Groß-/Kleinschreibung und Reihenfolge entscheidet der Mens' +
+    'ch. Für Mengen THashSet<T> oder TDictionary, für Reihenfolge Liste und Menge zusammen. Mittlere Konfidenz."',
     '    },',
     '{',
     '      "id": "managed-param-without-const",',

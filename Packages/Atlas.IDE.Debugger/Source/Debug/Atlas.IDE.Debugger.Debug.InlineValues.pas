@@ -253,6 +253,7 @@ procedure TAtlasInlineValues.Start(const AFileName, AContext: string; AStoppedLi
 var
   mKey: string;
   mLine: Integer;
+  mQueued: THashSet<string>;
 begin
   Clear;
   if not SameText(FPreviousContext, AContext) then
@@ -265,15 +266,20 @@ begin
   FStoppedLine := AStoppedLine;
   AddRefs(ARefs, Max(APerLine, 1));
   // Auswerten: Zeile des Halts zuerst, dann darüber die nächste zuerst.
-  for mLine in LinesByDistance(FLines.Keys.ToArray, AStoppedLine) do
-  begin
-    for mKey in FLines[mLine] do
+  mQueued := THashSet<string>.Create;
+  try
+    for mLine in LinesByDistance(FLines.Keys.ToArray, AStoppedLine) do
     begin
-      if not FOrder.Contains(mKey) then
+      for mKey in FLines[mLine] do
       begin
-        FOrder.Add(mKey);
+        if mQueued.Add(mKey) then
+        begin
+          FOrder.Add(mKey);
+        end;
       end;
     end;
+  finally
+    mQueued.Free;
   end;
 end;
 

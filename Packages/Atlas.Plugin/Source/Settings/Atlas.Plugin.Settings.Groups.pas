@@ -256,16 +256,20 @@ procedure TAtlasSettingsGroups.CutCycles;
 var
   mIndex, mCurrent: Integer;
   mSeen: TList<Integer>;
+  mOnPath: THashSet<Integer>;
 begin
   // Jede Kette nach oben endet; sonst wird die Kante der Einstellung gekappt, bei der der Kreis auffällt.
   mSeen := TList<Integer>.Create;
+  mOnPath := THashSet<Integer>.Create;
   try
     for mIndex := 0 to High(FParents) do
     begin
       mSeen.Clear;
+      mOnPath.Clear;
       mSeen.Add(mIndex);
+      mOnPath.Add(mIndex);
       mCurrent := FParents[mIndex];
-      while (mCurrent >= 0) and not mSeen.Contains(mCurrent) do
+      while (mCurrent >= 0) and mOnPath.Add(mCurrent) do
       begin
         mSeen.Add(mCurrent);
         mCurrent := FParents[mCurrent];
@@ -278,6 +282,7 @@ begin
       FParents[mIndex] := -1;
     end;
   finally
+    mOnPath.Free;
     mSeen.Free;
   end;
 end;

@@ -256,13 +256,15 @@ end;
 function ChangedLines(const AFileEdits: TLspFileEdits): TArray<Integer>;
 var
   mChanged: TList<Integer>;
+  mKnown: THashSet<Integer>;
   mEdit: TLspTextEdit;
 begin
   mChanged := TList<Integer>.Create;
+  mKnown := THashSet<Integer>.Create;
   try
     for mEdit in AFileEdits.Edits do
     begin
-      if not mChanged.Contains(mEdit.StartPos.Line) then
+      if mKnown.Add(mEdit.StartPos.Line) then
       begin
         mChanged.Add(mEdit.StartPos.Line);
       end;
@@ -270,6 +272,7 @@ begin
     mChanged.Sort;
     Result := mChanged.ToArray;
   finally
+    mKnown.Free;
     mChanged.Free;
   end;
 end;

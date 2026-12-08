@@ -253,7 +253,7 @@ end;
 /// <summary>Schlüssel eines neuen Teils prüfen: gültig, nicht doppelt, nicht schon angemeldet. AOwnKeys nimmt
 /// sie auf.</summary>
 procedure CheckKeys(const AKeys: TArray<TAtlasSettingsKey>; const AOwnerId: string;
-  AKnown: TDictionary<string, TAtlasSettingsParts.TKeyEntry>; AOwnKeys: TList<string>);
+  AKnown: TDictionary<string, TAtlasSettingsParts.TKeyEntry>; AOwnKeys: THashSet<string>);
 var
   mKey: TAtlasSettingsKey;
   mKnown: TAtlasSettingsParts.TKeyEntry;
@@ -264,7 +264,7 @@ begin
     begin
       raise EAtlasSettingsParts.CreateFmt(UiText(TPartsText.InvalidKey), [mKey.Key, AOwnerId]);
     end;
-    if AOwnKeys.Contains(mKey.Key) then
+    if not AOwnKeys.Add(mKey.Key) then
     begin
       raise EAtlasSettingsParts.CreateFmt(UiText(TPartsText.DuplicateKey), [mKey.Key, AOwnerId]);
     end;
@@ -272,14 +272,13 @@ begin
     begin
       raise EAtlasSettingsParts.CreateFmt(UiText(TPartsText.KeyTaken), [mKey.Key, mKnown.OwnerId]);
     end;
-    AOwnKeys.Add(mKey.Key);
   end;
 end;
 
 /// <summary>Umbenennungen eines neuen Teils prüfen: Ziel ist ein eigener Schlüssel, der alte ist gültig und
 /// nirgends angemeldet.</summary>
 procedure CheckRenames(const ARenames: TArray<TAtlasSettingsKeyRename>; const AOwnerId: string;
-  AKnown: TDictionary<string, TAtlasSettingsParts.TKeyEntry>; AOwnKeys: TList<string>);
+  AKnown: TDictionary<string, TAtlasSettingsParts.TKeyEntry>; AOwnKeys: THashSet<string>);
 var
   mRename: TAtlasSettingsKeyRename;
 begin
@@ -535,24 +534,26 @@ procedure TAtlasSettingsParts.RecordOwnerKeys(const AEntry: TPartEntry);
 var
   mName: string;
   mKeys: TList<string>;
+  mKnown: THashSet<string>;
   mKey: string;
   mEntry: TAtlasSettingsKey;
 begin
   mName := OwnerKeysName(AEntry.OwnerId);
   mKeys := TList<string>.Create;
+  mKnown := THashSet<string>.Create;
   try
     // Vereinigung mit dem bisherigen Vermerk: Auch Werte von Schlüsseln, die eine frühere Version des Moduls
     // hatte, entfernt ForgetOwner später.
     for mKey in FStorage.ReadText(mName).Split([#10]) do
     begin
-      if (mKey <> '') and not mKeys.Contains(mKey) then
+      if (mKey <> '') and mKnown.Add(mKey) then
       begin
         mKeys.Add(mKey);
       end;
     end;
     for mEntry in AEntry.Keys do
     begin
-      if not mKeys.Contains(mEntry.Key) then
+      if mKnown.Add(mEntry.Key) then
       begin
         mKeys.Add(mEntry.Key);
       end;
@@ -560,6 +561,7 @@ begin
     mKeys.Sort;
     FStorage.WriteText(mName, string.Join(#10, mKeys.ToArray));
   finally
+    mKnown.Free;
     mKeys.Free;
   end;
 end;
@@ -660,11 +662,11 @@ var
   mItem: TAtlasPartRegistration;
   mKey: TAtlasSettingsKey;
   mKeyEntry: TKeyEntry;
-  mOwnKeys: TList<string>;
+  mOwnKeys: THashSet<string>;
   mChanges: TArray<TAtlasSettingsChange>;
 begin
   mEntry := PartEntryOf(APart);
-  mOwnKeys := TList<string>.Create;
+  mOwnKeys := THashSet<string>.Create;
   try
     FLock.Acquire;
     try

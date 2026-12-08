@@ -64,6 +64,7 @@ uses
   Rules.Derived,
   Rules.Builtin.Performance.ManagedParams,
   Rules.Builtin.Performance.SetLengthInLoop,
+  Rules.Builtin.Performance.LinearLookup,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Rules.Trees;
@@ -1306,6 +1307,7 @@ begin
   ARegistry.Register(TMissingBeginUpdateRule.Create);
   ARegistry.Register(TSetLengthInLoopRule.Create);
   ARegistry.Register(TManagedParamWithoutConstRule.Create);
+  RegisterLinearLookupRules(ARegistry);
 end;
 
 initialization

@@ -112,6 +112,7 @@ uses
   Winapi.Windows,
   System.Math,
   System.UITypes,
+  System.Generics.Collections,
   Vcl.Graphics,
   Vcl.Forms,
   Vcl.Clipbrd,
@@ -447,7 +448,7 @@ var
   mControl: TControl;
   mIndex: Integer;
   mSelected: TArray<TComponent>;
-  mDone: TList;
+  mDone: THashSet<TObject>;
 begin
   Result := nil;
   if not TAtlasDesignerAccess.Current(mEditor, mRoot) then
@@ -455,7 +456,7 @@ begin
     Exit;
   end;
   mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
-  mDone := TList.Create;
+  mDone := THashSet<TObject>.Create;
   try
     for mComponent in mSelected do
     begin
@@ -475,9 +476,8 @@ begin
       for mIndex := 0 to TControl(mComponent).Parent.ControlCount - 1 do
       begin
         mControl := TControl(mComponent).Parent.Controls[mIndex];
-        if mDone.IndexOf(mControl) < 0 then
+        if mDone.Add(mControl) then
         begin
-          mDone.Add(mControl);
           AddEdges(Result, mControl, False);
         end;
       end;

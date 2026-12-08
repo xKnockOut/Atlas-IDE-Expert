@@ -252,11 +252,11 @@ var
   mFields: TArray<string>;
   mLine: string;
   mInfo: TAtlasModuleInfo;
-  mSeen: TList<string>;
+  mSeen: THashSet<string>;
 begin
   Result := nil;
   mLines := StringReplace(AText, #13, '', [rfReplaceAll]).Split([#10]);
-  mSeen := TList<string>.Create;
+  mSeen := THashSet<string>.Create;
   try
     for mLine in mLines do
     begin

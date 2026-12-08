@@ -45,6 +45,7 @@ implementation
 uses
   System.Classes,
   System.Generics.Collections,
+  System.Generics.Defaults,
   ToolsAPI,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Files.TextFile,
@@ -324,7 +325,7 @@ function ScopeUnits(AScope: TAtlasPropertyScope): TArray<string>;
 var
   mUnits: TArray<string>;
   mUnit: string;
-  mSeen: TStringList;
+  mSeen: THashSet<string>;
 begin
   case AScope of
     TAtlasPropertyScope.Form:
@@ -335,14 +336,12 @@ begin
     mUnits := TAtlasDesignerAccess.ProjectUnits(True, True);
   end;
   Result := nil;
-  mSeen := TStringList.Create;
+  mSeen := THashSet<string>.Create(TIStringComparer.Ordinal);
   try
-    mSeen.CaseSensitive := False;
     for mUnit in mUnits do
     begin
-      if (mUnit <> '') and (mSeen.IndexOf(mUnit) < 0) then
+      if (mUnit <> '') and mSeen.Add(mUnit) then
       begin
-        mSeen.Add(mUnit);
         Result := Result + [mUnit];
       end;
     end;

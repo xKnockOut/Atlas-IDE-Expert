@@ -435,7 +435,7 @@ class function TAtlasWelcomeContinueIssues.Rows(const AProjects: TArray<string>;
   ACount: Integer): TAtlasIssueWorkRows;
 var
   mProject, mKey: string;
-  mSeen: TList<string>;
+  mSeen: THashSet<string>;
   mSummary: TAtlasProjectSummary;
   mEntries: TAtlasIssueWorkEntries;
   mFound: TAtlasIssueWorkRows;
@@ -446,16 +446,15 @@ begin
     Exit;
   end;
   mFound := nil;
-  mSeen := TList<string>.Create;
+  mSeen := THashSet<string>.Create;
   try
     for mProject in AProjects do
     begin
       mKey := SummaryNormalizedPath(mProject);
-      if (Trim(mProject) = '') or mSeen.Contains(mKey) then
+      if (Trim(mProject) = '') or not mSeen.Add(mKey) then
       begin
         Continue;
       end;
-      mSeen.Add(mKey);
       if ALoad(Trim(mProject), mSummary) and Read(mSummary, mEntries) then
       begin
         AddProjectRows(mFound, Trim(mProject), mEntries, AStatus);

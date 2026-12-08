@@ -1,0 +1,134 @@
+﻿unit Rules.Builtin.Performance.LinearLookup.Tests;
+
+// Tests der Regel linear-lookup-in-loop (#3319): das Dedupe-Muster mit Contains und IndexOf auf TList<T>,
+// TObjectList<T> und TStringList in for-in-, while- und verschachtelten Schleifen, mit Meldungstext; stille Fälle
+// (sortierte TStringList, THashSet und TDictionary, feste Grenzen, Liste wächst nicht, andere Liste, außerhalb einer
+// Schleife) und die Anmeldung.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TLinearLookupTests = class
+  public
+    [Test]
+    procedure IssueExampleIsReported;
+    [Test]
+    procedure IndexOfAndOtherListTypes;
+    [Test]
+    procedure NestedLoopReportsInnerLookup;
+    [Test]
+    procedure SilentCases;
+    [Test]
+    procedure FixedBoundsAreSilent;
+    [Test]
+    procedure RuleIsRegistered;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Rules.Contract,
+  Rules.Builtin,
+  Rules.Builtin.Performance.LinearLookup,
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Findings.Contract;
+
+/// <summary>Unit mit den Variablen AVars und den Anweisungen AStatements in einer Routine.</summary>
+function LoopUnit(const AVars, AStatements: string): string;
+begin
+  Result := 'unit Fall;'#10'interface'#10'implementation'#10'uses'#10'  System.Generics.Collections, System.Classes;'#10 +
+    'type'#10'  TArt = (aEins, aZwei, aDrei);'#10'  TFoo = class end;'#10 +
+    'procedure Sammle(const AUnits: TArray<string>);'#10'var'#10'  mUnit: string;'#10'  mArt: TArt;'#10 + AVars +
+    'begin'#10 + AStatements + 'end;'#10'end.';
+end;
+
+function Findings(const ASource: string): TArray<TRuleFinding>;
+begin
+  Result := TRuleAssert.Findings(TLinearLookupInLoopRule.Create, ASource, '', 'Fall.pas');
+end;
+
+function Messages(const AFound: TArray<TRuleFinding>): string;
+begin
+  Result := TRuleAssert.NumberedMessages(AFound, ' | ', 0);
+end;
+
+{ TLinearLookupTests }
+
+procedure TLinearLookupTests.IssueExampleIsReported;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := Findings(LoopUnit('  mSeen: TList<string>;'#10,
+    '  for mUnit in AUnits do'#10'  begin'#10'    if not mSeen.Contains(mUnit) then'#10'    begin'#10 +
+    '      mSeen.Add(mUnit);'#10'    end;'#10'  end;'#10));
+  Assert.AreEqual('16: mSeen.Contains sucht in jeder Runde linear durch mSeen, das in derselben Schleife wächst ' +
+    '(quadratisch). Für Mengen THashSet<T> oder TDictionary, für Reihenfolge Liste und Menge zusammen.',
+    Messages(mFound));
+  Assert.AreEqual(0, Integer(Length(mFound[0].Fixes)));
+  mFound := nil;
+end;
+
+procedure TLinearLookupTests.IndexOfAndOtherListTypes;
+begin
+  // IndexOf < 0 mit TStringList, Contains mit TObjectList<T>, while-Schleife, Insert statt Add.
+  Assert.AreEqual(3, Integer(Length(Findings(LoopUnit('  mNamen: TStringList;'#10'  mObjekte: TObjectList<TFoo>;'#10 +
+    '  mFoo: TFoo;'#10'  mIndex: Integer;'#10,
+    '  for mUnit in AUnits do'#10'    if mNamen.IndexOf(mUnit) < 0 then'#10'      mNamen.Add(mUnit);'#10 +
+    '  mIndex := 0;'#10'  while mIndex < 5 do'#10'  begin'#10'    if not mObjekte.Contains(mFoo) then'#10 +
+    '      mObjekte.Add(mFoo);'#10'    Inc(mIndex);'#10'  end;'#10 +
+    '  for mUnit in AUnits do'#10'    if not mNamen.Contains(mUnit) then'#10'      mNamen.Insert(0, mUnit);'#10)))));
+end;
+
+procedure TLinearLookupTests.NestedLoopReportsInnerLookup;
+begin
+  // Die Liste wächst in der äußeren Schleife, die Suche steht in der inneren.
+  Assert.AreEqual(1, Integer(Length(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mZweite: Integer;'#10,
+    '  for mUnit in AUnits do'#10'  begin'#10'    for mZweite := 0 to High(AUnits) do'#10 +
+    '      if mSeen.Contains(AUnits[mZweite]) then'#10'        Break;'#10'    mSeen.Add(mUnit);'#10'  end;'#10)))));
+end;
+
+procedure TLinearLookupTests.SilentCases;
+begin
+  Assert.AreEqual('', Messages(Findings(LoopUnit('  mSorted: TStringList;'#10'  mSet: THashSet<string>;'#10 +
+    '  mMap: TDictionary<string, Integer>;'#10'  mFest: TList<string>;'#10'  mAndere: TList<string>;'#10 +
+    '  mLeer: TList<string>;'#10,
+    // Sortiert gesetzt, Menge und Wörterbuch, Liste wächst nicht, andere Liste wächst, Suche außerhalb der Schleife.
+    '  mSorted.Sorted := True;'#10'  for mUnit in AUnits do'#10'    if mSorted.IndexOf(mUnit) < 0 then'#10 +
+    '      mSorted.Add(mUnit);'#10'  for mUnit in AUnits do'#10'    if not mSet.Contains(mUnit) then'#10 +
+    '      mSet.Add(mUnit);'#10'  for mUnit in AUnits do'#10'    if not mMap.ContainsKey(mUnit) then'#10 +
+    '      mMap.Add(mUnit, 1);'#10'  for mUnit in AUnits do'#10'    if mFest.Contains(mUnit) then'#10 +
+    '      Exit;'#10'  for mUnit in AUnits do'#10'    if not mFest.Contains(mUnit) then'#10 +
+    '      mAndere.Add(mUnit);'#10'  if mLeer.Contains(''x'') then'#10'    mLeer.Add(''x'');'#10))));
+end;
+
+procedure TLinearLookupTests.FixedBoundsAreSilent;
+begin
+  Assert.AreEqual('', Messages(Findings(LoopUnit('  mSeen: TList<string>;'#10'  mZahl: Integer;'#10,
+    // Feste Grenzen: Konstanten und Low/High eines Aufzählungstyps.
+    '  for mZahl := 1 to 3 do'#10'    if not mSeen.Contains(''x'') then'#10'      mSeen.Add(''x'');'#10 +
+    '  for mArt := Low(TArt) to High(TArt) do'#10'    if not mSeen.Contains(''y'') then'#10 +
+    '      mSeen.Add(''y'');'#10))));
+end;
+
+procedure TLinearLookupTests.RuleIsRegistered;
+var
+  mRule: IRule;
+  mFound: Boolean;
+begin
+  mFound := False;
+  for mRule in BuiltinRules do
+  begin
+    mFound := mFound or (mRule.Descriptor.Id = cLinearLookupInLoopRuleId);
+  end;
+  Assert.IsTrue(mFound);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TLinearLookupTests);
+
+end.
