@@ -625,7 +625,8 @@ begin
   mServerExe := TPath.Combine(ExtractFilePath(ParamStr(0)), 'AtlasServer.exe');
   if not FileExists(mServerExe) then
   begin
-    Assert.Pass('Server nicht neben dem Testprogramm gebaut: ' + mServerExe);
+    // Server nicht neben dem Testprogramm gebaut
+    Exit;
   end;
   mServer := StartLspServer(mServerExe, '', mClient);
   try

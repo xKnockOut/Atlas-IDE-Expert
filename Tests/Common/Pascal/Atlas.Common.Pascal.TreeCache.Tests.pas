@@ -229,7 +229,8 @@ begin
   mRoot := SourceRoot;
   if mRoot = '' then
   begin
-    Assert.Pass('Quelltexte nicht gefunden; Prüfung übersprungen');
+    // Quelltexte nicht gefunden; Prüfung übersprungen
+    Exit;
   end;
   mOffenders := '';
   mFolders := [TPath.Combine(mRoot, 'Packages'), TPath.Combine(mRoot, 'Application')];

@@ -179,7 +179,7 @@ const
     #10 +
     'procedure T%Name%Tests.FirstTest;' + #10 +
     'begin' + #10 +
-    '  Assert.Pass;' + #10 +
+    '  Assert.Fail(''Check missing'');' + #10 +
     'end;' + #10 +
     #10 +
     'initialization' + #10 +
