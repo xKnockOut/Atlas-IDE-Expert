@@ -1,7 +1,7 @@
 ﻿unit Adapters.Mcp.BulkFix.Tests;
 
 // Tests für den Host-Adapter zwischen Mcp und Rules (fix_findings): Dateien, Regeln, Untergrenze und Ergebnis gehen
-// unverändert durch, ein Fehler mit seinem Grund.
+// unverändert durch, ein Fehler mit seinem Grund. Andere Dateien (.dproj zur .dpr) werden eigene Einträge davor.
 
 interface
 
@@ -16,6 +16,8 @@ type
     procedure PassesFilesAndResults;
     [Test]
     procedure PassesError;
+    [Test]
+    procedure OtherFilesComeFirst;
   end;
 
 implementation
@@ -34,6 +36,8 @@ type
     FixRules: TArray<string>;
     MinConfidence: string;
     Error: string;
+    /// <summary>Die Datei ändert ihre .dproj mit.</summary>
+    WithProject: Boolean;
     function Run(const AFiles: TArray<TRuleBulkFixInput>; const AFixRules: TArray<string>;
       const AMinConfidence: string; const ASettings: TServerSettings; out ARun: TRuleBulkFixRun;
       out AError: string): Boolean;
@@ -60,6 +64,13 @@ begin
   ARun.Files[0].NewText := 'neu';
   ARun.Files[0].Changed := True;
   ARun.Files[0].Diff := 'diff';
+  if WithProject then
+  begin
+    SetLength(ARun.Files[0].Others, 1);
+    ARun.Files[0].Others[0].FileName := 'C:\P\U.dproj';
+    ARun.Files[0].Others[0].OldText := 'alt.dproj';
+    ARun.Files[0].Others[0].NewText := 'neu.dproj';
+  end;
   ARun.PreviewSummary := 'Vorschau';
   ARun.WrittenSummary := 'Geschrieben';
 end;
@@ -117,6 +128,29 @@ begin
   Assert.IsFalse(mAdapter.Run([Input], ['all'], 'medium', TServerSettings.Default, mRun, mError));
   Assert.AreEqual('zu niedrig', mError);
   Assert.AreEqual(0, Integer(Length(mRun.Files)));
+end;
+
+procedure TMcpBulkFixAdapterTests.OtherFilesComeFirst;
+var
+  mFake: TFakeBulkFix;
+  mRules: IRuleBulkFix;
+  mAdapter: IMcpBulkFix;
+  mRun: TMcpFixRun;
+  mError: string;
+begin
+  mFake := TFakeBulkFix.Create;
+  mFake.WithProject := True;
+  mRules := mFake;
+  mAdapter := TMcpBulkFixAdapter.Create(mRules);
+  Assert.IsTrue(mAdapter.Run([Input], ['project-form-comment'], '', TServerSettings.Default, mRun, mError));
+  Assert.AreEqual(2, Integer(Length(mRun.Files)));
+  Assert.AreEqual('C:\P\U.dproj', mRun.Files[0].FileName);
+  Assert.AreEqual('alt.dproj', mRun.Files[0].OldText);
+  Assert.AreEqual('neu.dproj', mRun.Files[0].NewText);
+  Assert.IsTrue(mRun.Files[0].Changed);
+  Assert.AreEqual('', mRun.Files[0].Diff);
+  Assert.AreEqual('C:\P\U.pas', mRun.Files[1].FileName);
+  Assert.AreEqual('diff', mRun.Files[1].Diff);
 end;
 
 initialization

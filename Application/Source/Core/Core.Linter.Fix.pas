@@ -67,6 +67,8 @@ type
     FRelative: TDictionary<string, string>;
     FResults: TArray<TBulkFixFile>;
     FRemaining: TArray<TCheckedFile>;
+    /// <summary>Andere Dateien, die Korrekturen mit ändern (.dproj zur .dpr); legt Execute an.</summary>
+    FOthers: TBulkFixOtherReader;
     function Prepare(const AConfigRoot: string): Boolean;
     function Candidates(const AConfigRoot: string; out ASources: TPascalSourceFunc): TArray<string>;
     function CheckOf(const AFileName, ARelativePath: string; const ASource: TPascalSource): TLinterFixCheck;
@@ -184,6 +186,7 @@ end;
 destructor TLinterFix.Destroy;
 begin
   TLinterIndex.Release(FGroup);
+  FOthers.Free;
   FGit.Free;
   FRelative.Free;
   FFormats.Free;
@@ -255,6 +258,9 @@ var
   mRemainingCheck: TBulkFixCheck;
   mResult: TBulkFixFile;
   mChecked: TCheckedFile;
+  mOptions: TBulkFixOptions;
+  mOther: TBulkFixOtherFile;
+  mOtherFormat: TFileFormat;
 begin
   mRelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(FRoot), AFileName);
   if not FFilter.AcceptsFile(mRelativePath) then
@@ -272,10 +278,21 @@ begin
   end;
   mCheck := CheckOf(AFileName, mRelativePath, ASource);
   mCheck.RulePath := TLinterFiles.RulePathOf(FRulesRoot, AFileName, mRelativePath);
-  mResult := TBulkFix.Run(AFileName, mText, FFixOptions, CheckFunc(mCheck), TBulkFix.SyntaxErrorsWith(mCheck.Source));
+  mOptions := FFixOptions;
+  mOptions.ReadOther := FOthers.Reader();
+  mResult := TBulkFix.Run(AFileName, mText, mOptions, CheckFunc(mCheck), TBulkFix.SyntaxErrorsWith(mCheck.Source));
+  FOthers.Lock(mResult);
   FResults := FResults + [mResult];
   FFormats.AddOrSetValue(AFileName, mFormat);
   FRelative.AddOrSetValue(AFileName, StringReplace(mRelativePath, '\', '/', [rfReplaceAll]));
+  // Andere Dateien schreibt WriteAll mit: in ihrer gelesenen Kodierung.
+  for mOther in mResult.Others do
+  begin
+    if FOthers.TryGetFormat(mOther.FileName, mOtherFormat) then
+    begin
+      FFormats.AddOrSetValue(mOther.FileName, mOtherFormat);
+    end;
+  end;
   // Für den Exit-Code zählen alle Treffer, die nach der Korrektur bleiben.
   mCheck.Rules := FAllRules;
   mChecked := Default(TCheckedFile);
@@ -289,6 +306,7 @@ end;
 procedure TLinterFix.Report;
 var
   mResult: TBulkFixFile;
+  mOther: TBulkFixOtherFile;
   mOutput, mChangedNames: string;
 begin
   mOutput := '';
@@ -299,6 +317,11 @@ begin
     begin
       mOutput := mOutput + TBulkFix.Diff(FRelative[mResult.FileName], mResult);
       mChangedNames := mChangedNames + ', ' + FRelative[mResult.FileName];
+      for mOther in mResult.Others do
+      begin
+        mChangedNames := mChangedNames + ', ' + StringReplace(ExtractRelativePath(IncludeTrailingPathDelimiter(FRoot),
+          mOther.FileName), '\', '/', [rfReplaceAll]);
+      end;
     end;
   end;
   mChangedNames := Copy(mChangedNames, 3, MaxInt);
@@ -324,13 +347,16 @@ end;
 function TLinterFix.Execute(const AConfigRoot: string): Integer;
 var
   mFileName: string;
+  mFiles: TArray<string>;
   mSources: TPascalSourceFunc;
 begin
   if not Prepare(AConfigRoot) then
   begin
     Exit(TFindingsOutput.cExitFailure);
   end;
-  for mFileName in Candidates(AConfigRoot, mSources) do
+  mFiles := Candidates(AConfigRoot, mSources);
+  FOthers := TBulkFixOtherReader.Create(mFiles);
+  for mFileName in mFiles do
   begin
     FixFile(mFileName, mSources(mFileName));
   end;

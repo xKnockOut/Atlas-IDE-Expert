@@ -3,7 +3,9 @@
 // Anbieter von IRuleBulkFix und IRuleWorkspaceBulkFix (Rules.Contract.Api): TBulkFix je Datei.
 // IRuleBulkFix (fix_findings): Regeln, Projekte und Symbole gibt der Host beim Anlegen mit, die Prüfung je Durchgang
 // läuft ohne Baseline. IRuleWorkspaceBulkFix (atlas.server.fixFindings): Text, Regeln, Einstellungen, Projekt und
-// Baseline je Datei aus dem Umfeld der Prüfung (TRuleContextProvider) wie im Editor.
+// Baseline je Datei aus dem Umfeld der Prüfung (TRuleContextProvider) wie im Editor. Korrekturen, die eine andere
+// Datei mit ändern (.dproj zum Formular-Kommentar der .dpr), lesen beide wie die Regel von der Platte
+// (TBulkFixOtherReader), aber keine, die selbst korrigiert wird oder schon zu einer früheren gehört.
 
 interface
 
@@ -64,7 +66,15 @@ begin
     Result.Applied[mIndex].Count := AResult.Applied[mIndex].Count;
   end;
   Result.Diff := TBulkFix.Diff(StringReplace(ADiffPath, '\', '/', [rfReplaceAll]), AResult);
+  SetLength(Result.Others, Length(AResult.Others));
+  for mIndex := 0 to High(AResult.Others) do
+  begin
+    Result.Others[mIndex].FileName := AResult.Others[mIndex].FileName;
+    Result.Others[mIndex].OldText := AResult.Others[mIndex].OldText;
+    Result.Others[mIndex].NewText := AResult.Others[mIndex].NewText;
+  end;
 end;
+
 
 /// <summary>Projekt der Datei AFileName aus dem Umfeld der Prüfung.</summary>
 function ProjectOf(const AContext: TRuleCheckContext; const AFileName: string): TCheckProject;
@@ -76,6 +86,18 @@ begin
   Result.ProjectMainSource := AContext.ProjectMainSource;
   Result.FileName := AFileName;
   Result.Services := AContext.Services;
+end;
+
+/// <summary>Pfade der Eingaben.</summary>
+function InputNames(const AFiles: TArray<TRuleBulkFixInput>): TArray<string>;
+var
+  mFile: TRuleBulkFixInput;
+begin
+  Result := nil;
+  for mFile in AFiles do
+  begin
+    Result := Result + [mFile.FileName];
+  end;
 end;
 
 { TRuleBulkFixProvider }
@@ -90,6 +112,7 @@ var
   mResults: TArray<TBulkFixFile>;
   mSource: TPascalSource;
   mIndex: Integer;
+  mOthers: TBulkFixOtherReader;
 begin
   ARun := Default(TRuleBulkFixRun);
   Result := TBulkFix.MinConfidenceOf(ASettings.FixMinConfidence, AMinConfidence, mConfidence, AError);
@@ -103,13 +126,20 @@ begin
   mResults := nil;
   SetLength(mResults, Length(AFiles));
   SetLength(ARun.Files, Length(AFiles));
-  for mIndex := 0 to High(AFiles) do
-  begin
-    mSource := TFileChecker.SourceOf(FSource, AFiles[mIndex].FileName);
-    mResults[mIndex] := TBulkFix.Run(AFiles[mIndex].FileName, AFiles[mIndex].Text, mOptions,
-      TRuleBulkFix.CheckWith(mRules, ASettings, AFiles[mIndex].RelativePath,
-      TFileChecker.ProjectOf(FProject, AFiles[mIndex].FileName), mSource), TBulkFix.SyntaxErrorsWith(mSource));
-    ARun.Files[mIndex] := OutputOf(mResults[mIndex], AFiles[mIndex].RelativePath);
+  mOthers := TBulkFixOtherReader.Create(InputNames(AFiles));
+  try
+    mOptions.ReadOther := mOthers.Reader();
+    for mIndex := 0 to High(AFiles) do
+    begin
+      mSource := TFileChecker.SourceOf(FSource, AFiles[mIndex].FileName);
+      mResults[mIndex] := TBulkFix.Run(AFiles[mIndex].FileName, AFiles[mIndex].Text, mOptions,
+        TRuleBulkFix.CheckWith(mRules, ASettings, AFiles[mIndex].RelativePath,
+        TFileChecker.ProjectOf(FProject, AFiles[mIndex].FileName), mSource), TBulkFix.SyntaxErrorsWith(mSource));
+      mOthers.Lock(mResults[mIndex]);
+      ARun.Files[mIndex] := OutputOf(mResults[mIndex], AFiles[mIndex].RelativePath);
+    end;
+  finally
+    mOthers.Free;
   end;
   ARun.PreviewSummary := TBulkFix.Summary(mResults, True, sLineBreak);
   ARun.WrittenSummary := TBulkFix.Summary(mResults, False, sLineBreak);
@@ -130,37 +160,45 @@ var
   mContext: TRuleCheckContext;
   mConfidence: TRuleConfidence;
   mSource: TPascalSource;
-  mResult: TBulkFixFile;
+  mOptions: TBulkFixOptions;
   mResults: TArray<TBulkFixFile>;
+  mOthers: TBulkFixOtherReader;
 begin
   ARun := Default(TRuleBulkFixRun);
   AError := '';
   mResults := nil;
-  for mFileName in AFileNames do
-  begin
-    if not (Assigned(FRead) and FRead(mFileName, mText) and
-      TRuleContexts.Lookup(FContexts, TDocumentUris.FromPath(mFileName), mContext)) then
+  mOthers := TBulkFixOtherReader.Create(AFileNames);
+  try
+    for mFileName in AFileNames do
     begin
-      Continue;
+      if not (Assigned(FRead) and FRead(mFileName, mText) and
+        TRuleContexts.Lookup(FContexts, TDocumentUris.FromPath(mFileName), mContext)) then
+      begin
+        Continue;
+      end;
+      if not TBulkFix.MinConfidenceOf(mContext.Settings.FixMinConfidence, AMinConfidence, mConfidence, AError) then
+      begin
+        ARun := Default(TRuleBulkFixRun);
+        Exit(False);
+      end;
+      mRelativePath := mContext.RelativePath;
+      if mRelativePath = '' then
+      begin
+        mRelativePath := ExtractFileName(mFileName);
+      end;
+      mSource := TFileChecker.SourceOf(FSource, mFileName);
+      mOptions := TBulkFixOptions.Create(AFixRules, mConfidence,
+        TRuleBulkFix.SafeRulesOf(TRuleCatalog.Shared.Entries));
+      mOptions.ReadOther := mOthers.Reader();
+      mResults := mResults + [TBulkFix.Run(mFileName, mText, mOptions,
+        TRuleBulkFix.CheckWith(TRuleBulkFix.RulesFor(mContext.Rules, AFixRules), mContext.Settings,
+          mRelativePath, ProjectOf(mContext, mFileName), mSource, mContext.Baseline),
+        TBulkFix.SyntaxErrorsWith(mSource))];
+      mOthers.Lock(mResults[High(mResults)]);
+      ARun.Files := ARun.Files + [OutputOf(mResults[High(mResults)], mRelativePath)];
     end;
-    if not TBulkFix.MinConfidenceOf(mContext.Settings.FixMinConfidence, AMinConfidence, mConfidence, AError) then
-    begin
-      ARun := Default(TRuleBulkFixRun);
-      Exit(False);
-    end;
-    mRelativePath := mContext.RelativePath;
-    if mRelativePath = '' then
-    begin
-      mRelativePath := ExtractFileName(mFileName);
-    end;
-    mSource := TFileChecker.SourceOf(FSource, mFileName);
-    mResult := TBulkFix.Run(mFileName, mText, TBulkFixOptions.Create(AFixRules, mConfidence,
-      TRuleBulkFix.SafeRulesOf(TRuleCatalog.Shared.Entries)),
-      TRuleBulkFix.CheckWith(TRuleBulkFix.RulesFor(mContext.Rules, AFixRules), mContext.Settings,
-        mRelativePath, ProjectOf(mContext, mFileName), mSource, mContext.Baseline),
-      TBulkFix.SyntaxErrorsWith(mSource));
-    mResults := mResults + [mResult];
-    ARun.Files := ARun.Files + [OutputOf(mResult, mRelativePath)];
+  finally
+    mOthers.Free;
   end;
   ARun.PreviewSummary := TBulkFix.Summary(mResults, True, sLineBreak);
   ARun.WrittenSummary := TBulkFix.Summary(mResults, False, sLineBreak);

@@ -26,7 +26,8 @@ type
     NewText: string;
     /// <summary>Text geändert und nicht verworfen.</summary>
     Changed: Boolean;
-    /// <summary>Vereinigter Diff mit dem relativen Pfad; leer ohne Änderung.</summary>
+    /// <summary>Vereinigter Diff mit dem relativen Pfad, samt anderen Dateien; leer ohne Änderung und bei einer
+    /// anderen Datei (.dproj), deren Diff bei der Datei steht, zu der sie gehört.</summary>
     Diff: string;
   end;
 

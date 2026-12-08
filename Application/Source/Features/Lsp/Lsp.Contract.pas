@@ -214,6 +214,13 @@ type
     Count: Integer;
   end;
 
+  /// <summary>Andere Datei, die die Korrekturen einer Datei mit ändern (.dproj zur .dpr).</summary>
+  TLspBulkFixOther = record
+    FileName: string;
+    OldText: string;
+    NewText: string;
+  end;
+
   /// <summary>Ergebnis der Sammelkorrektur für eine Datei.</summary>
   TLspBulkFixFile = record
     FileName: string;
@@ -225,8 +232,10 @@ type
     Rejected: Boolean;
     FixCount: Integer;
     Applied: TArray<TLspBulkFixCount>;
-    /// <summary>Vereinigter Diff; leer ohne Änderung.</summary>
+    /// <summary>Vereinigter Diff, danach die anderen Dateien; leer ohne Änderung.</summary>
     Diff: string;
+    /// <summary>Geänderte andere Dateien; ihre Änderungen gehören in dasselbe Edit.</summary>
+    Others: TArray<TLspBulkFixOther>;
   end;
 
   TLspBulkFixRun = record

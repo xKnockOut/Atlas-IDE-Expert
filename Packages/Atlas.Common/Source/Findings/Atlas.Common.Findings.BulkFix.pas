@@ -9,8 +9,14 @@
 //   Datei ändert, als sicher markiert ist (TRuleFix.Safe) und zu einer Regel
 //   gehört, die der Katalog mit "safeFix" kennzeichnet. Weitere, nicht sichere
 //   Korrekturen daneben (begin … end in der ganzen Methode) stören nicht, wie
-//   bei source.fixAll. Korrekturen mit Auswahl (mehrere sichere, Alternative),
-//   in anderen Dateien oder in der Formulardatei sind nie sicher.
+//   bei source.fixAll. Korrekturen mit Auswahl (mehrere sichere, Alternative)
+//   oder in der Formulardatei sind nie sicher.
+// - Ändert eine Korrektur außer der geprüften Datei andere mit (Formular-
+//   Kommentar der .dpr gleicht die .dproj an), zählt sie nur, wenn der Aufrufer
+//   diese Dateien über ReadOther lesen lässt; sonst bleibt sie unsicher. Die
+//   Änderungen dort beziehen sich auf den gelesenen Text (die Regel liest die
+//   andere Datei in jedem Durchgang unverändert), eine spätere Korrektur
+//   derselben Stelle ersetzt die frühere. Das Ergebnis steht in Others.
 // - Je Durchgang werden die Korrekturen nach Position von hinten nach vorn
 //   genommen; überlappt eine eine schon genommene, bleibt sie für den nächsten
 //   Durchgang, der den geänderten Text neu prüft. Höchstens MaxPasses
@@ -27,8 +33,10 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileBatch,
+  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.Contract;
@@ -64,6 +72,9 @@ type
     MinConfidence: TRuleConfidence;
     /// <summary>Regeln mit "safeFix" im Katalog (klein).</summary>
     SafeRules: TArray<string>;
+    /// <summary>Liest andere Dateien, die eine Korrektur mit ändert, so wie die Regel sie gelesen hat; nil =
+    /// Korrekturen mit anderen Dateien bleiben unsicher.</summary>
+    ReadOther: TDocumentReadText;
     /// <summary>Regeln aus der Liste von --fix bzw. fix_findings ("all" = alle), Untergrenze und die Regeln mit
     /// sicherer Korrektur (ASafeRules, klein; TRuleBulkFix.SafeRulesOf aus dem Katalog).</summary>
     class function Create(const ARules: TArray<string>; AMinConfidence: TRuleConfidence;
@@ -97,6 +108,13 @@ type
     Count: Integer;
   end;
 
+  /// <summary>Andere Datei, die die Korrekturen einer Datei mit ändern (.dproj zur .dpr).</summary>
+  TBulkFixOtherFile = record
+    FileName: string;
+    OldText: string;
+    NewText: string;
+  end;
+
   /// <summary>Ergebnis einer Datei.</summary>
   TBulkFixFile = record
     FileName: string;
@@ -111,6 +129,8 @@ type
     Rejected: Boolean;
     /// <summary>Zeilen von NewText im Ausgangstext, etwa um danach verbliebene Treffer zu filtern.</summary>
     Lines: TBulkFixLineMap;
+    /// <summary>Geänderte andere Dateien (nur mit TBulkFixOptions.ReadOther); nil, wenn verworfen.</summary>
+    Others: TArray<TBulkFixOtherFile>;
     /// <summary>Text geändert und nicht verworfen.</summary>
     function Changed: Boolean;
     /// <summary>Anzahl der angewendeten Korrekturen.</summary>
@@ -118,6 +138,27 @@ type
   end;
 
   EBulkFixWrite = Atlas.Common.Documents.FileBatch.EFileBatchWrite;
+
+  /// <summary>Liest andere Dateien für TBulkFixOptions.ReadOther von der Platte, wie die Regeln sie lesen (Bytes,
+  /// TFileEncoding.Decode), und merkt sich ihr Format zum Zurückschreiben. Nie eine gesperrte Datei: die
+  /// korrigierten selbst und andere Dateien, die schon zu einer früheren gehören (Lock); sonst änderten zwei
+  /// Ergebnisse dieselbe Datei, jedes vom selben Ausgangstext aus.</summary>
+  TBulkFixOtherReader = class
+  private
+    FLocked: TArray<string>;
+    FFormats: TDictionary<string, TFileFormat>;
+  public
+    /// <summary>AFiles: die Dateien, die korrigiert werden.</summary>
+    constructor Create(const AFiles: TArray<string>);
+    destructor Destroy; override;
+    function Read(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Für TBulkFixOptions.ReadOther; gilt, solange das Objekt lebt.</summary>
+    function Reader: TDocumentReadText;
+    /// <summary>Sperrt die anderen Dateien von AFile für die folgenden.</summary>
+    procedure Lock(const AFile: TBulkFixFile);
+    /// <summary>Format, mit dem Read AFileName gelesen hat.</summary>
+    function TryGetFormat(const AFileName: string; out AFormat: TFileFormat): Boolean;
+  end;
 
   TBulkFix = class
   public const
@@ -135,16 +176,16 @@ type
     /// <summary>Haben sich A und B überlappt? Bereiche, die sich nur berühren, nicht; zwei Einfügungen an derselben
     /// Stelle schon (ihre Reihenfolge wäre offen).</summary>
     class function Overlaps(const A, B: TTextRange): Boolean; static;
-    /// <summary>Vereinigter Diff (TTextDiff.Unified) einer Datei mit ihrem Namen ADisplayName (z. B. relativ, mit /).
-    /// Leer ohne Änderung.</summary>
+    /// <summary>Vereinigter Diff (TTextDiff.Unified) einer Datei mit ihrem Namen ADisplayName (z. B. relativ, mit /),
+    /// danach die anderen Dateien im Ordner von ADisplayName. Leer ohne Änderung.</summary>
     class function Diff(const ADisplayName: string; const AFile: TBulkFixFile): string; static;
     /// <summary>Zusammenfassung für stderr bzw. den Bericht: Dateien, Korrekturen je Regel, übersprungene Treffer
     /// je Grund und verworfene Dateien; Zeilen mit ALineBreak.</summary>
     class function Summary(const AFiles: TArray<TBulkFixFile>; ADryRun: Boolean; const ALineBreak: string): string;
       static;
-    /// <summary>Alle geänderten Dateien aus AFiles schreiben oder keine (TFileBatch.WriteAll): Scheitert eine,
-    /// werden die schon geschriebenen auf OldText zurückgesetzt und EBulkFixWrite ausgelöst. Liefert die Anzahl der
-    /// Dateien.</summary>
+    /// <summary>Alle geänderten Dateien aus AFiles samt ihren Others schreiben oder keine (TFileBatch.WriteAll):
+    /// Scheitert eine, werden die schon geschriebenen auf OldText zurückgesetzt und EBulkFixWrite ausgelöst. Liefert
+    /// die Anzahl der Dateien.</summary>
     class function WriteAll(const AFiles: TArray<TBulkFixFile>; const AWrite: TBulkFixWrite): Integer; static;
     /// <summary>Untergrenze eines Aufrufs (fix_findings, Befehl des Plugins): ARequested ("medium", "high"; ''
     /// = Einstellung) darf ASetting (fix.minConfidence) nur anheben. False mit Grund in AError.</summary>
@@ -159,7 +200,7 @@ implementation
 uses
   System.Math,
   System.StrUtils,
-  System.Generics.Collections,
+  System.Classes,
   System.Generics.Defaults,
   Atlas.Text.Lines,
   Atlas.Text.Diff,
@@ -200,6 +241,51 @@ type
     Start: TTextPosition;
   end;
 
+  /// <summary>Änderung in einer anderen Datei und der Durchgang, der sie genommen hat.</summary>
+  TOtherEdit = record
+    Edit: TTextEdit;
+    Pass: Integer;
+  end;
+
+  /// <summary>Eine andere Datei: Text, wie ReadOther ihn liefert, und die genommenen Änderungen.</summary>
+  TOtherText = class
+  private
+    FFileName: string;
+    FText: string;
+    FReadable: Boolean;
+    FEdits: TList<TOtherEdit>;
+  public
+    constructor Create(const AFileName: string; const ARead: TDocumentReadText);
+    destructor Destroy; override;
+    property FileName: string read FFileName;
+    property Text: string read FText;
+    property Readable: Boolean read FReadable;
+    property Edits: TList<TOtherEdit> read FEdits;
+  end;
+
+  /// <summary>Andere Dateien der Korrekturen einer Datei über alle Durchgänge. Ihre Bereiche beziehen sich auf den
+  /// gelesenen Text: Die Regel liest die andere Datei in jedem Durchgang gleich, nur die geprüfte ändert sich.
+  /// </summary>
+  TOtherTexts = class
+  private
+    FMainFile: string;
+    FRead: TDocumentReadText;
+    FTexts: TObjectList<TOtherText>;
+    function TextOf(const AFileName: string): TOtherText;
+  public
+    constructor Create(const AMainFile: string; const ARead: TDocumentReadText);
+    destructor Destroy; override;
+    /// <summary>Lassen sich alle anderen Dateien von AFix lesen (und ist keine die geprüfte)?</summary>
+    function Readable(const AFix: TRuleFix): Boolean;
+    /// <summary>Passen die Änderungen von AFix in anderen Dateien zu den genommenen? Dieselbe Stelle aus einem
+    /// früheren Durchgang ersetzt AFix (die Regel sah dort schon den korrigierten Text), jede andere Überlappung
+    /// nicht.</summary>
+    function Fits(const AFix: TRuleFix; APass: Integer): Boolean;
+    procedure Take(const AFix: TRuleFix; APass: Integer);
+    /// <summary>Geänderte Dateien, in der Reihenfolge des ersten Auftretens.</summary>
+    function Results: TArray<TBulkFixOtherFile>;
+  end;
+
 function ComparePosition(const A, B: TTextPosition): Integer;
 begin
   if A.Line <> B.Line then
@@ -209,6 +295,147 @@ begin
   else
   begin
     Result := CompareValue(A.Character, B.Character);
+  end;
+end;
+
+function SameRange(const A, B: TTextRange): Boolean;
+begin
+  Result := (ComparePosition(A.StartPos, B.StartPos) = 0) and (ComparePosition(A.EndPos, B.EndPos) = 0);
+end;
+
+{ TOtherText }
+
+constructor TOtherText.Create(const AFileName: string; const ARead: TDocumentReadText);
+begin
+  inherited Create;
+  FFileName := AFileName;
+  FEdits := TList<TOtherEdit>.Create;
+  FReadable := Assigned(ARead) and ARead(AFileName, FText);
+end;
+
+destructor TOtherText.Destroy;
+begin
+  FEdits.Free;
+  inherited Destroy;
+end;
+
+{ TOtherTexts }
+
+constructor TOtherTexts.Create(const AMainFile: string; const ARead: TDocumentReadText);
+begin
+  inherited Create;
+  FMainFile := AMainFile;
+  FRead := ARead;
+  FTexts := TObjectList<TOtherText>.Create;
+end;
+
+destructor TOtherTexts.Destroy;
+begin
+  FTexts.Free;
+  inherited Destroy;
+end;
+
+function TOtherTexts.TextOf(const AFileName: string): TOtherText;
+var
+  mText: TOtherText;
+begin
+  for mText in FTexts do
+  begin
+    if SameText(mText.FileName, AFileName) then
+    begin
+      Exit(mText);
+    end;
+  end;
+  Result := TOtherText.Create(AFileName, FRead);
+  FTexts.Add(Result);
+end;
+
+function TOtherTexts.Readable(const AFix: TRuleFix): Boolean;
+var
+  mFile: TRuleFileEdits;
+begin
+  for mFile in AFix.OtherFiles do
+  begin
+    if SameText(mFile.FileName, FMainFile) or not TextOf(mFile.FileName).Readable then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := True;
+end;
+
+function TOtherTexts.Fits(const AFix: TRuleFix; APass: Integer): Boolean;
+var
+  mFile: TRuleFileEdits;
+  mEdit: TTextEdit;
+  mTaken: TOtherEdit;
+begin
+  for mFile in AFix.OtherFiles do
+  begin
+    for mEdit in mFile.Edits do
+    begin
+      for mTaken in TextOf(mFile.FileName).Edits do
+      begin
+        if TBulkFix.Overlaps(mEdit.Range, mTaken.Edit.Range) and
+          not ((mTaken.Pass < APass) and SameRange(mEdit.Range, mTaken.Edit.Range)) then
+        begin
+          Exit(False);
+        end;
+      end;
+    end;
+  end;
+  Result := True;
+end;
+
+procedure TOtherTexts.Take(const AFix: TRuleFix; APass: Integer);
+var
+  mFile: TRuleFileEdits;
+  mEdit: TTextEdit;
+  mText: TOtherText;
+  mIndex: Integer;
+  mTaken: TOtherEdit;
+begin
+  for mFile in AFix.OtherFiles do
+  begin
+    mText := TextOf(mFile.FileName);
+    for mEdit in mFile.Edits do
+    begin
+      for mIndex := mText.Edits.Count - 1 downto 0 do
+      begin
+        if SameRange(mText.Edits[mIndex].Edit.Range, mEdit.Range) then
+        begin
+          mText.Edits.Delete(mIndex);
+        end;
+      end;
+      mTaken.Edit := mEdit;
+      mTaken.Pass := APass;
+      mText.Edits.Add(mTaken);
+    end;
+  end;
+end;
+
+function TOtherTexts.Results: TArray<TBulkFixOtherFile>;
+var
+  mText: TOtherText;
+  mEdits: TArray<TTextEdit>;
+  mTaken: TOtherEdit;
+  mOther: TBulkFixOtherFile;
+begin
+  Result := nil;
+  for mText in FTexts do
+  begin
+    mEdits := nil;
+    for mTaken in mText.Edits do
+    begin
+      mEdits := mEdits + [mTaken.Edit];
+    end;
+    mOther.FileName := mText.FileName;
+    mOther.OldText := mText.Text;
+    mOther.NewText := TTextChanges.Apply(mText.Text, mEdits);
+    if mOther.NewText <> mOther.OldText then
+    begin
+      Result := Result + [mOther];
+    end;
   end;
 end;
 
@@ -396,8 +623,8 @@ begin
     Exit;
   end;
   ASkip := TBulkFixSkip.Unsafe;
-  if (mCount <> 1) or (IndexText(AFinding.RuleId, AOptions.SafeRules) < 0) or (AFix.OtherFiles <> nil) or
-    (AFix.FileName <> '') or (AFix.Edits = nil) then
+  if (mCount <> 1) or (IndexText(AFinding.RuleId, AOptions.SafeRules) < 0) or
+    ((AFix.OtherFiles <> nil) and not Assigned(AOptions.ReadOther)) or (AFix.FileName <> '') or (AFix.Edits = nil) then
   begin
     AFix := Default(TRuleFix);
     Exit;
@@ -414,19 +641,36 @@ begin
   Result := (ComparePosition(A.StartPos, B.EndPos) < 0) and (ComparePosition(B.StartPos, A.EndPos) < 0);
 end;
 
+/// <summary>Vereinigter Diff von AOld nach ANew unter ADisplayName.</summary>
+function UnifiedDiff(const ADisplayName, AOld, ANew: string): string;
+begin
+  Result := string.Join(sLineBreak, TTextDiff.Unified('a/' + ADisplayName, 'b/' + ADisplayName,
+    TTextLines.SplitLines(AOld), TTextLines.SplitLines(ANew), TBulkFix.cDiffContext)) + sLineBreak;
+end;
+
 class function TBulkFix.Diff(const ADisplayName: string; const AFile: TBulkFixFile): string;
+var
+  mOther: TBulkFixOtherFile;
+  mFolder: string;
 begin
   if not AFile.Changed then
   begin
     Exit('');
   end;
-  Result := string.Join(sLineBreak, TTextDiff.Unified('a/' + ADisplayName, 'b/' + ADisplayName,
-    TTextLines.SplitLines(AFile.OldText), TTextLines.SplitLines(AFile.NewText), cDiffContext)) + sLineBreak;
+  Result := UnifiedDiff(ADisplayName, AFile.OldText, AFile.NewText);
+  // Andere Dateien liegen neben der geprüften (.dproj neben .dpr): Ordner des Anzeigenamens, Name der Datei.
+  mFolder := Copy(ADisplayName, 1, LastDelimiter('/\', ADisplayName));
+  for mOther in AFile.Others do
+  begin
+    Result := Result + UnifiedDiff(mFolder + Copy(mOther.FileName, LastDelimiter('/\', mOther.FileName) + 1,
+      MaxInt), mOther.OldText, mOther.NewText);
+  end;
 end;
 
 class function TBulkFix.WriteAll(const AFiles: TArray<TBulkFixFile>; const AWrite: TBulkFixWrite): Integer;
 var
   mFile: TBulkFixFile;
+  mOther: TBulkFixOtherFile;
   mNames, mOld, mNew: TArray<string>;
 begin
   mNames := nil;
@@ -439,6 +683,12 @@ begin
       mNames := mNames + [mFile.FileName];
       mOld := mOld + [mFile.OldText];
       mNew := mNew + [mFile.NewText];
+      for mOther in mFile.Others do
+      begin
+        mNames := mNames + [mOther.FileName];
+        mOld := mOld + [mOther.OldText];
+        mNew := mNew + [mOther.NewText];
+      end;
     end;
   end;
   Result := TFileBatch.WriteAll(mNames, mOld, mNew, AWrite);
@@ -507,7 +757,7 @@ end;
 /// damit die Reihenfolge feststeht (Sort ist nicht stabil). Übersprungene zählen nur mit ACountSkipped, also nach
 /// dem Ausgangstext; spätere Durchgänge sehen dieselben Treffer noch einmal.</summary>
 function CandidatesOf(const AFindings: TArray<TRuleFinding>; const AOptions: TBulkFixOptions;
-  ACountSkipped: Boolean; var ASkipped: TBulkFixSkipCounts): TArray<TCandidate>;
+  AOthers: TOtherTexts; ACountSkipped: Boolean; var ASkipped: TBulkFixSkipCounts): TArray<TCandidate>;
 var
   mFinding: TRuleFinding;
   mFix: TRuleFix;
@@ -520,7 +770,8 @@ begin
     begin
       Continue;
     end;
-    if TBulkFix.SafeFixOf(mFinding, AOptions, mFix, mSkip) then
+    // Lässt sich eine andere Datei der Korrektur nicht lesen, wäre sie nur halb: unsicher.
+    if TBulkFix.SafeFixOf(mFinding, AOptions, mFix, mSkip) and AOthers.Readable(mFix) then
     begin
       Result := Result + [CandidateOf(mFinding.RuleId, mFix)];
     end
@@ -562,10 +813,10 @@ begin
   Result := True;
 end;
 
-/// <summary>Die Edits der Kandidaten, die sich nicht überlappen: eine Korrektur ganz oder gar nicht, die
-/// überlappende kommt im nächsten Durchgang dran (ADeferred).</summary>
-function TakeFitting(const ACandidates: TArray<TCandidate>; var AApplied: TArray<TBulkFixRuleCount>;
-  out ADeferred: Integer): TArray<TTextEdit>;
+/// <summary>Die Edits der Kandidaten, die sich nicht überlappen (auch in anderen Dateien, AOthers): eine Korrektur
+/// ganz oder gar nicht, die überlappende kommt im nächsten Durchgang dran (ADeferred).</summary>
+function TakeFitting(const ACandidates: TArray<TCandidate>; AOthers: TOtherTexts; APass: Integer;
+  var AApplied: TArray<TBulkFixRuleCount>; out ADeferred: Integer): TArray<TTextEdit>;
 var
   mCandidate: TCandidate;
   mTaken: TList<TTextEdit>;
@@ -575,9 +826,10 @@ begin
   try
     for mCandidate in ACandidates do
     begin
-      if FitsBeside(mCandidate.Fix.Edits, mTaken) then
+      if FitsBeside(mCandidate.Fix.Edits, mTaken) and AOthers.Fits(mCandidate.Fix, APass) then
       begin
         mTaken.AddRange(mCandidate.Fix.Edits);
+        AOthers.Take(mCandidate.Fix, APass);
         CountRule(AApplied, mCandidate.RuleId, 1);
       end
       else
@@ -599,6 +851,7 @@ var
   mPass, mDeferred: Integer;
   mCandidates: TArray<TCandidate>;
   mTaken: TArray<TTextEdit>;
+  mOthers: TOtherTexts;
 begin
   Result := Default(TBulkFixFile);
   Result.FileName := AFileName;
@@ -607,36 +860,102 @@ begin
   Result.Lines := TBulkFixLineMap.Identity;
   mText := AText;
   mLines := TBulkFixLineMap.Identity;
-  for mPass := 1 to cMaxPasses do
-  begin
-    mCandidates := CandidatesOf(ACheck(mText, mLines), AOptions, mPass = 1, Result.Skipped);
-    if mCandidates = nil then
+  mOthers := TOtherTexts.Create(AFileName, AOptions.ReadOther);
+  try
+    for mPass := 1 to cMaxPasses do
     begin
-      Break;
+      mCandidates := CandidatesOf(ACheck(mText, mLines), AOptions, mOthers, mPass = 1, Result.Skipped);
+      if mCandidates = nil then
+      begin
+        Break;
+      end;
+      mTaken := TakeFitting(mCandidates, mOthers, mPass, Result.Applied, mDeferred);
+      mLines := mLines.After(TLineTable.Build(mText).LineCount, mTaken);
+      mText := TTextChanges.Apply(mText, mTaken);
+      Result.Passes := mPass;
+      if (mDeferred > 0) and (mPass = cMaxPasses) then
+      begin
+        Inc(Result.Skipped[TBulkFixSkip.Conflict], mDeferred);
+      end;
+      if mDeferred = 0 then
+      begin
+        Break;
+      end;
     end;
-    mTaken := TakeFitting(mCandidates, Result.Applied, mDeferred);
-    mLines := mLines.After(TLineTable.Build(mText).LineCount, mTaken);
-    mText := TTextChanges.Apply(mText, mTaken);
-    Result.Passes := mPass;
-    if (mDeferred > 0) and (mPass = cMaxPasses) then
+    // Keine neuen Syntaxfehler: sonst bleibt die Datei, wie sie ist, und die anderen auch.
+    if (mText <> AText) and (ASyntaxErrors(mText) > ASyntaxErrors(AText)) then
     begin
-      Inc(Result.Skipped[TBulkFixSkip.Conflict], mDeferred);
-    end;
-    if mDeferred = 0 then
+      Result.Rejected := True;
+    end
+    else if mText <> AText then
     begin
-      Break;
+      Result.NewText := mText;
+      Result.Lines := mLines;
+      Result.Others := mOthers.Results;
     end;
+  finally
+    mOthers.Free;
   end;
-  // Keine neuen Syntaxfehler: sonst bleibt die Datei, wie sie ist.
-  if (mText <> AText) and (ASyntaxErrors(mText) > ASyntaxErrors(AText)) then
+end;
+
+{ TBulkFixOtherReader }
+
+constructor TBulkFixOtherReader.Create(const AFiles: TArray<string>);
+begin
+  inherited Create;
+  FLocked := Copy(AFiles);
+  FFormats := TDictionary<string, TFileFormat>.Create;
+end;
+
+destructor TBulkFixOtherReader.Destroy;
+begin
+  FFormats.Free;
+  inherited Destroy;
+end;
+
+function TBulkFixOtherReader.Read(const AFileName: string; out AText: string): Boolean;
+var
+  mFormat: TFileFormat;
+begin
+  AText := '';
+  Result := (IndexText(AFileName, FLocked) < 0) and FileExists(AFileName);
+  if not Result then
   begin
-    Result.Rejected := True;
-  end
-  else if mText <> AText then
-  begin
-    Result.NewText := mText;
-    Result.Lines := mLines;
+    Exit;
   end;
+  try
+    AText := TFileEncoding.Decode(TFileEncoding.ReadAllBytes(AFileName), mFormat);
+    FFormats.AddOrSetValue(AFileName, mFormat);
+  except
+    on EInOutError do
+      Result := False;
+    on EStreamError do
+      Result := False;
+  end;
+end;
+
+function TBulkFixOtherReader.Reader: TDocumentReadText;
+begin
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := Read(AFileName, AText);
+    end;
+end;
+
+procedure TBulkFixOtherReader.Lock(const AFile: TBulkFixFile);
+var
+  mOther: TBulkFixOtherFile;
+begin
+  for mOther in AFile.Others do
+  begin
+    FLocked := FLocked + [mOther.FileName];
+  end;
+end;
+
+function TBulkFixOtherReader.TryGetFormat(const AFileName: string; out AFormat: TFileFormat): Boolean;
+begin
+  Result := FFormats.TryGetValue(AFileName, AFormat);
 end;
 
 /// <summary>Zeile "Übersprungen: …"; '' ohne übersprungene Treffer.</summary>
