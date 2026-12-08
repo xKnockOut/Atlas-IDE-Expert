@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 94 |
+| [Fehler finden](#gruppe-find-bugs) | 95 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 5 |
@@ -71,6 +71,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`collection-modified-in-loop`](#collection-modified-in-loop) | Liste in der eigenen Schleife verändert | Bug | Warnung |
 | [`use-after-free`](#use-after-free) | Objekt nach Free weiter benutzt | Bug | Fehler |
 | [`deref-before-nil-check`](#deref-before-nil-check) | Erst benutzt, dann auf nil geprüft | Bug | Warnung |
+| [`nil-result-dereferenced`](#nil-result-dereferenced) | Ergebnis, das nil sein kann, ohne Prüfung benutzt | Bug | Warnung |
 | [`field-free-without-nil`](#field-free-without-nil) | Feld freigegeben, Verweis bleibt stehen | Bug | Warnung |
 | [`missing-inherited`](#missing-inherited) | Konstruktor oder Destruktor ohne inherited | Bug | Warnung |
 | [`inherited-order`](#inherited-order) | inherited an der falschen Stelle | Bug | Warnung |
@@ -4149,6 +4150,34 @@ begin
   Titel := Kunde.Name;
   Anzeigen(Kunde);
 end;
+```
+
+<a id="nil-result-dereferenced"></a>
+### nil-result-dereferenced
+
+**Ergebnis, das nil sein kann, ohne Prüfung benutzt** · Bug · Warnung · Gruppe Fehler finden
+
+Eine Funktion, die nil liefert, wenn nichts gefunden wird (FindComponent, FindField, TJSONObject.GetValue, FindValue, Get, TRttiContext.GetType und FindType, TRttiType.GetProperty, GetField, GetMethod und GetIndexedProperty, FindControl, GetParentForm, Screen.ActiveForm, GetClass), wird direkt dereferenziert (Mitgliedszugriff, harte Umwandlung oder as mit Zugriff), oder das Ergebnis liegt in einer lokalen Variablen, die ohne vorheriges Assigned, <> nil, Verlassen bei = nil oder is benutzt wird. Die Zugriffsverletzung verrät den fehlenden Namen nicht. Still bleibt die Regel, wenn dieselbe Abfrage vorher in der Routine geprüft wird, in einem try mit except, bei GetValue<T> (wirft eine eigene Ausnahme), bei Free, bei eigenen Methoden gleichen Namens (aufgelöst über den Symbolindex) und bei FindComponent('Name') des eigenen Formulars, wenn die Formulardatei den Namen enthält. Die Schnellkorrektur (nie sicher) gibt es nur für X := J.GetValue('k').Value mit String-Ziel; sie schreibt TryGetValue<string>, bei fehlendem Namen bleibt X leer.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `nilSources` | string-list | `["TComponent.FindComponent","TDataSet.FindField","TJSONObject.GetValue","TJSONValue.FindValue","TJSONObject.Get","TRttiContext.GetType","TRttiContext.FindType","TRttiType.GetProperty","TRttiType.GetField","TRttiType.GetMethod","TRttiType.GetIndexedProperty","FindControl","GetParentForm","TScreen.ActiveForm","GetClass"]` | Funktionen und Eigenschaften, deren Ergebnis nil sein kann, als Typ.Mitglied oder Name einer freien Routine. |
+
+Mit Treffer:
+
+```pascal
+TButton(FindComponent('btnAbbrechen')).Caption := 'Cancel';
+mName := AJson.GetValue('name').Value;
+```
+
+Richtig:
+
+```pascal
+if not AJson.TryGetValue<string>('name', mName) then
+  mName := '';
+mButton := FindComponent('btnAbbrechen') as TButton;
+if Assigned(mButton) then
+  mButton.Caption := 'Cancel';
 ```
 
 <a id="field-free-without-nil"></a>
