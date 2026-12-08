@@ -4,19 +4,6 @@ Stand 08.12.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issue
 (2.x.y) enthalten nur Fehlerbehebungen. Ungeplante Ideen tragen das Label `backlog`, Vorschläge ohne Issue stehen in
 #1274. Atlas bleibt beim RAD-Studio-Plugin, andere Editoren sind nicht geplant.
 
-## 2.4.0: Editor, Navigation, Suche, Refactoring
-
-Vorabversionen: 2.4.0-rc.1 und rc.2 erschienen, rc.3 in Vorbereitung. Die stabile Version folgt nach Delphi-Bau und
-Handtests des letzten Kandidaten.
-
-- Editor-Funktionen samt Vervollständigung als eigenes Modul Atlas.IDE.Editor (#2935, dann #2929).
-- Editor und Navigation (#2558 bis #2564, #2654 bis #2656), Aktivitätsleisten (#3055), Gliederung, Hover
-  (#3076) und Vervollständigung.
-- Suche (#2284 bis #2294, #2607, #2610, #2613).
-- Refactoring und XMLDoc (#2151 bis #2154, #2424, #2426 bis #2430).
-- Fundament der Module: Foundation vertragsförmig, Host-Rollen der Module (#3091 bis #3093); Prüfregel
-  text-concat-without-space (#3042).
-
 ## 2.5.0: Tests und Build
 
 - Tests: Zeitgrenzen, Mutationslauf, Zweigabdeckung, eigenschaftsbasierte Tests (#2397 bis #2408, #2617 bis #2629).
@@ -57,3 +44,4 @@ unter FPC/Linux in der CI (#2072), Doku zu Installation und Grenzen (#2073). Das
 - 2.1.0: Editor, Navigation und Formular-Designer.
 - 2.2.0: Debuggen, Testen und Lecks; 2.2.1 bis 2.2.5 Korrekturen.
 - 2.3.0: Fundament und KI-Assistent; 2.3.1 bis 2.3.4 Korrekturen.
+- 2.4.0: Editor, Navigation, Suche, Refactoring; Module nach Host-Rollen (Vorabversionen rc.1 und rc.2).

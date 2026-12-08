@@ -235,6 +235,9 @@ begin
     mFilterBox := mFrame.FilterEdit.Parent;
     mBar := mFilterBox.Parent;
     Assert.AreSame(mBar, mFrame.CategoryBox.Parent, 'Filterleiste und Kategorien in derselben Leiste');
+    // Breit genug für eine Zeile: Sonst bricht die fließende Leiste das Filterfeld in die zweite Zeile um.
+    mHost.Width := 1600;
+    mFrame.Width := 1600;
     // Die fließende Leiste ordnet erst mit Fenster an.
     mBar.HandleNeeded;
     mBar.Realign;

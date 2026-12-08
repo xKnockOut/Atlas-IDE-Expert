@@ -5,7 +5,8 @@
 // JSON, Hex, Hinweis bei unpassender Ansicht), Baum mit Platzhalter zum Aufklappen und Kindern aus
 // Teilen, Enter/Strg+Enter im Eingabefeld, Entf auf einem Feld entfernt die
 // ganze Zeile, Knopf „Festheften“ bzw. „Lösen“, Tastenhilfe passt ihre Höhe der
-// Breite an (kein leerer Streifen unten, Baum wächst mit), Reihenfolge der Knöpfe.
+// Breite an (kein leerer Streifen unten, Baum wächst mit), Reihenfolge der Knöpfe, „Tabelle …“ erscheint, sobald
+// die IDE-Schicht den Hook nach dem Anlegen setzt.
 
 interface
 
@@ -38,6 +39,8 @@ type
     procedure KeysFollowWidth;
     [Test]
     procedure ButtonOrder;
+    [Test]
+    procedure TableButtonFollowsHook;
   end;
 
 implementation
@@ -312,6 +315,32 @@ begin
     Assert.IsTrue(mFrame.Detail.PinButton.Left < mFrame.Detail.IdeDialogButton.Left, 'Festheften vor IDE-Dialog');
     Assert.IsTrue(mFrame.Detail.IdeDialogButton.Left + mFrame.Detail.IdeDialogButton.Width <=
       mFrame.Detail.Bar.ClientWidth, 'innerhalb der Leiste');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasDebugEvaluateFrameTests.TableButtonFollowsHook;
+var
+  mHost: TForm;
+  mFrame: TAtlasDebugEvaluateFrame;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasDebugEvaluateFrame.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.HandleNeeded;
+    Assert.IsFalse(mFrame.Detail.TableButton.Visible, 'ohne Hook kein Knopf');
+    // Die IDE-Schicht setzt die Hooks erst nach dem Anlegen des Frames.
+    mFrame.Hooks.Table :=
+      procedure(ANode: IAtlasEvalNode)
+      begin
+      end;
+    mFrame.HooksChanged;
+    Assert.IsTrue(mFrame.Detail.TableButton.Visible, 'Hook gesetzt: Knopf da');
+    mFrame.Hooks.Table := nil;
+    mFrame.HooksChanged;
+    Assert.IsFalse(mFrame.Detail.TableButton.Visible, 'Hook gelöscht: Knopf weg');
   finally
     mHost.Free;
   end;

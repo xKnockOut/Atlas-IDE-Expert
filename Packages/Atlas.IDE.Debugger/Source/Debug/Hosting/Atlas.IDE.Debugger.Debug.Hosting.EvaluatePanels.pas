@@ -423,8 +423,7 @@ begin
   end;
   FTableButton := AddButton(AFrame, FBar, TAtlasDataSetTableStrings.Text(TAtlasDataSetTableTextId.EvaluateTableButton),
     TableClick);
-  // Die Tabelle gibt es nur mit Hook; die Hooks bleiben, solange das Panel lebt.
-  FTableButton.Visible := Assigned(FHooks.Table);
+  // Sichtbar nur mit Hook: Das entscheidet die Leiste des Frames (SetAvailable, HooksChanged).
   FModifyButton := AddButton(AFrame, FBar, TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluateModify),
     ModifyClick);
   FPinButton := AddButton(AFrame, FBar, TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluatePin), PinClick);

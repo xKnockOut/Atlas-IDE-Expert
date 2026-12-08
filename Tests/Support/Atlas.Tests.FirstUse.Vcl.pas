@@ -41,7 +41,8 @@ uses
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Base.Settings.Hosting.Keys,
   Atlas.IDE.Base.Settings.Hosting.Overview,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Base.Core.Problems.IdeErrors;
 
 /// <summary>Abonnenten des IDE-Themas (TAtlasUiTheme): Die Liste entsteht beim ersten Abonnenten und wird im
 /// Klassendestruktor freigegeben; ihre Kapazität wächst beim ersten Eintrag.</summary>
@@ -468,6 +469,13 @@ begin
   end;
 end;
 
+/// <summary>Versionsschlüssel der IDE (TAtlasIdeErrorSource.IdeVersion): beim ersten Aufruf in einer
+/// Klassenvariablen bis zum Programmende gemerkt (#3621).</summary>
+procedure WarmUpIdeErrorVersion;
+begin
+  TAtlasIdeErrorSource.IdeVersion;
+end;
+
 { TFirstUseVcl }
 
 class procedure TFirstUseVcl.WarmUp;
@@ -493,6 +501,7 @@ begin
   WelcomeWarmUpApplicationEvents;
   WelcomeWarmUpPictureFormats;
   DiagnosticsWarmUpFirstModal;
+  WarmUpIdeErrorVersion;
 end;
 
 end.
