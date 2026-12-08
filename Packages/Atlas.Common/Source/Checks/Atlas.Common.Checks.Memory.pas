@@ -169,12 +169,7 @@ end;
 
 function TCheckMemory.Count: Integer;
 begin
-  System.TMonitor.Enter(FLock);
-  try
-    Result := FEntries.Count;
-  finally
-    System.TMonitor.Exit(FLock);
-  end;
+  Result := TTextLocked.CountMonitored<string, TEntry>(FLock, FEntries);
 end;
 
 end.
