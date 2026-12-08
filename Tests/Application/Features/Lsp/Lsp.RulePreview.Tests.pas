@@ -63,6 +63,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Findings.Contract,
+  Atlas.Text.Json,
   Lsp.Contract,
   Lsp.Metrics,
   Lsp.Baseline,
@@ -316,33 +317,6 @@ begin
   Result := TJSONObject(mValue);
 end;
 
-function NumberAt(AObject: TJSONObject; const APath: string): Integer;
-var
-  mValue: TJSONValue;
-begin
-  mValue := AObject.FindValue(APath);
-  Assert.IsTrue(mValue is TJSONNumber, APath);
-  Result := TJSONNumber(mValue).AsInt;
-end;
-
-function BoolAt(AObject: TJSONObject; const APath: string): Boolean;
-var
-  mValue: TJSONValue;
-begin
-  mValue := AObject.FindValue(APath);
-  Assert.IsTrue(mValue is TJSONBool, APath);
-  Result := TJSONBool(mValue).AsBoolean;
-end;
-
-function TextAt(AObject: TJSONObject; const APath: string): string;
-var
-  mValue: TJSONValue;
-begin
-  mValue := AObject.FindValue(APath);
-  Assert.IsTrue(mValue is TJSONString, APath);
-  Result := TJSONString(mValue).Value;
-end;
-
 function SamplesOf(AAnswer: TJSONObject): TJSONArray;
 begin
   Assert.IsTrue(AAnswer.GetValue('samples') is TJSONArray);
@@ -391,19 +365,19 @@ begin
     mAnswer := Preview(mCommand, PreviewArguments('metric-method-length', '{"severity": "hint", "max": 3}', -1,
       100000));
     try
-      Assert.AreEqual('metric-method-length', TextAt(mAnswer, 'rule'));
-      Assert.AreEqual(3, NumberAt(mAnswer, 'total'));
-      Assert.AreEqual(3, NumberAt(mAnswer, 'next'));
-      Assert.IsTrue(BoolAt(mAnswer, 'done'));
-      Assert.AreEqual(3, NumberAt(mAnswer, 'checked'));
-      Assert.AreEqual(0, NumberAt(mAnswer, 'skipped'));
-      Assert.AreEqual(2, NumberAt(mAnswer, 'before.findings'));
-      Assert.AreEqual(2, NumberAt(mAnswer, 'before.files'));
-      Assert.AreEqual(6, NumberAt(mAnswer, 'after.findings'));
-      Assert.AreEqual(3, NumberAt(mAnswer, 'after.files'));
-      Assert.AreEqual(2, NumberAt(mAnswer, 'fixable'));
-      Assert.AreEqual(1, NumberAt(mAnswer, 'inTests'));
-      Assert.AreEqual(3, NumberAt(mAnswer, 'inBaseline'));
+      Assert.AreEqual('metric-method-length', TJsonRead.Text(mAnswer, 'rule'));
+      Assert.AreEqual(3, TJsonRead.IntOr(mAnswer, 'total', -1));
+      Assert.AreEqual(3, TJsonRead.IntOr(mAnswer, 'next', -1));
+      Assert.IsTrue(TJsonRead.Flag(mAnswer, 'done'));
+      Assert.AreEqual(3, TJsonRead.IntOr(mAnswer, 'checked', -1));
+      Assert.AreEqual(0, TJsonRead.IntOr(mAnswer, 'skipped', -1));
+      Assert.AreEqual(2, TJsonRead.IntOr(TJsonRead.Obj(mAnswer, 'before'), 'findings', -1));
+      Assert.AreEqual(2, TJsonRead.IntOr(TJsonRead.Obj(mAnswer, 'before'), 'files', -1));
+      Assert.AreEqual(6, TJsonRead.IntOr(TJsonRead.Obj(mAnswer, 'after'), 'findings', -1));
+      Assert.AreEqual(3, TJsonRead.IntOr(TJsonRead.Obj(mAnswer, 'after'), 'files', -1));
+      Assert.AreEqual(2, TJsonRead.IntOr(mAnswer, 'fixable', -1));
+      Assert.AreEqual(1, TJsonRead.IntOr(mAnswer, 'inTests', -1));
+      Assert.AreEqual(3, TJsonRead.IntOr(mAnswer, 'inBaseline', -1));
     finally
       mAnswer.Free;
     end;
@@ -425,33 +399,33 @@ begin
     // Budget 0: je Scheibe genau eine Datei, damit jede Anfrage vorankommt.
     mAnswer := Preview(mCommand, PreviewArguments('a', '"hint"', 0, 0));
     try
-      Assert.AreEqual(1, NumberAt(mAnswer, 'checked'));
-      Assert.AreEqual(1, NumberAt(mAnswer, 'next'));
-      Assert.IsFalse(BoolAt(mAnswer, 'done'));
-      Assert.AreEqual(3, NumberAt(mAnswer, 'total'));
-      Assert.AreEqual(1, NumberAt(mAnswer, 'after.findings'));
+      Assert.AreEqual(1, TJsonRead.IntOr(mAnswer, 'checked', -1));
+      Assert.AreEqual(1, TJsonRead.IntOr(mAnswer, 'next', -1));
+      Assert.IsFalse(TJsonRead.Flag(mAnswer, 'done'));
+      Assert.AreEqual(3, TJsonRead.IntOr(mAnswer, 'total', -1));
+      Assert.AreEqual(1, TJsonRead.IntOr(TJsonRead.Obj(mAnswer, 'after'), 'findings', -1));
     finally
       mAnswer.Free;
     end;
     mAnswer := Preview(mCommand, PreviewArguments('a', '"hint"', 1, 0));
     try
-      Assert.AreEqual(2, NumberAt(mAnswer, 'next'));
-      Assert.AreEqual(2, NumberAt(mAnswer, 'after.findings'), 'nur Datei B');
+      Assert.AreEqual(2, TJsonRead.IntOr(mAnswer, 'next', -1));
+      Assert.AreEqual(2, TJsonRead.IntOr(TJsonRead.Obj(mAnswer, 'after'), 'findings', -1), 'nur Datei B');
     finally
       mAnswer.Free;
     end;
     mAnswer := Preview(mCommand, PreviewArguments('a', '"hint"', 2, 0));
     try
-      Assert.AreEqual(3, NumberAt(mAnswer, 'next'));
-      Assert.IsTrue(BoolAt(mAnswer, 'done'));
+      Assert.AreEqual(3, TJsonRead.IntOr(mAnswer, 'next', -1));
+      Assert.IsTrue(TJsonRead.Flag(mAnswer, 'done'));
     finally
       mAnswer.Free;
     end;
     // Hinter dem Ende: nichts mehr, fertig.
     mAnswer := Preview(mCommand, PreviewArguments('a', '"hint"', 3, 0));
     try
-      Assert.IsTrue(BoolAt(mAnswer, 'done'));
-      Assert.AreEqual(0, NumberAt(mAnswer, 'checked'));
+      Assert.IsTrue(TJsonRead.Flag(mAnswer, 'done'));
+      Assert.AreEqual(0, TJsonRead.IntOr(mAnswer, 'checked', -1));
     finally
       mAnswer.Free;
     end;
@@ -476,9 +450,9 @@ begin
     repeat
       mAnswer := Preview(mCommand, PreviewArguments('a', '"hint"', mFrom, 0));
       try
-        Inc(mAfter, NumberAt(mAnswer, 'after.findings'));
-        mFrom := NumberAt(mAnswer, 'next');
-        if BoolAt(mAnswer, 'done') then
+        Inc(mAfter, TJsonRead.IntOr(TJsonRead.Obj(mAnswer, 'after'), 'findings', -1));
+        mFrom := TJsonRead.IntOr(mAnswer, 'next', -1);
+        if TJsonRead.Flag(mAnswer, 'done') then
         begin
           Break;
         end;
@@ -507,15 +481,15 @@ begin
     try
       Assert.AreEqual(3, SamplesOf(mAnswer).Count, '1 + 2 + 3 Stellen, die ersten drei');
       mSample := SamplesOf(mAnswer).Items[0] as TJSONObject;
-      Assert.AreEqual(FullPath('A.pas'), TextAt(mSample, 'file'));
-      Assert.AreEqual(5, NumberAt(mSample, 'line'));
-      Assert.AreEqual(2, NumberAt(mSample, 'character'));
-      Assert.AreEqual(5, NumberAt(mSample, 'endLine'));
-      Assert.AreEqual(8, NumberAt(mSample, 'endCharacter'));
-      Assert.AreEqual('Treffer in Zeile 6', TextAt(mSample, 'message'));
+      Assert.AreEqual(FullPath('A.pas'), TJsonRead.Text(mSample, 'file'));
+      Assert.AreEqual(5, TJsonRead.IntOr(mSample, 'line', -1));
+      Assert.AreEqual(2, TJsonRead.IntOr(mSample, 'character', -1));
+      Assert.AreEqual(5, TJsonRead.IntOr(mSample, 'endLine', -1));
+      Assert.AreEqual(8, TJsonRead.IntOr(mSample, 'endCharacter', -1));
+      Assert.AreEqual('Treffer in Zeile 6', TJsonRead.Text(mSample, 'message'));
       mSample := SamplesOf(mAnswer).Items[2] as TJSONObject;
-      Assert.AreEqual(FullPath('B.pas'), TextAt(mSample, 'file'));
-      Assert.AreEqual(6, NumberAt(mSample, 'line'));
+      Assert.AreEqual(FullPath('B.pas'), TJsonRead.Text(mSample, 'file'));
+      Assert.AreEqual(6, TJsonRead.IntOr(mSample, 'line', -1));
     finally
       mAnswer.Free;
     end;
@@ -539,8 +513,8 @@ begin
     mEntry := TJSONObject.ParseJSONValue(LastEntry);
     try
       Assert.IsTrue(mEntry is TJSONObject, LastEntry);
-      Assert.AreEqual('hint', TextAt(TJSONObject(mEntry), 'severity'));
-      Assert.AreEqual(40, NumberAt(TJSONObject(mEntry), 'max'));
+      Assert.AreEqual('hint', TJsonRead.Text(TJSONObject(mEntry), 'severity'));
+      Assert.AreEqual(40, TJsonRead.IntOr(TJSONObject(mEntry), 'max', -1));
     finally
       mEntry.Free;
     end;
@@ -704,9 +678,9 @@ begin
   try
     mAnswer := Preview(mCommand, PreviewArguments('a', '"hint"', -1, 100000));
     try
-      Assert.AreEqual(2, NumberAt(mAnswer, 'checked'));
-      Assert.AreEqual(1, NumberAt(mAnswer, 'skipped'));
-      Assert.AreEqual(3, NumberAt(mAnswer, 'total'));
+      Assert.AreEqual(2, TJsonRead.IntOr(mAnswer, 'checked', -1));
+      Assert.AreEqual(1, TJsonRead.IntOr(mAnswer, 'skipped', -1));
+      Assert.AreEqual(3, TJsonRead.IntOr(mAnswer, 'total', -1));
     finally
       mAnswer.Free;
     end;
@@ -739,12 +713,12 @@ begin
   try
     mAnswer := RunBaseline(mCommand, BaselineArguments('a', '"hint"'));
     try
-      Assert.AreEqual('a', TextAt(mAnswer, 'rule'));
-      Assert.AreEqual(FullPath(cBaselineFileName), TextAt(mAnswer, 'file'));
-      Assert.AreEqual('valid', TextAt(mAnswer, 'previous'));
-      Assert.AreEqual(3, NumberAt(mAnswer, 'total'), 'b in A, a in A und B');
-      Assert.AreEqual(2, NumberAt(mAnswer, 'added'));
-      Assert.AreEqual(0, NumberAt(mAnswer, 'removed'));
+      Assert.AreEqual('a', TJsonRead.Text(mAnswer, 'rule'));
+      Assert.AreEqual(FullPath(cBaselineFileName), TJsonRead.Text(mAnswer, 'file'));
+      Assert.AreEqual('valid', TJsonRead.Text(mAnswer, 'previous'));
+      Assert.AreEqual(3, TJsonRead.IntOr(mAnswer, 'total', -1), 'b in A, a in A und B');
+      Assert.AreEqual(2, TJsonRead.IntOr(mAnswer, 'added', -1));
+      Assert.AreEqual(0, TJsonRead.IntOr(mAnswer, 'removed', -1));
     finally
       mAnswer.Free;
     end;
@@ -769,9 +743,9 @@ begin
   try
     mAnswer := RunBaseline(mCommand, BaselineArguments('a', '"warning"'));
     try
-      Assert.AreEqual('none', TextAt(mAnswer, 'previous'));
-      Assert.AreEqual(2, NumberAt(mAnswer, 'total'));
-      Assert.AreEqual(2, NumberAt(mAnswer, 'added'));
+      Assert.AreEqual('none', TJsonRead.Text(mAnswer, 'previous'));
+      Assert.AreEqual(2, TJsonRead.IntOr(mAnswer, 'total', -1));
+      Assert.AreEqual(2, TJsonRead.IntOr(mAnswer, 'added', -1));
     finally
       mAnswer.Free;
     end;

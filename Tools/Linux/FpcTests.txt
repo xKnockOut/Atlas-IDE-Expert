@@ -1138,6 +1138,9 @@ Atlas.IDE.Search.Find.KeptLists.Tests
 Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
+Atlas.IDE.Rules.RulePreview.Hosting.Summary.Tests
+Atlas.IDE.Rules.RulePreview.Review.Tests
+Atlas.IDE.Rules.RulePreview.Run.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests

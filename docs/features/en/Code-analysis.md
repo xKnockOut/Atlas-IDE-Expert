@@ -64,6 +64,18 @@ Marks move along while typing.
 - A table with severity, exclusions and options of every rule
 - Search and catalog text with examples
 
+### "Check consequences …" in the rule editor (#2602)
+
+- Next to the severity of the selected rule is **"Check consequences …"**. The server checks the project with the rule as currently set (even one that is still off or has another threshold) and shows what would change, without writing anything.
+- The dialog shows:
+  - findings and files before and after, so lowering a threshold shows the additional findings
+  - how many findings have a safe fix, how many lie in test units and how many are already in the baseline
+  - up to three findings as samples; a double-click jumps to the place
+- The check runs in the background in slices, shows its progress and can be cancelled. The numbers match `AtlasServer --check`: findings minus "in the baseline" are what the check reports.
+- Buttons: **"Enable"** applies the setting, **"Enable and create baseline"** also records all current findings of exactly this rule in `atlas-baseline.json` (other rules stay untouched), **"Cancel"** changes nothing. Without a project or a running server a hint replaces the numbers.
+- Setting `rules.preview` (*Tools › Options › Atlas › Check rules*, default on); when off, the button is gone.
+- Server commands for it: [Command line](Command-line.md#rule-preview-2602).
+
 ## Check rules
 
 **386 check rules** in four categories: 254 bugs, 121 code smells, 6 vulnerabilities, 5 security hotspots. Among them:

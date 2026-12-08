@@ -310,7 +310,8 @@ begin
   Result := FRulePreview.Execute(AArguments, ACancellation);
   if Result is TJSONObject then
   begin
-    FServices.Logger.Info(Format('Probelauf einer Regel: %d von %d Dateien, %d Treffer, %d ms',
+    FServices.Logger.Info(Format(
+      'Probelauf einer Regel: %d von %d Dateien, %d Treffer, %d ms', // german-ok: Diagnoseprotokoll
       [TJSONObject(Result).GetValue<Integer>('next', -1), TJSONObject(Result).GetValue<Integer>('total', -1),
       TJSONObject(Result).GetValue<Integer>('after.findings', -1), mWatch.ElapsedMilliseconds]));
   end;
@@ -326,7 +327,8 @@ begin
   if Result is TJSONObject then
   begin
     mAnswer := TJSONObject(Result);
-    FServices.Logger.Info(Format('Baseline für eine Regel: %d Einträge (%d neu, %d entfernt), %d ms',
+    FServices.Logger.Info(Format(
+      'Baseline für eine Regel: %d Einträge (%d neu, %d entfernt), %d ms', // german-ok: Diagnoseprotokoll
       [mAnswer.GetValue<Integer>('total', -1), mAnswer.GetValue<Integer>('added', -1),
       mAnswer.GetValue<Integer>('removed', -1), mWatch.ElapsedMilliseconds]));
   end;

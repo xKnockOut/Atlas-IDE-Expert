@@ -13,6 +13,8 @@
 // über dessen Scope bereit:
 // - Befehle (Palette),
 // - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“,
+// - „Folgen prüfen …“ im Regel-Editor der Einstellungsdateien (#2602): Dienste ab der Anmeldung, zurückgenommen beim
+//   Abmelden (TAtlasRulesServerServices),
 // - Regel einstellen, unterdrücken und abschalten am Befund
 //   (IAtlasRuleActions, #1755) für Fenster, Befund-Hover und Serverfenster,
 // - den Dialog der Einstellungsdateien mit Regel-Editor
@@ -173,6 +175,7 @@ begin
   GScope := mRegistry.RegisterModule(mModule);
   TAtlasIdeRulesBaseline.Install(GScope);
   TAtlasIdeRulesMaintenance.Use(TAtlasRulesServices.Maintenance);
+  TAtlasRulesServerServices.InstallRulePreview(GScope);
   GScope.Provide(IAtlasCommandSource, mRef);
   GScope.Provide(IAtlasMenuSource, mRef);
   GScope.Provide(IAtlasBaselineSource, mRef);
@@ -197,6 +200,7 @@ procedure ReleaseModule;
 begin
   StopOwnershipHints;
   TAtlasIdeRulesMaintenance.Use(Default(TAtlasBaselineMaintenanceServices));
+  TAtlasRulesServerServices.UninstallRulePreview;
   TAtlasIdeRulesBaseline.Uninstall;
 end;
 

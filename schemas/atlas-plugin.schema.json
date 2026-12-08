@@ -5304,6 +5304,17 @@
       "x-control": "Schalter „Sammelkorrektur im Fenster Atlas-Prüfung“",
       "x-issue": "#1352"
     },
+    "RulesPreview": {
+      "type": "boolean",
+      "default": true,
+      "description": "Knopf „Folgen prüfen …“ im Regel-Editor der Prüfregeln: prüft das Projekt einmal mit der bisherigen Einstellung der Regel und einmal mit der neuen und zeigt vor dem Einschalten, wie viele Treffer sie hätte (in wie vielen Dateien, wie viele sicher korrigierbar, in Testunits, in der Baseline) samt den ersten Stellen; von dort lässt sich die Regel einschalten, auf Wunsch mit einer Baseline nur für diese Regel; aus = kein Knopf.",
+      "x-key": "rules.preview",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-control": "Schalter „Folgen prüfen im Regel-Editor“",
+      "x-issue": "#2602"
+    },
     "ProblemsMessageList": {
       "type": "boolean",
       "default": false,
