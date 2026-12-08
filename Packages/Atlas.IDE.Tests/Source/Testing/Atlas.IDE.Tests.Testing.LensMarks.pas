@@ -529,6 +529,33 @@ begin
     FBenchmarks[AIndex], Result);
 end;
 
+/// <summary>Aktion mit AHook für die Auswahl ASelection; ohne Haken nichts.</summary>
+function SelectionAction(const AHook: TAtlasTestSelectionAction; const ASelection: TAtlasTestSelection): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      if Assigned(AHook) then
+      begin
+        AHook(ASelection);
+      end;
+    end;
+end;
+
+/// <summary>Aktion mit AHook für die Datei AFileName und die Auswahl ASelection; ohne Haken nichts.</summary>
+function FileAction(const AHook: TAtlasTestFileAction; const AFileName: string;
+  const ASelection: TAtlasTestSelection): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      if Assigned(AHook) then
+      begin
+        AHook(AFileName, ASelection);
+      end;
+    end;
+end;
+
 /// <summary>Handlung des Knopfs AButton an der Marke AMark: ausführen, debuggen, vergleichen, Tabelle öffnen oder
 /// Benchmark messen (#2622, Haken Measure von AHooks).</summary>
 function ClickAction(AButton: TAtlasTestLensButton; ADebugger: TAtlasIdeTestDebugger;
@@ -539,8 +566,6 @@ var
   mLine: Integer;
   mFileName: string;
   mDebugger: TAtlasIdeTestDebugger;
-  mShow: TAtlasTestSelectionAction;
-  mMeasure: TAtlasTestFileAction;
   mOnTable: TAtlasTestsLensTableProc;
 begin
   // Nur Kopien einfangen, keine Parameter.
@@ -548,8 +573,6 @@ begin
   mLine := AMark.Line;
   mFileName := AFileName;
   mDebugger := ADebugger;
-  mShow := AHooks.Show;
-  mMeasure := AHooks.Measure;
   mOnTable := AOnTable;
   case AButton of
     TAtlasTestLensButton.Debug:
@@ -559,14 +582,7 @@ begin
           mDebugger.Debug(mFileName, mSelection);
         end;
     TAtlasTestLensButton.Compare:
-      Result :=
-        procedure
-        begin
-          if Assigned(mShow) then
-          begin
-            mShow(mSelection);
-          end;
-        end;
+      Result := SelectionAction(AHooks.Show, mSelection);
     TAtlasTestLensButton.Table:
       Result :=
         procedure
@@ -577,14 +593,7 @@ begin
           end;
         end;
     TAtlasTestLensButton.Benchmark:
-      Result :=
-        procedure
-        begin
-          if Assigned(mMeasure) then
-          begin
-            mMeasure(mFileName, mSelection);
-          end;
-        end;
+      Result := FileAction(AHooks.Measure, mFileName, mSelection);
   else
     Result :=
       procedure

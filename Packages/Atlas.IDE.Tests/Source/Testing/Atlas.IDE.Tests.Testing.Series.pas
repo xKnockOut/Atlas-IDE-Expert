@@ -76,6 +76,8 @@ type
   TAtlasTestSeries = record
   private
     function IndexOfTest(const AFullName: string): Integer;
+    function TallyOf(const AFullName: string): Integer;
+    procedure CountCase(const ACase: TTestCaseResult; AMeasured: Boolean);
   public
     Kind: TAtlasTestSeriesKind;
     Subject: TAtlasTestSeriesSubject;
@@ -190,6 +192,44 @@ begin
   end;
 end;
 
+function TAtlasTestSeries.TallyOf(const AFullName: string): Integer;
+var
+  mTally: TAtlasTestSeriesTally;
+begin
+  Result := IndexOfTest(AFullName);
+  if Result < 0 then
+  begin
+    mTally := Default(TAtlasTestSeriesTally);
+    mTally.FullName := AFullName;
+    Tests := Tests + [mTally];
+    Result := High(Tests);
+  end;
+end;
+
+procedure TAtlasTestSeries.CountCase(const ACase: TTestCaseResult; AMeasured: Boolean);
+var
+  mIndex: Integer;
+begin
+  mIndex := TallyOf(ACase.FullName);
+  if ACase.IsFailure then
+  begin
+    Inc(Tests[mIndex].Failed);
+    Tests[mIndex].Message := ACase.Message;
+  end
+  else
+  begin
+    Inc(Tests[mIndex].Passed);
+  end;
+  if AMeasured then
+  begin
+    Tests[mIndex].Durations := Tests[mIndex].Durations + [ACase.DurationMs];
+    if ACase.IsFailure then
+    begin
+      Inc(Tests[mIndex].MeasuredFailed);
+    end;
+  end;
+end;
+
 class function TAtlasTestSeries.Repeating(const ASubject: TAtlasTestSeriesSubject; const ANames: TArray<string>;
   ACount: Integer): TAtlasTestSeries;
 var
@@ -259,8 +299,6 @@ end;
 procedure TAtlasTestSeries.Add(const ARun: TTestRunResult);
 var
   mCase: TTestCaseResult;
-  mIndex: Integer;
-  mTally: TAtlasTestSeriesTally;
   mMeasured: Boolean;
 begin
   if Finished then
@@ -280,34 +318,9 @@ begin
   end;
   for mCase in ARun.Cases do
   begin
-    if mCase.Outcome = TTestOutcome.Skipped then
+    if mCase.Outcome <> TTestOutcome.Skipped then
     begin
-      Continue;
-    end;
-    mIndex := IndexOfTest(mCase.FullName);
-    if mIndex < 0 then
-    begin
-      mTally := Default(TAtlasTestSeriesTally);
-      mTally.FullName := mCase.FullName;
-      Tests := Tests + [mTally];
-      mIndex := High(Tests);
-    end;
-    if mCase.IsFailure then
-    begin
-      Inc(Tests[mIndex].Failed);
-      Tests[mIndex].Message := mCase.Message;
-    end
-    else
-    begin
-      Inc(Tests[mIndex].Passed);
-    end;
-    if mMeasured then
-    begin
-      Tests[mIndex].Durations := Tests[mIndex].Durations + [mCase.DurationMs];
-      if mCase.IsFailure then
-      begin
-        Inc(Tests[mIndex].MeasuredFailed);
-      end;
+      CountCase(mCase, mMeasured);
     end;
   end;
 end;

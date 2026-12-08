@@ -8,8 +8,8 @@
 //   der erste Start baut, die übrigen nehmen dieselbe EXE; „Testserie abbrechen“ gilt auch hier).
 // - Vorher bestimmt ein Arbeiter den Stand der Arbeitskopie (Git-Hash bzw. SVN-Revision, mit „*“ bei
 //   ungespeicherten Änderungen; ohne Versionsverwaltung ''): git und svn starten Prozesse.
-// - Danach wertet Atlas.IDE.Tests.Testing.BenchmarkEval die Dauern aus dem Bericht aus (Atlas.IDE.Tests.Testing.Benchmark)
-//   und hängt die Messung an den Speicher des Testprojekts. Der liegt in
+// - Danach wertet Atlas.IDE.Tests.Testing.BenchmarkEval die Dauern aus dem Bericht aus
+//   (Atlas.IDE.Tests.Testing.Benchmark) und hängt die Messung an den Speicher des Testprojekts. Der liegt in
 //   %LOCALAPPDATA%\Atlas\projects\tests-benchmarks\<Schlüssel>.json (Schlüssel wie die Projekt-Zusammenfassung,
 //   TAtlasTestsHost.ProjectKey) und bleibt auf diesem Rechner.
 // - Ergebnis: eine Zeile in der Meldungsansicht, das Fenster „Benchmark“ und an der Marke „Median 2,12 s ±0,05“

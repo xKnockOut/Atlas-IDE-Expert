@@ -34,6 +34,8 @@ type
     cRangeWidth = 130;
     cRunsWidth = 60;
     cChangeMinWidth = 360;
+    /// <summary>Spalte „Unterschied“: Sie füllt die Breite.</summary>
+    cChangeColumn = 5;
     cNotesHeight = 64;
     cHintHeight = 48;
     /// <summary>Einrückung der Zeile des früheren Stands.</summary>
@@ -47,8 +49,6 @@ type
     procedure DoShow; override;
   public
     constructor CreateDialog(AOwner: TComponent; const AView: TAtlasBenchmarkView);
-    /// <summary>Zeilen eintragen, sobald die Liste ein Fenster hat (auch für Tests).</summary>
-    procedure ShowRows;
     /// <summary>Modal zeigen.</summary>
     class procedure Execute(const AView: TAtlasBenchmarkView); static;
     property List: TAtlasListView read FList;
@@ -86,7 +86,7 @@ begin
   FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.BenchmarkColumnRange), cRangeWidth);
   FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.BenchmarkColumnRuns), cRunsWidth);
   FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.BenchmarkColumnChange), cChangeMinWidth);
-  FList.FillColumn(5, cChangeMinWidth);
+  FList.FillColumn(cChangeColumn, cChangeMinWidth);
   // Hinweise der Messung (Ausreißer, Fehlschläge, Grundlage des Vergleichs) und die Erklärung der Begriffe.
   mNote := AddNote(cNotesHeight);
   mNote.ShowNote(String.Join(sLineBreak, AView.Notes), TAtlasSignalKind.Warn);
@@ -103,7 +103,7 @@ end;
 procedure TAtlasTestsBenchmarkDialog.DoShow;
 begin
   inherited;
-  ShowRows;
+  Fill;
 end;
 
 procedure TAtlasTestsBenchmarkDialog.Fill;
@@ -136,14 +136,6 @@ begin
     FList.Items[0].Focused := True;
   end;
   FList.FitColumns;
-end;
-
-procedure TAtlasTestsBenchmarkDialog.ShowRows;
-begin
-  if FList.Items.Count = 0 then
-  begin
-    Fill;
-  end;
 end;
 
 class procedure TAtlasTestsBenchmarkDialog.Execute(const AView: TAtlasBenchmarkView);

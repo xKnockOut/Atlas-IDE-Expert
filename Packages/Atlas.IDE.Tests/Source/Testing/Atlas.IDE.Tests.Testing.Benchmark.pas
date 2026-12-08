@@ -245,6 +245,8 @@ const
   cDecimalsTenth = 1;
   /// <summary>Nenner der Varianz von U: n1 · n2 / 12 · (…).</summary>
   cVarianceDivisor = 12;
+  /// <summary>Stetigkeitskorrektur des Rangtests und halbes Gewicht beim Runden.</summary>
+  cHalfUnit = 0.5;
 
 { TAtlasBenchmarkTargets }
 
@@ -279,29 +281,17 @@ end;
 
 class function TAtlasBenchmarkTargets.CategoryOfSettings(const AJson: string): string;
 var
-  mRoot, mTests, mBenchmark, mValue: TJSONValue;
+  mRoot: TJSONObject;
 begin
   Result := '';
-  mRoot := TJSONObject.ParseJSONValue(AJson);
-  try
-    if mRoot is TJSONObject then
-    begin
-      mTests := TJSONObject(mRoot).GetValue(cTestsKey);
-      if mTests is TJSONObject then
-      begin
-        mBenchmark := TJSONObject(mTests).GetValue(cBenchmarkKey);
-        if mBenchmark is TJSONObject then
-        begin
-          mValue := TJSONObject(mBenchmark).GetValue(cCategoryKey);
-          if mValue is TJSONString then
-          begin
-            Result := mValue.Value;
-          end;
-        end;
-      end;
+  mRoot := TJsonRead.ParseObject(AJson);
+  if mRoot <> nil then
+  begin
+    try
+      Result := TJsonRead.StrictText(TJsonRead.Obj(TJsonRead.Obj(mRoot, cTestsKey), cBenchmarkKey), cCategoryKey);
+    finally
+      mRoot.Free;
     end;
-  finally
-    mRoot.Free;
   end;
   Result := CategoryOf(Result);
 end;
@@ -515,7 +505,7 @@ begin
     Exit;
   end;
   // Stetigkeitskorrektur: Der Abstand zum Mittel schrumpft um 0,5, nie unter null.
-  mZ := Max(0, Abs(mU - mMean) - 0.5) / Sqrt(mVariance);
+  mZ := Max(0, Abs(mU - mMean) - cHalfUnit) / Sqrt(mVariance);
   Result := TwoSidedNormal(mZ);
 end;
 
@@ -636,7 +626,7 @@ begin
   begin
     mScale := mScale * cTenth;
   end;
-  mScaled := Floor(Abs(AValue) * mScale / ADivisor + 0.5);
+  mScaled := Floor(Abs(AValue) * mScale / ADivisor + cHalfUnit);
   mDigits := IntToStr(mScaled mod mScale);
   while Length(mDigits) < ADecimals do
   begin
@@ -1028,47 +1018,60 @@ begin
   Result := Length(AEntry.Runs) > 0;
 end;
 
+/// <summary>Schlüssel und brauchbare Messungen eines Objekts aus "tests"; ohne Schlüssel oder "entries" keine.
+/// </summary>
+function EntriesOfTest(AItem: TJSONValue; out AKey: string): TArray<TAtlasBenchmarkEntry>;
+var
+  mTest: TJSONObject;
+  mEntries: TJSONArray;
+  mOne: TJSONValue;
+  mEntry: TAtlasBenchmarkEntry;
+begin
+  Result := nil;
+  mTest := TJsonRead.AsObject(AItem);
+  AKey := AnsiLowerCase(TJsonRead.Text(mTest, 'test'));
+  mEntries := TJsonRead.Items(mTest, 'entries');
+  if (AKey = '') or (mEntries = nil) then
+  begin
+    Exit;
+  end;
+  for mOne in mEntries do
+  begin
+    if EntryOf(TJsonRead.AsObject(mOne), mEntry) then
+    begin
+      Result := Result + [mEntry];
+    end;
+  end;
+end;
+
 function TAtlasBenchmarkStore.LoadJson(const AJson: string): Boolean;
 var
-  mRoot, mTest: TJSONObject;
-  mTests, mEntries: TJSONArray;
-  mItem, mOne: TJSONValue;
+  mRoot: TJSONObject;
+  mTests: TJSONArray;
+  mItem: TJSONValue;
   mKey: string;
   mEntry: TAtlasBenchmarkEntry;
 begin
   FEntries.Clear;
+  Result := False;
   mRoot := TJsonRead.ParseObject(AJson);
   if mRoot = nil then
   begin
-    Exit(False);
+    Exit;
   end;
   try
-    if TJsonRead.IntOr(mRoot, 'format', 0) <> cFormat then
-    begin
-      Exit(False);
-    end;
+    Result := TJsonRead.IntOr(mRoot, 'format', 0) = cFormat;
     mTests := TJsonRead.Items(mRoot, 'tests');
-    if mTests <> nil then
+    if Result and (mTests <> nil) then
     begin
       for mItem in mTests do
       begin
-        mTest := TJsonRead.AsObject(mItem);
-        mKey := AnsiLowerCase(TJsonRead.Text(mTest, 'test'));
-        mEntries := TJsonRead.Items(mTest, 'entries');
-        if (mKey = '') or (mEntries = nil) then
+        for mEntry in EntriesOfTest(mItem, mKey) do
         begin
-          Continue;
-        end;
-        for mOne in mEntries do
-        begin
-          if EntryOf(TJsonRead.AsObject(mOne), mEntry) then
-          begin
-            Add(mKey, mEntry);
-          end;
+          Add(mKey, mEntry);
         end;
       end;
     end;
-    Result := True;
   finally
     mRoot.Free;
   end;

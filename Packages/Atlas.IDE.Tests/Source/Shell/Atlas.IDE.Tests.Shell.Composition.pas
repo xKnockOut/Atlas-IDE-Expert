@@ -32,8 +32,8 @@
 //   Reihenfolge ausführen“, „Mit dieser Reihenfolge erneut ausführen“ und
 //   „Testserie abbrechen“ (#1782, Atlas.IDE.Tests.Testing.SeriesRun; Kontextmenü einer
 //   Testunit und Palette; der Prozessläufer fragt den Abbruch der Serie ab) und „Benchmark messen“ (#2622,
-//   Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark am Cursor, dazu der Knopf der Testlinse und der Eintrag
-//   im Fenster „Atlas-Tests“),
+//   Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark am Cursor, dazu der Knopf der Testlinse und der
+//   Eintrag im Fenster „Atlas-Tests“),
 // - die Marke „getestet von“ an Methoden normaler Units (#1778),
 // - die Ablage des letzten Testlaufs für KI-Assistenten (#2409, tests.lastRun; Atlas.IDE.Tests.Testing.LastRunStore),
 // - die Schicht der Testabdeckung in der Rinne (#275, IAtlasGutterLayer) mit den Befehlen „Testabdeckung laden …“
@@ -77,7 +77,6 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tests.Testing.Debug, // TAtlasTestCompareHooks
   Atlas.IDE.Tests.Testing.Output,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.OnSaveRuns,
@@ -190,23 +189,18 @@ begin
   Result := GScope;
 end;
 
-/// <summary>Knopf „Vergleichen“ der Testmarke (#1779); die Lens lebt kürzer als der Vergleich.</summary>
-function CompareHooks: TAtlasTestCompareHooks;
-begin
-  Result := ResultCompareHooks;
-  // Serie (#1782): ihr Ergebnis an der Marke.
-  Result.Series := GSeries.MarkOf;
-  // Benchmark (#2622): Knopf „Benchmark messen“ und sein Ergebnis an der Marke.
-  Result.Measure := GBenchmark.MeasureSelection;
-  Result.BenchmarkMark := GBenchmark.MarkOf;
-end;
-
 /// <summary>Teile für die Marken im Editor (Shell.Lenses).</summary>
 function LensParts: TAtlasTestsLensParts;
 begin
   Result := Default(TAtlasTestsLensParts);
   Result.Queries := StateQueries(StaleKeys());
-  Result.Compare := CompareHooks;
+  // Knopf „Vergleichen“ der Testmarke (#1779); die Lens lebt kürzer als der Vergleich.
+  Result.Compare := ResultCompareHooks;
+  // Serie (#1782): ihr Ergebnis an der Marke.
+  Result.Compare.Series := GSeries.MarkOf;
+  // Benchmark (#2622): Knopf „Benchmark messen“ und sein Ergebnis an der Marke.
+  Result.Compare.Measure := GBenchmark.MeasureSelection;
+  Result.Compare.BenchmarkMark := GBenchmark.MarkOf;
   Result.OnTable := OpenCaseTable;
   Result.ScopeOf := ModuleScope;
   Result.StaleKeys := StaleKeys();
