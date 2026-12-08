@@ -594,6 +594,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Flow.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.StructureSwitch.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.InsightManagerSwitch.pas"/>
+        <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.InsightManagerStore.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Signal.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Registry.pas"/>

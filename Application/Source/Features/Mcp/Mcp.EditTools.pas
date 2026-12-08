@@ -1228,9 +1228,10 @@ begin
     begin
       mReport.AppendFormat(cTexts[TEditToolsText.NotTouchedUnsavedChangesIn].Text, [mFileName]).AppendLine;
     end;
+    // Andere Dateien (.dproj zur .dpr) haben keinen eigenen Diff: Er steht bei der Datei, zu der sie gehören.
     for mResult in ARun.Files do
     begin
-      if mResult.Changed then
+      if mResult.Changed and (mResult.Diff <> '') then
       begin
         mReport.AppendLine.Append(mResult.Diff);
       end;

@@ -162,7 +162,7 @@ const
   cIconSize = 16;
   /// <summary>Leiste bei 96 dpi: Abstand nach der Bereichsliste und zwischen Steuerelementen, Höhe der Knöpfe,
   /// Breiten der Umschalter je Art, der Klapplisten Kategorie und Gruppierung, des Knopfs „Offene zuerst“ und des
-  /// Textfilters, Abstand oben des Textfilters.</summary>
+  /// Textfilters.</summary>
   cScopeGap = 6;
   cControlGap = 4;
   cButtonHeight = 22;
@@ -171,7 +171,6 @@ const
   cGroupingWidth = 120;
   cOpenFirstWidth = 110;
   cFilterWidth = 200;
-  cFilterTop = 3;
   /// <summary>Grün der Live-Anzeige, wenn die Prüfung beim Tippen läuft.</summary>
   cLiveColor = $0050A030;
 
@@ -306,10 +305,12 @@ begin
   // Pfeil runter in die Liste samt erster Zeile bleibt beim Fenster.
   mFilterBar.OnEditKeyDown := FilterKeyDown;
   FFilter := mFilterBar.Edit;
+  // Rand an der Leiste statt am Feld: In der fließenden Leiste zählt nur AlignWithMargins (Top wird übergangen);
+  // ohne Rand saß die Filterleiste oben an der Kante und dicht am Nachbarn, höher als Auswahllisten und Knöpfe.
   FFilter.AlignWithMargins := False;
+  mFilterBar.AlignWithMargins := True;
   FFilter.TextHint := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsFilterHint);
   mFilterBar.FitToEdit;
-  mFilterBar.Top := MulDiv(cFilterTop, CurrentPPI, 96);
   mFilterBar.Left := FOpenFirst.Left + FOpenFirst.Width + MulDiv(cControlGap, CurrentPPI, 96);
   mFilterBar.Width := MulDiv(cFilterWidth, CurrentPPI, 96);
   // Filter „Quelle“ (#1819): erst mit ShowIdeErrors sichtbar.

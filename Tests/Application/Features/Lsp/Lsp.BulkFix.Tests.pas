@@ -3,7 +3,8 @@
 // Tests für den Befehl atlas.server.fixFindings (#1352): Antwort mit
 // Zusammenfassung, Diff und WorkspaceEdit je Datei, nur geänderte Dateien,
 // Baseline-Treffer bleiben, Fehler bei fehlenden Regeln und zu niedriger
-// Untergrenze.
+// Untergrenze. Der Formular-Kommentar der .dpr ändert die .dproj im selben Edit
+// mit (Dateien auf der Platte, die Regel liest die .dproj dort).
 
 interface
 
@@ -13,7 +14,11 @@ uses
 type
   [TestFixture]
   TLspBulkFixTests = class
+  private
+    FFolder: string;
   public
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure AnswersWithDiffAndEdit;
     [Test]
@@ -22,12 +27,15 @@ type
     procedure BaselineFindingsStay;
     [Test]
     procedure RefusesMissingRulesAndLowerConfidence;
+    [Test]
+    procedure FormCommentAlsoChangesProject;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
@@ -38,24 +46,40 @@ uses
   Rules.CheckContext,
   Atlas.Common.Documents.Uris,
   Lsp.BulkFix,
-  Atlas.Tests.LspRules;
+  Atlas.Tests.LspRules,
+  Atlas.Tests.TempFolder;
 
 const
   cAssignedFree = 'unit U;'#13#10#13#10'interface'#13#10#13#10'uses'#13#10'  System.Classes;'#13#10#13#10 +
     'implementation'#13#10#13#10'procedure Weg(AList: TStringList);'#13#10'begin'#13#10 +
     '  if Assigned(AList) then'#13#10'    AList.Free;'#13#10'end;'#13#10#13#10'end.'#13#10;
   cClean = 'unit V;'#13#10#13#10'interface'#13#10#13#10'implementation'#13#10#13#10'end.'#13#10;
+  cKasse = 'program Kasse;'#13#10'uses'#13#10'  Vcl.Forms,'#13#10'  Kunden in ''Kunden.pas'';'#13#10 +
+    '{$R *.res}'#13#10'begin'#13#10'end.'#13#10;
+  cKasseProject = '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'#13#10 +
+    '    <PropertyGroup>'#13#10'        <MainSource>Kasse.dpr</MainSource>'#13#10'    </PropertyGroup>'#13#10 +
+    '    <ItemGroup>'#13#10 +
+    '        <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#13#10 +
+    '        <DCCReference Include="Kunden.pas"/>'#13#10'    </ItemGroup>'#13#10'</Project>'#13#10;
+  cKunden = 'unit Kunden;'#13#10'interface'#13#10'uses Vcl.Forms;'#13#10'type'#13#10 +
+    '  TfrmKunden = class(TForm)'#13#10'  end;'#13#10'implementation'#13#10'{$R *.dfm}'#13#10'end.'#13#10;
+  cKundenForm = 'object frmKunden: TfrmKunden'#13#10'end'#13#10;
 
 var
   Baseline: IRuleBaseline;
 
-/// <summary>Text der Testdatei AFileName (U.pas, V.pas); '' für jede andere.</summary>
+/// <summary>Text der Testdatei AFileName (U.pas, V.pas, sonst von der Platte); '' für jede andere.</summary>
 function TextOf(const AFileName: string): string;
 var
   mName: string;
 begin
   mName := LowerCase(ExtractFileName(AFileName));
   Result := '';
+  // Dateien auf der Platte (Formular-Kommentar): wie der Editor ohne offenen Puffer.
+  if TFile.Exists(AFileName) then
+  begin
+    Result := TFile.ReadAllText(AFileName, TEncoding.UTF8);
+  end;
   if mName = 'u.pas' then
   begin
     Result := cAssignedFree;
@@ -104,6 +128,43 @@ begin
 end;
 
 { TLspBulkFixTests }
+
+procedure TLspBulkFixTests.TearDown;
+begin
+  TTestTempFolder.Remove(FFolder);
+end;
+
+procedure TLspBulkFixTests.FormCommentAlsoChangesProject;
+var
+  mAnswer, mFile, mChanges: TJSONObject;
+  mDpr, mDproj, mDiff: string;
+begin
+  Baseline := nil;
+  FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasBulkFixForm' + IntToStr(Random(MaxInt)));
+  TDirectory.CreateDirectory(FFolder);
+  mDpr := TPath.Combine(FFolder, 'Kasse.dpr');
+  mDproj := TPath.Combine(FFolder, 'Kasse.dproj');
+  TFile.WriteAllText(mDpr, cKasse);
+  TFile.WriteAllText(mDproj, cKasseProject);
+  TFile.WriteAllText(TPath.Combine(FFolder, 'Kunden.pas'), cKunden);
+  TFile.WriteAllText(TPath.Combine(FFolder, 'Kunden.dfm'), cKundenForm);
+  mAnswer := Execute('[{"rules": ["project-form-comment"], "files": ["' + mDpr.Replace('\', '\\') + '"]}]');
+  try
+    Assert.AreEqual(1, mAnswer.GetValue<TJSONArray>('files').Count, mAnswer.ToJSON);
+    mFile := mAnswer.GetValue<TJSONArray>('files').Items[0] as TJSONObject;
+    Assert.AreEqual(1, mFile.GetValue<Integer>('fixes'));
+    mDiff := mFile.GetValue<string>('diff');
+    Assert.IsTrue(Pos('+  Kunden in ''Kunden.pas'' {frmKunden};', mDiff) > 0, mDiff);
+    Assert.IsTrue(Pos('+++ b/Kasse.dproj', mDiff) > 0, mDiff);
+    Assert.IsTrue(Pos('<Form>frmKunden</Form>', mDiff) > 0, mDiff);
+    mChanges := mFile.GetValue<TJSONObject>('edit').GetValue<TJSONObject>('changes');
+    Assert.AreEqual(2, mChanges.Count);
+    Assert.IsNotNull(mChanges.GetValue(TDocumentUris.FromPath(mDpr)));
+    Assert.IsNotNull(mChanges.GetValue(TDocumentUris.FromPath(mDproj)));
+  finally
+    mAnswer.Free;
+  end;
+end;
 
 procedure TLspBulkFixTests.AnswersWithDiffAndEdit;
 var

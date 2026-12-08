@@ -11,6 +11,14 @@
 // TWindowsSharedRead in TFileEncoding.Reader ein, das Plugin liest über
 // TAtlasTextFile.ReadAllBytes.
 // Fehler als Ausnahme der RTL (EFOpenError, EReadError) wie bei TFile.ReadAllBytes;
+// Beim Ersetzen bleibt, was der alten Datei gehört (TAtlasAtomicReplace.Keep):
+// Zugriffsrechte (DACL) und Besitzer, die Attribute Versteckt, System und
+// „nicht indizieren“, die Erstellungszeit und benannte Datenströme gehen auf
+// die Nachbardatei über, bevor sie an die Stelle der alten tritt. Eine neue
+// Datei bekäme sonst nur, was der Ordner vererbt. Eine schreibgeschützte Datei
+// und eine mit weiteren Namen (Hardlinks) meldet Keep dem Aufrufer: Die erste
+// bleibt unverändert, die zweite wird an Ort und Stelle geschrieben, weil das
+// Umbenennen die Namen trennte.
 // TryReadAllBytes meldet sie ohne Ausnahme. Wer mit fehlenden oder gesperrten
 // Dateien rechnet (Datendateien von Atlas während eines Builds), nimmt TryReadAllBytes:
 // In der IDE kostet jede Ausnahme Hunderte Millisekunden (exceptiondiag sammelt den Stapel).
@@ -32,6 +40,17 @@ type
     class function TryReadAllBytes(const AFileName: string; out ABytes: TBytes): Boolean; static;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Wie eine vorhandene Zieldatei zu ersetzen ist (TAtlasAtomicReplace.Keep).</summary>
+  TAtlasReplaceTarget = (
+    /// <summary>Durch die Nachbardatei ersetzen.</summary>
+    Replaceable,
+    /// <summary>Hat weitere Namen (Hardlinks): an Ort und Stelle schreiben, damit sie zusammenbleiben.</summary>
+    Linked,
+    /// <summary>Schreibgeschützt: nicht schreiben.</summary>
+    ReadOnly);
+{$SCOPEDENUMS OFF}
+
   /// <summary>
   /// Ersetzt eine Datei in einem Schritt durch eine vollständig geschriebene Nachbardatei (gemeinsam für Server
   /// und Plugin): mit POSIX-Semantik, wo Windows und das Dateisystem es können (Leser, die Löschen teilen, lesen
@@ -52,6 +71,18 @@ type
     class function TryReplace(const ASource, ATarget: string; out AError: Cardinal): Boolean; static;
     /// <summary>Bis zu cAttempts Versuche im Abstand von cWaitMs; False mit dem letzten Fehlercode.</summary>
     class function Replace(const ASource, ATarget: string; out AError: Cardinal): Boolean; static;
+    /// <summary>Vor dem Ersetzen: überträgt Zugriffsrechte, Besitzer, Attribute, Erstellungszeit und benannte
+    /// Datenströme der vorhandenen ATarget auf die fertige Nachbardatei ASource (nach Kräften, ohne Ausnahme)
+    /// und sagt, wie ATarget zu ersetzen ist. Ohne ATarget Replaceable; bei ReadOnly und Linked bleibt ASource
+    /// unberührt.</summary>
+    class function Keep(const ASource, ATarget: string): TAtlasReplaceTarget; static;
+  end;
+
+  /// <summary>Dateiversion aus den Versionsangaben einer Programmdatei.</summary>
+  TAtlasFileVersion = record
+  public
+    /// <summary>Dateiversion von AFileName als „1.2.3.4“; leer ohne Datei oder ohne Versionsangaben.</summary>
+    class function Read(const AFileName: string): string; static;
   end;
 
 implementation
@@ -177,7 +208,212 @@ begin
     (AError = ERROR_INVALID_FUNCTION);
 end;
 
+const
+  // Aus accctrl.h und winnt.h; eigene Deklarationen, unabhängig von der Delphi-Version.
+  cFileObject = 1; // SE_FILE_OBJECT
+  cOwnerInformation = $00000001;
+  cDaclInformation = $00000004;
+  cProtectedDaclInformation = $80000000;
+  cUnprotectedDaclInformation = $20000000;
+  cDaclProtected = $1000; // SE_DACL_PROTECTED
+  cFindStreamInfoStandard = 0;
+  // Hauptstrom der Datei in der Liste von FindFirstStreamW.
+  cMainStream = '::$DATA';
+  // Größere benannte Ströme bleiben aus (üblich sind wenige Bytes, etwa Zone.Identifier).
+  cMaxStreamBytes = 1024 * 1024;
+  // Attribute, die der Datei gehören und nicht aus dem Schreiben entstehen. Archiv bleibt, wie Windows es an der
+  // neuen Datei setzt: Sie ist geändert.
+  cKeptAttributes = FILE_ATTRIBUTE_HIDDEN or FILE_ATTRIBUTE_SYSTEM or FILE_ATTRIBUTE_NOT_CONTENT_INDEXED;
+
+type
+  /// <summary>WIN32_FIND_STREAM_DATA.</summary>
+  TFindStreamData = record
+    StreamSize: Int64;
+    StreamName: array[0..MAX_PATH + 35] of WideChar;
+  end;
+
+function NamedSecurityInfo(AName: PWideChar; AObjectType, AInformation: DWORD; AOwner, AGroup, ADacl,
+  ASacl: PPointer; var ADescriptor: Pointer): DWORD; stdcall; external advapi32 name 'GetNamedSecurityInfoW';
+function SetNamedSecurity(AName: PWideChar; AObjectType, AInformation: DWORD; AOwner, AGroup, ADacl,
+  ASacl: Pointer): DWORD; stdcall; external advapi32 name 'SetNamedSecurityInfoW';
+function DescriptorControl(ADescriptor: Pointer; var AControl: Word; var ARevision: DWORD): BOOL; stdcall;
+  external advapi32 name 'GetSecurityDescriptorControl';
+function FindFirstStream(AFileName: PWideChar; AInfoLevel: DWORD; AData: Pointer; AFlags: DWORD): THandle; stdcall;
+  external kernel32 name 'FindFirstStreamW';
+function FindNextStream(AFind: THandle; AData: Pointer): BOOL; stdcall; external kernel32 name 'FindNextStreamW';
+
+/// <summary>Zugriffsrechte (DACL, mit oder ohne Vererbung wie bei ATarget) und Besitzer von ATarget auf ASource.
+/// Den Besitzer setzt Windows nur, wenn der Benutzer das darf; sonst bleibt der Schreiber Besitzer.</summary>
+procedure CopySecurity(const ASource, ATarget: string);
+var
+  mDescriptor, mOwner, mDacl: Pointer;
+  mControl: Word;
+  mRevision, mInformation: DWORD;
+begin
+  mDescriptor := nil;
+  mOwner := nil;
+  mDacl := nil;
+  if NamedSecurityInfo(PChar(ATarget), cFileObject, cOwnerInformation or cDaclInformation, @mOwner, nil, @mDacl, nil,
+    mDescriptor) <> ERROR_SUCCESS then
+  begin
+    Exit;
+  end;
+  try
+    if mDacl <> nil then
+    begin
+      mControl := 0;
+      mRevision := 0;
+      mInformation := cDaclInformation or cUnprotectedDaclInformation;
+      if DescriptorControl(mDescriptor, mControl, mRevision) and ((mControl and cDaclProtected) <> 0) then
+      begin
+        mInformation := cDaclInformation or cProtectedDaclInformation;
+      end;
+      SetNamedSecurity(PChar(ASource), cFileObject, mInformation, nil, nil, mDacl, nil);
+    end;
+    if mOwner <> nil then
+    begin
+      SetNamedSecurity(PChar(ASource), cFileObject, cOwnerInformation, mOwner, nil, nil, nil);
+    end;
+  finally
+    LocalFree(HLOCAL(mDescriptor));
+  end;
+end;
+
+/// <summary>Schreibt ABytes in den Strom AName (Datei:Strom:$DATA); False, wenn es nicht ging.</summary>
+function WriteStream(const AName: string; const ABytes: TBytes): Boolean;
+var
+  mHandle: THandle;
+  mWritten: DWORD;
+begin
+  mHandle := CreateFile(PChar(AName), GENERIC_WRITE, 0, nil, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+  if mHandle = INVALID_HANDLE_VALUE then
+  begin
+    Exit(False);
+  end;
+  try
+    mWritten := 0;
+    Result := (Length(ABytes) = 0) or
+      (WriteFile(mHandle, ABytes[0], Length(ABytes), mWritten, nil) and (Integer(mWritten) = Length(ABytes)));
+  finally
+    CloseHandle(mHandle);
+  end;
+end;
+
+/// <summary>Benannte Datenströme von ATarget (etwa Zone.Identifier) auf ASource; ohne NTFS gibt es keine.
+/// </summary>
+procedure CopyStreams(const ASource, ATarget: string);
+var
+  mFind: THandle;
+  mData: TFindStreamData;
+  mName: string;
+  mBytes: TBytes;
+begin
+  FillChar(mData, SizeOf(mData), 0);
+  mFind := FindFirstStream(PChar(ATarget), cFindStreamInfoStandard, @mData, 0);
+  if mFind = INVALID_HANDLE_VALUE then
+  begin
+    Exit;
+  end;
+  try
+    repeat
+      // Name mit Doppelpunkt vorn und Art hinten: ':Zone.Identifier:$DATA'.
+      mName := mData.StreamName;
+      if (mName <> '') and not SameText(mName, cMainStream) and (mData.StreamSize <= cMaxStreamBytes) and
+        TAtlasSharedRead.TryReadAllBytes(ATarget + mName, mBytes) then
+      begin
+        WriteStream(ASource + mName, mBytes);
+      end;
+    until not FindNextStream(mFind, @mData);
+  finally
+    Winapi.Windows.FindClose(mFind);
+  end;
+end;
+
+/// <summary>Zahl der Namen und Erstellungszeit von AFileName; False, wenn sie sich nicht öffnen lässt.</summary>
+function FileFacts(const AFileName: string; out ALinks: DWORD; out ACreated: TFileTime): Boolean;
+var
+  mHandle: THandle;
+  mInfo: TByHandleFileInformation;
+begin
+  ALinks := 1;
+  ACreated := Default(TFileTime);
+  // Ohne Zugriffsrecht auf den Inhalt: Es geht nur um die Angaben zur Datei.
+  mHandle := CreateFile(PChar(AFileName), 0, FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE, nil,
+    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  if mHandle = INVALID_HANDLE_VALUE then
+  begin
+    Exit(False);
+  end;
+  try
+    Result := GetFileInformationByHandle(mHandle, mInfo);
+    if Result then
+    begin
+      ALinks := mInfo.nNumberOfLinks;
+      ACreated := mInfo.ftCreationTime;
+    end;
+  finally
+    CloseHandle(mHandle);
+  end;
+end;
+
+/// <summary>Setzt die Erstellungszeit von AFileName; die übrigen Zeiten bleiben.</summary>
+procedure SetCreated(const AFileName: string; const ACreated: TFileTime);
+var
+  mHandle: THandle;
+begin
+  mHandle := CreateFile(PChar(AFileName), FILE_WRITE_ATTRIBUTES,
+    FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE, nil, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  if mHandle = INVALID_HANDLE_VALUE then
+  begin
+    Exit;
+  end;
+  try
+    SetFileTime(mHandle, @ACreated, nil, nil);
+  finally
+    CloseHandle(mHandle);
+  end;
+end;
+
 { TAtlasAtomicReplace }
+
+class function TAtlasAtomicReplace.Keep(const ASource, ATarget: string): TAtlasReplaceTarget;
+var
+  mAttributes, mOwn, mLinks: DWORD;
+  mCreated: TFileTime;
+  mKnown: Boolean;
+begin
+  Result := TAtlasReplaceTarget.Replaceable;
+  mAttributes := GetFileAttributes(PChar(ATarget));
+  if mAttributes = INVALID_FILE_ATTRIBUTES then
+  begin
+    Exit;
+  end;
+  if (mAttributes and FILE_ATTRIBUTE_READONLY) <> 0 then
+  begin
+    Exit(TAtlasReplaceTarget.ReadOnly);
+  end;
+  mKnown := FileFacts(ATarget, mLinks, mCreated);
+  if mKnown and (mLinks > 1) then
+  begin
+    Exit(TAtlasReplaceTarget.Linked);
+  end;
+  // Ströme zuerst: Jeder neue Strom ändert die Datei. Die Attribute zuletzt: Versteckte und Systemdateien
+  // lassen sich mit CREATE_ALWAYS nicht mehr anlegen.
+  CopyStreams(ASource, ATarget);
+  CopySecurity(ASource, ATarget);
+  if mKnown then
+  begin
+    SetCreated(ASource, mCreated);
+  end;
+  if (mAttributes and cKeptAttributes) <> 0 then
+  begin
+    mOwn := GetFileAttributes(PChar(ASource));
+    if mOwn <> INVALID_FILE_ATTRIBUTES then
+    begin
+      SetFileAttributes(PChar(ASource), mOwn or (mAttributes and cKeptAttributes));
+    end;
+  end;
+end;
 
 class function TAtlasAtomicReplace.TryReplace(const ASource, ATarget: string; out AError: Cardinal): Boolean;
 begin
@@ -207,6 +443,33 @@ begin
     Sleep(cWaitMs);
     Result := TryReplace(ASource, ATarget, AError);
   end;
+end;
+
+{ TAtlasFileVersion }
+
+class function TAtlasFileVersion.Read(const AFileName: string): string;
+var
+  mHandle, mSize, mLength_: Cardinal;
+  mBuffer: TBytes;
+  mInfo: PVSFixedFileInfo;
+begin
+  Result := '';
+  mSize := GetFileVersionInfoSize(PChar(AFileName), mHandle);
+  if mSize = 0 then
+  begin
+    Exit;
+  end;
+  SetLength(mBuffer, mSize);
+  if not GetFileVersionInfo(PChar(AFileName), 0, mSize, @mBuffer[0]) then
+  begin
+    Exit;
+  end;
+  if not VerQueryValue(@mBuffer[0], '\', Pointer(mInfo), mLength_) or (mLength_ = 0) then
+  begin
+    Exit;
+  end;
+  Result := Format('%d.%d.%d.%d', [HiWord(mInfo.dwFileVersionMS), LoWord(mInfo.dwFileVersionMS),
+    HiWord(mInfo.dwFileVersionLS), LoWord(mInfo.dwFileVersionLS)]);
 end;
 
 class function TAtlasSharedRead.ReadAllBytes(const AFileName: string): TBytes;

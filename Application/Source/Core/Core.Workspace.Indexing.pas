@@ -369,7 +369,8 @@ procedure TCoreWorkspaceIndexing.PrepareCache(const ALoaded: TCoreLoadedProject;
 var
   mFiles: TCoreCacheFiles;
 begin
-  mFiles := TCoreCacheFiles.Create(ARequest.CacheFile, ARequest.LibraryCacheFile, ARequest.SearchCacheFile);
+  mFiles := TCoreCacheFiles.Create(ARequest.CacheFile, ARequest.LibraryCacheFile, ARequest.SearchCacheFile,
+    ARequest.LibraryPathCacheFile);
   ARequest.ReadOnlyCache := not FParts.Cache.Lock(mFiles, TCoreIndexRequests.CacheOriginOf(ALoaded.Project,
     FParts.Root), ASettings);
   if ARequest.ReadOnlyCache then
@@ -401,7 +402,7 @@ begin
   mFiles.ProjectFiles := ARequest.Files;
   mFiles.SearchFiles := ARequest.SearchFiles;
   FParts.State.SetIndexedFiles(mFiles);
-  FParts.Cache.SetFiles(TCoreCacheFiles.Create(ARequest.CacheFile, ARequest.LibraryCacheFile, ''));
+  FParts.Cache.SetFiles(TCoreCacheFiles.Create(ARequest.CacheFile, ARequest.LibraryCacheFile, '', ''));
 end;
 
 function TCoreWorkspaceIndexing.Start(const ALoaded: TCoreLoadedProject; const ASettings: TServerSettings): Boolean;

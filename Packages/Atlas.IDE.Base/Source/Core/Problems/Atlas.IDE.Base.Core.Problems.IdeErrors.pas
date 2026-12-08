@@ -11,7 +11,9 @@
 // lange (TAtlasIdeErrorPause), fragt Atlas in dieser Delphi-Version nicht mehr
 // nach, auch in späteren Sitzungen (problems.ideErrorsSlowIn), und sagt es
 // einmal über AReport (der Adapter schreibt ins Meldungsfenster). Wieder
-// einschalten von problems.ideErrors in den Optionen versucht es neu.
+// einschalten von problems.ideErrors in den Optionen versucht es neu, ebenso
+// eine neue Delphi-Version oder ein Update der IDE (IdeVersion nennt auch die
+// Dateiversion der IDE).
 
 interface
 
@@ -24,6 +26,7 @@ type
   TAtlasIdeErrorSource = class
   private class var
     FPause: TAtlasIdeErrorPause;
+    FVersion: string;
   public
     /// <summary>Plugin und Probleme an und problems.ideErrors an (#1819).</summary>
     class function Enabled: Boolean; static;
@@ -32,7 +35,8 @@ type
     /// AReport (falls gesetzt) einmal den Hinweis.</summary>
     class function Query(const AFileName: string; const AReport: TProc<string>;
       out AProblems: TArray<TAtlasProblem>): Boolean; static;
-    /// <summary>Delphi-Version für problems.ideErrorsSlowIn (CompilerVersion des Plugins, z. B. "37").</summary>
+    /// <summary>Delphi-Version für problems.ideErrorsSlowIn: CompilerVersion des Plugins und Dateiversion der
+    /// laufenden IDE (z. B. "37 37.0.57242.3601"), einmal je Sitzung gelesen.</summary>
     class function IdeVersion: string; static;
   end;
 
@@ -47,7 +51,8 @@ uses
   System.Diagnostics,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.Rules,
-  Atlas.IDE.Base.Platform.Problems.Texts;
+  Atlas.IDE.Base.Platform.Problems.Texts,
+  Atlas.WinBase.Files;
 
 /// <summary>Quelle des ersten laufenden Moduls; False ohne.</summary>
 function Find(out ASource: IAtlasIdeErrors): Boolean;
@@ -84,7 +89,11 @@ end;
 
 class function TAtlasIdeErrorSource.IdeVersion: string;
 begin
-  Result := IntToStr(Trunc(CompilerVersion));
+  if FVersion = '' then
+  begin
+    FVersion := TAtlasIdeErrorPause.VersionKey(IntToStr(Trunc(CompilerVersion)), TAtlasFileVersion.Read(ParamStr(0)));
+  end;
+  Result := FVersion;
 end;
 
 class function TAtlasIdeErrorSource.Enabled: Boolean;

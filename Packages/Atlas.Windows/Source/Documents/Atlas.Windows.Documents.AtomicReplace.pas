@@ -4,16 +4,21 @@
 // TAtlasAtomicReplace (Atlas.WinBase.Files, dasselbe Ersetzen wie im Plugin)
 // in TAtomicFile.Replacer ein: POSIX-Ersetzen, das auch gelingt, solange
 // andere die Datei lesen und Löschen teilen, mit Rückfall auf MoveFileEx und
-// Wiederholungen, solange ein fremdes Programm die Datei kurz sperrt.
+// Wiederholungen, solange ein fremdes Programm die Datei kurz sperrt. Dazu
+// TAtlasAtomicReplace.Keep in TAtomicFile.Keeper: Zugriffsrechte, Besitzer,
+// Attribute, Erstellungszeit und benannte Datenströme der alten Datei gehen
+// auf die neue über; schreibgeschützte Dateien bleiben, Dateien mit weiteren
+// Namen (Hardlinks) schreibt TAtomicFile an Ort und Stelle.
 
 interface
 
 type
   TWindowsAtomicReplace = record
   public
-    /// <summary>Trägt TAtlasAtomicReplace.Replace in TAtomicFile.Replacer ein.</summary>
+    /// <summary>Trägt TAtlasAtomicReplace.Replace in TAtomicFile.Replacer und TAtlasAtomicReplace.Keep in
+    /// TAtomicFile.Keeper ein.</summary>
     class procedure Install; static;
-    /// <summary>Nimmt es wieder heraus.</summary>
+    /// <summary>Nimmt beide wieder heraus.</summary>
     class procedure Uninstall; static;
   end;
 
@@ -34,11 +39,25 @@ begin
     begin
       Result := TAtlasAtomicReplace.Replace(ASource, ATarget, mError);
     end;
+  TAtomicFile.Keeper :=
+    function(const ASource, ATarget: string): TAtomicTargetKind
+    begin
+      Result := TAtomicTargetKind.Replaceable;
+      case TAtlasAtomicReplace.Keep(ASource, ATarget) of
+        TAtlasReplaceTarget.Replaceable:
+          Result := TAtomicTargetKind.Replaceable;
+        TAtlasReplaceTarget.Linked:
+          Result := TAtomicTargetKind.Linked;
+        TAtlasReplaceTarget.ReadOnly:
+          Result := TAtomicTargetKind.ReadOnly;
+      end;
+    end;
 end;
 
 class procedure TWindowsAtomicReplace.Uninstall;
 begin
   TAtomicFile.Replacer := nil;
+  TAtomicFile.Keeper := nil;
 end;
 
 end.

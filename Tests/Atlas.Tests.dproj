@@ -603,6 +603,7 @@
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.PathCanonicalizer.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.SharedRead.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.AtomicReplace.Tests.pas"/>
+        <DCCReference Include="Linux\Documents\Atlas.Linux.Documents.AtomicReplace.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.FileWatcher.Tests.pas"/>
         <DCCReference Include="Windows\Process\Atlas.Windows.Process.Instances.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Lexer.Tests.pas"/>
@@ -2298,6 +2299,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Session.Sources.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Session\Atlas.IDE.Base.Core.Session.InsightManager.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Session.InsightManager.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Editor\Atlas.IDE.Base.Platform.InsightManagerStore.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.InsightManagerStore.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Host.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.IndexStore.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Status.Tests.pas"/>

@@ -20,6 +20,9 @@ type
     procedure SlowRequestPausesForTheSession;
     [Test]
     procedure SlowVersionIsRemembered;
+    /// <summary>Die Sperre fällt auch mit einem Update der IDE, nicht nur mit einer neuen Delphi-Version.</summary>
+    [Test]
+    procedure IdeUpdateAsksAgain;
     [Test]
     procedure SwitchingOnAgainForgetsSlowVersion;
     [Test]
@@ -140,6 +143,22 @@ begin
   Assert.IsFalse(mPause.PausedFor('36', '37'), 'andere Version fragt wieder');
   Assert.IsTrue(mPause.Took(TAtlasIdeErrorPause.cLimitMs + 1));
   Assert.IsTrue(mPause.PausedFor('', '37'), 'Pause der Sitzung gilt weiter');
+end;
+
+procedure TAtlasIdeErrorsTests.IdeUpdateAsksAgain;
+var
+  mPause: TAtlasIdeErrorPause;
+  mOld, mNew: string;
+begin
+  // Ein Update von Delphi kann den langsamen Abruf beheben: Die gemerkte Version nennt auch den Stand der IDE.
+  mPause := Default(TAtlasIdeErrorPause);
+  mOld := TAtlasIdeErrorPause.VersionKey('37', '37.0.57242.3601');
+  mNew := TAtlasIdeErrorPause.VersionKey('37', '37.0.58001.1200');
+  Assert.AreEqual('37 37.0.57242.3601', mOld);
+  Assert.IsTrue(mPause.PausedFor(mOld, mOld), 'derselbe Stand bleibt gesperrt');
+  Assert.IsFalse(mPause.PausedFor(mOld, mNew), 'nach dem Update fragt Atlas wieder');
+  Assert.IsFalse(mPause.PausedFor('37', mNew), 'ohne Stand gemerkt: einmal neu versuchen');
+  Assert.AreEqual('37', TAtlasIdeErrorPause.VersionKey('37', ''), 'ohne Dateiversion nur die Delphi-Version');
 end;
 
 procedure TAtlasIdeErrorsTests.SwitchingOnAgainForgetsSlowVersion;
