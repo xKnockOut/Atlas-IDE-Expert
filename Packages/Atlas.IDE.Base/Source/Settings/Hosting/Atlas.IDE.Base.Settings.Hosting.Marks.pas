@@ -663,16 +663,18 @@ end;
 procedure TAtlasSettingsMarks.Compact(AContainer: TWinControl);
 var
   mTops: TList<Integer>;
+  mKnown: THashSet<Integer>;
   mChild, mIndex, mShift, mTop: Integer;
   mVisible: Boolean;
 begin
   // Die Reiter stapeln ihre Zeilen mit festen Abständen; ausgeblendete Zeilen hinterließen Lücken.
   // Zeilen mit gleicher Oberkante gelten als eine; sie fällt nur weg, wenn alle ihre Elemente ausgeblendet sind.
   mTops := TList<Integer>.Create;
+  mKnown := THashSet<Integer>.Create;
   try
     for mChild := 0 to AContainer.ControlCount - 1 do
     begin
-      if not mTops.Contains(FTops[AContainer.Controls[mChild]]) then
+      if mKnown.Add(FTops[AContainer.Controls[mChild]]) then
       begin
         mTops.Add(FTops[AContainer.Controls[mChild]]);
       end;
@@ -697,6 +699,7 @@ begin
       end;
     end;
   finally
+    mKnown.Free;
     mTops.Free;
   end;
 end;
@@ -705,28 +708,34 @@ procedure TAtlasSettingsMarks.CollectRows(AFilter: TAtlasSettingsFilter; AShown,
 var
   mBinding: TAtlasSettingsBinding;
   mRow: TControl;
+  mKnown: THashSet<TControl>;
 begin
   AShown.AddRange(FPinned);
-  for mBinding in List do
-  begin
-    mRow := RowOf(mBinding.Control);
-    if (mRow = nil) or (mRow.Parent = nil) then
+  mKnown := THashSet<TControl>.Create(AContainers);
+  try
+    for mBinding in List do
     begin
-      Continue;
-    end;
-    if not AContainers.Contains(mRow.Parent) then
-    begin
-      AContainers.Add(mRow.Parent);
-    end;
-    if Matches(mBinding, AFilter) then
-    begin
-      AShown.Add(mRow);
-      // Beschriftung in eigener Zeile darüber (AddTextLine) bleibt mit sichtbar.
-      if mBinding.Caption <> nil then
+      mRow := RowOf(mBinding.Control);
+      if (mRow = nil) or (mRow.Parent = nil) then
       begin
-        AShown.Add(RowOf(mBinding.Caption));
+        Continue;
+      end;
+      if mKnown.Add(mRow.Parent) then
+      begin
+        AContainers.Add(mRow.Parent);
+      end;
+      if Matches(mBinding, AFilter) then
+      begin
+        AShown.Add(mRow);
+        // Beschriftung in eigener Zeile darüber (AddTextLine) bleibt mit sichtbar.
+        if mBinding.Caption <> nil then
+        begin
+          AShown.Add(RowOf(mBinding.Caption));
+        end;
       end;
     end;
+  finally
+    mKnown.Free;
   end;
 end;
 

@@ -78,14 +78,16 @@ const
 class function TAtlasTestProjectChoices.KeyOf(const ACandidates: TArray<string>): string;
 var
   mItems: TList<string>;
+  mKnown: THashSet<string>;
   mCandidate, mItem: string;
 begin
   mItems := TList<string>.Create;
+  mKnown := THashSet<string>.Create;
   try
     for mCandidate in ACandidates do
     begin
       mItem := AnsiLowerCase(Trim(mCandidate));
-      if (mItem <> '') and not mItems.Contains(mItem) then
+      if (mItem <> '') and mKnown.Add(mItem) then
       begin
         mItems.Add(mItem);
       end;
@@ -101,6 +103,7 @@ begin
       Result := Result + mItem;
     end;
   finally
+    mKnown.Free;
     mItems.Free;
   end;
 end;

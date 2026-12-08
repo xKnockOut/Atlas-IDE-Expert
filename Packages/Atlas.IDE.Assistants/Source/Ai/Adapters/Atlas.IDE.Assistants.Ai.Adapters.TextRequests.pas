@@ -255,7 +255,7 @@ procedure TAtlasIdeAiTextRequests.Stop;
 var
   mOpen: TArray<TPending>;
   mPending: TPending;
-  mCancelled: TList<string>;
+  mCancelled: THashSet<string>;
 begin
   if FStopped then
   begin
@@ -264,13 +264,12 @@ begin
   FStopped := True;
   mOpen := FPending.Values.ToArray;
   FPending.Clear;
-  mCancelled := TList<string>.Create;
+  mCancelled := THashSet<string>.Create;
   try
     for mPending in mOpen do
     begin
-      if (FEngine <> nil) and not mCancelled.Contains(mPending.Provider) then
+      if (FEngine <> nil) and mCancelled.Add(mPending.Provider) then
       begin
-        mCancelled.Add(mPending.Provider);
         FEngine.Cancel(mPending.Provider);
       end;
     end;

@@ -197,12 +197,12 @@ end;
 procedure TallyStack(ATallies: TObjectDictionary<string, TMethodTally>; const AProfile: TAtlasProfile;
   const AFrames: TArray<Integer>; ACount: Integer);
 var
-  mSeen: TList<string>;
+  mSeen: TDictionary<string, Boolean>;
   mPosition: Integer;
   mFrame: TAtlasProfileFrame;
   mTally: TMethodTally;
 begin
-  mSeen := TList<string>.Create;
+  mSeen := TDictionary<string, Boolean>.Create;
   try
     for mPosition := 0 to High(AFrames) do
     begin
@@ -212,9 +212,9 @@ begin
       begin
         mTally.CountSelf(ACount);
       end;
-      if not mSeen.Contains(mFrame.Routine) then
+      if not mSeen.ContainsKey(mFrame.Routine) then
       begin
-        mSeen.Add(mFrame.Routine);
+        mSeen.Add(mFrame.Routine, True);
         mTally.CountTotal(ACount);
         mTally.CountLine(mFrame.Line, ACount);
       end;
@@ -278,12 +278,12 @@ end;
 procedure CountStackLines(ACounts: TDictionary<string, TAtlasProfileLine>; const AProfile: TAtlasProfile;
   const AFrames: TArray<Integer>; ACount: Integer);
 var
-  mSeen: TList<string>;
+  mSeen: TDictionary<string, Boolean>;
   mIndex: Integer;
   mKey: string;
   mLine: TAtlasProfileLine;
 begin
-  mSeen := TList<string>.Create;
+  mSeen := TDictionary<string, Boolean>.Create;
   try
     for mIndex in AFrames do
     begin
@@ -292,11 +292,11 @@ begin
         Continue;
       end;
       mKey := AProfile.Frames[mIndex].FileName + #1 + IntToStr(AProfile.Frames[mIndex].Line);
-      if mSeen.Contains(mKey) then
+      if mSeen.ContainsKey(mKey) then
       begin
         Continue;
       end;
-      mSeen.Add(mKey);
+      mSeen.Add(mKey, True);
       if not ACounts.TryGetValue(mKey, mLine) then
       begin
         mLine.FileName := AProfile.Frames[mIndex].FileName;

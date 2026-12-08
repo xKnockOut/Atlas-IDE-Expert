@@ -136,10 +136,12 @@ end;
 class function TAtlasMetricsProfile.TopMethods(const AMetrics: TAtlasFileMetrics): TArray<Integer>;
 var
   mList: TList<Integer>;
+  mKnown: THashSet<Integer>;
   mOrder: TArray<Integer>;
   mIndex: Integer;
 begin
   mList := TList<Integer>.Create;
+  mKnown := THashSet<Integer>.Create;
   try
     mOrder := Sorted(AMetrics, TAtlasMetric.MethodLength);
     for mIndex := 0 to High(mOrder) do
@@ -147,18 +149,20 @@ begin
       if mIndex < cTopCount then
       begin
         mList.Add(mOrder[mIndex]);
+        mKnown.Add(mOrder[mIndex]);
       end;
     end;
     mOrder := Sorted(AMetrics, TAtlasMetric.Cyclomatic);
     for mIndex := 0 to High(mOrder) do
     begin
-      if (mIndex < cTopCount) and not mList.Contains(mOrder[mIndex]) then
+      if (mIndex < cTopCount) and mKnown.Add(mOrder[mIndex]) then
       begin
         mList.Add(mOrder[mIndex]);
       end;
     end;
     Result := mList.ToArray;
   finally
+    mKnown.Free;
     mList.Free;
   end;
 end;

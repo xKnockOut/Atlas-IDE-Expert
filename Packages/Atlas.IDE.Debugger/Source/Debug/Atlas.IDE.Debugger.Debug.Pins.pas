@@ -143,14 +143,15 @@ var
   mPin: TAtlasDebugPin;
   mLine, mCount: Integer;
   mLines: TList<Integer>;
+  mKnown: THashSet<Integer>;
 begin
   // Nach Zeile, bei gleicher Zeile in der Reihenfolge des Anheftens (stabil ohne Sortierung).
   mLines := TList<Integer>.Create;
+  mKnown := THashSet<Integer>.Create;
   try
     for mPin in FItems do
     begin
-      if SameText(mPin.Project, AProject) and SameText(mPin.FileName, AFileName) and not mLines.Contains(mPin.Line)
-        then
+      if SameText(mPin.Project, AProject) and SameText(mPin.FileName, AFileName) and mKnown.Add(mPin.Line) then
       begin
         mLines.Add(mPin.Line);
       end;
@@ -171,6 +172,7 @@ begin
     end;
     SetLength(Result, mCount);
   finally
+    mKnown.Free;
     mLines.Free;
   end;
 end;
