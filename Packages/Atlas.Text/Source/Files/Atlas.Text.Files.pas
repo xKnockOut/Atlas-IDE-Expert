@@ -279,9 +279,26 @@ const
   cLongPathPrefix = '\\?\';
 var
   mTarget: string;
+{$IF not Defined(FPC) and Defined(MSWINDOWS)}
+  mAttributes: Integer;
+{$IFEND}
 begin
   ATarget := '';
   mTarget := '';
+  // Nur echte Verknüpfungen nachschlagen: Delphis FileGetSymLinkTarget prüft unter Windows nur, ob das Laufwerk
+  // Analysepunkte kennt (fsSymLink in FileSystemAttributes), und liefert auch für gewöhnliche Dateien einen
+  // Endpfad, aus dem hier ein Pfad ohne Laufwerk wurde (EDirectoryNotFoundException beim Schreiben).
+  // FPC kennt FileGetAttr ohne FollowLink nicht und prüft die Datei selbst.
+{$IF not Defined(FPC) and Defined(MSWINDOWS)}
+  // Bewusst nur für Windows (faSymLink = Analysepunkt der Datei): W1002 hier ohne Aussage.
+  {$WARN SYMBOL_PLATFORM OFF}
+  mAttributes := FileGetAttr(AFileName, False);
+  if (mAttributes = -1) or (mAttributes and faSymLink = 0) then
+  begin
+    Exit(False);
+  end;
+  {$WARN SYMBOL_PLATFORM DEFAULT}
+{$IFEND}
   Result := FileGetSymLinkTarget(AFileName, mTarget) and (mTarget <> '');
   if not Result then
   begin

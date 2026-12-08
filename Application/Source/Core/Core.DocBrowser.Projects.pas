@@ -95,8 +95,9 @@ var
   mCount: TUnitCount;
   mSeen: TDictionary<string, Boolean>;
   mList: TList<TUnitCount>;
+  mComparer: IComparer<TUnitCount>;
 begin
-  mSeen := TDictionary<string, Boolean>.Create;
+  mSeen :=TDictionary<string, Boolean>.Create;
   mList := TList<TUnitCount>.Create;
   try
     for mFileName in AFiles do
@@ -108,12 +109,14 @@ begin
         mList.Add(mCount);
       end;
     end;
-    // Reihenfolge des Baums; die Stelle ist eindeutig.
-    mList.Sort(TDelegatedComparer<TUnitCount>.Create(
+    // Reihenfolge des Baums; die Stelle ist eindeutig. Vergleicher erst in eine Interface-Variable: Direkt an den
+    // const-Parameter von Sort übergeben, gibt Delphi das Objekt nie frei (Leck).
+    mComparer := TDelegatedComparer<TUnitCount>.Create(
       function(const ALeft, ARight: TUnitCount): Integer
       begin
         Result := ALeft.Order - ARight.Order;
-      end));
+      end);
+    mList.Sort(mComparer);
     Result := mList.ToArray;
   finally
     mList.Free;

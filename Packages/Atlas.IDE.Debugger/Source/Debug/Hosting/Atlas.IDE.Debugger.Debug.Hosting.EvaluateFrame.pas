@@ -20,6 +20,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluatePanels;
@@ -32,6 +33,7 @@ type
     FView: TAtlasEvalTreeView;
     FDetail: TAtlasEvalDetailPanel;
     FKeys: TLabel;
+    FBars: TAtlasBarCustomizer;
     procedure BuildKeys;
     procedure BuildSplitter;
     procedure BuildTree;
@@ -61,6 +63,9 @@ type
     procedure Select(const AKey: string);
     /// <summary>Text hinter „Name = Wert“ (Etikett markierter Objekte, #839); nil: keiner.</summary>
     procedure SetSuffix(const ASuffix: TAtlasEvalNodeText);
+    /// <summary>Nach dem Setzen oder Löschen von Hooks.Table: Leiste neu ausrichten, damit „Tabelle …“ erscheint
+    /// bzw. verschwindet. Die IDE-Schicht setzt die Hooks erst nach dem Anlegen des Frames.</summary>
+    procedure HooksChanged;
     /// <summary>Meldungen an die IDE-Schicht.</summary>
     property Hooks: TAtlasEvalFrameHooks read FHooks;
     /// <summary>Eingabefeld und „Nebenwirkungen erlauben“.</summary>
@@ -82,7 +87,6 @@ uses
   Vcl.Graphics,
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
-  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service;
 
@@ -167,6 +171,15 @@ begin
   mBars.AttachMenu(FInputBar);
   mBars.AttachMenu(FKeys);
   mBars.Load;
+  FBars := mBars;
+end;
+
+procedure TAtlasDebugEvaluateFrame.HooksChanged;
+begin
+  if FBars <> nil then
+  begin
+    FBars.Apply;
+  end;
 end;
 
 destructor TAtlasDebugEvaluateFrame.Destroy;

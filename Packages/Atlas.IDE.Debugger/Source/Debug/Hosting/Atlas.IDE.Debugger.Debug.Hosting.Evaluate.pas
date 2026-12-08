@@ -313,24 +313,24 @@ begin
   end;
 end;
 
-/// <summary>„Tabelle …“ (#3024): nur mit debug.evaluateWindow.dataSetTable; ohne Hook blendet der Frame den Knopf
-/// aus.</summary>
+/// <summary>„Tabelle …“ (#3024): Hook nur mit debug.evaluateWindow.dataSetTable; ohne Hook blendet die Leiste des
+/// Frames den Knopf aus. Der Frame steht schon, wenn der Hook kommt; erst HooksChanged zeigt den Knopf.</summary>
 procedure WireTable(AFrame: TAtlasDebugEvaluateFrame);
 begin
-  if not TAtlasSettings.Current.DebugEvaluateDataSetTable then
+  AFrame.Hooks.Table := nil;
+  if TAtlasSettings.Current.DebugEvaluateDataSetTable then
   begin
-    AFrame.Hooks.Table := nil;
-    Exit;
-  end;
-  AFrame.Hooks.Table :=
-    procedure(ANode: IAtlasEvalNode)
-    begin
-      if (TAtlasIdeDebugEvaluate.FInstance <> nil) and (ANode <> nil) and (ANode.Expression <> '') then
+    AFrame.Hooks.Table :=
+      procedure(ANode: IAtlasEvalNode)
       begin
-        TAtlasIdeDebugDataSetTable.ShowFor(ANode.Expression, TAtlasIdeDebugEvaluate.FInstance.FPlace.FileName,
-          TAtlasIdeDebugEvaluate.FInstance.FPlace.Line + 1, TableChanged);
+        if (TAtlasIdeDebugEvaluate.FInstance <> nil) and (ANode <> nil) and (ANode.Expression <> '') then
+        begin
+          TAtlasIdeDebugDataSetTable.ShowFor(ANode.Expression, TAtlasIdeDebugEvaluate.FInstance.FPlace.FileName,
+            TAtlasIdeDebugEvaluate.FInstance.FPlace.Line + 1, TableChanged);
+        end;
       end;
-    end;
+  end;
+  AFrame.HooksChanged;
 end;
 
 /// <summary>Werte aufklappen, ändern, als Zeilen zeigen; Nebenwirkungen und Dialog der IDE.</summary>
