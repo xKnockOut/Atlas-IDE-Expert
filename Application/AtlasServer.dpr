@@ -190,6 +190,7 @@ uses
   Rules.Builtin.Style.Tokens in 'Source\Features\Rules\Builtin\Rules.Builtin.Style.Tokens.pas',
   Rules.Builtin.Testing in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.pas',
   Rules.Builtin.Testing.AreEqual in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas',
+  Rules.Builtin.Testing.AssertPass in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas',
   Rules.Builtin.PowerArguments in 'Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas',
   Rules.Builtin.Testing.Asserts in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas',
   Rules.Builtin.Testing.Attributes in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.Attributes.pas',

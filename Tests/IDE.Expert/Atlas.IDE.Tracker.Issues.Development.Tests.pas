@@ -672,7 +672,8 @@ begin
   mGit := TAtlasVcsTools.Find(TAtlasVcsKind.Git);
   if mGit = '' then
   begin
-    Assert.Pass('git nicht installiert; Prüfung übersprungen');
+    // git nicht installiert; Prüfung übersprungen
+    Exit;
   end;
   // Im Test erlaubt: Der Hauptthread des Testprogramms ist keine IDE.
   mRunner := TAtlasVcsProcessRunner.Create(True, nil);
