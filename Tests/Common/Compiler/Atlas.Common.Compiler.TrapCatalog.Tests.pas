@@ -47,7 +47,6 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Compiler.Pitfalls,
   Atlas.Common.Compiler.TrapCatalog;
 

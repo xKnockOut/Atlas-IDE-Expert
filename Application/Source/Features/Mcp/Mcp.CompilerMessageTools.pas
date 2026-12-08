@@ -69,7 +69,6 @@ uses
   System.StrUtils,
   // Inline-Funktionen von TJSONArray und TJSONObject (H2443).
   System.Generics.Collections,
-  Atlas.Text.Json,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Compiler.ExplainJson,
   Atlas.Common.Compiler.MessageCatalog,

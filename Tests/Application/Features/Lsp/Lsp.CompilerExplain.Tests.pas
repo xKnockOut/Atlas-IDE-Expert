@@ -119,7 +119,7 @@ begin
   try
     Assert.AreEqual(2, (mGerman.GetValue('messages') as TJSONArray).Count);
     Assert.AreEqual('E2250', ((mGerman.GetValue('messages') as TJSONArray).Items[1] as TJSONObject).GetValue<string>('code'));
-    Assert.IsTrue(First(mGerman).GetValue<string>('name') <> First(mEnglish).GetValue<string>('name'),
+    Assert.AreNotEqual(First(mGerman).GetValue<string>('name'), First(mEnglish).GetValue<string>('name'),
       'Name des Katalogeintrags je Sprache');
   finally
     mGerman.Free;

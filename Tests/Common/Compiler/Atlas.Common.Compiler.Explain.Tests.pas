@@ -86,7 +86,7 @@ begin
   mMessage.FileName := cFile;
   mMessage.Line := ALine;
   Result := TCompilerExplainRequest.Create([mMessage], ALanguage);
-  Result.ReadText := Reader;
+  Result.ReadText := Reader();
 end;
 
 function ProjectTraps: TProjectTrapCatalog;
@@ -131,7 +131,7 @@ begin
   end;
   // Nach den Fallen mit Merkmal zuerst die weiteren Ursachen des Projekts, dann die eingebauten.
   Assert.IsTrue(mIds.StartsWith('other-cause;'), mIds);
-  Assert.IsFalse(mExplanation.Traps[0].Id = 'other-cause');
+  Assert.AreNotEqual('other-cause', mExplanation.Traps[0].Id);
 end;
 
 procedure TCompilerExplainTests.TextsFollowTheLanguageOfTheRequest;
