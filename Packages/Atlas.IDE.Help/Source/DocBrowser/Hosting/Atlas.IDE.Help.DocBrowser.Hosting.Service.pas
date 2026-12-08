@@ -126,18 +126,27 @@ type
     procedure SetEnabled(AValue: Boolean);
   end;
 
-  /// <summary>Fragt nach dem Baum, solange der Server ihn rechnet ("pending", "stale"): ein Takt je Later.
-  /// </summary>
+  /// <summary>Fragt nach dem Baum, solange der Server ihn rechnet ("pending", "stale") oder er nicht zum aktiven
+  /// Projekt passt: ein Takt je Later. Meldet Projektwechsel (TAtlasIdeOpenWatch) bis zur Freigabe.</summary>
   TDocTreePoll = class
   private
     FTimer: TTimer;
     FOnDue: TProc;
+    /// <summary>Anmeldung bei TAtlasIdeOpenWatch und Projekte, zu denen Baum und Seiten gehören.</summary>
+    FProjectsHandle: Integer;
+    FProjectsKey: string;
+    /// <summary>Nachfragen, seit der Baum nicht zum aktiven Projekt passt.</summary>
+    FMismatchPolls: Integer;
     procedure Tick(Sender: TObject);
   public
-    constructor Create(const AOnDue: TProc);
+    constructor Create(const AOnDue, AOnProjects: TProc);
     destructor Destroy; override;
     /// <summary>In cTreePollMs einmal melden.</summary>
     procedure Later;
+    /// <summary>Sind andere Projekte offen als beim letzten Aufruf? Merkt sich den neuen Stand.</summary>
+    function NewProjects: Boolean;
+    /// <summary>Passt der Baum zum aktiven Projekt? Sonst nachfragen (False), höchstens cMismatchPolls Mal.</summary>
+    function Fits(const ATree: TAtlasDocTreeInfo): Boolean;
   end;
 
   TDocBrowserState = class
@@ -156,14 +165,6 @@ type
     FSearchRequest: Integer;
     FLink: TDocBrowserLink;
     FTreePoll: TDocTreePoll;
-    /// <summary>Anmeldung bei TAtlasIdeOpenWatch und Projekte, zu denen Baum und Seiten gehören.</summary>
-    FProjectsHandle: Integer;
-    FProjectsKey: string;
-    /// <summary>Nachfragen, seit der Baum nicht zum aktiven Projekt passt.</summary>
-    FMismatchPolls: Integer;
-    function Current: Boolean;
-    /// <summary>Passt der Baum zum aktiven Projekt? Sonst nachfragen (False), höchstens cMismatchPolls Mal.</summary>
-    function Fits(const ATree: TAtlasDocTreeInfo): Boolean;
     procedure Ask(const AMethod, AParams: string; const ADone: TProc<string>);
     procedure LoadPage(const AAddress: TAtlasDocAddress; AUse: TPageUse; const AFallback: TAtlasDocTarget);
     procedure PageLoaded(const AAddress: TAtlasDocAddress; AUse: TPageUse; const APage: TAtlasDocPage);
@@ -174,6 +175,8 @@ type
   public
     constructor Create(const AServices: TAtlasDocBrowserServices; AGeneration: Integer);
     destructor Destroy; override;
+    /// <summary>Ist dies noch der Dienst des angemeldeten Moduls? Sonst zeigen Antworten nichts mehr.</summary>
+    function Current: Boolean;
     /// <summary>Baum laden; AAgain auch, wenn er schon da ist oder unterwegs.</summary>
     procedure LoadTree(AAgain: Boolean);
     /// <summary>Antwort AAnswer von atlas/docTree übernehmen; rechnet der Server noch, später neu fragen.</summary>
@@ -480,7 +483,8 @@ begin
 end;
 
 /// <summary>Antwort von atlas/docServe: die Seite AAddress im Browser öffnen.</summary>
-function ServeAnswer(AState: TDocBrowserState; const AAddress: TAtlasDocAddress): TProc<string>;
+function ServeAnswer(AState: TDocBrowserState; const AProtocol: IAtlasDocBrowserProtocol;
+  const AAddress: TAtlasDocAddress): TProc<string>;
 begin
   Result :=
     procedure(AAnswer: string)
@@ -491,7 +495,7 @@ begin
       begin
         Exit;
       end;
-      if not AState.FServices.Protocol.ParseServeUrl(AAnswer, mUrl) then
+      if not AProtocol.ParseServeUrl(AAnswer, mUrl) then
       begin
         if CurrentFrame <> nil then
         begin
@@ -499,7 +503,7 @@ begin
         end;
         Exit;
       end;
-      ShellExecute(0, 'open', PChar(AState.FServices.Protocol.PageUrl(mUrl, AAddress)), nil, nil, SW_SHOWNORMAL);
+      ShellExecute(0, 'open', PChar(AProtocol.PageUrl(mUrl, AAddress)), nil, nil, SW_SHOWNORMAL);
     end;
 end;
 
@@ -604,7 +608,7 @@ end;
 
 { TDocTreePoll }
 
-constructor TDocTreePoll.Create(const AOnDue: TProc);
+constructor TDocTreePoll.Create(const AOnDue, AOnProjects: TProc);
 begin
   inherited Create;
   FOnDue := AOnDue;
@@ -612,12 +616,42 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := cTreePollMs;
   FTimer.OnTimer := Tick;
+  FProjectsKey := TAtlasIdeOpenWatch.ProjectsKey;
+  FProjectsHandle := TAtlasIdeOpenWatch.RegisterProjects(AOnProjects);
 end;
 
 destructor TDocTreePoll.Destroy;
 begin
+  // Danach erreicht kein Projektwechsel und kein Takt mehr den Dienst (Regel 3).
+  TAtlasIdeOpenWatch.Unregister(FProjectsHandle);
   FTimer.Free;
   inherited Destroy;
+end;
+
+function TDocTreePoll.NewProjects: Boolean;
+var
+  mKey: string;
+begin
+  mKey := TAtlasIdeOpenWatch.ProjectsKey;
+  Result := mKey <> FProjectsKey;
+  if Result then
+  begin
+    FProjectsKey := mKey;
+    FMismatchPolls := 0;
+  end;
+end;
+
+function TDocTreePoll.Fits(const ATree: TAtlasDocTreeInfo): Boolean;
+begin
+  Result := ATree.Covers(ExpectedProject) or (FMismatchPolls >= cMismatchPolls);
+  if Result then
+  begin
+    FMismatchPolls := 0;
+  end
+  else
+  begin
+    Inc(FMismatchPolls);
+  end;
 end;
 
 procedure TDocTreePoll.Later;
@@ -643,9 +677,7 @@ begin
   FOutline := TAtlasDocOutline.Create;
   FOutline.Visibility := CurrentVisibility;
   FLink := TDocBrowserLink.Create(AServices.Caret, CaretMoved(Self));
-  FTreePoll := TDocTreePoll.Create(TreeDue(Self));
-  FProjectsKey := TAtlasIdeOpenWatch.ProjectsKey;
-  FProjectsHandle := TAtlasIdeOpenWatch.RegisterProjects(ProjectsMoved(Self));
+  FTreePoll := TDocTreePoll.Create(TreeDue(Self), ProjectsMoved(Self));
   TAtlasIdeDocBrowserWindow.OnFrame := FrameCreated(Self);
   // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
   TAtlasIdeDocBrowserWindow.Prepare;
@@ -658,7 +690,6 @@ end;
 destructor TDocBrowserState.Destroy;
 begin
   // Nach dem Abmelden fragt kein Takt mehr nach dem Baum und kein Projektwechsel erreicht den Dienst (Regel 3).
-  TAtlasIdeOpenWatch.Unregister(FProjectsHandle);
   FTreePoll.Free;
   FLink.Free;
   TAtlasIdeDocBrowserWindow.OnFrame := nil;
@@ -726,6 +757,7 @@ end;
 procedure TDocBrowserState.TreeLoaded(const AAnswer: string);
 var
   mTree: TAtlasDocTreeInfo;
+  mWait: Boolean;
 begin
   if not Current then
   begin
@@ -741,20 +773,15 @@ begin
     CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Failed));
     Exit;
   end;
-  // Baum der vorigen Projekte (der Server kennt den Wechsel noch nicht): nicht zeigen, gleich wieder fragen.
-  if not mTree.Pending and not Fits(mTree) then
+  // Der Server rechnet noch oder liefert den Baum der vorigen Projekte (er kennt den Wechsel noch nicht): „Doku
+  // wird geladen …“ bleibt stehen, gleich wieder fragen. Einen älteren Baum nur zeigen, solange keiner da ist;
+  // sonst klappte jede Nachfrage den Baum zu.
+  mWait := mTree.Pending or not FTreePoll.Fits(mTree);
+  if mWait or mTree.Stale then
   begin
     FTreePending := True;
     FTreePoll.Later;
-    Exit;
-  end;
-  // Der Server rechnet noch: „Doku wird geladen …“ bleibt stehen, gleich wieder fragen. Einen älteren Baum nur
-  // zeigen, solange keiner da ist; sonst klappte jede Nachfrage den Baum zu.
-  if mTree.Pending or mTree.Stale then
-  begin
-    FTreePending := True;
-    FTreePoll.Later;
-    if mTree.Pending or FHasTree then
+    if mWait or FHasTree then
     begin
       Exit;
     end;
@@ -776,29 +803,12 @@ begin
   end;
 end;
 
-function TDocBrowserState.Fits(const ATree: TAtlasDocTreeInfo): Boolean;
-begin
-  Result := ATree.Covers(ExpectedProject) or (FMismatchPolls >= cMismatchPolls);
-  if Result then
-  begin
-    FMismatchPolls := 0;
-  end
-  else
-  begin
-    Inc(FMismatchPolls);
-  end;
-end;
-
 procedure TDocBrowserState.ProjectsChanged;
-var
-  mKey: string;
 begin
-  mKey := TAtlasIdeOpenWatch.ProjectsKey;
-  if mKey = FProjectsKey then
+  if not FTreePoll.NewProjects then
   begin
     Exit;
   end;
-  FProjectsKey := mKey;
   // Baum, Seiten, Verlauf und Seite gehören zum vorigen Projekt; Antworten darauf zeigen nichts mehr.
   Inc(FShowRequest);
   Inc(FSearchRequest);
@@ -806,7 +816,6 @@ begin
   FPage := Default(TAtlasDocPage);
   FHasPage := False;
   FHasTree := False;
-  FMismatchPolls := 0;
   FOutline.SetTree(Default(TAtlasDocTreeInfo));
   FLink.Forget;
   if CurrentFrame <> nil then
@@ -1027,7 +1036,7 @@ begin
     mAddress := FPage.Address;
   end;
   // Die Adresse fragen wir jedes Mal: Nach einem Neustart des Servers hat sie einen anderen Port.
-  Ask(cAtlasDocServeMethod, '{}', ServeAnswer(Self, mAddress));
+  Ask(cAtlasDocServeMethod, '{}', ServeAnswer(Self, FServices.Protocol, mAddress));
 end;
 
 procedure TDocBrowserState.Search(const AQuery: string);
