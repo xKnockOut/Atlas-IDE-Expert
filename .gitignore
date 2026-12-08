@@ -31,6 +31,10 @@ __recovery/
 *.~*
 ModelSupport_*/
 
+# Reste eines abgebrochenen Schreibens (Atlas räumt sie nach einer Stunde selbst weg)
+*.atlas-tmp
+*.atlas-bak
+
 # Testergebnisse
 dunitx-ergebnisse.xml
 benchmark/

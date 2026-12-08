@@ -14,6 +14,13 @@
 // TAtlasSharedRead (Atlas.WinBase.Files). Ein halber Stand ist nie
 // lesbar: Wer die alte Datei offen hat, liest sie zu Ende, wer danach öffnet,
 // bekommt die neue.
+// Was der Datei gehört, bleibt ihr, wie beim Server (TAtomicFile): Bei einer
+// Verknüpfung (Symlink) wird ihr Ziel geschrieben; Zugriffsrechte, Besitzer,
+// Attribute und benannte Datenströme gehen auf die neue Fassung über
+// (TAtlasAtomicReplace.Keep); eine schreibgeschützte Datei bleibt unverändert;
+// eine Datei mit weiteren Namen (Hardlinks) wird an Ort und Stelle geschrieben.
+// Reste abgebrochener Schreiber (*.atlas-tmp, älter als cLeftoverMinutes)
+// räumt das nächste Schreiben in denselben Ordner weg.
 //
 // Vorgabe-Kodierung (#121): Dieselbe Einstellung "encoding" aus atlas.json wie
 // beim Server (TAtlasEncodingDefault liest sie). Eine ANSI-Codepage als Vorgabe
@@ -40,6 +47,11 @@ type
   TAtlasTextFile = class
   public const
     cUtf8CodePage = 65001;
+    /// <summary>Endung der Nachbardatei, in die Replace erst vollständig schreibt.</summary>
+    cTemporaryExtension = '.atlas-tmp';
+    /// <summary>So alt muss ein Rest eines abgebrochenen Schreibers sein, bevor das nächste Schreiben in
+    /// denselben Ordner ihn löscht.</summary>
+    cLeftoverMinutes = 60;
   public
     /// <summary>Kodierung der Bytes und Text ohne BOM. ADefaultCodePage: Vorgabe aus atlas.json
     /// (0 oder 65001 = UTF-8, sonst eine ANSI-Codepage).</summary>
@@ -85,7 +97,10 @@ type
     /// EAtlasTextFileError, wenn ein anderes Programm sie ohne FILE_SHARE_DELETE offen hält.</summary>
     class procedure Save(const AFileName: string; const AContent: TAtlasTextFileContent); static;
     /// <summary>Ersetzt AFileName atomar durch ABytes wie Save, ohne die Prüfung auf binäre Formulare: für
-    /// Datendateien des Plugins (TAtlasDataFile). Der Ordner muss vorhanden sein.</summary>
+    /// Datendateien des Plugins (TAtlasDataFile). Der Ordner muss vorhanden sein. Bei einer Verknüpfung wird ihr
+    /// Ziel ersetzt; Rechte und Attribute der alten Datei bleiben. EAtlasTextFileError, wenn die Datei
+    /// schreibgeschützt ist. Eine Datei mit weiteren Namen (Hardlinks) wird an Ort und Stelle geschrieben.
+    /// </summary>
     class procedure Replace(const AFileName: string; const ABytes: TBytes); static;
     /// <summary>Benennt ASource in ATarget um und ersetzt eine vorhandene ATarget in einem Schritt; False, wenn
     /// es nicht ging (gesperrt, fort).</summary>
@@ -109,16 +124,18 @@ uses
 
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
-  TTextFileText = (FileIsLockedByAnother, FormSavedAsBinaryPlease, FormSavedAsBinaryIs);
+  TTextFileText = (FileIsLockedByAnother, FormSavedAsBinaryPlease, FormSavedAsBinaryIs, FileIsReadOnly);
 
 const
   cTexts: array[TAtlasLanguage, TTextFileText] of string = (
     ('Datei ist von einem anderen Programm gesperrt und bleibt unverändert (%s)',
      'binär gespeichertes Formular; bitte in der IDE als Text speichern',
-     'binär gespeichertes Formular wird nicht überschrieben'),
+     'binär gespeichertes Formular wird nicht überschrieben',
+     'Datei ist schreibgeschützt und bleibt unverändert'),
     ('File is locked by another program and stays unchanged (%s)',
      'form saved as binary; please save it as text in the IDE',
-     'form saved as binary is not overwritten'));
+     'form saved as binary is not overwritten',
+     'File is read-only and stays unchanged'));
 
 /// <summary>Text AId in der Sprache der Oberfläche.</summary>
 function UiText(AId: TTextFileText): string;
@@ -341,20 +358,40 @@ end;
 
 class procedure TAtlasTextFile.Replace(const AFileName: string; const ABytes: TBytes);
 var
-  mTemporary: string;
+  mTarget, mTemporary: string;
+  mInPlace: Boolean;
 begin
+  // Verknüpfung: ihr Ziel schreiben, sonst träte eine gewöhnliche Datei an ihre Stelle.
+  mTarget := TTextFiles.FinalTarget(AFileName);
   // Erst vollständig daneben schreiben: Ein Abbruch hinterlässt nie eine halbe Datei.
-  mTemporary := AFileName + '.atlas-tmp';
+  mTemporary := mTarget + cTemporaryExtension;
+  mInPlace := False;
   TFile.WriteAllBytes(mTemporary, ABytes);
   try
-    ReplaceWith(mTemporary, AFileName);
+    case TAtlasAtomicReplace.Keep(mTemporary, mTarget) of
+      TAtlasReplaceTarget.Replaceable:
+        ReplaceWith(mTemporary, mTarget);
+      TAtlasReplaceTarget.Linked:
+        begin
+          // Weitere Namen (Hardlinks): Umbenennen trennte sie.
+          TTextFiles.WriteInPlace(mTarget, ABytes, mInPlace);
+          mInPlace := False;
+          TTextFiles.DeleteQuietly(mTemporary);
+        end;
+      TAtlasReplaceTarget.ReadOnly:
+        // Ohne Dateinamen: Die Meldung kann im Protokoll landen.
+        raise EAtlasTextFileError.Create(UiText(TTextFileText.FileIsReadOnly));
+    end;
   except
-    if TFile.Exists(mTemporary) then
+    // Brach das Schreiben an Ort und Stelle mittendrin ab, ist die Nachbardatei die einzige vollständige Fassung
+    // und bleibt.
+    if not mInPlace then
     begin
-      TFile.Delete(mTemporary);
+      TTextFiles.DeleteQuietly(mTemporary);
     end;
     raise;
   end;
+  TTextFiles.TidyLeftovers(mTarget, [cTemporaryExtension], cLeftoverMinutes);
 end;
 
 initialization

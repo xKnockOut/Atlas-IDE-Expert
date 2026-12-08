@@ -88,6 +88,7 @@ uses
   Atlas.Windows.Diagnostics.StackGuard,
   Atlas.Windows.Pascal.SystemColors;
 {$ELSE}
+  Atlas.Linux.Documents.AtomicReplace,
   Atlas.Linux.Documents.PathCanonicalizer;
 {$ENDIF}
 
@@ -192,9 +193,13 @@ begin
   TWindowsStackGuard.Install;
   // Lesen teilt auch Löschen, damit Plugin und zweiter Server Dateien atomar ersetzen können.
   TWindowsSharedRead.Install;
-  // Schreiben über eine Nachbardatei, die per POSIX-Ersetzen an die Stelle der alten tritt (wie im Plugin).
-  // Unter Linux ersetzt TAtomicFile ohne Ersetzer über rename(2).
+  // Schreiben über eine Nachbardatei, die per POSIX-Ersetzen an die Stelle der alten tritt (wie im Plugin);
+  // Rechte und Attribute der alten Datei gehen auf die neue über.
   TWindowsAtomicReplace.Install;
+{$ELSE}
+  // Unter Linux ersetzt TAtomicFile ohne Ersetzer über rename(2); Modus, Besitzer und erweiterte Attribute der
+  // alten Datei überträgt TLinuxAtomicReplace.
+  TLinuxAtomicReplace.Install;
 {$ENDIF}
 end;
 

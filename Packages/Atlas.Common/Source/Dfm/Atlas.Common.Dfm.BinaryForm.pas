@@ -40,7 +40,8 @@ implementation
 uses
   System.Math,
   System.IOUtils,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Documents.AtomicFile;
 
 {$SCOPEDENUMS ON}
 
@@ -759,8 +760,9 @@ begin
     ABackup := AFileName + '.bak';
     TFile.WriteAllBytes(ABackup, mBytes);
   end;
-  // Strings stehen mit #nnn im Text; UTF-8 ohne BOM betrifft nur Bezeichner außerhalb von ASCII.
-  TFile.WriteAllBytes(AFileName, TEncoding.UTF8.GetBytes(mText));
+  // Strings stehen mit #nnn im Text; UTF-8 ohne BOM betrifft nur Bezeichner außerhalb von ASCII. Atomar: Ein
+  // Abbruch hinterlässt kein halbes Formular.
+  TAtomicFile.WriteBytes(AFileName, TEncoding.UTF8.GetBytes(mText));
   Result := True;
 end;
 

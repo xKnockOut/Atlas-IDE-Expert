@@ -25,7 +25,6 @@ uses
   Atlas.Common.Semantics.DocLoader,
   Atlas.Common.Semantics.DocJson,
   Atlas.Common.Pascal.XmlDoc,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.Contract;
 
 type

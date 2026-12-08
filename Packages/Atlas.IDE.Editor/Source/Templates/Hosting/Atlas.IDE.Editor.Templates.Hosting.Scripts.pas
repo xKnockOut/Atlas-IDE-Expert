@@ -69,6 +69,7 @@ uses
   CodeTemplateAPI,
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Forms.Choice,
@@ -267,7 +268,8 @@ begin
     mFileName := TPath.Combine(mFolder, mFile.FileName);
     if not FileExists(mFileName) or (TFile.ReadAllText(mFileName, TEncoding.UTF8) <> mFile.Xml) then
     begin
-      TFile.WriteAllText(mFileName, mFile.Xml, TEncoding.UTF8);
+      // Atomar wie alle Dateien von Atlas: Die IDE lädt die Vorlagen aus diesem Ordner, auch eine zweite.
+      TAtlasTextFile.Replace(mFileName, TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(mFile.Xml));
     end;
   end;
   // Schon geladen (zweites Anmelden in derselben Sitzung): neu laden, damit Änderungen gelten.

@@ -401,6 +401,9 @@ begin
       begin
         mMessage := cTexts[TFormCommentText.FormKind].Fmt([AEntry.Form]);
       end;
+    TFormKind.Unknown:
+      // Vorfahr nicht aufgelöst (Unit außerhalb des Index): Über die Art lässt sich nichts sagen.
+      Exit;
   end;
   if mMessage = '' then
   begin

@@ -20,8 +20,10 @@
 // - TAtlasIdeErrorPause: Der Abruf lässt die IDE im Hauptthread kompilieren
 //   (in großen Projekten bis 30 s). Dauert er einmal länger als cLimitMs,
 //   fragt Atlas in dieser Sitzung nicht mehr nach und merkt sich die
-//   Delphi-Version (problems.ideErrorsSlowIn): Auch spätere Sitzungen fragen
-//   dort nicht, bis problems.ideErrors wieder eingeschaltet wird (SlowInAfter).
+//   Delphi-Version samt Stand der IDE (problems.ideErrorsSlowIn, VersionKey):
+//   Auch spätere Sitzungen fragen dort nicht, bis problems.ideErrors wieder
+//   eingeschaltet wird (SlowInAfter) oder Delphi eine neue Version oder ein
+//   Update bekommt.
 
 interface
 
@@ -98,6 +100,9 @@ type
     /// <summary>Nicht abrufen: in dieser Sitzung pausiert oder in der Delphi-Version AVersion schon einmal zu lange
     /// (ASlowIn aus problems.ideErrorsSlowIn).</summary>
     function PausedFor(const ASlowIn, AVersion: string): Boolean;
+    /// <summary>Was als „diese Delphi-Version“ gemerkt wird: ACompiler (z. B. "37") und die Dateiversion der
+    /// IDE ABuild, damit auch ein Update von Delphi neu fragt; ohne ABuild nur ACompiler.</summary>
+    class function VersionKey(const ACompiler, ABuild: string): string; static;
     /// <summary>problems.ideErrorsSlowIn nach dem Speichern der Optionen: Wer problems.ideErrors wieder einschaltet
     /// (AWasOn False, AIsOn True), will es neu versuchen.</summary>
     class function SlowInAfter(AWasOn, AIsOn: Boolean; const ASlowIn: string): string; static;
@@ -390,6 +395,15 @@ end;
 function TAtlasIdeErrorPause.PausedFor(const ASlowIn, AVersion: string): Boolean;
 begin
   Result := FPaused or ((ASlowIn <> '') and SameText(ASlowIn, AVersion));
+end;
+
+class function TAtlasIdeErrorPause.VersionKey(const ACompiler, ABuild: string): string;
+begin
+  Result := ACompiler;
+  if ABuild <> '' then
+  begin
+    Result := ACompiler + ' ' + ABuild;
+  end;
 end;
 
 class function TAtlasIdeErrorPause.SlowInAfter(AWasOn, AIsOn: Boolean; const ASlowIn: string): string;

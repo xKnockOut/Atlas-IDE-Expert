@@ -53,6 +53,7 @@ uses
   Vcl.Controls,
   System.UITypes,
   Atlas.Text.CommandLine,
+  Atlas.WinBase.Files,
   Atlas.WinBase.Process;
 
 { TAtlasServerToolCall }
@@ -173,28 +174,8 @@ begin
 end;
 
 class function TAtlasServerTool.FileVersion(const AFileName: string): string;
-var
-  mHandle, mSize, mLength_: Cardinal;
-  mBuffer: TBytes;
-  mInfo: PVSFixedFileInfo;
 begin
-  Result := '';
-  mSize := GetFileVersionInfoSize(PChar(AFileName), mHandle);
-  if mSize = 0 then
-  begin
-    Exit;
-  end;
-  SetLength(mBuffer, mSize);
-  if not GetFileVersionInfo(PChar(AFileName), 0, mSize, @mBuffer[0]) then
-  begin
-    Exit;
-  end;
-  if not VerQueryValue(@mBuffer[0], '\', Pointer(mInfo), mLength_) or (mLength_ = 0) then
-  begin
-    Exit;
-  end;
-  Result := Format('%d.%d.%d.%d', [HiWord(mInfo.dwFileVersionMS), LoWord(mInfo.dwFileVersionMS),
-    HiWord(mInfo.dwFileVersionLS), LoWord(mInfo.dwFileVersionLS)]);
+  Result := TAtlasFileVersion.Read(AFileName);
 end;
 
 end.

@@ -37,7 +37,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Text.Lines.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,

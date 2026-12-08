@@ -124,11 +124,11 @@ implementation
 uses
   System.Generics.Collections,
   System.StrUtils,
-  System.IOUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Documents.AtomicFile;
 
 {$SCOPEDENUMS ON}
 
@@ -589,7 +589,7 @@ begin
     mOutcome.Result.Level := mLevel;
     ForceDirectories(ExtractFileDir(mTarget));
     // UTF-8 ohne BOM wie --hotspots; Browser und Markdown-Leser brauchen keins.
-    TFile.WriteAllBytes(mTarget, TEncoding.UTF8.GetBytes(THotspotReport.ForFile(mOutcome.Result, mTarget)));
+    TAtomicFile.WriteBytes(mTarget, TEncoding.UTF8.GetBytes(THotspotReport.ForFile(mOutcome.Result, mTarget)));
     mAnswer := TJSONObject.Create;
     mAnswer.AddPair('file', mTarget);
     mAnswer.AddPair('units', TJSONNumber.Create(Length(mOutcome.Result.Units)));

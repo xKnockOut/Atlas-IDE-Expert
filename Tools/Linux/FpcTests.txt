@@ -90,6 +90,7 @@ Atlas.Common.Diagnostics.StackGuard.Tests
 Atlas.Common.Documents.Contract.Tests
 Atlas.Common.Documents.FileBatch.Tests
 Atlas.Common.Documents.AtomicFile.Tests
+Atlas.Linux.Documents.AtomicReplace.Tests
 Atlas.Common.Documents.TextDocument.Tests
 Atlas.Common.Documents.TextChanges.Tests
 Editing.AnonymousMethods.Shared.Tests

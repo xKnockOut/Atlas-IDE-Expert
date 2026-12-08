@@ -35,6 +35,10 @@ type
     /// des Servers hielt die IDE bis zu 2 s an. Der Wartethread beendet ihn und endet selbst.</summary>
     [Test]
     procedure StopDoesNotWaitForTheServer;
+    /// <summary>Verarbeitet der Lese-Thread gerade eine Nachricht und kommt nicht zurück, wartet Free nur die
+    /// Frist cStopReaderMs; der Lese-Thread läuft ohne den Serverprozess zu Ende.</summary>
+    [Test]
+    procedure StopDoesNotWaitForStuckReceiver;
   end;
 
 /// <summary>Startet AExeName mit AArguments wie die IDE; AClient ist der Client der Verbindung und lebt so lange wie
@@ -46,6 +50,8 @@ implementation
 uses
   Winapi.Windows,
   System.SysUtils,
+  System.Classes,
+  System.SyncObjs,
   System.IOUtils,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
@@ -55,6 +61,61 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Problems.Contract,
   Atlas.Tests.Wait;
+
+type
+  /// <summary>Clientseite, deren Receive hängt, bis Release gesetzt ist (ein Empfänger, der auf den Hauptthread
+  /// wartet).</summary>
+  TStuckConnection = class(TInterfacedObject, IAtlasLspConnection)
+  private
+    FEntered: TEvent;
+    FRelease: TEvent;
+    FClosed: Boolean;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure Receive(const ABytes: TBytes; ACount: Integer);
+    procedure CloseWith(const AInfo: TLspCloseInfo);
+    procedure Close;
+    function IsClosed: Boolean;
+    /// <summary>Gesetzt, sobald der Lese-Thread in Receive steht.</summary>
+    property Entered: TEvent read FEntered;
+    property Release: TEvent read FRelease;
+  end;
+
+constructor TStuckConnection.Create;
+begin
+  inherited Create;
+  FEntered := TEvent.Create(nil, True, False, '');
+  FRelease := TEvent.Create(nil, True, False, '');
+end;
+
+destructor TStuckConnection.Destroy;
+begin
+  FEntered.Free;
+  FRelease.Free;
+  inherited;
+end;
+
+procedure TStuckConnection.Receive(const ABytes: TBytes; ACount: Integer);
+begin
+  FEntered.SetEvent;
+  FRelease.WaitFor(INFINITE);
+end;
+
+procedure TStuckConnection.CloseWith(const AInfo: TLspCloseInfo);
+begin
+  FClosed := True;
+end;
+
+procedure TStuckConnection.Close;
+begin
+  FClosed := True;
+end;
+
+function TStuckConnection.IsClosed: Boolean;
+begin
+  Result := FClosed;
+end;
 
 /// <summary>Zahl der offenen Handles des Prozesses (eigene Deklaration, unabhängig von der Delphi-Version).</summary>
 function ProcessHandleCount(AHProcess: THandle; var APdwHandleCount: DWORD): BOOL; stdcall;
@@ -321,6 +382,50 @@ begin
   Assert.IsTrue(GetTickCount64 - mStarted < cFastMs, Format('Free brauchte %d ms', [GetTickCount64 - mStarted]));
   // Nach der Frist (2 s) beendet der Wartethread den Prozess und endet; Settle gibt ihn frei.
   Assert.IsTrue(TAtlasOverdueThreads.Settle(HInstance, 10000), 'Wartethread beendet');
+end;
+
+/// <summary>Startet einen „Server“, der eine Zeile ausgibt und dann etwa 4 s läuft, mit AConnection als Clientseite.
+/// </summary>
+function StartEchoServer(const AConnection: IAtlasLspConnection): TLspServerProcess;
+begin
+  Result := TLspServerProcess.Create(GetEnvironmentVariable('ComSpec'), '/c echo x& ping -n 5 127.0.0.1 >nul',
+    function(const ASend: TLspSendProc): IAtlasLspConnection
+    begin
+      Result := AConnection;
+    end);
+end;
+
+procedure TLspServerProcessTests.StopDoesNotWaitForStuckReceiver;
+const
+  cSlackMs = 1500;
+  cEnterMs = 5000;
+var
+  mConnection: TStuckConnection;
+  mKeep: IAtlasLspConnection;
+  mServer: TLspServerProcess;
+  mStarted, mTook: UInt64;
+  mEntered: TWaitResult;
+begin
+  mConnection := TStuckConnection.Create;
+  mKeep := mConnection;
+  mServer := StartEchoServer(mKeep);
+  try
+    // Der Lese-Thread reicht die Zeile an Receive weiter und bleibt dort.
+    mEntered := mConnection.Entered.WaitFor(cEnterMs);
+  finally
+    mStarted := GetTickCount64;
+    mServer.Free;
+    mTook := GetTickCount64 - mStarted;
+  end;
+  try
+    Assert.AreEqual<TWaitResult>(wrSignaled, mEntered, 'Receive erreicht');
+    Assert.IsTrue(mTook < TLspServerProcess.cStopReaderMs + cSlackMs, Format('Free brauchte %d ms', [mTook]));
+    Assert.IsTrue(TAtlasOverdueThreads.Pending(HInstance) > 0, 'der Lese-Thread läuft noch');
+  finally
+    mConnection.Release.SetEvent;
+  end;
+  Assert.IsTrue(TAtlasOverdueThreads.Settle(HInstance, 10000), 'Lese-Thread und Wartethread beendet');
+  mKeep := nil;
 end;
 
 initialization

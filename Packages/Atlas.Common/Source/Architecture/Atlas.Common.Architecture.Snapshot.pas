@@ -174,7 +174,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
   Atlas.Text.Arrays,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Common.Documents.AtomicFile;
 
 {$SCOPEDENUMS ON}
 
@@ -1225,7 +1226,7 @@ begin
   begin
     ForceDirectories(mFolder);
   end;
-  TFile.WriteAllBytes(AFileName, TEncoding.UTF8.GetBytes(Json(ASnapshot)));
+  TAtomicFile.WriteBytes(AFileName, TEncoding.UTF8.GetBytes(Json(ASnapshot)));
 end;
 
 class procedure TArchitectureSnapshots.Normalize(var ASnapshot: TArchitectureSnapshot);
