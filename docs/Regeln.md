@@ -15,7 +15,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Compiler vorab](#gruppe-compiler) | 101 |
 | [Robustheit und Muster](#gruppe-robustness) | 15 |
 | [Migration](#gruppe-migration) | 6 |
-| [Performance](#gruppe-performance) | 6 |
+| [Performance](#gruppe-performance) | 7 |
 | [Sicherheit](#gruppe-security) | 12 |
 | [Komponenten](#gruppe-components) | 9 |
 | [Formulare und Daten](#gruppe-forms) | 15 |
@@ -323,6 +323,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`setlength-in-loop`](#setlength-in-loop) | Array wächst in der Schleife um je ein Element | Code Smell | Hinweis |
 | [`managed-param-without-const`](#managed-param-without-const) | Verwalteter Parameter ohne const | Code Smell | Hinweis |
 | [`case-insensitive-compare`](#case-insensitive-compare) | Vergleich über UpperCase oder LowerCase | Code Smell | Hinweis |
+| [`linear-lookup-in-loop`](#linear-lookup-in-loop) | Lineare Suche in einer Liste, die in der Schleife wächst | Code Smell | Hinweis |
 
 <a id="gruppe-security"></a>
 ### Sicherheit
@@ -4817,6 +4818,34 @@ Richtig:
 
 ```pascal
 if SameText(Land, Standard) then
+```
+
+<a id="linear-lookup-in-loop"></a>
+### linear-lookup-in-loop
+
+**Lineare Suche in einer Liste, die in der Schleife wächst** · Code Smell · Hinweis · Gruppe Performance
+
+Contains oder IndexOf auf einer ungeordneten Liste, die in derselben Schleife wächst (Add, Insert, AddRange oder AddObject am selben Empfänger): Das Dedupe-Muster „if not L.Contains(X) then L.Add(X)“ durchsucht die Liste in jeder Runde linear und wird quadratisch. Listen: TList<T>, TObjectList<T>, TList, TObjectList und TStringList; der Typ des Empfängers muss sicher bekannt sein. Still bei einer TStringList, deren Sorted irgendwo in der Unit gesetzt wird (die Suche ist dann binär), bei for-Schleifen mit fester Grenze (Konstanten, Low/High eines Aufzählungstyps), bei Wörterbüchern und Mengen, wenn die Liste in der Schleife nicht wächst und bei einer Suche außerhalb einer Schleife. Keine automatische Korrektur: Groß-/Kleinschreibung und Reihenfolge entscheidet der Mensch. Für Mengen THashSet<T> oder TDictionary, für Reihenfolge Liste und Menge zusammen. Mittlere Konfidenz.
+
+Mit Treffer:
+
+```pascal
+for mUnit in AUnits do
+  if not mSeen.Contains(mUnit) then
+    mSeen.Add(mUnit);
+```
+
+Richtig:
+
+```pascal
+mKnown := THashSet<string>.Create;
+try
+  for mUnit in AUnits do
+    if mKnown.Add(mUnit) then
+      mSeen.Add(mUnit);
+finally
+  mKnown.Free;
+end;
 ```
 
 <a id="magic-number"></a>

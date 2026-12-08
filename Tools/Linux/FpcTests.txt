@@ -576,6 +576,7 @@ Rules.Builtin.ProjectStartup.Tests
 Rules.Builtin.ProjectFormComment.Tests
 Rules.Builtin.Performance.DynamicArrays.Tests
 Rules.Builtin.Performance.StringResets.Tests
+Rules.Builtin.Performance.LinearLookup.Tests
 Rules.Builtin.Performance.Tests
 Rules.Builtin.PublicMembers.Verdicts.Tests
 Rules.Builtin.PublicMembers.Files.Tests

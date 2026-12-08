@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPerformance: array[0..91] of string = (
+  cCatalogLinesEnPerformance: array[0..102] of string = (
     '{',
     '      "id": "string-concat-in-loop",',
     '      "name": "String concatenation in a loop",',
@@ -114,6 +114,21 @@ const
     'y are different mistakes. Does not replace the string helper modernisation of #71. High confidence. Quick fix: SameText(A, B) or not SameText(A, B).",',
     '      "bad": "if UpperCase(Land) = UpperCase(Standard) then",',
     '      "good": "if SameText(Land, Standard) then",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "linear-lookup-in-loop",',
+    '      "name": "Linear search in a list that grows in the loop",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "performance",',
+    '      "description": "Contains or IndexOf on an unsorted list that grows in the same loop (Add, Insert, AddRange or AddObject on the same receiver): the dedupe pattern \"if not L.Contains(X) then L.Ad' +
+    'd(X)\" searches the list linearly in every round and becomes quadratic. Lists: TList<T>, TObjectList<T>, TList, TObjectList and TStringList, the type of the receiver must be certain. Silent for a TStr' +
+    'ingList whose Sorted is set anywhere in the unit (the search is then binary), for for loops with fixed bounds (constants, Low/High of an enumeration), for dictionaries and sets, when the list does not' +
+    ' grow in the loop and for a search outside a loop. No automatic fix: case sensitivity and order are for you to decide. Use THashSet<T> or TDictionary for sets, a list and a set together when the order' +
+    ' matters. Medium confidence.",',
+    '      "bad": "for mUnit in AUnits do\n  if not mSeen.Contains(mUnit) then\n    mSeen.Add(mUnit);",',
+    '      "good": "mKnown := THashSet<string>.Create;\ntry\n  for mUnit in AUnits do\n    if mKnown.Add(mUnit) then\n      mSeen.Add(mUnit);\nfinally\n  mKnown.Free;\nend;",',
     '      "safeFix": false',
     '    }');
 

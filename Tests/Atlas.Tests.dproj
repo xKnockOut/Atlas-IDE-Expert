@@ -823,6 +823,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Performance.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Performance.DynamicArrays.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Performance.StringResets.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Performance.LinearLookup.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.ChangedFiles.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.LibrarySources.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.RefactoringCommands.Tests.pas"/>
@@ -3387,6 +3388,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Performance.DynamicArrays.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Performance.ManagedParams.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Performance.SetLengthInLoop.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Performance.LinearLookup.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Performance.StringResets.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Platform.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Properties.pas"/>

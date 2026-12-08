@@ -193,6 +193,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.DynamicArrays.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.ManagedParams.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.SetLengthInLoop.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.LinearLookup.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Performance.StringResets.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Platform.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Properties.pas"/>

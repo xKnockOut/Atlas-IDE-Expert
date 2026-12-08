@@ -2734,6 +2734,17 @@
       "safeFix": false
     },
     {
+      "id": "linear-lookup-in-loop",
+      "name": "Linear search in a list that grows in the loop",
+      "category": "code-smell",
+      "severity": "hint",
+      "group": "performance",
+      "description": "Contains or IndexOf on an unsorted list that grows in the same loop (Add, Insert, AddRange or AddObject on the same receiver): the dedupe pattern \"if not L.Contains(X) then L.Add(X)\" searches the list linearly in every round and becomes quadratic. Lists: TList<T>, TObjectList<T>, TList, TObjectList and TStringList, the type of the receiver must be certain. Silent for a TStringList whose Sorted is set anywhere in the unit (the search is then binary), for for loops with fixed bounds (constants, Low/High of an enumeration), for dictionaries and sets, when the list does not grow in the loop and for a search outside a loop. No automatic fix: case sensitivity and order are for you to decide. Use THashSet<T> or TDictionary for sets, a list and a set together when the order matters. Medium confidence.",
+      "bad": "for mUnit in AUnits do\n  if not mSeen.Contains(mUnit) then\n    mSeen.Add(mUnit);",
+      "good": "mKnown := THashSet<string>.Create;\ntry\n  for mUnit in AUnits do\n    if mKnown.Add(mUnit) then\n      mSeen.Add(mUnit);\nfinally\n  mKnown.Free;\nend;",
+      "safeFix": false
+    },
+    {
       "id": "magic-number",
       "name": "Number without a name in code",
       "category": "code-smell",
