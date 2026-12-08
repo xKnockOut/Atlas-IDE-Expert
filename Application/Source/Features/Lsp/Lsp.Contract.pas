@@ -256,6 +256,49 @@ type
       out ARun: TLspBulkFixRun; out AError: string): Boolean;
   end;
 
+  /// <summary>Stelle eines Treffers im Probelauf einer Regel (atlas.server.rulePreview, #2602).</summary>
+  TLspRulePreviewSample = record
+    FileName: string;
+    Range: TTextRange;
+    Message: string;
+  end;
+
+  /// <summary>Probelauf einer Regel über eine Datei: Treffer unter den bisherigen und den überlagerten
+  /// Einstellungen, die Zähler dazu und die ersten Stellen.</summary>
+  TLspRulePreviewFile = record
+    /// <summary>Text gelesen und Umfeld vorhanden; sonst alle Zähler 0.</summary>
+    Checked: Boolean;
+    Before: Integer;
+    After: Integer;
+    Fixable: Integer;
+    InTests: Integer;
+    InBaseline: Integer;
+    Samples: TArray<TLspRulePreviewSample>;
+  end;
+
+  /// <summary>Treffer einer Regel unter überlagerten Einstellungen mit Text und relativem Pfad (atlas.baselineRule).
+  /// </summary>
+  TLspRuleOverlayFindings = record
+    Checked: Boolean;
+    RelativePath: string;
+    Text: string;
+    Findings: TArray<TRuleFinding>;
+  end;
+
+  /// <summary>Probelauf einer Regel für atlas.server.rulePreview und atlas.baselineRule (#2602); der Host fragt die
+  /// Prüfregeln. Schreibt nichts und ändert die Einstellungen des Servers nicht.</summary>
+  ILspRulePreview = interface
+    ['{A4D3E2F1-6B57-4C08-9E1A-2D7F0B8C5E64}']
+    /// <summary>Probelauf von ARuleId über AFileName mit dem Eintrag AEntryJson (Schweregrad oder Objekt wie unter
+    /// "rules"; '' = Eintrag entfernt). False mit Grund in AError bei unbekannter Regel oder unbrauchbarem Eintrag.
+    /// </summary>
+    function Preview(const AFileName, ARuleId, AEntryJson: string; out AFile: TLspRulePreviewFile;
+      out AError: string): Boolean;
+    /// <summary>Treffer der Regel in AFileName unter dem Eintrag, für die Baseline einer einzelnen Regel.</summary>
+    function Findings(const AFileName, ARuleId, AEntryJson: string; out AResult: TLspRuleOverlayFindings;
+      out AError: string): Boolean;
+  end;
+
   /// <summary>Text von atlas.server.findingsPrompt (#2570); der Host fragt die Prüfregeln.</summary>
   ILspFindingsPrompt = interface
     ['{E37C5400-D146-4F02-A9CD-7215525CC752}']

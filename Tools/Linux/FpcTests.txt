@@ -262,6 +262,7 @@ Lsp.Adapters.LogMessageSink.Tests
 Atlas.Common.Testing.AffectedTests.Report.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
 Lsp.Baseline.Tests
+Lsp.RulePreview.Tests
 Rules.InstructionFiles.Tests
 Rules.Instructions.Tests
 Lsp.FindingsPrompt.Tests
@@ -621,6 +622,7 @@ Rules.Trees.Tests
 Rules.Engine.Tests
 Rules.Providers.InheritanceDepths.Tests
 Rules.Providers.BulkFix.Tests
+Rules.Providers.RulePreview.Tests
 Rules.Providers.TextChecks.Tests
 Rules.Providers.RuleDocs.Tests
 Rules.Providers.DeadCode.Tests
@@ -640,6 +642,7 @@ Atlas.Common.Compiler.Releases.Tests
 Atlas.Common.Compiler.Pitfalls.Tests
 Atlas.Common.Compiler.PitfallFixes.Tests
 Atlas.Common.Configuration.RuleOptions.Tests
+Atlas.Common.Configuration.RuleOverlay.Tests
 Atlas.Common.Findings.Output.Tests
 Atlas.Common.Findings.Filter.Tests
 Rules.Checker.Tests
@@ -1194,6 +1197,7 @@ Adapters.Lsp.SourceActions.Tests
 Adapters.Lsp.RuleCatalog.Tests
 Adapters.Lsp.FindingsPrompt.Tests
 Adapters.Lsp.BulkFix.Tests
+Adapters.Lsp.RulePreview.Tests
 Mcp.Tools.Issue.Tests
 Mcp.Tools.IssueText.Tests
 Atlas.IDE.Designer.Forms.Names.Tests
