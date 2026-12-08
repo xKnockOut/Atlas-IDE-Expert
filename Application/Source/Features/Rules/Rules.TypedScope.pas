@@ -68,9 +68,14 @@ type
     /// <summary>Typname von ANode: der Basistyp, wenn es einen gibt, sonst der Typ; '' bei unbekanntem Typ.
     /// </summary>
     function TypeNameOf(ANode: TSyntaxNode): string;
+    /// <summary>Prüft einen Aufruf (Kind Call) der Unit; RunCalls ruft sie für jeden Aufruf. Die Vorgabe tut nichts.
+    /// </summary>
+    procedure CheckCall(ACall: TSyntaxNode); virtual;
   public
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
     destructor Destroy; override;
+    /// <summary>Ruft CheckCall für jeden Aufruf des Baums der Unit.</summary>
+    procedure RunCalls;
   end;
 
 implementation
@@ -78,6 +83,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Pascal.ConditionalBranches,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.TokenCursor,
   Rules.Derived,
   Atlas.Common.Semantics.ExpressionTypes.Contract,
@@ -226,6 +232,21 @@ destructor TTypedExpressionRun.Destroy;
 begin
   FTypes.Free;
   inherited Destroy;
+end;
+
+procedure TTypedExpressionRun.CheckCall(ACall: TSyntaxNode);
+begin
+  // Ableitungen, die Aufrufe prüfen, überschreiben das.
+end;
+
+procedure TTypedExpressionRun.RunCalls;
+var
+  mCall: TSyntaxNode;
+begin
+  for mCall in TSyntaxNodes.OfKind(FContext.Tree.Root, TSyntaxKind.Call) do
+  begin
+    CheckCall(mCall);
+  end;
 end;
 
 function TTypedExpressionRun.TypeNameOf(ANode: TSyntaxNode): string;

@@ -84,9 +84,8 @@ type
     function KindOfArithmetic(ANode: TSyntaxNode): TArgumentKind;
     /// <summary>Art nach dem Typ des Ausdrucks ANode (NativeInt, Integer, sonst unbekannt).</summary>
     function KindOfType(ANode: TSyntaxNode): TArgumentKind;
-    procedure CheckCall(ACall: TSyntaxNode);
-  public
-    procedure Run;
+  protected
+    procedure CheckCall(ACall: TSyntaxNode); override;
   end;
 
 /// <summary>Hauptversion aus "23.0"; 0, wenn unbekannt.</summary>
@@ -223,16 +222,6 @@ begin
     [StringReplace(FScope.Text(ACall[0]), ' ', '', [rfReplaceAll]), mText]), TRuleConfidence.High, [mFix]);
 end;
 
-procedure TAreEqualCheck.Run;
-var
-  mCall: TSyntaxNode;
-begin
-  for mCall in TSyntaxNodes.OfKind(FContext.Tree.Root, TSyntaxKind.Call) do
-  begin
-    CheckCall(mCall);
-  end;
-end;
-
 { TDUnitXAreEqualLengthRule }
 
 function TDUnitXAreEqualLengthRule.Descriptor: TRuleDescriptor;
@@ -253,7 +242,7 @@ begin
   end;
   mCheck := TAreEqualCheck.Create(AContext, AReport);
   try
-    mCheck.Run;
+    mCheck.RunCalls;
   finally
     mCheck.Free;
   end;

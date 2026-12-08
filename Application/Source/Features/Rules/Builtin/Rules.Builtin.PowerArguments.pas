@@ -80,9 +80,8 @@ type
     function IsInteger(ANode: TSyntaxNode): Boolean;
     /// <summary>Ruft ACall das Power aus System.Math auf (Name, kein Typargument, zwei Argumente)?</summary>
     function IsRtlPower(ACall: TSyntaxNode): Boolean;
-    procedure CheckCall(ACall: TSyntaxNode);
-  public
-    procedure Run;
+  protected
+    procedure CheckCall(ACall: TSyntaxNode); override;
   end;
 
 /// <summary>Typname ohne vorangestelltes System.</summary>
@@ -174,16 +173,6 @@ begin
     TRuleConfidence.High, [mFix]);
 end;
 
-procedure TPowerCheck.Run;
-var
-  mCall: TSyntaxNode;
-begin
-  for mCall in TSyntaxNodes.OfKind(FContext.Tree.Root, TSyntaxKind.Call) do
-  begin
-    CheckCall(mCall);
-  end;
-end;
-
 { TPowerIntegerArgumentsRule }
 
 function TPowerIntegerArgumentsRule.Descriptor: TRuleDescriptor;
@@ -213,7 +202,7 @@ begin
   end;
   mCheck := TPowerCheck.Create(AContext, AReport);
   try
-    mCheck.Run;
+    mCheck.RunCalls;
   finally
     mCheck.Free;
   end;
