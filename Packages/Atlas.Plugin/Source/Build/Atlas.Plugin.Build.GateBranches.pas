@@ -206,11 +206,32 @@ begin
   end;
 end;
 
+function MappingText(AMapping: TJSONObject): string;
+var
+  mText: TStringBuilder;
+  mPair: TJSONPair;
+begin
+  mText := TStringBuilder.Create;
+  try
+    if AMapping <> nil then
+    begin
+      for mPair in AMapping do
+      begin
+        if mPair.JsonValue is TJSONString then
+        begin
+          mText.Append(mPair.JsonString.Value).Append('=').Append(TJSONString(mPair.JsonValue).Value).Append(';');
+        end;
+      end;
+    end;
+    Result := mText.ToString;
+  finally
+    mText.Free;
+  end;
+end;
+
 class function TAtlasGateBranches.FromProjectFile(const AFileText: string): string;
 var
-  mRoot, mMapping: TJSONObject;
-  mText: string;
-  mPair: TJSONPair;
+  mRoot: TJSONObject;
 begin
   Result := '';
   mRoot := TJsonRead.ParseObject(TJsoncScanner.StripComments(AFileText));
@@ -219,23 +240,11 @@ begin
     Exit;
   end;
   try
-    mMapping := TJsonRead.AsObject(TJsonRead.Value(TJsonRead.AsObject(TJsonRead.Value(mRoot, cProjectSection)),
-      cProjectKey));
-    mText := '';
-    if mMapping <> nil then
-    begin
-      for mPair in mMapping do
-      begin
-        if mPair.JsonValue is TJSONString then
-        begin
-          mText := mText + mPair.JsonString.Value + '=' + TJSONString(mPair.JsonValue).Value + ';';
-        end;
-      end;
-    end;
+    Result := Normalized(MappingText(TJsonRead.AsObject(TJsonRead.Value(
+      TJsonRead.AsObject(TJsonRead.Value(mRoot, cProjectSection)), cProjectKey))));
   finally
     mRoot.Free;
   end;
-  Result := Normalized(mText);
 end;
 
 class function TAtlasGateBranches.Effective(const AProject, APersonal: string): string;

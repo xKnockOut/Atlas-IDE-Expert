@@ -127,6 +127,9 @@ type
     constructor Create;
     destructor Destroy; override;
     function Make: TAtlasCompileEvents;
+    function SettingsFor(const AProject: TAtlasCompileProject): TAtlasGateSettings;
+    function ReportOf(const AFindings: TAtlasGateFindings; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean;
+      const ALevel: TAtlasGateLevel): string;
   end;
 
 { TGateRun }
@@ -154,11 +157,8 @@ begin
     end);
   Result.Add(TAtlasBuildGateParticipant.Create(
     function(const AProject: TAtlasCompileProject): TAtlasGateSettings
-    var
-      mPlain: TAtlasGateSettings;
     begin
-      mPlain := TAtlasGateSettings.Create(Gate, TimeoutMs);
-      Result := mPlain.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse(Mapping), Branch, mPlain.Gate));
+      Result := SettingsFor(AProject);
     end,
     function(const AProject: TAtlasCompileProject; out AUnits: TAtlasGateUnits; out AOutputTime: TDateTime): Boolean
     begin
@@ -185,30 +185,44 @@ begin
     end,
     function(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings; ACheckedUnits: Integer;
       AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel): string
-    var
-      Finding: TAtlasGateFinding;
     begin
-      Reported := Reported + cOutcomeNames[AOutcome];
-      if ALevel.ByBranch then
-      begin
-        Reported := Reported + '[' + ALevel.Branch + ']';
-      end;
-      Reported := Reported + ':';
-      for Finding in AFindings do
-      begin
-        Reported := Reported + ExtractFileName(Finding.FileName) + '/' + Finding.Problem.Code + ',';
-      end;
-      Reported := Reported + ' ';
-      if ANotifyTimeout then
-      begin
-        Inc(Notified);
-      end;
-      Result := Format('%d Fehler', [Length(AFindings)]);
+      Result := ReportOf(AFindings, AOutcome, ANotifyTimeout, ALevel);
     end,
     function: Int64
     begin
       Result := Clock;
     end));
+end;
+
+function TGateRun.SettingsFor(const AProject: TAtlasCompileProject): TAtlasGateSettings;
+var
+  mPlain: TAtlasGateSettings;
+begin
+  mPlain := TAtlasGateSettings.Create(Gate, TimeoutMs);
+  Result := mPlain.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse(Mapping), Branch, mPlain.Gate));
+end;
+
+function TGateRun.ReportOf(const AFindings: TAtlasGateFindings; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean;
+  const ALevel: TAtlasGateLevel): string;
+var
+  mFinding: TAtlasGateFinding;
+begin
+  Reported := Reported + cOutcomeNames[AOutcome];
+  if ALevel.ByBranch then
+  begin
+    Reported := Reported + '[' + ALevel.Branch + ']';
+  end;
+  Reported := Reported + ':';
+  for mFinding in AFindings do
+  begin
+    Reported := Reported + ExtractFileName(mFinding.FileName) + '/' + mFinding.Problem.Code + ',';
+  end;
+  Reported := Reported + ' ';
+  if ANotifyTimeout then
+  begin
+    Inc(Notified);
+  end;
+  Result := Format('%d Fehler', [Length(AFindings)]);
 end;
 
 { TAtlasBuildGateTests }

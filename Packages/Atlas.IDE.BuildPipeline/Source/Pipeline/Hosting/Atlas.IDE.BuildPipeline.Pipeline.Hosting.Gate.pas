@@ -45,9 +45,10 @@ type
     class function CheckUnit(const ASession: TLspSession; const AFileName: string; ATimeoutMs: Integer;
       out AProblems: TArray<TAtlasProblem>): Boolean; static;
     /// <summary>Ergebnis im Meldungsfenster; liefert bei Blocked den Grund für den Abbruch. ALevel nennt Stufe und
-    /// Branch, wenn sie aus build.gateByBranch kommt (#2634).</summary>
+    /// Branch, wenn sie aus build.gateByBranch kommt (#2634). ATimeoutNoticeMs > 0: dazu der Hinweis auf das
+    /// Zeitlimit (ms), 0 ohne Hinweis.</summary>
     class function Report(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings;
-      ACheckedUnits: Integer; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; ATimeoutMs: Integer;
+      ACheckedUnits: Integer; AOutcome: TAtlasGateOutcome; ATimeoutNoticeMs: Integer;
       const ALevel: TAtlasGateLevel): string; static;
   end;
 
@@ -181,7 +182,7 @@ begin
 end;
 
 class function TAtlasIdeBuildGate.Report(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings;
-  ACheckedUnits: Integer; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; ATimeoutMs: Integer;
+  ACheckedUnits: Integer; AOutcome: TAtlasGateOutcome; ATimeoutNoticeMs: Integer;
   const ALevel: TAtlasGateLevel): string;
 var
   mMessages: IOTAMessageServices;
@@ -221,9 +222,9 @@ begin
       mMessages.AddTitleMessage(TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.GateOverridden), mGroup);
     TAtlasGateOutcome.Passed, TAtlasGateOutcome.Reported, TAtlasGateOutcome.TimedOut: ;
   end;
-  if ANotifyTimeout then
+  if ATimeoutNoticeMs > 0 then
   begin
-    mMessages.AddTitleMessage(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateTimedOut, [ATimeoutMs]),
+    mMessages.AddTitleMessage(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateTimedOut, [ATimeoutNoticeMs]),
       mGroup);
   end;
   mMessages.ShowMessageView(mGroup);

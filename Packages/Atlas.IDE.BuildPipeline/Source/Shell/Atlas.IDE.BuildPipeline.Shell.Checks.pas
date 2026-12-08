@@ -127,9 +127,15 @@ begin
   Result :=
     function(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings; ACheckedUnits: Integer;
       AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel): string
+    var
+      mNoticeMs: Integer;
     begin
-      Result := TAtlasIdeBuildGate.Report(AProject, AFindings, ACheckedUnits, AOutcome, ANotifyTimeout,
-        GateSettings(AProject.FileName).TimeoutMs, ALevel);
+      mNoticeMs := 0;
+      if ANotifyTimeout then
+      begin
+        mNoticeMs := GateSettings(AProject.FileName).TimeoutMs;
+      end;
+      Result := TAtlasIdeBuildGate.Report(AProject, AFindings, ACheckedUnits, AOutcome, mNoticeMs, ALevel);
     end;
 end;
 

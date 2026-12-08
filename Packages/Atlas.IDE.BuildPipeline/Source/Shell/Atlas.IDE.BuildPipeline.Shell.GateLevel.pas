@@ -12,7 +12,6 @@ interface
 uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
-  Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Base.Core.Projects.Summaries;
 
 type
@@ -44,6 +43,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
+  Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Layers,
   Atlas.IDE.Base.Core.Host,
