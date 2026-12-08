@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Tests.Testing.Contract.Marks;
 
-// Marken des Moduls Tests in der Rinne (Testabdeckung #275, Mutationslauf #1460): was an einer Zeile steht und was
+// Marken des Moduls Tests in der Rinne (Testabdeckung #275, Mutationslauf #1460, Zweigabdeckung #2617): was an einer Zeile steht und was
 // der Tooltip sagt. Die Shell zeichnet sie als Schicht der gemeinsamen Rinne von Base.
 
 interface
@@ -10,6 +10,10 @@ interface
 type
   /// <summary>Farbe einer Marke: gut (grün), schlecht (rot), neutral (grau).</summary>
   TAtlasTestMarkTone = (Good, Bad, Neutral);
+
+  /// <summary>Form einer Zweigmarke (#2617): halb gefüllt, wenn eine Seite einer Bedingung nie lief, hohl für einen
+  /// Zweig von case, der nie lief.</summary>
+  TAtlasTestBranchGlyph = (Half, Hollow);
 
   /// <summary>Marken einer Art; alle Aufrufe im Hauptthread.</summary>
   IAtlasTestsMarks = interface
@@ -24,6 +28,13 @@ type
     function MarkAt(const AFileName: string; ALine: Integer; out ATone: TAtlasTestMarkTone): Boolean;
     /// <summary>Überschrift und Text des Tooltips; False ohne Marke.</summary>
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean;
+  end;
+
+  /// <summary>Zweigmarken (#2617): wie IAtlasTestsMarks, dazu die Form der Marke an einer Zeile.</summary>
+  IAtlasTestsBranchMarks = interface(IAtlasTestsMarks)
+    ['{3B6F2A5E-91C4-4D0B-8E57-6A1D0C9F4E72}']
+    /// <summary>Form der Marke an ALine (0-basiert); gilt nach MarkAt mit True.</summary>
+    function GlyphAt(const AFileName: string; ALine: Integer): TAtlasTestBranchGlyph;
   end;
 
 implementation

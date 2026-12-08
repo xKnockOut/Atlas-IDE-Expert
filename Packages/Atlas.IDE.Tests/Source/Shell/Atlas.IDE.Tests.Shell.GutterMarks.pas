@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tests.Shell.GutterMarks;
 
 // Marken des Moduls Tests (IAtlasTestsMarks) als Schicht der gemeinsamen Rinne von Base (TAtlasIdeGutterMarks):
-// Testabdeckung (#275) als schmaler Balken, Ergebnisse des Mutationslaufs (#1460) als Punkt; Farben Add, Error und
+// Testabdeckung (#275) als schmaler Balken, Ergebnisse des Mutationslaufs (#1460) als Punkt, Zweigabdeckung (#2617)
+// als Kreis (halb gefüllt: eine Seite der Bedingung lief nie, hohl: ein case-Zweig lief nie); Farben Add, Error und
 // Muted aus dem Grund der Rinne. Ausblenden am Element (#628), gesichert über TAtlasFeature.Build. Nur im
 // Hauptthread.
 
@@ -21,8 +22,8 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Form einer Marke: Balken über die Höhe der Zeile oder Punkt.</summary>
-  TAtlasTestsMarkShape = (Bar, Dot);
+  /// <summary>Form einer Marke: Balken über die Höhe der Zeile, Punkt oder Zweigmarke (Kreis, halb oder hohl).</summary>
+  TAtlasTestsMarkShape = (Bar, Dot, Branch);
 
   TAtlasTestsGutterLayer = class(TAtlasGutterLayer)
   private const
@@ -34,14 +35,25 @@ type
     cDotShare = 2;
     /// <summary>Kleinster Punkt in Pixeln.</summary>
     cDotMinSize = 3;
+    /// <summary>Die Zweigmarke nimmt zwei Drittel des Symbolplatzes (größer als der Punkt, damit die Hälfte zu sehen
+    /// ist).</summary>
+    cBranchShare = 3;
+    cBranchMinSize = 6;
     /// <summary>Deckkraft der Farbe über dem Grund der Rinne.</summary>
     cStrength = 0.85;
   private
     FMarks: IAtlasTestsMarks;
+    /// <summary>Dieselben Marken als Zweigmarken (#2617); nil bei den anderen Arten.</summary>
+    FBranchMarks: IAtlasTestsBranchMarks;
     FElement: TAtlasDrawnElement;
     FShape: TAtlasTestsMarkShape;
     /// <summary>Farbe aus dem letzten MarkAt; TAtlasIdeGutterMarks zeichnet direkt danach.</summary>
     FLastTone: TAtlasTestMarkTone;
+    /// <summary>Form aus dem letzten MarkAt (nur Zweigmarken).</summary>
+    FLastGlyph: TAtlasTestBranchGlyph;
+    function ToneColor(const AColors: TAtlasColors): TAtlasColor;
+    /// <summary>Zweigmarke: Kreis, halb gefüllt oder hohl, in AIcon.</summary>
+    procedure PaintBranch(ACanvas: TCanvas; const AIcon: TRect);
   public
     constructor Create(const AMarks: IAtlasTestsMarks; AElement: TAtlasDrawnElement; AShape: TAtlasTestsMarkShape);
     function Feature: TAtlasFeature; override;
@@ -62,7 +74,8 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  System.SysUtils;
 
 { TAtlasTestsGutterLayer }
 
@@ -73,6 +86,11 @@ begin
   FMarks := AMarks;
   FElement := AElement;
   FShape := AShape;
+  FLastGlyph := TAtlasTestBranchGlyph.Half;
+  if AShape = TAtlasTestsMarkShape.Branch then
+  begin
+    Supports(AMarks, IAtlasTestsBranchMarks, FBranchMarks);
+  end;
 end;
 
 function TAtlasTestsGutterLayer.Feature: TAtlasFeature;
@@ -104,6 +122,42 @@ function TAtlasTestsGutterLayer.MarkAt(const AFileName: string; ALine: Integer; 
   AHasText: Boolean): Boolean;
 begin
   Result := FMarks.MarkAt(AFileName, ALine, FLastTone);
+  if Result and (FBranchMarks <> nil) then
+  begin
+    FLastGlyph := FBranchMarks.GlyphAt(AFileName, ALine);
+  end;
+end;
+
+function TAtlasTestsGutterLayer.ToneColor(const AColors: TAtlasColors): TAtlasColor;
+begin
+  case FLastTone of
+    TAtlasTestMarkTone.Good:
+      Result := AColors.Add;
+    TAtlasTestMarkTone.Bad:
+      Result := AColors.Error;
+  else
+    Result := AColors.Muted;
+  end;
+end;
+
+procedure TAtlasTestsGutterLayer.PaintBranch(ACanvas: TCanvas; const AIcon: TRect);
+var
+  mMark: TRect;
+  mSize, mCenter: Integer;
+begin
+  mSize := Max(cBranchMinSize, Min(AIcon.Width, AIcon.Height) * 2 div cBranchShare);
+  mMark := TRect.Create(0, 0, mSize, mSize);
+  mMark.Offset(AIcon.Left + (AIcon.Width - mSize) div 2, AIcon.Top + (AIcon.Height - mSize) div 2);
+  ACanvas.Pen.Color := ACanvas.Brush.Color;
+  if FLastGlyph = TAtlasTestBranchGlyph.Half then
+  begin
+    // Linke Hälfte gefüllt: gegen den Uhrzeigersinn von oben Mitte nach unten Mitte.
+    mCenter := mMark.Left + mSize div 2;
+    ACanvas.Pie(mMark.Left, mMark.Top, mMark.Right, mMark.Bottom, mCenter, mMark.Top, mCenter, mMark.Bottom);
+  end;
+  // Umriss des ganzen Kreises, bei der hohlen Marke allein.
+  ACanvas.Brush.Style := bsClear;
+  ACanvas.Ellipse(mMark);
 end;
 
 procedure TAtlasTestsGutterLayer.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
@@ -111,18 +165,9 @@ procedure TAtlasTestsGutterLayer.PaintIcon(ACanvas: TCanvas; const AIcon: TRect;
 var
   mMark: TRect;
   mSize: Integer;
-  mColor: TAtlasColor;
 begin
-  case FLastTone of
-    TAtlasTestMarkTone.Good:
-      mColor := AColors.Add;
-    TAtlasTestMarkTone.Bad:
-      mColor := AColors.Error;
-  else
-    mColor := AColors.Muted;
-  end;
   ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := TColor(TAtlasColorMath.Mix(mColor, ABack, cStrength));
+  ACanvas.Brush.Color := TColor(TAtlasColorMath.Mix(ToneColor(AColors), ABack, cStrength));
   if FShape = TAtlasTestsMarkShape.Bar then
   begin
     // Schmaler Balken über die ganze Höhe des Symbols, mittig im Platz.
@@ -130,6 +175,11 @@ begin
     mMark.Left := AIcon.Left + Max(0, (AIcon.Width - Max(cBarMinWidth, AIcon.Width div cBarShare)) div 2);
     mMark.Right := mMark.Left + Max(cBarMinWidth, AIcon.Width div cBarShare);
     ACanvas.FillRect(mMark);
+    Exit;
+  end;
+  if FShape = TAtlasTestsMarkShape.Branch then
+  begin
+    PaintBranch(ACanvas, AIcon);
     Exit;
   end;
   mSize := Max(cDotMinSize, Min(AIcon.Width, AIcon.Height) div cDotShare);

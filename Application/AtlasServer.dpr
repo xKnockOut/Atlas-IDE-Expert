@@ -724,6 +724,7 @@ uses
   Lsp.RuntimeReport in 'Source\Features\Lsp\Lsp.RuntimeReport.pas',
   Lsp.TestCases in 'Source\Features\Lsp\Lsp.TestCases.pas',
   Lsp.Mutants in 'Source\Features\Lsp\Lsp.Mutants.pas',
+  Lsp.Branches in 'Source\Features\Lsp\Lsp.Branches.pas',
   Lsp.UnitSearch in 'Source\Features\Lsp\Lsp.UnitSearch.pas',
   Lsp.Definition in 'Source\Features\Lsp\Lsp.Definition.pas',
   Lsp.Hover in 'Source\Features\Lsp\Lsp.Hover.pas',
