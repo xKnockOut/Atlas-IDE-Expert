@@ -29,6 +29,7 @@ uses
   Rules.Builtin.Idioms,
   Rules.Builtin.Inlining,
   Rules.Builtin.FormatArgs,
+  Rules.Builtin.PowerArguments,
   Rules.Builtin.Texts.Concat;
 
 procedure RegisterBuiltinStatementRules(const ARegistry: TRuleRegistry);
@@ -47,6 +48,7 @@ begin
   RegisterIdiomRules(ARegistry);
   RegisterInliningRules(ARegistry);
   RegisterFormatArgsRules(ARegistry);
+  RegisterPowerArgumentsRules(ARegistry);
   RegisterTextRules(ARegistry);
 end;
 
