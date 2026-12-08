@@ -398,7 +398,7 @@ begin
   try
     Assert.AreEqual(2, Integer(Length(TAtlasSharedRead.ReadAllBytes(FFile))));
     // Gegenprobe: So liest die RTL. Delphi meldet EInOutError, FPC EFOpenError.
-    Assert.WillRaiseAny(
+    Assert.WillRaiseAny( // lsp-ignore: dunitx-willraise-any -- RTL: EInOutError (Delphi), EFOpenError (FPC)
       procedure
       begin
         TFile.ReadAllBytes(FFile);
