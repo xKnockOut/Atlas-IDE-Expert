@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..651] of string = (
+  cCatalogLinesDeFindBugs: array[0..662] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -778,6 +778,28 @@ const
     'i (ohne Eintrag FormCreate bzw. DataModuleCreate). Still, wenn die Routine die Variable prüft (Assigned, Vergleich mit nil), selbst zuweist, mit CreateForm erzeugt oder einen gleichnamigen lokalen Nam' +
     'en deklariert, und bei Formularen, die nicht automatisch erzeugt werden. Jede Variable wird je Routine einmal gemeldet. Sicherheit mittel. Keine Korrektur: die Reihenfolge in der .dpr ändern oder den ' +
     'Zugriff nach OnShow verlegen."',
+    '    },',
+    '{',
+    '      "id": "control-without-parent",',
+    '      "name": "Steuerelement vor dem Parent benutzt",',
+    '      "description": "Ein Steuerelement, das der Code selbst anlegt (TXyz.Create, Ableitung von TWinControl, kein Formular), hat erst mit einem Parent ein Fenster. Mitglieder, die das Fenster brauchen' +
+    ', lösen EInvalidOperation aus (\"Element X hat kein übergeordnetes Fenster\"): Schreiben in Items einer TListBox (Add, Clear, Items := …), Style := lbVirtual oder lbVirtualOwnerDraw, Tabs eines TTabCo' +
+    'ntrol, ActivePage eines TPageControl, die Zuweisung eines TTabSheet mit sichtbarem Reiter an ein PageControl ohne Parent, Handle, HandleNeeded, SetFocus, ClientWidth und ClientHeight einer TScrollBox ' +
+    'sowie Items.Count einer Liste mit OwnerData. Die Regel verfolgt das Steuerelement in der Routine, die es anlegt (Result, lokale oder Inline-Variable, Feld), solange nichts den Parent gesetzt haben kan' +
+    'n: Übergabe an eine Routine, Aufruf einer seiner Methoden, Zuweisung an eine andere Variable, ein if, for, try oder with, das es nennt, und bei Feldern der Aufruf einer eigenen Methode beenden die Ver' +
+    'folgung. Zweiter Fall: Im Konstruktor eines Rahmens, Panels oder eigenen TWinControl-Nachkommen hat das Steuerelement selbst noch keinen Parent (den setzt der Aufrufer nach Create). Der Zugriff auf ei' +
+    'gene Fenstermitglieder, auf Kinder aus der Formulardatei (ListBox1.Items.Add) oder auf Kinder, die mit Parent := Self eingehängt sind, löst dieselbe Exception aus; in CreateWnd füllen oder erst nach d' +
+    'em Einhängen. Still bei FMX-Units, Formularen (kein WS_CHILD), Klassen mit unbekannter Vorfahrenkette, Klassen mit überschriebenem CreateParams und Code in anonymen Methoden. Die Option needsWindow ne' +
+    'nnt die Mitglieder als Klasse.Mitglied oder Klasse.Mitglied:Art (write, virtual, tab, ownerdata); die Vorgabe enthält nur Mitglieder, von denen bekannt ist, dass sie das Fenster brauchen. Keine Korrek' +
+    'tur: wo das Steuerelement eingehängt wird, hängt vom Code ab.",',
+    '      "options": [',
+    '        {',
+    '          "name": "needsWindow",',
+    '          "description": "Mitglieder, die das Fenster eines Steuerelements ohne Parent brauchen, als Klasse.Mitglied oder Klasse.Mitglied:Art. Arten: write (Zuweisung oder verändernder Aufruf wie Add)' +
+    ', virtual (Style := lbVirtual*), tab (TTabSheet.PageControl mit sichtbarem Reiter), ownerdata (Items.Count bei OwnerData); ohne Art zählt jeder Zugriff. Ersetzt die Vorgabe; eine leere Liste schaltet ' +
+    'die Regel ab."',
+    '        }',
+    '      ]',
     '    },',
     '{',
     '      "id": "destructor-not-nil-safe",',

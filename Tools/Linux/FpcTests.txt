@@ -539,6 +539,9 @@ Rules.Builtin.Flow.Shared.Tests
 Rules.Builtin.Flow.Uninitialized.Tests
 Rules.Builtin.Flow.UseAfterFree.Tests
 Rules.Builtin.FormFields.Tests
+Rules.Builtin.ControlWithoutParent.Tests
+Rules.Builtin.WindowControls.Tests
+Rules.Builtin.ControlWithoutParent.Constructors.Tests
 Rules.Builtin.ForwardDeclarations.Tests
 Rules.Builtin.General.Tests
 Rules.Builtin.IgnoredResult.Tests
