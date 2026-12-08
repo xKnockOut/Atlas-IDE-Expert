@@ -12,6 +12,10 @@
 // | Größe ändert sich, Tab-Wechsel    | schließt | schließt                           | schließt          |
 // | Maus verlässt Bezeichner und Tip  | –        | –                                  | nach 300 ms       |
 //
+// Tooltips an Symbolen in Rinne und Atlas-Spalte (TAtlasSymbolTipLeave) schließen
+// ebenso erst 300 ms, nachdem die Maus Symbol und Tooltip verlassen hat: So
+// erreicht sie die Links im Tooltip („Alle Code-Aktionen …“).
+//
 // Die Editor-Units lesen den Zustand (Application.Active, GetFocus, TopRow …)
 // und fragen hier, ob und warum geschlossen wird. Esc und Übernahme regeln
 // der Controller der Vervollständigung und die Tastenreihenfolge (#410).
@@ -39,6 +43,23 @@ type
     /// <summary>Sichtbare Zeilen.</summary>
     Rows: Integer;
     Size: TPoint;
+  end;
+
+  /// <summary>Schritt für den Tooltip eines Symbols: stehen lassen, auf die Maus warten oder schließen.</summary>
+  TAtlasSymbolTipStep = (Stay, Wait, Close);
+
+  /// <summary>Tooltip an einem Symbol (Rinne, Atlas-Spalte): Verlässt die Maus Symbol und Tooltip, bleibt ein
+  /// gezeigter Tooltip TAtlasCloseRules.cTooltipHideDelayMs stehen, damit sie hinüberfahren kann (wie der Hover im
+  /// Text); ein noch nicht gezeigter wird sofort verworfen. Kehrt sie zurück, beginnt die Frist neu.</summary>
+  TAtlasSymbolTipLeave = record
+  private
+    FLeft: Boolean;
+    FLeftMs: UInt64;
+  public
+    /// <summary>AInside: Maus über dem Symbol oder dem Tooltip; AShown: Tooltip steht.</summary>
+    function Step(AInside, AShown: Boolean; ANowMs: UInt64): TAtlasSymbolTipStep;
+    /// <summary>Neues Symbol bzw. Tooltip zu: Frist vergessen.</summary>
+    procedure Reset;
   end;
 
   TAtlasCloseRules = record
@@ -188,6 +209,42 @@ const
     'Zeichen getippt');
 begin
   Result := cNames[AReason];
+end;
+
+{ TAtlasSymbolTipLeave }
+
+function TAtlasSymbolTipLeave.Step(AInside, AShown: Boolean; ANowMs: UInt64): TAtlasSymbolTipStep;
+begin
+  if AInside or not AShown then
+  begin
+    Reset;
+    if AInside then
+    begin
+      Result := TAtlasSymbolTipStep.Stay;
+    end
+    else
+    begin
+      Result := TAtlasSymbolTipStep.Close;
+    end;
+    Exit;
+  end;
+  if not FLeft then
+  begin
+    FLeft := True;
+    FLeftMs := ANowMs;
+  end;
+  Result := TAtlasSymbolTipStep.Wait;
+  if ANowMs - FLeftMs >= TAtlasCloseRules.cTooltipHideDelayMs then
+  begin
+    Reset;
+    Result := TAtlasSymbolTipStep.Close;
+  end;
+end;
+
+procedure TAtlasSymbolTipLeave.Reset;
+begin
+  FLeft := False;
+  FLeftMs := 0;
 end;
 
 end.

@@ -15,7 +15,9 @@
 // - Farben aus dem Grund der Rinne (hell/dunkel), Breite aus der Zeilenhöhe:
 //   Ändert sich die Schrift oder die Skalierung, fordert der Zeitgeber die
 //   Spalte in der neuen Breite an.
-// - Überfahren zeigt nach HoverMs die Tafel des Symbols (TAtlasTitledTip). Ein
+// - Überfahren zeigt nach HoverMs die Tafel des Symbols (TAtlasTitledTip). Sie
+//   bleibt wie der Hover im Text kurz stehen, wenn die Maus Symbol und Tafel
+//   verlässt (TAtlasSymbolTipLeave), damit sie die Links erreicht. Ein
 //   Klick auf ✕/▲/● zeigt Meldung, Code und die Korrekturen des Servers als
 //   Links („Alle Code-Aktionen …“ dahinter), auf ◆ öffnet er die
 //   Code-Aktionen der Zeile, auf ↑/↓ springt er zur Methode bzw. listet bei
@@ -39,6 +41,7 @@ uses
   Atlas.Plugin.Editor.GutterColumn,
   Atlas.Plugin.Lsp.Session,
   Atlas.Vcl.Popup.TitledTip,
+  Atlas.ToolsApi.Editor.CloseRules,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Editor.Gutter.Hosting.ColumnState;
 
@@ -97,6 +100,8 @@ type
     FHovering: Boolean;
     FHoverSince: UInt64;
     FHoverScreen: TRect;
+    /// <summary>Frist, in der die Maus vom Symbol in die Tafel fahren darf.</summary>
+    FHoverLeave: TAtlasSymbolTipLeave;
     function Active: Boolean;
     procedure EnsureColumn;
     procedure DropColumn;
@@ -646,10 +651,16 @@ var
   mRow: TRow;
 begin
   try
-    if not Active or not RowAt(X, Y, mRow) then
+    if not Active then
     begin
       FHovering := False;
       HideTip;
+      Exit;
+    end;
+    if not RowAt(X, Y, mRow) then
+    begin
+      // Auf dem Weg in die Tafel: Sie bleibt kurz stehen (CheckHover).
+      CheckHover;
       Exit;
     end;
     if FHovering and SameText(FHover.FileName, mRow.FileName) and (FHover.Line = mRow.Line) then
@@ -694,20 +705,24 @@ end;
 procedure TAtlasIdeGutterColumn.CheckHover;
 var
   mInside: Boolean;
+  mStep: TAtlasSymbolTipStep;
 begin
   if not FHovering then
   begin
     Exit;
   end;
-  // Maus hat das Symbol verlassen, ohne dass der Editor es gemeldet hat (anderes Fenster).
+  // Auch, wenn der Editor das Verlassen nicht meldet (Maus über der Tafel oder einem anderen Fenster).
   mInside := PtInRect(FHoverScreen, Mouse.CursorPos) or
     (FTip.IsShown and PtInRect(FTip.BoundsRect, Mouse.CursorPos));
-  if not mInside then
+  // Wait: Die Maus ist auf dem Weg in den Tooltip, er bleibt stehen.
+  mStep := FHoverLeave.Step(mInside, FTip.IsShown, TThread.GetTickCount64);
+  if mStep = TAtlasSymbolTipStep.Close then
   begin
     FHovering := False;
     HideTip;
   end
-  else if not FTip.IsShown and (TThread.GetTickCount64 - FHoverSince >= cHoverMs) then
+  else if (mStep = TAtlasSymbolTipStep.Stay) and not FTip.IsShown and
+    (TThread.GetTickCount64 - FHoverSince >= cHoverMs) then
   begin
     ShowPanel(FHover, False);
   end;
@@ -715,6 +730,7 @@ end;
 
 procedure TAtlasIdeGutterColumn.HideTip;
 begin
+  FHoverLeave.Reset;
   TAtlasTitledTip.HideShown(FTip);
 end;
 

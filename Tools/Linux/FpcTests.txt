@@ -781,6 +781,7 @@ Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests
 Atlas.IDE.Editor.MultiCursor.CaretSteps.Tests
 Atlas.ToolsApi.Editor.TabOrder.Tests
+Atlas.ToolsApi.Editor.CloseRules.Tests
 Atlas.IDE.Editor.LinkedEditing.Keys.Tests
 Atlas.IDE.Editor.LinkedEditing.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Session.Tests

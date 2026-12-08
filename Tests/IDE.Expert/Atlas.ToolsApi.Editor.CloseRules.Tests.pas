@@ -41,6 +41,14 @@ type
     procedure TooltipHidesAfter300Ms;
     [Test]
     procedure DelayedOpenOnlyWhileTypingIdentifier;
+    [Test]
+    procedure SymbolTipWaitsForMouseOnItsWay;
+    [Test]
+    procedure SymbolTipStaysWhileMouseInside;
+    [Test]
+    procedure SymbolTipWaitingToShowClosesAtOnce;
+    [Test]
+    procedure SymbolTipDelayRestartsAfterReturn;
   end;
 
 implementation
@@ -51,6 +59,11 @@ uses
 procedure Same(AExpected, AActual: TAtlasCloseReason);
 begin
   Assert.AreEqual(TAtlasCloseRules.Name(AExpected), TAtlasCloseRules.Name(AActual));
+end;
+
+procedure SameStep(AExpected, AActual: TAtlasSymbolTipStep);
+begin
+  Assert.AreEqual(Ord(AExpected), Ord(AActual));
 end;
 
 { TAtlasCloseRulesTests }
@@ -219,6 +232,54 @@ begin
   mNow_ := Opened;
   mNow_.Focus := 7;
   Assert.IsFalse(TAtlasCloseRules.DelayedOpen(Opened, mNow_, True, 'List.', 5, 5));
+end;
+
+procedure TAtlasCloseRulesTests.SymbolTipWaitsForMouseOnItsWay;
+var
+  mLeave: TAtlasSymbolTipLeave;
+begin
+  // Tooltip steht, die Maus fährt vom Symbol über den Spalt zum Tooltip: Er bleibt 300 ms stehen.
+  mLeave := Default(TAtlasSymbolTipLeave);
+  SameStep(TAtlasSymbolTipStep.Stay, mLeave.Step(True, True, 1000));
+  SameStep(TAtlasSymbolTipStep.Wait, mLeave.Step(False, True, 1100));
+  SameStep(TAtlasSymbolTipStep.Wait, mLeave.Step(False, True, 1399));
+  SameStep(TAtlasSymbolTipStep.Close, mLeave.Step(False, True, 1400));
+end;
+
+procedure TAtlasCloseRulesTests.SymbolTipStaysWhileMouseInside;
+var
+  mLeave: TAtlasSymbolTipLeave;
+begin
+  // Über dem Tooltip (oder dem Symbol) bleibt er, so lange die Maus dort ist.
+  mLeave := Default(TAtlasSymbolTipLeave);
+  SameStep(TAtlasSymbolTipStep.Wait, mLeave.Step(False, True, 1000));
+  SameStep(TAtlasSymbolTipStep.Stay, mLeave.Step(True, True, 1200));
+  SameStep(TAtlasSymbolTipStep.Stay, mLeave.Step(True, True, 9000));
+end;
+
+procedure TAtlasCloseRulesTests.SymbolTipWaitingToShowClosesAtOnce;
+var
+  mLeave: TAtlasSymbolTipLeave;
+begin
+  // Noch nicht gezeigt: Verlässt die Maus das Symbol, erscheint nichts mehr.
+  mLeave := Default(TAtlasSymbolTipLeave);
+  SameStep(TAtlasSymbolTipStep.Close, mLeave.Step(False, False, 1000));
+end;
+
+procedure TAtlasCloseRulesTests.SymbolTipDelayRestartsAfterReturn;
+var
+  mLeave: TAtlasSymbolTipLeave;
+begin
+  // Zurück über dem Tooltip und wieder hinaus: Die Frist beginnt neu.
+  mLeave := Default(TAtlasSymbolTipLeave);
+  SameStep(TAtlasSymbolTipStep.Wait, mLeave.Step(False, True, 1000));
+  SameStep(TAtlasSymbolTipStep.Stay, mLeave.Step(True, True, 1250));
+  SameStep(TAtlasSymbolTipStep.Wait, mLeave.Step(False, True, 1500));
+  SameStep(TAtlasSymbolTipStep.Wait, mLeave.Step(False, True, 1799));
+  SameStep(TAtlasSymbolTipStep.Close, mLeave.Step(False, True, 1800));
+  // Nach dem Schließen gilt die Frist des nächsten Tooltips von vorn.
+  mLeave.Reset;
+  SameStep(TAtlasSymbolTipStep.Wait, mLeave.Step(False, True, 5000));
 end;
 
 initialization
