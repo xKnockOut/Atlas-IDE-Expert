@@ -16,7 +16,9 @@
 //   "diff": vereinigter Diff, "edit": WorkspaceEdit}]} nur mit Dateien, die
 //   sich ändern oder verworfen wurden (dann ohne "diff" und "edit"). Das
 //   Plugin zeigt die Vorschau und wendet die gewählten Edits an, ein
-//   Rückgängig-Schritt je Datei (#397).
+//   Rückgängig-Schritt je Datei (#397). Ändern die Korrekturen eine andere
+//   Datei mit (.dproj zum Formular-Kommentar der .dpr), stehen deren Änderungen
+//   im "edit" und "diff" derselben Datei: Wer sie wählt, bekommt beide.
 // Die Korrektur selbst rechnen die Prüfregeln über ILspBulkFix (der Host verbindet die Sammelkorrektur der Regeln,
 // Text, Regeln, Einstellungen, Projekt und Baseline je Datei wie im Editor); Tests ohne Platte und Server.
 
@@ -74,6 +76,27 @@ begin
   FBulkFix := ABulkFix;
 end;
 
+/// <summary>WorkspaceEdit einer Datei samt ihren anderen Dateien (changes je URI).</summary>
+function EditJson(const AFile: TLspBulkFixFile): TJSONObject;
+var
+  mOther: TLspBulkFixOther;
+  mOtherEdit, mChanges: TJSONObject;
+  mUri: string;
+begin
+  Result := TApplyEdit.TextEdits(AFile.FileName, TTextChanges.Diff(AFile.OldText, AFile.NewText));
+  mChanges := Result.GetValue('changes') as TJSONObject;
+  for mOther in AFile.Others do
+  begin
+    mUri := TDocumentUris.FromPath(mOther.FileName);
+    mOtherEdit := TApplyEdit.TextEdits(mOther.FileName, TTextChanges.Diff(mOther.OldText, mOther.NewText));
+    try
+      mChanges.AddPair(mUri, (mOtherEdit.GetValue('changes') as TJSONObject).GetValue(mUri).Clone as TJSONValue);
+    finally
+      mOtherEdit.Free;
+    end;
+  end;
+end;
+
 /// <summary>Eintrag einer geänderten oder abgelehnten Datei für die Antwort.</summary>
 function FileJson(const AFile: TLspBulkFixFile): TJSONObject;
 var
@@ -97,8 +120,7 @@ begin
   if AFile.Changed then
   begin
     Result.AddPair('diff', AFile.Diff);
-    Result.AddPair('edit', TApplyEdit.TextEdits(AFile.FileName, TTextChanges.Diff(AFile.OldText,
-      AFile.NewText)));
+    Result.AddPair('edit', EditJson(AFile));
   end;
 end;
 

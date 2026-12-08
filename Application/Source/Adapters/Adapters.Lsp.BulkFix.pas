@@ -43,6 +43,13 @@ begin
     Result.Applied[mIndex].Count := AOutput.Applied[mIndex].Count;
   end;
   Result.Diff := AOutput.Diff;
+  SetLength(Result.Others, Length(AOutput.Others));
+  for mIndex := 0 to High(AOutput.Others) do
+  begin
+    Result.Others[mIndex].FileName := AOutput.Others[mIndex].FileName;
+    Result.Others[mIndex].OldText := AOutput.Others[mIndex].OldText;
+    Result.Others[mIndex].NewText := AOutput.Others[mIndex].NewText;
+  end;
 end;
 
 constructor TLspBulkFixAdapter.Create(const ABulkFix: IRuleWorkspaceBulkFix);

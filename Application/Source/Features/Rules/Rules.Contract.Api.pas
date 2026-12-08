@@ -152,6 +152,14 @@ type
     Count: Integer;
   end;
 
+  /// <summary>Andere Datei, die die Korrekturen einer Datei mit ändern (.dproj zum Formular-Kommentar der .dpr).
+  /// </summary>
+  TRuleBulkFixOther = record
+    FileName: string;
+    OldText: string;
+    NewText: string;
+  end;
+
   /// <summary>Ergebnis der Sammelkorrektur für eine Datei.</summary>
   TRuleBulkFixOutput = record
     FileName: string;
@@ -166,8 +174,11 @@ type
     FixCount: Integer;
     /// <summary>Korrekturen je Regel in der Reihenfolge des ersten Auftretens.</summary>
     Applied: TArray<TRuleBulkFixCount>;
-    /// <summary>Vereinigter Diff mit RelativePath (/ als Trenner); leer ohne Änderung.</summary>
+    /// <summary>Vereinigter Diff mit RelativePath (/ als Trenner), danach die anderen Dateien; leer ohne Änderung.
+    /// </summary>
     Diff: string;
+    /// <summary>Geänderte andere Dateien; gehören zu dieser Datei (beide oder keine schreiben).</summary>
+    Others: TArray<TRuleBulkFixOther>;
   end;
 
   TRuleBulkFixRun = record

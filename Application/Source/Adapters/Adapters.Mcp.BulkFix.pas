@@ -1,7 +1,9 @@
 ﻿unit Adapters.Mcp.BulkFix;
 
 // Host-Adapter zwischen Mcp und Rules: fix_findings holt die Sammelkorrektur über IMcpBulkFix, Rules bietet sie über
-// IRuleBulkFix an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+// IRuleBulkFix an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts. Andere Dateien, die eine Datei
+// mit ändert (.dproj zur .dpr), werden eigene Einträge vor ihr (ohne Diff, der steht bei der Datei): Die
+// Projektdatei kommt so vor der .dpr an die Reihe, wie beim Anwenden im Plugin.
 
 interface
 
@@ -36,6 +38,9 @@ var
   mInputs: TArray<TRuleBulkFixInput>;
   mRun: TRuleBulkFixRun;
   mIndex: Integer;
+  mOutput: TRuleBulkFixOutput;
+  mOther: TRuleBulkFixOther;
+  mFile: TMcpFixOutput;
 begin
   ARun := Default(TMcpFixRun);
   mInputs := nil;
@@ -51,14 +56,24 @@ begin
   begin
     Exit;
   end;
-  SetLength(ARun.Files, Length(mRun.Files));
-  for mIndex := 0 to High(mRun.Files) do
+  for mOutput in mRun.Files do
   begin
-    ARun.Files[mIndex].FileName := mRun.Files[mIndex].FileName;
-    ARun.Files[mIndex].OldText := mRun.Files[mIndex].OldText;
-    ARun.Files[mIndex].NewText := mRun.Files[mIndex].NewText;
-    ARun.Files[mIndex].Changed := mRun.Files[mIndex].Changed;
-    ARun.Files[mIndex].Diff := mRun.Files[mIndex].Diff;
+    for mOther in mOutput.Others do
+    begin
+      mFile := Default(TMcpFixOutput);
+      mFile.FileName := mOther.FileName;
+      mFile.OldText := mOther.OldText;
+      mFile.NewText := mOther.NewText;
+      mFile.Changed := True;
+      ARun.Files := ARun.Files + [mFile];
+    end;
+    mFile := Default(TMcpFixOutput);
+    mFile.FileName := mOutput.FileName;
+    mFile.OldText := mOutput.OldText;
+    mFile.NewText := mOutput.NewText;
+    mFile.Changed := mOutput.Changed;
+    mFile.Diff := mOutput.Diff;
+    ARun.Files := ARun.Files + [mFile];
   end;
   ARun.PreviewSummary := mRun.PreviewSummary;
   ARun.WrittenSummary := mRun.WrittenSummary;

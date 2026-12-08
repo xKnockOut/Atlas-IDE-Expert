@@ -488,6 +488,7 @@ Atlas.Common.Query.Language.Tests
 Atlas.Common.Rationale.References.Tests
 Atlas.Common.Rationale.Scanner.Tests
 Atlas.Common.Findings.Baseline.Tests
+Atlas.Common.Findings.BulkFix.Tests
 Rules.Builtin.Architecture.Tests
 Rules.Builtin.FeatureCycles.Tests
 Rules.Builtin.Assembler.Tests
