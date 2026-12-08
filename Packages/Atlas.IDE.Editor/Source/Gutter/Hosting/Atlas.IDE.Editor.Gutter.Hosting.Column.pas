@@ -15,7 +15,9 @@
 // - Farben aus dem Grund der Rinne (hell/dunkel), Breite aus der Zeilenhöhe:
 //   Ändert sich die Schrift oder die Skalierung, fordert der Zeitgeber die
 //   Spalte in der neuen Breite an.
-// - Überfahren zeigt nach HoverMs die Tafel des Symbols (TAtlasTitledTip). Ein
+// - Überfahren zeigt nach HoverMs die Tafel des Symbols (TAtlasTitledTip). Sie
+//   bleibt wie der Hover im Text kurz stehen, wenn die Maus Symbol und Tafel
+//   verlässt (TAtlasSymbolTipLeave), damit sie die Links erreicht. Ein
 //   Klick auf ✕/▲/● zeigt Meldung, Code und die Korrekturen des Servers als
 //   Links („Alle Code-Aktionen …“ dahinter), auf ◆ öffnet er die
 //   Code-Aktionen der Zeile, auf ↑/↓ springt er zur Methode bzw. listet bei
@@ -39,6 +41,7 @@ uses
   Atlas.Plugin.Editor.GutterColumn,
   Atlas.Plugin.Lsp.Session,
   Atlas.Vcl.Popup.TitledTip,
+  Atlas.ToolsApi.Editor.CloseRules,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Editor.Gutter.Hosting.ColumnState;
 
@@ -97,6 +100,8 @@ type
     FHovering: Boolean;
     FHoverSince: UInt64;
     FHoverScreen: TRect;
+    /// <summary>Frist, in der die Maus vom Symbol in die Tafel fahren darf.</summary>
+    FHoverLeave: TAtlasSymbolTipLeave;
     function Active: Boolean;
     procedure EnsureColumn;
     procedure DropColumn;
@@ -133,15 +138,12 @@ implementation
 
 uses
   Winapi.Windows,
-  System.Math,
   Vcl.Forms,
-  Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Editor.Gutter.Hosting.Panel,
+  Atlas.IDE.Editor.Gutter.Hosting.Symbols,
   Atlas.IDE.Editor.Gutter.Hosting.Texts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -149,147 +151,6 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Refresh;
-
-type
-  /// <summary>Maße eines Symbols in seiner Zelle.</summary>
-  TSymbolBox = record
-    Left: Integer;
-    Top: Integer;
-    Size: Integer;
-    Mid: Integer;
-    Center: Integer;
-    Pen: Integer;
-    constructor Create(const ARect: TRect);
-    /// <summary>Unterste Pixelzeile.</summary>
-    function Bottom: Integer;
-  end;
-
-{ TSymbolBox }
-
-constructor TSymbolBox.Create(const ARect: TRect);
-const
-  cMinSize = 6;
-  cInset = 4;
-  cPenDivisor = 7;
-begin
-  Size := Max(cMinSize, Min(ARect.Width, ARect.Height) - cInset);
-  Left := ARect.Left + (ARect.Width - Size) div 2;
-  Top := ARect.Top + (ARect.Height - Size) div 2;
-  Mid := Top + Size div 2;
-  Center := Left + Size div 2;
-  Pen := Max(1, Size div cPenDivisor);
-end;
-
-function TSymbolBox.Bottom: Integer;
-begin
-  Result := Top + Size - 1;
-end;
-
-/// <summary>↑ (AUp) bzw. ↓: Schaft und gefüllte Spitze.</summary>
-procedure PaintArrow(ACanvas: TCanvas; const ABox: TSymbolBox; AUp: Boolean);
-const
-  cThirds = 3;
-var
-  mHead: Integer;
-begin
-  mHead := Max(2, ABox.Size div cThirds);
-  ACanvas.Pen.Width := 1;
-  if AUp then
-  begin
-    ACanvas.Polygon([Point(ABox.Center, ABox.Top), Point(ABox.Center + mHead, ABox.Top + mHead),
-      Point(ABox.Center - mHead, ABox.Top + mHead)]);
-    ACanvas.Pen.Width := ABox.Pen;
-    ACanvas.MoveTo(ABox.Center, ABox.Top + mHead);
-    ACanvas.LineTo(ABox.Center, ABox.Bottom);
-  end
-  else
-  begin
-    ACanvas.Polygon([Point(ABox.Center, ABox.Bottom), Point(ABox.Center + mHead, ABox.Bottom - mHead),
-      Point(ABox.Center - mHead, ABox.Bottom - mHead)]);
-    ACanvas.Pen.Width := ABox.Pen;
-    ACanvas.MoveTo(ABox.Center, ABox.Top);
-    ACanvas.LineTo(ABox.Center, ABox.Bottom - mHead);
-  end;
-end;
-
-procedure PaintSymbol(ACanvas: TCanvas; const ARect: TRect; ASymbol: TAtlasGutterSymbol; ABack: TAtlasColor);
-const
-  cQuarters = 4;
-var
-  mBox: TSymbolBox;
-  mColor: TColor;
-  mQuarter: Integer;
-begin
-  mBox := TSymbolBox.Create(ARect);
-  mColor := TColor(TAtlasGutterPanel.SymbolColor(ASymbol, TAtlasColors.ForBackground(ABack), ABack));
-  ACanvas.Pen.Color := mColor;
-  ACanvas.Pen.Width := mBox.Pen;
-  ACanvas.Brush.Color := mColor;
-  ACanvas.Brush.Style := bsSolid;
-  if ASymbol <> TAtlasGutterSymbol.Error then
-  begin
-    ACanvas.Pen.Width := 1;
-  end;
-  mQuarter := mBox.Size div cQuarters;
-  case ASymbol of
-    TAtlasGutterSymbol.Error:
-      begin
-        // ✕: zwei Diagonalen.
-        ACanvas.MoveTo(mBox.Left + 1, mBox.Top + 1);
-        ACanvas.LineTo(mBox.Left + mBox.Size - 1, mBox.Bottom);
-        ACanvas.MoveTo(mBox.Left + mBox.Size - 2, mBox.Top + 1);
-        ACanvas.LineTo(mBox.Left, mBox.Bottom);
-      end;
-    TAtlasGutterSymbol.Warning:
-      // ▲: gefülltes Dreieck.
-      ACanvas.Polygon([Point(mBox.Center, mBox.Top), Point(mBox.Left + mBox.Size - 1, mBox.Bottom),
-        Point(mBox.Left, mBox.Bottom)]);
-    TAtlasGutterSymbol.Hint:
-      // ●: kleiner Punkt.
-      ACanvas.Ellipse(mBox.Center - mQuarter, mBox.Mid - mQuarter, mBox.Center + mQuarter + 1,
-        mBox.Mid + mQuarter + 1);
-    TAtlasGutterSymbol.Action:
-      // ◆: Raute.
-      ACanvas.Polygon([Point(mBox.Center, mBox.Top), Point(mBox.Left + mBox.Size - 1, mBox.Mid),
-        Point(mBox.Center, mBox.Bottom), Point(mBox.Left, mBox.Mid)]);
-    TAtlasGutterSymbol.Overrides, TAtlasGutterSymbol.Overridden:
-      PaintArrow(ACanvas, mBox, ASymbol = TAtlasGutterSymbol.Overrides);
-  else
-    // Übrige Werte bewusst ohne Wirkung.
-  end;
-end;
-
-/// <summary>Symbol in ARect zeichnen, Farben aus dem Grund der Spalte (hell oder dunkel wie das Thema der IDE);
-/// Pinsel und Stift der IDE bleiben erhalten.</summary>
-procedure PaintCell(ACanvas: TCanvas; const ARect: TRect; ASymbol: TAtlasGutterSymbol);
-var
-  mSample: COLORREF;
-  mBack: TAtlasColor;
-  mOldBrush: TBrush;
-  mOldPen: TPen;
-begin
-  mSample := GetPixel(ACanvas.Handle, ARect.Left + 1, ARect.Top + 1);
-  mBack := TAtlasColor(mSample);
-  if mSample = CLR_INVALID then
-  begin
-    mBack := TAtlasColor(ColorToRGB(ACanvas.Brush.Color));
-  end;
-  mOldBrush := TBrush.Create;
-  try
-    mOldBrush.Assign(ACanvas.Brush);
-    mOldPen := TPen.Create;
-    try
-      mOldPen.Assign(ACanvas.Pen);
-      PaintSymbol(ACanvas, ARect, ASymbol, mBack);
-    finally
-      ACanvas.Pen.Assign(mOldPen);
-      mOldPen.Free;
-    end;
-  finally
-    ACanvas.Brush.Assign(mOldBrush);
-    mOldBrush.Free;
-  end;
-end;
 
 function SeverityText(ASeverity: TAtlasProblemSeverity): string;
 begin
@@ -630,7 +491,7 @@ begin
     FRows.AddOrSetValue(Context.EditorLineNum, mRow);
     if mRow.Symbol <> TAtlasGutterSymbol.None then
     begin
-      PaintCell(Context.Canvas, mRow.Rect, mRow.Symbol);
+      TAtlasGutterSymbolPainter.PaintCell(Context.Canvas, mRow.Rect, mRow.Symbol);
       FElements.Painted(TAtlasGutterPanel.HideTarget(Context.FileName, mRow.Line, mLineText), mRow.Rect, mRow.TopRow,
         mRow.Rect.Height);
     end;
@@ -646,10 +507,16 @@ var
   mRow: TRow;
 begin
   try
-    if not Active or not RowAt(X, Y, mRow) then
+    if not Active then
     begin
       FHovering := False;
       HideTip;
+      Exit;
+    end;
+    if not RowAt(X, Y, mRow) then
+    begin
+      // Auf dem Weg in die Tafel: Sie bleibt kurz stehen (CheckHover).
+      CheckHover;
       Exit;
     end;
     if FHovering and SameText(FHover.FileName, mRow.FileName) and (FHover.Line = mRow.Line) then
@@ -694,20 +561,24 @@ end;
 procedure TAtlasIdeGutterColumn.CheckHover;
 var
   mInside: Boolean;
+  mStep: TAtlasSymbolTipStep;
 begin
   if not FHovering then
   begin
     Exit;
   end;
-  // Maus hat das Symbol verlassen, ohne dass der Editor es gemeldet hat (anderes Fenster).
+  // Auch, wenn der Editor das Verlassen nicht meldet (Maus über der Tafel oder einem anderen Fenster).
   mInside := PtInRect(FHoverScreen, Mouse.CursorPos) or
     (FTip.IsShown and PtInRect(FTip.BoundsRect, Mouse.CursorPos));
-  if not mInside then
+  // Wait: Die Maus ist auf dem Weg in den Tooltip, er bleibt stehen.
+  mStep := FHoverLeave.Step(mInside, FTip.IsShown, TThread.GetTickCount64);
+  if mStep = TAtlasSymbolTipStep.Close then
   begin
     FHovering := False;
     HideTip;
   end
-  else if not FTip.IsShown and (TThread.GetTickCount64 - FHoverSince >= cHoverMs) then
+  else if (mStep = TAtlasSymbolTipStep.Stay) and not FTip.IsShown and
+    (TThread.GetTickCount64 - FHoverSince >= cHoverMs) then
   begin
     ShowPanel(FHover, False);
   end;
@@ -715,6 +586,7 @@ end;
 
 procedure TAtlasIdeGutterColumn.HideTip;
 begin
+  FHoverLeave.Reset;
   TAtlasTitledTip.HideShown(FTip);
 end;
 

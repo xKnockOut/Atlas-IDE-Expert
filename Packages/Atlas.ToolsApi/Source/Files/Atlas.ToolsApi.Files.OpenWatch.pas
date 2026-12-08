@@ -13,6 +13,10 @@
 //   IDE vor dem Abbau, die Ansicht besteht im Ereignis noch.
 // - Unregister: Danach erreicht den Zuhörer nichts mehr (auch nicht aus einer
 //   laufenden Meldung an andere Zuhörer).
+// - RegisterProjects meldet einen Zuhörer für die Projekte der Gruppe an: Er
+//   hört, sobald sich ProjectsKey ändert (anderes Projekt oder andere Gruppe
+//   geöffnet, Projekt hinzugefügt oder entfernt), etwa damit ein Fenster nicht
+//   die Daten des vorigen Projekts zeigt. Abmelden ebenso mit Unregister.
 // Über Package-Grenzen gehen nur Methodenreferenzen und Boolean (Regel 6).
 // Nur im Hauptthread.
 
@@ -29,11 +33,16 @@ type
   public
     /// <summary>AChanged: EditorOpen oder ProjectOpen hat sich geändert. Ergebnis für Unregister.</summary>
     class function Register(const AChanged: TProc): Integer; static;
+    /// <summary>AChanged: ProjectsKey hat sich geändert. Ergebnis für Unregister.</summary>
+    class function RegisterProjects(const AChanged: TProc): Integer; static;
     class procedure Unregister(AHandle: Integer); static;
     /// <summary>Ist mindestens eine Quelltext-Ansicht offen (nicht Willkommensseite, nicht nur Designer)?</summary>
     class function EditorOpen: Boolean; static;
     /// <summary>Ist mindestens ein Projekt geladen?</summary>
     class function ProjectOpen: Boolean; static;
+    /// <summary>Gruppe und ihre Projekte (Dateinamen); '' ohne Projekt. Gleich, solange dieselben Projekte offen sind.
+    /// </summary>
+    class function ProjectsKey: string; static;
   end;
 
 implementation
@@ -72,8 +81,14 @@ type
     procedure Tick(Sender: TObject);
   end;
 
+  /// <summary>Zuhörer: auf EditorOpen/ProjectOpen oder (Projects) auf ProjectsKey.</summary>
+  TWatchEntry = record
+    Changed: TProc;
+    Projects: Boolean;
+  end;
+
 var
-  Listeners: TDictionary<Integer, TProc>;
+  Listeners: TDictionary<Integer, TWatchEntry>;
   NextHandle: Integer;
   EditIndex: Integer = -1;
   FileIndex: Integer = -1;
@@ -81,6 +96,7 @@ var
   SettleTicker: TSettleTicker;
   EditorState: Boolean;
   ProjectState: Boolean;
+  ProjectsState: string;
 
 function CountEditorOpen: Boolean;
 var
@@ -122,13 +138,61 @@ begin
   Result := (mGroup <> nil) and (mGroup.ProjectCount > 0);
 end;
 
+function CountProjectsKey: string;
+var
+  mServices: IOTAModuleServices;
+  mGroup: IOTAProjectGroup;
+  mIndex: Integer;
+begin
+  Result := '';
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  begin
+    Exit;
+  end;
+  mGroup := mServices.MainProjectGroup;
+  if (mGroup = nil) or (mGroup.ProjectCount = 0) then
+  begin
+    Exit;
+  end;
+  Result := mGroup.FileName;
+  for mIndex := 0 to mGroup.ProjectCount - 1 do
+  begin
+    Result := Result + #10 + mGroup.Projects[mIndex].FileName;
+  end;
+  Result := AnsiUpperCase(Result);
+end;
+
+/// <summary>Ruft jeden Zuhörer der Art AProjects, der dann noch angemeldet ist.</summary>
+procedure Notify(AProjects: Boolean);
+var
+  mHandles: TArray<Integer>;
+  mHandle: Integer;
+  mEntry: TWatchEntry;
+begin
+  if Listeners = nil then
+  begin
+    Exit;
+  end;
+  mHandles := Listeners.Keys.ToArray;
+  for mHandle in mHandles do
+  begin
+    // Ein Zuhörer kann andere (oder sich) abmelden; danach erreicht ihn nichts mehr.
+    if (Listeners <> nil) and Listeners.TryGetValue(mHandle, mEntry) and (mEntry.Projects = AProjects) then
+      try
+        mEntry.Changed();
+      except
+        on E: Exception do
+          TAtlasGuard.Log('Offen-Beobachter: Zuhörer fehlgeschlagen: ' + E.ClassName); // german-ok: Protokollzeile
+      end;
+  end;
+end;
+
 /// <summary>Neu zählen und bei einer Änderung jeden Zuhörer rufen, der dann noch angemeldet ist.</summary>
 procedure Recount;
 var
   mEditor, mProject: Boolean;
-  mHandles: TArray<Integer>;
-  mHandle: Integer;
-  mChanged: TProc;
+  mProjects: string;
+  mOpenChanged, mProjectsChanged: Boolean;
 begin
   if Listeners = nil then
   begin
@@ -137,6 +201,7 @@ begin
   try
     mEditor := CountEditorOpen;
     mProject := CountProjectOpen;
+    mProjects := CountProjectsKey;
   except
     on E: Exception do
     begin
@@ -144,23 +209,19 @@ begin
       Exit;
     end;
   end;
-  if (mEditor = EditorState) and (mProject = ProjectState) then
-  begin
-    Exit;
-  end;
+  mOpenChanged := (mEditor <> EditorState) or (mProject <> ProjectState);
+  mProjectsChanged := mProjects <> ProjectsState;
   EditorState := mEditor;
   ProjectState := mProject;
-  mHandles := Listeners.Keys.ToArray;
-  for mHandle in mHandles do
+  ProjectsState := mProjects;
+  if mOpenChanged then
   begin
-    // Ein Zuhörer kann andere (oder sich) abmelden; danach erreicht ihn nichts mehr.
-    if (Listeners <> nil) and Listeners.TryGetValue(mHandle, mChanged) then
-      try
-        mChanged();
-      except
-        on E: Exception do
-          TAtlasGuard.Log('Offen-Beobachter: Zuhörer fehlgeschlagen: ' + E.ClassName); // german-ok: Protokollzeile
-      end;
+    Notify(False);
+  end;
+  // Ein Zuhörer kann den letzten abmelden; Notify prüft das.
+  if mProjectsChanged then
+  begin
+    Notify(True);
   end;
 end;
 
@@ -257,16 +318,17 @@ procedure TFileWatch.AfterCompile(Succeeded: Boolean);
 begin
 end;
 
-{ TAtlasIdeOpenWatch }
-
-class function TAtlasIdeOpenWatch.Register(const AChanged: TProc): Integer;
+/// <summary>Meldet AChanged an (AProjects: auf ProjectsKey); legt beim ersten Zuhörer Zustand und Notifier an.
+/// </summary>
+function AddListener(const AChanged: TProc; AProjects: Boolean): Integer;
 var
   mEditors: IOTAEditorServices;
   mServices: IOTAServices;
+  mEntry: TWatchEntry;
 begin
   if Listeners = nil then
   begin
-    Listeners := TDictionary<Integer, TProc>.Create;
+    Listeners := TDictionary<Integer, TWatchEntry>.Create;
     SettleTicker := TSettleTicker.Create;
     Settle := TTimer.Create(nil);
     Settle.Enabled := False;
@@ -274,6 +336,7 @@ begin
     Settle.OnTimer := SettleTicker.Tick;
     EditorState := CountEditorOpen;
     ProjectState := CountProjectOpen;
+    ProjectsState := CountProjectsKey;
   end;
   if (EditIndex < 0) and Supports(BorlandIDEServices, IOTAEditorServices, mEditors) then
   begin
@@ -285,7 +348,21 @@ begin
   end;
   Inc(NextHandle);
   Result := NextHandle;
-  Listeners.Add(Result, AChanged);
+  mEntry.Changed := AChanged;
+  mEntry.Projects := AProjects;
+  Listeners.Add(Result, mEntry);
+end;
+
+{ TAtlasIdeOpenWatch }
+
+class function TAtlasIdeOpenWatch.Register(const AChanged: TProc): Integer;
+begin
+  Result := AddListener(AChanged, False);
+end;
+
+class function TAtlasIdeOpenWatch.RegisterProjects(const AChanged: TProc): Integer;
+begin
+  Result := AddListener(AChanged, True);
 end;
 
 class procedure TAtlasIdeOpenWatch.Unregister(AHandle: Integer);
@@ -316,6 +393,7 @@ begin
   FreeAndNil(Settle);
   FreeAndNil(SettleTicker);
   FreeAndNil(Listeners);
+  ProjectsState := '';
 end;
 
 class function TAtlasIdeOpenWatch.EditorOpen: Boolean;
@@ -334,6 +412,15 @@ begin
     Exit(CountProjectOpen);
   end;
   Result := ProjectState;
+end;
+
+class function TAtlasIdeOpenWatch.ProjectsKey: string;
+begin
+  if Listeners = nil then
+  begin
+    Exit(CountProjectsKey);
+  end;
+  Result := ProjectsState;
 end;
 
 end.

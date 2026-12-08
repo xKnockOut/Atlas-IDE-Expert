@@ -161,7 +161,9 @@ Einstellungen: `callHierarchy.diagram`
 Fenster *Atlas-Doku*, *Ansicht › Atlas › Atlas-Doku*, `help.docBrowser`.
 
 - XMLDoc des Projekts als Baum Unit › Typ › Mitglied, je Knoten mit Abdeckung; undokumentierte Einträge grau
-- Suche über Namen und Doku, Filter *Nur undokumentiert*, Sichtbarkeit nach `help.docBrowser.visibility`
+- in einer Projektgruppe stehen die Projekte oben, je mit Abdeckung, und ihre Units darunter; eine Unit mehrerer Projekte steht unter jedem
+- nach einem Projektwechsel lädt das Fenster Baum und Seite des neuen Projekts; bis der Server es geladen hat, steht *Doku wird geladen …*
+- Suchfeld über dem Baum (mit dem Teiler verschiebbar) sucht in Namen und Doku und zeigt die Treffer flach; ✕ oder Esc leert es und bringt den Baum zurück. Filter *Nur undokumentiert*, Sichtbarkeit nach `help.docBrowser.visibility`
 - rechts die Seite wie im Hover: Signatur, Beschreibung, Abschnitte, Vorfahren, Interfaces, Nachfahren, Mitglieder und Überladungen; Namen sind Verweise
 - Verlauf mit Alt+←/→ und den Maustasten 4/5
 - *Zur Quelle* springt in den Editor, *Doku anlegen* fügt ein ///-Gerüst ein, *Im Browser öffnen* zeigt die Seite der Doku-Webseite

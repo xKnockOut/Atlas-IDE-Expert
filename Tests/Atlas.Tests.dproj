@@ -4208,6 +4208,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.DocServe.Pages.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.DocServe.Site.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.DocBrowser.TreeJob.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.DocBrowser.Projects.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Hotspots.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Mutation.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Formatting.pas"/>
@@ -4224,6 +4225,7 @@
         <DCCReference Include="Application\Core\Core.DocServe.Pages.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.DocServe.Site.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.DocBrowser.TreeJob.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.DocBrowser.Projects.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Instructions.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LinterRules.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Hotspots.pas"/>

@@ -62,6 +62,9 @@ type
     /// <summary>{"total","documented","percent","units":[{"name","file","total","documented","percent"}]}.
     /// </summary>
     function Tree: TJSONObject;
+    /// <summary>Anteil dokumentierter Deklarationen in Prozent mit einer Nachkommastelle; 100 ohne Deklaration.
+    /// </summary>
+    class function Percent(ADocumented, ATotal: Integer): TJSONNumber; static;
     /// <summary>Seite der Unit AUnitName (Groß-/Kleinschreibung egal); nil, wenn es sie nicht gibt.</summary>
     function UnitPage(const AUnitName: string): TJSONObject;
     /// <summary>Seite zu APath ("TTyp", "TTyp.Mitglied", "Routine") in AUnitName; nil ohne Treffer.</summary>
@@ -95,7 +98,7 @@ const
   /// <summary>Höchstens so viele Vorfahren hintereinander (Schutz vor Kreisen).</summary>
   cMaxAncestors = 32;
 
-function Percent(ADocumented, ATotal: Integer): TJSONNumber;
+class function TDocBrowser.Percent(ADocumented, ATotal: Integer): TJSONNumber;
 begin
   if ATotal = 0 then
   begin

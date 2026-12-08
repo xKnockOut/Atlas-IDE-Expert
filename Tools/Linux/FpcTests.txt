@@ -419,6 +419,7 @@ Core.Linter.DocServe.Tests
 Core.DocServe.Pages.Tests
 Core.DocServe.Site.Tests
 Core.DocBrowser.TreeJob.Tests
+Core.DocBrowser.Projects.Tests
 Mcp.TestTools.Tests
 Mcp.ProfileTools.Tests
 Mcp.LastTests.Tests
@@ -782,6 +783,7 @@ Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests
 Atlas.IDE.Editor.MultiCursor.CaretSteps.Tests
 Atlas.ToolsApi.Editor.TabOrder.Tests
+Atlas.ToolsApi.Editor.CloseRules.Tests
 Atlas.IDE.Editor.LinkedEditing.Keys.Tests
 Atlas.IDE.Editor.LinkedEditing.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Session.Tests

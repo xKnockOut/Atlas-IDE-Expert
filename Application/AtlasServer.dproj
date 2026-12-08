@@ -36,9 +36,9 @@
         <VerInfo_MajorVer>2</VerInfo_MajorVer>
         <VerInfo_MinorVer>4</VerInfo_MinorVer>
         <VerInfo_Release>0</VerInfo_Release>
-        <VerInfo_Build>3002</VerInfo_Build>
+        <VerInfo_Build>3003</VerInfo_Build>
         <VerInfo_Locale>1033</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=xKnockOut;FileDescription=Atlas IDE Expert - $(MSBuildProjectName);FileVersion=2.4.0.3002;InternalName=$(MSBuildProjectName);LegalCopyright=Copyright (c) xKnockOut, MIT License;LegalTrademarks=;OriginalFilename=;ProgramID=io.github.xknockout.atlas.$(MSBuildProjectName);ProductName=Atlas IDE Expert;ProductVersion=2.4.0.3002;Comments=2.4.0-rc.2</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=xKnockOut;FileDescription=Atlas IDE Expert - $(MSBuildProjectName);FileVersion=2.4.0.3003;InternalName=$(MSBuildProjectName);LegalCopyright=Copyright (c) xKnockOut, MIT License;LegalTrademarks=;OriginalFilename=;ProgramID=io.github.xknockout.atlas.$(MSBuildProjectName);ProductName=Atlas IDE Expert;ProductVersion=2.4.0.3003;Comments=2.4.0-rc.3</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_1)'!=''">
         <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
@@ -474,6 +474,7 @@
         <DCCReference Include="Source\Core\Core.DocServe.Pages.pas"/>
         <DCCReference Include="Source\Core\Core.DocServe.Site.pas"/>
         <DCCReference Include="Source\Core\Core.DocBrowser.TreeJob.pas"/>
+        <DCCReference Include="Source\Core\Core.DocBrowser.Projects.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Hotspots.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Mutation.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Formatting.pas"/>

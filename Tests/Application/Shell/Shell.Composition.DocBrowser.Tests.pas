@@ -4,7 +4,7 @@
 // Unit und Pfad bzw. Suchtext aus der Anfrage, unbekannte Seite als null, fehlende Angaben als InvalidParams.
 // atlas/docServe (#2430): Adresse der Webseiten, einmal gestartet; ohne Port keine.
 // atlas/docTree im Server (TShellDocTree): erst "pending", dann der Baum; nach einer Änderung am Index der alte als
-// "stale", bis der neue fertig ist.
+// "stale", bis der neue fertig ist; nach einem Projektwechsel (andere Dateien) kein alter Baum, sondern "pending".
 
 interface
 
@@ -33,6 +33,12 @@ type
     /// </summary>
     [Test]
     procedure TreeInBackgroundPendingThenStale;
+    /// <summary>Andere Dateien (anderes Projekt geöffnet): "pending" statt des alten Baums.</summary>
+    [Test]
+    procedure OtherProjectGivesPendingNotStale;
+    /// <summary>Der Baum nennt die Projekte ("projects"), ohne Arbeitsbereich leer.</summary>
+    [Test]
+    procedure TreeListsProjects;
     /// <summary>Seite zu Unit und Pfad; ohne Pfad die Unit; unbekannt null.</summary>
     [Test]
     procedure PageByUnitAndPath;
@@ -120,9 +126,17 @@ begin
   Result := '';
 end;
 
+var
+  // Dateien, die ProjectFiles meldet; '' = keine (Projekt gewechselt, noch nicht geladen).
+  GFile: string;
+
 function OneFile: TArray<string>;
 begin
-  Result := [cFile];
+  Result := nil;
+  if GFile <> '' then
+  begin
+    Result := [GFile];
+  end;
 end;
 
 function NoContext(const AUri: string; out AContext: TTestUnitContext): Boolean;
@@ -178,6 +192,7 @@ begin
   FServices.Index := TSymbolIndex.Create;
   FServices.Index.AddUnit(TIndexExtractor.ExtractText(cUnit, cFile, nil));
   FServices.ReadText := ReadUnit;
+  GFile := cFile;
   FServices.ProjectFiles := OneFile;
   FServices.TestUnitContext := NoContext;
   FServices.ImpactOptions := DefaultImpact;
@@ -186,6 +201,7 @@ end;
 procedure TShellDocBrowserRequestTests.TearDown;
 begin
   FServices := Default(TShellAffectedTestsServices);
+  GFile := '';
   FreeAndNil(FSettings);
   FreeAndNil(FRegistry);
 end;
@@ -236,6 +252,29 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TShellDocBrowserRequestTests.OtherProjectGivesPendingNotStale;
+var
+  mTree: TShellDocTree;
+begin
+  mTree := TShellDocTree.Create(FServices);
+  try
+    TreeAnswer(mTree, '{}');
+    mTree.WaitIdle;
+    Assert.Contains(TreeAnswer(mTree, '{}'), '"name":"Farben"');
+    GFile := 'C:\Q\Andere.pas';
+    Assert.AreEqual('{"pending":true}', TreeAnswer(mTree, '{}'));
+    mTree.WaitIdle;
+    Assert.IsFalse(Pos('Farben', TreeAnswer(mTree, '{}')) > 0);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TShellDocBrowserRequestTests.TreeListsProjects;
+begin
+  Assert.Contains(Answer(FServices, TShellDocBrowserRequest.cTreeMethod, '{}'), '"projects":[]');
 end;
 
 procedure TShellDocBrowserRequestTests.PageByUnitAndPath;
