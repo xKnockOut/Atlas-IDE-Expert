@@ -31,6 +31,9 @@ type
     /// <summary>context.triggerKind von textDocument/codeAction (LSP CodeActionTriggerKind).</summary>
     cTriggerInvoked = 1;
     cTriggerAutomatic = 2;
+    /// <summary>Zeitlimit ausdrücklich angeforderter Code-Aktionen: Der Server wartet bis 4,5 s auf die Prüfregeln
+    /// (Lsp.CodeActions cInvokedRuleWaitMs) und rechnet danach die übrigen Aktionen.</summary>
+    cInvokedTimeoutMs = 12000;
   private
     function ActionsAt(const AFileName: string; const ARange: TLspRange; ATimeoutMs: Cardinal;
       ATriggerKind: Integer): TArray<TLspCodeAction>;
@@ -384,7 +387,7 @@ end;
 function TLspSessionRequests.InvokedCodeActions(const AFileName: string;
   const ARange: TLspRange): TArray<TLspCodeAction>;
 begin
-  Result := ActionsAt(AFileName, ARange, FTimeoutMs * 4, cTriggerInvoked);
+  Result := ActionsAt(AFileName, ARange, cInvokedTimeoutMs, cTriggerInvoked);
 end;
 
 function TLspSessionRequests.ActionsAt(const AFileName: string; const ARange: TLspRange; ATimeoutMs: Cardinal;
