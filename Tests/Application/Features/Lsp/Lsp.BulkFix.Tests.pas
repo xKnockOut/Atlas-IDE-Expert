@@ -29,6 +29,10 @@ type
     procedure RefusesMissingRulesAndLowerConfidence;
     [Test]
     procedure FormCommentAlsoChangesProject;
+    /// <summary>Mischstand nach Rückgängig im Editor: Die .dproj ist schon angeglichen, die .dpr nicht. Jede
+    /// Korrektur der .dpr kommt, die .dproj bleibt passend (Handtest 08.12.2026, ProjC).</summary>
+    [Test]
+    procedure FormCommentWithProjectAlreadyAligned;
   end;
 
 implementation
@@ -64,6 +68,21 @@ const
   cKunden = 'unit Kunden;'#13#10'interface'#13#10'uses Vcl.Forms;'#13#10'type'#13#10 +
     '  TfrmKunden = class(TForm)'#13#10'  end;'#13#10'implementation'#13#10'{$R *.dfm}'#13#10'end.'#13#10;
   cKundenForm = 'object frmKunden: TfrmKunden'#13#10'end'#13#10;
+  // .dpr: Kunden ohne Kommentar, Artikel und Lager mit altem Namen.
+  cLaden = 'program Laden;'#13#10'uses'#13#10'  Vcl.Forms,'#13#10'  Kunden in ''Kunden.pas'','#13#10 +
+    '  Artikel in ''Artikel.pas'' {frmAlt},'#13#10'  Lager in ''Lager.pas'' {frmLagerAlt};'#13#10 +
+    '{$R *.res}'#13#10'begin'#13#10'end.'#13#10;
+  // .dproj: Kunden und Artikel schon angeglichen (erster Lauf), Lager noch alt.
+  cLadenProject = '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'#13#10 +
+    '    <PropertyGroup>'#13#10'        <MainSource>Laden.dpr</MainSource>'#13#10'    </PropertyGroup>'#13#10 +
+    '    <ItemGroup>'#13#10 +
+    '        <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#13#10 +
+    '        <DCCReference Include="Kunden.pas">'#13#10'            <Form>frmKunden</Form>'#13#10 +
+    '        </DCCReference>'#13#10 +
+    '        <DCCReference Include="Artikel.pas">'#13#10'            <Form>frmArtikel</Form>'#13#10 +
+    '        </DCCReference>'#13#10 +
+    '        <DCCReference Include="Lager.pas">'#13#10'            <Form>frmLagerAlt</Form>'#13#10 +
+    '        </DCCReference>'#13#10'    </ItemGroup>'#13#10'</Project>'#13#10;
 
 var
   Baseline: IRuleBaseline;
@@ -161,6 +180,45 @@ begin
     Assert.AreEqual(2, mChanges.Count);
     Assert.IsNotNull(mChanges.GetValue(TDocumentUris.FromPath(mDpr)));
     Assert.IsNotNull(mChanges.GetValue(TDocumentUris.FromPath(mDproj)));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+/// <summary>Unit AName mit Formular frmAName in FFolder.</summary>
+procedure WriteFormUnit(const AFolder, AName: string);
+begin
+  TFile.WriteAllText(TPath.Combine(AFolder, AName + '.pas'), 'unit ' + AName + ';'#13#10'interface'#13#10 +
+    'uses Vcl.Forms;'#13#10'type'#13#10'  Tfrm' + AName + ' = class(TForm)'#13#10'  end;'#13#10'implementation' +
+    #13#10'{$R *.dfm}'#13#10'end.'#13#10);
+  TFile.WriteAllText(TPath.Combine(AFolder, AName + '.dfm'), 'object frm' + AName + ': Tfrm' + AName + #13#10 +
+    'end'#13#10);
+end;
+
+procedure TLspBulkFixTests.FormCommentWithProjectAlreadyAligned;
+var
+  mAnswer, mFile: TJSONObject;
+  mDpr, mDiff: string;
+begin
+  Baseline := nil;
+  FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasBulkFixAligned' + IntToStr(Random(MaxInt)));
+  TDirectory.CreateDirectory(FFolder);
+  mDpr := TPath.Combine(FFolder, 'Laden.dpr');
+  TFile.WriteAllText(mDpr, cLaden);
+  TFile.WriteAllText(TPath.Combine(FFolder, 'Laden.dproj'), cLadenProject);
+  WriteFormUnit(FFolder, 'Kunden');
+  WriteFormUnit(FFolder, 'Artikel');
+  WriteFormUnit(FFolder, 'Lager');
+  mAnswer := Execute('[{"rules": ["project-form-comment"], "files": ["' + mDpr.Replace('\', '\\') + '"]}]');
+  try
+    Assert.AreEqual(1, mAnswer.GetValue<TJSONArray>('files').Count, mAnswer.ToJSON);
+    mFile := mAnswer.GetValue<TJSONArray>('files').Items[0] as TJSONObject;
+    mDiff := mFile.GetValue<string>('diff');
+    Assert.AreEqual(3, mFile.GetValue<Integer>('fixes'), mAnswer.ToJSON);
+    Assert.IsTrue(Pos('+  Kunden in ''Kunden.pas'' {frmKunden},', mDiff) > 0, mDiff);
+    Assert.IsTrue(Pos('+  Artikel in ''Artikel.pas'' {frmArtikel},', mDiff) > 0, mDiff);
+    Assert.IsTrue(Pos('+  Lager in ''Lager.pas'' {frmLager};', mDiff) > 0, mDiff);
+    Assert.IsTrue(Pos('<Form>frmLager</Form>', mDiff) > 0, mDiff);
   finally
     mAnswer.Free;
   end;
