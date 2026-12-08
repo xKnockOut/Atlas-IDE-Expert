@@ -612,7 +612,8 @@ begin
     mContext := Default(TRuleContext);
     mContext.Text := AText;
     mContext.Tree := mTree;
-    for mFinding in TRuleEngine.Run(ARules, TServerSettings.Default, mContext, ALog.Interim) do
+    // Interim() mit Klammern: liefert eine Methodenreferenz, ohne () ruft Delphi sie nicht auf (E2250)
+    for mFinding in TRuleEngine.Run(ARules, TServerSettings.Default, mContext, ALog.Interim()) do
     begin
       Result := Result + mFinding.RuleId + ';';
     end;
@@ -851,6 +852,7 @@ var
   mRuns: Integer;
   mContext: TRuleContext;
   mTree: TSyntaxTree;
+  mRules: TArray<IRule>;
 begin
   mStop := False;
   mRuns := 0;
@@ -864,22 +866,25 @@ begin
       begin
         Result := mStop;
       end;
+    // Regeln vorab als TArray<IRule>: Run ist überladen, ein Array-Literal aus Objekten löst Delphi nicht auf (E2250)
+    mRules := TArray<IRule>.Create(
+      TCallbackRule.Create('erste',
+        procedure
+        begin
+          Inc(mRuns);
+          mStop := True;
+        end),
+      TCallbackRule.Create('zweite',
+        procedure
+        begin
+          Inc(mRuns);
+        end));
     Assert.WillRaise(
       procedure
       begin
-        TRuleEngine.Run([
-          TCallbackRule.Create('erste',
-            procedure
-            begin
-              Inc(mRuns);
-              mStop := True;
-            end),
-          TCallbackRule.Create('zweite',
-            procedure
-            begin
-              Inc(mRuns);
-            end)], TServerSettings.Default, mContext);
+        TRuleEngine.Run(mRules, TServerSettings.Default, mContext);
       end, ERuleCheckCancelled);
+    mRules := nil;
     Assert.AreEqual(1, mRuns);
   finally
     // Context hängt in der Closure und hält über Cancelled die Closure selbst: Kreis lösen.
@@ -1084,6 +1089,8 @@ var
   mStop: Boolean;
   mContext: TRuleContext;
   mTree: TSyntaxTree;
+  mRules: TArray<IRule>;
+  mBefore: TProc;
 begin
   mStop := False;
   mTree := TPascalParser.Parse(cSource);
@@ -1096,16 +1103,19 @@ begin
       begin
         Result := mStop;
       end;
+    // Typisierte Variablen: Konstruktor und Run sind überladen, anonyme Methode und Array-Literal löst Delphi dort nicht auf (E2250)
+    mBefore :=
+      procedure
+      begin
+        mStop := True;
+      end;
+    mRules := TArray<IRule>.Create(TFailingRule.Create('kaputt', EArgumentException, mBefore));
     Assert.WillRaise(
       procedure
       begin
-        TRuleEngine.Run([
-          TFailingRule.Create('kaputt', EArgumentException,
-            procedure
-            begin
-              mStop := True;
-            end)], TServerSettings.Default, mContext);
+        TRuleEngine.Run(mRules, TServerSettings.Default, mContext);
       end, ERuleCheckCancelled);
+    mRules := nil;
   finally
     mContext.Cancelled := nil;
     mTree.Free;

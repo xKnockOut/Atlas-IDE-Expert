@@ -69,8 +69,11 @@ begin
   // Reihenfolge des Baums, nicht der Dateien; Fremd steht nicht im Baum.
   Assert.Contains(mText, '{"file":"C:\\A\\ProjA.dproj","name":"ProjA","total":6,"documented":4,' +
     '"percent":66.7,"units":["Gemeinsam","NurA"]}');
-  Assert.Contains(mText, '{"file":"C:\\B\\ProjB.dproj","name":"ProjB","total":8,"documented":2,' +
-    '"percent":25,"units":["Gemeinsam","NurB"]}');
+  // Ganze Prozente schreibt Delphi als 25.0, FPC als 25: beide gelten.
+  Assert.IsTrue(mText.Contains('{"file":"C:\\B\\ProjB.dproj","name":"ProjB","total":8,"documented":2,' +
+    '"percent":25,"units":["Gemeinsam","NurB"]}') or
+    mText.Contains('{"file":"C:\\B\\ProjB.dproj","name":"ProjB","total":8,"documented":2,' +
+    '"percent":25.0,"units":["Gemeinsam","NurB"]}'), mText);
 end;
 
 procedure TDocTreeProjectsTests.ProjectWithoutFileIsSkipped;
