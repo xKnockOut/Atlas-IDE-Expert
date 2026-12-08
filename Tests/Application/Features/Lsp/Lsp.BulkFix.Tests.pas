@@ -219,6 +219,10 @@ begin
     Assert.IsTrue(Pos('+  Artikel in ''Artikel.pas'' {frmArtikel},', mDiff) > 0, mDiff);
     Assert.IsTrue(Pos('+  Lager in ''Lager.pas'' {frmLager};', mDiff) > 0, mDiff);
     Assert.IsTrue(Pos('<Form>frmLager</Form>', mDiff) > 0, mDiff);
+    // Die Gegenrichtung: project-files-out-of-sync allein korrigiert Kunden nicht, nennt aber die Regel.
+    mAnswer.Free;
+    mAnswer := Execute('[{"rules": ["project-files-out-of-sync"], "files": ["' + mDpr.Replace('\', '\\') + '"]}]');
+    Assert.Contains(mAnswer.GetValue<string>('summary'), 'korrigiert project-form-comment', mAnswer.ToJSON);
   finally
     mAnswer.Free;
   end;
