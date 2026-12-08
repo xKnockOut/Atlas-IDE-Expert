@@ -1,0 +1,54 @@
+﻿package Atlas.IDE.SelfTest;
+
+{$R *.res}
+{$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION OFF}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DEFINE DEBUG}
+{$ENDIF IMPLICITBUILDING}
+{$DESCRIPTION 'Atlas IDE Expert – Self-test'}
+{$DESIGNONLY}
+{$IMPLICITBUILD OFF}
+{$LIBSUFFIX AUTO}
+
+// Modul Selbsttest (#3638): läuft Szenarien gegen die laufende IDE und liest über die Prüfpunkte der anderen Module,
+// was Atlas anzeigt. Nur im Testprofil der IDE installiert (nicht im Release-Paket, Tools/New-ReleasePackage.ps1).
+// Meldet sich in der Unit-Initialisierung von Atlas.IDE.SelfTest.Shell.Composition über die Registry des Kern-Packages
+// Atlas.IDE.Base an und lässt sich ohne Neustart der IDE laden und entladen (Regeln 1 bis 4).
+// Requiret nur das Kern-Package (mit den Verträgen zwischen Modulen), kein anderes Modul (Regel 9).
+
+requires
+  rtl,
+  vcl,
+  designide,
+  Atlas.IDE.Base;
+
+contains
+  Atlas.IDE.SelfTest.Scenarios.Contract in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Contract.pas',
+  Atlas.IDE.SelfTest.Scenarios.Conditions in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Conditions.pas',
+  Atlas.IDE.SelfTest.Scenarios.Places in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Places.pas',
+  Atlas.IDE.SelfTest.Scenarios.Reader in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Reader.pas',
+  Atlas.IDE.SelfTest.Shell.Texts in 'Source\Shell\Atlas.IDE.SelfTest.Shell.Texts.pas',
+  Atlas.IDE.SelfTest.Adapters.Module in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.Module.pas',
+  Atlas.IDE.SelfTest.Shell.Composition in 'Source\Shell\Atlas.IDE.SelfTest.Shell.Composition.pas';
+
+end.

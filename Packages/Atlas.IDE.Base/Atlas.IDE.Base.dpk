@@ -611,6 +611,7 @@ contains
   Atlas.Plugin.DebugControl.Contract in '..\Atlas.Plugin\Source\DebugControl\Atlas.Plugin.DebugControl.Contract.pas',
   Atlas.IDE.Base.Foundation.DebugControl in 'Source\Foundation\Atlas.IDE.Base.Foundation.DebugControl.pas',
   Atlas.IDE.Base.Foundation.Tests in 'Source\Foundation\Atlas.IDE.Base.Foundation.Tests.pas',
+  Atlas.IDE.Base.Foundation.SelfTest in 'Source\Foundation\Atlas.IDE.Base.Foundation.SelfTest.pas',
   Atlas.IDE.Base.Foundation.Rules in 'Source\Foundation\Atlas.IDE.Base.Foundation.Rules.pas',
   Atlas.IDE.Base.Core.Modules.Handshake in 'Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Handshake.pas',
   Atlas.IDE.Base.Core.Modules.KnownPackages in 'Source\Core\Modules\Atlas.IDE.Base.Core.Modules.KnownPackages.pas',

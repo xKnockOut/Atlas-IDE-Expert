@@ -31,8 +31,11 @@ if (((& (Join-Path $PSScriptRoot 'Check-Version.ps1') -Root $Root 6>&1) -join "`
     throw 'Version des Quelltexts nicht ermittelt'
 }
 $Version = $Matches[1]
-$Packages = @(Get-ChildItem (Join-Path $Root 'Packages') -Directory -Filter 'Atlas.IDE.*' |
+# Packages nur für das Testprofil (Selbsttest, #3638) bekommen im Test auch Builds, dürfen aber nicht ins Paket.
+$TestOnlyPackages = @('Atlas.IDE.SelfTest')
+$AllPackages = @(Get-ChildItem (Join-Path $Root 'Packages') -Directory -Filter 'Atlas.IDE.*' |
     Where-Object { Test-Path (Join-Path $_.FullName "$($_.Name).dpk") } | ForEach-Object Name)
+$Packages = @($AllPackages | Where-Object { $_ -notin $TestOnlyPackages })
 
 function New-Builds([string] $Output) {
     $Bin = Join-Path $Output 'Win64/Release/Bin'
@@ -43,7 +46,7 @@ function New-Builds([string] $Output) {
     foreach ($Platform in 'Win32', 'Win64') {
         $Bpl = Join-Path $Output "$Platform/Release/Bpl"
         New-Item -ItemType Directory -Force $Bpl | Out-Null
-        foreach ($Name in $Packages) {
+        foreach ($Name in $AllPackages) {
             Set-Content -LiteralPath (Join-Path $Bpl "${Name}370.bpl") -Value "$Name $Platform"
             Set-Content -LiteralPath (Join-Path $Bpl "${Name}370.map") -Value "$Name map"
         }
@@ -90,6 +93,11 @@ try {
     foreach ($Entry in $Expected) {
         if ($Entry -notin $Entries) {
             $Failures.Add("Paket: $Entry fehlt")
+        }
+    }
+    foreach ($Name in $TestOnlyPackages) {
+        if ($Entries | Where-Object { $_ -like "*/$Name*" }) {
+            $Failures.Add("Paket: $Name gehört nur ins Testprofil, steht aber im Paket")
         }
     }
     foreach ($Folder in 'Profile/', 'Vorlagen/', 'Beispiele/', 'Tipps/') {
