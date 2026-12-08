@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 27 |
+| [Packages und Tests](#gruppe-packages) | 28 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -488,6 +488,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-category-empty`](#dunitx-category-empty) | [Category] ohne Namen | Bug | Warnung |
 | [`dunitx-fixture-without-test`](#dunitx-fixture-without-test) | [TestFixture] ohne Test | Bug | Warnung |
 | [`dunitx-duplicate-attribute`](#dunitx-duplicate-attribute) | Attribut doppelt | Code Smell | Hinweis |
+| [`dunitx-assert-pass`](#dunitx-assert-pass) | Assert.Pass verfälscht die Leckmessung | Code Smell | Hinweis |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -10142,6 +10143,27 @@ Richtig:
 ```pascal
 Zahl := TFabrik.Neu<Integer>;
 TFabrik.Paar<string>('1', 'a');
+```
+
+<a id="dunitx-assert-pass"></a>
+### dunitx-assert-pass
+
+**Assert.Pass verfälscht die Leckmessung** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Assert.Pass in einer Unit, die DUnitX.TestFramework einbindet (Testmethoden und ihre Hilfsroutinen). Assert.Pass beendet den Test über eine Ausnahme, deren Objekt und Meldung der Leckmonitor von DUnitX (DUnitX.MemoryLeakMonitor.FastMM4 oder .FastMM5) als Leck des Tests zählt. Eine echte Prüfung schreiben oder den Test abtrennen ([Ignore('...')] oder eigene Kategorie); für „übersprungen, weil ein Werkzeug fehlt“ beendet Exit den Test ohne Ausnahme. Still in Units ohne DUnitX.TestFramework (dort ist Assert.Pass etwas anderes) und in Kommentaren und Zeichenketten. Die Schnellkorrektur von dunitx-test-without-assert fügt stattdessen Assert.Fail('Prüfung fehlt'); ein, das als Prüfung zählt, aber rot bleibt. Konfidenz hoch, keine Schnellkorrektur: Was an die Stelle gehört, entscheidet der Mensch.
+
+Mit Treffer:
+
+```pascal
+if not FileExists(mGit) then
+  Assert.Pass('git not installed');
+```
+
+Richtig:
+
+```pascal
+if not FileExists(mGit) then
+  Exit;
 ```
 
 <a id="dunitx-areequal-length"></a>

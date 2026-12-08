@@ -204,7 +204,8 @@ begin
   mGitExe := TAtlasVcsTools.Find(TAtlasVcsKind.Git);
   if mGitExe = '' then
   begin
-    Assert.Pass('git nicht installiert; Prüfung übersprungen');
+    // git nicht installiert; Prüfung übersprungen
+    Exit;
   end;
   // Im Test erlaubt: Der Hauptthread des Testprogramms ist keine IDE.
   mRunner := TAtlasVcsProcessRunner.Create(True, nil);
@@ -487,7 +488,8 @@ begin
   mGitExe := TAtlasVcsTools.Find(TAtlasVcsKind.Git);
   if mGitExe = '' then
   begin
-    Assert.Pass('git nicht installiert; Prüfung übersprungen');
+    // git nicht installiert; Prüfung übersprungen
+    Exit;
   end;
   mRunner := TAtlasVcsProcessRunner.Create(True, nil);
   mRemote := NewFolder('git-remote');
@@ -579,7 +581,8 @@ begin
   mGitExe := TAtlasVcsTools.Find(TAtlasVcsKind.Git);
   if mGitExe = '' then
   begin
-    Assert.Pass('git nicht installiert; Prüfung übersprungen');
+    // git nicht installiert; Prüfung übersprungen
+    Exit;
   end;
   mRunner := TAtlasVcsProcessRunner.Create(True, nil);
   mRemote := NewFolder('git-in-remote');
@@ -682,7 +685,8 @@ begin
   mGitExe := TAtlasVcsTools.Find(TAtlasVcsKind.Git);
   if mGitExe = '' then
   begin
-    Assert.Pass('git nicht installiert; Prüfung übersprungen');
+    // git nicht installiert; Prüfung übersprungen
+    Exit;
   end;
   mVcs := RepositoryVcs(mGitExe);
   mDone := False;
