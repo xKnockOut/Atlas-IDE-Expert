@@ -332,7 +332,8 @@ begin
     SettleTicker := TSettleTicker.Create;
     Settle := TTimer.Create(nil);
     Settle.Enabled := False;
-    Settle.Interval := cSettleMs;
+    // Klassenkonstante mit Klassennamen, sonst E2003 in Delphi (#2095)
+    Settle.Interval := TAtlasIdeOpenWatch.cSettleMs;
     Settle.OnTimer := SettleTicker.Tick;
     EditorState := CountEditorOpen;
     ProjectState := CountProjectOpen;
