@@ -2,9 +2,10 @@
 
 // Projektaufgaben (#900): was der Läufer (Atlas.IDE.Build.Tasks.Runner) über Projekte und Dateien wissen muss,
 // ohne die IDE:
-// - Aufgaben eines Projekts aus atlas.json neben der .dproj und der globalen
-//   %APPDATA%\Atlas\settings.json (Projekt vor global) und ein Stand der
-//   beiden Dateien (SignatureOf), an dem der Läufer Änderungen merkt.
+// - Aufgaben eines Projekts aus atlas.json neben der .dproj, atlas.json neben der .groupproj der geöffneten
+//   Projektgruppe (#2297) und der globalen %APPDATA%\Atlas\settings.json (Projekt vor Gruppe vor global) und ein
+//   Stand der drei Dateien (SignatureOf), an dem der Läufer Änderungen merkt. Welche Gruppe gilt, sagt die IDE
+//   (die gerade geöffnete, wenn sie das Projekt enthält); dieser Teil bekommt nur die .groupproj.
 // - Suchpfad eines Projekts für das Auflösen von Pfaden der Ausgabe (SearchPathOf).
 // - TAtlasTaskNames merkt sich die Namen der Aufgaben je Projekt, bis sich
 //   eine der Dateien ändert (Schnellaktion der Willkommensseite).
@@ -29,12 +30,17 @@ type
     class function GlobalFile: string; static;
     /// <summary>AProject, '' als NoProject.</summary>
     class function KeyOf(const AProject: string): string; static;
-    /// <summary>Stand von atlas.json des Projekts und der globalen Datei.</summary>
-    class function SignatureOf(const AProject: string): string; static;
-    /// <summary>Aufgaben des Projekts AProject (.dproj; '' = nur global); AIssues nennt verworfene Einträge in
-    /// der Sprache der Oberfläche.</summary>
-    class function DefinitionsOf(const AProject: string; out AIssues: TArray<string>): TAtlasTaskDefinitions;
-      static;
+    /// <summary>atlas.json neben der .groupproj AGroupFile, die für das Projekt AProject gilt; '' ohne Gruppe und
+    /// wenn das Projekt in demselben Ordner liegt (dann ist es die Datei des Projekts).</summary>
+    class function GroupTasksFile(const AGroupFile, AProject: string): string; static;
+    /// <summary>Stand von atlas.json des Projekts, der Gruppe (AGroupFile = .groupproj, '' ohne) und der globalen
+    /// Datei.</summary>
+    class function SignatureOf(const AProject, AGroupFile: string): string; static;
+    /// <summary>Aufgaben des Projekts AProject (.dproj; '' = nur global) in der geöffneten Gruppe AGroupFile
+    /// (.groupproj; '' = ohne Gruppe); AIssues nennt verworfene Einträge mit ihrer Datei in der Sprache der
+    /// Oberfläche.</summary>
+    class function DefinitionsOf(const AProject, AGroupFile: string; out AIssues: TArray<string>):
+      TAtlasTaskDefinitions; static;
     /// <summary>Suchpfad mit Ordnern relativ zu AFolder; Makros wie $(BDS) setzt er nicht ein, solche Einträge
     /// bleiben weg.</summary>
     class function SearchPathOf(const AEntries: TArray<string>; const AFolder: string): TArray<string>; static;
@@ -48,7 +54,7 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    function NamesOf(const AProject: string): TArray<string>;
+    function NamesOf(const AProject, AGroupFile: string): TArray<string>;
   end;
 
 implementation
@@ -96,40 +102,60 @@ begin
   end;
 end;
 
-class function TAtlasTaskProjects.SignatureOf(const AProject: string): string;
-var
-  mProjectFile: string;
+class function TAtlasTaskProjects.GroupTasksFile(const AGroupFile, AProject: string): string;
 begin
-  mProjectFile := '';
-  if AProject <> '' then
+  Result := '';
+  if (AGroupFile = '') or (AProject = '') then
   begin
-    mProjectFile := TPath.Combine(ExtractFileDir(AProject), TAtlasSettingsFiles.cProjectName);
+    Exit;
   end;
-  Result := AnsiLowerCase(AProject) + '|' + Stamp(mProjectFile) + '|' + Stamp(GlobalFile);
+  Result := TPath.Combine(ExtractFileDir(AGroupFile), TAtlasSettingsFiles.cProjectName);
+  // Gruppe und Projekt in einem Ordner: dieselbe Datei, die zählt als die des Projekts.
+  if SameText(Result, TAtlasSettingsFiles.ProjectFile(AProject)) then
+  begin
+    Result := '';
+  end;
 end;
 
-class function TAtlasTaskProjects.DefinitionsOf(const AProject: string; out AIssues: TArray<string>):
-  TAtlasTaskDefinitions;
+class function TAtlasTaskProjects.SignatureOf(const AProject, AGroupFile: string): string;
+var
+  mGroupFile: string;
+begin
+  mGroupFile := GroupTasksFile(AGroupFile, AProject);
+  Result := AnsiLowerCase(AProject) + '|' + Stamp(TAtlasSettingsFiles.ProjectFile(AProject)) + '|' +
+    AnsiLowerCase(mGroupFile) + '|' + Stamp(mGroupFile) + '|' + Stamp(GlobalFile);
+end;
+
+/// <summary>Aufgaben aus der Datei AFileName als AOrigin; die verworfenen Einträge kommen mit AFileLabel an
+/// AIssues.</summary>
+function ReadSource(const AFileName: string; AOrigin: TAtlasTaskOrigin; const AFileLabel: string;
+  var AIssues: TArray<string>): TAtlasTaskDefinitions;
 var
   mHasBom: Boolean;
-  mOwn, mGlobal: TAtlasTaskDefinitions;
   mIssues: TAtlasTaskIssues;
   mIssue: TAtlasTaskIssue;
 begin
-  AIssues := nil;
   mIssues := nil;
-  mOwn := nil;
-  if AProject <> '' then
-  begin
-    mOwn := TAtlasTasks.Parse(TAtlasTextFile.LoadIfExists(TPath.Combine(ExtractFileDir(AProject),
-      TAtlasSettingsFiles.cProjectName), mHasBom), False, mIssues);
-  end;
-  mGlobal := TAtlasTasks.Parse(TAtlasTextFile.LoadIfExists(GlobalFile, mHasBom), True, mIssues);
-  Result := TAtlasTasks.Merge(mOwn, mGlobal);
+  Result := TAtlasTasks.Parse(TAtlasTextFile.LoadIfExists(AFileName, mHasBom), AOrigin, mIssues);
   for mIssue in mIssues do
   begin
-    AIssues := AIssues + [TAtlasTaskTexts.Issue(mIssue)];
+    AIssues := AIssues + [TAtlasTaskTexts.IssueLine(AFileLabel, mIssue)];
   end;
+end;
+
+class function TAtlasTaskProjects.DefinitionsOf(const AProject, AGroupFile: string; out AIssues: TArray<string>):
+  TAtlasTaskDefinitions;
+var
+  mOwn, mGroup, mGlobal: TAtlasTaskDefinitions;
+  mGroupFile: string;
+begin
+  AIssues := nil;
+  mGroupFile := GroupTasksFile(AGroupFile, AProject);
+  mOwn := ReadSource(TAtlasSettingsFiles.ProjectFile(AProject), TAtlasTaskOrigin.Project,
+    TAtlasTaskTexts.ProjectFileLabel(AProject), AIssues);
+  mGroup := ReadSource(mGroupFile, TAtlasTaskOrigin.Group, TAtlasTaskTexts.GroupFileLabel(AGroupFile), AIssues);
+  mGlobal := ReadSource(GlobalFile, TAtlasTaskOrigin.Global, TAtlasTaskTexts.GlobalFileLabel, AIssues);
+  Result := TAtlasTasks.Merge(mOwn, mGroup, mGlobal);
 end;
 
 class function TAtlasTaskProjects.SearchPathOf(const AEntries: TArray<string>; const AFolder: string):
@@ -171,20 +197,20 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasTaskNames.NamesOf(const AProject: string): TArray<string>;
+function TAtlasTaskNames.NamesOf(const AProject, AGroupFile: string): TArray<string>;
 var
   mKey, mSignature, mKnown: string;
   mIssues: TArray<string>;
   mTask: TAtlasTaskDefinition;
 begin
   mKey := AnsiLowerCase(AProject);
-  mSignature := TAtlasTaskProjects.SignatureOf(AProject);
+  mSignature := TAtlasTaskProjects.SignatureOf(AProject, AGroupFile);
   if FSignatures.TryGetValue(mKey, mKnown) and (mKnown = mSignature) and FNames.TryGetValue(mKey, Result) then
   begin
     Exit;
   end;
   Result := nil;
-  for mTask in TAtlasTaskProjects.DefinitionsOf(AProject, mIssues) do
+  for mTask in TAtlasTaskProjects.DefinitionsOf(AProject, AGroupFile, mIssues) do
   begin
     Result := Result + [mTask.Name];
   end;

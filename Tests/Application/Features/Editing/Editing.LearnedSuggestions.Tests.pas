@@ -334,7 +334,8 @@ begin
   mRoot := TTestData.ReferenceFolder;
   if mRoot = '' then
   begin
-    Assert.Pass('Referenzprojekt nicht gefunden');
+    // Referenzprojekt nicht gefunden
+    Exit;
   end;
   for mFile in TDirectory.GetFiles(mRoot, '*.pas', TSearchOption.soAllDirectories) do
   begin

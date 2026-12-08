@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..573] of string = (
+  cCatalogLinesEnPackages: array[0..584] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -699,6 +699,20 @@ const
     '      "bad": "[Test]\n[Test]\nprocedure Speichern;",',
     '      "good": "[Test]\nprocedure Speichern;",',
     '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "dunitx-assert-pass",',
+    '      "name": "Assert.Pass distorts the leak measurement",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "Assert.Pass in a unit that uses DUnitX.TestFramework (test methods and their helper routines). Assert.Pass ends the test with an exception whose object and message the leak monit' +
+    'or of DUnitX (DUnitX.MemoryLeakMonitor.FastMM4 or .FastMM5) counts as a leak of the test. Write a real check or separate the test ([Ignore(''...'')] or its own category); for \"skipped because a tool is' +
+    ' missing\" Exit ends the test without an exception. Silent in units without DUnitX.TestFramework (Assert.Pass means something else there) and in comments and strings. The quick fix of dunitx-test-with' +
+    'out-assert inserts Assert.Fail(''Check missing''); instead, which counts as a check but stays red. High confidence, no quick fix: what belongs in its place is for you to decide.",',
+    '      "bad": "if not FileExists(mGit) then\n  Assert.Pass(''git not installed'');",',
+    '      "good": "if not FileExists(mGit) then\n  Exit;",',
+    '      "safeFix": false',
     '    }');
 
 implementation

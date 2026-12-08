@@ -30,6 +30,9 @@ type
     class procedure Replace(const AFileName: string; const ABytes: TBytes); static;
     /// <summary>Benennt ASource in ATarget um und ersetzt eine vorhandene ATarget in einem Schritt.</summary>
     class function MoveReplacing(const ASource, ATarget: string): Boolean; static;
+    /// <summary>Text von AFileName als UTF-8 (BOM weg, AHasBom meldet ihn); '' ohne Datei (auch bei leerem Namen).
+    /// </summary>
+    class function LoadIfExists(const AFileName: string; out AHasBom: Boolean): string; static;
     /// <summary>Wie in der echten Unit: Dateifehler oder EAtlasTextFileError.</summary>
     class function IsReadError(AE: Exception): Boolean; static;
   end;
@@ -42,6 +45,31 @@ uses
 class function TAtlasTextFile.IsReadError(AE: Exception): Boolean;
 begin
   Result := TTextFiles.IsFileError(AE) or (AE is EAtlasTextFileError);
+end;
+
+class function TAtlasTextFile.LoadIfExists(const AFileName: string; out AHasBom: Boolean): string;
+const
+  cBom: array[0..2] of Byte = ($EF, $BB, $BF);
+var
+  mBytes: TBytes;
+begin
+  Result := '';
+  AHasBom := False;
+  if (AFileName = '') or not FileExists(AFileName) then
+  begin
+    Exit;
+  end;
+  mBytes := ReadAllBytes(AFileName);
+  AHasBom := (Length(mBytes) >= Length(cBom)) and (mBytes[0] = cBom[0]) and (mBytes[1] = cBom[1]) and
+    (mBytes[2] = cBom[2]);
+  if AHasBom then
+  begin
+    Result := TEncoding.UTF8.GetString(mBytes, Length(cBom), Length(mBytes) - Length(cBom));
+  end
+  else
+  begin
+    Result := TEncoding.UTF8.GetString(mBytes);
+  end;
 end;
 
 class function TAtlasTextFile.ReadAllBytes(const AFileName: string): TBytes;

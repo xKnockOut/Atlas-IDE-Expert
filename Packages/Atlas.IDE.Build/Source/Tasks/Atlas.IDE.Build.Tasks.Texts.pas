@@ -32,7 +32,8 @@ type
     OutputOnlyFindings, OutputAll, KeyWhat, WelcomeQuickReasonOff, IssueUnknownMatcher, IssueSeverityMapValue,
     IssueMatcherWithoutRegex, IssueMatcherType, IssueArgsValue, IssueArgsType, IssueKeyUnreadable,
     IssueTimeoutValue, IssueUnknownGroup, IssueBeforeBuildValue, IssueMissingName, IssueMissingCommand,
-    IssueTasksType, IssueTaskType, IssueDuplicateName);
+    IssueTasksType, IssueTaskType, IssueDuplicateName, OriginProject, OriginGroup, OriginGlobal,
+    SourceGroupFile, SourceGlobalFile);
 
   TAtlasTasksTexts = class
   public
@@ -57,10 +58,21 @@ type
     /// <summary>Kurzes letztes Ergebnis („bestanden 14:03“, „2 Fehler 14:03“); ohne Lauf „noch nicht gelaufen“.
     /// </summary>
     class function LastResult(const ALast: TAtlasTaskLastRun; AHas: Boolean): string; static;
-    /// <summary>Beschreibung in der Befehlspalette: Gruppe · Befehl · letztes Ergebnis.</summary>
+    /// <summary>Beschreibung in der Befehlspalette: Gruppe · Befehl · letztes Ergebnis · Herkunft.</summary>
     class function Description(const ATask: TAtlasTaskDefinition; const ALastText: string): string; static;
+    /// <summary>Herkunft einer Aufgabe: „Projekt“, „Gruppe“, „Global“ (#2297).</summary>
+    class function OriginName(AOrigin: TAtlasTaskOrigin): string; static;
     /// <summary>„Lint: args muss eine Liste sein“.</summary>
     class function Issue(const AIssue: TAtlasTaskIssue): string; static;
+    /// <summary>Datei, aus der Einträge verworfen wurden, für die Meldung: Name der .dproj.</summary>
+    class function ProjectFileLabel(const AProject: string): string; static;
+    /// <summary>„atlas.json der Gruppe Atlas.groupproj“ (AGroupFile = die .groupproj).</summary>
+    class function GroupFileLabel(const AGroupFile: string): string; static;
+    /// <summary>„settings.json“ (die globale Datei).</summary>
+    class function GlobalFileLabel: string; static;
+    /// <summary>Meldung zu einem verworfenen Eintrag in der Datei AFileLabel: „Projektaufgaben (App.dproj): …“.
+    /// </summary>
+    class function IssueLine(const AFileLabel: string; const AIssue: TAtlasTaskIssue): string; static;
   end;
 
 implementation
@@ -77,7 +89,7 @@ const
      'Build',
      'Test',
      'Sonstiges',
-     '%s · %s · %s',
+     '%s · %s · %s · %s',
      'noch nicht gelaufen',
      'bestanden %s',
      '%d Fehler %s',
@@ -105,8 +117,8 @@ const
      'Atlas-Aufgaben vor dem Build laufen noch.',
      'Atlas-Aufgaben bestanden, %s wird gebaut.',
      'Atlas-Aufgaben bestanden; den Build bitte erneut starten (%s).',
-     'Keine Projektaufgaben: Weder atlas.json des Projekts noch die globale settings.json hat einen ' +
-     'Abschnitt „tasks“.',
+     'Keine Projektaufgaben: Weder die atlas.json des Projekts oder der Projektgruppe noch die globale ' +
+     'settings.json hat einen Abschnitt „tasks“.',
      'Keine Aufgaben der Gruppe „check“.',
      'Noch keine Aufgabe gelaufen.',
      '%s läuft schon.',
@@ -133,7 +145,12 @@ const
      '%s: ohne command',
      'tasks muss eine Liste sein',
      '%s: kein Objekt',
-     '%s: Name doppelt, die erste Aufgabe gilt'),
+     '%s: Name doppelt, die erste Aufgabe gilt',
+     'Projekt',
+     'Gruppe',
+     'Global',
+     'atlas.json der Gruppe %s',
+     'settings.json'),
     ('Atlas tasks',
      'Choose a task',
      'Show or hide the findings of a task',
@@ -141,7 +158,7 @@ const
      'Build',
      'Test',
      'Other',
-     '%s · %s · %s',
+     '%s · %s · %s · %s',
      'not run yet',
      'passed %s',
      '%d errors %s',
@@ -169,7 +186,8 @@ const
      'Atlas tasks before the build are still running.',
      'Atlas tasks passed, building %s.',
      'Atlas tasks passed; please start the build again (%s).',
-     'No project tasks: neither the project''s atlas.json nor the global settings.json has a "tasks" section.',
+     'No project tasks: neither the atlas.json of the project or of the project group nor the global ' +
+     'settings.json has a "tasks" section.',
      'No tasks in the group "check".',
      'No task has run yet.',
      '%s is already running.',
@@ -196,7 +214,12 @@ const
      '%s: without command',
      'tasks must be a list',
      '%s: not an object',
-     '%s: duplicate name, the first task applies'));
+     '%s: duplicate name, the first task applies',
+     'Project',
+     'Group',
+     'Global',
+     'atlas.json of the group %s',
+     'settings.json'));
 
 { TAtlasTasksTexts }
 
@@ -346,7 +369,39 @@ end;
 class function TAtlasTaskTexts.Description(const ATask: TAtlasTaskDefinition; const ALastText: string): string;
 begin
   Result := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.ItemDescription, [GroupName(ATask.Group), ATask.CommandLine,
-    ALastText]);
+    ALastText, OriginName(ATask.Origin)]);
+end;
+
+class function TAtlasTaskTexts.OriginName(AOrigin: TAtlasTaskOrigin): string;
+begin
+  case AOrigin of
+    TAtlasTaskOrigin.Group:
+      Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.OriginGroup);
+    TAtlasTaskOrigin.Global:
+      Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.OriginGlobal);
+  else
+    Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.OriginProject);
+  end;
+end;
+
+class function TAtlasTaskTexts.ProjectFileLabel(const AProject: string): string;
+begin
+  Result := ExtractFileName(AProject);
+end;
+
+class function TAtlasTaskTexts.GroupFileLabel(const AGroupFile: string): string;
+begin
+  Result := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.SourceGroupFile, [ExtractFileName(AGroupFile)]);
+end;
+
+class function TAtlasTaskTexts.GlobalFileLabel: string;
+begin
+  Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.SourceGlobalFile);
+end;
+
+class function TAtlasTaskTexts.IssueLine(const AFileLabel: string; const AIssue: TAtlasTaskIssue): string;
+begin
+  Result := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.Issue, [AFileLabel, Issue(AIssue)]);
 end;
 
 class function TAtlasTaskTexts.Issue(const AIssue: TAtlasTaskIssue): string;
