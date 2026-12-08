@@ -19,7 +19,8 @@
     -Check: nur den Aufbau der Fragmente prüfen, nichts schreiben.
     -Preview: CHANGELOG.md mit eingefügten Fragmenten ausgeben, nichts schreiben (Update-WhatsNew.ps1 -Unreleased).
     -Base <Ref> (mit -Check, Ziel des Pull Requests): Fehler, wenn CHANGELOG.md gegenüber dem Ziel neue Einträge
-    bekommt, außer beim Release (Atlas.Text.Product.Version geändert). Berichtigen und Löschen bleibt erlaubt.
+    bekommt, außer beim Release (Atlas.Text.Product.Version geändert). Berichtigen und Löschen bleibt erlaubt,
+    ebenso ein Eintrag, den der Pull Request wortgleich aus einem gelöschten Fragment übernimmt.
 
 .EXAMPLE
     pwsh Tools/Update-Changelog.ps1 -Check
@@ -115,7 +116,15 @@ if ($Base) {
     $IsRelease = $LASTEXITCODE -ne 0
     # Geänderte Einträge erscheinen als - und +; nur ein Überschuss an + sind neue Einträge.
     $Diff = @(& git -C $Root diff -U0 $Base -- 'CHANGELOG.md')
-    $Added = @($Diff | Where-Object { $_ -match '^\+- ' }).Count - @($Diff | Where-Object { $_ -match '^-- ' }).Count
+    # Einträge aus Fragmenten, die der Pull Request löscht, darf er wortgleich in CHANGELOG.md übernehmen
+    # (Fragment eines kurz vor dem Release gemergten Pull Requests nachträglich in den Versionsabschnitt).
+    $Moved = [System.Collections.Generic.List[string]]::new()
+    $FragmentDiff = @(& git -C $Root diff -U0 $Base -- 'changelog.d/*.md' ':!changelog.d/README.md')
+    foreach ($Line in $FragmentDiff) {
+        if ($Line -match '^-- ') { $Moved.Add($Line.Substring(1)) }
+    }
+    $AddedEntries = @($Diff | Where-Object { $_ -match '^\+- ' } | Where-Object { -not $Moved.Remove($_.Substring(1)) })
+    $Added = $AddedEntries.Count - @($Diff | Where-Object { $_ -match '^-- ' }).Count
     if ($Added -gt 0 -and -not $IsRelease) {
         $Problems.Add("CHANGELOG.md hat $Added neue Einträge; Einträge als Fragment nach changelog.d/ (siehe changelog.d/README.md)")
     }
