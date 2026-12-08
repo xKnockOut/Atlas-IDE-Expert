@@ -13,6 +13,7 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ### Geändert
 - Atlas-Prüfung beim Tippen schneller: Die Regel `unused-public-member` merkt sich je Datei, wo ihre öffentlichen Mitglieder in den anderen Dateien gebraucht werden, und liest die anderen Dateien erst wieder, wenn sich eine davon oder die eigene Schnittstelle ändert. Im Atlas-Quelltext sinkt die Prüfzeit je Änderung von 1,6–2,0 s auf 0,8–1,0 s. Das Diagnoselog nennt bei `textDocument/diagnostic` jetzt die langsamste Regel und die Prüfdauer (`slowRule`, `checkMs`).
+- Fenster „Atlas-Doku“ (#2430): Das Suchfeld steht jetzt direkt über dem Baum, so breit wie er und mit dem Teiler verschiebbar; ✕ im Feld leert die Suche (wie Esc) und bringt den gruppierten Baum zurück.
 
 ### Behoben
 - Speichern über Atlas (Korrekturen, Umbenennen, Formatieren, `--fix`, Berichte) ersetzt keine Verknüpfung mehr durch eine gewöhnliche Datei: Ist die Zieldatei ein symbolischer Link, schreibt Atlas in die Datei dahinter; bei mehreren harten Links schreibt es an Ort und Stelle, damit alle Namen denselben Inhalt behalten. Zugriffsrechte, Besitzer, Attribute (versteckt, System), Erstellungszeit und benannte Datenströme der alten Datei bleiben erhalten, unter Linux Modus, Besitzer und erweiterte Attribute. Eine schreibgeschützte Datei bleibt unberührt, Atlas meldet das, statt sie zu ersetzen.
