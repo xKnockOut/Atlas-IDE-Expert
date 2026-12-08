@@ -39,6 +39,7 @@ Atlas.Text.LeakReport.Contract.Tests
 Atlas.Text.CrashReport.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
+Atlas.Text.Wildcards.Tests
 Atlas.Text.TestResults.Tests
 Atlas.Text.McpStatistics.Tests
 Atlas.Text.TestRunFile.Tests
@@ -1136,6 +1137,7 @@ Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
+Atlas.Plugin.Build.GateBranches.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
 Atlas.Plugin.Projects.Version.Tests

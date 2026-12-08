@@ -36,6 +36,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Build.PipelineSettings,
+  Atlas.Plugin.Build.GateBranches,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.StartOptions,
@@ -47,7 +48,8 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard;
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Shell.GateLevel;
 
 var
   /// <summary>Teilnehmer an den Compile-Ereignissen (#533, #529); beim Stoppen abgemeldet.</summary>
@@ -56,21 +58,24 @@ var
 
 { Prüfung vor dem Kompilieren (#529) }
 
-/// <summary>Einstellungen der Prüfung aus den aktuellen Plugin-Einstellungen.</summary>
-function GateSettings: TAtlasGateSettings;
+/// <summary>Einstellungen der Prüfung aus den aktuellen Plugin-Einstellungen; die Stufe gilt für den Branch der
+/// Arbeitskopie von AProjectFile (build.gateByBranch, #2634).</summary>
+function GateSettings(const AProjectFile: string): TAtlasGateSettings;
 var
   mSettings: TAtlasPluginSettings;
+  mPlain: TAtlasGateSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := TAtlasGateSettings.Create(mSettings.BuildGate, mSettings.BuildGateTimeoutMs);
+  mPlain := TAtlasGateSettings.Create(mSettings.BuildGate, mSettings.BuildGateTimeoutMs);
+  Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate));
 end;
 
 function GateSettingsFunc: TAtlasGateSettingsFunc;
 begin
   Result :=
-    function: TAtlasGateSettings
+    function(const AProject: TAtlasCompileProject): TAtlasGateSettings
     begin
-      Result := GateSettings();
+      Result := GateSettings(AProject.FileName);
     end;
 end;
 
@@ -121,31 +126,34 @@ function GateReport: TAtlasGateReportFunc;
 begin
   Result :=
     function(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings; ACheckedUnits: Integer;
-      AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean): string
+      AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel): string
     begin
       Result := TAtlasIdeBuildGate.Report(AProject, AFindings, ACheckedUnits, AOutcome, ANotifyTimeout,
-        GateSettings().TimeoutMs);
+        GateSettings(AProject.FileName).TimeoutMs, ALevel);
     end;
 end;
 
 { Release-Build-Wächter (#533) }
 
-/// <summary>Einstellungen des Wächters aus den aktuellen Plugin-Einstellungen.</summary>
-function ReleaseSettings: TAtlasReleaseSettings;
+/// <summary>Einstellungen des Wächters aus den aktuellen Plugin-Einstellungen; dieselbe Stufe wie die Prüfung vor
+/// dem Compile für den Branch der Arbeitskopie von AProjectFile (#2634).</summary>
+function ReleaseSettings(const AProjectFile: string): TAtlasReleaseSettings;
 var
   mSettings: TAtlasPluginSettings;
+  mPlain: TAtlasReleaseSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := TAtlasReleaseSettings.Create(mSettings.ReleaseGuard, mSettings.BuildGate, mSettings.ReleaseConfigs,
+  mPlain := TAtlasReleaseSettings.Create(mSettings.ReleaseGuard, mSettings.BuildGate, mSettings.ReleaseConfigs,
     mSettings.ReleaseChecks);
+  Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate));
 end;
 
 function ReleaseSettingsFunc: TAtlasReleaseSettingsFunc;
 begin
   Result :=
-    function: TAtlasReleaseSettings
+    function(const AProject: TAtlasCompileProject): TAtlasReleaseSettings
     begin
-      Result := ReleaseSettings();
+      Result := ReleaseSettings(AProject.FileName);
     end;
 end;
 
@@ -235,7 +243,7 @@ end;
 
 /// <summary>Meldungsfenster und Projekt-Zusammenfassung; liefert bei Blocked den Grund für den Abbruch.</summary>
 function ReportRelease(const AFolder: string; const AOptions: TAtlasReleaseOptions;
-  const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome): string;
+  const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel): string;
 var
   mRules: TArray<string>;
 begin
@@ -244,7 +252,7 @@ begin
   begin
     RecordSummary(AFolder, AOptions, Length(AFindings), AOutcome = TAtlasReleaseOutcome.Blocked, mRules);
   end;
-  Result := TAtlasIdeReleaseGuard.Report(AOptions, AFindings, AOutcome, mRules);
+  Result := TAtlasIdeReleaseGuard.Report(AOptions, AFindings, AOutcome, mRules, ALevel);
 end;
 
 /// <summary>Version eines erfolgreichen Release-Builds in der Projekt-Zusammenfassung merken.</summary>
@@ -304,9 +312,9 @@ begin
   mFolder := AFolder;
   Result :=
     function(const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings;
-      AOutcome: TAtlasReleaseOutcome): string
+      AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel): string
     begin
-      Result := ReportRelease(mFolder, AOptions, AFindings, AOutcome);
+      Result := ReportRelease(mFolder, AOptions, AFindings, AOutcome, ALevel);
     end;
 end;
 
@@ -339,9 +347,10 @@ end;
 
 /// <summary>Aktives Projekt ohne Build prüfen, in der aktiven Konfiguration, wenn sie Release ist, sonst in
 /// „Release“ bzw. der ersten Konfiguration aus build.releaseConfigs.</summary>
-procedure CheckActive(const AFolder: string; const ASettings: TAtlasReleaseSettings);
+procedure CheckActive(const AFolder: string);
 var
   mProject: IOTAProject;
+  mSettings: TAtlasReleaseSettings;
   mConfiguration: string;
   mOptions: TAtlasReleaseOptions;
   mFindings: TAtlasReleaseFindings;
@@ -352,7 +361,8 @@ begin
     TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.NoProject, '', '', '');
     Exit;
   end;
-  mConfiguration := CheckConfiguration(mProject, ASettings);
+  mSettings := ReleaseSettings(mProject.FileName);
+  mConfiguration := CheckConfiguration(mProject, mSettings);
   if mConfiguration = '' then
   begin
     TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.NoConfiguration, mProject.FileName, '', '');
@@ -363,13 +373,13 @@ begin
     TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.Unreadable, mProject.FileName, '', '');
     Exit;
   end;
-  mFindings := TAtlasReleaseGuard.Evaluate(ASettings, mOptions);
+  mFindings := TAtlasReleaseGuard.Evaluate(mSettings, mOptions);
   if Length(mFindings) = 0 then
   begin
     TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.Clean, mOptions.Project, mOptions.Configuration,
       mOptions.Platform);
   end;
-  ReportRelease(AFolder, mOptions, mFindings, TAtlasReleaseOutcome.Reported);
+  ReportRelease(AFolder, mOptions, mFindings, TAtlasReleaseOutcome.Reported, mSettings.Level);
 end;
 
 { TAtlasPipelineChecks }
@@ -406,7 +416,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure
     begin
-      CheckActive(TAtlasIdeProjectSummaries.Folder, ReleaseSettings());
+      CheckActive(TAtlasIdeProjectSummaries.Folder);
     end);
 end;
 

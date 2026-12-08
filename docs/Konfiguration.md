@@ -71,6 +71,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `assistants` | Projekt (atlas.json) | object | – | z. B. `{"protected":[{"path":"CHANGELOG.md","reason":"Wird beim Release aus Fragmenten erzeugt","use":"Fragment changelog.d/<Issue>-<Stichwort>.md anlegen"},{"path":"**/*SchemaData.pas","reason":"Erzeugt von Tools/Update-ConfigDoc.ps1"}]}` | Regeln für KI-Assistenten: geschützte Dateien, die sie über Atlas (MCP-Werkzeuge, Hook hook_check) nicht ändern dürfen (#2608), und der Abschnitt mit den Regeln aus atlas.json in ihren Anweisungsdateien (#2615, AtlasServer --write-instructions, Befehl „Anweisungen für KI-Assistenten aktualisieren“). |
 | `format` | global und Projekt | object | – |  | Formatierung (Dokument und Auswahl formatieren). Global in settings.json als persönliche Vorgabe für alle Projekte, atlas.json übersteuert je Glied. Reihenfolge: Editor < settings.json < .editorconfig < atlas.json. |
 | `tasks` | global und Projekt | array<object> | – |  | Projektaufgaben (#900): Befehle des Projekts, die das Plugin per Befehlspalette, Menü Atlas › Build, Taste, Statusfeld oder Schnellaktion startet; die Ausgabe steht im Register „Atlas-Aufgaben“, erkannte Fundstellen als Befunde in Problemliste und Editor. Projekt vor global bei gleichem Namen. Variablen in command, args, cwd und env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}. |
+| `build` | Projekt (atlas.json) | object | – |  | Build-Pipeline des IDE-Plugins (Tools › Optionen › Atlas › Compiler). Im Team: Die Zuordnung steht in der atlas.json des Projekts und gilt für alle; hat das Projekt keine, gilt die persönliche Einstellung des Plugins. |
 | `issues` | global (settings.json) | object | – |  | Issue-Tracker im Plugin (Tools › Optionen › Atlas › Issue-Tracker, Bereich „Meine Issues“). Persönlich, daher nur in settings.json; der Abschnitt tracker der Projektdatei .atlas gilt daneben für das Team. |
 | `logLevel` | global (settings.json) | string | `"info"` | `"debug"`, `"info"`, `"warning"`, `"error"` | Mindeststufe der Meldungen im Ausgabefenster und in der Logdatei. Gilt ab dem nächsten Start; die Kommandozeilenoption --log-level hat Vorrang. |
 | `logFile` | global (settings.json) | string | `""` |  | Optionale Logdatei des Servers (Rotation bei 10 MB). Gilt ab dem nächsten Start; --log hat Vorrang. |
@@ -481,6 +482,12 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `format.alignDeclarations` | global und Projekt | boolean | `false` |  | Doppelpunkte bzw. = untereinander stehender Deklarationen (var, const, Felder, Parameter) ausrichten. |
 | `format.alignComments` | global und Projekt | boolean | `false` |  | Kommentare am Zeilenende untereinander stehender Zeilen ausrichten. |
 | `format.sortUses` | global und Projekt | boolean | `false` |  | Beim Formatieren der ganzen Datei im Editor (nicht bei einer Auswahl, nicht --format-check/--format-write) die uses-Listen sortieren wie /sortuses: Reihenfolge nach slashCommands.sortUsesOrder, Gruppen nach usesGroupStyle, Kommentar-Abschnitte bleiben, doppelte Einträge fallen weg. Ungenutzte Units streicht das Formatieren nie; Listen mit {$IFDEF} bleiben unberührt. Achtung: Die Reihenfolge bestimmt die Initialisierung der Units. |
+
+## build
+
+| Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
+|---|---|---|---|---|---|
+| `build.gateByBranch` | Projekt (atlas.json) | object | `{}` |  | Stufe der Prüfung vor dem Compile und des Release-Wächters je Branch (#2634): Branch-Muster → "off", "warn" oder "block", z. B. {"main": "block", "release/*": "block", "claude/*": "off"}. Muster mit * wie bei issues.branchPattern; die erste passende Zeile gilt, sonst build.gate des Plugins. Git: Name des Branchs; SVN: Ordner unter branches/ bzw. trunk. Überdeckt die persönliche Zuordnung des Plugins (build.gateByBranch). |
 
 ## issues
 

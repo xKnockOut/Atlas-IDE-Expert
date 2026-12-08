@@ -52,6 +52,13 @@ type
     procedure RemembersVersionAfterSuccess;
     [Test]
     procedure DebugBuildIsNotRead;
+    /// <summary>build.gateByBranch (#2634): Dieselbe Stufe wie bei der Prüfung vor dem Compile; der Bericht nennt
+    /// den Branch.</summary>
+    [Test]
+    procedure BranchMappingSetsTheGate;
+    /// <summary>Die Einstellung trägt die ermittelte Stufe samt Herkunft.</summary>
+    [Test]
+    procedure SettingsCarryTheLevel;
   end;
 
 implementation
@@ -60,6 +67,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.PipelineSettings,
+  Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
@@ -366,6 +374,9 @@ type
   public
     Options: TAtlasReleaseOptions;
     Gate: string;
+    /// <summary>build.gateByBranch in der Textform und der Branch der Arbeitskopie (#2634).</summary>
+    Mapping: string;
+    Branch: string;
     Reported: string;
     Remembered: string;
     Reads: Integer;
@@ -383,9 +394,12 @@ begin
       Result := Clock;
     end);
   Result.Add(TAtlasReleaseGuardParticipant.Create(
-    function: TAtlasReleaseSettings
+    function(const AProject: TAtlasCompileProject): TAtlasReleaseSettings
+    var
+      mPlain: TAtlasReleaseSettings;
     begin
-      Result := Settings(Gate, cDefaultChecks);
+      mPlain := Settings(Gate, cDefaultChecks);
+      Result := mPlain.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse(Mapping), Branch, mPlain.Gate));
     end,
     function(const AProject: TAtlasCompileProject; out AOptions: TAtlasReleaseOptions): Boolean
     begin
@@ -394,9 +408,14 @@ begin
       Result := True;
     end,
     function(const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings;
-      AOutcome: TAtlasReleaseOutcome): string
+      AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel): string
     begin
-      Reported := Reported + cOutcomeNames[AOutcome] + ':' + Issues(AFindings) + ' ';
+      Reported := Reported + cOutcomeNames[AOutcome];
+      if ALevel.ByBranch then
+      begin
+        Reported := Reported + '[' + ALevel.Branch + ']';
+      end;
+      Reported := Reported + ':' + Issues(AFindings) + ' ';
       Result := Format('%d Verstöße', [Length(AFindings)]);
     end,
     procedure(const AOptions: TAtlasReleaseOptions; const AVersion: string)
@@ -534,6 +553,58 @@ begin
   finally
     mRun.Free;
   end;
+end;
+
+procedure TAtlasReleaseGuardTests.BranchMappingSetsTheGate;
+var
+  mRun: TGuardRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGuardRun.Create;
+  try
+    mRun.Options := GoodOptions;
+    mRun.Options.Defines := ['DEBUG'];
+    mRun.Gate := 'warn';
+    mRun.Mapping := 'release/*=block; claude/*=off';
+    mRun.Branch := 'release/2.5';
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason),
+        'block auf dem Release-Branch');
+      Assert.AreEqual('blocked[release/2.5]:DCC_Define ', mRun.Reported);
+      mRun.Reported := '';
+      mRun.Branch := 'claude/x';
+      mRun.Clock := 60000;
+      Assert.IsFalse(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason),
+        'off auf dem claude-Branch: der Wächter meldet nur');
+      Assert.AreEqual('reported[claude/x]:DCC_Define ', mRun.Reported);
+      mRun.Reported := '';
+      mRun.Branch := 'feature/y';
+      Assert.IsFalse(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason),
+        'ohne Treffer gilt build.gate = warn');
+      Assert.AreEqual('reported:DCC_Define ', mRun.Reported, 'ohne Zuordnung kein Branch im Bericht');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasReleaseGuardTests.SettingsCarryTheLevel;
+var
+  mSettings: TAtlasReleaseSettings;
+begin
+  mSettings := Settings('warn', cDefaultChecks);
+  Assert.IsFalse(mSettings.Level.ByBranch, 'ohne Zuordnung');
+  Assert.AreEqual<TAtlasBuildGate>(TAtlasBuildGate.Warn, mSettings.Level.Gate);
+  mSettings := mSettings.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse('main=block'), 'main',
+    mSettings.Gate));
+  Assert.AreEqual<TAtlasBuildGate>(TAtlasBuildGate.Block, mSettings.Gate);
+  Assert.AreEqual('main', mSettings.Level.Branch);
+  Assert.IsTrue(mSettings.Enabled, 'die übrigen Einstellungen bleiben');
+  Assert.AreEqual(1, Integer(Length(mSettings.Configurations)), 'die Konfigurationen bleiben');
 end;
 
 initialization
