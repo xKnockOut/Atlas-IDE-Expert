@@ -43,6 +43,12 @@ type
     procedure CaptionOfMark;
     [Test]
     procedure SubjectMatchesIgnoringCase;
+    [Test]
+    procedure BenchmarkingPlansWarmupAndRuns;
+    [Test]
+    procedure BenchmarkingKeepsDurationsAfterWarmup;
+    [Test]
+    procedure BenchmarkingCountsFailedRuns;
   end;
 
 implementation
@@ -330,6 +336,65 @@ begin
   Assert.IsFalse(Subject.Matches(TAtlasTestSeriesSubject.Make('Demo.Tests', 'TDemo', '', '')), 'Fixture statt Test');
   Assert.AreEqual('TDemo.Test1', Subject.Caption);
   Assert.AreEqual('TDemo.Zwei.Klein', TAtlasTestSeriesSubject.Make('Demo.Tests', 'TDemo', 'Zwei', 'Klein').Caption);
+end;
+
+procedure TAtlasTestSeriesTests.BenchmarkingPlansWarmupAndRuns;
+var
+  mSeries: TAtlasTestSeries;
+begin
+  mSeries := TAtlasTestSeries.Benchmarking(Subject, Names(2), 1, 7);
+  Assert.AreEqual(8, mSeries.Total, 'ein Aufwärmlauf und sieben Läufe');
+  Assert.IsTrue(mSeries.Kind = TAtlasTestSeriesKind.Benchmark);
+  Assert.AreEqual(1, mSeries.Warmup);
+  Assert.AreEqual(Joined(Names(2)), Joined(mSeries.NextNames), 'jeder Start mit allen Namen');
+  Assert.AreEqual(0, TAtlasTestSeries.Benchmarking(Subject, Names(2), -3, 4).Warmup, 'negativ gilt als keiner');
+  Assert.AreEqual(4, TAtlasTestSeries.Benchmarking(Subject, Names(2), -3, 4).Total);
+  Assert.AreEqual(0, TAtlasTestSeries.Benchmarking(Subject, nil, 1, 7).Total, 'ohne Namen kein Lauf');
+end;
+
+procedure TAtlasTestSeriesTests.BenchmarkingKeepsDurationsAfterWarmup;
+var
+  mSeries: TAtlasTestSeries;
+  mCase: TTestCaseResult;
+  mIndex: Integer;
+begin
+  mSeries := TAtlasTestSeries.Benchmarking(Subject, Names(1), 1, 3);
+  for mIndex := 0 to 3 do
+  begin
+    mCase := CaseOf(Names(1)[0], TTestOutcome.Passed, '');
+    mCase.DurationMs := (mIndex + 1) * 100;
+    mSeries.Add(RunOf(TArray<TTestCaseResult>.Create(mCase)));
+  end;
+  Assert.IsTrue(mSeries.Finished);
+  Assert.AreEqual(1, Integer(Length(mSeries.Tests)));
+  Assert.AreEqual(4, mSeries.Tests[0].Passed, 'bestanden zählt auch das Aufwärmen');
+  Assert.AreEqual('200,300,400', Joined(TArray<string>.Create(IntToStr(mSeries.Tests[0].Durations[0]),
+    IntToStr(mSeries.Tests[0].Durations[1]), IntToStr(mSeries.Tests[0].Durations[2]))),
+    'der Aufwärmlauf mit 100 ms fehlt');
+  Assert.AreEqual(3, Integer(Length(mSeries.Tests[0].Durations)));
+end;
+
+procedure TAtlasTestSeriesTests.BenchmarkingCountsFailedRuns;
+var
+  mSeries: TAtlasTestSeries;
+  mCase: TTestCaseResult;
+  mIndex: Integer;
+begin
+  mSeries := TAtlasTestSeries.Benchmarking(Subject, Names(1), 1, 2);
+  for mIndex := 0 to 2 do
+  begin
+    // Aufwärmlauf und letzter Lauf rot, der mittlere grün.
+    mCase := CaseOf(Names(1)[0], TTestOutcome.Passed, '');
+    if mIndex <> 1 then
+    begin
+      mCase := CaseOf(Names(1)[0], TTestOutcome.Failed, 'zu langsam');
+    end;
+    mCase.DurationMs := 50;
+    mSeries.Add(RunOf(TArray<TTestCaseResult>.Create(mCase)));
+  end;
+  Assert.AreEqual(2, mSeries.Tests[0].Failed, 'alle roten Läufe');
+  Assert.AreEqual(1, mSeries.Tests[0].MeasuredFailed, 'nur der rote nach dem Aufwärmen');
+  Assert.AreEqual(2, Integer(Length(mSeries.Tests[0].Durations)), 'die Dauer zählt auch beim Fehlschlag');
 end;
 
 end.
