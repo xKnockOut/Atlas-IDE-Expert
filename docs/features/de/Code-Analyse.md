@@ -21,6 +21,7 @@ Der Server prüft jede Unit beim Tippen.
 |---|---|
 | Enter | springt |
 | Alt+Enter | korrigiert |
+| Leertaste, →, ← | klappt die weiteren Stellen eines Befunds auf bzw. zu |
 | Kontextmenü | Unterdrücken, Einstellen, Abschalten und Erklären der Regel |
 | Kontextmenü „Alle sicheren Treffer von … korrigieren …“ | Sammelkorrektur mit Vorschau je Datei, abwählbar, ein Rückgängig-Schritt je Datei |
 | Kontextmenü „Als Auftrag für KI-Assistenten kopieren“ | legt einen oder mehrere markierte Befunde als Markdown-Auftrag in die Zwischenablage (siehe unten) |
@@ -31,6 +32,21 @@ Der Server prüft jede Unit beim Tippen.
   - Auf Wunsch auch die aktive Unit ohne Befunde („Keine Befunde“).
 
 Einstellungen: `fix.bulk`
+
+#### Weitere Stellen eines Befunds (#2569)
+
+- Manche Regeln melden zu einem Befund weitere Stellen, an denen die Ursache liegt:
+  - `use-after-free`: jede Freigabe auf dem Weg zum Zugriff (höchstens fünf), auch `FreeAndNil`
+  - `deref-before-nil-check`: die spätere nil-Prüfung
+  - `duplicate-declaration`: die erste Deklaration
+  - `hides-virtual`: die verdeckte Methode des Vorfahren, auch in einer anderen Unit
+  - `declared-not-implemented`: die Stelle, an der der Rumpf stünde
+- Solche Befunde tragen im Fenster einen Pfeil (▸ zugeklappt, ▾ aufgeklappt). Ein Klick auf den Pfeil, die Leertaste oder → zeigt unter dem Befund je Stelle eine eingerückte Unterzeile mit Beschriftung („freigegeben in Run“) und Ort (`Unit.pas:12:5`); ← klappt zu.
+- Ein Klick auf eine Unterzeile oder Enter springt an die Stelle, auch in eine andere Unit.
+- Unterzeilen sind keine Befunde: Filter, Sortierung, Gruppierung, Zähler und „Nächster Befund“ kennen nur Befunde; beim Kopieren, für Mehrfachauswahl, Issue und KI-Auftrag steht eine Unterzeile für ihren Befund.
+- Der Aufklappzustand bleibt, solange der Befund bleibt, auch wenn seine Zeile wandert. Der Baseline-Schlüssel eines Befunds ändert sich nicht.
+- Hat ein Befund genau eine weitere Stelle in derselben Datei, steht am Zeilenende hinter dem gekürzten Text „→ Zeile n“.
+- Auch die Ausgabe von `--check` führt die Stellen: JSON im Feld `related` (`path`, `message`, `range`), SARIF als `relatedLocations`. Der LSP-Server liefert sie als `relatedInformation`.
 
 ### Befunde als Auftrag für einen KI-Assistenten (#2570)
 

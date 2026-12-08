@@ -3,7 +3,9 @@
 // Grundlage des Fensters „Atlas-Prüfung“ (#909) ohne Leiste und Kontextmenü: Ereignisse, Steuerelemente und
 // ihre Texte, dazu die virtuelle Liste mit Spalten (Reihenfolge, Breite, Sichtbarkeit für
 // problems.window.columns), Zellen, Gruppen- und Trennzeilen und dem Zeichnen offener und nicht geöffneter
-// Units (#1108). Aufbau, Leiste, Tasten und Menü stehen in Atlas.IDE.Base.Platform.Problems.Frame.
+// Units (#1108) und den Unterzeilen mit weiteren Stellen eines Befunds (#2569: Pfeil vor der Meldung, eingerückte
+// Zeilen mit Beschriftung und Stelle). Aufbau, Leiste, Tasten und Menü stehen in
+// Atlas.IDE.Base.Platform.Problems.Frame.
 
 interface
 
@@ -175,6 +177,14 @@ type
     function CellText(const ARow: TAtlasFindingRow; AColumn: TAtlasFindingColumn): string;
     /// <summary>Text der Spalte AColumn für den Befund der Zeile ARow.</summary>
     function FindingCellText(const ARow: TAtlasFindingRow; AColumn: TAtlasFindingColumn): string;
+    /// <summary>Spalte, in der der Aufklapppfeil und die Beschriftung der weiteren Stellen stehen (#2569): die
+    /// Meldung, sonst die erste gezeigte Spalte nach dem Symbol.</summary>
+    function RelatedColumn: TAtlasFindingColumn;
+    /// <summary>Spalte RelatedColumn als Teilelement der Liste; -1 ohne.</summary>
+    function RelatedSubItem: Integer;
+    /// <summary>Text der Spalte AColumn in einer Unterzeile (#2569): Beschriftung eingerückt, in der Spalte
+    /// „Stelle“ der Ort.</summary>
+    function RelatedCellText(const ARow: TAtlasFindingRow; AColumn: TAtlasFindingColumn): string;
     /// <summary>Erste sichtbare Textspalte in Anzeigereihenfolge: dort steht der Name einer Gruppe.</summary>
     function GroupColumn: TAtlasFindingColumn;
     procedure UpdateKindCaptions;
@@ -187,6 +197,9 @@ type
   public
     /// <summary>Liste neu zeichnen, Auswahl und Bildlauf bleiben.</summary>
     procedure Refill;
+    /// <summary>Liegt der Punkt (AX, AY) der Liste auf dem Aufklapppfeil einer Befundzeile mit weiteren Stellen
+    /// (#2569)?</summary>
+    function RelatedArrowAt(AX, AY: Integer): Boolean;
     /// <summary>Umschaltknopf „Offene zuerst“ gedrückt.</summary>
     function OpenFirst: Boolean;
     /// <summary>Spalten für problems.window.columns.</summary>
@@ -226,6 +239,10 @@ const
   /// <summary>Abstand der Auswahllisten in der Leiste oben und links bei 96 dpi.</summary>
   cComboTop = 3;
   cComboLeft = 4;
+  /// <summary>Weitere Stellen (#2569): Einzug der Beschriftung in Unterzeilen (Leerzeichen) und Breite der Fläche
+  /// des Aufklapppfeils bei 96 dpi.</summary>
+  cRelatedIndent = '      ';
+  cRelatedArrowWidth = 20;
   /// <summary>Trennzeilen: Linie aus Text- und Flächenfarbe, Einzug des Textes bei 96 dpi, grüner Haken bei
   /// „Keine Befunde“.</summary>
   cSectionLineMix = 0.2;
@@ -644,10 +661,70 @@ begin
   end;
 end;
 
+function TAtlasProblemsFrameList.RelatedColumn: TAtlasFindingColumn;
+var
+  mIndex: Integer;
+begin
+  Result := TAtlasFindingColumn.Message;
+  for mIndex := 1 to High(FShown) do
+  begin
+    if FShown[mIndex] = TAtlasFindingColumn.Message then
+    begin
+      Exit;
+    end;
+  end;
+  // Meldung ausgeblendet: die erste gezeigte Spalte nach dem Symbol.
+  if Length(FShown) > 1 then
+  begin
+    Result := FShown[1];
+  end;
+end;
+
+function TAtlasProblemsFrameList.RelatedSubItem: Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 1 to High(FShown) do
+  begin
+    if FShown[mIndex] = RelatedColumn then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+function TAtlasProblemsFrameList.RelatedCellText(const ARow: TAtlasFindingRow; AColumn: TAtlasFindingColumn): string;
+var
+  mPlace: TAtlasFinding;
+begin
+  Result := '';
+  if not FView.RelatedPlaceOf(ARow, mPlace) then
+  begin
+    // Stelle ohne Datei (kein file-URI): nur die Beschriftung, ohne Ort; springen lässt sich dorthin nicht.
+    mPlace := FView.Finding(ARow.Finding);
+    mPlace.Problem.Message := mPlace.Problem.Related[ARow.RelatedIndex].Message;
+    mPlace.FileName := '';
+  end;
+  if AColumn = RelatedColumn then
+  begin
+    Result := cRelatedIndent + mPlace.Problem.Message;
+  end
+  else if (AColumn = TAtlasFindingColumn.Location) and (mPlace.FileName <> '') then
+  begin
+    Result := mPlace.Location;
+  end;
+end;
+
 function TAtlasProblemsFrameList.FindingCellText(const ARow: TAtlasFindingRow; AColumn: TAtlasFindingColumn): string;
 var
   mFinding: TAtlasFinding;
 begin
+  if ARow.IsRelated then
+  begin
+    Result := RelatedCellText(ARow, AColumn);
+    Exit;
+  end;
   mFinding := FView.Finding(ARow.Finding);
   case AColumn of
     TAtlasFindingColumn.Kind:
@@ -669,6 +746,18 @@ begin
   else
     // Symbol: kein Text.
     Result := '';
+  end;
+  // Weitere Stellen (#2569): Pfeil vor dem Text, wie bei Gruppen; zugeklappt ▸, aufgeklappt ▾.
+  if (ARow.RelatedCount > 0) and (AColumn = RelatedColumn) then
+  begin
+    if ARow.RelatedOpen then
+    begin
+      Result := #$25BE' ' + Result;
+    end
+    else
+    begin
+      Result := #$25B8' ' + Result;
+    end;
   end;
 end;
 
@@ -725,7 +814,7 @@ begin
     Exit;
   end;
   Item.ImageIndex := -1;
-  if not mRow.IsGroup and not mRow.IsSection then
+  if not mRow.IsGroup and not mRow.IsSection and not mRow.IsRelated then
   begin
     Item.ImageIndex := Ord(FView.Finding(mRow.Finding).Kind);
     if mRow.Dimmed then
@@ -749,6 +838,15 @@ begin
   InfoTip := '';
   if (Item = nil) or not RowAt(Item.Index, mRow) or mRow.IsGroup or mRow.IsSection then
   begin
+    Exit;
+  end;
+  // Weitere Stelle (#2569): Beschriftung und ganzer Pfad der Datei.
+  if mRow.IsRelated then
+  begin
+    if FView.RelatedPlaceOf(mRow, mFinding) then
+    begin
+      InfoTip := mFinding.Problem.Message + sLineBreak + mFinding.FileName;
+    end;
     Exit;
   end;
   // Ganze Zeile und ganze Meldung.
@@ -867,7 +965,8 @@ begin
     begin
       Sender.Canvas.Brush.Color := TColor(PinnedBackColor(TAtlasColor(ListBack)));
     end;
-    if mRow.Dimmed then
+    // Unterzeilen weiterer Stellen (#2569) in Sekundärfarbe, wie nicht geöffnete Units.
+    if mRow.Dimmed or mRow.IsRelated then
     begin
       Sender.Canvas.Font.Color := TColor(DimmedTextColor(TAtlasColor(ListText), TAtlasColor(ListBack)));
     end;
@@ -942,6 +1041,37 @@ begin
   UpdateKindCaptions;
   FEmpty.Visible := mCount = 0;
   FList.Visible := not FEmpty.Visible;
+end;
+
+function TAtlasProblemsFrameList.RelatedArrowAt(AX, AY: Integer): Boolean;
+var
+  mInfo: TLVHitTestInfo;
+  mRect: TRect;
+  mRow: TAtlasFindingRow;
+  mSubItem: Integer;
+begin
+  Result := False;
+  mSubItem := RelatedSubItem;
+  if not FList.HandleAllocated or (mSubItem < 0) then
+  begin
+    Exit;
+  end;
+  FillChar(mInfo, SizeOf(mInfo), 0);
+  mInfo.pt := TPoint.Create(AX, AY);
+  if (ListView_SubItemHitTest(FList.Handle, @mInfo) < 0) or (mInfo.iSubItem <> mSubItem) or
+    not RowAt(mInfo.iItem, mRow) or mRow.IsGroup or mRow.IsSection or mRow.IsRelated or (mRow.RelatedCount = 0) then
+  begin
+    Exit;
+  end;
+  // Text der Zelle: Der Pfeil steht an seinem Anfang.
+  mRect := Default(TRect);
+  mRect.Left := LVIR_LABEL;
+  mRect.Top := mSubItem;
+  if SendMessage(FList.Handle, LVM_GETSUBITEMRECT, mInfo.iItem, LPARAM(@mRect)) = 0 then
+  begin
+    Exit;
+  end;
+  Result := (AX >= mRect.Left) and (AX < mRect.Left + MulDiv(cRelatedArrowWidth, CurrentPPI, 96));
 end;
 
 function TAtlasProblemsFrameList.OpenFirst: Boolean;

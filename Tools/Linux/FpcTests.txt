@@ -644,6 +644,7 @@ Atlas.Common.Findings.Output.Tests
 Atlas.Common.Findings.Filter.Tests
 Rules.Checker.Tests
 Rules.Prompt.Tests
+Rules.Related.Tests
 Rules.Profiles.Tests
 Atlas.Common.Findings.Scopes.Tests
 Atlas.Common.Findings.SuppressionStats.Tests
@@ -752,6 +753,7 @@ Atlas.IDE.Base.Peek.Hosting.Counterpart.Tests
 Atlas.Plugin.Settings.NodeScope.Tests
 Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Plugin.Problems.Findings.Tests
+Atlas.Plugin.Problems.FindingsRelated.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Plugin.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.Explanation.Tests
