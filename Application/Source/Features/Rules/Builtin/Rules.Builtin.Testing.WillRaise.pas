@@ -68,7 +68,6 @@ const
 {$SCOPEDENUMS OFF}
 
 const
-  cFramework = 'DUnitX.TestFramework';
   cMaxClasses = 4;
 
 type
@@ -89,21 +88,6 @@ type
   public
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
-
-/// <summary>Bindet die Unit DUnitX.TestFramework ein?</summary>
-function UsesFramework(const AContext: TRuleContext): Boolean;
-var
-  mReference: TUsesReference;
-begin
-  Result := False;
-  for mReference in TPascalUses.References(AContext.Tree.Tokens) do
-  begin
-    if SameText(mReference.Name, cFramework) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
 
 { TWillRaiseCheck }
 
@@ -299,7 +283,7 @@ var
   mCheck: TWillRaiseCheck;
 begin
   if (AContext.Tree = nil) or (AContext.Tree.Root = nil) or not ContainsText(AContext.Text, 'WillRaise') or
-    not UsesFramework(AContext) then
+    not TPascalUses.IsTestUnit(AContext.Tree.Tokens) then
   begin
     Exit;
   end;
