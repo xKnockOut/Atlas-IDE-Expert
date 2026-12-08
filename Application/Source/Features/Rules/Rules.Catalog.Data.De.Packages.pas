@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..267] of string = (
+  cCatalogLinesDePackages: array[0..272] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -398,6 +398,15 @@ const
     'ersprungen, weil ein Werkzeug fehlt“ beendet Exit den Test ohne Ausnahme. Still in Units ohne DUnitX.TestFramework (dort ist Assert.Pass etwas anderes) und in Kommentaren und Zeichenketten. Die Schnel' +
     'lkorrektur von dunitx-test-without-assert fügt stattdessen Assert.Fail(''Prüfung fehlt''); ein, das als Prüfung zählt, aber rot bleibt. Konfidenz hoch, keine Schnellkorrektur: Was an die Stelle gehört, ' +
     'entscheidet der Mensch."',
+    '    },',
+    '{',
+    '      "id": "dunitx-willraise-any",',
+    '      "name": "Erwartete Ausnahme ohne Klasse",',
+    '      "description": "Assert.WillRaise ohne Ausnahmeklasse (ein Argument oder nil als Klasse) und Assert.WillRaiseAny in einer Unit, die DUnitX.TestFramework einbindet. Der Test ist auch bei einer Zug' +
+    'riffsverletzung oder einem EListError grün, obwohl der Code an ganz anderer Stelle abstürzt. Still bei Assert.WillRaise(Proc, EKlasse) und WillRaiseDescendant. Bei bewusst „irgendeiner Ausnahme“ (Fuzz' +
+    '-Tests) // lsp-ignore: dunitx-willraise-any mit Begründung schreiben. Benannte Konstanten (cAny = nil) erkennt die Regel nicht. Schnellkorrektur: Besteht die anonyme Methode aus genau einem Aufruf ein' +
+    'er Routine, deren Auslösungen die Analyse über den Index vollständig kennt (auch über mehrere Aufrufebenen), wird die Klasse eingesetzt: sicher bei genau einer Klasse, sonst je Klasse eine Alternative' +
+    '. Die Klasse muss in der Unit sichtbar sein. Konfidenz hoch."',
     '    }');
 
 implementation

@@ -33,6 +33,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Architecture.UnitSplit,
@@ -248,7 +249,7 @@ begin
       procedure
       begin
         TSplitUnitProtocol.Execute(mTree, cLagerFile, cUnitLager, 10, Groups('Kasse'), Context).Free;
-      end);
+      end, EJsonRpcError);
   finally
     mTree.Free;
   end;

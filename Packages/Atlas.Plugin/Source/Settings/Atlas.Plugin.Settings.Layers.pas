@@ -83,6 +83,8 @@ type
   public
     /// <summary>Globale Datei unter AAppData (%APPDATA%); '' ohne AAppData. Wie der Server.</summary>
     class function GlobalFile(const AAppData: string): string; static;
+    /// <summary>atlas.json neben der .dproj AProject; '' ohne Projekt.</summary>
+    class function ProjectFile(const AProject: string): string; static;
   end;
 
 implementation
@@ -282,6 +284,15 @@ begin
   if AAppData <> '' then
   begin
     Result := TPath.Combine(TPath.Combine(AAppData, cGlobalFolder), cGlobalName);
+  end;
+end;
+
+class function TAtlasSettingsFiles.ProjectFile(const AProject: string): string;
+begin
+  Result := '';
+  if AProject <> '' then
+  begin
+    Result := TPath.Combine(ExtractFileDir(AProject), cProjectName);
   end;
 end;
 
