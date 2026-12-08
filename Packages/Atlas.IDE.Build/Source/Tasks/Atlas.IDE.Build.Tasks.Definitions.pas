@@ -8,9 +8,10 @@
 //   („Ctrl+Alt+1“, auch Strg/Umschalt), timeoutSec (Vorgabe 600, 0 = ohne
 //   Zeitlimit) und beforeBuild (off, warn, block; überschreibt
 //   tasks.beforeBuild für diese Aufgabe).
-// - Projekt und global: Merge nimmt erst die Aufgaben des Projekts, dann die
-//   globalen, deren Name (Groß-/Kleinschreibung egal) im Projekt nicht
-//   vorkommt. Doppelte Namen innerhalb einer Datei: die erste gilt.
+// - Projekt, Gruppe und global (#2297): Merge nimmt erst die Aufgaben des Projekts, dann die der Gruppe (atlas.json
+//   neben der .groupproj der geöffneten Projektgruppe), dann die globalen, deren Name (Groß-/Kleinschreibung egal)
+//   in einer näheren Quelle nicht vorkommt; die Herkunft bleibt an der Aufgabe (Origin). Doppelte Namen innerhalb
+//   einer Datei: die erste gilt.
 // - Ungültige Einträge (ohne name oder command, falscher Typ) fallen weg; der
 //   Grund steht in Issues als Art mit Stelle und Wert; den Text in der Sprache
 //   der Oberfläche setzt Atlas.IDE.Build.Tasks.Hosting.Texts (#1458). Die genaue Prüfung
@@ -69,15 +70,17 @@ type
     cMatcherNames: array[TAtlasTaskMatcherKind] of string = ('', 'dcc', 'pwsh', 'msbuild', 'generic', '');
     cSeverityNames: array[TAtlasTaskSeverity] of string = ('error', 'warning', 'info');
   public
-    /// <summary>Aufgaben aus dem Wurzelobjekt einer atlas.json bzw. settings.json; AIssues nennt verworfene
-    /// Einträge.</summary>
-    class function Parse(ARoot: TJSONObject; AGlobal: Boolean; var AIssues: TAtlasTaskIssues): TAtlasTaskDefinitions;
-      overload; static;
+    /// <summary>Aufgaben aus dem Wurzelobjekt einer atlas.json bzw. settings.json, die ARoot als AOrigin
+    /// kennzeichnet; AIssues nennt verworfene Einträge.</summary>
+    class function Parse(ARoot: TJSONObject; AOrigin: TAtlasTaskOrigin; var AIssues: TAtlasTaskIssues):
+      TAtlasTaskDefinitions; overload; static;
     /// <summary>Wie Parse aus dem Text der Datei (Kommentare erlaubt); leer bei ungültigem Text.</summary>
-    class function Parse(const AText: string; AGlobal: Boolean; var AIssues: TAtlasTaskIssues): TAtlasTaskDefinitions;
-      overload; static;
-    /// <summary>Projekt vor global: globale Aufgaben nur, wenn ihr Name im Projekt fehlt.</summary>
-    class function Merge(const AProject, AGlobal: TAtlasTaskDefinitions): TAtlasTaskDefinitions; static;
+    class function Parse(const AText: string; AOrigin: TAtlasTaskOrigin; var AIssues: TAtlasTaskIssues):
+      TAtlasTaskDefinitions; overload; static;
+    /// <summary>Projekt vor Gruppe vor global: Aufgaben der Gruppe bzw. globale nur, wenn ihr Name in keiner
+    /// näheren Quelle vorkommt. Die Reihenfolge: erst die des Projekts, dann der Gruppe, dann die globalen.
+    /// </summary>
+    class function Merge(const AProject, AGroup, AGlobal: TAtlasTaskDefinitions): TAtlasTaskDefinitions; static;
     /// <summary>Index der Aufgabe AName (Groß-/Kleinschreibung egal); -1 ohne.</summary>
     class function IndexOf(const ATasks: TAtlasTaskDefinitions; const AName: string): Integer; static;
     /// <summary>Aufgaben der Gruppe AGroup in ihrer Reihenfolge.</summary>
@@ -142,7 +145,7 @@ end;
 
 { TAtlasTasks }
 
-class function TAtlasTasks.Parse(const AText: string; AGlobal: Boolean;
+class function TAtlasTasks.Parse(const AText: string; AOrigin: TAtlasTaskOrigin;
   var AIssues: TAtlasTaskIssues): TAtlasTaskDefinitions;
 var
   mRoot: TJSONObject;
@@ -158,24 +161,30 @@ begin
     Exit;
   end;
   try
-    Result := Parse(mRoot, AGlobal, AIssues);
+    Result := Parse(mRoot, AOrigin, AIssues);
   finally
     mRoot.Free;
   end;
 end;
 
-class function TAtlasTasks.Merge(const AProject, AGlobal: TAtlasTaskDefinitions): TAtlasTaskDefinitions;
+/// <summary>Aufgaben von ASource, deren Name in ATaken noch fehlt, hinter ATaken.</summary>
+function AppendNew(const ATaken, ASource: TAtlasTaskDefinitions): TAtlasTaskDefinitions;
 var
   mTask: TAtlasTaskDefinition;
 begin
-  Result := Copy(AProject);
-  for mTask in AGlobal do
+  Result := Copy(ATaken);
+  for mTask in ASource do
   begin
-    if IndexOf(AProject, mTask.Name) < 0 then
+    if TAtlasTasks.IndexOf(ATaken, mTask.Name) < 0 then
     begin
       Result := Result + [mTask];
     end;
   end;
+end;
+
+class function TAtlasTasks.Merge(const AProject, AGroup, AGlobal: TAtlasTaskDefinitions): TAtlasTaskDefinitions;
+begin
+  Result := AppendNew(AppendNew(AProject, AGroup), AGlobal);
 end;
 
 class function TAtlasTasks.IndexOf(const ATasks: TAtlasTaskDefinitions; const AName: string): Integer;
@@ -464,15 +473,15 @@ begin
   end;
 end;
 
-function ParseTask(AItem: TJSONObject; AIndex: Integer; AGlobal: Boolean; out ATask: TAtlasTaskDefinition;
-  var AIssues: TAtlasTaskIssues): Boolean;
+function ParseTask(AItem: TJSONObject; AIndex: Integer; AOrigin: TAtlasTaskOrigin;
+  out ATask: TAtlasTaskDefinition; var AIssues: TAtlasTaskIssues): Boolean;
 var
   mWhere: string;
 begin
   ATask := Default(TAtlasTaskDefinition);
   ATask.Group := TAtlasTaskGroup.Other;
   ATask.TimeoutSec := TAtlasTasks.cDefaultTimeoutSec;
-  ATask.Global := AGlobal;
+  ATask.Origin := AOrigin;
   if not TJsonRead.TryText(AItem, 'name', ATask.Name) or (Trim(ATask.Name) = '') then
   begin
     AIssues := AIssues + [TAtlasTaskIssue.Create(TAtlasTaskIssueKind.MissingName, Format('tasks[%d]', [AIndex]))];
@@ -497,7 +506,7 @@ begin
   Result := True;
 end;
 
-class function TAtlasTasks.Parse(ARoot: TJSONObject; AGlobal: Boolean;
+class function TAtlasTasks.Parse(ARoot: TJSONObject; AOrigin: TAtlasTaskOrigin;
   var AIssues: TAtlasTaskIssues): TAtlasTaskDefinitions;
 var
   mValue: TJSONValue;
@@ -528,7 +537,7 @@ begin
       AIssues := AIssues + [TAtlasTaskIssue.Create(TAtlasTaskIssueKind.TaskType, Format('tasks[%d]', [mIndex]))];
       Continue;
     end;
-    if not ParseTask(TJSONObject(mItems.Items[mIndex]), mIndex, AGlobal, mTask, AIssues) then
+    if not ParseTask(TJSONObject(mItems.Items[mIndex]), mIndex, AOrigin, mTask, AIssues) then
     begin
       Continue;
     end;

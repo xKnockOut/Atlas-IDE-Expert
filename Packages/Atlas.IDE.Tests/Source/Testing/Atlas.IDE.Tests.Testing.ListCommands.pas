@@ -128,15 +128,6 @@ begin
     TAtlasTestListFile.cFileName);
 end;
 
-function SettingsFile(const AProject: string): string;
-begin
-  Result := '';
-  if AProject <> '' then
-  begin
-    Result := TPath.Combine(ExtractFileDir(AProject), TAtlasSettingsFiles.cProjectName);
-  end;
-end;
-
 /// <summary>Inhalt der Einstellungsdatei AFileName als Text; '' ohne Datei.</summary>
 function SettingsText(const AFileName: string): string;
 begin
@@ -182,7 +173,7 @@ var
   mRoot: TJSONObject;
 begin
   Result := nil;
-  mRoot := TAtlasJsonText.Parse(SettingsText(SettingsFile(AProject)));
+  mRoot := TAtlasJsonText.Parse(SettingsText(TAtlasSettingsFiles.ProjectFile(AProject)));
   try
     if mRoot <> nil then
     begin
@@ -269,7 +260,7 @@ var
   mContent: TAtlasTextFileContent;
   mLists: TAtlasTestLists;
 begin
-  mFile := SettingsFile(FProject);
+  mFile := TAtlasSettingsFiles.ProjectFile(FProject);
   mContent := Default(TAtlasTextFileContent);
   mContent.Encoding := TAtlasTextEncoding.Utf8;
   if TFile.Exists(mFile) then
