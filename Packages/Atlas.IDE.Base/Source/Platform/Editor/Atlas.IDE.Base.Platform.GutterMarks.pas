@@ -14,6 +14,8 @@
 // - Überfahren eines Symbols zeigt nach HoverMs den Tooltip seiner Schicht
 //   (TAtlasTitledTip), auf Wunsch der Schicht mit anklickbaren Links darunter
 //   (TipLinks, OpenLink; etwa die Kette der Rekursionssymbole #623).
+//   Verlässt die Maus Symbol und Tooltip, bleibt er wie der Hover im Text
+//   kurz stehen (TAtlasSymbolTipLeave), damit sie die Links erreicht.
 //   Wünscht die Schicht Code (TipCode, #2560), steht darunter ein Ausschnitt
 //   aus dem Text des oberen Editors (TAtlasCodeSnippets), der Titel nennt die
 //   umgebende Methode.
@@ -49,6 +51,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Platform.GutterMarkPlan,
+  Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Vcl.Popup.TitledTip;
 
 type
@@ -138,6 +141,8 @@ type
       Active: Boolean;
       Since: UInt64;
       Screen: TRect;
+      /// <summary>Frist, in der die Maus vom Symbol in den Tooltip fahren darf.</summary>
+      Leave: TAtlasSymbolTipLeave;
     end;
   private const
     cHoverMs = 300;
@@ -517,20 +522,23 @@ end;
 procedure TAtlasIdeGutterMarks.CheckHover;
 var
   mInside: Boolean;
+  mStep: TAtlasSymbolTipStep;
 begin
   if not FHover.Active then
   begin
     Exit;
   end;
-  // Maus hat das Symbol verlassen, ohne dass der Editor es gemeldet hat (anderes Fenster).
+  // Auch, wenn der Editor das Verlassen nicht meldet (Maus über dem Tooltip oder einem anderen Fenster).
   mInside := PtInRect(FHover.Screen, Mouse.CursorPos) or (FTip.IsShown and PtInRect(FTip.BoundsRect, Mouse.CursorPos));
-  if not mInside then
+  // Wait: Die Maus ist auf dem Weg in den Tooltip, er bleibt stehen.
+  mStep := FHover.Leave.Step(mInside, FTip.IsShown, TThread.GetTickCount64);
+  if mStep = TAtlasSymbolTipStep.Close then
   begin
     FHover.Active := False;
     HideTip;
-    Exit;
-  end;
-  if not FTip.IsShown and (TThread.GetTickCount64 - FHover.Since >= cHoverMs) then
+  end
+  else if (mStep = TAtlasSymbolTipStep.Stay) and not FTip.IsShown and
+    (TThread.GetTickCount64 - FHover.Since >= cHoverMs) then
   begin
     ShowTip;
   end;
@@ -590,6 +598,7 @@ end;
 
 procedure TAtlasIdeGutterMarks.HideTip;
 begin
+  FHover.Leave.Reset;
   TAtlasTitledTip.HideShown(FTip);
 end;
 
@@ -663,7 +672,13 @@ var
 begin
   try
     mFound := -1;
-    if AnyActive and RowAt(X, Y, mRow) then
+    if not AnyActive then
+    begin
+      FHover.Active := False;
+      HideTip;
+      Exit;
+    end;
+    if RowAt(X, Y, mRow) then
     begin
       for mIcon in mRow.Marks do
       begin
@@ -676,8 +691,8 @@ begin
     end;
     if mFound < 0 then
     begin
-      FHover.Active := False;
-      HideTip;
+      // Auf dem Weg in den Tooltip: Er bleibt kurz stehen (CheckHover).
+      CheckHover;
       Exit;
     end;
     if FHover.Active and (FHover.Layer = mFound) and SameText(FHover.Row.FileName, mRow.FileName) and

@@ -4,7 +4,9 @@
 // parst jede Datei des Projekts (Doku am Rumpf); in einer Projektgruppe mit Tausenden Units dauert das länger als
 // das Zeitlimit einer Anfrage (requestTimeoutMs). Wie bei den Hotspots antwortet die Anfrage deshalb sofort:
 // - Fresh: Ergebnis zum Schlüssel (Index-Generation, Einstellungen, Dateien) ist da.
-// - Stale: Es gibt nur ein älteres Ergebnis; es kommt mit, die neue Rechnung läuft.
+// - Stale: Es gibt nur ein älteres Ergebnis zum selben Umfang (Projekte, Dateien, Einstellungen); es kommt mit, die
+//   neue Rechnung läuft. Einen Baum eines anderen Umfangs (anderes Projekt geöffnet) gibt es nie als Stale: Er
+//   zeigte die Units des vorigen Projekts.
 // - Pending: Noch kein Ergebnis; die Rechnung läuft.
 // Es rechnet höchstens ein Arbeiter; ein Fehler kommt einmal als Ausnahme. Beim Freigeben bricht die laufende
 // Rechnung ab (ACancelled) und der Arbeiter wird abgewartet.
@@ -39,23 +41,26 @@ type
     FWorker: TThread;
     FRunning: Boolean;
     FStopping: Boolean;
-    /// <summary>Schlüssel des fertigen Baums; '' = keiner.</summary>
+    /// <summary>Schlüssel und Umfang des fertigen Baums; '' = keiner.</summary>
     FDoneKey: string;
+    FDoneScope: string;
     FDone: string;
     FError: string;
     FJobs: Integer;
-    function JobProc(const AKey: string; const ACompute: TDocTreeCompute): TProc;
+    function JobProc(const AScope, AKey: string; const ACompute: TDocTreeCompute): TProc;
     function CancelProc: TFunc<Boolean>;
-    procedure Finish(const AKey, AJson, AError: string);
+    procedure Finish(const AScope, AKey, AJson, AError: string);
     function Stopping: Boolean;
-    procedure StartJob(const AKey: string; const ACompute: TDocTreeCompute);
+    procedure StartJob(const AScope, AKey: string; const ACompute: TDocTreeCompute);
   public
     constructor Create;
     /// <summary>Bricht eine laufende Rechnung ab und wartet auf sie.</summary>
     destructor Destroy; override;
     /// <summary>Baum zu AKey: fertig, älter oder noch keiner; startet ACompute, wenn nichts zu AKey da ist und kein
-    /// Arbeiter läuft. EDocTreeJob, wenn die letzte Rechnung scheiterte (einmal).</summary>
-    function Take(const AKey: string; const ACompute: TDocTreeCompute): TDocTreeOutcome;
+    /// Arbeiter läuft. AScope ist der Teil von AKey, ohne den ein älterer Baum nicht passt (Projekte, Dateien):
+    /// Nur ein Baum desselben Umfangs kommt als Stale. EDocTreeJob, wenn die letzte Rechnung scheiterte (einmal).
+    /// </summary>
+    function Take(const AScope, AKey: string; const ACompute: TDocTreeCompute): TDocTreeOutcome;
     /// <summary>Wartet, bis kein Arbeiter mehr rechnet (Tests).</summary>
     procedure WaitIdle;
     /// <summary>Wie oft gerechnet wurde (Tests).</summary>
@@ -101,7 +106,7 @@ begin
     end;
 end;
 
-procedure TDocTreeJob.Finish(const AKey, AJson, AError: string);
+procedure TDocTreeJob.Finish(const AScope, AKey, AJson, AError: string);
 begin
   System.TMonitor.Enter(FLock);
   try
@@ -112,6 +117,7 @@ begin
     else if not FStopping then
     begin
       FDoneKey := AKey;
+      FDoneScope := AScope;
       FDone := AJson;
     end;
     FRunning := False;
@@ -120,12 +126,14 @@ begin
   end;
 end;
 
-function TDocTreeJob.JobProc(const AKey: string; const ACompute: TDocTreeCompute): TProc;
+function TDocTreeJob.JobProc(const AScope, AKey: string; const ACompute: TDocTreeCompute): TProc;
 var
+  mScope: string;
   mKey: string;
   mCompute: TDocTreeCompute;
 begin
   // Eigene Routine: Die anonyme Methode fängt nur diese Kopien ein.
+  mScope := AScope;
   mKey := AKey;
   mCompute := ACompute;
   Result :=
@@ -141,11 +149,11 @@ begin
         on E: Exception do
           mError := E.Message;
       end;
-      Finish(mKey, mJson, mError);
+      Finish(mScope, mKey, mJson, mError);
     end;
 end;
 
-procedure TDocTreeJob.StartJob(const AKey: string; const ACompute: TDocTreeCompute);
+procedure TDocTreeJob.StartJob(const AScope, AKey: string; const ACompute: TDocTreeCompute);
 begin
   // Aufrufer hält FLock; der vorige Arbeiter ist fertig (FRunning = False), WaitFor kehrt sofort zurück.
   if FWorker <> nil then
@@ -155,12 +163,12 @@ begin
   end;
   FRunning := True;
   Inc(FJobs);
-  FWorker := TThread.CreateAnonymousThread(JobProc(AKey, ACompute));
+  FWorker := TThread.CreateAnonymousThread(JobProc(AScope, AKey, ACompute));
   FWorker.FreeOnTerminate := False;
   FWorker.Start;
 end;
 
-function TDocTreeJob.Take(const AKey: string; const ACompute: TDocTreeCompute): TDocTreeOutcome;
+function TDocTreeJob.Take(const AScope, AKey: string; const ACompute: TDocTreeCompute): TDocTreeOutcome;
 var
   mError: string;
 begin
@@ -182,12 +190,13 @@ begin
     begin
       if not FRunning and not FStopping then
       begin
-        StartJob(AKey, ACompute);
+        StartJob(AScope, AKey, ACompute);
       end;
-      Result.Json := FDone;
-      if FDone <> '' then
+      // Nur ein Baum desselben Umfangs: Nach einem Projektwechsel zeigte der alte das vorige Projekt.
+      if (FDone <> '') and (FDoneScope = AScope) then
       begin
         Result.State := TDocTreeState.Stale;
+        Result.Json := FDone;
       end;
     end;
   finally

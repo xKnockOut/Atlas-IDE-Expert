@@ -184,6 +184,8 @@ Window *Atlas Hotspots*, *View › Atlas › Hotspots*, `hotspots.enabled`.
 Window *Atlas Docs*, *View › Atlas › Atlas Docs*, `help.docBrowser`.
 
 - The project's XMLDoc as a tree unit › type › member, each node with its coverage; undocumented entries in grey
+- In a project group the projects come first, each with its coverage, and their units below; a unit used by several projects is listed under each
+- After switching projects the window loads the tree and page of the new project; until the server has loaded it, it shows *Loading docs …*
 - Search over names and docs, filter *Only undocumented*, visibility from `help.docBrowser.visibility`
 - On the right the page as in the hover: signature, description, sections, ancestors, interfaces, descendants, members and overloads; names are links
 - History with Alt+←/→ and mouse buttons 4/5

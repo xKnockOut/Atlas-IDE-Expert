@@ -61,16 +61,33 @@ type
     Percent: Double;
   end;
 
+  /// <summary>Projekt der Gruppe im Baum: .dproj, Abdeckung und die Namen seiner Units (Reihenfolge des Baums).
+  /// </summary>
+  TAtlasDocProjectEntry = record
+    FileName: string;
+    Name: string;
+    Total: Integer;
+    Documented: Integer;
+    Percent: Double;
+    Units: TArray<string>;
+  end;
+
   /// <summary>Antwort von atlas/docTree.</summary>
   TAtlasDocTreeInfo = record
     Total: Integer;
     Documented: Integer;
     Percent: Double;
     Units: TArray<TAtlasDocUnitEntry>;
+    /// <summary>Projekte, für die der Server den Baum gerechnet hat ("projects").</summary>
+    Projects: TArray<TAtlasDocProjectEntry>;
     /// <summary>Der Server rechnet den Baum noch ("pending"); später neu fragen. Ohne Zahlen und Units.</summary>
     Pending: Boolean;
     /// <summary>Älterer Baum ("stale"); der Server rechnet den aktuellen, später neu fragen.</summary>
     Stale: Boolean;
+    /// <summary>Passt der Baum zum Projekt AProjectFile der IDE ('' = keins gespeichert)? Nach einem Projektwechsel
+    /// kann der Server noch den Baum der vorigen Projekte liefern. Ohne "projects" (Ordner ohne Projekt) passt ein
+    /// Baum mit Units.</summary>
+    function Covers(const AProjectFile: string): Boolean;
   end;
 
   /// <summary>Gerüst nach "///" (#88) für „Doku anlegen“: einfügen vor Zeile Line (1-basiert).</summary>
@@ -150,6 +167,30 @@ implementation
 
 uses
   System.SysUtils;
+
+{ TAtlasDocTreeInfo }
+
+function TAtlasDocTreeInfo.Covers(const AProjectFile: string): Boolean;
+var
+  mProject: TAtlasDocProjectEntry;
+begin
+  if AProjectFile = '' then
+  begin
+    Exit(True);
+  end;
+  if Length(Projects) = 0 then
+  begin
+    Exit(Length(Units) > 0);
+  end;
+  for mProject in Projects do
+  begin
+    if SameText(mProject.FileName, AProjectFile) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
 
 { TAtlasDocAddress }
 

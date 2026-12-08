@@ -1,9 +1,11 @@
 ﻿unit Atlas.IDE.Help.DocBrowser.Hosting.Outline;
 
 // Baum des Fensters „Atlas-Doku“ (#2430) ohne VCL: Units aus atlas/docTree, darunter Typen und Routinen der
-// Unit-Seite, darunter die Mitglieder der Typ-Seite. Seiten lädt das Fenster beim Aufklappen nach (AddPage). Filter
-// „Nur undokumentiert“ und Sichtbarkeit (help.docBrowser.visibility) wirken hier; dazu Kennzahlen der Statuszeile,
-// der Weg von der Unit zu einer Seite (Auswahl im Baum) und die Auflösung von Verweisen der Doku.
+// Unit-Seite, darunter die Mitglieder der Typ-Seite. Hat die Gruppe mehrere Projekte, stehen die Projekte oben und
+// ihre Units darunter (Groups); eine Unit mehrerer Projekte steht unter jedem. Seiten lädt das Fenster beim
+// Aufklappen nach (AddPage). Filter „Nur undokumentiert“ und Sichtbarkeit (help.docBrowser.visibility) wirken hier;
+// dazu Kennzahlen der Statuszeile, der Weg von der Unit zu einer Seite (Auswahl im Baum) und die Auflösung von
+// Verweisen der Doku.
 
 interface
 
@@ -28,6 +30,12 @@ type
     Line: Integer;
   end;
 
+  /// <summary>Projekt mit seinen Units (gefiltert) für den gruppierten Baum.</summary>
+  TAtlasDocGroup = record
+    Node: TAtlasDocNode;
+    Units: TArray<TAtlasDocNode>;
+  end;
+
   /// <summary>Kennzahlen der Statuszeile.</summary>
   TAtlasDocOutlineStatus = record
     Units: Integer;
@@ -43,6 +51,8 @@ type
     cVisibilityAll = 'all';
   private
     FTree: TAtlasDocTreeInfo;
+    /// <summary>Stelle jeder Unit in FTree.Units, Name groß geschrieben.</summary>
+    FUnitPos: TDictionary<string, Integer>;
     FPages: TDictionary<string, TAtlasDocPage>;
     FOnlyUndocumented: Boolean;
     FVisibility: string;
@@ -67,6 +77,12 @@ type
     procedure ClearPages;
     /// <summary>Units in der Reihenfolge des Servers, gefiltert.</summary>
     function Units: TArray<TAtlasDocNode>;
+    /// <summary>Mehr als ein Projekt im Baum: Projekte oben, Units darunter (Groups statt Units).</summary>
+    function Grouped: Boolean;
+    /// <summary>Projekte mit ihren Units, gefiltert; ein Projekt ohne gezeigte Unit entfällt mit dem Filter.</summary>
+    function Groups: TArray<TAtlasDocGroup>;
+    /// <summary>Adresse des Projektknotens: ohne Unit (IsEmpty, keine Seite), Pfad ist die .dproj.</summary>
+    class function ProjectAddress(const AProject: TAtlasDocProjectEntry): TAtlasDocAddress; static;
     /// <summary>Kinder von AAddress (Unit: Typen, Routinen; Typ: Mitglieder), gefiltert; nil, solange die Seite fehlt.
     /// </summary>
     function Children(const AAddress: TAtlasDocAddress): TArray<TAtlasDocNode>;
@@ -211,20 +227,30 @@ constructor TAtlasDocOutline.Create;
 begin
   inherited Create;
   FPages := TDictionary<string, TAtlasDocPage>.Create;
+  FUnitPos := TDictionary<string, Integer>.Create;
   FVisibility := cVisibilityPublic;
 end;
 
 destructor TAtlasDocOutline.Destroy;
 begin
   FPages.Free;
+  FUnitPos.Free;
   inherited Destroy;
 end;
 
 procedure TAtlasDocOutline.SetTree(const ATree: TAtlasDocTreeInfo);
+var
+  mIndex: Integer;
 begin
   FTree := ATree;
   FTree.Units := Copy(ATree.Units);
+  FTree.Projects := Copy(ATree.Projects);
   FPages.Clear;
+  FUnitPos.Clear;
+  for mIndex := 0 to High(FTree.Units) do
+  begin
+    FUnitPos.AddOrSetValue(UpperCase(FTree.Units[mIndex].Name), mIndex);
+  end;
 end;
 
 procedure TAtlasDocOutline.AddPage(const APage: TAtlasDocPage);
@@ -351,6 +377,68 @@ begin
     Inc(mCount);
   end;
   SetLength(Result, mCount);
+end;
+
+function TAtlasDocOutline.Grouped: Boolean;
+begin
+  Result := Length(FTree.Projects) > 1;
+end;
+
+class function TAtlasDocOutline.ProjectAddress(const AProject: TAtlasDocProjectEntry): TAtlasDocAddress;
+begin
+  Result := TAtlasDocAddress.Create('', AProject.FileName);
+end;
+
+function ProjectNode(const AProject: TAtlasDocProjectEntry): TAtlasDocNode;
+begin
+  Result := Default(TAtlasDocNode);
+  Result.Address := TAtlasDocOutline.ProjectAddress(AProject);
+  Result.Name := AProject.Name;
+  Result.Kind := 'project';
+  Result.Percent := AProject.Percent;
+  Result.Documented := AProject.Documented >= AProject.Total;
+  Result.Expandable := Length(AProject.Units) > 0;
+  Result.FileName := AProject.FileName;
+  Result.Line := 1;
+end;
+
+function TAtlasDocOutline.Groups: TArray<TAtlasDocGroup>;
+var
+  mProject: TAtlasDocProjectEntry;
+  mGroup: TAtlasDocGroup;
+  mName: string;
+  mPos, mCount: Integer;
+  mUnit: TAtlasDocUnitEntry;
+begin
+  Result := nil;
+  for mProject in FTree.Projects do
+  begin
+    mGroup := Default(TAtlasDocGroup);
+    mGroup.Node := ProjectNode(mProject);
+    SetLength(mGroup.Units, Length(mProject.Units));
+    mCount := 0;
+    for mName in mProject.Units do
+    begin
+      if not FUnitPos.TryGetValue(UpperCase(mName), mPos) then
+      begin
+        Continue;
+      end;
+      mUnit := FTree.Units[mPos];
+      if FOnlyUndocumented and (mUnit.Documented >= mUnit.Total) then
+      begin
+        Continue;
+      end;
+      mGroup.Units[mCount] := UnitNode(mUnit);
+      Inc(mCount);
+    end;
+    SetLength(mGroup.Units, mCount);
+    if FOnlyUndocumented and (mCount = 0) then
+    begin
+      Continue;
+    end;
+    mGroup.Node.Expandable := mCount > 0;
+    Result := Result + [mGroup];
+  end;
 end;
 
 procedure TAtlasDocOutline.AddWanted(AList: TList<TAtlasDocNode>; const AItems: TArray<TAtlasDocItem>;
