@@ -515,10 +515,10 @@ var
   mFile: string;
   mDocumented: Boolean;
   mGap: TDocGap;
-  mGaps: TArray<TDocGap>;
+  mGaps: TList<TDocGap>;
 begin
   Result := Default(TDocCoverageResult);
-  mGaps := nil;
+  mGaps := TList<TDocGap>.Create;
   mFolders := TDictionary<string, TDocCoverageCount>.Create;
   mUnits := TDictionary<string, TDocCoverageCount>.Create;
   mSources := TObjectDictionary<string, TDocSource>.Create([doOwnsValues]);
@@ -529,6 +529,9 @@ begin
       begin
         Break;
       end;
+      // Text, Zeilen und Syntaxbaum nur für die laufende Unit (samt Include-Dateien) halten: Über alle Units
+      // einer Projektgruppe gesammelt belegten sie Gigabytes, bis der ganze Baum fertig war.
+      mSources.Clear;
       for mSymbol in mUnit.Symbols do
       begin
         if not Counts(mSymbol, AOptions.Visibility) then
@@ -548,18 +551,20 @@ begin
         mGap := NewGap(mSymbol, TDocCoverage.RelativePath(mFile, AInput.Root), AInput.UsageCount);
         if mGap.References >= AOptions.MinReferences then
         begin
-          mGaps := mGaps + [mGap];
+          // Liste statt Array-Anhängen: das kopierte bei jeder Lücke alle bisherigen.
+          mGaps.Add(mGap);
         end;
       end;
     end;
     Result.Folders := SortedCounts(mFolders);
     Result.Units := SortedCounts(mUnits);
+    SetGaps(Result, mGaps.ToArray, AOptions.Limit);
   finally
     mSources.Free;
     mUnits.Free;
     mFolders.Free;
+    mGaps.Free;
   end;
-  SetGaps(Result, mGaps, AOptions.Limit);
 end;
 
 class function TDocCoverage.FromIndex(const AIndex: ISymbolIndex; const AFolder: string;

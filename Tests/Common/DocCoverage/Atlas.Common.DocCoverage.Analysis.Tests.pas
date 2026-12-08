@@ -49,6 +49,10 @@ type
     /// <summary>Abbruch: Analyze hört nach der laufenden Unit auf (Baum des Doku-Fensters im Hintergrund).</summary>
     [Test]
     procedure CancelledStopsAfterCurrentUnit;
+    /// <summary>Text, Zeilen und Syntaxbaum einer Unit sind frei, bevor die nächste gelesen wird: Der Baum des
+    /// Doku-Fensters hielt sonst alle Dateien einer Projektgruppe zugleich im Speicher.</summary>
+    [Test]
+    procedure ReleasesSourcesAfterEachUnit;
   end;
 
 implementation
@@ -381,6 +385,45 @@ begin
   Assert.AreEqual(1, Integer(Length(mResult.Units)));
   Assert.AreEqual('Kunden', mResult.Units[0].Name);
   Assert.AreEqual(2, mAsked);
+end;
+
+procedure TDocCoverageAnalysisTests.ReleasesSourcesAfterEachUnit;
+var
+  mKunden, mWerkzeug: string;
+  mInput: TDocCoverageInput;
+  mResult: TDocCoverageResult;
+  mHeld: Integer;
+begin
+  // Eigene Kopien auf dem Heap: Ihr Referenzzähler zeigt, ob die Analyse den Text noch hält.
+  mKunden := cKunden;
+  UniqueString(mKunden);
+  mWerkzeug := cWerkzeug;
+  UniqueString(mWerkzeug);
+  mHeld := -1;
+  mInput := Input(Units);
+  mInput.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := True;
+      if SameText(AFileName, cKundenFile) then
+      begin
+        AText := mKunden;
+      end
+      else if SameText(AFileName, cWerkzeugFile) then
+      begin
+        mHeld := StringRefCount(mKunden);
+        AText := mWerkzeug;
+      end
+      else
+      begin
+        Result := False;
+      end;
+    end;
+  mResult := TDocCoverage.Analyze(mInput, TDocCoverageOptions.Default);
+  Assert.AreEqual(2, Integer(Length(mResult.Units)));
+  Assert.AreEqual(1, mHeld, 'Text von Kunden noch gehalten, als Werkzeug gelesen wurde');
+  mKunden := '';
+  mWerkzeug := '';
 end;
 
 end.
