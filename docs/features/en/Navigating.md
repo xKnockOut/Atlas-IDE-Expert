@@ -161,6 +161,7 @@ From `atlas.json` (`tasks`):
 - output in the "Atlas tasks" tab with a green or red header
 - matches (dcc, pwsh, msbuild, generic or your own regex) as findings in the problem list and the editor
 - optionally before every build (`warn` or `block`)
+- **Three sources** (#2297): the `atlas.json` beside the `.dproj`, the `atlas.json` beside the `.groupproj` of the open project group and the global `settings.json`. A task in the group's file is available to every project of the group (palette, menu, keys, "Run all checks", `tasks.beforeBuild`), for example a check in the root of a repository whose projects live in their own folders. For the same name (case-insensitive) the nearer source wins: project before group before global. The "Run task …" palette shows each task's origin (Project, Group, Global); discarded entries of the group file are reported once in the message view with the name of the group. A changed group file applies without restarting the IDE; without an open group, or when the `.groupproj` sits in the project's folder, nothing changes.
 
 <a id="window-atlasbookmarks"></a>
 ## Bookmarks and notes

@@ -1097,6 +1097,8 @@ Atlas.IDE.Bookmarks.Marks.NoteRemind.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
+Atlas.IDE.Build.Tasks.Definitions.Tests
+Atlas.IDE.Build.Tasks.Projects.Tests
 Atlas.IDE.Build.StartProfiles.Picker.Tests
 Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
