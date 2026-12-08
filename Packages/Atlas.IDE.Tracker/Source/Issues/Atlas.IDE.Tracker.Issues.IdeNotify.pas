@@ -426,7 +426,7 @@ function TAtlasIdeIssueNotify.Jobs(AOnDemand: Boolean): TArray<TJob>;
 var
   mTarget: TAtlasTrackerTarget;
   mJob: TJob;
-  mIds: TList<string>;
+  mIds: THashSet<string>;
   mConnection: TAtlasTrackerNotifyConnection;
   mSchedule: TAtlasTrackerNotifySchedule;
   mNowMs: UInt64;
@@ -440,17 +440,16 @@ begin
   mNowMs := GetTickCount64;
   mActive := UserIsActive;
   mAdded := False;
-  mIds := TList<string>.Create;
+  mIds := THashSet<string>.Create;
   try
     for mTarget in FHooks.Targets() do
     begin
       mJob := Default(TJob);
       mJob.Id := TAtlasTrackerNotify.ConnectionId(mTarget);
-      if (mJob.Id = '') or mIds.Contains(mJob.Id) then
+      if (mJob.Id = '') or not mIds.Add(mJob.Id) then
       begin
         Continue;
       end;
-      mIds.Add(mJob.Id);
       mSchedule := ScheduleOf(mJob.Id);
       if TAtlasNotifyPlan.IsDue(mSchedule, AOnDemand, mActive, mNowMs,
         TAtlasSettings.Current.IssuesNotifyIntervalMinutes) then

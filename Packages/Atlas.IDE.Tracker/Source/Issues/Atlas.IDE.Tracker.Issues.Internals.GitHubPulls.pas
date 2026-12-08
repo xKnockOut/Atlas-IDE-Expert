@@ -173,14 +173,16 @@ var
   mRoot: TJSONObject;
   mNames: TJSONArray;
   mSeen: TList<string>;
+  mKnown: THashSet<string>;
   mName: string;
 begin
   Result := '';
   mSeen := TList<string>.Create;
+  mKnown := THashSet<string>.Create;
   try
     for mName in AReviewers do
     begin
-      if (Trim(mName) <> '') and not mSeen.Contains(LowerCase(Trim(mName))) and (mSeen.Count < cMaxReviewers) then
+      if (Trim(mName) <> '') and (mSeen.Count < cMaxReviewers) and mKnown.Add(LowerCase(Trim(mName))) then
       begin
         mSeen.Add(LowerCase(Trim(mName)));
       end;
@@ -202,6 +204,7 @@ begin
       mRoot.Free;
     end;
   finally
+    mKnown.Free;
     mSeen.Free;
   end;
 end;
