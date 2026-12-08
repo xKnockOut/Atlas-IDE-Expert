@@ -78,6 +78,19 @@ type
     Evidence: string;
   end;
 
+  /// <summary>Muster einer Falle, wie sie ein Projekt im Fallenkatalog beschreibt (#2618, compiler.trapCatalog):
+  /// Nummern, Namen in Hochkommas und Texte der Zeile, je durch | getrennt (Namen mit * am Ende: Anfang des Namens).
+  /// Ohne Names und Line gibt es kein Merkmal: Die Falle bleibt eine weitere Ursache.</summary>
+  TPitfallPattern = record
+    Codes: string;
+    Names: string;
+    Line: string;
+    /// <summary>Zusätzlich muss einer dieser Texte in der Zeile stehen; '' = nichts weiter.</summary>
+    LineAlso: string;
+    /// <summary>Steht einer dieser Texte in der Zeile, passt die Falle nicht.</summary>
+    LineNot: string;
+  end;
+
   TCompilerPitfalls = class
   public
     /// <summary>Kennung, Texte in ALanguage, Regel und Art der Korrektur.</summary>
@@ -93,6 +106,12 @@ type
     /// Folgefehler? ACause erhält die Nummer, von der sie folgt.</summary>
     class function IsFollowUp(const ACode: string; const APrevious: TArray<string>; out ACause: string): Boolean;
       static;
+    /// <summary>Gilt APattern für die Nummer ACode?</summary>
+    class function PatternApplies(const APattern: TPitfallPattern; const ACode: string): Boolean; static;
+    /// <summary>Merkmal von APattern an der Stelle (Namen aus AMessage.Text, Zeile AMessage.Line in ASource);
+    /// '' = keins, auch ohne Quelltext und ohne Namen- und Zeilenmuster.</summary>
+    class function EvidenceOf(const APattern: TPitfallPattern; const AMessage: TPitfallMessage;
+      const ASource: string): string; static;
   end;
 
 implementation
@@ -677,6 +696,36 @@ begin
     end;
   end;
   Result := False;
+end;
+
+class function TCompilerPitfalls.PatternApplies(const APattern: TPitfallPattern; const ACode: string): Boolean;
+begin
+  Result := CodeIn(UpperCase(Trim(ACode)), APattern.Codes);
+end;
+
+class function TCompilerPitfalls.EvidenceOf(const APattern: TPitfallPattern; const AMessage: TPitfallMessage;
+  const ASource: string): string;
+var
+  mData: TPitfallData;
+  mLines: TArray<string>;
+begin
+  Result := '';
+  if (ASource = '') or (AMessage.Line < 0) or ((APattern.Names = '') and (APattern.Line = '')) then
+  begin
+    Exit;
+  end;
+  mData := Default(TPitfallData);
+  mData.Codes := APattern.Codes;
+  mData.Check := TPitfallCheck.Patterns;
+  mData.Names := APattern.Names;
+  mData.Line := APattern.Line;
+  mData.LineAlso := APattern.LineAlso;
+  mData.LineNot := APattern.LineNot;
+  mLines := TTextLines.SplitLines(ASource);
+  if AMessage.Line <= High(mLines) then
+  begin
+    Result := PatternEvidence(mData, TCompilerMessageTexts.QuotedNames(AMessage.Text), mLines[AMessage.Line]);
+  end;
 end;
 
 initialization

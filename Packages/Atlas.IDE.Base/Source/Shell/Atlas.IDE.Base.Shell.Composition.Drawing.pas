@@ -179,6 +179,21 @@ begin
   Result := nil;
 end;
 
+/// <summary>Sichere Korrektur einer Compilermeldung (#2618) eines laufenden Moduls; nil ohne.</summary>
+function ProblemsCompilerFixer: IAtlasCompilerFixer;
+var
+  mItem: IInterface;
+begin
+  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasCompilerFixer) do
+  begin
+    if Supports(mItem, IAtlasCompilerFixer, Result) then
+    begin
+      Exit;
+    end;
+  end;
+  Result := nil;
+end;
+
 /// <summary>Fehler der IDE im Fenster zeigen (#1819)?</summary>
 function ProblemsIdeErrorsEnabled: Boolean;
 begin
@@ -205,6 +220,7 @@ begin
   mHooks.OpenUrl := OpenWebUrl;
   mHooks.Rules := ProblemsRuleHooks;
   mHooks.BulkFixer := ProblemsBulkFixer;
+  mHooks.CompilerFixer := ProblemsCompilerFixer;
   mHooks.IdeErrorsEnabled := ProblemsIdeErrorsEnabled;
   TAtlasIdeProblems.Start(mHooks);
   ProblemsWindowRunning := True;

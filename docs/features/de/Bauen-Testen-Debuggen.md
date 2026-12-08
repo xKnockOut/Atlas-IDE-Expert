@@ -30,6 +30,15 @@ Einstellung: `diagnostics.editionCheck` (aus = Verhalten wie vorher)
 
 Einstellungen: `refactoring.disableWarning`
 
+### Compilermeldungen an der Stelle erklären
+
+- „Erklären“ im Hover einer Meldung (und in „Atlas-Prüfung“) liest die gemeldete Zeile und nennt unter „Wahrscheinlich hier“ die Falle, die dort wirklich zutrifft (etwa zwei gleich gebaute Methodenreferenztypen unter Delphi 12 oder `TMonitor`, das `Vcl.Forms` verdeckt); die übrigen Ursachen der Nummer stehen darunter.
+- Kennt Atlas eine sichere Korrektur, zeigt der Dialog „Korrigieren …“ mit Vorschau als Diff; nichts wird ohne Bestätigung geändert, ein Rückgängig-Schritt macht es ungeschehen.
+- Folgefehler (`E2250` nach `E2003`/`E2010`, `F2063`) sind markiert.
+- Eigene Fallen des Teams: `compiler.trapCatalog` nennt eine JSON-Datei (relativ zur `atlas.json`) mit Einträgen `{id, codes, names, line, lineAlso, lineNot, rule, title, reason, fix}`; sie gelten vor den eingebauten Fallen, in der IDE wie im MCP-Werkzeug `explain_compiler_message`. Ein Fehler in der Datei fällt als Hinweis in der Antwort auf, nie als Ausnahme.
+
+Einstellungen: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.trapCatalog`
+
 ### Schnellkorrekturen für Compilermeldungen
 
 | Meldung | Korrektur |

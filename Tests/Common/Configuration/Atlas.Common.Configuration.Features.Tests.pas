@@ -492,6 +492,14 @@ begin
   mSettings := Parse('{"compiler": {"backend": "msbuild"}}', mIssues);
   Assert.AreEqual(Ord(TCompilerBackendSetting.Auto), Ord(mSettings.Compiler.Backend), 'ungültig = Vorgabe');
   Assert.AreEqual(1, Integer(Length(mIssues)));
+  // Fallen des Projekts (#2618): Vorgabe leer, Pfad wird ohne Leerraum am Rand übernommen, kein Text ist ein Fehler.
+  Assert.AreEqual('', Parse('{}', mIssues).Compiler.TrapCatalog);
+  mSettings := Parse('{"compiler": {"trapCatalog": " Docs\\Fallen.json "}}', mIssues);
+  Assert.AreEqual('Docs\Fallen.json', mSettings.Compiler.TrapCatalog);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  mSettings := Parse('{"compiler": {"trapCatalog": 3}}', mIssues);
+  Assert.AreEqual('', mSettings.Compiler.TrapCatalog);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
   // Schnellbefehle (#293)
   mSettings := Parse('{}', mIssues);
   Assert.IsTrue(mSettings.SlashCommands);

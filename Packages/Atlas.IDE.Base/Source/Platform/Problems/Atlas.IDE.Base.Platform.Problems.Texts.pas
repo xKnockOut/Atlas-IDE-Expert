@@ -34,7 +34,11 @@ type
     ProblemsIdeErrorsPaused,
     // Leiste anpassen (#3541): Einträge, die kein Steuerelement beschriften.
     ProblemsBarScope, ProblemsBarCategory, ProblemsBarGrouping, ProblemsBarFilter, ProblemsBarSource, ProblemsBarLive,
-    ProblemsBarStatus);
+    ProblemsBarStatus,
+    // Compilermeldungen an der Stelle erklären (#2618).
+    ProblemsExplainLikely, ProblemsExplainOther, ProblemsExplainRule, ProblemsExplainGoToRule, ProblemsExplainFix,
+    ProblemsExplainFollowUp, ProblemsExplainMoved, ProblemsExplainNotes, ProblemsExplainSafeFix,
+    ProblemsExplainProjectTrap);
 
   TAtlasProblemsStrings = class
   public
@@ -132,7 +136,17 @@ const
      'Filter',
      'Quelle (Atlas und IDE)',
      'Live-Anzeige',
-     'Statuszeile'),
+     'Statuszeile',
+     'Wahrscheinlich hier',
+     'Weitere Ursachen',
+     'Atlas-Regel: %s meldet das schon beim Tippen',
+     'Zur Regel',
+     'Korrigieren …',
+     'Folgefehler von %s weiter oben; zuerst jene Meldung beheben.',
+     'Die Datei hat sich seit dem Build geändert: Die Stelle steht jetzt in Zeile %d.',
+     'Hinweis zum Fallenkatalog des Projekts: %s',
+     'Korrektur (sicher): %s',
+     'aus dem Fallenkatalog des Projekts'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -214,7 +228,17 @@ const
      'Filter',
      'Source (Atlas and IDE)',
      'Live indicator',
-     'Status line'));
+     'Status line',
+     'Likely here',
+     'Other causes',
+     'Atlas rule: %s reports this while you type',
+     'Go to rule',
+     'Fix …',
+     'Follow-up error of %s further up; fix that message first.',
+     'The file has changed since the build: the place is now in line %d.',
+     'Note on the project trap catalog: %s',
+     'Fix (safe): %s',
+     'from the trap catalog of the project'));
 
 { TAtlasProblemsStrings }
 

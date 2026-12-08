@@ -11,6 +11,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Compiler.TrapCatalog,
   Atlas.Common.Index.Contract,
   Editing.Contract,
   Atlas.Common.Projects.Contract,
@@ -285,8 +286,10 @@ end;
 function TShellCodeArea.RefactoringServices: TShellRefactoringServices;
 var
   mCore: TShellCore;
+  mReader: TDocumentReadText;
 begin
   mCore := FCore;
+  mReader := ReadText;
   Result := Default(TShellRefactoringServices);
   Result.Logger := FServices.Logger;
   Result.Documents := FServices.Documents;
@@ -323,6 +326,11 @@ begin
   // Die Code-Aktionen entstehen erst nach den Refactorings: UsesContextFor liest sie beim Aufruf.
   Result.UsesContextFor := UsesContextFor;
   Result.MessagesFor := FServices.MessagesFor;
+  Result.TrapCatalogFor :=
+    function(const AFileName: string): TProjectTrapCatalog
+    begin
+      Result := mCore.Settings.TrapCatalogOf(AFileName, mReader);
+    end;
   Result.ProjectFor := RefactoringProject;
   Result.NewNamesFor :=
     function(const AUri: string): TPascalNamePrefixes

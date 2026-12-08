@@ -10,6 +10,8 @@
 // und Dateien stehen danach in der Meldungsansicht. Server, Meldung, Dialog
 // und Anwenden reicht die Shell des Moduls als TAtlasBulkFixServices herein;
 // die Antwort erreicht das Modul nur, solange es angemeldet ist (Regel 3).
+// Dieselbe Vorschau und dasselbe Anwenden dienen der sicheren Korrektur einer Compilermeldung aus dem Dialog
+// „Erklären“ (IAtlasCompilerFixer.FixOne, #2618): Die Antwort des Servers kommt dort schon mit der Erklärung.
 
 interface
 
@@ -37,7 +39,7 @@ type
     Apply: TAtlasBulkFixApply;
   end;
 
-  TAtlasIdeRulesBulkFix = class(TInterfacedObject, IAtlasBulkFixer)
+  TAtlasIdeRulesBulkFix = class(TInterfacedObject, IAtlasBulkFixer, IAtlasCompilerFixer)
   private
     FServices: TAtlasBulkFixServices;
   public
@@ -45,6 +47,7 @@ type
     destructor Destroy; override;
     function CanFixAll: Boolean;
     procedure FixAll(const ARule: string; const AFindings: TArray<TAtlasFinding>);
+    procedure FixOne(const ATitle, AAnswerJson: string);
   end;
 
 implementation
@@ -178,6 +181,26 @@ begin
     cFixTimeoutMs, FixAnswer(FServices, ARule)) then
   begin
     FServices.Message(TAtlasStrings.Text(TAtlasTextId.ProblemsNoServer));
+  end;
+end;
+
+procedure TAtlasIdeRulesBulkFix.FixOne(const ATitle, AAnswerJson: string);
+var
+  mValue: TJSONValue;
+begin
+  mValue := TJSONObject.ParseJSONValue(AAnswerJson);
+  try
+    if mValue = nil then
+    begin
+      Exit;
+    end;
+    TAtlasGuard.Run(TAtlasFeature.Problems,
+      procedure
+      begin
+        ShowPreview(FServices, ATitle, mValue);
+      end);
+  finally
+    mValue.Free;
   end;
 end;
 

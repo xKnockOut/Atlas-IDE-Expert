@@ -30,6 +30,15 @@ Setting: `diagnostics.editionCheck` (off = behaves as before)
 
 Settings: `refactoring.disableWarning`
 
+### Explain compiler messages at their place
+
+- “Explain” in the hover of a message (and in “Atlas Findings”) reads the reported line and names under “Probably here” the pitfall that really applies there (such as two method reference types of the same shape under Delphi 12, or `TMonitor` hidden by `Vcl.Forms`); the other causes of the number follow below.
+- If Atlas knows a safe fix, the dialog offers “Fix …” with a diff preview; nothing changes without confirmation, and one undo step reverts it.
+- Follow-up errors (`E2250` after `E2003`/`E2010`, `F2063`) are marked.
+- Your team's own pitfalls: `compiler.trapCatalog` names a JSON file (relative to `atlas.json`) with entries `{id, codes, names, line, lineAlso, lineNot, rule, title, reason, fix}`; they apply before the built-in pitfalls, in the IDE and in the MCP tool `explain_compiler_message`. An error in the file shows up as a note in the answer, never as an exception.
+
+Settings: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.trapCatalog`
+
 ### Quick fixes for compiler messages
 
 | Message | Quick fix |

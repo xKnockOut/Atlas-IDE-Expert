@@ -88,6 +88,17 @@ type
     procedure FixAll(const ARule: string; const AFindings: TArray<TAtlasFinding>);
   end;
 
+  /// <summary>Sichere Korrekturen von Compilermeldungen (#2618, #2631) im Fenster „Atlas-Prüfung“ und im Dialog
+  /// „Erklären“; ein Modul stellt sie bereit (Modul Prüfregeln, wie IAtlasBulkFixer, daneben neu, damit der alte
+  /// Vertrag bleibt). Ohne Modul fehlen die Knöpfe.</summary>
+  IAtlasCompilerFixer = interface
+    ['{F6BA3556-9F98-403B-8105-4E0E5B7D7196}']
+    /// <summary>Eine sichere Korrektur zu einer Meldung (#2618): AAnswerJson im Format von atlas.server.fixFindings
+    /// (TAtlasRuleExplanation.FixPreviewAnswer), ATitle benennt sie; Vorschau, dann anwenden (ein Rückgängig-Schritt).
+    /// Nur im Hauptthread.</summary>
+    procedure FixOne(const ATitle, AAnswerJson: string);
+  end;
+
 implementation
 
 uses
