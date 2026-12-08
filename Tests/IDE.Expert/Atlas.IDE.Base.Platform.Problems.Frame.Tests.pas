@@ -23,6 +23,10 @@ type
     procedure TearDown;
     [Test]
     procedure ShowsColumnsGroupsAndCounts;
+    /// <summary>Das Filterfeld steht in der fließenden Leiste auf derselben Höhe und mit demselben Abstand wie
+    /// Auswahllisten und Knöpfe (die Filterleiste hatte keinen Rand und saß oben an der Kante).</summary>
+    [Test]
+    procedure FilterSitsInLineWithBar;
     [Test]
     procedure KindToggleAndTextFilterNarrowTheList;
     [Test]
@@ -77,6 +81,7 @@ uses
   Winapi.Windows,
   Winapi.Messages,
   Vcl.Graphics, // Inline-Funktion TFont.GetHeight (H2443)
+  Vcl.Controls,
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.Menus,
@@ -212,6 +217,32 @@ begin
     Assert.AreEqual(3, Integer(mFrame.List.Items.Count));
     Assert.AreEqual(#$25B8' Kunde.pas (2)', mFrame.List.Items[0].SubItems[0]);
     Assert.IsFalse(mFrame.EmptyLabel.Visible);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasProblemsFrameTests.FilterSitsInLineWithBar;
+var
+  mHost: TForm;
+  mFrame: TAtlasProblemsFrame;
+  mFilterBox: TWinControl;
+  mBar: TWinControl;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mFilterBox := mFrame.FilterEdit.Parent;
+    mBar := mFilterBox.Parent;
+    Assert.AreSame(mBar, mFrame.CategoryBox.Parent, 'Filterleiste und Kategorien in derselben Leiste');
+    // Die fließende Leiste ordnet erst mit Fenster an.
+    mBar.HandleNeeded;
+    mBar.Realign;
+    Assert.IsTrue(mFilterBox.AlignWithMargins, 'Rand wie die übrigen Elemente der Leiste');
+    Assert.AreEqual(Integer(mFrame.CategoryBox.Margins.Top), Integer(mFilterBox.Margins.Top));
+    Assert.AreEqual(Integer(mFrame.CategoryBox.Margins.Left), Integer(mFilterBox.Margins.Left));
+    Assert.AreEqual(mFrame.CategoryBox.Top, mFilterBox.Top + mFrame.FilterEdit.Top,
+      'Oberkante des Filterfelds wie die der Auswahllisten');
   finally
     mHost.Free;
   end;
