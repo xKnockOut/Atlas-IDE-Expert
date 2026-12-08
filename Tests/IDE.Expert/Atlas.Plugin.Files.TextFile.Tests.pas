@@ -42,6 +42,18 @@ type
     procedure ParsesCodePages;
     [Test]
     procedure NeverTouchesBinaryForms;
+    /// <summary>Schreibgeschützte Datei: EAtlasTextFileError, Inhalt unverändert, keine Nachbardatei.</summary>
+    [Test]
+    procedure KeepsReadOnlyFile;
+    /// <summary>Zwei Namen derselben Datei (Hardlink) zeigen nach dem Schreiben beide den neuen Inhalt.</summary>
+    [Test]
+    procedure HardLinksStayTogether;
+    /// <summary>Schreiben über eine Verknüpfung: Sie bleibt, ihr Ziel hat den neuen Inhalt.</summary>
+    [Test]
+    procedure WritesThroughSymlink;
+    /// <summary>Nach dem Schreiben verschwinden alte Reste abgebrochener Schreiber aus dem Ordner.</summary>
+    [Test]
+    procedure RemovesOldLeftovers;
   end;
 
 implementation
@@ -356,6 +368,99 @@ begin
         TAtlasTextFile.Save(mFileName, mContent);
       end, EAtlasTextFileError);
     Assert.AreEqual(Hex(mSource), Hex(TFile.ReadAllBytes(mFileName)));
+  finally
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
+
+procedure TAtlasTextFileTests.KeepsReadOnlyFile;
+var
+  mFolder, mFileName: string;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-TextFile-' + IntToStr(Random(MaxInt)));
+  TDirectory.CreateDirectory(mFolder);
+  try
+    mFileName := TPath.Combine(mFolder, 'A.pas');
+    TFile.WriteAllBytes(mFileName, TBytes.Create($61));
+    Assert.IsTrue(SetFileAttributes(PChar(mFileName), FILE_ATTRIBUTE_READONLY));
+    Assert.WillRaise(
+      procedure
+      begin
+        TAtlasTextFile.Replace(mFileName, TBytes.Create($62, $63));
+      end, EAtlasTextFileError);
+    Assert.AreEqual<NativeInt>(1, Length(TFile.ReadAllBytes(mFileName)), 'unverändert');
+    Assert.IsFalse(TFile.Exists(mFileName + '.atlas-tmp'), 'keine Nachbardatei übrig');
+  finally
+    SetFileAttributes(PChar(mFileName), FILE_ATTRIBUTE_NORMAL);
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
+
+procedure TAtlasTextFileTests.HardLinksStayTogether;
+var
+  mFolder, mFileName, mSecond: string;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-TextFile-' + IntToStr(Random(MaxInt)));
+  TDirectory.CreateDirectory(mFolder);
+  try
+    mFileName := TPath.Combine(mFolder, 'A.pas');
+    mSecond := TPath.Combine(mFolder, 'B.pas');
+    TFile.WriteAllBytes(mFileName, TBytes.Create($61, $61, $61, $61));
+    Assert.IsTrue(CreateHardLink(PChar(mSecond), PChar(mFileName), nil), SysErrorMessage(GetLastError));
+    TAtlasTextFile.Replace(mFileName, TBytes.Create($62, $63));
+    Assert.AreEqual<NativeInt>(2, Length(TFile.ReadAllBytes(mFileName)));
+    Assert.AreEqual<NativeInt>(2, Length(TFile.ReadAllBytes(mSecond)), 'der zweite Name sieht den neuen Inhalt');
+    Assert.IsFalse(TFile.Exists(mFileName + '.atlas-tmp'), 'keine Nachbardatei übrig');
+  finally
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
+
+procedure TAtlasTextFileTests.WritesThroughSymlink;
+var
+  mFolder, mReal, mLink, mTarget: string;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-TextFile-' + IntToStr(Random(MaxInt)));
+  TDirectory.CreateDirectory(TPath.Combine(mFolder, 'echt'));
+  try
+    mReal := TPath.Combine(TPath.Combine(mFolder, 'echt'), 'A.pas');
+    mLink := TPath.Combine(mFolder, 'A.pas');
+    TFile.WriteAllBytes(mReal, TBytes.Create($61));
+    if not FileCreateSymLink(mLink, mReal) then
+    begin
+      // Ohne das Recht, Verknüpfungen anzulegen (Windows ohne Entwicklermodus), gibt es hier nichts zu prüfen.
+      Assert.IsFalse(TFile.Exists(mLink), 'keine Verknüpfung angelegt');
+      Exit;
+    end;
+    TAtlasTextFile.Replace(mLink, TBytes.Create($62, $63));
+    mTarget := '';
+    Assert.IsTrue(FileGetSymLinkTarget(mLink, mTarget), 'bleibt eine Verknüpfung');
+    Assert.AreEqual<NativeInt>(2, Length(TFile.ReadAllBytes(mReal)), 'Ziel hat den neuen Inhalt');
+    Assert.IsFalse(TFile.Exists(mReal + '.atlas-tmp'), 'keine Nachbardatei übrig');
+    mTarget := '';
+  finally
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
+
+procedure TAtlasTextFileTests.RemovesOldLeftovers;
+const
+  cThreeHours = 3 / 24;
+var
+  mFolder, mFileName, mOld, mFresh: string;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-TextFile-' + IntToStr(Random(MaxInt)));
+  TDirectory.CreateDirectory(mFolder);
+  try
+    mFileName := TPath.Combine(mFolder, 'A.pas');
+    mOld := TPath.Combine(mFolder, 'B.pas.atlas-tmp');
+    mFresh := TPath.Combine(mFolder, 'C.pas.atlas-tmp');
+    TFile.WriteAllBytes(mOld, TBytes.Create($61));
+    TFile.WriteAllBytes(mFresh, TBytes.Create($61));
+    TFile.SetLastWriteTime(mOld, Now - cThreeHours);
+    TAtlasTextFile.Replace(mFileName, TBytes.Create($62));
+    Assert.IsFalse(TFile.Exists(mOld), 'alter Rest');
+    Assert.IsTrue(TFile.Exists(mFresh), 'ein laufender Schreiber bleibt unberührt');
   finally
     TDirectory.Delete(mFolder, True);
   end;

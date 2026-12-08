@@ -66,8 +66,14 @@ function LastDelimiter(const ADelimiters, AText: UnicodeString): Integer;
 function IsDelimiter(const ADelimiters, AText: UnicodeString; AIndex: Integer): Boolean;
 /// <summary>Wie SysUtils.AnsiPos in Delphi: Position (ab 1) von ASubstr in AText, sonst 0.</summary>
 function AnsiPos(const ASubstr, AText: UnicodeString): Integer;
+/// <summary>Wie SysUtils.FileCreateSymLink in Delphi (fehlt in FPC): legt die Verknüpfung ALink auf ATarget an.
+/// </summary>
+function FileCreateSymLink(const ALink, ATarget: UnicodeString): Boolean;
 
 implementation
+
+uses
+  BaseUnix;
 
 function TExceptionCompat.StackTrace: string;
 begin
@@ -91,6 +97,11 @@ end;
 function AnsiPos(const ASubstr, AText: UnicodeString): Integer;
 begin
   Result := Pos(ASubstr, AText);
+end;
+
+function FileCreateSymLink(const ALink, ATarget: UnicodeString): Boolean;
+begin
+  Result := fpSymlink(PAnsiChar(UTF8Encode(ATarget)), PAnsiChar(UTF8Encode(ALink))) = 0;
 end;
 
 function TUTF8NoBomEncoding.GetPreamble: TBytes;

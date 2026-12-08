@@ -38,7 +38,8 @@ uses
   Core.Linter.Output,
   Core.Linter.Files,
   Atlas.Common.Localization.Texts,
-  Core.Workspace.Listings;
+  Core.Workspace.Listings,
+  Atlas.Common.Documents.AtomicFile;
 
 type
 {$SCOPEDENUMS ON}
@@ -85,7 +86,7 @@ end;
 procedure WriteReport(const AOptions: TCommandLineOptions; const AResult: THotspotResult);
 begin
   ForceDirectories(ExtractFileDir(TPath.GetFullPath(AOptions.HotspotsFile)));
-  TFile.WriteAllBytes(AOptions.HotspotsFile, TEncoding.UTF8.GetBytes(THotspotReport.ForFile(AResult,
+  TAtomicFile.WriteBytes(AOptions.HotspotsFile, TEncoding.UTF8.GetBytes(THotspotReport.ForFile(AResult,
     AOptions.HotspotsFile)));
   TLinterOutput.Error(cTexts[TLinterHotspotsText.Report].Fmt([AOptions.HotspotsFile,
     THotspotReport.RangeText(AResult), Length(AResult.Units), Length(AResult.Methods), Length(AResult.Coupling)]));

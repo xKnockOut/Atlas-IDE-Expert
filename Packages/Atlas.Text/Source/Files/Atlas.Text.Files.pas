@@ -10,6 +10,14 @@
 //   Schreibrecht, Ordner fehlt, Name ist ein Ordner; sofort aufgeben). Unter
 //   Windows heißt Locked ERROR_SHARING_VIOLATION bzw. ERROR_LOCK_VIOLATION,
 //   unter Linux EWOULDBLOCK von flock.
+// - DeleteLeftovers räumt Nachbardateien weg, die ein abgebrochener Schreiber
+//   (Absturz, Prozess beendet) neben der Zieldatei liegen ließ; TidyLeftovers
+//   tut das nach einem Schreiben für dessen Ordner, je Ordner nur ab und zu.
+// - FinalTarget nennt die Datei hinter einer Verknüpfung (Symlink): Wer eine
+//   Datei durch eine neue ersetzt, muss das Ziel ersetzen, sonst tritt eine
+//   gewöhnliche Datei an die Stelle der Verknüpfung.
+// - WriteInPlace überschreibt eine Datei an Ort und Stelle, für Dateien mit
+//   weiteren Namen (Hardlinks), die beim Ersetzen getrennt würden.
 // - IsFileError trennt Fehler des Dateisystems (fehlt, gesperrt, keine Rechte,
 //   ungültiger Pfad, falsche Kodierung) von allem anderen: Wer „Datei nicht
 //   lesbar“ als Ergebnis zurückgibt, fängt nur diese und lässt Programmfehler
@@ -45,6 +53,26 @@ type
     /// <summary>Letzte Änderung der Datei oder des Ordners APath in UTC. False (AUtc 0), wenn es ihn nicht gibt
     /// oder er gerade gelöscht oder gesperrt ist.</summary>
     class function LastWriteUtc(const APath: string; out AUtc: TDateTime): Boolean; static;
+    /// <summary>Datei, die beim Ersetzen von AFileName wirklich zu ersetzen ist: das Ziel hinter Verknüpfungen
+    /// (auch mehreren hintereinander, relative ab dem Ordner der Verknüpfung) als voller Pfad, sonst AFileName
+    /// selbst.</summary>
+    class function FinalTarget(const AFileName: string): string; static;
+    /// <summary>Schreibt ABytes an Ort und Stelle nach AFileName und kürzt die Datei auf diese Länge. AStarted,
+    /// sobald die Datei offen ist: Ab da kann ein Abbruch sie unvollständig hinterlassen. Dateifehler als
+    /// Ausnahme der RTL.</summary>
+    class procedure WriteInPlace(const AFileName: string; const ABytes: TBytes; var AStarted: Boolean); static;
+    /// <summary>Löscht die Dateien direkt in AFolder, deren Name auf eine der AExtensions endet (z. B.
+    /// '.atlas-tmp') und die vor ANowUtc mehr als AMinutes Minuten nicht geändert wurden: Reste eines
+    /// abgebrochenen Schreibers. Jüngere gehören vielleicht einem, der gerade schreibt, und bleiben. ANowUtc am
+    /// besten aus LastWriteUtc einer eben geschriebenen Datei desselben Ordners: Dann zählt die Uhr des
+    /// Dateisystems. Ergebnis: Zahl der gelöschten Dateien; Dateifehler bleiben still.</summary>
+    class function DeleteLeftovers(const AFolder: string; const AExtensions: array of string;
+      const ANowUtc: TDateTime; AMinutes: Integer): Integer; static;
+    /// <summary>Nach dem Schreiben von AWrittenFile: DeleteLeftovers für ihren Ordner, gemessen an ihrer
+    /// Änderungszeit. Je Ordner nur beim ersten Schreiben seit einer Weile: Ein Lauf über viele Dateien soll den
+    /// Ordner nicht jedes Mal durchsehen. Ergebnis: Zahl der gelöschten Dateien.</summary>
+    class function TidyLeftovers(const AWrittenFile: string; const AExtensions: array of string;
+      AMinutes: Integer): Integer; static;
     /// <summary>Öffnet AFileName zum Lesen und Schreiben, ohne dass ein anderer sie zugleich offen haben darf;
     /// fehlt sie, legt ACreate sie leer an. AStream nur bei Opened, sonst nil. AError: Text des Betriebssystems
     /// bei Failed, sonst ''.</summary>
@@ -69,6 +97,7 @@ type
 implementation
 
 uses
+  System.SyncObjs,
   System.IOUtils;
 
 const
@@ -89,6 +118,20 @@ type
   TTextExclusiveStream = class(THandleStream)
   public
     destructor Destroy; override;
+  end;
+
+  /// <summary>Merkt sich die Ordner, die zuletzt nach Resten durchgesehen wurden: feste Größe, kein Speicher zur
+  /// Laufzeit. Ein Wettlauf zweier Threads kostet höchstens ein doppeltes Durchsehen, ein gleicher Hashwert
+  /// zweier Ordner ein ausgelassenes.</summary>
+  TLeftoverRounds = record
+  private const
+    cSlots = 64;
+  private class var
+    FSeen: array[0..cSlots - 1] of Cardinal;
+    FNext: Integer;
+  public
+    /// <summary>True beim ersten Mal für AFolder, seit er aus den letzten cSlots Ordnern gefallen ist.</summary>
+    class function Due(const AFolder: string): Boolean; static;
   end;
 
 { TTextExclusiveStream }
@@ -225,6 +268,167 @@ begin
       AUtc := 0;
       Result := False;
     end;
+  end;
+end;
+
+/// <summary>Ziel der Verknüpfung AFileName als voller Pfad; False, wenn AFileName keine Verknüpfung ist.
+/// </summary>
+function LinkTarget(const AFileName: string; out ATarget: string): Boolean;
+const
+  // Vorsatz langer Pfade unter Windows.
+  cLongPathPrefix = '\\?\';
+var
+  mTarget: string;
+begin
+  ATarget := '';
+  mTarget := '';
+  Result := FileGetSymLinkTarget(AFileName, mTarget) and (mTarget <> '');
+  if not Result then
+  begin
+    Exit;
+  end;
+  if mTarget.StartsWith(cLongPathPrefix) then
+  begin
+    mTarget := mTarget.Substring(Length(cLongPathPrefix));
+  end;
+  // Relative Ziele gelten ab dem Ordner der Verknüpfung, nicht ab dem Arbeitsverzeichnis.
+  if (ExtractFileDrive(mTarget) = '') and not mTarget.StartsWith(PathDelim) then
+  begin
+    mTarget := ExtractFilePath(AFileName) + mTarget;
+  end;
+  ATarget := ExpandFileName(mTarget);
+end;
+
+class function TTextFiles.FinalTarget(const AFileName: string): string;
+const
+  // Wie tief das System Verknüpfungen folgt, ist begrenzt (Linux 40, Windows 63); tiefer ist ein Kreis.
+  cMaxLinks = 40;
+var
+  mCurrent, mNext: string;
+  mLevel: Integer;
+begin
+  Result := AFileName;
+  mCurrent := ExpandFileName(AFileName);
+  for mLevel := 1 to cMaxLinks do
+  begin
+    if not LinkTarget(mCurrent, mNext) or SameFileName(mNext, mCurrent) then
+    begin
+      Exit;
+    end;
+    mCurrent := mNext;
+    Result := mCurrent;
+  end;
+  // Kreis: Es gibt kein Ziel. AFileName selbst; das Öffnen meldet den Fehler.
+  Result := AFileName;
+end;
+
+class procedure TTextFiles.WriteInPlace(const AFileName: string; const ABytes: TBytes; var AStarted: Boolean);
+var
+  mStream: TFileStream;
+begin
+  mStream := TFileStream.Create(AFileName, fmOpenReadWrite or fmShareDenyWrite);
+  try
+    AStarted := True;
+    if Length(ABytes) > 0 then
+    begin
+      mStream.WriteBuffer(ABytes[0], Length(ABytes));
+    end;
+    mStream.Size := Length(ABytes);
+  finally
+    mStream.Free;
+  end;
+end;
+
+class function TLeftoverRounds.Due(const AFolder: string): Boolean;
+var
+  mHash: Cardinal;
+  mIndex: Integer;
+begin
+  // Nie 0: So sieht ein freier Platz aus.
+  mHash := Cardinal(AFolder.GetHashCode) or 1;
+  for mIndex := 0 to cSlots - 1 do
+  begin
+    if FSeen[mIndex] = mHash then
+    begin
+      Exit(False);
+    end;
+  end;
+  FSeen[Cardinal(TInterlocked.Increment(FNext)) mod cSlots] := mHash;
+  Result := True;
+end;
+
+/// <summary>Endet AName auf eine der AExtensions (ohne Groß- und Kleinschreibung)?</summary>
+function EndsWithAny(const AName: string; const AExtensions: array of string): Boolean;
+var
+  mExtension: string;
+begin
+  Result := False;
+  for mExtension in AExtensions do
+  begin
+    if (mExtension <> '') and AName.EndsWith(mExtension, True) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>Löscht AFile, wenn es bei ANowUtc länger als AMinutes Minuten unverändert ist; True, wenn es danach
+/// fort ist.</summary>
+function DeleteIfOlder(const AFile: string; const ANowUtc: TDateTime; AMinutes: Integer): Boolean;
+const
+  cMinutesPerDay = 24 * 60;
+var
+  mUtc: TDateTime;
+begin
+  Result := False;
+  if TTextFiles.LastWriteUtc(AFile, mUtc) and ((ANowUtc - mUtc) * cMinutesPerDay > AMinutes) then
+  begin
+    TTextFiles.DeleteQuietly(AFile);
+    Result := not FileExists(AFile);
+  end;
+end;
+
+class function TTextFiles.DeleteLeftovers(const AFolder: string; const AExtensions: array of string;
+  const ANowUtc: TDateTime; AMinutes: Integer): Integer;
+var
+  mFolder: string;
+  mSearch: TSearchRec;
+begin
+  Result := 0;
+  if (AFolder = '') or (Length(AExtensions) = 0) then
+  begin
+    Exit;
+  end;
+  mFolder := IncludeTrailingPathDelimiter(AFolder);
+  // Alle Namen und selbst vergleichen: Eine Maske mit '*' vergleicht je System anders (kurze Namen, Punkte).
+  if FindFirst(mFolder + '*', faAnyFile, mSearch) <> 0 then
+  begin
+    Exit;
+  end;
+  try
+    repeat
+      if ((mSearch.Attr and faDirectory) = 0) and EndsWithAny(mSearch.Name, AExtensions) and
+        DeleteIfOlder(mFolder + mSearch.Name, ANowUtc, AMinutes) then
+      begin
+        Inc(Result);
+      end;
+    until FindNext(mSearch) <> 0;
+  finally
+    FindClose(mSearch);
+  end;
+end;
+
+class function TTextFiles.TidyLeftovers(const AWrittenFile: string; const AExtensions: array of string;
+  AMinutes: Integer): Integer;
+var
+  mFolder: string;
+  mNowUtc: TDateTime;
+begin
+  Result := 0;
+  mFolder := ExtractFilePath(ExpandFileName(AWrittenFile));
+  if TLeftoverRounds.Due(mFolder) and LastWriteUtc(AWrittenFile, mNowUtc) then
+  begin
+    Result := DeleteLeftovers(mFolder, AExtensions, mNowUtc, AMinutes);
   end;
 end;
 

@@ -42,6 +42,24 @@ type
     procedure IsFileErrorOnlyForFileSystem;
     [Test]
     procedure ReadQuietlyGivesEmptyWithoutFile;
+    /// <summary>Ohne Verknüpfung die Datei selbst; mit Verknüpfungen (auch relativ und hintereinander) das Ziel
+    /// als voller Pfad.</summary>
+    [Test]
+    procedure FinalTargetFollowsSymlinks;
+    /// <summary>Überschreibt und kürzt; fehlt die Datei, EFOpenError ohne AStarted.</summary>
+    [Test]
+    procedure WriteInPlaceOverwritesAndTruncates;
+    /// <summary>Alte Reste mit einer der Endungen verschwinden; frische Reste, andere Dateien und Unterordner
+    /// bleiben.</summary>
+    [Test]
+    procedure DeleteLeftoversRemovesOnlyOldOnes;
+    /// <summary>Ohne Ordner oder ohne Endungen geschieht nichts.</summary>
+    [Test]
+    procedure DeleteLeftoversWithoutFolderOrExtensions;
+    /// <summary>Räumt den Ordner der geschriebenen Datei beim ersten Mal auf, gleich danach nicht noch einmal.
+    /// </summary>
+    [Test]
+    procedure TidyLeftoversOncePerFolder;
   end;
 
 implementation
@@ -265,6 +283,94 @@ begin
   Assert.AreEqual('', TTextFiles.ReadQuietly(''));
   TFile.WriteAllText(mFile, 'Grüße', TEncoding.UTF8);
   Assert.AreEqual('Grüße', TTextFiles.ReadQuietly(mFile));
+end;
+
+procedure TTextFilesTests.FinalTargetFollowsSymlinks;
+var
+  mReal: string;
+begin
+  TDirectory.CreateDirectory(PathOf('echt'));
+  mReal := TPath.Combine(PathOf('echt'), 'a.pas');
+  TFile.WriteAllText(mReal, 'x');
+  Assert.AreEqual(mReal, TTextFiles.FinalTarget(mReal), 'gewöhnliche Datei');
+  Assert.AreEqual(PathOf('fehlt.pas'), TTextFiles.FinalTarget(PathOf('fehlt.pas')), 'fehlende Datei');
+  if not FileCreateSymLink(PathOf('a.pas'), mReal) or not FileCreateSymLink(PathOf('b.pas'), 'a.pas') then
+  begin
+    // Ohne das Recht, Verknüpfungen anzulegen (Windows ohne Entwicklermodus), gibt es hier nichts zu prüfen.
+    Assert.IsFalse(TFile.Exists(PathOf('b.pas')), 'keine Verknüpfung angelegt');
+    Exit;
+  end;
+  Assert.IsTrue(SameFileName(mReal, TTextFiles.FinalTarget(PathOf('a.pas'))), 'absolute Verknüpfung');
+  Assert.IsTrue(SameFileName(mReal, TTextFiles.FinalTarget(PathOf('b.pas'))), 'relative Verknüpfung auf eine weitere');
+end;
+
+procedure TTextFilesTests.WriteInPlaceOverwritesAndTruncates;
+var
+  mStarted: Boolean;
+begin
+  TFile.WriteAllText(PathOf('a.txt'), 'ein langer alter Inhalt', TEncoding.ASCII);
+  mStarted := False;
+  TTextFiles.WriteInPlace(PathOf('a.txt'), TEncoding.ASCII.GetBytes('neu'), mStarted);
+  Assert.IsTrue(mStarted);
+  Assert.AreEqual('neu', TFile.ReadAllText(PathOf('a.txt'), TEncoding.ASCII));
+  TTextFiles.WriteInPlace(PathOf('a.txt'), nil, mStarted);
+  Assert.AreEqual(Int64(0), TFile.GetSize(PathOf('a.txt')), 'leer');
+  mStarted := False;
+  Assert.WillRaise(
+    procedure
+    begin
+      TTextFiles.WriteInPlace(PathOf('fehlt.txt'), TEncoding.ASCII.GetBytes('x'), mStarted);
+    end, EFOpenError);
+  Assert.IsFalse(mStarted, 'nicht geöffnet');
+end;
+
+procedure TTextFilesTests.DeleteLeftoversRemovesOnlyOldOnes;
+const
+  cThreeHours = 3 / 24;
+var
+  mNow: TDateTime;
+  mName: string;
+begin
+  for mName in TArray<string>.Create('a.pas', 'a.pas.7.atlas-tmp', 'b.pas.atlas-tmp', 'c.pas.9.atlas-bak',
+    'frisch.pas.3.atlas-tmp', 'alt.txt') do
+  begin
+    TFile.WriteAllText(PathOf(mName), 'x');
+  end;
+  TDirectory.CreateDirectory(PathOf('ordner.atlas-tmp'));
+  Assert.IsTrue(TTextFiles.LastWriteUtc(PathOf('a.pas'), mNow));
+  for mName in TArray<string>.Create('a.pas.7.atlas-tmp', 'b.pas.atlas-tmp', 'c.pas.9.atlas-bak', 'alt.txt') do
+  begin
+    FileSetDate(PathOf(mName), DateTimeToFileDate(Now - cThreeHours));
+  end;
+  Assert.AreEqual(3, TTextFiles.DeleteLeftovers(FDir, ['.atlas-tmp', '.atlas-bak'], mNow, 60));
+  Assert.IsFalse(TFile.Exists(PathOf('a.pas.7.atlas-tmp')), 'alter Rest mit Thread-Nummer');
+  Assert.IsFalse(TFile.Exists(PathOf('b.pas.atlas-tmp')), 'alter Rest des Plugins');
+  Assert.IsFalse(TFile.Exists(PathOf('c.pas.9.atlas-bak')), 'alte Sicherung');
+  Assert.IsTrue(TFile.Exists(PathOf('frisch.pas.3.atlas-tmp')), 'ein laufender Schreiber bleibt unberührt');
+  Assert.IsTrue(TFile.Exists(PathOf('a.pas')), 'Quelldatei');
+  Assert.IsTrue(TFile.Exists(PathOf('alt.txt')), 'andere Endung, auch wenn alt');
+  Assert.IsTrue(TDirectory.Exists(PathOf('ordner.atlas-tmp')), 'Ordner zählen nicht');
+end;
+
+procedure TTextFilesTests.DeleteLeftoversWithoutFolderOrExtensions;
+begin
+  TFile.WriteAllText(PathOf('a.pas.7.atlas-tmp'), 'x');
+  FileSetDate(PathOf('a.pas.7.atlas-tmp'), DateTimeToFileDate(Now - 2));
+  Assert.AreEqual(0, TTextFiles.DeleteLeftovers(PathOf('fehlt'), ['.atlas-tmp'], Now + 1, 60), 'Ordner fehlt');
+  Assert.AreEqual(0, TTextFiles.DeleteLeftovers(FDir, [], Now + 1, 60), 'keine Endung');
+  Assert.IsTrue(TFile.Exists(PathOf('a.pas.7.atlas-tmp')));
+end;
+
+procedure TTextFilesTests.TidyLeftoversOncePerFolder;
+begin
+  TFile.WriteAllText(PathOf('a.pas'), 'x');
+  TFile.WriteAllText(PathOf('b.pas.1.atlas-tmp'), 'x');
+  FileSetDate(PathOf('b.pas.1.atlas-tmp'), DateTimeToFileDate(Now - 1));
+  Assert.AreEqual(1, TTextFiles.TidyLeftovers(PathOf('a.pas'), ['.atlas-tmp'], 60), 'erstes Schreiben räumt auf');
+  TFile.WriteAllText(PathOf('c.pas.1.atlas-tmp'), 'x');
+  FileSetDate(PathOf('c.pas.1.atlas-tmp'), DateTimeToFileDate(Now - 1));
+  Assert.AreEqual(0, TTextFiles.TidyLeftovers(PathOf('a.pas'), ['.atlas-tmp'], 60), 'gleich danach nicht erneut');
+  Assert.IsTrue(TFile.Exists(PathOf('c.pas.1.atlas-tmp')));
 end;
 
 initialization

@@ -15,6 +15,23 @@
 // Ziel atomar. Wo RenameFile ein vorhandenes Ziel ablehnt (Windows), ersetzt
 // TFile.Replace (ReplaceFile) mit einer Sicherungsdatei, die danach verschwindet.
 //
+// Was der Datei gehört, bleibt ihr:
+// - Verknüpfung (Symlink): Geschrieben wird ihr Ziel, die Verknüpfung bleibt. Die Nachbardatei liegt neben dem
+//   Ziel, sonst wäre das Umbenennen kein Schritt im selben Ordner.
+// - Rechte, Besitzer und Attribute der alten Datei überträgt die Plattform über Keeper auf die fertige
+//   Nachbardatei, bevor diese an ihre Stelle tritt (unter Windows Atlas.WinBase.Files, unter Linux
+//   Atlas.Linux.Documents.AtomicReplace). Eine neue Datei bekäme sonst nur, was der Ordner vererbt.
+// - Schreibgeschützt (Keeper meldet ReadOnly): Es wird nicht geschrieben. Umbenennen überginge den Schutz, weil
+//   dafür nur das Recht am Ordner zählt.
+// - Weitere Namen (Hardlinks, Keeper meldet Linked): Umbenennen trennte die Namen, die anderen zeigten weiter auf
+//   den alten Inhalt. Hier wird an Ort und Stelle geschrieben, also nicht in einem Schritt. Die Nachbardatei ist
+//   vorher fertig: Platz und Rechte reichen, und bricht das Schreiben mittendrin ab, bleibt sie als vollständige
+//   neue Fassung liegen.
+//
+// Reste: Wird der Prozess zwischen Schreiben und Ersetzen beendet, bleibt die Nachbardatei liegen. Das nächste
+// Schreiben in denselben Ordner räumt solche Reste weg, wenn sie älter als cLeftoverMinutes sind (jüngere
+// gehören vielleicht einem zweiten Server, der gerade schreibt; TTextFiles.TidyLeftovers).
+//
 // Gemeldet wird ohne Dateinamen: Meldungen können im Protokoll landen.
 
 interface
@@ -31,19 +48,42 @@ type
   /// gelang (gesperrt, keine Rechte). ASource bleibt dann liegen.</summary>
   TFileReplacer = reference to function(const ASource, ATarget: string): Boolean;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Wie ein vorhandenes Ziel zu ersetzen ist.</summary>
+  TAtomicTargetKind = (
+    /// <summary>Durch die Nachbardatei ersetzen.</summary>
+    Replaceable,
+    /// <summary>Hat weitere Namen (Hardlinks): an Ort und Stelle schreiben, damit sie zusammenbleiben.</summary>
+    Linked,
+    /// <summary>Schreibgeschützt: nicht schreiben.</summary>
+    ReadOnly);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Überträgt Rechte, Besitzer und Attribute des vorhandenen ATarget auf die fertige Nachbardatei
+  /// ASource, soweit die Plattform das kann, und sagt, wie ATarget zu ersetzen ist.</summary>
+  TFileKeeper = reference to function(const ASource, ATarget: string): TAtomicTargetKind;
+
   TAtomicFile = class
   public const
     /// <summary>Endung der Nachbardatei; davor steht die Nummer des schreibenden Threads.</summary>
     cTemporaryExtension = '.atlas-tmp';
+    /// <summary>Endung der Sicherungsdatei des Rückfallwegs (ReplaceFile unter Windows).</summary>
+    cBackupExtension = '.atlas-bak';
+    /// <summary>So alt muss ein Rest eines abgebrochenen Schreibers sein, bevor das nächste Schreiben in
+    /// denselben Ordner ihn löscht.</summary>
+    cLeftoverMinutes = 60;
   private
     class var FReplacer: TFileReplacer;
+    class var FKeeper: TFileKeeper;
   public
     /// <summary>Ersetzt ATarget durch ASource über Replacer bzw. den Rückfallweg; legt ATarget an, wenn es
     /// fehlt. False ohne ASource. Der Rückfallweg kann bei gesperrtem Ziel EInOutError auslösen.</summary>
     class function Replace(const ASource, ATarget: string): Boolean; static;
-    /// <summary>Schreibt ABytes nach AFileName über eine Nachbardatei. False mit Grund ohne Pfad in AError, wenn
-    /// es nicht ging; die alte Datei ist dann unverändert und keine Nachbardatei bleibt liegen. Der Ordner muss
-    /// vorhanden sein.</summary>
+    /// <summary>Schreibt ABytes nach AFileName über eine Nachbardatei (bei einer Verknüpfung in ihr Ziel). False
+    /// mit Grund ohne Pfad in AError, wenn es nicht ging; die alte Datei ist dann unverändert und keine
+    /// Nachbardatei bleibt liegen. Ausnahme: Bricht das Schreiben an Ort und Stelle (Ziel mit weiteren Namen)
+    /// mittendrin ab, bleibt die Nachbardatei als vollständige neue Fassung liegen. Der Ordner muss vorhanden
+    /// sein.</summary>
     class function TryWriteBytes(const AFileName: string; const ABytes: TBytes; out AError: string): Boolean;
       static;
     /// <summary>Wie TryWriteBytes; EAtomicFileError, wenn es nicht ging.</summary>
@@ -52,6 +92,8 @@ type
     class procedure WriteText(const AFileName, AText: string; AEncoding: TEncoding); static;
     /// <summary>Weg der Plattform zum Ersetzen; nil nimmt den Rückfallweg.</summary>
     class property Replacer: TFileReplacer read FReplacer write FReplacer;
+    /// <summary>Weg der Plattform, Rechte und Attribute des Ziels zu erhalten; nil ersetzt jedes Ziel.</summary>
+    class property Keeper: TFileKeeper read FKeeper write FKeeper;
   end;
 
 implementation
@@ -66,12 +108,15 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TAtomicFileText = (TargetNotReplaced, NotWritten);
+  TAtomicFileText = (TargetNotReplaced, NotWritten, TargetReadOnly, InPlaceInterrupted);
 
 const
   cTexts: array[TAtomicFileText] of TAtlasText = (
     (De: 'Ziel nicht ersetzt'; En: 'Target not replaced'),
-    (De: 'Datei nicht geschrieben, die alte Fassung bleibt (%s)'; En: 'File not written, the old version stays (%s)'));
+    (De: 'Datei nicht geschrieben, die alte Fassung bleibt (%s)'; En: 'File not written, the old version stays (%s)'),
+    (De: 'Ziel ist schreibgeschützt'; En: 'Target is read-only'),
+    (De: 'Schreiben abgebrochen, die Datei ist unvollständig; die neue Fassung liegt als *.atlas-tmp daneben (%s)';
+     En: 'Writing interrupted, the file is incomplete; the new version lies next to it as *.atlas-tmp (%s)'));
 
 {$SCOPEDENUMS OFF}
 
@@ -109,7 +154,7 @@ begin
   end;
   // Windows: ReplaceFile. TFile.Replace braucht eine Sicherungsdatei: Mit '' scheitert es an
   // TPath.GetFullPath('') ("Pfad ist leer").
-  mBackup := ChangeFileExt(ASource, '.atlas-bak');
+  mBackup := ChangeFileExt(ASource, TAtomicFile.cBackupExtension);
   try
     TFile.Replace(ASource, ATarget, mBackup);
   finally
@@ -144,31 +189,72 @@ begin
   end;
 end;
 
+/// <summary>Was die Plattform zum vorhandenen ATarget meldet; ohne Bewahrer oder ohne Ziel Replaceable.</summary>
+function KindOf(const ASource, ATarget: string): TAtomicTargetKind;
+var
+  mKeeper: TFileKeeper;
+begin
+  Result := TAtomicTargetKind.Replaceable;
+  mKeeper := TAtomicFile.Keeper;
+  if Assigned(mKeeper) and FileExists(ATarget) then
+  begin
+    Result := mKeeper(ASource, ATarget);
+  end;
+end;
+
 class function TAtomicFile.TryWriteBytes(const AFileName: string; const ABytes: TBytes;
   out AError: string): Boolean;
 var
-  mTemporary: string;
+  mTarget, mTemporary: string;
+  mInPlace: Boolean;
 begin
   AError := '';
   Result := False;
+  mInPlace := False;
+  // Verknüpfung: ihr Ziel schreiben, sonst träte eine gewöhnliche Datei an ihre Stelle.
+  mTarget := TTextFiles.FinalTarget(AFileName);
   // Name je Thread: Auch zwei Schreiber derselben Datei überschreiben keine fremde Nachbardatei.
-  mTemporary := Format('%s.%d%s', [AFileName, TThread.CurrentThread.ThreadID, cTemporaryExtension]);
+  mTemporary := Format('%s.%d%s', [mTarget, TThread.CurrentThread.ThreadID, cTemporaryExtension]);
   try
     try
       TFile.WriteAllBytes(mTemporary, ABytes);
-      Result := Replace(mTemporary, AFileName);
+      case KindOf(mTemporary, mTarget) of
+        TAtomicTargetKind.Replaceable:
+          Result := Replace(mTemporary, mTarget);
+        TAtomicTargetKind.Linked:
+          begin
+            TTextFiles.WriteInPlace(mTarget, ABytes, mInPlace);
+            mInPlace := False;
+            Result := True;
+          end;
+        TAtomicTargetKind.ReadOnly:
+          AError := cTexts[TAtomicFileText.TargetReadOnly].Text;
+      end;
     except
       // Gemeldet, nicht verschluckt: Der Aufrufer meldet oder protokolliert den Grund.
       on E: Exception do
         AError := ErrorReason(E);
     end;
-    if not Result and (AError = '') then
+    if not Result and mInPlace then
+    begin
+      AError := cTexts[TAtomicFileText.InPlaceInterrupted].Fmt([AError]);
+    end
+    else if not Result and (AError = '') then
     begin
       AError := cTexts[TAtomicFileText.TargetNotReplaced].Text;
     end;
   finally
-    // Keine Reste, weder bei Erfolg noch bei Fehler.
-    TTextFiles.DeleteQuietly(mTemporary);
+    // Keine Reste, weder bei Erfolg noch bei Fehler. Nur wenn das Schreiben an Ort und Stelle mittendrin
+    // abbrach, ist die Nachbardatei die einzige vollständige Fassung und bleibt.
+    if not mInPlace then
+    begin
+      TTextFiles.DeleteQuietly(mTemporary);
+    end;
+  end;
+  if Result then
+  begin
+    // Reste abgebrochener Schreiber aus dem Ordner räumen.
+    TTextFiles.TidyLeftovers(mTarget, [cTemporaryExtension, cBackupExtension], cLeftoverMinutes);
   end;
 end;
 

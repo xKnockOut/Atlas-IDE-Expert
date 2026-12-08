@@ -525,6 +525,7 @@ contains
   Atlas.Plugin.Problems.Flow in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Flow.pas',
   Atlas.IDE.Base.Platform.StructureSwitch in 'Source\Platform\Editor\Atlas.IDE.Base.Platform.StructureSwitch.pas',
   Atlas.IDE.Base.Platform.InsightManagerSwitch in 'Source\Platform\Editor\Atlas.IDE.Base.Platform.InsightManagerSwitch.pas',
+  Atlas.IDE.Base.Platform.InsightManagerStore in 'Source\Platform\Editor\Atlas.IDE.Base.Platform.InsightManagerStore.pas',
   Atlas.Plugin.Status.Contract in '..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Contract.pas',
   Atlas.Plugin.Status.Signal in '..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Signal.pas',
   Atlas.Plugin.Status.Registry in '..\Atlas.Plugin\Source\Status\Atlas.Plugin.Status.Registry.pas',

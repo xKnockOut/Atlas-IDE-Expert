@@ -20,6 +20,12 @@
 // Der Lese-Thread endet sofort, danach liest ein eigener Thread (TExitThread)
 // die restliche Ausgabe ins Leere, damit der Server nicht an einer vollen Pipe
 // hängt, und beendet ihn nach der Frist.
+// Auch auf den Lese-Thread wartet der Hauptthread nur eine Frist lang
+// (StopReader): Steckt er nicht im Lesen, sondern in der Verarbeitung einer
+// Nachricht (Receive), bricht kein Abbruch des Lesens ihn ab, und wartet der
+// Empfänger dort auf den Hauptthread, käme er nie zurück. Nach der Frist läuft
+// er ohne den Serverprozess zu Ende (Abandon); das Package hält ihn über
+// TAtlasOverdueThreads fest, bis er endet.
 
 interface
 
@@ -35,6 +41,10 @@ type
   public const
     /// <summary>So lange wartet der Lese-Thread nach dem Ende der Ausgabe auf den Exit-Code.</summary>
     cExitWaitMs = 1000;
+    /// <summary>So lange wartet das Beenden auf den Lese-Thread, beim Entladen bzw. Schließen der IDE nur
+    /// cUnloadReaderMs; danach läuft er ohne den Serverprozess zu Ende.</summary>
+    cStopReaderMs = 2000;
+    cUnloadReaderMs = 300;
   private
     FProcess: THandle;
     FInputWrite: THandle;
@@ -57,8 +67,10 @@ type
     /// <summary>Eingabe schließen und bis AProcessMs auf das Ende des Servers warten, sonst beenden. Mit
     /// AInBackground wartet ein eigener Thread, wenn der Server nicht schon beendet ist.</summary>
     procedure StopProcess(AProcessMs: Cardinal; AInBackground: Boolean);
-    /// <summary>Lese-Thread sofort beenden (Lesen abbrechen); danach erreicht nichts mehr die Verbindung.</summary>
-    procedure StopReader;
+    /// <summary>Lese-Thread beenden (Lesen abbrechen) und bis AMs auf sein Ende warten. Endet er nicht, weil er
+    /// gerade eine Nachricht verarbeitet, läuft er ohne diesen Prozess zu Ende (TAtlasOverdueThreads) und fasst
+    /// weder ihn noch dessen Handles mehr an.</summary>
+    procedure StopReader(AMs: Cardinal);
     /// <summary>Zeilen, die seit dem Start dieses Servers in server-stderr.log kamen (bei mehreren IDEs auch die
     /// der anderen Server).</summary>
     function StderrLines: Integer;
@@ -99,11 +111,19 @@ type
   private
     FHandle: THandle;
     FConnection: IAtlasLspConnection;
+    // Schützt FOwner: Abandon nimmt ihn heraus, während das Ende des Threads ihn nach dem Exit-Code fragt.
+    FOwnerLock: TCriticalSection;
     FOwner: TLspServerProcess;
+    /// <summary>Angaben des Besitzers zum Ende des Servers; leer, wenn er nicht mehr wartet (Abandon).</summary>
+    function EndInfo: TLspCloseInfo;
   protected
     procedure Execute; override;
   public
     constructor Create(AHandle: THandle; const AConnection: IAtlasLspConnection; AOwner: TLspServerProcess);
+    destructor Destroy; override;
+    /// <summary>Der Besitzer wartet nicht länger und kann freigegeben werden: Der Thread fasst ihn danach nicht
+    /// mehr an. Wartet, falls der Thread ihn gerade nach dem Exit-Code fragt.</summary>
+    procedure Abandon;
   end;
 
   TWriterThread = class(TThread)
@@ -226,8 +246,39 @@ constructor TReaderThread.Create(AHandle: THandle; const AConnection: IAtlasLspC
 begin
   FHandle := AHandle;
   FConnection := AConnection;
+  FOwnerLock := TCriticalSection.Create;
   FOwner := AOwner;
   inherited Create(False);
+end;
+
+destructor TReaderThread.Destroy;
+begin
+  inherited;
+  FOwnerLock.Free;
+end;
+
+procedure TReaderThread.Abandon;
+begin
+  FOwnerLock.Enter;
+  try
+    FOwner := nil;
+  finally
+    FOwnerLock.Leave;
+  end;
+end;
+
+function TReaderThread.EndInfo: TLspCloseInfo;
+begin
+  Result := Default(TLspCloseInfo);
+  FOwnerLock.Enter;
+  try
+    if FOwner <> nil then
+    begin
+      Result := FOwner.EndInfo;
+    end;
+  finally
+    FOwnerLock.Leave;
+  end;
 end;
 
 procedure TReaderThread.Execute;
@@ -255,7 +306,7 @@ begin
     end;
   finally
     // Mit Exit-Code: Der Server hat seine Ausgabe geschlossen, meist weil er endete.
-    FConnection.CloseWith(FOwner.EndInfo);
+    FConnection.CloseWith(EndInfo);
   end;
 end;
 
@@ -522,22 +573,39 @@ begin
   mWriter.Free;
 end;
 
-procedure TLspServerProcess.StopReader;
+procedure TLspServerProcess.StopReader(AMs: Cardinal);
 const
   cCancelRetryMs = 50;
+  cOverdue = 'LSP: Lese-Thread verarbeitet nach %d ms noch eine Nachricht und endet ohne den Server'; // german-ok
+var
+  mDeadline: UInt64;
+  mEnded: Boolean;
 begin
   if FReader = nil then
   begin
     Exit;
   end;
   FReader.Terminate;
+  mDeadline := TThread.GetTickCount64 + AMs;
   // Abbrechen, bis er endet: Steckt er zwischen der Prüfung auf Terminated und ReadFile, geht ein Abbruch ins Leere.
-  while WaitForSingleObject(FReader.Handle, cCancelRetryMs) <> WAIT_OBJECT_0 do
+  mEnded := WaitForSingleObject(FReader.Handle, cCancelRetryMs) = WAIT_OBJECT_0;
+  while not mEnded and (TThread.GetTickCount64 < mDeadline) do
   begin
     CancelSynchronousIoOf(FReader.Handle);
+    mEnded := WaitForSingleObject(FReader.Handle, cCancelRetryMs) = WAIT_OBJECT_0;
   end;
-  FReader.WaitFor;
-  FreeAndNil(FReader);
+  if mEnded then
+  begin
+    FReader.WaitFor;
+    FreeAndNil(FReader);
+    Exit;
+  end;
+  // Er liest nicht, er verarbeitet eine Nachricht; wartet deren Empfänger auf den Hauptthread, käme er nie zurück,
+  // solange der hier wartet. Er liest danach nicht weiter (Terminated) und fasst diesen Prozess nicht mehr an.
+  TReaderThread(FReader).Abandon;
+  TAtlasGuard.Log(Format(cOverdue, [AMs]));
+  TAtlasOverdueThreads.Adopt(FReader, HInstance);
+  FReader := nil;
 end;
 
 procedure TLspServerProcess.StopProcess(AProcessMs: Cardinal; AInBackground: Boolean);
@@ -551,7 +619,7 @@ begin
   begin
     // Der Server räumt noch auf: Lese-Thread jetzt beenden, das Warten übernimmt ein eigener Thread mit beiden
     // Handles. Das Package hält ihn TAtlasOverdueThreads fest, bis er endet.
-    StopReader;
+    StopReader(cStopReaderMs);
     mExit := TExitThread.Create(FProcess, FOutputRead, AProcessMs);
     FProcess := 0;
     FOutputRead := 0;
@@ -562,10 +630,15 @@ begin
   begin
     TerminateProcess(FProcess, 1);
   end;
-  if FReader <> nil then
+  // Der Server ist beendet, das Lesen endet von selbst; verarbeitet der Lese-Thread noch eine Nachricht, wartet
+  // der Hauptthread nur die Frist.
+  if TAtlasShutdown.Signalled then
   begin
-    FReader.WaitFor;
-    FReader.Free;
+    StopReader(cUnloadReaderMs);
+  end
+  else
+  begin
+    StopReader(cStopReaderMs);
   end;
   // Erst nach dem Lese-Thread: Der fragt beim Ende den Exit-Code über dieses Handle ab (EndInfo).
   CloseIfOpen(FProcess);

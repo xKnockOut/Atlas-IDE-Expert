@@ -84,7 +84,6 @@ implementation
 uses
   System.Generics.Collections,
   System.StrUtils,
-  System.IOUtils,
   Atlas.Common.Architecture.Grouping,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
@@ -92,7 +91,8 @@ uses
   Atlas.Common.Architecture.Report,
   Atlas.Common.Architecture.Snapshot,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Documents.AtomicFile;
 
 {$SCOPEDENUMS ON}
 
@@ -516,7 +516,7 @@ begin
   end;
   ForceDirectories(ExtractFileDir(ATarget));
   // UTF-8 ohne BOM wie --architecture; Browser und Markdown-Leser brauchen keins.
-  TFile.WriteAllBytes(ATarget, TEncoding.UTF8.GetBytes(mText));
+  TAtomicFile.WriteBytes(ATarget, TEncoding.UTF8.GetBytes(mText));
 end;
 
 function TLspArchitecture.SaveReport(const AArguments: TJSONArray): TJSONValue;

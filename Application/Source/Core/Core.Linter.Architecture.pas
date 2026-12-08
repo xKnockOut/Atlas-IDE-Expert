@@ -49,7 +49,8 @@ uses
   Core.Linter.Output,
   Core.Linter.Files,
   Atlas.Common.Localization.Texts,
-  Core.Workspace.Listings;
+  Core.Workspace.Listings,
+  Atlas.Common.Documents.AtomicFile;
 
 type
 {$SCOPEDENUMS ON}
@@ -170,7 +171,7 @@ begin
   begin
     mText := TArchitectureReport.ForFile(AOverview, mFileName);
   end;
-  TFile.WriteAllBytes(mFileName, TEncoding.UTF8.GetBytes(mText));
+  TAtomicFile.WriteBytes(mFileName, TEncoding.UTF8.GetBytes(mText));
 end;
 
 /// <summary>Mit --compare der Text des Vergleichs auf stdout bzw. in --output und der Exit-Code.</summary>
