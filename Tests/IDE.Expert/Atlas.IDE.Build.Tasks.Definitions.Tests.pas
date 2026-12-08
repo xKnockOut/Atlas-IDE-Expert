@@ -25,6 +25,13 @@ type
     procedure InvalidEntriesAreDroppedWithReason;
     [Test]
     procedure ProjectWinsOverGlobalByName;
+    /// <summary>Gruppe zwischen Projekt und global (#2297).</summary>
+    [Test]
+    procedure GroupSitsBetweenProjectAndGlobal;
+    [Test]
+    procedure MergeWithoutGroupKeepsProjectBeforeGlobal;
+    [Test]
+    procedure InvalidGroupEntriesDoNotShadowGlobalOnes;
     [Test]
     procedure VariablesAreExpanded;
     [Test]
@@ -43,6 +50,7 @@ uses
   Atlas.IDE.Build.Tasks.Definitions;
 
 const
+  cOriginNames: array[TAtlasTaskOrigin] of string = ('project', 'group', 'global');
   cExample =
     '{' + sLineBreak +
     '  // Kommentare sind erlaubt' + sLineBreak +
@@ -95,7 +103,7 @@ var
   mIssues: TAtlasTaskIssues;
 begin
   mIssues := nil;
-  mTasks := TAtlasTasks.Parse(cExample, False, mIssues);
+  mTasks := TAtlasTasks.Parse(cExample, TAtlasTaskOrigin.Project, mIssues);
   Assert.AreEqual(2, Integer(Length(mTasks)));
   Assert.AreEqual(0, Integer(Length(mIssues)), IssueList(mIssues));
   Assert.AreEqual('Delphi-12-Prüfung', mTasks[0].Name);
@@ -106,7 +114,7 @@ begin
   Assert.AreEqual<TAtlasTaskMatcherKind>(TAtlasTaskMatcherKind.Pwsh, mTasks[0].Matcher.Kind);
   Assert.AreEqual(Integer($C031), Integer(mTasks[0].Key), 'Strg+Alt+1');
   Assert.AreEqual('pwsh Tools/Check-Delphi12.ps1', mTasks[0].CommandLine);
-  Assert.IsFalse(mTasks[0].Global);
+  Assert.AreEqual<TAtlasTaskOrigin>(TAtlasTaskOrigin.Project, mTasks[0].Origin);
   Assert.AreEqual<TAtlasTaskGroup>(TAtlasTaskGroup.Other, mTasks[1].Group);
   Assert.AreEqual<TAtlasTaskMatcherKind>(TAtlasTaskMatcherKind.None,
     mTasks[1].Matcher.Kind, 'ohne matcher keine Befunde');
@@ -123,7 +131,7 @@ begin
     '"env":{"LINT_MODE":"strict","LEVEL":"${config}"},"beforeBuild":"block",' +
     '"matcher":{"regex":"^(?<file>[^ ]+) L(?<line>\\d+) (?<severity>\\w+): (?<message>.*)$",' +
     '"severityMap":{"BAD":"error","MEH":"warning","FYI":"info"},"severity":"warning"}},' +
-    '{"name":"Ohne","command":"x"}]}', True, mIssues);
+    '{"name":"Ohne","command":"x"}]}', TAtlasTaskOrigin.Global, mIssues);
   Assert.AreEqual(2, Integer(Length(mTasks)));
   Assert.AreEqual(0, Integer(Length(mIssues)), IssueList(mIssues));
   Assert.AreEqual(30, mTasks[0].TimeoutSec);
@@ -135,7 +143,7 @@ begin
   Assert.AreEqual('bad|meh|fyi', string.Join('|', mTasks[0].Matcher.SeverityWords));
   Assert.AreEqual<TAtlasTaskSeverity>(TAtlasTaskSeverity.Warning, mTasks[0].Matcher.SeverityValues[1]);
   Assert.AreEqual<TAtlasTaskSeverity>(TAtlasTaskSeverity.Warning, mTasks[0].Matcher.DefaultSeverity);
-  Assert.IsTrue(mTasks[0].Global);
+  Assert.AreEqual<TAtlasTaskOrigin>(TAtlasTaskOrigin.Global, mTasks[0].Origin);
   // Vorgaben.
   Assert.AreEqual(TAtlasTasks.cDefaultTimeoutSec, mTasks[1].TimeoutSec);
   Assert.AreEqual<TAtlasTaskGroup>(TAtlasTaskGroup.Other, mTasks[1].Group);
@@ -151,7 +159,7 @@ begin
   mIssues := nil;
   mTasks := TAtlasTasks.Parse('{"tasks":[{"command":"a"},{"name":"B"},42,' +
     '{"name":"C","command":"c","group":"lint","matcher":"gcc","key":"Q","timeoutSec":-1,"beforeBuild":"stop"},' +
-    '{"name":"c","command":"zweite"},{"name":"D","command":"d","matcher":{"severity":"error"}}]}', False, mIssues);
+    '{"name":"c","command":"zweite"},{"name":"D","command":"d","matcher":{"severity":"error"}}]}', TAtlasTaskOrigin.Project, mIssues);
   Assert.AreEqual(2, Integer(Length(mTasks)), 'C und D bleiben');
   Assert.AreEqual('C', mTasks[0].Name);
   Assert.AreEqual('c', mTasks[0].Command, 'doppelter Name: die erste gilt');
@@ -167,10 +175,10 @@ begin
     'D MatcherWithoutRegex', IssueList(mIssues));
   // Kein Array, ungültiger Text.
   mIssues := nil;
-  Assert.AreEqual(0, Integer(Length(TAtlasTasks.Parse('{"tasks":{}}', False, mIssues))));
+  Assert.AreEqual(0, Integer(Length(TAtlasTasks.Parse('{"tasks":{}}', TAtlasTaskOrigin.Project, mIssues))));
   Assert.AreEqual(' TasksType', IssueList(mIssues));
-  Assert.AreEqual(0, Integer(Length(TAtlasTasks.Parse('{ kaputt', False, mIssues))));
-  Assert.AreEqual(0, Integer(Length(TAtlasTasks.Parse('', False, mIssues))));
+  Assert.AreEqual(0, Integer(Length(TAtlasTasks.Parse('{ kaputt', TAtlasTaskOrigin.Project, mIssues))));
+  Assert.AreEqual(0, Integer(Length(TAtlasTasks.Parse('', TAtlasTaskOrigin.Project, mIssues))));
 end;
 
 procedure TAtlasTaskDefinitionsTests.ProjectWinsOverGlobalByName;
@@ -179,16 +187,85 @@ var
   mIssues: TAtlasTaskIssues;
 begin
   mIssues := nil;
-  mProject := TAtlasTasks.Parse('{"tasks":[{"name":"Prüfen","command":"projekt"}]}', False, mIssues);
+  mProject := TAtlasTasks.Parse('{"tasks":[{"name":"Prüfen","command":"projekt"}]}', TAtlasTaskOrigin.Project,
+    mIssues);
   mGlobal := TAtlasTasks.Parse('{"tasks":[{"name":"prüfen","command":"global"},{"name":"Format",' +
-    '"command":"fmt"}]}', True, mIssues);
-  mMerged := TAtlasTasks.Merge(mProject, mGlobal);
+    '"command":"fmt"}]}', TAtlasTaskOrigin.Global, mIssues);
+  mMerged := TAtlasTasks.Merge(mProject, nil, mGlobal);
   Assert.AreEqual(2, Integer(Length(mMerged)));
   Assert.AreEqual('projekt', mMerged[0].Command);
   Assert.AreEqual('Format', mMerged[1].Name);
-  Assert.IsTrue(mMerged[1].Global);
+  Assert.AreEqual<TAtlasTaskOrigin>(TAtlasTaskOrigin.Global, mMerged[1].Origin);
   Assert.AreEqual(1, TAtlasTasks.IndexOf(mMerged, 'FORMAT'));
   Assert.AreEqual(-1, TAtlasTasks.IndexOf(mMerged, 'fehlt'));
+end;
+
+/// <summary>Namen und Herkunft der zusammengeführten Aufgaben als „Name:Herkunft“ mit „|“.</summary>
+function NamesWithOrigin(const ATasks: TAtlasTaskDefinitions): string;
+var
+  mTask: TAtlasTaskDefinition;
+begin
+  Result := '';
+  for mTask in ATasks do
+  begin
+    if Result <> '' then
+    begin
+      Result := Result + '|';
+    end;
+    Result := Result + mTask.Name + ':' + cOriginNames[mTask.Origin];
+  end;
+end;
+
+procedure TAtlasTaskDefinitionsTests.GroupSitsBetweenProjectAndGlobal;
+var
+  mProject, mGroup, mGlobal, mMerged: TAtlasTaskDefinitions;
+  mIssues: TAtlasTaskIssues;
+begin
+  mIssues := nil;
+  mProject := TAtlasTasks.Parse('{"tasks":[{"name":"Prüfen","command":"projekt"}]}', TAtlasTaskOrigin.Project,
+    mIssues);
+  mGroup := TAtlasTasks.Parse('{"tasks":[{"name":"prüfen","command":"gruppe"},{"name":"Format","command":"fmt-g"},' +
+    '{"name":"Nur-Gruppe","command":"g"}]}', TAtlasTaskOrigin.Group, mIssues);
+  mGlobal := TAtlasTasks.Parse('{"tasks":[{"name":"FORMAT","command":"fmt-global"},{"name":"nur-gruppe",' +
+    '"command":"x"},{"name":"Global","command":"y"}]}', TAtlasTaskOrigin.Global, mIssues);
+  mMerged := TAtlasTasks.Merge(mProject, mGroup, mGlobal);
+  Assert.AreEqual('Prüfen:project|Format:group|Nur-Gruppe:group|Global:global', NamesWithOrigin(mMerged),
+    'Projekt vor Gruppe vor global, je Name die nähere Quelle; erst die Aufgaben des Projekts, dann der Gruppe');
+  Assert.AreEqual('projekt', mMerged[0].Command);
+  Assert.AreEqual('fmt-g', mMerged[1].Command);
+  Assert.AreEqual<TAtlasTaskOrigin>(TAtlasTaskOrigin.Group, mMerged[2].Origin);
+end;
+
+procedure TAtlasTaskDefinitionsTests.MergeWithoutGroupKeepsProjectBeforeGlobal;
+var
+  mProject, mGlobal: TAtlasTaskDefinitions;
+  mIssues: TAtlasTaskIssues;
+begin
+  mIssues := nil;
+  mProject := TAtlasTasks.Parse('{"tasks":[{"name":"A","command":"a"}]}', TAtlasTaskOrigin.Project, mIssues);
+  mGlobal := TAtlasTasks.Parse('{"tasks":[{"name":"B","command":"b"}]}', TAtlasTaskOrigin.Global, mIssues);
+  Assert.AreEqual('A:project|B:global', NamesWithOrigin(TAtlasTasks.Merge(mProject, nil, mGlobal)));
+  Assert.AreEqual('B:global', NamesWithOrigin(TAtlasTasks.Merge(nil, nil, mGlobal)), 'ohne Projekt nur global');
+  Assert.AreEqual('A:project', NamesWithOrigin(TAtlasTasks.Merge(mProject, nil, nil)));
+  Assert.AreEqual('', NamesWithOrigin(TAtlasTasks.Merge(nil, nil, nil)));
+end;
+
+procedure TAtlasTaskDefinitionsTests.InvalidGroupEntriesDoNotShadowGlobalOnes;
+var
+  mGroup, mGlobal, mMerged: TAtlasTaskDefinitions;
+  mIssues: TAtlasTaskIssues;
+begin
+  mIssues := nil;
+  // Ohne command fällt der Eintrag der Gruppe weg; der gleichnamige globale gilt dann. Doppelt in der Datei der
+  // Gruppe: die erste gilt, die zweite meldet DuplicateName.
+  mGroup := TAtlasTasks.Parse('{"tasks":[{"name":"Kaputt"},{"name":"Zwei","command":"eins"},' +
+    '{"name":"zwei","command":"zwei"},42]}', TAtlasTaskOrigin.Group, mIssues);
+  Assert.AreEqual('Kaputt MissingCommand|zwei DuplicateName|tasks[3] TaskType', IssueList(mIssues));
+  mGlobal := TAtlasTasks.Parse('{"tasks":[{"name":"kaputt","command":"global"}]}', TAtlasTaskOrigin.Global,
+    mIssues);
+  mMerged := TAtlasTasks.Merge(nil, mGroup, mGlobal);
+  Assert.AreEqual('Zwei:group|kaputt:global', NamesWithOrigin(mMerged));
+  Assert.AreEqual('eins', mMerged[0].Command);
 end;
 
 procedure TAtlasTaskDefinitionsTests.VariablesAreExpanded;
@@ -202,7 +279,7 @@ begin
   mTasks := TAtlasTasks.Parse('{"tasks":[{"name":"A","command":"${BDS}\\bin\\dcc32.exe",' +
     '"args":["${file}","-E${fileDir}","${config}/${platform}","${groupDir}","${unbekannt}"],' +
     '"env":{"OUT":"${projectDir}\\out"}},{"name":"B","command":"b","cwd":"Tools"},' +
-    '{"name":"C","command":"c"}]}', False, mIssues);
+    '{"name":"C","command":"c"}]}', TAtlasTaskOrigin.Project, mIssues);
   mVariables := Default(TAtlasTaskVariables);
   mVariables.ProjectDir := 'C:\Projekt';
   mVariables.GroupDir := 'C:\Gruppe';
@@ -245,7 +322,7 @@ begin
   mTasks := TAtlasTasks.Parse('{"tasks":[{"name":"Prüfung","command":"a","group":"check"},' +
     '{"name":"Aus","command":"b","group":"check","beforeBuild":"off"},' +
     '{"name":"Test","command":"c","group":"test","beforeBuild":"warn"},' +
-    '{"name":"Doku","command":"d"}]}', False, mIssues);
+    '{"name":"Doku","command":"d"}]}', TAtlasTaskOrigin.Project, mIssues);
   Assert.AreEqual<TAtlasTaskBeforeBuild>(TAtlasTaskBeforeBuild.Block,
     mTasks[0].BeforeBuildFor(TAtlasTaskBeforeBuild.Block));
   Assert.AreEqual<TAtlasTaskBeforeBuild>(TAtlasTaskBeforeBuild.Off,
