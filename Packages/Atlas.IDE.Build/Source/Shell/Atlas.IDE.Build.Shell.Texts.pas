@@ -22,7 +22,8 @@ type
     SettingsTasksBeforeBuildWarn, SettingsTasksBeforeBuildBlock, SettingsTasksSaveBeforeRun,
     SettingsTasksRunChecksParallel, SettingsTasksOnlyFindings, SettingsBuildCompilerSwitches,
     SettingsBuildSwitchesInStatusBar, SettingsStopRunningProgram, SettingsStopRunningProgramAsk,
-    SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, ModuleName);
+    SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, TasksSetupCommand,
+    SettingsTasksSuggestSetup, ModuleName);
 
   TAtlasBuildTexts = class
   public
@@ -80,6 +81,8 @@ const
      'fragen',
      'beenden',
      'nichts tun',
+     'Projektaufgaben einrichten …',
+     'Projektaufgaben vorschlagen, wenn ein Projekt Skripte, aber keine Aufgaben hat (Schnellaktion der Willkommensseite)',
      'Build-Werkzeuge'),
     ('Start profile: …',
      'Run task …',
@@ -122,6 +125,8 @@ const
      'ask',
      'stop it',
      'do nothing',
+     'Set up project tasks …',
+     'Suggest project tasks when a project has scripts but no tasks (quick action of the welcome page)',
      'Build tools'));
 
 { TAtlasBuildTexts }

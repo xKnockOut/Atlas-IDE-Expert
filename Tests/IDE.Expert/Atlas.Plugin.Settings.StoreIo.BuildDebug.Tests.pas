@@ -336,6 +336,7 @@ begin
   Assert.IsTrue(mSettings.TasksSaveBeforeRun);
   Assert.IsFalse(mSettings.TasksRunChecksParallel);
   Assert.IsFalse(mSettings.TasksOnlyFindings);
+  Assert.IsTrue(mSettings.TasksSuggestSetup, 'Einrichtung vorschlagen standardmäßig an (#2298)');
   // Normalisieren: Groß-/Kleinschreibung egal, Unbekanntes = off.
   mSettings.TasksBeforeBuild := ' Block ';
   mSettings.Normalize;
@@ -357,6 +358,7 @@ begin
   mSettings.TasksSaveBeforeRun := False;
   mSettings.TasksRunChecksParallel := True;
   mSettings.TasksOnlyFindings := True;
+  mSettings.TasksSuggestSetup := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -367,6 +369,7 @@ begin
   Assert.IsFalse(mLoaded.TasksSaveBeforeRun);
   Assert.IsTrue(mLoaded.TasksRunChecksParallel);
   Assert.IsTrue(mLoaded.TasksOnlyFindings);
+  Assert.IsFalse(mLoaded.TasksSuggestSetup);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.BuildGateTimeoutOption;
