@@ -2001,6 +2001,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.CoveredBy.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Profile.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Profile.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.TestProfileTexts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.TestProfile.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.TestProfileTexts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.TestProfile.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Lens.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Lens.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.LensLayout.Tests.pas"/>

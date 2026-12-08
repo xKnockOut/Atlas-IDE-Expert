@@ -100,6 +100,8 @@ type
     cMaxTestsFlakyRuns = Atlas.Plugin.Settings.Values.Build.cMaxTestsFlakyRuns;
     cMinTestsMutationTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMinTestsMutationTimeoutSec;
     cMaxTestsMutationTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMaxTestsMutationTimeoutSec;
+    cMinTestsProfileWideUnits = Atlas.Plugin.Settings.Values.Build.cMinTestsProfileWideUnits;
+    cMaxTestsProfileWideUnits = Atlas.Plugin.Settings.Values.Build.cMaxTestsProfileWideUnits;
     cMinTestsBoundaryMax = Atlas.Plugin.Settings.Values.Build.cMinTestsBoundaryMax;
     cMaxTestsBoundaryMax = Atlas.Plugin.Settings.Values.Build.cMaxTestsBoundaryMax;
     cMinTestsLogMaxLines = Atlas.Plugin.Settings.Values.Build.cMinTestsLogMaxLines;
@@ -548,6 +550,7 @@ type
     property TestsMutationTimeoutSec: Integer read FBuild.TestsMutationTimeoutSec
       write FBuild.TestsMutationTimeoutSec;
     property TestsMutationOperators: string read FBuild.TestsMutationOperators write FBuild.TestsMutationOperators;
+    property TestsProfileWideUnits: Integer read FBuild.TestsProfileWideUnits write FBuild.TestsProfileWideUnits;
     property BuildZeroHints: Boolean read FBuild.BuildZeroHints write FBuild.BuildZeroHints;
     property ShowInterfaceCost: Boolean read FBuild.ShowInterfaceCost write FBuild.ShowInterfaceCost;
     property BuildSummary: Boolean read FBuild.BuildSummary write FBuild.BuildSummary;

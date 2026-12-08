@@ -50,7 +50,7 @@ Das Plugin besteht aus dem Kern `Atlas.IDE.Base` und 15 Modulen. Man installiert
 | `Atlas.IDE.Bookmarks` | Notizen, benannte und schnelle Lesezeichen, TODO-Liste | 54 | `bookmarks.enabled` |
 | `Atlas.IDE.Build` | Build-Werkzeuge: Bauen beim Öffnen, Projektaufgaben, Startprofile, Compiler-Schalter | 47 | `buildTools.enabled` |
 | `Atlas.IDE.Rules` | Prüfregeln: Regel-Editor, Baseline und Unterdrückungen, Compilermeldungen in die Baseline, Eigenschaftsregeln für Formulare, Sammelkorrektur, Fehler der IDE (Error Insight) neben den Befunden; Regel am Befund unterdrücken, einstellen, abschalten (ohne das Modul bleiben nur die Befunde und „Regel erklären“) | 40 | `ruleChecks.enabled` |
-| `Atlas.IDE.Tests` | DUnitX-Läufer, Test am Cursor, Code Lens, Marken „getestet von“, ungetestete Methoden, betroffene Tests, Assistent „DUnitX-Testunit zu Unit …“, Leckprüfung einrichten | 118 | `tests.enabled` |
+| `Atlas.IDE.Tests` | DUnitX-Läufer, Test am Cursor, Code Lens, Marken „getestet von“, ungetestete Methoden, Steckbrief eines Tests („Was läuft durch diesen Test?“), betroffene Tests, Assistent „DUnitX-Testunit zu Unit …“, Leckprüfung einrichten | 118 | `tests.enabled` |
 | `Atlas.IDE.BuildPipeline` | Builds auf Auftrag (auch für MCP), Prüfung vor dem Kompilieren, Release-Wächter, Bewertung und Build-Zusammenfassung | 17 | `buildPipeline.enabled` |
 | `Atlas.IDE.Assistants` | KI-Assistenten: Builds über `build_project` und Änderungen an offenen Dateien durch MCP-Clients, eigene Optionsseite | 86 | `assistants.enabled` |
 | `Atlas.IDE.Help` | F1-Hilfe: Seiten zu Regeln, Einstellungen und Fenstern der Doku | 21 | `help.enabled` |

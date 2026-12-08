@@ -58,7 +58,8 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Semantics.Impact;
+  Atlas.Common.Semantics.Impact,
+  Atlas.Tests.SourceText;
 
 const
   cBasisFile = 'C:\P\Basis.pas';
@@ -210,26 +211,6 @@ begin
   Result := AText <> '';
 end;
 
-/// <summary>0-basierte Zeile, in der AMarker zuerst in AText vorkommt.</summary>
-function LineOf(const AText, AMarker: string): Integer;
-var
-  mIndex, mScan: Integer;
-begin
-  mIndex := Pos(AMarker, AText);
-  if mIndex = 0 then
-  begin
-    Assert.Fail(Format('"%s" nicht gefunden', [AMarker]));
-  end;
-  Result := 0;
-  for mScan := 1 to mIndex - 1 do
-  begin
-    if AText[mScan] = #10 then
-    begin
-      Inc(Result);
-    end;
-  end;
-end;
-
 { TTestProfileTests }
 
 procedure TTestProfileTests.Setup;
@@ -263,7 +244,7 @@ begin
     end;
   // Die Stelle steht auf dem Namen der Testmethode im Rumpf: eine Zeile unter dem Kopf.
   Result := TTestProfile.Determine(FResolver, FIndex, cTestFile, cUnitTests,
-    LineOf(cUnitTests, AMarker) + 1, 0, mRequest, nil);
+    TTestSource.LineOf(cUnitTests, AMarker) + 1, 0, mRequest, nil);
 end;
 
 function TTestProfileTests.MethodsOf(const AResult: TTestProfileResult; const AUnitName: string): string;
@@ -384,7 +365,7 @@ begin
     end;
   // Mitten im Rumpf von Twice (Zeile des ersten Pruefe).
   mFound := TTestProfile.Determine(FResolver, FIndex, cTestFile, cUnitTests,
-    LineOf(cUnitTests, 'procedure TBaselineTests.Twice;') + 2, 3, mRequest, nil);
+    TTestSource.LineOf(cUnitTests, 'procedure TBaselineTests.Twice;') + 2, 3, mRequest, nil);
   Assert.IsTrue(mFound.Found);
   Assert.AreEqual('Basis.Tests.TBaselineTests.Twice', mFound.TestName);
   Assert.AreEqual('Pruefe', MethodsOf(mFound, 'Basis'));

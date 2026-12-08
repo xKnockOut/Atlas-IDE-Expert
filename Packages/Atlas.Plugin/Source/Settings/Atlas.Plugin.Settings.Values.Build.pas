@@ -49,6 +49,10 @@ const
   cMinTestsMutationTimeoutSec = 5;
   cMaxTestsMutationTimeoutSec = 3600;
   cDefaultTestsMutationTimeoutSec = 60;
+  /// <summary>Grenzen und Vorgabe für tests.profile.wideUnits (#2627).</summary>
+  cMinTestsProfileWideUnits = 1;
+  cMaxTestsProfileWideUnits = 200;
+  cDefaultTestsProfileWideUnits = 8;
   /// <summary>Grenzen und Vorgabe für tests.boundaryCases.maxCases (#2173).</summary>
   cMinTestsBoundaryMax = 1;
   cMaxTestsBoundaryMax = 200;
@@ -275,6 +279,9 @@ type
     /// <summary>Zeitlimit je Mutant für die Tests in Sekunden (#1460, tests.mutation.timeoutSec),
     /// cMinTestsMutationTimeoutSec bis cMaxTestsMutationTimeoutSec; überschritten zählt als erkannt.</summary>
     TestsMutationTimeoutSec: Integer;
+    /// <summary>Ab so vielen berührten Units gilt ein Test im Steckbrief als „breit“ (#2627, tests.profile.wideUnits),
+    /// cMinTestsProfileWideUnits bis cMaxTestsProfileWideUnits.</summary>
+    TestsProfileWideUnits: Integer;
     /// <summary>Operatoren des Mutationslaufs (#1460, tests.mutation.operators), Kennungen wie "boundary,
     /// equality"; leer = alle.</summary>
     TestsMutationOperators: string;
@@ -481,6 +488,7 @@ begin
   TestsFlakyRuns := EnsureRange(TestsFlakyRuns, cMinTestsFlakyRuns, cMaxTestsFlakyRuns);
   TestsMutationTimeoutSec := EnsureRange(TestsMutationTimeoutSec, cMinTestsMutationTimeoutSec,
     cMaxTestsMutationTimeoutSec);
+  TestsProfileWideUnits := EnsureRange(TestsProfileWideUnits, cMinTestsProfileWideUnits, cMaxTestsProfileWideUnits);
   TestsMutationOperators := Trim(TestsMutationOperators);
   TestsBoundaryMax := EnsureRange(TestsBoundaryMax, cMinTestsBoundaryMax, cMaxTestsBoundaryMax);
   TestsListsRunKey := EnsureRange(TestsListsRunKey, 0, $FFFF);
@@ -589,6 +597,7 @@ begin
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationTimeoutSec := cDefaultTestsMutationTimeoutSec;
+  TestsProfileWideUnits := cDefaultTestsProfileWideUnits;
   TestsMutationOperators := '';
 end;
 
@@ -632,6 +641,7 @@ begin
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Number('TestsMutationTimeoutSec', TestsMutationTimeoutSec);
+  AIo.Number('TestsProfileWideUnits', TestsProfileWideUnits);
   AIo.Text('TestsMutationOperators', TestsMutationOperators);
 end;
 

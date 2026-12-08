@@ -2412,6 +2412,21 @@
       "x-captionEn": "Time limit per mutant (seconds)",
       "x-issue": "#1460"
     },
+    "TestsProfileWideUnits": {
+      "description": "Steckbrief eines Tests („Was läuft durch diesen Test?“): Ab so vielen berührten Units (1 bis 200) gilt der Test als „breit“, also eher als Integrationstest denn als schmaler Unit-Test. Testunits, RTL und VCL zählen nicht.",
+      "type": "integer",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 200,
+      "x-key": "tests.profile.wideUnits",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Zahl",
+      "x-caption": "Test gilt als breit ab Units",
+      "x-captionEn": "Test counts as wide from units",
+      "x-issue": "#2627"
+    },
     "TestsMutationOperators": {
       "description": "Operatoren des Mutationslaufs, getrennt durch Komma: boundary, equality, logical, not, arithmetic, increment, boolean, number, statement, exit. Leer = alle.",
       "type": "string",

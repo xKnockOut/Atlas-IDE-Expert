@@ -50,7 +50,7 @@ The plugin consists of the core `Atlas.IDE.Base` and 15 modules. Install Base pl
 | `Atlas.IDE.Bookmarks` | Notes, named and quick bookmarks, TODO list | 54 | `bookmarks.enabled` |
 | `Atlas.IDE.Build` | Build tools: build on open, project tasks, start profiles, compiler switches | 47 | `buildTools.enabled` |
 | `Atlas.IDE.Rules` | Rule checks: rule editor, baseline and suppressions, compiler messages into the baseline, form property rules, bulk fix, IDE errors (Error Insight) next to the findings; suppress, configure and disable a rule from a finding (without the module only the findings and “Explain rule” remain) | 40 | `ruleChecks.enabled` |
-| `Atlas.IDE.Tests` | DUnitX runner, test at cursor, code lens, “tested by” marks, untested methods, affected tests, wizard “DUnitX test unit for unit …”, leak check setup | 118 | `tests.enabled` |
+| `Atlas.IDE.Tests` | DUnitX runner, test at cursor, code lens, “tested by” marks, untested methods, “what runs through this test?” profile, affected tests, wizard “DUnitX test unit for unit …”, leak check setup | 118 | `tests.enabled` |
 | `Atlas.IDE.BuildPipeline` | Builds on request (also for MCP), check before compiling, release guard, verdict and build summary | 17 | `buildPipeline.enabled` |
 | `Atlas.IDE.Assistants` | AI assistants: builds through `build_project` and changes to open files by MCP clients, own options page | 86 | `assistants.enabled` |
 | `Atlas.IDE.Help` | F1 help: rule, setting and window pages of the documentation | 21 | `help.enabled` |
