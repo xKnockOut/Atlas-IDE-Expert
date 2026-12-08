@@ -8,6 +8,9 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [2.4.0-rc.3] - 2026-12-08
 
+### Neu
+- Fenster „Atlas-Doku“ (#2430): In einer Projektgruppe stehen die Projekte oben, je mit Abdeckung, und ihre Units darunter; eine Unit mehrerer Projekte steht unter jedem. `atlas/docTree` nennt dazu die Projekte (`projects`).
+
 ### Geändert
 - Atlas-Prüfung beim Tippen schneller: Die Regel `unused-public-member` merkt sich je Datei, wo ihre öffentlichen Mitglieder in den anderen Dateien gebraucht werden, und liest die anderen Dateien erst wieder, wenn sich eine davon oder die eigene Schnittstelle ändert. Im Atlas-Quelltext sinkt die Prüfzeit je Änderung von 1,6–2,0 s auf 0,8–1,0 s. Das Diagnoselog nennt bei `textDocument/diagnostic` jetzt die langsamste Regel und die Prüfdauer (`slowRule`, `checkMs`).
 
@@ -23,6 +26,8 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 - „Alle sicheren Treffer von project-form-comment korrigieren …“ im Fenster „Atlas-Prüfung“ (ebenso `--fix project-form-comment` und MCP `fix_findings`) korrigierte nichts: Die Sammelkorrektur übersprang jede Korrektur, die außer der .dpr auch die .dproj anpasst, als unsicher. Jetzt ändert sie beide; die Vorschau zeigt die .dproj im Diff der .dpr, und wer die .dpr wählt, bekommt die .dproj mit.
 - AtlasServer belegt beim Indizieren großer Projektgruppen deutlich weniger Speicher: Units aus dem Bibliothekspfad außerhalb des Delphi-Ordners (Komponenten, eigener Code) stehen in einem gemeinsamen Cache für alle Projekte mit gleichen Defines statt im Cache jedes Projekts. Bisher schrieb jedes Projekt der Gruppe alle diese Units der ganzen Gruppe in seinen eigenen Cache, bei jedem Start erneut, und hielt die Kopie bis zum Ende seines Aufbaus im Speicher (gemessen bis 7,8 GB bei 24 Projekten). Der Cache-Ordner wird dadurch auch viel kleiner, und der Aufbau ist schneller.
 - Fenster „Atlas-Doku“: Der Baum hielt beim Aufbau alle Units des Projekts gleichzeitig geparst im Speicher (Atlas-Gruppe: 1,3 GB Spitze, danach 0,66 GB mehr); jetzt nur die Unit, die gerade gezählt wird.
+- Fenster „Atlas-Doku“ (#2430): Nach einem Projektwechsel zeigte es weiter Baum und Seite des vorigen Projekts. Es lädt jetzt neu und zeigt einen Baum erst, wenn er das aktive Projekt nennt; der Server gibt einen älteren Baum nur noch zum selben Projekt als `stale` aus.
+- Tooltips an Symbolen in der Atlas-Spalte und der Rinne (Fehler, Warnung, Hinweis, Code-Aktion, Überschreibungen, Notizen, Lesezeichen, Rekursion) schließen nicht mehr sofort, wenn die Maus das Symbol verlässt: Wie beim Hover im Text bleiben sie 300 ms stehen, so dass die Maus die Links darin erreicht (etwa „Alle Code-Aktionen …“). Über dem Tooltip bleibt er offen.
 
 ## [2.4.0-rc.2] - 2026-12-07
 
