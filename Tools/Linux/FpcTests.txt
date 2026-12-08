@@ -280,6 +280,7 @@ Atlas.IDE.Debugger.Debug.ExceptionRules.Tests
 Lsp.CompactJson.Tests
 Lsp.CompilerBaseline.Tests
 Lsp.CompilerSwitches.Tests
+Lsp.ProjectOptions.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
@@ -485,6 +486,7 @@ Atlas.Common.Projects.DprojEditor.Tests
 Atlas.Common.Projects.MissingUnit.Tests
 Atlas.Common.Projects.PackageReader.Tests
 Atlas.Common.Projects.ProjectFileEdits.Tests
+Atlas.Common.Projects.Options.Tests
 Atlas.Common.Query.Engine.Tests
 Atlas.Common.Query.Language.Tests
 Atlas.Common.Rationale.References.Tests
@@ -923,6 +925,8 @@ Atlas.IDE.Build.Shell.Texts.Tests
 Atlas.IDE.Build.StartProfiles.Texts.Tests
 Atlas.IDE.Build.OpenBuild.Hosting.Texts.Tests
 Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.Tests
+Atlas.IDE.Build.ProjectOptions.View.Tests
+Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
