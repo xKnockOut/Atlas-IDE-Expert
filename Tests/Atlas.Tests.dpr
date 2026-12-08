@@ -443,6 +443,7 @@ uses
   Rules.Builtin.Testing.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Testing.Tests.pas',
   Rules.Builtin.Testing.AreEqual.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.Tests.pas',
   Rules.Builtin.Testing.AssertPass.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.Tests.pas',
+  Rules.Builtin.Testing.WillRaise.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.Tests.pas',
   Rules.Builtin.PowerArguments.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.PowerArguments.Tests.pas',
   Rules.Builtin.Testing.Asserts.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.Tests.pas',
   Rules.Builtin.Testing.LeakMonitor.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Testing.LeakMonitor.Tests.pas',
@@ -3429,6 +3430,7 @@ uses
   Rules.Builtin.Testing in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.pas',
   Rules.Builtin.Testing.AreEqual in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas',
   Rules.Builtin.Testing.AssertPass in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas',
+  Rules.Builtin.Testing.WillRaise in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.pas',
   Rules.Builtin.PowerArguments in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas',
   Rules.Builtin.Testing.Asserts in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas',
   Rules.Builtin.Testing.Attributes in '..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.Attributes.pas',
@@ -4973,8 +4975,18 @@ uses
   Atlas.IDE.Analysis.DialogSmoke.Tests in 'IDE.Expert\Atlas.IDE.Analysis.DialogSmoke.Tests.pas',
   Atlas.IDE.Rules.BulkFix.Hosting.Dialog.Tests in 'IDE.Expert\Atlas.IDE.Rules.BulkFix.Hosting.Dialog.Tests.pas',
   Atlas.IDE.Assistants.Access.Hosting.LinkDiffView in '..\Packages\Atlas.IDE.Assistants\Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.pas',
-  Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests in 'IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests.pas';
-
+  Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests in 'IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests.pas',
+  Atlas.IDE.Base.Foundation.SelfTest in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.SelfTest.pas',
+  Atlas.IDE.SelfTest.Scenarios.Contract in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Contract.pas',
+  Atlas.IDE.SelfTest.Scenarios.Conditions in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Conditions.pas',
+  Atlas.IDE.SelfTest.Scenarios.Places in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Places.pas',
+  Atlas.IDE.SelfTest.Scenarios.Reader in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Reader.pas',
+  Atlas.IDE.SelfTest.Scenarios.Conditions.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Conditions.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Places.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Places.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Reader.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Reader.Tests.pas',
+  Atlas.IDE.SelfTest.Shell.Texts in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Texts.pas',
+  Atlas.IDE.SelfTest.Shell.Texts.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Schema.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas';
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}
 

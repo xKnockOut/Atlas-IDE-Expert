@@ -1,0 +1,438 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/xKnockOut/Atlas-IDE-Expert/main/schemas/selftest-scenario.schema.json",
+  "title": "Atlas-Selbsttest: Szenariodatei",
+  "description": "Ein Satz von Szenarien für den Selbsttest des IDE-Plugins (#3638), z. B. Tests/Ide/Scenarios/smoke.json. Ein Szenario öffnet eine Datei des Demo-Projekts, setzt den Cursor, führt Schritte aus und prüft, was Atlas anzeigt (Prüfpunkte der Module, Atlas.IDE.Base.Foundation.SelfTest). Unbekannte Schlüssel sind ein Fehler: Ein Tippfehler soll sich nicht still als „keine Erwartung“ auswirken. Der Leser (Atlas.IDE.SelfTest.Scenarios.Reader) erzwingt dieselben Regeln.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenarios"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "set": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Kennung des Satzes (für ATLAS_SELFTEST); ohne Angabe der Dateiname ohne Endung."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name des Satzes im Fenster."
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Projektdatei der Szenarien, relativ zum Ordner der Szenariodatei."
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 600000,
+      "default": 5000,
+      "description": "Zeitgrenze der Szenarien dieses Satzes in Millisekunden."
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/scenario"
+      }
+    }
+  },
+  "definitions": {
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "area"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "description": "Eindeutige Kennung im Satz (Buchstaben, Ziffern, Punkt, Minus, Unterstrich), z. B. completion.create."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name des Szenarios im Fenster und im Bericht."
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Bereich im Baum des Fensters (z. B. Completion, Hover, Problems)."
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Projektdatei, relativ zum Ordner der Szenariodatei; ohne Angabe die des Satzes."
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Datei im Projekt, relativ zum Ordner des Projekts; die Datei wird geöffnet. Ohne Handschritt Pflicht."
+        },
+        "place": {
+          "$ref": "#/definitions/place"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/step"
+          },
+          "description": "Schritte in dieser Reihenfolge: Befehl ausführen, Taste drücken, auf einen Prüfpunkt warten."
+        },
+        "expect": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/expectation"
+          },
+          "description": "Erwartungen nach den Schritten; alle müssen gelten."
+        },
+        "noLogException": {
+          "type": "boolean",
+          "default": true,
+          "description": "Eine Ausnahme im atlas.log während des Szenarios gilt als Fehler (Vorgabe true)."
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 600000,
+          "description": "Zeitgrenze des Szenarios in Millisekunden; ohne Angabe die des Satzes."
+        },
+        "manual": {
+          "type": "boolean",
+          "default": false,
+          "description": "Handschritt: Das Fenster zeigt manualText und wartet auf „bestanden“ oder „nicht bestanden“."
+        },
+        "manualText": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Anweisung für den Handschritt."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "manual"
+            ],
+            "properties": {
+              "manual": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "manualText"
+            ]
+          },
+          "else": {
+            "required": [
+              "file",
+              "expect"
+            ],
+            "properties": {
+              "expect": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "step": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "command"
+          ],
+          "properties": {
+            "command": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Kennung eines Atlas-Befehls (Palette, z. B. Atlas.DocBrowser)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Tastenkürzel als Text, z. B. Ctrl+Space; es muss einem Befehl oder einer Taste eines Moduls entsprechen."
+            }
+          }
+        },
+        {
+          "$ref": "#/definitions/waitStep"
+        }
+      ]
+    },
+    "waitStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "waitFor"
+      ],
+      "properties": {
+        "waitFor": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Wartet, bis die Bedingung für den Prüfpunkt gilt (nie auf eine feste Pause)."
+        },
+        "argument": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 600000,
+          "description": "Wie lange gewartet wird; ohne Angabe die Zeitgrenze des Szenarios."
+        },
+        "contains": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Der Wert enthält den Text (bei einer Liste: ein Eintrag enthält ihn), mit Groß- und Kleinschreibung."
+        },
+        "equals": {
+          "description": "Der Wert ist gleich: ein Text gegen einen Text, eine Liste von Texten gegen eine Liste (Reihenfolge zählt).",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ein Eintrag der Liste ist gleich dem Text (bei einem Text: der ganze Text)."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Anzahl der Einträge der Liste (ein Text zählt 0 oder 1)."
+        },
+        "countAtLeast": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Mindestens so viele Einträge."
+        },
+        "empty": {
+          "const": true,
+          "description": "Der Wert ist leer (Liste ohne Einträge, Text ''); nur true ist erlaubt."
+        },
+        "notEmpty": {
+          "const": true,
+          "description": "Der Wert ist nicht leer; nur true ist erlaubt."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "contains"
+          ]
+        },
+        {
+          "required": [
+            "equals"
+          ]
+        },
+        {
+          "required": [
+            "item"
+          ]
+        },
+        {
+          "required": [
+            "count"
+          ]
+        },
+        {
+          "required": [
+            "countAtLeast"
+          ]
+        },
+        {
+          "required": [
+            "empty"
+          ]
+        },
+        {
+          "required": [
+            "notEmpty"
+          ]
+        }
+      ]
+    },
+    "expectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "probe"
+      ],
+      "properties": {
+        "probe": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Kennung des Prüfpunkts („bereich.name“, z. B. completion.items); die Module nennen sie über IAtlasSelfTestSource."
+        },
+        "argument": {
+          "type": "string",
+          "description": "Argument des Prüfpunkts, z. B. die Datei bei problems.forFile."
+        },
+        "maxMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000,
+          "description": "Höchstzeit in Millisekunden nach dem letzten Schritt; länger gilt als „zu langsam“. Ohne Angabe nur die Zeitgrenze des Szenarios."
+        },
+        "contains": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Der Wert enthält den Text (bei einer Liste: ein Eintrag enthält ihn), mit Groß- und Kleinschreibung."
+        },
+        "equals": {
+          "description": "Der Wert ist gleich: ein Text gegen einen Text, eine Liste von Texten gegen eine Liste (Reihenfolge zählt).",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ein Eintrag der Liste ist gleich dem Text (bei einem Text: der ganze Text)."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Anzahl der Einträge der Liste (ein Text zählt 0 oder 1)."
+        },
+        "countAtLeast": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Mindestens so viele Einträge."
+        },
+        "empty": {
+          "const": true,
+          "description": "Der Wert ist leer (Liste ohne Einträge, Text ''); nur true ist erlaubt."
+        },
+        "notEmpty": {
+          "const": true,
+          "description": "Der Wert ist nicht leer; nur true ist erlaubt."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "contains"
+          ]
+        },
+        {
+          "required": [
+            "equals"
+          ]
+        },
+        {
+          "required": [
+            "item"
+          ]
+        },
+        {
+          "required": [
+            "count"
+          ]
+        },
+        {
+          "required": [
+            "countAtLeast"
+          ]
+        },
+        {
+          "required": [
+            "empty"
+          ]
+        },
+        {
+          "required": [
+            "notEmpty"
+          ]
+        }
+      ]
+    },
+    "place": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Stelle in der Datei, an der das Szenario beginnt (Zählung ab 1). Entweder line (mit column) oder afterText (mit occurrence).",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Ohne Angabe die erste Spalte."
+        },
+        "afterText": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Der Cursor steht direkt hinter dem Vorkommen dieses Textes."
+        },
+        "occurrence": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Das wievielte Vorkommen; ohne Angabe das erste."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "line"
+          ],
+          "not": {
+            "required": [
+              "occurrence"
+            ]
+          }
+        },
+        {
+          "required": [
+            "afterText"
+          ],
+          "not": {
+            "required": [
+              "column"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -27,6 +27,9 @@ type
   TAtlasTaskMatcherKind = (None, Dcc, Pwsh, MsBuild, Generic, Custom);
   TAtlasTaskSeverity = (Error, Warning, Info);
   TAtlasTaskOutcome = (Finished, ProgramMissing, StartFailed, TimedOut, Cancelled);
+  /// <summary>Aus welcher Datei eine Aufgabe stammt (#2297): atlas.json neben der .dproj, neben der .groupproj der
+  /// geöffneten Gruppe oder die globale settings.json; bei gleichem Namen gilt die nähere Quelle.</summary>
+  TAtlasTaskOrigin = (Project, Group, Global);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Muster einer Aufgabe; bei Custom mit regulärem Ausdruck und Zuordnung eigener Wörter.</summary>
@@ -60,8 +63,8 @@ type
     /// <summary>beforeBuild der Aufgabe; nur mit HasBeforeBuild.</summary>
     HasBeforeBuild: Boolean;
     BeforeBuild: TAtlasTaskBeforeBuild;
-    /// <summary>Aus der globalen Datei (%APPDATA%\Atlas\settings.json).</summary>
-    Global: Boolean;
+    /// <summary>Datei, aus der die Aufgabe stammt (Vorgabe Projekt).</summary>
+    Origin: TAtlasTaskOrigin;
     /// <summary>Verhalten vor dem Build: eigenes beforeBuild, sonst AGlobal für Gruppe check, sonst Off.</summary>
     function BeforeBuildFor(AGlobal: TAtlasTaskBeforeBuild): TAtlasTaskBeforeBuild;
     /// <summary>Befehlszeile zum Anzeigen: Programm und Argumente mit Leerzeichen.</summary>

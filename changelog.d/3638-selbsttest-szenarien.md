@@ -1,0 +1,2 @@
+### Tests
+- Selbsttest der IDE (#3638): Das neue Modul `Atlas.IDE.SelfTest` (nur im Testprofil, nicht im Release-Paket) liest Szenariodateien (`Tests/Ide/Scenarios/*.json`, Schema `schemas/selftest-scenario.schema.json`) und gleicht ihre Erwartungen mit Prüfpunkten der anderen Module ab (`Atlas.IDE.Base.Foundation.SelfTest`). Ein Szenario mit Fehler in der Datei wird als ungültig mit Grund und Zeile gemeldet, die übrigen laufen weiter. Lesen, Abgleichen und Stellen sind ohne VCL getestet.
