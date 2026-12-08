@@ -184,6 +184,8 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.Content.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Builder.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Freshness.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.Gaps.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.Coverage.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ControlFlow.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.FlowSignatures.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.InheritedMembers.Tests.pas"/>
