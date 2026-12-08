@@ -43,6 +43,10 @@ type
     procedure RuleProjectsNamingFromIdeContext;
     [Test]
     procedure JobsWithoutInstallation;
+    /// <summary>Projekte mit gleichen Defines und Bibliothekspfaden teilen den Cache der Units aus dem
+    /// Bibliothekspfad, andere Defines bekommen einen eigenen; ohne Installation gibt es keinen.</summary>
+    [Test]
+    procedure RequestsShareLibraryPathCache;
     /// <summary>Das eigene Projekt und nicht lesbare Gruppenprojekte tragen keine Ausgabe bei.</summary>
     [Test]
     procedure GroupOutputsSkipOwnAndUnreadable;
@@ -85,7 +89,32 @@ uses
   Core.Workspace.Jobs,
   Core.Workspace.Packages,
   Core.Workspace.Loader,
-  Atlas.Common.Projects.Contract.Group;
+  Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Index.Service;
+
+type
+  /// <summary>Installation unter C:\Delphi mit einem Bibliothekspfad außerhalb.</summary>
+  TFakeLibraryPaths = class(TInterfacedObject, ILibraryPathProvider)
+  public
+    function LibraryPaths(const APlatform: string): TArray<string>;
+    function BrowsingPaths(const APlatform: string): TArray<string>;
+    function Variables: TArray<TPair<string, string>>;
+  end;
+
+function TFakeLibraryPaths.LibraryPaths(const APlatform: string): TArray<string>;
+begin
+  Result := TArray<string>.Create('C:\Komponenten');
+end;
+
+function TFakeLibraryPaths.BrowsingPaths(const APlatform: string): TArray<string>;
+begin
+  Result := nil;
+end;
+
+function TFakeLibraryPaths.Variables: TArray<TPair<string, string>>;
+begin
+  Result := TArray<TPair<string, string>>.Create(TPair<string, string>.Create('BDS', 'C:\Delphi'));
+end;
 
 function ProjectWith(const AConfigs, APlatforms: TArray<string>): TProjectInfo;
 begin
@@ -282,15 +311,17 @@ var
   mProcesses: TArray<TIndexProcessInfo>;
 begin
   mFiles := TCoreCacheFiles.Create(TPath.Combine(FFolder, 'p.idx'), TPath.Combine(FFolder, 'l.idx'),
-    TPath.Combine(FFolder, 's.idx'));
+    TPath.Combine(FFolder, 's.idx'), TPath.Combine(FFolder, 'b.idx'));
   TFile.WriteAllText(mFiles.ProjectFile, 'x');
   TFile.WriteAllText(mFiles.LibraryFile, 'x');
   TFile.WriteAllText(mFiles.SearchFile, 'x');
+  TFile.WriteAllText(mFiles.LibraryPathFile, 'x');
   mLogger := TLogger.Create;
   TCoreWorkspaceCache.DiscardFiles(mFiles, mLogger)();
   Assert.IsFalse(TFile.Exists(mFiles.ProjectFile));
   Assert.IsFalse(TFile.Exists(mFiles.LibraryFile));
   Assert.IsFalse(TFile.Exists(mFiles.SearchFile));
+  Assert.IsFalse(TFile.Exists(mFiles.LibraryPathFile));
   mSetup := nil;
   mEvents := nil;
   mCache := nil;
@@ -458,6 +489,37 @@ begin
     mBuild.Free;
     mSetup.Free;
   end;
+end;
+
+procedure TCoreWorkspacePartsTests.RequestsShareLibraryPathCache;
+var
+  mLoaded: TCoreLoadedProject;
+  mTarget: TCoreRequestTarget;
+  mFirst, mSecond, mOther: TIndexRequest;
+begin
+  mLoaded := Default(TCoreLoadedProject);
+  mLoaded.Version := '37.0';
+  mLoaded.Installation := TFakeLibraryPaths.Create;
+  mLoaded.CompilerLibraryPaths := mLoaded.Installation.LibraryPaths('Win64');
+  mLoaded.Project.FileName := 'C:\P\Eins.dproj';
+  mTarget := Default(TCoreRequestTarget);
+  mTarget.CacheRoot := 'C:\Cache';
+  mFirst := TCoreIndexRequests.RequestOf(mLoaded, Default(TCoreIndexFiles), mTarget);
+  mLoaded.Project.FileName := 'C:\P\Zwei.dproj';
+  mSecond := TCoreIndexRequests.RequestOf(mLoaded, Default(TCoreIndexFiles), mTarget);
+  mLoaded.Project.Defines := TArray<string>.Create('DEBUG');
+  mOther := TCoreIndexRequests.RequestOf(mLoaded, Default(TCoreIndexFiles), mTarget);
+  Assert.AreNotEqual('', mFirst.LibraryPathCacheFile);
+  Assert.AreEqual(mFirst.LibraryPathCacheFile, mSecond.LibraryPathCacheFile, 'gleiche Defines: ein Cache');
+  Assert.AreNotEqual(mFirst.CacheFile, mFirst.LibraryPathCacheFile);
+  Assert.AreNotEqual(mFirst.LibraryPathCacheFile, mOther.LibraryPathCacheFile, 'andere Defines: eigener Cache');
+  mLoaded.Installation := nil;
+  mOther := TCoreIndexRequests.RequestOf(mLoaded, Default(TCoreIndexFiles), mTarget);
+  Assert.AreEqual('', mOther.LibraryPathCacheFile, 'ohne Installation keiner');
+  mLoaded := Default(TCoreLoadedProject);
+  mFirst := Default(TIndexRequest);
+  mSecond := Default(TIndexRequest);
+  mOther := Default(TIndexRequest);
 end;
 
 initialization

@@ -125,6 +125,12 @@ type
     /// jedes Projekts; ein zweites Projekt mit denselben Suchpfaden liest sie von dort.</summary>
     [Test]
     procedure ServiceSharesSearchPathCache;
+    /// <summary>Speicher: Units aus dem Bibliothekspfad außerhalb der Delphi-Installation (Komponenten, Firmencode)
+    /// stehen in einem gemeinsamen Cache statt im Cache jedes Projekts. Sonst schrieb jedes Projekt einer Gruppe
+    /// alle diese Units der ganzen Gruppe in seinen Cache und hielt sie bis zum Ende seines Aufbaus im Speicher.
+    /// </summary>
+    [Test]
+    procedure ServiceSharesLibraryPathCache;
     /// <summary>Speicher: Ein weiteres Projekt der Gruppe übernimmt Units, die mit gleichem
     /// Stand und gleichen Defines schon im Index stehen, nicht noch einmal; mit anderen Defines liest es neu.</summary>
     [Test]
@@ -1274,6 +1280,53 @@ begin
     mService.Free;
   end;
   Assert.AreEqual(4, mFromCache, 'Bibliothek und Suchpfad-Unit aus den gemeinsamen Caches');
+  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\projekt2.json', mData));
+  Assert.AreEqual('A.PAS,P.DPR', CachedNames(mData));
+end;
+
+procedure TIndexGroupCacheTests.ServiceSharesLibraryPathCache;
+var
+  mService: TIndexService;
+  mRequest: TIndexRequest;
+  mData: TBytes;
+  mFromCache: Integer;
+begin
+  mService := TIndexService.Create(FIndex, FFileSystem);
+  try
+    mRequest := Default(TIndexRequest);
+    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.ResolveUnit := Resolve;
+    // Installation woanders: B, C und D aus C:\Lib liegen im Bibliothekspfad, aber nicht unter ihr.
+    mRequest.LibraryRoots := ['C:\Delphi'];
+    mRequest.CacheFile := 'C:\Cache\projekt1.json';
+    mRequest.LibraryCacheFile := 'C:\Cache\bibliothek.json';
+    mRequest.LibraryPathCacheFile := 'C:\Cache\bibliothekspfad.json';
+    mService.Start(mRequest);
+    mService.WaitFor;
+  finally
+    mService.Free;
+  end;
+  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\projekt1.json', mData));
+  Assert.AreEqual('A.PAS,P.DPR', CachedNames(mData), 'Units aus dem Bibliothekspfad nicht im Projekt-Cache');
+  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\bibliothekspfad.json', mData));
+  Assert.AreEqual('B.PAS,C.PAS,D.PAS', CachedNames(mData));
+  // Zweites Projekt: B, C und D kommen aus dem gemeinsamen Cache.
+  FIndex := TSymbolIndex.Create;
+  mFromCache := -1;
+  mService := TIndexService.Create(FIndex, FFileSystem);
+  try
+    mService.OnFinished :=
+      procedure(const AResult: TIndexBuildResult; AElapsedMs: Int64)
+      begin
+        mFromCache := AResult.FromCache;
+      end;
+    mRequest.CacheFile := 'C:\Cache\projekt2.json';
+    mService.Start(mRequest);
+    mService.WaitFor;
+  finally
+    mService.Free;
+  end;
+  Assert.AreEqual(3, mFromCache, 'Units aus dem Bibliothekspfad aus dem gemeinsamen Cache');
   Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\projekt2.json', mData));
   Assert.AreEqual('A.PAS,P.DPR', CachedNames(mData));
 end;
