@@ -43,7 +43,9 @@ type
     MutationMethodCommand, MutationUnitCommand, MutationChangedCommand, MutationCancelCommand, SettingsTestsMutation,
     SettingsTestsMutationTimeout, SettingsTestsMutationOperators, SettingsTestsMutationMarks,
     // Fenster „Atlas-Tests“ bei Fehlschlägen öffnen (#2467).
-    SettingsTestsWindowOnFailure, ActivityTests);
+    SettingsTestsWindowOnFailure, ActivityTests,
+    // Benchmarks mit Wiederholungen, Median und Streuung (#2622).
+    BenchmarkCommand, SettingsTestsBenchmarkRuns);
 
   TAtlasTestsShellTexts = class
   public
@@ -142,7 +144,9 @@ const
      'Operatoren (leer = alle)',
      'Symbole des Mutationslaufs im Editor anzeigen',
      'Bei Fehlschlägen von selbst öffnen',
-     'Tests'),
+     'Tests',
+     'Benchmark messen',
+     'Läufe je Benchmark-Messung (nach dem Aufwärmlauf)'),
     ('Run tests',
      'Re-run failed tests',
      'Debug test at cursor',
@@ -225,7 +229,9 @@ const
      'Operators (empty = all)',
      'Show mutation testing marks in the editor',
      'Open automatically when tests fail',
-     'Tests'));
+     'Tests',
+     'Measure benchmark',
+     'Runs per benchmark measurement (after the warm-up run)'));
 
 { TAtlasTestsShellTexts }
 

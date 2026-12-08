@@ -69,6 +69,7 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'CodeLensUntested').Checked, '„Methoden getestet“ standardmäßig an (#1783)');
     Assert.IsTrue(CheckOf(mPage, 'TestsFlaky').Checked, 'wackelnde Tests standardmäßig an (#1773)');
     Assert.AreEqual('10', EditOf(mPage, 'TestsFlakyRuns').Text, 'zehn Läufe je Test (#1773)');
+    Assert.AreEqual('7', EditOf(mPage, 'TestsBenchmarkRuns').Text, 'sieben Läufe je Benchmark-Messung (#2622)');
     CheckOf(mPage, 'CodeLensTests').Checked := False;
     CheckOf(mPage, 'TestRun').Checked := False;
     CheckOf(mPage, 'TestsBuildFirst').Checked := False;
@@ -83,6 +84,7 @@ begin
     EditOf(mPage, 'TestsUntestedWarnPercent').Text := '80';
     CheckOf(mPage, 'TestsFlaky').Checked := False;
     EditOf(mPage, 'TestsFlakyRuns').Text := '20';
+    EditOf(mPage, 'TestsBenchmarkRuns').Text := '9';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.CodeLensTests);
@@ -99,6 +101,7 @@ begin
     Assert.AreEqual(80, mSaved.TestsUntestedWarnPercent);
     Assert.IsFalse(mSaved.TestsFlaky, 'tests.flaky (#1773)');
     Assert.AreEqual(20, mSaved.TestsFlakyRuns, 'tests.flaky.runs (#1773)');
+    Assert.AreEqual(9, mSaved.TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
     mSaved.TestBreakAtStart := True;
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'CodeLensTests').Checked);

@@ -87,6 +87,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Tests.TempFolder,
+  Atlas.Common.Configuration.Contract,
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
   Atlas.IDE.Tests.Testing.Benchmark;
@@ -528,6 +529,8 @@ end;
 
 procedure TAtlasBenchmarkTests.CategoryDefaultsToBenchmark;
 begin
+  Assert.AreEqual(TTestsSettings.cDefaultBenchmarkCategory, TAtlasBenchmarkTargets.cDefaultCategory,
+    'dieselbe Vorgabe wie der Parser der atlas.json');
   Assert.AreEqual('Benchmark', TAtlasBenchmarkTargets.CategoryOf(''));
   Assert.AreEqual('Benchmark', TAtlasBenchmarkTargets.CategoryOf('   '));
   Assert.AreEqual('Messung', TAtlasBenchmarkTargets.CategoryOf(' Messung '));
