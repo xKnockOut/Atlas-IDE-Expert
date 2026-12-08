@@ -120,7 +120,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.ToolsApi.Editor.Refresh;
 
 { TAtlasIdeDebugEditValue.TListener }
 
@@ -551,6 +552,7 @@ var
   mChange: TAtlasEditChange;
   mTailKey: string;
   mX: Integer;
+  mClip: TAtlasEditorCodeClip;
 begin
   if BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or (Context.LineState = nil) or
     (FChanges.Count = 0) then
@@ -577,7 +579,14 @@ begin
     end;
     // Hinter dem letzten Zeichen der Zeile bzw. hinter den Werten im Editor.
     mX := TAtlasDebugLineEnd.Start(Self, Context, Rect, Context.LineState.Text, FStyle, mTailKey);
-    TAtlasDebugLineEnd.Finish(Self, mTailKey, FStyle.Draw(Context.Canvas.Handle, Rect, mX, mItems));
+    // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+    mClip := TAtlasEditorCodeClip.Enter(Context, Rect);
+    try
+      mX := FStyle.Draw(Context.Canvas.Handle, Rect, mX, mItems);
+    finally
+      mClip.Leave;
+    end;
+    TAtlasDebugLineEnd.Finish(Self, mTailKey, mX);
   except
     // Zeichnen darf die IDE nie stören.
     on E: Exception do

@@ -23,12 +23,25 @@
 // jeder Zeichner vor dem Malen Covers und lässt überdeckte Zeilen aus. Wer
 // oben Zeilen überdeckt, meldet sich mit SetCovers an (heute nur der Kopf);
 // ohne Anmeldung ist nichts überdeckt.
+// TAtlasEditorCodeClip: Beschnitt auf die Codefläche für jeden Zeichner im
+// Editor (PaintLine, PaintText). Bei waagrechtem Bildlauf übergibt die IDE
+// Zeilen und Läufe ab dem linken Rand und beschneidet den DC nicht;
+// Fehlertext, Inlay-Hints, Marken hinter dem Zeilenende, Wellenlinien und
+// selbst gezeichnete Textläufe lägen sonst über Zeilennummern und
+// Rinnenspalten. Wer in eine Zeile zeichnet, beschneidet über Apply (in
+// seinem SaveDC/RestoreDC) oder Enter/Leave (Check-WindowHosts, code-clip).
+// Enter/Leave sichern nur den Beschnitt, nicht den ganzen DC: Wer über die
+// Canvas zeichnet und dabei Schrift oder Pinsel wechselt, bekäme sonst nach
+// RestoreDC einen Griff zurück, den die VCL inzwischen freigegeben hat. Hier
+// und nicht in einer eigenen Unit, weil fast alle Zeichner diese Unit schon
+// für Covers einbinden.
 // Nur im Hauptthread.
 
 interface
 
 uses
   System.Types,
+  Winapi.Windows,
   ToolsAPI.Editor;
 
 type
@@ -45,6 +58,30 @@ type
     class procedure SetCovers(const ACovers: TAtlasEditorCoverTest); static;
     /// <summary>True, wenn die Zeile ARect von AContext überdeckt ist: Der Zeichner lässt sie aus.</summary>
     class function Covers(const ARect: TRect; const AContext: INTACodeEditorPaintContext): Boolean; static;
+  end;
+
+  TAtlasEditorCodeClip = record
+  private
+    FDC: HDC;
+    /// <summary>Beschnitt des DC vor Enter; 0 nach Leave.</summary>
+    FRegion: HRGN;
+    FHadRegion: Boolean;
+    FVisible: Boolean;
+  public
+    /// <summary>Codefläche der Zeile ARect von AContext; ohne Zeilenstand ARect.</summary>
+    class function Area(const AContext: INTACodeEditorPaintContext; const ARect: TRect): TRect; static;
+    /// <summary>Beschneidet ADC auf die Codefläche der Zeile ARect; der Aufrufer sichert den DC vorher
+    /// (SaveDC/RestoreDC). False, wenn von der Zeile nichts sichtbar ist.</summary>
+    class function Apply(ADC: HDC; const AContext: INTACodeEditorPaintContext; const ARect: TRect): Boolean;
+      static;
+    /// <summary>Merkt den Beschnitt des DC von AContext und beschneidet ihn auf die Codefläche der Zeile ARect;
+    /// danach immer Leave (in finally).</summary>
+    class function Enter(const AContext: INTACodeEditorPaintContext; const ARect: TRect): TAtlasEditorCodeClip;
+      static;
+    /// <summary>Stellt den Beschnitt von vor Enter wieder her.</summary>
+    procedure Leave;
+    /// <summary>Etwas von der Zeile ist sichtbar (sonst braucht nichts gezeichnet zu werden).</summary>
+    property Visible: Boolean read FVisible;
   end;
 
   TAtlasIdeEditorRefresh = class
@@ -68,7 +105,8 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
-  ToolsAPI;
+  ToolsAPI,
+  Atlas.Plugin.EditorLines.CodeClip;
 
 const
   cEditWindowClass = 'TEditWindow';
@@ -83,6 +121,58 @@ end;
 class function TAtlasIdeEditorCover.Covers(const ARect: TRect; const AContext: INTACodeEditorPaintContext): Boolean;
 begin
   Result := Assigned(FCovers) and (AContext <> nil) and FCovers(ARect, AContext);
+end;
+
+{ TAtlasEditorCodeClip }
+
+class function TAtlasEditorCodeClip.Area(const AContext: INTACodeEditorPaintContext; const ARect: TRect): TRect;
+var
+  mLineState: INTACodeEditorLineState;
+begin
+  Result := ARect;
+  mLineState := AContext.LineState;
+  if mLineState <> nil then
+  begin
+    Result := TAtlasCodeClip.Visible(ARect, mLineState.CodeRect);
+  end;
+end;
+
+class function TAtlasEditorCodeClip.Apply(ADC: HDC; const AContext: INTACodeEditorPaintContext;
+  const ARect: TRect): Boolean;
+var
+  mArea: TRect;
+begin
+  mArea := Area(AContext, ARect);
+  IntersectClipRect(ADC, mArea.Left, mArea.Top, mArea.Right, mArea.Bottom);
+  Result := not mArea.IsEmpty;
+end;
+
+class function TAtlasEditorCodeClip.Enter(const AContext: INTACodeEditorPaintContext;
+  const ARect: TRect): TAtlasEditorCodeClip;
+begin
+  Result.FDC := AContext.Canvas.Handle;
+  Result.FRegion := CreateRectRgn(0, 0, 0, 0);
+  // 1: eigener Beschnitt gesetzt, 0: keiner, -1: Fehler (dann wie keiner).
+  Result.FHadRegion := GetClipRgn(Result.FDC, Result.FRegion) = 1;
+  Result.FVisible := Apply(Result.FDC, AContext, ARect);
+end;
+
+procedure TAtlasEditorCodeClip.Leave;
+begin
+  if FRegion = 0 then
+  begin
+    Exit;
+  end;
+  if FHadRegion then
+  begin
+    SelectClipRgn(FDC, FRegion);
+  end
+  else
+  begin
+    SelectClipRgn(FDC, 0);
+  end;
+  DeleteObject(FRegion);
+  FRegion := 0;
 end;
 
 { TAtlasIdeEditorRefresh }

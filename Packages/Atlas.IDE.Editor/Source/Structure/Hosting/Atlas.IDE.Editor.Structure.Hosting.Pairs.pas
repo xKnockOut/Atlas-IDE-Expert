@@ -647,7 +647,7 @@ begin
   mTop := Rect.Top + (Rect.Height - mCanvas.TextHeight('Wg')) div 2;
   // Waagrechter Bildlauf: Ein Lauf, der über den linken Rand der Codefläche ragt, beginnt im Rand; ohne Beschnitt
   // übermalten Hintergrund und Text die Zeilennummern und die Atlas-Spalte.
-  mClip := TAtlasGuideStroke.CodeClip(Rect, Context.LineState.CodeRect);
+  mClip := TAtlasEditorCodeClip.Area(Context, Rect);
   if mClip.IsEmpty then
   begin
     Exit;

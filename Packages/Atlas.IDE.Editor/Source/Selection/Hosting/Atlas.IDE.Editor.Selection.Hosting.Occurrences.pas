@@ -350,20 +350,16 @@ procedure TAtlasIdeSelectionMatches.PaintMatches(const ARect: TRect; const ACont
   const AText: string; const AMatches: TArray<TAtlasSelectionMatch>; ABack: TAtlasColor);
 var
   mMatch: TAtlasSelectionMatch;
-  mFirst, mLast, mCode: TRect;
+  mFirst, mLast: TRect;
   mColor: COLORREF;
   mDC: HDC;
   mSaved: Integer;
 begin
   mColor := COLORREF(ColorToRGB(TColor(TAtlasColors.ForBackground(ABack).Accent)));
   mDC := AContext.Canvas.Handle;
-  mCode := AContext.LineState.CodeRect;
   mSaved := SaveDC(mDC);
   try
-    if mCode.Right > mCode.Left then
-    begin
-      IntersectClipRect(mDC, mCode.Left, ARect.Top, ARect.Right, ARect.Bottom);
-    end;
+    TAtlasEditorCodeClip.Apply(mDC, AContext, ARect);
     for mMatch in AMatches do
     begin
       // Die Markierung selbst zeichnet die IDE.
@@ -407,6 +403,8 @@ begin
   mSaved := SaveDC(mDC);
   mBrush := CreateSolidBrush(COLORREF(ColorToRGB(TColor(TAtlasColorMath.Mix(mColors.Accent, ABack, cMarkStrength)))));
   try
+    // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+    TAtlasEditorCodeClip.Apply(mDC, AContext, ARect);
     SelectObject(mDC, FFont.Font.Handle);
     GetTextExtentPoint32W(mDC, PChar(mCaption), Length(mCaption), mSize);
     mTop := ARect.Top + Max(0, (ARect.Bottom - ARect.Top - mSize.cy) div 2);

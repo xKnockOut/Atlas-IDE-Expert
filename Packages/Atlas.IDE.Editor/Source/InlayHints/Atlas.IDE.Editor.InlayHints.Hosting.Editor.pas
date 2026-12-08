@@ -648,6 +648,8 @@ begin
   // Reines GDI: Zustand der VCL-Canvas der IDE bleibt unberührt.
   mSaved := SaveDC(mDC);
   try
+    // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+    TAtlasEditorCodeClip.Apply(mDC, AContext, ARect);
     SelectHintStyle(mDC);
     GetTextExtentPoint32W(mDC, 'Xg', 2, mSize);
     mHeight := mSize.cy;

@@ -71,7 +71,8 @@ uses
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Problems.InlineHints,
   Atlas.Plugin.Problems.Marks,
-  Atlas.Plugin.Editor.Hide;
+  Atlas.Plugin.Editor.Hide,
+  Atlas.ToolsApi.Editor.Refresh;
 
 { TAtlasProblemLinePaint }
 
@@ -102,11 +103,32 @@ begin
   end;
 end;
 
-procedure TAtlasProblemLinePaint.PaintInline(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
-  const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer);
+/// <summary>Farbe des Fehlertexts zu AFound, gedimmt zum Hintergrund des Editors in der Zeile ARect.</summary>
+function CaptionColor(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
+  const AFound: TAtlasInlineDiagnostic): TAtlasColor;
 const
   // Deckkraft der Farbe über dem Hintergrund: gedimmt, aber lesbar.
   cStrength = 0.7;
+var
+  mSample: COLORREF;
+begin
+  // Hintergrund des Editor-Farbschemas am rechten Rand (dort steht nichts), nicht das IDE-Thema.
+  mSample := GetPixel(AContext.Canvas.Handle, ARect.Right - 2, ARect.Top + 1);
+  if mSample = CLR_INVALID then
+  begin
+    mSample := COLORREF(ColorToRGB(AContext.Canvas.Brush.Color));
+  end;
+  Result := ProblemColor(TAtlasIdeStyle.Colors, AFound.Problem);
+  if TAtlasInlineDiagnostics.IsShortTest(AFound.Problem) then
+  begin
+    // „erwartet 4, erhalten 3“ hinter der Assert-Zeile grau wie Inlay-Hinweise (#1771).
+    Result := TAtlasIdeStyle.Colors.Muted;
+  end;
+  Result := TAtlasColorMath.Mix(Result, TAtlasColor(mSample), cStrength);
+end;
+
+procedure TAtlasProblemLinePaint.PaintInline(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
+  const AProblems: TArray<TAtlasProblem>; ALine: Integer; const AText: string; ATabWidth: Integer);
 var
   mMode: TAtlasInlineDiagnosticsMode;
   mFound: TAtlasInlineDiagnostic;
@@ -114,7 +136,6 @@ var
   mCell: TRect;
   mDC: HDC;
   mSaved, X, mTop: Integer;
-  mSample: COLORREF;
   mFront: TAtlasColor;
   mSize: TSize;
 begin
@@ -137,19 +158,7 @@ begin
   mKey := TAtlasLineTail.KeyOf(AContext.FileName, AContext.LogicalLineNum, AContext.EditorLineNum, ARect.Top);
   X := TAtlasLineTail.Start(Self, mKey, mCell.Left);
   mDC := AContext.Canvas.Handle;
-  // Hintergrund des Editor-Farbschemas am rechten Rand (dort steht nichts), nicht das IDE-Thema.
-  mSample := GetPixel(mDC, ARect.Right - 2, ARect.Top + 1);
-  if mSample = CLR_INVALID then
-  begin
-    mSample := COLORREF(ColorToRGB(AContext.Canvas.Brush.Color));
-  end;
-  mFront := ProblemColor(TAtlasIdeStyle.Colors, mFound.Problem);
-  if TAtlasInlineDiagnostics.IsShortTest(mFound.Problem) then
-  begin
-    // „erwartet 4, erhalten 3“ hinter der Assert-Zeile grau wie Inlay-Hinweise (#1771).
-    mFront := TAtlasIdeStyle.Colors.Muted;
-  end;
-  mFront := TAtlasColorMath.Mix(mFront, TAtlasColor(mSample), cStrength);
+  mFront := CaptionColor(ARect, AContext, mFound);
   FFont.Follow(AContext.Canvas.Font);
   mSaved := SaveDC(mDC);
   try
@@ -158,7 +167,11 @@ begin
     SetBkMode(mDC, TRANSPARENT);
     GetTextExtentPoint32W(mDC, PChar(mCaption), Length(mCaption), mSize);
     mTop := ARect.Top + Max(0, (ARect.Bottom - ARect.Top - mSize.cy) div 2);
-    TextOutW(mDC, X, mTop, PChar(mCaption), Length(mCaption));
+    // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+    if TAtlasEditorCodeClip.Apply(mDC, AContext, ARect) then
+    begin
+      TextOutW(mDC, X, mTop, PChar(mCaption), Length(mCaption));
+    end;
   finally
     RestoreDC(mDC, mSaved);
   end;
@@ -248,20 +261,16 @@ var
   mProblem: TAtlasProblem;
   mLine, mFrom, mTill, mLeft, mRight: Integer;
   mColors: TAtlasColors;
-  mCode, mFirst, mLast: TRect;
+  mFirst, mLast: TRect;
   mDC: HDC;
   mSaved: Integer;
 begin
   mLine := AContext.LogicalLineNum - 1;
   mColors := TAtlasIdeStyle.Colors;
-  mCode := AContext.LineState.CodeRect;
   mDC := AContext.Canvas.Handle;
   mSaved := SaveDC(mDC);
   try
-    if mCode.Right > mCode.Left then
-    begin
-      IntersectClipRect(mDC, mCode.Left, ARect.Top, ARect.Right, ARect.Bottom);
-    end;
+    TAtlasEditorCodeClip.Apply(mDC, AContext, ARect);
     for mProblem in AProblems do
     begin
       TAtlasProblemMarks.CharRange(mProblem, ALine, AText, mFrom, mTill);

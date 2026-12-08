@@ -123,19 +123,15 @@ procedure TAtlasIdeFormatMarks.PaintMarks(const ARect: TRect; const AContext: IN
 var
   mMark: TAtlasFormatMark;
   mColors: TAtlasColors;
-  mFirst, mLast, mCode: TRect;
+  mFirst, mLast: TRect;
   mDC: HDC;
   mSaved: Integer;
 begin
   mColors := TAtlasColors.ForBackground(ABack);
   mDC := AContext.Canvas.Handle;
-  mCode := AContext.LineState.CodeRect;
   mSaved := SaveDC(mDC);
   try
-    if mCode.Right > mCode.Left then
-    begin
-      IntersectClipRect(mDC, mCode.Left, ARect.Top, ARect.Right, ARect.Bottom);
-    end;
+    TAtlasEditorCodeClip.Apply(mDC, AContext, ARect);
     for mMark in AMarks do
     begin
       mFirst := AContext.EditorState.GetCharacterPosPx(TLspSession.IndexToColumn(AText, mMark.Start, FTabWidth),

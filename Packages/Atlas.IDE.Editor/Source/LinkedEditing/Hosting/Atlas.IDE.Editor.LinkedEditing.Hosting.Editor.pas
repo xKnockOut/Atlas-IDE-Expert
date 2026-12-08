@@ -216,7 +216,6 @@ var
   mPrimary: TAtlasLinkedRange;
   mColor: COLORREF;
   mDC: HDC;
-  mCode: TRect;
   mBrush: HBRUSH;
   mPen: HPEN;
 begin
@@ -229,15 +228,11 @@ begin
     mColor := COLORREF(ColorToRGB(TColor(TAtlasIdeStyle.Colors.Error)));
   end;
   mDC := AContext.Canvas.Handle;
-  mCode := AContext.LineState.CodeRect;
   mSaved := SaveDC(mDC);
   mBrush := CreateSolidBrush(mColor);
   mPen := CreatePen(PS_DOT, 1, mColor);
   try
-    if mCode.Right > mCode.Left then
-    begin
-      IntersectClipRect(mDC, mCode.Left, ARect.Top, ARect.Right, ARect.Bottom);
-    end;
+    TAtlasEditorCodeClip.Apply(mDC, AContext, ARect);
     for mIndex := 0 to High(mRanges) do
     begin
       if mRanges[mIndex].Line = ALine then

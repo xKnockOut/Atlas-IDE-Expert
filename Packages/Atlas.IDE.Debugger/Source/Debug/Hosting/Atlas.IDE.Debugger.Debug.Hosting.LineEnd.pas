@@ -61,7 +61,7 @@ begin
   mCell := AContext.EditorState.GetCharacterPosPx(Length(TTextColumns.DisplayLine(TrimRight(ALineText),
     TabWidth(AContext))) + 1 + cGapColumns, AContext.EditorLineNum);
   AKey := TAtlasLineTail.KeyOf(AContext.FileName, AContext.LogicalLineNum, AContext.EditorLineNum, ARect.Top);
-  Result := TAtlasLineTail.Start(AOwner, AKey, mCell.Left);
+  Result := TAtlasLineTail.Start(AOwner, AKey, mCell.Left); // window-ok: nur die Kante, die Aufrufer beschneiden
   mSample := GetPixel(AContext.Canvas.Handle, Result, ARect.Top + 1);
   if mSample = CLR_INVALID then
   begin

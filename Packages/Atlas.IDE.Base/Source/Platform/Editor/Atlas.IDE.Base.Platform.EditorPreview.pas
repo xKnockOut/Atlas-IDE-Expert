@@ -143,6 +143,8 @@ begin
       mDC := mCanvas.Handle;
       mSaved := SaveDC(mDC);
       try
+        // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+        TAtlasEditorCodeClip.Apply(mDC, Context, Rect);
         SelectObject(mDC, mItalic.Handle);
         SetBkMode(mDC, TRANSPARENT);
         SetTextColor(mDC, ColorToRGB(TColor(TAtlasIdeStyle.Colors.Muted)));

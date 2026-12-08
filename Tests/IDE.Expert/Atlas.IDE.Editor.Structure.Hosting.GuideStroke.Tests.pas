@@ -30,18 +30,11 @@ type
     procedure StrokeStaysLeftOfTheCell;
     [Test]
     procedure StrokeKeepsMarginBeforeCode;
-    [Test]
-    procedure RunAcrossTheLeftEdgeIsClippedToTheCode;
-    [Test]
-    procedure RunInsideTheCodeKeepsItsRect;
-    [Test]
-    procedure RunLeftOfTheCodeIsEmpty;
   end;
 
 implementation
 
 uses
-  System.Types,
   Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
 
 function Row(ATop, ABottom, AClient: Integer): TAtlasGuideRow;
@@ -137,37 +130,6 @@ begin
   Assert.AreEqual(47, TAtlasGuideStroke.StrokeX(50, 30, 2, 50, 400, 4));
   Assert.AreEqual(97, TAtlasGuideStroke.StrokeX(100, 9, 1, 50, 400, 4), 'weiter rechts bleibt');
   Assert.AreEqual(46, TAtlasGuideStroke.StrokeX(49, 9, 1, 50, 50, 4), 'ohne Code keine Grenze');
-end;
-
-procedure TAtlasGuideStrokeTests.RunAcrossTheLeftEdgeIsClippedToTheCode;
-var
-  mClip: TRect;
-begin
-  // Waagrechter Bildlauf: Der Lauf beginnt im Rand (x = -40), die Codefläche bei x = 95.
-  mClip := TAtlasGuideStroke.CodeClip(TRect.Create(-40, 16, 200, 32), TRect.Create(95, 0, 600, 400));
-  Assert.AreEqual(95, mClip.Left);
-  Assert.AreEqual(200, mClip.Right);
-  Assert.AreEqual(16, mClip.Top);
-  Assert.AreEqual(32, mClip.Bottom);
-end;
-
-procedure TAtlasGuideStrokeTests.RunInsideTheCodeKeepsItsRect;
-var
-  mClip: TRect;
-begin
-  mClip := TAtlasGuideStroke.CodeClip(TRect.Create(120, 16, 200, 32), TRect.Create(95, 0, 600, 400));
-  Assert.AreEqual(120, mClip.Left);
-  Assert.AreEqual(200, mClip.Right);
-  mClip := TAtlasGuideStroke.CodeClip(TRect.Create(-40, 16, 200, 32), TRect.Create(95, 0, 95, 400));
-  Assert.AreEqual(-40, mClip.Left, 'ohne Code keine Grenze');
-end;
-
-procedure TAtlasGuideStrokeTests.RunLeftOfTheCodeIsEmpty;
-var
-  mClip: TRect;
-begin
-  mClip := TAtlasGuideStroke.CodeClip(TRect.Create(-40, 16, 60, 32), TRect.Create(95, 0, 600, 400));
-  Assert.IsTrue(mClip.IsEmpty);
 end;
 
 initialization

@@ -667,6 +667,8 @@ begin
     mPaint.DC := Context.Canvas.Handle;
     mSaved := SaveDC(mPaint.DC);
     try
+      // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+      TAtlasEditorCodeClip.Apply(mPaint.DC, Context, Rect);
       mPaint.Frames;
       mPaint.Footer;
     finally

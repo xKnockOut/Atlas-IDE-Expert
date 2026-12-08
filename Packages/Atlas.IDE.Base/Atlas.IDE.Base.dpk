@@ -506,6 +506,7 @@ contains
   Atlas.Plugin.Problems.InlineHints in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.InlineHints.pas',
   Atlas.Plugin.Problems.Refresh in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Refresh.pas',
   Atlas.Plugin.EditorLines.Tail in '..\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Tail.pas',
+  Atlas.Plugin.EditorLines.CodeClip in '..\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.CodeClip.pas',
   Atlas.Plugin.Editor.GutterColumn in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.GutterColumn.pas',
   Atlas.IDE.Base.Platform.GutterMarkPlan in 'Source\Platform\Editor\Atlas.IDE.Base.Platform.GutterMarkPlan.pas',
   Atlas.Plugin.Editor.SelectionMatches in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.SelectionMatches.pas',
