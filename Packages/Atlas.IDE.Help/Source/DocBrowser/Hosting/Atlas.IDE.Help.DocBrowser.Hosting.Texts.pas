@@ -14,7 +14,7 @@ type
     NoBrowser, DocCreated, DocNotCreated, HeadingAncestors, HeadingInterfaces, HeadingDescendants, HeadingMembers,
     HeadingTypes, HeadingRoutines, HeadingOverloads, InheritedFrom, Undocumented, KeysLine, CommandShow,
     CommandShowHere, CommandDescription, ViewMenu, SettingsDocBrowser, SettingsLinkWithEditor, SettingsVisibility,
-    VisibilityPublished, VisibilityPublic, VisibilityProtected, VisibilityAll);
+    VisibilityPublished, VisibilityPublic, VisibilityProtected, VisibilityAll, ClearSearch);
 
   TAtlasDocBrowserStrings = class
   public
@@ -73,7 +73,8 @@ const
      'nur published',
      'public und published',
      'auch protected',
-     'alle (auch private)'),
+     'alle (auch private)',
+     'Suche leeren (Esc)'),
     ('Atlas Docs',
      'Back (Alt+←)',
      'Forward (Alt+→)',
@@ -116,7 +117,8 @@ const
      'published only',
      'public and published',
      'including protected',
-     'all (including private)'));
+     'all (including private)',
+     'Clear search (Esc)'));
 
 { TAtlasDocBrowserStrings }
 

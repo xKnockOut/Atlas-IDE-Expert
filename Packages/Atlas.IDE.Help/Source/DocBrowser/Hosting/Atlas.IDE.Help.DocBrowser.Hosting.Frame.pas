@@ -1,13 +1,14 @@
 ﻿unit Atlas.IDE.Help.DocBrowser.Hosting.Frame;
 
 // Inhalt des Fensters „Atlas-Doku“ (#2430), reine VCL, nach Variante A des Issues: oben eine fließende Leiste mit
-// ◀ ▶ (Verlauf), „Zur Quelle“, „Doku anlegen“, „Im Browser öffnen“, „Nur undokumentiert“, „Mit Editor verknüpfen“
-// und dem Suchfeld; darunter eine Meldungszeile (nur mit Meldung), links der Baum Unit › Typ › Mitglied mit
-// Abdeckung je Unit (undokumentierte Einträge grau), rechts die gesetzte Doku (TAtlasDocBrowserBox); unten Status-
-// und Tastenzeile. Was geschieht, entscheidet der Dienst (Hosting.Service) über die Handler; der Frame zeigt nur.
-// Ist das Suchfeld gefüllt, zeigt der Baum die Treffer flach. Zurück und Vor auch mit den Maustasten 4/5
-// (WM_APPCOMMAND) und Alt+←/→. Die DFM ist leer, aufgebaut wird im Code; der Baum braucht ein Fenster, darum
-// hält der Frame seine Knoten selbst und füllt in CreateWnd nach.
+// ◀ ▶ (Verlauf), „Zur Quelle“, „Doku anlegen“, „Im Browser öffnen“, „Nur undokumentiert“ und „Mit Editor
+// verknüpfen“; darunter eine Meldungszeile (nur mit Meldung), links das Suchfeld mit ✕ und darunter der Baum
+// Unit › Typ › Mitglied mit Abdeckung je Unit (undokumentierte Einträge grau; beide so breit wie die linke Seite und
+// mit dem Teiler verschiebbar), rechts die gesetzte Doku (TAtlasDocBrowserBox); unten Status- und Tastenzeile. Was
+// geschieht, entscheidet der Dienst (Hosting.Service) über die Handler; der Frame zeigt nur.
+// Ist das Suchfeld gefüllt, zeigt der Baum die Treffer flach; ✕ oder Esc leert es. Zurück und Vor auch mit den
+// Maustasten 4/5 (WM_APPCOMMAND) und Alt+←/→. Die DFM ist leer, aufgebaut wird im Code; der Baum braucht ein
+// Fenster, darum hält der Frame seine Knoten selbst und füllt in CreateWnd nach.
 
 interface
 
@@ -54,7 +55,10 @@ type
       Browser: TButton;
       OnlyUndocumented: TCheckBox;
       LinkEditor: TCheckBox;
+      Side: TPanel;
+      SearchRow: TPanel;
       Search: TEdit;
+      ClearSearch: TButton;
       MessageLine: TLabel;
       Tree: TTreeView;
       Splitter: TSplitter;
@@ -78,6 +82,7 @@ type
       procedure FilterClick(Sender: TObject);
       procedure LinkClick(Sender: TObject);
       procedure SearchChange(Sender: TObject);
+      procedure ClearSearchClick(Sender: TObject);
       procedure SearchTimer(Sender: TObject);
       procedure SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
       procedure TreeChange(Sender: TObject; Node: TTreeNode);
@@ -158,12 +163,17 @@ uses
 {$R *.dfm}
 
 const
-  /// <summary>Breiten bei 96 dpi: Verlaufsknöpfe, Befehle (Textbreite + 32 am längeren Text), Suchfeld.</summary>
+  /// <summary>Breiten bei 96 dpi: Verlaufsknöpfe, Befehle (Textbreite + 32 am längeren Text).</summary>
   cHistoryWidth = 32;
   cSourceWidth = 100;
   cCreateDocWidth = 100;
   cBrowserWidth = 120;
-  cSearchWidth = 200;
+  /// <summary>Knopf ✕ rechts im Suchfeld und Höhe der Suchzeile, 96 dpi.</summary>
+  cClearWidth = 24;
+  cSearchRowHeight = 23;
+  /// <summary>Abstand zwischen Suchzeile und Baum, 96 dpi.</summary>
+  cSearchGap = 3;
+  cClearCaption = '✕';
   /// <summary>Kontrollkästchen: Textbreite + 24 am längeren Text.</summary>
   cUndocumentedWidth = 150;
   cLinkWidth = 160;
@@ -240,13 +250,6 @@ begin
     cUndocumentedWidth, AEvents.FilterClick);
   AFrame.FParts.LinkEditor := NewCheck(AFrame, DocText(TAtlasDocBrowserTextId.LinkWithEditor), cLinkWidth,
     AEvents.LinkClick);
-  AFrame.FParts.Search := TEdit.Create(AFrame);
-  AFrame.FParts.Search.Parent := mBar;
-  AFrame.FParts.Search.AlignWithMargins := True;
-  AFrame.FParts.Search.Width := AFrame.FParts.Search.ScaleValue(cSearchWidth);
-  AFrame.FParts.Search.TextHint := DocText(TAtlasDocBrowserTextId.SearchHint);
-  AFrame.FParts.Search.OnChange := AEvents.SearchChange;
-  AFrame.FParts.Search.OnKeyDown := AEvents.SearchKeyDown;
   AFrame.FParts.SearchTimer := TTimer.Create(AFrame);
   AFrame.FParts.SearchTimer.Enabled := False;
   AFrame.FParts.SearchTimer.Interval := cSearchDelayMs;
@@ -280,16 +283,67 @@ begin
   TAtlasUiTheme.UseFontColor(AFrame.FParts.Status, clGrayText);
 end;
 
+/// <summary>Randloser Behälter ohne Beschriftung; Parent setzt der Aufrufer nach Lage und Größe.</summary>
+function NewPanel(AFrame: TFrameOf): TPanel;
+begin
+  Result := TPanel.Create(AFrame);
+  Result.BevelOuter := bvNone;
+  Result.ShowCaption := False;
+end;
+
+/// <summary>Suchzeile über dem Baum: Feld und ✕ (nur mit Text sichtbar).</summary>
+procedure BuildSearch(AFrame: TFrameOf; AEvents: TFrameOf.TEvents);
+var
+  mRow: TPanel;
+  mEdit: TEdit;
+  mClear: TButton;
+begin
+  // alTop: Top und Height vor Align und Parent.
+  mRow := NewPanel(AFrame);
+  mRow.Top := 0;
+  mRow.Height := mRow.ScaleValue(cSearchRowHeight);
+  mRow.Align := alTop;
+  mRow.Parent := AFrame.FParts.Side;
+  AFrame.FParts.SearchRow := mRow;
+  mClear := TButton.Create(AFrame);
+  mClear.Width := mClear.ScaleValue(cClearWidth);
+  mClear.Align := alRight;
+  mClear.Parent := mRow;
+  mClear.Caption := cClearCaption;
+  mClear.Hint := DocText(TAtlasDocBrowserTextId.ClearSearch);
+  mClear.ShowHint := True;
+  mClear.TabStop := False;
+  mClear.Visible := False;
+  mClear.OnClick := AEvents.ClearSearchClick;
+  AFrame.FParts.ClearSearch := mClear;
+  mEdit := TEdit.Create(AFrame);
+  mEdit.Align := alClient;
+  mEdit.Parent := mRow;
+  mEdit.TextHint := DocText(TAtlasDocBrowserTextId.SearchHint);
+  mEdit.OnChange := AEvents.SearchChange;
+  mEdit.OnKeyDown := AEvents.SearchKeyDown;
+  AFrame.FParts.Search := mEdit;
+end;
+
 procedure BuildMain(AFrame: TFrameOf; AEvents: TFrameOf.TEvents);
 var
+  mSide: TPanel;
   mTree: TTreeView;
   mBox: TAtlasDocBrowserBox;
 begin
+  // Linke Seite: Suchzeile und Baum; der Teiler verschiebt beide zusammen.
+  mSide := NewPanel(AFrame);
+  mSide.Width := mSide.ScaleValue(cTreeWidth);
+  mSide.Align := alLeft;
+  mSide.AlignWithMargins := True;
+  mSide.Parent := AFrame;
+  AFrame.FParts.Side := mSide;
+  BuildSearch(AFrame, AEvents);
   mTree := TTreeView.Create(AFrame);
-  mTree.Parent := AFrame;
-  mTree.Width := mTree.ScaleValue(cTreeWidth);
-  mTree.Align := alLeft;
+  mTree.Parent := mSide;
+  mTree.Align := alClient;
   mTree.AlignWithMargins := True;
+  mTree.Margins.SetBounds(0, mTree.ScaleValue(cSearchGap), 0, 0);
   mTree.ReadOnly := True;
   mTree.RowSelect := True;
   mTree.HideSelection := False;
@@ -300,7 +354,7 @@ begin
   mTree.OnKeyDown := AEvents.TreeKeyDown;
   mTree.OnCustomDrawItem := AEvents.TreeCustomDrawItem;
   AFrame.FParts.Tree := mTree;
-  AFrame.FParts.Splitter := TAtlasSplitPane.Place(AFrame, AFrame, mTree, alLeft, cTreeMinWidth);
+  AFrame.FParts.Splitter := TAtlasSplitPane.Place(AFrame, AFrame, mSide, alLeft, cTreeMinWidth);
   mBox := TAtlasDocBrowserBox.Create(AFrame);
   mBox.Parent := AFrame;
   mBox.Align := alClient;
@@ -377,8 +431,19 @@ end;
 procedure TAtlasDocBrowserFrame.TEvents.SearchChange(Sender: TObject);
 begin
   // Erst nach einer kurzen Pause fragen, nicht bei jeder Taste.
+  FFrame.FParts.ClearSearch.Visible := FFrame.FParts.Search.Text <> '';
   FFrame.FParts.SearchTimer.Enabled := False;
   FFrame.FParts.SearchTimer.Enabled := True;
+end;
+
+procedure TAtlasDocBrowserFrame.TEvents.ClearSearchClick(Sender: TObject);
+begin
+  FFrame.FParts.Search.Text := '';
+  SearchTimer(Sender);
+  if FFrame.FParts.Search.CanFocus and FFrame.FParts.Search.Showing then
+  begin
+    FFrame.FParts.Search.SetFocus;
+  end;
 end;
 
 procedure TAtlasDocBrowserFrame.TEvents.SearchTimer(Sender: TObject);
@@ -508,7 +573,7 @@ begin
       AFrame.FParts.OnlyUndocumented.Checked := False;
     end);
   mBars.AddControl('linkEditor', AFrame.FParts.LinkEditor);
-  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.Search]);
+  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AFrame.FParts.SearchRow]);
   mBars.SetOnHide('search',
     procedure
     begin
