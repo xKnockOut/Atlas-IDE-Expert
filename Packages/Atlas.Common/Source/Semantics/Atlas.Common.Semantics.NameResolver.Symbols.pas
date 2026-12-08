@@ -39,6 +39,8 @@ type
     InInterface: Boolean;
     /// <summary>Methode mit virtual, dynamic, abstract oder override (#443).</summary>
     IsVirtual: Boolean;
+    /// <summary>Besitz-Zusammenfassung der Parameter wie im Index (TIndexSymbol.ParamOwnership); '' ohne.</summary>
+    ParamOwnership: string;
     /// <summary>Bedingung der Deklaration wie im Index (#476); '' = immer.</summary>
     Condition: string;
     /// <summary>Zweig eines varianten Record-Felds wie im Index (#846); '' = keiner.</summary>
@@ -456,6 +458,7 @@ begin
   Result.Directives := ASymbol.Directives;
   Result.InInterface := ASymbol.InInterface;
   Result.IsVirtual := ASymbol.IsVirtual;
+  Result.ParamOwnership := ASymbol.ParamOwnership;
   Result.Condition := ASymbol.Condition;
   Result.VariantBranch := ASymbol.VariantBranch;
   Result.VariantParams := [String.Join(';', ASymbol.ParamTypes)];

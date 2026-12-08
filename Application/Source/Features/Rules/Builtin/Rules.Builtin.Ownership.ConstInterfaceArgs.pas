@@ -5,7 +5,9 @@
 //                                    an einen const-Parameter mit Interface-Typ übergeben. Bei const erhöht Delphi
 //                                    den Zähler nicht: Das Objekt bleibt bei 0 und wird nie freigegeben (Leck, oder
 //                                    eine Freigabe mitten im Aufruf, wenn die Routine das Interface weiterreicht und
-//                                    wieder loslässt). Die Routine wird über den Index aufgelöst (auch in anderen
+//                                    wieder loslässt). Nur wenn der Rumpf den Parameter bloß liest: Hält ihn die
+//                                    Routine in einem Feld oder gibt sie ihn weiter (Bind(…), Konstruktor), zählt die
+//                                    Referenz dort und es ist kein Leck. Die Routine wird über den Index aufgelöst (auch in anderen
 //                                    Units, bei Überladungen müssen alle in Frage kommenden Parameter const und
 //                                    Interface sein). Still bei Parametern ohne const, mit var/out, bei
 //                                    (T.Create as IFoo), bei Klassen ohne Referenzzählung (TComponent, eigenes
@@ -41,6 +43,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Signatures,
+  Atlas.Common.Pascal.ParamOwnership,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.Ancestry,
@@ -84,6 +87,7 @@ type
     FAncestry: TAncestry;
     function ConstructedClass(AArgument: TSyntaxNode): string;
     function IsInterfaceParam(const ACandidate: TResolvedSymbol; const AParam: TSignatureParameter): Boolean;
+    function OnlyRead(const ACandidate: TResolvedSymbol; AIndex: Integer): Boolean;
     function ParamAt(const ACandidate: TResolvedSymbol; AIndex, AArgCount: Integer;
       out AParam: TSignatureParameter): Boolean;
     function TargetOf(ACall: TSyntaxNode; AIndex: Integer; out ATarget: TConstInterfaceTarget): Boolean;
@@ -175,6 +179,17 @@ begin
     (mType.SymbolKind = TIndexSymbolKind.InterfaceType);
 end;
 
+/// <summary>Liest der Rumpf der Routine den Parameter AIndex nur (Zusammenfassung im Index), ohne ihn zu behalten?
+/// Hält er ihn in einem Feld oder gibt ihn weiter, zählt die Referenz dort: kein Leck. Virtuelle Methoden und Routinen
+/// ohne Zusammenfassung bleiben offen.</summary>
+function TConstInterfaceCheck.OnlyRead(const ACandidate: TResolvedSymbol; AIndex: Integer): Boolean;
+var
+  mSummary: TParamSummary;
+begin
+  Result := not ACandidate.IsVirtual and TParamOwnership.Decode(ACandidate.ParamOwnership, AIndex, mSummary) and
+    mSummary.OnlyRead;
+end;
+
 /// <summary>Parameter der Routine ACandidate an Stelle AIndex (0-basiert); False, wenn die Routine nicht mit
 /// AArgCount Argumenten aufrufbar ist oder nicht fest steht.</summary>
 function TConstInterfaceCheck.ParamAt(const ACandidate: TResolvedSymbol; AIndex, AArgCount: Integer;
@@ -215,7 +230,8 @@ begin
   begin
     if ParamAt(mCandidate, AIndex, ACall.ChildCount - 1, mParam) then
     begin
-      if not IsInterfaceParam(mCandidate, mParam) or not FScope.DeclarationSure(mCandidate, ACall[0]) then
+      if not IsInterfaceParam(mCandidate, mParam) or not OnlyRead(mCandidate, AIndex) or
+        not FScope.DeclarationSure(mCandidate, ACall[0]) then
       begin
         Exit;
       end;

@@ -7,7 +7,9 @@
 // (Atlas.Common.Semantics.CallOwnership). So sieht Atlas auch dann, ob ein Objekt
 // freigegeben wird, wenn es an eine Routine einer anderen Unit geht.
 //
-//   NoObject  Parameter eines einfachen Typs (string, Integer, Interface …) oder ohne Rumpf: keine Aussage nötig
+//   NoObject  Parameter eines einfachen Typs (string, Integer, Interface …) oder ohne Rumpf: keine Aussage nötig;
+//             bei einem Interface-Parameter, den der Rumpf nur liest (Mitglieder, Vergleich; nicht zugewiesen, nicht
+//             weitergegeben, nicht in Closures), ist OnlyRead gesetzt, kodiert als 'r' (create-to-const-interface-param)
 //   Unknown   nicht sicher einzuordnen: out, neu belegt, in einer lokalen Routine oder anonymen Methode benutzt,
 //             an einen Aufruf über ein anderes Objekt weitergegeben, asm oder with in der Routine
 //   Borrows   nur gelesen bzw. gefüllt (Mitglieder, Vergleich, lesende Routinen); Weitergaben an Routinen, die
@@ -40,12 +42,17 @@ type
 
   TParamSummary = record
     Effect: TParamEffect;
+    /// <summary>Nur bei einem Interface-Parameter (Effect NoObject): Der Rumpf liest ihn nur und behält ihn nicht.
+    /// </summary>
+    OnlyRead: Boolean;
     Forwards: TArray<TParamForward>;
   end;
 
   TParamOwnership = class
   public const
     cEffectMarks: array[TParamEffect] of Char = ('-', '?', 'b', 'f', 'k');
+    /// <summary>Kennzeichen eines Interface-Parameters, der nur gelesen wird (OnlyRead).</summary>
+    cReadOnlyMark = 'r';
     /// <summary>Höchstens so viele Weitergaben je Parameter; mehr gelten als Unknown.</summary>
     cMaxForwards = 8;
   public
@@ -81,6 +88,21 @@ const
     'Pointer', 'TGUID', 'TBytes', 'TArray');
   cForwardMark = '>';
   cArgumentMark = '#';
+
+/// <summary>Parameter vom Typ eines Interfaces (Name wie IFoo).</summary>
+function IsInterfaceType(AParam: TSyntaxNode): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to AParam.ChildCount - 1 do
+  begin
+    if AParam[mIndex].Kind = TSyntaxKind.TypeReference then
+    begin
+      Exit(TTextNames.LooksLikeInterface(TTextNames.WithoutGenerics(AParam[mIndex].Name)));
+    end;
+  end;
+end;
 
 /// <summary>Kein Objekt: einfacher Typ, Interface, Array.</summary>
 function IsNoObjectType(AParam: TSyntaxNode): Boolean;
@@ -220,6 +242,18 @@ begin
   if IsNoObjectType(AParam) then
   begin
     Result.Effect := TParamEffect.NoObject;
+    // Interface-Parameter: nur gelesen, wenn kein Vorkommen ihn behält, weitergibt oder neu belegt.
+    if IsInterfaceType(AParam) and (AParam.Modifier in [TParameterModifier.None, TParameterModifier.ConstParam,
+      TParameterModifier.ConstRefParam]) then
+    begin
+      mScan := Default(TParamScan);
+      mScan.Routine := ARoutine;
+      for mOccurrence in TSyntaxNode.IdentifierUses(ABody, AName) do
+      begin
+        mScan.Add(mOccurrence);
+      end;
+      Result.OnlyRead := not mScan.Unclear and not mScan.Kept and not mScan.Freed and (mScan.Forwards = nil);
+    end;
     Exit;
   end;
   if AParam.Modifier = TParameterModifier.OutParam then
@@ -279,6 +313,7 @@ begin
         else
         begin
           mSummary := SummaryOf(ARoutine, mBody, mParam, Trim(mName));
+          mSummary.OnlyRead := mSummary.OnlyRead and not mUnclear;
         end;
         mSummaries.Add(mSummary);
       end;
@@ -299,7 +334,7 @@ begin
   for mIndex := 0 to High(ASummaries) do
   begin
     mUseful := mUseful or (ASummaries[mIndex].Effect in [TParamEffect.Borrows, TParamEffect.Frees,
-      TParamEffect.Keeps]);
+      TParamEffect.Keeps]) or ASummaries[mIndex].OnlyRead;
   end;
   if not mUseful then
   begin
@@ -313,7 +348,14 @@ begin
       begin
         mBuilder.Append(';');
       end;
-      mBuilder.Append(cEffectMarks[ASummaries[mIndex].Effect]);
+      if ASummaries[mIndex].OnlyRead then
+      begin
+        mBuilder.Append(cReadOnlyMark);
+      end
+      else
+      begin
+        mBuilder.Append(cEffectMarks[ASummaries[mIndex].Effect]);
+      end;
       for mForward := 0 to High(ASummaries[mIndex].Forwards) do
       begin
         if mForward = 0 then
@@ -376,6 +418,12 @@ begin
     Exit;
   end;
   mPart := mParts[AParam];
+  if mPart[1] = cReadOnlyMark then
+  begin
+    ASummary.Effect := TParamEffect.NoObject;
+    ASummary.OnlyRead := True;
+    Exit;
+  end;
   ASummary.Effect := TParamEffect.Unknown;
   for mEffect := Low(TParamEffect) to High(TParamEffect) do
   begin

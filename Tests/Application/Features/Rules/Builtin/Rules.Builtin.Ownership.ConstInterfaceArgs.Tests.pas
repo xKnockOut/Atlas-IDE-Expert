@@ -62,6 +62,7 @@ const
     '    procedure Run(const AToken: ICheckToken);'#10 +
     '  end;'#10 +
     'implementation'#10 +
+    'var'#10'  GToken: ICheckToken;'#10 +
     'procedure TCheckToken.Cancel;'#10'begin'#10'end;'#10 +
     'function TOwnCount._AddRef: Integer;'#10'begin'#10'  Result := 1;'#10'end;'#10 +
     'function TOwnCount._Release: Integer;'#10'begin'#10'  Result := 1;'#10'end;'#10 +
@@ -69,6 +70,9 @@ const
     'procedure TWorker.Run(const AToken: ICheckToken);'#10'begin'#10'end;'#10 +
     'procedure CheckFile(const AFile: string; const AToken: ICheckToken);'#10'begin'#10'end;'#10 +
     'procedure CheckValue(const AFile: string; AToken: ICheckToken);'#10'begin'#10'end;'#10 +
+    'procedure CheckKeep(const AFile: string; const AToken: ICheckToken);'#10'begin'#10'  GToken := AToken;'#10'end;'#10 +
+    'procedure CheckForward(const AFile: string; const AToken: ICheckToken);'#10'begin'#10'  CheckFile(AFile, AToken);'#10'end;'#10 +
+    'procedure CheckRead(const AFile: string; const AToken: ICheckToken);'#10'begin'#10'  AToken.Cancel;'#10'end;'#10 +
     'procedure CheckClass(const AFile: string; const AToken: TCheckToken);'#10'begin'#10'end;'#10;
 
 /// <summary>Unit mit den Typen und Routinen von oben und der Routine Probe mit den Anweisungen AStatements.</summary>
@@ -147,6 +151,11 @@ begin
   Assert.AreEqual(0, Count(Fall('', '  CheckFile(AFile, TCheckToken.Create as ICheckToken);'#10)));
   Assert.AreEqual(0, Count(Fall('', '  CheckValue(AFile, TCheckToken.Create);'#10)));
   Assert.AreEqual(0, Count(Fall('', '  CheckClass(AFile, TCheckToken.Create);'#10)));
+  // Die Routine hält das Interface (Feld oder Variable) oder gibt es weiter: Dort zählt die Referenz.
+  Assert.AreEqual(0, Count(Fall('', '  CheckKeep(AFile, TCheckToken.Create);'#10)));
+  Assert.AreEqual(0, Count(Fall('', '  CheckForward(AFile, TCheckToken.Create);'#10)));
+  // Nur gelesen: Leck.
+  Assert.AreEqual(1, Count(Fall('', '  CheckRead(AFile, TCheckToken.Create);'#10)));
   // Eigene Zählung: kein Nachfahre von TInterfacedObject ohne _AddRef.
   Assert.AreEqual(0, Count(Fall('', '  CheckFile(AFile, TOwnCount.Create);'#10)));
   // Unbekannte Routine, andere Aufrufe mit Create.
