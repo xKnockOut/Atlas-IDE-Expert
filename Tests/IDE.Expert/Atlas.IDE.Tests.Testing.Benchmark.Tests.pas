@@ -74,6 +74,8 @@ type
     [Test]
     procedure TargetsFollowTheConfiguredCategory;
     [Test]
+    procedure NamesOfSelectionByNames;
+    [Test]
     procedure AppliesToFixtureAndTest;
     [Test]
     procedure CategoryFromSettingsText;
@@ -569,6 +571,23 @@ begin
   Assert.AreEqual(0, Integer(Length(TAtlasBenchmarkTargets.Names(Scanned, -1, -1, -1, 'Messung'))));
   Assert.AreEqual('Demo.Tests.TMixed.WithCases.One | Demo.Tests.TMixed.WithCases.Two',
     Joined(TAtlasBenchmarkTargets.Names(Scanned, -1, -1, -1, 'Langsam')));
+end;
+
+procedure TAtlasBenchmarkTests.NamesOfSelectionByNames;
+begin
+  Assert.AreEqual('Demo.Tests.TMixed.Slow | Demo.Tests.TMixed.WithCases.One | Demo.Tests.TMixed.WithCases.Two',
+    Joined(TAtlasBenchmarkTargets.NamesOf(Scanned, 'TMixed', '', '', 'Benchmark')),
+    'Fixture: nur ihre Benchmarks, ohne [Ignore]');
+  Assert.AreEqual('Demo.Tests.TMixed.Slow', Joined(TAtlasBenchmarkTargets.NamesOf(Scanned, 'tmixed', 'SLOW', '',
+    'Benchmark')), 'Test, ohne Groß-/Kleinschreibung');
+  Assert.AreEqual('Demo.Tests.TMixed.WithCases.Two', Joined(TAtlasBenchmarkTargets.NamesOf(Scanned, 'TMixed',
+    'WithCases', 'two', 'Benchmark')), 'ein Fall');
+  Assert.AreEqual(0, Integer(Length(TAtlasBenchmarkTargets.NamesOf(Scanned, 'TMixed', 'WithCases', 'Drei',
+    'Benchmark'))), 'unbekannter Fall');
+  Assert.AreEqual(0, Integer(Length(TAtlasBenchmarkTargets.NamesOf(Scanned, 'TUnknown', '', '', 'Benchmark'))),
+    'unbekannte Fixture');
+  Assert.AreEqual(0, Integer(Length(TAtlasBenchmarkTargets.NamesOf(Scanned, 'TMixed', 'Fast', '', 'Benchmark'))),
+    'Test ohne die Kategorie');
 end;
 
 procedure TAtlasBenchmarkTests.AppliesToFixtureAndTest;

@@ -138,6 +138,9 @@ type
   end;
 
   TAtlasBenchmarkReports = class
+  public const
+    /// <summary>Hinter dem Commit: Die Arbeitskopie hatte ungespeicherte Änderungen.</summary>
+    cDirtyMark = '*';
   public
     /// <summary>Inhalt des Fensters „Benchmark“ für die gemessenen Tests AItems von ASubject (Aufwärmläufe,
     /// Läufe).</summary>
@@ -174,6 +177,10 @@ type
     /// Tests mit [Ignore] fehlen. Leer ohne Benchmark oder bei ungültigem Index.</summary>
     class function Names(const AUnit: TDUnitXUnit; AFixtureIndex, ATestIndex, ACaseIndex: Integer;
       const ACategory: string): TArray<string>; static;
+    /// <summary>Wie Names, mit der Auswahl als Namen: Fixture AFixture, Methode AMethod ('' = die ganze Fixture) und
+    /// Fall ACaseName ('' = alle Fälle); leer, wenn es sie in AUnit nicht gibt.</summary>
+    class function NamesOf(const AUnit: TDUnitXUnit; const AFixture, AMethod, ACaseName,
+      ACategory: string): TArray<string>; static;
   end;
 
   /// <summary>Eine gespeicherte Messung eines Tests.</summary>
@@ -232,7 +239,6 @@ const
   cHalf = 2;
   cPercent = 100;
   cShortHash = 7;
-  cDirtyMark = '*';
   cTenth = 10;
   cHundredMs = 100;
   cDecimalsSecond = 2;
@@ -377,6 +383,35 @@ begin
   begin
     Result := Result + Names(AUnit, AFixtureIndex, mTest, -1, ACategory);
   end;
+end;
+
+class function TAtlasBenchmarkTargets.NamesOf(const AUnit: TDUnitXUnit; const AFixture, AMethod, ACaseName,
+  ACategory: string): TArray<string>;
+var
+  mFixture, mTest, mCase, mIndex: Integer;
+begin
+  Result := nil;
+  if not AUnit.Find(AFixture, AMethod, mFixture, mTest) then
+  begin
+    Exit;
+  end;
+  mCase := -1;
+  if (ACaseName <> '') and (mTest >= 0) then
+  begin
+    for mIndex := 0 to High(AUnit.Fixtures[mFixture].Tests[mTest].Cases) do
+    begin
+      if SameText(AUnit.Fixtures[mFixture].Tests[mTest].Cases[mIndex], ACaseName) then
+      begin
+        mCase := mIndex;
+        Break;
+      end;
+    end;
+    if mCase < 0 then
+    begin
+      Exit;
+    end;
+  end;
+  Result := Names(AUnit, mFixture, mTest, mCase, ACategory);
 end;
 
 { TAtlasBenchmarkMath }

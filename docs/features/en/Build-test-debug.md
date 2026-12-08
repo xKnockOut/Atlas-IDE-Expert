@@ -275,6 +275,19 @@ Open it from the context menu of a test unit (*Atlas › Tests*), the command pa
 
 Setting: `tests.repeat.count`
 
+### Benchmarks with repetitions, median and spread (#2622)
+
+Open it with the *Measure benchmark* button of the test lens, from the context menu of a test unit (*Atlas › Tests*), the command palette, or in the “Atlas Tests” window by right-clicking the selection (*Measure benchmark*).
+
+- A benchmark is a test with the category from `tests.benchmark.category` on it or on its fixture (default `Benchmark`, per project). The button shows only there; on a fixture it measures all of its benchmarks, in the “Atlas Tests” window the benchmarks of the selection.
+- A measurement is a test series: the first start builds like “Build before tests”, the others reuse the same EXE; *Cancel test series* cancels the measurement too. Atlas starts once to warm up (not counted) and then `tests.benchmark.runs` times (default 7, 3 to 50). The durations come from the DUnitX report, not from the process time.
+- **Median** is the middle of the sorted durations, **spread** the mean deviation of the kept values from the median (“median 2.12 s ±0.05”, as on the mark). **Outliers** (from four runs: outside Q1 − B to Q3 + B, B = 1.5 times the interquartile range, at least 5 % of the median) are dropped and named in the window; median, spread and range exclude them.
+- The “Benchmark” window shows per test the median, spread, smallest and largest value, runs (“6 of 7”) and the change against the baseline (“12 % faster”). Notes below the table: outliers, failed runs, basis of the comparison.
+- The **baseline** is the last measurement of a *different* commit (Git/SVN of the working copy; a “*” after the commit means uncommitted changes). Without version control it is the last measurement, and the window says so. “reliable” appears only where the ranges (smallest to largest value) of both measurements do not overlap or the Mann–Whitney rank test (from four values per measurement) is below 5 %; otherwise “not reliable”, even with a large difference of the medians.
+- Results are stored per test and commit, on this machine only (`%LOCALAPPDATA%\Atlas\projects\tests-benchmarks\<key>.json`, the last 20 measurements per test), and only if all runs passed. A comparison across machines means nothing, so the files do not belong in the project.
+
+Settings: `tests.benchmark.runs`, `tests.benchmark.category`
+
 ### Flaky tests (#1773)
 A test is flaky when it is sometimes green and sometimes red without a change to its body (time, threads, order, files).
 - After every run from the IDE, Atlas keeps the last results of each test (`tests.flaky.runs`, default 10) with the checksum of the method body, as for “outdated” (#1770). A test with `[TestCase]` counts as red in a run if one of its cases was red; skipped only does not count.

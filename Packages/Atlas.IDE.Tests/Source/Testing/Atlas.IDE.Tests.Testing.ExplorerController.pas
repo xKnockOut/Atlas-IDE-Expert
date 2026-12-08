@@ -23,7 +23,8 @@
 //   (--run mit ihren Namen), „Ausgewählte debuggen“ startet sie im Debugger
 //   (#585; Haltepunkt am Anfang nur bei einem einzelnen Test). Das
 //   Kontextmenü des Baums führt die Auswahl N-mal bzw. einzeln in zufälliger
-//   Reihenfolge aus (#1782, Atlas.IDE.Tests.Testing.SeriesRun).
+//   Reihenfolge aus (#1782, Atlas.IDE.Tests.Testing.SeriesRun) und misst die Benchmarks der Auswahl (#2622,
+//   Atlas.IDE.Tests.Testing.BenchmarkRun; der Eintrag ist nur mit einem Benchmark in der Auswahl frei).
 // - Testlisten (#2167): Reiter, Kopfzeile und Ausführen in
 //   Atlas.IDE.Tests.Testing.ListCommands (TAtlasIdeTestLists.Instance); das Fenster liefert
 //   ihnen den Stand (Connect) und zeigt im Reiter einer Liste nur deren Tests.
@@ -52,6 +53,7 @@ uses
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.SeriesRun,
+  Atlas.IDE.Tests.Testing.BenchmarkRun,
   Atlas.IDE.Tests.Testing.ListCommands,
   Atlas.IDE.Tests.Testing.ExplorerLog,
   Atlas.IDE.Tests.Testing.ExplorerTicker,
@@ -73,6 +75,7 @@ type
     FTests: TAtlasIdeTests;
     FDebugger: TAtlasIdeTestDebugger;
     FSeries: TAtlasIdeTestSeries;
+    FBenchmark: TAtlasIdeTestBenchmark;
     FQueries: TAtlasTestStateQueries;
     FNext: TAtlasTestsReportedProc;
     FTicker: TAtlasIdeTestExplorerTicker;
@@ -105,17 +108,22 @@ type
     procedure RunAll;
     procedure RunSelected;
     procedure DebugSelected;
+    /// <summary>Gewählte Knoten; ohne Auswahl leer, ohne Meldung.</summary>
+    function SelectedNodes: TArray<Integer>;
     /// <summary>Gewählte Knoten; ohne Auswahl eine Meldung und leer.</summary>
     function Chosen: TArray<Integer>;
-    /// <summary>Gewählte Knoten als Serie (#1782): Datei, Gegenstand und Namen (AShuffle: je Test bzw. Fall ein
-    /// Name). False ohne Auswahl.</summary>
-    function SeriesChoice(AShuffle: Boolean; out AFileName: string; out ASubject: TAtlasTestSeriesSubject;
+    /// <summary>Gewählte Knoten als Serie (#1782): Datei, Gegenstand und Namen (AKind: Repeated alle Namen, Shuffled
+    /// je Test bzw. Fall ein Name, Benchmark nur die Benchmarks, #2622). False ohne Auswahl.</summary>
+    function SeriesChoice(AKind: TAtlasTestSeriesKind; out AFileName: string; out ASubject: TAtlasTestSeriesSubject;
       out ANames: TArray<string>): Boolean;
+    /// <summary>Gehört zu den gewählten Knoten ein Benchmark (#2622)?</summary>
+    function HasBenchmark: Boolean;
   public
-    /// <summary>ATests, ADebugger und ASeries gehören dem Aufrufer und leben länger; AQueries nennt veraltete
-    /// (#1770) und wackelnde Tests (#1773, je nil = keine); ANext bekommt jeden Lauf danach (nil = keiner).</summary>
+    /// <summary>ATests, ADebugger, ASeries und ABenchmark gehören dem Aufrufer und leben länger; AQueries nennt
+    /// veraltete (#1770) und wackelnde Tests (#1773, je nil = keine); ANext bekommt jeden Lauf danach (nil =
+    /// keiner).</summary>
     constructor Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; ASeries: TAtlasIdeTestSeries;
-      const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
+      ABenchmark: TAtlasIdeTestBenchmark; const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
     destructor Destroy; override;
     /// <summary>Fenster „Atlas-Tests“ gewünscht (tests.run und tests.window)?</summary>
     class function Wanted: Boolean; static;
@@ -145,6 +153,7 @@ uses
   System.DateUtils,
   System.StrUtils,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tests.Testing.Benchmark,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.ToolsApi.Files.Service,
@@ -181,18 +190,21 @@ begin
 end;
 
 type
-  /// <summary>Gewählte Knoten als Serie (#1782); False ohne Auswahl.</summary>
-  TAtlasTestSeriesChoice = reference to function(AShuffle: Boolean; out AFileName: string;
+  /// <summary>Gewählte Knoten als Serie (#1782) der Art AKind; False ohne Auswahl.</summary>
+  TAtlasTestSeriesChoice = reference to function(AKind: TAtlasTestSeriesKind; out AFileName: string;
     out ASubject: TAtlasTestSeriesSubject; out ANames: TArray<string>): Boolean;
 
-/// <summary>Einträge des Kontextmenüs für Serien (#1782) über ASeries mit der Auswahl aus AChoice.</summary>
-function SeriesHandlers(ASeries: TAtlasIdeTestSeries; const AChoice: TAtlasTestSeriesChoice):
-  TAtlasTestsSeriesHandlers;
+/// <summary>Einträge des Kontextmenüs für Serien (#1782) über ASeries und Benchmarks (#2622) über ABenchmark mit der
+/// Auswahl aus AChoice; ACanBenchmark sagt, ob die Auswahl einen Benchmark enthält.</summary>
+function SeriesHandlers(ASeries: TAtlasIdeTestSeries; ABenchmark: TAtlasIdeTestBenchmark;
+  const AChoice: TAtlasTestSeriesChoice; const ACanBenchmark: TFunc<Boolean>): TAtlasTestsSeriesHandlers;
 var
   mSeries: TAtlasIdeTestSeries;
+  mBenchmark: TAtlasIdeTestBenchmark;
   mChoice: TAtlasTestSeriesChoice;
 begin
   mSeries := ASeries;
+  mBenchmark := ABenchmark;
   mChoice := AChoice;
   Result := Default(TAtlasTestsSeriesHandlers);
   Result.OnRepeat :=
@@ -202,7 +214,7 @@ begin
       mSubject: TAtlasTestSeriesSubject;
       mNames: TArray<string>;
     begin
-      if mChoice(False, mFileName, mSubject, mNames) then
+      if mChoice(TAtlasTestSeriesKind.Repeated, mFileName, mSubject, mNames) then
       begin
         mSeries.RepeatNames(mFileName, mSubject, mNames);
       end;
@@ -214,11 +226,24 @@ begin
       mSubject: TAtlasTestSeriesSubject;
       mNames: TArray<string>;
     begin
-      if mChoice(True, mFileName, mSubject, mNames) then
+      if mChoice(TAtlasTestSeriesKind.Shuffled, mFileName, mSubject, mNames) then
       begin
         mSeries.ShuffleNames(mFileName, mSubject, mNames);
       end;
     end;
+  Result.OnBenchmark :=
+    procedure
+    var
+      mFileName: string;
+      mSubject: TAtlasTestSeriesSubject;
+      mNames: TArray<string>;
+    begin
+      if mChoice(TAtlasTestSeriesKind.Benchmark, mFileName, mSubject, mNames) then
+      begin
+        mBenchmark.MeasureNames(mFileName, mSubject, mNames);
+      end;
+    end;
+  Result.CanBenchmark := ACanBenchmark;
   Result.OnShuffleAgain := mSeries.ShuffleAgain;
   Result.OnCancel := mSeries.Cancel;
   Result.Running :=
@@ -236,7 +261,8 @@ end;
 { TAtlasIdeTestExplorer }
 
 constructor TAtlasIdeTestExplorer.Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
-  ASeries: TAtlasIdeTestSeries; const AQueries: TAtlasTestStateQueries; const ANext: TAtlasTestsReportedProc);
+  ASeries: TAtlasIdeTestSeries; ABenchmark: TAtlasIdeTestBenchmark; const AQueries: TAtlasTestStateQueries;
+  const ANext: TAtlasTestsReportedProc);
 var
   mView: IAtlasTestsExplorerView;
 begin
@@ -244,6 +270,7 @@ begin
   FTests := ATests;
   FDebugger := ADebugger;
   FSeries := ASeries;
+  FBenchmark := ABenchmark;
   FQueries := AQueries;
   FNext := ANext;
   FResults := TDictionary<string, TProjectRun>.Create;
@@ -336,7 +363,7 @@ begin
     end;
   AView.SetHandlers(mHandlers);
   // Serien (#1782) im Kontextmenü des Baums.
-  AView.SetSeriesHandlers(SeriesHandlers(FSeries, SeriesChoice));
+  AView.SetSeriesHandlers(SeriesHandlers(FSeries, FBenchmark, SeriesChoice, HasBenchmark));
   if Lists <> nil then
   begin
     Lists.Wire(AView);
@@ -528,7 +555,7 @@ begin
   end;
 end;
 
-function TAtlasIdeTestExplorer.SeriesChoice(AShuffle: Boolean; out AFileName: string;
+function TAtlasIdeTestExplorer.SeriesChoice(AKind: TAtlasTestSeriesKind; out AFileName: string;
   out ASubject: TAtlasTestSeriesSubject; out ANames: TArray<string>): Boolean;
 var
   mChosen: TArray<Integer>;
@@ -546,17 +573,27 @@ begin
   mNode := FNodes[mChosen[0]];
   AFileName := mNode.FileName;
   ASubject := TAtlasTestExplorerChoice.SubjectOf(FUnits[mNode.UnitIndex].Found, mNode);
-  if AShuffle then
-  begin
-    ANames := TAtlasTestExplorerChoice.ShuffleNames(FUnits, FNodes, mChosen);
-  end
+  case AKind of
+    TAtlasTestSeriesKind.Shuffled:
+      ANames := TAtlasTestExplorerChoice.ShuffleNames(FUnits, FNodes, mChosen);
+    TAtlasTestSeriesKind.Benchmark:
+      ANames := TAtlasTestExplorerChoice.BenchmarkNames(FUnits, FNodes, mChosen,
+        TAtlasBenchmarkTargets.CategoryOfFile(AFileName));
   else
-  begin
     ANames := TAtlasTestExplorer.RunNames(FUnits, FNodes, mChosen);
   end;
 end;
 
-function TAtlasIdeTestExplorer.Chosen: TArray<Integer>;
+function TAtlasIdeTestExplorer.HasBenchmark: Boolean;
+var
+  mChosen: TArray<Integer>;
+begin
+  mChosen := SelectedNodes;
+  Result := (Length(mChosen) > 0) and (Length(TAtlasTestExplorerChoice.BenchmarkNames(FUnits, FNodes, mChosen,
+    TAtlasBenchmarkTargets.CategoryOfFile(FNodes[mChosen[0]].FileName))) > 0);
+end;
+
+function TAtlasIdeTestExplorer.SelectedNodes: TArray<Integer>;
 var
   mFrame: IAtlasTestsExplorerView;
 begin
@@ -566,6 +603,11 @@ begin
   begin
     Result := mFrame.SelectedNodes;
   end;
+end;
+
+function TAtlasIdeTestExplorer.Chosen: TArray<Integer>;
+begin
+  Result := SelectedNodes;
   if Length(Result) = 0 then
   begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerNothingSelected));
