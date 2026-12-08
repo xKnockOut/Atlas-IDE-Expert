@@ -129,7 +129,7 @@ end;
 
 /// <summary>Text aus einer Zeichenkette (beide Sprachen) oder einem Objekt mit de und en; fehlt eine Sprache, gilt die
 /// andere. '' in beiden = nicht angegeben.</summary>
-function TextOf(AObject: TJSONObject; const AName: string): TAtlasText;
+function LocalizedTextOf(AObject: TJSONObject; const AName: string): TAtlasText;
 var
   mValue: TJSONValue;
 begin
@@ -161,7 +161,7 @@ begin
 end;
 
 /// <summary>Ist ACode eine Meldungsnummer wie E2003?</summary>
-function IsCode(const ACode: string): Boolean;
+function IsMessageCode(const ACode: string): Boolean;
 var
   mIndex: Integer;
 begin
@@ -193,7 +193,7 @@ begin
   AWrong := '';
   for mCode in TJsonRead.TrimmedStrings(AObject, 'codes') do
   begin
-    if IsCode(UpperCase(mCode)) then
+    if IsMessageCode(UpperCase(mCode)) then
     begin
       Result := Result + [UpperCase(mCode)];
     end
@@ -241,9 +241,9 @@ begin
     Note(ACatalog, cTexts[TTrapText.CodesMissing].Fmt([ASource, ATrap.Id]));
     Exit;
   end;
-  ATrap.Title := TextOf(AObject, 'title');
-  ATrap.Reason := TextOf(AObject, 'reason');
-  ATrap.Fix := TextOf(AObject, 'fix');
+  ATrap.Title := LocalizedTextOf(AObject, 'title');
+  ATrap.Reason := LocalizedTextOf(AObject, 'reason');
+  ATrap.Fix := LocalizedTextOf(AObject, 'fix');
   if (ATrap.Title.De = '') or (ATrap.Reason.De = '') then
   begin
     if ATrap.Title.De = '' then

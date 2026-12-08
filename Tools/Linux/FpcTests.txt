@@ -1206,6 +1206,7 @@ Atlas.IDE.Designer.Forms.GridSnap.Tests
 Rules.Builtin.ForbiddenSymbols.Tests
 Shell.Mcp.RefactorHost.Tests
 Shell.Mcp.RefactorSources.Tests
+Shell.Composition.Refactorings.Explain.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
 Shell.Composition.SearchCommands.Tests

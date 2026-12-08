@@ -4142,6 +4142,7 @@ uses
   Shell.Composition.Refactorings in '..\Application\Source\Shell\Shell.Composition.Refactorings.pas',
   Shell.Composition.Refactorings.Tests in 'Application\Shell\Shell.Composition.Refactorings.Tests.pas',
   Shell.Composition.Refactorings.Parts.Tests in 'Application\Shell\Shell.Composition.Refactorings.Parts.Tests.pas',
+  Shell.Composition.Refactorings.Explain.Tests in 'Application\Shell\Shell.Composition.Refactorings.Explain.Tests.pas',
   Shell.Composition.Refactorings.Types.Tests in 'Application\Shell\Shell.Composition.Refactorings.Types.Tests.pas',
   Shell.Composition.Refactorings.TestSupport in 'Application\Shell\Shell.Composition.Refactorings.TestSupport.pas',
   Shell.Composition.TestSupport in 'Application\Shell\Shell.Composition.TestSupport.pas',

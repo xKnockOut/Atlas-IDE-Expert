@@ -107,7 +107,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.Json;
 
 const
   /// <summary>Vorrang der Falle in der Antwort ist ihre Reihenfolge; hier nur die Felder lesen.</summary>
@@ -236,23 +237,6 @@ begin
   Result := (Traps <> nil) or (Rules <> nil) or HasFix or (FollowUpOf <> '') or (LineNow > 0);
 end;
 
-/// <summary>Texte der Liste AName in AObject; leer ohne.</summary>
-function StringsOf(AObject: TJSONObject; const AName: string): TArray<string>;
-var
-  mList: TJSONArray;
-  mItem: TJSONValue;
-begin
-  Result := nil;
-  if not AObject.TryGetValue<TJSONArray>(AName, mList) then
-  begin
-    Exit;
-  end;
-  for mItem in mList do
-  begin
-    Result := Result + [mItem.Value];
-  end;
-end;
-
 function TrapOf(AObject: TJSONObject): TAtlasExplainTrap;
 begin
   Result := Default(TAtlasExplainTrap);
@@ -278,7 +262,7 @@ begin
   AExplanation.SourceLine := AItem.GetValue<string>('sourceLine', '');
   AExplanation.FollowUpOf := AItem.GetValue<string>('followUpOf', '');
   AExplanation.LineNow := AItem.GetValue<Integer>('lineNow', 0);
-  AExplanation.Rules := StringsOf(AItem, 'rules');
+  AExplanation.Rules := TJsonRead.Strings(AItem, 'rules');
   if AItem.TryGetValue<TJSONArray>(cTrapsField, mTraps) then
   begin
     for mTrap in mTraps do
@@ -318,7 +302,7 @@ begin
   AExplanation.Bad := mItem.GetValue<string>('bad', '');
   AExplanation.Good := mItem.GetValue<string>('good', '');
   AExplanation.DocWiki := mItem.GetValue<string>('docWiki', '');
-  AExplanation.Notes := StringsOf(TJSONObject(AAnswer), 'notes');
+  AExplanation.Notes := TJsonRead.Strings(TJSONObject(AAnswer), 'notes');
   ReadLocation(mItem, AExplanation);
 end;
 
