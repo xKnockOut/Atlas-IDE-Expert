@@ -103,7 +103,7 @@ end;
 
 function FindingsOf(const ACheck: IRuleDocumentCheck; const AText: string): TArray<TRuleFinding>;
 begin
-  Result := ACheck.RuleFindings(DocumentOf(AText), nil);
+  Result := ACheck.RuleFindings(DocumentOf(AText), nil, nil);
 end;
 
 function SyntaxOf(const ACheck: IRuleDocumentCheck; const AText: string): TArray<TRuleFinding>;

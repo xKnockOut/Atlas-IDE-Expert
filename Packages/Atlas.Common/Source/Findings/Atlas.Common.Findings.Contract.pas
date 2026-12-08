@@ -149,6 +149,10 @@ type
   /// <summary>True, wenn die Prüfung abgebrochen werden soll (Zeitlimit, Dokument geändert).</summary>
   TRuleCancelled = reference to function: Boolean;
 
+  /// <summary>Zwischenstand einer Prüfung: die Treffer der Regeln, die nur die geprüfte Datei lesen, bevor die
+  /// Regeln laufen, die andere Dateien lesen (zweite Stufe der Diagnose beim Tippen).</summary>
+  TRuleInterim = reference to procedure(const AFindings: TArray<TRuleFinding>);
+
   /// <summary>Die Prüfung wurde über TRuleCancelled abgebrochen; es gibt kein Ergebnis.</summary>
   ERuleCheckCancelled = class(Exception);
 

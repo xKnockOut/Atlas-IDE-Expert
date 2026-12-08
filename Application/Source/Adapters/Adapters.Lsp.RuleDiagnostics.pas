@@ -34,7 +34,8 @@ type
     function SyntaxFindings(const ADocument: ITextDocument; const ADefines: TArray<string>): TArray<TRuleFinding>;
     function LanguageFeatureFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
       const ADelphiVersion: string; const AInactive: TArray<TTextRange>): TArray<TRuleFinding>;
-    function RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>): TArray<TRuleFinding>;
+    function RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
+      const AInterim: TRuleInterim): TArray<TRuleFinding>;
     function UnusedUsesShown: Boolean;
     function OnlyImplementationShown: Boolean;
     function Catalog: ILspRuleCatalog;
@@ -90,9 +91,9 @@ begin
 end;
 
 function TLspDocumentRulesAdapter.RuleFindings(const ADocument: ITextDocument;
-  const ADefines: TArray<string>): TArray<TRuleFinding>;
+  const ADefines: TArray<string>; const AInterim: TRuleInterim): TArray<TRuleFinding>;
 begin
-  Result := FCheck.RuleFindings(ADocument, ADefines);
+  Result := FCheck.RuleFindings(ADocument, ADefines, AInterim);
 end;
 
 function TLspDocumentRulesAdapter.UnusedUsesShown: Boolean;

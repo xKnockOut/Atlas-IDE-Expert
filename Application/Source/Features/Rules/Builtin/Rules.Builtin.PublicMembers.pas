@@ -46,10 +46,12 @@ const
   cUnusedPublicMemberRuleId = 'unused-public-member';
 
 type
-  TUnusedPublicMemberRule = class(TInterfacedObject, IRule)
+  TUnusedPublicMemberRule = class(TInterfacedObject, IRule, IRuleCrossFile)
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Liest die übrigen Dateien des Projekts, sobald sie prüfen kann.</summary>
+    function ReadsOtherFiles(const AContext: TRuleContext): Boolean;
   end;
 
 procedure RegisterPublicMemberRules(const ARegistry: TRuleRegistry);
@@ -1458,6 +1460,11 @@ begin
   finally
     mScan.Free;
   end;
+end;
+
+function TUnusedPublicMemberRule.ReadsOtherFiles(const AContext: TRuleContext): Boolean;
+begin
+  Result := CanCheck(AContext);
 end;
 
 procedure RegisterPublicMemberRules(const ARegistry: TRuleRegistry);

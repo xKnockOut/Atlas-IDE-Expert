@@ -58,6 +58,9 @@ type
     /// <summary>Zuletzt gerechnete Treffer je Datei und Text: Die Diagnose legt ab, die Code-Aktion liest
     /// (2.0-stable); nil = keine.</summary>
     Memo: IRuleFindingsMemo;
+    /// <summary>Zwischenstand vor den Regeln, die andere Dateien lesen (TRuleEngine.Run); nil = keiner. Nur der
+    /// eigene Lauf meldet ihn, nicht das Warten auf einen fremden im Memo.</summary>
+    Interim: TRuleInterim;
     /// <summary>Treffer der Prüfregeln für AText (Baum ATree), ohne die Baseline abzuziehen; so prüft auch
     /// atlas.updateBaseline (#97). Leer ohne Regeln.</summary>
     function Findings(const AText: string; ATree: TSyntaxTree): TArray<TRuleFinding>;
@@ -123,7 +126,7 @@ begin
   begin
     Exit(nil);
   end;
-  Result := TRuleEngine.Run(Rules, Settings, RuleContext(AText, ATree));
+  Result := TRuleEngine.Run(Rules, Settings, RuleContext(AText, ATree), Interim);
 end;
 
 /// <summary>Lauf der Prüfregeln für Obtain.</summary>
