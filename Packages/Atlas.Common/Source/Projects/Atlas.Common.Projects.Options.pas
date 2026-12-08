@@ -81,8 +81,6 @@ type
     class function GroupOf(const AName: string): TProjectOptionGroup; static;
     /// <summary>Ist der Wert der Option eine Liste?</summary>
     class function IsList(const AName: string): Boolean; static;
-    /// <summary>Einträge der Liste AValue ohne Leerzeichen und leere Teile.</summary>
-    class function Items(const AValue: string): TArray<string>; static;
   end;
 
 implementation
@@ -250,7 +248,7 @@ begin
   Result.Value := Trim(Result.Value);
   if AIsList then
   begin
-    Result.Value := string.Join(';', TProjectOptions.Items(Result.Value));
+    Result.Value := string.Join(';', TProjectPaths.SplitList(Result.Value));
   end;
 end;
 
@@ -286,12 +284,12 @@ var
   mAll: Boolean;
 begin
   Result := nil;
-  for mItem in TProjectOptions.Items(ARow.Cells[AIndex].Value) do
+  for mItem in TProjectPaths.SplitList(ARow.Cells[AIndex].Value) do
   begin
     mAll := True;
     for mOther := 0 to High(ARow.Cells) do
     begin
-      if not HasItem(TProjectOptions.Items(ARow.Cells[mOther].Value), mItem) then
+      if not HasItem(TProjectPaths.SplitList(ARow.Cells[mOther].Value), mItem) then
       begin
         mAll := False;
         Break;
@@ -464,20 +462,6 @@ end;
 class function TProjectOptions.IsList(const AName: string): Boolean;
 begin
   Result := InList(AName, cListOptions);
-end;
-
-class function TProjectOptions.Items(const AValue: string): TArray<string>;
-var
-  mItem: string;
-begin
-  Result := nil;
-  for mItem in AValue.Split([';']) do
-  begin
-    if Trim(mItem) <> '' then
-    begin
-      Result := Result + [Trim(mItem)];
-    end;
-  end;
 end;
 
 initialization
