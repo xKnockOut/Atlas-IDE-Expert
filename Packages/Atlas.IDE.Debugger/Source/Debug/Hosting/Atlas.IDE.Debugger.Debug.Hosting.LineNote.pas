@@ -69,7 +69,8 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.Hosting.LineEnd;
+  Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
+  Atlas.ToolsApi.Editor.Refresh;
 
 { TAtlasIdeDebugLineNote.TEvents }
 
@@ -149,6 +150,7 @@ procedure TAtlasIdeDebugLineNote.PaintLine(const Rect: TRect; const Stage: TPain
 var
   mX, mRight: Integer;
   mTailKey, mText, mLineText: string;
+  mClip: TAtlasEditorCodeClip;
 begin
   if TAtlasGuard.Disabled(TAtlasFeature.Debugger) or BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) then
   begin
@@ -167,7 +169,13 @@ begin
     end;
     // Hinter dem letzten Zeichen der Zeile bzw. hinter den übrigen Anzeigen am Zeilenende.
     mX := TAtlasDebugLineEnd.Start(Self, Context, Rect, mLineText, FStyle, mTailKey);
-    mRight := FStyle.DrawText(Context.Canvas.Handle, Rect, mX, mText);
+    // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+    mClip := TAtlasEditorCodeClip.Enter(Context, Rect);
+    try
+      mRight := FStyle.DrawText(Context.Canvas.Handle, Rect, mX, mText);
+    finally
+      mClip.Leave;
+    end;
     TAtlasDebugLineEnd.Finish(Self, mTailKey, mRight);
     FHit := TRect.Create(mX, Rect.Top, mRight, Rect.Bottom);
   except

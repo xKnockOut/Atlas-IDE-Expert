@@ -91,6 +91,13 @@
       ruft die Zeichner einer Zeile nacheinander auf; wer seine Kante selbst
       rechnet, zeichnet über Fehlertext, Inlay-Hints und andere Marken
       (Testunit-Lens über dem Fehlertext der unit-Zeile).
+    - Wer dort zeichnet, beschneidet auf die Codefläche (code-clip):
+      TAtlasEditorCodeClip (Atlas.ToolsApi.Editor.Refresh, Apply im eigenen
+      SaveDC bzw. Enter/Leave) oder TAtlasLineEndSlot.Paint. Bei waagrechtem
+      Bildlauf übergibt die IDE die Zeile ab dem linken Rand und beschneidet
+      den DC nicht; Fehlertext und Inlay-Hints lagen so über Zeilennummern
+      und Rinnenspalten. Eine Unit, die nur die Kante rechnet und nicht
+      zeichnet, trägt // window-ok an der Zeile mit Start.
     - Der Frame eines andockbaren Fensters (Ergebnis von GetFrameClass) hat
       eine DFM: {$R *.dfm} in seiner Unit und die .dfm daneben. Die IDE legt
       ihn über TCustomFrame.Create an, das ohne Ressource EResNotFound
@@ -297,6 +304,17 @@ foreach ($file in $files) {
         $mLine = Get-LineNumber $text $mLineEnd.Index
         if (-not $exempt.Contains($mLine)) {
             $violations += "${relative}:${mLine}: Kante hinter dem Zeilenende selbst gerechnet; TAtlasLineEndSlot.Take/Done (Atlas.ToolsApi.EditorLines.Lens) verwenden, sonst liegt die Zeichnung über Fehlertext und anderen Marken der Zeile"
+        }
+    }
+
+    # Hinter dem Zeilenende nur in der Codefläche zeichnen (code-clip): Nach waagrechtem Bildlauf läge die Marke sonst
+    # über Zeilennummern und Rinnenspalten.
+    $mTailStart = [regex]::Match($text, '(?i)(?<!\bfunction\s+)\b(TAtlasLineTail|TAtlasLineEndSlot|TAtlasDebugLineEnd)\s*\.\s*(Start|Take)\s*\(')
+    if ($mTailStart.Success -and $text -notmatch '(?i)\bTAtlasEditorCodeClip\s*\.' -and
+        -not ($text -match '(?i)\bTAtlasLineEndSlot\b' -and $text -match '(?i)\.\s*Paint\s*\(')) {
+        $mLine = Get-LineNumber $text $mTailStart.Index
+        if (-not $exempt.Contains($mLine)) {
+            $violations += "${relative}:${mLine}: Marke hinter dem Zeilenende ohne Beschnitt auf die Codefläche; TAtlasEditorCodeClip.Apply bzw. Enter/Leave (Atlas.ToolsApi.Editor.Refresh) oder TAtlasLineEndSlot.Paint verwenden, sonst liegt sie nach waagrechtem Bildlauf über Zeilennummern und Rinnenspalten"
         }
     }
 

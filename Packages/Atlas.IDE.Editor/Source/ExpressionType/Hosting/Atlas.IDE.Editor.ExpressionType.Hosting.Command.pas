@@ -486,14 +486,13 @@ end;
 procedure PaintSpan(const ARect: TRect; const AContext: INTACodeEditorPaintContext; const AText: string;
   const ASpan: TAtlasExpressionTypeSpan; ATabWidth: Integer);
 var
-  mFirst, mLast, mCode, mArea: TRect;
+  mFirst, mLast, mArea: TRect;
   mColors: TAtlasColors;
   mDC: HDC;
   mSaved: Integer;
 begin
   mColors := TAtlasColors.ForBackground(TAtlasIdeStyle.SampleBack(AContext.Canvas, ARect.Right - 2, ARect.Top + 1));
   mDC := AContext.Canvas.Handle;
-  mCode := AContext.LineState.CodeRect;
   mFirst := AContext.EditorState.GetCharacterPosPx(TLspSession.IndexToColumn(AText, ASpan.Start, ATabWidth),
     AContext.EditorLineNum);
   mLast := AContext.EditorState.GetCharacterPosPx(TLspSession.IndexToColumn(AText, ASpan.Stop, ATabWidth),
@@ -501,10 +500,6 @@ begin
   mArea := TRect.Create(mFirst.Left, ARect.Top, Max(mLast.Left, mFirst.Left + 1), ARect.Bottom);
   mSaved := SaveDC(mDC);
   try
-    if mCode.Right > mCode.Left then
-    begin
-      IntersectClipRect(mDC, mCode.Left, ARect.Top, ARect.Right, ARect.Bottom);
-    end;
     TAtlasIdeStyle.Blend(mDC, mArea, COLORREF(ColorToRGB(TColor(mColors.Accent))), TAtlasIdeExpressionType.cMarkAlpha);
   finally
     RestoreDC(mDC, mSaved);

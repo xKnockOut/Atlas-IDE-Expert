@@ -229,9 +229,16 @@ begin
     procedure
     var
       mSlot: TAtlasLineEndSlot;
+      mClip: TAtlasEditorCodeClip;
     begin
       mSlot := TAtlasLineEndSlot.Take(mOwner, mContext, mRow, mLine);
-      mSlot.Done(mPaint(mSlot.Left));
+      // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+      mClip := TAtlasEditorCodeClip.Enter(mContext, mRow);
+      try
+        mSlot.Done(mPaint(mSlot.Left));
+      finally
+        mClip.Leave;
+      end;
     end);
 end;
 

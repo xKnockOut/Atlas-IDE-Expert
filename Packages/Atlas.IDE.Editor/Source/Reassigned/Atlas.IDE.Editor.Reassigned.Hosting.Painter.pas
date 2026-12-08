@@ -360,24 +360,20 @@ procedure TAtlasIdeReassigned.PaintUses(const ARect: TRect; const AContext: INTA
 var
   mUse: TAtlasReassignedUse;
   mPart: TAtlasUnderlineSegment;
-  mFirst, mLast, mCode, mMark: TRect;
+  mFirst, mLast, mMark: TRect;
   mCanvas: TCanvas;
   mDC: HDC;
   mSaved, mStep, mBaseline: Integer;
 begin
   mCanvas := AContext.Canvas;
   mDC := mCanvas.Handle;
-  mCode := AContext.LineState.CodeRect;
   // Eine Einheit je 16 Pixel Zeilenhöhe: wächst mit der Bildschirmskalierung.
   mStep := Max(1, ARect.Height div cRowPixelsPerUnit);
   // Über der Wellenlinie der Probleme (Rect.Bottom - 2), damit beide lesbar bleiben.
   mBaseline := ARect.Bottom - 2 - 2 * mStep;
   mSaved := SaveDC(mDC);
   try
-    if mCode.Right > mCode.Left then
-    begin
-      IntersectClipRect(mDC, mCode.Left, ARect.Top, ARect.Right, ARect.Bottom);
-    end;
+    TAtlasEditorCodeClip.Apply(mDC, AContext, ARect);
     mCanvas.Pen.Color := TColor(LineColor(ABack));
     mCanvas.Pen.Width := mStep;
     mCanvas.Pen.Style := psSolid;

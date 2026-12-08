@@ -480,7 +480,7 @@ const
   cPenDivisor = 14;
 var
   mSpan: TAtlasUnwrapSpan;
-  mCode, mArea: TRect;
+  mArea: TRect;
   mColors: TAtlasColors;
   mDC: HDC;
   mPen: HPEN;
@@ -488,15 +488,10 @@ var
 begin
   mColors := TAtlasColors.ForBackground(TAtlasIdeStyle.SampleBack(AContext.Canvas, ARect.Right - 2, ARect.Top + 1));
   mDC := AContext.Canvas.Handle;
-  mCode := AContext.LineState.CodeRect;
   mSaved := SaveDC(mDC);
   mPen := CreatePen(PS_SOLID, Max(1, (ARect.Bottom - ARect.Top) div cPenDivisor),
     COLORREF(ColorToRGB(TColor(mColors.Error))));
   try
-    if mCode.Right > mCode.Left then
-    begin
-      IntersectClipRect(mDC, mCode.Left, ARect.Top, ARect.Right, ARect.Bottom);
-    end;
     for mSpan in ASpans do
     begin
       if SpanArea(ARect, AContext, AText, mSpan, ATabWidth, mArea) then

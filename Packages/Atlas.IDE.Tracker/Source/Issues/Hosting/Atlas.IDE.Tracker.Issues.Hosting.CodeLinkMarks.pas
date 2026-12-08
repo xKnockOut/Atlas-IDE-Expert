@@ -100,7 +100,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.CloseRules,
   Atlas.Plugin.Lsp.Session,
-  Atlas.ToolsApi.Theme.Style;
+  Atlas.ToolsApi.Theme.Style,
+  Atlas.ToolsApi.Editor.Refresh;
 
 { TAtlasCodeLinkPainter }
 
@@ -123,7 +124,7 @@ class function TAtlasCodeLinkPainter.Paint(const ARect: TRect; const AContext: I
   const AText: string; const AMatches: TArray<TAtlasIssueKeyMatch>; ATabWidth: Integer): TArray<TAtlasCodeLinkHit>;
 var
   mMatch: TAtlasIssueKeyMatch;
-  mFirst, mLast, mCode: TRect;
+  mFirst, mLast: TRect;
   mBack: TAtlasColor;
   mColor: COLORREF;
   mDC: HDC;
@@ -135,13 +136,9 @@ begin
   mColor := COLORREF(ColorToRGB(TColor(TAtlasColorMath.Mix(TAtlasColors.ForBackground(mBack).Accent, mBack,
     cLineStrength))));
   mDC := AContext.Canvas.Handle;
-  mCode := AContext.LineState.CodeRect;
   mSaved := SaveDC(mDC);
   try
-    if mCode.Right > mCode.Left then
-    begin
-      IntersectClipRect(mDC, mCode.Left, ARect.Top, ARect.Right, ARect.Bottom);
-    end;
+    TAtlasEditorCodeClip.Apply(mDC, AContext, ARect);
     for mMatch in AMatches do
     begin
       mFirst := AContext.EditorState.GetCharacterPosPx(TLspSession.IndexToColumn(AText, mMatch.Character, ATabWidth),

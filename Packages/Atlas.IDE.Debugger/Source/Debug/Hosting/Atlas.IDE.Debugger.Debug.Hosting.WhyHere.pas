@@ -117,7 +117,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
+  Atlas.ToolsApi.Editor.Refresh;
 
 const
   cSliceMs = 30;
@@ -425,6 +426,7 @@ procedure TAtlasIdeDebugWhyHere.PaintLine(const Rect: TRect; const Stage: TPaint
 var
   mLine, mX, mRight: Integer;
   mTailKey, mText: string;
+  mClip: TAtlasEditorCodeClip;
 begin
   if TAtlasGuard.Disabled(TAtlasFeature.Debugger) or BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) then
   begin
@@ -447,7 +449,13 @@ begin
     end;
     // Hinter dem letzten Zeichen der Zeile bzw. hinter den Werten im Editor.
     mX := TAtlasDebugLineEnd.Start(Self, Context, Rect, FLines[mLine], FStyle, mTailKey);
-    mRight := FStyle.DrawText(Context.Canvas.Handle, Rect, mX, mText);
+    // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+    mClip := TAtlasEditorCodeClip.Enter(Context, Rect);
+    try
+      mRight := FStyle.DrawText(Context.Canvas.Handle, Rect, mX, mText);
+    finally
+      mClip.Leave;
+    end;
     TAtlasDebugLineEnd.Finish(Self, mTailKey, mRight);
     FHits.AddOrSetValue(mLine, TRect.Create(mX, Rect.Top, mRight, Rect.Bottom));
   except

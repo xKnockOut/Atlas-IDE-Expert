@@ -2722,6 +2722,8 @@ uses
   Atlas.Plugin.Problems.FindingsCache in '..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsCache.pas',
   Atlas.IDE.Rules.BulkFix.Preview in '..\Packages\Atlas.IDE.Rules\Source\BulkFix\Atlas.IDE.Rules.BulkFix.Preview.pas',
   Atlas.Plugin.EditorLines.Tail in '..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Tail.pas',
+  Atlas.Plugin.EditorLines.CodeClip in '..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.CodeClip.pas',
+  Atlas.Plugin.EditorLines.CodeClip.Tests in 'IDE.Expert\Atlas.Plugin.EditorLines.CodeClip.Tests.pas',
   Atlas.ToolsApi.EditorBars.Order in '..\Packages\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Order.pas',
   Atlas.ToolsApi.EditorBars.Order.Tests in 'IDE.Expert\Atlas.ToolsApi.EditorBars.Order.Tests.pas',
   Atlas.Vcl.Popup.Styled in '..\Packages\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Styled.pas',

@@ -312,7 +312,7 @@ begin
     end;
     mSlot := TAtlasLineEndSlot.Take(Self, Context, Rect, mLine);
     mBack := TAtlasIdeStyle.SampleBack(Context.Canvas, mSlot.Left, Rect.Top + 1);
-    FLensRect := TAtlasLensPill.Paint(Context.Canvas, Rect, mSlot.Left, mText,
+    FLensRect := mSlot.Paint(Rect, mText,
       TAtlasLensPillStyle.Create(TAtlasColors.ForBackground(mBack).Accent, mBack, cPillBorder, cPillFill,
       [fsUnderline]));
     mSlot.Done(FLensRect.Right);

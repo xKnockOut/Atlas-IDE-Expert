@@ -201,7 +201,7 @@ begin
   begin
     mTone := TAtlasColors.ForBackground(mBack).Warn;
   end;
-  mPill := TAtlasLensPill.Paint(AContext.Canvas, ARect, mSlot.Left, AText,
+  mPill := mSlot.Paint(ARect, AText,
     TAtlasLensPillStyle.Create(mTone, mBack, cPillBorder, cPillFill, []));
   mSlot.Done(mPill.Right);
   if FParts.Elements <> nil then

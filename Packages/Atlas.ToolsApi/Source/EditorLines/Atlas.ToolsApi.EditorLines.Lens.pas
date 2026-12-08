@@ -16,7 +16,9 @@
 //   und jeder Inlay-Hint dort reiht sich über TAtlasLineTail hinter das, was
 //   vor ihm in dieser Zeile steht, statt über ihm zu liegen. Wer hinter dem
 //   Zeilenende zeichnet, holt seine linke Kante nur hier (Check-WindowHosts,
-//   line-end-tail).
+//   line-end-tail). Paint zeichnet eine Marke nur in der Codefläche
+//   (TAtlasEditorCodeClip): Nach waagrechtem Bildlauf läge sie sonst über
+//   Zeilennummern und Rinnenspalten.
 // Nur im Hauptthread.
 
 interface
@@ -112,6 +114,7 @@ type
   private
     FOwner: Pointer;
     FKey: string;
+    FContext: INTACodeEditorPaintContext;
   public
     /// <summary>Linke Kante (Pixel des Editors): drei Zeichen hinter dem Text, mindestens hinter dem, was andere
     /// Zeichner in dieser Zeile schon gesetzt haben.</summary>
@@ -119,6 +122,9 @@ type
     /// <summary>Platz für AOwner in der Zeile ARect von AContext; ALine ist der Text, dessen Ende zählt.</summary>
     class function Take(AOwner: TObject; const AContext: INTACodeEditorPaintContext; const ARect: TRect;
       const ALine: string): TAtlasLineEndSlot; static;
+    /// <summary>Zeichnet AText als Marke (TAtlasLensPill) ab Left in der Zeile ARect, beschnitten auf die
+    /// Codefläche; Ergebnis: Rechteck der Marke.</summary>
+    function Paint(const ARect: TRect; const AText: string; const AStyle: TAtlasLensPillStyle): TRect;
     /// <summary>Gezeichnet bis ARight; der nächste Zeichner der Zeile beginnt dahinter.</summary>
     procedure Done(ARight: Integer);
   end;
@@ -146,6 +152,7 @@ uses
   Atlas.Text.Columns,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.CodeView;
 
 { TAtlasLensPoll }
@@ -286,8 +293,22 @@ class function TAtlasLineEndSlot.Take(AOwner: TObject; const AContext: INTACodeE
   const ARect: TRect; const ALine: string): TAtlasLineEndSlot;
 begin
   Result.FOwner := AOwner;
+  Result.FContext := AContext;
   Result.FKey := TAtlasLineTail.KeyOf(AContext.FileName, AContext.LogicalLineNum, AContext.EditorLineNum, ARect.Top);
   Result.Left := TAtlasLineTail.Start(AOwner, Result.FKey, TAtlasLensPill.CellAfter(AContext, ALine).Left);
+end;
+
+function TAtlasLineEndSlot.Paint(const ARect: TRect; const AText: string;
+  const AStyle: TAtlasLensPillStyle): TRect;
+var
+  mClip: TAtlasEditorCodeClip;
+begin
+  mClip := TAtlasEditorCodeClip.Enter(FContext, ARect);
+  try
+    Result := TAtlasLensPill.Paint(FContext.Canvas, ARect, Left, AText, AStyle);
+  finally
+    mClip.Leave;
+  end;
 end;
 
 procedure TAtlasLineEndSlot.Done(ARight: Integer);

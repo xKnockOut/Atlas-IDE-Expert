@@ -666,6 +666,7 @@ var
   mCell: TRect;
   mKey: string;
   mX: Integer;
+  mClip: TAtlasEditorCodeClip;
 begin
   mCell := AContext.EditorState.GetCharacterPosPx(
     TAtlasLineChangesPaint.EndColumn(ALineText, TAtlasEditorBuffer.TabWidth(AContext.EditView.Buffer)) + cTipColumnGap,
@@ -673,9 +674,15 @@ begin
   mKey := TAtlasLineTail.KeyOf(AContext.FileName, AContext.LogicalLineNum, AContext.EditorLineNum, ARect.Top);
   mX := TAtlasLineTail.Start(Self, mKey, mCell.Left);
   FFont.Follow(AContext.Canvas.Font);
-  // Hintergrund des Editor-Farbschemas am rechten Rand (dort steht nichts).
-  Result := TAtlasLineChangesPaint.PaintCaption(AContext.Canvas.Handle, ARect, mX, ACaption, FFont.Font.Handle,
-    TAtlasIdeStyle.SampleBack(AContext.Canvas, ARect.Right - 2, ARect.Top + 1));
+  // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+  mClip := TAtlasEditorCodeClip.Enter(AContext, ARect);
+  try
+    // Hintergrund des Editor-Farbschemas am rechten Rand (dort steht nichts).
+    Result := TAtlasLineChangesPaint.PaintCaption(AContext.Canvas.Handle, ARect, mX, ACaption, FFont.Font.Handle,
+      TAtlasIdeStyle.SampleBack(AContext.Canvas, ARect.Right - 2, ARect.Top + 1));
+  finally
+    mClip.Leave;
+  end;
   TAtlasLineTail.Finish(Self, mKey, Result.Right);
 end;
 

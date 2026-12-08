@@ -231,6 +231,8 @@ begin
   mDC := AContext.Canvas.Handle;
   mSaved := SaveDC(mDC);
   try
+    // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+    TAtlasEditorCodeClip.Apply(mDC, AContext, ARect);
     mPen := CreatePen(PS_SOLID, 1, ColorToRGB(TColor(TAtlasIdeStyle.Colors.Warn)));
     mOld := SelectObject(mDC, mPen);
     mBrush := SelectObject(mDC, GetStockObject(NULL_BRUSH));

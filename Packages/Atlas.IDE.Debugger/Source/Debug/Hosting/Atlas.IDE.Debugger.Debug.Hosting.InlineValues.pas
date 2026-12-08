@@ -605,6 +605,7 @@ var
   mLine, mTabWidth, mX: Integer;
   mStored, mTailKey: string;
   mCell: TRect;
+  mClip: TAtlasEditorCodeClip;
 begin
   if TAtlasGuard.Disabled(TAtlasFeature.Debugger) or BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or
     not FValues.Active then
@@ -632,7 +633,14 @@ begin
       Context.EditorLineNum);
     mTailKey := TAtlasLineTail.KeyOf(Context.FileName, Context.LogicalLineNum, Context.EditorLineNum, Rect.Top);
     mX := TAtlasLineTail.Start(Self, mTailKey, mCell.Left);
-    TAtlasLineTail.Finish(Self, mTailKey, FStyle.DrawOn(Context.Canvas, Rect, mX, mItems));
+    // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+    mClip := TAtlasEditorCodeClip.Enter(Context, Rect);
+    try
+      mX := FStyle.DrawOn(Context.Canvas, Rect, mX, mItems);
+    finally
+      mClip.Leave;
+    end;
+    TAtlasLineTail.Finish(Self, mTailKey, mX);
   except
     // Zeichnen darf die IDE nie stören.
     on E: Exception do

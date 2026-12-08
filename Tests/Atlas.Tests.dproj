@@ -2945,6 +2945,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsCache.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\BulkFix\Atlas.IDE.Rules.BulkFix.Preview.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Tail.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.CodeClip.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.EditorLines.CodeClip.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Order.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.ToolsApi.EditorBars.Order.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Styled.pas"/>

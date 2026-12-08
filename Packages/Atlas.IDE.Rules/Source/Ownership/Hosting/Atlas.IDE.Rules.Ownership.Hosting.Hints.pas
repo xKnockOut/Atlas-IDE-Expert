@@ -404,8 +404,7 @@ begin
     mTone := mColors.Warn;
   end;
   mHit := Default(THit);
-  mHit.Rect := TAtlasLensPill.Paint(AContext.Canvas, ARect, mSlot.Left,
-    FLogic.LineCaption(AMarks, FTexts),
+  mHit.Rect := mSlot.Paint(ARect, FLogic.LineCaption(AMarks, FTexts),
     TAtlasLensPillStyle.Create(mTone, mBack, cPillBorder, cPillFill, []));
   mSlot.Done(mHit.Rect.Right);
   mHit.TopRow := AContext.EditView.TopRow;

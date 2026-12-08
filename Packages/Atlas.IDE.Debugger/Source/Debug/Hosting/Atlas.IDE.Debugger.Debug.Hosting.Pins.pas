@@ -112,7 +112,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
+  Atlas.ToolsApi.Editor.Refresh;
 
 const
   cWhat = 'Angeheftete Werte';
@@ -390,6 +391,7 @@ var
   mClose: TRect;
   mTailKey: string;
   mX: Integer;
+  mClip: TAtlasEditorCodeClip;
 begin
   if BeforeEvent or (Stage <> plsEndPaint) or not CanPaint(Context) then
   begin
@@ -409,7 +411,13 @@ begin
         // Hinter dem letzten Zeichen der Zeile bzw. hinter den Werten im Editor.
         mX := TAtlasDebugLineEnd.Start(Self, Context, Rect, Context.LineState.Text, FStyle, mTailKey);
       end;
-      mX := FStyle.DrawPin(Context.Canvas.Handle, Rect, mX, FPins.ValueOf(mPin), mClose) + cFieldGap;
+      // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+      mClip := TAtlasEditorCodeClip.Enter(Context, Rect);
+      try
+        mX := FStyle.DrawPin(Context.Canvas.Handle, Rect, mX, FPins.ValueOf(mPin), mClose) + cFieldGap;
+      finally
+        mClip.Leave;
+      end;
       RememberHit(mPin, mClose);
     end;
     if mX >= 0 then

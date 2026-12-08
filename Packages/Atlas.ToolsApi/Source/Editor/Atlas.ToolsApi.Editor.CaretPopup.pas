@@ -9,8 +9,9 @@
 //   oder das Fenster schließt.
 // - Ein Mausklick (auf Wunsch auch das Mausrad) außerhalb des Fensters ruft
 //   OnClose.
-// - Zeichnen: ein Notifier für plsEndPaint, der an OnPaint weiterreicht; ohne
-//   OnPaint (nil) wird keiner angemeldet.
+// - Zeichnen: ein Notifier für plsEndPaint, der an OnPaint weiterreicht,
+//   beschnitten auf die Codefläche (TAtlasEditorCodeClip); ohne OnPaint (nil)
+//   wird keiner angemeldet.
 // - Beide Wege laufen nur, solange die Funktion AFeature nicht abgeschaltet
 //   ist (#493); eine Exception geht an TAtlasGuard und nie an die IDE.
 // TAtlasIdeCaretCommand ist die Grundlage der Befehle mit so einem Fenster.
@@ -226,6 +227,8 @@ end;
 
 procedure TAtlasIdeCaretPopupHooks.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
   const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+var
+  mClip: TAtlasEditorCodeClip;
 begin
   if TAtlasGuard.Disabled(FFeature) then
   begin
@@ -237,7 +240,13 @@ begin
     Exit;
   end;
   try
-    FOnPaint(Rect, Stage, BeforeEvent, Context);
+    // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+    mClip := TAtlasEditorCodeClip.Enter(Context, Rect);
+    try
+      FOnPaint(Rect, Stage, BeforeEvent, Context);
+    finally
+      mClip.Leave;
+    end;
   except
     on E: Exception do
       TAtlasGuard.Report(FFeature, E);

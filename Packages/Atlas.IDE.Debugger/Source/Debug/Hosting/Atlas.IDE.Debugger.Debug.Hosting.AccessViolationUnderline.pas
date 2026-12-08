@@ -94,6 +94,8 @@ begin
     COLORREF(ColorToRGB(TColor(TAtlasColors.ForBackground(TAtlasColor(mSample)).Error))));
   mSaved := SaveDC(mDC);
   try
+    // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+    TAtlasEditorCodeClip.Apply(mDC, AContext, ARect);
     SelectObject(mDC, mPen);
     MoveToEx(mDC, AFirst, mY, nil);
     LineTo(mDC, ALast, mY);

@@ -584,7 +584,6 @@ end;
 procedure TAtlasIdeMultiCursor.PaintCarets(const AContext: INTACodeEditorPaintContext; const ARect: TRect);
 var
   mRun: TPaintRun;
-  mCode: TRect;
   mSaved, mIndex: Integer;
   mCarets: TAtlasCarets;
 begin
@@ -604,14 +603,10 @@ begin
   mRun.TabWidth := FSession.Surface.TabWidth;
   mRun.Color := COLORREF(ColorToRGB(TColor(TAtlasIdeStyle.Colors.Accent)));
   mRun.DC := AContext.Canvas.Handle;
-  mCode := AContext.LineState.CodeRect;
   mSaved := SaveDC(mRun.DC);
   mRun.Brush := CreateSolidBrush(mRun.Color);
   try
-    if mCode.Right > mCode.Left then
-    begin
-      IntersectClipRect(mRun.DC, mCode.Left, ARect.Top, ARect.Right, ARect.Bottom);
-    end;
+    TAtlasEditorCodeClip.Apply(mRun.DC, AContext, ARect);
     // Die Hauptmarke zeichnet die IDE.
     mCarets := FSession.Carets;
     for mIndex := 1 to High(mCarets) do
