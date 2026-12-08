@@ -152,6 +152,7 @@ uses
   Rules.Builtin.Properties in 'Source\Features\Rules\Builtin\Rules.Builtin.Properties.pas',
   Rules.Builtin.Properties.Shapes in 'Source\Features\Rules\Builtin\Rules.Builtin.Properties.Shapes.pas',
   Rules.Builtin.PublicMembers in 'Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.pas',
+  Rules.Builtin.PublicMembers.Verdicts in 'Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.Verdicts.pas',
   Rules.Builtin.Published in 'Source\Features\Rules\Builtin\Rules.Builtin.Published.pas',
   Rules.Builtin.Recursion in 'Source\Features\Rules\Builtin\Rules.Builtin.Recursion.pas',
   Rules.Builtin.Registration.Compiler in 'Source\Features\Rules\Builtin\Rules.Builtin.Registration.Compiler.pas',

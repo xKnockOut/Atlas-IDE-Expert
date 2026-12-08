@@ -79,7 +79,8 @@ uses
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
-  Rules.Trees;
+  Rules.Trees,
+  Rules.Builtin.PublicMembers.Verdicts;
 
 {$SCOPEDENUMS ON}
 
@@ -124,9 +125,7 @@ const
   cRegisterCalls: array[0..2] of string = ('RegisterComponents', 'RegisterClass', 'RegisterClasses');
 
 type
-{$SCOPEDENUMS ON}
-  TUsage = (Used, Unused, OnlyTests);
-{$SCOPEDENUMS OFF}
+  TUsage = TPublicMemberUsage;
 
   /// <summary>Eine Datei im Suchbereich.</summary>
   TSearchFile = record
@@ -449,18 +448,21 @@ type
     // Nennt eine Datei einen Registrieraufruf, ohne dass der Index es sicher sagt? Dann gilt jede Klasse als
     // registriert.
     FRegisterUnknown: Boolean;
-    // 0 = noch nicht geprüft, 1 = alle Formulardateien lesbar, 2 = mindestens eine nicht.
-    FFormsState: Integer;
+    // Antworten außerhalb der eigenen Datei über Prüfläufe hinweg (Formulare lesbar, registrierte Klassen); gehört
+    // dem Lauf.
+    FVerdicts: TPublicMemberVerdicts;
     procedure AddSource(ASeen: TDictionary<string, Integer>; const AProject: TGroupProject; const ASource: string);
     procedure AddForms(const AProject: TGroupProject);
     /// <summary>Nennt AFile einen der Registrieraufrufe? AUnknown: für einen ist es nicht sicher.</summary>
     function MentionsRegisterCall(const AFile: string; out AUnknown: Boolean): Boolean;
     function FileRegisters(const AEntry: TSearchFile; const AShort: string): Boolean;
-    /// <summary>Sucht einmal die Dateien mit Registrieraufruf (FRegisterFiles, FRegisterUnknown).</summary>
+    /// <summary>Sucht einmal die anderen Dateien mit Registrieraufruf (FRegisterFiles, FRegisterUnknown).</summary>
     procedure FindRegisterFiles;
+    /// <summary>Registriert eine andere Datei des Suchbereichs die Klasse AShort?</summary>
+    function OthersRegister(const AShort: string): Boolean;
     function LiteralInFile(const AFile, AText, ALiteral: string): Boolean;
   public
-    constructor Create(const AContext: TRuleContext);
+    constructor Create(const AContext: TRuleContext; AVerdicts: TPublicMemberVerdicts);
     destructor Destroy; override;
     procedure Collect(const AProjects: TArray<TGroupProject>);
     function IsOwnFile(const AFile: string): Boolean;
@@ -472,12 +474,15 @@ type
     /// <summary>Registriert eine Datei des Suchbereichs die Klasse AContainer (RegisterComponents,
     /// RegisterClass, RegisterClasses)? Nicht lesbare Dateien mit einem dieser Aufrufe zählen als ja.</summary>
     function IsRegistered(const AContainer: string): Boolean;
-    /// <summary>Kommt AName als String-Literal ('Name') in einer Datei des Suchbereichs vor?</summary>
-    function InStrings(const AName: string): Boolean;
+    /// <summary>Kommt AName als String-Literal ('Name') in einer anderen Datei des Suchbereichs vor?</summary>
+    function InOtherStrings(const AName: string): Boolean;
+    /// <summary>Kommt AName als String-Literal ('Name') in der eigenen Datei vor?</summary>
+    function InOwnStrings(const AName: string): Boolean;
     /// <summary>Durchsuchter Bereich für den Befund-Hover: "Durchsucht: 214 Units und 37 Formulare der
     /// Projektgruppe".</summary>
     function SearchedText(AWholeGroup: Boolean): string;
     property Files: TList<TSearchFile> read FFiles;
+    property Forms: TList<string> read FForms;
   end;
 
   /// <summary>Ein Lauf von unused-public-member über eine Datei.</summary>
@@ -493,6 +498,10 @@ type
     FResolver: TNameResolver;
     FConsidered: TConsideredUsed;
     FArea: TSearchArea;
+    // Antworten außerhalb der eigenen Datei, aus dem Gedächtnis der Regeln oder neu; gehört dem Lauf, bis
+    // Remember sie zurücklegt.
+    FVerdicts: TPublicMemberVerdicts;
+    FFingerprint: string;
     function IsTarget(const AResolved: TResolvedSymbol; const ASymbol: TIndexSymbol; AAmbiguous: Boolean): Boolean;
     /// <summary>Deklarationen mit dem Namen in AFile: dort ist der Name keine Verwendung.</summary>
     function DeclaredAt(const AFile, AName: string): TArray<TTextPosition>;
@@ -513,9 +522,21 @@ type
     function UsedIn(const AFile: string; const ASymbol: TIndexSymbol; out AUsed: Boolean): Boolean;
     /// <summary>Used: verwendet oder nicht sicher; OnlyTests: verwendet, zählt aber nicht; sonst Unused.</summary>
     function FileUsage(const AEntry: TSearchFile; const ASymbol: TIndexSymbol): TUsage;
+    /// <summary>Wo außerhalb der eigenen Datei wird ASymbol verwendet (andere Dateien, Formulare, Strings)?
+    /// </summary>
+    function OtherUsage(const ASymbol: TIndexSymbol): TPublicMemberVerdict;
     /// <summary>Wo wird ASymbol verwendet? ATestProject: das Testprojekt bei OnlyTests. Was nicht sicher zu
     /// beantworten ist, gilt als Used.</summary>
     function UsageOf(const ASymbol: TIndexSymbol; out ATestProject: string): TUsage;
+    /// <summary>Fingerabdruck dessen, wovon die Antworten außerhalb der eigenen Datei abhängen; '' = nicht merken.
+    /// </summary>
+    function Fingerprint: string;
+    /// <summary>Schlüssel im Gedächtnis der Regeln.</summary>
+    function MemoryKey: string;
+    /// <summary>Antworten früherer Läufe mit demselben Fingerabdruck, sonst leer.</summary>
+    procedure Recall;
+    /// <summary>Antworten für den nächsten Lauf ablegen, auch nach einem Abbruch: Jede ist vollständig.</summary>
+    procedure Remember;
     function IgnoreFix(const ASymbol: TIndexSymbol): TRuleFix;
     /// <summary>Gilt ASymbol ohne Suche als verwendet (Ausnahmen, Streaming über RTTI)?</summary>
     function IsExempt(const ASymbol: TIndexSymbol): Boolean;
@@ -594,15 +615,15 @@ end;
 
 { TSearchArea }
 
-constructor TSearchArea.Create(const AContext: TRuleContext);
+constructor TSearchArea.Create(const AContext: TRuleContext; AVerdicts: TPublicMemberVerdicts);
 begin
   inherited Create;
   FContext := AContext;
+  FVerdicts := AVerdicts;
   FFiles := TList<TSearchFile>.Create;
   FForms := TList<string>.Create;
   FTexts := TDictionary<string, string>.Create;
   FRegistered := TDictionary<string, Boolean>.Create;
-  FFormsState := 0;
 end;
 
 destructor TSearchArea.Destroy;
@@ -708,9 +729,10 @@ begin
   begin
     if IsOwnFile(mEntry.FileName) then
     begin
-      FRegisterFiles.Add(mEntry);
-    end
-    else if MentionsRegisterCall(mEntry.FileName, mUnknown) and not mUnknown then
+      // Die eigene Datei prüft IsRegistered bei jedem Lauf selbst.
+      Continue;
+    end;
+    if MentionsRegisterCall(mEntry.FileName, mUnknown) and not mUnknown then
     begin
       FRegisterFiles.Add(mEntry);
     end
@@ -815,27 +837,25 @@ function TSearchArea.FormUnreadable: Boolean;
 var
   mForm, mText: string;
 begin
-  if FFormsState = 0 then
+  if FVerdicts.FormsState = 0 then
   begin
-    FFormsState := 1;
+    FVerdicts.FormsState := 1;
     for mForm in FForms do
     begin
       if not TextOf(mForm, mText) then
       begin
-        FFormsState := 2;
+        FVerdicts.FormsState := 2;
       end;
     end;
   end;
-  Result := FFormsState = 2;
+  Result := FVerdicts.FormsState = 2;
 end;
 
-function TSearchArea.IsRegistered(const AContainer: string): Boolean;
+function TSearchArea.OthersRegister(const AShort: string): Boolean;
 var
-  mShort: string;
   mEntry: TSearchFile;
 begin
-  mShort := Copy(AContainer, LastDelimiter('.', AContainer) + 1, MaxInt);
-  if FRegistered.TryGetValue(LowerCase(mShort), Result) then
+  if FVerdicts.TryRegistered(AShort, Result) then
   begin
     Exit;
   end;
@@ -846,16 +866,34 @@ begin
   Result := FRegisterUnknown;
   for mEntry in FRegisterFiles do
   begin
-    Result := Result or FileRegisters(mEntry, mShort);
+    Result := Result or FileRegisters(mEntry, AShort);
     if Result then
     begin
       Break;
     end;
   end;
+  FVerdicts.AddRegistered(AShort, Result);
+end;
+
+function TSearchArea.IsRegistered(const AContainer: string): Boolean;
+var
+  mShort: string;
+begin
+  mShort := Copy(AContainer, LastDelimiter('.', AContainer) + 1, MaxInt);
+  if FRegistered.TryGetValue(LowerCase(mShort), Result) then
+  begin
+    Exit;
+  end;
+  Result := RegistersIn(FContext.Tree.Tokens, mShort) or OthersRegister(mShort);
   FRegistered.Add(LowerCase(mShort), Result);
 end;
 
-function TSearchArea.InStrings(const AName: string): Boolean;
+function TSearchArea.InOwnStrings(const AName: string): Boolean;
+begin
+  Result := LiteralIn(FContext.Tree.Tokens, '''' + AName + '''');
+end;
+
+function TSearchArea.InOtherStrings(const AName: string): Boolean;
 var
   mEntry: TSearchFile;
   mText, mLiteral: string;
@@ -863,7 +901,7 @@ begin
   mLiteral := '''' + AName + '''';
   for mEntry in FFiles do
   begin
-    if TextOf(mEntry.FileName, mText) and ContainsText(mText, mLiteral) and
+    if not IsOwnFile(mEntry.FileName) and TextOf(mEntry.FileName, mText) and ContainsText(mText, mLiteral) and
       LiteralInFile(mEntry.FileName, mText, mLiteral) then
     begin
       Exit(True);
@@ -907,7 +945,8 @@ begin
   begin
     FLineBreak := sLineBreak;
   end;
-  FArea := TSearchArea.Create(AContext);
+  FVerdicts := TPublicMemberVerdicts.Create;
+  FArea := TSearchArea.Create(AContext, FVerdicts);
   // Optionen der Regel und deadCode.keep* aus den Einstellungen (#64) zusammen.
   FConsidered := TConsideredUsed.Create(AContext.Index, FLocal, TRuleDerived.CodeTokens(FCache, AContext),
     TRuleOptions.Strings(AContext.Options, 'keepAttributes', []) + AContext.KeepAttributes,
@@ -920,6 +959,7 @@ destructor TPublicMemberScan.Destroy;
 begin
   FConsidered.Free;
   FArea.Free;
+  FVerdicts.Free;
   inherited;
 end;
 
@@ -1121,33 +1161,60 @@ begin
   Result := TUsage.Used;
 end;
 
-function TPublicMemberScan.UsageOf(const ASymbol: TIndexSymbol; out ATestProject: string): TUsage;
+function TPublicMemberScan.OtherUsage(const ASymbol: TIndexSymbol): TPublicMemberVerdict;
 var
   mEntry: TSearchFile;
   mUsage: TUsage;
 begin
-  ATestProject := '';
-  Result := TUsage.Unused;
+  Result := TPublicMemberVerdict.Create(TUsage.Unused, '');
   for mEntry in FArea.Files do
   begin
+    if FArea.IsOwnFile(mEntry.FileName) then
+    begin
+      Continue;
+    end;
     mUsage := FileUsage(mEntry, ASymbol);
     if mUsage = TUsage.Used then
     begin
-      Exit(TUsage.Used);
-    end;
-    if (mUsage = TUsage.OnlyTests) and (ATestProject = '') then
-    begin
-      ATestProject := mEntry.TestProject;
+      Exit(TPublicMemberVerdict.Create(TUsage.Used, ''));
     end;
     if mUsage = TUsage.OnlyTests then
     begin
-      Result := TUsage.OnlyTests;
+      if Result.TestProject = '' then
+      begin
+        Result.TestProject := mEntry.TestProject;
+      end;
+      Result.Usage := TUsage.OnlyTests;
     end;
   end;
-  if FArea.InForms(ASymbol.Name) or (FOptions.StringsCount and FArea.InStrings(ASymbol.Name)) then
+  if FArea.InForms(ASymbol.Name) or (FOptions.StringsCount and FArea.InOtherStrings(ASymbol.Name)) then
   begin
-    Result := TUsage.Used;
+    Result := TPublicMemberVerdict.Create(TUsage.Used, '');
   end;
+end;
+
+function TPublicMemberScan.UsageOf(const ASymbol: TIndexSymbol; out ATestProject: string): TUsage;
+var
+  mUsed: Boolean;
+  mVerdict: TPublicMemberVerdict;
+begin
+  ATestProject := '';
+  // Die eigene Datei bei jedem Lauf: Dort tippt der Benutzer, und dort steht die häufigste Verwendung.
+  if UsedIn(FContext.FileName, ASymbol, mUsed) and mUsed then
+  begin
+    Exit(TUsage.Used);
+  end;
+  if FOptions.StringsCount and FArea.InOwnStrings(ASymbol.Name) then
+  begin
+    Exit(TUsage.Used);
+  end;
+  if not FVerdicts.TryUsage(ASymbol, mVerdict) then
+  begin
+    mVerdict := OtherUsage(ASymbol);
+    FVerdicts.AddUsage(ASymbol, mVerdict);
+  end;
+  ATestProject := mVerdict.TestProject;
+  Result := mVerdict.Usage;
 end;
 
 function TPublicMemberScan.IgnoreFix(const ASymbol: TIndexSymbol): TRuleFix;
@@ -1204,12 +1271,86 @@ begin
   end;
 end;
 
+function TPublicMemberScan.Fingerprint: string;
+var
+  mPrint: TPublicMemberFingerprint;
+  mEntry: TSearchFile;
+  mForm: string;
+  mOwn: TUnitIndex;
+begin
+  mPrint := TPublicMemberFingerprint.Start;
+  mPrint.Add(FContext.Options);
+  mPrint.Add(FContext.FileName);
+  for mEntry in FArea.Files do
+  begin
+    if not FArea.IsOwnFile(mEntry.FileName) then
+    begin
+      mPrint.AddFile(FContext.Index, mEntry.FileName);
+      mPrint.Add(BoolToStr(mEntry.OnlyTests, True) + ':' + mEntry.TestProject);
+    end;
+  end;
+  for mForm in FArea.Forms do
+  begin
+    mPrint.Add(mForm);
+  end;
+  // Die anderen Dateien sehen vom eigenen Stand nur den interface-Teil, und zwar den im Index.
+  if FContext.Index.FindFile(FContext.FileName, mOwn) then
+  begin
+    mPrint.AddInterface(mOwn);
+  end
+  else
+  begin
+    mPrint.Spoil;
+  end;
+  Result := mPrint.Value;
+end;
+
+function TPublicMemberScan.MemoryKey: string;
+begin
+  Result := cUnusedPublicMemberRuleId + ':' + UpperCase(FContext.FileName);
+end;
+
+procedure TPublicMemberScan.Recall;
+var
+  mKept: TObject;
+begin
+  FFingerprint := Fingerprint;
+  if (FContext.Memory = nil) or (FFingerprint = '') then
+  begin
+    Exit;
+  end;
+  mKept := FContext.Memory.Take(MemoryKey, FFingerprint);
+  if mKept is TPublicMemberVerdicts then
+  begin
+    FVerdicts.Free;
+    FVerdicts := TPublicMemberVerdicts(mKept);
+    FArea.FVerdicts := FVerdicts;
+  end
+  else
+  begin
+    mKept.Free;
+  end;
+end;
+
+procedure TPublicMemberScan.Remember;
+begin
+  if (FContext.Memory = nil) or (FFingerprint = '') then
+  begin
+    Exit;
+  end;
+  // Das Gedächtnis übernimmt die Antworten; der Lauf rechnet danach nicht mehr mit ihnen.
+  FContext.Memory.Keep(MemoryKey, FFingerprint, FVerdicts);
+  FVerdicts := nil;
+  FArea.FVerdicts := nil;
+end;
+
 procedure TPublicMemberScan.Run(const AProjects: TArray<TGroupProject>);
 var
   mSymbol: TIndexSymbol;
   mSeen: TDictionary<string, Boolean>;
 begin
   FArea.Collect(AProjects);
+  Recall;
   mSeen := TDictionary<string, Boolean>.Create;
   try
     for mSymbol in FLocal.Symbols do
@@ -1221,6 +1362,7 @@ begin
     end;
   finally
     mSeen.Free;
+    Remember;
   end;
 end;
 

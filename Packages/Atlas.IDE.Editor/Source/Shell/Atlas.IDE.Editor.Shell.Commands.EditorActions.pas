@@ -346,7 +346,7 @@ begin
   FActionRequest.Start(
     procedure
     begin
-      mFound := mRunning.CodeActions(AFileName, ARange);
+      mFound := mRunning.InvokedCodeActions(AFileName, ARange);
     end,
     procedure(AOk: Boolean; const AError: string)
     begin

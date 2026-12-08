@@ -25,6 +25,19 @@ type
     function UnitsOf(const ATypeName: string): TArray<string>;
   end;
 
+  /// <summary>Gedächtnis der Prüfregeln über Prüfläufe hinweg (TCheckMemory in Atlas.Common.Checks.Memory): Eine
+  /// Regel legt je Schlüssel (Regel und Datei) eine Antwort mit dem Fingerabdruck dessen ab, wovon sie abhängt, und
+  /// nimmt sie bei der nächsten Prüfung mit demselben Fingerabdruck wieder. Threadsicher.</summary>
+  ICheckMemory = interface
+    ['{6E2A9C13-4B7D-4F08-A1E5-93C0D7B28F64}']
+    /// <summary>Nimmt den Wert zu AKey heraus, wenn er mit AFingerprint abgelegt wurde; der Aufrufer besitzt ihn
+    /// dann. Sonst nil; ein Wert mit anderem Fingerabdruck wird verworfen.</summary>
+    function Take(const AKey, AFingerprint: string): TObject;
+    /// <summary>Legt AValue zu AKey mit AFingerprint ab und übernimmt den Besitz; ein vorhandener Wert wird
+    /// freigegeben. Ohne Fingerabdruck ('') wird AValue gleich freigegeben.</summary>
+    procedure Keep(const AKey, AFingerprint: string; AValue: TObject);
+  end;
+
   /// <summary>Dienste des Projekts für die Prüfung (#1112): Symbolindex, Nachladen von Units, Unit-Suche,
   /// Packages, Projekte der Gruppe und Namenskonvention. Ein Weg für LSP-Server, MCP und Linter: Der
   /// Arbeitsbereich liefert sie (TCoreWorkspace.RuleServices), TRuleContext.UseServices trägt sie in den
@@ -57,6 +70,8 @@ type
     IdeTypes: ICheckIdeTypes;
     /// <summary>Refactorings für Korrekturen, vom Host über Adapter; je Eintrag nil = nicht verfügbar.</summary>
     Refactorings: TCheckRefactorings;
+    /// <summary>Gedächtnis der Regeln über Prüfläufe hinweg; nil = jede Prüfung rechnet neu.</summary>
+    Memory: ICheckMemory;
   end;
 
   /// <summary>Projekt einer geprüften Datei (#943); Default = unbekannt.</summary>

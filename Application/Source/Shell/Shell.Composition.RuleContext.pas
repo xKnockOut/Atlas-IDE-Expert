@@ -14,6 +14,7 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Memo,
+  Atlas.Common.Checks.Contract,
   Rules.CheckContext,
   Core.Workspace,
   Shell.Composition.Workspaces,
@@ -50,6 +51,9 @@ type
     FRuleChecksState: Integer;
     /// <summary>Treffer der Diagnose für die Code-Aktionen am selben Text (2.0-stable).</summary>
     FMemo: IRuleFindingsMemo;
+    /// <summary>Gedächtnis der Regeln über Prüfläufe hinweg (unused-public-member merkt sich, was in den anderen
+    /// Dateien steht): Nach einem Tastendruck rechnet die Prüfung nur die geänderte Datei neu.</summary>
+    FRuleMemory: ICheckMemory;
     procedure WorkspaceContext(const AFileName: string; var AContext: TRuleCheckContext;
       out AProjects: TArray<TProjectInfo>; out ALibrary: Boolean);
     /// <summary>Projekt des Arbeitsbereichs und weitere Projekte mit der Datei; Aufrufer hält die Sperre.</summary>
@@ -80,7 +84,7 @@ uses
   Rules.Builtin,
   Core.Workspace.RuleProjects,
   Shell.Composition.CheckRefactorings,
-  Atlas.Common.Checks.Contract;
+  Atlas.Common.Checks.Memory;
 
 { TShellRuleContext }
 
@@ -90,6 +94,7 @@ begin
   FServices := AServices;
   FRuleChecksState := 1;
   FMemo := TRuleFindingsMemo.CreateForOpenFiles(AServices.IsOpen);
+  FRuleMemory := TCheckMemory.Create;
 end;
 
 procedure TShellRuleContext.WorkspaceContext(const AFileName: string; var AContext: TRuleCheckContext;
@@ -186,6 +191,7 @@ begin
     begin
       Result := mWorkspaces.RuleProjectsComplete(AReason);
     end, FServices.UsesGraph());
+  AContext.Services.Memory := FRuleMemory;
 end;
 
 procedure TShellRuleContext.ReadFormFile(const AFileName: string; var AContext: TRuleCheckContext);

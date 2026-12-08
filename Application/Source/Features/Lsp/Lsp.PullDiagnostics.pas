@@ -100,6 +100,10 @@ type
     function Failed: Boolean;
     /// <summary>Befunde (gehören dem Aufrufer) oder der Fehler der Prüfung als Ausnahme.</summary>
     function Items: TJSONArray;
+    /// <summary>Angaben der Prüfung für das Diagnoselog ("slowRule=…", "checkMs=…"), vor Finish.</summary>
+    procedure Noted(const ANotes: TArray<string>);
+    /// <summary>Angaben der Prüfung; nach dem Ende.</summary>
+    function Notes: TArray<string>;
   end;
 
   TLspPullDiagnostics = class;
@@ -561,6 +565,7 @@ type
     FErrorClass: ExceptClass;
     FErrorMessage: string;
     FErrorCode: Integer;
+    FNotes: TArray<string>;
   public
     constructor Create;
     destructor Destroy; override;
@@ -572,6 +577,8 @@ type
     procedure Fail(AError: Exception);
     function Failed: Boolean;
     function Items: TJSONArray;
+    procedure Noted(const ANotes: TArray<string>);
+    function Notes: TArray<string>;
   end;
 
 { TPullDocumentJob }
@@ -636,6 +643,16 @@ begin
   end;
 end;
 
+procedure TPullDocumentJob.Noted(const ANotes: TArray<string>);
+begin
+  FNotes := ANotes;
+end;
+
+function TPullDocumentJob.Notes: TArray<string>;
+begin
+  Result := FNotes;
+end;
+
 function TPullDocumentJob.Failed: Boolean;
 begin
   Result := FErrorClass <> nil;
@@ -696,9 +713,14 @@ procedure TPullOpenJobs.Run(const AJob: IPullDocumentJob; const AKey, AResultId:
   const ADocument: ITextDocument; AGeneration: Integer);
 var
   mItems: TJSONArray;
+  mClock: TStopwatch;
 begin
   // Vorrang vor der Projektprüfung (#1247): Sie beginnt solange keine neue Datei.
   FOwner.FCheck.EnterForeground;
+  // Eigener Bereich im Thread der Prüfung: Die langsamste Regel (slowRule) und die Rechenzeit gehen an die
+  // Anfrage, die auf die Prüfung wartet, und mit ihr ins Diagnoselog.
+  TRequestDiagnostics.Open;
+  mClock := TStopwatch.StartNew;
   try
     try
       mItems := FOwner.FReports.Get(ADocument.Uri, AResultId,
@@ -715,6 +737,7 @@ begin
       end;
     end;
   finally
+    AJob.Noted(TRequestDiagnostics.Close.Notes + [Format('checkMs=%d', [mClock.ElapsedMilliseconds])]);
     FOwner.FCheck.LeaveForeground;
   end;
   System.TMonitor.Enter(FJobs);
@@ -786,6 +809,22 @@ begin
   TThread.CreateAnonymousThread(JobProc(Self, Result, mKey, AResultId, ADocument, AGeneration)).Start;
 end;
 
+/// <summary>Angaben der Prüfung ("schlüssel=wert") in den Bereich der wartenden Anfrage.</summary>
+procedure TakeNotes(const ANotes: TArray<string>);
+var
+  mNote: string;
+  mAt: Integer;
+begin
+  for mNote in ANotes do
+  begin
+    mAt := Pos('=', mNote);
+    if mAt > 1 then
+    begin
+      TRequestDiagnostics.Note(Copy(mNote, 1, mAt - 1), Copy(mNote, mAt + 1, MaxInt));
+    end;
+  end;
+end;
+
 function TPullOpenJobs.Items(const AResultId: string; const ADocument: ITextDocument;
   AGeneration: Integer; const ACancellation: IJsonRpcCancellationToken): TJSONArray;
 var
@@ -812,6 +851,7 @@ begin
     // Das Ende der Prüfung weckt sofort; Abbruch und Wartezeit im Takt ChangeSliceMs.
     mJob.WaitFinished(TLspPullDiagnostics.cChangeSliceMs);
   end;
+  TakeNotes(mJob.Notes);
   Result := mJob.Items;
 end;
 
