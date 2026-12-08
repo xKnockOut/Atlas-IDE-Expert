@@ -12,7 +12,7 @@ Features and roadmap are tracked in the [issues](https://github.com/xKnockOut/At
 
 ## Quick start
 
-You need RAD Studio or Delphi 12 or later. Ready-made downloads are on the [releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases) page; releases 1.0.0 to 1.2.0 contain the plugin for Delphi 13 only. What is new in each version is listed in the [changelog](CHANGELOG.md) (German); short bilingual summaries are in [docs/Release-Notizen](docs/Release-Notizen/), the latest for [2.4.0-rc.3](docs/Release-Notizen/2.4.0-rc.3.md).
+You need RAD Studio or Delphi 12 or later. Ready-made downloads are on the [releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases) page; releases 1.0.0 to 1.2.0 contain the plugin for Delphi 13 only. What is new in each version is listed in the [changelog](CHANGELOG.md) (German); short bilingual summaries are in [docs/Release-Notizen](docs/Release-Notizen/), the latest for [2.4.0](docs/Release-Notizen/2.4.0.md).
 
 **Option A – add the release package by hand:**
 
@@ -38,7 +38,7 @@ The plugin consists of the core `Atlas.IDE.Base` and 15 modules. Install Base pl
 
 | Package | Scope | Units | Switch |
 |---|---|--:|---|
-| `Atlas.IDE.Base` | Core, always needed: server session and Code Insight manager, breadcrumb bar, status field, finding marks and error text at line end, navigation and result window, findings and the “Atlas Findings” window, compiler messages explained, options with search, command palette, diagnostic mode; registry and all contracts between the modules | 877 | – |
+| `Atlas.IDE.Base` | Core, always needed: server session and Code Insight manager, breadcrumb bar, status field, finding marks and error text at line end, navigation and result window, findings and the “Atlas Findings” window, compiler messages explained, options with search, command palette, diagnostic mode; registry and all contracts between the modules | 878 | – |
 | `Atlas.IDE.Editor` | Editor (#2929): completion, hover with parameters and unit contents, parameter hint, learned suggestions as ghost text, sticky header, minimap, inlay hints, editor bar, outline, folds, refactorings and light bulb, multiple carets, templates, formatting | 369 | – |
 | `Atlas.IDE.Designer` | Designer bar: “Arrange” (width to text, button bar, form grid, duplicate in a row, insert space, fit to content, layers, wrap in container, fonts and colors, suggest anchors, format painter, groups), measure spacing and set it by handle, shared size handles, quick bar, magnifier, tab order, try sizes and scaling, meaningful names, “Atlas Structure” and “Event map” windows, data binding, extract to frame, usages in code, find components and properties, undo (experimental) | 218 | `designer.enabled` |
 | `Atlas.IDE.Tracker` | Issue tracker (YouTrack, GitHub and others): “My issues” with project choice, start, finish and review along the workflow transitions, time tracking, state in the status bar, board with swimlanes, sprint tile, flow map, “Attach to issue”, issue ids in code | 267 | `issues.enabled` |
@@ -251,7 +251,6 @@ Short overview; each heading links to the full description. Features marked *(ex
 
 Tracked as issues, order in [docs/Roadmap-Entwurf.md](docs/Roadmap-Entwurf.md) (German):
 
-- 2.4: editor, navigation, search, refactoring (release candidates available)
 - 2.5: tests and build
 - 2.6: team: issue tracker, version control, CI
 - 2.7: form designer, architecture, settings and help

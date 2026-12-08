@@ -6,16 +6,21 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
-## [2.4.0-rc.3] - 2026-12-08
+## [2.4.0] - 2026-12-08
 
 ### Neu
 - Fenster „Atlas-Doku“ (#2430): In einer Projektgruppe stehen die Projekte oben, je mit Abdeckung, und ihre Units darunter; eine Unit mehrerer Projekte steht unter jedem. `atlas/docTree` nennt dazu die Projekte (`projects`).
 
 ### Geändert
+- Atlas-Prüfung: `unused-public-member` fragt den neuen Wortindex des Symbolindex, in welchen Dateien ein Name vorkommt, statt jede Projektdatei einzeln. Dateien, deren Verwendungen wegen des Speicherbudgets ausgelagert sind, liest sie dafür nicht mehr. Jede andere Datei wird je Lauf nur einmal geparst. Einzelne Units prüft die Regel etwa doppelt so schnell, über den Ordner `Features/Lsp` sinkt ihre Zeit von 194 auf 137 s.
+- Die Marken „Getestet von“ (`atlas/coveredBy`) warten, bis die Prüfung der offenen Datei fertig ist (höchstens ein Viertel des Zeitlimits), statt ihr bei jeder Änderung Rechenzeit zu nehmen.
+- Atlas-Prüfung beim Tippen in zwei Stufen: Regeln, die andere Dateien des Projekts lesen (`unused-public-member`), laufen zuletzt. Sind sie eine halbe Sekunde nach den übrigen Regeln nicht fertig, zeigt der Editor deren Befunde schon und holt die vollständigen nach. Ändert man die öffentlichen Teile einer Unit, kommen die ersten Befunde so nach etwa 1,4 s statt nach 5 bis 7 s.
 - Atlas-Prüfung beim Tippen schneller: Die Regel `unused-public-member` merkt sich je Datei, wo ihre öffentlichen Mitglieder in den anderen Dateien gebraucht werden, und liest die anderen Dateien erst wieder, wenn sich eine davon oder die eigene Schnittstelle ändert. Im Atlas-Quelltext sinkt die Prüfzeit je Änderung von 1,6–2,0 s auf 0,8–1,0 s. Das Diagnoselog nennt bei `textDocument/diagnostic` jetzt die langsamste Regel und die Prüfdauer (`slowRule`, `checkMs`).
 - Fenster „Atlas-Doku“ (#2430): Das Suchfeld steht jetzt direkt über dem Baum, so breit wie er und mit dem Teiler verschiebbar; ✕ im Feld leert die Suche (wie Esc) und bringt den gruppierten Baum zurück.
 
 ### Behoben
+- Fenster „Atlas: Auswerten“: Der Knopf „Table …“ für Datenmengen (#3024) fehlte seit den anpassbaren Leisten (#3546). Die Leiste blendete ihn beim Anlegen aus, weil die IDE-Schicht ihren Hook erst danach setzt, und richtete sich danach nicht neu aus.
+- Editor: Nach waagrechtem Bildlauf lagen Fehlertext am Zeilenende, Inlay-Hints, Code Lenses, Werte beim Debuggen und andere Marken über Zeilennummern und Rinnenspalten. Alle Zeichner im Editor beschneiden jetzt gemeinsam auf die Codefläche (`TAtlasEditorCodeClip`); `Check-WindowHosts` prüft das für jede Marke hinter dem Zeilenende.
 - Speichern über Atlas (Korrekturen, Umbenennen, Formatieren, `--fix`, Berichte) ersetzt keine Verknüpfung mehr durch eine gewöhnliche Datei: Ist die Zieldatei ein symbolischer Link, schreibt Atlas in die Datei dahinter; bei mehreren harten Links schreibt es an Ort und Stelle, damit alle Namen denselben Inhalt behalten. Zugriffsrechte, Besitzer, Attribute (versteckt, System), Erstellungszeit und benannte Datenströme der alten Datei bleiben erhalten, unter Linux Modus, Besitzer und erweiterte Attribute. Eine schreibgeschützte Datei bleibt unberührt, Atlas meldet das, statt sie zu ersetzen.
 - Reste eines abgebrochenen Schreibens (`*.atlas-tmp`, `*.atlas-bak`) bleiben nicht mehr liegen: Beim nächsten Schreiben in denselben Ordner löscht Atlas solche Dateien, wenn sie älter als eine Stunde sind (einmal je Ordner und Sitzung).
 - Code-Insight-Manager der IDE umstellen: Atlas merkt sich „von Atlas umgestellt“ nur noch, wenn das Umstellen in den Optionen der IDE wirklich gelang. Vorher konnte der Merker eine Umstellung behaupten, die es nie gab.

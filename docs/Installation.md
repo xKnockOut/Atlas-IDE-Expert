@@ -86,9 +86,9 @@ In GitHub Actions lädt die Action `setup-atlas` die passende `AtlasServer.exe` 
 
 ```yaml
 - id: atlas
-  uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.3.4
+  uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.4.0
   with:
-    version: latest      # oder ein Tag wie v2.3.4; cache: true (Vorgabe) behält EXE und Index-Caches
+    version: latest      # oder ein Tag wie v2.4.0; cache: true (Vorgabe) behält EXE und Index-Caches
 - run: AtlasServer.exe --check App.dproj --format github --index-cache "${{ steps.atlas.outputs.index-cache }}"
 ```
 

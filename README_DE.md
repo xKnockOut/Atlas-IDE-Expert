@@ -12,7 +12,7 @@ Funktionsumfang und Ausbaustufen stehen in den [Issues](https://github.com/xKnoc
 
 ## Schnellstart
 
-Voraussetzung ist RAD Studio bzw. Delphi ab Version 12. Fertige Pakete stehen unter [Releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases); die Releases 1.0.0 bis 1.2.0 enthalten das Plugin nur für Delphi 13. Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md), kurze zweisprachige Fassungen stehen in [docs/Release-Notizen](docs/Release-Notizen/), die jüngste zu [2.4.0-rc.3](docs/Release-Notizen/2.4.0-rc.3.md).
+Voraussetzung ist RAD Studio bzw. Delphi ab Version 12. Fertige Pakete stehen unter [Releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases); die Releases 1.0.0 bis 1.2.0 enthalten das Plugin nur für Delphi 13. Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md), kurze zweisprachige Fassungen stehen in [docs/Release-Notizen](docs/Release-Notizen/), die jüngste zu [2.4.0](docs/Release-Notizen/2.4.0.md).
 
 **Weg A – Release-Paket von Hand einbinden:**
 
@@ -38,7 +38,7 @@ Das Plugin besteht aus dem Kern `Atlas.IDE.Base` und 15 Modulen. Man installiert
 
 | Package | Umfang | Units | Schalter |
 |---|---|--:|---|
-| `Atlas.IDE.Base` | Kern, immer nötig: Serversitzung und Code-Insight-Manager, Brotkrumenleiste, Statusfeld, Befund-Marken und Fehlertext am Zeilenende, Navigation und Ergebnisfenster, Befunde und Fenster „Atlas-Prüfung“, Compilermeldungen erklärt, Optionen mit Suche, Befehlspalette, Diagnosemodus; Registry und alle Verträge zwischen den Modulen | 877 | – |
+| `Atlas.IDE.Base` | Kern, immer nötig: Serversitzung und Code-Insight-Manager, Brotkrumenleiste, Statusfeld, Befund-Marken und Fehlertext am Zeilenende, Navigation und Ergebnisfenster, Befunde und Fenster „Atlas-Prüfung“, Compilermeldungen erklärt, Optionen mit Suche, Befehlspalette, Diagnosemodus; Registry und alle Verträge zwischen den Modulen | 878 | – |
 | `Atlas.IDE.Editor` | Editor (#2929): Vervollständigung, Hover mit Parametern und Unit-Inhalt, Parameter-Hint, gelernte Vorschläge als Schattentext, mitlaufender Kopf, Minimap, Inlay-Hints, Editorleiste, Gliederung, Faltungen, Refactorings und Glühbirne, Mehrfachmarken, Vorlagen, Formatieren | 369 | – |
 | `Atlas.IDE.Designer` | Designer-Leiste: „Anordnen“ (Breite nach Text, Knopfleiste, Formularraster, In Reihe duplizieren, Platz einfügen, An Inhalt anpassen, Ebenen, Einpacken, Schriften und Farben, Anchors vorschlagen, Format-Pinsel, Gruppen), Abstände messen und per Griff setzen, gemeinsame Größengriffe, Schnellleiste, Lupe, Tab-Reihenfolge, Größe und Skalierung ausprobieren, sprechende Namen, Fenster „Atlas-Struktur“ und „Ereignis-Karte“, Datenbindung, In Frame auslagern, Verwendungen im Code, Komponenten und Eigenschaften suchen, Rückgängig (experimentell) | 218 | `designer.enabled` |
 | `Atlas.IDE.Tracker` | Issue-Tracker (YouTrack, GitHub u. a.): „Meine Issues“ mit Projektwahl, Beginnen, Beenden und Prüfen entlang der Workflow-Übergänge, Zeiterfassung, Zustand im Statusfeld, Board mit Swimlanes, Sprint-Kachel, Ablauf-Karte, „An Issue anhängen“, Issue-Kennungen im Code | 267 | `issues.enabled` |
@@ -251,7 +251,6 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 Als Issues angelegt, Reihenfolge in [docs/Roadmap-Entwurf.md](docs/Roadmap-Entwurf.md):
 
-- 2.4: Editor, Navigation, Suche, Refactoring (Vorabversionen erschienen)
 - 2.5: Tests und Build
 - 2.6: Team: Issue-Tracker, Versionsverwaltung, CI
 - 2.7: Formular-Designer, Architektur, Einstellungen und Hilfe
