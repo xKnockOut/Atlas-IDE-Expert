@@ -174,6 +174,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame,
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView,
   Vcl.Controls,
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
@@ -313,16 +314,15 @@ begin
   end;
 end;
 
-/// <summary>„Tabelle …“ (#3024): nur mit debug.evaluateWindow.dataSetTable; ohne Hook blendet der Frame den Knopf
-/// aus.</summary>
-procedure WireTable(AFrame: TAtlasDebugEvaluateFrame);
+/// <summary>Hook für „Tabelle …“ (#3024), nil ohne debug.evaluateWindow.dataSetTable.</summary>
+function TableHook: TAtlasEvalNodeProc;
 begin
+  Result := nil;
   if not TAtlasSettings.Current.DebugEvaluateDataSetTable then
   begin
-    AFrame.Hooks.Table := nil;
     Exit;
   end;
-  AFrame.Hooks.Table :=
+  Result :=
     procedure(ANode: IAtlasEvalNode)
     begin
       if (TAtlasIdeDebugEvaluate.FInstance <> nil) and (ANode <> nil) and (ANode.Expression <> '') then
@@ -331,6 +331,14 @@ begin
           TAtlasIdeDebugEvaluate.FInstance.FPlace.Line + 1, TableChanged);
       end;
     end;
+end;
+
+/// <summary>„Tabelle …“ (#3024): ohne Hook blendet die Leiste des Frames den Knopf aus. Der Frame steht schon, wenn
+/// der Hook kommt; erst HooksChanged zeigt den Knopf.</summary>
+procedure WireTable(AFrame: TAtlasDebugEvaluateFrame);
+begin
+  AFrame.Hooks.Table := TableHook;
+  AFrame.HooksChanged;
 end;
 
 /// <summary>Werte aufklappen, ändern, als Zeilen zeigen; Nebenwirkungen und Dialog der IDE.</summary>
