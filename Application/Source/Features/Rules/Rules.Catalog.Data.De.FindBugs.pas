@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..641] of string = (
+  cCatalogLinesDeFindBugs: array[0..646] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -893,6 +893,15 @@ const
     'iable, ein Feld (auch Self.X) oder Result sein, deren Typ Single, Double, Extended, Real, Currency … in der Datei deklariert ist. TDateTime, TDate und TTime bleiben still (ganze Tage sind dort meist g' +
     'ewollt), ebenso Zuweisungen in with und Trunc(A) div Trunc(B) (auch Round, Floor, Ceil: ausdrücklich gewandelt, also gewollt ganzzahlig). Konfidenz hoch. Schnellkorrektur: div durch / ersetzen (gleich' +
     'er Vorrang)."',
+    '    },',
+    '{',
+    '      "id": "power-integer-arguments",',
+    '      "name": "Power mit ganzzahligen Argumenten",',
+    '      "description": "Power aus System.Math mit zwei Argumenten, die sicher ganzzahlig sind: Ganzzahl-Literale, Konstanten mit ganzzahligem Wert, Variablen oder Ausdrücke der Typen Integer, Cardinal, ' +
+    'Byte, Word … oder Rechnungen daraus mit + - * div mod and or xor shl shr. Delphi wählt dann die Single-Überladung: nur etwa sieben gültige Stellen, aus 0,5 wird 0,500000007. Free Pascal rechnet hier g' +
+    'enauer, Tests unter FPC bleiben grün. Auch Math.Power und System.Math.Power. Still, wenn ein Argument Gleitkomma oder unbekannten Typs ist, bei Int64, UInt64 und NativeInt (welche Überladung Delphi do' +
+    'rt nimmt, ist nicht nachgemessen), mit Typargument, ohne System.Math bzw. Math in uses und wenn die Namensauflösung ein Power außerhalb von System.Math findet (eigene Routine). Korrektur (sicher): bei' +
+    'de Argumente in Double(...) setzen."',
     '    },',
     '{',
     '      "id": "ignored-result",',

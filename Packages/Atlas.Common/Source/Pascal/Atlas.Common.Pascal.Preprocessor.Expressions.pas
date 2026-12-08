@@ -446,13 +446,13 @@ begin
   end;
   if mSigned then
   begin
-    AHigh := Power(2, mSize * 8 - 1) - 1;
+    AHigh := Power(Double(2), Double(mSize * 8 - 1)) - 1;
     ALow := -AHigh - 1;
   end
   else
   begin
     ALow := 0;
-    AHigh := Power(2, mSize * 8) - 1;
+    AHigh := Power(Double(2), Double(mSize * 8)) - 1;
   end;
 end;
 

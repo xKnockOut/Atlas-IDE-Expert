@@ -188,6 +188,7 @@ uses
   Rules.Builtin.Style.Tokens in 'Source\Features\Rules\Builtin\Rules.Builtin.Style.Tokens.pas',
   Rules.Builtin.Testing in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.pas',
   Rules.Builtin.Testing.AreEqual in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas',
+  Rules.Builtin.PowerArguments in 'Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas',
   Rules.Builtin.Testing.Asserts in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas',
   Rules.Builtin.Testing.Attributes in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.Attributes.pas',
   Rules.Builtin.Testing.LeakMonitor in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.LeakMonitor.pas',

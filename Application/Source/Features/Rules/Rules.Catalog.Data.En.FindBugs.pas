@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1319] of string = (
+  cCatalogLinesEnFindBugs: array[0..1330] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1541,6 +1541,21 @@ const
     '      "bad": "var Average: Double;\n…\nAverage := Sum div Count;",',
     '      "good": "var Average: Double;\n…\nAverage := Sum / Count;",',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "power-integer-arguments",',
+    '      "name": "Power with integer arguments",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "Power from System.Math with two arguments that are certainly integers: integer literals, constants with an integer value, variables or expressions of type Integer, Cardinal, Byte' +
+    ', Word … or arithmetic of them with + - * div mod and or xor shl shr. Delphi then picks the Single overload: only about seven significant digits, 0.5 becomes 0.500000007. Free Pascal is more precise h' +
+    'ere, so tests under FPC stay green. Also Math.Power and System.Math.Power. Silent when one argument is floating-point or of unknown type, for Int64, UInt64 and NativeInt (which overload Delphi picks t' +
+    'here has not been measured), with a type argument, without System.Math or Math in uses, and when name resolution finds a Power outside System.Math (your own routine). Quick fix (safe): wrap both argum' +
+    'ents in Double(...).",',
+    '      "bad": "Result := Power(10, AExponent);  // AExponent: Integer",',
+    '      "good": "Result := Power(Double(10), Double(AExponent));",',
+    '      "safeFix": true',
     '    },',
     '{',
     '      "id": "ignored-result",',

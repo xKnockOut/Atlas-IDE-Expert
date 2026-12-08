@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 92 |
+| [Fehler finden](#gruppe-find-bugs) | 93 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 5 |
@@ -118,6 +118,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`unconditional-recursion`](#unconditional-recursion) | Rekursion ohne Abbruch | Bug | Fehler |
 | [`pos-arguments-swapped`](#pos-arguments-swapped) | Argumente von Pos vertauscht | Bug | Warnung |
 | [`integer-division-to-float`](#integer-division-to-float) | Ganzzahldivision an Gleitkommazahl | Bug | Warnung |
+| [`power-integer-arguments`](#power-integer-arguments) | Power mit ganzzahligen Argumenten | Bug | Warnung |
 | [`ignored-result`](#ignored-result) | Ergebnis einer Funktion ohne Seiteneffekte verworfen | Bug | Warnung |
 | [`virtual-call-in-constructor`](#virtual-call-in-constructor) | Virtuelle Methode im Konstruktor liest ein Feld, das der Nachfahr später setzt | Bug | Warnung |
 | [`class-reference-nonvirtual-constructor`](#class-reference-nonvirtual-constructor) | Konstruktor über Klassenreferenz nicht virtuell | Bug | Warnung |
@@ -9252,6 +9253,27 @@ Richtig:
 var Average: Double;
 …
 Average := Sum / Count;
+```
+
+<a id="power-integer-arguments"></a>
+### power-integer-arguments
+
+**Power mit ganzzahligen Argumenten** · Bug · Warnung · Gruppe Fehler finden
+
+Power aus System.Math mit zwei Argumenten, die sicher ganzzahlig sind: Ganzzahl-Literale, Konstanten mit ganzzahligem Wert, Variablen oder Ausdrücke der Typen Integer, Cardinal, Byte, Word … oder Rechnungen daraus mit + - * div mod and or xor shl shr. Delphi wählt dann die Single-Überladung: nur etwa sieben gültige Stellen, aus 0,5 wird 0,500000007. Free Pascal rechnet hier genauer, Tests unter FPC bleiben grün. Auch Math.Power und System.Math.Power. Still, wenn ein Argument Gleitkomma oder unbekannten Typs ist, bei Int64, UInt64 und NativeInt (welche Überladung Delphi dort nimmt, ist nicht nachgemessen), mit Typargument, ohne System.Math bzw. Math in uses und wenn die Namensauflösung ein Power außerhalb von System.Math findet (eigene Routine). Korrektur (sicher): beide Argumente in Double(...) setzen.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix power-integer-arguments`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+Mit Treffer:
+
+```pascal
+Result := Power(10, AExponent);  // AExponent: Integer
+```
+
+Richtig:
+
+```pascal
+Result := Power(Double(10), Double(AExponent));
 ```
 
 <a id="ignored-result"></a>
