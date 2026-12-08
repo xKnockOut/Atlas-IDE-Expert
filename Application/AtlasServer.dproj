@@ -198,6 +198,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Properties.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Properties.Shapes.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.Verdicts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Published.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Recursion.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Registration.Compiler.pas"/>

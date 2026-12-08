@@ -208,6 +208,9 @@ type
     IdeTypes: ICheckIdeTypes;
     /// <summary>Refactorings für Korrekturen (TCheckRefactorings); je Eintrag nil = diese Korrektur nicht anbieten.</summary>
     Refactorings: TCheckRefactorings;
+    /// <summary>Gedächtnis der Regeln über Prüfläufe hinweg (TCheckServices.Memory); nil = jede Prüfung rechnet
+    /// neu.</summary>
+    Memory: ICheckMemory;
     /// <summary>Dateiname für die Namensauflösung (TNameResolver): FileName, sonst RelativePath, sonst
     /// UnitName mit ".pas".</summary>
     function ResolverFileName: string;
@@ -356,6 +359,7 @@ begin
   Queries := AServices.Queries;
   IdeTypes := AServices.IdeTypes;
   Refactorings := AServices.Refactorings;
+  Memory := AServices.Memory;
 end;
 
 { TRuleDescriptor }

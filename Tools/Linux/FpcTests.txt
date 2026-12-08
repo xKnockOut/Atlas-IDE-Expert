@@ -234,6 +234,7 @@ Atlas.Common.Index.Extractor.Tokens.Tests
 Atlas.Common.Index.Extractor.TypeText.Tests
 Atlas.Common.Index.Processes.Tests
 Atlas.Common.Index.UsageCounts.Tests
+Atlas.Common.Checks.Memory.Tests
 Atlas.Common.Index.UnitFrameworks.Tests
 Atlas.Common.Index.Accesses.Tests
 Atlas.Common.JsonRpc.CurrentRequest.Tests
@@ -573,6 +574,7 @@ Rules.Builtin.ProjectFormComment.Tests
 Rules.Builtin.Performance.DynamicArrays.Tests
 Rules.Builtin.Performance.StringResets.Tests
 Rules.Builtin.Performance.Tests
+Rules.Builtin.PublicMembers.Verdicts.Tests
 Rules.Builtin.Properties.Shapes.Tests
 Rules.Builtin.RtlPatterns.Tests
 Rules.Builtin.RtlTypePatterns.Tokens.Tests

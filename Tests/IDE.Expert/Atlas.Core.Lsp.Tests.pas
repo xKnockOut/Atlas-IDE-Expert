@@ -91,6 +91,10 @@ type
     procedure WalksCallAndTypeHierarchies;
     [Test]
     procedure ReadsCodeActionsAndRunsCommands;
+    /// <summary>Alt+Enter und die Korrektur eines Befunds fragen ausdrücklich (triggerKind 1): Der Server wartet dann
+    /// auf die Prüfregeln am neuen Text, statt die Korrektur wegzulassen.</summary>
+    [Test]
+    procedure InvokedActionsAskServerToWait;
     [Test]
     procedure RequestsTypingSelectionAndTypeDefinition;
     /// <summary>#43: formatting für die Datei, rangeFormatting mit Bereich.</summary>
@@ -1671,7 +1675,8 @@ begin
     Assert.AreEqual('[]', mActions[2].ArgumentsJson);
     Assert.AreEqual('nur in Methoden', mActions[3].Disabled);
     Assert.Contains(mSeen.Text, '"range":{"start":{"line":2,"character":4},"end":{"line":2,"character":9}}');
-    Assert.Contains(mSeen.Text, '"triggerKind":1');
+    // Glühbirne und Gliederung fragen automatisch; ausdrücklich nur InvokedActionsAskServerToWait.
+    Assert.Contains(mSeen.Text, '"triggerKind":2');
     mAnswer := mSession.RunCommand('atlas.server.qualifiedName', '["file:///c:/p/a.pas",{"line":1,"character":2}]', 1000);
     try
       Assert.AreEqual('Unit1.TForm1.Button1Click', mAnswer.Value);
@@ -1682,6 +1687,37 @@ begin
     mAnswer := mSession.RunCommand('atlas.server.status', '', 1000);
     mAnswer.Free;
     Assert.Contains(mSeen.Text, '{"command":"atlas.server.status","arguments":[]}');
+  finally
+    mSession.Free;
+    mClient.Free;
+    mSeen.Free;
+    mReplies.Free;
+  end;
+end;
+
+procedure TLspSessionTests.InvokedActionsAskServerToWait;
+var
+  mReplies: TDictionary<string, string>;
+  mSeen: TStringList;
+  mClient: TLspClient;
+  mSession: TLspSession;
+  mActions: TArray<TLspCodeAction>;
+begin
+  mReplies := nil;
+  mSeen := nil;
+  mSession := nil;
+  mClient := nil;
+  try
+    mReplies := TDictionary<string, string>.Create;
+    mSeen := TStringList.Create;
+    mClient := CannedClient(mReplies, mSeen);
+    mSession := TLspSession.Create(mClient);
+    mReplies.Add('textDocument/codeAction', '[{"title":"Korrektur","kind":"quickfix","edit":{"changes":{}}}]');
+    mActions := mSession.InvokedCodeActions('C:\P\A.pas', TLspRange.Create(2, 4, 2, 9));
+    Assert.AreEqual(1, Integer(Length(mActions)));
+    Assert.AreEqual('Korrektur', mActions[0].Title);
+    Assert.Contains(mSeen.Text, '"triggerKind":1');
+    Assert.DoesNotContain(mSeen.Text, '"triggerKind":2');
   finally
     mSession.Free;
     mClient.Free;

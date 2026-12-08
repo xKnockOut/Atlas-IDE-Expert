@@ -27,6 +27,13 @@ type
     /// <summary>Zeitlimit für Anfragen, auf die der Hauptthread wartet (Hover der IDE, Sprung im Tooltip): Ein
     /// beschäftigter Server soll die IDE nicht sekundenlang anhalten.</summary>
     cMainThreadTimeoutMs = 1000;
+  private const
+    /// <summary>context.triggerKind von textDocument/codeAction (LSP CodeActionTriggerKind).</summary>
+    cTriggerInvoked = 1;
+    cTriggerAutomatic = 2;
+  private
+    function ActionsAt(const AFileName: string; const ARange: TLspRange; ATimeoutMs: Cardinal;
+      ATriggerKind: Integer): TArray<TLspCodeAction>;
   public
     /// <summary>Benachrichtigung ohne Antwort, z. B. atlas/compileStarted (#527); übernimmt AParams.</summary>
     procedure Notify(const AMethod: string; AParams: TJSONObject);
@@ -58,6 +65,10 @@ type
     /// nicht bremsen darf.</summary>
     function CodeActions(const AFileName: string; const ARange: TLspRange;
       ATimeoutMs: Cardinal): TArray<TLspCodeAction>; overload;
+    /// <summary>Code-Aktionen, die der Nutzer ausdrücklich anfordert (Alt+Enter, Korrektur eines Befunds): Der
+    /// Server wartet auf die Prüfregeln am aktuellen Text bzw. rechnet sie selbst, statt sie wie bei der Glühbirne
+    /// nach kurzer Zeit wegzulassen; darum mit längerer Wartezeit. Nur aus einem Hintergrundthread.</summary>
+    function InvokedCodeActions(const AFileName: string; const ARange: TLspRange): TArray<TLspCodeAction>;
     /// <summary>workspace/executeCommand mit Argumenten (JSON-Array, '' = keine, #399); ELspClientError bei
     /// Fehler oder Zeitlimit. Ergebnis gehört dem Aufrufer.</summary>
     function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal): TJSONValue;
@@ -366,14 +377,27 @@ end;
 
 function TLspSessionRequests.CodeActions(const AFileName: string; const ARange: TLspRange;
   ATimeoutMs: Cardinal): TArray<TLspCodeAction>;
+begin
+  Result := ActionsAt(AFileName, ARange, ATimeoutMs, cTriggerAutomatic);
+end;
+
+function TLspSessionRequests.InvokedCodeActions(const AFileName: string;
+  const ARange: TLspRange): TArray<TLspCodeAction>;
+begin
+  Result := ActionsAt(AFileName, ARange, FTimeoutMs * 4, cTriggerInvoked);
+end;
+
+function TLspSessionRequests.ActionsAt(const AFileName: string; const ARange: TLspRange; ATimeoutMs: Cardinal;
+  ATriggerKind: Integer): TArray<TLspCodeAction>;
 var
   mParams, mContext: TJSONObject;
   mResponse: TJSONValue;
 begin
   mContext := TJSONObject.Create;
-  // Die Befunde der Regeln ermittelt der Server selbst; 1 = ausdrücklich aufgerufen.
+  // Die Befunde der Regeln ermittelt der Server selbst; triggerKind 1 = ausdrücklich aufgerufen (wartet auf die
+  // Prüfregeln), 2 = automatisch (Glühbirne, Gliederung: Regel-Aktionen nur, wenn schon geprüft).
   mContext.AddPair('diagnostics', TJSONArray.Create);
-  mContext.AddPair('triggerKind', TJSONNumber.Create(1));
+  mContext.AddPair('triggerKind', TJSONNumber.Create(ATriggerKind));
   mParams := TJSONObject.Create;
   mParams.AddPair('textDocument', TJSONObject.Create(TJSONPair.Create('uri', PathToUri(AFileName))));
   mParams.AddPair('range', RangeToJson(ARange));

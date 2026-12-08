@@ -62,6 +62,8 @@ type
     [Test]
     procedure RecheckAfterChangeInOtherUnit;
     [Test]
+    procedure OtherFilesReadOnceWhileTyping;
+    [Test]
     procedure IgnoreFixInsertsComment;
     [Test]
     procedure ReferenceProjectMatchesMarkers;
@@ -97,6 +99,8 @@ uses
   Atlas.Common.Configuration.TestSupport,
   Atlas.Tests.Files,
   Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Checks.Contract,
+  Atlas.Common.Checks.Memory,
   Atlas.Common.Findings.Contract;
 
 const
@@ -220,6 +224,70 @@ begin
     begin
       Result.AddUnit(TIndexExtractor.ExtractText(mEntry.Text, mEntry.Name, nil, nil, True));
     end;
+  end;
+end;
+
+/// <summary>Wie IndexScenario mit Stand je Datei (Hash = Text), wie ihn der Index im Betrieb hat.</summary>
+function IndexWithState(const AScenario: TScenario; const ATexts: TDictionary<string, string>): ISymbolIndex;
+var
+  mEntry: TTestFile;
+  mUnit: TUnitIndex;
+begin
+  Result := TSymbolIndex.Create;
+  Result.AddUnit(TIndexExtractor.ExtractText(cSystemText, 'C:\BDS\source\System.pas', nil));
+  for mEntry in AScenario.Files do
+  begin
+    ATexts.AddOrSetValue(UpperCase(mEntry.Name), mEntry.Text);
+    if not SameText(ExtractFileExt(mEntry.Name), '.dfm') then
+    begin
+      mUnit := TIndexExtractor.ExtractText(mEntry.Text, mEntry.Name, nil, nil, True);
+      mUnit.Hash := mEntry.Text;
+      Result.AddUnit(mUnit);
+    end;
+  end;
+end;
+
+/// <summary>Prüft ACheck mit dem Gedächtnis AMemory; AReads zählt, wie oft eine andere Datei gelesen wurde.
+/// </summary>
+function RunRemembered(const AScenario: TScenario; const ACheck: string; const AMemory: ICheckMemory;
+  out AReads: Integer): TArray<TRuleFinding>;
+var
+  mTexts: TDictionary<string, string>;
+  mSettings: TServerSettings;
+  mContext: TRuleContext;
+  mTree: TSyntaxTree;
+  mReads: PInteger;
+begin
+  AReads := 0;
+  mReads := @AReads;
+  mTexts := TDictionary<string, string>.Create;
+  try
+    mContext := Default(TRuleContext);
+    mContext.Index := IndexWithState(AScenario, mTexts);
+    mSettings := SettingsOf(AScenario.Config);
+    mTree := TSyntaxTreeCache.Parse(AScenario.Text(ACheck));
+    try
+      mContext.FileName := ACheck;
+      mContext.UnitName := ChangeFileExt(ExtractFileName(ACheck), '');
+      mContext.Text := AScenario.Text(ACheck);
+      mContext.Tree := mTree;
+      mContext.Memory := AMemory;
+      mContext.ProjectFiles := TProjectGroupFiles.Create(AScenario.Projects, mContext.Index,
+        function(const AFileName: string; out AText: string): Boolean
+        begin
+          if not SameText(AFileName, ACheck) then
+          begin
+            Inc(mReads^);
+          end;
+          Result := mTexts.TryGetValue(UpperCase(AFileName), AText);
+        end, nil);
+      Result := TRuleEngine.Run([TUnusedPublicMemberRule.Create], mSettings, mContext);
+      mContext := Default(TRuleContext);
+    finally
+      mTree.Free;
+    end;
+  finally
+    mTexts.Free;
   end;
 end;
 
@@ -726,6 +794,36 @@ begin
   Assert.IsTrue(Messages(Run(mData, cServiceFile)).Contains('ExportiereAlsXml'));
   mData.Put(cMainFile, MainText('  S.ExportiereAlsXml(''x'');'#10));
   Assert.IsFalse(Messages(Run(mData, cServiceFile)).Contains('ExportiereAlsXml'));
+end;
+
+procedure TUnusedPublicMemberTests.OtherFilesReadOnceWhileTyping;
+const
+  cExpected = 'Öffentliche Konstante TKundenService.MaxKunden wird im Projekt nirgends verwendet.'#10 +
+    'Öffentliche Property TKundenService.LetzterFehler wird im Projekt nirgends verwendet.'#10;
+var
+  mMemory: ICheckMemory;
+  mData: TScenario;
+  mReads: Integer;
+begin
+  mMemory := TCheckMemory.Create;
+  mData := Scenario('  S.ExportiereAlsXml(''x'');'#10);
+  Assert.AreEqual(cExpected, Messages(RunRemembered(mData, cServiceFile, mMemory, mReads)));
+  Assert.IsTrue(mReads > 0, 'erster Lauf liest die anderen Dateien');
+  // Getippt im implementation-Teil der geprüften Unit: dieselben Befunde, ohne die anderen Dateien zu lesen.
+  mData.Put(cServiceFile, StringReplace(cServiceText, '  Result := nil;', '  Result := nil;'#10'  Result := nil;',
+    []));
+  Assert.AreEqual(cExpected, Messages(RunRemembered(mData, cServiceFile, mMemory, mReads)));
+  Assert.AreEqual(0, mReads, 'zweiter Lauf');
+  // Die andere Unit verwendet jetzt auch MaxKunden: neu gerechnet.
+  mData.Put(cMainFile, MainText('  S.ExportiereAlsXml(''x'');'#10'  Writeln(TKundenService.MaxKunden);'#10));
+  Assert.AreEqual('Öffentliche Property TKundenService.LetzterFehler wird im Projekt nirgends verwendet.'#10,
+    Messages(RunRemembered(mData, cServiceFile, mMemory, mReads)));
+  Assert.IsTrue(mReads > 0, 'nach Änderung der anderen Unit');
+  // Neues öffentliches Mitglied im interface-Teil: wird geprüft und gemeldet.
+  mData.Put(cServiceFile, StringReplace(mData.Text(cServiceFile), '    procedure Speichere(Kunde: TKunde); virtual;',
+    '    procedure Speichere(Kunde: TKunde); virtual;'#10'    procedure Neu;', []));
+  Assert.IsTrue(Messages(RunRemembered(mData, cServiceFile, mMemory, mReads)).Contains('TKundenService.Neu'));
+  mData := Default(TScenario);
 end;
 
 procedure TUnusedPublicMemberTests.IgnoreFixInsertsComment;

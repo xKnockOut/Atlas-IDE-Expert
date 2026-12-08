@@ -44,6 +44,9 @@ type
     /// <summary>So lange wartet die Glühbirne auf einen laufenden Lauf der Prüfregeln am selben Text (#1761).
     /// </summary>
     cRuleWaitMs = 1500;
+    /// <summary>So lange wartet eine ausdrücklich aufgerufene Anfrage (context.triggerKind 1, Alt+Enter, Korrektur
+    /// eines Befunds) auf den Lauf der Prüfregeln am selben Text; unter der Wartezeit des Plugins.</summary>
+    cInvokedRuleWaitMs = 4500;
   private
     FStore: IDocumentStore;
     FRules: ILspRuleActions;
@@ -54,7 +57,7 @@ type
     FExtraActions: TExtraActionsFunc;
     function FormFileActions(const AUri, AText: string; const ARange: TTextRange): TJSONArray;
     function HandleCodeAction(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-    function Collect(const AUri: string; const ARange: TTextRange; const AOnly: TArray<string>;
+    function Collect(const AUri: string; const ARange: TTextRange; const AOnly: TArray<string>; AInvoked: Boolean;
       const ACancellation: IJsonRpcCancellationToken): TJSONArray;
   public
     /// <summary>ARules nil = ohne Prüfregeln: keine Treffer, keine Aktionen zu Treffern.</summary>
@@ -190,6 +193,9 @@ type
     FWantsEditing: Boolean;
     FWantsOrganize: Boolean;
     FWantsFixAll: Boolean;
+    /// <summary>Ausdrücklich aufgerufen (context.triggerKind 1): wartet länger auf die Prüfregeln und rechnet selbst,
+    /// wenn noch kein Lauf am Text rechnet.</summary>
+    FInvoked: Boolean;
     FWantsRemoveUnused: Boolean;
     /// <summary>Der Bereich berührt eine uses-Liste: dort entstehen nur uses-, Regel- und Quell-Aktionen.</summary>
     FInUses: Boolean;
@@ -260,7 +266,7 @@ begin
 end;
 
 /// <summary>Warten auf einen fremden Lauf endet nach RuleWaitMs oder mit dem Signal von ACancellation.</summary>
-function WaitCancelled(const ACancellation: IJsonRpcCancellationToken): TRuleCancelled;
+function WaitCancelled(const ACancellation: IJsonRpcCancellationToken; AWaitMs: Int64): TRuleCancelled;
 var
   mClock: TStopwatch;
 begin
@@ -268,7 +274,7 @@ begin
   Result :=
     function: Boolean
     begin
-      Result := (mClock.ElapsedMilliseconds >= TLspCodeActions.cRuleWaitMs) or
+      Result := (mClock.ElapsedMilliseconds >= AWaitMs) or
         ((ACancellation <> nil) and ACancellation.IsCancellationRequested);
     end;
 end;
@@ -289,7 +295,9 @@ begin
   mPrevious := TJsonRpcCurrentRequest.Enter(mPastTimeout);
   try
     try
-      if FWantsFixAll then
+      // Ausdrücklich aufgerufen (Korrektur eines Befunds direkt nach der vorigen): Der Text ist neu, die Diagnose
+      // dazu läuft oft noch nicht oder länger als RuleWaitMs; ohne Treffer meldete das Plugin „keine Korrektur“.
+      if FWantsFixAll or FInvoked then
       begin
         Result := FRules.SharedRuleFindings(FDocument);
       end
@@ -319,7 +327,14 @@ begin
   begin
     Exit;
   end;
-  FRules := FOwner.FRules.ForDocument(FUri, WaitCancelled(FCancellation));
+  if FInvoked then
+  begin
+    FRules := FOwner.FRules.ForDocument(FUri, WaitCancelled(FCancellation, TLspCodeActions.cInvokedRuleWaitMs));
+  end
+  else
+  begin
+    FRules := FOwner.FRules.ForDocument(FUri, WaitCancelled(FCancellation, TLspCodeActions.cRuleWaitMs));
+  end;
   // Syntaxfehler mit der Korrektur des Parsers (#1022), auch ohne Umfeld der Prüfregeln; Schweregrad und Abschalten
   // wie in den Diagnosen. Die Regeltreffer im selben Regelkontext wie in den Diagnosen (#1112).
   FFindings := FRules.SyntaxFindings(FDocument) + RuleFindings;
@@ -539,6 +554,13 @@ begin
   Result := TJsonRead.Strings(TJsonRead.Obj(AParams, 'context'), 'only');
 end;
 
+/// <summary>context.triggerKind 1 (Invoked): der Nutzer hat die Aktionen ausdrücklich angefordert; 2 (Automatic)
+/// und ohne Angabe: Glühbirne bei Cursorbewegung.</summary>
+function Invoked(AParams: TJSONObject): Boolean;
+begin
+  Result := TJsonRead.IntOr(TJsonRead.Obj(AParams, 'context'), 'triggerKind', 0) = 1;
+end;
+
 function TLspCodeActions.HandleCodeAction(const AParams: TJSONValue;
   const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 var
@@ -551,11 +573,12 @@ begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
       cTexts[TLspCodeActionsText.FieldsTextDocumentUriAndRange].Text + cMethod);
   end;
-  Result := Collect(mUri, TLspPositions.ReadRange(mRangeValue), OnlyKinds(TJSONObject(AParams)), ACancellation);
+  Result := Collect(mUri, TLspPositions.ReadRange(mRangeValue), OnlyKinds(TJSONObject(AParams)),
+    Invoked(TJSONObject(AParams)), ACancellation);
 end;
 
 function TLspCodeActions.Collect(const AUri: string; const ARange: TTextRange; const AOnly: TArray<string>;
-  const ACancellation: IJsonRpcCancellationToken): TJSONArray;
+  AInvoked: Boolean; const ACancellation: IJsonRpcCancellationToken): TJSONArray;
 var
   mDocument: ITextDocument;
   mShared: ISharedSyntaxTree;
@@ -572,6 +595,7 @@ begin
   mShared := TSyntaxTreeCache.Get(mDocument);
   mBuilder := TCodeActionBuilder.Create(Self, AUri, ARange, mDocument, mShared.Tree);
   try
+    mBuilder.FInvoked := AInvoked;
     Result := mBuilder.Build(AOnly, ACancellation);
   finally
     mBuilder.Free;
@@ -584,7 +608,7 @@ var
 begin
   // Ohne Anfrage gibt es kein Abbruchsignal; der Builder prüft trotzdem eins.
   mNever := TJsonRpcCancellation.Create;
-  Result := Collect(AUri, ARange, nil, mNever);
+  Result := Collect(AUri, ARange, nil, False, mNever);
 end;
 
 initialization

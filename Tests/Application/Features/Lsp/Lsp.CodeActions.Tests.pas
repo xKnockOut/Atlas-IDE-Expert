@@ -27,6 +27,8 @@ type
     FId: Integer;
     /// <summary>Titel aller Aktionen in Zeile ALine, mit "|" getrennt.</summary>
     function Titles(const AText: string; ALine: Integer): string;
+    /// <summary>Wie Titles mit eigenem context-Objekt der Anfrage (JSON).</summary>
+    function TitlesIn(const AText: string; ALine: Integer; const AContextJson: string): string;
     /// <summary>Aktionen aus Editing mit ASettings, wie die Shell sie anmeldet.</summary>
     procedure UseSources(const ASettings: TEditingCodeActionSettings);
   public
@@ -53,6 +55,11 @@ type
     /// <summary>Anlege-Aktionen für unbekannte Namen stehen vor den Korrekturen der Prüfregeln (#3566).</summary>
     [Test]
     procedure UnknownNameActionsComeFirst;
+    /// <summary>Korrektur eines Befunds direkt nach der vorigen: Die Diagnose zum neuen Text läuft noch nicht. Die
+    /// Glühbirne (triggerKind 2 oder ohne) zeigt dann keine Aktionen der Regeln; ausdrücklich aufgerufen
+    /// (triggerKind 1) rechnet der Server sie selbst, statt „keine Korrektur“ melden zu lassen.</summary>
+    [Test]
+    procedure InvokedRequestComputesRuleFindings;
   end;
 
 implementation
@@ -66,6 +73,9 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Tests.LspRules,
   Atlas.Common.Semantics.Contract,
+  Atlas.Common.Findings.Memo,
+  Rules.Contract,
+  Rules.CheckContext,
   Lsp.Contract,
   Editing.Composition,
   Adapters.Lsp.SourceActions;
@@ -91,9 +101,32 @@ const
     'end;' + cLB +
     'end.';
 
+type
+  /// <summary>Ein Treffer je Lauf in Zeile 0.</summary>
+  TFirstLineRule = class(TInterfacedObject, IRule)
+  public
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
+function TFirstLineRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create('erste-zeile', TRuleSeverity.Warning, 'Erste Zeile');
+end;
+
+procedure TFirstLineRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  AReport.Add(TTextRange.Create(0, 0, 0, 4), 'Treffer');
+end;
+
 { TLspCodeActionsTests }
 
 function TLspCodeActionsTests.Titles(const AText: string; ALine: Integer): string;
+begin
+  Result := TitlesIn(AText, ALine, '{"diagnostics":[]}');
+end;
+
+function TLspCodeActionsTests.TitlesIn(const AText: string; ALine: Integer; const AContextJson: string): string;
 var
   mUri: string;
   mRequest, mResponse: TJSONObject;
@@ -106,7 +139,7 @@ begin
   mRequest := TJSONObject.ParseJSONValue('{"jsonrpc":"2.0","id":' + IntToStr(FId) +
     ',"method":"textDocument/codeAction","params":{"textDocument":{"uri":"' + mUri.Replace('\', '\\') +
     '"},"range":{"start":{"line":' + IntToStr(ALine) + ',"character":0},"end":{"line":' + IntToStr(ALine) +
-    ',"character":0}},"context":{"diagnostics":[]}}}') as TJSONObject;
+    ',"character":0}},"context":' + AContextJson + '}}') as TJSONObject;
   try
     mResponse := FDispatcher.DispatchMessage(mRequest);
   finally
@@ -398,6 +431,28 @@ begin
   Assert.IsFalse(TLspCodeActions.KindRequested(cFixAllKind, ['source.organizeImports']));
   Assert.IsFalse(TLspCodeActions.KindRequested(cQuickFixKind, ['source']));
   Assert.IsFalse(TLspCodeActions.KindRequested('sourceX', ['source']));
+end;
+
+procedure TLspCodeActionsTests.InvokedRequestComputesRuleFindings;
+var
+  mRule: IRule;
+  mContext: TRuleCheckContext;
+begin
+  mRule := TFirstLineRule.Create;
+  mContext := Default(TRuleCheckContext);
+  mContext.Rules := [mRule];
+  mContext.Settings := TServerSettings.Default;
+  mContext.RelativePath := 'Haupt.pas';
+  mContext.FileName := cFileName;
+  mContext.Memo := TRuleFindingsMemo.Create;
+  FDispatcher.Free;
+  FActions.Free;
+  FActions := TLspCodeActions.Create(FStore, TTestLspRules.Actions(TTestLspRules.Fixed(mContext)));
+  FDispatcher := TJsonRpcDispatcher.Create;
+  FActions.Attach(FDispatcher);
+  Assert.IsFalse(ContainsText(TitlesIn(cText, 0, '{"diagnostics":[],"triggerKind":2}'), 'erste-zeile'));
+  Assert.IsFalse(ContainsText(Titles(cText, 0), 'erste-zeile'));
+  Assert.IsTrue(ContainsText(TitlesIn(cText, 0, '{"diagnostics":[],"triggerKind":1}'), 'erste-zeile'));
 end;
 
 initialization
