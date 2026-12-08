@@ -6086,6 +6086,17 @@
       "safeFix": false
     },
     {
+      "id": "dunitx-assert-pass",
+      "name": "Assert.Pass distorts the leak measurement",
+      "category": "code-smell",
+      "severity": "hint",
+      "group": "packages",
+      "description": "Assert.Pass in a unit that uses DUnitX.TestFramework (test methods and their helper routines). Assert.Pass ends the test with an exception whose object and message the leak monitor of DUnitX (DUnitX.MemoryLeakMonitor.FastMM4 or .FastMM5) counts as a leak of the test. Write a real check or separate the test ([Ignore('...')] or its own category); for \"skipped because a tool is missing\" Exit ends the test without an exception. Silent in units without DUnitX.TestFramework (Assert.Pass means something else there) and in comments and strings. The quick fix of dunitx-test-without-assert inserts Assert.Fail('Check missing'); instead, which counts as a check but stays red. High confidence, no quick fix: what belongs in its place is for you to decide.",
+      "bad": "if not FileExists(mGit) then\n  Assert.Pass('git not installed');",
+      "good": "if not FileExists(mGit) then\n  Exit;",
+      "safeFix": false
+    },
+    {
       "id": "dunitx-areequal-length",
       "name": "Assert.AreEqual with integer and NativeInt",
       "category": "bug",

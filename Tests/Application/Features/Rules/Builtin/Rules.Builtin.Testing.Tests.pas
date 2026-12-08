@@ -16,7 +16,7 @@ type
     [Test]
     procedure IssueExampleReported;
     [Test]
-    procedure FixesInsertPassAndJump;
+    procedure FixesInsertFailAndJump;
     [Test]
     procedure AssertsAreFound;
     [Test]
@@ -135,16 +135,16 @@ begin
     '  Assert.AreEqual(0, FImport.Anzahl);'#10));
 end;
 
-procedure TTestingRulesTests.FixesInsertPassAndJump;
+procedure TTestingRulesTests.FixesInsertFailAndJump;
 var
   mFindings: TArray<TRuleFinding>;
 begin
   mFindings := TRuleAssert.Findings(TDUnitXTestWithoutAssertRule.Create,
     TestUnit('  FImport.Laden(''leer.csv'');'#10));
   Assert.AreEqual(2, Integer(Length(mFindings[0].Fixes)));
-  Assert.AreEqual('Assert.Pass; als Platzhalter einfügen', mFindings[0].Fixes[0].Title);
+  Assert.AreEqual('Assert.Fail(...) als Platzhalter einfügen', mFindings[0].Fixes[0].Title);
   Assert.AreEqual(13, mFindings[0].Fixes[0].Edits[0].Range.StartPos.Line);
-  Assert.AreEqual('  Assert.Pass;'#10, mFindings[0].Fixes[0].Edits[0].NewText);
+  Assert.AreEqual('  Assert.Fail(''Prüfung fehlt'');'#10, mFindings[0].Fixes[0].Edits[0].NewText);
   Assert.AreEqual('Zur Methode springen', mFindings[0].Fixes[1].Title);
   Assert.IsTrue(mFindings[0].Fixes[1].HasJump);
   Assert.AreEqual(10, mFindings[0].Fixes[1].JumpTo.Line);
