@@ -12,7 +12,7 @@ Funktionsumfang und Ausbaustufen stehen in den [Issues](https://github.com/xKnoc
 
 ## Schnellstart
 
-Voraussetzung ist RAD Studio bzw. Delphi ab Version 12. Fertige Pakete stehen unter [Releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases); die Releases 1.0.0 bis 1.2.0 enthalten das Plugin nur für Delphi 13. Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md), eine kurze zweisprachige Fassung zu 2.2.0 in [docs/Release-Notizen/2.2.0.md](docs/Release-Notizen/2.2.0.md).
+Voraussetzung ist RAD Studio bzw. Delphi ab Version 12. Fertige Pakete stehen unter [Releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases); die Releases 1.0.0 bis 1.2.0 enthalten das Plugin nur für Delphi 13. Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md), kurze zweisprachige Fassungen stehen in [docs/Release-Notizen](docs/Release-Notizen/), die jüngste zu [2.4.0-rc.3](docs/Release-Notizen/2.4.0-rc.3.md).
 
 **Weg A – Release-Paket von Hand einbinden:**
 
@@ -251,11 +251,11 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 Als Issues angelegt, Reihenfolge in [docs/Roadmap-Entwurf.md](docs/Roadmap-Entwurf.md):
 
-- 2.3: Fundament (Fehler, Review-Befunde, Prüfregeln) und KI-Assistenten im Debugger
-- 2.4: Editor, Navigation, Suche, Refactoring
+- 2.4: Editor, Navigation, Suche, Refactoring (Vorabversionen erschienen)
 - 2.5: Tests und Build
 - 2.6: Team: Issue-Tracker, Versionsverwaltung, CI
 - 2.7: Formular-Designer, Architektur, Einstellungen und Hilfe
+- 2.8: KI
 - 3.0: Plattform, darunter AtlasServer unter Linux
 
 ## Installation

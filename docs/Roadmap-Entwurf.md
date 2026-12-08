@@ -1,17 +1,13 @@
 # Roadmap
 
-Stand 29.11.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issues steht dort. Patch-Versionen
+Stand 08.12.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issues steht dort. Patch-Versionen
 (2.x.y) enthalten nur Fehlerbehebungen. Ungeplante Ideen tragen das Label `backlog`, Vorschläge ohne Issue stehen in
 #1274. Atlas bleibt beim RAD-Studio-Plugin, andere Editoren sind nicht geplant.
 
-## 2.3.0: Fundament und KI-Assistent
-
-- Fehler, offene Review-Befunde und Prüfregeln (#1345, #1126, #1112, #1895, #1896, #1477, #2425 und weitere).
-- KI-Assistenten debuggen in der laufenden IDE (#1874 zuerst), MCP-Werkzeuge und Kontext für Assistenten
-  (#2049 bis #2051, #2376, #2409, #2603, #2621, #2635, #2638, #2641 und weitere).
-- Rest des Debugger-Epics #614 und neue Haltepunkt-Arten (#2548 bis #2550, #2552).
-
 ## 2.4.0: Editor, Navigation, Suche, Refactoring
+
+Vorabversionen: 2.4.0-rc.1 und rc.2 erschienen, rc.3 in Vorbereitung. Die stabile Version folgt nach Delphi-Bau und
+Handtests des letzten Kandidaten.
 
 - Editor-Funktionen samt Vervollständigung als eigenes Modul Atlas.IDE.Editor (#2935, dann #2929).
 - Editor und Navigation (#2558 bis #2564, #2654 bis #2656), Aktivitätsleisten (#3055), Gliederung, Hover
@@ -40,6 +36,13 @@ Stand 29.11.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issue
 - Architektur und Analyse: Abhängigkeitsmatrix, Modulverträge, Package-Zuschnitt (#2567, #2572, #2599 bis #2601).
 - Einstellungen, Befehlspalette und Hilfe (#2590 bis #2597, #2647 bis #2650, #2657).
 
+## 2.8.0: KI
+
+- KI-Funktionen im Editor und in den Fenstern: Doku-Kommentare füllen (#3598), Konfliktblöcke auflösen (#3599),
+  nächste Änderung vorschlagen (#3601), Namensvorschläge beim Umbenennen (#3611).
+- KI-Quellen und eigene Befehle: verbundener MCP-Client über Sampling (#3600), eigene KI-Befehle global und je
+  Projekt (#3610), Protokoll der KI-Anfragen von Atlas (#3612).
+
 ## 3.0: Plattform
 
 Größere Schritte, die Schnittstellen ändern dürfen: Atlas-SDK (#1459), Komponenten-Werkbank (#1463), eigene Prüfregeln
@@ -52,4 +55,5 @@ unter FPC/Linux in der CI (#2072), Doku zu Installation und Grenzen (#2073). Das
 
 - 2.0.0: Umbau auf Base und Module. 2.0.1: Optionen je Package.
 - 2.1.0: Editor, Navigation und Formular-Designer.
-- 2.2.0: Debuggen, Testen und Lecks (Release in Vorbereitung).
+- 2.2.0: Debuggen, Testen und Lecks; 2.2.1 bis 2.2.5 Korrekturen.
+- 2.3.0: Fundament und KI-Assistent; 2.3.1 bis 2.3.4 Korrekturen.
