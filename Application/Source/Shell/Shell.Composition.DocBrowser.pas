@@ -4,6 +4,8 @@
 // - atlas/docTree {textDocument?}: Units mit Doku-Abdeckung. Im Server rechnet TShellDocTree im Hintergrund
 //   (TDocTreeJob): Ohne Baum zum Stand kommt sofort {"pending": true}, mit älterem Baum dieser mit "stale": true;
 //   die Abdeckung parst jede Datei und dauert in großen Projektgruppen länger als das Zeitlimit einer Anfrage.
+//   "projects" nennt je Projekt der Gruppe Datei, Name, Abdeckung und Units (TDocTreeProjects); einen älteren Baum
+//   gibt es nur zu denselben Projekten und Dateien, nach einem Projektwechsel kommt "pending".
 // - atlas/docPage {unit, path?}: Seite der Unit, eines Typs ("TTyp"), Mitglieds ("TTyp.Name") oder einer Routine;
 //   null, wenn es sie nicht gibt.
 // - atlas/docSearch {query, limit?}: Namen und Kurzdoku, Vorgabe 50 Treffer.
@@ -24,6 +26,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Logging.Contract,
   Core.DocServe.Site,
+  Core.DocBrowser.Projects,
   Core.DocBrowser.TreeJob,
   Shell.Composition.AffectedTests;
 
@@ -92,6 +95,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Projects.Contract,
+  Core.Workspace,
   Atlas.Text.LogMarks,
   Atlas.Common.DocBrowser.Model;
 
@@ -210,6 +215,41 @@ begin
   Result := TDocBrowser.Create(mInput);
 end;
 
+/// <summary>Projekte der Arbeitsbereiche mit ihren Dateien; Ordner ohne Projekt fallen weg.</summary>
+function ProjectsOf(const AServices: TShellAffectedTestsServices): TArray<TDocTreeProject>;
+var
+  mWorkspace: TCoreWorkspace;
+  mInfo: TProjectInfo;
+  mProject: TDocTreeProject;
+begin
+  Result := nil;
+  if AServices.Workspaces = nil then
+  begin
+    Exit;
+  end;
+  System.TMonitor.Enter(AServices.Workspaces.Lock);
+  try
+    for mWorkspace in AServices.Workspaces.Items do
+    begin
+      mProject := Default(TDocTreeProject);
+      mProject.FileName := mWorkspace.Setup.ProjectFile;
+      if (mProject.FileName = '') and mWorkspace.State.Project(mInfo) then
+      begin
+        mProject.FileName := mInfo.FileName;
+      end;
+      if mProject.FileName = '' then
+      begin
+        Continue;
+      end;
+      mProject.Name := ChangeFileExt(ExtractFileName(mProject.FileName), '');
+      mProject.Files := mWorkspace.State.ProjectFiles;
+      Result := Result + [mProject];
+    end;
+  finally
+    System.TMonitor.Exit(AServices.Workspaces.Lock);
+  end;
+end;
+
 function OrNull(AValue: TJSONObject): TJSONValue;
 begin
   Result := AValue;
@@ -223,6 +263,7 @@ class function TShellDocBrowserRequest.Handle(const AServices: TShellAffectedTes
   const AParams: TJSONValue): TJSONValue;
 var
   mBrowser: TDocBrowser;
+  mTree: TJSONObject;
   mUnit, mPath, mQuery: string;
   mLimit: Integer;
 begin
@@ -245,7 +286,9 @@ begin
   try
     if AMethod = cTreeMethod then
     begin
-      Result := mBrowser.Tree;
+      mTree := mBrowser.Tree;
+      TDocTreeProjects.AddTo(mTree, ProjectsOf(AServices));
+      Result := mTree;
     end
     else if AMethod = cSearchMethod then
     begin
@@ -280,14 +323,17 @@ begin
 end;
 
 /// <summary>Rechnung des Baums für den Arbeiter; AJson sind die Parameter der Anfrage als Text, denn die Anfrage
-/// ist vorbei, wenn der Arbeiter rechnet.</summary>
-function TreeCompute(const AServices: TShellAffectedTestsServices; const AJson: string): TDocTreeCompute;
+/// ist vorbei, wenn der Arbeiter rechnet. AProjects sind die Projekte beim Stellen der Anfrage.</summary>
+function TreeCompute(const AServices: TShellAffectedTestsServices; const AJson: string;
+  const AProjects: TArray<TDocTreeProject>): TDocTreeCompute;
 var
   mServices: TShellAffectedTestsServices;
   mJson: string;
+  mProjects: TArray<TDocTreeProject>;
 begin
   mServices := AServices;
   mJson := AJson;
+  mProjects := AProjects;
   Result :=
     function(const ACancelled: TFunc<Boolean>): string
     var
@@ -304,6 +350,7 @@ begin
       try
         mTree := mBrowser.Tree;
         try
+          TDocTreeProjects.AddTo(mTree, mProjects);
           Result := mTree.ToJSON([]);
         finally
           mTree.Free;
@@ -323,29 +370,43 @@ begin
   end;
 end;
 
-/// <summary>Schlüssel des Baums: Stand des Index, Doku am Rumpf und die Dateien des Projekts.</summary>
-function TreeKey(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue): string;
+/// <summary>Umfang des Baums: Doku am Rumpf, die Dateien und die Projekte mit ihren Dateien. Ein älterer Baum
+/// gilt nur zum selben Umfang.</summary>
+function TreeScope(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue;
+  const AProjects: TArray<TDocTreeProject>): string;
+var
+  mBodyDocs: Boolean;
+begin
+  mBodyDocs := AServices.Settings.SettingsFor(Optional(AParams, 'textDocument.uri')).Hints.XmlDocAtBody;
+  Result := BoolToStr(mBodyDocs, True) + '|' + string.Join(#10, AServices.ProjectFiles()) + '|' +
+    TDocTreeProjects.Scope(AProjects);
+end;
+
+/// <summary>Schlüssel des Baums: Stand des Index und Umfang AScope.</summary>
+function TreeKey(const AServices: TShellAffectedTestsServices; const AScope: string): string;
 var
   mGeneration: Int64;
-  mBodyDocs: Boolean;
 begin
   mGeneration := 0;
   if AServices.Index <> nil then
   begin
     mGeneration := AServices.Index.Generation;
   end;
-  mBodyDocs := AServices.Settings.SettingsFor(Optional(AParams, 'textDocument.uri')).Hints.XmlDocAtBody;
-  Result := IntToStr(mGeneration) + '|' + BoolToStr(mBodyDocs, True) + '|' +
-    string.Join(#10, AServices.ProjectFiles());
+  Result := IntToStr(mGeneration) + '|' + AScope;
 end;
 
 function TShellDocTree.Answer(const AParams: TJSONValue): TJSONValue;
 var
   mOutcome: TDocTreeOutcome;
   mAnswer: TJSONObject;
+  mProjects: TArray<TDocTreeProject>;
+  mScope: string;
 begin
+  mProjects := ProjectsOf(FServices);
+  mScope := TreeScope(FServices, AParams, mProjects);
   try
-    mOutcome := FJob.Take(TreeKey(FServices, AParams), TreeCompute(FServices, ParamsText(AParams)));
+    mOutcome := FJob.Take(mScope, TreeKey(FServices, mScope),
+      TreeCompute(FServices, ParamsText(AParams), mProjects));
   except
     on E: EDocTreeJob do
       raise EJsonRpcError.Create(TJsonRpcErrorCode.cInternalError, E.Message);

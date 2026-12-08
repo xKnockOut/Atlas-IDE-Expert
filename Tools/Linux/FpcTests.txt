@@ -419,6 +419,7 @@ Core.Linter.DocServe.Tests
 Core.DocServe.Pages.Tests
 Core.DocServe.Site.Tests
 Core.DocBrowser.TreeJob.Tests
+Core.DocBrowser.Projects.Tests
 Mcp.TestTools.Tests
 Mcp.ProfileTools.Tests
 Mcp.LastTests.Tests

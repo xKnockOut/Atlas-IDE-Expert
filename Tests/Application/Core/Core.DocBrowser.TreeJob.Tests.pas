@@ -1,7 +1,8 @@
 ﻿unit Core.DocBrowser.TreeJob.Tests;
 
 // Baum des Doku-Fensters im Hintergrund (#2430): erst Pending, dann Fresh; neuer Schlüssel liefert den alten Baum
-// als Stale und rechnet neu; ein Fehler kommt einmal; Freigeben bricht die laufende Rechnung ab.
+// als Stale und rechnet neu, ein anderer Umfang (anderes Projekt) nicht; ein Fehler kommt einmal; Freigeben bricht
+// die laufende Rechnung ab.
 
 interface
 
@@ -18,6 +19,9 @@ type
     /// <summary>Anderer Schlüssel: alter Baum als Stale, neue Rechnung; danach Fresh.</summary>
     [Test]
     procedure NewKeyGivesStaleAndRecomputes;
+    /// <summary>Anderer Umfang (anderes Projekt geöffnet): kein alter Baum, sondern Pending; danach Fresh.</summary>
+    [Test]
+    procedure OtherScopeGivesPending;
     /// <summary>Gescheiterte Rechnung: einmal EDocTreeJob, danach wird neu gerechnet.</summary>
     [Test]
     procedure ErrorComesOnce;
@@ -78,11 +82,11 @@ var
 begin
   mJob := TDocTreeJob.Create;
   try
-    mOutcome := mJob.Take('a', Fixed('{"units":[]}'));
+    mOutcome := mJob.Take('s', 'a', Fixed('{"units":[]}'));
     Assert.AreEqual(Ord(TDocTreeState.Pending), Ord(mOutcome.State));
     Assert.AreEqual('', mOutcome.Json);
     mJob.WaitIdle;
-    mOutcome := mJob.Take('a', Fixed('{"anders":1}'));
+    mOutcome := mJob.Take('s', 'a', Fixed('{"anders":1}'));
     Assert.AreEqual(Ord(TDocTreeState.Fresh), Ord(mOutcome.State));
     Assert.AreEqual('{"units":[]}', mOutcome.Json);
     Assert.AreEqual(1, mJob.Jobs);
@@ -98,16 +102,37 @@ var
 begin
   mJob := TDocTreeJob.Create;
   try
-    mJob.Take('a', Fixed('{"alt":1}'));
+    mJob.Take('s', 'a', Fixed('{"alt":1}'));
     mJob.WaitIdle;
-    mOutcome := mJob.Take('b', Fixed('{"neu":1}'));
+    mOutcome := mJob.Take('s', 'b', Fixed('{"neu":1}'));
     Assert.AreEqual(Ord(TDocTreeState.Stale), Ord(mOutcome.State));
     Assert.AreEqual('{"alt":1}', mOutcome.Json);
     mJob.WaitIdle;
-    mOutcome := mJob.Take('b', Fixed('{"anders":1}'));
+    mOutcome := mJob.Take('s', 'b', Fixed('{"anders":1}'));
     Assert.AreEqual(Ord(TDocTreeState.Fresh), Ord(mOutcome.State));
     Assert.AreEqual('{"neu":1}', mOutcome.Json);
     Assert.AreEqual(2, mJob.Jobs);
+  finally
+    mJob.Free;
+  end;
+end;
+
+procedure TDocTreeJobTests.OtherScopeGivesPending;
+var
+  mJob: TDocTreeJob;
+  mOutcome: TDocTreeOutcome;
+begin
+  mJob := TDocTreeJob.Create;
+  try
+    mJob.Take('ProjA', 'ProjA|1', Fixed('{"alt":1}'));
+    mJob.WaitIdle;
+    mOutcome := mJob.Take('ProjB', 'ProjB|1', Fixed('{"neu":1}'));
+    Assert.AreEqual(Ord(TDocTreeState.Pending), Ord(mOutcome.State));
+    Assert.AreEqual('', mOutcome.Json);
+    mJob.WaitIdle;
+    mOutcome := mJob.Take('ProjB', 'ProjB|1', Fixed('{"anders":1}'));
+    Assert.AreEqual(Ord(TDocTreeState.Fresh), Ord(mOutcome.State));
+    Assert.AreEqual('{"neu":1}', mOutcome.Json);
   finally
     mJob.Free;
   end;
@@ -121,11 +146,11 @@ var
 begin
   mJob := TDocTreeJob.Create;
   try
-    mJob.Take('a', Failing());
+    mJob.Take('s', 'a', Failing());
     mJob.WaitIdle;
     mRaised := False;
     try
-      mJob.Take('a', Failing());
+      mJob.Take('s', 'a', Failing());
     except
       on E: EDocTreeJob do
       begin
@@ -134,7 +159,7 @@ begin
       end;
     end;
     Assert.IsTrue(mRaised);
-    mOutcome := mJob.Take('a', Fixed('{}'));
+    mOutcome := mJob.Take('s', 'a', Fixed('{}'));
     Assert.AreEqual(Ord(TDocTreeState.Pending), Ord(mOutcome.State));
     mJob.WaitIdle;
     Assert.AreEqual(2, mJob.Jobs);
@@ -153,7 +178,7 @@ begin
   mStarted := TEvent.Create(nil, True, False, '');
   try
     mJob := TDocTreeJob.Create;
-    mJob.Take('a', UntilCancelled(mStarted, @mSeen));
+    mJob.Take('s', 'a', UntilCancelled(mStarted, @mSeen));
     Assert.AreEqual(Ord(wrSignaled), Ord(mStarted.WaitFor(5000)));
     mJob.Free;
     Assert.IsTrue(mSeen);
