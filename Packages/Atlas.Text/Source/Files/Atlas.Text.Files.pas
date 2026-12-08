@@ -372,14 +372,27 @@ begin
   end;
 end;
 
-class function TTextFiles.DeleteLeftovers(const AFolder: string; const AExtensions: array of string;
-  const ANowUtc: TDateTime; AMinutes: Integer): Integer;
+/// <summary>Löscht AFile, wenn es bei ANowUtc länger als AMinutes Minuten unverändert ist; True, wenn es danach
+/// fort ist.</summary>
+function DeleteIfOlder(const AFile: string; const ANowUtc: TDateTime; AMinutes: Integer): Boolean;
 const
   cMinutesPerDay = 24 * 60;
 var
-  mFolder, mFile: string;
-  mSearch: TSearchRec;
   mUtc: TDateTime;
+begin
+  Result := False;
+  if TTextFiles.LastWriteUtc(AFile, mUtc) and ((ANowUtc - mUtc) * cMinutesPerDay > AMinutes) then
+  begin
+    TTextFiles.DeleteQuietly(AFile);
+    Result := not FileExists(AFile);
+  end;
+end;
+
+class function TTextFiles.DeleteLeftovers(const AFolder: string; const AExtensions: array of string;
+  const ANowUtc: TDateTime; AMinutes: Integer): Integer;
+var
+  mFolder: string;
+  mSearch: TSearchRec;
 begin
   Result := 0;
   if (AFolder = '') or (Length(AExtensions) = 0) then
@@ -394,17 +407,10 @@ begin
   end;
   try
     repeat
-      if ((mSearch.Attr and faDirectory) = 0) and EndsWithAny(mSearch.Name, AExtensions) then
+      if ((mSearch.Attr and faDirectory) = 0) and EndsWithAny(mSearch.Name, AExtensions) and
+        DeleteIfOlder(mFolder + mSearch.Name, ANowUtc, AMinutes) then
       begin
-        mFile := mFolder + mSearch.Name;
-        if LastWriteUtc(mFile, mUtc) and ((ANowUtc - mUtc) * cMinutesPerDay > AMinutes) then
-        begin
-          DeleteQuietly(mFile);
-          if not FileExists(mFile) then
-          begin
-            Inc(Result);
-          end;
-        end;
+        Inc(Result);
       end;
     until FindNext(mSearch) <> 0;
   finally
