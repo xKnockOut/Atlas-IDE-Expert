@@ -354,6 +354,7 @@ Lsp.TestCases.Tests
 Editing.BoundaryCases.Protocol.Tests
 Lsp.Mutants.Tests
 Lsp.Branches.Tests
+Lsp.TestProfile.Tests
 Editing.BoundaryTests.Protocol.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests

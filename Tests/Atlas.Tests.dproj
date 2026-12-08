@@ -288,6 +288,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.BoundaryCases.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Mutants.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Branches.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.TestProfile.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.BoundaryTests.Protocol.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Setup.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Candidates.Tests.pas"/>
@@ -3831,6 +3832,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.TestCases.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Mutants.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Branches.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.TestProfile.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.UnitSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Definition.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Hover.pas"/>
