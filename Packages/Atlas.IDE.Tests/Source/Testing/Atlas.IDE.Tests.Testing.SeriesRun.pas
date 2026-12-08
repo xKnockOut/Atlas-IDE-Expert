@@ -22,6 +22,10 @@
 // - Benchmark (#2622): Measure startet eine Serie mit Aufwärmlauf (TAtlasTestSeries.Benchmarking) auf demselben
 //   Weg; am Ende übergibt der Ablauf die Serie an den Aufrufer (Atlas.IDE.Tests.Testing.BenchmarkRun), der die
 //   Dauern auswertet. Die Marke zeigt er selbst; „Testserie abbrechen“ gilt auch hier.
+// - Spuren (#2625): Trace startet eine Serie mit einem Start je Fixture (oder einem für den ganzen Lauf) und ruft vor
+//   dem ersten und nach jedem Start den Haken ABetween (Atlas.IDE.Tests.Testing.TracesRun): Er nimmt den Stand der
+//   überwachten Orte und setzt die Serie über AProceed fort, auch später im Hauptthread; „Testserie abbrechen“ gilt
+//   auch hier. Am Ende bekommt der Aufrufer die Serie wie beim Benchmark.
 // Nur im Hauptthread.
 
 interface
@@ -37,6 +41,10 @@ uses
 type
   /// <summary>Eine Benchmark-Serie ist vollständig gelaufen (nicht abgebrochen, nicht vorzeitig beendet).</summary>
   TAtlasTestSeriesFinished = reference to procedure(const ASeries: TAtlasTestSeries);
+
+  /// <summary>Haken zwischen den Starts einer Spurensuche (#2625): vor dem ersten (Done = 0) und nach jedem Start,
+  /// auch nach dem letzten. AProceed setzt die Serie fort; wer es nicht aufruft, hält sie an.</summary>
+  TAtlasTestSeriesBetween = reference to procedure(const ASeries: TAtlasTestSeries; const AProceed: TProc);
 
   /// <summary>Abbruchwunsch einer Serie; gesetzt im Hauptthread, gelesen vom Prozessläufer im Thread des Laufs.
   /// </summary>
@@ -72,9 +80,15 @@ type
     FHasShuffle: Boolean;
     /// <summary>Benchmark: bekommt die Serie am Ende; nil für alle anderen.</summary>
     FOnFinished: TAtlasTestSeriesFinished;
+    /// <summary>Spuren: bekommt das Wort vor dem ersten und nach jedem Start; nil für alle anderen.</summary>
+    FBetween: TAtlasTestSeriesBetween;
     procedure Launch(const AFileName: string; const ASeries: TAtlasTestSeries;
-      const AOnFinished: TAtlasTestSeriesFinished);
+      const AOnFinished: TAtlasTestSeriesFinished; const ABetween: TAtlasTestSeriesBetween);
     procedure Started;
+    /// <summary>Nächster Schritt: bei Spuren erst der Haken, sonst gleich Proceed.</summary>
+    procedure Advance;
+    /// <summary>Nächster Start bzw. Ende der Serie.</summary>
+    procedure Proceed;
     procedure Step;
     procedure Ended(const AEnd: TAtlasTestsQuietEnd);
     procedure Finish;
@@ -111,6 +125,11 @@ type
     /// Namen ANames; AOnFinished bekommt die Serie, wenn sie vollständig lief.</summary>
     procedure Measure(const AFileName: string; const ASubject: TAtlasTestSeriesSubject;
       const ANames: TArray<string>; AWarmup, ARuns: Integer; const AOnFinished: TAtlasTestSeriesFinished);
+    /// <summary>Spuren (#2625): je Gruppe in AGroups ein Start (Testunit AFileName), ABetween nimmt den Stand
+    /// vor, zwischen und nach den Starten; AOnFinished bekommt die Serie, wenn sie vollständig lief.</summary>
+    procedure Trace(const AFileName: string; const ASubject: TAtlasTestSeriesSubject;
+      const AGroups: TArray<TArray<string>>; const ABetween: TAtlasTestSeriesBetween;
+      const AOnFinished: TAtlasTestSeriesFinished);
     /// <summary>Läuft eine Benchmark-Serie für ASubject? ADone ist der laufende Start (ab 1), ATotal die Zahl
     /// aller Starts.</summary>
     function Progress(const ASubject: TAtlasTestSeriesSubject; out ADone, ATotal: Integer): Boolean;
@@ -213,12 +232,13 @@ begin
 end;
 
 procedure TAtlasIdeTestSeries.Launch(const AFileName: string; const ASeries: TAtlasTestSeries;
-  const AOnFinished: TAtlasTestSeriesFinished);
+  const AOnFinished: TAtlasTestSeriesFinished; const ABetween: TAtlasTestSeriesBetween);
 var
   mSeries: TAtlasTestSeries;
   mAlive: TAlive;
   mKeep: IInterface;
   mOnFinished: TAtlasTestSeriesFinished;
+  mBetween: TAtlasTestSeriesBetween;
 begin
   if not TAtlasTestDebug.RunWanted(TAtlasSettings.Current) then
   begin
@@ -232,6 +252,7 @@ begin
   end;
   mSeries := ASeries;
   mOnFinished := AOnFinished;
+  mBetween := ABetween;
   mAlive := FAlive;
   mKeep := FAliveRef;
   FTests.ResolveProject(AFileName,
@@ -250,16 +271,22 @@ begin
       FSeries := mSeries;
       FSeries.Project := AProject;
       FOnFinished := mOnFinished;
+      FBetween := mBetween;
       FRunning := True;
       FShown := False;
       FStop.Requested := False;
       Started;
-      Step;
+      Advance;
     end);
 end;
 
 procedure TAtlasIdeTestSeries.Started;
 begin
+  // Spuren: Der Ablauf meldet den Anfang selbst, mit seinen Orten.
+  if FSeries.Kind = TAtlasTestSeriesKind.Traces then
+  begin
+    Exit;
+  end;
   if FSeries.Kind = TAtlasTestSeriesKind.Shuffled then
   begin
     FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.SeriesStartedShuffle, [FSeries.Total,
@@ -274,6 +301,50 @@ begin
   begin
     FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.SeriesStartedRepeat, [FSeries.Subject.Caption,
       FSeries.Total]));
+  end;
+end;
+
+procedure TAtlasIdeTestSeries.Advance;
+var
+  mAlive: TAlive;
+  mKeep: IInterface;
+begin
+  // Ohne Haken, nach Abbruch oder Fehler (der Stand nützte nichts mehr) geht es gleich weiter.
+  if not Assigned(FBetween) or FSeries.Cancelled or (FSeries.Stopped <> '') or FStop.Requested then
+  begin
+    Proceed;
+    Exit;
+  end;
+  mAlive := FAlive;
+  mKeep := FAliveRef;
+  FBetween(FSeries,
+    procedure
+    begin
+      // Der Haken darf später fortsetzen; bis dahin kann die Serie frei sein.
+      if (mKeep <> nil) and mAlive.Alive then
+      begin
+        Proceed;
+      end;
+    end);
+end;
+
+procedure TAtlasIdeTestSeries.Proceed;
+begin
+  if not FRunning then
+  begin
+    Exit;
+  end;
+  if FStop.Requested then
+  begin
+    FSeries.Cancelled := True;
+  end;
+  if FSeries.Finished then
+  begin
+    Finish;
+  end
+  else
+  begin
+    Step;
   end;
 end;
 
@@ -311,18 +382,12 @@ begin
     end;
   end;
   FSeries.Cancelled := FStop.Requested;
-  if FSeries.Finished then
-  begin
-    Finish;
-  end
-  else
-  begin
-    Step;
-  end;
+  Advance;
 end;
 
 procedure TAtlasIdeTestSeries.Finish;
 begin
+  FBetween := nil;
   FRunning := False;
   FStop.Requested := False;
   FShown := FSeries.Done > 0;
@@ -338,7 +403,7 @@ end;
 procedure TAtlasIdeTestSeries.Report;
 begin
   ReportInterruption;
-  if FSeries.Kind = TAtlasTestSeriesKind.Benchmark then
+  if FSeries.Kind in [TAtlasTestSeriesKind.Benchmark, TAtlasTestSeriesKind.Traces] then
   begin
     HandOver;
     Exit;
@@ -457,7 +522,7 @@ begin
     Exit;
   end;
   Launch(FLastShuffle.Project, TAtlasTestSeries.Shuffling(FLastShuffle.Subject, FLastShuffle.Names,
-    FLastShuffle.Seed), nil);
+    FLastShuffle.Seed), nil, nil);
 end;
 
 procedure TAtlasIdeTestSeries.Cancel;
@@ -494,7 +559,7 @@ begin
       TAtlasPluginSettings.cMinTestsRepeatCount, TAtlasPluginSettings.cMaxTestsRepeatCount]));
     Exit;
   end;
-  Launch(AFileName, TAtlasTestSeries.Repeating(ASubject, ANames, mCount), nil);
+  Launch(AFileName, TAtlasTestSeries.Repeating(ASubject, ANames, mCount), nil, nil);
 end;
 
 procedure TAtlasIdeTestSeries.ShuffleNames(const AFileName: string; const ASubject: TAtlasTestSeriesSubject;
@@ -505,7 +570,8 @@ begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsNoTestAtCursor));
     Exit;
   end;
-  Launch(AFileName, TAtlasTestSeries.Shuffling(ASubject, ANames, TAtlasTestShuffle.SeedOf(TAtlasTicks.Now)), nil);
+  Launch(AFileName, TAtlasTestSeries.Shuffling(ASubject, ANames, TAtlasTestShuffle.SeedOf(TAtlasTicks.Now)), nil,
+    nil);
 end;
 
 function TAtlasIdeTestSeries.MarkOf(const ASelection: TAtlasTestSelection; out AMark: TAtlasTestSeriesMark): Boolean;
@@ -513,7 +579,8 @@ begin
   AMark := Default(TAtlasTestSeriesMark);
   // Nach der Serie gilt ihr Ergebnis bis zum nächsten Lauf (der Läufer zählt Version weiter).
   Result := (FRunning or (FShown and (FTests.Version = FShownVersion))) and
-    (FSeries.Kind <> TAtlasTestSeriesKind.Benchmark) and FSeries.Subject.Matches(SubjectOf(ASelection));
+    not (FSeries.Kind in [TAtlasTestSeriesKind.Benchmark, TAtlasTestSeriesKind.Traces]) and
+    FSeries.Subject.Matches(SubjectOf(ASelection));
   if Result then
   begin
     AMark.Caption := FSeries.Caption(SeriesTexts, FRunning);
@@ -531,7 +598,22 @@ begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsNoTestAtCursor));
     Exit;
   end;
-  Launch(AFileName, TAtlasTestSeries.Benchmarking(ASubject, ANames, AWarmup, ARuns), AOnFinished);
+  Launch(AFileName, TAtlasTestSeries.Benchmarking(ASubject, ANames, AWarmup, ARuns), AOnFinished, nil);
+end;
+
+procedure TAtlasIdeTestSeries.Trace(const AFileName: string; const ASubject: TAtlasTestSeriesSubject;
+  const AGroups: TArray<TArray<string>>; const ABetween: TAtlasTestSeriesBetween;
+  const AOnFinished: TAtlasTestSeriesFinished);
+var
+  mSeries: TAtlasTestSeries;
+begin
+  mSeries := TAtlasTestSeries.Tracing(ASubject, AGroups);
+  if mSeries.Total = 0 then
+  begin
+    FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsNoTestAtCursor));
+    Exit;
+  end;
+  Launch(AFileName, mSeries, AOnFinished, ABetween);
 end;
 
 function TAtlasIdeTestSeries.Progress(const ASubject: TAtlasTestSeriesSubject; out ADone, ATotal: Integer): Boolean;
