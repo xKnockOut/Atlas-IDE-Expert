@@ -4971,7 +4971,10 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Reader in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Reader.pas',
   Atlas.IDE.SelfTest.Scenarios.Conditions.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Conditions.Tests.pas',
   Atlas.IDE.SelfTest.Scenarios.Places.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Places.Tests.pas',
-  Atlas.IDE.SelfTest.Scenarios.Reader.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Reader.Tests.pas';
+  Atlas.IDE.SelfTest.Scenarios.Reader.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Reader.Tests.pas',
+  Atlas.IDE.SelfTest.Shell.Texts in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Texts.pas',
+  Atlas.IDE.SelfTest.Shell.Texts.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Schema.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas';
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}
 

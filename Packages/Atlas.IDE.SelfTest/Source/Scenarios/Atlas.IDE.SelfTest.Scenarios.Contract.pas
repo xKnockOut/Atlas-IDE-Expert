@@ -75,7 +75,7 @@ type
   end;
 
   /// <summary>Ein Szenario. Project und FileName stehen so, wie die Szenariodatei sie nennt (Project relativ zum
-  /// Ordner der Szenariodatei, FileName relativ zum Ordner des Projekts). Invalid <> '' nennt den Grund eines
+  /// Ordner der Szenariodatei, FileName relativ zum Ordner des Projekts). Ein Invalid ungleich '' nennt den Grund eines
   /// Fehlers in der Datei; die übrigen Felder sind dann so weit gefüllt, wie die Datei es hergab. SourceFile und
   /// SourceLine zeigen auf die Szenariodatei (Zeile der Kennung, ab 1; 0 = unbekannt).</summary>
   TAtlasScenario = record

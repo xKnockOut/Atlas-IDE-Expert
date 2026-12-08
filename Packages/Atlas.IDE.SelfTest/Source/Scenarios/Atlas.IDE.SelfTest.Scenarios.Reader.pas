@@ -56,6 +56,36 @@ type
   EScenarioInvalid = class(Exception);
 
 const
+  // Texte der Gründe, die ein Szenario ungültig machen (Englisch, für die Verfasser der Dateien).
+  cUnknownKey = 'unknown key "%s" in %s';
+  cMissing = '"%s" is missing';
+  cNotString = '"%s" must be a string';
+  cEmptyText = '"%s" must not be empty';
+  cNumberRange = '"%s" must be a whole number from %d to %d';
+  cNotFlag = '"%s" must be true or false';
+  cEqualsList = '"equals" as a list must contain only strings';
+  cOneCompare = '"%s" needs exactly one of %s';
+  cMustBeTrue = '"%s" must be true';
+  cStepKind = 'a step needs exactly one of command, key, waitFor';
+  cWhereWait = 'a waitFor step';
+  cStepsList = '"steps" must be a list of objects';
+  cExpectList = '"expect" must be a list of objects';
+  cPlaceObject = '"place" must be an object';
+  cPlaceEither = '"place" needs either "line" or "afterText"';
+  cPlaceNoColumn = '"place" with "afterText" has no "column"';
+  cPlaceNoOccurrence = '"place" with "line" has no "occurrence"';
+  cBadId = '"id" "%s" may only contain letters, digits, ".", "-" and "_"';
+  cNoExpect = 'a scenario needs at least one expectation ("expect") or "manual": true';
+  cWhereScenario = 'a scenario';
+  cWhereExpect = 'an expectation';
+  cWhereFile = 'the file';
+  cWherePlace = '"place"';
+  cDuplicate = 'duplicate id "%s"';
+  cScenariosList = '"scenarios" must be a list';
+  cScenariosObjects = '"scenarios" must contain only objects';
+  cNotObject = 'the file is not a JSON object';
+  cCannotRead = 'cannot read the file: ';
+  cWhereStep = 'a %s step';
   cStepKeys: array[TAtlasScenarioStepKind] of string = ('command', 'key', 'waitFor');
   cSetKeys: array[0..5] of string = ('$schema', 'set', 'title', 'project', 'timeoutMs', 'scenarios');
   cScenarioKeys: array[0..11] of string = ('id', 'title', 'area', 'project', 'file', 'place', 'steps', 'expect',
@@ -110,12 +140,12 @@ begin
   mName := UnknownKey(AObject, AAllowed, ACompares);
   if mName <> '' then
   begin
-    raise EScenarioInvalid.CreateFmt('unknown key "%s" in %s', [mName, AWhere]);
+    raise EScenarioInvalid.CreateFmt(cUnknownKey, [mName, AWhere]);
   end;
 end;
 
 /// <summary>Zeichenkette AName; ARequired: nicht leer, sonst Fehler; ein falscher Typ ist immer ein Fehler.</summary>
-function TextOf(AObject: TJSONObject; const AName: string; ARequired: Boolean): string;
+function FieldText(AObject: TJSONObject; const AName: string; ARequired: Boolean): string;
 var
   mValue: TJSONValue;
 begin
@@ -125,23 +155,23 @@ begin
   begin
     if ARequired then
     begin
-      raise EScenarioInvalid.CreateFmt('"%s" is missing', [AName]);
+      raise EScenarioInvalid.CreateFmt(cMissing, [AName]);
     end;
     Exit;
   end;
   if not TJsonRead.IsString(mValue) then
   begin
-    raise EScenarioInvalid.CreateFmt('"%s" must be a string', [AName]);
+    raise EScenarioInvalid.CreateFmt(cNotString, [AName]);
   end;
   Result := TJSONString(mValue).Value;
   if ARequired and (Trim(Result) = '') then
   begin
-    raise EScenarioInvalid.CreateFmt('"%s" must not be empty', [AName]);
+    raise EScenarioInvalid.CreateFmt(cEmptyText, [AName]);
   end;
 end;
 
 /// <summary>Ganze Zahl AName von AMin bis AMax; fehlt sie, gilt ADefault.</summary>
-function NumberOf(AObject: TJSONObject; const AName: string; ADefault, AMin, AMax: Integer): Integer;
+function FieldNumber(AObject: TJSONObject; const AName: string; ADefault, AMin, AMax: Integer): Integer;
 var
   mNumber: Int64;
 begin
@@ -152,13 +182,13 @@ begin
   end;
   if not TJsonRead.TryInt64(AObject, AName, mNumber) or (mNumber < AMin) or (mNumber > AMax) then
   begin
-    raise EScenarioInvalid.CreateFmt('"%s" must be a whole number from %d to %d', [AName, AMin, AMax]);
+    raise EScenarioInvalid.CreateFmt(cNumberRange, [AName, AMin, AMax]);
   end;
   Result := Integer(mNumber);
 end;
 
 /// <summary>Wahrheitswert AName; fehlt er, gilt ADefault; ein anderer Typ ist ein Fehler.</summary>
-function FlagOf(AObject: TJSONObject; const AName: string; ADefault: Boolean): Boolean;
+function FieldFlag(AObject: TJSONObject; const AName: string; ADefault: Boolean): Boolean;
 var
   mValue: TJSONValue;
 begin
@@ -170,7 +200,7 @@ begin
   end;
   if not (mValue is TJSONBool) then
   begin
-    raise EScenarioInvalid.CreateFmt('"%s" must be true or false', [AName]);
+    raise EScenarioInvalid.CreateFmt(cNotFlag, [AName]);
   end;
   Result := TJSONBool(mValue).AsBoolean;
 end;
@@ -206,13 +236,13 @@ begin
   ACondition.SameList := mValue is TJSONArray;
   if not ACondition.SameList then
   begin
-    ACondition.Text := TextOf(AObject, cName, False);
+    ACondition.Text := FieldText(AObject, cName, False);
     Exit;
   end;
   mTexts := TJsonRead.Strings(mValue);
   if Length(mTexts) <> TJSONArray(mValue).Count then
   begin
-    raise EScenarioInvalid.Create('"equals" as a list must contain only strings');
+    raise EScenarioInvalid.Create(cEqualsList);
   end;
   ACondition.Texts := mTexts;
 end;
@@ -224,25 +254,25 @@ var
   mName: string;
 begin
   Result := Default(TAtlasScenarioCondition);
-  Result.Probe := TextOf(AObject, AProbeKey, True);
-  Result.Argument := TextOf(AObject, 'argument', False);
+  Result.Probe := FieldText(AObject, AProbeKey, True);
+  Result.Argument := FieldText(AObject, 'argument', False);
   if not CompareOf(AObject, Result.Compare) then
   begin
-    raise EScenarioInvalid.CreateFmt('"%s" needs exactly one of %s', [Result.Probe,
+    raise EScenarioInvalid.CreateFmt(cOneCompare, [Result.Probe,
       string.Join(', ', TAtlasScenarioConditions.CompareNames)]);
   end;
   mName := TAtlasScenarioConditions.CompareName(Result.Compare);
   case Result.Compare of
     TAtlasScenarioCompare.Contains, TAtlasScenarioCompare.HasItem:
-      Result.Text := TextOf(AObject, mName, True);
+      Result.Text := FieldText(AObject, mName, True);
     TAtlasScenarioCompare.Same:
       ReadSame(AObject, Result);
     TAtlasScenarioCompare.CountIs, TAtlasScenarioCompare.CountAtLeast:
-      Result.Number := NumberOf(AObject, mName, 0, 0, MaxInt);
+      Result.Number := FieldNumber(AObject, mName, 0, 0, MaxInt);
     TAtlasScenarioCompare.IsEmpty, TAtlasScenarioCompare.NotEmpty:
-      if not FlagOf(AObject, mName, False) then
+      if not FieldFlag(AObject, mName, False) then
       begin
-        raise EScenarioInvalid.CreateFmt('"%s" must be true', [mName]);
+        raise EScenarioInvalid.CreateFmt(cMustBeTrue, [mName]);
       end;
   end;
 end;
@@ -265,7 +295,7 @@ begin
   end;
   if mCount <> 1 then
   begin
-    raise EScenarioInvalid.Create('a step needs exactly one of command, key, waitFor');
+    raise EScenarioInvalid.Create(cStepKind);
   end;
 end;
 
@@ -277,14 +307,14 @@ begin
   Result.Kind := StepKindOf(AObject);
   if Result.Kind = TAtlasScenarioStepKind.WaitFor then
   begin
-    RejectUnknown(AObject, cWaitKeys, True, 'a waitFor step');
+    RejectUnknown(AObject, cWaitKeys, True, cWhereWait);
     Result.Condition := ReadCondition(AObject, cStepKeys[Result.Kind]);
-    Result.TimeoutMs := NumberOf(AObject, 'timeoutMs', ADefaultTimeout, TAtlasScenarioReader.cMinTimeoutMs,
+    Result.TimeoutMs := FieldNumber(AObject, 'timeoutMs', ADefaultTimeout, TAtlasScenarioReader.cMinTimeoutMs,
       TAtlasScenarioReader.cMaxTimeoutMs);
     Exit;
   end;
-  RejectUnknown(AObject, [cStepKeys[Result.Kind]], False, 'a ' + cStepKeys[Result.Kind] + ' step');
-  Result.Command := TextOf(AObject, cStepKeys[Result.Kind], True);
+  RejectUnknown(AObject, [cStepKeys[Result.Kind]], False, Format(cWhereStep, [cStepKeys[Result.Kind]]));
+  Result.Command := FieldText(AObject, cStepKeys[Result.Kind], True);
 end;
 
 /// <summary>Die Schritte aus dem Array „steps“; fehlt es, gibt es keine.</summary>
@@ -303,7 +333,7 @@ begin
   mItems := TJsonRead.Objects(AObject, 'steps');
   if not (mValue is TJSONArray) or (Length(mItems) <> TJSONArray(mValue).Count) then
   begin
-    raise EScenarioInvalid.Create('"steps" must be a list of objects');
+    raise EScenarioInvalid.Create(cStepsList);
   end;
   SetLength(Result, Length(mItems));
   for mIndex := 0 to High(mItems) do
@@ -315,9 +345,9 @@ end;
 /// <summary>Eine Erwartung: probe, Vergleich und optional maxMs.</summary>
 function ReadExpectation(AObject: TJSONObject): TAtlasScenarioExpectation;
 begin
-  RejectUnknown(AObject, cExpectKeys, True, 'an expectation');
+  RejectUnknown(AObject, cExpectKeys, True, cWhereExpect);
   Result.Condition := ReadCondition(AObject, 'probe');
-  Result.MaxMs := NumberOf(AObject, 'maxMs', 0, 1, TAtlasScenarioReader.cMaxTimeoutMs);
+  Result.MaxMs := FieldNumber(AObject, 'maxMs', 0, 1, TAtlasScenarioReader.cMaxTimeoutMs);
 end;
 
 /// <summary>Die Erwartungen aus dem Array „expect“; fehlt es, gibt es keine.</summary>
@@ -336,13 +366,39 @@ begin
   mItems := TJsonRead.Objects(AObject, 'expect');
   if not (mValue is TJSONArray) or (Length(mItems) <> TJSONArray(mValue).Count) then
   begin
-    raise EScenarioInvalid.Create('"expect" must be a list of objects');
+    raise EScenarioInvalid.Create(cExpectList);
   end;
   SetLength(Result, Length(mItems));
   for mIndex := 0 to High(mItems) do
   begin
     Result[mIndex] := ReadExpectation(mItems[mIndex]);
   end;
+end;
+
+/// <summary>Stelle hinter einem Text: afterText und occurrence; eine Spalte gibt es hier nicht.</summary>
+function ReadPlaceAfterText(APlace: TJSONObject): TAtlasScenarioPlace;
+begin
+  if TJsonRead.Value(APlace, 'column') <> nil then
+  begin
+    raise EScenarioInvalid.Create(cPlaceNoColumn);
+  end;
+  Result := Default(TAtlasScenarioPlace);
+  Result.Kind := TAtlasScenarioPlaceKind.AfterText;
+  Result.Text := FieldText(APlace, 'afterText', True);
+  Result.Occurrence := FieldNumber(APlace, 'occurrence', 1, 1, MaxInt);
+end;
+
+/// <summary>Stelle nach Zeile und Spalte (ab 1); ein Vorkommen gibt es hier nicht.</summary>
+function ReadPlaceAtPosition(APlace: TJSONObject): TAtlasScenarioPlace;
+begin
+  if TJsonRead.Value(APlace, 'occurrence') <> nil then
+  begin
+    raise EScenarioInvalid.Create(cPlaceNoOccurrence);
+  end;
+  Result := Default(TAtlasScenarioPlace);
+  Result.Kind := TAtlasScenarioPlaceKind.Position;
+  Result.Line := FieldNumber(APlace, 'line', 1, 1, MaxInt);
+  Result.Column := FieldNumber(APlace, 'column', 1, 1, MaxInt);
 end;
 
 /// <summary>Die Stelle „place“: Zeile und Spalte oder hinter einem Text; fehlt sie, bleibt der Cursor.</summary>
@@ -358,46 +414,36 @@ begin
   mPlace := TJsonRead.Obj(AObject, 'place');
   if mPlace = nil then
   begin
-    raise EScenarioInvalid.Create('"place" must be an object');
+    raise EScenarioInvalid.Create(cPlaceObject);
   end;
-  RejectUnknown(mPlace, cPlaceKeys, False, '"place"');
+  RejectUnknown(mPlace, cPlaceKeys, False, cWherePlace);
   if (TJsonRead.Value(mPlace, 'line') <> nil) = (TJsonRead.Value(mPlace, 'afterText') <> nil) then
   begin
-    raise EScenarioInvalid.Create('"place" needs either "line" or "afterText"');
+    raise EScenarioInvalid.Create(cPlaceEither);
   end;
   if TJsonRead.Value(mPlace, 'afterText') <> nil then
   begin
-    if TJsonRead.Value(mPlace, 'column') <> nil then
-    begin
-      raise EScenarioInvalid.Create('"place" with "afterText" has no "column"');
-    end;
-    Result.Kind := TAtlasScenarioPlaceKind.AfterText;
-    Result.Text := TextOf(mPlace, 'afterText', True);
-    Result.Occurrence := NumberOf(mPlace, 'occurrence', 1, 1, MaxInt);
-    Exit;
-  end;
-  if TJsonRead.Value(mPlace, 'occurrence') <> nil then
+    Result := ReadPlaceAfterText(mPlace);
+  end
+  else
   begin
-    raise EScenarioInvalid.Create('"place" with "line" has no "occurrence"');
+    Result := ReadPlaceAtPosition(mPlace);
   end;
-  Result.Kind := TAtlasScenarioPlaceKind.Position;
-  Result.Line := NumberOf(mPlace, 'line', 1, 1, MaxInt);
-  Result.Column := NumberOf(mPlace, 'column', 1, 1, MaxInt);
 end;
 
 /// <summary>Kennung, Titel und Bereich aus AObject und die Prüfung auf unbekannte Schlüssel; Fehler als
 /// EScenarioInvalid. Sie stehen vorn, damit ein Szenario mit Fehler im Rest unter seinem Namen erscheint.</summary>
 procedure ReadScenarioHead(AObject: TJSONObject; var AScenario: TAtlasScenario);
 begin
-  AScenario.Id := TextOf(AObject, 'id', True);
+  AScenario.Id := FieldText(AObject, 'id', True);
   if not TAtlasScenarioReader.IsValidId(AScenario.Id) then
   begin
-    raise EScenarioInvalid.CreateFmt('"id" "%s" may only contain letters, digits, ".", "-" and "_"',
+    raise EScenarioInvalid.CreateFmt(cBadId,
       [AScenario.Id]);
   end;
-  AScenario.Title := TextOf(AObject, 'title', True);
-  AScenario.Area := TextOf(AObject, 'area', True);
-  RejectUnknown(AObject, cScenarioKeys, False, 'a scenario');
+  AScenario.Title := FieldText(AObject, 'title', True);
+  AScenario.Area := FieldText(AObject, 'area', True);
+  RejectUnknown(AObject, cScenarioKeys, False, cWhereScenario);
 end;
 
 /// <summary>Project, Zeitgrenze, Handschritt, Datei, Stelle, Schritte und Erwartungen aus AObject; Fehler als
@@ -406,20 +452,20 @@ procedure ReadScenarioBody(AObject: TJSONObject; var AScenario: TAtlasScenario);
 begin
   if TJsonRead.Value(AObject, 'project') <> nil then
   begin
-    AScenario.Project := TextOf(AObject, 'project', True);
+    AScenario.Project := FieldText(AObject, 'project', True);
   end;
-  AScenario.TimeoutMs := NumberOf(AObject, 'timeoutMs', AScenario.TimeoutMs, TAtlasScenarioReader.cMinTimeoutMs,
+  AScenario.TimeoutMs := FieldNumber(AObject, 'timeoutMs', AScenario.TimeoutMs, TAtlasScenarioReader.cMinTimeoutMs,
     TAtlasScenarioReader.cMaxTimeoutMs);
-  AScenario.Manual := FlagOf(AObject, 'manual', False);
-  AScenario.ManualText := TextOf(AObject, 'manualText', AScenario.Manual);
-  AScenario.NoLogException := FlagOf(AObject, 'noLogException', True);
-  AScenario.FileName := TextOf(AObject, 'file', not AScenario.Manual);
+  AScenario.Manual := FieldFlag(AObject, 'manual', False);
+  AScenario.ManualText := FieldText(AObject, 'manualText', AScenario.Manual);
+  AScenario.NoLogException := FieldFlag(AObject, 'noLogException', True);
+  AScenario.FileName := FieldText(AObject, 'file', not AScenario.Manual);
   AScenario.Place := ReadPlace(AObject);
   AScenario.Steps := ReadSteps(AObject, AScenario.TimeoutMs);
   AScenario.Expectations := ReadExpectations(AObject);
   if not AScenario.Manual and (Length(AScenario.Expectations) = 0) then
   begin
-    raise EScenarioInvalid.Create('a scenario needs at least one expectation ("expect") or "manual": true');
+    raise EScenarioInvalid.Create(cNoExpect);
   end;
 end;
 
@@ -525,17 +571,17 @@ end;
 /// </summary>
 procedure ReadSetHead(AObject: TJSONObject; var ASet: TAtlasScenarioSet);
 begin
-  RejectUnknown(AObject, cSetKeys, False, 'the file');
+  RejectUnknown(AObject, cSetKeys, False, cWhereFile);
   if TJsonRead.Value(AObject, 'set') <> nil then
   begin
-    ASet.Id := TextOf(AObject, 'set', True);
+    ASet.Id := FieldText(AObject, 'set', True);
   end;
   if TJsonRead.Value(AObject, 'title') <> nil then
   begin
-    ASet.Title := TextOf(AObject, 'title', True);
+    ASet.Title := FieldText(AObject, 'title', True);
   end;
-  ASet.Project := TextOf(AObject, 'project', False);
-  ASet.TimeoutMs := NumberOf(AObject, 'timeoutMs', TAtlasScenarioReader.cDefaultTimeoutMs,
+  ASet.Project := FieldText(AObject, 'project', False);
+  ASet.TimeoutMs := FieldNumber(AObject, 'timeoutMs', TAtlasScenarioReader.cDefaultTimeoutMs,
     TAtlasScenarioReader.cMinTimeoutMs, TAtlasScenarioReader.cMaxTimeoutMs);
 end;
 
@@ -550,7 +596,7 @@ begin
     begin
       if (AScenarios[mIndex].Invalid = '') and (AScenarios[mBefore].Id = AScenarios[mIndex].Id) then
       begin
-        AScenarios[mIndex].Invalid := Format('duplicate id "%s"', [AScenarios[mIndex].Id]);
+        AScenarios[mIndex].Invalid := Format(cDuplicate, [AScenarios[mIndex].Id]);
         Break;
       end;
     end;
@@ -567,12 +613,12 @@ begin
   mValue := TJsonRead.Value(ARoot, 'scenarios');
   if not (mValue is TJSONArray) then
   begin
-    raise EScenarioInvalid.Create('"scenarios" must be a list');
+    raise EScenarioInvalid.Create(cScenariosList);
   end;
   mItems := TJsonRead.Objects(ARoot, 'scenarios');
   if Length(mItems) <> TJSONArray(mValue).Count then
   begin
-    raise EScenarioInvalid.Create('"scenarios" must contain only objects');
+    raise EScenarioInvalid.Create(cScenariosObjects);
   end;
   SetLength(ASet.Scenarios, Length(mItems));
   mFrom := 1;
@@ -596,7 +642,7 @@ begin
   mRoot := TJsonRead.ParseObject(AText);
   if mRoot = nil then
   begin
-    Result.Scenarios := [FileProblem(AFileName, 'the file is not a JSON object')];
+    Result.Scenarios := [FileProblem(AFileName, cNotObject)];
     Exit;
   end;
   try
@@ -636,7 +682,7 @@ begin
       Result.Id := ChangeFileExt(ExtractFileName(AFileName), '');
       Result.Title := Result.Id;
       Result.TimeoutMs := cDefaultTimeoutMs;
-      Result.Scenarios := [FileProblem(AFileName, 'cannot read the file: ' + mError.Message)];
+      Result.Scenarios := [FileProblem(AFileName, cCannotRead + mError.Message)];
       Exit;
     end;
   end;

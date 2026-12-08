@@ -5153,6 +5153,9 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Conditions.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Places.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Reader.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>
