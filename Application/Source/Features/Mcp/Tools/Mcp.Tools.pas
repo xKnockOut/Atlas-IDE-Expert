@@ -24,6 +24,7 @@ uses
   Mcp.Tools.Editing,
   Mcp.Tools.Project,
   Mcp.Tools.Change,
+  Mcp.Tools.Sbom,
   Mcp.Tools.History,
   Mcp.Tools.Issue;
 
@@ -46,6 +47,7 @@ begin
   RegisterDeadCodeTools(mContext);
   RegisterDocCoverageTools(mContext);
   RegisterAffectedTestsTool(mContext);
+  RegisterSbomTool(mContext);
   RegisterQueryTools(mContext);
   RegisterHotspotTools(mContext);
   RegisterSymbolHistoryTool(mContext);

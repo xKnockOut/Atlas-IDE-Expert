@@ -397,6 +397,8 @@
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Process.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Vcs.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.AffectedTests.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Mcp.Sbom.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Sbom.Files.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.DeadCode.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Conventions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Configuration.pas"/>
@@ -409,6 +411,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.CompileSetup.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Stdio.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.AffectedTests.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.Sbom.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CoveredBy.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DocBrowser.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
@@ -484,6 +487,8 @@
         <DCCReference Include="Source\Core\Core.Linter.Duplicates.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Instructions.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
+        <DCCReference Include="Source\Core\Core.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Check.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Reports.pas"/>
@@ -840,6 +845,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.CompilerMessageTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Confirm.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BoundaryCases.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CompilerFixes.pas"/>
@@ -905,6 +911,7 @@
         <DCCReference Include="Source\Shell\Shell.Mcp.RefactorSources.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Project.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Change.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IssueText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.History.pas"/>

@@ -98,6 +98,18 @@
 //                         (.html) oder Daten (.json) schreiben; Exit-Code 3 ohne
 //                         Versionsverwaltung oder mit hotspots.enabled = false
 //
+// Stückliste (#3613):
+//   --sbom <Projekt>      Stückliste (Software Bill of Materials) des Projekts (.dproj) bzw. je Projekt einer
+//                         Projektgruppe (.groupproj): Delphi-Installation je Bibliotheksgruppe, Bibliotheken,
+//                         Projektgruppen-Packages und Laufzeitdateien mit Version, Lizenz und SHA-256; aus der
+//                         uses-Hülle des Projekts, ohne Build. Standard CycloneDX 1.6 JSON nach
+//                         <Ausgabeordner>\<Projekt>.cdx.json, mit --output eine Datei (bei einer Gruppe ein Ordner)
+//   --sbom-format <f>     cyclonedx (Standard) oder spdx (SPDX 3.0.1 JSON, <Projekt>.spdx.json)
+//   --config <Name>       Konfiguration (Standard Release), --platform <Name> Plattform (Standard Win32)
+//   --map <Datei>         detaillierte Map-Datei des Linkers: gelinkte Units abgleichen (Standard: <Projekt>.map
+//                         neben der exe, wenn sie jünger ist als die Quellen)
+//                         Auf stdout steht die Zusammenfassung (--format text) oder JSON (--format json).
+//
 // Anweisungsdateien für KI-Assistenten (#2615), Ordner aus --check (Standard: aktueller Ordner):
 //   --write-instructions  Abschnitt aus atlas.json in jede Datei aus assistants.instructions.file schreiben
 //   --check-instructions  nur prüfen: Exit-Code 1, wenn ein Abschnitt fehlt oder veraltet ist
@@ -197,6 +209,15 @@ type
     DocPortText: string;
     /// <summary>--fail-on-match: Exit-Code 1, wenn --query etwas findet (#1351).</summary>
     FailOnMatch: Boolean;
+    /// <summary>--sbom: Projekt der Stückliste (#3613); '' = keine.</summary>
+    SbomTarget: string;
+    /// <summary>--sbom-format: cyclonedx oder spdx wie angegeben; '' = cyclonedx.</summary>
+    SbomFormatText: string;
+    /// <summary>--config und --platform: Konfiguration und Plattform der Stückliste; '' = Release bzw. Win32.</summary>
+    SbomConfig: string;
+    SbomPlatform: string;
+    /// <summary>--map: Map-Datei des Linkers für die Stückliste; '' = neben der exe.</summary>
+    SbomMap: string;
     /// <summary>--mutate: Unit, deren Mutanten ausgegeben werden (#1460); '' = keine.</summary>
     MutateFile: string;
     /// <summary>--routine: mit --mutate nur diese Routine; '' = alle.</summary>
@@ -253,7 +274,7 @@ type
     class function FromProcess: TCommandLineOptions; static;
     class function TryParseLogLevel(const AText: string; out ALevel: TLogLevel): Boolean; static;
     /// <summary>Befehl eines Laufs ohne Editor für die Statusdatei (#1901): check, fix, format-check, format-write,
-    /// check-duplicates, metrics, todos, architecture, affected-tests, query, hotspots, write-instructions,
+    /// check-duplicates, metrics, todos, architecture, affected-tests, query, sbom, hotspots, write-instructions,
     /// check-instructions; '' für LSP- und
     /// MCP-Server.</summary>
     function RunCommand: string;
@@ -584,6 +605,9 @@ begin
     StringOption('--replay', @AOptions.ReplayFile), StringOption('--hotspots', @AOptions.HotspotsFile),
     StringOption('--query', @AOptions.QueryText), StringOption('--locale', @AOptions.Locale),
     StringOption('--doc-coverage', @AOptions.DocCoverageTarget),
+    StringOption('--sbom', @AOptions.SbomTarget), StringOption('--sbom-format', @AOptions.SbomFormatText),
+    StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
+    StringOption('--map', @AOptions.SbomMap),
     StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
     StringOption('--operators', @AOptions.MutateOperators)];
@@ -808,6 +832,10 @@ begin
   else if DocCoverageTarget <> '' then
   begin
     Result := 'doc-coverage';
+  end
+  else if SbomTarget <> '' then
+  begin
+    Result := 'sbom';
   end
   else if DocServeTarget <> '' then
   begin
