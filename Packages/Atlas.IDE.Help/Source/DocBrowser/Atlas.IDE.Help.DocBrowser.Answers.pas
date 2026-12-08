@@ -168,6 +168,39 @@ begin
     VisibilityPair(AVisibility) + '}';
 end;
 
+/// <summary>Projekte aus "projects" von atlas/docTree.</summary>
+function ProjectsOf(AObject: TJSONObject): TArray<TAtlasDocProjectEntry>;
+var
+  mItems: TJSONArray;
+  mItem: TJSONObject;
+  mIndex, mCount: Integer;
+begin
+  Result := nil;
+  mItems := TJsonRead.Items(AObject, 'projects');
+  if mItems = nil then
+  begin
+    Exit;
+  end;
+  SetLength(Result, mItems.Count);
+  mCount := 0;
+  for mIndex := 0 to mItems.Count - 1 do
+  begin
+    if mItems.Items[mIndex] is TJSONObject then
+    begin
+      mItem := TJSONObject(mItems.Items[mIndex]);
+      Result[mCount] := Default(TAtlasDocProjectEntry);
+      Result[mCount].FileName := TJsonRead.Text(mItem, 'file');
+      Result[mCount].Name := TJsonRead.Text(mItem, 'name');
+      Result[mCount].Total := TJsonRead.Int(mItem, 'total');
+      Result[mCount].Documented := TJsonRead.Int(mItem, 'documented');
+      Result[mCount].Percent := TJsonRead.Float(mItem, 'percent');
+      Result[mCount].Units := TJsonRead.Strings(mItem, 'units');
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
 class function TAtlasDocAnswers.ParseTree(const AAnswer: string; out ATree: TAtlasDocTreeInfo): Boolean;
 var
   mRoot: TJSONValue;
@@ -188,6 +221,7 @@ begin
     ATree.Total := TJsonRead.Int(mObject, 'total');
     ATree.Documented := TJsonRead.Int(mObject, 'documented');
     ATree.Percent := TJsonRead.Float(mObject, 'percent');
+    ATree.Projects := ProjectsOf(mObject);
     mUnits := TJsonRead.Items(mObject, 'units');
     if mUnits = nil then
     begin

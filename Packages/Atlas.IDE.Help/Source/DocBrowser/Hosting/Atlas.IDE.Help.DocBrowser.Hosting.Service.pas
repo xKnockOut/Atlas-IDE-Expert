@@ -6,6 +6,11 @@
 //   Der Server rechnet den Baum im Hintergrund: Antwortet er "pending", bleibt „Doku wird geladen …“ stehen und der
 //   Dienst fragt nach cTreePollMs wieder; einen älteren Baum ("stale") zeigt er, solange noch keiner da ist, und
 //   fragt ebenso nach, bis der aktuelle kommt.
+// - Projektwechsel (TAtlasIdeOpenWatch.RegisterProjects): Baum, Seiten, Verlauf und gezeigte Seite gehören zum
+//   vorigen Projekt und fallen weg; das offene Fenster lädt den Baum neu. Bis der Server das neue Projekt geladen hat,
+//   liefert er noch den Baum der vorigen Projekte ("projects" ohne das aktive Projekt): Das Fenster zeigt ihn nicht,
+//   sondern fragt nach (höchstens cMismatchPolls Mal, dann gilt der Baum, etwa wenn das Projekt nicht lädt).
+// - Hat die Gruppe mehrere Projekte, stehen die Projekte oben und ihre Units darunter.
 // - Auswahl im Baum, Verweise der Doku, Treffer der Suche (atlas/docSearch) und Zurück/Vor laden die Seite
 //   (atlas/docPage) und zeigen sie rechts; Aufklappen lädt die Seite der Unit bzw. des Typs für die Kinder.
 //   Ein Verweis ohne Seite (fremder Typ) springt zur Quelle.
@@ -75,6 +80,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
+  Atlas.ToolsApi.Files.OpenWatch,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts,
   Atlas.IDE.Help.DocBrowser.Hosting.History,
   Atlas.IDE.Help.DocBrowser.Hosting.Outline,
@@ -89,6 +95,9 @@ const
   cLinkPollMs = 400;
   /// <summary>Abstand, in dem das Fenster nach dem Baum fragt, solange der Server ihn noch rechnet.</summary>
   cTreePollMs = 1000;
+  /// <summary>So oft fragt das Fenster nach, solange der Baum das aktive Projekt nicht nennt (Projektwechsel).
+  /// </summary>
+  cMismatchPolls = 30;
 
 type
 {$SCOPEDENUMS ON}
@@ -147,7 +156,14 @@ type
     FSearchRequest: Integer;
     FLink: TDocBrowserLink;
     FTreePoll: TDocTreePoll;
+    /// <summary>Anmeldung bei TAtlasIdeOpenWatch und Projekte, zu denen Baum und Seiten gehören.</summary>
+    FProjectsHandle: Integer;
+    FProjectsKey: string;
+    /// <summary>Nachfragen, seit der Baum nicht zum aktiven Projekt passt.</summary>
+    FMismatchPolls: Integer;
     function Current: Boolean;
+    /// <summary>Passt der Baum zum aktiven Projekt? Sonst nachfragen (False), höchstens cMismatchPolls Mal.</summary>
+    function Fits(const ATree: TAtlasDocTreeInfo): Boolean;
     procedure Ask(const AMethod, AParams: string; const ADone: TProc<string>);
     procedure LoadPage(const AAddress: TAtlasDocAddress; AUse: TPageUse; const AFallback: TAtlasDocTarget);
     procedure PageLoaded(const AAddress: TAtlasDocAddress; AUse: TPageUse; const APage: TAtlasDocPage);
@@ -179,6 +195,8 @@ type
     procedure ShowCaretPage;
     procedure ApplySettings;
     procedure Reload;
+    /// <summary>Andere Projekte offen: alles zum vorigen Projekt verwerfen, Baum neu laden.</summary>
+    procedure ProjectsChanged;
   end;
 
 function Active: Boolean;
@@ -225,12 +243,31 @@ begin
   TAtlasIdeNavigation.GoToLocation(AbsoluteFile(AFileName), ALine - 1, 0);
 end;
 
-/// <summary>Units in den Baum, solange keine Suche läuft.</summary>
+/// <summary>Units in den Baum, in einer Projektgruppe unter ihren Projekten; nicht, solange eine Suche läuft.
+/// </summary>
 procedure FillUnits(AOutline: TAtlasDocOutline);
 begin
-  if (CurrentFrame <> nil) and (CurrentFrame.SearchText = '') then
+  if (CurrentFrame = nil) or (CurrentFrame.SearchText <> '') then
+  begin
+    Exit;
+  end;
+  if AOutline.Grouped then
+  begin
+    CurrentFrame.ShowGroups(AOutline.Groups);
+  end
+  else
   begin
     CurrentFrame.ShowUnits(AOutline.Units);
+  end;
+end;
+
+/// <summary>Gespeicherte .dproj des aktiven Projekts; nur solche meldet Atlas dem Server, sonst ''.</summary>
+function ExpectedProject: string;
+begin
+  Result := TAtlasIdeFiles.ActiveProjectFile;
+  if not SameText(ExtractFileExt(Result), '.dproj') or not FileExists(Result) then
+  begin
+    Result := '';
   end;
 end;
 
@@ -381,6 +418,16 @@ begin
     procedure
     begin
       AState.LoadTree(True);
+    end;
+end;
+
+/// <summary>Andere Projekte offen: AState verwirft das vorige.</summary>
+function ProjectsMoved(AState: TDocBrowserState): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      TAtlasGuard.Run(TAtlasFeature.DocBrowser, AState.ProjectsChanged);
     end;
 end;
 
@@ -597,6 +644,8 @@ begin
   FOutline.Visibility := CurrentVisibility;
   FLink := TDocBrowserLink.Create(AServices.Caret, CaretMoved(Self));
   FTreePoll := TDocTreePoll.Create(TreeDue(Self));
+  FProjectsKey := TAtlasIdeOpenWatch.ProjectsKey;
+  FProjectsHandle := TAtlasIdeOpenWatch.RegisterProjects(ProjectsMoved(Self));
   TAtlasIdeDocBrowserWindow.OnFrame := FrameCreated(Self);
   // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
   TAtlasIdeDocBrowserWindow.Prepare;
@@ -608,7 +657,8 @@ end;
 
 destructor TDocBrowserState.Destroy;
 begin
-  // Nach dem Abmelden fragt kein Takt mehr nach dem Baum (Regel 3).
+  // Nach dem Abmelden fragt kein Takt mehr nach dem Baum und kein Projektwechsel erreicht den Dienst (Regel 3).
+  TAtlasIdeOpenWatch.Unregister(FProjectsHandle);
   FTreePoll.Free;
   FLink.Free;
   TAtlasIdeDocBrowserWindow.OnFrame := nil;
@@ -691,6 +741,13 @@ begin
     CurrentFrame.SetMessage(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Failed));
     Exit;
   end;
+  // Baum der vorigen Projekte (der Server kennt den Wechsel noch nicht): nicht zeigen, gleich wieder fragen.
+  if not mTree.Pending and not Fits(mTree) then
+  begin
+    FTreePending := True;
+    FTreePoll.Later;
+    Exit;
+  end;
   // Der Server rechnet noch: „Doku wird geladen …“ bleibt stehen, gleich wieder fragen. Einen älteren Baum nur
   // zeigen, solange keiner da ist; sonst klappte jede Nachfrage den Baum zu.
   if mTree.Pending or mTree.Stale then
@@ -716,6 +773,53 @@ begin
   else
   begin
     UpdateCommands(CurrentFrame);
+  end;
+end;
+
+function TDocBrowserState.Fits(const ATree: TAtlasDocTreeInfo): Boolean;
+begin
+  Result := ATree.Covers(ExpectedProject) or (FMismatchPolls >= cMismatchPolls);
+  if Result then
+  begin
+    FMismatchPolls := 0;
+  end
+  else
+  begin
+    Inc(FMismatchPolls);
+  end;
+end;
+
+procedure TDocBrowserState.ProjectsChanged;
+var
+  mKey: string;
+begin
+  mKey := TAtlasIdeOpenWatch.ProjectsKey;
+  if mKey = FProjectsKey then
+  begin
+    Exit;
+  end;
+  FProjectsKey := mKey;
+  // Baum, Seiten, Verlauf und Seite gehören zum vorigen Projekt; Antworten darauf zeigen nichts mehr.
+  Inc(FShowRequest);
+  Inc(FSearchRequest);
+  FHistory.Clear;
+  FPage := Default(TAtlasDocPage);
+  FHasPage := False;
+  FHasTree := False;
+  FMismatchPolls := 0;
+  FOutline.SetTree(Default(TAtlasDocTreeInfo));
+  FLink.Forget;
+  if CurrentFrame <> nil then
+  begin
+    CurrentFrame.ForgetChildren;
+    CurrentFrame.ShowUnits(nil);
+    CurrentFrame.ShowEmpty('');
+    CurrentFrame.SetStatus('');
+    UpdateCommands(CurrentFrame);
+  end;
+  if TAtlasIdeDocBrowserWindow.Visible then
+  begin
+    LoadTree(True);
   end;
 end;
 

@@ -50,6 +50,10 @@ type
     procedure ResolvesLinks;
     [Test]
     procedure FindsNodeForSource;
+    /// <summary>Ein Projekt: flach; zwei Projekte: Projekte oben mit ihren Units, gemeinsame unter jedem; Filter
+    /// blendet Projekte ohne undokumentierte Unit aus.</summary>
+    [Test]
+    procedure GroupsByProject;
   end;
 
   [TestFixture]
@@ -68,6 +72,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Plugin.Documentation.Contract,
   Atlas.IDE.Help.DocBrowser.Contract,
   Atlas.IDE.Help.DocBrowser.Hosting.History,
@@ -96,6 +101,16 @@ begin
   Result.Total := ATotal;
   Result.Documented := ADocumented;
   Result.Percent := 100 * ADocumented / ATotal;
+end;
+
+function ProjectEntry(const AName: string; const AUnits: TArray<string>; APercent: Double): TAtlasDocProjectEntry;
+begin
+  Result := Default(TAtlasDocProjectEntry);
+  Result.FileName := 'C:\' + AName + '\' + AName + '.dproj';
+  Result.Name := AName;
+  Result.Units := AUnits;
+  Result.Percent := APercent;
+  Result.Total := 1;
 end;
 
 function UnitPage: TAtlasDocPage;
@@ -188,6 +203,7 @@ procedure TAtlasDocHistoryTests.KeepsAtMostMaxEntries;
 var
   mHistory: TAtlasDocHistory;
   mIndex: Integer;
+  mSteps: Integer;
   mAddress: TAtlasDocAddress;
 begin
   mHistory := TAtlasDocHistory.Create;
@@ -197,9 +213,12 @@ begin
       mHistory.Visit(Address('Basis', 'P' + IntToStr(mIndex)));
     end;
     Assert.AreEqual(TAtlasDocHistory.cMaxEntries, mHistory.Count);
+    mSteps := 0;
     while mHistory.GoBack(mAddress) do
     begin
+      Inc(mSteps);
     end;
+    Assert.AreEqual(TAtlasDocHistory.cMaxEntries - 1, mSteps);
     Assert.AreEqual('P6', mHistory.Current.Path, 'die ältesten fallen weg');
   finally
     mHistory.Free;
@@ -297,6 +316,33 @@ begin
   Assert.AreEqual(Integer(2), Integer(Length(FOutline.Children(Address('Basis', '')))), 'TBasis hat Lücken');
 end;
 
+procedure TAtlasDocOutlineTests.GroupsByProject;
+var
+  mTree: TAtlasDocTreeInfo;
+  mGroups: TArray<TAtlasDocGroup>;
+begin
+  mTree := FOutline.Tree;
+  mTree.Projects := [ProjectEntry('App', TArray<string>.Create('Basis'), 50)];
+  FOutline.SetTree(mTree);
+  Assert.IsFalse(FOutline.Grouped, 'ein Projekt bleibt flach');
+  mTree.Projects := [ProjectEntry('App', TArray<string>.Create('Basis', 'Fertig'), 75),
+    ProjectEntry('Tests', TArray<string>.Create('Fertig', 'Fehlt'), 100)];
+  FOutline.SetTree(mTree);
+  Assert.IsTrue(FOutline.Grouped);
+  mGroups := FOutline.Groups;
+  Assert.AreEqual(Integer(2), Integer(Length(mGroups)));
+  Assert.AreEqual('App', mGroups[0].Node.Name);
+  Assert.AreEqual('project', mGroups[0].Node.Kind);
+  Assert.IsTrue(mGroups[0].Node.Address.IsEmpty, 'Projekt hat keine Seite');
+  Assert.AreEqual(Integer(2), Integer(Length(mGroups[0].Units)));
+  Assert.AreEqual('Fertig', mGroups[1].Units[0].Name, 'gemeinsame Unit auch unter Tests');
+  Assert.AreEqual(Integer(1), Integer(Length(mGroups[1].Units)), 'Fehlt steht nicht im Baum');
+  FOutline.OnlyUndocumented := True;
+  mGroups := FOutline.Groups;
+  Assert.AreEqual(Integer(1), Integer(Length(mGroups)), 'Tests hat nur Dokumentiertes');
+  Assert.AreEqual('Basis', mGroups[0].Units[0].Name);
+end;
+
 procedure TAtlasDocOutlineTests.PathFromUnit;
 var
   mPath: TArray<TAtlasDocAddress>;
@@ -341,18 +387,23 @@ function RefsOf(const ADoc: TAtlasDoc): TArray<TAtlasDocRun>;
 var
   mSection: TAtlasDocSection;
   mRun: TAtlasDocRun;
+  mList: TList<TAtlasDocRun>;
 begin
-  Result := nil;
-  for mSection in ADoc.Sections do
-  begin
-    for mRun in mSection.Runs do
+  mList := TList<TAtlasDocRun>.Create;
+  try
+    for mSection in ADoc.Sections do
     begin
-      if mRun.Kind = TAtlasDocRunKind.Ref then
+      for mRun in mSection.Runs do
       begin
-        SetLength(Result, Length(Result) + 1);
-        Result[High(Result)] := mRun;
+        if mRun.Kind = TAtlasDocRunKind.Ref then
+        begin
+          mList.Add(mRun);
+        end;
       end;
     end;
+    Result := mList.ToArray;
+  finally
+    mList.Free;
   end;
 end;
 

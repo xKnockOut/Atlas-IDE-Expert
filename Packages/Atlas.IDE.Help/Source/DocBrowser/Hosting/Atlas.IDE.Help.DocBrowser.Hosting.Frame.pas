@@ -114,6 +114,8 @@ type
     /// <summary>Units als Wurzeln; geladene Kinder, aufgeklappte Knoten und Auswahl bleiben, soweit es sie gibt.
     /// </summary>
     procedure ShowUnits(const ANodes: TArray<TAtlasDocNode>);
+    /// <summary>Projekte als Wurzeln, ihre Units als Kinder (Projektgruppe); sonst wie ShowUnits.</summary>
+    procedure ShowGroups(const AGroups: TArray<TAtlasDocGroup>);
     /// <summary>Treffer der Suche flach als Wurzeln.</summary>
     procedure ShowHits(const ANodes: TArray<TAtlasDocNode>);
     /// <summary>Kinder des Knotens AParent (geladen bzw. neu gefiltert); AExpand klappt ihn auf.</summary>
@@ -764,6 +766,20 @@ end;
 procedure TAtlasDocBrowserFrame.ShowUnits(const ANodes: TArray<TAtlasDocNode>);
 begin
   FRoots := Copy(ANodes);
+  Rebuild;
+end;
+
+procedure TAtlasDocBrowserFrame.ShowGroups(const AGroups: TArray<TAtlasDocGroup>);
+var
+  mIndex: Integer;
+begin
+  SetLength(FRoots, Length(AGroups));
+  for mIndex := 0 to High(AGroups) do
+  begin
+    FRoots[mIndex] := AGroups[mIndex].Node;
+    // Die Units eines Projekts stehen mit dem Baum fest; Aufklappen lädt nichts.
+    FChildren.AddOrSetValue(AGroups[mIndex].Node.Address.Key, Copy(AGroups[mIndex].Units));
+  end;
   Rebuild;
 end;
 
