@@ -138,7 +138,12 @@ type
     Cases: TArray<TTestCaseResult>;
     DurationMs: Int64;
     procedure Read(const ALine: string);
+    procedure BeginTest(AMs: Int64; const AText: string);
     procedure EndTest(AMs: Int64);
+    /// <summary>Marken der Fixture und ihres Setups bzw. TearDowns; False bei einer anderen Marke.</summary>
+    function ReadScope(const AKind: string; AMs: Int64; const AText: string): Boolean;
+    /// <summary>Ergebnis, Meldung und Stack des offenen Tests (Format 2).</summary>
+    procedure ReadDetail(const AKind, AText: string);
     function Innermost: string;
   end;
 
@@ -216,6 +221,68 @@ begin
   TestFixture := '';
 end;
 
+procedure TSideScan.BeginTest(AMs: Int64; const AText: string);
+begin
+  InTest := True;
+  TestName := AText;
+  TestFixture := Innermost;
+  TestMs := AMs;
+  Code := '';
+  Failure := '';
+  Trace := '';
+  FixtureOnly := False;
+end;
+
+function TSideScan.ReadScope(const AKind: string; AMs: Int64; const AText: string): Boolean;
+begin
+  Result := True;
+  if AKind = TAtlasTestLog.cKindFixtureBegin then
+  begin
+    Fixtures := Fixtures + [AText];
+    FixtureMs := AMs;
+    FixtureOnly := True;
+  end
+  else if AKind = TAtlasTestLog.cKindFixtureEnd then
+  begin
+    if Length(Fixtures) > 0 then
+    begin
+      SetLength(Fixtures, Length(Fixtures) - 1);
+    end;
+    FixtureOnly := False;
+  end
+  else if AKind = TAtlasTestLog.cKindSetupBegin then
+  begin
+    InSetup := True;
+    SetupMs := AMs;
+    FixtureOnly := False;
+  end
+  else if AKind = TAtlasTestLog.cKindSetupEnd then
+  begin
+    InSetup := False;
+    FixtureOnly := False;
+  end
+  else
+  begin
+    Result := False;
+  end;
+end;
+
+procedure TSideScan.ReadDetail(const AKind, AText: string);
+begin
+  if AKind = TAtlasTestLog.cKindResult then
+  begin
+    Code := AText;
+  end
+  else if AKind = TAtlasTestLog.cKindMessage then
+  begin
+    Failure := Joined(Failure, AText);
+  end
+  else if AKind = TAtlasTestLog.cKindStack then
+  begin
+    Trace := Joined(Trace, AText);
+  end;
+end;
+
 procedure TSideScan.Read(const ALine: string);
 var
   mParts: TArray<string>;
@@ -240,52 +307,15 @@ begin
   end
   else if mKind = TAtlasTestLog.cKindTestBegin then
   begin
-    InTest := True;
-    TestName := mText;
-    TestFixture := Innermost;
-    TestMs := mMs;
-    Code := '';
-    Failure := '';
-    Trace := '';
-    FixtureOnly := False;
+    BeginTest(mMs, mText);
   end
   else if (mKind = TAtlasTestLog.cKindTestEnd) and InTest then
   begin
     EndTest(mMs);
   end
-  else if mKind = TAtlasTestLog.cKindFixtureBegin then
+  else if not ReadScope(mKind, mMs, mText) then
   begin
-    Fixtures := Fixtures + [mText];
-    FixtureMs := mMs;
-    FixtureOnly := True;
-  end
-  else if (mKind = TAtlasTestLog.cKindFixtureEnd) and (Length(Fixtures) > 0) then
-  begin
-    SetLength(Fixtures, Length(Fixtures) - 1);
-    FixtureOnly := False;
-  end
-  else if mKind = TAtlasTestLog.cKindSetupBegin then
-  begin
-    InSetup := True;
-    SetupMs := mMs;
-    FixtureOnly := False;
-  end
-  else if mKind = TAtlasTestLog.cKindSetupEnd then
-  begin
-    InSetup := False;
-    FixtureOnly := False;
-  end
-  else if mKind = TAtlasTestLog.cKindResult then
-  begin
-    Code := mText;
-  end
-  else if mKind = TAtlasTestLog.cKindMessage then
-  begin
-    Failure := Joined(Failure, mText);
-  end
-  else if mKind = TAtlasTestLog.cKindStack then
-  begin
-    Trace := Joined(Trace, mText);
+    ReadDetail(mKind, mText);
   end;
 end;
 

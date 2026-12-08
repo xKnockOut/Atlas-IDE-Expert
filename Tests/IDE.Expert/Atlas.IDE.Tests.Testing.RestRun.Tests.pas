@@ -82,6 +82,7 @@ var
   mIndex, mCase: Integer;
 begin
   Result := AFixture;
+  Result.Tests := Copy(Result.Tests);
   for mIndex := 0 to High(Result.Tests) do
   begin
     if Result.Tests[mIndex].Method = AMethod then

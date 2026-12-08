@@ -306,7 +306,7 @@ begin
     Line(21, 'RM', 'Expected 3 but got 4') + Line(22, 'T-', ''));
   Assert.IsTrue(mPartial.HasResults);
   Assert.IsTrue(mPartial.Run.Valid);
-  Assert.AreEqual(2, Length(mPartial.Run.Cases));
+  Assert.AreEqual(2, Integer(Length(mPartial.Run.Cases)));
   Assert.AreEqual<TTestOutcome>(TTestOutcome.Passed, mPartial.Run.Cases[0].Outcome);
   Assert.AreEqual<TTestOutcome>(TTestOutcome.Failed, mPartial.Run.Cases[1].Outcome);
   Assert.AreEqual('Kunden.Tests', mPartial.Run.Cases[0].UnitName);
@@ -321,7 +321,7 @@ var
 begin
   mPartial := TAtlasTestHangs.Partial(Head('2') + Line(1, 'F+', cFixture) + Line(2, 'T+', cFirst) +
     Line(10, 'R', 'P') + Line(12, 'T-', '') + Line(13, 'T+', cSecond));
-  Assert.AreEqual(1, Length(mPartial.Run.Cases), 'nur der beendete Test');
+  Assert.AreEqual(1, Integer(Length(mPartial.Run.Cases)), 'nur der beendete Test');
   Assert.AreEqual(1, mPartial.Finished);
 end;
 
@@ -344,7 +344,7 @@ begin
   mPartial := TAtlasTestHangs.Partial(Head('1') + Line(1, 'F+', cFixture) + Line(2, 'T+', cFirst) +
     Line(12, 'T-', '') + Line(13, 'T+', cSecond));
   Assert.IsFalse(mPartial.HasResults);
-  Assert.AreEqual(0, Length(mPartial.Run.Cases));
+  Assert.AreEqual(0, Integer(Length(mPartial.Run.Cases)));
   Assert.AreEqual(1, mPartial.Finished);
 end;
 

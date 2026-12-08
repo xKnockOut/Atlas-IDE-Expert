@@ -139,6 +139,8 @@ type
     /// Zusammenfassung; ALeakText wie bei Finish.</summary>
     procedure Report(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult; const ALeakText: string;
       AFinish: TAtlasTestFinish);
+    /// <summary>Tests aus ACases haben ein Ergebnis: Sie hängen nicht mehr (#2397).</summary>
+    procedure ForgetAnswered(const AProject: string; const ACases: TArray<TTestCaseResult>);
   public
     /// <summary>AOutput gehört dem Aufrufer und lebt länger.</summary>
     constructor Create(const ANewRunner: TAtlasTestsRunnerFactory; AOutput: TAtlasIdeTestsOutput);
@@ -1000,11 +1002,22 @@ begin
   end;
 end;
 
-procedure TAtlasIdeTests.Report(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult;
-  const ALeakText: string; AFinish: TAtlasTestFinish);
+procedure TAtlasIdeTests.ForgetAnswered(const AProject: string; const ACases: TArray<TTestCaseResult>);
 var
   mKey: string;
   mKnown: TArray<TAtlasTestHung>;
+begin
+  // Ein Test mit Ergebnis hängt nicht mehr (#2397); ein Lauf ohne ihn (Rest-Lauf) lässt die Marke stehen.
+  mKey := AnsiLowerCase(AProject);
+  if FHungs.TryGetValue(mKey, mKnown) then
+  begin
+    FHungs.AddOrSetValue(mKey, TAtlasTestHangs.StillHung(mKnown, ACases));
+  end;
+end;
+
+procedure TAtlasIdeTests.Report(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult;
+  const ALeakText: string; AFinish: TAtlasTestFinish);
+var
   mAll: TTestRunResult;
   mFailures: TArray<TAtlasTestFailure>;
   mAtAssert: Boolean;
@@ -1019,12 +1032,7 @@ begin
     mInline := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsInlineValues);
   end;
   FCases := TAtlasTestRun.Merged(FCases, ARun.Cases);
-  // Ein Test mit Ergebnis hängt nicht mehr (#2397); ein Lauf ohne ihn (Rest-Lauf) lässt die Marke stehen.
-  mKey := AnsiLowerCase(ATarget.Project);
-  if FHungs.TryGetValue(mKey, mKnown) then
-  begin
-    FHungs.AddOrSetValue(mKey, TAtlasTestHangs.StillHung(mKnown, ARun.Cases));
-  end;
+  ForgetAnswered(ATarget.Project, ARun.Cases);
   if Assigned(FHooks.OnReported) then
   begin
     FHooks.OnReported(ATarget, ARun);
