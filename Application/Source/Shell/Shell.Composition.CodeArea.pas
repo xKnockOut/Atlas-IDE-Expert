@@ -341,7 +341,7 @@ begin
   // Die Code-Aktionen entstehen erst nach den Refactorings: UsesContextFor liest sie beim Aufruf.
   Result.UsesContextFor := UsesContextFor;
   Result.MessagesFor := FServices.MessagesFor;
-  Result.TrapCatalogFor := TrapCatalogFunc;
+  Result.TrapCatalogFor := TrapCatalogFunc();
   Result.ProjectFor := RefactoringProject;
   Result.NewNamesFor :=
     function(const AUri: string): TPascalNamePrefixes

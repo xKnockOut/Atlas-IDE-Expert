@@ -16,8 +16,6 @@ type
   TAtlasProblemsFrameTests = class
   private
     FLanguage: TAtlasLanguage;
-    /// <summary>Erklärung mit Stelle, zwei Fallen, Regel und sicherer Korrektur (#2618).</summary>
-    function LocatedExplanation: TAtlasRuleExplanation;
   public
     [Setup]
     procedure Setup;
@@ -169,6 +167,26 @@ begin
       Exit(True);
     end;
   end;
+end;
+
+/// <summary>Erklärung mit Stelle, zwei Fallen, Regel und sicherer Korrektur (#2618).</summary>
+function LocatedExplanation: TAtlasRuleExplanation;
+begin
+  Result := Default(TAtlasRuleExplanation);
+  Result.Id := 'E2010';
+  Result.Name := 'Inkompatible Typen';
+  Result.FileName := 'C:\P\U.pas';
+  Result.Line := 231;
+  Result.SourceLine := 'FOnLine := LogLine;';
+  Result.Traps := [Default(TAtlasExplainTrap), Default(TAtlasExplainTrap)];
+  Result.Traps[0].Title := 'const-Parameter';
+  Result.Traps[0].Marked := True;
+  Result.Traps[0].Reason := 'Grund';
+  Result.Traps[1].Title := 'Zwei Typen';
+  Result.Rules := ['signature-mismatch'];
+  Result.FixTitle := 'const entfernen';
+  Result.FixDiff := '-a' + #10 + '+b';
+  Result.FixEdit := '{"changes": {}}';
 end;
 
 { TAtlasProblemsFrameTests }
@@ -559,25 +577,6 @@ begin
   finally
     mDialog.Free;
   end;
-end;
-
-function TAtlasProblemsFrameTests.LocatedExplanation: TAtlasRuleExplanation;
-begin
-  Result := Default(TAtlasRuleExplanation);
-  Result.Id := 'E2010';
-  Result.Name := 'Inkompatible Typen';
-  Result.FileName := 'C:\P\U.pas';
-  Result.Line := 231;
-  Result.SourceLine := 'FOnLine := LogLine;';
-  Result.Traps := [Default(TAtlasExplainTrap), Default(TAtlasExplainTrap)];
-  Result.Traps[0].Title := 'const-Parameter';
-  Result.Traps[0].Marked := True;
-  Result.Traps[0].Reason := 'Grund';
-  Result.Traps[1].Title := 'Zwei Typen';
-  Result.Rules := ['signature-mismatch'];
-  Result.FixTitle := 'const entfernen';
-  Result.FixDiff := '-a' + #10 + '+b';
-  Result.FixEdit := '{"changes": {}}';
 end;
 
 procedure TAtlasProblemsFrameTests.ExplainDialogShowsTheLocationSections;
