@@ -278,6 +278,15 @@ type
     function Decides(const AContext: TRuleContext; ALine: Integer): Boolean;
   end;
 
+  /// <summary>Regel, die für ihre Treffer andere Dateien des Projekts liest (unused-public-member). Mit Zwischenstand
+  /// (TRuleEngine.Run mit TRuleInterim) läuft sie nach den übrigen Regeln: Deren Treffer zeigt der Editor schon,
+  /// während sie rechnet.</summary>
+  IRuleCrossFile = interface
+    ['{B7D35E42-91C6-4F0A-8E2B-6A4C1D9F7E30}']
+    /// <summary>True, wenn die Regel für AContext andere Dateien liest.</summary>
+    function ReadsOtherFiles(const AContext: TRuleContext): Boolean;
+  end;
+
   /// <summary>Regel, die nach allen anderen die rohen Treffer sieht (vor Unterdrückung und Konfidenzfilter),
   /// z. B. /ignore ohne Treffer in der Zeile darunter (#297).</summary>
   IRuleAfterFindings = interface

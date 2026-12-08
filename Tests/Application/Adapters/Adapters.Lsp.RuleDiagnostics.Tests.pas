@@ -49,7 +49,7 @@ begin
   mStore := TDocumentStore.Create;
   mDocument := mStore.Open('file:///C:/P/A.pas', 'objectpascal', 1, cBroken);
   mSyntax := mRules.SyntaxFindings(mDocument, nil);
-  Assert.AreEqual(0, Integer(Length(mRules.RuleFindings(mDocument, nil))));
+  Assert.AreEqual(0, Integer(Length(mRules.RuleFindings(mDocument, nil, nil))));
   Assert.AreEqual(0, Integer(Length(mRules.LanguageFeatureFindings(mDocument, nil, '', nil))));
   Assert.AreEqual(1, Integer(Length(mSyntax)));
   Assert.AreEqual('syntax', mSyntax[0].RuleId);

@@ -37,7 +37,8 @@ type
     function SyntaxFindings(const ADocument: ITextDocument; const ADefines: TArray<string>): TArray<TRuleFinding>;
     function LanguageFeatureFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
       const ADelphiVersion: string; const AInactive: TArray<TTextRange>): TArray<TRuleFinding>;
-    function RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>): TArray<TRuleFinding>;
+    function RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
+      const AInterim: TRuleInterim): TArray<TRuleFinding>;
     function UnusedUsesShown: Boolean;
     function OnlyImplementationShown: Boolean;
     function Catalog: IRuleCatalogInfo;
@@ -47,6 +48,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Rules.Engine,
   Rules.Checker,
@@ -99,11 +101,39 @@ begin
   Result := TFileChecker.LanguageFeatureFindings(mTree.Tree, FContext.Settings, ADelphiVersion, AInactive);
 end;
 
-function TRuleDocumentCheck.RuleFindings(const ADocument: ITextDocument;
-  const ADefines: TArray<string>): TArray<TRuleFinding>;
+/// <summary>AFindings ohne die bekannten der Baseline von AContext; Routinen aus ATree für deren Schlüssel.
+/// </summary>
+function WithoutBaseline(const AContext: TRuleCheckContext; const AText: string; ATree: TSyntaxTree;
+  const AFindings: TArray<TRuleFinding>): TArray<TRuleFinding>;
+begin
+  Result := AFindings;
+  if AContext.Baseline <> nil then
+  begin
+    Result := AContext.Baseline.Filter(AContext.RelativePath, AText, TFindingScopes.FromTree(ATree), AFindings);
+  end;
+end;
+
+/// <summary>AInterim mit den Treffern ohne die Baseline von AContext; nil bleibt nil.</summary>
+function InterimWithoutBaseline(const AContext: TRuleCheckContext; const AText: string; const ATree: ISharedSyntaxTree;
+  const AInterim: TRuleInterim): TRuleInterim;
+begin
+  Result := nil;
+  if Assigned(AInterim) then
+  begin
+    Result :=
+      procedure(const AFindings: TArray<TRuleFinding>)
+      begin
+        AInterim(WithoutBaseline(AContext, AText, ATree.Tree, AFindings));
+      end;
+  end;
+end;
+
+function TRuleDocumentCheck.RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
+  const AInterim: TRuleInterim): TArray<TRuleFinding>;
 var
   mTree: ISharedSyntaxTree;
   mText: string;
+  mContext: TRuleCheckContext;
 begin
   if Length(FContext.Rules) = 0 then
   begin
@@ -112,12 +142,10 @@ begin
   // Derselbe Baum wie bei der Diagnose (nur aktive Zweige, #845): aus dem gemeinsamen Zwischenspeicher.
   mTree := TSyntaxTreeCache.GetFor(ADocument, ADefines);
   mText := ADocument.Text;
-  Result := FContext.SharedFindings(mText, mTree.Tree, FContext.Cancelled);
-  // Routinen aus demselben Baum: Die Baseline braucht sie für ihren Schlüssel.
-  if FContext.Baseline <> nil then
-  begin
-    Result := FContext.Baseline.Filter(FContext.RelativePath, mText, TFindingScopes.FromTree(mTree.Tree), Result);
-  end;
+  mContext := FContext;
+  mContext.Interim := InterimWithoutBaseline(FContext, mText, mTree, AInterim);
+  Result := WithoutBaseline(FContext, mText, mTree.Tree,
+    mContext.SharedFindings(mText, mTree.Tree, FContext.Cancelled));
 end;
 
 /// <summary>Ist die Regel ARuleId für die Datei an (Einstellungen, exclude, Gruppen)? Ohne Umfeld ja.</summary>

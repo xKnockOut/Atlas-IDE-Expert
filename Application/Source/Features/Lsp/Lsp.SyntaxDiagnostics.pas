@@ -42,6 +42,7 @@ uses
   Lsp.Contract,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Pascal.InactiveRegions,
+  Atlas.Common.Pascal.Preprocessor,
   Lsp.Internals.Debouncer,
   Lsp.DiagnosticItems,
   Atlas.Common.Semantics.Contract;
@@ -55,6 +56,9 @@ type
   /// <summary>Gewählte Zielplattform und Konfiguration für AUri (#615); False = unbekannt.
   /// Hintergrund-Thread.</summary>
   TBuildTargetProvider = reference to function(const AUri: string; out APlatform, AConfig: string): Boolean;
+  /// <summary>Zwischenstand der Diagnose (zweite Stufe): alle Meldungen außer den Treffern der Regeln, die andere
+  /// Dateien lesen. AItems gehört dem Aufrufer. Hintergrund-Thread.</summary>
+  TLspDiagnosticsInterim = reference to procedure(const AItems: TJSONArray);
 
   /// <summary>Meldungen des letzten Compilerlaufs zur Datei AFileName. Hintergrund-Thread.</summary>
   TCompilerMessagesProvider = reference to function(const AFileName: string): TArray<TCompilerMessage>;
@@ -98,6 +102,8 @@ type
     Config: string;
     /// <summary>Syntaxfehler nur aus aktiven Zweigen unter diesen Symbolen (leer = Vordefinitionen).</summary>
     Defines: TArray<string>;
+    /// <summary>Zwischenstand der Prüfregeln (ILspDocumentRules.RuleFindings); nil = ohne.</summary>
+    Interim: TRuleInterim;
   end;
 
   TLspSyntaxDiagnostics = class
@@ -127,6 +133,13 @@ type
     /// <summary>Auffällige uses (#621) als Darstellung der Regeln unused-uses (#1135) und
     /// uses-only-in-implementation (#1136) in AItems.</summary>
     procedure AddUnusedUses(AItems: TJSONArray; const ADocument: ITextDocument; const AInput: TSyntaxDiagnosticsInput);
+    /// <summary>Parameter aus AInput samt Befunden des Präprozessors, ungenutzten uses und Compilermeldungen.
+    /// </summary>
+    function Assemble(const ADocument: ITextDocument; const AInput: TSyntaxDiagnosticsInput;
+      const AIssues: TArray<TPreprocessorIssue>): TJSONObject;
+    /// <summary>Zwischenstand der Prüfregeln als Meldungen wie Assemble an AInterim; nil ohne AInterim.</summary>
+    function InterimOf(const ADocument: ITextDocument; const AInput: TSyntaxDiagnosticsInput;
+      const AIssues: TArray<TPreprocessorIssue>; const AInterim: TLspDiagnosticsInterim): TRuleInterim;
   public
     /// <summary>Bei ADelayMs = 0 wird sofort im Thread der Nachrichtenschleife geparst.</summary>
     constructor Create(const AStore: IDocumentStore; const ATransport: IJsonRpcTransport;
@@ -151,6 +164,10 @@ type
     /// <summary>Wie Compute; fragt ACancelled vor jeder Prüfregel und bricht dann mit
     /// ERuleCheckCancelled ab.</summary>
     function Compute(const ADocument: ITextDocument; const ACancelled: TRuleCancelled): TJSONObject; overload;
+    /// <summary>Wie Compute; AInterim (nil = ohne) bekommt vorher alle Meldungen ohne die Treffer der Regeln, die
+    /// andere Dateien lesen (zweite Stufe beim Tippen).</summary>
+    function Compute(const ADocument: ITextDocument; const ACancelled: TRuleCancelled;
+      const AInterim: TLspDiagnosticsInterim): TJSONObject; overload;
     /// <summary>Prüft alle geöffneten Dokumente neu, z. B. nach geänderten Symbolen.</summary>
     procedure Refresh;
     /// <summary>Wie Refresh, aber gebündelt: Mehrere Aufrufe innerhalb von RefreshDelayMs
@@ -178,7 +195,6 @@ uses
   Atlas.Common.JsonRpc.Messages,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Findings.Suppressions,
   Atlas.Common.Semantics.UsesActions;
 
@@ -233,13 +249,13 @@ end;
 /// <summary>Treffer der Prüfregeln ohne die bekannten der Baseline (#97). Abbruch (ERuleCheckCancelled):
 /// Die bis dahin gesammelten Meldungen in AItems freigeben.</summary>
 procedure AddRuleFindings(AItems: TJSONArray; const ADocument: ITextDocument; const ADefines: TArray<string>;
-  const ARules: ILspDocumentRules);
+  const ARules: ILspDocumentRules; const AInterim: TRuleInterim);
 var
   mFindings: TArray<TRuleFinding>;
   mFinding: TRuleFinding;
 begin
   try
-    mFindings := ARules.RuleFindings(ADocument, ADefines);
+    mFindings := ARules.RuleFindings(ADocument, ADefines, AInterim);
   except
     AItems.Free;
     raise;
@@ -248,6 +264,66 @@ begin
   begin
     AItems.AddElement(TLspDiagnosticItems.FindingToJson(mFinding, ARules.Catalog));
   end;
+end;
+
+type
+  /// <summary>Prüfregeln des Zwischenstands: die Treffer AFindings statt eines Laufs, sonst wie AInner.</summary>
+  TLspInterimRules = class(TInterfacedObject, ILspDocumentRules)
+  private
+    FInner: ILspDocumentRules;
+    FFindings: TArray<TRuleFinding>;
+  public
+    constructor Create(const AInner: ILspDocumentRules; const AFindings: TArray<TRuleFinding>);
+    function SyntaxFindings(const ADocument: ITextDocument; const ADefines: TArray<string>): TArray<TRuleFinding>;
+    function LanguageFeatureFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
+      const ADelphiVersion: string; const AInactive: TArray<TTextRange>): TArray<TRuleFinding>;
+    function RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
+      const AInterim: TRuleInterim): TArray<TRuleFinding>;
+    function UnusedUsesShown: Boolean;
+    function OnlyImplementationShown: Boolean;
+    function Catalog: ILspRuleCatalog;
+  end;
+
+{ TLspInterimRules }
+
+constructor TLspInterimRules.Create(const AInner: ILspDocumentRules; const AFindings: TArray<TRuleFinding>);
+begin
+  inherited Create;
+  FInner := AInner;
+  FFindings := AFindings;
+end;
+
+function TLspInterimRules.SyntaxFindings(const ADocument: ITextDocument;
+  const ADefines: TArray<string>): TArray<TRuleFinding>;
+begin
+  Result := FInner.SyntaxFindings(ADocument, ADefines);
+end;
+
+function TLspInterimRules.LanguageFeatureFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
+  const ADelphiVersion: string; const AInactive: TArray<TTextRange>): TArray<TRuleFinding>;
+begin
+  Result := FInner.LanguageFeatureFindings(ADocument, ADefines, ADelphiVersion, AInactive);
+end;
+
+function TLspInterimRules.RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
+  const AInterim: TRuleInterim): TArray<TRuleFinding>;
+begin
+  Result := FFindings;
+end;
+
+function TLspInterimRules.UnusedUsesShown: Boolean;
+begin
+  Result := FInner.UnusedUsesShown;
+end;
+
+function TLspInterimRules.OnlyImplementationShown: Boolean;
+begin
+  Result := FInner.OnlyImplementationShown;
+end;
+
+function TLspInterimRules.Catalog: ILspRuleCatalog;
+begin
+  Result := FInner.Catalog;
 end;
 
 { TSyntaxDiagnosticsProviders }
@@ -491,7 +567,7 @@ begin
     begin
       mItems.AddElement(TLspDiagnosticItems.FindingToJson(mFinding, AInput.Rules.Catalog));
     end;
-    AddRuleFindings(mItems, ADocument, AInput.Defines, AInput.Rules);
+    AddRuleFindings(mItems, ADocument, AInput.Defines, AInput.Rules, AInput.Interim);
   end;
   for mRegion in AInput.Inactive do
   begin
@@ -551,11 +627,60 @@ begin
 end;
 
 function TLspSyntaxDiagnostics.Compute(const ADocument: ITextDocument; const ACancelled: TRuleCancelled): TJSONObject;
+begin
+  Result := Compute(ADocument, ACancelled, nil);
+end;
+
+function TLspSyntaxDiagnostics.Assemble(const ADocument: ITextDocument; const AInput: TSyntaxDiagnosticsInput;
+  const AIssues: TArray<TPreprocessorIssue>): TJSONObject;
+var
+  mIssue: TPreprocessorIssue;
+  mItems: TJSONArray;
+begin
+  Result := BuildParams(ADocument, AInput);
+  mItems := Result.GetValue('diagnostics') as TJSONArray;
+  for mIssue in AIssues do
+  begin
+    mItems.AddElement(TLspDiagnosticItems.IssueToJson(mIssue));
+  end;
+  AddUnusedUses(mItems, ADocument, AInput);
+  AddCompilerMessages(mItems, ADocument, FProviders.CurrentCompilerMessages(TDocumentUris.ToPath(ADocument.Uri)));
+end;
+
+function TLspSyntaxDiagnostics.InterimOf(const ADocument: ITextDocument; const AInput: TSyntaxDiagnosticsInput;
+  const AIssues: TArray<TPreprocessorIssue>; const AInterim: TLspDiagnosticsInterim): TRuleInterim;
+var
+  mOwner: TLspSyntaxDiagnostics;
+begin
+  Result := nil;
+  if not Assigned(AInterim) then
+  begin
+    Exit;
+  end;
+  mOwner := Self;
+  Result :=
+    procedure(const AFindings: TArray<TRuleFinding>)
+    var
+      mInput: TSyntaxDiagnosticsInput;
+      mParams: TJSONObject;
+    begin
+      mInput := AInput;
+      mInput.Rules := TLspInterimRules.Create(AInput.Rules, AFindings);
+      mInput.Interim := nil;
+      mParams := mOwner.Assemble(ADocument, mInput, AIssues);
+      try
+        AInterim(mParams.GetValue('diagnostics') as TJSONArray);
+      finally
+        mParams.Free;
+      end;
+    end;
+end;
+
+function TLspSyntaxDiagnostics.Compute(const ADocument: ITextDocument; const ACancelled: TRuleCancelled;
+  const AInterim: TLspDiagnosticsInterim): TJSONObject;
 var
   mInput: TSyntaxDiagnosticsInput;
   mIssues: TArray<TPreprocessorIssue>;
-  mIssue: TPreprocessorIssue;
-  mItems: TJSONArray;
 begin
   if TLspDiagnosticItems.TryFormParams(ADocument.Uri, ADocument.Text, Result) then
   begin
@@ -570,14 +695,8 @@ begin
   mInput.Rules := FProviders.CurrentRules(ADocument.Uri, ACancelled);
   mInput.DelphiVersion := FProviders.CurrentVersion(ADocument.Uri);
   FProviders.CurrentTarget(ADocument.Uri, mInput.Platform, mInput.Config);
-  Result := BuildParams(ADocument, mInput);
-  mItems := Result.GetValue('diagnostics') as TJSONArray;
-  for mIssue in mIssues do
-  begin
-    mItems.AddElement(TLspDiagnosticItems.IssueToJson(mIssue));
-  end;
-  AddUnusedUses(mItems, ADocument, mInput);
-  AddCompilerMessages(mItems, ADocument, FProviders.CurrentCompilerMessages(TDocumentUris.ToPath(ADocument.Uri)));
+  mInput.Interim := InterimOf(ADocument, mInput, mIssues, AInterim);
+  Result := Assemble(ADocument, mInput, mIssues);
 end;
 
 procedure TLspSyntaxDiagnostics.Refresh;

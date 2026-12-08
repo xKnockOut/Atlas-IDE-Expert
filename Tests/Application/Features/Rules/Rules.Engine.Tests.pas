@@ -72,6 +72,18 @@ type
     procedure CancelledStopsBeforeNextRule;
     [Test]
     procedure SlowRuleNamedInDiagnostics;
+    /// <summary>Zweite Stufe: Mit Zwischenstand laufen Regeln, die andere Dateien lesen, zuletzt; der Zwischenstand
+    /// hat nur die Treffer der übrigen.</summary>
+    [Test]
+    procedure InterimBeforeCrossFileRules;
+    /// <summary>Ohne Regel, die andere Dateien liest (oder die es hier nicht tut), gibt es keinen Zwischenstand.
+    /// </summary>
+    [Test]
+    procedure NoInterimWithoutCrossFileReads;
+    /// <summary>Der Zwischenstand meldet keine unused-suppression: Die Regel, der das lsp-ignore gilt, kommt erst.
+    /// </summary>
+    [Test]
+    procedure InterimLeavesSuppressionsOpen;
     /// <summary>Alle Regeln eines Laufs teilen einen Ableitungscache.</summary>
     [Test]
     procedure RunSharesDerivedCacheBetweenRules;
@@ -524,6 +536,135 @@ procedure TRuleEngineTests.GlobalExcludeSkipsFile;
 begin
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TMarkerRule.Create('marker', False), cSource,
     '{ "exclude": ["Generated/**"] }', 'Generated\U.pas'))));
+end;
+
+type
+  /// <summary>Wie TMarkerRule, liest aber laut IRuleCrossFile andere Dateien, wenn FReads.</summary>
+  TCrossFileMarkerRule = class(TMarkerRule, IRuleCrossFile)
+  private
+    FReads: Boolean;
+  public
+    constructor Create(const AId: string; AReads: Boolean);
+    function ReadsOtherFiles(const AContext: TRuleContext): Boolean;
+  end;
+
+  /// <summary>Hält fest, was TRuleEngine.Run als Zwischenstand meldet.</summary>
+  TInterimLog = class
+  private
+    FCalls: Integer;
+    FRuleIds: string;
+    procedure Take(const AFindings: TArray<TRuleFinding>);
+  public
+    function Interim: TRuleInterim;
+    property Calls: Integer read FCalls;
+    property RuleIds: string read FRuleIds;
+  end;
+
+{ TCrossFileMarkerRule }
+
+constructor TCrossFileMarkerRule.Create(const AId: string; AReads: Boolean);
+begin
+  inherited Create(AId, False);
+  FReads := AReads;
+end;
+
+function TCrossFileMarkerRule.ReadsOtherFiles(const AContext: TRuleContext): Boolean;
+begin
+  Result := FReads;
+end;
+
+{ TInterimLog }
+
+procedure TInterimLog.Take(const AFindings: TArray<TRuleFinding>);
+var
+  mFinding: TRuleFinding;
+begin
+  Inc(FCalls);
+  for mFinding in AFindings do
+  begin
+    FRuleIds := FRuleIds + mFinding.RuleId + ';';
+  end;
+end;
+
+function TInterimLog.Interim: TRuleInterim;
+var
+  mLog: TInterimLog;
+begin
+  mLog := Self;
+  Result :=
+    procedure(const AFindings: TArray<TRuleFinding>)
+    begin
+      mLog.Take(AFindings);
+    end;
+end;
+
+/// <summary>Lauf von ARules über AText mit Zwischenstand an ALog; die Kennungen der Treffer mit ';' getrennt.
+/// </summary>
+function StagedRuleIds(const ARules: TArray<IRule>; const AText: string; ALog: TInterimLog): string;
+var
+  mContext: TRuleContext;
+  mTree: TSyntaxTree;
+  mFinding: TRuleFinding;
+begin
+  Result := '';
+  mTree := TPascalParser.Parse(AText);
+  try
+    mContext := Default(TRuleContext);
+    mContext.Text := AText;
+    mContext.Tree := mTree;
+    for mFinding in TRuleEngine.Run(ARules, TServerSettings.Default, mContext, ALog.Interim) do
+    begin
+      Result := Result + mFinding.RuleId + ';';
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TRuleEngineTests.InterimBeforeCrossFileRules;
+var
+  mLog: TInterimLog;
+begin
+  mLog := TInterimLog.Create;
+  try
+    // Die Regel, die andere Dateien liest, steht vorn und läuft trotzdem zuletzt.
+    Assert.AreEqual('early;late;', StagedRuleIds([TCrossFileMarkerRule.Create('late', True) as IRule,
+      TMarkerRule.Create('early', False) as IRule], cSource, mLog));
+    Assert.AreEqual(1, mLog.Calls);
+    Assert.AreEqual('early;', mLog.RuleIds);
+  finally
+    mLog.Free;
+  end;
+end;
+
+procedure TRuleEngineTests.NoInterimWithoutCrossFileReads;
+var
+  mLog: TInterimLog;
+begin
+  mLog := TInterimLog.Create;
+  try
+    Assert.AreEqual('early;late;', StagedRuleIds([TCrossFileMarkerRule.Create('late', False) as IRule,
+      TMarkerRule.Create('early', False) as IRule], cSource, mLog));
+    Assert.AreEqual(0, mLog.Calls);
+  finally
+    mLog.Free;
+  end;
+end;
+
+procedure TRuleEngineTests.InterimLeavesSuppressionsOpen;
+var
+  mLog: TInterimLog;
+begin
+  mLog := TInterimLog.Create;
+  try
+    Assert.AreEqual('', StagedRuleIds([TCrossFileMarkerRule.Create('late', True) as IRule,
+      TMarkerRule.Create('early', False) as IRule],
+      SourceWith('  Marker := 1; // lsp-ignore: late, early'#13#10), mLog));
+    Assert.AreEqual(1, mLog.Calls);
+    Assert.AreEqual('', mLog.RuleIds);
+  finally
+    mLog.Free;
+  end;
 end;
 
 procedure TRuleEngineTests.FindingsAtIncludeAreDropped;

@@ -36,6 +36,9 @@
 // Vorher brach eine Unit, deren Prüfung länger als das Zeitlimit dauerte, bei
 // jeder Anfrage von vorn ab: Absturzfall je Änderung, und das Fenster
 // „Atlas-Prüfung“ blieb leer.
+// Zweite Stufe: Regeln, die andere Dateien lesen (IRuleCrossFile, unused-public-member), laufen zuletzt. Ist das
+// Ergebnis kurz nach dem Zwischenstand der übrigen Regeln nicht da, antwortet die Anfrage mit dem Zwischenstand
+// unter der Ergebnis-Id + PartialSuffix; nach dem Ende bittet die Prüfung mit refresh um Abholen.
 // Befunde einer Datei bleiben je Ergebnis-Id gespeichert: Fragt der Client
 // dieselbe Datei im selben Stand erneut ohne previousResultId, wird nicht neu
 // geprüft.
@@ -91,8 +94,17 @@ type
     function WaitFinished(ATimeoutMs: Cardinal): Boolean;
     /// <summary>Eine Anfrage wartet nicht mehr; True, solange die Prüfung noch läuft.</summary>
     function Abandon: Boolean;
-    /// <summary>Ende der Prüfung; True, wenn eine Anfrage vorher aufgegeben hat.</summary>
+    /// <summary>Ende der Prüfung; True, wenn eine Anfrage vorher aufgegeben oder den Zwischenstand bekommen hat:
+    /// Der Client holt das Ergebnis dann nach refresh ab.</summary>
     function Finish: Boolean;
+    /// <summary>Zwischenstand der Prüfung (zweite Stufe), vor Finish; weckt Wartende.</summary>
+    procedure Interim(const AItems: TJSONArray);
+    /// <summary>Wartet höchstens ATimeoutMs auf das Ende oder einen Zwischenstand; True, wenn eins davon da ist.
+    /// </summary>
+    function WaitChanged(ATimeoutMs: Cardinal): Boolean;
+    /// <summary>Zwischenstand (gehört dem Aufrufer), solange die Prüfung läuft; False ohne oder nach dem Ende.
+    /// </summary>
+    function TakeInterim(out AItems: TJSONArray): Boolean;
     /// <summary>Ergebnis der Prüfung, vor Finish.</summary>
     procedure Succeed(const AItems: TJSONArray);
     /// <summary>Fehler der Prüfung, vor Finish.</summary>
@@ -104,6 +116,8 @@ type
     procedure Noted(const ANotes: TArray<string>);
     /// <summary>Angaben der Prüfung; nach dem Ende.</summary>
     function Notes: TArray<string>;
+    /// <summary>Liegt ein Zwischenstand vor?</summary>
+    function HasInterim: Boolean;
   end;
 
   TLspPullDiagnostics = class;
@@ -134,9 +148,10 @@ type
     constructor Create(AOwner: TLspPullDiagnostics);
     /// <summary>Beendet die laufenden Prüfungen vor der nächsten Regel und wartet auf sie.</summary>
     destructor Destroy; override;
-    /// <summary>Befunde der geöffneten Datei; nach Wait EJsonRpcError ServerCancelled.</summary>
+    /// <summary>Befunde der geöffneten Datei; nach Wait EJsonRpcError ServerCancelled. APartial: nur der
+    /// Zwischenstand ohne die Regeln, die andere Dateien lesen; das Ergebnis folgt nach refresh.</summary>
     function Items(const AResultId: string; const ADocument: ITextDocument; AGeneration: Integer;
-      const ACancellation: IJsonRpcCancellationToken): TJSONArray;
+      const ACancellation: IJsonRpcCancellationToken; out APartial: Boolean): TJSONArray;
     property WaitMs: Cardinal read FWaitMs write FWaitMs;
   end;
 
@@ -170,6 +185,12 @@ type
     /// <summary>So lange wartet textDocument/diagnostic auf die Prüfung einer geöffneten Datei, höchstens bis
     /// TimeLimitMs; das Plugin wartet 8 s.</summary>
     cDefaultDocumentWaitMs = 5000;
+    /// <summary>So lange wartet textDocument/diagnostic nach einem Zwischenstand noch auf das Ergebnis, bevor es
+    /// den Zwischenstand liefert.</summary>
+    cInterimGraceMs = 500;
+    /// <summary>Endung der Ergebnis-Id eines Zwischenstands: Nach refresh fragt der Client mit ihr und bekommt das
+    /// Ergebnis.</summary>
+    cPartialSuffix = ':partial';
   private
     FStore: IDocumentStore;
     FDiagnostics: TLspSyntaxDiagnostics;
@@ -302,12 +323,13 @@ end;
 
 /// <summary>Befunde von ADocument; ACancelled bricht vor jeder Prüfregel ab.</summary>
 function Diagnose(ADiagnostics: TLspSyntaxDiagnostics; const ADocument: ITextDocument;
-  const ACancelled: TRuleCancelled; const ACancellation: IJsonRpcCancellationToken): TJSONArray;
+  const ACancelled: TRuleCancelled; const ACancellation: IJsonRpcCancellationToken;
+  const AInterim: TLspDiagnosticsInterim): TJSONArray;
 var
   mParams: TJSONObject;
 begin
   try
-    mParams := ADiagnostics.Compute(ADocument, ACancelled);
+    mParams := ADiagnostics.Compute(ADocument, ACancelled, AInterim);
   except
     on ERuleCheckCancelled do
     begin
@@ -377,7 +399,7 @@ begin
     end,
     function(const ADocument: ITextDocument; const ACancellation: IJsonRpcCancellationToken): TJSONArray
     begin
-      Result := Diagnose(mOwner.FDiagnostics, ADocument, RequestCancelled(ACancellation), ACancellation);
+      Result := Diagnose(mOwner.FDiagnostics, ADocument, RequestCancelled(ACancellation), ACancellation, nil);
       TInterlocked.Increment(mOwner.FComputed);
     end);
   Result.FileLabel :=
@@ -536,14 +558,15 @@ begin
     end;
 end;
 
-/// <summary>Berechnung der Befunde von ADocument für den Speicher; zählt Computed.</summary>
+/// <summary>Berechnung der Befunde von ADocument für den Speicher; zählt Computed. AInterim (nil = ohne) bekommt
+/// den Zwischenstand.</summary>
 function Computation(AOwner: TLspPullDiagnostics; const ADocument: ITextDocument; const ACancelled: TRuleCancelled;
-  const ACancellation: IJsonRpcCancellationToken): TPullCompute;
+  const ACancellation: IJsonRpcCancellationToken; const AInterim: TLspDiagnosticsInterim): TPullCompute;
 begin
   Result :=
     function: TJSONArray
     begin
-      Result := Diagnose(AOwner.FDiagnostics, ADocument, ACancelled, ACancellation);
+      Result := Diagnose(AOwner.FDiagnostics, ADocument, ACancelled, ACancellation, AInterim);
       TInterlocked.Increment(AOwner.FComputed);
     end;
 end;
@@ -561,7 +584,12 @@ type
     FState: Integer;
     /// <summary>Gesetzt mit Finish; Wartende schlafen darauf, statt den Zustand abzufragen.</summary>
     FDone: TEvent;
+    /// <summary>Gesetzt mit Interim und Finish.</summary>
+    FChanged: TEvent;
     FItems: TBytes;
+    /// <summary>Zwischenstand und ob eine Anfrage ihn bekam; Sperre: das Objekt selbst.</summary>
+    FInterim: TBytes;
+    FInterimTaken: Boolean;
     FErrorClass: ExceptClass;
     FErrorMessage: string;
     FErrorCode: Integer;
@@ -579,6 +607,10 @@ type
     function Items: TJSONArray;
     procedure Noted(const ANotes: TArray<string>);
     function Notes: TArray<string>;
+    procedure Interim(const AItems: TJSONArray);
+    function WaitChanged(ATimeoutMs: Cardinal): Boolean;
+    function TakeInterim(out AItems: TJSONArray): Boolean;
+    function HasInterim: Boolean;
   end;
 
 { TPullDocumentJob }
@@ -587,12 +619,61 @@ constructor TPullDocumentJob.Create;
 begin
   inherited Create;
   FDone := TEvent.Create(nil, True, False, '');
+  FChanged := TEvent.Create(nil, True, False, '');
 end;
 
 destructor TPullDocumentJob.Destroy;
 begin
+  FChanged.Free;
   FDone.Free;
   inherited;
+end;
+
+procedure TPullDocumentJob.Interim(const AItems: TJSONArray);
+var
+  mPacked: TBytes;
+begin
+  mPacked := TCompactJson.Pack(AItems);
+  System.TMonitor.Enter(Self);
+  try
+    FInterim := mPacked;
+  finally
+    System.TMonitor.Exit(Self);
+  end;
+  FChanged.SetEvent;
+end;
+
+function TPullDocumentJob.HasInterim: Boolean;
+begin
+  System.TMonitor.Enter(Self);
+  try
+    Result := FInterim <> nil;
+  finally
+    System.TMonitor.Exit(Self);
+  end;
+end;
+
+function TPullDocumentJob.WaitChanged(ATimeoutMs: Cardinal): Boolean;
+begin
+  Result := Finished or HasInterim or (FChanged.WaitFor(ATimeoutMs) = wrSignaled);
+end;
+
+function TPullDocumentJob.TakeInterim(out AItems: TJSONArray): Boolean;
+begin
+  AItems := nil;
+  System.TMonitor.Enter(Self);
+  try
+    // Unter der Sperre wie Finish: Entweder die Anfrage bekommt den Zwischenstand und Finish bittet um refresh,
+    // oder sie sieht das Ende und nimmt das Ergebnis.
+    Result := (FInterim <> nil) and not Finished;
+    if Result then
+    begin
+      FInterimTaken := True;
+      AItems := TCompactJson.UnpackArray(FInterim);
+    end;
+  finally
+    System.TMonitor.Exit(Self);
+  end;
 end;
 
 function TPullDocumentJob.Finished: Boolean;
@@ -618,13 +699,20 @@ end;
 
 function TPullDocumentJob.Finish: Boolean;
 begin
-  Result := TInterlocked.CompareExchange(FState, cDone, cRunning) = cAbandoned;
-  if Result then
-  begin
-    TInterlocked.Exchange(FState, cDoneAbandoned);
+  System.TMonitor.Enter(Self);
+  try
+    Result := TInterlocked.CompareExchange(FState, cDone, cRunning) = cAbandoned;
+    if Result then
+    begin
+      TInterlocked.Exchange(FState, cDoneAbandoned);
+    end;
+    Result := Result or FInterimTaken;
+  finally
+    System.TMonitor.Exit(Self);
   end;
   // Erst nach dem Zustand: Wer aufwacht, sieht Finished.
   FDone.SetEvent;
+  FChanged.SetEvent;
 end;
 
 procedure TPullDocumentJob.Succeed(const AItems: TJSONArray);
@@ -709,6 +797,16 @@ begin
   end;
 end;
 
+/// <summary>Zwischenstand der Prüfung an AJob.</summary>
+function InterimTo(const AJob: IPullDocumentJob): TLspDiagnosticsInterim;
+begin
+  Result :=
+    procedure(const AItems: TJSONArray)
+    begin
+      AJob.Interim(AItems);
+    end;
+end;
+
 procedure TPullOpenJobs.Run(const AJob: IPullDocumentJob; const AKey, AResultId: string;
   const ADocument: ITextDocument; AGeneration: Integer);
 var
@@ -724,7 +822,7 @@ begin
   try
     try
       mItems := FOwner.FReports.Get(ADocument.Uri, AResultId,
-        Computation(FOwner, ADocument, DocumentCancelled(Self, ADocument, AGeneration), nil), nil);
+        Computation(FOwner, ADocument, DocumentCancelled(Self, ADocument, AGeneration), nil, InterimTo(AJob)), nil);
       try
         AJob.Succeed(mItems);
       finally
@@ -746,7 +844,8 @@ begin
   finally
     System.TMonitor.Exit(FJobs);
   end;
-  // Keine Anfrage hat das Ergebnis abgewartet: Der Client holt es nach refresh ab.
+  // Keine Anfrage hat das Ergebnis abgewartet, oder sie bekam nur den Zwischenstand: Der Client holt es nach
+  // refresh ab.
   if AJob.Finish and not AJob.Failed then
   begin
     FOwner.SendRefresh;
@@ -825,15 +924,25 @@ begin
   end;
 end;
 
+/// <summary>Ist die Nachfrist ab AInterimAt (-1 = noch kein Zwischenstand) um oder die Wartezeit AWait?</summary>
+function InterimDue(const AClock: TStopwatch; AInterimAt: Int64; AWait: Cardinal): Boolean;
+begin
+  Result := (AInterimAt >= 0) and ((AClock.ElapsedMilliseconds - AInterimAt >= TLspPullDiagnostics.cInterimGraceMs) or
+    (AClock.ElapsedMilliseconds >= Int64(AWait)));
+end;
+
 function TPullOpenJobs.Items(const AResultId: string; const ADocument: ITextDocument;
-  AGeneration: Integer; const ACancellation: IJsonRpcCancellationToken): TJSONArray;
+  AGeneration: Integer; const ACancellation: IJsonRpcCancellationToken; out APartial: Boolean): TJSONArray;
 var
   mJob: IPullDocumentJob;
   mClock: TStopwatch;
   mWait: Cardinal;
+  mInterimAt: Int64;
 begin
+  APartial := False;
   mClock := TStopwatch.StartNew;
   mWait := Wait;
+  mInterimAt := -1;
   mJob := Start(AResultId, ADocument, AGeneration);
   while not mJob.Finished do
   begin
@@ -843,13 +952,32 @@ begin
       mJob.Abandon;
       ACancellation.ThrowIfCancellationRequested;
     end;
+    // Zweite Stufe: Kommt das Ergebnis nicht kurz nach dem Zwischenstand, geht dieser hinaus; das Ergebnis holt
+    // der Client nach refresh.
+    if InterimDue(mClock, mInterimAt, mWait) and mJob.TakeInterim(Result) then
+    begin
+      APartial := True;
+      TRequestDiagnostics.Note('stage', 'interim');
+      Exit;
+    end;
     if (mClock.ElapsedMilliseconds >= Int64(mWait)) and mJob.Abandon then
     begin
       raise EJsonRpcError.Create(TLspErrorCode.cServerCancelled,
         cTexts[TPullDiagnosticsText.StillChecking].Fmt([mWait]));
     end;
-    // Das Ende der Prüfung weckt sofort; Abbruch und Wartezeit im Takt ChangeSliceMs.
-    mJob.WaitFinished(TLspPullDiagnostics.cChangeSliceMs);
+    // Ende oder Zwischenstand wecken sofort; Abbruch und Wartezeit im Takt ChangeSliceMs.
+    if mInterimAt < 0 then
+    begin
+      mJob.WaitChanged(TLspPullDiagnostics.cChangeSliceMs);
+      if mJob.HasInterim then
+      begin
+        mInterimAt := mClock.ElapsedMilliseconds;
+      end;
+    end
+    else
+    begin
+      mJob.WaitFinished(TLspPullDiagnostics.cChangeSliceMs);
+    end;
   end;
   TakeNotes(mJob.Notes);
   Result := mJob.Items;
@@ -889,17 +1017,19 @@ end;
 /// <summary>Befunde von ADocument im Stand AResultId: geöffnet über eine eigene Prüfung (#1761), sonst über den
 /// Speicher mit Vorrang vor der Projektprüfung (#1247).</summary>
 function DocumentItems(AOwner: TLspPullDiagnostics; const ADocument: ITextDocument; const AResultId: string;
-  AGeneration: Integer; AOpen: Boolean; const ACancellation: IJsonRpcCancellationToken): TJSONArray;
+  AGeneration: Integer; AOpen: Boolean; const ACancellation: IJsonRpcCancellationToken;
+  out APartial: Boolean): TJSONArray;
 begin
+  APartial := False;
   if AOpen then
   begin
     // Die Prüfung läuft im eigenen Thread zu Ende, auch wenn die Anfrage vorher antwortet.
-    Exit(AOwner.FOpenJobs.Items(AResultId, ADocument, AGeneration, ACancellation));
+    Exit(AOwner.FOpenJobs.Items(AResultId, ADocument, AGeneration, ACancellation, APartial));
   end;
   AOwner.FCheck.EnterForeground;
   try
     Result := AOwner.FReports.Get(ADocument.Uri, AResultId,
-      Computation(AOwner, ADocument, RequestCancelled(ACancellation), ACancellation), ACancellation);
+      Computation(AOwner, ADocument, RequestCancelled(ACancellation), ACancellation, nil), ACancellation);
   finally
     AOwner.FCheck.LeaveForeground;
   end;
@@ -916,7 +1046,8 @@ var
   mDocument: ITextDocument;
   mFileName, mResultId: string;
   mGeneration: Integer;
-  mOpen: Boolean;
+  mOpen, mPartial: Boolean;
+  mItems: TJSONArray;
 begin
   mFileName := TDocumentUris.ToPath(AUri);
   mResultId := DocumentState(Self, AUri, mFileName, mGeneration, mDocument, mOpen);
@@ -928,23 +1059,33 @@ begin
     Exit;
   end;
   Result.AddPair('kind', 'full');
-  if mResultId <> '' then
-  begin
-    Result.AddPair('resultId', mResultId);
-  end;
   if mDocument = nil then
   begin
+    if mResultId <> '' then
+    begin
+      Result.AddPair('resultId', mResultId);
+    end;
     Result.AddPair('items', TJSONArray.Create);
     Exit;
   end;
   TRequestDiagnostics.Subject(LabelOf(FFileLabel, mFileName));
   try
-    Result.AddPair('items', DocumentItems(Self, mDocument, mResultId, mGeneration, mOpen, ACancellation));
+    mItems := DocumentItems(Self, mDocument, mResultId, mGeneration, mOpen, ACancellation, mPartial);
     TRequestDiagnostics.Subject('');
   except
     Result.Free;
     raise;
   end;
+  // Zwischenstand mit eigener Ergebnis-Id: Nach refresh fragt der Client mit ihr und bekommt das Ergebnis.
+  if mPartial then
+  begin
+    mResultId := mResultId + cPartialSuffix;
+  end;
+  if mResultId <> '' then
+  begin
+    Result.AddPair('resultId', mResultId);
+  end;
+  Result.AddPair('items', mItems);
 end;
 
 /// <summary>previousResultIds der Anfrage AParams nach APrevious (Uri -> Ergebnis-Id).</summary>

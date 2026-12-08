@@ -85,8 +85,10 @@ type
     function LanguageFeatureFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
       const ADelphiVersion: string; const AInactive: TArray<TTextRange>): TArray<TRuleFinding>;
     /// <summary>Treffer der Prüfregeln ohne die bekannten der Baseline (#97), über den gemeinsamen Speicher der
-    /// Treffer; leer ohne Regeln. Abbruch zwischen den Regeln mit ERuleCheckCancelled.</summary>
-    function RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>): TArray<TRuleFinding>;
+    /// Treffer; leer ohne Regeln. Abbruch zwischen den Regeln mit ERuleCheckCancelled. AInterim (nil = ohne) bekommt
+    /// vorher die Treffer der Regeln, die nur diese Datei lesen, ebenfalls ohne die Baseline.</summary>
+    function RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
+      const AInterim: TRuleInterim): TArray<TRuleFinding>;
     /// <summary>Zeigt der Editor ungenutzte uses (Regel unused-uses, #1135)? Ohne Umfeld ja.</summary>
     function UnusedUsesShown: Boolean;
     /// <summary>Zeigt der Editor „nur in der implementation gebraucht“ (uses-only-in-implementation, #1136)? Ohne

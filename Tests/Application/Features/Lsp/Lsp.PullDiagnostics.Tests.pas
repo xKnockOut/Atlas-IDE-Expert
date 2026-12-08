@@ -39,6 +39,11 @@ type
     /// Anfrage prüft nicht neu.</summary>
     [Test]
     procedure SlowOpenDocumentAnswersBeforeTimeout;
+    /// <summary>Zweite Stufe: Rechnet eine Regel, die andere Dateien liest, noch, antwortet die Anfrage mit dem
+    /// Zwischenstand und einer eigenen Ergebnis-Id; mit ihr holt der Client danach das Ergebnis aus dem Speicher.
+    /// </summary>
+    [Test]
+    procedure OpenDocumentAnswersWithInterim;
     /// <summary>Zwei gleichzeitige Anfragen für denselben Stand prüfen nur einmal.</summary>
     [Test]
     procedure ParallelRequestsForSameStateComputeOnce;
@@ -97,6 +102,7 @@ uses
   Rules.CheckContext,
   Atlas.Tests.LspRules,
   Lsp.PullDiagnostics,
+  Rules.Contract,
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Common.JsonRpc.TestSupport;
 
@@ -495,6 +501,80 @@ begin
     begin
       Result := APull.Computed > 0;
     end;
+end;
+
+type
+  /// <summary>Wie TCallbackRule, liest aber laut IRuleCrossFile andere Dateien.</summary>
+  TCrossFileCallbackRule = class(TCallbackRule, IRuleCrossFile)
+  public
+    function ReadsOtherFiles(const AContext: TRuleContext): Boolean;
+  end;
+
+function TCrossFileCallbackRule.ReadsOtherFiles(const AContext: TRuleContext): Boolean;
+begin
+  Result := True;
+end;
+
+/// <summary>Regeln mit einer schnellen und einer, die andere Dateien liest und auf AGo wartet.</summary>
+function StagedRules(AGo: TEvent): TRuleContextProvider;
+begin
+  Result :=
+    function(const AUri: string; out AContext: TRuleCheckContext): Boolean
+    begin
+      AContext := Default(TRuleCheckContext);
+      AContext.Settings := TServerSettings.Default;
+      AContext.Rules := [
+        TCallbackRule.Create('schnell',
+          procedure
+          begin
+          end),
+        TCrossFileCallbackRule.Create('langsam',
+          procedure
+          begin
+            AGo.WaitFor(10000);
+          end)];
+      Result := True;
+    end;
+end;
+
+procedure TLspPullDiagnosticsTests.OpenDocumentAnswersWithInterim;
+var
+  mFixture: TFixture;
+  mGo: TEvent;
+  mReport: TJSONObject;
+  mUri, mPartialId: string;
+begin
+  mGo := TEvent.Create(nil, True, False, '');
+  try
+    mFixture.Init(StagedRules(mGo));
+    try
+      mUri := TDocumentUris.FromPath(cOpenFile);
+      mReport := mFixture.Pull.DocumentReport(mUri, '', Token);
+      try
+        Assert.AreEqual('full', mReport.GetValue<string>('kind'));
+        mPartialId := mReport.GetValue<string>('resultId');
+      finally
+        mReport.Free;
+      end;
+      Assert.EndsWith(TLspPullDiagnostics.cPartialSuffix, mPartialId);
+      Assert.AreEqual(0, mFixture.Pull.Computed, 'Zwischenstand vor dem Ergebnis');
+      mGo.SetEvent;
+      Assert.IsTrue(TTestWait.Reached(HasComputed(mFixture.Pull), 10000));
+      mReport := mFixture.Pull.DocumentReport(mUri, mPartialId, Token);
+      try
+        Assert.AreEqual('full', mReport.GetValue<string>('kind'));
+        Assert.AreEqual(Copy(mPartialId, 1, Length(mPartialId) - Length(TLspPullDiagnostics.cPartialSuffix)),
+          mReport.GetValue<string>('resultId'));
+      finally
+        mReport.Free;
+      end;
+      Assert.AreEqual(1, mFixture.Pull.Computed, 'aus dem Speicher');
+    finally
+      mFixture.Done;
+    end;
+  finally
+    mGo.Free;
+  end;
 end;
 
 procedure TLspPullDiagnosticsTests.SlowOpenDocumentAnswersBeforeTimeout;

@@ -123,7 +123,12 @@ type
       const ARelativePath, AUnitName: string): Boolean; static;
     /// <summary>Alle Treffer der Regeln auf AContext, nach Zeile sortiert.</summary>
     class function Run(const ARules: TArray<IRule>; const ASettings: TServerSettings;
-      const AContext: TRuleContext): TArray<TRuleFinding>; static;
+      const AContext: TRuleContext): TArray<TRuleFinding>; overload; static;
+    /// <summary>Wie Run; mit AInterim (nil = ohne) laufen Regeln mit IRuleCrossFile zuletzt, und AInterim bekommt
+    /// vorher die Treffer der übrigen Regeln (unterdrückt und gefiltert wie das Ergebnis, ohne die Treffer zu
+    /// Unterdrückungen und ohne nachgelagerte Regeln).</summary>
+    class function Run(const ARules: TArray<IRule>; const ASettings: TServerSettings; const AContext: TRuleContext;
+      const AInterim: TRuleInterim): TArray<TRuleFinding>; overload; static;
   end;
 
 implementation
@@ -232,6 +237,7 @@ type
     FDeferred: TList<TDeferredRule>;
     FUncertain: TList<TUncertainRule>;
     FSuppressions: TSuppressions;
+    FInterim: TRuleInterim;
     function RuleContext(const ARuleId: string): TRuleContext;
     function Runs(const ADescriptor: TRuleDescriptor; out ASeverity: TRuleSeverity): Boolean;
     function MustRaise(AError: Exception): Boolean;
@@ -250,9 +256,15 @@ type
     procedure KeepUnusedSuppressions;
     function KnownRuleIds: TArray<string>;
     procedure KeepUnknownRuleIds;
+    /// <summary>Liest ARule mit Zwischenstand andere Dateien (läuft dann zuletzt)?</summary>
+    function Later(const ARule: IRule): Boolean;
+    /// <summary>Treffer bis hierher an FInterim; FKept bleibt danach leer.</summary>
+    procedure ReportInterim;
   public
-    /// <summary>ASettings sind die Einstellungen der Datei, für Test-Units schon mit dem Testprofil.</summary>
-    constructor Create(const ARules: TArray<IRule>; const ASettings: TServerSettings; const AContext: TRuleContext);
+    /// <summary>ASettings sind die Einstellungen der Datei, für Test-Units schon mit dem Testprofil. AInterim
+    /// (nil = ohne) bekommt den Zwischenstand vor den Regeln mit IRuleCrossFile.</summary>
+    constructor Create(const ARules: TArray<IRule>; const ASettings: TServerSettings; const AContext: TRuleContext;
+      const AInterim: TRuleInterim);
     destructor Destroy; override;
     /// <summary>Alle Treffer der Regeln, nach Zeile sortiert.</summary>
     function Execute: TArray<TRuleFinding>;
@@ -691,6 +703,26 @@ end;
 
 class function TRuleEngine.Run(const ARules: TArray<IRule>; const ASettings: TServerSettings;
   const AContext: TRuleContext): TArray<TRuleFinding>;
+begin
+  Result := Run(ARules, ASettings, AContext, nil);
+end;
+
+/// <summary>AInterim mit den Treffern außerhalb eingebundener Bereiche von ATree, wie Run sie filtert.</summary>
+function InterimOutsideIncludes(ATree: TSyntaxTree; const AInterim: TRuleInterim): TRuleInterim;
+begin
+  Result := AInterim;
+  if Assigned(AInterim) and (ATree <> nil) and (ATree.IncludeRanges <> nil) then
+  begin
+    Result :=
+      procedure(const AFindings: TArray<TRuleFinding>)
+      begin
+        AInterim(OutsideIncludes(AFindings, ATree.IncludeRanges));
+      end;
+  end;
+end;
+
+class function TRuleEngine.Run(const ARules: TArray<IRule>; const ASettings: TServerSettings;
+  const AContext: TRuleContext; const AInterim: TRuleInterim): TArray<TRuleFinding>;
 var
   mSettings: TServerSettings;
   mRun: TRuleRun;
@@ -705,7 +737,7 @@ begin
     TRequestDiagnostics.TreeTooDeep(AContext.Tree.Depth);
     Exit(TooDeepFindings(AContext.Tree, ASettings));
   end;
-  mRun := TRuleRun.Create(ARules, mSettings, AContext);
+  mRun := TRuleRun.Create(ARules, mSettings, AContext, InterimOutsideIncludes(AContext.Tree, AInterim));
   try
     Result := mRun.Execute;
   finally
@@ -720,11 +752,12 @@ end;
 { TRuleRun }
 
 constructor TRuleRun.Create(const ARules: TArray<IRule>; const ASettings: TServerSettings;
-  const AContext: TRuleContext);
+  const AContext: TRuleContext; const AInterim: TRuleInterim);
 begin
   inherited Create;
   FSettings := ASettings;
   FContext := AContext;
+  FInterim := AInterim;
   // Gespeicherte Abfragen mit failIfAny (#1351) laufen als Regeln query:<name>, wo der Arbeitsbereich Abfragen
   // anbietet: Editor, --check und SARIF zeigen sie, Unterdrückungen und Baseline wirken wie bei jeder Regel.
   FRules := ARules;
@@ -1061,23 +1094,62 @@ begin
   end;
 end;
 
+function TRuleRun.Later(const ARule: IRule): Boolean;
+var
+  mCrossFile: IRuleCrossFile;
+begin
+  Result := Assigned(FInterim) and Supports(ARule, IRuleCrossFile, mCrossFile) and
+    mCrossFile.ReadsOtherFiles(RuleContext(ARule.Descriptor.Id));
+end;
+
+procedure TRuleRun.ReportInterim;
+begin
+  KeepUnsuppressed;
+  FKept.AddRange(FFailed);
+  FInterim(SortedFindings(FKept.ToArray));
+  FKept.Clear;
+end;
+
 function TRuleRun.Execute: TArray<TRuleFinding>;
 var
   mRule: IRule;
+  mLater: TList<IRule>;
   mDeferred: TDeferredRule;
 begin
-  for mRule in FRules do
+  if FContext.Tree <> nil then
   begin
-    RunRule(mRule);
+    FSuppressions := TSuppressions.Create(FContext.Tree.Tokens);
+  end;
+  mLater := TList<IRule>.Create;
+  try
+    for mRule in FRules do
+    begin
+      if Later(mRule) then
+      begin
+        mLater.Add(mRule);
+      end
+      else
+      begin
+        RunRule(mRule);
+      end;
+    end;
+    // Zwischenstand vor den Regeln, die andere Dateien lesen: Der Editor zeigt die übrigen Treffer schon.
+    if mLater.Count > 0 then
+    begin
+      ReportInterim;
+      CheckCancelled;
+    end;
+    for mRule in mLater do
+    begin
+      RunRule(mRule);
+    end;
+  finally
+    mLater.Free;
   end;
   // Nach allen Regeln, mit den rohen Treffern (#297).
   for mDeferred in FDeferred do
   begin
     RunDeferred(mDeferred);
-  end;
-  if FContext.Tree <> nil then
-  begin
-    FSuppressions := TSuppressions.Create(FContext.Tree.Tokens);
   end;
   KeepUnsuppressed;
   // Nicht unterdrückbar: Ein lsp-ignore verbirgt sonst, dass Befunde fehlen.
