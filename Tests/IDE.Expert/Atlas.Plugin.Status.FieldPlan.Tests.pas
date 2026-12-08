@@ -123,7 +123,8 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   if not (mSettings.StatusTogglesOnRightClick and mSettings.StatusTogglesOnDoubleClick) then
   begin
-    Assert.Pass('Vorgabe öffnet nicht mit beiden Gesten');
+    // Vorgabe öffnet nicht mit beiden Gesten
+    Exit;
   end;
   Assert.IsTrue(TAtlasStatusFieldPlan.OpensToggles(TAtlasStatusFieldGesture.RightButton, mSettings, True, True,
     False));
