@@ -655,6 +655,8 @@ uses
   Atlas.Tests.RtlStubs in 'Support\Atlas.Tests.RtlStubs.pas',
   Atlas.Tests.SmallStack in 'Support\Atlas.Tests.SmallStack.pas',
   Atlas.Tests.Wait in 'Support\Atlas.Tests.Wait.pas',
+  Atlas.Tests.Benchmark in 'Support\Atlas.Tests.Benchmark.pas',
+  Atlas.Tests.Benchmark.Tests in 'Support\Atlas.Tests.Benchmark.Tests.pas',
   Atlas.Tests.RecordText in 'Support\Atlas.Tests.RecordText.pas',
   Atlas.Tests.TempFolder in 'Support\Atlas.Tests.TempFolder.pas',
   Atlas.Tests.SourceText in 'Support\Atlas.Tests.SourceText.pas',

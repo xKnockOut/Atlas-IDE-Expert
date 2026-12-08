@@ -1246,3 +1246,6 @@ Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
+
+# Testwerkzeuge (Tests/Support)
+Atlas.Tests.Benchmark.Tests
