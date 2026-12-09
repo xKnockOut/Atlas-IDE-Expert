@@ -15,6 +15,7 @@ Atlas.Common.Architecture.Report.Tests
 Atlas.Common.Architecture.Service.Tests
 # Atlas.Common.Compiler
 Atlas.Common.Compiler.Backend.Tests
+Atlas.Common.Compiler.TwinPlan.Tests
 Atlas.Common.Compiler.IdeBuild.Tests
 Atlas.Common.Compiler.Tests
 # Atlas.Common.Completion
@@ -2138,6 +2139,7 @@ Atlas.IDE.SelfTest.Scenarios.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Reader.Tests
 Atlas.IDE.SelfTest.Shell.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Schema.Tests
+Atlas.IDE.SelfTest.Scenarios.Smoke.Tests
 Atlas.IDE.SelfTest.Scenarios.Runner.Tests
 Atlas.IDE.SelfTest.Scenarios.Paths.Tests
 Atlas.IDE.SelfTest.Scenarios.Failures.Tests
@@ -2161,3 +2163,8 @@ Rules.Providers.MinimalCase.Tests
 Atlas.Tests.Benchmark.Tests
 Atlas.IDE.SelfTest.Shell.AutoRun.Tests
 Core.Linter.Patterns.Tests
+Atlas.IDE.Editor.Adapters.SelfTestSource.Tests
+Atlas.IDE.Editor.Completion.Hosting.ProbeValue.Tests
+Atlas.IDE.Editor.Hover.Hosting.ProbeValue.Tests
+Atlas.IDE.Editor.Signature.Hosting.ProbeView.Tests
+Atlas.IDE.Base.Adapters.SelfTestProblems.Tests

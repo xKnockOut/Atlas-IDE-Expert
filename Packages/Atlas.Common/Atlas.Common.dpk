@@ -99,6 +99,7 @@ contains
   Atlas.Common.Compiler.ProcessRuns in 'Source\Compiler\Atlas.Common.Compiler.ProcessRuns.pas',
   Atlas.Common.Compiler.Edition in 'Source\Compiler\Atlas.Common.Compiler.Edition.pas',
   Atlas.Common.Compiler.Backend in 'Source\Compiler\Atlas.Common.Compiler.Backend.pas',
+  Atlas.Common.Compiler.TwinPlan in 'Source\Compiler\Atlas.Common.Compiler.TwinPlan.pas',
   Atlas.Common.Diagnostics.Contract in 'Source\Diagnostics\Atlas.Common.Diagnostics.Contract.pas',
   Atlas.Common.Diagnostics.Anonymizer in 'Source\Diagnostics\Atlas.Common.Diagnostics.Anonymizer.pas',
   Atlas.Common.Diagnostics.BugReport in 'Source\Diagnostics\Atlas.Common.Diagnostics.BugReport.pas',

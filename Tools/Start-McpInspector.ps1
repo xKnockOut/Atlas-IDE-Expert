@@ -53,8 +53,8 @@
     Shell (bash, cmd), wo -Arguments als Hashtable nicht ankommt; Listen und Objekte bleiben erhalten.
 
 .PARAMETER Uri
-    Ressource bei resources/read, z. B. delphi://conventions oder eine aufgelöste Vorlage wie
-    delphi://unit/Ref.Komponenten.Anzeige.
+    Ressource bei resources/read, z. B. atlas://conventions oder eine aufgelöste Vorlage wie
+    atlas://unit/Ref.Komponenten.Anzeige.
 
 .PARAMETER Strict
     Bei tools/list die Schema-Prüfung des Inspectors ausführlich auf stderr ausgeben
@@ -80,7 +80,7 @@
     pwsh Tools/Start-McpInspector.ps1 -Method tools/call -Tool hook_check -Arguments @{ file = 'Application/Source/Shell/Shell.Mcp.pas' }
 
 .EXAMPLE
-    pwsh Tools/Start-McpInspector.ps1 -Method resources/read -Uri delphi://conventions
+    pwsh Tools/Start-McpInspector.ps1 -Method resources/read -Uri atlas://conventions
 
 .EXAMPLE
     pwsh Tools/Start-McpInspector.ps1 -ProjectRoot Tests/Referenzprojekt -Method tools/call -Tool get_impact -ArgumentsJson '{"name":"TKundenSuche.Suchen","depth":2}'

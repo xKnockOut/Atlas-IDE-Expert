@@ -71,7 +71,7 @@ Then syntax errors, hover (as plain text), outline and completion run through At
 As an MCP server (index tools for the agent):
 
 ```
-claude mcp add delphi -- AtlasServer.exe --mcp --root C:\Projects\App
+claude mcp add atlas -- AtlasServer.exe --mcp --root C:\Projects\App
 ```
 
 With diagnostics and navigation as a plugin: [Editors/ClaudeCode/README.en.md](../../Editors/ClaudeCode/README.en.md). Tools: [MCP.md](MCP.md).

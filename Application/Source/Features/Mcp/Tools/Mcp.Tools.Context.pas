@@ -70,7 +70,7 @@ type
     GitDir: TFunc<string, string>;
     /// <summary>Sichere Korrekturen zu Compilermeldungen (explain_compiler_message).</summary>
     CompilerFixes: IMcpCompilerFixes;
-    /// <summary>Projektkonventionen (delphi://conventions).</summary>
+    /// <summary>Projektkonventionen (atlas://conventions).</summary>
     Conventions: IMcpConventions;
     /// <summary>Auftrag zu einem Befund (explain_finding).</summary>
     FindingPrompts: IMcpFindingPrompts;

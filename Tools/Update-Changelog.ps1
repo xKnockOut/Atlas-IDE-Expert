@@ -125,7 +125,9 @@ if ($Base) {
     }
     $AddedEntries = @($Diff | Where-Object { $_ -match '^\+- ' } | Where-Object { -not $Moved.Remove($_.Substring(1)) })
     $Added = $AddedEntries.Count - @($Diff | Where-Object { $_ -match '^-- ' }).Count
-    if ($Added -gt 0 -and -not $IsRelease) {
+    # Abgleich von main-merging nach Prepare/** (Label erzeugte-dateien-ok, CI setzt ALLOW_GENERATED=1): Der Merge bringt
+    # Einträge mit, die dort schon geprüft wurden.
+    if ($Added -gt 0 -and -not $IsRelease -and $env:ALLOW_GENERATED -ne '1') {
         $Problems.Add("CHANGELOG.md hat $Added neue Einträge; Einträge als Fragment nach changelog.d/ (siehe changelog.d/README.md)")
     }
 }

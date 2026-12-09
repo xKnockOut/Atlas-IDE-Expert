@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "mcp_tool",
-            "server": "plugin:atlas:delphi",
+            "server": "plugin:atlas:atlas",
             "tool": "hook_check",
             "input": { "file": "${tool_input.file_path}", "mode": "pre" },
             "timeout": 30
@@ -21,7 +21,7 @@
         "hooks": [
           {
             "type": "mcp_tool",
-            "server": "plugin:atlas:delphi",
+            "server": "plugin:atlas:atlas",
             "tool": "hook_check",
             "input": { "file": "${tool_input.file_path}" },
             "timeout": 60
