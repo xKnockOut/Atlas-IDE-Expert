@@ -434,7 +434,7 @@ Self-test in the running IDE (#3638, [docs/Selbsttest.md](docs/Selbsttest.md), G
 
 ## Command line
 
-The server also runs without an editor: linter for pre-commit hooks and CI (`--check`, text, JSON or SARIF), formatter (`--format-check`, `--format-write`), architecture report, code queries, hotspots and affected tests. All parameters: [docs/features/en/Command-line.md](docs/features/en/Command-line.md).
+The server also runs without an editor: linter for pre-commit hooks and CI (`--check`, text, JSON or SARIF), formatter (`--format-check`, `--format-write`), checks on several threads (`--threads`, setting `checkThreads`, #2952), architecture report, code queries, hotspots and affected tests. All parameters: [docs/features/en/Command-line.md](docs/features/en/Command-line.md).
 
 ## Important: stdout belongs to the protocol
 

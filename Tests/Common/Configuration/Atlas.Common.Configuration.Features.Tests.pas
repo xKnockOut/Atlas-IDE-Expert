@@ -1078,6 +1078,16 @@ begin
   Assert.AreEqual(1, Integer(Length(mIssues)));
   mSettings := TConfigurationParser.ParseLayered('{"memoryBudgetMb": 100}', '{"memoryBudgetMb": 200}', mIssues);
   Assert.AreEqual(200, mSettings.MemoryBudgetMb);
+  // Prüfthreads (#2952): Vorgabe 1, 0 = automatisch, höchstens 64
+  Assert.AreEqual(1, Parse('{}', mIssues).CheckThreads, 'Vorgabe ein Thread wie bisher');
+  Assert.AreEqual(0, Parse('{"checkThreads": 0}', mIssues).CheckThreads, '0 = automatisch');
+  Assert.AreEqual(8, Parse('{"checkThreads": 8}', mIssues).CheckThreads);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual(1, Parse('{"checkThreads": 65}', mIssues).CheckThreads, 'Über 64 gilt die Vorgabe');
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.AreEqual(1, Parse('{"checkThreads": -1}', mIssues).CheckThreads);
+  Assert.AreEqual(4, TConfigurationParser.ParseLayered('{"checkThreads": 2}', '{"checkThreads": 4}',
+    mIssues).CheckThreads, 'Die obere Schicht gewinnt');
   // Zeitlimit für Anfragen (#283)
   Assert.AreEqual(10000, Parse('{}', mIssues).RequestTimeoutMs);
   Assert.AreEqual(30000, Parse('{"requestTimeoutMs": 30000}', mIssues).RequestTimeoutMs);

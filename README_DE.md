@@ -433,7 +433,7 @@ Selbsttest in der laufenden IDE (#3638, [docs/Selbsttest.md](docs/Selbsttest.md)
 
 ## Kommandozeile
 
-Der Server läuft auch ohne Editor: Linter für Pre-Commit-Hooks und CI (`--check`, als Text, JSON oder SARIF), Formatierer (`--format-check`, `--format-write`), Architekturbericht, Code-Abfragen, Hotspots und betroffene Tests. Alle Parameter: [docs/features/de/Kommandozeile.md](docs/features/de/Kommandozeile.md).
+Der Server läuft auch ohne Editor: Linter für Pre-Commit-Hooks und CI (`--check`, als Text, JSON oder SARIF), Formatierer (`--format-check`, `--format-write`), Prüfläufe auf mehreren Threads (`--threads`, Einstellung `checkThreads`, #2952), Architekturbericht, Code-Abfragen, Hotspots und betroffene Tests. Alle Parameter: [docs/features/de/Kommandozeile.md](docs/features/de/Kommandozeile.md).
 
 ## Wichtig: stdout gehört dem Protokoll
 

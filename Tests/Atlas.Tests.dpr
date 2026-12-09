@@ -131,6 +131,7 @@ uses
   Atlas.Common.Index.NameIndex.Tests in 'Common\Index\Atlas.Common.Index.NameIndex.Tests.pas',
   Atlas.Common.Index.NameFacts.Tests in 'Common\Index\Atlas.Common.Index.NameFacts.Tests.pas',
   Atlas.Common.Checks.Memory.Tests in 'Common\Checks\Atlas.Common.Checks.Memory.Tests.pas',
+  Atlas.Common.Checks.OrderedRun.Tests in 'Common\Checks\Atlas.Common.Checks.OrderedRun.Tests.pas',
   Atlas.Common.Index.Usages.Tests in 'Common\Index\Atlas.Common.Index.Usages.Tests.pas',
   Atlas.Common.Index.UsageCounts.Tests in 'Common\Index\Atlas.Common.Index.UsageCounts.Tests.pas',
   Atlas.Common.Index.UnitFrameworks.Tests in 'Common\Index\Atlas.Common.Index.UnitFrameworks.Tests.pas',

@@ -151,6 +151,7 @@ contains
   Atlas.Common.Checks.Contract in 'Source\Checks\Atlas.Common.Checks.Contract.pas',
   Atlas.Common.Checks.Contract.Refactorings in 'Source\Checks\Atlas.Common.Checks.Contract.Refactorings.pas',
   Atlas.Common.Checks.Memory in 'Source\Checks\Atlas.Common.Checks.Memory.pas',
+  Atlas.Common.Checks.OrderedRun in 'Source\Checks\Atlas.Common.Checks.OrderedRun.pas',
   Atlas.Common.Findings.Suppressions in 'Source\Findings\Atlas.Common.Findings.Suppressions.pas',
   Atlas.Common.Findings.BulkFix in 'Source\Findings\Atlas.Common.Findings.BulkFix.pas',
   Atlas.Common.Findings.Filter in 'Source\Findings\Atlas.Common.Findings.Filter.pas',
