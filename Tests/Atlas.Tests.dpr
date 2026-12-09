@@ -2291,6 +2291,7 @@ uses
   Atlas.IDE.Build.Messages.Adapters.Listener.Tests in 'IDE.Expert\Atlas.IDE.Build.Messages.Adapters.Listener.Tests.pas',
   Atlas.IDE.Build.Messages.Hosting.Texts in '..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Texts.pas',
   Atlas.IDE.Build.Messages.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.Build.Messages.Hosting.Texts.Tests.pas',
+  Atlas.IDE.Build.Messages.Hosting.FilterDialog in '..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.FilterDialog.pas',
   Atlas.IDE.Build.Messages.Hosting.Dialog in '..\Packages\Atlas.IDE.Build\Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Dialog.pas',
   Atlas.IDE.Build.Messages.Hosting.Dialog.Tests in 'IDE.Expert\Atlas.IDE.Build.Messages.Hosting.Dialog.Tests.pas',
   Atlas.Plugin.Build.LastMessages.Tests in 'IDE.Expert\Atlas.Plugin.Build.LastMessages.Tests.pas',

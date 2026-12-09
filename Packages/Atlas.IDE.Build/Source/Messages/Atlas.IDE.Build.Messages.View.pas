@@ -77,7 +77,8 @@ begin
   end;
 end;
 
-/// <summary>Hover-Text zum Folgefehler: Zeile und Nummer der Ursache, bei einer anderen Datei mit ihrem Namen.</summary>
+/// <summary>Hover-Text zum Folgefehler: Zeile und Nummer der Ursache, bei einer anderen Datei mit ihrem Namen.
+/// </summary>
 function FollowUpText(const AItem: TAtlasReportItem; const ALabels: TAtlasMessagesLabels): string;
 begin
   if AnsiSameText(AItem.FollowUp.CauseFile, AItem.Message.FileName) then
