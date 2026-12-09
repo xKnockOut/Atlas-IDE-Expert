@@ -6779,6 +6779,14 @@
       "x-area": "general",
       "x-page": "Index"
     },
+    "CheckThreads": {
+      "type": "integer",
+      "default": 1,
+      "x-key": "checkThreads",
+      "x-area": "general",
+      "x-page": "Index",
+      "x-issue": "#2952"
+    },
     "XmlDocExpand": {
       "type": "string",
       "enum": [

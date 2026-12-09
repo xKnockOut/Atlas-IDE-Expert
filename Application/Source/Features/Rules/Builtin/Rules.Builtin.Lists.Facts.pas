@@ -102,7 +102,6 @@ uses
   Rules.Trees;
 
 const
-  cElementProperties: array[0..4] of string = ('Items', 'Strings', 'Objects', 'Names', 'ValueFromIndex');
   // Abfragen, die die Liste nicht ändern.
   cQueries: array[0..4] of string = ('ContainsKey', 'TryGetValue', 'ContainsValue', 'IndexOf', 'Contains');
 

@@ -112,6 +112,7 @@ begin
   mState.Options.Rules := 'a,b';
   mState.Options.ChangedLines := True;
   mState.Options.ReplayFile := 'r.json';
+  mState.Options.Threads := '4';
   mState.Editor := 'code -g "%file%:%line%"';
   mJson := mState.ToJson;
   try
@@ -124,6 +125,7 @@ begin
   Assert.AreEqual('a,b', mRead.Options.Rules);
   Assert.IsTrue(mRead.Options.ChangedLines);
   Assert.IsFalse(mRead.Options.NoIndex);
+  Assert.AreEqual('4', mRead.Options.Threads, '--threads (#2952) bleibt erhalten');
   Assert.AreEqual('r.json', mRead.Options.ReplayFile);
   Assert.AreEqual('code -g "%file%:%line%"', mRead.Editor);
   Assert.AreEqual('C:\A', mRead.Targets.Items[0].Path);

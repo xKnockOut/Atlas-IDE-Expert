@@ -244,6 +244,7 @@ Atlas.Common.Index.Extractor.TypeText.Tests
 Atlas.Common.Index.Processes.Tests
 Atlas.Common.Index.UsageCounts.Tests
 Atlas.Common.Checks.Memory.Tests
+Atlas.Common.Checks.OrderedRun.Tests
 Atlas.Common.Index.UnitFrameworks.Tests
 Atlas.Common.Index.Accesses.Tests
 Atlas.Common.JsonRpc.CurrentRequest.Tests
@@ -528,6 +529,7 @@ Rules.Builtin.Lists.BeyondKnownCount.Tests
 Rules.Builtin.Lists.EqualsCount.Tests
 Rules.Builtin.Lists.Facts.Tests
 Rules.Builtin.Lists.NegativeCheck.Tests
+Rules.Builtin.Lists.IndexOfUnchecked.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
@@ -631,6 +633,7 @@ Rules.Builtin.Style.MethodOrder.Tests
 Rules.Builtin.Style.Tokens.Tests
 Rules.Builtin.Testing.AreEqual.Tests
 Rules.Builtin.Testing.AssertPass.Tests
+Rules.Builtin.Testing.CategoryRequired.Tests
 Rules.Builtin.Testing.FixedSleep.Tests
 Rules.Builtin.Testing.WillRaise.Tests
 Rules.Builtin.PowerArguments.Tests
