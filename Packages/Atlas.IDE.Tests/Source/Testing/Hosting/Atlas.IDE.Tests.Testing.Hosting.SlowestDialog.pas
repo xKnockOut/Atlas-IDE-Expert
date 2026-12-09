@@ -3,11 +3,13 @@
 // Fenster „Langsamste Tests“ (#1772), ohne Open Tools API:
 //   Langsamste Tests
 //   [ ] Nur langsamer gewordene (2)
-//   Dauer            | vorher (Median) | Verlauf              | Test
-//   1,2 s · langsam  | 1,1 s           | ▃▃▃█ 1,1× langsamer  | Demo.Tests.TRechnerTests.Laden
-//   180 ms           |                 |                      | Demo.Tests.TRechnerTests.Summe.Gross
+//   Dauer           | vorher (Median) | Verlauf             | Setup | Ausführung | TearDown | Test
+//   1,2 s · langsam | 1,1 s           | ▃▃▃█ 1,1× langsamer | 0,9 s | 0,2 s      | 90 ms    | Demo.Tests.….Laden
+//   180 ms          |                 |                     | 10 ms | 160 ms     | 10 ms    | Demo.Tests.…Summe.Gross
 //   Doppelklick springt zum Test. Langsam ab 500 ms.          [Schließen]
-// Die Spalten „vorher (Median)“ und „Verlauf“ und der Filter gehören zum Vergleich mit den Läufen davor (#2398).
+// Die Spalten „vorher (Median)“ und „Verlauf“ und der Filter gehören zum Vergleich mit den Läufen davor (#2398). Die
+// Spalten „Setup“, „Ausführung“ und „TearDown“ (#2619) gibt es nur, wenn der Logger des Testprojekts sie getrennt
+// geschrieben hat (AList.HasPhases); sonst bleibt es bei der Dauer.
 // Die Zeilen kommen fertig aus Atlas.IDE.Tests.Testing.Durations; Doppelklick bzw.
 // Eingabetaste schließt das Fenster und nennt die gewählte Zeile, springen
 // tut der Aufrufer (Editor erst nach dem modalen Fenster).
@@ -33,7 +35,10 @@ type
     cBeforeWidth = 120;
     cSeriesWidth = 210;
     cTestWidth = 400;
+    /// <summary>Spalte „Test“ ohne die Spalten der Zeiten; mit ihnen kommen cPhaseColumns davor.</summary>
     cTestColumn = 3;
+    cPhaseColumns = 3;
+    cPhaseWidth = 90;
     cNoteHeight = 24;
     cCheckHeight = 24;
   private
@@ -44,6 +49,8 @@ type
     FOnlySlower: TCheckBox;
     FClose: TButton;
     FChosen: Integer;
+    /// <summary>Die Liste hat die Spalten für Setup, Ausführung und TearDown (#2619).</summary>
+    FHasPhases: Boolean;
     /// <summary>Indizes in FRows der Zeilen, die die Liste zeigt (mit dem Filter nur die langsamer gewordenen).
     /// </summary>
     function ShownRows: TArray<Integer>;
@@ -83,9 +90,10 @@ var
   mButtons: TAtlasButtonRow;
 begin
   inherited CreateDialog(AOwner, TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestTitle),
-    cDialogWidth);
+    cDialogWidth + cPhaseWidth * cPhaseColumns * Ord(AList.HasPhases));
   FRows := AList.Rows;
   FChosen := -1;
+  FHasPhases := AList.HasPhases;
   FOnlySlower := TCheckBox.Create(Self);
   FOnlySlower.Parent := AddRow(cCheckHeight);
   FOnlySlower.Align := alClient;
@@ -102,8 +110,14 @@ begin
   FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestDuration), cDurationWidth);
   FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestBefore), cBeforeWidth);
   FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestSeries), cSeriesWidth);
+  if FHasPhases then
+  begin
+    FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestSetup), cPhaseWidth);
+    FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestRun), cPhaseWidth);
+    FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestTearDown), cPhaseWidth);
+  end;
   FList.AddColumn(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TestsSlowestTest), cTestWidth);
-  FList.FillColumn(cTestColumn, cTestWidth);
+  FList.FillColumn(cTestColumn + cPhaseColumns * Ord(FHasPhases), cTestWidth);
   FList.OnDblClick := ListDblClick;
   FList.OnKeyDown := ListKeyDown;
   AddNote(cNoteHeight).ShowNote(TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsSlowestHint,
@@ -162,6 +176,12 @@ begin
       mItem.Caption := FRows[mIndex].Caption;
       mItem.SubItems.Add(FRows[mIndex].BeforeText);
       mItem.SubItems.Add(SeriesText(FRows[mIndex]));
+      if FHasPhases then
+      begin
+        mItem.SubItems.Add(FRows[mIndex].SetupText);
+        mItem.SubItems.Add(FRows[mIndex].TestText);
+        mItem.SubItems.Add(FRows[mIndex].TearDownText);
+      end;
       mItem.SubItems.Add(FRows[mIndex].Test);
     end;
   finally

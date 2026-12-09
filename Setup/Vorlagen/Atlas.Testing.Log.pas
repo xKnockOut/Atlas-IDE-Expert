@@ -15,8 +15,13 @@
 //   <Bericht>.atlas-log an (Einstellung tests.log). Ohne sie tut der Logger
 //   nichts, auch nicht beim Lauf von Hand oder im Build-Server.
 // - Je Zeile „Millisekunden<Tab>Art<Tab>Text“: A (Kopf), F+/F- (Fixture),
-//   S+/S- (Setup bzw. TearDown der Fixture), T+/T- (Test), I/W/E (Log-Meldung
-//   mit Stufe). Mehrzeilige Meldungen stehen als mehrere Zeilen.
+//   S+/S- (SetupFixture), G+/G- (TearDownFixture), T+/T- (Test), U+/U- (Setup
+//   des Tests) und D+/D- (TearDown des Tests), jeweils mit dem Namen des Tests,
+//   I/W/E (Log-Meldung mit Stufe). Mehrzeilige Meldungen stehen als mehrere Zeilen.
+// - Ab Format 3 schreibt er Setup und TearDown getrennt (U, D, G; vorher teilten sich
+//   SetupFixture und TearDownFixture die Marke S): Atlas zeigt daraus je Fixture und
+//   je Test, wo die Zeit bleibt (#2619). Ältere Fassungen dieser Unit genügen weiter,
+//   nur ohne die Aufteilung; Atlas weist dann darauf hin.
 // - Ab Format 2 schreibt er vor dem Ende jedes Tests sein Ergebnis (R: P bestanden,
 //   F fehlgeschlagen, E Fehler, I ignoriert, L Leck) mit Meldung (RM) und
 //   Stacktrace (RS). Damit behält Atlas die Ergebnisse der beendeten Tests, wenn es
@@ -40,7 +45,15 @@ type
   TAtlasTestLogger = class(TInterfacedObject, ITestLogger)
   public const
     cSideExtension = '.atlas-log';
-    cFormat = '2';
+    cFormat = '3';
+    cKindSetupFixtureBegin = 'S+';
+    cKindSetupFixtureEnd = 'S-';
+    cKindTearDownFixtureBegin = 'G+';
+    cKindTearDownFixtureEnd = 'G-';
+    cKindTestSetupBegin = 'U+';
+    cKindTestSetupEnd = 'U-';
+    cKindTestTearDownBegin = 'D+';
+    cKindTestTearDownEnd = 'D-';
     cResultPassed = 'P';
     cResultFailed = 'F';
     cResultError = 'E';
@@ -185,12 +198,12 @@ end;
 
 procedure TAtlasTestLogger.OnSetupFixture(const threadId: TThreadID; const fixture: ITestFixtureInfo);
 begin
-  Put('S+', '');
+  Put(cKindSetupFixtureBegin, '');
 end;
 
 procedure TAtlasTestLogger.OnEndSetupFixture(const threadId: TThreadID; const fixture: ITestFixtureInfo);
 begin
-  Put('S-', '');
+  Put(cKindSetupFixtureEnd, '');
 end;
 
 procedure TAtlasTestLogger.OnBeginTest(const threadId: TThreadID; const Test: ITestInfo);
@@ -202,10 +215,12 @@ end;
 
 procedure TAtlasTestLogger.OnSetupTest(const threadId: TThreadID; const Test: ITestInfo);
 begin
+  Put(cKindTestSetupBegin, Test.FullName);
 end;
 
 procedure TAtlasTestLogger.OnEndSetupTest(const threadId: TThreadID; const Test: ITestInfo);
 begin
+  Put(cKindTestSetupEnd, Test.FullName);
 end;
 
 procedure TAtlasTestLogger.OnExecuteTest(const threadId: TThreadID; const Test: ITestInfo);
@@ -245,10 +260,12 @@ end;
 
 procedure TAtlasTestLogger.OnTeardownTest(const threadId: TThreadID; const Test: ITestInfo);
 begin
+  Put(cKindTestTearDownBegin, Test.FullName);
 end;
 
 procedure TAtlasTestLogger.OnEndTeardownTest(const threadId: TThreadID; const Test: ITestInfo);
 begin
+  Put(cKindTestTearDownEnd, Test.FullName);
 end;
 
 procedure TAtlasTestLogger.OnEndTest(const threadId: TThreadID; const Test: ITestResult);
@@ -264,12 +281,12 @@ end;
 
 procedure TAtlasTestLogger.OnTearDownFixture(const threadId: TThreadID; const fixture: ITestFixtureInfo);
 begin
-  Put('S+', '');
+  Put(cKindTearDownFixtureBegin, '');
 end;
 
 procedure TAtlasTestLogger.OnEndTearDownFixture(const threadId: TThreadID; const fixture: ITestFixtureInfo);
 begin
-  Put('S-', '');
+  Put(cKindTearDownFixtureEnd, '');
 end;
 
 procedure TAtlasTestLogger.OnEndTestFixture(const threadId: TThreadID; const results: IFixtureResult);

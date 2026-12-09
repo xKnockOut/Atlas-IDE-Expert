@@ -2235,6 +2235,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Log.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.LastRun.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Log.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Phases.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Phases.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.CaseTable.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.CaseTable.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.BoundaryCases.pas"/>
