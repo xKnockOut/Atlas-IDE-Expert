@@ -16,6 +16,8 @@ type
     [Test]
     procedure FixAllSkipsOverlappingFixes;
     [Test]
+    procedure FixableCountIsTheNumberOfAppliedFixes;
+    [Test]
     procedure FindingInRangeGivesFixAndSuppressions;
     [Test]
     procedure AlternativeFixesCarryNoFixTag;
@@ -98,6 +100,21 @@ begin
   Assert.IsTrue(TRuleCodeActions.FixAll([FindingWith(1, 'a', True), FindingWith(1, 'b', True)], mAction));
   Assert.AreEqual(1, Integer(Length(mAction.Edits)));
   Assert.AreEqual('a', mAction.Edits[0].NewText);
+end;
+
+procedure TRuleCodeActionTests.FixableCountIsTheNumberOfAppliedFixes;
+var
+  mAction: TCodeAction;
+  mFixes: Integer;
+begin
+  Assert.AreEqual(0, TRuleCodeActions.FixableCount(nil), 'ohne Treffer');
+  Assert.AreEqual(0, TRuleCodeActions.FixableCount([FindingWith(0, 'a', False)]), 'nicht sicher');
+  Assert.AreEqual(2, TRuleCodeActions.FixableCount([FindingWith(0, 'a', False), FindingWith(2, 'b', True),
+    FindingWith(4, 'c', True)]), 'zwei sichere');
+  // Überlappende Korrektur zählt nicht: FixAll nimmt sie nicht.
+  Assert.AreEqual(1, TRuleCodeActions.FixableCount([FindingWith(1, 'a', True), FindingWith(1, 'b', True)]));
+  Assert.IsTrue(TRuleCodeActions.FixAll([FindingWith(2, 'b', True), FindingWith(4, 'c', True)], mAction, mFixes));
+  Assert.AreEqual(Integer(Length(mAction.Edits)), mFixes, 'so viele wie Edits');
 end;
 
 procedure TRuleCodeActionTests.FindingInRangeGivesFixAndSuppressions;

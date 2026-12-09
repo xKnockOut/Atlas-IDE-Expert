@@ -6,7 +6,6 @@
 interface
 
 uses
-  Atlas.Text.Lines,
   Atlas.Common.Documents.Contract;
 
 type
@@ -43,7 +42,6 @@ implementation
 uses
   System.SysUtils,
   DUnitX.TestFramework,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache;
 
 { TTestSource }
@@ -133,15 +131,8 @@ begin
 end;
 
 class function TTestSource.SyntaxErrors(const AText: string): Integer;
-var
-  mTree: TSyntaxTree;
 begin
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    Result := Length(mTree.Diagnostics);
-  finally
-    mTree.Free;
-  end;
+  Result := TSyntaxTreeCache.ErrorCount(AText);
 end;
 
 class function TTestSource.Parses(const AText: string): Boolean;

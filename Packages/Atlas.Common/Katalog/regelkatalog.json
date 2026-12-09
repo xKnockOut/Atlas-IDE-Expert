@@ -487,7 +487,7 @@
       "category": "bug",
       "severity": "warning",
       "group": "find-bugs",
-      "description": "A local variable is read on a path where it was never assigned.",
+      "description": "A local variable is read on a path where it was never assigned. The finding carries the way (path): the conditions and loops on the way and the read as numbered steps (①②③), shown in the editor with a bar \"Step n of m\", in the Atlas Findings window as sub-rows, and in --check as path (JSON) and codeFlows (SARIF); setting problems.findingPath.",
       "bad": "var I: Integer;\nbegin\n  if Ok then\n    I := 1;\n  Writeln(I);\nend;",
       "good": "var I: Integer;\nbegin\n  I := 0;\n  if Ok then\n    I := 1;\n  Writeln(I);\nend;",
       "safeFix": false
@@ -2293,7 +2293,7 @@
       "category": "bug",
       "severity": "error",
       "group": "find-bugs",
-      "description": "After X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X) or Dispose(X), X is used again without a new assignment: a method, field, index or X^, with X, and after Free also Assigned(X) (always True) or a second Free. The rule follows the data flow of the routine; an assignment to X, passing X to a routine, @X and after FreeAndNil a check for nil end the path, ways only through a possible exception are left out. Confidence high when release and access stand one after the other in the same block, otherwise medium. No automatic fix; the action jumps to the release.",
+      "description": "After X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X) or Dispose(X), X is used again without a new assignment: a method, field, index or X^, with X, and after Free also Assigned(X) (always True) or a second Free. The rule follows the data flow of the routine; an assignment to X, passing X to a routine, @X and after FreeAndNil a check for nil end the path, ways only through a possible exception are left out. Confidence high when release and access stand one after the other in the same block, otherwise medium. No automatic fix; the action jumps to the release. The finding carries the way (path): the conditions and loops on the way, the release and the access as numbered steps (①②③), shown in the editor with a bar \"Step n of m\", in the Atlas Findings window as sub-rows, and in --check as path (JSON) and codeFlows (SARIF); setting problems.findingPath.",
       "bad": "Bericht.Free;\nProtokoll.Add('Seiten: ' + IntToStr(Bericht.Seiten));",
       "good": "Protokoll.Add('Seiten: ' + IntToStr(Bericht.Seiten));\nBericht.Free;",
       "safeFix": false
@@ -3749,7 +3749,7 @@
       "category": "code-smell",
       "severity": "warning",
       "group": "threads",
-      "description": "Sleep, WaitFor, WaitForSingleObject, WaitForMultipleObjects or Wait in methods of forms and frames (classes that inherit from TForm, TCustomForm, TFrame or TCustomFrame) and in event handlers (methods with a Sender parameter) outside thread classes. The user interface freezes while the call waits; if the other thread waits for Synchronize, the program hangs. WaitFor without a timeout on a variable names the risk of the Synchronize deadlock. Sleep, WaitForSingleObject and WaitForMultipleObjects count only without a receiver (or with Winapi.Windows), WaitFor and Wait only on a receiver. A literal timeout below maxSleepMs (Sleep(10), WaitForSingleObject(H, 0)) stays silent, except a short Sleep in a waiting loop without Application.ProcessMessages. Anonymous methods are skipped (TTask.Run, TThread.Queue), nested routines belong to their method. Medium confidence. No quick fix: move the work into TTask.Run and report the result with TThread.Queue.",
+      "description": "Sleep, WaitFor, WaitForSingleObject, WaitForMultipleObjects or Wait in methods of forms and frames (classes that inherit from TForm, TCustomForm, TFrame or TCustomFrame) and in event handlers (methods with a Sender parameter) outside thread classes. The user interface freezes while the call waits; if the other thread waits for Synchronize, the program hangs. WaitFor without a timeout on a variable names the risk of the Synchronize deadlock. Sleep, WaitForSingleObject and WaitForMultipleObjects count only without a receiver (or with Winapi.Windows), WaitFor and Wait only on a receiver. A literal timeout below maxSleepMs (Sleep(10), WaitForSingleObject(H, 0)) stays silent, except a short Sleep in a waiting loop without Application.ProcessMessages. Anonymous methods are skipped (TTask.Run, TThread.Queue), nested routines belong to their method. Calls in helper routines count too, also in other units: the finding stands at the blocking call and names the chain from the entry point of the main thread (maxDepth call levels, default 3; 0 reports only the entry point itself, as before 2.5). Entry points (entryPoints): event handlers, methods of forms and frames, Timer of TTimer descendants and methods assigned to an OnTimer, Paint, CreateWnd and WndProc of controls, methods of classes that implement ToolsAPI notifiers. The chain ends at a call in an anonymous method (TTask.Run, TThread.CreateAnonymousThread, TParallel.For), in a thread class, in a cycle and at a call through an interface or virtual method that the index knows with more than one implementation; with exactly one implementation the finding has medium confidence. If several entry points reach the call, the finding names the shortest chain and counts the others. The hover lists every link with file and line. ioCalls name calls that block only in some situations: TFile.*, TDirectory.GetFiles and TStringList.LoadFromFile in a loop, synchronous HTTP calls (TNetHTTPClient, THTTPClient, TIdHTTP) anywhere. Chains need the project of the unit and a complete index; without them only calls in the entry point itself are reported. The search looks only in the projects that compile the unit, and only as far as it stays cheap: a name used in more than 16 files and callers beyond 24 files read for one routine stay unseen. Medium confidence for calls in the entry point itself, high for chains through certain calls. No quick fix: move the work into TTask.Run and report the result with TThread.Queue.",
       "bad": "procedure TfrmHaupt.btnExportClick(Sender: TObject);\nbegin\n  FExport.Start;\n  FExport.WaitFor;\nend;",
       "good": "procedure TfrmHaupt.btnExportClick(Sender: TObject);\nbegin\n  btnExport.Enabled := False;\n  TTask.Run(\n    procedure\n    begin\n      FExport.Ausfuehren;\n      TThread.Queue(nil, procedure begin btnExport.Enabled := True; end);\n    end);\nend;",
       "options": [
@@ -3770,6 +3770,52 @@
             "Wait"
           ],
           "description": "Calls that block. Other names are reported regardless of their arguments."
+        },
+        {
+          "name": "maxDepth",
+          "type": "integer",
+          "default": 3,
+          "description": "Call levels from the entry point of the main thread in which blocking calls of helper routines are reported; 0 reports only calls in the entry point itself (behavior up to 2.4) and ignores ioCalls."
+        },
+        {
+          "name": "ioCalls",
+          "type": "string-list",
+          "default": [
+            "TFile.*",
+            "TDirectory.GetFiles",
+            "TDirectory.GetDirectories",
+            "TDirectory.GetFileSystemEntries",
+            "TStringList.LoadFromFile",
+            "TNetHTTPClient.Get",
+            "THTTPClient.Get",
+            "TNetHTTPClient.Post",
+            "THTTPClient.Post",
+            "TNetHTTPClient.Put",
+            "THTTPClient.Put",
+            "TNetHTTPClient.Delete",
+            "THTTPClient.Delete",
+            "TNetHTTPClient.Head",
+            "THTTPClient.Head",
+            "TNetHTTPClient.Patch",
+            "THTTPClient.Patch",
+            "TNetHTTPClient.Execute",
+            "THTTPClient.Execute",
+            "TIdHTTP.Get",
+            "TIdHTTP.Post"
+          ],
+          "description": "Calls that block only in some situations, as Type.Method (Type.* for every method of the type name in the call). File calls count in a loop, calls whose type name contains HTTP anywhere. An empty list turns them off."
+        },
+        {
+          "name": "entryPoints",
+          "type": "string-list",
+          "default": [
+            "handlers",
+            "forms",
+            "timers",
+            "paint",
+            "notifiers"
+          ],
+          "description": "Entry points of the main thread: handlers, forms, timers, paint, notifiers. An empty list selects all."
         }
       ],
       "safeFix": false
@@ -5678,6 +5724,17 @@
       "bad": "mList := TStringList.Create;\nmList.Add('a');\nmList.Add('b');\nS := mList[2];  // only 0..1",
       "good": "S := mList[1];  // or add the third item first",
       "safeFix": false
+    },
+    {
+      "id": "index-equals-count",
+      "name": "Index equal to Count or Length",
+      "category": "bug",
+      "severity": "error",
+      "group": "find-bugs",
+      "description": "An index that is exactly X.Count, Length(X) or one of them plus a constant K >= 0, where X is the very object that is indexed: with zero-based lists and arrays the access is always at least one past the end, without any data flow (EListError, EStringListError, with {$R+} ERangeError for arrays). Reported: X[...], X.Items[...], X.Strings[...], X.Objects[...], X.Names[...], X.ValueFromIndex[...] (reading and writing) and the methods Delete, Exchange and Move of TStrings and TList. X must be a plain name or chain (no call, no index) whose type is surely TStrings, TStringList, TList, TList<T>, TObjectList<T> or a related list of the RTL, or a dynamic array (TArray<T>, array of T); strings only with {$ZEROBASEDSTRINGS ON} (otherwise S[Length(S)] is the last character). Silent for unknown types, own classes (also with their own default property), another object in the index (A[B.Count]), dictionaries, Length of a list, Count - 1 and Insert(Count, ...), which is allowed. High confidence. Quick fix (safe, only when the index is exactly Count or Length): append - 1; for dynamic arrays High(X).",
+      "bad": "mLast := AList[AList.Count];\nmValue := AItems[Length(AItems)];",
+      "good": "mLast := AList[AList.Count - 1];\nmValue := AItems[High(AItems)];",
+      "safeFix": true
     },
     {
       "id": "ignored-result",

@@ -14,9 +14,9 @@ uses
 type
   /// <summary>Farbe eines Knopfs: Akzent, grau, grün, rot oder gelb.</summary>
   TAtlasTestLensTone = (Accent, Muted, Passed, Failed, Warn);
-  /// <summary>Knopf einer Marke: ausführen, „Debuggen“ (#585), „Vergleichen“ (#1779), „Tabelle“ (#1879); die
-  /// Marken „getestet von“ und „n von m“ haben nur Run.</summary>
-  TAtlasTestLensButton = (Run, Debug, Compare, Table);
+  /// <summary>Knopf einer Marke: ausführen, „Debuggen“ (#585), „Vergleichen“ (#1779), „Tabelle“ (#1879),
+  /// „Benchmark messen“ (#2622); die Marken „getestet von“ und „n von m“ haben nur Run.</summary>
+  TAtlasTestLensButton = (Run, Debug, Compare, Table, Benchmark);
 
   /// <summary>Ein Knopf; Caption '' = keiner.</summary>
   TAtlasTestLensPill = record

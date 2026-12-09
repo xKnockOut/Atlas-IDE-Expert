@@ -60,6 +60,8 @@ type
     procedure DebugSelectionOfOneAndMany;
     [Test]
     procedure SeriesSubjectAndShuffleNames;
+    [Test]
+    procedure BenchmarkNamesOfChosenNodes;
   end;
 
   [TestFixture]
@@ -597,6 +599,35 @@ begin
   mNames := TAtlasTestExplorerChoice.ShuffleNames(mUnits, mNodes, TArray<Integer>.Create(cAddiert, cTeilt));
   Assert.AreEqual(3, Integer(Length(mNames)));
 end;
+
+procedure TAtlasTestExplorerChoiceTests.BenchmarkNamesOfChosenNodes;
+const
+  cBenchUnit = 0;
+  cBenchSlow = 2;
+  cBenchFast = 3;
+var
+  mUnits: TArray<TAtlasTestUnitInput>;
+  mNodes: TArray<TAtlasTestNode>;
+  mNames: TArray<string>;
+begin
+  mUnits := TArray<TAtlasTestUnitInput>.Create(Default(TAtlasTestUnitInput));
+  mUnits[0].FileName := cFile;
+  mUnits[0].Found := TDUnitXSource.Scan(TArray<string>.Create('unit Demo.Bench;', 'interface', 'type',
+    '  [TestFixture]', '  TBench = class', '  public', '    [Test]', '    [Category(''Benchmark'')]',
+    '    procedure Slow;', '    [Test]', '    procedure Fast;', '  end;', 'implementation', 'end.'));
+  mNodes := TAtlasTestExplorer.Build(mUnits, nil);
+  mNames := TAtlasTestExplorerChoice.BenchmarkNames(mUnits, mNodes, TArray<Integer>.Create(cBenchUnit), 'Benchmark');
+  Assert.AreEqual(1, Integer(Length(mNames)), 'die Testunit bringt nur ihre Benchmarks');
+  Assert.AreEqual('Demo.Bench.TBench.Slow', mNames[0]);
+  mNames := TAtlasTestExplorerChoice.BenchmarkNames(mUnits, mNodes, TArray<Integer>.Create(cBenchSlow, cBenchUnit),
+    'Benchmark');
+  Assert.AreEqual(1, Integer(Length(mNames)), 'ein Name nicht doppelt');
+  mNames := TAtlasTestExplorerChoice.BenchmarkNames(mUnits, mNodes, TArray<Integer>.Create(cBenchFast), 'Benchmark');
+  Assert.AreEqual(0, Integer(Length(mNames)), 'ein Test ohne die Kategorie');
+  mNames := TAtlasTestExplorerChoice.BenchmarkNames(mUnits, mNodes, TArray<Integer>.Create(cBenchUnit), 'Messung');
+  Assert.AreEqual(0, Integer(Length(mNames)), 'andere Kategorie');
+end;
+
 { TAtlasTestExplorerLayoutTests }
 
 const

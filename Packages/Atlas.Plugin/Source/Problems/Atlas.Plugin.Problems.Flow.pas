@@ -44,6 +44,8 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Problems.IdeErrors,
   Atlas.Plugin.Problems.InlineHints,
+  Atlas.Plugin.Problems.UnitSummary,
+  Atlas.Plugin.Problems.TypingHold,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Deadline;
 
@@ -90,6 +92,10 @@ type
     // Fehler der IDE (#1819): mögliche Fehlalarme je Stelle einmal protokollieren; zuletzt abgefragt?
     FIdeJournal: TAtlasIdeErrorJournal;
     FIdeErrorsOn: Boolean;
+    // Zahlen des Servers je Datei für die Leiste oben im Editor (#2571).
+    FFacts: TAtlasUnitFactsLedger;
+    // Neue Hinweise und Warnungen in der getippten Routine erst nach einer Tipp-Pause zeigen (#2573).
+    FHold: TAtlasTypingHold;
     // Stand der Projektprüfung des Servers (#1247) und wann der letzte Lauf endete (TAtlasTicks, 0 = nie).
     FRun: TLspWorkspaceRun;
     FRunFinishedAt: UInt64;
@@ -102,6 +108,13 @@ type
     /// <summary>Nach der Prüfung von AFileName: Fehler der IDE abfragen und mögliche Fehlalarme protokollieren;
     /// ausgeschaltet nichts.</summary>
     procedure QueryIdeErrors(const AFileName: string);
+    /// <summary>problems.typingHoldMs und problems.typingHoldSeverity übernehmen; mit problems.update save oder
+    /// manual und bei 0 aus (Zurückgehaltenes erscheint dann).</summary>
+    procedure ApplyHold(const ASettings: TAtlasPluginSettings);
+    /// <summary>Befunde von AReport, die die Anzeige jetzt bekommt (ohne die zurückgehaltenen).</summary>
+    function Shown(const APull: TAtlasProblemsPull; const AReport: TLspDiagnosticReport): TArray<TAtlasProblem>;
+    /// <summary>Zurückgehaltene Antwort von AFileName in den Speicher übernehmen.</summary>
+    procedure Release(const AFileName: string);
   public
     /// <summary>AEditors liefert die Fehler der IDE, ATexts (nicht übernommen) den aktuellen Text.</summary>
     constructor Create(const AEditors: IAtlasProblemsEditors; ATexts: TAtlasProblemsTexts;
@@ -122,9 +135,23 @@ type
     /// <summary>Stand der Projektprüfung des Servers (#1247); AFinishedAgoMs = Zeit seit dem Ende des letzten Laufs
     /// (High(UInt64) ohne). False, solange der Server keinen Stand gemeldet hat.</summary>
     function ProjectRun(out ARun: TLspWorkspaceRun; out AFinishedAgoMs: UInt64): Boolean;
+    /// <summary>Befundzahlen von AFileName für die Leiste oben im Editor (#2571): Zähler wie in der Statusleiste und
+    /// die Zahlen des Servers. False, solange der Server die Datei nicht vollständig geprüft hat.</summary>
+    function UnitSummary(const AFileName: string; out AView: TAtlasUnitSummaryView): Boolean;
+    /// <summary>Fehlen die Zahlen des Servers zur letzten vollständigen Prüfung von AFileName, und wurden sie dazu
+    /// noch nicht gefragt? Dann holt der Ablauf sie mit einer Anfrage ohne Änderung nach.</summary>
+    function FactsDue(const AFileName: string): Boolean;
+    /// <summary>Der Text von AEditor hat sich gegenüber AOldText geändert (#2573): Die Routine, in der getippt wird,
+    /// ist bis zur Ruhe das Ziel des Zurückhaltens.</summary>
+    procedure Edited(const AOldText: string; const AEditor: TAtlasProblemsEditor);
+    /// <summary>Zurückgehaltenes erscheinen lassen, wenn die Ruhezeit um ist, die Schreibmarke die Routine
+    /// verlassen hat, gespeichert wurde oder eine andere Datei vorn steht (#2573).</summary>
+    procedure ReleaseHeld(const AEditor: TAtlasProblemsEditor);
     /// <summary>Zähler aller Befunde in AStore wie in der Liste (#509).</summary>
     class function CountsOf(AStore: TAtlasProblemStore): TAtlasProblemCounts; static;
     property Store: TAtlasProblemStore read FStore;
+    /// <summary>Entscheidung des Zurückhaltens (#2573).</summary>
+    property Hold: TAtlasTypingHold read FHold;
     /// <summary>Letzte Prüfung einer Datei (#909).</summary>
     property LastCheck: TAtlasProblemsCheck read FLastCheck;
   end;
@@ -175,7 +202,11 @@ type
     function PullDue(const ASettings: TAtlasPluginSettings; const AFileName, AText: string;
       AModified: Boolean): Boolean;
     /// <summary>Alle anderen abgeglichenen Dateien: Ihre Compilermeldungen können neu sein.</summary>
-    function OtherPulls(const AFileName: string): TAtlasProblemsPulls;
+    function OtherPulls(const AFileName: string; AWantFacts: Boolean): TAtlasProblemsPulls;
+    /// <summary>Fehlen die Zahlen des Servers für die Leiste oben im Editor (#2571) zur geprüften Fassung des Texts?
+    /// Dann geht eine Anfrage ohne Änderung nur dafür hinaus; ein anderer Text bleibt der Prüfung nach problems.update
+    /// überlassen.</summary>
+    function FactsDue(const ASettings: TAtlasPluginSettings; const AEditor: TAtlasProblemsEditor): Boolean;
     /// <summary>In der IDE geschlossene Dateien beim Server schließen.</summary>
     procedure CloseUnopened;
   public
@@ -201,10 +232,13 @@ implementation
 
 uses
   System.SysUtils,
+  System.Math,
+  Atlas.Text.Diff,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Plan,
   Atlas.Plugin.Problems.Refresh,
-  Atlas.Plugin.Settings.ProblemsUpdate;
+  Atlas.Plugin.Settings.ProblemsUpdate,
+  Atlas.Plugin.Settings.ProblemsTypingHold;
 
 { TAtlasProblemsTexts }
 
@@ -326,10 +360,14 @@ begin
   FLog := ALog;
   FStore := TAtlasProblemStore.Create;
   FIdeJournal := TAtlasIdeErrorJournal.Create;
+  FFacts := TAtlasUnitFactsLedger.Create;
+  FHold := TAtlasTypingHold.Create;
 end;
 
 destructor TAtlasProblemsResults.Destroy;
 begin
+  FHold.Free;
+  FFacts.Free;
   FIdeJournal.Free;
   FStore.Free;
   inherited Destroy;
@@ -342,6 +380,104 @@ begin
   // Meldungen gelöschter Zeilen fallen weg statt blass auf die Folgezeile zu rutschen (#1818, editor.trackLines).
   FStore.DropDeletedLines := TAtlasProblemsPlan.DropDeletedLines(ASettings);
   ApplyIdeErrors;
+  ApplyHold(ASettings);
+end;
+
+procedure TAtlasProblemsResults.ApplyHold(const ASettings: TAtlasPluginSettings);
+var
+  mMs: Integer;
+  mFile: string;
+begin
+  mMs := 0;
+  if TAtlasProblemsUpdateSetting.Parse(ASettings.ProblemsUpdate) = TAtlasProblemsUpdate.Live then
+  begin
+    mMs := ASettings.ProblemsTypingHoldMs;
+  end;
+  if (mMs <= 0) and FHold.Enabled then
+  begin
+    // Ausgeschaltet: Was zurückgehalten wird, erscheint, bevor die Entscheidung alles vergisst.
+    for mFile in FHold.HeldFiles do
+    begin
+      Release(mFile);
+    end;
+  end;
+  FHold.Configure(mMs, TAtlasTypingHoldSetting.Parse(ASettings.ProblemsTypingHoldSeverity));
+end;
+
+function TAtlasProblemsResults.Shown(const APull: TAtlasProblemsPull;
+  const AReport: TLspDiagnosticReport): TArray<TAtlasProblem>;
+var
+  mNow: UInt64;
+begin
+  Result := AReport.Problems;
+  mNow := TAtlasTicks.Now;
+  if FHold.Active(APull.FileName, mNow) then
+  begin
+    Result := FHold.Filter(APull.FileName, APull.Text, AReport.ResultId, AReport.Problems,
+      FStore.ForFile(APull.FileName), mNow);
+  end
+  else
+  begin
+    FHold.Drop(APull.FileName);
+  end;
+end;
+
+procedure TAtlasProblemsResults.Release(const AFileName: string);
+var
+  mText, mResultId, mCurrent: string;
+  mProblems: TArray<TAtlasProblem>;
+begin
+  if not FHold.Take(AFileName, mText, mResultId, mProblems) or not FStore.Contains(AFileName) then
+  begin
+    Exit;
+  end;
+  FStore.Update(AFileName, mText, True, mProblems, mResultId, False);
+  // Inzwischen weitergetippt: Positionen auf den aktuellen Text bringen.
+  if FTexts.Seen(AFileName, mCurrent) and (mCurrent <> mText) then
+  begin
+    FStore.Edit(AFileName, mCurrent);
+  end;
+end;
+
+procedure TAtlasProblemsResults.Edited(const AOldText: string; const AEditor: TAtlasProblemsEditor);
+var
+  mFirst, mSuffix, mOldCount, mNewCount: Integer;
+  mFile, mText: string;
+  mLocate: TAtlasHoldLocate;
+begin
+  if not FHold.Enabled then
+  begin
+    Exit;
+  end;
+  TTextDiff.CommonPrefixSuffix(AOldText, AEditor.Text, mFirst, mSuffix, mOldCount, mNewCount);
+  mFile := AEditor.FileName;
+  mText := AEditor.Text;
+  mLocate :=
+    function(ALine: Integer): TAtlasLineRange
+    begin
+      Result := FEditors.RoutineAt(mFile, mText, ALine);
+    end;
+  FHold.Edited(mFile, mFirst, Max(mFirst, mNewCount - mSuffix - 1), mNewCount - mOldCount, mLocate, TAtlasTicks.Now);
+end;
+
+procedure TAtlasProblemsResults.ReleaseHeld(const AEditor: TAtlasProblemsEditor);
+var
+  mDue: Boolean;
+  mFile: string;
+begin
+  if not FHold.Enabled then
+  begin
+    Exit;
+  end;
+  mDue := FHold.ReleaseDue(AEditor.FileName, AEditor.CaretLine - 1, AEditor.Modified, TAtlasTicks.Now);
+  for mFile in FHold.HeldFiles do
+  begin
+    // Eine andere Datei vorn: Was sie zurückhält, erscheint.
+    if mDue or not SameText(mFile, AEditor.FileName) then
+    begin
+      Release(mFile);
+    end;
+  end;
 end;
 
 procedure TAtlasProblemsResults.Document(const ASettings: TAtlasPluginSettings; const APull: TAtlasProblemsPull;
@@ -358,15 +494,32 @@ begin
   FLastCheck.At := Now;
   if not AReport.Unchanged then
   begin
-    FStore.Update(APull.FileName, APull.Text, True, AReport.Problems, AReport.ResultId, APull.ReplaceCompiler);
+    FStore.Update(APull.FileName, APull.Text, True, Shown(APull, AReport), AReport.ResultId, APull.ReplaceCompiler);
     // Inzwischen weitergetippt: Positionen auf den aktuellen Text bringen.
     if FTexts.Seen(APull.FileName, mCurrent) and (mCurrent <> APull.Text) then
     begin
       FStore.Edit(APull.FileName, mCurrent);
     end;
   end;
+  FFacts.Take(APull.FileName, AReport.ResultId, APull.WantFacts, AReport.Unchanged, APull.Facts);
   // Auch ohne neue Befunde: Error Insight der IDE kann sich seit der letzten Prüfung geändert haben.
   QueryIdeErrors(APull.FileName);
+end;
+
+function TAtlasProblemsResults.UnitSummary(const AFileName: string; out AView: TAtlasUnitSummaryView): Boolean;
+begin
+  AView := Default(TAtlasUnitSummaryView);
+  Result := FStore.Contains(AFileName) and TAtlasUnitSummaryPlan.Complete(FStore.ResultId(AFileName));
+  if Result then
+  begin
+    AView := TAtlasUnitSummaryView.Create(TAtlasInlineDiagnostics.Counts(FStore.ForFile(AFileName)),
+      FFacts.Facts(AFileName));
+  end;
+end;
+
+function TAtlasProblemsResults.FactsDue(const AFileName: string): Boolean;
+begin
+  Result := FStore.Contains(AFileName) and FFacts.Due(AFileName, FStore.ResultId(AFileName));
 end;
 
 procedure TAtlasProblemsResults.Workspace(const ASettings: TAtlasPluginSettings;
@@ -470,6 +623,7 @@ end;
 procedure TAtlasProblemsFlow.DropAll;
 begin
   FResults.Store.Clear;
+  FResults.Hold.Clear;
   FTexts.Clear;
 end;
 
@@ -529,6 +683,7 @@ begin
     mPull.FileName := mFile;
     mPull.Text := mText;
     mPull.ReplaceCompiler := not FResults.Store.Contains(mFile);
+    mPull.WantFacts := ASettings.ProblemsUnitSummary;
     mPulls := mPulls + [mPull];
   end;
   FServer.Pull(mPulls);
@@ -601,7 +756,8 @@ var
   mPulls: TAtlasProblemsPulls;
 begin
   mRefresh := FServer.RefreshCount <> FRefreshSeen;
-  mChanged := PullDue(ASettings, AEditor.FileName, AEditor.Text, AEditor.Modified);
+  mChanged := PullDue(ASettings, AEditor.FileName, AEditor.Text, AEditor.Modified) or
+    FactsDue(ASettings, AEditor);
   if not (mRefresh or mChanged) or not FServer.Idle then
   begin
     Exit;
@@ -609,10 +765,12 @@ begin
   TAtlasProblemsCheckRequest.Clear;
   FServer.Sync(AEditor.FileName, AEditor.Text);
   FTexts.MarkPulled(AEditor.FileName, AEditor.Text);
+  FResults.Hold.Pulled(AEditor.FileName);
   mPull := Default(TAtlasProblemsPull);
   mPull.FileName := AEditor.FileName;
   mPull.Text := AEditor.Text;
   mPull.ReplaceCompiler := mRefresh or not FResults.Store.Contains(AEditor.FileName);
+  mPull.WantFacts := ASettings.ProblemsUnitSummary;
   if not mPull.ReplaceCompiler then
   begin
     mPull.PreviousId := FResults.Store.ResultId(AEditor.FileName);
@@ -621,9 +779,18 @@ begin
   if mRefresh then
   begin
     FRefreshSeen := FServer.RefreshCount;
-    mPulls := mPulls + OtherPulls(AEditor.FileName);
+    mPulls := mPulls + OtherPulls(AEditor.FileName, ASettings.ProblemsUnitSummary);
   end;
   FServer.Pull(mPulls);
+end;
+
+function TAtlasProblemsFlow.FactsDue(const ASettings: TAtlasPluginSettings;
+  const AEditor: TAtlasProblemsEditor): Boolean;
+var
+  mKnown: string;
+begin
+  Result := ASettings.ProblemsUnitSummary and FTexts.Pulled(AEditor.FileName, mKnown) and (mKnown = AEditor.Text) and
+    FResults.FactsDue(AEditor.FileName);
 end;
 
 function TAtlasProblemsFlow.PullDue(const ASettings: TAtlasPluginSettings; const AFileName, AText: string;
@@ -644,7 +811,7 @@ begin
     ASettings.ProblemsLiveDelayMs);
 end;
 
-function TAtlasProblemsFlow.OtherPulls(const AFileName: string): TAtlasProblemsPulls;
+function TAtlasProblemsFlow.OtherPulls(const AFileName: string; AWantFacts: Boolean): TAtlasProblemsPulls;
 var
   mOther, mOtherText: string;
   mPull: TAtlasProblemsPull;
@@ -658,6 +825,7 @@ begin
       mPull.FileName := mOther;
       mPull.Text := mOtherText;
       mPull.ReplaceCompiler := True;
+      mPull.WantFacts := AWantFacts;
       Result := Result + [mPull];
     end;
   end;
@@ -673,6 +841,7 @@ begin
     begin
       FServer.Close(mFileName);
       FTexts.Forget(mFileName);
+      FResults.Hold.Forget(mFileName);
     end;
   end;
 end;
@@ -699,6 +868,8 @@ end;
 procedure TAtlasProblemsFlow.Tick(const ASettings: TAtlasPluginSettings);
 var
   mEditor: TAtlasProblemsEditor;
+  mOldText: string;
+  mHadText: Boolean;
 begin
   FServer.Collect;
   if Halted(ASettings) then
@@ -713,11 +884,17 @@ begin
     Exit;
   end;
   // Markierungen wandern mit, bevor neue Diagnosen da sind.
+  mHadText := FTexts.Seen(mEditor.FileName, mOldText);
   if FTexts.Track(mEditor) then
   begin
     FResults.Store.Edit(mEditor.FileName, mEditor.Text);
     FChangedAt := TAtlasTicks.Now;
+    if mHadText then
+    begin
+      FResults.Edited(mOldText, mEditor);
+    end;
   end;
+  FResults.ReleaseHeld(mEditor);
   if FServer.Connect(FRetryAt.Reached) = 0 then
   begin
     FRetryAt := TAtlasDeadline.After(cStartRetryMs);

@@ -45,6 +45,7 @@ type
     destructor Destroy; override;
     function CanFixAll: Boolean;
     procedure FixAll(const ARule: string; const AFindings: TArray<TAtlasFinding>);
+    procedure FixUnit(const AFileName: string);
   end;
 
 implementation
@@ -59,6 +60,8 @@ uses
 const
   /// <summary>Der Server prüft alle Dateien der Regel; das dauert länger als ein Befehl sonst.</summary>
   cFixTimeoutMs = 300000;
+  /// <summary>Regelangabe von atlas.server.fixFindings für alle Regeln (#2571).</summary>
+  cAllRules = 'all';
 
 /// <summary>Vorschau zur Antwort von atlas.server.fixFindings und die gewählten Dateien anwenden.</summary>
 procedure ShowPreview(const AServices: TAtlasBulkFixServices; const ARule: string; AAnswer: TJSONValue);
@@ -176,6 +179,20 @@ begin
   end;
   if not FServices.Ask(TAtlasBulkFixPreview.cCommand, TAtlasBulkFixPreview.ArgumentsJson(ARule, mFiles),
     cFixTimeoutMs, FixAnswer(FServices, ARule)) then
+  begin
+    FServices.Message(TAtlasStrings.Text(TAtlasTextId.ProblemsNoServer));
+  end;
+end;
+
+procedure TAtlasIdeRulesBulkFix.FixUnit(const AFileName: string);
+begin
+  if not CanFixAll or (AFileName = '') then
+  begin
+    Exit;
+  end;
+  // Die Vorschau nennt die Datei statt einer Regel.
+  if not FServices.Ask(TAtlasBulkFixPreview.cCommand, TAtlasBulkFixPreview.ArgumentsJson(cAllRules, [AFileName]),
+    cFixTimeoutMs, FixAnswer(FServices, ExtractFileName(AFileName))) then
   begin
     FServices.Message(TAtlasStrings.Text(TAtlasTextId.ProblemsNoServer));
   end;

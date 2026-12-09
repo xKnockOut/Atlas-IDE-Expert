@@ -2242,6 +2242,21 @@
       "x-captionEn": "Runs kept per test",
       "x-issue": "#1773"
     },
+    "TestsBenchmarkRuns": {
+      "description": "Läufe je Benchmark-Messung nach dem Aufwärmlauf (3 bis 50): „Benchmark messen“ an der Testlinse eines Tests oder einer Fixture mit der Kategorie aus tests.benchmark.category (atlas.json, Vorgabe Benchmark) startet das Testprogramm einmal zum Aufwärmen und dann so oft nacheinander (ohne neuen Build); Atlas wertet die Dauer je Test aus dem Bericht aus (Median, Streuung, kleinster und größter Wert, Ausreißer) und vergleicht mit dem letzten gespeicherten Ergebnis eines anderen Commits.",
+      "type": "integer",
+      "default": 7,
+      "minimum": 3,
+      "maximum": 50,
+      "x-key": "tests.benchmark.runs",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Zahl",
+      "x-caption": "Läufe je Benchmark-Messung",
+      "x-captionEn": "Runs per benchmark measurement",
+      "x-issue": "#2622"
+    },
     "TestsWindow": {
       "description": "Andockbares Fenster „Atlas-Tests“ (Ansicht › Atlas, Atlas-Menü, Befehlspalette) mit allen Tests des Testprojekts: Baum Testunit › Fixture › Test › Fall mit Stand (grün, rot, gelb, grau für nicht gelaufen bzw. veraltet), Zählern und Dauer, Filtern, Suche und Mehrfachauswahl zum Ausführen oder Debuggen; unten Meldung, erwartet, erhalten und Stacktrace mit anklickbaren Zeilen. Aus: kein Menüeintrag, das Fenster wird nicht wiederhergestellt.",
       "type": "boolean",
@@ -4024,6 +4039,19 @@
       "description": "Die Willkommensseite bietet bei einem Projekt mit Skripten (Tools, Scripts, Build, Wurzel) oder CI-Schritten, aber ohne Projektaufgaben, die Schnellaktion „Aufgaben einrichten …“ an. Der Befehl „Projektaufgaben einrichten …“ gilt immer",
       "x-issue": "#2298"
     },
+    "TasksRunOnSave": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "taskRunner.runOnSave",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "taskRunner.enabled",
+      "x-caption": "Aufgaben nach dem Speichern",
+      "x-captionEn": "Tasks after saving",
+      "x-control": "Kontrollkästchen",
+      "description": "Aufgaben mit runOn \"save\" in der atlas.json starten 2 s nach dem Speichern einer Datei, die auf ihre Masken (files) passt; läuft die Aufgabe schon, wird sie abgebrochen und neu gestartet. Nicht während eines Builds, des Debuggers oder einer Compilerprüfung; Vorgemerktes läuft danach einmal. Aus = nur von Hand",
+      "x-issue": "#2299"
+    },
     "BuildSummary": {
       "type": "boolean",
       "default": true,
@@ -5345,6 +5373,69 @@
       "x-page": "Prüfregeln",
       "x-node": "rules.window",
       "description": "Probleme zusätzlich im Meldungsfenster (Gruppe „Atlas-Probleme“) auflisten; seit dem Fenster „Atlas-Prüfung“ Vorgabe aus."
+    },
+    "ProblemsFindingPath": {
+      "type": "boolean",
+      "default": true,
+      "description": "Weg eines Datenflussbefunds (use-after-free, possibly-uninitialized) zeigen: Bedingungen, Schleifen, Freigabe und Zugriff als nummerierte Schritte ①②③ im Editor mit der Leiste „◀ Schritt n von m ▶ ✕“, als Unterzeilen im Fenster „Atlas-Prüfung“ und mit „Pfad zeigen“ im Hover.",
+      "x-key": "problems.findingPath",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Schalter „Weg des Befunds zeigen“",
+      "x-issue": "#2574"
+    },
+    "ProblemsUnitSummary": {
+      "type": "boolean",
+      "default": true,
+      "description": "Schlanke Leiste oben im Editor je Unit, nach der ersten Prüfung und nur, wenn es etwas zu sagen gibt: „2 Fehler · 7 Warnungen · 12 Hinweise – 9 automatisch behebbar · 31 in der Baseline“ mit „Alle behebbaren beheben“ (Vorschau, ein Rückgängig-Schritt je Datei) und ✕ (blendet die Leiste dieser Unit bis zum Ende der Sitzung aus). Ein Klick auf eine Zahl öffnet das Fenster „Atlas-Prüfung“ mit dem Bereich „Aktuelle Datei“ und dem Filter dieser Art. Mit problems.update save oder manual zeigt sie den Stand der letzten Prüfung.",
+      "x-key": "problems.unitSummary",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Schalter „Zusammenfassung oben im Editor zeigen“",
+      "x-issue": "#2571"
+    },
+    "ProblemsUnitSummaryMin": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999,
+      "default": 1,
+      "description": "Ab wie vielen Befunden einer Unit die Leiste oben im Editor erscheint (1 bis 9999); Hinweise zählen mit. Gilt mit problems.unitSummary.",
+      "x-key": "problems.unitSummaryMin",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Zahl",
+      "x-issue": "#2571"
+    },
+    "ProblemsTypingHoldMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000,
+      "default": 2000,
+      "description": "Neue Hinweise und Warnungen in der gerade getippten Routine erst nach so vielen Millisekunden ohne Änderung zeigen (0 = aus, bis 30000). Sie erscheinen früher, wenn die Schreibmarke die Routine verlässt oder gespeichert wird, spätestens nach der doppelten Zeit; ein Befund, der sich in der Zeit erledigt, erscheint nie. Fehler und bestehende Befunde sind nie betroffen. Unterstreichung, Zeilenende-Hinweis, Übersichtsleiste, Fenster „Atlas-Prüfung“ und Statusleiste zeigen dieselbe Menge. Gilt nur mit problems.update live; die Prüfung selbst läuft wie bisher.",
+      "x-key": "problems.typingHoldMs",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Zahl",
+      "x-issue": "#2573"
+    },
+    "ProblemsTypingHoldSeverity": {
+      "type": "string",
+      "enum": [
+        "hints",
+        "hintsAndWarnings"
+      ],
+      "default": "hintsAndWarnings",
+      "description": "Was problems.typingHoldMs zurückhält: hints nur Hinweise, hintsAndWarnings Hinweise und Warnungen. Fehler kommen immer sofort.",
+      "x-key": "problems.typingHoldSeverity",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Auswahl „Nur Hinweise / Hinweise und Warnungen“",
+      "x-issue": "#2573"
     },
     "ProblemsIdeErrors": {
       "type": "boolean",
