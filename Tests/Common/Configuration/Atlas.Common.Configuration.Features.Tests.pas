@@ -90,6 +90,10 @@ type
     procedure IgnoresRemovedIdeBackend;
     [Test]
     procedure ReadsVcsProvider;
+    /// <summary>build.gateByBranch (#2634): Objekt Branch-Muster → off, warn oder block; als Text an das Plugin.
+    /// </summary>
+    [Test]
+    procedure ReadsBuildGateByBranch;
     /// <summary>#1285: vcs.git.path, vcs.svn.path und vcs.timeoutSeconds (1 bis 300).</summary>
     [Test]
     procedure ReadsVcsToolPathsAndTimeout;
@@ -1457,6 +1461,25 @@ begin
   Assert.AreEqual('off', mSettings.VcsProvider, 'Datei vor Editor');
   mSettings := TConfigurationParser.ParseLayered('', '{"vcs": {"provider": "git"}}', mIssues);
   Assert.AreEqual('git', mSettings.VcsProvider);
+end;
+procedure TConfigurationFeatureTests.ReadsBuildGateByBranch;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{}', mIssues);
+  Assert.AreEqual('', mSettings.BuildGateByBranch, 'Vorgabe: keine Zuordnung');
+  mSettings := Parse('{"build": {"gateByBranch": {"main": "block", "claude/*": "off"}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual('{"main": "block", "claude/*": "off"}', mSettings.BuildGateByBranch);
+  Parse('{"build": {"gateByBranch": {"main": "streng"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekannte Stufe');
+  Parse('{"build": {"gateByBranch": ["main"]}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'muss ein Objekt sein');
+  Parse('{"build": {"gate": "block"}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'build.gate steht nicht in atlas.json');
+  Parse('{"build": "x"}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'build muss ein Objekt sein');
 end;
 procedure TConfigurationFeatureTests.ReadsVcsToolPathsAndTimeout;
 var

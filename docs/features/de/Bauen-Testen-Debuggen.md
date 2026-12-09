@@ -55,6 +55,13 @@ Einstellungen: `refactoring.missingUnit`
 ### Vor und beim Bauen
 
 - **Prüfung vor dem Kompilieren:** prüft vor jedem Build die seit dem letzten erfolgreichen Compile geänderten Units auf Syntaxfehler und Regelfehler; melden oder Build abbrechen (`build.gate`)
+- **Strenge je Branch:** `build.gateByBranch` ordnet Branch-Mustern eine Stufe zu, etwa `main=block; release/*=block; claude/*=off`.
+  - die erste passende Zeile gilt; ohne Treffer, ohne Versionsverwaltung oder bei abgehängtem HEAD gilt `build.gate`
+  - Git: Name des Branchs; SVN: Ordner unter `branches/` bzw. `trunk`
+  - Prüfung und Release-Wächter nutzen dieselbe Stufe; die Meldung nennt Branch und Stufe („build.gate = block für Branch main“)
+  - im Team als Objekt `build.gateByBranch` in der `atlas.json` des Projekts; sie überdeckt die persönliche Zuordnung
+  - das Atlas-Statusfeld zeigt „Gate: block (main)“, solange eine Zuordnung gilt; Klick öffnet die Einstellung
+  - der Compile wartet nie auf git oder svn: der Branch kommt aus der Projekt-Zusammenfassung, die im Hintergrund frisch bleibt
 - **Release-Build-Wächter:** prüft vor einem Release-Build die Projektoptionen (DEBUG-Symbol, Debug-Informationen, …)
 - **Beim Öffnen einmal bauen**, sobald die IDE ruhig ist:
   - auf Wunsch immer mit derselben Konfiguration und Zielplattform (etwa Debug/Win64), egal was im Projekt eingestellt ist
@@ -73,6 +80,21 @@ Einstellungen: `refactoring.missingUnit`
 - Befehl `Atlas.CompilerSwitches`
 
 Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
+
+<a id="window-atlasprojectoptions"></a>
+### Projektoptionen vergleichen
+
+„Im Debug-Build läuft es, im Release nicht“ liegt oft an unterschiedlichen Optionen. Der Dialog stellt die Optionen aller Konfigurationen und Plattformen nebeneinander.
+
+- Eine Zeile je Option (Compiler, Linker, Suchpfade, Definitionen, Ausgabe, Versionsinformation, sonstige), eine Spalte je Konfiguration und Plattform; die Zelle zeigt den wirksamen Wert.
+  - Die Werte kommen aus der `.dproj` mit Vererbung (Basis › Konfiguration › Plattform); Platzhalter wie `$(Platform)` sind aufgelöst.
+  - Über einer Zelle stehen Wert und Herkunft (etwa „Gesetzt in: Konfiguration Release, Plattform Win64“), dazu bei Listen die Einträge, die nur diese Spalte hat.
+- Abweichende Zellen stehen fett in der Warnfarbe; „Nur Abweichungen“ zeigt nur die Zeilen, in denen sich die Spalten unterscheiden. Eine nur in Release gesetzte Definition ist so sofort zu sehen.
+- Das Suchfeld filtert nach Namen und Wert der Option.
+- „Spalte ‚Basis‘ zeigen“ fügt je Projekt die Spalte der Basis (gilt für alle Konfigurationen) hinzu.
+- „Vergleichen mit“ stellt ein zweites Projekt der Projektgruppe in dieselbe Tabelle; die Spalten tragen dann den Projektnamen.
+- Nur lesend: Ändern bleibt in den Projektoptionen der IDE.
+- Befehl `Atlas.ProjectOptions` (Atlas-Menü › Build › Projektoptionen vergleichen …); die Tabelle berechnet der Server (`atlas.server.projectOptions`)
 
 ### Bauen-Werkzeug für Claude Code
 

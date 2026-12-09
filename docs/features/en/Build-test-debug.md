@@ -63,8 +63,15 @@ Settings: `refactoring.missingUnit`
 
 - The units changed since the last successful compile are checked for syntax errors and rule errors before each build
 - Report or cancel the build
+- **Strictness per branch:** `build.gateByBranch` maps branch patterns to a level, for example `main=block; release/*=block; claude/*=off`.
+  - the first matching line applies; without a match, without version control or with a detached HEAD `build.gate` applies
+  - Git: name of the branch; SVN: folder below `branches/` or `trunk`
+  - check and release guard use the same level; the message names branch and level ("build.gate = block for branch main")
+  - in a team as the object `build.gateByBranch` in the `atlas.json` of the project; it replaces the personal mapping
+  - the Atlas status field shows "Gate: block (main)" while a mapping applies; a click opens the setting
+  - the compile never waits for git or svn: the branch comes from the project summary, which is kept fresh in the background
 
-Settings: `build.gate`
+Settings: `build.gate`, `build.gateByBranch`
 
 ### Release build guard
 
@@ -94,6 +101,21 @@ Settings: `build.gate`
 - Command `Atlas.CompilerSwitches`
 
 Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
+
+<a id="window-atlasprojectoptions"></a>
+### Compare project options
+
+"It runs in Debug but not in Release" is often a difference in the options. The dialog puts the options of all configurations and platforms side by side.
+
+- One row per option (compiler, linker, search paths, defines, output, version info, other), one column per configuration and platform; the cell shows the effective value
+  - The values come from the `.dproj` with inheritance (base › configuration › platform); macros such as `$(Platform)` are resolved
+  - Over a cell you see the value and its origin (e.g. "Set in: configuration Release, platform Win64"), and for lists the entries only this column has
+- Differing cells are bold in the warning colour; "Only differences" shows only the rows where the columns differ, so a define set only in Release is easy to see
+- The search box filters by option name and value
+- "Show base column" adds the base column (valid for all configurations) per project
+- "Compare with" puts a second project of the project group in the same table; the columns then carry the project name
+- Read only: changing stays in the IDE project options
+- Command `Atlas.ProjectOptions` (Atlas menu › Build › Compare project options…); the server computes the table (`atlas.server.projectOptions`)
 
 ### Build tool for Claude Code
 

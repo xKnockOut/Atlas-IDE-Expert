@@ -45,6 +45,7 @@ uses
   Rules.Builtin.DllExports,
   Rules.Builtin.Files,
   Rules.Builtin.Forms,
+  Rules.Builtin.ControlWithoutParent,
   Rules.Builtin.SharedState,
   Rules.Builtin.Platform,
   Rules.Builtin.Collections,
@@ -82,6 +83,7 @@ begin
   RegisterDllExportRules(ARegistry);
   RegisterFileRules(ARegistry);
   RegisterFormRules(ARegistry);
+  RegisterControlWithoutParentRules(ARegistry);
   RegisterSharedStateRules(ARegistry);
   RegisterPlatformRules(ARegistry);
   RegisterCollectionRules(ARegistry);
