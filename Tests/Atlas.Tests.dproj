@@ -3952,6 +3952,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Mcp.RefactorHost.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Mcp.RefactorSources.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Project.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.IndexCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Change.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.IssueText.pas"/>
@@ -4215,6 +4216,8 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Files.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Changes.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Index.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.IndexCoverage.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Architecture.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Query.pas"/>
@@ -4236,6 +4239,8 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.IndexCoverage.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.IndexGapStatus.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.ProjectIndex.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocServe.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.DocServe.Pages.Tests.pas"/>

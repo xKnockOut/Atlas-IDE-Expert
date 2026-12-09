@@ -471,6 +471,8 @@
         <DCCReference Include="Source\Core\Core.Linter.Files.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Changes.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Index.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.IndexCoverage.pas"/>
+        <DCCReference Include="Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Architecture.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Query.pas"/>
@@ -907,6 +909,7 @@
         <DCCReference Include="Source\Shell\Shell.Mcp.RefactorHost.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.RefactorSources.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Project.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IndexCoverage.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Change.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IssueText.pas"/>

@@ -488,6 +488,7 @@ Absichtlich Ungenutztes per `deadCode.keepAttributes` (z. B. `[Schnittstelle]`) 
 
 - **Compilerprüfung nach dem Speichern** und Übernahme der Meldungen aus dem Reiter „Build“
 - **Suchpfade und Defines prüfen** für das aktive Projekt (Karte auf der Atlas-Willkommensseite)
+- **Lücken im Index (#2993, `index.coverage`, Vorgabe an):** Fehlt eine Unit aus einer `uses`-Liste im Index (nicht auf den Suchpfaden, nur als `.dcu`, durch `index.exclude` ausgeschlossen, Parserfehler), schweigen einige Regeln dort oder prüfen nur teilweise (`unresolved-identifier`, `unresolved-type`, `unresolved-attribute`, `overload-resolution`, `type-kind-required`, `xmldoc-mismatch`). Das Statusfeld zeigt „Index: 3 Units fehlen“ (Klick öffnet „Atlas-Einrichtung“ mit der Liste samt Gründen), `get_index_coverage` und `AtlasServer --check . --index-coverage` nennen Grund, Nutzer und betroffene Regeln, `get_diagnostics` und `check_code` hängen einen Hinweis an, wenn für die geprüfte Unit etwas fehlt
 - **Linter ohne IDE:**
   - `AtlasServer.exe --check` für Pre-Commit-Hooks und CI
   - als Text, JSON oder SARIF für GitHub Code Scanning

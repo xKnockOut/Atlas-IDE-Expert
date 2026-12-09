@@ -58,7 +58,7 @@ type
   TIndexCoverageText = (Heading, HeadingNone, HeadingBuilding, QuietRules, PartialRules, GapUnit, GapReason, GapUsers,
     GapExamples, InactiveHeading, More, ReasonNotOnPaths, ReasonCompiledOnly, ReasonExcluded, ReasonParseError,
     ReasonParseErrorUnreadable, ReasonInactive, ReasonBuilding, HintNoRuntime, HintLibraryOff, UsersWithProject,
-    SectionInterface, SectionImplementation, SectionInactive, Note);
+    SectionInterface, SectionImplementation, SectionInactive, Note, NoteProject);
 
 {$SCOPEDENUMS OFF}
 
@@ -103,7 +103,11 @@ const
     (De: 'Im Index fehlen %d Units, die diese Unit einbindet; %d Prüfregeln prüfen deshalb nur teilweise ' +
       '(get_index_coverage).';
      En: '%d units this unit uses are missing in the index; %d rules therefore check only in part ' +
-      '(get_index_coverage).'));
+      '(get_index_coverage).'),
+    (De: 'Im Index fehlen %d Units, die Units des Projekts einbinden; %d Prüfregeln prüfen deshalb dort nur ' +
+      'teilweise (get_index_coverage).';
+     En: '%d units that units of the project use are missing in the index; %d rules therefore check only in ' +
+      'part there (get_index_coverage).'));
 
   cReasonNames: array[TIndexGapReason] of string = ('notOnPaths', 'compiledOnly', 'excluded', 'parseError',
     'inactiveBranch', 'building');
@@ -277,7 +281,14 @@ begin
   Result := '';
   if ANote.Any then
   begin
-    Result := cTexts[TIndexCoverageText.Note].Fmt([ANote.MissingUnits, ANote.Rules]);
+    if ANote.WholeProject then
+    begin
+      Result := cTexts[TIndexCoverageText.NoteProject].Fmt([ANote.MissingUnits, ANote.Rules]);
+    end
+    else
+    begin
+      Result := cTexts[TIndexCoverageText.Note].Fmt([ANote.MissingUnits, ANote.Rules]);
+    end;
   end;
 end;
 

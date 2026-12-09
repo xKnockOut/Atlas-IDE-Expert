@@ -23,7 +23,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.Chars;
 
 type
   /// <summary>Liest die uses-Listen eines Textes in einem Durchgang.</summary>
@@ -47,14 +48,15 @@ type
     function Run: TArray<string>;
   end;
 
-function IsIdentStart(AChar: Char): Boolean;
+/// <summary>Anfang eines Namens in uses: Bezeichner oder & (maskierter Bezeichner).</summary>
+function IsNameStart(AChar: Char): Boolean;
 begin
-  Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '_', '&']) or (AChar > #127);
+  Result := (AChar = '&') or TTextChars.IsIdentStart(AChar);
 end;
 
-function IsIdentPart(AChar: Char): Boolean;
+function IsNamePart(AChar: Char): Boolean;
 begin
-  Result := IsIdentStart(AChar) or CharInSet(AChar, ['0'..'9']);
+  Result := TTextChars.IsIdentChar(AChar);
 end;
 
 { TUsesScanner }
@@ -75,14 +77,7 @@ end;
 
 function TUsesScanner.Peek(AOffset: Integer): Char;
 begin
-  if FPos + AOffset <= Length(FText) then
-  begin
-    Result := FText[FPos + AOffset];
-  end
-  else
-  begin
-    Result := #0;
-  end;
+  Result := TTextChars.CharAt(FText, FPos + AOffset);
 end;
 
 procedure TUsesScanner.SkipBraces;
@@ -142,7 +137,7 @@ var
   mStart: Integer;
 begin
   mStart := FPos;
-  while IsIdentPart(Peek(0)) or ((Peek(0) = '.') and IsIdentStart(Peek(1))) do
+  while IsNamePart(Peek(0)) or ((Peek(0) = '.') and IsNameStart(Peek(1))) do
   begin
     Inc(FPos);
   end;
@@ -190,7 +185,7 @@ begin
     begin
       SkipString;
     end
-    else if IsIdentStart(mChar) then
+    else if IsNameStart(mChar) then
     begin
       OnName(ReadName);
     end

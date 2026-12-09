@@ -94,6 +94,9 @@ type
     procedure ReasonsHaveNamesAndTexts;
     [Test]
     procedure NoteTextIsEmptyWithoutGaps;
+    /// <summary>Ohne einzelne Datei gilt die Zahl für das ganze Projekt, nicht für eine Unit.</summary>
+    [Test]
+    procedure NoteTextForTheWholeProject;
   end;
 
 implementation
@@ -553,6 +556,20 @@ begin
   mNote.MissingUnits := 3;
   mNote.Rules := 5;
   Assert.Contains(TIndexCoverageReport.NoteText(mNote), '3 units this unit uses are missing in the index');
+  Assert.Contains(TIndexCoverageReport.NoteText(mNote), 'get_index_coverage');
+end;
+
+procedure TIndexCoverageReportTests.NoteTextForTheWholeProject;
+var
+  mNote: TIndexCoverageNote;
+begin
+  mNote := Default(TIndexCoverageNote);
+  mNote.WholeProject := True;
+  Assert.AreEqual('', TIndexCoverageReport.NoteText(mNote), 'nichts fehlt');
+  mNote.MissingUnits := 2;
+  mNote.Rules := 4;
+  Assert.Contains(TIndexCoverageReport.NoteText(mNote), '2 units that units of the project use are missing');
+  Assert.Contains(TIndexCoverageReport.NoteText(mNote), '4 rules');
   Assert.Contains(TIndexCoverageReport.NoteText(mNote), 'get_index_coverage');
 end;
 

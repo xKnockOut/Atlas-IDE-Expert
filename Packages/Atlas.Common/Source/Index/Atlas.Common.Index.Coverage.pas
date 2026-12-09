@@ -97,6 +97,9 @@ type
     MissingUnits: Integer;
     /// <summary>Regeln, die deshalb nur teilweise prüfen (Zahl der übergebenen Regeln).</summary>
     Rules: Integer;
+    /// <summary>True: Die Zahl gilt für alle Projekt-Units (Prüfung ohne einzelne Datei), nicht für eine Unit.
+    /// </summary>
+    WholeProject: Boolean;
     function Any: Boolean;
   end;
 
@@ -144,6 +147,9 @@ type
     procedure Collect;
     function GapOf(const AName: string; AActive: Boolean): TIndexGap;
     function Affects(const AUsers: TList<TIndexGapUser>; const AUnitFilter: string): Boolean;
+    function ItemOf(const AKey: string; const AUsers: TList<TIndexGapUser>; AMaxExamples: Integer): TIndexCoverageItem;
+    procedure SortItems(const AItems: TList<TIndexCoverageItem>);
+    procedure AddHints(var AResult: TIndexCoverage);
   public
     constructor Create(const AIndex: ISymbolIndex; const AOptions: TIndexCoverageOptions);
     destructor Destroy; override;
@@ -403,13 +409,65 @@ begin
   end;
 end;
 
+function TGapAccumulator.ItemOf(const AKey: string; const AUsers: TList<TIndexGapUser>;
+  AMaxExamples: Integer): TIndexCoverageItem;
+var
+  mIndex, mCount: Integer;
+begin
+  Result := System.Default(TIndexCoverageItem);
+  Result.Gap := GapOf(FNames[AKey], FActive.ContainsKey(AKey));
+  Result.Users := AUsers.Count;
+  FProjectUsers.TryGetValue(AKey, Result.ProjectUsers);
+  mCount := AMaxExamples;
+  if AUsers.Count < mCount then
+  begin
+    mCount := AUsers.Count;
+  end;
+  SetLength(Result.Examples, mCount);
+  for mIndex := 0 to mCount - 1 do
+  begin
+    Result.Examples[mIndex] := AUsers[mIndex];
+  end;
+end;
+
+procedure TGapAccumulator.SortItems(const AItems: TList<TIndexCoverageItem>);
+begin
+  // Die meisten Nutzer zuerst, bei Gleichstand nach Name (TList.Sort ist nicht stabil).
+  AItems.Sort(TComparer<TIndexCoverageItem>.Construct(
+    function(const ALeft, ARight: TIndexCoverageItem): Integer
+    begin
+      Result := ARight.Users - ALeft.Users;
+      if Result = 0 then
+      begin
+        Result := CompareText(ALeft.Gap.UnitName, ARight.Gap.UnitName);
+      end;
+    end));
+end;
+
+procedure TGapAccumulator.AddHints(var AResult: TIndexCoverage);
+var
+  mSystem: TUnitIndex;
+begin
+  if AResult.Missing > 0 then
+  begin
+    AResult.Rules := Copy(FOptions.Rules);
+  end;
+  if (AResult.Missing > 0) and not FIndex.FindUnit('System', mSystem) then
+  begin
+    Include(AResult.Hints, TIndexCoverageHint.NoRuntimeSources);
+  end;
+  if (AResult.Missing > 0) and not FOptions.LibraryPathsIndexed then
+  begin
+    Include(AResult.Hints, TIndexCoverageHint.LibraryPathsOff);
+  end;
+end;
+
 function TGapAccumulator.Run: TIndexCoverage;
 var
   mPair: TPair<string, TList<TIndexGapUser>>;
   mItems: TList<TIndexCoverageItem>;
   mItem: TIndexCoverageItem;
-  mSystem: TUnitIndex;
-  mMax, mIndex, mCount: Integer;
+  mMax: Integer;
 begin
   Result := System.Default(TIndexCoverage);
   Result.UnitCount := FIndex.UnitCount;
@@ -429,51 +487,19 @@ begin
       begin
         Continue;
       end;
-      mItem := System.Default(TIndexCoverageItem);
-      mItem.Gap := GapOf(FNames[mPair.Key], FActive.ContainsKey(mPair.Key));
-      mItem.Users := mPair.Value.Count;
-      FProjectUsers.TryGetValue(mPair.Key, mItem.ProjectUsers);
-      mCount := mMax;
-      if mPair.Value.Count < mCount then
-      begin
-        mCount := mPair.Value.Count;
-      end;
-      SetLength(mItem.Examples, mCount);
-      for mIndex := 0 to mCount - 1 do
-      begin
-        mItem.Examples[mIndex] := mPair.Value[mIndex];
-      end;
+      mItem := ItemOf(mPair.Key, mPair.Value, mMax);
       if mItem.Gap.Reason <> TIndexGapReason.InactiveBranch then
       begin
         Inc(Result.Missing);
       end;
       mItems.Add(mItem);
     end;
-    mItems.Sort(TComparer<TIndexCoverageItem>.Construct(
-      function(const ALeft, ARight: TIndexCoverageItem): Integer
-      begin
-        Result := ARight.Users - ALeft.Users;
-        if Result = 0 then
-        begin
-          Result := CompareText(ALeft.Gap.UnitName, ARight.Gap.UnitName);
-        end;
-      end));
+    SortItems(mItems);
     Result.Items := mItems.ToArray;
   finally
     mItems.Free;
   end;
-  if Result.Missing > 0 then
-  begin
-    Result.Rules := Copy(FOptions.Rules);
-  end;
-  if (Result.Missing > 0) and not FIndex.FindUnit('System', mSystem) then
-  begin
-    Include(Result.Hints, TIndexCoverageHint.NoRuntimeSources);
-  end;
-  if (Result.Missing > 0) and not FOptions.LibraryPathsIndexed then
-  begin
-    Include(Result.Hints, TIndexCoverageHint.LibraryPathsOff);
-  end;
+  AddHints(Result);
 end;
 
 end.

@@ -492,7 +492,9 @@ const
     'r enumeration from the index, not generic, with known ancestors. While a unit from uses is missing from the index, the rule stays silent except for members without an object (see below). Old object sy' +
     'ntax: in New(P, Init) and Dispose(P, Done) the second argument is a constructor or destructor of the object type behind P; if that type lacks it, the rule reports like E2601 or E2602, and Fail outside' +
     ' a constructor like E2078. A member of a class of this file used without an object in a free routine (List.OnSelectItem := ListSelectItem in procedure CreateList(AFrame: TFrame)) gets its own message,' +
-    ' even without System in the index, but then only for methods used as a value; quick fix: put the parameter of the class type in front (AFrame.ListSelectItem).",',
+    ' even without System in the index, but then only for methods used as a value; quick fix: put the parameter of the class type in front (AFrame.ListSelectItem). Needs the units of the `uses` clauses in ' +
+    'the index (#2993): for a unit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule checks only partly; `get_index_coverage` lists the gaps a' +
+    'nd the rules they affect.",',
     '      "bad": "procedure Foo;\nbegin\n  Lst.Add(''x'');\nend;",',
     '      "good": "procedure Foo;\nvar\n  Lst: TStringList;\nbegin\n  Lst := TStringList.Create;\n  Lst.Add(''x'');\nend;",',
     '      "compilerCodes": [',

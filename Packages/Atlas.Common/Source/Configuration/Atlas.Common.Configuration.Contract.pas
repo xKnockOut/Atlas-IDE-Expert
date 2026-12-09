@@ -903,6 +903,10 @@ type
     IndexLibraryPaths: Boolean;
     /// <summary>Verwendungen der Bezeichner in Projekt-Units mit indizieren (#492, für #470).</summary>
     IndexUsages: Boolean;
+    /// <summary>Lücken im Index auswerten (#2993): fehlende Units aus uses im Status des Servers, Hinweis bei
+    /// get_diagnostics und check_code, Plakette im Statusfeld der IDE; aus = nichts davon (get_index_coverage und
+    /// --index-coverage bleiben).</summary>
+    IndexCoverage: Boolean;
     /// <summary>Glob-Muster gegen den vollen Pfad ("/" oder ""), die nicht indiziert werden, z. B.
     /// **/Demos/**.</summary>
     IndexExclude: TArray<string>;
@@ -1671,6 +1675,7 @@ begin
   // Bibliothekspfade ganz zu indizieren dauert bei großen Installationen Minuten; nur auf Wunsch.
   ASettings.IndexLibraryPaths := False;
   ASettings.IndexUsages := True;
+  ASettings.IndexCoverage := True;
   ASettings.IndexExclude := nil;
   ASettings.IndexRemoveOrphans := True;
   ASettings.IndexCacheMaxAgeDays := 14;
