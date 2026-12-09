@@ -319,6 +319,13 @@ type
     /// <summary>tests.benchmark.category (#2622): DUnitX-Kategorie der Benchmark-Tests; „Benchmark messen“ erscheint
     /// nur an Tests und Fixtures mit ihr.</summary>
     BenchmarkCategory: string;
+    /// <summary>tests.traces.folders (#2625): Ordner, die „Tests mit Spurensuche ausführen“ durchsucht; leer = die
+    /// Vorgabe des Plugins (%APPDATA%, %LOCALAPPDATA%, %USERPROFILE%, Projektordner).</summary>
+    TracesFolders: TArray<string>;
+    /// <summary>tests.traces.registry (#2625): Registry-Schlüssel der Spurensuche; leer = HKCU\Software.</summary>
+    TracesRegistry: TArray<string>;
+    /// <summary>tests.traces.allow (#2625): erlaubte Orte (mit * und ?), die nie als Spur gelten.</summary>
+    TracesAllow: TArray<string>;
     class function Default: TTestsSettings; static;
   end;
 
@@ -1358,6 +1365,9 @@ begin
   Result.AffectedDepth := 3;
   Result.ApprovalFolder := cDefaultApprovalFolder;
   Result.BenchmarkCategory := cDefaultBenchmarkCategory;
+  Result.TracesFolders := nil;
+  Result.TracesRegistry := nil;
+  Result.TracesAllow := nil;
 end;
 
 { TDirectiveSettings }

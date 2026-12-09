@@ -30,6 +30,8 @@ type
     procedure Slowest;
     [Test]
     procedure Benchmark;
+    [Test]
+    procedure Traces;
   end;
 
 implementation
@@ -51,6 +53,8 @@ uses
   Atlas.IDE.Tests.Testing.Hosting.SlowestDialog,
   Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
+  Atlas.IDE.Tests.Testing.Hosting.TracesDialog,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.Tests.DialogSmoke,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.Durations,
@@ -232,6 +236,45 @@ begin
     Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
     Assert.AreEqual(TAtlasTestsBenchmarkDialog.cBeforeIndent + 'letzter Commit 3fa81c2',
       mDialog.List.Items[1].Caption, 'Zeile des früheren Stands eingerückt');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.Traces;
+var
+  mFile, mKey: TAtlasTraceRow;
+  mView, mAfter: TAtlasTraceView;
+  mRemove: TAtlasTraceRemoveFunc;
+  mDialog: TAtlasTestsTracesDialog;
+begin
+  mFile := Default(TAtlasTraceRow);
+  mFile.Fixture := 'TTestExport';
+  mFile.Text := '+ Projektordner\Export\out.csv (angelegt)';
+  mFile.FileName := 'Tests\Export.Tests.pas';
+  mFile.Line := 12;
+  mFile.Removable := True;
+  mKey := Default(TAtlasTraceRow);
+  mKey.Fixture := 'TTestSettings';
+  mKey.Text := '~ %APPDATA%\Demo\recent.json (geändert)';
+  mAfter := Default(TAtlasTraceView);
+  mAfter.Title := 'Spuren der Tests: Lauf je Fixture';
+  mAfter.Rows := TArray<TAtlasTraceRow>.Create(mKey);
+  mView := Default(TAtlasTraceView);
+  mView.Title := mAfter.Title;
+  mView.Rows := TArray<TAtlasTraceRow>.Create(mFile, mKey);
+  mView.Notes := TArray<string>.Create('Die Suche brach nach 30 s ab.');
+  mRemove :=
+    function: TAtlasTraceView
+    begin
+      Result := mAfter;
+    end;
+  mDialog := TAtlasTestsTracesDialog.CreateDialog(nil, mView, mRemove);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    mDialog.RemoveTraces;
+    Assert.AreEqual(1, mDialog.List.Items.Count, 'Zeilen nach „Spuren entfernen“');
   finally
     mDialog.Free;
   end;

@@ -5166,6 +5166,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.SlowestDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.TracesDialog.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DialogSmoke.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Foundation.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.DialogSmoke.Tests.pas"/>

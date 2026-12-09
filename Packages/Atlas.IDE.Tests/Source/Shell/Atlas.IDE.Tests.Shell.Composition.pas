@@ -33,7 +33,8 @@
 //   „Testserie abbrechen“ (#1782, Atlas.IDE.Tests.Testing.SeriesRun; Kontextmenü einer
 //   Testunit und Palette; der Prozessläufer fragt den Abbruch der Serie ab) und „Benchmark messen“ (#2622,
 //   Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark am Cursor, dazu der Knopf der Testlinse und der
-//   Eintrag im Fenster „Atlas-Tests“),
+//   Eintrag im Fenster „Atlas-Tests“) und „Tests mit Spurensuche ausführen“ (#2625,
+//   Atlas.IDE.Tests.Testing.TracesRun; Dateien und Registry vor und nach jedem Test, Fenster mit Spuren und Aufräumen),
 // - die Marke „getestet von“ an Methoden normaler Units (#1778),
 // - die Ablage des letzten Testlaufs für KI-Assistenten (#2409, tests.lastRun; Atlas.IDE.Tests.Testing.LastRunStore),
 // - die Schicht der Testabdeckung in der Rinne (#275, IAtlasGutterLayer) mit den Befehlen „Testabdeckung laden …“
@@ -90,6 +91,10 @@ uses
   Atlas.IDE.Tests.Shell.Explorer,
   Atlas.IDE.Tests.Testing.SeriesRun,
   Atlas.IDE.Tests.Testing.BenchmarkRun,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
+  Atlas.IDE.Tests.Testing.Providers.TraceRegistry,
+  Atlas.IDE.Tests.Testing.Traces,
+  Atlas.IDE.Tests.Testing.TracesRun,
   Atlas.IDE.Tests.Shell.Coverage,
   Atlas.IDE.Tests.Shell.Results,
   Atlas.IDE.Tests.Adapters.Module,
@@ -108,6 +113,8 @@ var
   GSeries: TAtlasIdeTestSeries;
   /// <summary>Benchmark-Messungen (#2622) über die Serien.</summary>
   GBenchmark: TAtlasIdeTestBenchmark;
+  /// <summary>Spuren der Tests (#2625): Schnappschüsse zwischen den Läufen einer Serie.</summary>
+  GTraces: TAtlasIdeTestTraces;
   GStop: TAtlasIdeTestStop;
   GStopRef: IInterface;
 
@@ -224,9 +231,12 @@ begin
   GSeries := TAtlasIdeTestSeries.Create(GTests, GOutput, GStop);
   // Benchmarks (#2622): Messungen über die Serien, Speicher je Testprojekt.
   GBenchmark := TAtlasIdeTestBenchmark.Create(GTests, GSeries);
+  // Spuren (#2625): Dateien und Registry vor und nach jedem Test; die Registry-Quelle gibt es nur unter Windows.
+  GTraces := TAtlasIdeTestTraces.Create(GTests, GSeries,
+    TArray<IAtlasTraceSource>.Create(TAtlasTraceFiles.Create, TAtlasTraceRegistry.Create));
   // Wackelnde Tests (#1773), Fenster „Atlas-Tests“ (#1776), Testlisten (#2167) und Teststand (#1777); das Fenster
   // hängt sich als OnReported an, die wackelnden Tests reichen den Lauf an die langsamsten Tests weiter.
-  StartExplorer(GTests, GDebugger, GSeries, GBenchmark, StaleKeys(), ResultsReported());
+  StartExplorer(GTests, GDebugger, GSeries, GBenchmark, GTraces, StaleKeys(), ResultsReported());
   // Lauf ging schief (#2467): Fenster „Atlas-Tests“ öffnen.
   GOutput.OnEnded := ExplorerRunEnded;
   // Test-Lens mit Knopf „Tabelle“ (#1879) und Marke „getestet von“ an Methoden normaler Units (#1778).
@@ -269,8 +279,9 @@ begin
   end;
   StopExplorer;
   StopLenses;
-  // Benchmark (#2622) und Serie (#1782) nach Fenster und Lens, die auf sie zeigen; die Messung vor der Serie, die
-  // ihr Ende meldet; beide vor dem Läufer, dessen Ende sie erwarten.
+  // Spuren (#2625), Benchmark (#2622) und Serie (#1782) nach Fenster und Lens, die auf sie zeigen; die Messungen vor
+  // der Serie, die ihr Ende meldet; beide vor dem Läufer, dessen Ende sie erwarten.
+  FreeAndNil(GTraces);
   FreeAndNil(GBenchmark);
   FreeAndNil(GSeries);
   StopCases(GTests);
@@ -359,6 +370,19 @@ begin
   if GBenchmark <> nil then
   begin
     TAtlasGuard.Run(TAtlasFeature.Build, GBenchmark.MeasureAtCursor);
+  end;
+end;
+
+function TracesVisible: Boolean;
+begin
+  Result := SeriesVisible and (GTraces <> nil) and not GTraces.Busy;
+end;
+
+procedure TraceTests;
+begin
+  if GTraces <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GTraces.TraceAtCursor);
   end;
 end;
 
@@ -480,6 +504,8 @@ begin
     // Benchmark messen (#2622): nur mit einem Test oder einer Fixture mit der Kategorie aus
     // tests.benchmark.category am Cursor.
     Command('Atlas.MeasureBenchmark', TAtlasTestsShellTextId.BenchmarkCommand, MeasureBenchmark, BenchmarkVisible),
+    // Spuren (#2625): Tests laufen einzeln, vor und nach jedem Test werden Dateien und Registry verglichen.
+    Command('Atlas.TraceTests', TAtlasTestsShellTextId.TracesCommand, TraceTests, TracesVisible),
     ViewCommand('Atlas.CancelTestSeries', TAtlasTestsHostingTextId.SeriesCancelCommand, CancelSeries,
       CancelSeriesVisible),
     // Kontextmenü der Projektverwaltung (#1817); außerhalb unsichtbar.

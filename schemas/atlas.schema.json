@@ -3737,13 +3737,49 @@
             }
           },
           "x-scope": "project"
+        },
+        "traces": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Spuren der Tests (#2625): Der Befehl „Tests mit Spurensuche ausführen“ vergleicht vor und nach jedem Test Dateien und Registry-Schlüssel und zeigt, was ein Test außerhalb seines Testordners angelegt, geändert oder gelöscht hat. Ohne Angaben gelten die Vorgaben (Ordner: %APPDATA%, %LOCALAPPDATA%, %USERPROFILE% und der Projektordner, Registry: HKCU\\Software). Temp, Atlas, Embarcadero, Ausgabeordner (Win32, Win64) und der approvalFolder gelten immer als erlaubt. Die Suche liest nur, entfernt wird erst auf Nachfrage, und nur, was die Tests neu angelegt haben. Gesucht wird die nächste atlas.json über der Testunit.",
+          "x-description-en": "Traces of the tests (#2625): the command “Run tests and look for traces” compares files and registry keys before and after every test and shows what a test created, changed or deleted outside its test folder. Without entries the defaults apply (folders: %APPDATA%, %LOCALAPPDATA%, %USERPROFILE% and the project folder, registry: HKCU\\Software). Temp, Atlas, Embarcadero, output folders (Win32, Win64) and the approvalFolder always count as allowed. The search only reads; removal happens on request and only for what the tests newly created. The plugin looks for the nearest atlas.json above the test unit.",
+          "properties": {
+            "folders": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Ordner, die auf Spuren durchsucht werden; ersetzt die Vorgabe. Mit Umgebungsvariablen (%APPDATA%) und {project} für den Ordner des Testprojekts.",
+              "x-description-en": "Folders searched for traces; replaces the default. With environment variables (%APPDATA%) and {project} for the folder of the test project."
+            },
+            "registry": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Registry-Schlüssel, die auf Spuren durchsucht werden (HKCU\\Software\\Firma); ersetzt die Vorgabe HKCU\\Software.",
+              "x-description-en": "Registry keys searched for traces (HKCU\\Software\\Company); replaces the default HKCU\\Software."
+            },
+            "allow": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Erlaubte Orte (Ordner, Dateien, Registry-Schlüssel, mit * und ?), die nie als Spur gelten; sie ergänzen die eingebauten Orte.",
+              "x-description-en": "Allowed places (folders, files, registry keys, with * and ?) that never count as traces; they add to the built-in places."
+            }
+          },
+          "x-scope": "project"
         }
       },
       "x-scope": "global",
       "x-area": "build",
       "x-page": "Compiler",
       "x-control": "Kontrollkästchen, Zahlenfeld, Textfeld",
-      "x-issue": "#1353, #1881, #2622"
+      "x-issue": "#1353, #1881, #2622, #2625"
     },
     "testLists": {
       "type": "array",

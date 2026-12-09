@@ -10,7 +10,7 @@
 //   Liegt eine Wurzel in einer anderen, entfällt sie. Erlaubte Orte werden gar nicht erst gelesen.
 // - Stand: TAtlasTraceMonitor.Take sammelt die Einträge aller Wurzeln über die Quellen (IAtlasTraceSource) mit einer
 //   Obergrenze für Zahl und Zeit; Truncated sagt, dass sie erreicht wurde. Das Dateisystem ist hier
-//   (TAtlasTraceFiles), die Registry in Atlas.IDE.Tests.Testing.Adapters.TraceRegistry.
+//   (TAtlasTraceFiles), die Registry in Atlas.IDE.Tests.Testing.Providers.TraceRegistry.
 // - Vergleich: Compare findet neue, geänderte und gelöschte Einträge zwischen zwei Ständen und ordnet sie einem
 //   Schritt zu (je Fixture einer, -1 = der Lauf).
 // - Ergebnis: TAtlasTraceReports baut daraus die Sicht des Fensters und löscht auf Wunsch die neuen Einträge.

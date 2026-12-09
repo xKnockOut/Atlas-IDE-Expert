@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tests.Testing.Adapters.TraceRegistry;
+﻿unit Atlas.IDE.Tests.Testing.Providers.TraceRegistry;
 
 // Die Registry als Quelle der Spurensuche (#2625), nur Windows: Jeder Schlüssel unter einer Wurzel
 // („HKCU\Software“) ist ein Eintrag; sein Stempel ist die Prüfsumme aller Werte (Name, Typ, Inhalt), so fällt ein
