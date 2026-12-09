@@ -174,11 +174,11 @@ end;
 
 class function TTestData.TextOrEmpty(const AFileName: string): string;
 begin
-  Result := '';
-  if TFile.Exists(AFileName) then
+  if not TFile.Exists(AFileName) then
   begin
-    Result := TFile.ReadAllText(AFileName, TEncoding.UTF8);
+    Exit('');
   end;
+  Result := TFile.ReadAllText(AFileName, TEncoding.UTF8);
 end;
 
 end.

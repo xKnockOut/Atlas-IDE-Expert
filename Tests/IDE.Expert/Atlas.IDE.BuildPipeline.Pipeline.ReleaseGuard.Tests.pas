@@ -712,6 +712,11 @@ type
     constructor Create;
     destructor Destroy; override;
     function Make: TAtlasCompileEvents;
+    /// <summary>Hält die Meldung des Wächters fest und liefert deren Text.</summary>
+    function ReportOf(const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome;
+      const ALevel: TAtlasGateLevel; AAsking: Boolean): string;
+    /// <summary>Hält die Frage „Build blockiert“ fest.</summary>
+    procedure Ask(const AAsk: TAtlasGateOverrideAsk);
     function StepOf(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep;
   end;
 
@@ -769,17 +774,8 @@ begin
     end,
     function(const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings;
       AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel; AAsking: Boolean): string
-    const
-      cAsking: array[Boolean] of string = ('N', 'Y');
     begin
-      ReportAsking := ReportAsking + cAsking[AAsking];
-      Reported := Reported + cOutcomeNames[AOutcome];
-      if ALevel.ByBranch then
-      begin
-        Reported := Reported + '[' + ALevel.Branch + ']';
-      end;
-      Reported := Reported + ':' + Issues(AFindings) + ' ';
-      Result := Format('%d Verstöße', [Length(AFindings)]);
+      Result := ReportOf(AFindings, AOutcome, ALevel, AAsking);
     end,
     procedure(const AOptions: TAtlasReleaseOptions; const AVersion: string)
     begin
@@ -793,17 +789,37 @@ begin
   mParticipant.Grants := Grants;
   mParticipant.OnBlocked :=
     procedure(const AAsk: TAtlasGateOverrideAsk)
-    var
-      mKind: TAtlasProjectGateKind;
     begin
-      Asked := Asked + Format('%d', [AAsk.Count]);
-      for mKind in AAsk.Kinds do
-      begin
-        Asked := Asked + Format(' %s=%d', [mKind.Rule, mKind.Count]);
-      end;
-      Asked := Asked + ' | ';
+      Ask(AAsk);
     end;
   Result.Add(mParticipant);
+end;
+
+function TGuardRun.ReportOf(const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome;
+  const ALevel: TAtlasGateLevel; AAsking: Boolean): string;
+const
+  cAsking: array[Boolean] of string = ('N', 'Y');
+begin
+  ReportAsking := ReportAsking + cAsking[AAsking];
+  Reported := Reported + cOutcomeNames[AOutcome];
+  if ALevel.ByBranch then
+  begin
+    Reported := Reported + '[' + ALevel.Branch + ']';
+  end;
+  Reported := Reported + ':' + Issues(AFindings) + ' ';
+  Result := Format('%d Verstöße', [Length(AFindings)]);
+end;
+
+procedure TGuardRun.Ask(const AAsk: TAtlasGateOverrideAsk);
+var
+  mKind: TAtlasProjectGateKind;
+begin
+  Asked := Asked + Format('%d', [AAsk.Count]);
+  for mKind in AAsk.Kinds do
+  begin
+    Asked := Asked + Format(' %s=%d', [mKind.Rule, mKind.Count]);
+  end;
+  Asked := Asked + ' | ';
 end;
 
 procedure TAtlasReleaseGuardTests.GateBlocksBuild;
