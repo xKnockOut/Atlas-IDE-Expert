@@ -1,10 +1,9 @@
 ﻿unit Atlas.IDE.Build.Shell.ProjectParts;
 
 // Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #790):
-// Projektoptionen,
-// Projektänderungen, Laufzeitdateien und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste
-// an; gewollt sind sie ab der Stufe Safe (nicht Minimal), die Versionsinfo zusätzlich, solange dialogs.versionInfo an ist. Die Composition
-// fügt die Teile ihrer eigenen an.
+// Projektoptionen, Projektänderungen, Laufzeitdateien und Versionsinfo. Keiner hat einen Zeitgeber, jeder meldet
+// nur seine Dienste an; gewollt sind sie ab der Stufe Safe (nicht Minimal), die Versionsinfo zusätzlich, solange
+// dialogs.versionInfo an ist. Die Composition fügt die Teile ihrer eigenen an.
 
 interface
 
