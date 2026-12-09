@@ -37,6 +37,7 @@ uses
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.ErrorInsight,
+  Atlas.IDE.Build.Shell.TabMarkers,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
@@ -309,6 +310,8 @@ begin
   TAtlasIdeCompilerSwitches.ApplySettings;
   // build.errorInsightCheck (#567).
   TAtlasBuildShellErrorInsight.ApplySettings;
+  // build.tabMarkers (#563).
+  TAtlasBuildShellTabMarkers.ApplySettings;
   // startProfiles.enabled aus: Zeitgeber und Feld weg (die Feature-Tabelle startet sie wieder);
   // startProfiles.statusField oder .atlas geändert: Feld neu melden (#575).
   if not TAtlasSettings.Current.StartProfiles then

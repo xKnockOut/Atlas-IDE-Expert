@@ -597,6 +597,7 @@ type
     property BuildErrorInsightCheck: Boolean read FBuild.BuildErrorInsightCheck write FBuild.BuildErrorInsightCheck;
     property BuildErrorInsightOffered: Boolean read FBuild.BuildErrorInsightOffered
       write FBuild.BuildErrorInsightOffered;
+    property BuildTabMarkers: string read FBuild.BuildTabMarkers write FBuild.BuildTabMarkers;
     property ReleaseGuard: Boolean read FBuild.ReleaseGuard write FBuild.ReleaseGuard;
     property BuildGate: string read FBuild.BuildGate write FBuild.BuildGate;
     property TasksEnabled: Boolean read FBuild.TasksEnabled write FBuild.TasksEnabled;
