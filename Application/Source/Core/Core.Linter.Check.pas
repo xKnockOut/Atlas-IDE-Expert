@@ -4,8 +4,8 @@
 // Auswertung der Unterdrückungskommentare, mit --metrics die Code-Metriken (#66), mit --todos die offenen
 // TODO-Einträge (#68). Bekannte Treffer aus der Baseline werden ausgeblendet; --update-baseline schreibt sie neu
 // (#97). Mit --format sarif trägt jedes Ergebnis partialFingerprints und mit Baseline baselineState. Mit --timings
-// (#1356) misst der Lauf die Prüfung je Unit und je Regel. Exit-Code: 1, wenn ein Treffer --fail-on erreicht, sonst
-// 0; 3 Aufruf- oder Lesefehler.
+// (#1356) misst der Lauf die Prüfung je Unit und je Regel, mit --index-coverage (#2993) folgen danach die Lücken im
+// Index. Exit-Code: 1, wenn ein Treffer --fail-on erreicht, sonst 0; 3 Aufruf- oder Lesefehler.
 
 interface
 
@@ -71,6 +71,7 @@ type
     function WriteBaseline: Integer;
     function Render: string;
     procedure FinishTimings(AElapsedMs: Int64);
+    procedure WriteIndexCoverage;
   public
     constructor Create(const AOptions: TCommandLineOptions; const AConfigRoot: string; const AHost: TCoreLinterHost);
     destructor Destroy; override;
@@ -93,6 +94,7 @@ uses
   Core.Linter.Files,
   Core.Linter.Changes,
   Core.Linter.Index,
+  Core.Linter.IndexCoverage,
   Core.Linter.Reports,
   Atlas.Common.Checks.Contract;
 
@@ -360,6 +362,20 @@ begin
   TLinterOutput.Timings(FOptions, FTimings);
 end;
 
+procedure TLinterCheck.WriteIndexCoverage;
+begin
+  if not FOptions.IndexCoverage then
+  begin
+    Exit;
+  end;
+  if FGroup = nil then
+  begin
+    TLinterIndexCoverage.Write(FOptions, nil, nil, FSettings, FHost);
+    Exit;
+  end;
+  TLinterIndexCoverage.Write(FOptions, FGroup.Index, FGroup.Main.State.Namespaces, FSettings, FHost);
+end;
+
 function TLinterCheck.Execute: Integer;
 var
   mOutput: string;
@@ -403,6 +419,7 @@ begin
   mOutput := Render;
   FinishTimings(mWatch.ElapsedMilliseconds);
   TLinterOutput.Write(FOptions, mOutput);
+  WriteIndexCoverage;
   Result := TFindingsOutput.cExitClean;
   if not (FOptions.SuppressionStats or FOptions.Metrics or FOptions.Todos) then
   begin

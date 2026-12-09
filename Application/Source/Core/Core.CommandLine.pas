@@ -40,6 +40,10 @@
 //                         Datei auf stderr. Die Treffer bleiben unverändert auf stdout bzw. --output.
 //                         (Nicht --profile: Das wählt seit #146 das Regelprofil.) Unit-Namen anonym
 //                         (name#N, #1478); mit --log-names im Klartext.
+//   --index-coverage [<Datei>] nach dem Lauf die Lücken im Symbolindex (#2993): welche Units aus uses
+//                         fehlen, aus welchem Grund, wer sie einbindet und welche Regeln deshalb schweigen;
+//                         als Markdown, mit Endung .json als JSON; ohne Datei auf stderr. Treffer und
+//                         Exit-Code bleiben unverändert.
 //
 // Formatieren ohne IDE (#1358), Ziel wie bei --check:
 //   --format-check        prüft, ob die Dateien den Formatregeln (format.*, .editorconfig) entsprechen;
@@ -179,6 +183,10 @@ type
     /// <summary>--timings (#1356): Zeitprofil nach dem Lauf; TimingsFile '' = auf stderr.</summary>
     Timings: Boolean;
     TimingsFile: string;
+    /// <summary>--index-coverage (#2993): nach der Prüfung die Lücken im Index (fehlende Units aus uses, Grund,
+    /// Folgen für die Regeln); IndexCoverageFile '' = auf stderr, Endung .json = JSON.</summary>
+    IndexCoverage: Boolean;
+    IndexCoverageFile: string;
     /// <summary>--architecture: Zieldatei des Architekturberichts (#1118, .md oder .html); '' = keiner.</summary>
     ArchitectureFile: string;
     /// <summary>--hotspots: Zieldatei des Hotspot-Berichts (#1354, .md, .html oder .json); '' = keiner.</summary>
@@ -646,7 +654,8 @@ begin
   Result := False;
 end;
 
-/// <summary>Parameter mit optionalem Wert (--changed, --affected-tests, --timings); False bei anderen.</summary>
+/// <summary>Parameter mit optionalem Wert (--changed, --affected-tests, --timings, --index-coverage); False bei
+/// anderen.</summary>
 function ApplyOptional(var AOptions: TCommandLineOptions; var AReader: TArgReader): Boolean;
 var
   mValue: string;
@@ -678,6 +687,15 @@ begin
     if AReader.OptionalValue(mValue) then
     begin
       AOptions.TimingsFile := mValue;
+    end;
+  end
+  else if AReader.Name = '--index-coverage' then
+  begin
+    // Datei optional wie bei --timings: --index-coverage, --index-coverage=luecken.json oder mit Leerzeichen
+    AOptions.IndexCoverage := True;
+    if AReader.OptionalValue(mValue) then
+    begin
+      AOptions.IndexCoverageFile := mValue;
     end;
   end
   else
@@ -850,7 +868,7 @@ begin
   mOptions := Default(TCommandLineOptions);
   mTables := OptionTables(mOptions);
   // Schalter mit optionalem Wert (ApplyOptional) und --stdio, das Parse übergeht.
-  Result := TArray<string>.Create('--changed', '--affected-tests', '--timings', '--stdio');
+  Result := TArray<string>.Create('--changed', '--affected-tests', '--timings', '--index-coverage', '--stdio');
   for mString in mTables.Strings do
   begin
     Result := Result + [mString.Name];

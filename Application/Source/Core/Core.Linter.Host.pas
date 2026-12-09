@@ -10,6 +10,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Coverage,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
@@ -65,6 +66,9 @@ type
     /// <summary>Kennungen (klein) der Regeln mit sicherer Korrektur im Katalog.</summary>
     SafeFixRules: TFunc<TArray<string>>;
     Infos: TCoreLinterRuleInfos;
+    /// <summary>Regeln, die bei fehlenden uses-Units schweigen oder nur teilweise prüfen (#2993,
+    /// --index-coverage); nil = ohne Angabe der Folgen.</summary>
+    IndexRules: TFunc<TArray<TIndexDependentRule>>;
   end;
 
   /// <summary>Formatiert AScope von AText nach AStyle wie „Dokument formatieren“, prüft vorher mit Datei und Symbolen
