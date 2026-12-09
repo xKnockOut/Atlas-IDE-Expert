@@ -12,6 +12,16 @@ Back to the [README](../../../README.md)
 
 Settings: `build.zeroHints`, `build.warningsAsErrors`
 
+### Steps of a build
+
+- under the summary one line per step with a mark (✓ passed, ! carried on with a finding, ✗ cancelled, · not run), name, short result and time: stop the running program, project tasks before the build, check before compiling, release guard, compile
+- on success folded under “Run: 5 steps, 47.8 s”, open on a finding or cancellation; with `build.summary` off only then
+- if a step cancels the build, Atlas's message with the reason stands above it and the steps after it read “not run”; a double-click on a line with a location jumps there
+- participants without feedback (tasks without `tasks.beforeBuild`, no running program) do not appear
+- for AI assistants `get_last_build` returns the steps as `steps` with `cancelled` and `reason`, so they see why a build did not run
+
+Setting: `build.summary`
+
 ### Without a command-line compiler (Starter, Community)
 
 - At startup Atlas looks for `dcc32.exe` or `dcc64.exe` in the installation folder (#1822); RAD Studio Starter and, depending on the version, Community have no command-line compiler
@@ -329,6 +339,20 @@ Open it with the *Measure benchmark* button of the test lens, from the context m
 - Results are stored per test and commit, on this machine only (`%LOCALAPPDATA%\Atlas\projects\tests-benchmarks\<key>.json`, the last 20 measurements per test), and only if all runs passed. A comparison across machines means nothing, so the files do not belong in the project.
 
 Settings: `tests.benchmark.runs`, `tests.benchmark.category`
+
+### Traces of the tests outside the test folder (#2625)
+
+Open it from the command palette and the context menu of a test unit (*Atlas › Tests › Run tests and look for traces*), and in the “Atlas Tests” window by right-clicking the selection (*Run with trace search (per fixture)* or *(one run)*).
+
+- It looks for what tests leave behind outside their test folder: files and registry keys that a test creates, changes or deletes without cleaning up. The search only reads.
+- A run is a test series (*Cancel test series* applies here too): before the first start, after every start and at the end Atlas records the state of the watched places in the background. *per fixture* starts each fixture on its own and assigns the differences to the fixture that caused them; *one run* only compares the start and end of the whole run.
+- Watched are folders (default: `%APPDATA%`, `%LOCALAPPDATA%`, `%USERPROFILE%` and the project folder, `{project}`) and registry paths (default `HKCU\Software`); `tests.traces.folders` and `tests.traces.registry` replace the default, environment variables and `{project}` are resolved. The plugin looks for the nearest `atlas.json` above the test unit.
+- Always allowed, so never a trace: Temp, the folders of Atlas and the IDE (`Embarcadero`), the folder of the approval files (`tests.approvalFolder`), the output folders of the project (`Win32`, `Win64`, `Win64x`, `Linux64`, `__history`, `__recovery`) and `HKCU\Software\Embarcadero`. `tests.traces.allow` adds your own places (patterns with `*` and `?`; a pattern covers the place and everything below it).
+- A file counts as changed when its size or time stamp changes; a registry key when one of its values changes. The search stops after 200,000 entries or 30 seconds; the window says so, because traces may be missing then.
+- The “Traces of the tests” window lists per fixture: `+` created, `~` changed, `-` deleted. A double click, the Enter key and *Go to fixture* jump to the fixture. *Remove traces …* asks with the list and then deletes only what the tests **newly created** (files and registry keys, keys from the inside out; folders stay). Changed and deleted entries stay, and so does `HKCU\Software` itself and everything that is not new.
+- The registry search exists on Windows only; it reads in the view of the IDE process.
+
+Settings (project, `atlas.json`): `tests.traces.folders`, `tests.traces.registry`, `tests.traces.allow`
 
 ### Flaky tests (#1773)
 A test is flaky when it is sometimes green and sometimes red without a change to its body (time, threads, order, files).

@@ -76,6 +76,9 @@ type
     /// <summary>„Folgen prüfen …“ im Regel-Editor (#2602, rules.preview): Probelauf einer Regel vor dem Einschalten.
     /// </summary>
     RulesPreview: Boolean;
+    /// <summary>„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover (#2604, problems.reportFalseAlarm).
+    /// </summary>
+    ProblemsReportFalseAlarm: Boolean;
     /// <summary>Probleme zusätzlich im Meldungsfenster auflisten (Gruppe „Atlas-Probleme“); nur mit Problems. Seit
     /// Fenster „Atlas-Prüfung“ (#909) Vorgabe aus. Registry-Name ProblemsMessageList: Der frühere Name ProblemsList
     /// trug bei fast allen Installationen die alte Vorgabe „an“, weil Save alle Werte schreibt; er gilt bewusst nicht
@@ -138,6 +141,7 @@ begin
   Result.ProblemsLiveDelayMs := TAtlasProblemsUpdateSetting.cDefaultDelayMs;
   Result.FixBulk := True;
   Result.RulesPreview := True;
+  Result.ProblemsReportFalseAlarm := True;
   Result.ProblemsMessageList := False;
   Result.RuleChecksEnabled := True;
 end;
@@ -192,6 +196,7 @@ begin
   AIo.Number('ProblemsLiveDelayMs', ProblemsLiveDelayMs);
   AIo.Flag('FixBulk', FixBulk);
   AIo.Flag('RulesPreview', RulesPreview);
+  AIo.Flag('ProblemsReportFalseAlarm', ProblemsReportFalseAlarm);
   AIo.Flag('ProblemsMessageList', ProblemsMessageList);
   AIo.Flag('RuleChecksEnabled', RuleChecksEnabled);
 end;

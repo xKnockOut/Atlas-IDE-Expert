@@ -29,6 +29,7 @@ uses
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Series,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
@@ -187,6 +188,11 @@ type
     /// Knoten, ohne doppelte; leer ohne Benchmark.</summary>
     class function BenchmarkNames(const AUnits: TArray<TAtlasTestUnitInput>; const ANodes: TArray<TAtlasTestNode>;
       const AChosen: TArray<Integer>; const ACategory: string): TArray<string>; static;
+    /// <summary>Schritte für „Mit Spurensuche ausführen“ (#2625): je Fixture einer (die Fixture eines gewählten
+    /// Tests oder Falls, alle Fixtures einer gewählten Unit), ohne doppelte; AGroups sind die Namen für --run je
+    /// Schritt.</summary>
+    class function TraceSteps(const AUnits: TArray<TAtlasTestUnitInput>; const ANodes: TArray<TAtlasTestNode>;
+      const AChosen: TArray<Integer>; out AGroups: TArray<TArray<string>>): TArray<TAtlasTraceStep>; static;
   end;
 
 implementation
@@ -198,6 +204,7 @@ uses
   System.Generics.Defaults,
   System.Generics.Collections,
   Atlas.IDE.Tests.Testing.Benchmark,
+  Atlas.IDE.Tests.Testing.Traces,
   Atlas.IDE.Tests.Testing.Durations,
   Atlas.IDE.Tests.Testing.AssertLine,
   Atlas.IDE.Tests.Testing.Stale,
@@ -964,6 +971,23 @@ begin
         Result := Result + [mName];
       end;
     end;
+  end;
+end;
+
+class function TAtlasTestExplorerChoice.TraceSteps(const AUnits: TArray<TAtlasTestUnitInput>;
+  const ANodes: TArray<TAtlasTestNode>; const AChosen: TArray<Integer>;
+  out AGroups: TArray<TArray<string>>): TArray<TAtlasTraceStep>;
+var
+  mIndex: Integer;
+  mNode: TAtlasTestNode;
+begin
+  Result := nil;
+  AGroups := nil;
+  for mIndex in AChosen do
+  begin
+    mNode := ANodes[mIndex];
+    TAtlasTraceTargets.Add(AUnits[mNode.UnitIndex].Found, AUnits[mNode.UnitIndex].FileName, mNode.FixtureIndex,
+      Result, AGroups);
   end;
 end;
 

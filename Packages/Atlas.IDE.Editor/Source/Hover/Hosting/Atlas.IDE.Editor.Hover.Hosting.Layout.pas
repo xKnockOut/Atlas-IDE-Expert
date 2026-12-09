@@ -445,6 +445,10 @@ begin
     ProblemLink(FInput.Texts.Suppress, AIndex, TAtlasHoverProblemAction.SuppressLine);
   end;
   ProblemLink(FInput.Texts.Configure, AIndex, TAtlasHoverProblemAction.Configure);
+  if AProblem.CanSuppress and (FInput.Texts.ReportFalseAlarm <> '') then
+  begin
+    ProblemLink(FInput.Texts.ReportFalseAlarm, AIndex, TAtlasHoverProblemAction.ReportFalseAlarm);
+  end;
   if Explanation(AIndex, mExplanation) then
   begin
     ProblemLink(FInput.Texts.Explain, AIndex, TAtlasHoverProblemAction.Explain);

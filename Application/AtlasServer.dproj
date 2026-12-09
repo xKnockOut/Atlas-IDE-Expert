@@ -99,6 +99,9 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.Statements.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.VariantNull.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.SqlTracking.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ConstantStrings.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.FieldNames.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DeadCode.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DebugDisplay.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Declarations.pas"/>
@@ -248,13 +251,17 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.CategoryRequired.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.FixedSleep.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Comparisons.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.BeyondKnownCount.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.EqualsCount.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.Facts.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.NegativeCheck.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.Attributes.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.LeakMonitor.pas"/>
@@ -418,6 +425,8 @@
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Process.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Vcs.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.AffectedTests.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Mcp.Sbom.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Sbom.Files.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.DeadCode.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Conventions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Configuration.pas"/>
@@ -430,6 +439,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.CompileSetup.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Stdio.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.AffectedTests.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.Sbom.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CoveredBy.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DocBrowser.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
@@ -509,6 +519,8 @@
         <DCCReference Include="Source\Core\Core.Linter.Duplicates.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Instructions.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
+        <DCCReference Include="Source\Core\Core.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Check.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Reports.pas"/>
@@ -871,6 +883,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.CompilerMessageTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Confirm.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BoundaryCases.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CompilerFixes.pas"/>
@@ -937,6 +950,7 @@
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Project.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IndexCoverage.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Change.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IssueText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.History.pas"/>

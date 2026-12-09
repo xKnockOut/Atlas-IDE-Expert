@@ -134,6 +134,7 @@ begin
   AddBaseline;
   AddSuppressions;
   Switch('fix.bulk', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsFixBulk));
+  Switch('problems.reportFalseAlarm', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsReportFalseAlarm));
 end;
 
 function TAtlasRulesChecksSection.OwnerId: string;

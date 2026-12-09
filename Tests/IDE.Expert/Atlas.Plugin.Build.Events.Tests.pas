@@ -40,6 +40,20 @@ type
     /// <summary>Eingesetzte Uhr gilt; ohne sie läuft die Uhr des Systems vorwärts.</summary>
     [Test]
     procedure ClocksUseGivenOrSystem;
+    /// <summary>#2302: Schritte in der Reihenfolge des Ablaufs mit gemessener Dauer, dann der Compile; Teilnehmer
+    /// ohne Rückmeldung fehlen; atlas/compileFinished trägt steps.</summary>
+    [Test]
+    procedure StepsInRunOrderWithMeasuredDurations;
+    /// <summary>#2302: Ein Abbruch nennt den abbrechenden Schritt, die übrigen und der Compile stehen als nicht
+    /// gelaufen; der Server bekommt atlas/compileFinished mit cancelled.</summary>
+    [Test]
+    procedure CancelListsSkippedSteps;
+    /// <summary>#2302: Bricht ein Teilnehmer ohne Schritt ab, steht trotzdem eine Zeile mit dem Grund.</summary>
+    [Test]
+    procedure CancelWithoutStepStillShowsReason;
+    /// <summary>#2302: Der neue Lauf ersetzt den Ablauf des Projekts; AddStep hängt an den letzten an.</summary>
+    [Test]
+    procedure RunsReplaceAndCanBeExtended;
   end;
 
 implementation
@@ -50,18 +64,28 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Build.Events;
 
+var
+  Clock: Int64;
+  Sent: string;
+
 type
   TRecorder = class(TAtlasCompileParticipant)
   public
     Trace: string;
     Cancel: Boolean;
     Fail: Boolean;
+    /// <summary>#2302: Kennung des Schritts, den er meldet; '' = keine Rückmeldung.</summary>
+    StepId: string;
+    /// <summary>Dauer, die sein CancelCompile auf der Uhr verbraucht.</summary>
+    WorkMs: Integer;
     procedure GroupStarted(AKind: TAtlasCompileKind); override;
     procedure GroupFinished(ASucceeded: Boolean; ADurationMs: Int64); override;
     function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; override;
     procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); override;
     procedure ProjectStarted(const AProject: TAtlasCompileProject); override;
     procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64); override;
+    function StepReport(const AProject: TAtlasCompileProject; ARan: Boolean; out AStep: TAtlasBuildStep): Boolean;
+      override;
   end;
 
 { TRecorder }
@@ -92,8 +116,20 @@ begin
   begin
     raise Exception.Create('kaputt');
   end;
+  Inc(Clock, WorkMs);
   Result := Cancel;
   AReason := 'Hinweise vorhanden';
+end;
+
+function TRecorder.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
+  out AStep: TAtlasBuildStep): Boolean;
+begin
+  Result := StepId <> '';
+  AStep := Default(TAtlasBuildStep);
+  if Result then
+  begin
+    AStep := TAtlasBuildStep.Make(StepId, 'Schritt ' + StepId, TAtlasBuildStepResult.Passed, 'ok');
+  end;
 end;
 
 procedure TRecorder.CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string);
@@ -114,10 +150,6 @@ procedure TRecorder.ProjectFinished(const AProject: TAtlasCompileProject; ASucce
 begin
   Trace := Trace + Format('P-%s/%s/%d ', [ExtractFileName(AProject.FileName), BoolToStr(ASucceeded, True), ADurationMs]);
 end;
-
-var
-  Clock: Int64;
-  Sent: string;
 
 function MakeEvents: TAtlasCompileEvents;
 begin
@@ -182,7 +214,8 @@ begin
     Assert.AreEqual(
       'atlas/compileStarted{"project":"C:\\P\\App.dproj","kind":"build","configuration":"Debug","platform":"Win64"}'#10 +
       'atlas/compileFinished{"project":"C:\\P\\App.dproj","kind":"build","configuration":"Debug","platform":"Win64",' +
-      '"success":true,"durationMs":250}'#10, Sent);
+      '"success":true,"durationMs":250,"steps":[{"id":"compile","name":"Compile","result":"passed","text":"",' +
+      '"durationMs":250}]}'#10, Sent);
   finally
     mEvents.Free;
     // Globaler Text darf den Leck-Monitor nicht über Testgrenzen täuschen.
@@ -306,10 +339,12 @@ begin
       'atlas/compileStarted{"project":"C:\\P\\App.dproj","kind":"build","configuration":"Debug","platform":"Win64",' +
       '"requestedBy":"mcp"}'#10 +
       'atlas/compileFinished{"project":"C:\\P\\App.dproj","kind":"build","configuration":"Debug","platform":"Win64",' +
-      '"requestedBy":"mcp","success":false,"durationMs":0}'#10 +
+      '"requestedBy":"mcp","success":false,"durationMs":0,"steps":[{"id":"compile","name":"Compile",' +
+      '"result":"finding","text":"","durationMs":0}]}'#10 +
       'atlas/compileStarted{"project":"C:\\P\\App.dproj","kind":"build","configuration":"Debug","platform":"Win64"}'#10 +
       'atlas/compileFinished{"project":"C:\\P\\App.dproj","kind":"build","configuration":"Debug","platform":"Win64",' +
-      '"success":true,"durationMs":0}'#10, Sent);
+      '"success":true,"durationMs":0,"steps":[{"id":"compile","name":"Compile","result":"passed","text":"",' +
+      '"durationMs":0}]}'#10, Sent);
   finally
     mEvents.Free;
     Sent := '';
@@ -368,6 +403,139 @@ begin
     mEvents.Remove(mGone);
     mEvents.GroupStarted(TAtlasCompileKind.Make);
     Assert.AreEqual('G+make ', mKept.Trace);
+  finally
+    mEvents.Free;
+    Sent := '';
+  end;
+end;
+
+procedure TAtlasCompileEventsTests.StepsInRunOrderWithMeasuredDurations;
+var
+  mEvents: TAtlasCompileEvents;
+  mFirst, mSilent, mThird: TRecorder;
+  mSteps: TAtlasBuildSteps;
+  mReason: string;
+begin
+  mEvents := MakeEvents;
+  try
+    mFirst := TRecorder.Create;
+    mFirst.StepId := 'first';
+    mFirst.WorkMs := 600;
+    mSilent := TRecorder.Create;
+    mSilent.WorkMs := 50;
+    mThird := TRecorder.Create;
+    mThird.StepId := 'third';
+    mThird.WorkMs := 3100;
+    mEvents.Add(mFirst);
+    mEvents.Add(mSilent);
+    mEvents.Add(mThird);
+    Assert.IsFalse(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
+    Assert.AreEqual(0, Length(mEvents.StepsOf('C:\P\App.dproj')), 'vor dem Ende noch kein Ablauf');
+    mEvents.ProjectStarted(Project('C:\P\App.dproj'));
+    Clock := Clock + 41200;
+    mEvents.ProjectFinished('C:\P\App.dproj', True);
+    mSteps := mEvents.StepsOf('c:\p\app.dproj');
+    Assert.AreEqual(3, Length(mSteps), 'ohne Rückmeldung fehlt der Teilnehmer');
+    Assert.AreEqual('first', mSteps[0].Id);
+    Assert.AreEqual(Int64(600), mSteps[0].DurationMs, 'gemessen');
+    Assert.AreEqual('third', mSteps[1].Id);
+    Assert.AreEqual(Int64(3100), mSteps[1].DurationMs);
+    Assert.AreEqual('compile', mSteps[2].Id);
+    Assert.AreEqual(Int64(41200), mSteps[2].DurationMs, 'Compile von ProjectStarted bis Ende');
+    Assert.IsTrue(Pos('"steps":[{"id":"first"', Sent) > 0, 'steps in der Meldung an den Server');
+  finally
+    mEvents.Free;
+    Sent := '';
+  end;
+end;
+
+procedure TAtlasCompileEventsTests.CancelListsSkippedSteps;
+var
+  mEvents: TAtlasCompileEvents;
+  mFirst, mCancelling, mLater: TRecorder;
+  mSteps: TAtlasBuildSteps;
+  mReason: string;
+begin
+  mEvents := MakeEvents;
+  try
+    mFirst := TRecorder.Create;
+    mFirst.StepId := 'first';
+    mCancelling := TRecorder.Create;
+    mCancelling.StepId := 'gate';
+    mCancelling.Cancel := True;
+    mCancelling.WorkMs := 400;
+    mLater := TRecorder.Create;
+    mLater.StepId := 'later';
+    mEvents.Add(mFirst);
+    mEvents.Add(mCancelling);
+    mEvents.Add(mLater);
+    Assert.IsTrue(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
+    mSteps := mEvents.StepsOf('C:\P\App.dproj');
+    Assert.AreEqual(4, Length(mSteps));
+    Assert.AreEqual(Ord(TAtlasBuildStepResult.Passed), Ord(mSteps[0].Result));
+    Assert.AreEqual(Ord(TAtlasBuildStepResult.Cancelled), Ord(mSteps[1].Result), 'der abbrechende Schritt');
+    Assert.AreEqual(Int64(400), mSteps[1].DurationMs);
+    Assert.AreEqual(Ord(TAtlasBuildStepResult.Skipped), Ord(mSteps[2].Result), 'nicht gefragt, nur gemeldet');
+    Assert.AreEqual(Int64(-1), mSteps[2].DurationMs);
+    Assert.AreEqual('compile', mSteps[3].Id);
+    Assert.AreEqual(Ord(TAtlasBuildStepResult.Skipped), Ord(mSteps[3].Result));
+    Assert.IsFalse(mLater.Trace.StartsWith('C'), 'der Spätere wird nicht mehr gefragt');
+    Assert.IsTrue(Pos('"cancelled":true,"reason":"App.dproj: Hinweise vorhanden"', Sent) > 0, 'Meldung an den Server');
+    Assert.IsTrue(Pos('"success":false', Sent) > 0);
+  finally
+    mEvents.Free;
+    Sent := '';
+  end;
+end;
+
+procedure TAtlasCompileEventsTests.CancelWithoutStepStillShowsReason;
+var
+  mEvents: TAtlasCompileEvents;
+  mRecorder: TRecorder;
+  mSteps: TAtlasBuildSteps;
+  mReason: string;
+begin
+  mEvents := MakeEvents;
+  try
+    mRecorder := TRecorder.Create;
+    mRecorder.Cancel := True;
+    mEvents.Add(mRecorder);
+    Assert.IsTrue(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
+    mSteps := mEvents.StepsOf('C:\P\App.dproj');
+    Assert.AreEqual(2, Length(mSteps));
+    Assert.AreEqual('other', mSteps[0].Id);
+    Assert.AreEqual(Ord(TAtlasBuildStepResult.Cancelled), Ord(mSteps[0].Result));
+    Assert.AreEqual('Hinweise vorhanden', mSteps[0].Text);
+  finally
+    mEvents.Free;
+    Sent := '';
+  end;
+end;
+
+procedure TAtlasCompileEventsTests.RunsReplaceAndCanBeExtended;
+var
+  mEvents: TAtlasCompileEvents;
+  mRecorder: TRecorder;
+  mReason: string;
+begin
+  mEvents := MakeEvents;
+  try
+    mRecorder := TRecorder.Create;
+    mRecorder.StepId := 'a';
+    mEvents.Add(mRecorder);
+    Assert.IsFalse(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
+    mEvents.ProjectStarted(Project('C:\P\App.dproj'));
+    mEvents.ProjectFinished('C:\P\App.dproj', True);
+    Assert.AreEqual(2, Length(mEvents.StepsOf('C:\P\App.dproj')));
+    mEvents.AddStep('C:\P\App.dproj', TAtlasBuildStep.Make('tests', 'Tests', TAtlasBuildStepResult.Passed, '3/3'));
+    Assert.AreEqual(3, Length(mEvents.StepsOf('C:\P\App.dproj')));
+    Assert.AreEqual('tests', mEvents.StepsOf('C:\P\App.dproj')[2].Id);
+    // Neuer Lauf ohne Rückmeldung des Teilnehmers: nur noch der Compile.
+    mRecorder.StepId := '';
+    Assert.IsFalse(mEvents.BeforeCompile(Project('C:\P\App.dproj'), False, mReason));
+    mEvents.ProjectStarted(Project('C:\P\App.dproj'));
+    mEvents.ProjectFinished('C:\P\App.dproj', True);
+    Assert.AreEqual(1, Length(mEvents.StepsOf('C:\P\App.dproj')));
   finally
     mEvents.Free;
     Sent := '';

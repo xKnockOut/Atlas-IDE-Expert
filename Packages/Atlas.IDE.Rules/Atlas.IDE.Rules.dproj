@@ -114,6 +114,12 @@
         <DCCReference Include="Source\CustomRule\Atlas.IDE.Rules.CustomRule.Texts.pas"/>
         <DCCReference Include="Source\DfmRules\Hosting\Atlas.IDE.Rules.DfmRules.Hosting.Apply.pas"/>
         <DCCReference Include="Source\DfmRules\Hosting\Atlas.IDE.Rules.DfmRules.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.pas"/>
+        <DCCReference Include="Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Contract.pas"/>
+        <DCCReference Include="Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Report.pas"/>
+        <DCCReference Include="Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Texts.pas"/>
+        <DCCReference Include="Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Texts.pas"/>
         <DCCReference Include="Source\IdeErrors\Atlas.IDE.Rules.IdeErrors.Hosting.Reader.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Contract.pas"/>
         <DCCReference Include="Source\Ownership\Hosting\Atlas.IDE.Rules.Ownership.Hosting.Hints.pas"/>
@@ -121,6 +127,7 @@
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Marks.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Plan.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RulePreview.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RulePreviewServices.pas"/>
         <DCCReference Include="Source\RulePreview\Hosting\Atlas.IDE.Rules.RulePreview.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\RulePreview\Hosting\Atlas.IDE.Rules.RulePreview.Hosting.Summary.pas"/>
         <DCCReference Include="Source\RulePreview\Hosting\Atlas.IDE.Rules.RulePreview.Hosting.Texts.pas"/>

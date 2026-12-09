@@ -63,11 +63,15 @@ type
     [Test]
     procedure ReadsAffectedTests;
     [Test]
+    procedure ReadsTraceSettings;
+    [Test]
     procedure MetricsSwitchesOffMetricRules;
     [Test]
     procedure ChecksMetricLimitOption;
     [Test]
     procedure ChecksFactoriesOption;
+    [Test]
+    procedure ChecksCategoriesOption;
     [Test]
     procedure ChecksTodoKeywordsOption;
     [Test]
@@ -753,6 +757,33 @@ begin
   Parse('{"tests": {"benchmark": 3}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
 end;
+
+procedure TConfigurationParserTests.ReadsTraceSettings;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  // Spuren der Tests (#2625): ohne Angabe leer (das Plugin nimmt dann seine Vorgabe).
+  mSettings := Parse('{}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mSettings.Tests.TracesFolders)));
+  Assert.AreEqual(0, Integer(Length(mSettings.Tests.TracesRegistry)));
+  Assert.AreEqual(0, Integer(Length(mSettings.Tests.TracesAllow)));
+  mSettings := Parse('{"tests": {"traces": {"folders": ["%APPDATA%\\Demo", "{project}"], ' +
+    '"registry": ["HKCU\\Software\\Demo"], "allow": ["*\\cache"]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual('%APPDATA%\Demo|{project}', string.Join('|', mSettings.Tests.TracesFolders));
+  Assert.AreEqual('HKCU\Software\Demo', string.Join('|', mSettings.Tests.TracesRegistry));
+  Assert.AreEqual('*\cache', string.Join('|', mSettings.Tests.TracesAllow));
+  // Keine Liste ist ein Fehler und lässt die Vorgabe; unbekannte Schlüssel melden sich.
+  mSettings := Parse('{"tests": {"traces": {"folders": "C:\\Temp"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.IsTrue(mIssues[0].IsError);
+  Assert.AreEqual(0, Integer(Length(mSettings.Tests.TracesFolders)));
+  Parse('{"tests": {"traces": {"keys": []}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Parse('{"tests": {"traces": 3}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+end;
 procedure TConfigurationParserTests.MetricsSwitchesOffMetricRules;
 var
   mSettings: TServerSettings;
@@ -863,6 +894,19 @@ begin
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.Contains(mIssues[0].Message, '"allowTypes"');
   ChecksListAndSwitchOptions;
+end;
+procedure TConfigurationParserTests.ChecksCategoriesOption;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  // categories von dunitx-category-required (#2747).
+  Parse('{"rules": {"dunitx-category-required": {"categories": [{"units": "A.*", "category": "A"}]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Parse('{"rules": {"dunitx-category-required": {"categories": [{"units": "A.*"}]}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.Contains(mIssues[0].Message, '"categories"');
+  Parse('{"rules": {"dunitx-category-required": {"categories": "A"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
 end;
 procedure TConfigurationParserTests.ChecksFactoriesOption;
 var
