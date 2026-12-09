@@ -1407,6 +1407,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Explorer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Dialogs.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Benchmark.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Traces.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Lists.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.CaseTable.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.BoundaryCases.pas"/>
@@ -2056,7 +2057,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Series.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Series.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Benchmark.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.SettingsFile.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Traces.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Benchmark.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.SettingsFile.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Traces.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.BenchmarkEval.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.BenchmarkEval.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.UnitScans.pas"/>
@@ -5242,6 +5247,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.SlowestDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListKeys.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.TracesDialog.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DialogSmoke.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Foundation.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.DialogSmoke.Tests.pas"/>
