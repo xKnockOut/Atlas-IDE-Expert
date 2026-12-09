@@ -64,7 +64,9 @@ type
     // Eigenschaftstests (#2629).
     ExplorerPinCase,
     // Nach Ursache gruppieren (#2402).
-    ExplorerByCause, ExplorerByCauseHint);
+    ExplorerByCause, ExplorerByCauseHint,
+    // Langsamer gewordene Tests in „Langsamste Tests“ (#2398).
+    TestsSlowestBefore, TestsSlowestSeries, TestsSlowestOnlySlower, TestsSlowestCompareHint);
 
   TAtlasTestsHostingTexts = class
   public
@@ -272,7 +274,11 @@ const
      // Eigenschaftstests (#2629).
      'Als [TestCase] übernehmen',
      'Nach Ursache gruppieren',
-     'Zeigt die Fehlschläge je Ursache (Ausnahmeklasse und Stelle bzw. Meldung) statt je Unit (tests.groupByCause).'),
+     'Zeigt die Fehlschläge je Ursache (Ausnahmeklasse und Stelle bzw. Meldung) statt je Unit (tests.groupByCause).',
+     'vorher (Median)',
+     'Verlauf',
+     'Nur langsamer gewordene (%d)',
+     'Vergleich mit den Läufen davor · langsamer ab %d× und +%d ms'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -463,7 +469,11 @@ const
      // Property tests (#2629).
      'Keep as [TestCase]',
      'Group by cause',
-     'Shows the failures per cause (exception class and place, or message) instead of per unit (tests.groupByCause).'));
+     'Shows the failures per cause (exception class and place, or message) instead of per unit (tests.groupByCause).',
+     'before (median)',
+     'History',
+     'Only tests that became slower (%d)',
+     'Compared with the earlier runs · slower from %dx and +%d ms'));
 
 { TAtlasTestsHostingTexts }
 

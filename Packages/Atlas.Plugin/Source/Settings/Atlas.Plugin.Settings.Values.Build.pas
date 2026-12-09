@@ -53,6 +53,13 @@ const
   cMinTestsBenchmarkRuns = 3;
   cMaxTestsBenchmarkRuns = 50;
   cDefaultTestsBenchmarkRuns = 7;
+  /// <summary>Grenzen und Vorgaben für tests.slowdown.factor und tests.slowdown.minMs (#2398).</summary>
+  cMinTestsSlowdownFactor = 2;
+  cMaxTestsSlowdownFactor = 20;
+  cDefaultTestsSlowdownFactor = 3;
+  cMinTestsSlowdownMinMs = 10;
+  cMaxTestsSlowdownMinMs = 60000;
+  cDefaultTestsSlowdownMinMs = 50;
   /// <summary>Grenzen und Vorgabe für tests.mutation.timeoutSec (#1460).</summary>
   cMinTestsMutationTimeoutSec = 5;
   cMaxTestsMutationTimeoutSec = 3600;
@@ -291,6 +298,15 @@ type
     TestsRunChanges: Boolean;
     /// <summary>Fehlschläge im Fenster „Atlas-Tests“ nach Ursache gruppieren (#2402, tests.groupByCause).</summary>
     TestsGroupByCause: Boolean;
+    /// <summary>Langsamer gewordene Tests erkennen (#2398, tests.slowdown): Dauer im Verlauf gegen den Median der Läufe
+    /// davor, Marke „3,1× langsamer“, Spalte und Filter in „Langsamste Tests“.</summary>
+    TestsSlowdown: Boolean;
+    /// <summary>Schwelle: so viel mal den Median (#2398, tests.slowdown.factor), cMinTestsSlowdownFactor bis
+    /// cMaxTestsSlowdownFactor.</summary>
+    TestsSlowdownFactor: Integer;
+    /// <summary>... und mindestens so viele Millisekunden länger (#2398, tests.slowdown.minMs), cMinTestsSlowdownMinMs
+    /// bis cMaxTestsSlowdownMinMs.</summary>
+    TestsSlowdownMinMs: Integer;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -631,6 +647,8 @@ begin
   TestsRepeatCount := EnsureRange(TestsRepeatCount, cMinTestsRepeatCount, cMaxTestsRepeatCount);
   TestsFlakyRuns := EnsureRange(TestsFlakyRuns, cMinTestsFlakyRuns, cMaxTestsFlakyRuns);
   TestsBenchmarkRuns := EnsureRange(TestsBenchmarkRuns, cMinTestsBenchmarkRuns, cMaxTestsBenchmarkRuns);
+  TestsSlowdownFactor := EnsureRange(TestsSlowdownFactor, cMinTestsSlowdownFactor, cMaxTestsSlowdownFactor);
+  TestsSlowdownMinMs := EnsureRange(TestsSlowdownMinMs, cMinTestsSlowdownMinMs, cMaxTestsSlowdownMinMs);
   TestsMutationTimeoutSec := EnsureRange(TestsMutationTimeoutSec, cMinTestsMutationTimeoutSec,
     cMaxTestsMutationTimeoutSec);
   TestsProfileWideUnits := EnsureRange(TestsProfileWideUnits, cMinTestsProfileWideUnits, cMaxTestsProfileWideUnits);
@@ -879,6 +897,9 @@ begin
   TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
   TestsRunChanges := True;
   TestsGroupByCause := False;
+  TestsSlowdown := True;
+  TestsSlowdownFactor := cDefaultTestsSlowdownFactor;
+  TestsSlowdownMinMs := cDefaultTestsSlowdownMinMs;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationSuggest := True;
@@ -930,6 +951,9 @@ begin
   AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
   AIo.Flag('TestsRunChanges', TestsRunChanges);
   AIo.Flag('TestsGroupByCause', TestsGroupByCause);
+  AIo.Flag('TestsSlowdown', TestsSlowdown);
+  AIo.Number('TestsSlowdownFactor', TestsSlowdownFactor);
+  AIo.Number('TestsSlowdownMinMs', TestsSlowdownMinMs);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);

@@ -622,6 +622,17 @@ When a shared helper routine breaks, 40 tests in twelve fixtures turn red, and t
 - Without a run, without a failure or with `tests.groupByCause` off the window shows the tree by unit as before. In the tree's context menu the entry *Group by cause* (with a check mark) switches the same setting; it is kept.
 Setting: `tests.groupByCause`
 
+### Tests that became slower (#2398)
+The duration display (#1772) knows only the fixed limit `tests.slowMs`. A test that jumps from 40 ms to 400 ms stays below it and nobody notices, although that is often the first hint of an accidentally quadratic loop or a missing cache. With `tests.slowdown` (default on) Atlas compares the duration of every test with its own history.
+- The history of the runs per test (`tests.flaky.runs`, #1773) now also keeps the duration in milliseconds (all cases together for a test with `[TestCase]`) and the configuration of the run (“Debug|Win32”). The history file thus has format 2; older files (format 1) are still read, their duration is unknown.
+- The last run is compared with the **median** of the runs before it that have the same body checksum (as for “stale”, #1770) and the same configuration, passed and have a known duration. A changed body or a switch between Debug and Release starts over; red runs do not count, nor does a red last run.
+- “Became slower” applies from three runs with the same checksum and configuration (the last one included) when the duration exceeds the median by at least `tests.slowdown.factor` (default 3) **and** is at least `tests.slowdown.minMs` (default 50 ms) longer. The minimum difference prevents reports for very short tests.
+- The mark “3.1× slower” appears on the test mark in the editor (“Run test · passed · 412 ms · 3.1× slower”), behind the test in the test tree (“Teilt · 412 ms · 3.1× slower”) and in the *Show slowest tests* list.
+- The *Slowest tests* list has the columns *before (median)* and *History* (a small row of bars for the last runs, the last one on the right, followed by the mark) and the check box *Only tests that became slower (n)*. The columns apply per test; the cases of a `[TestCase]` stand without a comparison because the history is kept per method.
+- “Slower” is not a failure: state, counters, color and filters stay as they are.
+- With `tests.slowdown` the history is also written when `tests.flaky` and `tests.runChanges` are off. With `tests.slowdown` off there is no mark and there are no columns.
+Settings: `tests.slowdown`, `tests.slowdown.factor`, `tests.slowdown.minMs`
+
 ### Leaks per test (#1774)
 
 - With a leak monitor in the test project (`DUnitX.MemoryLeakMonitor.FastMM4` or `FastMM5`), DUnitX reports a test that does not free memory as a failure (“40 bytes were leaked in the test method”). Atlas shows it as passed with a leak: the mark turns yellow, “Run test · passed · leak: 40 bytes”.

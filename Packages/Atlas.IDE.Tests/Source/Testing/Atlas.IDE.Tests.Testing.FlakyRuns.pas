@@ -18,7 +18,10 @@
 //   rot, wieder grün … , Atlas.IDE.Tests.Testing.RunChanges) und behält die Einteilung je Testprojekt für Fenster,
 //   Testlinse und Statusleiste (ChangesIn). Das gilt auch mit tests.flaky aus; der Verlauf wird mit einer der beiden
 //   Einstellungen geschrieben.
-// Mit tests.flaky und tests.runChanges aus wird nichts geschrieben und nichts gemeldet.
+// - Langsamer gewordene Tests (#2398, tests.slowdown): Der Verlauf hält auch die Dauer und die Konfiguration je Lauf;
+//   Testlinse, Fenster und die Liste „Langsamste Tests“ fragen den Vergleich mit den Läufen davor (SlowdownsIn,
+//   TrendOf, Atlas.IDE.Tests.Testing.Slowdown). Das gilt auch mit tests.flaky und tests.runChanges aus.
+// Mit tests.flaky, tests.runChanges und tests.slowdown aus wird nichts geschrieben und nichts gemeldet.
 // Nur im Hauptthread.
 
 interface
@@ -30,6 +33,7 @@ uses
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.IDE.Tests.Testing.Contract.Changes,
+  Atlas.IDE.Tests.Testing.Contract.Slowdown,
   Atlas.IDE.Tests.Testing.RunChanges,
   Atlas.IDE.Tests.Testing.Runner;
 
@@ -59,8 +63,12 @@ type
     procedure Save(const AProject: string; AHistory: TAtlasTestHistory);
     /// <summary>Einteilung der Tests von AProject.</summary>
     function BookOf(const AProject: string): TAtlasTestChangeBook;
-    /// <summary>Lauf ARun von AProject einteilen und in den Verlauf schreiben.</summary>
-    procedure Keep(const AProject: string; const ARun: TTestRunResult);
+    /// <summary>Lauf ARun des Ziels ATarget einteilen und in den Verlauf schreiben.</summary>
+    procedure Keep(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
+    /// <summary>Verläufe der Testprojekte der Projektgruppe laden: nach einem Neustart beim ersten Bedarf aus der
+    /// Datei, danach höchstens alle cProjectsMs neu ermitteln (die Liste der Testprojekte liest jede Projektquelle).
+    /// </summary>
+    procedure LoadHistories;
     /// <summary>„bestanden, wackelt aber“ für die Tests AKeys, die jetzt grün sind und davor rot waren.</summary>
     procedure TellPassedButFlaky(AHistory: TAtlasTestHistory; const AKeys: TArray<string>;
       const ACases: TArray<TTestCaseResult>);
@@ -80,6 +88,11 @@ type
     function CountOf(const AProject: string; const ACase: TTestCaseResult; out AFailed, ARuns: Integer): Boolean;
     /// <summary>Einteilung der Tests von AUnit nach dem letzten Lauf (#2404); leer mit tests.runChanges aus.</summary>
     function ChangesIn(const AUnit: TDUnitXUnit): TArray<TAtlasTestChangeEntry>;
+    /// <summary>Langsamer gewordene Tests von AUnit (Text ALines, #2398); leer mit tests.slowdown aus.</summary>
+    function SlowdownsIn(const AUnit: TDUnitXUnit; const ALines: TArray<string>): TArray<TAtlasTestTrend>;
+    /// <summary>Vergleich der Dauer von ACase im Testprojekt AProject mit den Läufen davor (nach dem gerade gemerkten
+    /// Lauf, #2398); False mit tests.slowdown aus oder ohne Vergleich.</summary>
+    function TrendOf(const AProject: string; const ACase: TTestCaseResult; out ATrend: TAtlasTestTrend): Boolean;
     /// <summary>Abfragen für Testlinse und Fenster: veraltete Tests über AStaleKeys, wackelnde über FlakyIn, die
     /// Einteilung über ChangesIn.</summary>
     function QueriesWith(const AStaleKeys: TAtlasTestStaleKeys): TAtlasTestStateQueries;
@@ -96,6 +109,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Stale,
+  Atlas.IDE.Tests.Testing.Slowdown,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Projects,
@@ -166,9 +180,9 @@ begin
     TAtlasTestsHost.ProjectKey(AProject) + '.json');
 end;
 
-/// <summary>Tests der Testunit AFileName im Lauf ARun einteilen (AChanges) und an den Verlauf hängen; liefert die
-/// Schlüssel der gemerkten Tests.</summary>
-function RememberUnit(AHistory: TAtlasTestHistory; const AFileName: string;
+/// <summary>Tests der Testunit AFileName im Lauf ARun einteilen (AChanges) und mit der Konfiguration AConfig an den
+/// Verlauf hängen; liefert die Schlüssel der gemerkten Tests.</summary>
+function RememberUnit(AHistory: TAtlasTestHistory; const AFileName, AConfig: string;
   const ARun: TTestRunResult; ANow: TDateTime; var AChanges: TArray<TAtlasTestChangeEntry>): TArray<string>;
 var
   mLines: TArray<string>;
@@ -182,7 +196,13 @@ begin
   mFound := TDUnitXSource.Scan(mLines);
   // Zuerst einteilen: Der Lauf darf noch nicht im Verlauf stehen.
   AChanges := AChanges + TAtlasTestRunChanges.Compare(AHistory, mFound, mLines, ARun.Cases);
-  Result := AHistory.Remember(mFound, mLines, ARun.Cases, ANow);
+  Result := AHistory.Remember(mFound, mLines, ARun.Cases, ANow, AConfig);
+end;
+
+/// <summary>Konfiguration und Plattform des Laufs („Debug|Win32“) für den Verlauf (#2398).</summary>
+function ConfigOf(const ATarget: TAtlasTestTarget): string;
+begin
+  Result := ATarget.Configuration + '|' + ATarget.Platform;
 end;
 
 /// <summary>Kurzer Name eines Tests (Fixture.Methode) aus ACases zum Schlüssel AKey; sonst der Schlüssel.</summary>
@@ -228,7 +248,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeFlakyTests.Keep(const AProject: string; const ARun: TTestRunResult);
+procedure TAtlasIdeFlakyTests.Keep(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
 var
   mHistory: TAtlasTestHistory;
   mDone, mKeys: TArray<string>;
@@ -237,7 +257,7 @@ var
   mFileName: string;
   mNow: TDateTime;
 begin
-  mHistory := HistoryOf(AProject);
+  mHistory := HistoryOf(ATarget.Project);
   mHistory.MaxRuns := TAtlasSettings.Current.TestsFlakyRuns;
   mNow := TTimeZone.Local.ToUniversalTime(Now);
   mDone := nil;
@@ -251,19 +271,19 @@ begin
       Continue;
     end;
     mDone := mDone + [mItem.UnitName];
-    mFileName := TAtlasIdeTestProjects.UnitFileOf(AProject, mItem.UnitName);
+    mFileName := TAtlasIdeTestProjects.UnitFileOf(ATarget.Project, mItem.UnitName);
     if mFileName <> '' then
     begin
-      mKeys := mKeys + RememberUnit(mHistory, mFileName, ARun, mNow, mChanges);
+      mKeys := mKeys + RememberUnit(mHistory, mFileName, ConfigOf(ATarget), ARun, mNow, mChanges);
     end;
   end;
   if TAtlasSettings.Current.TestsRunChanges then
   begin
-    BookOf(AProject).Apply(mChanges);
+    BookOf(ATarget.Project).Apply(mChanges);
   end;
   if Length(mKeys) > 0 then
   begin
-    Save(AProject, mHistory);
+    Save(ATarget.Project, mHistory);
     if TAtlasSettings.Current.TestsFlaky then
     begin
       TellPassedButFlaky(mHistory, mKeys, ARun.Cases);
@@ -273,10 +293,10 @@ end;
 
 procedure TAtlasIdeFlakyTests.Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
 begin
-  if (TAtlasSettings.Current.TestsFlaky or TAtlasSettings.Current.TestsRunChanges) and (ATarget.Project <> '') and
-    (Length(ARun.Cases) > 0) then
+  if (TAtlasSettings.Current.TestsFlaky or TAtlasSettings.Current.TestsRunChanges or
+    TAtlasSettings.Current.TestsSlowdown) and (ATarget.Project <> '') and (Length(ARun.Cases) > 0) then
   begin
-    Keep(ATarget.Project, ARun);
+    Keep(ATarget, ARun);
   end;
   if Assigned(FNext) then
   begin
@@ -286,7 +306,6 @@ end;
 
 function TAtlasIdeFlakyTests.FlakyIn(const AUnit: TDUnitXUnit; const ALines: TArray<string>): TArray<TAtlasFlakyTest>;
 var
-  mProject: string;
   mHistory: TAtlasTestHistory;
   mFlaky: TAtlasFlakyTest;
   mKeys: TArray<string>;
@@ -296,16 +315,7 @@ begin
   begin
     Exit;
   end;
-  // Verläufe der Testprojekte der Projektgruppe: nach einem Neustart beim ersten Bedarf aus der Datei. Die Liste
-  // der Testprojekte höchstens alle cProjectsMs neu ermitteln (liest jede Projektquelle).
-  if (FProjectsReadAt = 0) or (TThread.GetTickCount64 - FProjectsReadAt >= cProjectsMs) then
-  begin
-    for mProject in TAtlasIdeTestProjects.TestProjects('') do
-    begin
-      HistoryOf(mProject);
-    end;
-    FProjectsReadAt := TThread.GetTickCount64;
-  end;
+  LoadHistories;
   mKeys := nil;
   for mHistory in FHistories.Values do
   begin
@@ -373,12 +383,79 @@ begin
   end;
 end;
 
+procedure TAtlasIdeFlakyTests.LoadHistories;
+var
+  mProject: string;
+begin
+  if (FProjectsReadAt <> 0) and (TThread.GetTickCount64 - FProjectsReadAt < cProjectsMs) then
+  begin
+    Exit;
+  end;
+  for mProject in TAtlasIdeTestProjects.TestProjects('') do
+  begin
+    HistoryOf(mProject);
+  end;
+  FProjectsReadAt := TThread.GetTickCount64;
+end;
+
+/// <summary>Schwellen aus tests.slowdown.factor und tests.slowdown.minMs.</summary>
+function SlowdownOptions: TAtlasSlowdownOptions;
+begin
+  Result := Default(TAtlasSlowdownOptions);
+  Result.Factor := TAtlasSettings.Current.TestsSlowdownFactor;
+  Result.MinMs := TAtlasSettings.Current.TestsSlowdownMinMs;
+end;
+
+function TAtlasIdeFlakyTests.SlowdownsIn(const AUnit: TDUnitXUnit;
+  const ALines: TArray<string>): TArray<TAtlasTestTrend>;
+var
+  mHistory: TAtlasTestHistory;
+  mTrend: TAtlasTestTrend;
+  mKeys: TArray<string>;
+begin
+  Result := nil;
+  if not TAtlasSettings.Current.TestsSlowdown or (Length(AUnit.Fixtures) = 0) then
+  begin
+    Exit;
+  end;
+  LoadHistories;
+  mKeys := nil;
+  for mHistory in FHistories.Values do
+  begin
+    for mTrend in TAtlasTestSlowdowns.SlowerIn(mHistory, AUnit, ALines, SlowdownOptions) do
+    begin
+      // Liegt eine Unit in mehreren Testprojekten, zählt der erste Verlauf, der langsamer wurde.
+      if IndexStr(mTrend.Key, mKeys) < 0 then
+      begin
+        mKeys := mKeys + [mTrend.Key];
+        Result := Result + [mTrend];
+      end;
+    end;
+  end;
+end;
+
+function TAtlasIdeFlakyTests.TrendOf(const AProject: string; const ACase: TTestCaseResult;
+  out ATrend: TAtlasTestTrend): Boolean;
+var
+  mKey: string;
+begin
+  ATrend := Default(TAtlasTestTrend);
+  if not TAtlasSettings.Current.TestsSlowdown or (AProject = '') then
+  begin
+    Exit(False);
+  end;
+  mKey := TAtlasTestStamps.KeyOf(ACase.UnitName, ACase.Fixture, ACase.Method);
+  Result := TAtlasTestSlowdowns.Compare(HistoryOf(AProject).MarksOf(mKey), SlowdownOptions, ATrend);
+  ATrend.Key := mKey;
+end;
+
 function TAtlasIdeFlakyTests.QueriesWith(const AStaleKeys: TAtlasTestStaleKeys): TAtlasTestStateQueries;
 begin
   Result := Default(TAtlasTestStateQueries);
   Result.StaleKeys := AStaleKeys;
   Result.Flaky := FlakyIn;
   Result.Changes := ChangesIn;
+  Result.Slowdowns := SlowdownsIn;
 end;
 
 end.

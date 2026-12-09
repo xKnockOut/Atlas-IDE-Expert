@@ -95,7 +95,10 @@ type
     PropertyNoServer, PropertyRefused, PropertyWritten, PropertyEditAction,
     // Ansicht „Nach Ursache“ (#2402): Zahl der Tests (%d), Kopfzeile (%s Zahl, %s Titel, %s Stelle), Stelle (%s Datei,
     // %d Zeile).
-    ExplorerCauseOne, ExplorerCauseMany, ExplorerCauseHeader, ExplorerCausePlace);
+    ExplorerCauseOne, ExplorerCauseMany, ExplorerCauseHeader, ExplorerCausePlace,
+    // Langsamer gewordene Tests (#2398): Marke im Baum und an der Testmarke (%s Zeilentext, %s Faktor wie „3,1“),
+    // Beschriftung in der Liste „Langsamste Tests“ (%s Faktor).
+    SlowerMark, SlowerLabel);
 
   TAtlasTestsStrings = class
   public
@@ -466,7 +469,9 @@ const
      '%d Test',
      '%d Tests',
      '%s · %s%s',
-     ' (%s:%d)'),
+     ' (%s:%d)',
+     '%s · %s× langsamer',
+     '%s× langsamer'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -820,7 +825,9 @@ const
      '%d test',
      '%d tests',
      '%s · %s%s',
-     ' (%s:%d)'));
+     ' (%s:%d)',
+     '%s · %s× slower',
+     '%s× slower'));
 
 { TAtlasTestsStrings }
 
