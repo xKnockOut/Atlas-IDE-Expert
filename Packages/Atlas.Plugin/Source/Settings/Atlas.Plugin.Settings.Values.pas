@@ -611,6 +611,8 @@ type
     property TasksRunOnSave: Boolean read FBuild.TasksRunOnSave write FBuild.TasksRunOnSave;
     property TasksStartProfiles: Boolean read FBuild.TasksStartProfiles write FBuild.TasksStartProfiles;
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
+    property BuildNotifyAfterSeconds: Integer read FBuild.BuildNotifyAfterSeconds
+      write FBuild.BuildNotifyAfterSeconds;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
     property BuildSdkCheck: Boolean read FBuild.BuildSdkCheck write FBuild.BuildSdkCheck;

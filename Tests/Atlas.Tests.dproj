@@ -3534,6 +3534,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.RunningProgram.Plan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.IdleGate.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.IdleGate.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.LongBuild.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.LongBuild.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.BuildTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.CompilerMessageTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.DocsIndex.Tests.pas"/>
