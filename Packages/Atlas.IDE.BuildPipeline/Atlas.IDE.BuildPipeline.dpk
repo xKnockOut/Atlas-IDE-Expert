@@ -58,6 +58,7 @@ contains
   Atlas.IDE.BuildPipeline.Adapters.Module in 'Source\Adapters\Atlas.IDE.BuildPipeline.Adapters.Module.pas',
   Atlas.IDE.BuildPipeline.Shell.Texts in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Texts.pas',
   Atlas.IDE.BuildPipeline.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.SettingsSection.pas',
+  Atlas.IDE.BuildPipeline.Shell.GateLevel in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.GateLevel.pas',
   Atlas.IDE.BuildPipeline.Shell.Checks in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Checks.pas',
   Atlas.IDE.BuildPipeline.Shell.Builds in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Builds.pas',
   Atlas.IDE.BuildPipeline.Shell.Composition in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Composition.pas';
