@@ -338,6 +338,9 @@ type
     /// vorhandenen Skripten anzulegen, wenn das Projekt Kandidaten, aber keine Aufgaben hat
     /// (taskRunner.suggestSetup, #2298).</summary>
     TasksSuggestSetup: Boolean;
+    /// <summary>Aufgaben mit runOn "save" starten nach dem Speichern einer passenden Datei, 2 s entprellt
+    /// (taskRunner.runOnSave, #2299). Hauptschalter; ohne ihn gelten nur die von Hand gestarteten.</summary>
+    TasksRunOnSave: Boolean;
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
@@ -372,6 +375,10 @@ type
     procedure DefaultTests;
     /// <summary>Einstellungen der Tests (tests.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTests(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Projektaufgaben (tasks.*).</summary>
+    procedure DefaultTasks;
+    /// <summary>Einstellungen der Projektaufgaben (tasks.*) über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeTasks(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
@@ -448,13 +455,7 @@ begin
   Result.BuildSwitchesInStatusBar := False;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
-  Result.TasksEnabled := True;
-  Result.TasksProblemsFromOutput := True;
-  Result.TasksBeforeBuild := 'off';
-  Result.TasksSaveBeforeRun := True;
-  Result.TasksRunChecksParallel := False;
-  Result.TasksOnlyFindings := False;
-  Result.TasksSuggestSetup := True;
+  Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
   Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
@@ -555,13 +556,7 @@ begin
   AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
-  AIo.Flag('TasksEnabled', TasksEnabled);
-  AIo.Flag('TasksProblemsFromOutput', TasksProblemsFromOutput);
-  AIo.Text('TasksBeforeBuild', TasksBeforeBuild);
-  AIo.Flag('TasksSaveBeforeRun', TasksSaveBeforeRun);
-  AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
-  AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
-  AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
+  ExchangeTasks(AIo);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
@@ -569,6 +564,30 @@ begin
   AIo.Flag('TestsEnabled', TestsEnabled);
   AIo.Flag('BuildToolsEnabled', BuildToolsEnabled);
   AIo.Flag('BuildPipelineEnabled', BuildPipelineEnabled);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultTasks;
+begin
+  TasksEnabled := True;
+  TasksProblemsFromOutput := True;
+  TasksBeforeBuild := 'off';
+  TasksSaveBeforeRun := True;
+  TasksRunChecksParallel := False;
+  TasksOnlyFindings := False;
+  TasksSuggestSetup := True;
+  TasksRunOnSave := True;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeTasks(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('TasksEnabled', TasksEnabled);
+  AIo.Flag('TasksProblemsFromOutput', TasksProblemsFromOutput);
+  AIo.Text('TasksBeforeBuild', TasksBeforeBuild);
+  AIo.Flag('TasksSaveBeforeRun', TasksSaveBeforeRun);
+  AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
+  AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
+  AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
+  AIo.Flag('TasksRunOnSave', TasksRunOnSave);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
