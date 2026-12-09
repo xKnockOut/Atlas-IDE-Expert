@@ -20,7 +20,8 @@ type
     class function KindsText(const AKinds: TArray<TAtlasProjectGateKind>): string; static;
     /// <summary>Titel des Dialogs: „Build blockiert · 3 Befund(e) vor dem Compile“.</summary>
     class function Title(const AAsk: TAtlasGateOverrideAsk): string; static;
-    /// <summary>Name der Quelle: Prüfung vor dem Compile oder Release-Wächter.</summary>
+    /// <summary>Name der Quelle: Prüfung vor dem Compile, Release-Wächter oder Prüfung von SDK und Bereitstellung.
+    /// </summary>
     class function SourceName(ASource: TAtlasGateOverrideSource): string; static;
     /// <summary>Vermerk im Meldungsfenster: „Build Kasse übersteuert (Grund: …)“.</summary>
     class function Note(const AProjectFile, AReason: string): string; static;
@@ -43,9 +44,11 @@ uses
 
 const
   cTitles: array[TAtlasGateOverrideSource] of TAtlasBuildPipelineTextId = (
-    TAtlasBuildPipelineTextId.OverrideTitleGate, TAtlasBuildPipelineTextId.OverrideTitleRelease);
+    TAtlasBuildPipelineTextId.OverrideTitleGate, TAtlasBuildPipelineTextId.OverrideTitleRelease,
+    TAtlasBuildPipelineTextId.OverrideTitleDelivery);
   cSourceNames: array[TAtlasGateOverrideSource] of TAtlasBuildPipelineTextId = (
-    TAtlasBuildPipelineTextId.OverrideSourceGate, TAtlasBuildPipelineTextId.OverrideSourceRelease);
+    TAtlasBuildPipelineTextId.OverrideSourceGate, TAtlasBuildPipelineTextId.OverrideSourceRelease,
+    TAtlasBuildPipelineTextId.OverrideSourceDelivery);
 
 type
   TBlockedIds = array[Boolean, Boolean] of TAtlasBuildPipelineTextId;
@@ -56,7 +59,9 @@ const
     ((TAtlasBuildPipelineTextId.GateBlocked, TAtlasBuildPipelineTextId.GateBlockedByBranch),
      (TAtlasBuildPipelineTextId.GateBlockedShort, TAtlasBuildPipelineTextId.GateBlockedShortByBranch)),
     ((TAtlasBuildPipelineTextId.ReleaseBlocked, TAtlasBuildPipelineTextId.ReleaseBlockedByBranch),
-     (TAtlasBuildPipelineTextId.ReleaseBlockedShort, TAtlasBuildPipelineTextId.ReleaseBlockedShortByBranch)));
+     (TAtlasBuildPipelineTextId.ReleaseBlockedShort, TAtlasBuildPipelineTextId.ReleaseBlockedShortByBranch)),
+    ((TAtlasBuildPipelineTextId.DeliveryBlocked, TAtlasBuildPipelineTextId.DeliveryBlockedByBranch),
+     (TAtlasBuildPipelineTextId.DeliveryBlockedShort, TAtlasBuildPipelineTextId.DeliveryBlockedShortByBranch)));
 
 class function TAtlasGateOverrideTexts.KindsText(const AKinds: TArray<TAtlasProjectGateKind>): string;
 var

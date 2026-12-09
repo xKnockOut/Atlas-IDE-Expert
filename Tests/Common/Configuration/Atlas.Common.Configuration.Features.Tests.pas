@@ -91,6 +91,10 @@ type
     /// </summary>
     [Test]
     procedure IgnoresRemovedIdeBackend;
+    /// <summary>#2659: deployment.required (Plattform → Dateien) geht als Text ans Plugin; Fehler werden gemeldet.
+    /// </summary>
+    [Test]
+    procedure ReadsDeploymentRequired;
     [Test]
     procedure ReadsVcsProvider;
     /// <summary>build.gateByBranch (#2634): Objekt Branch-Muster → off, warn oder block; als Text an das Plugin.
@@ -1476,6 +1480,28 @@ begin
   Assert.AreEqual(0, Integer(Length(mIssues)));
   Assert.AreEqual(Ord(TCompilerBackendSetting.Auto), Ord(mSettings.Compiler.Backend));
   mIssues := nil;
+end;
+procedure TConfigurationFeatureTests.ReadsDeploymentRequired;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{}', mIssues);
+  Assert.AreEqual('', mSettings.DeploymentRequired, 'Vorgabe: keine Pflichtdateien');
+  mSettings := Parse('{"deployment": {"required": {"Win64": ["sqlite3.dll"], "*": ["license.dat"]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsTrue(mSettings.DeploymentRequired.Contains('"Win64"'), mSettings.DeploymentRequired);
+  Assert.IsTrue(mSettings.DeploymentRequired.Contains('license.dat'), mSettings.DeploymentRequired);
+  Parse('{"deployment": {"required": {"Win64": "sqlite3.dll"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'Dateien müssen eine Liste sein');
+  Parse('{"deployment": {"required": ["sqlite3.dll"]}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'required muss ein Objekt sein');
+  Parse('{"deployment": {"other": 1}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekannter Schlüssel');
+  mSettings := TConfigurationParser.ParseLayered('{"deployment": {"required": {"*": ["editor.dat"]}}}',
+    '{"deployment": {"required": {"*": ["datei.dat"]}}}', mIssues);
+  Assert.IsTrue(mSettings.DeploymentRequired.Contains('datei.dat'), 'Datei vor Editor');
+  Assert.IsFalse(mSettings.DeploymentRequired.Contains('editor.dat'), 'Datei vor Editor');
 end;
 procedure TConfigurationFeatureTests.ReadsVcsProvider;
 var

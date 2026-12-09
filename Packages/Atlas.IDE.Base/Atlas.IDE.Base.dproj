@@ -119,6 +119,7 @@
         <DCCReference Include="..\Atlas.Text\Source\FormatSpecifiers\Atlas.Text.FormatSpecifiers.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\IndexCache\Atlas.Text.IndexCache.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Names\Atlas.Text.Names.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\LibraryNames\Atlas.Text.LibraryNames.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Snippets\Atlas.Text.Snippets.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Numbers\Atlas.Text.Numbers.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Json\Atlas.Text.Json.pas"/>

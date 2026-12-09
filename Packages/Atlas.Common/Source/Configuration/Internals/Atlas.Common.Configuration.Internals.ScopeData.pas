@@ -97,7 +97,7 @@ const
     'logFile',
     'traceFile');
   /// <summary>Schlüssel des Projekts (atlas.json).</summary>
-  cProjectSettingPaths: array[0..49] of string = (
+  cProjectSettingPaths: array[0..50] of string = (
     'minDelphiVersion',
     'encoding',
     'project',
@@ -147,7 +147,8 @@ const
     'format',
     'tasks',
     'build',
-    'sbom');
+    'sbom',
+    'deployment');
 
 /// <summary>Experimentelle Schlüssel (x-experimental, #834): wirken nur mit experimental.enabled.</summary>
 function ExperimentalSettingPaths: TArray<string>;

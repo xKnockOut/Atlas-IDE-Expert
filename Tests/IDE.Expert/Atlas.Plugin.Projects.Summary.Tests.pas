@@ -229,6 +229,7 @@ begin
   Assert.IsTrue(mSummary.Vcs.InWorkingCopy);
   Assert.AreEqual('git', mSummary.Vcs.Kind);
   Assert.AreEqual('main', mSummary.Vcs.Branch);
+  Assert.AreEqual('', mSummary.Vcs.Tags, 'ältere Dateien haben keine Tags');
   Assert.AreEqual('0123456789abcdef', mSummary.Vcs.Revision);
   Assert.AreEqual(3, mSummary.Vcs.Changed);
   Assert.AreEqual(1, mSummary.Vcs.Ahead);
@@ -265,6 +266,7 @@ begin
   mSummary.Vcs.At := At(2026, 10, 15, 7, 0, 1);
   mSummary.Vcs.Kind := 'svn';
   mSummary.Vcs.Branch := 'branches/x';
+  mSummary.Vcs.Tags := 'v2.1.0,v2.1.0-rc1';
   mSummary.Vcs.Revision := '42';
   mSummary.Vcs.Changed := 0;
   mSummary.Build.Known := True;
@@ -280,6 +282,7 @@ begin
   Assert.IsFalse(mRead.Hidden);
   Assert.AreEqual('svn', mRead.Vcs.Kind);
   Assert.AreEqual('branches/x', mRead.Vcs.Branch);
+  Assert.AreEqual('v2.1.0,v2.1.0-rc1', mRead.Vcs.Tags, 'Tags am HEAD (#2642)');
   Assert.AreEqual(0, mRead.Vcs.Changed);
   Assert.AreEqual(-1, mRead.Vcs.Ahead, 'SVN kennt keinen Upstream');
   Assert.IsTrue(mRead.Build.Succeeded);

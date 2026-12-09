@@ -47,6 +47,7 @@ Atlas.Text.HangReport.Package.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
+Atlas.Text.LibraryNames.Tests
 Atlas.Text.TestResults.Tests
 Atlas.Text.McpStatistics.Tests
 Atlas.Text.TestRunFile.Tests
@@ -368,6 +369,8 @@ Lsp.StatusHeartbeat.Tests
 Lsp.StringLiteralCommands.Tests
 Lsp.TestCases.Tests
 Editing.BoundaryCases.Protocol.Tests
+Editing.MutantCases.Tests
+Editing.MutantCases.Protocol.Tests
 Lsp.Mutants.Tests
 Lsp.Branches.Tests
 Lsp.TestProfile.Tests
@@ -375,6 +378,8 @@ Editing.BoundaryTests.Protocol.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
 Lsp.ValueSearch.Tests
+Lsp.ConstantValue.Tests
+Lsp.LoadedLibraries.Tests
 Lsp.MeaningSearch.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
@@ -1153,6 +1158,10 @@ Atlas.IDE.Tests.Testing.Mutants.Tests
 Atlas.IDE.Tests.Testing.MutationShadow.Tests
 Atlas.IDE.Tests.Testing.MutationResults.Tests
 Atlas.IDE.Tests.Testing.MutationPlan.Tests
+Atlas.IDE.Tests.Testing.MutationReach.Tests
+Atlas.IDE.Tests.Testing.MutationReachTexts.Tests
+Atlas.IDE.Tests.Testing.MutantSuggestTexts.Tests
+Atlas.IDE.Tests.Testing.MutantSuggest.Tests
 Atlas.IDE.Tests.Testing.MutationFlow.Tests
 Atlas.IDE.Tests.Testing.Approval.Tests
 Atlas.IDE.Tests.Testing.Durations.Tests
@@ -1268,6 +1277,12 @@ Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
+Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests
 Atlas.Plugin.Projects.Version.Tests
 Atlas.Plugin.Settings.DataBreakClasses.Tests
 Atlas.IDE.Designer.Forms.Hosting.KeptComponents.Tests

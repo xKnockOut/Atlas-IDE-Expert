@@ -130,6 +130,8 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationShadow.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationResults.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationPlan.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationReach.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationReachTexts.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationFlow.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Approval.pas"/>
@@ -194,6 +196,10 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.StatusItem.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CaseTableCommand.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.BoundaryCasesCommand.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.GutterTarget.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutantSuggestTexts.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutantSuggest.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutantSuggestCommand.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Cases.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Coverage.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Results.pas"/>

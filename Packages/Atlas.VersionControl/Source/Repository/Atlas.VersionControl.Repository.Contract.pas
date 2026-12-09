@@ -611,6 +611,17 @@ type
     function SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
   end;
 
+  /// <summary>Tags am aktuellen Stand (#2642): der Release-Wächter liest daraus die Version, die ein Release-Build
+  /// tragen soll (build.releaseVersionSource = tag). Git bietet diese Schnittstelle zusätzlich zu IAtlasVersionControl
+  /// (Supports); SVN legt Tags als Pfad an (tags/2.2.1, Pfad der Arbeitskopie) und die leere Umsetzung kennt keine.
+  /// Die Git-Umsetzung startet einen Prozess: nur mit Zeitlimit aufrufen.</summary>
+  IAtlasVcsTags = interface
+    ['{7B960234-FE28-42D8-A55C-2E2DFA4A9C10}']
+    /// <summary>Tags, die auf den aktuellen Commit zeigen, höchste Version zuerst (git tag --points-at HEAD
+    /// --sort=-version:refname); leere Liste ohne Tag.</summary>
+    function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
+  end;
+
   /// <summary>Herkunft von Zeilen über Commits (#1275). Git, SVN und die leere Umsetzung bieten diese Schnittstelle
   /// zusätzlich zu IAtlasVersionControl (Supports). Jede Methode der Git- und SVN-Umsetzung startet einen Prozess
   /// (SVN spricht dabei mit dem Server): nur aus einem Hintergrund-Thread aufrufen. Die leere Umsetzung liefert

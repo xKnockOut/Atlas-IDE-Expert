@@ -716,6 +716,8 @@
         <DCCReference Include="Source\Features\Editing\Editing.TestUnits.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.TestFromDebug.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.BoundaryCases.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.MutantCases.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.MutantCases.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.BoundaryTests.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SuggestConst.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.VarBlock.pas"/>
@@ -777,6 +779,8 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.SymbolPath.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Todos.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ValueSearch.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ConstantValue.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.LoadedLibraries.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MeaningSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.OutputSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Architecture.pas"/>

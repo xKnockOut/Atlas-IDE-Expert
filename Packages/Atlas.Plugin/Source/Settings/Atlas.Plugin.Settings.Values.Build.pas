@@ -291,6 +291,9 @@ type
     /// <summary>Symbole des Mutationslaufs im Editor anzeigen (#1460, tests.mutation.marks); nur die Anzeige,
     /// der Lauf hängt an TestsMutation.</summary>
     TestsMutationMarks: Boolean;
+    /// <summary>Test für eine überlebende Mutante vorschlagen (#2406, tests.mutation.suggest): Befehl, der aus der
+    /// Mutante Werte bestimmt, einen [TestCase] anlegt und die Routine danach erneut prüft.</summary>
+    TestsMutationSuggest: Boolean;
     /// <summary>Zeitlimit je Mutant für die Tests in Sekunden (#1460, tests.mutation.timeoutSec),
     /// cMinTestsMutationTimeoutSec bis cMaxTestsMutationTimeoutSec; überschritten zählt als erkannt.</summary>
     TestsMutationTimeoutSec: Integer;
@@ -300,6 +303,9 @@ type
     /// <summary>Operatoren des Mutationslaufs (#1460, tests.mutation.operators), Kennungen wie "boundary,
     /// equality"; leer = alle.</summary>
     TestsMutationOperators: string;
+    /// <summary>Welche Tests der Mutationslauf je Mutant ausführt (#2399, tests.mutation.tests): "reaching" = nur
+    /// die, die die mutierte Routine erreichen (Vorgabe), "all" = alle.</summary>
+    TestsMutationTests: string;
     /// <summary>Ein Build gilt nur ohne Warnungen und Hinweise als erfolgreich (build.zeroHints, #530); Meldungen
     /// in der Basislinie zählen nicht. Bewertung in Atlas.Plugin.Build.Verdict.</summary>
     BuildZeroHints: Boolean;
@@ -332,8 +338,8 @@ type
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
     BuildSwitchesInStatusBar: Boolean;
-    /// <summary>Wahrscheinliche Folgefehler im Fenster „Compilermeldungen“ abgeschwächt zeigen (build.dimFollowUpErrors,
-    /// #560); aus = alle Meldungen sehen gleich aus.</summary>
+    /// <summary>Wahrscheinliche Folgefehler im Fenster „Compilermeldungen“ abgeschwächt zeigen
+    /// (build.dimFollowUpErrors, #560); aus = alle Meldungen sehen gleich aus.</summary>
     BuildDimFollowUpErrors: Boolean;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
@@ -383,12 +389,26 @@ type
     /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
     /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
     BuildGateOverride: Boolean;
+    /// <summary>SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck, #2659): Für Linux64, macOS,
+    /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
+    /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
+    BuildSdkCheck: Boolean;
+    /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
+    /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
+    /// es; nur mit block bricht sie den Lauf ab.</summary>
+    BuildDeploymentCheck: string;
     /// <summary>Konfigurationen, die außer „Release“ als Release gelten (build.releaseConfigs), durch Komma
     /// getrennt.</summary>
     ReleaseConfigs: string;
     /// <summary>Prüfungen des Release-Wächters mit an/aus und Sollwert (build.releaseChecks), Textform wie
     /// TAtlasReleaseChecks.ToText, z. B. "debugDefine,debugInfo=off,-assertions=off,…".</summary>
     ReleaseChecks: string;
+    /// <summary>Masken der Units nur zum Entwickeln, die in der uses der .dpr in {$IFDEF DEBUG} stehen sollen
+    /// (build.releaseDebugUnits, #2301), durch Komma getrennt.</summary>
+    ReleaseDebugUnits: string;
+    /// <summary>Woher der Release-Wächter die Version nimmt, die das Programm führt (build.releaseVersionSource,
+    /// #2642): "tag" oder Unit.Typ.Konstante; '' = keine Prüfung.</summary>
+    ReleaseVersionSource: string;
     /// <summary>Modul-Schalter tests.enabled (#1454): DUnitX-Tests; aus = die wirksamen Werte aller Einstellungen des
     /// Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -418,6 +438,14 @@ type
     procedure DefaultSummary;
     /// <summary>Einstellungen der Zusammenfassung (build.summary*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeSummary(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Prüfung von SDK und Bereitstellung (buildPipeline.sdkCheck, .deploymentCheck).</summary>
+    procedure DefaultDelivery;
+    /// <summary>Einstellungen der Prüfung von SDK und Bereitstellung über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeDelivery(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben des Release-Wächters (build.release*).</summary>
+    procedure DefaultRelease;
+    /// <summary>Einstellungen des Release-Wächters (build.release*) über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeRelease(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
@@ -499,8 +527,8 @@ begin
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
-  Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
-  Result.ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
+  Result.DefaultDelivery;
+  Result.DefaultRelease;
   Result.TestsEnabled := True;
   Result.BuildToolsEnabled := True;
   Result.BuildPipelineEnabled := True;
@@ -528,6 +556,8 @@ begin
   BuildGateTimeoutMs := EnsureRange(BuildGateTimeoutMs, TAtlasBuildPipelineSettings.cGateMinTimeoutMs,
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
+  BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
+    BuildDeploymentCheck)];
   BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
     TAtlasBuildPipelineSettings.cCompareMaxPercent);
   BuildSummaryDurationPercent := EnsureRange(BuildSummaryDurationPercent,
@@ -535,6 +565,8 @@ begin
   ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
+  ReleaseDebugUnits := TAtlasBuildPipelineSettings.NormalizedDebugUnits(ReleaseDebugUnits);
+  ReleaseVersionSource := TAtlasBuildPipelineSettings.NormalizedVersionSource(ReleaseVersionSource);
   AssistantsLinkMentionKey := EnsureRange(AssistantsLinkMentionKey, 0, $FFFF);
   TestsAffectedDepth := EnsureRange(TestsAffectedDepth, cMinTestsAffectedDepth, cMaxTestsAffectedDepth);
   TestsCoveredByDepth := EnsureRange(TestsCoveredByDepth, cMinTestsCoveredByDepth, cMaxTestsCoveredByDepth);
@@ -550,6 +582,7 @@ begin
     cMaxTestsMutationTimeoutSec);
   TestsProfileWideUnits := EnsureRange(TestsProfileWideUnits, cMinTestsProfileWideUnits, cMaxTestsProfileWideUnits);
   TestsMutationOperators := Trim(TestsMutationOperators);
+  TestsMutationTests := Choice(TestsMutationTests, ['reaching', 'all']);
   TestsBoundaryMax := EnsureRange(TestsBoundaryMax, cMinTestsBoundaryMax, cMaxTestsBoundaryMax);
   TestsListsRunKey := EnsureRange(TestsListsRunKey, 0, $FFFF);
   TestsLogMaxLines := EnsureRange(TestsLogMaxLines, cMinTestsLogMaxLines, cMaxTestsLogMaxLines);
@@ -608,8 +641,8 @@ begin
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
-  AIo.Text('ReleaseConfigs', ReleaseConfigs);
-  AIo.Text('ReleaseChecks', ReleaseChecks);
+  ExchangeDelivery(AIo);
+  ExchangeRelease(AIo);
   AIo.Flag('TestsEnabled', TestsEnabled);
   AIo.Flag('BuildToolsEnabled', BuildToolsEnabled);
   AIo.Flag('BuildPipelineEnabled', BuildPipelineEnabled);
@@ -657,6 +690,34 @@ begin
   AIo.Number('BuildSummaryDurationPercent', BuildSummaryDurationPercent);
 end;
 
+procedure TAtlasPluginBuildSettings.DefaultDelivery;
+begin
+  BuildSdkCheck := True;
+  BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildGate.Warn];
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeDelivery(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('BuildSdkCheck', BuildSdkCheck);
+  AIo.Text('BuildDeploymentCheck', BuildDeploymentCheck);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultRelease;
+begin
+  ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
+  ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
+  ReleaseDebugUnits := TAtlasBuildPipelineSettings.cDefaultDebugUnits;
+  ReleaseVersionSource := '';
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeRelease(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Text('ReleaseConfigs', ReleaseConfigs);
+  AIo.Text('ReleaseChecks', ReleaseChecks);
+  AIo.Text('ReleaseDebugUnits', ReleaseDebugUnits);
+  AIo.Text('ReleaseVersionSource', ReleaseVersionSource);
+end;
+
 procedure TAtlasPluginBuildSettings.DefaultTests;
 begin
   TestRun := True;
@@ -698,9 +759,11 @@ begin
   TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
   TestsMutation := False;
   TestsMutationMarks := True;
+  TestsMutationSuggest := True;
   TestsMutationTimeoutSec := cDefaultTestsMutationTimeoutSec;
   TestsProfileWideUnits := cDefaultTestsProfileWideUnits;
   TestsMutationOperators := '';
+  TestsMutationTests := 'reaching';
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeTests(const AIo: TAtlasSettingsExchange);
@@ -744,9 +807,11 @@ begin
   AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
+  AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);
   AIo.Number('TestsMutationTimeoutSec', TestsMutationTimeoutSec);
   AIo.Number('TestsProfileWideUnits', TestsProfileWideUnits);
   AIo.Text('TestsMutationOperators', TestsMutationOperators);
+  AIo.Text('TestsMutationTests', TestsMutationTests);
 end;
 
 end.

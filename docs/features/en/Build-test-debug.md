@@ -123,6 +123,23 @@ Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
 ### Release build guard
 
 - Checks the project options before a release build (DEBUG symbol, debug information, …)
+- Optimization (expected on), “Use debug DCUs” (expected off) and “Link with runtime packages” (expected as in Debug, can be set to off or on; message e.g. “Runtime packages are on, in Debug off”)
+- Units for development only in the `uses` of the `.dpr` without `{$IFDEF DEBUG}` (also `{$IFNDEF RELEASE}`): `TestInsight.*` by default, masks with `*` in `build.releaseDebugUnits`; `FastMM4` only when `FullDebugMode` is among the conditional symbols of the release configuration; the message jumps to the line in the `.dpr`
+- Every check can be switched off individually in the “Release build” area; with `build.gate` = block the new findings cancel the build like the others
+- `versionMatches`: the version of the project options against the version the program carries: a text constant (`build.releaseVersionSource = App.Version.cProduct`, text literals also with `+`) or the tag at HEAD (`tag`; Git: state of the last version control query, SVN: path `tags/2.2.1`); the parts both have are compared (`2.4.0` matches `2.4.0.17`). Without a source, or when it cannot be determined, Atlas checks nothing and says so once per session
+- `dpiAware`: the program carries a manifest that does not declare PerMonitorV2 (the IDE template with the DPI mode from the project options, or an own manifest); packages and programs without a manifest are not reported
+- `mapFile`: the map file is not detailed (target `publics`: not at least publics); crash reports and `resolve_address` cannot resolve addresses otherwise
+
+### SDK and deployment before the build
+
+- Two steps before the compile for platforms other than Win32 and Win64 (`buildPipeline.sdkCheck`, `buildPipeline.deploymentCheck`)
+- SDK: no SDK set up for the platform, none assigned as the default, or its folder is missing; when the IDE gives no answer (Starter edition) Atlas reports nothing. The level is that of `build.gate` (also per branch, `build.gateByBranch`)
+- Deployment: libraries the source loads at runtime (`external` declarations, `LoadLibrary` with a literal, FireDAC driver units) and the files from `deployment.required` in `atlas.json` against the Deployment Manager files in the `.dproj` (`sqlite3` matches `sqlite3.dll`, `libfoo.so.1` matches `libfoo.so`); the check needs the running server and reads only names that appear as a literal in the source. Own level `buildPipeline.deploymentCheck` (off, warn, block; default warn)
+- Under Windows after the build: the same files next to the EXE; nothing is left to cancel, the message is enough
+- One message per finding with rule ID (`delivery-sdk`, `delivery-files`), a location in the source to jump to and a hint where to change it; at level block the build is cancelled, overridable once like the other checks
+- The deployment files come from the `.dproj` on disk: changes in the Deployment Manager are seen after saving
+
+Settings: `buildPipeline.sdkCheck`, `buildPipeline.deploymentCheck`
 
 ### Build once on opening
 
@@ -321,9 +338,12 @@ A mutation run checks whether the tests notice faults in the code at all: Atlas 
 - First the tests run against the unchanged copy; if they already fail, the run stops. Then for every mutant: build, run the tests with a time limit. A failing test (or a crash, or the time limit) **kills** the mutant, all green means it **survived**; mutants that do not compile or cannot be applied do not count.
 - If the environment ends the run after the tests without mutation (build refused because the debugger or another build is running; no test executable; copy not writable), everything checked so far counts as after "Cancel mutation run". A test executable that cannot be started kills no mutant; it ends the run.
 - The Messages view lists the outcome of every mutant, at the end the totals and the mutation score, and a clickable line for every surviving mutant.
+- **Only the reaching tests per mutant** (#2399): before the run Atlas asks which tests reach the mutated methods (“tested by”, depth of at least 3, private methods included) and starts the test executable for each mutant with those tests only (`--run`). The line for each mutant names the number of tests and fixtures that ran (“14 tests (2 fixtures)”). If no test reaches the method, the mutant is neither built nor run and counts as **no coverage**: it counts as not killed in the mutation score, the gutter shows it red, and “Mutation-test changed methods” takes such methods up again later because a new test can reach them. If no mutant of a method is reachable, the run without mutation and the shadow project are skipped as well. A closing line gives the duration and the estimated time saved.
+- When in doubt all tests run (better too many than too few): a routine the answer does not know (local routines count with the outer method, destructors are missing), an answer that hit a limit (time, number of places), a loaded coverage report that shows hits in the method although the mapping found no test, and too many names for a command line. The run without mutation always takes all tests. With `tests.mutation.tests` = `all` all tests always run as before.
 - The gutter shows a dot on every line with mutants: green all killed, red one survived, grey not rated; the tooltip names original, replacement and the killing test. Results are stored in `.atlas-local\mutation\results.json` of the test project and stay valid as long as the method is unchanged (indentation and comments do not count). Hide them per file or everywhere from the gutter context menu.
+- **Suggest a test for a surviving mutant** (#2406): “Suggest a test for the surviving mutant …” (context menu of the line, command palette) takes the mutant of the line that survived – if there is none, one without coverage – and asks the server for values for which the original and the mutant decide differently (`>=` by `>`: a value exactly on the bound; `=` by `<>`: one hit, one miss; `and` by `or`: one side true and false each; `not` removed: both sides; `+` by `-`: operand not 0; `Inc` by `Dec`: step not 0). The window is the one of the boundary cases (preview, name, expected); a `[TestCase]` is added to the test unit. If no value can be found (a field or constant as operand, statement removed, number changed), Atlas gives a scaffold with neutral values and says why in the window. After adding, Atlas saves the test unit and checks the routine again; the dot in the gutter changes once a test kills the mutant. The expected value stays open or comes from “Today’s result”.
 
-Settings: `tests.mutation` (off), `tests.mutation.timeoutSec` (60), `tests.mutation.operators` (empty = all)
+Settings: `tests.mutation` (off), `tests.mutation.timeoutSec` (60), `tests.mutation.operators` (empty = all), `tests.mutation.tests` (`reaching` = only the reaching tests, `all` = all), `tests.mutation.suggest` (on; the command “Suggest a test for the surviving mutant”)
 
 ### Approval files for tests (#1881)
 For exports, reports, generated code or JSON a test checks the result against a stored file instead of one assert per line (“approval”). The helper unit `Atlas.Testing.Approval` ships in `Setup\Vorlagen` (MIT licence, RTL and DUnitX only); copy it into the test project or add its folder to the search path. Example: [approval-tests.pas](../../Beispiele/approval-tests.pas).
