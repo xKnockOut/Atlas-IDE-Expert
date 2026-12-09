@@ -76,7 +76,7 @@ type
     function ClassifyFile(const AFileName, AName: string): TSbomUnit;
     function ClassifyName(const AName: string): TSbomUnit;
     procedure Enqueue(const AName, AFromDir: string);
-    procedure ReadSource(const AFileName, AUnitName, AFromDir: string; AScan, AMain: Boolean);
+    procedure ReadSource(const AFileName, AUnitName: string; AScan, AMain: Boolean);
     procedure Visit(const AItem: TQueued);
     procedure Stamp(const AFileName: string);
   public
@@ -229,7 +229,7 @@ begin
   end;
 end;
 
-procedure TSbomHullBuilder.ReadSource(const AFileName, AUnitName, AFromDir: string; AScan, AMain: Boolean);
+procedure TSbomHullBuilder.ReadSource(const AFileName, AUnitName: string; AScan, AMain: Boolean);
 var
   mText: string;
   mTokens: TArray<TPascalToken>;
@@ -306,7 +306,7 @@ begin
   begin
     Stamp(mPath);
   end;
-  ReadSource(mPath, mName, TProjectPaths.DirectoryOf(mPath), mUnit.Origin <> TSbomUnitOrigin.Installation, False);
+  ReadSource(mPath, mName, mUnit.Origin <> TSbomUnitOrigin.Installation, False);
 end;
 
 function TSbomHullBuilder.Run: TSbomHullResult;
@@ -317,7 +317,7 @@ begin
   if mMain <> '' then
   begin
     Stamp(mMain);
-    ReadSource(mMain, TProjectPaths.BaseName(mMain), TProjectPaths.DirectoryOf(mMain), True, True);
+    ReadSource(mMain, TProjectPaths.BaseName(mMain), True, True);
   end;
   // System und SysInit bindet der Compiler in jedes Programm ein, ohne dass sie in einer uses-Klausel stehen.
   Enqueue('System', TProjectPaths.DirectoryOf(mMain));

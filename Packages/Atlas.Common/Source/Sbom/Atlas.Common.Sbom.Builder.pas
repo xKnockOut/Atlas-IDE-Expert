@@ -27,7 +27,6 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Projects.Paths,
@@ -35,7 +34,6 @@ uses
   Atlas.Common.RuntimeFiles.Finder,
   Atlas.Common.RuntimeFiles.PeVersion,
   Atlas.Common.Sbom.Components,
-  Atlas.Common.Sbom.Groups,
   Atlas.Common.Sbom.Hull,
   Atlas.Common.Sbom.MapUnits,
   Atlas.Common.Sbom.Roots;
@@ -308,9 +306,13 @@ begin
   Result.Timestamp := AInputs.Timestamp;
   for mUnit in mUnits do
   begin
-    case mUnit.Link of
-      TSbomUnitLink.MapOnly: Inc(Result.MapOnlyUnits);
-      TSbomUnitLink.NotLinked: Inc(Result.NotLinkedUnits);
+    if mUnit.Link = TSbomUnitLink.MapOnly then
+    begin
+      Inc(Result.MapOnlyUnits);
+    end
+    else if mUnit.Link = TSbomUnitLink.NotLinked then
+    begin
+      Inc(Result.NotLinkedUnits);
     end;
     if (mUnit.Origin = TSbomUnitOrigin.Unknown) and (mUnit.Link <> TSbomUnitLink.NotLinked) then
     begin

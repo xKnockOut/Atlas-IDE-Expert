@@ -161,7 +161,7 @@ var
   mError: string;
 begin
   Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Gibt' + PathDelim + 'Es.dproj'), mProjects, mIsGroup, mError));
-  Assert.IsTrue(mError <> '');
+  Assert.AreNotEqual('', mError);
   mError := '';
   FProject.Add('Leer' + PathDelim + 'readme.txt', 'x');
   Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Leer'), mProjects, mIsGroup, mError));
@@ -174,7 +174,7 @@ begin
   mError := '';
   FProject.Add('Leer.groupproj', '<Project><ItemGroup/></Project>');
   Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Leer.groupproj'), mProjects, mIsGroup, mError));
-  Assert.IsTrue(mError <> '');
+  Assert.AreNotEqual('', mError);
   mProjects := nil;
   mError := '';
 end;
@@ -280,7 +280,7 @@ begin
   mRequest.DryRun := True;
   Assert.IsTrue(Run(mRequest, mEntries, mError), mError);
   Assert.IsFalse(mEntries[0].Written);
-  Assert.IsTrue(mEntries[0].Content <> '');
+  Assert.AreNotEqual('', mEntries[0].Content);
   Assert.AreEqual('Kasse.cdx.json', ExtractFileName(mEntries[0].FileName));
   Assert.IsFalse(TFile.Exists(mEntries[0].FileName));
   Assert.IsFalse(TDirectory.Exists(FProject.ExeFolder));
@@ -361,7 +361,7 @@ var
 begin
   FProject.Add('Kaputt' + PathDelim + 'Kaputt.dproj', '<Project><PropertyGroup>');
   Assert.IsFalse(Run(Request(FProject.Path('Kaputt' + PathDelim + 'Kaputt.dproj')), mEntries, mError));
-  Assert.IsTrue(mError <> '');
+  Assert.AreNotEqual('', mError);
   mEntries := nil;
 end;
 
@@ -379,7 +379,7 @@ begin
   mRequest.MapFile := FProject.Path('Kasse' + PathDelim + 'Kasse.map');
   mRequest.DryRun := True;
   Assert.IsTrue(Run(mRequest, mEntries, mError), mError);
-  Assert.IsTrue(mEntries[0].Document.MapState <> TSbomMapState.NotUsed, 'Map-Datei wurde benutzt');
+  Assert.AreNotEqual(Ord(TSbomMapState.NotUsed), Ord(mEntries[0].Document.MapState), 'Map-Datei wurde benutzt');
   Assert.AreEqual(mRequest.MapFile, mEntries[0].Document.MapFile);
   mEntries := nil;
 end;

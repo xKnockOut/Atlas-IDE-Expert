@@ -41,6 +41,13 @@ const
   cBlockSize = 65536;
   cLineSize = 512;
 
+/// <summary>Fehler eines Pfads, der sich nicht lesen lässt: Dateizugriff und Kodierung. Alles andere ist ein Fehler
+/// des Programms und geht weiter.</summary>
+function IsFileError(AError: Exception): Boolean;
+begin
+  Result := (AError is EInOutError) or (AError is EStreamError) or (AError is EFileEncodingError);
+end;
+
 function ByName(const ALeft, ARight: string): Integer;
 begin
   Result := CompareText(TPath.GetFileName(ALeft), TPath.GetFileName(ARight));
@@ -134,8 +141,12 @@ begin
     // der Groß- und Kleinschreibung.
     mFiles := TDirectory.GetFiles(AFolder);
   except
-    on Exception do
+    on E: Exception do
     begin
+      if not IsFileError(E) then
+      begin
+        raise;
+      end;
       mFiles := nil;
     end;
   end;
@@ -154,8 +165,12 @@ begin
     ABytes := TFile.ReadAllBytes(AFileName);
     Result := True;
   except
-    on Exception do
+    on E: Exception do
     begin
+      if not IsFileError(E) then
+      begin
+        raise;
+      end;
       ABytes := nil;
     end;
   end;
@@ -180,8 +195,12 @@ begin
     AText := TFileEncoding.LoadFromFile(AFileName, mFormat);
     Result := True;
   except
-    on Exception do
+    on E: Exception do
     begin
+      if not IsFileError(E) then
+      begin
+        raise;
+      end;
       AText := '';
     end;
   end;
@@ -203,8 +222,12 @@ begin
   try
     mStream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
   except
-    on Exception do
+    on E: Exception do
     begin
+      if not IsFileError(E) then
+      begin
+        raise;
+      end;
       Exit;
     end;
   end;
@@ -231,8 +254,12 @@ begin
       end;
       Result := True;
     except
-      on Exception do
+      on E: Exception do
       begin
+        if not IsFileError(E) then
+        begin
+          raise;
+        end;
         Result := False;
       end;
     end;
@@ -253,8 +280,12 @@ begin
     AStamp := TFile.GetLastWriteTimeUtc(AFileName);
     Result := True;
   except
-    on Exception do
+    on E: Exception do
     begin
+      if not IsFileError(E) then
+      begin
+        raise;
+      end;
       AStamp := 0;
     end;
   end;

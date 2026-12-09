@@ -15,6 +15,7 @@ type
   TSbomCycloneDx = class
   public const
     cSpecVersion = '1.6';
+    // lsp-ignore: security-insecure-http -- die Kennung des Schemas lautet so (CycloneDX 1.6: $id und $schema mit http)
     cSchema = 'http://cyclonedx.org/schema/bom-1.6.schema.json';
   public
     class function Write(const ADocument: TSbomDocument): string; static;
@@ -48,10 +49,70 @@ begin
   end;
 end;
 
-procedure WriteComponent(AWriter: TSbomJsonWriter; const AComponent: TSbomComponent);
+procedure WriteHashes(AWriter: TSbomJsonWriter; const AComponent: TSbomComponent);
+begin
+  if AComponent.Sha256 = '' then
+  begin
+    Exit;
+  end;
+  AWriter.OpenArray('hashes');
+  AWriter.OpenObject;
+  AWriter.Text('alg', 'SHA-256');
+  AWriter.Text('content', AComponent.Sha256);
+  AWriter.CloseObject;
+  AWriter.CloseArray;
+end;
+
+procedure WriteLicenses(AWriter: TSbomJsonWriter; const AComponent: TSbomComponent);
+begin
+  if (AComponent.LicenseId = '') and (AComponent.LicenseName = '') then
+  begin
+    Exit;
+  end;
+  AWriter.OpenArray('licenses');
+  AWriter.OpenObject;
+  AWriter.OpenObject('license');
+  if AComponent.LicenseId <> '' then
+  begin
+    AWriter.Text('id', AComponent.LicenseId);
+  end
+  else
+  begin
+    AWriter.Text('name', AComponent.LicenseName);
+  end;
+  AWriter.CloseObject;
+  AWriter.CloseObject;
+  AWriter.CloseArray;
+end;
+
+procedure WriteProperties(AWriter: TSbomJsonWriter; const AComponent: TSbomComponent);
 var
   mNote: string;
   mWithUnits: Boolean;
+begin
+  mWithUnits := AComponent.Kind in [TSbomComponentKind.Installation, TSbomComponentKind.Library_,
+    TSbomComponentKind.GroupPackage];
+  if not (mWithUnits or (AComponent.Reason <> '') or (Length(AComponent.Notes) > 0)) then
+  begin
+    Exit;
+  end;
+  AWriter.OpenArray('properties');
+  if mWithUnits then
+  begin
+    WriteProperty(AWriter, 'atlas:units', IntToStr(AComponent.UnitCount));
+  end;
+  if AComponent.Reason <> '' then
+  begin
+    WriteProperty(AWriter, 'atlas:reason', AComponent.Reason);
+  end;
+  for mNote in AComponent.Notes do
+  begin
+    WriteProperty(AWriter, 'atlas:note', mNote);
+  end;
+  AWriter.CloseArray;
+end;
+
+procedure WriteComponent(AWriter: TSbomJsonWriter; const AComponent: TSbomComponent);
 begin
   AWriter.OpenObject;
   AWriter.Text('type', TypeOf(AComponent.Kind));
@@ -67,51 +128,9 @@ begin
     AWriter.Text('name', AComponent.Supplier);
     AWriter.CloseObject;
   end;
-  if AComponent.Sha256 <> '' then
-  begin
-    AWriter.OpenArray('hashes');
-    AWriter.OpenObject;
-    AWriter.Text('alg', 'SHA-256');
-    AWriter.Text('content', AComponent.Sha256);
-    AWriter.CloseObject;
-    AWriter.CloseArray;
-  end;
-  if (AComponent.LicenseId <> '') or (AComponent.LicenseName <> '') then
-  begin
-    AWriter.OpenArray('licenses');
-    AWriter.OpenObject;
-    AWriter.OpenObject('license');
-    if AComponent.LicenseId <> '' then
-    begin
-      AWriter.Text('id', AComponent.LicenseId);
-    end
-    else
-    begin
-      AWriter.Text('name', AComponent.LicenseName);
-    end;
-    AWriter.CloseObject;
-    AWriter.CloseObject;
-    AWriter.CloseArray;
-  end;
-  mWithUnits := AComponent.Kind in [TSbomComponentKind.Installation, TSbomComponentKind.Library_,
-    TSbomComponentKind.GroupPackage];
-  if (mWithUnits or (AComponent.Reason <> '') or (Length(AComponent.Notes) > 0)) then
-  begin
-    AWriter.OpenArray('properties');
-    if mWithUnits then
-    begin
-      WriteProperty(AWriter, 'atlas:units', IntToStr(AComponent.UnitCount));
-    end;
-    if AComponent.Reason <> '' then
-    begin
-      WriteProperty(AWriter, 'atlas:reason', AComponent.Reason);
-    end;
-    for mNote in AComponent.Notes do
-    begin
-      WriteProperty(AWriter, 'atlas:note', mNote);
-    end;
-    AWriter.CloseArray;
-  end;
+  WriteHashes(AWriter, AComponent);
+  WriteLicenses(AWriter, AComponent);
+  WriteProperties(AWriter, AComponent);
   AWriter.CloseObject;
 end;
 

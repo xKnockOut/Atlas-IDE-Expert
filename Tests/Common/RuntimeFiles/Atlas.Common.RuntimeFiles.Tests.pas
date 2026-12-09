@@ -91,7 +91,6 @@ uses
   Atlas.Common.RuntimeFiles.Masks,
   Atlas.Common.RuntimeFiles.PeVersion,
   Atlas.Common.RuntimeFiles.SystemFiles,
-  Atlas.Common.Sbom.Contract,
   Atlas.Tests.PeFile,
   Atlas.Tests.SbomFiles;
 

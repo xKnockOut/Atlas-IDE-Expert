@@ -27,7 +27,16 @@ type
     function CheckText(ASchema: TJSONObject; const AText, APath: string): Boolean;
     function CheckArray(ASchema: TJSONObject; AInstance: TJSONArray; const APath: string; ADocument: TJSONObject):
       Boolean;
+    function CheckRequired(ASchema, AInstance: TJSONObject; const APath: string): Boolean;
+    function CheckProperties(ASchema, AInstance: TJSONObject; const APath: string; ADocument: TJSONObject): Boolean;
+    function CheckDependencies(ASchema, AInstance: TJSONObject; const APath: string; ADocument: TJSONObject): Boolean;
     function CheckObject(ASchema, AInstance: TJSONObject; const APath: string; ADocument: TJSONObject): Boolean;
+    function CountMatches(AAlternatives: TJSONArray; AInstance: TJSONValue; const APath: string;
+      ADocument: TJSONObject): Integer;
+    function CheckAlternatives(ASchema: TJSONObject; AInstance: TJSONValue; const APath: string;
+      ADocument: TJSONObject): Boolean;
+    function CheckCondition(ASchema: TJSONObject; AInstance: TJSONValue; const APath: string;
+      ADocument: TJSONObject): Boolean;
     function CheckCombinations(ASchema: TJSONObject; AInstance: TJSONValue; const APath: string;
       ADocument: TJSONObject): Boolean;
     function Matches(ASchema, AInstance: TJSONValue; const APath: string; ADocument: TJSONObject): Boolean;
@@ -45,7 +54,8 @@ type
 implementation
 
 uses
-  System.RegularExpressions;
+  System.RegularExpressions,
+  Atlas.Text.Json;
 
 function IsNumber(AValue: TJSONValue): Boolean;
 begin
@@ -76,7 +86,7 @@ end;
 
 function Member(AObject: TJSONObject; const AName: string): TJSONValue;
 begin
-  Result := AObject.GetValue(AName);
+  Result := TJsonRead.Value(AObject, AName);
 end;
 
 { TJsonSchemaValidator }
@@ -317,13 +327,9 @@ begin
   end;
 end;
 
-function TJsonSchemaValidator.CheckObject(ASchema, AInstance: TJSONObject; const APath: string;
-  ADocument: TJSONObject): Boolean;
+function TJsonSchemaValidator.CheckRequired(ASchema, AInstance: TJSONObject; const APath: string): Boolean;
 var
-  mValue, mProperties, mAdditional, mDependency: TJSONValue;
-  mItem: TJSONValue;
-  mPair: TJSONPair;
-  mName: string;
+  mValue, mItem: TJSONValue;
 begin
   Result := True;
   mValue := Member(ASchema, 'required');
@@ -337,6 +343,16 @@ begin
       end;
     end;
   end;
+end;
+
+function TJsonSchemaValidator.CheckProperties(ASchema, AInstance: TJSONObject; const APath: string;
+  ADocument: TJSONObject): Boolean;
+var
+  mProperties, mAdditional: TJSONValue;
+  mPair: TJSONPair;
+  mName: string;
+begin
+  Result := True;
   mProperties := Member(ASchema, 'properties');
   mAdditional := Member(ASchema, 'additionalProperties');
   for mPair in AInstance do
@@ -359,31 +375,49 @@ begin
       Result := Check(mAdditional, mPair.JsonValue, APath + '.' + mName, ADocument) and Result;
     end;
   end;
+end;
+
+function TJsonSchemaValidator.CheckDependencies(ASchema, AInstance: TJSONObject; const APath: string;
+  ADocument: TJSONObject): Boolean;
+var
+  mDependency, mItem: TJSONValue;
+  mPair: TJSONPair;
+begin
+  Result := True;
   mDependency := Member(ASchema, 'dependencies');
-  if mDependency is TJSONObject then
+  if not (mDependency is TJSONObject) then
   begin
-    for mPair in TJSONObject(mDependency) do
+    Exit;
+  end;
+  for mPair in TJSONObject(mDependency) do
+  begin
+    if AInstance.GetValue(mPair.JsonString.Value) = nil then
     begin
-      if AInstance.GetValue(mPair.JsonString.Value) = nil then
+      Continue;
+    end;
+    if mPair.JsonValue is TJSONArray then
+    begin
+      for mItem in TJSONArray(mPair.JsonValue) do
       begin
-        Continue;
-      end;
-      if mPair.JsonValue is TJSONArray then
-      begin
-        for mItem in TJSONArray(mPair.JsonValue) do
+        if AInstance.GetValue(mItem.Value) = nil then
         begin
-          if AInstance.GetValue(mItem.Value) = nil then
-          begin
-            Result := Fail(APath, mPair.JsonString.Value + ' verlangt ' + mItem.Value);
-          end;
+          Result := Fail(APath, mPair.JsonString.Value + ' verlangt ' + mItem.Value);
         end;
-      end
-      else
-      begin
-        Result := Check(mPair.JsonValue, AInstance, APath, ADocument) and Result;
       end;
+    end
+    else
+    begin
+      Result := Check(mPair.JsonValue, AInstance, APath, ADocument) and Result;
     end;
   end;
+end;
+
+function TJsonSchemaValidator.CheckObject(ASchema, AInstance: TJSONObject; const APath: string;
+  ADocument: TJSONObject): Boolean;
+begin
+  Result := CheckRequired(ASchema, AInstance, APath);
+  Result := CheckProperties(ASchema, AInstance, APath, ADocument) and Result;
+  Result := CheckDependencies(ASchema, AInstance, APath, ADocument) and Result;
 end;
 
 function TJsonSchemaValidator.Matches(ASchema, AInstance: TJSONValue; const APath: string;
@@ -400,11 +434,80 @@ begin
   end;
 end;
 
+function TJsonSchemaValidator.CountMatches(AAlternatives: TJSONArray; AInstance: TJSONValue; const APath: string;
+  ADocument: TJSONObject): Integer;
+var
+  mItem: TJSONValue;
+begin
+  Result := 0;
+  for mItem in AAlternatives do
+  begin
+    if Matches(mItem, AInstance, APath, ADocument) then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+function TJsonSchemaValidator.CheckAlternatives(ASchema: TJSONObject; AInstance: TJSONValue; const APath: string;
+  ADocument: TJSONObject): Boolean;
+var
+  mValue: TJSONValue;
+  mCount: Integer;
+begin
+  Result := True;
+  mValue := Member(ASchema, 'anyOf');
+  if mValue is TJSONArray then
+  begin
+    if CountMatches(TJSONArray(mValue), AInstance, APath, ADocument) = 0 then
+    begin
+      Result := Fail(APath, 'erfüllt keine Alternative von anyOf: ' + Copy(AInstance.ToJSON, 1, 80));
+    end;
+  end;
+  mValue := Member(ASchema, 'oneOf');
+  if mValue is TJSONArray then
+  begin
+    mCount := CountMatches(TJSONArray(mValue), AInstance, APath, ADocument);
+    if mCount <> 1 then
+    begin
+      Result := Fail(APath, Format('erfüllt %d Alternativen von oneOf: %s', [mCount, Copy(AInstance.ToJSON, 1, 80)]));
+    end;
+  end;
+end;
+
+function TJsonSchemaValidator.CheckCondition(ASchema: TJSONObject; AInstance: TJSONValue; const APath: string;
+  ADocument: TJSONObject): Boolean;
+var
+  mValue: TJSONValue;
+begin
+  Result := True;
+  mValue := Member(ASchema, 'not');
+  if (mValue <> nil) and Matches(mValue, AInstance, APath, ADocument) then
+  begin
+    Result := Fail(APath, 'erfüllt not');
+  end;
+  mValue := Member(ASchema, 'if');
+  if mValue = nil then
+  begin
+    Exit;
+  end;
+  if Matches(mValue, AInstance, APath, ADocument) then
+  begin
+    if Member(ASchema, 'then') <> nil then
+    begin
+      Result := Check(Member(ASchema, 'then'), AInstance, APath, ADocument) and Result;
+    end;
+  end
+  else if Member(ASchema, 'else') <> nil then
+  begin
+    Result := Check(Member(ASchema, 'else'), AInstance, APath, ADocument) and Result;
+  end;
+end;
+
 function TJsonSchemaValidator.CheckCombinations(ASchema: TJSONObject; AInstance: TJSONValue; const APath: string;
   ADocument: TJSONObject): Boolean;
 var
   mValue, mItem: TJSONValue;
-  mCount: Integer;
 begin
   Result := True;
   mValue := Member(ASchema, 'allOf');
@@ -415,58 +518,8 @@ begin
       Result := Check(mItem, AInstance, APath, ADocument) and Result;
     end;
   end;
-  mValue := Member(ASchema, 'anyOf');
-  if mValue is TJSONArray then
-  begin
-    mCount := 0;
-    for mItem in TJSONArray(mValue) do
-    begin
-      if Matches(mItem, AInstance, APath, ADocument) then
-      begin
-        Inc(mCount);
-      end;
-    end;
-    if mCount = 0 then
-    begin
-      Result := Fail(APath, 'erfüllt keine Alternative von anyOf: ' + Copy(AInstance.ToJSON, 1, 80));
-    end;
-  end;
-  mValue := Member(ASchema, 'oneOf');
-  if mValue is TJSONArray then
-  begin
-    mCount := 0;
-    for mItem in TJSONArray(mValue) do
-    begin
-      if Matches(mItem, AInstance, APath, ADocument) then
-      begin
-        Inc(mCount);
-      end;
-    end;
-    if mCount <> 1 then
-    begin
-      Result := Fail(APath, Format('erfüllt %d Alternativen von oneOf: %s', [mCount, Copy(AInstance.ToJSON, 1, 80)]));
-    end;
-  end;
-  mValue := Member(ASchema, 'not');
-  if (mValue <> nil) and Matches(mValue, AInstance, APath, ADocument) then
-  begin
-    Result := Fail(APath, 'erfüllt not');
-  end;
-  mValue := Member(ASchema, 'if');
-  if mValue <> nil then
-  begin
-    if Matches(mValue, AInstance, APath, ADocument) then
-    begin
-      if Member(ASchema, 'then') <> nil then
-      begin
-        Result := Check(Member(ASchema, 'then'), AInstance, APath, ADocument) and Result;
-      end;
-    end
-    else if Member(ASchema, 'else') <> nil then
-    begin
-      Result := Check(Member(ASchema, 'else'), AInstance, APath, ADocument) and Result;
-    end;
-  end;
+  Result := CheckAlternatives(ASchema, AInstance, APath, ADocument) and Result;
+  Result := CheckCondition(ASchema, AInstance, APath, ADocument) and Result;
 end;
 
 function TJsonSchemaValidator.Check(ASchema, AInstance: TJSONValue; const APath: string;

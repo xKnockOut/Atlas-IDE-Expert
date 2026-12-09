@@ -4014,6 +4014,7 @@ uses
   Shell.Composition.Platform in '..\Application\Source\Shell\Shell.Composition.Platform.pas',
   Shell.Composition.Sbom in '..\Application\Source\Shell\Shell.Composition.Sbom.pas',
   Shell.Composition.Platform.Tests in 'Application\Shell\Shell.Composition.Platform.Tests.pas',
+  Shell.Composition.Sbom.Tests in 'Application\Shell\Shell.Composition.Sbom.Tests.pas',
   Core.CrashCases in '..\Application\Source\Core\Core.CrashCases.pas',
   Core.CrashCases.Tests in 'Application\Core\Core.CrashCases.Tests.pas',
   Replay.Player in '..\Application\Source\Features\Replay\Replay.Player.pas',

@@ -234,98 +234,132 @@ begin
   WriteRelationship(AWriter, AGraph, AGraph.IdOf(AComponent.Ref), 'dependsOn', mTargets);
 end;
 
+/// <summary>CreationInfo: Fassung, Zeitpunkt und das Werkzeug als Urheber.</summary>
+procedure WriteCreationInfo(AWriter: TSbomJsonWriter; const ADocument: TSbomDocument; const AAgent: string);
+var
+  mTime: string;
+begin
+  mTime := TJsonBuild.IsoTime(ADocument.Timestamp);
+  AWriter.OpenObject;
+  AWriter.Text('type', 'CreationInfo');
+  AWriter.Text('@id', cCreationInfo);
+  AWriter.Text('specVersion', TSbomSpdx.cSpecVersion);
+  if mTime <> '' then
+  begin
+    AWriter.Text('created', mTime);
+  end;
+  AWriter.OpenArray('createdBy');
+  AWriter.Item(AAgent);
+  AWriter.CloseArray;
+  AWriter.CloseObject;
+end;
+
+/// <summary>Die Hersteller der Komponenten ohne Doppelte, nach Namen sortiert.</summary>
+function SuppliersOf(const AComponents: TArray<TSbomComponent>): TArray<string>;
+var
+  mSet: TDictionary<string, Boolean>;
+  mComponent: TSbomComponent;
+begin
+  mSet := TDictionary<string, Boolean>.Create;
+  try
+    for mComponent in AComponents do
+    begin
+      if mComponent.Supplier <> '' then
+      begin
+        mSet.AddOrSetValue(mComponent.Supplier, True);
+      end;
+    end;
+    Result := mSet.Keys.ToArray;
+  finally
+    mSet.Free;
+  end;
+  TArray.Sort<string>(Result);
+end;
+
+/// <summary>Das SpdxDocument mit Wurzel und der Liste aller Kennungen; es steht als letztes Element.</summary>
+procedure WriteDocument(AWriter: TSbomJsonWriter; AGraph: TGraphWriter; const ADocument: TSbomDocument;
+  const AId: string);
+var
+  mElement: string;
+begin
+  AGraph.OpenElement('SpdxDocument', AId, False);
+  AWriter.Text('name', ADocument.Root.Name + ' SBOM');
+  AWriter.OpenArray('profileConformance');
+  for mElement in cProfiles do
+  begin
+    AWriter.Item(mElement);
+  end;
+  AWriter.CloseArray;
+  AWriter.OpenArray('rootElement');
+  AWriter.Item(AGraph.IdOf(ADocument.Root.Ref));
+  AWriter.CloseArray;
+  AWriter.OpenArray('element');
+  for mElement in AGraph.Elements do
+  begin
+    AWriter.Item(mElement);
+  end;
+  AWriter.CloseArray;
+  AWriter.CloseObject;
+end;
+
+/// <summary>Der Graph: CreationInfo, Werkzeug, Hersteller, dann je Komponente Element, Lizenz und Beziehungen.
+/// </summary>
+procedure WriteGraph(AWriter: TSbomJsonWriter; AGraph: TGraphWriter; const ADocument: TSbomDocument);
+var
+  mAll: TArray<TSbomComponent>;
+  mComponent: TSbomComponent;
+  mAgent, mDocument, mSupplier: string;
+begin
+  mAll := [ADocument.Root] + ADocument.Components;
+  mAgent := AGraph.IdOf('tool');
+  mDocument := AGraph.IdOf('document');
+  AWriter.OpenObject;
+  AWriter.Text('@context', TSbomSpdx.cContext);
+  AWriter.OpenArray('@graph');
+  WriteCreationInfo(AWriter, ADocument, mAgent);
+  AGraph.OpenElement('SoftwareAgent', mAgent, False);
+  AWriter.Text('name', Trim(ADocument.ToolName + ' ' + ADocument.ToolVersion));
+  AWriter.CloseObject;
+  for mSupplier in SuppliersOf(mAll) do
+  begin
+    AGraph.OpenElement('Organization', AGraph.AgentFor(mSupplier), False);
+    AWriter.Text('name', mSupplier);
+    AWriter.CloseObject;
+  end;
+  for mComponent in mAll do
+  begin
+    WriteComponent(AWriter, AGraph, mComponent);
+  end;
+  for mComponent in mAll do
+  begin
+    WriteLicense(AWriter, AGraph, mComponent);
+  end;
+  for mComponent in mAll do
+  begin
+    WriteDependencies(AWriter, AGraph, mComponent);
+  end;
+  WriteDocument(AWriter, AGraph, ADocument, mDocument);
+  AWriter.CloseArray;
+  AWriter.CloseObject;
+end;
+
 { TSbomSpdx }
 
 class function TSbomSpdx.Write(const ADocument: TSbomDocument): string;
 var
   mWriter: TSbomJsonWriter;
   mGraph: TGraphWriter;
-  mAll: TArray<TSbomComponent>;
-  mComponent: TSbomComponent;
-  mTime, mAgent, mDocument, mElement: string;
-  mSuppliers: TList<string>;
-  mSupplier: string;
 begin
   mWriter := TSbomJsonWriter.Create;
-  mGraph := TGraphWriter.Create(mWriter, ADocument.Root.Name);
-  mSuppliers := TList<string>.Create;
   try
-    mAll := [ADocument.Root] + ADocument.Components;
-    mAgent := mGraph.IdOf('tool');
-    mDocument := mGraph.IdOf('document');
-    mTime := TJsonBuild.IsoTime(ADocument.Timestamp);
-    mWriter.OpenObject;
-    mWriter.Text('@context', cContext);
-    mWriter.OpenArray('@graph');
-    // CreationInfo
-    mWriter.OpenObject;
-    mWriter.Text('type', 'CreationInfo');
-    mWriter.Text('@id', cCreationInfo);
-    mWriter.Text('specVersion', cSpecVersion);
-    if mTime <> '' then
-    begin
-      mWriter.Text('created', mTime);
+    mGraph := TGraphWriter.Create(mWriter, ADocument.Root.Name);
+    try
+      WriteGraph(mWriter, mGraph, ADocument);
+    finally
+      mGraph.Free;
     end;
-    mWriter.OpenArray('createdBy');
-    mWriter.Item(mAgent);
-    mWriter.CloseArray;
-    mWriter.CloseObject;
-    // Werkzeug
-    mGraph.OpenElement('SoftwareAgent', mAgent, False);
-    mWriter.Text('name', Trim(ADocument.ToolName + ' ' + ADocument.ToolVersion));
-    mWriter.CloseObject;
-    // Hersteller
-    for mComponent in mAll do
-    begin
-      if (mComponent.Supplier <> '') and not mSuppliers.Contains(mComponent.Supplier) then
-      begin
-        mSuppliers.Add(mComponent.Supplier);
-      end;
-    end;
-    mSuppliers.Sort;
-    for mSupplier in mSuppliers do
-    begin
-      mGraph.OpenElement('Organization', mGraph.AgentFor(mSupplier), False);
-      mWriter.Text('name', mSupplier);
-      mWriter.CloseObject;
-    end;
-    // Komponenten, Lizenzen und Beziehungen; das Dokument mit der Liste aller Kennungen steht zuletzt.
-    for mComponent in mAll do
-    begin
-      WriteComponent(mWriter, mGraph, mComponent);
-    end;
-    for mComponent in mAll do
-    begin
-      WriteLicense(mWriter, mGraph, mComponent);
-    end;
-    for mComponent in mAll do
-    begin
-      WriteDependencies(mWriter, mGraph, mComponent);
-    end;
-    mGraph.OpenElement('SpdxDocument', mDocument, False);
-    mWriter.Text('name', ADocument.Root.Name + ' SBOM');
-    mWriter.OpenArray('profileConformance');
-    for mElement in cProfiles do
-    begin
-      mWriter.Item(mElement);
-    end;
-    mWriter.CloseArray;
-    mWriter.OpenArray('rootElement');
-    mWriter.Item(mGraph.IdOf(ADocument.Root.Ref));
-    mWriter.CloseArray;
-    mWriter.OpenArray('element');
-    for mElement in mGraph.Elements do
-    begin
-      mWriter.Item(mElement);
-    end;
-    mWriter.CloseArray;
-    mWriter.CloseObject;
-    mWriter.CloseArray;
-    mWriter.CloseObject;
     Result := mWriter.Json;
   finally
-    mSuppliers.Free;
-    mGraph.Free;
     mWriter.Free;
   end;
 end;

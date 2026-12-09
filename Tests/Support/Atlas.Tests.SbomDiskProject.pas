@@ -20,8 +20,6 @@ type
     function ProjectFile: string;
     /// <summary>Kasse\Kasse.dpr.</summary>
     function SourceFile: string;
-    /// <summary>Core\Core.dproj (Package).</summary>
-    function PackageFile: string;
     /// <summary>Gruppe.groupproj mit Kasse und Core.</summary>
     function GroupFile: string;
     /// <summary>Kasse\Bin\Win32\Release: wohin die Stückliste ohne --output kommt.</summary>
@@ -155,11 +153,6 @@ end;
 function TSbomDiskProject.SourceFile: string;
 begin
   Result := Path('Kasse' + PathDelim + 'Kasse.dpr');
-end;
-
-function TSbomDiskProject.PackageFile: string;
-begin
-  Result := Path('Core' + PathDelim + 'Core.dproj');
 end;
 
 function TSbomDiskProject.GroupFile: string;

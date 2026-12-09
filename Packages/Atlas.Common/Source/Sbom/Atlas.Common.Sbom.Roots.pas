@@ -187,22 +187,18 @@ end;
 
 class procedure TSbomRoots.Merge(var AUnits: TArray<TSbomUnit>);
 var
-  mFolders: TList<string>;
-  mIndex, mOther: Integer;
+  mFolders: TDictionary<string, Boolean>;
+  mIndex: Integer;
   mFolder, mOuter: string;
 begin
-  mFolders := TList<string>.Create;
+  mFolders := TDictionary<string, Boolean>.Create;
   try
     for mIndex := 0 to High(AUnits) do
     begin
       if (AUnits[mIndex].Origin = TSbomUnitOrigin.Library_) and (AUnits[mIndex].Root = '') and
         (AUnits[mIndex].FileName <> '') then
       begin
-        mFolder := TProjectPaths.DirectoryOf(AUnits[mIndex].FileName);
-        if not mFolders.Contains(mFolder) then
-        begin
-          mFolders.Add(mFolder);
-        end;
+        mFolders.AddOrSetValue(TProjectPaths.DirectoryOf(AUnits[mIndex].FileName), True);
       end;
     end;
     for mIndex := 0 to High(AUnits) do
@@ -212,13 +208,13 @@ begin
       begin
         Continue;
       end;
-      mFolder := TProjectPaths.DirectoryOf(AUnits[mIndex].FileName);
-      mOuter := mFolder;
-      for mOther := 0 to mFolders.Count - 1 do
+      mOuter := TProjectPaths.DirectoryOf(AUnits[mIndex].FileName);
+      // Unter den Ordnern, die den eigenen enthalten, gilt der äußerste (kürzeste).
+      for mFolder in mFolders.Keys do
       begin
-        if IsInside(mFolders[mOther], mOuter) and (Length(mFolders[mOther]) < Length(mOuter)) then
+        if IsInside(mFolder, mOuter) and (Length(mFolder) < Length(mOuter)) then
         begin
-          mOuter := mFolders[mOther];
+          mOuter := mFolder;
         end;
       end;
       AUnits[mIndex].Root := mOuter;

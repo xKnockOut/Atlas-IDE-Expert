@@ -136,7 +136,7 @@ begin
   mFile := FProject.Path('Aus' + PathDelim + 'kasse.cdx.json');
   Assert.AreEqual(TFindingsOutput.cExitClean, Run(['--sbom', FProject.ProjectFile, '--output', mFile]));
   Assert.IsTrue(TFile.Exists(mFile));
-  Assert.Contains(TFile.ReadAllText(mFile), '"bomFormat": "CycloneDX"');
+  Assert.Contains(TFile.ReadAllText(mFile, TEncoding.UTF8), '"bomFormat": "CycloneDX"');
 end;
 
 procedure TLinterSbomTests.DefaultsNextToTheExe;

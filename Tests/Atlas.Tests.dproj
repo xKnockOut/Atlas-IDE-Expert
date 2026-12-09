@@ -4024,6 +4024,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Platform.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Sbom.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Platform.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.Sbom.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CrashCases.pas"/>
         <DCCReference Include="Application\Core\Core.CrashCases.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Replay\Replay.Player.pas"/>

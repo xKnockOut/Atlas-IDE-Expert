@@ -6,13 +6,24 @@
 interface
 
 uses
+  System.Classes,
   DUnitX.TestFramework,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Tests.JsonSchema,
+  Atlas.Tests.SbomProject;
 
 type
   [TestFixture]
   TSbomCycloneDxTests = class
+  private
+    FFixture: TSbomFixture;
+    FValidator: TJsonSchemaValidator;
+    FErrors: TStringList;
   public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure ValidatesAgainstOfficialSchema;
     [Test]
@@ -43,6 +54,9 @@ type
   [TestFixture]
   TSbomFormatChoiceTests = class
   public
+    /// <summary>Die Fassungen der Formate, die Dateien und Bericht nennen.</summary>
+    [Test]
+    procedure SpecVersionsAreTheDocumentedOnes;
     [Test]
     procedure ParsesFormatNames;
     [Test]
@@ -85,16 +99,16 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes,
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Sbom.Contract,
+  Atlas.Common.Sbom.CycloneDx,
   Atlas.Common.Sbom.JsonWriter,
   Atlas.Common.Sbom.Report,
   Atlas.Common.Sbom.Root,
-  Atlas.Tests.Files,
-  Atlas.Tests.JsonSchema,
-  Atlas.Tests.SbomProject;
+  Atlas.Common.Sbom.Spdx,
+  Atlas.Text.Json,
+  Atlas.Tests.Files;
 
 function ReadSchema(const AName: string): string;
 begin
@@ -111,7 +125,7 @@ end;
 
 function CycloneDxOf(AFixture: TSbomFixture): string;
 begin
-  Result := TSbom.Render(TSbom.Build(AFixture.Inputs), TSbomFormat.CycloneDx);
+  Result := TSbomCycloneDx.Write(TSbom.Build(AFixture.Inputs));
 end;
 
 function ParseObject(const AText: string): TJSONObject;
@@ -129,7 +143,7 @@ end;
 
 function Member(AObject: TJSONObject; const AName: string): TJSONValue;
 begin
-  Result := AObject.GetValue(AName);
+  Result := TJsonRead.Value(AObject, AName);
   if Result = nil then
   begin
     raise Exception.Create('Feld fehlt: ' + AName);
@@ -179,107 +193,83 @@ end;
 
 { TSbomCycloneDxTests }
 
+procedure TSbomCycloneDxTests.Setup;
+begin
+  FFixture := TSbomFixture.Create;
+  FValidator := NewValidator;
+  FErrors := TStringList.Create;
+end;
+
+procedure TSbomCycloneDxTests.TearDown;
+begin
+  FreeAndNil(FErrors);
+  FreeAndNil(FValidator);
+  FreeAndNil(FFixture);
+end;
+
 procedure TSbomCycloneDxTests.ValidatesAgainstOfficialSchema;
 var
-  mErrors: TStringList;
-  mFixture: TSbomFixture;
   mDocument: TJSONObject;
-  mValidator: TJsonSchemaValidator;
 begin
-  mFixture := TSbomFixture.Create;
-  mValidator := NewValidator;
-  mErrors := TStringList.Create;
+  mDocument := ParseObject(CycloneDxOf(FFixture));
   try
-    mDocument := ParseObject(CycloneDxOf(mFixture));
-    try
-      Assert.IsTrue(mValidator.Validate('bom-1.6.schema.json', mDocument, mErrors), mErrors.Text);
-    finally
-      mDocument.Free;
-    end;
+    Assert.IsTrue(FValidator.Validate('bom-1.6.schema.json', mDocument, FErrors), FErrors.Text);
   finally
-    mErrors.Free;
-    mValidator.Free;
-    mFixture.Free;
+    mDocument.Free;
   end;
 end;
 
 procedure TSbomCycloneDxTests.SchemaRejectsBrokenDocument;
 var
-  mErrors: TStringList;
-  mFixture: TSbomFixture;
   mDocument: TJSONObject;
-  mValidator: TJsonSchemaValidator;
 begin
   // Gegenprobe: Der Prüfer lässt nicht alles durch.
-  mFixture := TSbomFixture.Create;
-  mValidator := NewValidator;
-  mErrors := TStringList.Create;
+  mDocument := ParseObject(CycloneDxOf(FFixture).Replace('"bomFormat": "CycloneDX"', '"bomFormat": "SPDX"'));
   try
-    mDocument := ParseObject(CycloneDxOf(mFixture).Replace('"bomFormat": "CycloneDX"', '"bomFormat": "SPDX"'));
-    try
-      Assert.IsFalse(mValidator.Validate('bom-1.6.schema.json', mDocument, mErrors));
-      Assert.IsTrue(mErrors.Count > 0);
-    finally
-      mDocument.Free;
-    end;
-    mDocument := ParseObject(CycloneDxOf(mFixture).Replace('"specVersion": "1.6",', ''));
-    try
-      Assert.IsFalse(mValidator.Validate('bom-1.6.schema.json', mDocument, mErrors));
-    finally
-      mDocument.Free;
-    end;
-    mDocument := ParseObject(CycloneDxOf(mFixture).Replace('"alg": "SHA-256"', '"alg": "SHA-257"'));
-    try
-      Assert.IsFalse(mValidator.Validate('bom-1.6.schema.json', mDocument, mErrors));
-    finally
-      mDocument.Free;
-    end;
+    Assert.IsFalse(FValidator.Validate('bom-1.6.schema.json', mDocument, FErrors));
+    Assert.IsTrue(FErrors.Count > 0);
   finally
-    mErrors.Free;
-    mValidator.Free;
-    mFixture.Free;
+    mDocument.Free;
+  end;
+  mDocument := ParseObject(CycloneDxOf(FFixture).Replace('"specVersion": "1.6",', ''));
+  try
+    Assert.IsFalse(FValidator.Validate('bom-1.6.schema.json', mDocument, FErrors));
+  finally
+    mDocument.Free;
+  end;
+  mDocument := ParseObject(CycloneDxOf(FFixture).Replace('"alg": "SHA-256"', '"alg": "SHA-257"'));
+  try
+    Assert.IsFalse(FValidator.Validate('bom-1.6.schema.json', mDocument, FErrors));
+  finally
+    mDocument.Free;
   end;
 end;
 
 procedure TSbomCycloneDxTests.SchemaRejectsUnknownLicenseId;
 var
-  mErrors: TStringList;
-  mFixture: TSbomFixture;
   mDocument: TJSONObject;
-  mValidator: TJsonSchemaValidator;
   mText: string;
 begin
   // Eine Lizenz-Id, die nicht in der SPDX-Liste steht, muss das Schema ablehnen (Nachweis für #3614).
-  mFixture := TSbomFixture.Create;
-  mValidator := NewValidator;
-  mErrors := TStringList.Create;
+  mText := CycloneDxOf(FFixture).Replace('"name": "Embarcadero EULA"', '"id": "Embarcadero-EULA"');
+  Assert.AreNotEqual(CycloneDxOf(FFixture), mText);
+  mDocument := ParseObject(mText);
   try
-    mText := CycloneDxOf(mFixture).Replace('"name": "Embarcadero EULA"', '"id": "Embarcadero-EULA"');
-    Assert.AreNotEqual(CycloneDxOf(mFixture), mText);
-    mDocument := ParseObject(mText);
-    try
-      Assert.IsFalse(mValidator.Validate('bom-1.6.schema.json', mDocument, mErrors));
-    finally
-      mDocument.Free;
-    end;
+    Assert.IsFalse(FValidator.Validate('bom-1.6.schema.json', mDocument, FErrors));
   finally
-    mErrors.Free;
-    mValidator.Free;
-    mFixture.Free;
+    mDocument.Free;
   end;
 end;
 
 procedure TSbomCycloneDxTests.ReferencesPointToComponents;
 var
   mDocument: TJSONObject;
-  mFixture: TSbomFixture;
   mRefs: TDictionary<string, Boolean>;
   mItem, mDepend: TJSONValue;
   mRoot: TJSONObject;
 begin
-  mFixture := TSbomFixture.Create;
   mRefs := TDictionary<string, Boolean>.Create;
-  mDocument := ParseObject(CycloneDxOf(mFixture));
+  mDocument := ParseObject(CycloneDxOf(FFixture));
   try
     mRoot := TJSONObject(Member(TJSONObject(Member(mDocument, 'metadata')), 'component'));
     mRefs.Add(mRoot.GetValue<string>('bom-ref'), True);
@@ -304,7 +294,6 @@ begin
   finally
     mDocument.Free;
     mRefs.Free;
-    mFixture.Free;
   end;
 end;
 
@@ -395,7 +384,7 @@ end;
 
 function SpdxGraph(AFixture: TSbomFixture; out ADocument: TJSONObject): TJSONArray;
 begin
-  ADocument := ParseObject(TSbom.Render(TSbom.Build(AFixture.Inputs), TSbomFormat.Spdx));
+  ADocument := ParseObject(TSbomSpdx.Write(TSbom.Build(AFixture.Inputs)));
   Result := TJSONArray(Member(ADocument, '@graph'));
 end;
 
@@ -534,18 +523,26 @@ end;
 
 { TSbomFormatChoiceTests }
 
+procedure TSbomFormatChoiceTests.SpecVersionsAreTheDocumentedOnes;
+begin
+  Assert.AreEqual('1.6', TSbomCycloneDx.cSpecVersion);
+  Assert.AreEqual('3.0.1', TSbomSpdx.cSpecVersion);
+  Assert.Contains(TSbomCycloneDx.cSchema, TSbomCycloneDx.cSpecVersion);
+  Assert.Contains(TSbomSpdx.cContext, TSbomSpdx.cSpecVersion);
+end;
+
 procedure TSbomFormatChoiceTests.ParsesFormatNames;
 var
   mFormat: TSbomFormat;
 begin
   Assert.IsTrue(TSbom.TryParseFormat('', mFormat));
-  Assert.IsTrue(mFormat = TSbomFormat.CycloneDx);
+  Assert.AreEqual(Ord(TSbomFormat.CycloneDx), Ord(mFormat));
   Assert.IsTrue(TSbom.TryParseFormat('CycloneDX', mFormat));
-  Assert.IsTrue(mFormat = TSbomFormat.CycloneDx);
+  Assert.AreEqual(Ord(TSbomFormat.CycloneDx), Ord(mFormat));
   Assert.IsTrue(TSbom.TryParseFormat('cdx', mFormat));
-  Assert.IsTrue(mFormat = TSbomFormat.CycloneDx);
+  Assert.AreEqual(Ord(TSbomFormat.CycloneDx), Ord(mFormat));
   Assert.IsTrue(TSbom.TryParseFormat('SPDX', mFormat));
-  Assert.IsTrue(mFormat = TSbomFormat.Spdx);
+  Assert.AreEqual(Ord(TSbomFormat.Spdx), Ord(mFormat));
   Assert.IsFalse(TSbom.TryParseFormat('xml', mFormat));
 end;
 

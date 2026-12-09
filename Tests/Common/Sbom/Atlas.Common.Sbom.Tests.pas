@@ -1,7 +1,9 @@
 ﻿unit Atlas.Common.Sbom.Tests;
 
 // Tests der Stückliste (#3613): Bibliotheksgruppen, Bibliothekswurzeln, Map-Abgleich, uses-Hülle mit bedingten
-// Symbolen, Komponenten nach Fundort, Laufzeitdateien und Abhängigkeiten.
+// Symbolen, Komponenten nach Fundort, Laufzeitdateien und Abhängigkeiten. Atlas.Common.Sbom.Components und
+// Atlas.Common.Sbom.Builder laufen über Atlas.Common.Sbom.Root (TSbomBuilderTests); die Ausgabe prüft
+// Atlas.Common.Sbom.Format.Tests.
 
 interface
 
@@ -115,10 +117,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.RuntimeFiles.Contract,
-  Atlas.Common.Sbom.Builder,
   Atlas.Common.Sbom.Compiled,
-  Atlas.Common.Sbom.Components,
   Atlas.Common.Sbom.Contract,
   Atlas.Common.Sbom.Groups,
   Atlas.Common.Sbom.Hull,
@@ -219,6 +218,17 @@ begin
   Assert.AreEqual('Delphi VCL', TSbomGroups.OfPackage('vclx'));
   Assert.AreEqual('Delphi FireDAC', TSbomGroups.OfPackage('FireDACCommon'));
   Assert.AreEqual('Indy', TSbomGroups.OfPackage('IndyCore'));
+  Assert.AreEqual('Delphi RTL', TSbomGroups.OfPackage('bindcomp.bpl'));
+  Assert.AreEqual('Delphi VCL', TSbomGroups.OfPackage('bindcompvcl'));
+  Assert.AreEqual('Delphi FMX', TSbomGroups.OfPackage('fmxase'));
+  Assert.AreEqual('Delphi Data', TSbomGroups.OfPackage('DbRtl'));
+  Assert.AreEqual('Delphi Data', TSbomGroups.OfPackage('dbxcds'));
+  Assert.AreEqual('Delphi Data', TSbomGroups.OfPackage('dbxdrivers'));
+  Assert.AreEqual('Delphi DataSnap', TSbomGroups.OfPackage('dsnap'));
+  Assert.AreEqual('Delphi XML', TSbomGroups.OfPackage('xmlrtl'));
+  Assert.AreEqual('Delphi SOAP', TSbomGroups.OfPackage('soaprtl'));
+  Assert.AreEqual('Delphi Web', TSbomGroups.OfPackage('inet'));
+  Assert.AreEqual('Delphi Web', TSbomGroups.OfPackage('websnap'));
   Assert.AreEqual('', TSbomGroups.OfPackage('MyPackage'));
 end;
 
@@ -368,15 +378,15 @@ begin
   TSbomMapUnits.Reconcile(mUnits, TArray<string>.Create('spring.base', 'Vcl.Themes', 'Mystery'));
   Assert.AreEqual(4, Integer(Length(mUnits)));
   Assert.IsTrue(FindUnit(mUnits, 'Spring.Base', mUnit));
-  Assert.IsTrue(mUnit.Link = TSbomUnitLink.Linked);
+  Assert.AreEqual(Ord(TSbomUnitLink.Linked), Ord(mUnit.Link));
   Assert.IsTrue(FindUnit(mUnits, 'Spring.Unused', mUnit));
-  Assert.IsTrue(mUnit.Link = TSbomUnitLink.NotLinked);
+  Assert.AreEqual(Ord(TSbomUnitLink.NotLinked), Ord(mUnit.Link));
   Assert.IsTrue(FindUnit(mUnits, 'Vcl.Themes', mUnit));
-  Assert.IsTrue(mUnit.Link = TSbomUnitLink.MapOnly);
-  Assert.IsTrue(mUnit.Origin = TSbomUnitOrigin.Installation);
+  Assert.AreEqual(Ord(TSbomUnitLink.MapOnly), Ord(mUnit.Link));
+  Assert.AreEqual(Ord(TSbomUnitOrigin.Installation), Ord(mUnit.Origin));
   Assert.AreEqual('Delphi VCL', TSbomGroups.OfUnit(mUnit.Name));
   Assert.IsTrue(FindUnit(mUnits, 'Mystery', mUnit));
-  Assert.IsTrue(mUnit.Origin = TSbomUnitOrigin.Unknown);
+  Assert.AreEqual(Ord(TSbomUnitOrigin.Unknown), Ord(mUnit.Origin));
 end;
 
 procedure TSbomMapUnitsTests.FindsMapNextToTheExe;
@@ -419,15 +429,15 @@ begin
   try
     mHull := BuildHull(mFixture.Inputs);
     Assert.IsTrue(FindUnit(mHull.Units, 'MainForm', mUnit));
-    Assert.IsTrue(mUnit.Origin = TSbomUnitOrigin.Project);
+    Assert.AreEqual(Ord(TSbomUnitOrigin.Project), Ord(mUnit.Origin));
     Assert.IsTrue(FindUnit(mHull.Units, 'Common.Util', mUnit));
-    Assert.IsTrue(mUnit.Origin = TSbomUnitOrigin.GroupProject);
+    Assert.AreEqual(Ord(TSbomUnitOrigin.GroupProject), Ord(mUnit.Origin));
     Assert.AreEqual('Core', mUnit.GroupProject);
     Assert.IsTrue(FindUnit(mHull.Units, 'Spring.Base', mUnit));
-    Assert.IsTrue(mUnit.Origin = TSbomUnitOrigin.Library_);
+    Assert.AreEqual(Ord(TSbomUnitOrigin.Library_), Ord(mUnit.Origin));
     Assert.AreEqual('C:\Komponenten\Spring4D', mUnit.Root);
     Assert.IsTrue(FindUnit(mHull.Units, 'Vcl.Forms', mUnit));
-    Assert.IsTrue(mUnit.Origin = TSbomUnitOrigin.Installation);
+    Assert.AreEqual(Ord(TSbomUnitOrigin.Installation), Ord(mUnit.Origin));
     Assert.AreEqual('Delphi VCL', mUnit.Group);
     // Die Hülle folgt auch den uses der Installation: System.Types kommt nur über System.Classes.
     Assert.IsTrue(FindUnit(mHull.Units, 'System.Types', mUnit));
@@ -469,7 +479,7 @@ begin
     mHull := BuildHull(mFixture.Inputs);
     Assert.IsTrue(FindUnit(mHull.Units, 'Vendor.Grid', mUnit));
     Assert.AreEqual('C:\Komponenten\Vendor\Lib\Win32\Vendor.Grid.dcu', mUnit.FileName);
-    Assert.IsTrue(mUnit.Origin = TSbomUnitOrigin.Library_);
+    Assert.AreEqual(Ord(TSbomUnitOrigin.Library_), Ord(mUnit.Origin));
     Assert.AreEqual('C:\Komponenten\Vendor', mUnit.Root);
   finally
     mFixture.Free;
@@ -513,7 +523,7 @@ begin
   try
     mHull := BuildHull(mFixture.Inputs);
     Assert.IsTrue(FindUnit(mHull.Units, 'Missing.Thing', mUnit));
-    Assert.IsTrue(mUnit.Origin = TSbomUnitOrigin.Unknown);
+    Assert.AreEqual(Ord(TSbomUnitOrigin.Unknown), Ord(mUnit.Origin));
     Assert.AreEqual('', mUnit.FileName);
   finally
     mFixture.Free;
@@ -650,7 +660,7 @@ begin
     Assert.IsFalse(FindComponent(mDocument, TSbomComponentKind.Library_, 'Kasse', mComponent));
     Assert.IsFalse(FindComponent(mDocument, TSbomComponentKind.GroupPackage, 'Kasse', mComponent));
     Assert.AreEqual('Kasse', mDocument.Root.Name);
-    Assert.IsTrue(mDocument.Root.Kind = TSbomComponentKind.Application);
+    Assert.AreEqual(Ord(TSbomComponentKind.Application), Ord(mDocument.Root.Kind));
     Assert.AreEqual('Missing.Thing', string.Join(',', mDocument.UnresolvedUnits));
   finally
     mFixture.Free;
@@ -712,7 +722,7 @@ begin
     Assert.IsTrue(FindComponent(mDocument, TSbomComponentKind.Installation, 'Delphi VCL', mVcl));
     Assert.AreEqual(Integer(Length(mDocument.Components)), Integer(Length(mDocument.Root.DependsOn)));
     // Core requires rtl und vcl: beide Installationsgruppen, nicht sich selbst.
-    Assert.IsTrue(Length(mCore.DependsOn) = 2);
+    Assert.AreEqual(2, Integer(Length(mCore.DependsOn)));
     Assert.AreEqual(2, Integer(Length(mCore.DependsOn)));
     Assert.IsTrue(string.Join('|', mCore.DependsOn).Contains(mVcl.Ref));
     Assert.IsFalse(string.Join('|', mCore.DependsOn).Contains(mCore.Ref));
@@ -750,11 +760,11 @@ begin
     mFixture.AddMap(['System', 'System.SysUtils', 'Vcl.Forms', 'Vcl.Themes', 'Spring.Base', 'Spring.Collections',
       'MainForm', 'Common.Util', 'FireDAC.Comp.Client', 'Kasse'], TSbomFixture.cStamp + 2);
     mDocument := TSbom.Build(mFixture.Inputs);
-    Assert.IsTrue(mDocument.MapState = TSbomMapState.Reconciled);
+    Assert.AreEqual(Ord(TSbomMapState.Reconciled), Ord(mDocument.MapState));
     Assert.IsTrue(FindUnit(mDocument.Units, 'Jedi.Strings', mUnit));
-    Assert.IsTrue(mUnit.Link = TSbomUnitLink.NotLinked);
+    Assert.AreEqual(Ord(TSbomUnitLink.NotLinked), Ord(mUnit.Link));
     Assert.IsTrue(FindUnit(mDocument.Units, 'Vcl.Themes', mUnit));
-    Assert.IsTrue(mUnit.Link = TSbomUnitLink.MapOnly);
+    Assert.AreEqual(Ord(TSbomUnitLink.MapOnly), Ord(mUnit.Link));
     Assert.AreEqual('Vcl.Themes', MapOnlyNames(mDocument.Units));
     Assert.AreEqual(1, mDocument.MapOnlyUnits);
     Assert.IsTrue(mDocument.NotLinkedUnits > 0);
@@ -776,7 +786,7 @@ begin
   try
     mFixture.AddMap(['System'], TSbomFixture.cStamp - 1);
     mDocument := TSbom.Build(mFixture.Inputs);
-    Assert.IsTrue(mDocument.MapState = TSbomMapState.Stale);
+    Assert.AreEqual(Ord(TSbomMapState.Stale), Ord(mDocument.MapState));
     Assert.AreEqual(0, mDocument.NotLinkedUnits);
     Assert.IsTrue(FindComponent(mDocument, TSbomComponentKind.Library_, 'Jedi', mComponent));
   finally
@@ -792,10 +802,10 @@ begin
   mFixture := TSbomFixture.Create;
   try
     mDocument := TSbom.Build(mFixture.Inputs);
-    Assert.IsTrue(mDocument.MapState = TSbomMapState.NotUsed);
+    Assert.AreEqual(Ord(TSbomMapState.NotUsed), Ord(mDocument.MapState));
     mFixture.Inputs.MapFile := 'C:\fehlt\Kasse.map';
     mDocument := TSbom.Build(mFixture.Inputs);
-    Assert.IsTrue(mDocument.MapState = TSbomMapState.NotFound);
+    Assert.AreEqual(Ord(TSbomMapState.NotFound), Ord(mDocument.MapState));
   finally
     mFixture.Free;
   end;

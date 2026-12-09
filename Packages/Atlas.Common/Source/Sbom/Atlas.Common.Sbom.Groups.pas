@@ -66,6 +66,31 @@ const
     (Namespace: 'IBX'; Group: TSbomGroups.cIbx),
     (Namespace: 'Bde'; Group: TSbomGroups.cBde));
 
+  // Laufzeit-Packages der Installation: erst die ganzen Namen, dann die Vorsilben (Namespace = Name bzw. Vorsilbe,
+  // klein geschrieben).
+  cPackageNames: array[0..7] of TNamespaceGroup = (
+    (Namespace: 'rtl'; Group: TSbomGroups.cRuntime),
+    (Namespace: 'bindengine'; Group: TSbomGroups.cRuntime),
+    (Namespace: 'bindcomp'; Group: TSbomGroups.cRuntime),
+    (Namespace: 'dbrtl'; Group: TSbomGroups.cData),
+    (Namespace: 'dbxcds'; Group: TSbomGroups.cData),
+    (Namespace: 'adortl'; Group: TSbomGroups.cData),
+    (Namespace: 'xmlrtl'; Group: TSbomGroups.cXml),
+    (Namespace: 'soaprtl'; Group: TSbomGroups.cSoap));
+
+  cPackagePrefixes: array[0..10] of TNamespaceGroup = (
+    (Namespace: 'vcl'; Group: TSbomGroups.cVcl),
+    (Namespace: 'bindcompvcl'; Group: TSbomGroups.cVcl),
+    (Namespace: 'fmx'; Group: TSbomGroups.cFmx),
+    (Namespace: 'bindcompfmx'; Group: TSbomGroups.cFmx),
+    (Namespace: 'firedac'; Group: TSbomGroups.cFireDac),
+    (Namespace: 'indy'; Group: TSbomGroups.cIndy),
+    (Namespace: 'dbx'; Group: TSbomGroups.cData),
+    (Namespace: 'dsnap'; Group: TSbomGroups.cDataSnap),
+    (Namespace: 'datasnap'; Group: TSbomGroups.cDataSnap),
+    (Namespace: 'inet'; Group: TSbomGroups.cWeb),
+    (Namespace: 'websnap'; Group: TSbomGroups.cWeb));
+
   // Units ohne Namensraum aus der RTL und der VCL (Namen vor Delphi XE2).
   cLegacyRuntime: array[0..36] of string = ('System', 'SysInit', 'SysUtils', 'Classes', 'Types', 'Variants',
     'VarUtils', 'Math', 'StrUtils', 'TypInfo', 'Windows', 'Messages', 'SysConst', 'DateUtils', 'IniFiles',
@@ -188,48 +213,23 @@ end;
 class function TSbomGroups.OfPackage(const APackageName: string): string;
 var
   mName: string;
+  mEntry: TNamespaceGroup;
 begin
   Result := '';
   mName := LowerCase(ChangeFileExt(APackageName, ''));
-  if (mName = 'rtl') or (mName = 'bindengine') or (mName = 'bindcomp') then
+  for mEntry in cPackageNames do
   begin
-    Result := cRuntime;
-  end
-  else if StartsStr('vcl', mName) or StartsStr('bindcompvcl', mName) then
+    if mName = mEntry.Namespace then
+    begin
+      Exit(mEntry.Group);
+    end;
+  end;
+  for mEntry in cPackagePrefixes do
   begin
-    Result := cVcl;
-  end
-  else if StartsStr('fmx', mName) or StartsStr('bindcompfmx', mName) then
-  begin
-    Result := cFmx;
-  end
-  else if StartsStr('firedac', mName) then
-  begin
-    Result := cFireDac;
-  end
-  else if StartsStr('indy', mName) then
-  begin
-    Result := cIndy;
-  end
-  else if (mName = 'dbrtl') or (mName = 'dbxcds') or (mName = 'adortl') or StartsStr('dbx', mName) then
-  begin
-    Result := cData;
-  end
-  else if StartsStr('dsnap', mName) or StartsStr('datasnap', mName) then
-  begin
-    Result := cDataSnap;
-  end
-  else if mName = 'xmlrtl' then
-  begin
-    Result := cXml;
-  end
-  else if mName = 'soaprtl' then
-  begin
-    Result := cSoap;
-  end
-  else if StartsStr('inet', mName) or StartsStr('websnap', mName) then
-  begin
-    Result := cWeb;
+    if StartsStr(mEntry.Namespace, mName) then
+    begin
+      Exit(mEntry.Group);
+    end;
   end;
 end;
 

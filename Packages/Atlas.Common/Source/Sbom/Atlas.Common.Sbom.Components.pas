@@ -275,14 +275,30 @@ begin
   end;
 end;
 
+/// <summary>Die Komponente zu AKind und AName: Installation, Bibliothek oder Package der Projektgruppe.</summary>
+function ComponentOfKind(AKind: TSbomComponentKind; const AName: string; const AInputs: TSbomInputs): TSbomComponent;
+begin
+  if AKind = TSbomComponentKind.Installation then
+  begin
+    Result := InstallationComponent(AName, AInputs);
+  end
+  else if AKind = TSbomComponentKind.Library_ then
+  begin
+    Result := LibraryComponent(AName);
+  end
+  else
+  begin
+    Result := GroupComponent(AName, AInputs);
+  end;
+end;
+
 class function TSbomComponents.FromUnits(const AUnits: TArray<TSbomUnit>; const AInputs: TSbomInputs;
   const ARequires: TArray<string>): TArray<TSbomComponent>;
 var
   mList: TList<TSbomComponent>;
   mIndex: TDictionary<string, Integer>;
   mUnit: TSbomUnit;
-  mProject: TProjectInfo;
-  mRequired, mKey, mGroup: string;
+  mRequired: string;
   mComponent: TSbomComponent;
 
   procedure Count(const AKey: string; AKind: TSbomComponentKind; const AName: string; ACounted: Integer);
@@ -291,19 +307,60 @@ var
   begin
     if not mIndex.TryGetValue(AKey, mPosition) then
     begin
-      case AKind of
-        TSbomComponentKind.Installation: mComponent := InstallationComponent(AName, AInputs);
-        TSbomComponentKind.Library_: mComponent := LibraryComponent(AName);
-      else
-        mComponent := GroupComponent(AName, AInputs);
-      end;
       mPosition := mList.Count;
       mIndex.Add(AKey, mPosition);
-      mList.Add(mComponent);
+      mList.Add(ComponentOfKind(AKind, AName, AInputs));
     end;
     mComponent := mList[mPosition];
     Inc(mComponent.UnitCount, ACounted);
     mList[mPosition] := mComponent;
+  end;
+
+  procedure CountUnit(const AUnit: TSbomUnit);
+  var
+    mKey: string;
+  begin
+    if AUnit.Link = TSbomUnitLink.NotLinked then
+    begin
+      Exit;
+    end;
+    if AUnit.Origin = TSbomUnitOrigin.Installation then
+    begin
+      Count('i|' + LowerCase(AUnit.Group), TSbomComponentKind.Installation, AUnit.Group, 1);
+    end
+    else if AUnit.Origin = TSbomUnitOrigin.Library_ then
+    begin
+      mKey := AUnit.Root;
+      if mKey = '' then
+      begin
+        mKey := TProjectPaths.DirectoryOf(AUnit.FileName);
+      end;
+      Count('l|' + LowerCase(TProjectPaths.Normalize(mKey)), TSbomComponentKind.Library_, mKey, 1);
+    end
+    else if AUnit.Origin = TSbomUnitOrigin.GroupProject then
+    begin
+      Count('g|' + LowerCase(AUnit.GroupProject), TSbomComponentKind.GroupPackage, AUnit.GroupProject, 1);
+    end;
+  end;
+
+  procedure CountRequired(const ARequired: string);
+  var
+    mProject: TProjectInfo;
+    mName, mGroup: string;
+  begin
+    for mProject in AInputs.GroupProjects do
+    begin
+      mName := TProjectPaths.BaseName(mProject.FileName);
+      if SameText(mName, ARequired) then
+      begin
+        Count('g|' + LowerCase(ARequired), TSbomComponentKind.GroupPackage, mName, 0);
+      end;
+    end;
+    mGroup := TSbomGroups.OfPackage(ARequired);
+    if mGroup <> '' then
+    begin
+      Count('i|' + LowerCase(mGroup), TSbomComponentKind.Installation, mGroup, 0);
+    end;
   end;
 
 begin
@@ -314,40 +371,11 @@ begin
     Count('i|' + LowerCase(TSbomGroups.cRuntime), TSbomComponentKind.Installation, TSbomGroups.cRuntime, 0);
     for mUnit in AUnits do
     begin
-      if mUnit.Link = TSbomUnitLink.NotLinked then
-      begin
-        Continue;
-      end;
-      case mUnit.Origin of
-        TSbomUnitOrigin.Installation:
-          Count('i|' + LowerCase(mUnit.Group), TSbomComponentKind.Installation, mUnit.Group, 1);
-        TSbomUnitOrigin.Library_:
-          begin
-            mKey := mUnit.Root;
-            if mKey = '' then
-            begin
-              mKey := TProjectPaths.DirectoryOf(mUnit.FileName);
-            end;
-            Count('l|' + LowerCase(TProjectPaths.Normalize(mKey)), TSbomComponentKind.Library_, mKey, 1);
-          end;
-        TSbomUnitOrigin.GroupProject:
-          Count('g|' + LowerCase(mUnit.GroupProject), TSbomComponentKind.GroupPackage, mUnit.GroupProject, 1);
-      end;
+      CountUnit(mUnit);
     end;
     for mRequired in ARequires do
     begin
-      for mProject in AInputs.GroupProjects do
-      begin
-        if SameText(TProjectPaths.BaseName(mProject.FileName), mRequired) then
-        begin
-          Count('g|' + LowerCase(mRequired), TSbomComponentKind.GroupPackage, TProjectPaths.BaseName(mProject.FileName), 0);
-        end;
-      end;
-      mGroup := TSbomGroups.OfPackage(mRequired);
-      if mGroup <> '' then
-      begin
-        Count('i|' + LowerCase(mGroup), TSbomComponentKind.Installation, mGroup, 0);
-      end;
+      CountRequired(mRequired);
     end;
     Result := mList.ToArray;
   finally
@@ -398,9 +426,9 @@ class function TSbomComponents.DependsOn(const ARequires: TArray<string>;
 var
   mRequired, mGroup: string;
   mComponent: TSbomComponent;
-  mRefs: TList<string>;
+  mRefs: TDictionary<string, Boolean>;
 begin
-  mRefs := TList<string>.Create;
+  mRefs := TDictionary<string, Boolean>.Create;
   try
     for mRequired in ARequires do
     begin
@@ -411,15 +439,12 @@ begin
           ((mComponent.Kind = TSbomComponentKind.Installation) and (mGroup <> '') and
           SameText(mComponent.Name, mGroup)) then
         begin
-          if not mRefs.Contains(mComponent.Ref) then
-          begin
-            mRefs.Add(mComponent.Ref);
-          end;
+          mRefs.AddOrSetValue(mComponent.Ref, True);
         end;
       end;
     end;
-    mRefs.Sort;
-    Result := mRefs.ToArray;
+    Result := mRefs.Keys.ToArray;
+    TArray.Sort<string>(Result);
   finally
     mRefs.Free;
   end;

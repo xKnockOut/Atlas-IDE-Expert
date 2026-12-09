@@ -44,6 +44,12 @@ const
   cPackageReason = 'runtime package';
   cBplMask = '.bpl';
 
+/// <summary>Dateiname eines Pfads mit \ oder / (unabhängig vom Betriebssystem).</summary>
+function NameOf(const APath: string): string;
+begin
+  Result := Copy(APath, LastDelimiter('\/', APath) + 1, MaxInt);
+end;
+
 /// <summary>Setzt Fundort, Version, Hersteller und SHA-256 von AFileName in AFile.</summary>
 procedure Describe(const AFiles: IRuntimeFileSystem; const AFileName: string; var AFile: TRuntimeFile);
 var
@@ -85,7 +91,7 @@ begin
   Result := '';
   for mFile in AFiles.ListFiles(AFolder, APackage + '*' + cBplMask) do
   begin
-    mRest := ChangeFileExt(ExtractFileName(mFile.Replace('\', '/')), '');
+    mRest := ChangeFileExt(NameOf(mFile), '');
     mRest := Copy(mRest, Length(APackage) + 1, MaxInt);
     if IsNumeric(mRest) then
     begin
@@ -129,12 +135,12 @@ begin
   end;
   for mPath in AFiles.ListFiles(AExeFolder, '*.dll') do
   begin
-    if TSystemFiles.IsSystemFile(mPath) or ASeen.ContainsKey(LowerCase(ExtractFileName(mPath.Replace('\', '/')))) then
+    if TSystemFiles.IsSystemFile(mPath) or ASeen.ContainsKey(LowerCase(NameOf(mPath))) then
     begin
       Continue;
     end;
     mFile := Default(TRuntimeFile);
-    mFile.Name := ExtractFileName(mPath.Replace('\', '/'));
+    mFile.Name := NameOf(mPath);
     ASeen.Add(LowerCase(mFile.Name), True);
     mFile.Kind := TRuntimeFileKind.Library_;
     mFile.Reason := cNextToExe;
@@ -177,7 +183,7 @@ begin
       end;
       if mPath <> '' then
       begin
-        mFile.Name := ExtractFileName(mPath.Replace('\', '/'));
+        mFile.Name := NameOf(mPath);
         Describe(AFiles, mPath, mFile);
       end;
       AResult.Add(mFile);

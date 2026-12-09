@@ -65,7 +65,7 @@ const
 
 function MapName(const ADocument: TSbomDocument): string;
 begin
-  Result := TProjectPaths.BaseName(ADocument.MapFile) + ExtractFileExt(ADocument.MapFile.Replace('\', '/'));
+  Result := TProjectPaths.BaseName(ADocument.MapFile) + TProjectPaths.Extension(ADocument.MapFile);
 end;
 
 function LinkedUnits(const ADocument: TSbomDocument): Integer;
@@ -75,7 +75,7 @@ end;
 
 function StampText(AValue: TDateTime): string;
 begin
-  Result := FormatDateTime('yyyy-mm-dd hh:nn', AValue);
+  Result := FormatDateTime('yyyy-mm-dd hh:nn', AValue, TFormatSettings.Invariant);
 end;
 
 function UnresolvedText(const ADocument: TSbomDocument): string;
@@ -179,12 +179,56 @@ begin
   end;
 end;
 
+/// <summary>Abschnitt "map": Stand der Map-Datei und die Zahlen des Abgleichs.</summary>
+procedure WriteMap(AWriter: TSbomJsonWriter; const ADocument: TSbomDocument);
+begin
+  AWriter.OpenObject('map');
+  case ADocument.MapState of
+    TSbomMapState.Reconciled: AWriter.Text('state', 'reconciled');
+    TSbomMapState.Stale: AWriter.Text('state', 'stale');
+    TSbomMapState.NotFound: AWriter.Text('state', 'notFound');
+    TSbomMapState.Unreadable: AWriter.Text('state', 'unreadable');
+  else
+    AWriter.Text('state', 'none');
+  end;
+  if ADocument.MapFile <> '' then
+  begin
+    AWriter.Text('file', ADocument.MapFile);
+  end;
+  AWriter.Number('mapOnlyUnits', ADocument.MapOnlyUnits);
+  AWriter.Number('notLinkedUnits', ADocument.NotLinkedUnits);
+  AWriter.CloseObject;
+end;
+
+/// <summary>Abschnitte "unresolvedUnits" und "items": nicht aufgelöste Units und die Komponenten.</summary>
+procedure WriteLists(AWriter: TSbomJsonWriter; const ADocument: TSbomDocument);
+var
+  mComponent: TSbomComponent;
+  mName: string;
+begin
+  AWriter.OpenArray('unresolvedUnits');
+  for mName in ADocument.UnresolvedUnits do
+  begin
+    AWriter.Item(mName);
+  end;
+  AWriter.CloseArray;
+  AWriter.OpenArray('items');
+  for mComponent in ADocument.Components do
+  begin
+    AWriter.OpenObject;
+    AWriter.Text('name', mComponent.Name);
+    AWriter.Text('version', mComponent.Version);
+    AWriter.Text('license', mComponent.LicenseId + mComponent.LicenseName);
+    AWriter.Number('units', mComponent.UnitCount);
+    AWriter.CloseObject;
+  end;
+  AWriter.CloseArray;
+end;
+
 class function TSbomReport.Json(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
   AWritten: Boolean): string;
 var
   mWriter: TSbomJsonWriter;
-  mComponent: TSbomComponent;
-  mName: string;
 begin
   mWriter := TSbomJsonWriter.Create;
   try
@@ -196,43 +240,12 @@ begin
     mWriter.Text('config', ADocument.Config);
     mWriter.Text('platform', ADocument.Platform);
     mWriter.Text('source', TSbomCycloneDx.SourceOf(ADocument));
-    mWriter.OpenObject('map');
-    case ADocument.MapState of
-      TSbomMapState.Reconciled: mWriter.Text('state', 'reconciled');
-      TSbomMapState.Stale: mWriter.Text('state', 'stale');
-      TSbomMapState.NotFound: mWriter.Text('state', 'notFound');
-      TSbomMapState.Unreadable: mWriter.Text('state', 'unreadable');
-    else
-      mWriter.Text('state', 'none');
-    end;
-    if ADocument.MapFile <> '' then
-    begin
-      mWriter.Text('file', ADocument.MapFile);
-    end;
-    mWriter.Number('mapOnlyUnits', ADocument.MapOnlyUnits);
-    mWriter.Number('notLinkedUnits', ADocument.NotLinkedUnits);
-    mWriter.CloseObject;
+    WriteMap(mWriter, ADocument);
     mWriter.Number('units', LinkedUnits(ADocument));
     mWriter.Number('components', Length(ADocument.Components));
-    mWriter.Number('withoutLicense', WithoutLicense(ADocument));
-    mWriter.Number('withoutVersion', WithoutVersion(ADocument));
-    mWriter.OpenArray('unresolvedUnits');
-    for mName in ADocument.UnresolvedUnits do
-    begin
-      mWriter.Item(mName);
-    end;
-    mWriter.CloseArray;
-    mWriter.OpenArray('items');
-    for mComponent in ADocument.Components do
-    begin
-      mWriter.OpenObject;
-      mWriter.Text('name', mComponent.Name);
-      mWriter.Text('version', mComponent.Version);
-      mWriter.Text('license', mComponent.LicenseId + mComponent.LicenseName);
-      mWriter.Number('units', mComponent.UnitCount);
-      mWriter.CloseObject;
-    end;
-    mWriter.CloseArray;
+    mWriter.Number('withoutLicense', TSbomReport.WithoutLicense(ADocument));
+    mWriter.Number('withoutVersion', TSbomReport.WithoutVersion(ADocument));
+    WriteLists(mWriter, ADocument);
     mWriter.Text('output', AFileName);
     mWriter.Flag('written', AWritten);
     mWriter.CloseObject;

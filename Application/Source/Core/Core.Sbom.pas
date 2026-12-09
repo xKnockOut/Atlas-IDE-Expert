@@ -83,7 +83,6 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.DelphiVersions,
   Atlas.Common.Projects.DprojReader,
-  Atlas.Common.Projects.Paths,
   Atlas.Common.Sbom.Root,
   Core.Bootstrap,
   Core.Workspace.Listings;
