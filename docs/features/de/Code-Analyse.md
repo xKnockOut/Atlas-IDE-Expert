@@ -537,6 +537,15 @@ Absichtlich Ungenutztes per `deadCode.keepAttributes` (z. B. `[Schnittstelle]`) 
   - `Edit` ohne `Post` gilt nur noch für Datenmengen.
 - **Unterdrücken** mit `// lsp-ignore: regel`, mit Meldung unbenutzter oder vertippter Unterdrückungen
 - **Baseline** für Altprojekte: bekannte Treffer ausblenden, nur neue melden
+- **Muster in Unterdrückungen und Baseline (#2614):** Viele gleiche Unterdrückungen sind meist ein Fehlalarm der Regel oder eine fehlende Option.
+  - Aufruf: Knopf „Muster erkennen …“ auf der Optionsseite „Prüfregeln“ (neben „Auswerten“ bei den Unterdrückungen) oder `AtlasServer --check . --suppression-patterns` (Text oder JSON, `--min-pattern-size`, Exit-Code 0; siehe [Kommandozeile](Kommandozeile.md)).
+  - Gruppiert wird je Regel über alle `lsp-ignore`-Stellen (auch mit Begründung nach `--`) und alle Einträge der Baseline.
+  - Merkmale kommen aus dem Syntaxbaum: was der Rumpf des Handlers tut (Wert zurückgeben, Datei lesen, schreiben, Text auswerten), der umgebende Aufruf mit der Stelle des Arguments, ein konstanter Wert, die Art der Anweisung, Ordner der Unit und die Begründung, ohne Zahlen und Namen.
+  - Gruppen mit denselben Merkmalen ab 10 Fällen erscheinen im Dialog („Handler mit Vorgabewert beim Lesen nach Kräften“ bei `catch-all-without-raise`); die Zeilen nennen Regel, Fälle und Merkmale, rechts stehen Einzelheiten, Beispielstellen und der Vorschlag.
+  - Vorschläge: Zahlen in die Option `allowed`, eine Pfadausnahme `exclude`, eine neue Option der Regel oder „Muster als Fehlalarm melden“.
+  - „Übernehmen“ schreibt die Zahlen oder Muster in `rules` von `atlas.json` des Projekts (Kommentare und andere Schlüssel bleiben), aber nur, wo die Regel die Option schon hat; sonst bleibt „Als Issue-Text kopieren“ (Merkmale und Vorschlag, ohne Pfade und Namen des Projekts).
+  - „Muster als Fehlalarm melden …“ öffnet den Dialog aus [Fehlalarm melden](#fehlalarm-melden-mit-minimalfall-2604) ohne Fall, mit den Merkmalen als Begründung; es gibt den Knopf nur mit `problems.reportFalseAlarm`.
+  - Vor einem Klick wird nichts geändert und nichts gesendet. Einstellung: `ruleChecks.suppressionPatterns` (Vorgabe an; aus = kein Knopf).
 
 ## Weitere Prüfungen
 

@@ -4640,6 +4640,7 @@ uses
   Atlas.Common.Dfm.SqlText.Tests in 'Common\Dfm\Atlas.Common.Dfm.SqlText.Tests.pas',
   Atlas.Common.Dfm.DataFieldNames.Tests in 'Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas',
   Atlas.Common.Findings.MinimalCase.Tests in 'Common\Findings\Atlas.Common.Findings.MinimalCase.Tests.pas',
+  Atlas.Common.Findings.SuppressionPatterns.Tests in 'Common\Findings\Atlas.Common.Findings.SuppressionPatterns.Tests.pas',
   Atlas.Common.Pascal.GuardFree.Tests in 'Common\Pascal\Atlas.Common.Pascal.GuardFree.Tests.pas',
   Atlas.Common.Pascal.TryFinally.Tests in 'Common\Pascal\Atlas.Common.Pascal.TryFinally.Tests.pas',
   Editing.DatabaseCommands.Tests in 'Application\Features\Editing\Editing.DatabaseCommands.Tests.pas',
@@ -5378,6 +5379,17 @@ uses
   Atlas.IDE.Rules.FalseAlarm.Report in '..\Packages\Atlas.IDE.Rules\Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Report.pas',
   Atlas.IDE.Rules.FalseAlarm.Report.Tests in 'IDE.Expert\Atlas.IDE.Rules.FalseAlarm.Report.Tests.pas',
   Atlas.IDE.Rules.FalseAlarm.Texts in '..\Packages\Atlas.IDE.Rules\Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Texts.pas',
+  Atlas.IDE.Rules.Patterns.Apply in '..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Apply.pas',
+  Atlas.IDE.Rules.Patterns.Apply.Tests in 'IDE.Expert\Atlas.IDE.Rules.Patterns.Apply.Tests.pas',
+  Atlas.IDE.Rules.Patterns.Runner in '..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Runner.pas',
+  Atlas.IDE.Rules.Patterns.Runner.Tests in 'IDE.Expert\Atlas.IDE.Rules.Patterns.Runner.Tests.pas',
+  Atlas.IDE.Rules.Patterns.Contract in '..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Contract.pas',
+  Atlas.IDE.Rules.Patterns.Hosting.Dialog in '..\Packages\Atlas.IDE.Rules\Source\Patterns\Hosting\Atlas.IDE.Rules.Patterns.Hosting.Dialog.pas',
+  Atlas.IDE.Rules.Patterns.Hosting.Dialog.Tests in 'IDE.Expert\Atlas.IDE.Rules.Patterns.Hosting.Dialog.Tests.pas',
+  Atlas.IDE.Rules.Patterns.Hosting.Texts in '..\Packages\Atlas.IDE.Rules\Source\Patterns\Hosting\Atlas.IDE.Rules.Patterns.Hosting.Texts.pas',
+  Atlas.IDE.Rules.Patterns.Report in '..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Report.pas',
+  Atlas.IDE.Rules.Patterns.Report.Tests in 'IDE.Expert\Atlas.IDE.Rules.Patterns.Report.Tests.pas',
+  Atlas.IDE.Rules.Patterns.Texts in '..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Texts.pas',
   Atlas.IDE.SelfTest.Scenarios.Contract in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Contract.pas',
   Atlas.IDE.SelfTest.Scenarios.Conditions in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Conditions.pas',
   Atlas.IDE.SelfTest.Scenarios.Places in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Places.pas',
@@ -5429,7 +5441,9 @@ uses
   Lsp.MinimalCase in '..\Application\Source\Features\Lsp\Lsp.MinimalCase.pas',
   Lsp.MinimalCase.Tests in 'Application\Features\Lsp\Lsp.MinimalCase.Tests.pas',
   Rules.Providers.MinimalCase in '..\Application\Source\Features\Rules\Rules.Providers.MinimalCase.pas',
-  Rules.Providers.MinimalCase.Tests in 'Application\Features\Rules\Rules.Providers.MinimalCase.Tests.pas';
+  Rules.Providers.MinimalCase.Tests in 'Application\Features\Rules\Rules.Providers.MinimalCase.Tests.pas',
+  Core.Linter.Patterns in '..\Application\Source\Core\Core.Linter.Patterns.pas',
+  Core.Linter.Patterns.Tests in 'Application\Core\Core.Linter.Patterns.Tests.pas';
 
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}

@@ -119,6 +119,7 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'RuleChecksEnabled').Checked, 'Modulschalter');
     Assert.IsTrue(CheckOf(mPage, 'FixBulk').Checked, 'Sammelkorrektur standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked, 'Fehlalarm melden standardmäßig an');
+    Assert.IsTrue(CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked, 'Muster erkennen standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen standardmäßig an (#2631)');
     Assert.IsTrue(CheckOf(mPage, 'BaselineUpdate').Checked);
     Assert.IsTrue(CheckOf(mPage, 'DfmPropertyRules').Checked);
@@ -126,6 +127,7 @@ begin
     Assert.IsFalse(CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked);
     CheckOf(mPage, 'FixBulk').Checked := False;
     CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked := False;
+    CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked := False;
     CheckOf(mPage, 'FixCompilerBulk').Checked := False;
     CheckOf(mPage, 'OwnershipHints').Checked := True;
     CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked := True;
@@ -135,6 +137,7 @@ begin
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.FixBulk, 'Sammelkorrektur gespeichert');
     Assert.IsFalse(mSaved.ProblemsReportFalseAlarm, 'Fehlalarm melden gespeichert');
+    Assert.IsFalse(mSaved.RuleChecksSuppressionPatterns, 'Muster erkennen gespeichert');
     Assert.IsFalse(mSaved.FixCompilerBulk, 'Compilerkorrekturen gespeichert');
     Assert.IsFalse(mSaved.BaselineUpdate);
     Assert.IsFalse(mSaved.DfmPropertyRules);
@@ -145,6 +148,7 @@ begin
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'FixBulk').Checked, 'Sammelkorrektur geladen');
     Assert.IsFalse(CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked, 'Fehlalarm melden geladen');
+    Assert.IsFalse(CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked, 'Muster erkennen geladen');
     Assert.IsFalse(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen geladen');
     Assert.IsFalse(CheckOf(mPage, 'BaselineUpdate').Checked);
     Assert.IsTrue(CheckOf(mPage, 'DfmPropertyRules').Checked);
@@ -167,6 +171,7 @@ begin
     mPage.HandleNeeded;
     Assert.AreSame(mPage.NodeSheet('rules.window'), SheetOf(CheckOf(mPage, 'FixBulk')));
     Assert.AreSame(mPage.NodeSheet('rules.window'), SheetOf(CheckOf(mPage, 'ProblemsReportFalseAlarm')));
+    Assert.AreSame(mPage.NodeSheet('rules.window'), SheetOf(CheckOf(mPage, 'RuleChecksSuppressionPatterns')));
     Assert.AreSame(mPage.NodeSheet('editor.codeLens'), SheetOf(CheckOf(mPage, 'BaselineUpdate')));
     Assert.AreSame(mPage.NodeSheet('editor.codeLens'), SheetOf(CheckOf(mPage, 'DfmPropertyRules')));
     Assert.AreSame(mPage.NodeSheet('editor.ownershipHints'), SheetOf(CheckOf(mPage, 'OwnershipHints')));

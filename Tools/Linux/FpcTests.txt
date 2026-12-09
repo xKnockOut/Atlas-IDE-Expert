@@ -2061,6 +2061,7 @@ Shell.Composition.Sbom.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
+Atlas.Common.Findings.SuppressionPatterns.Tests
 Lsp.ConfigurationProtocol.Tests
 Atlas.Plugin.Hover.DebugValue.Tests
 Atlas.IDE.Debugger.Debug.Visualizers.Tests
@@ -2100,6 +2101,9 @@ Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.Tests
 Atlas.IDE.Rules.FalseAlarm.Report.Tests
+Atlas.IDE.Rules.Patterns.Apply.Tests
+Atlas.IDE.Rules.Patterns.Runner.Tests
+Atlas.IDE.Rules.Patterns.Report.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
@@ -2133,3 +2137,4 @@ Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
+Core.Linter.Patterns.Tests

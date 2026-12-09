@@ -4618,6 +4618,7 @@
         <DCCReference Include="Application\Shell\Shell.Instructions.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LinterRules.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Hotspots.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.Patterns.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.SymbolHistory.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.MinimalCase.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.MinimalCase.pas"/>
@@ -5560,6 +5561,13 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Apply.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Runner.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Report.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Hosting\Atlas.IDE.Rules.Patterns.Hosting.Dialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Hosting\Atlas.IDE.Rules.Patterns.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Conditions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Places.pas"/>
@@ -5571,6 +5579,12 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.FalseAlarm.Report.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.Patterns.Tests.pas"/>
+        <DCCReference Include="Common\Findings\Atlas.Common.Findings.SuppressionPatterns.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Apply.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Runner.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Report.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Runner.pas"/>
