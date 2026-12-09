@@ -38,7 +38,6 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract,
   Rules.Builtin.Lists.Shared,
   Rules.Trees;
 
@@ -148,7 +147,7 @@ var
   mHandler: TListBreachEvent;
   mStatement: TSyntaxNode;
 begin
-  mHandler := Handler;
+  mHandler := Handler();
   for mStatement in TSyntaxNodes.OfKinds(FContext.Tree.Root, [TSyntaxKind.AssignStatement,
     TSyntaxKind.CallStatement]) do
   begin

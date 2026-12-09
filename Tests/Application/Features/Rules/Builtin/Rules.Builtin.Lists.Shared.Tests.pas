@@ -35,44 +35,44 @@ uses
 
 procedure TListKindTests.StringsTypes;
 begin
-  Assert.IsTrue(TListKind.Strings = ListKindOfType('TStrings'));
-  Assert.IsTrue(TListKind.Strings = ListKindOfType('TStringList'));
-  Assert.IsTrue(TListKind.Strings = ListKindOfType('System.Classes.TStringList'));
-  Assert.IsTrue(TListKind.Strings = ListKindOfType('THashedStringList'));
+  Assert.AreEqual(Ord(TListKind.Strings), Ord(ListKindOfType('TStrings')));
+  Assert.AreEqual(Ord(TListKind.Strings), Ord(ListKindOfType('TStringList')));
+  Assert.AreEqual(Ord(TListKind.Strings), Ord(ListKindOfType('System.Classes.TStringList')));
+  Assert.AreEqual(Ord(TListKind.Strings), Ord(ListKindOfType('THashedStringList')));
 end;
 
 procedure TListKindTests.ItemsTypes;
 begin
-  Assert.IsTrue(TListKind.Items = ListKindOfType('TList'));
-  Assert.IsTrue(TListKind.Items = ListKindOfType('TList<string>'));
-  Assert.IsTrue(TListKind.Items = ListKindOfType('System.Generics.Collections.TObjectList<TFoo>'));
-  Assert.IsTrue(TListKind.Items = ListKindOfType('TObjectList'));
-  Assert.IsTrue(TListKind.Items = ListKindOfType('TComponentList'));
+  Assert.AreEqual(Ord(TListKind.Items), Ord(ListKindOfType('TList')));
+  Assert.AreEqual(Ord(TListKind.Items), Ord(ListKindOfType('TList<string>')));
+  Assert.AreEqual(Ord(TListKind.Items), Ord(ListKindOfType('System.Generics.Collections.TObjectList<TFoo>')));
+  Assert.AreEqual(Ord(TListKind.Items), Ord(ListKindOfType('TObjectList')));
+  Assert.AreEqual(Ord(TListKind.Items), Ord(ListKindOfType('TComponentList')));
 end;
 
 procedure TListKindTests.DynamicArrayTypes;
 begin
-  Assert.IsTrue(TListKind.DynArray = ListKindOfType('TArray<Integer>'));
-  Assert.IsTrue(TListKind.DynArray = ListKindOfType('TArray < string >'));
-  Assert.IsTrue(TListKind.DynArray = ListKindOfType('array of string'));
-  Assert.IsTrue(TListKind.DynArray = ListKindOfType('TBytes'));
-  Assert.IsTrue(TListKind.DynArray = ListKindOfType('TStringDynArray'));
+  Assert.AreEqual(Ord(TListKind.DynArray), Ord(ListKindOfType('TArray<Integer>')));
+  Assert.AreEqual(Ord(TListKind.DynArray), Ord(ListKindOfType('TArray < string >')));
+  Assert.AreEqual(Ord(TListKind.DynArray), Ord(ListKindOfType('array of string')));
+  Assert.AreEqual(Ord(TListKind.DynArray), Ord(ListKindOfType('TBytes')));
+  Assert.AreEqual(Ord(TListKind.DynArray), Ord(ListKindOfType('TStringDynArray')));
 end;
 
 procedure TListKindTests.DictionaryTypes;
 begin
-  Assert.IsTrue(TListKind.Dictionary = ListKindOfType('TDictionary<string, Integer>'));
-  Assert.IsTrue(TListKind.Dictionary = ListKindOfType('TObjectDictionary<string, TFoo>'));
+  Assert.AreEqual(Ord(TListKind.Dictionary), Ord(ListKindOfType('TDictionary<string, Integer>')));
+  Assert.AreEqual(Ord(TListKind.Dictionary), Ord(ListKindOfType('TObjectDictionary<string, TFoo>')));
 end;
 
 procedure TListKindTests.UnknownAndSimilarNames;
 begin
-  Assert.IsTrue(TListKind.None = ListKindOfType(''));
-  Assert.IsTrue(TListKind.None = ListKindOfType('TFoo'));
-  Assert.IsTrue(TListKind.None = ListKindOfType('TListFoo'));
-  Assert.IsTrue(TListKind.None = ListKindOfType('TStringListHelper'));
-  Assert.IsTrue(TListKind.None = ListKindOfType('TArrayHelper'));
-  Assert.IsTrue(TListKind.None = ListKindOfType('Integer'));
+  Assert.AreEqual(Ord(TListKind.None), Ord(ListKindOfType('')));
+  Assert.AreEqual(Ord(TListKind.None), Ord(ListKindOfType('TFoo')));
+  Assert.AreEqual(Ord(TListKind.None), Ord(ListKindOfType('TListFoo')));
+  Assert.AreEqual(Ord(TListKind.None), Ord(ListKindOfType('TStringListHelper')));
+  Assert.AreEqual(Ord(TListKind.None), Ord(ListKindOfType('TArrayHelper')));
+  Assert.AreEqual(Ord(TListKind.None), Ord(ListKindOfType('Integer')));
 end;
 
 procedure TListKindTests.OnlyStringsAndItemsGrowByAdd;
