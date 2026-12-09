@@ -56,6 +56,7 @@ const
   /// <summary>Regel-Aktionen im Tooltip (TAtlasEditorHoverActions.TipProblemAction).</summary>
   cConfigureTag = 'rule.configure';
   cSuppressLineTag = 'rule.suppressLine';
+  cReportFalseAlarmTag = 'rule.reportFalseAlarm';
   /// <summary>„Erklären“ im Tooltip (#54): Dialog mit Erklärung, Ursache und Beispiel.</summary>
   cExplainTag = 'problem.explain';
   /// <summary>„Vergleichen“ im Tooltip (#1779): erwartet und erhalten des fehlgeschlagenen Tests.</summary>
@@ -127,6 +128,11 @@ begin
   begin
     // Der Befund steht im oberen Editor: ohne Datei, kein Sprung.
     TAtlasRuleActions.Suppress(TAtlasRuleActions.Place('', AProblem));
+  end
+  else if ATag = cReportFalseAlarmTag then
+  begin
+    // Der Befund steht im oberen Editor: ohne Datei, das Modul nimmt die des oberen Editors.
+    TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place('', AProblem));
   end
   else if StartsStr(cRelatedTag, ATag) then
   begin
@@ -269,6 +275,13 @@ begin
     TAtlasIdeEditorCommands.ApplyEditToDisk);
 end;
 
+/// <summary>Der Tooltip bietet „Fehlalarm melden …“ (#2604) nur an, solange das Modul Prüfregeln angemeldet und die
+/// Funktion an ist.</summary>
+function FalseAlarmOffered: Boolean;
+begin
+  Result := TAtlasRuleActions.CanReportFalseAlarm;
+end;
+
 procedure InstallNavigation;
 begin
   TAtlasIdeResults.Install(TAtlasIdeHost.ActiveSession, TAtlasIdeHost.Warnings());
@@ -282,6 +295,7 @@ begin
   TAtlasEditorHover.OnVisualize := HoverValue;
   TAtlasEditorHover.OnExplanation := HoverExplanation;
   TAtlasEditorHover.OnComparable := HoverComparable;
+  TAtlasHoverFalseAlarm.Source := FalseAlarmOffered;
   TAtlasEditorHover.UseWorkbench(TAtlasDebugValues.Proxy, TAtlasResultsCommands.Proxy);
   InstallEditorCommandHooks;
   InstallGenerate;
@@ -296,6 +310,7 @@ begin
   TAtlasEditorHover.OnVisualize := nil;
   TAtlasEditorHover.OnExplanation := nil;
   TAtlasEditorHover.OnComparable := nil;
+  TAtlasHoverFalseAlarm.Source := nil;
   TAtlasEditorHover.UseWorkbench(nil, nil);
   TAtlasIdeEditorCommands.Uninstall;
   TAtlasIdeImpact.Uninstall;
