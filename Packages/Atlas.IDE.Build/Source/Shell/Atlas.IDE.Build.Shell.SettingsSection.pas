@@ -66,6 +66,14 @@ begin
   Switch('build.dimFollowUpErrors', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildDimFollowUpErrors));
   // Error Insight nach dem Bauen mit dem Compiler vergleichen (#567).
   Switch('build.errorInsightCheck', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildErrorInsightCheck));
+  // Marken an den Editor-Reitern (#563); Reihenfolge wie cBuildTabMarkerNames.
+  Choice('build.tabMarkers', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildTabMarkers),
+    [TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildTabMarkersAll),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildTabMarkersCompiler),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildTabMarkersOff)],
+    [cBuildTabMarkerNames[0], cBuildTabMarkerNames[1], cBuildTabMarkerNames[2]]);
+  // Hilfe bei internen Compilerfehlern (#566).
+  Switch('build.internalErrorHelp', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildInternalErrorHelp));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));
