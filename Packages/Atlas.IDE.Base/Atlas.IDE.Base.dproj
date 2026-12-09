@@ -882,6 +882,7 @@
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.VcsQueries.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.PipelineSettings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.GateBranches.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.SourceInfoProject.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.BuildPipeline.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Summaries.pas"/>

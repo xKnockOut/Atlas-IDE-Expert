@@ -497,6 +497,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | Key | Place | Type | Default | Values | Meaning |
 |---|---|---|---|---|---|
 | `build.gateByBranch` | project (atlas.json) | object | `{}` |  | Level of the check before compiling and of the release guard per branch (#2634): branch pattern → "off", "warn" or "block", for example {"main": "block", "release/*": "block", "claude/*": "off"}. Patterns with * as for issues.branchPattern; the first matching line applies, otherwise build.gate of the plugin. Git: name of the branch; SVN: folder below branches/ or trunk. Overrides the personal mapping of the plugin (build.gateByBranch). |
+| `build.sourceInfo` | project (atlas.json) | object | – |  | Source state as include file (#2628, #532) for this project: the keys override the personal settings build.sourceInfo, build.sourceInfo.file, build.sourceInfo.versionKey and build.sourceInfo.incrementBuild of the plugin; what is missing stays personal. |
 
 ## sbom
 

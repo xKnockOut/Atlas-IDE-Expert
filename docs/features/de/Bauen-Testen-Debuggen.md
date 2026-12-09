@@ -32,6 +32,18 @@ Einstellungen: `build.summary.compare`, `build.summary.sizePercent`, `build.summ
 
 Einstellung: `build.summary`
 
+### Quelltextstand als Include-Datei
+
+- mit `build.sourceInfo` schreibt Atlas vor `make` und `build` die Datei `<Projekt>.BuildInfo.inc` neben die `.dproj` (nicht für Hintergrundprüfungen, Syntaxprüfung und Aufträge von KI-Assistenten; Name in `build.sourceInfo.file`) (#2628)
+- Konstanten: `cBuildVcs`, `cBuildCommit` (kurzer Git-Commit bzw. SVN-Revision), `cBuildBranch`, `cBuildDirty` (geänderte Dateien), `cBuildDate` (UTC, ISO 8601), `cBuildConfig`, `cBuildPlatform`; das Programm bindet die Datei mit `{$I Projekt.BuildInfo.inc}` ein, etwa im Info-Dialog oder Absturzbericht
+- `make` schreibt nur bei geändertem Stand (allein wegen des Datums wird nichts neu übersetzt), `build` immer; ohne Versionsverwaltung sind die Texte leer und `cBuildDirty` ist False
+- `build.sourceInfo.versionKey` (z. B. `Comments`) trägt für den Build „Branch Commit“ in den Versionsinformationen der EXE und wird danach zurückgesetzt; `build.sourceInfo.incrementBuild` erhöht die Build-Nummer bei jedem Build (#532)
+- der Befehl *BuildInfo.inc anlegen* schreibt die Datei sofort und nennt die Zeile zum Einbinden
+- das Objekt `build.sourceInfo` in der `atlas.json` des Projekts (`enabled`, `file`, `versionKey`, `incrementBuild`) überdeckt die persönlichen Einstellungen für dieses Projekt
+- der Absturz- und Leckbericht des Debuggers (*Absturz- oder Leckbericht einfügen …*) nennt Commit, Branch, Datum, Konfiguration und Plattform aus der Datei des letzten Builds
+
+Einstellungen: `build.sourceInfo`, `build.sourceInfo.file`, `build.sourceInfo.versionKey`, `build.sourceInfo.incrementBuild`
+
 ### Ohne Kommandozeilen-Compiler (Starter, Community)
 
 - Beim Start sieht Atlas im Ordner der Installation nach, ob `dcc32.exe` oder `dcc64.exe` da sind (#1822); RAD Studio Starter und je nach Version Community haben keinen Kommandozeilen-Compiler
