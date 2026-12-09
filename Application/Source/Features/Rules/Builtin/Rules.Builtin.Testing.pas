@@ -12,6 +12,8 @@
 //                               rot, ein leerer Test gilt so nie als fertig; Assert.Pass zählt der Leckmonitor als
 //                               Leck, #3321) oder Sprung zur Methode.
 //   dunitx-assert-pass          Assert.Pass in einer Testunit (#3321), in Rules.Builtin.Testing.AssertPass.
+//   dunitx-willraise-any        Assert.WillRaise ohne Ausnahmeklasse bzw. WillRaiseAny (#2407), in
+//                               Rules.Builtin.Testing.WillRaise.
 //   dunitx-areequal-length      Assert.AreEqual mit Ganzzahl und Length eines dynamischen Arrays bzw. NativeInt
 //                               (#1937, wie E2532), in Rules.Builtin.Testing.AreEqual.
 //   dunitx-testcase-mismatch    [TestCase] passt nicht zu den Parametern der Methode (#1882), in
@@ -67,6 +69,7 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Testing.AreEqual,
   Rules.Builtin.Testing.AssertPass,
+  Rules.Builtin.Testing.WillRaise,
   Rules.Builtin.Testing.Asserts,
   Rules.Builtin.Testing.TestCases,
   Rules.Builtin.Testing.Registration,
@@ -633,6 +636,7 @@ begin
   ARegistry.Register(TDUnitXTestWithoutAssertRule.Create);
   ARegistry.Register(TDUnitXAreEqualLengthRule.Create);
   ARegistry.Register(TDUnitXAssertPassRule.Create);
+  ARegistry.Register(TDUnitXWillRaiseAnyRule.Create);
   ARegistry.Register(TDUnitXTestCaseMismatchRule.Create);
   ARegistry.Register(TDUnitXFixtureNotRegisteredRule.Create);
   ARegistry.Register(TDUnitXIsTrueEqualityRule.Create);

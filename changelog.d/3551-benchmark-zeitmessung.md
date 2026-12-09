@@ -1,0 +1,2 @@
+### Tests
+- Zeittests der Kategorie Benchmark messen unter Last stabil (#3551): `Atlas.Tests.Benchmark` nimmt den schnellsten von bis zu 40 Läufen statt des Medians und endet beim ersten Lauf in der Grenze; eine echte Verschlechterung macht jeden Lauf langsam und scheitert weiter. Die Grenzen bleiben (12 und 16 ms beim Filtern und Ordnen der Vervollständigung). Im parallelen Vollauf (`kette\run-tests.ps1`) laufen die Benchmarks nach den parallelen Teilen allein.
