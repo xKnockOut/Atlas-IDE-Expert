@@ -165,6 +165,14 @@ type
     /// <summary>Laufendes Programm vor dem Build beenden (build.stopRunningProgram, #551): ask (Rückfrage), always
     /// (ohne Rückfrage beenden) oder never (nichts tun). Programme im Debugger der IDE bleiben unberührt.</summary>
     BuildStopRunningProgram: string;
+    /// <summary>Fenster „Versionsinfo“ (dialogs.versionInfo, #790): alle Versionsoptionen der Konfigurationen und
+    /// Plattformen in einer Tabelle, Befehl „Versionsinfo (Atlas)“; aus = der Befehl verschwindet und Atlas zählt
+    /// die Buildnummer nicht.</summary>
+    DialogsVersionInfo: Boolean;
+    /// <summary>Buildnummer durch Atlas erhöhen (dialogs.versionInfo.autoIncrement, #790): off, release (nach einem
+    /// gelungenen Release-Build) oder always (nach jedem gelungenen Build). Zählt die IDE selbst
+    /// (VerInfo_AutoGenVersion), erhöht Atlas nicht zusätzlich.</summary>
+    DialogsVersionInfoAutoIncrement: string;
     /// <summary>Befehle „Tests ausführen“ und „Fehlgeschlagene Tests erneut ausführen“ (#69, Atlas.RunTests,
     /// Atlas.RunFailedTests); aus = Befehle, Code Lens und Lauf nach dem Build verschwinden.</summary>
     TestRun: Boolean;
@@ -423,6 +431,8 @@ begin
   Result.BuildOnOpenConfig := '';
   Result.BuildOnOpenPlatform := '';
   Result.BuildStopRunningProgram := cStopRunningProgramNames[0];
+  Result.DialogsVersionInfo := True;
+  Result.DialogsVersionInfoAutoIncrement := cVersionAutoIncrementNames[0];
   Result.DefaultTests;
   Result.BuildZeroHints := False;
   Result.ShowInterfaceCost := True;
@@ -458,6 +468,7 @@ begin
   BuildOnOpenConfig := Trim(BuildOnOpenConfig);
   BuildOnOpenPlatform := Trim(BuildOnOpenPlatform);
   BuildStopRunningProgram := NormalizedName(BuildStopRunningProgram, cStopRunningProgramNames);
+  DialogsVersionInfoAutoIncrement := NormalizedName(DialogsVersionInfoAutoIncrement, cVersionAutoIncrementNames);
   // Nach dem Speichern genau eins von beiden: Die Syntaxprüfung der IDE gewinnt.
   if CheckOnSave then
   begin
@@ -526,6 +537,8 @@ begin
   AIo.Text('BuildOnOpenConfig', BuildOnOpenConfig);
   AIo.Text('BuildOnOpenPlatform', BuildOnOpenPlatform);
   AIo.Text('BuildStopRunningProgram', BuildStopRunningProgram);
+  AIo.Flag('DialogsVersionInfo', DialogsVersionInfo);
+  AIo.Text('DialogsVersionInfoAutoIncrement', DialogsVersionInfoAutoIncrement);
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);

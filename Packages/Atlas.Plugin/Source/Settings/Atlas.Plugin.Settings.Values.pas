@@ -475,6 +475,9 @@ type
     property BuildOnOpenKind: string read FBuild.BuildOnOpenKind write FBuild.BuildOnOpenKind;
     property BuildStopRunningProgram: string read FBuild.BuildStopRunningProgram
       write FBuild.BuildStopRunningProgram;
+    property DialogsVersionInfo: Boolean read FBuild.DialogsVersionInfo write FBuild.DialogsVersionInfo;
+    property DialogsVersionInfoAutoIncrement: string read FBuild.DialogsVersionInfoAutoIncrement
+      write FBuild.DialogsVersionInfoAutoIncrement;
     property BuildOnOpenScope: string read FBuild.BuildOnOpenScope write FBuild.BuildOnOpenScope;
     property BuildOnOpenDelayMs: Integer read FBuild.BuildOnOpenDelayMs write FBuild.BuildOnOpenDelayMs;
     property BuildOnOpenExclude: string read FBuild.BuildOnOpenExclude write FBuild.BuildOnOpenExclude;

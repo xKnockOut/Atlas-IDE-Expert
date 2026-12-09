@@ -23,6 +23,10 @@ const
   /// <summary>Werte von build.stopRunningProgram (#551) wie TAtlasRunningProgram.cModeNames, in der Reihenfolge der
   /// Auswahl im Optionsdialog; Base kennt das Modul Build nicht (#1455), der Test hält beide gleich.</summary>
   cStopRunningProgramNames: array[0..2] of string = ('ask', 'always', 'never');
+  /// <summary>Werte von dialogs.versionInfo.autoIncrement (#790) wie TAtlasVersionAutoMode (Modul Build), in der
+  /// Reihenfolge der Auswahl im Optionsdialog; Base kennt das Modul Build nicht (#1455), der Test hält beide
+  /// gleich.</summary>
+  cVersionAutoIncrementNames: array[0..2] of string = ('off', 'release', 'always');
 
 type
   TAtlasSettingsReadInteger = reference to function(const AName: string; ADefault: Integer): Integer;

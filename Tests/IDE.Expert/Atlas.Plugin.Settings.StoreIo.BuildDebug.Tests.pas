@@ -46,6 +46,8 @@ type
     /// Normalisieren, Speichern und Laden.</summary>
     [Test]
     procedure StopRunningProgramOption;
+    [Test]
+    procedure VersionInfoOptions;
     /// <summary>Ereignisprotokoll (#580): debug.eventLog an, debug.eventLogColors mit Vorgabe, Speichern und Laden.
     /// </summary>
     [Test]
@@ -480,6 +482,30 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual('never', mLoaded.BuildStopRunningProgram);
 end;
+procedure TAtlasBuildDebugSettingsTests.VersionInfoOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.DialogsVersionInfo, 'Fenster standardmäßig an');
+  Assert.AreEqual('off', mSettings.DialogsVersionInfoAutoIncrement, 'Atlas zählt standardmäßig nicht');
+  mSettings.DialogsVersionInfoAutoIncrement := ' Release ';
+  mSettings.Normalize;
+  Assert.AreEqual('release', mSettings.DialogsVersionInfoAutoIncrement);
+  mSettings.DialogsVersionInfoAutoIncrement := 'jedes Mal';
+  mSettings.Normalize;
+  Assert.AreEqual('off', mSettings.DialogsVersionInfoAutoIncrement, 'Unbekanntes = off');
+  mSettings.DialogsVersionInfo := False;
+  mSettings.DialogsVersionInfoAutoIncrement := 'always';
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.DialogsVersionInfo);
+  Assert.AreEqual('always', mLoaded.DialogsVersionInfoAutoIncrement);
+end;
+
 procedure TAtlasBuildDebugSettingsTests.EventLogOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;

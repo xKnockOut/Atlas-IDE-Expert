@@ -934,6 +934,9 @@ Atlas.IDE.Build.OpenBuild.Hosting.Texts.Tests
 Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptions.View.Tests
 Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
+Atlas.IDE.Build.VersionInfo.Hosting.Texts.Tests
+Atlas.IDE.Build.VersionInfo.View.Tests
+Atlas.IDE.Build.VersionInfo.Keys.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
