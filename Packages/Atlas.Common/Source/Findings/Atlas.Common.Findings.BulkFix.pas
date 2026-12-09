@@ -1163,6 +1163,33 @@ begin
     end));
 end;
 
+/// <summary>Zeilen zu Treffern ohne Korrektur mit Meldung: Sie nennt oft die Regel, die es korrigieren kann
+/// (Handtest 08.12.2026); höchstens cMaxNoFixMessages, dazu die Zahl der weiteren.</summary>
+function NoFixLines(const AFiles: TArray<TBulkFixFile>): TArray<string>;
+var
+  mFile: TBulkFixFile;
+  mMessage: string;
+  mShown: Integer;
+begin
+  Result := nil;
+  mShown := 0;
+  for mFile in AFiles do
+  begin
+    for mMessage in mFile.NoFixMessages do
+    begin
+      if mShown < cMaxNoFixMessages then
+      begin
+        Result := Result + [cTexts[TBulkFixText.NoFixMessage].Fmt([mFile.FileName, mMessage])];
+      end;
+      Inc(mShown);
+    end;
+  end;
+  if mShown > cMaxNoFixMessages then
+  begin
+    Result := Result + [cTexts[TBulkFixText.MoreNoFix].Fmt([mShown - cMaxNoFixMessages])];
+  end;
+end;
+
 class function TBulkFix.Summary(const AFiles: TArray<TBulkFixFile>; ADryRun: Boolean; const ALineBreak: string):
   string;
 var
@@ -1170,9 +1197,8 @@ var
   mTotals: TArray<TBulkFixRuleCount>;
   mTotal: TBulkFixRuleCount;
   mSkipped: TBulkFixSkipCounts;
-  mChanged, mFixes, mShown: Integer;
+  mChanged, mFixes: Integer;
   mLines: TArray<string>;
-  mMessage: string;
 begin
   mSkipped := Default(TBulkFixSkipCounts);
   mTotals := nil;
@@ -1198,23 +1224,7 @@ begin
   begin
     mLines := mLines + [SkippedLine(mSkipped)];
   end;
-  // Treffer ohne Korrektur mit Meldung: Sie nennt oft die Regel, die es korrigieren kann (Handtest 08.12.2026).
-  mShown := 0;
-  for mFile in AFiles do
-  begin
-    for mMessage in mFile.NoFixMessages do
-    begin
-      if mShown < cMaxNoFixMessages then
-      begin
-        mLines := mLines + [cTexts[TBulkFixText.NoFixMessage].Fmt([mFile.FileName, mMessage])];
-      end;
-      Inc(mShown);
-    end;
-  end;
-  if mShown > cMaxNoFixMessages then
-  begin
-    mLines := mLines + [cTexts[TBulkFixText.MoreNoFix].Fmt([mShown - cMaxNoFixMessages])];
-  end;
+  mLines := mLines + NoFixLines(AFiles);
   if CycleLine(AFiles) <> '' then
   begin
     mLines := mLines + [CycleLine(AFiles)];
