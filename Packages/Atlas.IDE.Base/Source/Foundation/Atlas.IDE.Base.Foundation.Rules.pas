@@ -12,6 +12,8 @@
 // unterdrücken“ und „Regel abschalten“ setzt das Modul um (IAtlasRuleActions);
 // Fenster „Atlas-Prüfung“, Befund-Hover und Serverfenster fragen danach. Ohne
 // Modul fehlen die Einträge (ohne Prüfregeln gibt es auch keine Regeltreffer).
+// „Fehlalarm melden …“ (#2604) setzt das Modul über IAtlasFalseAlarmReporter um: Es lässt den Server den Befund zu
+// einem kleinen Fall verkleinern und zeigt ihn im Dialog; gesendet wird nichts.
 // Fehler der IDE (#1819, Error Insight): Das Modul liest sie über die Open
 // Tools API (IAtlasIdeErrors); der Problem-Controller von Base fragt nach jeder
 // Prüfung einer Datei danach (problems.ideErrors) und stellt sie neben die
@@ -59,6 +61,17 @@ type
     /// <summary>„Regel abschalten“: rules.&lt;ARule&gt; = "off" in atlas.json, ohne Projekt in der globalen Datei.
     /// </summary>
     procedure Disable(const ARule: string);
+  end;
+
+  /// <summary>„Fehlalarm melden …“ (#2604): Minimalfall zu einem Befund bauen und zeigen. Aufrufe im Hauptthread der
+  /// IDE.</summary>
+  IAtlasFalseAlarmReporter = interface
+    ['{82D8FB7F-4DC7-49D8-9FE7-4C54B807A269}']
+    /// <summary>Ist die Funktion eingeschaltet (problems.reportFalseAlarm)?</summary>
+    function CanReport: Boolean;
+    /// <summary>Fall zum Befund an APlace vom Server holen (APlace.FileName '' = oberer Editor) und den Dialog zeigen.
+    /// </summary>
+    procedure Report(const APlace: TAtlasRuleFindingPlace);
   end;
 
   /// <summary>Ein Fehler aus Error Insight (#1819); liegt bei den Problemen im Kern (Atlas.Plugin.Problems.Contract).

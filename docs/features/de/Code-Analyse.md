@@ -25,6 +25,7 @@ Der Server prüft jede Unit beim Tippen.
 | Kontextmenü | Unterdrücken, Einstellen, Abschalten und Erklären der Regel |
 | Kontextmenü „Alle sicheren Treffer von … korrigieren …“ | Sammelkorrektur mit Vorschau je Datei, abwählbar, ein Rückgängig-Schritt je Datei |
 | Kontextmenü „Als Auftrag für KI-Assistenten kopieren“ | legt einen oder mehrere markierte Befunde als Markdown-Auftrag in die Zwischenablage (siehe unten) |
+| Kontextmenü „Fehlalarm melden …“ | baut den Minimalfall zum Befund und zeigt ihn als Issue-Text (siehe unten) |
 
 - „Offene zuerst“:
   - Die Unit im Editor steht angepinnt oben, darunter die übrigen geöffneten Units.
@@ -77,6 +78,19 @@ Einstellungen: `problems.findingPath`
 
 Einstellungen: `problems.unitSummary`, `problems.unitSummaryMin`
 
+### Fehlalarm melden mit Minimalfall (#2604)
+
+- „Fehlalarm melden …“ steht im Kontextmenü des Fensters „Atlas-Prüfung“ und am Befund im Hover (nur bei Regelbefunden, nicht bei Syntaxfehlern).
+- Der Server verkleinert die Unit zum Befund selbst: Er streicht Typen anderer Units (durch Stummel ersetzt), Anweisungen, Deklarationen und Methoden, solange die Regel noch anschlägt. Der Dialog nennt Zeilen vorher und nachher und wie viele Prüfläufe nötig waren.
+- „Namen ersetzen“ (an): Kommentare, Zeichenketten und Namen des Projekts sind durch neutrale ersetzt (Typen heißen `TA`, `TB`, Felder `FA` …), und die Regel schlägt auch danach noch an. Ohne Haken bleibt der Fall wörtlich; eine Neuanfrage ersetzt den Text im Dialog, bei einem Fehlschlag bleibt der bisherige Fall stehen.
+- Der Fall lässt sich im Dialog nachbearbeiten. „Warum ist das ein Fehlalarm?“ kommt als eigener Abschnitt in den Text.
+- „Issue-Text kopieren“ legt den Markdown-Text (Regel, Meldung, Zeile, Atlas-Version, Fall, Begründung) in die Zwischenablage, „Datei speichern …“ schreibt ihn nach `false-alarm-<Regel>.md`, „Im Browser öffnen“ kopiert ihn und öffnet die Issue-Seite (`welcomePage.help.reportUrl`) mit Titel und Text; ist der Text für eine Adresse zu lang, steht in der Adresse die Kurzfassung.
+- Atlas sendet nichts von selbst: Es geht nur etwas hinaus, wenn Sie auf „Im Browser öffnen“ klicken.
+- Findet die Regel im verkleinerten Fall nichts mehr (ihr Befund hängt von weiteren Units ab), sagt der Dialog das und liefert den Text ohne Fall.
+- Server: `atlas.server.minimalCase` (Datei, Regel, Stelle, `neutralize`); er schreibt nichts.
+
+Einstellung: `problems.reportFalseAlarm` (Vorgabe an; aus = kein Eintrag)
+
 ### Befunde als Auftrag für einen KI-Assistenten (#2570)
 
 - „Als Auftrag für KI-Assistenten kopieren“ im Kontextmenü des Fensters „Atlas-Prüfung“ und die Glühbirne „Befund … als Auftrag für KI-Assistenten kopieren“ im Editor liefern denselben Text wie das MCP-Werkzeug `explain_finding`.
@@ -111,7 +125,7 @@ Einstellungen: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools �
 
 ## Prüfregeln
 
-**394 Prüfregeln** in vier Kategorien: 259 Fehler, 124 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**395 Prüfregeln** in vier Kategorien: 260 Fehler, 124 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 

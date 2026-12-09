@@ -426,6 +426,8 @@ type
     property ProblemsUpdate: string read FRules.ProblemsUpdate write FRules.ProblemsUpdate;
     property ProblemsLiveDelayMs: Integer read FRules.ProblemsLiveDelayMs write FRules.ProblemsLiveDelayMs;
     property FixBulk: Boolean read FRules.FixBulk write FRules.FixBulk;
+    property ProblemsReportFalseAlarm: Boolean read FRules.ProblemsReportFalseAlarm
+      write FRules.ProblemsReportFalseAlarm;
     property HoverProblemActions: Boolean read FEditorInsight.HoverProblemActions
       write FEditorInsight.HoverProblemActions;
     property HoverExplainMessages: Boolean read FEditorInsight.HoverExplainMessages

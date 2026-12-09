@@ -3923,6 +3923,17 @@
       "safeFix": true
     },
     {
+      "id": "fieldbyname-not-selected",
+      "name": "Field name is not in the SELECT list of the dataset",
+      "category": "bug",
+      "severity": "error",
+      "group": "database",
+      "description": "FieldByName('X'), Fields.FieldByName('X') and FieldValues['X'] on a dataset whose SQL the code knows for sure and whose SELECT list does not return X raise EDatabaseError \"Field 'X' not found\" at runtime, often only after the SQL was changed and the field access was forgotten. The SQL comes from the code of the routine (SQL.Text := …, SQL.Clear and SQL.Add, Open('…') with literals, constants and +) or, if the code changes it nowhere, from the form file (SQL.Strings, CommandText). Persistent fields of the form file, including calculated and lookup fields, count as present. Column names are read with alias (AS or blank), table prefix and quotes. Silent for *, expressions without a name, macros, several statements, SQL that may change between setting and access (branch, loop, try, anonymous method, dataset or SQL handed on) and FindField (returns nil). High confidence; no quick fix, because it is open whether the SQL or the field name is wrong.",
+      "bad": "qryKunde.SQL.Text := 'SELECT Name, Ort FROM Kunde';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName('Strasse').AsString;",
+      "good": "qryKunde.SQL.Text := 'SELECT Name, Ort, Strasse FROM Kunde';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName('Strasse').AsString;",
+      "safeFix": false
+    },
+    {
       "id": "transaction-without-rollback",
       "name": "Transaction without Rollback",
       "category": "bug",
@@ -5760,6 +5771,17 @@
       "bad": "mLast := AList[AList.Count];\nmValue := AItems[Length(AItems)];",
       "good": "mLast := AList[AList.Count - 1];\nmValue := AItems[High(AItems)];",
       "safeFix": true
+    },
+    {
+      "id": "access-after-negative-check",
+      "name": "Access in the branch that proved emptiness or a missing key",
+      "category": "bug",
+      "severity": "error",
+      "group": "find-bugs",
+      "description": "A branch has just proved that a list is empty, that a key is missing or already there, or that a search found nothing, and still reaches in: X[0], X.First, X.Last or X.Items[0] on the empty list (EListError, EStringListError, with {$R+} ERangeError for arrays), D[K] without the key (EListError: key not found), D.Add(K, ...) where D.ContainsKey(K) is true (EListError: duplicate key), X.Delete(X.IndexOf(Y)) and X[X.IndexOf(Y)] after IndexOf < 0 (index -1). Proofs: X.Count = 0, < 1, <= 0 (also with the constant on the left), Length(X) = 0, X = nil for a dynamic array and X.IsEmpty; not D.ContainsKey(K) and not D.TryGetValue(K, V); X.IndexOf(Y) < 0, <= -1 and = -1; each also with not, joined by and (then branch) or or (else branch). A proof holds in the then branch, in the else branch (with the opposite condition), after a branch that always ends with Exit, Break, Continue or raise, in the body of a while loop and in the right operand of and and or: (L.Count = 0) or (L[0] = '') is silent, (L.Count = 0) and (L[0] = '') is reported. It holds only until something can change the list: Add, Insert, Clear, Delete, Assign, passing the list as an argument, an assignment, a loop, case or anonymous method that names it, and for fields and global variables a call of an own method or any statement that does not name the list. Only queries (Count, ContainsKey, TryGetValue, IndexOf, Contains) and reads with another key or index keep it. The key and the search value must be the same text on both sides and free of calls. Silent for TryAdd and AddOrSetValue, for the correct branch and for types that are not surely a list, dictionary or dynamic array. High confidence, no quick fix; the message names the line of the check.",
+      "bad": "if AList.Count = 0 then\n  mFirst := AList[0]  // EListError\nelse\n  mFirst := '';\nif ADict.ContainsKey(AName) then\n  ADict.Add(AName, 1);  // duplicate key",
+      "good": "if AList.Count = 0 then\n  mFirst := ''\nelse\n  mFirst := AList[0];\nif not ADict.ContainsKey(AName) then\n  ADict.Add(AName, 1);",
+      "safeFix": false
     },
     {
       "id": "ignored-result",
