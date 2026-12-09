@@ -80,6 +80,8 @@ type
     procedure OffModeNeverIncrements;
     [Test]
     procedure LogicPlansThroughTheReferences;
+    [Test]
+    procedure TableAnswersCellRowAndSiteQueries;
   end;
 
 implementation
@@ -623,6 +625,27 @@ begin
   Assert.AreEqual(2, Integer(Length(mLogic.PlanSetForAll(mAfter, Build, '20'))));
   Assert.IsTrue(Assigned(mLogic.PlanIncrement), 'PlanIncrement fehlt in der Logik');
   Assert.AreEqual(0, mLogic.PlanIncrement(mSnapshot, 'Debug', 'Win32', TAtlasVersionAutoMode.Off, True).NewBuild);
+end;
+
+procedure TAtlasVersionInfoViewTests.TableAnswersCellRowAndSiteQueries;
+var
+  mTable: TAtlasVersionTable;
+  mRow: Integer;
+begin
+  mTable := TAtlasVersionInfoView.Table(Project([BaseLevel, Level(Release32, ['VerInfo_Build', '7'])]));
+  mRow := mTable.RowIndex(TAtlasVersionRowKind.Number, 'VerInfo_Build');
+  Assert.AreEqual('7', mTable.CellText(mRow, 3), 'Release Win32 trägt den eigenen Wert');
+  Assert.AreEqual('5', mTable.CellText(mRow, 0), 'die Basis trägt 5');
+  Assert.AreEqual('0', mTable.CellText(mTable.RowIndex(TAtlasVersionRowKind.Number, 'VerInfo_Release'), 0));
+  Assert.AreEqual('', mTable.CellText(mTable.RowIndex(TAtlasVersionRowKind.Flag, 'VerInfo_AutoGenVersion'), 0),
+    'ohne Wert bleibt die Zelle leer');
+  Assert.AreEqual('', mTable.CellText(-1, 0));
+  Assert.AreEqual('', mTable.CellText(mRow, 99));
+  Assert.AreEqual('VerInfo_Build', mTable.RowRefAt(mRow).Name);
+  Assert.IsTrue(mTable.RowRefAt(mRow).Kind = TAtlasVersionRowKind.Number);
+  Assert.AreEqual('', mTable.RowRefAt(-1).Name);
+  Assert.AreEqual('release|win32', mTable.SiteAt(3).Key);
+  Assert.AreEqual('|', mTable.SiteAt(99).Key, 'ohne Spalte eine leere Ebene');
 end;
 
 procedure TAtlasVersionInfoViewTests.OffModeNeverIncrements;

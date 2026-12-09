@@ -26,10 +26,46 @@ type
   /// <summary>Schreibt die Änderungen in die Projektoptionen der IDE; False, wenn das nicht gelang.</summary>
   TAtlasVersionInfoWrite = reference to function(const AWrites: TArray<TAtlasVersionWrite>): Boolean;
 
+  /// <summary>Übernimmt den Text des Eingabefelds; True schließt das Feld, False lässt es offen.</summary>
+  TAtlasVersionEditCommit = reference to function(const AText: string): Boolean;
+
   /// <summary>Eingabefeld über einer Zelle: Enter und Esc gehören ihm und schließen nicht den Dialog.</summary>
   TAtlasVersionCellEdit = class(TEdit)
   private
     procedure CMWantSpecialKey(var AMessage: TMessage); message CM_WANTSPECIALKEY;
+  end;
+
+  /// <summary>Bearbeiten in der Zelle: Das Feld liegt über der Zelle, Enter übernimmt über OnCommit, Esc und das
+  /// Verlassen des Felds verwerfen.</summary>
+  TAtlasVersionCellEditor = class(TComponent)
+  private
+    FList: TAtlasListView;
+    FBox: TAtlasVersionCellEdit;
+    FEditing: Boolean;
+    FOnCommit: TAtlasVersionEditCommit;
+    procedure BoxKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure BoxExit(Sender: TObject);
+    procedure Hide(ARefocus: Boolean);
+  public
+    constructor Create(AOwner: TComponent; AList: TAtlasListView; const AOnCommit: TAtlasVersionEditCommit);
+      reintroduce;
+    /// <summary>Feld über die Zelle (Zeile der Liste, Spalte der Liste) legen und mit AText füllen; False, wenn es
+    /// die Zelle nicht gibt.</summary>
+    function Open(ARow, AColumn: Integer; const AText: string): Boolean;
+    /// <summary>Feld ohne Übernehmen schließen.</summary>
+    procedure Cancel;
+    /// <summary>Text des Felds übernehmen wie Enter.</summary>
+    procedure Commit;
+    property Editing: Boolean read FEditing;
+    property Box: TAtlasVersionCellEdit read FBox;
+  end;
+
+  /// <summary>Zelle mit dem Fokus und die Zelle unter der Maus (Zeile und Spalte der Tabelle); -1 ohne.</summary>
+  TAtlasVersionCursor = record
+    Row: Integer;
+    Column: Integer;
+    HoverRow: Integer;
+    HoverColumn: Integer;
   end;
 
   TAtlasVersionInfoDialog = class(TAtlasDialog)
@@ -42,42 +78,26 @@ type
     FNote: TAtlasNoteLabel;
     FSetForAll: TButton;
     FRemove: TButton;
-    FEdit: TAtlasVersionCellEdit;
-    /// <summary>Zelle mit dem Fokus (Zeile der Tabelle, Spalte der Tabelle ohne die Eintragsspalte); -1 ohne.</summary>
-    FCellRow: Integer;
-    FCellColumn: Integer;
-    FEditing: Boolean;
-    FHoverRow: Integer;
-    FHoverColumn: Integer;
+    FEditor: TAtlasVersionCellEditor;
+    FCursor: TAtlasVersionCursor;
     procedure FillColumns;
     procedure FillRows;
     procedure ShowSummary;
     procedure UpdateButtons;
-    procedure Rebuild;
-    procedure CloseEdit(ARefocus: Boolean);
     procedure ApplyWrites(const AWrites: TArray<TAtlasVersionWrite>; AText: TAtlasVersionInfoTextId);
     function CellAt(AX, AY: Integer; out ARow, AColumn: Integer): Boolean;
-    function CellSite(AColumn: Integer): TAtlasVersionSite;
-    function RowRefOf(ARow: Integer): TAtlasVersionRowRef;
+    function CommitText(const AText: string): Boolean;
     procedure ListMouseDown(Sender: TObject; AButton: TMouseButton; Shift: TShiftState; AX, AY: Integer);
     procedure ListMouseMove(Sender: TObject; Shift: TShiftState; AX, AY: Integer);
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure ListDblClick(Sender: TObject);
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
-    procedure EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-    procedure EditExit(Sender: TObject);
     procedure SetForAllClick(Sender: TObject);
     procedure RemoveClick(Sender: TObject);
   public
     constructor CreateDialog(AOwner: TComponent; const AProjectName: string; const ASnapshot: TAtlasVersionSnapshot;
       const ALogic: TAtlasVersionInfoLogic);
-    /// <summary>Beschriftung der Zeile: Name der Versionsoption oder der Schlüssel.</summary>
-    function RowLabel(ARow: Integer): string;
-    /// <summary>Beschriftung der Spalte (Index der Tabelle): „Basis“, „Release / Win32“.</summary>
-    function ColumnCaption(AColumn: Integer): string;
-    /// <summary>Text der Zelle: der wirksame Wert; leer, wenn ihn keine Ebene setzt.</summary>
-    function CellText(ARow, AColumn: Integer): string;
     /// <summary>Text über der Zelle: Zeile und Spalte, eigener oder geerbter Wert, Abweichung.</summary>
     function CellHint(ARow, AColumn: Integer): string;
     /// <summary>Zelle wählen (Zeile und Spalte der Tabelle).</summary>
@@ -95,14 +115,8 @@ type
     function CanRemove: Boolean;
     /// <summary>Eingabefeld in der Zelle zeigen (Doppelklick, F2, Enter).</summary>
     procedure BeginEdit;
-    /// <summary>Eingabefeld ohne Übernehmen schließen.</summary>
-    procedure CancelEdit;
-    /// <summary>Text des Eingabefelds übernehmen wie Enter.</summary>
-    procedure CommitEdit;
-    property Snapshot: TAtlasVersionSnapshot read FSnapshot;
     property Table: TAtlasVersionTable read FTable;
-    property Editing: Boolean read FEditing;
-    property CellEditBox: TAtlasVersionCellEdit read FEdit;
+    property Editor: TAtlasVersionCellEditor read FEditor;
     property OnWrite: TAtlasVersionInfoWrite read FOnWrite write FOnWrite;
   end;
 
@@ -112,7 +126,6 @@ uses
   Winapi.Windows,
   Winapi.CommCtrl,
   Vcl.Graphics,
-  Vcl.Forms,
   Vcl.ExtCtrls,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service;
@@ -142,6 +155,91 @@ begin
   end;
 end;
 
+{ TAtlasVersionCellEditor }
+
+constructor TAtlasVersionCellEditor.Create(AOwner: TComponent; AList: TAtlasListView;
+  const AOnCommit: TAtlasVersionEditCommit);
+begin
+  inherited Create(AOwner);
+  FList := AList;
+  FOnCommit := AOnCommit;
+  FBox := TAtlasVersionCellEdit.Create(Self);
+  FBox.Visible := False;
+  FBox.Parent := FList;
+  FBox.OnKeyDown := BoxKeyDown;
+  FBox.OnExit := BoxExit;
+end;
+
+function TAtlasVersionCellEditor.Open(ARow, AColumn: Integer; const AText: string): Boolean;
+var
+  mRect: TRect;
+begin
+  FList.HandleNeeded;
+  mRect := Default(TRect);
+  Result := ListView_GetSubItemRect(FList.Handle, ARow, AColumn, LVIR_BOUNDS, @mRect);
+  if Result then
+  begin
+    FBox.BoundsRect := mRect;
+    FBox.Text := AText;
+    FBox.Visible := True;
+    FEditing := True;
+    if FList.Showing and FBox.CanFocus then
+    begin
+      FBox.SetFocus;
+      FBox.SelectAll;
+    end;
+  end;
+end;
+
+procedure TAtlasVersionCellEditor.Hide(ARefocus: Boolean);
+begin
+  if not FEditing then
+  begin
+    Exit;
+  end;
+  // Zuerst das Kennzeichen: Das Verstecken löst OnExit aus, das wieder hierher führt.
+  FEditing := False;
+  FBox.Visible := False;
+  if ARefocus and FList.Showing and FList.CanFocus then
+  begin
+    FList.SetFocus;
+  end;
+end;
+
+procedure TAtlasVersionCellEditor.Cancel;
+begin
+  Hide(True);
+end;
+
+procedure TAtlasVersionCellEditor.Commit;
+begin
+  // Bei einer falschen Eingabe bleibt das Feld offen: Die Meldung des Dialogs sagt, was fehlt.
+  if FEditing and Assigned(FOnCommit) and FOnCommit(FBox.Text) then
+  begin
+    Hide(True);
+  end;
+end;
+
+procedure TAtlasVersionCellEditor.BoxKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    Key := 0;
+    Commit;
+  end
+  else if Key = VK_ESCAPE then
+  begin
+    Key := 0;
+    Cancel;
+  end;
+end;
+
+procedure TAtlasVersionCellEditor.BoxExit(Sender: TObject);
+begin
+  // Das Feld verlassen verwirft die Eingabe (Zelle bleibt, wie sie war); der Fokus gehört dem, der ihn bekam.
+  Hide(False);
+end;
+
 { TAtlasVersionInfoDialog }
 
 constructor TAtlasVersionInfoDialog.CreateDialog(AOwner: TComponent; const AProjectName: string;
@@ -152,10 +250,10 @@ var
 begin
   FSnapshot := ASnapshot;
   FLogic := ALogic;
-  FCellRow := cNoSelection;
-  FCellColumn := cNoSelection;
-  FHoverRow := cNoSelection;
-  FHoverColumn := cNoSelection;
+  FCursor.Row := cNoSelection;
+  FCursor.Column := cNoSelection;
+  FCursor.HoverRow := cNoSelection;
+  FCursor.HoverColumn := cNoSelection;
   inherited CreateDialog(AOwner, TAtlasVersionInfoStrings.Fmt(TAtlasVersionInfoTextId.Title, [AProjectName]),
     cDialogWidth);
   mList := AddRow(cListHeight);
@@ -171,11 +269,7 @@ begin
   FList.OnKeyDown := ListKeyDown;
   FList.OnDblClick := ListDblClick;
   FList.OnCustomDrawSubItem := ListCustomDrawSubItem;
-  FEdit := TAtlasVersionCellEdit.Create(Self);
-  FEdit.Visible := False;
-  FEdit.Parent := FList;
-  FEdit.OnKeyDown := EditKeyDown;
-  FEdit.OnExit := EditExit;
+  FEditor := TAtlasVersionCellEditor.Create(Self, FList, CommitText);
   FNote := AddNote(cNoteHeight);
   FNote.ShowAccelChar := False;
   mButtons := AddButtonRow;
@@ -187,89 +281,12 @@ begin
   FitHeight;
   // Größer ziehen: Die Tabelle nimmt die Höhe auf.
   AllowResize(mList);
-  Rebuild;
-  ActiveControl := FList;
-end;
-
-procedure TAtlasVersionInfoDialog.Rebuild;
-begin
   FTable := FLogic.Table(FSnapshot);
   FillColumns;
   FillRows;
   FNote.ShowNote(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.Hint), TAtlasSignalKind.Info);
   UpdateButtons;
-end;
-
-function TAtlasVersionInfoDialog.ColumnCaption(AColumn: Integer): string;
-var
-  mSite: TAtlasVersionSite;
-begin
-  Result := '';
-  if (AColumn < 0) or (AColumn > High(FTable.Columns)) then
-  begin
-    Exit;
-  end;
-  mSite := FTable.Columns[AColumn].Site;
-  Result := mSite.Config;
-  if mSite.IsBase then
-  begin
-    Result := TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.ColumnBase);
-  end;
-  if mSite.Platform <> '' then
-  begin
-    Result := Result + ' / ' + mSite.Platform;
-  end;
-end;
-
-function TAtlasVersionInfoDialog.RowLabel(ARow: Integer): string;
-var
-  mName: string;
-begin
-  Result := '';
-  if (ARow < 0) or (ARow > High(FTable.Rows)) then
-  begin
-    Exit;
-  end;
-  mName := FTable.Rows[ARow].Name;
-  Result := mName;
-  if SameText(mName, cVerInfoMajor) then
-  begin
-    Result := TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.RowMajor);
-  end
-  else if SameText(mName, cVerInfoMinor) then
-  begin
-    Result := TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.RowMinor);
-  end
-  else if SameText(mName, cVerInfoRelease) then
-  begin
-    Result := TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.RowRelease);
-  end
-  else if SameText(mName, cVerInfoBuild) then
-  begin
-    Result := TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.RowBuild);
-  end
-  else if SameText(mName, cVerInfoInclude) then
-  begin
-    Result := TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.RowInclude);
-  end
-  else if SameText(mName, cVerInfoAutoGen) then
-  begin
-    Result := TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.RowAutoGen);
-  end
-  else if SameText(mName, cVerInfoLocale) then
-  begin
-    Result := TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.RowLocale);
-  end;
-end;
-
-function TAtlasVersionInfoDialog.CellText(ARow, AColumn: Integer): string;
-begin
-  Result := '';
-  if (ARow >= 0) and (ARow <= High(FTable.Rows)) and (AColumn >= 0) and (AColumn <= High(FTable.Rows[ARow].Cells))
-    and FTable.Rows[ARow].Cells[AColumn].Present then
-  begin
-    Result := FTable.Rows[ARow].Cells[AColumn].Value;
-  end;
+  ActiveControl := FList;
 end;
 
 procedure TAtlasVersionInfoDialog.FillColumns;
@@ -283,7 +300,7 @@ begin
     FList.AddColumn(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.ColumnEntry), cEntryColumnWidth);
     for mIndex := 0 to High(FTable.Columns) do
     begin
-      FList.AddColumn(ColumnCaption(mIndex), cValueColumnWidth);
+      FList.AddColumn(TAtlasVersionInfoStrings.ColumnCaption(FTable.SiteAt(mIndex)), cValueColumnWidth);
     end;
   finally
     FList.Columns.EndUpdate;
@@ -302,26 +319,26 @@ begin
     for mRow := 0 to High(FTable.Rows) do
     begin
       mItem := FList.Items.Add;
-      mItem.Caption := RowLabel(mRow);
+      mItem.Caption := TAtlasVersionInfoStrings.RowLabel(FTable.Rows[mRow].Name);
       for mColumn := 0 to High(FTable.Columns) do
       begin
-        mItem.SubItems.Add(CellText(mRow, mColumn));
+        mItem.SubItems.Add(FTable.CellText(mRow, mColumn));
       end;
     end;
   finally
     FList.Items.EndUpdate;
   end;
-  if (FCellRow > High(FTable.Rows)) or (FCellColumn > High(FTable.Columns)) then
+  if (FCursor.Row > High(FTable.Rows)) or (FCursor.Column > High(FTable.Columns)) then
   begin
-    FCellRow := cNoSelection;
-    FCellColumn := cNoSelection;
+    FCursor.Row := cNoSelection;
+    FCursor.Column := cNoSelection;
   end;
-  if (FCellRow >= 0) and (FCellRow < FList.Items.Count) then
+  if (FCursor.Row >= 0) and (FCursor.Row < FList.Items.Count) then
   begin
-    FList.Selected := FList.Items[FCellRow];
+    FList.Selected := FList.Items[FCursor.Row];
   end;
-  FHoverRow := cNoSelection;
-  FHoverColumn := cNoSelection;
+  FCursor.HoverRow := cNoSelection;
+  FCursor.HoverColumn := cNoSelection;
 end;
 
 procedure TAtlasVersionInfoDialog.ShowSummary;
@@ -340,52 +357,14 @@ begin
     TAtlasSignalKind.Info);
 end;
 
-function TAtlasVersionInfoDialog.CellSite(AColumn: Integer): TAtlasVersionSite;
-begin
-  Result := Default(TAtlasVersionSite);
-  if (AColumn >= 0) and (AColumn <= High(FTable.Columns)) then
-  begin
-    Result := FTable.Columns[AColumn].Site;
-  end;
-end;
-
-function TAtlasVersionInfoDialog.RowRefOf(ARow: Integer): TAtlasVersionRowRef;
-begin
-  Result := Default(TAtlasVersionRowRef);
-  if (ARow >= 0) and (ARow <= High(FTable.Rows)) then
-  begin
-    Result := TAtlasVersionRowRef.Make(FTable.Rows[ARow].Kind, FTable.Rows[ARow].Name);
-  end;
-end;
-
 function TAtlasVersionInfoDialog.CellHint(ARow, AColumn: Integer): string;
-var
-  mCell: TAtlasVersionCell;
 begin
   Result := '';
-  if (ARow < 0) or (ARow > High(FTable.Rows)) or (AColumn < 0) or (AColumn > High(FTable.Rows[ARow].Cells)) then
+  if (ARow >= 0) and (ARow <= High(FTable.Rows)) and (AColumn >= 0) and (AColumn <= High(FTable.Rows[ARow].Cells))
+  then
   begin
-    Exit;
-  end;
-  mCell := FTable.Rows[ARow].Cells[AColumn];
-  Result := TAtlasVersionInfoStrings.Fmt(TAtlasVersionInfoTextId.HoverCell, [RowLabel(ARow), ColumnCaption(AColumn)]);
-  if not mCell.Present then
-  begin
-    Result := Result + sLineBreak + TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.HoverNotSet);
-    Exit;
-  end;
-  if mCell.Own then
-  begin
-    Result := Result + sLineBreak + TAtlasVersionInfoStrings.Fmt(TAtlasVersionInfoTextId.HoverOwn, [mCell.Value]);
-  end
-  else
-  begin
-    Result := Result + sLineBreak + TAtlasVersionInfoStrings.Fmt(TAtlasVersionInfoTextId.HoverInherited,
-      [mCell.Value]);
-  end;
-  if mCell.Differs then
-  begin
-    Result := Result + sLineBreak + TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.HoverDiffers);
+    Result := TAtlasVersionInfoStrings.CellHint(TAtlasVersionInfoStrings.RowLabel(FTable.Rows[ARow].Name),
+      TAtlasVersionInfoStrings.ColumnCaption(FTable.SiteAt(AColumn)), FTable.Rows[ARow].Cells[AColumn]);
   end;
 end;
 
@@ -395,9 +374,9 @@ begin
   begin
     Exit;
   end;
-  CancelEdit;
-  FCellRow := ARow;
-  FCellColumn := AColumn;
+  FEditor.Cancel;
+  FCursor.Row := ARow;
+  FCursor.Column := AColumn;
   if ARow < FList.Items.Count then
   begin
     FList.Selected := FList.Items[ARow];
@@ -409,15 +388,15 @@ end;
 
 function TAtlasVersionInfoDialog.CanSetForAll: Boolean;
 begin
-  Result := Assigned(FOnWrite) and (FCellRow >= 0) and (FCellColumn >= 0) and
-    FTable.Rows[FCellRow].Cells[FCellColumn].Present;
+  Result := Assigned(FOnWrite) and (FCursor.Row >= 0) and (FCursor.Column >= 0) and
+    FTable.Rows[FCursor.Row].Cells[FCursor.Column].Present;
 end;
 
 function TAtlasVersionInfoDialog.CanRemove: Boolean;
 begin
-  Result := Assigned(FOnWrite) and (FCellRow >= 0) and (FCellColumn >= 0) and
-    FTable.Rows[FCellRow].Cells[FCellColumn].Own and
-    (Length(FLogic.PlanRemove(FSnapshot, CellSite(FCellColumn), RowRefOf(FCellRow))) > 0);
+  Result := Assigned(FOnWrite) and (FCursor.Row >= 0) and (FCursor.Column >= 0) and
+    FTable.Rows[FCursor.Row].Cells[FCursor.Column].Own and
+    (Length(FLogic.PlanRemove(FSnapshot, FTable.SiteAt(FCursor.Column), FTable.RowRefAt(FCursor.Row))) > 0);
 end;
 
 procedure TAtlasVersionInfoDialog.UpdateButtons;
@@ -453,12 +432,12 @@ var
   mRef: TAtlasVersionRowRef;
 begin
   Result := TAtlasVersionProblem.None;
-  if (FCellRow < 0) or (FCellColumn < 0) then
+  if (FCursor.Row < 0) or (FCursor.Column < 0) then
   begin
     Exit;
   end;
   mValue := AValue;
-  mRef := RowRefOf(FCellRow);
+  mRef := FTable.RowRefAt(FCursor.Row);
   Result := FLogic.Check(mRef, mValue);
   case Result of
     TAtlasVersionProblem.NotNumber:
@@ -466,33 +445,40 @@ begin
     TAtlasVersionProblem.NotFlag:
       FNote.ShowNote(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.ProblemFlag), TAtlasSignalKind.Error);
   else
-    ApplyWrites(FLogic.PlanEdit(FSnapshot, CellSite(FCellColumn), mRef, mValue), TAtlasVersionInfoTextId.Applied);
+    ApplyWrites(FLogic.PlanEdit(FSnapshot, FTable.SiteAt(FCursor.Column), mRef, mValue),
+      TAtlasVersionInfoTextId.Applied);
   end;
+end;
+
+function TAtlasVersionInfoDialog.CommitText(const AText: string): Boolean;
+begin
+  Result := EditCell(AText) = TAtlasVersionProblem.None;
 end;
 
 procedure TAtlasVersionInfoDialog.SetForAllCell;
 begin
-  if not CanSetForAll then
+  if CanSetForAll then
   begin
-    Exit;
+    ApplyWrites(FLogic.PlanSetForAll(FSnapshot, FTable.RowRefAt(FCursor.Row),
+      FTable.Rows[FCursor.Row].Cells[FCursor.Column].Value), TAtlasVersionInfoTextId.Applied);
   end;
-  ApplyWrites(FLogic.PlanSetForAll(FSnapshot, RowRefOf(FCellRow), FTable.Rows[FCellRow].Cells[FCellColumn].Value),
-    TAtlasVersionInfoTextId.Applied);
 end;
 
 procedure TAtlasVersionInfoDialog.RemoveDeviation;
 begin
-  if (FCellRow < 0) or (FCellColumn < 0) then
+  if (FCursor.Row < 0) or (FCursor.Column < 0) then
   begin
     Exit;
   end;
-  if not CanRemove then
+  if CanRemove then
+  begin
+    ApplyWrites(FLogic.PlanRemove(FSnapshot, FTable.SiteAt(FCursor.Column), FTable.RowRefAt(FCursor.Row)),
+      TAtlasVersionInfoTextId.Removed);
+  end
+  else
   begin
     FNote.ShowNote(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.NothingToRemove), TAtlasSignalKind.Info);
-    Exit;
   end;
-  ApplyWrites(FLogic.PlanRemove(FSnapshot, CellSite(FCellColumn), RowRefOf(FCellRow)),
-    TAtlasVersionInfoTextId.Removed);
 end;
 
 procedure TAtlasVersionInfoDialog.SetForAllClick(Sender: TObject);
@@ -506,84 +492,11 @@ begin
 end;
 
 procedure TAtlasVersionInfoDialog.BeginEdit;
-var
-  mRect: TRect;
 begin
-  if (FCellRow < 0) or (FCellColumn < 0) or not Assigned(FOnWrite) then
+  if (FCursor.Row >= 0) and (FCursor.Column >= 0) and Assigned(FOnWrite) then
   begin
-    Exit;
+    FEditor.Open(FCursor.Row, FCursor.Column + cFixedColumns, FTable.CellText(FCursor.Row, FCursor.Column));
   end;
-  FList.HandleNeeded;
-  mRect := Default(TRect);
-  if not ListView_GetSubItemRect(FList.Handle, FCellRow, FCellColumn + cFixedColumns, LVIR_BOUNDS, @mRect) then
-  begin
-    Exit;
-  end;
-  FEdit.BoundsRect := mRect;
-  FEdit.Text := CellText(FCellRow, FCellColumn);
-  FEdit.Visible := True;
-  FEditing := True;
-  if Showing and FEdit.CanFocus then
-  begin
-    FEdit.SetFocus;
-    FEdit.SelectAll;
-  end;
-end;
-
-procedure TAtlasVersionInfoDialog.CloseEdit(ARefocus: Boolean);
-begin
-  if not FEditing then
-  begin
-    Exit;
-  end;
-  // Zuerst das Kennzeichen: Das Verstecken löst OnExit aus, das wieder hierher führt.
-  FEditing := False;
-  FEdit.Visible := False;
-  if ARefocus and Showing and FList.CanFocus then
-  begin
-    FList.SetFocus;
-  end;
-end;
-
-procedure TAtlasVersionInfoDialog.CancelEdit;
-begin
-  CloseEdit(True);
-end;
-
-procedure TAtlasVersionInfoDialog.CommitEdit;
-var
-  mValue: string;
-begin
-  if not FEditing then
-  begin
-    Exit;
-  end;
-  mValue := FEdit.Text;
-  // Bei einer falschen Eingabe bleibt das Feld offen: Die Meldung sagt, was fehlt.
-  if EditCell(mValue) = TAtlasVersionProblem.None then
-  begin
-    CancelEdit;
-  end;
-end;
-
-procedure TAtlasVersionInfoDialog.EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-begin
-  if Key = VK_RETURN then
-  begin
-    Key := 0;
-    CommitEdit;
-  end
-  else if Key = VK_ESCAPE then
-  begin
-    Key := 0;
-    CancelEdit;
-  end;
-end;
-
-procedure TAtlasVersionInfoDialog.EditExit(Sender: TObject);
-begin
-  // Das Feld verlassen verwirft die Eingabe (Zelle bleibt, wie sie war); der Fokus gehört dem, der ihn bekam.
-  CloseEdit(False);
 end;
 
 function TAtlasVersionInfoDialog.CellAt(AX, AY: Integer; out ARow, AColumn: Integer): Boolean;
@@ -625,23 +538,20 @@ begin
     mRow := cNoSelection;
     mColumn := cNoSelection;
   end;
-  if (mRow = FHoverRow) and (mColumn = FHoverColumn) then
+  if (mRow <> FCursor.HoverRow) or (mColumn <> FCursor.HoverColumn) then
   begin
-    Exit;
-  end;
-  FHoverRow := mRow;
-  FHoverColumn := mColumn;
-  mHint := CellHint(mRow, mColumn);
-  FList.Hint := mHint;
-  FList.ShowHint := mHint <> '';
-  Application.CancelHint;
-  if mHint = '' then
-  begin
-    ShowSummary;
-  end
-  else
-  begin
-    FNote.ShowNote(mHint.Replace(sLineBreak, '  ·  '), TAtlasSignalKind.Info);
+    FCursor.HoverRow := mRow;
+    FCursor.HoverColumn := mColumn;
+    // Der Hinweis steht in der Zeile unter der Tabelle; ohne Zelle wieder die Zusammenfassung.
+    mHint := CellHint(mRow, mColumn);
+    if mHint = '' then
+    begin
+      ShowSummary;
+    end
+    else
+    begin
+      FNote.ShowNote(mHint.Replace(sLineBreak, '  ·  '), TAtlasSignalKind.Info);
+    end;
   end;
 end;
 
@@ -658,12 +568,12 @@ begin
     VK_LEFT:
       begin
         Key := 0;
-        SelectCell(FCellRow, FCellColumn - 1);
+        SelectCell(FCursor.Row, FCursor.Column - 1);
       end;
     VK_RIGHT:
       begin
         Key := 0;
-        SelectCell(FCellRow, FCellColumn + 1);
+        SelectCell(FCursor.Row, FCursor.Column + 1);
       end;
     VK_UP, VK_DOWN:
       begin
@@ -674,13 +584,13 @@ begin
           mStep := -1;
         end;
         Key := 0;
-        if FCellColumn < 0 then
+        if FCursor.Column < 0 then
         begin
           SelectCell(0, 0);
         end
         else
         begin
-          SelectCell(FCellRow + mStep, FCellColumn);
+          SelectCell(FCursor.Row + mStep, FCursor.Column);
         end;
       end;
   end;
@@ -708,7 +618,7 @@ begin
     Exit;
   end;
   mCell := FTable.Rows[mRow].Cells[mColumn];
-  mActive := (mRow = FCellRow) and (mColumn = FCellColumn);
+  mActive := (mRow = FCursor.Row) and (mColumn = FCursor.Column);
   // Gewählt ist nur die Zelle, nicht die ganze Zeile; geerbte und nicht gesetzte Werte grau.
   TAtlasUiTheme.RowColors(Sender.Canvas, FList, mActive, not mCell.Own);
   if mCell.Differs and not mActive then

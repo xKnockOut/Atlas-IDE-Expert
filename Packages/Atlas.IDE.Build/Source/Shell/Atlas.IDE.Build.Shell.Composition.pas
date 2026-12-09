@@ -55,6 +55,7 @@ uses
   Atlas.IDE.Build.Shell.Commands,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Adapters.Module;
@@ -245,6 +246,18 @@ begin
   TAtlasBuildShellProjectChanges.Stop;
 end;
 
+{ Versionsinfo (#790) }
+
+procedure StartVersionInfo;
+begin
+  TAtlasBuildShellVersionInfo.Start;
+end;
+
+procedure StopVersionInfo;
+begin
+  TAtlasBuildShellVersionInfo.Stop;
+end;
+
 function Parts: TArray<IAtlasFeaturePart>;
 begin
   Result := [
@@ -293,7 +306,13 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := ALevel <> TAtlasSafeLevel.Minimal;
-      end, TAtlasBuildShellProjectChanges.Started, StartProjectChanges, StopProjectChanges)];
+      end, TAtlasBuildShellProjectChanges.Started, StartProjectChanges, StopProjectChanges),
+    // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build; nur solange dialogs.versionInfo an ist.
+    TAtlasFeaturePart.When('VersionInfo',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.DialogsVersionInfo;
+      end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo)];
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch

@@ -105,6 +105,12 @@ type
     Rows: TArray<TAtlasVersionRow>;
     /// <summary>Index der Zeile; -1 ohne.</summary>
     function RowIndex(AKind: TAtlasVersionRowKind; const AName: string): Integer;
+    /// <summary>Wirksamer Wert der Zelle; leer, wenn ihn keine Ebene setzt oder es die Zelle nicht gibt.</summary>
+    function CellText(ARow, AColumn: Integer): string;
+    /// <summary>Art und Name der Zeile; ohne die Zeile eine leere Angabe.</summary>
+    function RowRefAt(ARow: Integer): TAtlasVersionRowRef;
+    /// <summary>Ebene der Spalte; ohne die Spalte eine leere Angabe.</summary>
+    function SiteAt(AColumn: Integer): TAtlasVersionSite;
   end;
 
   /// <summary>Eine Änderung der Projektoptionen: den eigenen Wert einer Ebene setzen oder entfernen.</summary>
@@ -126,22 +132,38 @@ type
     IdeCounts: Boolean;
   end;
 
+  TAtlasVersionTableFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot): TAtlasVersionTable;
+
+  TAtlasVersionCheckFunc = reference to function(const ARow: TAtlasVersionRowRef; var AValue: string):
+    TAtlasVersionProblem;
+
+  TAtlasVersionPlanEditFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot;
+    const ASite: TAtlasVersionSite; const ARow: TAtlasVersionRowRef; const AValue: string):
+    TArray<TAtlasVersionWrite>;
+
+  TAtlasVersionPlanSetForAllFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot;
+    const ARow: TAtlasVersionRowRef; const AValue: string): TArray<TAtlasVersionWrite>;
+
+  TAtlasVersionPlanRemoveFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot;
+    const ASite: TAtlasVersionSite; const ARow: TAtlasVersionRowRef): TArray<TAtlasVersionWrite>;
+
+  TAtlasVersionApplyFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot;
+    const AWrites: TArray<TAtlasVersionWrite>): TAtlasVersionSnapshot;
+
+  TAtlasVersionPlanIncrementFunc = reference to function(const ASnapshot: TAtlasVersionSnapshot;
+    const AConfig, APlatform: string; AMode: TAtlasVersionAutoMode; ASucceeded: Boolean): TAtlasVersionIncrement;
+
   /// <summary>Kern für die IDE-Seite (setzt die Shell aus Atlas.IDE.Build.VersionInfo.View): Tabelle aus dem Stand,
-  /// Prüfung einer Eingabe, die Pläne für Bearbeiten, „Für alle setzen“ und „Abweichung entfernen“ und der Stand
-  /// nach den Schreibaufträgen.</summary>
+  /// Prüfung einer Eingabe, die Pläne für Bearbeiten, „Für alle setzen“ und „Abweichung entfernen“, der Stand
+  /// nach den Schreibaufträgen und die Erhöhung der Buildnummer.</summary>
   TAtlasVersionInfoLogic = record
-    Table: reference to function(const ASnapshot: TAtlasVersionSnapshot): TAtlasVersionTable;
-    Check: reference to function(const ARow: TAtlasVersionRowRef; var AValue: string): TAtlasVersionProblem;
-    PlanEdit: reference to function(const ASnapshot: TAtlasVersionSnapshot; const ASite: TAtlasVersionSite;
-      const ARow: TAtlasVersionRowRef; const AValue: string): TArray<TAtlasVersionWrite>;
-    PlanSetForAll: reference to function(const ASnapshot: TAtlasVersionSnapshot; const ARow: TAtlasVersionRowRef;
-      const AValue: string): TArray<TAtlasVersionWrite>;
-    PlanRemove: reference to function(const ASnapshot: TAtlasVersionSnapshot; const ASite: TAtlasVersionSite;
-      const ARow: TAtlasVersionRowRef): TArray<TAtlasVersionWrite>;
-    Apply: reference to function(const ASnapshot: TAtlasVersionSnapshot; const AWrites: TArray<TAtlasVersionWrite>):
-      TAtlasVersionSnapshot;
-    PlanIncrement: reference to function(const ASnapshot: TAtlasVersionSnapshot; const AConfig, APlatform: string;
-      AMode: TAtlasVersionAutoMode; ASucceeded: Boolean): TAtlasVersionIncrement;
+    Table: TAtlasVersionTableFunc;
+    Check: TAtlasVersionCheckFunc;
+    PlanEdit: TAtlasVersionPlanEditFunc;
+    PlanSetForAll: TAtlasVersionPlanSetForAllFunc;
+    PlanRemove: TAtlasVersionPlanRemoveFunc;
+    Apply: TAtlasVersionApplyFunc;
+    PlanIncrement: TAtlasVersionPlanIncrementFunc;
   end;
 
   /// <summary>Stand der Versionsoptionen des Projekts AProject aus den Projektoptionen der IDE (Hauptthread); False,
@@ -302,6 +324,34 @@ begin
     begin
       Exit(mIndex);
     end;
+  end;
+end;
+
+function TAtlasVersionTable.CellText(ARow, AColumn: Integer): string;
+begin
+  Result := '';
+  if (ARow >= 0) and (ARow <= High(Rows)) and (AColumn >= 0) and (AColumn <= High(Rows[ARow].Cells)) and
+    Rows[ARow].Cells[AColumn].Present then
+  begin
+    Result := Rows[ARow].Cells[AColumn].Value;
+  end;
+end;
+
+function TAtlasVersionTable.RowRefAt(ARow: Integer): TAtlasVersionRowRef;
+begin
+  Result := Default(TAtlasVersionRowRef);
+  if (ARow >= 0) and (ARow <= High(Rows)) then
+  begin
+    Result := TAtlasVersionRowRef.Make(Rows[ARow].Kind, Rows[ARow].Name);
+  end;
+end;
+
+function TAtlasVersionTable.SiteAt(AColumn: Integer): TAtlasVersionSite;
+begin
+  Result := Default(TAtlasVersionSite);
+  if (AColumn >= 0) and (AColumn <= High(Columns)) then
+  begin
+    Result := Columns[AColumn].Site;
   end;
 end;
 

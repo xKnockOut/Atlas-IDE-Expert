@@ -7,8 +7,9 @@
 // - ProjectBuilt (Compile-Ereignis, von der Shell gerufen): Nach einem gelungenen Build erhöht Atlas die Buildnummer,
 //   wenn dialogs.versionInfo.autoIncrement es verlangt; zählt die IDE selbst, bleibt Atlas still und weist einmal je
 //   Projekt darauf hin.
-// - Dienste (aktives Projekt, Stand, Schreiben, Einstellung, Meldungen) und die Logik (Atlas.IDE.Build.VersionInfo.View)
-//   reicht die Shell als TAtlasVersionInfoServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+// - Dienste (aktives Projekt, Stand, Schreiben, Einstellung, Meldungen) und die Logik
+//   (Atlas.IDE.Build.VersionInfo.View) reicht die Shell als TAtlasVersionInfoServices herein und nimmt sie beim
+//   Abmelden zurück (Regel 3).
 // Nur im Hauptthread.
 
 interface
@@ -27,7 +28,6 @@ type
     /// <summary>Projekte (kleingeschrieben), bei denen der Hinweis „die IDE zählt selbst“ schon kam.</summary>
     FNoticed: TArray<string>;
   private
-    class procedure Say(const AText: string); static;
     class function WasNoticed(const AProject: string): Boolean; static;
     class procedure Increment(const AProject: string; const AWrites: TAtlasVersionIncrement); static;
   public
@@ -51,6 +51,14 @@ uses
 class procedure TAtlasIdeVersionInfo.Install(const AServices: TAtlasVersionInfoServices);
 begin
   FServices := AServices;
+  // Ohne Meldungsansicht (Tests) bleibt die Meldung still.
+  if not Assigned(FServices.Message) then
+  begin
+    FServices.Message :=
+      procedure(AText: string)
+      begin
+      end;
+  end;
   FInstalled := True;
   FBusy := False;
   FNoticed := nil;
@@ -62,15 +70,6 @@ begin
   FServices := Default(TAtlasVersionInfoServices);
   FBusy := False;
   FNoticed := nil;
-end;
-
-class procedure TAtlasIdeVersionInfo.Say(const AText: string);
-begin
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
-  if Assigned(FServices.Message) then
-  begin
-    FServices.Message(AText);
-  end;
 end;
 
 class function TAtlasIdeVersionInfo.WasNoticed(const AProject: string): Boolean;
@@ -106,13 +105,13 @@ begin
   end;
   if mProject = '' then
   begin
-    Say(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.NoProject));
+    FServices.Message(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.NoProject));
     Exit;
   end;
   mSnapshot := Default(TAtlasVersionSnapshot);
   if not (Assigned(FServices.Snapshot) and FServices.Snapshot(mProject, mSnapshot)) then
   begin
-    Say(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.NoSnapshot));
+    FServices.Message(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.NoSnapshot));
     Exit;
   end;
   FBusy := True;
@@ -137,7 +136,7 @@ begin
     // Die IDE zählt selbst: Atlas erhöht nicht zusätzlich und sagt es einmal je Projekt.
     if not WasNoticed(AProject) then
     begin
-      Say(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.IdeCounts));
+      FServices.Message(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.IdeCounts));
     end;
     Exit;
   end;
@@ -147,12 +146,12 @@ begin
   end;
   if Assigned(FServices.Write) and FServices.Write(AProject, AWrites.Writes) then
   begin
-    Say(TAtlasVersionInfoStrings.Fmt(TAtlasVersionInfoTextId.Incremented, [ExtractFileName(AProject),
+    FServices.Message(TAtlasVersionInfoStrings.Fmt(TAtlasVersionInfoTextId.Incremented, [ExtractFileName(AProject),
       AWrites.NewBuild]));
   end
   else
   begin
-    Say(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.WriteFailed));
+    FServices.Message(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.WriteFailed));
   end;
 end;
 

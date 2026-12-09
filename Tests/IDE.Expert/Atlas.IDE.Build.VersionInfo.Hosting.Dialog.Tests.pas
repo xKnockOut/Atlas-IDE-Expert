@@ -53,6 +53,7 @@ uses
   Vcl.Controls,
   Atlas.IDE.Build.VersionInfo.Contract,
   Atlas.IDE.Build.VersionInfo.View,
+  Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.IDE.Build.VersionInfo.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
 
@@ -162,10 +163,10 @@ begin
   mDialog := NewDialog(Sample(False), mRecorder);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    Assert.AreEqual('Build', mDialog.RowLabel(cRowBuild));
-    Assert.AreEqual('CompanyName', mDialog.RowLabel(cRowCompany));
-    Assert.AreEqual('Release / Win32', mDialog.ColumnCaption(cColumnRelease32));
-    Assert.AreEqual('', mDialog.ColumnCaption(99));
+    Assert.AreEqual('Build', TAtlasVersionInfoStrings.RowLabel(mDialog.Table.Rows[cRowBuild].Name));
+    Assert.AreEqual('CompanyName', TAtlasVersionInfoStrings.RowLabel(mDialog.Table.Rows[cRowCompany].Name));
+    Assert.AreEqual('Release / Win32',
+      TAtlasVersionInfoStrings.ColumnCaption(mDialog.Table.SiteAt(cColumnRelease32)));
   finally
     mDialog.Free;
     mRecorder.Free;
@@ -187,8 +188,8 @@ begin
     Assert.AreEqual('release|win32', mRecorder.Writes[0].Site.Key);
     Assert.AreEqual('VerInfo_Build', mRecorder.Writes[0].Option);
     Assert.AreEqual('12', mRecorder.Writes[0].Value);
-    Assert.AreEqual('12', mDialog.CellText(cRowBuild, cColumnRelease32));
-    Assert.AreEqual('5', mDialog.CellText(cRowBuild, cColumnDebug32), 'andere Spalten erben weiter');
+    Assert.AreEqual('12', mDialog.Table.CellText(cRowBuild, cColumnRelease32));
+    Assert.AreEqual('5', mDialog.Table.CellText(cRowBuild, cColumnDebug32), 'andere Spalten erben weiter');
     Assert.IsTrue(mDialog.Table.Rows[cRowBuild].Cells[cColumnRelease32].Differs);
   finally
     mDialog.Free;
@@ -208,7 +209,7 @@ begin
     mDialog.SelectCell(cRowBuild, cColumnRelease32);
     Assert.IsTrue(mDialog.EditCell('abc') = TAtlasVersionProblem.NotNumber);
     Assert.AreEqual(0, Integer(Length(mRecorder.Writes)));
-    Assert.AreEqual('5', mDialog.CellText(cRowBuild, cColumnRelease32));
+    Assert.AreEqual('5', mDialog.Table.CellText(cRowBuild, cColumnRelease32));
   finally
     mDialog.Free;
     mRecorder.Free;
@@ -247,8 +248,8 @@ begin
     Assert.IsTrue(mDialog.CanSetForAll);
     mDialog.SetForAllCell;
     Assert.AreEqual(2, Integer(Length(mRecorder.Writes)));
-    Assert.AreEqual('9', mDialog.CellText(cRowBuild, cColumnBase));
-    Assert.AreEqual('9', mDialog.CellText(cRowBuild, cColumnDebug32));
+    Assert.AreEqual('9', mDialog.Table.CellText(cRowBuild, cColumnBase));
+    Assert.AreEqual('9', mDialog.Table.CellText(cRowBuild, cColumnDebug32));
     Assert.IsFalse(mDialog.Table.Rows[cRowBuild].Cells[cColumnRelease32].Own, 'die Abweichung ist weg');
     Assert.IsFalse(mDialog.Table.Rows[cRowBuild].Differs);
   finally
@@ -271,7 +272,7 @@ begin
     mDialog.RemoveDeviation;
     Assert.AreEqual(1, Integer(Length(mRecorder.Writes)));
     Assert.IsTrue(mRecorder.Writes[0].Remove);
-    Assert.AreEqual('5', mDialog.CellText(cRowBuild, cColumnRelease32));
+    Assert.AreEqual('5', mDialog.Table.CellText(cRowBuild, cColumnRelease32));
     Assert.IsFalse(mDialog.CanRemove, 'nichts mehr zu entfernen');
   finally
     mDialog.Free;
@@ -311,7 +312,7 @@ begin
     mDialog.SelectCell(cRowBuild, cColumnRelease32);
     mDialog.EditCell('12');
     Assert.AreEqual(1, Integer(Length(mRecorder.Writes)), 'der Schreibversuch fand statt');
-    Assert.AreEqual('5', mDialog.CellText(cRowBuild, cColumnRelease32), 'die Tabelle zeigt den alten Stand');
+    Assert.AreEqual('5', mDialog.Table.CellText(cRowBuild, cColumnRelease32), 'die Tabelle zeigt den alten Stand');
   finally
     mDialog.Free;
     mRecorder.Free;
@@ -350,7 +351,7 @@ begin
   try
     TAtlasDialogSmoke.Realize(mDialog);
     // Zeile „Release“ (Index 2): keine Ebene setzt sie.
-    Assert.AreEqual('', mDialog.CellText(2, cColumnBase));
+    Assert.AreEqual('', mDialog.Table.CellText(2, cColumnBase));
     Assert.IsFalse(mDialog.CellHint(2, cColumnBase) = '');
     Assert.IsFalse(mDialog.Table.Rows[2].Cells[cColumnBase].Present);
   finally
@@ -370,12 +371,12 @@ begin
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.SelectCell(cRowBuild, cColumnRelease32);
     mDialog.BeginEdit;
-    Assert.IsTrue(mDialog.Editing);
-    Assert.AreEqual('5', mDialog.CellEditBox.Text, 'das Feld beginnt mit dem Wert der Zelle');
-    mDialog.CellEditBox.Text := '7';
-    mDialog.CommitEdit;
-    Assert.IsFalse(mDialog.Editing);
-    Assert.AreEqual('7', mDialog.CellText(cRowBuild, cColumnRelease32));
+    Assert.IsTrue(mDialog.Editor.Editing);
+    Assert.AreEqual('5', mDialog.Editor.Box.Text, 'das Feld beginnt mit dem Wert der Zelle');
+    mDialog.Editor.Box.Text := '7';
+    mDialog.Editor.Commit;
+    Assert.IsFalse(mDialog.Editor.Editing);
+    Assert.AreEqual('7', mDialog.Table.CellText(cRowBuild, cColumnRelease32));
   finally
     mDialog.Free;
     mRecorder.Free;
@@ -393,11 +394,11 @@ begin
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.SelectCell(cRowBuild, cColumnRelease32);
     mDialog.BeginEdit;
-    mDialog.CellEditBox.Text := '7';
-    mDialog.CancelEdit;
-    Assert.IsFalse(mDialog.Editing);
+    mDialog.Editor.Box.Text := '7';
+    mDialog.Editor.Cancel;
+    Assert.IsFalse(mDialog.Editor.Editing);
     Assert.AreEqual(0, Integer(Length(mRecorder.Writes)));
-    Assert.AreEqual('5', mDialog.CellText(cRowBuild, cColumnRelease32));
+    Assert.AreEqual('5', mDialog.Table.CellText(cRowBuild, cColumnRelease32));
   finally
     mDialog.Free;
     mRecorder.Free;
@@ -413,8 +414,8 @@ begin
   mDialog := NewDialog(Sample(False), mRecorder);
   try
     TAtlasDialogSmoke.Realize(mDialog);
-    Assert.AreEqual(1, Integer(mDialog.CellEditBox.Perform(CM_WANTSPECIALKEY, VK_ESCAPE, 0)));
-    Assert.AreEqual(1, Integer(mDialog.CellEditBox.Perform(CM_WANTSPECIALKEY, VK_RETURN, 0)));
+    Assert.AreEqual(1, Integer(mDialog.Editor.Box.Perform(CM_WANTSPECIALKEY, VK_ESCAPE, 0)));
+    Assert.AreEqual(1, Integer(mDialog.Editor.Box.Perform(CM_WANTSPECIALKEY, VK_RETURN, 0)));
   finally
     mDialog.Free;
     mRecorder.Free;

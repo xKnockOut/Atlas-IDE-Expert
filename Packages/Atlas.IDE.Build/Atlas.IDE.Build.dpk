@@ -103,6 +103,13 @@ contains
   Atlas.IDE.Build.ProjectChanges.Hosting.Service in 'Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Service.pas',
   Atlas.IDE.Build.Shell.ProjectOptions in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectOptions.pas',
   Atlas.IDE.Build.Shell.ProjectChanges in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectChanges.pas',
+  Atlas.IDE.Build.Shell.VersionInfo in 'Source\Shell\Atlas.IDE.Build.Shell.VersionInfo.pas',
+  Atlas.IDE.Build.VersionInfo.Keys in 'Source\VersionInfo\Atlas.IDE.Build.VersionInfo.Keys.pas',
+  Atlas.IDE.Build.VersionInfo.Contract in 'Source\VersionInfo\Atlas.IDE.Build.VersionInfo.Contract.pas',
+  Atlas.IDE.Build.VersionInfo.View in 'Source\VersionInfo\Atlas.IDE.Build.VersionInfo.View.pas',
+  Atlas.IDE.Build.VersionInfo.Hosting.Texts in 'Source\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Texts.pas',
+  Atlas.IDE.Build.VersionInfo.Hosting.Dialog in 'Source\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Dialog.pas',
+  Atlas.IDE.Build.VersionInfo.Hosting.Service in 'Source\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Service.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Prompt in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas';
 
 end.

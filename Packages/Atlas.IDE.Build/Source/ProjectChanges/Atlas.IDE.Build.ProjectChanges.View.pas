@@ -39,9 +39,6 @@ type
 
 implementation
 
-uses
-  Atlas.Text.Json;
-
 const
   cKindNames: array[TAtlasProjectChangeKind] of string = ('entryAdded', 'entryRemoved', 'valueSet', 'valueChanged',
     'valueRemoved', '');

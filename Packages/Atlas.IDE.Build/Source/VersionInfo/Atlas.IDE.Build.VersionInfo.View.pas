@@ -79,6 +79,10 @@ const
   cFlagOptions: array[0..1] of string = (TAtlasVersionInfoView.cInclude, TAtlasVersionInfoView.cAutoGen);
   cTrue = 'true';
   cFalse = 'false';
+  /// <summary>Längste Zahl der Versionsoptionen: neun Ziffern passen in jeden Integer.</summary>
+  cMaxDigits = 9;
+  /// <summary>Tiefste Ebene der Kette: Basis, Basis-Plattform, Konfiguration, Konfigurations-Plattform.</summary>
+  cDeepestLevel = 3;
 
 function BaseSite: TAtlasVersionSite;
 begin
@@ -398,7 +402,7 @@ function IsNumber(const AText: string): Boolean;
 var
   mChar: Char;
 begin
-  Result := (AText <> '') and (Length(AText) <= 9);
+  Result := (AText <> '') and (Length(AText) <= cMaxDigits);
   for mChar in AText do
   begin
     if (mChar < '0') or (mChar > '9') then
@@ -516,7 +520,7 @@ var
   mDepth, mIndex: Integer;
 begin
   Result := nil;
-  for mDepth := 1 to 3 do
+  for mDepth := 1 to cDeepestLevel do
   begin
     for mIndex := 0 to High(ASnapshot.Levels) do
     begin
@@ -528,14 +532,62 @@ begin
   end;
 end;
 
+/// <summary>Zahl, Schalter oder Sprache für alle: in die Basis schreiben (leer: dort entfernen) und jede Abweichung
+/// der tieferen Ebenen entfernen.</summary>
+function PlanOptionForAll(const ASnapshot: TAtlasVersionSnapshot; const AOption, AValue: string):
+  TArray<TAtlasVersionWrite>;
+var
+  mCurrent: string;
+  mSite: TAtlasVersionSite;
+  mHasBase: Boolean;
+begin
+  Result := nil;
+  mHasBase := OwnValue(ASnapshot, BaseSite, AOption, mCurrent);
+  if (AValue <> '') and not (mHasBase and (mCurrent = AValue)) then
+  begin
+    Result := [WriteOf(BaseSite, AOption, AValue, False)];
+  end;
+  if (AValue = '') and mHasBase then
+  begin
+    Result := [WriteOf(BaseSite, AOption, '', True)];
+  end;
+  for mSite in DeeperLevels(ASnapshot) do
+  begin
+    if OwnValue(ASnapshot, mSite, AOption, mCurrent) then
+    begin
+      Result := Result + [WriteOf(mSite, AOption, '', True)];
+    end;
+  end;
+end;
+
+/// <summary>Schlüssel für alle: erst die Basis, dann Ebene für Ebene von oben nach unten; jede Ebene mit eigener Liste
+/// bekommt den Wert und fällt weg, wenn sie danach der geerbten Liste gleicht.</summary>
+function PlanKeyForAll(const ASnapshot: TAtlasVersionSnapshot; const AName, AValue: string):
+  TArray<TAtlasVersionWrite>;
+var
+  mWork: TAtlasVersionSnapshot;
+  mSite: TAtlasVersionSite;
+  mOwnText: string;
+  mWrites: TArray<TAtlasVersionWrite>;
+begin
+  Result := PlanKey(ASnapshot, BaseSite, AName, AValue);
+  mWork := TAtlasVersionInfoView.Apply(ASnapshot, Result);
+  for mSite in DeeperLevels(mWork) do
+  begin
+    if OwnValue(mWork, mSite, cVerInfoKeys, mOwnText) then
+    begin
+      mWrites := KeyWrites(mSite, mOwnText, ParentKeys(mWork, mSite),
+        TAtlasVersionKeyList.Parse(mOwnText).WithValue(AName, AValue));
+      Result := Result + mWrites;
+      mWork := TAtlasVersionInfoView.Apply(mWork, mWrites);
+    end;
+  end;
+end;
+
 class function TAtlasVersionInfoView.PlanSetForAll(const ASnapshot: TAtlasVersionSnapshot;
   const ARow: TAtlasVersionRowRef; const AValue: string): TArray<TAtlasVersionWrite>;
 var
-  mValue, mOwnText, mCurrent: string;
-  mWork: TAtlasVersionSnapshot;
-  mSite: TAtlasVersionSite;
-  mWrites: TArray<TAtlasVersionWrite>;
-  mParent: TAtlasVersionKeyList;
+  mValue: string;
 begin
   Result := nil;
   mValue := AValue;
@@ -543,40 +595,13 @@ begin
   begin
     Exit;
   end;
-  if ARow.Kind <> TAtlasVersionRowKind.Key then
+  if ARow.Kind = TAtlasVersionRowKind.Key then
   begin
-    if (mValue <> '') and not (OwnValue(ASnapshot, BaseSite, ARow.Name, mCurrent) and (mCurrent = mValue)) then
-    begin
-      Result := [WriteOf(BaseSite, ARow.Name, mValue, False)];
-    end;
-    if (mValue = '') and OwnValue(ASnapshot, BaseSite, ARow.Name, mCurrent) then
-    begin
-      Result := [WriteOf(BaseSite, ARow.Name, '', True)];
-    end;
-    for mSite in DeeperLevels(ASnapshot) do
-    begin
-      if OwnValue(ASnapshot, mSite, ARow.Name, mCurrent) then
-      begin
-        Result := Result + [WriteOf(mSite, ARow.Name, '', True)];
-      end;
-    end;
-    Exit;
-  end;
-  // Schlüssel: erst die Basis, dann Ebene für Ebene von oben nach unten; jede Ebene mit eigener Liste bekommt den
-  // Wert und fällt weg, wenn sie danach der geerbten Liste gleicht.
-  mWork := ASnapshot;
-  Result := PlanKey(mWork, BaseSite, ARow.Name, mValue);
-  mWork := Apply(mWork, Result);
-  for mSite in DeeperLevels(mWork) do
+    Result := PlanKeyForAll(ASnapshot, ARow.Name, mValue);
+  end
+  else
   begin
-    if OwnValue(mWork, mSite, cKeys, mOwnText) then
-    begin
-      mParent := ParentKeys(mWork, mSite);
-      mWrites := KeyWrites(mSite, mOwnText, mParent, TAtlasVersionKeyList.Parse(mOwnText).WithValue(ARow.Name,
-        mValue));
-      Result := Result + mWrites;
-      mWork := Apply(mWork, mWrites);
-    end;
+    Result := PlanOptionForAll(ASnapshot, ARow.Name, mValue);
   end;
 end;
 
@@ -673,12 +698,54 @@ begin
   end;
 end;
 
+/// <summary>Soll Atlas für die Ebene zählen? Nein ohne eingebundene Versionsinfo, bei Release-Modus mit anderer
+/// Konfiguration und wenn die IDE selbst zählt (AIdeCounts).</summary>
+function CountsFor(const ASnapshot: TAtlasVersionSnapshot; const ASite: TAtlasVersionSite; const AConfig: string;
+  AMode: TAtlasVersionAutoMode; out AIdeCounts: Boolean): Boolean;
+var
+  mValue: string;
+  mOrigin: TAtlasVersionSite;
+begin
+  AIdeCounts := False;
+  Result := False;
+  TAtlasVersionInfoView.Effective(ASnapshot, ASite, cVerInfoInclude, mValue, mOrigin);
+  if SameText(mValue, cTrue) then
+  begin
+    TAtlasVersionInfoView.Effective(ASnapshot, ASite, cVerInfoAutoGen, mValue, mOrigin);
+    AIdeCounts := SameText(mValue, cTrue);
+    Result := not AIdeCounts and ((AMode <> TAtlasVersionAutoMode.Release) or
+      (Pos('release', LowerCase(AConfig)) > 0));
+  end;
+end;
+
+/// <summary>Aktuelle Buildnummer der Ebene (ohne Wert 0) und die Ebene, die sie trägt (ohne Wert die Basis); False,
+/// wenn der Wert keine Zahl ist.</summary>
+function CurrentBuild(const ASnapshot: TAtlasVersionSnapshot; const ASite: TAtlasVersionSite; out ANumber: Integer;
+  out AOrigin: TAtlasVersionSite): Boolean;
+var
+  mValue: string;
+  mOrigin: TAtlasVersionSite;
+begin
+  ANumber := 0;
+  AOrigin := BaseSite;
+  Result := True;
+  if TAtlasVersionInfoView.Effective(ASnapshot, ASite, cVerInfoBuild, mValue, mOrigin) then
+  begin
+    AOrigin := mOrigin;
+    Result := IsNumber(mValue);
+    if Result then
+    begin
+      ANumber := StrToInt(mValue);
+    end;
+  end;
+end;
+
 class function TAtlasVersionInfoView.PlanIncrement(const ASnapshot: TAtlasVersionSnapshot;
   const AConfig, APlatform: string; AMode: TAtlasVersionAutoMode; ASucceeded: Boolean): TAtlasVersionIncrement;
 var
   mSite, mOrigin: TAtlasVersionSite;
-  mValue: string;
   mBuild: Integer;
+  mIdeCounts: Boolean;
 begin
   Result := Default(TAtlasVersionIncrement);
   if (AMode = TAtlasVersionAutoMode.Off) or not ASucceeded then
@@ -690,36 +757,12 @@ begin
   begin
     mSite := TAtlasVersionSite.Make(False, AConfig, APlatform);
   end;
-  Effective(ASnapshot, mSite, cInclude, mValue, mOrigin);
-  if not SameText(mValue, cTrue) then
+  if CountsFor(ASnapshot, mSite, AConfig, AMode, mIdeCounts) and CurrentBuild(ASnapshot, mSite, mBuild, mOrigin) then
   begin
-    Exit;
+    Result.NewBuild := mBuild + 1;
+    Result.Writes := [WriteOf(mOrigin, cVerInfoBuild, IntToStr(Result.NewBuild), False)];
   end;
-  Effective(ASnapshot, mSite, cAutoGen, mValue, mOrigin);
-  if SameText(mValue, cTrue) then
-  begin
-    Result.IdeCounts := True;
-    Exit;
-  end;
-  if (AMode = TAtlasVersionAutoMode.Release) and (Pos('release', LowerCase(AConfig)) = 0) then
-  begin
-    Exit;
-  end;
-  mBuild := 0;
-  if Effective(ASnapshot, mSite, cBuild, mValue, mOrigin) then
-  begin
-    if not IsNumber(mValue) then
-    begin
-      Exit;
-    end;
-    mBuild := StrToInt(mValue);
-  end
-  else
-  begin
-    mOrigin := BaseSite;
-  end;
-  Result.NewBuild := mBuild + 1;
-  Result.Writes := [WriteOf(mOrigin, cBuild, IntToStr(Result.NewBuild), False)];
+  Result.IdeCounts := mIdeCounts;
 end;
 
 end.

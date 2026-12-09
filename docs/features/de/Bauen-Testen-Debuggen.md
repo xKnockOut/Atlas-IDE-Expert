@@ -112,6 +112,26 @@ Einstellungen: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Nur lesend, bis „Rückgängig“ gedrückt wird; die Zeilen berechnet der Server (`atlas.server.projectChanges`, Kern in `Atlas.Common.Projects.Changes`).
 - Befehl `Atlas.ProjectChanges` (Atlas-Menü › Build › Projektänderungen anzeigen …)
 
+<a id="window-atlasversioninfo"></a>
+### Versionsinfo aller Konfigurationen
+
+„Hat Release Win32 noch die alte Versionsnummer oder einen leeren Firmennamen?“ Das Fenster zeigt die Versionsinfo des ganzen Projekts in einer Tabelle, statt für jede Konfiguration und Plattform durch die Projektoptionen zu klicken.
+
+- Zeilen: Version (Haupt, Neben, Release, Build), „Versionsinfo einbinden“, „Build automatisch erhöhen (IDE)“, Sprache und jeder Eintrag von `VerInfo_Keys` (CompanyName, FileDescription, FileVersion, InternalName, LegalCopyright, LegalTrademarks, OriginalFilename, ProductName, ProductVersion, Comments und alle weiteren, die das Projekt kennt)
+- Spalten: die Basis und jede Konfiguration mit ihren Plattformen (eine Konfiguration ohne Plattformen steht allein)
+  - Geerbte Werte stehen grau, die Zelle einer Konfiguration, die von der Basis abweicht, fett in der Warnfarbe; über einer Zelle nennt der Text den Eintrag, die Spalte und woher der Wert kommt
+- Bearbeiten in der Zelle: Doppelklick, `F2` oder `Enter` öffnet das Feld über der Zelle, `Enter` übernimmt, `Esc` verwirft; die Pfeiltasten wechseln die Zelle
+  - Zahlen müssen ganze Zahlen sein, Schalter `true` oder `false`; die Meldung sagt, was fehlt, das Feld bleibt offen
+  - Ein Wert, der dem Geerbten gleicht, wird nicht geschrieben (kein unnötiger eigener Wert); ein leerer Wert bei Zahl oder Schalter heißt „Abweichung entfernen“; bei Einträgen von `VerInfo_Keys` ist leer ein gültiger Wert
+  - Ein Eintrag von `VerInfo_Keys` wird als ganze Liste der Ebene geschrieben (die IDE speichert die Liste als eine Option); eine Liste, die der geerbten gleicht, wird wieder entfernt
+- „Für alle setzen“ schreibt den Wert der gewählten Zelle in die Basis und entfernt die Abweichungen der Zeile in allen Konfigurationen und Plattformen; „Abweichung entfernen“ macht die gewählte Zelle wieder geerbt (bei der Basis nicht möglich)
+- Das Fenster ändert die Projektoptionen der IDE (erst mit dem Speichern des Projekts gesichert) und zeigt auch ungespeicherte Änderungen; die `.dproj`-Datei fasst es nie direkt an
+- Buildnummer: `dialogs.versionInfo.autoIncrement` ist `off` (Vorgabe), `release` (nach einem gelungenen Build einer Konfiguration, deren Name „release“ enthält) oder `always` (nach jedem gelungenen Build); Atlas erhöht `VerInfo_Build` in den Projektoptionen auf der Ebene, die den Wert trägt (ohne Konfiguration mit Wert die Basis), und meldet „Buildnummer von App.dproj auf 42 erhöht“
+  - Nicht bei Atlas' eigenen Hintergrundprüfungen, bei Code Insight und beim „Bauen beim Öffnen“
+  - Zählt die IDE selbst (`VerInfo_AutoGenVersion`), erhöht Atlas nicht zusätzlich und sagt das einmal je Projekt
+- Befehl `Atlas.VersionInfo` (Atlas-Menü › Build › Versionsinfo (Atlas) …); ist `dialogs.versionInfo` aus, sind Fenster und Erhöhung abgeschaltet; die IDE-Seite in den Projektoptionen bleibt unverändert
+- Kern ohne VCL und IDE: `Atlas.IDE.Build.VersionInfo.View` (Tabelle, Vererbung, Pläne für Bearbeiten, Für alle setzen, Entfernen, Erhöhen) und `Atlas.IDE.Build.VersionInfo.Keys` (`VerInfo_Keys` zerlegen und zusammensetzen)
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.

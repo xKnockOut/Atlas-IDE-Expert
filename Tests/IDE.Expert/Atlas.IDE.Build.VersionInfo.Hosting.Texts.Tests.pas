@@ -19,11 +19,18 @@ type
     /// <summary>Texte mit Platzhaltern (%s, %d) bleiben nach Format lesbar.</summary>
     [Test]
     procedure PlaceholdersFormat;
+    /// <summary>Zeilen und Spalten heißen in Worten; Schlüssel von VerInfo_Keys bleiben, wie sie sind.</summary>
+    [Test]
+    procedure LabelsNameRowsAndColumns;
+    /// <summary>Der Text über einer Zelle nennt Eintrag, Spalte, Herkunft und Abweichung.</summary>
+    [Test]
+    procedure CellHintNamesValueAndOrigin;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Build.VersionInfo.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts;
@@ -89,6 +96,52 @@ begin
     Assert.AreEqual('Version info: App', TAtlasVersionInfoStrings.Fmt(TAtlasVersionInfoTextId.Title, ['App']));
     Assert.AreEqual('Version info: build number of App increased to 7.',
       TAtlasVersionInfoStrings.Fmt(TAtlasVersionInfoTextId.Incremented, ['App', 7]));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasVersionInfoTextsTests.LabelsNameRowsAndColumns;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('Major version', TAtlasVersionInfoStrings.RowLabel('VerInfo_MajorVer'));
+    Assert.AreEqual('Include version info', TAtlasVersionInfoStrings.RowLabel('verinfo_includeverinfo'));
+    Assert.AreEqual('CompanyName', TAtlasVersionInfoStrings.RowLabel('CompanyName'));
+    Assert.AreEqual('Base', TAtlasVersionInfoStrings.ColumnCaption(TAtlasVersionSite.Make(True, '', '')));
+    Assert.AreEqual('Base / Win32', TAtlasVersionInfoStrings.ColumnCaption(TAtlasVersionSite.Make(True, '', 'Win32')));
+    Assert.AreEqual('Release / Win64',
+      TAtlasVersionInfoStrings.ColumnCaption(TAtlasVersionSite.Make(False, 'Release', 'Win64')));
+    Assert.AreEqual('Debug', TAtlasVersionInfoStrings.ColumnCaption(TAtlasVersionSite.Make(False, 'Debug', '')));
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Hauptversion', TAtlasVersionInfoStrings.RowLabel('VerInfo_MajorVer'));
+    Assert.AreEqual('Basis', TAtlasVersionInfoStrings.ColumnCaption(TAtlasVersionSite.Make(True, '', '')));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasVersionInfoTextsTests.CellHintNamesValueAndOrigin;
+var
+  mCell: TAtlasVersionCell;
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    mCell := Default(TAtlasVersionCell);
+    Assert.Contains(TAtlasVersionInfoStrings.CellHint('Build', 'Release / Win32', mCell), 'Not set');
+    mCell.Present := True;
+    mCell.Value := '9';
+    Assert.Contains(TAtlasVersionInfoStrings.CellHint('Build', 'Release / Win32', mCell), 'Inherited: 9');
+    mCell.Own := True;
+    mCell.Differs := True;
+    Assert.Contains(TAtlasVersionInfoStrings.CellHint('Build', 'Release / Win32', mCell), 'Own value: 9');
+    Assert.Contains(TAtlasVersionInfoStrings.CellHint('Build', 'Release / Win32', mCell), 'Differs from the base');
+    Assert.Contains(TAtlasVersionInfoStrings.CellHint('Build', 'Release / Win32', mCell), 'Build in Release / Win32');
   finally
     TAtlasStrings.Language := mSaved;
   end;
