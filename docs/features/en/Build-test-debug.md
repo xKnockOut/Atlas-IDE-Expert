@@ -152,6 +152,23 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
 - Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
 
+<a id="window-atlascompilermessages"></a>
+### Group and compare compiler messages (#518)
+
+With many warnings the IDE message view is hard to read. The window shows the messages of the last build grouped, filtered and compared with the build before.
+
+- The source is the messages of every build you start in the IDE (build project, make, build); the history lives until the IDE closes and is not saved
+- Grouped by unit, number (`W1036`, `H2164`) or severity; errors, warnings and hints can be hidden one by one, and the search looks at file, number, text and platform
+- The same message from several platforms appears once, with the list of platforms ("Win32, Win64"); if the configurations differ as well, they are named too ("Win32 Debug, Win32 Release")
+- "new" marks what the previous build of the same target (platform and configuration) did not have; what is missing now stands as "fixed" in a group of its own at the end. "Only changes" shows just these two
+  - Messages are compared by file, number and text, not by line: a warning that only moves because lines were added above it is neither new nor fixed. If the same message occurs several times in a file, the occurrences are counted
+  - The first build of a target has nothing to compare with; the summary under the list says so
+- "Go to place" (or double-click, Enter) closes the window and jumps to the message in the editor; messages without a file and fixed messages have no place
+- Hovering a message shows the explanation of its number (#54: name and cause) and whether it is new or fixed
+- History: per build time, target, duration, result and the number of errors, warnings and hints, the last 20 builds per project (up to 8 projects). Atlas keeps the messages themselves only for the last two builds of each target
+- The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
+- Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

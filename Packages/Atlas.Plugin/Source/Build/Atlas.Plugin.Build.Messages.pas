@@ -28,6 +28,8 @@ type
     class function FromIde(const AKind, AMessage, AFileName: string; ALine, AColumn: Integer): TAtlasCompilerMessage;
       static;
     class function SeverityText(ASeverity: TAtlasCompilerSeverity): string; static;
+    /// <summary>Dateiname ohne Ordner; trennt an \ und /, gleich auf welchem System.</summary>
+    class function PlainFileName(const AFileName: string): string; static;
     /// <summary>Relative Dateinamen zu vollen Pfaden: zuerst eine bekannte Datei (offen oder im Projekt),
     /// deren Pfad auf den Namen endet, sonst der Projektordner, wenn die Datei dort liegt.</summary>
     class function Resolve(const AMessages: TArray<TAtlasCompilerMessage>; const AProjectFile: string;
@@ -104,6 +106,21 @@ const
   cTexts: array[TAtlasCompilerSeverity] of string = ('info', 'hint', 'warning', 'error', 'fatal');
 begin
   Result := cTexts[ASeverity];
+end;
+
+class function TAtlasCompilerMessages.PlainFileName(const AFileName: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := AFileName;
+  for mIndex := Length(AFileName) downto 1 do
+  begin
+    if (AFileName[mIndex] = '\') or (AFileName[mIndex] = '/') then
+    begin
+      Result := Copy(AFileName, mIndex + 1, MaxInt);
+      Exit;
+    end;
+  end;
 end;
 
 class function TAtlasCompilerMessages.Resolve(const AMessages: TArray<TAtlasCompilerMessage>;
