@@ -72,6 +72,8 @@ type
 function TestText(const AText: string): TAtlasSelfTestValue;
 /// <summary>Liste als bereiter Wert.</summary>
 function TestList(const AItems: array of string): TAtlasSelfTestValue;
+/// <summary>Bedingung: Sonde AProbe enthält AText.</summary>
+function TestContains(const AProbe, AText: string): TAtlasScenarioCondition;
 
 implementation
 
@@ -94,6 +96,14 @@ begin
   begin
     Result.Items[mIndex] := AItems[mIndex];
   end;
+end;
+
+function TestContains(const AProbe, AText: string): TAtlasScenarioCondition;
+begin
+  Result := Default(TAtlasScenarioCondition);
+  Result.Probe := AProbe;
+  Result.Compare := TAtlasScenarioCompare.Contains;
+  Result.Text := AText;
 end;
 
 { TAtlasScenarioTestHost }

@@ -191,14 +191,6 @@ begin
   end;
 end;
 
-procedure AddNumber(AObject: TJSONObject; const AName: string; AValue: Int64);
-begin
-  if AValue <> 0 then
-  begin
-    AObject.AddPair(AName, TJSONNumber.Create(AValue));
-  end;
-end;
-
 function FailureJson(const AFailure: TSelfTestFailure): TJSONObject;
 begin
   Result := TJSONObject.Create;
@@ -207,10 +199,10 @@ begin
   TJsonBuild.AddText(Result, 'compare', AFailure.Compare);
   TJsonBuild.AddText(Result, 'expected', AFailure.Expected);
   TJsonBuild.AddText(Result, 'actual', AFailure.Actual);
-  AddNumber(Result, 'elapsedMs', AFailure.ElapsedMs);
-  AddNumber(Result, 'maxMs', AFailure.MaxMs);
+  TJsonBuild.AddNumber(Result, 'elapsedMs', AFailure.ElapsedMs);
+  TJsonBuild.AddNumber(Result, 'maxMs', AFailure.MaxMs);
   TJsonBuild.AddText(Result, 'message', AFailure.Message);
-  AddNumber(Result, 'stepNumber', AFailure.StepNumber);
+  TJsonBuild.AddNumber(Result, 'stepNumber', AFailure.StepNumber);
 end;
 
 function StepJson(const ACase: TSelfTestCase): TJSONObject;
@@ -230,7 +222,7 @@ begin
   Result.AddPair('outcome', ACase.Outcome);
   Result.AddPair('durationMs', TJSONNumber.Create(ACase.DurationMs));
   TJsonBuild.AddText(Result, 'file', ACase.FileName);
-  AddNumber(Result, 'line', ACase.Line);
+  TJsonBuild.AddNumber(Result, 'line', ACase.Line);
   if ACase.StepCount > 0 then
   begin
     Result.AddPair('step', StepJson(ACase));

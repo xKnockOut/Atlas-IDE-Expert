@@ -48,14 +48,6 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Failures,
   Atlas.IDE.SelfTest.Scenarios.TestHost;
 
-function ContainsCondition(const AProbe, AText: string): TAtlasScenarioCondition;
-begin
-  Result := Default(TAtlasScenarioCondition);
-  Result.Probe := AProbe;
-  Result.Compare := TAtlasScenarioCompare.Contains;
-  Result.Text := AText;
-end;
-
 { TAtlasScenarioFailuresTests }
 
 procedure TAtlasScenarioFailuresTests.RecognisesLogExceptions;
@@ -86,7 +78,7 @@ var
 begin
   mFake := TAtlasScenarioTestHost.Create;
   mHost := mFake;
-  mFailure := TAtlasScenarioFailures.Condition(mHost, ContainsCondition('hover.text', 'TFoo'), TestText('TBar'), 2,
+  mFailure := TAtlasScenarioFailures.Condition(mHost, TestContains('hover.text', 'TFoo'), TestText('TBar'), 2,
     120);
   Assert.AreEqual(Ord(TAtlasScenarioFailureKind.Mismatch), Ord(mFailure.Kind));
   Assert.AreEqual('hover.text', mFailure.Probe);
@@ -104,13 +96,13 @@ var
 begin
   mFake := TAtlasScenarioTestHost.Create;
   mHost := mFake;
-  mFailure := TAtlasScenarioFailures.Condition(mHost, ContainsCondition('hover.text', 'x'),
+  mFailure := TAtlasScenarioFailures.Condition(mHost, TestContains('hover.text', 'x'),
     Default(TAtlasSelfTestValue), 0, 5);
   Assert.AreEqual(Ord(TAtlasScenarioFailureKind.NotReady), Ord(mFailure.Kind));
   Assert.IsTrue(Pos('hover.text', mFailure.Message) > 0, 'unbekannter Prüfpunkt wird genannt');
   Assert.IsTrue(Pos('No module', mFailure.Message) > 0, 'kein Modul kennt ihn');
   mFake.SetProbe('hover.text', TestText(''), 1000000);
-  mFailure := TAtlasScenarioFailures.Condition(mHost, ContainsCondition('hover.text', 'x'),
+  mFailure := TAtlasScenarioFailures.Condition(mHost, TestContains('hover.text', 'x'),
     Default(TAtlasSelfTestValue), 0, 5);
   Assert.IsTrue(Pos('not ready', mFailure.Message) > 0, 'bekannter Prüfpunkt ist noch nicht bereit');
 end;
@@ -121,7 +113,7 @@ var
   mFailure: TAtlasScenarioFailure;
 begin
   mExpectation := Default(TAtlasScenarioExpectation);
-  mExpectation.Condition := ContainsCondition('completion.items', 'Create');
+  mExpectation.Condition := TestContains('completion.items', 'Create');
   mExpectation.MaxMs := 200;
   mFailure := TAtlasScenarioFailures.TooSlow(mExpectation, TestList(['Create', 'Free']), 450);
   Assert.AreEqual(Ord(TAtlasScenarioFailureKind.TooSlow), Ord(mFailure.Kind));
@@ -163,7 +155,7 @@ begin
   mStep.Command := 'Ctrl+Space';
   Assert.AreEqual('Ctrl+Space', TAtlasScenarioFailures.StepText(mStep));
   mStep.Kind := TAtlasScenarioStepKind.WaitFor;
-  mStep.Condition := ContainsCondition('hover.text', 'x');
+  mStep.Condition := TestContains('hover.text', 'x');
   Assert.AreEqual('hover.text', TAtlasScenarioFailures.StepText(mStep));
 end;
 

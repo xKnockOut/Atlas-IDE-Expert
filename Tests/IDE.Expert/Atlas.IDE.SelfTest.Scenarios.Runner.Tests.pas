@@ -91,14 +91,6 @@ const
   cStepMs = 50;
   cMaxTicks = 2000;
 
-function Contains(const AProbe, AText: string): TAtlasScenarioCondition;
-begin
-  Result := Default(TAtlasScenarioCondition);
-  Result.Probe := AProbe;
-  Result.Compare := TAtlasScenarioCompare.Contains;
-  Result.Text := AText;
-end;
-
 function CommandStep(const AId: string): TAtlasScenarioStep;
 begin
   Result := Default(TAtlasScenarioStep);
@@ -172,7 +164,7 @@ begin
   mFake.SetProbe('completion.items', TestList(['Create', 'Destroy']));
   mRunner := TAtlasScenarioRunner.Create(mHost, One(WithSteps(Basic('A1'),
     TArray<TAtlasScenarioStep>.Create(CommandStep('atlas.complete')),
-    TArray<TAtlasScenarioExpectation>.Create(Expect(Contains('completion.items', 'Create'), 0)))));
+    TArray<TAtlasScenarioExpectation>.Create(Expect(TestContains('completion.items', 'Create'), 0)))));
   try
     TAtlasScenarioPump.Run(mRunner, mFake, cStepMs, cMaxTicks);
     Assert.AreEqual(Ord(TAtlasScenarioRunState.Finished), Ord(mRunner.State));
@@ -238,7 +230,7 @@ begin
   mHost := mFake;
   mFake.SetProbe('hover.text', TestText('TWarenkorb = class'), 300);
   mRunner := TAtlasScenarioRunner.Create(mHost, One(WithSteps(Basic('A2'),
-    TArray<TAtlasScenarioStep>.Create(WaitStep(Contains('hover.text', 'TWarenkorb'), 0)), nil)));
+    TArray<TAtlasScenarioStep>.Create(WaitStep(TestContains('hover.text', 'TWarenkorb'), 0)), nil)));
   try
     TAtlasScenarioPump.Run(mRunner, mFake, cStepMs, cMaxTicks);
     Assert.AreEqual(Ord(TAtlasScenarioOutcome.Passed), Ord(mRunner.Results[0].Outcome));
@@ -260,7 +252,7 @@ begin
   mHost := mFake;
   mFake.SetProbe('hover.text', TestText('x'), High(Integer));
   mRunner := TAtlasScenarioRunner.Create(mHost, One(WithSteps(Basic('A3'),
-    TArray<TAtlasScenarioStep>.Create(WaitStep(Contains('hover.text', 'x'), 400)), nil)));
+    TArray<TAtlasScenarioStep>.Create(WaitStep(TestContains('hover.text', 'x'), 400)), nil)));
   try
     TAtlasScenarioPump.Run(mRunner, mFake, cStepMs, cMaxTicks);
     mResult := mRunner.Results[0];
@@ -284,7 +276,7 @@ begin
   mFake := TAtlasScenarioTestHost.Create;
   mHost := mFake;
   mRunner := TAtlasScenarioRunner.Create(mHost, One(WithSteps(Basic('A4'), nil,
-    TArray<TAtlasScenarioExpectation>.Create(Expect(Contains('nobody.offers', 'x'), 0)))));
+    TArray<TAtlasScenarioExpectation>.Create(Expect(TestContains('nobody.offers', 'x'), 0)))));
   try
     TAtlasScenarioPump.Run(mRunner, mFake, cStepMs, cMaxTicks);
     Assert.AreEqual(Ord(TAtlasScenarioFailureKind.NotReady), Ord(mRunner.Results[0].Failure.Kind));
@@ -306,7 +298,7 @@ begin
   mHost := mFake;
   mFake.SetProbe('hover.text', TestText('TKunde = class'));
   mRunner := TAtlasScenarioRunner.Create(mHost, One(WithSteps(Basic('A5'), nil,
-    TArray<TAtlasScenarioExpectation>.Create(Expect(Contains('hover.text', 'TWarenkorb'), 0)))));
+    TArray<TAtlasScenarioExpectation>.Create(Expect(TestContains('hover.text', 'TWarenkorb'), 0)))));
   try
     TAtlasScenarioPump.Run(mRunner, mFake, cStepMs, cMaxTicks);
     mFailure := mRunner.Results[0].Failure;
@@ -332,7 +324,7 @@ begin
   mHost := mFake;
   mFake.SetProbe('completion.items', TestList(['Create']), 700);
   mRunner := TAtlasScenarioRunner.Create(mHost, One(WithSteps(Basic('A6'), nil,
-    TArray<TAtlasScenarioExpectation>.Create(Expect(Contains('completion.items', 'Create'), 500)))));
+    TArray<TAtlasScenarioExpectation>.Create(Expect(TestContains('completion.items', 'Create'), 500)))));
   try
     TAtlasScenarioPump.Run(mRunner, mFake, cStepMs, cMaxTicks);
     mFailure := mRunner.Results[0].Failure;
@@ -355,7 +347,7 @@ begin
   mHost := mFake;
   mFake.SetProbe('completion.items', TestList(['Create']), 200);
   mRunner := TAtlasScenarioRunner.Create(mHost, One(WithSteps(Basic('A7'), nil,
-    TArray<TAtlasScenarioExpectation>.Create(Expect(Contains('completion.items', 'Create'), 500)))));
+    TArray<TAtlasScenarioExpectation>.Create(Expect(TestContains('completion.items', 'Create'), 500)))));
   try
     TAtlasScenarioPump.Run(mRunner, mFake, cStepMs, cMaxTicks);
     Assert.AreEqual(Ord(TAtlasScenarioOutcome.Passed), Ord(mRunner.Results[0].Outcome));
@@ -547,7 +539,7 @@ begin
   mFake := TAtlasScenarioTestHost.Create;
   mHost := mFake;
   mFake.SetProbe('hover.text', TestText('x'), High(Integer));
-  mFirst := WithSteps(Basic('F1'), TArray<TAtlasScenarioStep>.Create(WaitStep(Contains('hover.text', 'x'), 0)), nil);
+  mFirst := WithSteps(Basic('F1'), TArray<TAtlasScenarioStep>.Create(WaitStep(TestContains('hover.text', 'x'), 0)), nil);
   mSecond := Basic('F2');
   mRunner := TAtlasScenarioRunner.Create(mHost, Two(mFirst, mSecond));
   try
