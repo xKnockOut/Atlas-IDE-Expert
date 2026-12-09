@@ -770,42 +770,49 @@ var
   mFinding: TRuleFinding;
   mFix: TRuleFix;
   mSkip: TBulkFixSkip;
+  mMessages: TList<string>;
 begin
   Result := nil;
-  for mFinding in AFindings do
-  begin
-    if not AOptions.Wants(mFinding.RuleId) then
+  mMessages := TList<string>.Create;
+  try
+    mMessages.AddRange(ANoFixMessages);
+    for mFinding in AFindings do
     begin
-      Continue;
-    end;
-    // Lässt sich eine andere Datei der Korrektur nicht lesen, wäre sie nur halb: unsicher.
-    if TBulkFix.SafeFixOf(mFinding, AOptions, mFix, mSkip) and AOthers.Readable(mFix) then
-    begin
-      Result := Result + [CandidateOf(mFinding.RuleId, mFix)];
-    end
-    else if ACountSkipped then
-    begin
-      Inc(ASkipped[mSkip]);
-      if mSkip = TBulkFixSkip.NoFix then
+      if not AOptions.Wants(mFinding.RuleId) then
       begin
-        SetLength(ANoFixMessages, Length(ANoFixMessages) + 1);
-        ANoFixMessages[High(ANoFixMessages)] := mFinding.RuleId + ': ' + mFinding.Message;
+        Continue;
+      end;
+      // Lässt sich eine andere Datei der Korrektur nicht lesen, wäre sie nur halb: unsicher.
+      if TBulkFix.SafeFixOf(mFinding, AOptions, mFix, mSkip) and AOthers.Readable(mFix) then
+      begin
+        Result := Result + [CandidateOf(mFinding.RuleId, mFix)];
+      end
+      else if ACountSkipped then
+      begin
+        Inc(ASkipped[mSkip]);
+        if mSkip = TBulkFixSkip.NoFix then
+        begin
+          mMessages.Add(mFinding.RuleId + ': ' + mFinding.Message);
+        end;
       end;
     end;
+    TArray.Sort<TCandidate>(Result, TComparer<TCandidate>.Construct(
+      function(const A, B: TCandidate): Integer
+      begin
+        Result := ComparePosition(B.Start, A.Start);
+        if Result = 0 then
+        begin
+          Result := CompareText(A.RuleId, B.RuleId);
+        end;
+        if Result = 0 then
+        begin
+          Result := CompareText(A.Fix.Title, B.Fix.Title);
+        end;
+      end));
+    ANoFixMessages := mMessages.ToArray;
+  finally
+    mMessages.Free;
   end;
-  TArray.Sort<TCandidate>(Result, TComparer<TCandidate>.Construct(
-    function(const A, B: TCandidate): Integer
-    begin
-      Result := ComparePosition(B.Start, A.Start);
-      if Result = 0 then
-      begin
-        Result := CompareText(A.RuleId, B.RuleId);
-      end;
-      if Result = 0 then
-      begin
-        Result := CompareText(A.Fix.Title, B.Fix.Title);
-      end;
-    end));
 end;
 
 /// <summary>Überlappt keine Änderung aus AEdits eine aus ATaken?</summary>
