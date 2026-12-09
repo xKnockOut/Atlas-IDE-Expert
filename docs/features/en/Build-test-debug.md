@@ -63,8 +63,15 @@ Settings: `refactoring.missingUnit`
 
 - The units changed since the last successful compile are checked for syntax errors and rule errors before each build
 - Report or cancel the build
+- **Strictness per branch:** `build.gateByBranch` maps branch patterns to a level, for example `main=block; release/*=block; claude/*=off`.
+  - the first matching line applies; without a match, without version control or with a detached HEAD `build.gate` applies
+  - Git: name of the branch; SVN: folder below `branches/` or `trunk`
+  - check and release guard use the same level; the message names branch and level ("build.gate = block for branch main")
+  - in a team as the object `build.gateByBranch` in the `atlas.json` of the project; it replaces the personal mapping
+  - the Atlas status field shows "Gate: block (main)" while a mapping applies; a click opens the setting
+  - the compile never waits for git or svn: the branch comes from the project summary, which is kept fresh in the background
 
-Settings: `build.gate`
+Settings: `build.gate`, `build.gateByBranch`
 
 ### Release build guard
 
@@ -109,6 +116,22 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - "Compare with" puts a second project of the project group in the same table; the columns then carry the project name
 - Read only: changing stays in the IDE project options
 - Command `Atlas.ProjectOptions` (Atlas menu › Build › Compare project options…); the server computes the table (`atlas.server.projectOptions`)
+
+<a id="window-atlasprojectchanges"></a>
+### Show project changes
+
+"Who switched off range checking?" The window lists in plain words what changed in the project file (`.dproj`), instead of a diff of the XML.
+
+- Compared with the last commit of the project file (Git or SVN); without version control, with the state when the project was opened
+  - The file on disk is compared: a project with unsaved changes in the IDE is flagged in the window, and those changes appear after saving
+- One line per change, with its scope in brackets: "Conditional symbol `TRACE` removed (Release, all platforms)", "Search path `..\Common` added (Debug, Win64)", "Version info build: `41` → `42` (all configurations and platforms)", "Unit `Orders.pas` added to the project", "Platform `Win64` added (Debug, Release)"
+  - Lists (conditional symbols, search paths, namespaces, unit aliases, runtime packages) count entry by entry; values (output folder, optimisation, version info) show old and new value
+  - The same change in several configurations and platforms is one line with its scope ("Release, all platforms", "all configurations, Win64")
+- What changes no effective value stays out and is counted ("3 changes without effect hidden"): reordered unit references (the IDE reorders on saving), whitespace, settings that equal what is inherited anyway
+- "Undo" takes a change back in the IDE project options, on the level where the option is set (project, configuration or platform); the project is changed but not saved, so you can still check it. If not every level or entry is found, the message says "only partly undone"
+  - Not offered for units, packages, configurations and platforms: they stay with the project manager
+- Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
+- Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
 
 ### Build tool for Claude Code
 
@@ -291,6 +314,33 @@ Open it from the context menu of a test unit (*Atlas › Tests*), the command pa
 - At the end: one line with the counts, for each failing test “2 of 20 failed” and the last message. Every start reports like a normal run (problems, test lens, window). The mark shows the series result until the next run.
 
 Setting: `tests.repeat.count`
+
+### Benchmarks with repetitions, median and spread (#2622)
+
+Open it with the *Measure benchmark* button of the test lens, from the context menu of a test unit (*Atlas › Tests*), the command palette, or in the “Atlas Tests” window by right-clicking the selection (*Measure benchmark*).
+
+- A benchmark is a test with the category from `tests.benchmark.category` on it or on its fixture (default `Benchmark`, per project). The button shows only there; on a fixture it measures all of its benchmarks, in the “Atlas Tests” window the benchmarks of the selection.
+- A measurement is a test series: the first start builds like “Build before tests”, the others reuse the same EXE; *Cancel test series* cancels the measurement too. Atlas starts once to warm up (not counted) and then `tests.benchmark.runs` times (default 7, 3 to 50). The durations come from the DUnitX report, not from the process time.
+- **Median** is the middle of the sorted durations, **spread** the mean deviation of the kept values from the median (“median 2.12 s ±0.05”, as on the mark). **Outliers** (from four runs: outside Q1 − B to Q3 + B, B = 1.5 times the interquartile range, at least 5 % of the median) are dropped and named in the window; median, spread and range exclude them.
+- The “Benchmark” window shows per test the median, spread, smallest and largest value, runs (“6 of 7”) and the change against the baseline (“12 % faster”). Notes below the table: outliers, failed runs, basis of the comparison.
+- The **baseline** is the last measurement of a *different* commit (Git/SVN of the working copy; a “*” after the commit means uncommitted changes). Without version control it is the last measurement, and the window says so. “reliable” appears only where the ranges (smallest to largest value) of both measurements do not overlap or the Mann–Whitney rank test (from four values per measurement) is below 5 %; otherwise “not reliable”, even with a large difference of the medians.
+- Results are stored per test and commit, on this machine only (`%LOCALAPPDATA%\Atlas\projects\tests-benchmarks\<key>.json`, the last 20 measurements per test), and only if all runs passed. A comparison across machines means nothing, so the files do not belong in the project.
+
+Settings: `tests.benchmark.runs`, `tests.benchmark.category`
+
+### Traces of the tests outside the test folder (#2625)
+
+Open it from the command palette and the context menu of a test unit (*Atlas › Tests › Run tests and look for traces*), and in the “Atlas Tests” window by right-clicking the selection (*Run with trace search (per fixture)* or *(one run)*).
+
+- It looks for what tests leave behind outside their test folder: files and registry keys that a test creates, changes or deletes without cleaning up. The search only reads.
+- A run is a test series (*Cancel test series* applies here too): before the first start, after every start and at the end Atlas records the state of the watched places in the background. *per fixture* starts each fixture on its own and assigns the differences to the fixture that caused them; *one run* only compares the start and end of the whole run.
+- Watched are folders (default: `%APPDATA%`, `%LOCALAPPDATA%`, `%USERPROFILE%` and the project folder, `{project}`) and registry paths (default `HKCU\Software`); `tests.traces.folders` and `tests.traces.registry` replace the default, environment variables and `{project}` are resolved. The plugin looks for the nearest `atlas.json` above the test unit.
+- Always allowed, so never a trace: Temp, the folders of Atlas and the IDE (`Embarcadero`), the folder of the approval files (`tests.approvalFolder`), the output folders of the project (`Win32`, `Win64`, `Win64x`, `Linux64`, `__history`, `__recovery`) and `HKCU\Software\Embarcadero`. `tests.traces.allow` adds your own places (patterns with `*` and `?`; a pattern covers the place and everything below it).
+- A file counts as changed when its size or time stamp changes; a registry key when one of its values changes. The search stops after 200,000 entries or 30 seconds; the window says so, because traces may be missing then.
+- The “Traces of the tests” window lists per fixture: `+` created, `~` changed, `-` deleted. A double click, the Enter key and *Go to fixture* jump to the fixture. *Remove traces …* asks with the list and then deletes only what the tests **newly created** (files and registry keys, keys from the inside out; folders stay). Changed and deleted entries stay, and so does `HKCU\Software` itself and everything that is not new.
+- The registry search exists on Windows only; it reads in the view of the IDE process.
+
+Settings (project, `atlas.json`): `tests.traces.folders`, `tests.traces.registry`, `tests.traces.allow`
 
 ### Flaky tests (#1773)
 A test is flaky when it is sometimes green and sometimes red without a change to its body (time, threads, order, files).

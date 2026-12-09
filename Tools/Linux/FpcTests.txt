@@ -40,6 +40,7 @@ Atlas.Text.LeakReport.Contract.Tests
 Atlas.Text.CrashReport.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
+Atlas.Text.Wildcards.Tests
 Atlas.Text.TestResults.Tests
 Atlas.Text.McpStatistics.Tests
 Atlas.Text.TestRunFile.Tests
@@ -283,6 +284,7 @@ Lsp.CompactJson.Tests
 Lsp.CompilerBaseline.Tests
 Lsp.CompilerSwitches.Tests
 Lsp.ProjectOptions.Tests
+Lsp.ProjectChanges.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
@@ -491,6 +493,7 @@ Atlas.Common.Projects.MissingUnit.Tests
 Atlas.Common.Projects.PackageReader.Tests
 Atlas.Common.Projects.ProjectFileEdits.Tests
 Atlas.Common.Projects.Options.Tests
+Atlas.Common.Projects.Changes.Tests
 Atlas.Common.Query.Engine.Tests
 Atlas.Common.Query.Language.Tests
 Atlas.Common.Rationale.References.Tests
@@ -937,6 +940,8 @@ Atlas.IDE.Build.OpenBuild.Hosting.Texts.Tests
 Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptions.View.Tests
 Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
+Atlas.IDE.Build.ProjectChanges.View.Tests
+Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
@@ -1074,6 +1079,11 @@ Atlas.IDE.Tests.Testing.MutationFlow.Tests
 Atlas.IDE.Tests.Testing.Approval.Tests
 Atlas.IDE.Tests.Testing.Durations.Tests
 Atlas.IDE.Tests.Testing.Series.Tests
+Atlas.IDE.Tests.Testing.Benchmark.Tests
+Atlas.IDE.Tests.Testing.SettingsFile.Tests
+Atlas.IDE.Tests.Testing.Traces.Tests
+Atlas.IDE.Tests.Testing.BenchmarkEval.Tests
+Atlas.IDE.Tests.Testing.Explorer.Tests
 Atlas.IDE.Tests.Testing.UnitScans.Tests
 Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests
@@ -1155,6 +1165,7 @@ Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
+Atlas.Plugin.Build.GateBranches.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
 Atlas.Plugin.Projects.Version.Tests

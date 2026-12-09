@@ -104,6 +104,8 @@ begin
     ContextEntry('Atlas.RepeatTest'),
     ContextEntry('Atlas.ShuffleTests'),
     ContextEntry('Atlas.ShuffleTestsAgain'),
+    ContextEntry('Atlas.MeasureBenchmark'),
+    ContextEntry('Atlas.TraceTests'),
     ContextEntry('Atlas.CancelTestSeries'),
     DebugContextEntry(TAtlasIdeTestFromDebug.cCommand),
     ContextEntry('Atlas.CompareTestValues'),

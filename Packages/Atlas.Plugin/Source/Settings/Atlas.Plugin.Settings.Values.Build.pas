@@ -45,6 +45,10 @@ const
   cMinTestsFlakyRuns = 3;
   cMaxTestsFlakyRuns = 50;
   cDefaultTestsFlakyRuns = 10;
+  /// <summary>Grenzen und Vorgabe für tests.benchmark.runs (#2622).</summary>
+  cMinTestsBenchmarkRuns = 3;
+  cMaxTestsBenchmarkRuns = 50;
+  cDefaultTestsBenchmarkRuns = 7;
   /// <summary>Grenzen und Vorgabe für tests.mutation.timeoutSec (#1460).</summary>
   cMinTestsMutationTimeoutSec = 5;
   cMaxTestsMutationTimeoutSec = 3600;
@@ -265,6 +269,9 @@ type
     /// <summary>So viele Läufe merkt sich der Verlauf je Test (#1773, tests.flaky.runs), cMinTestsFlakyRuns bis
     /// cMaxTestsFlakyRuns.</summary>
     TestsFlakyRuns: Integer;
+    /// <summary>Läufe je Benchmark-Messung nach dem Aufwärmlauf (#2622, tests.benchmark.runs),
+    /// cMinTestsBenchmarkRuns bis cMaxTestsBenchmarkRuns.</summary>
+    TestsBenchmarkRuns: Integer;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -330,6 +337,10 @@ type
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
+    /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
+    /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
+    /// überdeckt sie.</summary>
+    BuildGateByBranch: string;
     /// <summary>Konfigurationen, die außer „Release“ als Release gelten (build.releaseConfigs), durch Komma
     /// getrennt.</summary>
     ReleaseConfigs: string;
@@ -365,6 +376,7 @@ uses
   System.Math,
   System.SysUtils,
   Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Build.GateBranches,
   Atlas.Plugin.Build.OpenBuildSettings,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.Verdict;
@@ -439,6 +451,7 @@ begin
   Result.TasksRunChecksParallel := False;
   Result.TasksOnlyFindings := False;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
+  Result.BuildGateByBranch := '';
   Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
   Result.ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
   Result.TestsEnabled := True;
@@ -467,6 +480,7 @@ begin
   TasksBeforeBuild := NormalizedName(TasksBeforeBuild, cTasksBeforeBuildNames);
   BuildGateTimeoutMs := EnsureRange(BuildGateTimeoutMs, TAtlasBuildPipelineSettings.cGateMinTimeoutMs,
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
+  BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
   ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
@@ -479,6 +493,7 @@ begin
   TestsSlowMs := EnsureRange(TestsSlowMs, cMinTestsSlowMs, cMaxTestsSlowMs);
   TestsRepeatCount := EnsureRange(TestsRepeatCount, cMinTestsRepeatCount, cMaxTestsRepeatCount);
   TestsFlakyRuns := EnsureRange(TestsFlakyRuns, cMinTestsFlakyRuns, cMaxTestsFlakyRuns);
+  TestsBenchmarkRuns := EnsureRange(TestsBenchmarkRuns, cMinTestsBenchmarkRuns, cMaxTestsBenchmarkRuns);
   TestsMutationTimeoutSec := EnsureRange(TestsMutationTimeoutSec, cMinTestsMutationTimeoutSec,
     cMaxTestsMutationTimeoutSec);
   TestsMutationOperators := Trim(TestsMutationOperators);
@@ -542,6 +557,7 @@ begin
   AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
   AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
+  AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Flag('TestsEnabled', TestsEnabled);
@@ -586,6 +602,7 @@ begin
   TestsRepeatCount := cDefaultTestsRepeatCount;
   TestsFlaky := True;
   TestsFlakyRuns := cDefaultTestsFlakyRuns;
+  TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationTimeoutSec := cDefaultTestsMutationTimeoutSec;
@@ -629,6 +646,7 @@ begin
   AIo.Number('TestsRepeatCount', TestsRepeatCount);
   AIo.Flag('TestsFlaky', TestsFlaky);
   AIo.Number('TestsFlakyRuns', TestsFlakyRuns);
+  AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Number('TestsMutationTimeoutSec', TestsMutationTimeoutSec);

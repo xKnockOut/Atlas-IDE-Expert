@@ -63,6 +63,8 @@ type
     [Test]
     procedure ReadsAffectedTests;
     [Test]
+    procedure ReadsTraceSettings;
+    [Test]
     procedure MetricsSwitchesOffMetricRules;
     [Test]
     procedure ChecksMetricLimitOption;
@@ -739,6 +741,46 @@ begin
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.IsTrue(mIssues[0].IsError);
   Assert.AreEqual(TTestsSettings.cDefaultApprovalFolder, mSettings.Tests.ApprovalFolder);
+  // Kategorie der Benchmark-Tests (#2622): Vorgabe Benchmark, leer ist ein Fehler und lässt die Vorgabe.
+  Assert.AreEqual('Benchmark', mSettings.Tests.BenchmarkCategory);
+  mSettings := Parse('{"tests": {"benchmark": {"category": " Messung "}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual('Messung', mSettings.Tests.BenchmarkCategory);
+  mSettings := Parse('{"tests": {"benchmark": {"category": ""}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.IsTrue(mIssues[0].IsError);
+  Assert.AreEqual('Benchmark', mSettings.Tests.BenchmarkCategory);
+  Parse('{"tests": {"benchmark": {"runs": 7}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'die Läufe stehen beim Plugin, nicht in der atlas.json');
+  Parse('{"tests": {"benchmark": 3}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+end;
+
+procedure TConfigurationParserTests.ReadsTraceSettings;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  // Spuren der Tests (#2625): ohne Angabe leer (das Plugin nimmt dann seine Vorgabe).
+  mSettings := Parse('{}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mSettings.Tests.TracesFolders)));
+  Assert.AreEqual(0, Integer(Length(mSettings.Tests.TracesRegistry)));
+  Assert.AreEqual(0, Integer(Length(mSettings.Tests.TracesAllow)));
+  mSettings := Parse('{"tests": {"traces": {"folders": ["%APPDATA%\\Demo", "{project}"], ' +
+    '"registry": ["HKCU\\Software\\Demo"], "allow": ["*\\cache"]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual('%APPDATA%\Demo|{project}', string.Join('|', mSettings.Tests.TracesFolders));
+  Assert.AreEqual('HKCU\Software\Demo', string.Join('|', mSettings.Tests.TracesRegistry));
+  Assert.AreEqual('*\cache', string.Join('|', mSettings.Tests.TracesAllow));
+  // Keine Liste ist ein Fehler und lässt die Vorgabe; unbekannte Schlüssel melden sich.
+  mSettings := Parse('{"tests": {"traces": {"folders": "C:\\Temp"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.IsTrue(mIssues[0].IsError);
+  Assert.AreEqual(0, Integer(Length(mSettings.Tests.TracesFolders)));
+  Parse('{"tests": {"traces": {"keys": []}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Parse('{"tests": {"traces": 3}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
 end;
 procedure TConfigurationParserTests.MetricsSwitchesOffMetricRules;
 var

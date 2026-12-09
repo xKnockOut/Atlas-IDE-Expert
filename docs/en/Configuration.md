@@ -73,6 +73,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `assistants` | project (atlas.json) | object | – | e.g. `{"protected":[{"path":"CHANGELOG.md","reason":"Wird beim Release aus Fragmenten erzeugt","use":"Fragment changelog.d/<Issue>-<Stichwort>.md anlegen"},{"path":"**/*SchemaData.pas","reason":"Erzeugt von Tools/Update-ConfigDoc.ps1"}]}` | Rules for AI assistants: protected files they must not change through Atlas (MCP tools, hook hook_check) (#2608), and the section with the rules from atlas.json in their instruction files (#2615, AtlasServer --write-instructions, command "Update instructions for AI assistants"). |
 | `format` | global and project | object | – |  | Formatting (format document and selection). Globally in settings.json as a personal default for all projects, atlas.json overrides per member. Order: editor < settings.json < .editorconfig < atlas.json. |
 | `tasks` | global and project | array<object> | – |  | Project tasks (#900): commands of the project that the plugin starts via command palette, menu Atlas › Build, key, status field or quick action; the output goes to the tab "Atlas Tasks", detected locations as findings in the problem list and editor. Sources: atlas.json beside the .dproj, atlas.json beside the .groupproj of the open project group (applies to every project of the group, #2297) and the global settings.json; for the same name the nearer source wins (project before group before global). Variables in command, args, cwd and env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}. |
+| `build` | project (atlas.json) | object | – |  | Build pipeline of the IDE plugin (Tools › Options › Atlas › Compiler). In a team: the mapping is in the atlas.json of the project and applies to everyone; if the project has none, the personal setting of the plugin applies. |
 | `issues` | global (settings.json) | object | – |  | Issue tracker in the plugin (Tools › Options › Atlas › Issue tracker, area "My issues"). Personal, therefore only in settings.json; the section tracker of the project file .atlas applies alongside for the team. |
 | `logLevel` | global (settings.json) | string | `"info"` | `"debug"`, `"info"`, `"warning"`, `"error"` | Minimum level of the messages in the output window and in the log file. Applies from the next start; the command line option --log-level takes precedence. |
 | `logFile` | global (settings.json) | string | `""` |  | Optional log file of the server (rotation at 10 MB). Applies from the next start; --log takes precedence. |
@@ -435,6 +436,8 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `tests.affected` | global (settings.json) | boolean | `true` |  | Determine affected tests; off: plugin command and MCP tool are missing, --affected-tests ends with exit code 3. |
 | `tests.affectedDepth` | global (settings.json) | integer | `3` | 1…5 | Levels of the impact analysis from the change to the test: 1 = only tests that use the changed symbol directly. |
 | `tests.approvalFolder` | project (atlas.json) | string | `"Tests\Erwartet"` |  | Folder of the approval files (*.approved.*, *.received.*) of the helper unit Atlas.Testing.Approval (#1881), relative to the folder of atlas.json or absolute. The helper unit looks for the nearest atlas.json above the test program; the plugin cleans up leftover .received files here. |
+| `tests.benchmark` | project (atlas.json) | object | – |  | Benchmarks with repetitions, median and spread (#2622): the command “Measure benchmark” appears at tests and fixtures with the category from category. Runs per measurement are a plugin setting (tests.benchmark.runs). |
+| `tests.traces` | project (atlas.json) | object | – |  | Traces of the tests (#2625): the command “Run tests and look for traces” compares files and registry keys before and after every test and shows what a test created, changed or deleted outside its test folder. Without entries the defaults apply (folders: %APPDATA%, %LOCALAPPDATA%, %USERPROFILE% and the project folder, registry: HKCU\Software). Temp, Atlas, Embarcadero, output folders (Win32, Win64) and the approvalFolder always count as allowed. The search only reads; removal happens on request and only for what the tests newly created. The plugin looks for the nearest atlas.json above the test unit. |
 
 ## fix
 
@@ -483,6 +486,12 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `format.alignDeclarations` | global and project | boolean | `false` |  | Align colons or = of declarations on consecutive lines (var, const, fields, parameters). |
 | `format.alignComments` | global and project | boolean | `false` |  | Align end-of-line comments of consecutive lines. |
 | `format.sortUses` | global and project | boolean | `false` |  | When formatting the whole file in the editor (not for a selection, not --format-check/--format-write) sort the uses lists like /sortuses: order from slashCommands.sortUsesOrder, groups as in usesGroupStyle, comment sections stay, duplicate entries are dropped. Formatting never removes unused units; lists with {$IFDEF} stay untouched. Caution: the order determines the initialization of the units. |
+
+## build
+
+| Key | Place | Type | Default | Values | Meaning |
+|---|---|---|---|---|---|
+| `build.gateByBranch` | project (atlas.json) | object | `{}` |  | Level of the check before compiling and of the release guard per branch (#2634): branch pattern → "off", "warn" or "block", for example {"main": "block", "release/*": "block", "claude/*": "off"}. Patterns with * as for issues.branchPattern; the first matching line applies, otherwise build.gate of the plugin. Git: name of the branch; SVN: folder below branches/ or trunk. Overrides the personal mapping of the plugin (build.gateByBranch). |
 
 ## issues
 

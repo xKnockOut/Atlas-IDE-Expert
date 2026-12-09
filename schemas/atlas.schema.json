@@ -3722,13 +3722,64 @@
           "description": "Ordner der Vergleichsdateien (*.approved.*, *.received.*) der Hilfs-Unit Atlas.Testing.Approval (#1881), relativ zum Ordner der atlas.json oder absolut. Die Hilfs-Unit sucht die nächste atlas.json über dem Testprogramm; das Plugin räumt hier liegengebliebene .received-Dateien auf.",
           "x-description-en": "Folder of the approval files (*.approved.*, *.received.*) of the helper unit Atlas.Testing.Approval (#1881), relative to the folder of atlas.json or absolute. The helper unit looks for the nearest atlas.json above the test program; the plugin cleans up leftover .received files here.",
           "x-scope": "project"
+        },
+        "benchmark": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Benchmarks mit Wiederholungen, Median und Streuung (#2622): Der Befehl „Benchmark messen“ erscheint an Tests und Fixtures mit der Kategorie aus category. Läufe je Messung stehen beim Plugin (tests.benchmark.runs).",
+          "x-description-en": "Benchmarks with repetitions, median and spread (#2622): the command “Measure benchmark” appears at tests and fixtures with the category from category. Runs per measurement are a plugin setting (tests.benchmark.runs).",
+          "properties": {
+            "category": {
+              "type": "string",
+              "default": "Benchmark",
+              "description": "DUnitX-Kategorie ([Category('Benchmark')]) der Benchmark-Tests, an einem Test oder an seiner Fixture. Gesucht wird die nächste atlas.json über der Testunit.",
+              "x-description-en": "DUnitX category ([Category('Benchmark')]) of the benchmark tests, at a test or at its fixture. The plugin looks for the nearest atlas.json above the test unit."
+            }
+          },
+          "x-scope": "project"
+        },
+        "traces": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Spuren der Tests (#2625): Der Befehl „Tests mit Spurensuche ausführen“ vergleicht vor und nach jedem Test Dateien und Registry-Schlüssel und zeigt, was ein Test außerhalb seines Testordners angelegt, geändert oder gelöscht hat. Ohne Angaben gelten die Vorgaben (Ordner: %APPDATA%, %LOCALAPPDATA%, %USERPROFILE% und der Projektordner, Registry: HKCU\\Software). Temp, Atlas, Embarcadero, Ausgabeordner (Win32, Win64) und der approvalFolder gelten immer als erlaubt. Die Suche liest nur, entfernt wird erst auf Nachfrage, und nur, was die Tests neu angelegt haben. Gesucht wird die nächste atlas.json über der Testunit.",
+          "x-description-en": "Traces of the tests (#2625): the command “Run tests and look for traces” compares files and registry keys before and after every test and shows what a test created, changed or deleted outside its test folder. Without entries the defaults apply (folders: %APPDATA%, %LOCALAPPDATA%, %USERPROFILE% and the project folder, registry: HKCU\\Software). Temp, Atlas, Embarcadero, output folders (Win32, Win64) and the approvalFolder always count as allowed. The search only reads; removal happens on request and only for what the tests newly created. The plugin looks for the nearest atlas.json above the test unit.",
+          "properties": {
+            "folders": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Ordner, die auf Spuren durchsucht werden; ersetzt die Vorgabe. Mit Umgebungsvariablen (%APPDATA%) und {project} für den Ordner des Testprojekts.",
+              "x-description-en": "Folders searched for traces; replaces the default. With environment variables (%APPDATA%) and {project} for the folder of the test project."
+            },
+            "registry": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Registry-Schlüssel, die auf Spuren durchsucht werden (HKCU\\Software\\Firma); ersetzt die Vorgabe HKCU\\Software.",
+              "x-description-en": "Registry keys searched for traces (HKCU\\Software\\Company); replaces the default HKCU\\Software."
+            },
+            "allow": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Erlaubte Orte (Ordner, Dateien, Registry-Schlüssel, mit * und ?), die nie als Spur gelten; sie ergänzen die eingebauten Orte.",
+              "x-description-en": "Allowed places (folders, files, registry keys, with * and ?) that never count as traces; they add to the built-in places."
+            }
+          },
+          "x-scope": "project"
         }
       },
       "x-scope": "global",
       "x-area": "build",
       "x-page": "Compiler",
       "x-control": "Kontrollkästchen, Zahlenfeld, Textfeld",
-      "x-issue": "#1353, #1881"
+      "x-issue": "#1353, #1881, #2622, #2625"
     },
     "testLists": {
       "type": "array",
@@ -4371,6 +4422,30 @@
       "x-page": "Projekt",
       "x-control": "JSON in atlas.json bzw. settings.json (Liste der Aufgaben)",
       "x-issue": "#900"
+    },
+    "build": {
+      "type": "object",
+      "description": "Build-Pipeline des IDE-Plugins (Tools › Optionen › Atlas › Compiler). Im Team: Die Zuordnung steht in der atlas.json des Projekts und gilt für alle; hat das Projekt keine, gilt die persönliche Einstellung des Plugins.",
+      "x-description-en": "Build pipeline of the IDE plugin (Tools › Options › Atlas › Compiler). In a team: the mapping is in the atlas.json of the project and applies to everyone; if the project has none, the personal setting of the plugin applies.",
+      "additionalProperties": false,
+      "properties": {
+        "gateByBranch": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["off", "warn", "block"]
+          },
+          "default": {},
+          "description": "Stufe der Prüfung vor dem Compile und des Release-Wächters je Branch (#2634): Branch-Muster → \"off\", \"warn\" oder \"block\", z. B. {\"main\": \"block\", \"release/*\": \"block\", \"claude/*\": \"off\"}. Muster mit * wie bei issues.branchPattern; die erste passende Zeile gilt, sonst build.gate des Plugins. Git: Name des Branchs; SVN: Ordner unter branches/ bzw. trunk. Überdeckt die persönliche Zuordnung des Plugins (build.gateByBranch).",
+          "x-description-en": "Level of the check before compiling and of the release guard per branch (#2634): branch pattern → \"off\", \"warn\" or \"block\", for example {\"main\": \"block\", \"release/*\": \"block\", \"claude/*\": \"off\"}. Patterns with * as for issues.branchPattern; the first matching line applies, otherwise build.gate of the plugin. Git: name of the branch; SVN: folder below branches/ or trunk. Overrides the personal mapping of the plugin (build.gateByBranch).",
+          "x-plugin": "BuildGateByBranch"
+        }
+      },
+      "x-scope": "project",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-control": "Textfeld Muster=Stufe",
+      "x-issue": "#2634"
     },
     "issues": {
       "type": "object",
