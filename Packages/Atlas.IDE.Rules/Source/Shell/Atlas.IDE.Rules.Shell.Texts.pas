@@ -17,7 +17,8 @@ type
     ServerPageBaselineUpdate, ServerPageSuppressionsRefresh, ServerPageSuppressionsTitle, RulesProjectButton,
     RulesGlobalButton, ServerPageBaselineTitle, RulesGalleryCustomRule, RulesGalleryCustomRuleHint,
     SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName, SettingsRulesPreview,
-    SettingsReportFalseAlarm, SettingsSuppressionPatterns, ServerPagePatterns);
+    SettingsReportFalseAlarm, SettingsSuppressionPatterns, ServerPagePatterns,
+    RuleFromExampleCommand, RuleFromExampleHint, SettingsRuleFromExample);
 
   TAtlasRulesShellStrings = class
   public
@@ -63,7 +64,11 @@ const
      'Folgen prüfen im Regel-Editor („Folgen prüfen …“ vor dem Einschalten einer Regel)',
      '„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover',
      '„Muster erkennen …“ in Unterdrückungen und Baseline',
-     'Muster erkennen …'),
+     'Muster erkennen …',
+     'Regel daraus …',
+     'Macht aus dem Symbol oder der uses-Klausel unter dem Cursor einen Eintrag für forbidden-symbol bzw. ' +
+     'forbidden-uses in atlas.json; der Dialog zeigt vorher, wie viele Treffer er im Projekt hätte.',
+     'Regel daraus … (Kontextmenü des Editors und Befehlspalette)'),
     ('Update project baseline',
      'Apply property rules: form',
      'Apply property rules: project',
@@ -93,7 +98,11 @@ const
      'Check consequences in the rule editor ("Check consequences …" before enabling a rule)',
      '“Report false alarm …” in the Atlas check window and in the finding hover',
      '“Detect patterns …” in suppressions and baseline',
-     'Detect patterns …'));
+     'Detect patterns …',
+     'Rule from code …',
+     'Turns the symbol or uses clause under the cursor into an entry for forbidden-symbol or forbidden-uses in ' +
+     'atlas.json; the dialog first shows how many findings it would have in the project.',
+     'Rule from code … (editor context menu and command palette)'));
 
 { TAtlasRulesShellStrings }
 
