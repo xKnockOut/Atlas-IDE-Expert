@@ -4,7 +4,7 @@
 
 *Deutsche Fassung: [README_DE.md](README_DE.md). The user documentation is available in English ([Documentation](#documentation)); developer documents such as the architecture and the handover notes are German.*
 
-Atlas is an expert for RAD Studio (Delphi/Object Pascal). It replaces the built-in Code Insight with its own windows and adds code analysis with 393 check rules, refactorings, navigation, form support, testing and debugging aids and its own welcome page to the IDE. The data comes from the **Atlas server**, a language server (LSP) of its own that indexes the project and also runs without the IDE as a linter or as an MCP server for Claude Code. From 2.0 the plugin consists of the core package `Atlas.IDE.Base` and 15 module packages that you install as needed ([Structure](#structure)).
+Atlas is an expert for RAD Studio (Delphi/Object Pascal). It replaces the built-in Code Insight with its own windows and adds code analysis with 394 check rules, refactorings, navigation, form support, testing and debugging aids and its own welcome page to the IDE. The data comes from the **Atlas server**, a language server (LSP) of its own that indexes the project and also runs without the IDE as a linter or as an MCP server for Claude Code. From 2.0 the plugin consists of the core package `Atlas.IDE.Base` and 15 module packages that you install as needed ([Structure](#structure)).
 
 Features and roadmap are tracked in the [issues](https://github.com/xKnockOut/Atlas-IDE-Expert/issues).
 
@@ -112,7 +112,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 ### [Code analysis](docs/features/en/Code-analysis.md)
 
 ![Atlas Findings window grouped by rule: empty except block, CurrToStr without TFormatSettings, local object not freed, missing begin … end](docs/images/findings.png)
-- **393 check rules** while you type: 258 bugs, 124 code smells, 11 security rules; findings follow their line immediately while you edit, before the server answers (`editor.trackLines`)
+- **394 check rules** while you type: 259 bugs, 124 code smells, 11 security rules; findings follow their line immediately while you edit, before the server answers (`editor.trackLines`)
 - **"Compiler ahead":** dcc errors and warnings before you build, with quick fixes; Atlas finds units like dcc, including namespaces and unit aliases (`WinTypes`, `WinProcs`)
 - **Window "Atlas Findings"** for file, project or group, with bulk fixes; with a group open, the scope list also offers each project of the group; optionally the IDE errors (Error Insight) appear next to them, with a "Source" column and filter (`problems.ideErrors`); right-click "Customize bar" hides single buttons, lists, filters and the status line (`problems.window.hiddenControls`)
 - **Customize bars** in the Atlas dock windows: right-click a bar (or use the list's context menu) "Customize bar" to hide single buttons, lists, filters, the search field and the status or key line; hidden filters do not filter (`ui.windowBars.hiddenControls`)
@@ -120,6 +120,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Further places of a finding:** `use-after-free` shows every free on the way, `deref-before-nil-check` the later nil check, `duplicate-declaration` the first declaration, `hides-virtual` the hidden ancestor method (also in another unit) and `declared-not-implemented` the place of the missing body: in the "Atlas Findings" window as collapsible sub-rows that jump on click (arrow, space bar, → and ←), after the line as "→ line n" when it is exactly one place in the same file, in `--check` as `related` (JSON) and `relatedLocations` (SARIF)
 - **Path of a finding:** `use-after-free` and `possibly-uninitialized` show the way to the problem as numbered steps ①②③ (conditions taken, loops run zero times or once more, the free, the access): in the editor as marks on the lines of the steps with a bar "◀ Step n of m ▶ ✕" that jumps through them (Esc hides it), when the caret stands on the finding or via "Show path" in the hover; in the "Atlas Findings" window as sub-rows; in `--check` as `path` (JSON) and `codeFlows` (SARIF); switch `problems.findingPath`
 - **Finding counts per unit:** a slim bar at the top of the editor shows "2 errors · 7 warnings · 12 hints – 9 fixable automatically · 31 in the baseline" with "Fix all fixable" (preview, one undo step) and ✕ (hides it for the unit until the end of the session); a click on a number opens the "Atlas Findings" window for the current file with only that kind; it appears after the first complete check and only if there is something to say (`problems.unitSummary`, `problems.unitSummaryMin`)
+- **Hold back new findings while typing:** with the live check, new hints and warnings in the routine you are typing in appear only after a short pause (underline, line end, overview bar, window and status bar together), when the caret leaves the routine, on save or when you switch files; errors and findings in other routines appear at once (`problems.typingHoldMs`, default 2000 ms, 0 = off; `problems.typingHoldSeverity`: hints only or hints and warnings)
 - **Compiler messages explained:** the hover shows the typical cause of a dcc or IDE message such as E2003 or W1035 below the message, with the links "Explain" (dialog with a wrong and a right example) and "DocWiki"; about 40 messages in English and German, also without dcc (`hover.explainMessages`)
 - **Threads, leaks and constructors:** rules find blocking calls (`Sleep`, `WaitFor`, synchronous HTTP, file access in loops) that freeze the main thread, also in helper routines and other units called from handlers, forms, timers, paint and notifiers, with the whole call chain in the hover (`blocking-call-in-main-thread`, `maxDepth`, `ioCalls`, `entryPoints`), and exceptions that end a thread silently because `TThread.Execute` does not catch them (`thread-execute-without-except`), and objects that leak when the second of several `Create` calls before a shared `try … finally` fails (`multiple-create-in-try`, with a safe fix), and waiting loops that poll a field with `Sleep` instead of waiting for an event (`sleep-polling-loop`), and constructors that call a virtual method whose override in a descendant reads a field that is only set after `inherited` (`virtual-call-in-constructor`, descendants also from other units through the index)
 - **IDE packages:** rules find package `Register` routines that start work (timers, threads, forms, `Sleep`, also through helpers called only from there) instead of only registering (`register-does-work`), public methods of notifiers, wizards and key bindings through which an exception reaches the IDE without a guard routine or `try … except` (`ota-entry-without-guard`, guard routines configurable, with a fix), and threads that queue with `Queue` on their own thread while nobody removes the entries with `RemoveQueuedEvents` (`queue-without-remove`, with a fix)
@@ -327,6 +328,7 @@ Every English page links its German original and vice versa.
 | `Application/AtlasMonitor` | Window and notification area icon for all running Atlas servers (#1901), checks without the IDE (#1900), VCL |
 | `Packages/Atlas.IDE.*` | The IDE plugin: a core package and module packages (below) |
 | `Tests/Atlas.Tests` | DUnitX tests |
+| `Tests/Atlas.Plugin.Tests` | DUnitX tests for plugin units that use the Open Tools API (runtime packages `rtl;vcl;designide`) |
 
 ### Packages of the IDE plugin in the structure
 
@@ -375,7 +377,7 @@ Without any Delphi installation, `AtlasServer --check X.dproj` and the editor ta
 
 ## Testing
 
-The DUnitX tests run without an open IDE, after building `Atlas.Tests` (Win64):
+The DUnitX tests run without an open IDE, after building `Atlas.Tests` and `Atlas.Plugin.Tests` (Win64; the second one holds the plugin units that use the Open Tools API and starts with the BPLs of the IDE, so run it from a RAD Studio command prompt where `BDS` is set):
 
 ```bat
 Tests\Tests.bat              :: functional tests without benchmarks
