@@ -42,6 +42,11 @@ type
     Truncated: Boolean;
     Parameters: TArray<TAtlasBoundaryParameter>;
     Cases: TArray<TAtlasBoundaryCase>;
+    /// <summary>Titel des Fensters, wenn er nicht „Grenzfälle von &lt;Routine&gt;“ lauten soll (Testvorschlag zu einer
+    /// Mutante, #2406); '' = Vorgabe.</summary>
+    Title: string;
+    /// <summary>Erklärung, die das Fenster über seinem Hinweis zeigt (kein Wert bestimmbar); '' ohne.</summary>
+    Hint: string;
     /// <summary>Funktion: Spalte Erwartet zeigen.</summary>
     function HasResult: Boolean;
     /// <summary>Gewählte Fälle, die in ein [TestCase] passen.</summary>
