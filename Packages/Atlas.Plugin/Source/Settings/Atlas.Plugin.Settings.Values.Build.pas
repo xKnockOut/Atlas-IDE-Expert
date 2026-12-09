@@ -300,6 +300,9 @@ type
     /// <summary>Operatoren des Mutationslaufs (#1460, tests.mutation.operators), Kennungen wie "boundary,
     /// equality"; leer = alle.</summary>
     TestsMutationOperators: string;
+    /// <summary>Welche Tests der Mutationslauf je Mutant ausführt (#2399, tests.mutation.tests): "reaching" = nur
+    /// die, die die mutierte Routine erreichen (Vorgabe), "all" = alle.</summary>
+    TestsMutationTests: string;
     /// <summary>Ein Build gilt nur ohne Warnungen und Hinweise als erfolgreich (build.zeroHints, #530); Meldungen
     /// in der Basislinie zählen nicht. Bewertung in Atlas.Plugin.Build.Verdict.</summary>
     BuildZeroHints: Boolean;
@@ -561,6 +564,7 @@ begin
     cMaxTestsMutationTimeoutSec);
   TestsProfileWideUnits := EnsureRange(TestsProfileWideUnits, cMinTestsProfileWideUnits, cMaxTestsProfileWideUnits);
   TestsMutationOperators := Trim(TestsMutationOperators);
+  TestsMutationTests := Choice(TestsMutationTests, ['reaching', 'all']);
   TestsBoundaryMax := EnsureRange(TestsBoundaryMax, cMinTestsBoundaryMax, cMaxTestsBoundaryMax);
   TestsListsRunKey := EnsureRange(TestsListsRunKey, 0, $FFFF);
   TestsLogMaxLines := EnsureRange(TestsLogMaxLines, cMinTestsLogMaxLines, cMaxTestsLogMaxLines);
@@ -727,6 +731,7 @@ begin
   TestsMutationTimeoutSec := cDefaultTestsMutationTimeoutSec;
   TestsProfileWideUnits := cDefaultTestsProfileWideUnits;
   TestsMutationOperators := '';
+  TestsMutationTests := 'reaching';
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeTests(const AIo: TAtlasSettingsExchange);
@@ -773,6 +778,7 @@ begin
   AIo.Number('TestsMutationTimeoutSec', TestsMutationTimeoutSec);
   AIo.Number('TestsProfileWideUnits', TestsProfileWideUnits);
   AIo.Text('TestsMutationOperators', TestsMutationOperators);
+  AIo.Text('TestsMutationTests', TestsMutationTests);
 end;
 
 end.
