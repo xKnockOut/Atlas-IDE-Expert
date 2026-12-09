@@ -103,6 +103,7 @@ uses
   Atlas.Plugin.Settings.Values.CodeActions in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.CodeActions.pas',
   Atlas.Plugin.Settings.Values.Completion in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Completion.pas',
   Atlas.Plugin.Settings.Values.Debug in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Debug.pas',
+  Atlas.Plugin.Settings.Values.Editor.StickyScroll in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.StickyScroll.pas',
   Atlas.Plugin.Settings.Values.Editor.UnitSearch in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.UnitSearch.pas',
   Atlas.Plugin.Settings.Values.Editor in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.pas',
   Atlas.Plugin.Settings.Values.General in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.General.pas',

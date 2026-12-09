@@ -72,6 +72,10 @@ const
   cMsPerSecond = 1000;
   cSecondsPerMinute = 60;
   cMsPerMinute = cMsPerSecond * cSecondsPerMinute;
+  /// <summary>Dauer unter einer Minute: Sekunden, Dezimalzeichen, Zehntel.</summary>
+  cSecondsFormat = '%d%s%d s';
+  /// <summary>Dauer ab einer Minute: Minuten und Sekunden.</summary>
+  cMinutesFormat = '%d:%.2d min';
 
 type
   /// <summary>Stand eines Ziels: der jüngste Build und der davor.</summary>
@@ -381,11 +385,11 @@ begin
   end;
   if AMs < cMsPerMinute then
   begin
-    Result := Format('%d%s%d s', [AMs div cMsPerSecond, ADecimal, (AMs mod cMsPerSecond) div cMsPerTenth]);
+    Result := Format(cSecondsFormat, [AMs div cMsPerSecond, ADecimal, (AMs mod cMsPerSecond) div cMsPerTenth]);
     Exit;
   end;
   mSeconds := (AMs + cMsPerSecond div 2) div cMsPerSecond;
-  Result := Format('%d:%.2d min', [mSeconds div cSecondsPerMinute, mSeconds mod cSecondsPerMinute]);
+  Result := Format(cMinutesFormat, [mSeconds div cSecondsPerMinute, mSeconds mod cSecondsPerMinute]);
 end;
 
 /// <summary>Index des jüngsten Builds von AProject und ATarget vor Index ABefore; -1 ohne.</summary>

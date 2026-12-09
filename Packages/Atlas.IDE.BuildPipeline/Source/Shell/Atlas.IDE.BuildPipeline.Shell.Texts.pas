@@ -20,7 +20,10 @@ type
     SettingsBuildSummary, SettingsBuildWarningsAsErrors, SettingsBuildGateByBranch, SettingsBuildSummaryCompare,
     SettingsBuildSummarySizePercent, SettingsBuildSummaryDurationPercent, SettingsBuildGateOverride, GateStatus,
     GateStatusHint, SettingsReleaseCheckVersionMatches, SettingsReleaseCheckDpiAware, SettingsReleaseCheckMapFile,
-    SettingsReleaseExpectMapPublics, SettingsReleaseExpectMapDetailed, SettingsReleaseVersionSource);
+    SettingsReleaseExpectMapPublics, SettingsReleaseExpectMapDetailed, SettingsReleaseVersionSource,
+    SettingsBuildSdkCheck, SettingsBuildDeploymentCheck, SettingsDeploymentOff,
+    SettingsBuildSourceInfo, SettingsBuildSourceInfoFile, SettingsBuildSourceInfoKey, SettingsBuildSourceInfoIncrement,
+    CommandSourceInfo, SourceInfoCreated, SourceInfoFailed, SourceInfoNoProject);
 
   TAtlasBuildPipelineShellTexts = class
   public
@@ -79,7 +82,18 @@ const
      'Map-Datei fehlt oder ist zu grob (Absturzberichte ohne Namen)',
      'prüfen: Publics genügen',
      'prüfen: detailliert',
-     'Quelle der Programmversion: Konstante Unit.Typ.Name oder tag, leer = nicht prüfen (build.releaseVersionSource)'),
+     'Quelle der Programmversion: Konstante Unit.Typ.Name oder tag, leer = nicht prüfen (build.releaseVersionSource)',
+     'SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck)',
+     'Geladene Bibliotheken und Pflichtdateien vor bzw. nach dem Bauen prüfen (buildPipeline.deploymentCheck)',
+     'nicht prüfen (off)',
+     'Vor dem Build Quelltextstand (Commit, Branch, Datum) in eine Include-Datei schreiben (build.sourceInfo)',
+     'Name der Include-Datei, relativ zur .dproj; leer = <Projekt>.BuildInfo.inc (build.sourceInfo.file)',
+     'Schlüssel der Versionsinformationen für „Branch Commit“, z. B. Comments; leer = keiner (build.sourceInfo.versionKey)',
+     'Build-Nummer der Versionsinformationen bei jedem Build erhöhen (build.sourceInfo.incrementBuild)',
+     'BuildInfo.inc anlegen',
+     '%s angelegt. Einbinden mit {$I %s} in einem const-Abschnitt oder auf Unit-Ebene.',
+     'BuildInfo.inc konnte nicht angelegt werden: %s',
+     'Kein Projekt geöffnet.'),
     ('Check release build',
      'Count a build as successful only without warnings and hints (build.zeroHints)',
      'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
@@ -122,7 +136,18 @@ const
      'Map file missing or too coarse (crash reports without names)',
      'check: publics are enough',
      'check: detailed',
-     'Source of the program version: constant Unit.Type.Name or tag, empty = do not check (build.releaseVersionSource)'));
+     'Source of the program version: constant Unit.Type.Name or tag, empty = do not check (build.releaseVersionSource)',
+     'Check the SDK of the target platform before building (buildPipeline.sdkCheck)',
+     'Check loaded libraries and required files before or after building (buildPipeline.deploymentCheck)',
+     'do not check (off)',
+     'Write the source state (commit, branch, date) to an include file before building (build.sourceInfo)',
+     'Name of the include file, relative to the .dproj; empty = <project>.BuildInfo.inc (build.sourceInfo.file)',
+     'Key of the version information that carries "branch commit", for example Comments; empty = none (build.sourceInfo.versionKey)',
+     'Raise the build number of the version information with every build (build.sourceInfo.incrementBuild)',
+     'Create BuildInfo.inc',
+     '%s created. Include it with {$I %s} in a const section or at unit level.',
+     'BuildInfo.inc could not be created: %s',
+     'No project open.'));
 
 { TAtlasBuildPipelineShellTexts }
 

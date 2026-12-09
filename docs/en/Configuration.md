@@ -76,6 +76,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `tasks` | global and project | array<object> | – |  | Project tasks (#900): commands of the project that the plugin starts via command palette, menu Atlas › Build, key, status field or quick action; the output goes to the tab "Atlas Tasks", detected locations as findings in the problem list and editor. Sources: atlas.json beside the .dproj, atlas.json beside the .groupproj of the open project group (applies to every project of the group, #2297) and the global settings.json; for the same name the nearer source wins (project before group before global). Variables in command, args, cwd and env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}. |
 | `build` | project (atlas.json) | object | – |  | Build pipeline of the IDE plugin (Tools › Options › Atlas › Compiler). In a team: the mapping is in the atlas.json of the project and applies to everyone; if the project has none, the personal setting of the plugin applies. |
 | `sbom` | global and project | object | – |  | Software bill of materials (SBOM) of the project (#3613, #3614). components: details about libraries that take precedence over the detection. Globally in settings.json for all projects, in the atlas.json of the project for that project; both lists apply, the one of the project comes first (the first matching entry per library wins). |
+| `deployment` | project (atlas.json) | object | – |  | Deployment of the application for the build pipeline of the IDE plugin (Tools › Options › Atlas › Compiler, deployment check before building). |
 | `issues` | global (settings.json) | object | – |  | Issue tracker in the plugin (Tools › Options › Atlas › Issue tracker, area "My issues"). Personal, therefore only in settings.json; the section tracker of the project file .atlas applies alongside for the team. |
 | `logLevel` | global (settings.json) | string | `"info"` | `"debug"`, `"info"`, `"warning"`, `"error"` | Minimum level of the messages in the output window and in the log file. Applies from the next start; the command line option --log-level takes precedence. |
 | `logFile` | global (settings.json) | string | `""` |  | Optional log file of the server (rotation at 10 MB). Applies from the next start; --log takes precedence. |
@@ -496,12 +497,19 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | Key | Place | Type | Default | Values | Meaning |
 |---|---|---|---|---|---|
 | `build.gateByBranch` | project (atlas.json) | object | `{}` |  | Level of the check before compiling and of the release guard per branch (#2634): branch pattern → "off", "warn" or "block", for example {"main": "block", "release/*": "block", "claude/*": "off"}. Patterns with * as for issues.branchPattern; the first matching line applies, otherwise build.gate of the plugin. Git: name of the branch; SVN: folder below branches/ or trunk. Overrides the personal mapping of the plugin (build.gateByBranch). |
+| `build.sourceInfo` | project (atlas.json) | object | – |  | Source state as include file (#2628, #532) for this project: the keys override the personal settings build.sourceInfo, build.sourceInfo.file, build.sourceInfo.versionKey and build.sourceInfo.incrementBuild of the plugin; what is missing stays personal. |
 
 ## sbom
 
 | Key | Place | Type | Default | Values | Meaning |
 |---|---|---|---|---|---|
 | `sbom.components` | global and project | array<object> | `[]` |  | Details about libraries (#3614): per entry the folder of the library (match) and what the detection does not find or gets wrong. The rule sbom-component-incomplete points at libraries whose version or license is missing; its code action creates the entry. |
+
+## deployment
+
+| Key | Place | Type | Default | Values | Meaning |
+|---|---|---|---|---|---|
+| `deployment.required` | project (atlas.json) | object | `{}` |  | Additional required files per platform (#2659), for example {"Win64": ["sqlite3.dll", "config\\app.ini"], "*": ["license.dat"]}. The key is the platform name of the IDE (Win32, Win64, Linux64, OSX64, Android …), "*" applies to all. The deployment check of the plugin reports every file that is missing in the deployment of the platform (Deployment Manager) or, on Windows, in the output folder, next to the libraries the source code loads. |
 
 ## issues
 

@@ -291,6 +291,9 @@ type
     /// <summary>Symbole des Mutationslaufs im Editor anzeigen (#1460, tests.mutation.marks); nur die Anzeige,
     /// der Lauf hängt an TestsMutation.</summary>
     TestsMutationMarks: Boolean;
+    /// <summary>Test für eine überlebende Mutante vorschlagen (#2406, tests.mutation.suggest): Befehl, der aus der
+    /// Mutante Werte bestimmt, einen [TestCase] anlegt und die Routine danach erneut prüft.</summary>
+    TestsMutationSuggest: Boolean;
     /// <summary>Zeitlimit je Mutant für die Tests in Sekunden (#1460, tests.mutation.timeoutSec),
     /// cMinTestsMutationTimeoutSec bis cMaxTestsMutationTimeoutSec; überschritten zählt als erkannt.</summary>
     TestsMutationTimeoutSec: Integer;
@@ -335,9 +338,15 @@ type
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
     BuildSwitchesInStatusBar: Boolean;
-    /// <summary>Wahrscheinliche Folgefehler im Fenster „Compilermeldungen“ abgeschwächt zeigen (build.dimFollowUpErrors,
-    /// #560); aus = alle Meldungen sehen gleich aus.</summary>
+    /// <summary>Wahrscheinliche Folgefehler im Fenster „Compilermeldungen“ abgeschwächt zeigen
+    /// (build.dimFollowUpErrors, #560); aus = alle Meldungen sehen gleich aus.</summary>
     BuildDimFollowUpErrors: Boolean;
+    /// <summary>Nach einem erfolgreichen Bauen die Fehler der Error Insight mit dem Compiler vergleichen und die
+    /// unbestätigten im Statusfeld zählen (#567, build.errorInsightCheck).</summary>
+    BuildErrorInsightCheck: Boolean;
+    /// <summary>Internes Merkmal: Das einmalige Angebot, die Error Insight abzuschalten, wurde schon gezeigt (#567,
+    /// build.errorInsightOffered).</summary>
+    BuildErrorInsightOffered: Boolean;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
@@ -389,6 +398,27 @@ type
     /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
     /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
     BuildGateOverride: Boolean;
+    /// <summary>SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck, #2659): Für Linux64, macOS,
+    /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
+    /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
+    BuildSdkCheck: Boolean;
+    /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
+    /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
+    /// es; nur mit block bricht sie den Lauf ab.</summary>
+    BuildDeploymentCheck: string;
+    /// <summary>Quelltextstand vor dem Build in eine Include-Datei schreiben (build.sourceInfo, #2628, #532): Commit,
+    /// Branch, geänderte Dateien, Datum, Konfiguration und Plattform als Konstanten für {$I Projekt.BuildInfo.inc}.
+    /// </summary>
+    BuildSourceInfo: Boolean;
+    /// <summary>Name der Include-Datei (build.sourceInfo.file), relativ zur .dproj; leer =
+    /// &lt;Projekt&gt;.BuildInfo.inc.</summary>
+    BuildSourceInfoFile: string;
+    /// <summary>Schlüssel der Versionsinformationen, der für den Build „Branch Commit“ trägt
+    /// (build.sourceInfo.versionKey); leer = keiner.</summary>
+    BuildSourceInfoVersionKey: string;
+    /// <summary>Build-Nummer der Versionsinformationen mit jedem Build um eins erhöhen
+    /// (build.sourceInfo.incrementBuild, #532).</summary>
+    BuildSourceInfoIncrement: Boolean;
     /// <summary>Konfigurationen, die außer „Release“ als Release gelten (build.releaseConfigs), durch Komma
     /// getrennt.</summary>
     ReleaseConfigs: string;
@@ -420,6 +450,10 @@ type
     procedure Exchange(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Tests (tests.*).</summary>
     procedure DefaultTests;
+    /// <summary>Vorgaben der Einstellungen zu Compilerschaltern, Meldungsfenster und Error Insight.</summary>
+    procedure DefaultCompilerMessages;
+    /// <summary>Austausch der Einstellungen zu Compilerschaltern, Meldungsfenster und Error Insight.</summary>
+    procedure ExchangeCompilerMessages(const AIo: TAtlasSettingsExchange);
     /// <summary>Einstellungen der Tests (tests.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTests(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Projektaufgaben (tasks.*).</summary>
@@ -430,6 +464,10 @@ type
     procedure DefaultSummary;
     /// <summary>Einstellungen der Zusammenfassung (build.summary*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeSummary(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Prüfung von SDK und Bereitstellung (buildPipeline.sdkCheck, .deploymentCheck).</summary>
+    procedure DefaultDelivery;
+    /// <summary>Einstellungen der Prüfung von SDK und Bereitstellung über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeDelivery(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben des Release-Wächters (build.release*).</summary>
     procedure DefaultRelease;
     /// <summary>Einstellungen des Release-Wächters (build.release*) über AIo lesen bzw. schreiben.</summary>
@@ -507,9 +545,7 @@ begin
   Result.ShowInterfaceCost := True;
   Result.DefaultSummary;
   Result.BuildWarningsAsErrors := '';
-  Result.BuildCompilerSwitches := True;
-  Result.BuildSwitchesInStatusBar := False;
-  Result.BuildDimFollowUpErrors := True;
+  Result.DefaultCompilerMessages;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -517,6 +553,7 @@ begin
   Result.BuildNotifyAfterSeconds := TAtlasLongBuild.cDefaultSeconds;
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
+  Result.DefaultDelivery;
   Result.DefaultRelease;
   Result.TestsEnabled := True;
   Result.BuildToolsEnabled := True;
@@ -546,6 +583,10 @@ begin
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
   BuildNotifyAfterSeconds := EnsureRange(BuildNotifyAfterSeconds, 0, TAtlasLongBuild.cMaxSeconds);
+  BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
+    BuildDeploymentCheck)];
+  BuildSourceInfoFile := Trim(BuildSourceInfoFile);
+  BuildSourceInfoVersionKey := Trim(BuildSourceInfoVersionKey);
   BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
     TAtlasBuildPipelineSettings.cCompareMaxPercent);
   BuildSummaryDurationPercent := EnsureRange(BuildSummaryDurationPercent,
@@ -620,9 +661,7 @@ begin
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);
   ExchangeSummary(AIo);
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
-  AIo.Flag('BuildCompilerSwitches', BuildCompilerSwitches);
-  AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
-  AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
+  ExchangeCompilerMessages(AIo);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);
@@ -630,6 +669,7 @@ begin
   AIo.Number('BuildNotifyAfterSeconds', BuildNotifyAfterSeconds);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
+  ExchangeDelivery(AIo);
   ExchangeRelease(AIo);
   AIo.Flag('TestsEnabled', TestsEnabled);
   AIo.Flag('BuildToolsEnabled', BuildToolsEnabled);
@@ -678,6 +718,26 @@ begin
   AIo.Number('BuildSummaryDurationPercent', BuildSummaryDurationPercent);
 end;
 
+procedure TAtlasPluginBuildSettings.DefaultDelivery;
+begin
+  BuildSdkCheck := True;
+  BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildGate.Warn];
+  BuildSourceInfo := False;
+  BuildSourceInfoFile := '';
+  BuildSourceInfoVersionKey := '';
+  BuildSourceInfoIncrement := False;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeDelivery(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('BuildSdkCheck', BuildSdkCheck);
+  AIo.Text('BuildDeploymentCheck', BuildDeploymentCheck);
+  AIo.Flag('BuildSourceInfo', BuildSourceInfo);
+  AIo.Text('BuildSourceInfoFile', BuildSourceInfoFile);
+  AIo.Text('BuildSourceInfoVersionKey', BuildSourceInfoVersionKey);
+  AIo.Flag('BuildSourceInfoIncrement', BuildSourceInfoIncrement);
+end;
+
 procedure TAtlasPluginBuildSettings.DefaultRelease;
 begin
   ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
@@ -692,6 +752,24 @@ begin
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Text('ReleaseDebugUnits', ReleaseDebugUnits);
   AIo.Text('ReleaseVersionSource', ReleaseVersionSource);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultCompilerMessages;
+begin
+  BuildCompilerSwitches := True;
+  BuildSwitchesInStatusBar := False;
+  BuildDimFollowUpErrors := True;
+  BuildErrorInsightCheck := True;
+  BuildErrorInsightOffered := False;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeCompilerMessages(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('BuildCompilerSwitches', BuildCompilerSwitches);
+  AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
+  AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
+  AIo.Flag('BuildErrorInsightCheck', BuildErrorInsightCheck);
+  AIo.Flag('BuildErrorInsightOffered', BuildErrorInsightOffered);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
@@ -735,6 +813,7 @@ begin
   TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
   TestsMutation := False;
   TestsMutationMarks := True;
+  TestsMutationSuggest := True;
   TestsMutationTimeoutSec := cDefaultTestsMutationTimeoutSec;
   TestsProfileWideUnits := cDefaultTestsProfileWideUnits;
   TestsMutationOperators := '';
@@ -782,6 +861,7 @@ begin
   AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
+  AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);
   AIo.Number('TestsMutationTimeoutSec', TestsMutationTimeoutSec);
   AIo.Number('TestsProfileWideUnits', TestsProfileWideUnits);
   AIo.Text('TestsMutationOperators', TestsMutationOperators);
