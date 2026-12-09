@@ -231,6 +231,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Scaling.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Service.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Commands\Atlas.ToolsApi.Commands.ActionHook.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Debugger\Atlas.ToolsApi.Debugger.ProcessEvents.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Debugger\Atlas.ToolsApi.Debugger.Services.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Designer\Atlas.ToolsApi.Designer.View.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Buffer.pas"/>
