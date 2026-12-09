@@ -149,6 +149,20 @@ begin
   ASummary.Build.First := mFirst;
 end;
 
+/// <summary>Tags am HEAD, durch Komma getrennt; '' ohne die Fähigkeit (SVN, keine Versionsverwaltung), ohne Tag und
+/// bei einem Fehler (#2642).</summary>
+function TagsAtHead(const AVcs: IAtlasVersionControl): string;
+var
+  mTags: IAtlasVcsTags;
+  mNames: TArray<string>;
+begin
+  Result := '';
+  if Supports(AVcs, IAtlasVcsTags, mTags) and (mTags.TagsAtHead(mNames) = TAtlasVcsOutcome.Ok) then
+  begin
+    Result := string.Join(',', mNames);
+  end;
+end;
+
 class function TAtlasProjectRecording.Probe(const AVcs: IAtlasVersionControl; ANowUtc: TDateTime;
   out AState: TAtlasProjectVcs): Boolean;
 begin
@@ -187,6 +201,7 @@ begin
   AState.At := ANowUtc;
   AState.Kind := LowerCase(AtlasVcsKindName(AVcs.Kind));
   AState.Branch := mHead.Branch;
+  AState.Tags := TagsAtHead(AVcs);
   AState.Revision := mHead.Revision;
   AState.Ahead := mHead.Ahead;
   AState.Behind := mHead.Behind;

@@ -23,6 +23,9 @@ type
     procedure ProbeReadsHeadAndChanges;
     [Test]
     procedure ProbeWithoutWorkingCopyIsNone;
+    /// <summary>Tags am HEAD (#2642) kommen in die Zusammenfassung; ohne die Fähigkeit oder bei Fehler leer.</summary>
+    [Test]
+    procedure ProbeReadsTagsAtHead;
     [Test]
     procedure ProbeFailureKeepsStoredState;
     [Test]
@@ -70,6 +73,14 @@ type
     function ChangeMarker: string;
   end;
 
+  /// <summary>Git mit Tags (IAtlasVcsTags).</summary>
+  TFakeTagsVcs = class(TFakeVcs, IAtlasVcsTags)
+  public
+    FTagsOutcome: TAtlasVcsOutcome;
+    FTags: TArray<string>;
+    function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
+  end;
+
 function VcsChange(const APath, AOldPath: string): TAtlasVcsChange;
 begin
   Result := Default(TAtlasVcsChange);
@@ -84,6 +95,14 @@ begin
   Result.HasSummary := True;
 end;
 
+
+{ TFakeTagsVcs }
+
+function TFakeTagsVcs.TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
+begin
+  ATags := FTags;
+  Result := FTagsOutcome;
+end;
 
 { TFakeVcs }
 
@@ -255,6 +274,30 @@ begin
   mFake.FChangesOutcome := TAtlasVcsOutcome.Ok;
   Assert.IsTrue(TAtlasProjectRecording.Probe(mVcs, 46000, mState));
   Assert.AreEqual('svn', mState.Kind);
+end;
+
+procedure TAtlasProjectRecordingTests.ProbeReadsTagsAtHead;
+var
+  mFake: TFakeTagsVcs;
+  mVcs: IAtlasVersionControl;
+  mState: TAtlasProjectVcs;
+begin
+  mFake := TFakeTagsVcs.Create;
+  mVcs := mFake;
+  mFake.FKind := TAtlasVcsKind.Git;
+  mFake.FHeadOutcome := TAtlasVcsOutcome.Ok;
+  mFake.FChangesOutcome := TAtlasVcsOutcome.Ok;
+  mFake.FHead := TAtlasVcsHead.Empty;
+  mFake.FHead.Branch := 'main';
+  mFake.FTagsOutcome := TAtlasVcsOutcome.Ok;
+  mFake.FTags := TArray<string>.Create('v2.1.0', 'v2.1.0-rc1');
+  Assert.IsTrue(TAtlasProjectRecording.Probe(mVcs, 46000, mState));
+  Assert.AreEqual('v2.1.0,v2.1.0-rc1', mState.Tags);
+  // Abfrage der Tags scheitert: der Stand gilt trotzdem, nur ohne Tags.
+  mFake.FTagsOutcome := TAtlasVcsOutcome.TimedOut;
+  Assert.IsTrue(TAtlasProjectRecording.Probe(mVcs, 46000, mState));
+  Assert.AreEqual('main', mState.Branch);
+  Assert.AreEqual('', mState.Tags);
 end;
 
 procedure TAtlasProjectRecordingTests.ProbeWithoutWorkingCopyIsNone;

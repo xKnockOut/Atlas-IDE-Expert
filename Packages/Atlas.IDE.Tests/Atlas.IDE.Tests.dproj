@@ -130,6 +130,8 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationShadow.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationResults.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationPlan.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationReach.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationReachTexts.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Contract.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.MutationFlow.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Approval.pas"/>
