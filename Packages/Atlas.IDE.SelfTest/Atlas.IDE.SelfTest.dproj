@@ -130,6 +130,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Sets.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Run.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Session.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.AutoRun.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Module.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.LogTail.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Texts.pas"/>

@@ -4252,6 +4252,7 @@ uses
   Mcp.ImplementationTools in '..\Application\Source\Features\Mcp\Mcp.ImplementationTools.pas',
   Mcp.IndexTools in '..\Application\Source\Features\Mcp\Mcp.IndexTools.pas',
   Mcp.LastTests in '..\Application\Source\Features\Mcp\Mcp.LastTests.pas',
+  Mcp.LastSelfTest in '..\Application\Source\Features\Mcp\Mcp.LastSelfTest.pas',
   Mcp.Paths in '..\Application\Source\Features\Mcp\Mcp.Paths.pas',
   Mcp.ProfileTools in '..\Application\Source\Features\Mcp\Mcp.ProfileTools.pas',
   Mcp.Prompts in '..\Application\Source\Features\Mcp\Mcp.Prompts.pas',
@@ -4277,6 +4278,7 @@ uses
   Mcp.Tools.BuildTest in '..\Application\Source\Features\Mcp\Tools\Mcp.Tools.BuildTest.pas',
   Mcp.Tools.Build in '..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Build.pas',
   Mcp.Tools.TestRun in '..\Application\Source\Features\Mcp\Tools\Mcp.Tools.TestRun.pas',
+  Mcp.Tools.SelfTest in '..\Application\Source\Features\Mcp\Tools\Mcp.Tools.SelfTest.pas',
   Mcp.Tools.TestDesign in '..\Application\Source\Features\Mcp\Tools\Mcp.Tools.TestDesign.pas',
   Mcp.Tools.Debug in '..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Debug.pas',
   Mcp.Tools.IdeContext in '..\Application\Source\Features\Mcp\Tools\Mcp.Tools.IdeContext.pas',
@@ -4315,6 +4317,7 @@ uses
   Mcp.TestTools.Tests in 'Application\Features\Mcp\Mcp.TestTools.Tests.pas',
   Mcp.ProfileTools.Tests in 'Application\Features\Mcp\Mcp.ProfileTools.Tests.pas',
   Mcp.LastTests.Tests in 'Application\Features\Mcp\Mcp.LastTests.Tests.pas',
+  Mcp.LastSelfTest.Tests in 'Application\Features\Mcp\Mcp.LastSelfTest.Tests.pas',
   Mcp.IdeContext.Tests in 'Application\Features\Mcp\Mcp.IdeContext.Tests.pas',
   Mcp.ReportTools.Tests in 'Application\Features\Mcp\Mcp.ReportTools.Tests.pas',
   Atlas.Text.Profile.Tests in 'Text\Atlas.Text.Profile.Tests.pas',
@@ -5444,6 +5447,9 @@ uses
   Lsp.MinimalCase.Tests in 'Application\Features\Lsp\Lsp.MinimalCase.Tests.pas',
   Rules.Providers.MinimalCase in '..\Application\Source\Features\Rules\Rules.Providers.MinimalCase.pas',
   Rules.Providers.MinimalCase.Tests in 'Application\Features\Rules\Rules.Providers.MinimalCase.Tests.pas',
+  Atlas.IDE.SelfTest.Shell.AutoRun in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.AutoRun.pas',
+  Atlas.IDE.SelfTest.Shell.TestEnvironment in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.TestEnvironment.pas',
+  Atlas.IDE.SelfTest.Shell.AutoRun.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.AutoRun.Tests.pas',
   Core.Linter.Patterns in '..\Application\Source\Core\Core.Linter.Patterns.pas',
   Core.Linter.Patterns.Tests in 'Application\Core\Core.Linter.Patterns.Tests.pas';
 

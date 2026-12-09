@@ -1143,6 +1143,7 @@ Core.DocBrowser.Projects.Tests
 Mcp.TestTools.Tests
 Mcp.ProfileTools.Tests
 Mcp.LastTests.Tests
+Mcp.LastSelfTest.Tests
 Mcp.IdeContext.Tests
 Mcp.ReportTools.Tests
 Atlas.Common.Diagnostics.RuntimeReport.Tests
@@ -2138,4 +2139,5 @@ Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
+Atlas.IDE.SelfTest.Shell.AutoRun.Tests
 Core.Linter.Patterns.Tests

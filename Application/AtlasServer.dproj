@@ -937,6 +937,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.ImplementationTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.IndexTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.LastTests.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.LastSelfTest.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Paths.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.ProfileTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Prompts.pas"/>
@@ -960,6 +961,7 @@
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.BuildTest.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Build.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.TestRun.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.SelfTest.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.TestDesign.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Debug.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IdeContext.pas"/>
