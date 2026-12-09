@@ -397,6 +397,8 @@ Adapters.Mcp.Workspace.Tests
 Adapters.Mcp.Process.Tests
 Adapters.Mcp.Vcs.Tests
 Adapters.Mcp.AffectedTests.Tests
+Adapters.Sbom.Files.Tests
+Adapters.Mcp.Sbom.Tests
 Adapters.Mcp.DeadCode.Tests
 Adapters.Mcp.Conventions.Tests
 Atlas.Common.Compiler.MessageTexts.Tests
@@ -420,6 +422,8 @@ Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
 Core.Linter.DocCoverage.Tests
+Core.Sbom.Tests
+Core.Linter.Sbom.Tests
 Core.Linter.IndexCoverage.Tests
 Core.IndexGapStatus.Tests
 Core.Linter.ProjectIndex.Tests
@@ -510,10 +514,13 @@ Rules.Builtin.CompilerTraps.Rtl.Tests
 Rules.Builtin.CompilerTraps.Scopes.Tests
 Rules.Builtin.CompilerTraps.MethodRefs.Tests
 Rules.Builtin.LineBreaks.Tests
+Rules.Builtin.Comparisons.Tests
 Rules.Builtin.Lists.Shared.Tests
 Rules.Builtin.Lists.Tests
 Rules.Builtin.Lists.BeyondKnownCount.Tests
 Rules.Builtin.Lists.EqualsCount.Tests
+Rules.Builtin.Lists.Facts.Tests
+Rules.Builtin.Lists.NegativeCheck.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
@@ -530,6 +537,7 @@ Rules.Builtin.Constants.Types.Tests
 Rules.Builtin.Credentials.Tests
 Rules.Builtin.DataBinding.Tests
 Rules.Builtin.Database.Statements.Tests
+Rules.Builtin.Database.VariantNull.Tests
 Rules.Builtin.Declarations.Defaults.Tests
 Rules.Builtin.Declarations.FieldOrder.Tests
 Rules.Builtin.Declarations.Includes.Tests
@@ -705,6 +713,9 @@ Atlas.Common.Http.Messages.Tests
 Atlas.Common.Http.Server.Tests
 Atlas.Common.Index.Freshness.Tests
 Atlas.Common.Todos.Keywords.Tests
+Atlas.Common.RuntimeFiles.Tests
+Atlas.Common.Sbom.Tests
+Atlas.Common.Sbom.Format.Tests
 Atlas.Common.Todos.Scanner.Tests
 Atlas.Common.Updates.Apply.Tests
 Atlas.Common.Updates.ManifestSignature.Tests
@@ -1262,6 +1273,7 @@ Shell.Mcp.RefactorSources.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
 Shell.Composition.SearchCommands.Tests
+Shell.Composition.Sbom.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
@@ -1302,6 +1314,8 @@ Atlas.IDE.Editor.Refactoring.MethodPlacement.Tests
 Atlas.IDE.Editor.Refactoring.MissingUnit.Tests
 Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
+Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.Tests
+Atlas.IDE.Rules.FalseAlarm.Report.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
 Atlas.Common.Index.Gaps.Tests
