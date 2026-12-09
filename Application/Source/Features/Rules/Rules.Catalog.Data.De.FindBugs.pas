@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..699] of string = (
+  cCatalogLinesDeFindBugs: array[0..722] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -568,11 +568,14 @@ const
     '    },',
     '{',
     '      "id": "unchecked-conversion",',
-    '      "name": "Umwandlung einer Benutzereingabe ohne Prüfung",',
-    '      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime oder StrToCurr direkt auf einer Benutzereingabe (Edit.Text, Grid.Cells[...], Memo.Lines[...], auch in Trim) außerhalb d' +
-    'es try-Teils eines try/except. Eine Fehleingabe löst EConvertError mit englischer Meldung aus. try/finally gilt nicht als Schutz. Konfidenz mittel. Schnellkorrektur für X := StrToInt(Edit.Text); als e' +
-    'igene Anweisung, wenn X eine Variable oder ein Feld des passenden Typs ist: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create(''X ist keine Zahl''). format-without-settings meldet zusätzl' +
-    'ich landesabhängige Umwandlungen ohne TFormatSettings. Die Optionen functions und sources wählen die geprüften Umwandlungen und die Eigenschaften, die als Eingabe gelten.",',
+    '      "name": "Umwandlung einer Eingabe von außen ohne Prüfung",',
+    '      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime oder StrToCurr direkt auf einer Eingabe von außen (Edit.Text, Grid.Cells[...], Memo.Lines[...], auch in Trim) außerhalb' +
+    ' des try-Teils eines try/except. Eingaben kommen auch aus INI-Dateien und der Registry (ReadString), Listeneinträgen (Values[...], ValueFromIndex[...]), der Kommandozeile (ParamStr), der Umgebung (Get' +
+    'EnvironmentVariable), JSON (TJSONValue.Value) und Datenbankfeldern (TField.AsString). Eine Fehleingabe oder ein leerer Wert löst EConvertError mit englischer Meldung aus. try/finally gilt nicht als Sc' +
+    'hutz. Konfidenz mittel. Schnellkorrektur für X := StrToInt(Edit.Text); als eigene Anweisung, wenn X eine Variable oder ein Feld des passenden Typs ist: if not TryStrToInt(Edit.Text, X) then raise ECon' +
+    'vertError.Create(''X ist keine Zahl''). Bei StrToInt(Ini.ReadString(S, K, ''8080'')) mit einer Zahl als Vorgabe ist die sichere Schnellkorrektur Ini.ReadInteger(S, K, 8080); sie liefert bei einem leeren o' +
+    'der ungültigen Wert die Vorgabe, statt eine Ausnahme auszulösen. format-without-settings meldet zusätzlich landesabhängige Umwandlungen ohne TFormatSettings; conversion-always-fails meldet Umwandlunge' +
+    'n, deren festes Argument immer scheitert. Die Optionen functions und sources wählen die geprüften Umwandlungen und die Quellen, die als Eingabe gelten.",',
     '      "options": [',
     '        {',
     '          "name": "functions",',
@@ -580,9 +583,22 @@ const
     '        },',
     '        {',
     '          "name": "sources",',
-    '          "description": "Eigenschaften, die als Benutzereingabe gelten."',
+    '          "description": "Quellen, die als Eingabe von außen gelten: ein Eigenschaftsname (Text, Cells, Values), ein Routinenname (ParamStr) oder Typ.Mitglied (TIniFile.ReadString, TField.AsString), L' +
+    'etzteres über die Deklaration aufgelöst."',
     '        }',
     '      ]',
+    '    },',
+    '{',
+    '      "id": "conversion-always-fails",',
+    '      "name": "Umwandlung mit festem Argument scheitert immer",',
+    '      "description": "StrToInt, StrToInt64, StrToUInt, StrToUInt64, EncodeDate, EncodeTime, EncodeDateTime, StrToBool oder StringToGUID mit festen Argumenten (Literale, Konstanten der Unit und +), die' +
+    ' immer EConvertError auslösen: ein Text, der keine Zahl ist oder den Bereich des Typs sprengt (dezimal und hexadezimal), ein Datum außerhalb des Kalenders (Schaltjahre beachtet, auch wenn nur ein Teil' +
+    ' der Argumente feststeht, etwa Monat 13, 31. April oder 30. Februar), eine Uhrzeit außerhalb von 0..23:0..59:0..59.0..999, bei StrToBool ein Text außer True, False und Zahlen und eine ungültige GUID. ' +
+    'Still bleibt die Regel bei Variablen, im try-Teil eines try/except, in einer Methode, die an WillRaise, Throws, CheckException oder ExpectException geht, in einem Test mit [WillRaise] oder [ExpectedEx' +
+    'ception], bei einer eigenen Routine gleichen Namens im Projekt und wenn die Unit TrueBoolStrs ändert. Konfidenz hoch. Es gibt keine Schnellkorrektur, weil der richtige Wert unbekannt ist. Das landesab' +
+    'hängige StrToFloat(''1.5'') meldet format-without-settings; unchecked-conversion meldet Umwandlungen von Eingaben von außen.",',
+    '      "bad": "mDatum := EncodeDate(2026, 2, 30);\nmPort := StrToInt('''');",',
+    '      "good": "mDatum := EncodeDate(2028, 2, 29);\nmPort := StrToIntDef('''', 8080);"',
     '    },',
     '{',
     '      "id": "dictionary-get-without-check",',
@@ -824,6 +840,23 @@ const
     '      ]',
     '    },',
     '{',
+    '      "id": "inactive-branch-syntax",',
+    '      "name": "Syntaxfehler in einem inaktiven Zweig",',
+    '      "description": "Code in einem Zweig der bedingten Kompilierung, der für die aktive Konfiguration nicht gilt ({$IFDEF RELEASE} beim Arbeiten in Debug, {$IFDEF WIN32} unter Win64), sieht der Compi' +
+    'ler nie; ein Syntaxfehler darin fällt erst auf, wenn jemand die andere Konfiguration baut. Die Regel liest die Datei noch einmal unter Symbolen, die einen solchen Zweig einschalten (je ein Lauf je Sym' +
+    'bol, das die Bedingungen der inaktiven Zweige nennen, höchstens acht), und meldet den ersten Syntaxfehler je Zweig als Warnung mit dem Hinweis „nur aktiv in: Release“, „nur aktiv mit Symbol X“ oder „n' +
+    'ur aktiv ohne Symbol X“. Über mehrere Zweige verteilte begin/end-Paare werden zusammen mit dem jeweils geltenden Gegenstück gelesen und lösen keinen Fehlalarm aus; Fehler, die es auch in der aktiven K' +
+    'onfiguration gibt, und Fehler außerhalb des Zweigs meldet die Regel nicht. Nicht geprüft werden Zweige, deren Bedingung ein ignoriertes Symbol nennt (Option ignoreSymbols, Vorgabe NEVER und FPC), und ' +
+    'Zweige, die sich durch kein Symbol einschalten lassen ({$IF False}, {$IF CompilerVersion >= 30}). Die Regel findet nur Syntaxfehler, ohne Compiler; Typ- und Namensfehler in der anderen Konfiguration b' +
+    'raucht weiterhin einen echten Bau.",',
+    '      "options": [',
+    '        {',
+    '          "name": "ignoreSymbols",',
+    '          "description": "Symbole, deren Zweige nicht geprüft werden: Ein Zweig, dessen Bedingung eines davon nennt, wird übergangen. Ersetzt die Vorgabe; eine leere Liste prüft jeden Zweig."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
     '      "id": "destructor-not-nil-safe",',
     '      "name": "Destruktor benutzt Felder, die nil sein können",',
     '      "description": "Wirft ein Konstruktor, ruft Delphi sofort den Destruktor auf, obwohl noch nicht alle Felder angelegt sind. Gemeldet wird ein Zugriff im Destruktor (oder in einer privaten Methode' +
@@ -1015,6 +1048,19 @@ const
     ' ein eigenes FindIndex, gelten für jedes Objekt. Ersetzt die Vorgabe; eine leere Liste schaltet die Regel ab."',
     '        }',
     '      ]',
+    '    },',
+    '{',
+    '      "id": "sorted-list-modify",',
+    '      "name": "Insert, Move, Exchange oder Zuweisung an eine sortierte TStringList",',
+    '      "description": "Eine TStringList mit Sorted := True lehnt Insert, InsertObject, Move, Exchange und das Setzen von Strings[I] (oder der Standardeigenschaft [I]) mit EStringListError „Operation no' +
+    't allowed on sorted list“ ab; mit Duplicates = dupError scheitert außerdem jedes Add eines Werts, der schon drin ist („List does not allow duplicates“). Gemeldet wird nur, solange die Sortierung siche' +
+    'r bekannt ist: Die Regel beginnt hinter X.Sorted := True oder X := TStringList.Create(Duplicates, True, ...) in derselben Routine (lokale Variable) oder Methode (Feld) und folgt dem geraden Stück Code' +
+    ': begin-end-Blöcke, den Zweigen eines if (ein Zweig, der den Zustand ändert, beendet die Verfolgung) und dem Rumpf eines try ... finally. Sorted := False und jeder Gebrauch der Liste, der nicht bekann' +
+    't ist, beenden sie: Übergabe als Argument, Zuweisung an eine andere Variable, Assign, LoadFrom..., Sort, eine Schleife, ein case oder with, die sie nennen, und bei Feldern und globalen Variablen jede ' +
+    'Anweisung, die die Liste nicht nennt oder eine eigene Methode aufruft. Add, AddObject, Find, IndexOf, Delete, Clear, Count, Objects[I] und das Lesen von Strings[I] stören die Sortierung nicht. Duplika' +
+    'te: das zweite Add desselben Zeichenketten-Literals, solange Duplicates = dupError gilt (aus dem Konstruktor oder aus Duplicates := dupError vor oder hinter Sorted := True); Delete und Clear vergessen' +
+    ' die eingetragenen Werte. Auch THashedStringList; still bei unbekannten Typen und eigenen Ableitungen (die Insert überschreiben können). Felder über Methoden hinweg (Sorted im Konstruktor gesetzt) wer' +
+    'den nicht verfolgt. Konfidenz hoch. Korrektur (nicht sicher): Insert(I, S) wird zu Add(S), InsertObject(I, S, O) zu AddObject(S, O); Move und Exchange haben keine."',
     '    },',
     '{',
     '      "id": "ignored-result",',

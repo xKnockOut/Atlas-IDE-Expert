@@ -38,6 +38,32 @@ type
     procedure Keep(const AKey, AFingerprint: string; AValue: TObject);
   end;
 
+  /// <summary>Eine Bibliothek eines Projekts, die in der Stückliste unvollständig ist (#3614): Es fehlt die Version
+  /// oder die Lizenz, weder erkannt noch in sbom.components eingetragen.</summary>
+  TCheckLibrary = record
+    /// <summary>Name der Komponente in der Stückliste, meist der Ordnername.</summary>
+    Name: string;
+    /// <summary>Wurzelordner der Bibliothek (absolut).</summary>
+    Folder: string;
+    /// <summary>Zahl der Units der Bibliothek, die das Projekt verwendet.</summary>
+    UnitCount: Integer;
+    /// <summary>Erkannte oder eingetragene Version; '' = fehlt.</summary>
+    Version: string;
+    /// <summary>Erkannte oder eingetragene Lizenz (SPDX-Ausdruck); '' = fehlt.</summary>
+    License: string;
+    /// <summary>Datei, aus der die Lizenz erkannt wurde (COPYING); '' = nicht erkannt.</summary>
+    LicenseFile: string;
+  end;
+
+  /// <summary>Die unvollständigen Bibliotheken eines Projekts (#3614), vom Host aus derselben Stückliste wie
+  /// --sbom gerechnet; jeder Aufruf kann Dateien lesen und Git befragen.</summary>
+  ICheckLibraries = interface
+    ['{7A3C5E19-2B84-4D60-9F1A-C5E28B0D7436}']
+    /// <summary>Bibliotheken des Projekts mit Hauptquelltext AMainSource (.dpr/.dpk), denen Version oder Lizenz
+    /// fehlt; nil, wenn alle vollständig sind oder die Stückliste sich nicht bilden lässt.</summary>
+    function Incomplete(const AMainSource: string): TArray<TCheckLibrary>;
+  end;
+
   /// <summary>Dienste des Projekts für die Prüfung (#1112): Symbolindex, Nachladen von Units, Unit-Suche,
   /// Packages, Projekte der Gruppe und Namenskonvention. Ein Weg für LSP-Server, MCP und Linter: Der
   /// Arbeitsbereich liefert sie (TCoreWorkspace.RuleServices), TRuleContext.UseServices trägt sie in den
@@ -72,6 +98,9 @@ type
     Refactorings: TCheckRefactorings;
     /// <summary>Gedächtnis der Regeln über Prüfläufe hinweg; nil = jede Prüfung rechnet neu.</summary>
     Memory: ICheckMemory;
+    /// <summary>Unvollständige Bibliotheken des Projekts für sbom-component-incomplete (#3614); nil = unbekannt.
+    /// </summary>
+    Libraries: ICheckLibraries;
   end;
 
   /// <summary>Projekt einer geprüften Datei (#943); Default = unbekannt.</summary>

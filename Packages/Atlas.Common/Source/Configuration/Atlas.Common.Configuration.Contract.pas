@@ -428,6 +428,9 @@ type
     OnSave: Boolean;
     /// <summary>compiler.backend (#261); Vorgabe Auto.</summary>
     Backend: TCompilerBackendSetting;
+    /// <summary>compiler.trapCatalog (#2618): JSON-Datei mit den Fallen des Projekts (Ursachen zu Compilermeldungen),
+    /// relativ zum Ordner der atlas.json oder absolut; leer = keine.</summary>
+    TrapCatalog: string;
     class function Default: TCompilerSettings; static;
   end;
 
@@ -707,6 +710,22 @@ type
     Use: string;
   end;
 
+  /// <summary>Eintrag aus sbom.components (#3614): Angaben zu einer Bibliothek, die der Erkennung vorgehen.</summary>
+  TSbomComponentSetting = record
+    /// <summary>Maske auf den Ordner der Bibliothek wie ein Glob (* ohne Trenner, ** über Ordner, ? ein Zeichen), "/"
+    /// wie "\", ohne Groß-/Kleinschreibung; Makros wie $(BDSCatalogRepository) löst der Host vorher auf.</summary>
+    Match: string;
+    Name: string;
+    /// <summary>'' = nicht angegeben (die Erkennung gilt).</summary>
+    Version: string;
+    /// <summary>SPDX-Ausdruck in der Schreibweise der SPDX-Liste (MIT, MPL-1.1 OR LGPL-2.1-or-later); '' = nicht
+    /// angegeben.</summary>
+    License: string;
+    Supplier: string;
+    /// <summary>Package-URL (pkg:github/pyscripter/synedit@2.1.6); '' = nicht angegeben.</summary>
+    Purl: string;
+  end;
+
   /// <summary>Eigener MCP-Prompt aus mcp.customPrompts (#1357): Text mit Platzhaltern {argument} und
   /// eingebettete Inhalte aus Include.</summary>
   TMcpCustomPrompt = record
@@ -801,6 +820,9 @@ type
     /// <summary>Stufe der Prüfung vor dem Compile je Branch (build.gateByBranch, #2634) als JSON-Objekt (Text),
     /// sonst ''. Auswerten tut sie das Plugin; der Server prüft nur die Datei.</summary>
     BuildGateByBranch: string;
+    /// <summary>Angaben je Bibliothek für die Stückliste (sbom.components, #3614); Einträge des Projekts stehen vor
+    /// denen der globalen Einstellungen (die Listen werden beim Zusammensetzen der Ebenen verbunden).</summary>
+    SbomComponents: TArray<TSbomComponentSetting>;
     /// <summary>Persönliche Tracker-Verbindungen (issues.connections, #1260) als JSON-Liste (Text), sonst ''.
     /// Nutzen tut sie das Plugin; der Server prüft nur die Datei.</summary>
     IssueConnections: string;
@@ -1364,6 +1386,7 @@ class function TCompilerSettings.Default: TCompilerSettings;
 begin
   Result.OnSave := False;
   Result.Backend := TCompilerBackendSetting.Auto;
+  Result.TrapCatalog := '';
 end;
 
 { TRefactoringSettings }

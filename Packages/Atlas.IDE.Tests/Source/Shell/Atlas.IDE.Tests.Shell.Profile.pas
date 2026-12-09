@@ -89,7 +89,7 @@ begin
       end;
       mKey := Default(TAtlasTestKey);
       mKey.Method := AMethod;
-      Result := mTests.TallyOf(AUnitName, AFixture, TArray<TAtlasTestKey>.Create(mKey),
+      Result := mTests.Report.TallyOf(AUnitName, AFixture, TArray<TAtlasTestKey>.Create(mKey),
         TAtlasTestRun.StaleOf(nil, AUnitName, AFixture));
     end;
 end;

@@ -67,6 +67,9 @@ type
     /// <summary>#1919: hover.signatureParams mit Vorgabe an.</summary>
     [Test]
     procedure HoverSignatureParamsRoundTrip;
+    /// <summary>#2618: hover.explainAtLocation ist an und lässt sich abschalten.</summary>
+    [Test]
+    procedure HoverExplainAtLocationRoundTrip;
     /// <summary>#54: hover.explainMessages ist an und lässt sich abschalten.</summary>
     [Test]
     procedure HoverExplainMessagesRoundTrip;
@@ -169,6 +172,7 @@ begin
   Assert.AreEqual($C052, ASettings.TestsListsRunKey, 'Testliste mit Strg+Alt+R (#2167)');
   Assert.IsTrue(ASettings.EditorStatusBarTests, 'Teststand in der Statusleiste standardmäßig an (#1777)');
   Assert.AreEqual(500, ASettings.TestsSlowMs, 'langsam ab 500 ms (#1772)');
+  Assert.AreEqual(60, ASettings.TestsTestTimeoutSec, 'Zeitgrenze je Test 60 s (#2397)');
   Assert.IsTrue(ASettings.TestsLeaks, 'Lecks je Test standardmäßig an (#1774)');
   Assert.AreEqual(20, ASettings.TestsRepeatCount, 'N-mal ausführen: Vorgabe 20 (#1782)');
   Assert.IsTrue(ASettings.TestsFlaky, 'wackelnde Tests standardmäßig an (#1773)');
@@ -207,6 +211,7 @@ begin
   Assert.IsTrue(ASettings.CodeLensTests, 'Code Lens „Test ausführen“ standardmäßig an (#69)');
   Assert.IsTrue(ASettings.TestCoverage, 'Testabdeckung in der Rinne standardmäßig an (#275)');
   Assert.IsTrue(ASettings.TestCoverageBranches, 'Zweigabdeckung in der Rinne standardmäßig an (#2617)');
+  Assert.AreEqual(8, ASettings.TestsProfileWideUnits, 'breit ab 8 Units standardmäßig (#2627)');
   Assert.IsTrue(ASettings.TestRun, 'Tests ausführen standardmäßig da (#69)');
   Assert.IsFalse(ASettings.TestsAfterBuild, 'Tests nach dem Build standardmäßig aus (#69)');
   Assert.IsTrue(ASettings.TestsAffected, 'Betroffene Tests standardmäßig an (#1353)');
@@ -237,6 +242,7 @@ begin
   Assert.IsTrue(ASettings.ShowInterfaceCost, 'build.showInterfaceCost standardmäßig an (#554)');
   Assert.IsTrue(ASettings.BuildCompilerSwitches, 'build.compilerSwitches (#558)');
   Assert.IsFalse(ASettings.BuildSwitchesInStatusBar, 'build.showSwitchesInStatusBar (#558)');
+  Assert.IsTrue(ASettings.BuildDimFollowUpErrors, 'build.dimFollowUpErrors standardmäßig an (#560)');
   Assert.IsTrue(ASettings.StartProfiles, 'Startprofile standardmäßig an (#575)');
   Assert.IsTrue(ASettings.StartProfilesStatusField, 'Startprofil in der Statusleiste standardmäßig an (#575)');
   Assert.IsTrue(ASettings.TestDebug, 'Test debuggen standardmäßig da (#585)');
@@ -420,6 +426,7 @@ begin
   ASettings.TestsLists := False;
   ASettings.TestsListsRunKey := 0;
   ASettings.TestsSlowMs := 1000;
+  ASettings.TestsTestTimeoutSec := 120;
   ASettings.TestsLeaks := False;
   ASettings.TestsRepeatCount := 50;
   ASettings.TestsFlaky := False;
@@ -460,6 +467,7 @@ begin
   ASettings.CodeLensTests := False;
   ASettings.TestCoverage := False;
   ASettings.TestCoverageBranches := False;
+  ASettings.TestsProfileWideUnits := 12;
   ASettings.TestRun := False;
   ASettings.TestsAfterBuild := True;
   ASettings.TestsBuildFirst := False;
@@ -481,6 +489,7 @@ begin
   ASettings.ShowInterfaceCost := False;
   ASettings.BuildCompilerSwitches := False;
   ASettings.BuildSwitchesInStatusBar := True;
+  ASettings.BuildDimFollowUpErrors := False;
   ASettings.StartProfiles := False;
   ASettings.StartProfilesStatusField := False;
 end;
@@ -649,6 +658,7 @@ begin
   Assert.IsFalse(ALoaded.TestsLists, 'tests.lists (#2167)');
   Assert.AreEqual(0, ALoaded.TestsListsRunKey, 'tests.lists.runKey (#2167)');
   Assert.AreEqual(1000, ALoaded.TestsSlowMs, 'tests.slowMs (#1772)');
+  Assert.AreEqual(120, ALoaded.TestsTestTimeoutSec, 'tests.testTimeoutSec (#2397)');
   Assert.IsFalse(ALoaded.TestsLeaks, 'tests.leaks (#1774)');
   Assert.AreEqual(50, ALoaded.TestsRepeatCount, 'tests.repeat.count (#1782)');
   Assert.IsFalse(ALoaded.TestsFlaky, 'tests.flaky (#1773)');
@@ -690,6 +700,7 @@ begin
   Assert.IsFalse(ALoaded.CodeLensTests);
   Assert.IsFalse(ALoaded.TestCoverage, 'tests.coverage (#275)');
   Assert.IsFalse(ALoaded.TestCoverageBranches, 'tests.coverage.branches (#2617)');
+  Assert.AreEqual(12, ALoaded.TestsProfileWideUnits, 'tests.profile.wideUnits (#2627)');
   Assert.IsFalse(ALoaded.TestRun);
   Assert.IsTrue(ALoaded.TestsAfterBuild);
   Assert.IsFalse(ALoaded.TestsBuildFirst);
@@ -711,6 +722,7 @@ begin
   Assert.IsFalse(ALoaded.ShowInterfaceCost, 'build.showInterfaceCost (#554)');
   Assert.IsFalse(ALoaded.BuildCompilerSwitches);
   Assert.IsTrue(ALoaded.BuildSwitchesInStatusBar);
+  Assert.IsFalse(ALoaded.BuildDimFollowUpErrors, 'build.dimFollowUpErrors (#560)');
   Assert.IsFalse(ALoaded.StartProfiles);
   Assert.IsFalse(ALoaded.StartProfilesStatusField);
 end;
@@ -881,6 +893,7 @@ begin
   ASettings.ProblemsLiveDelayMs := 900;
   ASettings.FixBulk := False;
   ASettings.ProblemsReportFalseAlarm := False;
+  ASettings.FixCompilerBulk := False;
   ASettings.HoverProblemActions := False;
   ASettings.ProblemsMessageList := True;
   ASettings.ProblemsCompilerMerge := 'both';
@@ -905,6 +918,7 @@ begin
   Assert.AreEqual(900, ALoaded.ProblemsLiveDelayMs);
   Assert.IsFalse(ALoaded.FixBulk);
   Assert.IsFalse(ALoaded.ProblemsReportFalseAlarm);
+  Assert.IsFalse(ALoaded.FixCompilerBulk);
   Assert.IsFalse(ALoaded.HoverProblemActions);
   Assert.AreEqual('both', ALoaded.ProblemsCompilerMerge);
   Assert.IsFalse(ALoaded.ProblemsShowCompilerCode);
@@ -961,6 +975,7 @@ begin
   Assert.AreEqual($C050, mSettings.ProblemsWindowKey, 'Strg+Alt+P');
   Assert.IsTrue(mSettings.FixBulk, 'Sammelkorrektur (#1352) an');
   Assert.IsTrue(mSettings.ProblemsReportFalseAlarm, 'Fehlalarm melden (#2604) an');
+  Assert.IsTrue(mSettings.FixCompilerBulk, 'Compilerkorrekturen (#2631) an');
   Assert.IsTrue(mSettings.HoverProblemActions);
   Assert.IsFalse(mSettings.ProblemsMessageList, 'Meldungsfenster-Gruppe seit dem Prüffenster aus');
   // Gruppe „Compiler vorab“ (#1024).
@@ -1250,6 +1265,13 @@ begin
   ASettings.TestsFromDebugStopMaxArray := 5000;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsFromDebugStopMaxArray, ASettings.TestsFromDebugStopMaxArray);
+  // tests.profile.wideUnits (#2627): 1 bis 200.
+  ASettings.TestsProfileWideUnits := 0;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsProfileWideUnits, ASettings.TestsProfileWideUnits);
+  ASettings.TestsProfileWideUnits := 5000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsProfileWideUnits, ASettings.TestsProfileWideUnits);
   // tests.untested.warnPercent (#1783): 0 bis 100.
   ASettings.TestsUntestedWarnPercent := -5;
   ASettings.Normalize;
@@ -1271,6 +1293,14 @@ begin
   ASettings.TestsSlowMs := 100000;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowMs, ASettings.TestsSlowMs);
+  // tests.testTimeoutSec (#2397): 0 (aus) bis 3600.
+  ASettings.TestsTestTimeoutSec := -5;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
+  Assert.AreEqual(0, TAtlasPluginSettings.cMinTestsTestTimeoutSec, '0 schaltet die Zeitgrenze ab');
+  ASettings.TestsTestTimeoutSec := 100000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
   CheckTestsRunClamps(ASettings);
 end;
 
@@ -1587,6 +1617,22 @@ begin
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.HoverSignatureParams);
+end;
+
+procedure TAtlasPluginSettingsTests.HoverExplainAtLocationRoundTrip;
+var
+  mStore: IAtlasSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.HoverExplainAtLocation);
+  mStore := TMemoryStore.Create;
+  mSettings.HoverExplainAtLocation := False;
+  mSettings.Save(mStore);
+  Assert.AreEqual(0, mStore.ReadInteger('HoverExplainAtLocation', 1));
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.HoverExplainAtLocation);
 end;
 
 procedure TAtlasPluginSettingsTests.HoverExplainMessagesRoundTrip;

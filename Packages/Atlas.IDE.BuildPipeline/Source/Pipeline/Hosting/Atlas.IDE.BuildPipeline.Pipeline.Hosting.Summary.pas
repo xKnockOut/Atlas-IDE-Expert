@@ -9,6 +9,9 @@
 //   build.zeroHints oder build.warningsAsErrors den Build scheitern lassen;
 //   dann holt Atlas die Gruppe auch nach vorn, sonst bleibt der Reiter „Build“
 //   der IDE vorn.
+// - Vergleich (#2637): zwischen Meldung und Schrittübersicht Zeilen zu neuen und weggefallenen Meldungen, Dauer und
+//   Größe der Ausgabe gegenüber dem letzten erfolgreichen Build (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare);
+//   neue Meldungen springen zur Fundstelle.
 // - Schrittübersicht (#2302): darunter eine Zeile je Schritt des Ablaufs (Zeichen, Name, Kurztext, Dauer), bei
 //   Befund oder Abbruch offen, sonst eingeklappt unter einer Kopfzeile; Zeilen mit Fundstelle springen dorthin.
 //   Bricht ein Teilnehmer den Build vor dem Compile ab, hängt der Wächter (TAtlasIdeBuildStepsWatcher) die Zeilen
@@ -24,6 +27,7 @@ uses
   Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.Verdict,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Compare,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview;
 
 type
@@ -37,10 +41,11 @@ type
   public
     /// <summary>Kopfzeile der Zusammenfassung.</summary>
     class function Headline(const AProject: string; const AVerdict: TAtlasBuildVerdict): string; static;
-    /// <summary>Zusammenfassung in die Atlas-Gruppe; ASummary = build.summary; AView = Ablauf des Builds (#2302).
-    /// </summary>
+    /// <summary>Zusammenfassung in die Atlas-Gruppe; ASummary = build.summary; AView = Ablauf des Builds (#2302);
+    /// ACompare = Vergleich mit dem letzten erfolgreichen Build (#2637).</summary>
     class procedure Report(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
-      const AVerdict: TAtlasBuildVerdict; ASummary: Boolean; const AView: TAtlasStepView); static;
+      const AVerdict: TAtlasBuildVerdict; ASummary: Boolean; const AView: TAtlasStepView;
+      const ACompare: TAtlasCompareView); static;
     /// <summary>Ablauf eines Builds, den ein Teilnehmer abgebrochen hat, in die Atlas-Gruppe (nach der Meldung von
     /// Base).</summary>
     class procedure ReportCancelled(const AView: TAtlasStepView); static;
@@ -63,6 +68,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
@@ -98,6 +104,28 @@ begin
   else
   begin
     AMessages.AddTitleMessage('  ' + mText, AGroup);
+  end;
+end;
+
+/// <summary>Zeilen des Vergleichs (#2637): neue Meldungen mit Fundstelle als Werkzeugmeldung (Doppelklick springt
+/// hin), die übrigen als eingerückte Titelzeilen.</summary>
+procedure AddCompare(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup;
+  const AView: TAtlasCompareView);
+var
+  mRow: TAtlasCompareRow;
+  mRef: Pointer;
+begin
+  for mRow in TAtlasBuildCompareLines.Rows(AView) do
+  begin
+    if (mRow.FileName <> '') and (mRow.Line > 0) then
+    begin
+      AMessages.AddToolMessage(mRow.FileName, mRow.Text, TAtlasCompilerMessages.SeverityText(mRow.Severity),
+        mRow.Line, mRow.Column, nil, mRef, AGroup);
+    end
+    else
+    begin
+      AMessages.AddTitleMessage('  ' + mRow.Text, AGroup);
+    end;
   end;
 end;
 
@@ -156,7 +184,7 @@ end;
 
 class procedure TAtlasIdeBuildSummary.Report(const AMessages: TArray<TAtlasCompilerMessage>;
   const AProject: TAtlasCompileProject; const AVerdict: TAtlasBuildVerdict; ASummary: Boolean;
-  const AView: TAtlasStepView);
+  const AView: TAtlasStepView; const ACompare: TAtlasCompareView);
 var
   mMessages: IOTAMessageServices;
   mGroup: IOTAMessageGroup;
@@ -185,6 +213,7 @@ begin
     mMessages.AddToolMessage(mTarget.FileName, mText, TAtlasCompilerMessages.SeverityText(mTarget.Severity),
       mTarget.Line, mTarget.Column, nil, mLineRef, mGroup);
   end;
+  AddCompare(mMessages, mGroup, ACompare);
   if AView.Shown then
   begin
     AddSteps(mMessages, mGroup, AView);

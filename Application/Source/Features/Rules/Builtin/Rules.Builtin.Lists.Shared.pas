@@ -61,6 +61,10 @@ type
 
   TListBreachEvent = reference to procedure(const ABreach: TListBreach);
 
+  /// <summary>Was ein Vorkommen der Liste im Beweis tut: ein Zugriff, der zum Beweis passt (Fehler), eine Abfrage, die
+  /// nichts ändert, oder etwas anderes (Änderung, Weitergabe, nicht erkannt: der Lauf endet).</summary>
+  TMentionRole = (Violating, Harmless, Unknown);
+
   /// <summary>Lauf über Anweisungsfolgen für eine Liste (Name einer Variablen); die abgeleitete Klasse sagt, was eine
   /// Anweisung mit ihr macht.</summary>
   TStatementWalk = class
@@ -87,6 +91,19 @@ type
     /// <summary>Ist ANode ohne Nebenwirkung auf die Liste (nur Namen von Variablen, Konstanten, Literale, Operatoren)?
     /// </summary>
     function SideEffectFree(ANode: TSyntaxNode): Boolean;
+    /// <summary>Ist AMention die Liste in X[Index] oder X.Items[Index] (Strings, Objects …)? AAccess ist der Zugriff, AIndex
+    /// der Index.</summary>
+    function ElementOf(AMention: TSyntaxNode; out AAccess, AIndex: TSyntaxNode): Boolean;
+    /// <summary>Die Rolle des Vorkommens AMention; AAccess ist der Knoten des Zugriffs (Index, Aufruf, Eigenschaft).
+    /// Die Vorgabe kennt keinen Zugriff (Unknown).</summary>
+    function RoleOf(AMention: TSyntaxNode; out AAccess: TSyntaxNode): TMentionRole; virtual;
+    /// <summary>Ordnet alle Vorkommen der Liste in ANode mit RoleOf ein; ABreaches sind die Zugriffe der Rolle Violating.
+    /// False, wenn ein Vorkommen Unknown ist oder in einer anonymen Methode steht, und bei Feldern und globalen
+    /// Variablen, wenn ANode außerhalb der erkannten Zugriffe eine Nebenwirkung hat.</summary>
+    function Judge(ANode: TSyntaxNode; out ABreaches: TArray<TSyntaxNode>): Boolean;
+    /// <summary>Ist ANode ohne Nebenwirkung, von den Zugriffen ACovered selbst abgesehen (von ihnen zählen nur Index und
+    /// Argumente)?</summary>
+    function FreeOutside(ANode: TSyntaxNode; const ACovered: TArray<TSyntaxNode>): Boolean;
     /// <summary>Zustand zum Vergleich der Zweige eines if (für die Anzahl: die Anzahl).</summary>
     function Mark: Integer; virtual;
     procedure Restore(AMark: Integer); virtual;
@@ -414,6 +431,81 @@ begin
   begin
     Result := Result and SideEffectFree(ANode[mChild]);
   end;
+end;
+
+function TStatementWalk.ElementOf(AMention: TSyntaxNode; out AAccess, AIndex: TSyntaxNode): Boolean;
+var
+  mParent: TSyntaxNode;
+begin
+  AAccess := nil;
+  AIndex := nil;
+  mParent := AMention.Parent;
+  if (mParent <> nil) and (mParent.Kind = TSyntaxKind.MemberAccess) and (mParent[0] = AMention) and
+    MatchText(mParent.Name, cElementProperties) then
+  begin
+    AMention := mParent;
+    mParent := mParent.Parent;
+  end;
+  Result := (mParent <> nil) and (mParent.Kind = TSyntaxKind.IndexAccess) and (mParent[0] = AMention) and
+    (mParent.ChildCount = 2);
+  if Result then
+  begin
+    AAccess := mParent;
+    AIndex := mParent[1];
+  end;
+end;
+
+function TStatementWalk.RoleOf(AMention: TSyntaxNode; out AAccess: TSyntaxNode): TMentionRole;
+begin
+  AAccess := nil;
+  Result := TMentionRole.Unknown;
+end;
+
+function TStatementWalk.FreeOutside(ANode: TSyntaxNode; const ACovered: TArray<TSyntaxNode>): Boolean;
+var
+  mNode: TSyntaxNode;
+  mChild, mFirst: Integer;
+begin
+  Result := NodeIsFree(ANode);
+  mFirst := Ord(ANode.Kind = TSyntaxKind.Call);
+  for mNode in ACovered do
+  begin
+    if mNode = ANode then
+    begin
+      Result := True;
+      mFirst := 1;
+    end;
+  end;
+  for mChild := mFirst to ANode.ChildCount - 1 do
+  begin
+    Result := Result and FreeOutside(ANode[mChild], ACovered);
+  end;
+end;
+
+function TStatementWalk.Judge(ANode: TSyntaxNode; out ABreaches: TArray<TSyntaxNode>): Boolean;
+var
+  mMention, mAccess: TSyntaxNode;
+  mRole: TMentionRole;
+  mCovered: TArray<TSyntaxNode>;
+begin
+  ABreaches := nil;
+  mCovered := nil;
+  for mMention in Mentions(ANode) do
+  begin
+    mRole := RoleOf(mMention, mAccess);
+    // Eine anonyme Methode läuft später, mit anderem Inhalt.
+    if (mRole = TMentionRole.Unknown) or
+      (TSyntaxNodes.Enclosing(mMention, [TSyntaxKind.AnonymousMethod, TSyntaxKind.RoutineDecl], ANode) <> nil) then
+    begin
+      Exit(False);
+    end;
+    mCovered := mCovered + [mAccess];
+    if mRole = TMentionRole.Violating then
+    begin
+      ABreaches := ABreaches + [mAccess];
+    end;
+  end;
+  Result := not FStrict or FreeOutside(ANode, mCovered);
 end;
 
 function TStatementWalk.Mark: Integer;

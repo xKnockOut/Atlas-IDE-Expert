@@ -4,6 +4,7 @@
 // Testunits und Optionen wie atlas/affectedTests; Tiefe und private Methoden aus der Anfrage, der Text der Unit aus
 // der Anfrage (Puffer des Editors) oder wie jede andere Datei gelesen.
 // Anfrage atlas/untestedMethods (#1783): ungetestete Methoden aller Units des Projekts der Datei textDocument.
+// Anfrage atlas/testProfile (#2627): Units und Methoden, die eine Testmethode bis zur Tiefe erreicht.
 
 interface
 
@@ -13,6 +14,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Lsp.CoveredBy,
+  Lsp.TestProfile,
   Shell.Composition.AffectedTests;
 
 type
@@ -25,6 +27,9 @@ type
       const ACancellation: IJsonRpcCancellationToken): TJSONValue; static;
     /// <summary>atlas/untestedMethods: Units des Projekts der Datei textDocument.</summary>
     class function HandleProject(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue;
+      const ACancellation: IJsonRpcCancellationToken): TJSONValue; static;
+    /// <summary>atlas/testProfile: was die Testmethode an textDocument/position erreicht.</summary>
+    class function HandleProfile(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue; static;
     /// <summary>Projektdateien, Testunits und Optionen zu AUri; Tiefe und private Methoden aus AParams.</summary>
     class function RequestFor(const AServices: TShellAffectedTestsServices; const AUri: string;
@@ -42,13 +47,14 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TCoveredByRequestText = (UriMissing, NotReadable);
+  TCoveredByRequestText = (UriMissing, NotReadable, PositionMissing);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TCoveredByRequestText] of TAtlasText = (
     (De: 'Feld "textDocument.uri" fehlt in %s'; En: 'Field "textDocument.uri" is missing in %s'),
-    (De: '%s nicht lesbar'; En: '%s not readable'));
+    (De: '%s nicht lesbar'; En: '%s not readable'),
+    (De: 'Feld "position" (line, character) fehlt in %s'; En: 'Field "position" (line, character) is missing in %s'));
 
 { TShellCoveredByRequest }
 
@@ -67,6 +73,11 @@ begin
     function(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue
     begin
       Result := HandleProject(mServices, AParams, ACancellation);
+    end);
+  ADispatcher.RegisterConcurrentRequest(TTestProfile.cMethod,
+    function(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue
+    begin
+      Result := HandleProfile(mServices, AParams, ACancellation);
     end);
 end;
 
@@ -132,6 +143,47 @@ begin
     mResolver.Free;
   end;
   Result := TCoveredBy.ToJson(mFound);
+end;
+
+class function TShellCoveredByRequest.HandleProfile(const AServices: TShellAffectedTestsServices;
+  const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+var
+  mUri, mFileName, mText: string;
+  mLine, mCharacter: Integer;
+  mRequest: TCoveredRequest;
+  mProfile: TTestProfileRequest;
+  mResolver: TNameResolver;
+  mFound: TTestProfileResult;
+begin
+  mUri := UriOf(AParams, TTestProfile.cMethod);
+  mFileName := TDocumentUris.ToPath(mUri);
+  if not (TJSONObject(AParams).TryGetValue<Integer>('position.line', mLine) and
+    TJSONObject(AParams).TryGetValue<Integer>('position.character', mCharacter)) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
+      cTexts[TCoveredByRequestText.PositionMissing].Fmt([TTestProfile.cMethod]));
+  end;
+  // Der Puffer des Editors kann ungespeichert sein: Die Zeilen passen nur zu seinem Text.
+  if not TJSONObject(AParams).TryGetValue<string>('text', mText) and not AServices.ReadText(mFileName, mText) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed,
+      cTexts[TCoveredByRequestText.NotReadable].Fmt([ExtractFileName(mFileName)]));
+  end;
+  mRequest := RequestFor(AServices, mUri, TJSONObject(AParams));
+  mProfile := Default(TTestProfileRequest);
+  mProfile.Depth := mRequest.Options.Depth;
+  mProfile.Tests := mRequest.Options.Tests;
+  mProfile.ReadText := AServices.ReadText;
+  mProfile.TimeoutMs := TTestProfile.cDefaultTimeoutMs;
+  mResolver := TNameResolver.Create(AServices.Index, AServices.EnsureUnit);
+  try
+    mResolver.Namespaces := AServices.Namespaces();
+    mFound := TTestProfile.Determine(mResolver, AServices.Index, mFileName, mText, mLine, mCharacter, mProfile,
+      ACancellation);
+  finally
+    mResolver.Free;
+  end;
+  Result := TTestProfile.ToJson(mFound);
 end;
 
 class function TShellCoveredByRequest.HandleProject(const AServices: TShellAffectedTestsServices;
