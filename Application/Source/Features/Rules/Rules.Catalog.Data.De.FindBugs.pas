@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..662] of string = (
+  cCatalogLinesDeFindBugs: array[0..667] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -940,6 +940,19 @@ const
     'enauer, Tests unter FPC bleiben grün. Auch Math.Power und System.Math.Power. Still, wenn ein Argument Gleitkomma oder unbekannten Typs ist, bei Int64, UInt64 und NativeInt (welche Überladung Delphi do' +
     'rt nimmt, ist nicht nachgemessen), mit Typargument, ohne System.Math bzw. Math in uses und wenn die Namensauflösung ein Power außerhalb von System.Math findet (eigene Routine). Korrektur (sicher): bei' +
     'de Argumente in Double(...) setzen."',
+    '    },',
+    '{',
+    '      "id": "index-beyond-known-count",',
+    '      "name": "Index hinter der bekannten Anzahl einer Liste",',
+    '      "description": "Eine Liste oder ein Array wird in einem geraden Stück Code erzeugt und gefüllt, danach greift ein konstanter Index hinter das Ende: EListError (bei TStringList EStringListError) ' +
+    '„List index out of bounds“, bei dynamischen Arrays mit {$R+} ERangeError, ohne Bereichsprüfung ein Zugriff auf fremden Speicher. Gezählt wird nur in einer Anweisungsfolge: TStringList.Create, TList.Cr' +
+    'eate, TList<T>.Create und TObjectList<T>.Create (ohne Argument, das Elemente mitbringt; True/False für OwnsObjects ist erlaubt) beginnen mit 0 Einträgen; SetLength(A, N) mit konstantem N, A := [...] u' +
+    'nd TArray<T>.Create(...) setzen die Länge; jedes Add, AddObject und Append als Anweisung zählt eins dazu. Zweige eines if werden verfolgt, wenn kein Zweig die Anzahl ändert, ebenso der Rumpf eines try' +
+    ' … finally. Jeder andere Gebrauch der Liste beendet die Zählung: Clear, Delete, Insert, Remove, Assign, AddStrings, LoadFrom…, Text :=, Sorted :=, Übergabe als Argument (auch const), Zuweisung an eine' +
+    ' andere Variable, with, eine Schleife oder ein case, die sie nennen, eine lokale Routine oder anonyme Methode, die sie nennt, und bei Feldern und globalen Variablen jede Anweisung dazwischen, die die ' +
+    'Liste nicht nennt (ein Aufruf einer eigenen Methode kann sie ändern). Index: nur Literale und echte Konstanten (auch aus anderen Units) sowie First und Last auf einer sicher leeren Liste. Still, wenn ' +
+    '{$IFDEF}-Zweige zwischen Erzeugen und Zugriff liegen und wenn der Typ nicht sicher eine Liste dieser Arten ist. Konfidenz hoch, keine Korrektur (falscher Index oder fehlendes Add ist nicht klar); die ' +
+    'Meldung nennt die Zeilen, die die Anzahl festlegen."',
     '    },',
     '{',
     '      "id": "ignored-result",',
