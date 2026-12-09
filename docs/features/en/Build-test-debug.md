@@ -32,6 +32,13 @@ Settings: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.d
 
 Setting: `build.summary`
 
+### Delivery on one page
+
+- the command “Check delivery” (`buildPipeline.delivery`, on by default) summarises for the active project what has to be right before a release, with one light per point in the message window, without building
+- points: release options (release guard), version (options against tag or constant, #2642), manifest (DPI awareness), icon (the .ico holds 16, 32, 48 and 256 pixels), resources (no name twice with the same type in an .rc file), deployment (libraries and required files, #2659)
+- lights: ok, hint (unchanged version, missing icon sizes, no DPI awareness), violation, unknown (not readable) and off
+- `buildPipeline.delivery.checks` switches points on or off: `release, version, manifest, icon, resources, deployment`; only the named ones apply, `-icon` switches a point off, empty = all
+
 ### Source state as include file
 
 - with `build.sourceInfo` Atlas writes `<project>.BuildInfo.inc` next to the `.dproj` before `make` and `build` (not for background checks, syntax checks and jobs of AI assistants; name in `build.sourceInfo.file`) (#2628)
@@ -231,6 +238,17 @@ With many warnings the IDE message view is hard to read. The window shows the me
 - History: per build time, target, duration, result and the number of errors, warnings and hints, the last 20 builds per project (up to 8 projects). Atlas keeps the messages themselves only for the last two builds of each target
 - The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
 - Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own
+
+### Detect false Error Insight messages (#567)
+
+The built-in Error Insight of the IDE sometimes reports errors the compiler does not know (red squiggles under valid code, especially in large projects, with generics or include files). After a build Atlas compares them with the compiler and shows which errors of Error Insight are not confirmed.
+
+- When: If a compiler run ends without errors (a build by the user or the check in the background after saving, #548), Atlas reads the errors of Error Insight in the open files of the project and compares them with the messages of the compiler. An Error Insight error counts as confirmed if the compiler reports an error in the same file and line. Where the compiler has no error, the Error Insight error stands as unconfirmed
+- Where: The status bar shows "Error Insight: n unconfirmed"; a click (or the command `Atlas.ErrorInsightCheck`, Atlas menu › Build › Compare Error Insight with the compiler…) opens the list with file, line and message; double-click, Enter or "Go to place" jumps to the editor. Without unconfirmed errors the field stays away
+- If the run ends with errors, Atlas does not judge: the compiler has not seen all files then, an Error Insight error in an untouched file would be no proof
+- The one-time offer: on the first finding Atlas shows the dialog once by itself and offers to switch the built-in Error Insight off, with the reason that the compiler message is reliable and Atlas provides its own check of the source. The switch only changes the value of the IDE (value "Error Insight" of the IDE in the registry), takes effect at the next start of the IDE and can be reverted at any time in the same dialog (or through the command). After that Atlas does not ask by itself again (marker `build.errorInsightOffered`, not visible in the options)
+- Readability of Error Insight: Atlas reads it like the window "Atlas check" (source "IDE", Open Tools API `IOTAModuleErrors`). If the source is switched off (`problems.ideErrors`) or the IDE answers too slowly, Atlas shows no number; the command then explains that Atlas cannot read the messages and still offers the switch
+- Setting `build.errorInsightCheck` (options › Compiler, default on): off = no comparison, no status field, no offer, and the command disappears
 
 ### Build tool for Claude Code
 

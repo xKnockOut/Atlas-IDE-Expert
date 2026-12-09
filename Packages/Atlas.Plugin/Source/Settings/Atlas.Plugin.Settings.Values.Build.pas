@@ -341,6 +341,12 @@ type
     /// <summary>Wahrscheinliche Folgefehler im Fenster „Compilermeldungen“ abgeschwächt zeigen
     /// (build.dimFollowUpErrors, #560); aus = alle Meldungen sehen gleich aus.</summary>
     BuildDimFollowUpErrors: Boolean;
+    /// <summary>Nach einem erfolgreichen Bauen die Fehler der Error Insight mit dem Compiler vergleichen und die
+    /// unbestätigten im Statusfeld zählen (#567, build.errorInsightCheck).</summary>
+    BuildErrorInsightCheck: Boolean;
+    /// <summary>Internes Merkmal: Das einmalige Angebot, die Error Insight abzuschalten, wurde schon gezeigt (#567,
+    /// build.errorInsightOffered).</summary>
+    BuildErrorInsightOffered: Boolean;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
@@ -393,6 +399,13 @@ type
     /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
     /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
     BuildSdkCheck: Boolean;
+    /// <summary>Befehl „Auslieferung prüfen“ (buildPipeline.delivery, #2661): fasst Release-Optionen, Version,
+    /// Manifest, Symbol, Ressourcen und Bereitstellung des aktiven Projekts mit einer Ampel je Punkt zusammen.
+    /// </summary>
+    BuildDelivery: Boolean;
+    /// <summary>Punkte der Auslieferungsseite (buildPipeline.delivery.checks): Namen release, version, manifest, icon,
+    /// resources, deployment durch Komma, "-Name" schaltet einen Punkt ab; leer = alle.</summary>
+    BuildDeliveryChecks: string;
     /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
     /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
     /// es; nur mit block bricht sie den Lauf ab.</summary>
@@ -441,6 +454,10 @@ type
     procedure Exchange(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Tests (tests.*).</summary>
     procedure DefaultTests;
+    /// <summary>Vorgaben der Einstellungen zu Compilerschaltern, Meldungsfenster und Error Insight.</summary>
+    procedure DefaultCompilerMessages;
+    /// <summary>Austausch der Einstellungen zu Compilerschaltern, Meldungsfenster und Error Insight.</summary>
+    procedure ExchangeCompilerMessages(const AIo: TAtlasSettingsExchange);
     /// <summary>Einstellungen der Tests (tests.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTests(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Projektaufgaben (tasks.*).</summary>
@@ -531,9 +548,7 @@ begin
   Result.ShowInterfaceCost := True;
   Result.DefaultSummary;
   Result.BuildWarningsAsErrors := '';
-  Result.BuildCompilerSwitches := True;
-  Result.BuildSwitchesInStatusBar := False;
-  Result.BuildDimFollowUpErrors := True;
+  Result.DefaultCompilerMessages;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -572,6 +587,7 @@ begin
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
     BuildDeploymentCheck)];
   BuildSourceInfoFile := Trim(BuildSourceInfoFile);
+  BuildDeliveryChecks := Trim(BuildDeliveryChecks);
   BuildSourceInfoVersionKey := Trim(BuildSourceInfoVersionKey);
   BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
     TAtlasBuildPipelineSettings.cCompareMaxPercent);
@@ -647,9 +663,7 @@ begin
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);
   ExchangeSummary(AIo);
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
-  AIo.Flag('BuildCompilerSwitches', BuildCompilerSwitches);
-  AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
-  AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
+  ExchangeCompilerMessages(AIo);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);
@@ -708,6 +722,8 @@ end;
 procedure TAtlasPluginBuildSettings.DefaultDelivery;
 begin
   BuildSdkCheck := True;
+  BuildDelivery := True;
+  BuildDeliveryChecks := '';
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildGate.Warn];
   BuildSourceInfo := False;
   BuildSourceInfoFile := '';
@@ -718,6 +734,8 @@ end;
 procedure TAtlasPluginBuildSettings.ExchangeDelivery(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('BuildSdkCheck', BuildSdkCheck);
+  AIo.Flag('BuildDelivery', BuildDelivery);
+  AIo.Text('BuildDeliveryChecks', BuildDeliveryChecks);
   AIo.Text('BuildDeploymentCheck', BuildDeploymentCheck);
   AIo.Flag('BuildSourceInfo', BuildSourceInfo);
   AIo.Text('BuildSourceInfoFile', BuildSourceInfoFile);
@@ -739,6 +757,24 @@ begin
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Text('ReleaseDebugUnits', ReleaseDebugUnits);
   AIo.Text('ReleaseVersionSource', ReleaseVersionSource);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultCompilerMessages;
+begin
+  BuildCompilerSwitches := True;
+  BuildSwitchesInStatusBar := False;
+  BuildDimFollowUpErrors := True;
+  BuildErrorInsightCheck := True;
+  BuildErrorInsightOffered := False;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeCompilerMessages(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('BuildCompilerSwitches', BuildCompilerSwitches);
+  AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
+  AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
+  AIo.Flag('BuildErrorInsightCheck', BuildErrorInsightCheck);
+  AIo.Flag('BuildErrorInsightOffered', BuildErrorInsightOffered);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;

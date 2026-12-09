@@ -4258,6 +4258,25 @@
       "x-captionEn": "Dim probable follow-up errors (window “Compiler messages”)",
       "x-issue": "#560"
     },
+    "BuildErrorInsightCheck": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.errorInsightCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)",
+      "x-captionEn": "Compare Error Insight with the compiler after a build (status field)",
+      "x-issue": "#567"
+    },
+    "BuildErrorInsightOffered": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.errorInsightOffered",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-state": true,
+      "x-issue": "#567"
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,
@@ -6749,6 +6768,26 @@
       "x-captionEn": "Check the SDK of the target platform before building",
       "x-issue": "#2659",
       "x-parent": "buildPipeline.enabled"
+    },
+    "BuildDelivery": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "buildPipeline.delivery",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Befehl „Auslieferung prüfen“ anbieten",
+      "x-captionEn": "Offer the “Check delivery” command",
+      "x-issue": "#2661",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildDeliveryChecks": {
+      "type": "string",
+      "default": "",
+      "x-key": "buildPipeline.delivery.checks",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2661",
+      "x-parent": "buildPipeline.delivery"
     },
     "BuildDeploymentCheck": {
       "type": "string",

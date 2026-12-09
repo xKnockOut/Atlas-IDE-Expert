@@ -35,6 +35,12 @@ type
       const AProject: TAtlasCompileProject): TArray<string>; overload; static;
     class function MessagesRead(const ARegistry: IAtlasModuleRegistry; const AMessages: TArray<TAtlasCompilerMessage>;
       const AProject: TAtlasCompileProject): TArray<string>; overload; static;
+    /// <summary>Ende eines Compilerlaufs (auch Hintergrundprüfung) an jeden IAtlasCompileFinishedListener (#567);
+    /// Fehler eines Hörers halten die übrigen nicht an und stehen im Ergebnis.</summary>
+    class function Finished(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      ASucceeded: Boolean): TArray<string>; overload; static;
+    class function Finished(const ARegistry: IAtlasModuleRegistry; const AMessages: TArray<TAtlasCompilerMessage>;
+      const AProject: TAtlasCompileProject; ASucceeded: Boolean): TArray<string>; overload; static;
     /// <summary>Bewertung über das laufende Modul; False, wenn keines sie übernimmt. Fehler in AFailures.</summary>
     class function Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       ASucceeded: Boolean; out AFailures: TArray<string>): Boolean; overload; static;
@@ -76,6 +82,32 @@ begin
     if Supports(mItem, IAtlasCompilerMessagesListener, mListener) then
       try
         mListener.MessagesRead(AMessages, AProject);
+      except
+        on E: Exception do
+          Result := Result + [E.ClassName + ': ' + TLogMarks.Text(E.Message)];
+      end;
+  end;
+end;
+
+class function TAtlasBuildPipeline.Finished(const AMessages: TArray<TAtlasCompilerMessage>;
+  const AProject: TAtlasCompileProject; ASucceeded: Boolean): TArray<string>;
+begin
+  Result := Finished(AtlasModuleRegistry, AMessages, AProject, ASucceeded);
+end;
+
+class function TAtlasBuildPipeline.Finished(const ARegistry: IAtlasModuleRegistry;
+  const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+  ASucceeded: Boolean): TArray<string>;
+var
+  mItem: IInterface;
+  mListener: IAtlasCompileFinishedListener;
+begin
+  Result := nil;
+  for mItem in TAtlasModuleContributions.Active(ARegistry, IAtlasCompileFinishedListener) do
+  begin
+    if Supports(mItem, IAtlasCompileFinishedListener, mListener) then
+      try
+        mListener.CompileFinished(AMessages, AProject, ASucceeded);
       except
         on E: Exception do
           Result := Result + [E.ClassName + ': ' + TLogMarks.Text(E.Message)];
