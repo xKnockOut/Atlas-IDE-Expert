@@ -40,7 +40,7 @@ var
   mWatch: TStopwatch;
 begin
   mWatch := TStopwatch.StartNew;
-  TWait.Until(
+  TWait.ForCondition(
     function: Boolean
     begin
       Result := True;
@@ -54,7 +54,7 @@ var
 begin
   mMessage := '';
   try
-    TWait.Until(
+    TWait.ForCondition(
       function: Boolean
       begin
         Result := False;
@@ -84,7 +84,7 @@ begin
   mThread.FreeOnTerminate := False;
   mThread.Start;
   try
-    TWait.Until(
+    TWait.ForCondition(
       function: Boolean
       begin
         Result := mDone;
@@ -115,7 +115,7 @@ begin
   mThread.FreeOnTerminate := False;
   mThread.Start;
   try
-    TWait.Until(
+    TWait.ForCondition(
       function: Boolean
       begin
         Result := mRan;

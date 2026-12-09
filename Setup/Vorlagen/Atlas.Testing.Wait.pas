@@ -9,7 +9,7 @@
 //   uses Atlas.Testing.Wait;
 //   …
 //   mFixture.Check.Want;
-//   TWait.Until(
+//   TWait.ForCondition(
 //     function: Boolean
 //     begin
 //       Result := mFixture.Check.Settled;
@@ -37,7 +37,7 @@ type
     class function Reached(const ACondition: TFunc<Boolean>; ATimeoutMs: Integer): Boolean; static;
     /// <summary>Wartet, bis ACondition True liefert; nach ATimeoutMs Millisekunden scheitert der Test mit der Meldung
     /// „Zeitgrenze überschritten: AWhat“.</summary>
-    class procedure Until(const ACondition: TFunc<Boolean>; ATimeoutMs: Integer; const AWhat: string); static;
+    class procedure ForCondition(const ACondition: TFunc<Boolean>; ATimeoutMs: Integer; const AWhat: string); static;
   end;
 
 implementation
@@ -61,7 +61,7 @@ begin
   end;
 end;
 
-class procedure TWait.Until(const ACondition: TFunc<Boolean>; ATimeoutMs: Integer; const AWhat: string);
+class procedure TWait.ForCondition(const ACondition: TFunc<Boolean>; ATimeoutMs: Integer; const AWhat: string);
 begin
   if not Reached(ACondition, ATimeoutMs) then
   begin

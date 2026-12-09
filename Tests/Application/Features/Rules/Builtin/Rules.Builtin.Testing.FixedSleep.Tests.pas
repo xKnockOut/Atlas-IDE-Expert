@@ -72,7 +72,7 @@ begin
   Assert.AreEqual(1, Integer(Length(mFound)));
   mMessage := TRuleAssert.NumberedMessages(mFound, ' | ', 0);
   Assert.IsTrue(Pos('Feste Wartezeit im Test (300 ms)', mMessage) > 0, mMessage);
-  Assert.IsTrue(Pos('TWait.Until', mMessage) > 0, mMessage);
+  Assert.IsTrue(Pos('TWait.ForCondition', mMessage) > 0, mMessage);
   Assert.AreEqual(0, Integer(Length(mFound[0].Fixes)));
   mFound := nil;
 end;

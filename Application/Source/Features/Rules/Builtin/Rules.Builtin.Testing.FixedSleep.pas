@@ -4,7 +4,7 @@
 //   dunitx-fixed-sleep  Sleep/SleepEx/TThread.Sleep als Anweisung einer Testmethode ([Test], [TestCase], [Setup],
 //                       [TearDown] …) außerhalb einer Schleife und einer anonymen Methode: Eine feste Wartezeit
 //                       („bis der Hintergrund fertig ist“) ist auf einem belasteten Rechner zu kurz und auf einem
-//                       schnellen verschenkt. Auf eine Bedingung warten (TWait.Until aus Atlas.Testing.Wait, Setup/
+//                       schnellen verschenkt. Auf eine Bedingung warten (TWait.ForCondition aus Atlas.Testing.Wait, Setup/
 //                       Vorlagen). Still: Sleep in einer Schleife mit Abbruchbedingung, in einer anonymen Methode
 //                       (Arbeit eines Hilfsthreads) und in Hilfsroutinen, die keine Testmethode sind. Bewusstes
 //                       Warten (Zeitgeber, Fristen) mit // lsp-ignore: dunitx-fixed-sleep und Begründung. Keine
@@ -51,13 +51,13 @@ const
   cTexts: array[TFixedSleepText] of TAtlasText = (
     (De: 'Feste Wartezeit im Test'; En: 'Fixed wait in a test'),
     (De: 'Feste Wartezeit im Test (%s ms): auf einem belasteten Rechner zu kurz, auf einem schnellen verschenkt. ' +
-      'Auf eine Bedingung warten: TWait.Until(...).';
+      'Auf eine Bedingung warten: TWait.ForCondition(...).';
      En: 'Fixed wait in a test (%s ms): too short on a loaded machine, wasted on a fast one. Wait for a condition: ' +
-      'TWait.Until(...).'),
+      'TWait.ForCondition(...).'),
     (De: 'Feste Wartezeit im Test: auf einem belasteten Rechner zu kurz, auf einem schnellen verschenkt. Auf eine ' +
-      'Bedingung warten: TWait.Until(...).';
+      'Bedingung warten: TWait.ForCondition(...).';
      En: 'Fixed wait in a test: too short on a loaded machine, wasted on a fast one. Wait for a condition: ' +
-      'TWait.Until(...).'));
+      'TWait.ForCondition(...).'));
 
 {$SCOPEDENUMS OFF}
 
