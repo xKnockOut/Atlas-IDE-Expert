@@ -36,6 +36,10 @@ type
     /// <summary>#1352: „Alle sicheren Treffer von … korrigieren …“ nur mit fix.bulk, nur für Regeln.</summary>
     [Test]
     procedure MenuFixAllFollowsSettingAndRule;
+    /// <summary>#2631: Glühbirne vor Compilermeldungen mit sicherer Korrektur, „Sichere Korrektur anwenden …“ und
+    /// „Alle sicheren … korrigieren …“ auch ohne fix.bulk.</summary>
+    [Test]
+    procedure SafeCompilerFixesShowTheBulbAndTheMenu;
     [Test]
     procedure ColumnsCanBeHiddenAndAreRemembered;
     [Test]
@@ -92,6 +96,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Buttons,
   Atlas.Plugin.Problems.Contract,
+  Atlas.Plugin.Problems.CompilerFixes,
   Atlas.Plugin.Problems.Findings,
   Atlas.Plugin.Problems.ScopeProjects,
   Atlas.Plugin.Settings.ProblemsUpdate,
@@ -455,6 +460,74 @@ begin
     mFrame.List.ItemIndex := 4;
     mFrame.Menu.OnPopup(mFrame.Menu);
     Assert.IsFalse(Item.Enabled);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasProblemsFrameTests.SafeCompilerFixesShowTheBulbAndTheMenu;
+var
+  mHost: TForm;
+  mFrame: TAtlasProblemsFrame;
+  mSafe: Boolean;
+  mFired: string;
+
+  function ItemStarting(const APrefix: string): TMenuItem;
+  var
+    mIndex: Integer;
+  begin
+    Result := nil;
+    for mIndex := 0 to mFrame.Menu.Items.Count - 1 do
+    begin
+      if StripHotkey(mFrame.Menu.Items[mIndex].Caption).StartsWith(APrefix) then
+      begin
+        Exit(mFrame.Menu.Items[mIndex]);
+      end;
+    end;
+  end;
+
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mSafe := False;
+    mFired := '';
+    mFrame.SafeFix :=
+      function(AFinding: TAtlasFinding): Boolean
+      begin
+        Result := mSafe and (AFinding.Rule = 'W1036');
+      end;
+    mFrame.OnFixSafe :=
+      procedure(const AFinding: TAtlasFinding)
+      begin
+        mFired := 'safe:' + AFinding.Rule;
+      end;
+    mFrame.OnFixAll :=
+      procedure(const AFinding: TAtlasFinding)
+      begin
+        mFired := 'all:' + AFinding.Rule;
+      end;
+    // Ohne sichere Korrektur: keine Marke, Einträge gesperrt (fix.bulk ist nicht angeschlossen).
+    mFrame.Refill;
+    Assert.IsFalse(mFrame.List.Items[4].SubItems[2].StartsWith(TAtlasCompilerFixes.cBulb));
+    mFrame.List.ItemIndex := 4;
+    mFrame.Menu.OnPopup(mFrame.Menu);
+    Assert.IsTrue(ItemStarting('Sichere Korrektur anwenden').Visible);
+    Assert.IsFalse(ItemStarting('Sichere Korrektur anwenden').Enabled);
+    Assert.IsFalse(ItemStarting('Alle sicheren Treffer von').Visible, 'ohne fix.bulk und ohne sichere Korrektur');
+    // Mit sicherer Korrektur: Glühbirne vor der Meldung, beide Einträge frei.
+    mSafe := True;
+    mFrame.Refill;
+    Assert.IsTrue(mFrame.List.Items[4].SubItems[2].StartsWith(TAtlasCompilerFixes.cBulb));
+    mFrame.Menu.OnPopup(mFrame.Menu);
+    Assert.IsTrue(ItemStarting('Sichere Korrektur anwenden').Enabled);
+    ItemStarting('Sichere Korrektur anwenden').Click;
+    Assert.AreEqual('safe:W1036', mFired);
+    Assert.IsTrue(ItemStarting('Alle sicheren Treffer von').Visible);
+    Assert.IsTrue(ItemStarting('Alle sicheren Treffer von').Enabled);
+    Assert.IsTrue(StripHotkey(ItemStarting('Alle sicheren Treffer von').Caption).Contains('W1036'));
+    ItemStarting('Alle sicheren Treffer von').Click;
+    Assert.AreEqual('all:W1036', mFired);
   finally
     mHost.Free;
   end;

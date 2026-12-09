@@ -5,7 +5,7 @@
 // - TestCase-Tabelle (#1879): Befehl „TestCase-Tabelle bearbeiten …“ und Marke „Tabelle“ der Testlinse;
 // - Grenzfälle als Testfälle (#2173): Befehl „Grenzfälle vorschlagen …“; sein Haken Remember steht vorn in
 //   OnReported des Läufers und reicht jeden Lauf an den bisherigen Haken weiter;
-// - Ungetestete Methoden des Projekts (#1783) und Test aus dem Debug-Halt (#1873);
+// - Ungetestete Methoden des Projekts (#1783), Test aus dem Debug-Halt (#1873) und Steckbrief eines Tests (#2627);
 // - Testunits zu Units der Projektgruppe: anlegen (#1821) und aus der Projektverwaltung ausführen (#1817).
 
 interface
@@ -33,6 +33,8 @@ function BoundaryCasesWanted: Boolean;
 procedure SuggestBoundaryCases;
 /// <summary>Befehl „Ungetestete Methoden des Projekts“ (#1783).</summary>
 procedure ListUntested;
+/// <summary>Befehl „Was läuft durch diesen Test?“ (#2627): Steckbrief der Testmethode an der Schreibmarke.</summary>
+function TestProfileCommand: TAtlasModuleCommand;
 /// <summary>Kennung, Sichtbarkeit und Aktion von „Test aus dem Debug-Halt anlegen …“ (#1873).</summary>
 function TestFromDebugCommand: string;
 function TestFromDebugVisible: Boolean;
@@ -50,6 +52,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.TestProfileCommand,
+  Atlas.IDE.Tests.Testing.TestProfileTexts,
   Atlas.IDE.Tests.Testing.CaseTableCommand,
   Atlas.IDE.Tests.Testing.BoundaryCasesCommand,
   Atlas.IDE.Tests.Testing.UntestedProject,
@@ -60,11 +65,13 @@ var
   GCaseTable: TAtlasIdeTestCaseTable;
   GBoundary: TAtlasIdeBoundaryCases;
   GUntested: TAtlasIdeUntestedProject;
+  GProfile: TAtlasIdeTestProfile;
 
 procedure StartCases(const AScope: IAtlasModuleScope; ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
   AOutput: TAtlasIdeTestsOutput; const AScopeOf: TAtlasCoveredByScopeFunc);
 begin
   GUntested := TAtlasIdeUntestedProject.Create(AOutput, AScopeOf);
+  GProfile := TAtlasIdeTestProfile.Create(AOutput, AScopeOf);
   GCaseTable := TAtlasIdeTestCaseTable.Create(AScope, ATests, ADebugger);
   GBoundary := TAtlasIdeBoundaryCases.Create(AScope, ATests, ATests.Report.OnReported);
   ATests.Report.OnReported := GBoundary.Remember;
@@ -78,6 +85,7 @@ begin
   end;
   FreeAndNil(GBoundary);
   FreeAndNil(GCaseTable);
+  FreeAndNil(GProfile);
   FreeAndNil(GUntested);
 end;
 
@@ -122,6 +130,26 @@ begin
   begin
     TAtlasGuard.Run(TAtlasFeature.Build, GUntested.Run);
   end;
+end;
+
+procedure ShowTestProfile;
+begin
+  if GProfile <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GProfile.Run);
+  end;
+end;
+
+function TestProfileWanted: Boolean;
+begin
+  Result := (GProfile <> nil) and TAtlasIdeTestProfile.Wanted(TAtlasSettings.Current);
+end;
+
+function TestProfileCommand: TAtlasModuleCommand;
+begin
+  Result := TAtlasModuleContributions.NewCommand('Atlas.ShowTestProfile',
+    TAtlasTestProfileStrings.Text(TAtlasTestProfileTextId.CommandCaption), ShowTestProfile, TestProfileWanted);
+  Result.Description := TAtlasTestProfileStrings.Text(TAtlasTestProfileTextId.CommandHint);
 end;
 
 function TestFromDebugCommand: string;

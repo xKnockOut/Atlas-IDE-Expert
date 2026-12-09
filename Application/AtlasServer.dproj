@@ -117,6 +117,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Deprecated.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DfmProperties.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Directives.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.InactiveBranches.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DllExports.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DuplicateBodies.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Events.pas"/>
@@ -228,6 +229,8 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Collections.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Conversions.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.ConversionSources.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.ConversionFailures.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Memory.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.RtlTypePatterns.Tokens.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.SavedQueries.pas"/>
@@ -252,6 +255,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.CategoryRequired.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.UnitWithoutTest.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.FixedSleep.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas"/>
@@ -784,6 +788,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.Baseline.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.FindingsPrompt.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBaseline.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MissingUnit.pas"/>
@@ -810,6 +815,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.TestCases.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Mutants.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Branches.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.TestProfile.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Definition.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Hover.pas"/>

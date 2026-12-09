@@ -48,7 +48,9 @@ type
     SummaryBaseline, SummaryFixAll, SummaryKindHint, SummaryFixAllHint, SummaryCloseHint, SummaryNothingFixable,
     SummaryFixUnitLabel,
     // Fehlalarm melden (#2604).
-    ProblemsMenuFalseAlarm);
+    ProblemsMenuFalseAlarm,
+    // Sichere Korrekturen für Compilermeldungen (#2631).
+    ProblemsMenuFixSafe);
 
   TAtlasProblemsStrings = class
   public
@@ -176,7 +178,8 @@ const
      'Leiste für diese Unit bis zum Ende der Sitzung ausblenden',
      'Keine sicher behebbaren Befunde in dieser Datei.',
      'alle behebbaren Befunde',
-     'Fehlalarm melden …'),
+     'Fehlalarm melden …',
+     'Sichere Korrektur anwenden …'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -288,7 +291,8 @@ const
      'Hide the bar for this unit until the end of the session',
      'No safely fixable findings in this file.',
      'all fixable findings',
-     'Report false alarm …'));
+     'Report false alarm …',
+     'Apply safe fix …'));
 
 { TAtlasProblemsStrings }
 

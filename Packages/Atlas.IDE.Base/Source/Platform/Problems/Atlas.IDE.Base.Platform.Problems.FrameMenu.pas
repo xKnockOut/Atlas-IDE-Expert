@@ -1,10 +1,11 @@
 ﻿unit Atlas.IDE.Base.Platform.Problems.FrameMenu;
 
 // Fenster „Atlas-Prüfung“: Kontextmenü der Liste und Aktionen auf markierten Befunden. Gehe zu, Schnellkorrektur,
-// „Alle sicheren Treffer von <Regel> korrigieren …“ (#1352, OnFixAll; nur mit CanFixAll, fix.bulk), „Für diese Zeile
-// unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Fehlalarm melden …“ (#2604), „Regel erklären“, Kopieren,
-// „Als Auftrag für KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch mehrere; Text vom Server in die
-// Zwischenablage), Spalten, Sortierung zurücksetzen. Aufbau, Leiste und Tasten stehen in
+// „Alle sicheren Treffer von <Regel> korrigieren …“ (#1352, OnFixAll; nur mit CanFixAll, fix.bulk; bei einer
+// Compilermeldung mit sicherer Korrektur auch ohne, #2631) und „Sichere Korrektur anwenden …“ (#2631, OnFixSafe),
+// „Für diese Zeile unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Fehlalarm melden …“ (#2604), „Regel
+// erklären“, Kopieren, „Als Auftrag für KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch mehrere; Text vom
+// Server in die Zwischenablage), Spalten, Sortierung zurücksetzen. Aufbau, Leiste und Tasten stehen in
 // Atlas.IDE.Base.Platform.Problems.Frame.
 
 interface
@@ -25,6 +26,7 @@ type
     FOpenItem: TMenuItem;
     FFixItem: TMenuItem;
     FFixAllItem: TMenuItem;
+    FFixSafeItem: TMenuItem;
     FSuppressItem: TMenuItem;
     FConfigureItem: TMenuItem;
     FDisableItem: TMenuItem;
@@ -43,6 +45,7 @@ type
     procedure OpenClick(Sender: TObject);
     procedure FixClick(Sender: TObject);
     procedure FixAllClick(Sender: TObject);
+    procedure FixSafeClick(Sender: TObject);
     procedure SuppressClick(Sender: TObject);
     procedure ConfigureClick(Sender: TObject);
     procedure DisableClick(Sender: TObject);
@@ -183,11 +186,13 @@ end;
 procedure TAtlasProblemsFrameMenu.MenuPopup(Sender: TObject);
 var
   mFinding: TAtlasFinding;
-  mHas, mRule: Boolean;
+  mHas, mRule, mSafe: Boolean;
   mCount: Integer;
 begin
   mHas := Current(mFinding);
   mRule := mHas and IsRule(mFinding);
+  // Sichere Compilerkorrektur (#2631): die Meldung selbst und alle mit derselben Nummer in der Liste.
+  mSafe := mHas and Assigned(FSafeFix) and FSafeFix(mFinding);
   FOpenItem.Enabled := mHas;
   if mHas and (mFinding.Problem.FixTitle <> '') then
   begin
@@ -198,10 +203,14 @@ begin
     FFixItem.Caption := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuFixNone);
   end;
   FFixItem.Enabled := mHas and (mFinding.Problem.FixTitle <> '');
-  // Sammelkorrektur (#1352): je Regel; welche Treffer sicher sind, entscheidet der Server.
-  FFixAllItem.Visible := Assigned(FOnFixAll) and Assigned(FCanFixAll) and FCanFixAll();
-  FFixAllItem.Enabled := mRule;
-  if mRule then
+  FFixSafeItem.Visible := Assigned(FOnFixSafe) and Assigned(FSafeFix);
+  FFixSafeItem.Enabled := mSafe;
+  // Sammelkorrektur (#1352): je Regel; welche Treffer sicher sind, entscheidet der Server. Bei einer Compilermeldung
+  // mit sicherer Korrektur gilt sie für die Meldungen derselben Nummer (#2631).
+  FFixAllItem.Visible := (Assigned(FOnFixAll) and Assigned(FCanFixAll) and FCanFixAll()) or (mSafe and
+    Assigned(FOnFixAll));
+  FFixAllItem.Enabled := mRule or mSafe;
+  if mRule or mSafe then
   begin
     FFixAllItem.Caption := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuFixAll, [mFinding.Rule]);
   end
@@ -254,6 +263,11 @@ end;
 procedure TAtlasProblemsFrameMenu.FixAllClick(Sender: TObject);
 begin
   Fire(FOnFixAll);
+end;
+
+procedure TAtlasProblemsFrameMenu.FixSafeClick(Sender: TObject);
+begin
+  Fire(FOnFixSafe);
 end;
 
 procedure TAtlasProblemsFrameMenu.SuppressClick(Sender: TObject);
@@ -326,6 +340,9 @@ begin
   FFixAllItem := AddMenuItem(nil, TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuFixAll, ['…']),
     FixAllClick);
   FFixAllItem.Visible := False;
+  FFixSafeItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuFixSafe),
+    FixSafeClick);
+  FFixSafeItem.Visible := False;
   FSuppressItem := AddMenuItem(nil, TAtlasStrings.Text(TAtlasTextId.ProblemsMenuSuppress), SuppressClick);
   FMenu.Items.Add(NewLine);
   FConfigureItem := AddMenuItem(nil, TAtlasStrings.Text(TAtlasTextId.ProblemsMenuConfigure), ConfigureClick);
