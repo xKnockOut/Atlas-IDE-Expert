@@ -207,6 +207,7 @@
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.TrapCatalog.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Explain.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.ExplainJson.pas"/>
+        <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.BulkFix.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Colors.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Statistics.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ReferenceConfidence.pas"/>

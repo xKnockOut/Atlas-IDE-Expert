@@ -68,10 +68,21 @@ Settings: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.trapCata
 | H2077 | removes a dead assignment (keeping a call) |
 | W1035 | inserts `Result := Default(T);` |
 | W1057/W1058 | add an explicit string cast |
+| E2003/E2018 `TMonitor` | writes `System.TMonitor` when `Vcl.Forms` hides the name |
+| W1010 | adds `override` or `reintroduce` to the method |
 
 - "Fix all in file" in one undo step
 
 Settings: `refactoring.compilerFixes`
+
+### Safe fixes for all compiler messages
+
+- In "Atlas Findings" a compiler message with exactly one fix and no choice carries a light bulb before the message text; after the last build Atlas asks the server once for all messages (`atlas.server.fixCompilerMessages`), reading only the files of the messages.
+- "Apply safe fix …" in the context menu fixes the message, "Fix all safe findings of H2443 …" all messages of the same number in all files. Both show the changes per file as a diff first (files can be cleared), one undo step per file, one entry in the change log.
+- "Safe" means exactly one fix without a choice. Messages with several options (such as E2003 with several units) stay for "Explain" and the choice in the editor. Identical changes apply once, two entries in the same `uses` list are set one after the other; a file that would get a syntax error from it is rejected.
+- The line of a message is found even if the file has moved since the build.
+
+Settings: `fix.compilerBulk`
 
 ### Unit not found
 
