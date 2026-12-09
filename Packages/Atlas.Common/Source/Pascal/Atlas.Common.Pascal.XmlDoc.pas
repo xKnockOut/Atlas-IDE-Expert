@@ -115,7 +115,8 @@ type
     /// <summary>Zerlegt den XML-Text eines ///-Kommentars (ohne die ///).</summary>
     class function Parse(const AXml: string): TXmlDoc; static;
     /// <summary>Text der ///-Zeilen direkt über ALine (0-basiert), ohne ///; Attribute ([...])
-    /// dazwischen werden übersprungen.</summary>
+    /// dazwischen werden übersprungen. PasDoc-Reste (// @param, @returns, @raises, @seealso, @author …) in
+    /// diesem Block werden als XMLDoc-Tags übernommen.</summary>
     class function CommentAbove(const ALines: TArray<string>; ALine: Integer): string; static;
     /// <summary>Innere Tags zu Text, Leerraum zusammengefasst; Absätze bleiben als #10.</summary>
     class function CleanText(const AText: string): string; static;
@@ -1581,10 +1582,108 @@ begin
   Result.BodyLine := -1;
 end;
 
+/// <summary>Zeile "// @tag(...)" aus der Zeit von PasDoc als XMLDoc-Tag: param, returns, raises,
+/// seealso und author, version, created, lastmod, since als Anmerkung. Klammern sind optional. Andere Zeilen: False.</summary>
+function PasDocXml(const ALine: string; out AXml: string): Boolean;
+const
+  cLetters = ['A'..'Z', 'a'..'z'];
+var
+  mText, mTag, mRest, mName, mLabel: string;
+  mEnd, mSpace: Integer;
+begin
+  Result := False;
+  AXml := '';
+  mText := Trim(ALine);
+  if not StartsStr('//', mText) or StartsStr('///', mText) then
+  begin
+    Exit;
+  end;
+  mText := Trim(Copy(mText, 3, MaxInt));
+  if not StartsStr('@', mText) then
+  begin
+    Exit;
+  end;
+  mEnd := 2;
+  while (mEnd <= Length(mText)) and CharInSet(mText[mEnd], cLetters) do
+  begin
+    Inc(mEnd);
+  end;
+  mTag := LowerCase(Copy(mText, 2, mEnd - 2));
+  mRest := Trim(Copy(mText, mEnd, MaxInt));
+  if StartsStr('(', mRest) then
+  begin
+    mRest := Copy(mRest, 2, MaxInt);
+    if EndsStr(')', mRest) then
+    begin
+      SetLength(mRest, Length(mRest) - 1);
+    end;
+    mRest := Trim(mRest);
+  end;
+  mRest := StringReplace(StringReplace(StringReplace(mRest, '&', '&amp;', [rfReplaceAll]), '<', '&lt;',
+    [rfReplaceAll]), '>', '&gt;', [rfReplaceAll]);
+  mSpace := Pos(' ', mRest);
+  if mSpace = 0 then
+  begin
+    mName := mRest;
+    mRest := '';
+  end
+  else
+  begin
+    mName := Copy(mRest, 1, mSpace - 1);
+    mRest := Trim(Copy(mRest, mSpace + 1, MaxInt));
+  end;
+  Result := True;
+  if mTag = 'param' then
+  begin
+    AXml := '<param name="' + mName + '">' + mRest + '</param>';
+  end
+  else if (mTag = 'returns') or (mTag = 'return') then
+  begin
+    AXml := '<returns>' + Trim(mName + ' ' + mRest) + '</returns>';
+  end
+  else if (mTag = 'raises') or (mTag = 'raise') or (mTag = 'exception') then
+  begin
+    AXml := '<exception cref="' + mName + '">' + mRest + '</exception>';
+  end
+  else if (mTag = 'seealso') or (mTag = 'see') then
+  begin
+    AXml := '<seealso cref="' + mName + '"/>';
+  end
+  else
+  begin
+    mLabel := '';
+    if (mTag = 'author') or (mTag = 'authors') then
+    begin
+      mLabel := 'Author';
+    end
+    else if mTag = 'version' then
+    begin
+      mLabel := 'Version';
+    end
+    else if mTag = 'created' then
+    begin
+      mLabel := 'Created';
+    end
+    else if mTag = 'lastmod' then
+    begin
+      mLabel := 'Modified';
+    end
+    else if mTag = 'since' then
+    begin
+      mLabel := 'Since';
+    end;
+    Result := mLabel <> '';
+    if Result then
+    begin
+      AXml := '<remarks>' + mLabel + ': ' + Trim(mName + ' ' + mRest) + '</remarks>';
+    end;
+  end;
+end;
+
 class function TXmlDoc.CommentAbove(const ALines: TArray<string>; ALine: Integer): string;
 var
   mIndex: Integer;
-  mLine: string;
+  mLine, mPasDoc: string;
 begin
   Result := '';
   mIndex := ALine - 1;
@@ -1602,6 +1701,18 @@ begin
       else
       begin
         Result := mLine + #10 + Result;
+      end;
+    end
+    else if PasDocXml(mLine, mPasDoc) then
+    begin
+      // Rest aus PasDoc-Zeiten: // @author(X) zwischen Doku und Deklaration zählt als Doku.
+      if Result = '' then
+      begin
+        Result := ' ' + mPasDoc;
+      end
+      else
+      begin
+        Result := ' ' + mPasDoc + #10 + Result;
       end;
     end
     else if not StartsStr('[', mLine) then
