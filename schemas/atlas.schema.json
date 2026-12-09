@@ -3754,13 +3754,28 @@
           "description": "Ordner der Vergleichsdateien (*.approved.*, *.received.*) der Hilfs-Unit Atlas.Testing.Approval (#1881), relativ zum Ordner der atlas.json oder absolut. Die Hilfs-Unit sucht die nächste atlas.json über dem Testprogramm; das Plugin räumt hier liegengebliebene .received-Dateien auf.",
           "x-description-en": "Folder of the approval files (*.approved.*, *.received.*) of the helper unit Atlas.Testing.Approval (#1881), relative to the folder of atlas.json or absolute. The helper unit looks for the nearest atlas.json above the test program; the plugin cleans up leftover .received files here.",
           "x-scope": "project"
+        },
+        "benchmark": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Benchmarks mit Wiederholungen, Median und Streuung (#2622): Der Befehl „Benchmark messen“ erscheint an Tests und Fixtures mit der Kategorie aus category. Läufe je Messung stehen beim Plugin (tests.benchmark.runs).",
+          "x-description-en": "Benchmarks with repetitions, median and spread (#2622): the command “Measure benchmark” appears at tests and fixtures with the category from category. Runs per measurement are a plugin setting (tests.benchmark.runs).",
+          "properties": {
+            "category": {
+              "type": "string",
+              "default": "Benchmark",
+              "description": "DUnitX-Kategorie ([Category('Benchmark')]) der Benchmark-Tests, an einem Test oder an seiner Fixture. Gesucht wird die nächste atlas.json über der Testunit.",
+              "x-description-en": "DUnitX category ([Category('Benchmark')]) of the benchmark tests, at a test or at its fixture. The plugin looks for the nearest atlas.json above the test unit."
+            }
+          },
+          "x-scope": "project"
         }
       },
       "x-scope": "global",
       "x-area": "build",
       "x-page": "Compiler",
       "x-control": "Kontrollkästchen, Zahlenfeld, Textfeld",
-      "x-issue": "#1353, #1881"
+      "x-issue": "#1353, #1881, #2622"
     },
     "testLists": {
       "type": "array",
@@ -4395,6 +4410,21 @@
             "enum": ["off", "warn", "block"],
             "description": "Überschreibt tasks.beforeBuild der IDE für diese Aufgabe.",
             "x-description-en": "Overrides tasks.beforeBuild of the IDE for this task."
+          },
+          "runOn": {
+            "type": "string",
+            "enum": ["manual", "save"],
+            "default": "manual",
+            "description": "save: Die Aufgabe startet 2 s nach dem Speichern einer Datei, die auf files passt (nicht während eines Builds oder des Debuggers); läuft sie schon, wird sie abgebrochen und neu gestartet. manual: nur von Hand (#2299).",
+            "x-description-en": "save: the task starts 2 s after a file matching files is saved (not during a build or the debugger); if it is already running it is cancelled and restarted. manual: by hand only (#2299).",
+            "x-issue": "#2299"
+          },
+          "files": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Masken der Dateien, nach deren Speichern die Aufgabe mit runOn save startet; relativ zum Ordner der atlas.json der Aufgabe (bei einer Gruppenaufgabe der Ordner der .groupproj, bei einer globalen der des Projekts). ** (beliebig viele Ordner), * und ? (innerhalb eines Namens); ein vorangestelltes ! schließt aus. Ohne Angabe: **/*.pas, **/*.dpr, **/*.dpk, **/*.inc (#2299).",
+            "x-description-en": "Masks of the files after whose saving the task with runOn save starts; relative to the folder of the task's atlas.json (for a group task the folder of the .groupproj, for a global task the project's). ** (any number of folders), * and ? (within a name); a leading ! excludes. Default: **/*.pas, **/*.dpr, **/*.dpk, **/*.inc (#2299).",
+            "x-issue": "#2299"
           }
         }
       },

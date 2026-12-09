@@ -5,7 +5,7 @@
 // einfache Typen (Konfidenz hoch) und T…-Typen wie Klassen und Records (Konfidenz mittel). Ein Merker (Found :=
 // True neben der Zuweisung) schützt einen Lesezugriff in if Found then … (#1109). Ein Methodenaufruf auf einem
 // Record oder old-style object legt die Variable an, ebenso Zuweisungen an eine Variable, die mit absolute über
-// ihr liegt.
+// ihr liegt. Der Befund trägt den kürzesten Weg vom Anfang der Routine zum Lesezugriff als Schritte (#2574).
 
 interface
 
@@ -32,20 +32,25 @@ uses
   Rules.Derived,
   Rules.Builtin.Flow.Shared,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Findings.Contract,
+  Rules.Related,
+  Rules.Builtin.Flow.Paths,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TFlowUninitializedText = (Title, MaybeRead);
+  TFlowUninitializedText = (Title, MaybeRead, StepDeclared, StepRead);
 
 const
   cTexts: array[TFlowUninitializedText] of TAtlasText = (
     (De: 'Variable wird möglicherweise vor der ersten Zuweisung gelesen';
      En: 'Variable may be read before the first assignment'),
     (De: '"%s" wird hier möglicherweise gelesen, bevor ein Wert zugewiesen wurde';
-     En: '"%s" may be read here before a value was assigned'));
+     En: '"%s" may be read here before a value was assigned'),
+    (De: '"%s" ohne Wert deklariert'; En: '"%s" declared without a value'),
+    (De: '"%s" wird ohne Wert gelesen'; En: '"%s" is read without a value'));
 
 {$SCOPEDENUMS OFF}
 
@@ -73,6 +78,7 @@ type
     FName: string;
     FConfidence: TRuleConfidence;
     FReported: Boolean;
+    FDecl: TSyntaxNode;
     /// <summary>Record-Methoden je Typname (Großbuchstaben): RecordMethods durchsucht die Typdeklarationen der Unit;
     /// je Variable gerufen wuchs das mit großen Klassen quadratisch.</summary>
     FRecordMethods: TDictionary<string, TArray<string>>;
@@ -86,6 +92,7 @@ type
     function GuardedByFlag(ABlock, ANode: TSyntaxNode): Boolean;
     function IsRead(ANode: TSyntaxNode): Boolean;
     function ReadsUninitialized(ARoot, ANode: TSyntaxNode): Boolean;
+    function PathTo(ANode: TSyntaxNode): TArray<TRuleStep>;
     procedure Visit(ARoot: TSyntaxNode);
     procedure CheckDecl(ARoutine, ABlock, ADecl: TSyntaxNode);
     procedure CheckRoutine(ARoutine: TSyntaxNode);
@@ -786,6 +793,25 @@ begin
   Result := Result and FGraph.ReachingDefinitions(mFlow, FName).FromEntry and not GuardedByFlag(ARoot, ANode);
 end;
 
+/// <summary>Der Weg vom Anfang der Routine zum Lesezugriff ANode als Schritte (#2574): die Deklaration ohne Wert,
+/// die Bedingungen und Schleifen, die ihn an der Zuweisung vorbeiführen, der Lesezugriff; nil ohne Weg.</summary>
+function TUninitializedCheck.PathTo(ANode: TSyntaxNode): TArray<TRuleStep>;
+var
+  mChain: TArray<TFlowNode>;
+begin
+  Result := nil;
+  mChain := TFlowPathSteps.ChainFromEntry(FGraph, FGraph.EnclosingNodeOf(ANode), FName);
+  if mChain = nil then
+  begin
+    Exit;
+  end;
+  Result := [TRuleRelatedPlaces.Step('', NodeRange(FDecl), TRuleStepKind.Assignment,
+    cTexts[TFlowUninitializedText.StepDeclared].Fmt([FName]))];
+  Result := Result + TFlowPathSteps.Between(mChain);
+  Result := Result + [TRuleRelatedPlaces.Step('', NodeRange(ANode), TRuleStepKind.Access,
+    cTexts[TFlowUninitializedText.StepRead].Fmt([FName]))];
+end;
+
 /// <summary>Legt die Ausdrücke einer with-Anweisung (alle Kinder außer dem Rumpf) rückwärts auf APending.</summary>
 procedure PushWithExpressions(APending: TStack<TSyntaxNode>; AWith: TSyntaxNode);
 var
@@ -823,8 +849,8 @@ begin
       end;
       if IsRead(mNode) and ReadsUninitialized(ARoot, mNode) then
       begin
-        FReport.Add(NodeRange(mNode),
-          cTexts[TFlowUninitializedText.MaybeRead].Fmt([FName]), FConfidence);
+        TRuleRelatedPlaces.Add(FReport, NodeRange(mNode), cTexts[TFlowUninitializedText.MaybeRead].Fmt([FName]),
+          FConfidence, nil, nil, PathTo(mNode));
         FReported := True;
       end
       else
@@ -862,6 +888,7 @@ begin
       Break;
     end;
     FReported := False;
+    FDecl := ADecl;
     Visit(ABlock);
   end;
 end;

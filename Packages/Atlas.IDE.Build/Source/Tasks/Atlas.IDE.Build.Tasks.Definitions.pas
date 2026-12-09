@@ -6,8 +6,9 @@
 //   group (check, build, test, other; Vorgabe other), matcher (Name eines
 //   eingebauten Musters oder Objekt mit regex, severityMap und severity), key
 //   („Ctrl+Alt+1“, auch Strg/Umschalt), timeoutSec (Vorgabe 600, 0 = ohne
-//   Zeitlimit) und beforeBuild (off, warn, block; überschreibt
-//   tasks.beforeBuild für diese Aufgabe).
+//   Zeitlimit), beforeBuild (off, warn, block; überschreibt
+//   tasks.beforeBuild für diese Aufgabe), runOn (manual, save; Vorgabe manual) und files (Masken für runOn
+//   "save", #2299; Atlas.IDE.Build.Tasks.Masks).
 // - Projekt, Gruppe und global (#2297): Merge nimmt erst die Aufgaben des Projekts, dann die der Gruppe (atlas.json
 //   neben der .groupproj der geöffneten Projektgruppe), dann die globalen, deren Name (Groß-/Kleinschreibung egal)
 //   in einer näheren Quelle nicht vorkommt; die Herkunft bleibt an der Aufgabe (Origin). Doppelte Namen innerhalb
@@ -33,7 +34,7 @@ type
   /// <summary>Grund, aus dem ein Eintrag ganz oder teilweise verworfen wurde (#1458: Text erst in der UI).</summary>
   TAtlasTaskIssueKind = (UnknownMatcher, SeverityMapValue, MatcherWithoutRegex, MatcherType, ArgsValue, ArgsType,
     KeyUnreadable, TimeoutValue, UnknownGroup, BeforeBuildValue, MissingName, MissingCommand, TasksType, TaskType,
-    DuplicateName);
+    DuplicateName, RunOnValue, FilesType, FilesValue);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Ein verworfener Eintrag: Where ist der Name der Aufgabe bzw. „tasks[3]“ ('' bei TasksType), Value
@@ -67,6 +68,7 @@ type
     cMaxTimeoutSec = 86400;
     cGroupNames: array[TAtlasTaskGroup] of string = ('check', 'build', 'test', 'other');
     cBeforeBuildNames: array[TAtlasTaskBeforeBuild] of string = ('off', 'warn', 'block');
+    cRunOnNames: array[TAtlasTaskRunOn] of string = ('manual', 'save');
     cMatcherNames: array[TAtlasTaskMatcherKind] of string = ('', 'dcc', 'pwsh', 'msbuild', 'generic', '');
     cSeverityNames: array[TAtlasTaskSeverity] of string = ('error', 'warning', 'info');
   public
@@ -93,6 +95,8 @@ type
     class function TryGroup(const AText: string; out AGroup: TAtlasTaskGroup): Boolean; static;
     /// <summary>"off", "warn", "block" (Groß-/Kleinschreibung egal); False sonst.</summary>
     class function TryBeforeBuild(const AText: string; out AValue: TAtlasTaskBeforeBuild): Boolean; static;
+    /// <summary>"manual", "save" (Groß-/Kleinschreibung egal); False sonst.</summary>
+    class function TryRunOn(const AText: string; out AValue: TAtlasTaskRunOn): Boolean; static;
     /// <summary>tasks.beforeBuild: bekannter Wert klein, sonst "off".</summary>
     class function NormalizedBeforeBuild(const AText: string): string; static;
     class function TrySeverity(const AText: string; out ASeverity: TAtlasTaskSeverity): Boolean; static;
@@ -473,6 +477,46 @@ begin
   end;
 end;
 
+procedure ReadRunOn(AItem: TJSONObject; const AWhere: string; var ATask: TAtlasTaskDefinition;
+  var AIssues: TAtlasTaskIssues);
+var
+  mText: string;
+begin
+  if TJsonRead.TryText(AItem, 'runOn', mText) and not TAtlasTasks.TryRunOn(mText, ATask.RunOn) then
+  begin
+    AIssues := AIssues + [TAtlasTaskIssue.Create(TAtlasTaskIssueKind.RunOnValue, AWhere, mText)];
+  end;
+end;
+
+/// <summary>files (#2299): Liste von Masken; leere Einträge fallen weg, Einträge, die kein Text sind, werden
+/// gemeldet.</summary>
+procedure ReadFiles(AItem: TJSONObject; const AWhere: string; var ATask: TAtlasTaskDefinition;
+  var AIssues: TAtlasTaskIssues);
+var
+  mValue, mElement: TJSONValue;
+begin
+  mValue := AItem.GetValue('files');
+  if mValue is TJSONArray then
+  begin
+    for mElement in TJSONArray(mValue) do
+    begin
+      // TJSONNumber erbt bis Delphi 12 von TJSONString: Zahlen ausdrücklich ausschließen.
+      if not (mElement is TJSONString) or (mElement is TJSONNumber) then
+      begin
+        AIssues := AIssues + [TAtlasTaskIssue.Create(TAtlasTaskIssueKind.FilesValue, AWhere)];
+      end
+      else if Trim(mElement.Value) <> '' then
+      begin
+        ATask.Files := ATask.Files + [Trim(mElement.Value)];
+      end;
+    end;
+  end
+  else if mValue <> nil then
+  begin
+    AIssues := AIssues + [TAtlasTaskIssue.Create(TAtlasTaskIssueKind.FilesType, AWhere)];
+  end;
+end;
+
 function ParseTask(AItem: TJSONObject; AIndex: Integer; AOrigin: TAtlasTaskOrigin;
   out ATask: TAtlasTaskDefinition; var AIssues: TAtlasTaskIssues): Boolean;
 var
@@ -503,6 +547,8 @@ begin
   ReadKey(AItem, mWhere, ATask, AIssues);
   ReadTimeout(AItem, mWhere, ATask, AIssues);
   ReadBeforeBuild(AItem, mWhere, ATask, AIssues);
+  ReadRunOn(AItem, mWhere, ATask, AIssues);
+  ReadFiles(AItem, mWhere, ATask, AIssues);
   Result := True;
 end;
 
@@ -580,6 +626,19 @@ begin
   end;
   AValue := TAtlasTaskBeforeBuild.Off;
   Result := False;
+end;
+
+class function TAtlasTasks.TryRunOn(const AText: string; out AValue: TAtlasTaskRunOn): Boolean;
+var
+  mIndex: Integer;
+begin
+  mIndex := IndexText(Trim(AText), cRunOnNames);
+  Result := mIndex >= 0;
+  AValue := TAtlasTaskRunOn.Manual;
+  if Result then
+  begin
+    AValue := TAtlasTaskRunOn(mIndex);
+  end;
 end;
 
 class function TAtlasTasks.NormalizedBeforeBuild(const AText: string): string;

@@ -53,6 +53,35 @@ Marks move along while typing.
 - A finding with exactly one further place in the same file shows "→ line n" after the shortened text at the end of the line.
 - The output of `--check` carries the places as well: JSON in the field `related` (`path`, `message`, `range`), SARIF as `relatedLocations`. The LSP server delivers them as `relatedInformation`.
 
+#### Path of a finding (#2574)
+
+- `use-after-free` and `possibly-uninitialized` show on which way the problem arises as numbered steps:
+  - a condition whose branch is taken ("Condition true", "Condition false", "case branch taken", "no case branch matches")
+  - a loop ("loop runs 0 times", "loop is entered", "next iteration", "loop is left")
+  - the free (use-after-free) or the place where a value is missing (possibly-uninitialized), and the access
+  - The way is the shortest one; a way with fewer than two steps is not shown.
+- In the editor it appears as soon as the caret stands on the finding, or with "Show path" in the hover of the finding:
+  - Below the range of each step a line in the colour of its kind (free red, access yellow, others in the accent colour); after the end of the line the number ①②③ with the label.
+  - At the top of the editor window the bar "◀ Step n of m ▶ ✕": ◀ and ▶ jump to the line of the previous or next step, ✕ and Esc hide the path. On the same finding it only appears again after the caret has left it.
+  - It stays while the caret is on the finding or on a step line; "Show path" keeps it until closed.
+- In the "Atlas Findings" window the open finding shows the steps instead of the further places as sub-rows.
+- `--check` carries the way: JSON in the field `path` (kind, label, range), SARIF as `codeFlows`; the LSP server as `data.atlasPath`. Baseline keys and suppressions do not change.
+- More rules will follow: `deref-before-nil-check` and `out-param-read` only carry further places for now (#2569), no path (#3670).
+
+Settings: `problems.findingPath`
+
+#### Finding counts per unit (#2571)
+
+- At the top of the editor window a slim bar shows the numbers of the unit: "2 errors · 7 warnings · 12 hints – 9 fixable automatically · 31 in the baseline", and on the right "Fix all fixable" and ✕. Kinds without findings are left out; "fixable automatically" and "in the baseline" only appear once the server has delivered them and they are not zero.
+- It appears only after the first complete check of the unit (a partial result of the server does not count), only if there is something to say (at least `problems.unitSummaryMin` findings, hints counted) and not after you closed it for this unit. It sits above the bars that only appear briefly (path of a finding, tour): those stand directly at the editor, the counts do not jump.
+- The numbers of errors, warnings and hints come from the same check as the status bar. The server adds how many findings the code action `source.fixAll` fixes safely and how many hits the baseline of the file's project removes (`atlas.server.unitSummary`).
+- A click on "errors", "warnings" or "hints" opens the "Atlas Findings" window with the scope "Current file" and only that kind.
+- "Fix all fixable" runs the bulk fix for this unit, with a preview and as one undo step (like `fix.bulk`); hits of the baseline stay. The button is missing while the server reports nothing fixable or the bulk fix is switched off.
+- ✕ hides the bar for this unit until the end of the session.
+- With `problems.update` = `save` or `manual` it shows, like the status bar, the state of the last check.
+
+Settings: `problems.unitSummary`, `problems.unitSummaryMin`
+
 ### Findings as a task for an AI assistant (#2570)
 
 - "Copy as task for an AI assistant" in the context menu of the "Atlas Findings" window and the light bulb "Copy finding … as task for an AI assistant" in the editor produce the same text as the MCP tool `explain_finding`.
@@ -82,7 +111,7 @@ Marks move along while typing.
 
 ## Check rules
 
-**390 check rules** in four categories: 255 bugs, 124 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**391 check rules** in four categories: 256 bugs, 124 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 

@@ -15,6 +15,11 @@
 //   Contract): in der IDE ein
 //   Thread je Lauf, in den Tests eine Fälschung. Das Ende eines Laufs meldet
 //   der Aufrufer mit Finished im Hauptthread.
+// - Ausgelöste Läufe (#2299, nach dem Speichern): Läuft dieselbe Aufgabe schon, bricht der Ablauf sie ab und startet
+//   sie nach dem Ende des abgebrochenen Laufs genau einmal neu (nie gestapelt; mehrere Auslöser davor ergeben einen
+//   Neustart mit dem letzten). Gehört der laufende Lauf zu einer Reihe (Alle Prüfungen, vor dem Build), bleibt er
+//   unberührt. Ein ausgelöster Lauf ersetzt nicht „Letzte Aufgabe wiederholen“; sein Auslöser steht im Ergebnis
+//   (TAtlasTaskRun.Trigger).
 // - Was zu melden oder nachzuführen ist, geht als TAtlasTaskFlowNote an den
 //   Rückruf; die Texte macht der Aufrufer.
 // Nur im Hauptthread verwenden.
@@ -59,6 +64,12 @@ type
 
   TAtlasTaskFlowNoted = reference to procedure(const ANote: TAtlasTaskFlowNote);
 
+  {$SCOPEDENUMS ON}
+  /// <summary>Started: gestartet (auch wenn der Start scheiterte; das meldet der Lauf). Restarting: läuft schon,
+  /// wird abgebrochen und danach neu gestartet. Kept: läuft schon als Teil einer Reihe, nichts geschieht.</summary>
+  TAtlasTaskTriggered = (Started, Restarting, Kept);
+  {$SCOPEDENUMS OFF}
+
   TAtlasTaskFlow = class
   private type
     TJob = record
@@ -68,6 +79,15 @@ type
       /// <summary>Reihe des Laufs; 0 = einzeln.</summary>
       Batch: Integer;
       Mode: TAtlasTaskBeforeBuild;
+      /// <summary>Auslöser des Laufs (TAtlasTaskRun.Trigger); '' = von Hand.</summary>
+      Trigger: string;
+    end;
+
+    /// <summary>Neustart nach dem Ende des abgebrochenen Laufs.</summary>
+    TRestart = record
+      Target: TAtlasTaskTarget;
+      Task: TAtlasTaskDefinition;
+      Trigger: string;
     end;
 
     {$SCOPEDENUMS ON}
@@ -92,6 +112,7 @@ type
     FOnNote: TAtlasTaskFlowNoted;
     FPreBuild: TAtlasTaskPreBuild;
     FJobs: TArray<TJob>;
+    FRestarts: TArray<TRestart>;
     FBatches: TObjectList<TBatch>;
     FNextId: Integer;
     FLast: TAtlasTaskTarget;
@@ -99,9 +120,14 @@ type
     procedure Note(const ANote: TAtlasTaskFlowNote);
     procedure NoteRun(AKind: TAtlasTaskFlowNoteKind; const ARun: TAtlasTaskRun);
     function JobIndex(AId: Integer): Integer;
+    /// <summary>Index des laufenden Laufs von AName im Projekt AKey; -1 ohne.</summary>
+    function RunningIndex(const AKey, AName: string): Integer;
+    function RestartIndex(const AKey, AName: string): Integer;
+    /// <summary>AJob ist zu Ende: ein vorgemerkter Neustart startet jetzt.</summary>
+    procedure StartRestartOf(const AJob: TJob);
     function FindBatch(AId: Integer): TBatch;
     function Start(const ATarget: TAtlasTaskTarget; const ATask: TAtlasTaskDefinition; ABatch: Integer;
-      AMode: TAtlasTaskBeforeBuild; AShow: Boolean): TStart;
+      AMode: TAtlasTaskBeforeBuild; AShow: Boolean; const ATrigger: string): TStart;
     procedure LaunchFailed(const AJob: TJob; const ATask: TAtlasTaskDefinition; const AError: string);
     class procedure AddEntry(ABatch: TBatch; AMode: TAtlasTaskBeforeBuild; const ARun: TAtlasTaskRun); static;
     procedure StartNextOf(ABatch: TBatch);
@@ -118,6 +144,11 @@ type
     /// <summary>Einzelner Lauf (merkt ihn für „wiederholen“); False, wenn er schon läuft. Wirft der Starter, ist
     /// der Lauf schon als nicht gestartet beendet (Ergebnis True).</summary>
     function Run(const ATarget: TAtlasTaskTarget; const ATask: TAtlasTaskDefinition): Boolean;
+    /// <summary>Lauf nach einem Auslöser (#2299, ATrigger z. B. „nach Speichern von A.pas“): startet ATask, oder
+    /// bricht den laufenden Lauf derselben Aufgabe ab und startet sie danach neu; zu einer Reihe gehörende Läufe
+    /// bleiben unberührt.</summary>
+    function RunTriggered(const ATarget: TAtlasTaskTarget; const ATask: TAtlasTaskDefinition;
+      const ATrigger: string): TAtlasTaskTriggered;
     /// <summary>Reihe ATasks mit den Modi AModes (je Aufgabe); APreBuild: vor dem Build (Ausgabe nicht zeigen,
     /// am Ende entscheiden); AParallel: alle zugleich statt nacheinander.</summary>
     procedure RunBatch(const ATarget: TAtlasTaskTarget; const ATasks: TAtlasTaskDefinitions;
@@ -164,6 +195,7 @@ begin
   FOnNote := nil;
   FLauncher := nil;
   FJobs := nil;
+  FRestarts := nil;
   FreeAndNil(FBatches);
   if FPreBuild <> nil then
   begin
@@ -220,18 +252,37 @@ begin
   Result := nil;
 end;
 
-function TAtlasTaskFlow.IsRunning(const AKey, AName: string): Boolean;
+function TAtlasTaskFlow.RunningIndex(const AKey, AName: string): Integer;
 var
-  mJob: TJob;
+  mIndex: Integer;
 begin
-  for mJob in FJobs do
+  for mIndex := 0 to High(FJobs) do
   begin
-    if SameText(mJob.Name, AName) and SameText(mJob.Key, AKey) then
+    if SameText(FJobs[mIndex].Name, AName) and SameText(FJobs[mIndex].Key, AKey) then
     begin
-      Exit(True);
+      Exit(mIndex);
     end;
   end;
-  Result := False;
+  Result := -1;
+end;
+
+function TAtlasTaskFlow.RestartIndex(const AKey, AName: string): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(FRestarts) do
+  begin
+    if SameText(FRestarts[mIndex].Task.Name, AName) and SameText(FRestarts[mIndex].Target.Key, AKey) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+function TAtlasTaskFlow.IsRunning(const AKey, AName: string): Boolean;
+begin
+  Result := RunningIndex(AKey, AName) >= 0;
 end;
 
 function TAtlasTaskFlow.Busy: Boolean;
@@ -240,7 +291,7 @@ begin
 end;
 
 function TAtlasTaskFlow.Start(const ATarget: TAtlasTaskTarget; const ATask: TAtlasTaskDefinition; ABatch: Integer;
-  AMode: TAtlasTaskBeforeBuild; AShow: Boolean): TStart;
+  AMode: TAtlasTaskBeforeBuild; AShow: Boolean; const ATrigger: string): TStart;
 var
   mJob: TJob;
   mNote: TAtlasTaskFlowNote;
@@ -255,7 +306,9 @@ begin
   mJob.Key := ATarget.Key;
   mJob.Batch := ABatch;
   mJob.Mode := AMode;
-  if ABatch = 0 then
+  mJob.Trigger := ATrigger;
+  // Ein ausgelöster Lauf (#2299) ist nicht „die letzte Aufgabe“, die der Benutzer wiederholen will.
+  if (ABatch = 0) and (ATrigger = '') then
   begin
     FLast := ATarget;
     FLastName := ATask.Name;
@@ -305,6 +358,7 @@ begin
   mNote.Run.ExitCode := -1;
   mNote.Run.FinishedAt := Now;
   mNote.Run.Error := AError;
+  mNote.Run.Trigger := AJob.Trigger;
   Note(mNote);
   if AJob.Batch = 0 then
   begin
@@ -330,7 +384,55 @@ end;
 
 function TAtlasTaskFlow.Run(const ATarget: TAtlasTaskTarget; const ATask: TAtlasTaskDefinition): Boolean;
 begin
-  Result := Start(ATarget, ATask, 0, TAtlasTaskBeforeBuild.Off, True) <> TStart.AlreadyRunning;
+  Result := Start(ATarget, ATask, 0, TAtlasTaskBeforeBuild.Off, True, '') <> TStart.AlreadyRunning;
+end;
+
+function TAtlasTaskFlow.RunTriggered(const ATarget: TAtlasTaskTarget; const ATask: TAtlasTaskDefinition;
+  const ATrigger: string): TAtlasTaskTriggered;
+var
+  mJob, mRestart: Integer;
+  mEntry: TRestart;
+begin
+  mJob := RunningIndex(ATarget.Key, ATask.Name);
+  if mJob < 0 then
+  begin
+    Start(ATarget, ATask, 0, TAtlasTaskBeforeBuild.Off, True, ATrigger);
+    Exit(TAtlasTaskTriggered.Started);
+  end;
+  if FJobs[mJob].Batch <> 0 then
+  begin
+    Exit(TAtlasTaskTriggered.Kept);
+  end;
+  mEntry.Target := ATarget;
+  mEntry.Task := ATask;
+  mEntry.Trigger := ATrigger;
+  mRestart := RestartIndex(ATarget.Key, ATask.Name);
+  if mRestart >= 0 then
+  begin
+    // Der Lauf ist schon abgebrochen: nur den Neustart auf den letzten Stand bringen.
+    FRestarts[mRestart] := mEntry;
+  end
+  else
+  begin
+    FRestarts := FRestarts + [mEntry];
+    FLauncher.Cancel(FJobs[mJob].Id);
+  end;
+  Result := TAtlasTaskTriggered.Restarting;
+end;
+
+procedure TAtlasTaskFlow.StartRestartOf(const AJob: TJob);
+var
+  mIndex: Integer;
+  mEntry: TRestart;
+begin
+  mIndex := RestartIndex(AJob.Key, AJob.Name);
+  if mIndex < 0 then
+  begin
+    Exit;
+  end;
+  mEntry := FRestarts[mIndex];
+  Delete(FRestarts, mIndex, 1);
+  Start(mEntry.Target, mEntry.Task, 0, TAtlasTaskBeforeBuild.Off, True, mEntry.Trigger);
 end;
 
 procedure TAtlasTaskFlow.RunBatch(const ATarget: TAtlasTaskTarget; const ATasks: TAtlasTaskDefinitions;
@@ -376,7 +478,7 @@ begin
       Note(mNote);
       Continue;
     end;
-    if Start(ABatch.Target, mTask, ABatch.Id, mMode, not ABatch.PreBuild) = TStart.Running then
+    if Start(ABatch.Target, mTask, ABatch.Id, mMode, not ABatch.PreBuild, '') = TStart.Running then
     begin
       Inc(ABatch.Running);
       if not ABatch.Parallel then
@@ -445,9 +547,11 @@ begin
   mNote.Name := mJob.Name;
   mNote.Key := mJob.Key;
   mNote.Run := ARun;
+  mNote.Run.Trigger := mJob.Trigger;
   Note(mNote);
   if mJob.Batch = 0 then
   begin
+    StartRestartOf(mJob);
     Exit;
   end;
   // Nach dem Rückruf neu suchen: Er kann Reihen gestartet oder abgebrochen haben.
@@ -480,6 +584,8 @@ begin
     mBatch.Waiting := nil;
     mBatch.WaitingModes := nil;
   end;
+  // Auch ein vorgemerkter Neustart nach dem Speichern (#2299) entfällt.
+  FRestarts := nil;
   if FPreBuild.Running then
   begin
     FPreBuild.Abandon;

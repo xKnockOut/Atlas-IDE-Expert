@@ -24,7 +24,7 @@ type
     HoverDebugEvaluateCalls, FactsBindingsFrom, FactsWired, FactsNoHandler, FactsForm, FactsCode, FactsCleared,
     FactsMoreEvents, FactsRaises, FactsRtl, FactsIncomplete, FactsVirtuals, FactsPointers, FactsLimit,
     FactsMoreRaises, MembersHeading, MembersMethods, MembersMore, MembersOmitted, MembersImplements, MembersAll,
-    MembersPublished);
+    MembersPublished, HoverShowPath);
 
   /// <summary>Texte der Abschnitte Typargumente (#2566), verdrahtete Handler (#2592) und „Kann auslösen“
   /// (#2598).</summary>
@@ -90,6 +90,8 @@ type
     UsesMove: string;
     /// <summary>„Graph zeigen“ unter einem Unit-Zyklus (#896); '' = kein Link.</summary>
     ShowGraph: string;
+    /// <summary>„Pfad zeigen“ unter einem Datenflussbefund mit Weg (#2574); '' = kein Link.</summary>
+    ShowPath: string;
     /// <summary>Befund-Hover (#909): Pillen je Art und die Aktionen unterdrücken und einstellen.</summary>
     KindError: string;
     KindWarning: string;
@@ -156,13 +158,17 @@ type
     class function Text(AId: TAtlasHoverTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasHoverTextId; const AArgs: array of const): string; static;
+    /// <summary>„Pfad zeigen“ unter einem Datenflussbefund (#2574); '' mit ausgeschaltetem problems.findingPath.
+    /// </summary>
+    class function ShowPathText: string; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Localization.Strings;
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Editor.Settings;
 
 const
   cTexts: array[TAtlasLanguage, TAtlasHoverTextId] of string = (
@@ -239,7 +245,8 @@ const
      '%d weitere nicht geladen',
      'setzt um: %s',
      'Alle Mitglieder (%d)',
-     'published-Ansicht'),
+     'published-Ansicht',
+     'Pfad zeigen'),
     ('Inheritance',
      'Target type %s',
      'pinned',
@@ -313,7 +320,8 @@ const
      '%d more not loaded',
      'implements: %s',
      'All members (%d)',
-     'Published view'));
+     'Published view',
+     'Show path'));
 
 { TAtlasHoverFactTexts }
 
@@ -352,6 +360,15 @@ end;
 class function TAtlasHoverStrings.Fmt(AId: TAtlasHoverTextId; const AArgs: array of const): string;
 begin
   Result := Format(Text(AId), AArgs);
+end;
+
+class function TAtlasHoverStrings.ShowPathText: string;
+begin
+  Result := '';
+  if TAtlasEditorSettings.CurrentRef.ProblemsFindingPath then
+  begin
+    Result := Text(TAtlasHoverTextId.HoverShowPath);
+  end;
 end;
 
 end.
