@@ -1221,6 +1221,8 @@ Atlas.IDE.Build.Tasks.Setup.Json.Tests
 Atlas.IDE.Build.Tasks.Setup.Flow.Tests
 Atlas.IDE.Build.Tasks.Setup.Model.Tests
 Atlas.IDE.Build.StartProfiles.Picker.Tests
+Atlas.IDE.Build.StartProfiles.Launch.Tests
+Atlas.IDE.Build.StartProfiles.AfterWatch.Tests
 Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
 Atlas.IDE.VersionControl.Repository.Plan.Tests
@@ -1265,6 +1267,8 @@ Atlas.IDE.BuildPipeline.Pipeline.Compare.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare.Tests
 Atlas.Plugin.Build.GateBranches.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
+Atlas.IDE.BuildPipeline.Pipeline.GateOverride.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
 Atlas.Plugin.Projects.Version.Tests
 Atlas.Plugin.Settings.DataBreakClasses.Tests
