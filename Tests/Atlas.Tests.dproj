@@ -108,6 +108,12 @@
         <DCCReference Include="Text\Atlas.Text.LeakReport.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.LeakReport.Contract.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.CrashReport.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.ZipRead.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.HangReport.Log.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.HangReport.Known.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.HangReport.Analysis.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.HangReport.Render.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.HangReport.Package.Tests.pas"/>
         <DCCReference Include="Common\Logging\Atlas.Common.Logging.Providers.Logger.Tests.pas"/>
         <DCCReference Include="Common\Logging\Atlas.Common.Logging.Providers.StreamSink.Tests.pas"/>
         <DCCReference Include="Common\Logging\Atlas.Common.Logging.EntryText.Tests.pas"/>
@@ -684,6 +690,7 @@
         <DCCReference Include="Support\Atlas.Tests.AllocationTrace.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FirstUse.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FirstUse.Vcl.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.HangSamples.pas"/>
         <DCCReference Include="Support\Atlas.Tests.MenuItems.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LeakMonitor.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LeakMonitor.Tests.pas"/>
