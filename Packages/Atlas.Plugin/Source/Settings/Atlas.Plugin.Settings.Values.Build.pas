@@ -369,6 +369,9 @@ type
     /// <summary>Aufgaben mit runOn "save" starten nach dem Speichern einer passenden Datei, 2 s entprellt
     /// (taskRunner.runOnSave, #2299). Hauptschalter; ohne ihn gelten nur die von Hand gestarteten.</summary>
     TasksRunOnSave: Boolean;
+    /// <summary>Startprofile führen ihre Aufgaben before (vor dem Start) und after (nach dem Ende des Programms) aus
+    /// (taskRunner.startProfiles, #2300). Aus = „Start“ und „Ohne Debugger starten“ wie ohne Atlas.</summary>
+    TasksStartProfiles: Boolean;
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
@@ -622,6 +625,7 @@ begin
   TasksOnlyFindings := False;
   TasksSuggestSetup := True;
   TasksRunOnSave := True;
+  TasksStartProfiles := True;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeTasks(const AIo: TAtlasSettingsExchange);
@@ -634,6 +638,7 @@ begin
   AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
   AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
   AIo.Flag('TasksRunOnSave', TasksRunOnSave);
+  AIo.Flag('TasksStartProfiles', TasksStartProfiles);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultSummary;
