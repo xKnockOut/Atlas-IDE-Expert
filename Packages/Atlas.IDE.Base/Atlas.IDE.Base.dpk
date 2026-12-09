@@ -794,6 +794,7 @@ contains
   Atlas.IDE.Base.Core.Projects.VcsQueries in 'Source\Core\Projects\Atlas.IDE.Base.Core.Projects.VcsQueries.pas',
   Atlas.Plugin.Build.PipelineSettings in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.PipelineSettings.pas',
   Atlas.Plugin.Build.GateBranches in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.GateBranches.pas',
+  Atlas.Plugin.Build.SourceInfoProject in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.SourceInfoProject.pas',
   Atlas.IDE.Base.Core.BuildPipeline in 'Source\Core\Modules\Atlas.IDE.Base.Core.BuildPipeline.pas',
   Atlas.Plugin.Projects.Version in '..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas',
   Atlas.IDE.Base.Core.Projects.Summaries in 'Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Summaries.pas',

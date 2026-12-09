@@ -12,7 +12,7 @@ type
     RuntimeReportNoProject, RuntimeReportEmpty, RuntimeReportNoServer, RuntimeReportNone, RuntimeReportCrashTitle,
     RuntimeReportLeakTitle, RuntimeReportMapMissing, RuntimeReportMapDiffers, RuntimeReportGroup,
     RuntimeReportCrashedThread, RuntimeReportThread, RuntimeReportMore, RuntimeReportLine, RuntimeReportCrashSite,
-    RuntimeReportLeakSite, RuntimeReportMarked, RuntimeReportCleared);
+    RuntimeReportLeakSite, RuntimeReportMarked, RuntimeReportCleared, RuntimeReportBuildInfo, RuntimeReportBuildDirty);
 
   TAtlasRuntimeReportStrings = class
   public
@@ -47,7 +47,9 @@ const
      '  ← Absturzstelle',
      '  ← Erzeugungsstelle',
      'Atlas: %d Stellen im Editor markiert.',
-     'Atlas: Markierungen des Laufzeitberichts entfernt.'),
+     'Atlas: Markierungen des Laufzeitberichts entfernt.',
+     'Atlas: Stand des letzten Builds (BuildInfo): Commit %s, Branch %s%s, %s, %s %s',
+     ' (geändert)'),
     ('Atlas: No project is open; the report needs the project for the map file and sources.',
      'Atlas: The clipboard holds no text. Copy the report and choose the command again.',
      'Atlas: The server does not answer; the report was not analyzed.',
@@ -66,7 +68,9 @@ const
      '  ← crash site',
      '  ← creation site',
      'Atlas: %d locations marked in the editor.',
-     'Atlas: Runtime report markers removed.'));
+     'Atlas: Runtime report markers removed.',
+     'Atlas: State of the last build (BuildInfo): commit %s, branch %s%s, %s, %s %s',
+     ' (changed)'));
 
 { TAtlasRuntimeReportStrings }
 
