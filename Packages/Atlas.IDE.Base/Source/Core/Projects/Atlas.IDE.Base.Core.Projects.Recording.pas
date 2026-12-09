@@ -96,6 +96,7 @@ var
   mMessage: TAtlasCompilerMessage;
   mErrors, mWarnings, mHints: Integer;
   mFirst: TAtlasProjectLocation;
+  mReferences: TArray<TAtlasProjectBuildReference>;
 begin
   mErrors := 0;
   mWarnings := 0;
@@ -132,7 +133,10 @@ begin
     ASummary.Check.First := mFirst;
     Exit;
   end;
+  // Die Vergleichsstände (#2637) überleben jeden Build; das Modul Build-Pipeline schreibt sie nach dem Vergleich.
+  mReferences := ASummary.Build.References;
   ASummary.Build := TAtlasProjectBuild.Empty;
+  ASummary.Build.References := mReferences;
   ASummary.Build.Known := True;
   ASummary.Build.At := ANowUtc;
   ASummary.Build.Kind := ARun.Kind;

@@ -164,6 +164,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 
 ![Debugging with Atlas: values next to the code at a breakpoint, debug hover with the record fields, Atlas Call Stack, Variables, Evaluate and Exceptions windows](docs/images/debugger.png)
 - **Build gate** for hints and warnings, quick fixes for compiler messages, release build guard
+- **Compare with the last build:** under the build summary the new warnings and hints since the last successful build of the same configuration and platform (a double-click jumps to the place; a moved line is not new), the ones that are gone, the duration (“Duration 41 s (before 38 s)”) and the size of the output (“Kasse.exe 32.8 MB (+2.9 MB)”), marked with “!” from an increase of 50 % or 10 % (`build.summary.compare`, `build.summary.durationPercent`, `build.summary.sizePercent`)
 - **Build steps at a glance:** under the build summary one line per step (running program, project tasks, check before compiling, release guard, compile) with result and time; folded to one line on success, open on a finding or cancellation, with the steps after a cancellation as “not run”; `get_last_build` carries them as `steps`
 - **Check strictness per branch:** `main` and release branches cancel the compile on errors, feature branches only report or skip the check; the same for the whole team in the `atlas.json` of the project (`build.gateByBranch`)
 - **Stop the running program before the build** instead of F2039 at the end of the build

@@ -12,6 +12,16 @@ Zurück zum [README](../../../README_DE.md)
 
 Einstellungen: `build.zeroHints`, `build.warningsAsErrors`
 
+### Vergleich mit dem letzten Build
+
+- unter der Meldung der Zusammenfassung stehen die neuen Warnungen und Hinweise seit dem letzten erfolgreichen Build („neu: W1001 Variable nie benutzt“; Doppelklick springt zur Fundstelle), bei mehr als zehn „… und 3 weitere neue Meldungen“, und die weggefallenen („weggefallen: 2 Hinweise“)
+- Dauer („Dauer 41 s (vorher 38 s)“) und Größe der Ausgabe („Kasse.exe 32,8 MB (+2,9 MB)“) stehen daneben; ab einer Zunahme um 50 % (Dauer) bzw. 10 % (Größe) beginnt die Zeile mit „!“ und nennt den Zuwachs in Prozent
+- verglichen wird mit dem letzten erfolgreichen Build derselben Konfiguration und Plattform: Meldungen nur build gegen build (make meldet nur die neu übersetzten Units), die Dauer gegen den letzten Build gleicher Art (make oder build), die Größe gegen die neueste Ausgabe gleichen Dateinamens
+- eine Meldung zählt über Art, Code, Dateiname und Text, nicht über die Zeile: wandert eine Warnung nur durch eine Änderung darüber, ist sie nicht neu
+- gemerkt wird der Stand in der Projekt-Zusammenfassung (Abschnitt `build`): bis zu 8 Stände je Konfiguration, Plattform und Art mit höchstens 200 Meldungen; ein Build, den `build.zeroHints` oder `build.warningsAsErrors` scheitern lassen, wird verglichen, aber nicht als neuer Stand gemerkt; beim ersten Build gibt es nichts zu vergleichen
+
+Einstellungen: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.durationPercent`
+
 ### Ablauf des Builds
 
 - unter der Zusammenfassung eine Zeile je Schritt mit Zeichen (✓ bestanden, ! mit Befund weitergelaufen, ✗ abgebrochen, · nicht gelaufen), Name, Kurztext und Dauer: laufendes Programm beenden, Projektaufgaben vor dem Build, Prüfung vor dem Compile, Release-Wächter, Compile

@@ -302,6 +302,16 @@ type
     /// <summary>Zusammenfassung nach jedem Build in der Atlas-Gruppe des Meldungsfensters (build.summary, #530).
     /// Ein Build, den zeroHints oder warningsAsErrors scheitern lassen, wird auch ohne sie gemeldet.</summary>
     BuildSummary: Boolean;
+    /// <summary>Die Zusammenfassung vergleicht den Build mit dem letzten erfolgreichen derselben Konfiguration und
+    /// Plattform: neue und weggefallene Meldungen, Dauer, Größe der Ausgabe (build.summary.compare, #2637).
+    /// </summary>
+    BuildSummaryCompare: Boolean;
+    /// <summary>Ab dieser Zunahme der Größe der Ausgabe in Prozent hebt die Zusammenfassung sie hervor
+    /// (build.summary.sizePercent, #2637), cCompareMinPercent bis cCompareMaxPercent.</summary>
+    BuildSummarySizePercent: Integer;
+    /// <summary>Ab dieser Zunahme der Dauer in Prozent hebt die Zusammenfassung sie hervor
+    /// (build.summary.durationPercent, #2637).</summary>
+    BuildSummaryDurationPercent: Integer;
     /// <summary>Codes von Warnungen und Hinweisen, die als Fehler zählen (build.warningsAsErrors, #530), z. B.
     /// "W1035, H2164"; gespeichert in der Form von TAtlasBuildVerdicts.NormalizeCodes.</summary>
     BuildWarningsAsErrors: string;
@@ -386,6 +396,10 @@ type
     procedure DefaultTasks;
     /// <summary>Einstellungen der Projektaufgaben (tasks.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTasks(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Zusammenfassung nach dem Build (build.summary*).</summary>
+    procedure DefaultSummary;
+    /// <summary>Einstellungen der Zusammenfassung (build.summary*) über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeSummary(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
@@ -456,7 +470,7 @@ begin
   Result.DefaultTests;
   Result.BuildZeroHints := False;
   Result.ShowInterfaceCost := True;
-  Result.BuildSummary := True;
+  Result.DefaultSummary;
   Result.BuildWarningsAsErrors := '';
   Result.BuildCompilerSwitches := True;
   Result.BuildSwitchesInStatusBar := False;
@@ -494,6 +508,10 @@ begin
   BuildGateTimeoutMs := EnsureRange(BuildGateTimeoutMs, TAtlasBuildPipelineSettings.cGateMinTimeoutMs,
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
+  BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
+    TAtlasBuildPipelineSettings.cCompareMaxPercent);
+  BuildSummaryDurationPercent := EnsureRange(BuildSummaryDurationPercent,
+    TAtlasBuildPipelineSettings.cCompareMinPercent, TAtlasBuildPipelineSettings.cCompareMaxPercent);
   ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
@@ -558,7 +576,7 @@ begin
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);
-  AIo.Flag('BuildSummary', BuildSummary);
+  ExchangeSummary(AIo);
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
   AIo.Flag('BuildCompilerSwitches', BuildCompilerSwitches);
   AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
@@ -596,6 +614,22 @@ begin
   AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
   AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
   AIo.Flag('TasksRunOnSave', TasksRunOnSave);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultSummary;
+begin
+  BuildSummary := True;
+  BuildSummaryCompare := True;
+  BuildSummarySizePercent := TAtlasBuildPipelineSettings.cCompareDefaultSizePercent;
+  BuildSummaryDurationPercent := TAtlasBuildPipelineSettings.cCompareDefaultDurationPercent;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeSummary(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('BuildSummary', BuildSummary);
+  AIo.Flag('BuildSummaryCompare', BuildSummaryCompare);
+  AIo.Number('BuildSummarySizePercent', BuildSummarySizePercent);
+  AIo.Number('BuildSummaryDurationPercent', BuildSummaryDurationPercent);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
