@@ -105,6 +105,7 @@ type
     function FallbackSource(ACallee: TSyntaxNode): Boolean;
     function IsSource(ANode: TSyntaxNode; out ASourceText: string): Boolean;
     function IsCastCall(ANode: TSyntaxNode): Boolean;
+    function Unwrapped(ANode: TSyntaxNode): TSyntaxNode;
     function DerefOf(ANode: TSyntaxNode): TSyntaxNode;
     function Normal(ANode: TSyntaxNode): string;
     function GuardedBefore(ASource: TSyntaxNode): Boolean;
@@ -349,6 +350,22 @@ begin
     CharInSet(ANode[0].Name[1], ['T', 'I']) and CharInSet(ANode[0].Name[2], ['A'..'Z']);
 end;
 
+/// <summary>Der äußerste Ausdruck, der ANode nur umhüllt: Klammern, harte Umwandlung TFoo(…) und as.</summary>
+function TNilResultCheck.Unwrapped(ANode: TSyntaxNode): TSyntaxNode;
+var
+  mParent: TSyntaxNode;
+begin
+  Result := ANode;
+  mParent := Result.Parent;
+  while (mParent <> nil) and ((mParent.Kind = TSyntaxKind.ParenExpr) or (IsCastCall(mParent) and
+    (mParent[1] = Result)) or ((mParent.Kind = TSyntaxKind.BinaryExpr) and SameText(mParent.Name, 'as') and
+    (mParent[0] = Result))) do
+  begin
+    Result := mParent;
+    mParent := Result.Parent;
+  end;
+end;
+
 /// <summary>Zugriff X.Mitglied bzw. X^, dessen Empfänger der Ausdruck ANode ist (auch durch Klammern, TFoo(…) und
 /// as hindurch); nil, wenn ANode anders benutzt wird oder der Zugriff nil verträgt (Free).</summary>
 function TNilResultCheck.DerefOf(ANode: TSyntaxNode): TSyntaxNode;
@@ -356,26 +373,13 @@ var
   mCurrent, mParent: TSyntaxNode;
 begin
   Result := nil;
-  mCurrent := ANode;
+  mCurrent := Unwrapped(ANode);
   mParent := mCurrent.Parent;
-  while mParent <> nil do
+  if (mParent <> nil) and (mParent.ChildCount > 0) and (mParent[0] = mCurrent) and
+    (((mParent.Kind = TSyntaxKind.MemberAccess) and not MatchText(mParent.Name, cFreeMethods)) or
+    (mParent.Kind = TSyntaxKind.Dereference)) then
   begin
-    if (mParent.Kind = TSyntaxKind.ParenExpr) or (IsCastCall(mParent) and (mParent[1] = mCurrent)) or
-      ((mParent.Kind = TSyntaxKind.BinaryExpr) and SameText(mParent.Name, 'as') and (mParent[0] = mCurrent)) then
-    begin
-      mCurrent := mParent;
-      mParent := mCurrent.Parent;
-    end
-    else
-    begin
-      if ((mParent.Kind = TSyntaxKind.MemberAccess) and (mParent[0] = mCurrent) and
-        not MatchText(mParent.Name, cFreeMethods)) or
-        ((mParent.Kind = TSyntaxKind.Dereference) and (mParent[0] = mCurrent)) then
-      begin
-        Result := mParent;
-      end;
-      Exit;
-    end;
+    Result := mParent;
   end;
 end;
 
@@ -413,15 +417,8 @@ begin
   Result := False;
   AStatement := nil;
   AVariable := '';
-  mCurrent := ASource;
+  mCurrent := Unwrapped(ASource);
   mParent := mCurrent.Parent;
-  while (mParent <> nil) and ((mParent.Kind = TSyntaxKind.ParenExpr) or (IsCastCall(mParent) and
-    (mParent[1] = mCurrent)) or ((mParent.Kind = TSyntaxKind.BinaryExpr) and SameText(mParent.Name, 'as') and
-    (mParent[0] = mCurrent))) do
-  begin
-    mCurrent := mParent;
-    mParent := mCurrent.Parent;
-  end;
   if mParent = nil then
   begin
     Exit;

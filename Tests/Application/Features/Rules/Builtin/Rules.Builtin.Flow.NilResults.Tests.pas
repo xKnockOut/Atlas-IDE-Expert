@@ -51,7 +51,6 @@ implementation
 
 uses
   System.SysUtils,
-  Rules.Contract,
   Rules.Builtin,
   Rules.Builtin.Flow.NilResults,
   Atlas.Common.Configuration.Contract,
@@ -162,7 +161,9 @@ begin
   begin
     Dec(mPos);
     if ASource[mPos] = #10 then
+    begin
       Inc(Result);
+    end;
   end;
 end;
 
@@ -319,7 +320,7 @@ procedure TNilResultDereferencedTests.OwnMethodsAreSilent;
 begin
   // Eigene Methode gleichen Namens: TMyJson.GetValue, TOwnForm.FindComponent.
   Expect(0, '  mName := AMy.GetValue(''x'').ClassName;'#10, '  mName: string;'#10);
-  Assert.AreEqual(0, Length(Findings(Fall('', ''))));
+  Assert.AreEqual(0, Integer(Length(Findings(Fall('', '')))));
 end;
 
 procedure TNilResultDereferencedTests.WithoutIndex;
@@ -364,20 +365,20 @@ procedure TNilResultDereferencedTests.SourcesOption;
 const
   cBody = '  mName := AMy.GetValue(''x'').ClassName;'#10'  mName := AJson.GetValue(''x'').Value;'#10;
 begin
-  Assert.AreEqual(1, Length(Findings(Fall('  mName: string;'#10, cBody),
-    '{"rules": {"nil-result-dereferenced": {"nilSources": ["TMyJson.GetValue"]}}}')));
-  Assert.AreEqual(2, Length(Findings(Fall('  mName: string;'#10, cBody),
-    '{"rules": {"nil-result-dereferenced": {"nilSources": ["TMyJson.GetValue", "TJSONObject.GetValue"]}}}')));
-  Assert.AreEqual(0, Length(Findings(Fall('  mName: string;'#10, cBody),
-    '{"rules": {"nil-result-dereferenced": {"nilSources": []}}}')));
+  Assert.AreEqual(1, Integer(Length(Findings(Fall('  mName: string;'#10, cBody),
+    '{"rules": {"nil-result-dereferenced": {"nilSources": ["TMyJson.GetValue"]}}}'))));
+  Assert.AreEqual(2, Integer(Length(Findings(Fall('  mName: string;'#10, cBody),
+    '{"rules": {"nil-result-dereferenced": {"nilSources": ["TMyJson.GetValue", "TJSONObject.GetValue"]}}}'))));
+  Assert.AreEqual(0, Integer(Length(Findings(Fall('  mName: string;'#10, cBody),
+    '{"rules": {"nil-result-dereferenced": {"nilSources": []}}}'))));
 end;
 
 procedure TNilResultDereferencedTests.RuleCanBeSwitchedOff;
 begin
-  Assert.AreEqual(0, Length(Findings(Fall('  mName: string;'#10, '  mName := AJson.GetValue(''x'').Value;'#10),
-    '{"rules": {"nil-result-dereferenced": "off"}}')));
-  Assert.AreEqual(0, Length(Findings(Fall('  mName: string;'#10, '  mName := AJson.GetValue(''x'').Value;'#10),
-    '{"rules": {"nil-result-dereferenced": {"exclude": ["Fall.pas"]}}}')));
+  Assert.AreEqual(0, Integer(Length(Findings(Fall('  mName: string;'#10, '  mName := AJson.GetValue(''x'').Value;'#10),
+    '{"rules": {"nil-result-dereferenced": "off"}}'))));
+  Assert.AreEqual(0, Integer(Length(Findings(Fall('  mName: string;'#10, '  mName := AJson.GetValue(''x'').Value;'#10),
+    '{"rules": {"nil-result-dereferenced": {"exclude": ["Fall.pas"]}}}'))));
 end;
 
 procedure TNilResultDereferencedTests.FixForStringTarget;
@@ -393,7 +394,7 @@ begin
   mFixed := TTextChanges.Apply(mSource, mFound[0].Fixes[0].Edits);
   Assert.IsTrue(Pos('  if not AJson.TryGetValue<string>(''name'', mName) then'#10'    mName := '''';'#10, mFixed) > 0,
     mFixed);
-  Assert.AreEqual(0, Length(Findings(mFixed)));
+  Assert.AreEqual(0, Integer(Length(Findings(mFixed))));
 end;
 
 procedure TNilResultDereferencedTests.NoFixForOtherTargets;
