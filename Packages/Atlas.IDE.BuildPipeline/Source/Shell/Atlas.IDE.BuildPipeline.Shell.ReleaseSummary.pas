@@ -31,8 +31,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Base.Core.Projects.Summaries;
+  Atlas.Plugin.Projects.Summary;
 
 function NowUtc: TDateTime;
 begin
