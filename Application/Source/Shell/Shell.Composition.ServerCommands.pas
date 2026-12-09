@@ -15,6 +15,7 @@ uses
   Lsp.Commands,
   Lsp.Processes,
   Adapters.Lsp.Sbom,
+  Lsp.ProjectOptions,
   Core.Workspace;
 
 type
@@ -110,7 +111,6 @@ uses
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.SettingsCommands,
-  Lsp.ProjectOptions,
   Lsp.ProjectChanges,
   Lsp.ProjectSbom,
   Lsp.SbomComponents,
