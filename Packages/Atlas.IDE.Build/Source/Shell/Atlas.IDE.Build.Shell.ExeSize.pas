@@ -32,8 +32,7 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
-  Atlas.ToolsApi.Build.Target,
-  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Build.Shell.ProjectTarget,
   Atlas.IDE.Build.ExeSize.Contract,
   Atlas.IDE.Build.ExeSize.View,
   Atlas.IDE.Build.ExeSize.Hosting.Service;
@@ -61,20 +60,6 @@ end;
 procedure HostMessage(AText: string);
 begin
   TAtlasIdeHost.Message(AText);
-end;
-
-procedure ActiveTarget(out AProject, AConfig, APlatform: string);
-var
-  mTarget: TAtlasBuildTarget;
-begin
-  AProject := TAtlasIdeFiles.ActiveProjectFile;
-  AConfig := '';
-  APlatform := '';
-  if (AProject <> '') and TAtlasIdeBuildTarget.Read(mTarget) and SameText(mTarget.Project, AProject) then
-  begin
-    AConfig := mTarget.Config;
-    APlatform := mTarget.Platform;
-  end;
 end;
 
 /// <summary>Ein Build des Benutzers (kein Hintergrundlauf, kein Auftrag), der das Programm neu erzeugt?</summary>
@@ -106,7 +91,7 @@ begin
   mServices := Default(TAtlasExeSizeServices);
   mServices.Logic := TAtlasExeSizeReader.Logic;
   mServices.Run := RunCommand;
-  mServices.Target := ActiveTarget;
+  mServices.Target := TAtlasBuildShellProjectTarget.Active;
   mServices.Message := HostMessage;
   TAtlasIdeExeSize.Install(mServices);
   mEvents := TAtlasIdeHost.CompileEvents;

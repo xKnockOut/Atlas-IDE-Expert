@@ -40,7 +40,8 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Text.Json;
 
 const
   cKilo = 1024;
@@ -133,27 +134,8 @@ begin
 end;
 
 class function TAtlasExeSizeReader.Arguments(const AProject, AConfig, APlatform: string): string;
-var
-  mArguments: TJSONArray;
-  mObject: TJSONObject;
 begin
-  mObject := TJSONObject.Create;
-  mObject.AddPair('project', AProject);
-  if AConfig <> '' then
-  begin
-    mObject.AddPair('config', AConfig);
-  end;
-  if APlatform <> '' then
-  begin
-    mObject.AddPair('platform', APlatform);
-  end;
-  mArguments := TJSONArray.Create;
-  try
-    mArguments.AddElement(mObject);
-    Result := mArguments.ToJSON([]);
-  finally
-    mArguments.Free;
-  end;
+  Result := TJsonBuild.BuildTarget(AProject, AConfig, APlatform);
 end;
 
 class function TAtlasExeSizeReader.Compare(const APrevious, ACurrent: TAtlasExeSizeReport):

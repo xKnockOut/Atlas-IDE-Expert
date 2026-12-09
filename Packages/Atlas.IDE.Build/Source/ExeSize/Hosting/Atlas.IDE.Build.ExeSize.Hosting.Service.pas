@@ -48,6 +48,7 @@ type
       const AChanges: TArray<TAtlasExeSizeChange>); static;
     class procedure Announce(const AReport: TAtlasExeSizeReport;
       const AChanges: TArray<TAtlasExeSizeChange>); static;
+    class procedure Say(const AText: string); static;
     class procedure Finish(const AText: string); static;
   public
     class procedure Install(const AServices: TAtlasExeSizeServices); static;
@@ -94,14 +95,19 @@ begin
   FreeAndNil(FHinted);
 end;
 
-class procedure TAtlasIdeExeSize.Finish(const AText: string);
+class procedure TAtlasIdeExeSize.Say(const AText: string);
 begin
-  FBusy := False;
   // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
   if (AText <> '') and Assigned(FServices.Message) then
   begin
     FServices.Message(AText);
   end;
+end;
+
+class procedure TAtlasIdeExeSize.Finish(const AText: string);
+begin
+  FBusy := False;
+  Say(AText);
 end;
 
 class function TAtlasIdeExeSize.KeyOf(const AReport: TAtlasExeSizeReport): string;
@@ -132,10 +138,11 @@ end;
 
 class procedure TAtlasIdeExeSize.AfterBuild(const AProject, AConfig, APlatform: string);
 begin
-  if FInstalled and not FBusy and (AProject <> '') then
+  if not FInstalled or FBusy or (AProject = '') then
   begin
-    Ask(AProject, AConfig, APlatform, False);
+    Exit;
   end;
+  Ask(AProject, AConfig, APlatform, False);
 end;
 
 class procedure TAtlasIdeExeSize.Ask(const AProject, AConfig, APlatform: string; AShowDialog: Boolean);

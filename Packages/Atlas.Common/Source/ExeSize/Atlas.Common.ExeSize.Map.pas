@@ -36,7 +36,8 @@ type
 implementation
 
 uses
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Text.Chars;
 
 const
   cModuleMarker = ' M=';
@@ -45,12 +46,16 @@ const
 
 function IsHex(const AText: string): Boolean;
 var
-  mChar: Char;
+  mIndex: Integer;
 begin
   Result := AText <> '';
-  for mChar in AText do
+  for mIndex := 1 to Length(AText) do
   begin
-    Result := Result and CharInSet(mChar, ['0'..'9', 'a'..'f', 'A'..'F']);
+    if TTextChars.HexDigitValue(AText[mIndex]) < 0 then
+    begin
+      Result := False;
+      Exit;
+    end;
   end;
 end;
 

@@ -140,6 +140,7 @@ contains
   Atlas.IDE.Build.ExeSize.Hosting.Dialog in 'Source\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Dialog.pas',
   Atlas.IDE.Build.ExeSize.Hosting.Service in 'Source\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Service.pas',
   Atlas.IDE.Build.Shell.ExeSize in 'Source\Shell\Atlas.IDE.Build.Shell.ExeSize.pas',
+  Atlas.IDE.Build.Shell.ProjectTarget in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectTarget.pas',
   Atlas.IDE.Build.Shell.VersionInfo in 'Source\Shell\Atlas.IDE.Build.Shell.VersionInfo.pas',
   Atlas.IDE.Build.Shell.ProjectParts in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectParts.pas',
   Atlas.IDE.Build.VersionInfo.Keys in 'Source\VersionInfo\Atlas.IDE.Build.VersionInfo.Keys.pas',
