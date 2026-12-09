@@ -159,6 +159,8 @@ begin
   Assert.AreSame(APage.NodeSheet('rules.window'), SheetOf(CheckOf(APage, 'ProblemsWindow')));
   Assert.AreSame(APage.NodeSheet('rules.window'), SheetOf(APage.Part<TAtlasSettingsRulesPart>.ProblemsUpdateChoice));
   Assert.AreSame(APage.NodeSheet('rules.window'), SheetOf(APage.Part<TAtlasSettingsRulesPart>.ProblemsLiveDelayEdit));
+  Assert.AreSame(APage.NodeSheet('rules.window'),
+    SheetOf(APage.Part<TAtlasSettingsRulesPart>.ProblemsUnitSummaryMinEdit));
   Assert.IsNull(APage.NodeSheet('rules.profiles'), 'Profile und Baseline im Abschnitt des Moduls');
   Assert.IsNull(APage.NodeSheet('rules.group.threads'), 'keine Regelgruppen in Tools › Optionen');
 end;
@@ -167,6 +169,9 @@ procedure AssertRulesAreaSaved(const ASettings: TAtlasPluginSettings);
 begin
   Assert.AreEqual('both', ASettings.ProblemsCompilerMerge);
   Assert.IsFalse(ASettings.ProblemsShowCompilerCode);
+  Assert.IsFalse(ASettings.ProblemsFindingPath, 'Weg des Befunds (#2574) gespeichert');
+  Assert.IsFalse(ASettings.ProblemsUnitSummary, 'Befundzahlen der Unit (#2571) gespeichert');
+  Assert.AreEqual(5, ASettings.ProblemsUnitSummaryMin, 'Mindestzahl gespeichert');
   Assert.AreEqual('file', ASettings.ProblemsWindowScope);
   Assert.IsFalse(ASettings.ProblemsWindowScopeProjects, 'Einzelprojekte (#1843) gespeichert');
   Assert.AreEqual('rule', ASettings.ProblemsWindowGroupBy);
@@ -587,6 +592,12 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'ProblemsWindowScopeProjects').Checked, 'Einzelprojekte (#1843) geladen');
     CheckOf(mPage, 'ProblemsWindowScopeProjects').Checked := False;
     CheckOf(mPage, 'ProblemsWindowCompiler').Checked := True;
+    Assert.IsTrue(CheckOf(mPage, 'ProblemsFindingPath').Checked, 'Weg des Befunds (#2574) geladen');
+    CheckOf(mPage, 'ProblemsFindingPath').Checked := False;
+    Assert.IsTrue(CheckOf(mPage, 'ProblemsUnitSummary').Checked, 'Befundzahlen der Unit (#2571) geladen');
+    Assert.AreEqual('1', mPage.Part<TAtlasSettingsRulesPart>.ProblemsUnitSummaryMinEdit.Text, 'Mindestzahl geladen');
+    CheckOf(mPage, 'ProblemsUnitSummary').Checked := False;
+    mPage.Part<TAtlasSettingsRulesPart>.ProblemsUnitSummaryMinEdit.Text := '5';
     // Gruppe „Compiler vorab“ (#1024): eigener Knoten mit den Plugin-Einstellungen der Gruppe.
     Assert.AreEqual(0, mPage.Part<TAtlasSettingsRulesPart>.ProblemsCompilerMergeChoice.Choice);
     Assert.IsTrue(CheckOf(mPage, 'ProblemsShowCompilerCode').Checked);

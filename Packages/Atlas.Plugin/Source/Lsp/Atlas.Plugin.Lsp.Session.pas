@@ -45,6 +45,7 @@ uses
   Atlas.Plugin.Lsp.Progress,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.DataFlow,
+  Atlas.Plugin.Lsp.UnitSummary,
   Atlas.Plugin.Lsp.AccessChains,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Lsp.Session.Json,
@@ -129,6 +130,10 @@ type
     /// <summary>Diagnosen einer Datei (textDocument/diagnostic) ohne Abgleich; threadsicher wie Completion.</summary>
     function DocumentDiagnostics(const AFileName, APreviousResultId: string;
       ATimeoutMs: Cardinal): TLspDiagnosticReport;
+    /// <summary>Befundzahlen des Servers zu einer Datei (#2571, atlas.server.unitSummary): wie viele Befunde sicher
+    /// behebbar sind und wie viele die Baseline abzieht. Known = False bei Fehler, Zeitlimit, älterem Server oder
+    /// solange der Server die Treffer noch nicht kennt. Threadsicher wie Completion.</summary>
+    function UnitFacts(const AFileName: string; ATimeoutMs: Cardinal): TAtlasUnitFacts;
     /// <summary>Diagnosen aller Projektdateien außer den geöffneten (workspace/diagnostic, Long-Polling);
     /// APrevious mit FileName und ResultId der bekannten Stände. Threadsicher wie Completion.</summary>
     function WorkspaceDiagnostics(const APrevious: TArray<TLspDiagnosticReport>;
@@ -670,6 +675,19 @@ begin
     end;
   finally
     mResponse.Free;
+  end;
+end;
+
+function TLspSession.UnitFacts(const AFileName: string; ATimeoutMs: Cardinal): TAtlasUnitFacts;
+var
+  mAnswer: TJSONValue;
+begin
+  mAnswer := ExecuteCommand(TAtlasUnitFactsJson.cCommand, TAtlasUnitFactsJson.Arguments(PathToUri(AFileName)),
+    ATimeoutMs);
+  try
+    Result := TAtlasUnitFactsJson.Parse(mAnswer);
+  finally
+    mAnswer.Free;
   end;
 end;
 

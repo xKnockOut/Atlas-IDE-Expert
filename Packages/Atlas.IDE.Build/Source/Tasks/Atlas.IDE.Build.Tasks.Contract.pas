@@ -30,6 +30,9 @@ type
   /// <summary>Aus welcher Datei eine Aufgabe stammt (#2297): atlas.json neben der .dproj, neben der .groupproj der
   /// geöffneten Gruppe oder die globale settings.json; bei gleichem Namen gilt die nähere Quelle.</summary>
   TAtlasTaskOrigin = (Project, Group, Global);
+  /// <summary>Wann eine Aufgabe von selbst startet (#2299): Manual nur von Hand, über „Alle Prüfungen“ und vor dem
+  /// Build; Save zusätzlich nach dem Speichern einer Datei, die auf ihre Masken (files) passt.</summary>
+  TAtlasTaskRunOn = (Manual, Save);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Muster einer Aufgabe; bei Custom mit regulärem Ausdruck und Zuordnung eigener Wörter.</summary>
@@ -65,6 +68,11 @@ type
     BeforeBuild: TAtlasTaskBeforeBuild;
     /// <summary>Datei, aus der die Aufgabe stammt (Vorgabe Projekt).</summary>
     Origin: TAtlasTaskOrigin;
+    /// <summary>runOn (#2299): Vorgabe Manual.</summary>
+    RunOn: TAtlasTaskRunOn;
+    /// <summary>files (#2299): Masken wie geschrieben, relativ zum Ordner der Datei, aus der die Aufgabe stammt;
+    /// ein vorangestelltes ! schließt aus; leer = die Vorgabe (Atlas.IDE.Build.Tasks.Masks).</summary>
+    Files: TArray<string>;
     /// <summary>Verhalten vor dem Build: eigenes beforeBuild, sonst AGlobal für Gruppe check, sonst Off.</summary>
     function BeforeBuildFor(AGlobal: TAtlasTaskBeforeBuild): TAtlasTaskBeforeBuild;
     /// <summary>Befehlszeile zum Anzeigen: Programm und Argumente mit Leerzeichen.</summary>
@@ -142,6 +150,9 @@ type
     Findings: TAtlasTaskFindings;
     /// <summary>Grund, wenn der Prozess nicht lief (fehlendes Programm mit Pfad, Fehler von CreateProcess).</summary>
     Error: string;
+    /// <summary>Was den Lauf ausgelöst hat („nach Speichern von X.pas“, #2299); '' = von Hand oder vor dem Build.
+    /// Setzt der Ablauf beim Ende des Laufs.</summary>
+    Trigger: string;
     function Counts: TAtlasTaskCounts;
     /// <summary>Lief und endete mit 0.</summary>
     function ExitedCleanly: Boolean;

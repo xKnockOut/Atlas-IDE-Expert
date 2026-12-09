@@ -368,9 +368,12 @@ begin
   begin
     FParts.Logger.Info(Format('Cache %s wird von einer anderen Instanz geschrieben und hier nur gelesen',
       [TLogMarks.Path(ARequest.CacheFile)]));
-    // Auf deren Stand warten statt alles doppelt zu lesen (#62), begrenzt.
-    ARequest.CacheBusy := CacheBusyOf(ARequest.CacheFile);
-    ARequest.CacheWaitMs := cCacheWaitMs;
+    // Auf deren Stand warten statt alles doppelt zu lesen (#62), begrenzt; ein Prüflauf nur ohne vorhandenen Cache.
+    if TCoreIndexRequests.WaitsForWriter(FParts.Setup.ProcessIdentity.Kind, ARequest.CacheFile) then
+    begin
+      ARequest.CacheBusy := CacheBusyOf(ARequest.CacheFile);
+      ARequest.CacheWaitMs := cCacheWaitMs;
+    end;
   end;
   if FDiscardCache then
   begin

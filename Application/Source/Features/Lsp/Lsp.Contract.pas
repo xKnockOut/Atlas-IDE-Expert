@@ -175,6 +175,10 @@ type
       const AStyle: TFormatStyle; ATryFinally: Boolean): TArray<TCodeAction>;
     /// <summary>Alle sicheren Korrekturen in einer Aktion; False ohne.</summary>
     function FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean;
+    /// <summary>Überblick über die Datei (#2571): wie viele der angezeigten Treffer (ohne die der Baseline) FixAll
+    /// korrigiert und wie viele die Baseline abzieht. False, solange die Treffer des Texts nicht vorliegen.
+    /// </summary>
+    function UnitSummary(const ADocument: ITextDocument; out AFixable, ABaselined: Integer): Boolean;
     /// <summary>Befund als Auftrag für KI-Assistenten (#158, #2570).</summary>
     function Prompt(const AFinding: TRuleFinding; const AFileName, AText: string): string;
     /// <summary>Index des Umfelds; nil ohne.</summary>
@@ -306,6 +310,38 @@ type
     function Markdown(const AItems: TArray<TFindingPromptItem>; ALimit: Integer): string;
     /// <summary>Höchstzahl, wenn die Argumente keine nennen.</summary>
     function DefaultLimit: Integer;
+  end;
+
+  /// <summary>Anfrage an atlas.server.minimalCase (#2604).</summary>
+  TLspMinimalCaseRequest = record
+    FileName: string;
+    RuleId: string;
+    Line: Integer;
+    Character: Integer;
+    Neutralize: Boolean;
+  end;
+
+  /// <summary>Antwort von atlas.server.minimalCase: der Minimalfall und was mit ihm geschah.</summary>
+  TLspMinimalCaseAnswer = record
+    Text: string;
+    FiresStill: Boolean;
+    Reduced: Boolean;
+    Applied: TArray<string>;
+    Kept: TArray<string>;
+    Checks: Integer;
+    OriginalLines: Integer;
+    Lines: Integer;
+    FindingLine: Integer;
+    FindingMessage: string;
+    Routine: string;
+  end;
+
+  /// <summary>Minimalfall zu einem Befund (#2604); der Host fragt die Prüfregeln.</summary>
+  ILspMinimalCase = interface
+    ['{A5464B7C-2609-4768-BAEF-2FFFBF305E32}']
+    /// <summary>Baut den Fall; False mit Grund in AError.</summary>
+    function Build(const ARequest: TLspMinimalCaseRequest; out AAnswer: TLspMinimalCaseAnswer;
+      out AError: string): Boolean;
   end;
 
   /// <summary>Typen der laufenden IDE (atlas/ideTypes); threadsicher. Ohne Plugin leer.</summary>

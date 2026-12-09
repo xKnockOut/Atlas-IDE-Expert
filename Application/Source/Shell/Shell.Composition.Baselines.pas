@@ -18,6 +18,7 @@ uses
   Lsp.BulkFix,
   Lsp.RulePreview,
   Lsp.FindingsPrompt,
+  Lsp.MinimalCase,
   Lsp.CompilerBaseline,
   Lsp.SyntaxDiagnostics,
   Rules.CheckContext,
@@ -50,6 +51,7 @@ type
     FBulkFix: TLspBulkFix;
     FFindingsPrompt: TLspFindingsPrompt;
     FRulePreview: TLspRulePreview;
+    FMinimalCase: TLspMinimalCase;
     FCompilerBaseline: TLspCompilerBaseline;
     function MetricsSource(const AFileName: string; AProject: Boolean; out ASource: TLspMetricsSource): Boolean;
     function ReadText(const AFileName: string; out AText: string): Boolean;
@@ -62,6 +64,7 @@ type
     function RunBulkFix(const AArguments: TJSONArray): TJSONValue;
     function RunRulePreview(const AArguments: TJSONArray; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     function RunRuleBaseline(const AArguments: TJSONArray): TJSONValue;
+    function RunMinimalCase(const AArguments: TJSONArray): TJSONValue;
     function RunCompilerBaselineAdd(const AArguments: TJSONArray): TJSONValue;
     function RunCompilerBaselineClassify(const AArguments: TJSONArray): TJSONValue;
   public
@@ -98,6 +101,8 @@ uses
   Adapters.Lsp.FindingsPrompt,
   Adapters.Lsp.BulkFix,
   Adapters.Lsp.RulePreview,
+  Adapters.Lsp.MinimalCase,
+  Rules.Providers.MinimalCase,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.AtomicFile,
@@ -105,12 +110,14 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TBaselineHostText = (NotWritten);
+  TBaselineHostText = (NotWritten, MinimalCaseDone);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TBaselineHostText] of TAtlasText = (
-    (De: 'Baseline nicht geschrieben (%s)'; En: 'Baseline not written (%s)'));
+    (De: 'Baseline nicht geschrieben (%s)'; En: 'Baseline not written (%s)'),
+    (De: 'Minimalfall berechnet: %d von %d Zeilen, %d Prüfungen, %d ms';
+     En: 'Minimal case built: %d of %d lines, %d checks, %d ms'));
 
 function BaselineFileExists(const AFileName: string): Boolean;
 begin
@@ -170,6 +177,7 @@ var
   mPrompts: IRuleFindingPrompts;
   mBulkFix: IRuleWorkspaceBulkFix;
   mRulePreview: IRuleWorkspacePreview;
+  mCases: IRuleMinimalCase;
 begin
   inherited Create;
   FServices := AServices;
@@ -191,6 +199,9 @@ begin
   // Auftrag für KI-Assistenten (#2570): Befunde wie die Baseline-Prüfung, Text wie im Editor.
   mPrompts := TRuleFindingPromptsProvider.Create;
   FFindingsPrompt := TLspFindingsPrompt.Create(CheckFor, ReadText, TLspFindingsPromptAdapter.Wrap(mPrompts));
+  // Minimalfall zu einem Fehlalarm (#2604): Prüfung der gemeldeten Regel auf einem eigenen Index, Text wie im Editor.
+  mCases := TRuleMinimalCaseProvider.Create(BulkFixContext, ReadText);
+  FMinimalCase := TLspMinimalCase.Create(TLspMinimalCaseAdapter.Wrap(mCases));
 end;
 
 destructor TShellBaselines.Destroy;
@@ -200,6 +211,7 @@ begin
   FreeAndNil(FBulkFix);
   FreeAndNil(FRulePreview);
   FreeAndNil(FFindingsPrompt);
+  FreeAndNil(FMinimalCase);
   inherited Destroy;
 end;
 
@@ -348,6 +360,23 @@ begin
   end;
 end;
 
+function TShellBaselines.RunMinimalCase(const AArguments: TJSONArray): TJSONValue;
+var
+  mWatch: TStopwatch;
+  mAnswer: TJSONObject;
+begin
+  // Nur Zahlen ins Log; der Fall mit dem Quelltext steht allein in der Antwort an das Plugin.
+  mWatch := TStopwatch.StartNew;
+  Result := FMinimalCase.Execute(AArguments);
+  if Result is TJSONObject then
+  begin
+    mAnswer := TJSONObject(Result);
+    FServices.Logger.Info(cTexts[TBaselineHostText.MinimalCaseDone].Fmt([mAnswer.GetValue<Integer>('lines', -1),
+      mAnswer.GetValue<Integer>('originalLines', -1), mAnswer.GetValue<Integer>('checks', -1),
+      Integer(mWatch.ElapsedMilliseconds)]));
+  end;
+end;
+
 function TShellBaselines.RunCompilerBaselineAdd(const AArguments: TJSONArray): TJSONValue;
 var
   mAnswer: TJSONObject;
@@ -375,6 +404,7 @@ begin
   ACommands.Register(TLspRulePreview.cBaselineCommand, RunRuleBaseline);
   ACommands.Register(TLspCompilerBaseline.cAddCommand, RunCompilerBaselineAdd);
   ACommands.Register(TLspFindingsPrompt.cCommand, RunFindingsPrompt);
+  ACommands.Register(TLspMinimalCase.cCommand, RunMinimalCase);
 end;
 
 procedure TShellBaselines.RegisterClassifyCommand(ACommands: TLspCommands);

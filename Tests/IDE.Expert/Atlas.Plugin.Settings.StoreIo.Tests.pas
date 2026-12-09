@@ -22,6 +22,9 @@ type
     /// </summary>
     [Test]
     procedure ProblemsUpdateOptions;
+    /// <summary>#2571: problems.unitSummary an und problems.unitSummaryMin 1 mit Grenzen 1..9999, Rundweg.</summary>
+    [Test]
+    procedure ProblemsUnitSummaryOptions;
     /// <summary>#1108: offene Units zuerst, nicht geöffnete Units, aktive Unit ohne Befunde.</summary>
     [Test]
     procedure ProblemsWindowOpenFirstOptions;
@@ -164,6 +167,7 @@ begin
   Assert.AreEqual(20, ASettings.TestsRepeatCount, 'N-mal ausführen: Vorgabe 20 (#1782)');
   Assert.IsTrue(ASettings.TestsFlaky, 'wackelnde Tests standardmäßig an (#1773)');
   Assert.AreEqual(10, ASettings.TestsFlakyRuns, 'zehn Läufe je Test (#1773)');
+  Assert.AreEqual(7, ASettings.TestsBenchmarkRuns, 'sieben Läufe je Benchmark-Messung (#2622)');
   Assert.IsFalse(ASettings.TestsMutation, 'Mutationslauf standardmäßig aus, experimentell (#1460)');
   Assert.IsTrue(ASettings.TestsMutationMarks, 'Symbole des Mutationslaufs standardmäßig an (#1460)');
   Assert.AreEqual(60, ASettings.TestsMutationTimeoutSec, '60 s je Mutant (#1460)');
@@ -383,6 +387,7 @@ begin
   Assert.IsFalse(ASettings.NestedRoutineBand, 'Band lokaler Routinen standardmäßig aus (#1788)');
   Assert.AreEqual('', ASettings.NestedRoutineColorDark, 'Farbe der Palette (#1788)');
   Assert.IsFalse(ASettings.ProblemsMessageList, 'Liste „Atlas-Probleme“ seit dem Prüffenster (#909) standardmäßig aus');
+  Assert.IsTrue(ASettings.ProblemsFindingPath, 'Weg eines Datenflussbefunds (#2574) standardmäßig an');
   Assert.IsTrue(ASettings.Favorites, 'Favoriten anheften standardmäßig an (#458)');
   Assert.IsTrue(ASettings.Notes, 'Notizen standardmäßig an (#545)');
   Assert.IsTrue(ASettings.BookmarksNamed, 'Benannte Lesezeichen standardmäßig an (#622)');
@@ -413,6 +418,7 @@ begin
   ASettings.TestsRepeatCount := 50;
   ASettings.TestsFlaky := False;
   ASettings.TestsFlakyRuns := 20;
+  ASettings.TestsBenchmarkRuns := 12;
   ASettings.TestsMutation := True;
   ASettings.TestsMutationMarks := False;
   ASettings.TestsMutationTimeoutSec := 30;
@@ -641,6 +647,7 @@ begin
   Assert.AreEqual(50, ALoaded.TestsRepeatCount, 'tests.repeat.count (#1782)');
   Assert.IsFalse(ALoaded.TestsFlaky, 'tests.flaky (#1773)');
   Assert.AreEqual(20, ALoaded.TestsFlakyRuns, 'tests.flaky.runs (#1773)');
+  Assert.AreEqual(12, ALoaded.TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
   Assert.IsTrue(ALoaded.TestsMutation, 'tests.mutation (#1460)');
   Assert.IsFalse(ALoaded.TestsMutationMarks, 'tests.mutation.marks (#1460)');
   Assert.AreEqual(30, ALoaded.TestsMutationTimeoutSec, 'tests.mutation.timeoutSec (#1460)');
@@ -872,6 +879,7 @@ begin
   ASettings.ProblemsMessageList := True;
   ASettings.ProblemsCompilerMerge := 'both';
   ASettings.ProblemsShowCompilerCode := False;
+  ASettings.ProblemsFindingPath := False;
 end;
 /// <summary>Fenster „Atlas-Prüfung“ (#909): gespeicherte Werte gelesen.</summary>
 procedure AssertProblemsWindowLoaded(const ALoaded: TAtlasPluginSettings);
@@ -894,6 +902,7 @@ begin
   Assert.IsFalse(ALoaded.HoverProblemActions);
   Assert.AreEqual('both', ALoaded.ProblemsCompilerMerge);
   Assert.IsFalse(ALoaded.ProblemsShowCompilerCode);
+  Assert.IsFalse(ALoaded.ProblemsFindingPath, 'Weg des Befunds (#2574) ausgeschaltet gespeichert');
   Assert.IsTrue(ALoaded.ProblemsMessageList);
 end;
 
@@ -973,6 +982,30 @@ begin
   mLoaded.Load(mStore);
   AssertProblemsWindowLoaded(mLoaded);
 end;
+procedure TAtlasPluginSettingsTests.ProblemsUnitSummaryOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.ProblemsUnitSummary, 'Leiste standardmäßig an');
+  Assert.AreEqual(1, mSettings.ProblemsUnitSummaryMin, 'ab dem ersten Befund');
+  mSettings.ProblemsUnitSummary := False;
+  mSettings.ProblemsUnitSummaryMin := 12;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.ProblemsUnitSummary);
+  Assert.AreEqual(12, mLoaded.ProblemsUnitSummaryMin);
+  mSettings.ProblemsUnitSummaryMin := 0;
+  mSettings.Normalize;
+  Assert.AreEqual(1, mSettings.ProblemsUnitSummaryMin, 'nie unter 1');
+  mSettings.ProblemsUnitSummaryMin := 123456;
+  mSettings.Normalize;
+  Assert.AreEqual(9999, mSettings.ProblemsUnitSummaryMin);
+end;
+
 procedure TAtlasPluginSettingsTests.ProblemsUpdateOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;
@@ -1138,6 +1171,13 @@ begin
   ASettings.TestsFlakyRuns := 500;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsFlakyRuns, ASettings.TestsFlakyRuns);
+  // tests.benchmark.runs (#2622): 3 bis 50.
+  ASettings.TestsBenchmarkRuns := 1;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsBenchmarkRuns, ASettings.TestsBenchmarkRuns);
+  ASettings.TestsBenchmarkRuns := 500;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsBenchmarkRuns, ASettings.TestsBenchmarkRuns);
   // tests.boundaryCases.maxCases (#2173): 1 bis 200.
   ASettings.TestsBoundaryMax := 0;
   ASettings.Normalize;

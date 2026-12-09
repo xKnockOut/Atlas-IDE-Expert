@@ -45,7 +45,7 @@ Ein Prüflauf über die Atlas-Quellen selbst (1.917 Units, Linux-Bau) brauchte 9
 | Parameter | Bedeutung |
 |---|---|
 | `--no-index` | ohne Symbolindex prüfen (schneller, aber Regeln, die andere Units brauchen, schweigen) |
-| `--index-cache <Ordner>` | Ordner für den Index-Cache statt `%LOCALAPPDATA%\Atlas`, z. B. ein Cache-Ordner, der zwischen CI-Läufen erhalten bleibt |
+| `--index-cache <Ordner>` | Ordner für den Index-Cache statt `%LOCALAPPDATA%\Atlas`, z. B. ein Cache-Ordner, der zwischen CI-Läufen erhalten bleibt (`linux-server.yml`, #2995); die Meldung „Symbolindex: N Units in X s (M aus dem Cache)“ auf stderr zeigt, wie viel der Cache sparte |
 | `--format <Art>` | `text` (Standard, wie Compilermeldungen), `json`, `sarif` (SARIF 2.1.0 für GitHub Code Scanning) |
 | `--output <Datei>` | Ergebnis in eine Datei statt auf stdout |
 | `--rules <a,b>` | nur diese Regeln, z. B. `syntax` |

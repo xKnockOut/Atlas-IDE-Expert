@@ -86,6 +86,9 @@ type
     /// <summary>Alle sicheren Treffer von ARule in den Dateien von AFindings (den angezeigten Befunden) korrigieren:
     /// Vorschau, dann die gewählten Dateien. Nur im Hauptthread.</summary>
     procedure FixAll(const ARule: string; const AFindings: TArray<TAtlasFinding>);
+    /// <summary>Alle sicheren Treffer aller Regeln in AFileName korrigieren (#2571, „Alle behebbaren beheben“ in
+    /// der Leiste oben im Editor): Vorschau, dann anwenden, ein Rückgängig-Schritt. Nur im Hauptthread.</summary>
+    procedure FixUnit(const AFileName: string);
   end;
 
 implementation

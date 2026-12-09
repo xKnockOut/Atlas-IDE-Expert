@@ -125,6 +125,10 @@ type
       const AStyle: TFormatStyle; ATryFinally: Boolean): TArray<TCodeAction>;
     /// <summary>Alle sicheren Korrekturen in einer Aktion; False ohne sichere Korrektur.</summary>
     function FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean;
+    /// <summary>Überblick über die Datei (#2571): wie viele der angezeigten Treffer (ohne die der Baseline) FixAll
+    /// korrigiert und wie viele die Baseline abzieht. False, solange die Treffer des Texts nicht vorliegen
+    /// (Prüfung läuft noch); rechnet selbst nie.</summary>
+    function UnitSummary(const ADocument: ITextDocument; out AFixable, ABaselined: Integer): Boolean;
     /// <summary>Befund als Auftrag für KI-Assistenten (#158, #2570), derselbe Text wie in explain_finding.</summary>
     function Prompt(const AFinding: TRuleFinding; const AFileName, AText: string): string;
     /// <summary>Index des Umfelds; nil ohne.</summary>
@@ -328,6 +332,47 @@ type
     function Markdown(const AItems: TArray<TFindingPromptItem>; ALimit: Integer): string;
     /// <summary>Höchstzahl Befunde eines Auftrags, wenn der Aufrufer keine nennt.</summary>
     function DefaultLimit: Integer;
+  end;
+
+  /// <summary>Anfrage „Fehlalarm melden“ (#2604): der Befund einer Regel in einer Datei.</summary>
+  TRuleMinimalCaseRequest = record
+    /// <summary>Pfad der Datei; der Text kommt aus dem Editor, sonst von der Platte.</summary>
+    FileName: string;
+    RuleId: string;
+    /// <summary>Stelle des Befunds, ab 0.</summary>
+    Line: Integer;
+    Character: Integer;
+    /// <summary>Kommentare, Zeichenketten und Namen des Projekts neutralisieren.</summary>
+    Neutralize: Boolean;
+  end;
+
+  /// <summary>Der Minimalfall zu einem Befund (Atlas.Common.Findings.MinimalCase).</summary>
+  TRuleMinimalCaseAnswer = record
+    /// <summary>Der Fall; bei FiresStill False der unveränderte Text der Datei.</summary>
+    Text: string;
+    FiresStill: Boolean;
+    Reduced: Boolean;
+    /// <summary>Angewendete und unterbliebene Stufen: stubs, reduce, comments, strings, names.</summary>
+    Applied: TArray<string>;
+    Kept: TArray<string>;
+    Checks: Integer;
+    OriginalLines: Integer;
+    Lines: Integer;
+    /// <summary>Zeile (ab 0) und Meldung des Befunds im Fall; 0 und '' ohne.</summary>
+    FindingLine: Integer;
+    FindingMessage: string;
+    /// <summary>Routine des Befunds in der Datei ('' außerhalb einer Routine).</summary>
+    Routine: string;
+  end;
+
+  /// <summary>Minimalfall zu einem Fehlalarm (#2604, atlas.server.minimalCase): Die Prüfregeln verkleinern die Unit
+  /// des Befunds, solange die Regel anschlägt, und neutralisieren Namen, Zeichenketten und Kommentare. Schreibt
+  /// nichts.</summary>
+  IRuleMinimalCase = interface
+    ['{AC3F16D7-CEFB-467D-9081-62C49058B34E}']
+    /// <summary>Baut den Fall; False mit Grund in AError (unbekannte Regel, Datei nicht lesbar).</summary>
+    function Build(const ARequest: TRuleMinimalCaseRequest; out AAnswer: TRuleMinimalCaseAnswer;
+      out AError: string): Boolean;
   end;
 
 implementation
