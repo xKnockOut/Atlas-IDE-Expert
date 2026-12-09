@@ -162,6 +162,10 @@ begin
   begin
     AWriter.Text('software_packageVersion', AComponent.Version);
   end;
+  if not mIsFile and (AComponent.Purl <> '') then
+  begin
+    AWriter.Text('software_packageUrl', AComponent.Purl);
+  end;
   AWriter.CloseObject;
 end;
 
