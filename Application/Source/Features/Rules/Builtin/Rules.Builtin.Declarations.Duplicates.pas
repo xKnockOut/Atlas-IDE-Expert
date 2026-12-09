@@ -3,7 +3,8 @@
 // Regel duplicate-declaration aus Rules.Builtin.Declarations (#988, wie E2004): Bezeichner im
 // selben Bereich zweimal deklariert (Parameter und lokale Deklarationen, Mitglieder eines Typs, die Unit über
 // interface und implementation, uses (#1000, wie E2291), Zuordnung IFoo.Bar = Baz für ein nicht genanntes
-// Interface (wie E2265)), Werte eines Aufzählungstyps (#1345, wie E2004).
+// Interface (wie E2265)), Werte eines Aufzählungstyps (#1345, wie E2004). Der Befund trägt die erste Deklaration
+// als weitere Stelle (#2569).
 
 interface
 
@@ -39,6 +40,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
+  Rules.Related,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}
@@ -47,7 +49,7 @@ type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TDeclarationsDuplicatesText = (Title, RemoveSecond, AlreadyDeclared, RemoveDuplicate, UnitTwice, UnitInInterface,
     KindType, KindVariable, KindConstant, KindRoutine, KindField, KindMethod, KindProperty, KindParameter, KindLabel,
-    KindEnumValue);
+    KindEnumValue, FirstDeclaration);
 
 const
   cTexts: array[TDeclarationsDuplicatesText] of TAtlasText = (
@@ -67,7 +69,8 @@ const
     (De: 'Property'; En: 'property'),
     (De: 'Parameter'; En: 'parameter'),
     (De: 'Label'; En: 'label'),
-    (De: 'Wert der Aufzählung'; En: 'value of the enumeration'));
+    (De: 'Wert der Aufzählung'; En: 'value of the enumeration'),
+    (De: 'erste Deklaration'; En: 'first declaration'));
 
 {$SCOPEDENUMS OFF}
 
@@ -589,10 +592,13 @@ begin
         begin
           mFixes := [mFix];
         end;
-        FReport.Add(TTextRange.Create(FTokens[FNames[mLater].Token].StartPos, FTokens[FNames[mLater].Token].EndPos),
+        TRuleRelatedPlaces.Add(FReport, TTextRange.Create(FTokens[FNames[mLater].Token].StartPos,
+          FTokens[FNames[mLater].Token].EndPos),
           cTexts[TDeclarationsDuplicatesText.AlreadyDeclared].Fmt([FNames[mLater].Name,
             KindText(FNames[mEarlier].Kind)]),
-          TRuleConfidence.High, mFixes);
+          TRuleConfidence.High, mFixes, [TRuleRelatedPlaces.Place(FContext.FileName,
+          TTextRange.Create(FTokens[FNames[mEarlier].Token].StartPos, FTokens[FNames[mEarlier].Token].EndPos),
+          cTexts[TDeclarationsDuplicatesText.FirstDeclaration].Text)]);
         Break;
       end;
     end;
@@ -744,17 +750,20 @@ end;
 procedure TDuplicateDeclarationScan.ReportUses(ALater, AEarlier: TSyntaxNode);
 var
   mRange: TTextRange;
+  mFirst: TRuleRelated;
 begin
   mRange := TTextRange.Create(ALater.StartPos, ALater.EndPos);
+  mFirst := TRuleRelatedPlaces.Place(FContext.FileName, TTextRange.Create(AEarlier.StartPos, AEarlier.EndPos),
+    cTexts[TDeclarationsDuplicatesText.FirstDeclaration].Text);
   if AEarlier.Parent = ALater.Parent then
   begin
-    FReport.Add(mRange, cTexts[TDeclarationsDuplicatesText.UnitTwice].Fmt([ALater.Name]), TRuleConfidence.High,
-      UsesFixes(ALater));
+    TRuleRelatedPlaces.Add(FReport, mRange, cTexts[TDeclarationsDuplicatesText.UnitTwice].Fmt([ALater.Name]),
+      TRuleConfidence.High, UsesFixes(ALater), [mFirst]);
   end
   else
   begin
-    FReport.Add(mRange, cTexts[TDeclarationsDuplicatesText.UnitInInterface].Fmt([ALater.Name]),
-      TRuleConfidence.High, UsesFixes(ALater));
+    TRuleRelatedPlaces.Add(FReport, mRange, cTexts[TDeclarationsDuplicatesText.UnitInInterface].Fmt([ALater.Name]),
+      TRuleConfidence.High, UsesFixes(ALater), [mFirst]);
   end;
 end;
 

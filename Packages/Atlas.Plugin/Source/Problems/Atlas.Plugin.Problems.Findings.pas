@@ -163,6 +163,16 @@ type
     /// geprüft …“ (Checking), solange der Server die Datei noch nicht geliefert hat.</summary>
     IsCleanActive: Boolean;
     Checking: Boolean;
+    /// <summary>Befundzeile (#2569): Anzahl weiterer Stellen des Befunds (Problem.Related), z. B. jede Freigabe bei
+    /// use-after-free; 0 = keine, die Zeile hat keinen Aufklapppfeil.</summary>
+    RelatedCount: Integer;
+    /// <summary>Befundzeile mit weiteren Stellen: ihre Unterzeilen sind aufgeklappt.</summary>
+    RelatedOpen: Boolean;
+    /// <summary>Unterzeile (#2569): eine weitere Stelle des Befunds Finding, Index RelatedIndex in
+    /// Problem.Related. Keine Gruppe, kein Befund: zählt nicht, wird nicht gefiltert, sortiert oder gruppiert und
+    /// beim Kopieren durch ihren Befund ersetzt.</summary>
+    IsRelated: Boolean;
+    RelatedIndex: Integer;
   end;
 
   TAtlasFindings = class

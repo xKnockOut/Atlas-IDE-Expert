@@ -38,7 +38,9 @@ type
     // Compilermeldungen an der Stelle erklären (#2618).
     ProblemsExplainLikely, ProblemsExplainOther, ProblemsExplainRule, ProblemsExplainGoToRule, ProblemsExplainFix,
     ProblemsExplainFollowUp, ProblemsExplainMoved, ProblemsExplainNotes, ProblemsExplainSafeFix,
-    ProblemsExplainProjectTrap);
+    ProblemsExplainProjectTrap,
+    // Weitere Stelle in derselben Datei am Zeilenende (#2569): „→ Zeile 12“.
+    ProblemsRelatedLine);
 
   TAtlasProblemsStrings = class
   public
@@ -146,7 +148,8 @@ const
      'Die Datei hat sich seit dem Build geändert: Die Stelle steht jetzt in Zeile %d.',
      'Hinweis zum Fallenkatalog des Projekts: %s',
      'Korrektur (sicher): %s',
-     'aus dem Fallenkatalog des Projekts'),
+     'aus dem Fallenkatalog des Projekts',
+     '→ Zeile %d'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -238,7 +241,8 @@ const
      'The file has changed since the build: the place is now in line %d.',
      'Note on the project trap catalog: %s',
      'Fix (safe): %s',
-     'from the trap catalog of the project'));
+     'from the trap catalog of the project',
+     '→ line %d'));
 
 { TAtlasProblemsStrings }
 
