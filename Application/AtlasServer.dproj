@@ -255,6 +255,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.CategoryRequired.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.UnitWithoutTest.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.FixedSleep.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas"/>

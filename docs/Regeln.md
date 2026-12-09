@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 31 |
+| [Packages und Tests](#gruppe-packages) | 32 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -502,6 +502,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-willraise-any`](#dunitx-willraise-any) | Erwartete Ausnahme ohne Klasse | Code Smell | Hinweis |
 | [`dunitx-fixed-sleep`](#dunitx-fixed-sleep) | Feste Wartezeit im Test | Code Smell | Hinweis |
 | [`dunitx-category-required`](#dunitx-category-required) | Testklasse ohne Kategorie ihres Moduls | Code Smell | Hinweis |
+| [`unit-without-test`](#unit-without-test) | Unit mit Logik ohne Testunit | Code Smell | Hinweis |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -10535,6 +10536,44 @@ Richtig:
 [Category('Atlas.IDE.Debugger')]
 TWatchesTests = class
   …
+end;
+```
+
+<a id="unit-without-test"></a>
+### unit-without-test
+
+**Unit mit Logik ohne Testunit** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine Unit unter den Pfaden der Option sources, die Logik hat (eine Routine, deren Rumpf mehr ist als eine einzige Zuweisung; Interfaces, Records, Aufzählungen, Konstanten und reine Zugriffe zählen nicht) und keinen Test: Keine Unit unter tests nennt sie in uses und <Unit>.Tests gibt es nicht. Gemeldet am Unit-Kopf, nur mit Projektindex. Zweiter Teil mit der Option testProject (ein oder mehrere Testprogramme): Eine Testunit mit [TestFixture], die in allen Testprogrammen fehlt (.dpr: <Unit> in '...', .dproj: DCCReference), läuft nie. Units, die bewusst ohne Test bleiben (Betriebssystem, Netz, Einstieg), stehen mit Begründung in exceptions; eine Ausnahme, deren Unit inzwischen Tests hat, meldet die Regel als überflüssig. Ohne die Option sources ist die Regel stumm. Keine Korrektur: Die Tests schreibt man von Hand.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `sources` | string-list | `[]` | Muster der Unit-Dateien, die einen Test brauchen, relativ zur atlas.json (* und ?), z. B. Application/Source/**. Ohne die Option ist die Regel stumm. |
+| `tests` | string-list | `["Tests/**"]` | Muster der Dateien mit Tests. Eine Unit gilt als getestet, wenn <Unit>.Tests existiert oder eine Unit hier sie in uses nennt. |
+| `testProject` | string-list | `[]` | Testprogramme (.dpr oder .dproj) relativ zur atlas.json. Eine Testunit mit [TestFixture], die in keinem davon steht, läuft nie; nicht lesbare Dateien zählen nicht. Ohne Angabe wird das nicht geprüft. |
+| `exceptions` | object-list | `[]` | Units, die bewusst ohne Test bleiben, ein Objekt je Zeile: unit und reason (Begründung). Eine Ausnahme, die inzwischen Tests hat, wird gemeldet. |
+
+Mit Treffer:
+
+```pascal
+unit Core.Strings;
+interface
+procedure Trim;
+implementation
+procedure Trim;
+begin
+  …
+end;
+end.
+```
+
+Richtig:
+
+```pascal
+unit Core.Strings.Tests;
+[TestFixture]
+TStringsTests = class
+  [Test] procedure TrimRemovesBlanks;
 end;
 ```
 

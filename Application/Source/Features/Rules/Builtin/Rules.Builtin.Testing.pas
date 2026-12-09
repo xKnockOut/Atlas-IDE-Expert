@@ -14,6 +14,8 @@
 //   dunitx-assert-pass          Assert.Pass in einer Testunit (#3321), in Rules.Builtin.Testing.AssertPass.
 //   dunitx-category-required    Testklasse ohne die Kategorie ihres Moduls (#2747), in
 //                               Rules.Builtin.Testing.CategoryRequired.
+//   unit-without-test           Unit mit Logik ohne Testunit, Testunit nicht im Testprogramm (#2748), in
+//                               Rules.Builtin.Testing.UnitWithoutTest.
 //   dunitx-fixed-sleep          Feste Wartezeit (Sleep) in einer Testmethode (#2408), in Rules.Builtin.Testing.FixedSleep.
 //   dunitx-willraise-any        Assert.WillRaise ohne Ausnahmeklasse bzw. WillRaiseAny (#2407), in
 //                               Rules.Builtin.Testing.WillRaise.
@@ -73,6 +75,7 @@ uses
   Rules.Builtin.Testing.AreEqual,
   Rules.Builtin.Testing.AssertPass,
   Rules.Builtin.Testing.CategoryRequired,
+  Rules.Builtin.Testing.UnitWithoutTest,
   Rules.Builtin.Testing.FixedSleep,
   Rules.Builtin.Testing.WillRaise,
   Rules.Builtin.Testing.Asserts,
@@ -642,6 +645,7 @@ begin
   ARegistry.Register(TDUnitXAreEqualLengthRule.Create);
   ARegistry.Register(TDUnitXAssertPassRule.Create);
   ARegistry.Register(TDUnitXCategoryRequiredRule.Create);
+  ARegistry.Register(TUnitWithoutTestRule.Create);
   ARegistry.Register(TDUnitXFixedSleepRule.Create);
   ARegistry.Register(TDUnitXWillRaiseAnyRule.Create);
   ARegistry.Register(TDUnitXTestCaseMismatchRule.Create);
