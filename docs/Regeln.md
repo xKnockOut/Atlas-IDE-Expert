@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 30 |
+| [Packages und Tests](#gruppe-packages) | 31 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -498,6 +498,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-assert-pass`](#dunitx-assert-pass) | Assert.Pass verfälscht die Leckmessung | Code Smell | Hinweis |
 | [`dunitx-willraise-any`](#dunitx-willraise-any) | Erwartete Ausnahme ohne Klasse | Code Smell | Hinweis |
 | [`dunitx-fixed-sleep`](#dunitx-fixed-sleep) | Feste Wartezeit im Test | Code Smell | Hinweis |
+| [`dunitx-category-required`](#dunitx-category-required) | Testklasse ohne Kategorie ihres Moduls | Code Smell | Hinweis |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -10413,6 +10414,36 @@ TWait.ForCondition(
     Result := mFixture.Check.Settled;
   end, 5000, 'check settles');
 mRun := mFixture.Check.Run;
+```
+
+<a id="dunitx-category-required"></a>
+### dunitx-category-required
+
+**Testklasse ohne Kategorie ihres Moduls** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine DUnitX-Testklasse ([TestFixture]) ohne die Kategorie ihres Moduls oder mit der Kategorie eines anderen Bereichs. Ohne Kategorie lassen sich die Tests eines Moduls nicht allein starten (--include:Atlas.IDE.Debugger). Getestete Unit ist der Name der Testunit ohne „.Tests“; hat die Testunit keinen solchen Namen, zählen die Units ihrer uses-Klausel. Die Kategorie je Unit steht in der Option categories (die erste passende Zeile gewinnt). Ohne die Option und für Units, auf die keine Zeile passt, ist die Regel stumm. Korrekturen: [Category('...')] über der Klasse einfügen bzw. die Kategorie eines anderen Bereichs ersetzen. Mehrere [Category] und kommagetrennte Namen in einer Klammer zählen zusammen.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `categories` | object-list | `[]` | Tabelle der Kategorien, ein Objekt je Zeile: units (Muster der getesteten Units mit * und ?, die erste passende Zeile gewinnt) und category (z. B. {"units": "Atlas.IDE.Debugger.*", "category": "Atlas.IDE.Debugger"}). |
+
+Mit Treffer:
+
+```pascal
+[TestFixture]
+TWatchesTests = class
+  …
+end;
+```
+
+Richtig:
+
+```pascal
+[TestFixture]
+[Category('Atlas.IDE.Debugger')]
+TWatchesTests = class
+  …
+end;
 ```
 
 <a id="dunitx-areequal-length"></a>
