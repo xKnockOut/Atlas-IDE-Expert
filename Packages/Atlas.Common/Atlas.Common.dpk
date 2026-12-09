@@ -259,6 +259,7 @@ contains
   Atlas.Common.Architecture.UsesLocator in 'Source\Architecture\Atlas.Common.Architecture.UsesLocator.pas',
   Atlas.Common.Architecture.UsesService in 'Source\Architecture\Atlas.Common.Architecture.UsesService.pas',
   Atlas.Common.Architecture.UnitRelations in 'Source\Architecture\Atlas.Common.Architecture.UnitRelations.pas',
+  Atlas.Common.Architecture.InterfaceChange in 'Source\Architecture\Atlas.Common.Architecture.InterfaceChange.pas',
   Atlas.Common.Architecture.UnitSplit in 'Source\Architecture\Atlas.Common.Architecture.UnitSplit.pas',
   Atlas.Common.Architecture.UnitSplit.Report in 'Source\Architecture\Atlas.Common.Architecture.UnitSplit.Report.pas',
   Atlas.Common.Architecture.UnitSplit.Writer in 'Source\Architecture\Atlas.Common.Architecture.UnitSplit.Writer.pas',
