@@ -93,6 +93,15 @@ Einstellungen: `problems.unitSummary`, `problems.unitSummaryMin`
   - nur auf Anforderung über „Datei jetzt prüfen“ (Befehlspalette, Editor-Kontextmenü, eigenes Kürzel Strg+Umschalt+Alt+P `keys.checkFile`, Klick auf die Schaltfläche der Prüfung in der Atlas-Statusleiste, z. B. „beim Speichern · Projekt 91 %“)
 - Die frühere Einstellung „Laufende Prüfung beim Tippen“ wird übernommen
 
+#### Neue Befunde beim Tippen zurückhalten (#2573)
+
+- Beim Tippen einer neuen Routine melden Regeln halb fertigen Code (ungenutzte lokale Variable, `Result` nicht gesetzt, fehlendes `begin`/`end`). Mit der Live-Prüfung hält Atlas **neue** Hinweise und Warnungen in der gerade getippten Routine zurück, bis du kurz aufhörst: Das Unterstreichen, der Hinweis am Zeilenende, der Übersichtsstreifen, das Fenster „Atlas-Prüfung“ und die Statusleiste zeigen sie gleichzeitig erst dann.
+- Sie erscheinen, sobald seit der letzten Änderung `problems.typingHoldMs` Millisekunden vergangen sind (Vorgabe 2000), die Schreibmarke die Routine verlässt, du speicherst oder eine andere Datei nach vorn holst. Ändert sich ein Befund beim Tippen und gilt damit als neu, wartet er erneut, spätestens aber die doppelte Ruhezeit.
+- Zurückgehalten wird nur, was die Anzeige noch nicht zeigt (gleiche Regel und Meldung gelten als bekannt), nur in der Routine, in der du tippst (Kopfzeile, lokale Deklarationen und Anweisungsteil), und nur Hinweise oder Hinweise und Warnungen, wie du es wählst. Fehler erscheinen immer sofort, ebenso Befunde in anderen Routinen und der übrigen Datei. Die Prüfung selbst läuft wie bisher.
+- `0` schaltet die Haltefrist aus; mit `problems.update` = `save` oder `manual` hat sie keine Wirkung (die Prüfung läuft dann ohnehin nicht beim Tippen).
+
+Einstellungen: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools › Optionen › Atlas › Prüfregeln*)
+
 ### Befund-Hover und Optionen
 
 - **Befund-Hover** mit Schweregrad, Regel und Aktionszeile „Alt+Enter: Korrektur“, „Für diese Zeile unterdrücken“, „Regel einstellen…“
@@ -102,7 +111,7 @@ Einstellungen: `problems.unitSummary`, `problems.unitSummaryMin`
 
 ## Prüfregeln
 
-**393 Prüfregeln** in vier Kategorien: 257 Fehler, 125 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**394 Prüfregeln** in vier Kategorien: 258 Fehler, 125 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 
