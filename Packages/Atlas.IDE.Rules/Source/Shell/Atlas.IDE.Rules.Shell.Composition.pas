@@ -60,7 +60,6 @@ uses
   Atlas.IDE.Rules.UnitProfile.Adapters.Section,
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
-  Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter,
   Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
   Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions,
@@ -187,8 +186,7 @@ begin
     as IAtlasBulkFixer);
   GScope.Provide(IAtlasRuleActions, TAtlasIdeRuleActions.Create(TAtlasRuleTableProvider.Create as IAtlasRuleTable,
     TAtlasRulesServices.RuleActions) as IAtlasRuleActions);
-  GScope.Provide(IAtlasFalseAlarmReporter, TAtlasIdeFalseAlarm.Create(TAtlasRulesServerServices.FalseAlarm(GScope))
-    as IAtlasFalseAlarmReporter);
+  GScope.Provide(IAtlasFalseAlarmReporter, TAtlasRulesServices.FalseAlarmReporter(GScope));
   GScope.Provide(IAtlasIdeErrors, TAtlasIdeRulesIdeErrors.Create as IAtlasIdeErrors);
   GScope.Provide(IAtlasSettingsDialogProvider, TAtlasRulesDialogProvider.Create as IAtlasSettingsDialogProvider);
   GScope.Provide(IAtlasUnitProfileSection, TAtlasRulesFindingsSection.Create(ProblemStore, ProblemsCommands)

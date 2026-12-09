@@ -2,8 +2,8 @@
 
 // Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): „Fehlalarm melden …“ (#2604), Meldungen,
 // Zeile über dem Fall und der Text des Issues; die Texte des Dialogs stehen in
-// `Atlas.IDE.Rules.FalseAlarm.Hosting.Texts`. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
-// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+// `Atlas.IDE.Rules.FalseAlarm.Hosting.Texts`. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
+// liest sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
 
 interface
 

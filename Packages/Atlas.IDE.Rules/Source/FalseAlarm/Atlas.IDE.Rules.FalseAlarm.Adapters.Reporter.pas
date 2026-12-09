@@ -13,7 +13,6 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Rules,
-  Atlas.IDE.Rules.FalseAlarm.Report,
   Atlas.IDE.Rules.FalseAlarm.Contract;
 
 type
@@ -50,6 +49,7 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Rules.FalseAlarm.Report,
   Atlas.IDE.Rules.FalseAlarm.Texts;
 
 const

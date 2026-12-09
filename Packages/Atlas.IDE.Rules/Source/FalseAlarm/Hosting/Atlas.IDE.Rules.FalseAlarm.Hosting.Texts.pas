@@ -10,8 +10,8 @@ interface
 
 type
   TAtlasRulesFalseAlarmDialogTextId = (
-    Title, Note, NoCase, Names, CaseLabel, ReasonLabel, Rebuilding, RebuildFailed, Copy, Save, Browser, Close, Copied, Saved,
-    SaveFailed, Opened, NoUrl);
+    Title, Note, NoCase, Names, CaseLabel, ReasonLabel, Rebuilding, RebuildFailed, Copy, Save, Browser, Close, Copied,
+    Saved, SaveFailed, Opened, NoUrl);
 
   TAtlasRulesFalseAlarmDialogStrings = class
   public

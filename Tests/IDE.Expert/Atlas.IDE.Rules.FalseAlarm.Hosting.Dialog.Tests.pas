@@ -9,7 +9,6 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
-  Atlas.IDE.Rules.FalseAlarm.Report,
   Atlas.IDE.Rules.FalseAlarm.Contract;
 
 type
@@ -63,6 +62,7 @@ implementation
 uses
   Vcl.Forms,
   Atlas.Tests.DialogSmoke,
+  Atlas.IDE.Rules.FalseAlarm.Report,
   Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog;
 
 const
@@ -86,6 +86,8 @@ end;
 
 procedure TAtlasFalseAlarmDialogTests.TearDown;
 begin
+  FSavePath := '';
+  FReportUrl := '';
   FRebuildDone := nil;
 end;
 
@@ -141,13 +143,13 @@ var
 begin
   mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
   try
-    Assert.AreEqual(cCase, Trim(mDialog.CaseMemo.Lines.Text));
-    Assert.IsTrue(mDialog.CaseMemo.Enabled);
-    Assert.IsTrue(mDialog.NamesCheck.Checked, 'Namen sind anfangs ersetzt');
-    Assert.IsTrue(mDialog.NamesCheck.Enabled);
-    Assert.IsTrue(Pos('80', mDialog.InfoLabel.Caption) > 0, mDialog.InfoLabel.Caption);
+    Assert.AreEqual(cCase, Trim(mDialog.View.CaseMemo.Lines.Text));
+    Assert.IsTrue(mDialog.View.CaseMemo.Enabled);
+    Assert.IsTrue(mDialog.View.NamesCheck.Checked, 'Namen sind anfangs ersetzt');
+    Assert.IsTrue(mDialog.View.NamesCheck.Enabled);
+    Assert.IsTrue(Pos('80', mDialog.View.InfoLabel.Caption) > 0, mDialog.View.InfoLabel.Caption);
     Assert.IsTrue(Pos('empty-block', mDialog.Caption) > 0, mDialog.Caption);
-    Assert.AreEqual('', mDialog.StatusLabel.Caption);
+    Assert.AreEqual('', mDialog.View.StatusLabel.Caption);
   finally
     mDialog.Free;
   end;
@@ -160,11 +162,11 @@ begin
   FFiresStill := False;
   mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
   try
-    Assert.AreEqual('', Trim(mDialog.CaseMemo.Lines.Text), 'die ganze Unit wird nicht angeboten');
-    Assert.IsFalse(mDialog.CaseMemo.Enabled);
-    Assert.IsTrue(mDialog.InfoLabel.Caption <> '');
+    Assert.AreEqual('', Trim(mDialog.View.CaseMemo.Lines.Text), 'die ganze Unit wird nicht angeboten');
+    Assert.IsFalse(mDialog.View.CaseMemo.Enabled);
+    Assert.IsTrue(mDialog.View.InfoLabel.Caption <> '');
     // Melden bleibt möglich: der Nutzer beschreibt den Fall.
-    mDialog.CopyButton.Click;
+    mDialog.View.CopyButton.Click;
     Assert.AreEqual(0, Pos('procedure A;', FCopied), 'kein Text der Unit im Issue');
   finally
     mDialog.Free;
@@ -177,10 +179,10 @@ var
 begin
   mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
   try
-    mDialog.CopyButton.Click;
+    mDialog.View.CopyButton.Click;
     Assert.AreEqual(TAtlasFalseAlarmReport.Body(mDialog.Draft), FCopied);
     Assert.IsTrue(Pos('`empty-block`', FCopied) > 0, FCopied);
-    Assert.IsTrue(mDialog.StatusLabel.Caption <> '', 'Meldung in der Statuszeile');
+    Assert.IsTrue(mDialog.View.StatusLabel.Caption <> '', 'Meldung in der Statuszeile');
     Assert.AreEqual('', FOpened, 'Kopieren öffnet keinen Browser');
   finally
     mDialog.Free;
@@ -193,9 +195,9 @@ var
 begin
   mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
   try
-    mDialog.CaseMemo.Lines.Text := 'begin end.';
-    mDialog.ReasonMemo.Lines.Text := 'Absicht';
-    mDialog.CopyButton.Click;
+    mDialog.View.CaseMemo.Lines.Text := 'begin end.';
+    mDialog.View.ReasonMemo.Lines.Text := 'Absicht';
+    mDialog.View.CopyButton.Click;
     Assert.IsTrue(Pos('begin end.', FCopied) > 0, FCopied);
     Assert.AreEqual(0, Pos('procedure A;', FCopied), 'der geänderte Fall ersetzt den gelieferten');
     Assert.IsTrue(Pos('Absicht', FCopied) > 0, FCopied);
@@ -210,15 +212,15 @@ var
 begin
   mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
   try
-    mDialog.SaveButton.Click;
+    mDialog.View.SaveButton.Click;
     Assert.AreEqual('false-alarm-empty-block.md', FSavedName);
     Assert.AreEqual(TAtlasFalseAlarmReport.Body(mDialog.Draft), FSavedText);
-    Assert.IsTrue(Pos(FSavePath, mDialog.StatusLabel.Caption) > 0, mDialog.StatusLabel.Caption);
+    Assert.IsTrue(Pos(FSavePath, mDialog.View.StatusLabel.Caption) > 0, mDialog.View.StatusLabel.Caption);
     // Ohne Wahl des Nutzers ('') bleibt die Zeile, wie sie war.
     FSavePath := '';
-    mDialog.StatusLabel.Caption := 'alt';
-    mDialog.SaveButton.Click;
-    Assert.AreEqual('alt', mDialog.StatusLabel.Caption);
+    mDialog.View.StatusLabel.Caption := 'alt';
+    mDialog.View.SaveButton.Click;
+    Assert.AreEqual('alt', mDialog.View.StatusLabel.Caption);
   finally
     mDialog.Free;
   end;
@@ -230,7 +232,7 @@ var
 begin
   mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
   try
-    mDialog.BrowserButton.Click;
+    mDialog.View.BrowserButton.Click;
     Assert.AreEqual(TAtlasFalseAlarmReport.Body(mDialog.Draft), FCopied, 'der volle Text liegt in der Zwischenablage');
     Assert.AreEqual(TAtlasFalseAlarmReport.IssueUrl(FReportUrl, mDialog.Draft), FOpened);
     Assert.IsTrue(Pos(FReportUrl + '?title=', FOpened) = 1, FOpened);
@@ -246,10 +248,10 @@ begin
   FReportUrl := 'file:///C:/Windows/System32/calc.exe';
   mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
   try
-    mDialog.BrowserButton.Click;
+    mDialog.View.BrowserButton.Click;
     Assert.AreEqual('', FOpened, 'nur Webadressen');
     Assert.AreEqual('', FCopied);
-    Assert.IsTrue(mDialog.StatusLabel.Caption <> '');
+    Assert.IsTrue(mDialog.View.StatusLabel.Caption <> '');
   finally
     mDialog.Free;
   end;
@@ -262,21 +264,21 @@ var
 begin
   mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
   try
-    mDialog.NamesCheck.Checked := False;
-    mDialog.NamesCheck.OnClick(mDialog.NamesCheck);
+    mDialog.View.NamesCheck.Checked := False;
+    mDialog.View.NamesCheck.OnClick(mDialog.View.NamesCheck);
     Assert.AreEqual(1, FRebuilds, 'eine Neuanfrage, auch bei doppeltem Klick');
     Assert.IsFalse(FRebuildNeutralize);
     Assert.IsTrue(mDialog.Busy);
-    Assert.IsFalse(mDialog.CopyButton.Enabled, 'gesperrt, solange der Server baut');
-    Assert.IsFalse(mDialog.NamesCheck.Enabled);
+    Assert.IsFalse(mDialog.View.CopyButton.Enabled, 'gesperrt, solange der Server baut');
+    Assert.IsFalse(mDialog.View.NamesCheck.Enabled);
     mFound := Session.Found;
     mFound.Text := 'procedure Kunde;' + sLineBreak + 'begin' + sLineBreak + 'end;';
     FRebuildDone(mFound, True);
     Assert.IsFalse(mDialog.Busy);
-    Assert.IsTrue(mDialog.CopyButton.Enabled);
-    Assert.IsTrue(mDialog.NamesCheck.Enabled);
-    Assert.IsFalse(mDialog.NamesCheck.Checked);
-    Assert.IsTrue(Pos('procedure Kunde;', mDialog.CaseMemo.Lines.Text) > 0, mDialog.CaseMemo.Lines.Text);
+    Assert.IsTrue(mDialog.View.CopyButton.Enabled);
+    Assert.IsTrue(mDialog.View.NamesCheck.Enabled);
+    Assert.IsFalse(mDialog.View.NamesCheck.Checked);
+    Assert.IsTrue(Pos('procedure Kunde;', mDialog.View.CaseMemo.Lines.Text) > 0, mDialog.View.CaseMemo.Lines.Text);
     Assert.IsFalse(mDialog.Draft.NamesReplaced, 'der Text sagt, dass Namen stehen blieben');
   finally
     mDialog.Free;
@@ -289,13 +291,13 @@ var
 begin
   mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
   try
-    mDialog.NamesCheck.Checked := False;
+    mDialog.View.NamesCheck.Checked := False;
     FRebuildDone(Default(TAtlasFalseAlarmCase), False);
     Assert.IsFalse(mDialog.Busy);
-    Assert.IsTrue(mDialog.NamesCheck.Checked, 'die Wahl springt zurück');
+    Assert.IsTrue(mDialog.View.NamesCheck.Checked, 'die Wahl springt zurück');
     Assert.AreEqual(1, FRebuilds, 'das Zurückspringen fragt nicht noch einmal');
-    Assert.AreEqual(cCase, Trim(mDialog.CaseMemo.Lines.Text), 'der alte Fall bleibt');
-    Assert.IsTrue(mDialog.StatusLabel.Caption <> '');
+    Assert.AreEqual(cCase, Trim(mDialog.View.CaseMemo.Lines.Text), 'der alte Fall bleibt');
+    Assert.IsTrue(mDialog.View.StatusLabel.Caption <> '');
     Assert.IsTrue(mDialog.Draft.NamesReplaced);
   finally
     mDialog.Free;
@@ -309,7 +311,7 @@ var
 begin
   mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, Session, Actions);
   try
-    mDialog.NamesCheck.Checked := False;
+    mDialog.View.NamesCheck.Checked := False;
   finally
     mDialog.Free;
   end;

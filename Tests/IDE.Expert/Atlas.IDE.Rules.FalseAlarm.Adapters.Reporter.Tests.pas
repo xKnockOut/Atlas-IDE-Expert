@@ -11,7 +11,6 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.Rules,
-  Atlas.IDE.Rules.FalseAlarm.Report,
   Atlas.IDE.Rules.FalseAlarm.Contract,
   Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
 
@@ -61,6 +60,9 @@ type
 
 implementation
 
+uses
+  Atlas.IDE.Rules.FalseAlarm.Report;
+
 const
   cAnswer = '{"text":"procedure A;\nbegin\nend;","firesStill":true,"reduced":true,"checks":5,"originalLines":40,' +
     '"lines":3,"findingLine":1,"findingMessage":"Leer","routine":"A"}';
@@ -83,6 +85,7 @@ end;
 
 procedure TAtlasFalseAlarmReporterTests.TearDown;
 begin
+  FTopFile := '';
   FDone := nil;
   FMessages := nil;
   FSession := Default(TAtlasFalseAlarmSession);

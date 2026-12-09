@@ -11,8 +11,8 @@
 // „Namen ersetzen“ baut den Fall neu (Server, nebenläufig); solange das läuft, sind die Eingaben gesperrt. Das
 // Ergebnis erreicht den Dialog nur, solange er offen ist (Ticket). Zwischenablage, Datei und Browser kommen über
 // TAtlasFalseAlarmActions von der Shell des Moduls (Tests setzen eigene); den Text des Issues baut
-// IAtlasFalseAlarmText der Sitzung. „Im Browser öffnen“ legt den vollen Text in die Zwischenablage und öffnet die Seite mit
-// title und body; was zu lang für eine Adresse ist, bleibt in der Zwischenablage.
+// IAtlasFalseAlarmText der Sitzung. „Im Browser öffnen“ legt den vollen Text in die Zwischenablage und öffnet die
+// Seite mit title und body; was zu lang für eine Adresse ist, bleibt in der Zwischenablage.
 
 interface
 
@@ -31,8 +31,24 @@ type
   /// <summary>Lebenszeichen des Dialogs: Antworten des Servers, die nach dem Schließen eintreffen, finden Dialog nil.
   /// </summary>
   TAtlasFalseAlarmTicket = class(TInterfacedObject)
+  private
+    FDialog: TAtlasFalseAlarmDialog;
   public
-    Dialog: TAtlasFalseAlarmDialog;
+    property Dialog: TAtlasFalseAlarmDialog read FDialog write FDialog;
+  end;
+
+  /// <summary>Die Steuerelemente des Dialogs; Tests lesen sie hier.</summary>
+  TAtlasFalseAlarmView = record
+    NoteLabel: TLabel;
+    InfoLabel: TAtlasNoteLabel;
+    NamesCheck: TCheckBox;
+    CaseMemo: TMemo;
+    ReasonMemo: TMemo;
+    StatusLabel: TLabel;
+    CopyButton: TButton;
+    SaveButton: TButton;
+    BrowserButton: TButton;
+    CloseButton: TButton;
   end;
 
   TAtlasFalseAlarmDialog = class(TAtlasDialog)
@@ -41,16 +57,7 @@ type
     FActions: TAtlasFalseAlarmActions;
     FTicket: TAtlasFalseAlarmTicket;
     FTicketKeep: IInterface;
-    FNote: TLabel;
-    FInfo: TAtlasNoteLabel;
-    FNames: TCheckBox;
-    FCase: TMemo;
-    FReason: TMemo;
-    FStatus: TLabel;
-    FCopy: TButton;
-    FSave: TButton;
-    FBrowser: TButton;
-    FClose: TButton;
+    FView: TAtlasFalseAlarmView;
     FReplaced: Boolean;
     FBusy: Boolean;
     FUpdating: Boolean;
@@ -74,15 +81,7 @@ type
     /// <summary>Was ins Issue kommt: der Fall (wie im Feld, auch geändert), der Grund und die Angaben.</summary>
     function Draft: TAtlasFalseAlarmDraft;
     class procedure Execute(const ASession: TAtlasFalseAlarmSession; const AActions: TAtlasFalseAlarmActions); static;
-    property NoteLabel: TLabel read FNote;
-    property InfoLabel: TAtlasNoteLabel read FInfo;
-    property NamesCheck: TCheckBox read FNames;
-    property CaseMemo: TMemo read FCase;
-    property ReasonMemo: TMemo read FReason;
-    property StatusLabel: TLabel read FStatus;
-    property CopyButton: TButton read FCopy;
-    property SaveButton: TButton read FSave;
-    property BrowserButton: TButton read FBrowser;
+    property View: TAtlasFalseAlarmView read FView;
     property Busy: Boolean read FBusy;
   end;
 
@@ -108,6 +107,12 @@ const
   cButtonRowHeight = 28;
   // Schriftgröße des Falls in Punkt.
   cCaseFontSize = 9;
+
+/// <summary>Beschriftung eines Knopfes der Fußzeile.</summary>
+function FootText(AId: TAtlasRulesFalseAlarmDialogTextId): string;
+begin
+  Result := TAtlasRulesFalseAlarmDialogStrings.Text(AId);
+end;
 
 /// <summary>Antwort auf die Neuanfrage: nur, solange der Dialog noch offen ist.</summary>
 function RebuildAnswer(const ATicket: TAtlasFalseAlarmTicket; const AKeep: IInterface): TAtlasFalseAlarmDone;
@@ -147,7 +152,7 @@ begin
   CreateBody;
   CreateFoot;
   ShowCase;
-  ActiveControl := FReason;
+  ActiveControl := FView.ReasonMemo;
 end;
 
 destructor TAtlasFalseAlarmDialog.Destroy;
@@ -175,26 +180,27 @@ var
   mWidth: Integer;
 begin
   mWidth := cDialogWidth - 2 * cGap;
-  FNote := TAtlasWrapLabel.Create(Self);
-  FNote.Parent := Self;
-  FNote.AutoSize := False;
-  FNote.SetBounds(ScaleValue(cGap), ScaleValue(cGap), ScaleValue(mWidth), ScaleValue(cNoteHeight));
-  FNote.Anchors := [akLeft, akTop, akRight];
-  FNote.Caption := TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.Note);
-  FInfo := TAtlasNoteLabel.Create(Self);
-  FInfo.Parent := Self;
-  FInfo.AutoSize := False;
-  FInfo.SetBounds(ScaleValue(cGap), ScaleValue(cGap + cNoteHeight), ScaleValue(mWidth), ScaleValue(cInfoHeight));
-  FInfo.Anchors := [akLeft, akTop, akRight];
-  FNames := TCheckBox.Create(Self);
-  FNames.Parent := Self;
-  FNames.SetBounds(ScaleValue(cGap), ScaleValue(cGap + cNoteHeight + cInfoHeight), ScaleValue(mWidth),
+  FView.NoteLabel := TAtlasWrapLabel.Create(Self);
+  FView.NoteLabel.Parent := Self;
+  FView.NoteLabel.AutoSize := False;
+  FView.NoteLabel.SetBounds(ScaleValue(cGap), ScaleValue(cGap), ScaleValue(mWidth), ScaleValue(cNoteHeight));
+  FView.NoteLabel.Anchors := [akLeft, akTop, akRight];
+  FView.NoteLabel.Caption := TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.Note);
+  FView.InfoLabel := TAtlasNoteLabel.Create(Self);
+  FView.InfoLabel.Parent := Self;
+  FView.InfoLabel.AutoSize := False;
+  FView.InfoLabel.SetBounds(ScaleValue(cGap), ScaleValue(cGap + cNoteHeight), ScaleValue(mWidth),
+    ScaleValue(cInfoHeight));
+  FView.InfoLabel.Anchors := [akLeft, akTop, akRight];
+  FView.NamesCheck := TCheckBox.Create(Self);
+  FView.NamesCheck.Parent := Self;
+  FView.NamesCheck.SetBounds(ScaleValue(cGap), ScaleValue(cGap + cNoteHeight + cInfoHeight), ScaleValue(mWidth),
     ScaleValue(cLineHeight));
-  FNames.Caption := TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.Names);
-  FNames.Checked := FReplaced;
+  FView.NamesCheck.Caption := TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.Names);
+  FView.NamesCheck.Checked := FReplaced;
   // Ohne Neuanfrage lässt sich die Wahl nicht ändern.
-  FNames.Enabled := Assigned(FSession.Rebuild);
-  FNames.OnClick := NamesClick;
+  FView.NamesCheck.Enabled := Assigned(FSession.Rebuild);
+  FView.NamesCheck.OnClick := NamesClick;
 end;
 
 /// <summary>Der Fall und der Grund; der Fall nimmt den Platz, der übrig bleibt.</summary>
@@ -212,20 +218,20 @@ begin
   mCaseLabel.SetBounds(ScaleValue(cGap), ScaleValue(mCaseTop), ScaleValue(mWidth), ScaleValue(cLabelHeight));
   mCaseLabel.ShowAccelChar := False;
   mCaseLabel.Caption := TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.CaseLabel);
-  FCase := NewMemo(cGap, mCaseTop + cLabelHeight, mWidth, mReasonLabelTop - cGap - mCaseTop - cLabelHeight);
-  FCase.Font.Name := 'Consolas';
-  FCase.Font.Size := cCaseFontSize;
-  FCase.WordWrap := False;
-  FCase.Anchors := [akLeft, akTop, akRight, akBottom];
+  FView.CaseMemo := NewMemo(cGap, mCaseTop + cLabelHeight, mWidth, mReasonLabelTop - cGap - mCaseTop - cLabelHeight);
+  FView.CaseMemo.Font.Name := 'Consolas';
+  FView.CaseMemo.Font.Size := cCaseFontSize;
+  FView.CaseMemo.WordWrap := False;
+  FView.CaseMemo.Anchors := [akLeft, akTop, akRight, akBottom];
   mReasonLabel := TLabel.Create(Self);
   mReasonLabel.Parent := Self;
   mReasonLabel.SetBounds(ScaleValue(cGap), ScaleValue(mReasonLabelTop), ScaleValue(mWidth), ScaleValue(cLabelHeight));
   mReasonLabel.ShowAccelChar := False;
   mReasonLabel.Anchors := [akLeft, akBottom];
   mReasonLabel.Caption := TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.ReasonLabel);
-  FReason := NewMemo(cGap, mReasonTop, mWidth, cReasonHeight);
-  FReason.ScrollBars := ssVertical;
-  FReason.Anchors := [akLeft, akRight, akBottom];
+  FView.ReasonMemo := NewMemo(cGap, mReasonTop, mWidth, cReasonHeight);
+  FView.ReasonMemo.ScrollBars := ssVertical;
+  FView.ReasonMemo.Anchors := [akLeft, akRight, akBottom];
 end;
 
 /// <summary>Unten die Statuszeile und die Knöpfe.</summary>
@@ -235,24 +241,23 @@ var
   mButton: TButton;
 begin
   mTop := cDialogHeight - cGap - cButtonRowHeight;
-  FStatus := TLabel.Create(Self);
-  FStatus.Parent := Self;
-  FStatus.AutoSize := False;
-  FStatus.ShowAccelChar := False;
-  FStatus.SetBounds(ScaleValue(cGap), ScaleValue(mTop - cGap - cStatusHeight),
+  FView.StatusLabel := TLabel.Create(Self);
+  FView.StatusLabel.Parent := Self;
+  FView.StatusLabel.AutoSize := False;
+  FView.StatusLabel.ShowAccelChar := False;
+  FView.StatusLabel.SetBounds(ScaleValue(cGap), ScaleValue(mTop - cGap - cStatusHeight),
     ScaleValue(cDialogWidth - 2 * cGap), ScaleValue(cStatusHeight));
-  FStatus.Anchors := [akLeft, akRight, akBottom];
-  FClose := NewFooterButton(Self, TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.Close), nil);
-  FBrowser := NewFooterButton(Self, TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.Browser),
-    BrowserClick);
-  FSave := NewFooterButton(Self, TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.Save),
-    SaveClick);
-  FCopy := NewFooterButton(Self, TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.Copy), CopyClick);
-  FClose.Cancel := True;
-  FClose.ModalResult := mrCancel;
+  FView.StatusLabel.Anchors := [akLeft, akRight, akBottom];
+  FView.CloseButton := NewFooterButton(Self, FootText(TAtlasRulesFalseAlarmDialogTextId.Close), nil);
+  FView.BrowserButton := NewFooterButton(Self, FootText(TAtlasRulesFalseAlarmDialogTextId.Browser), BrowserClick);
+  FView.SaveButton := NewFooterButton(Self, FootText(TAtlasRulesFalseAlarmDialogTextId.Save), SaveClick);
+  FView.CopyButton := NewFooterButton(Self, FootText(TAtlasRulesFalseAlarmDialogTextId.Copy), CopyClick);
+  FView.CloseButton.Cancel := True;
+  FView.CloseButton.ModalResult := mrCancel;
   // Von rechts nach links: Schließen, Browser, Speichern, Kopieren.
   mLeft := ScaleValue(cDialogWidth - cGap);
-  for mButton in TArray<TButton>.Create(FClose, FBrowser, FSave, FCopy) do
+  for mButton in TArray<TButton>.Create(FView.CloseButton, FView.BrowserButton, FView.SaveButton,
+    FView.CopyButton) do
   begin
     Dec(mLeft, mButton.Width);
     mButton.Left := mLeft;
@@ -268,33 +273,33 @@ procedure TAtlasFalseAlarmDialog.ShowCase;
 begin
   if FSession.Text.HasCase(FSession.Found) then
   begin
-    FCase.Lines.Text := FSession.Found.Text;
-    FCase.Enabled := True;
-    FInfo.ShowNote(FSession.Text.Summary(FSession.Rule, FSession.Found), TAtlasSignalKind.Info);
+    FView.CaseMemo.Lines.Text := FSession.Found.Text;
+    FView.CaseMemo.Enabled := True;
+    FView.InfoLabel.ShowNote(FSession.Text.Summary(FSession.Rule, FSession.Found), TAtlasSignalKind.Info);
   end
   else
   begin
     // Ein Fall ohne Treffer wäre die ganze Unit: nicht anbieten, nur der Grund bleibt.
-    FCase.Lines.Text := '';
-    FCase.Enabled := False;
-    FInfo.ShowNote(TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.NoCase),
+    FView.CaseMemo.Lines.Text := '';
+    FView.CaseMemo.Enabled := False;
+    FView.InfoLabel.ShowNote(TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.NoCase),
       TAtlasSignalKind.Warn);
   end;
 end;
 
 procedure TAtlasFalseAlarmDialog.SetStatus(const AText: string);
 begin
-  FStatus.Caption := AText;
+  FView.StatusLabel.Caption := AText;
 end;
 
 procedure TAtlasFalseAlarmDialog.SetBusy(ABusy: Boolean);
 begin
   FBusy := ABusy;
-  FNames.Enabled := not ABusy and Assigned(FSession.Rebuild);
-  FCopy.Enabled := not ABusy;
-  FSave.Enabled := not ABusy;
-  FBrowser.Enabled := not ABusy;
-  FCase.ReadOnly := ABusy;
+  FView.NamesCheck.Enabled := not ABusy and Assigned(FSession.Rebuild);
+  FView.CopyButton.Enabled := not ABusy;
+  FView.SaveButton.Enabled := not ABusy;
+  FView.BrowserButton.Enabled := not ABusy;
+  FView.CaseMemo.ReadOnly := ABusy;
   if ABusy then
   begin
     SetStatus(TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.Rebuilding));
@@ -309,10 +314,10 @@ begin
   if FSession.Text.HasCase(FSession.Found) then
   begin
     // Der Nutzer darf den Fall vor dem Melden kürzen oder ergänzen.
-    Result.Found.Text := FCase.Lines.Text;
+    Result.Found.Text := FView.CaseMemo.Lines.Text;
   end;
   Result.NamesReplaced := FReplaced;
-  Result.Reason := FReason.Lines.Text;
+  Result.Reason := FView.ReasonMemo.Lines.Text;
   Result.Version := FSession.Version;
 end;
 
@@ -324,14 +329,14 @@ begin
     if ASucceeded then
     begin
       FSession.Found := AFound;
-      FReplaced := FNames.Checked;
+      FReplaced := FView.NamesCheck.Checked;
       ShowCase;
       SetStatus('');
     end
     else
     begin
       // Der alte Fall bleibt; die Wahl springt zurück.
-      FNames.Checked := FReplaced;
+      FView.NamesCheck.Checked := FReplaced;
       SetStatus(TAtlasRulesFalseAlarmDialogStrings.Text(TAtlasRulesFalseAlarmDialogTextId.RebuildFailed));
     end;
   finally
@@ -341,12 +346,12 @@ end;
 
 procedure TAtlasFalseAlarmDialog.NamesClick(Sender: TObject);
 begin
-  if FUpdating or FBusy or not Assigned(FSession.Rebuild) or (FNames.Checked = FReplaced) then
+  if FUpdating or FBusy or not Assigned(FSession.Rebuild) or (FView.NamesCheck.Checked = FReplaced) then
   begin
     Exit;
   end;
   SetBusy(True);
-  FSession.Rebuild(FNames.Checked, RebuildAnswer(FTicket, FTicketKeep));
+  FSession.Rebuild(FView.NamesCheck.Checked, RebuildAnswer(FTicket, FTicketKeep));
 end;
 
 procedure TAtlasFalseAlarmDialog.CopyClick(Sender: TObject);
