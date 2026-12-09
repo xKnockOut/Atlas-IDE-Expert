@@ -410,6 +410,9 @@ type
     property ProblemsFindingPath: Boolean read FRules.ProblemsFindingPath write FRules.ProblemsFindingPath;
     property ProblemsUnitSummary: Boolean read FRules.ProblemsUnitSummary write FRules.ProblemsUnitSummary;
     property ProblemsUnitSummaryMin: Integer read FRules.ProblemsUnitSummaryMin write FRules.ProblemsUnitSummaryMin;
+    property ProblemsTypingHoldMs: Integer read FRules.ProblemsTypingHoldMs write FRules.ProblemsTypingHoldMs;
+    property ProblemsTypingHoldSeverity: string read FRules.ProblemsTypingHoldSeverity
+      write FRules.ProblemsTypingHoldSeverity;
     property ProblemsIdeErrors: Boolean read FRules.ProblemsIdeErrors write FRules.ProblemsIdeErrors;
     property ProblemsIdeErrorsSlowIn: string read FRules.ProblemsIdeErrorsSlowIn write FRules.ProblemsIdeErrorsSlowIn;
     property ProblemsWindowKey: Integer read FNavigationKeys.ProblemsWindowKey write FNavigationKeys.ProblemsWindowKey;

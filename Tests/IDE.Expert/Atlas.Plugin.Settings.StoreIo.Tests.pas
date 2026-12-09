@@ -25,6 +25,9 @@ type
     /// <summary>#2571: problems.unitSummary an und problems.unitSummaryMin 1 mit Grenzen 1..9999, Rundweg.</summary>
     [Test]
     procedure ProblemsUnitSummaryOptions;
+    /// <summary>#2573: problems.typingHoldMs 2000 (0 = aus, bis 30000) und problems.typingHoldSeverity, Rundweg.</summary>
+    [Test]
+    procedure ProblemsTypingHoldOptions;
     /// <summary>#1108: offene Units zuerst, nicht geöffnete Units, aktive Unit ohne Befunde.</summary>
     [Test]
     procedure ProblemsWindowOpenFirstOptions;
@@ -976,6 +979,32 @@ begin
   mLoaded.Load(mStore);
   AssertProblemsWindowLoaded(mLoaded);
 end;
+procedure TAtlasPluginSettingsTests.ProblemsTypingHoldOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual(2000, mSettings.ProblemsTypingHoldMs, 'zwei Sekunden Pause');
+  Assert.AreEqual('hintsAndWarnings', mSettings.ProblemsTypingHoldSeverity);
+  mSettings.ProblemsTypingHoldMs := 0;
+  mSettings.ProblemsTypingHoldSeverity := 'hints';
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual(0, mLoaded.ProblemsTypingHoldMs, '0 schaltet aus und bleibt 0');
+  Assert.AreEqual('hints', mLoaded.ProblemsTypingHoldSeverity);
+  mSettings.ProblemsTypingHoldMs := -4;
+  mSettings.ProblemsTypingHoldSeverity := 'viel';
+  mSettings.Normalize;
+  Assert.AreEqual(0, mSettings.ProblemsTypingHoldMs, 'nie negativ');
+  Assert.AreEqual('hintsAndWarnings', mSettings.ProblemsTypingHoldSeverity, 'Unbekanntes = Vorgabe');
+  mSettings.ProblemsTypingHoldMs := 99999;
+  mSettings.Normalize;
+  Assert.AreEqual(30000, mSettings.ProblemsTypingHoldMs);
+end;
+
 procedure TAtlasPluginSettingsTests.ProblemsUnitSummaryOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;
