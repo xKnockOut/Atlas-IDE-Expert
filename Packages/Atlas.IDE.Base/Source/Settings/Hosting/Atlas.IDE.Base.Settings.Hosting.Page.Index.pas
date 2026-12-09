@@ -84,6 +84,8 @@ begin
   AddTitle(TAtlasSettingsTextId.SettingsIndexTitle);
   BindCheck('IndexUsages', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsIndexUsages)));
   BindText('MemoryBudgetMb', AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsMemoryBudget)));
+  // Threads für Prüfläufe (#2952): gilt für --check und die Projektprüfung; 1 = wie bisher.
+  BindText('CheckThreads', AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCheckThreads)));
   mPanel := AddPanel(cIndexInfoHeight);
   FIndexInfo := TLabel.Create(FPage);
   FIndexInfo.Parent := mPanel;

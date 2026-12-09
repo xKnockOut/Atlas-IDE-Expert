@@ -60,6 +60,12 @@ Back to the [README](../../../README.md)
   - yes/no questions to the symbol index stop at the first match
   - token searches jump to the start of their range by binary search
 - A check over the Atlas sources themselves (1,917 units, Linux build) went from 912 s to 594 s, on one core as before and with the same findings.
+- **Several threads (#2952):**
+  - `--threads <N>` (setting `checkThreads`, default 1) spreads the files of a check over N worker threads; 0 picks automatically (cores minus 1, at least 1), at most 64, never more than files. `--threads` overrides the setting.
+  - The output does not depend on the number of threads: findings, metrics, todos, suppression statistics and baseline come in file order, as with one thread. Only the rules run in parallel per file; error messages, progress and everything that determines the output are taken over by one thread in file order. The worker threads run at most eight files per thread ahead of the last one taken over, so the texts and findings of a whole large check are not in memory at once.
+  - Measured with the Linux build on four cores (package `Atlas.IDE.Tests`, without index build, same findings): 72 s with one thread, 40 s with four. The time per file rises with the number of threads (1.0 → 1.4 → 2.3 at 1, 2, 4 threads; partly shared cores, partly the Free Pascal heap), so more threads than cores do not help. The symbol index build is not affected.
+  - In the IDE the same setting applies to the project check (Tools › Options › Atlas › Index): it checks several files at once. Typing, pauses (compiling, debugging) and foreground checks hold all threads or abort their files. A file that is queued again while it is being checked waits for that check to end. The number can also change during a running project check; surplus threads end after their file, missing ones start at once.
+  - In AtlasMonitor the "Threads" selection on the check page picks the value: "from the setting", automatic or 2, 4, 8 (`--threads`, key `threads` in the target list).
 
 ### Parameters
 
@@ -67,6 +73,7 @@ Back to the [README](../../../README.md)
 |---|---|
 | `--no-index` | check without the symbol index (faster, but rules that need other units stay silent) |
 | `--index-cache <folder>` | folder for the index cache instead of `%LOCALAPPDATA%\Atlas`, e.g. a cache folder kept between CI runs (`linux-server.yml`, #2995); the message "Symbol index: N units in X s (M from the cache)" on stderr shows how much the cache saved |
+| `--threads <N>` | worker threads of the check (#2952): 1 = one thread, 0 = automatic (cores minus 1), at most 64; overrides the setting `checkThreads`. The output does not depend on the number; invalid values report a warning and the setting applies |
 | `--format <kind>` | `text` (default, like compiler messages), `json`, `sarif` (SARIF 2.1.0 for GitHub code scanning) |
 | `--output <file>` | result into a file instead of stdout |
 | `--rules <a,b>` | only these rules, e.g. `syntax` |

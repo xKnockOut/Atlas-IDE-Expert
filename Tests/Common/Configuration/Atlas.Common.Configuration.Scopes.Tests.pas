@@ -63,6 +63,7 @@ begin
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Global, TConfigurationScopes.ScopeOf('index.projectGroup'));
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Project, TConfigurationScopes.ScopeOf('index.exclude'));
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Global, TConfigurationScopes.ScopeOf('memoryBudgetMb'));
+  Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Global, TConfigurationScopes.ScopeOf('checkThreads'));
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Global,
     TConfigurationScopes.ScopeOf('hints.xmlDocFull'), 'erbt von hints');
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Both,
