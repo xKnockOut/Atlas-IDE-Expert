@@ -32,6 +32,13 @@ Einstellungen: `build.summary.compare`, `build.summary.sizePercent`, `build.summ
 
 Einstellung: `build.summary`
 
+### Auslieferung auf einer Seite
+
+- der Befehl „Auslieferung prüfen“ (`buildPipeline.delivery`, Vorgabe an) fasst für das aktive Projekt zusammen, was vor dem Release stimmen muss, mit einer Ampel je Punkt im Meldungsfenster, ohne zu bauen
+- Punkte: Release-Optionen (Release-Wächter), Version (Optionen gegen Tag oder Konstante, #2642), Manifest (DPI-Unterstützung), Symbol (die .ico enthält 16, 32, 48 und 256 Pixel), Ressourcen (kein Name in einer .rc-Datei doppelt mit gleichem Typ), Bereitstellung (Bibliotheken und Pflichtdateien, #2659)
+- Ampel: in Ordnung, Hinweis (unveränderte Version, fehlende Symbolgrößen, ohne DPI-Unterstützung), Verstoß, unbekannt (nicht lesbar) und aus
+- `buildPipeline.delivery.checks` schaltet Punkte ein oder ab: `release, version, manifest, icon, resources, deployment`; nur die genannten gelten, `-icon` schaltet einen Punkt ab, leer = alle
+
 ### Quelltextstand als Include-Datei
 
 - mit `build.sourceInfo` schreibt Atlas vor `make` und `build` die Datei `<Projekt>.BuildInfo.inc` neben die `.dproj` (nicht für Hintergrundprüfungen, Syntaxprüfung und Aufträge von KI-Assistenten; Name in `build.sourceInfo.file`) (#2628)
