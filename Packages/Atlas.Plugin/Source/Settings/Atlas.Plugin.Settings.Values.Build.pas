@@ -368,6 +368,10 @@ type
     procedure DefaultTests;
     /// <summary>Einstellungen der Tests (tests.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTests(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Projektaufgaben (tasks.*).</summary>
+    procedure DefaultTasks;
+    /// <summary>Einstellungen der Projektaufgaben (tasks.*) über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeTasks(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
@@ -444,14 +448,7 @@ begin
   Result.BuildSwitchesInStatusBar := False;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
-  Result.TasksEnabled := True;
-  Result.TasksProblemsFromOutput := True;
-  Result.TasksBeforeBuild := 'off';
-  Result.TasksSaveBeforeRun := True;
-  Result.TasksRunChecksParallel := False;
-  Result.TasksOnlyFindings := False;
-  Result.TasksSuggestSetup := True;
-  Result.TasksRunOnSave := True;
+  Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
   Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
@@ -551,6 +548,30 @@ begin
   AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
+  ExchangeTasks(AIo);
+  AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
+  AIo.Text('BuildGateByBranch', BuildGateByBranch);
+  AIo.Text('ReleaseConfigs', ReleaseConfigs);
+  AIo.Text('ReleaseChecks', ReleaseChecks);
+  AIo.Flag('TestsEnabled', TestsEnabled);
+  AIo.Flag('BuildToolsEnabled', BuildToolsEnabled);
+  AIo.Flag('BuildPipelineEnabled', BuildPipelineEnabled);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultTasks;
+begin
+  TasksEnabled := True;
+  TasksProblemsFromOutput := True;
+  TasksBeforeBuild := 'off';
+  TasksSaveBeforeRun := True;
+  TasksRunChecksParallel := False;
+  TasksOnlyFindings := False;
+  TasksSuggestSetup := True;
+  TasksRunOnSave := True;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeTasks(const AIo: TAtlasSettingsExchange);
+begin
   AIo.Flag('TasksEnabled', TasksEnabled);
   AIo.Flag('TasksProblemsFromOutput', TasksProblemsFromOutput);
   AIo.Text('TasksBeforeBuild', TasksBeforeBuild);
@@ -559,13 +580,6 @@ begin
   AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
   AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
   AIo.Flag('TasksRunOnSave', TasksRunOnSave);
-  AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
-  AIo.Text('BuildGateByBranch', BuildGateByBranch);
-  AIo.Text('ReleaseConfigs', ReleaseConfigs);
-  AIo.Text('ReleaseChecks', ReleaseChecks);
-  AIo.Flag('TestsEnabled', TestsEnabled);
-  AIo.Flag('BuildToolsEnabled', BuildToolsEnabled);
-  AIo.Flag('BuildPipelineEnabled', BuildPipelineEnabled);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
