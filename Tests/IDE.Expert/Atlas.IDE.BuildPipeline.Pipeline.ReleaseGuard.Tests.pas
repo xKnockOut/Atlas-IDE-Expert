@@ -59,6 +59,13 @@ type
     /// <summary>Die Einstellung trägt die ermittelte Stufe samt Herkunft.</summary>
     [Test]
     procedure SettingsCarryTheLevel;
+    /// <summary>#2302: Ein blockierter Release-Build meldet einen abbrechenden Schritt, der Compile steht als nicht
+    /// gelaufen dahinter.</summary>
+    [Test]
+    procedure StepOfBlockedBuildCancels;
+    /// <summary>#2302: Für eine Debug-Konfiguration meldet der Wächter keinen Schritt.</summary>
+    [Test]
+    procedure NoStepForDebugConfiguration;
   end;
 
 implementation
@@ -381,19 +388,34 @@ type
     Remembered: string;
     Reads: Integer;
     Clock: Int64;
+    /// <summary>#2302: Ergebnis des Schritts als Text „Ausgang/Verstöße“.</summary>
+    StepInfo: string;
     function Make: TAtlasCompileEvents;
+    function StepOf(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep;
   end;
 
 { TGuardRun }
 
+function TGuardRun.StepOf(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel;
+  ARan: Boolean): TAtlasBuildStep;
+const
+  cResults: array[Boolean] of TAtlasBuildStepResult = (TAtlasBuildStepResult.Passed, TAtlasBuildStepResult.Cancelled);
+begin
+  StepInfo := Format('%s/%d', [cOutcomeNames[AInfo.Outcome], Length(AInfo.Findings)]);
+  Result := TAtlasBuildStep.Make('releaseGuard', 'Wächter', cResults[AInfo.Outcome = TAtlasReleaseOutcome.Blocked],
+    IntToStr(Length(AInfo.Findings)));
+end;
+
 function TGuardRun.Make: TAtlasCompileEvents;
+var
+  mParticipant: TAtlasReleaseGuardParticipant;
 begin
   Result := TAtlasCompileEvents.Create(
     function: Int64
     begin
       Result := Clock;
     end);
-  Result.Add(TAtlasReleaseGuardParticipant.Create(
+  mParticipant := TAtlasReleaseGuardParticipant.Create(
     function(const AProject: TAtlasCompileProject): TAtlasReleaseSettings
     var
       mPlain: TAtlasReleaseSettings;
@@ -425,7 +447,9 @@ begin
     function: Int64
     begin
       Result := Clock;
-    end));
+    end);
+  mParticipant.OnStep := StepOf;
+  Result.Add(mParticipant);
 end;
 
 procedure TAtlasReleaseGuardTests.GateBlocksBuild;
@@ -605,6 +629,57 @@ begin
   Assert.AreEqual('main', mSettings.Level.Branch);
   Assert.IsTrue(mSettings.Enabled, 'die übrigen Einstellungen bleiben');
   Assert.AreEqual(1, Integer(Length(mSettings.Configurations)), 'die Konfigurationen bleiben');
+end;
+
+procedure TAtlasReleaseGuardTests.StepOfBlockedBuildCancels;
+var
+  mRun: TGuardRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+  mSteps: TAtlasBuildSteps;
+begin
+  mRun := TGuardRun.Create;
+  try
+    mRun.Options := GoodOptions;
+    mRun.Options.Defines := ['DEBUG'];
+    mRun.Gate := 'block';
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason));
+      Assert.AreEqual('blocked/1', mRun.StepInfo);
+      mSteps := mEvents.StepsOf('C:\P\Kasse.dproj');
+      Assert.AreEqual(2, Integer(Length(mSteps)));
+      Assert.AreEqual('releaseGuard', mSteps[0].Id);
+      Assert.AreEqual(Ord(TAtlasBuildStepResult.Cancelled), Ord(mSteps[0].Result));
+      Assert.AreEqual(Ord(TAtlasBuildStepResult.Skipped), Ord(mSteps[1].Result), 'Compile nicht gelaufen');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasReleaseGuardTests.NoStepForDebugConfiguration;
+var
+  mRun: TGuardRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGuardRun.Create;
+  try
+    mRun.Options := GoodOptions;
+    mRun.Gate := 'block';
+    mEvents := mRun.Make;
+    try
+      Assert.IsFalse(mEvents.BeforeCompile(Project('Debug', TAtlasCompileKind.Build), False, mReason));
+      Assert.AreEqual('', mRun.StepInfo);
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
 end;
 
 initialization

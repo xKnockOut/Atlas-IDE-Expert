@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..606] of string = (
+  cCatalogLinesEnPackages: array[0..633] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -742,6 +742,37 @@ const
     'nitx-fixed-sleep with a reason. No fix: only the test knows which condition applies.",',
     '      "bad": "mFixture.Check.Want;\nSleep(300);\nmRun := mFixture.Check.Run;",',
     '      "good": "mFixture.Check.Want;\nTWait.ForCondition(\n  function: Boolean\n  begin\n    Result := mFixture.Check.Settled;\n  end, 5000, ''check settles'');\nmRun := mFixture.Check.Run;",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "dunitx-category-required",',
+    '      "name": "Test class without the category of its module",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "A DUnitX test class ([TestFixture]) without the category of its module, or with the category of another area. Without a category the tests of a module cannot be run on their own ' +
+    '(--include:Atlas.IDE.Debugger). The tested unit is the name of the test unit without \".Tests\"; a test unit without such a name counts the units of its uses clause. The category per unit comes from t' +
+    'he option categories (first matching row wins). Without the option, and for units no row matches, the rule is silent. Quick fixes: insert [Category(''...'')] above the class, or replace the category of ' +
+    'another area. Several [Category] attributes and comma separated names in one bracket count together.",',
+    '      "bad": "[TestFixture]\nTWatchesTests = class\n  …\nend;",',
+    '      "good": "[TestFixture]\n[Category(''Atlas.IDE.Debugger'')]\nTWatchesTests = class\n  …\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "categories",',
+    '          "type": "object-list",',
+    '          "columns": [',
+    '            {',
+    '              "name": "units"',
+    '            },',
+    '            {',
+    '              "name": "category"',
+    '            }',
+    '          ],',
+    '          "default": [],',
+    '          "description": "Table of categories, one object per row: units (pattern of the tested units with * and ?, first matching row wins) and category (e.g. {\"units\": \"Atlas.IDE.Debugger.*\", \"' +
+    'category\": \"Atlas.IDE.Debugger\"})."',
+    '        }',
+    '      ],',
     '      "safeFix": false',
     '    }');
 

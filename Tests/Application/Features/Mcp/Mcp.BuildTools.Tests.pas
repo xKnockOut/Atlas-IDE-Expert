@@ -24,6 +24,10 @@ type
     procedure OmitsFilesOutsideWorkspaceAndFiltersProject;
     [Test]
     procedure BuildFileSameForBothProcesses;
+    /// <summary>#2302: steps und ein Abbruch vor dem Compile gehen durch die Datei und stehen im Ergebnis; Fundstellen
+    /// außerhalb des Arbeitsordners entfallen, der Schritt bleibt.</summary>
+    [Test]
+    procedure ReportsStepsAndCancelledBuild;
   end;
 
 implementation
@@ -65,6 +69,32 @@ begin
     Message('C:\Lib\Fremd.pas', 0, TCompilerSeverity.Warning, 'W1000')];
 end;
 
+function CancelledSample: TIdeBuild;
+var
+  mGate: TIdeBuildStep;
+begin
+  Result := Default(TIdeBuild);
+  Result.Known := True;
+  Result.Project := 'C:\P\App.dproj';
+  Result.Kind := 'build';
+  Result.Configuration := 'Debug';
+  Result.Platform := 'Win32';
+  Result.Cancelled := True;
+  Result.Reason := 'App.dproj: 1 Fehler';
+  Result.FinishedAt := EncodeDate(2026, 10, 10) + EncodeTime(10, 30, 0, 0);
+  mGate := Default(TIdeBuildStep);
+  mGate.Id := 'gate';
+  mGate.Name := 'Prüfung vor dem Compile';
+  mGate.Result := 'cancelled';
+  mGate.Text := '1 Fehler';
+  mGate.Detail := 'block';
+  mGate.DurationMs := 400;
+  mGate.FileName := 'C:\Lib\Fremd.pas';
+  mGate.Line := 12;
+  mGate.Column := 3;
+  Result.Steps := [mGate, TIdeBuildStep.Make('compile', 'Compile', 'skipped', '')];
+end;
+
 { TMcpBuildToolsTests }
 
 procedure TMcpBuildToolsTests.NoBuildYet;
@@ -95,6 +125,43 @@ begin
     Assert.AreEqual(5, mFirst.GetValue<Integer>('column'));
     Assert.AreEqual('E2003', mFirst.GetValue<string>('code'));
     Assert.AreEqual('error', mFirst.GetValue<string>('severity'));
+  finally
+    mReport.Free;
+  end;
+end;
+
+procedure TMcpBuildToolsTests.ReportsStepsAndCancelledBuild;
+var
+  mBuild: TIdeBuild;
+  mReport: TJSONObject;
+  mSteps: TJSONArray;
+  mGate: TJSONObject;
+begin
+  Assert.IsTrue(TMcpBuildTools.FromFileText(TMcpBuildTools.ToFileText(CancelledSample), mBuild));
+  Assert.IsTrue(mBuild.Cancelled);
+  Assert.AreEqual(2, Integer(Length(mBuild.Steps)));
+  Assert.AreEqual('C:\Lib\Fremd.pas', mBuild.Steps[0].FileName, 'Datei bleibt in der Datei zwischen den Prozessen');
+  mReport := TJSONObject.ParseJSONValue(TMcpBuildTools.Report(mBuild, 'C:\P', '')) as TJSONObject;
+  try
+    Assert.AreEqual('cancelled', mReport.GetValue<string>('result'));
+    Assert.AreEqual('App.dproj: 1 Fehler', mReport.GetValue<string>('reason'));
+    mSteps := mReport.GetValue<TJSONArray>('steps');
+    Assert.AreEqual(2, mSteps.Count);
+    mGate := mSteps.Items[0] as TJSONObject;
+    Assert.AreEqual('gate', mGate.GetValue<string>('id'));
+    Assert.AreEqual('cancelled', mGate.GetValue<string>('result'));
+    Assert.AreEqual('block', mGate.GetValue<string>('detail'));
+    Assert.AreEqual(400, mGate.GetValue<Integer>('durationMs'));
+    Assert.IsNull(mGate.GetValue('file'), 'außerhalb des Arbeitsordners');
+    Assert.IsNull((mSteps.Items[1] as TJSONObject).GetValue('durationMs'), 'ungemessen');
+  finally
+    mReport.Free;
+  end;
+  // Ohne Schritte und Abbruch bleibt die Antwort wie bisher.
+  mReport := TJSONObject.ParseJSONValue(TMcpBuildTools.Report(Sample, '', '')) as TJSONObject;
+  try
+    Assert.IsNull(mReport.GetValue('steps'));
+    Assert.IsNull(mReport.GetValue('reason'));
   finally
     mReport.Free;
   end;

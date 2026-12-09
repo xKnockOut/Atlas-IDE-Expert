@@ -60,6 +60,19 @@ type
     /// <summary>Die Einstellung trägt die ermittelte Stufe samt Herkunft.</summary>
     [Test]
     procedure SettingsCarryTheLevel;
+    /// <summary>#2302: Ein blockierter Lauf meldet einen abbrechenden Schritt mit der Zahl der Befunde, der Compile
+    /// steht als nicht gelaufen dahinter.</summary>
+    [Test]
+    procedure StepOfBlockedRunCancels;
+    /// <summary>#2302: Ohne geänderte Unit lief die Prüfung nicht; sie meldet es als Schritt.</summary>
+    [Test]
+    procedure StepWithoutChangesDidNotRun;
+    /// <summary>#2302: Hat ein Teilnehmer davor abgebrochen, steht die Prüfung als nicht gelaufen im Ablauf.</summary>
+    [Test]
+    procedure StepAfterEarlierCancelIsSkipped;
+    /// <summary>#2302: Mit build.gate off meldet die Prüfung keinen Schritt.</summary>
+    [Test]
+    procedure NoStepWhenGateIsOff;
   end;
 
 implementation
@@ -107,6 +120,19 @@ begin
 end;
 
 type
+  /// <summary>Bricht jeden Compile vor der Prüfung ab (#2302).</summary>
+  TCancelFirst = class(TAtlasCompileParticipant)
+  public
+    function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; override;
+  end;
+
+function TCancelFirst.CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
+begin
+  AReason := 'vorher';
+  Result := True;
+end;
+
+type
   TGateRun = class
   public
     Gate: string;
@@ -124,10 +150,16 @@ type
     Checked: string;
     Reported: string;
     Notified: Integer;
+    /// <summary>#2302: Schritt der Prüfung als Text „ran/Befunde“; leer, solange der Teilnehmer keinen meldet.
+    /// </summary>
+    StepInfo: string;
+    /// <summary>#2302: Ein Teilnehmer vor der Prüfung bricht jeden Compile ab.</summary>
+    CancelBefore: Boolean;
     constructor Create;
     destructor Destroy; override;
     function Make: TAtlasCompileEvents;
     function SettingsFor(const AProject: TAtlasCompileProject): TAtlasGateSettings;
+    function StepOf(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep;
     function ReportOf(const AFindings: TAtlasGateFindings; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean;
       const ALevel: TAtlasGateLevel): string;
   end;
@@ -148,14 +180,26 @@ begin
   inherited;
 end;
 
+function TGateRun.StepOf(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel;
+  ARan: Boolean): TAtlasBuildStep;
+const
+  cResults: array[Boolean] of TAtlasBuildStepResult = (TAtlasBuildStepResult.Passed, TAtlasBuildStepResult.Cancelled);
+begin
+  StepInfo := Format('%s/%d/%s', [BoolToStr(AInfo.Ran, True), Length(AInfo.Findings), cOutcomeNames[AInfo.Outcome]]);
+  Result := TAtlasBuildStep.Make('gate', 'Gate', cResults[AInfo.Outcome = TAtlasGateOutcome.Blocked],
+    IntToStr(Length(AInfo.Findings)));
+end;
+
 function TGateRun.Make: TAtlasCompileEvents;
+var
+  mParticipant: TAtlasBuildGateParticipant;
 begin
   Result := TAtlasCompileEvents.Create(
     function: Int64
     begin
       Result := Clock;
     end);
-  Result.Add(TAtlasBuildGateParticipant.Create(
+  mParticipant := TAtlasBuildGateParticipant.Create(
     function(const AProject: TAtlasCompileProject): TAtlasGateSettings
     begin
       Result := SettingsFor(AProject);
@@ -191,7 +235,13 @@ begin
     function: Int64
     begin
       Result := Clock;
-    end));
+    end);
+  mParticipant.OnStep := StepOf;
+  if CancelBefore then
+  begin
+    Result.Add(TCancelFirst.Create);
+  end;
+  Result.Add(mParticipant);
 end;
 
 function TGateRun.SettingsFor(const AProject: TAtlasCompileProject): TAtlasGateSettings;
@@ -593,6 +643,112 @@ begin
   Assert.AreEqual('release/2.0', mSettings.Level.Branch);
   Assert.AreEqual(300, mSettings.TimeoutMs, 'das Zeitlimit bleibt');
   Assert.IsTrue(TAtlasBuildGateCheck.Applies(mSettings, Project(TAtlasCompileKind.Make)));
+end;
+
+procedure TAtlasBuildGateTests.StepOfBlockedRunCancels;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+  mSteps: TAtlasBuildSteps;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mRun.Problems.Add(UpperCase(cMainUnit), [Problem(TAtlasProblemSeverity.Error, 'syntax', 'Atlas', 3)]);
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason));
+      Assert.AreEqual('True/1/blocked', mRun.StepInfo);
+      mSteps := mEvents.StepsOf(cProjectFile);
+      Assert.AreEqual(2, Integer(Length(mSteps)));
+      Assert.AreEqual('gate', mSteps[0].Id);
+      Assert.AreEqual(Ord(TAtlasBuildStepResult.Cancelled), Ord(mSteps[0].Result));
+      Assert.AreEqual('1', mSteps[0].Text);
+      Assert.AreEqual(Ord(TAtlasBuildStepResult.Skipped), Ord(mSteps[1].Result), 'Compile nicht gelaufen');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.StepWithoutChangesDidNotRun;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mEvents := mRun.Make;
+    try
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason));
+      mEvents.ProjectStarted(Project(TAtlasCompileKind.Make));
+      mEvents.ProjectFinished(cProjectFile, True);
+      Assert.AreEqual('False/0/passed', mRun.StepInfo, 'nichts geprüft');
+      Assert.AreEqual('gate', mEvents.StepsOf(cProjectFile)[0].Id, 'trotzdem eine Zeile im Ablauf');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.StepAfterEarlierCancelIsSkipped;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+  mSteps: TAtlasBuildSteps;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.CancelBefore := True;
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mRun.Problems.Add(UpperCase(cMainUnit), [Problem(TAtlasProblemSeverity.Error, 'syntax', 'Atlas', 3)]);
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason));
+      Assert.AreEqual('', mRun.Checked, 'die Prüfung lief nicht');
+      mSteps := mEvents.StepsOf(cProjectFile);
+      Assert.AreEqual(3, Integer(Length(mSteps)), 'abbrechender Teilnehmer, Prüfung, Compile');
+      Assert.AreEqual('other', mSteps[0].Id);
+      Assert.AreEqual('gate', mSteps[1].Id);
+      Assert.AreEqual(Ord(TAtlasBuildStepResult.Skipped), Ord(mSteps[1].Result));
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.NoStepWhenGateIsOff;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.Gate := 'off';
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mEvents := mRun.Make;
+    try
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason));
+      mEvents.ProjectStarted(Project(TAtlasCompileKind.Make));
+      mEvents.ProjectFinished(cProjectFile, True);
+      Assert.AreEqual('', mRun.StepInfo);
+      Assert.AreEqual(1, Integer(Length(mEvents.StepsOf(cProjectFile))), 'nur der Compile');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
 end;
 
 initialization
