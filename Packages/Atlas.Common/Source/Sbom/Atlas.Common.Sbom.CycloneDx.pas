@@ -28,6 +28,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Json,
+  Atlas.Common.Sbom.Components,
   Atlas.Common.Sbom.JsonWriter;
 
 procedure WriteProperty(AWriter: TSbomJsonWriter; const AName, AValue: string);
@@ -36,17 +37,6 @@ begin
   AWriter.Text('name', AName);
   AWriter.Text('value', AValue);
   AWriter.CloseObject;
-end;
-
-function TypeOf(AKind: TSbomComponentKind): string;
-begin
-  case AKind of
-    TSbomComponentKind.Application: Result := 'application';
-    TSbomComponentKind.Installation: Result := 'framework';
-    TSbomComponentKind.RuntimePackage, TSbomComponentKind.RuntimeLibrary: Result := 'file';
-  else
-    Result := 'library';
-  end;
 end;
 
 procedure WriteHashes(AWriter: TSbomJsonWriter; const AComponent: TSbomComponent);
@@ -115,7 +105,7 @@ end;
 procedure WriteComponent(AWriter: TSbomJsonWriter; const AComponent: TSbomComponent);
 begin
   AWriter.OpenObject;
-  AWriter.Text('type', TypeOf(AComponent.Kind));
+  AWriter.Text('type', TSbomComponents.PurposeOf(AComponent.Kind));
   AWriter.Text('bom-ref', AComponent.Ref);
   AWriter.Text('name', AComponent.Name);
   if AComponent.Version <> '' then
@@ -187,7 +177,7 @@ begin
   AWriter.CloseArray;
   AWriter.CloseObject;
   AWriter.OpenObject('component');
-  AWriter.Text('type', TypeOf(ADocument.Root.Kind));
+  AWriter.Text('type', TSbomComponents.PurposeOf(ADocument.Root.Kind));
   AWriter.Text('bom-ref', ADocument.Root.Ref);
   AWriter.Text('name', ADocument.Root.Name);
   if ADocument.Root.Version <> '' then

@@ -105,17 +105,6 @@ begin
   end;
 end;
 
-function PurposeOf(AKind: TSbomComponentKind): string;
-begin
-  case AKind of
-    TSbomComponentKind.Application: Result := 'application';
-    TSbomComponentKind.Installation: Result := 'framework';
-    TSbomComponentKind.RuntimePackage, TSbomComponentKind.RuntimeLibrary: Result := 'file';
-  else
-    Result := 'library';
-  end;
-end;
-
 procedure WriteHash(AWriter: TSbomJsonWriter; const ASha256: string);
 begin
   AWriter.OpenArray('verifiedUsing');
@@ -168,7 +157,7 @@ begin
   begin
     AWriter.Text('suppliedBy', AGraph.AgentFor(AComponent.Supplier));
   end;
-  AWriter.Text('software_primaryPurpose', PurposeOf(AComponent.Kind));
+  AWriter.Text('software_primaryPurpose', TSbomComponents.PurposeOf(AComponent.Kind));
   if not mIsFile and (AComponent.Version <> '') then
   begin
     AWriter.Text('software_packageVersion', AComponent.Version);

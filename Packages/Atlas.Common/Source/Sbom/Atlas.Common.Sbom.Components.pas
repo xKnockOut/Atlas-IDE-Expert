@@ -36,6 +36,9 @@ type
     class function RefOf(const APrefix, AName: string): string; static;
     /// <summary>Name des letzten Ordners eines Pfads (C:\Komponenten\Spring4D → Spring4D).</summary>
     class function FolderName(const AFolder: string): string; static;
+    /// <summary>Verwendungszweck der Komponente in den Wörtern, die CycloneDX (type) und SPDX (primaryPurpose)
+    /// teilen: application, framework, file oder library.</summary>
+    class function PurposeOf(AKind: TSbomComponentKind): string; static;
     /// <summary>Komponenten nach Fundort der Units in AUnits. ARequires sind die requires des Projekts: Packages
     /// der Projektgruppe und der Installation daraus kommen auch ohne Units dazu.</summary>
     class function FromUnits(const AUnits: TArray<TSbomUnit>; const AInputs: TSbomInputs;
@@ -257,6 +260,17 @@ begin
     end;
   end;
   Result := Result.TrimRight(['-']);
+end;
+
+class function TSbomComponents.PurposeOf(AKind: TSbomComponentKind): string;
+begin
+  case AKind of
+    TSbomComponentKind.Application: Result := 'application';
+    TSbomComponentKind.Installation: Result := 'framework';
+    TSbomComponentKind.RuntimePackage, TSbomComponentKind.RuntimeLibrary: Result := 'file';
+  else
+    Result := 'library';
+  end;
 end;
 
 class function TSbomComponents.FolderName(const AFolder: string): string;
