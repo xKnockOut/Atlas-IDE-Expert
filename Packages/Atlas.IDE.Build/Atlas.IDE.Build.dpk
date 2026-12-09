@@ -128,6 +128,7 @@ contains
   Atlas.IDE.Build.RuntimeFiles.Hosting.Texts in 'Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.pas',
   Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog in 'Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog.pas',
   Atlas.IDE.Build.RuntimeFiles.Hosting.Service in 'Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Service.pas',
+  Atlas.IDE.Build.Shell.OnDemandParts in 'Source\Shell\Atlas.IDE.Build.Shell.OnDemandParts.pas',
   Atlas.IDE.Build.Shell.RuntimeFiles in 'Source\Shell\Atlas.IDE.Build.Shell.RuntimeFiles.pas',
   Atlas.IDE.Build.Messages.Contract in 'Source\Messages\Atlas.IDE.Build.Messages.Contract.pas',
   Atlas.IDE.Build.Messages.View in 'Source\Messages\Atlas.IDE.Build.Messages.View.pas',

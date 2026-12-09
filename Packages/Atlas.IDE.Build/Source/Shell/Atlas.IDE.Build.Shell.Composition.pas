@@ -52,13 +52,11 @@ uses
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.RunningProgram.Composition,
   Atlas.IDE.Build.Shell.Commands,
-  Atlas.IDE.Build.Shell.ProjectOptions,
-  Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.OnDemandParts,
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.InternalErrors,
   Atlas.IDE.Build.Shell.TabMarkers,
-  Atlas.IDE.Build.Shell.RuntimeFiles,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Adapters.Module;
@@ -225,30 +223,6 @@ begin
   Result := TAtlasIdeCompilerSwitches.Started;
 end;
 
-{ Projektoptionen (#525) }
-
-procedure StartProjectOptions;
-begin
-  TAtlasBuildShellProjectOptions.Start(GScope);
-end;
-
-procedure StopProjectOptions;
-begin
-  TAtlasBuildShellProjectOptions.Stop;
-end;
-
-{ Projektänderungen (#561) }
-
-procedure StartProjectChanges;
-begin
-  TAtlasBuildShellProjectChanges.Start(GScope);
-end;
-
-procedure StopProjectChanges;
-begin
-  TAtlasBuildShellProjectChanges.Stop;
-end;
-
 { Error Insight vergleichen (#567) }
 
 procedure StartErrorInsight;
@@ -297,18 +271,6 @@ begin
   TAtlasBuildShellMessages.Stop;
 end;
 
-{ Laufzeitdateien (#573) }
-
-procedure StartRuntimeFiles;
-begin
-  TAtlasBuildShellRuntimeFiles.Start(GScope);
-end;
-
-procedure StopRuntimeFiles;
-begin
-  TAtlasBuildShellRuntimeFiles.Stop;
-end;
-
 /// <summary>Teile auf Abruf ohne Schalter laufen ab der Stufe Safe (nicht minimal).</summary>
 function NotMinimal(ALevel: TAtlasSafeLevel): Boolean;
 begin
@@ -317,7 +279,11 @@ end;
 
 function Parts: TArray<IAtlasFeaturePart>;
 begin
-  Result := [
+  Result := TAtlasBuildShellOnDemandParts.Parts(
+    function: IAtlasModuleScope
+    begin
+      Result := GScope;
+    end) + [
     // Beim Öffnen bauen: nur im normalen Start, mit den Compile-Ereignissen und solange BuildOnOpen an ist.
     TAtlasFeaturePart.When('OpenBuild',
       function(ALevel: TAtlasSafeLevel): Boolean
@@ -352,12 +318,6 @@ begin
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildCompilerSwitches;
       end, CompilerSwitchesStarted, StartCompilerSwitches, StopCompilerSwitches),
-    // Projektoptionen vergleichen (#525): Befehl auf Abruf, nur die Dienste; kein Zeitgeber, kein Schalter nötig.
-    TAtlasFeaturePart.When('ProjectOptions', NotMinimal, TAtlasBuildShellProjectOptions.Started, StartProjectOptions,
-      StopProjectOptions),
-    // Projektänderungen (#561): Befehl auf Abruf; der Teil hält nur beim Öffnen den Stand der Projekte fest.
-    TAtlasFeaturePart.When('ProjectChanges', NotMinimal, TAtlasBuildShellProjectChanges.Started, StartProjectChanges,
-      StopProjectChanges),
     // Compilermeldungen gruppieren und vergleichen (#518): Befehl auf Abruf; der Teil hält über den Hörer auf bewertete
     // Builds den Verlauf der letzten Builds, solange er läuft.
     TAtlasFeaturePart.When('Messages', NotMinimal, TAtlasBuildShellMessages.Started, StartMessages, StopMessages),
@@ -381,14 +341,7 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasBuildShellTabMarkers.Wanted;
-      end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers),
-    // Laufzeitdateien (#573): Befehl auf Abruf; der Teilnehmer an den Compile-Ereignissen prüft die Einstellung
-    // build.runtimeFilesAfterRelease bei jedem Build.
-    TAtlasFeaturePart.When('RuntimeFiles',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := ALevel <> TAtlasSafeLevel.Minimal;
-      end, TAtlasBuildShellRuntimeFiles.Started, StartRuntimeFiles, StopRuntimeFiles)];
+      end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers)];
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
