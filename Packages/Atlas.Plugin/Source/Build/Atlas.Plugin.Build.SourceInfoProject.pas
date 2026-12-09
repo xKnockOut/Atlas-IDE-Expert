@@ -62,7 +62,6 @@ uses
   System.Classes,
   System.IOUtils,
   System.JSON,
-  Atlas.Plugin.Files.TextFile,
   Atlas.Text.Json,
   Atlas.Text.Jsonc;
 
@@ -207,18 +206,27 @@ begin
   Result.Platform := ConstantValue(AText, 'cBuildPlatform', mOther);
 end;
 
+/// <summary>Inhalt von AFileName als UTF-8 (mit oder ohne BOM); '' ohne Datei.</summary>
+function LoadText(const AFileName: string): string;
+begin
+  Result := '';
+  if TFile.Exists(AFileName) then
+  begin
+    Result := TFile.ReadAllText(AFileName, TEncoding.UTF8);
+  end;
+end;
+
 class function TAtlasSourceInfoProjects.ReadInclude(const AProject, APersonalFile: string): TAtlasSourceInfoInclude;
 var
   mFile: string;
   mOverride: TAtlasSourceInfoProject;
-  mHasBom: Boolean;
 begin
   Result := Default(TAtlasSourceInfoInclude);
   mFile := APersonalFile;
   try
-    mOverride := FromProjectFile(TAtlasTextFile.LoadIfExists(ExtractFilePath(AProject) + 'atlas.json', mHasBom));
+    mOverride := FromProjectFile(LoadText(ExtractFilePath(AProject) + 'atlas.json'));
     mOverride.ApplyFile(mFile);
-    Result := ParseInclude(TAtlasTextFile.LoadIfExists(FileNameFor(AProject, mFile), mHasBom));
+    Result := ParseInclude(LoadText(FileNameFor(AProject, mFile)));
   except
     // Nicht lesbar: kein Stand.
     on EStreamError do
