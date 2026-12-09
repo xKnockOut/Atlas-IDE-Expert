@@ -5,7 +5,9 @@
 //   Routine und Zeile auf, mit Basisadresse des Moduls und Prüfung, ob Map und EXE zusammenpassen,
 // - analyze_report wertet einen eingefügten Leckbericht (Atlas.Text.LeakReport) oder Absturzbericht
 //   (Atlas.Text.CrashReport) aus, ergänzt Stapelzeilen ohne Debug-Informationen über die Map und nennt die
-//   betroffene Stelle mit Datei im Projekt.
+//   betroffene Stelle mit Datei im Projekt. Dazu das Diagnosepaket von „Problem melden“ (ZIP) und das Protokoll
+//   des Plugins mit Hängern (#3636): gruppiert nach Ursache, je Gruppe ein Urteil (neu, bekannt, behoben in
+//   Version x, nicht Atlas) nach known-hangs.json; die Auswertung selbst steht in Atlas.Text.HangReport.*.
 // Dateien liest die Shell (Map, EXE, Bericht); hier nur Auswertung und Ausgabe, damit es ohne Dateisystem
 // testbar bleibt.
 
@@ -27,6 +29,14 @@ type
     IsOffset: Boolean;
   end;
 
+  /// <summary>Angaben zur Auswertung von Hängern (#3636).</summary>
+  THangRequest = record
+    /// <summary>Inhalt von known-hangs.json; '' ohne die Datei (dann ohne Urteile, mit Hinweis).</summary>
+    KnownJson: string;
+    /// <summary>Version von Atlas im Paket, wenn der Aufrufer sie kennt; '' = aus dem Paket.</summary>
+    Version: string;
+  end;
+
   TMcpReportTools = class
   public const
     /// <summary>Höchstzahl gezeigter Stapelzeilen bzw. Leckgruppen.</summary>
@@ -42,7 +52,15 @@ type
     /// <summary>Antwort von analyze_report; EMcpToolError, wenn der Text weder Leck- noch Absturzbericht ist.
     /// </summary>
     class function AnalyzeReport(const AText: string; const ASymbols: TReportSymbols;
-      const AFileOf: TReportUnitFileFunc): string; static;
+      const AFileOf: TReportUnitFileFunc): string; overload; static;
+    /// <summary>Wie oben; ein Text mit Hängern (Protokoll des Plugins, Bericht der Plugin-Zeiten) wertet es nach
+    /// AHangs aus (#3636).</summary>
+    class function AnalyzeReport(const AText: string; const ASymbols: TReportSymbols;
+      const AFileOf: TReportUnitFileFunc; const AHangs: THangRequest): string; overload; static;
+    /// <summary>Antwort für ein Diagnosepaket (ZIP) oder eine einzelne Datei als Bytes (#3636); EMcpToolError, wenn
+    /// sich nichts auswerten lässt. Rahmen löst es über ASymbols.Map auf, wenn die Map zum Modul gehört.</summary>
+    class function AnalyzeHangPackage(const ABytes: TBytes; const ASymbols: TReportSymbols;
+      const AHangs: THangRequest): string; static;
     /// <summary>Zeile zur Map: Pfad und ob sie zur EXE passt; '' ohne Map.</summary>
     class function MapStatus(const ASymbols: TReportSymbols): string; static;
   end;
@@ -55,6 +73,11 @@ uses
   Atlas.Text.PeImage,
   Atlas.Text.LeakReport,
   Atlas.Text.CrashReport,
+  Atlas.Text.HangReport.Contract,
+  Atlas.Text.HangReport.Known,
+  Atlas.Text.HangReport.Analysis,
+  Atlas.Text.HangReport.Render,
+  Atlas.Text.HangReport.Package,
   Mcp.Server,
   Atlas.Common.Localization.Texts;
 
@@ -64,7 +87,7 @@ type
   TReportToolsText = (NoAddress, BadAddress, NoReport, MapLine, MapMatches, MapUnchecked, MapEntryDiffers,
     MapSizeDiffers, NoMap, AddressLine, NotFound, OtherModule, LineSuffix, CrashTitle, MessageLine, CrashAddress,
     SiteLine, NoSite, StackTitle, MoreFrames, OtherThreads, LeakTitle, LeakStacks, LeakNoStacks, LeakGroup,
-    LeakCreated, LeakNoSite, LeakCount, LargeBlocks, MoreGroups);
+    LeakCreated, LeakNoSite, LeakCount, LargeBlocks, MoreGroups, HangProblem);
 
 const
   cTexts: array[TReportToolsText] of TAtlasText = (
@@ -72,9 +95,10 @@ const
     (De: '„%s“ ist keine Adresse (Hexzahl wie 0045A1B2 oder Modul+$Offset)';
      En: '"%s" is not an address (hex number like 0045A1B2 or module+$offset)'),
     (De: 'Der Text ist weder ein Leckbericht (FastMM, ReportMemoryLeaksOnShutdown) noch ein Absturzbericht ' +
-      '(madExcept, EurekaLog, JclDebug, Meldung einer Exception).';
+      '(madExcept, EurekaLog, JclDebug, Meldung einer Exception) noch ein Protokoll mit Hängern (atlas.log, ' +
+      'Bericht der Plugin-Zeiten).';
      En: 'The text is neither a leak report (FastMM, ReportMemoryLeaksOnShutdown) nor a crash report (madExcept, ' +
-      'EurekaLog, JclDebug, exception message).'),
+      'EurekaLog, JclDebug, exception message) nor a log with hangs (atlas.log, plugin timings report).'),
     (De: 'Map: %s (%s)'; En: 'Map: %s (%s)'),
     (De: 'passt zur EXE'; En: 'matches the EXE'),
     (De: 'ohne EXE nicht geprüft'; En: 'not checked without EXE'),
@@ -110,7 +134,9 @@ const
      En: '   creation site unknown (only RTL and FastMM in the stack)'),
     (De: '- %s × %d'; En: '- %s × %d'),
     (De: 'Mittlere und große Blöcke: %s Bytes'; En: 'Medium and large blocks: %s bytes'),
-    (De: '… %d weitere Gruppen'; En: '… %d more groups'));
+    (De: '… %d weitere Gruppen'; En: '… %d more groups'),
+    (De: 'Das Diagnosepaket lässt sich nicht auswerten: %s';
+     En: 'The diagnostic package cannot be analyzed: %s'));
 
 {$SCOPEDENUMS OFF}
 
@@ -487,11 +513,78 @@ begin
   end;
 end;
 
+{ Hänger (#3636) }
+
+/// <summary>Rahmen "Modul+Offset" über die Map in "Routine (Datei:Zeile)"; nil ohne Map. Nur Rahmen des Moduls, zu
+/// dem die Map gehört (Name ohne Endung und Versionsnummer).</summary>
+function HangSymbolizer(const ASymbols: TReportSymbols): THangSymbolizer;
+var
+  mMap: TMapFile;
+  mModule: string;
+begin
+  Result := nil;
+  if ASymbols.Map = nil then
+  begin
+    Exit;
+  end;
+  mMap := ASymbols.Map;
+  mModule := ASymbols.Module;
+  if mModule = '' then
+  begin
+    mModule := ASymbols.MapName;
+  end;
+  mModule := TKnownHangsFile.ModuleKey(Copy(mModule, LastDelimiter('\/:', mModule) + 1, MaxInt));
+  Result :=
+    function(const AFrame: string): string
+    var
+      mPlus: Integer;
+      mOffset: UInt64;
+      mLocation: TMapLocation;
+    begin
+      Result := '';
+      mPlus := LastDelimiter('+', AFrame);
+      if (mPlus > 0) and (TKnownHangsFile.ModuleKey(Copy(AFrame, 1, mPlus - 1)) = mModule) and
+        TCrashReports.TryParseHex(Copy(AFrame, mPlus + 1, MaxInt), mOffset) then
+      begin
+        mLocation := mMap.Resolve(mOffset);
+        Result := mLocation.ToString;
+      end;
+    end;
+end;
+
+/// <summary>Auswertung der gelesenen Hänger als Text der aktuellen Sprache; mit Map davor die Zeile zur Map.
+/// </summary>
+function HangText(const APackage: THangPackageResult; const ASymbols: TReportSymbols;
+  const AHangs: THangRequest): string;
+var
+  mVersion: string;
+begin
+  mVersion := AHangs.Version;
+  if mVersion = '' then
+  begin
+    mVersion := APackage.Version;
+  end;
+  Result := THangRender.Text(THangAnalyzer.Run(APackage.Log, TKnownHangsFile.Parse(AHangs.KnownJson), mVersion,
+    HangSymbolizer(ASymbols)), TAtlasLocale.Language = TTextLanguage.English);
+  if ASymbols.Map <> nil then
+  begin
+    Result := TMcpReportTools.MapStatus(ASymbols) + sLineBreak + sLineBreak + Result;
+  end;
+  Result := Result.TrimRight;
+end;
+
 class function TMcpReportTools.AnalyzeReport(const AText: string; const ASymbols: TReportSymbols;
   const AFileOf: TReportUnitFileFunc): string;
+begin
+  Result := AnalyzeReport(AText, ASymbols, AFileOf, Default(THangRequest));
+end;
+
+class function TMcpReportTools.AnalyzeReport(const AText: string; const ASymbols: TReportSymbols;
+  const AFileOf: TReportUnitFileFunc; const AHangs: THangRequest): string;
 var
   mLeaks: TLeakReport;
   mCrash: TCrashReport;
+  mHangs: THangPackageResult;
 begin
   mLeaks := TLeakReports.Parse(AText);
   if not mLeaks.IsEmpty then
@@ -499,11 +592,29 @@ begin
     Exit(LeakText(mLeaks, AFileOf));
   end;
   mCrash := TCrashReports.Parse(AText);
-  if mCrash.IsEmpty then
+  if not mCrash.IsEmpty then
+  begin
+    Exit(CrashText(mCrash, ASymbols, AFileOf));
+  end;
+  mHangs := THangPackage.ReadText(AText);
+  if mHangs.Problem <> '' then
   begin
     raise EMcpToolError.Create(cTexts[TReportToolsText.NoReport].Text);
   end;
-  Result := CrashText(mCrash, ASymbols, AFileOf);
+  Result := HangText(mHangs, ASymbols, AHangs);
+end;
+
+class function TMcpReportTools.AnalyzeHangPackage(const ABytes: TBytes; const ASymbols: TReportSymbols;
+  const AHangs: THangRequest): string;
+var
+  mPackage: THangPackageResult;
+begin
+  mPackage := THangPackage.Read(ABytes);
+  if mPackage.Problem <> '' then
+  begin
+    raise EMcpToolError.Create(cTexts[TReportToolsText.HangProblem].Fmt([mPackage.Problem]));
+  end;
+  Result := HangText(mPackage, ASymbols, AHangs);
 end;
 
 initialization

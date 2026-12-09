@@ -1,0 +1,194 @@
+﻿unit Atlas.IDE.Tests.Shell.Measuring;
+
+// Serien (#1782), Benchmarks (#2622) und Spuren der Tests (#2625), aus Atlas.IDE.Tests.Shell.Composition gelöst; die
+// Composition startet und stoppt sie mit dem Läufer:
+// - der Abbruchwunsch der Serien, den der Prozessläufer liest, und die Serien, Messungen und Spuren selbst,
+// - ihre Einträge im Kontextmenü des Fensters „Atlas-Tests“ (Atlas.IDE.Tests.Testing.ExplorerSeries),
+// - die Befehle „Test am Cursor N-mal ausführen“, „Tests der Klasse in zufälliger Reihenfolge ausführen“, „Mit dieser
+//   Reihenfolge erneut ausführen“, „Testserie abbrechen“, „Benchmark messen“ und „Tests mit Spurensuche ausführen“
+//   mit ihrer Sichtbarkeit,
+// - ihre Ergebnisse an der Testmarke der Lens (MeasuringCompareHooks).
+
+interface
+
+uses
+  Atlas.IDE.Tests.Testing.Runner,
+  Atlas.IDE.Tests.Testing.Output,
+  Atlas.IDE.Tests.Testing.Debug,
+  Atlas.IDE.Tests.Testing.SeriesRun,
+  Atlas.IDE.Tests.Testing.ExplorerSeries;
+
+/// <summary>Abbruchwunsch der Serien für den Prozessläufer (TAtlasTestsShellRuns.Process); beim ersten Aufruf
+/// angelegt, vor StartMeasuring. Der Läufer hält ihn, solange er lebt.</summary>
+function MeasuringStop: TAtlasIdeTestStop;
+/// <summary>Serien, Benchmarks, Spuren und ihre Einträge im Fenster anlegen; ATests und AOutput leben länger.
+/// </summary>
+procedure StartMeasuring(ATests: TAtlasIdeTests; AOutput: TAtlasIdeTestsOutput);
+/// <summary>Spuren, Benchmarks und Serien freigeben; nach Fenster und Lens, die auf sie zeigen, vor dem Läufer, dessen
+/// Ende sie erwarten.</summary>
+procedure StopMeasuring;
+/// <summary>Einträge für das Kontextmenü des Fensters „Atlas-Tests“; nach StartMeasuring.</summary>
+function MeasuringMenu: TAtlasIdeExplorerSeries;
+/// <summary>Ergebnis der Serie (#1782) und des Benchmarks (#2622) an der Testmarke und der Knopf „Benchmark
+/// messen“ in AHooks eintragen; nach StartMeasuring.</summary>
+procedure MeasuringCompareHooks(var AHooks: TAtlasTestCompareHooks);
+function SeriesVisible: Boolean;
+function ShuffleAgainVisible: Boolean;
+function CancelSeriesVisible: Boolean;
+procedure RepeatTest;
+procedure ShuffleTests;
+procedure ShuffleTestsAgain;
+procedure CancelSeries;
+function BenchmarkVisible: Boolean;
+procedure MeasureBenchmark;
+function TracesVisible: Boolean;
+procedure TraceTests;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.BenchmarkRun,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
+  Atlas.IDE.Tests.Testing.Providers.TraceRegistry,
+  Atlas.IDE.Tests.Testing.Traces,
+  Atlas.IDE.Tests.Testing.TracesRun;
+
+var
+  /// <summary>Serien und ihr Abbruchwunsch, den der Prozessläufer liest; GStopRef hält ihn.</summary>
+  GStop: TAtlasIdeTestStop;
+  GStopRef: IInterface;
+  GSeries: TAtlasIdeTestSeries;
+  /// <summary>Benchmark-Messungen (#2622) über die Serien.</summary>
+  GBenchmark: TAtlasIdeTestBenchmark;
+  /// <summary>Spuren der Tests (#2625): Schnappschüsse zwischen den Läufen einer Serie.</summary>
+  GTraces: TAtlasIdeTestTraces;
+  GMenu: TAtlasIdeExplorerSeries;
+
+function MeasuringStop: TAtlasIdeTestStop;
+begin
+  if GStop = nil then
+  begin
+    GStop := TAtlasIdeTestStop.Create;
+    GStopRef := GStop;
+  end;
+  Result := GStop;
+end;
+
+procedure StartMeasuring(ATests: TAtlasIdeTests; AOutput: TAtlasIdeTestsOutput);
+begin
+  // Tests N-mal bzw. in zufälliger Reihenfolge (#1782): Läufe im Hintergrund über den Läufer.
+  GSeries := TAtlasIdeTestSeries.Create(ATests, AOutput, MeasuringStop);
+  // Benchmarks (#2622): Messungen über die Serien, Speicher je Testprojekt.
+  GBenchmark := TAtlasIdeTestBenchmark.Create(ATests, GSeries);
+  // Spuren (#2625): Dateien und Registry vor und nach jedem Test; die Registry-Quelle gibt es nur unter Windows.
+  GTraces := TAtlasIdeTestTraces.Create(ATests, GSeries,
+    TArray<IAtlasTraceSource>.Create(TAtlasTraceFiles.Create, TAtlasTraceRegistry.Create));
+  GMenu := TAtlasIdeExplorerSeries.Create(GSeries, GBenchmark, GTraces);
+end;
+
+procedure StopMeasuring;
+begin
+  // Einträge, Spuren, Messungen, dann die Serie, die ihr Ende meldet; der Läufer hält den Abbruchwunsch selbst weiter.
+  FreeAndNil(GMenu);
+  FreeAndNil(GTraces);
+  FreeAndNil(GBenchmark);
+  FreeAndNil(GSeries);
+  GStop := nil;
+  GStopRef := nil;
+end;
+
+function MeasuringMenu: TAtlasIdeExplorerSeries;
+begin
+  Result := GMenu;
+end;
+
+procedure MeasuringCompareHooks(var AHooks: TAtlasTestCompareHooks);
+begin
+  // Serie (#1782): ihr Ergebnis an der Marke.
+  AHooks.Series := GSeries.MarkOf;
+  // Benchmark (#2622): Knopf „Benchmark messen“ und sein Ergebnis an der Marke.
+  AHooks.Measure := GBenchmark.MeasureSelection;
+  AHooks.BenchmarkMark := GBenchmark.MarkOf;
+end;
+
+{ Serien (#1782) }
+
+function SeriesVisible: Boolean;
+begin
+  Result := TAtlasSettings.Current.TestRun and (GSeries <> nil);
+end;
+
+function ShuffleAgainVisible: Boolean;
+begin
+  Result := SeriesVisible and GSeries.CanShuffleAgain;
+end;
+
+function CancelSeriesVisible: Boolean;
+begin
+  Result := SeriesVisible and GSeries.Running;
+end;
+
+procedure RepeatTest;
+begin
+  if GSeries <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GSeries.RepeatAtCursor);
+  end;
+end;
+
+procedure ShuffleTests;
+begin
+  if GSeries <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GSeries.ShuffleAtCursor);
+  end;
+end;
+
+procedure ShuffleTestsAgain;
+begin
+  if GSeries <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GSeries.ShuffleAgain);
+  end;
+end;
+
+procedure CancelSeries;
+begin
+  if GSeries <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GSeries.Cancel);
+  end;
+end;
+
+{ Benchmark (#2622) und Spuren (#2625) }
+
+function BenchmarkVisible: Boolean;
+begin
+  Result := SeriesVisible and (GBenchmark <> nil) and not GBenchmark.Busy and GBenchmark.BenchmarkAtCursor;
+end;
+
+procedure MeasureBenchmark;
+begin
+  if GBenchmark <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GBenchmark.MeasureAtCursor);
+  end;
+end;
+
+function TracesVisible: Boolean;
+begin
+  Result := SeriesVisible and (GTraces <> nil) and not GTraces.Busy;
+end;
+
+procedure TraceTests;
+begin
+  if GTraces <> nil then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GTraces.TraceAtCursor);
+  end;
+end;
+
+end.

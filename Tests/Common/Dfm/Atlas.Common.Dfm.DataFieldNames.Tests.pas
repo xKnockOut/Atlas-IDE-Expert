@@ -22,6 +22,10 @@ type
     [Test]
     procedure SplitsSelectList;
     [Test]
+    procedure SelectedColumnsNameEveryColumn;
+    [Test]
+    procedure SelectedColumnsRefuseUnsureLists;
+    [Test]
     procedure CollectsFieldsFromForm;
     [Test]
     procedure CollectsParamsFromForm;
@@ -249,6 +253,55 @@ begin
   Assert.AreEqual('Nr', string.Join('|', TDataFieldNames.SelectColumns(
     'select case when A = 1 then ''x'' else ''y'' end, [Nr] from T', mStar)));
   Assert.AreEqual(0, Integer(Length(TDataFieldNames.SelectColumns('update T set A = 1', mStar))));
+end;
+
+procedure TDataFieldNamesTests.SelectedColumnsNameEveryColumn;
+var
+  mColumns: TArray<string>;
+begin
+  Assert.IsTrue(TDataFieldNames.SelectedColumns('SELECT Name, Ort FROM Kunde WHERE Id = :Id', mColumns));
+  Assert.AreEqual('Name|Ort', string.Join('|', mColumns));
+  // Alias, Tabellenpräfix, Anführungszeichen, Modifizierer, Kommentare, Unterabfrage mit Alias.
+  Assert.IsTrue(TDataFieldNames.SelectedColumns(
+    '-- Kunden'#10'select distinct top 5 k.Name, k.Ort as Stadt, "Land", [Plz], (select max(X) from Y) Spitze, ' +
+    'sum(P.A) /* Summe */ Gesamt from Kunde k', mColumns));
+  Assert.AreEqual('Name|Stadt|Land|Plz|Spitze|Gesamt', string.Join('|', mColumns));
+  // UNION: Die erste Liste gibt die Namen vor.
+  Assert.IsTrue(TDataFieldNames.SelectedColumns('select A, B from T union all select C, D from U', mColumns));
+  Assert.AreEqual('A|B', string.Join('|', mColumns));
+  // Ohne FROM, mit abschließendem Semikolon.
+  Assert.IsTrue(TDataFieldNames.SelectedColumns('select 1 as Eins;', mColumns));
+  Assert.AreEqual('Eins', string.Join('|', mColumns));
+end;
+
+procedure TDataFieldNamesTests.SelectedColumnsRefuseUnsureLists;
+const
+  cUnsure: array[0..13] of string = (
+    'SELECT * FROM Kunde',
+    'SELECT k.*, Name FROM Kunde k',
+    'SELECT Name, COUNT(*) FROM Kunde',
+    'SELECT Name, A + B FROM Kunde',
+    'SELECT CASE WHEN A = 1 THEN 1 ELSE 0 END FROM Kunde',
+    'SELECT A::int FROM Kunde',
+    'SELECT Name COLLATE Latin1 FROM Kunde',
+    'SELECT DISTINCT ON (A) A, B FROM Kunde',
+    'EXEC sp_Kunden :Id',
+    'WITH x AS (SELECT 1 AS A) SELECT A FROM x',
+    'SELECT &Spalten FROM Kunde',
+    'SELECT !Spalten FROM Kunde',
+    'SELECT {fn UCASE(Name)} AS Name FROM Kunde',
+    'SELECT A FROM T; SELECT B FROM U');
+var
+  mColumns: TArray<string>;
+  mSql: string;
+begin
+  for mSql in cUnsure do
+  begin
+    Assert.IsFalse(TDataFieldNames.SelectedColumns(mSql, mColumns), mSql);
+  end;
+  Assert.IsFalse(TDataFieldNames.SelectedColumns('', mColumns));
+  // != ist kein Makro.
+  Assert.IsTrue(TDataFieldNames.SelectedColumns('select A from T where B != 1', mColumns));
 end;
 
 procedure TDataFieldNamesTests.CollectsFieldsFromForm;

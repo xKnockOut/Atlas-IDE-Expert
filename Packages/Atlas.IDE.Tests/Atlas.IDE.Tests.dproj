@@ -136,7 +136,10 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Explorer.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Series.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Benchmark.pas"/>
+        <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Traces.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Benchmark.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.SettingsFile.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Traces.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.BenchmarkEval.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.UnitScans.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Lists.pas"/>
@@ -171,10 +174,13 @@
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.SeriesRun.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.BenchmarkRun.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.TracesRun.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Providers.TraceRegistry.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.SeriesMenu.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerLog.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerTicker.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerController.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerSeries.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ListCommands.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.StatusItem.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CaseTableCommand.pas"/>
@@ -182,6 +188,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Cases.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Coverage.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Results.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Measuring.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Explorer.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Projects.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Runner.pas"/>
@@ -220,6 +227,8 @@
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Dialogs.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.Dialogs.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog.pas"/>
+        <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListKeys.pas"/>
+        <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.TracesDialog.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Explorer.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Marks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.GutterMarks.pas"/>
