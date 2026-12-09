@@ -66,6 +66,10 @@ type
     Suppress: TProc<string, TAtlasProblem>;
     /// <summary>Regel abschalten.</summary>
     Disable: TProc<string>;
+    /// <summary>„Fehlalarm melden …“ (#2604): Befund in der Datei (Name, Befund); CanReportFalseAlarm sagt, ob der
+    /// Eintrag erscheint.</summary>
+    ReportFalseAlarm: TProc<string, TAtlasProblem>;
+    CanReportFalseAlarm: TFunc<Boolean>;
   end;
 
   /// <summary>Was das Fenster von anderen Features braucht; setzt die Composition (keine Zyklen).</summary>
@@ -769,6 +773,30 @@ begin
     end;
 end;
 
+/// <summary>„Fehlalarm melden …“ (#2604): Beitrag des Moduls Prüfregeln; der Eintrag erscheint nur, wenn das Modul die
+/// Funktion anbietet.</summary>
+procedure WireFalseAlarm(AFrame: TAtlasProblemsFrame);
+begin
+  AFrame.OnReportFalseAlarm :=
+    procedure(const AFinding: TAtlasFinding)
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Problems,
+        procedure
+        begin
+          if RuleActionsAvailable and Assigned(State.Hooks.Rules.ReportFalseAlarm) then
+          begin
+            State.Hooks.Rules.ReportFalseAlarm(AFinding.FileName, AFinding.Problem);
+          end;
+        end);
+    end;
+  AFrame.CanReportFalseAlarm :=
+    function: Boolean
+    begin
+      Result := RuleActionsAvailable and Assigned(State.Hooks.Rules.CanReportFalseAlarm) and
+        State.Hooks.Rules.CanReportFalseAlarm();
+    end;
+end;
+
 /// <summary>„Als Auftrag für KI-Assistenten kopieren“ (#2570): Den Text erzeugt der Server (Katalog, Editorpuffer),
 /// das Plugin legt ihn in die Zwischenablage und meldet das in der Meldungsansicht.</summary>
 procedure CopyPrompt(const ACommand, AArgumentsJson: string; ACount: Integer; const ACopy: TFunc<TJSONValue, Boolean>);
@@ -832,6 +860,7 @@ begin
   WireSettings(AFrame);
   WireFixes(AFrame);
   WireRuleActions(AFrame);
+  WireFalseAlarm(AFrame);
   WireRules(AFrame);
   AFrame.OnScope :=
     procedure(AScope: TAtlasFindingScope)

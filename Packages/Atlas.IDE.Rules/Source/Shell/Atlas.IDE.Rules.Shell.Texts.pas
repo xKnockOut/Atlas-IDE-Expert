@@ -15,7 +15,7 @@ type
     RulesProfilesNode, RulesProfilesText, ServerPageBaselineDelete, ServerPageBaselineDeleteConfirm,
     ServerPageBaselineUpdate, ServerPageSuppressionsRefresh, ServerPageSuppressionsTitle, RulesProjectButton,
     RulesGlobalButton, ServerPageBaselineTitle, RulesGalleryCustomRule, RulesGalleryCustomRuleHint,
-    SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName);
+    SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName, SettingsReportFalseAlarm);
 
   TAtlasRulesShellStrings = class
   public
@@ -56,7 +56,8 @@ const
      'welche anderen nicht verwenden dürfen) und öffnet den Regel-Editor dazu.',
      'Marke „Wer gibt das frei?“ an jedem Create',
      'Nur Problemfälle zeigen',
-     'Prüfregeln'),
+     'Prüfregeln',
+     '„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover'),
     ('Update project baseline',
      'Apply property rules: form',
      'Apply property rules: project',
@@ -81,7 +82,8 @@ const
      'which others) and opens the rule editor for it.',
      '“Who frees this?” mark on every Create',
      'Show problem cases only',
-     'Check rules'));
+     'Check rules',
+     '“Report false alarm …” in the Atlas check window and in the finding hover'));
 
 { TAtlasRulesShellStrings }
 

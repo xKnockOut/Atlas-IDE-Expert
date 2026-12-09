@@ -21,6 +21,10 @@ type
     procedure RevokedProviderIsGone;
     [Test]
     procedure PlaceCopiesFinding;
+    [Test]
+    procedure FalseAlarmReachesReporter;
+    [Test]
+    procedure SwitchedOffReporterIsNotOffered;
   end;
 
 implementation
@@ -43,6 +47,14 @@ type
     procedure Disable(const ARule: string);
   end;
 
+  TFakeFalseAlarmReporter = class(TInterfacedObject, IAtlasFalseAlarmReporter)
+  public
+    Enabled: Boolean;
+    Calls: string;
+    function CanReport: Boolean;
+    procedure Report(const APlace: TAtlasRuleFindingPlace);
+  end;
+
 { TFakeRuleActions }
 
 procedure TFakeRuleActions.Configure(const ARule: string);
@@ -58,6 +70,18 @@ end;
 procedure TFakeRuleActions.Disable(const ARule: string);
 begin
   Calls := Calls + 'disable:' + ARule + ';';
+end;
+
+{ TFakeFalseAlarmReporter }
+
+function TFakeFalseAlarmReporter.CanReport: Boolean;
+begin
+  Result := Enabled;
+end;
+
+procedure TFakeFalseAlarmReporter.Report(const APlace: TAtlasRuleFindingPlace);
+begin
+  Calls := Calls + 'report:' + APlace.Rule + '@' + APlace.FileName + ':' + IntToStr(APlace.StartLine) + ';';
 end;
 
 function Finding(const ACode: string; ALine: Integer): TAtlasProblem;
@@ -118,6 +142,52 @@ begin
   TAtlasRuleActions.Configure('empty-block');
   Assert.AreEqual('', mFake.Calls, 'nach dem Abmelden erreicht nichts mehr den Beitrag');
   mKeep := nil;
+end;
+
+procedure TRuleActionsTests.FalseAlarmReachesReporter;
+var
+  mFake: TFakeFalseAlarmReporter;
+  mKeep: IAtlasFalseAlarmReporter;
+  mProvided: IAtlasRegistration;
+begin
+  Assert.IsFalse(TAtlasRuleActions.CanReportFalseAlarm, 'ohne Modul kein Eintrag');
+  TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place('a.pas', Finding('empty-block', 3)));
+  mFake := TFakeFalseAlarmReporter.Create;
+  mFake.Enabled := True;
+  mKeep := mFake;
+  mProvided := AtlasModuleRegistry.Provide(IAtlasFalseAlarmReporter, mKeep);
+  try
+    Assert.IsTrue(TAtlasRuleActions.CanReportFalseAlarm);
+    TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place('a.pas', Finding('empty-block', 3)));
+    Assert.AreEqual('report:empty-block@a.pas:3;', mFake.Calls);
+  finally
+    mProvided.Revoke;
+    mProvided := nil;
+  end;
+  Assert.IsFalse(TAtlasRuleActions.CanReportFalseAlarm, 'abgemeldet: kein Eintrag');
+  TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place('a.pas', Finding('empty-block', 4)));
+  Assert.AreEqual('report:empty-block@a.pas:3;', mFake.Calls, 'nach dem Abmelden erreicht nichts mehr den Melder');
+  mKeep := nil;
+end;
+
+procedure TRuleActionsTests.SwitchedOffReporterIsNotOffered;
+var
+  mFake: TFakeFalseAlarmReporter;
+  mKeep: IAtlasFalseAlarmReporter;
+  mProvided: IAtlasRegistration;
+begin
+  mFake := TFakeFalseAlarmReporter.Create;
+  mKeep := mFake;
+  mProvided := AtlasModuleRegistry.Provide(IAtlasFalseAlarmReporter, mKeep);
+  try
+    Assert.IsFalse(TAtlasRuleActions.CanReportFalseAlarm, 'ausgeschaltet: kein Eintrag');
+    TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place('a.pas', Finding('empty-block', 3)));
+    Assert.AreEqual('', mFake.Calls);
+  finally
+    mProvided.Revoke;
+    mProvided := nil;
+    mKeep := nil;
+  end;
 end;
 
 procedure TRuleActionsTests.PlaceCopiesFinding;

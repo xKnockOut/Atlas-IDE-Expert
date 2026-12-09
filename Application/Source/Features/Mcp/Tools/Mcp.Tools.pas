@@ -25,6 +25,7 @@ uses
   Mcp.Tools.Project,
   Mcp.Tools.IndexCoverage,
   Mcp.Tools.Change,
+  Mcp.Tools.Sbom,
   Mcp.Tools.History,
   Mcp.Tools.Issue;
 
@@ -48,6 +49,7 @@ begin
   RegisterDocCoverageTools(mContext);
   RegisterIndexCoverageTools(mContext);
   RegisterAffectedTestsTool(mContext);
+  RegisterSbomTool(mContext);
   RegisterQueryTools(mContext);
   RegisterHotspotTools(mContext);
   RegisterSymbolHistoryTool(mContext);

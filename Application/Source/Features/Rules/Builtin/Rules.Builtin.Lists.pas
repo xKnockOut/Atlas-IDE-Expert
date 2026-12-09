@@ -15,12 +15,14 @@ implementation
 
 uses
   Rules.Builtin.Lists.BeyondKnownCount,
-  Rules.Builtin.Lists.EqualsCount;
+  Rules.Builtin.Lists.EqualsCount,
+  Rules.Builtin.Lists.NegativeCheck;
 
 procedure RegisterListRules(const ARegistry: TRuleRegistry);
 begin
   RegisterIndexBeyondKnownCountRules(ARegistry);
   RegisterIndexEqualsCountRules(ARegistry);
+  RegisterAccessAfterNegativeCheckRules(ARegistry);
 end;
 
 end.
