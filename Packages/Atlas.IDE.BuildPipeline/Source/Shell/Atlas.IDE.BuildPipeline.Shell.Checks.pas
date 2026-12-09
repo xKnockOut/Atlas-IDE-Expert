@@ -4,7 +4,8 @@
 // Teilnehmer an den Compile-Ereignissen aus der Root des Features (Atlas.IDE.BuildPipeline.Pipeline.Gate,
 // .ReleaseGuard) und dem Hosting (….Pipeline.Hosting.Gate, .ReleaseGuard) zusammen und reicht hinein, was nur
 // Base kennt: laufende Sitzung, Projekte und Projektoptionen der IDE, Projekt-Zusammenfassungen (#592),
-// Einstellungen. Dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease).
+// Einstellungen. Dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) und der Wächter, der nach einem
+// Abbruch vor dem Compile den Ablauf zeigt (#2302).
 // Nur im Hauptthread.
 
 interface
@@ -45,16 +46,52 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Plan,
+  Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary,
   Atlas.IDE.BuildPipeline.Shell.GateLevel;
 
 var
-  /// <summary>Teilnehmer an den Compile-Ereignissen (#533, #529); beim Stoppen abgemeldet.</summary>
+  /// <summary>Teilnehmer an den Compile-Ereignissen (#533, #529, #2302); beim Stoppen abgemeldet.</summary>
   GReleaseGuard: TAtlasCompileParticipant;
   GGate: TAtlasCompileParticipant;
+  GSteps: TAtlasCompileParticipant;
+
+{ Schrittübersicht (#2302) }
+
+function GateStep: TAtlasGateStepFunc;
+begin
+  Result :=
+    function(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep
+    begin
+      Result := TAtlasBuildPipelineSteps.Gate(AInfo, ALevel, ARan);
+    end;
+end;
+
+function ReleaseStep: TAtlasReleaseStepFunc;
+begin
+  Result :=
+    function(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep
+    begin
+      Result := TAtlasBuildPipelineSteps.Release(AInfo, ALevel, ARan);
+    end;
+end;
+
+/// <summary>Ansicht des Ablaufs nach einem Abbruch aus den Schritten, die Base zum Projekt kennt.</summary>
+function CancelledViewOf(AEvents: TAtlasCompileEvents): TAtlasStepViewOfFunc;
+begin
+  Result :=
+    function(const AProject: TAtlasCompileProject): TAtlasStepView
+    begin
+      Result := TAtlasStepOverview.CancelledView(
+        TAtlasBuildPipelineSteps.Localized(AEvents.StepsOf(AProject.FileName), AProject));
+    end;
+end;
 
 { Prüfung vor dem Kompilieren (#529) }
 
@@ -393,16 +430,25 @@ end;
 class procedure TAtlasPipelineChecks.Start(AEvents: TAtlasCompileEvents);
 var
   mFolder: string;
+  mGuard: TAtlasReleaseGuardParticipant;
+  mGate: TAtlasBuildGateParticipant;
 begin
   mFolder := TAtlasIdeProjectSummaries.Folder;
   // Release-Build-Wächter (#533): prüft vor make und build in einer Release-Konfiguration, auch für Aufträge des
   // Läufers (#261, #764); mit build.gate = block bricht er ab.
-  GReleaseGuard := TAtlasReleaseGuardParticipant.Create(ReleaseSettingsFunc(), ReleaseRead(mFolder),
+  mGuard := TAtlasReleaseGuardParticipant.Create(ReleaseSettingsFunc(), ReleaseRead(mFolder),
     ReleaseReport(mFolder), ReleaseRemember(mFolder), nil);
+  mGuard.OnStep := ReleaseStep();
+  GReleaseGuard := mGuard;
   AEvents.Add(GReleaseGuard);
   // Prüfung vor dem Kompilieren (#529): geänderte Units über den laufenden Server, nur Builds des Benutzers.
-  GGate := TAtlasBuildGateParticipant.Create(GateSettingsFunc(), GateUnits(), GateCheck(), GateReport(), nil);
+  mGate := TAtlasBuildGateParticipant.Create(GateSettingsFunc(), GateUnits(), GateCheck(), GateReport(), nil);
+  mGate.OnStep := GateStep();
+  GGate := mGate;
   AEvents.Add(GGate);
+  // Ablauf nach einem Abbruch (#2302): zuletzt, damit er die Schritte aller Teilnehmer vorfindet.
+  GSteps := TAtlasIdeBuildStepsWatcher.Create(CancelledViewOf(AEvents));
+  AEvents.Add(GSteps);
 end;
 
 class procedure TAtlasPipelineChecks.Stop(AEvents: TAtlasCompileEvents);
@@ -410,9 +456,11 @@ begin
   if AEvents <> nil then
   begin
     // Remove gibt die Teilnehmer frei.
+    AEvents.Remove(GSteps);
     AEvents.Remove(GGate);
     AEvents.Remove(GReleaseGuard);
   end;
+  GSteps := nil;
   GGate := nil;
   GReleaseGuard := nil;
 end;

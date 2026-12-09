@@ -71,6 +71,10 @@ type
     ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel): string;
   /// <summary>Einstellungen für AProject: Die Stufe hängt vom Branch seiner Arbeitskopie ab (#2634).</summary>
   TAtlasGateSettingsFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasGateSettings;
+  /// <summary>Schritt der Prüfung für die Schrittübersicht (#2302): AInfo = Ergebnis des Laufs, ARan = False, wenn
+  /// ein Teilnehmer davor abgebrochen hat (dann nur Name und Stufe).</summary>
+  TAtlasGateStepFunc = reference to function(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel;
+    ARan: Boolean): TAtlasBuildStep;
 
   TAtlasBuildGateCheck = class
   public const
@@ -117,6 +121,11 @@ type
     FCheck: TAtlasGateCheckFunc;
     FReport: TAtlasGateReportFunc;
     FClock: TAtlasClockFunc;
+    FStep: TAtlasGateStepFunc;
+    /// <summary>Ergebnis des letzten Laufs und ob er Atlas' Prüfung betraf (#2302).</summary>
+    FInfo: TAtlasGateRunInfo;
+    FInfoApplies: Boolean;
+    FInfoLevel: TAtlasGateLevel;
     // Stände des letzten erfolgreichen Compiles: Projekt (groß) -> (Datei (groß) -> Stand).
     FRemembered: TObjectDictionary<string, TDictionary<string, string>>;
     FPending: TList<TPending>;
@@ -130,6 +139,7 @@ type
     function RunChecks(const ASettings: TAtlasGateSettings; const AChanged: TArray<string>;
       const AUnits: TAtlasGateUnits): TGateRun;
     function Decide(const AProject: string; const ASettings: TAtlasGateSettings; var ARun: TGateRun): Boolean;
+    procedure NoteRun(const ARun: TGateRun);
   public
     /// <summary>AClock nil = Uhr des Systems (ms).</summary>
     constructor Create(const ASettings: TAtlasGateSettingsFunc; const AUnits: TAtlasGateUnitsFunc;
@@ -139,6 +149,11 @@ type
     procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); override;
     procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64);
       override;
+    function StepReport(const AProject: TAtlasCompileProject; ARan: Boolean; out AStep: TAtlasBuildStep): Boolean;
+      override;
+    /// <summary>Wer den Schritt der Schrittübersicht baut (Texte, Hosting); ohne ihn meldet die Prüfung keinen.
+    /// </summary>
+    property OnStep: TAtlasGateStepFunc read FStep write FStep;
   end;
 
 implementation
@@ -252,11 +267,15 @@ var
   mChanged: TArray<string>;
   mRun: TGateRun;
   mReason: string;
+  mReported: Boolean;
 begin
   AReason := '';
   Result := False;
+  FInfo := Default(TAtlasGateRunInfo);
   mSettings := FSettings(AProject);
-  if not TAtlasBuildGateCheck.Applies(mSettings, AProject) or not FUnits(AProject, mUnits, mOutputTime) then
+  FInfoLevel := mSettings.Level;
+  FInfoApplies := TAtlasBuildGateCheck.Applies(mSettings, AProject);
+  if not FInfoApplies or not FUnits(AProject, mUnits, mOutputTime) then
   begin
     Exit;
   end;
@@ -267,7 +286,9 @@ begin
     Exit;
   end;
   mRun := RunChecks(mSettings, mChanged, mUnits);
-  if not Decide(AProject.FileName, mSettings, mRun) then
+  mReported := Decide(AProject.FileName, mSettings, mRun);
+  NoteRun(mRun);
+  if not mReported then
   begin
     Exit;
   end;
@@ -276,6 +297,42 @@ begin
   begin
     AReason := mReason;
     Result := True;
+  end;
+end;
+
+procedure TAtlasBuildGateParticipant.NoteRun(const ARun: TGateRun);
+begin
+  FInfo.Ran := True;
+  FInfo.Outcome := ARun.Outcome;
+  FInfo.Findings := ARun.Findings;
+  FInfo.CheckedUnits := ARun.Checked;
+end;
+
+function TAtlasBuildGateParticipant.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
+  out AStep: TAtlasBuildStep): Boolean;
+var
+  mSettings: TAtlasGateSettings;
+begin
+  AStep := Default(TAtlasBuildStep);
+  Result := False;
+  if not Assigned(FStep) then
+  begin
+    Exit;
+  end;
+  if ARan then
+  begin
+    Result := FInfoApplies;
+    if Result then
+    begin
+      AStep := FStep(FInfo, FInfoLevel, True);
+    end;
+    Exit;
+  end;
+  mSettings := FSettings(AProject);
+  Result := TAtlasBuildGateCheck.Applies(mSettings, AProject);
+  if Result then
+  begin
+    AStep := FStep(Default(TAtlasGateRunInfo), mSettings.Level, False);
   end;
 end;
 

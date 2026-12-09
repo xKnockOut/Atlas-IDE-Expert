@@ -1,0 +1,2 @@
+### Neu
+- Prüfregel `dunitx-category-required` (#2747, Hinweis): Testklasse ohne die Kategorie ihres Moduls oder mit der Kategorie eines anderen Bereichs. Die Kategorie je Unit steht in der neuen Regeloption `categories` (`[{"units": "Atlas.IDE.Debugger.*", "category": "Atlas.IDE.Debugger"}]`); Schnellkorrektur fügt `[Category('…')]` ein bzw. ersetzt die falsche. Im Repository konfiguriert; Schritt 5 von `Check-TestCoverage.ps1` entfällt.

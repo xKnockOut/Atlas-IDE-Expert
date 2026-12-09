@@ -38,6 +38,12 @@ Atlas.Text.PeImage.Tests
 Atlas.Text.LeakReport.Tests
 Atlas.Text.LeakReport.Contract.Tests
 Atlas.Text.CrashReport.Tests
+Atlas.Text.ZipRead.Tests
+Atlas.Text.HangReport.Log.Tests
+Atlas.Text.HangReport.Known.Tests
+Atlas.Text.HangReport.Analysis.Tests
+Atlas.Text.HangReport.Render.Tests
+Atlas.Text.HangReport.Package.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
@@ -238,6 +244,7 @@ Atlas.Common.Index.Extractor.TypeText.Tests
 Atlas.Common.Index.Processes.Tests
 Atlas.Common.Index.UsageCounts.Tests
 Atlas.Common.Checks.Memory.Tests
+Atlas.Common.Checks.OrderedRun.Tests
 Atlas.Common.Index.UnitFrameworks.Tests
 Atlas.Common.Index.Accesses.Tests
 Atlas.Common.JsonRpc.CurrentRequest.Tests
@@ -281,6 +288,7 @@ Atlas.IDE.Debugger.Debug.RoutinePattern.Tests
 Atlas.IDE.Debugger.Debug.ExceptionRules.Tests
 Lsp.CompactJson.Tests
 Lsp.CompilerBaseline.Tests
+Lsp.CompilerExplain.Tests
 Lsp.CompilerSwitches.Tests
 Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
@@ -366,6 +374,7 @@ Lsp.MeaningSearch.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
+Atlas.Common.Compiler.IdeBuild.Tests
 Mcp.BuildTools.Tests
 Mcp.CompilerMessageTools.Tests
 Mcp.IdeInbox.Tests
@@ -521,6 +530,7 @@ Rules.Builtin.Lists.BeyondKnownCount.Tests
 Rules.Builtin.Lists.EqualsCount.Tests
 Rules.Builtin.Lists.Facts.Tests
 Rules.Builtin.Lists.NegativeCheck.Tests
+Rules.Builtin.Lists.IndexOfUnchecked.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
@@ -617,6 +627,8 @@ Rules.Builtin.PublicMembers.Files.Tests
 Rules.Builtin.Properties.Shapes.Tests
 Rules.Builtin.RtlPatterns.Tests
 Rules.Builtin.RtlTypePatterns.Tokens.Tests
+Rules.Builtin.RtlTypePatterns.ConversionSources.Tests
+Rules.Builtin.RtlTypePatterns.ConversionFailures.Tests
 Rules.Builtin.Security.Tests
 Rules.Builtin.Statements.Tokens.Tests
 Rules.Builtin.Style.Tests
@@ -624,6 +636,7 @@ Rules.Builtin.Style.MethodOrder.Tests
 Rules.Builtin.Style.Tokens.Tests
 Rules.Builtin.Testing.AreEqual.Tests
 Rules.Builtin.Testing.AssertPass.Tests
+Rules.Builtin.Testing.CategoryRequired.Tests
 Rules.Builtin.Testing.FixedSleep.Tests
 Rules.Builtin.Testing.WillRaise.Tests
 Rules.Builtin.PowerArguments.Tests
@@ -676,6 +689,8 @@ Atlas.Common.Compiler.MessageCatalog.Tests
 Atlas.Common.Compiler.Releases.Tests
 Atlas.Common.Compiler.Pitfalls.Tests
 Atlas.Common.Compiler.PitfallFixes.Tests
+Atlas.Common.Compiler.TrapCatalog.Tests
+Atlas.Common.Compiler.Explain.Tests
 Atlas.Common.Configuration.RuleOptions.Tests
 Atlas.Common.Findings.Output.Tests
 Atlas.Common.Findings.Filter.Tests
@@ -862,6 +877,7 @@ Atlas.IDE.Editor.Unwrap.Answer.Tests
 Atlas.IDE.Editor.Typing.SmartPaste.Tests
 Atlas.IDE.Editor.Typing.Texts.Tests
 Atlas.Plugin.Editor.LineItems.Tests
+Atlas.Plugin.Build.Steps.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.Plugin.Build.CheckOnSave.Tests
 Atlas.Plugin.Build.LastMessages.Tests
@@ -976,6 +992,7 @@ Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectChanges.View.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
+Atlas.IDE.Build.RunningProgram.Hosting.Steps.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
 Atlas.IDE.BuildPipeline.Shell.Texts.Tests
@@ -1158,6 +1175,8 @@ Atlas.IDE.Bookmarks.Marks.NoteRemind.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
+Atlas.IDE.Build.Tasks.Steps.Tests
+Atlas.IDE.Build.Tasks.PreBuild.Tests
 Atlas.IDE.Build.Tasks.Definitions.Tests
 Atlas.IDE.Build.Tasks.Masks.Tests
 Atlas.IDE.Build.Tasks.SaveTrigger.Tests
@@ -1208,6 +1227,8 @@ Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests
+Atlas.IDE.BuildPipeline.Pipeline.StepOverview.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.Tests
 Atlas.Plugin.Build.GateBranches.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
@@ -1276,6 +1297,7 @@ Atlas.IDE.Designer.Forms.GridSnap.Tests
 Rules.Builtin.ForbiddenSymbols.Tests
 Shell.Mcp.RefactorHost.Tests
 Shell.Mcp.RefactorSources.Tests
+Shell.Composition.Refactorings.Explain.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
 Shell.Composition.SearchCommands.Tests

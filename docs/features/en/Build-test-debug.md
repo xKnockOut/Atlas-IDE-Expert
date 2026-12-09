@@ -12,6 +12,16 @@ Back to the [README](../../../README.md)
 
 Settings: `build.zeroHints`, `build.warningsAsErrors`
 
+### Steps of a build
+
+- under the summary one line per step with a mark (✓ passed, ! carried on with a finding, ✗ cancelled, · not run), name, short result and time: stop the running program, project tasks before the build, check before compiling, release guard, compile
+- on success folded under “Run: 5 steps, 47.8 s”, open on a finding or cancellation; with `build.summary` off only then
+- if a step cancels the build, Atlas's message with the reason stands above it and the steps after it read “not run”; a double-click on a line with a location jumps there
+- participants without feedback (tasks without `tasks.beforeBuild`, no running program) do not appear
+- for AI assistants `get_last_build` returns the steps as `steps` with `cancelled` and `reason`, so they see why a build did not run
+
+Setting: `build.summary`
+
 ### Without a command-line compiler (Starter, Community)
 
 - At startup Atlas looks for `dcc32.exe` or `dcc64.exe` in the installation folder (#1822); RAD Studio Starter and, depending on the version, Community have no command-line compiler
@@ -29,6 +39,15 @@ Setting: `diagnostics.editionCheck` (off = behaves as before)
   - or turns the warning off in the project options.
 
 Settings: `refactoring.disableWarning`
+
+### Explain compiler messages at their place
+
+- “Explain” in the hover of a message (and in “Atlas Findings”) reads the reported line and names under “Probably here” the pitfall that really applies there (such as two method reference types of the same shape under Delphi 12, or `TMonitor` hidden by `Vcl.Forms`); the other causes of the number follow below.
+- If Atlas knows a safe fix, the dialog offers “Fix …” with a diff preview; nothing changes without confirmation, and one undo step reverts it.
+- Follow-up errors (`E2250` after `E2003`/`E2010`, `F2063`) are marked.
+- Your team's own pitfalls: `compiler.trapCatalog` names a JSON file (relative to `atlas.json`) with entries `{id, codes, names, line, lineAlso, lineNot, rule, title, reason, fix}`; they apply before the built-in pitfalls, in the IDE and in the MCP tool `explain_compiler_message`. An error in the file shows up as a note in the answer, never as an exception.
+
+Settings: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.trapCatalog`
 
 ### Quick fixes for compiler messages
 

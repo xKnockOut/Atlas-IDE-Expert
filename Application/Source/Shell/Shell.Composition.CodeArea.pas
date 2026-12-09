@@ -11,6 +11,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Compiler.TrapCatalog,
   Atlas.Common.Index.Contract,
   Editing.Contract,
   Atlas.Common.Projects.Contract,
@@ -19,6 +20,7 @@ uses
   Lsp.Completion,
   Lsp.SignatureHelp,
   Editing.Refactorings,
+  Lsp.CompilerExplain,
   Core.Workspace,
   Shell.Composition.Contract,
   Shell.Composition.Core,
@@ -82,6 +84,8 @@ type
     function TestUnitServices: TShellTestUnitServices;
     function NavigationServices: TShellNavigationServices;
     function RefactoringServices: TShellRefactoringServices;
+    /// <summary>Fallenkatalog des Projekts zu einer Datei (#2618, compiler.trapCatalog).</summary>
+    function TrapCatalogFunc: TLspTrapCatalogFunc;
     function CompletionServices: TShellCompletionServices;
     function CodeActionServices: TShellCodeActionServices;
     /// <summary>Präfix der Namensvorschläge (#452): Vorgabe der Projektdatei .atlas, sonst die Zählung im
@@ -282,6 +286,20 @@ begin
     end;
 end;
 
+function TShellCodeArea.TrapCatalogFunc: TLspTrapCatalogFunc;
+var
+  mCore: TShellCore;
+  mReader: TDocumentReadText;
+begin
+  mCore := FCore;
+  mReader := ReadText;
+  Result :=
+    function(const AFileName: string): TProjectTrapCatalog
+    begin
+      Result := mCore.Settings.TrapCatalogOf(AFileName, mReader);
+    end;
+end;
+
 function TShellCodeArea.RefactoringServices: TShellRefactoringServices;
 var
   mCore: TShellCore;
@@ -323,6 +341,7 @@ begin
   // Die Code-Aktionen entstehen erst nach den Refactorings: UsesContextFor liest sie beim Aufruf.
   Result.UsesContextFor := UsesContextFor;
   Result.MessagesFor := FServices.MessagesFor;
+  Result.TrapCatalogFor := TrapCatalogFunc();
   Result.ProjectFor := RefactoringProject;
   Result.NewNamesFor :=
     function(const AUri: string): TPascalNamePrefixes

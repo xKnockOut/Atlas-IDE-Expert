@@ -266,6 +266,7 @@ begin
   TJsonBuild.AddFlag(Result, 'updateBaseline', AOptions.UpdateBaseline);
   TJsonBuild.AddFlag(Result, 'noIndex', AOptions.NoIndex);
   TJsonBuild.AddFlag(Result, 'timings', AOptions.Timings);
+  TJsonBuild.AddText(Result, 'threads', AOptions.Threads);
   TJsonBuild.AddText(Result, 'fixRules', AOptions.FixRules);
   TJsonBuild.AddText(Result, 'affectedBase', AOptions.AffectedBase);
   TJsonBuild.AddText(Result, 'query', AOptions.Query);
@@ -289,6 +290,7 @@ begin
   Result.UpdateBaseline := TJsonRead.FlagOr(AObject, 'updateBaseline', False);
   Result.NoIndex := TJsonRead.FlagOr(AObject, 'noIndex', False);
   Result.Timings := TJsonRead.FlagOr(AObject, 'timings', False);
+  Result.Threads := TJsonRead.StrictText(AObject, 'threads');
   Result.FixRules := TJsonRead.StrictText(AObject, 'fixRules');
   Result.AffectedBase := TJsonRead.StrictText(AObject, 'affectedBase');
   Result.Query := TJsonRead.StrictText(AObject, 'query');

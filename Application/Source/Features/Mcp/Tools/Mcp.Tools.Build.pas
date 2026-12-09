@@ -36,6 +36,7 @@ uses
   Mcp.IndexTools,
   Mcp.Paths,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Compiler.TrapCatalog,
   Mcp.Tools.Ide,
   Mcp.Tools.Question,
   Atlas.Common.Localization.Texts;
@@ -51,9 +52,14 @@ type
 const
   cTexts: array[TMcpBuildText] of TAtlasText = (
     (De: 'Ergebnis des letzten Builds, den der Benutzer in der IDE gestartet hat: Erfolg, Art, Zeitpunkt, Dauer, ' +
-    'Projekt, Konfiguration, Plattform und alle Compilermeldungen mit Datei, Zeile, Spalte, Code und Text.';
+    'Projekt, Konfiguration, Plattform und alle Compilermeldungen mit Datei, Zeile, Spalte, Code und Text. ' +
+    'steps nennt den Ablauf (Programm beenden, Aufgaben, Prüfung vor dem Compile, Release-Wächter, Compile) mit ' +
+    'Ergebnis und Dauer je Schritt; result cancelled mit reason heißt: Ein Schritt hat den Build vor dem Compile ' +
+    'abgebrochen.';
     En: 'Result of the last build the user started in the IDE: success, kind, time, duration, project, ' +
-    'configuration, platform and all compiler messages with file, line, column, code and text.'),
+    'configuration, platform and all compiler messages with file, line, column, code and text. steps lists the ' +
+    'run (stop program, tasks, check before compile, release guard, compile) with result and duration per step; ' +
+    'result cancelled with reason means a step cancelled the build before the compile.'),
     (De: 'Projekt (Name oder .dproj) zum Filtern; leer = letzter Build';
     En: 'Project (name or .dproj) to filter by; empty = last build'),
     (De: 'Baut ein Projekt in der laufenden RAD-Studio-IDE über das Atlas-Plugin (#261), auch ohne ' +
@@ -233,6 +239,33 @@ begin
     end;
 end;
 
+/// <summary>Fallen des Projekts (compiler.trapCatalog, #2618) zu den Meldungen: Einstellung des Projekts der ersten
+/// Datei, Pfad relativ zum Ordner der atlas.json (sonst zum Arbeitsordner).</summary>
+function ProjectTrapsOf(const AContext: TMcpToolContext; const AMessages: TArray<TMcpCompilerMessage>):
+  TProjectTrapCatalog;
+var
+  mFile: string;
+  mMessage: TMcpCompilerMessage;
+  mFolder: string;
+begin
+  mFile := '';
+  for mMessage in AMessages do
+  begin
+    if mMessage.FileName <> '' then
+    begin
+      mFile := mMessage.FileName;
+      Break;
+    end;
+  end;
+  mFolder := ExtractFilePath(AContext.Workspace.SettingsFile);
+  if mFolder = '' then
+  begin
+    mFolder := AContext.Root;
+  end;
+  Result := TMcpCompilerMessageTools.ProjectTraps(AContext.Workspace.SettingsOf(mFile).Compiler.TrapCatalog,
+    mFolder, WorkspaceReader(AContext.Root));
+end;
+
 function ToolExplainCompilerMessage(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mRequest: TMcpExplainRequest;
@@ -248,6 +281,7 @@ begin
   mRequest.ReadText := WorkspaceReader(AContext.Root);
   mRequest.CompilerFixes := AContext.Adapters.CompilerFixes;
   mRequest.RuleDocs := AContext.Adapters.RuleDocs;
+  mRequest.ProjectTraps := ProjectTrapsOf(AContext, mRequest.Messages);
   Result := TMcpCompilerMessageTools.Explain(mRequest);
 end;
 

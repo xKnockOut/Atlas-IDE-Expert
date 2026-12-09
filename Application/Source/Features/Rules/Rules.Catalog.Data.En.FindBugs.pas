@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1440] of string = (
+  cCatalogLinesEnFindBugs: array[0..1486] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1007,14 +1007,17 @@ const
     '    },',
     '{',
     '      "id": "unchecked-conversion",',
-    '      "name": "Unchecked conversion of user input",',
+    '      "name": "Unchecked conversion of input from outside",',
     '      "category": "bug",',
     '      "severity": "hint",',
     '      "group": "find-bugs",',
-    '      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime or StrToCurr applied directly to user input (Edit.Text, Grid.Cells[...], Memo.Lines[...], also inside Trim) outside the' +
-    ' try part of a try/except. Invalid input raises EConvertError with an English message. try/finally does not count as protection. Medium confidence. Quick fix for X := StrToInt(Edit.Text); as its own s' +
-    'tatement, when X is a variable or field of the matching type: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create(''X ist keine Zahl''). format-without-settings additionally reports locale-' +
-    'dependent conversions without TFormatSettings. Options functions and sources choose the checked conversions and the properties that count as input.",',
+    '      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime or StrToCurr applied directly to input from outside (Edit.Text, Grid.Cells[...], Memo.Lines[...], also inside Trim) out' +
+    'side the try part of a try/except. The input also comes from INI files and the registry (ReadString), list entries (Values[...], ValueFromIndex[...]), the command line (ParamStr), the environment (Get' +
+    'EnvironmentVariable), JSON (TJSONValue.Value) and database fields (TField.AsString). Invalid input or an empty value raises EConvertError with an English message. try/finally does not count as protect' +
+    'ion. Medium confidence. Quick fix for X := StrToInt(Edit.Text); as its own statement, when X is a variable or field of the matching type: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Crea' +
+    'te(''X ist keine Zahl''). For StrToInt(Ini.ReadString(S, K, ''8080'')) with a number as the default, the safe quick fix is Ini.ReadInteger(S, K, 8080); it returns the default for an empty or invalid value' +
+    ' instead of raising. format-without-settings additionally reports locale-dependent conversions without TFormatSettings; conversion-always-fails reports conversions whose fixed argument always fails. O' +
+    'ptions functions and sources choose the checked conversions and the sources that count as input.",',
     '      "bad": "Menge := StrToInt(edtMenge.Text);",',
     '      "good": "if not TryStrToInt(edtMenge.Text, Menge) then\n  raise EConvertError.Create(''Menge ist keine Zahl'');",',
     '      "options": [',
@@ -1037,11 +1040,39 @@ const
     '          "default": [',
     '            "Text",',
     '            "Cells",',
-    '            "Lines"',
+    '            "Lines",',
+    '            "Values",',
+    '            "ValueFromIndex",',
+    '            "ParamStr",',
+    '            "GetEnvironmentVariable",',
+    '            "TIniFile.ReadString",',
+    '            "TMemIniFile.ReadString",',
+    '            "TCustomIniFile.ReadString",',
+    '            "TRegistryIniFile.ReadString",',
+    '            "TRegistry.ReadString",',
+    '            "TJSONValue.Value",',
+    '            "TField.AsString"',
     '          ],',
-    '          "description": "Properties that count as user input."',
+    '          "description": "Sources that count as input from outside: a property name (Text, Cells, Values), a routine name (ParamStr) or Type.Member (TIniFile.ReadString, TField.AsString), the latter r' +
+    'esolved through the declaration."',
     '        }',
     '      ],',
+    '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "conversion-always-fails",',
+    '      "name": "Conversion with a fixed argument always fails",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "StrToInt, StrToInt64, StrToUInt, StrToUInt64, EncodeDate, EncodeTime, EncodeDateTime, StrToBool or StringToGUID with fixed arguments (literals, constants of the unit and +) that ' +
+    'always raise EConvertError: a text that is no number or exceeds the range of the type (decimal and hexadecimal), a date outside the calendar (leap years respected, also when only some arguments are fi' +
+    'xed, such as month 13, April 31 or February 30), a time outside 0..23:0..59:0..59.0..999, a text other than True, False and numbers for StrToBool and a malformed GUID. Silent for variables, in the try' +
+    ' part of a try/except, in a method passed to WillRaise, Throws, CheckException or ExpectException, in a test with [WillRaise] or [ExpectedException], for a routine of the same name in the project and ' +
+    'when the unit changes TrueBoolStrs. High confidence. There is no quick fix, because the right value is unknown. The locale-dependent StrToFloat(''1.5'') is reported by format-without-settings; unchecked' +
+    '-conversion reports conversions of input from outside.",',
+    '      "bad": "mDatum := EncodeDate(2026, 2, 30);\nmPort := StrToInt('''');",',
+    '      "good": "mDatum := EncodeDate(2028, 2, 29);\nmPort := StrToIntDef('''', 8080);",',
     '      "safeFix": false',
     '    },',
     '{',
@@ -1710,6 +1741,38 @@ const
     't branch and for types that are not surely a list, dictionary or dynamic array. High confidence, no quick fix; the message names the line of the check.",',
     '      "bad": "if AList.Count = 0 then\n  mFirst := AList[0]  // EListError\nelse\n  mFirst := '''';\nif ADict.ContainsKey(AName) then\n  ADict.Add(AName, 1);  // duplicate key",',
     '      "good": "if AList.Count = 0 then\n  mFirst := ''''\nelse\n  mFirst := AList[0];\nif not ADict.ContainsKey(AName) then\n  ADict.Add(AName, 1);",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "indexof-result-unchecked",',
+    '      "name": "IndexOf result used as an index without a check",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "IndexOf returns -1 when nothing is found. If the result is used as an index without a comparison, EListError \"List index out of bounds (-1)\" follows, exactly in the rare case i' +
+    'n which the entry is missing; tests with an existing entry stay green. Sources: IndexOf, IndexOfName, IndexOfObject and IndexOfItem on TStrings, TList, TList<T> and descendants (option sources). Repor' +
+    'ted only inside one routine: the result stands directly as an index (X[...], X.Items[...], X.Strings[...], X.Objects[...], Delete, Exchange, Move of a list), or it is assigned to a local variable (als' +
+    'o var X := ...) that is next used as such an index; any other use of the variable counts as a check (comparison, Assert, hand-over, calculation, new assignment), and one finding is reported per search' +
+    '. Fields and global variables are not followed, because a call can change them. Silent when the list and the searched value occur in an enclosing if or while condition, in the left operand of and or o' +
+    'r, or in an earlier statement of the same sequence (check, Add of the same value), when the value comes from the list itself (X.IndexOf(X[I])), for unknown receiver types and for classes with their ow' +
+    'n IndexOf. When a check proves the opposite (IndexOf < 0), access-after-negative-check reports instead. The option sources replaces the names of the sources; names outside the default apply to every o' +
+    'bject. High confidence. Quick fix (not safe; only a single-line statement of its own in a begin-end): wrap it in if X >= 0 then, for a direct call with the search repeated in the condition.",',
+    '      "bad": "mIndex := AList.IndexOf(AName);\nAList.Delete(mIndex);  // -1 when AName is missing\nAList.Objects[AList.IndexOf(''Kopf'')] := nil;",',
+    '      "good": "mIndex := AList.IndexOf(AName);\nif mIndex >= 0 then\n  AList.Delete(mIndex);",',
+    '      "options": [',
+    '        {',
+    '          "name": "sources",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "IndexOf",',
+    '            "IndexOfName",',
+    '            "IndexOfObject",',
+    '            "IndexOfItem"',
+    '          ],',
+    '          "description": "Names of the methods whose result is -1 when nothing is found. The names of the default need a list (TStrings, TList, TList<T>) as receiver; other names, e.g. an own FindInde' +
+    'x, apply to every object. Replaces the default list; an empty list switches the rule off."',
+    '        }',
+    '      ],',
     '      "safeFix": false',
     '    },',
     '{',

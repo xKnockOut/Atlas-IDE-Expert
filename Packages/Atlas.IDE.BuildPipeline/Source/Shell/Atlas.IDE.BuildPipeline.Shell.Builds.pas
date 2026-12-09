@@ -57,12 +57,17 @@ uses
   Atlas.IDE.Base.Core.BuildPipeline,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner,
   Atlas.IDE.BuildPipeline.Pipeline.Plan,
+  Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary;
 
 var
   /// <summary>Läufer der Builds auf Auftrag (#261); lebt mit dem Teil BuildPipeline.</summary>
   GRunner: TAtlasIdeBuildRunner;
+  /// <summary>Compile-Ereignisse der IDE (gehören Base) für den Ablauf der Builds (#2302); nil ohne Läufer.</summary>
+  GEvents: TAtlasCompileEvents;
 
 /// <summary>Was der Läufer von Root und Base braucht.</summary>
 function RunnerHooks: TAtlasIdeBuildRunnerHooks;
@@ -165,6 +170,17 @@ begin
     end;
 end;
 
+/// <summary>Ablauf des Builds von AProject (#2302): die Schritte der Teilnehmer und der Compile, mit Namen in der
+/// Sprache der Oberfläche.</summary>
+function StepsOf(const AProject: TAtlasCompileProject): TAtlasBuildSteps;
+begin
+  Result := nil;
+  if GEvents <> nil then
+  begin
+    Result := TAtlasBuildPipelineSteps.Localized(GEvents.StepsOf(AProject.FileName), AProject);
+  end;
+end;
+
 /// <summary>Folgen eines bewerteten Builds: Zusammenfassung (#530), dann jeder IAtlasBuildVerdictListener
 /// (Benachrichtigungszentrale #601, Tests nach dem Build #69) nach derselben Bewertung.</summary>
 procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
@@ -174,14 +190,16 @@ var
   mProject: TAtlasCompileProject;
   mVerdict: TAtlasBuildVerdict;
   mFailure: string;
+  mView: TAtlasStepView;
 begin
   mMessages := AMessages;
   mProject := AProject;
   mVerdict := AVerdict;
+  mView := TAtlasStepOverview.View(StepsOf(AProject), TAtlasSettings.Current.BuildSummary, AVerdict);
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure
     begin
-      TAtlasIdeBuildSummary.Report(mMessages, mProject, mVerdict, TAtlasSettings.Current.BuildSummary);
+      TAtlasIdeBuildSummary.Report(mMessages, mProject, mVerdict, TAtlasSettings.Current.BuildSummary, mView);
     end);
   for mFailure in TAtlasBuildPipeline.Announce(mMessages, mProject, mVerdict) do
   begin
@@ -208,12 +226,14 @@ end;
 
 class procedure TAtlasPipelineBuilds.Start(AEvents: TAtlasCompileEvents);
 begin
+  GEvents := AEvents;
   GRunner := TAtlasIdeBuildRunner.Create(AEvents, RunnerHooks);
 end;
 
 class procedure TAtlasPipelineBuilds.Stop;
 begin
   FreeAndNil(GRunner);
+  GEvents := nil;
 end;
 
 class function TAtlasPipelineBuilds.Started: Boolean;
