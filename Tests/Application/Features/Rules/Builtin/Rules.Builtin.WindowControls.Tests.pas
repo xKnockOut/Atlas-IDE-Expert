@@ -13,23 +13,13 @@ type
   TWindowControlsTests = class
   public
     [Test]
-    procedure ChainOfVclClassComesFromTheTable;
-    [Test]
-    procedure ChainOfQualifiedNameIsTheSame;
-    [Test]
-    procedure ChainOfUnknownClassIsEmpty;
-    [Test]
     procedure ChildControlsAreWinControlsWithoutForms;
-    [Test]
-    procedure HasIgnoresCase;
     [Test]
     procedure ParseKeepsValidEntriesAndDropsInvalidOnes;
     [Test]
     procedure DefaultsAreAllValid;
     [Test]
     procedure TabNeedIsOnlyFoundForKindTab;
-    [Test]
-    procedure BareNameCutsTheUnit;
   end;
 
 implementation
@@ -40,40 +30,7 @@ uses
   Atlas.Common.Semantics.Ancestry,
   Rules.Builtin.WindowControls;
 
-/// <summary>Kette von AClassName ohne Index (nur die VCL-Tabelle), als Text mit Komma.</summary>
-function ChainText(const AClassName: string): string;
-var
-  mAncestry: TAncestry;
-  mControls: TWindowControls;
-begin
-  mAncestry := TAncestry.Create(nil, Default(TUnitIndex));
-  mControls := TWindowControls.Create(mAncestry, nil);
-  try
-    Result := string.Join(',', mControls.ChainOf(AClassName));
-  finally
-    mControls.Free;
-    mAncestry.Free;
-  end;
-end;
-
 { TWindowControlsTests }
-
-procedure TWindowControlsTests.ChainOfVclClassComesFromTheTable;
-begin
-  Assert.AreEqual('tlistbox,tcustomlistbox,twincontrol,tcontrol,tcomponent', ChainText('TListBox'));
-  Assert.AreEqual('tform,tcustomform,tscrollingwincontrol,twincontrol,tcontrol,tcomponent', ChainText('TForm'));
-end;
-
-procedure TWindowControlsTests.ChainOfQualifiedNameIsTheSame;
-begin
-  Assert.AreEqual(ChainText('TListBox'), ChainText('Vcl.StdCtrls.TListBox'));
-end;
-
-procedure TWindowControlsTests.ChainOfUnknownClassIsEmpty;
-begin
-  Assert.AreEqual('', ChainText('TMeinDing'));
-  Assert.AreEqual('', ChainText(''));
-end;
 
 procedure TWindowControlsTests.ChildControlsAreWinControlsWithoutForms;
 begin
@@ -81,12 +38,6 @@ begin
   Assert.IsFalse(TWindowControls.IsChildControl(TArray<string>.Create('tform', 'tcustomform', 'twincontrol')));
   Assert.IsFalse(TWindowControls.IsChildControl(TArray<string>.Create('tgraphiccontrol', 'tcontrol')));
   Assert.IsFalse(TWindowControls.IsChildControl(nil));
-end;
-
-procedure TWindowControlsTests.HasIgnoresCase;
-begin
-  Assert.IsTrue(TWindowControls.Has(TArray<string>.Create('tlistbox', 'twincontrol'), 'TWinControl'));
-  Assert.IsFalse(TWindowControls.Has(TArray<string>.Create('tlistbox'), 'TWinControl'));
 end;
 
 procedure TWindowControlsTests.ParseKeepsValidEntriesAndDropsInvalidOnes;
@@ -126,13 +77,6 @@ begin
     mControls.Free;
     mAncestry.Free;
   end;
-end;
-
-procedure TWindowControlsTests.BareNameCutsTheUnit;
-begin
-  Assert.AreEqual('TListBox', TWindowControls.BareName('Vcl.StdCtrls.TListBox'));
-  Assert.AreEqual('TListBox', TWindowControls.BareName('TListBox'));
-  Assert.AreEqual('', TWindowControls.BareName(''));
 end;
 
 initialization

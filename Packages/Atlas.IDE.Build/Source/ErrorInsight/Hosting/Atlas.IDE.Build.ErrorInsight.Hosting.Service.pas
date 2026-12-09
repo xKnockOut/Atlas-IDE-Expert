@@ -40,9 +40,6 @@ type
     class procedure Install(const AServices: TAtlasErrorInsightServices); static;
     class procedure Uninstall; static;
     class function Installed: Boolean; static;
-    /// <summary>Senke für den Hörer auf beendete Compilerläufe: reiht die Auswertung in den Hauptthread ein, denn die
-    /// IDE kompiliert beim Lesen der Error Insight und der Lauf soll erst zu Ende sein. Aufruf mit ().</summary>
-    class function Sink: TAtlasInsightFinishedSink; static;
     /// <summary>Ein Compilerlauf ist beendet (Ergebnis des Compilers in ASucceeded).</summary>
     class procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       ASucceeded: Boolean); static;
@@ -57,8 +54,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Contract,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Build.ErrorInsightCheck,
   Atlas.IDE.Build.ErrorInsight.Hosting.Dialog,
   Atlas.IDE.Build.ErrorInsight.Hosting.Texts;
@@ -123,27 +118,6 @@ begin
     FUnconfirmed := nil;
   end;
   ShowStatus;
-end;
-
-class function TAtlasIdeErrorInsight.Sink: TAtlasInsightFinishedSink;
-begin
-  Result :=
-    procedure(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
-      ASucceeded: Boolean)
-    var
-      mMessages: TArray<TAtlasCompilerMessage>;
-      mProject: TAtlasCompileProject;
-      mSucceeded: Boolean;
-    begin
-      mMessages := AMessages;
-      mProject := AProject;
-      mSucceeded := ASucceeded;
-      TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
-        procedure
-        begin
-          Evaluate(mMessages, mProject, mSucceeded);
-        end);
-    end;
 end;
 
 class procedure TAtlasIdeErrorInsight.Evaluate(const AMessages: TArray<TAtlasCompilerMessage>;

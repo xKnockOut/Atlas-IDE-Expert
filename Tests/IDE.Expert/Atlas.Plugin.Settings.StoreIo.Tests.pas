@@ -168,6 +168,7 @@ begin
   Assert.IsTrue(ASettings.TestsShowDuration, 'Dauer an der Testmarke standardmäßig an (#1772)');
   Assert.IsTrue(ASettings.TestsWindow, 'Fenster „Atlas-Tests“ standardmäßig an (#1776)');
   Assert.IsTrue(ASettings.TestsWindowOnFailure, 'Fenster bei Fehlschlägen öffnen standardmäßig an (#2467)');
+  Assert.IsFalse(ASettings.TestsFailedFirst, 'Zuletzt rote Tests zuerst standardmäßig aus (#2401)');
   Assert.IsTrue(ASettings.TestsLists, 'Testlisten standardmäßig an (#2167)');
   Assert.AreEqual($C052, ASettings.TestsListsRunKey, 'Testliste mit Strg+Alt+R (#2167)');
   Assert.IsTrue(ASettings.EditorStatusBarTests, 'Teststand in der Statusleiste standardmäßig an (#1777)');
@@ -249,6 +250,7 @@ begin
   Assert.IsTrue(ASettings.BuildDimFollowUpErrors, 'build.dimFollowUpErrors standardmäßig an (#560)');
   Assert.IsTrue(ASettings.BuildErrorInsightCheck, 'build.errorInsightCheck standardmäßig an (#567)');
   Assert.IsFalse(ASettings.BuildErrorInsightOffered, 'build.errorInsightOffered standardmäßig aus (#567)');
+  Assert.IsTrue(ASettings.BuildInternalErrorHelp, 'build.internalErrorHelp standardmäßig an (#566)');
   Assert.IsTrue(ASettings.StartProfiles, 'Startprofile standardmäßig an (#575)');
   Assert.IsTrue(ASettings.StartProfilesStatusField, 'Startprofil in der Statusleiste standardmäßig an (#575)');
   Assert.IsTrue(ASettings.TestDebug, 'Test debuggen standardmäßig da (#585)');
@@ -356,6 +358,8 @@ begin
   Assert.IsFalse(ASettings.DiagnosticModeKeyPriority);
   // Prozesse am Projekt (#62).
   Assert.IsTrue(ASettings.DiagnosticsProcesses);
+  // Knopf „Auswerten“ für die Hänger des Diagnosepakets (#3636).
+  Assert.IsTrue(ASettings.DiagnosticsHangAnalysis);
   Assert.IsTrue(ASettings.ServerStatusWindow, 'Fenster „Atlas-Server“ (#1356) an');
   // Einrichtung mit Prüfliste (#625): beim Start zeigen, solange nicht alles grün ist; noch nie gesehen.
   Assert.IsTrue(ASettings.SetupChecklist);
@@ -429,6 +433,7 @@ begin
   ASettings.TestsShowDuration := False;
   ASettings.TestsWindow := False;
   ASettings.TestsWindowOnFailure := False;
+  ASettings.TestsFailedFirst := True;
   ASettings.TestsLists := False;
   ASettings.TestsListsRunKey := 0;
   ASettings.TestsSlowMs := 1000;
@@ -502,6 +507,7 @@ begin
   ASettings.BuildDimFollowUpErrors := False;
   ASettings.BuildErrorInsightCheck := False;
   ASettings.BuildErrorInsightOffered := True;
+  ASettings.BuildInternalErrorHelp := False;
   ASettings.StartProfiles := False;
   ASettings.StartProfilesStatusField := False;
 end;
@@ -608,6 +614,7 @@ begin
   ASettings.DiagnosticModeKey := $6044;
   ASettings.DiagnosticModeKeyPriority := True;
   ASettings.DiagnosticsProcesses := False;
+  ASettings.DiagnosticsHangAnalysis := False;
   ASettings.ServerStatusWindow := False;
   ASettings.SetupChecklist := False;
   ASettings.SetupChecklistSeen := True;
@@ -667,6 +674,7 @@ begin
   Assert.IsFalse(ALoaded.TestsShowDuration, 'tests.showDuration (#1772)');
   Assert.IsFalse(ALoaded.TestsWindow, 'tests.window (#1776)');
   Assert.IsFalse(ALoaded.TestsWindowOnFailure, 'tests.window.openOnFailure (#2467)');
+  Assert.IsTrue(ALoaded.TestsFailedFirst, 'tests.failedFirst (#2401)');
   Assert.IsFalse(ALoaded.TestsLists, 'tests.lists (#2167)');
   Assert.AreEqual(0, ALoaded.TestsListsRunKey, 'tests.lists.runKey (#2167)');
   Assert.AreEqual(1000, ALoaded.TestsSlowMs, 'tests.slowMs (#1772)');
@@ -741,6 +749,7 @@ begin
   Assert.IsFalse(ALoaded.BuildDimFollowUpErrors, 'build.dimFollowUpErrors (#560)');
   Assert.IsFalse(ALoaded.BuildErrorInsightCheck, 'build.errorInsightCheck (#567)');
   Assert.IsTrue(ALoaded.BuildErrorInsightOffered, 'build.errorInsightOffered (#567)');
+  Assert.IsFalse(ALoaded.BuildInternalErrorHelp, 'build.internalErrorHelp (#566)');
   Assert.IsFalse(ALoaded.StartProfiles);
   Assert.IsFalse(ALoaded.StartProfilesStatusField);
 end;
@@ -858,6 +867,7 @@ begin
   Assert.AreEqual($6044, ALoaded.DiagnosticModeKey);
   Assert.IsTrue(ALoaded.DiagnosticModeKeyPriority);
   Assert.IsFalse(ALoaded.DiagnosticsProcesses);
+  Assert.IsFalse(ALoaded.DiagnosticsHangAnalysis);
   Assert.IsFalse(ALoaded.ServerStatusWindow);
   Assert.IsFalse(ALoaded.SetupChecklist);
   Assert.IsTrue(ALoaded.SetupChecklistSeen);

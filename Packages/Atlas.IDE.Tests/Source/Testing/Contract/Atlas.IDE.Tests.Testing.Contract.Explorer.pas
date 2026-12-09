@@ -58,8 +58,8 @@ type
     OnPinCase: TProc;
   end;
 
-  /// <summary>Ereignisse des Kontextmenüs des Baums: Serien (#1782) und der hängende Test (#2397); nil = keins bzw.
-  /// „nein“.</summary>
+  /// <summary>Ereignisse des Kontextmenüs des Baums: Serien (#1782), der hängende Test (#2397) und „Zuletzt rote
+  /// zuerst“ (#2401); nil = keins bzw. „nein“.</summary>
   TAtlasTestsSeriesHandlers = record
     OnRepeat: TProc;
     OnShuffle: TProc;
@@ -83,6 +83,10 @@ type
     OnDebugHung: TProc;
     /// <summary>Hängt ein Test des gewählten Testprojekts (die beiden Einträge gelten)?</summary>
     HasHung: TFunc<Boolean>;
+    /// <summary>Ist „Zuletzt rote zuerst“ (#2401, tests.failedFirst) an? Der Eintrag zeigt dann ein Häkchen.</summary>
+    FailedFirst: TFunc<Boolean>;
+    /// <summary>„Zuletzt rote zuerst“ umschalten (#2401).</summary>
+    OnFailedFirst: TProc;
   end;
 
   /// <summary>Ein Reiter einer Liste.</summary>

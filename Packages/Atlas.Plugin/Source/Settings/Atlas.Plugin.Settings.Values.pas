@@ -555,6 +555,7 @@ type
     property TestsShowDuration: Boolean read FBuild.TestsShowDuration write FBuild.TestsShowDuration;
     property TestsWindow: Boolean read FBuild.TestsWindow write FBuild.TestsWindow;
     property TestsWindowOnFailure: Boolean read FBuild.TestsWindowOnFailure write FBuild.TestsWindowOnFailure;
+    property TestsFailedFirst: Boolean read FBuild.TestsFailedFirst write FBuild.TestsFailedFirst;
     property TestsLists: Boolean read FBuild.TestsLists write FBuild.TestsLists;
     property TestsListsRunKey: Integer read FBuild.TestsListsRunKey write FBuild.TestsListsRunKey;
     property TestsLog: Boolean read FBuild.TestsLog write FBuild.TestsLog;
@@ -595,6 +596,7 @@ type
     property BuildErrorInsightOffered: Boolean read FBuild.BuildErrorInsightOffered
       write FBuild.BuildErrorInsightOffered;
     property BuildTabMarkers: string read FBuild.BuildTabMarkers write FBuild.BuildTabMarkers;
+    property BuildInternalErrorHelp: Boolean read FBuild.BuildInternalErrorHelp write FBuild.BuildInternalErrorHelp;
     property ReleaseGuard: Boolean read FBuild.ReleaseGuard write FBuild.ReleaseGuard;
     property BuildGate: string read FBuild.BuildGate write FBuild.BuildGate;
     property TasksEnabled: Boolean read FBuild.TasksEnabled write FBuild.TasksEnabled;
@@ -825,6 +827,8 @@ type
       write FKeyPriorities.DiagnosticModeKeyPriority;
     property DiagnosticsProcesses: Boolean read FGeneralServer.DiagnosticsProcesses
       write FGeneralServer.DiagnosticsProcesses;
+    property DiagnosticsHangAnalysis: Boolean read FGeneralServer.DiagnosticsHangAnalysis
+      write FGeneralServer.DiagnosticsHangAnalysis;
     property ServerStatusWindow: Boolean read FGeneralServer.ServerStatusWindow write FGeneralServer.ServerStatusWindow;
     property ArchitectureEnabled: Boolean read FGeneralServer.ArchitectureEnabled
       write FGeneralServer.ArchitectureEnabled;

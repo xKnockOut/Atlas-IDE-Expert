@@ -56,6 +56,8 @@ type
     // Spuren der Tests (#2625).
     TracesMenu, TracesMenuRun, TracesTitle, TracesColumnFixture, TracesColumnTrace, TracesJump, TracesRemove,
     TracesHint,
+    // Zuletzt rote zuerst (#2401).
+    ExplorerFailedFirst, ExplorerFailedFirstHint,
     // Eigenschaftstests (#2629).
     ExplorerPinCase);
 
@@ -228,7 +230,7 @@ const
      '„Heutiges Ergebnis übernehmen“ gesperrt: Kein DUnitX-Testprojekt in der Projektgruppe.',
      'wackelt',
      'Mit dieser Reihenfolge erneut ausführen',
-     'Testserie abbrechen',
+     'Testserie oder Rest abbrechen',
      'Ausgewählte N-mal ausführen …',
      'Ausgewählte in zufälliger Reihenfolge ausführen',
      'N-mal ausführen',
@@ -254,6 +256,9 @@ const
      'Zur Fixture',
      'Spuren entfernen …',
      'Neu angelegte Einträge lassen sich entfernen; geänderte und gelöschte bleiben unberührt. Doppelklick springt zur Fixture. Andere Programme können im selben Zeitraum Dateien ändern.',
+     'Zuletzt rote zuerst',
+     'Bei „Alle ausführen“ laufen erst die Tests, die beim letzten Lauf rot waren, danach der Rest ' +
+       '(tests.failedFirst).',
      // Eigenschaftstests (#2629).
      'Als [TestCase] übernehmen'),
     ('DUnitX test unit for unit…',
@@ -410,7 +415,7 @@ const
      '“Take today’s result” locked: no DUnitX test project in the project group.',
      'flaky',
      'Run again in the same order',
-     'Cancel test series',
+     'Cancel test series or rest',
      'Run selected N times …',
      'Run selected in random order',
      'Run N times',
@@ -436,6 +441,8 @@ const
      'Go to fixture',
      'Remove traces …',
      'New entries can be removed; changed and deleted ones stay untouched. Double-click jumps to the fixture. Other programs may change files during the same time.',
+     'Failed first',
+     'With “Run all”, the tests that failed last time run first, then the rest (tests.failedFirst).',
      // Property tests (#2629).
      'Keep as [TestCase]'));
 

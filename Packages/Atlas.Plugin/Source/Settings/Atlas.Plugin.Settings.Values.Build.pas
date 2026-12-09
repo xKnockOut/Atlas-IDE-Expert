@@ -240,6 +240,8 @@ type
     /// <summary>Fenster „Atlas-Tests“ nach einem Lauf mit Fehlschlägen oder Abbruch zeigen (#2467,
     /// tests.window.openOnFailure).</summary>
     TestsWindowOnFailure: Boolean;
+    /// <summary>Zuletzt rote Tests zuerst ausführen, den Rest danach (#2401, tests.failedFirst).</summary>
+    TestsFailedFirst: Boolean;
     /// <summary>Testlisten im Fenster „Atlas-Tests“ (#2167, tests.lists).</summary>
     TestsLists: Boolean;
     /// <summary>Taste für die zuletzt benutzte Testliste (#2167, tests.lists.runKey; TShortCut, 0 = keine).</summary>
@@ -350,6 +352,9 @@ type
     /// <summary>Marken an den Editor-Reitern für Fehler und Warnungen (#563, build.tabMarkers): all = Compiler und
     /// Atlas, compiler = nur Compilermeldungen, off = keine.</summary>
     BuildTabMarkers: string;
+    /// <summary>Bei einem internen Compilerfehler (F2084, „Out of memory“ des Compilers) einen Dialog mit den
+    /// Schritten zeigen, die meist helfen (#566, build.internalErrorHelp).</summary>
+    BuildInternalErrorHelp: Boolean;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
@@ -772,6 +777,7 @@ begin
   BuildErrorInsightCheck := True;
   BuildErrorInsightOffered := False;
   BuildTabMarkers := cBuildTabMarkerNames[0];
+  BuildInternalErrorHelp := True;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeCompilerMessages(const AIo: TAtlasSettingsExchange);
@@ -782,6 +788,7 @@ begin
   AIo.Flag('BuildErrorInsightCheck', BuildErrorInsightCheck);
   AIo.Flag('BuildErrorInsightOffered', BuildErrorInsightOffered);
   AIo.Text('BuildTabMarkers', BuildTabMarkers);
+  AIo.Flag('BuildInternalErrorHelp', BuildInternalErrorHelp);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
@@ -808,6 +815,7 @@ begin
   TestsShowDuration := True;
   TestsWindow := True;
   TestsWindowOnFailure := True;
+  TestsFailedFirst := False;
   TestsLists := True;
   TestsListsRunKey := cDefaultTestsListsRunKey;
   TestsLog := True;
@@ -856,6 +864,7 @@ begin
   AIo.Flag('TestsShowDuration', TestsShowDuration);
   AIo.Flag('TestsWindow', TestsWindow);
   AIo.Flag('TestsWindowOnFailure', TestsWindowOnFailure);
+  AIo.Flag('TestsFailedFirst', TestsFailedFirst);
   AIo.Flag('TestsLists', TestsLists);
   AIo.Number('TestsListsRunKey', TestsListsRunKey);
   AIo.Flag('TestsLog', TestsLog);

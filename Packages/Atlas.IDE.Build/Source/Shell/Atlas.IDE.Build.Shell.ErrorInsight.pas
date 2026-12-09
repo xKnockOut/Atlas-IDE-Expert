@@ -39,6 +39,9 @@ uses
   System.Math,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Contract.Insight,
+  Atlas.Plugin.Build.FinishedDeferral,
+  Atlas.Plugin.Build.FinishedListener,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.Access,
@@ -51,7 +54,6 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.ErrorInsight.Contract,
-  Atlas.IDE.Build.ErrorInsight.Adapters.Listener,
   Atlas.IDE.Build.ErrorInsight.Hosting.Service;
 
 const
@@ -166,7 +168,8 @@ end;
 class procedure TAtlasBuildShellErrorInsight.Start(const AScope: IAtlasModuleScope);
 var
   mServices: TAtlasErrorInsightServices;
-  mSink: TAtlasInsightFinishedSink;
+  mSink: TAtlasCompileFinishedSink;
+  mTarget: TAtlasCompileFinishedSink;
   mListener: IAtlasCompileFinishedListener;
 begin
   mServices := Default(TAtlasErrorInsightServices);
@@ -202,8 +205,9 @@ begin
   mServices.Message := HostMessage;
   TAtlasIdeErrorInsight.Install(mServices);
   // Erst in Variablen: direkt als Argument übergeben würde das Objekt nie freigegeben.
-  mSink := TAtlasIdeErrorInsight.Sink();
-  mListener := TAtlasInsightFinishedListener.Create(mSink);
+  mTarget := TAtlasIdeErrorInsight.Evaluate;
+  mSink := TAtlasCompileFinishedDeferral.Wrap(TAtlasFeature.Build, mTarget);
+  mListener := TAtlasCompileFinishedForwarder.Create(mSink);
   GRegistration := AScope.Provide(IAtlasCompileFinishedListener, mListener);
 end;
 
