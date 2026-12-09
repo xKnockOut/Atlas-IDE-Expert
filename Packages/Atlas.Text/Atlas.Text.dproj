@@ -126,6 +126,7 @@
         <DCCReference Include="Source\CrashReport\Atlas.Text.CrashReport.pas"/>
         <DCCReference Include="Source\StepFilter\Atlas.Text.StepFilter.pas"/>
         <DCCReference Include="Source\StepFilter\Atlas.Text.StepFilter.Contract.pas"/>
+        <DCCReference Include="Source\Wildcards\Atlas.Text.Wildcards.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Text.Updates.pas"/>
         <DCCReference Include="Source\UpdateRun\Atlas.Text.UpdateRun.pas"/>
         <DCCReference Include="Source\PascalScan\Atlas.Text.PascalScan.pas"/>
