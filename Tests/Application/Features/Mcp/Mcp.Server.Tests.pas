@@ -33,6 +33,8 @@ type
     [Test]
     procedure ReadsResourceTemplate;
     [Test]
+    procedure ReadsLegacyDelphiUris;
+    [Test]
     procedure TemplateMatchDecodesValue;
     /// <summary>#1357: mcp.prompts aus: Prompts, Vorlagen und Prompt-Ressourcen fehlen, Werkzeuge bleiben.</summary>
     [Test]
@@ -362,6 +364,30 @@ begin
   end;
 end;
 
+procedure TMcpServerTests.ReadsLegacyDelphiUris;
+var
+  mServer: TMcpServer;
+begin
+  // Vor der Umbenennung hieß der Server „delphi“ und seine Ressourcen delphi://…; alte Verweise lesen weiter.
+  mServer := NewServer;
+  try
+    mServer.AddResource('atlas://conventions', 'Konventionen', '', 'text/markdown',
+      function: string
+      begin
+        Result := 'K';
+      end);
+    mServer.AddResourceTemplate('atlas://unit/{name}', 'Unit', '', 'text/markdown',
+      function(const AValue: string): string
+      begin
+        Result := 'Unit ' + AValue;
+      end);
+    Assert.AreEqual('K', ReadUri(mServer, 'delphi://conventions'));
+    Assert.AreEqual('Unit A', ReadUri(mServer, 'DELPHI://unit/A'));
+  finally
+    mServer.Free;
+  end;
+end;
+
 procedure TMcpServerTests.ReadsResourceTemplate;
 var
   mServer: TMcpServer;
@@ -371,7 +397,7 @@ var
 begin
   mServer := NewServer;
   try
-    mServer.AddResourceTemplate('delphi://unit/{name}', 'Unit', 'Gliederung', 'text/markdown',
+    mServer.AddResourceTemplate('atlas://unit/{name}', 'Unit', 'Gliederung', 'text/markdown',
       function(const AValue: string): string
       begin
         if AValue = 'Fremd' then
@@ -384,14 +410,14 @@ begin
     try
       mTemplates := mResult.GetValue<TJSONArray>('resourceTemplates');
       Assert.AreEqual(1, Integer(mTemplates.Count));
-      Assert.AreEqual('delphi://unit/{name}', mTemplates.Items[0].GetValue<string>('uriTemplate'));
+      Assert.AreEqual('atlas://unit/{name}', mTemplates.Items[0].GetValue<string>('uriTemplate'));
     finally
       mResult.Free;
     end;
-    Assert.AreEqual('Unit UI.Auftrag', ReadUri(mServer, 'delphi://unit/UI.Auftrag'));
+    Assert.AreEqual('Unit UI.Auftrag', ReadUri(mServer, 'atlas://unit/UI.Auftrag'));
     mMessage := '';
     try
-      ReadUri(mServer, 'delphi://unit/Fremd');
+      ReadUri(mServer, 'atlas://unit/Fremd');
     except
       on E: EJsonRpcError do
         mMessage := E.Message;
@@ -408,29 +434,29 @@ var
   mValue: string;
 begin
   mTemplate := Default(TMcpResourceTemplate);
-  mTemplate.UriTemplate := 'delphi://findings/{file}';
-  Assert.IsTrue(mTemplate.Match('delphi://findings/Source%2FA%20B.pas', mValue));
+  mTemplate.UriTemplate := 'atlas://findings/{file}';
+  Assert.IsTrue(mTemplate.Match('atlas://findings/Source%2FA%20B.pas', mValue));
   Assert.AreEqual('Source/A B.pas', mValue);
-  Assert.IsTrue(mTemplate.Match('DELPHI://findings/%C3%84nderung.pas', mValue), 'UTF-8, Schema ohne Groß/klein');
+  Assert.IsTrue(mTemplate.Match('ATLAS://findings/%C3%84nderung.pas', mValue), 'UTF-8, Schema ohne Groß/klein');
   Assert.AreEqual('Änderung.pas', mValue);
-  Assert.IsFalse(mTemplate.Match('delphi://findings/', mValue), 'leerer Wert');
-  Assert.IsFalse(mTemplate.Match('delphi://unit/A', mValue));
+  Assert.IsFalse(mTemplate.Match('atlas://findings/', mValue), 'leerer Wert');
+  Assert.IsFalse(mTemplate.Match('atlas://unit/A', mValue));
 end;
 
 /// <summary>Eine allgemeine Ressource, eine Prompt-Ressource und eine Vorlage.</summary>
 procedure AddConventionsBuildAndUnit(const AServer: TMcpServer);
 begin
-  AServer.AddResource('delphi://conventions', 'Konventionen', '', 'text/markdown',
+  AServer.AddResource('atlas://conventions', 'Konventionen', '', 'text/markdown',
     function: string
     begin
       Result := 'K';
     end);
-  AServer.AddPromptResource('delphi://build/last', 'Build', '', 'text/markdown',
+  AServer.AddPromptResource('atlas://build/last', 'Build', '', 'text/markdown',
     function: string
     begin
       Result := 'B';
     end);
-  AServer.AddResourceTemplate('delphi://unit/{name}', 'Unit', '', 'text/markdown',
+  AServer.AddResourceTemplate('atlas://unit/{name}', 'Unit', '', 'text/markdown',
     function(const AValue: string): string
     begin
       Result := AValue;
@@ -476,7 +502,7 @@ begin
     AssertPromptListsEmpty(mServer);
     mResult := mServer.ListResources;
     try
-      Assert.AreEqual(1, Integer(mResult.GetValue<TJSONArray>('resources').Count), 'nur delphi://conventions');
+      Assert.AreEqual(1, Integer(mResult.GetValue<TJSONArray>('resources').Count), 'nur atlas://conventions');
     finally
       mResult.Free;
     end;
@@ -488,14 +514,14 @@ begin
     end;
     mCode := 0;
     try
-      ReadUri(mServer, 'delphi://build/last');
+      ReadUri(mServer, 'atlas://build/last');
     except
       on E: EJsonRpcError do
         mCode := E.Code;
     end;
     Assert.AreEqual(TJsonRpcErrorCode.cInvalidParams, mCode);
     mEnabled := True;
-    Assert.AreEqual('B', ReadUri(mServer, 'delphi://build/last'));
+    Assert.AreEqual('B', ReadUri(mServer, 'atlas://build/last'));
     mResult := mServer.ListResources;
     try
       Assert.AreEqual(2, Integer(mResult.GetValue<TJSONArray>('resources').Count));

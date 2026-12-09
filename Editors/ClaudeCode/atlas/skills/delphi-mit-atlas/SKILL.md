@@ -5,12 +5,12 @@ description: Delphi/Object Pascal mit den Atlas-Werkzeugen bearbeiten. Verwenden
 
 # Delphi mit Atlas
 
-Atlas kennt das Projekt über seinen Symbolindex. Die Werkzeuge des MCP-Servers `delphi`
+Atlas kennt das Projekt über seinen Symbolindex. Die Werkzeuge des MCP-Servers `atlas`
 sind schneller und genauer als Textsuche und das Lesen ganzer Dateien.
 
 ## Vor dem Schreiben
 
-1. Die Ressource `delphi://conventions` lesen: Regelprofil, Formatstil, Benennungsregeln
+1. Die Ressource `atlas://conventions` lesen: Regelprofil, Formatstil, Benennungsregeln
    und aktive Prüfregeln des Projekts. Neuen Code danach ausrichten.
 2. Typen und Aufrufe nachschlagen statt zu suchen:
    - `find_symbol` statt Textsuche nach einem Namen

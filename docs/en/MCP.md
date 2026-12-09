@@ -7,7 +7,7 @@ Model Context Protocol (stdio, one JSON message per line). An AI assistant
 can use it to answer questions about the project without reading source files in full.
 
 ```
-claude mcp add delphi -- AtlasServer.exe --mcp --root C:\Projekte\App
+claude mcp add atlas -- AtlasServer.exe --mcp --root C:\Projekte\App
 ```
 
 `--root` is the folder with `atlas.json` or the .dproj; if omitted, the
@@ -69,7 +69,7 @@ results in a tool error with a reason. Writing happens only in the working folde
   offset from the diff); an equal finding in a changed line stays the same one. After writing, the text that is
   actually in the file or the editor buffer counts. If the IDE plugin refuses the change, the call fails as before
   without the section. Project-wide rules see the index before it is reloaded. Switch off:
-  `"mcp": { "reportFindingsAfterEdit": false }`. `delphi://edits/last` returns the last evaluation.
+  `"mcp": { "reportFindingsAfterEdit": false }`. `atlas://edits/last` returns the last evaluation.
 - Questions before writing (#2620): when `rename_symbol` with `dryRun: false` finds inferred locations, Atlas asks
   whether to rename them too (“Rename all” / “Only certain locations”); `fix_findings` asks before writing to 5 or
   more files (“Write” / “Preview only”). If the client reported `capabilities.elicitation` at `initialize`, the
@@ -92,35 +92,35 @@ results in a tool error with a reason. Writing happens only in the working folde
   reason and way; `dryRun: true` names them in the preview already. `hook_check` reports an edit of a protected
   file with the assistant's own tools as an error (`"decision":"block"`) and refuses it beforehand as a
   PreToolUse hook with `mode: "pre"` (`"permissionDecision":"deny"`); the plugin `atlas` has both entries.
-  `delphi://conventions` lists the files. Changes an assistant makes without Atlas and without hooks are not
+  `atlas://conventions` lists the files. Changes an assistant makes without Atlas and without hooks are not
   covered.
 
 ## Resources
 
 | URI | Content |
 |---|---|
-| `delphi://conventions` | Project conventions as Markdown (#272): rule profile, format style, naming rules and every active check rule with severity and short text from the rule catalog, plus the protected files from `assistants.protected` (#2608). Read before writing, check with `check_code` afterwards |
-| `delphi://stats` | Call statistics of this session (#2611): per tool, resource and prompt calls, errors, duration (median, longest) and response size (median, largest), conspicuous error rates with the last failed call and the history of the last 30 days (tools never called, often failed). See [Call statistics](#call-statistics-2611) |
-| `delphi://build/last` | Result and compiler messages of the last build in the IDE, like `get_last_build` (#1357, with `mcp.prompts`) |
-| `delphi://edits/last` | Findings after the last change by a writing tool of this MCP process (#2603): tool, time, files and the same section as in the answer; a notice before the first change |
+| `atlas://conventions` | Project conventions as Markdown (#272): rule profile, format style, naming rules and every active check rule with severity and short text from the rule catalog, plus the protected files from `assistants.protected` (#2608). Read before writing, check with `check_code` afterwards |
+| `atlas://stats` | Call statistics of this session (#2611): per tool, resource and prompt calls, errors, duration (median, longest) and response size (median, largest), conspicuous error rates with the last failed call and the history of the last 30 days (tools never called, often failed). See [Call statistics](#call-statistics-2611) |
+| `atlas://build/last` | Result and compiler messages of the last build in the IDE, like `get_last_build` (#1357, with `mcp.prompts`) |
+| `atlas://edits/last` | Findings after the last change by a writing tool of this MCP process (#2603): tool, time, files and the same section as in the answer; a notice before the first change |
 
-Resource templates (#1357, `resources/templates/list`) are attached to a question in Claude Code with `@`, e.g. `@delphi:delphi://unit/UI.Auftrag`. The value in `{…}` may be %-encoded (`Source%2FA.pas`). Units and paths are treated like path parameters (#99): outside the working folder and its search and library paths, reading results in an error with a reason. The content is Markdown, at most 64 KB; beyond that it is truncated with a pointer to the tool for the full content.
+Resource templates (#1357, `resources/templates/list`) are attached to a question in Claude Code with `@`, e.g. `@atlas:atlas://unit/UI.Auftrag`. The value in `{…}` may be %-encoded (`Source%2FA.pas`). Units and paths are treated like path parameters (#99): outside the working folder and its search and library paths, reading results in an error with a reason. The content is Markdown, at most 64 KB; beyond that it is truncated with a pointer to the tool for the full content.
 
 | Template | Content |
 |---|---|
-| `delphi://unit/{name}` | Outline (`get_unit_outline`) and interface part of a unit; `name` is a unit name or a path |
-| `delphi://form/{file}` | Component tree of a form (`get_dfm_info`); `file` is the .dfm/.fmx or the matching .pas |
-| `delphi://findings/{file}` | Syntax errors and check rule findings of a file (`get_diagnostics`) |
+| `atlas://unit/{name}` | Outline (`get_unit_outline`) and interface part of a unit; `name` is a unit name or a path |
+| `atlas://form/{file}` | Component tree of a form (`get_dfm_info`); `file` is the .dfm/.fmx or the matching .pas |
+| `atlas://findings/{file}` | Syntax errors and check rule findings of a file (`get_diagnostics`) |
 
 The same rules as a short summary for the instruction file an AI assistant reads at start are written by `AtlasServer --write-instructions` (#2615, [Instructions for AI assistants](../features/en/Claude-Code.md#instructions-for-ai-assistants-2615)).
 
 ## Prompts
 
-Prompts (#1357) are ready-made workflows. Claude Code shows them after `/` as commands `/mcp__delphi__<name>` with description and arguments. `prompts/get` returns a message with instructions and the results of the required tools; Claude does not have to ask for each one first, and every workflow is equally thorough every time. The tools run with the same rules as `tools/call`: disabled ones (`mcp.disabledTools`) are missing from the text with a reason; with `--restricted` the instructions offer no writing steps (no fixes, no `run_tests`, no commit; suggestions as a diff).
+Prompts (#1357) are ready-made workflows. Claude Code shows them after `/` as commands `/mcp__atlas__<name>` with description and arguments. `prompts/get` returns a message with instructions and the results of the required tools; Claude does not have to ask for each one first, and every workflow is equally thorough every time. The tools run with the same rules as `tools/call`: disabled ones (`mcp.disabledTools`) are missing from the text with a reason; with `--restricted` the instructions offer no writing steps (no fixes, no `run_tests`, no commit; suggestions as a diff).
 
 | Prompt | Arguments | What the message contains |
 |---|---|---|
-| `unit_review` | `unit` | Outline, findings (`get_diagnostics`), metrics above the limit (`get_metrics`), unused code (`find_unused_code`), `delphi://conventions`; instructions for a review by severity with suggestions and `check_code` before every change |
+| `unit_review` | `unit` | Outline, findings (`get_diagnostics`), metrics above the limit (`get_metrics`), unused code (`find_unused_code`), `atlas://conventions`; instructions for a review by severity with suggestions and `check_code` before every change |
 | `explain_form` | `file` | Component tree (`get_dfm_info`), event handlers with bodies from the unit (shared handlers once with all components), data bindings (`DataSource`, `DataField`, `Connection`, LiveBindings …); instructions for explaining the form |
 | `write_tests` | `name` | Declaration (`get_declaration`), callers (`get_call_hierarchy`), impact with the existing tests (`get_impact`), the project's DUnitX conventions (`testUnits.pattern`, `.folder`, `.project`); instructions for new test methods in the matching test unit and a run with `run_tests` |
 | `fix_finding` | `file`, `line`, optional `rule` | Explanation (`explain_finding`), code snippet ±8 lines with the line marked, available fixes (`apply_code_action` without `title`); instructions: first the cause, then the fix, then `check_code` |
@@ -129,15 +129,15 @@ Prompts (#1357) are ready-made workflows. Claude Code shows them after `/` as co
 Examples in Claude Code:
 
 ```
-/mcp__delphi__unit_review UI.Auftrag
-/mcp__delphi__explain_form Source\UI.Auftrag.dfm
-/mcp__delphi__write_tests TAuftrag.Speichern
-/mcp__delphi__fix_finding Source\UI.Auftrag.pas 42 empty-except
-/mcp__delphi__prepare_commit main
-@delphi:delphi://unit/UI.Auftrag Wo wird hier die Mehrwertsteuer berechnet?
+/mcp__atlas__unit_review UI.Auftrag
+/mcp__atlas__explain_form Source\UI.Auftrag.dfm
+/mcp__atlas__write_tests TAuftrag.Speichern
+/mcp__atlas__fix_finding Source\UI.Auftrag.pas 42 empty-except
+/mcp__atlas__prepare_commit main
+@atlas:atlas://unit/UI.Auftrag Wo wird hier die Mehrwertsteuer berechnet?
 ```
 
-The instructions are in German; with `"mcp": { "promptLanguage": "en" }` in English. `"mcp": { "prompts": false }` switches off prompts and templates: `prompts/list` and `resources/templates/list` are then empty, `delphi://build/last` is missing; the tools remain. Both keys are in the global `settings.json` (page *MCP*).
+The instructions are in German; with `"mcp": { "promptLanguage": "en" }` in English. `"mcp": { "prompts": false }` switches off prompts and templates: `prompts/list` and `resources/templates/list` are then empty, `atlas://build/last` is missing; the tools remain. Both keys are in the global `settings.json` (page *MCP*).
 
 The project's own prompts are in `atlas.json` under `mcp.customPrompts`. Placeholders `{argument}` in the text are replaced (unknown ones remain), `include` appends results: `outline`, `diagnostics`, `metrics`, `unused`, `todos`, `form`, `impact`, `dependencies`, `conventions`, `lastBuild`. The contents take the argument `file`, `unit` or (for `impact`) `name`; for file contents a unit is resolved as in `unit_review`. The names of the built-in prompts are taken: a custom one with the same name is missing from the list.
 
@@ -234,18 +234,18 @@ Whether an AI assistant uses the Atlas tools and how well they help it, the MCP 
 - Calls and errors: `isError` (domain error, switched-off tool) and exceptions (unknown resource, missing argument of a prompt).
 - Duration and response size (bytes of the JSON answer), each as median over the last 1000 calls and maximum.
 - The last failed call per name with its arguments (at most 500 characters per argument), so it can be reproduced in the MCP Inspector. Paths and text are marked as in the log; the anonymous diagnostic package replaces them.
-- Resource templates count under their pattern (`delphi://unit/{name}`), not per unit. Offered tools are listed even without a call.
+- Resource templates count under their pattern (`atlas://unit/{name}`), not per unit. Offered tools are listed even without a call.
 - An error rate above 20 % with at least 5 calls is conspicuous.
 
 Where the numbers are:
 
 | Place | Content |
 |---|---|
-| `delphi://stats` | Tables of the session, conspicuous tools, history |
+| `atlas://stats` | Tables of the session, conspicuous tools, history |
 | `get_server_status` | Section of the session (Markdown) or key `mcp` (JSON) |
 | `%LOCALAPPDATA%\Atlas\Status\server-<pid>.json` | Section `mcp` of the MCP process's status file, renewed every 5 s (for AtlasMonitor and the "Atlas server" window) |
 | `%LOCALAPPDATA%\Atlas\Status\mcp-stats.jsonl` | History: on exit one line per tool (also without calls) and per called resource or prompt with time, client, project folder and numbers, without arguments; lines older than 30 days are dropped on the next append |
-| AtlasMonitor, tab "AI assistants" | All running MCP processes: on top per session client, process, start, project, calls and errors, below one table of all tools, resources and prompts with the same columns as `delphi://stats` and the last failed call; conspicuous error rates in red, on the right the details of the selected row with arguments and message in plain text. Renewed every 2 s |
+| AtlasMonitor, tab "AI assistants" | All running MCP processes: on top per session client, process, start, project, calls and errors, below one table of all tools, resources and prompts with the same columns as `atlas://stats` and the last failed call; conspicuous error rates in red, on the right the details of the selected row with arguments and message in plain text. Renewed every 2 s |
 | IDE window "Atlas server", tab "AI assistants" | The same table in the IDE (switchable with `server.statusWindow`), renewed every 5 s while the window is visible; at the bottom the full last failed call of the selected row. Only the status files are read, the IDE server need not run for it |
 | Diagnostic package of the server | `server/mcp-<n>.json` per MCP process at the same folder; anonymous without paths, names and arguments |
 
@@ -274,9 +274,9 @@ pwsh Tools/Start-McpInspector.ps1 -Tui
 # Command line, one call, result as JSON
 pwsh Tools/Start-McpInspector.ps1 -Method tools/list -Strict
 pwsh Tools/Start-McpInspector.ps1 -Method tools/call -Tool qualified_name -Arguments @{ file = 'Application/AtlasServer.dpr'; line = 1; column = 9; withParameters = $true }
-pwsh Tools/Start-McpInspector.ps1 -Method resources/read -Uri delphi://conventions -Output conventions.json
+pwsh Tools/Start-McpInspector.ps1 -Method resources/read -Uri atlas://conventions -Output conventions.json
 pwsh Tools/Start-McpInspector.ps1 -Method prompts/get -Prompt unit_review -Arguments @{ unit = 'Shell.Mcp' }
-pwsh Tools/Start-McpInspector.ps1 -Method resources/read -Uri delphi://unit/Shell.Mcp
+pwsh Tools/Start-McpInspector.ps1 -Method resources/read -Uri atlas://unit/Shell.Mcp
 ```
 
 - `-Strict` outputs the Inspector's schema check for `tools/list` (path, problem, suggestion) and ends with exit code 6 if a schema is not portable across clients.

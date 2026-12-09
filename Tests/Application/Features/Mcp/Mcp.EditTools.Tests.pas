@@ -339,7 +339,7 @@ var
 begin
   mServer := TMcpServer.Create('Atlas', '0');
   try
-    mServer.AddResource('delphi://conventions', 'Konventionen', 'd', 'text/markdown',
+    mServer.AddResource('atlas://conventions', 'Konventionen', 'd', 'text/markdown',
       function: string
       begin
         Result := '# Konventionen';
@@ -352,11 +352,11 @@ begin
     end;
     mListed := mServer.ListResources;
     try
-      Assert.Contains(mListed.ToJSON, 'delphi://conventions');
+      Assert.Contains(mListed.ToJSON, 'atlas://conventions');
     finally
       mListed.Free;
     end;
-    mParams := TJSONObject.ParseJSONValue('{"uri":"delphi://conventions"}') as TJSONObject;
+    mParams := TJSONObject.ParseJSONValue('{"uri":"atlas://conventions"}') as TJSONObject;
     try
       mRead := mServer.ReadResource(mParams);
       try

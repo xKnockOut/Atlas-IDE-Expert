@@ -291,9 +291,9 @@
     }
   },
   "resources": {
-    "delphi://conventions": { "contains": "with-statement" },
-    "delphi://build/last": {},
-    "delphi://edits/last": {}
+    "atlas://conventions": { "contains": "with-statement" },
+    "atlas://build/last": {},
+    "atlas://edits/last": {}
   },
   "prompts": {
     "unit_review": {
@@ -318,16 +318,16 @@
     }
   },
   "templates": {
-    "delphi://unit/{name}": {
-      "uri": "delphi://unit/Ref.Komponenten.Anzeige",
+    "atlas://unit/{name}": {
+      "uri": "atlas://unit/Ref.Komponenten.Anzeige",
       "contains": "TRefAnzeige"
     },
-    "delphi://form/{file}": {
-      "uri": "delphi://form/Source%2FRef.Formulare.Haupt.dfm",
+    "atlas://form/{file}": {
+      "uri": "atlas://form/Source%2FRef.Formulare.Haupt.dfm",
       "contains": "TButton"
     },
-    "delphi://findings/{file}": {
-      "uri": "delphi://findings/Source%2FRef.Pruefung.Verstoesse.pas",
+    "atlas://findings/{file}": {
+      "uri": "atlas://findings/Source%2FRef.Pruefung.Verstoesse.pas",
       "contains": "with-statement"
     }
   }

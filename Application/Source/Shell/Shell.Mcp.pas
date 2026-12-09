@@ -3,7 +3,7 @@
 // Host-Rolle Shell: MCP-Modus (--mcp, #48). Bietet den Symbolindex eines
 // Projektordners über das Model Context Protocol an, z. B. für KI-Assistenten (MCP):
 //
-//   claude mcp add delphi -- AtlasServer.exe --mcp --root C:\Projekte\App
+//   claude mcp add atlas -- AtlasServer.exe --mcp --root C:\Projekte\App
 //
 // stdout gehört dem Protokoll (eine JSON-Nachricht je Zeile); Meldungen gehen
 // auf stderr und in die Logdatei.
@@ -21,7 +21,7 @@
 // Start (#3099): initialize und die Listen kommen sofort; die Projektgruppe lädt
 // Shell.Mcp.Loading im Hintergrund, Werkzeugaufrufe warten darauf.
 // Aufrufstatistik (#2611, mcp.statistics): zählt je Sitzung, steht in der
-// Statusdatei (Abschnitt mcp), in delphi://stats und get_server_status; beim
+// Statusdatei (Abschnitt mcp), in atlas://stats und get_server_status; beim
 // Beenden eine Zeile je Werkzeug in Status\mcp-stats.jsonl.
 
 interface

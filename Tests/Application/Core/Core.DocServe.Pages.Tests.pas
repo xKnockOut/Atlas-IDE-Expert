@@ -24,6 +24,13 @@ type
     /// <summary>Rahmen: Titel, Suchfeld, Units mit Prozent, helles und dunkles Farbschema.</summary>
     [Test]
     procedure LayoutHasTreeSearchAndThemes;
+    /// <summary>Mehrere Projekte: Projekte oben, Units nur unter dem Projekt mit der gezeigten Unit; eine
+    /// gemeinsame Unit steht unter jedem Projekt, das "p" öffnet.</summary>
+    [Test]
+    procedure GroupsTreeByProjects;
+    /// <summary>Ohne Suchtext kein ✕; Übersicht nennt die Projekte mit Abdeckung.</summary>
+    [Test]
+    procedure NoClearWithoutQueryAndIndexListsProjects;
     /// <summary>Typseite: Signatur, Vorfahren und Mitglieder als Verweise.</summary>
     [Test]
     procedure TypePageLinksHierarchyAndMembers;
@@ -83,17 +90,71 @@ begin
   mTree := Parse('{"total":4,"documented":3,"percent":75,"units":[{"name":"Basis","file":"Basis.pas","total":2,' +
     '"documented":2,"percent":100},{"name":"Kunden","file":"Kunden.pas","total":2,"documented":1,"percent":50}]}');
   try
-    mHtml := TDocServePages.Page('Kunden & Co', 'Projekt', mTree, '<p>Inhalt</p>', 'Kun');
+    mHtml := TDocServePages.Page('Kunden & Co', 'Projekt', mTree, '<p>Inhalt</p>', 'Kun', '', '');
   finally
     mTree.Free;
   end;
   Assert.IsTrue(mHtml.StartsWith('<!DOCTYPE html>'), mHtml);
   Assert.IsTrue(mHtml.Contains('<title>Kunden &amp; Co – Projekt</title>'), mHtml);
-  Assert.IsTrue(mHtml.Contains('<form action="/search"'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<form class="find" action="/search"'), mHtml);
   Assert.IsTrue(mHtml.Contains('value="Kun"'), mHtml);
+  Assert.IsTrue(mHtml.Contains('class="clear" href="/"'), mHtml);
+  Assert.IsTrue(mHtml.IndexOf('<form class="find"') < mHtml.IndexOf('<ul>'), 'Suchfeld über dem Baum');
+  Assert.IsFalse(mHtml.Contains('class="proj"'), 'ein Projekt: flach');
   Assert.IsTrue(mHtml.Contains('<a href="/doc/Kunden">Kunden</a> <span class="pct">50 %</span>'), mHtml);
   Assert.IsTrue(mHtml.Contains('prefers-color-scheme: dark'), mHtml);
   Assert.IsTrue(mHtml.Contains('<p>Inhalt</p>'), mHtml);
+end;
+
+const
+  cGrouped = '{"total":6,"documented":3,"percent":50,"units":[{"name":"Basis","file":"Basis.pas","total":2,' +
+    '"documented":2,"percent":100},{"name":"Kunden","file":"Kunden.pas","total":2,"documented":1,"percent":50},' +
+    '{"name":"Lager","file":"Lager.pas","total":2,"documented":0,"percent":0}],"projects":[' +
+    '{"file":"A.dproj","name":"A","total":4,"documented":3,"percent":75,"units":["Basis","Kunden"]},' +
+    '{"file":"B.dproj","name":"B","total":4,"documented":2,"percent":50,"units":["Basis","Lager"]}]}';
+
+procedure TDocServePagesTests.GroupsTreeByProjects;
+var
+  mTree: TJSONObject;
+  mAuto, mWanted, mNone: string;
+begin
+  mTree := Parse(cGrouped);
+  try
+    mAuto := TDocServePages.Page('Lager', 'P', mTree, '', '', 'Lager', '');
+    mWanted := TDocServePages.Page('Basis', 'P', mTree, '', '', 'Basis', 'B');
+    mNone := TDocServePages.Page('P', 'P', mTree, '', '', '', '');
+  finally
+    mTree.Free;
+  end;
+  Assert.IsTrue(mAuto.Contains('<a href="/?p=A">▸ A</a> <span class="pct">75 %</span>'), mAuto);
+  Assert.IsTrue(mAuto.Contains('<a href="/?p=B">▾ B</a>'), mAuto);
+  Assert.IsTrue(mAuto.Contains('<li class="cur"><a href="/doc/Lager?p=B">Lager</a>'), mAuto);
+  Assert.IsFalse(mAuto.Contains('/doc/Kunden'), 'Units geschlossener Projekte fehlen');
+  Assert.IsTrue(mWanted.Contains('<a href="/doc/Basis?p=B">Basis</a>'), mWanted);
+  Assert.IsFalse(mWanted.Contains('/doc/Kunden'), mWanted);
+  Assert.IsFalse(mNone.Contains('<a href="/doc/'), 'ohne Unit und "p" alle Projekte zu');
+  Assert.IsTrue(mNone.IndexOf('<form class="find"') < mNone.IndexOf('class="projects"'), 'Suchfeld über dem Baum');
+end;
+
+procedure TDocServePagesTests.NoClearWithoutQueryAndIndexListsProjects;
+var
+  mTree: TJSONObject;
+  mPage, mIndex, mAll: string;
+begin
+  mTree := Parse(cGrouped);
+  try
+    mPage := TDocServePages.Page('P', 'P', mTree, '', '', '', '');
+    mIndex := TDocServePages.IndexBody('P', mTree, 'B');
+    mAll := TDocServePages.IndexBody('P', mTree, '');
+  finally
+    mTree.Free;
+  end;
+  Assert.IsFalse(mPage.Contains('class="clear"'), mPage);
+  Assert.IsTrue(mIndex.Contains('<h2>Projekte</h2>') or mIndex.Contains('<h2>Projects</h2>'), mIndex);
+  Assert.IsTrue(mIndex.Contains('<a href="/?p=B">B</a></td><td class="pct">50 %</td>'), mIndex);
+  Assert.IsTrue(mIndex.Contains('<a href="/doc/Lager?p=B">Lager</a>'), 'Units des geöffneten Projekts: ' + mIndex);
+  Assert.IsFalse(mIndex.Contains('/doc/Kunden'), 'Units anderer Projekte fehlen: ' + mIndex);
+  Assert.IsFalse(mAll.Contains('/doc/'), 'ohne "p" keine Unit-Tabelle: ' + mAll);
 end;
 
 procedure TDocServePagesTests.TypePageLinksHierarchyAndMembers;

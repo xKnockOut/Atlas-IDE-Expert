@@ -6,7 +6,7 @@
 // unveränderten. Zugeordnet wird über Regel, Meldung und die Zeile, verschoben um den Zeilenversatz aus dem Diff;
 // ein Befund in einer geänderten Zeile gilt als derselbe, wenn ein gleicher in einer geänderten Zeile davor stand.
 // Nach dem Schreiben zählt der Text, der wirklich in der Datei bzw. im Editorpuffer steht (ReadText), nicht der
-// geplante. TMcpEditEvaluation merkt sich die letzte Auswertung für die Ressource delphi://edits/last.
+// geplante. TMcpEditEvaluation merkt sich die letzte Auswertung für die Ressource atlas://edits/last.
 
 interface
 
@@ -47,14 +47,14 @@ type
     class function Report(const ARoot: string; const ADeltas: TArray<TMcpFindingDelta>): string; static;
   end;
 
-  /// <summary>Auswertung nach dem Schreiben für TMcpEditTools.AfterWrite und delphi://edits/last. Als Interface,
+  /// <summary>Auswertung nach dem Schreiben für TMcpEditTools.AfterWrite und atlas://edits/last. Als Interface,
   /// damit die anonymen Methoden der Werkzeuge und der Ressource es gemeinsam halten.</summary>
   IMcpEditEvaluation = interface
     ['{5B0C6E0D-2E7A-4F3B-9D41-8C1E7A2F6B53}']
     /// <summary>Wertet die geschriebenen Dateien ANames aus (AOldTexts vorher, ANewTexts geplant) und liefert den
     /// Abschnitt für die Antwort; '' wenn abgeschaltet.</summary>
     function Run(const ATool: string; const ANames, AOldTexts, ANewTexts: TArray<string>): string;
-    /// <summary>Inhalt von delphi://edits/last: letzte Auswertung oder ein Hinweis vor der ersten Änderung.</summary>
+    /// <summary>Inhalt von atlas://edits/last: letzte Auswertung oder ein Hinweis vor der ersten Änderung.</summary>
     function Last: string;
   end;
 

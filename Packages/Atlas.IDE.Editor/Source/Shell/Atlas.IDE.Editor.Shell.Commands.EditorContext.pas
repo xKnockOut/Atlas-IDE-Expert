@@ -64,6 +64,10 @@ type
     /// (leer am Cursor ohne Auswahl). False mit Meldung ohne Server oder Editor.</summary>
     class function Current(out AView: IOTAEditView; out AFileName: string; out ALines: TArray<string>;
       out ASelection: TLspRange): Boolean; static;
+    /// <summary>Bereich eines Befunds (Zeilen des Prüfstands) auf den Text des Editors jetzt abbilden, weil die
+    /// Marke mitwandert (#1818, #3745); False, wenn die Zeile gelöscht wurde.</summary>
+    class function CurrentRange(const AFileName: string; const ARange: TLspRange;
+      out ACurrent: TLspRange): Boolean; static;
     /// <summary>Oberste Editoransicht mit Schreibmarke, ohne Server; False ohne Editor.</summary>
     class function Caret(out ACaret: TAtlasEditorCaret): Boolean; static;
     class function EditPos(const ALines: TArray<string>; const APosition: TLspTextPosition;
@@ -97,7 +101,13 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.Plugin.Notifications.MessageSink;
+  Atlas.Plugin.Notifications.MessageSink,
+  Atlas.Plugin.Editor.Settings,
+  Atlas.Plugin.Editor.LineTracking,
+  Atlas.ToolsApi.EditorLines.Tracker,
+  Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Contributions;
 
 /// <summary>Zeile und Spalte des Editors (1-basiert) als Position des Servers.</summary>
 function LspPosition(const ALines: TArray<string>; ARow, AColumn, ATabWidth: Integer): TLspTextPosition;
@@ -116,6 +126,27 @@ end;
 class procedure TAtlasEditorCommandContext.Say(const AText: string);
 begin
   TAtlasMessageSink.Create(FMessage).Say(AText);
+end;
+
+class function TAtlasEditorCommandContext.CurrentRange(const AFileName: string; const ARange: TLspRange;
+  out ACurrent: TLspRange): Boolean;
+var
+  mStore: IAtlasProblemStore;
+  mLines: TAtlasTrackedLines;
+  mStart, mEnd: Integer;
+begin
+  ACurrent := ARange;
+  mLines := nil;
+  if TAtlasEditorSettings.TrackLinesOn and
+    TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasProblemStore, mStore) and mStore.Available then
+  begin
+    mLines := TAtlasIdeLineTracker.Current(AFileName, TAtlasLineTracking.cProblems, mStore.Stamp(AFileName));
+  end;
+  Result := TAtlasTrackedLines.Remap(mLines, ARange.StartPos.Line, ARange.EndPos.Line, mStart, mEnd);
+  if Result then
+  begin
+    ACurrent := TLspRange.Create(mStart, ARange.StartPos.Character, mEnd, ARange.EndPos.Character);
+  end;
 end;
 
 class function TAtlasEditorCommandContext.Current(out AView: IOTAEditView; out AFileName: string;

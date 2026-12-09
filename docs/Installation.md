@@ -71,7 +71,7 @@ Dann laufen Syntaxfehler, Hover (als Klartext), Gliederung und Vervollständigun
 Als MCP-Server (Index-Werkzeuge für den Agenten):
 
 ```
-claude mcp add delphi -- AtlasServer.exe --mcp --root C:\Projekte\App
+claude mcp add atlas -- AtlasServer.exe --mcp --root C:\Projekte\App
 ```
 
 Mit Diagnosen und Navigation als Plugin: [Editors/ClaudeCode/README.md](../Editors/ClaudeCode/README.md). Werkzeuge: [MCP.md](MCP.md).
