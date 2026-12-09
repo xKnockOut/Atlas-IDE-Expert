@@ -17,15 +17,17 @@ uses
 type
   TAtlasMessagesView = class
   public
-    /// <summary>Zeilen des Berichts: je Gruppe Kopf und Meldungen, danach die behobenen unter ihrem Kopf.</summary>
-    class function Rows(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels):
-      TArray<TAtlasMessageRow>; static;
+    /// <summary>Zeilen des Berichts: je Gruppe Kopf und Meldungen, danach die behobenen unter ihrem Kopf; mit
+    /// AFollowUps tragen wahrscheinliche Folgefehler (#560) ihren Status und den Hinweis auf die Ursache.</summary>
+    class function Rows(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels;
+      AFollowUps: Boolean): TArray<TAtlasMessageRow>; static;
     /// <summary>Zeilen des Verlaufs, der jüngste Build zuerst.</summary>
     class function HistoryRows(const ABuilds: TArray<TAtlasBuildRecord>; const ALabels: TAtlasMessagesLabels;
       ADecimal: Char): TArray<TAtlasHistoryRow>; static;
-    /// <summary>Zusammenfassung unter der Liste: Zahl der Meldungen, neu und behoben, Vergleich mit dem Build von ….
-    /// </summary>
-    class function Summary(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels): string; static;
+    /// <summary>Zusammenfassung unter der Liste: Zahl der Meldungen, neu und behoben, Vergleich mit dem Build von …;
+    /// mit AFollowUps (#560) auch die Zahl der wahrscheinlichen Folgefehler.</summary>
+    class function Summary(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels;
+      AFollowUps: Boolean): string; static;
     /// <summary>Hover über einer Meldung: Zeile mit Nummer und Text, Erklärung (#54), Stand gegenüber dem vorigen
     /// Build.</summary>
     class function Hover(const ARow: TAtlasMessageRow; const AExplanation: string; const ALabels: TAtlasMessagesLabels):
@@ -75,8 +77,22 @@ begin
   end;
 end;
 
+/// <summary>Hover-Text zum Folgefehler: Zeile und Nummer der Ursache, bei einer anderen Datei mit ihrem Namen.</summary>
+function FollowUpText(const AItem: TAtlasReportItem; const ALabels: TAtlasMessagesLabels): string;
+begin
+  if AnsiSameText(AItem.FollowUp.CauseFile, AItem.Message.FileName) then
+  begin
+    Result := Format(ALabels.HoverFollowUp, [AItem.FollowUp.CauseLine, AItem.FollowUp.CauseCode]);
+  end
+  else
+  begin
+    Result := Format(ALabels.HoverFollowUpIn, [TAtlasCompilerMessages.PlainFileName(AItem.FollowUp.CauseFile),
+      AItem.FollowUp.CauseLine, AItem.FollowUp.CauseCode]);
+  end;
+end;
+
 function ItemRow(const AItem: TAtlasReportItem; AGrouping: TAtlasMessageGrouping;
-  const ALabels: TAtlasMessagesLabels): TAtlasMessageRow;
+  const ALabels: TAtlasMessagesLabels; AFollowUps: Boolean): TAtlasMessageRow;
 begin
   Result := Default(TAtlasMessageRow);
   Result.Kind := TAtlasMessageRowKind.Item;
@@ -110,10 +126,23 @@ begin
   begin
     Result.State := ALabels.StateFixed;
   end;
+  if AFollowUps and AItem.FollowUp.IsFollowUp then
+  begin
+    Result.FollowUp := True;
+    Result.FollowUpText := FollowUpText(AItem, ALabels);
+    if Result.State = '' then
+    begin
+      Result.State := ALabels.StateFollowUp;
+    end
+    else
+    begin
+      Result.State := Result.State + ', ' + ALabels.StateFollowUp;
+    end;
+  end;
 end;
 
-class function TAtlasMessagesView.Rows(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels):
-  TArray<TAtlasMessageRow>;
+class function TAtlasMessagesView.Rows(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels;
+  AFollowUps: Boolean): TArray<TAtlasMessageRow>;
 var
   mGroup: TAtlasReportGroup;
   mItem: TAtlasReportItem;
@@ -125,7 +154,7 @@ begin
       mGroup.Severity, ALabels)];
     for mItem in mGroup.Items do
     begin
-      Result := Result + [ItemRow(mItem, AReport.Grouping, ALabels)];
+      Result := Result + [ItemRow(mItem, AReport.Grouping, ALabels, AFollowUps)];
     end;
   end;
   if Length(AReport.Fixed) = 0 then
@@ -135,7 +164,7 @@ begin
   Result := Result + [HeaderRow(ALabels.FixedGroup, Length(AReport.Fixed), TAtlasCompilerSeverity.Info, ALabels)];
   for mItem in AReport.Fixed do
   begin
-    Result := Result + [ItemRow(mItem, TAtlasMessageGrouping.ByCode, ALabels)];
+    Result := Result + [ItemRow(mItem, TAtlasMessageGrouping.ByCode, ALabels, False)];
   end;
 end;
 
@@ -170,16 +199,22 @@ begin
   end;
 end;
 
-class function TAtlasMessagesView.Summary(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels):
-  string;
+class function TAtlasMessagesView.Summary(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels;
+  AFollowUps: Boolean): string;
 begin
   if not AReport.Comparable then
   begin
     Result := Format(ALabels.SummaryFirst, [AReport.Shown, AReport.Total]);
-    Exit;
+  end
+  else
+  begin
+    Result := Format(ALabels.SummaryCompared, [AReport.Shown, AReport.Total, AReport.AddedCount, AReport.FixedCount,
+      TimeText(AReport.PreviousTime)]);
   end;
-  Result := Format(ALabels.SummaryCompared, [AReport.Shown, AReport.Total, AReport.AddedCount, AReport.FixedCount,
-    TimeText(AReport.PreviousTime)]);
+  if AFollowUps and (AReport.FollowUpCount > 0) then
+  begin
+    Result := Result + ' ' + Format(ALabels.SummaryFollowUps, [AReport.FollowUpCount]);
+  end;
 end;
 
 class function TAtlasMessagesView.Hover(const ARow: TAtlasMessageRow; const AExplanation: string;
@@ -194,6 +229,10 @@ begin
   if AExplanation <> '' then
   begin
     Result := Result + sLineBreak + AExplanation;
+  end;
+  if ARow.FollowUpText <> '' then
+  begin
+    Result := Result + sLineBreak + ARow.FollowUpText;
   end;
   if ARow.Change = TAtlasMessageChange.Added then
   begin
@@ -214,9 +253,10 @@ class function TAtlasMessagesView.Logic: TAtlasMessagesLogic;
 begin
   Result := Default(TAtlasMessagesLogic);
   Result.Rows :=
-    function(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels): TArray<TAtlasMessageRow>
+    function(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels; AFollowUps: Boolean):
+      TArray<TAtlasMessageRow>
     begin
-      Result := Rows(AReport, ALabels);
+      Result := Rows(AReport, ALabels, AFollowUps);
     end;
   Result.HistoryRows :=
     function(const ABuilds: TArray<TAtlasBuildRecord>; const ALabels: TAtlasMessagesLabels; ADecimal: Char):
@@ -225,9 +265,9 @@ begin
       Result := HistoryRows(ABuilds, ALabels, ADecimal);
     end;
   Result.Summary :=
-    function(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels): string
+    function(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels; AFollowUps: Boolean): string
     begin
-      Result := Summary(AReport, ALabels);
+      Result := Summary(AReport, ALabels, AFollowUps);
     end;
   Result.Hover :=
     function(const ARow: TAtlasMessageRow; const AExplanation: string; const ALabels: TAtlasMessagesLabels): string

@@ -42,6 +42,16 @@ type
     /// <summary>Text des Hovers über einer behobenen Meldung.</summary>
     HoverFixed: string;
     HoverNew: string;
+    /// <summary>Spalte „Status“ eines wahrscheinlichen Folgefehlers (#560).</summary>
+    StateFollowUp: string;
+    /// <summary>Hover über einem Folgefehler: Zeile und Nummer der Ursache in derselben Datei (Format: Zeile, Nummer).
+    /// </summary>
+    HoverFollowUp: string;
+    /// <summary>Wie HoverFollowUp, wenn die Ursache in einer anderen Datei steht (Format: Datei, Zeile, Nummer).
+    /// </summary>
+    HoverFollowUpIn: string;
+    /// <summary>Zusatz der Zusammenfassung: Zahl der wahrscheinlichen Folgefehler.</summary>
+    SummaryFollowUps: string;
     function SeverityText(ASeverity: TAtlasCompilerSeverity): string;
   end;
 
@@ -65,6 +75,11 @@ type
     /// <summary>1-basiert; 0 ohne.</summary>
     Line: Integer;
     Column: Integer;
+    /// <summary>Wahrscheinlicher Folgefehler (#560); nur gesetzt, wenn die Zeilen mit Folgefehlern gebaut wurden.
+    /// </summary>
+    FollowUp: Boolean;
+    /// <summary>Hover-Text zum Folgefehler: „Wahrscheinlich Folgefehler von Zeile 12 (E2029).“; '' ohne.</summary>
+    FollowUpText: string;
     /// <summary>Gibt es eine Stelle, zu der Atlas springen kann?</summary>
     function CanJump: Boolean;
   end;
@@ -81,18 +96,19 @@ type
     Hints: Integer;
   end;
 
-  /// <summary>Zeilen des Berichts: je Gruppe Kopf und Meldungen, danach die behobenen unter ihrem Kopf.</summary>
-  TAtlasMessagesRows = reference to function(const AReport: TAtlasMessageReport;
-    const ALabels: TAtlasMessagesLabels): TArray<TAtlasMessageRow>;
+  /// <summary>Zeilen des Berichts: je Gruppe Kopf und Meldungen, danach die behobenen unter ihrem Kopf. AFollowUps:
+  /// wahrscheinliche Folgefehler (#560) kennzeichnen.</summary>
+  TAtlasMessagesRows = reference to function(const AReport: TAtlasMessageReport; const ALabels: TAtlasMessagesLabels;
+    AFollowUps: Boolean): TArray<TAtlasMessageRow>;
 
   /// <summary>Zeilen des Verlaufs, der jüngste Build zuerst; ADecimal ist das Dezimalzeichen der Dauer.</summary>
   TAtlasMessagesHistoryRows = reference to function(const ABuilds: TArray<TAtlasBuildRecord>;
     const ALabels: TAtlasMessagesLabels; ADecimal: Char): TArray<TAtlasHistoryRow>;
 
-  /// <summary>Zusammenfassung unter der Liste: Zahl der Meldungen, neu und behoben, Vergleich mit dem Build von ….
-  /// </summary>
+  /// <summary>Zusammenfassung unter der Liste: Zahl der Meldungen, neu und behoben, Vergleich mit dem Build von …;
+  /// bei AFollowUps auch die Zahl der wahrscheinlichen Folgefehler.</summary>
   TAtlasMessagesSummary = reference to function(const AReport: TAtlasMessageReport;
-    const ALabels: TAtlasMessagesLabels): string;
+    const ALabels: TAtlasMessagesLabels; AFollowUps: Boolean): string;
 
   /// <summary>Hover über einer Meldung: Zeile mit Nummer und Text, Erklärung (#54), Stand gegenüber dem vorigen
   /// Build.</summary>
@@ -129,6 +145,11 @@ type
     Explain: TAtlasBuildMessagesExplain;
     /// <summary>Datei des aktiven Projekts der IDE; '' ohne.</summary>
     ActiveProject: TFunc<string>;
+    /// <summary>Text einer Datei, wie der Compiler ihn sah (Editorpuffer, sonst Platte); '' ohne. Daran erkennt der
+    /// Bericht, ob zwei Fehler in derselben Routine stehen (#560).</summary>
+    FileText: TAtlasRoutineText;
+    /// <summary>Einstellung build.dimFollowUpErrors (#560): Folgefehler zunächst abgeschwächt zeigen.</summary>
+    DimFollowUps: TFunc<Boolean>;
     /// <summary>Meldung in der Meldungsansicht der IDE.</summary>
     Message: TProc<string>;
   end;

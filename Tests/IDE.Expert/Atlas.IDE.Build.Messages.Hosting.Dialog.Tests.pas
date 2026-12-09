@@ -22,6 +22,9 @@ type
     FHistory: TAtlasBuildHistory;
     FClock: Integer;
     function Warn(const AFileName: string; ALine: Integer; const ACode, AText: string): TAtlasCompilerMessage;
+    function Err(const AFileName: string; ALine: Integer; const ACode, AText: string): TAtlasCompilerMessage;
+    /// <summary>Zwei Fehler in einer Datei (Zeile 9 und 11), alle Zeilen in einer Routine.</summary>
+    procedure BuildWithFollowUp;
     procedure Build(const AProject, APlatform: string; const AMessages: TArray<TAtlasCompilerMessage>);
     /// <summary>Dienste ohne IDE: nur die Rechenschritte des Kerns.</summary>
     function Services: TAtlasBuildMessagesServices;
@@ -54,6 +57,12 @@ type
     procedure ProjectChoiceShowsTheOtherProject;
     [Test]
     procedure UnknownActiveProjectFallsBackToTheLatest;
+    [Test]
+    procedure FollowUpsStartWithTheSetting;
+    [Test]
+    procedure FollowUpsWithoutServiceAreOn;
+    [Test]
+    procedure DimCheckBoxSwitchesTheMarks;
   end;
 
 implementation
@@ -92,6 +101,24 @@ begin
   Result.Column := 1;
   Result.Code := ACode;
   Result.Text := AText;
+end;
+
+function TAtlasMessagesDialogTests.Err(const AFileName: string; ALine: Integer; const ACode,
+  AText: string): TAtlasCompilerMessage;
+begin
+  Result := Warn(AFileName, ALine, ACode, AText);
+  Result.Severity := TAtlasCompilerSeverity.Error;
+end;
+
+procedure TAtlasMessagesDialogTests.BuildWithFollowUp;
+begin
+  FHistory.RoutineStart :=
+    function(const AFileName: string; ALine: Integer): Integer
+    begin
+      Result := 1;
+    end;
+  Build(cProject, 'Win32', [Err('C:\P\A.pas', 9, 'E2066', 'Fehlendes ;'),
+    Err('C:\P\A.pas', 11, 'E2003', 'Unbekannt')]);
 end;
 
 procedure TAtlasMessagesDialogTests.Build(const AProject, APlatform: string;
@@ -354,6 +381,69 @@ begin
   try
     TAtlasDialogSmoke.Realize(mDialog);
     Assert.AreEqual(cProject, mDialog.Report.Project);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasMessagesDialogTests.FollowUpsStartWithTheSetting;
+var
+  mDialog: TAtlasMessagesDialog;
+  mServices: TAtlasBuildMessagesServices;
+begin
+  BuildWithFollowUp;
+  mServices := Services;
+  mServices.DimFollowUps :=
+    function: Boolean
+    begin
+      Result := False;
+    end;
+  mDialog := TAtlasMessagesDialog.CreateDialog(nil, FHistory, mServices, '', TAtlasMessageGrouping.ByUnit);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.IsFalse(mDialog.FollowUps, 'Einstellung aus');
+    Assert.IsFalse(mDialog.Rows[2].FollowUp);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasMessagesDialogTests.FollowUpsWithoutServiceAreOn;
+var
+  mDialog: TAtlasMessagesDialog;
+  mServices: TAtlasBuildMessagesServices;
+begin
+  BuildWithFollowUp;
+  mServices := Services;
+  mDialog := TAtlasMessagesDialog.CreateDialog(nil, FHistory, mServices, '', TAtlasMessageGrouping.ByUnit);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.IsTrue(mDialog.FollowUps);
+    Assert.IsFalse(mDialog.Rows[1].FollowUp, 'Ursache');
+    Assert.IsTrue(mDialog.Rows[2].FollowUp);
+    Assert.AreEqual(1, mDialog.Report.FollowUpCount);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasMessagesDialogTests.DimCheckBoxSwitchesTheMarks;
+var
+  mDialog: TAtlasMessagesDialog;
+  mServices: TAtlasBuildMessagesServices;
+begin
+  BuildWithFollowUp;
+  mServices := Services;
+  mDialog := TAtlasMessagesDialog.CreateDialog(nil, FHistory, mServices, '', TAtlasMessageGrouping.ByUnit);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.IsTrue(mDialog.Rows[2].FollowUp);
+    mDialog.SetFollowUps(False);
+    Assert.IsFalse(mDialog.FollowUps);
+    Assert.IsFalse(mDialog.Rows[2].FollowUp);
+    Assert.AreEqual('', mDialog.Rows[2].State);
+    mDialog.SetFollowUps(True);
+    Assert.IsTrue(mDialog.Rows[2].FollowUp);
   finally
     mDialog.Free;
   end;

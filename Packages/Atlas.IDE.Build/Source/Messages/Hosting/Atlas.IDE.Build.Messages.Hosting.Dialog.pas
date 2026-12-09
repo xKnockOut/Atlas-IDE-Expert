@@ -36,6 +36,9 @@ type
     FRows: TArray<TAtlasMessageRow>;
     FJumpRow: Integer;
     FHoverRow: Integer;
+    /// <summary>Der Dialog ist aufgebaut; vorher löst das Setzen eines Kontrollkästchens keine Neuberechnung aus.
+    /// </summary>
+    FReady: Boolean;
     FProjectBox: TComboBox;
     FGroupBox: TComboBox;
     FSearch: TEdit;
@@ -43,6 +46,7 @@ type
     FWarnings: TCheckBox;
     FHints: TCheckBox;
     FOnlyChanges: TCheckBox;
+    FDim: TCheckBox;
     FList: TAtlasListView;
     FHistoryList: TAtlasListView;
     FNote: TAtlasNoteLabel;
@@ -63,6 +67,7 @@ type
     function CurrentProject: string;
     function CurrentFilter: TAtlasReportFilter;
     function CurrentGrouping: TAtlasMessageGrouping;
+    function GetFollowUps: Boolean;
     function SelectedRow: Integer;
     procedure FilterChanged(Sender: TObject);
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
@@ -79,6 +84,8 @@ type
       const AServices: TAtlasBuildMessagesServices; const AProject: string; AGrouping: TAtlasMessageGrouping);
     /// <summary>Filter setzen wie durch Eingabe im Dialog.</summary>
     procedure SetFilter(const AQuery: string; AErrors, AWarnings, AHints, AOnlyChanges: Boolean);
+    /// <summary>Folgefehler abschwächen (#560) wie durch das Kontrollkästchen.</summary>
+    procedure SetFollowUps(AMark: Boolean);
     procedure SetGrouping(AGrouping: TAtlasMessageGrouping);
     /// <summary>Projekt AIndex (Reihenfolge der Projekte des Dialogs) wählen wie im Feld „Projekt“.</summary>
     procedure SelectProject(AIndex: Integer);
@@ -95,6 +102,8 @@ type
     property Report: TAtlasMessageReport read FReport;
     property Rows: TArray<TAtlasMessageRow> read FRows;
     property Grouping: TAtlasMessageGrouping read CurrentGrouping;
+    /// <summary>Werden wahrscheinliche Folgefehler abgeschwächt gezeigt?</summary>
+    property FollowUps: Boolean read GetFollowUps;
   end;
 
 implementation
@@ -127,7 +136,7 @@ const
   cCodeColumnWidth = 70;
   cPlaceColumnWidth = 150;
   cTargetsColumnWidth = 120;
-  cStateColumnWidth = 70;
+  cStateColumnWidth = 130;
   cTimeColumnWidth = 160;
   cTargetColumnWidth = 130;
   cDurationColumnWidth = 90;
@@ -171,6 +180,7 @@ begin
   FillBoxes(AProject);
   FGroupBox.ItemIndex := Ord(AGrouping);
   FillColumns;
+  FReady := True;
   Refill;
   ActiveControl := FList;
 end;
@@ -230,10 +240,14 @@ begin
     FWarnings.Left + FWarnings.Width + ScaleValue(cGap));
   FOnlyChanges := NewCheck(ARow, TAtlasMessagesStrings.Text(TAtlasMessagesTextId.OnlyChanges),
     FHints.Left + FHints.Width + ScaleValue(cGap * 2));
+  FDim := NewCheck(ARow, TAtlasMessagesStrings.Text(TAtlasMessagesTextId.DimFollowUps),
+    FOnlyChanges.Left + FOnlyChanges.Width + ScaleValue(cGap * 2));
   // Anfangs alles gezeigt; „Nur Änderungen“ ist aus.
   FErrors.Checked := True;
   FWarnings.Checked := True;
   FHints.Checked := True;
+  // Folgefehler abschwächen: Vorgabe aus der Einstellung build.dimFollowUpErrors (an, wenn der Dienst fehlt).
+  FDim.Checked := not Assigned(FServices.DimFollowUps) or FServices.DimFollowUps();
 end;
 
 procedure TAtlasMessagesDialog.BuildLists(AMessages, AHistory: TWinControl);
@@ -356,7 +370,7 @@ end;
 procedure TAtlasMessagesDialog.Refill;
 begin
   FReport := FHistory.Report(CurrentProject, CurrentGrouping, CurrentFilter);
-  FRows := FServices.Logic.Rows(FReport, FLabels);
+  FRows := FServices.Logic.Rows(FReport, FLabels, FDim.Checked);
   FillMessages;
   FillHistory;
   UpdateJump;
@@ -419,7 +433,7 @@ end;
 
 procedure TAtlasMessagesDialog.ShowSummary;
 begin
-  FNote.ShowNote(FServices.Logic.Summary(FReport, FLabels), TAtlasSignalKind.Info);
+  FNote.ShowNote(FServices.Logic.Summary(FReport, FLabels, FDim.Checked), TAtlasSignalKind.Info);
 end;
 
 function TAtlasMessagesDialog.SelectedRow: Integer;
@@ -441,7 +455,10 @@ end;
 
 procedure TAtlasMessagesDialog.FilterChanged(Sender: TObject);
 begin
-  Refill;
+  if FReady then
+  begin
+    Refill;
+  end;
 end;
 
 procedure TAtlasMessagesDialog.SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
@@ -457,6 +474,17 @@ begin
   FHints.Checked := AHints;
   FOnlyChanges.Checked := AOnlyChanges;
   Refill;
+end;
+
+procedure TAtlasMessagesDialog.SetFollowUps(AMark: Boolean);
+begin
+  FDim.Checked := AMark;
+  Refill;
+end;
+
+function TAtlasMessagesDialog.GetFollowUps: Boolean;
+begin
+  Result := FDim.Checked;
 end;
 
 procedure TAtlasMessagesDialog.SetGrouping(AGrouping: TAtlasMessageGrouping);
@@ -585,6 +613,13 @@ begin
   end;
   if Item.Selected then
   begin
+    Exit;
+  end;
+  // Wahrscheinliche Folgefehler abgeschwächt: Die Ursache fällt so auf.
+  if FRows[mRow].FollowUp then
+  begin
+    Sender.Canvas.Font.Style := [fsItalic];
+    Sender.Canvas.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Idle);
     Exit;
   end;
   // Fehler rot, neue Meldungen fett in der Warnfarbe, behobene in der Farbe für „in Ordnung“.

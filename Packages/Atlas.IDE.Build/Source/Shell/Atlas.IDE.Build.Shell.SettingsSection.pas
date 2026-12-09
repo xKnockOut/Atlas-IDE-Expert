@@ -63,6 +63,8 @@ begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558).
   Switch('build.compilerSwitches', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildCompilerSwitches));
   Switch('build.showSwitchesInStatusBar', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildSwitchesInStatusBar));
+  // Folgefehler im Fenster „Compilermeldungen“ abschwächen (#560).
+  Switch('build.dimFollowUpErrors', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildDimFollowUpErrors));
   // Startprofile (#575).
   Switch('startProfiles.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfiles));
   Switch('startProfiles.statusField', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStartProfilesStatusField));

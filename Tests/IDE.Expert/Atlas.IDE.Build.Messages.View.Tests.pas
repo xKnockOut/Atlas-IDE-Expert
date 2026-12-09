@@ -23,6 +23,10 @@ type
     FClock: Integer;
     function Labels: TAtlasMessagesLabels;
     function Warn(const AFileName: string; ALine: Integer; const ACode, AText: string): TAtlasCompilerMessage;
+    function Err(const AFileName: string; ALine: Integer; const ACode, AText: string): TAtlasCompilerMessage;
+    /// <summary>Alle Zeilen einer Datei liegen in einer Routine: Folgefehler erkennt dann schon die Reihenfolge.
+    /// </summary>
+    procedure OneRoutinePerFile;
     procedure Build(const APlatform: string; const AMessages: TArray<TAtlasCompilerMessage>; ADurationMs: Int64;
       ASucceeded: Boolean);
     function Report(AGrouping: TAtlasMessageGrouping): TAtlasMessageReport;
@@ -61,6 +65,18 @@ type
     procedure OnlyMessagesWithAPlaceCanJump;
     [Test]
     procedure ProjectNameDropsFolderAndExtension;
+    [Test]
+    procedure FollowUpRowsCarryStateAndCause;
+    [Test]
+    procedure FollowUpsAreNotMarkedWhenOff;
+    [Test]
+    procedure FollowUpAfterANewMessageKeepsBothStates;
+    [Test]
+    procedure FollowUpOfAnotherFileNamesTheFile;
+    [Test]
+    procedure SummaryCountsFollowUpsOnlyWhenAsked;
+    [Test]
+    procedure HoverAddsTheCauseOfAFollowUp;
   end;
 
 implementation
@@ -101,6 +117,10 @@ begin
   Result.Place := '%s (%d)';
   Result.HoverFixed := 'war im vorigen Build noch da';
   Result.HoverNew := 'neu seit dem vorigen Build';
+  Result.StateFollowUp := 'Folgefehler';
+  Result.HoverFollowUp := 'Wahrscheinlich Folgefehler von Zeile %d (%s)';
+  Result.HoverFollowUpIn := 'Wahrscheinlich Folgefehler von %s, Zeile %d (%s)';
+  Result.SummaryFollowUps := '%d wahrscheinliche Folgefehler';
 end;
 
 function TAtlasMessagesViewTests.Warn(const AFileName: string; ALine: Integer; const ACode,
@@ -113,6 +133,22 @@ begin
   Result.Column := 5;
   Result.Code := ACode;
   Result.Text := AText;
+end;
+
+function TAtlasMessagesViewTests.Err(const AFileName: string; ALine: Integer; const ACode,
+  AText: string): TAtlasCompilerMessage;
+begin
+  Result := Warn(AFileName, ALine, ACode, AText);
+  Result.Severity := TAtlasCompilerSeverity.Error;
+end;
+
+procedure TAtlasMessagesViewTests.OneRoutinePerFile;
+begin
+  FHistory.RoutineStart :=
+    function(const AFileName: string; ALine: Integer): Integer
+    begin
+      Result := 1;
+    end;
 end;
 
 procedure TAtlasMessagesViewTests.Build(const APlatform: string; const AMessages: TArray<TAtlasCompilerMessage>;
@@ -140,7 +176,7 @@ var
 begin
   Build('Win32', [Warn('C:\P\A.pas', 3, 'W1036', 'Variable x'), Warn('C:\P\A.pas', 9, 'W1036', 'Variable y'),
     Warn('C:\P\B.pas', 4, 'W1035', 'Rückgabe')], 1000, True);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
   Assert.AreEqual(5, Integer(Length(mRows)));
   Assert.AreEqual(Ord(TAtlasMessageRowKind.Header), Ord(mRows[0].Kind));
   Assert.AreEqual('A.pas (2)', mRows[0].Caption);
@@ -154,9 +190,9 @@ var
   mRows: TArray<TAtlasMessageRow>;
 begin
   Build('Win32', [Warn('', 0, '', 'Linker meldet etwas')], 1000, True);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
   Assert.AreEqual('(ohne Datei) (1)', mRows[0].Caption);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByCode), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByCode), Labels, False);
   Assert.AreEqual('(ohne Nummer) (1)', mRows[0].Caption);
 end;
 
@@ -168,7 +204,7 @@ begin
   mError := Warn('A.pas', 1, 'E2003', 'Undeklariert');
   mError.Severity := TAtlasCompilerSeverity.Error;
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x'), mError], 1000, False);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.BySeverity), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.BySeverity), Labels, False);
   Assert.AreEqual('Fehler (1)', mRows[0].Caption);
   Assert.AreEqual('Warnungen (1)', mRows[2].Caption);
 end;
@@ -179,7 +215,7 @@ var
 begin
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x')], 1000, True);
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x'), Warn('A.pas', 9, 'W1035', 'Rückgabe')], 1000, True);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
   Assert.AreEqual('', mRows[1].State);
   Assert.AreEqual('neu', mRows[2].State);
   Assert.AreEqual(Ord(TAtlasMessageChange.Added), Ord(mRows[2].Change));
@@ -191,7 +227,7 @@ var
 begin
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x'), Warn('B.pas', 9, 'W1035', 'Rückgabe')], 1000, True);
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x')], 1000, True);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
   Assert.AreEqual(4, Integer(Length(mRows)));
   Assert.AreEqual('Behoben (1)', mRows[2].Caption);
   Assert.AreEqual('behoben', mRows[3].State);
@@ -204,7 +240,7 @@ var
   mRows: TArray<TAtlasMessageRow>;
 begin
   Build('Win32', [Warn('C:\P\A.pas', 3, 'W1036', 'Variable x')], 1000, True);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
   Assert.AreEqual('3', mRows[1].Place);
 end;
 
@@ -213,7 +249,7 @@ var
   mRows: TArray<TAtlasMessageRow>;
 begin
   Build('Win32', [Warn('C:\P\A.pas', 3, 'W1036', 'Variable x')], 1000, True);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByCode), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByCode), Labels, False);
   Assert.AreEqual('A.pas (3)', mRows[1].Place);
   Assert.AreEqual('C:\P\A.pas', mRows[1].FileName);
   Assert.AreEqual(3, mRows[1].Line);
@@ -226,7 +262,7 @@ var
 begin
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x')], 1000, True);
   Build('Win64', [Warn('A.pas', 3, 'W1036', 'Variable x')], 1000, True);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
   Assert.AreEqual(2, Integer(Length(mRows)));
   Assert.AreEqual('Win32, Win64', mRows[1].Targets);
 end;
@@ -234,7 +270,8 @@ end;
 procedure TAtlasMessagesViewTests.SummaryWithoutComparison;
 begin
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x')], 1000, True);
-  Assert.AreEqual('1 von 1, kein Vergleich', TAtlasMessagesView.Summary(Report(TAtlasMessageGrouping.ByUnit), Labels));
+  Assert.AreEqual('1 von 1, kein Vergleich',
+    TAtlasMessagesView.Summary(Report(TAtlasMessageGrouping.ByUnit), Labels, False));
 end;
 
 procedure TAtlasMessagesViewTests.SummaryWithComparison;
@@ -242,7 +279,7 @@ begin
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x'), Warn('B.pas', 1, 'W1035', 'Rückgabe')], 1000, True);
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x'), Warn('C.pas', 1, 'W1000', 'Veraltet')], 1000, True);
   Assert.AreEqual('2 von 2, 1 neu, 1 behoben seit ' + TAtlasMessagesView.TimeText(46000.0 + 1 / 1440.0),
-    TAtlasMessagesView.Summary(Report(TAtlasMessageGrouping.ByUnit), Labels));
+    TAtlasMessagesView.Summary(Report(TAtlasMessageGrouping.ByUnit), Labels, False));
 end;
 
 procedure TAtlasMessagesViewTests.HistoryRowsShowDurationResultAndCounts;
@@ -274,7 +311,7 @@ var
 begin
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x')], 1000, True);
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x'), Warn('A.pas', 9, 'W1035', 'Rückgabe')], 1000, True);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
   mHover := TAtlasMessagesView.Hover(mRows[2], 'Rückgabewert fehlt: Ursache', Labels);
   Assert.IsTrue(mHover.Contains('W1035 Rückgabe'));
   Assert.IsTrue(mHover.Contains('Rückgabewert fehlt: Ursache'));
@@ -289,7 +326,7 @@ var
   mRows: TArray<TAtlasMessageRow>;
 begin
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x')], 1000, True);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
   Assert.AreEqual('', TAtlasMessagesView.Hover(mRows[0], 'x', Labels));
 end;
 
@@ -298,7 +335,7 @@ var
   mRows: TArray<TAtlasMessageRow>;
 begin
   Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x'), Warn('', 0, '', 'Linker meldet etwas')], 1000, True);
-  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
   // Gruppe ohne Datei zuerst: Kopf, Meldung; dann A.pas: Kopf, Meldung.
   Assert.IsFalse(mRows[0].CanJump, 'Kopf');
   Assert.IsFalse(mRows[1].CanJump, 'ohne Datei');
@@ -311,6 +348,88 @@ begin
   Assert.AreEqual('App', TAtlasMessagesView.ProjectName('C:\P\App.dproj'));
   Assert.AreEqual('Tool.Server', TAtlasMessagesView.ProjectName('/home/x/Tool.Server.dpr'));
   Assert.AreEqual('App', TAtlasMessagesView.ProjectName('App'));
+end;
+
+procedure TAtlasMessagesViewTests.FollowUpRowsCarryStateAndCause;
+var
+  mRows: TArray<TAtlasMessageRow>;
+begin
+  OneRoutinePerFile;
+  Build('Win32', [Err('C:\P\A.pas', 9, 'E2066', 'Fehlendes ;'), Err('C:\P\A.pas', 11, 'E2003', 'Unbekannt')], 1000,
+    False);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, True);
+  Assert.IsFalse(mRows[1].FollowUp, 'Ursache');
+  Assert.AreEqual('', mRows[1].State);
+  Assert.IsTrue(mRows[2].FollowUp);
+  Assert.AreEqual('Folgefehler', mRows[2].State);
+  Assert.AreEqual('Wahrscheinlich Folgefehler von Zeile 9 (E2066)', mRows[2].FollowUpText);
+end;
+
+procedure TAtlasMessagesViewTests.FollowUpsAreNotMarkedWhenOff;
+var
+  mRows: TArray<TAtlasMessageRow>;
+begin
+  OneRoutinePerFile;
+  Build('Win32', [Err('C:\P\A.pas', 9, 'E2066', 'Fehlendes ;'), Err('C:\P\A.pas', 11, 'E2003', 'Unbekannt')], 1000,
+    False);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
+  Assert.IsFalse(mRows[2].FollowUp);
+  Assert.AreEqual('', mRows[2].State);
+  Assert.AreEqual('', mRows[2].FollowUpText);
+end;
+
+procedure TAtlasMessagesViewTests.FollowUpAfterANewMessageKeepsBothStates;
+var
+  mRows: TArray<TAtlasMessageRow>;
+begin
+  OneRoutinePerFile;
+  Build('Win32', [Err('C:\P\A.pas', 9, 'E2066', 'Fehlendes ;')], 1000, False);
+  Build('Win32', [Err('C:\P\A.pas', 9, 'E2066', 'Fehlendes ;'), Err('C:\P\A.pas', 11, 'E2003', 'Unbekannt')], 1000,
+    False);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, True);
+  Assert.AreEqual('neu, Folgefehler', mRows[2].State);
+end;
+
+procedure TAtlasMessagesViewTests.FollowUpOfAnotherFileNamesTheFile;
+var
+  mRows: TArray<TAtlasMessageRow>;
+begin
+  Build('Win32', [Err('C:\P\B.pas', 3, 'E2003', 'Unbekannt'),
+    Err('C:\P\A.pas', 1, 'F2063', 'Verwendete Unit ''B.pas'' kann nicht kompiliert werden')], 1000, False);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, True);
+  // A.pas steht vor B.pas: Kopf, F2063, Kopf, E2003.
+  Assert.IsTrue(mRows[1].FollowUp);
+  Assert.AreEqual('Wahrscheinlich Folgefehler von B.pas, Zeile 3 (E2003)', mRows[1].FollowUpText);
+  Assert.IsFalse(mRows[3].FollowUp);
+end;
+
+procedure TAtlasMessagesViewTests.SummaryCountsFollowUpsOnlyWhenAsked;
+var
+  mReport: TAtlasMessageReport;
+begin
+  OneRoutinePerFile;
+  Build('Win32', [Err('C:\P\A.pas', 9, 'E2066', 'Fehlendes ;'), Err('C:\P\A.pas', 11, 'E2003', 'Unbekannt'),
+    Err('C:\P\A.pas', 12, 'E2003', 'Unbekannt')], 1000, False);
+  mReport := Report(TAtlasMessageGrouping.ByUnit);
+  Assert.AreEqual(2, mReport.FollowUpCount);
+  Assert.AreEqual('3 von 3, kein Vergleich 2 wahrscheinliche Folgefehler',
+    TAtlasMessagesView.Summary(mReport, Labels, True));
+  Assert.AreEqual('3 von 3, kein Vergleich', TAtlasMessagesView.Summary(mReport, Labels, False));
+end;
+
+procedure TAtlasMessagesViewTests.HoverAddsTheCauseOfAFollowUp;
+var
+  mRows: TArray<TAtlasMessageRow>;
+  mHover: string;
+begin
+  OneRoutinePerFile;
+  Build('Win32', [Err('C:\P\A.pas', 9, 'E2066', 'Fehlendes ;'), Err('C:\P\A.pas', 11, 'E2003', 'Unbekannt')], 1000,
+    False);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, True);
+  mHover := TAtlasMessagesView.Hover(mRows[2], '', Labels);
+  Assert.IsTrue(mHover.Contains('E2003 Unbekannt'));
+  Assert.IsTrue(mHover.Contains('Wahrscheinlich Folgefehler von Zeile 9 (E2066)'));
+  Assert.IsFalse(TAtlasMessagesView.Hover(mRows[1], '', Labels).Contains('Folgefehler'));
 end;
 
 initialization
