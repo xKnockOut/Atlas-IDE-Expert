@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1464] of string = (
+  cCatalogLinesEnFindBugs: array[0..1486] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1007,14 +1007,17 @@ const
     '    },',
     '{',
     '      "id": "unchecked-conversion",',
-    '      "name": "Unchecked conversion of user input",',
+    '      "name": "Unchecked conversion of input from outside",',
     '      "category": "bug",',
     '      "severity": "hint",',
     '      "group": "find-bugs",',
-    '      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime or StrToCurr applied directly to user input (Edit.Text, Grid.Cells[...], Memo.Lines[...], also inside Trim) outside the' +
-    ' try part of a try/except. Invalid input raises EConvertError with an English message. try/finally does not count as protection. Medium confidence. Quick fix for X := StrToInt(Edit.Text); as its own s' +
-    'tatement, when X is a variable or field of the matching type: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create(''X ist keine Zahl''). format-without-settings additionally reports locale-' +
-    'dependent conversions without TFormatSettings. Options functions and sources choose the checked conversions and the properties that count as input.",',
+    '      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime or StrToCurr applied directly to input from outside (Edit.Text, Grid.Cells[...], Memo.Lines[...], also inside Trim) out' +
+    'side the try part of a try/except. The input also comes from INI files and the registry (ReadString), list entries (Values[...], ValueFromIndex[...]), the command line (ParamStr), the environment (Get' +
+    'EnvironmentVariable), JSON (TJSONValue.Value) and database fields (TField.AsString). Invalid input or an empty value raises EConvertError with an English message. try/finally does not count as protect' +
+    'ion. Medium confidence. Quick fix for X := StrToInt(Edit.Text); as its own statement, when X is a variable or field of the matching type: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Crea' +
+    'te(''X ist keine Zahl''). For StrToInt(Ini.ReadString(S, K, ''8080'')) with a number as the default, the safe quick fix is Ini.ReadInteger(S, K, 8080); it returns the default for an empty or invalid value' +
+    ' instead of raising. format-without-settings additionally reports locale-dependent conversions without TFormatSettings; conversion-always-fails reports conversions whose fixed argument always fails. O' +
+    'ptions functions and sources choose the checked conversions and the sources that count as input.",',
     '      "bad": "Menge := StrToInt(edtMenge.Text);",',
     '      "good": "if not TryStrToInt(edtMenge.Text, Menge) then\n  raise EConvertError.Create(''Menge ist keine Zahl'');",',
     '      "options": [',
@@ -1037,11 +1040,39 @@ const
     '          "default": [',
     '            "Text",',
     '            "Cells",',
-    '            "Lines"',
+    '            "Lines",',
+    '            "Values",',
+    '            "ValueFromIndex",',
+    '            "ParamStr",',
+    '            "GetEnvironmentVariable",',
+    '            "TIniFile.ReadString",',
+    '            "TMemIniFile.ReadString",',
+    '            "TCustomIniFile.ReadString",',
+    '            "TRegistryIniFile.ReadString",',
+    '            "TRegistry.ReadString",',
+    '            "TJSONValue.Value",',
+    '            "TField.AsString"',
     '          ],',
-    '          "description": "Properties that count as user input."',
+    '          "description": "Sources that count as input from outside: a property name (Text, Cells, Values), a routine name (ParamStr) or Type.Member (TIniFile.ReadString, TField.AsString), the latter r' +
+    'esolved through the declaration."',
     '        }',
     '      ],',
+    '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "conversion-always-fails",',
+    '      "name": "Conversion with a fixed argument always fails",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "StrToInt, StrToInt64, StrToUInt, StrToUInt64, EncodeDate, EncodeTime, EncodeDateTime, StrToBool or StringToGUID with fixed arguments (literals, constants of the unit and +) that ' +
+    'always raise EConvertError: a text that is no number or exceeds the range of the type (decimal and hexadecimal), a date outside the calendar (leap years respected, also when only some arguments are fi' +
+    'xed, such as month 13, April 31 or February 30), a time outside 0..23:0..59:0..59.0..999, a text other than True, False and numbers for StrToBool and a malformed GUID. Silent for variables, in the try' +
+    ' part of a try/except, in a method passed to WillRaise, Throws, CheckException or ExpectException, in a test with [WillRaise] or [ExpectedException], for a routine of the same name in the project and ' +
+    'when the unit changes TrueBoolStrs. High confidence. There is no quick fix, because the right value is unknown. The locale-dependent StrToFloat(''1.5'') is reported by format-without-settings; unchecked' +
+    '-conversion reports conversions of input from outside.",',
+    '      "bad": "mDatum := EncodeDate(2026, 2, 30);\nmPort := StrToInt('''');",',
+    '      "good": "mDatum := EncodeDate(2028, 2, 29);\nmPort := StrToIntDef('''', 8080);",',
     '      "safeFix": false',
     '    },',
     '{',

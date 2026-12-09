@@ -627,6 +627,8 @@ Rules.Builtin.PublicMembers.Files.Tests
 Rules.Builtin.Properties.Shapes.Tests
 Rules.Builtin.RtlPatterns.Tests
 Rules.Builtin.RtlTypePatterns.Tokens.Tests
+Rules.Builtin.RtlTypePatterns.ConversionSources.Tests
+Rules.Builtin.RtlTypePatterns.ConversionFailures.Tests
 Rules.Builtin.Security.Tests
 Rules.Builtin.Statements.Tokens.Tests
 Rules.Builtin.Style.Tests
