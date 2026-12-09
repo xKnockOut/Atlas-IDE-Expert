@@ -10,8 +10,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Core.Modules.FeatureParts;
+  Atlas.IDE.Base.Foundation.Modules;
 
 type
   TAtlasBuildShellParts = class
@@ -23,6 +22,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.InternalErrors,
