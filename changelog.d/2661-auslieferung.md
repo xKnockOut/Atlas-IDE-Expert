@@ -1,0 +1,2 @@
+### Neu
+- Seite „Auslieferung“ (#2661): Der Befehl „Auslieferung prüfen“ (Atlas.CheckDelivery, `buildPipeline.delivery`) fasst für das aktive Projekt Release-Optionen, Version, Manifest (DPI), Symbol (16, 32, 48 und 256 Pixel), Ressourcen (doppelte Namen in .rc-Dateien) und Bereitstellung (#2659) mit einer Ampel je Punkt im Meldungsfenster zusammen, ohne zu bauen. Punkte lassen sich mit `buildPipeline.delivery.checks` einzeln abschalten.

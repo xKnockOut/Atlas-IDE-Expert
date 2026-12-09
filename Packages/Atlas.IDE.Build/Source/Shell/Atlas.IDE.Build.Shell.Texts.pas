@@ -25,7 +25,9 @@ type
     SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, TasksSetupCommand,
     SettingsTasksSuggestSetup, ModuleName, ProjectOptionsCommand, ProjectChangesCommand, SettingsTasksRunOnSave,
     MessagesCommand, SettingsBuildDimFollowUpErrors, SettingsTasksStartProfiles,
-    ErrorInsightCommand, SettingsBuildErrorInsightCheck);
+    ErrorInsightCommand, SettingsBuildErrorInsightCheck,
+    SettingsBuildTabMarkers, SettingsBuildTabMarkersAll, SettingsBuildTabMarkersCompiler,
+    SettingsBuildTabMarkersOff);
 
   TAtlasBuildTexts = class
   public
@@ -93,7 +95,11 @@ const
      'Wahrscheinliche Folgefehler abschwächen (Fenster „Compilermeldungen“)',
      'Aufgaben der Startprofile ausführen (before vor dem Start, after nach dem Ende des Programms)',
      'Atlas: Error Insight mit dem Compiler vergleichen …',
-     'Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)'),
+     'Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)',
+     'Marken an den Editor-Reitern (Fehler rot, Warnungen gelb):',
+     'Compiler und Atlas',
+     'nur Compiler',
+     'aus'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -145,7 +151,11 @@ const
      'Dim probable follow-up errors (window “Compiler messages”)',
      'Run the tasks of start profiles (before: before the start, after: when the program ends)',
      'Atlas: Compare Error Insight with the compiler…',
-     'Compare Error Insight with the compiler after a build (status field)'));
+     'Compare Error Insight with the compiler after a build (status field)',
+     'Marks on the editor tabs (errors red, warnings yellow):',
+     'Compiler and Atlas',
+     'Compiler only',
+     'off'));
 
 { TAtlasBuildTexts }
 
