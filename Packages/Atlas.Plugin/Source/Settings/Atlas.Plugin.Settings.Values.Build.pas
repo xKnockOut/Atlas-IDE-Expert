@@ -393,6 +393,13 @@ type
     /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
     /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
     BuildSdkCheck: Boolean;
+    /// <summary>Befehl „Auslieferung prüfen“ (buildPipeline.delivery, #2661): fasst Release-Optionen, Version,
+    /// Manifest, Symbol, Ressourcen und Bereitstellung des aktiven Projekts mit einer Ampel je Punkt zusammen.
+    /// </summary>
+    BuildDelivery: Boolean;
+    /// <summary>Punkte der Auslieferungsseite (buildPipeline.delivery.checks): Namen release, version, manifest, icon,
+    /// resources, deployment durch Komma, "-Name" schaltet einen Punkt ab; leer = alle.</summary>
+    BuildDeliveryChecks: string;
     /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
     /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
     /// es; nur mit block bricht sie den Lauf ab.</summary>
@@ -572,6 +579,7 @@ begin
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
     BuildDeploymentCheck)];
   BuildSourceInfoFile := Trim(BuildSourceInfoFile);
+  BuildDeliveryChecks := Trim(BuildDeliveryChecks);
   BuildSourceInfoVersionKey := Trim(BuildSourceInfoVersionKey);
   BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
     TAtlasBuildPipelineSettings.cCompareMaxPercent);
@@ -708,6 +716,8 @@ end;
 procedure TAtlasPluginBuildSettings.DefaultDelivery;
 begin
   BuildSdkCheck := True;
+  BuildDelivery := True;
+  BuildDeliveryChecks := '';
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildGate.Warn];
   BuildSourceInfo := False;
   BuildSourceInfoFile := '';
@@ -718,6 +728,8 @@ end;
 procedure TAtlasPluginBuildSettings.ExchangeDelivery(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('BuildSdkCheck', BuildSdkCheck);
+  AIo.Flag('BuildDelivery', BuildDelivery);
+  AIo.Text('BuildDeliveryChecks', BuildDeliveryChecks);
   AIo.Text('BuildDeploymentCheck', BuildDeploymentCheck);
   AIo.Flag('BuildSourceInfo', BuildSourceInfo);
   AIo.Text('BuildSourceInfoFile', BuildSourceInfoFile);
