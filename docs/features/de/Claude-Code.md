@@ -47,13 +47,13 @@ Der Server bietet Claude Code 60 MCP-Werkzeuge, jeweils mit Vorschau:
   - Methode extrahieren, auf Wunsch samt gleicher Stellen (`extract_method`)
   - Refactorings des Kontextmenüs mit Argumenten statt Rückfragen (`refactor`)
   - oder alle sicheren Treffer von Regeln auf einmal korrigieren (`fix_findings`)
-  - nach dem Schreiben meldet jedes dieser Werkzeuge die neuen und behobenen Befunde der geänderten Dateien (#2603, `mcp.reportFindingsAfterEdit`, Vorgabe an; die letzte Auswertung liefert `delphi://edits/last`)
+  - nach dem Schreiben meldet jedes dieser Werkzeuge die neuen und behobenen Befunde der geänderten Dateien (#2603, `mcp.reportFindingsAfterEdit`, Vorgabe an; die letzte Auswertung liefert `atlas://edits/last`)
 
-Dazu die Ressource `delphi://conventions` mit den Konventionen des Projekts.
+Dazu die Ressource `atlas://conventions` mit den Konventionen des Projekts.
 
 ## Geschützte Dateien (#2608)
 
-`assistants.protected` in `atlas.json` nennt Dateien, die KI-Assistenten nicht ändern dürfen (erzeugte Units, `CHANGELOG.md` …), je Muster mit Grund und dem richtigen Weg. Die schreibenden MCP-Werkzeuge lehnen eine solche Änderung ab und schreiben dann gar nichts, auch keine andere Datei des Aufrufs; die Vorschau nennt die Datei schon. Der Hook meldet Änderungen mit den eigenen Werkzeugen des Assistenten als Fehler und lehnt sie im Plugin `atlas` vorher ab; `delphi://conventions` listet die geschützten Dateien.
+`assistants.protected` in `atlas.json` nennt Dateien, die KI-Assistenten nicht ändern dürfen (erzeugte Units, `CHANGELOG.md` …), je Muster mit Grund und dem richtigen Weg. Die schreibenden MCP-Werkzeuge lehnen eine solche Änderung ab und schreiben dann gar nichts, auch keine andere Datei des Aufrufs; die Vorschau nennt die Datei schon. Der Hook meldet Änderungen mit den eigenen Werkzeugen des Assistenten als Fehler und lehnt sie im Plugin `atlas` vorher ab; `atlas://conventions` listet die geschützten Dateien.
 
 ## KI-Assistenten in der IDE
 
@@ -107,7 +107,7 @@ Ab Delphi 12.2 hat die IDE eigene KI-Anbieter (Tools › Optionen › Smart Code
 
 | Prompt | Inhalt |
 |---|---|
-| `/mcp__delphi__unit_review UI.Auftrag` | Gliederung, Befunde, Metriken über Grenzwert, ungenutzten Code und Konventionen in einer Nachricht |
+| `/mcp__atlas__unit_review UI.Auftrag` | Gliederung, Befunde, Metriken über Grenzwert, ungenutzten Code und Konventionen in einer Nachricht |
 | `explain_form` | Komponentenbaum, Ereignis-Handler mit Rümpfen, Datenbindungen |
 | `write_tests` | |
 | `fix_finding` | erst die Ursache, dann die Korrektur, dann `check_code` |
@@ -118,7 +118,7 @@ Ab Delphi 12.2 hat die IDE eigene KI-Anbieter (Tools › Optionen › Smart Code
 
 ## Ressourcen mit Vorlage
 
-**Ressourcen mit Vorlage** hängen eine Unit (Gliederung und interface-Teil), ein Formular, die Befunde einer Datei oder den letzten Build mit `@` an, z. B. `@delphi:delphi://unit/UI.Auftrag`.
+**Ressourcen mit Vorlage** hängen eine Unit (Gliederung und interface-Teil), ein Formular, die Befunde einer Datei oder den letzten Build mit `@` an, z. B. `@atlas:atlas://unit/UI.Auftrag`.
 
 ## Anweisungen für KI-Assistenten (#2615)
 
@@ -140,7 +140,7 @@ Einrichtung: [Editors/ClaudeCode](../../../Editors/ClaudeCode/README.md), Werkze
 ## Neue Werkzeuge entwickeln
 
 - `pwsh Tools/Start-McpInspector.ps1` öffnet den [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) gegen den Server (Browser, Terminal oder Kommandozeile) und zeigt jedes Werkzeug, sein Schema und die rohen JSON-RPC-Nachrichten.
-- `delphi://stats` zeigt je Werkzeug, wie oft der KI-Assistent es aufruft, wie oft es scheitert (mit dem letzten fehlgeschlagenen Aufruf), wie langsam und groß seine Antworten sind und welche Werkzeuge in den letzten 30 Tagen nie vorkamen (#2611).
+- `atlas://stats` zeigt je Werkzeug, wie oft der KI-Assistent es aufruft, wie oft es scheitert (mit dem letzten fehlgeschlagenen Aufruf), wie langsam und groß seine Antworten sind und welche Werkzeuge in den letzten 30 Tagen nie vorkamen (#2611).
 - `pwsh Tools/Test-McpTools.ps1` ruft jedes Werkzeug einmal mit Beispielargumenten gegen das Referenzprojekt auf und schreibt den rohen Mitschnitt.
 
 Siehe [docs/MCP.md](../../../docs/MCP.md#werkzeuge-entwickeln-und-prüfen).

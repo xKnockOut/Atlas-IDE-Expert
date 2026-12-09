@@ -58,15 +58,15 @@ Each with preview:
 - extract method, optionally with equal places (`extract_method`)
 - refactorings of the context menu with arguments instead of questions (`refactor`)
 - fix all safe findings of rules at once (`fix_findings`)
-- after writing, each of these tools reports the new and fixed findings of the changed files (#2603, `mcp.reportFindingsAfterEdit`, on by default; `delphi://edits/last` returns the last result)
+- after writing, each of these tools reports the new and fixed findings of the changed files (#2603, `mcp.reportFindingsAfterEdit`, on by default; `atlas://edits/last` returns the last result)
 
 ### Protected files (#2608)
 
-`assistants.protected` in `atlas.json` names files AI assistants must not change (generated units, `CHANGELOG.md` …), each pattern with a reason and the right way. The writing MCP tools refuse such a change and then write nothing at all, not even another file of the call; the preview already names the file. The hook reports changes made with the assistant's own tools as errors and refuses them beforehand in the `atlas` plugin; `delphi://conventions` lists the protected files.
+`assistants.protected` in `atlas.json` names files AI assistants must not change (generated units, `CHANGELOG.md` …), each pattern with a reason and the right way. The writing MCP tools refuse such a change and then write nothing at all, not even another file of the call; the preview already names the file. The hook reports changes made with the assistant's own tools as errors and refuses them beforehand in the `atlas` plugin; `atlas://conventions` lists the protected files.
 
 ### Resource
 
-- `delphi://conventions` with the project's conventions
+- `atlas://conventions` with the project's conventions
 
 ## AI assistants in the IDE
 
@@ -120,7 +120,7 @@ Ready-made workflows that Claude Code shows as slash commands:
 
 | Prompt | Delivers |
 |---|---|
-| `/mcp__delphi__unit_review UI.Order` | outline, findings, metrics above limits, unused code and conventions in one message |
+| `/mcp__atlas__unit_review UI.Order` | outline, findings, metrics above limits, unused code and conventions in one message |
 | `explain_form` | component tree, event handlers with bodies, data bindings |
 | `write_tests` | |
 | `fix_finding` | cause first, then fix, then `check_code` |
@@ -138,7 +138,7 @@ Ready-made workflows that Claude Code shows as slash commands:
   - a form
   - the findings of a file
   - the last build
-- e.g. `@delphi:delphi://unit/UI.Order`
+- e.g. `@atlas:atlas://unit/UI.Order`
 
 ## Instructions for AI assistants (#2615)
 
@@ -160,7 +160,7 @@ Setup: [Editors/ClaudeCode](../../../Editors/ClaudeCode/README.md), tools: [docs
 ## Developing new tools
 
 - `pwsh Tools/Start-McpInspector.ps1` opens the [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) against the server (browser, terminal or command line) and shows every tool, its schema and the raw JSON-RPC messages
-- `delphi://stats` shows per tool how often the AI assistant calls it, how often it fails (with the last failed call), how slow and how large its answers are, and which tools never came up in the last 30 days (#2611)
+- `atlas://stats` shows per tool how often the AI assistant calls it, how often it fails (with the last failed call), how slow and how large its answers are, and which tools never came up in the last 30 days (#2611)
 - `pwsh Tools/Test-McpTools.ps1` calls every tool once with sample arguments against the reference project and writes the raw transcript
 
 See [docs/MCP.md](../../../docs/MCP.md#werkzeuge-entwickeln-und-prüfen).

@@ -16,7 +16,7 @@ type
   TMcpConventions = class
   public
     /// <summary>Uri der Ressource.</summary>
-    const cUri = 'delphi://conventions';
+    const cUri = 'atlas://conventions';
     /// <summary>Meldet die Ressource an AServer an; gelesen wird erst beim Abruf, mit den Einstellungen von
     /// AWorkspace zu diesem Zeitpunkt und den Konventionen aus AConventions.</summary>
     class procedure Register(AServer: TMcpServer; const AWorkspace: IMcpWorkspace; const AConventions: IMcpConventions);

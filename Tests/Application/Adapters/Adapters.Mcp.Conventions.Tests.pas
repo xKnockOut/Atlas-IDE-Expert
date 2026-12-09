@@ -1,6 +1,6 @@
 ﻿unit Adapters.Mcp.Conventions.Tests;
 
-// Tests für die Host-Adapter zwischen Mcp und Rules (delphi://conventions, explain_finding): Einstellungen, Befund
+// Tests für die Host-Adapter zwischen Mcp und Rules (atlas://conventions, explain_finding): Einstellungen, Befund
 // und Text gehen unverändert durch, das Markdown zurück.
 
 interface
