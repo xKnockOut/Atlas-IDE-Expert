@@ -335,20 +335,6 @@ begin
   end;
 end;
 
-function Contains(const ANames: TArray<string>; const AName: string): Boolean;
-var
-  mName: string;
-begin
-  Result := False;
-  for mName in ANames do
-  begin
-    if SameText(mName, AName) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
 /// <summary>Namen der Zeilen für VerInfo_Keys: die üblichen zuerst, danach die übrigen in der Reihenfolge, in der
 /// sie in einer Spalte auftreten.</summary>
 function KeyNames(const ASnapshot: TAtlasVersionSnapshot): TArray<string>;
@@ -368,7 +354,7 @@ begin
     mList := EffectiveKeys(ASnapshot, mColumn.Site);
     for mIndex := 0 to mList.Count - 1 do
     begin
-      if not Contains(Result, mList.Names[mIndex]) then
+      if not MatchText(mList.Names[mIndex], Result) then
       begin
         Result := Result + [mList.Names[mIndex]];
       end;
