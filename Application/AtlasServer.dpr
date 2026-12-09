@@ -737,6 +737,7 @@ uses
   Lsp.CodeLens in 'Source\Features\Lsp\Lsp.CodeLens.pas',
   Lsp.Metrics in 'Source\Features\Lsp\Lsp.Metrics.pas',
   Lsp.UnitRelations in 'Source\Features\Lsp\Lsp.UnitRelations.pas',
+  Lsp.InterfaceChange in 'Source\Features\Lsp\Lsp.InterfaceChange.pas',
   Lsp.SymbolPath in 'Source\Features\Lsp\Lsp.SymbolPath.pas',
   Lsp.Todos in 'Source\Features\Lsp\Lsp.Todos.pas',
   Lsp.ValueSearch in 'Source\Features\Lsp\Lsp.ValueSearch.pas',
