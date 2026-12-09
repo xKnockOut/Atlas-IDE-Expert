@@ -32,6 +32,9 @@ type
     /// <summary>Kopfzeile des eingeklappten Ablaufs.</summary>
     [Test]
     procedure RunHeadlineCountsStepsAndTime;
+    /// <summary>Dauer mit einer Nachkommastelle, Komma oder Punkt, gerundet.</summary>
+    [Test]
+    procedure SecondsRoundToTenths;
   end;
 
 implementation
@@ -45,6 +48,7 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps;
 
@@ -105,7 +109,8 @@ begin
     TAtlasBuildPipelineSteps.Gate(mInfo, Level(TAtlasBuildGate.Block), True).Text);
   TAtlasStrings.Language := TAtlasLanguage.English;
   mInfo.Outcome := TAtlasGateOutcome.Passed;
-  Assert.AreEqual('Check before compile', TAtlasBuildPipelineSteps.Gate(mInfo, Level(TAtlasBuildGate.Block), True).Name);
+  Assert.AreEqual('Check before compile',
+    TAtlasBuildPipelineSteps.Gate(mInfo, Level(TAtlasBuildGate.Block), True).Name);
 end;
 
 procedure TAtlasBuildPipelineStepsTests.GateStepSkippedAndLevel;
@@ -193,6 +198,18 @@ begin
   TAtlasStrings.Language := TAtlasLanguage.English;
   Assert.AreEqual('· Release-Wächter, Compile: not run', TAtlasBuildPipelineSteps.LineText(mRows[2]));
   Assert.AreEqual('✓ Laufendes Programm: Kasse.exe beendet  0.6 s', TAtlasBuildPipelineSteps.LineText(mRows[0]));
+end;
+
+procedure TAtlasBuildPipelineStepsTests.SecondsRoundToTenths;
+begin
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  Assert.AreEqual('0,6 s', TAtlasBuildPipelineSteps.Seconds(600));
+  Assert.AreEqual('41,2 s', TAtlasBuildPipelineSteps.Seconds(41200));
+  Assert.AreEqual('3,2 s', TAtlasBuildPipelineSteps.Seconds(3150), 'aufgerundet');
+  Assert.AreEqual('0,0 s', TAtlasBuildPipelineSteps.Seconds(40));
+  Assert.AreEqual('125,0 s', TAtlasBuildPipelineSteps.Seconds(125000));
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  Assert.AreEqual('3.1 s', TAtlasBuildPipelineSteps.Seconds(3140));
 end;
 
 procedure TAtlasBuildPipelineStepsTests.RunHeadlineCountsStepsAndTime;

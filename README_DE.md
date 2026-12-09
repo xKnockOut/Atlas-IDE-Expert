@@ -158,6 +158,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 ![Debuggen mit Atlas: Werte neben dem Code am Haltepunkt, Debug-Hover mit den Record-Feldern, Fenster Atlas Call Stack, Variables, Evaluate und Exceptions](docs/images/debugger.png)
 - **Schranke für Hinweise und Warnungen**, Schnellkorrekturen für Compilermeldungen, Wächter für den Release-Build
+- **Ablauf des Builds auf einen Blick:** unter der Zusammenfassung nach dem Build eine Zeile je Schritt (laufendes Programm, Projektaufgaben, Prüfung vor dem Compile, Release-Wächter, Compile) mit Ergebnis und Dauer; bei Erfolg auf eine Zeile eingeklappt, bei Befund oder Abbruch offen, die Schritte nach einem Abbruch als „nicht gelaufen“; `get_last_build` liefert sie als `steps`
 - **Strenge der Prüfung je Branch:** `main` und Release-Branches brechen den Compile bei Fehlern ab, Feature-Branches melden nur oder prüfen gar nicht; im Team einheitlich in der `atlas.json` des Projekts (`build.gateByBranch`)
 - **Laufendes Programm vor dem Build beenden** statt F2039 am Ende des Builds
 - **Projektoptionen vergleichen:** *Atlas › Build › Projektoptionen vergleichen …* stellt die Optionen aller Konfigurationen und Plattformen nebeneinander (eine Zeile je Option, eine Spalte je Konfiguration und Plattform, der wirksame Wert in der Zelle, die Herkunft im Hover), markiert Abweichungen, bietet „nur Abweichungen“ und eine Suche und vergleicht zwei Projekte der Projektgruppe in derselben Tabelle; nur lesend, Ändern bleibt in den Projektoptionen der IDE

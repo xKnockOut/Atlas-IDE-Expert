@@ -28,6 +28,17 @@ type
     /// <summary>Das Feld steps der Meldung an den Server; optionale Felder nur mit Wert.</summary>
     [Test]
     procedure JsonForServer;
+    /// <summary>Settled: Lief der Teilnehmer, behält ein gemeldetes Ergebnis und bekommt die gemessene Dauer;
+    /// bricht er ab, ist es Cancelled; lief er nicht, Skipped ohne Dauer. Eine eigene Dauer bleibt.</summary>
+    [Test]
+    procedure SettledFollowsRunAndCancel;
+    /// <summary>Der Ablaufspeicher: Schritte vor dem Compile warten je Projekt (Großschreibung egal) und werden
+    /// mit dem Compile zum Ablauf; Add hängt an den letzten Ablauf.</summary>
+    [Test]
+    procedure RunLogFinishesPendingSteps;
+    /// <summary>Nach einem Abbruch erscheint der Compile als nicht gelaufen; das Wartende ist weg.</summary>
+    [Test]
+    procedure RunLogCancelledSkipsCompile;
   end;
 
 implementation
@@ -103,6 +114,71 @@ begin
       '{"id":"compile","name":"Compile","result":"skipped","text":""}]', mJson.ToJSON([]));
   finally
     mJson.Free;
+  end;
+end;
+
+procedure TAtlasBuildStepsTests.SettledFollowsRunAndCancel;
+var
+  mBase, mStep: TAtlasBuildStep;
+begin
+  mBase := TAtlasBuildStep.Make('gate', 'Prüfung', TAtlasBuildStepResult.Finding, 'Hinweis');
+  mStep := TAtlasBuildStepList.Settled(mBase, True, False, 250);
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Finding), Ord(mStep.Result), 'gemeldetes Ergebnis bleibt');
+  Assert.AreEqual(Int64(250), mStep.DurationMs, 'gemessene Dauer');
+  mStep := TAtlasBuildStepList.Settled(mBase.Took(90), True, False, 250);
+  Assert.AreEqual(Int64(90), mStep.DurationMs, 'eigene Dauer bleibt');
+  mStep := TAtlasBuildStepList.Settled(mBase, True, True, 250);
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Cancelled), Ord(mStep.Result), 'Abbruch');
+  mStep := TAtlasBuildStepList.Settled(mBase.Took(90), False, False, 250);
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Skipped), Ord(mStep.Result), 'nicht gelaufen');
+  Assert.AreEqual(Int64(-1), mStep.DurationMs, 'ohne Dauer');
+end;
+
+procedure TAtlasBuildStepsTests.RunLogFinishesPendingSteps;
+var
+  mLog: TAtlasBuildRunLog;
+  mSteps: TAtlasBuildSteps;
+begin
+  mLog := TAtlasBuildRunLog.Create;
+  try
+    Assert.AreEqual(0, Integer(Length(mLog.StepsOf('C:\P\App.dproj'))), 'ohne Lauf nichts');
+    mLog.Pend('C:\P\App.dproj', TAtlasBuildSteps.Create(
+      TAtlasBuildStep.Make('gate', 'Prüfung', TAtlasBuildStepResult.Passed, '').Took(40)));
+    Assert.AreEqual(0, Integer(Length(mLog.StepsOf('C:\P\App.dproj'))), 'Wartendes ist noch kein Ablauf');
+    mSteps := mLog.Finished('c:\p\app.dproj', False, 1200);
+    Assert.AreEqual(2, Integer(Length(mSteps)));
+    Assert.AreEqual('compile', mSteps[1].Id);
+    Assert.AreEqual(Ord(TAtlasBuildStepResult.Finding), Ord(mSteps[1].Result), 'Fehlschlag ist Befund');
+    Assert.AreEqual(Int64(1200), mSteps[1].DurationMs);
+    Assert.AreEqual(2, Integer(Length(mLog.StepsOf('C:\P\APP.DPROJ'))), 'Ablauf gemerkt');
+    mLog.Add('C:\P\App.dproj', TAtlasBuildStep.Make('tests', 'Tests', TAtlasBuildStepResult.Passed, '3/3'));
+    Assert.AreEqual(3, Integer(Length(mLog.StepsOf('C:\P\App.dproj'))));
+    mSteps := mLog.Finished('C:\P\App.dproj', True, 5);
+    Assert.AreEqual(1, Integer(Length(mSteps)), 'neuer Lauf ersetzt den Ablauf; nichts wartete');
+    Assert.AreEqual(Ord(TAtlasBuildStepResult.Passed), Ord(mSteps[0].Result));
+  finally
+    mLog.Free;
+  end;
+end;
+
+procedure TAtlasBuildStepsTests.RunLogCancelledSkipsCompile;
+var
+  mLog: TAtlasBuildRunLog;
+  mSteps: TAtlasBuildSteps;
+begin
+  mLog := TAtlasBuildRunLog.Create;
+  try
+    mLog.Pend('C:\P\App.dproj', TAtlasBuildSteps.Create(
+      TAtlasBuildStep.Make('gate', 'Prüfung', TAtlasBuildStepResult.Passed, '')));
+    mSteps := mLog.Cancelled('C:\P\App.dproj', TAtlasBuildSteps.Create(
+      TAtlasBuildStep.Make('gate', 'Prüfung', TAtlasBuildStepResult.Cancelled, '1 Fehler')));
+    Assert.AreEqual(2, Integer(Length(mSteps)));
+    Assert.AreEqual(Ord(TAtlasBuildStepResult.Skipped), Ord(mSteps[1].Result), 'Compile nicht gelaufen');
+    Assert.AreEqual(2, Integer(Length(mLog.StepsOf('C:\P\App.dproj'))), 'Ablauf gemerkt');
+    mSteps := mLog.Finished('C:\P\App.dproj', True, 7);
+    Assert.AreEqual(1, Integer(Length(mSteps)), 'Wartendes ist mit dem Abbruch weg');
+  finally
+    mLog.Free;
   end;
 end;
 

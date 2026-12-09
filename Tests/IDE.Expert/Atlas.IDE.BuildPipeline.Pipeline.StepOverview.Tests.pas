@@ -22,9 +22,13 @@ type
     /// <summary>Ohne Schritte keine Zeilen; ein einzelner nicht gelaufener Schritt behält seinen Namen.</summary>
     [Test]
     procedure EmptyAndSingleSkipped;
-    /// <summary>Dauer mit einer Nachkommastelle, Komma oder Punkt, gerundet.</summary>
+    /// <summary>Ansicht eines bewerteten Builds: Zeilen, Zahl und Dauer, gezeigt und offen, Ablehnung durch Atlas.
+    /// </summary>
     [Test]
-    procedure SecondsRoundToTenths;
+    procedure ViewFollowsVerdictAndSteps;
+    /// <summary>Ansicht nach einem Abbruch: immer gezeigt und offen; ohne Schritte nichts.</summary>
+    [Test]
+    procedure CancelledViewIsAlwaysOpen;
     /// <summary>Gezeigt wird der Ablauf mit build.summary, bei Atlas' Ablehnung und bei Befund oder Abbruch eines
     /// Teilnehmers; offen bei jedem Befund, auch des Compiles, sonst eingeklappt.</summary>
     [Test]
@@ -35,7 +39,9 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Steps,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.StepOverview;
 
 function Step(const AId: string; AResult: TAtlasBuildStepResult): TAtlasBuildStep;
@@ -53,7 +59,7 @@ begin
   Assert.AreEqual(Ord(TAtlasStepMark.Passed), Ord(mRows[0].Mark));
   Assert.AreEqual(Ord(TAtlasStepMark.Finding), Ord(mRows[1].Mark));
   Assert.AreEqual(Ord(TAtlasStepMark.Failed), Ord(mRows[2].Mark));
-  Assert.AreEqual('b', mRows[1].Step.Id);
+  Assert.AreEqual('b', mRows[1].Id);
 end;
 
 procedure TAtlasStepOverviewTests.SkippedStepsShareOneRow;
@@ -78,14 +84,40 @@ begin
   Assert.AreEqual('Name x', mRows[0].Names);
 end;
 
-procedure TAtlasStepOverviewTests.SecondsRoundToTenths;
+procedure TAtlasStepOverviewTests.ViewFollowsVerdictAndSteps;
+var
+  mVerdict: TAtlasBuildVerdict;
+  mView: TAtlasStepView;
 begin
-  Assert.AreEqual('0,6 s', TAtlasStepOverview.Seconds(600, True));
-  Assert.AreEqual('41,2 s', TAtlasStepOverview.Seconds(41200, True));
-  Assert.AreEqual('3.1 s', TAtlasStepOverview.Seconds(3140, False));
-  Assert.AreEqual('3,2 s', TAtlasStepOverview.Seconds(3150, True), 'aufgerundet');
-  Assert.AreEqual('0,0 s', TAtlasStepOverview.Seconds(40, True));
-  Assert.AreEqual('125,0 s', TAtlasStepOverview.Seconds(125000, True));
+  mVerdict := Default(TAtlasBuildVerdict);
+  mView := TAtlasStepOverview.View(TAtlasBuildSteps.Create(Step('a', TAtlasBuildStepResult.Passed).Took(600),
+    Step('b', TAtlasBuildStepResult.Passed).Took(3100)), True, mVerdict);
+  Assert.AreEqual(2, Integer(Length(mView.Rows)));
+  Assert.AreEqual(2, mView.Count);
+  Assert.AreEqual(3700, Integer(mView.TotalMs));
+  Assert.IsTrue(mView.Shown, 'build.summary an');
+  Assert.IsFalse(mView.Open, 'bei Erfolg eingeklappt');
+  Assert.IsFalse(mView.Rejected);
+  mVerdict.Reason := TAtlasBuildVerdictReason.ZeroHints;
+  mView := TAtlasStepOverview.View(TAtlasBuildSteps.Create(Step('a', TAtlasBuildStepResult.Passed)), False, mVerdict);
+  Assert.IsTrue(mView.Rejected, 'build.zeroHints lehnt ab');
+  Assert.IsTrue(mView.Shown, 'auch mit build.summary aus');
+  mVerdict.Reason := TAtlasBuildVerdictReason.CompilerFailed;
+  mView := TAtlasStepOverview.View(TAtlasBuildSteps.Create(Step('a', TAtlasBuildStepResult.Passed)), False, mVerdict);
+  Assert.IsFalse(mView.Rejected, 'ein gescheiterter Compile ist keine Ablehnung durch Atlas');
+  Assert.IsFalse(mView.Shown);
+end;
+
+procedure TAtlasStepOverviewTests.CancelledViewIsAlwaysOpen;
+var
+  mView: TAtlasStepView;
+begin
+  mView := TAtlasStepOverview.CancelledView(TAtlasBuildSteps.Create(Step('gate', TAtlasBuildStepResult.Cancelled),
+    Step('compile', TAtlasBuildStepResult.Skipped)));
+  Assert.IsTrue(mView.Shown);
+  Assert.IsTrue(mView.Open);
+  Assert.AreEqual(2, Integer(Length(mView.Rows)));
+  Assert.IsFalse(TAtlasStepOverview.CancelledView(nil).Shown, 'ohne Schritte nichts');
 end;
 
 procedure TAtlasStepOverviewTests.ShownAndOpenByOutcome;

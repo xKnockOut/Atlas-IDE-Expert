@@ -61,7 +61,8 @@ const
 const
   cExplainTool = 'explain_compiler_message';
 
-/// <summary>result von get_last_build: success, failed oder cancelled (kein Compile, weil ein Teilnehmer abbrach).</summary>
+/// <summary>result von get_last_build: success, failed oder cancelled (kein Compile, weil ein Teilnehmer
+/// abbrach).</summary>
 function ResultText(const ABuild: TIdeBuild): string;
 begin
   if ABuild.Cancelled then

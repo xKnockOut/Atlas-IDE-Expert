@@ -1,38 +1,24 @@
 ﻿unit Atlas.IDE.BuildPipeline.Pipeline.StepOverview;
 
 // Zeilen der Schrittübersicht eines Builds (#2302), die Entscheidungen ohne IDE: Aus den Schritten der Teilnehmer
-// (Atlas.Plugin.Build.Steps) werden die Zeilen der Zusammenfassung. Nicht gelaufene Schritte nach einem Abbruch
-// stehen in einer Zeile; wann der Ablauf gezeigt wird und ob offen oder eingeklappt, entscheidet Shown und Open.
-// Texte und die Ausgabe ins Meldungsfenster liegen in Hosting.Summary.
+// (Atlas.Plugin.Build.Steps) werden die Zeilen der Zusammenfassung und die Ansicht (Atlas.IDE.BuildPipeline.
+// Pipeline.Contract.StepOverview). Nicht gelaufene Schritte nach einem Abbruch stehen in einer Zeile; wann der Ablauf
+// gezeigt wird und ob offen oder eingeklappt, entscheidet View. Texte und die Ausgabe ins Meldungsfenster liegen im
+// Hosting (Hosting.Steps, Hosting.Summary).
 
 interface
 
-{$SCOPEDENUMS ON}
-
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Steps;
+  Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Build.Steps,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview;
 
 type
-  /// <summary>Passed = ✓, Finding = ! (lief mit Befund weiter), Failed = ✗ (hat abgebrochen), NotRun = ·.</summary>
-  TAtlasStepMark = (Passed, Finding, Failed, NotRun);
-
-  TAtlasStepRow = record
-    Mark: TAtlasStepMark;
-    /// <summary>Der Schritt der Zeile; bei NotRun der erste nicht gelaufene.</summary>
-    Step: TAtlasBuildStep;
-    /// <summary>Nur bei NotRun: Namen aller nicht gelaufenen Schritte, durch Komma getrennt.</summary>
-    Names: string;
-  end;
-
-  TAtlasStepRows = TArray<TAtlasStepRow>;
-
   TAtlasStepOverview = class
   public
     /// <summary>Zeilen in der Reihenfolge des Ablaufs; aufeinanderfolgende nicht gelaufene Schritte in einer.</summary>
     class function Rows(const ASteps: TAtlasBuildSteps): TAtlasStepRows; static;
-    /// <summary>Dauer als „0,6 s“ (ADecimalComma) bzw. „0.6 s“, auf Zehntel gerundet.</summary>
-    class function Seconds(ADurationMs: Int64; ADecimalComma: Boolean): string; static;
     /// <summary>Zeigt die Zusammenfassung den Ablauf? Mit build.summary (ASummary), wenn Atlas den Build ablehnt
     /// (ARejected) und bei Befund oder Abbruch eines Teilnehmers (nicht beim Compile: seine Fehler stehen im
     /// Meldungsfenster); ohne Schritte nie.</summary>
@@ -40,6 +26,11 @@ type
     /// <summary>Offen (die Zeilen stehen im Meldungsfenster) bei Befund oder Abbruch eines Schritts, auch des
     /// Compiles, sonst eingeklappt unter einer Kopfzeile.</summary>
     class function Open(const ASteps: TAtlasBuildSteps): Boolean; static;
+    /// <summary>Ansicht für die Zusammenfassung eines bewerteten Builds (ASummary = build.summary).</summary>
+    class function View(const ASteps: TAtlasBuildSteps; ASummary: Boolean;
+      const AVerdict: TAtlasBuildVerdict): TAtlasStepView; static;
+    /// <summary>Ansicht nach einem Abbruch vor dem Compile: immer gezeigt und offen.</summary>
+    class function CancelledView(const ASteps: TAtlasBuildSteps): TAtlasStepView; static;
   end;
 
 implementation
@@ -65,27 +56,19 @@ begin
     end;
     mRow := Default(TAtlasStepRow);
     mRow.Mark := cMarks[mStep.Result];
-    mRow.Step := mStep;
+    mRow.Id := mStep.Id;
+    mRow.Name := mStep.Name;
+    mRow.Text := mStep.Text;
+    mRow.DurationMs := mStep.DurationMs;
+    mRow.FileName := mStep.FileName;
+    mRow.Line := mStep.Line;
+    mRow.Column := mStep.Column;
     if mStep.Result = TAtlasBuildStepResult.Skipped then
     begin
       mRow.Names := mStep.Name;
     end;
     Result := Result + [mRow];
   end;
-end;
-
-class function TAtlasStepOverview.Seconds(ADurationMs: Int64; ADecimalComma: Boolean): string;
-var
-  mTenths: Int64;
-  mSeparator: string;
-begin
-  mTenths := (ADurationMs + 50) div 100;
-  mSeparator := '.';
-  if ADecimalComma then
-  begin
-    mSeparator := ',';
-  end;
-  Result := IntToStr(mTenths div 10) + mSeparator + IntToStr(mTenths mod 10) + ' s';
 end;
 
 /// <summary>Hat ein Teilnehmer vor dem Compile Befunde oder abgebrochen?</summary>
@@ -112,6 +95,31 @@ end;
 class function TAtlasStepOverview.Open(const ASteps: TAtlasBuildSteps): Boolean;
 begin
   Result := TAtlasBuildStepList.NeedsAttention(ASteps);
+end;
+
+/// <summary>Ansicht mit den Zeilen und der Zahl und Dauer der Schritte.</summary>
+function ViewOf(const ASteps: TAtlasBuildSteps): TAtlasStepView;
+begin
+  Result := Default(TAtlasStepView);
+  Result.Rows := TAtlasStepOverview.Rows(ASteps);
+  Result.Count := Length(ASteps);
+  Result.TotalMs := TAtlasBuildStepList.TotalMs(ASteps);
+end;
+
+class function TAtlasStepOverview.View(const ASteps: TAtlasBuildSteps; ASummary: Boolean;
+  const AVerdict: TAtlasBuildVerdict): TAtlasStepView;
+begin
+  Result := ViewOf(ASteps);
+  Result.Rejected := AVerdict.Reason in [TAtlasBuildVerdictReason.WarningsAsErrors, TAtlasBuildVerdictReason.ZeroHints];
+  Result.Shown := Shown(ASteps, ASummary, Result.Rejected);
+  Result.Open := Open(ASteps);
+end;
+
+class function TAtlasStepOverview.CancelledView(const ASteps: TAtlasBuildSteps): TAtlasStepView;
+begin
+  Result := ViewOf(ASteps);
+  Result.Shown := Length(ASteps) > 0;
+  Result.Open := True;
 end;
 
 end.

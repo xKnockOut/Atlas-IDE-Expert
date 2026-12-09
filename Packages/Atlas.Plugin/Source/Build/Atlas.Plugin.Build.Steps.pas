@@ -12,7 +12,8 @@ interface
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  System.Generics.Collections;
 
 type
   /// <summary>Passed = ohne Befund, Finding = lief mit Befund weiter, Cancelled = hat den Build abgebrochen,
@@ -64,6 +65,34 @@ type
     /// <summary>Schritte als steps-Feld der Meldung an den Server: id, name, result, text, detail (nur gesetzt),
     /// durationMs (nur gemessen), file, line, column (nur mit Fundstelle).</summary>
     class function ToJson(const ASteps: TAtlasBuildSteps): TJSONArray; static;
+    /// <summary>Schritt eines Teilnehmers im Ablauf: ARan = er lief (sonst Skipped ohne Dauer), ACancelled = er hat
+    /// abgebrochen (Cancelled); eine nicht gemeldete Dauer (kleiner null) wird AElapsedMs.</summary>
+    class function Settled(const AStep: TAtlasBuildStep; ARan, ACancelled: Boolean;
+      AElapsedMs: Int64): TAtlasBuildStep; static;
+  end;
+
+  /// <summary>Ablauf der Builds je Projekt (Großschreibung): Schritte vor dem Compile warten, bis das Projekt endet
+  /// oder abbricht, und werden dann mit dem Compile zum Ablauf des letzten Builds.</summary>
+  TAtlasBuildRunLog = class
+  private
+    FPending: TDictionary<string, TAtlasBuildSteps>;
+    FRuns: TDictionary<string, TAtlasBuildSteps>;
+    class function KeyOf(const AFileName: string): string; static;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Schritte vor dem Compile von AFileName merken.</summary>
+    procedure Pend(const AFileName: string; const ASteps: TAtlasBuildSteps);
+    /// <summary>Compile von AFileName ist abgebrochen: ASteps und der Compile als nicht gelaufen werden der Ablauf;
+    /// liefert ihn.</summary>
+    function Cancelled(const AFileName: string; const ASteps: TAtlasBuildSteps): TAtlasBuildSteps;
+    /// <summary>Compile von AFileName ist zu Ende: das Wartende und der Compile werden der Ablauf; liefert ihn.
+    /// </summary>
+    function Finished(const AFileName: string; ASucceeded: Boolean; ADurationMs: Int64): TAtlasBuildSteps;
+    /// <summary>Ablauf des letzten Builds von AFileName; nil ohne.</summary>
+    function StepsOf(const AFileName: string): TAtlasBuildSteps;
+    /// <summary>Hängt AStep an den Ablauf des letzten Builds von AFileName.</summary>
+    procedure Add(const AFileName: string; const AStep: TAtlasBuildStep);
   end;
 
 implementation
@@ -97,6 +126,69 @@ function TAtlasBuildStep.Took(ADurationMs: Int64): TAtlasBuildStep;
 begin
   Result := Self;
   Result.DurationMs := ADurationMs;
+end;
+
+{ TAtlasBuildRunLog }
+
+constructor TAtlasBuildRunLog.Create;
+begin
+  inherited Create;
+  FPending := TDictionary<string, TAtlasBuildSteps>.Create;
+  FRuns := TDictionary<string, TAtlasBuildSteps>.Create;
+end;
+
+destructor TAtlasBuildRunLog.Destroy;
+begin
+  FRuns.Free;
+  FPending.Free;
+  inherited;
+end;
+
+class function TAtlasBuildRunLog.KeyOf(const AFileName: string): string;
+begin
+  Result := UpperCase(AFileName);
+end;
+
+procedure TAtlasBuildRunLog.Pend(const AFileName: string; const ASteps: TAtlasBuildSteps);
+begin
+  FPending.AddOrSetValue(KeyOf(AFileName), ASteps);
+end;
+
+function TAtlasBuildRunLog.Cancelled(const AFileName: string; const ASteps: TAtlasBuildSteps): TAtlasBuildSteps;
+begin
+  Result := ASteps +
+    [TAtlasBuildStep.Make(TAtlasBuildStepList.cCompileId, 'Compile', TAtlasBuildStepResult.Skipped, '')];
+  FPending.Remove(KeyOf(AFileName));
+  FRuns.AddOrSetValue(KeyOf(AFileName), Result);
+end;
+
+function TAtlasBuildRunLog.Finished(const AFileName: string; ASucceeded: Boolean;
+  ADurationMs: Int64): TAtlasBuildSteps;
+var
+  mResult: TAtlasBuildStepResult;
+begin
+  Result := nil;
+  FPending.TryGetValue(KeyOf(AFileName), Result);
+  FPending.Remove(KeyOf(AFileName));
+  mResult := TAtlasBuildStepResult.Passed;
+  if not ASucceeded then
+  begin
+    mResult := TAtlasBuildStepResult.Finding;
+  end;
+  Result := Result +
+    [TAtlasBuildStep.Make(TAtlasBuildStepList.cCompileId, 'Compile', mResult, '').Took(ADurationMs)];
+  FRuns.AddOrSetValue(KeyOf(AFileName), Result);
+end;
+
+function TAtlasBuildRunLog.StepsOf(const AFileName: string): TAtlasBuildSteps;
+begin
+  Result := nil;
+  FRuns.TryGetValue(KeyOf(AFileName), Result);
+end;
+
+procedure TAtlasBuildRunLog.Add(const AFileName: string; const AStep: TAtlasBuildStep);
+begin
+  FRuns.AddOrSetValue(KeyOf(AFileName), StepsOf(AFileName) + [AStep]);
 end;
 
 { TAtlasBuildStepList }
@@ -176,6 +268,26 @@ begin
       mItem.AddPair('column', TJSONNumber.Create(mStep.Column));
     end;
     Result.AddElement(mItem);
+  end;
+end;
+
+class function TAtlasBuildStepList.Settled(const AStep: TAtlasBuildStep; ARan, ACancelled: Boolean;
+  AElapsedMs: Int64): TAtlasBuildStep;
+begin
+  Result := AStep;
+  if not ARan then
+  begin
+    Result.Result := TAtlasBuildStepResult.Skipped;
+    Result.DurationMs := -1;
+    Exit;
+  end;
+  if ACancelled then
+  begin
+    Result.Result := TAtlasBuildStepResult.Cancelled;
+  end;
+  if Result.DurationMs < 0 then
+  begin
+    Result.DurationMs := AElapsedMs;
   end;
 end;
 

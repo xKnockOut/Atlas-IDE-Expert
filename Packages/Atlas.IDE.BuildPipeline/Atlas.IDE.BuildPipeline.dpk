@@ -45,6 +45,7 @@ requires
 
 contains
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate in 'Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview in 'Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard in 'Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner in 'Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Plan in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Plan.pas',

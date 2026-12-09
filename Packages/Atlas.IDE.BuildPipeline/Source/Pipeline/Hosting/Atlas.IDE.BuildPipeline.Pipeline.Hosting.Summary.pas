@@ -23,11 +23,13 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Build.Verdict;
+  Atlas.Plugin.Build.Verdict,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview;
 
 type
-  /// <summary>Schritte des Laufs eines Projekts (Atlas.Plugin.Build.Events: StepsOf).</summary>
-  TAtlasBuildStepsOfFunc = reference to function(const AProjectFile: string): TAtlasBuildSteps;
+  /// <summary>Ansicht des Ablaufs nach einem Abbruch von AProject; die Shell baut sie aus den Schritten der
+  /// Ereignisse (Root entscheidet).</summary>
+  TAtlasStepViewOfFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasStepView;
 
   TAtlasIdeBuildSummary = class
   public const
@@ -35,22 +37,22 @@ type
   public
     /// <summary>Kopfzeile der Zusammenfassung.</summary>
     class function Headline(const AProject: string; const AVerdict: TAtlasBuildVerdict): string; static;
-    /// <summary>Zusammenfassung in die Atlas-Gruppe; ASummary = build.summary; ASteps = Ablauf des Builds (#2302).
+    /// <summary>Zusammenfassung in die Atlas-Gruppe; ASummary = build.summary; AView = Ablauf des Builds (#2302).
     /// </summary>
     class procedure Report(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
-      const AVerdict: TAtlasBuildVerdict; ASummary: Boolean; const ASteps: TAtlasBuildSteps); static;
+      const AVerdict: TAtlasBuildVerdict; ASummary: Boolean; const AView: TAtlasStepView); static;
     /// <summary>Ablauf eines Builds, den ein Teilnehmer abgebrochen hat, in die Atlas-Gruppe (nach der Meldung von
     /// Base).</summary>
-    class procedure ReportCancelled(const AProject: TAtlasCompileProject; const ASteps: TAtlasBuildSteps); static;
+    class procedure ReportCancelled(const AView: TAtlasStepView); static;
   end;
 
   /// <summary>Teilnehmer, der nach einem Abbruch vor dem Compile den Ablauf zeigt (#2302). Er reiht die Ausgabe in
   /// den Hauptthread ein: Base schreibt seine Meldung nach dem Ereignis.</summary>
   TAtlasIdeBuildStepsWatcher = class(TAtlasCompileParticipant)
   private
-    FStepsOf: TAtlasBuildStepsOfFunc;
+    FViewOf: TAtlasStepViewOfFunc;
   public
-    constructor Create(const AStepsOf: TAtlasBuildStepsOfFunc);
+    constructor Create(const AViewOf: TAtlasStepViewOfFunc);
     procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); override;
   end;
 
@@ -61,8 +63,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Build.Steps,
-  Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
@@ -86,10 +86,10 @@ var
   mText: string;
 begin
   mText := TAtlasBuildPipelineSteps.LineText(ARow);
-  if (ARow.Mark <> TAtlasStepMark.NotRun) and (ARow.Step.FileName <> '') and (ARow.Step.Line > 0) then
+  if (ARow.Mark <> TAtlasStepMark.NotRun) and (ARow.FileName <> '') and (ARow.Line > 0) then
   begin
-    AMessages.AddToolMessage(ARow.Step.FileName, mText, TAtlasIdeBuildSummary.cMessageGroup, ARow.Step.Line,
-      ARow.Step.Column, AParent, mRef, AGroup);
+    AMessages.AddToolMessage(ARow.FileName, mText, TAtlasIdeBuildSummary.cMessageGroup, ARow.Line, ARow.Column,
+      AParent, mRef, AGroup);
   end
   else if AParent <> nil then
   begin
@@ -101,20 +101,21 @@ begin
   end;
 end;
 
-/// <summary>Zeilen des Ablaufs; ohne AOpen als Kinder unter einer Kopfzeile („Ablauf: 6 Schritte, 47,8 s“).</summary>
+/// <summary>Zeilen des Ablaufs; eingeklappt als Kinder unter einer Kopfzeile („Ablauf: 6 Schritte, 47,8 s“).
+/// </summary>
 procedure AddSteps(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup;
-  const ASteps: TAtlasBuildSteps; AOpen: Boolean);
+  const AView: TAtlasStepView);
 var
   mRow: TAtlasStepRow;
   mParent: Pointer;
 begin
   mParent := nil;
-  if not AOpen then
+  if not AView.Open then
   begin
-    AMessages.AddToolMessage('', TAtlasBuildPipelineSteps.RunHeadline(Length(ASteps),
-      TAtlasBuildStepList.TotalMs(ASteps)), TAtlasIdeBuildSummary.cMessageGroup, 0, 0, nil, mParent, AGroup);
+    AMessages.AddToolMessage('', TAtlasBuildPipelineSteps.RunHeadline(AView.Count, AView.TotalMs),
+      TAtlasIdeBuildSummary.cMessageGroup, 0, 0, nil, mParent, AGroup);
   end;
-  for mRow in TAtlasStepOverview.Rows(ASteps) do
+  for mRow in AView.Rows do
   begin
     AddStepLine(AMessages, AGroup, mRow, mParent);
   end;
@@ -155,19 +156,15 @@ end;
 
 class procedure TAtlasIdeBuildSummary.Report(const AMessages: TArray<TAtlasCompilerMessage>;
   const AProject: TAtlasCompileProject; const AVerdict: TAtlasBuildVerdict; ASummary: Boolean;
-  const ASteps: TAtlasBuildSteps);
+  const AView: TAtlasStepView);
 var
   mMessages: IOTAMessageServices;
   mGroup: IOTAMessageGroup;
   mLineRef: Pointer;
   mTarget: TAtlasCompilerMessage;
-  mRejected, mShowSteps: Boolean;
   mText: string;
 begin
-  mRejected := (AVerdict.Reason = TAtlasBuildVerdictReason.WarningsAsErrors) or
-    (AVerdict.Reason = TAtlasBuildVerdictReason.ZeroHints);
-  mShowSteps := TAtlasStepOverview.Shown(ASteps, ASummary, mRejected);
-  if not (ASummary or mRejected or mShowSteps) then
+  if not (ASummary or AView.Rejected or AView.Shown) then
   begin
     Exit;
   end;
@@ -188,47 +185,43 @@ begin
     mMessages.AddToolMessage(mTarget.FileName, mText, TAtlasCompilerMessages.SeverityText(mTarget.Severity),
       mTarget.Line, mTarget.Column, nil, mLineRef, mGroup);
   end;
-  if mShowSteps then
+  if AView.Shown then
   begin
-    AddSteps(mMessages, mGroup, TAtlasBuildPipelineSteps.Localized(ASteps, AProject),
-      TAtlasStepOverview.Open(ASteps));
+    AddSteps(mMessages, mGroup, AView);
   end;
   // Nur ein Build, den Atlas anders bewertet als der Compiler, holt die Gruppe nach vorn.
-  if mRejected then
+  if AView.Rejected then
   begin
     mMessages.ShowMessageView(mGroup);
   end;
 end;
 
-class procedure TAtlasIdeBuildSummary.ReportCancelled(const AProject: TAtlasCompileProject;
-  const ASteps: TAtlasBuildSteps);
+class procedure TAtlasIdeBuildSummary.ReportCancelled(const AView: TAtlasStepView);
 var
   mMessages: IOTAMessageServices;
 begin
-  if (Length(ASteps) = 0) or not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
+  if not AView.Shown or not Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
   begin
     Exit;
   end;
-  AddSteps(mMessages, AtlasGroup(mMessages), TAtlasBuildPipelineSteps.Localized(ASteps, AProject), True);
+  AddSteps(mMessages, AtlasGroup(mMessages), AView);
 end;
 
 { TAtlasIdeBuildStepsWatcher }
 
-constructor TAtlasIdeBuildStepsWatcher.Create(const AStepsOf: TAtlasBuildStepsOfFunc);
+constructor TAtlasIdeBuildStepsWatcher.Create(const AViewOf: TAtlasStepViewOfFunc);
 begin
   inherited Create;
-  FStepsOf := AStepsOf;
+  FViewOf := AViewOf;
 end;
 
 procedure TAtlasIdeBuildStepsWatcher.CompileCancelled(const AProject: TAtlasCompileProject;
   const AReason: string);
 var
-  mProject: TAtlasCompileProject;
-  mSteps: TAtlasBuildSteps;
+  mView: TAtlasStepView;
 begin
-  mProject := AProject;
-  mSteps := FStepsOf(AProject.FileName);
-  if Length(mSteps) = 0 then
+  mView := FViewOf(AProject);
+  if not mView.Shown then
   begin
     Exit;
   end;
@@ -236,7 +229,7 @@ begin
   TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
     procedure
     begin
-      TAtlasIdeBuildSummary.ReportCancelled(mProject, mSteps);
+      TAtlasIdeBuildSummary.ReportCancelled(mView);
     end);
 end;
 

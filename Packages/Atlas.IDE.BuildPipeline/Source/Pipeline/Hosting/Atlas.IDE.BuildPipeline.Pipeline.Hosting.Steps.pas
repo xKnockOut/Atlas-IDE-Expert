@@ -13,7 +13,7 @@ uses
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
-  Atlas.IDE.BuildPipeline.Pipeline.StepOverview;
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview;
 
 type
   TAtlasBuildPipelineSteps = class
@@ -37,6 +37,8 @@ type
     class function LineText(const ARow: TAtlasStepRow): string; static;
     /// <summary>Kopfzeile des eingeklappten Ablaufs: „Ablauf: 6 Schritte, 47,8 s“.</summary>
     class function RunHeadline(AStepCount: Integer; ATotalMs: Int64): string; static;
+    /// <summary>Dauer als „0,6 s“ (Komma in der deutschen Oberfläche, sonst Punkt), auf Zehntel gerundet.</summary>
+    class function Seconds(ADurationMs: Int64): string; static;
   end;
 
 implementation
@@ -50,10 +52,22 @@ uses
 
 const
   cMarks: array[TAtlasStepMark] of string = ('✓', '!', '✗', '·');
+  cMsPerTenth = 100;
+  cHalfTenthMs = 50;
+  cTenthsPerSecond = 10;
 
-function DecimalComma: Boolean;
+class function TAtlasBuildPipelineSteps.Seconds(ADurationMs: Int64): string;
+var
+  mTenths: Int64;
+  mSeparator: string;
 begin
-  Result := TAtlasStrings.Language = TAtlasLanguage.German;
+  mTenths := (ADurationMs + cHalfTenthMs) div cMsPerTenth;
+  mSeparator := '.';
+  if TAtlasStrings.Language = TAtlasLanguage.German then
+  begin
+    mSeparator := ',';
+  end;
+  Result := IntToStr(mTenths div cTenthsPerSecond) + mSeparator + IntToStr(mTenths mod cTenthsPerSecond) + ' s';
 end;
 
 /// <summary>Stufe mit Branch, wenn sie aus der Zuordnung kommt: „block, main“.</summary>
@@ -66,7 +80,7 @@ begin
   end;
 end;
 
-function Base(AId: string; ATextId: TAtlasBuildPipelineTextId; const ALevel: TAtlasGateLevel): TAtlasBuildStep;
+function Base(const AId: string; ATextId: TAtlasBuildPipelineTextId; const ALevel: TAtlasGateLevel): TAtlasBuildStep;
 begin
   Result := TAtlasBuildStep.Make(AId, TAtlasBuildPipelineTexts.Text(ATextId), TAtlasBuildStepResult.Passed, '')
     .WithDetail(LevelDetail(ALevel));
@@ -95,7 +109,7 @@ var
   mFiles: Integer;
 begin
   mFiles := DistinctFiles(AFindings);
-  if (Length(AFindings) = 1) then
+  if Length(AFindings) = 1 then
   begin
     Exit(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.StepGateFindingOne,
       [ExtractFileName(AFindings[0].FileName)]));
@@ -218,21 +232,21 @@ begin
   begin
     Exit(Result + TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.SummaryNotRun, [ARow.Names]));
   end;
-  Result := Result + ARow.Step.Name;
-  if ARow.Step.Text <> '' then
+  Result := Result + ARow.Name;
+  if ARow.Text <> '' then
   begin
-    Result := Result + ': ' + ARow.Step.Text;
+    Result := Result + ': ' + ARow.Text;
   end;
-  if ARow.Step.DurationMs >= 0 then
+  if ARow.DurationMs >= 0 then
   begin
-    Result := Result + '  ' + TAtlasStepOverview.Seconds(ARow.Step.DurationMs, DecimalComma);
+    Result := Result + '  ' + Seconds(ARow.DurationMs);
   end;
 end;
 
 class function TAtlasBuildPipelineSteps.RunHeadline(AStepCount: Integer; ATotalMs: Int64): string;
 begin
   Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.SummaryStepsHeader,
-    [AStepCount, TAtlasStepOverview.Seconds(ATotalMs, DecimalComma)]);
+    [AStepCount, Seconds(ATotalMs)]);
 end;
 
 end.

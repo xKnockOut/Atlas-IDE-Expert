@@ -46,15 +46,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Steps,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Build.RunningProgram.Plan,
   Atlas.IDE.Build.RunningProgram.Hosting.Steps;
-
-function PlanOf(const AProgram: string; const AProcesses: TArray<TAtlasRunningProcess>): TAtlasRunningProgramPlan;
-begin
-  Result := Default(TAtlasRunningProgramPlan);
-  Result.ProgramName := AProgram;
-  Result.Processes := AProcesses;
-end;
 
 procedure TAtlasRunningProgramStepsTests.SetUp;
 begin
@@ -71,7 +63,7 @@ procedure TAtlasRunningProgramStepsTests.StoppedPasses;
 var
   mStep: TAtlasBuildStep;
 begin
-  mStep := TAtlasRunningProgramSteps.Stopped(PlanOf('Kasse.exe', nil));
+  mStep := TAtlasRunningProgramSteps.Stopped('Kasse.exe');
   Assert.AreEqual('runningProgram', mStep.Id);
   Assert.AreEqual('Laufendes Programm', mStep.Name);
   Assert.AreEqual(Ord(TAtlasBuildStepResult.Passed), Ord(mStep.Result));
@@ -82,7 +74,7 @@ procedure TAtlasRunningProgramStepsTests.KeptIsAFinding;
 var
   mStep: TAtlasBuildStep;
 begin
-  mStep := TAtlasRunningProgramSteps.Kept(PlanOf('Kasse.exe', nil));
+  mStep := TAtlasRunningProgramSteps.Kept('Kasse.exe');
   Assert.AreEqual(Ord(TAtlasBuildStepResult.Finding), Ord(mStep.Result));
   Assert.AreEqual('Kasse.exe läuft weiter', mStep.Text);
 end;
@@ -100,8 +92,7 @@ procedure TAtlasRunningProgramStepsTests.LoadedPackageIsOnlyNoted;
 var
   mStep: TAtlasBuildStep;
 begin
-  mStep := TAtlasRunningProgramSteps.Package(PlanOf('Atlas.bpl', TArray<TAtlasRunningProcess>.Create(
-    TAtlasRunningProcess.Create(1, 'C:\a\bds.exe', 'bds.exe'), TAtlasRunningProcess.Create(2, 'C:\b\x.exe', 'x.exe'))));
+  mStep := TAtlasRunningProgramSteps.Package('Atlas.bpl', 'bds.exe, x.exe');
   Assert.AreEqual(Ord(TAtlasBuildStepResult.Passed), Ord(mStep.Result));
   Assert.AreEqual('Atlas.bpl geladen in bds.exe, x.exe', mStep.Text);
 end;
@@ -121,7 +112,7 @@ var
   mStep: TAtlasBuildStep;
 begin
   TAtlasStrings.Language := TAtlasLanguage.English;
-  mStep := TAtlasRunningProgramSteps.Stopped(PlanOf('Kasse.exe', nil));
+  mStep := TAtlasRunningProgramSteps.Stopped('Kasse.exe');
   Assert.AreEqual('Running program', mStep.Name);
   Assert.AreEqual('Kasse.exe stopped', mStep.Text);
 end;

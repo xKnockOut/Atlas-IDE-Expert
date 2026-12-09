@@ -49,7 +49,6 @@ uses
   Atlas.IDE.Build.Tasks.Runs,
   Atlas.IDE.Build.Tasks.RunFlow,
   Atlas.IDE.Build.Tasks.Projects,
-  Atlas.IDE.Build.Tasks.Plan,
   Atlas.IDE.Build.Tasks.Shortcuts;
 
 type
@@ -135,14 +134,7 @@ type
     FShortcuts: TAtlasTaskShortcuts;
     FLoaded: TLoaded;
     FHandlers: THandlers;
-    /// <summary>Schritt der letzten Entscheidung vor einem Compile (#2302); FHasStep = noch nicht abgeholt.</summary>
-    FStep: TAtlasBuildStep;
-    FHasStep: Boolean;
     procedure Refresh(AForce: Boolean);
-    /// <summary>Aufgaben von AProject und was sie vor dem Build tun; False, wenn Aufgaben aus sind oder der Compile
-    /// keine auslöst.</summary>
-    function PreBuildTasks(const AProject: TAtlasCompileProject; out ATasks: TAtlasTaskDefinitions;
-      out APlan: TAtlasTaskPreBuildPlan): Boolean;
     /// <summary>Die .groupproj, aus der AProject Aufgaben bekommt; '' ohne.</summary>
     function GroupFileOf(const AProject: string): string;
     procedure UpdateStatus(const AName: string);
@@ -184,11 +176,12 @@ type
     /// <summary>Aufgabe AName aus dem Menü starten; ein Grund für „nicht gestartet“ erscheint in der
     /// Meldungsansicht.</summary>
     procedure RunFromMenu(const AName: string);
-    /// <summary>Vor einem Compile (Compile-Ereignisse): True bricht ab, AReason für das Meldungsfenster.</summary>
-    function BeforeCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
-    /// <summary>Schritt für die Schrittübersicht (#2302): was der Build nach BeforeCompile mit den Aufgaben tat
-    /// (ARan); nicht gelaufen: Name, wenn es Aufgaben gibt. False ohne Aufgaben.</summary>
-    function StepReport(const AProject: TAtlasCompileProject; ARan: Boolean; out AStep: TAtlasBuildStep): Boolean;
+    /// <summary>Vor einem Compile (Compile-Ereignisse): True bricht ab, AReason für das Meldungsfenster. AStep ist
+    /// der Schritt für die Schrittübersicht (#2302), was der Build mit den Aufgaben tat; Id leer ohne Aufgaben.
+    /// ADecide = False entscheidet nichts und startet nichts (ein Teilnehmer davor hat abgebrochen): AStep ist dann
+    /// „nicht gelaufen“, wenn die Aufgaben vor dem Build etwas bewirkt hätten.</summary>
+    function BeforeCompile(const AProject: TAtlasCompileProject; ADecide: Boolean; out AReason: string;
+      out AStep: TAtlasBuildStep): Boolean;
     /// <summary>Einstellungen übernehmen (tasks.onlyFindings, Tasten).</summary>
     procedure ApplySettings;
     /// <summary>Läuft eine Aufgabe?</summary>
@@ -210,6 +203,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Build.Tasks.Definitions,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Build.Tasks.Plan,
   Atlas.IDE.Build.Tasks.PreBuild,
   Atlas.IDE.Build.Tasks.Steps,
   Atlas.IDE.Build.Tasks.Reports,
@@ -220,10 +214,12 @@ const
   cHistoryWhat = 'Verlauf der Projektaufgaben';
 
 type
-  /// <summary>Gibt CancelCompile an die Aufgaben weiter (die Ereignisse besitzen den Teilnehmer).</summary>
+  /// <summary>Gibt CancelCompile an die Aufgaben weiter (die Ereignisse besitzen den Teilnehmer) und merkt deren
+  /// Schritt für StepReport (#2302).</summary>
   TParticipant = class(TAtlasCompileParticipant)
   private
     FGet: TFunc<TAtlasTaskRunner>;
+    FStep: TAtlasBuildStep;
   public
     constructor Create(const AGet: TFunc<TAtlasTaskRunner>);
     function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; override;
@@ -244,18 +240,25 @@ var
   mTasks: TAtlasTaskRunner;
 begin
   AReason := '';
+  FStep := Default(TAtlasBuildStep);
   mTasks := FGet();
-  Result := (mTasks <> nil) and mTasks.BeforeCompile(AProject, AReason);
+  Result := (mTasks <> nil) and mTasks.BeforeCompile(AProject, True, AReason, FStep);
 end;
 
 function TParticipant.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
   out AStep: TAtlasBuildStep): Boolean;
 var
   mTasks: TAtlasTaskRunner;
+  mReason: string;
 begin
-  AStep := Default(TAtlasBuildStep);
+  AStep := FStep;
+  FStep := Default(TAtlasBuildStep);
   mTasks := FGet();
-  Result := (mTasks <> nil) and mTasks.StepReport(AProject, ARan, AStep);
+  if not ARan and (mTasks <> nil) then
+  begin
+    mTasks.BeforeCompile(AProject, False, mReason, AStep);
+  end;
+  Result := AStep.Id <> '';
 end;
 
 /// <summary>Lebt der Läufer noch? Hält nur den Merker, nicht den Läufer.</summary>
@@ -795,68 +798,46 @@ begin
   end;
 end;
 
-function TAtlasTaskRunner.PreBuildTasks(const AProject: TAtlasCompileProject; out ATasks: TAtlasTaskDefinitions;
-  out APlan: TAtlasTaskPreBuildPlan): Boolean;
+function TAtlasTaskRunner.BeforeCompile(const AProject: TAtlasCompileProject; ADecide: Boolean;
+  out AReason: string; out AStep: TAtlasBuildStep): Boolean;
 var
   mGlobal: TAtlasTaskBeforeBuild;
+  mTasks: TAtlasTaskDefinitions;
   mIssues: TArray<string>;
+  mPlan: TAtlasTaskPreBuildPlan;
+  mAction: TAtlasTaskPreBuildAction;
 begin
-  ATasks := nil;
-  APlan := Default(TAtlasTaskPreBuildPlan);
-  Result := TAtlasSettings.Current.TasksEnabled and TAtlasTaskPreBuild.Applies(AProject);
-  if not Result then
+  AReason := '';
+  AStep := Default(TAtlasBuildStep);
+  Result := False;
+  if not TAtlasSettings.Current.TasksEnabled or not TAtlasTaskPreBuild.Applies(AProject) then
   begin
     Exit;
   end;
   TAtlasTasks.TryBeforeBuild(TAtlasSettings.Current.TasksBeforeBuild, mGlobal);
   if SameText(AProject.FileName, FLoaded.Project) then
   begin
-    ATasks := TAtlasTasks.BeforeBuild(Definitions, mGlobal);
+    mTasks := TAtlasTasks.BeforeBuild(Definitions, mGlobal);
   end
   else
   begin
-    ATasks := TAtlasTasks.BeforeBuild(TAtlasTaskProjects.DefinitionsOf(AProject.FileName,
+    mTasks := TAtlasTasks.BeforeBuild(TAtlasTaskProjects.DefinitionsOf(AProject.FileName,
       GroupFileOf(AProject.FileName), mIssues), mGlobal);
   end;
-  APlan := TAtlasTaskPlan.PreBuild(ATasks, mGlobal);
-end;
-
-function TAtlasTaskRunner.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
-  out AStep: TAtlasBuildStep): Boolean;
-var
-  mTasks: TAtlasTaskDefinitions;
-  mPlan: TAtlasTaskPreBuildPlan;
-begin
-  AStep := Default(TAtlasBuildStep);
-  if ARan then
+  mPlan := TAtlasTaskPlan.PreBuild(mTasks, mGlobal);
+  if not ADecide then
   begin
-    Result := FHasStep;
-    AStep := FStep;
-    FHasStep := False;
-    Exit;
-  end;
-  Result := PreBuildTasks(AProject, mTasks, mPlan) and (mPlan.HasBlock or mPlan.HasWarn);
-  if Result then
-  begin
-    AStep := TAtlasTaskSteps.NotRun;
-  end;
-end;
-
-function TAtlasTaskRunner.BeforeCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
-var
-  mTasks: TAtlasTaskDefinitions;
-  mPlan: TAtlasTaskPreBuildPlan;
-  mAction: TAtlasTaskPreBuildAction;
-begin
-  AReason := '';
-  Result := False;
-  FHasStep := False;
-  if not PreBuildTasks(AProject, mTasks, mPlan) then
-  begin
+    if mPlan.HasBlock or mPlan.HasWarn then
+    begin
+      AStep := TAtlasTaskSteps.NotRun;
+    end;
     Exit;
   end;
   mAction := FFlow.PreBuild.Decide(AProject, mPlan.HasBlock, mPlan.HasWarn, TThread.GetTickCount64);
-  FHasStep := TAtlasTaskSteps.Decision(mAction, mPlan.Names, FStep);
+  if not TAtlasTaskSteps.Decision(mAction, mPlan.Names, AStep) then
+  begin
+    AStep := Default(TAtlasBuildStep);
+  end;
   case mAction of
     TAtlasTaskPreBuildAction.StartAndCancel:
       AReason := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.GateRunning, [mPlan.Names]);

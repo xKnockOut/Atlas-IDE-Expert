@@ -150,7 +150,8 @@ type
     Checked: string;
     Reported: string;
     Notified: Integer;
-    /// <summary>#2302: Schritt der Prüfung als Text „ran/Befunde“; leer, solange der Teilnehmer keinen meldet.</summary>
+    /// <summary>#2302: Schritt der Prüfung als Text „ran/Befunde“; leer, solange der Teilnehmer keinen meldet.
+    /// </summary>
     StepInfo: string;
     /// <summary>#2302: Ein Teilnehmer vor der Prüfung bricht jeden Compile ab.</summary>
     CancelBefore: Boolean;

@@ -7,8 +7,7 @@
 interface
 
 uses
-  Atlas.Plugin.Build.Steps,
-  Atlas.IDE.Build.RunningProgram.Plan;
+  Atlas.Plugin.Build.Steps;
 
 type
   TAtlasRunningProgramSteps = class
@@ -16,14 +15,14 @@ type
     cId = 'runningProgram';
   public
     /// <summary>Das Programm wurde beendet.</summary>
-    class function Stopped(const APlan: TAtlasRunningProgramPlan): TAtlasBuildStep; static;
+    class function Stopped(const AProgramName: string): TAtlasBuildStep; static;
     /// <summary>Die Rückfrage wurde verneint: Das Programm läuft weiter, der Build läuft wie bisher.</summary>
-    class function Kept(const APlan: TAtlasRunningProgramPlan): TAtlasBuildStep; static;
+    class function Kept(const AProgramName: string): TAtlasBuildStep; static;
     /// <summary>Beenden gescheitert; der Compile wurde abgebrochen (AReason steht im Meldungsfenster).</summary>
     class function NotStopped(const AReason: string): TAtlasBuildStep; static;
     /// <summary>Die BPL ist in anderen Prozessen geladen; beendet wird nie. Kein Befund: Der Hinweis steht schon im
     /// Meldungsfenster.</summary>
-    class function Package(const APlan: TAtlasRunningProgramPlan): TAtlasBuildStep; static;
+    class function Package(const AProgramName, AProcessNames: string): TAtlasBuildStep; static;
     /// <summary>Schritt eines Teilnehmers, der nicht lief: nur der Name.</summary>
     class function NotRun: TAtlasBuildStep; static;
   end;
@@ -44,16 +43,16 @@ begin
   Result := Make(TAtlasBuildStepResult.Skipped, '');
 end;
 
-class function TAtlasRunningProgramSteps.Stopped(const APlan: TAtlasRunningProgramPlan): TAtlasBuildStep;
+class function TAtlasRunningProgramSteps.Stopped(const AProgramName: string): TAtlasBuildStep;
 begin
   Result := Make(TAtlasBuildStepResult.Passed,
-    TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.StepStopped, [APlan.ProgramName]));
+    TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.StepStopped, [AProgramName]));
 end;
 
-class function TAtlasRunningProgramSteps.Kept(const APlan: TAtlasRunningProgramPlan): TAtlasBuildStep;
+class function TAtlasRunningProgramSteps.Kept(const AProgramName: string): TAtlasBuildStep;
 begin
   Result := Make(TAtlasBuildStepResult.Finding,
-    TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.StepKept, [APlan.ProgramName]));
+    TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.StepKept, [AProgramName]));
 end;
 
 class function TAtlasRunningProgramSteps.NotStopped(const AReason: string): TAtlasBuildStep;
@@ -61,10 +60,10 @@ begin
   Result := Make(TAtlasBuildStepResult.Cancelled, AReason);
 end;
 
-class function TAtlasRunningProgramSteps.Package(const APlan: TAtlasRunningProgramPlan): TAtlasBuildStep;
+class function TAtlasRunningProgramSteps.Package(const AProgramName, AProcessNames: string): TAtlasBuildStep;
 begin
   Result := Make(TAtlasBuildStepResult.Passed,
-    TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.StepPackage, [APlan.ProgramName, APlan.ProcessNames]));
+    TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.StepPackage, [AProgramName, AProcessNames]));
 end;
 
 end.

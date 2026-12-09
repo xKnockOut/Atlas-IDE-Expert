@@ -140,7 +140,7 @@ begin
       begin
         FMessage(TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.PackageLoaded,
           [mPlan.ProgramName, mPlan.ProcessNames]));
-        Note(TAtlasRunningProgramSteps.Package(mPlan));
+        Note(TAtlasRunningProgramSteps.Package(mPlan.ProgramName, mPlan.ProcessNames));
       end;
   end;
 end;
@@ -159,7 +159,7 @@ begin
       Exit(True);
     end;
   end;
-  Note(TAtlasRunningProgramSteps.Stopped(APlan));
+  Note(TAtlasRunningProgramSteps.Stopped(APlan.ProgramName));
   Result := False;
 end;
 
@@ -176,7 +176,7 @@ begin
       end;
   else
     // Nein: der Build läuft wie bisher.
-    Note(TAtlasRunningProgramSteps.Kept(APlan));
+    Note(TAtlasRunningProgramSteps.Kept(APlan.ProgramName));
     Result := False;
   end;
 end;

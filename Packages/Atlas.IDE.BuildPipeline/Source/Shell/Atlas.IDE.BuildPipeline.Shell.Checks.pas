@@ -46,6 +46,8 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Plan,
+  Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
@@ -80,13 +82,14 @@ begin
     end;
 end;
 
-/// <summary>Ablauf eines Projekts aus den Ereignissen von Base.</summary>
-function StepsOfEvents(AEvents: TAtlasCompileEvents): TAtlasBuildStepsOfFunc;
+/// <summary>Ansicht des Ablaufs nach einem Abbruch aus den Schritten, die Base zum Projekt kennt.</summary>
+function CancelledViewOf(AEvents: TAtlasCompileEvents): TAtlasStepViewOfFunc;
 begin
   Result :=
-    function(const AProjectFile: string): TAtlasBuildSteps
+    function(const AProject: TAtlasCompileProject): TAtlasStepView
     begin
-      Result := AEvents.StepsOf(AProjectFile);
+      Result := TAtlasStepOverview.CancelledView(
+        TAtlasBuildPipelineSteps.Localized(AEvents.StepsOf(AProject.FileName), AProject));
     end;
 end;
 
@@ -444,7 +447,7 @@ begin
   GGate := mGate;
   AEvents.Add(GGate);
   // Ablauf nach einem Abbruch (#2302): zuletzt, damit er die Schritte aller Teilnehmer vorfindet.
-  GSteps := TAtlasIdeBuildStepsWatcher.Create(StepsOfEvents(AEvents));
+  GSteps := TAtlasIdeBuildStepsWatcher.Create(CancelledViewOf(AEvents));
   AEvents.Add(GSteps);
 end;
 

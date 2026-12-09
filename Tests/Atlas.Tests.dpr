@@ -3014,6 +3014,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.Tests in 'IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.Tests.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Gate in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Gate.pas',
   Atlas.Plugin.Build.Verdict in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Verdict.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests in 'IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests.pas',

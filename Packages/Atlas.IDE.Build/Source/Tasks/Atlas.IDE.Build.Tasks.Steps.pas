@@ -64,6 +64,7 @@ begin
       end;
     TAtlasTaskPreBuildAction.Passed:
       AStep.Text := TAtlasTasksTexts.Text(TAtlasTasksTextId.StepPassed);
+    TAtlasTaskPreBuildAction.None: ;
   end;
 end;
 

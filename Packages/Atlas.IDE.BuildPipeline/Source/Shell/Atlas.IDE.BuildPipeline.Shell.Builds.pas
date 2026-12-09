@@ -57,7 +57,10 @@ uses
   Atlas.IDE.Base.Core.BuildPipeline,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner,
   Atlas.IDE.BuildPipeline.Pipeline.Plan,
+  Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary;
 
 var
@@ -167,13 +170,14 @@ begin
     end;
 end;
 
-/// <summary>Ablauf des Builds von AProjectFile (#2302): die Schritte der Teilnehmer und der Compile.</summary>
-function StepsOf(const AProjectFile: string): TAtlasBuildSteps;
+/// <summary>Ablauf des Builds von AProject (#2302): die Schritte der Teilnehmer und der Compile, mit Namen in der
+/// Sprache der Oberfläche.</summary>
+function StepsOf(const AProject: TAtlasCompileProject): TAtlasBuildSteps;
 begin
   Result := nil;
   if GEvents <> nil then
   begin
-    Result := GEvents.StepsOf(AProjectFile);
+    Result := TAtlasBuildPipelineSteps.Localized(GEvents.StepsOf(AProject.FileName), AProject);
   end;
 end;
 
@@ -186,16 +190,16 @@ var
   mProject: TAtlasCompileProject;
   mVerdict: TAtlasBuildVerdict;
   mFailure: string;
-  mSteps: TAtlasBuildSteps;
+  mView: TAtlasStepView;
 begin
   mMessages := AMessages;
   mProject := AProject;
   mVerdict := AVerdict;
-  mSteps := StepsOf(AProject.FileName);
+  mView := TAtlasStepOverview.View(StepsOf(AProject), TAtlasSettings.Current.BuildSummary, AVerdict);
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure
     begin
-      TAtlasIdeBuildSummary.Report(mMessages, mProject, mVerdict, TAtlasSettings.Current.BuildSummary, mSteps);
+      TAtlasIdeBuildSummary.Report(mMessages, mProject, mVerdict, TAtlasSettings.Current.BuildSummary, mView);
     end);
   for mFailure in TAtlasBuildPipeline.Announce(mMessages, mProject, mVerdict) do
   begin
