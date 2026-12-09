@@ -603,6 +603,7 @@
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.OptionSearch.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.Changes.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.UnitLookup.Tests.pas"/>
+        <DCCReference Include="Common\Projects\Atlas.Common.Projects.UnitSources.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.Facts.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.GroupProjects.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Packages.Tests.pas"/>

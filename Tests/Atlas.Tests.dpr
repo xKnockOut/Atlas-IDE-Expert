@@ -475,6 +475,7 @@ uses
   Rules.Builtin.Unresolved.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Unresolved.Tests.pas',
   Atlas.Common.Projects.UnitAliases.Tests in 'Common\Projects\Atlas.Common.Projects.UnitAliases.Tests.pas',
   Atlas.Common.Projects.UnitLookup.Tests in 'Common\Projects\Atlas.Common.Projects.UnitLookup.Tests.pas',
+  Atlas.Common.Projects.UnitSources.Tests in 'Common\Projects\Atlas.Common.Projects.UnitSources.Tests.pas',
   Atlas.Common.Projects.Facts.Tests in 'Common\Projects\Atlas.Common.Projects.Facts.Tests.pas',
   Atlas.Common.Projects.Options.Tests in 'Common\Projects\Atlas.Common.Projects.Options.Tests.pas',
   Atlas.Common.Projects.OptionCatalog.Tests in 'Common\Projects\Atlas.Common.Projects.OptionCatalog.Tests.pas',

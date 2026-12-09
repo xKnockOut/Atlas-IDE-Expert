@@ -49,6 +49,9 @@ type
     /// <summary>.pas-Dateien von AFolder, ungeteilt (#648: alle Units der Such- und Bibliothekspfade).</summary>
     class function PasFiles(const AFolder: string): TArray<string>; static;
     class function Exists(AFileName: string): Boolean; static;
+    /// <summary>Änderungszeit (UTC) und Größe der Datei (#2624); False, wenn sie fehlt oder nicht lesbar ist.
+    /// </summary>
+    class function Stat(const AFileName: string; out AStamp: TDateTime; out ASize: Int64): Boolean; static;
     /// <summary>Text der Datei in ihrer Kodierung; False, wenn sie fehlt oder nicht lesbar ist.</summary>
     class function ReadText(const AFileName: string; out AText: string): Boolean; static;
     // Als Rückrufe: Free Pascal bricht beim Zuweisen statischer Klassenmethoden einer anderen Unit an
@@ -57,6 +60,7 @@ type
     class function PasFilesFunc: TIndexListUnits; static;
     class function ExistsFunc: TFunc<string, Boolean>; static;
     class function ReadTextFunc: TUnitLookupReadText; static;
+    class function StatFunc: TUnitLookupFileStat; static;
   end;
 
 implementation
@@ -218,6 +222,27 @@ begin
   Result := FileExists(AFileName);
 end;
 
+class function TCoreFileAccess.Stat(const AFileName: string; out AStamp: TDateTime; out ASize: Int64): Boolean;
+begin
+  AStamp := 0;
+  ASize := 0;
+  Result := FileExists(AFileName);
+  if Result then
+  try
+    AStamp := TFile.GetLastWriteTimeUtc(AFileName);
+    ASize := TFile.GetSize(AFileName);
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+      Result := False;
+    end;
+  end;
+end;
+
 class function TCoreFileAccess.ReadText(const AFileName: string; out AText: string): Boolean;
 var
   mFormat: TFileFormat;
@@ -272,6 +297,15 @@ begin
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := ReadText(AFileName, AText);
+    end;
+end;
+
+class function TCoreFileAccess.StatFunc: TUnitLookupFileStat;
+begin
+  Result :=
+    function(const AFileName: string; out AStamp: TDateTime; out ASize: Int64): Boolean
+    begin
+      Result := Stat(AFileName, AStamp, ASize);
     end;
 end;
 
