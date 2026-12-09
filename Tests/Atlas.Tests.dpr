@@ -5436,6 +5436,7 @@ uses
   Atlas.IDE.SelfTest.Shell.Texts in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Texts.pas',
   Atlas.IDE.SelfTest.Shell.Texts.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas',
   Atlas.IDE.SelfTest.Scenarios.Schema.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Smoke.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Smoke.Tests.pas',
   Atlas.IDE.SelfTest.Scenarios.Runner in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Runner.pas',
   Atlas.IDE.SelfTest.Scenarios.TestHost in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.TestHost.pas',
   Atlas.IDE.SelfTest.Scenarios.Runner.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Runner.Tests.pas',
@@ -5482,7 +5483,17 @@ uses
   Atlas.IDE.SelfTest.Shell.TestEnvironment in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.TestEnvironment.pas',
   Atlas.IDE.SelfTest.Shell.AutoRun.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.AutoRun.Tests.pas',
   Core.Linter.Patterns in '..\Application\Source\Core\Core.Linter.Patterns.pas',
-  Core.Linter.Patterns.Tests in 'Application\Core\Core.Linter.Patterns.Tests.pas';
+  Core.Linter.Patterns.Tests in 'Application\Core\Core.Linter.Patterns.Tests.pas',
+  Atlas.IDE.Editor.Adapters.SelfTestSource.Tests in 'IDE.Expert\Atlas.IDE.Editor.Adapters.SelfTestSource.Tests.pas',
+  Atlas.IDE.Editor.Completion.Hosting.ProbeValue.Tests in 'IDE.Expert\Atlas.IDE.Editor.Completion.Hosting.ProbeValue.Tests.pas',
+  Atlas.IDE.Editor.Hover.Hosting.ProbeValue.Tests in 'IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.Tests.pas',
+  Atlas.IDE.Editor.Signature.Hosting.ProbeView.Tests in 'IDE.Expert\Atlas.IDE.Editor.Signature.Hosting.ProbeView.Tests.pas',
+  Atlas.IDE.Editor.Adapters.SelfTestSource in '..\Packages\Atlas.IDE.Editor\Source\IDE\Atlas.IDE.Editor.Adapters.SelfTestSource.pas',
+  Atlas.IDE.Editor.Completion.Hosting.ProbeValue in '..\Packages\Atlas.IDE.Editor\Source\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.ProbeValue.pas',
+  Atlas.IDE.Editor.Hover.Hosting.ProbeValue in '..\Packages\Atlas.IDE.Editor\Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.pas',
+  Atlas.IDE.Editor.Signature.Hosting.ProbeView in '..\Packages\Atlas.IDE.Editor\Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.ProbeView.pas',
+  Atlas.IDE.Base.Adapters.SelfTestProblems.Tests in 'IDE.Expert\Atlas.IDE.Base.Adapters.SelfTestProblems.Tests.pas',
+  Atlas.IDE.Base.Adapters.SelfTestProblems in '..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestProblems.pas';
 
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}

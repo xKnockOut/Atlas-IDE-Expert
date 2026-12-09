@@ -2,8 +2,9 @@
 
 // Das Popup der Vervollständigung (TAtlasCompletionPopup) als Ansicht des Controllers (IAtlasCompletionView,
 // IAtlasCompletionSyntaxView, IAtlasCompletionHiddenView aus Atlas.Plugin.Completion.Contract) und als Quelle der
-// Einträge für UI Automation (IAtlasAccessibleItems, #447). Reicht nur weiter; Controller und UI-Automation-Liste
-// halten den Adapter, die Kompositionswurzel setzt ihn über TAtlasCompletionViews.Factory ein.
+// Einträge für UI Automation (IAtlasAccessibleItems, #447). Reicht weiter und meldet den Stand der Liste für den
+// Selbsttest (TAtlasCompletionProbe, #3638); Controller und UI-Automation-Liste halten den Adapter, die
+// Kompositionswurzel setzt ihn über TAtlasCompletionViews.Factory ein.
 
 interface
 
@@ -48,6 +49,9 @@ type
 
 implementation
 
+uses
+  Atlas.IDE.Editor.Completion.Hosting.ProbeValue;
+
 { TAtlasCompletionPopupView }
 
 constructor TAtlasCompletionPopupView.Create(APopup: TAtlasCompletionPopup);
@@ -60,16 +64,19 @@ procedure TAtlasCompletionPopupView.ShowList(const AItems: TAtlasCompletionItems
   ASelected: Integer; const APattern: string);
 begin
   FPopup.ShowList(AItems, AOrder, ASelected, APattern);
+  TAtlasCompletionProbe.Show(AItems, AOrder);
 end;
 
 procedure TAtlasCompletionPopupView.HideList;
 begin
   FPopup.HideList;
+  TAtlasCompletionProbe.Hide;
 end;
 
 procedure TAtlasCompletionPopupView.ShowEmpty(const APrefix: string; ATotal: Integer);
 begin
   FPopup.ShowEmpty(APrefix, ATotal);
+  TAtlasCompletionProbe.ShowEmpty;
 end;
 
 function TAtlasCompletionPopupView.PageSize: Integer;

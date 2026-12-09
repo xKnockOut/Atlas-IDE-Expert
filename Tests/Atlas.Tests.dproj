@@ -5623,6 +5623,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Report.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Smoke.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Runner.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.TestHost.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Runner.Tests.pas"/>
@@ -5664,6 +5665,16 @@
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.AutoRun.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.TestEnvironment.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.AutoRun.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Adapters.SelfTestSource.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Completion.Hosting.ProbeValue.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Signature.Hosting.ProbeView.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\IDE\Atlas.IDE.Editor.Adapters.SelfTestSource.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.ProbeValue.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.ProbeView.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Adapters.SelfTestProblems.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestProblems.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>
