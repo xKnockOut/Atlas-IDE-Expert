@@ -8,7 +8,7 @@
 // Projektordner keinen frischen, zeigt das Werkzeug den Status dieses
 // MCP-Prozesses und sagt das dazu. Nur lesend.
 // Aufrufstatistik (#2611): get_server_status hängt die Zahlen der laufenden MCP-Sitzung an (Markdown: Abschnitt,
-// JSON: Schlüssel mcp); die Ressource delphi://stats zeigt sie mit dem Verlauf der letzten Tage.
+// JSON: Schlüssel mcp); die Ressource atlas://stats zeigt sie mit dem Verlauf der letzten Tage.
 
 interface
 
@@ -25,7 +25,7 @@ type
   TMcpStatusTools = class
   public const
     cToolName = 'get_server_status';
-    cStatisticsUri = 'delphi://stats';
+    cStatisticsUri = 'atlas://stats';
   private
     /// <summary>Status aus der Statusdatei des Servers der IDE bzw. dieses Prozesses, ohne Statistik.</summary>
     class function PlainStatus(const ACacheRoot, AFolder: string; AJson: Boolean; ANow: TDateTime;
@@ -35,7 +35,7 @@ type
     /// AStatistics (nil = abgeschaltet) kommt als Abschnitt bzw. Schlüssel mcp dazu.</summary>
     class function ServerStatus(const ACacheRoot, AFolder: string; AJson: Boolean; ANow: TDateTime;
       const AOwn: TMcpOwnStatusFunc; AStatistics: TMcpStatistics): string; static;
-    /// <summary>Text der Ressource delphi://stats: Sitzung und Verlauf aus AHistoryFile (Zeilen bis ANow); bei nil
+    /// <summary>Text der Ressource atlas://stats: Sitzung und Verlauf aus AHistoryFile (Zeilen bis ANow); bei nil
     /// der Hinweis, dass die Statistik aus ist.</summary>
     class function StatisticsText(AStatistics: TMcpStatistics; const AHistoryFile: string; ANow: TDateTime): string;
       static;

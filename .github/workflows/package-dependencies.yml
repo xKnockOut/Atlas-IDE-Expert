@@ -9,7 +9,7 @@ on:
   push:
     # main-merging: nach jedem Merge den zusammengeführten Stand prüfen (docs/Zusammenfuehren.md).
     # Branch-Filter unterscheiden Groß- und Kleinschreibung: Die Wartungszweige heißen Release/v<Version>.
-    branches: [main, main-merging, 'release/**', 'Release/**']
+    branches: [main, main-merging, 'release/**', 'Release/**', 'Prepare/**']
   pull_request:
   # Merge Queue (nur in Repositorys einer Organisation): prüft den Stand aller PRs davor wie nach einem Merge.
   merge_group:
@@ -18,10 +18,11 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Je Branch ein Lauf und höchstens ein wartender (der neueste). Nach mehreren Merges kurz hintereinander auf
-  # main-merging prüft so nur der letzte Stand, statt dass jeder Merge einen vollen Lauf belegt.
+  # Pull Request: Ein neuer Push (oder das Einmischen des Ziels) ersetzt den laufenden, veralteten Lauf; auf den Branches
+  # (push) läuft jeder Merge-Commit zu Ende und höchstens ein weiterer wartet (der neueste). Nach mehreren Merges kurz
+  # hintereinander auf main-merging prüft so nur der letzte Stand, statt dass jeder Merge einen vollen Lauf belegt.
   group: package-dependencies-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   pruefungen:
@@ -48,7 +49,7 @@ jobs:
           fi
           echo "basis=$basis" >> "$GITHUB_OUTPUT"
       - name: Erzeugte Dateien nicht im Pull Request, hier erzeugen (Prepare/**)
-        if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')
+        if: (github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/Prepare/'))
         shell: pwsh
         env:
           BASIS: ${{ steps.stand.outputs.basis }}
@@ -68,6 +69,8 @@ jobs:
       - name: Changelog-Fragmente lesbar, keine neuen Einträge direkt in CHANGELOG.md
         shell: pwsh
         env:
+          # Abgleich von main-merging nach Prepare/**: Label erzeugte-dateien-ok (docs/Zusammenfuehren.md).
+          ALLOW_GENERATED: ${{ contains(github.event.pull_request.labels.*.name, 'erzeugte-dateien-ok') && '1' || '0' }}
           BASIS: ${{ steps.stand.outputs.basis }}
         run: |
           if ($env:BASIS) { ./Tools/Update-Changelog.ps1 -Check -Base $env:BASIS }
@@ -247,16 +250,11 @@ jobs:
         shell: pwsh
         run: ./Tools/Update-ThirdPartyNotices.ps1 -Check
 
-  # Selbsttest der Modulgrenzen (#1455): jeder Fall ruft die Prüfung über eine Kopie des Repositorys auf (etwa zwei
-  # Minuten), nacheinander zusammen über 40 Minuten. Die Fälle laufen deshalb verteilt auf mehrere Jobs.
-  # Im Pull Request nur, wenn sich die Prüfung selbst, die Verträge, atlas.json oder Units ändern, die
-  # ein Fall beim Namen nennt (gelöscht/verschoben); nach jedem Merge auf main-merging und in der Merge Queue immer.
-  modulgrenzen:
+  # Entscheidet, ob der Selbsttest der Modulgrenzen laufen muss (Pull Request: nur bei einer Änderung, die ihn betrifft).
+  umfang:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4, 5]
+    outputs:
+      grenzen: ${{ steps.noetig.outputs.grenzen }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -307,29 +305,49 @@ jobs:
             fi
           fi
           echo "grenzen=$grenzen" >> "$GITHUB_OUTPUT"
+
+  # Selbsttest der Modulgrenzen (#1455): jeder Fall ruft die Prüfung über eine Kopie des Repositorys auf (etwa zwei
+  # Minuten), nacheinander zusammen über 40 Minuten. Die Fälle laufen deshalb verteilt auf mehrere Jobs.
+  # Im Pull Request nur, wenn sich die Prüfung selbst, die Verträge, atlas.json oder Units ändern, die
+  # ein Fall beim Namen nennt (gelöscht/verschoben); nach jedem Merge auf main-merging und in der Merge Queue immer.
+  modulgrenzen:
+    needs: umfang
+    # Übersprungene Jobs belegen keinen Runner: Ohne Änderung, die den Selbsttest betrifft, kostet er im Pull Request
+    # nur den kurzen Job umfang statt fünf Runner-Plätze.
+    if: needs.umfang.outputs.grenzen == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
       - name: "Modulgrenzen: Selbsttest mit absichtlichen Verstößen (#1455), Teil ${{ matrix.teil }}"
-        if: steps.noetig.outputs.grenzen == 'true'
         shell: pwsh
         run: ./Tools/Test-PackageDependencies.ps1 -Shard ${{ matrix.teil }} -Shards 5
 
   # Pflichtprüfung: grün nur, wenn pruefungen und alle Teile von modulgrenzen grün sind.
   check:
-    needs: [pruefungen, modulgrenzen]
+    needs: [pruefungen, umfang, modulgrenzen]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Ergebnisse
         env:
           PRUEFUNGEN: ${{ needs.pruefungen.result }}
+          UMFANG: ${{ needs.umfang.result }}
           MODULGRENZEN: ${{ needs.modulgrenzen.result }}
         run: |
-          echo "pruefungen: $PRUEFUNGEN, modulgrenzen: $MODULGRENZEN"
-          [ "$PRUEFUNGEN" = success ] && [ "$MODULGRENZEN" = success ]
+          echo "pruefungen: $PRUEFUNGEN, umfang: $UMFANG, modulgrenzen: $MODULGRENZEN"
+          # modulgrenzen ist übersprungen, wenn im Pull Request nichts den Selbsttest betrifft.
+          [ "$PRUEFUNGEN" = success ] && [ "$UMFANG" = success ] \
+            && { [ "$MODULGRENZEN" = success ] || [ "$MODULGRENZEN" = skipped ]; }
 
   # Rot auf main-merging sofort sichtbar machen: Issue „main-merging rot“ und Kommentar am verursachenden Pull Request.
   melden:
     needs: check
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main-merging'
+    if: always() && github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main-merging' || startsWith(github.ref, 'refs/heads/Prepare/'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -339,7 +357,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: Tools/CI
-      - name: Stand von main-merging melden
+      - name: Stand des Branches melden
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 Tools/CI/Melde-Integrationsstand.py --workflow "${{ github.workflow }}" --ergebnis "${{ needs.check.result }}"

@@ -196,7 +196,7 @@ begin
     end, AContext.Server.Statistics);
 end;
 
-/// <summary>delphi://stats (#2611): Sitzung und Verlauf; die Statistik wird erst beim Lesen geholt, weil der Server
+/// <summary>atlas://stats (#2611): Sitzung und Verlauf; die Statistik wird erst beim Lesen geholt, weil der Server
 /// sie nach dem Registrieren bekommt.</summary>
 procedure AddStatisticsResource(const AContext: TMcpToolContext);
 var

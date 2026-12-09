@@ -227,7 +227,7 @@ begin
   end;
   AddTool('apply_code_action', TMcpToolKind.Write);
   AddTool('run_tests', TMcpToolKind.Process);
-  FServer.AddResource('delphi://conventions', 'Konventionen', '', 'text/markdown',
+  FServer.AddResource('atlas://conventions', 'Konventionen', '', 'text/markdown',
     function: string
     begin
       Result := 'KONVENTIONEN DES PROJEKTS';
@@ -348,7 +348,7 @@ begin
   Assert.Contains(mMessage, 'außerhalb des Arbeitsbereichs');
   mMessage := '';
   try
-    Read('delphi://unit/Fremd.Unit');
+    Read('atlas://unit/Fremd.Unit');
   except
     on E: EJsonRpcError do
       mMessage := E.Message;
@@ -551,16 +551,16 @@ procedure TMcpPromptsTests.TemplatesResolveUnitFormFindingsAndBuild;
 var
   mText: string;
 begin
-  mText := Read('delphi://unit/UI.Auftrag');
+  mText := Read('atlas://unit/UI.Auftrag');
   Assert.Contains(mText, 'Ergebnis get_unit_outline');
   Assert.Contains(mText, 'TFormAuftrag = class(TForm)', 'interface-Teil');
   Assert.DoesNotContain(mText, 'Speichere;', 'kein implementation-Teil');
-  mText := Read('delphi://form/UI%2FAuftrag.dfm');
+  mText := Read('atlas://form/UI%2FAuftrag.dfm');
   Assert.AreEqual('UI/Auftrag.dfm', FResolved, 'Pfad dekodiert über ResolveFile');
   Assert.Contains(mText, 'Ergebnis get_dfm_info');
-  mText := Read('delphi://findings/UI.Auftrag.pas');
+  mText := Read('atlas://findings/UI.Auftrag.pas');
   Assert.Contains(mText, 'Ergebnis get_diagnostics');
-  mText := Read('delphi://build/last');
+  mText := Read('atlas://build/last');
   Assert.Contains(mText, 'Ergebnis get_last_build');
 end;
 

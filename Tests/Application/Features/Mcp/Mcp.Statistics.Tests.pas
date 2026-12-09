@@ -87,12 +87,12 @@ begin
     begin
       Result := '';
     end);
-  Result.AddResource('delphi://stats', 'stats', 'Statistik', 'text/markdown',
+  Result.AddResource('atlas://stats', 'stats', 'Statistik', 'text/markdown',
     function: string
     begin
       Result := 'Zahlen';
     end);
-  Result.AddResourceTemplate('delphi://unit/{name}', 'unit', 'Unit', 'text/markdown',
+  Result.AddResourceTemplate('atlas://unit/{name}', 'unit', 'Unit', 'text/markdown',
     function(const AValue: string): string
     begin
       Result := 'Unit ' + AValue;
@@ -299,9 +299,9 @@ begin
     mServer := NewServer(mStatistics);
     mDispatcher := TJsonRpcDispatcher.Create;
     mServer.Attach(mDispatcher);
-    Send(mDispatcher, '{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"delphi://unit/A"}}');
-    Send(mDispatcher, '{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"delphi://unit/B"}}');
-    Send(mDispatcher, '{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"delphi://stats"}}');
+    Send(mDispatcher, '{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"atlas://unit/A"}}');
+    Send(mDispatcher, '{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"atlas://unit/B"}}');
+    Send(mDispatcher, '{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"atlas://stats"}}');
     Send(mDispatcher, '{"jsonrpc":"2.0","id":4,"method":"prompts/get","params":{"name":"fehlt"}}');
     mStats := mStatistics.Snapshot;
   finally
@@ -309,9 +309,9 @@ begin
     mServer.Free;
     mStatistics.Free;
   end;
-  Assert.AreEqual(2, Find(mStats, 'delphi://unit/{name}').Calls, 'Vorlage statt einzelner Units');
-  Assert.AreEqual<TMcpCallKind>(TMcpCallKind.Resource, Find(mStats, 'delphi://unit/{name}').Kind);
-  Assert.AreEqual(1, Find(mStats, 'delphi://stats').Calls);
+  Assert.AreEqual(2, Find(mStats, 'atlas://unit/{name}').Calls, 'Vorlage statt einzelner Units');
+  Assert.AreEqual<TMcpCallKind>(TMcpCallKind.Resource, Find(mStats, 'atlas://unit/{name}').Kind);
+  Assert.AreEqual(1, Find(mStats, 'atlas://stats').Calls);
   Assert.AreEqual(1, Find(mStats, 'fehlt').Errors, 'Ausnahme zählt als Fehler');
   Assert.AreEqual<TMcpCallKind>(TMcpCallKind.Prompt, Find(mStats, 'fehlt').Kind);
 end;

@@ -3,7 +3,7 @@
 // Logik des Reiters „KI-Assistenten“ (AI assistants) von AtlasMonitor (#2611): die Sitzungen der laufenden
 // MCP-Prozesse aus ihren Statusdateien (Abschnitt mcp), eine Zeile je Sitzung über der Tabelle, Spalten und
 // Zellen der Tabelle (Werkzeuge, Ressourcen, Prompts aller Sitzungen, Zellen aus TMcpCallSummary.Cells wie in
-// delphi://stats und im Fenster „Atlas-Server“ der IDE), Einzelheiten der gewählten Zeile mit dem letzten
+// atlas://stats und im Fenster „Atlas-Server“ der IDE), Einzelheiten der gewählten Zeile mit dem letzten
 // fehlgeschlagenen Aufruf. Auffällige Fehlerquoten (über 20 % bei mindestens 5 Aufrufen) hebt die Oberfläche
 // hervor. Texte in Deutsch und Englisch; ohne VCL und Windows, damit die Regeln testbar bleiben.
 
