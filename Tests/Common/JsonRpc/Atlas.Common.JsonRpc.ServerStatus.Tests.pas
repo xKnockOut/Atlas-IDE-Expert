@@ -45,6 +45,10 @@ type
     /// <summary>#1356: Ohne die neuen Angaben bleibt die Ausgabe wie bisher (ältere Clients).</summary>
     [Test]
     procedure StatusWithoutDiagnosticsKeepsOldKeys;
+    /// <summary>#2993: Zahl und häufigste Lücken im Index als JSON und Markdown; ohne Erhebung kein Schlüssel; die
+    /// Namen laufen durch die Abbildung der Anonymisierung.</summary>
+    [Test]
+    procedure StatusShowsIndexGaps;
     [Test]
     procedure MemoryRestAndBudget;
     [Test]
@@ -62,6 +66,7 @@ uses
   Atlas.Common.JsonRpc.Statistics,
   Lsp.Commands,
   Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Text.LogMarks,
   Atlas.Common.Diagnostics.CheckProfile;
 
 { TLspStatusTests }
@@ -581,6 +586,55 @@ begin
   Assert.IsTrue(mMemory.OverBudget(0, 1), 'schon ausgelagert');
   mMemory.Usages := 50;
   Assert.IsTrue(mMemory.OverBudget(0, 0));
+end;
+
+procedure TLspStatusTests.StatusShowsIndexGaps;
+var
+  mStatus, mMapped: TServerStatus;
+  mJson: TJSONObject;
+  mGaps: TJSONObject;
+  mItem: TJSONObject;
+begin
+  mStatus := Default(TServerStatus);
+  mJson := mStatus.ToJson;
+  try
+    Assert.IsNull(mJson.GetValue('indexGaps'), 'nicht erhoben: kein Schlüssel');
+  finally
+    mJson.Free;
+  end;
+  mStatus.IndexGapsKnown := True;
+  mJson := mStatus.ToJson;
+  try
+    Assert.AreEqual(0, mJson.GetValue<TJSONObject>('indexGaps').GetValue<Integer>('missing'));
+    Assert.DoesNotContain(mJson.GetValue<string>('markdown'), 'get_index_coverage', 'nichts fehlt: keine Zeile');
+  finally
+    mJson.Free;
+  end;
+  mStatus.IndexGapCount := 3;
+  mStatus.IndexGaps := TArray<TServerIndexGap>.Create(TServerIndexGap.Make('Vcl.Forms', 'notOnPaths', 214),
+    TServerIndexGap.Make('ToolsAPI', 'compiledOnly', 97));
+  mJson := mStatus.ToJson;
+  try
+    mGaps := mJson.GetValue<TJSONObject>('indexGaps');
+    Assert.AreEqual(3, mGaps.GetValue<Integer>('missing'));
+    Assert.AreEqual(2, Integer(mGaps.GetValue<TJSONArray>('items').Count));
+    mItem := mGaps.GetValue<TJSONArray>('items').Items[1] as TJSONObject;
+    Assert.AreEqual('ToolsAPI', mItem.GetValue<string>('unit'));
+    Assert.AreEqual('compiledOnly', mItem.GetValue<string>('reason'));
+    Assert.AreEqual(97, mItem.GetValue<Integer>('users'));
+    Assert.Contains(mJson.GetValue<string>('markdown'), 'get_index_coverage');
+    Assert.Contains(mJson.GetValue<string>('markdown'), '3');
+  finally
+    mJson.Free;
+  end;
+  mMapped := mStatus.Mapped(
+    function(AKind: TLogMarkKind; const AValue: string): string
+    begin
+      Result := '<' + AValue + '>';
+    end);
+  Assert.AreEqual('<Vcl.Forms>', mMapped.IndexGaps[0].UnitName);
+  Assert.AreEqual('Vcl.Forms', mStatus.IndexGaps[0].UnitName, 'Original unverändert');
+  Assert.AreEqual(214, mMapped.IndexGaps[0].Users);
 end;
 
 procedure TLspStatusTests.CacheHitPercentOverWorkspaces;

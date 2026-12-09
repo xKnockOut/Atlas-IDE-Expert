@@ -41,6 +41,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Gaps,
   Atlas.Common.Index.Memory,
   Atlas.Common.Index.UsageCounts;
 
@@ -110,7 +111,7 @@ type
     function OverBudget(ABudget: Int64): Boolean;
   end;
 
-  TSymbolIndex = class(TInterfacedObject, ISymbolIndex)
+  TSymbolIndex = class(TInterfacedObject, ISymbolIndex, IIndexGaps)
   public const
     /// <summary>Ab so vielen toten Verweisen (und mehr tot als lebend) werden die Tabellen neu gebaut.</summary>
     cRebuildDeadRefs = 4096;
@@ -142,6 +143,8 @@ type
     FUsageCounts: TIndexUsageCounts;
     // Unit-Aliase (Vorgaben von Delphi und die der Projekte). Unter FLock.
     FAliases: TArray<TPair<string, string>>;
+    // Gründe fehlender Units (#2993); der Builder trägt sie ein, IIndexGaps leitet hierher weiter.
+    FGaps: IIndexGaps;
     procedure AddLocked(const AKey: string; const AUnit: TUnitIndex);
     procedure ShrinkLocked;
     /// <summary>Verkleinert die Unit AKey im Durchgang APass: 0 Bibliothek kompakt halten, 1 Verwendungen der
@@ -186,6 +189,8 @@ type
     /// Index. Server, MCP und --check melden sie beim Präprozessor an, sonst bleibt Declared(X) unbekannt und
     /// beide Zweige gelten.</summary>
     class function DeclaredIn(const AIndex: ISymbolIndex): TDeclaredFunc; static;
+    /// <summary>Gründe fehlender Units (#2993).</summary>
+    property Gaps: IIndexGaps read FGaps implements IIndexGaps;
   end;
 
 implementation
@@ -234,6 +239,7 @@ begin
   FShrinkable := TDictionary<string, Boolean>.Create;
   FUsageCounts := TIndexUsageCounts.Create;
   FAliases := TUnitAliases.Defaults;
+  FGaps := TIndexGaps.Create;
 end;
 
 destructor TSymbolIndex.Destroy;

@@ -53,6 +53,23 @@ Marks move along while typing.
 - A finding with exactly one further place in the same file shows "→ line n" after the shortened text at the end of the line.
 - The output of `--check` carries the places as well: JSON in the field `related` (`path`, `message`, `range`), SARIF as `relatedLocations`. The LSP server delivers them as `relatedInformation`.
 
+#### Path of a finding (#2574)
+
+- `use-after-free` and `possibly-uninitialized` show on which way the problem arises as numbered steps:
+  - a condition whose branch is taken ("Condition true", "Condition false", "case branch taken", "no case branch matches")
+  - a loop ("loop runs 0 times", "loop is entered", "next iteration", "loop is left")
+  - the free (use-after-free) or the place where a value is missing (possibly-uninitialized), and the access
+  - The way is the shortest one; a way with fewer than two steps is not shown.
+- In the editor it appears as soon as the caret stands on the finding, or with "Show path" in the hover of the finding:
+  - Below the range of each step a line in the colour of its kind (free red, access yellow, others in the accent colour); after the end of the line the number ①②③ with the label.
+  - At the top of the editor window the bar "◀ Step n of m ▶ ✕": ◀ and ▶ jump to the line of the previous or next step, ✕ and Esc hide the path. On the same finding it only appears again after the caret has left it.
+  - It stays while the caret is on the finding or on a step line; "Show path" keeps it until closed.
+- In the "Atlas Findings" window the open finding shows the steps instead of the further places as sub-rows.
+- `--check` carries the way: JSON in the field `path` (kind, label, range), SARIF as `codeFlows`; the LSP server as `data.atlasPath`. Baseline keys and suppressions do not change.
+- More rules will follow: `deref-before-nil-check` and `out-param-read` only carry further places for now (#2569), no path (#3670).
+
+Settings: `problems.findingPath`
+
 ### Findings as a task for an AI assistant (#2570)
 
 - "Copy as task for an AI assistant" in the context menu of the "Atlas Findings" window and the light bulb "Copy finding … as task for an AI assistant" in the editor produce the same text as the MCP tool `explain_finding`.
@@ -82,7 +99,7 @@ Marks move along while typing.
 
 ## Check rules
 
-**390 check rules** in four categories: 255 bugs, 124 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**391 check rules** in four categories: 256 bugs, 124 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 
@@ -595,6 +612,7 @@ Compiler errors while typing, without a build.
 - **Baseline** for legacy projects: hide known findings, report only new ones
 - **Compiler check after saving** and the messages of the "Build" tab
 - **Check search paths and defines** of the active project (card on the Atlas welcome page)
+- **Gaps in the index (#2993, `index.coverage`, default on):** If a unit from a `uses` clause is missing in the index (not on the search paths, only as `.dcu`, excluded by `index.exclude`, parse error), some rules stay silent there or check only partly (`unresolved-identifier`, `unresolved-type`, `unresolved-attribute`, `overload-resolution`, `type-kind-required`, `xmldoc-mismatch`). The status field shows "Index: 3 units missing" (a click opens "Atlas setup" with the list and reasons), `get_index_coverage` and `AtlasServer --check . --index-coverage` name reason, users and affected rules, `get_diagnostics` and `check_code` append a hint when something is missing for the checked unit
 - **Linter without the IDE:**
   - `AtlasServer.exe --check` for pre-commit hooks and CI
   - as text, JSON or SARIF for GitHub code scanning

@@ -54,6 +54,16 @@ type
     procedure SarifCarriesRelatedLocations;
     [Test]
     procedure SarifRelatedAlsoWithBaselineMarks;
+    /// <summary>Weg zum Befund (#2574): JSON "path", SARIF codeFlows mit threadFlows.</summary>
+    [Test]
+    procedure JsonCarriesPathSteps;
+    [Test]
+    procedure SarifCarriesCodeFlows;
+    [Test]
+    procedure SarifCodeFlowsAlsoWithBaselineMarks;
+    /// <summary>Der Weg ändert den Fingerabdruck nicht (Baseline, Unterdrückungen).</summary>
+    [Test]
+    procedure PathDoesNotChangeTheFingerprint;
   end;
 
 implementation
@@ -134,6 +144,31 @@ begin
   Result.Related := Result.Related + [mPlace];
 end;
 
+/// <summary>Treffer in Zeile 3 mit einem Weg aus Freigabe (Zeile 1), Schleife (Zeile 2) und Zugriff (Zeile 3).
+/// </summary>
+function FindingWithPath: TRuleFinding;
+var
+  mStep: TRuleStep;
+begin
+  Result := MakeFinding('use-after-free', TRuleSeverity.Error, 3);
+  mStep := Default(TRuleStep);
+  mStep.Kind := TRuleStepKind.Freeing;
+  mStep.Range := TTextRange.Create(1, 2, 1, 10);
+  mStep.Message := 'L freigegeben';
+  Result.Path := [mStep];
+  mStep := Default(TRuleStep);
+  mStep.Kind := TRuleStepKind.Loop;
+  mStep.Range := TTextRange.Create(2, 2, 2, 12);
+  mStep.Message := 'Schleife 0× durchlaufen';
+  Result.Path := Result.Path + [mStep];
+  mStep := Default(TRuleStep);
+  mStep.FileName := 'C:\Quellen\Fremd.pas';
+  mStep.Kind := TRuleStepKind.Access;
+  mStep.Range := TTextRange.Create(3, 2, 3, 9);
+  mStep.Message := 'Zugriff auf L nach Free';
+  Result.Path := Result.Path + [mStep];
+end;
+
 { TFindingsOutputTests }
 
 procedure TFindingsOutputTests.JsonCarriesRelatedPlaces;
@@ -175,6 +210,67 @@ begin
   mFile.Marks := [MakeMark(FindingWithPlaces, TBaselineState.New, '')];
   mOutput := TFindingsOutput.Render([mFile], TFindingsFormat.Sarif, nil);
   Assert.IsTrue(Pos('"relatedLocations":[{"id":1,', mOutput) > 0, mOutput);
+end;
+
+procedure TFindingsOutputTests.JsonCarriesPathSteps;
+var
+  mOutput: string;
+begin
+  mOutput := TFindingsOutput.Render([MakeFile('Src\U.pas', [FindingWithPath])], TFindingsFormat.Json, nil);
+  Assert.IsTrue(Pos('"path":[{"step":1,"kind":"freeing","path":"Src/U.pas","message":"L freigegeben","range":' +
+    '{"start":{"line":1,"character":2},"end":{"line":1,"character":10}}},{"step":2,"kind":"loop","path":"Src/U.pas",' +
+    '"message":"Schleife 0× durchlaufen"', mOutput) > 0, mOutput);
+  Assert.IsTrue(Pos('{"step":3,"kind":"access","path":"C:/Quellen/Fremd.pas"', mOutput) > 0, mOutput);
+  // Ohne Weg bleibt die Ausgabe wie bisher.
+  mOutput := TFindingsOutput.Render([MakeFile('Src\U.pas', [MakeFinding('a', TRuleSeverity.Warning, 1)])],
+    TFindingsFormat.Json, nil);
+  Assert.AreEqual(0, Pos('"step"', mOutput), mOutput);
+end;
+
+procedure TFindingsOutputTests.SarifCarriesCodeFlows;
+var
+  mOutput: string;
+begin
+  mOutput := TFindingsOutput.Render([MakeFile('Src\U.pas', [FindingWithPath])], TFindingsFormat.Sarif, nil);
+  Assert.IsTrue(Pos('"codeFlows":[{"threadFlows":[{"locations":[{"executionOrder":1,"location":' +
+    '{"physicalLocation":{"artifactLocation":{"uri":"Src/U.pas"},"region":{"startLine":2,"startColumn":3,' +
+    '"endLine":2,"endColumn":11}},"message":{"text":"L freigegeben"}},"properties":{"kind":"freeing"}},' +
+    '{"executionOrder":2,', mOutput) > 0, mOutput);
+  Assert.IsTrue(Pos('{"executionOrder":3,"location":{"physicalLocation":{"artifactLocation":' +
+    '{"uri":"C:/Quellen/Fremd.pas"}', mOutput) > 0, mOutput);
+  Assert.IsTrue(Pos('"properties":{"kind":"access"}}]}]}]', mOutput) > 0, mOutput);
+  mOutput := TFindingsOutput.Render([MakeFile('Src\U.pas', [MakeFinding('a', TRuleSeverity.Hint, 1)])],
+    TFindingsFormat.Sarif, nil);
+  Assert.AreEqual(0, Pos('codeFlows', mOutput), mOutput);
+end;
+
+procedure TFindingsOutputTests.SarifCodeFlowsAlsoWithBaselineMarks;
+var
+  mFile: TCheckedFile;
+  mOutput: string;
+begin
+  mFile := MakeFile('Src\U.pas', [FindingWithPath]);
+  mFile.Marks := [MakeMark(FindingWithPath, TBaselineState.New, '')];
+  mOutput := TFindingsOutput.Render([mFile], TFindingsFormat.Sarif, nil);
+  Assert.IsTrue(Pos('"codeFlows":[{"threadFlows"', mOutput) > 0, mOutput);
+end;
+
+procedure TFindingsOutputTests.PathDoesNotChangeTheFingerprint;
+var
+  mWith, mWithout: TCheckedFile;
+  mOutputWith, mOutputWithout: string;
+  mStart: Integer;
+begin
+  mWith := MakeFile('Src\U.pas', [FindingWithPath]);
+  mWith.Marks := [MakeMark(FindingWithPath, TBaselineState.New, '')];
+  mWithout := MakeFile('Src\U.pas', [MakeFinding('use-after-free', TRuleSeverity.Error, 3)]);
+  mWithout.Marks := [MakeMark(MakeFinding('use-after-free', TRuleSeverity.Error, 3), TBaselineState.New, '')];
+  mOutputWith := TFindingsOutput.Render([mWith], TFindingsFormat.Sarif, nil);
+  mOutputWithout := TFindingsOutput.Render([mWithout], TFindingsFormat.Sarif, nil);
+  mStart := Pos('"partialFingerprints"', mOutputWith);
+  Assert.IsTrue(mStart > 0, mOutputWith);
+  Assert.AreEqual(Copy(mOutputWithout, Pos('"partialFingerprints"', mOutputWithout), 120),
+    Copy(mOutputWith, mStart, 120));
 end;
 
 procedure TFindingsOutputTests.RendersTextLikeCompiler;

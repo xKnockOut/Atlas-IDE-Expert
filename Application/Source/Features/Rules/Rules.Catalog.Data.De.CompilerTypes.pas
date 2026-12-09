@@ -146,7 +146,8 @@ const
     'e Methode ohne class über den Klassentyp aufgerufen, außerhalb von Methoden der Klasse und ihrer Nachfahren (wie E2076); Slice außerhalb eines Arguments für ein offenes Array (wie E2193); ein Record i' +
     'n einem Array an array of const (wie E2150); Write/Writeln bzw. Read/Readln mit einer Klasse, einem Record oder Interface (wie E2054, E2055). Gemeldet nur bei sicher bekanntem Typ: unbekannte Typen, b' +
     'edingte Deklarationen, sichtbare Helper, Units außerhalb des Index, Records mit Implicit-Operator und unbekannte Vorfahren bleiben still. Korrekturen: ^ vor einem Punkt bei Klassen, Records und Interf' +
-    'aces entfernen; in Write/Writeln Objekt.ToString schreiben."',
+    'aces entfernen; in Write/Writeln Objekt.ToString schreiben. Braucht die Units der `uses`-Klauseln im Index (#2993): Fehlt eine Unit dort (nicht auf den Suchpfaden, nur als .dcu, durch `index.exclude` ' +
+    'ausgeschlossen, Parserfehler), prüft die Regel nur teilweise; `get_index_coverage` nennt die Lücken und die betroffenen Regeln."',
     '    },',
     '{',
     '      "id": "generic-inference-failed",',
@@ -188,7 +189,8 @@ const
     'es im Index, keine gleichnamige freie Routine in einer anderen Unit, bekannte Vorfahren, keine bedingten, generischen, verschachtelten oder varargs-Deklarationen, kein with. Als unpassend gelten nur e' +
     'ingebaute Typfamilien ohne implizite Umwandlung (Gleitkomma an Ganzzahl, string an Char, Boolean an Zahl …), Aliase wie ihr Grundtyp; Records mit Implicit-Operator, Klassen, Zeiger, offene Arrays, Var' +
     'iant und überladene Aufrufe im Argument bleiben beim Compiler. Mehrdeutig heißt: Alle passenden Überladungen derselben Klasse bzw. Unit haben für die übergebenen Argumente genau deren Typen. Korrektur' +
-    ': Signaturhilfe öffnen zeigt alle Überladungen."',
+    ': Signaturhilfe öffnen zeigt alle Überladungen. Braucht die Units der `uses`-Klauseln im Index (#2993): Fehlt eine Unit dort (nicht auf den Suchpfaden, nur als .dcu, durch `index.exclude` ausgeschloss' +
+    'en, Parserfehler), prüft die Regel nur teilweise; `get_index_coverage` nennt die Lücken und die betroffenen Regeln."',
     '    }');
 
 implementation

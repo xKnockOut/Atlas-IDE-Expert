@@ -36,7 +36,9 @@ type
     ProblemsBarScope, ProblemsBarCategory, ProblemsBarGrouping, ProblemsBarFilter, ProblemsBarSource, ProblemsBarLive,
     ProblemsBarStatus,
     // Weitere Stelle in derselben Datei am Zeilenende (#2569): „→ Zeile 12“.
-    ProblemsRelatedLine);
+    ProblemsRelatedLine,
+    // Weg eines Datenflussbefunds (#2574): Leiste im Editor „◀ Schritt n von m ▶ ✕“.
+    PathStep, PathPreviousHint, PathNextHint, PathCloseHint);
 
   TAtlasProblemsStrings = class
   public
@@ -135,7 +137,11 @@ const
      'Quelle (Atlas und IDE)',
      'Live-Anzeige',
      'Statuszeile',
-     '→ Zeile %d'),
+     '→ Zeile %d',
+     'Schritt %d von %d',
+     'Voriger Schritt',
+     'Nächster Schritt',
+     'Weg ausblenden (Esc)'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -218,7 +224,11 @@ const
      'Source (Atlas and IDE)',
      'Live indicator',
      'Status line',
-     '→ line %d'));
+     '→ line %d',
+     'Step %d of %d',
+     'Previous step',
+     'Next step',
+     'Hide the path (Esc)'));
 
 { TAtlasProblemsStrings }
 

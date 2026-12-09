@@ -4011,6 +4011,19 @@
       "description": "Register „Atlas-Aufgaben“ zeigt je Lauf nur die Kopfzeile und die erkannten Fundstellen; aus = die ganze Ausgabe. Auch über den Befehl „Aufgaben: nur Befunde / ganze Ausgabe“",
       "x-issue": "#900"
     },
+    "TasksSuggestSetup": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "taskRunner.suggestSetup",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "taskRunner.enabled",
+      "x-caption": "Aufgaben vorschlagen",
+      "x-captionEn": "Suggest tasks",
+      "x-control": "Kontrollkästchen",
+      "description": "Die Willkommensseite bietet bei einem Projekt mit Skripten (Tools, Scripts, Build, Wurzel) oder CI-Schritten, aber ohne Projektaufgaben, die Schnellaktion „Aufgaben einrichten …“ an. Der Befehl „Projektaufgaben einrichten …“ gilt immer",
+      "x-issue": "#2298"
+    },
     "BuildSummary": {
       "type": "boolean",
       "default": true,
@@ -5332,6 +5345,17 @@
       "x-page": "Prüfregeln",
       "x-node": "rules.window",
       "description": "Probleme zusätzlich im Meldungsfenster (Gruppe „Atlas-Probleme“) auflisten; seit dem Fenster „Atlas-Prüfung“ Vorgabe aus."
+    },
+    "ProblemsFindingPath": {
+      "type": "boolean",
+      "default": true,
+      "description": "Weg eines Datenflussbefunds (use-after-free, possibly-uninitialized) zeigen: Bedingungen, Schleifen, Freigabe und Zugriff als nummerierte Schritte ①②③ im Editor mit der Leiste „◀ Schritt n von m ▶ ✕“, als Unterzeilen im Fenster „Atlas-Prüfung“ und mit „Pfad zeigen“ im Hover.",
+      "x-key": "problems.findingPath",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Schalter „Weg des Befunds zeigen“",
+      "x-issue": "#2574"
     },
     "ProblemsIdeErrors": {
       "type": "boolean",
