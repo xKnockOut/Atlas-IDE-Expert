@@ -130,6 +130,11 @@ begin
     Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice, 'prüfen, Soll wie Debug');
     Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked);
     Assert.AreEqual('TestInsight.*', FRelease.DebugUnitsEdit.Text);
+    // #2642: Versionsvergleich und DPI ohne Sollwert, Map-Datei mit Sollwert „detailliert“.
+    Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.VersionMatches).Checked);
+    Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.DpiAware).Checked);
+    Assert.AreEqual(2, FRelease.CheckChoice(TAtlasReleaseCheck.MapFile).Choice, 'prüfen: detailliert');
+    Assert.AreEqual('', FRelease.VersionSourceEdit.Text);
     CheckOf(mPage, 'ReleaseGuard').Checked := False;
     FRelease.ConfigsEdit.Text := 'Release; Ship ,ship';
     FRelease.CheckBox(TAtlasReleaseCheck.OutputFolder).Checked := False;
@@ -139,6 +144,9 @@ begin
     FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice := 3;
     FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked := False;
     FRelease.DebugUnitsEdit.Text := 'TestInsight.*; FastMM4Debug';
+    FRelease.CheckBox(TAtlasReleaseCheck.DpiAware).Checked := False;
+    FRelease.CheckChoice(TAtlasReleaseCheck.MapFile).Choice := 1;
+    FRelease.VersionSourceEdit.Text := ' TAG ';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.ReleaseGuard);
@@ -155,6 +163,10 @@ begin
     Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].Expected, 'Soll an');
     Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DebugUnits].Enabled);
     Assert.AreEqual('TestInsight.*, FastMM4Debug', mSaved.ReleaseDebugUnits);
+    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DpiAware].Enabled);
+    Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.MapFile].Enabled);
+    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.MapFile].Expected, 'Publics genügen');
+    Assert.AreEqual('tag', mSaved.ReleaseVersionSource);
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'ReleaseGuard').Checked);
@@ -166,6 +178,9 @@ begin
     Assert.AreEqual(3, FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice);
     Assert.IsFalse(FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked);
     Assert.AreEqual('TestInsight.*, FastMM4Debug', FRelease.DebugUnitsEdit.Text);
+    Assert.IsFalse(FRelease.CheckBox(TAtlasReleaseCheck.DpiAware).Checked);
+    Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.MapFile).Choice);
+    Assert.AreEqual('tag', FRelease.VersionSourceEdit.Text);
   finally
     mPage.Free;
   end;

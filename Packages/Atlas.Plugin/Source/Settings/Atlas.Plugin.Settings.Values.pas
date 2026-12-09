@@ -606,6 +606,7 @@ type
     property ReleaseConfigs: string read FBuild.ReleaseConfigs write FBuild.ReleaseConfigs;
     property ReleaseChecks: string read FBuild.ReleaseChecks write FBuild.ReleaseChecks;
     property ReleaseDebugUnits: string read FBuild.ReleaseDebugUnits write FBuild.ReleaseDebugUnits;
+    property ReleaseVersionSource: string read FBuild.ReleaseVersionSource write FBuild.ReleaseVersionSource;
     property TestDebug: Boolean read FDebug.TestDebug write FDebug.TestDebug;
     property TestBreakAtStart: Boolean read FDebug.TestBreakAtStart write FDebug.TestBreakAtStart;
     property DebugHoverValues: Boolean read FDebug.DebugHoverValues write FDebug.DebugHoverValues;

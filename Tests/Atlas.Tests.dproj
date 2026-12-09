@@ -476,6 +476,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Registration.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Todos.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.ValueSearch.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.ConstantValue.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.MeaningSearch.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.OutputSearch.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Architecture.Tests.pas"/>
@@ -3402,6 +3403,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Plan.Tests.pas"/>
@@ -4004,6 +4009,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.SymbolPath.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Todos.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ValueSearch.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ConstantValue.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.MeaningSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.OutputSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Architecture.pas"/>

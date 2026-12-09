@@ -55,7 +55,8 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
-  Atlas.IDE.BuildPipeline.Shell.GateOverride;
+  Atlas.IDE.BuildPipeline.Shell.GateOverride,
+  Atlas.IDE.BuildPipeline.Shell.ReleaseVersion;
 
 var
   /// <summary>Teilnehmer an den Compile-Ereignissen (#533, #529, #2302); beim Stoppen abgemeldet.</summary>
@@ -248,6 +249,7 @@ begin
   if Result then
   begin
     AOptions.LastVersion := LastVersion(AFolder, AOptions.Project, AConfiguration, APlatform);
+    TAtlasPipelineReleaseVersion.Apply(AProject.FileName, AOptions);
   end;
 end;
 

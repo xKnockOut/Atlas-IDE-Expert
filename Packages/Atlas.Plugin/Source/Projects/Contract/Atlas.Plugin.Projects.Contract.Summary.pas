@@ -234,6 +234,9 @@ type
     Kind: string;
     /// <summary>Git: Branch ('' bei losgelöstem HEAD); SVN: Pfad wie "trunk".</summary>
     Branch: string;
+    /// <summary>Git: Tags am HEAD beim letzten Abfragen, höchste Version zuerst, durch Komma getrennt (#2642,
+    /// Quelle von build.releaseVersionSource = tag); SVN und ohne Tag ''. SVN-Tags stehen im Pfad (Branch).</summary>
+    Tags: string;
     Revision: string;
     /// <summary>Geänderte und neue Dateien; -1 unbekannt.</summary>
     Changed: Integer;
