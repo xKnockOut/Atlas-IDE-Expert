@@ -63,7 +63,7 @@ Der Workflow pusht nie mit `--force`. Hat der Thread inzwischen selbst gepusht, 
 
 ## Rotes main-merging
 
-Scheitert „Package-Abhängigkeiten“ oder „AtlasServer für Linux“ nach einem Push auf `main-merging`, legt der Job `melden` (`Tools/CI/Melde-Integrationsstand.py`) ein Issue mit Label „main-merging rot“ an und kommentiert den Pull Request, dessen Merge den Stand erzeugt hat. Weitere rote Läufe kommentieren das Issue; der erste grüne Lauf danach schließt es.
+Scheitert „Package-Abhängigkeiten“ oder „AtlasServer für Linux“ nach einem Push auf `main-merging` oder `Prepare/**`, legt der Job `melden` (`Tools/CI/Melde-Integrationsstand.py`) je Branch ein Issue mit Label „<Branch> rot“ an (z. B. „main-merging rot“, „Prepare/v2.5.0 rot“) und kommentiert den Pull Request, dessen Merge den Stand erzeugt hat. Weitere rote Läufe kommentieren das Issue; der erste grüne Lauf danach schließt es.
 
 ## Units umbenennen
 

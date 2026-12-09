@@ -344,7 +344,8 @@ jobs:
   # Rot auf main-merging sofort sichtbar machen: Issue „main-merging rot“ und Kommentar am verursachenden Pull Request.
   melden:
     needs: check
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main-merging'
+    if: always() && github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main-merging' || startsWith(github.ref, 'refs/heads/Prepare/'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -354,7 +355,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: Tools/CI
-      - name: Stand von main-merging melden
+      - name: Stand des Branches melden
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 Tools/CI/Melde-Integrationsstand.py --workflow "${{ github.workflow }}" --ergebnis "${{ needs.check.result }}"
