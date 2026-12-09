@@ -323,6 +323,14 @@ type
     /// <summary>Zusammenfassung nach jedem Build in der Atlas-Gruppe des Meldungsfensters (build.summary, #530).
     /// Ein Build, den zeroHints oder warningsAsErrors scheitern lassen, wird auch ohne sie gemeldet.</summary>
     BuildSummary: Boolean;
+    /// <summary>Fenster „Versionsinfo“ (dialogs.versionInfo, #790): alle Versionsoptionen der Konfigurationen und
+    /// Plattformen in einer Tabelle, Befehl „Versionsinfo (Atlas)“; aus = der Befehl verschwindet und Atlas zählt
+    /// die Buildnummer nicht.</summary>
+    DialogsVersionInfo: Boolean;
+    /// <summary>Buildnummer durch Atlas erhöhen (dialogs.versionInfo.autoIncrement, #790): off, release (nach einem
+    /// gelungenen Release-Build) oder always (nach jedem gelungenen Build). Zählt die IDE selbst
+    /// (VerInfo_AutoGenVersion), erhöht Atlas nicht zusätzlich.</summary>
+    DialogsVersionInfoAutoIncrement: string;
     /// <summary>Die Zusammenfassung vergleicht den Build mit dem letzten erfolgreichen derselben Konfiguration und
     /// Plattform: neue und weggefallene Meldungen, Dauer, Größe der Ausgabe (build.summary.compare, #2637).
     /// </summary>
@@ -470,6 +478,8 @@ type
     class function Defaults: TAtlasPluginBuildSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
     procedure Normalize;
+    /// <summary>Teil von Normalize: Bauen beim Öffnen.</summary>
+    procedure NormalizeOnOpen;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Tests (tests.*).</summary>
@@ -484,6 +494,10 @@ type
     procedure DefaultTasks;
     /// <summary>Einstellungen der Projektaufgaben (tasks.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTasks(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Schalter für MCP und KI-Assistenten (aus Defaults ausgelagert, Längengrenze).</summary>
+    procedure DefaultAssistants;
+    /// <summary>Schalter für MCP und KI-Assistenten über AIo lesen bzw. schreiben (aus Exchange ausgelagert).</summary>
+    procedure ExchangeAssistants(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Zusammenfassung nach dem Build (build.summary*).</summary>
     procedure DefaultSummary;
     /// <summary>Einstellungen der Zusammenfassung (build.summary*) über AIo lesen bzw. schreiben.</summary>
@@ -535,28 +549,7 @@ begin
   Result.CompileOnSave := False;
   Result.CheckOnSaveDelayMs := cDefaultCheckDelay;
   Result.CheckOnSaveMaxMs := cDefaultCheckMax;
-  Result.McpBuild := True;
-  Result.AssistantsEnabled := True;
-  Result.AssistantsEdit := True;
-  Result.DebugMcp := False;
-  Result.DebugMcpSideEffects := False;
-  Result.DebugMcpModify := False;
-  Result.DebugMcpAttach := False;
-  Result.DebugMcpBanner := True;
-  Result.AssistantsBanner := True;
-  Result.AssistantsContext := True;
-  Result.AssistantsContextSelection := True;
-  Result.AssistantsContextSelectionMax := cDefaultAssistantsContextSelectionMax;
-  Result.AssistantsInstructionsHint := True;
-  Result.AssistantsLink := False;
-  Result.AssistantsLinkShareSelection := True;
-  Result.AssistantsLinkDiffPreview := True;
-  Result.AssistantsLinkMentionKey := cDefaultAssistantsLinkMentionKey;
-  Result.AssistantsEditHoldModified := True;
-  Result.AssistantsEditMarks := True;
-  Result.AssistantsQuestionsInIde := True;
-  Result.AssistantsLog := True;
-  Result.AssistantsLogMax := cDefaultAssistantsLogMax;
+  Result.DefaultAssistants;
   Result.BuildOnOpen := False;
   Result.BuildOnOpenKind := TAtlasOpenBuildSettings.KindName(TAtlasCompileKind.Make);
   Result.BuildOnOpenScope := TAtlasOpenBuildSettings.cScopeNames[TAtlasOpenBuildScope.All];
@@ -568,6 +561,8 @@ begin
   Result.DefaultTests;
   Result.BuildZeroHints := False;
   Result.ShowInterfaceCost := True;
+  Result.DialogsVersionInfo := True;
+  Result.DialogsVersionInfoAutoIncrement := cVersionAutoIncrementNames[0];
   Result.DefaultSummary;
   Result.BuildWarningsAsErrors := '';
   Result.DefaultCompilerMessages;
@@ -586,10 +581,8 @@ begin
   Result.BuildPipelineEnabled := True;
 end;
 
-procedure TAtlasPluginBuildSettings.Normalize;
+procedure TAtlasPluginBuildSettings.NormalizeOnOpen;
 begin
-  CheckOnSaveDelayMs := EnsureRange(CheckOnSaveDelayMs, cMinCheckDelay, cMaxCheckDelay);
-  CheckOnSaveMaxMs := EnsureRange(CheckOnSaveMaxMs, cMinCheckMax, cMaxCheckMax);
   BuildOnOpenKind := TAtlasOpenBuildSettings.KindName(TAtlasOpenBuildSettings.KindOf(BuildOnOpenKind));
   BuildOnOpenScope := TAtlasOpenBuildSettings.cScopeNames[TAtlasOpenBuildSettings.ScopeOf(BuildOnOpenScope)];
   BuildOnOpenDelayMs := EnsureRange(BuildOnOpenDelayMs, TAtlasOpenBuildSettings.cMinDelayMs,
@@ -597,6 +590,13 @@ begin
   BuildOnOpenExclude := TAtlasOpenBuildSettings.NormalizedExclude(BuildOnOpenExclude);
   BuildOnOpenConfig := Trim(BuildOnOpenConfig);
   BuildOnOpenPlatform := Trim(BuildOnOpenPlatform);
+end;
+
+procedure TAtlasPluginBuildSettings.Normalize;
+begin
+  CheckOnSaveDelayMs := EnsureRange(CheckOnSaveDelayMs, cMinCheckDelay, cMaxCheckDelay);
+  CheckOnSaveMaxMs := EnsureRange(CheckOnSaveMaxMs, cMinCheckMax, cMaxCheckMax);
+  NormalizeOnOpen;
   BuildStopRunningProgram := NormalizedName(BuildStopRunningProgram, cStopRunningProgramNames);
   BuildTabMarkers := NormalizedName(BuildTabMarkers, cBuildTabMarkerNames);
   // Nach dem Speichern genau eins von beiden: Die Syntaxprüfung der IDE gewinnt.
@@ -609,6 +609,7 @@ begin
   BuildGateTimeoutMs := EnsureRange(BuildGateTimeoutMs, TAtlasBuildPipelineSettings.cGateMinTimeoutMs,
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
+  DialogsVersionInfoAutoIncrement := NormalizedName(DialogsVersionInfoAutoIncrement, cVersionAutoIncrementNames);
   BuildNotifyAfterSeconds := EnsureRange(BuildNotifyAfterSeconds, 0, TAtlasLongBuild.cMaxSeconds);
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
     BuildDeploymentCheck)];
@@ -654,28 +655,7 @@ begin
   AIo.Flag('CompileOnSave', CompileOnSave);
   AIo.Number('CheckOnSaveDelayMs', CheckOnSaveDelayMs);
   AIo.Number('CheckOnSaveMaxMs', CheckOnSaveMaxMs);
-  AIo.Flag('McpBuild', McpBuild);
-  AIo.Flag('AssistantsEnabled', AssistantsEnabled);
-  AIo.Flag('AssistantsEdit', AssistantsEdit);
-  AIo.Flag('DebugMcp', DebugMcp);
-  AIo.Flag('DebugMcpSideEffects', DebugMcpSideEffects);
-  AIo.Flag('DebugMcpModify', DebugMcpModify);
-  AIo.Flag('DebugMcpAttach', DebugMcpAttach);
-  AIo.Flag('DebugMcpBanner', DebugMcpBanner);
-  AIo.Flag('AssistantsBanner', AssistantsBanner);
-  AIo.Flag('AssistantsContext', AssistantsContext);
-  AIo.Flag('AssistantsContextSelection', AssistantsContextSelection);
-  AIo.Number('AssistantsContextSelectionMax', AssistantsContextSelectionMax);
-  AIo.Flag('AssistantsInstructionsHint', AssistantsInstructionsHint);
-  AIo.Flag('AssistantsLink', AssistantsLink);
-  AIo.Flag('AssistantsLinkShareSelection', AssistantsLinkShareSelection);
-  AIo.Flag('AssistantsLinkDiffPreview', AssistantsLinkDiffPreview);
-  AIo.Number('AssistantsLinkMentionKey', AssistantsLinkMentionKey);
-  AIo.Flag('AssistantsEditHoldModified', AssistantsEditHoldModified);
-  AIo.Flag('AssistantsEditMarks', AssistantsEditMarks);
-  AIo.Flag('AssistantsQuestionsInIde', AssistantsQuestionsInIde);
-  AIo.Flag('AssistantsLog', AssistantsLog);
-  AIo.Number('AssistantsLogMax', AssistantsLogMax);
+  ExchangeAssistants(AIo);
   AIo.Flag('BuildOnOpen', BuildOnOpen);
   AIo.Text('BuildOnOpenKind', BuildOnOpenKind);
   AIo.Text('BuildOnOpenScope', BuildOnOpenScope);
@@ -684,6 +664,8 @@ begin
   AIo.Text('BuildOnOpenConfig', BuildOnOpenConfig);
   AIo.Text('BuildOnOpenPlatform', BuildOnOpenPlatform);
   AIo.Text('BuildStopRunningProgram', BuildStopRunningProgram);
+  AIo.Flag('DialogsVersionInfo', DialogsVersionInfo);
+  AIo.Text('DialogsVersionInfoAutoIncrement', DialogsVersionInfoAutoIncrement);
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);
@@ -729,6 +711,58 @@ begin
   AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
   AIo.Flag('TasksRunOnSave', TasksRunOnSave);
   AIo.Flag('TasksStartProfiles', TasksStartProfiles);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultAssistants;
+begin
+  McpBuild := True;
+  AssistantsEnabled := True;
+  AssistantsEdit := True;
+  DebugMcp := False;
+  DebugMcpSideEffects := False;
+  DebugMcpModify := False;
+  DebugMcpAttach := False;
+  DebugMcpBanner := True;
+  AssistantsBanner := True;
+  AssistantsContext := True;
+  AssistantsContextSelection := True;
+  AssistantsContextSelectionMax := cDefaultAssistantsContextSelectionMax;
+  AssistantsInstructionsHint := True;
+  AssistantsLink := False;
+  AssistantsLinkShareSelection := True;
+  AssistantsLinkDiffPreview := True;
+  AssistantsLinkMentionKey := cDefaultAssistantsLinkMentionKey;
+  AssistantsEditHoldModified := True;
+  AssistantsEditMarks := True;
+  AssistantsQuestionsInIde := True;
+  AssistantsLog := True;
+  AssistantsLogMax := cDefaultAssistantsLogMax;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeAssistants(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('McpBuild', McpBuild);
+  AIo.Flag('AssistantsEnabled', AssistantsEnabled);
+  AIo.Flag('AssistantsEdit', AssistantsEdit);
+  AIo.Flag('DebugMcp', DebugMcp);
+  AIo.Flag('DebugMcpSideEffects', DebugMcpSideEffects);
+  AIo.Flag('DebugMcpModify', DebugMcpModify);
+  AIo.Flag('DebugMcpAttach', DebugMcpAttach);
+  AIo.Flag('DebugMcpBanner', DebugMcpBanner);
+  AIo.Flag('AssistantsBanner', AssistantsBanner);
+  AIo.Flag('AssistantsContext', AssistantsContext);
+  AIo.Flag('AssistantsContextSelection', AssistantsContextSelection);
+  AIo.Number('AssistantsContextSelectionMax', AssistantsContextSelectionMax);
+  AIo.Flag('AssistantsInstructionsHint', AssistantsInstructionsHint);
+  AIo.Flag('AssistantsLink', AssistantsLink);
+  AIo.Flag('AssistantsLinkShareSelection', AssistantsLinkShareSelection);
+  AIo.Flag('AssistantsLinkDiffPreview', AssistantsLinkDiffPreview);
+  AIo.Number('AssistantsLinkMentionKey', AssistantsLinkMentionKey);
+  AIo.Flag('AssistantsEditHoldModified', AssistantsEditHoldModified);
+  AIo.Flag('AssistantsEditMarks', AssistantsEditMarks);
+  AIo.Flag('AssistantsQuestionsInIde', AssistantsQuestionsInIde);
+  AIo.Flag('AssistantsLog', AssistantsLog);
+  AIo.Number('AssistantsLogMax', AssistantsLogMax);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultSummary;

@@ -23,6 +23,8 @@ type
     class procedure Stop; static;
     /// <summary>Läufer; nil, solange der Teil Tasks nicht läuft.</summary>
     class function Current: TAtlasTaskRunner; static;
+    /// <summary>Namen der Projektaufgaben von AProject; ohne laufenden Teil Tasks keine.</summary>
+    class function TaskNames(const AProject: string): TArray<string>; static;
     /// <summary>Meldung in der Meldungsansicht (Gruppe Atlas); AShow bringt die Ansicht nach vorn (#2298).</summary>
     class procedure Announce(const AText: string; AShow: Boolean); static;
   end;
@@ -413,6 +415,15 @@ end;
 class function TAtlasBuildShellTasks.Current: TAtlasTaskRunner;
 begin
   Result := GRunner;
+end;
+
+class function TAtlasBuildShellTasks.TaskNames(const AProject: string): TArray<string>;
+begin
+  Result := nil;
+  if GRunner <> nil then
+  begin
+    Result := GRunner.TaskNamesOf(AProject);
+  end;
 end;
 
 class procedure TAtlasBuildShellTasks.Announce(const AText: string; AShow: Boolean);

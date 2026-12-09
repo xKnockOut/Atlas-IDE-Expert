@@ -9,8 +9,20 @@
 interface
 
 type
+  /// <summary>Eine Ebene der Projektoptionen: die Basis oder eine Konfiguration, jeweils mit oder ohne die
+  /// Plattformebene darunter (Platform leer = die Ebene selbst).</summary>
+  TAtlasIdeOptionSite = record
+    IsBase: Boolean;
+    Config: string;
+    Platform: string;
+  end;
+
   TAtlasIdeOptionLevels = class
   public
+    /// <summary>Alle Ebenen des Projekts AProjectFile: die Basis und die Basis je aktivierter Plattform, je
+    /// Konfiguration sie selbst und je aktivierter Plattform darunter; nur Ebenen, die es gibt. Leer ohne Projekt.
+    /// </summary>
+    class function Sites(const AProjectFile: string): TArray<TAtlasIdeOptionSite>; static;
     /// <summary>Eigener Wert der Option AOption auf der Ebene (AIsBase: Basis, sonst die Konfiguration AConfig; mit
     /// APlatform die Plattformebene darunter) des Projekts AProjectFile; False, wenn es Projekt, Konfiguration oder
     /// Plattformebene nicht gibt.</summary>
@@ -20,6 +32,10 @@ type
     /// es die Ebene nicht gibt.</summary>
     class function SetOwnValue(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform, AOption,
       AValue: string): Boolean; static;
+    /// <summary>Entfernt den eigenen Wert der Option von der Ebene (sie erbt wieder) und markiert das Projekt als
+    /// geändert; False, wenn es die Ebene nicht gibt.</summary>
+    class function RemoveOwnValue(const AProjectFile: string; AIsBase: Boolean; const AConfig, APlatform,
+      AOption: string): Boolean; static;
   end;
 
 implementation
@@ -27,6 +43,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
+  PlatformAPI,
   Atlas.ToolsApi.Files.Service;
 
 /// <summary>Ebene der Projektoptionen; nil, wenn es Projekt, Konfiguration oder Plattformebene nicht gibt.</summary>
@@ -62,7 +79,60 @@ begin
   end;
 end;
 
+/// <summary>Hängt eine Ebene an die Liste.</summary>
+procedure AddSite(var ASites: TArray<TAtlasIdeOptionSite>; AIsBase: Boolean; const AConfig, APlatform: string);
+var
+  mSite: TAtlasIdeOptionSite;
+begin
+  mSite.IsBase := AIsBase;
+  mSite.Config := AConfig;
+  mSite.Platform := APlatform;
+  ASites := ASites + [mSite];
+end;
+
 { TAtlasIdeOptionLevels }
+
+class function TAtlasIdeOptionLevels.Sites(const AProjectFile: string): TArray<TAtlasIdeOptionSite>;
+var
+  mProject: IOTAProject;
+  mConfigurations: IOTAProjectOptionsConfigurations;
+  mServices: IOTAProjectPlatforms;
+  mPlatforms: TArray<string>;
+  mPlatform, mConfig: string;
+  mIndex: Integer;
+begin
+  Result := nil;
+  mProject := TAtlasIdeFiles.GroupProject(AProjectFile);
+  if (mProject = nil) or not Supports(mProject.ProjectOptions, IOTAProjectOptionsConfigurations, mConfigurations) then
+  begin
+    Exit;
+  end;
+  mPlatforms := nil;
+  if Supports(mProject, IOTAProjectPlatforms, mServices) then
+  begin
+    mPlatforms := mServices.EnabledPlatforms;
+  end;
+  AddSite(Result, True, '', '');
+  for mPlatform in mPlatforms do
+  begin
+    if LevelOf(mProject, True, '', mPlatform) <> nil then
+    begin
+      AddSite(Result, True, '', mPlatform);
+    end;
+  end;
+  for mIndex := 0 to mConfigurations.ConfigurationCount - 1 do
+  begin
+    mConfig := mConfigurations.Configurations[mIndex].Name;
+    AddSite(Result, False, mConfig, '');
+    for mPlatform in mPlatforms do
+    begin
+      if LevelOf(mProject, False, mConfig, mPlatform) <> nil then
+      begin
+        AddSite(Result, False, mConfig, mPlatform);
+      end;
+    end;
+  end;
+end;
 
 class function TAtlasIdeOptionLevels.OwnValue(const AProjectFile: string; AIsBase: Boolean;
   const AConfig, APlatform, AOption: string; out AValue: string): Boolean;
@@ -90,6 +160,24 @@ begin
   if Result then
   begin
     mLevel.SetValue(AOption, AValue);
+    mProject.MarkModified;
+  end;
+end;
+
+class function TAtlasIdeOptionLevels.RemoveOwnValue(const AProjectFile: string; AIsBase: Boolean; const AConfig,
+  APlatform, AOption: string): Boolean;
+var
+  mProject: IOTAProject;
+  mLevel: IOTABuildConfiguration;
+begin
+  mProject := TAtlasIdeFiles.GroupProject(AProjectFile);
+  mLevel := LevelOf(mProject, AIsBase, AConfig, APlatform);
+  Result := mLevel <> nil;
+  if Result then
+  begin
+    // Remove nimmt die Option aus der Ebene (die Projektdatei trägt sie danach nicht mehr); SetValue('') ließe einen
+    // leeren Eintrag stehen, der das Geerbte überdeckt.
+    mLevel.Remove(AOption);
     mProject.MarkModified;
   end;
 end;

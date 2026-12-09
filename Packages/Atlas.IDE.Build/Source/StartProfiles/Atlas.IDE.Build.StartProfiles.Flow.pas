@@ -109,6 +109,12 @@ type
     /// <summary>Lokale Datei von AProject, bei Bedarf leer angelegt; False, wenn sie sich nicht anlegen lässt.
     /// </summary>
     function PersonalFile(const AProject: string; out AFileName: string): Boolean;
+    /// <summary>Persönliche Profile von AProject durch AProfiles ersetzen (Dialog „Startprofile bearbeiten“, #2300);
+    /// Saved oder SaveFailed. Profile, die ein gemeinsames gleichen Namens verdeckt, bleiben stehen: Der Dialog zeigt
+    /// sie nicht. AActive ist der Name des aktiven Profils danach; ist keins aktiv, bleibt es dabei. Welches Profil
+    /// aktiv ist und was davon in den Startoptionen steht, ändert dieser Schritt nicht: Das setzt Reapply.</summary>
+    function ReplacePersonal(const AProject: string; const AProfiles: TArray<TAtlasStartProfile>;
+      const AActive: string): TAtlasStartProfileResult;
   end;
 
 implementation
@@ -298,6 +304,35 @@ function TAtlasStartProfileFlow.PersonalFile(const AProject: string; out AFileNa
 begin
   AFileName := TAtlasStartProfiles.FileFor(FAccess.Folder, AProject);
   Result := FileExists(AFileName) or TAtlasStartProfiles.Save(FAccess.Folder, TAtlasStartProfiles.Empty(AProject));
+end;
+
+function TAtlasStartProfileFlow.ReplacePersonal(const AProject: string; const AProfiles: TArray<TAtlasStartProfile>;
+  const AActive: string): TAtlasStartProfileResult;
+var
+  mState: TAtlasStartProfileState;
+  mEntries: TArray<TAtlasStartProfileEntry>;
+  mEntry: TAtlasStartProfileEntry;
+  mProfile: TAtlasStartProfile;
+  mKept: TArray<TAtlasStartProfile>;
+begin
+  Result := TAtlasStartProfileResult.Make(TAtlasStartProfileOutcome.Saved, '');
+  mState := TAtlasStartProfiles.Load(FAccess.Folder, AProject);
+  mEntries := TAtlasStartProfiles.Merge(Team(AProject), mState);
+  mKept := nil;
+  for mProfile in mState.Profiles do
+  begin
+    if TAtlasStartProfiles.Find(mEntries, mProfile.Name, mEntry) and (mEntry.Source = TAtlasStartProfileSource.Team)
+    then
+    begin
+      mKept := mKept + [mProfile];
+    end;
+  end;
+  mState.Profiles := mKept + AProfiles;
+  if mState.Active <> '' then
+  begin
+    mState.Active := AActive;
+  end;
+  Save(mState, Result);
 end;
 
 end.

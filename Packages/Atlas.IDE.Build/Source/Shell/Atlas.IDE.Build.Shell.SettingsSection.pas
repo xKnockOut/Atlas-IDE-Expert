@@ -43,6 +43,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.OpenBuildSettings,
   Atlas.Plugin.Settings.Exchange,
+  Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.IDE.Build.Shell.Texts;
 
 const
@@ -85,6 +86,14 @@ begin
     TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStopRunningProgramAlways),
     TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsStopRunningProgramNever)],
     [cStopRunningProgramNames[0], cStopRunningProgramNames[1], cStopRunningProgramNames[2]]);
+  // Versionsinfo aller Konfigurationen (#790); Reihenfolge wie cVersionAutoIncrementNames.
+  Switch('dialogs.versionInfo', TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.SettingsWindow));
+  Choice('dialogs.versionInfo.autoIncrement',
+    TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.SettingsAutoIncrement),
+    [TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.AutoOff),
+    TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.AutoRelease),
+    TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.AutoAlways)],
+    [cVersionAutoIncrementNames[0], cVersionAutoIncrementNames[1], cVersionAutoIncrementNames[2]]);
   BuildOpenBuild;
   BuildTasks;
 end;

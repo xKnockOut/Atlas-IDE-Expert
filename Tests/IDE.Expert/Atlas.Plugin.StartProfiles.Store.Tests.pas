@@ -33,6 +33,8 @@ type
     [Test]
     procedure EnvironmentIsReadBack;
     [Test]
+    procedure EnvironmentValidityNamesWhatReadingWouldDrop;
+    [Test]
     procedure JsonRoundTripKeepsEverything;
     [Test]
     procedure ParseSkipsCommentsAndBrokenEntries;
@@ -210,6 +212,16 @@ begin
   Assert.AreEqual(0, Integer(Length(TAtlasStartProfiles.DecodeEnvironment('$(Debugger_EnvVars);=x;OHNE'))));
   Assert.AreEqual('A=', TAtlasStartProfiles.EncodeEnvironment(TAtlasStartProfiles.DecodeEnvironment('A=')),
     'leerer Wert bleibt');
+end;
+
+procedure TAtlasStartProfilesTests.EnvironmentValidityNamesWhatReadingWouldDrop;
+begin
+  Assert.IsTrue(TAtlasStartProfiles.ValidEnvironment(''), 'leer');
+  Assert.IsTrue(TAtlasStartProfiles.ValidEnvironment('A=1;B=;"C=x;y"'), 'leerer Wert und Anführungszeichen');
+  Assert.IsTrue(TAtlasStartProfiles.ValidEnvironment('A=1;;  ;$(Debugger_EnvVars)'), 'leere Einträge und Erbe');
+  Assert.IsFalse(TAtlasStartProfiles.ValidEnvironment('A=1;OHNE'), 'ohne Gleichheitszeichen');
+  Assert.IsFalse(TAtlasStartProfiles.ValidEnvironment('=x'), 'ohne Namen');
+  Assert.IsFalse(TAtlasStartProfiles.ValidEnvironment('  =x'), 'Name nur aus Leerzeichen');
 end;
 
 procedure TAtlasStartProfilesTests.JsonRoundTripKeepsEverything;

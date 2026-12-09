@@ -21,6 +21,10 @@ type
     /// <summary>Andere Projekte oder Dateien ergeben einen anderen Umfang.</summary>
     [Test]
     procedure ScopeFollowsProjectsAndFiles;
+    /// <summary>Das erwartete Projekt muss unter den geladenen stehen; ohne Erwartung oder ohne Projekte passt es.
+    /// </summary>
+    [Test]
+    procedure ContainsExpectedProject;
   end;
 
 implementation
@@ -94,6 +98,18 @@ begin
   Assert.AreEqual(TDocTreeProjects.Scope(mA), TDocTreeProjects.Scope(Copy(mA)));
   Assert.AreNotEqual(TDocTreeProjects.Scope(mA), TDocTreeProjects.Scope(mB));
   Assert.AreNotEqual(TDocTreeProjects.Scope(mA), TDocTreeProjects.Scope(mA2));
+end;
+
+procedure TDocTreeProjectsTests.ContainsExpectedProject;
+var
+  mLoaded: TArray<TDocTreeProject>;
+begin
+  mLoaded := TArray<TDocTreeProject>.Create(Project('C:\A\ProjA.dproj', TArray<string>.Create('C:\A\NurA.pas')));
+  Assert.IsTrue(TDocTreeProjects.Contains(mLoaded, 'C:\A\ProjA.dproj'), 'geladen');
+  Assert.IsTrue(TDocTreeProjects.Contains(mLoaded, 'c:\a\proja.dproj'), 'ohne Groß-/Kleinschreibung');
+  Assert.IsFalse(TDocTreeProjects.Contains(mLoaded, 'C:\B\ProjB.dproj'), 'noch nicht geladen: pending');
+  Assert.IsTrue(TDocTreeProjects.Contains(mLoaded, ''), 'keine Erwartung');
+  Assert.IsTrue(TDocTreeProjects.Contains(nil, 'C:\B\ProjB.dproj'), 'ohne Projekte im Arbeitsbereich');
 end;
 
 initialization
