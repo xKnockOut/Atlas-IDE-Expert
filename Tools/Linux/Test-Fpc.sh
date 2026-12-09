@@ -5,6 +5,9 @@
 #
 # Aufruf: Tools/Linux/Test-Fpc.sh [<Liste>]
 #
+#   Das Testprogramm führt mit dem Namen einer Testunit als Argument nur deren Tests aus:
+#   Output/Linux64/FpcTests/Bin/AtlasFpcTests Atlas.Text.Json.Tests
+#
 #   Umgebung: ATLAS_FPC_DIR (Ort von FPC trunk, wie Build-AtlasServer.sh)
 #             ATLAS_FPC_SKIP_CATEGORIES (Komma-Liste von [Category]-Namen, deren Tests entfallen)
 #             ATLAS_FPC_BUILD_ONLY=1 (nur übersetzen, nicht starten; Measure-Coverage.sh)
@@ -39,6 +42,8 @@ python3 -I "$REPO/Tools/Linux/New-FpcTestProgram.py" "$REPO" "$OUT/AtlasFpcTests
 python3 -I "$REPO/Tools/Linux/Convert-ForFpc.py" "$REPO" "$OUT/Src" --root "$OUT/AtlasFpcTests.dpr" --tests >&2 || exit 2
 cp "$REPO"/Tools/Linux/Compat/*.pas "$REPO"/Tools/Linux/Compat/Regex/*.pp "$REPO"/Tools/Linux/Compat/JSON/*.pp \
   "$REPO"/Tools/Linux/Compat/DUnitX/*.pas "$OUT/Src/"
+# Die Tests stehen in erzeugten Units (je 500 Tests); in einer einzigen Unit bräuchte der Compiler über 10 GB.
+cp "$OUT"/AtlasFpcTestsPart*.pas "$OUT/AtlasFpcTestsCounts.pas" "$OUT/Src/"
 
 COMMON_FLAGS=(-n -Mdelphi -Sh -dUSEWIDESTRING -O1 -g -gl -Cs8388608 -l- -vew
   -FU"$OUT/Units" -Fu"$OUT/Src" -Fu"$F/units/x86_64-linux/*" -Fi"$OUT/Src" -FE"$OUT/Bin")
