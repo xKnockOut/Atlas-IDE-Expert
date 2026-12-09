@@ -92,7 +92,6 @@ type
     FReport: IRuleReport;
     FRows: TArray<TCategoryRow>;
     FTested: TArray<string>;
-    FLineBreak: string;
     procedure ReadRows;
     procedure CollectTested;
     function CategoryOf(const AUnit: string): string;
@@ -144,7 +143,6 @@ begin
   inherited Create;
   FContext := AContext;
   FReport := AReport;
-  FLineBreak := TTextLines.LineBreakOf(AContext.Text);
 end;
 
 procedure TCategoryCheck.ReadRows;
@@ -278,7 +276,7 @@ var
   mText: string;
 begin
   mLast := AClass.Attributes[High(AClass.Attributes)].Parent;
-  mText := FLineBreak + StringOfChar(' ', mLast.StartPos.Character) + '[Category(''' + ACategory + ''')]';
+  mText := TTextLines.LineBreakOf(FContext.Text) + StringOfChar(' ', mLast.StartPos.Character) + '[Category(''' + ACategory + ''')]';
   Result := TRuleFix.Create(cTexts[TCategoryText.InsertCategory].Fmt([ACategory]),
     [TTextEdit.Create(TTextRange.Create(mLast.EndPos, mLast.EndPos), mText)]);
 end;
