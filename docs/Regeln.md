@@ -11,7 +11,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Fehler finden](#gruppe-find-bugs) | 98 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
-| [Datenbank](#gruppe-database) | 6 |
+| [Datenbank](#gruppe-database) | 7 |
 | [Compiler vorab](#gruppe-compiler) | 101 |
 | [Robustheit und Muster](#gruppe-robustness) | 15 |
 | [Migration](#gruppe-migration) | 6 |
@@ -174,6 +174,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dataset-loop-without-next`](#dataset-loop-without-next) | Datenmengen-Schleife ohne Next | Bug | Fehler |
 | [`dataset-edit-without-post`](#dataset-edit-without-post) | Edit oder Append ohne Post | Bug | Warnung |
 | [`variant-null-to-scalar`](#variant-null-to-scalar) | Variant-Wert eines Datenbankfelds ohne Null-Prüfung an einen skalaren Typ | Bug | Warnung |
+| [`fieldbyname-not-selected`](#fieldbyname-not-selected) | Feldname steht nicht in der SELECT-Liste der Datenmenge | Bug | Fehler |
 | [`transaction-without-rollback`](#transaction-without-rollback) | Transaktion ohne Rollback | Bug | Warnung |
 | [`sql-write-without-where`](#sql-write-without-where) | UPDATE oder DELETE ohne WHERE | Bug | Warnung |
 | [`sql-select-star`](#sql-select-star) | SELECT * im Code | Code Smell | Hinweis |
@@ -6752,6 +6753,29 @@ Richtig:
 if not qryKunde.FieldByName('Alter').IsNull then
   mAlter := qryKunde.FieldByName('Alter').Value;
 mName := qryKunde.FieldByName('Name').AsString;
+```
+
+<a id="fieldbyname-not-selected"></a>
+### fieldbyname-not-selected
+
+**Feldname steht nicht in der SELECT-Liste der Datenmenge** · Bug · Fehler · Gruppe Datenbank
+
+FieldByName('X'), Fields.FieldByName('X') und FieldValues['X'] auf einer Datenmenge, deren SQL der Code sicher kennt und deren SELECT-Liste X nicht liefert, lösen zur Laufzeit EDatabaseError "Field 'X' not found" aus, oft erst, nachdem das SQL geändert und der Feldzugriff vergessen wurde. Das SQL kommt aus dem Code der Routine (SQL.Text := …, SQL.Clear und SQL.Add, Open('…') mit Literalen, Konstanten und +) oder, wenn der Code es nirgends ändert, aus der Formulardatei (SQL.Strings, CommandText). Persistente Felder der Formulardatei, auch berechnete und Lookup-Felder, zählen als vorhanden. Spaltennamen werden mit Alias (AS oder Leerzeichen), Tabellenpräfix und Anführungszeichen gelesen. Still bleibt die Regel bei *, Ausdrücken ohne Namen, Makros, mehreren Anweisungen, SQL, das sich zwischen Setzen und Zugriff ändern kann (Zweig, Schleife, try, anonyme Methode, Datenmenge oder SQL weitergereicht) und bei FindField (liefert nil). Konfidenz hoch; keine Schnellkorrektur, weil offen ist, ob das SQL oder der Feldname falsch ist.
+
+Mit Treffer:
+
+```pascal
+qryKunde.SQL.Text := 'SELECT Name, Ort FROM Kunde';
+qryKunde.Open;
+mStrasse := qryKunde.FieldByName('Strasse').AsString;
+```
+
+Richtig:
+
+```pascal
+qryKunde.SQL.Text := 'SELECT Name, Ort, Strasse FROM Kunde';
+qryKunde.Open;
+mStrasse := qryKunde.FieldByName('Strasse').AsString;
 ```
 
 <a id="transaction-without-rollback"></a>
