@@ -592,6 +592,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Testing.CategoryRequired.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Testing.UnitWithoutTest.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Testing.FixedSleep.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.PowerArguments.Tests.pas"/>
@@ -2050,6 +2051,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Summary.Json.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Summary.Json.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Summary.Sections.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Summary.Sections.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Summary.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.VersionControl.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas"/>
@@ -3372,6 +3374,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.StepOverview.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Compare.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Compare.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Compare.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Gate.pas"/>
@@ -3604,6 +3611,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.CategoryRequired.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.UnitWithoutTest.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.FixedSleep.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas"/>

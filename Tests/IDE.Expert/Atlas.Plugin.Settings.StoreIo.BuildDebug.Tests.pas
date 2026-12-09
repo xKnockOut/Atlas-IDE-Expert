@@ -34,6 +34,10 @@ type
     /// </summary>
     [Test]
     procedure BuildGateTimeoutOption;
+    /// <summary>Vergleich mit dem letzten Build (#2637): build.summary.compare an, Schwellen 10 und 50 Prozent mit
+    /// Grenzen, Speichern und Laden.</summary>
+    [Test]
+    procedure BuildSummaryCompareOptions;
     /// <summary>Stufe der Prüfung je Branch (#2634): build.gateByBranch mit Vorgabe (leer), Normalisieren, Speichern
     /// und Laden.</summary>
     [Test]
@@ -401,6 +405,32 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual(750, mLoaded.BuildGateTimeoutMs);
 end;
+procedure TAtlasBuildDebugSettingsTests.BuildSummaryCompareOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.BuildSummaryCompare, 'Vorgabe an');
+  Assert.AreEqual(10, mSettings.BuildSummarySizePercent, 'Vorgabe 10 Prozent');
+  Assert.AreEqual(50, mSettings.BuildSummaryDurationPercent, 'Vorgabe 50 Prozent');
+  mSettings.BuildSummarySizePercent := 0;
+  mSettings.BuildSummaryDurationPercent := 100000;
+  mSettings.Normalize;
+  Assert.AreEqual(1, mSettings.BuildSummarySizePercent, 'untere Grenze');
+  Assert.AreEqual(1000, mSettings.BuildSummaryDurationPercent, 'obere Grenze');
+  mSettings.BuildSummaryCompare := False;
+  mSettings.BuildSummarySizePercent := 25;
+  mSettings.BuildSummaryDurationPercent := 80;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.BuildSummaryCompare);
+  Assert.AreEqual(25, mLoaded.BuildSummarySizePercent);
+  Assert.AreEqual(80, mLoaded.BuildSummaryDurationPercent);
+end;
+
 procedure TAtlasBuildDebugSettingsTests.BuildGateByBranchOption;
 var
   mSettings, mLoaded: TAtlasPluginSettings;

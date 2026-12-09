@@ -156,6 +156,7 @@ uses
 type
   TAtlasProjectLocation = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectLocation;
   TAtlasProjectVcs = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectVcs;
+  TAtlasProjectBuildReference = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectBuildReference;
   TAtlasProjectBuild = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectBuild;
   TAtlasProjectCheck = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectCheck;
   TAtlasMetricNumbers = Atlas.Plugin.Projects.Contract.Summary.TAtlasMetricNumbers;
@@ -262,8 +263,8 @@ const
   cTopKeys: array[0..16] of string = ('format', 'project', 'lastOpened', 'lastClosed', 'hidden', 'vcs', 'build',
     'check', 'rules', 'metrics', 'todos', 'baseline', 'trends', 'setup', 'tests', 'release', 'ci');
   cVcsKeys: array[0..6] of string = ('at', 'kind', 'branch', 'revision', 'changed', 'ahead', 'behind');
-  cBuildKeys: array[0..9] of string = ('at', 'kind', 'configuration', 'platform', 'succeeded', 'errors', 'warnings',
-    'hints', 'durationMs', 'first');
+  cBuildKeys: array[0..10] of string = ('at', 'kind', 'configuration', 'platform', 'succeeded', 'errors', 'warnings',
+    'hints', 'durationMs', 'first', 'references');
   cCheckKeys: array[0..2] of string = ('at', 'errors', 'first');
   cRulesKeys: array[0..1] of string = ('at', 'newHits');
   cMetricsKeys: array[0..6] of string = ('at', 'files', 'methods', 'overLimits', 'average', 'maximum', 'exceeded');
@@ -579,6 +580,7 @@ begin
   Result.Hints := TJsonRead.IntOr(ASection, 'hints', 0);
   Result.DurationMs := TJsonRead.IntOr(ASection, 'durationMs', 0);
   Result.First := LocationOf(TJsonRead.Obj(ASection, 'first'));
+  Result.References := TAtlasSummarySections.ReferencesOf(ASection);
 end;
 
 /// <summary>Abschnitt "check"; Empty ohne Abschnitt.</summary>
@@ -665,6 +667,10 @@ begin
   if not ABuild.First.IsEmpty then
   begin
     Result.AddPair('first', LocationJson(ABuild.First));
+  end;
+  if Length(ABuild.References) > 0 then
+  begin
+    Result.AddPair('references', TAtlasSummarySections.ReferencesJson(ABuild.References, AOriginal));
   end;
   KeepUnknown(Result, AOriginal, cBuildKeys);
 end;

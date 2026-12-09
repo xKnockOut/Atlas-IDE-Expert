@@ -173,14 +173,6 @@ type
     /// <summary>Laufendes Programm vor dem Build beenden (build.stopRunningProgram, #551): ask (Rückfrage), always
     /// (ohne Rückfrage beenden) oder never (nichts tun). Programme im Debugger der IDE bleiben unberührt.</summary>
     BuildStopRunningProgram: string;
-    /// <summary>Fenster „Versionsinfo“ (dialogs.versionInfo, #790): alle Versionsoptionen der Konfigurationen und
-    /// Plattformen in einer Tabelle, Befehl „Versionsinfo (Atlas)“; aus = der Befehl verschwindet und Atlas zählt
-    /// die Buildnummer nicht.</summary>
-    DialogsVersionInfo: Boolean;
-    /// <summary>Buildnummer durch Atlas erhöhen (dialogs.versionInfo.autoIncrement, #790): off, release (nach einem
-    /// gelungenen Release-Build) oder always (nach jedem gelungenen Build). Zählt die IDE selbst
-    /// (VerInfo_AutoGenVersion), erhöht Atlas nicht zusätzlich.</summary>
-    DialogsVersionInfoAutoIncrement: string;
     /// <summary>Befehle „Tests ausführen“ und „Fehlgeschlagene Tests erneut ausführen“ (#69, Atlas.RunTests,
     /// Atlas.RunFailedTests); aus = Befehle, Code Lens und Lauf nach dem Build verschwinden.</summary>
     TestRun: Boolean;
@@ -310,6 +302,24 @@ type
     /// <summary>Zusammenfassung nach jedem Build in der Atlas-Gruppe des Meldungsfensters (build.summary, #530).
     /// Ein Build, den zeroHints oder warningsAsErrors scheitern lassen, wird auch ohne sie gemeldet.</summary>
     BuildSummary: Boolean;
+    /// <summary>Fenster „Versionsinfo“ (dialogs.versionInfo, #790): alle Versionsoptionen der Konfigurationen und
+    /// Plattformen in einer Tabelle, Befehl „Versionsinfo (Atlas)“; aus = der Befehl verschwindet und Atlas zählt
+    /// die Buildnummer nicht.</summary>
+    DialogsVersionInfo: Boolean;
+    /// <summary>Buildnummer durch Atlas erhöhen (dialogs.versionInfo.autoIncrement, #790): off, release (nach einem
+    /// gelungenen Release-Build) oder always (nach jedem gelungenen Build). Zählt die IDE selbst
+    /// (VerInfo_AutoGenVersion), erhöht Atlas nicht zusätzlich.</summary>
+    DialogsVersionInfoAutoIncrement: string;
+    /// <summary>Die Zusammenfassung vergleicht den Build mit dem letzten erfolgreichen derselben Konfiguration und
+    /// Plattform: neue und weggefallene Meldungen, Dauer, Größe der Ausgabe (build.summary.compare, #2637).
+    /// </summary>
+    BuildSummaryCompare: Boolean;
+    /// <summary>Ab dieser Zunahme der Größe der Ausgabe in Prozent hebt die Zusammenfassung sie hervor
+    /// (build.summary.sizePercent, #2637), cCompareMinPercent bis cCompareMaxPercent.</summary>
+    BuildSummarySizePercent: Integer;
+    /// <summary>Ab dieser Zunahme der Dauer in Prozent hebt die Zusammenfassung sie hervor
+    /// (build.summary.durationPercent, #2637).</summary>
+    BuildSummaryDurationPercent: Integer;
     /// <summary>Codes von Warnungen und Hinweisen, die als Fehler zählen (build.warningsAsErrors, #530), z. B.
     /// "W1035, H2164"; gespeichert in der Form von TAtlasBuildVerdicts.NormalizeCodes.</summary>
     BuildWarningsAsErrors: string;
@@ -386,10 +396,6 @@ type
     procedure Normalize;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
-    /// <summary>Vorgaben der Schalter für MCP und KI-Assistenten (aus Defaults ausgelagert, Längengrenze).</summary>
-    procedure DefaultAssistants;
-    /// <summary>Schalter für MCP und KI-Assistenten über AIo lesen bzw. schreiben (aus Exchange ausgelagert).</summary>
-    procedure ExchangeAssistants(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Tests (tests.*).</summary>
     procedure DefaultTests;
     /// <summary>Einstellungen der Tests (tests.*) über AIo lesen bzw. schreiben.</summary>
@@ -398,6 +404,14 @@ type
     procedure DefaultTasks;
     /// <summary>Einstellungen der Projektaufgaben (tasks.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTasks(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Schalter für MCP und KI-Assistenten (aus Defaults ausgelagert, Längengrenze).</summary>
+    procedure DefaultAssistants;
+    /// <summary>Schalter für MCP und KI-Assistenten über AIo lesen bzw. schreiben (aus Exchange ausgelagert).</summary>
+    procedure ExchangeAssistants(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Zusammenfassung nach dem Build (build.summary*).</summary>
+    procedure DefaultSummary;
+    /// <summary>Einstellungen der Zusammenfassung (build.summary*) über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeSummary(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
@@ -444,12 +458,12 @@ begin
   Result.BuildOnOpenConfig := '';
   Result.BuildOnOpenPlatform := '';
   Result.BuildStopRunningProgram := cStopRunningProgramNames[0];
-  Result.DialogsVersionInfo := True;
-  Result.DialogsVersionInfoAutoIncrement := cVersionAutoIncrementNames[0];
   Result.DefaultTests;
   Result.BuildZeroHints := False;
   Result.ShowInterfaceCost := True;
-  Result.BuildSummary := True;
+  Result.DialogsVersionInfo := True;
+  Result.DialogsVersionInfoAutoIncrement := cVersionAutoIncrementNames[0];
+  Result.DefaultSummary;
   Result.BuildWarningsAsErrors := '';
   Result.BuildCompilerSwitches := True;
   Result.BuildSwitchesInStatusBar := False;
@@ -477,7 +491,6 @@ begin
   BuildOnOpenConfig := Trim(BuildOnOpenConfig);
   BuildOnOpenPlatform := Trim(BuildOnOpenPlatform);
   BuildStopRunningProgram := NormalizedName(BuildStopRunningProgram, cStopRunningProgramNames);
-  DialogsVersionInfoAutoIncrement := NormalizedName(DialogsVersionInfoAutoIncrement, cVersionAutoIncrementNames);
   // Nach dem Speichern genau eins von beiden: Die Syntaxprüfung der IDE gewinnt.
   if CheckOnSave then
   begin
@@ -488,6 +501,11 @@ begin
   BuildGateTimeoutMs := EnsureRange(BuildGateTimeoutMs, TAtlasBuildPipelineSettings.cGateMinTimeoutMs,
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
+  DialogsVersionInfoAutoIncrement := NormalizedName(DialogsVersionInfoAutoIncrement, cVersionAutoIncrementNames);
+  BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
+    TAtlasBuildPipelineSettings.cCompareMaxPercent);
+  BuildSummaryDurationPercent := EnsureRange(BuildSummaryDurationPercent,
+    TAtlasBuildPipelineSettings.cCompareMinPercent, TAtlasBuildPipelineSettings.cCompareMaxPercent);
   ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
@@ -533,7 +551,7 @@ begin
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);
-  AIo.Flag('BuildSummary', BuildSummary);
+  ExchangeSummary(AIo);
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
   AIo.Flag('BuildCompilerSwitches', BuildCompilerSwitches);
   AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
@@ -547,6 +565,30 @@ begin
   AIo.Flag('TestsEnabled', TestsEnabled);
   AIo.Flag('BuildToolsEnabled', BuildToolsEnabled);
   AIo.Flag('BuildPipelineEnabled', BuildPipelineEnabled);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultTasks;
+begin
+  TasksEnabled := True;
+  TasksProblemsFromOutput := True;
+  TasksBeforeBuild := 'off';
+  TasksSaveBeforeRun := True;
+  TasksRunChecksParallel := False;
+  TasksOnlyFindings := False;
+  TasksSuggestSetup := True;
+  TasksRunOnSave := True;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeTasks(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('TasksEnabled', TasksEnabled);
+  AIo.Flag('TasksProblemsFromOutput', TasksProblemsFromOutput);
+  AIo.Text('TasksBeforeBuild', TasksBeforeBuild);
+  AIo.Flag('TasksSaveBeforeRun', TasksSaveBeforeRun);
+  AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
+  AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
+  AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
+  AIo.Flag('TasksRunOnSave', TasksRunOnSave);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultAssistants;
@@ -601,28 +643,20 @@ begin
   AIo.Number('AssistantsLogMax', AssistantsLogMax);
 end;
 
-procedure TAtlasPluginBuildSettings.DefaultTasks;
+procedure TAtlasPluginBuildSettings.DefaultSummary;
 begin
-  TasksEnabled := True;
-  TasksProblemsFromOutput := True;
-  TasksBeforeBuild := 'off';
-  TasksSaveBeforeRun := True;
-  TasksRunChecksParallel := False;
-  TasksOnlyFindings := False;
-  TasksSuggestSetup := True;
-  TasksRunOnSave := True;
+  BuildSummary := True;
+  BuildSummaryCompare := True;
+  BuildSummarySizePercent := TAtlasBuildPipelineSettings.cCompareDefaultSizePercent;
+  BuildSummaryDurationPercent := TAtlasBuildPipelineSettings.cCompareDefaultDurationPercent;
 end;
 
-procedure TAtlasPluginBuildSettings.ExchangeTasks(const AIo: TAtlasSettingsExchange);
+procedure TAtlasPluginBuildSettings.ExchangeSummary(const AIo: TAtlasSettingsExchange);
 begin
-  AIo.Flag('TasksEnabled', TasksEnabled);
-  AIo.Flag('TasksProblemsFromOutput', TasksProblemsFromOutput);
-  AIo.Text('TasksBeforeBuild', TasksBeforeBuild);
-  AIo.Flag('TasksSaveBeforeRun', TasksSaveBeforeRun);
-  AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
-  AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
-  AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
-  AIo.Flag('TasksRunOnSave', TasksRunOnSave);
+  AIo.Flag('BuildSummary', BuildSummary);
+  AIo.Flag('BuildSummaryCompare', BuildSummaryCompare);
+  AIo.Number('BuildSummarySizePercent', BuildSummarySizePercent);
+  AIo.Number('BuildSummaryDurationPercent', BuildSummaryDurationPercent);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
