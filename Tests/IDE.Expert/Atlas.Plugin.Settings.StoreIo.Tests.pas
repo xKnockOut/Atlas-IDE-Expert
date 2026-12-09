@@ -930,6 +930,7 @@ begin
   ASettings.ProblemsReportFalseAlarm := False;
   ASettings.RuleChecksSuppressionPatterns := False;
   ASettings.FixCompilerBulk := False;
+  ASettings.RulesFromExample := False;
   ASettings.HoverProblemActions := False;
   ASettings.ProblemsMessageList := True;
   ASettings.ProblemsCompilerMerge := 'both';
@@ -957,6 +958,7 @@ begin
   Assert.IsFalse(ALoaded.ProblemsReportFalseAlarm);
   Assert.IsFalse(ALoaded.RuleChecksSuppressionPatterns);
   Assert.IsFalse(ALoaded.FixCompilerBulk);
+  Assert.IsFalse(ALoaded.RulesFromExample);
   Assert.IsFalse(ALoaded.HoverProblemActions);
   Assert.AreEqual('both', ALoaded.ProblemsCompilerMerge);
   Assert.IsFalse(ALoaded.ProblemsShowCompilerCode);
@@ -1016,6 +1018,7 @@ begin
   Assert.IsTrue(mSettings.ProblemsReportFalseAlarm, 'Fehlalarm melden (#2604) an');
   Assert.IsTrue(mSettings.RuleChecksSuppressionPatterns, 'Muster erkennen (#2614) an');
   Assert.IsTrue(mSettings.FixCompilerBulk, 'Compilerkorrekturen (#2631) an');
+  Assert.IsTrue(mSettings.RulesFromExample, 'Regel daraus … im Editor (#2609) an');
   Assert.IsTrue(mSettings.HoverProblemActions);
   Assert.IsFalse(mSettings.ProblemsMessageList, 'Meldungsfenster-Gruppe seit dem Prüffenster aus');
   // Gruppe „Compiler vorab“ (#1024).

@@ -125,6 +125,14 @@ Exit-Code: 1, wenn ein Treffer `--fail-on` erreicht (Standard: mindestens ein Fe
   - `before` zählt mit der gespeicherten, `after` mit der ersetzten Einstellung, beide ohne Abzug der Baseline; `inBaseline` ist der Teil von `after`, den die Baseline ausblendet. `after.findings − inBaseline` ist, was `--check` für diese Regel meldet.
 - `atlas.baselineRule` schreibt die Baseline nur für diese Regel neu (Argumente `rule`, `file`, `entry` wie oben; Antwort wie `atlas.updateBaseline` plus `rule`). Deren bisherige Einträge werden durch die Treffer unter dem übergebenen Eintrag ersetzt, alle übrigen bleiben. Das Plugin ruft ihn für „Einschalten und Baseline anlegen“ auf.
 
+### Regel aus Beispiel (#2609)
+
+- `atlas.server.ruleExample` (`workspace/executeCommand`) sagt, was an einer Stelle im Code taugt, um daraus eine Regel zu machen; er ändert keine Datei. Das Plugin ruft ihn für „Regel daraus …“.
+  - Argument: ein JSON-Objekt `file` (Pfad oder URI), `line` und `character` (ab 0)
+  - Antwort: `kind` (`symbol`, `uses` oder `none`), `name` (voll qualifizierter Name, wie `forbidden-symbol` ihn vergleicht, bei `uses` der Name der Unit), `written` (Name wie im Code), `symbolKind` (`routine`, `type`, `constant`, `field`, `property`, `enumValue` oder leer), `firstArgument` (Literal oder `nil` als erstes Argument des Aufrufs, sonst leer), `overloads` (Zahl der Deklarationen gleichen Namens) und `unit` (Unit der Deklaration)
+  - `symbol` ist ein Eintrag für `forbidden-symbol`, `uses` eine Schicht für `forbidden-uses` (die Stelle steht in der `uses`-Klausel), `none` heißt: kein Symbol an der Stelle, unbekannte Datei oder nicht auflösbar.
+- Die Trefferzahl des Entwurfs liefert `atlas.server.rulePreview` (siehe oben) mit einem `entry`, das nur den Entwurf enthält.
+
 ### SARIF und Konfidenz
 
 In SARIF steht als `message.text` der englische Name der Regel aus dem Katalog, ohne Konfidenz-Zusatz. Die Konfidenz steht in `properties.confidence`, die deutsche Meldung des Treffers in `properties.detail`.
