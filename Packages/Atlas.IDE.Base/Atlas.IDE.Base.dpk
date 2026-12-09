@@ -110,6 +110,7 @@ contains
   Atlas.Plugin.Diagnostics.UnloadSafety in '..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.UnloadSafety.pas',
   Atlas.Plugin.Diagnostics.WorkerSlot in '..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.WorkerSlot.pas',
   Atlas.Plugin.Editor.TextOffsets in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.TextOffsets.pas',
+  Atlas.Plugin.Editor.BufferText in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.BufferText.pas',
   Atlas.Plugin.Editor.Word in '..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Word.pas',
   Atlas.Plugin.Files.Contract in '..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.Contract.pas',
   Atlas.Plugin.Files.DataFile in '..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.DataFile.pas',

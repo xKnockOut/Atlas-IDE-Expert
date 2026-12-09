@@ -33,7 +33,7 @@
       - es genau die Units aus Atlas.Text.dpk und Atlas.WinBase.dpk enthält (sonst W1033),
       - es jede Unit unter Packages/Atlas.Plugin/Source, Packages/Atlas.Vcl/Source und
         Packages/Atlas.ToolsApi/Source enthält (ohne eigenes dpk),
-      - Atlas.Tests.dpr und AtlasServer.dpr keine Quellen der beiden einbinden
+      - Atlas.Tests.dpr, Atlas.Plugin.Tests.dpr und AtlasServer.dpr keine Quellen der beiden einbinden
         (sie linken die DCUs aus Dcu\Atlas.Text bzw. Dcu\Atlas.WinBase; zwei Fassungen vermeiden).
 
     Kopien-Sperre: Außerhalb von Packages/Atlas.Text darf im
@@ -1110,7 +1110,7 @@ foreach ($folder in $PluginFolders | Where-Object { $_ -ne $PluginBaseFolder }) 
         }
     }
 }
-foreach ($program in @('Tests/Atlas.Tests.dpr', 'Application/AtlasServer.dpr')) {
+foreach ($program in @('Tests/Atlas.Tests.dpr', 'Tests/Atlas.Plugin.Tests.dpr', 'Application/AtlasServer.dpr')) {
     $programPath = Join-Path $Root $program
     if (-not (Test-Path $programPath)) { continue }
     foreach ($entry in Get-UsesInEntries (Remove-PascalCommentsOnly ([IO.File]::ReadAllText($programPath)))) {

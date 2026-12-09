@@ -327,6 +327,7 @@ Every English page links its German original and vice versa.
 | `Application/AtlasMonitor` | Window and notification area icon for all running Atlas servers (#1901), checks without the IDE (#1900), VCL |
 | `Packages/Atlas.IDE.*` | The IDE plugin: a core package and module packages (below) |
 | `Tests/Atlas.Tests` | DUnitX tests |
+| `Tests/Atlas.Plugin.Tests` | DUnitX tests for plugin units that use the Open Tools API (runtime packages `rtl;vcl;designide`) |
 
 ### Packages of the IDE plugin in the structure
 
@@ -375,7 +376,7 @@ Without any Delphi installation, `AtlasServer --check X.dproj` and the editor ta
 
 ## Testing
 
-The DUnitX tests run without an open IDE, after building `Atlas.Tests` (Win64):
+The DUnitX tests run without an open IDE, after building `Atlas.Tests` and `Atlas.Plugin.Tests` (Win64; the second one holds the plugin units that use the Open Tools API and starts with the BPLs of the IDE, so run it from a RAD Studio command prompt where `BDS` is set):
 
 ```bat
 Tests\Tests.bat              :: functional tests without benchmarks

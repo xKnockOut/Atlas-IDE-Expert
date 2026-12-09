@@ -78,6 +78,8 @@ end;
 class procedure TAtlasIdeEdition.UseRootDirectory(const ARootDirectory: TFunc<string>);
 begin
   FRootDirectory := ARootDirectory;
+  // Eine neue Quelle heißt: im neuen Ordner noch einmal nachsehen (Tests, Wechsel der Installation).
+  FDetected := False;
 end;
 
 class function TAtlasIdeEdition.Tools: TAtlasCompilerTools;
