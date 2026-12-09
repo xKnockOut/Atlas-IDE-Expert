@@ -94,7 +94,7 @@ const
      'Wahrscheinliche Folgefehler abschwächen (Fenster „Compilermeldungen“)',
      'Aufgaben der Startprofile ausführen (before vor dem Start, after nach dem Ende des Programms)',
      'Atlas: Error Insight mit dem Compiler vergleichen …',
-     'Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)'',
+     'Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)',
      'Atlas: Laufzeitdateien ermitteln …',
      'Nach einem erfolgreichen Release-Build fehlende Laufzeitdateien melden (eine Zeile in der Meldungsansicht)'),
     ('Start profile: …',
@@ -148,7 +148,7 @@ const
      'Dim probable follow-up errors (window “Compiler messages”)',
      'Run the tasks of start profiles (before: before the start, after: when the program ends)',
      'Atlas: Compare Error Insight with the compiler…',
-     'Compare Error Insight with the compiler after a build (status field)'',
+     'Compare Error Insight with the compiler after a build (status field)',
      'Atlas: Determine runtime files…',
      'After a successful Release build, report missing runtime files (one line in the message view)'));
 
