@@ -94,7 +94,7 @@ begin
   GPins := TAtlasIdePropertyCases.Create(AScope, ATests);
   GExplorer := TAtlasIdeTestExplorer.Create(ATests, ADebugger, AMeasuring, GPins, GFlaky.QueriesWith(AStaleKeys),
     GFlaky.Remember);
-  ATests.OnReported := GExplorer.Remember;
+  ATests.Report.OnReported := GExplorer.Remember;
   GStatusField := TAtlasIdeTestStatusField.Create(ATests, GExplorer);
 end;
 

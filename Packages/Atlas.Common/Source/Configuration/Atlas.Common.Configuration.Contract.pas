@@ -24,6 +24,8 @@ uses
 const
   /// <summary>Eingebaute Regelprofile (#146).</summary>
   cBuiltinProfileNames: array[0..4] of string = ('standard', 'fast', 'strict', 'security', 'style');
+  /// <summary>Obergrenze von checkThreads und --threads (#2952).</summary>
+  cMaxCheckThreads = 64;
 
 type
   /// <summary>Schweregrad einer Prüfregel; Default = Vorgabe der Regel.</summary>
@@ -426,6 +428,9 @@ type
     OnSave: Boolean;
     /// <summary>compiler.backend (#261); Vorgabe Auto.</summary>
     Backend: TCompilerBackendSetting;
+    /// <summary>compiler.trapCatalog (#2618): JSON-Datei mit den Fallen des Projekts (Ursachen zu Compilermeldungen),
+    /// relativ zum Ordner der atlas.json oder absolut; leer = keine.</summary>
+    TrapCatalog: string;
     class function Default: TCompilerSettings; static;
   end;
 
@@ -887,6 +892,9 @@ type
     DfmPropertyRules: TArray<TDfmPropertyRule>;
     /// <summary>Obergrenze für den Symbolindex in MB; 0 = unbegrenzt (#185).</summary>
     MemoryBudgetMb: Integer;
+    /// <summary>Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952, checkThreads): 1 = einer wie bisher,
+    /// 0 = automatisch (Kerne - 1), höchstens cMaxCheckThreads. --threads übersteuert.</summary>
+    CheckThreads: Integer;
     /// <summary>Zeitlimit für Anfragen in ms (#283); länger laufende werden abgebrochen.</summary>
     RequestTimeoutMs: Integer;
     /// <summary>Absturzfälle sichern und melden (#1355, server.crashCases).</summary>
@@ -1359,6 +1367,7 @@ class function TCompilerSettings.Default: TCompilerSettings;
 begin
   Result.OnSave := False;
   Result.Backend := TCompilerBackendSetting.Auto;
+  Result.TrapCatalog := '';
 end;
 
 { TRefactoringSettings }
@@ -1567,6 +1576,7 @@ procedure SetServerDefaults(var ASettings: TServerSettings);
 begin
   // Wie die Vorgabe des Plugins (#492): darüber zuerst Verwendungen auslagern.
   ASettings.MemoryBudgetMb := 768;
+  ASettings.CheckThreads := 1;
   ASettings.RequestTimeoutMs := 10000;
   ASettings.ServerCrashCases := True;
   ASettings.ServerCrashSkip := True;

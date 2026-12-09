@@ -20,7 +20,10 @@
 //   in ContentResize neu.
 // - Die Anfangsgröße folgt dem Inhalt: breiter für lange Codezeilen, so hoch
 //   wie der Text, höchstens ein Anteil des Arbeitsbereichs des Monitors.
-// Reine VCL; den Katalog und das Öffnen von Links liefert der Aufrufer.
+// Erklären an der Stelle (#2618): Mit Angaben zur Stelle (TAtlasRuleExplanation.HasLocation) steht über der
+// allgemeinen Erklärung „Wahrscheinlich hier“ (Datei, Zeile, Codezeile, Falle mit Korrektur), die sichere Korrektur
+// mit „Korrigieren …“, „Weitere Ursachen“ und je Atlas-Regel, die die Meldung schon beim Tippen bringt, „Zur Regel“.
+// Reine VCL; den Katalog, das Öffnen von Links, die Korrektur und den Sprung zur Regel liefert der Aufrufer.
 
 interface
 
@@ -40,6 +43,49 @@ type
   /// <summary>Katalogtext einer Regel (Atlas.Plugin.Problems.Explanation).</summary>
   TAtlasRuleExplanation = Atlas.Plugin.Problems.Explanation.TAtlasRuleExplanation;
 
+  TAtlasRuleExplainDialog = class;
+
+  /// <summary>Abschnitte zur Stelle der Meldung in der Erklärung (#2618): Hinweis auf Folgefehler und verschobene
+  /// Zeile, „Wahrscheinlich hier“ mit Fallen, sichere Korrektur, weitere Ursachen, Atlas-Regeln und Hinweise zum
+  /// Katalog. Die Bausteine legt der Dialog (AddText); die Korrektur und der Sprung zur Regel liefert der Aufrufer.
+  /// </summary>
+  TAtlasExplainLocation = class(TComponent)
+  private
+    FDialog: TAtlasRuleExplainDialog;
+    FLikely: TLabel;
+    FSource: TLabel;
+    FFix: TButton;
+    FRuleButtons: TArray<TButton>;
+    FOnFix: TProc;
+    FOnOpenRule: TProc<string>;
+    /// <summary>Zeile mit einem Knopf links (alTop) unter dem bisher untersten Element; der Knopf ruft AClick.
+    /// </summary>
+    function AddButtonRow(const ACaption: string; AClick: TNotifyEvent): TButton;
+    /// <summary>Eine Falle: Titel, Grund und Korrektur.</summary>
+    procedure AddTrap(const ATrap: TAtlasExplainTrap);
+    procedure AddOtherCauses(const AExplanation: TAtlasRuleExplanation);
+    procedure AddRules(const AExplanation: TAtlasRuleExplanation);
+    procedure FixClick(Sender: TObject);
+    procedure RuleClick(Sender: TObject);
+  public
+    constructor CreateFor(ADialog: TAtlasRuleExplainDialog);
+    /// <summary>Abschnitte anlegen, nur mit Angaben zur Stelle.</summary>
+    procedure Build(const AExplanation: TAtlasRuleExplanation);
+    /// <summary>„Korrigieren …“: zeigt die Vorschau und wendet die Korrektur an; ohne Zuweisung tut der Knopf nichts.
+    /// </summary>
+    property OnFix: TProc read FOnFix write FOnFix;
+    /// <summary>„Zur Regel“: zeigt die Erklärung der Regel mit der übergebenen Kennung.</summary>
+    property OnOpenRule: TProc<string> read FOnOpenRule write FOnOpenRule;
+    /// <summary>„Wahrscheinlich hier“; nil ohne Falle mit Merkmal.</summary>
+    property LikelyLabel: TLabel read FLikely;
+    /// <summary>Datei, Zeile und Codezeile der Meldung; nil ohne.</summary>
+    property SourceLabel: TLabel read FSource;
+    /// <summary>„Korrigieren …“; nil ohne sichere Korrektur.</summary>
+    property FixButton: TButton read FFix;
+    /// <summary>„Zur Regel“ je Atlas-Regel.</summary>
+    property RuleButtons: TArray<TButton> read FRuleButtons;
+  end;
+
   TAtlasRuleExplainDialog = class(TAtlasDialog)
   private
     FContent: TScrollBox;
@@ -49,7 +95,6 @@ type
     FDescription: TLabel;
     FCause: TLabel;
     FDocWiki: TButton;
-    FUrl: string;
     FOpenUrl: TProc<string>;
     FBadHeading: TLabel;
     FBad: TMemo;
@@ -57,20 +102,16 @@ type
     FGood: TMemo;
     FClose: TButton;
     FFitting: Boolean;
-    /// <summary>Beschriftung unter dem bisher Untersten der Rollfläche; bricht mit der Breite um.</summary>
-    function AddText(const ACaption: string): TLabel;
+    FLocation: TAtlasExplainLocation;
     /// <summary>Überschrift AHeading in AColor und darunter das Beispiel AText.</summary>
     function AddExample(const AHeading: string; AColor: TColor; const AText: string; out AHeadingLabel: TLabel): TMemo;
-    /// <summary>Oberkante unter dem bisher untersten Element der Rollfläche.</summary>
-    function ContentBottom: Integer;
-    /// <summary>Leiste am unteren Rand: „Schließen“ rechts, „Im DocWiki öffnen“ links (#54, nur mit Link).</summary>
-    procedure AddButtonBar;
+    /// <summary>Leiste am unteren Rand: „Schließen“ rechts, „Im DocWiki öffnen“ links (#54, nur mit AUrl); die
+    /// Adresse hält der Knopf im Hint.</summary>
+    procedure AddButtonBar(const AUrl: string);
     procedure DocWikiClick(Sender: TObject);
     procedure ContentResize(Sender: TObject);
     /// <summary>Anfangsgröße nach dem Inhalt, begrenzt auf den Arbeitsbereich; kleinste Größe festlegen.</summary>
     procedure FitToContent;
-    /// <summary>Titel „Regel …“ bzw. „Meldung …“ (Compilermeldungen tragen einen DocWiki-Link, #54).</summary>
-    class function TitleOf(const AExplanation: TAtlasRuleExplanation): string; static;
     /// <summary>Überschrift „Typische Ursache“ und ACause (#54), nur mit Ursache.</summary>
     procedure AddCause(const ACause: string);
   protected
@@ -78,8 +119,16 @@ type
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
     constructor CreateDialog(AOwner: TComponent; const AExplanation: TAtlasRuleExplanation);
+    /// <summary>Beschriftung unter dem bisher Untersten der Rollfläche; bricht mit der Breite um.</summary>
+    function AddText(const ACaption: string): TLabel;
+    /// <summary>Oberkante unter dem bisher untersten Element der Rollfläche.</summary>
+    function ContentBottom: Integer;
     /// <summary>Dialog zeigen; AOpenUrl öffnet den DocWiki-Link (#54).</summary>
-    class procedure Execute(const AExplanation: TAtlasRuleExplanation; const AOpenUrl: TProc<string>); static;
+    class procedure Execute(const AExplanation: TAtlasRuleExplanation; const AOpenUrl: TProc<string>); overload; static;
+    /// <summary>Wie oben; AOnFix („Korrigieren …“) und AOnOpenRule („Zur Regel“) gehören zur Erklärung an der Stelle
+    /// (#2618); nil = ohne Knopf.</summary>
+    class procedure Execute(const AExplanation: TAtlasRuleExplanation; const AOpenUrl: TProc<string>;
+      const AOnFix: TProc; const AOnOpenRule: TProc<string>); overload; static;
     property TitleLabel: TLabel read FTitle;
     property MarkLabel: TLabel read FMark;
     property DescriptionLabel: TLabel read FDescription;
@@ -89,6 +138,8 @@ type
     property DocWikiButton: TButton read FDocWiki;
     /// <summary>Öffnet den DocWiki-Link (#54); ohne Zuweisung tut der Knopf nichts.</summary>
     property OpenUrl: TProc<string> read FOpenUrl write FOpenUrl;
+    /// <summary>Abschnitte zur Stelle (#2618) mit „Korrigieren …“ und „Zur Regel“.</summary>
+    property Location: TAtlasExplainLocation read FLocation;
     /// <summary>Rollfläche mit Text und Beispielen.</summary>
     property Content: TScrollBox read FContent;
     /// <summary>Leiste mit „Schließen“ (und „Im DocWiki öffnen“) am unteren Rand.</summary>
@@ -118,6 +169,8 @@ const
   cButtonBarHeight = 44;
   cCloseWidth = 90;
   cDocWikiWidth = 140;
+  cRowHeight = 32;
+  cRowButtonWidth = 130;
   cCodeFont = 'Consolas';
   cCodeFontSize = 9;
   /// <summary>Rand und Innenabstand eines Beispiels oben und unten bzw. links und rechts, logische Pixel.</summary>
@@ -185,17 +238,29 @@ begin
   AMemo.Height := mHeight;
 end;
 
+/// <summary>Titel „Regel …“ bzw. „Meldung …“ (Compilermeldungen tragen einen DocWiki-Link, #54).</summary>
+function TitleOf(const AExplanation: TAtlasRuleExplanation): string;
+begin
+  if AExplanation.DocWiki <> '' then
+  begin
+    Result := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsExplainMessageTitle, [AExplanation.Id]);
+  end
+  else
+  begin
+    Result := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsExplainTitle, [AExplanation.Id]);
+  end;
+end;
+
 { TAtlasRuleExplainDialog }
 
 constructor TAtlasRuleExplainDialog.CreateDialog(AOwner: TComponent; const AExplanation: TAtlasRuleExplanation);
 begin
   inherited CreateDialog(AOwner, TitleOf(AExplanation), cDialogWidth);
-  FUrl := AExplanation.DocWiki;
   BorderStyle := bsSizeToolWin;
   BorderIcons := [biSystemMenu];
   KeyPreview := True;
   ClientHeight := ScaleValue(cDialogHeight);
-  AddButtonBar;
+  AddButtonBar(AExplanation.DocWiki);
 
   FContent := TScrollBox.Create(Self);
   FContent.BorderStyle := bsNone;
@@ -214,6 +279,8 @@ begin
   FMark := AddText(TAtlasStrings.Text(TAtlasTextId.ProblemsExperimental));
   FMark.Font.Color := cMarkColor;
   FMark.Visible := AExplanation.Experimental;
+  FLocation := TAtlasExplainLocation.CreateFor(Self);
+  FLocation.Build(AExplanation);
   FDescription := AddText(AExplanation.Description);
   AddCause(AExplanation.Cause);
   if AExplanation.Bad <> '' then
@@ -230,7 +297,7 @@ begin
   ActiveControl := FClose;
 end;
 
-procedure TAtlasRuleExplainDialog.AddButtonBar;
+procedure TAtlasRuleExplainDialog.AddButtonBar(const AUrl: string);
 begin
   FButtons := TPanel.Create(Self);
   // Lage vor Align und Parent, siehe AddText.
@@ -250,11 +317,12 @@ begin
   FClose.Cancel := True;
   FClose.Default := True;
   FClose.ModalResult := mrOk;
-  if FUrl = '' then
+  if AUrl = '' then
   begin
     Exit;
   end;
   FDocWiki := TButton.Create(Self);
+  FDocWiki.Hint := AUrl;
   FDocWiki.Caption := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsExplainDocWiki);
   FDocWiki.Width := ScaleValue(cDocWikiWidth);
   FDocWiki.AlignWithMargins := True;
@@ -370,19 +438,7 @@ procedure TAtlasRuleExplainDialog.DocWikiClick(Sender: TObject);
 begin
   if Assigned(FOpenUrl) then
   begin
-    FOpenUrl(FUrl);
-  end;
-end;
-
-class function TAtlasRuleExplainDialog.TitleOf(const AExplanation: TAtlasRuleExplanation): string;
-begin
-  if AExplanation.DocWiki <> '' then
-  begin
-    Result := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsExplainMessageTitle, [AExplanation.Id]);
-  end
-  else
-  begin
-    Result := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsExplainTitle, [AExplanation.Id]);
+    FOpenUrl(FDocWiki.Hint);
   end;
 end;
 
@@ -401,15 +457,181 @@ end;
 
 class procedure TAtlasRuleExplainDialog.Execute(const AExplanation: TAtlasRuleExplanation;
   const AOpenUrl: TProc<string>);
+begin
+  Execute(AExplanation, AOpenUrl, nil, nil);
+end;
+
+class procedure TAtlasRuleExplainDialog.Execute(const AExplanation: TAtlasRuleExplanation;
+  const AOpenUrl: TProc<string>; const AOnFix: TProc; const AOnOpenRule: TProc<string>);
 var
   mDialog: TAtlasRuleExplainDialog;
 begin
   mDialog := TAtlasRuleExplainDialog.CreateDialog(nil, AExplanation);
   mDialog.OpenUrl := AOpenUrl;
+  mDialog.Location.OnFix := AOnFix;
+  mDialog.Location.OnOpenRule := AOnOpenRule;
   try
     mDialog.ShowModal;
   finally
     mDialog.Free;
+  end;
+end;
+
+{ TAtlasExplainLocation }
+
+constructor TAtlasExplainLocation.CreateFor(ADialog: TAtlasRuleExplainDialog);
+begin
+  inherited Create(ADialog);
+  FDialog := ADialog;
+end;
+
+function TAtlasExplainLocation.AddButtonRow(const ACaption: string; AClick: TNotifyEvent): TButton;
+var
+  mRow: TPanel;
+begin
+  mRow := TPanel.Create(FDialog);
+  // Lage vor Align und Parent, siehe AddText.
+  mRow.Top := FDialog.ContentBottom;
+  mRow.Height := FDialog.ScaleValue(cRowHeight);
+  mRow.BevelOuter := bvNone;
+  mRow.ShowCaption := False;
+  mRow.ParentColor := True;
+  mRow.ParentBackground := True;
+  mRow.Align := alTop;
+  mRow.Parent := FDialog.Content;
+  Result := TButton.Create(FDialog);
+  Result.Caption := ACaption;
+  Result.Width := FDialog.ScaleValue(cRowButtonWidth);
+  Result.AlignWithMargins := True;
+  Result.Margins.SetBounds(FDialog.ScaleValue(cGap), FDialog.ScaleValue(2), FDialog.ScaleValue(cGap),
+    FDialog.ScaleValue(2));
+  Result.Align := alLeft;
+  Result.Parent := mRow;
+  Result.OnClick := AClick;
+end;
+
+procedure TAtlasExplainLocation.AddTrap(const ATrap: TAtlasExplainTrap);
+var
+  mTitle: string;
+begin
+  mTitle := ATrap.Title;
+  if ATrap.FromProject then
+  begin
+    mTitle := mTitle + ' (' + TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsExplainProjectTrap) + ')';
+  end;
+  FDialog.AddText(mTitle).Font.Style := [fsBold];
+  if ATrap.Reason <> '' then
+  begin
+    FDialog.AddText(ATrap.Reason);
+  end;
+  if ATrap.Fix <> '' then
+  begin
+    FDialog.AddText(ATrap.Fix);
+  end;
+end;
+
+procedure TAtlasExplainLocation.Build(const AExplanation: TAtlasRuleExplanation);
+var
+  mTrap: TAtlasExplainTrap;
+  mNote: string;
+begin
+  if not AExplanation.HasLocation and (AExplanation.Notes = nil) then
+  begin
+    Exit;
+  end;
+  if AExplanation.FollowUpOf <> '' then
+  begin
+    FDialog.AddText(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsExplainFollowUp,
+      [AExplanation.FollowUpOf]));
+  end;
+  if AExplanation.LineNow > 0 then
+  begin
+    FDialog.AddText(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsExplainMoved, [AExplanation.LineNow]));
+  end;
+  if AExplanation.HasMarked then
+  begin
+    FLikely := FDialog.AddText(TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsExplainLikely));
+    FLikely.Font.Style := [fsBold];
+    if AExplanation.SourceLine <> '' then
+    begin
+      FSource := FDialog.AddText(Format('%s:%d   %s', [ExtractFileName(AExplanation.FileName), AExplanation.Line,
+        AExplanation.SourceLine]));
+      FSource.Font.Name := cCodeFont;
+      FSource.Font.Size := cCodeFontSize;
+    end;
+    for mTrap in AExplanation.Traps do
+    begin
+      if mTrap.Marked then
+      begin
+        AddTrap(mTrap);
+      end;
+    end;
+  end;
+  if AExplanation.HasFix then
+  begin
+    FDialog.AddText(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsExplainSafeFix,
+      [AExplanation.FixTitle]));
+    FFix := AddButtonRow(TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsExplainFix), FixClick);
+  end;
+  AddOtherCauses(AExplanation);
+  AddRules(AExplanation);
+  for mNote in AExplanation.Notes do
+  begin
+    FDialog.AddText(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsExplainNotes, [mNote]));
+  end;
+end;
+
+procedure TAtlasExplainLocation.AddOtherCauses(const AExplanation: TAtlasRuleExplanation);
+var
+  mTrap: TAtlasExplainTrap;
+  mHeading: TLabel;
+begin
+  mHeading := nil;
+  for mTrap in AExplanation.Traps do
+  begin
+    if mTrap.Marked then
+    begin
+      Continue;
+    end;
+    if mHeading = nil then
+    begin
+      mHeading := FDialog.AddText(TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsExplainOther));
+      mHeading.Font.Style := [fsBold];
+    end;
+    FDialog.AddText(#$00B7 + ' ' + mTrap.Title);
+  end;
+end;
+
+procedure TAtlasExplainLocation.AddRules(const AExplanation: TAtlasRuleExplanation);
+var
+  mRule: string;
+  mButton: TButton;
+begin
+  for mRule in AExplanation.Rules do
+  begin
+    FDialog.AddText(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsExplainRule, [mRule]));
+    mButton := AddButtonRow(TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsExplainGoToRule), RuleClick);
+    // Die Kennung der Regel steht im Hinweistext des Knopfes (ShowHint bleibt aus).
+    mButton.Hint := mRule;
+    FRuleButtons := FRuleButtons + [mButton];
+  end;
+end;
+
+procedure TAtlasExplainLocation.FixClick(Sender: TObject);
+begin
+  if Assigned(FOnFix) then
+  begin
+    FOnFix();
+    // Nach der Korrektur ist die Erklärung veraltet.
+    FDialog.ModalResult := mrOk;
+  end;
+end;
+
+procedure TAtlasExplainLocation.RuleClick(Sender: TObject);
+begin
+  if Assigned(FOnOpenRule) and (Sender is TButton) then
+  begin
+    FOnOpenRule(TButton(Sender).Hint);
   end;
 end;
 

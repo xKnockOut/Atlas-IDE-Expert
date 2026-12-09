@@ -286,6 +286,9 @@ type
     /// <summary>Compilermeldungen im Hover erklären (#54, hover.explainMessages): typische Ursache, Links
     /// „Erklären“ und „DocWiki“.</summary>
     HoverExplainMessages: Boolean;
+    /// <summary>„Erklären“ liest die Stelle der Meldung (#2618, hover.explainAtLocation); aus = nur die Erklärung.
+    /// </summary>
+    HoverExplainAtLocation: Boolean;
     /// <summary>Link „Beispiel zeigen“ in der Aktionszeile des Befund-Hovers (#145, hover.ruleExamples): klappt
     /// Beschreibung und Beispiel falsch/richtig aus dem Regelkatalog auf.</summary>
     HoverRuleExamples: Boolean;
@@ -1199,6 +1202,7 @@ begin
   Result.Problems := True;
   Result.HoverProblemActions := True;
   Result.HoverExplainMessages := True;
+  Result.HoverExplainAtLocation := True;
   Result.HoverRuleExamples := True;
   Result.HoverMembersMaxLines := cDefaultHoverMembersLines;
   Result.HoverSignatureParams := True;
@@ -1273,6 +1277,7 @@ begin
   AIo.Flag('Problems', Problems);
   AIo.Flag('HoverProblemActions', HoverProblemActions);
   AIo.Flag('HoverExplainMessages', HoverExplainMessages);
+  AIo.Flag('HoverExplainAtLocation', HoverExplainAtLocation);
   AIo.Flag('HoverRuleExamples', HoverRuleExamples);
   AIo.Number('HoverMembersMaxLines', HoverMembersMaxLines);
   AIo.Flag('HoverSignatureParams', HoverSignatureParams);

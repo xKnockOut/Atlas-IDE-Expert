@@ -25,11 +25,23 @@ type
     /// <summary>#145: Beispiele für den Hover ohne Leerzeilen am Ende, lange gekürzt.</summary>
     [Test]
     procedure ExampleLinesShortenLongExamples;
+    /// <summary>#2618: Antwort von atlas.server.explainCompilerMessage als Erklärung mit Stelle.</summary>
+    [Test]
+    procedure ReadsTheLocationAnswer;
+    [Test]
+    procedure LocationAnswerWithoutLocationHasNone;
+    [Test]
+    procedure UnreadableLocationAnswerIsFalse;
+    [Test]
+    procedure LocationArgumentsAreOneBasedAndKeepTheLanguage;
+    [Test]
+    procedure FixPreviewAnswerHasTheShapeOfTheBulkFix;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Problems.Explanation;
@@ -41,6 +53,19 @@ const
     ' "messages": [{"code": "E2003", "name": "Undeklarierter Bezeichner", "description": "Unbekannt.",' +
     ' "cause": "Unit fehlt in uses.", "bad": "x := 1;", "good": "var x: Integer;",' +
     ' "docWiki": "https://docwiki.embarcadero.com/RADStudio/Athens/e/index.php?search=E2003"}]}';
+
+const
+  cLocation = '{"messages": [{"code": "E2010", "file": "U.pas", "line": 231, "known": true,' +
+    ' "name": "Inkompatible Typen", "description": "Beschreibung.", "cause": "Ursache.", "bad": "a", "good": "b",' +
+    ' "followUpOf": "E2003", "lineNow": 233, "sourceLine": "FOnLine := LogLine;",' +
+    ' "pitfalls": [{"id": "const-param", "title": "const-Parameter", "marked": true, "evidence": "LogLine",' +
+    ' "reason": "Grund.", "fix": "Parameter ohne const.", "rule": "signature-mismatch"},' +
+    ' {"id": "two-ref-types", "title": "Zwei Typen", "marked": false, "reason": "R.", "fix": "F.",' +
+    ' "project": true}], "rules": ["signature-mismatch"],' +
+    ' "fix": {"title": "const entfernen", "safe": true, "diff": "-a\n+b",' +
+    ' "edit": {"changes": {"file:///U.pas": [{"range": {"start": {"line": 230, "character": 0},' +
+    ' "end": {"line": 230, "character": 1}}, "newText": "b"}]}}},' +
+    ' "docWiki": "https://docwiki.embarcadero.com/x"}], "notes": ["fallen.json: Eintrag ohne id"]}';
 
 function Problem(const ASource, ACode, AMessage: string): TAtlasProblem;
 begin
@@ -137,6 +162,137 @@ begin
   Assert.AreEqual('E2003', TAtlasRuleExplanation.Key(Problem('dcc', 'E2003', '')));
   Assert.AreEqual('empty-except', TAtlasRuleExplanation.Key(Problem('Atlas', 'empty-except', '')));
   Assert.AreEqual('', TAtlasRuleExplanation.Key(Problem('dcc', '', 'Fatal: kein Code')));
+end;
+
+procedure TAtlasRuleExplanationTests.ReadsTheLocationAnswer;
+var
+  mAnswer: TJSONValue;
+  mExplanation: TAtlasRuleExplanation;
+begin
+  mAnswer := TJSONObject.ParseJSONValue(cLocation);
+  try
+    Assert.IsTrue(TAtlasRuleExplanation.FromLocation(mAnswer, mExplanation));
+    Assert.AreEqual('E2010', mExplanation.Id);
+    Assert.AreEqual('Inkompatible Typen', mExplanation.Name);
+    Assert.AreEqual('Ursache.', mExplanation.Cause);
+    Assert.AreEqual('U.pas', mExplanation.FileName);
+    Assert.AreEqual(231, mExplanation.Line);
+    Assert.AreEqual('FOnLine := LogLine;', mExplanation.SourceLine);
+    Assert.AreEqual('E2003', mExplanation.FollowUpOf);
+    Assert.AreEqual(233, mExplanation.LineNow);
+    Assert.AreEqual(2, Integer(Length(mExplanation.Traps)));
+    Assert.IsTrue(mExplanation.Traps[0].Marked);
+    Assert.AreEqual('signature-mismatch', mExplanation.Traps[0].Rule);
+    Assert.AreEqual('LogLine', mExplanation.Traps[0].Evidence);
+    Assert.IsFalse(mExplanation.Traps[1].Marked);
+    Assert.IsTrue(mExplanation.Traps[1].FromProject);
+    Assert.IsTrue(mExplanation.HasMarked);
+    Assert.AreEqual(1, Integer(Length(mExplanation.Rules)));
+    Assert.AreEqual(1, Integer(Length(mExplanation.Notes)));
+    Assert.IsTrue(mExplanation.HasFix);
+    Assert.AreEqual('const entfernen', mExplanation.FixTitle);
+    Assert.IsTrue(mExplanation.FixEdit.Contains('file:///U.pas'));
+    Assert.IsTrue(mExplanation.HasLocation);
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TAtlasRuleExplanationTests.LocationAnswerWithoutLocationHasNone;
+var
+  mAnswer: TJSONValue;
+  mExplanation: TAtlasRuleExplanation;
+begin
+  mAnswer := TJSONObject.ParseJSONValue('{"messages": [{"code": "E2003", "file": "", "line": 0, "known": true,' +
+    ' "name": "N", "pitfalls": [], "rules": []}]}');
+  try
+    Assert.IsTrue(TAtlasRuleExplanation.FromLocation(mAnswer, mExplanation));
+    Assert.IsFalse(mExplanation.HasLocation, 'nur die allgemeine Erklärung');
+    Assert.IsFalse(mExplanation.HasFix);
+    Assert.IsFalse(mExplanation.HasMarked);
+    Assert.AreEqual('', mExplanation.FixPreviewAnswer);
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TAtlasRuleExplanationTests.UnreadableLocationAnswerIsFalse;
+var
+  mAnswer: TJSONValue;
+  mExplanation: TAtlasRuleExplanation;
+begin
+  Assert.IsFalse(TAtlasRuleExplanation.FromLocation(nil, mExplanation));
+  mAnswer := TJSONObject.ParseJSONValue('{"messages": []}');
+  try
+    Assert.IsFalse(TAtlasRuleExplanation.FromLocation(mAnswer, mExplanation));
+  finally
+    mAnswer.Free;
+  end;
+  mAnswer := TJSONObject.ParseJSONValue('[1]');
+  try
+    Assert.IsFalse(TAtlasRuleExplanation.FromLocation(mAnswer, mExplanation));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TAtlasRuleExplanationTests.LocationArgumentsAreOneBasedAndKeepTheLanguage;
+var
+  mProblem: TAtlasProblem;
+  mArguments: TJSONValue;
+  mMessage: TJSONObject;
+begin
+  mProblem := Problem('dcc', 'E2003', 'E2003 Undeklarierter Bezeichner: ''Foo''');
+  mProblem.StartLine := 6;
+  mProblem.StartCharacter := 2;
+  mArguments := TJSONObject.ParseJSONValue(TAtlasRuleExplanation.LocationArguments(mProblem, 'C:\P\U.pas', 'de',
+    '37.0'));
+  try
+    Assert.IsTrue(mArguments is TJSONArray);
+    Assert.AreEqual('de', TJSONObject(TJSONArray(mArguments).Items[0]).GetValue<string>('language'));
+    Assert.AreEqual('37.0', TJSONObject(TJSONArray(mArguments).Items[0]).GetValue<string>('delphiVersion'));
+    mMessage := (TJSONObject(TJSONArray(mArguments).Items[0]).GetValue('messages') as TJSONArray).Items[0] as
+      TJSONObject;
+    Assert.AreEqual('E2003', mMessage.GetValue<string>('code'));
+    Assert.AreEqual('C:\P\U.pas', mMessage.GetValue<string>('file'));
+    Assert.AreEqual(7, mMessage.GetValue<Integer>('line'));
+    Assert.AreEqual(3, mMessage.GetValue<Integer>('column'));
+  finally
+    mArguments.Free;
+  end;
+  mArguments := TJSONObject.ParseJSONValue(TAtlasRuleExplanation.LocationArguments(mProblem, 'U.pas', 'en', ''));
+  try
+    Assert.IsNull(TJSONObject(TJSONArray(mArguments).Items[0]).GetValue('delphiVersion'), 'ohne Version nichts');
+  finally
+    mArguments.Free;
+  end;
+end;
+
+procedure TAtlasRuleExplanationTests.FixPreviewAnswerHasTheShapeOfTheBulkFix;
+var
+  mAnswer: TJSONValue;
+  mExplanation: TAtlasRuleExplanation;
+  mPreview: TJSONValue;
+  mFile: TJSONObject;
+begin
+  mAnswer := TJSONObject.ParseJSONValue(cLocation);
+  try
+    Assert.IsTrue(TAtlasRuleExplanation.FromLocation(mAnswer, mExplanation));
+  finally
+    mAnswer.Free;
+  end;
+  mPreview := TJSONObject.ParseJSONValue(mExplanation.FixPreviewAnswer);
+  try
+    Assert.AreEqual('const entfernen', TJSONObject(mPreview).GetValue<string>('summary'));
+    mFile := (TJSONObject(mPreview).GetValue('files') as TJSONArray).Items[0] as TJSONObject;
+    Assert.AreEqual('U.pas', mFile.GetValue<string>('file'));
+    Assert.AreEqual(1, mFile.GetValue<Integer>('fixes'));
+    Assert.IsFalse(mFile.GetValue<Boolean>('rejected'));
+    Assert.IsTrue(mFile.GetValue<string>('diff').Contains('+b'));
+    Assert.IsNotNull(mFile.GetValue('edit'));
+  finally
+    mPreview.Free;
+  end;
 end;
 
 procedure TAtlasRuleExplanationTests.ExampleLinesShortenLongExamples;

@@ -192,16 +192,6 @@ begin
   inherited;
 end;
 
-/// <summary>Routine in der Schreibweise des Quelltexts.</summary>
-function RoutineText(const AItem: THierarchyItem): string;
-begin
-  Result := AItem.Name;
-  if AItem.Container <> '' then
-  begin
-    Result := AItem.Container + '.' + AItem.Name;
-  end;
-end;
-
 /// <summary>Liegt APosition in einer anonymen Methode in ABody?</summary>
 function InAnonymousMethod(ABody: TSyntaxNode; const APosition: TTextPosition): Boolean;
 var
@@ -574,7 +564,7 @@ begin
   while mAt >= 0 do
   begin
     mStep := FSteps[mAt];
-    mLink.Routine := RoutineText(mStep.Item);
+    mLink.Routine := mStep.Item.QualifiedName;
     mLink.FileName := mStep.Item.FileName;
     mLink.Site := Default(TTextRange);
     if mStep.Parent >= 0 then

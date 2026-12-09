@@ -222,7 +222,8 @@ const
   cDotInsetDivisor = 4;
   cBasePpi = 96;
   /// <summary>Farben der Punkte in der Reihenfolge von TAtlasTestNodeState.</summary>
-  cStateColors: array[TAtlasTestNodeState] of TColor = ($00909090, $004BA02E, $00493AD7, $0009ABDB, $00909090);
+  cStateColors: array[TAtlasTestNodeState] of TColor = ($00909090, $004BA02E, $00493AD7, $0009ABDB, $00909090,
+    $00AD448E);
   /// <summary>Hintergrund der Punktbilder, wird durchsichtig.</summary>
   cMaskColor = clFuchsia;
 

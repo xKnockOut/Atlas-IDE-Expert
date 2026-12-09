@@ -199,8 +199,34 @@ type
     function InWorkingCopy: Boolean;
   end;
 
+  /// <summary>Stand eines erfolgreichen Builds für den Vergleich mit dem nächsten (#2637): je Konfiguration,
+  /// Plattform und Art (make, build) einer. Nur Zahlen und Schlüssel der Meldungen, keine Quelltexte.</summary>
+  TAtlasProjectBuildReference = record
+    Configuration: string;
+    Platform: string;
+    /// <summary>make oder build.</summary>
+    Kind: string;
+    /// <summary>Ende des Builds (UTC).</summary>
+    At: TDateTime;
+    /// <summary>Dauer des Compiles in ms; 0 = unbekannt.</summary>
+    DurationMs: Integer;
+    /// <summary>Dateiname der Ausgabe ohne Pfad; '' = unbekannt.</summary>
+    OutputName: string;
+    /// <summary>Größe der Ausgabe in Byte; 0 = unbekannt.</summary>
+    OutputBytes: Int64;
+    /// <summary>Schlüssel der Warnungen und Hinweise (Code, Datei, Text), nur bei build: make meldet nur die neu
+    /// übersetzten Units. Höchstens TAtlasProjectBuild.cMaxMessages.</summary>
+    Messages: TArray<string>;
+  end;
+
   /// <summary>Letzter Build des Benutzers (#527).</summary>
   TAtlasProjectBuild = record
+  public const
+    /// <summary>Höchstens so viele Vergleichsstände stehen in der Datei.</summary>
+    cMaxReferences = 8;
+    /// <summary>Höchstens so viele Meldungsschlüssel je Vergleichsstand.</summary>
+    cMaxMessages = 200;
+  public
     Known: Boolean;
     At: TDateTime;
     Kind: string;
@@ -213,7 +239,15 @@ type
     /// <summary>Dauer des Compiles in ms (#758); 0 = unbekannt.</summary>
     DurationMs: Integer;
     First: TAtlasProjectLocation;
+    /// <summary>Vergleichsstände der letzten erfolgreichen Builds (#2637), der neueste vorn.</summary>
+    References: TArray<TAtlasProjectBuildReference>;
     class function Empty: TAtlasProjectBuild; static;
+    /// <summary>Der Stand zu Konfiguration, Plattform und Art (Groß- und Kleinschreibung egal).</summary>
+    function ReferenceOf(const AConfiguration, APlatform, AKind: string;
+      out AReference: TAtlasProjectBuildReference): Boolean;
+    /// <summary>Merkt AReference vorn und ersetzt den Stand gleicher Konfiguration, Plattform und Art; bei mehr
+    /// als cMaxReferences fallen die ältesten weg, Schlüssel über cMaxMessages werden abgeschnitten.</summary>
+    procedure Remember(const AReference: TAtlasProjectBuildReference);
   end;
 
   /// <summary>Letzte Hintergrundprüfung (#548).</summary>
@@ -522,6 +556,48 @@ end;
 class function TAtlasProjectBuild.Empty: TAtlasProjectBuild;
 begin
   Result := Default(TAtlasProjectBuild);
+end;
+
+function TAtlasProjectBuild.ReferenceOf(const AConfiguration, APlatform, AKind: string;
+  out AReference: TAtlasProjectBuildReference): Boolean;
+var
+  mReference: TAtlasProjectBuildReference;
+begin
+  AReference := Default(TAtlasProjectBuildReference);
+  Result := False;
+  for mReference in References do
+  begin
+    if SameText(mReference.Configuration, AConfiguration) and SameText(mReference.Platform, APlatform) and
+      SameText(mReference.Kind, AKind) then
+    begin
+      AReference := mReference;
+      Exit(True);
+    end;
+  end;
+end;
+
+procedure TAtlasProjectBuild.Remember(const AReference: TAtlasProjectBuildReference);
+var
+  mEntry: TAtlasProjectBuildReference;
+  mKept: TArray<TAtlasProjectBuildReference>;
+  mReference: TAtlasProjectBuildReference;
+begin
+  mEntry := AReference;
+  if Length(mEntry.Messages) > cMaxMessages then
+  begin
+    SetLength(mEntry.Messages, cMaxMessages);
+  end;
+  mKept := nil;
+  mKept := mKept + [mEntry];
+  for mReference in References do
+  begin
+    if (Length(mKept) < cMaxReferences) and not (SameText(mReference.Configuration, AReference.Configuration) and
+      SameText(mReference.Platform, AReference.Platform) and SameText(mReference.Kind, AReference.Kind)) then
+    begin
+      mKept := mKept + [mReference];
+    end;
+  end;
+  References := mKept;
 end;
 
 { TAtlasProjectCheck }

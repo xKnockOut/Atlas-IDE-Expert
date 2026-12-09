@@ -34,6 +34,8 @@ type
     [Test]
     procedure WaitStepAfterStart;
     [Test]
+    procedure PauseDueAfterLimitOnce;
+    [Test]
     procedure UnitNamesFromTheBack;
   end;
 
@@ -252,6 +254,17 @@ begin
   Assert.AreEqual<TAtlasTestDebugWait>(TAtlasTestDebugWait.TimedOut, TAtlasTestDebug.WaitStep(0, False, cLate));
   Assert.AreEqual<TAtlasTestDebugWait>(TAtlasTestDebugWait.Wait,
     TAtlasTestDebug.WaitStep(0, False, TAtlasTestDebug.cStartTimeoutMs), 'Grenze selbst wartet noch');
+end;
+
+procedure TAtlasTestDebugTests.PauseDueAfterLimitOnce;
+begin
+  // „Mit Debugger erneut“ (#2397): Nach der Zeitgrenze hält Atlas den Test an, damit der Stapel zeigt, worauf er
+  // wartet.
+  Assert.IsFalse(TAtlasTestDebug.PauseDue(0, 999999, False, False), 'ohne Grenze nie');
+  Assert.IsFalse(TAtlasTestDebug.PauseDue(60000, 59999, False, False), 'vor der Grenze');
+  Assert.IsTrue(TAtlasTestDebug.PauseDue(60000, 60000, False, False), 'an der Grenze');
+  Assert.IsFalse(TAtlasTestDebug.PauseDue(60000, 70000, True, False), 'hält schon (Haltepunkt, Fehler, Ausnahme)');
+  Assert.IsFalse(TAtlasTestDebug.PauseDue(60000, 70000, False, True), 'nur einmal anhalten');
 end;
 
 procedure TAtlasTestDebugTests.UnitNamesFromTheBack;

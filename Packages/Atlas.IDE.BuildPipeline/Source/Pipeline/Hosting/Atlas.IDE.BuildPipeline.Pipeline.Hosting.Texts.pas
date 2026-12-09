@@ -24,7 +24,8 @@ type
     McpBuildException, LevelOrigin, GateBlockedByBranch, ReleaseBlockedByBranch, StepGate, StepGateIdle,
     StepGatePassed, StepGateFindingOne, StepGateFindingMany, StepGateUnits, StepOverridden, StepGateTimedOut,
     StepRelease, StepReleasePassed, StepReleaseFindings, StepCompile, StepCompileFailed, StepOther,
-    SummaryStepsHeader, SummaryNotRun);
+    SummaryStepsHeader, SummaryNotRun, CompareNew, CompareMoreOne, CompareMoreMany, CompareGone, CompareDuration,
+    CompareDurationHot, CompareSize, CompareSizeHot);
 
   TAtlasBuildPipelineTexts = class
   public
@@ -105,7 +106,15 @@ const
      'Compile (%s, %s, %s): fehlgeschlagen',
      'Anderer Teilnehmer',
      'Ablauf: %d Schritte, %s',
-     '%s: nicht gelaufen'),
+     '%s: nicht gelaufen',
+     'neu: %s',
+     '… und 1 weitere neue Meldung',
+     '… und %d weitere neue Meldungen',
+     'weggefallen: %s',
+     'Dauer %s (vorher %s)',
+     '! Dauer %s (vorher %s, %s)',
+     '%s %s (%s)',
+     '! %s %s (%s, %s)'),
     ('Check release build: No project is open.',
      'Check release build: %s has no release configuration (“Release” or build.releaseConfigs).',
      'Release guard: The options of %s cannot be read in the IDE.',
@@ -166,7 +175,15 @@ const
      'Compile (%s, %s, %s): failed',
      'Another participant',
      'Run: %d steps, %s',
-     '%s: not run'));
+     '%s: not run',
+     'new: %s',
+     '… and 1 more new message',
+     '… and %d more new messages',
+     'gone: %s',
+     'Duration %s (before %s)',
+     '! Duration %s (before %s, %s)',
+     '%s %s (%s)',
+     '! %s %s (%s, %s)'));
 
 { TAtlasBuildPipelineTexts }
 

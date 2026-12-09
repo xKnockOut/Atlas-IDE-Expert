@@ -64,6 +64,9 @@ type
     procedure BeginQuiet;
     /// <summary>Ende eines Laufs; nur im Hintergrund wirksam (OnQuietEnded). ARun zählt nur mit AReported.</summary>
     procedure EndQuiet(AReported: Boolean; const ARun: TTestRunResult);
+    /// <summary>Ein Lauf startet nicht bzw. endet ohne Bericht: Grund AText melden, Lauf im Hintergrund beenden.
+    /// </summary>
+    procedure Refuse(const AText: string);
     /// <summary>Das Ende des nächsten Laufs im Hintergrund geht an AProc statt an OnQuietEnded (Serie, #1782); nil
     /// nimmt es zurück.</summary>
     procedure SendNextEndTo(const AProc: TAtlasTestsQuietEndProc);
@@ -157,6 +160,12 @@ begin
   FQuiet := True;
   FLines := nil;
   FFailures := nil;
+end;
+
+procedure TAtlasIdeTestsOutput.Refuse(const AText: string);
+begin
+  Tell(AText);
+  EndQuiet(False, Default(TTestRunResult));
 end;
 
 procedure TAtlasIdeTestsOutput.EndQuiet(AReported: Boolean; const ARun: TTestRunResult);

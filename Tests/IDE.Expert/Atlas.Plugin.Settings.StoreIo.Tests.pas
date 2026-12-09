@@ -67,6 +67,9 @@ type
     /// <summary>#1919: hover.signatureParams mit Vorgabe an.</summary>
     [Test]
     procedure HoverSignatureParamsRoundTrip;
+    /// <summary>#2618: hover.explainAtLocation ist an und lässt sich abschalten.</summary>
+    [Test]
+    procedure HoverExplainAtLocationRoundTrip;
     /// <summary>#54: hover.explainMessages ist an und lässt sich abschalten.</summary>
     [Test]
     procedure HoverExplainMessagesRoundTrip;
@@ -124,6 +127,9 @@ type
     procedure LeavesBrokenFileAlone;
     [Test]
     procedure SplitsSchemaByScope;
+    /// <summary>Felder, die die Optionsseite selbst anbietet oder die IDE setzt, sind im Schema global.</summary>
+    [Test]
+    procedure RoutedSettingsAreGlobal;
     /// <summary>Jede Beschreibung des Schemas gibt es auch englisch (#1458); ohne englischen Text die deutsche.
     /// </summary>
     [Test]
@@ -166,6 +172,7 @@ begin
   Assert.AreEqual($C052, ASettings.TestsListsRunKey, 'Testliste mit Strg+Alt+R (#2167)');
   Assert.IsTrue(ASettings.EditorStatusBarTests, 'Teststand in der Statusleiste standardmäßig an (#1777)');
   Assert.AreEqual(500, ASettings.TestsSlowMs, 'langsam ab 500 ms (#1772)');
+  Assert.AreEqual(60, ASettings.TestsTestTimeoutSec, 'Zeitgrenze je Test 60 s (#2397)');
   Assert.IsTrue(ASettings.TestsLeaks, 'Lecks je Test standardmäßig an (#1774)');
   Assert.AreEqual(20, ASettings.TestsRepeatCount, 'N-mal ausführen: Vorgabe 20 (#1782)');
   Assert.IsTrue(ASettings.TestsFlaky, 'wackelnde Tests standardmäßig an (#1773)');
@@ -204,6 +211,7 @@ begin
   Assert.IsTrue(ASettings.CodeLensTests, 'Code Lens „Test ausführen“ standardmäßig an (#69)');
   Assert.IsTrue(ASettings.TestCoverage, 'Testabdeckung in der Rinne standardmäßig an (#275)');
   Assert.IsTrue(ASettings.TestCoverageBranches, 'Zweigabdeckung in der Rinne standardmäßig an (#2617)');
+  Assert.AreEqual(8, ASettings.TestsProfileWideUnits, 'breit ab 8 Units standardmäßig (#2627)');
   Assert.IsTrue(ASettings.TestRun, 'Tests ausführen standardmäßig da (#69)');
   Assert.IsFalse(ASettings.TestsAfterBuild, 'Tests nach dem Build standardmäßig aus (#69)');
   Assert.IsTrue(ASettings.TestsAffected, 'Betroffene Tests standardmäßig an (#1353)');
@@ -417,6 +425,7 @@ begin
   ASettings.TestsLists := False;
   ASettings.TestsListsRunKey := 0;
   ASettings.TestsSlowMs := 1000;
+  ASettings.TestsTestTimeoutSec := 120;
   ASettings.TestsLeaks := False;
   ASettings.TestsRepeatCount := 50;
   ASettings.TestsFlaky := False;
@@ -457,6 +466,7 @@ begin
   ASettings.CodeLensTests := False;
   ASettings.TestCoverage := False;
   ASettings.TestCoverageBranches := False;
+  ASettings.TestsProfileWideUnits := 12;
   ASettings.TestRun := False;
   ASettings.TestsAfterBuild := True;
   ASettings.TestsBuildFirst := False;
@@ -646,6 +656,7 @@ begin
   Assert.IsFalse(ALoaded.TestsLists, 'tests.lists (#2167)');
   Assert.AreEqual(0, ALoaded.TestsListsRunKey, 'tests.lists.runKey (#2167)');
   Assert.AreEqual(1000, ALoaded.TestsSlowMs, 'tests.slowMs (#1772)');
+  Assert.AreEqual(120, ALoaded.TestsTestTimeoutSec, 'tests.testTimeoutSec (#2397)');
   Assert.IsFalse(ALoaded.TestsLeaks, 'tests.leaks (#1774)');
   Assert.AreEqual(50, ALoaded.TestsRepeatCount, 'tests.repeat.count (#1782)');
   Assert.IsFalse(ALoaded.TestsFlaky, 'tests.flaky (#1773)');
@@ -687,6 +698,7 @@ begin
   Assert.IsFalse(ALoaded.CodeLensTests);
   Assert.IsFalse(ALoaded.TestCoverage, 'tests.coverage (#275)');
   Assert.IsFalse(ALoaded.TestCoverageBranches, 'tests.coverage.branches (#2617)');
+  Assert.AreEqual(12, ALoaded.TestsProfileWideUnits, 'tests.profile.wideUnits (#2627)');
   Assert.IsFalse(ALoaded.TestRun);
   Assert.IsTrue(ALoaded.TestsAfterBuild);
   Assert.IsFalse(ALoaded.TestsBuildFirst);
@@ -878,6 +890,7 @@ begin
   ASettings.ProblemsLiveDelayMs := 900;
   ASettings.FixBulk := False;
   ASettings.ProblemsReportFalseAlarm := False;
+  ASettings.FixCompilerBulk := False;
   ASettings.HoverProblemActions := False;
   ASettings.ProblemsMessageList := True;
   ASettings.ProblemsCompilerMerge := 'both';
@@ -902,6 +915,7 @@ begin
   Assert.AreEqual(900, ALoaded.ProblemsLiveDelayMs);
   Assert.IsFalse(ALoaded.FixBulk);
   Assert.IsFalse(ALoaded.ProblemsReportFalseAlarm);
+  Assert.IsFalse(ALoaded.FixCompilerBulk);
   Assert.IsFalse(ALoaded.HoverProblemActions);
   Assert.AreEqual('both', ALoaded.ProblemsCompilerMerge);
   Assert.IsFalse(ALoaded.ProblemsShowCompilerCode);
@@ -958,6 +972,7 @@ begin
   Assert.AreEqual($C050, mSettings.ProblemsWindowKey, 'Strg+Alt+P');
   Assert.IsTrue(mSettings.FixBulk, 'Sammelkorrektur (#1352) an');
   Assert.IsTrue(mSettings.ProblemsReportFalseAlarm, 'Fehlalarm melden (#2604) an');
+  Assert.IsTrue(mSettings.FixCompilerBulk, 'Compilerkorrekturen (#2631) an');
   Assert.IsTrue(mSettings.HoverProblemActions);
   Assert.IsFalse(mSettings.ProblemsMessageList, 'Meldungsfenster-Gruppe seit dem Prüffenster aus');
   // Gruppe „Compiler vorab“ (#1024).
@@ -1247,6 +1262,13 @@ begin
   ASettings.TestsFromDebugStopMaxArray := 5000;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsFromDebugStopMaxArray, ASettings.TestsFromDebugStopMaxArray);
+  // tests.profile.wideUnits (#2627): 1 bis 200.
+  ASettings.TestsProfileWideUnits := 0;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsProfileWideUnits, ASettings.TestsProfileWideUnits);
+  ASettings.TestsProfileWideUnits := 5000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsProfileWideUnits, ASettings.TestsProfileWideUnits);
   // tests.untested.warnPercent (#1783): 0 bis 100.
   ASettings.TestsUntestedWarnPercent := -5;
   ASettings.Normalize;
@@ -1268,6 +1290,14 @@ begin
   ASettings.TestsSlowMs := 100000;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowMs, ASettings.TestsSlowMs);
+  // tests.testTimeoutSec (#2397): 0 (aus) bis 3600.
+  ASettings.TestsTestTimeoutSec := -5;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
+  Assert.AreEqual(0, TAtlasPluginSettings.cMinTestsTestTimeoutSec, '0 schaltet die Zeitgrenze ab');
+  ASettings.TestsTestTimeoutSec := 100000;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
   CheckTestsRunClamps(ASettings);
 end;
 
@@ -1320,11 +1350,14 @@ begin
   mSettings.IndexLibraryPaths := True;
   mSettings.IndexUsages := False;
   mSettings.MemoryBudgetMb := 512;
+  Assert.AreEqual(1, mSettings.CheckThreads, 'Vorgabe: ein Thread wie bisher (#2952)');
+  mSettings.CheckThreads := 4;
   mSettings.Save(mStore);
   Assert.AreEqual(-1, mRegistry.ReadInteger('IndexSearchPaths', -1), 'nicht in der Registry');
   Assert.Contains(mStore.Text, '"searchPaths": false');
   Assert.Contains(mStore.Text, '"libraryPaths": true');
   Assert.Contains(mStore.Text, '"memoryBudgetMb": 512');
+  Assert.Contains(mStore.Text, '"checkThreads": 4');
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   Assert.IsTrue(mLoaded.IndexProjectGroup);
@@ -1332,6 +1365,15 @@ begin
   Assert.IsTrue(mLoaded.IndexLibraryPaths);
   Assert.IsFalse(mLoaded.IndexUsages);
   Assert.AreEqual(512, mLoaded.MemoryBudgetMb);
+  Assert.AreEqual(4, mLoaded.CheckThreads);
+  // Threads für Prüfläufe (#2952): 0 = automatisch, nicht negativ, höchstens 64.
+  mStore.WriteInteger('CheckThreads', -2);
+  mLoaded.Load(mStore);
+  Assert.AreEqual(0, mLoaded.CheckThreads);
+  mStore.WriteInteger('CheckThreads', 500);
+  mLoaded.Load(mStore);
+  Assert.AreEqual(TAtlasPluginSettings.cMaxCheckThreads, mLoaded.CheckThreads);
+  mStore.WriteInteger('CheckThreads', 4);
   // Speichergrenze (#492): 0 = unbegrenzt, nicht negativ, höchstens 64 GB.
   mStore.WriteInteger('MemoryBudgetMb', -5);
   mLoaded.Load(mStore);
@@ -1572,6 +1614,22 @@ begin
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.HoverSignatureParams);
+end;
+
+procedure TAtlasPluginSettingsTests.HoverExplainAtLocationRoundTrip;
+var
+  mStore: IAtlasSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.HoverExplainAtLocation);
+  mStore := TMemoryStore.Create;
+  mSettings.HoverExplainAtLocation := False;
+  mSettings.Save(mStore);
+  Assert.AreEqual(0, mStore.ReadInteger('HoverExplainAtLocation', 1));
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.HoverExplainAtLocation);
 end;
 
 procedure TAtlasPluginSettingsTests.HoverExplainMessagesRoundTrip;
@@ -1987,11 +2045,18 @@ begin
   Assert.DoesNotContain(mPaths, '|delphiVersion|');
   // rules gilt an beiden Orten (x-scope "both"): Tabelle auch in den globalen Einstellungen.
   Assert.Contains(mPaths, '|rules|');
+end;
+
+procedure TAtlasSettingsScopesTests.RoutedSettingsAreGlobal;
+var
+  mField: TAtlasSettingField;
+begin
   // Jedes umgeleitete Feld ist im Schema global.
-  for mField in mFields do
+  for mField in TAtlasSettingsSchema.Fields(AtlasSchemaJson) do
   begin
     if Pos('|' + mField.Path + '|',
-      '|index.projectGroup|memoryBudgetMb|compiler.onSave|slashCommands.enabled|references.inferred|') > 0 then
+      '|index.projectGroup|memoryBudgetMb|checkThreads|compiler.onSave|slashCommands.enabled|' +
+      'references.inferred|') > 0 then
     begin
       Assert.IsTrue(mField.Global, mField.Path);
     end;

@@ -37,6 +37,10 @@ const
   cMinTestsSlowMs = 50;
   cMaxTestsSlowMs = 60000;
   cDefaultTestsSlowMs = 500;
+  /// <summary>Grenzen und Vorgabe für tests.testTimeoutSec (#2397); 0 schaltet die Zeitgrenze je Test ab.</summary>
+  cMinTestsTestTimeoutSec = 0;
+  cMaxTestsTestTimeoutSec = 3600;
+  cDefaultTestsTestTimeoutSec = 60;
   /// <summary>Grenzen und Vorgabe für tests.repeat.count (#1782).</summary>
   cMinTestsRepeatCount = 2;
   cMaxTestsRepeatCount = 1000;
@@ -53,6 +57,10 @@ const
   cMinTestsMutationTimeoutSec = 5;
   cMaxTestsMutationTimeoutSec = 3600;
   cDefaultTestsMutationTimeoutSec = 60;
+  /// <summary>Grenzen und Vorgabe für tests.profile.wideUnits (#2627).</summary>
+  cMinTestsProfileWideUnits = 1;
+  cMaxTestsProfileWideUnits = 200;
+  cDefaultTestsProfileWideUnits = 8;
   /// <summary>Grenzen und Vorgabe für tests.boundaryCases.maxCases (#2173).</summary>
   cMinTestsBoundaryMax = 1;
   cMaxTestsBoundaryMax = 200;
@@ -248,6 +256,10 @@ type
     /// <summary>Ab dieser Dauer (Millisekunden) gilt ein Test als langsam (#1772, tests.slowMs), cMinTestsSlowMs bis
     /// cMaxTestsSlowMs.</summary>
     TestsSlowMs: Integer;
+    /// <summary>Zeitgrenze je Test in Sekunden (#2397, tests.testTimeoutSec): Läuft ein Test länger, gilt er als
+    /// hängend, die Testanwendung wird beendet und der Rest des Laufs bleibt erhalten; 0 = aus,
+    /// cMinTestsTestTimeoutSec bis cMaxTestsTestTimeoutSec.</summary>
+    TestsTestTimeoutSec: Integer;
     /// <summary>[TestCase]-Fälle als Tabelle: Marke an der Testmethode und Befehl (#1879, tests.testCaseTable).
     /// </summary>
     TestsCaseTable: Boolean;
@@ -282,6 +294,9 @@ type
     /// <summary>Zeitlimit je Mutant für die Tests in Sekunden (#1460, tests.mutation.timeoutSec),
     /// cMinTestsMutationTimeoutSec bis cMaxTestsMutationTimeoutSec; überschritten zählt als erkannt.</summary>
     TestsMutationTimeoutSec: Integer;
+    /// <summary>Ab so vielen berührten Units gilt ein Test im Steckbrief als „breit“ (#2627, tests.profile.wideUnits),
+    /// cMinTestsProfileWideUnits bis cMaxTestsProfileWideUnits.</summary>
+    TestsProfileWideUnits: Integer;
     /// <summary>Operatoren des Mutationslaufs (#1460, tests.mutation.operators), Kennungen wie "boundary,
     /// equality"; leer = alle.</summary>
     TestsMutationOperators: string;
@@ -295,6 +310,16 @@ type
     /// <summary>Zusammenfassung nach jedem Build in der Atlas-Gruppe des Meldungsfensters (build.summary, #530).
     /// Ein Build, den zeroHints oder warningsAsErrors scheitern lassen, wird auch ohne sie gemeldet.</summary>
     BuildSummary: Boolean;
+    /// <summary>Die Zusammenfassung vergleicht den Build mit dem letzten erfolgreichen derselben Konfiguration und
+    /// Plattform: neue und weggefallene Meldungen, Dauer, Größe der Ausgabe (build.summary.compare, #2637).
+    /// </summary>
+    BuildSummaryCompare: Boolean;
+    /// <summary>Ab dieser Zunahme der Größe der Ausgabe in Prozent hebt die Zusammenfassung sie hervor
+    /// (build.summary.sizePercent, #2637), cCompareMinPercent bis cCompareMaxPercent.</summary>
+    BuildSummarySizePercent: Integer;
+    /// <summary>Ab dieser Zunahme der Dauer in Prozent hebt die Zusammenfassung sie hervor
+    /// (build.summary.durationPercent, #2637).</summary>
+    BuildSummaryDurationPercent: Integer;
     /// <summary>Codes von Warnungen und Hinweisen, die als Fehler zählen (build.warningsAsErrors, #530), z. B.
     /// "W1035, H2164"; gespeichert in der Form von TAtlasBuildVerdicts.NormalizeCodes.</summary>
     BuildWarningsAsErrors: string;
@@ -379,6 +404,10 @@ type
     procedure DefaultTasks;
     /// <summary>Einstellungen der Projektaufgaben (tasks.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTasks(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Zusammenfassung nach dem Build (build.summary*).</summary>
+    procedure DefaultSummary;
+    /// <summary>Einstellungen der Zusammenfassung (build.summary*) über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeSummary(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
@@ -449,7 +478,7 @@ begin
   Result.DefaultTests;
   Result.BuildZeroHints := False;
   Result.ShowInterfaceCost := True;
-  Result.BuildSummary := True;
+  Result.DefaultSummary;
   Result.BuildWarningsAsErrors := '';
   Result.BuildCompilerSwitches := True;
   Result.BuildSwitchesInStatusBar := False;
@@ -487,6 +516,10 @@ begin
   BuildGateTimeoutMs := EnsureRange(BuildGateTimeoutMs, TAtlasBuildPipelineSettings.cGateMinTimeoutMs,
     TAtlasBuildPipelineSettings.cGateMaxTimeoutMs);
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
+  BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
+    TAtlasBuildPipelineSettings.cCompareMaxPercent);
+  BuildSummaryDurationPercent := EnsureRange(BuildSummaryDurationPercent,
+    TAtlasBuildPipelineSettings.cCompareMinPercent, TAtlasBuildPipelineSettings.cCompareMaxPercent);
   ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
@@ -497,11 +530,13 @@ begin
     cMaxTestsUntestedWarnPercent);
   TestsOnSaveMax := EnsureRange(TestsOnSaveMax, cMinTestsOnSaveMax, cMaxTestsOnSaveMax);
   TestsSlowMs := EnsureRange(TestsSlowMs, cMinTestsSlowMs, cMaxTestsSlowMs);
+  TestsTestTimeoutSec := EnsureRange(TestsTestTimeoutSec, cMinTestsTestTimeoutSec, cMaxTestsTestTimeoutSec);
   TestsRepeatCount := EnsureRange(TestsRepeatCount, cMinTestsRepeatCount, cMaxTestsRepeatCount);
   TestsFlakyRuns := EnsureRange(TestsFlakyRuns, cMinTestsFlakyRuns, cMaxTestsFlakyRuns);
   TestsBenchmarkRuns := EnsureRange(TestsBenchmarkRuns, cMinTestsBenchmarkRuns, cMaxTestsBenchmarkRuns);
   TestsMutationTimeoutSec := EnsureRange(TestsMutationTimeoutSec, cMinTestsMutationTimeoutSec,
     cMaxTestsMutationTimeoutSec);
+  TestsProfileWideUnits := EnsureRange(TestsProfileWideUnits, cMinTestsProfileWideUnits, cMaxTestsProfileWideUnits);
   TestsMutationOperators := Trim(TestsMutationOperators);
   TestsBoundaryMax := EnsureRange(TestsBoundaryMax, cMinTestsBoundaryMax, cMaxTestsBoundaryMax);
   TestsListsRunKey := EnsureRange(TestsListsRunKey, 0, $FFFF);
@@ -550,7 +585,7 @@ begin
   ExchangeTests(AIo);
   AIo.Flag('BuildZeroHints', BuildZeroHints);
   AIo.Flag('ShowInterfaceCost', ShowInterfaceCost);
-  AIo.Flag('BuildSummary', BuildSummary);
+  ExchangeSummary(AIo);
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
   AIo.Flag('BuildCompilerSwitches', BuildCompilerSwitches);
   AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
@@ -590,6 +625,22 @@ begin
   AIo.Flag('TasksRunOnSave', TasksRunOnSave);
 end;
 
+procedure TAtlasPluginBuildSettings.DefaultSummary;
+begin
+  BuildSummary := True;
+  BuildSummaryCompare := True;
+  BuildSummarySizePercent := TAtlasBuildPipelineSettings.cCompareDefaultSizePercent;
+  BuildSummaryDurationPercent := TAtlasBuildPipelineSettings.cCompareDefaultDurationPercent;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeSummary(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('BuildSummary', BuildSummary);
+  AIo.Flag('BuildSummaryCompare', BuildSummaryCompare);
+  AIo.Number('BuildSummarySizePercent', BuildSummarySizePercent);
+  AIo.Number('BuildSummaryDurationPercent', BuildSummaryDurationPercent);
+end;
+
 procedure TAtlasPluginBuildSettings.DefaultTests;
 begin
   TestRun := True;
@@ -620,6 +671,7 @@ begin
   TestsLogMaxLines := cDefaultTestsLogMaxLines;
   TestsLastRun := True;
   TestsSlowMs := cDefaultTestsSlowMs;
+  TestsTestTimeoutSec := cDefaultTestsTestTimeoutSec;
   TestsCaseTable := True;
   TestsBoundaryCases := True;
   TestsBoundaryMax := cDefaultTestsBoundaryMax;
@@ -631,6 +683,7 @@ begin
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationTimeoutSec := cDefaultTestsMutationTimeoutSec;
+  TestsProfileWideUnits := cDefaultTestsProfileWideUnits;
   TestsMutationOperators := '';
 end;
 
@@ -664,6 +717,7 @@ begin
   AIo.Number('TestsLogMaxLines', TestsLogMaxLines);
   AIo.Flag('TestsLastRun', TestsLastRun);
   AIo.Number('TestsSlowMs', TestsSlowMs);
+  AIo.Number('TestsTestTimeoutSec', TestsTestTimeoutSec);
   AIo.Flag('TestsCaseTable', TestsCaseTable);
   AIo.Flag('TestsBoundaryCases', TestsBoundaryCases);
   AIo.Number('TestsBoundaryMax', TestsBoundaryMax);
@@ -675,6 +729,7 @@ begin
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Number('TestsMutationTimeoutSec', TestsMutationTimeoutSec);
+  AIo.Number('TestsProfileWideUnits', TestsProfileWideUnits);
   AIo.Text('TestsMutationOperators', TestsMutationOperators);
 end;
 
