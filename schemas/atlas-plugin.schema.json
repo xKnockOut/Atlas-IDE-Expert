@@ -1097,6 +1097,48 @@
       ],
       "x-issue": "#2617"
     },
+    "ProblemsNewCodeBase": {
+      "description": "Was als „neuer Code“ gilt, für „Geänderter Code ohne Test“ (Befehl in der Befehlspalette; dieselbe Wahl gilt später für „Nur neuer Code“ in der Atlas-Prüfung): uncommitted = die noch nicht übertragenen Änderungen, branch = alles seit dem Abzweig vom Hauptzweig main (Merge-Base), nicht Übertragenes eingeschlossen, days = alles, was in den letzten problems.newCode.days Tagen dazukam, nicht Übertragenes eingeschlossen. SVN kennt keinen Abzweig: dort gilt bei branch uncommitted, und die Ausgabe sagt es.",
+      "type": "string",
+      "enum": [
+        "branch",
+        "uncommitted",
+        "days"
+      ],
+      "default": "branch",
+      "x-key": "problems.newCode.base",
+      "x-area": "editor",
+      "x-feature": "Build",
+      "x-page": "Editor",
+      "x-parent": "tests.coverage",
+      "x-control": "Auswahl „Abzweig vom Hauptzweig / Nicht übertragen / Letzte Tage“",
+      "x-caption": "Neuer Code gegenüber",
+      "x-captionEn": "New code compared with",
+      "x-keywords": [
+        "Patch",
+        "Abdeckung",
+        "geänderter Code",
+        "neuer Code",
+        "Basis"
+      ],
+      "x-issue": "#2405"
+    },
+    "ProblemsNewCodeDays": {
+      "description": "Tage für die Basis days von problems.newCode.base (1 bis 365): Als neu gilt, was in so vielen letzten Tagen laut Versionsverwaltung geändert wurde (Stand vor N Tagen gegen heute).",
+      "type": "integer",
+      "default": 30,
+      "minimum": 1,
+      "maximum": 365,
+      "x-key": "problems.newCode.days",
+      "x-area": "editor",
+      "x-feature": "Build",
+      "x-page": "Editor",
+      "x-parent": "tests.coverage",
+      "x-control": "Zahl",
+      "x-caption": "Tage für „Letzte Tage“",
+      "x-captionEn": "Days for “last days”",
+      "x-issue": "#2405"
+    },
     "GenerateMenu": {
       "type": "boolean",
       "default": true,
