@@ -178,6 +178,12 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectOptions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectChanges.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.RuntimeFiles.pas"/>
+        <DCCReference Include="Source\ExeSize\Atlas.IDE.Build.ExeSize.Contract.pas"/>
+        <DCCReference Include="Source\ExeSize\Atlas.IDE.Build.ExeSize.View.pas"/>
+        <DCCReference Include="Source\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ExeSize.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Service.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.pas"/>

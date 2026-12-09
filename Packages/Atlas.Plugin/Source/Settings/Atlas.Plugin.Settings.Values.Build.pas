@@ -369,6 +369,10 @@ type
     /// Laufzeitdateien fehlen oder nur in der Delphi-Installation liegen (#573, build.runtimeFilesAfterRelease). Der
     /// Befehl „Laufzeitdateien ermitteln“ wirkt davon unabhängig.</summary>
     BuildRuntimeFilesAfterRelease: Boolean;
+    /// <summary>Nach einem erfolgreichen Build des Benutzers eine Zeile in der Meldungsansicht mit der Größe der exe
+    /// und der größten Zunahme je Unit (#559, build.analyzeExeSize). Der Befehl „Größe der exe“ wirkt davon
+    /// unabhängig. Braucht die detaillierte Map-Datei in den Projektoptionen.</summary>
+    BuildAnalyzeExeSize: Boolean;
     /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
     /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
     /// „Compiler-Schalter“.</summary>
@@ -591,6 +595,7 @@ begin
   Result.BuildWarningsAsErrors := '';
   Result.DefaultCompilerMessages;
   Result.BuildRuntimeFilesAfterRelease := False;
+  Result.BuildAnalyzeExeSize := True;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
   Result.DefaultTasks;
@@ -706,6 +711,7 @@ begin
   AIo.Text('BuildWarningsAsErrors', BuildWarningsAsErrors);
   ExchangeCompilerMessages(AIo);
   AIo.Flag('BuildRuntimeFilesAfterRelease', BuildRuntimeFilesAfterRelease);
+  AIo.Flag('BuildAnalyzeExeSize', BuildAnalyzeExeSize);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
   ExchangeTasks(AIo);
