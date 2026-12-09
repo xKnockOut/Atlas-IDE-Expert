@@ -289,6 +289,8 @@ type
     /// <summary>Vergleich zum letzten Lauf zeigen: neu rot, wieder grün, weiter rot (#2404, tests.runChanges).
     /// </summary>
     TestsRunChanges: Boolean;
+    /// <summary>Fehlschläge im Fenster „Atlas-Tests“ nach Ursache gruppieren (#2402, tests.groupByCause).</summary>
+    TestsGroupByCause: Boolean;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -842,6 +844,7 @@ begin
   TestsFlakyRuns := cDefaultTestsFlakyRuns;
   TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
   TestsRunChanges := True;
+  TestsGroupByCause := False;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationSuggest := True;
@@ -892,6 +895,7 @@ begin
   AIo.Number('TestsFlakyRuns', TestsFlakyRuns);
   AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
   AIo.Flag('TestsRunChanges', TestsRunChanges);
+  AIo.Flag('TestsGroupByCause', TestsGroupByCause);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);

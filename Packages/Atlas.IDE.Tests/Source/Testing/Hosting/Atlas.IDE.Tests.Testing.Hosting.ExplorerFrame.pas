@@ -779,7 +779,8 @@ var
   mNode: Integer;
 begin
   mNode := FocusedNode;
-  if (mNode >= 0) and Assigned(FHandlers.OnOpenNode) then
+  // Kopfzeilen der Ansicht „Nach Ursache“ (#2402) haben negative Kennungen (TAtlasTestCauseNode), -1 heißt keine.
+  if (mNode <> -1) and Assigned(FHandlers.OnOpenNode) then
   begin
     FHandlers.OnOpenNode(mNode);
   end;
@@ -924,15 +925,28 @@ end;
 
 function TAtlasTestsExplorerFrame.SelectedNodes: TArray<Integer>;
 var
-  mIndex, mRow: Integer;
+  mIndex, mRow, mChild: Integer;
 begin
   Result := nil;
   for mIndex := 0 to Integer(FTree.SelectionCount) - 1 do
   begin
     mRow := RowOf(FTree.Selections[mIndex], FRows);
-    if mRow >= 0 then
+    if mRow < 0 then
+    begin
+      Continue;
+    end;
+    if not FRows[mRow].Group then
     begin
       Result := Result + [FRows[mRow].Node];
+      Continue;
+    end;
+    // Kopfzeile einer Ursache (#2402): Sie steht für ihre Tests.
+    for mChild := mRow + 1 to High(FRows) do
+    begin
+      if FRows[mChild].Parent = mRow then
+      begin
+        Result := Result + [FRows[mChild].Node];
+      end;
     end;
   end;
 end;

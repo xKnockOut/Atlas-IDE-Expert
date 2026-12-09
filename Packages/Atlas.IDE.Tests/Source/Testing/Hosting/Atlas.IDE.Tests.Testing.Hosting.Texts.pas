@@ -62,7 +62,9 @@ type
     ExplorerChangeNewRed, ExplorerChangeFixed, ExplorerChangeStillRed, ExplorerChangeStillGreen,
     ExplorerChangeChanged,
     // Eigenschaftstests (#2629).
-    ExplorerPinCase);
+    ExplorerPinCase,
+    // Nach Ursache gruppieren (#2402).
+    ExplorerByCause, ExplorerByCauseHint);
 
   TAtlasTestsHostingTexts = class
   public
@@ -268,7 +270,9 @@ const
      '%s unverändert grün',
      '%s geändert',
      // Eigenschaftstests (#2629).
-     'Als [TestCase] übernehmen'),
+     'Als [TestCase] übernehmen',
+     'Nach Ursache gruppieren',
+     'Zeigt die Fehlschläge je Ursache (Ausnahmeklasse und Stelle bzw. Meldung) statt je Unit (tests.groupByCause).'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -457,7 +461,9 @@ const
      '%s unchanged green',
      '%s changed',
      // Property tests (#2629).
-     'Keep as [TestCase]'));
+     'Keep as [TestCase]',
+     'Group by cause',
+     'Shows the failures per cause (exception class and place, or message) instead of per unit (tests.groupByCause).'));
 
 { TAtlasTestsHostingTexts }
 

@@ -82,6 +82,7 @@ begin
   Switch('tests.flaky', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFlaky));
   Number('tests.flaky.runs', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFlakyRuns));
   Switch('tests.runChanges', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsRunChanges));
+  Switch('tests.groupByCause', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsGroupByCause));
   // Testlisten im Fenster „Atlas-Tests“ (#2167).
   Switch('tests.lists', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsLists));
   Key('tests.lists.runKey', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsListsRunKey));
