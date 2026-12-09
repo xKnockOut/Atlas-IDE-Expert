@@ -141,6 +141,7 @@ begin
     ASuggestion.ResultType := TJsonRead.Text(mObject, 'resultType');
     ASuggestion.Line := TJsonRead.IntOr(mObject, 'line', -1);
     ASuggestion.Truncated := TJsonRead.FlagOr(mObject, 'truncated', False);
+    ASuggestion.Hint := TJsonRead.Text(mObject, 'hint');
     for mItem in TJsonRead.Objects(mObject, 'parameters') do
     begin
       ASuggestion.Parameters := ASuggestion.Parameters + [ParameterOf(mItem)];

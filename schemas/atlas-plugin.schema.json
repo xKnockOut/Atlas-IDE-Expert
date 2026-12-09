@@ -2483,6 +2483,18 @@
       "x-captionEn": "Time limit per mutant (seconds)",
       "x-issue": "#1460"
     },
+    "TestsMutationSuggest": {
+      "description": "Test für eine überlebende Mutante vorschlagen: Der Befehl „Test für überlebende Mutante vorschlagen“ (Rinne, Atlas-Menü, Befehlspalette) nimmt die Mutante der Zeile, bestimmt aus dem Vergleich die Werte, bei denen Original und Mutante verschieden entscheiden (bei < gegen <= der Grenzwert), und legt sie nach einer Vorschau als [TestCase] in der zugeordneten Testunit an (ein Rückgängig-Schritt). Danach speichert Atlas die Testunit und prüft die Routine gezielt erneut. Wo sich kein Wert bestimmen lässt (Anweisung entfernt, Konstante), gibt es nur ein Gerüst mit Hinweis.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.mutation.suggest",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.mutation",
+      "x-caption": "Tests zu überlebenden Mutanten vorschlagen",
+      "x-captionEn": "Suggest tests for surviving mutants",
+      "x-issue": "#2406"
+    },
     "TestsProfileWideUnits": {
       "description": "Steckbrief eines Tests („Was läuft durch diesen Test?“): Ab so vielen berührten Units (1 bis 200) gilt der Test als „breit“, also eher als Integrationstest denn als schmaler Unit-Test. Testunits, RTL und VCL zählen nicht.",
       "type": "integer",
