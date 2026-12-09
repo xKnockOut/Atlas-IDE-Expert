@@ -72,6 +72,8 @@ type
     function RunProjectOptions(const AArguments: TJSONArray): TJSONValue;
     function RunProjectChanges(const AArguments: TJSONArray): TJSONValue;
     function RunProjectSbom(const AArguments: TJSONArray): TJSONValue;
+    function RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
+    function RunSbomDetails(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Einstellungen des geladenen Projekts für die Stückliste (#3617).</summary>
     function SbomSettings: TLspSbomSettingsFunc;
     function ProjectWorkspaces: TArray<TCoreWorkspace>;
@@ -109,6 +111,8 @@ uses
   Lsp.ProjectOptions,
   Lsp.ProjectChanges,
   Lsp.ProjectSbom,
+  Lsp.SbomComponents,
+  Lsp.SbomDetails,
   Shell.Composition.Sbom,
   Core.Linter.Files,
   Rules.SettingsCatalog,
@@ -399,18 +403,34 @@ begin
     end;
 end;
 
-function TShellServerCommands.RunProjectSbom(const AArguments: TJSONArray): TJSONValue;
-var
-  mReader: TLspProjectTextReader;
+/// <summary>Liest Quelltexte für die Befehle der Stückliste von der Platte (Fundstellen im Programm, Nutzer der
+/// Komponenten).</summary>
+function DiskReader: TLspProjectTextReader;
 begin
-  // Stückliste eines Projekts für den Release-Build (#3617); die Einstellungen kommen vom geladenen Projekt, das
-  // Programm (.dpr) wird für die Fundstellen von der Platte gelesen.
-  mReader :=
+  Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := TLinterFiles.ReadText(AFileName, AText);
     end;
-  Result := TLspProjectSbom.Run(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), mReader);
+end;
+
+function TShellServerCommands.RunProjectSbom(const AArguments: TJSONArray): TJSONValue;
+begin
+  // Stückliste eines Projekts für den Release-Build (#3617); die Einstellungen kommen vom geladenen Projekt, das
+  // Programm (.dpr) wird für die Fundstellen von der Platte gelesen.
+  Result := TLspProjectSbom.Run(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
+end;
+
+function TShellServerCommands.RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
+begin
+  // Komponenten für das Fenster „Atlas Components“ (#3618), ohne Datei zu schreiben.
+  Result := TLspSbomComponents.Run(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
+end;
+
+function TShellServerCommands.RunSbomDetails(const AArguments: TJSONArray): TJSONValue;
+begin
+  // Dialog „Complete details“ (#3618): neuer Text der atlas.json, die Datei schreibt das Plugin.
+  Result := TLspSbomDetails.Run(AArguments);
 end;
 
 function TShellServerCommands.ProjectWorkspaces: TArray<TCoreWorkspace>;
@@ -470,6 +490,9 @@ begin
   ACommands.RegisterConcurrent(TLspProjectChanges.cCommand, RunProjectChanges);
   // Stückliste eines Projekts für den Release-Build, Befunde an den Bibliotheken (#3617).
   ACommands.RegisterConcurrent(TLspProjectSbom.cCommand, RunProjectSbom);
+  // Fenster „Atlas Components“: Komponenten lesen und Angaben ergänzen (#3618).
+  ACommands.RegisterConcurrent(TLspSbomComponents.cCommand, RunSbomComponents);
+  ACommands.RegisterConcurrent(TLspSbomDetails.cCommand, RunSbomDetails);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

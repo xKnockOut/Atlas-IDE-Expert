@@ -4,8 +4,8 @@
 // API. Atlas.IDE.Build.StartProfiles.Hosting.Service liest und schreibt die Startoptionen
 // des Projekts; hier steht, was es dabei entscheidet:
 // - Kennungen der Einträge der Auswahl und was ein gewählter Eintrag tut
-//   (Profil setzen, kein Profil, aktuelle Startoptionen speichern, Dateien
-//   bearbeiten).
+//   (Profil setzen, kein Profil, Dialog „Startprofile bearbeiten“, aktuelle
+//   Startoptionen speichern, Dateien bearbeiten).
 // - Was das Statusfeld zeigt: nichts (kein Projekt oder keine Profile ohne
 //   aktives), „–“ (Profile, aber keins aktiv), das aktive Profil oder ein
 //   gemerktes, das es nicht mehr gibt.
@@ -29,6 +29,8 @@ type
     Profile,
     /// <summary>Kein Startprofil: Startoptionen von vorher.</summary>
     NoProfile,
+    /// <summary>Dialog „Startprofile bearbeiten“ (#2300).</summary>
+    Edit,
     /// <summary>Aktuelle Startoptionen als persönliches Profil speichern.</summary>
     SaveCurrent,
     /// <summary>Persönliche Datei bearbeiten.</summary>
@@ -57,6 +59,7 @@ type
   TAtlasStartProfilePicker = record
   public const
     cNoneId = 'atlas:none';
+    cEditId = 'atlas:edit';
     cSaveId = 'atlas:save';
     cEditPersonalId = 'atlas:personal';
     cEditTeamId = 'atlas:team';
@@ -106,6 +109,10 @@ begin
   if AId = cNoneId then
   begin
     Result := TAtlasStartProfilePick.NoProfile;
+  end
+  else if AId = cEditId then
+  begin
+    Result := TAtlasStartProfilePick.Edit;
   end
   else if AId = cSaveId then
   begin

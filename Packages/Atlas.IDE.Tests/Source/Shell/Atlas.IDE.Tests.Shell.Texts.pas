@@ -53,7 +53,9 @@ type
     // Zuletzt rote Tests zuerst (#2401).
     SettingsTestsFailedFirst,
     // Vergleich zum letzten Lauf (#2404).
-    SettingsTestsRunChanges);
+    SettingsTestsRunChanges,
+    // Gruppieren nach Ursache (#2402).
+    SettingsTestsGroupByCause);
 
   TAtlasTestsShellTexts = class
   public
@@ -158,7 +160,8 @@ const
      'Läufe je Benchmark-Messung (nach dem Aufwärmlauf)',
      'Tests mit Spurensuche ausführen',
      'Zuletzt rote Tests zuerst ausführen',
-     'Vergleich zum letzten Lauf zeigen'),
+     'Vergleich zum letzten Lauf zeigen',
+     'Fehlschläge nach Ursache gruppieren'),
     ('Run tests',
      'Re-run failed tests',
      'Debug test at cursor',
@@ -247,7 +250,8 @@ const
      'Runs per benchmark measurement (after the warm-up run)',
      'Run tests and look for traces',
      'Run the tests that failed last time first',
-     'Show the comparison with the last run'));
+     'Show the comparison with the last run',
+     'Group failures by cause'));
 
 { TAtlasTestsShellTexts }
 

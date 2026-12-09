@@ -990,6 +990,8 @@ Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
 Lsp.UnitSummary.Tests
 Lsp.ProjectSbom.Tests
+Lsp.SbomComponents.Tests
+Lsp.SbomDetails.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
@@ -1457,6 +1459,7 @@ Atlas.Common.Sbom.Tests
 Atlas.Common.Sbom.Format.Tests
 Atlas.Common.Sbom.Details.Tests
 Atlas.Common.Sbom.Problems.Tests
+Atlas.Common.Sbom.Usage.Tests
 Atlas.Common.Licenses.Tests
 Atlas.Common.Licenses.Policy.Tests
 Atlas.Common.Todos.Scanner.Tests
@@ -1733,6 +1736,9 @@ Atlas.IDE.Build.OpenBuild.Hosting.Texts.Tests
 Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.Tests
 Atlas.IDE.Build.ProjectOptions.View.Tests
 Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
+Atlas.IDE.Build.VersionInfo.Hosting.Texts.Tests
+Atlas.IDE.Build.VersionInfo.View.Tests
+Atlas.IDE.Build.VersionInfo.Keys.Tests
 Atlas.IDE.Build.ProjectChanges.View.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
@@ -1891,6 +1897,8 @@ Atlas.IDE.Tests.Testing.Hang.Tests
 Atlas.IDE.Tests.Testing.RestRun.Tests
 Atlas.IDE.Tests.Testing.FailedFirst.Tests
 Atlas.IDE.Tests.Testing.RunChanges.Tests
+Atlas.IDE.Tests.Testing.Causes.Tests
+Atlas.IDE.Tests.Testing.CauseView.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests
 Atlas.IDE.Tests.Testing.StatusField.Tests
@@ -1945,6 +1953,7 @@ Atlas.IDE.Build.Tasks.Setup.Model.Tests
 Atlas.IDE.Build.StartProfiles.Picker.Tests
 Atlas.IDE.Build.StartProfiles.Launch.Tests
 Atlas.IDE.Build.StartProfiles.AfterWatch.Tests
+Atlas.IDE.Build.StartProfiles.Edit.Texts.Tests
 Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
 Atlas.IDE.VersionControl.Repository.Plan.Tests

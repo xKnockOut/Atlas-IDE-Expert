@@ -2,7 +2,7 @@
 
 // Tests von Atlas.Common.Configuration.SbomEdits (#3614): ein Eintrag in sbom.components einer atlas.json in allen
 // Lagen (ohne sbom, ohne components, mit Liste, leeres Objekt, Komma am Ende, Kommentare, CRLF); jedes Ergebnis wird
-// mit dem Parser der Einstellungen zurückgelesen.
+// mit dem Parser der Einstellungen zurückgelesen. SetComponent (#3618) ersetzt den Eintrag mit demselben match.
 
 interface
 
@@ -17,6 +17,7 @@ type
     function EntryOf(const AMatch, AVersion, ALicense: string): TSbomComponentSetting;
     function Added(const AText: string; const AEntry: TSbomComponentSetting): string;
     function Components(const AText: string): TArray<TSbomComponentSetting>;
+    function Set_(const AText: string; const AEntry: TSbomComponentSetting): string;
   public
     [Test]
     procedure AddsSectionWhenSbomIsMissing;
@@ -36,6 +37,21 @@ type
     procedure EscapesBackslashesAndQuotes;
     [Test]
     procedure RefusesWhatItCannotEdit;
+    /// <summary>Ein Eintrag mit demselben match wird ersetzt, die anderen Einträge und Kommentare bleiben.</summary>
+    [Test]
+    procedure SetReplacesTheEntryWithTheSameMatch;
+    /// <summary>Groß-/Kleinschreibung und ein Schrägstrich am Ende ändern den match nicht.</summary>
+    [Test]
+    procedure SetIgnoresCaseAndTrailingSeparator;
+    /// <summary>Ohne passenden Eintrag (auch ohne sbom) hängt SetComponent an wie AddComponent.</summary>
+    [Test]
+    procedure SetAppendsWhenNoEntryMatches;
+    /// <summary>Zeilenumbruch und Einrückung des ersetzten Eintrags passen zur Datei.</summary>
+    [Test]
+    procedure SetKeepsLineBreaksAndIndentation;
+    /// <summary>Was sich nicht bearbeiten lässt, weist SetComponent wie AddComponent ab.</summary>
+    [Test]
+    procedure SetRefusesWhatItCannotEdit;
   end;
 
 implementation
@@ -59,6 +75,14 @@ var
   mEdit: TSbomSettingsEdit;
 begin
   Assert.IsTrue(TSbomSettingsEdits.AddComponent(AText, AEntry, mEdit), 'Edit möglich');
+  Result := TSbomSettingsEdits.Applied(AText, mEdit);
+end;
+
+function TConfigurationSbomEditsTests.Set_(const AText: string; const AEntry: TSbomComponentSetting): string;
+var
+  mEdit: TSbomSettingsEdit;
+begin
+  Assert.IsTrue(TSbomSettingsEdits.SetComponent(AText, AEntry, mEdit), 'Edit möglich');
   Result := TSbomSettingsEdits.Applied(AText, mEdit);
 end;
 
@@ -179,6 +203,70 @@ begin
   Assert.IsFalse(TSbomSettingsEdits.AddComponent('[]', mEntry, mEdit), 'Wurzel kein Objekt');
   Assert.IsFalse(TSbomSettingsEdits.AddComponent('{"sbom": 3}', mEntry, mEdit), 'sbom kein Objekt');
   Assert.IsFalse(TSbomSettingsEdits.AddComponent('{"sbom": {"components": {}}}', mEntry, mEdit),
+    'components keine Liste');
+end;
+
+procedure TConfigurationSbomEditsTests.SetReplacesTheEntryWithTheSameMatch;
+var
+  mText: string;
+  mList: TArray<TSbomComponentSetting>;
+begin
+  mText := Set_('{"sbom": {"components": [' + #10 + '  // erste' + #10 +
+    '  {"match": "C:\\Libs\\a", "version": "1"},' + #10 + '  {"match": "C:\\Libs\\b", "version": "2"}]}}',
+    EntryOf('C:\Libs\b', '2.5', 'MIT'));
+  mList := Components(mText);
+  Assert.AreEqual(2, Integer(Length(mList)), 'kein dritter Eintrag');
+  Assert.AreEqual('1', mList[0].Version, 'der andere Eintrag bleibt');
+  Assert.AreEqual('2.5', mList[1].Version);
+  Assert.AreEqual('MIT', mList[1].License);
+  Assert.IsTrue(Pos('// erste', mText) > 0, 'Kommentar bleibt');
+end;
+
+procedure TConfigurationSbomEditsTests.SetIgnoresCaseAndTrailingSeparator;
+var
+  mList: TArray<TSbomComponentSetting>;
+begin
+  mList := Components(Set_('{"sbom": {"components": [{"match": "c:\\libs\\a\\", "version": "1"}]}}',
+    EntryOf('C:\Libs\a', '3', 'MIT')));
+  Assert.AreEqual(1, Integer(Length(mList)));
+  Assert.AreEqual('3', mList[0].Version);
+  Assert.AreEqual('C:\Libs\a', mList[0].Match, 'der neue match ersetzt den alten');
+end;
+
+procedure TConfigurationSbomEditsTests.SetAppendsWhenNoEntryMatches;
+var
+  mText: string;
+begin
+  Assert.AreEqual(2, Integer(Length(Components(Set_('{"sbom": {"components": [{"match": "C:\\Libs\\a"}]}}',
+    EntryOf('C:\Libs\b', '2', ''))))), 'anderer match');
+  Assert.AreEqual(1, Integer(Length(Components(Set_('{}', EntryOf('C:\Libs\b', '2', ''))))), 'ohne sbom');
+  mText := Set_('{"sbom": {"components": [{"name": "x"}]}}', EntryOf('C:\Libs\b', '2', ''));
+  Assert.IsTrue(Pos('"name": "x"', mText) > 0, 'Eintrag ohne match bleibt');
+  Assert.IsTrue(Pos('"match": "C:\\Libs\\b"', mText) > 0, 'zählt nicht als gleich, der neue Eintrag kommt dazu');
+end;
+
+procedure TConfigurationSbomEditsTests.SetKeepsLineBreaksAndIndentation;
+var
+  mText: string;
+begin
+  mText := Set_('{' + #13#10 + '  "sbom": {' + #13#10 + '    "components": [' + #13#10 + '      {' + #13#10 +
+    '        "match": "C:\\Libs\\a",' + #13#10 + '        "version": ""' + #13#10 + '      }' + #13#10 + '    ]' +
+    #13#10 + '  }' + #13#10 + '}', EntryOf('C:\Libs\a', '1.2', 'MIT'));
+  Assert.AreEqual(0, Pos(#10, StringReplace(mText, #13#10, '', [rfReplaceAll])), 'nur CRLF');
+  Assert.IsTrue(Pos('      {' + #13#10 + '        "match": "C:\\Libs\\a",' + #13#10 + '        "name": "ZeosLib",', mText) > 0,
+    'Einrückung wie in der Datei');
+  Assert.AreEqual('1.2', Components(mText)[0].Version);
+end;
+
+procedure TConfigurationSbomEditsTests.SetRefusesWhatItCannotEdit;
+var
+  mEdit: TSbomSettingsEdit;
+  mEntry: TSbomComponentSetting;
+begin
+  mEntry := EntryOf('C:\Libs\a', '', '');
+  Assert.IsFalse(TSbomSettingsEdits.SetComponent('{"sbom": ', mEntry, mEdit), 'kein gültiges JSON');
+  Assert.IsFalse(TSbomSettingsEdits.SetComponent('[]', mEntry, mEdit), 'Wurzel kein Objekt');
+  Assert.IsFalse(TSbomSettingsEdits.SetComponent('{"sbom": {"components": {}}}', mEntry, mEdit),
     'components keine Liste');
 end;
 

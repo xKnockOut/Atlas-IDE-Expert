@@ -287,6 +287,7 @@
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Spdx.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Report.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Problems.pas"/>
+        <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Usage.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Root.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Contract.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Generator.pas"/>

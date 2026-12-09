@@ -92,7 +92,10 @@ type
     ChangeMarkNewRed, ChangeMarkFixed, ChangeMarkChanged, ChangeMarkAdded, ChangeNewRed, ChangeFixed, ChangeStillRed,
     ChangeStillGreen, ChangeChanged, ChangeAdded, ChangeDetail, StatusFieldNewRed, StatusFieldNewRedHint,
     // Eigenschaftstests: verkleinerten Fall übernehmen (#2629).
-    PropertyNoServer, PropertyRefused, PropertyWritten, PropertyEditAction);
+    PropertyNoServer, PropertyRefused, PropertyWritten, PropertyEditAction,
+    // Ansicht „Nach Ursache“ (#2402): Zahl der Tests (%d), Kopfzeile (%s Zahl, %s Titel, %s Stelle), Stelle (%s Datei,
+    // %d Zeile).
+    ExplorerCauseOne, ExplorerCauseMany, ExplorerCauseHeader, ExplorerCausePlace);
 
   TAtlasTestsStrings = class
   public
@@ -459,7 +462,11 @@ const
      'Tests: Einen Fall übernehmen braucht den Atlas-Server.',
      'Tests: Fall nicht übernommen: %s',
      'Tests: Fall als Test %s in %s übernommen.',
-     'Eigenschaftsfall übernehmen'),
+     'Eigenschaftsfall übernehmen',
+     '%d Test',
+     '%d Tests',
+     '%s · %s%s',
+     ' (%s:%d)'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -809,7 +816,11 @@ const
      'Tests: Keeping a case needs the Atlas server.',
      'Tests: Case not kept: %s',
      'Tests: Kept the case as test %s in %s.',
-     'Keep property case'));
+     'Keep property case',
+     '%d test',
+     '%d tests',
+     '%s · %s%s',
+     ' (%s:%d)'));
 
 { TAtlasTestsStrings }
 

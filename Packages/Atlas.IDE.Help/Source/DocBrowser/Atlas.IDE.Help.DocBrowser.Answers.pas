@@ -12,8 +12,9 @@ uses
 type
   TAtlasDocAnswers = class
   public
-    /// <summary>{"visibility"}; AVisibility "all" zeigt private Mitglieder.</summary>
-    class function TreeParams(const AVisibility: string): string; static;
+    /// <summary>{"visibility", "expectedProject"?}; AVisibility "all" zeigt private Mitglieder, AExpectedProject
+    /// ist das .dproj, zu dem die IDE einen Baum erwartet ('' = keins).</summary>
+    class function TreeParams(const AVisibility, AExpectedProject: string): string; static;
     /// <summary>{"unit", "path"?, "visibility"}.</summary>
     class function PageParams(const AAddress: TAtlasDocAddress; const AVisibility: string): string; static;
     /// <summary>{"query", "limit", "visibility"}.</summary>
@@ -147,9 +148,14 @@ end;
 
 { TAtlasDocAnswers }
 
-class function TAtlasDocAnswers.TreeParams(const AVisibility: string): string;
+class function TAtlasDocAnswers.TreeParams(const AVisibility, AExpectedProject: string): string;
 begin
-  Result := '{' + VisibilityPair(AVisibility) + '}';
+  Result := '{' + VisibilityPair(AVisibility);
+  if AExpectedProject <> '' then
+  begin
+    Result := Result + ',"expectedProject":' + TJsonText.Quote(AExpectedProject);
+  end;
+  Result := Result + '}';
 end;
 
 class function TAtlasDocAnswers.PageParams(const AAddress: TAtlasDocAddress; const AVisibility: string): string;

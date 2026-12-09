@@ -825,6 +825,8 @@ uses
   Lsp.ProjectChanges in 'Source\Features\Lsp\Lsp.ProjectChanges.pas',
   Lsp.UnitSummary in 'Source\Features\Lsp\Lsp.UnitSummary.pas',
   Lsp.ProjectSbom in 'Source\Features\Lsp\Lsp.ProjectSbom.pas',
+  Lsp.SbomComponents in 'Source\Features\Lsp\Lsp.SbomComponents.pas',
+  Lsp.SbomDetails in 'Source\Features\Lsp\Lsp.SbomDetails.pas',
   Lsp.Contract.Sbom in 'Source\Features\Lsp\Lsp.Contract.Sbom.pas',
   Lsp.Internals.Debouncer in 'Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas',
   Lsp.Internals.FormCache in 'Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas',
