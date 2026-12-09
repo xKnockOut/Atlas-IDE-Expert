@@ -17,7 +17,8 @@ uses
   Rules.Builtin.Lists.BeyondKnownCount,
   Rules.Builtin.Lists.EqualsCount,
   Rules.Builtin.Lists.IndexOfUnchecked,
-  Rules.Builtin.Lists.NegativeCheck;
+  Rules.Builtin.Lists.NegativeCheck,
+  Rules.Builtin.Lists.SortedModify;
 
 procedure RegisterListRules(const ARegistry: TRuleRegistry);
 begin
@@ -25,6 +26,7 @@ begin
   RegisterIndexEqualsCountRules(ARegistry);
   RegisterAccessAfterNegativeCheckRules(ARegistry);
   RegisterIndexOfUncheckedRules(ARegistry);
+  RegisterSortedListModifyRules(ARegistry);
 end;
 
 end.

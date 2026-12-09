@@ -537,6 +537,7 @@ Rules.Builtin.Lists.EqualsCount.Tests
 Rules.Builtin.Lists.Facts.Tests
 Rules.Builtin.Lists.NegativeCheck.Tests
 Rules.Builtin.Lists.IndexOfUnchecked.Tests
+Rules.Builtin.Lists.SortedModify.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
@@ -892,6 +893,8 @@ Atlas.Plugin.Build.Steps.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.Plugin.Build.CheckOnSave.Tests
 Atlas.Plugin.Build.MessageReport.Tests
+Atlas.Plugin.Build.FollowUps.Tests
+Atlas.Plugin.Build.RoutineStarts.Tests
 Atlas.IDE.Build.Messages.View.Tests
 Atlas.IDE.Build.Messages.Adapters.Listener.Tests
 Atlas.IDE.Build.Messages.Hosting.Texts.Tests
