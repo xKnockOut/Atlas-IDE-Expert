@@ -10,6 +10,8 @@
 //   Dazu für einen hängenden Test (#2397): „Rest ohne den hängenden Test
 //   ausführen“ und „Hängenden Test mit Debugger erneut ausführen und anhalten“;
 //   gesperrt, solange nichts hängt oder ein Lauf bzw. eine Serie läuft.
+//   Und der Schalter „Zuletzt rote zuerst“ (#2401, tests.failedFirst; mit Häkchen, wenn an), der „Alle ausführen“
+//   in zwei Läufe teilt; „Testserie oder Rest abbrechen“ beendet auch den Rest.
 // - Hat der Baum schon ein Kontextmenü (Testlisten, #2167, setzen und
 //   nehmen es je nach Einstellung), hängen die Einträge unter einem Strich
 //   daran; sonst ist dieses Menü das Kontextmenü. Das entscheidet sich bei
@@ -38,6 +40,7 @@ type
     FCancel: TMenuItem;
     FRunRest: TMenuItem;
     FDebugHung: TMenuItem;
+    FFailedFirst: TMenuItem;
     /// <summary>Strich vor den Einträgen, wenn sie an einem fremden Menü hängen.</summary>
     FLine: TMenuItem;
     function NewItem(const ACaption: string): TMenuItem;
@@ -116,6 +119,10 @@ begin
   else if Sender = FDebugHung then
   begin
     TAtlasCalls.Call(FHandlers.OnDebugHung);
+  end
+  else if Sender = FFailedFirst then
+  begin
+    TAtlasCalls.Call(FHandlers.OnFailedFirst);
   end;
 end;
 
@@ -133,7 +140,7 @@ begin
   end;
   mTarget := mTree.PopupMenu.Items;
   for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FBenchmark, FTraces, FTracesRun,
-    FCancel, FRunRest, FDebugHung) do
+    FCancel, FRunRest, FDebugHung, FFailedFirst) do
   begin
     if mItem.Parent <> mTarget then
     begin
@@ -155,6 +162,7 @@ begin
   FCancel.Enabled := mRunning;
   FRunRest.Enabled := not mRunning and Answer(FHandlers.HasHung);
   FDebugHung.Enabled := FRunRest.Enabled;
+  FFailedFirst.Checked := Answer(FHandlers.FailedFirst);
 end;
 
 class procedure TAtlasTestsSeriesMenu.Attach(ATree: TTreeView; const AHandlers: TAtlasTestsSeriesHandlers);
@@ -173,6 +181,8 @@ begin
   mMenu.FCancel := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesCancelCommand));
   mMenu.FRunRest := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuRunRest));
   mMenu.FDebugHung := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuDebug));
+  mMenu.FFailedFirst := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFailedFirst));
+  mMenu.FFailedFirst.Hint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFailedFirstHint);
   ATree.OnContextPopup := mMenu.TreeContextPopup;
 end;
 

@@ -58,54 +58,12 @@ uses
   System.SysUtils,
   Atlas.Text.DUnitX,
   Atlas.Text.DUnitX.CommandLine,
+  Atlas.Tests.DUnitXProject,
   Atlas.IDE.Tests.Testing.Hang,
   Atlas.IDE.Tests.Testing.RestRun;
 
-function Fixture(const AName: string; const AMethods: array of string): TDUnitXFixture;
-var
-  mMethod: string;
-  mTest: TDUnitXTest;
-begin
-  Result := Default(TDUnitXFixture);
-  Result.Name := AName;
-  for mMethod in AMethods do
-  begin
-    mTest := Default(TDUnitXTest);
-    mTest.Method := mMethod;
-    Result.Tests := Result.Tests + [mTest];
-  end;
-end;
-
-function WithCases(const AFixture: TDUnitXFixture; const AMethod: string;
-  const ACases: array of string): TDUnitXFixture;
-var
-  mIndex, mCase: Integer;
-begin
-  Result := AFixture;
-  Result.Tests := Copy(Result.Tests);
-  for mIndex := 0 to High(Result.Tests) do
-  begin
-    if Result.Tests[mIndex].Method = AMethod then
-    begin
-      for mCase := 0 to High(ACases) do
-      begin
-        Result.Tests[mIndex].Cases := Result.Tests[mIndex].Cases + [ACases[mCase]];
-      end;
-    end;
-  end;
-end;
-
-function NewUnit(const AName: string; const AFixtures: array of TDUnitXFixture): TDUnitXUnit;
-var
-  mIndex: Integer;
-begin
-  Result := Default(TDUnitXUnit);
-  Result.UnitName := AName;
-  for mIndex := 0 to High(AFixtures) do
-  begin
-    Result.Fixtures := Result.Fixtures + [AFixtures[mIndex]];
-  end;
-end;
+type
+  TProj = TTestDUnitXProject;
 
 function Hung(AKind: TAtlasTestRunningKind; const AName: string): TAtlasTestRunning;
 begin
@@ -119,88 +77,15 @@ begin
   Result := TArray<TAtlasTestRunning>.Create(Hung(AKind, AName));
 end;
 
-/// <summary>Wie DUnitX: Ein Name trifft einen Test, wenn er ein Anfang des vollen Namens der Fixture ist oder genau
-/// der volle Name des Tests.</summary>
-function Hits(const ANames: TArray<string>; const AFixtureName, ATestName: string): Boolean;
-var
-  mName: string;
-begin
-  Result := False;
-  for mName in ANames do
-  begin
-    if SameText(Copy(AFixtureName, 1, Length(mName)), mName) or SameText(mName, ATestName) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
-function Listed(const AList: array of string; const AName: string): Boolean;
-var
-  mItem: string;
-begin
-  Result := False;
-  for mItem in AList do
-  begin
-    Result := Result or SameText(mItem, AName);
-  end;
-end;
-
-/// <summary>Alle Tests (bei [TestCase] je Fall) lassen sich über ANames treffen, außer denen mit einem Namen aus
-/// AExcludedTests und denen in einer Fixture aus AExcludedFixtures; die ausgeschlossenen nicht.</summary>
-procedure CheckRest(const AUnits: TArray<TDUnitXUnit>; const ANames: TArray<string>;
-  const AExcludedTests, AExcludedFixtures: array of string);
-var
-  mUnit: TDUnitXUnit;
-  mFixture: TDUnitXFixture;
-  mTest: TDUnitXTest;
-  mFixtureName, mTestName, mCase: string;
-  mExpected: Boolean;
-
-  procedure Check(const AName: string);
-  begin
-    mExpected := not Listed(AExcludedTests, AName) and not Listed(AExcludedFixtures, mFixtureName);
-    Assert.AreEqual(mExpected, Hits(ANames, mFixtureName, AName), AName);
-  end;
-
-begin
-  for mUnit in AUnits do
-  begin
-    for mFixture in mUnit.Fixtures do
-    begin
-      mFixtureName := TDUnitXCommandLine.TestName(mUnit.UnitName, mFixture.Name, '');
-      for mTest in mFixture.Tests do
-      begin
-        if Length(mTest.Cases) = 0 then
-        begin
-          Check(TDUnitXCommandLine.TestName(mUnit.UnitName, mFixture.Name, mTest.Method));
-        end;
-        for mCase in mTest.Cases do
-        begin
-          mTestName := TDUnitXCommandLine.CaseName(mUnit.UnitName, mFixture.Name, mTest.Method, mCase);
-          Check(mTestName);
-        end;
-      end;
-    end;
-  end;
-end;
-
-function SmallProject: TArray<TDUnitXUnit>;
-begin
-  Result := [
-    NewUnit('Kunden.Tests', [Fixture('TKundenTests', ['Laedt', 'Speichert', 'Loescht'])]),
-    NewUnit('Rechnung.Tests', [Fixture('TRechnungTests', ['Summe', 'Steuer']), Fixture('TPostenTests', ['Anlegen'])]),
-    NewUnit('Zahlung.Tests', [Fixture('TZahlungTests', ['Bucht'])])];
-end;
-
 procedure TAtlasTestRestTests.RunsEverythingElseWithoutHungTest;
 var
   mUnits: TArray<TDUnitXUnit>;
 begin
-  mUnits := SmallProject;
-  CheckRest(mUnits,
+  mUnits := TProj.Small;
+  Assert.AreEqual('', TProj.RestMismatches(mUnits,
     TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'Rechnung.Tests.TRechnungTests.Steuer')),
-    ['Rechnung.Tests.TRechnungTests.Steuer'], []);
+    ['Rechnung.Tests.TRechnungTests.Steuer'], []),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.KeepsOtherTestsOfSameFixture;
@@ -210,7 +95,7 @@ var
   mName: string;
   mFound: Boolean;
 begin
-  mUnits := SmallProject;
+  mUnits := TProj.Small;
   mNames := TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'Kunden.Tests.TKundenTests.Speichert'));
   mFound := False;
   for mName in mNames do
@@ -225,21 +110,23 @@ procedure TAtlasTestRestTests.ExcludesOnlyHungCase;
 var
   mUnits: TArray<TDUnitXUnit>;
 begin
-  mUnits := [NewUnit('Zins.Tests', [WithCases(Fixture('TZinsTests', ['Rechnet', 'Rundet']), 'Rechnet',
-    ['Fall1', 'Fall2', 'Fall3'])]), SmallProject[0]];
-  CheckRest(mUnits,
+  mUnits := [TProj.NewUnit('Zins.Tests', [TProj.WithCases(TProj.Fixture('TZinsTests', ['Rechnet', 'Rundet']), 'Rechnet',
+    ['Fall1', 'Fall2', 'Fall3'])]), TProj.Small[0]];
+  Assert.AreEqual('', TProj.RestMismatches(mUnits,
     TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'Zins.Tests.TZinsTests.Rechnet.Fall2')),
-    ['Zins.Tests.TZinsTests.Rechnet.Fall2'], []);
+    ['Zins.Tests.TZinsTests.Rechnet.Fall2'], []),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.ExcludesWholeFixtureWhenSetupHangs;
 var
   mUnits: TArray<TDUnitXUnit>;
 begin
-  mUnits := SmallProject;
-  CheckRest(mUnits,
+  mUnits := TProj.Small;
+  Assert.AreEqual('', TProj.RestMismatches(mUnits,
     TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.FixtureSetup, 'Rechnung.Tests.TRechnungTests')),
-    [], ['Rechnung.Tests.TRechnungTests']);
+    [], ['Rechnung.Tests.TRechnungTests']),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.KeepsFixtureWhoseNameStartsLikeHungOne;
@@ -247,8 +134,10 @@ var
   mUnits: TArray<TDUnitXUnit>;
 begin
   // TFoo und TFooBar: Der Name „U.TFoo“ träfe auch TFooBar; hängt TFooBar, bleibt TFoo trotzdem dabei.
-  mUnits := [NewUnit('U', [Fixture('TFoo', ['A', 'B']), Fixture('TFooBar', ['A', 'B'])])];
-  CheckRest(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'U.TFooBar.B')), ['U.TFooBar.B'], []);
+  mUnits := [TProj.NewUnit('U', [TProj.Fixture('TFoo', ['A', 'B']), TProj.Fixture('TFooBar', ['A', 'B'])])];
+  Assert.AreEqual('', TProj.RestMismatches(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'U.TFooBar.B')),
+    ['U.TFooBar.B'], []),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.KeepsFixtureWhoseNameIsStartOfHungOne;
@@ -256,16 +145,19 @@ var
   mUnits: TArray<TDUnitXUnit>;
 begin
   // Hängt TFoo.B, darf TFooBar mitlaufen: kein Name „U.TFoo“, der TFoo ganz träfe.
-  mUnits := [NewUnit('U', [Fixture('TFoo', ['A', 'B']), Fixture('TFooBar', ['A', 'B'])])];
-  CheckRest(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'U.TFoo.B')), ['U.TFoo.B'], []);
+  mUnits := [TProj.NewUnit('U', [TProj.Fixture('TFoo', ['A', 'B']), TProj.Fixture('TFooBar', ['A', 'B'])])];
+  Assert.AreEqual('', TProj.RestMismatches(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'U.TFoo.B')), ['U.TFoo.B'], []),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.UnknownHangRunsEverything;
 var
   mUnits: TArray<TDUnitXUnit>;
 begin
-  mUnits := SmallProject;
-  CheckRest(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'Fremd.Tests.TFremd.Test')), [], []);
+  mUnits := TProj.Small;
+  Assert.AreEqual('', TProj.RestMismatches(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'Fremd.Tests.TFremd.Test')),
+    [], []),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.ShortListNamesFixtures;
@@ -275,7 +167,7 @@ var
   mName: string;
   mFound: Boolean;
 begin
-  mUnits := SmallProject;
+  mUnits := TProj.Small;
   mNames := TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'Kunden.Tests.TKundenTests.Laedt'));
   mFound := False;
   for mName in mNames do
@@ -292,8 +184,8 @@ begin
   Result := nil;
   for mIndex := 1 to 1500 do
   begin
-    Result := Result + [NewUnit(Format('Atlas.Modul%d.Bereich.Funktion.Tests', [mIndex]),
-      [Fixture('TFunktionTests', ['Laedt', 'Speichert']), Fixture('TFunktionHilfeTests', ['Hilft'])])];
+    Result := Result + [TProj.NewUnit(Format('Atlas.Modul%d.Bereich.Funktion.Tests', [mIndex]),
+      [TProj.Fixture('TFunktionTests', ['Laedt', 'Speichert']), TProj.Fixture('TFunktionHilfeTests', ['Hilft'])])];
   end;
 end;
 
@@ -314,9 +206,10 @@ var
   mUnits: TArray<TDUnitXUnit>;
 begin
   mUnits := BigProject;
-  CheckRest(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test,
+  Assert.AreEqual('', TProj.RestMismatches(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test,
     'Atlas.Modul700.Bereich.Funktion.Tests.TFunktionTests.Speichert')),
-    ['Atlas.Modul700.Bereich.Funktion.Tests.TFunktionTests.Speichert'], []);
+    ['Atlas.Modul700.Bereich.Funktion.Tests.TFunktionTests.Speichert'], []),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.HangInSecondUnitWithSameStart;
@@ -324,8 +217,11 @@ var
   mUnits: TArray<TDUnitXUnit>;
 begin
   // Der Unitname „A“ ist der Anfang von „A.B“: Weder Name noch Fixture darf den Hänger in A.B treffen.
-  mUnits := [NewUnit('A', [Fixture('TX', ['T1'])]), NewUnit('A.B', [Fixture('TY', ['T1', 'T2'])])];
-  CheckRest(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'A.B.TY.T2')), ['A.B.TY.T2'], []);
+  mUnits := [TProj.NewUnit('A', [TProj.Fixture('TX', ['T1'])]),
+    TProj.NewUnit('A.B', [TProj.Fixture('TY', ['T1', 'T2'])])];
+  Assert.AreEqual('', TProj.RestMismatches(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'A.B.TY.T2')),
+    ['A.B.TY.T2'], []),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.KeepsFixtureOfOtherUnitWhoseNameIsStartOfHungOne;
@@ -333,8 +229,11 @@ var
   mUnits: TArray<TDUnitXUnit>;
 begin
   // Die Fixture „A.TX“ hat den Namen als Anfang von „A.TX.TZ“ (Unit A.TX): Der Name „A.TX“ träfe den Hänger mit.
-  mUnits := [NewUnit('A', [Fixture('TX', ['T1', 'T2'])]), NewUnit('A.TX', [Fixture('TZ', ['T1', 'T2'])])];
-  CheckRest(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'A.TX.TZ.T2')), ['A.TX.TZ.T2'], []);
+  mUnits := [TProj.NewUnit('A', [TProj.Fixture('TX', ['T1', 'T2'])]),
+    TProj.NewUnit('A.TX', [TProj.Fixture('TZ', ['T1', 'T2'])])];
+  Assert.AreEqual('', TProj.RestMismatches(mUnits, TAtlasTestRest.Names(mUnits, One(TAtlasTestRunningKind.Test, 'A.TX.TZ.T2')),
+    ['A.TX.TZ.T2'], []),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.ExcludesSeveralHangs;
@@ -343,12 +242,13 @@ var
   mHung: TArray<TAtlasTestRunning>;
 begin
   // Ein zweiter Hänger im Rest-Lauf darf den ersten nicht wieder laufen lassen.
-  mUnits := SmallProject;
+  mUnits := TProj.Small;
   mHung := TArray<TAtlasTestRunning>.Create(Hung(TAtlasTestRunningKind.Test, 'Kunden.Tests.TKundenTests.Speichert'),
     Hung(TAtlasTestRunningKind.FixtureSetup, 'Rechnung.Tests.TRechnungTests'),
     Hung(TAtlasTestRunningKind.Test, 'Kunden.Tests.TKundenTests.Loescht'));
-  CheckRest(mUnits, TAtlasTestRest.Names(mUnits, mHung),
-    ['Kunden.Tests.TKundenTests.Speichert', 'Kunden.Tests.TKundenTests.Loescht'], ['Rechnung.Tests.TRechnungTests']);
+  Assert.AreEqual('', TProj.RestMismatches(mUnits, TAtlasTestRest.Names(mUnits, mHung),
+    ['Kunden.Tests.TKundenTests.Speichert', 'Kunden.Tests.TKundenTests.Loescht'], ['Rechnung.Tests.TRechnungTests']),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.BigProjectExcludesSeveralHangs;
@@ -364,16 +264,17 @@ begin
     Hung(TAtlasTestRunningKind.Test, 'Atlas.Modul7.Bereich.Funktion.Tests.TFunktionTests.Laedt'));
   mNames := TAtlasTestRest.Names(mUnits, mHung);
   Assert.IsTrue(Length(string.Join(',', mNames)) <= TDUnitXCommandLine.cMaxRunLength, 'passt in die Befehlszeile');
-  CheckRest(mUnits, mNames, ['Atlas.Modul700.Bereich.Funktion.Tests.TFunktionTests.Speichert',
+  Assert.AreEqual('', TProj.RestMismatches(mUnits, mNames, ['Atlas.Modul700.Bereich.Funktion.Tests.TFunktionTests.Speichert',
     'Atlas.Modul7.Bereich.Funktion.Tests.TFunktionTests.Laedt'],
-    ['Atlas.Modul1200.Bereich.Funktion.Tests.TFunktionHilfeTests']);
+    ['Atlas.Modul1200.Bereich.Funktion.Tests.TFunktionHilfeTests']),
+    'Abweichungen von der Erwartung');
 end;
 
 procedure TAtlasTestRestTests.ExcludesKnownTestAndFixtureHangs;
 var
   mUnits: TArray<TDUnitXUnit>;
 begin
-  mUnits := SmallProject;
+  mUnits := TProj.Small;
   Assert.IsTrue(TAtlasTestRest.Excludes(mUnits, One(TAtlasTestRunningKind.Test, 'Kunden.Tests.TKundenTests.Speichert')),
     'Test');
   Assert.IsTrue(TAtlasTestRest.Excludes(mUnits, One(TAtlasTestRunningKind.FixtureSetup, 'Rechnung.Tests.TPostenTests')),
@@ -384,7 +285,7 @@ end;
 
 procedure TAtlasTestRestTests.ExcludesNothingWithoutHang;
 begin
-  Assert.IsFalse(TAtlasTestRest.Excludes(SmallProject, nil));
+  Assert.IsFalse(TAtlasTestRest.Excludes(TProj.Small, nil));
 end;
 
 procedure TAtlasTestRestTests.ExcludesNothingWhenHangIsInNoUnit;
@@ -392,7 +293,7 @@ var
   mUnits: TArray<TDUnitXUnit>;
 begin
   // Der Lauf träfe den Hänger sonst mit: Die Liste hätte keinen Namen, der ihn ausschließt.
-  mUnits := SmallProject;
+  mUnits := TProj.Small;
   Assert.IsFalse(TAtlasTestRest.Excludes(mUnits, One(TAtlasTestRunningKind.Test, 'Unbekannt.Tests.TXTests.T1')));
   Assert.IsFalse(TAtlasTestRest.Excludes(mUnits,
     One(TAtlasTestRunningKind.FixtureSetup, 'Rechnung.Tests.TGibtEsNicht')));
@@ -402,7 +303,7 @@ procedure TAtlasTestRestTests.ExcludesNothingWhenOneOfSeveralHangsIsInNoUnit;
 var
   mUnits: TArray<TDUnitXUnit>;
 begin
-  mUnits := SmallProject;
+  mUnits := TProj.Small;
   Assert.IsFalse(TAtlasTestRest.Excludes(mUnits, TArray<TAtlasTestRunning>.Create(
     Hung(TAtlasTestRunningKind.Test, 'Kunden.Tests.TKundenTests.Speichert'),
     Hung(TAtlasTestRunningKind.Test, 'Unbekannt.Tests.TXTests.T1'))));

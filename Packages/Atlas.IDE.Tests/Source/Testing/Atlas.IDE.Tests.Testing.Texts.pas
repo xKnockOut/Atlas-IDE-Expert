@@ -83,7 +83,10 @@ type
     TracesStartedSteps, TracesStartedRun, TracesTaking, TracesNoRoots, TracesFinished, TracesNone, TracesConfirm,
     TracesConfirmMore, TracesRemoved, TracesNoFixture, TracesRowRun, TracesRowAddedFile, TracesRowAddedKey,
     TracesRowChanged, TracesRowRemoved, TracesTitleSteps, TracesTitleRun, TracesNoTraces, TracesNoteTruncated,
-    TracesNoteNotRemoved);
+    TracesNoteNotRemoved,
+    // Zuletzt rote Tests zuerst (#2401).
+    FailedFirstStarted, FailedFirstFirstDone, FailedFirstRestRunning, FailedFirstRestCancelled,
+    FailedFirstRestSkipped);
 
   TAtlasTestsStrings = class
   public
@@ -426,7 +429,13 @@ const
      'ein Lauf',
      'Keine Spuren.',
      'Der Stand wurde bei %d Einträgen abgeschnitten (Zahl oder Zeit überschritten): Spuren können fehlen.',
-     '%d Einträge ließen sich nicht entfernen.'),
+     '%d Einträge ließen sich nicht entfernen.',
+     'Tests: %s: zuerst %d zuletzt rote Tests, danach der Rest …',
+     'Tests: Zuletzt rote Tests: %d jetzt grün, %d weiter rot.',
+     'Tests: Der Rest läuft … (Abbrechen: „Testserie oder Rest abbrechen“ im Kontextmenü des Fensters ' +
+       '„Atlas-Tests“ oder in der Befehlspalette.)',
+     'Tests: %s: Rest abgebrochen; es gilt der Stand der zuletzt roten Tests.',
+     'Tests: %s: Der Rest läuft nicht, weil der erste Lauf nicht mit einem Bericht endete.'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -752,7 +761,13 @@ const
      'one run',
      'No traces.',
      'The state was cut off at %d entries (count or time exceeded): traces may be missing.',
-     '%d entries could not be removed.'));
+     '%d entries could not be removed.',
+     'Tests: %s: running %d tests that failed last time first, then the rest …',
+     'Tests: Tests that failed last time: %d now green, %d still red.',
+     'Tests: The rest is running … (To cancel: “Cancel test series or rest” in the context menu of the ' +
+       '“Atlas Tests” window or in the command palette.)',
+     'Tests: %s: rest cancelled; the state of the tests that failed last time stands.',
+     'Tests: %s: The rest does not run because the first run did not end with a report.'));
 
 { TAtlasTestsStrings }
 
