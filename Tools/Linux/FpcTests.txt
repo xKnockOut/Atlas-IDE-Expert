@@ -5,6 +5,7 @@
 
 # Atlas.Text
 Atlas.Text.Anonymize.Tests
+Atlas.Testing.Properties.Tests
 Atlas.Text.Chars.Tests
 Atlas.Text.Columns.Tests
 Atlas.Text.Arrays.Tests
@@ -151,6 +152,7 @@ Editing.ExtractInterface.Tests
 Editing.ExtractSuperclass.Tests
 Editing.FormatCheck.Tests
 Editing.Formatter.Indent.Tests
+Editing.Properties.Tests
 Editing.Formatter.Layout.Tests
 Editing.Formatter.Tests
 Atlas.Common.Pascal.ForwardDeclarations.Tests
@@ -359,6 +361,7 @@ Editing.BoundaryCases.Protocol.Tests
 Lsp.Mutants.Tests
 Lsp.Branches.Tests
 Editing.BoundaryTests.Protocol.Tests
+Editing.PropertyCases.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
 Lsp.ValueSearch.Tests
@@ -1120,6 +1123,7 @@ Atlas.IDE.Tests.Testing.LastRun.Tests
 Atlas.IDE.Tests.Testing.StatusField.Tests
 Atlas.IDE.Tests.Testing.CaseTable.Tests
 Atlas.IDE.Tests.Testing.BoundaryCases.Tests
+Atlas.IDE.Tests.Testing.PropertyCases.Tests
 Atlas.IDE.Tests.Testing.Untested.Tests
 Atlas.IDE.Tests.Testing.Lists.Tests
 Atlas.IDE.Tests.Testing.Hosting.ListText.Tests

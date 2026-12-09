@@ -62,8 +62,8 @@ type
     /// <summary>Befehle atlas.server.testUnit, atlas.server.testFromDebugStop und atlas.server.boundaryTests
     /// (#2173).</summary>
     procedure RegisterCommand(ACommands: TLspCommands);
-    /// <summary>Befehle atlas.server.testCases (#1879), atlas.server.boundaryCases (#2173) und
-    /// atlas.server.mutants (#1460); sie lesen über ReadText, geöffnete Dokumente vor der Platte.</summary>
+    /// <summary>Befehle atlas.server.testCases (#1879), atlas.server.boundaryCases (#2173),
+    /// atlas.server.propertyCase (#2629) und atlas.server.mutants (#1460); sie lesen über ReadText, geöffnete Dokumente vor der Platte.</summary>
     procedure RegisterCaseCommands(ACommands: TLspCommands);
   end;
 
@@ -79,6 +79,7 @@ uses
   Editing.BoundaryTests.Protocol,
   Lsp.TestCases,
   Editing.BoundaryCases.Protocol,
+  Editing.PropertyCases,
   Lsp.Mutants,
   Lsp.Branches,
   Atlas.Text.LogMarks;
@@ -295,6 +296,7 @@ begin
     begin
       Result := TBoundaryCasesProtocol.Execute(AArguments, AReadText);
     end, mReadUri);
+  TLspTestCases.AttachReading(ACommands, TPropertyCases.cCommand, TPropertyCases.Execute, mReadUri);
   TLspMutants.Attach(ACommands, mReadUri);
   TLspBranches.Attach(ACommands, mReadUri);
 end;

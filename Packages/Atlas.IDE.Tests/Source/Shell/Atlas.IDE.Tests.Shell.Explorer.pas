@@ -24,9 +24,10 @@ uses
 
 /// <summary>Wackelnde Tests, Testlisten, Fenster und Teststand anlegen; das Fenster hängt sich als OnReported an
 /// ATests und reicht jeden Lauf an die wackelnden Tests, die an ANext. Veraltete Tests nach AStaleKeys. ATests,
-/// ADebugger und AMeasuring (Serien, Benchmarks und Spuren im Kontextmenü) leben länger.</summary>
-procedure StartExplorer(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; AMeasuring: TAtlasIdeExplorerSeries;
-  const AStaleKeys: TAtlasTestStaleKeys; const ANext: TAtlasTestsReportedProc);
+/// ADebugger und AMeasuring (Serien, Benchmarks und Spuren im Kontextmenü) leben länger; AScope dient dem Knopf „Als
+/// [TestCase] übernehmen“ (#2629) für Anfragen an den Server.</summary>
+procedure StartExplorer(const AScope: IAtlasModuleScope; ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
+  AMeasuring: TAtlasIdeExplorerSeries; const AStaleKeys: TAtlasTestStaleKeys; const ANext: TAtlasTestsReportedProc);
 /// <summary>Abfragen veralteter (AStaleKeys) und wackelnder Tests, etwa für die Testlinse.</summary>
 function StateQueries(const AStaleKeys: TAtlasTestStaleKeys): TAtlasTestStateQueries;
 /// <summary>Wackelnde Tests des Testprojekts AProject für den letzten Testlauf (#2409); fragt erst beim Aufruf, ob
@@ -68,6 +69,7 @@ uses
   Atlas.IDE.Base.Core.Modules.ActivityItem,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Testing.ExplorerController,
+  Atlas.IDE.Tests.Testing.PropertyCasesCommand,
   Atlas.IDE.Tests.Testing.FlakyRuns,
   Atlas.IDE.Tests.Testing.ListCommands,
   Atlas.IDE.Tests.Testing.StatusItem,
@@ -77,16 +79,20 @@ var
   GFlaky: TAtlasIdeFlakyTests;
   GExplorer: TAtlasIdeTestExplorer;
   GLists: TAtlasIdeTestLists;
+  GPins: TAtlasIdePropertyCases;
   GStatusField: TAtlasIdeTestStatusField;
 
-procedure StartExplorer(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; AMeasuring: TAtlasIdeExplorerSeries;
-  const AStaleKeys: TAtlasTestStaleKeys; const ANext: TAtlasTestsReportedProc);
+procedure StartExplorer(const AScope: IAtlasModuleScope; ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger;
+  AMeasuring: TAtlasIdeExplorerSeries; const AStaleKeys: TAtlasTestStaleKeys; const ANext: TAtlasTestsReportedProc);
 begin
   // Wackelnde Tests (#1773): Verlauf je Test.
   GFlaky := TAtlasIdeFlakyTests.Create(ATests, ANext);
   // Testlisten (#2167): vor dem Fenster, das sie über TAtlasIdeTestLists.Instance findet, und nach ihm frei.
   GLists := TAtlasIdeTestLists.Create(ATests);
-  GExplorer := TAtlasIdeTestExplorer.Create(ATests, ADebugger, AMeasuring, GFlaky.QueriesWith(AStaleKeys),
+  // Verkleinerte Fälle von Eigenschaftsprüfungen übernehmen (#2629): vor dem Fenster, das sie anbietet, und nach
+  // ihm frei.
+  GPins := TAtlasIdePropertyCases.Create(AScope, ATests);
+  GExplorer := TAtlasIdeTestExplorer.Create(ATests, ADebugger, AMeasuring, GPins, GFlaky.QueriesWith(AStaleKeys),
     GFlaky.Remember);
   ATests.OnReported := GExplorer.Remember;
   GStatusField := TAtlasIdeTestStatusField.Create(ATests, GExplorer);
@@ -115,6 +121,7 @@ procedure StopExplorer;
 begin
   FreeAndNil(GStatusField);
   FreeAndNil(GExplorer);
+  FreeAndNil(GPins);
   FreeAndNil(GLists);
 end;
 

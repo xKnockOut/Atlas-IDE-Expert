@@ -320,6 +320,42 @@ Aufruf: Befehlspalette und Kontextmenü einer Testunit (*Atlas › Tests › Tes
 
 Einstellungen (Projekt, `atlas.json`): `tests.traces.folders`, `tests.traces.registry`, `tests.traces.allow`
 
+### Eigenschaftstests mit Zufallseingaben (#2629)
+
+Feste Beispiele finden nur, woran man gedacht hat. Ein Eigenschaftstest beschreibt, was für **alle** Eingaben gelten soll („zweimal formatieren ergibt dasselbe wie einmal“), erzeugt viele Zufallseingaben und verkleinert eine Verletzung auf den kleinsten Fall, der noch fehlschlägt.
+
+Die Hilfs-Unit `Atlas.Testing.Properties` liegt unter `Setup\Vorlagen` (MIT-Lizenz, nur RTL und DUnitX, Delphi 12 und neuer, keine Abhängigkeit von Atlas); sie wird ins Testprojekt kopiert oder ihr Ordner in den Suchpfad aufgenommen:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotent;
+begin
+  TProperty.Check<string>(Gen.UnitText, 200,
+    function(const ASource: string): Boolean
+    begin
+      Result := Format(Format(ASource)) = Format(ASource);
+    end);
+end;
+```
+
+- **Erzeuger** (`Gen`): `Int`, `Bool`, `OneOf` (Auswahl aus einer Liste), `Text` (druckbares ASCII), `Unicode` (auch Zeichen außerhalb der BMP), `Controls` (mit Steuerzeichen), `ArrayOf<T>`, `Custom<T>` für eigene Typen und für Pascal-Quelltext `PascalIdent`, `Expression` und `UnitText` (aus einer kleinen Grammatik, mit Kommentaren, Direktiven und langen Zeilen an ungewöhnlichen Stellen). Jeder Erzeuger kennt seinen Verkleinerer.
+- **Lauf:** `TProperty.Check<T>(Erzeuger, Läufe, Eigenschaft[, Startwert])`. Die Eigenschaft gilt, wenn sie `True` liefert und keine Ausnahme auslöst. Die Eingaben wachsen mit der Nummer des Laufs (kleine zuerst). Bei einem Fehlschlag verkleinert `Check` den Fall (höchstens `MaxShrinkTries` Versuche und `ShrinkLimitMs` Millisekunden) und ruft `Assert.Fail` mit dem kleinsten Fall und dem Startwert auf. Derselbe Startwert erzeugt mit denselben Läufen und demselben Erzeuger dieselben Fälle.
+- **Startwert:** der Parameter, sonst `TProperty.Seed`, sonst die Umgebungsvariable `ATLAS_PROPERTY_SEED`, sonst zufällig. In der CI immer einen festen Startwert und eine feste Zahl von Läufen angeben, sonst wird die CI selbst wackelig; freie Läufe nur lokal. `TimeLimitMs` begrenzt die Läufe je Eigenschaft.
+- **Meldung:** Sie endet mit der Zeile `##atlas-property seed=… runs=… shrinks=… pinned=… type=… case=…` (Startwert, Läufe, Schritte beim Verkleinern, ob der Fall schon festgehalten war, Typ des Erzeugers und der kleinste Fall als Pascal-Ausdruck). Mit `TProperty.English := True` ist der übrige Text englisch.
+
+**Fall übernehmen:** Wählt man im Fenster „Atlas-Tests“ einen fehlgeschlagenen Test, dessen Meldung einen **neuen** verkleinerten Fall nennt, steht auf dem Reiter „Einzelheiten“ der Knopf *Als [TestCase] übernehmen*. Atlas legt neben der Testmethode der Eigenschaft eine Methode `<Name>Pinned` an, die den Fall mit `TProperty.Pin<T>(<Fall>)` festhält und die Eigenschaft danach noch einmal nur mit ihm aufruft:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotentPinned;
+begin
+  TProperty.Pin<string>('unit A; var B: (*{*) Integer; end.');
+  FormatIsIdempotent;
+end;
+```
+
+Die Änderung ist ein Rückgängig-Schritt in der Testunit. Ein Fall, den `TProperty.Pin` schon festhält, bietet den Knopf nicht noch einmal an; ein Fall über 900 Zeichen oder mit Zeilenumbruch lehnt Atlas ab, und die Meldung sagt, warum. Der Weg läuft über den Server-Befehl `atlas.server.propertyCase` (nur lesend, nebenläufig, wie die TestCase-Tabelle).
+
+**In Atlas selbst:** `Editing.Properties.Tests` prüft mit festem Startwert und 150 Läufen den Formatierer (zweimal formatieren ergibt dasselbe wie einmal, die Tokenfolge bleibt), den Tokenizer (die Tokens setzen den Text lückenlos zusammen) und den Parser (kein Absturz bei beliebigem Text, Fehlerpositionen liegen im Text, erzeugte Units liest er zu mindestens 90 % ohne Syntaxfehler). Die Prüfregel `dunitx-test-without-assert` zählt `TProperty.Check` als Prüfung.
+
 ### Wackelnde Tests (#1773)
 Ein Test wackelt, wenn er ohne Änderung an seinem Rumpf mal grün und mal rot ist (Zeit, Threads, Reihenfolge, Dateien).
 - Atlas merkt sich nach jedem Lauf aus der IDE je Test die letzten Ergebnisse (`tests.flaky.runs`, Vorgabe 10) mit der Prüfsumme des Methodenrumpfs wie bei „veraltet“ (#1770). Ein Test mit `[TestCase]` gilt in einem Lauf als rot, wenn einer seiner Fälle rot war; nur übersprungen zählt nicht.

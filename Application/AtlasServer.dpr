@@ -655,6 +655,7 @@ uses
   Editing.TestFromDebug.Protocol in 'Source\Features\Editing\Editing.TestFromDebug.Protocol.pas',
   Editing.BoundaryCases.Protocol in 'Source\Features\Editing\Editing.BoundaryCases.Protocol.pas',
   Editing.BoundaryTests.Protocol in 'Source\Features\Editing\Editing.BoundaryTests.Protocol.pas',
+  Editing.PropertyCases in 'Source\Features\Editing\Editing.PropertyCases.pas',
   Editing.SuggestConst in 'Source\Features\Editing\Editing.SuggestConst.pas',
   Editing.VarBlock in 'Source\Features\Editing\Editing.VarBlock.pas',
   Editing.Formatting.Protocol in 'Source\Features\Editing\Editing.Formatting.Protocol.pas',
