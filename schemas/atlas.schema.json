@@ -4381,6 +4381,30 @@
       "x-control": "JSON in atlas.json bzw. settings.json (Liste der Aufgaben)",
       "x-issue": "#900"
     },
+    "build": {
+      "type": "object",
+      "description": "Build-Pipeline des IDE-Plugins (Tools › Optionen › Atlas › Compiler). Im Team: Die Zuordnung steht in der atlas.json des Projekts und gilt für alle; hat das Projekt keine, gilt die persönliche Einstellung des Plugins.",
+      "x-description-en": "Build pipeline of the IDE plugin (Tools › Options › Atlas › Compiler). In a team: the mapping is in the atlas.json of the project and applies to everyone; if the project has none, the personal setting of the plugin applies.",
+      "additionalProperties": false,
+      "properties": {
+        "gateByBranch": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["off", "warn", "block"]
+          },
+          "default": {},
+          "description": "Stufe der Prüfung vor dem Compile und des Release-Wächters je Branch (#2634): Branch-Muster → \"off\", \"warn\" oder \"block\", z. B. {\"main\": \"block\", \"release/*\": \"block\", \"claude/*\": \"off\"}. Muster mit * wie bei issues.branchPattern; die erste passende Zeile gilt, sonst build.gate des Plugins. Git: Name des Branchs; SVN: Ordner unter branches/ bzw. trunk. Überdeckt die persönliche Zuordnung des Plugins (build.gateByBranch).",
+          "x-description-en": "Level of the check before compiling and of the release guard per branch (#2634): branch pattern → \"off\", \"warn\" or \"block\", for example {\"main\": \"block\", \"release/*\": \"block\", \"claude/*\": \"off\"}. Patterns with * as for issues.branchPattern; the first matching line applies, otherwise build.gate of the plugin. Git: name of the branch; SVN: folder below branches/ or trunk. Overrides the personal mapping of the plugin (build.gateByBranch).",
+          "x-plugin": "BuildGateByBranch"
+        }
+      },
+      "x-scope": "project",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-control": "Textfeld Muster=Stufe",
+      "x-issue": "#2634"
+    },
     "issues": {
       "type": "object",
       "description": "Issue-Tracker im Plugin (Tools › Optionen › Atlas › Issue-Tracker, Bereich „Meine Issues“). Persönlich, daher nur in settings.json; der Abschnitt tracker der Projektdatei .atlas gilt daneben für das Team.",
