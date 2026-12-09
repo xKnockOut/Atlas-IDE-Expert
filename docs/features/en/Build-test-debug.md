@@ -217,6 +217,19 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - The server computes the list (`atlas.server.runtimeFiles`, core in `Atlas.Common.RuntimeFiles` and `Core.RuntimeFiles`).
 - Command `Atlas.RuntimeFiles` (Atlas menu › Build › Determine runtime files…)
 
+<a id="window-atlasexesize"></a>
+### Exe size by unit
+
+“Why is the exe so big?” The window shows how much each unit adds to the size, big before small.
+
+- The source is the detailed map file of the last build (*Project Options › Linker › Map file: Detailed*). If it is missing or not detailed, the window names exactly that way.
+- Per unit code, data, BSS and TLS as one sum, plus the origin: project, library (by the bill of materials) or installation. The sums per origin are on top. Linked object files (`.obj`) show up under one entry of their own.
+- Small units (under 64 bytes, adjustable) are marked, with the addition “probably only for its initialization” when the unit has an initialization section: such a unit is often in the program only for that.
+- The comparison with the previous build of the session is in the “Change” column; the biggest growth is on top in the message line. The state lives only in the memory of the IDE session.
+- With `build.analyzeExeSize` (on) a successful build by the user reports the size and the biggest growth in one line of the message view; without a detailed map file the hint comes once per project and session.
+- The server computes it (`atlas.server.exeSize`, core in `Atlas.Common.ExeSize` and `Core.ExeSize`, origin from the bill of materials of #3613).
+- Command `Atlas.ExeSize` (Atlas menu › Build › Exe size by unit…)
+
 <a id="window-atlasprojectchanges"></a>
 ### Show project changes
 

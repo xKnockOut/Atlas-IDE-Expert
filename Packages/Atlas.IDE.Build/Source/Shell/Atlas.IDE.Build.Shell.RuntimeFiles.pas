@@ -34,8 +34,7 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
-  Atlas.ToolsApi.Build.Target,
-  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Build.Shell.ProjectTarget,
   Atlas.IDE.Build.RuntimeFiles.Contract,
   Atlas.IDE.Build.RuntimeFiles.View,
   Atlas.IDE.Build.RuntimeFiles.Hosting.Service;
@@ -66,20 +65,6 @@ end;
 procedure HostMessage(AText: string);
 begin
   TAtlasIdeHost.Message(AText);
-end;
-
-procedure ActiveTarget(out AProject, AConfig, APlatform: string);
-var
-  mTarget: TAtlasBuildTarget;
-begin
-  AProject := TAtlasIdeFiles.ActiveProjectFile;
-  AConfig := '';
-  APlatform := '';
-  if (AProject <> '') and TAtlasIdeBuildTarget.Read(mTarget) and SameText(mTarget.Project, AProject) then
-  begin
-    AConfig := mTarget.Config;
-    APlatform := mTarget.Platform;
-  end;
 end;
 
 /// <summary>Kopiert ohne zu überschreiben; False bei Fehler oder wenn das Ziel schon da ist.</summary>
@@ -118,7 +103,7 @@ begin
   mServices := Default(TAtlasRuntimeFilesServices);
   mServices.Logic := TAtlasRuntimeFilesReader.Logic;
   mServices.Run := RunCommand;
-  mServices.Target := ActiveTarget;
+  mServices.Target := TAtlasBuildShellProjectTarget.Active;
   mServices.Copy := CopyWithoutOverwrite;
   mServices.Exists :=
     function(AFileName: string): Boolean

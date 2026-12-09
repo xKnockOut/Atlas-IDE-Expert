@@ -185,6 +185,13 @@
         <DCCReference Include="Source\DeprecatedUsages\Adapters\Atlas.IDE.Build.DeprecatedUsages.Adapters.Listener.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.DeprecatedUsages.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.RuntimeFiles.pas"/>
+        <DCCReference Include="Source\ExeSize\Atlas.IDE.Build.ExeSize.Contract.pas"/>
+        <DCCReference Include="Source\ExeSize\Atlas.IDE.Build.ExeSize.View.pas"/>
+        <DCCReference Include="Source\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\ExeSize\Hosting\Atlas.IDE.Build.ExeSize.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ExeSize.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectTarget.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Service.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.pas"/>

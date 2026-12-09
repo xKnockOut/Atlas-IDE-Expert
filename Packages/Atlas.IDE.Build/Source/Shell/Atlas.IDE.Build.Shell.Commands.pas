@@ -41,6 +41,7 @@ uses
   Atlas.IDE.Build.Shell.InternalErrors,
   Atlas.IDE.Build.Shell.TabMarkers,
   Atlas.IDE.Build.Shell.RuntimeFiles,
+  Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
@@ -91,6 +92,11 @@ end;
 function InternalErrorsVisible: Boolean;
 begin
   Result := TAtlasBuildShellInternalErrors.Started and TAtlasBuildShellInternalErrors.HasError;
+end;
+
+function ExeSizeVisible: Boolean;
+begin
+  Result := TAtlasBuildShellExeSize.Started;
 end;
 
 function RuntimeFilesVisible: Boolean;
@@ -239,6 +245,9 @@ begin
     // Laufzeitdateien ermitteln (#573): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.RuntimeFiles', TAtlasBuildTextId.RuntimeFilesCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellRuntimeFiles.Show), RuntimeFilesVisible),
+    // Größe der exe nach Units (#559): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.ExeSize', TAtlasBuildTextId.ExeSizeCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellExeSize.Show), ExeSizeVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -292,7 +301,7 @@ begin
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
     MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
     MenuEntry('Atlas.VersionInfo'), MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'),
-    MenuEntry('Atlas.RuntimeFiles'),
+    MenuEntry('Atlas.RuntimeFiles'), MenuEntry('Atlas.ExeSize'),
     MenuEntry('Atlas.DeprecatedUsages')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.

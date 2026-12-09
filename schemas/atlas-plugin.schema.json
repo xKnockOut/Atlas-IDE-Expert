@@ -4367,6 +4367,17 @@
       "x-captionEn": "Report missing runtime files after the Release build",
       "x-issue": "#573"
     },
+    "BuildAnalyzeExeSize": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.analyzeExeSize",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Nach dem Build die Größe der exe nach Units melden",
+      "x-captionEn": "Report the exe size by unit after the build",
+      "x-issue": "#559"
+    },
     "BuildSwitchesInStatusBar": {
       "type": "boolean",
       "default": false,

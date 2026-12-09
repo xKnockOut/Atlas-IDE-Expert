@@ -382,6 +382,25 @@ type
     Platform: string;
   end;
 
+  /// <summary>Anfrage an atlas.server.exeSize (#559).</summary>
+  TLspExeSizeRequest = record
+    /// <summary>.dproj, .groupproj oder Ordner.</summary>
+    Project: string;
+    /// <summary>'' = Release.</summary>
+    Config: string;
+    /// <summary>'' = Win32.</summary>
+    Platform: string;
+    /// <summary>Schwelle in Bytes für kleine Units; unter 0 die Vorgabe.</summary>
+    Threshold: Int64;
+  end;
+
+  /// <summary>Größe der exe nach Units aus der Map-Datei (#559); der Host wertet das Projekt aus.</summary>
+  ILspExeSize = interface
+    ['{5E0A9C71-3B42-4D68-A1F7-C92D40E8B635}']
+    /// <summary>Wertet die Map-Datei aus; AJson ist die Antwort des Befehls. False mit Grund in AError.</summary>
+    function Run(const ARequest: TLspExeSizeRequest; out AJson, AError: string): Boolean;
+  end;
+
   /// <summary>Laufzeitdateien eines Projekts mit Fundort auf diesem Rechner (#573); der Host wertet das Projekt aus.
   /// </summary>
   ILspRuntimeFiles = interface

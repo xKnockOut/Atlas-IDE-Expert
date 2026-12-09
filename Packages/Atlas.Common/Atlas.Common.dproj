@@ -277,6 +277,9 @@
         <DCCReference Include="Source\Licenses\Atlas.Common.Licenses.TextMatch.pas"/>
         <DCCReference Include="Source\Licenses\Atlas.Common.Licenses.Contract.pas"/>
         <DCCReference Include="Source\Licenses\Atlas.Common.Licenses.Policy.pas"/>
+        <DCCReference Include="Source\ExeSize\Atlas.Common.ExeSize.Contract.pas"/>
+        <DCCReference Include="Source\ExeSize\Atlas.Common.ExeSize.Map.pas"/>
+        <DCCReference Include="Source\ExeSize\Atlas.Common.ExeSize.Report.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Contract.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Groups.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Details.pas"/>
