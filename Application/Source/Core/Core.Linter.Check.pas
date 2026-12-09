@@ -108,6 +108,9 @@ type
     /// <summary>--suppression-patterns zählt Baseline-Treffer, braucht also einen Lauf der Regeln (und den Index).
     /// </summary>
     function PatternsNeedRules: Boolean;
+    /// <summary>Der Lauf lädt den Index: nicht bei --no-index, Metriken und TODOs, die Muster nur mit Baseline.
+    /// </summary>
+    function NeedsIndex: Boolean;
     procedure AddAbsentFiles;
     function WriteBaseline: Integer;
     function Render: string;
@@ -427,6 +430,16 @@ begin
   Result := FOptions.SuppressionPatterns and (FBaseline <> nil) and (FBaseline.Count > 0);
 end;
 
+function TLinterCheck.NeedsIndex: Boolean;
+begin
+  // Metriken und TODOs brauchen keinen Index, die Muster nur mit Baseline (die Regeln laufen dann).
+  Result := not (FOptions.NoIndex or FOptions.Metrics or FOptions.Todos);
+  if Result and FOptions.SuppressionPatterns then
+  begin
+    Result := PatternsNeedRules;
+  end;
+end;
+
 procedure TLinterCheck.AddAbsentFiles;
 var
   mPath: string;
@@ -548,9 +561,7 @@ begin
   begin
     FMemory := TLinterIndex.MemoryTrack;
   end;
-  // Metriken und TODOs brauchen keinen Index, die Muster nur mit Baseline (die Regeln laufen dann).
-  if not (FOptions.NoIndex or FOptions.Metrics or FOptions.Todos or
-    (FOptions.SuppressionPatterns and not PatternsNeedRules)) then
+  if NeedsIndex then
   begin
     FGroup := TLinterIndex.Load(FOptions, FConfigRoot, FTimings, FMemory, FHost);
   end;
