@@ -2214,6 +2214,20 @@
       "x-captionEn": "Slow from (ms)",
       "x-issue": "#1772"
     },
+    "TestsTestTimeoutSec": {
+      "description": "Zeitgrenze je Test in Sekunden (0 bis 3600, 0 = aus). Läuft ein Test länger, gilt er als hängend: Atlas beendet die Testanwendung, zeigt den Test im Fenster „Atlas-Tests“ als „hängt“ (nicht als rot) und behält alle Ergebnisse, die bis dahin vorlagen. Danach lässt sich der Rest ohne diesen Test fortsetzen oder der Test mit dem Debugger erneut starten. Die Zeit zählt ab dem Beginn des einzelnen Tests, nicht ab dem Start der Testanwendung; die Zeitgrenze des ganzen Laufs (zehn Minuten) bleibt daneben bestehen. Benötigt eine Testanwendung mit dem Atlas-Protokoll (Format 2 der Vorlage Atlas.Testing.Log.pas); ohne es gilt nur die Grenze des ganzen Laufs.",
+      "type": "integer",
+      "default": 60,
+      "minimum": 0,
+      "maximum": 3600,
+      "x-key": "tests.testTimeoutSec",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-caption": "Zeitgrenze je Test (Sekunden, 0 = aus)",
+      "x-captionEn": "Time limit per test (seconds, 0 = off)",
+      "x-issue": "#2397"
+    },
     "TestsFlaky": {
       "description": "Wackelnde Tests erkennen: Atlas merkt sich je Test die letzten Läufe mit der Prüfsumme des Methodenrumpfs. Ist ein Test bei unverändertem Rumpf grün, dann rot, dann wieder grün, steht an seiner Marke der Testlinse gelb „wackelt (3 von 10 rot)“, das Fenster „Atlas-Tests“ zeigt ihn unter dem Filter „wackelt“ mit dem Verlauf, und „Fehlgeschlagene erneut ausführen“ meldet „bestanden, wackelt aber“. Der Verlauf liegt je Testprojekt unter %LOCALAPPDATA%\\Atlas\\projects\\tests-history und übersteht einen Neustart. Aus: kein Verlauf wird geschrieben, keine Marke.",
       "type": "boolean",

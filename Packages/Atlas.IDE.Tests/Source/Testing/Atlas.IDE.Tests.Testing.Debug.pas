@@ -129,6 +129,10 @@ type
     /// AElapsedMs seit „Start“.</summary>
     class function WaitStep(AProcesses: Integer; AReportExists: Boolean; AElapsedMs: UInt64): TAtlasTestDebugWait;
       static;
+    /// <summary>Soll Atlas den Test im Debugger jetzt anhalten (#2397, „Mit Debugger erneut“)? Nach ALimitMs
+    /// (0 = nie) Laufzeit, wenn der Prozess nicht schon hält (AStopped) und noch nicht angehalten wurde (APaused).
+    /// </summary>
+    class function PauseDue(ALimitMs, ARunningMs: UInt64; AStopped, APaused: Boolean): Boolean; static;
     /// <summary>Mögliche Unitnamen zum vollen Namen Unit.Fixture.Methode[.Fall]: der Text vor jedem Punkt, von
     /// hinten nach vorn (der Unitname kann Punkte enthalten).</summary>
     class function UnitNamesOf(const AFullName: string): TArray<string>; static;
@@ -445,6 +449,11 @@ begin
   begin
     Result := TAtlasTestDebugWait.Wait;
   end;
+end;
+
+class function TAtlasTestDebug.PauseDue(ALimitMs, ARunningMs: UInt64; AStopped, APaused: Boolean): Boolean;
+begin
+  Result := (ALimitMs > 0) and (ARunningMs >= ALimitMs) and not AStopped and not APaused;
 end;
 
 class function TAtlasTestDebug.UnitNamesOf(const AFullName: string): TArray<string>;

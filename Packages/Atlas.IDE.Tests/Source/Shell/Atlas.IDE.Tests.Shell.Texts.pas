@@ -43,7 +43,9 @@ type
     MutationMethodCommand, MutationUnitCommand, MutationChangedCommand, MutationCancelCommand, SettingsTestsMutation,
     SettingsTestsMutationTimeout, SettingsTestsMutationOperators, SettingsTestsMutationMarks,
     // Fenster „Atlas-Tests“ bei Fehlschlägen öffnen (#2467).
-    SettingsTestsWindowOnFailure, ActivityTests,
+    SettingsTestsWindowOnFailure,
+    // Zeitgrenze je Test (#2397).
+    SettingsTestsTestTimeout, ActivityTests,
     // Benchmarks mit Wiederholungen, Median und Streuung (#2622).
     BenchmarkCommand, SettingsTestsBenchmarkRuns,
     // Spuren der Tests außerhalb des Testordners (#2625).
@@ -146,6 +148,7 @@ const
      'Operatoren (leer = alle)',
      'Symbole des Mutationslaufs im Editor anzeigen',
      'Bei Fehlschlägen von selbst öffnen',
+     'Zeitgrenze je Test (Sekunden, 0 = aus)',
      'Tests',
      'Benchmark messen',
      'Läufe je Benchmark-Messung (nach dem Aufwärmlauf)',
@@ -232,6 +235,7 @@ const
      'Operators (empty = all)',
      'Show mutation testing marks in the editor',
      'Open automatically when tests fail',
+     'Time limit per test (seconds, 0 = off)',
      'Tests',
      'Measure benchmark',
      'Runs per benchmark measurement (after the warm-up run)',

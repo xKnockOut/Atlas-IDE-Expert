@@ -48,6 +48,8 @@ type
     // Wackelnde Tests (#1773).
     ExplorerFilterFlaky, SeriesShuffleAgainCommand, SeriesCancelCommand, SeriesMenuRepeat, SeriesMenuShuffle,
     SeriesAskTitle, SeriesAskPrompt,
+    // Hängender Test (#2397).
+    HangMenuRunRest, HangMenuDebug,
     // Benchmarks (#2622).
     BenchmarkMenu, BenchmarkTitle, BenchmarkColumnTest, BenchmarkColumnMedian, BenchmarkColumnSpread,
     BenchmarkColumnRange, BenchmarkColumnRuns, BenchmarkColumnChange, BenchmarkHint,
@@ -229,6 +231,8 @@ const
      'Ausgewählte in zufälliger Reihenfolge ausführen',
      'N-mal ausführen',
      'Wie oft (%d bis %d)?',
+     'Rest ohne den hängenden Test ausführen',
+     'Hängenden Test mit Debugger erneut ausführen und anhalten',
      // Benchmarks (#2622).
      'Benchmark messen',
      'Benchmark',
@@ -407,6 +411,8 @@ const
      'Run selected in random order',
      'Run N times',
      'How many times (%d to %d)?',
+     'Run the rest without the hanging test',
+     'Run the hanging test again in the debugger and pause',
      // Benchmarks (#2622).
      'Measure benchmark',
      'Benchmark',
