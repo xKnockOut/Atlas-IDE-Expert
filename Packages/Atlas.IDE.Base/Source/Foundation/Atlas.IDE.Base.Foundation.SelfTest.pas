@@ -27,6 +27,11 @@ type
   /// Hauptthread der IDE.</summary>
   TAtlasSelfTestReader = reference to function(const AArgument: string): TAtlasSelfTestValue;
 
+  /// <summary>Meldet den neuen Wert eines Prüfpunkts, den eine Ansicht zeigt (Editor: Liste, Hover, Hint): Die Ansicht
+  /// ruft es beim Zeigen, Ändern und Schließen; Ready = False nimmt den Wert zurück („nichts angezeigt“). Nur im
+  /// Hauptthread; der Wert gehört dem Modul, das den Prüfpunkt anbietet.</summary>
+  TAtlasSelfTestPublish = reference to procedure(const AValue: TAtlasSelfTestValue);
+
   /// <summary>Ein Prüfpunkt mit Kennung („bereich.name“, klein geschrieben, eindeutig über alle Module), kurzer
   /// Beschreibung in der Sprache der Oberfläche (für Fenster und Doku) und der Lesefunktion.</summary>
   TAtlasSelfTestProbe = record
