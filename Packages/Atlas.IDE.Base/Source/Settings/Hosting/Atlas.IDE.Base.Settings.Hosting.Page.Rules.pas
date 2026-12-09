@@ -143,6 +143,9 @@ begin
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProblemsUpdateManual)]);
   FProblemsLiveDelay := BindText('ProblemsLiveDelayMs',
     AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsLiveDelay)));
+  // Weg eines Datenflussbefunds (#2574).
+  BindCheck('ProblemsFindingPath',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsFindingPath)));
   // Liste „Atlas-Probleme“ im Meldungsfenster (#398), seit #909 nur noch zusätzlich zum Fenster.
   BindCheck('ProblemsMessageList', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsList)));
   // Fehler der IDE (Error Insight) neben die Atlas-Befunde (#1819).

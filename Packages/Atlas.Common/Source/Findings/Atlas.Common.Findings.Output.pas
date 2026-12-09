@@ -63,6 +63,8 @@ type
     cExitFailure = TFindingsExitCodes.cFailure;
     cSourceRootId = '%SRCROOT%';
   public
+    /// <summary>Name der Art eines Schritts (#2574) in JSON, SARIF und data.atlasPath.</summary>
+    class function StepKindName(AKind: TRuleStepKind): string; static;
     class function TryParseFormat(const AText: string; out AFormat: TFindingsFormat): Boolean; static;
     class function TryParseFailOn(const AText: string; out AFailOn: TFailOn): Boolean; static;
     /// <summary>ARules: die Regeln des Laufs für SARIF mit englischen Katalogtexten (Name '' = ohne
@@ -112,6 +114,22 @@ const
 {$SCOPEDENUMS OFF}
 
 { TFindingsOutput }
+
+class function TFindingsOutput.StepKindName(AKind: TRuleStepKind): string;
+begin
+  case AKind of
+    TRuleStepKind.Condition:
+      Result := 'condition';
+    TRuleStepKind.Freeing:
+      Result := 'freeing';
+    TRuleStepKind.Loop:
+      Result := 'loop';
+    TRuleStepKind.Assignment:
+      Result := 'assignment';
+  else
+    Result := 'access';
+  end;
+end;
 
 class function TFindingsOutput.TryParseFormat(const AText: string; out AFormat: TFindingsFormat): Boolean;
 var
@@ -354,6 +372,37 @@ begin
   end;
 end;
 
+/// <summary>Weg zum Befund (#2574) als ,"path":[…] mit Nummer, Art, Datei, Beschriftung und Bereich je Schritt; ''
+/// ohne. Ein Schritt ohne Dateinamen liegt in der geprüften Datei APath.</summary>
+function JsonPath(const AFinding: TRuleFinding; const APath: string): string;
+var
+  mIndex: Integer;
+  mFile: string;
+begin
+  Result := '';
+  for mIndex := 0 to High(AFinding.Path) do
+  begin
+    mFile := AFinding.Path[mIndex].FileName;
+    if mFile = '' then
+    begin
+      mFile := APath;
+    end;
+    if Result <> '' then
+    begin
+      Result := Result + ',';
+    end;
+    Result := Result + '{"step":' + IntToStr(mIndex + 1) + ',"kind":' +
+      TFindingsOutput.JsonString(TFindingsOutput.StepKindName(AFinding.Path[mIndex].Kind)) + ',"path":' +
+      TFindingsOutput.JsonString(UriPath(mFile)) + ',"message":' +
+      TFindingsOutput.JsonString(AFinding.Path[mIndex].Message) + ',"range":' +
+      JsonRange(AFinding.Path[mIndex].Range) + '}';
+  end;
+  if Result <> '' then
+  begin
+    Result := ',"path":[' + Result + ']';
+  end;
+end;
+
 function RenderJson(const AFiles: TArray<TCheckedFile>): string;
 var
   mBuilder: TStringBuilder;
@@ -395,6 +444,7 @@ begin
         mBuilder.Append(',"range":{"start":').Append(JsonPosition(mFinding.Range.StartPos));
         mBuilder.Append(',"end":').Append(JsonPosition(mFinding.Range.EndPos)).Append('}');
         mBuilder.Append(JsonRelated(mFinding, mCheckedFile.Path));
+        mBuilder.Append(JsonPath(mFinding, mCheckedFile.Path));
         // Wie in SARIF unter properties (#144); "confidence" oben bleibt für bestehende Auswertungen.
         mBuilder.Append(',"properties":{"confidence":').Append(
           TFindingsOutput.JsonString(ConfidenceName(mFinding.Confidence))).Append('}}');
@@ -480,6 +530,7 @@ type
     procedure AppendRule(const ARule: TFindingRuleInfo);
     procedure AppendRegion(const ARange: TTextRange);
     procedure AppendRelated(const ACheckedFile: TCheckedFile; const AFinding: TRuleFinding);
+    procedure AppendPath(const ACheckedFile: TCheckedFile; const AFinding: TRuleFinding);
     procedure AppendMark(const ACheckedFile: TCheckedFile; const AMark: TBaselineMark);
     procedure AppendFinding(const ACheckedFile: TCheckedFile; const AFinding: TRuleFinding);
     procedure AppendFile(const ACheckedFile: TCheckedFile);
@@ -624,6 +675,41 @@ begin
   FBuilder.Append(']');
 end;
 
+/// <summary>Weg zum Befund (#2574) als codeFlows mit einem threadFlow, den GitHub Code Scanning als Pfad zeigt; ohne
+/// Weg nichts. Ein Schritt ohne Dateinamen liegt in der geprüften Datei.</summary>
+procedure TSarifWriter.AppendPath(const ACheckedFile: TCheckedFile; const AFinding: TRuleFinding);
+var
+  mIndex: Integer;
+  mFile: TCheckedFile;
+begin
+  if AFinding.Path = nil then
+  begin
+    Exit;
+  end;
+  FBuilder.Append(',"codeFlows":[{"threadFlows":[{"locations":[');
+  for mIndex := 0 to High(AFinding.Path) do
+  begin
+    if mIndex > 0 then
+    begin
+      FBuilder.Append(',');
+    end;
+    mFile := ACheckedFile;
+    if AFinding.Path[mIndex].FileName <> '' then
+    begin
+      mFile := Default(TCheckedFile);
+      mFile.Path := AFinding.Path[mIndex].FileName;
+      mFile.FullPath := AFinding.Path[mIndex].FileName;
+    end;
+    FBuilder.Append('{"executionOrder":').Append(mIndex + 1).Append(',"location":{"physicalLocation":');
+    FBuilder.Append('{"artifactLocation":').Append(SarifLocation(mFile, FSourceRoot)).Append('}');
+    AppendRegion(AFinding.Path[mIndex].Range);
+    FBuilder.Append('},"message":{"text":').Append(TFindingsOutput.JsonString(AFinding.Path[mIndex].Message));
+    FBuilder.Append('}},"properties":{"kind":').Append(TFindingsOutput.JsonString(TFindingsOutput.StepKindName(
+      AFinding.Path[mIndex].Kind))).Append('}}');
+  end;
+  FBuilder.Append(']}]}]');
+end;
+
 /// <summary>Ein Ergebnis mit Fingerabdrücken und Zustand gegenüber der Baseline.</summary>
 procedure TSarifWriter.AppendMark(const ACheckedFile: TCheckedFile; const AMark: TBaselineMark);
 var
@@ -649,6 +735,7 @@ begin
   end;
   FBuilder.Append('}}]');
   AppendRelated(ACheckedFile, mFinding);
+  AppendPath(ACheckedFile, mFinding);
   FBuilder.Append(',"partialFingerprints":{"atlasBaseline/v1":');
   FBuilder.Append(TFindingsOutput.JsonString(Occurrence(FLineCounts, TRuleBaseline.SarifFingerprint(AMark))));
   FBuilder.Append(',"atlasContext/v1":').Append(TFindingsOutput.JsonString(Occurrence(FContextCounts,
@@ -682,6 +769,7 @@ begin
   AppendRegion(AFinding.Range);
   FBuilder.Append('}}]');
   AppendRelated(ACheckedFile, AFinding);
+  AppendPath(ACheckedFile, AFinding);
   FBuilder.Append(',"properties":{"confidence":').Append(TFindingsOutput.JsonString(
     ConfidenceName(AFinding.Confidence)));
   FBuilder.Append(',"detail":').Append(TFindingsOutput.JsonString(AFinding.Message));

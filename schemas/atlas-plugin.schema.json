@@ -5346,6 +5346,17 @@
       "x-node": "rules.window",
       "description": "Probleme zusätzlich im Meldungsfenster (Gruppe „Atlas-Probleme“) auflisten; seit dem Fenster „Atlas-Prüfung“ Vorgabe aus."
     },
+    "ProblemsFindingPath": {
+      "type": "boolean",
+      "default": true,
+      "description": "Weg eines Datenflussbefunds (use-after-free, possibly-uninitialized) zeigen: Bedingungen, Schleifen, Freigabe und Zugriff als nummerierte Schritte ①②③ im Editor mit der Leiste „◀ Schritt n von m ▶ ✕“, als Unterzeilen im Fenster „Atlas-Prüfung“ und mit „Pfad zeigen“ im Hover.",
+      "x-key": "problems.findingPath",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Schalter „Weg des Befunds zeigen“",
+      "x-issue": "#2574"
+    },
     "ProblemsIdeErrors": {
       "type": "boolean",
       "default": false,
