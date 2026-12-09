@@ -49,6 +49,7 @@ uses
   Rules.Builtin.Files,
   Rules.Builtin.Forms,
   Rules.Builtin.ControlWithoutParent,
+  Rules.Builtin.SenderCasts,
   Rules.Builtin.SharedState,
   Rules.Builtin.Platform,
   Rules.Builtin.Collections,
@@ -90,6 +91,7 @@ begin
   RegisterFileRules(ARegistry);
   RegisterFormRules(ARegistry);
   RegisterControlWithoutParentRules(ARegistry);
+  RegisterSenderCastRules(ARegistry);
   RegisterSharedStateRules(ARegistry);
   RegisterPlatformRules(ARegistry);
   RegisterCollectionRules(ARegistry);

@@ -1275,7 +1275,12 @@ Rules.Builtin.Flow.UseAfterFree.Tests
 Rules.Builtin.FormFields.Tests
 Rules.Builtin.ControlWithoutParent.Tests
 Rules.Builtin.WindowControls.Tests
+Rules.Builtin.VclClasses.Tests
+Rules.Builtin.Forms.Ancestors.Tests
 Rules.Builtin.ControlWithoutParent.Constructors.Tests
+Rules.Builtin.SenderCasts.Casts.Tests
+Rules.Builtin.SenderCasts.Bindings.Tests
+Rules.Builtin.SenderCasts.Tests
 Rules.Builtin.ForwardDeclarations.Tests
 Rules.Builtin.General.Tests
 Rules.Builtin.IgnoredResult.Tests

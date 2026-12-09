@@ -52,6 +52,7 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.Ancestry,
   Rules.Builtin.ControlWithoutParent.Constructors,
+  Rules.Builtin.VclClasses,
   Rules.Builtin.WindowControls,
   Rules.Derived,
   Rules.Trees;
@@ -165,7 +166,7 @@ begin
   begin
     Exit;
   end;
-  mName := TWindowControls.BareName(TSyntaxNodes.DottedName(mCallee[0]));
+  mName := TVclClasses.BareName(TSyntaxNodes.DottedName(mCallee[0]));
   if (mName <> '') and TWindowControls.IsChildControl(FControls.ChainOf(mName)) then
   begin
     Result := mName;
@@ -287,7 +288,7 @@ begin
   mTarget := AStatement[0];
   Result := (AStatement.Kind = TSyntaxKind.AssignStatement) and (AStatement.ChildCount = 2) and
     (AStatement[1] = AUse) and (mTarget.Kind = TSyntaxKind.MemberAccess) and (mTarget.ChildCount = 1) and
-    FControls.HasTabNeed(mTarget.Name) and TWindowControls.Has(ATracked.Chain, 'TPageControl') and
+    FControls.HasTabNeed(mTarget.Name) and TVclClasses.Has(ATracked.Chain, 'TPageControl') and
     not MatchText(LowerCase(TSyntaxNodes.DottedName(mTarget[0])), FHiddenTabs);
   if Result then
   begin
@@ -519,7 +520,7 @@ begin
   mDot := LastDelimiter('.', ARoutine.Name);
   if StartsText('constructor', mHead) and (mDot > 1) then
   begin
-    Result := TWindowControls.BareName(Copy(ARoutine.Name, 1, mDot - 1));
+    Result := TVclClasses.BareName(Copy(ARoutine.Name, 1, mDot - 1));
   end;
 end;
 
