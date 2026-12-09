@@ -802,6 +802,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.Processes.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ConfigurationProtocol.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.SettingsCommands.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ProjectOptions.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DocumentSymbols.pas"/>
