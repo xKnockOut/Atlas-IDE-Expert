@@ -32,7 +32,7 @@ name: AtlasServer für Linux
 
 on:
   push:
-    branches: [main, main-merging, 'Release/**']
+    branches: [main, main-merging, 'Release/**', 'Prepare/**']
     paths:
       - 'Application/**'
       - 'Packages/**'
@@ -66,8 +66,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Erzeugte Dateien erzeugen (Pull Requests nach Prepare/**)
-        if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')
+      - name: Erzeugte Dateien erzeugen (Pull Requests nach und Pushes auf Prepare/**)
+        if: (github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/Prepare/'))
         shell: pwsh
         run: ./Tools/Update-Generated.ps1
 
@@ -348,8 +348,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Erzeugte Dateien erzeugen (Pull Requests nach Prepare/**)
-        if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')
+      - name: Erzeugte Dateien erzeugen (Pull Requests nach und Pushes auf Prepare/**)
+        if: (github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/Prepare/'))
         shell: pwsh
         run: ./Tools/Update-Generated.ps1
 

@@ -9,7 +9,7 @@ on:
   push:
     # main-merging: nach jedem Merge den zusammengeführten Stand prüfen (docs/Zusammenfuehren.md).
     # Branch-Filter unterscheiden Groß- und Kleinschreibung: Die Wartungszweige heißen Release/v<Version>.
-    branches: [main, main-merging, 'release/**', 'Release/**']
+    branches: [main, main-merging, 'release/**', 'Release/**', 'Prepare/**']
   pull_request:
   # Merge Queue (nur in Repositorys einer Organisation): prüft den Stand aller PRs davor wie nach einem Merge.
   merge_group:
@@ -49,7 +49,7 @@ jobs:
           fi
           echo "basis=$basis" >> "$GITHUB_OUTPUT"
       - name: Erzeugte Dateien nicht im Pull Request, hier erzeugen (Prepare/**)
-        if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')
+        if: (github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/Prepare/'))
         shell: pwsh
         env:
           BASIS: ${{ steps.stand.outputs.basis }}
