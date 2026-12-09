@@ -93,7 +93,7 @@ const
     'logFile',
     'traceFile');
   /// <summary>Schlüssel des Projekts (atlas.json).</summary>
-  cProjectSettingPaths: array[0..46] of string = (
+  cProjectSettingPaths: array[0..47] of string = (
     'minDelphiVersion',
     'encoding',
     'project',
@@ -140,7 +140,8 @@ const
     'mcp.customPrompts',
     'assistants',
     'format',
-    'tasks');
+    'tasks',
+    'build');
 
 /// <summary>Experimentelle Schlüssel (x-experimental, #834): wirken nur mit experimental.enabled.</summary>
 function ExperimentalSettingPaths: TArray<string>;

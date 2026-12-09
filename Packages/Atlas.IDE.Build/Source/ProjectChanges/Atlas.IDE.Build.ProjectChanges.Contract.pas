@@ -1,0 +1,178 @@
+﻿unit Atlas.IDE.Build.ProjectChanges.Contract;
+
+// Fenster „Projektänderungen“ (#561): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectChanges.View: Antwort lesen,
+// Argumente bauen, „Rückgängig“ als neuer Wert) und der IDE-Seite (Hosting). Die Zeilen kommen fertig vom Server
+// (atlas.server.projectChanges): je Änderung ein Text mit Konfiguration und Plattform; das Plugin wertet die
+// Projektdatei nicht selbst aus.
+
+interface
+
+uses
+  System.SysUtils;
+
+type
+  {$SCOPEDENUMS ON}
+  /// <summary>Art einer Änderung; Other sind Units, Packages, Konfigurationen und Plattformen (ohne „Rückgängig“).
+  /// </summary>
+  TAtlasProjectChangeKind = (EntryAdded, EntryRemoved, ValueSet, ValueChanged, ValueRemoved, Other);
+
+  /// <summary>Womit der Stand vor der Änderung kommt.</summary>
+  TAtlasProjectBaselineSource = (Commit, Opened);
+
+  /// <summary>Ausgang von „Rückgängig“: Done = alles zurückgenommen, Partial = nur ein Teil der Ebenen, Unavailable =
+  /// nichts (Ebene oder Eintrag nicht gefunden).</summary>
+  TAtlasProjectUndoOutcome = (Done, Partial, Unavailable);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Ebene der Projektoptionen, auf der die Option in einer Spalte gesetzt wird.</summary>
+  TAtlasProjectChangeSite = record
+    Known: Boolean;
+    /// <summary>Ebene Projekt (Base); Config ist dann leer.</summary>
+    IsBase: Boolean;
+    Config: string;
+    /// <summary>Plattformebene; '' = die Ebene selbst.</summary>
+    Platform: string;
+    /// <summary>Schlüssel für gleiche Ebenen („B||“, „Debug|Win64“).</summary>
+    function Key: string;
+  end;
+
+  TAtlasProjectChangeColumn = record
+    Config: string;
+    Platform: string;
+    Site: TAtlasProjectChangeSite;
+  end;
+
+  TAtlasProjectChange = record
+    Kind: TAtlasProjectChangeKind;
+    Option: string;
+    Item: string;
+    OldValue: string;
+    NewValue: string;
+    Scope: string;
+    /// <summary>Die Zeile für die Liste.</summary>
+    Text: string;
+    /// <summary>Der Server hält die Änderung für zurücknehmbar (eine Option, kein einzelner Schlüssel).</summary>
+    CanUndo: Boolean;
+    Columns: TArray<TAtlasProjectChangeColumn>;
+    /// <summary>Verschiedene Ebenen, auf denen „Rückgängig“ wirkt (je Ebene einmal), nur bekannte.</summary>
+    function Sites: TArray<TAtlasProjectChangeSite>;
+    /// <summary>Hat jede Spalte eine bekannte Ebene?</summary>
+    function HasKnownSites: Boolean;
+  end;
+
+  TAtlasProjectChangeSet = record
+    Changes: TArray<TAtlasProjectChange>;
+    /// <summary>Unterschiede ohne Wirkung, die nicht erscheinen.</summary>
+    Hidden: Integer;
+    /// <summary>„3 Änderungen ohne Wirkung ausgeblendet“; '' ohne.</summary>
+    HiddenText: string;
+  end;
+
+  /// <summary>Der Stand der Projektdatei davor: Text und Herkunft; Found = False, wenn es keinen gibt.</summary>
+  TAtlasProjectBaseline = record
+    Found: Boolean;
+    Text: string;
+    Source: TAtlasProjectBaselineSource;
+  end;
+
+  /// <summary>Befehl im Hintergrund an den laufenden Server; ADone läuft im Hauptthread. False = nicht gestartet.
+  /// </summary>
+  TAtlasProjectChangesRun = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+    const ADone: TProc<string>): Boolean;
+
+  /// <summary>Die aktive Projektdatei; '' ohne Projekt.</summary>
+  TAtlasProjectChangesProject = reference to function: string;
+
+  /// <summary>Stand von AProject davor holen (Versionsverwaltung, sonst Stand beim Öffnen); ADone läuft im
+  /// Hauptthread.</summary>
+  TAtlasProjectChangesBaselineLoader = reference to procedure(const AProject: string;
+    const ADone: TProc<TAtlasProjectBaseline>);
+
+  /// <summary>Hat das Projekt in der IDE ungespeicherte Änderungen?</summary>
+  TAtlasProjectChangesModified = reference to function(const AProject: string): Boolean;
+
+  /// <summary>Nimmt AChange in den Projektoptionen der IDE zurück (Hauptthread).</summary>
+  TAtlasProjectChangesUndo = reference to function(const AProject: string;
+    const AChange: TAtlasProjectChange): TAtlasProjectUndoOutcome;
+
+  /// <summary>Antwort von atlas.server.projectChanges lesen; False bei leerer oder unlesbarer Antwort.</summary>
+  TAtlasProjectChangesRead = reference to function(const AText: string; out ASet: TAtlasProjectChangeSet): Boolean;
+
+  /// <summary>Argumente des Befehls als JSON-Array: Projektdatei und Stand davor.</summary>
+  TAtlasProjectChangesArguments = reference to function(const AProject, AOldText: string): string;
+
+  /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
+  TAtlasProjectChangesLogic = record
+    Read: TAtlasProjectChangesRead;
+    Arguments: TAtlasProjectChangesArguments;
+  end;
+
+  /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
+  TAtlasProjectChangesServices = record
+    Logic: TAtlasProjectChangesLogic;
+    Run: TAtlasProjectChangesRun;
+    Project: TAtlasProjectChangesProject;
+    Baseline: TAtlasProjectChangesBaselineLoader;
+    Modified: TAtlasProjectChangesModified;
+    Undo: TAtlasProjectChangesUndo;
+    /// <summary>Meldung in der Meldungsansicht.</summary>
+    Message: TProc<string>;
+  end;
+
+implementation
+
+{ TAtlasProjectChangeSite }
+
+function TAtlasProjectChangeSite.Key: string;
+begin
+  Result := Config + '|' + Platform;
+  if IsBase then
+  begin
+    Result := 'B|' + Platform;
+  end;
+end;
+
+{ TAtlasProjectChange }
+
+function TAtlasProjectChange.Sites: TArray<TAtlasProjectChangeSite>;
+var
+  mColumn: TAtlasProjectChangeColumn;
+  mKeys: TArray<string>;
+  mKey: string;
+  mKnown: Boolean;
+  mSeen: string;
+begin
+  Result := nil;
+  mKeys := nil;
+  for mColumn in Columns do
+  begin
+    if not mColumn.Site.Known then
+    begin
+      Continue;
+    end;
+    mKey := mColumn.Site.Key;
+    mKnown := False;
+    for mSeen in mKeys do
+    begin
+      mKnown := mKnown or (mSeen = mKey);
+    end;
+    if not mKnown then
+    begin
+      mKeys := mKeys + [mKey];
+      Result := Result + [mColumn.Site];
+    end;
+  end;
+end;
+
+function TAtlasProjectChange.HasKnownSites: Boolean;
+var
+  mColumn: TAtlasProjectChangeColumn;
+begin
+  Result := Length(Columns) > 0;
+  for mColumn in Columns do
+  begin
+    Result := Result and mColumn.Site.Known;
+  end;
+end;
+
+end.

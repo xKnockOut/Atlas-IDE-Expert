@@ -37,6 +37,7 @@ uses
   Lsp.StringLiteralCommands,
   Lsp.Baseline,
   Lsp.ProjectOptions,
+  Lsp.ProjectChanges,
   Lsp.WorkspaceFolders,
   Atlas.Common.Diagnostics.BugReport,
   Atlas.Common.Diagnostics.ServerPackage,
@@ -89,6 +90,7 @@ begin
   mCommands.Add(TShellServerCommands.cSelectProjectCommand);
   mCommands.Add(TShellServerCommands.cRebuildIndexCommand);
   mCommands.Add(TLspProjectOptions.cCommand);
+  mCommands.Add(TLspProjectChanges.cCommand);
   mCommands.Add(cClearIndexCommand);
   mCommands.Add(TLspPullDiagnostics.cRecheckCommand);
   mCommands.Add(TBugReport.cCommand);
