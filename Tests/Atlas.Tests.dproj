@@ -287,6 +287,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.TestCases.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.BoundaryCases.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Mutants.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.Branches.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.BoundaryTests.Protocol.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Setup.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Candidates.Tests.pas"/>
@@ -572,6 +573,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Testing.TestCases.Tests.pas"/>
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.TestCaseTable.Tests.pas"/>
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.TestCaseTrivia.Tests.pas"/>
+        <DCCReference Include="Common\Testing\Atlas.Common.Testing.Branches.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.CompilerTraps.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.CompilerTraps.Rtl.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.CompilerTraps.Scopes.Tests.pas"/>
@@ -2010,6 +2012,11 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Compare.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Coverage.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Coverage.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Marks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Branches.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Branches.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.BranchTexts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.BranchTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Mutants.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Mutants.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Tests.Mutation.TestSupport.pas"/>
@@ -3817,6 +3824,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.RuntimeReport.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.TestCases.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Mutants.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Branches.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.UnitSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Definition.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Hover.pas"/>

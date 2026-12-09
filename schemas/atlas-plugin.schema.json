@@ -1077,6 +1077,26 @@
       ],
       "x-issue": "#275"
     },
+    "TestCoverageBranches": {
+      "description": "Zweigabdeckung in der Rinne (neben dem Zeilenbalken der Testabdeckung): Aus dem Zeilenbericht leitet Atlas ab, welche Seite einer Bedingung nie lief. Eine halb gefüllte Marke an if und while sagt, dass der dann-Zweig, der sonst-Zweig oder der Rumpf in den Tests nie erreicht wurde; eine hohle Marke an einem case-Zweig, dass dieser nie lief. Liegen die Ziele in derselben Zeile wie die Bedingung (if … then Exit;), bleibt die Marke aus, statt falsch zu melden. Aus = keine Zweigmarken, die Zeilenbalken bleiben.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.coverage.branches",
+      "x-area": "editor",
+      "x-feature": "Build",
+      "x-page": "Editor",
+      "x-parent": "tests.coverage",
+      "x-caption": "Zweigabdeckung zeigen",
+      "x-captionEn": "Show branch coverage",
+      "x-keywords": [
+        "Zweig",
+        "Branch",
+        "Abdeckung",
+        "case",
+        "if"
+      ],
+      "x-issue": "#2617"
+    },
     "GenerateMenu": {
       "type": "boolean",
       "default": true,

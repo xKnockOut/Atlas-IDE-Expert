@@ -353,6 +353,7 @@ Lsp.StringLiteralCommands.Tests
 Lsp.TestCases.Tests
 Editing.BoundaryCases.Protocol.Tests
 Lsp.Mutants.Tests
+Lsp.Branches.Tests
 Editing.BoundaryTests.Protocol.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
@@ -602,6 +603,7 @@ Rules.Builtin.Testing.Attributes.Tests
 Rules.Builtin.Testing.TestCases.Tests
 Atlas.Common.Testing.TestCaseTable.Tests
 Atlas.Common.Testing.TestCaseTrivia.Tests
+Atlas.Common.Testing.Branches.Tests
 Rules.Builtin.Testing.Tests
 Rules.Builtin.TrivialAccessor.Tests
 Rules.Builtin.TypeDeclarations.Scan.Tests
@@ -1051,6 +1053,8 @@ Atlas.Plugin.Diagnostics.AsyncWait.Tests
 Atlas.Plugin.Diagnostics.BoundedStream.Tests
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests
 Atlas.IDE.Tests.Testing.Coverage.Tests
+Atlas.IDE.Tests.Testing.Branches.Tests
+Atlas.IDE.Tests.Testing.BranchTexts.Tests
 Atlas.IDE.Tests.Testing.Profile.Tests
 Atlas.IDE.Help.UnitDocs.Profile.Tests
 Atlas.IDE.Tests.Testing.Mutants.Tests
