@@ -248,6 +248,7 @@ contains
   Atlas.Common.Sbom.Spdx in 'Source\Sbom\Atlas.Common.Sbom.Spdx.pas',
   Atlas.Common.Sbom.Report in 'Source\Sbom\Atlas.Common.Sbom.Report.pas',
   Atlas.Common.Sbom.Problems in 'Source\Sbom\Atlas.Common.Sbom.Problems.pas',
+  Atlas.Common.Sbom.Usage in 'Source\Sbom\Atlas.Common.Sbom.Usage.pas',
   Atlas.Common.Sbom.Root in 'Source\Sbom\Atlas.Common.Sbom.Root.pas',
   Atlas.Common.Mutation.Contract in 'Source\Mutation\Atlas.Common.Mutation.Contract.pas',
   Atlas.Common.Mutation.Generator in 'Source\Mutation\Atlas.Common.Mutation.Generator.pas',

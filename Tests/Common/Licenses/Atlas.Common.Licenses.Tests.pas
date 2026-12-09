@@ -32,6 +32,12 @@ type
     procedure IdentifiersIgnoreOperatorsAndExceptions;
     [Test]
     procedure SimpleIsTold;
+    /// <summary>Suggest nennt die Kennung, die bis auf Schreibweise gleicht, und sonst nichts.</summary>
+    [Test]
+    procedure SuggestNamesTheIdWrittenDifferently;
+    /// <summary>Was keiner Kennung gleicht, bekommt keinen Vorschlag.</summary>
+    [Test]
+    procedure SuggestGivesNothingForUnknownText;
   end;
 
   [TestFixture]
@@ -165,6 +171,22 @@ begin
   Assert.IsFalse(TSpdxExpression.IsSimple('MIT OR Apache-2.0'));
   Assert.IsFalse(TSpdxExpression.IsSimple('(MIT)'));
   Assert.IsFalse(TSpdxExpression.IsSimple(''));
+end;
+
+procedure TSpdxExpressionTests.SuggestNamesTheIdWrittenDifferently;
+begin
+  Assert.AreEqual('Apache-2.0', TSpdxExpression.Suggest('apache 2.0'));
+  Assert.AreEqual('Apache-2.0', TSpdxExpression.Suggest('Apache2'));
+  Assert.AreEqual('MPL-2.0', TSpdxExpression.Suggest('MPL 2'));
+  Assert.AreEqual('LGPL-2.1-only', TSpdxExpression.Suggest('lgpl_2.1_only'));
+  Assert.AreEqual('MIT', TSpdxExpression.Suggest(' mit '));
+end;
+
+procedure TSpdxExpressionTests.SuggestGivesNothingForUnknownText;
+begin
+  Assert.AreEqual('', TSpdxExpression.Suggest('Hausmannskost'));
+  Assert.AreEqual('', TSpdxExpression.Suggest(''));
+  Assert.AreEqual('', TSpdxExpression.Suggest(' - '));
 end;
 
 { TLicenseTextTests }

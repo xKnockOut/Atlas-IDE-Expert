@@ -988,6 +988,8 @@ Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
 Lsp.UnitSummary.Tests
 Lsp.ProjectSbom.Tests
+Lsp.SbomComponents.Tests
+Lsp.SbomDetails.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
@@ -1454,6 +1456,7 @@ Atlas.Common.Sbom.Tests
 Atlas.Common.Sbom.Format.Tests
 Atlas.Common.Sbom.Details.Tests
 Atlas.Common.Sbom.Problems.Tests
+Atlas.Common.Sbom.Usage.Tests
 Atlas.Common.Licenses.Tests
 Atlas.Common.Licenses.Policy.Tests
 Atlas.Common.Todos.Scanner.Tests
