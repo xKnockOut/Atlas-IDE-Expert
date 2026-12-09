@@ -511,6 +511,7 @@ Rules.Builtin.LineBreaks.Tests
 Rules.Builtin.Lists.Shared.Tests
 Rules.Builtin.Lists.Tests
 Rules.Builtin.Lists.BeyondKnownCount.Tests
+Rules.Builtin.Lists.EqualsCount.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
