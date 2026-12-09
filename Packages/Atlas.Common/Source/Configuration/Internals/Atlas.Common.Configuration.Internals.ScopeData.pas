@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>Schlüssel für alle Projekte (settings.json).</summary>
-  cGlobalSettingPaths: array[0..82] of string = (
+  cGlobalSettingPaths: array[0..83] of string = (
     'delphiVersion',
     'language',
     'rules',
@@ -89,12 +89,13 @@ const
     'mcp.promptLanguage',
     'format',
     'tasks',
+    'sbom',
     'issues',
     'logLevel',
     'logFile',
     'traceFile');
   /// <summary>Schlüssel des Projekts (atlas.json).</summary>
-  cProjectSettingPaths: array[0..46] of string = (
+  cProjectSettingPaths: array[0..47] of string = (
     'minDelphiVersion',
     'encoding',
     'project',
@@ -141,7 +142,8 @@ const
     'assistants',
     'format',
     'tasks',
-    'build');
+    'build',
+    'sbom');
 
 /// <summary>Experimentelle Schlüssel (x-experimental, #834): wirken nur mit experimental.enabled.</summary>
 function ExperimentalSettingPaths: TArray<string>;

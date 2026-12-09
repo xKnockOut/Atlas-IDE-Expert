@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..606] of string = (
+  cCatalogLinesEnPackages: array[0..617] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -108,6 +108,23 @@ const
     '          "description": "Globs relative to the project folder whose files are not reported, e.g. Fremd/**."',
     '        }',
     '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "sbom-component-incomplete",',
+    '      "name": "Library without version or license in the SBOM",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "A library that the program includes, outside the project folders and the Delphi installation, has no version or no license in the software bill of materials (--sbom, get_sbom): n' +
+    'either detected (version from the git tag or commit, license from LICENSE or COPYING by text comparison) nor entered under sbom.components in atlas.json. Without both the SBOM names the library withou' +
+    't version or license, which a bill of materials for the EU Cyber Resilience Act and BSI TR-03183-2 must not leave open. Reported at the .dpr entry through which the program first reaches a unit of the' +
+    ' library; the message names the library, its folder, the units used and the license found. Quick fix: Add to atlas.json creates an entry under sbom.components with the detected values; what is missing' +
+    ' stays empty to fill in. Runs project-wide (--check, background check) once the project group is indexed, not while typing. Units of the project, the project group and the Delphi installation do not c' +
+    'ount.",',
+    '      "bad": "// Kasse.dpr: ZeosLib (C:\\\\Komponenten\\\\zeoslib) has no version, license found: LGPL-2.1 (COPYING)\nuses\n  ZDbcIntfs,\n  Haupt in ''Haupt.pas'' {frmHaupt};",',
+    '      "good": "// atlas.json\n{\n  \"sbom\": {\n    \"components\": [\n      {\n        \"match\": \"C:\\\\\\\\Komponenten\\\\\\\\zeoslib\",\n        \"name\": \"ZeosLib\",\n        \"version\": \"7.3' +
+    '.5\",\n        \"license\": \"LGPL-2.1-only\"\n      }\n    ]\n  }\n}",',
     '      "safeFix": false',
     '    },',
     '{',

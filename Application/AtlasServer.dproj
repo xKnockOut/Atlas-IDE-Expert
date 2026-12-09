@@ -193,6 +193,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Packages.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectUnits.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.SbomComponents.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PackageKind.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas"/>
@@ -419,6 +420,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Mcp.AffectedTests.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Sbom.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Files.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Sbom.Repository.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.DeadCode.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Conventions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Configuration.pas"/>
@@ -512,6 +514,7 @@
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.pas"/>
+        <DCCReference Include="Source\Core\Core.Sbom.Libraries.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Check.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Reports.pas"/>

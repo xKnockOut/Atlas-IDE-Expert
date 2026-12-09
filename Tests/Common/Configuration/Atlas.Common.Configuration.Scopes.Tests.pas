@@ -51,6 +51,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
@@ -86,9 +87,9 @@ begin
   begin
     for mProjectPath in cProjectSettingPaths do
     begin
-      // rules, tasks (#900), excludeTests und format (x-scope "both") stehen absichtlich in beiden Listen.
-      if (mGlobalPath = mProjectPath) and ((mGlobalPath = 'rules') or (mGlobalPath = 'tasks') or
-        (mGlobalPath = 'excludeTests') or (mGlobalPath = 'format')) then
+      // rules, tasks (#900), excludeTests, format und sbom (#3614; x-scope "both") stehen absichtlich in beiden
+      // Listen.
+      if (mGlobalPath = mProjectPath) and MatchStr(mGlobalPath, ['rules', 'tasks', 'excludeTests', 'format', 'sbom']) then
       begin
         Continue;
       end;

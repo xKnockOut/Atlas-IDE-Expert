@@ -28,6 +28,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Json,
+  Atlas.Common.Licenses.SpdxExpression,
   Atlas.Common.Sbom.Components,
   Atlas.Common.Sbom.JsonWriter;
 
@@ -53,6 +54,22 @@ begin
   AWriter.CloseArray;
 end;
 
+/// <summary>Ist ALicense eine einzelne Kennung der SPDX-Liste (die das Schema als "id" kennt)?</summary>
+function IsListed(const ALicense: string): Boolean;
+var
+  mCanonical: string;
+begin
+  Result := TSpdxExpression.KnownLicense(ALicense, mCanonical) and (mCanonical = ALicense);
+end;
+
+/// <summary>Ein Ausdruck mit Operatoren, Klammern, Ausnahme oder "+" geht als "expression" in die Stückliste,
+/// eine einzelne Kennung oder LicenseRef als "license".</summary>
+function IsExpression(const ALicense: string): Boolean;
+begin
+  Result := (ALicense <> '') and not IsListed(ALicense) and not ALicense.StartsWith('LicenseRef-') and
+    (ALicense.Contains(' ') or ALicense.Contains('(') or ALicense.EndsWith('+'));
+end;
+
 procedure WriteLicenses(AWriter: TSbomJsonWriter; const AComponent: TSbomComponent);
 begin
   if (AComponent.LicenseId = '') and (AComponent.LicenseName = '') then
@@ -61,16 +78,27 @@ begin
   end;
   AWriter.OpenArray('licenses');
   AWriter.OpenObject;
-  AWriter.OpenObject('license');
-  if AComponent.LicenseId <> '' then
+  if IsExpression(AComponent.LicenseId) then
   begin
-    AWriter.Text('id', AComponent.LicenseId);
+    AWriter.Text('expression', AComponent.LicenseId);
   end
   else
   begin
-    AWriter.Text('name', AComponent.LicenseName);
+    AWriter.OpenObject('license');
+    if AComponent.LicenseId = '' then
+    begin
+      AWriter.Text('name', AComponent.LicenseName);
+    end
+    else if IsListed(AComponent.LicenseId) then
+    begin
+      AWriter.Text('id', AComponent.LicenseId);
+    end
+    else
+    begin
+      AWriter.Text('name', AComponent.LicenseId);
+    end;
+    AWriter.CloseObject;
   end;
-  AWriter.CloseObject;
   AWriter.CloseObject;
   AWriter.CloseArray;
 end;
@@ -117,6 +145,10 @@ begin
     AWriter.OpenObject('supplier');
     AWriter.Text('name', AComponent.Supplier);
     AWriter.CloseObject;
+  end;
+  if AComponent.Purl <> '' then
+  begin
+    AWriter.Text('purl', AComponent.Purl);
   end;
   WriteHashes(AWriter, AComponent);
   WriteLicenses(AWriter, AComponent);

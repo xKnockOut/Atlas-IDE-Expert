@@ -74,6 +74,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `format` | global and project | object | – |  | Formatting (format document and selection). Globally in settings.json as a personal default for all projects, atlas.json overrides per member. Order: editor < settings.json < .editorconfig < atlas.json. |
 | `tasks` | global and project | array<object> | – |  | Project tasks (#900): commands of the project that the plugin starts via command palette, menu Atlas › Build, key, status field or quick action; the output goes to the tab "Atlas Tasks", detected locations as findings in the problem list and editor. Sources: atlas.json beside the .dproj, atlas.json beside the .groupproj of the open project group (applies to every project of the group, #2297) and the global settings.json; for the same name the nearer source wins (project before group before global). Variables in command, args, cwd and env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}. |
 | `build` | project (atlas.json) | object | – |  | Build pipeline of the IDE plugin (Tools › Options › Atlas › Compiler). In a team: the mapping is in the atlas.json of the project and applies to everyone; if the project has none, the personal setting of the plugin applies. |
+| `sbom` | global and project | object | – |  | Software bill of materials (SBOM) of the project (#3613, #3614). components: details about libraries that take precedence over the detection. Globally in settings.json for all projects, in the atlas.json of the project for that project; both lists apply, the one of the project comes first (the first matching entry per library wins). |
 | `issues` | global (settings.json) | object | – |  | Issue tracker in the plugin (Tools › Options › Atlas › Issue tracker, area "My issues"). Personal, therefore only in settings.json; the section tracker of the project file .atlas applies alongside for the team. |
 | `logLevel` | global (settings.json) | string | `"info"` | `"debug"`, `"info"`, `"warning"`, `"error"` | Minimum level of the messages in the output window and in the log file. Applies from the next start; the command line option --log-level takes precedence. |
 | `logFile` | global (settings.json) | string | `""` |  | Optional log file of the server (rotation at 10 MB). Applies from the next start; --log takes precedence. |
@@ -492,6 +493,12 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | Key | Place | Type | Default | Values | Meaning |
 |---|---|---|---|---|---|
 | `build.gateByBranch` | project (atlas.json) | object | `{}` |  | Level of the check before compiling and of the release guard per branch (#2634): branch pattern → "off", "warn" or "block", for example {"main": "block", "release/*": "block", "claude/*": "off"}. Patterns with * as for issues.branchPattern; the first matching line applies, otherwise build.gate of the plugin. Git: name of the branch; SVN: folder below branches/ or trunk. Overrides the personal mapping of the plugin (build.gateByBranch). |
+
+## sbom
+
+| Key | Place | Type | Default | Values | Meaning |
+|---|---|---|---|---|---|
+| `sbom.components` | global and project | array<object> | `[]` |  | Details about libraries (#3614): per entry the folder of the library (match) and what the detection does not find or gets wrong. The rule sbom-component-incomplete points at libraries whose version or license is missing; its code action creates the entry. |
 
 ## issues
 
