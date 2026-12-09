@@ -18,10 +18,11 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Je Branch ein Lauf und höchstens ein wartender (der neueste). Nach mehreren Merges kurz hintereinander auf
-  # main-merging prüft so nur der letzte Stand, statt dass jeder Merge einen vollen Lauf belegt.
+  # Pull Request: Ein neuer Push (oder das Einmischen des Ziels) ersetzt den laufenden, veralteten Lauf; auf den Branches
+  # (push) läuft jeder Merge-Commit zu Ende und höchstens ein weiterer wartet (der neueste). Nach mehreren Merges kurz
+  # hintereinander auf main-merging prüft so nur der letzte Stand, statt dass jeder Merge einen vollen Lauf belegt.
   group: package-dependencies-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   pruefungen:
@@ -234,16 +235,11 @@ jobs:
         shell: pwsh
         run: ./Tools/Update-ThirdPartyNotices.ps1 -Check
 
-  # Selbsttest der Modulgrenzen (#1455): jeder Fall ruft die Prüfung über eine Kopie des Repositorys auf (etwa zwei
-  # Minuten), nacheinander zusammen über 40 Minuten. Die Fälle laufen deshalb verteilt auf mehrere Jobs.
-  # Im Pull Request nur, wenn sich die Prüfung selbst, die Verträge, atlas.json oder Units ändern, die
-  # ein Fall beim Namen nennt (gelöscht/verschoben); nach jedem Merge auf main-merging und in der Merge Queue immer.
-  modulgrenzen:
+  # Entscheidet, ob der Selbsttest der Modulgrenzen laufen muss (Pull Request: nur bei einer Änderung, die ihn betrifft).
+  umfang:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4, 5]
+    outputs:
+      grenzen: ${{ steps.noetig.outputs.grenzen }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -294,24 +290,43 @@ jobs:
             fi
           fi
           echo "grenzen=$grenzen" >> "$GITHUB_OUTPUT"
+
+  # Selbsttest der Modulgrenzen (#1455): jeder Fall ruft die Prüfung über eine Kopie des Repositorys auf (etwa zwei
+  # Minuten), nacheinander zusammen über 40 Minuten. Die Fälle laufen deshalb verteilt auf mehrere Jobs.
+  # Im Pull Request nur, wenn sich die Prüfung selbst, die Verträge, atlas.json oder Units ändern, die
+  # ein Fall beim Namen nennt (gelöscht/verschoben); nach jedem Merge auf main-merging und in der Merge Queue immer.
+  modulgrenzen:
+    needs: umfang
+    # Übersprungene Jobs belegen keinen Runner: Ohne Änderung, die den Selbsttest betrifft, kostet er im Pull Request
+    # nur den kurzen Job umfang statt fünf Runner-Plätze.
+    if: needs.umfang.outputs.grenzen == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
       - name: "Modulgrenzen: Selbsttest mit absichtlichen Verstößen (#1455), Teil ${{ matrix.teil }}"
-        if: steps.noetig.outputs.grenzen == 'true'
         shell: pwsh
         run: ./Tools/Test-PackageDependencies.ps1 -Shard ${{ matrix.teil }} -Shards 5
 
   # Pflichtprüfung: grün nur, wenn pruefungen und alle Teile von modulgrenzen grün sind.
   check:
-    needs: [pruefungen, modulgrenzen]
+    needs: [pruefungen, umfang, modulgrenzen]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Ergebnisse
         env:
           PRUEFUNGEN: ${{ needs.pruefungen.result }}
+          UMFANG: ${{ needs.umfang.result }}
           MODULGRENZEN: ${{ needs.modulgrenzen.result }}
         run: |
-          echo "pruefungen: $PRUEFUNGEN, modulgrenzen: $MODULGRENZEN"
-          [ "$PRUEFUNGEN" = success ] && [ "$MODULGRENZEN" = success ]
+          echo "pruefungen: $PRUEFUNGEN, umfang: $UMFANG, modulgrenzen: $MODULGRENZEN"
+          # modulgrenzen ist übersprungen, wenn im Pull Request nichts den Selbsttest betrifft.
+          [ "$PRUEFUNGEN" = success ] && [ "$UMFANG" = success ] \
+            && { [ "$MODULGRENZEN" = success ] || [ "$MODULGRENZEN" = skipped ]; }
 
   # Rot auf main-merging sofort sichtbar machen: Issue „main-merging rot“ und Kommentar am verursachenden Pull Request.
   melden:

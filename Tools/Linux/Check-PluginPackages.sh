@@ -6,7 +6,8 @@
 # Aufruf: Tools/Linux/Check-PluginPackages.sh [<AtlasServer>] [--seit <Ref>] [<Package> ...]
 #
 #   <AtlasServer>  Programm (Standard: Output/Linux64/Bin/AtlasServer, sonst AtlasServer aus PATH)
-#   --seit <Ref>   nur Packages, die die Änderungen seit <Ref> betreffen (Pull Request, siehe betroffene_packages)
+#   --seit <Ref>   Pull Request: nur Packages mit geänderten Dateien, und davon nur Treffer in den geänderten Dateien
+#                  (siehe betroffene_packages); Treffer, die schon auf <Ref> standen, machen den Pull Request nicht rot
 #   <Package>      nur diese Packages, z. B. Atlas.IDE.Designer (Standard: alle)
 #
 #   Umgebung: ATLAS_CHECK_JOBS (gleichzeitige Prüfläufe, Standard: Zahl der Kerne)
@@ -44,21 +45,36 @@ if [[ ${#PACKAGES[@]} -eq 0 ]]; then
   done
 fi
 
-# Packages, die die Änderungen seit $SEIT betreffen. Ändern sich nur Dateien eines Moduls (Packages/Atlas.IDE.<Modul>,
-# nicht Base) und Dateien ohne Einfluss auf die Prüfung (Doku, Changelog-Fragmente, Workflows, Prüfskripte unter
-# Tools/ außer Tools/Linux), genügt die Prüfung dieser Module: Module verwenden nur Base, kein anderes Modul, und Base
-# verwendet kein Modul. Alles andere (Base, Common, Text, Plugin, Vcl, ToolsApi, Application, Tests, atlas.json …)
-# kann jedes Package betreffen; dann bleiben alle. Was ein Modul nur über den Index anderer Packages ändert, findet der
-# volle Lauf nach dem Merge auf main-merging.
+# Packages, die die Änderungen seit $SEIT betreffen, und was in ihnen zählt (Pull Request).
+#  - Geänderte Dateien unter Packages/Atlas.IDE.<Package> (auch Base): das Package wird geprüft, aber nur Treffer in den
+#    geänderten Dateien zählen. Treffer in unveränderten Dateien standen schon auf dem Ziel (oder entstehen erst durch
+#    das Zusammenspiel mit anderen Packages) und sollen keinen fremden Pull Request blockieren; der volle Lauf nach dem
+#    Merge auf main-merging zählt sie.
+#  - Ändert der Pull Request atlas.json oder atlas-baseline.json eines Packages, zählen in diesem Package alle Treffer.
+#  - Gemeinsame Quellen (Atlas.Common, Atlas.Text, Atlas.Windows, Atlas.Linux, Application, Tests) betreffen kein Plugin-
+#    Package unmittelbar (ihre Metriken prüft der Teil repo); Doku, Changelog-Fragmente, Workflows und Prüfskripte unter
+#    Tools/ (außer Tools/Linux) ändern nichts.
+#  - Alles andere (atlas.json im Wurzelordner, Tools/Linux, unbekannte Pfade) kann jedes Package betreffen: alle Packages,
+#    alle Treffer.
+# Ergebnis: Packages auf stdout, die geänderten Dateien nach $WORK/geaendert.txt, Packages mit allen Treffern nach
+# $WORK/voll.txt; Rückgabe 1 für „alles prüfen, nichts filtern“.
 betroffene_packages() {
-  local -A MODULE=()
+  local -A PAKET=()
+  local -A VOLL=()
   local PFAD
+  : > "$WORK/geaendert.txt"
+  : > "$WORK/voll.txt"
   while IFS= read -r PFAD; do
     [[ -z "$PFAD" ]] && continue
-    if [[ "$PFAD" =~ ^Packages/(Atlas\.IDE\.[^/]+)/ && "${BASH_REMATCH[1]}" != "Atlas.IDE.Base" ]]; then
-      MODULE[${BASH_REMATCH[1]}]=1
+    echo "$PFAD" >> "$WORK/geaendert.txt"
+    if [[ "$PFAD" =~ ^Packages/(Atlas\.IDE\.[^/]+)/ ]]; then
+      PAKET[${BASH_REMATCH[1]}]=1
+      if [[ "$PFAD" =~ /(atlas|atlas-baseline)\.json$ ]]; then
+        VOLL[${PFAD#Packages/}]=1
+      fi
     elif [[ "$PFAD" =~ ^(docs/|changelog\.d/|\.github/) || "$PFAD" =~ ^[^/]+\.md$ \
-            || ( "$PFAD" =~ ^Tools/ && ! "$PFAD" =~ ^Tools/Linux/ ) ]]; then
+            || ( "$PFAD" =~ ^Tools/ && ! "$PFAD" =~ ^Tools/Linux/ ) \
+            || "$PFAD" =~ ^(Packages/Atlas\.(Common|Text|Windows|Linux)|Application|Tests)/ ]]; then
       :
     else
       echo "$PFAD betrifft alle Packages" >&2
@@ -67,16 +83,24 @@ betroffene_packages() {
   done < <(git -C "$ROOT" diff --name-only "$SEIT" HEAD)
   local NAME
   for NAME in "${PACKAGES[@]}"; do
-    [[ -n "${MODULE[$NAME]:-}" ]] && echo "$NAME"
+    [[ -n "${PAKET[$NAME]:-}" ]] && echo "$NAME"
+    [[ -n "${VOLL[$NAME/atlas.json]:-}${VOLL[$NAME/atlas-baseline.json]:-}" ]] && echo "$NAME" >> "$WORK/voll.txt"
   done
   return 0
 }
 
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+: > "$WORK/geaendert.txt"
+: > "$WORK/voll.txt"
+FILTER=0
+
 if [[ -n "$SEIT" ]]; then
   if AUSWAHL="$(betroffene_packages)"; then
+    FILTER=1
     mapfile -t PACKAGES <<< "$AUSWAHL"
     [[ -z "$AUSWAHL" ]] && PACKAGES=()
-    echo "Geändert seit $SEIT: nur ${#PACKAGES[@]} Modul(e) betroffen: ${PACKAGES[*]:-keins}" >&2
+    echo "Geändert seit $SEIT: ${#PACKAGES[@]} Package(s) betroffen: ${PACKAGES[*]:-keins}" >&2
   fi
 fi
 
@@ -112,9 +136,6 @@ if [[ ${#PACKAGES[@]} -eq 0 ]]; then
   exit 0
 fi
 
-WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
-
 # Ein Package prüfen; Ausgabe nach $WORK/<Package>.log, Exit-Code 0/1/3 wie das Skript.
 check_package() {
   local NAME="$1"
@@ -124,16 +145,28 @@ check_package() {
     echo "$NAME: Prüflauf gescheitert"
     return 3
   fi
-  python3 - "$WORK/$NAME.json" "$NAME" <<'PY'
+  local MODUS=alle
+  if [[ "$FILTER" -eq 1 ]] && ! grep -qxF "$NAME" "$WORK/voll.txt"; then
+    MODUS=geaendert
+  fi
+  python3 - "$WORK/$NAME.json" "$NAME" "$MODUS" "$WORK/geaendert.txt" <<'PY'
 import json, sys
 data = json.load(open(sys.argv[1], encoding='utf-8'))
-name = sys.argv[2]
+name, modus = sys.argv[2], sys.argv[3]
+geaendert = set(line.strip() for line in open(sys.argv[4], encoding='utf-8'))
 count = 0
+fremd = 0
 for item in data['files']:
+    pfad = f"Packages/{name}/{item['path'].replace(chr(92), '/')}"
     for finding in item['findings']:
+        if modus == 'geaendert' and pfad not in geaendert:
+            fremd += 1
+            continue
         count += 1
         line = finding['range']['start']['line'] + 1
-        print(f"::error file=Packages/{name}/{item['path']},line={line}::{finding['rule']}: {finding['message']}")
+        print(f"::error file={pfad},line={line}::{finding['rule']}: {finding['message']}")
+if fremd:
+    print(f"{name}: {fremd} Treffer in Dateien, die der Pull Request nicht ändert, nicht gewertet (der Lauf nach dem Merge zählt sie)")
 print(f"{name}: {count} neue Treffer in {data['summary']['files']} Dateien")
 sys.exit(1 if count else 0)
 PY
