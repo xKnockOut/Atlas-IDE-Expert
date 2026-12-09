@@ -21,6 +21,16 @@ type
     /// <summary>Unbekannte Felder eines Eintrags bleiben beim Schreiben erhalten.</summary>
     [Test]
     procedure ReferencesKeepUnknownFields;
+    /// <summary>#2639: Schreiben und Lesen der Übersteuerungen bringen denselben Stand zurück.</summary>
+    [Test]
+    procedure GateRoundTrip;
+    /// <summary>#2639: Einträge ohne Grund fallen weg, die Liste ist begrenzt; ohne Abschnitt ist nichts bekannt.
+    /// </summary>
+    [Test]
+    procedure GateReadSkipsInvalidAndIsLimited;
+    /// <summary>#2639: Unbekannte Felder des Abschnitts und der Einträge bleiben erhalten.</summary>
+    [Test]
+    procedure GateKeepsUnknownFields;
   end;
 
 implementation
@@ -135,6 +145,86 @@ begin
       '"durationMs":20,"signed":true}]}', mWritten.ToJSON([]));
   finally
     mWritten.Free;
+    mSection.Free;
+  end;
+end;
+
+procedure TAtlasSummarySectionsTests.GateRoundTrip;
+var
+  mGate, mRead: TAtlasProjectGate;
+  mEntry: TAtlasProjectGateOverride;
+  mJson: TJSONObject;
+begin
+  mEntry := Default(TAtlasProjectGateOverride);
+  mEntry.At := EncodeDate(2026, 12, 9) + EncodeTime(8, 30, 0, 0);
+  mEntry.Source := 'gate';
+  mEntry.Branch := 'main';
+  mEntry.Commit := 'a1b2c3d';
+  mEntry.Reason := 'Probe für den Absturz beim Speichern';
+  mEntry.Kinds := [TAtlasProjectGateKind.Create('metric-method-length', 2),
+    TAtlasProjectGateKind.Create('unused-uses', 1)];
+  mGate := TAtlasProjectGate.Empty;
+  mGate.Remember(mEntry);
+  mJson := TAtlasSummarySections.GateJson(mGate, nil);
+  try
+    mRead := TAtlasSummarySections.GateOf(mJson);
+  finally
+    mJson.Free;
+  end;
+  Assert.IsTrue(mRead.Known);
+  Assert.AreEqual(1, Integer(Length(mRead.Overrides)));
+  Assert.AreEqual('gate', mRead.Overrides[0].Source);
+  Assert.AreEqual('main', mRead.Overrides[0].Branch);
+  Assert.AreEqual('a1b2c3d', mRead.Overrides[0].Commit);
+  Assert.AreEqual('Probe für den Absturz beim Speichern', mRead.Overrides[0].Reason);
+  Assert.AreEqual(2, Integer(Length(mRead.Overrides[0].Kinds)));
+  Assert.AreEqual('metric-method-length', mRead.Overrides[0].Kinds[0].Rule);
+  Assert.AreEqual(2, mRead.Overrides[0].Kinds[0].Count);
+  Assert.IsTrue(Abs(mEntry.At - mRead.Overrides[0].At) < 1 / 86400, 'Zeit auf die Sekunde');
+end;
+
+procedure TAtlasSummarySectionsTests.GateReadSkipsInvalidAndIsLimited;
+var
+  mSection: TJSONObject;
+  mRead: TAtlasProjectGate;
+  mText: string;
+  mIndex: Integer;
+begin
+  Assert.IsFalse(TAtlasSummarySections.GateOf(nil).Known, 'ohne Abschnitt');
+  mText := '{"overrides":[{"at":"2026-12-09T08:30:00Z","branch":"main"},"kein Objekt"';
+  for mIndex := 1 to TAtlasProjectGate.cMaxOverrides + 3 do
+  begin
+    mText := mText + ',{"at":"2026-12-09T08:30:00Z","reason":"Grund ' + IntToStr(mIndex) + '"}';
+  end;
+  mText := mText + ']}';
+  mSection := ParseObject(mText);
+  try
+    mRead := TAtlasSummarySections.GateOf(mSection);
+  finally
+    mSection.Free;
+  end;
+  Assert.IsTrue(mRead.Known);
+  Assert.AreEqual(TAtlasProjectGate.cMaxOverrides, Integer(Length(mRead.Overrides)), 'höchstens cMaxOverrides');
+  Assert.AreEqual('Grund 1', mRead.Overrides[0].Reason, 'ohne Grund übersprungen, Reihenfolge bleibt');
+end;
+
+procedure TAtlasSummarySectionsTests.GateKeepsUnknownFields;
+var
+  mSection, mWritten: TJSONObject;
+  mRead: TAtlasProjectGate;
+begin
+  mSection := ParseObject('{"overrides":[{"at":"2026-12-09T08:30:00Z","reason":"Probe","signed":true}],"note":1}');
+  try
+    mRead := TAtlasSummarySections.GateOf(mSection);
+    mRead.Overrides[0].Reason := 'Notfall';
+    mWritten := TAtlasSummarySections.GateJson(mRead, mSection);
+    try
+      Assert.AreEqual('{"overrides":[{"at":"2026-12-09T08:30:00Z","reason":"Notfall","signed":true}],"note":1}',
+        mWritten.ToJSON([]));
+    finally
+      mWritten.Free;
+    end;
+  finally
     mSection.Free;
   end;
 end;

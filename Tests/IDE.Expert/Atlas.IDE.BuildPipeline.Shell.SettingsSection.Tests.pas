@@ -76,6 +76,7 @@ begin
     Assert.AreEqual('300', EditOf(mPage, 'BuildGateTimeoutMs').Text);
     Assert.AreEqual('', EditOf(mPage, 'BuildWarningsAsErrors').Text);
     Assert.AreEqual('', EditOf(mPage, 'BuildGateByBranch').Text, 'ohne Zuordnung gilt build.gate');
+    Assert.IsTrue(CheckOf(mPage, 'BuildGateOverride').Checked, 'Übersteuern anbieten (#2639)');
     CheckOf(mPage, 'BuildZeroHints').Checked := True;
     CheckOf(mPage, 'BuildSummary').Checked := False;
     CheckOf(mPage, 'BuildSummaryCompare').Checked := False;
@@ -86,7 +87,9 @@ begin
     EditOf(mPage, 'BuildWarningsAsErrors').Text := 'w1035 h2164';
     EditOf(mPage, 'BuildGateByBranch').Text := 'main = BLOCK ; x=streng; claude/*=off';
     mSaved := TAtlasPluginSettings.Defaults;
+    CheckOf(mPage, 'BuildGateOverride').Checked := False;
     mPage.SaveTo(mSaved);
+    Assert.IsFalse(mSaved.BuildGateOverride);
     Assert.IsTrue(mSaved.BuildZeroHints);
     Assert.IsFalse(mSaved.BuildSummary);
     Assert.IsFalse(mSaved.BuildSummaryCompare);

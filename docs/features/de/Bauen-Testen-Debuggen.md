@@ -102,6 +102,13 @@ Einstellungen: `refactoring.missingUnit`
   - im Team als Objekt `build.gateByBranch` in der `atlas.json` des Projekts; sie überdeckt die persönliche Zuordnung
   - das Atlas-Statusfeld zeigt „Gate: block (main)“, solange eine Zuordnung gilt; Klick öffnet die Einstellung
   - der Compile wartet nie auf git oder svn: der Branch kommt aus der Projekt-Zusammenfassung, die im Hintergrund frisch bleibt
+- **Einmal trotzdem bauen:** Blockiert die Prüfung oder der Release-Wächter einen Build (`build.gate` = block), fragt Atlas nach dem Abbruch im Dialog „Build blockiert“ (`build.gateOverride`, Vorgabe an).
+  - der Dialog nennt die Befundarten („metric-method-length (2), unused-uses (1)“) und verlangt einen Grund; „Einmal trotzdem bauen“ bleibt ohne Grund gesperrt
+  - „Einmal trotzdem bauen“ startet denselben Build noch einmal ohne Abbruch; das Gate bleibt an, der nächste Build prüft wieder
+  - „Befunde zeigen“ öffnet die Atlas-Gruppe des Meldungsfensters, der Build bleibt abgebrochen
+  - der Vermerk (mit Grund) steht im Meldungsfenster und in der Projekt-Zusammenfassung (Abschnitt `gate`: Zeit, Branch, Commit, Befundarten, Grund; die letzten zehn), im Protokoll ohne Grund
+  - Aufträge ohne Benutzer (Claude Code, Schnellaktionen) bekommen keinen Dialog, der Abbruch bleibt
+  - der Dialog ersetzt das stille Übergehen binnen 10 s; ohne die Einstellung gilt es wie zuvor
 - **Release-Build-Wächter:** prüft vor einem Release-Build die Projektoptionen (DEBUG-Symbol, Debug-Informationen, …)
 - **Beim Öffnen einmal bauen**, sobald die IDE ruhig ist:
   - auf Wunsch immer mit derselben Konfiguration und Zielplattform (etwa Debug/Win64), egal was im Projekt eingestellt ist

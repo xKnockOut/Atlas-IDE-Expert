@@ -384,6 +384,10 @@ type
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
     BuildGateByBranch: string;
+    /// <summary>Ein blockierter Build (build.gate = block) lässt sich einmal mit Grund übersteuern
+    /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
+    /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
+    BuildGateOverride: Boolean;
     /// <summary>Konfigurationen, die außer „Release“ als Release gelten (build.releaseConfigs), durch Komma
     /// getrennt.</summary>
     ReleaseConfigs: string;
@@ -484,6 +488,7 @@ begin
   Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
+  Result.BuildGateOverride := True;
   Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
   Result.ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
   Result.TestsEnabled := True;
@@ -574,6 +579,7 @@ begin
   ExchangeTasks(AIo);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
+  AIo.Flag('BuildGateOverride', BuildGateOverride);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Flag('TestsEnabled', TestsEnabled);

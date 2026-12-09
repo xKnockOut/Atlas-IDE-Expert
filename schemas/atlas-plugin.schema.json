@@ -6724,6 +6724,17 @@
       "x-issue": "#2634",
       "x-parent": "buildPipeline.enabled"
     },
+    "BuildGateOverride": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.gateOverride",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Blockierten Build einmal mit Grund übersteuern anbieten",
+      "x-captionEn": "Offer to override a blocked build once, with a reason",
+      "x-issue": "#2639",
+      "x-parent": "buildPipeline.enabled"
+    },
     "ReleaseConfigs": {
       "type": "string",
       "default": "Release",
