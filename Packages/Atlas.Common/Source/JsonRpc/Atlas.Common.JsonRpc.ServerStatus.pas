@@ -65,6 +65,17 @@ type
     function Mapped(const AMap: TLogMarkMap): TWorkspaceStatus;
   end;
 
+  /// <summary>Eine Lücke im Index (#2993): Unit, die Projekt-Units einbinden und die im Index fehlt.</summary>
+  TServerIndexGap = record
+    UnitName: string;
+    /// <summary>Grund wie im JSON von get_index_coverage: notOnPaths, compiledOnly, excluded, parseError,
+    /// building.</summary>
+    Reason: string;
+    /// <summary>Zahl der Projekt-Units, die sie einbinden.</summary>
+    Users: Integer;
+    class function Make(const AUnitName, AReason: string; AUsers: Integer): TServerIndexGap; static;
+  end;
+
   /// <summary>Speicher je Bereich in Byte (#1356), geschätzt außer Total.</summary>
   TServerMemory = record
     /// <summary>Symbole und uses der Projekt-Units.</summary>
@@ -107,6 +118,8 @@ type
     cStateLoading = 'loading';
     cStateReady = 'ready';
     cStateChecking = 'checking';
+    /// <summary>So viele Lücken nennt der Status höchstens (Rest über get_index_coverage).</summary>
+    cMaxIndexGaps = 5;
   public
     Units: Integer;
     Symbols: Integer;
@@ -147,6 +160,13 @@ type
     /// <summary>Zugriffe auf den Syntaxbaum-Cache ohne neuen Parse in Prozent; -1 ohne Zugriff.</summary>
     TreeCacheHitPercent: Integer;
     TreeCacheTrees: Integer;
+    /// <summary>Lücken im Index (#2993): False = nicht erhoben (älterer Server, index.coverage aus, Index noch
+    /// nicht da). Dann sind IndexGapCount und IndexGaps leer.</summary>
+    IndexGapsKnown: Boolean;
+    /// <summary>Zahl der fehlenden Units, die Projekt-Units einbinden (ohne inaktive Zweige).</summary>
+    IndexGapCount: Integer;
+    /// <summary>Die häufigsten davon, höchstens cMaxIndexGaps, nach Zahl der Nutzer.</summary>
+    IndexGaps: TArray<TServerIndexGap>;
     /// <summary>Units aus dem Cache in Prozent aller Units der Workspaces; -1 ohne Indexlauf.</summary>
     class function CacheHitPercent(const AWorkspaces: TArray<TWorkspaceStatus>): Integer; static;
     /// <summary>Text zum Zustand: „lädt“, „bereit“, „prüft“.</summary>
@@ -182,7 +202,7 @@ type
     MethodCountMeanMsMax, ProcessVersionRunningFor, IndexBudget, BudgetExceededUsesAreSwapped,
     QueueIndexWaitingRunningCheck, SyntaxTreesInMemory, SyntaxTrees, CachesOnDisk, OfTheseOpenDocuments, CacheHits,
     UsesOfUnitsSwappedOut, Updated, MemoryMB, Symbols, Usages, LibraryUnits, OpenDocuments, Total, IndexUnitsSymbols,
-    Memory, OfThisSymbolIndex, OfText, UnitsCompact, Ready);
+    Memory, OfThisSymbolIndex, OfText, UnitsCompact, Ready, IndexGapsLine);
 
 const
   cTexts: array[TStatusText] of TAtlasText = (
@@ -218,7 +238,9 @@ const
     (De: '- davon Symbolindex: '; En: '- of this symbol index: '),
     (De: ' von '; En: ' of '),
     (De: ', %d Units kompakt'; En: ', %d units compact'),
-    (De: 'bereit'; En: 'ready'));
+    (De: 'bereit'; En: 'ready'),
+    (De: '- Index-Lücken: %d fehlende Units aus uses (get_index_coverage)';
+     En: '- Index gaps: %d missing units from uses (get_index_coverage)'));
 
 {$SCOPEDENUMS OFF}
 
@@ -317,6 +339,15 @@ begin
   end;
 end;
 
+{ TServerIndexGap }
+
+class function TServerIndexGap.Make(const AUnitName, AReason: string; AUsers: Integer): TServerIndexGap;
+begin
+  Result.UnitName := AUnitName;
+  Result.Reason := AReason;
+  Result.Users := AUsers;
+end;
+
 { TServerMemory }
 
 function TServerMemory.Rest: Int64;
@@ -367,6 +398,11 @@ begin
   for mIndex := 0 to High(Result.Workspaces) do
   begin
     Result.Workspaces[mIndex] := Workspaces[mIndex].Mapped(AMap);
+  end;
+  Result.IndexGaps := Copy(IndexGaps);
+  for mIndex := 0 to High(Result.IndexGaps) do
+  begin
+    Result.IndexGaps[mIndex].UnitName := MappedValue(AMap, TLogMarkKind.Name, IndexGaps[mIndex].UnitName);
   end;
   mMap := AMap;
   Result.CheckRun := CheckRun.Anonymized(
@@ -517,6 +553,27 @@ begin
   Result.AddPair('oldestWaitMs', TJSONNumber.Create(AQueue.OldestWaitMs));
 end;
 
+/// <summary>"indexGaps" (#2993): Zahl und die häufigsten Lücken.</summary>
+function IndexGapsJson(ACount: Integer; const AGaps: TArray<TServerIndexGap>): TJSONObject;
+var
+  mGap: TServerIndexGap;
+  mItems: TJSONArray;
+  mItem: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('missing', TJSONNumber.Create(ACount));
+  mItems := TJSONArray.Create;
+  Result.AddPair('items', mItems);
+  for mGap in AGaps do
+  begin
+    mItem := TJSONObject.Create;
+    mItem.AddPair('unit', mGap.UnitName);
+    mItem.AddPair('reason', mGap.Reason);
+    mItem.AddPair('users', TJSONNumber.Create(mGap.Users));
+    mItems.AddElement(mItem);
+  end;
+end;
+
 function TServerStatus.ToJson: TJSONObject;
 var
   mItem: TJSONObject;
@@ -533,6 +590,10 @@ begin
   Result.AddPair('documentBytes', TJSONNumber.Create(DocumentBytes));
   Result.AddPair('workspaces', WorkspacesJson(Workspaces));
   Result.AddPair('requests', RequestsJson(Requests));
+  if IndexGapsKnown then
+  begin
+    Result.AddPair('indexGaps', IndexGapsJson(IndexGapCount, IndexGaps));
+  end;
   if Compiler <> '' then
   begin
     mItem := TJSONObject.Create;
@@ -590,6 +651,10 @@ begin
     mBuilder.Append(#10);
     mBuilder.Append(cTexts[TStatusText.CachesOnDisk].Text).Append(MegaBytes(DiskBytes)).Append(#10);
     mBuilder.Append(cTexts[TStatusText.OfTheseOpenDocuments].Text).Append(MegaBytes(DocumentBytes)).Append(#10);
+    if IndexGapsKnown and (IndexGapCount > 0) then
+    begin
+      mBuilder.Append(cTexts[TStatusText.IndexGapsLine].Fmt([IndexGapCount])).Append(#10);
+    end;
     if Compiler <> '' then
     begin
       mBuilder.Append('- ').Append(Compiler).Append(#10);
