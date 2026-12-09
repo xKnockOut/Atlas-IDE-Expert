@@ -84,7 +84,7 @@ try {
         $Archive.Dispose()
     }
     $Expected = @('AtlasServer.exe', 'AtlasServer.map', 'AtlasUpdate.exe', 'AtlasMonitor.exe', 'WebView2Loader.dll',
-        'LICENSE', 'whatsnew.json', 'tips.json')
+        'LICENSE', 'whatsnew.json', 'tips.json', 'known-hangs.json')
     foreach ($Platform in 'Win32', 'Win64') {
         foreach ($Name in $Packages) {
             $Expected += "$Platform/${Name}370.bpl", "$Platform/${Name}370.map"

@@ -33,7 +33,8 @@
 //   „Testserie abbrechen“ (#1782, Atlas.IDE.Tests.Testing.SeriesRun; Kontextmenü einer
 //   Testunit und Palette; der Prozessläufer fragt den Abbruch der Serie ab) und „Benchmark messen“ (#2622,
 //   Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark am Cursor, dazu der Knopf der Testlinse und der
-//   Eintrag im Fenster „Atlas-Tests“),
+//   Eintrag im Fenster „Atlas-Tests“) und „Tests mit Spurensuche ausführen“ (#2625,
+//   Atlas.IDE.Tests.Testing.TracesRun; Dateien und Registry vor und nach jedem Test, Fenster mit Spuren und Aufräumen),
 // - die Marke „getestet von“ an Methoden normaler Units (#1778),
 // - die Ablage des letzten Testlaufs für KI-Assistenten (#2409, tests.lastRun; Atlas.IDE.Tests.Testing.LastRunStore),
 // - die Schicht der Testabdeckung in der Rinne (#275, IAtlasGutterLayer) mit den Befehlen „Testabdeckung laden …“
@@ -88,8 +89,7 @@ uses
   Atlas.IDE.Tests.Shell.Cases,
   Atlas.IDE.Tests.Testing.Affected,
   Atlas.IDE.Tests.Shell.Explorer,
-  Atlas.IDE.Tests.Testing.SeriesRun,
-  Atlas.IDE.Tests.Testing.BenchmarkRun,
+  Atlas.IDE.Tests.Shell.Measuring,
   Atlas.IDE.Tests.Shell.Coverage,
   Atlas.IDE.Tests.Shell.Results,
   Atlas.IDE.Tests.Adapters.Module,
@@ -104,12 +104,6 @@ var
   GTests: TAtlasIdeTests;
   GOnSave: TAtlasIdeTestsOnSave;
   GDebugger: TAtlasIdeTestDebugger;
-  /// <summary>Serien (#1782) und ihr Abbruchwunsch, den der Prozessläufer liest; GStopRef hält ihn.</summary>
-  GSeries: TAtlasIdeTestSeries;
-  /// <summary>Benchmark-Messungen (#2622) über die Serien.</summary>
-  GBenchmark: TAtlasIdeTestBenchmark;
-  GStop: TAtlasIdeTestStop;
-  GStopRef: IInterface;
 
 { Sichtbarkeit }
 
@@ -196,11 +190,8 @@ begin
   Result.Queries := StateQueries(StaleKeys());
   // Knopf „Vergleichen“ der Testmarke (#1779); die Lens lebt kürzer als der Vergleich.
   Result.Compare := ResultCompareHooks;
-  // Serie (#1782): ihr Ergebnis an der Marke.
-  Result.Compare.Series := GSeries.MarkOf;
-  // Benchmark (#2622): Knopf „Benchmark messen“ und sein Ergebnis an der Marke.
-  Result.Compare.Measure := GBenchmark.MeasureSelection;
-  Result.Compare.BenchmarkMark := GBenchmark.MarkOf;
+  // Serie (#1782) und Benchmark (#2622): ihr Ergebnis an der Marke und der Knopf „Benchmark messen“.
+  MeasuringCompareHooks(Result.Compare);
   Result.OnTable := OpenCaseTable;
   Result.ScopeOf := ModuleScope;
   Result.StaleKeys := StaleKeys();
@@ -209,9 +200,7 @@ end;
 procedure StartTests;
 begin
   GOutput := TAtlasIdeTestsOutput.Create;
-  GStop := TAtlasIdeTestStop.Create;
-  GStopRef := GStop;
-  GTests := TAtlasIdeTests.Create(TAtlasTestsShellRuns.Process(GStop), GOutput);
+  GTests := TAtlasIdeTests.Create(TAtlasTestsShellRuns.Process(MeasuringStop), GOutput);
   GTests.OnBuild := BuildForTests;
   GTests.OnProblems := ShowProblems;
   GTests.OnFinished := AnnounceTests;
@@ -220,13 +209,11 @@ begin
   StartResults(GTests);
   // Einzelner Test ausführen bzw. debuggen (#585), auch aus dem Kontextmenü und der Lens.
   GDebugger := TAtlasIdeTestDebugger.Create(GTests);
-  // Tests N-mal bzw. in zufälliger Reihenfolge (#1782): Läufe im Hintergrund über den Läufer.
-  GSeries := TAtlasIdeTestSeries.Create(GTests, GOutput, GStop);
-  // Benchmarks (#2622): Messungen über die Serien, Speicher je Testprojekt.
-  GBenchmark := TAtlasIdeTestBenchmark.Create(GTests, GSeries);
+  // Serien (#1782), Benchmarks (#2622) und Spuren (#2625): Läufe im Hintergrund über den Läufer.
+  StartMeasuring(GTests, GOutput);
   // Wackelnde Tests (#1773), Fenster „Atlas-Tests“ (#1776), Testlisten (#2167) und Teststand (#1777); das Fenster
   // hängt sich als OnReported an, die wackelnden Tests reichen den Lauf an die langsamsten Tests weiter.
-  StartExplorer(GTests, GDebugger, GSeries, GBenchmark, StaleKeys(), ResultsReported());
+  StartExplorer(GTests, GDebugger, MeasuringMenu, StaleKeys(), ResultsReported());
   // Lauf ging schief (#2467): Fenster „Atlas-Tests“ öffnen.
   GOutput.OnEnded := ExplorerRunEnded;
   // Test-Lens mit Knopf „Tabelle“ (#1879) und Marke „getestet von“ an Methoden normaler Units (#1778).
@@ -238,7 +225,7 @@ begin
   // Betroffene Tests beim Speichern (#1775): im Hintergrund über den Läufer.
   GOnSave := TAtlasIdeTestsOnSave.Create(GTests, GOutput);
   // Mutationslauf (#1460): Projektwahl und Ausgabe des Läufers, eigener Prozessläufer, Build des Schattenprojekts.
-  StartMutation(GScope, GTests, GOutput, TAtlasTestsShellRuns.Process(GStop));
+  StartMutation(GScope, GTests, GOutput, TAtlasTestsShellRuns.Process(MeasuringStop));
 end;
 
 procedure StopTests;
@@ -269,10 +256,9 @@ begin
   end;
   StopExplorer;
   StopLenses;
-  // Benchmark (#2622) und Serie (#1782) nach Fenster und Lens, die auf sie zeigen; die Messung vor der Serie, die
-  // ihr Ende meldet; beide vor dem Läufer, dessen Ende sie erwarten.
-  FreeAndNil(GBenchmark);
-  FreeAndNil(GSeries);
+  // Spuren (#2625), Benchmark (#2622) und Serie (#1782) nach Fenster und Lens, die auf sie zeigen; die Messungen vor
+  // der Serie, die ihr Ende meldet; beide vor dem Läufer, dessen Ende sie erwarten.
+  StopMeasuring;
   StopCases(GTests);
   FreeAndNil(GDebugger);
   // Wackelnde Tests (#1773) nach Fenster und Lens, die sie abfragen.
@@ -281,8 +267,6 @@ begin
   try
     FreeAndNil(GTests);
     FreeAndNil(GOutput);
-    GStop := nil;
-    GStopRef := nil;
   finally
     ClearProblems;
   end;
@@ -321,68 +305,6 @@ begin
   if GTests <> nil then
   begin
     TAtlasGuard.Run(TAtlasFeature.Build, GTests.RunFailed);
-  end;
-end;
-
-{ Serien (#1782) }
-
-function SeriesVisible: Boolean;
-begin
-  Result := TestsVisible and (GSeries <> nil);
-end;
-
-function ShuffleAgainVisible: Boolean;
-begin
-  Result := SeriesVisible and GSeries.CanShuffleAgain;
-end;
-
-function CancelSeriesVisible: Boolean;
-begin
-  Result := SeriesVisible and GSeries.Running;
-end;
-
-procedure RepeatTest;
-begin
-  if GSeries <> nil then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.Build, GSeries.RepeatAtCursor);
-  end;
-end;
-
-function BenchmarkVisible: Boolean;
-begin
-  Result := SeriesVisible and (GBenchmark <> nil) and not GBenchmark.Busy and GBenchmark.BenchmarkAtCursor;
-end;
-
-procedure MeasureBenchmark;
-begin
-  if GBenchmark <> nil then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.Build, GBenchmark.MeasureAtCursor);
-  end;
-end;
-
-procedure ShuffleTests;
-begin
-  if GSeries <> nil then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.Build, GSeries.ShuffleAtCursor);
-  end;
-end;
-
-procedure ShuffleTestsAgain;
-begin
-  if GSeries <> nil then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.Build, GSeries.ShuffleAgain);
-  end;
-end;
-
-procedure CancelSeries;
-begin
-  if GSeries <> nil then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.Build, GSeries.Cancel);
   end;
 end;
 
@@ -480,6 +402,8 @@ begin
     // Benchmark messen (#2622): nur mit einem Test oder einer Fixture mit der Kategorie aus
     // tests.benchmark.category am Cursor.
     Command('Atlas.MeasureBenchmark', TAtlasTestsShellTextId.BenchmarkCommand, MeasureBenchmark, BenchmarkVisible),
+    // Spuren (#2625): Tests laufen einzeln, vor und nach jedem Test werden Dateien und Registry verglichen.
+    Command('Atlas.TraceTests', TAtlasTestsShellTextId.TracesCommand, TraceTests, TracesVisible),
     ViewCommand('Atlas.CancelTestSeries', TAtlasTestsHostingTextId.SeriesCancelCommand, CancelSeries,
       CancelSeriesVisible),
     // Kontextmenü der Projektverwaltung (#1817); außerhalb unsichtbar.

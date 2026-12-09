@@ -339,6 +339,20 @@ Open it with the *Measure benchmark* button of the test lens, from the context m
 
 Settings: `tests.benchmark.runs`, `tests.benchmark.category`
 
+### Traces of the tests outside the test folder (#2625)
+
+Open it from the command palette and the context menu of a test unit (*Atlas › Tests › Run tests and look for traces*), and in the “Atlas Tests” window by right-clicking the selection (*Run with trace search (per fixture)* or *(one run)*).
+
+- It looks for what tests leave behind outside their test folder: files and registry keys that a test creates, changes or deletes without cleaning up. The search only reads.
+- A run is a test series (*Cancel test series* applies here too): before the first start, after every start and at the end Atlas records the state of the watched places in the background. *per fixture* starts each fixture on its own and assigns the differences to the fixture that caused them; *one run* only compares the start and end of the whole run.
+- Watched are folders (default: `%APPDATA%`, `%LOCALAPPDATA%`, `%USERPROFILE%` and the project folder, `{project}`) and registry paths (default `HKCU\Software`); `tests.traces.folders` and `tests.traces.registry` replace the default, environment variables and `{project}` are resolved. The plugin looks for the nearest `atlas.json` above the test unit.
+- Always allowed, so never a trace: Temp, the folders of Atlas and the IDE (`Embarcadero`), the folder of the approval files (`tests.approvalFolder`), the output folders of the project (`Win32`, `Win64`, `Win64x`, `Linux64`, `__history`, `__recovery`) and `HKCU\Software\Embarcadero`. `tests.traces.allow` adds your own places (patterns with `*` and `?`; a pattern covers the place and everything below it).
+- A file counts as changed when its size or time stamp changes; a registry key when one of its values changes. The search stops after 200,000 entries or 30 seconds; the window says so, because traces may be missing then.
+- The “Traces of the tests” window lists per fixture: `+` created, `~` changed, `-` deleted. A double click, the Enter key and *Go to fixture* jump to the fixture. *Remove traces …* asks with the list and then deletes only what the tests **newly created** (files and registry keys, keys from the inside out; folders stay). Changed and deleted entries stay, and so does `HKCU\Software` itself and everything that is not new.
+- The registry search exists on Windows only; it reads in the view of the IDE process.
+
+Settings (project, `atlas.json`): `tests.traces.folders`, `tests.traces.registry`, `tests.traces.allow`
+
 ### Flaky tests (#1773)
 A test is flaky when it is sometimes green and sometimes red without a change to its body (time, threads, order, files).
 - After every run from the IDE, Atlas keeps the last results of each test (`tests.flaky.runs`, default 10) with the checksum of the method body, as for “outdated” (#1770). A test with `[TestCase]` counts as red in a run if one of its cases was red; skipped only does not count.
