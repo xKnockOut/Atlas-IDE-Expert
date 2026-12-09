@@ -538,6 +538,9 @@ Rules.Builtin.Credentials.Tests
 Rules.Builtin.DataBinding.Tests
 Rules.Builtin.Database.Statements.Tests
 Rules.Builtin.Database.VariantNull.Tests
+Rules.Builtin.Database.SqlTracking.Tests
+Rules.Builtin.ConstantStrings.Tests
+Rules.Builtin.Database.FieldNames.Tests
 Rules.Builtin.Declarations.Defaults.Tests
 Rules.Builtin.Declarations.FieldOrder.Tests
 Rules.Builtin.Declarations.Includes.Tests
