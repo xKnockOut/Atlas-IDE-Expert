@@ -115,8 +115,6 @@ type
     procedure RunAll;
     procedure RunSelected;
     procedure DebugSelected;
-    /// <summary>Gewählte Knoten; ohne Auswahl eine Meldung und leer.</summary>
-    function Chosen: TArray<Integer>;
     /// <summary>Gewählte Knoten als Serie (#1782): Datei, Gegenstand und Namen (AKind: Repeated alle Namen, Shuffled
     /// je Test bzw. Fall ein Name, Benchmark nur die Benchmarks, #2622). False ohne Auswahl.</summary>
     function SeriesChoice(AKind: TAtlasTestSeriesKind; out AFileName: string; out ASubject: TAtlasTestSeriesSubject;
@@ -256,6 +254,16 @@ begin
   if mFrame <> nil then
   begin
     Result := mFrame.SelectedNodes;
+  end;
+end;
+
+/// <summary>Gewählte Knoten des Fensters; ohne Auswahl eine Meldung über ATests und leer.</summary>
+function ChosenNodes(ATests: TAtlasIdeTests): TArray<Integer>;
+begin
+  Result := SelectedNodesOfWindow;
+  if Length(Result) = 0 then
+  begin
+    ATests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerNothingSelected));
   end;
 end;
 
@@ -570,7 +578,7 @@ var
   mChosen: TArray<Integer>;
   mNames: TArray<string>;
 begin
-  mChosen := Chosen;
+  mChosen := ChosenNodes(FTests);
   mNames := TAtlasTestExplorer.RunNames(FUnits, FNodes, mChosen);
   if Length(mNames) > 0 then
   begin
@@ -584,7 +592,7 @@ var
   mChosen: TArray<Integer>;
   mSelection: TAtlasTestSelection;
 begin
-  mChosen := Chosen;
+  mChosen := ChosenNodes(FTests);
   if Length(mChosen) = 0 then
   begin
     Exit;
@@ -605,7 +613,7 @@ begin
   AFileName := '';
   ASubject := Default(TAtlasTestSeriesSubject);
   ANames := nil;
-  mChosen := Chosen;
+  mChosen := ChosenNodes(FTests);
   Result := Length(mChosen) > 0;
   if not Result then
   begin
@@ -622,15 +630,6 @@ begin
         TAtlasBenchmarkTargets.CategoryOfFile(AFileName));
   else
     ANames := TAtlasTestExplorer.RunNames(FUnits, FNodes, mChosen);
-  end;
-end;
-
-function TAtlasIdeTestExplorer.Chosen: TArray<Integer>;
-begin
-  Result := SelectedNodesOfWindow;
-  if Length(Result) = 0 then
-  begin
-    FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerNothingSelected));
   end;
 end;
 
