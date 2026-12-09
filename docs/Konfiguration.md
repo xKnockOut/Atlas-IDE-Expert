@@ -495,6 +495,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
 |---|---|---|---|---|---|
 | `build.gateByBranch` | Projekt (atlas.json) | object | `{}` |  | Stufe der Prüfung vor dem Compile und des Release-Wächters je Branch (#2634): Branch-Muster → "off", "warn" oder "block", z. B. {"main": "block", "release/*": "block", "claude/*": "off"}. Muster mit * wie bei issues.branchPattern; die erste passende Zeile gilt, sonst build.gate des Plugins. Git: Name des Branchs; SVN: Ordner unter branches/ bzw. trunk. Überdeckt die persönliche Zuordnung des Plugins (build.gateByBranch). |
+| `build.sourceInfo` | Projekt (atlas.json) | object | – |  | Quelltextstand als Include-Datei (#2628, #532) für dieses Projekt: Die Schlüssel überdecken die persönlichen Einstellungen build.sourceInfo, build.sourceInfo.file, build.sourceInfo.versionKey und build.sourceInfo.incrementBuild des Plugins; was fehlt, bleibt persönlich. |
 
 ## sbom
 

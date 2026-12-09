@@ -191,6 +191,9 @@ begin
   mText := TRuleAssert.PositionMessages(mFindings);
   Assert.IsTrue(mText.Contains('Kasse.dpr nennt keines, Kasse.dproj nennt "frmHaupt".'), mText);
   Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
+  // Verweis auf die Regel, die es korrigieren kann.
+  Assert.IsTrue(mText.Contains('Den Kommentar in Kasse.dpr korrigiert project-form-comment anhand der ' +
+    'Formulardatei, die .dproj mit.'), mText);
 end;
 
 procedure TProjectFilesRuleTests.MainSourceNamesOtherFile;

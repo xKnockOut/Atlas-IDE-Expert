@@ -32,6 +32,18 @@ Settings: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.d
 
 Setting: `build.summary`
 
+### Source state as include file
+
+- with `build.sourceInfo` Atlas writes `<project>.BuildInfo.inc` next to the `.dproj` before `make` and `build` (not for background checks, syntax checks and jobs of AI assistants; name in `build.sourceInfo.file`) (#2628)
+- constants: `cBuildVcs`, `cBuildCommit` (short Git commit or SVN revision), `cBuildBranch`, `cBuildDirty` (changed files), `cBuildDate` (UTC, ISO 8601), `cBuildConfig`, `cBuildPlatform`; the program includes the file with `{$I Project.BuildInfo.inc}` in the info dialog or a crash report
+- `make` writes only when the state changed (nothing is recompiled for the date alone), `build` always; without version control the texts are empty and `cBuildDirty` is False
+- `build.sourceInfo.versionKey` (for example `Comments`) carries “branch commit” for the build in the version information of the EXE and is reset afterwards; `build.sourceInfo.incrementBuild` raises the build number with every build (#532)
+- the command *Create BuildInfo.inc* writes the file at once and names the line to include it
+- the object `build.sourceInfo` in the `atlas.json` of the project (`enabled`, `file`, `versionKey`, `incrementBuild`) overrides the personal settings for this project
+- the crash and leak report of the debugger (*Paste crash or leak report …*) names commit, branch, date, configuration and platform from the file of the last build
+
+Settings: `build.sourceInfo`, `build.sourceInfo.file`, `build.sourceInfo.versionKey`, `build.sourceInfo.incrementBuild`
+
 ### Without a command-line compiler (Starter, Community)
 
 - At startup Atlas looks for `dcc32.exe` or `dcc64.exe` in the installation folder (#1822); RAD Studio Starter and, depending on the version, Community have no command-line compiler
@@ -219,6 +231,17 @@ With many warnings the IDE message view is hard to read. The window shows the me
 - History: per build time, target, duration, result and the number of errors, warnings and hints, the last 20 builds per project (up to 8 projects). Atlas keeps the messages themselves only for the last two builds of each target
 - The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
 - Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own
+
+### Detect false Error Insight messages (#567)
+
+The built-in Error Insight of the IDE sometimes reports errors the compiler does not know (red squiggles under valid code, especially in large projects, with generics or include files). After a build Atlas compares them with the compiler and shows which errors of Error Insight are not confirmed.
+
+- When: If a compiler run ends without errors (a build by the user or the check in the background after saving, #548), Atlas reads the errors of Error Insight in the open files of the project and compares them with the messages of the compiler. An Error Insight error counts as confirmed if the compiler reports an error in the same file and line. Where the compiler has no error, the Error Insight error stands as unconfirmed
+- Where: The status bar shows "Error Insight: n unconfirmed"; a click (or the command `Atlas.ErrorInsightCheck`, Atlas menu › Build › Compare Error Insight with the compiler…) opens the list with file, line and message; double-click, Enter or "Go to place" jumps to the editor. Without unconfirmed errors the field stays away
+- If the run ends with errors, Atlas does not judge: the compiler has not seen all files then, an Error Insight error in an untouched file would be no proof
+- The one-time offer: on the first finding Atlas shows the dialog once by itself and offers to switch the built-in Error Insight off, with the reason that the compiler message is reliable and Atlas provides its own check of the source. The switch only changes the value of the IDE (value "Error Insight" of the IDE in the registry), takes effect at the next start of the IDE and can be reverted at any time in the same dialog (or through the command). After that Atlas does not ask by itself again (marker `build.errorInsightOffered`, not visible in the options)
+- Readability of Error Insight: Atlas reads it like the window "Atlas check" (source "IDE", Open Tools API `IOTAModuleErrors`). If the source is switched off (`problems.ideErrors`) or the IDE answers too slowly, Atlas shows no number; the command then explains that Atlas cannot read the messages and still offers the switch
+- Setting `build.errorInsightCheck` (options › Compiler, default on): off = no comparison, no status field, no offer, and the command disappears
 
 ### Build tool for Claude Code
 

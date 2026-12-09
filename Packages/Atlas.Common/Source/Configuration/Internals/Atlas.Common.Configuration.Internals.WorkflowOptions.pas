@@ -898,8 +898,43 @@ begin
   end;
 end;
 
+/// <summary>build.sourceInfo (#2628): Objekt mit enabled, incrementBuild (Wahrheitswerte), file und versionKey
+/// (Texte); der Text geht an das Plugin, das die Schlüssel für das Projekt über seine persönlichen Einstellungen
+/// legt.</summary>
+procedure ReadSourceInfo(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mIndex: Integer;
+  mName: string;
+  mFlag: Boolean;
+  mText: string;
+begin
+  if not AReader.ExpectObject(AValue, 'build.' + AKey) then
+  begin
+    Exit;
+  end;
+  ASettings.BuildSourceInfo := AReader.NodeText(AValue);
+  for mIndex := 0 to AValue.Count - 1 do
+  begin
+    mName := AValue.Keys[mIndex];
+    if SameText(mName, 'enabled') or SameText(mName, 'incrementBuild') then
+    begin
+      AReader.ExpectBoolean(AValue[mIndex], 'build.sourceInfo.' + mName, mFlag);
+    end
+    else if SameText(mName, 'file') or SameText(mName, 'versionKey') then
+    begin
+      AReader.ExpectString(AValue[mIndex], 'build.sourceInfo.' + mName, mText);
+    end
+    else
+    begin
+      AReader.ReportUnknown(AValue, mIndex, 'build.sourceInfo');
+    end;
+  end;
+end;
+
 const
-  cBuildMembers: array[0..0] of TMemberOption = ((Key: 'gateByBranch'; Read: ReadGateByBranch));
+  cBuildMembers: array[0..1] of TMemberOption = ((Key: 'gateByBranch'; Read: ReadGateByBranch),
+    (Key: 'sourceInfo'; Read: ReadSourceInfo));
 
 procedure ReadBuild(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin
@@ -909,6 +944,7 @@ end;
 procedure TakeBuild(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
 begin
   ATarget.BuildGateByBranch := ASource.BuildGateByBranch;
+  ATarget.BuildSourceInfo := ASource.BuildSourceInfo;
 end;
 
 { deployment }

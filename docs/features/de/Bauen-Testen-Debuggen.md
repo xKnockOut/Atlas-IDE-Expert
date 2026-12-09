@@ -32,6 +32,18 @@ Einstellungen: `build.summary.compare`, `build.summary.sizePercent`, `build.summ
 
 Einstellung: `build.summary`
 
+### Quelltextstand als Include-Datei
+
+- mit `build.sourceInfo` schreibt Atlas vor `make` und `build` die Datei `<Projekt>.BuildInfo.inc` neben die `.dproj` (nicht für Hintergrundprüfungen, Syntaxprüfung und Aufträge von KI-Assistenten; Name in `build.sourceInfo.file`) (#2628)
+- Konstanten: `cBuildVcs`, `cBuildCommit` (kurzer Git-Commit bzw. SVN-Revision), `cBuildBranch`, `cBuildDirty` (geänderte Dateien), `cBuildDate` (UTC, ISO 8601), `cBuildConfig`, `cBuildPlatform`; das Programm bindet die Datei mit `{$I Projekt.BuildInfo.inc}` ein, etwa im Info-Dialog oder Absturzbericht
+- `make` schreibt nur bei geändertem Stand (allein wegen des Datums wird nichts neu übersetzt), `build` immer; ohne Versionsverwaltung sind die Texte leer und `cBuildDirty` ist False
+- `build.sourceInfo.versionKey` (z. B. `Comments`) trägt für den Build „Branch Commit“ in den Versionsinformationen der EXE und wird danach zurückgesetzt; `build.sourceInfo.incrementBuild` erhöht die Build-Nummer bei jedem Build (#532)
+- der Befehl *BuildInfo.inc anlegen* schreibt die Datei sofort und nennt die Zeile zum Einbinden
+- das Objekt `build.sourceInfo` in der `atlas.json` des Projekts (`enabled`, `file`, `versionKey`, `incrementBuild`) überdeckt die persönlichen Einstellungen für dieses Projekt
+- der Absturz- und Leckbericht des Debuggers (*Absturz- oder Leckbericht einfügen …*) nennt Commit, Branch, Datum, Konfiguration und Plattform aus der Datei des letzten Builds
+
+Einstellungen: `build.sourceInfo`, `build.sourceInfo.file`, `build.sourceInfo.versionKey`, `build.sourceInfo.incrementBuild`
+
 ### Ohne Kommandozeilen-Compiler (Starter, Community)
 
 - Beim Start sieht Atlas im Ordner der Installation nach, ob `dcc32.exe` oder `dcc64.exe` da sind (#1822); RAD Studio Starter und je nach Version Community haben keinen Kommandozeilen-Compiler
@@ -193,6 +205,17 @@ Bei vielen Warnungen ist die Meldungsansicht der IDE unübersichtlich. Das Fenst
 - Verlauf: je Build Zeit, Ziel, Dauer, Ergebnis und die Zahl der Fehler, Warnungen und Hinweise, die letzten 20 Builds je Projekt (bis zu 8 Projekte). Die Meldungen selbst behält Atlas nur für die letzten beiden Builds je Ziel.
 - Gruppierung und Vergleich rechnet das Plugin selbst; nur die Erklärung im Hover kommt aus dem Katalog des Servers.
 - Befehl `Atlas.CompilerMessages` (Atlas-Menü › Build › Compilermeldungen gruppieren und vergleichen …); er wirkt auf Abruf und hat keine dauerhafte Oberfläche, daher keinen eigenen Schalter.
+
+### Falsche Error-Insight-Meldungen erkennen (#567)
+
+Die eingebaute Error Insight der IDE meldet manchmal Fehler, die der Compiler nicht kennt (rote Wellen unter gültigem Code, besonders bei großen Projekten, Generics oder Include-Dateien). Atlas vergleicht sie nach dem Bauen mit dem Compiler und zeigt, welche Fehler der Error Insight sich nicht bestätigen.
+
+- Wann: Endet ein Compilerlauf ohne Fehler (ein Build des Benutzers oder die Prüfung im Hintergrund nach dem Speichern, #548), liest Atlas die Fehler der Error Insight in den offenen Dateien des Projekts und vergleicht sie mit den Meldungen des Compilers. Ein Fehler der Error Insight gilt als bestätigt, wenn der Compiler in derselben Datei und Zeile einen Fehler meldet. Wo der Compiler keinen Fehler hat, steht der Fehler der Error Insight als unbestätigt.
+- Wo: In der Statusleiste erscheint „Error Insight: n unbestätigt“; ein Klick (oder der Befehl `Atlas.ErrorInsightCheck`, Atlas-Menü › Build › Error Insight mit dem Compiler vergleichen …) öffnet die Liste mit Datei, Zeile und Meldung; Doppelklick, Eingabetaste oder „Zur Stelle“ springt in den Editor. Ohne unbestätigte Fehler bleibt das Feld weg.
+- Endet der Lauf mit Fehlern, urteilt Atlas nicht: Der Compiler hat dann nicht alle Dateien gesehen, ein Fehler der Error Insight in einer unberührten Datei wäre kein Beleg.
+- Das einmalige Angebot: Beim ersten Fund zeigt Atlas den Dialog einmal von selbst und bietet an, die eingebaute Error Insight abzuschalten, mit der Begründung, dass die Fehlermeldung des Compilers verlässlich ist und Atlas die eigene Prüfung der Quelltexte liefert. Der Schalter ändert nur den Wert der IDE (Wert „Error Insight“ der IDE in der Registry), wirkt ab dem nächsten Start der IDE und lässt sich im selben Dialog (oder über den Befehl) jederzeit zurücknehmen. Danach fragt Atlas nicht mehr von selbst (Merker `build.errorInsightOffered`, in den Optionen nicht sichtbar).
+- Lesbarkeit der Error Insight: Atlas liest sie wie das Fenster „Atlas-Prüfung“ (Quelle „IDE“, Open Tools API `IOTAModuleErrors`). Ist die Quelle abgeschaltet (`problems.ideErrors`) oder antwortet die IDE zu langsam, zeigt Atlas keine Zahl; der Befehl erklärt dann, dass Atlas die Meldungen nicht lesen kann, und bietet trotzdem den Schalter an.
+- Einstellung `build.errorInsightCheck` (Optionen › Compiler, Vorgabe an): Aus = kein Vergleich, kein Statusfeld, kein Angebot, und der Befehl verschwindet.
 
 ### Bauen-Werkzeug für Claude Code
 

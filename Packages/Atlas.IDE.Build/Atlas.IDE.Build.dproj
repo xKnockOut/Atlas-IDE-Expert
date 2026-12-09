@@ -180,6 +180,12 @@
         <DCCReference Include="Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Service.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Messages.pas"/>
+        <DCCReference Include="Source\ErrorInsight\Atlas.IDE.Build.ErrorInsight.Contract.pas"/>
+        <DCCReference Include="Source\ErrorInsight\Adapters\Atlas.IDE.Build.ErrorInsight.Adapters.Listener.pas"/>
+        <DCCReference Include="Source\ErrorInsight\Hosting\Atlas.IDE.Build.ErrorInsight.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\ErrorInsight\Hosting\Atlas.IDE.Build.ErrorInsight.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\ErrorInsight\Hosting\Atlas.IDE.Build.ErrorInsight.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ErrorInsight.pas"/>
         <DCCReference Include="Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Service.pas"/>
         <DCCReference Include="Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Texts.pas"/>

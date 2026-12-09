@@ -4258,6 +4258,25 @@
       "x-captionEn": "Dim probable follow-up errors (window “Compiler messages”)",
       "x-issue": "#560"
     },
+    "BuildErrorInsightCheck": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.errorInsightCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)",
+      "x-captionEn": "Compare Error Insight with the compiler after a build (status field)",
+      "x-issue": "#567"
+    },
+    "BuildErrorInsightOffered": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.errorInsightOffered",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-state": true,
+      "x-issue": "#567"
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,
@@ -6764,6 +6783,46 @@
       "x-issue": "#2659",
       "x-parent": "buildPipeline.enabled",
       "x-offValue": "off"
+    },
+    "BuildSourceInfo": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.sourceInfo",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Vor dem Build Quelltextstand in eine Include-Datei schreiben",
+      "x-captionEn": "Write the source state to an include file before building",
+      "x-issue": "#2628",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildSourceInfoFile": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.sourceInfo.file",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2628",
+      "x-parent": "build.sourceInfo"
+    },
+    "BuildSourceInfoVersionKey": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.sourceInfo.versionKey",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2628",
+      "x-parent": "build.sourceInfo"
+    },
+    "BuildSourceInfoIncrement": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.sourceInfo.incrementBuild",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Build-Nummer der Versionsinformationen bei jedem Build erhöhen",
+      "x-captionEn": "Raise the build number of the version information with every build",
+      "x-issue": "#532",
+      "x-parent": "build.sourceInfo"
     },
     "ReleaseConfigs": {
       "type": "string",
