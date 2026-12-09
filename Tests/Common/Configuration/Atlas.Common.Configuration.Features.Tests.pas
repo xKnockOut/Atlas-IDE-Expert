@@ -515,6 +515,14 @@ begin
   mSettings := Parse('{"compiler": {"backend": "msbuild"}}', mIssues);
   Assert.AreEqual(Ord(TCompilerBackendSetting.Auto), Ord(mSettings.Compiler.Backend), 'ungültig = Vorgabe');
   Assert.AreEqual(1, Integer(Length(mIssues)));
+  // Fallen des Projekts (#2618): Vorgabe leer, Pfad wird ohne Leerraum am Rand übernommen, kein Text ist ein Fehler.
+  Assert.AreEqual('', Parse('{}', mIssues).Compiler.TrapCatalog);
+  mSettings := Parse('{"compiler": {"trapCatalog": " Docs\\Fallen.json "}}', mIssues);
+  Assert.AreEqual('Docs\Fallen.json', mSettings.Compiler.TrapCatalog);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  mSettings := Parse('{"compiler": {"trapCatalog": 3}}', mIssues);
+  Assert.AreEqual('', mSettings.Compiler.TrapCatalog);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
   // Schnellbefehle (#293)
   mSettings := Parse('{}', mIssues);
   Assert.IsTrue(mSettings.SlashCommands);
@@ -1078,6 +1086,16 @@ begin
   Assert.AreEqual(1, Integer(Length(mIssues)));
   mSettings := TConfigurationParser.ParseLayered('{"memoryBudgetMb": 100}', '{"memoryBudgetMb": 200}', mIssues);
   Assert.AreEqual(200, mSettings.MemoryBudgetMb);
+  // Prüfthreads (#2952): Vorgabe 1, 0 = automatisch, höchstens 64
+  Assert.AreEqual(1, Parse('{}', mIssues).CheckThreads, 'Vorgabe ein Thread wie bisher');
+  Assert.AreEqual(0, Parse('{"checkThreads": 0}', mIssues).CheckThreads, '0 = automatisch');
+  Assert.AreEqual(8, Parse('{"checkThreads": 8}', mIssues).CheckThreads);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual(1, Parse('{"checkThreads": 65}', mIssues).CheckThreads, 'Über 64 gilt die Vorgabe');
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.AreEqual(1, Parse('{"checkThreads": -1}', mIssues).CheckThreads);
+  Assert.AreEqual(4, TConfigurationParser.ParseLayered('{"checkThreads": 2}', '{"checkThreads": 4}',
+    mIssues).CheckThreads, 'Die obere Schicht gewinnt');
   // Zeitlimit für Anfragen (#283)
   Assert.AreEqual(10000, Parse('{}', mIssues).RequestTimeoutMs);
   Assert.AreEqual(30000, Parse('{"requestTimeoutMs": 30000}', mIssues).RequestTimeoutMs);

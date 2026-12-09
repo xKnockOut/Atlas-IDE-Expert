@@ -10,6 +10,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Logging.Contract,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
@@ -70,6 +71,9 @@ type
     /// <summary>Pull-Diagnosen nur für Clients, die sie können; sonst bleibt es bei publishDiagnostics (#82).
     /// Ergänzt ACapabilities um diagnosticProvider.</summary>
     procedure ApplyClientCapabilities(const AInitializeParams: TJSONObject; ACapabilities: TJSONObject);
+    /// <summary>Übernimmt die Einstellungen, die die Diagnosen betreffen: checkThreads (#2952) für die
+    /// Projektprüfung. Nach FreeChecks ohne Wirkung.</summary>
+    procedure ApplySettings(const ASettings: TServerSettings);
     property Syntax: TLspSyntaxDiagnostics read FSyntax;
     property Pull: TLspPullDiagnostics read FPull;
     property IndexRecheck: TWorkspaceCheckIndexGate read FIndexRecheck;
@@ -241,6 +245,14 @@ procedure TShellDiagnosticsArea.FreeChecks;
 begin
   FreeAndNil(FPull);
   FreeAndNil(FSyntax);
+end;
+
+procedure TShellDiagnosticsArea.ApplySettings(const ASettings: TServerSettings);
+begin
+  if FPull <> nil then
+  begin
+    FPull.Check.Threads := ASettings.CheckThreads;
+  end;
 end;
 
 procedure TShellDiagnosticsArea.ApplyClientCapabilities(const AInitializeParams: TJSONObject;

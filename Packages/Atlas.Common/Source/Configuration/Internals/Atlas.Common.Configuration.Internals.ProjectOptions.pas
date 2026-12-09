@@ -240,9 +240,21 @@ begin
   // compiler.ideCommand ist entfallen (#1904); ein solcher Eintrag in älteren Dateien wird ohne Meldung übergangen.
 end;
 
+/// <summary>compiler.trapCatalog (#2618): Pfad der Datei mit den Fallen des Projekts; leer schaltet sie ab.</summary>
+procedure ReadTrapCatalog(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mText: string;
+begin
+  if AReader.ExpectString(AValue, AKey, mText) then
+  begin
+    ASettings.Compiler.TrapCatalog := Trim(mText);
+  end;
+end;
+
 const
-  cCompilerMembers: array[0..1] of TMemberOption = ((Key: 'backend'; Read: ReadCompilerBackend),
-    (Key: 'ideCommand'; Read: IgnoreIdeCommand));
+  cCompilerMembers: array[0..2] of TMemberOption = ((Key: 'backend'; Read: ReadCompilerBackend),
+    (Key: 'ideCommand'; Read: IgnoreIdeCommand), (Key: 'trapCatalog'; Read: ReadTrapCatalog));
 
 procedure ReadCompiler(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin

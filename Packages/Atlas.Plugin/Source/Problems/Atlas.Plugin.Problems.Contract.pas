@@ -10,6 +10,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Lsp.Contract;
 
 type
@@ -105,10 +106,32 @@ type
     procedure FixUnit(const AFileName: string);
   end;
 
+  /// <summary>Sichere Korrekturen von Compilermeldungen (#2618, #2631) im Fenster „Atlas-Prüfung“ und im Dialog
+  /// „Erklären“; ein Modul stellt sie bereit (Modul Prüfregeln, wie IAtlasBulkFixer, daneben neu, damit der alte
+  /// Vertrag bleibt). Ohne Modul fehlen die Knöpfe.</summary>
+  IAtlasCompilerFixer = interface
+    ['{F6BA3556-9F98-403B-8105-4E0E5B7D7196}']
+    /// <summary>Eine sichere Korrektur zu einer Meldung (#2618): AAnswerJson im Format von atlas.server.fixFindings
+    /// (TAtlasRuleExplanation.FixPreviewAnswer), ATitle benennt sie; Vorschau, dann anwenden (ein Rückgängig-Schritt).
+    /// Nur im Hauptthread.</summary>
+    procedure FixOne(const ATitle, AAnswerJson: string);
+    /// <summary>Glühbirne und sichere Korrekturen für Compilermeldungen in der Meldungsliste (#2631) eingeschaltet
+    /// (fix.compilerBulk).</summary>
+    function CanFixMessages: Boolean;
+    /// <summary>Welche der Compilermeldungen unter AFindings eine sichere Korrektur haben: Anfrage an den Server im
+    /// Hintergrund, ADone danach im Hauptthread mit den Schlüsseln (TAtlasCompilerFixes.SafeKeys), nur solange das
+    /// Modul läuft; ohne Meldungen, ohne Server oder mit der Einstellung aus sofort mit nil. Nur im Hauptthread.
+    /// </summary>
+    procedure ScanMessages(const AFindings: TArray<TAtlasFinding>; const ADone: TProc<TArray<string>>);
+    /// <summary>Sichere Korrekturen der Compilermeldungen unter AFindings (alle Dateien): Vorschau mit Diff je Datei,
+    /// dann die gewählten anwenden (ein Rückgängig-Schritt je Datei); ATitle benennt den Schritt. Nur im Hauptthread.
+    /// </summary>
+    procedure FixMessages(const ATitle: string; const AFindings: TArray<TAtlasFinding>);
+  end;
+
 implementation
 
 uses
-  System.SysUtils,
   System.Math;
 
 { TAtlasFinding }

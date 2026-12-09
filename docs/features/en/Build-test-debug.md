@@ -12,6 +12,16 @@ Back to the [README](../../../README.md)
 
 Settings: `build.zeroHints`, `build.warningsAsErrors`
 
+### Comparison with the last build
+
+- below the message of the summary stand the new warnings and hints since the last successful build ("new: W1001 Variable never used"; a double-click jumps to the place), with more than ten "… and 3 more new messages", and the ones that are gone ("gone: 2 hints")
+- duration ("Duration 41 s (before 38 s)") and size of the output ("Kasse.exe 32.8 MB (+2.9 MB)") stand beside them; from an increase of 50 % (duration) or 10 % (size) the line starts with "!" and names the increase in percent
+- the comparison is with the last successful build of the same configuration and platform: messages only build against build (make reports only the units it recompiled), the duration against the last build of the same kind (make or build), the size against the newest output with the same file name
+- a message counts by kind, code, file name and text, not by line: if a warning only moves because of a change above it, it is not new
+- the state is kept in the project summary (section `build`): up to 8 states per configuration, platform and kind with at most 200 messages; a build that `build.zeroHints` or `build.warningsAsErrors` fail is compared but not kept as the new state; the first build has nothing to compare with
+
+Settings: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.durationPercent`
+
 ### Steps of a build
 
 - under the summary one line per step with a mark (✓ passed, ! carried on with a finding, ✗ cancelled, · not run), name, short result and time: stop the running program, project tasks before the build, check before compiling, release guard, compile
@@ -40,6 +50,15 @@ Setting: `diagnostics.editionCheck` (off = behaves as before)
 
 Settings: `refactoring.disableWarning`
 
+### Explain compiler messages at their place
+
+- “Explain” in the hover of a message (and in “Atlas Findings”) reads the reported line and names under “Probably here” the pitfall that really applies there (such as two method reference types of the same shape under Delphi 12, or `TMonitor` hidden by `Vcl.Forms`); the other causes of the number follow below.
+- If Atlas knows a safe fix, the dialog offers “Fix …” with a diff preview; nothing changes without confirmation, and one undo step reverts it.
+- Follow-up errors (`E2250` after `E2003`/`E2010`, `F2063`) are marked.
+- Your team's own pitfalls: `compiler.trapCatalog` names a JSON file (relative to `atlas.json`) with entries `{id, codes, names, line, lineAlso, lineNot, rule, title, reason, fix}`; they apply before the built-in pitfalls, in the IDE and in the MCP tool `explain_compiler_message`. An error in the file shows up as a note in the answer, never as an exception.
+
+Settings: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.trapCatalog`
+
 ### Quick fixes for compiler messages
 
 | Message | Quick fix |
@@ -49,10 +68,21 @@ Settings: `refactoring.disableWarning`
 | H2077 | removes a dead assignment (keeping a call) |
 | W1035 | inserts `Result := Default(T);` |
 | W1057/W1058 | add an explicit string cast |
+| E2003/E2018 `TMonitor` | writes `System.TMonitor` when `Vcl.Forms` hides the name |
+| W1010 | adds `override` or `reintroduce` to the method |
 
 - "Fix all in file" in one undo step
 
 Settings: `refactoring.compilerFixes`
+
+### Safe fixes for all compiler messages
+
+- In "Atlas Findings" a compiler message with exactly one fix and no choice carries a light bulb before the message text; after the last build Atlas asks the server once for all messages (`atlas.server.fixCompilerMessages`), reading only the files of the messages.
+- "Apply safe fix …" in the context menu fixes the message, "Fix all safe findings of H2443 …" all messages of the same number in all files. Both show the changes per file as a diff first (files can be cleared), one undo step per file, one entry in the change log.
+- "Safe" means exactly one fix without a choice. Messages with several options (such as E2003 with several units) stay for "Explain" and the choice in the editor. Identical changes apply once, two entries in the same `uses` list are set one after the other; a file that would get a syntax error from it is rejected.
+- The line of a message is found even if the file has moved since the build.
+
+Settings: `fix.compilerBulk`
 
 ### Unit not found
 
@@ -143,6 +173,23 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
 - Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
 
+<a id="window-atlascompilermessages"></a>
+### Group and compare compiler messages (#518)
+
+With many warnings the IDE message view is hard to read. The window shows the messages of the last build grouped, filtered and compared with the build before.
+
+- The source is the messages of every build you start in the IDE (build project, make, build); the history lives until the IDE closes and is not saved
+- Grouped by unit, number (`W1036`, `H2164`) or severity; errors, warnings and hints can be hidden one by one, and the search looks at file, number, text and platform
+- The same message from several platforms appears once, with the list of platforms ("Win32, Win64"); if the configurations differ as well, they are named too ("Win32 Debug, Win32 Release")
+- "new" marks what the previous build of the same target (platform and configuration) did not have; what is missing now stands as "fixed" in a group of its own at the end. "Only changes" shows just these two
+  - Messages are compared by file, number and text, not by line: a warning that only moves because lines were added above it is neither new nor fixed. If the same message occurs several times in a file, the occurrences are counted
+  - The first build of a target has nothing to compare with; the summary under the list says so
+- "Go to place" (or double-click, Enter) closes the window and jumps to the message in the editor; messages without a file and fixed messages have no place
+- Hovering a message shows the explanation of its number (#54: name and cause) and whether it is new or fixed
+- History: per build time, target, duration, result and the number of errors, warnings and hints, the last 20 builds per project (up to 8 projects). Atlas keeps the messages themselves only for the last two builds of each target
+- The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
+- Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition
@@ -183,6 +230,16 @@ Settings: `codeLens.coveredBy`, `tests.coveredBy.depth`, `tests.coveredBy.privat
 - Hide per file via the “Hide” menu.
 
 Settings: `codeLens.untested`, `tests.untested.warnPercent`
+
+### What runs through this test? (#2627)
+
+- Command “What runs through this test?” (command palette, `Atlas.ShowTestProfile`): with the caret in a test method, Atlas shows in the message view which units and methods it reaches up to the depth `tests.coveredBy.depth`. It is the reverse of “Tested by”: the server follows the calls forward from the body of the test, level by level.
+- One line per unit with the number of methods touched, below it a clickable line per method that jumps to its header. Methods the test does not call itself carry their level (“level 3”). At most 25 methods per unit are listed, the rest as “… and 12 more”.
+- Mark “wide”: if the test touches at least `tests.profile.wideUnits` units (default 8), Atlas says so: more an integration test than a narrow unit test, often the reason for a slow or flaky test. Test units, RTL and VCL (everything without source in the index) do not count; helper routines of the test units are walked through so that a test that calls the application through a helper still touches it.
+- The analysis is static and needs no run: through virtual methods and interfaces it also counts what does not run; the output says so. If the server reaches the maximum number of methods (2000) or the time limit (10 s), a note is added.
+- Not included yet: the measured variant (DelphiCodeCoverage for just this test, lines in the gutter) and the display in the details of the “Atlas tests” window.
+
+Settings: `tests.run` (command visible), `tests.coveredBy.depth`, `tests.profile.wideUnits`
 
 ### Affected tests on save (#1775)
 
