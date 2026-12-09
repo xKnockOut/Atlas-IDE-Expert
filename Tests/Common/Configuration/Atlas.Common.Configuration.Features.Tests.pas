@@ -54,6 +54,9 @@ type
     /// <summary>#900: Abschnitt "tasks" (Projektaufgaben des Plugins) wird geprüft, nicht gemeldet.</summary>
     [Test]
     procedure ChecksTasks;
+    /// <summary>#2299: "runOn" und "files" einer Aufgabe werden geprüft; Beispiel aus dem Issue ohne Meldung.</summary>
+    [Test]
+    procedure ChecksTaskRunOnSave;
     /// <summary>#2167: Abschnitt "testLists" (Testlisten des Plugins) wird geprüft, nicht gemeldet.</summary>
     [Test]
     procedure ChecksTestLists;
@@ -450,6 +453,22 @@ begin
   mSettings := TConfigurationParser.ParseLayered('{"tasks": []}', '{"tasks": [{"name": "B", "command": "b"}]}',
     mIssues);
   Assert.IsTrue(mSettings.Tasks.Contains('"B"'), 'Datei vor Editor');
+end;
+procedure TConfigurationFeatureTests.ChecksTaskRunOnSave;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Parse('{"tasks": [{"name": "Check-PackageDependencies", "command": "pwsh",' +
+    ' "args": ["Tools/Check-PackageDependencies.ps1"], "group": "check", "matcher": "pwsh", "runOn": "save",' +
+    ' "files": ["Packages/**/*.dpk", "Packages/**/*.pas", "!**/Tests/**"]}, {"name": "Von Hand", "command": "x",' +
+    ' "runOn": "manual"}]}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)), 'Beispiel ohne Meldung');
+  Parse('{"tasks": [{"name": "A", "command": "x", "runOn": "watch"}]}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'runOn unbekannt');
+  Parse('{"tasks": [{"name": "A", "command": "x", "runOn": "save", "files": "**/*.pas"}]}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'files keine Liste');
+  Parse('{"tasks": [{"name": "A", "command": "x", "runOn": "save", "files": ["**/*.pas", 3]}]}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'Maske kein Text');
 end;
 procedure TConfigurationFeatureTests.ChecksTestLists;
 var

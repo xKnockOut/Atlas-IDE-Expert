@@ -22,6 +22,8 @@ type
     procedure TearDown;
     /// <summary>DUnitX-Tests (#69), Code Lens an Testmethoden und Test im Debugger (#585).</summary>
     [Test]
+    procedure TestsDefaults;
+    [Test]
     procedure TestsRoundTrip;
     /// <summary>Ein Modul, drei Seiten: Debuggen entsteht für den Abschnitt, Compiler und Editor hat Base.</summary>
     [Test]
@@ -49,10 +51,9 @@ begin
   RevokeAll(FRegistrations);
 end;
 
-procedure TTestsSettingsSectionTests.TestsRoundTrip;
+procedure TTestsSettingsSectionTests.TestsDefaults;
 var
   mPage: TAtlasSettingsPage;
-  mSaved: TAtlasPluginSettings;
 begin
   mPage := TAtlasSettingsPage.Create(nil);
   try
@@ -69,6 +70,20 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'CodeLensUntested').Checked, '„Methoden getestet“ standardmäßig an (#1783)');
     Assert.IsTrue(CheckOf(mPage, 'TestsFlaky').Checked, 'wackelnde Tests standardmäßig an (#1773)');
     Assert.AreEqual('10', EditOf(mPage, 'TestsFlakyRuns').Text, 'zehn Läufe je Test (#1773)');
+    Assert.AreEqual('7', EditOf(mPage, 'TestsBenchmarkRuns').Text, 'sieben Läufe je Benchmark-Messung (#2622)');
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TTestsSettingsSectionTests.TestsRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     CheckOf(mPage, 'CodeLensTests').Checked := False;
     CheckOf(mPage, 'TestRun').Checked := False;
     CheckOf(mPage, 'TestsBuildFirst').Checked := False;
@@ -83,6 +98,7 @@ begin
     EditOf(mPage, 'TestsUntestedWarnPercent').Text := '80';
     CheckOf(mPage, 'TestsFlaky').Checked := False;
     EditOf(mPage, 'TestsFlakyRuns').Text := '20';
+    EditOf(mPage, 'TestsBenchmarkRuns').Text := '9';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.CodeLensTests);
@@ -99,6 +115,7 @@ begin
     Assert.AreEqual(80, mSaved.TestsUntestedWarnPercent);
     Assert.IsFalse(mSaved.TestsFlaky, 'tests.flaky (#1773)');
     Assert.AreEqual(20, mSaved.TestsFlakyRuns, 'tests.flaky.runs (#1773)');
+    Assert.AreEqual(9, mSaved.TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
     mSaved.TestBreakAtStart := True;
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'CodeLensTests').Checked);

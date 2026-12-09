@@ -45,6 +45,7 @@ uses
   Rules.Builtin,
   Rules.Builtin.Lists.BeyondKnownCount,
   Atlas.Tests.RuleAssert,
+  Atlas.Tests.SourceText,
   Atlas.Common.Findings.Contract;
 
 const
@@ -79,28 +80,14 @@ end;
 
 /// <summary>Anzahl der Treffer in ASource.</summary>
 function Count(const ASource: string): Integer;
-var
-  mFound: TArray<TRuleFinding>;
 begin
-  mFound := Findings(ASource);
-  Result := Length(mFound);
-  mFound := nil;
+  Result := TRuleAssert.FindingCount(TIndexBeyondKnownCountRule.Create, ASource);
 end;
 
 /// <summary>Zeile (ab 0) der ersten Stelle von ASnippet in ASource.</summary>
 function LineOf(const ASource, ASnippet: string): Integer;
-var
-  mPos, mIndex: Integer;
 begin
-  Result := 0;
-  mPos := Pos(ASnippet, ASource);
-  for mIndex := 1 to mPos - 1 do
-  begin
-    if ASource[mIndex] = #10 then
-    begin
-      Inc(Result);
-    end;
-  end;
+  Result := TTestSource.LineOf(ASource, ASnippet);
 end;
 
 { TIndexBeyondKnownCountTests }

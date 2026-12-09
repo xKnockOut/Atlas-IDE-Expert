@@ -87,6 +87,7 @@
         "PaletteAPI"
       ],
       "allow": [
+        "Atlas.Common.Configuration.Contract -> Atlas.Text.Glob",
         "Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json",
         "Atlas.Plugin.Projects.Contract -> Atlas.Text.Json"
       ]

@@ -43,7 +43,7 @@ begin
   finally
     mRegistry.Free;
   end;
-  Assert.AreEqual('index-beyond-known-count', string.Join(',', mIds));
+  Assert.AreEqual('index-beyond-known-count,index-equals-count', string.Join(',', mIds));
   mIds := nil;
 end;
 

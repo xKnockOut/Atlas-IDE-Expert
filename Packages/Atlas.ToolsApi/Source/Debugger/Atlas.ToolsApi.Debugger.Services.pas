@@ -13,6 +13,9 @@ type
   public
     /// <summary>Debugger-Dienst der IDE; nil, wenn die IDE keinen anbietet (Start, Beenden).</summary>
     class function Services: IOTADebuggerServices; static;
+    /// <summary>Läuft gerade mindestens ein Prozess im Debugger? False ohne Dienst (#3536: Hosting-Klassen
+    /// bekommen diese Abfrage von der Shell, statt selbst ToolsAPI einzubinden).</summary>
+    class function Running: Boolean; static;
   end;
 
 implementation
@@ -28,6 +31,14 @@ begin
   begin
     Result := nil;
   end;
+end;
+
+class function TAtlasIdeDebugger.Running: Boolean;
+var
+  mServices: IOTADebuggerServices;
+begin
+  mServices := Services;
+  Result := (mServices <> nil) and (mServices.ProcessCount > 0);
 end;
 
 end.

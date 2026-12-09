@@ -50,6 +50,7 @@ uses
   Atlas.IDE.Build.Tasks.Hosting.Output,
   Atlas.IDE.Build.Tasks.Hosting.Pickers,
   Atlas.IDE.Build.Tasks.Hosting.Ticker,
+  Atlas.IDE.Build.Shell.TaskSaves,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
@@ -343,6 +344,15 @@ begin
   GRunner := TAtlasTaskRunner.Create(RunnerHost);
   GRunner.OnRebuild := RebuildAfterTasks;
   GRunner.OnFinished := AnnounceTask;
+  TAtlasBuildShellTaskSaves.Start(
+    function: TAtlasTaskRunner
+    begin
+      Result := GRunner;
+    end,
+    procedure(AText: string)
+    begin
+      Say(AText, False);
+    end);
   GTicker := TAtlasIdeTaskTicker.Create(
     procedure
     begin
@@ -350,6 +360,10 @@ begin
       begin
         GRunner.Tick;
       end;
+    end,
+    procedure
+    begin
+      TAtlasBuildShellTaskSaves.Poll;
     end);
   // Projektaufgaben vor dem Build (tasks.beforeBuild); beim Stoppen wieder abgemeldet.
   mEvents := TAtlasIdeHost.CompileEvents;
@@ -375,6 +389,7 @@ begin
   end;
   GParticipant := nil;
   FreeAndNil(GTicker);
+  TAtlasBuildShellTaskSaves.Stop;
   // Laufende Aufgaben enden mit dem Läufer; ihre Befunde verschwinden mit ihm. Schutznetz: Die Befunde
   // gehen auch dann weg, wenn der Abbau des Läufers scheitert.
   try

@@ -31,7 +31,7 @@ type
     TestUnitsProjectMustBeA, AllowedAreContainsNotContainsEmpty, AllowedAreAutoPromptAnd, ExcludeMustBeAList,
     UnknownEntryInAProperty, APropertyRuleNeedsClass, ThisConditionNeedsAValue, APropertyRuleMustBe,
     DfmPropertyRulesMustBeAList, UnknownSeverityAllowedOffHint, ApprovalFolderMustNotBeEmpty,
-    UnknownPlaceholderInTestUnitsFolder);
+    UnknownPlaceholderInTestUnitsFolder, BenchmarkCategoryMustNotBeEmpty);
 
 const
   cTexts: array[TProjectOptionsText] of TAtlasText = (
@@ -60,7 +60,8 @@ const
      En: 'Unknown severity "%s"; allowed: off, hint, info, warning, error'),
     (De: '"approvalFolder" darf nicht leer sein'; En: '"approvalFolder" must not be empty'),
     (De: '"testUnits.folder" kennt nur die Platzhalter {path} und {namespace}';
-     En: '"testUnits.folder" only knows the placeholders {path} and {namespace}'));
+     En: '"testUnits.folder" only knows the placeholders {path} and {namespace}'),
+    (De: '"tests.benchmark.category" darf nicht leer sein'; En: '"tests.benchmark.category" must not be empty'));
 
 {$SCOPEDENUMS OFF}
 
@@ -295,9 +296,38 @@ begin
   end;
 end;
 
+/// <summary>tests.benchmark.category (#2622): Kategorie der Benchmark-Tests; leer bleibt die Vorgabe.</summary>
+procedure ReadBenchmarkCategory(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mText: string;
+begin
+  if not AReader.ExpectString(AValue, AKey, mText) then
+  begin
+    Exit;
+  end;
+  if Trim(mText) = '' then
+  begin
+    AReader.ReportNode(AValue, cTexts[TProjectOptionsText.BenchmarkCategoryMustNotBeEmpty].Text);
+  end
+  else
+  begin
+    ASettings.Tests.BenchmarkCategory := Trim(mText);
+  end;
+end;
+
 const
-  cTestsMembers: array[0..1] of TMemberOption = ((Key: 'affectedDepth'; Read: ReadAffectedDepth),
-    (Key: 'approvalFolder'; Read: ReadApprovalFolder));
+  cBenchmarkMembers: array[0..0] of TMemberOption = ((Key: 'category'; Read: ReadBenchmarkCategory));
+
+procedure ReadBenchmark(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+begin
+  AReader.ReadObject(AValue, 'tests.benchmark', [], cBenchmarkMembers, ASettings);
+end;
+
+const
+  cTestsMembers: array[0..2] of TMemberOption = ((Key: 'affectedDepth'; Read: ReadAffectedDepth),
+    (Key: 'approvalFolder'; Read: ReadApprovalFolder), (Key: 'benchmark'; Read: ReadBenchmark));
 
 procedure ReadTests(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin
