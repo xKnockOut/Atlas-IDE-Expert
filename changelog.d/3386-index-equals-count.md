@@ -1,0 +1,2 @@
+### Neu
+- Prüfregel `index-equals-count` (#3386, Fehler): `AList[AList.Count]`, `AItems[Length(AItems)]` und `Count`/`Length` plus eine Konstante greifen bei nullbasierten Listen und Arrays immer hinter das Ende (`EListError`/`ERangeError`). Gemeldet werden `[]`, `Items`, `Strings`, `Objects`, `Names`, `ValueFromIndex` sowie `Delete`, `Exchange` und `Move` von `TStrings` und `TList`; Strings nur mit `{$ZEROBASEDSTRINGS ON}`. Sichere Korrektur: `- 1` ergänzen, bei dynamischen Arrays `High(X)`.

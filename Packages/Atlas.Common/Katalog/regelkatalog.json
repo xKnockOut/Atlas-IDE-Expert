@@ -5691,6 +5691,17 @@
       "safeFix": false
     },
     {
+      "id": "index-equals-count",
+      "name": "Index equal to Count or Length",
+      "category": "bug",
+      "severity": "error",
+      "group": "find-bugs",
+      "description": "An index that is exactly X.Count, Length(X) or one of them plus a constant K >= 0, where X is the very object that is indexed: with zero-based lists and arrays the access is always at least one past the end, without any data flow (EListError, EStringListError, with {$R+} ERangeError for arrays). Reported: X[...], X.Items[...], X.Strings[...], X.Objects[...], X.Names[...], X.ValueFromIndex[...] (reading and writing) and the methods Delete, Exchange and Move of TStrings and TList. X must be a plain name or chain (no call, no index) whose type is surely TStrings, TStringList, TList, TList<T>, TObjectList<T> or a related list of the RTL, or a dynamic array (TArray<T>, array of T); strings only with {$ZEROBASEDSTRINGS ON} (otherwise S[Length(S)] is the last character). Silent for unknown types, own classes (also with their own default property), another object in the index (A[B.Count]), dictionaries, Length of a list, Count - 1 and Insert(Count, ...), which is allowed. High confidence. Quick fix (safe, only when the index is exactly Count or Length): append - 1; for dynamic arrays High(X).",
+      "bad": "mLast := AList[AList.Count];\nmValue := AItems[Length(AItems)];",
+      "good": "mLast := AList[AList.Count - 1];\nmValue := AItems[High(AItems)];",
+      "safeFix": true
+    },
+    {
       "id": "ignored-result",
       "name": "Result of a function without side effects discarded",
       "category": "bug",

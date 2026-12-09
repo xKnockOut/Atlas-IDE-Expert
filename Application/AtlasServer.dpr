@@ -204,6 +204,7 @@ uses
   Rules.Builtin.Lists in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.pas',
   Rules.Builtin.Lists.Shared in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.Shared.pas',
   Rules.Builtin.Lists.BeyondKnownCount in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.BeyondKnownCount.pas',
+  Rules.Builtin.Lists.EqualsCount in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.EqualsCount.pas',
   Rules.Builtin.Testing.Asserts in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas',
   Rules.Builtin.Testing.Attributes in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.Attributes.pas',
   Rules.Builtin.Testing.LeakMonitor in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.LeakMonitor.pas',
