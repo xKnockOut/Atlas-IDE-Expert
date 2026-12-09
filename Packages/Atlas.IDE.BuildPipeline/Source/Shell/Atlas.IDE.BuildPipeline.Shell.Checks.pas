@@ -54,7 +54,8 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary,
-  Atlas.IDE.BuildPipeline.Shell.GateLevel;
+  Atlas.IDE.BuildPipeline.Shell.GateLevel,
+  Atlas.IDE.BuildPipeline.Shell.GateOverride;
 
 var
   /// <summary>Teilnehmer an den Compile-Ereignissen (#533, #529, #2302); beim Stoppen abgemeldet.</summary>
@@ -104,7 +105,8 @@ var
 begin
   mSettings := TAtlasSettings.Current;
   mPlain := TAtlasGateSettings.Create(mSettings.BuildGate, mSettings.BuildGateTimeoutMs);
-  Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate));
+  Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate))
+    .WithOverride(mSettings.BuildGateOverride);
 end;
 
 function GateSettingsFunc: TAtlasGateSettingsFunc;
@@ -163,16 +165,20 @@ function GateReport: TAtlasGateReportFunc;
 begin
   Result :=
     function(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings; ACheckedUnits: Integer;
-      AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel): string
+      AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel; AAsking: Boolean): string
     var
-      mNoticeMs: Integer;
+      mReport: TAtlasIdeGateReport;
     begin
-      mNoticeMs := 0;
+      mReport := Default(TAtlasIdeGateReport);
+      mReport.Outcome := AOutcome;
+      mReport.CheckedUnits := ACheckedUnits;
+      mReport.Level := ALevel;
+      mReport.Asking := AAsking;
       if ANotifyTimeout then
       begin
-        mNoticeMs := GateSettings(AProject.FileName).TimeoutMs;
+        mReport.TimeoutNoticeMs := GateSettings(AProject.FileName).TimeoutMs;
       end;
-      Result := TAtlasIdeBuildGate.Report(AProject, AFindings, ACheckedUnits, AOutcome, mNoticeMs, ALevel);
+      Result := TAtlasIdeBuildGate.Report(AProject, AFindings, mReport);
     end;
 end;
 
@@ -188,7 +194,8 @@ begin
   mSettings := TAtlasSettings.Current;
   mPlain := TAtlasReleaseSettings.Create(mSettings.ReleaseGuard, mSettings.BuildGate, mSettings.ReleaseConfigs,
     mSettings.ReleaseChecks);
-  Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate));
+  Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate))
+    .WithOverride(mSettings.BuildGateOverride);
 end;
 
 function ReleaseSettingsFunc: TAtlasReleaseSettingsFunc;
@@ -286,7 +293,8 @@ end;
 
 /// <summary>Meldungsfenster und Projekt-Zusammenfassung; liefert bei Blocked den Grund für den Abbruch.</summary>
 function ReportRelease(const AFolder: string; const AOptions: TAtlasReleaseOptions;
-  const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel): string;
+  const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel;
+  AAsking: Boolean): string;
 var
   mRules: TArray<string>;
 begin
@@ -295,7 +303,7 @@ begin
   begin
     RecordSummary(AFolder, AOptions, Length(AFindings), AOutcome = TAtlasReleaseOutcome.Blocked, mRules);
   end;
-  Result := TAtlasIdeReleaseGuard.Report(AOptions, AFindings, AOutcome, mRules, ALevel);
+  Result := TAtlasIdeReleaseGuard.Report(AOptions, AFindings, AOutcome, mRules, ALevel, AAsking);
 end;
 
 /// <summary>Version eines erfolgreichen Release-Builds in der Projekt-Zusammenfassung merken.</summary>
@@ -355,9 +363,9 @@ begin
   mFolder := AFolder;
   Result :=
     function(const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings;
-      AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel): string
+      AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel; AAsking: Boolean): string
     begin
-      Result := ReportRelease(mFolder, AOptions, AFindings, AOutcome, ALevel);
+      Result := ReportRelease(mFolder, AOptions, AFindings, AOutcome, ALevel, AAsking);
     end;
 end;
 
@@ -422,7 +430,7 @@ begin
     TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.Clean, mOptions.Project, mOptions.Configuration,
       mOptions.Platform);
   end;
-  ReportRelease(AFolder, mOptions, mFindings, TAtlasReleaseOutcome.Reported, mSettings.Level);
+  ReportRelease(AFolder, mOptions, mFindings, TAtlasReleaseOutcome.Reported, mSettings.Level, False);
 end;
 
 { TAtlasPipelineChecks }
@@ -434,16 +442,22 @@ var
   mGate: TAtlasBuildGateParticipant;
 begin
   mFolder := TAtlasIdeProjectSummaries.Folder;
+  // Einmaliges Übersteuern (#2639): Beide Teilnehmer teilen die Erlaubnisse und fragen nach dem Abbruch.
+  TAtlasPipelineGateOverride.Start;
   // Release-Build-Wächter (#533): prüft vor make und build in einer Release-Konfiguration, auch für Aufträge des
   // Läufers (#261, #764); mit build.gate = block bricht er ab.
   mGuard := TAtlasReleaseGuardParticipant.Create(ReleaseSettingsFunc(), ReleaseRead(mFolder),
     ReleaseReport(mFolder), ReleaseRemember(mFolder), nil);
   mGuard.OnStep := ReleaseStep();
+  mGuard.Grants := TAtlasPipelineGateOverride.Grants;
+  mGuard.OnBlocked := TAtlasPipelineGateOverride.Asker();
   GReleaseGuard := mGuard;
   AEvents.Add(GReleaseGuard);
   // Prüfung vor dem Kompilieren (#529): geänderte Units über den laufenden Server, nur Builds des Benutzers.
   mGate := TAtlasBuildGateParticipant.Create(GateSettingsFunc(), GateUnits(), GateCheck(), GateReport(), nil);
   mGate.OnStep := GateStep();
+  mGate.Grants := TAtlasPipelineGateOverride.Grants;
+  mGate.OnBlocked := TAtlasPipelineGateOverride.Asker();
   GGate := mGate;
   AEvents.Add(GGate);
   // Ablauf nach einem Abbruch (#2302): zuletzt, damit er die Schritte aller Teilnehmer vorfindet.
@@ -463,6 +477,8 @@ begin
   GSteps := nil;
   GGate := nil;
   GReleaseGuard := nil;
+  // Nach den Teilnehmern: Sie halten die Erlaubnisse.
+  TAtlasPipelineGateOverride.Stop;
 end;
 
 class procedure TAtlasPipelineChecks.CheckRelease;

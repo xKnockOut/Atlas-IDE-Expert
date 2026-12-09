@@ -12,6 +12,7 @@ interface
 uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Base.Core.Projects.Summaries;
 
 type
@@ -22,6 +23,10 @@ type
     /// <summary>Stufe für das Projekt AProjectFile (.dproj, .dpr oder .dpk): Zuordnung der atlas.json des Projekts
     /// vor der persönlichen (build.gateByBranch) gegen den Branch der Arbeitskopie; ADefault = build.gate.</summary>
     class function Of_(const AProjectFile: string; ADefault: TAtlasBuildGate): TAtlasGateLevel; static;
+    /// <summary>Versionsverwaltung der Arbeitskopie von AProjectFile (Art, Branch, Revision) aus der
+    /// Projekt-Zusammenfassung; leer, wenn sie nichts weiß. Eine veraltete Abfrage läuft im Hintergrund neu, der
+    /// Aufrufer wartet nicht darauf.</summary>
+    class function Vcs(const AProjectFile: string): TAtlasProjectVcs; static;
     /// <summary>Statusfeld führt die Stufe des aktiven Projekts, solange das Modul läuft.</summary>
     class procedure Start; static;
     /// <summary>Statusfeld entfernen.</summary>
@@ -119,14 +124,12 @@ end;
 
 /// <summary>Art und Branch der Versionsverwaltung aus der Projekt-Zusammenfassung; eine veraltete Abfrage läuft im
 /// Hintergrund neu, der Compile wartet nicht darauf.</summary>
-procedure VcsOf(const AProjectFile: string; out AKind, ABranch: string);
+class function TAtlasPipelineGateLevel.Vcs(const AProjectFile: string): TAtlasProjectVcs;
 var
   mSummaries: TAtlasIdeProjectSummaries;
   mProject: string;
-  mVcs: TAtlasProjectVcs;
 begin
-  AKind := '';
-  ABranch := '';
+  Result := TAtlasProjectVcs.Empty;
   mSummaries := TAtlasIdeProjectSummaries.Current;
   if (mSummaries = nil) or (AProjectFile = '') then
   begin
@@ -134,9 +137,7 @@ begin
   end;
   mProject := TAtlasIdeProjectSummaries.ProjectFileOf(AProjectFile);
   mSummaries.QueryIfStale(mProject);
-  mVcs := mSummaries.VcsOf(mProject);
-  AKind := mVcs.Kind;
-  ABranch := mVcs.Branch;
+  Result := mSummaries.VcsOf(mProject);
 end;
 
 /// <summary>build.gate der persönlichen Einstellungen.</summary>
@@ -149,7 +150,8 @@ end;
 
 class function TAtlasPipelineGateLevel.Of_(const AProjectFile: string; ADefault: TAtlasBuildGate): TAtlasGateLevel;
 var
-  mPersonal, mKind, mBranch: string;
+  mPersonal: string;
+  mVcs: TAtlasProjectVcs;
 begin
   mPersonal := TAtlasSettings.Current.BuildGateByBranch;
   if (AProjectFile = '') or ((mPersonal = '') and (ProjectMapping(AProjectFile) = '')) then
@@ -157,8 +159,8 @@ begin
     // Ohne Zuordnung bleibt es bei build.gate; die Versionsverwaltung wird gar nicht gefragt.
     Exit(TAtlasGateBranches.LevelFor('', '', '', '', ADefault));
   end;
-  VcsOf(AProjectFile, mKind, mBranch);
-  Result := TAtlasGateBranches.LevelFor(ProjectMapping(AProjectFile), mPersonal, mKind, mBranch, ADefault);
+  mVcs := Vcs(AProjectFile);
+  Result := TAtlasGateBranches.LevelFor(ProjectMapping(AProjectFile), mPersonal, mVcs.Kind, mVcs.Branch, ADefault);
 end;
 
 class procedure TAtlasPipelineGateLevel.Start;
