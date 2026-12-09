@@ -39,6 +39,7 @@ type
     FReport: TCoverageReport;
     FLastFile: string;
     FLastIndex: Integer;
+    FVersion: Integer;
     function IndexFor(const AFileName: string): Integer;
   public
     /// <summary>Text aus den Bytes eines Berichts: nach der Kennung (BOM), sonst UTF-8 mit encoding="UTF-8"
@@ -67,6 +68,9 @@ type
     function SourceNewer(const AFileName: string): Boolean;
     property Path: string read FPath;
     property Report: TCoverageReport read FReport;
+    /// <summary>Zählt jeden übernommenen oder vergessenen Bericht; wer aus den Zeilen etwas ableitet (Zweigabdeckung,
+    /// #2617), erkennt daran, dass er neu rechnen muss.</summary>
+    property Version: Integer read FVersion;
   end;
 
 implementation
@@ -179,6 +183,7 @@ begin
   FReport := mReport;
   FLastFile := '';
   FLastIndex := -1;
+  Inc(FVersion);
 end;
 
 function TAtlasCoverageState.Reload: Boolean;
@@ -210,6 +215,7 @@ begin
   FReport := Default(TCoverageReport);
   FLastFile := '';
   FLastIndex := -1;
+  Inc(FVersion);
 end;
 
 function TAtlasCoverageState.Loaded: Boolean;

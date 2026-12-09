@@ -196,6 +196,7 @@ begin
   Assert.AreEqual(2, ASettings.ImpactDepth, 'Tiefe der Auswirkungsanalyse standardmäßig 2 (#1120)');
   Assert.IsTrue(ASettings.CodeLensTests, 'Code Lens „Test ausführen“ standardmäßig an (#69)');
   Assert.IsTrue(ASettings.TestCoverage, 'Testabdeckung in der Rinne standardmäßig an (#275)');
+  Assert.IsTrue(ASettings.TestCoverageBranches, 'Zweigabdeckung in der Rinne standardmäßig an (#2617)');
   Assert.IsTrue(ASettings.TestRun, 'Tests ausführen standardmäßig da (#69)');
   Assert.IsFalse(ASettings.TestsAfterBuild, 'Tests nach dem Build standardmäßig aus (#69)');
   Assert.IsTrue(ASettings.TestsAffected, 'Betroffene Tests standardmäßig an (#1353)');
@@ -446,6 +447,7 @@ begin
   ASettings.CodeLensMetrics := False;
   ASettings.CodeLensTests := False;
   ASettings.TestCoverage := False;
+  ASettings.TestCoverageBranches := False;
   ASettings.TestRun := False;
   ASettings.TestsAfterBuild := True;
   ASettings.TestsBuildFirst := False;
@@ -674,6 +676,7 @@ begin
   Assert.IsFalse(ALoaded.CodeLensMetrics);
   Assert.IsFalse(ALoaded.CodeLensTests);
   Assert.IsFalse(ALoaded.TestCoverage, 'tests.coverage (#275)');
+  Assert.IsFalse(ALoaded.TestCoverageBranches, 'tests.coverage.branches (#2617)');
   Assert.IsFalse(ALoaded.TestRun);
   Assert.IsTrue(ALoaded.TestsAfterBuild);
   Assert.IsFalse(ALoaded.TestsBuildFirst);

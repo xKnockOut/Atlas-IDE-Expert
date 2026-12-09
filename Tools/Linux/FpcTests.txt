@@ -281,6 +281,7 @@ Atlas.IDE.Debugger.Debug.ExceptionRules.Tests
 Lsp.CompactJson.Tests
 Lsp.CompilerBaseline.Tests
 Lsp.CompilerSwitches.Tests
+Lsp.ProjectOptions.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
 Lsp.Completion.HiddenMembers.Tests
@@ -353,6 +354,7 @@ Lsp.StringLiteralCommands.Tests
 Lsp.TestCases.Tests
 Editing.BoundaryCases.Protocol.Tests
 Lsp.Mutants.Tests
+Lsp.Branches.Tests
 Editing.BoundaryTests.Protocol.Tests
 Lsp.TextDocumentSync.Tests
 Lsp.Todos.Tests
@@ -486,6 +488,7 @@ Atlas.Common.Projects.DprojEditor.Tests
 Atlas.Common.Projects.MissingUnit.Tests
 Atlas.Common.Projects.PackageReader.Tests
 Atlas.Common.Projects.ProjectFileEdits.Tests
+Atlas.Common.Projects.Options.Tests
 Atlas.Common.Query.Engine.Tests
 Atlas.Common.Query.Language.Tests
 Atlas.Common.Rationale.References.Tests
@@ -540,6 +543,9 @@ Rules.Builtin.Flow.Shared.Tests
 Rules.Builtin.Flow.Uninitialized.Tests
 Rules.Builtin.Flow.UseAfterFree.Tests
 Rules.Builtin.FormFields.Tests
+Rules.Builtin.ControlWithoutParent.Tests
+Rules.Builtin.WindowControls.Tests
+Rules.Builtin.ControlWithoutParent.Constructors.Tests
 Rules.Builtin.ForwardDeclarations.Tests
 Rules.Builtin.General.Tests
 Rules.Builtin.IgnoredResult.Tests
@@ -602,6 +608,7 @@ Rules.Builtin.Testing.Attributes.Tests
 Rules.Builtin.Testing.TestCases.Tests
 Atlas.Common.Testing.TestCaseTable.Tests
 Atlas.Common.Testing.TestCaseTrivia.Tests
+Atlas.Common.Testing.Branches.Tests
 Rules.Builtin.Testing.Tests
 Rules.Builtin.TrivialAccessor.Tests
 Rules.Builtin.TypeDeclarations.Scan.Tests
@@ -928,6 +935,8 @@ Atlas.IDE.Build.Shell.Texts.Tests
 Atlas.IDE.Build.StartProfiles.Texts.Tests
 Atlas.IDE.Build.OpenBuild.Hosting.Texts.Tests
 Atlas.IDE.Build.CompilerSwitches.Hosting.Texts.Tests
+Atlas.IDE.Build.ProjectOptions.View.Tests
+Atlas.IDE.Build.ProjectOptions.Hosting.Texts.Tests
 Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests
 Atlas.IDE.Build.Tasks.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
@@ -1053,6 +1062,8 @@ Atlas.Plugin.Diagnostics.AsyncWait.Tests
 Atlas.Plugin.Diagnostics.BoundedStream.Tests
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests
 Atlas.IDE.Tests.Testing.Coverage.Tests
+Atlas.IDE.Tests.Testing.Branches.Tests
+Atlas.IDE.Tests.Testing.BranchTexts.Tests
 Atlas.IDE.Tests.Testing.Profile.Tests
 Atlas.IDE.Help.UnitDocs.Profile.Tests
 Atlas.IDE.Tests.Testing.Mutants.Tests
@@ -1257,6 +1268,11 @@ Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
+Atlas.IDE.SelfTest.Scenarios.Conditions.Tests
+Atlas.IDE.SelfTest.Scenarios.Places.Tests
+Atlas.IDE.SelfTest.Scenarios.Reader.Tests
+Atlas.IDE.SelfTest.Shell.Texts.Tests
+Atlas.IDE.SelfTest.Scenarios.Schema.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests

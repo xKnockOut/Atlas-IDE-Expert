@@ -65,9 +65,12 @@ if ($global:LASTEXITCODE -ne 0) {
     throw "Version im Quelltext ist nicht $Version (Check-Version.ps1)"
 }
 
-# Kern und jedes Modul-Package (#1456): Ordner Packages\Atlas.IDE.* mit gleichnamigem .dpk.
+# Kern und jedes Modul-Package (#1456): Ordner Packages\Atlas.IDE.* mit gleichnamigem .dpk. Ausgenommen sind Packages
+# nur für das Testprofil der IDE (Selbsttest, #3638): Sie gehören nicht in das Paket der Nutzer.
+$TestOnlyPackages = @('Atlas.IDE.SelfTest')
 $Packages = @(Get-ChildItem (Join-Path $Root 'Packages') -Directory -Filter 'Atlas.IDE.*' |
-    Where-Object { Test-Path (Join-Path $_.FullName "$($_.Name).dpk") } | ForEach-Object { $_.Name } | Sort-Object)
+    Where-Object { (Test-Path (Join-Path $_.FullName "$($_.Name).dpk")) -and $_.Name -notin $TestOnlyPackages } |
+    ForEach-Object { $_.Name } | Sort-Object)
 if ($Packages.Count -eq 0) {
     throw 'Keine Plugin-Packages unter Packages\Atlas.IDE.* gefunden'
 }
