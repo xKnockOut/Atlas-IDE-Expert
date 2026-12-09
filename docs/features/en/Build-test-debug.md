@@ -501,6 +501,42 @@ Open it from the command palette and the context menu of a test unit (*Atlas ›
 
 Settings (project, `atlas.json`): `tests.traces.folders`, `tests.traces.registry`, `tests.traces.allow`
 
+### Property tests with random inputs (#2629)
+
+Fixed examples only find what someone thought of. A property test states what must hold for **all** inputs (“formatting twice gives the same as formatting once”), generates many random inputs and shrinks a violation to the smallest case that still fails.
+
+The helper unit `Atlas.Testing.Properties` lives in `Setup\Vorlagen` (MIT license, RTL and DUnitX only, Delphi 12 and newer, no dependency on Atlas); copy it into the test project or add its folder to the search path:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotent;
+begin
+  TProperty.Check<string>(Gen.UnitText, 200,
+    function(const ASource: string): Boolean
+    begin
+      Result := Format(Format(ASource)) = Format(ASource);
+    end);
+end;
+```
+
+- **Generators** (`Gen`): `Int`, `Bool`, `OneOf` (choice from a list), `Text` (printable ASCII), `Unicode` (including characters outside the BMP), `Controls` (with control characters), `ArrayOf<T>`, `Custom<T>` for your own types and, for Pascal source, `PascalIdent`, `Expression` and `UnitText` (from a small grammar, with comments, directives and long lines in unusual places). Every generator knows its shrinker.
+- **Run:** `TProperty.Check<T>(generator, runs, property[, seed])`. The property holds if it returns `True` and raises nothing. Inputs grow with the number of the run (small ones first). On a failure `Check` shrinks the case (at most `MaxShrinkTries` attempts and `ShrinkLimitMs` milliseconds) and calls `Assert.Fail` with the smallest case and the seed. The same seed with the same runs and generator produces the same cases.
+- **Seed:** the parameter, else `TProperty.Seed`, else the environment variable `ATLAS_PROPERTY_SEED`, else random. In CI always give a fixed seed and a fixed number of runs, or CI itself turns flaky; free runs only locally. `TimeLimitMs` limits the runs per property.
+- **Message:** it ends with the line `##atlas-property seed=… runs=… shrinks=… pinned=… type=… case=…` (seed, runs, shrinking steps, whether the case was already pinned, the generator's type and the smallest case as a Pascal expression). With `TProperty.English := True` the rest of the text is English.
+
+**Keeping a case:** select a failed test in the “Atlas Tests” window whose message names a **new** shrunk case, and the *Details* tab shows the button *Keep as [TestCase]*. Atlas adds a method `<Name>Pinned` next to the property's test method; it pins the case with `TProperty.Pin<T>(<case>)` and then runs the property once more with only that case:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotentPinned;
+begin
+  TProperty.Pin<string>('unit A; var B: (*{*) Integer; end.');
+  FormatIsIdempotent;
+end;
+```
+
+The change is one undo step in the test unit. A case that `TProperty.Pin` already pins does not offer the button again; Atlas refuses a case over 900 characters or with a line break and says why. The way runs through the server command `atlas.server.propertyCase` (read-only, concurrent, like the TestCase table).
+
+**In Atlas itself:** `Editing.Properties.Tests` checks, with a fixed seed and 150 runs, the formatter (formatting twice gives the same as once, the tokens stay), the tokenizer (the tokens reassemble the text without gaps) and the parser (no crash on any text, error positions lie inside the text, generated units read without syntax errors in at least 90 % of the cases). The rule `dunitx-test-without-assert` counts `TProperty.Check` as an assertion.
+
 ### Flaky tests (#1773)
 A test is flaky when it is sometimes green and sometimes red without a change to its body (time, threads, order, files).
 - After every run from the IDE, Atlas keeps the last results of each test (`tests.flaky.runs`, default 10) with the checksum of the method body, as for “outdated” (#1770). A test with `[TestCase]` counts as red in a run if one of its cases was red; skipped only does not count.

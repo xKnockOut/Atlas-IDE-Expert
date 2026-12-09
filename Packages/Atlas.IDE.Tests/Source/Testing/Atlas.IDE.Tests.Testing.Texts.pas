@@ -86,7 +86,9 @@ type
     TracesNoteNotRemoved,
     // Zuletzt rote Tests zuerst (#2401).
     FailedFirstStarted, FailedFirstFirstDone, FailedFirstRestRunning, FailedFirstRestCancelled,
-    FailedFirstRestSkipped);
+    FailedFirstRestSkipped,
+    // Eigenschaftstests: verkleinerten Fall übernehmen (#2629).
+    PropertyNoServer, PropertyRefused, PropertyWritten, PropertyEditAction);
 
   TAtlasTestsStrings = class
   public
@@ -435,7 +437,12 @@ const
      'Tests: Der Rest läuft … (Abbrechen: „Testserie oder Rest abbrechen“ im Kontextmenü des Fensters ' +
        '„Atlas-Tests“ oder in der Befehlspalette.)',
      'Tests: %s: Rest abgebrochen; es gilt der Stand der zuletzt roten Tests.',
-     'Tests: %s: Der Rest läuft nicht, weil der erste Lauf nicht mit einem Bericht endete.'),
+     'Tests: %s: Der Rest läuft nicht, weil der erste Lauf nicht mit einem Bericht endete.',
+     // Eigenschaftstests: verkleinerten Fall übernehmen (#2629).
+     'Tests: Einen Fall übernehmen braucht den Atlas-Server.',
+     'Tests: Fall nicht übernommen: %s',
+     'Tests: Fall als Test %s in %s übernommen.',
+     'Eigenschaftsfall übernehmen'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -767,7 +774,12 @@ const
      'Tests: The rest is running … (To cancel: “Cancel test series or rest” in the context menu of the ' +
        '“Atlas Tests” window or in the command palette.)',
      'Tests: %s: rest cancelled; the state of the tests that failed last time stands.',
-     'Tests: %s: The rest does not run because the first run did not end with a report.'));
+     'Tests: %s: The rest does not run because the first run did not end with a report.',
+     // Property tests: keep the shrunk case (#2629).
+     'Tests: Keeping a case needs the Atlas server.',
+     'Tests: Case not kept: %s',
+     'Tests: Kept the case as test %s in %s.',
+     'Keep property case'));
 
 { TAtlasTestsStrings }
 
