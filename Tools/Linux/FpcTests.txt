@@ -1269,6 +1269,8 @@ Atlas.IDE.SelfTest.Scenarios.Schema.Tests
 Atlas.IDE.SelfTest.Scenarios.Runner.Tests
 Atlas.IDE.SelfTest.Scenarios.Paths.Tests
 Atlas.IDE.SelfTest.Scenarios.Failures.Tests
+Atlas.IDE.SelfTest.Scenarios.Keys.Tests
+Atlas.IDE.SelfTest.Adapters.LogTail.Tests
 Atlas.IDE.SelfTest.Shell.Sets.Tests
 Atlas.IDE.SelfTest.Shell.Run.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.Tests

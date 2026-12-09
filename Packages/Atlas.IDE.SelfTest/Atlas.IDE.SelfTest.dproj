@@ -102,6 +102,7 @@
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Conditions.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Paths.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Failures.pas"/>
+        <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Keys.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Places.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Stepper.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Reader.pas"/>
@@ -130,6 +131,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Run.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Session.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Module.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.LogTail.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Composition.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

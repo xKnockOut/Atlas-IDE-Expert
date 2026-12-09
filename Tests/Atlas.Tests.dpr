@@ -5029,7 +5029,11 @@ uses
   Atlas.IDE.SelfTest.Shell.Sets in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Sets.pas',
   Atlas.IDE.SelfTest.Shell.Run in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Run.pas',
   Atlas.IDE.SelfTest.Shell.Sets.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Sets.Tests.pas',
-  Atlas.IDE.SelfTest.Shell.Run.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Run.Tests.pas';
+  Atlas.IDE.SelfTest.Shell.Run.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Run.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.Keys in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Keys.pas',
+  Atlas.IDE.SelfTest.Adapters.LogTail in '..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.LogTail.pas',
+  Atlas.IDE.SelfTest.Scenarios.Keys.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Keys.Tests.pas',
+  Atlas.IDE.SelfTest.Adapters.LogTail.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Adapters.LogTail.Tests.pas';
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}
 
