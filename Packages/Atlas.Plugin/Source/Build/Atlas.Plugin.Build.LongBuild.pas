@@ -36,6 +36,9 @@ const
   cMsPerSecond = 1000;
   cSecondsPerMinute = 60;
   cSecondsPerHour = 3600;
+  cHoursFormat = '%d h %.2d min';
+  cMinutesFormat = '%d min %.2d s';
+  cSecondsFormat = '%d s';
 
 { TAtlasLongBuild }
 
@@ -66,16 +69,16 @@ begin
   mSeconds := (ADurationMs + cMsPerSecond div 2) div cMsPerSecond;
   if mSeconds >= cSecondsPerHour then
   begin
-    Result := Format('%d h %.2d min', [mSeconds div cSecondsPerHour, (mSeconds mod cSecondsPerHour) div
+    Result := Format(cHoursFormat, [mSeconds div cSecondsPerHour, (mSeconds mod cSecondsPerHour) div
       cSecondsPerMinute]);
   end
   else if mSeconds >= cSecondsPerMinute then
   begin
-    Result := Format('%d min %.2d s', [mSeconds div cSecondsPerMinute, mSeconds mod cSecondsPerMinute]);
+    Result := Format(cMinutesFormat, [mSeconds div cSecondsPerMinute, mSeconds mod cSecondsPerMinute]);
   end
   else
   begin
-    Result := Format('%d s', [mSeconds]);
+    Result := Format(cSecondsFormat, [mSeconds]);
   end;
 end;
 
