@@ -38,6 +38,8 @@ type
     [Test]
     procedure InheritsDocumentationFromAncestor;
     [Test]
+    procedure ReadsEachFileOnceForAClassHover;
+    [Test]
     procedure WritesMarkdown;
     [Test]
     procedure WritesPlainText;
@@ -426,6 +428,79 @@ begin
     Assert.AreEqual('AOwner', mSection.GetValue<string>('name'));
   finally
     mJson.Free;
+  end;
+end;
+
+const
+  cCountBase = 'unit Basis;'#10'interface'#10'type'#10'  TBasis = class(TObject)'#10'  published'#10 +
+    '    property Tag: Integer read FTag write FTag;'#10'  end;'#10'implementation'#10'end.';
+  cCountDerived = 'unit Knopf;'#10'interface'#10'uses Basis;'#10'type'#10'  TKnopf = class(TBasis)'#10 +
+    '  published'#10'    property Caption: string read FCaption write FCaption;'#10'  end;'#10 +
+    'implementation'#10'end.';
+
+/// <summary>Leser für zwei Units, der zählt, wie oft jede Datei gelesen wird.</summary>
+function CountingReader(AReads: TDictionary<string, Integer>): TDocumentReadText;
+begin
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    var
+      mSeen: Integer;
+    begin
+      Result := True;
+      if SameText(AFileName, 'C:\P\Basis.pas') then
+      begin
+        AText := cCountBase;
+      end
+      else if SameText(AFileName, 'C:\P\Knopf.pas') then
+      begin
+        AText := cCountDerived;
+      end
+      else
+      begin
+        Result := False;
+        Exit;
+      end;
+      mSeen := 0;
+      AReads.TryGetValue(UpperCase(AFileName), mSeen);
+      AReads.AddOrSetValue(UpperCase(AFileName), mSeen + 1);
+    end;
+end;
+
+procedure TLspHoverTests.ReadsEachFileOnceForAClassHover;
+const
+  cMain = 'unit Haupt;'#10'interface'#10'uses Knopf;'#10'type'#10'  TForm1 = class(TObject)'#10 +
+    '    btnA: TKnopf;'#10'  end;'#10'implementation'#10'end.';
+var
+  mIndex: ISymbolIndex;
+  mResolver: TNameResolver;
+  mTree: TSyntaxTree;
+  mReads: TDictionary<string, Integer>;
+  mInfo: THoverInfo;
+  mName: string;
+  mCount: Integer;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cCountBase, 'C:\P\Basis.pas', nil));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cCountDerived, 'C:\P\Knopf.pas', nil));
+  mResolver := TNameResolver.Create(mIndex);
+  mReads := nil;
+  mTree := nil;
+  try
+    mReads := TDictionary<string, Integer>.Create;
+    mTree := TPascalParser.Parse(cMain);
+    mInfo := TLspHover.InfoAt(THoverSource.Create(mResolver, mIndex, CountingReader(mReads)), mTree, cMain, 'C:\P\Haupt.pas', TTestSource.PositionOf(cMain, 'TKnopf', 1));
+    Assert.AreEqual('TKnopf', mInfo.ChainOf);
+    Assert.IsTrue(mReads.Count > 0, 'keine Datei gelesen');
+    // Mitglieder, Standard-Property und Nachrichten lasen dieselben Dateien bisher je einmal.
+    for mName in mReads.Keys do
+    begin
+      mCount := mReads[mName];
+      Assert.AreEqual(1, mCount, mName + ' wurde mehrfach gelesen');
+    end;
+  finally
+    mTree.Free;
+    mReads.Free;
+    mResolver.Free;
   end;
 end;
 
