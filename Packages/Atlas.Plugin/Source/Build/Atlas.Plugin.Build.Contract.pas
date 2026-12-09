@@ -91,6 +91,11 @@ type
       ASucceeded: Boolean);
   end;
 
+  /// <summary>Senke für das Ende eines Compilerlaufs (wie IAtlasCompileFinishedListener.CompileFinished); aus ihr
+  /// macht TAtlasCompileFinishedForwarder (Atlas.Plugin.Build.FinishedListener) einen Hörer.</summary>
+  TAtlasCompileFinishedSink = reference to procedure(const AMessages: TArray<TAtlasCompilerMessage>;
+    const AProject: TAtlasCompileProject; ASucceeded: Boolean);
+
   /// <summary>Bewertung eines Builds des Benutzers mit lesbaren Meldungen (#530), Hauptthread.</summary>
   IAtlasBuildEvaluator = interface
     ['{7A57B5A5-A39B-4709-9063-BFE893CBA09B}']

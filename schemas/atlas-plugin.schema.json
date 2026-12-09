@@ -4296,6 +4296,18 @@
       "x-issue": "#563",
       "x-offValue": "off"
     },
+    "BuildInternalErrorHelp": {
+      "type": "boolean",
+      "default": true,
+      "description": "Meldet der Compiler einen internen Fehler (F2084 „Internal error“, „Out of memory“ des Compilers), öffnet Atlas nach dem Build einen Dialog mit den Schritten, die meist helfen: DCUs der Unit und ihrer abhängigen Units löschen und neu bauen, Projekt bereinigen und vollständig neu bauen, IDE neu starten. Atlas merkt sich je Projekt, welcher Schritt geholfen hat, und schlägt ihn beim nächsten Mal zuerst vor. Aus = keine Erkennung, kein Dialog und kein Befehl „Hilfe bei internem Compilerfehler“.",
+      "x-key": "build.internalErrorHelp",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)",
+      "x-captionEn": "Offer help for internal compiler errors (dialog with steps)",
+      "x-issue": "#566"
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,

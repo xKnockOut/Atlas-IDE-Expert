@@ -234,6 +234,20 @@ Ob eine Unit Fehler oder Warnungen hat, sieht man heute erst im Editor oder in d
 - Wie es zeichnet: Die IDE zeichnet ihre Reiter unverändert; Atlas legt den Streifen nach jedem Zeichnen darüber (die Open Tools API bietet keinen Weg, Reiter zu schmücken). Das Steuerelement der Reiter ist nicht dokumentiert. Atlas prüft deshalb vor dem ersten Zeichnen, ob es die Eigenschaft `Tabs` und die Methode `ItemRect` hat; fehlt eines, zeichnet Atlas nichts, die Reiter bleiben wie sie sind, und eine Zeile im Diagnoseprotokoll nennt den Grund.
 - Einstellung `build.tabMarkers` (Optionen › Compiler, Vorgabe „Compiler und Atlas“): `compiler` zählt nur Meldungen des Compilers, `off` zeichnet nichts, hängt den Haken aus und lässt den Zeitgeber ruhen.
 
+### Hilfe bei internen Compilerfehlern (#566)
+
+Bricht der Compiler mit „F2084 Internal error“ (auch „interner Fehler“ in Delphi mit deutscher Oberfläche) oder mit „Out of memory“ ab, liegt die Ursache fast nie im Quelltext, sondern in veralteten Zwischendateien (DCUs), im Compiler oder im vollen Adressraum der 32-Bit-IDE. Atlas erkennt das und bietet nach dem Build die Schritte an, die meist helfen.
+
+- Erkennung: Eine Meldung der Stufe Fehler oder Schwerer Fehler mit „Internal error“, „interner Fehler“ oder „Out of memory“ im Text. Andere Fehler, Warnungen und Hinweise lösen nichts aus; eine Unit, die nur „Internal“ im Namen trägt, auch nicht.
+- Der Dialog nennt die betroffene Unit (aus dem Dateinamen der Meldung) und drei Schritte; bei „Out of memory“ erklärt er, dass die 32-Bit-IDE bei großen Projekten ihren Adressraum füllt und der Neustart den Speicher freigibt:
+  1. DCUs der Unit und aller Units löschen, die von ihr abhängen (aus den Unit-Beziehungen des Servers, alle Ebenen), danach schnell neu bauen (Make). Gelöscht werden nur `.dcu`-Dateien mit genau diesen Unit-Namen im Ausgabeordner des Projekts (Projektoption „Unit output directory“ mit eingesetzter Plattform und Konfiguration, sonst neben den Quelltexten und im Projektordner, zuletzt `Plattform\Konfiguration` unter dem Projektordner); Meldung „N .dcu-Dateien gelöscht“. Läuft der Server nicht, löscht Atlas nur die DCU der Unit selbst und sagt das.
+  2. Projekt bereinigen (Befehl „Bereinigen“ der IDE) und vollständig neu bauen (Build).
+  3. IDE neu starten: Atlas fragt bei ungespeicherten Dateien, speichert sie, schließt die IDE und startet sie mit demselben Projekt über ein kleines Skript im Ordner für temporäre Dateien, das sich danach löscht.
+- Atlas merkt sich je Projekt (`%LOCALAPPDATA%\Atlas\internal-fixes.txt`), welcher Schritt geholfen hat, und zeigt ihn beim nächsten Mal zuerst mit dem Zusatz „hat zuletzt geholfen“. Als geholfen gilt ein Schritt, wenn der nächste Build des Benutzers ohne internen Fehler gelingt (der Neustart der IDE überlebt, weil Atlas den Schritt vorher als „offen“ notiert); kommt der Fehler wieder, vergisst Atlas den Schritt.
+- Nach einem Schritt von Atlas öffnet sich nicht gleich wieder der Dialog, sondern eine Meldung („Der interne Compilerfehler besteht weiter“); der Befehl „Hilfe bei internem Compilerfehler …“ (Menü Atlas, nur sichtbar, solange ein interner Fehler vorliegt) öffnet ihn jederzeit. Es zählen nur Builds des Benutzers und die eigenen Neubauten von Atlas; Hintergrundprüfungen (#548), „Bereinigen“, „Linken“ und Aufträge anderer (Bauen beim Öffnen, Claude Code) zählen nicht.
+- Fehlerbericht: „Fehlerbericht vorbereiten …“ legt unter `%LOCALAPPDATA%\Atlas\reports\InternalError-<Unit>-<Zeitpunkt>` eine Datei `report.txt` (Meldung, Code, Unit, Delphi-Version, Projekt, Konfiguration, Plattform; ohne Quelltext und ohne Ordnerpfade, auf Englisch) und eine Kopie der Projektdatei (`.dproj`) an, die man dem Hersteller geben kann, und öffnet den Ordner.
+- Einstellung `build.internalErrorHelp` (Optionen › Compiler, Vorgabe an): Aus = keine Erkennung, kein Dialog und kein Befehl.
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.
