@@ -35,6 +35,10 @@ type
     class function Identifiers(const ACanonical: string): TArray<string>; static;
     /// <summary>Kennung (kanonisch geschrieben) aus der Lizenzliste; False, wenn AId dort nicht steht.</summary>
     class function KnownLicense(const AId: string; out ACanonical: string): Boolean; static;
+    /// <summary>Eine Kennung der Lizenzliste, die AText bis auf Groß-/Kleinschreibung, Leerzeichen und Satzzeichen
+    /// gleicht ("apache 2.0" → Apache-2.0, "Apache2" → Apache-2.0); '' ohne Treffer. Nur ein Vorschlag für den Menschen,
+    /// eingetragen wird nie etwas Geratenes.</summary>
+    class function Suggest(const AText: string): string; static;
     /// <summary>Besteht ACanonical aus einer einzigen Kennung (ohne Operator und Klammern)?</summary>
     class function IsSimple(const ACanonical: string): Boolean; static;
     /// <summary>Stufe des kanonischen Ausdrucks ACanonical, wenn ARate zu jeder Kennung eine nennt (#3615): Bei OR
@@ -495,6 +499,54 @@ end;
 class function TSpdxExpression.KnownLicense(const AId: string; out ACanonical: string): Boolean;
 begin
   Result := FindId(cSpdxLicenseIds, LowerCase(Trim(AId)), ACanonical);
+end;
+
+/// <summary>Nur Buchstaben und Ziffern, klein: der Vergleichsschlüssel von Suggest.</summary>
+function LettersAndDigits(const AText: string): string;
+var
+  mChar: Char;
+begin
+  Result := '';
+  for mChar in LowerCase(AText) do
+  begin
+    if CharInSet(mChar, ['a'..'z', '0'..'9']) then
+    begin
+      Result := Result + mChar;
+    end;
+  end;
+end;
+
+/// <summary>Die Kennung aus AList, deren Schlüssel AKey ist; '' ohne.</summary>
+function IdWithKey(const AList: array of string; const AKey: string): string;
+var
+  mId: string;
+begin
+  Result := '';
+  for mId in AList do
+  begin
+    if LettersAndDigits(mId) = AKey then
+    begin
+      Exit(mId);
+    end;
+  end;
+end;
+
+class function TSpdxExpression.Suggest(const AText: string): string;
+var
+  mKey: string;
+begin
+  mKey := LettersAndDigits(AText);
+  Result := '';
+  if mKey = '' then
+  begin
+    Exit;
+  end;
+  Result := IdWithKey(cSpdxLicenseIds, mKey);
+  // "Apache 2" meint Apache-2.0: Endet der Schlüssel auf eine einzelne Ziffer, kommt ".0" dazu.
+  if (Result = '') and CharInSet(mKey[Length(mKey)], ['0'..'9']) then
+  begin
+    Result := IdWithKey(cSpdxLicenseIds, mKey + '0');
+  end;
 end;
 
 class function TSpdxExpression.IsSimple(const ACanonical: string): Boolean;
