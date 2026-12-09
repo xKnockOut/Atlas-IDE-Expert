@@ -52,6 +52,7 @@
       "frameworks": ["Vcl", "ToolsAPI", "DesignIntf", "DesignEditors", "DesignMenus", "DesignWindows", "PropInspAPI",
         "DockForm", "PaletteAPI"],
       "allow": [
+        "Atlas.Common.Configuration.Contract -> Atlas.Text.Glob",
         "Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json",
         "Atlas.Plugin.Projects.Contract -> Atlas.Text.Json"
       ]

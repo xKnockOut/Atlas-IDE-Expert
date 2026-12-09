@@ -4,8 +4,8 @@
 // und „Editor“: je Seite eine Klasse, weil die Einstellungen des Moduls auf drei Seiten stehen.
 // - „Compiler“: Modulschalter, DUnitX-Tests ausführen (#69), betroffene Tests (#1353) und betroffene Tests beim
 //   Speichern (#1775),
-//   Fenster „Atlas-Tests“ (#1776) mit Testlisten (#2167), Vorgabe für „N-mal ausführen“ (#1782),
-//   Mutationslauf (#1460).
+//   Fenster „Atlas-Tests“ (#1776) mit Testlisten (#2167), Vorgabe für „N-mal ausführen“ (#1782), Läufe je
+//   Benchmark-Messung (#2622), Mutationslauf (#1460).
 // - „Debuggen“: einzelnen Test im Debugger starten (#585).
 // - „Editor“: Code Lens an Testmethoden, veraltete Ergebnisse (#1770), Marke „getestet von“ (#1778) und
 //   Testabdeckung in der Rinne (#275).
@@ -86,6 +86,7 @@ begin
   Number('tests.boundaryCases.maxCases', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBoundaryMax));
   Switch('tests.leakSetup', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsLeakSetup));
   Number('tests.repeat.count', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsRepeatCount));
+  Number('tests.benchmark.runs', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBenchmarkRuns));
   Switch('tests.mutation', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutation));
   Switch('tests.mutation.marks', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationMarks));
   Number('tests.mutation.timeoutSec', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationTimeout));

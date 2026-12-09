@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1383] of string = (
+  cCatalogLinesEnFindBugs: array[0..1429] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -675,6 +675,46 @@ const
     'to it.",',
     '      "bad": "Titel := Kunde.Name;\nif Assigned(Kunde) then\n  Anzeigen(Kunde);",',
     '      "good": "if Assigned(Kunde) then\nbegin\n  Titel := Kunde.Name;\n  Anzeigen(Kunde);\nend;",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "nil-result-dereferenced",',
+    '      "name": "Result that can be nil used without a check",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "A function that returns nil when nothing is found (FindComponent, FindField, TJSONObject.GetValue, FindValue, Get, TRttiContext.GetType and FindType, TRttiType.GetProperty, GetFi' +
+    'eld, GetMethod and GetIndexedProperty, FindControl, GetParentForm, Screen.ActiveForm, GetClass) is dereferenced directly (member access, hard cast or as with access), or the result is stored in a loca' +
+    'l variable that is used without Assigned, <> nil, an = nil exit or is before. The access violation does not name the missing entry. Silent when the same query is checked earlier in the routine (a chec' +
+    'k on a cast or alias of the same object with the same arguments counts), in a try with except, for GetValue<T> (raises its own exception), for GetType(X.ClassType) (every class has RTTI), for Free, fo' +
+    'r own methods of the same name (resolved through the symbol index) and for FindComponent(''Name'') of the own form when the form file contains the name. The quick fix (never safe) is offered only for X ' +
+    ':= J.GetValue(''k'').Value with a string target and writes TryGetValue<string>; a missing name then leaves X empty.",',
+    '      "bad": "TButton(FindComponent(''btnAbbrechen'')).Caption := ''Cancel'';\nmName := AJson.GetValue(''name'').Value;",',
+    '      "good": "if not AJson.TryGetValue<string>(''name'', mName) then\n  mName := '''';\nmButton := FindComponent(''btnAbbrechen'') as TButton;\nif Assigned(mButton) then\n  mButton.Caption := ''Cancel'';",',
+    '      "options": [',
+    '        {',
+    '          "name": "nilSources",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "TComponent.FindComponent",',
+    '            "TDataSet.FindField",',
+    '            "TJSONObject.GetValue",',
+    '            "TJSONValue.FindValue",',
+    '            "TJSONObject.Get",',
+    '            "TRttiContext.GetType",',
+    '            "TRttiContext.FindType",',
+    '            "TRttiType.GetProperty",',
+    '            "TRttiType.GetField",',
+    '            "TRttiType.GetMethod",',
+    '            "TRttiType.GetIndexedProperty",',
+    '            "FindControl",',
+    '            "GetParentForm",',
+    '            "TScreen.ActiveForm",',
+    '            "GetClass"',
+    '          ],',
+    '          "description": "Functions and properties whose result can be nil, as Type.Member or the name of a free routine."',
+    '        }',
+    '      ],',
     '      "safeFix": false',
     '    },',
     '{',
@@ -1636,6 +1676,22 @@ const
     '      "bad": "mList := TStringList.Create;\nmList.Add(''a'');\nmList.Add(''b'');\nS := mList[2];  // only 0..1",',
     '      "good": "S := mList[1];  // or add the third item first",',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "index-equals-count",',
+    '      "name": "Index equal to Count or Length",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "find-bugs",',
+    '      "description": "An index that is exactly X.Count, Length(X) or one of them plus a constant K >= 0, where X is the very object that is indexed: with zero-based lists and arrays the access is alwa' +
+    'ys at least one past the end, without any data flow (EListError, EStringListError, with {$R+} ERangeError for arrays). Reported: X[...], X.Items[...], X.Strings[...], X.Objects[...], X.Names[...], X.V' +
+    'alueFromIndex[...] (reading and writing) and the methods Delete, Exchange and Move of TStrings and TList. X must be a plain name or chain (no call, no index) whose type is surely TStrings, TStringList' +
+    ', TList, TList<T>, TObjectList<T> or a related list of the RTL, or a dynamic array (TArray<T>, array of T); strings only with {$ZEROBASEDSTRINGS ON} (otherwise S[Length(S)] is the last character). Sil' +
+    'ent for unknown types, own classes (also with their own default property), another object in the index (A[B.Count]), dictionaries, Length of a list, Count - 1 and Insert(Count, ...), which is allowed.' +
+    ' High confidence. Quick fix (safe, only when the index is exactly Count or Length): append - 1; for dynamic arrays High(X).",',
+    '      "bad": "mLast := AList[AList.Count];\nmValue := AItems[Length(AItems)];",',
+    '      "good": "mLast := AList[AList.Count - 1];\nmValue := AItems[High(AItems)];",',
+    '      "safeFix": true',
     '    },',
     '{',
     '      "id": "ignored-result",',

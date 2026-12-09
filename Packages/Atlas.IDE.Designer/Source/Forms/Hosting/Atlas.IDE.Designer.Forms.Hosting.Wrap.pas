@@ -593,7 +593,10 @@ begin
   for mIndex := 0 to High(AState.Children) do
   begin
     mControl := TControl(ARoot.FindComponent(AState.Children[mIndex]));
-    mAnchors := mAnchors + [TAtlasIdeAnchors.ToSet(mControl.Anchors)];
+    if Assigned(mControl) then
+    begin
+      mAnchors := mAnchors + [TAtlasIdeAnchors.ToSet(mControl.Anchors)];
+    end;
   end;
   SetTabs(ARoot, AState.Children, AState.ChildTabs);
   AContainer.Anchors := TAtlasIdeAnchors.ToAnchors(TAtlasToolLogic.ContainerWrap.ContainerAnchors(mAnchors));

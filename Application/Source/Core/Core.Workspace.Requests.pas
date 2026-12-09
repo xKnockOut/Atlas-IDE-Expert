@@ -51,6 +51,12 @@ type
       const ATarget: TCoreRequestTarget): TIndexRequest; static;
     /// <summary>Herkunft für das Aufräumen (#905): die Projektdatei, ohne sie ARoot.</summary>
     class function CacheOriginOf(const AProject: TProjectInfo; const ARoot: string): string; static;
+    /// <summary>Wartet ein Aufbau auf die andere Instanz, die ACacheFile schreibt (#62)? Ein Prüflauf (AKind =
+    /// cKindCheck, --check) liest einen vorhandenen Cache sofort (#2995): Parallele Läufe auf einem gemeinsamen
+    /// Cache-Ordner (Tools/Linux/Check-PluginPackages.sh, wiederhergestellter Cache der CI) warteten sonst je Projekt
+    /// bis zur Frist, obwohl der Cache längst gültig ist; Units, die sich geändert haben, liest er selbst neu. Ohne
+    /// Cache wartet er wie die übrigen auf den Aufbau der anderen Instanz.</summary>
+    class function WaitsForWriter(const AKind, ACacheFile: string): Boolean; static;
   end;
 
 implementation
@@ -60,6 +66,7 @@ uses
   Atlas.Common.Compiler.CommandLine,
   Atlas.Common.Projects.PackageReader,
   Atlas.Common.Index.CacheDirectory,
+  Atlas.Common.Index.Processes,
   Core.Bootstrap,
   Core.Workspace.Listings,
   Atlas.Text.LogMarks;
@@ -247,6 +254,11 @@ begin
   begin
     Result := ARoot;
   end;
+end;
+
+class function TCoreIndexRequests.WaitsForWriter(const AKind, ACacheFile: string): Boolean;
+begin
+  Result := not (SameText(AKind, TIndexProcessInfo.cKindCheck) and FileExists(ACacheFile));
 end;
 
 end.
