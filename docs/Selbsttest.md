@@ -64,7 +64,7 @@ Aufruf: *Atlas › Selbsttest* oder Befehlspalette. Aufbau wie das Fenster „At
 
 ### Wo die Szenarien liegen
 
-Vom Ordner der Projektgruppe aus sucht der Selbsttest `Tests\Ide\Scenarios` im Ordner selbst und bis zu drei Ebenen darüber; der erste Treffer gilt. `ATLAS_SELFTEST_FOLDER` (Umgebungsvariable) nennt den Ordner ausdrücklich und geht vor. Ohne Treffer zeigt das Fenster, wo es gesucht hat.
+Vom Ordner der Projektgruppe aus sucht der Selbsttest `Tests\Ide\Scenarios` im Ordner selbst und bis zu drei Ebenen darüber; der erste Treffer gilt. `ATLAS_SELFTEST_FOLDER` (Umgebungsvariable) nennt den Ordner ausdrücklich und geht vor. Ohne Treffer sagt der Leertext im Fenster, wo die Szenarien erwartet werden.
 
 ### Wann ein Szenario scheitert
 
