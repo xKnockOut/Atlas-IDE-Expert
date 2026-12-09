@@ -47,7 +47,9 @@ type
     // Zeitgrenze je Test (#2397).
     SettingsTestsTestTimeout, ActivityTests,
     // Benchmarks mit Wiederholungen, Median und Streuung (#2622).
-    BenchmarkCommand, SettingsTestsBenchmarkRuns);
+    BenchmarkCommand, SettingsTestsBenchmarkRuns,
+    // Spuren der Tests außerhalb des Testordners (#2625).
+    TracesCommand);
 
   TAtlasTestsShellTexts = class
   public
@@ -149,7 +151,8 @@ const
      'Zeitgrenze je Test (Sekunden, 0 = aus)',
      'Tests',
      'Benchmark messen',
-     'Läufe je Benchmark-Messung (nach dem Aufwärmlauf)'),
+     'Läufe je Benchmark-Messung (nach dem Aufwärmlauf)',
+     'Tests mit Spurensuche ausführen'),
     ('Run tests',
      'Re-run failed tests',
      'Debug test at cursor',
@@ -235,7 +238,8 @@ const
      'Time limit per test (seconds, 0 = off)',
      'Tests',
      'Measure benchmark',
-     'Runs per benchmark measurement (after the warm-up run)'));
+     'Runs per benchmark measurement (after the warm-up run)',
+     'Run tests and look for traces'));
 
 { TAtlasTestsShellTexts }
 

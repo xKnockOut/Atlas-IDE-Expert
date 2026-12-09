@@ -514,10 +514,13 @@ Rules.Builtin.CompilerTraps.Rtl.Tests
 Rules.Builtin.CompilerTraps.Scopes.Tests
 Rules.Builtin.CompilerTraps.MethodRefs.Tests
 Rules.Builtin.LineBreaks.Tests
+Rules.Builtin.Comparisons.Tests
 Rules.Builtin.Lists.Shared.Tests
 Rules.Builtin.Lists.Tests
 Rules.Builtin.Lists.BeyondKnownCount.Tests
 Rules.Builtin.Lists.EqualsCount.Tests
+Rules.Builtin.Lists.Facts.Tests
+Rules.Builtin.Lists.NegativeCheck.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
@@ -1107,6 +1110,8 @@ Atlas.IDE.Tests.Testing.Approval.Tests
 Atlas.IDE.Tests.Testing.Durations.Tests
 Atlas.IDE.Tests.Testing.Series.Tests
 Atlas.IDE.Tests.Testing.Benchmark.Tests
+Atlas.IDE.Tests.Testing.SettingsFile.Tests
+Atlas.IDE.Tests.Testing.Traces.Tests
 Atlas.IDE.Tests.Testing.BenchmarkEval.Tests
 Atlas.IDE.Tests.Testing.Explorer.Tests
 Atlas.IDE.Tests.Testing.UnitScans.Tests
@@ -1314,6 +1319,8 @@ Atlas.IDE.Editor.Refactoring.MethodPlacement.Tests
 Atlas.IDE.Editor.Refactoring.MissingUnit.Tests
 Atlas.IDE.Editor.Refactoring.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.ServerPlaceholders.Tests
+Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter.Tests
+Atlas.IDE.Rules.FalseAlarm.Report.Tests
 Atlas.Plugin.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
 Atlas.Common.Index.Gaps.Tests

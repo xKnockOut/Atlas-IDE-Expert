@@ -52,7 +52,10 @@ type
     HangMenuRunRest, HangMenuDebug,
     // Benchmarks (#2622).
     BenchmarkMenu, BenchmarkTitle, BenchmarkColumnTest, BenchmarkColumnMedian, BenchmarkColumnSpread,
-    BenchmarkColumnRange, BenchmarkColumnRuns, BenchmarkColumnChange, BenchmarkHint);
+    BenchmarkColumnRange, BenchmarkColumnRuns, BenchmarkColumnChange, BenchmarkHint,
+    // Spuren der Tests (#2625).
+    TracesMenu, TracesMenuRun, TracesTitle, TracesColumnFixture, TracesColumnTrace, TracesJump, TracesRemove,
+    TracesHint);
 
   TAtlasTestsHostingTexts = class
   public
@@ -239,7 +242,16 @@ const
      'min … max',
      'Läufe',
      'Unterschied',
-     'Streuung ist die mittlere Abweichung vom Median. Verglichen wird mit dem letzten gespeicherten Ergebnis eines anderen Commits; „belastbar“ heißt: Die Bereiche überlappen nicht oder der Rangtest liegt unter 5 %. Die Messungen bleiben nur auf diesem Rechner.'),
+     'Streuung ist die mittlere Abweichung vom Median. Verglichen wird mit dem letzten gespeicherten Ergebnis eines anderen Commits; „belastbar“ heißt: Die Bereiche überlappen nicht oder der Rangtest liegt unter 5 %. Die Messungen bleiben nur auf diesem Rechner.',
+     // Spuren der Tests (#2625).
+     'Mit Spurensuche ausführen (je Fixture)',
+     'Mit Spurensuche ausführen (ein Lauf)',
+     'Spuren der Tests',
+     'Fixture',
+     'Spur',
+     'Zur Fixture',
+     'Spuren entfernen …',
+     'Neu angelegte Einträge lassen sich entfernen; geänderte und gelöschte bleiben unberührt. Doppelklick springt zur Fixture. Andere Programme können im selben Zeitraum Dateien ändern.'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -410,7 +422,16 @@ const
      'min … max',
      'Runs',
      'Difference',
-     'Spread is the mean deviation from the median. The comparison uses the last saved result of another commit; “reliable” means: the ranges do not overlap or the rank test is below 5 %. Measurements stay on this machine only.'));
+     'Spread is the mean deviation from the median. The comparison uses the last saved result of another commit; “reliable” means: the ranges do not overlap or the rank test is below 5 %. Measurements stay on this machine only.',
+     // Traces of the tests (#2625).
+     'Run with trace search (per fixture)',
+     'Run with trace search (one run)',
+     'Traces of the tests',
+     'Fixture',
+     'Trace',
+     'Go to fixture',
+     'Remove traces …',
+     'New entries can be removed; changed and deleted ones stay untouched. Double-click jumps to the fixture. Other programs may change files during the same time.'));
 
 { TAtlasTestsHostingTexts }
 

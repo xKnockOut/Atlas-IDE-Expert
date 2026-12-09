@@ -5379,6 +5379,18 @@
       "x-control": "Schalter „Sammelkorrektur im Fenster Atlas-Prüfung“",
       "x-issue": "#1352"
     },
+    "ProblemsReportFalseAlarm": {
+      "type": "boolean",
+      "default": true,
+      "description": "„Fehlalarm melden …“ im Kontextmenü des Fensters „Atlas-Prüfung“ und am Befund im Tooltip: Der Server verkleinert den Code zum Befund automatisch zu einem Minimalfall, ersetzt auf Wunsch Namen, Zeichenketten und Kommentare und zeigt ihn im Dialog; er lässt sich als Issue-Text kopieren, als Datei speichern oder mit der Issue-Seite (welcomePage.help.reportUrl) im Browser öffnen. Atlas sendet nichts von selbst. Aus = kein Eintrag.",
+      "x-key": "problems.reportFalseAlarm",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-node": "rules.window",
+      "x-control": "Schalter „Fehlalarm melden“",
+      "x-issue": "#2604"
+    },
     "ProblemsMessageList": {
       "type": "boolean",
       "default": false,
