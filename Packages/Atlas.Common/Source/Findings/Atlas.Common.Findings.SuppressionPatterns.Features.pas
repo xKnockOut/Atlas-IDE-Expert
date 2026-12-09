@@ -38,8 +38,7 @@ type
     class function ShapeOf(const ABody: string): string; static;
     class function AccessOf(const AText: string; ATry: TSyntaxNode): string; static;
     class function ContextOf(ANode: TSyntaxNode): string; static;
-    class procedure ReadLine(const AText: string; ATree: TSyntaxTree; AOffset, AEnd: Integer;
-      var AFeatures: TSuppressionFeatures); static;
+    class procedure ReadLine(ATree: TSyntaxTree; AOffset, AEnd: Integer; var AFeatures: TSuppressionFeatures); static;
   public
     /// <summary>Merkmale der Zeile ALine (ab 0) in ATree; AReason ist die Begründung der Unterdrückung ('' ohne).
     /// </summary>
@@ -60,7 +59,6 @@ implementation
 uses
   System.Types,
   System.StrUtils,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxNodes;
 
@@ -75,6 +73,12 @@ const
   cStopWords: array[0..33] of string = ('der', 'die', 'das', 'den', 'ein', 'eine', 'und', 'ist', 'sind', 'wird',
     'werden', 'nach', 'mit', 'ohne', 'für', 'bei', 'von', 'aus', 'zur', 'zum', 'im', 'in', 'zu', 'auf', 'an', 'the',
     'a', 'of', 'to', 'for', 'with', 'is', 'are', 'on');
+
+/// <summary>Das Token liegt nicht in der Zeile von AOffset bis AEnd, oder es ist ein Kommentar.</summary>
+function OutsideLine(const AToken: TPascalToken; AOffset, AEnd: Integer): Boolean;
+begin
+  Result := (AToken.Offset < AOffset) or (AToken.Offset >= AEnd) or (AToken.Kind = TPascalTokenKind.Comment);
+end;
 
 function ContainsAny(const AText: string; const AParts: array of string): Boolean;
 var
@@ -344,7 +348,7 @@ begin
 end;
 
 /// <summary>Erste Zahl der Zeile und der erste Aufruf davor, mit Stelle der Zahl unter den Argumenten.</summary>
-class procedure TSuppressionFeatureReader.ReadLine(const AText: string; ATree: TSyntaxTree; AOffset, AEnd: Integer;
+class procedure TSuppressionFeatureReader.ReadLine(ATree: TSyntaxTree; AOffset, AEnd: Integer;
   var AFeatures: TSuppressionFeatures);
 var
   mToken: TPascalToken;
@@ -358,7 +362,7 @@ begin
   mPrevious := Default(TPascalToken);
   for mToken in ATree.Tokens do
   begin
-    if (mToken.Offset < AOffset) or (mToken.Offset >= AEnd) or (mToken.Kind = TPascalTokenKind.Comment) then
+    if OutsideLine(mToken, AOffset, AEnd) then
     begin
       Continue;
     end;
@@ -425,7 +429,7 @@ begin
   begin
     Result.Kind := SyntaxKindName(mNode.Kind);
   end;
-  ReadLine(AText, ATree, mOffset, mEnd, Result);
+  ReadLine(ATree, mOffset, mEnd, Result);
 end;
 
 end.

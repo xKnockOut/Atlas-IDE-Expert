@@ -402,7 +402,7 @@ begin
     Assert.AreEqual(Integer(cPatternExamples), Integer(Length(mGroup.Examples)));
     Assert.AreEqual('Packages/Atlas.Common/Source/File0.pas', mGroup.Examples[0].Path);
     Assert.AreEqual(9, mGroup.Examples[0].Line);
-    Assert.IsTrue(mGroup.Suggestion.Kind = TPatternSuggestionKind.NewOption);
+    Assert.AreEqual(Ord(TPatternSuggestionKind.NewOption), Ord(mGroup.Suggestion.Kind));
     Assert.AreEqual('allowFileReadFallback', mGroup.Suggestion.Option);
   finally
     mPatterns.Free;
@@ -443,7 +443,7 @@ begin
     AddSetBounds(mPatterns, 11);
     mGroup := mPatterns.Report(AnyOption)[0].Groups[0];
     Assert.AreEqual('number 640 in the call SetBounds#2', mGroup.Title);
-    Assert.IsTrue(mGroup.Suggestion.Kind = TPatternSuggestionKind.Option);
+    Assert.AreEqual(Ord(TPatternSuggestionKind.Option), Ord(mGroup.Suggestion.Kind));
     Assert.AreEqual('allowed', mGroup.Suggestion.Option);
     Assert.AreEqual('640', string.Join(',', mGroup.Suggestion.Values));
     Assert.AreEqual('[0, 1]', mGroup.Suggestion.DefaultJson);
@@ -462,7 +462,7 @@ begin
   try
     AddSetBounds(mPatterns, 11);
     mGroup := mPatterns.Report(NewOptionOnly)[0].Groups[0];
-    Assert.IsTrue(mGroup.Suggestion.Kind = TPatternSuggestionKind.ReportFalseAlarm);
+    Assert.AreEqual(Ord(TPatternSuggestionKind.ReportFalseAlarm), Ord(mGroup.Suggestion.Kind));
     Assert.IsFalse(mGroup.Suggestion.Applicable);
   finally
     mPatterns.Free;
@@ -486,7 +486,7 @@ begin
     end;
     mGroup := mPatterns.Report(NoOption)[0].Groups[0];
     Assert.AreEqual('folder Tests/Unit', mGroup.Title);
-    Assert.IsTrue(mGroup.Suggestion.Kind = TPatternSuggestionKind.Exclude);
+    Assert.AreEqual(Ord(TPatternSuggestionKind.Exclude), Ord(mGroup.Suggestion.Kind));
     Assert.AreEqual('Tests/Unit/**', mGroup.Suggestion.Values[0]);
     Assert.IsTrue(mGroup.Suggestion.Applicable);
   finally
@@ -615,7 +615,7 @@ begin
   try
     AddReadFallbacks(mPatterns, 12, '');
     mText := mPatterns.Render(TFindingsFormat.Json, NoOption);
-    Assert.IsTrue(Pos('{"patterns":[{"rule":"catch-all-without-raise","total":12', mText) = 1, mText);
+    Assert.AreEqual(1, Pos('{"patterns":[{"rule":"catch-all-without-raise","total":12', mText), mText);
     Assert.IsTrue(Pos('"key":"shape=result|access=file-read"', mText) > 0, mText);
     Assert.IsTrue(Pos('"count":12', mText) > 0, mText);
     Assert.IsTrue(Pos('"kind":"newOption","option":"allowFileReadFallback"', mText) > 0, mText);

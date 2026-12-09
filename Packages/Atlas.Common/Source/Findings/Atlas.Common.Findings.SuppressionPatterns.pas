@@ -316,7 +316,8 @@ end;
 function CommonWords(const AReasons: TArray<string>; ACases: Integer): string;
 var
   mCounts: TDictionary<string, Integer>;
-  mSeen, mWords: TList<string>;
+  mSeen, mListed: TDictionary<string, Boolean>;
+  mWords: TList<string>;
   mReason, mWord: string;
   mCount: Integer;
 begin
@@ -326,7 +327,8 @@ begin
     Exit;
   end;
   mCounts := TDictionary<string, Integer>.Create;
-  mSeen := TList<string>.Create;
+  mSeen := TDictionary<string, Boolean>.Create;
+  mListed := TDictionary<string, Boolean>.Create;
   mWords := TList<string>.Create;
   try
     for mReason in AReasons do
@@ -334,16 +336,17 @@ begin
       mSeen.Clear;
       for mWord in SplitString(mReason, ' ') do
       begin
-        if (mWord <> '') and not mSeen.Contains(mWord) then
+        if (mWord <> '') and not mSeen.ContainsKey(mWord) then
         begin
-          mSeen.Add(mWord);
+          mSeen.Add(mWord, True);
           if not mCounts.TryGetValue(mWord, mCount) then
           begin
             mCount := 0;
           end;
           mCounts.AddOrSetValue(mWord, mCount + 1);
-          if (not mWords.Contains(mWord)) and (mWords.Count < 4) then
+          if (mWords.Count < 4) and not mListed.ContainsKey(mWord) then
           begin
+            mListed.Add(mWord, True);
             mWords.Add(mWord);
           end;
         end;
@@ -359,6 +362,7 @@ begin
     Result := string.Join(' ', mWords.ToArray);
   finally
     mWords.Free;
+    mListed.Free;
     mSeen.Free;
     mCounts.Free;
   end;
@@ -448,6 +452,7 @@ function AllowedSuggestion(const ARule: string; const ACases: TArray<TSuppressio
 var
   mOption: TPatternOption;
   mValues: TList<string>;
+  mTaken: TDictionary<string, Boolean>;
   mCase: TSuppressionCase;
 begin
   mOption := LookupOf(ALookup, ARule, 'allowed');
@@ -457,11 +462,13 @@ begin
     Exit;
   end;
   mValues := TList<string>.Create;
+  mTaken := TDictionary<string, Boolean>.Create;
   try
     for mCase in ACases do
     begin
-      if not mValues.Contains(mCase.Features.Value) then
+      if not mTaken.ContainsKey(mCase.Features.Value) then
       begin
+        mTaken.Add(mCase.Features.Value, True);
         mValues.Add(mCase.Features.Value);
       end;
     end;
@@ -472,6 +479,7 @@ begin
     ASuggestion.DefaultJson := mOption.DefaultJson;
     ASuggestion.Text := cTexts[TPatternText.SuggestAllowed].Fmt([string.Join(', ', ASuggestion.Values)]);
   finally
+    mTaken.Free;
     mValues.Free;
   end;
 end;
