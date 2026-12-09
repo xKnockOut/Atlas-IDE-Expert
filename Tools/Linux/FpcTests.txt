@@ -1,7 +1,690 @@
 ﻿# Testunits, die Tools/Linux/Test-Fpc.sh unter Free Pascal übersetzt und ausführt.
 # Nur Units ohne Windows- und VCL-Bezug, deren Tests unter FPC vollständig grün sind.
-# Nicht aufgenommen, weil die FPC-RTL abweicht: Atlas.Text.Lines.Tests (SplitHelperDropsTrailingEmpty)
-# und die Common-Testunits, deren Regex-, Codepage- oder Dateisystemfälle unter FPC anders ausgehen.
+# Nicht aufgenommen, weil die FPC-RTL abweicht oder der Test nicht übersetzt: Atlas.Text.Lines.Tests
+# (SplitHelperDropsTrailingEmpty), die Common-Testunits, deren Regex-, Codepage- oder Dateisystemfälle unter FPC
+# anders ausgehen, und die übrigen in Tools/Linux/FpcTestsOffen.txt (mit Grund). Testunits mit Windows-Bezug
+# (Windows-Units, VCL, Open Tools API) laufen nur unter Delphi.
+
+# Bisher nur unter Delphi gelaufen, ohne Windows-Bezug und unter FPC grün (#3140); je Testunit einzeln geprüft
+# Adapters
+Adapters.Editing.SlashHost.Tests
+# Atlas.Common.Architecture
+Atlas.Common.Architecture.Adapters.GroupFiles.Tests
+Atlas.Common.Architecture.Comparison.Tests
+Atlas.Common.Architecture.Report.Tests
+Atlas.Common.Architecture.Service.Tests
+# Atlas.Common.Compiler
+Atlas.Common.Compiler.Backend.Tests
+Atlas.Common.Compiler.IdeBuild.Tests
+Atlas.Common.Compiler.Tests
+# Atlas.Common.Completion
+Atlas.Common.Completion.Request.Tests
+# Atlas.Common.Dfm
+Atlas.Common.Dfm.FormInfo.Tests
+# Atlas.Common.Diagnostics
+Atlas.Common.Diagnostics.Anonymity.Tests
+Atlas.Common.Diagnostics.BugReport.Tests
+Atlas.Common.Diagnostics.CrashReserve.Tests
+Atlas.Common.Diagnostics.CrashSkip.Tests
+# Atlas.Common.Documents
+Atlas.Common.Documents.ChangeTracker.Tests
+# Atlas.Common.Findings
+Atlas.Common.Findings.Memo.Tests
+# Atlas.Common.Hotspots
+Atlas.Common.Hotspots.Service.Tests
+# Atlas.Common.Index
+Atlas.Common.Index.Content.Tests
+Atlas.Common.Index.Extractor.Patterns.Tests
+Atlas.Common.Index.Files.Tests
+Atlas.Common.Index.IdeProject.Tests
+Atlas.Common.Index.LibraryUnits.Tests
+Atlas.Common.Index.Memory.Tests
+Atlas.Common.Index.NameFacts.Tests
+Atlas.Common.Index.NameIndex.Tests
+Atlas.Common.Index.ProcessFiles.Tests
+Atlas.Common.Index.PublishedMembers.Tests
+Atlas.Common.Index.Tests
+Atlas.Common.Index.TypeMembers.Tests
+Atlas.Common.Index.Usages.Tests
+Atlas.Common.Index.WorkDoneProgress.Tests
+# Atlas.Common.JsonRpc
+Atlas.Common.JsonRpc.LineTransport.Tests
+Atlas.Common.JsonRpc.RecentMessages.Tests
+# Atlas.Common.Metrics
+Atlas.Common.Metrics.Collector.Tests
+# Atlas.Common.Pascal
+Atlas.Common.Pascal.ActiveBranches.Tests
+Atlas.Common.Pascal.BodyDoc.Tests
+Atlas.Common.Pascal.ConditionalSyntax.Tests
+Atlas.Common.Pascal.HelperAncestors.Tests
+Atlas.Common.Pascal.IncludeDefines.Tests
+Atlas.Common.Pascal.LanguageGaps.Tests
+Atlas.Common.Pascal.Parser.Tests
+Atlas.Common.Pascal.TreeCache.Tests
+Atlas.Common.Pascal.VariantRecords.Tests
+# Atlas.Common.Projects
+Atlas.Common.Projects.PackageLocator.Tests
+Atlas.Common.Projects.Selection.Tests
+Atlas.Common.Projects.Tests
+Atlas.Common.Projects.UnitAliases.Tests
+Atlas.Common.Projects.UnitLookup.Tests
+# Atlas.Common.Query
+Atlas.Common.Query.Output.Tests
+Atlas.Common.Query.Requests.Tests
+# Atlas.Common.Semantics
+Atlas.Common.Semantics.Attributes.Tests
+Atlas.Common.Semantics.ConsideredUsed.Tests
+Atlas.Common.Semantics.ConstantValues.Tests
+Atlas.Common.Semantics.DocLoader.Tests
+Atlas.Common.Semantics.EnclosingTypes.Tests
+Atlas.Common.Semantics.ExpressionTypes.Tests
+Atlas.Common.Semantics.GenericLists.Tests
+Atlas.Common.Semantics.IfCase.Tests
+Atlas.Common.Semantics.Impact.Forms.Tests
+Atlas.Common.Semantics.Impact.Tests
+Atlas.Common.Semantics.InheritedMembers.Tests
+Atlas.Common.Semantics.NameResolver.LanguageFeatures.Tests
+Atlas.Common.Semantics.NameResolver.Parts.Tests
+Atlas.Common.Semantics.NameResolver.Tests
+Atlas.Common.Semantics.Namespaces.Tests
+Atlas.Common.Semantics.OwnedFields.Types.Tests
+Atlas.Common.Semantics.QualifiedNames.Tests
+Atlas.Common.Semantics.Recursion.Tests
+Atlas.Common.Semantics.ResolvedSignatures.Tests
+Atlas.Common.Semantics.SymbolPath.Calls.Tests
+Atlas.Common.Semantics.SymbolPath.Graph.Tests
+Atlas.Common.Semantics.SymbolPath.Nodes.Tests
+Atlas.Common.Semantics.SymbolPath.Search.Tests
+Atlas.Common.Semantics.SystemIntrinsics.Tests
+Atlas.Common.Semantics.TreeUnits.Tests
+Atlas.Common.Semantics.TypeIdentity.Tests
+Atlas.Common.Semantics.TypeInfoClasses.Tests
+Atlas.Common.Semantics.UsesUsage.Tests
+# Atlas.Common.Testing
+Atlas.Common.Testing.AffectedTests.Tests
+# Atlas.Core.Editor
+Atlas.Core.Editor.Commands.Tests
+# Atlas.Core.Notifications
+Atlas.Core.Notifications.Tests
+# Atlas.Core.VersionControl
+Atlas.Core.VersionControl.LineHistory.Tests
+# Atlas.IDE.Analysis
+Atlas.IDE.Analysis.RoleUnit.Template.Tests
+# Atlas.IDE.Assistants
+Atlas.IDE.Assistants.Access.InboxPace.Tests
+# Atlas.IDE.Base
+Atlas.IDE.Base.Core.BuildPipeline.Tests
+Atlas.IDE.Base.Core.FeatureTable.Tests
+Atlas.IDE.Base.Core.Generate.Gallery.Tests
+Atlas.IDE.Base.Core.Generate.GalleryItems.Tests
+Atlas.IDE.Base.Core.GhostSuggestions.Tests
+Atlas.IDE.Base.Core.LineChanges.Tests
+Atlas.IDE.Base.Core.ModuleHosting.Tests
+Atlas.IDE.Base.Core.Modules.Answer.Tests
+Atlas.IDE.Base.Core.Modules.FeatureParts.Tests
+Atlas.IDE.Base.Core.Modules.KnownPackages.Tests
+Atlas.IDE.Base.Core.Modules.Watch.Tests
+Atlas.IDE.Base.Core.Problems.RuleActions.Tests
+Atlas.IDE.Base.Core.Session.InsightManager.Tests
+Atlas.IDE.Base.Outline.Hosting.CrumbCardPlan.Tests
+Atlas.IDE.Base.Outline.Hosting.CrumbMenuPlan.Tests
+Atlas.IDE.Base.Outline.Hosting.NavigationOptionPlan.Tests
+Atlas.IDE.Base.Outline.Hosting.SectionEditPlan.Tests
+Atlas.IDE.Base.Peek.Hosting.Model.Tests
+Atlas.IDE.Base.Platform.CodeInsightKeys.Tests
+Atlas.IDE.Base.Platform.NavHistoryList.Tests
+Atlas.IDE.Base.UnitProfile.Hosting.Texts.Tests
+# Atlas.IDE.Bookmarks
+Atlas.IDE.Bookmarks.Marks.Ids.Tests
+# Atlas.IDE.Build
+Atlas.IDE.Build.CompilerSwitches.View.Tests
+Atlas.IDE.Build.Tasks.Commands.Tests
+Atlas.IDE.Build.Tasks.Hosting.OutputGroup.Tests
+Atlas.IDE.Build.Tasks.Matchers.Tests
+Atlas.IDE.Build.Tasks.PreBuild.Tests
+Atlas.IDE.Build.Tasks.Reports.Tests
+Atlas.IDE.Build.Tasks.Runs.Tests
+# Atlas.IDE.Debugger
+Atlas.IDE.Debugger.Debug.BreakpointSets.Tests
+Atlas.IDE.Debugger.Debug.BreakpointTags.Tests
+Atlas.IDE.Debugger.Debug.CallStack.Tests
+Atlas.IDE.Debugger.Debug.EventBreak.Tests
+Atlas.IDE.Debugger.Debug.ExceptionBanner.Tests
+Atlas.IDE.Debugger.Debug.ExceptionDialog.Tests
+Atlas.IDE.Debugger.Debug.Exceptions.Tests
+Atlas.IDE.Debugger.Debug.Hosting.LeaksView.Texts.Tests
+Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts.Tests
+Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts.Tests
+Atlas.IDE.Debugger.Debug.OwnCode.Tests
+Atlas.IDE.Debugger.Debug.RuntimeReport.Tests
+Atlas.IDE.Debugger.Debug.StepFilter.Tests
+Atlas.IDE.Debugger.Debug.StepInto.Tests
+Atlas.IDE.Debugger.Debug.Unavailable.Tests
+# Atlas.IDE.Designer
+Atlas.IDE.Designer.Forms.Anchors.Tests
+Atlas.IDE.Designer.Forms.ButtonBar.Tests
+Atlas.IDE.Designer.Forms.CodeLink.Tests
+Atlas.IDE.Designer.Forms.DefaultSizes.Tests
+Atlas.IDE.Designer.Forms.FitContainer.Tests
+Atlas.IDE.Designer.Forms.FitText.Tests
+Atlas.IDE.Designer.Forms.FontsColors.Tests
+Atlas.IDE.Designer.Forms.FormGrid.Tests
+Atlas.IDE.Designer.Forms.FormModel.Tests
+Atlas.IDE.Designer.Forms.FormTexts.Tests
+Atlas.IDE.Designer.Forms.Gaps.Tests
+Atlas.IDE.Designer.Forms.Groups.Tests
+Atlas.IDE.Designer.Forms.Hosting.ToolTexts.Tests
+Atlas.IDE.Designer.Forms.Hosting.ViewTexts.Tests
+Atlas.IDE.Designer.Forms.IconAlpha.Tests
+Atlas.IDE.Designer.Forms.InsertSpace.Tests
+Atlas.IDE.Designer.Forms.Layers.Tests
+Atlas.IDE.Designer.Forms.Layout.Tests
+Atlas.IDE.Designer.Forms.Measure.Tests
+Atlas.IDE.Designer.Forms.MultiResize.Tests
+Atlas.IDE.Designer.Forms.NameSuggest.Tests
+Atlas.IDE.Designer.Forms.NearAlign.Tests
+Atlas.IDE.Designer.Forms.Neighbours.Tests
+Atlas.IDE.Designer.Forms.PropertyPainter.Tests
+Atlas.IDE.Designer.Forms.PropertySearch.Tests
+Atlas.IDE.Designer.Forms.Scale.Tests
+Atlas.IDE.Designer.Forms.Similar.Tests
+Atlas.IDE.Designer.Forms.Usages.Tests
+# Atlas.IDE.Editor
+Atlas.IDE.Editor.Format.Log.Tests
+Atlas.IDE.Editor.Hover.Declaration.Tests
+Atlas.IDE.Editor.Hover.Hosting.Items.Tests
+Atlas.IDE.Editor.Hover.Tests
+Atlas.IDE.Editor.MultiCursor.Wrap.Tests
+Atlas.IDE.Editor.Outline.Hosting.Texts.Tests
+Atlas.IDE.Editor.Overview.Hosting.MinimapModel.Tests
+Atlas.IDE.Editor.Reassigned.Marks.Tests
+Atlas.IDE.Editor.Selection.JumpToMatch.Tests
+Atlas.IDE.Editor.Signature.Format.Tests
+Atlas.IDE.Editor.Toolbar.Hosting.Layout.Tests
+Atlas.IDE.Editor.Toolbar.ReturnPoint.Tests
+Atlas.IDE.Editor.Typing.BlockComment.Tests
+Atlas.IDE.Editor.Typing.CommentContinuation.Tests
+Atlas.IDE.Editor.Typing.LearnedSuggestions.Tests
+Atlas.IDE.Editor.Typing.NewLine.Tests
+Atlas.IDE.Editor.Typing.PatternContinuation.Tests
+Atlas.IDE.Editor.Typing.SmartIndent.Tests
+Atlas.IDE.Editor.Typing.StatementCompletion.Tests
+# Atlas.IDE.Help
+Atlas.IDE.Help.Topics.Links.Tests
+# Atlas.IDE.Rules
+Atlas.IDE.Rules.Baseline.Maintenance.Tests
+Atlas.IDE.Rules.BulkFix.Adapters.Fixer.Tests
+Atlas.IDE.Rules.BulkFix.Preview.Tests
+Atlas.IDE.Rules.CustomRule.Command.Tests
+Atlas.IDE.Rules.CustomRule.Layer.Tests
+Atlas.IDE.Rules.Ownership.Marks.Tests
+Atlas.IDE.Rules.RuleEditor.Table.Tests
+# Atlas.IDE.Search
+Atlas.IDE.Search.Find.Hosting.History.Tests
+Atlas.IDE.Search.Find.Matching.Tests
+Atlas.IDE.Search.Find.RoutineGroups.Tests
+Atlas.IDE.Search.Query.Model.Tests
+Atlas.IDE.Search.UnitSearch.Model.Tests
+Atlas.IDE.Search.UnitSearch.Sections.Tests
+Atlas.IDE.Search.UnitSearch.UseUnit.Tests
+# Atlas.IDE.Tests
+Atlas.IDE.Tests.Testing.AffectedHook.Tests
+Atlas.IDE.Tests.Testing.CoveredBy.Tests
+Atlas.IDE.Tests.Testing.Debug.Tests
+Atlas.IDE.Tests.Testing.Explorer.Tests
+Atlas.IDE.Tests.Testing.Hosting.LensLayout.Tests
+Atlas.IDE.Tests.Testing.LeakSetup.Tests
+Atlas.IDE.Tests.Testing.Lens.Tests
+Atlas.IDE.Tests.Testing.ListView.Tests
+Atlas.IDE.Tests.Testing.ProjectChoice.Tests
+Atlas.IDE.Tests.Testing.UnitMatch.Tests
+# Atlas.IDE.Tracker
+Atlas.IDE.Tracker.Issues.Attach.Tests
+Atlas.IDE.Tracker.Issues.Board.Tests
+Atlas.IDE.Tracker.Issues.Checklist.Tests
+Atlas.IDE.Tracker.Issues.CodeLinks.Tests
+Atlas.IDE.Tracker.Issues.Connections.Tests
+Atlas.IDE.Tracker.Issues.Files.Tests
+Atlas.IDE.Tracker.Issues.FlowMap.Tests
+Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.Tests
+Atlas.IDE.Tracker.Issues.Internals.GitHubJson.Tests
+Atlas.IDE.Tracker.Issues.Internals.YouTrackJson.Tests
+Atlas.IDE.Tracker.Issues.IssueCache.Tests
+Atlas.IDE.Tracker.Issues.Links.Tests
+Atlas.IDE.Tracker.Issues.Markdown.Tests
+Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests
+Atlas.IDE.Tracker.Issues.MyIssuesRules.Tests
+Atlas.IDE.Tracker.Issues.NewIssue.Tests
+Atlas.IDE.Tracker.Issues.NoticeText.Tests
+Atlas.IDE.Tracker.Issues.Notify.Tests
+Atlas.IDE.Tracker.Issues.PaletteSearch.Tests
+Atlas.IDE.Tracker.Issues.PaletteSearchPlan.Tests
+Atlas.IDE.Tracker.Issues.PathSuggestions.Tests
+Atlas.IDE.Tracker.Issues.Projects.Tests
+Atlas.IDE.Tracker.Issues.Providers.Changes.Tests
+Atlas.IDE.Tracker.Issues.Providers.Jenkins.Tests
+Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests
+Atlas.IDE.Tracker.Issues.Providers.Tests
+Atlas.IDE.Tracker.Issues.Queries.Tests
+Atlas.IDE.Tracker.Issues.QueryTest.Tests
+Atlas.IDE.Tracker.Issues.Reopened.Tests
+Atlas.IDE.Tracker.Issues.Review.Tests
+Atlas.IDE.Tracker.Issues.SettingsTables.Tests
+Atlas.IDE.Tracker.Issues.Sprint.Tests
+Atlas.IDE.Tracker.Issues.StartPlan.Tests
+Atlas.IDE.Tracker.Issues.TestFetch.Tests
+Atlas.IDE.Tracker.Issues.TimeLog.Tests
+Atlas.IDE.Tracker.Issues.TimeStore.Tests
+Atlas.IDE.Tracker.Issues.Workflow.Tests
+# Atlas.IDE.Welcome
+Atlas.IDE.Welcome.Page.Discover.Tests
+Atlas.IDE.Welcome.Page.Hosting.Flow.Tests
+Atlas.IDE.Welcome.Page.Hosting.Scroll.Tests
+Atlas.IDE.Welcome.Page.Layouts.Tests
+Atlas.IDE.Welcome.Page.QuickActionRuns.Tests
+Atlas.IDE.Welcome.Page.State.Tests
+Atlas.IDE.Welcome.Page.Tests
+Atlas.IDE.Welcome.Page.WhatsNew.Tests
+# Atlas.Plugin.Build
+Atlas.Plugin.Build.IdleGate.Tests
+Atlas.Plugin.Build.OpenBuildSettings.Tests
+Atlas.Plugin.Build.Target.Tests
+Atlas.Plugin.Build.Verdict.Tests
+# Atlas.Plugin.Commands
+Atlas.Plugin.Commands.CustomKeys.Tests
+Atlas.Plugin.Commands.KeyFallback.Tests
+Atlas.Plugin.Commands.KeyMap.Tests
+Atlas.Plugin.Commands.KeyScan.Tests
+Atlas.Plugin.Commands.Palette.Tests
+Atlas.Plugin.Commands.ShortcutTable.Tests
+Atlas.Plugin.Commands.ShortcutTips.Tests
+# Atlas.Plugin.Diagnostics
+Atlas.Plugin.Diagnostics.BugReport.Tests
+Atlas.Plugin.Diagnostics.Edition.Tests
+Atlas.Plugin.Diagnostics.Hangs.Tests
+Atlas.Plugin.Diagnostics.PluginReport.Tests
+Atlas.Plugin.Diagnostics.PluginTimings.Tests
+Atlas.Plugin.Diagnostics.Processes.Tests
+Atlas.Plugin.Diagnostics.StackRing.Tests
+Atlas.Plugin.Diagnostics.StartTimes.Tests
+Atlas.Plugin.Diagnostics.Teardown.Tests
+Atlas.Plugin.Diagnostics.Timing.Tests
+# Atlas.Plugin.Editor
+Atlas.Plugin.Editor.Conditionals.Tests
+Atlas.Plugin.Editor.Elements.Tests
+Atlas.Plugin.Editor.LineAnchor.Tests
+Atlas.Plugin.Editor.LineChanges.Tests
+Atlas.Plugin.Editor.MethodAnchor.Tests
+Atlas.Plugin.Editor.Sections.Tests
+Atlas.Plugin.Editor.TestUnit.Tests
+# Atlas.Plugin.EditorLines
+Atlas.Plugin.EditorLines.Ask.Tests
+# Atlas.Plugin.Files
+Atlas.Plugin.Files.ExternalChanges.Tests
+Atlas.Plugin.Files.ProcessLeftovers.Tests
+# Atlas.Plugin.Forms
+Atlas.Plugin.Forms.Changes.Tests
+# Atlas.Plugin.Generate
+Atlas.Plugin.Generate.Choice.Tests
+# Atlas.Plugin.GenerateMenu
+Atlas.Plugin.GenerateMenu.Entries.Tests
+Atlas.Plugin.GenerateMenu.FileTemplates.Tests
+Atlas.Plugin.GenerateMenu.Protocol.Tests
+# Atlas.Plugin.Localization
+Atlas.Plugin.Localization.Language.Tests
+# Atlas.Plugin.Lsp
+Atlas.Plugin.Lsp.AccessChains.Tests
+Atlas.Plugin.Lsp.Contract.Tests
+Atlas.Plugin.Lsp.Crashes.Tests
+Atlas.Plugin.Lsp.DataFlow.Tests
+Atlas.Plugin.Lsp.Framing.Tests
+Atlas.Plugin.Lsp.IdeMembers.Tests
+Atlas.Plugin.Lsp.IdeTypes.Tests
+Atlas.Plugin.Lsp.Progress.Tests
+Atlas.Plugin.Lsp.Session.Requests.Tests
+Atlas.Plugin.Lsp.Uris.Tests
+Atlas.Plugin.Lsp.WorkspaceEdits.Tests
+# Atlas.Plugin.Metrics
+Atlas.Plugin.Metrics.Values.Tests
+# Atlas.Plugin.Outline
+Atlas.Plugin.Outline.Conditionals.Tests
+Atlas.Plugin.Outline.DeclarationBlocks.Tests
+Atlas.Plugin.Outline.Interfaces.Tests
+Atlas.Plugin.Outline.MemberBlocks.Tests
+Atlas.Plugin.Outline.Overloads.Tests
+Atlas.Plugin.Outline.Regions.Tests
+Atlas.Plugin.Outline.Statements.Tests
+Atlas.Plugin.Outline.VisibilitySections.Tests
+# Atlas.Plugin.Problems
+Atlas.Plugin.Problems.InlineHints.Tests
+Atlas.Plugin.Problems.Refresh.Tests
+Atlas.Plugin.Problems.ScopeProjects.Tests
+# Atlas.Plugin.Projects
+Atlas.Plugin.Projects.Contract.Tests
+Atlas.Plugin.Projects.Matching.Tests
+Atlas.Plugin.Projects.UnitRename.Tests
+Atlas.Plugin.Projects.VersionControl.Tests
+# Atlas.Plugin.Registration
+Atlas.Plugin.Registration.Tests
+# Atlas.Plugin.Results
+Atlas.Plugin.Results.CallDiagram.Tests
+Atlas.Plugin.Results.DataFlow.Tests
+Atlas.Plugin.Results.Model.Tests
+Atlas.Plugin.Results.Plan.Tests
+Atlas.Plugin.Results.Todos.Tests
+# Atlas.Plugin.Settings
+Atlas.Plugin.Settings.EventBreakNames.Tests
+Atlas.Plugin.Settings.Exchange.Tests
+Atlas.Plugin.Settings.Experimental.Tests
+Atlas.Plugin.Settings.FolderList.Tests
+Atlas.Plugin.Settings.Groups.Tests
+Atlas.Plugin.Settings.JsonText.Tests
+Atlas.Plugin.Settings.ModuleSwitches.Tests
+Atlas.Plugin.Settings.OverviewKinds.Tests
+Atlas.Plugin.Settings.PageNames.Tests
+Atlas.Plugin.Settings.Parts.Tests
+Atlas.Plugin.Settings.ProblemsUpdate.Tests
+Atlas.Plugin.Settings.QueryMigration.Tests
+Atlas.Plugin.Settings.QuickToggles.Tests
+Atlas.Plugin.Settings.Renames.Tests
+Atlas.Plugin.Settings.RuleChecksNotice.Tests
+Atlas.Plugin.Settings.SchemaCheck.Tests
+Atlas.Plugin.Settings.Search.Tests
+Atlas.Plugin.Settings.StoreIo.Editing.Tests
+Atlas.Plugin.Settings.StoreIo.Issues.Tests
+Atlas.Plugin.Settings.StoreIo.PluginTimings.Tests
+Atlas.Plugin.Settings.StoreIo.Views.Tests
+Atlas.Plugin.Settings.StoreValues.Tests
+Atlas.Plugin.Settings.TeamFile.Tests
+Atlas.Plugin.Settings.ToolbarItems.Tests
+# Atlas.Plugin.Status
+Atlas.Plugin.Status.Server.Tests
+# Atlas.Plugin.StatusBar
+Atlas.Plugin.StatusBar.Content.Tests
+Atlas.Plugin.StatusBar.Layout.Tests
+# Atlas.Plugin.Style
+Atlas.Plugin.Style.Symbol.Tests
+Atlas.Plugin.Style.Tests
+# Atlas.Plugin.SymbolPath
+Atlas.Plugin.SymbolPath.Model.Tests
+# Atlas.Plugin.Toolbar
+Atlas.Plugin.Toolbar.Icons.Tests
+# Atlas.Plugin.Undo
+Atlas.Plugin.Undo.Names.Tests
+# Atlas.Plugin.Updates
+Atlas.Plugin.Updates.Install.Tests
+# Atlas.ToolsApi.Windows
+Atlas.ToolsApi.Windows.DockPlan.Tests
+# Atlas.VersionControl.Repository
+Atlas.VersionControl.Repository.BranchNames.Tests
+Atlas.VersionControl.Repository.BranchPlan.Tests
+Atlas.VersionControl.Repository.Internals.GitParser.Tests
+Atlas.VersionControl.Repository.Internals.SvnExternals.Tests
+Atlas.VersionControl.Repository.Internals.SvnLayout.Tests
+Atlas.VersionControl.Repository.Internals.SvnParser.Tests
+Atlas.VersionControl.Repository.Pull.Tests
+Atlas.VersionControl.Repository.ServerCheck.Tests
+Atlas.VersionControl.Repository.ToolCheck.Tests
+Atlas.VersionControl.Repository.WorkingCopies.Tests
+# Core
+Core.AffectedTests.Tests
+Core.Bootstrap.Tests
+Core.CommandLine.Tests
+Core.Commands.Tests
+Core.Compiler.Tests
+Core.CrashCases.Tests
+Core.Hotspots.Tests
+Core.Linter.Parts.Tests
+Core.VersionControlChanges.Tests
+Core.Workspace.Indexing.Tests
+Core.Workspace.Tests
+Core.WorkspaceGroup.Tests
+# Editing
+Editing.AccessorCreation.Tests
+Editing.AnonymousMethods.Protocol.Tests
+Editing.AssignmentSwap.Tests
+Editing.Bookmarks.Tests
+Editing.ClassActions.Tests
+Editing.ClassCommands.Tests
+Editing.CollectionCommands.Tests
+Editing.CompilerFixes.Protocol.Tests
+Editing.ComponentCommands.Tests
+Editing.ContextSnippets.Tests
+Editing.DatabaseCommands.Tests
+Editing.DeclarationCommands.Tests
+Editing.DocumentationCommands.Tests
+Editing.ErrorCommands.Tests
+Editing.ExplicitType.Tests
+Editing.ExpressionCommands.Tests
+Editing.ExtractInterface.Protocol.Tests
+Editing.ExtractSuperclass.Protocol.Tests
+Editing.FormMentions.Tests
+Editing.InlineAccessor.Protocol.Tests
+Editing.InvertBoolean.Protocol.Tests
+Editing.LearnedSuggestions.Protocol.Tests
+Editing.LearnedSuggestions.Tests
+Editing.MaintenanceCommands.Tests
+Editing.MethodOrder.Protocol.Tests
+Editing.MoveClass.Protocol.Tests
+Editing.MoveMember.Protocol.Tests
+Editing.MoveMember.Tests
+Editing.Overloads.Protocol.Tests
+Editing.ProjectCommands.Tests
+Editing.PromoteVariable.Protocol.Tests
+Editing.PropertyFromAccessors.Protocol.Tests
+Editing.RecordCommands.Tests
+Editing.RefactoringCommands.Tests
+Editing.Refactorings.Tests
+Editing.SlashCommands.Tests
+Editing.SlashMenu.Protocol.Tests
+Editing.SlashMenu.Tests
+Editing.TaskCommands.Tests
+Editing.TypeAlias.Protocol.Tests
+Editing.TypeCommands.Tests
+Editing.UnitRename.Protocol.Tests
+Editing.Unwrap.Protocol.Tests
+Editing.WinApiCommands.Tests
+Editing.WorkspaceChanges.Tests
+Editing.WrapCommands.Tests
+# Lsp
+Lsp.AccessChains.Tests
+Lsp.Architecture.Tests
+Lsp.Attributes.Tests
+Lsp.BulkFix.Tests
+Lsp.CodeLens.Tests
+Lsp.Commands.Tests
+Lsp.CompilerDirectives.Tests
+Lsp.Completion.Contexts.Tests
+Lsp.Completion.Directives.Tests
+Lsp.Completion.Handle.Tests
+Lsp.Completion.Hooks.Tests
+Lsp.Completion.InheritedCalls.Tests
+Lsp.Completion.Names.Tests
+Lsp.Completion.Postfix.Tests
+Lsp.CompletionAnonymous.Tests
+Lsp.CompletionAttributes.Tests
+Lsp.CompletionCollector.Tests
+Lsp.CompletionDebugDisplay.Tests
+Lsp.CompletionExceptions.Tests
+Lsp.CompletionGenerics.Tests
+Lsp.CompletionInherited.Tests
+Lsp.CompletionSameNames.Tests
+Lsp.CompletionSyntax.Tests
+Lsp.CompletionUses.Tests
+Lsp.CompletionWith.Tests
+Lsp.ConditionalSymbols.Tests
+Lsp.DebugDisplay.Tests
+Lsp.DebugUnavailable.Tests
+Lsp.DeepTrees.Tests
+Lsp.DfmPropertyRules.Tests
+Lsp.DiagnosticItems.Tests
+Lsp.Documentation.Tests
+Lsp.DocumentHighlights.Tests
+Lsp.EnumTables.Tests
+Lsp.EnumValueCommands.Tests
+Lsp.EventHandlers.Tests
+Lsp.ExitPoints.Tests
+Lsp.ExpressionCompletion.Tests
+Lsp.ExpressionType.Tests
+Lsp.Hotspots.Tests
+Lsp.Hover.Parts.Tests
+Lsp.Hover.UnitContents.Tests
+Lsp.HoverTypes.Tests
+Lsp.IdeUnits.Tests
+Lsp.IndexRefresh.Tests
+Lsp.InlayHints.Tests
+Lsp.InlineValues.Tests
+Lsp.InterfaceMethods.Tests
+Lsp.Internals.Debouncer.Tests
+Lsp.Internals.FormCache.Tests
+Lsp.LinkedEditing.Tests
+Lsp.Metrics.Tests
+Lsp.NestedOverloads.Tests
+Lsp.OverrideMarks.Tests
+Lsp.Protocol.Tests
+Lsp.Providers.IdeTypes.Tests
+Lsp.PullDiagnostics.Cache.Tests
+Lsp.PullDiagnostics.Tests
+Lsp.Reassigned.Tests
+Lsp.SemanticTokens.Tests
+Lsp.SignatureFormat.Tests
+Lsp.StepFilter.Tests
+Lsp.StepTargets.Tests
+Lsp.SymbolPath.Tests
+Lsp.UnitRelations.Tests
+Lsp.WorkspaceCheck.Tests
+# Mcp
+Mcp.CheckTools.Tests
+Mcp.DeadCodeTools.Tests
+Mcp.EditTools.Tests
+Mcp.StatusTools.Tests
+Mcp.Tools.Conventions.Tests
+# Platform
+Platform.Server.Tests
+# Replay.Player
+Replay.Player.Tests
+# Rules
+Rules.Builtin.Automation.Tests
+Rules.Builtin.Casts.Tests
+Rules.Builtin.Collections.Tests
+Rules.Builtin.CompilerHints.Tests
+Rules.Builtin.CompilerTraps.Tests
+Rules.Builtin.Conditions.Tests
+Rules.Builtin.Conditions.Values.Tests
+Rules.Builtin.Database.Tests
+Rules.Builtin.DeadCode.Tests
+Rules.Builtin.DebugDisplay.Tests
+Rules.Builtin.Declarations.Tests
+Rules.Builtin.DefaultProperty.Tests
+Rules.Builtin.Deprecated.Tests
+Rules.Builtin.DfmProperties.Tests
+Rules.Builtin.Directives.Tests
+Rules.Builtin.Expressions.Tests
+Rules.Builtin.Files.Tests
+Rules.Builtin.Flow.Tests
+Rules.Builtin.FormatArgs.Tests
+Rules.Builtin.FormReferences.Tests
+Rules.Builtin.Forms.Tests
+Rules.Builtin.FreeFields.Tests
+Rules.Builtin.Generics.Tests
+Rules.Builtin.Idioms.Tests
+Rules.Builtin.Inheritance.ClassReferences.Tests
+Rules.Builtin.Inlining.Tests
+Rules.Builtin.Jumps.Tests
+Rules.Builtin.Loops.Tests
+Rules.Builtin.MemberHiding.Tests
+Rules.Builtin.MethodWithoutSelf.Tests
+Rules.Builtin.Metrics.Tests
+Rules.Builtin.Ownership.Tests
+Rules.Builtin.Packages.Tests
+Rules.Builtin.Platform.Tests
+Rules.Builtin.Properties.Tests
+Rules.Builtin.PropertyRedeclaration.Tests
+Rules.Builtin.PublicMembers.Tests
+Rules.Builtin.Published.Tests
+Rules.Builtin.Recursion.Tests
+Rules.Builtin.Registration.Tests
+Rules.Builtin.RtlTypePatterns.Tests
+Rules.Builtin.SavedQueries.Tests
+Rules.Builtin.SharedState.Tests
+Rules.Builtin.Statements.Tests
+Rules.Builtin.StringAddress.Tests
+Rules.Builtin.StringConversions.Tests
+Rules.Builtin.Todos.Tests
+Rules.Builtin.TypeChecks.Tests
+Rules.Builtin.TypeDeclarations.Tests
+Rules.Builtin.TypedExpressions.Tests
+Rules.Builtin.TypeKinds.Tests
+Rules.Builtin.UnsafeCode.Tests
+Rules.Builtin.UnusedUses.Tests
+Rules.Builtin.Visibility.Tests
+Rules.BulkFixRules.Tests
+Rules.Catalog.Tests
+Rules.GoldenCorpus.Tests
+Rules.ManagedTypes.Tests
+# Shell.Composition
+Shell.Composition.AffectedTests.Tests
+Shell.Composition.Analysis.Tests
+Shell.Composition.AnalysisArea.Tests
+Shell.Composition.Baselines.Tests
+Shell.Composition.Capabilities.Tests
+Shell.Composition.ClientStart.Tests
+Shell.Composition.CodeActions.Tests
+Shell.Composition.CodeArea.Tests
+Shell.Composition.CommandArea.Tests
+Shell.Composition.CommandWiring.Tests
+Shell.Composition.Compile.Tests
+Shell.Composition.CompileSetup.Tests
+Shell.Composition.Completion.Tests
+Shell.Composition.Configuration.Tests
+Shell.Composition.Core.Tests
+Shell.Composition.CoreWiring.Tests
+Shell.Composition.CoveredBy.Tests
+Shell.Composition.DfmPropertyRules.Tests
+Shell.Composition.DiagnosticsArea.Tests
+Shell.Composition.Directives.Tests
+Shell.Composition.DocumentEvents.Tests
+Shell.Composition.Editing.Tests
+Shell.Composition.EditingArea.Tests
+Shell.Composition.EditorCommands.Tests
+Shell.Composition.FeatureWiring.Tests
+Shell.Composition.FileChanges.Tests
+Shell.Composition.FileOptions.Tests
+Shell.Composition.Ide.Tests
+Shell.Composition.IdeArea.Tests
+Shell.Composition.IndexArea.Tests
+Shell.Composition.LeakCandidates.Tests
+Shell.Composition.LeakSetup.Tests
+Shell.Composition.LinterRules.Tests
+Shell.Composition.Navigation.Tests
+Shell.Composition.Overviews.Tests
+Shell.Composition.Parts.Tests
+Shell.Composition.Platform.Tests
+Shell.Composition.Protocol.Tests
+Shell.Composition.ProtocolWiring.Tests
+Shell.Composition.Refactorings.Parts.Tests
+Shell.Composition.Refactorings.Tests
+Shell.Composition.RuleContext.Tests
+Shell.Composition.RuntimeReport.Tests
+Shell.Composition.ServerCommands.Tests
+Shell.Composition.Session.Tests
+Shell.Composition.Settings.Tests
+Shell.Composition.Slash.Tests
+Shell.Composition.Sources.Tests
+Shell.Composition.Status.Tests
+Shell.Composition.Stdio.Tests
+Shell.Composition.TestUnits.Tests
+Shell.Composition.UnitSearch.Tests
+Shell.Composition.Workspaces.Tests
+# Shell.Instructions
+Shell.Instructions.Tests
+# Shell.Linter
+Shell.Linter.Tests
+# Shell.Mcp
+Shell.Mcp.Loading.Tests
+Shell.Mcp.ServerSetup.Tests
+# Shell.ReplayServer
+Shell.ReplayServer.Tests
 
 # Atlas.Text
 Atlas.Text.Anonymize.Tests
@@ -385,7 +1068,6 @@ Lsp.MeaningSearch.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
-Atlas.Common.Compiler.IdeBuild.Tests
 Mcp.BuildTools.Tests
 Mcp.CompilerMessageTools.Tests
 Mcp.IdeInbox.Tests
@@ -910,11 +1592,17 @@ Atlas.Plugin.Build.MessageReport.Tests
 Atlas.Plugin.Build.FollowUps.Tests
 Atlas.Plugin.Build.RoutineStarts.Tests
 Atlas.Plugin.Build.ErrorInsightCheck.Tests
+Atlas.Plugin.Build.InternalError.Tests
+Atlas.Plugin.Build.InternalFixMemory.Tests
+Atlas.Plugin.Build.FinishedListener.Tests
+Atlas.Plugin.Problems.TabMarks.Tests
 Atlas.IDE.Build.Messages.View.Tests
 Atlas.IDE.Build.Messages.Adapters.Listener.Tests
 Atlas.IDE.Build.Messages.Hosting.Texts.Tests
-Atlas.IDE.Build.ErrorInsight.Adapters.Listener.Tests
 Atlas.IDE.Build.ErrorInsight.Hosting.Texts.Tests
+Atlas.IDE.Build.InternalErrors.Dependents.Tests
+Atlas.IDE.Build.InternalErrors.Hosting.Texts.Tests
+Atlas.IDE.Build.TabMarkers.Hosting.Texts.Tests
 Atlas.Plugin.Build.LastMessages.Tests
 Atlas.Plugin.Editor.GutterColumn.Tests
 Atlas.IDE.Editor.ExpressionType.Answer.Tests
@@ -1176,13 +1864,11 @@ Atlas.IDE.Tests.Testing.Benchmark.Tests
 Atlas.IDE.Tests.Testing.SettingsFile.Tests
 Atlas.IDE.Tests.Testing.Traces.Tests
 Atlas.IDE.Tests.Testing.BenchmarkEval.Tests
-Atlas.IDE.Tests.Testing.Explorer.Tests
 Atlas.IDE.Tests.Testing.UnitScans.Tests
 Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
 Atlas.IDE.Tests.Testing.RestRun.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
-Atlas.IDE.Tests.Testing.Debug.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests
 Atlas.IDE.Tests.Testing.StatusField.Tests
 Atlas.IDE.Tests.Testing.CaseTable.Tests
@@ -1223,7 +1909,6 @@ Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
 Atlas.IDE.Build.Tasks.RunFlow.Tests
 Atlas.IDE.Build.Tasks.Steps.Tests
-Atlas.IDE.Build.Tasks.PreBuild.Tests
 Atlas.IDE.Build.Tasks.Definitions.Tests
 Atlas.IDE.Build.Tasks.Masks.Tests
 Atlas.IDE.Build.Tasks.SaveTrigger.Tests
@@ -1292,6 +1977,8 @@ Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests
 Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.Tests
+Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests

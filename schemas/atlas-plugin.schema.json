@@ -4277,6 +4277,37 @@
       "x-state": true,
       "x-issue": "#567"
     },
+    "BuildTabMarkers": {
+      "type": "string",
+      "enum": [
+        "all",
+        "compiler",
+        "off"
+      ],
+      "default": "all",
+      "description": "Marken an den Reitern des Editors: Eine Unit mit Fehlern bekommt eine rote Marke, eine mit Warnungen (ohne Fehler) eine gelbe; der Hinweis am Reiter nennt die Zahlen. all zählt Compilermeldungen und Atlas-Befunde mit Schweregrad Fehler oder Warnung, compiler nur die Meldungen des Compilers, off zeichnet nichts (die Reiter sehen aus wie ohne Atlas). Atlas zeichnet die Marken nur, wenn es das Steuerelement der Reiter sicher erkennt; sonst schaltet sich die Funktion ab.",
+      "x-key": "build.tabMarkers",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-control": "Auswahl",
+      "x-caption": "Marken an den Editor-Reitern",
+      "x-captionEn": "Marks on the editor tabs",
+      "x-issue": "#563",
+      "x-offValue": "off"
+    },
+    "BuildInternalErrorHelp": {
+      "type": "boolean",
+      "default": true,
+      "description": "Meldet der Compiler einen internen Fehler (F2084 „Internal error“, „Out of memory“ des Compilers), öffnet Atlas nach dem Build einen Dialog mit den Schritten, die meist helfen: DCUs der Unit und ihrer abhängigen Units löschen und neu bauen, Projekt bereinigen und vollständig neu bauen, IDE neu starten. Atlas merkt sich je Projekt, welcher Schritt geholfen hat, und schlägt ihn beim nächsten Mal zuerst vor. Aus = keine Erkennung, kein Dialog und kein Befehl „Hilfe bei internem Compilerfehler“.",
+      "x-key": "build.internalErrorHelp",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)",
+      "x-captionEn": "Offer help for internal compiler errors (dialog with steps)",
+      "x-issue": "#566"
+    },
     "WelcomePage": {
       "type": "boolean",
       "default": true,
@@ -6779,6 +6810,26 @@
       "x-captionEn": "Check the SDK of the target platform before building",
       "x-issue": "#2659",
       "x-parent": "buildPipeline.enabled"
+    },
+    "BuildDelivery": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "buildPipeline.delivery",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Befehl „Auslieferung prüfen“ anbieten",
+      "x-captionEn": "Offer the “Check delivery” command",
+      "x-issue": "#2661",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildDeliveryChecks": {
+      "type": "string",
+      "default": "",
+      "x-key": "buildPipeline.delivery.checks",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2661",
+      "x-parent": "buildPipeline.delivery"
     },
     "BuildDeploymentCheck": {
       "type": "string",
