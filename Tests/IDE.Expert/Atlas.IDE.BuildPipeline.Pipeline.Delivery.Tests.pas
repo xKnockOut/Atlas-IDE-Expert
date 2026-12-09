@@ -337,6 +337,11 @@ type
     constructor Create(APart: TAtlasDeliveryPart);
     destructor Destroy; override;
     function Make: TAtlasCompileEvents;
+    function SettingsOf: TAtlasDeliverySettings;
+    function InputOf(const AProject: TAtlasCompileProject; out AInput: TAtlasDeliveryInput): Boolean;
+    function ReportOf(const AInfo: TAtlasDeliveryRunInfo; AAsking: Boolean): string;
+    function StepOf(const AInfo: TAtlasDeliveryRunInfo; ARan: Boolean): TAtlasBuildStep;
+    procedure Ask(const AAsk: TAtlasGateOverrideAsk);
   end;
 
 const
@@ -380,37 +385,17 @@ begin
     end);
   mParticipant := TAtlasDeliveryParticipant.Create(Part,
     function(const AProject: TAtlasCompileProject): TAtlasDeliverySettings
-    var
-      mLevel: TAtlasGateLevel;
     begin
-      mLevel := TAtlasGateBranches.Resolve(nil, '', Gate);
-      Result := TAtlasDeliverySettings.ForSdk(Enabled, mLevel, OverrideOffered);
+      Result := SettingsOf;
     end,
     function(const AProject: TAtlasCompileProject; APart: TAtlasDeliveryPart; out AInput: TAtlasDeliveryInput): Boolean
     begin
-      Result := Readable;
-      AInput := Default(TAtlasDeliveryInput);
-      AInput.Project := AProject.FileName;
-      AInput.Configuration := AProject.Configuration;
-      AInput.Platform := AProject.Platform;
-      AInput.Sdk := Sdk;
-      AInput.Files := Files;
-      AInput.HasDeployment := HasDeployment;
-      AInput.Deployed := Deployed;
-      AInput.OutputFolder := OutputFolder;
+      Result := InputOf(AProject, AInput);
     end,
     function(const AProject: TAtlasCompileProject; const AInfo: TAtlasDeliveryRunInfo; const ALevel: TAtlasGateLevel;
       AAsking: Boolean): string
-    const
-      cAsking: array[Boolean] of string = ('N', 'Y');
     begin
-      ReportAsking := ReportAsking + cAsking[AAsking];
-      Reported := Reported + cOutcomeNames[AInfo.Outcome] + ':' + IntToStr(Length(AInfo.Findings)) + ' ';
-      Result := '';
-      if AInfo.Outcome = TAtlasDeliveryOutcome.Blocked then
-      begin
-        Result := Format('%d Befunde', [Length(AInfo.Findings)]);
-      end;
+      Result := ReportOf(AInfo, AAsking);
     end,
     function(const APath: string): Boolean
     begin
@@ -422,13 +407,8 @@ begin
     end);
   mParticipant.OnStep :=
     function(const AInfo: TAtlasDeliveryRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep
-    const
-      cResults: array[Boolean] of TAtlasBuildStepResult = (TAtlasBuildStepResult.Passed,
-        TAtlasBuildStepResult.Cancelled);
     begin
-      Steps := Steps + Format('%s/%d/%s ', [cOutcomeNames[AInfo.Outcome], Length(AInfo.Findings), BoolToStr(ARan, True)]);
-      Result := TAtlasBuildStep.Make('delivery', 'Schritt', cResults[AInfo.Outcome = TAtlasDeliveryOutcome.Blocked],
-        IntToStr(Length(AInfo.Findings)));
+      Result := StepOf(AInfo, ARan);
     end;
   mParticipant.OnAddStep :=
     procedure(const AProject: TAtlasCompileProject; const AStep: TAtlasBuildStep)
@@ -438,21 +418,67 @@ begin
   mParticipant.Grants := Grants;
   mParticipant.OnBlocked :=
     procedure(const AAsk: TAtlasGateOverrideAsk)
-    var
-      mKind: TAtlasProjectGateKind;
     begin
-      Asked := Asked + Format('%d %s', [AAsk.Count, BoolToStr(AAsk.Source = TAtlasGateOverrideSource.Delivery, True)]);
-      for mKind in AAsk.Kinds do
-      begin
-        Asked := Asked + Format(' %s=%d', [mKind.Rule, mKind.Count]);
-      end;
-      Asked := Asked + ' | ';
+      Ask(AAsk);
     end;
   if CancelFirst then
   begin
     Result.Add(TCancelEverything.Create);
   end;
   Result.Add(mParticipant);
+end;
+
+function TDeliveryRun.SettingsOf: TAtlasDeliverySettings;
+begin
+  Result := TAtlasDeliverySettings.ForSdk(Enabled, TAtlasGateBranches.Resolve(nil, '', Gate), OverrideOffered);
+end;
+
+function TDeliveryRun.InputOf(const AProject: TAtlasCompileProject; out AInput: TAtlasDeliveryInput): Boolean;
+begin
+  Result := Readable;
+  AInput := Default(TAtlasDeliveryInput);
+  AInput.Project := AProject.FileName;
+  AInput.Configuration := AProject.Configuration;
+  AInput.Platform := AProject.Platform;
+  AInput.Sdk := Sdk;
+  AInput.Files := Files;
+  AInput.HasDeployment := HasDeployment;
+  AInput.Deployed := Deployed;
+  AInput.OutputFolder := OutputFolder;
+end;
+
+function TDeliveryRun.ReportOf(const AInfo: TAtlasDeliveryRunInfo; AAsking: Boolean): string;
+const
+  cAsking: array[Boolean] of string = ('N', 'Y');
+begin
+  ReportAsking := ReportAsking + cAsking[AAsking];
+  Reported := Reported + cOutcomeNames[AInfo.Outcome] + ':' + IntToStr(Length(AInfo.Findings)) + ' ';
+  Result := '';
+  if AInfo.Outcome = TAtlasDeliveryOutcome.Blocked then
+  begin
+    Result := Format('%d Befunde', [Length(AInfo.Findings)]);
+  end;
+end;
+
+function TDeliveryRun.StepOf(const AInfo: TAtlasDeliveryRunInfo; ARan: Boolean): TAtlasBuildStep;
+const
+  cResults: array[Boolean] of TAtlasBuildStepResult = (TAtlasBuildStepResult.Passed, TAtlasBuildStepResult.Cancelled);
+begin
+  Steps := Steps + Format('%s/%d/%s ', [cOutcomeNames[AInfo.Outcome], Length(AInfo.Findings), BoolToStr(ARan, True)]);
+  Result := TAtlasBuildStep.Make('delivery', 'Schritt', cResults[AInfo.Outcome = TAtlasDeliveryOutcome.Blocked],
+    IntToStr(Length(AInfo.Findings)));
+end;
+
+procedure TDeliveryRun.Ask(const AAsk: TAtlasGateOverrideAsk);
+var
+  mKind: TAtlasProjectGateKind;
+begin
+  Asked := Asked + Format('%d %s', [AAsk.Count, BoolToStr(AAsk.Source = TAtlasGateOverrideSource.Delivery, True)]);
+  for mKind in AAsk.Kinds do
+  begin
+    Asked := Asked + Format(' %s=%d', [mKind.Rule, mKind.Count]);
+  end;
+  Asked := Asked + ' | ';
 end;
 
 { TAtlasDeliveryParticipantTests }
