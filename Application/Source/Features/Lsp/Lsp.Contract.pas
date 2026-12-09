@@ -303,6 +303,31 @@ type
       out AError: string): Boolean;
   end;
 
+  /// <summary>Vorschlag für eine Regel aus dem Code an einer Stelle (#2609, atlas.server.ruleExample). Kind: none,
+  /// symbol (forbidden-symbol) oder uses (forbidden-uses).</summary>
+  TLspRuleExampleSuggestion = record
+    Kind: string;
+    /// <summary>Symbol: voll qualifizierter Name; uses: Name der Unit.</summary>
+    Name: string;
+    /// <summary>Name wie im Code geschrieben.</summary>
+    Written: string;
+    /// <summary>routine, type, constant, field, property, enumValue; '' = jede Art.</summary>
+    SymbolKind: string;
+    /// <summary>Literal oder nil als erstes Argument des Aufrufs; '' ohne.</summary>
+    FirstArgument: string;
+    Overloads: Integer;
+    DeclaringUnit: string;
+  end;
+
+  /// <summary>Vorschlag einer Regel aus dem Code für atlas.server.ruleExample (#2609); der Host fragt die Prüfregeln.
+  /// </summary>
+  ILspRuleExample = interface
+    ['{B7E4A190-5D2C-4F83-A16B-83C0D9E52F71}']
+    /// <summary>Vorschlag für Zeile und Zeichen (ab 0) in AFileName; False (Kind none) ohne.</summary>
+    function Suggest(const AFileName: string; ALine, ACharacter: Integer;
+      out ASuggestion: TLspRuleExampleSuggestion): Boolean;
+  end;
+
   /// <summary>Text von atlas.server.findingsPrompt (#2570); der Host fragt die Prüfregeln.</summary>
   ILspFindingsPrompt = interface
     ['{E37C5400-D146-4F02-A9CD-7215525CC752}']
