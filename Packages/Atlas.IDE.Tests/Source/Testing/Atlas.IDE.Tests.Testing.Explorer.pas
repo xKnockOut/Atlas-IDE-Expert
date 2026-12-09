@@ -195,6 +195,10 @@ type
     /// </summary>
     class function ShuffleNames(const AUnits: TArray<TAtlasTestUnitInput>; const ANodes: TArray<TAtlasTestNode>;
       const AChosen: TArray<Integer>): TArray<string>; static;
+    /// <summary>Namen für „Benchmark messen“ (#2622): die Benchmarks mit der Kategorie ACategory unter den gewählten
+    /// Knoten, ohne doppelte; leer ohne Benchmark.</summary>
+    class function BenchmarkNames(const AUnits: TArray<TAtlasTestUnitInput>; const ANodes: TArray<TAtlasTestNode>;
+      const AChosen: TArray<Integer>; const ACategory: string): TArray<string>; static;
   end;
 
 implementation
@@ -205,6 +209,7 @@ uses
   System.Math,
   System.Generics.Defaults,
   System.Generics.Collections,
+  Atlas.IDE.Tests.Testing.Benchmark,
   Atlas.IDE.Tests.Testing.Durations,
   Atlas.IDE.Tests.Testing.AssertLine,
   Atlas.IDE.Tests.Testing.Stale,
@@ -1017,6 +1022,29 @@ begin
     mNode := ANodes[mIndex];
     Result := Result + TAtlasTestShuffle.SingleNames(AUnits[mNode.UnitIndex].Found, mNode.FixtureIndex,
       mNode.TestIndex, mNode.CaseIndex);
+  end;
+end;
+
+class function TAtlasTestExplorerChoice.BenchmarkNames(const AUnits: TArray<TAtlasTestUnitInput>;
+  const ANodes: TArray<TAtlasTestNode>; const AChosen: TArray<Integer>; const ACategory: string): TArray<string>;
+var
+  mIndex: Integer;
+  mNode: TAtlasTestNode;
+  mName: string;
+begin
+  Result := nil;
+  for mIndex in AChosen do
+  begin
+    mNode := ANodes[mIndex];
+    for mName in TAtlasBenchmarkTargets.Names(AUnits[mNode.UnitIndex].Found, mNode.FixtureIndex, mNode.TestIndex,
+      mNode.CaseIndex, ACategory) do
+    begin
+      // Ein Knoten unter einem ebenfalls gewählten zählt nicht doppelt.
+      if IndexText(mName, Result) < 0 then
+      begin
+        Result := Result + [mName];
+      end;
+    end;
   end;
 end;
 

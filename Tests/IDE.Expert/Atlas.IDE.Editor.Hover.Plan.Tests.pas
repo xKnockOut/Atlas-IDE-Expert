@@ -240,6 +240,7 @@ begin
   Assert.AreEqual('rule.fix', TAtlasHoverPlan.ProblemActionTag(TAtlasHoverProblemAction.Fix, 0));
   Assert.AreEqual('related:2', TAtlasHoverPlan.ProblemActionTag(TAtlasHoverProblemAction.Related, 2));
   Assert.AreEqual('test.compare', TAtlasHoverPlan.ProblemActionTag(TAtlasHoverProblemAction.Compare, 0));
+  Assert.AreEqual('path.show', TAtlasHoverPlan.ProblemActionTag(TAtlasHoverProblemAction.ShowPath, 0));
   Assert.AreEqual('', TAtlasHoverPlan.ProblemActionTag(TAtlasHoverProblemAction.Example, 0));
 end;
 

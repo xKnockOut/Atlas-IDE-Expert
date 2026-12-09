@@ -33,7 +33,9 @@
 //   der Methode (alle Fälle) an der Deklaration. Mit „Test debuggen“
 //   (TestDebug, #585) folgt je Marke ein zweiter Knopf: „Debuggen“. Ist der Test
 //   mit erwartetem und erhaltenem Wert fehlgeschlagen (tests.compare, #1779),
-//   folgt „Vergleichen“.
+//   folgt „Vergleichen“. An einem Test oder einer Fixture mit der Kategorie aus tests.benchmark.category
+//   (#2622, Atlas.IDE.Tests.Testing.BenchmarkRun) folgt „Benchmark messen“; nach der Messung steht an der Marke
+//   „Median 2,12 s ±0,05“, während sie läuft „Benchmark läuft … 3/8“, bis zum nächsten Lauf.
 // - Klick: „Test ausführen“ startet den Test, den Fall bzw. alle
 //   Tests der Fixture im Testprojekt der Unit (--run mit den Namen aus
 //   Atlas.Text.DUnitX, [TestCase] je Fall); „Debuggen“ startet ihn im
@@ -98,18 +100,26 @@ type
     FQueries: TAtlasTestStateQueries;
     FState: TAtlasTestUnitState;
     FMarks: TArray<TAtlasTestLensMark>;
+    /// <summary>Je Marke: Gehört ein Benchmark dazu (#2622)? Gilt für den gelesenen Stand; leer ohne Haken Measure.
+    /// </summary>
+    FBenchmarks: TArray<Boolean>;
     FVersion: Integer;
     FShowing: Boolean;
     procedure Scan;
     /// <summary>Veraltete (#1770) und wackelnde Tests (#1773) des gelesenen Stands neu bestimmen.</summary>
     procedure UpdateStale;
+    /// <summary>FBenchmarks für die Marken FMarks bestimmen (Kategorie der atlas.json aus tests.benchmark.category).
+    /// </summary>
+    procedure FindBenchmarks(const AFound: TDUnitXUnit);
     procedure Clear;
     /// <summary>Beschriftung der Marke und Stand ihrer Tests (Farbe); AWarn: gelb (langsam oder Leck).</summary>
     function Caption(const AMark: TAtlasTestLensMark; out AStatus: TAtlasTestStatus; out AStale,
       AWarn: Boolean): string;
-    /// <summary>„Debuggen“ (#585), an einer fehlgeschlagenen Marke (AFailed) „Vergleichen“ (#1779) und an einer
-    /// Methode mit [TestCase] „Tabelle“ (#1879).</summary>
-    procedure AddButtons(const AMark: TAtlasTestLensMark; AFailed: Boolean; var AItem: TAtlasTestLensItem);
+    /// <summary>„Debuggen“ (#585), an einer fehlgeschlagenen Marke (AFailed) „Vergleichen“ (#1779), an einer
+    /// Methode mit [TestCase] „Tabelle“ (#1879) und an einer Marke mit Benchmarks (ABenchmark) „Benchmark messen“
+    /// (#2622).</summary>
+    procedure AddButtons(const AMark: TAtlasTestLensMark; AFailed, ABenchmark: Boolean;
+      var AItem: TAtlasTestLensItem);
   public
     /// <summary>ATests und ADebugger gehören dem Aufrufer und leben länger als dieser Ablauf; AQueries nennt die
     /// Tests mit veraltetem Ergebnis (#1770) und die wackelnden (#1773, je nil = keine), ACompare den Knopf
@@ -137,6 +147,7 @@ uses
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Settings.Access,
   Atlas.Text.Lines,
+  Atlas.IDE.Tests.Testing.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.IDE.Tests.Testing.Texts;
 
@@ -216,6 +227,7 @@ begin
   FUnitName := '';
   FFound := Default(TDUnitXUnit);
   FState := Default(TAtlasTestUnitState);
+  FBenchmarks := nil;
   FScannedFile := '';
   FScannedText := '';
   if FShowing then
@@ -241,10 +253,30 @@ begin
     Exit;
   end;
   FMarks := mMarks;
+  FindBenchmarks(mFound);
   UpdateStale;
   FShowing := Length(mMarks) > 0;
   FVersion := FTests.Version;
   TAtlasCalls.Call(FRepaint);
+end;
+
+procedure TAtlasTestsLensMarks.FindBenchmarks(const AFound: TDUnitXUnit);
+var
+  mCategory: string;
+  mIndex: Integer;
+begin
+  FBenchmarks := nil;
+  if not Assigned(FCompare.Measure) then
+  begin
+    Exit;
+  end;
+  mCategory := TAtlasBenchmarkTargets.CategoryOfFile(FFileName);
+  SetLength(FBenchmarks, Length(FMarks));
+  for mIndex := 0 to High(FMarks) do
+  begin
+    FBenchmarks[mIndex] := TAtlasBenchmarkTargets.AppliesTo(AFound, FMarks[mIndex].Selection.Fixture,
+      FMarks[mIndex].Selection.Method, mCategory);
+  end;
 end;
 
 function TAtlasTestsLensMarks.Wanted: Boolean;
@@ -307,16 +339,16 @@ begin
   Result := ATally.WithDuration(ACaption, mSlowMs, mTexts, ASlow);
 end;
 
-/// <summary>Ergebnis einer Serie an der Marke (#1782, Haken Series): Beschriftung und Stand (gemischt gelb wie
-/// Partial); False ohne Serie für diese Marke.</summary>
-function SeriesCaption(const AHooks: TAtlasTestCompareHooks; const ASelection: TAtlasTestSelection;
+/// <summary>Ergebnis einer Serie an der Marke (#1782, Haken Series bzw. #2622, Haken BenchmarkMark): Beschriftung
+/// und Stand (gemischt gelb wie Partial); False ohne Serie für diese Marke.</summary>
+function SeriesCaption(const AMarkOf: TAtlasTestSeriesMarkFunc; const ASelection: TAtlasTestSelection;
   out ACaption: string; out AStatus: TAtlasTestStatus): Boolean;
 var
   mMark: TAtlasTestSeriesMark;
 begin
   AStatus := TAtlasTestStatus.Unknown;
   mMark := Default(TAtlasTestSeriesMark);
-  Result := Assigned(AHooks.Series) and AHooks.Series(ASelection, mMark);
+  Result := Assigned(AMarkOf) and AMarkOf(ASelection, mMark);
   ACaption := mMark.Caption;
   if Result then
   begin
@@ -359,8 +391,10 @@ begin
   AStatus := TAtlasTestStatus.Unknown;
   AStale := False;
   AWarn := False;
-  // Serie (#1782): während und nach ihr steht ihr Ergebnis an der Marke, bis zum nächsten Lauf.
-  if SeriesCaption(FCompare, AMark.Selection, Result, AStatus) then
+  // Serie (#1782) bzw. Benchmark-Messung (#2622): während und nach ihr steht ihr Ergebnis an der Marke, bis zum
+  // nächsten Lauf.
+  if SeriesCaption(FCompare.Series, AMark.Selection, Result, AStatus) or
+    SeriesCaption(FCompare.BenchmarkMark, AMark.Selection, Result, AStatus) then
   begin
     Exit;
   end;
@@ -437,7 +471,7 @@ begin
   end;
 end;
 
-procedure TAtlasTestsLensMarks.AddButtons(const AMark: TAtlasTestLensMark; AFailed: Boolean;
+procedure TAtlasTestsLensMarks.AddButtons(const AMark: TAtlasTestLensMark; AFailed, ABenchmark: Boolean;
   var AItem: TAtlasTestLensItem);
 begin
   // Nicht während eines Laufs.
@@ -459,6 +493,11 @@ begin
   begin
     AItem.Pills[TAtlasTestLensButton.Table].Caption := CasesCaption(FTests, FUnitName, AMark.Selection,
       AMark.Expected);
+  end;
+  // „Benchmark messen“ (#2622) an Test oder Fixture mit der Kategorie aus tests.benchmark.category.
+  if ABenchmark then
+  begin
+    AItem.Pills[TAtlasTestLensButton.Benchmark].Caption := TAtlasTestsStrings.Text(TAtlasTestsTextId.BenchmarkLens);
   end;
 end;
 
@@ -486,20 +525,47 @@ begin
   // Veraltet (#1770): alter Stand grau und kursiv.
   Result.Italic := mStale;
   // „Debuggen“ (#585) und „Vergleichen“ (#1779, nur fehlgeschlagen und nicht veraltet) rechts daneben.
-  AddButtons(FMarks[AIndex], TAtlasTestLens.Comparable(mStatus, mStale), Result);
+  AddButtons(FMarks[AIndex], TAtlasTestLens.Comparable(mStatus, mStale), (AIndex <= High(FBenchmarks)) and
+    FBenchmarks[AIndex], Result);
 end;
 
-/// <summary>Handlung des Knopfs AButton an der Marke AMark: ausführen, debuggen, vergleichen oder Tabelle öffnen.
-/// </summary>
+/// <summary>Aktion mit AHook für die Auswahl ASelection; ohne Haken nichts.</summary>
+function SelectionAction(const AHook: TAtlasTestSelectionAction; const ASelection: TAtlasTestSelection): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      if Assigned(AHook) then
+      begin
+        AHook(ASelection);
+      end;
+    end;
+end;
+
+/// <summary>Aktion mit AHook für die Datei AFileName und die Auswahl ASelection; ohne Haken nichts.</summary>
+function FileAction(const AHook: TAtlasTestFileAction; const AFileName: string;
+  const ASelection: TAtlasTestSelection): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      if Assigned(AHook) then
+      begin
+        AHook(AFileName, ASelection);
+      end;
+    end;
+end;
+
+/// <summary>Handlung des Knopfs AButton an der Marke AMark: ausführen, debuggen, vergleichen, Tabelle öffnen oder
+/// Benchmark messen (#2622, Haken Measure von AHooks).</summary>
 function ClickAction(AButton: TAtlasTestLensButton; ADebugger: TAtlasIdeTestDebugger;
-  const AShow: TAtlasTestSelectionAction; const AOnTable: TAtlasTestsLensTableProc; const AFileName: string;
+  const AHooks: TAtlasTestCompareHooks; const AOnTable: TAtlasTestsLensTableProc; const AFileName: string;
   const AMark: TAtlasTestLensMark): TProc;
 var
   mSelection: TAtlasTestSelection;
   mLine: Integer;
   mFileName: string;
   mDebugger: TAtlasIdeTestDebugger;
-  mShow: TAtlasTestSelectionAction;
   mOnTable: TAtlasTestsLensTableProc;
 begin
   // Nur Kopien einfangen, keine Parameter.
@@ -507,7 +573,6 @@ begin
   mLine := AMark.Line;
   mFileName := AFileName;
   mDebugger := ADebugger;
-  mShow := AShow;
   mOnTable := AOnTable;
   case AButton of
     TAtlasTestLensButton.Debug:
@@ -517,14 +582,7 @@ begin
           mDebugger.Debug(mFileName, mSelection);
         end;
     TAtlasTestLensButton.Compare:
-      Result :=
-        procedure
-        begin
-          if Assigned(mShow) then
-          begin
-            mShow(mSelection);
-          end;
-        end;
+      Result := SelectionAction(AHooks.Show, mSelection);
     TAtlasTestLensButton.Table:
       Result :=
         procedure
@@ -534,6 +592,8 @@ begin
             mOnTable(mFileName, mLine);
           end;
         end;
+    TAtlasTestLensButton.Benchmark:
+      Result := FileAction(AHooks.Measure, mFileName, mSelection);
   else
     Result :=
       procedure
@@ -572,7 +632,7 @@ begin
   end;
   // Erst nach dem Mausereignis: der Editor setzt sonst den Cursor danach; die Tabelle ist modal. Der Ablauf lebt
   // kürzer als Läufer, Debugger-Teil, Vergleich und Tabelle: Lebt er noch, leben auch sie.
-  QueueAction(FAliveRef, ClickAction(AButton, FDebugger, FCompare.Show, FOnTable, FScannedFile, FMarks[AIndex]));
+  QueueAction(FAliveRef, ClickAction(AButton, FDebugger, FCompare, FOnTable, FScannedFile, FMarks[AIndex]));
 end;
 
 end.

@@ -42,6 +42,8 @@ type
   /// <summary>Gilt etwas für die Auswahl ASelection?</summary>
   TAtlasTestSelectionCheck = reference to function(const ASelection: TAtlasTestSelection): Boolean;
   TAtlasTestSelectionAction = reference to procedure(const ASelection: TAtlasTestSelection);
+  /// <summary>Handlung für die Auswahl ASelection der Testunit AFileName.</summary>
+  TAtlasTestFileAction = reference to procedure(const AFileName: string; const ASelection: TAtlasTestSelection);
   TAtlasTestSelectionText = reference to function(const ASelection: TAtlasTestSelection): string;
   /// <summary>Ergebnis einer Serie an einer Marke (#1782).</summary>
   TAtlasTestSeriesMark = record
@@ -59,12 +61,16 @@ type
   /// <summary>Knopf „Vergleichen“ der Testmarke (#1779): Gibt es erwartet und erhalten zur Auswahl, Fenster
   /// zeigen. Ohne Zuweisung kein Knopf. Caption: Text des Knopfs (Vergleichsdateien #1881); nil = „Vergleichen“.
   /// Series: Ergebnis einer Serie statt des letzten Laufs an der Marke (#1782); nil = keins. Steht hier, weil die
-  /// Lens alle Haken der Marke über diesen Record bekommt.</summary>
+  /// Lens alle Haken der Marke über diesen Record bekommt. Benchmark (#2622): Measure startet die Messung (Knopf
+  /// „Benchmark messen“ an Marken mit Benchmarks), BenchmarkMark ist der Stand während und nach der Messung (Median
+  /// und Streuung); je nil = kein Knopf bzw. keine Marke.</summary>
   TAtlasTestCompareHooks = record
     CanCompare: TAtlasTestSelectionCheck;
     Show: TAtlasTestSelectionAction;
     Caption: TAtlasTestSelectionText;
     Series: TAtlasTestSeriesMarkFunc;
+    Measure: TAtlasTestFileAction;
+    BenchmarkMark: TAtlasTestSeriesMarkFunc;
   end;
 
 {$SCOPEDENUMS ON}

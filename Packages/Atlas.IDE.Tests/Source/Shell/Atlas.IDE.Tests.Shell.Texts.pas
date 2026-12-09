@@ -45,7 +45,9 @@ type
     // Fenster „Atlas-Tests“ bei Fehlschlägen öffnen (#2467).
     SettingsTestsWindowOnFailure,
     // Zeitgrenze je Test (#2397).
-    SettingsTestsTestTimeout, ActivityTests);
+    SettingsTestsTestTimeout, ActivityTests,
+    // Benchmarks mit Wiederholungen, Median und Streuung (#2622).
+    BenchmarkCommand, SettingsTestsBenchmarkRuns);
 
   TAtlasTestsShellTexts = class
   public
@@ -145,7 +147,9 @@ const
      'Symbole des Mutationslaufs im Editor anzeigen',
      'Bei Fehlschlägen von selbst öffnen',
      'Zeitgrenze je Test (Sekunden, 0 = aus)',
-     'Tests'),
+     'Tests',
+     'Benchmark messen',
+     'Läufe je Benchmark-Messung (nach dem Aufwärmlauf)'),
     ('Run tests',
      'Re-run failed tests',
      'Debug test at cursor',
@@ -229,7 +233,9 @@ const
      'Show mutation testing marks in the editor',
      'Open automatically when tests fail',
      'Time limit per test (seconds, 0 = off)',
-     'Tests'));
+     'Tests',
+     'Measure benchmark',
+     'Runs per benchmark measurement (after the warm-up run)'));
 
 { TAtlasTestsShellTexts }
 

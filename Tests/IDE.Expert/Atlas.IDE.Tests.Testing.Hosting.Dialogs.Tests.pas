@@ -28,6 +28,8 @@ type
     procedure ListDialog;
     [Test]
     procedure Slowest;
+    [Test]
+    procedure Benchmark;
   end;
 
 implementation
@@ -47,6 +49,8 @@ uses
   Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
   Atlas.IDE.Tests.Testing.Hosting.ListDialog,
   Atlas.IDE.Tests.Testing.Hosting.SlowestDialog,
+  Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog,
+  Atlas.IDE.Tests.Testing.Contract.Benchmark,
   Atlas.Tests.DialogSmoke,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.Durations,
@@ -196,6 +200,38 @@ begin
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(1, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.Benchmark;
+var
+  mNow, mBefore: TAtlasBenchmarkRow;
+  mView: TAtlasBenchmarkView;
+  mDialog: TAtlasTestsBenchmarkDialog;
+begin
+  mNow := Default(TAtlasBenchmarkRow);
+  mNow.Caption := 'Rechner.Tests.TRechnerTests.Teile';
+  mNow.Median := '2,12 s';
+  mNow.Spread := '±0,05';
+  mNow.Range := '2,05 … 2,21';
+  mNow.Runs := '6 von 7';
+  mNow.Change := '12 % schneller';
+  mBefore := Default(TAtlasBenchmarkRow);
+  mBefore.Caption := 'letzter Commit 3fa81c2';
+  mBefore.Median := '2,41 s';
+  mBefore.Before := True;
+  mView := Default(TAtlasBenchmarkView);
+  mView.Title := 'TRechnerTests.Teile';
+  mView.Rows := TArray<TAtlasBenchmarkRow>.Create(mNow, mBefore);
+  mView.Notes := TArray<string>.Create('Ausreißer verworfen: Lauf 3');
+  mDialog := TAtlasTestsBenchmarkDialog.CreateDialog(nil, mView);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    Assert.AreEqual(TAtlasTestsBenchmarkDialog.cBeforeIndent + 'letzter Commit 3fa81c2',
+      mDialog.List.Items[1].Caption, 'Zeile des früheren Stands eingerückt');
   finally
     mDialog.Free;
   end;

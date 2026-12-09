@@ -28,7 +28,9 @@
 // - „Aufgaben ▾“ (#900): Namen über OnTaskNames, Start über OnRunTask (der
 //   Aufgabenläufer des Moduls Build, im Hintergrund); das Ende meldet
 //   TaskFinished (IAtlasTaskListener) mit dem Ergebnis („Delphi-12-Prüfung: 2 Fehler 14:03“). Ohne tasks.enabled bzw.
-//   ohne Aufgaben im Projekt gibt es den Knopf nicht.
+//   ohne Aufgaben im Projekt gibt es den Knopf nicht, außer bei Vorschlägen: Hat das Projekt keine Aufgabe, die Suche
+//   in seinem Ordner (Skripte, CI-Schritte) aber Kandidaten, zeigt er „Projektaufgaben einrichten …“ (#2298,
+//   OnTaskSetupOffered, OnSetupTasks; taskRunner.suggestSetup).
 // - „Ordner“: Explorer wie im Kontextmenü von „Projekte“. „Konsole“:
 //   welcomePage.quickActions.console im Projektordner, ohne Windows-Terminal
 //   cmd.exe.
@@ -132,6 +134,8 @@ type
     procedure Run(const AProject, AProfile: string);
     function TaskNames(const AProject: string): TArray<string>;
     procedure RunTask(const AProject, AName: string);
+    function TaskSetupOffered(const AProject: string): Boolean;
+    procedure SetupTasks(const AProject: string);
     procedure Pull(const AProject: string; AIgnoreExternals: Boolean); overload;
     function BuildKey: Integer;
     function TestKey: Integer;
@@ -597,7 +601,7 @@ function TAtlasIdeQuickActions.Buttons(const AProject: string): TAtlasQuickActio
 var
   mItems: TAtlasQuickActions;
   mVcs: TAtlasProjectVcs;
-  mHasTasks: Boolean;
+  mShowTasks: Boolean;
 begin
   Result := nil;
   if not Enabled or not Assigned(FProjects.VcsOf) then
@@ -605,10 +609,11 @@ begin
     Exit;
   end;
   mItems := TAtlasWelcomeQuickActions.ParseItems(TAtlasSettings.Current.WelcomePageQuickActionsItems);
-  // Aufgaben des Projekts nur nachschlagen, wenn der Knopf eingestellt ist.
-  mHasTasks := (TAtlasQuickAction.Tasks in mItems) and TAtlasSettings.Current.TasksEnabled
-    and (Length(TaskNames(AProject)) > 0);
-  mItems := TAtlasQuickActionSteps.ShownItems(mItems, TAtlasSettings.Current.TestRun, mHasTasks);
+  // Aufgaben des Projekts nur nachschlagen, wenn der Knopf eingestellt ist; ohne Aufgaben genügt ein Vorschlag zum
+  // Einrichten (#2298).
+  mShowTasks := (TAtlasQuickAction.Tasks in mItems) and TAtlasSettings.Current.TasksEnabled
+    and ((Length(TaskNames(AProject)) > 0) or TaskSetupOffered(AProject));
+  mItems := TAtlasQuickActionSteps.ShownItems(mItems, TAtlasSettings.Current.TestRun, mShowTasks);
   mVcs := FProjects.VcsOf(AProject);
   Result := TAtlasWelcomeQuickActions.Buttons(mItems, mVcs, State(AProject).Running, IdeBusy(FRuns, Hooks,
     AProject));
@@ -629,10 +634,28 @@ begin
   Result := GetTickCount64;
 end;
 
+/// <summary>„Aufgaben ▾“ ohne Auswahl (Kontextmenü, Enter): die erste Aufgabe, sonst die Einrichtung.</summary>
+procedure ExecuteTasks(AOwner: TAtlasIdeQuickActions; const AProject: string);
+var
+  mNames: TArray<string>;
+begin
+  // Ohne Auswahl die erste Aufgabe; die Leiste fragt sonst vorher. Ohne Aufgaben die Einrichtung, wenn es
+  // Vorschläge gibt (#2298).
+  mNames := AOwner.TaskNames(AProject);
+  if Length(mNames) > 0 then
+  begin
+    AOwner.RunTask(AProject, mNames[0]);
+  end
+  else if AOwner.TaskSetupOffered(AProject) then
+  begin
+    AOwner.SetupTasks(AProject);
+  end;
+end;
+
 procedure TAtlasIdeQuickActions.Execute(const AProject: string; AAction: TAtlasQuickAction);
 var
   mConfiguration, mPlatform: string;
-  mCandidates, mNames: TArray<string>;
+  mCandidates: TArray<string>;
 begin
   if FStopped or not Enabled then
   begin
@@ -680,14 +703,7 @@ begin
           [ConsoleProgram]));
       end;
     TAtlasQuickAction.Tasks:
-      begin
-        // Ohne Auswahl (Kontextmenü, Enter) die erste Aufgabe; die Leiste fragt sonst vorher.
-        mNames := TaskNames(AProject);
-        if Length(mNames) > 0 then
-        begin
-          RunTask(AProject, mNames[0]);
-        end;
-      end;
+      ExecuteTasks(Self, AProject);
   end;
 end;
 
@@ -880,6 +896,32 @@ begin
   if not FStopped and TAtlasSettings.Current.TasksEnabled and Assigned(Hooks.OnTaskNames) then
   begin
     Result := Hooks.OnTaskNames(AProject);
+  end;
+end;
+
+function TAtlasIdeQuickActions.TaskSetupOffered(const AProject: string): Boolean;
+begin
+  Result := not FStopped and TAtlasSettings.Current.TasksEnabled and TAtlasSettings.Current.TasksSuggestSetup and
+    Assigned(Hooks.OnTaskSetupOffered) and Hooks.OnTaskSetupOffered(AProject);
+end;
+
+procedure TAtlasIdeQuickActions.SetupTasks(const AProject: string);
+var
+  mReason: string;
+begin
+  if FStopped or not Enabled then
+  begin
+    Exit;
+  end;
+  mReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonTasksOff);
+  if Assigned(Hooks.OnSetupTasks) and Hooks.OnSetupTasks(AProject, mReason) then
+  begin
+    Exit;
+  end;
+  // Der Dialog kam nicht zustande (kein Projekt, nichts gefunden): der Grund in die Meldungsansicht.
+  if mReason <> '' then
+  begin
+    FMessage.Say(mReason);
   end;
 end;
 

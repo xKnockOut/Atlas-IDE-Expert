@@ -4,7 +4,8 @@
 // - Frage nach der Anzahl für „N-mal ausführen …“ (Vorgabe tests.repeat.count).
 // - Kontextmenü des Baums im Fenster „Atlas-Tests“: „Ausgewählte N-mal
 //   ausführen …“, „Ausgewählte in zufälliger Reihenfolge ausführen“, „Mit
-//   dieser Reihenfolge erneut ausführen“ und „Testserie abbrechen“. Gesperrt
+//   dieser Reihenfolge erneut ausführen“, „Benchmark messen“ (#2622, nur mit einem Benchmark in der Auswahl) und
+//   „Testserie abbrechen“. Gesperrt
 //   ist, was gerade nicht geht: Während einer Serie bleibt nur Abbrechen.
 //   Dazu für einen hängenden Test (#2397): „Rest ohne den hängenden Test
 //   ausführen“ und „Hängenden Test mit Debugger erneut ausführen und anhalten“;
@@ -31,6 +32,7 @@ type
     FRepeat: TMenuItem;
     FShuffle: TMenuItem;
     FAgain: TMenuItem;
+    FBenchmark: TMenuItem;
     FCancel: TMenuItem;
     FRunRest: TMenuItem;
     FDebugHung: TMenuItem;
@@ -89,6 +91,10 @@ begin
   begin
     TAtlasCalls.Call(FHandlers.OnShuffleAgain);
   end
+  else if Sender = FBenchmark then
+  begin
+    TAtlasCalls.Call(FHandlers.OnBenchmark);
+  end
   else if Sender = FCancel then
   begin
     TAtlasCalls.Call(FHandlers.OnCancel);
@@ -116,7 +122,8 @@ begin
     mTree.PopupMenu := Self;
   end;
   mTarget := mTree.PopupMenu.Items;
-  for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FCancel, FRunRest, FDebugHung) do
+  for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FBenchmark, FCancel, FRunRest,
+    FDebugHung) do
   begin
     if mItem.Parent <> mTarget then
     begin
@@ -132,6 +139,7 @@ begin
   FRepeat.Enabled := not mRunning;
   FShuffle.Enabled := not mRunning;
   FAgain.Enabled := not mRunning and Answer(FHandlers.CanShuffleAgain);
+  FBenchmark.Enabled := not mRunning and Answer(FHandlers.CanBenchmark);
   FCancel.Enabled := mRunning;
   FRunRest.Enabled := not mRunning and Answer(FHandlers.HasHung);
   FDebugHung.Enabled := FRunRest.Enabled;
@@ -147,6 +155,7 @@ begin
   mMenu.FRepeat := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesMenuRepeat));
   mMenu.FShuffle := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesMenuShuffle));
   mMenu.FAgain := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesShuffleAgainCommand));
+  mMenu.FBenchmark := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.BenchmarkMenu));
   mMenu.FCancel := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesCancelCommand));
   mMenu.FRunRest := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuRunRest));
   mMenu.FDebugHung := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuDebug));

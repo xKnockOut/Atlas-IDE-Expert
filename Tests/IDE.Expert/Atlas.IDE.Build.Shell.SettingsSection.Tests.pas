@@ -151,12 +151,16 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'TasksSaveBeforeRun').Checked);
     Assert.IsFalse(CheckOf(mPage, 'TasksRunChecksParallel').Checked);
     Assert.IsFalse(CheckOf(mPage, 'TasksOnlyFindings').Checked);
+    Assert.IsTrue(CheckOf(mPage, 'TasksSuggestSetup').Checked, 'Einrichtung vorschlagen: standardmäßig an');
+    Assert.IsTrue(CheckOf(mPage, 'TasksRunOnSave').Checked, 'Aufgaben nach dem Speichern: standardmäßig an (#2299)');
     CheckOf(mPage, 'TasksEnabled').Checked := False;
     CheckOf(mPage, 'TasksProblemsFromOutput').Checked := False;
     ChoiceOf(mPage, 'TasksBeforeBuild').Choice := 2;
     CheckOf(mPage, 'TasksSaveBeforeRun').Checked := False;
     CheckOf(mPage, 'TasksRunChecksParallel').Checked := True;
     CheckOf(mPage, 'TasksOnlyFindings').Checked := True;
+    CheckOf(mPage, 'TasksSuggestSetup').Checked := False;
+    CheckOf(mPage, 'TasksRunOnSave').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.TasksEnabled, 'abschaltbar');
@@ -165,6 +169,8 @@ begin
     Assert.IsFalse(mSaved.TasksSaveBeforeRun);
     Assert.IsTrue(mSaved.TasksRunChecksParallel);
     Assert.IsTrue(mSaved.TasksOnlyFindings);
+    Assert.IsFalse(mSaved.TasksSuggestSetup);
+    Assert.IsFalse(mSaved.TasksRunOnSave);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual(2, ChoiceOf(mPage, 'TasksBeforeBuild').Choice);
     Assert.IsFalse(CheckOf(mPage, 'TasksEnabled').Checked);

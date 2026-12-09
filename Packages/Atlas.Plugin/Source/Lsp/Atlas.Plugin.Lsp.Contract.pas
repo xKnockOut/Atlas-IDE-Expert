@@ -55,6 +55,23 @@ type
     Message: string;
   end;
 
+  {$SCOPEDENUMS ON}
+  /// <summary>Art eines Schritts auf dem Weg zu einem Datenflussbefund (#2574, data.atlasPath).</summary>
+  TAtlasProblemStepKind = (Condition, Freeing, Loop, Assignment, Access);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Ein Schritt auf dem Weg zu einem Datenflussbefund (#2574) aus data.atlasPath: Datei (leer = die
+  /// geprüfte), Bereich (0-basiert), Art und Beschriftung.</summary>
+  TAtlasProblemStep = record
+    Uri: string;
+    Line: Integer;
+    Character: Integer;
+    EndLine: Integer;
+    EndCharacter: Integer;
+    Kind: TAtlasProblemStepKind;
+    Message: string;
+  end;
+
   TAtlasProblem = record
   public const
     cCompilerSource = 'dcc';
@@ -126,6 +143,9 @@ type
     IdeConfirmed: Boolean;
     /// <summary>Weitere Stellen aus relatedInformation (#896); im Befund-Hover anklickbar. nil ohne.</summary>
     Related: TArray<TAtlasProblemRelated>;
+    /// <summary>Weg zum Befund einer Datenflussregel aus data.atlasPath (#2574): nummerierte Schritte; nil ohne.
+    /// </summary>
+    Path: TArray<TAtlasProblemStep>;
     function IsCompiler: Boolean;
     /// <summary>Fehler aus Error Insight der IDE (#1819), nicht von Atlas.</summary>
     function IsIde: Boolean;
@@ -796,6 +816,51 @@ begin
   end;
 end;
 
+/// <summary>Art eines Schritts aus ihrem Namen in data.atlasPath; unbekannte Namen zählen als Zugriff.</summary>
+function ProblemStepKindOf(const AName: string): TAtlasProblemStepKind;
+const
+  cNames: array[TAtlasProblemStepKind] of string = ('condition', 'freeing', 'loop', 'assignment', 'access');
+var
+  mKind: TAtlasProblemStepKind;
+begin
+  Result := TAtlasProblemStepKind.Access;
+  for mKind := Low(TAtlasProblemStepKind) to High(TAtlasProblemStepKind) do
+  begin
+    if SameText(AName, cNames[mKind]) then
+    begin
+      Result := mKind;
+    end;
+  end;
+end;
+
+/// <summary>Schritte aus data.atlasPath (#2574) in der Reihenfolge des Ablaufs; Einträge ohne Bereich fallen weg.
+/// </summary>
+function ProblemPathOf(AItems: TJSONValue): TArray<TAtlasProblemStep>;
+var
+  mItem: TJSONValue;
+  mStep: TAtlasProblemStep;
+begin
+  Result := nil;
+  if not (AItems is TJSONArray) then
+  begin
+    Exit;
+  end;
+  for mItem in TJSONArray(AItems) do
+  begin
+    if (mItem is TJSONObject) and (TJSONObject(mItem).GetValue('range') <> nil) then
+    begin
+      mStep.Uri := TJSONObject(mItem).GetValue<string>('uri', '');
+      mStep.Line := TJSONObject(mItem).GetValue<Integer>('range.start.line', 0);
+      mStep.Character := TJSONObject(mItem).GetValue<Integer>('range.start.character', 0);
+      mStep.EndLine := TJSONObject(mItem).GetValue<Integer>('range.end.line', mStep.Line);
+      mStep.EndCharacter := TJSONObject(mItem).GetValue<Integer>('range.end.character', mStep.Character);
+      mStep.Kind := ProblemStepKindOf(TJSONObject(mItem).GetValue<string>('kind', ''));
+      mStep.Message := TJSONObject(mItem).GetValue<string>('message', '');
+      Result := Result + [mStep];
+    end;
+  end;
+end;
+
 /// <summary>Liest das Feld data eines Befunds (Angaben von Atlas).</summary>
 procedure ReadProblemData(var AProblem: TAtlasProblem; AData: TJSONValue);
 var
@@ -812,6 +877,7 @@ begin
   AProblem.FixTitle := mData.GetValue<string>('fix', '');
   AProblem.CompilerCodes := TJsonRead.Strings(mData.GetValue('compilerCodes'));
   AProblem.Details := mData.GetValue<string>('details', '');
+  AProblem.Path := ProblemPathOf(mData.GetValue('atlasPath'));
   ReadProblemContext(AProblem, mData);
 end;
 

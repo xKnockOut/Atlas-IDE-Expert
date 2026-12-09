@@ -18,6 +18,8 @@ type
   TAtlasBuildProfilesFunc = reference to function(const AProject: string; out AActive: string): TArray<string>;
   /// <summary>AName in AProject starten; False mit Grund.</summary>
   TAtlasBuildRunFunc = reference to function(const AProject, AName: string; out AReason: string): Boolean;
+  /// <summary>Den Dialog „Projektaufgaben einrichten“ für AProject zeigen; False mit Grund (#2298).</summary>
+  TAtlasBuildSetupFunc = reference to function(const AProject: string; out AReason: string): Boolean;
 
   /// <summary>Was die Modulklasse von der Shell braucht.</summary>
   TAtlasBuildModuleHooks = record
@@ -30,10 +32,14 @@ type
     RunStartProfile: TAtlasBuildRunFunc;
     TaskNames: TFunc<string, TArray<string>>;
     RunTask: TAtlasBuildRunFunc;
+    TaskSetupOffered: TFunc<string, Boolean>;
+    SetupTasks: TAtlasBuildSetupFunc;
+    /// <summary>Datei gespeichert (#2299): Aufgaben mit runOn "save" vormerken.</summary>
+    FileSaved: TProc<string>;
   end;
 
   TAtlasBuildModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
-    IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasBuildToolsSource)
+    IAtlasAppliesSettings, IAtlasFollowsTheme, IAtlasFollowsSaves, IAtlasBuildToolsSource)
   public const
     cModuleId = 'atlas.build';
     cSwitch = 'buildTools';
@@ -50,10 +56,13 @@ type
     function MenuEntries: TArray<TAtlasMenuEntry>;
     procedure ApplySettings;
     procedure ThemeChanged;
+    procedure FileSaved(const AFileName: string);
     function StartProfiles(const AProject: string; out AActive: string): TArray<string>;
     function RunStartProfile(const AProject, AProfile: string; out AReason: string): Boolean;
     function TaskNames(const AProject: string): TArray<string>;
     function RunTask(const AProject, AName: string; out AReason: string): Boolean;
+    function TaskSetupOffered(const AProject: string): Boolean;
+    function SetupTasks(const AProject: string; out AReason: string): Boolean;
   end;
 
 implementation
@@ -106,6 +115,14 @@ begin
   FHooks.ThemeChanged();
 end;
 
+procedure TAtlasBuildModule.FileSaved(const AFileName: string);
+begin
+  if Assigned(FHooks.FileSaved) then
+  begin
+    FHooks.FileSaved(AFileName);
+  end;
+end;
+
 function TAtlasBuildModule.StartProfiles(const AProject: string; out AActive: string): TArray<string>;
 begin
   Result := FHooks.StartProfiles(AProject, AActive);
@@ -124,6 +141,16 @@ end;
 function TAtlasBuildModule.RunTask(const AProject, AName: string; out AReason: string): Boolean;
 begin
   Result := FHooks.RunTask(AProject, AName, AReason);
+end;
+
+function TAtlasBuildModule.TaskSetupOffered(const AProject: string): Boolean;
+begin
+  Result := FHooks.TaskSetupOffered(AProject);
+end;
+
+function TAtlasBuildModule.SetupTasks(const AProject: string; out AReason: string): Boolean;
+begin
+  Result := FHooks.SetupTasks(AProject, AReason);
 end;
 
 end.
