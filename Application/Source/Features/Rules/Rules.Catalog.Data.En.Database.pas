@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnDatabase: array[0..114] of string = (
+  cCatalogLinesEnDatabase: array[0..125] of string = (
     '{',
     '      "id": "dataset-loop-without-next",',
     '      "name": "Dataset loop without Next",',
@@ -65,6 +65,21 @@ const
     '        }',
     '      ],',
     '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "fieldbyname-not-selected",',
+    '      "name": "Field name is not in the SELECT list of the dataset",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "database",',
+    '      "description": "FieldByName(''X''), Fields.FieldByName(''X'') and FieldValues[''X''] on a dataset whose SQL the code knows for sure and whose SELECT list does not return X raise EDatabaseError \"Field' +
+    ' ''X'' not found\" at runtime, often only after the SQL was changed and the field access was forgotten. The SQL comes from the code of the routine (SQL.Text := …, SQL.Clear and SQL.Add, Open(''…'') with l' +
+    'iterals, constants and +) or, if the code changes it nowhere, from the form file (SQL.Strings, CommandText). Persistent fields of the form file, including calculated and lookup fields, count as presen' +
+    't. Column names are read with alias (AS or blank), table prefix and quotes. Silent for *, expressions without a name, macros, several statements, SQL that may change between setting and access (branch' +
+    ', loop, try, anonymous method, dataset or SQL handed on) and FindField (returns nil). High confidence; no quick fix, because it is open whether the SQL or the field name is wrong.",',
+    '      "bad": "qryKunde.SQL.Text := ''SELECT Name, Ort FROM Kunde'';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName(''Strasse'').AsString;",',
+    '      "good": "qryKunde.SQL.Text := ''SELECT Name, Ort, Strasse FROM Kunde'';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName(''Strasse'').AsString;",',
+    '      "safeFix": false',
     '    },',
     '{',
     '      "id": "transaction-without-rollback",',

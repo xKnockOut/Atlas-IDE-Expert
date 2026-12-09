@@ -242,6 +242,8 @@ begin
   Assert.AreEqual('test.compare', TAtlasHoverPlan.ProblemActionTag(TAtlasHoverProblemAction.Compare, 0));
   Assert.AreEqual('path.show', TAtlasHoverPlan.ProblemActionTag(TAtlasHoverProblemAction.ShowPath, 0));
   Assert.AreEqual('', TAtlasHoverPlan.ProblemActionTag(TAtlasHoverProblemAction.Example, 0));
+  Assert.AreEqual('rule.reportFalseAlarm',
+    TAtlasHoverPlan.ProblemActionTag(TAtlasHoverProblemAction.ReportFalseAlarm, 0));
 end;
 
 procedure THoverPlanTests.OpensOnlyWebAndMail;

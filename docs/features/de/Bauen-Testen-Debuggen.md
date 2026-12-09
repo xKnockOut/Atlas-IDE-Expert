@@ -12,6 +12,16 @@ Zurück zum [README](../../../README_DE.md)
 
 Einstellungen: `build.zeroHints`, `build.warningsAsErrors`
 
+### Ablauf des Builds
+
+- unter der Zusammenfassung eine Zeile je Schritt mit Zeichen (✓ bestanden, ! mit Befund weitergelaufen, ✗ abgebrochen, · nicht gelaufen), Name, Kurztext und Dauer: laufendes Programm beenden, Projektaufgaben vor dem Build, Prüfung vor dem Compile, Release-Wächter, Compile
+- bei Erfolg eingeklappt unter „Ablauf: 5 Schritte, 47,8 s“, bei Befund oder Abbruch offen; mit `build.summary` aus nur dann
+- bricht ein Schritt den Build ab, steht darunter die Meldung von Atlas mit dem Grund, danach die Schritte „nicht gelaufen“; Doppelklick auf eine Zeile mit Fundstelle springt dorthin
+- Teilnehmer ohne Rückmeldung (Aufgaben ohne `tasks.beforeBuild`, kein laufendes Programm) erscheinen nicht
+- für KI-Assistenten liefert `get_last_build` den Ablauf als `steps` samt `cancelled` und `reason`; so sehen sie, warum ein Build nicht lief
+
+Einstellung: `build.summary`
+
 ### Ohne Kommandozeilen-Compiler (Starter, Community)
 
 - Beim Start sieht Atlas im Ordner der Installation nach, ob `dcc32.exe` oder `dcc64.exe` da sind (#1822); RAD Studio Starter und je nach Version Community haben keinen Kommandozeilen-Compiler
@@ -305,6 +315,20 @@ Aufruf: Knopf *Benchmark messen* der Testlinse, Kontextmenü einer Testunit (*At
 - Gespeichert wird je Test und Commit, nur auf diesem Rechner (`%LOCALAPPDATA%\Atlas\projects\tests-benchmarks\<Schlüssel>.json`, die letzten 20 Messungen je Test), und nur, wenn alle Läufe bestanden haben. Ein Vergleich über Rechner hinweg sagt nichts; die Dateien gehören deshalb nicht ins Projekt.
 
 Einstellungen: `tests.benchmark.runs`, `tests.benchmark.category`
+
+### Spuren der Tests außerhalb des Testordners (#2625)
+
+Aufruf: Befehlspalette und Kontextmenü einer Testunit (*Atlas › Tests › Tests mit Spurensuche ausführen*), im Fenster „Atlas-Tests“ Rechtsklick auf die Auswahl (*Mit Spurensuche ausführen (je Fixture)* bzw. *(ein Lauf)*).
+
+- Gesucht wird, was Tests außerhalb ihres Testordners hinterlassen: Dateien und Registry-Schlüssel, die ein Test anlegt, ändert oder löscht und nicht aufräumt. Die Suche liest nur.
+- Ein Lauf ist eine Testserie (*Testserie abbrechen* gilt auch hier): Vor dem ersten Start, nach jedem Start und am Ende hält Atlas im Hintergrund den Stand der überwachten Orte fest. *je Fixture* startet jede Fixture für sich und ordnet die Unterschiede der Fixture zu, die sie ausgelöst hat; *ein Lauf* vergleicht nur Anfang und Ende des ganzen Laufs.
+- Überwacht werden Ordner (Vorgabe: `%APPDATA%`, `%LOCALAPPDATA%`, `%USERPROFILE%` und der Projektordner, `{project}`) und Registry-Pfade (Vorgabe `HKCU\Software`); `tests.traces.folders` und `tests.traces.registry` ersetzen die Vorgabe, Umgebungsvariablen und `{project}` werden aufgelöst. Gesucht wird die nächste `atlas.json` über der Testunit.
+- Immer erlaubt, also nie eine Spur: Temp, die Ordner von Atlas und der IDE (`Embarcadero`), der Ordner der Vergleichsdateien (`tests.approvalFolder`), die Ausgabeordner des Projekts (`Win32`, `Win64`, `Win64x`, `Linux64`, `__history`, `__recovery`) und `HKCU\Software\Embarcadero`. `tests.traces.allow` ergänzt eigene Orte (Muster mit `*` und `?`, ein Muster gilt für den Ort und alles darunter).
+- Dateien gelten als geändert, wenn sich Größe oder Zeitstempel ändern; ein Registry-Schlüssel, wenn sich einer seiner Werte ändert. Die Suche bricht nach 200.000 Einträgen oder 30 Sekunden ab; das Fenster nennt es, denn dann können Spuren fehlen.
+- Das Fenster „Spuren der Tests“ listet je Fixture: `+` neu angelegt, `~` geändert, `-` gelöscht. Doppelklick, Eingabetaste und *Zur Fixture* springen zur Fixture. *Spuren entfernen …* fragt mit der Liste nach und löscht danach nur, was die Tests **neu angelegt** haben (Dateien und Registry-Schlüssel, Schlüssel von innen nach außen; Ordner bleiben stehen). Geänderte und gelöschte Einträge bleiben, ebenso `HKCU\Software` selbst und alles, was nicht neu ist.
+- Die Registry-Suche gibt es nur unter Windows; sie liest in der Sicht des IDE-Prozesses.
+
+Einstellungen (Projekt, `atlas.json`): `tests.traces.folders`, `tests.traces.registry`, `tests.traces.allow`
 
 ### Wackelnde Tests (#1773)
 Ein Test wackelt, wenn er ohne Änderung an seinem Rumpf mal grün und mal rot ist (Zeit, Threads, Reihenfolge, Dateien).

@@ -12,6 +12,7 @@ uses
   System.Classes,
   Vcl.Menus,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -39,6 +40,7 @@ type
       out AFileReport: Boolean): Boolean;
     function Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
     procedure Benchmark(const AView: TAtlasBenchmarkView);
+    function Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
     function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
       out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
     function CaseTable(const ATable: TAtlasTestCaseTable;
@@ -60,6 +62,7 @@ uses
   Atlas.Vcl.Forms.Choice,
   Atlas.IDE.Tests.Testing.Hosting.Texts,
   Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog,
+  Atlas.IDE.Tests.Testing.Hosting.TracesDialog,
   Atlas.IDE.Tests.Testing.Hosting.BoundaryCasesDialog,
   Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog,
   Atlas.IDE.Tests.Testing.Hosting.CompareDialog,
@@ -156,6 +159,11 @@ end;
 procedure TAtlasTestsDialogWindows.Benchmark(const AView: TAtlasBenchmarkView);
 begin
   TAtlasTestsBenchmarkDialog.Execute(AView);
+end;
+
+function TAtlasTestsDialogWindows.Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
+begin
+  Result := TAtlasTestsTracesDialog.Execute(AView, ARemove);
 end;
 
 function TAtlasTestsDialogWindows.BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion;

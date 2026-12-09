@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeDatabase: array[0..49] of string = (
+  cCatalogLinesDeDatabase: array[0..56] of string = (
     '{',
     '      "id": "dataset-loop-without-next",',
     '      "name": "Datenmengen-Schleife ohne Next",',
@@ -42,6 +42,18 @@ const
     '          "description": "Eigenschaften und Aufrufe, deren Variant-Ergebnis Null sein kann, als Typ.Mitglied."',
     '        }',
     '      ]',
+    '    },',
+    '{',
+    '      "id": "fieldbyname-not-selected",',
+    '      "name": "Feldname steht nicht in der SELECT-Liste der Datenmenge",',
+    '      "description": "FieldByName(''X''), Fields.FieldByName(''X'') und FieldValues[''X''] auf einer Datenmenge, deren SQL der Code sicher kennt und deren SELECT-Liste X nicht liefert, lösen zur Laufzeit ED' +
+    'atabaseError \"Field ''X'' not found\" aus, oft erst, nachdem das SQL geändert und der Feldzugriff vergessen wurde. Das SQL kommt aus dem Code der Routine (SQL.Text := …, SQL.Clear und SQL.Add, Open(''…''' +
+    ') mit Literalen, Konstanten und +) oder, wenn der Code es nirgends ändert, aus der Formulardatei (SQL.Strings, CommandText). Persistente Felder der Formulardatei, auch berechnete und Lookup-Felder, zä' +
+    'hlen als vorhanden. Spaltennamen werden mit Alias (AS oder Leerzeichen), Tabellenpräfix und Anführungszeichen gelesen. Still bleibt die Regel bei *, Ausdrücken ohne Namen, Makros, mehreren Anweisungen' +
+    ', SQL, das sich zwischen Setzen und Zugriff ändern kann (Zweig, Schleife, try, anonyme Methode, Datenmenge oder SQL weitergereicht) und bei FindField (liefert nil). Konfidenz hoch; keine Schnellkorrek' +
+    'tur, weil offen ist, ob das SQL oder der Feldname falsch ist.",',
+    '      "bad": "qryKunde.SQL.Text := ''SELECT Name, Ort FROM Kunde'';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName(''Strasse'').AsString;",',
+    '      "good": "qryKunde.SQL.Text := ''SELECT Name, Ort, Strasse FROM Kunde'';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName(''Strasse'').AsString;"',
     '    },',
     '{',
     '      "id": "transaction-without-rollback",',

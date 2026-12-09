@@ -12,7 +12,7 @@ interface
 
 type
   TAtlasRunningProgramTextId = (
-    Title, Text, Stop, Keep, Always, NotStopped, PackageLoaded);
+    Title, Text, Stop, Keep, Always, NotStopped, PackageLoaded, StepName, StepStopped, StepKept, StepPackage);
 
   TAtlasRunningProgramTexts = class
   public
@@ -35,14 +35,22 @@ const
      'Nicht beenden',
      'Immer beenden, ohne zu fragen',
      '%s (Prozess %d) ließ sich nicht beenden',
-     '%s ist noch in anderen Programmen geladen: %s. Der Build scheitert, bis sie die BPL freigeben.'),
+     '%s ist noch in anderen Programmen geladen: %s. Der Build scheitert, bis sie die BPL freigeben.',
+     'Laufendes Programm',
+     '%s beendet',
+     '%s läuft weiter',
+     '%s geladen in %s'),
     ('%s is still running',
      'While the program is running (process %s), the build cannot write the file. Stop it and build?',
      'Stop and build',
      'Do not stop',
      'Always stop without asking',
      '%s (process %d) could not be stopped',
-     '%s is still loaded in other programs: %s. The build fails until they release the BPL.'));
+     '%s is still loaded in other programs: %s. The build fails until they release the BPL.',
+     'Running program',
+     '%s stopped',
+     '%s keeps running',
+     '%s loaded in %s'));
 
 { TAtlasRunningProgramTexts }
 

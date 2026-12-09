@@ -51,6 +51,8 @@ type
     FCanRuleActions: TFunc<Boolean>;
     FOnConfigure: TAtlasFindingEvent;
     FOnDisable: TAtlasFindingEvent;
+    FOnReportFalseAlarm: TAtlasFindingEvent;
+    FCanReportFalseAlarm: TFunc<Boolean>;
     FOnExplain: TAtlasFindingEvent;
     FOnCreateIssue: TAtlasFindingsEvent;
     FCanCreateIssue: TFunc<Boolean>;
@@ -70,6 +72,10 @@ type
     property CanRuleActions: TFunc<Boolean> read FCanRuleActions write FCanRuleActions;
     property OnConfigure: TAtlasFindingEvent read FOnConfigure write FOnConfigure;
     property OnDisable: TAtlasFindingEvent read FOnDisable write FOnDisable;
+    /// <summary>„Fehlalarm melden …“ (#2604) mit dem Befund unter dem Cursor.</summary>
+    property OnReportFalseAlarm: TAtlasFindingEvent read FOnReportFalseAlarm write FOnReportFalseAlarm;
+    /// <summary>Eintrag sichtbar (Modul Prüfregeln läuft, problems.reportFalseAlarm); nil = unsichtbar.</summary>
+    property CanReportFalseAlarm: TFunc<Boolean> read FCanReportFalseAlarm write FCanReportFalseAlarm;
     property OnExplain: TAtlasFindingEvent read FOnExplain write FOnExplain;
     /// <summary>„Für diesen Befund ein Issue anlegen …“ (#1268) mit den markierten Befunden.</summary>
     property OnCreateIssue: TAtlasFindingsEvent read FOnCreateIssue write FOnCreateIssue;

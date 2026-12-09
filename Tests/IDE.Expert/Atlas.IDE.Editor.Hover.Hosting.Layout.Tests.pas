@@ -85,6 +85,8 @@ type
     /// <summary>#909: Aktionszeile nur an Regelbefunden und nur mit hover.problemActions.</summary>
     [Test]
     procedure RuleFindingsOfferActions;
+    [Test]
+    procedure RuleFindingsOfferFalseAlarm;
     /// <summary>#54: Compilermeldung mit Katalogeintrag zeigt die Ursache und „Erklären“/„DocWiki“.</summary>
     [Test]
     procedure ExplainedMessagesShowCauseAndLinks;
@@ -894,6 +896,30 @@ begin
   mLayout := Build(mHoverInput);
   Assert.IsTrue(Pos('Atlas · empty-routine|Durchsucht: 3 Dateien der Projektgruppe|',
     TextsOf(mLayout, TAtlasHoverItemKind.Text)) > 0, TextsOf(mLayout, TAtlasHoverItemKind.Text));
+end;
+
+procedure THoverLayoutTests.RuleFindingsOfferFalseAlarm;
+var
+  mHoverView: TAtlasHoverView;
+  mHoverInput: TAtlasHoverInput;
+  mLayout: TAtlasHoverLayout;
+begin
+  mHoverView := View('');
+  mHoverView.Problems := [Finding(TAtlasProblemSeverity.Warning, 'Atlas', 'empty-routine', 'Leer', ''),
+    Finding(TAtlasProblemSeverity.Error, 'Atlas', '', 'Syntax', '')];
+  mHoverInput := Input(mHoverView, 460);
+  mHoverInput.Texts.Suppress := 'Unterdrücken';
+  mHoverInput.Texts.Configure := 'Einstellen';
+  mHoverInput.ProblemActions := True;
+  // Ohne Text (Modul fehlt oder Funktion aus): wie bisher unterdrücken (4) und einstellen (5).
+  Assert.AreEqual('0:4|0:5|', ActionCodes(Build(mHoverInput)));
+  mHoverInput.Texts.ReportFalseAlarm := 'Fehlalarm melden';
+  mLayout := Build(mHoverInput);
+  // Fehlalarm melden ist die Aktion 13 (nach „Pfad zeigen“, #2574); ein Syntaxfehler (ohne Regel, nicht zu
+  // unterdrücken) bekommt keinen Link.
+  Assert.AreEqual('0:4|0:5|0:13|', ActionCodes(mLayout));
+  Assert.IsTrue(Pos('Fehlalarm melden', TextsOf(mLayout, TAtlasHoverItemKind.Text)) > 0,
+    TextsOf(mLayout, TAtlasHoverItemKind.Text));
 end;
 
 procedure THoverLayoutTests.ExplainedMessagesShowCauseAndLinks;
