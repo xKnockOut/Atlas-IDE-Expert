@@ -96,6 +96,9 @@ uses
   Adapters.Mcp.Process,
   Adapters.Mcp.Vcs,
   Adapters.Mcp.AffectedTests,
+  Adapters.Mcp.Sbom,
+  Shell.Composition.Sbom,
+  Core.Sbom,
   Atlas.Common.Checks.Contract;
 
 function NewProcess: ICompilerProcess;
@@ -106,6 +109,11 @@ end;
 function VcsAccess: TCoreVcsAccess;
 begin
   Result := TShellPlatformAdapters.VcsAccess;
+end;
+
+function SbomHost: TCoreSbomHost;
+begin
+  Result := TShellSbom.Host;
 end;
 
 function GitDirOf(AFolder: string): string;
@@ -489,6 +497,7 @@ begin
   Result.ImpactOptionsFor := Code.ImpactOptionsFor;
   Result.Adapters := GroupAdapters(Group);
   Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor);
+  Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, SbomHost);
   Result.Started := Now;
 end;
 

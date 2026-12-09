@@ -105,10 +105,10 @@ const
   // Related und ShowGraph (#896) sind Client-Aktionen: „related:<Stelle>“ springt an Problem.Related[Stelle].
   // Explain (#54) öffnet den Dialog „Erklären“; DocWiki öffnet der Tooltip selbst; Example (#145) bleibt im
   // Tooltip und hat keine Kennung; Compare (#1779) zeigt erwartet und erhalten des Tests; ShowPath (#2574) zeigt
-  // den Weg zum Befund im Editor.
+  // den Weg zum Befund im Editor; ReportFalseAlarm (#2604) übernimmt das Modul Prüfregeln.
   cProblemActionTags: array[TAtlasHoverProblemAction] of string = ('uses.remove', 'uses.removeAll', 'uses.move',
     'rule.fix', 'rule.suppressLine', 'rule.configure', 'related:', 'cycle.showGraph', 'problem.explain', '', '',
-    'test.compare', 'path.show');
+    'test.compare', 'path.show', 'rule.reportFalseAlarm');
 
 { TAtlasHoverPlan }
 
