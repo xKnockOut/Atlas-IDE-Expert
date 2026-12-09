@@ -58,6 +58,13 @@ type
     procedure SvnUsesDetectedPath;
     [Test]
     procedure FindProgramKeepsUnknownName;
+    /// <summary>#2405: Basis „letzte N Tage“.</summary>
+    [Test]
+    procedure GitRefBeforeNamesTheCommitOfThatDay;
+    [Test]
+    procedure GitRefBeforeFallsBackToTheEmptyTree;
+    [Test]
+    procedure SvnRefBeforeIsADateRevision;
   end;
 
 implementation
@@ -556,6 +563,64 @@ end;
 procedure TCoreVcsChangesTests.FindProgramKeepsUnknownName;
 begin
   Assert.AreEqual('atlas-gibt-es-nicht-4711', TVcsChanges.FindProgram('atlas-gibt-es-nicht-4711'));
+end;
+
+procedure TCoreVcsChangesTests.GitRefBeforeNamesTheCommitOfThatDay;
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mChanges: TGitChanges;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mProcess.Answer(cGitPrefix + 'rev-list -1 --before=2026-11-08T21:30:00 HEAD', ['  abc123  ']);
+  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  try
+    // 30 Tage vor dem 8.12.2026, 21:30 Uhr.
+    Assert.AreEqual('abc123', mChanges.RefBefore(30, EncodeDate(2026, 12, 8) + EncodeTime(21, 30, 0, 0)));
+    Assert.AreEqual(1, Integer(mProcess.Calls.Count));
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.GitRefBeforeFallsBackToTheEmptyTree;
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mChanges: TGitChanges;
+begin
+  // Kein Commit ist so alt: Die ganze Geschichte liegt im Zeitraum, alles gilt als geändert.
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  try
+    Assert.AreEqual(TGitChanges.cEmptyTree, mChanges.RefBefore(7, EncodeDate(2026, 12, 8)));
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.SvnRefBeforeIsADateRevision;
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mChanges: TSvnChanges;
+  mWorkingCopy: TAtlasVcsWorkingCopy;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mWorkingCopy.Kind := TAtlasVcsKind.Svn;
+  mWorkingCopy.Root := FFolder;
+  mChanges := TSvnChanges.Create(AccessOf(mKeep), FFolder, mWorkingCopy, 'svn', 60000);
+  try
+    // svn nimmt Datumsrevisionen selbst; es läuft nichts.
+    Assert.AreEqual('{20261108T2130}', mChanges.RefBefore(30, EncodeDate(2026, 12, 8) + EncodeTime(21, 30, 0, 0)));
+    Assert.AreEqual(0, Integer(mProcess.Calls.Count));
+  finally
+    mChanges.Free;
+  end;
+  mWorkingCopy := Default(TAtlasVcsWorkingCopy);
 end;
 
 initialization
