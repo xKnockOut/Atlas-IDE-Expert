@@ -103,7 +103,7 @@ const
      'nur Compiler',
      'aus',
      'Atlas: Hilfe bei internem Compilerfehler …',
-     'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)'',
+     'Bei internen Compilerfehlern Hilfe anbieten (Dialog mit Schritten)',
      'Atlas: Laufzeitdateien ermitteln …',
      'Nach einem erfolgreichen Release-Build fehlende Laufzeitdateien melden (eine Zeile in der Meldungsansicht)'),
     ('Start profile: …',
@@ -163,7 +163,7 @@ const
      'Compiler only',
      'off',
      'Atlas: Help with an internal compiler error…',
-     'Offer help for internal compiler errors (dialog with steps)'',
+     'Offer help for internal compiler errors (dialog with steps)',
      'Atlas: Determine runtime files…',
      'After a successful Release build, report missing runtime files (one line in the message view)'));
 
