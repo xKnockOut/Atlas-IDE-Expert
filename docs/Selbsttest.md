@@ -52,3 +52,44 @@ Ein Szenario mit `"manual": true` ist ein Handschritt: Es braucht `manualText` s
 ## Fehler in Dateien
 
 Ein Fehler in einem Szenario hält den Lauf nicht an. Das Szenario kommt als *ungültig* mit Grund und Zeile der Kennung, die übrigen laufen. Eine unlesbare Datei (kein JSON, unbekannter Schlüssel im Kopf, `scenarios` fehlt) ergibt ein einziges ungültiges Szenario im Bereich „Scenario files“ mit dem Dateinamen als Kennung. Unbekannte Schlüssel sind immer ein Fehler, damit sich ein Tippfehler (`contain`) nicht still als „keine Erwartung“ auswirkt; das Schema und der Leser nennen dieselben Schlüssel (ein Test hält sie gleich).
+
+## Das Fenster „Atlas-Selbsttest“
+
+Aufruf: *Atlas › Selbsttest* oder Befehlspalette. Aufbau wie das Fenster „Atlas-Tests“: oben *Alle ausführen*, *Fehlgeschlagene ausführen*, *Ausgewählte ausführen* (Strg+R), *Bericht speichern …* und *Anhalten*, darunter die Auswahlliste *Szenariensatz*, *Nur fehlgeschlagene* und das Suchfeld, dann der Baum Bereich › Szenario mit der Dauer in Millisekunden, unten die Einzelheiten zum gewählten Szenario, die Statuszeile und die Tastenzeile (Enter zur Stelle, F4 öffnet die Szenariodatei). Die Anordnung rechnet `TAtlasSelfTestLayout` (ohne VCL, getestet); die Einzelheiten behalten mindestens 60 Pixel Höhe.
+
+- Der Baum zeigt je Szenario einen Punkt: grün bestanden, rot fehlgeschlagen, gelb ungültig, grau nicht gelaufen, Hand für ein Handszenario. Nach einem Lauf stehen in der Statuszeile die Zahlen („12 bestanden · 1 fehlgeschlagen · 2 ungültig“), Atlas-Version und Zeitpunkt.
+- Ist Atlas noch nicht bereit (Server startet oder ist ausgefallen, der Index wird aufgebaut), wartet der Lauf; die Meldungszeile oben nennt den Grund und wird von selbst weggenommen. Bereit ist Atlas, wenn der Server läuft und die Indizierung fertig ist.
+- *Anhalten* beendet den Lauf nach dem laufenden Schritt; die übrigen Szenarien bleiben „nicht gelaufen“.
+- Das Fenster liest die Szenarien neu ein, wenn es geöffnet wird und nicht sichtbar war. Ergebnisse bleiben erhalten, solange die IDE läuft, auch wenn das Fenster geschlossen und wieder geöffnet wird.
+
+### Wo die Szenarien liegen
+
+Vom Ordner der Projektgruppe aus sucht der Selbsttest `Tests\Ide\Scenarios` im Ordner selbst und bis zu drei Ebenen darüber; der erste Treffer gilt. `ATLAS_SELFTEST_FOLDER` (Umgebungsvariable) nennt den Ordner ausdrücklich und geht vor. Ohne Treffer zeigt das Fenster, wo es gesucht hat.
+
+### Wann ein Szenario scheitert
+
+Ein Szenario ist fehlgeschlagen, wenn
+
+- die Datei des Szenarios oder die Stelle (`place`) nicht gefunden wird, der Cursor nicht dorthin kommt oder der Befehl unbekannt ist,
+- ein Schritt `key` scheitert (siehe unten) oder ein Schritt `waitFor` die Zeitgrenze erreicht,
+- eine Erwartung einen anderen Wert liefert, der Prüfpunkt nicht rechtzeitig bereit ist oder `maxMs` überschritten wird,
+- im `atlas.log` während des Szenarios eine Ausnahme steht (`noLogException`, Vorgabe an). Als Ausnahme gelten Zeilen mit `Exception:`, ` · Fehler in ` (so schreibt Atlas abgefangene Fehler), `EAccessViolation`, `EInvalidPointer`, `EOutOfMemory` und `EStackOverflow`. Der Auszug steht in den Einzelheiten.
+
+Eine Ausnahme in einem Szenario bricht nur dieses ab; das nächste beginnt mit offener Datei und Cursor an seiner Stelle.
+
+### Tasten
+
+Ein Schritt `key` (`Ctrl+Space`, `F12`, `Alt+Shift+Left` …) sendet echte Tastatureingaben (`SendInput`) an das Editorfenster, damit auch das Verhalten sichtbar wird, das von Tastenbelegungen und der IDE abhängt. Das setzt voraus:
+
+- Die IDE ist das Vordergrundfenster dieses Prozesses; sonst scheitert der Schritt mit „Die IDE ist nicht das vorderste Fenster; Tasten kämen dort nicht an.“ Wer den Selbsttest laufen lässt, fasst Tastatur und Fenster in dieser Zeit nicht an.
+- Ein Editorfenster ist offen (der Lauf öffnet die Datei des Szenarios).
+
+Ein unbekanntes Kürzel macht nur das Szenario ungültig, schon beim Einlesen.
+
+### Bericht
+
+*Bericht speichern …* fragt nach dem Ort (Vorgabe `%LOCALAPPDATA%\Atlas\selftest`). Der Bericht gilt für einen Satz und ist JSON: `format`, `set`, `setTitle`, `atlasVersion`, `startedAt`, `finishedAt` (UTC, ISO 8601), `durationMs`, `summary` (`total`, `passed`, `failed`, `invalid`, `manual`, `notRun`) und `scenarios`. Je Szenario stehen `id`, `title`, `area`, `outcome` (`passed`, `failed`, `invalid`, `manual`, `notRun`), `durationMs`, Datei und Zeile der Kennung sowie bei einem Fehlschlag `step` (Nummer, Anzahl, Text), `failure` (`kind`, `probe`, `compare`, `expected`, `actual`, `elapsedMs`, `maxMs`, `message`, `stepNumber`) und `log` (Auszug aus `atlas.log`). Geschrieben wird atomar (`TAtlasDataFile.Write`); der Dateiname ist `<jjjjmmtt-hhmmss>.json`. Gelesen und geschrieben wird der Bericht von `TSelfTestFiles` (`Atlas.Text.SelfTestFile`, ohne VCL, getestet).
+
+### Prüfpunkte der Module
+
+Prüfpunkte anderer Module sind lesend und ändern nichts (siehe oben). Das Fenster fragt sie über die Registry ab; ein Modul, das fehlt oder sich abgemeldet hat, liefert „nicht bereit“, der Schritt wartet bis zur Zeitgrenze und meldet dann den Prüfpunkt als nicht bereit.

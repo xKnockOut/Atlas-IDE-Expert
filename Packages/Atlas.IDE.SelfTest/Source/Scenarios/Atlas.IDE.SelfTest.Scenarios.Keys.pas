@@ -6,16 +6,10 @@
 
 interface
 
-type
-  /// <summary>Eine Taste: Code ist der Code der virtuellen Taste von Windows (VK_…), dazu die gehaltenen
-  /// Umschalttasten.</summary>
-  TAtlasScenarioKey = record
-    Code: Word;
-    Ctrl: Boolean;
-    Shift: Boolean;
-    Alt: Boolean;
-  end;
+uses
+  Atlas.IDE.SelfTest.Scenarios.Contract;
 
+type
   TAtlasScenarioKeys = class
   public
     /// <summary>Liest AText („Ctrl+Shift+F10“, ohne Groß- und Kleinschreibung): null bis drei Umschalttasten (Ctrl,

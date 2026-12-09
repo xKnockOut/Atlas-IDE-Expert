@@ -17,6 +17,14 @@ type
     /// <summary>Befehl, Erwartung gilt: bestanden, Befehl und Datei wurden an die IDE gereicht.</summary>
     [Test]
     procedure PassesWhenExpectationHolds;
+    /// <summary>Ein Schritt „key“ liest den Text und übergibt dem Zugang zur IDE die Taste samt Umschalttasten.
+    /// </summary>
+    [Test]
+    procedure KeyStepPressesParsedKey;
+    /// <summary>Ein Tastenkürzel, das keiner kennt, scheitert als Schritt, ohne dass die Taste gedrückt wird.
+    /// </summary>
+    [Test]
+    procedure UnknownKeyStepFails;
     /// <summary>Ein Schritt „Warten auf Prüfpunkt“ wartet, bis der Prüfpunkt bereit ist, ohne feste Pause.</summary>
     [Test]
     procedure WaitForProbeWaitsUntilReady;
@@ -98,6 +106,13 @@ begin
   Result.Command := AId;
 end;
 
+function KeyStep(const AText: string): TAtlasScenarioStep;
+begin
+  Result := Default(TAtlasScenarioStep);
+  Result.Kind := TAtlasScenarioStepKind.Key;
+  Result.Command := AText;
+end;
+
 function WaitStep(const ACondition: TAtlasScenarioCondition; ATimeoutMs: Integer): TAtlasScenarioStep;
 begin
   Result := Default(TAtlasScenarioStep);
@@ -167,6 +182,47 @@ begin
     Assert.AreEqual(1, Integer(mFake.Opened.Count));
     Assert.AreEqual(1, Integer(mRunner.Results[0].StepNumber));
     Assert.AreEqual('atlas.complete', mRunner.Results[0].StepText);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+/// <summary>Ein Schritt „key“ liest den Text und übergibt dem Zugang zur IDE die Taste samt Umschalttasten.</summary>
+procedure TAtlasScenarioRunnerTests.KeyStepPressesParsedKey;
+var
+  mFake: TAtlasScenarioTestHost;
+  mHost: IAtlasScenarioHost;
+  mRunner: TAtlasScenarioRunner;
+begin
+  mFake := TAtlasScenarioTestHost.Create;
+  mHost := mFake;
+  mRunner := TAtlasScenarioRunner.Create(mHost, One(WithSteps(Basic('K1'),
+    TArray<TAtlasScenarioStep>.Create(KeyStep('Ctrl+Space')), nil)));
+  try
+    TAtlasScenarioPump.Run(mRunner, mFake, cStepMs, cMaxTicks);
+    Assert.AreEqual(Ord(TAtlasScenarioOutcome.Passed), Ord(mRunner.Results[0].Outcome));
+    Assert.AreEqual(1, Integer(mFake.Keys.Count));
+    Assert.AreEqual('Ctrl+20', mFake.Keys[0]);
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasScenarioRunnerTests.UnknownKeyStepFails;
+var
+  mFake: TAtlasScenarioTestHost;
+  mHost: IAtlasScenarioHost;
+  mRunner: TAtlasScenarioRunner;
+begin
+  mFake := TAtlasScenarioTestHost.Create;
+  mHost := mFake;
+  mRunner := TAtlasScenarioRunner.Create(mHost, One(WithSteps(Basic('K2'),
+    TArray<TAtlasScenarioStep>.Create(KeyStep('Ctrl+Foo')), nil)));
+  try
+    TAtlasScenarioPump.Run(mRunner, mFake, cStepMs, cMaxTicks);
+    Assert.AreEqual(Ord(TAtlasScenarioOutcome.Failed), Ord(mRunner.Results[0].Outcome));
+    Assert.AreEqual(Ord(TAtlasScenarioFailureKind.StepFailed), Ord(mRunner.Results[0].Failure.Kind));
+    Assert.AreEqual(0, Integer(mFake.Keys.Count));
   finally
     mRunner.Free;
   end;

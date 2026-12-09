@@ -40,6 +40,7 @@ type
     FSetCaptions: TArray<string>;
     FSetIndex: Integer;
     FRunning: Boolean;
+    FOnGone: TProc;
     procedure RebuildModel;
     procedure UpdateButtons;
     procedure ShowDetails;
@@ -54,6 +55,7 @@ type
     procedure ChangeScale(AM, AD: Integer; AIsDpiChange: Boolean); override;
   public
     constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
     procedure SetHandlers(const AHandlers: TAtlasSelfTestHandlers);
     /// <inheritdoc/>
     procedure SetSets(const ACaptions: TArray<string>; AIndex: Integer);
@@ -73,6 +75,8 @@ type
     property Bars: TAtlasBarCustomizer read FBars;
     /// <summary>Die oberen Leisten mit ihren Knöpfen und Filtern.</summary>
     property Bar: TAtlasSelfTestBar read FBar;
+    /// <summary>Der Frame wird zerstört (die IDE schließt das Fenster); die Sitzung löst ihn dann.</summary>
+    property OnGone: TProc read FOnGone write FOnGone;
   end;
 
 implementation
@@ -111,6 +115,16 @@ begin
   mParts := FBar.Parts;
   mParts.SearchBar.ListTarget := FTreePane.Tree;
   FBars := TAtlasSelfTestBarSetup.Apply(Self, mParts, FBottom, FTreePane.Tree);
+end;
+
+destructor TAtlasSelfTestFrame.Destroy;
+begin
+  if Assigned(FOnGone) then
+  begin
+    FOnGone();
+  end;
+  FOnGone := nil;
+  inherited Destroy;
 end;
 
 procedure TAtlasSelfTestFrame.RebuildModel;

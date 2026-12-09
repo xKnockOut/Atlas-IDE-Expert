@@ -5215,6 +5215,15 @@
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.LogTail.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Keys.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.LogTail.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Probes.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Readiness.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Folders.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.KeyEvents.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Folders.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyEvents.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Probes.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Readiness.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Texts.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

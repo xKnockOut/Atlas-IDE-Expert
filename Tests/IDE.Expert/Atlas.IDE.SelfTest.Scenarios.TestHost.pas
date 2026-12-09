@@ -53,7 +53,7 @@ type
     function OpenFile(const AProjectPath, AFilePath: string; out AText, AError: string): Boolean;
     function MoveCaret(ALine, ACharacter: Integer; out AError: string): Boolean;
     function RunCommand(const AId: string; out AError: string): Boolean;
-    function PressKey(const AKey: string; out AError: string): Boolean;
+    function PressKey(const AKey: TAtlasScenarioKey; out AError: string): Boolean;
     function HasProbe(const AId: string): Boolean;
     function ReadProbe(const AId, AArgument: string): TAtlasSelfTestValue;
     function LogMark: Int64;
@@ -181,10 +181,26 @@ begin
   end;
 end;
 
-function TAtlasScenarioTestHost.PressKey(const AKey: string; out AError: string): Boolean;
+function TAtlasScenarioTestHost.PressKey(const AKey: TAtlasScenarioKey; out AError: string): Boolean;
+var
+  mText: string;
 begin
-  Keys.Add(AKey);
-  Result := AKey <> FailCommand;
+  // Als Text „Ctrl+Shift+Alt+<Code in Hex>“, damit Tests lesen, was gedrückt wurde.
+  mText := IntToHex(AKey.Code, 2);
+  if AKey.Alt then
+  begin
+    mText := 'Alt+' + mText;
+  end;
+  if AKey.Shift then
+  begin
+    mText := 'Shift+' + mText;
+  end;
+  if AKey.Ctrl then
+  begin
+    mText := 'Ctrl+' + mText;
+  end;
+  Keys.Add(mText);
+  Result := mText <> FailCommand;
   AError := '';
   if not Result then
   begin

@@ -132,6 +132,16 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Session.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Module.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.LogTail.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Texts.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Probes.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Readiness.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Folders.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyEvents.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyInput.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.IdeHost.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Environment.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Service.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Commands.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Composition.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

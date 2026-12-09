@@ -46,8 +46,9 @@ type
     destructor Destroy; override;
     /// <summary>Fenster anschließen und füllen; das Fenster zeigt den Stand der Sitzung.</summary>
     procedure AttachView(const AView: IAtlasSelfTestView);
-    /// <summary>Fenster lösen (es wird zerstört); der Lauf geht weiter.</summary>
-    procedure DetachView;
+    /// <summary>Fenster AView lösen (es wird zerstört); der Lauf geht weiter. Ist ein anderes Fenster angeschlossen,
+    /// bleibt es.</summary>
+    procedure DetachView(const AView: IAtlasSelfTestView);
     /// <summary>Sätze neu aus dem Ordner lesen; der gewählte Satz bleibt, wenn es ihn noch gibt. Ergebnisse
     /// gehen verloren. Während eines Laufs ohne Wirkung.</summary>
     procedure Reload;
@@ -196,9 +197,12 @@ begin
   Show;
 end;
 
-procedure TAtlasSelfTestSession.DetachView;
+procedure TAtlasSelfTestSession.DetachView(const AView: IAtlasSelfTestView);
 begin
-  FView := nil;
+  if FView = AView then
+  begin
+    FView := nil;
+  end;
 end;
 
 procedure TAtlasSelfTestSession.Reload;

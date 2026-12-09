@@ -33,6 +33,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Keys;
 
 /// <summary>Prüft, dass AText gelesen wird und Code und Umschalttasten stimmen.</summary>

@@ -125,7 +125,6 @@ begin
   FDetails.Height := FWanted;
   FDetails.ReadOnly := True;
   FDetails.ScrollBars := TScrollStyle.ssVertical;
-  FDetails.WordWrap := True;
   FDetails.HideSelection := False;
   FDetails.Align := alBottom;
   FDetails.Parent := FFrame;

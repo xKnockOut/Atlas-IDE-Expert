@@ -396,6 +396,20 @@ Settings: `tests.affected`, `tests.affectedDepth`, `tests.affectedBeforeCommit`
 
 - For parameters, working folder, environment and host application
 
+<a id="window-atlasselftest"></a>
+### “Atlas Self-test” window (#3638)
+
+Open it with *Atlas › Self-test* or the command palette. The window can be docked and comes back with the desktop. It plays scenarios that describe what a person would do and see in the IDE: open a file, place the caret, press a key, run a command, check what Atlas shows. It is meant for Atlas development and for teams that check their plugin against the real IDE. The module belongs to the test profile and is not part of the default set.
+
+- The scenarios are `*.json` files under `Tests\Ide\Scenarios` next to the project group (up to three levels above; the environment variable `ATLAS_SELFTEST_FOLDER` can name the folder). The *Scenario set* list chooses a set; the tree shows area › scenario with the duration in milliseconds.
+- Every row has a dot with its state: green passed, red failed, yellow invalid, grey not run, hand for scenarios that are checked by hand. Below, the selected scenario shows the step that failed with checkpoint, expected and actual value and, if an exception was in the log, the excerpt from `atlas.log`.
+- *Run all*, *Run failed* and *Run selected* (Ctrl+R) start the run, *Stop* ends it after the current step. *Only failed* and the search box filter at once. If Atlas is not ready yet (server starting, index being built), the run waits and the status line names the reason.
+- A scenario fails if a step fails, a checkpoint returns another value or is not ready in time, the time budget is exceeded, or an exception appears in `atlas.log` during the scenario. An exception in one scenario ends only that scenario.
+- *Save report …* writes the result as JSON; without manual work the same file is written to `%LOCALAPPDATA%\Atlas\selftest\<timestamp>.json`.
+- Key presses go to the editor window of the IDE as real keyboard input; the IDE must be in the foreground, otherwise the step fails with a message.
+
+More on scenarios, checkpoints and the report: [docs/Selbsttest.md](../../Selbsttest.md).
+
 ## Debug: values and display
 
 ### Values in the hover while debugging

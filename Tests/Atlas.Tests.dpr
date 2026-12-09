@@ -5033,7 +5033,16 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Keys in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Keys.pas',
   Atlas.IDE.SelfTest.Adapters.LogTail in '..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.LogTail.pas',
   Atlas.IDE.SelfTest.Scenarios.Keys.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Keys.Tests.pas',
-  Atlas.IDE.SelfTest.Adapters.LogTail.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Adapters.LogTail.Tests.pas';
+  Atlas.IDE.SelfTest.Adapters.LogTail.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Adapters.LogTail.Tests.pas',
+  Atlas.IDE.SelfTest.Adapters.Probes.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Adapters.Probes.Tests.pas',
+  Atlas.IDE.SelfTest.Adapters.Readiness.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Adapters.Readiness.Tests.pas',
+  Atlas.IDE.SelfTest.Adapters.Folders.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Adapters.Folders.Tests.pas',
+  Atlas.IDE.SelfTest.Adapters.KeyEvents.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Adapters.KeyEvents.Tests.pas',
+  Atlas.IDE.SelfTest.Adapters.Folders in '..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Folders.pas',
+  Atlas.IDE.SelfTest.Adapters.KeyEvents in '..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyEvents.pas',
+  Atlas.IDE.SelfTest.Adapters.Probes in '..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Probes.pas',
+  Atlas.IDE.SelfTest.Adapters.Readiness in '..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Readiness.pas',
+  Atlas.IDE.SelfTest.Adapters.Texts in '..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Texts.pas';
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}
 

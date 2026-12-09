@@ -140,6 +140,15 @@ type
     LogExcerpt: TArray<string>;
   end;
 
+  /// <summary>Eine Taste: Code ist der Code der virtuellen Taste von Windows (VK_…), dazu die gehaltenen
+  /// Umschalttasten. Den Text („Ctrl+Space“) liest Atlas.IDE.SelfTest.Scenarios.Keys.</summary>
+  TAtlasScenarioKey = record
+    Code: Word;
+    Ctrl: Boolean;
+    Shift: Boolean;
+    Alt: Boolean;
+  end;
+
   /// <summary>Was der Ablauf von der laufenden IDE braucht (SPI; der Adapter des Moduls bedient die Open Tools API,
   /// die Befehle und Tasten der Module und die Prüfpunkte, Tests eine Attrappe). Alles läuft im Hauptthread und
   /// kehrt sofort zurück: Wartet etwas, fragt der Ablauf später noch einmal. Fehler meldet die Methode als
@@ -159,8 +168,8 @@ type
     function MoveCaret(ALine, ACharacter: Integer; out AError: string): Boolean;
     /// <summary>Atlas-Befehl AId (Befehlsliste in Base) auslösen.</summary>
     function RunCommand(const AId: string; out AError: string): Boolean;
-    /// <summary>Tastenkürzel AKey („Ctrl+Space“) im Editor drücken.</summary>
-    function PressKey(const AKey: string; out AError: string): Boolean;
+    /// <summary>Taste AKey („Ctrl+Space“) im Editor drücken.</summary>
+    function PressKey(const AKey: TAtlasScenarioKey; out AError: string): Boolean;
     /// <summary>Meldet ein laufendes Modul den Prüfpunkt AId?</summary>
     function HasProbe(const AId: string): Boolean;
     /// <summary>Prüfpunkt AId mit Argument AArgument lesen; nicht bereit, wenn es ihn nicht gibt.</summary>

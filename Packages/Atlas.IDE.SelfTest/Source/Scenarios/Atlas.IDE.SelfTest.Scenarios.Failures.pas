@@ -55,7 +55,8 @@ const
   cHostException = '%s: %s';
   cRunStopped = 'Stopped by the user';
   cLogException = 'Exception in atlas.log: %s';
-  cLogMarkers: array[0..5] of string = (' · Fehler in ', 'Exception:', 'EAccessViolation', 'EInvalidPointer',
+  cAtlasErrorMarker = ' · Fehler in '; // german-ok: so beginnt eine Fehlerzeile im atlas.log (Protokoll ist deutsch)
+  cLogMarkers: array[0..5] of string = (cAtlasErrorMarker, 'Exception:', 'EAccessViolation', 'EInvalidPointer',
     'EOutOfMemory', 'EStackOverflow');
 
 { TAtlasScenarioFailures }

@@ -26,6 +26,8 @@ type
     procedure LoadsSetsAndShowsThem;
     /// <summary>Alle ausführen: die Ergebnisse stehen im Fenster, der Zeitgeber läuft nur während des Laufs.</summary>
     [Test]
+    procedure DetachingAnotherViewKeepsTheAttachedOne;
+    [Test]
     procedure RunAllShowsResultsAndStopsTicking;
     /// <summary>Fehlgeschlagene ausführen lässt bestandene unberührt.</summary>
     [Test]
@@ -273,6 +275,36 @@ begin
   TTestTempFolder.Remove(FFolder);
 end;
 
+/// <summary>Das Fenster, das zerstört wird, löst sich ab; ein anderes bleibt angeschlossen.</summary>
+procedure TAtlasSelfTestSessionTests.DetachingAnotherViewKeepsTheAttachedOne;
+var
+  mHost: TAtlasScenarioTestHost;
+  mEnv: TFakeEnvironment;
+  mView: TFakeView;
+  mSession: TAtlasSelfTestSession;
+  mViewRef: IAtlasSelfTestView;
+  mOtherRef: IAtlasSelfTestView;
+begin
+  Prepare(FFolder, cPass, 'TWarenkorb', mHost, mEnv, mView, mSession);
+  mViewRef := mView;
+  mOtherRef := TFakeView.Create;
+  try
+    mSession.AttachView(mViewRef);
+    mView.Status := 'x';
+    mSession.DetachView(mOtherRef);
+    mSession.Reload;
+    Assert.AreEqual('Nothing run yet', mView.Status, 'das angeschlossene Fenster wird weiter bedient');
+    mSession.DetachView(mViewRef);
+    mView.Status := 'y';
+    mSession.Reload;
+    Assert.AreEqual('y', mView.Status, 'das gelöste Fenster wird nicht mehr bedient');
+  finally
+    mOtherRef := nil;
+    mViewRef := nil;
+    mSession.Free;
+  end;
+end;
+
 procedure TAtlasSelfTestSessionTests.LoadsSetsAndShowsThem;
 var
   mHost: TAtlasScenarioTestHost;
@@ -294,7 +326,7 @@ begin
     Assert.IsFalse(mView.Running);
     Assert.IsTrue(Assigned(mView.Handlers.OnRunAll), 'Ereignisse sind gesetzt');
   finally
-    mSession.DetachView;
+    mSession.DetachView(mViewRef);
     mViewRef := nil;
     mSession.Free;
   end;
@@ -327,7 +359,7 @@ begin
     Assert.IsTrue(Pos('1 failed', mView.Status) > 0, mView.Status);
     Assert.AreEqual('', mView.Message);
   finally
-    mSession.DetachView;
+    mSession.DetachView(mViewRef);
     mViewRef := nil;
     mSession.Free;
   end;
@@ -357,7 +389,7 @@ begin
     Assert.AreEqual(Ord(TAtlasScenarioOutcome.Passed), Ord(mSession.Results[1].Outcome), 'zweiter Lauf besteht');
     Assert.AreEqual(1, Integer(mHost.Opened.Count), 'nur ein weiteres Szenario hat die Datei geöffnet');
   finally
-    mSession.DetachView;
+    mSession.DetachView(mViewRef);
     mViewRef := nil;
     mSession.Free;
   end;
@@ -385,7 +417,7 @@ begin
     mSession.RunSelected;
     Assert.IsFalse(mSession.Running, 'ohne Auswahl läuft nichts');
   finally
-    mSession.DetachView;
+    mSession.DetachView(mViewRef);
     mViewRef := nil;
     mSession.Free;
   end;
@@ -417,7 +449,7 @@ begin
     Assert.IsTrue(Pos('Stopped', mView.Status) > 0, mView.Status);
     Assert.IsFalse(mEnv.Ticking);
   finally
-    mSession.DetachView;
+    mSession.DetachView(mViewRef);
     mViewRef := nil;
     mSession.Free;
   end;
@@ -461,7 +493,7 @@ begin
     mSession.SaveReport;
     Assert.AreEqual(0, mEnv.Written.Count, 'Abbruch im Dialog schreibt nichts');
   finally
-    mSession.DetachView;
+    mSession.DetachView(mViewRef);
     mViewRef := nil;
     mSession.Free;
   end;
@@ -488,7 +520,7 @@ begin
     Assert.AreEqual(TPath.Combine(FFolder, 'smoke.json') + '|1', mEnv.Opened[1],
       'Szenariodatei an der Zeile der Kennung');
   finally
-    mSession.DetachView;
+    mSession.DetachView(mViewRef);
     mViewRef := nil;
     mSession.Free;
   end;
@@ -524,7 +556,7 @@ begin
     Assert.AreEqual(Ord(TAtlasScenarioOutcome.NotRun), Ord(mSession.Results[0].Outcome), 'neuer Satz, neue Ergebnisse');
     Assert.IsFalse(mSession.SelectSetById('nope'));
   finally
-    mSession.DetachView;
+    mSession.DetachView(mViewRef);
     mViewRef := nil;
     mSession.Free;
   end;
@@ -559,7 +591,7 @@ begin
     Assert.AreEqual(2, mEnv.TickChanges, 'Zeitgeber an und wieder aus');
   finally
     mSession.OnFinished := nil;
-    mSession.DetachView;
+    mSession.DetachView(mViewRef);
     mViewRef := nil;
     mSession.Free;
   end;

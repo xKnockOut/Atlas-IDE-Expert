@@ -81,6 +81,7 @@ uses
   Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Conditions,
   Atlas.IDE.SelfTest.Scenarios.Failures,
+  Atlas.IDE.SelfTest.Scenarios.Keys,
   Atlas.IDE.SelfTest.Scenarios.Paths,
   Atlas.IDE.SelfTest.Scenarios.Places;
 
@@ -89,6 +90,7 @@ const
   cOpenFailed = 'Cannot open %s: %s';
   cPlaceNotFound = 'The place is not in the file';
   cGoToFailed = 'Cannot move the caret: %s';
+  cUnknownKey = 'Unknown key combination';
   cStepFailed = 'Step %d (%s): %s';
 
 { TAtlasScenarioStepper }
@@ -276,14 +278,21 @@ procedure TAtlasScenarioStepper.RunStep(const AStep: TAtlasScenarioStep);
 var
   mDone: Boolean;
   mError: string;
+  mKey: TAtlasScenarioKey;
 begin
+  mError := '';
   if AStep.Kind = TAtlasScenarioStepKind.Command then
   begin
     mDone := FHost.RunCommand(AStep.Command, mError);
   end
+  else if TAtlasScenarioKeys.Parse(AStep.Command, mKey) then
+  begin
+    mDone := FHost.PressKey(mKey, mError);
+  end
   else
   begin
-    mDone := FHost.PressKey(AStep.Command, mError);
+    mDone := False;
+    mError := cUnknownKey;
   end;
   if mDone then
   begin
