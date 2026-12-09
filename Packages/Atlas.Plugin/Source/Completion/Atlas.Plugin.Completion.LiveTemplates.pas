@@ -693,6 +693,7 @@ begin
   for mFileName in TDirectory.GetFiles(APath, '*.xml', TSearchOption.soAllDirectories) do
   begin
     try
+      // lsp-ignore: blocking-call-in-main-thread -- Optionsseite „Snippets“ liest die IDE-Vorlagen beim Öffnen
       mText := TFile.ReadAllText(mFileName, TEncoding.UTF8);
     except
       on EInOutError do
