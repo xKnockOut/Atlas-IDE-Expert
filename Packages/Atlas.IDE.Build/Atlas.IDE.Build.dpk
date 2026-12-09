@@ -87,6 +87,7 @@ contains
   Atlas.IDE.Build.OpenBuild.Hosting.Service in 'Source\OpenBuild\Hosting\Atlas.IDE.Build.OpenBuild.Hosting.Service.pas',
   Atlas.IDE.Build.Adapters.Module in 'Source\Adapters\Atlas.IDE.Build.Adapters.Module.pas',
   Atlas.IDE.Build.Shell.Tasks in 'Source\Shell\Atlas.IDE.Build.Shell.Tasks.pas',
+  Atlas.IDE.Build.Shell.TaskSaves in 'Source\Shell\Atlas.IDE.Build.Shell.TaskSaves.pas',
   Atlas.IDE.Build.Shell.TaskSetup in 'Source\Shell\Atlas.IDE.Build.Shell.TaskSetup.pas',
   Atlas.IDE.Build.Shell.StartProfiles in 'Source\Shell\Atlas.IDE.Build.Shell.StartProfiles.pas',
   Atlas.IDE.Build.Shell.Commands in 'Source\Shell\Atlas.IDE.Build.Shell.Commands.pas',

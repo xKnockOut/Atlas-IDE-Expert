@@ -36,6 +36,7 @@ uses
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
+  Atlas.IDE.Build.Shell.TaskSaves,
   Atlas.IDE.Build.Shell.TaskSetup,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Texts;
@@ -128,7 +129,7 @@ end;
 procedure CancelTasks(ATasks: TAtlasTaskRunner);
 begin
   // Auch das nach dem Speichern Vorgemerkte (#2299) startet dann nicht.
-  TAtlasBuildShellTasks.DiscardSaves;
+  TAtlasBuildShellTaskSaves.Discard;
   ATasks.CancelAll;
 end;
 
@@ -342,7 +343,7 @@ end;
 /// <summary>Gespeicherte Datei an die Projektaufgaben (#2299, runOn "save").</summary>
 procedure FileSaved(AFileName: string);
 begin
-  TAtlasBuildShellTasks.FileSaved(AFileName);
+  TAtlasBuildShellTaskSaves.FileSaved(AFileName);
 end;
 
 function Info: TAtlasModuleInfo;

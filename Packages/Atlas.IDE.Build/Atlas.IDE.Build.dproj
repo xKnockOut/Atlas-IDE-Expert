@@ -122,6 +122,7 @@
         <DCCReference Include="Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Service.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Build.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Tasks.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TaskSaves.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.TaskSetup.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.StartProfiles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Commands.pas"/>

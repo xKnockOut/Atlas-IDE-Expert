@@ -127,7 +127,7 @@ type
     procedure StartRestartOf(const AJob: TJob);
     function FindBatch(AId: Integer): TBatch;
     function Start(const ATarget: TAtlasTaskTarget; const ATask: TAtlasTaskDefinition; ABatch: Integer;
-      AMode: TAtlasTaskBeforeBuild; AShow: Boolean; const ATrigger: string = ''): TStart;
+      AMode: TAtlasTaskBeforeBuild; AShow: Boolean; const ATrigger: string): TStart;
     procedure LaunchFailed(const AJob: TJob; const ATask: TAtlasTaskDefinition; const AError: string);
     class procedure AddEntry(ABatch: TBatch; AMode: TAtlasTaskBeforeBuild; const ARun: TAtlasTaskRun); static;
     procedure StartNextOf(ABatch: TBatch);
@@ -384,7 +384,7 @@ end;
 
 function TAtlasTaskFlow.Run(const ATarget: TAtlasTaskTarget; const ATask: TAtlasTaskDefinition): Boolean;
 begin
-  Result := Start(ATarget, ATask, 0, TAtlasTaskBeforeBuild.Off, True) <> TStart.AlreadyRunning;
+  Result := Start(ATarget, ATask, 0, TAtlasTaskBeforeBuild.Off, True, '') <> TStart.AlreadyRunning;
 end;
 
 function TAtlasTaskFlow.RunTriggered(const ATarget: TAtlasTaskTarget; const ATask: TAtlasTaskDefinition;
@@ -478,7 +478,7 @@ begin
       Note(mNote);
       Continue;
     end;
-    if Start(ABatch.Target, mTask, ABatch.Id, mMode, not ABatch.PreBuild) = TStart.Running then
+    if Start(ABatch.Target, mTask, ABatch.Id, mMode, not ABatch.PreBuild, '') = TStart.Running then
     begin
       Inc(ABatch.Running);
       if not ABatch.Parallel then
