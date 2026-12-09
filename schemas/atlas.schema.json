@@ -468,6 +468,15 @@
                 "description": "Nur loop-off-by-one: Namen, die eine Anzahl liefern (Property wie Count oder Funktion wie Length) (#913).",
                 "x-description-en": "Only loop-off-by-one: names that return a count (property like Count or function like Length) (#913)."
               },
+              "needsWindow": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["TWinControl.Handle", "TWinControl.HandleNeeded", "TWinControl.SetFocus", "TCustomListBox.Items:write", "TCustomListBox.Style:virtual", "TTabControl.Tabs:write", "TPageControl.ActivePage:write", "TTabSheet.PageControl:tab", "TScrollBox.ClientWidth", "TScrollBox.ClientHeight", "TCustomListView.Items:ownerdata"],
+                "description": "Nur control-without-parent (#3390): Mitglieder, die das Fenster eines Steuerelements ohne Parent brauchen, als Klasse.Mitglied oder Klasse.Mitglied:Art (write, virtual, tab, ownerdata); ohne Art zählt jeder Zugriff. Ersetzt die Vorgabe, eine leere Liste schaltet die Regel ab.",
+                "x-description-en": "Only control-without-parent (#3390): members that need the window of a control without Parent as Class.Member or Class.Member:kind (write, virtual, tab, ownerdata); without a kind every access counts. Replaces the default, an empty list switches the rule off."
+              },
               "mutatingMethods": {
                 "type": "array",
                 "items": {
@@ -4285,8 +4294,8 @@
     },
     "tasks": {
       "type": "array",
-      "description": "Projektaufgaben (#900): Befehle des Projekts, die das Plugin per Befehlspalette, Menü Atlas › Build, Taste, Statusfeld oder Schnellaktion startet; die Ausgabe steht im Register „Atlas-Aufgaben“, erkannte Fundstellen als Befunde in Problemliste und Editor. Projekt vor global bei gleichem Namen. Variablen in command, args, cwd und env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}.",
-      "x-description-en": "Project tasks (#900): commands of the project that the plugin starts via command palette, menu Atlas › Build, key, status field or quick action; the output goes to the tab \"Atlas Tasks\", detected locations as findings in the problem list and editor. Project before global for the same name. Variables in command, args, cwd and env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}.",
+      "description": "Projektaufgaben (#900): Befehle des Projekts, die das Plugin per Befehlspalette, Menü Atlas › Build, Taste, Statusfeld oder Schnellaktion startet; die Ausgabe steht im Register „Atlas-Aufgaben“, erkannte Fundstellen als Befunde in Problemliste und Editor. Quellen: atlas.json neben der .dproj, atlas.json neben der .groupproj der geöffneten Projektgruppe (gilt für jedes Projekt der Gruppe, #2297) und die globale settings.json; bei gleichem Namen gilt die nähere Quelle (Projekt vor Gruppe vor global). Variablen in command, args, cwd und env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}.",
+      "x-description-en": "Project tasks (#900): commands of the project that the plugin starts via command palette, menu Atlas › Build, key, status field or quick action; the output goes to the tab \"Atlas Tasks\", detected locations as findings in the problem list and editor. Sources: atlas.json beside the .dproj, atlas.json beside the .groupproj of the open project group (applies to every project of the group, #2297) and the global settings.json; for the same name the nearer source wins (project before group before global). Variables in command, args, cwd and env: ${projectDir}, ${groupDir}, ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}.",
       "items": {
         "type": "object",
         "additionalProperties": false,

@@ -41,6 +41,8 @@ type
     [Test]
     procedure GlobalFileUnderAppData;
     [Test]
+    procedure ProjectFileBesideTheProject;
+    [Test]
     procedure KeepsEncodingAndLineEndings;
   end;
 
@@ -48,6 +50,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Settings.Schema,
@@ -353,6 +356,13 @@ begin
   Assert.AreEqual('', TAtlasSettingsFiles.GlobalFile(''));
   Assert.IsTrue(TAtlasSettingsFiles.GlobalFile('C:\Users\X\AppData\Roaming').EndsWith('settings.json'));
   Assert.IsTrue(Pos('Atlas', TAtlasSettingsFiles.GlobalFile('C:\Users\X\AppData\Roaming')) > 0);
+end;
+
+procedure TAtlasSettingsLayersTests.ProjectFileBesideTheProject;
+begin
+  Assert.AreEqual('', TAtlasSettingsFiles.ProjectFile(''), 'ohne Projekt keine Datei');
+  Assert.AreEqual(TPath.Combine(ExtractFileDir(TPath.Combine('Code', 'App.dproj')), 'atlas.json'),
+    TAtlasSettingsFiles.ProjectFile(TPath.Combine('Code', 'App.dproj')));
 end;
 
 procedure TAtlasSettingsLayersTests.KeepsEncodingAndLineEndings;
