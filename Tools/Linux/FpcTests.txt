@@ -1228,6 +1228,7 @@ Atlas.Common.Projects.OptionCatalog.Tests
 Atlas.Common.Projects.OptionSearch.Tests
 Atlas.Common.Projects.Changes.Tests
 Atlas.Common.Projects.UnitSources.Tests
+Atlas.Common.Index.UnitSources.Tests
 Atlas.Common.Projects.UnitLookup.Tests
 Atlas.Common.Query.Engine.Tests
 Atlas.Common.Query.Language.Tests

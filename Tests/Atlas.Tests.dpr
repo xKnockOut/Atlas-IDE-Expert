@@ -140,6 +140,7 @@ uses
   Atlas.Common.Checks.OrderedRun.Tests in 'Common\Checks\Atlas.Common.Checks.OrderedRun.Tests.pas',
   Atlas.Common.Index.Usages.Tests in 'Common\Index\Atlas.Common.Index.Usages.Tests.pas',
   Atlas.Common.Index.UsageCounts.Tests in 'Common\Index\Atlas.Common.Index.UsageCounts.Tests.pas',
+  Atlas.Common.Index.UnitSources.Tests in 'Common\Index\Atlas.Common.Index.UnitSources.Tests.pas',
   Atlas.Common.Index.UnitFrameworks.Tests in 'Common\Index\Atlas.Common.Index.UnitFrameworks.Tests.pas',
   Atlas.Common.Index.Verification.Tests in 'Common\Index\Atlas.Common.Index.Verification.Tests.pas',
   Atlas.Common.Index.Accesses.Tests in 'Common\Index\Atlas.Common.Index.Accesses.Tests.pas',

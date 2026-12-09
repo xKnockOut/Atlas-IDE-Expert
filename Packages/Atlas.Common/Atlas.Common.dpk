@@ -159,6 +159,7 @@ contains
   Atlas.Common.Index.Meaning.Report in 'Source\Index\Atlas.Common.Index.Meaning.Report.pas',
   Atlas.Common.Index.Builder in 'Source\Index\Atlas.Common.Index.Builder.pas',
   Atlas.Common.Index.ProjectFiles in 'Source\Index\Atlas.Common.Index.ProjectFiles.pas',
+  Atlas.Common.Index.UnitSources in 'Source\Index\Atlas.Common.Index.UnitSources.pas',
   Atlas.Common.Index.Scheduler in 'Source\Index\Atlas.Common.Index.Scheduler.pas',
   Atlas.Common.Index.Service in 'Source\Index\Atlas.Common.Index.Service.pas',
   Atlas.Common.Findings.Contract in 'Source\Findings\Atlas.Common.Findings.Contract.pas',

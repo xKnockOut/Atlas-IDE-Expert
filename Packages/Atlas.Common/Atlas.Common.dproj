@@ -197,6 +197,7 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.Report.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Builder.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.ProjectFiles.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.UnitSources.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Scheduler.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Service.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.pas"/>

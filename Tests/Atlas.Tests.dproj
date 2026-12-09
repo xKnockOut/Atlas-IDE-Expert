@@ -175,6 +175,7 @@
         <DCCReference Include="Common\Checks\Atlas.Common.Checks.OrderedRun.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Usages.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.UsageCounts.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.UnitSources.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.UnitFrameworks.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Verification.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Accesses.Tests.pas"/>
