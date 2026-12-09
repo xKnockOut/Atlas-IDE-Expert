@@ -58,6 +58,7 @@ uses
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.InternalErrors,
   Atlas.IDE.Build.Shell.TabMarkers,
+  Atlas.IDE.Build.Shell.ChangeCost,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Adapters.Module;
@@ -284,6 +285,18 @@ begin
   TAtlasBuildShellTabMarkers.Stop;
 end;
 
+{ Kosten einer Änderung im interface (#2636) }
+
+procedure StartChangeCost;
+begin
+  TAtlasBuildShellChangeCost.Start(GScope);
+end;
+
+procedure StopChangeCost;
+begin
+  TAtlasBuildShellChangeCost.Stop;
+end;
+
 { Compilermeldungen (#518) }
 
 procedure StartMessages;
@@ -362,6 +375,13 @@ begin
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildInternalErrorHelp;
       end, TAtlasBuildShellInternalErrors.Started, StartInternalErrors, StopInternalErrors),
+    // Kosten einer Änderung im interface (#2636): ein Hörer auf beendete Compilerläufe und das Statusfeld, solange
+    // build.interfaceChangeCost an ist; gefragt wird der Server nur beim Speichern einer Quelldatei.
+    TAtlasFeaturePart.When('ChangeCost',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildInterfaceChangeCost;
+      end, TAtlasBuildShellChangeCost.Started, StartChangeCost, StopChangeCost),
     // Marken an den Reitern des Editors (#563): ein Zeitgeber und je Editorfenster ein Haken; ausgeschaltet
     // (build.tabMarkers = off, „Keine“) läuft nichts und die IDE zeichnet ihre Reiter wie vorher.
     TAtlasFeaturePart.When('TabMarkers',
