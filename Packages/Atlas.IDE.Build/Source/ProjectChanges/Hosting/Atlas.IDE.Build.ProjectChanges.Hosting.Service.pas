@@ -26,7 +26,6 @@ type
     /// <summary>Ein Aufruf vom Holen bis zum Schließen; ein zweiter solange tut nichts.</summary>
     FBusy: Boolean;
   private
-    class procedure Message(const AText: string); static;
     class procedure BaselineArrived(ARequest: Integer; const AProject: string;
       const ABaseline: TAtlasProjectBaseline); static;
     class procedure AnswerArrived(ARequest: Integer; const AProject: string; ASource: TAtlasProjectBaselineSource;
@@ -73,22 +72,14 @@ begin
   FBusy := False;
 end;
 
-class procedure TAtlasIdeProjectChanges.Message(const AText: string);
-var
-  mSink: TProc<string>;
-begin
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
-  mSink := FServices.Message;
-  if Assigned(mSink) then
-  begin
-    mSink(AText);
-  end;
-end;
-
 class procedure TAtlasIdeProjectChanges.Finish(const AText: string);
 begin
   FBusy := False;
-  Message(AText);
+  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
+  if Assigned(FServices.Message) then
+  begin
+    FServices.Message(AText);
+  end;
 end;
 
 class procedure TAtlasIdeProjectChanges.Execute;
@@ -107,7 +98,7 @@ begin
   end;
   if (mProject = '') or not Assigned(FServices.Baseline) then
   begin
-    Message(TAtlasProjectChangesStrings.Text(TAtlasProjectChangesTextId.NoProject));
+    Finish(TAtlasProjectChangesStrings.Text(TAtlasProjectChangesTextId.NoProject));
     Exit;
   end;
   Inc(FRequest);
