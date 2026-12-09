@@ -335,6 +335,10 @@ type
     /// <summary>Register „Atlas-Aufgaben“ zeigt nur die erkannten Fundstellen (tasks.onlyFindings); aus = die ganze
     /// Ausgabe. Umschaltbar über den Befehl „Aufgaben: nur Befunde / ganze Ausgabe“.</summary>
     TasksOnlyFindings: Boolean;
+    /// <summary>Die Schnellaktion „Aufgaben einrichten …“ der Willkommensseite schlägt vor, Projektaufgaben aus
+    /// vorhandenen Skripten anzulegen, wenn das Projekt Kandidaten, aber keine Aufgaben hat
+    /// (taskRunner.suggestSetup, #2298).</summary>
+    TasksSuggestSetup: Boolean;
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
@@ -436,6 +440,7 @@ begin
   Result.TasksSaveBeforeRun := True;
   Result.TasksRunChecksParallel := False;
   Result.TasksOnlyFindings := False;
+  Result.TasksSuggestSetup := True;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
   Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
@@ -523,6 +528,7 @@ begin
   AIo.Flag('TasksSaveBeforeRun', TasksSaveBeforeRun);
   AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
   AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
+  AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);

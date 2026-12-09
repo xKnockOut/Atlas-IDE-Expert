@@ -485,6 +485,7 @@ begin
   // 1 ms: Spätestens die zweite Ebene liegt hinter der Grenze; das Ergebnis bis dahin bleibt.
   mSettings := Options(5);
   mSettings.TimeoutMs := 1;
+  // lsp-ignore: dunitx-fixed-sleep -- lässt die Zeitgrenze von 1 ms verstreichen
   Sleep(5);
   mFound := Analyze(ItemAt(cWerkzeugFile, 'procedure Ziel;', 'Ziel'), mSettings);
   Assert.AreEqual(1, mFound.TimeoutMs);

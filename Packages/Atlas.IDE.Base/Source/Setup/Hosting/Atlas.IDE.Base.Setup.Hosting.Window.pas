@@ -198,6 +198,7 @@ const
   /// <summary>Abstand zwischen Text und Einzelheit einer Zeile, logische Pixel.</summary>
   cDetailGap = 10;
   cBytesPerMegabyte = 1024 * 1024;
+  cGapReasonLast = 4;
   /// <summary>Hauptzeile je Befund; Varianten (Einheiten, gewonnene Tasten) wählt ResultTextId.</summary>
   cResultTexts: array[TAtlasSetupFinding] of TAtlasSetupTextId = (TAtlasSetupTextId.SetupServerReady,
     TAtlasSetupTextId.SetupServerMissing, TAtlasSetupTextId.SetupServerNotStarted,
@@ -211,12 +212,21 @@ const
     TAtlasSetupTextId.SetupErrorInsightAtlas, TAtlasSetupTextId.SetupErrorInsightIde,
     TAtlasSetupTextId.SetupErrorInsightDuplicate, TAtlasSetupTextId.SetupErrorInsightNone,
     TAtlasSetupTextId.SetupErrorInsightRestart, TAtlasSetupTextId.SetupKeysReady, TAtlasSetupTextId.SetupKeysConflict,
-    TAtlasSetupTextId.SetupExtensionsNone, TAtlasSetupTextId.SetupExtensionsOverlap);
+    TAtlasSetupTextId.SetupExtensionsNone, TAtlasSetupTextId.SetupExtensionsOverlap,
+    TAtlasSetupTextId.SetupIndexGapsReady, TAtlasSetupTextId.SetupIndexGapsSome,
+    TAtlasSetupTextId.SetupIndexGapsUnknown);
   /// <summary>Befunde, deren Hauptzeile Werte der Prüfung einsetzt.</summary>
   cFormattedResults = [TAtlasSetupFinding.ServerVersionMismatch, TAtlasSetupFinding.ServerVersionCustom,
     TAtlasSetupFinding.DelphiReady, TAtlasSetupFinding.DelphiNoProject, TAtlasSetupFinding.IndexReady,
     TAtlasSetupFinding.IndexBuilding, TAtlasSetupFinding.IndexIncomplete, TAtlasSetupFinding.KeysConflict,
-    TAtlasSetupFinding.ExtensionsOverlap];
+    TAtlasSetupFinding.ExtensionsOverlap, TAtlasSetupFinding.IndexGapsSome];
+  /// <summary>Grund einer Lücke (#2993) wie im JSON des Servers und sein Text; ein anderer Name bekommt
+  /// SetupGapUnknownReason.</summary>
+  cGapReasons: array[0..cGapReasonLast] of string = ('notOnPaths', 'compiledOnly', 'excluded', 'parseError',
+    'building');
+  cGapReasonTexts: array[0..cGapReasonLast] of TAtlasSetupTextId = (TAtlasSetupTextId.SetupGapNotOnPaths,
+    TAtlasSetupTextId.SetupGapCompiledOnly, TAtlasSetupTextId.SetupGapExcluded, TAtlasSetupTextId.SetupGapParseError,
+    TAtlasSetupTextId.SetupGapBuilding);
   /// <summary>Zeile je Überschneidung mit einer anderen Erweiterung (#3380).</summary>
   cOverlapTexts: array[TAtlasExtensionOverlap] of TAtlasSetupTextId = (TAtlasSetupTextId.SetupOverlapCnPackStructure,
     TAtlasSetupTextId.SetupOverlapCnPackBrackets, TAtlasSetupTextId.SetupOverlapCnPackCompletion,
@@ -268,6 +278,41 @@ begin
       Result := Result + sLineBreak + '- ' + TAtlasSetupStrings.Text(cOverlapTexts[TAtlasExtensionOverlap(mOrd)]);
     end;
   end;
+end;
+
+/// <summary>Text zum Grund einer Lücke (#2993).</summary>
+function GapReasonText(const AReason: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupGapUnknownReason);
+  for mIndex := Low(cGapReasons) to High(cGapReasons) do
+  begin
+    if cGapReasons[mIndex] = AReason then
+    begin
+      Result := TAtlasSetupStrings.Text(cGapReasonTexts[mIndex]);
+      Break;
+    end;
+  end;
+end;
+
+/// <summary>Erklärung der Index-Lücken (#2993): Einleitung, eine Zeile je genannter Unit aus Args (ab 1, je drei
+/// Werte: Unit, Grund, Nutzer) und der Hinweis auf die ganze Liste.</summary>
+function GapsText(const AResult: TAtlasSetupResult): string;
+const
+  cValuesPerGap = 3;
+var
+  mIndex: Integer;
+begin
+  Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyIndexGaps);
+  mIndex := 1;
+  while mIndex + cValuesPerGap - 1 <= High(AResult.Args) do
+  begin
+    Result := Result + sLineBreak + '- ' + TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupGapLine,
+      [AResult.Args[mIndex], GapReasonText(AResult.Args[mIndex + 1]), AResult.Args[mIndex + 2]]);
+    Inc(mIndex, cValuesPerGap);
+  end;
+  Result := Result + sLineBreak + sLineBreak + TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyIndexGapsMore);
 end;
 
 { TAtlasSetupTexts }
@@ -450,6 +495,8 @@ begin
       Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyErrorInsightRestart);
     TAtlasSetupFinding.ExtensionsOverlap:
       Result := OverlapsText(AResult);
+    TAtlasSetupFinding.IndexGapsSome:
+      Result := GapsText(AResult);
   else
     Result := ResultText(AResult);
   end;

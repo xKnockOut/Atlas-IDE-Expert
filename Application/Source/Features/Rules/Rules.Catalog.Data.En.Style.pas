@@ -855,7 +855,8 @@ const
     'x and when every unit in uses is known; generic targets, unit names and types with unknown ancestors stay silent). With requirePublic, public and published methods and properties of types in the inter' +
     'face section without a /// comment are reported too (not override, not properties without a type). Quick fixes: rename unknown <param> in order to the missing ones, add the rest as empty lines in sign' +
     'ature order, remove surplus <param> and stray <returns>; escape the character, add quotes, add or remove the end tag, write an unknown empty tag like TList<T> as text; set cref to the most similar sym' +
-    'bol; generate the comment skeleton.",',
+    'bol; generate the comment skeleton. Needs the units of the `uses` clauses in the index (#2993): for a unit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, pa' +
+    'rse error) the rule checks only partly; `get_index_coverage` lists the gaps and the rules they affect.",',
     '      "bad": "/// <summary>Sucht einen Kunden.</summary>\n/// <param name=\"Nummer\">Kundennummer</param>\nfunction Suchen(const Id: Integer; Aktive: Boolean): TKunde;",',
     '      "good": "/// <summary>Sucht einen Kunden.</summary>\n/// <param name=\"Id\">Kundennummer</param>\n/// <param name=\"Aktive\"></param>\nfunction Suchen(const Id: Integer; Aktive: Boolean): TKunde' +
     ';",',

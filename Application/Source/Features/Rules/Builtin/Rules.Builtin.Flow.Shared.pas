@@ -40,6 +40,9 @@ type
   end;
 
 function NodeRange(ANode: TSyntaxNode): TTextRange;
+/// <summary>Kopf von ANode für die weitere Stelle eines Befunds (#2569): bei if, while, for, case und with vom
+/// Schlüsselwort bis zum Ende der Bedingung, sonst ganz ANode.</summary>
+function HeadRange(ANode: TSyntaxNode): TTextRange;
 /// <summary>Bezeichner, an dem eine Kette wie Result.Feld oder Result[I] hängt.</summary>
 function RootName(ANode: TSyntaxNode): string;
 function IsName(ANode: TSyntaxNode; const AName: string): Boolean;
@@ -121,6 +124,22 @@ end;
 function NodeRange(ANode: TSyntaxNode): TTextRange;
 begin
   Result := TTextRange.Create(ANode.StartPos, ANode.EndPos);
+end;
+
+function HeadRange(ANode: TSyntaxNode): TTextRange;
+var
+  mParts: TArray<TSyntaxNode>;
+begin
+  Result := NodeRange(ANode);
+  if ANode.Kind in [TSyntaxKind.IfStatement, TSyntaxKind.WhileStatement, TSyntaxKind.ForStatement,
+    TSyntaxKind.ForInStatement, TSyntaxKind.CaseStatement, TSyntaxKind.WithStatement] then
+  begin
+    mParts := OwnParts(ANode);
+    if mParts <> nil then
+    begin
+      Result := TTextRange.Create(ANode.StartPos, mParts[High(mParts)].EndPos);
+    end;
+  end;
 end;
 
 function RootName(ANode: TSyntaxNode): string;

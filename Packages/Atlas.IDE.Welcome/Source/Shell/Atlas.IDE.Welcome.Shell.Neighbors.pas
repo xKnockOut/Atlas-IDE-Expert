@@ -36,6 +36,10 @@ type
   TAtlasQuickTaskNamesFunc = reference to function(const AProject: string): TArray<string>;
   /// <summary>Startet die Projektaufgabe AName von AProject; False mit Grund.</summary>
   TAtlasQuickRunTaskFunc = reference to function(const AProject, AName: string; out AReason: string): Boolean;
+  /// <summary>Hat AProject keine Projektaufgabe, aber Vorschläge zum Einrichten (#2298)?</summary>
+  TAtlasQuickTaskSetupOfferedFunc = reference to function(const AProject: string): Boolean;
+  /// <summary>Zeigt den Dialog „Projektaufgaben einrichten“ für AProject; False mit Grund.</summary>
+  TAtlasQuickSetupTasksFunc = reference to function(const AProject: string; out AReason: string): Boolean;
 
   /// <summary>Haken der IDE-Schicht für die Schnellaktionen (Composition setzt sie).</summary>
   TAtlasQuickActionHooks = record
@@ -49,6 +53,8 @@ type
     OnRun: TAtlasQuickRunFunc;
     OnTaskNames: TAtlasQuickTaskNamesFunc;
     OnRunTask: TAtlasQuickRunTaskFunc;
+    OnTaskSetupOffered: TAtlasQuickTaskSetupOfferedFunc;
+    OnSetupTasks: TAtlasQuickSetupTasksFunc;
   end;
 
   TAtlasWelcomeNeighbors = class
@@ -276,6 +282,29 @@ begin
   end;
 end;
 
+function TaskSetupOffered(const AProject: string): Boolean;
+var
+  mTools: IAtlasBuildToolsSource;
+begin
+  Result := False;
+  if BuildTools(mTools) then
+  begin
+    Result := mTools.TaskSetupOffered(AProject);
+  end;
+end;
+
+function SetupTasks(const AProject: string; out AReason: string): Boolean;
+var
+  mTools: IAtlasBuildToolsSource;
+begin
+  Result := False;
+  AReason := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeQuickReasonTasksOff);
+  if BuildTools(mTools) then
+  begin
+    Result := mTools.SetupTasks(AProject, AReason);
+  end;
+end;
+
 { TAtlasWelcomeNeighbors }
 
 class function TAtlasWelcomeNeighbors.QuickActionHooks: TAtlasQuickActionHooks;
@@ -289,6 +318,8 @@ begin
   Result.OnRun := RunProfile;
   Result.OnTaskNames := TaskNames;
   Result.OnRunTask := RunTask;
+  Result.OnTaskSetupOffered := TaskSetupOffered;
+  Result.OnSetupTasks := SetupTasks;
 end;
 
 class function TAtlasWelcomeNeighbors.StartBaseline(const AProject: string;

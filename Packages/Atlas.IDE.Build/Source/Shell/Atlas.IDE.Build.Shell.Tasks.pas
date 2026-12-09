@@ -23,6 +23,8 @@ type
     class procedure Stop; static;
     /// <summary>Läufer; nil, solange der Teil Tasks nicht läuft.</summary>
     class function Current: TAtlasTaskRunner; static;
+    /// <summary>Meldung in der Meldungsansicht (Gruppe Atlas); AShow bringt die Ansicht nach vorn (#2298).</summary>
+    class procedure Announce(const AText: string; AShow: Boolean); static;
   end;
 
 implementation
@@ -388,6 +390,11 @@ end;
 class function TAtlasBuildShellTasks.Current: TAtlasTaskRunner;
 begin
   Result := GRunner;
+end;
+
+class procedure TAtlasBuildShellTasks.Announce(const AText: string; AShow: Boolean);
+begin
+  Say(AText, AShow);
 end;
 
 end.
