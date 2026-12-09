@@ -156,10 +156,17 @@ end;
 
 class function TAtlasIdeFiles.ActiveProjectFile: string;
 var
+  mServices: IOTAModuleServices;
   mProject: IOTAProject;
 begin
   Result := '';
-  mProject := GetActiveProject;
+  // Über den Dienst statt GetActiveProject von ToolsAPI: ohne IDE (BorlandIDEServices = nil, Tests #3536) gibt es
+  // dann kein Projekt, statt eine Zugriffsverletzung zu werfen.
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  begin
+    Exit;
+  end;
+  mProject := mServices.GetActiveProject;
   if mProject <> nil then
   begin
     Result := mProject.FileName;

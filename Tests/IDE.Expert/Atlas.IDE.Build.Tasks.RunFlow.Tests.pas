@@ -3,8 +3,9 @@
 // Tests für den Ablauf der Projektaufgaben gegen die Fälschung des Starters:
 // einzelne Läufe, Reihen nacheinander und gleichzeitig, übersprungene
 // Aufgaben, Entscheidung vor dem Build, Abbruch, verspätete Enden und ein
-// Rückruf, der während des Endes neue Läufe startet, und ein Starter, der
-// beim Start wirft.
+// Rückruf, der während des Endes neue Läufe startet, ein Starter, der
+// beim Start wirft, und ausgelöste Läufe nach dem Speichern (#2299): Auslöser im
+// Ergebnis, Abbrechen und einmaliger Neustart statt Stapeln, Reihen bleiben unberührt.
 
 interface
 
@@ -60,6 +61,24 @@ type
     procedure ThrowingLaunchEndsRunAsNotStarted;
     [Test]
     procedure ThrowingLaunchInBatchBlocksTheBuild;
+    [Test]
+    procedure TriggeredRunStartsAndNamesTheTrigger;
+    [Test]
+    procedure TriggeredRunIsNotTheLastTask;
+    [Test]
+    procedure TriggeredRunCancelsRunningAndRestartsOnce;
+    [Test]
+    procedure RepeatedTriggersWhileRestartingKeepTheLastOne;
+    [Test]
+    procedure TriggeredRunLeavesBatchRunsAlone;
+    [Test]
+    procedure TriggeredRunsOfOtherProjectsDoNotInterfere;
+    [Test]
+    procedure CancelAllDropsThePendingRestart;
+    [Test]
+    procedure ThrowingTriggeredLaunchNamesTheTrigger;
+    [Test]
+    procedure ManualRunAfterTriggerHasNoTrigger;
   end;
 
 implementation
@@ -425,6 +444,121 @@ begin
   Assert.AreEqual(0, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))));
   Assert.IsFalse(FFlow.PreBuild.Running);
   Assert.IsFalse(FFlow.Busy);
+end;
+
+procedure TAtlasTaskFlowTests.TriggeredRunStartsAndNamesTheTrigger;
+var
+  mEnded: TArray<TAtlasTaskFlowNote>;
+begin
+  Assert.AreEqual<TAtlasTaskTriggered>(TAtlasTaskTriggered.Started,
+    FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von A.pas'));
+  Assert.AreEqual('launch:1:Lint:' + cProject + ':show', FFake.CallText);
+  FFlow.Finished(1, Ran('Lint', 1));
+  mEnded := NotesOf(TAtlasTaskFlowNoteKind.Ended);
+  Assert.AreEqual('nach Speichern von A.pas', mEnded[0].Run.Trigger);
+  Assert.AreEqual(1, mEnded[0].Run.ExitCode);
+end;
+
+procedure TAtlasTaskFlowTests.TriggeredRunIsNotTheLastTask;
+begin
+  FFlow.Run(Target, Task('Manual'));
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von A.pas');
+  Assert.AreEqual('Manual', FFlow.LastName, 'wiederholen meint die eigene Wahl');
+  FFlow.Finished(2, Ran('Lint', 0));
+  Assert.AreEqual('Manual', FFlow.LastName);
+end;
+
+procedure TAtlasTaskFlowTests.TriggeredRunCancelsRunningAndRestartsOnce;
+var
+  mEnded: TArray<TAtlasTaskFlowNote>;
+begin
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von A.pas');
+  Assert.AreEqual<TAtlasTaskTriggered>(TAtlasTaskTriggered.Restarting,
+    FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von B.pas'));
+  Assert.AreEqual('launch:1:Lint:' + cProject + ':show,cancel:1', FFake.CallText, 'abgebrochen, noch nicht neu');
+  Assert.IsTrue(FFlow.IsRunning(cKey, 'Lint'), 'der alte Lauf endet erst noch');
+  FFlow.Finished(1, Ran('Lint', -1));
+  Assert.AreEqual('launch:1:Lint:' + cProject + ':show,cancel:1,release:1,launch:2:Lint:' + cProject + ':show',
+    FFake.CallText, 'genau ein Neustart');
+  FFlow.Finished(2, Ran('Lint', 0));
+  mEnded := NotesOf(TAtlasTaskFlowNoteKind.Ended);
+  Assert.AreEqual(2, Integer(Length(mEnded)));
+  Assert.AreEqual('nach Speichern von A.pas', mEnded[0].Run.Trigger);
+  Assert.AreEqual('nach Speichern von B.pas', mEnded[1].Run.Trigger);
+  Assert.IsFalse(FFlow.Busy);
+end;
+
+procedure TAtlasTaskFlowTests.RepeatedTriggersWhileRestartingKeepTheLastOne;
+var
+  mEnded: TArray<TAtlasTaskFlowNote>;
+begin
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von A.pas');
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von B.pas');
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von C.pas');
+  Assert.AreEqual('launch:1:Lint:' + cProject + ':show,cancel:1', FFake.CallText, 'nur einmal abgebrochen');
+  FFlow.Finished(1, Ran('Lint', -1));
+  FFlow.Finished(2, Ran('Lint', 0));
+  mEnded := NotesOf(TAtlasTaskFlowNoteKind.Ended);
+  Assert.AreEqual(2, Integer(Length(mEnded)), 'ein Neustart, kein Stapel');
+  Assert.AreEqual('nach Speichern von C.pas', mEnded[1].Run.Trigger);
+  Assert.IsFalse(FFlow.Busy);
+end;
+
+procedure TAtlasTaskFlowTests.TriggeredRunLeavesBatchRunsAlone;
+begin
+  FFlow.RunBatch(Target, Tasks('A', 'B', 'C'), Modes(TAtlasTaskBeforeBuild.Off, 3), False, False);
+  Assert.AreEqual<TAtlasTaskTriggered>(TAtlasTaskTriggered.Kept,
+    FFlow.RunTriggered(Target, Task('A'), 'nach Speichern von X.pas'));
+  Assert.AreEqual('launch:2:A:' + cProject + ':show', FFake.CallText, 'weder abgebrochen noch neu gestartet');
+  FFlow.Finished(2, Ran('A', 0));
+  Assert.AreEqual('launch:3:B:' + cProject + ':show', FFake.Calls[2], 'die Reihe geht weiter');
+end;
+
+procedure TAtlasTaskFlowTests.TriggeredRunsOfOtherProjectsDoNotInterfere;
+var
+  mOther: TAtlasTaskTarget;
+begin
+  mOther := TAtlasTaskTarget.Create('C:\p\B.dproj', 'c:\p.dproj');
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von A.pas');
+  Assert.AreEqual<TAtlasTaskTriggered>(TAtlasTaskTriggered.Started,
+    FFlow.RunTriggered(mOther, Task('Lint'), 'nach Speichern von B.pas'));
+  Assert.AreEqual(2, Integer(FFake.Calls.Count));
+  Assert.AreEqual('launch:2:Lint:C:\p\B.dproj:show', FFake.Calls[1]);
+end;
+
+procedure TAtlasTaskFlowTests.CancelAllDropsThePendingRestart;
+begin
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von A.pas');
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von B.pas');
+  Assert.AreEqual(1, FFlow.CancelAll);
+  FFlow.Finished(1, Ran('Lint', -1));
+  Assert.AreEqual('launch:1:Lint:' + cProject + ':show,cancel:1,cancel:1,release:1', FFake.CallText,
+    'kein Neustart nach „alle abbrechen“');
+  Assert.IsFalse(FFlow.Busy);
+end;
+
+procedure TAtlasTaskFlowTests.ThrowingTriggeredLaunchNamesTheTrigger;
+var
+  mEnded: TArray<TAtlasTaskFlowNote>;
+begin
+  FFake.Throwing.Add('Lint');
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von A.pas');
+  mEnded := NotesOf(TAtlasTaskFlowNoteKind.Ended);
+  Assert.AreEqual<TAtlasTaskOutcome>(TAtlasTaskOutcome.StartFailed, mEnded[0].Run.Outcome);
+  Assert.AreEqual('nach Speichern von A.pas', mEnded[0].Run.Trigger);
+  Assert.IsFalse(FFlow.Busy);
+end;
+
+procedure TAtlasTaskFlowTests.ManualRunAfterTriggerHasNoTrigger;
+var
+  mEnded: TArray<TAtlasTaskFlowNote>;
+begin
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von A.pas');
+  FFlow.Finished(1, Ran('Lint', 0));
+  FFlow.Run(Target, Task('Lint'));
+  FFlow.Finished(2, Ran('Lint', 0));
+  mEnded := NotesOf(TAtlasTaskFlowNoteKind.Ended);
+  Assert.AreEqual('', mEnded[1].Run.Trigger);
 end;
 
 end.

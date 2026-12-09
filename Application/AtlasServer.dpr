@@ -32,6 +32,9 @@ uses
   Rules.Builtin.Components.Members in 'Source\Features\Rules\Builtin\Rules.Builtin.Components.Members.pas',
   Rules.Builtin.Components.Model in 'Source\Features\Rules\Builtin\Rules.Builtin.Components.Model.pas',
   Rules.Builtin.Concurrency in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.pas',
+  Rules.Builtin.Concurrency.CallChain in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.CallChain.pas',
+  Rules.Builtin.Concurrency.EntryPoints in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.EntryPoints.pas',
+  Rules.Builtin.Concurrency.IoCalls in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.IoCalls.pas',
   Rules.Builtin.Concurrency.MainThread in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.MainThread.pas',
   Rules.Builtin.Concurrency.Polling in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.Polling.pas',
   Rules.Builtin.Concurrency.QueueRemove in 'Source\Features\Rules\Builtin\Rules.Builtin.Concurrency.QueueRemove.pas',
@@ -202,6 +205,7 @@ uses
   Rules.Builtin.Lists in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.pas',
   Rules.Builtin.Lists.Shared in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.Shared.pas',
   Rules.Builtin.Lists.BeyondKnownCount in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.BeyondKnownCount.pas',
+  Rules.Builtin.Lists.EqualsCount in 'Source\Features\Rules\Builtin\Rules.Builtin.Lists.EqualsCount.pas',
   Rules.Builtin.Testing.Asserts in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas',
   Rules.Builtin.Testing.Attributes in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.Attributes.pas',
   Rules.Builtin.Testing.LeakMonitor in 'Source\Features\Rules\Builtin\Rules.Builtin.Testing.LeakMonitor.pas',
@@ -458,6 +462,7 @@ uses
   Core.Linter.Check in 'Source\Core\Core.Linter.Check.pas',
   Core.Linter.Reports in 'Source\Core\Core.Linter.Reports.pas',
   Adapters.Editing.SlashHost in 'Source\Adapters\Adapters.Editing.SlashHost.pas',
+  Adapters.Lsp.MinimalCase in 'Source\Adapters\Adapters.Lsp.MinimalCase.pas',
   Core.VersionControlChanges in 'Source\Core\Core.VersionControlChanges.pas',
   Core.AffectedTests in 'Source\Core\Core.AffectedTests.pas',
   Core.Hotspots in 'Source\Core\Core.Hotspots.pas',
@@ -769,6 +774,7 @@ uses
   Lsp.SettingsCommands in 'Source\Features\Lsp\Lsp.SettingsCommands.pas',
   Lsp.ProjectOptions in 'Source\Features\Lsp\Lsp.ProjectOptions.pas',
   Lsp.ProjectChanges in 'Source\Features\Lsp\Lsp.ProjectChanges.pas',
+  Lsp.UnitSummary in 'Source\Features\Lsp\Lsp.UnitSummary.pas',
   Lsp.Internals.Debouncer in 'Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas',
   Lsp.Internals.FormCache in 'Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas',
   Lsp.DocumentSymbols in 'Source\Features\Lsp\Lsp.DocumentSymbols.pas',
@@ -894,7 +900,9 @@ uses
   Core.Commands.Build in 'Source\Core\Core.Commands.Build.pas',
   Core.Commands.Index in 'Source\Core\Core.Commands.Index.pas',
   Core.Compiler in 'Source\Core\Core.Compiler.pas',
+  Lsp.MinimalCase in 'Source\Features\Lsp\Lsp.MinimalCase.pas',
   Platform.Server in 'Source\Platform\Platform.Server.pas',
+  Rules.Providers.MinimalCase in 'Source\Features\Rules\Rules.Providers.MinimalCase.pas',
   Shell.Composition.Platform in 'Source\Shell\Shell.Composition.Platform.pas';
 
 // Atlas-Symbol (#751) als Programmsymbol (MAINICON).

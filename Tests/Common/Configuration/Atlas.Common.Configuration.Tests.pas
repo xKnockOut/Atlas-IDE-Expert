@@ -741,6 +741,19 @@ begin
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.IsTrue(mIssues[0].IsError);
   Assert.AreEqual(TTestsSettings.cDefaultApprovalFolder, mSettings.Tests.ApprovalFolder);
+  // Kategorie der Benchmark-Tests (#2622): Vorgabe Benchmark, leer ist ein Fehler und lässt die Vorgabe.
+  Assert.AreEqual('Benchmark', mSettings.Tests.BenchmarkCategory);
+  mSettings := Parse('{"tests": {"benchmark": {"category": " Messung "}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual('Messung', mSettings.Tests.BenchmarkCategory);
+  mSettings := Parse('{"tests": {"benchmark": {"category": ""}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.IsTrue(mIssues[0].IsError);
+  Assert.AreEqual('Benchmark', mSettings.Tests.BenchmarkCategory);
+  Parse('{"tests": {"benchmark": {"runs": 7}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'die Läufe stehen beim Plugin, nicht in der atlas.json');
+  Parse('{"tests": {"benchmark": 3}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
 end;
 procedure TConfigurationParserTests.MetricsSwitchesOffMetricRules;
 var

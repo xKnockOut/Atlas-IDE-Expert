@@ -1,0 +1,609 @@
+﻿unit Atlas.Common.Findings.MinimalCase.Tests;
+
+// Tests für den Minimalfall zu einem Fehlalarm (#2604): Kandidaten, Verkleinern, Neutralisieren, Stummel und der
+// Ablauf im Ganzen; die Prüfung "schlägt die Regel noch an?" ersetzt hier ein Textvergleich.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TMinimalCaseCandidatesTests = class
+  public
+    [Test]
+    procedure FindsRoutinesStatementsAndUses;
+    [Test]
+    procedure RemovesRangesFromText;
+    [Test]
+    procedure MethodHeaderAndBodyFallTogether;
+    [Test]
+    procedure TypeFallsWithItsMethodBodies;
+  end;
+
+  [TestFixture]
+  TMinimalCaseReducerTests = class
+  public
+    [Test]
+    procedure KeepsOnlyWhatTheCheckNeeds;
+    [Test]
+    procedure KeepsAnchorRoutine;
+    [Test]
+    procedure NeverIntroducesSyntaxErrors;
+    [Test]
+    procedure LeavesTextAloneWhenCheckFailsFromTheStart;
+    [Test]
+    procedure StopsAtTheCheckLimit;
+  end;
+
+  [TestFixture]
+  TMinimalCaseNeutralizerTests = class
+  public
+    [Test]
+    procedure StripsCommentsButKeepsDirectives;
+    [Test]
+    procedure StripsCommentOnItsOwnLineWithTheLineBreak;
+    [Test]
+    procedure ScrubsStringsAndKeepsEmptyOnes;
+    [Test]
+    procedure ScrubsStringsKeepsFormatsOnRequest;
+    [Test]
+    procedure RenamesProjectNamesAndKeepsLibraryNames;
+    [Test]
+    procedure RenamingKeepsPrefixClasses;
+    [Test]
+    procedure RenamingGivesTheSameWordTheSameName;
+    [Test]
+    procedure RenamingKeepsLanguageWords;
+    [Test]
+    procedure RenamesProjectUnitsButKeepsLibraryUnits;
+  end;
+
+  [TestFixture]
+  TMinimalCaseTests = class
+  public
+    [Test]
+    procedure BuildsTheSmallCaseAndNeutralizesIt;
+    [Test]
+    procedure KeepsNamesWhenTheRuleDependsOnThem;
+    [Test]
+    procedure ReportsWhenTheRuleDoesNotFireAlone;
+    [Test]
+    procedure KeepsStringsWhenTheRuleDependsOnThem;
+    [Test]
+    procedure CountsLines;
+    [Test]
+    procedure StubsOfOtherUnitsMakeTheCaseSelfContained;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Findings.MinimalCase,
+  Atlas.Common.Findings.MinimalCase.Candidates,
+  Atlas.Common.Findings.MinimalCase.Contract,
+  Atlas.Common.Findings.MinimalCase.Neutralizer,
+  Atlas.Common.Findings.MinimalCase.Reducer,
+  Atlas.Common.Findings.MinimalCase.Stubs,
+  Atlas.Tests.SourceText;
+
+const
+  cNl = #13#10;
+
+  cCustomers =
+    'unit Kunden;' + cNl +
+    cNl +
+    'interface' + cNl +
+    cNl +
+    'uses' + cNl +
+    '  System.SysUtils, Helper;' + cNl +
+    cNl +
+    'type' + cNl +
+    '  TKunde = class' + cNl +
+    '  private' + cNl +
+    '    FName: string;' + cNl +
+    '    FOwner: TObject;' + cNl +
+    '  public' + cNl +
+    '    procedure Speichern;' + cNl +
+    '    procedure Loeschen;' + cNl +
+    '  end;' + cNl +
+    cNl +
+    'implementation' + cNl +
+    cNl +
+    'procedure TKunde.Speichern;' + cNl +
+    'begin' + cNl +
+    '  FName := ''Meier'';' + cNl +
+    '  FOwner.Free;' + cNl +
+    '  FOwner := nil;' + cNl +
+    'end;' + cNl +
+    cNl +
+    'procedure TKunde.Loeschen;' + cNl +
+    'begin' + cNl +
+    '  FName := '''';' + cNl +
+    'end;' + cNl +
+    cNl +
+    'end.' + cNl;
+
+/// <summary>Wie oft ASub in AText vorkommt (ohne Überlappung).</summary>
+function CountOf(const AText, ASub: string): Integer;
+begin
+  Result := Length(AText.Split([ASub])) - 1;
+end;
+
+function Contains(const AText, ASub: string): Boolean;
+begin
+  Result := Pos(ASub, AText) > 0;
+end;
+
+/// <summary>Zahl der Stufen in ASteps.</summary>
+function StepCount(ASteps: TMinimalCaseSteps): Integer;
+var
+  mStep: TMinimalCaseStep;
+begin
+  Result := 0;
+  for mStep in ASteps do
+  begin
+    Inc(Result);
+  end;
+end;
+
+function Collect(const AText: string): TArray<TMinimalCaseCandidate>;
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TSyntaxTreeCache.Parse(AText);
+  try
+    Result := TMinimalCaseCandidates.Collect(mTree, AText);
+  finally
+    mTree.Free;
+  end;
+end;
+
+function HasLevel(const ACandidates: TArray<TMinimalCaseCandidate>; ALevel: Integer; const AText, ASub: string):
+  Boolean;
+var
+  mCandidate: TMinimalCaseCandidate;
+  mRange: TMinimalCaseRange;
+begin
+  Result := False;
+  for mCandidate in ACandidates do
+  begin
+    if mCandidate.Level <> ALevel then
+    begin
+      Continue;
+    end;
+    for mRange in mCandidate.Ranges do
+    begin
+      if Contains(Copy(AText, mRange.StartOffset + 1, mRange.Length), ASub) then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+end;
+
+{ TMinimalCaseCandidatesTests }
+
+procedure TMinimalCaseCandidatesTests.FindsRoutinesStatementsAndUses;
+var
+  mCandidates: TArray<TMinimalCaseCandidate>;
+begin
+  mCandidates := Collect(cCustomers);
+  Assert.IsTrue(HasLevel(mCandidates, 0, cCustomers, 'procedure TKunde.Loeschen'), 'Routine');
+  Assert.IsTrue(HasLevel(mCandidates, 2, cCustomers, 'FOwner: TObject'), 'Feld');
+  Assert.IsTrue(HasLevel(mCandidates, 3, cCustomers, 'Helper'), 'uses-Eintrag');
+  Assert.IsTrue(HasLevel(mCandidates, 4, cCustomers, 'FOwner.Free'), 'Anweisung');
+  Assert.IsTrue(HasLevel(mCandidates, 1, cCustomers, 'TKunde = class'), 'Typ');
+end;
+
+procedure TMinimalCaseCandidatesTests.RemovesRangesFromText;
+var
+  mText: string;
+begin
+  mText := TMinimalCaseCandidates.Remove('0123456789', [TMinimalCaseRange.Make(2, 4), TMinimalCaseRange.Make(3, 6),
+    TMinimalCaseRange.Make(8, 9)]);
+  Assert.AreEqual('01679', mText);
+end;
+
+procedure TMinimalCaseCandidatesTests.MethodHeaderAndBodyFallTogether;
+var
+  mCandidates: TArray<TMinimalCaseCandidate>;
+  mCandidate: TMinimalCaseCandidate;
+  mFound: Boolean;
+  mRange: TMinimalCaseRange;
+  mHeader, mBody: Boolean;
+begin
+  mCandidates := Collect(cCustomers);
+  mFound := False;
+  for mCandidate in mCandidates do
+  begin
+    mHeader := False;
+    mBody := False;
+    for mRange in mCandidate.Ranges do
+    begin
+      mHeader := mHeader or Contains(Copy(cCustomers, mRange.StartOffset + 1, mRange.Length),
+        '    procedure Loeschen;');
+      mBody := mBody or Contains(Copy(cCustomers, mRange.StartOffset + 1, mRange.Length),
+        'procedure TKunde.Loeschen;');
+    end;
+    mFound := mFound or (mHeader and mBody);
+  end;
+  Assert.IsTrue(mFound, 'Kopf und Rumpf in einem Schritt');
+end;
+
+procedure TMinimalCaseCandidatesTests.TypeFallsWithItsMethodBodies;
+var
+  mCandidates: TArray<TMinimalCaseCandidate>;
+  mCandidate: TMinimalCaseCandidate;
+  mFound: Boolean;
+  mRange: TMinimalCaseRange;
+  mType, mBodies: Boolean;
+begin
+  mCandidates := Collect(cCustomers);
+  mFound := False;
+  for mCandidate in mCandidates do
+  begin
+    mType := False;
+    mBodies := False;
+    for mRange in mCandidate.Ranges do
+    begin
+      mType := mType or Contains(Copy(cCustomers, mRange.StartOffset + 1, mRange.Length), 'TKunde = class');
+      mBodies := mBodies or Contains(Copy(cCustomers, mRange.StartOffset + 1, mRange.Length), 'TKunde.Speichern');
+    end;
+    mFound := mFound or (mType and mBodies);
+  end;
+  Assert.IsTrue(mFound);
+end;
+
+{ TMinimalCaseReducerTests }
+
+procedure TMinimalCaseReducerTests.KeepsOnlyWhatTheCheckNeeds;
+var
+  mOptions: TMinimalCaseOptions;
+  mComplete: Boolean;
+  mChecks: Integer;
+  mText: string;
+begin
+  mOptions := TMinimalCaseOptions.Default;
+  mOptions.AnchorRoutine := 'TKunde.Speichern';
+  mChecks := 0;
+  mText := TMinimalCaseReducer.Reduce(cCustomers,
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, 'FOwner.Free;');
+    end, mOptions, mComplete, mChecks);
+  Assert.IsTrue(mComplete, 'bis zum Ende verkleinert');
+  Assert.IsTrue(Contains(mText, 'FOwner.Free;'));
+  Assert.IsFalse(Contains(mText, 'Loeschen'), 'zweite Routine entfällt samt Deklaration');
+  Assert.IsFalse(Contains(mText, 'Meier'), 'Zuweisung entfällt');
+  Assert.IsFalse(Contains(mText, 'Helper'), 'uses-Eintrag entfällt');
+  Assert.IsFalse(Contains(mText, 'FName'), 'Feld entfällt');
+  Assert.AreEqual(0, TTestSource.SyntaxErrors(mText), mText);
+  Assert.IsTrue(mChecks > 0);
+end;
+
+procedure TMinimalCaseReducerTests.KeepsAnchorRoutine;
+var
+  mOptions: TMinimalCaseOptions;
+  mComplete: Boolean;
+  mChecks: Integer;
+  mText: string;
+begin
+  mOptions := TMinimalCaseOptions.Default;
+  mOptions.AnchorRoutine := 'tkunde.loeschen';
+  mChecks := 0;
+  // Die Prüfung ist schon mit einer leeren Unit zufrieden; die Routine des Befunds bleibt trotzdem.
+  mText := TMinimalCaseReducer.Reduce(cCustomers,
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, 'unit Kunden');
+    end, mOptions, mComplete, mChecks);
+  Assert.IsTrue(Contains(mText, 'procedure TKunde.Loeschen;'));
+  Assert.IsFalse(Contains(mText, 'Speichern'));
+end;
+
+procedure TMinimalCaseReducerTests.NeverIntroducesSyntaxErrors;
+var
+  mOptions: TMinimalCaseOptions;
+  mComplete: Boolean;
+  mChecks: Integer;
+  mText: string;
+begin
+  mOptions := TMinimalCaseOptions.Default;
+  mChecks := 0;
+  mText := TMinimalCaseReducer.Reduce(cCustomers,
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, 'begin');
+    end, mOptions, mComplete, mChecks);
+  Assert.AreEqual(0, TTestSource.SyntaxErrors(mText), mText);
+end;
+
+procedure TMinimalCaseReducerTests.LeavesTextAloneWhenCheckFailsFromTheStart;
+var
+  mOptions: TMinimalCaseOptions;
+  mComplete: Boolean;
+  mChecks: Integer;
+begin
+  mOptions := TMinimalCaseOptions.Default;
+  mChecks := 0;
+  Assert.AreEqual(cCustomers, TMinimalCaseReducer.Reduce(cCustomers,
+    function(const AText: string): Boolean
+    begin
+      Result := False;
+    end, mOptions, mComplete, mChecks));
+end;
+
+procedure TMinimalCaseReducerTests.StopsAtTheCheckLimit;
+var
+  mOptions: TMinimalCaseOptions;
+  mComplete: Boolean;
+  mChecks: Integer;
+begin
+  mOptions := TMinimalCaseOptions.Default;
+  mOptions.MaxChecks := 3;
+  mChecks := 0;
+  TMinimalCaseReducer.Reduce(cCustomers,
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, 'FOwner.Free;');
+    end, mOptions, mComplete, mChecks);
+  Assert.IsFalse(mComplete);
+  Assert.IsTrue(mChecks <= 4);
+end;
+
+{ TMinimalCaseNeutralizerTests }
+
+procedure TMinimalCaseNeutralizerTests.StripsCommentsButKeepsDirectives;
+var
+  mText: string;
+begin
+  mText := TMinimalCaseNeutralizer.StripComments('{$IFDEF X}' + cNl + 'A := 1; // Kunde Meier' + cNl +
+    'B := 2; { geheim } C := 3;' + cNl + '(* mehr *)' + cNl + '{$ENDIF}');
+  Assert.IsTrue(Contains(mText, '{$IFDEF X}'));
+  Assert.IsTrue(Contains(mText, '{$ENDIF}'));
+  Assert.IsFalse(Contains(mText, 'Meier'));
+  Assert.IsFalse(Contains(mText, 'geheim'));
+  Assert.IsFalse(Contains(mText, 'mehr'));
+  Assert.IsTrue(Contains(mText, 'A := 1;'));
+  Assert.IsTrue(Contains(mText, 'B := 2; C := 3;'));
+end;
+
+procedure TMinimalCaseNeutralizerTests.StripsCommentOnItsOwnLineWithTheLineBreak;
+begin
+  Assert.AreEqual('A;' + cNl + 'B;', TMinimalCaseNeutralizer.StripComments('A;' + cNl + '  // weg' + cNl + 'B;'));
+end;
+
+procedure TMinimalCaseNeutralizerTests.ScrubsStringsAndKeepsEmptyOnes;
+begin
+  Assert.AreEqual('A := ''x'' + '''' + ''x'';',
+    TMinimalCaseNeutralizer.ScrubStrings('A := ''Kunde Meier'' + '''' + ''it''''s'';', False));
+end;
+
+procedure TMinimalCaseNeutralizerTests.ScrubsStringsKeepsFormatsOnRequest;
+begin
+  Assert.AreEqual('F(''%s: %d'', ''x'');', TMinimalCaseNeutralizer.ScrubStrings('F(''%s: %d'', ''abc'');', True));
+  Assert.AreEqual('F(''x'', ''x'');', TMinimalCaseNeutralizer.ScrubStrings('F(''%s: %d'', ''abc'');', False));
+end;
+
+procedure TMinimalCaseNeutralizerTests.RenamesProjectNamesAndKeepsLibraryNames;
+var
+  mText: string;
+begin
+  mText := TMinimalCaseNeutralizer.RenameNames(cCustomers,
+    function(const AName: string): Boolean
+    begin
+      Result := SameText(AName, 'System.SysUtils') or SameText(AName, 'TObject') or SameText(AName, 'Free');
+    end);
+  Assert.IsFalse(Contains(mText, 'Kunde'), mText);
+  Assert.IsFalse(Contains(mText, 'Speichern'));
+  Assert.IsFalse(Contains(mText, 'FOwner'));
+  Assert.IsTrue(Contains(mText, 'System.SysUtils'));
+  Assert.IsTrue(Contains(mText, 'TObject'));
+  Assert.IsTrue(Contains(mText, '.Free;'));
+  Assert.AreEqual(0, TTestSource.SyntaxErrors(mText), mText);
+end;
+
+procedure TMinimalCaseNeutralizerTests.RenamingKeepsPrefixClasses;
+var
+  mText: string;
+begin
+  mText := TMinimalCaseNeutralizer.RenameNames('TKunde = class FName: string; procedure Tu(AWert: Integer); end;' +
+    ' IDienst = interface end; mIndex := cMax;', nil);
+  Assert.IsTrue(Contains(mText, 'TA = class'), mText);
+  Assert.IsTrue(Contains(mText, 'FA: string'), mText);
+  Assert.IsTrue(Contains(mText, 'AA: Integer'), mText);
+  Assert.IsTrue(Contains(mText, 'IA = interface'), mText);
+  Assert.IsTrue(Contains(mText, 'mA := cA'), mText);
+  Assert.IsTrue(Contains(mText, 'procedure A('), mText);
+end;
+
+procedure TMinimalCaseNeutralizerTests.RenamingGivesTheSameWordTheSameName;
+var
+  mText: string;
+begin
+  mText := TMinimalCaseNeutralizer.RenameNames('Foo := Bar; foo := FOO; Bar := Baz;', nil);
+  Assert.AreEqual('A := B; A := A; B := C;', mText);
+end;
+
+procedure TMinimalCaseNeutralizerTests.RenamingKeepsLanguageWords;
+var
+  mText: string;
+begin
+  mText := TMinimalCaseNeutralizer.RenameNames(
+    'procedure P; override; function F: Integer; begin Result := 1; Exit; end; property X: Integer read FX write SetX;',
+    nil);
+  Assert.IsTrue(Contains(mText, '; override;'), mText);
+  Assert.IsTrue(Contains(mText, ': Integer'), mText);
+  Assert.IsTrue(Contains(mText, 'Result := 1; Exit;'), mText);
+  Assert.IsTrue(Contains(mText, ' read '), mText);
+  Assert.IsTrue(Contains(mText, ' write '), mText);
+  Assert.IsFalse(Contains(mText, 'SetX'), mText);
+end;
+
+procedure TMinimalCaseNeutralizerTests.RenamesProjectUnitsButKeepsLibraryUnits;
+var
+  mText: string;
+begin
+  mText := TMinimalCaseNeutralizer.RenameNames('unit Firma.Kunden; interface uses System.Classes, Firma.Helfer; ' +
+    'implementation end.',
+    function(const AName: string): Boolean
+    begin
+      Result := SameText(AName, 'System.Classes');
+    end);
+  Assert.AreEqual('unit U1; interface uses System.Classes, U2; implementation end.', mText);
+end;
+
+{ TMinimalCaseTests }
+
+procedure TMinimalCaseTests.BuildsTheSmallCaseAndNeutralizesIt;
+var
+  mOptions: TMinimalCaseOptions;
+  mResult: TMinimalCaseResult;
+begin
+  mOptions := TMinimalCaseOptions.Default;
+  mOptions.AnchorRoutine := 'TKunde.Speichern';
+  mResult := TMinimalCase.Build(cCustomers,
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, '.Free;');
+    end, nil,
+    function(const AName: string): Boolean
+    begin
+      Result := SameText(AName, 'TObject') or SameText(AName, 'Free');
+    end, mOptions);
+  Assert.IsTrue(mResult.FiresStill);
+  Assert.IsTrue(mResult.Reduced);
+  Assert.IsTrue(TMinimalCaseStep.Reduce in mResult.Applied);
+  Assert.IsTrue(TMinimalCaseStep.Names in mResult.Applied, 'Namen neutral');
+  Assert.IsTrue(mResult.Lines < mResult.OriginalLines);
+  Assert.IsFalse(Contains(mResult.Text, 'Kunde'));
+  Assert.IsFalse(Contains(mResult.Text, 'Meier'));
+  Assert.IsFalse(Contains(mResult.Text, 'Helper'));
+  Assert.IsTrue(Contains(mResult.Text, '.Free;'));
+end;
+
+procedure TMinimalCaseTests.KeepsNamesWhenTheRuleDependsOnThem;
+var
+  mResult: TMinimalCaseResult;
+begin
+  mResult := TMinimalCase.Build(cCustomers,
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, 'FOwner.Free;');
+    end, nil, nil, TMinimalCaseOptions.Default);
+  Assert.IsTrue(mResult.FiresStill);
+  Assert.IsTrue(TMinimalCaseStep.Names in mResult.Kept, 'Namen bleiben');
+  Assert.IsFalse(TMinimalCaseStep.Names in mResult.Applied);
+  Assert.IsTrue(Contains(mResult.Text, 'FOwner.Free;'));
+  Assert.IsFalse(Contains(mResult.Text, 'Meier'), 'Zeichenketten sind trotzdem neutral oder entfallen');
+end;
+
+procedure TMinimalCaseTests.ReportsWhenTheRuleDoesNotFireAlone;
+var
+  mResult: TMinimalCaseResult;
+begin
+  mResult := TMinimalCase.Build(cCustomers,
+    function(const AText: string): Boolean
+    begin
+      Result := False;
+    end, nil, nil, TMinimalCaseOptions.Default);
+  Assert.IsFalse(mResult.FiresStill);
+  Assert.AreEqual(cCustomers, mResult.Text);
+  Assert.AreEqual(0, StepCount(mResult.Applied));
+end;
+
+procedure TMinimalCaseTests.KeepsStringsWhenTheRuleDependsOnThem;
+var
+  mResult: TMinimalCaseResult;
+begin
+  mResult := TMinimalCase.Build('unit U; interface implementation procedure P; begin Foo(''secret''); end; end.',
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, '''secret''');
+    end, nil, nil, TMinimalCaseOptions.Default);
+  Assert.IsTrue(mResult.FiresStill);
+  Assert.IsTrue(TMinimalCaseStep.Strings in mResult.Kept);
+  Assert.IsTrue(Contains(mResult.Text, '''secret'''));
+end;
+
+procedure TMinimalCaseTests.CountsLines;
+begin
+  Assert.AreEqual(0, TMinimalCase.LineCount(''));
+  Assert.AreEqual(1, TMinimalCase.LineCount('a'));
+  Assert.AreEqual(2, TMinimalCase.LineCount('a' + cNl + 'b'));
+  Assert.AreEqual(2, TMinimalCase.LineCount('a' + cNl + 'b' + cNl));
+end;
+
+procedure TMinimalCaseTests.StubsOfOtherUnitsMakeTheCaseSelfContained;
+const
+  cOther =
+    'unit Basis;' + cNl +
+    'interface' + cNl +
+    'uses System.Classes;' + cNl +
+    'type' + cNl +
+    '  TZaehler = class(TComponent)' + cNl +
+    '  public' + cNl +
+    '    function Next(AStep: Integer): Integer;' + cNl +
+    '  end;' + cNl +
+    '  TFarbe = (Rot, Gruen);' + cNl +
+    'const' + cNl +
+    '  cMax = 10;' + cNl +
+    'implementation' + cNl +
+    'function TZaehler.Next(AStep: Integer): Integer;' + cNl +
+    'begin' + cNl +
+    '  Result := AStep;' + cNl +
+    'end;' + cNl +
+    'end.' + cNl;
+  cCase =
+    'unit Fall;' + cNl +
+    'interface' + cNl +
+    'uses System.SysUtils, Basis;' + cNl +
+    'implementation' + cNl +
+    'procedure P(AZ: TZaehler);' + cNl +
+    'begin' + cNl +
+    '  if AZ.Next(cMax) = Rot then Exit;' + cNl +
+    'end;' + cNl +
+    'end.' + cNl;
+var
+  mIndex: ISymbolIndex;
+  mText: string;
+  mTree: TSyntaxTree;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cOther, 'Basis.pas', nil));
+  mText := TMinimalCaseStubs.Substitute(cCase, mIndex,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := SameText(AFileName, 'Basis.pas');
+      AText := cOther;
+    end);
+  Assert.IsTrue(Contains(mText, 'TZaehler = class(TComponent)'), mText);
+  Assert.IsTrue(Contains(mText, 'TFarbe = (Rot, Gruen)'), mText);
+  Assert.IsTrue(Contains(mText, 'cMax = 10'), mText);
+  Assert.IsTrue(Contains(mText, 'function TZaehler.Next'), 'leerer Rumpf: ' + mText);
+  Assert.IsTrue(Contains(mText, 'System.Classes'), 'Bibliotheks-Unit des Stummels: ' + mText);
+  Assert.AreEqual(1, CountOf(mText, 'uses'), 'ein uses ohne Basis: ' + mText);
+  Assert.IsFalse(Contains(mText, ', Basis'), mText);
+  mTree := TSyntaxTreeCache.Parse(mText);
+  try
+    Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)), mText);
+  finally
+    mTree.Free;
+  end;
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TMinimalCaseCandidatesTests);
+  TDUnitX.RegisterTestFixture(TMinimalCaseReducerTests);
+  TDUnitX.RegisterTestFixture(TMinimalCaseNeutralizerTests);
+  TDUnitX.RegisterTestFixture(TMinimalCaseTests);
+
+end.

@@ -22,6 +22,7 @@ type
     FProblemsCompilerMerge: TAtlasChoiceBox;
     FProblemsUpdate: TAtlasChoiceBox;
     FProblemsLiveDelay: TEdit;
+    FProblemsUnitSummaryMin: TEdit;
     FProblemsIdeErrors: TCheckBox;
     /// <summary>problems.ideErrors beim Laden: Wer es wieder einschaltet, will Error Insight neu versuchen.</summary>
     FIdeErrorsWasOn: Boolean;
@@ -36,6 +37,7 @@ type
     property ProblemsCompilerMergeChoice: TAtlasChoiceBox read FProblemsCompilerMerge;
     property ProblemsUpdateChoice: TAtlasChoiceBox read FProblemsUpdate;
     property ProblemsLiveDelayEdit: TEdit read FProblemsLiveDelay;
+    property ProblemsUnitSummaryMinEdit: TEdit read FProblemsUnitSummaryMin;
   end;
 
 implementation
@@ -146,6 +148,11 @@ begin
   // Weg eines Datenflussbefunds (#2574).
   BindCheck('ProblemsFindingPath',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsFindingPath)));
+  // Leiste mit den Befundzahlen je Unit oben im Editor (#2571).
+  BindCheck('ProblemsUnitSummary',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsUnitSummary)));
+  FProblemsUnitSummaryMin := BindText('ProblemsUnitSummaryMin',
+    AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsUnitSummaryMin)));
   // Liste „Atlas-Probleme“ im Meldungsfenster (#398), seit #909 nur noch zusätzlich zum Fenster.
   BindCheck('ProblemsMessageList', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsList)));
   // Fehler der IDE (Error Insight) neben die Atlas-Befunde (#1819).

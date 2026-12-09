@@ -330,6 +330,7 @@ begin
   GScope.Provide(IAtlasMenuSource, mRef);
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
+  GScope.Provide(IAtlasFollowsSaves, mRef);
   // Vertrag zwischen Modulen: Startprofile und Projektaufgaben für die Schnellaktionen der Willkommensseite (#764).
   GScope.Provide(IAtlasBuildToolsSource, mRef);
   ProvideSettingsSections;

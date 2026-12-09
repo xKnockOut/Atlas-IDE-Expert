@@ -60,9 +60,13 @@ type
     OnRepeat: TProc;
     OnShuffle: TProc;
     OnShuffleAgain: TProc;
+    /// <summary>Benchmark messen (#2622).</summary>
+    OnBenchmark: TProc;
     OnCancel: TProc;
     /// <summary>Läuft eine Serie?</summary>
     Running: TFunc<Boolean>;
+    /// <summary>Gehört zur Auswahl ein Benchmark (#2622)?</summary>
+    CanBenchmark: TFunc<Boolean>;
     /// <summary>Gibt es eine Reihenfolge zum Wiederholen?</summary>
     CanShuffleAgain: TFunc<Boolean>;
   end;

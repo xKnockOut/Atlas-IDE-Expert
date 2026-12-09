@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 96 |
+| [Fehler finden](#gruppe-find-bugs) | 97 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 5 |
@@ -122,6 +122,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`integer-division-to-float`](#integer-division-to-float) | Ganzzahldivision an Gleitkommazahl | Bug | Warnung |
 | [`power-integer-arguments`](#power-integer-arguments) | Power mit ganzzahligen Argumenten | Bug | Warnung |
 | [`index-beyond-known-count`](#index-beyond-known-count) | Index hinter der bekannten Anzahl einer Liste | Bug | Fehler |
+| [`index-equals-count`](#index-equals-count) | Index gleich Count oder Length | Bug | Fehler |
 | [`ignored-result`](#ignored-result) | Ergebnis einer Funktion ohne Seiteneffekte verworfen | Bug | Warnung |
 | [`virtual-call-in-constructor`](#virtual-call-in-constructor) | Virtuelle Methode im Konstruktor liest ein Feld, das der Nachfahr später setzt | Bug | Warnung |
 | [`class-reference-nonvirtual-constructor`](#class-reference-nonvirtual-constructor) | Konstruktor über Klassenreferenz nicht virtuell | Bug | Warnung |
@@ -6447,12 +6448,15 @@ end;
 
 **Blockierender Aufruf im Hauptthread** · Code Smell · Warnung · Gruppe Threads
 
-Sleep, WaitFor, WaitForSingleObject, WaitForMultipleObjects oder Wait in Methoden von Formularen und Frames (Klassen, die von TForm, TCustomForm, TFrame oder TCustomFrame erben) und in Ereignis-Handlern (Methoden mit Parameter Sender) außerhalb von Thread-Klassen. Die Oberfläche friert ein, solange der Aufruf wartet; wartet der andere Thread auf Synchronize, hängt das Programm. WaitFor ohne Timeout auf einer Variablen nennt die Gefahr der Synchronize-Verklemmung. Sleep, WaitForSingleObject und WaitForMultipleObjects zählen nur ohne Empfänger (oder mit Winapi.Windows), WaitFor und Wait nur mit Empfänger. Ein Literal-Timeout unter maxSleepMs (Sleep(10), WaitForSingleObject(H, 0)) bleibt still, außer ein kurzes Sleep in einer Warteschleife ohne Application.ProcessMessages. Anonyme Methoden sind ausgenommen (TTask.Run, TThread.Queue), eingebettete Routinen gehören zu ihrer Methode. Konfidenz mittel. Keine Schnellkorrektur: die Arbeit in TTask.Run auslagern und das Ergebnis mit TThread.Queue melden.
+Sleep, WaitFor, WaitForSingleObject, WaitForMultipleObjects oder Wait in Methoden von Formularen und Frames (Klassen, die von TForm, TCustomForm, TFrame oder TCustomFrame erben) und in Ereignis-Handlern (Methoden mit Parameter Sender) außerhalb von Thread-Klassen. Die Oberfläche friert ein, solange der Aufruf wartet; wartet der andere Thread auf Synchronize, hängt das Programm. WaitFor ohne Timeout auf einer Variablen nennt die Gefahr der Synchronize-Verklemmung. Sleep, WaitForSingleObject und WaitForMultipleObjects zählen nur ohne Empfänger (oder mit Winapi.Windows), WaitFor und Wait nur mit Empfänger. Ein Literal-Timeout unter maxSleepMs (Sleep(10), WaitForSingleObject(H, 0)) bleibt still, außer ein kurzes Sleep in einer Warteschleife ohne Application.ProcessMessages. Anonyme Methoden sind ausgenommen (TTask.Run, TThread.Queue), eingebettete Routinen gehören zu ihrer Methode. Aufrufe in Hilfsroutinen zählen auch, ebenso in anderen Units: Der Befund steht an der blockierenden Stelle und nennt die Kette vom Einstiegspunkt des Hauptthreads (maxDepth Aufrufebenen, Vorgabe 3; 0 meldet nur den Einstiegspunkt selbst, wie vor 2.5). Einstiegspunkte (entryPoints): Ereignis-Handler, Methoden von Formularen und Frames, Timer von TTimer-Nachfahren und Methoden, die einem OnTimer zugewiesen werden, Paint, CreateWnd und WndProc von Steuerelementen, Methoden von Klassen, die ToolsAPI-Notifier umsetzen. Die Kette endet bei einem Aufruf in einer anonymen Methode (TTask.Run, TThread.CreateAnonymousThread, TParallel.For), in einer Thread-Klasse, in einem Zyklus und bei einem Aufruf über ein Interface oder eine virtuelle Methode, die der Index mit mehr als einer Umsetzung kennt; mit genau einer Umsetzung hat der Befund mittlere Konfidenz. Erreichen mehrere Einstiegspunkte den Aufruf, nennt der Befund die kürzeste Kette und zählt die übrigen. Der Hover zeigt jedes Glied mit Datei und Zeile. ioCalls nennen Aufrufe, die nur in bestimmten Lagen blockieren: TFile.*, TDirectory.GetFiles und TStringList.LoadFromFile in einer Schleife, synchrone HTTP-Aufrufe (TNetHTTPClient, THTTPClient, TIdHTTP) überall. Ketten brauchen das Projekt der Unit und einen vollständigen Index; ohne sie werden nur Aufrufe im Einstiegspunkt selbst gemeldet. Gesucht wird nur in den Projekten, die die Unit übersetzen, und nur so weit, wie es billig bleibt: Ein Name, der in mehr als 16 Dateien steht, und Aufrufer jenseits von 24 gelesenen Dateien je Routine bleiben ungesehen. Konfidenz mittel für Aufrufe im Einstiegspunkt selbst, hoch für Ketten über sichere Aufrufe. Keine Schnellkorrektur: die Arbeit in TTask.Run auslagern und das Ergebnis mit TThread.Queue melden.
 
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
 | `maxSleepMs` | integer | `50` | Literal-Timeouts unter diesem Wert (Millisekunden) werden nicht gemeldet; ein kurzes Sleep in einer Warteschleife schon. |
 | `calls` | string-list | `["Sleep","WaitFor","WaitForSingleObject","WaitForMultipleObjects","Wait"]` | Aufrufe, die blockieren. Andere Namen werden unabhängig von ihren Argumenten gemeldet. |
+| `maxDepth` | integer | `3` | Aufrufebenen ab dem Einstiegspunkt des Hauptthreads, in denen blockierende Aufrufe von Hilfsroutinen gemeldet werden; 0 meldet nur Aufrufe im Einstiegspunkt selbst (Verhalten bis 2.4) und kennt ioCalls nicht. |
+| `ioCalls` | string-list | `["TFile.*","TDirectory.GetFiles","TDirectory.GetDirectories","TDirectory.GetFileSystemEntries","TStringList.LoadFromFile","TNetHTTPClient.Get","THTTPClient.Get","TNetHTTPClient.Post","THTTPClient.Post","TNetHTTPClient.Put","THTTPClient.Put","TNetHTTPClient.Delete","THTTPClient.Delete","TNetHTTPClient.Head","THTTPClient.Head","TNetHTTPClient.Patch","THTTPClient.Patch","TNetHTTPClient.Execute","THTTPClient.Execute","TIdHTTP.Get","TIdHTTP.Post"]` | Aufrufe, die nur in bestimmten Lagen blockieren, als Typ.Methode (Typ.* für jede Methode des Typnamens im Aufruf). Dateiaufrufe zählen in einer Schleife, Aufrufe mit HTTP im Typnamen überall. Eine leere Liste schaltet sie ab. |
+| `entryPoints` | string-list | `["handlers","forms","timers","paint","notifiers"]` | Einstiegspunkte des Hauptthreads: handlers, forms, timers, paint, notifiers. Eine leere Liste wählt alle. |
 
 Mit Treffer:
 
@@ -9384,6 +9388,29 @@ Richtig:
 
 ```pascal
 S := mList[1];  // or add the third item first
+```
+
+<a id="index-equals-count"></a>
+### index-equals-count
+
+**Index gleich Count oder Length** · Bug · Fehler · Gruppe Fehler finden
+
+Ein Index, der genau X.Count, Length(X) oder eins davon plus eine Konstante K >= 0 ist, wobei X genau das Objekt ist, das indiziert wird: Bei nullbasierten Listen und Arrays liegt der Zugriff immer mindestens ein Element hinter dem Ende, ganz ohne Datenfluss (EListError, EStringListError, bei Arrays mit {$R+} ERangeError). Gemeldet werden X[...], X.Items[...], X.Strings[...], X.Objects[...], X.Names[...], X.ValueFromIndex[...] (Lesen und Schreiben) sowie die Methoden Delete, Exchange und Move von TStrings und TList. X muss ein einfacher Name oder eine Kette sein (kein Aufruf, kein Index), deren Typ sicher TStrings, TStringList, TList, TList<T>, TObjectList<T> oder eine verwandte Liste der RTL oder ein dynamisches Array (TArray<T>, array of T) ist; Strings nur mit {$ZEROBASEDSTRINGS ON} (sonst ist S[Length(S)] das letzte Zeichen). Still bei unbekanntem Typ, eigenen Klassen (auch mit eigener Standardeigenschaft), anderem Objekt im Index (A[B.Count]), Wörterbüchern, Length einer Liste, Count - 1 und Insert(Count, ...), das erlaubt ist. Konfidenz hoch. Korrektur (sicher, nur wenn der Index genau Count oder Length ist): - 1 ergänzen; bei dynamischen Arrays High(X).
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix index-equals-count`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+Mit Treffer:
+
+```pascal
+mLast := AList[AList.Count];
+mValue := AItems[Length(AItems)];
+```
+
+Richtig:
+
+```pascal
+mLast := AList[AList.Count - 1];
+mValue := AItems[High(AItems)];
 ```
 
 <a id="ignored-result"></a>

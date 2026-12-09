@@ -70,6 +70,18 @@ Marks move along while typing.
 
 Settings: `problems.findingPath`
 
+#### Finding counts per unit (#2571)
+
+- At the top of the editor window a slim bar shows the numbers of the unit: "2 errors · 7 warnings · 12 hints – 9 fixable automatically · 31 in the baseline", and on the right "Fix all fixable" and ✕. Kinds without findings are left out; "fixable automatically" and "in the baseline" only appear once the server has delivered them and they are not zero.
+- It appears only after the first complete check of the unit (a partial result of the server does not count), only if there is something to say (at least `problems.unitSummaryMin` findings, hints counted) and not after you closed it for this unit. It sits above the bars that only appear briefly (path of a finding, tour): those stand directly at the editor, the counts do not jump.
+- The numbers of errors, warnings and hints come from the same check as the status bar. The server adds how many findings the code action `source.fixAll` fixes safely and how many hits the baseline of the file's project removes (`atlas.server.unitSummary`).
+- A click on "errors", "warnings" or "hints" opens the "Atlas Findings" window with the scope "Current file" and only that kind.
+- "Fix all fixable" runs the bulk fix for this unit, with a preview and as one undo step (like `fix.bulk`); hits of the baseline stay. The button is missing while the server reports nothing fixable or the bulk fix is switched off.
+- ✕ hides the bar for this unit until the end of the session.
+- With `problems.update` = `save` or `manual` it shows, like the status bar, the state of the last check.
+
+Settings: `problems.unitSummary`, `problems.unitSummaryMin`
+
 ### Findings as a task for an AI assistant (#2570)
 
 - "Copy as task for an AI assistant" in the context menu of the "Atlas Findings" window and the light bulb "Copy finding … as task for an AI assistant" in the editor produce the same text as the MCP tool `explain_finding`.
@@ -99,7 +111,7 @@ Settings: `problems.findingPath`
 
 ## Check rules
 
-**392 check rules** in four categories: 256 bugs, 125 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**393 check rules** in four categories: 257 bugs, 125 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 

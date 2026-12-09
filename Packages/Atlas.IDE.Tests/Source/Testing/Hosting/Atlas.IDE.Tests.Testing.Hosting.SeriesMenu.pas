@@ -4,7 +4,8 @@
 // - Frage nach der Anzahl für „N-mal ausführen …“ (Vorgabe tests.repeat.count).
 // - Kontextmenü des Baums im Fenster „Atlas-Tests“: „Ausgewählte N-mal
 //   ausführen …“, „Ausgewählte in zufälliger Reihenfolge ausführen“, „Mit
-//   dieser Reihenfolge erneut ausführen“ und „Testserie abbrechen“. Gesperrt
+//   dieser Reihenfolge erneut ausführen“, „Benchmark messen“ (#2622, nur mit einem Benchmark in der Auswahl) und
+//   „Testserie abbrechen“. Gesperrt
 //   ist, was gerade nicht geht: Während einer Serie bleibt nur Abbrechen.
 // - Hat der Baum schon ein Kontextmenü (Testlisten, #2167, setzen und
 //   nehmen es je nach Einstellung), hängen die Einträge unter einem Strich
@@ -28,6 +29,7 @@ type
     FRepeat: TMenuItem;
     FShuffle: TMenuItem;
     FAgain: TMenuItem;
+    FBenchmark: TMenuItem;
     FCancel: TMenuItem;
     /// <summary>Strich vor den Einträgen, wenn sie an einem fremden Menü hängen.</summary>
     FLine: TMenuItem;
@@ -84,6 +86,10 @@ begin
   begin
     TAtlasCalls.Call(FHandlers.OnShuffleAgain);
   end
+  else if Sender = FBenchmark then
+  begin
+    TAtlasCalls.Call(FHandlers.OnBenchmark);
+  end
   else if Sender = FCancel then
   begin
     TAtlasCalls.Call(FHandlers.OnCancel);
@@ -103,7 +109,7 @@ begin
     mTree.PopupMenu := Self;
   end;
   mTarget := mTree.PopupMenu.Items;
-  for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FCancel) do
+  for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FBenchmark, FCancel) do
   begin
     if mItem.Parent <> mTarget then
     begin
@@ -119,6 +125,7 @@ begin
   FRepeat.Enabled := not mRunning;
   FShuffle.Enabled := not mRunning;
   FAgain.Enabled := not mRunning and Answer(FHandlers.CanShuffleAgain);
+  FBenchmark.Enabled := not mRunning and Answer(FHandlers.CanBenchmark);
   FCancel.Enabled := mRunning;
 end;
 
@@ -132,6 +139,7 @@ begin
   mMenu.FRepeat := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesMenuRepeat));
   mMenu.FShuffle := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesMenuShuffle));
   mMenu.FAgain := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesShuffleAgainCommand));
+  mMenu.FBenchmark := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.BenchmarkMenu));
   mMenu.FCancel := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesCancelCommand));
   ATree.OnContextPopup := mMenu.TreeContextPopup;
 end;

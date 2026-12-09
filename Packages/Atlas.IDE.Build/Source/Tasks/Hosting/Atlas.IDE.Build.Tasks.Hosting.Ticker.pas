@@ -1,8 +1,9 @@
 ﻿unit Atlas.IDE.Build.Tasks.Hosting.Ticker;
 
-// Takt der Projektaufgaben (#900): ein Zeitgeber im Hauptthread, der alle 2 s den Läufer
-// (Atlas.IDE.Build.Tasks.Runner.Tick) fragt, ob sich Projekt oder Dateien geändert haben. Die Shell legt ihn mit
-// dem Läufer an und gibt ihn vor ihm frei. Nur im Hauptthread.
+// Takt der Projektaufgaben (#900): ein Zeitgeber im Hauptthread. Alle 2 s fragt er den Läufer
+// (Atlas.IDE.Build.Tasks.Runner.Tick), ob sich Projekt oder Dateien geändert haben (OnRefresh); alle 500 ms, ob
+// vorgemerkte Aufgaben nach dem Speichern fällig sind (OnSave, #2299: das Entprellen dauert 2 s). Die Shell legt ihn
+// mit dem Läufer an und gibt ihn vor ihm frei. Nur im Hauptthread.
 
 interface
 
@@ -13,13 +14,18 @@ uses
 type
   TAtlasIdeTaskTicker = class
   public const
-    cRefreshMs = 2000;
+    /// <summary>Grundtakt: OnSave kommt alle cTickMs.</summary>
+    cTickMs = 500;
+    /// <summary>OnRefresh kommt bei jedem cRefreshTicks-ten Takt, also alle 2 s.</summary>
+    cRefreshTicks = 4;
   private
     FTimer: TTimer;
-    FOnTick: TProc;
+    FOnRefresh: TProc;
+    FOnSave: TProc;
+    FTicks: Integer;
     procedure TimerTick(Sender: TObject);
   public
-    constructor Create(const AOnTick: TProc);
+    constructor Create(const AOnRefresh, AOnSave: TProc);
     destructor Destroy; override;
   end;
 
@@ -27,12 +33,13 @@ implementation
 
 { TAtlasIdeTaskTicker }
 
-constructor TAtlasIdeTaskTicker.Create(const AOnTick: TProc);
+constructor TAtlasIdeTaskTicker.Create(const AOnRefresh, AOnSave: TProc);
 begin
   inherited Create;
-  FOnTick := AOnTick;
+  FOnRefresh := AOnRefresh;
+  FOnSave := AOnSave;
   FTimer := TTimer.Create(nil);
-  FTimer.Interval := cRefreshMs;
+  FTimer.Interval := cTickMs;
   FTimer.OnTimer := TimerTick;
   FTimer.Enabled := True;
 end;
@@ -40,18 +47,25 @@ end;
 destructor TAtlasIdeTaskTicker.Destroy;
 begin
   FreeAndNil(FTimer);
-  FOnTick := nil;
+  FOnRefresh := nil;
+  FOnSave := nil;
   inherited Destroy;
 end;
 
 procedure TAtlasIdeTaskTicker.TimerTick(Sender: TObject);
 var
-  mOnTick: TProc;
+  mOnSave, mOnRefresh: TProc;
 begin
-  mOnTick := FOnTick;
-  if Assigned(mOnTick) then
+  Inc(FTicks);
+  mOnSave := FOnSave;
+  mOnRefresh := FOnRefresh;
+  if Assigned(mOnSave) then
   begin
-    mOnTick();
+    mOnSave();
+  end;
+  if (FTicks mod cRefreshTicks = 0) and Assigned(mOnRefresh) then
+  begin
+    mOnRefresh();
   end;
 end;
 

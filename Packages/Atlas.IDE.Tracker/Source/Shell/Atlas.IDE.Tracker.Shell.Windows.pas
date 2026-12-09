@@ -23,6 +23,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.DebugReport,
   Atlas.IDE.Base.Foundation.MouseHistory,
+  Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Base.Core.MouseHistory,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.CommentEditor,
@@ -92,7 +93,7 @@ begin
   Result.Board := TAtlasBoardWindowView.Create;
   Result.Flow := TAtlasFlowWindowView.Create;
   Result.Prompts := TAtlasTrackerPrompts.Create;
-  Result.Host := TAtlasTrackerHost.Create;
+  Result.Host := TAtlasTrackerHost.Create(TAtlasIdeDebugger.Running);
   Result.Time := TAtlasTimeDialogs.Create;
   Result.Workflow := TAtlasWorkflowDialogs.Create(mCommentRules);
   Result.Links := TAtlasLinkDialogs.Create;
