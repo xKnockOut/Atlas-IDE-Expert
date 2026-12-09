@@ -11,7 +11,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Fehler finden](#gruppe-find-bugs) | 98 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
-| [Datenbank](#gruppe-database) | 5 |
+| [Datenbank](#gruppe-database) | 6 |
 | [Compiler vorab](#gruppe-compiler) | 101 |
 | [Robustheit und Muster](#gruppe-robustness) | 15 |
 | [Migration](#gruppe-migration) | 6 |
@@ -173,6 +173,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 |---|---|---|---|
 | [`dataset-loop-without-next`](#dataset-loop-without-next) | Datenmengen-Schleife ohne Next | Bug | Fehler |
 | [`dataset-edit-without-post`](#dataset-edit-without-post) | Edit oder Append ohne Post | Bug | Warnung |
+| [`variant-null-to-scalar`](#variant-null-to-scalar) | Variant-Wert eines Datenbankfelds ohne Null-Prüfung an einen skalaren Typ | Bug | Warnung |
 | [`transaction-without-rollback`](#transaction-without-rollback) | Transaktion ohne Rollback | Bug | Warnung |
 | [`sql-write-without-where`](#sql-write-without-where) | UPDATE oder DELETE ohne WHERE | Bug | Warnung |
 | [`sql-select-star`](#sql-select-star) | SELECT * im Code | Code Smell | Hinweis |
@@ -6723,6 +6724,34 @@ except
   raise;
 end;
 Protokollieren;
+```
+
+<a id="variant-null-to-scalar"></a>
+### variant-null-to-scalar
+
+**Variant-Wert eines Datenbankfelds ohne Null-Prüfung an einen skalaren Typ** · Bug · Warnung · Gruppe Datenbank
+
+Ein Variant-Wert aus der Datenbank (TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues[] und TDataSet.Lookup, auch über Fields[I]) wird direkt einer Variablen, einem Feld, Result oder einem Parameter mit skalarem Typ zugewiesen (Ganzzahl, Gleitkomma, Currency, TDateTime, Boolean, string). Ist der Wert Null, löst die Umwandlung EVariantTypeCastError aus, was meist erst bei der ersten leeren Spalte beim Kunden auffällt. Still bleibt die Regel, wenn derselbe Ausdruck vorher in der Routine geprüft wird (IsNull, VarIsNull, VarIsClear, VarIsEmpty, = Null), wenn eine Umwandlung wie VarToStr, VarToStrDef oder VarToIntDef dazwischen steht, bei Variant- und OleVariant-Zielen, bei Feldern, die die Formulardatei als Required = True kennt, in einem try mit except und bei string-Zielen, wenn die Datei NullStrictConvert auf False setzt. Die Quellen stehen in der Option sources als Typ.Mitglied. Konfidenz mittel, weil das Schema (NOT NULL) unbekannt ist. Die Schnellkorrektur ersetzt .Value durch die passende As-Eigenschaft (AsInteger, AsFloat, AsCurrency, AsDateTime, AsBoolean, AsString); bei Null ändert sich die Bedeutung (0, False oder leer statt Ausnahme), deshalb wird sie nur bei Konfidenz mittel gesammelt angewendet.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix variant-null-to-scalar`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `sources` | string-list | `["TField.Value","TParam.Value","TFDParam.Value","TDataSet.FieldValues","TDataSet.Lookup"]` | Eigenschaften und Aufrufe, deren Variant-Ergebnis Null sein kann, als Typ.Mitglied. |
+
+Mit Treffer:
+
+```pascal
+mAlter := qryKunde.FieldByName('Alter').Value;
+mName := qryKunde.FieldByName('Name').Value;
+```
+
+Richtig:
+
+```pascal
+if not qryKunde.FieldByName('Alter').IsNull then
+  mAlter := qryKunde.FieldByName('Alter').Value;
+mName := qryKunde.FieldByName('Name').AsString;
 ```
 
 <a id="transaction-without-rollback"></a>
