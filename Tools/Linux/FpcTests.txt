@@ -38,6 +38,12 @@ Atlas.Text.PeImage.Tests
 Atlas.Text.LeakReport.Tests
 Atlas.Text.LeakReport.Contract.Tests
 Atlas.Text.CrashReport.Tests
+Atlas.Text.ZipRead.Tests
+Atlas.Text.HangReport.Log.Tests
+Atlas.Text.HangReport.Known.Tests
+Atlas.Text.HangReport.Analysis.Tests
+Atlas.Text.HangReport.Render.Tests
+Atlas.Text.HangReport.Package.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
@@ -539,6 +545,9 @@ Rules.Builtin.Credentials.Tests
 Rules.Builtin.DataBinding.Tests
 Rules.Builtin.Database.Statements.Tests
 Rules.Builtin.Database.VariantNull.Tests
+Rules.Builtin.Database.SqlTracking.Tests
+Rules.Builtin.ConstantStrings.Tests
+Rules.Builtin.Database.FieldNames.Tests
 Rules.Builtin.Declarations.Defaults.Tests
 Rules.Builtin.Declarations.FieldOrder.Tests
 Rules.Builtin.Declarations.Includes.Tests
@@ -1113,6 +1122,8 @@ Atlas.IDE.Tests.Testing.Approval.Tests
 Atlas.IDE.Tests.Testing.Durations.Tests
 Atlas.IDE.Tests.Testing.Series.Tests
 Atlas.IDE.Tests.Testing.Benchmark.Tests
+Atlas.IDE.Tests.Testing.SettingsFile.Tests
+Atlas.IDE.Tests.Testing.Traces.Tests
 Atlas.IDE.Tests.Testing.BenchmarkEval.Tests
 Atlas.IDE.Tests.Testing.Explorer.Tests
 Atlas.IDE.Tests.Testing.UnitScans.Tests

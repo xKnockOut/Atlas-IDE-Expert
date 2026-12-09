@@ -30,11 +30,18 @@ type
     procedure Slowest;
     [Test]
     procedure Benchmark;
+    [Test]
+    procedure Traces;
+    [Test]
+    procedure ListKeysChooseOnReturn;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  System.UITypes,
+  Atlas.IDE.Tests.Testing.Hosting.ListKeys,
   Atlas.IDE.Tests.Testing.FromDebugStop,
   Atlas.IDE.Tests.Testing.BoundaryCases,
   Atlas.IDE.Tests.Testing.CaseTable,
@@ -51,6 +58,8 @@ uses
   Atlas.IDE.Tests.Testing.Hosting.SlowestDialog,
   Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
+  Atlas.IDE.Tests.Testing.Hosting.TracesDialog,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.Tests.DialogSmoke,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.Durations,
@@ -235,6 +244,67 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.Traces;
+var
+  mFile, mKey: TAtlasTraceRow;
+  mView, mAfter: TAtlasTraceView;
+  mRemove: TAtlasTraceRemoveFunc;
+  mDialog: TAtlasTestsTracesDialog;
+begin
+  mFile := Default(TAtlasTraceRow);
+  mFile.Fixture := 'TTestExport';
+  mFile.Text := '+ Projektordner\Export\out.csv (angelegt)';
+  mFile.FileName := 'Tests\Export.Tests.pas';
+  mFile.Line := 12;
+  mFile.Removable := True;
+  mKey := Default(TAtlasTraceRow);
+  mKey.Fixture := 'TTestSettings';
+  mKey.Text := '~ %APPDATA%\Demo\recent.json (geändert)';
+  mAfter := Default(TAtlasTraceView);
+  mAfter.Title := 'Spuren der Tests: Lauf je Fixture';
+  mAfter.Rows := TArray<TAtlasTraceRow>.Create(mKey);
+  mView := Default(TAtlasTraceView);
+  mView.Title := mAfter.Title;
+  mView.Rows := TArray<TAtlasTraceRow>.Create(mFile, mKey);
+  mView.Notes := TArray<string>.Create('Die Suche brach nach 30 s ab.');
+  mRemove :=
+    function: TAtlasTraceView
+    begin
+      Result := mAfter;
+    end;
+  mDialog := TAtlasTestsTracesDialog.CreateDialog(nil, mView, mRemove);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.AreEqual(2, mDialog.List.Items.Count, 'Zeilen nach DoShow');
+    mDialog.RemoveTraces;
+    Assert.AreEqual(1, mDialog.List.Items.Count, 'Zeilen nach „Spuren entfernen“');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.ListKeysChooseOnReturn;
+var
+  mKey: Word;
+  mChosen: Integer;
+  mChoose: TProc;
+begin
+  mChosen := 0;
+  mChoose :=
+    procedure
+    begin
+      Inc(mChosen);
+    end;
+  mKey := vkReturn;
+  TAtlasTestsListKeys.ChooseOnReturn(mKey, mChoose);
+  Assert.AreEqual(1, mChosen, 'Eingabetaste wählt');
+  Assert.AreEqual(0, Integer(mKey), 'Taste verbraucht');
+  mKey := vkEscape;
+  TAtlasTestsListKeys.ChooseOnReturn(mKey, mChoose);
+  Assert.AreEqual(1, mChosen, 'andere Tasten wählen nicht');
+  Assert.AreEqual(Integer(vkEscape), Integer(mKey), 'Taste bleibt');
 end;
 
 initialization

@@ -62,6 +62,9 @@ type
     OnShuffleAgain: TProc;
     /// <summary>Benchmark messen (#2622).</summary>
     OnBenchmark: TProc;
+    /// <summary>Mit Spurensuche ausführen (#2625): je Fixture ein Lauf bzw. ein Lauf für die ganze Auswahl.</summary>
+    OnTraces: TProc;
+    OnTracesRun: TProc;
     OnCancel: TProc;
     /// <summary>Läuft eine Serie?</summary>
     Running: TFunc<Boolean>;
