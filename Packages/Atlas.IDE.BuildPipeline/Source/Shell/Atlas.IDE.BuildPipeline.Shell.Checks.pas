@@ -12,7 +12,10 @@
 interface
 
 uses
-  Atlas.Plugin.Build.Events;
+  ToolsAPI,
+  Atlas.Plugin.Build.Events,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard;
 
 type
   TAtlasPipelineChecks = class
@@ -25,6 +28,10 @@ type
     class procedure CheckRelease; static;
     /// <summary>Befehl nur sichtbar, solange build.releaseGuard an ist.</summary>
     class function CheckReleaseVisible: Boolean; static;
+    /// <summary>Optionen und Verstöße des Release-Wächters für das aktive Projekt (Konfiguration wie beim Befehl
+    /// „Release-Build prüfen“); Clean, wenn gelesen, sonst die Meldung, warum nicht.</summary>
+    class function ActiveRelease(out AProject: IOTAProject; out AOptions: TAtlasReleaseOptions;
+      out AFindings: TAtlasReleaseFindings): TAtlasReleaseNotice; static;
   end;
 
 implementation
@@ -32,7 +39,6 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
-  ToolsAPI,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
@@ -45,14 +51,12 @@ uses
   Atlas.IDE.Base.Platform.Projects.Context,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
-  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Plan,
   Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary,
   Atlas.IDE.BuildPipeline.Shell.Delivery,
@@ -400,35 +404,57 @@ begin
     end);
 end;
 
+/// <summary>Optionen und Verstöße des aktiven Projekts in der Konfiguration, die der Befehl „Release-Build prüfen“
+/// prüft; Clean, wenn gelesen, sonst die Meldung, warum nicht.</summary>
+function ReadActiveRelease(const AFolder: string; out AProject: IOTAProject; out ASettings: TAtlasReleaseSettings;
+  out AOptions: TAtlasReleaseOptions; out AFindings: TAtlasReleaseFindings): TAtlasReleaseNotice;
+var
+  mConfiguration: string;
+begin
+  AFindings := nil;
+  AOptions := Default(TAtlasReleaseOptions);
+  ASettings := Default(TAtlasReleaseSettings);
+  AProject := GetActiveProject;
+  if AProject = nil then
+  begin
+    Exit(TAtlasReleaseNotice.NoProject);
+  end;
+  ASettings := ReleaseSettings(AProject.FileName);
+  mConfiguration := CheckConfiguration(AProject, ASettings);
+  if mConfiguration = '' then
+  begin
+    Exit(TAtlasReleaseNotice.NoConfiguration);
+  end;
+  if not ReadRelease(AFolder, AProject, mConfiguration, AProject.CurrentPlatform, AOptions) then
+  begin
+    Exit(TAtlasReleaseNotice.Unreadable);
+  end;
+  AFindings := TAtlasReleaseGuard.Evaluate(ASettings, AOptions);
+  Result := TAtlasReleaseNotice.Clean;
+end;
+
 /// <summary>Aktives Projekt ohne Build prüfen, in der aktiven Konfiguration, wenn sie Release ist, sonst in
 /// „Release“ bzw. der ersten Konfiguration aus build.releaseConfigs.</summary>
 procedure CheckActive(const AFolder: string);
 var
   mProject: IOTAProject;
   mSettings: TAtlasReleaseSettings;
-  mConfiguration: string;
   mOptions: TAtlasReleaseOptions;
   mFindings: TAtlasReleaseFindings;
+  mNotice: TAtlasReleaseNotice;
+  mFile: string;
 begin
-  mProject := GetActiveProject;
-  if mProject = nil then
+  mNotice := ReadActiveRelease(AFolder, mProject, mSettings, mOptions, mFindings);
+  if mNotice <> TAtlasReleaseNotice.Clean then
   begin
-    TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.NoProject, '', '', '');
+    mFile := '';
+    if mProject <> nil then
+    begin
+      mFile := mProject.FileName;
+    end;
+    TAtlasIdeReleaseGuard.Notify(mNotice, mFile, '', '');
     Exit;
   end;
-  mSettings := ReleaseSettings(mProject.FileName);
-  mConfiguration := CheckConfiguration(mProject, mSettings);
-  if mConfiguration = '' then
-  begin
-    TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.NoConfiguration, mProject.FileName, '', '');
-    Exit;
-  end;
-  if not ReadRelease(AFolder, mProject, mConfiguration, mProject.CurrentPlatform, mOptions) then
-  begin
-    TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.Unreadable, mProject.FileName, '', '');
-    Exit;
-  end;
-  mFindings := TAtlasReleaseGuard.Evaluate(mSettings, mOptions);
   if Length(mFindings) = 0 then
   begin
     TAtlasIdeReleaseGuard.Notify(TAtlasReleaseNotice.Clean, mOptions.Project, mOptions.Configuration,
@@ -495,6 +521,14 @@ begin
     begin
       CheckActive(TAtlasIdeProjectSummaries.Folder);
     end);
+end;
+
+class function TAtlasPipelineChecks.ActiveRelease(out AProject: IOTAProject; out AOptions: TAtlasReleaseOptions;
+  out AFindings: TAtlasReleaseFindings): TAtlasReleaseNotice;
+var
+  mSettings: TAtlasReleaseSettings;
+begin
+  Result := ReadActiveRelease(TAtlasIdeProjectSummaries.Folder, AProject, mSettings, AOptions, AFindings);
 end;
 
 class function TAtlasPipelineChecks.CheckReleaseVisible: Boolean;
