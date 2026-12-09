@@ -3,8 +3,8 @@
 // Modulklasse der Prüfregeln (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
 // (Atlas.IDE.Rules.Shell.Composition) über den Scope des Moduls bereitstellt:
 // - Befehle (Palette): Baseline des Projekts aktualisieren (#97), Compilermeldungen in die Baseline (#530),
-//   Eigenschaftsregeln anwenden (#309) und den Assistenten „Eigene Prüfregel“ (#1821), auch in Datei › Neu ›
-//   Weitere,
+//   Eigenschaftsregeln anwenden (#309), den Assistenten „Eigene Prüfregel“ (#1821), auch in Datei › Neu ›
+//   Weitere, und „Regel daraus …“ (#2609), auch im Kontextmenü des Editors,
 // - das Aktualisieren der Baseline (IAtlasBaselineSource) für die Einrichtung der Willkommensseite (#759),
 // - übernommene Einstellungen an die Marke „Wer gibt das frei?“ (#1877); die Marke selbst startet die
 //   Composition als Teil der Feature-Tabelle.
@@ -31,6 +31,8 @@ type
     cSwitch = 'ruleChecks';
     /// <summary>Befehl des Assistenten „Eigene Prüfregel“; steht auch in Datei › Neu › Weitere.</summary>
     cNewCustomRuleCommand = 'Atlas.NewCustomRule';
+    /// <summary>Befehl „Regel daraus …“ (#2609); steht auch im Kontextmenü des Editors.</summary>
+    cRuleFromExampleCommand = 'Atlas.RuleFromExample';
   private
     FName: string;
     FActive: Boolean;
@@ -100,10 +102,13 @@ end;
 
 function TAtlasRulesModule.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
-  SetLength(Result, 1);
+  SetLength(Result, 2);
   Result[0] := Default(TAtlasMenuEntry);
   Result[0].CommandId := cNewCustomRuleCommand;
   Result[0].Place := TAtlasMenuPlace.Gallery;
+  Result[1] := Default(TAtlasMenuEntry);
+  Result[1].CommandId := cRuleFromExampleCommand;
+  Result[1].Place := TAtlasMenuPlace.EditorContext;
 end;
 
 function TAtlasRulesModule.StartUpdate(const AProject: string; const ADone: TAtlasBaselineUpdateDone): string;

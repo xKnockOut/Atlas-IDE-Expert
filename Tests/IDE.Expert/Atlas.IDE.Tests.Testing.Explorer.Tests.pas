@@ -45,6 +45,8 @@ type
     [Test]
     procedure FlakyDetailLines;
     [Test]
+    procedure SlowerMarkOnTestAndCases;
+    [Test]
     procedure ChangesFilterAndMark;
     [Test]
     procedure ChangeCountsCountTestsOnly;
@@ -114,6 +116,7 @@ uses
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Explorer,
   Atlas.IDE.Tests.Testing.Contract.Changes,
+  Atlas.IDE.Tests.Testing.Contract.Slowdown,
   Atlas.IDE.Tests.Testing.RunChanges,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
@@ -514,6 +517,37 @@ begin
   Assert.AreEqual('Addiert · 12 ms', TAtlasTestExplorer.RowText(mNodes[cAddiert], mTexts));
   Assert.AreEqual('TRechnerTests · 1/3 · 15 ms', TAtlasTestExplorer.RowText(mNodes[cFixtureNode], mTexts),
     'Fixture ohne Marke');
+end;
+
+/// <summary>DemoUnit, in der Teilt um das 3,1fache langsamer geworden ist (#2398).</summary>
+function SlowerUnit: TAtlasTestUnitInput;
+var
+  mTrend: TAtlasTestTrend;
+begin
+  Result := DemoUnit(nil);
+  mTrend := Default(TAtlasTestTrend);
+  mTrend.Key := TAtlasTestStamps.KeyOf('Demo.Tests', 'TRechnerTests', 'Teilt');
+  mTrend.Factor10 := 31;
+  mTrend.Slower := True;
+  Result.Slowdowns := TArray<TAtlasTestTrend>.Create(mTrend);
+end;
+
+procedure TAtlasTestExplorerTests.SlowerMarkOnTestAndCases;
+var
+  mNodes: TArray<TAtlasTestNode>;
+  mTexts: TAtlasTestRowTexts;
+begin
+  mNodes := TAtlasTestExplorer.Build(TArray<TAtlasTestUnitInput>.Create(SlowerUnit), DemoResults);
+  Assert.AreEqual(31, mNodes[cTeilt].SlowFactor10);
+  Assert.AreEqual(31, mNodes[cEins].SlowFactor10, 'jeder Fall teilt die Marke seines Tests');
+  Assert.AreEqual(0, mNodes[cAddiert].SlowFactor10);
+  Assert.AreEqual(0, mNodes[cFixtureNode].SlowFactor10, 'Fixture und Unit zeigen keine Marke');
+  mTexts := RowTexts;
+  Assert.AreEqual('Teilt · 0/2 · 3 ms', TAtlasTestExplorer.RowText(mNodes[cTeilt], mTexts), 'ohne Text keine Marke');
+  mTexts.Slower := '%s · %s× langsamer';
+  Assert.AreEqual('Teilt · 0/2 · 3 ms · 3,1× langsamer', TAtlasTestExplorer.RowText(mNodes[cTeilt], mTexts));
+  Assert.AreEqual('Addiert · 12 ms', TAtlasTestExplorer.RowText(mNodes[cAddiert], mTexts));
+  Assert.AreEqual('TRechnerTests · 1/3 · 15 ms', TAtlasTestExplorer.RowText(mNodes[cFixtureNode], mTexts));
 end;
 
 function ChangeEntry(const AMethod: string; AChange: TAtlasTestChange; APassed: Boolean): TAtlasTestChangeEntry;

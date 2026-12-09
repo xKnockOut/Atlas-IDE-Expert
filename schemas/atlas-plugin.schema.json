@@ -2335,6 +2335,49 @@
       "x-captionEn": "Show the comparison with the last run",
       "x-issue": "#2404"
     },
+    "TestsSlowdown": {
+      "description": "Langsamer gewordene Tests erkennen: Atlas merkt sich die Dauer je Test im Verlauf der Läufe (zusammen mit der Prüfsumme des Rumpfs und der Konfiguration, Debug und Release werden nicht vermischt). Übersteigt die Dauer im letzten Lauf den Median der Läufe davor um den Faktor aus tests.slowdown.factor und um mindestens tests.slowdown.minMs, steht an der Marke der Testlinse und im Baum „3,1× langsamer“, und die Liste „Langsamste Tests“ zeigt die Spalte „vorher (Median)“, eine kleine Verlaufsreihe und den Filter „Langsamer geworden“. Erst ab drei Läufen mit gleicher Prüfsumme; rote Läufe zählen nicht. „Langsamer“ ist kein Fehlschlag und ändert den Stand nicht.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.slowdown",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Langsamer gewordene Tests erkennen",
+      "x-captionEn": "Detect tests that became slower",
+      "x-issue": "#2398"
+    },
+    "TestsSlowdownFactor": {
+      "description": "Ein Test gilt als langsamer geworden, wenn seine Dauer mindestens so viel mal den Median seiner Läufe davor beträgt (2 bis 20).",
+      "type": "integer",
+      "default": 3,
+      "minimum": 2,
+      "maximum": 20,
+      "x-key": "tests.slowdown.factor",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.slowdown",
+      "x-control": "Zahl",
+      "x-caption": "Faktor gegen den Median",
+      "x-captionEn": "Factor against the median",
+      "x-issue": "#2398"
+    },
+    "TestsSlowdownMinMs": {
+      "description": "... und die Dauer liegt mindestens so viele Millisekunden über dem Median (10 bis 60000); verhindert Meldungen bei sehr kurzen Tests.",
+      "type": "integer",
+      "default": 50,
+      "minimum": 10,
+      "maximum": 60000,
+      "x-key": "tests.slowdown.minMs",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.slowdown",
+      "x-control": "Zahl",
+      "x-caption": "Mindestens länger um (ms)",
+      "x-captionEn": "At least longer by (ms)",
+      "x-issue": "#2398"
+    },
     "TestsWindow": {
       "description": "Andockbares Fenster „Atlas-Tests“ (Ansicht › Atlas, Atlas-Menü, Befehlspalette) mit allen Tests des Testprojekts: Baum Testunit › Fixture › Test › Fall mit Stand (grün, rot, gelb, grau für nicht gelaufen bzw. veraltet), Zählern und Dauer, Filtern, Suche und Mehrfachauswahl zum Ausführen oder Debuggen; unten Meldung, erwartet, erhalten und Stacktrace mit anklickbaren Zeilen. Aus: kein Menüeintrag, das Fenster wird nicht wiederhergestellt.",
       "type": "boolean",
@@ -5671,6 +5714,17 @@
       "x-node": "rules.window",
       "x-control": "Schalter „Muster in Unterdrückungen erkennen“",
       "x-issue": "#2614"
+    },
+    "RulesFromExample": {
+      "type": "boolean",
+      "default": true,
+      "description": "„Regel daraus …“ im Kontextmenü des Editors und in der Befehlspalette: macht aus dem Symbol oder der uses-Klausel unter dem Cursor einen Eintrag für forbidden-symbol bzw. forbidden-uses in atlas.json; der Dialog zeigt vorher laufend, wie viele Treffer der Entwurf im Projekt hätte (mit den ersten Stellen); aus = kein Menüeintrag und kein Befehl.",
+      "x-key": "rules.fromExample",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-control": "Schalter „Regel daraus … im Editor“",
+      "x-issue": "#2609"
     },
     "ProblemsMessageList": {
       "type": "boolean",

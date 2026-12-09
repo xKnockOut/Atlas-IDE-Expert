@@ -2,7 +2,7 @@
 
 // Internals-Rolle Shell: Baselines des Servers (#97, #530), die Sammelkorrektur (#1352) und der Auftrag für
 // KI-Assistenten aus markierten Befunden (#2570, prüft wie die Baseline) und der Probelauf einer Regel mit der
-// Baseline nur für diese Regel (#2602). Die Komposition reicht
+// Baseline nur für diese Regel (#2602) sowie der Vorschlag einer Regel aus dem Code (#2609). Die Komposition reicht
 // Metrikquelle, Prüfkontext, Defines und Include-Suche als Dienste herein; Dateien liest und schreibt die Unit
 // selbst. Die Befehle dazu schreiben nur Zahlen ins Log, keine Pfade.
 
@@ -18,6 +18,7 @@ uses
   Lsp.BulkFix,
   Lsp.DeprecatedUsages,
   Lsp.RulePreview,
+  Lsp.RuleExample,
   Lsp.FindingsPrompt,
   Lsp.MinimalCase,
   Lsp.CompilerBaseline,
@@ -54,6 +55,7 @@ type
     FFindingsPrompt: TLspFindingsPrompt;
     FRulePreview: TLspRulePreview;
     FMinimalCase: TLspMinimalCase;
+    FRuleExample: TLspRuleExample;
     FCompilerBaseline: TLspCompilerBaseline;
     function MetricsSource(const AFileName: string; AProject: Boolean; out ASource: TLspMetricsSource): Boolean;
     function ReadText(const AFileName: string; out AText: string): Boolean;
@@ -68,6 +70,7 @@ type
     function RunRulePreview(const AArguments: TJSONArray; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     function RunRuleBaseline(const AArguments: TJSONArray): TJSONValue;
     function RunMinimalCase(const AArguments: TJSONArray): TJSONValue;
+    function RunRuleExample(const AArguments: TJSONArray): TJSONValue;
     function RunCompilerBaselineAdd(const AArguments: TJSONArray): TJSONValue;
     function RunCompilerBaselineClassify(const AArguments: TJSONArray): TJSONValue;
   public
@@ -101,11 +104,13 @@ uses
   Rules.Providers.FindingPrompts,
   Rules.Providers.BulkFix,
   Rules.Providers.RulePreview,
+  Rules.Providers.RuleExample,
   Adapters.Lsp.FindingsPrompt,
   Adapters.Lsp.BulkFix,
   Adapters.Lsp.RulePreview,
   Adapters.Lsp.MinimalCase,
   Rules.Providers.MinimalCase,
+  Adapters.Lsp.RuleExample,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.AtomicFile,
@@ -181,6 +186,7 @@ var
   mBulkFix: IRuleWorkspaceBulkFix;
   mRulePreview: IRuleWorkspacePreview;
   mCases: IRuleMinimalCase;
+  mRuleExample: IRuleWorkspaceExample;
 begin
   inherited Create;
   FServices := AServices;
@@ -198,6 +204,9 @@ begin
   // überlagerten Eintrag; die Baseline nur für diese Regel schreibt FBaseline.
   mRulePreview := TRulePreviewProvider.Create(BulkFixContext, ReadText);
   FRulePreview := TLspRulePreview.Create(MetricsSource, TLspRulePreviewAdapter.Wrap(mRulePreview), FBaseline);
+  // Vorschlag einer Regel aus dem Code (#2609): dasselbe Umfeld und dieselbe Auflösung wie die Regel selbst.
+  mRuleExample := TRuleExampleProvider.Create(BulkFixContext, ReadText);
+  FRuleExample := TLspRuleExample.Create(TLspRuleExampleAdapter.Wrap(mRuleExample));
   // Compilermeldungen in derselben Baseline (#530): Text wie im Editor, offene Dokumente vor der Platte.
   FCompilerBaseline := TLspCompilerBaseline.Create(MetricsSource, ReadText, BaselineFiles);
   FCompilerBaseline.OnWritten := Written;
@@ -216,6 +225,7 @@ begin
   FreeAndNil(FBulkFix);
   FreeAndNil(FDeprecatedUsages);
   FreeAndNil(FRulePreview);
+  FreeAndNil(FRuleExample);
   FreeAndNil(FFindingsPrompt);
   FreeAndNil(FMinimalCase);
   inherited Destroy;
@@ -367,6 +377,11 @@ begin
   end;
 end;
 
+function TShellBaselines.RunRuleExample(const AArguments: TJSONArray): TJSONValue;
+begin
+  Result := FRuleExample.Execute(AArguments);
+end;
+
 function TShellBaselines.RunFindingsPrompt(const AArguments: TJSONArray): TJSONValue;
 var
   mWatch: TStopwatch;
@@ -424,6 +439,7 @@ begin
   ACommands.Register(TLspDeprecatedUsages.cCommand, RunDeprecatedUsages);
   ACommands.RegisterCancellable(TLspRulePreview.cCommand, RunRulePreview);
   ACommands.Register(TLspRulePreview.cBaselineCommand, RunRuleBaseline);
+  ACommands.Register(TLspRuleExample.cCommand, RunRuleExample);
   ACommands.Register(TLspCompilerBaseline.cAddCommand, RunCompilerBaselineAdd);
   ACommands.Register(TLspFindingsPrompt.cCommand, RunFindingsPrompt);
   ACommands.Register(TLspMinimalCase.cCommand, RunMinimalCase);
