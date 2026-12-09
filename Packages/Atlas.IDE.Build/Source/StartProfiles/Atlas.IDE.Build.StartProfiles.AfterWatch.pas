@@ -1,12 +1,16 @@
 ﻿unit Atlas.IDE.Build.StartProfiles.AfterWatch;
 
-// Aufgabe nach dem Ende des Programms (#2300, Feld "after" eines Startprofils), Entscheidung ohne IDE:
-// - Arm merkt sich, welches Programm der Start erzeugt und welche Prozesse davon vorher schon liefen.
-// - Poll (im Takt der Shell, solange etwas wartet) fragt die Prozesse des Programms: Taucht ein neuer auf, läuft das
-//   Programm; sind alle neuen verschwunden, ist es beendet und die Aufgabe wird gemeldet, genau einmal. Das gilt
-//   mit und ohne Debugger: Beendet der Debugger das Programm, verschwindet auch der Prozess.
-// - Erscheint nach dem Start nie ein Prozess (Compile scheitert, Projekt ist eine DLL), gibt Poll nach
-//   cAppearMs auf, ohne etwas zu melden. Solange die IDE übersetzt (Busy), zählt die Zeit nicht.
+// Aufgabe nach dem Ende des Programms (#2300, Feld "after" eines Startprofils), Entscheidung ohne IDE. Woher Anfang und
+// Ende kommen, hängt vom Start ab:
+// - Start mit Debugger (ArmDebugger): vom Debugger. DebugStarted und DebugEnded melden die Prozesse der Sitzung
+//   (IOTADebuggerNotifier); sind alle weg, ist das Programm beendet, auch wenn es nur Millisekunden lief.
+// - Start ohne Debugger (Arm): aus der Prozessliste. Arm merkt sich, welche Prozesse des Programms vorher schon
+//   liefen; Poll fragt sie: Taucht ein neuer auf, läuft das Programm; sind alle neuen verschwunden, ist es beendet.
+//   Ein Programm, das kürzer läuft als der Abstand zweier Abfragen, bliebe unbemerkt. Darum fragt die Shell, solange
+//   der Prozess noch aussteht (FastPolling: nach dem Übersetzen, die ersten cFastMs), alle 25 ms statt alle 500 ms.
+// - In beiden Fällen meldet Poll die Aufgabe genau einmal. Erscheint nach dem Start nie ein Prozess (Compile
+//   scheitert, Projekt ist eine DLL), gibt Poll nach cAppearMs auf, ohne etwas zu melden. Solange die IDE übersetzt
+//   (Busy), zählt die Zeit nicht.
 // - Wartet für dieselbe Aufgabe und dasselbe Programm schon ein Eintrag, bleibt es bei diesem; sonst liefe die
 //   Aufgabe bei einem zweiten Start doppelt.
 // Nur im Hauptthread.
@@ -38,6 +42,8 @@ type
   public const
     /// <summary>So lange wartet der Wächter nach dem Start (ohne Übersetzen) auf den Prozess.</summary>
     cAppearMs = 60000;
+    /// <summary>So lange nach dem Start (ohne Übersetzen) lohnt die schnelle Abfrage der Prozessliste.</summary>
+    cFastMs = 5000;
   private type
     /// <summary>Stand eines Eintrags nach einer Prüfung: wartet weiter, Programm beendet oder aufgegeben.</summary>
     TState = (Waiting, Ended, GaveUp);
@@ -47,6 +53,11 @@ type
       Task: string;
       ProgramName: string;
       Baseline: TArray<Cardinal>;
+      /// <summary>Start mit Debugger: Anfang und Ende melden DebugStarted und DebugEnded, die Prozessliste zählt
+      /// nicht.</summary>
+      Debugger: Boolean;
+      /// <summary>Prozesse der Debug-Sitzung, die noch laufen.</summary>
+      DebugPids: TArray<Cardinal>;
       Seen: Boolean;
       /// <summary>Zeit des Starts bzw. der letzten Beobachtung der IDE beim Übersetzen.</summary>
       Since: UInt64;
@@ -56,16 +67,37 @@ type
     FEntries: TArray<TEntry>;
     function IndexOf(const AProject, ATask, AProgram: string): Integer;
     function FreshOf(const AEntry: TEntry): TArray<Cardinal>;
+    /// <summary>Neuer Eintrag, außer die Aufgabe wartet für dasselbe Programm schon.</summary>
+    procedure Add(const AProject, AProfile, ATask, AProgram: string; ADebugger: Boolean);
     /// <summary>Prüft Eintrag AIndex.</summary>
     function Check(AIndex: Integer): TState;
+    /// <summary>Stand eines Eintrags mit Debugger.</summary>
+    function CheckDebug(AIndex: Integer): TState;
+    /// <summary>Stand eines Eintrags, dessen Prozess noch nicht erschienen ist: Warten oder Aufgeben.</summary>
+    function Unseen(AIndex: Integer): TState;
+    /// <summary>Eintrag mit Debugger für einen neuen Prozess: erst einer ohne Prozess, sonst der jüngste mit; -1
+    /// ohne.</summary>
+    function DebugEntryFor: Integer;
     function NowMs: UInt64;
   public
     constructor Create(const AHost: TAtlasStartAfterHost);
     /// <summary>Wartet auf das Ende von AProgram; ohne Aufgabe oder Programm nichts. Aufrufen, bevor der Start
     /// ausgelöst wird, damit schon laufende Prozesse nicht zählen.</summary>
     procedure Arm(const AProject, AProfile, ATask, AProgram: string);
+    /// <summary>Wie Arm für einen Start mit Debugger: Das Ende melden DebugStarted und DebugEnded.</summary>
+    procedure ArmDebugger(const AProject, AProfile, ATask, AProgram: string);
+    /// <summary>Ein Prozess der Debug-Sitzung ist entstanden (die Shell reicht die Meldung des Debuggers weiter).
+    /// Er gehört dem ersten Eintrag mit Debugger, der noch keinen Prozess hat, sonst dem jüngsten (Kindprozess).
+    /// </summary>
+    procedure DebugStarted(APid: Cardinal);
+    /// <summary>Ein Prozess der Debug-Sitzung ist beendet; gemeldet wird mit dem nächsten Poll.</summary>
+    procedure DebugEnded(APid: Cardinal);
     /// <summary>Takt: Prozesse prüfen, Fertige melden oder aufgeben.</summary>
     procedure Poll;
+    /// <summary>Steht ein Prozess ohne Debugger noch aus, und übersetzt die IDE oder ist der Start (ohne Übersetzen)
+    /// höchstens cFastMs her? Dann fragt die Shell im schnellen Takt, damit ein kurzes Programm nicht entgeht.
+    /// </summary>
+    function FastPolling: Boolean;
     /// <summary>Alles verwerfen (Feature aus, Modul beendet).</summary>
     procedure Clear;
     /// <summary>Wartet etwas?</summary>
@@ -109,7 +141,7 @@ begin
   Result := -1;
 end;
 
-procedure TAtlasStartAfterWatch.Arm(const AProject, AProfile, ATask, AProgram: string);
+procedure TAtlasStartAfterWatch.Add(const AProject, AProfile, ATask, AProgram: string; ADebugger: Boolean);
 var
   mEntry: TEntry;
 begin
@@ -122,12 +154,81 @@ begin
   mEntry.Profile := AProfile;
   mEntry.Task := ATask;
   mEntry.ProgramName := AProgram;
-  if Assigned(FHost.Pids) then
+  mEntry.Debugger := ADebugger;
+  if Assigned(FHost.Pids) and not ADebugger then
   begin
     mEntry.Baseline := FHost.Pids(AProgram);
   end;
   mEntry.Since := NowMs;
   FEntries := FEntries + [mEntry];
+end;
+
+procedure TAtlasStartAfterWatch.Arm(const AProject, AProfile, ATask, AProgram: string);
+begin
+  Add(AProject, AProfile, ATask, AProgram, False);
+end;
+
+procedure TAtlasStartAfterWatch.ArmDebugger(const AProject, AProfile, ATask, AProgram: string);
+begin
+  Add(AProject, AProfile, ATask, AProgram, True);
+end;
+
+function TAtlasStartAfterWatch.DebugEntryFor: Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(FEntries) do
+  begin
+    if FEntries[mIndex].Debugger and not FEntries[mIndex].Seen then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  for mIndex := High(FEntries) downto 0 do
+  begin
+    if FEntries[mIndex].Debugger and (Length(FEntries[mIndex].DebugPids) > 0) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+procedure TAtlasStartAfterWatch.DebugStarted(APid: Cardinal);
+var
+  mIndex: Integer;
+  mKnown: Cardinal;
+begin
+  mIndex := DebugEntryFor;
+  if mIndex < 0 then
+  begin
+    Exit;
+  end;
+  for mKnown in FEntries[mIndex].DebugPids do
+  begin
+    if mKnown = APid then
+    begin
+      Exit;
+    end;
+  end;
+  FEntries[mIndex].Seen := True;
+  FEntries[mIndex].DebugPids := FEntries[mIndex].DebugPids + [APid];
+end;
+
+procedure TAtlasStartAfterWatch.DebugEnded(APid: Cardinal);
+var
+  mIndex, mPid: Integer;
+begin
+  for mIndex := 0 to High(FEntries) do
+  begin
+    for mPid := High(FEntries[mIndex].DebugPids) downto 0 do
+    begin
+      if FEntries[mIndex].DebugPids[mPid] = APid then
+      begin
+        Delete(FEntries[mIndex].DebugPids, mPid, 1);
+      end;
+    end;
+  end;
 end;
 
 function TAtlasStartAfterWatch.FreshOf(const AEntry: TEntry): TArray<Cardinal>;
@@ -154,8 +255,40 @@ begin
   end;
 end;
 
+function TAtlasStartAfterWatch.Unseen(AIndex: Integer): TState;
+begin
+  Result := TState.Waiting;
+  // Noch kein Prozess: Beim Übersetzen läuft die Wartezeit nicht, sonst gibt Poll nach cAppearMs auf.
+  if Assigned(FHost.Busy) and FHost.Busy() then
+  begin
+    FEntries[AIndex].Since := NowMs;
+    Exit;
+  end;
+  if (NowMs >= FEntries[AIndex].Since) and (NowMs - FEntries[AIndex].Since > cAppearMs) then
+  begin
+    Result := TState.GaveUp;
+  end;
+end;
+
+function TAtlasStartAfterWatch.CheckDebug(AIndex: Integer): TState;
+begin
+  if Length(FEntries[AIndex].DebugPids) > 0 then
+  begin
+    Exit(TState.Waiting);
+  end;
+  if FEntries[AIndex].Seen then
+  begin
+    Exit(TState.Ended);
+  end;
+  Result := Unseen(AIndex);
+end;
+
 function TAtlasStartAfterWatch.Check(AIndex: Integer): TState;
 begin
+  if FEntries[AIndex].Debugger then
+  begin
+    Exit(CheckDebug(AIndex));
+  end;
   Result := TState.Waiting;
   if Length(FreshOf(FEntries[AIndex])) > 0 then
   begin
@@ -166,15 +299,26 @@ begin
   begin
     Exit(TState.Ended);
   end;
-  // Noch kein Prozess: Beim Übersetzen läuft die Wartezeit nicht, sonst gibt Poll nach cAppearMs auf.
-  if Assigned(FHost.Busy) and FHost.Busy() then
+  Result := Unseen(AIndex);
+end;
+
+function TAtlasStartAfterWatch.FastPolling: Boolean;
+var
+  mIndex: Integer;
+  mNow: UInt64;
+  mBusy: Boolean;
+begin
+  Result := False;
+  mBusy := Assigned(FHost.Busy) and FHost.Busy();
+  mNow := NowMs;
+  for mIndex := 0 to High(FEntries) do
   begin
-    FEntries[AIndex].Since := NowMs;
-    Exit;
-  end;
-  if (NowMs >= FEntries[AIndex].Since) and (NowMs - FEntries[AIndex].Since > cAppearMs) then
-  begin
-    Result := TState.GaveUp;
+    // Beim Übersetzen bleibt der Takt schnell (Poll rückt den Anfang nach), damit er nach dem Übersetzen nicht fehlt.
+    if not FEntries[mIndex].Debugger and not FEntries[mIndex].Seen and
+      (mBusy or ((mNow >= FEntries[mIndex].Since) and (mNow - FEntries[mIndex].Since <= cFastMs))) then
+    begin
+      Exit(True);
+    end;
   end;
 end;
 
