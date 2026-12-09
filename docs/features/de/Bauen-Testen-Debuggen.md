@@ -32,6 +32,13 @@ Einstellungen: `build.summary.compare`, `build.summary.sizePercent`, `build.summ
 
 Einstellung: `build.summary`
 
+### Auslieferung auf einer Seite
+
+- der Befehl „Auslieferung prüfen“ (`buildPipeline.delivery`, Vorgabe an) fasst für das aktive Projekt zusammen, was vor dem Release stimmen muss, mit einer Ampel je Punkt im Meldungsfenster, ohne zu bauen
+- Punkte: Release-Optionen (Release-Wächter), Version (Optionen gegen Tag oder Konstante, #2642), Manifest (DPI-Unterstützung), Symbol (die .ico enthält 16, 32, 48 und 256 Pixel), Ressourcen (kein Name in einer .rc-Datei doppelt mit gleichem Typ), Bereitstellung (Bibliotheken und Pflichtdateien, #2659)
+- Ampel: in Ordnung, Hinweis (unveränderte Version, fehlende Symbolgrößen, ohne DPI-Unterstützung), Verstoß, unbekannt (nicht lesbar) und aus
+- `buildPipeline.delivery.checks` schaltet Punkte ein oder ab: `release, version, manifest, icon, resources, deployment`; nur die genannten gelten, `-icon` schaltet einen Punkt ab, leer = alle
+
 ### Quelltextstand als Include-Datei
 
 - mit `build.sourceInfo` schreibt Atlas vor `make` und `build` die Datei `<Projekt>.BuildInfo.inc` neben die `.dproj` (nicht für Hintergrundprüfungen, Syntaxprüfung und Aufträge von KI-Assistenten; Name in `build.sourceInfo.file`) (#2628)
@@ -216,6 +223,16 @@ Die eingebaute Error Insight der IDE meldet manchmal Fehler, die der Compiler ni
 - Das einmalige Angebot: Beim ersten Fund zeigt Atlas den Dialog einmal von selbst und bietet an, die eingebaute Error Insight abzuschalten, mit der Begründung, dass die Fehlermeldung des Compilers verlässlich ist und Atlas die eigene Prüfung der Quelltexte liefert. Der Schalter ändert nur den Wert der IDE (Wert „Error Insight“ der IDE in der Registry), wirkt ab dem nächsten Start der IDE und lässt sich im selben Dialog (oder über den Befehl) jederzeit zurücknehmen. Danach fragt Atlas nicht mehr von selbst (Merker `build.errorInsightOffered`, in den Optionen nicht sichtbar).
 - Lesbarkeit der Error Insight: Atlas liest sie wie das Fenster „Atlas-Prüfung“ (Quelle „IDE“, Open Tools API `IOTAModuleErrors`). Ist die Quelle abgeschaltet (`problems.ideErrors`) oder antwortet die IDE zu langsam, zeigt Atlas keine Zahl; der Befehl erklärt dann, dass Atlas die Meldungen nicht lesen kann, und bietet trotzdem den Schalter an.
 - Einstellung `build.errorInsightCheck` (Optionen › Compiler, Vorgabe an): Aus = kein Vergleich, kein Statusfeld, kein Angebot, und der Befehl verschwindet.
+
+### Marken an den Editor-Reitern (#563)
+
+Ob eine Unit Fehler oder Warnungen hat, sieht man heute erst im Editor oder in der Meldungsansicht. Atlas legt deshalb einen schmalen Streifen an den unteren Rand des Reiters: rot bei Fehlern, gelb bei Warnungen ohne Fehler.
+
+- Was zählt: Meldungen des Compilers (aus dem letzten Build oder der Prüfung im Hintergrund, #548) und Befunde von Atlas (Syntax, Prüfregeln mit Schweregrad Fehler oder Warnung). Nicht gezählt werden Fehler der Error Insight der IDE, fehlgeschlagene Tests, Befunde von Projektaufgaben und inaktive Bereiche. Ein Befund, den der Compiler bestätigt, zählt einmal.
+- Hinweis: Zeigt die IDE einen Hinweis zum Reiter (Pfad der Datei), hängt Atlas die Zahlen an: „Fehler: 2, Warnungen: 3“.
+- Wann sich die Marken ändern: mit dem Stand der Befunde. Befunde von Atlas folgen dem Tippen und Prüfen; Meldungen des Compilers bleiben, bis der nächste Build oder die Prüfung im Hintergrund sie ersetzt. Gleich benannte Dateien in verschiedenen Ordnern ordnet Atlas den Reitern der Reihe nach zu, wie das „Fortsetzen“ der Willkommensseite.
+- Wie es zeichnet: Die IDE zeichnet ihre Reiter unverändert; Atlas legt den Streifen nach jedem Zeichnen darüber (die Open Tools API bietet keinen Weg, Reiter zu schmücken). Das Steuerelement der Reiter ist nicht dokumentiert. Atlas prüft deshalb vor dem ersten Zeichnen, ob es die Eigenschaft `Tabs` und die Methode `ItemRect` hat; fehlt eines, zeichnet Atlas nichts, die Reiter bleiben wie sie sind, und eine Zeile im Diagnoseprotokoll nennt den Grund.
+- Einstellung `build.tabMarkers` (Optionen › Compiler, Vorgabe „Compiler und Atlas“): `compiler` zählt nur Meldungen des Compilers, `off` zeichnet nichts, hängt den Haken aus und lässt den Zeitgeber ruhen.
 
 ### Bauen-Werkzeug für Claude Code
 

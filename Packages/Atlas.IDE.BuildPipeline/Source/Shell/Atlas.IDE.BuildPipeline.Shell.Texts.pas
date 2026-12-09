@@ -23,7 +23,8 @@ type
     SettingsReleaseExpectMapPublics, SettingsReleaseExpectMapDetailed, SettingsReleaseVersionSource,
     SettingsBuildSdkCheck, SettingsBuildDeploymentCheck, SettingsDeploymentOff,
     SettingsBuildSourceInfo, SettingsBuildSourceInfoFile, SettingsBuildSourceInfoKey, SettingsBuildSourceInfoIncrement,
-    CommandSourceInfo, SourceInfoCreated, SourceInfoFailed, SourceInfoNoProject);
+    CommandSourceInfo, SourceInfoCreated, SourceInfoFailed, SourceInfoNoProject, SettingsBuildDelivery,
+    SettingsBuildDeliveryChecks, CommandDelivery);
 
   TAtlasBuildPipelineShellTexts = class
   public
@@ -93,7 +94,10 @@ const
      'BuildInfo.inc anlegen',
      '%s angelegt. Einbinden mit {$I %s} in einem const-Abschnitt oder auf Unit-Ebene.',
      'BuildInfo.inc konnte nicht angelegt werden: %s',
-     'Kein Projekt geöffnet.'),
+     'Kein Projekt geöffnet.',
+     'Befehl „Auslieferung prüfen“ anbieten (buildPipeline.delivery)',
+     'Punkte der Auslieferungsseite: release, version, manifest, icon, resources, deployment; „-Name“ schaltet ab, leer = alle (buildPipeline.delivery.checks)',
+     'Auslieferung prüfen'),
     ('Check release build',
      'Count a build as successful only without warnings and hints (build.zeroHints)',
      'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
@@ -147,7 +151,10 @@ const
      'Create BuildInfo.inc',
      '%s created. Include it with {$I %s} in a const section or at unit level.',
      'BuildInfo.inc could not be created: %s',
-     'No project open.'));
+     'No project open.',
+     'Offer the “Check delivery” command (buildPipeline.delivery)',
+     'Points of the delivery page: release, version, manifest, icon, resources, deployment; “-name” switches one off, empty = all (buildPipeline.delivery.checks)',
+     'Check delivery'));
 
 { TAtlasBuildPipelineShellTexts }
 

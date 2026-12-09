@@ -25,6 +25,7 @@ type
     FGateByBranch: TEdit;
     FSourceInfoFile: TEdit;
     FSourceInfoKey: TEdit;
+    FDeliveryChecks: TEdit;
     procedure DeliveryRows(const AGates: TArray<string>);
     procedure SourceInfoRows;
   protected
@@ -86,6 +87,7 @@ const
   cReleaseVersionSourceKey = 'build.releaseVersionSource';
   cSourceInfoFileKey = 'build.sourceInfo.file';
   cSourceInfoKeyKey = 'build.sourceInfo.versionKey';
+  cDeliveryChecksKey = 'buildPipeline.delivery.checks';
 
 /// <summary>Einträge der Auswahl einer Prüfung mit Sollwert: nicht prüfen, [wie Debug,] aus, an.</summary>
 function TargetItems(ACheck: TAtlasReleaseCheck): TArray<string>;
@@ -155,6 +157,10 @@ procedure TAtlasBuildPipelineCompilerSection.DeliveryRows(const AGates: TArray<s
 begin
   Switch('buildPipeline.sdkCheck',
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSdkCheck));
+  Switch('buildPipeline.delivery',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDelivery));
+  FDeliveryChecks := Line(cDeliveryChecksKey,
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDeliveryChecks));
   Choice('buildPipeline.deploymentCheck',
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDeploymentCheck),
     [TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsDeploymentOff),
@@ -196,6 +202,7 @@ begin
   FGateByBranch.Text := TAtlasGateBranches.Normalized(AValues.ReadString(cGateByBranchKey));
   FSourceInfoFile.Text := AValues.ReadString(cSourceInfoFileKey);
   FSourceInfoKey.Text := AValues.ReadString(cSourceInfoKeyKey);
+  FDeliveryChecks.Text := AValues.ReadString(cDeliveryChecksKey);
 end;
 
 procedure TAtlasBuildPipelineCompilerSection.Save(const AValues: IAtlasSettingsValues);
@@ -217,6 +224,7 @@ begin
   FGateByBranch := nil;
   FSourceInfoFile := nil;
   FSourceInfoKey := nil;
+  FDeliveryChecks := nil;
   inherited Close;
 end;
 

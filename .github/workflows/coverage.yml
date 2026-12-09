@@ -1,8 +1,10 @@
 name: Testabdeckung (Linux)
 
 # Misst nachts die Zeilenabdeckung des FPC-Testprogramms unter Callgrind (Tools/Linux/Measure-Coverage.sh, #3140)
-# und zeigt sie je Bereich in der Job-Zusammenfassung; je Unit im Artefakt coverage (coverage-units.tsv).
-# Etwa 40 Minuten, deshalb kein Auslöser für Pull Requests und keine Pflichtprüfung. Von Hand: workflow_dispatch.
+# und zeigt sie je Bereich in der Job-Zusammenfassung; je Unit im Artefakt coverage (coverage-units.tsv). Der Job
+# schlägt fehl, wenn ein Bereich unter seine Untergrenze in Tools/Linux/CoverageBaseline.json fällt (Exit-Code 4).
+# Etwa zwei Stunden (16 700 Tests unter Callgrind), deshalb kein Auslöser für Pull Requests und keine Pflichtprüfung.
+# Von Hand: workflow_dispatch.
 
 on:
   schedule:
@@ -19,7 +21,7 @@ concurrency:
 jobs:
   abdeckung:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,12 +52,18 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: Tools/Linux/Build-AtlasServer.sh --no-download
 
+      - name: Tests der Messwerkzeuge
+        run: python3 -I -m unittest discover Tools/Linux/Tests
+
       - name: Abdeckung messen
         run: Tools/Linux/Measure-Coverage.sh "$RUNNER_TEMP/coverage"
 
       - name: Bericht in die Zusammenfassung
         if: always()
-        run: cat "$RUNNER_TEMP/coverage/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "Kein Bericht" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          cat "$RUNNER_TEMP/coverage/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "Kein Bericht" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/coverage/baseline-check.md" >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Bericht als Artefakt
         if: always()
@@ -66,5 +74,6 @@ jobs:
             ${{ runner.temp }}/coverage/summary.md
             ${{ runner.temp }}/coverage/coverage-areas.md
             ${{ runner.temp }}/coverage/coverage-units.tsv
+            ${{ runner.temp }}/coverage/baseline-check.md
             ${{ runner.temp }}/coverage/tests.log
           retention-days: 14
