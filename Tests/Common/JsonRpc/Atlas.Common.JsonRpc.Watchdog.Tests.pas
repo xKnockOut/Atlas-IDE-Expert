@@ -101,6 +101,7 @@ begin
   try
     mToken := mPending.Acquire(mId);
     mWatchdog.Unwatch(mWatchdog.Watch(mId, 'test/fast'));
+    // lsp-ignore: dunitx-fixed-sleep -- die Frist des Wächters (50 ms) muss ungenutzt verstreichen
     TThread.Sleep(150);
     Assert.IsFalse(mToken.IsCancellationRequested);
     mPending.Release(mId, mToken);
@@ -197,6 +198,7 @@ begin
       begin
         Result := mTimeouts > 0;
       end, 2000));
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass keine zweite Antwort folgt
     TThread.Sleep(50);
     Assert.AreEqual(1, mAnswers);
     Assert.AreEqual(TJsonRpcErrorCode.cRequestCancelled, mCode);
@@ -427,6 +429,7 @@ begin
       begin
         Result := TInterlocked.CompareExchange(mTimeouts, 0, 0) > 0;
       end, 2000));
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass keine zweite Antwort folgt
     TThread.Sleep(20);
     Assert.AreEqual(0, TInterlocked.CompareExchange(mExpired, 0, 0), 'kein Absturzfall');
     Assert.AreEqual(1, TInterlocked.CompareExchange(mAnswers, 0, 0), 'genau eine Antwort');

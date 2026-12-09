@@ -347,6 +347,7 @@ begin
         Result := True;
       end;
     mFixture.Pull.WorkspaceReport(nil, Token).Free;
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass in dieser Zeit nichts geschieht
     Sleep(300);
     mResult_ := mFixture.Pull.WorkspaceReport(nil, Token);
     try
@@ -667,6 +668,7 @@ begin
     mWorker.FreeOnTerminate := False;
     mWorker.Start;
     try
+      // lsp-ignore: dunitx-fixed-sleep -- gibt dem Arbeitsthread Zeit, die Anfrage zu beginnen: kein Signal vorhanden
       Sleep(100);
       mMine := mFixture.Pull.DocumentReport(TDocumentUris.FromPath(cOpenFile), '', Token);
       mWorker.WaitFor;
@@ -718,6 +720,7 @@ begin
       end;
     // Die erste Anfrage meldet den Beginn des Laufs; die zweite hat nichts Neues und wartet.
     mFixture.Pull.WorkspaceReport(nil, Token).Free;
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass in dieser Zeit nichts geschieht
     Sleep(300);
     mClock := TStopwatch.StartNew;
     mResult_ := mFixture.Pull.WorkspaceReport(nil, Token);
@@ -772,8 +775,10 @@ begin
     try
       mFirst.Start;
       // Die erste hält den Platz; die zweite wartet nur.
+      // lsp-ignore: dunitx-fixed-sleep -- die erste Anfrage soll den Platz halten: kein Signal vorhanden
       Sleep(50);
       mSecond.Start;
+      // lsp-ignore: dunitx-fixed-sleep -- die zweite Anfrage soll warten: prüft, dass in dieser Zeit nichts geschieht
       Sleep(200);
       // Index fertig: Changed weckt beide.
       mLoading := False;
@@ -1031,6 +1036,7 @@ begin
     mFixture.Pull.Attach(mDispatcher);
     TJsonRpcTestSupport.Notify(mDispatcher, TLspPullDiagnostics.cPauseMethod, '{"reason":"debug","paused":true}');
     mFixture.Pull.WorkspaceReport(nil, Token).Free;
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass in dieser Zeit nichts geschieht
     Sleep(300);
     Assert.AreEqual(0, mFixture.Pull.Computed);
     Assert.AreEqual('debug', mFixture.Pull.Check.Run.Paused);
