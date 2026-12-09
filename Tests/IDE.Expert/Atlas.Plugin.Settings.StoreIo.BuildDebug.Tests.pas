@@ -66,6 +66,10 @@ type
     /// Normalisieren, Speichern und Laden.</summary>
     [Test]
     procedure StopRunningProgramOption;
+    /// <summary>Marken an den Editor-Reitern (#563): build.tabMarkers mit Vorgabe all, Normalisieren, Speichern und
+    /// Laden.</summary>
+    [Test]
+    procedure TabMarkersOption;
     /// <summary>Ereignisprotokoll (#580): debug.eventLog an, debug.eventLogColors mit Vorgabe, Speichern und Laden.
     /// </summary>
     [Test]
@@ -606,6 +610,27 @@ begin
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.AreEqual('never', mLoaded.BuildStopRunningProgram);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.TabMarkersOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('all', mSettings.BuildTabMarkers, 'standardmäßig Compiler und Atlas');
+  mSettings.BuildTabMarkers := ' Compiler ';
+  mSettings.Normalize;
+  Assert.AreEqual('compiler', mSettings.BuildTabMarkers);
+  mSettings.BuildTabMarkers := 'rot';
+  mSettings.Normalize;
+  Assert.AreEqual('all', mSettings.BuildTabMarkers, 'Unbekanntes = all');
+  mSettings.BuildTabMarkers := 'off';
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual('off', mLoaded.BuildTabMarkers);
 end;
 procedure TAtlasBuildDebugSettingsTests.EventLogOptions;
 var

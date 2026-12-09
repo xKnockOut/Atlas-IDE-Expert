@@ -781,6 +781,8 @@ contains
   Atlas.Plugin.Build.RoutineStarts in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.RoutineStarts.pas',
   Atlas.Plugin.Build.Contract.Insight in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Insight.pas',
   Atlas.Plugin.Build.ErrorInsightCheck in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.ErrorInsightCheck.pas',
+  Atlas.Plugin.Problems.TabMarks in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.TabMarks.pas',
+  Atlas.Plugin.Problems.Contract.TabMarks in '..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Contract.TabMarks.pas',
   Atlas.Plugin.Build.LastMessages in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.LastMessages.pas',
   Atlas.Plugin.Build.Messages in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Messages.pas',
   Atlas.Plugin.Build.Contract in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.pas',
