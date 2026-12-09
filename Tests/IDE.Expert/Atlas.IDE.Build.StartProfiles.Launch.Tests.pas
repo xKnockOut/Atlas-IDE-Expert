@@ -26,6 +26,8 @@ type
     function Finish(const AName: string; AExitCode: Integer = 0): TAtlasStartRunEnd;
     function BeforeTrigger: string;
     procedure SetUpPlan(const ABefore, AAfter: string);
+    procedure FillTaskHost(var AHost: TAtlasStartLaunchHost);
+    procedure FillWatchHost(var AHost: TAtlasStartLaunchHost);
   public
     [Setup]
     procedure SetUp;
@@ -119,13 +121,21 @@ begin
   FSaid := nil;
   FRunning := nil;
   FClockMs := 1000;
-  mHost.Plan :=
+  mHost := Default(TAtlasStartLaunchHost);
+  FillTaskHost(mHost);
+  FillWatchHost(mHost);
+  FLaunch := TAtlasStartLaunch.Create(mHost);
+end;
+
+procedure TAtlasStartLaunchTests.FillTaskHost(var AHost: TAtlasStartLaunchHost);
+begin
+  AHost.Plan :=
     function(out APlan: TAtlasStartPlan): Boolean
     begin
       APlan := FPlan;
       Result := FHasPlan;
     end;
-  mHost.TaskExists :=
+  AHost.TaskExists :=
     function(const AProject, AName: string): Boolean
     var
       mName: string;
@@ -136,7 +146,7 @@ begin
         Result := Result or SameText(mName, AName);
       end;
     end;
-  mHost.RunTask :=
+  AHost.RunTask :=
     function(const AProject, AName, ATrigger: string; out AReason: string): Boolean
     begin
       AReason := FRefuse;
@@ -146,17 +156,21 @@ begin
         FStarted := FStarted + [AName + '|' + ATrigger];
       end;
     end;
-  mHost.Proceed :=
+  AHost.Proceed :=
     procedure(ADebugger: Boolean)
     begin
       FProceeded := FProceeded + [BoolToStr(ADebugger, True)];
     end;
-  mHost.Say :=
+  AHost.Say :=
     procedure(AText: string)
     begin
       FSaid := FSaid + [AText];
     end;
-  mHost.Watch.Pids :=
+end;
+
+procedure TAtlasStartLaunchTests.FillWatchHost(var AHost: TAtlasStartLaunchHost);
+begin
+  AHost.Watch.Pids :=
     function(const AProgram: string): TArray<Cardinal>
     begin
       Result := nil;
@@ -165,12 +179,11 @@ begin
         Result := FRunning;
       end;
     end;
-  mHost.Watch.Clock :=
+  AHost.Watch.Clock :=
     function: UInt64
     begin
       Result := FClockMs;
     end;
-  FLaunch := TAtlasStartLaunch.Create(mHost);
 end;
 
 procedure TAtlasStartLaunchTests.TearDown;
