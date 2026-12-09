@@ -30,6 +30,12 @@ type
     function TaskNames(const AProject: string): TArray<string>;
     /// <summary>Aufgabe AName in AProject starten; das Ende meldet IAtlasTaskListener. False mit Grund.</summary>
     function RunTask(const AProject, AName: string; out AReason: string): Boolean;
+    /// <summary>True, wenn AProject noch keine Projektaufgaben hat, die Suche aber Vorschläge fände
+    /// (Skripte, Arbeitsabläufe, #2298); False bei ausgeschalteten Aufgaben oder ausgeschaltetem Vorschlag.</summary>
+    function TaskSetupOffered(const AProject: string): Boolean;
+    /// <summary>Den Dialog „Projektaufgaben einrichten“ für AProject zeigen (#2298); False mit Grund,
+    /// wenn er nicht geöffnet werden konnte.</summary>
+    function SetupTasks(const AProject: string; out AReason: string): Boolean;
   end;
 
   /// <summary>Hört auf das Ende von Projektaufgaben (Hauptthread).</summary>

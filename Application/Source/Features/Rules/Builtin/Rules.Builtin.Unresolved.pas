@@ -77,10 +77,11 @@ type
     Range: TTextRange;
   end;
 
-  TUnresolvedAttributeRule = class(TInterfacedObject, IRule)
+  TUnresolvedAttributeRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    function IndexDependency: TRuleIndexDependency;
     /// <summary>Units, die AName bzw. ANameAttribute als Typ deklarieren, ohne die, die eine andere Kandidaten-Unit
     /// im interface einbindet und weiterreicht; sortiert.</summary>
     class function DeclaringUnits(const AIndex: ISymbolIndex; const AName: string): TArray<string>; static;
@@ -99,10 +100,11 @@ type
     class function DiffEdit(const AOld, ANew: string): TTextEdit; static;
   end;
 
-  TUnresolvedTypeRule = class(TInterfacedObject, IRule)
+  TUnresolvedTypeRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    function IndexDependency: TRuleIndexDependency;
     /// <summary>Units, die den Typ AName auf oberster Ebene deklarieren (bei AArity &gt; 0 mit so vielen
     /// Typparametern), ohne AOwnUnit und ohne Units, die eine andere Kandidatin im interface weiterreichen;
     /// sortiert.</summary>
@@ -198,10 +200,11 @@ const
 {$SCOPEDENUMS OFF}
 
 type
-  TUnresolvedIdentifierRule = class(TInterfacedObject, IRule)
+  TUnresolvedIdentifierRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    function IndexDependency: TRuleIndexDependency;
   end;
 
 { TUnresolvedIdentifierRule }
@@ -316,6 +319,11 @@ begin
     mConfidence := TRuleConfidence.High;
   end;
   AReport.Add(AMember.Range, mMessage, mConfidence, mFixes);
+end;
+
+function TUnresolvedIdentifierRule.IndexDependency: TRuleIndexDependency;
+begin
+  Result := TRuleIndexDependency.Partial;
 end;
 
 procedure TUnresolvedIdentifierRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -1394,6 +1402,11 @@ begin
   end;
 end;
 
+function TUnresolvedAttributeRule.IndexDependency: TRuleIndexDependency;
+begin
+  Result := TRuleIndexDependency.Silent;
+end;
+
 procedure TUnresolvedAttributeRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mCheck: TUnresolvedAttributeCheck;
@@ -1755,6 +1768,11 @@ begin
   finally
     FResolver.UnpinTree;
   end;
+end;
+
+function TUnresolvedTypeRule.IndexDependency: TRuleIndexDependency;
+begin
+  Result := TRuleIndexDependency.Silent;
 end;
 
 procedure TUnresolvedTypeRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);

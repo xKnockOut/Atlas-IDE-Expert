@@ -22,11 +22,13 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Checks.Contract,
+  Atlas.Common.Index.Coverage,
   Rules.Contract,
   Rules.Checker,
   Rules.Catalog,
   Rules.Builtin,
   Rules.Builtin.SavedQueries,
+  Rules.IndexDependency,
   Rules.BulkFixRules;
 
 /// <summary>Prüfung mit ARules; eigene Routine, damit die anonyme Methode nur ihren Parameter einfängt.</summary>
@@ -53,6 +55,11 @@ end;
 function SafeFixRules: TArray<string>;
 begin
   Result := TRuleBulkFix.SafeRulesOf(TRuleCatalog.Shared.Entries);
+end;
+
+function IndexRulesOf: TArray<TIndexDependentRule>;
+begin
+  Result := TRuleIndexDependencies.Collect(BuiltinRules);
 end;
 
 function InfosOf(const ARules: TArray<IRule>): TCoreLinterRuleInfos;
@@ -92,6 +99,7 @@ begin
   Result.FixCheck := FixCheckOf(mRules);
   Result.SafeFixRules := SafeFixRules;
   Result.Infos := InfosOf(mRules);
+  Result.IndexRules := IndexRulesOf;
 end;
 
 end.
