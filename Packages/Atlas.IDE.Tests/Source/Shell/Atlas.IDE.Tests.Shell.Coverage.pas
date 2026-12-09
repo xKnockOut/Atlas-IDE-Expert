@@ -11,13 +11,16 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Tests.Testing.BranchMarks,
   Atlas.IDE.Tests.Testing.Output,
   Atlas.IDE.Tests.Testing.Runner;
 
 /// <summary>Teil „TestCoverage“ der Feature-Tabelle: nur im normalen Start und mit tests.coverage.</summary>
 function CoveragePart: IAtlasFeaturePart;
-/// <summary>Balken der Testabdeckung und Ergebnisse des Mutationslaufs in der Rinne von AScope.</summary>
-procedure ProvideGutterMarks(const AScope: IAtlasModuleScope);
+/// <summary>Balken der Testabdeckung, Zweigmarken (#2617) und Ergebnisse des Mutationslaufs in der Rinne von AScope;
+/// AScopeOf liefert den Scope des Moduls für die Anfragen der Zweigmarken (nil, solange es nicht angemeldet ist).
+/// </summary>
+procedure ProvideGutterMarks(const AScope: IAtlasModuleScope; const AScopeOf: TAtlasBranchScopeFunc);
 /// <summary>„Testabdeckung laden …“ sichtbar: tests.coverage und Teil gestartet.</summary>
 function CoverageVisible: Boolean;
 /// <summary>„Testabdeckung ausblenden“ sichtbar: zusätzlich ein geladener Bericht.</summary>
@@ -73,14 +76,17 @@ begin
     end, TAtlasTestsCoverageMarks.Started, TAtlasTestsCoverageMarks.Start, TAtlasTestsCoverageMarks.Stop);
 end;
 
-procedure ProvideGutterMarks(const AScope: IAtlasModuleScope);
+procedure ProvideGutterMarks(const AScope: IAtlasModuleScope; const AScopeOf: TAtlasBranchScopeFunc);
 var
-  mCoverage, mMutation: IAtlasTestsMarks;
+  mCoverage, mBranches, mMutation: IAtlasTestsMarks;
 begin
   // Erst in Variablen: ein Objekt direkt am const-Parameter würde nie freigegeben.
   mCoverage := TAtlasTestsCoverageMarks.Create;
+  mBranches := TAtlasTestsBranchMarks.Create(AScopeOf);
   mMutation := TAtlasTestsMutationMarks.Create;
   TAtlasTestsGutterLayer.ProvideIn(AScope, mCoverage, TAtlasDrawnElement.TestCoverage, TAtlasTestsMarkShape.Bar);
+  // Die Zweigmarke teilt das Element der Testabdeckung: Ausblenden am Element gilt für beide.
+  TAtlasTestsGutterLayer.ProvideIn(AScope, mBranches, TAtlasDrawnElement.TestCoverage, TAtlasTestsMarkShape.Branch);
   TAtlasTestsGutterLayer.ProvideIn(AScope, mMutation, TAtlasDrawnElement.MutationResults, TAtlasTestsMarkShape.Dot);
 end;
 
