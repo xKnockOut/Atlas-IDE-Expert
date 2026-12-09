@@ -47,8 +47,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Pascal.Parser,
-  Atlas.Common.Pascal.SyntaxTree;
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.TreeCache;
 
 const
   /// <summary>So viele Symbole je Datei werden durchgespielt (je eines kostet einen Lauf über die Datei).</summary>
@@ -252,7 +252,7 @@ begin
   mRest := nil;
   mOptions := AOptions;
   mOptions.Defines := Toggled(AOptions.Defines, ASymbol);
-  mTree := TPascalParser.ParseActive(AText, mOptions, nil, mProcessed);
+  mTree := TSyntaxTreeCache.ParseActive(AText, mOptions, nil, mProcessed);
   try
     for mBranch in ABranches do
     begin
