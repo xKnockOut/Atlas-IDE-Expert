@@ -10,7 +10,7 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Art eines Verstoßes; bestimmt Text und Hinweis, wo die Option zu ändern ist.</summary>
   TAtlasReleaseIssue = (DebugDefine, DebugInfo, DebugInfoInExe, StackFrames, Assertions, RangeChecks, OverflowChecks,
-    MemoryLeaks, VersionMissing, VersionUnchanged, OutputFolder);
+    Optimization, DebugDcus, RuntimePackages, MemoryLeaks, DebugUnit, VersionMissing, VersionUnchanged, OutputFolder);
   /// <summary>Ergebnis einer Prüfung vor dem Build.</summary>
   TAtlasReleaseOutcome = (Passed, Reported, Blocked, Overridden);
 {$SCOPEDENUMS OFF}
@@ -40,6 +40,14 @@ type
     RangeChecks: string;
     /// <summary>DCC_IntegerOverflowCheck.</summary>
     OverflowChecks: string;
+    /// <summary>DCC_Optimize (#2301); fehlt sie, gilt die Vorgabe des Compilers (an).</summary>
+    Optimization: string;
+    /// <summary>DCC_DebugDCUs („Debug-DCUs verwenden“, #2301).</summary>
+    DebugDcus: string;
+    /// <summary>UsePackages („Mit Laufzeit-Packages linken“) der geprüften Konfiguration (#2301).</summary>
+    RuntimePackages: string;
+    /// <summary>UsePackages der Konfiguration Debug für dieselbe Plattform; nur mit HasDebugConfiguration.</summary>
+    DebugRuntimePackages: string;
     /// <summary>VerInfo_IncludeVerInfo.</summary>
     IncludeVersionInfo: string;
     /// <summary>VerInfo_AutoGenVersion bzw. VerInfo_AutoIncVersion (Build-Nummer automatisch erhöhen).</summary>
@@ -57,7 +65,7 @@ type
     HasDebugConfiguration: Boolean;
     /// <summary>DCC_ExeOutput der Konfiguration Debug für dieselbe Plattform.</summary>
     DebugOutputFolder: string;
-    /// <summary>Package (.dpk): ohne memoryLeaks und outputFolder.</summary>
+    /// <summary>Package (.dpk): ohne memoryLeaks, debugUnits, runtimePackages und outputFolder.</summary>
     IsPackage: Boolean;
     /// <summary>Projektquelltext (.dpr) und sein Text, auch ungespeichert; '' = unbekannt.</summary>
     SourceFile: string;
@@ -71,11 +79,14 @@ type
     Issue: TAtlasReleaseIssue;
     /// <summary>Regel-ID der Prüfung (release-debug-define …), siehe TAtlasReleaseGuard.cRuleIds.</summary>
     Rule: string;
-    /// <summary>Gefundener Wert (Symbol, Option, Version, Ordner); '' ohne.</summary>
+    /// <summary>Gefundener Wert (Symbol, Option, Version, Ordner, Unit); '' ohne.</summary>
     Value: string;
-    /// <summary>Sollwert der Compileroption (nur für Optionen mit Sollwert).</summary>
+    /// <summary>Sollwert der Compileroption (nur für Optionen mit Sollwert); bei FollowsDebug der Wert der
+    /// Konfiguration Debug.</summary>
     Expected: Boolean;
-    /// <summary>Fundstelle im Projektquelltext (memoryLeaks); Zeile ab 1, sonst 0.</summary>
+    /// <summary>Der Sollwert ist „wie Debug“ (runtimePackages=asDebug, #2301).</summary>
+    FollowsDebug: Boolean;
+    /// <summary>Fundstelle im Projektquelltext (memoryLeaks, debugUnits); Zeile ab 1, sonst 0.</summary>
     FileName: string;
     Line: Integer;
   end;

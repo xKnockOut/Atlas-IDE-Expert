@@ -123,6 +123,9 @@ Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
 ### Release build guard
 
 - Checks the project options before a release build (DEBUG symbol, debug information, …)
+- Optimization (expected on), “Use debug DCUs” (expected off) and “Link with runtime packages” (expected as in Debug, can be set to off or on; message e.g. “Runtime packages are on, in Debug off”)
+- Units for development only in the `uses` of the `.dpr` without `{$IFDEF DEBUG}` (also `{$IFNDEF RELEASE}`): `TestInsight.*` by default, masks with `*` in `build.releaseDebugUnits`; `FastMM4` only when `FullDebugMode` is among the conditional symbols of the release configuration; the message jumps to the line in the `.dpr`
+- Every check can be switched off individually in the “Release build” area; with `build.gate` = block the new findings cancel the build like the others
 
 ### Build once on opening
 

@@ -46,6 +46,9 @@ type
   TAtlasIdeReleaseGuard = class
   public const
     cMessageGroup = 'Atlas';
+    /// <summary>Option „Mit Laufzeit-Packages linken“ in IOTAProjectOptions bzw. der .dproj (#2301). Der Name steht
+    /// in einer Konstanten, weil er nur in der laufenden IDE zu belegen ist (Handtest).</summary>
+    cRuntimePackagesOption = 'UsePackages';
   public
     /// <summary>Optionen von AProject für AConfiguration/APlatform aus der IDE, ohne LastVersion; False, wenn nicht
     /// lesbar.</summary>
@@ -195,6 +198,9 @@ begin
   AOptions.Assertions := Value('DCC_AssertionsAtRuntime');
   AOptions.RangeChecks := Value('DCC_RangeChecking');
   AOptions.OverflowChecks := Value('DCC_IntegerOverflowCheck');
+  AOptions.Optimization := Value('DCC_Optimize');
+  AOptions.DebugDcus := Value('DCC_DebugDCUs');
+  AOptions.RuntimePackages := Value(cRuntimePackagesOption);
   AOptions.IncludeVersionInfo := Value('VerInfo_IncludeVerInfo');
   AOptions.AutoIncrementVersion := Value('VerInfo_AutoGenVersion');
   if AOptions.AutoIncrementVersion = '' then
@@ -212,6 +218,8 @@ begin
   begin
     AOptions.DebugOutputFolder := Trim(AAccess.Value(AProject, TAtlasReleaseOptions.cDebugConfiguration, APlatform,
       'DCC_ExeOutput'));
+    AOptions.DebugRuntimePackages := Trim(AAccess.Value(AProject, TAtlasReleaseOptions.cDebugConfiguration,
+      APlatform, cRuntimePackagesOption));
   end;
   AOptions.SourceFile := ProjectSourceOf(AProject);
   AOptions.IsPackage := SameText(ExtractFileExt(AOptions.SourceFile), '.dpk');
@@ -226,7 +234,9 @@ const
     TAtlasBuildPipelineTextId.ReleaseIssueDebugDefine, TAtlasBuildPipelineTextId.ReleaseIssueDebugInfo,
     TAtlasBuildPipelineTextId.ReleaseIssueDebugInfoInExe, TAtlasBuildPipelineTextId.ReleaseIssueStackFrames,
     TAtlasBuildPipelineTextId.ReleaseIssueAssertions, TAtlasBuildPipelineTextId.ReleaseIssueRangeChecks,
-    TAtlasBuildPipelineTextId.ReleaseIssueOverflowChecks, TAtlasBuildPipelineTextId.ReleaseIssueMemoryLeaks,
+    TAtlasBuildPipelineTextId.ReleaseIssueOverflowChecks, TAtlasBuildPipelineTextId.ReleaseIssueOptimization,
+    TAtlasBuildPipelineTextId.ReleaseIssueDebugDcus, TAtlasBuildPipelineTextId.ReleaseIssueRuntimePackages,
+    TAtlasBuildPipelineTextId.ReleaseIssueMemoryLeaks, TAtlasBuildPipelineTextId.ReleaseIssueDebugUnit,
     TAtlasBuildPipelineTextId.ReleaseIssueVersionMissing, TAtlasBuildPipelineTextId.ReleaseIssueVersionUnchanged,
     TAtlasBuildPipelineTextId.ReleaseIssueOutputFolder);
   cStates: array[Boolean] of TAtlasBuildPipelineTextId = (TAtlasBuildPipelineTextId.ReleaseOff,
@@ -236,15 +246,22 @@ var
   mConfiguration, mPlatform, mText: string;
 begin
   mId := cIds[AFinding.Issue];
+  if AFinding.FollowsDebug then
+  begin
+    mId := TAtlasBuildPipelineTextId.ReleaseIssueRuntimePackagesDebug;
+  end;
   mConfiguration := AOptions.Configuration;
   mPlatform := AOptions.Platform;
   case AFinding.Issue of
     TAtlasReleaseIssue.DebugInfo, TAtlasReleaseIssue.StackFrames, TAtlasReleaseIssue.Assertions,
-    TAtlasReleaseIssue.RangeChecks, TAtlasReleaseIssue.OverflowChecks:
+    TAtlasReleaseIssue.RangeChecks, TAtlasReleaseIssue.OverflowChecks, TAtlasReleaseIssue.Optimization,
+    TAtlasReleaseIssue.DebugDcus, TAtlasReleaseIssue.RuntimePackages:
       mText := TAtlasBuildPipelineTexts.Fmt(mId, [TAtlasBuildPipelineTexts.Text(cStates[not AFinding.Expected]),
         TAtlasBuildPipelineTexts.Text(cStates[AFinding.Expected]), mConfiguration, mPlatform]);
     TAtlasReleaseIssue.MemoryLeaks:
       mText := TAtlasBuildPipelineTexts.Text(mId);
+    TAtlasReleaseIssue.DebugUnit:
+      mText := TAtlasBuildPipelineTexts.Fmt(mId, [AFinding.Value]);
     TAtlasReleaseIssue.VersionUnchanged, TAtlasReleaseIssue.OutputFolder:
       mText := TAtlasBuildPipelineTexts.Fmt(mId, [AFinding.Value, mConfiguration, mPlatform]);
   else

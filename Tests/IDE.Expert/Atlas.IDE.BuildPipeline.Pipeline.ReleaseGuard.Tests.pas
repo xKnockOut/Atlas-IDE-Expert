@@ -18,6 +18,10 @@ type
     [Test]
     procedure ChecksTextDefaultsAndParse;
     [Test]
+    procedure NewChecksTextAndTargets;
+    [Test]
+    procedure DebugUnitsSettingText;
+    [Test]
     procedure ReleaseConfigurations;
     /// <summary>Debug-Build, Syntaxprüfung, Clean und Hintergrundprüfung: keine Prüfung.</summary>
     [Test]
@@ -36,6 +40,20 @@ type
     procedure LeakReportOutsideDebugBlock;
     [Test]
     procedure LeakReportGuardedOrHarmless;
+    [Test]
+    procedure LeakReportBehindNotRelease;
+    [Test]
+    procedure OptimizationAndDebugDcus;
+    [Test]
+    procedure RuntimePackagesAgainstDebugOrTarget;
+    [Test]
+    procedure DebugUnitsInProgramUses;
+    [Test]
+    procedure DebugUnitsGuardedOrHarmless;
+    [Test]
+    procedure DebugUnitsMasksAndFastMM;
+    [Test]
+    procedure UsedUnitsOfProgram;
     [Test]
     procedure VersionMissingOrUnchanged;
     [Test]
@@ -87,10 +105,14 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.GateOverride,
+  Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
 const
   cDefaultChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,outputFolder';
+  /// <summary>Text von build.releaseChecks vor #2301: ohne die vier neuen Prüfungen.</summary>
+  cOldChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
     'memoryLeaks,versionInfo,outputFolder';
   cCleanSource = 'program Kasse;'#13#10#13#10'uses'#13#10'  Vcl.Forms;'#13#10#13#10'begin'#13#10 +
     '  Application.Initialize;'#13#10'  Application.Run;'#13#10'end.'#13#10;
@@ -162,12 +184,59 @@ begin
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.MemoryLeaks].Enabled);
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.VersionInfo].Enabled, 'fehlende Namen mit Vorgabe');
   Assert.AreEqual('debugDefine,debugInfo=on,stackFrames=off,-assertions=off,rangeChecks=on,overflowChecks=off,' +
-    '-memoryLeaks,versionInfo,outputFolder', mChecks.ToText);
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,-memoryLeaks,debugUnits,versionInfo,outputFolder',
+    mChecks.ToText);
   // Sollwert bleibt auch bei einer abgeschalteten Prüfung erhalten.
   Assert.AreEqual(mChecks.ToText, TAtlasReleaseChecks.Normalized(mChecks.ToText));
   Assert.AreEqual<TAtlasBuildGate>(TAtlasBuildGate.Block, TAtlasBuildPipelineSettings.GateOf(' BLOCK '));
   Assert.AreEqual<TAtlasBuildGate>(TAtlasBuildGate.Warn, TAtlasBuildPipelineSettings.GateOf('warn'));
   Assert.AreEqual<TAtlasBuildGate>(TAtlasBuildGate.Off, TAtlasBuildPipelineSettings.GateOf('irgendwas'));
+end;
+
+procedure TAtlasReleaseGuardTests.NewChecksTextAndTargets;
+var
+  mChecks: TAtlasReleaseChecks;
+begin
+  // Der Text vor #2301 bleibt lesbar; die neuen Namen erscheinen mit ihrer Vorgabe in Normalized.
+  Assert.AreEqual(cDefaultChecks, TAtlasReleaseChecks.Normalized(cOldChecks));
+  Assert.IsTrue(TAtlasReleaseChecks.Parse(cOldChecks).Items[TAtlasReleaseCheck.Optimization].Enabled);
+  Assert.IsTrue(TAtlasReleaseChecks.Parse(cOldChecks).Items[TAtlasReleaseCheck.Optimization].Expected, 'Soll an');
+  Assert.IsFalse(TAtlasReleaseChecks.Parse(cOldChecks).Items[TAtlasReleaseCheck.DebugDcus].Expected, 'Soll aus');
+  Assert.IsTrue(TAtlasReleaseChecks.Parse(cOldChecks).Items[TAtlasReleaseCheck.RuntimePackages].FollowsDebug,
+    'Vorgabe wie Debug');
+  mChecks := TAtlasReleaseChecks.Parse('-optimization=off, debugDcus=on, runtimePackages=OFF, -debugUnits');
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.Optimization].Enabled);
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.Optimization].Expected);
+  Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.DebugDcus].Expected);
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].FollowsDebug);
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].Expected);
+  Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DebugUnits].Enabled);
+  Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
+    '-optimization=off,debugDcus=on,runtimePackages=off,memoryLeaks,-debugUnits,versionInfo,outputFolder',
+    mChecks.ToText);
+  Assert.AreEqual(mChecks.ToText, TAtlasReleaseChecks.Normalized(mChecks.ToText));
+  Assert.IsTrue(TAtlasReleaseChecks.Parse('runtimePackages=on').Items[TAtlasReleaseCheck.RuntimePackages].Expected);
+  Assert.IsTrue(TAtlasReleaseChecks.Parse('runtimePackages=asDebug').Items[TAtlasReleaseCheck.RuntimePackages]
+    .FollowsDebug);
+  Assert.IsFalse(TAtlasReleaseChecks.Parse('runtimePackages=on').Items[TAtlasReleaseCheck.RuntimePackages]
+    .FollowsDebug);
+  Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
+    'optimization=on,debugDcus=off,runtimePackages=on,memoryLeaks,debugUnits,versionInfo,outputFolder',
+    TAtlasReleaseChecks.Normalized('runtimePackages=on'));
+end;
+
+procedure TAtlasReleaseGuardTests.DebugUnitsSettingText;
+begin
+  Assert.AreEqual('TestInsight.*', TAtlasBuildPipelineSettings.cDefaultDebugUnits);
+  Assert.AreEqual('', TAtlasBuildPipelineSettings.NormalizedDebugUnits(' ; '), 'bewusst leer: nur FastMM4');
+  Assert.AreEqual('TestInsight.*, FastMM4Debug', TAtlasBuildPipelineSettings.NormalizedDebugUnits(
+    '["TestInsight.*", "FastMM4Debug"]'));
+  Assert.AreEqual('A, B*', TAtlasBuildPipelineSettings.NormalizedDebugUnits(' A ;; B* , a'));
+  Assert.AreEqual<Integer>(1, Length(TAtlasReleaseSettings.Create(True, 'off', 'Release', '').DebugUnits));
+  Assert.AreEqual<Integer>(2, Length(TAtlasReleaseSettings.Create(True, 'off', 'Release', '')
+    .WithDebugUnits('A, B').DebugUnits));
+  Assert.AreEqual<Integer>(0, Length(TAtlasReleaseSettings.Create(True, 'off', 'Release', '')
+    .WithDebugUnits('').DebugUnits));
 end;
 
 procedure TAtlasReleaseGuardTests.ReleaseConfigurations;
@@ -318,6 +387,207 @@ begin
     'begin'#10'  // ReportMemoryLeaksOnShutdown := True;'#10'  { ReportMemoryLeaksOnShutdown := True }'#10 +
     '  (* ReportMemoryLeaksOnShutdown := True *)'#10'  S := ''ReportMemoryLeaksOnShutdown := True'';'#10 +
     '  ReportMemoryLeaksOnShutdown := DebugHook <> 0;'#10'  ReportMemoryLeaksOnShutdown := False;'#10'end.'));
+end;
+
+procedure TAtlasReleaseGuardTests.LeakReportBehindNotRelease;
+begin
+  // {$IFNDEF RELEASE} ist eine Klammer wie {$IFDEF DEBUG} (#2301): im Release fällt der Zweig weg.
+  Assert.AreEqual(0, TAtlasReleaseGuard.LeakReportLine(
+    'begin'#10'{$IFNDEF RELEASE}'#10'ReportMemoryLeaksOnShutdown := True;'#10'{$ENDIF}'#10'end.'));
+  Assert.AreEqual(0, TAtlasReleaseGuard.LeakReportLine(
+    'begin'#10'{$IFDEF RELEASE}'#10'{$ELSE}'#10'ReportMemoryLeaksOnShutdown := True;'#10'{$ENDIF}'#10'end.'));
+  Assert.AreEqual(0, TAtlasReleaseGuard.LeakReportLine(
+    'begin'#10'{$IF not Defined(RELEASE)}'#10'ReportMemoryLeaksOnShutdown := True;'#10'{$IFEND}'#10'end.'));
+  // Im Zweig von {$IFDEF RELEASE} gilt es im Release.
+  Assert.AreEqual(3, TAtlasReleaseGuard.LeakReportLine(
+    'begin'#10'{$IFDEF RELEASE}'#10'ReportMemoryLeaksOnShutdown := True;'#10'{$ENDIF}'#10'end.'));
+end;
+
+procedure TAtlasReleaseGuardTests.OptimizationAndDebugDcus;
+var
+  mOptions: TAtlasReleaseOptions;
+  mFindings: TAtlasReleaseFindings;
+begin
+  mOptions := GoodOptions;
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions)),
+    'fehlende Optionen: Vorgabe des Compilers (Optimierung an, Debug-DCUs aus)');
+  mOptions.Optimization := 'false';
+  mOptions.DebugDcus := 'true';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions);
+  Assert.AreEqual('DCC_Optimize,DCC_DebugDCUs', Issues(mFindings));
+  Assert.AreEqual('release-optimization', mFindings[0].Rule);
+  Assert.IsTrue(mFindings[0].Expected, 'Optimierung soll an sein');
+  Assert.AreEqual('release-debug-dcus', mFindings[1].Rule);
+  Assert.IsFalse(mFindings[1].Expected, 'Debug-DCUs sollen aus sein');
+  // Soll umgestellt: Profiling-Build mit bewusst abgeschalteter Optimierung.
+  Assert.AreEqual('DCC_DebugDCUs', Issues(TAtlasReleaseGuard.Evaluate(Settings('off',
+    'optimization=off,debugDcus=off'), mOptions)));
+  Assert.AreEqual('DCC_Optimize', Issues(TAtlasReleaseGuard.Evaluate(Settings('off',
+    'optimization,debugDcus=on'), mOptions)));
+  // Prüfung aus.
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', '-optimization,-debugDcus'), mOptions)));
+  // Aktiv, aber in Ordnung.
+  mOptions.Optimization := 'true';
+  mOptions.DebugDcus := '0';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions)));
+end;
+
+procedure TAtlasReleaseGuardTests.RuntimePackagesAgainstDebugOrTarget;
+var
+  mOptions: TAtlasReleaseOptions;
+  mFindings: TAtlasReleaseFindings;
+begin
+  mOptions := GoodOptions;
+  // Vorgabe asDebug: gleich wie Debug (hier beide aus) meldet nichts.
+  mOptions.RuntimePackages := 'false';
+  mOptions.DebugRuntimePackages := 'false';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions)));
+  mOptions.RuntimePackages := 'true';
+  mOptions.DebugRuntimePackages := 'true';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions)),
+    'gleich wie Debug, auch wenn beide an sind');
+  // Release an, Debug aus: die Exe läuft beim Kunden nur mit den BPLs.
+  mOptions.DebugRuntimePackages := 'false';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions);
+  Assert.AreEqual('UsePackages', Issues(mFindings));
+  Assert.AreEqual('release-runtime-packages', mFindings[0].Rule);
+  Assert.IsTrue(mFindings[0].FollowsDebug);
+  Assert.IsFalse(mFindings[0].Expected, 'Debug hat sie aus');
+  // Der Unterschied zählt in beide Richtungen.
+  mOptions.RuntimePackages := 'false';
+  mOptions.DebugRuntimePackages := 'true';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions);
+  Assert.AreEqual('UsePackages', Issues(mFindings));
+  Assert.IsTrue(mFindings[0].Expected, 'Debug hat sie an');
+  // Ohne Konfiguration Debug fehlt der Vergleich.
+  mOptions.HasDebugConfiguration := False;
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions)));
+  // Soll fest: aus bzw. an, unabhängig von Debug.
+  mOptions.HasDebugConfiguration := True;
+  mOptions.RuntimePackages := 'true';
+  mOptions.DebugRuntimePackages := 'true';
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('off', 'runtimePackages=off'), mOptions);
+  Assert.AreEqual('UsePackages', Issues(mFindings));
+  Assert.IsFalse(mFindings[0].FollowsDebug);
+  Assert.IsFalse(mFindings[0].Expected);
+  mOptions.RuntimePackages := 'false';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', 'runtimePackages=off'), mOptions)));
+  Assert.AreEqual('UsePackages', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', 'runtimePackages=on'),
+    mOptions)));
+  // Prüfung aus; Packages (.dpk) haben keine auslieferbare Exe.
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', '-runtimePackages=on'), mOptions)));
+  mOptions.IsPackage := True;
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', 'runtimePackages=on'), mOptions)));
+end;
+
+const
+  cDevSource = 'program Kasse;'#13#10#13#10'uses'#13#10'  Vcl.Forms,'#13#10'  TestInsight.Client,'#13#10 +
+    '  Kasse.Main in ''Kasse.Main.pas'' {MainForm},'#13#10'  TestInsight.DUnitX;'#13#10#13#10'begin'#13#10'end.'#13#10;
+
+procedure TAtlasReleaseGuardTests.DebugUnitsInProgramUses;
+var
+  mOptions: TAtlasReleaseOptions;
+  mFindings: TAtlasReleaseFindings;
+begin
+  mOptions := GoodOptions;
+  mOptions.Source := cDevSource;
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions);
+  Assert.AreEqual('uses,uses', Issues(mFindings));
+  Assert.AreEqual('release-debug-units', mFindings[0].Rule);
+  Assert.AreEqual('TestInsight.Client', mFindings[0].Value);
+  Assert.AreEqual('C:\P\Kasse.dpr', mFindings[0].FileName);
+  Assert.AreEqual(5, mFindings[0].Line);
+  Assert.AreEqual('TestInsight.DUnitX', mFindings[1].Value);
+  Assert.AreEqual(7, mFindings[1].Line);
+  // Prüfung aus; ohne Quelltext und bei Packages nichts.
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', '-debugUnits'), mOptions)));
+  mOptions.IsPackage := True;
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions)));
+  mOptions.IsPackage := False;
+  mOptions.Source := '';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions)));
+end;
+
+procedure TAtlasReleaseGuardTests.DebugUnitsGuardedOrHarmless;
+var
+  mOptions: TAtlasReleaseOptions;
+
+  function Count(const ASource: string): Integer;
+  begin
+    mOptions.Source := ASource;
+    Result := Length(TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions));
+  end;
+
+begin
+  mOptions := GoodOptions;
+  Assert.AreEqual(0, Count(cCleanSource), 'TestInsight nur im Testprojekt: hier nicht in der uses');
+  Assert.AreEqual(0, Count('program P;'#10'uses'#10'  A,'#10'{$IFDEF DEBUG}'#10'  TestInsight.Client,'#10'{$ENDIF}'#10 +
+    '  B;'#10'begin end.'));
+  Assert.AreEqual(0, Count('program P;'#10'uses'#10'  A,'#10'{$IFNDEF RELEASE}'#10'  TestInsight.Client,'#10 +
+    '{$ENDIF}'#10'  B;'#10'begin end.'));
+  Assert.AreEqual(0, Count('program P;'#10'uses'#10'  A,'#10'{$IF Defined(DEBUG)}'#10'  TestInsight.Client,'#10 +
+    '{$IFEND}'#10'  B;'#10'begin end.'));
+  Assert.AreEqual(0, Count('program P;'#10'uses'#10'{$IFDEF DEBUG}'#10'  TestInsight.Client'#10'{$ELSE}'#10 +
+    '  Vcl.Forms'#10'{$ENDIF};'#10'begin end.'));
+  // Im anderen Zweig steht die Unit im Release.
+  Assert.AreEqual(1, Count('program P;'#10'uses'#10'{$IFDEF DEBUG}'#10'  Vcl.Forms'#10'{$ELSE}'#10 +
+    '  TestInsight.Client'#10'{$ENDIF};'#10'begin end.'));
+  // Kommentare, Zeichenketten und der Dateiname hinter in zählen nicht; nur die uses des Programms.
+  Assert.AreEqual(0, Count('program P;'#10'uses'#10'  A, // TestInsight.Client'#10'  { TestInsight.Client }'#10 +
+    '  B in ''TestInsight.Client.pas'';'#10'begin'#10'  S := ''uses TestInsight.Client'';'#10'end.'));
+  // Ein anderes Symbol schützt nicht: Es ist nicht gesagt, dass es im Release fehlt.
+  Assert.AreEqual(1, Count('program P;'#10'uses'#10'{$IFDEF TESTINSIGHT}'#10'  TestInsight.Client,'#10'{$ENDIF}'#10 +
+    '  B;'#10'begin end.'));
+end;
+
+procedure TAtlasReleaseGuardTests.DebugUnitsMasksAndFastMM;
+var
+  mOptions: TAtlasReleaseOptions;
+  mFindings: TAtlasReleaseFindings;
+begin
+  Assert.IsTrue(TAtlasReleaseGuard.UnitMatches('TestInsight.Client', 'TestInsight.*'));
+  Assert.IsTrue(TAtlasReleaseGuard.UnitMatches('testinsight.dunitx', 'TestInsight.*'), 'Groß-/Kleinschreibung egal');
+  Assert.IsFalse(TAtlasReleaseGuard.UnitMatches('TestInsightX', 'TestInsight.*'));
+  Assert.IsTrue(TAtlasReleaseGuard.UnitMatches('Vcl.Forms', 'Vcl.Forms'));
+  Assert.IsFalse(TAtlasReleaseGuard.UnitMatches('Vcl.Forms.Extra', 'Vcl.Forms'));
+  Assert.IsTrue(TAtlasReleaseGuard.UnitMatches('App.Debug.Log', '*.Debug.*'));
+  Assert.IsTrue(TAtlasReleaseGuard.UnitMatches('Anything', '*'));
+  mOptions := GoodOptions;
+  mOptions.Source := 'program P;'#10'uses'#10'  FastMM4,'#10'  Vcl.Forms,'#10'  App.Debug.Log;'#10'begin end.';
+  // Ohne FullDebugMode ist FastMM4 in Ordnung; die einstellbare Liste greift.
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions)));
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks).WithDebugUnits('*.Debug.*'), mOptions);
+  Assert.AreEqual('uses', Issues(mFindings));
+  Assert.AreEqual('App.Debug.Log', mFindings[0].Value);
+  // FullDebugMode in den Symbolen der Release-Konfiguration macht FastMM4 zur Entwickler-Unit.
+  mOptions.Defines := ['RELEASE', 'FullDebugMode'];
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions);
+  Assert.AreEqual('uses', Issues(mFindings));
+  Assert.AreEqual('FastMM4 (FullDebugMode)', mFindings[0].Value);
+  Assert.AreEqual(3, mFindings[0].Line);
+  // Mit {$IFDEF DEBUG} geklammert oder bei abgeschalteter Prüfung nichts.
+  mOptions.Source := 'program P;'#10'uses'#10'{$IFDEF DEBUG}'#10'  FastMM4,'#10'{$ENDIF}'#10'  Vcl.Forms;'#10'begin end.';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', cDefaultChecks), mOptions)));
+  mOptions.Source := 'program P;'#10'uses'#10'  FastMM4;'#10'begin end.';
+  Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('off', '-debugUnits'), mOptions)));
+end;
+
+procedure TAtlasReleaseGuardTests.UsedUnitsOfProgram;
+var
+  mUses: TArray<TAtlasReleaseUnitUse>;
+begin
+  mUses := TAtlasReleaseSource.UsedUnits(cDevSource);
+  Assert.AreEqual<Integer>(4, Length(mUses));
+  Assert.AreEqual('Vcl.Forms', mUses[0].Name);
+  Assert.AreEqual(4, mUses[0].Line);
+  Assert.AreEqual('Kasse.Main', mUses[2].Name);
+  Assert.AreEqual('TestInsight.DUnitX', mUses[3].Name);
+  Assert.IsFalse(mUses[3].Guarded);
+  Assert.AreEqual<Integer>(0, Length(TAtlasReleaseSource.UsedUnits('program P;'#10'begin end.')));
+  mUses := TAtlasReleaseSource.UsedUnits('program P;'#10'uses'#10'{$IFDEF DEBUG}'#10'  A,'#10'{$ENDIF}'#10'  B;');
+  Assert.AreEqual<Integer>(2, Length(mUses));
+  Assert.IsTrue(mUses[0].Guarded);
+  Assert.IsFalse(mUses[1].Guarded);
 end;
 
 procedure TAtlasReleaseGuardTests.VersionMissingOrUnchanged;

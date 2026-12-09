@@ -110,6 +110,9 @@ Einstellungen: `refactoring.missingUnit`
   - Aufträge ohne Benutzer (Claude Code, Schnellaktionen) bekommen keinen Dialog, der Abbruch bleibt
   - der Dialog ersetzt das stille Übergehen binnen 10 s; ohne die Einstellung gilt es wie zuvor
 - **Release-Build-Wächter:** prüft vor einem Release-Build die Projektoptionen (DEBUG-Symbol, Debug-Informationen, …)
+  - Optimierung (Soll an), „Debug-DCUs verwenden“ (Soll aus) und „Mit Laufzeit-Packages linken“ (Soll wie in Debug, einstellbar auf aus oder an; Meldung z. B. „Laufzeit-Packages sind an, in Debug aus“)
+  - Units nur zum Entwickeln in der `uses` der `.dpr` ohne `{$IFDEF DEBUG}` (auch `{$IFNDEF RELEASE}`): `TestInsight.*` vorgegeben, Masken mit `*` in `build.releaseDebugUnits`; `FastMM4` nur, wenn `FullDebugMode` in den bedingten Symbolen der Release-Konfiguration steht; die Meldung springt zur Zeile in der `.dpr`
+  - jede Prüfung einzeln abschaltbar im Bereich „Release-Build“; mit `build.gate` = block brechen die neuen Befunde den Build ab wie die übrigen
 - **Beim Öffnen einmal bauen**, sobald die IDE ruhig ist:
   - auf Wunsch immer mit derselben Konfiguration und Zielplattform (etwa Debug/Win64), egal was im Projekt eingestellt ist
   - danach steht das Projekt wieder wie vorher
