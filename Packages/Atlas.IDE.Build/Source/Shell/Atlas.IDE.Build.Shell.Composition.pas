@@ -52,9 +52,7 @@ uses
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.RunningProgram.Composition,
   Atlas.IDE.Build.Shell.Commands,
-  Atlas.IDE.Build.Shell.ProjectOptions,
-  Atlas.IDE.Build.Shell.ProjectChanges,
-  Atlas.IDE.Build.Shell.VersionInfo,
+  Atlas.IDE.Build.Shell.ProjectParts,
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.InternalErrors,
@@ -225,42 +223,6 @@ begin
   Result := TAtlasIdeCompilerSwitches.Started;
 end;
 
-{ Projektoptionen (#525) }
-
-procedure StartProjectOptions;
-begin
-  TAtlasBuildShellProjectOptions.Start(GScope);
-end;
-
-procedure StopProjectOptions;
-begin
-  TAtlasBuildShellProjectOptions.Stop;
-end;
-
-{ Projektänderungen (#561) }
-
-procedure StartProjectChanges;
-begin
-  TAtlasBuildShellProjectChanges.Start(GScope);
-end;
-
-procedure StopProjectChanges;
-begin
-  TAtlasBuildShellProjectChanges.Stop;
-end;
-
-{ Versionsinfo (#790) }
-
-procedure StartVersionInfo;
-begin
-  TAtlasBuildShellVersionInfo.Start;
-end;
-
-procedure StopVersionInfo;
-begin
-  TAtlasBuildShellVersionInfo.Stop;
-end;
-
 { Error Insight vergleichen (#567) }
 
 procedure StartErrorInsight;
@@ -352,18 +314,6 @@ begin
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildCompilerSwitches;
       end, CompilerSwitchesStarted, StartCompilerSwitches, StopCompilerSwitches),
-    // Projektoptionen vergleichen (#525): Befehl auf Abruf, nur die Dienste; kein Zeitgeber, kein Schalter nötig.
-    TAtlasFeaturePart.When('ProjectOptions', NotMinimal, TAtlasBuildShellProjectOptions.Started, StartProjectOptions,
-      StopProjectOptions),
-    // Projektänderungen (#561): Befehl auf Abruf; der Teil hält nur beim Öffnen den Stand der Projekte fest.
-    TAtlasFeaturePart.When('ProjectChanges', NotMinimal, TAtlasBuildShellProjectChanges.Started, StartProjectChanges,
-      StopProjectChanges),
-    // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build; nur solange dialogs.versionInfo an ist.
-    TAtlasFeaturePart.When('VersionInfo',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.DialogsVersionInfo;
-      end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo),
     // Compilermeldungen gruppieren und vergleichen (#518): Befehl auf Abruf; der Teil hält über den Hörer auf bewertete
     // Builds den Verlauf der letzten Builds, solange er läuft.
     TAtlasFeaturePart.When('Messages', NotMinimal, TAtlasBuildShellMessages.Started, StartMessages, StopMessages),

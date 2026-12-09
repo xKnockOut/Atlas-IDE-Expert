@@ -123,6 +123,7 @@ contains
   Atlas.IDE.Build.Shell.ProjectOptions in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectOptions.pas',
   Atlas.IDE.Build.Shell.ProjectChanges in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectChanges.pas',
   Atlas.IDE.Build.Shell.VersionInfo in 'Source\Shell\Atlas.IDE.Build.Shell.VersionInfo.pas',
+  Atlas.IDE.Build.Shell.ProjectParts in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectParts.pas',
   Atlas.IDE.Build.VersionInfo.Keys in 'Source\VersionInfo\Atlas.IDE.Build.VersionInfo.Keys.pas',
   Atlas.IDE.Build.VersionInfo.Contract in 'Source\VersionInfo\Atlas.IDE.Build.VersionInfo.Contract.pas',
   Atlas.IDE.Build.VersionInfo.View in 'Source\VersionInfo\Atlas.IDE.Build.VersionInfo.View.pas',
