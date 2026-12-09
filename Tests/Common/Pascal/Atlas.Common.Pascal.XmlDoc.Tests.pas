@@ -21,6 +21,8 @@ type
     procedure PlainCommentIsSummary;
     [Test]
     procedure CollectsCommentAboveSkippingAttributes;
+    procedure PasDocRemnantsBecomeXmlDoc;
+    procedure PasDocRemnantAloneIsDoc;
     [Test]
     procedure KeepsCrefNameInSummary;
     [Test]
@@ -165,6 +167,29 @@ begin
   Assert.AreEqual(' <summary>X</summary>'#10' <remarks>Y</remarks>', TXmlDoc.CommentAbove(
     ['  /// <summary>X</summary>', '  /// <remarks>Y</remarks>', '  [Weak]', '  FFeld: TObject;'], 3));
   Assert.AreEqual('', TXmlDoc.CommentAbove(['// kein XMLDoc', 'procedure P;'], 1));
+end;
+
+procedure TXmlDocTests.PasDocRemnantsBecomeXmlDoc;
+var
+  mDoc: TXmlDoc;
+begin
+  mDoc := TXmlDoc.Parse(TXmlDoc.CommentAbove(
+    ['  /// <summary>Tut etwas.</summary>', '  // @author(Max Muster)', '  // @param(AName Der Name)',
+     '  // @returns(Das Ergebnis)', '  // @raises(EFehler wenn kaputt)', '  // @seealso(TAndere.Methode)',
+     '  procedure P(const AName: string);'], 6));
+  Assert.AreEqual('Tut etwas.', mDoc.Summary);
+  Assert.AreEqual('Author: Max Muster', mDoc.Sections[mDoc.IndexOf(TXmlDocSectionKind.Remarks)].Text);
+  Assert.AreEqual('Der Name', mDoc.Sections[mDoc.IndexOf(TXmlDocSectionKind.Param, 'AName')].Text);
+  Assert.AreEqual('Das Ergebnis', mDoc.Returns);
+  Assert.AreEqual('wenn kaputt', mDoc.Sections[mDoc.IndexOf(TXmlDocSectionKind.Exception, 'EFehler')].Text);
+  Assert.IsTrue(mDoc.IndexOf(TXmlDocSectionKind.SeeAlso) >= 0);
+end;
+
+procedure TXmlDocTests.PasDocRemnantAloneIsDoc;
+begin
+  Assert.AreEqual(' <remarks>Author: Claude</remarks>', TXmlDoc.CommentAbove(['// @author Claude', 'procedure P;'], 1));
+  Assert.AreEqual('', TXmlDoc.CommentAbove(['// @unbekannt(x)', 'procedure P;'], 1));
+  Assert.AreEqual('', TXmlDoc.CommentAbove(['// Mail an @alle', 'procedure P;'], 1));
 end;
 
 function Kinds(const ARuns: TXmlDocRuns): string;

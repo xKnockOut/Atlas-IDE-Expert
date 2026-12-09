@@ -9,7 +9,7 @@
 //   tools/list                 alle registrierten Werkzeuge mit Schema
 //   tools/call                 {name, arguments} → {content:[{type:"text"}], isError}
 //   resources/list, resources/read  Ressourcen als Text (#272), auch über Vorlagen
-//   resources/templates/list   Ressourcenvorlagen wie delphi://unit/{name} (#1357)
+//   resources/templates/list   Ressourcenvorlagen wie atlas://unit/{name} (#1357)
 //   prompts/list, prompts/get  fertige Arbeitsabläufe, in MCP-Clients Befehle, in Claude Code Schrägstrich-Befehle
 //   (#1357)
 //
@@ -71,7 +71,7 @@ type
     Description: string;
     MimeType: string;
     Handler: TFunc<string>;
-    /// <summary>Nur angeboten, solange Prompts an sind (#1357), z. B. delphi://build/last.</summary>
+    /// <summary>Nur angeboten, solange Prompts an sind (#1357), z. B. atlas://build/last.</summary>
     WithPrompts: Boolean;
   end;
 
@@ -79,7 +79,7 @@ type
   /// gefunden, Pfad außerhalb des Arbeitsbereichs) mit EMcpToolError; sie werden zum JSON-RPC-Fehler.</summary>
   TMcpTemplateHandler = reference to function(const AValue: string): string;
 
-  /// <summary>Ressourcenvorlage nach RFC 6570 mit genau einer Variablen, z. B. delphi://unit/{name} (#1357).
+  /// <summary>Ressourcenvorlage nach RFC 6570 mit genau einer Variablen, z. B. atlas://unit/{name} (#1357).
   /// </summary>
   TMcpResourceTemplate = record
     UriTemplate: string;
@@ -293,6 +293,9 @@ const
   cListResourceTemplatesMethod = 'resources/templates/list';
   cListPromptsMethod = 'prompts/list';
   cGetPromptMethod = 'prompts/get';
+  // Schema der Ressourcen-URIs; `delphi://` hieß so, solange der Server „delphi“ genannt wurde.
+  cUriScheme = 'atlas://';
+  cLegacyUriScheme = 'delphi://';
 
 function FindToolIn(ATools: TList<TMcpTool>; const AName: string; out ATool: TMcpTool): Boolean;
 var
@@ -752,6 +755,17 @@ begin
   Result := TJSONObject(AParams).GetValue('uri').Value;
 end;
 
+/// <summary>Frühere Ressourcen-URIs `delphi://…` (Servername „delphi“ vor der Umbenennung) gelten wie `atlas://…`,
+/// damit gespeicherte Verweise und Prompts älterer Clients weiter lesen.</summary>
+function CurrentResourceUri(const AUri: string): string;
+begin
+  Result := AUri;
+  if AUri.StartsWith(cLegacyUriScheme, True) then
+  begin
+    Result := cUriScheme + AUri.Substring(Length(cLegacyUriScheme));
+  end;
+end;
+
 /// <summary>Feste Ressource AUri aus AResources; mit Prompts verbundene nur, wenn APromptsEnabled.</summary>
 function FindResource(AResources: TList<TMcpResource>; const AUri: string; APromptsEnabled: Boolean;
   out AResource: TMcpResource): Boolean;
@@ -831,7 +845,7 @@ var
   mResource: TMcpResource;
   mTemplate: TMcpResourceTemplate;
 begin
-  mUri := ResourceUriOf(AParams);
+  mUri := CurrentResourceUri(ResourceUriOf(AParams));
   if FindResource(FCatalog.Resources, mUri, PromptsEnabled, mResource) then
   begin
     if Assigned(FEvents.OnBeforeToolCall) then
@@ -856,7 +870,7 @@ var
   mResource: TMcpResource;
 begin
   AText := '';
-  Result := FindResource(FCatalog.Resources, AUri, PromptsEnabled, mResource);
+  Result := FindResource(FCatalog.Resources, CurrentResourceUri(AUri), PromptsEnabled, mResource);
   if Result then
   begin
     AText := mResource.Handler();

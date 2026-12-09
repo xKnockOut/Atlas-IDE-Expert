@@ -1,7 +1,7 @@
 ﻿unit Rules.Providers.Conventions;
 
 // Anbieter von IRuleConventions (Rules.Contract.Api): TRuleConventions mit den Regeln, die der Host
-// beim Anlegen mitgibt, und dem deutschen Regelkatalog wie bisher bei der MCP-Ressource delphi://conventions.
+// beim Anlegen mitgibt, und dem deutschen Regelkatalog wie bisher bei der MCP-Ressource atlas://conventions.
 
 interface
 

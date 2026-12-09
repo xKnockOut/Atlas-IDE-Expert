@@ -416,7 +416,7 @@ begin
   TAtomicFile.WriteBytes(PathOf('a.pas'), TEncoding.ASCII.GetBytes('neu'));
   Assert.AreEqual(0, mReplaced, 'nicht ersetzt');
   Assert.AreEqual('neu', TFile.ReadAllText(PathOf('a.pas'), TEncoding.ASCII), 'gekürzt und neu');
-  Assert.AreEqual(1, FileCount, 'keine Nachbardatei');
+  Assert.AreEqual(1, FileCount, 'keine Nachbardatei, auch keine *.atlas-recover');
 end;
 
 procedure TAtomicFileTests.WritingRemovesOldLeftovers;

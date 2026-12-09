@@ -184,6 +184,7 @@
         <DCCReference Include="Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.Layout.pas"/>
         <DCCReference Include="Source\Hover\Atlas.IDE.Editor.Hover.Plan.pas"/>
         <DCCReference Include="Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.View.pas"/>
+        <DCCReference Include="Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.pas"/>
         <DCCReference Include="Source\InlayHints\Atlas.IDE.Editor.InlayHints.Store.pas"/>
         <DCCReference Include="Source\InlayHints\Atlas.IDE.Editor.InlayHints.Providers.Rules.pas"/>
         <DCCReference Include="Source\Structure\Atlas.IDE.Editor.Structure.StickyBlocks.pas"/>
@@ -213,6 +214,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Texts.pas"/>
         <DCCReference Include="Source\Unwrap\Hosting\Atlas.IDE.Editor.Unwrap.Hosting.Window.pas"/>
         <DCCReference Include="Source\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.PopupView.pas"/>
+        <DCCReference Include="Source\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.ProbeValue.pas"/>
         <DCCReference Include="Source\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.Details.pas"/>
         <DCCReference Include="Source\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.Popup.pas"/>
         <DCCReference Include="Source\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.PopupLayout.pas"/>
@@ -233,6 +235,7 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.HintView.pas"/>
+        <DCCReference Include="Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.ProbeView.pas"/>
         <DCCReference Include="Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.FormatText.pas"/>
         <DCCReference Include="Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.Hint.pas"/>
         <DCCReference Include="Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.Texts.pas"/>
@@ -259,6 +262,7 @@
         <DCCReference Include="Source\Toolbar\Hosting\Atlas.IDE.Editor.Toolbar.Hosting.Customizer.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Editing.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Start.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Probes.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Activity.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorAdapters.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorAppearance.pas"/>
@@ -470,6 +474,7 @@
         <DCCReference Include="Source\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.StickyScroll.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Window.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.Workbench.pas"/>
+        <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.SelfTestSource.pas"/>
         <DCCReference Include="Source\IDE\Atlas.IDE.Editor.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.pas"/>
         <BuildConfiguration Include="Base">

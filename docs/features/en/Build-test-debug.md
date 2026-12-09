@@ -606,6 +606,14 @@ After a run, what changed counts first: which tests are newly red, which are gre
 - `tests.runChanges` off: no header row, no marks, nothing added to details, test mark and status bar.
 Setting: `tests.runChanges`
 
+### Group failures by cause (#2402)
+When a shared helper routine breaks, 40 tests in twelve fixtures turn red, and the tree by unit shows 40 single red rows. With `tests.groupByCause` (default off) the *Atlas Tests* window shows the failures per cause instead: a header row “38 tests · EAccessViolation in TSymbolIndex.Lookup (Atlas.Common.Index.pas:413)” with the tests of that cause below it as “Fixture.Method”.
+- Cause: the exception class (from the start of the message) and the topmost own stack line, that is the first line of the stack trace in a unit of the test project. What was expected and received does not count: assert failures on different lines stay apart, on the same line (shared helper routine) they belong together.
+- Without an own stack line (no stack provider in the test project) the message counts, cleaned of numbers, addresses, paths and names in quotation marks: “Expected 3, got 4” and “Expected 5, got 6” are one cause. The header row then names only the message, without a place.
+- The causes come with the most tests first. Filters and search apply to the tests; a cause without a visible test has no header row. Selection, details and running work as usual: with a header row selected, run executes all tests of the cause, the details show the first one, a double click jumps to the place of the header row (without a stack line to the first test).
+- Without a run, without a failure or with `tests.groupByCause` off the window shows the tree by unit as before. In the tree's context menu the entry *Group by cause* (with a check mark) switches the same setting; it is kept.
+Setting: `tests.groupByCause`
+
 ### Leaks per test (#1774)
 
 - With a leak monitor in the test project (`DUnitX.MemoryLeakMonitor.FastMM4` or `FastMM5`), DUnitX reports a test that does not free memory as a failure (“40 bytes were leaked in the test method”). Atlas shows it as passed with a leak: the mark turns yellow, “Run test · passed · leak: 40 bytes”.

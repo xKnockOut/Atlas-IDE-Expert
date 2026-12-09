@@ -565,6 +565,14 @@ Nach einem Lauf zählt zuerst, was sich geändert hat: Welche Tests sind neu rot
 - `tests.runChanges` aus: keine Kopfzeile, keine Marken, kein Zusatz in Einzelheiten, Testmarke und Statusleiste.
 Einstellung: `tests.runChanges`
 
+### Fehlschläge nach Ursache gruppieren (#2402)
+Bricht eine gemeinsame Hilfsroutine, werden 40 Tests in zwölf Fixtures rot, und im Baum nach Unit stehen 40 einzelne rote Zeilen. Mit `tests.groupByCause` (Vorgabe aus) zeigt das Fenster *Atlas-Tests* die Fehlschläge stattdessen je Ursache: eine Kopfzeile „38 Tests · EAccessViolation in TSymbolIndex.Lookup (Atlas.Common.Index.pas:413)“, darunter die Tests dieser Ursache als „Fixture.Methode“.
+- Ursache: Ausnahmeklasse (aus dem Anfang der Meldung) und oberste eigene Stapelzeile, also die erste Zeile des Stacktraces in einer Unit des Testprojekts. Was erwartet und erhalten wurde, fließt nicht ein: Assert-Fehlschläge an verschiedenen Zeilen bleiben getrennt, an derselben Zeile (gemeinsame Hilfsroutine) gehören sie zusammen.
+- Ohne eigene Stapelzeile (kein Stack-Anbieter im Testprojekt) gilt die Meldung, bereinigt um Zahlen, Adressen, Pfade und Namen in Anführungszeichen: „Erwartet 3, erhalten 4“ und „Erwartet 5, erhalten 6“ sind eine Ursache. Die Kopfzeile nennt dann nur die Meldung ohne Stelle.
+- Die Ursachen stehen mit den meisten Tests zuerst. Filter und Suche gelten für die Tests; eine Ursache ohne sichtbaren Test hat keine Kopfzeile. Auswahl, Einzelheiten und Ausführen wirken wie sonst: Eine Kopfzeile gewählt führt alle Tests der Ursache aus, die Einzelheiten zeigen den ersten, Doppelklick springt an die Stelle der Kopfzeile (ohne Stapelzeile an den ersten Test).
+- Ohne Lauf, ohne Fehlschlag oder mit `tests.groupByCause` aus zeigt das Fenster wie bisher den Baum nach Unit. Im Kontextmenü des Baums schaltet der Eintrag *Nach Ursache gruppieren* (mit Häkchen) dieselbe Einstellung um; sie bleibt erhalten.
+Einstellung: `tests.groupByCause`
+
 ### Lecks je Test (#1774)
 
 - Mit Leckmonitor im Testprojekt (`DUnitX.MemoryLeakMonitor.FastMM4` bzw. `FastMM5`) meldet DUnitX einen Test, der Speicher nicht freigibt, als Fehlschlag („40 bytes were leaked in the test method“). Atlas zeigt ihn als bestanden mit Leck: Die Marke wird gelb, „Test ausführen · bestanden · Leck: 40 Bytes“.

@@ -3,7 +3,8 @@
 // Eine Bibliothek in sbom.components einer atlas.json eintragen (#3614, Korrektur „In atlas.json ergänzen“ von
 // sbom-component-incomplete). Der übrige Text bleibt unverändert: Fehlt "sbom", kommt der Abschnitt ans Ende der
 // Datei, fehlt "components", die Liste ans Ende von "sbom", sonst der Eintrag ans Ende der Liste. Die Änderung
-// ist ein Bereich des Texts (Offsets ab 0, UTF-16-Einheiten); die Zeilenumbrüche der Datei bleiben erhalten.
+// ist ein Bereich des Texts (Offsets ab 0, UTF-16-Einheiten); die Zeilenumbrüche der Datei bleiben erhalten. Das
+// Fenster „Atlas Components“ (#3618) ersetzt dagegen den Eintrag mit demselben match, statt einen zweiten anzuhängen.
 
 interface
 
@@ -24,6 +25,11 @@ type
     /// immer da (leer = noch auszufüllen), supplier und purl nur mit Wert. False, wenn AText kein JSON-Objekt ist
     /// oder "sbom" bzw. "components" etwas anderes als ein Objekt bzw. eine Liste ist.</summary>
     class function AddComponent(const AText: string; const AEntry: TSbomComponentSetting;
+      out AEdit: TSbomSettingsEdit): Boolean; static;
+    /// <summary>Wie AddComponent, aber ein Eintrag mit demselben match (Groß-/Kleinschreibung und Schrägstrich am Ende
+    /// egal) wird durch AEntry ersetzt, damit nicht zwei Einträge für dieselbe Bibliothek in der Liste stehen; andere
+    /// Einträge und Kommentare bleiben.</summary>
+    class function SetComponent(const AText: string; const AEntry: TSbomComponentSetting;
       out AEdit: TSbomSettingsEdit): Boolean; static;
     /// <summary>AText mit angewandter Änderung.</summary>
     class function Applied(const AText: string; const AEdit: TSbomSettingsEdit): string; static;
@@ -177,6 +183,45 @@ begin
   end;
 end;
 
+/// <summary>match ohne Schrägstrich am Ende, kleingeschrieben: so vergleicht SetComponent.</summary>
+function MatchKey(const AMatch: string): string;
+begin
+  Result := LowerCase(AMatch);
+  while (Result <> '') and CharInSet(Result[Length(Result)], ['\', '/']) do
+  begin
+    SetLength(Result, Length(Result) - 1);
+  end;
+end;
+
+/// <summary>Index des Eintrags in ASbom.components, dessen match zu AMatch passt; -1 ohne.</summary>
+function FindEntry(ASbom: TJsonNode; const AMatch: string): Integer;
+var
+  mList: TJsonNode;
+  mMember: Integer;
+begin
+  Result := -1;
+  mMember := KeyIndex(ASbom, 'components');
+  if (mMember < 0) or (ASbom[mMember].Kind <> TJsonKind.Array_) then
+  begin
+    Exit;
+  end;
+  mList := ASbom[mMember];
+  for Result := 0 to mList.Count - 1 do
+  begin
+    mMember := -1;
+    if mList[Result].Kind = TJsonKind.Object_ then
+    begin
+      mMember := KeyIndex(mList[Result], 'match');
+    end;
+    if (mMember >= 0) and (mList[Result][mMember].Kind = TJsonKind.String_) and
+      (MatchKey(mList[Result][mMember].Value) = MatchKey(AMatch)) then
+    begin
+      Exit;
+    end;
+  end;
+  Result := -1;
+end;
+
 { TSbomSettingsEdits }
 
 class function TSbomSettingsEdits.AddComponent(const AText: string; const AEntry: TSbomComponentSetting;
@@ -217,6 +262,50 @@ begin
       Result := (mRoot[mIndex].Kind = TJsonKind.Object_) and
         AddToSbom(AText, mRoot[mIndex], AEntry, mLineBreak, AEdit);
     end;
+  finally
+    mRoot.Free;
+  end;
+end;
+
+class function TSbomSettingsEdits.SetComponent(const AText: string; const AEntry: TSbomComponentSetting;
+  out AEdit: TSbomSettingsEdit): Boolean;
+var
+  mRoot, mEntry: TJsonNode;
+  mIndex, mFound: Integer;
+begin
+  mRoot := nil;
+  try
+    mRoot := TJsonTree.Parse(AText);
+  except
+    on EJsonTreeError do
+    begin
+      FreeAndNil(mRoot);
+    end;
+  end;
+  mEntry := nil;
+  mIndex := -1;
+  if (mRoot <> nil) and (mRoot.Kind = TJsonKind.Object_) then
+  begin
+    mIndex := KeyIndex(mRoot, 'sbom');
+  end;
+  if (mIndex >= 0) and (mRoot[mIndex].Kind = TJsonKind.Object_) then
+  begin
+    mFound := FindEntry(mRoot[mIndex], AEntry.Match);
+    if mFound >= 0 then
+    begin
+      mEntry := mRoot[mIndex][KeyIndex(mRoot[mIndex], 'components')][mFound];
+    end;
+  end;
+  try
+    if mEntry = nil then
+    begin
+      Exit(AddComponent(AText, AEntry, AEdit));
+    end;
+    AEdit := Default(TSbomSettingsEdit);
+    AEdit.Offset := mEntry.Start;
+    AEdit.Removed := mEntry.Stop - mEntry.Start;
+    AEdit.NewText := ComponentText(AEntry, Indent(cEntryLevel), TTextLines.LineBreakOf(AText));
+    Result := True;
   finally
     mRoot.Free;
   end;

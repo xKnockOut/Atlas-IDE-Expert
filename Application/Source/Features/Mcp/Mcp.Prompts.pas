@@ -2,7 +2,7 @@
 
 // MCP-Prompts und Ressourcen mit Vorlage (#1357). Prompts sind fertige
 // Arbeitsabläufe, die MCP-Clients als Befehle anbieten (Claude Code als Schrägstrich-Befehle)
-// (/mcp__delphi__unit_review UI.Auftrag). prompts/get liefert eine Nachricht
+// (/mcp__atlas__unit_review UI.Auftrag). prompts/get liefert eine Nachricht
 // mit Anleitung und den Ergebnissen der nötigen Werkzeuge, damit der KI-Assistent nicht
 // erst einzeln nachfragen muss:
 //
@@ -14,7 +14,7 @@
 //   mcp.customPrompts          eigene Prompts aus atlas.json mit Platzhaltern {argument} und include
 //
 // Vorlagen (Inhalt Markdown, höchstens MaxResourceBytes):
-//   delphi://unit/{name}  delphi://form/{file}  delphi://findings/{file}  und delphi://build/last
+//   atlas://unit/{name}  atlas://form/{file}  atlas://findings/{file}  und atlas://build/last
 //
 // Die Daten kommen über TMcpServer.InvokeTool von denselben Werkzeugen wie
 // tools/call: abgeschaltete (mcp.disabledTools) und im eingeschränkten Modus
@@ -68,7 +68,7 @@ type
     cMaxSectionBytes = 32 * 1024;
     /// <summary>Zeilen vor und nach der Zeile eines Befunds im Codeausschnitt von fix_finding.</summary>
     cSnippetContext = 8;
-    cConventionsUri = 'delphi://conventions';
+    cConventionsUri = 'atlas://conventions';
   private
     FServer: TMcpServer;
     FSettings: TFunc<TServerSettings>;
@@ -102,7 +102,7 @@ type
     /// <summary>AServer: Werkzeuge und Ressourcen, an die die Prompts sich hängen; gehört dem Aufrufer.
     /// ASettings: wirksame Einstellungen, bei jedem Aufruf neu gelesen.</summary>
     constructor Create(AServer: TMcpServer; const ASettings: TFunc<TServerSettings>);
-    /// <summary>Registriert Prompts, Vorlagen und delphi://build/last am Server.</summary>
+    /// <summary>Registriert Prompts, Vorlagen und atlas://build/last am Server.</summary>
     procedure Register;
     /// <summary>Text auf höchstens AMaxBytes (UTF-8) gekürzt, an einem Zeilenende, mit Hinweis auf ATool für alles
     /// ('' = ohne Werkzeug).</summary>
@@ -802,25 +802,25 @@ begin
     begin
       Result := FSettings().McpPrompts;
     end;
-  FServer.AddResourceTemplate('delphi://unit/{name}', 'Unit',
+  FServer.AddResourceTemplate('atlas://unit/{name}', 'Unit',
     'Gliederung und interface-Teil einer Unit des Projekts als Markdown (höchstens 64 KB).', 'text/markdown',
     function(const AValue: string): string
     begin
       Result := UnitResource(AValue);
     end);
-  FServer.AddResourceTemplate('delphi://form/{file}', 'Formular',
+  FServer.AddResourceTemplate('atlas://form/{file}', 'Formular',
     'Komponentenbaum eines Formulars (.dfm/.fmx oder die .pas dazu) als Markdown.', 'text/markdown',
     function(const AValue: string): string
     begin
       Result := FormResource(AValue);
     end);
-  FServer.AddResourceTemplate('delphi://findings/{file}', 'Befunde',
+  FServer.AddResourceTemplate('atlas://findings/{file}', 'Befunde',
     'Syntaxfehler und Befunde der Prüfregeln einer Datei als Markdown.', 'text/markdown',
     function(const AValue: string): string
     begin
       Result := FindingsResource(AValue);
     end);
-  FServer.AddPromptResource('delphi://build/last', 'Letzter Build',
+  FServer.AddPromptResource('atlas://build/last', 'Letzter Build',
     'Ergebnis und Compilermeldungen des letzten Builds in der IDE wie get_last_build.', 'text/markdown',
     function: string
     begin

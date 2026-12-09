@@ -138,6 +138,9 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Durations.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Flaky.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.RunChanges.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Causes.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CauseView.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerCauses.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hang.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.HangActions.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ResultBook.pas"/>

@@ -257,6 +257,7 @@ uses
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
+  Atlas.IDE.Editor.Hover.Hosting.ProbeValue,
   Atlas.IDE.Editor.Hover.Hosting.Texts;
 
 /// <summary>Angemeldete Quelle der Debugwerte; nil ohne Quelle.</summary>
@@ -417,13 +418,17 @@ begin
 end;
 
 procedure TAtlasEditorHoverContent.Refresh;
+var
+  mView: TAtlasHoverView;
 begin
   FTip.ProblemActions := TAtlasEditorSettings.Current.HoverProblemActions;
   FTip.RuleExamples := TAtlasEditorSettings.Current.HoverRuleExamples;
   FTip.HideCompilerCode := not TAtlasEditorSettings.Current.ProblemsShowCompilerCode;
   FTip.MembersMaxLines := TAtlasEditorSettings.Current.HoverMembersMaxLines;
   FTip.SignatureParams := TAtlasEditorSettings.Current.HoverSignatureParams;
-  FTip.UpdateContent(CurrentView);
+  mView := CurrentView;
+  FTip.UpdateContent(mView);
+  TAtlasHoverProbe.Show(mView);
 end;
 
 function TAtlasEditorHoverContent.MouseOverTip: Boolean;
@@ -444,6 +449,7 @@ end;
 procedure TAtlasEditorHoverContent.Hide;
 begin
   FTip.HidePopup;
+  TAtlasHoverProbe.Hide;
   FHistory.Clear;
   FProblems := nil;
   FExamples := nil;

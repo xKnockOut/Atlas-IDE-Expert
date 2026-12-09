@@ -19,6 +19,7 @@ uses
   Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Editor.Shell.Composition.Start,
+  Atlas.IDE.Editor.Shell.Composition.Probes,
   Atlas.IDE.Editor.Shell.SettingsSection,
   Atlas.IDE.Editor.Shell.SettingsSection.Completion,
   Atlas.IDE.Editor.Shell.SettingsProvider,
@@ -38,6 +39,13 @@ begin
     end;
 end;
 
+/// <summary>Editor-Teile abbauen, danach die Prüfpunkte für den Selbsttest (#3638).</summary>
+procedure StopEditor;
+begin
+  StopEditorComposition;
+  StopEditorProbes;
+end;
+
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
 /// nicht passt.</summary>
 function RegisterModule: Boolean;
@@ -55,6 +63,7 @@ begin
   mModule := TAtlasEditorModule.Create;
   GScope := mRegistry.RegisterModule(mModule);
   StartEditorComposition(GScope);
+  StartEditorProbes(GScope);
   // Ab der Anmeldung, damit sich die Einstellungen des Moduls auch ausgeschaltet einstellen lassen (#3412). Reiter
   // „Vervollständigung“ und auf „Editor“ zuerst Anzeige, dann Bearbeiten, dann Mausrad und Vorlagen.
   TAtlasEditorCompletionSection.ProvideIn(GScope);
@@ -67,7 +76,7 @@ end;
 
 procedure UnregisterModule;
 begin
-  TAtlasModuleHost.Unregister(GScope, TAtlasEditorModule.cModuleId, HInstance, StopEditorComposition);
+  TAtlasModuleHost.Unregister(GScope, TAtlasEditorModule.cModuleId, HInstance, StopEditor);
 end;
 
 initialization

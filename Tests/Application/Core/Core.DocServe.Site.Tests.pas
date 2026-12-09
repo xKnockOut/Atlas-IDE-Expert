@@ -8,6 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
+  Core.DocBrowser.Projects,
   Core.DocServe.Site;
 
 type
@@ -17,6 +18,7 @@ type
     FIndex: ISymbolIndex;
     FChanged: Boolean;
     FBuilds: Integer;
+    FProjects: TArray<TDocTreeProject>;
     FSite: TDocServeSite;
     function Get(const APath: string; out AStatus: Integer): string;
   public
@@ -33,6 +35,9 @@ type
     /// <summary>/search?q= findet Namen.</summary>
     [Test]
     procedure SearchFindsNames;
+    /// <summary>Mit Projekten: Baum nach Projekten, "p" öffnet eines; Projektwechsel baut nur den Baum neu.</summary>
+    [Test]
+    procedure GroupsByProjects;
     /// <summary>Unbekannte Unit, unbekanntes Symbol, fremder Pfad: 404.</summary>
     [Test]
     procedure UnknownIs404;
@@ -86,6 +91,12 @@ begin
       Result := FChanged;
       FChanged := False;
     end;
+  mSource.Projects :=
+    function: TArray<TDocTreeProject>
+    begin
+      Result := FProjects;
+    end;
+  FProjects := nil;
   FSite := TDocServeSite.Create(mSource);
 end;
 
@@ -93,6 +104,7 @@ procedure TDocServeSiteTests.TearDown;
 begin
   FreeAndNil(FSite);
   FIndex := nil;
+  FProjects := nil;
 end;
 
 function TDocServeSiteTests.Get(const APath: string; out AStatus: Integer): string;
@@ -131,6 +143,36 @@ begin
   mHtml := Get('/doc/lager/TPlatz/Raeume', mStatus);
   Assert.AreEqual(200, mStatus);
   Assert.IsTrue(mHtml.Contains('Räumt den Platz.'), mHtml);
+end;
+
+function Project(const AName: string): TDocTreeProject;
+begin
+  Result := Default(TDocTreeProject);
+  Result.FileName := 'C:\P\' + AName + '.dproj';
+  Result.Name := AName;
+  Result.Files := [cFile];
+end;
+
+procedure TDocServeSiteTests.GroupsByProjects;
+var
+  mStatus: Integer;
+  mHtml: string;
+begin
+  FProjects := [Project('A')];
+  mHtml := Get('/doc/Lager', mStatus);
+  Assert.IsTrue(mHtml.Contains('<a href="/doc/Lager">Lager</a>'), 'ein Projekt: flach: ' + mHtml);
+  Assert.IsFalse(mHtml.Contains('class="projects"'), mHtml);
+  FProjects := [Project('A'), Project('B')];
+  mHtml := Get('/doc/Lager', mStatus);
+  Assert.AreEqual(1, FBuilds, 'Projektwechsel baut das Doku-Modell nicht neu');
+  Assert.IsTrue(mHtml.Contains('▾ A</a>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<a href="/?p=B">▸ B</a>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<a href="/doc/Lager?p=A">Lager</a>'), mHtml);
+  mHtml := Get('/doc/Lager?p=B', mStatus);
+  Assert.IsTrue(mHtml.Contains('▾ B</a>'), mHtml);
+  Assert.IsTrue(mHtml.Contains('<a href="/doc/Lager?p=B">Lager</a>'), mHtml);
+  mHtml := Get('/', mStatus);
+  Assert.IsTrue(mHtml.Contains('<a href="/?p=A">A</a>'), mHtml);
 end;
 
 procedure TDocServeSiteTests.SearchFindsNames;

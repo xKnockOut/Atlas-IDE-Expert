@@ -189,7 +189,7 @@ Window *Atlas Docs*, *View › Atlas › Atlas Docs*, `help.docBrowser`.
 - A search field above the tree (moves with the splitter) searches names and docs and lists the hits flat; ✕ or Esc clears it and brings the tree back. Filter *Only undocumented*, visibility from `help.docBrowser.visibility`
 - On the right the page as in the hover: signature, description, sections, ancestors, interfaces, descendants, members and overloads; names are links
 - History with Alt+←/→ and mouse buttons 4/5
-- *Go to source* jumps into the editor, *Create docs* inserts a /// skeleton, *Open in browser* shows the page of the docs web page
+- *Go to source* jumps into the editor, *Create docs* inserts a /// skeleton, *Open in browser* shows the page of the docs web page (on the left the tree grouped by projects as in the window, with the search box and ✕ above it; flat with one project)
 - *Link with editor* (`help.docBrowser.linkWithEditor`) follows the caret; *Show in Atlas Docs* in the editor's context menu opens the page for that place
 
 <a id="window-atlasunitrelations"></a>

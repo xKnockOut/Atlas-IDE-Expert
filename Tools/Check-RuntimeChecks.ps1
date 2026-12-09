@@ -16,7 +16,7 @@
       wird vom Debug-Abschnitt überschrieben.
 
     Ausgenommen sind Projekte, die Atlas selbst als Eingabe dienen (Fälle für dcc-Meldungen,
-    Referenzprojekt): Dort sind die Schalter Teil des Prüflings.
+    Referenzprojekt, Demo-Projekt des Selbsttests): Dort sind die Schalter Teil des Prüflings.
 
     Gewollte Überläufe (Hashes, Prüfsummen) stehen im Quelltext in einer Insel:
       {$IFOPT Q+}{$DEFINE ATLAS_HASH_UEBERLAUF}{$Q-}{$ENDIF}
@@ -44,7 +44,8 @@ $ErrorActionPreference = 'Stop'
 $Exempt = @(
     'Tests/DccFaelle/',
     'Tests/Compilermeldungen/',
-    'Tests/Referenzprojekt/'
+    'Tests/Referenzprojekt/',
+    'Tests/Ide/Demo/'
 )
 $Switches = @('DCC_RangeChecking', 'DCC_IntegerOverflowCheck')
 
