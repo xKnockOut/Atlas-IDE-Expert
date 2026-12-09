@@ -51,6 +51,11 @@ type
     procedure ResetSortClick(Sender: TObject);
   protected
     procedure Fire(const AEvent: TAtlasFindingEvent);
+    /// <summary>Springt zur Zeile AIndex: zum Befund, bei einer Unterzeile (#2569) zu ihrer Stelle, auch in einer
+    /// anderen Unit. Nichts bei Gruppen- und Trennzeilen und bei einer Stelle ohne Datei.</summary>
+    procedure OpenRow(AIndex: Integer);
+    /// <summary>Springt zur gewählten Zeile (OpenRow).</summary>
+    procedure FireOpen;
     /// <summary>Kontextmenü der Liste anlegen.</summary>
     procedure BuildMenu;
   public
@@ -144,6 +149,30 @@ begin
   end;
 end;
 
+procedure TAtlasProblemsFrameMenu.OpenRow(AIndex: Integer);
+var
+  mRow: TAtlasFindingRow;
+  mPlace: TAtlasFinding;
+begin
+  if not Assigned(FOnOpen) or not RowAt(AIndex, mRow) or mRow.IsGroup or mRow.IsSection then
+  begin
+    Exit;
+  end;
+  if not mRow.IsRelated then
+  begin
+    FOnOpen(FView.Finding(mRow.Finding));
+  end
+  else if FView.RelatedPlaceOf(mRow, mPlace) then
+  begin
+    FOnOpen(mPlace);
+  end;
+end;
+
+procedure TAtlasProblemsFrameMenu.FireOpen;
+begin
+  OpenRow(FList.ItemIndex);
+end;
+
 procedure TAtlasProblemsFrameMenu.MenuPopup(Sender: TObject);
 var
   mFinding: TAtlasFinding;
@@ -207,7 +236,7 @@ end;
 
 procedure TAtlasProblemsFrameMenu.OpenClick(Sender: TObject);
 begin
-  Fire(FOnOpen);
+  FireOpen;
 end;
 
 procedure TAtlasProblemsFrameMenu.FixClick(Sender: TObject);

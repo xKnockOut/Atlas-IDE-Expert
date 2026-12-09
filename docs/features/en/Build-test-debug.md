@@ -246,6 +246,8 @@ Settings: `tests.mutation` (off), `tests.mutation.timeoutSec` (60), `tests.mutat
 For exports, reports, generated code or JSON a test checks the result against a stored file instead of one assert per line (“approval”). The helper unit `Atlas.Testing.Approval` ships in `Setup\Vorlagen` (MIT licence, RTL and DUnitX only); copy it into the test project or add its folder to the search path. Example: [approval-tests.pas](../../Beispiele/approval-tests.pas).
 - `TApproval.Verify(Result, 'TFixture.Method')` compares with `TFixture.Method.approved.txt`; a custom extension (`'.json'`) and a normalizer for dates or GUIDs are possible.
 - Line ends (CRLF, LF, CR) are no difference; files are UTF-8.
+
+Instead of a fixed `Sleep(300)` before the assert, the helper unit `Atlas.Testing.Wait` (also in `Setup\Vorlagen`) waits for a condition: `TWait.ForCondition(Condition, 5000, 'check settles')` polls at short intervals, lets main-thread calls run and reports after the timeout what was waited for. The check rule `dunitx-fixed-sleep` reports fixed waits in test methods; Sleep in loops and anonymous methods stays silent, deliberate waiting (timers, deadlines) gets `// lsp-ignore: dunitx-fixed-sleep -- reason`.
 - If the result differs, `….received.txt` is written next to it and the test fails with “Approval: difference from line 3, see …” (German by default); without an approved file with “new, please review”.
 - Approving means renaming received to approved and committing the approved file; `.received.*` belongs in the ignore list.
 - Folder: `tests.approvalFolder` of the nearest `atlas.json` above the test program (default `Tests\Erwartet`, relative to its folder); without `atlas.json` next to the nearest `.dproj`. `TApproval.Folder` sets it in code.

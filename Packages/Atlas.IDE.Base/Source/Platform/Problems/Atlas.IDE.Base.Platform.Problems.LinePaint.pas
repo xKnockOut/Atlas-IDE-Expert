@@ -71,6 +71,7 @@ uses
   Atlas.Plugin.EditorLines.Tail,
   Atlas.Plugin.Problems.InlineHints,
   Atlas.Plugin.Problems.Marks,
+  Atlas.IDE.Base.Platform.Problems.Texts,
   Atlas.Plugin.Editor.Hide,
   Atlas.ToolsApi.Editor.Refresh;
 
@@ -135,7 +136,7 @@ var
   mCaption, mKey: string;
   mCell: TRect;
   mDC: HDC;
-  mSaved, X, mTop: Integer;
+  mSaved, X, mTop, mRelated: Integer;
   mFront: TAtlasColor;
   mSize: TSize;
 begin
@@ -146,6 +147,13 @@ begin
     Exit;
   end;
   mCaption := TAtlasInlineDiagnostics.Caption(mFound);
+  // Genau eine weitere Stelle in derselben Datei (#2569): „→ Zeile n“ dahinter.
+  mRelated := TAtlasInlineDiagnostics.RelatedLine(mFound.Problem, AContext.FileName);
+  if (mCaption <> '') and (mRelated > 0) then
+  begin
+    mCaption := TAtlasInlineDiagnostics.Caption(mFound,
+      TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsRelatedLine, [mRelated]));
+  end;
   // In .atlas ausgeblendet (#628): an dieser Codezeile oder in der Datei.
   if (mCaption = '') or Hidden(TAtlasDrawnElement.InlineDiagnostics, AContext.FileName, AText) then
   begin

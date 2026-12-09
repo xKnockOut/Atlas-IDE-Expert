@@ -214,6 +214,7 @@ begin
   mPool.Run(GateWork(mFirst));
   mPool.Run(GateWork(mSecond));
   Assert.IsTrue(TTestWait.Reached(StartedReached(mFirst, 2), 2000));
+  // lsp-ignore: dunitx-fixed-sleep -- prüft, dass in dieser Zeit nichts geschieht
   TThread.Sleep(50);
   Assert.AreEqual(0, mSecond.Started, 'Dritter Auftrag lief trotz voller Threads');
   Assert.AreEqual(2, mPool.ThreadCount);
@@ -254,6 +255,7 @@ begin
   Assert.IsTrue(TTestWait.Reached(NoThreads(mPool), 2000), 'Thread endete nicht nach IdleMs');
   Assert.IsTrue(mPool.Close(5000));
   // Der beendete Thread gibt sich selbst frei.
+  // lsp-ignore: dunitx-fixed-sleep -- der beendete Thread gibt sich selbst frei: kein Signal vorhanden
   TThread.Sleep(50);
 end;
 
@@ -290,6 +292,7 @@ begin
   Assert.IsTrue(TTestWait.Reached(DoneReached(mGate, 1), 2000));
   mPool := nil;
   // Der Thread hält den Pool bis zu seinem Ende und gibt sich dann selbst frei.
+  // lsp-ignore: dunitx-fixed-sleep -- der beendete Thread gibt sich selbst frei: kein Signal vorhanden
   TThread.Sleep(100);
 end;
 
@@ -314,6 +317,7 @@ begin
   Assert.AreEqual(1, mGate.Done);
   mPool := nil;
   // Der aufgegebene Thread gibt sich nach Execute selbst frei.
+  // lsp-ignore: dunitx-fixed-sleep -- der beendete Thread gibt sich selbst frei: kein Signal vorhanden
   TThread.Sleep(100);
 end;
 
