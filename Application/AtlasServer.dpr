@@ -294,6 +294,7 @@ uses
   Rules.Ownership in 'Source\Features\Rules\Rules.Ownership.pas',
   Rules.Profiles in 'Source\Features\Rules\Rules.Profiles.pas',
   Rules.Prompt in 'Source\Features\Rules\Rules.Prompt.pas',
+  Rules.Related in 'Source\Features\Rules\Rules.Related.pas',
   Rules.Providers.BulkFix in 'Source\Features\Rules\Rules.Providers.BulkFix.pas',
   Rules.Providers.CatalogInfo in 'Source\Features\Rules\Rules.Providers.CatalogInfo.pas',
   Rules.Providers.Conventions in 'Source\Features\Rules\Rules.Providers.Conventions.pas',

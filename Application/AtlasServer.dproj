@@ -340,6 +340,7 @@
         <DCCReference Include="Source\Features\Rules\Rules.Ownership.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Profiles.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Prompt.pas"/>
+        <DCCReference Include="Source\Features\Rules\Rules.Related.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.CatalogInfo.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.Conventions.pas"/>

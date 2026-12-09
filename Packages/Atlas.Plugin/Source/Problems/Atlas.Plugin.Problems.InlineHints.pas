@@ -9,6 +9,9 @@
 //   „(+n)“. Ein fehlgeschlagener Test mit Details (Quelle DUnitX, an der
 //   Assert-Zeile, #1771) zeigt stattdessen den kurzen Text daraus
 //   („erwartet 4, erhalten 3“).
+//   Hat der Befund genau eine weitere Stelle in derselben Datei (#2569, z. B. die Freigabe bei use-after-free),
+//   steht dahinter ein Hinweis auf ihre Zeile („→ Zeile 12“); mehrere oder eine Stelle in einer anderen Unit
+//   lassen die Zeile unverändert (RelatedLine).
 // - IsShortTest: solche Testmeldung; der Maler zeigt sie grau.
 // - Counts: Fehler, Warnungen und Hinweise (Info zählt als Hinweis) wie in der
 //   Liste „Atlas-Probleme“ (ohne Compilermeldungen) für die Statusleiste.
@@ -59,7 +62,13 @@ type
     /// <summary>Fehlgeschlagener Test mit kurzem Text in Details (#1771, tests.failureInline)?</summary>
     class function IsShortTest(const AProblem: TAtlasProblem): Boolean; static;
     /// <summary>Text am Zeilenende, z. B. "Undeklarierter Bezeichner: 'X' (+2)".</summary>
-    class function Caption(const ADiagnostic: TAtlasInlineDiagnostic): string; static;
+    class function Caption(const ADiagnostic: TAtlasInlineDiagnostic): string; overload; static;
+    /// <summary>Wie oben, dahinter ARelatedHint (#2569: „→ Zeile 12“, aus RelatedLine); '' = ohne.</summary>
+    class function Caption(const ADiagnostic: TAtlasInlineDiagnostic; const ARelatedHint: string): string;
+      overload; static;
+    /// <summary>Zeile (1-basiert) der weiteren Stelle des Befunds, wenn er genau eine hat und sie in der Datei
+    /// AFileName liegt (#2569); sonst 0. Der Pfad der Stelle wird ohne Groß-/Kleinschreibung verglichen.</summary>
+    class function RelatedLine(const AProblem: TAtlasProblem; const AFileName: string): Integer; static;
     /// <summary>Zähler über alle Dateien; ohne Compilermeldungen und Abblendungen.</summary>
     class function Counts(const AProblems: TArray<TAtlasProblem>): TAtlasProblemCounts; static;
     /// <summary>Nächster (AForward) bzw. vorheriger Befund ab ALine/ACharacter (0-basiert), am Ende wieder vom
@@ -78,6 +87,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Problems.Store;
 
 function Rank(ASeverity: TAtlasProblemSeverity): Integer;
@@ -173,6 +183,26 @@ end;
 class function TAtlasInlineDiagnostics.IsShortTest(const AProblem: TAtlasProblem): Boolean;
 begin
   Result := SameText(AProblem.Source, TAtlasProblemStore.cTestSource) and (AProblem.Details <> '');
+end;
+
+class function TAtlasInlineDiagnostics.RelatedLine(const AProblem: TAtlasProblem; const AFileName: string): Integer;
+begin
+  Result := 0;
+  if (Length(AProblem.Related) = 1) and (AFileName <> '') and
+    SameText(TLspUris.ToPath(AProblem.Related[0].Uri), AFileName) then
+  begin
+    Result := AProblem.Related[0].Line + 1;
+  end;
+end;
+
+class function TAtlasInlineDiagnostics.Caption(const ADiagnostic: TAtlasInlineDiagnostic;
+  const ARelatedHint: string): string;
+begin
+  Result := Caption(ADiagnostic);
+  if ARelatedHint <> '' then
+  begin
+    Result := Result + ' ' + ARelatedHint;
+  end;
 end;
 
 class function TAtlasInlineDiagnostics.Caption(const ADiagnostic: TAtlasInlineDiagnostic): string;
