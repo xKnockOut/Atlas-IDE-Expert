@@ -441,6 +441,10 @@ begin
     begin
       Result := EnsureUnit(AUnitName);
     end);
+  if Assigned(FSetup.Factories.Libraries) then
+  begin
+    Result.Libraries := FSetup.Factories.Libraries(FConfiguration.Settings);
+  end;
 end;
 
 function TCoreWorkspace.RuleReady(out AReason: string): Boolean;

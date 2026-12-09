@@ -34,6 +34,15 @@ type
     /// <summary>#2637: Zahl der Stände und der Schlüssel je Stand sind begrenzt.</summary>
     [Test]
     procedure BuildReferencesAreLimited;
+    /// <summary>#2639: Übersteuerungen des Gates, die neueste vorn; die Liste ist begrenzt.</summary>
+    [Test]
+    procedure GateRemembersOverridesNewestFirstAndIsLimited;
+    /// <summary>#2639: Grund und Befundarten eines Eintrags sind begrenzt; der Grund verliert Zeilenumbrüche.</summary>
+    [Test]
+    procedure GateOverrideIsBounded;
+    /// <summary>#2639: Ohne Text (auch nur Leerraum oder Zeilenumbrüche) gibt es keinen Grund.</summary>
+    [Test]
+    procedure GateReasonNeedsText;
   end;
 
 implementation
@@ -218,6 +227,61 @@ begin
   mBuild.Remember(mReference);
   Assert.AreEqual(TAtlasProjectBuild.cMaxMessages, Integer(Length(mBuild.References[0].Messages)));
   Assert.AreEqual('W1000|a.pas|Text 1', mBuild.References[0].Messages[0], 'die ersten bleiben');
+end;
+
+function Override_(const AReason: string; ADay: Integer): TAtlasProjectGateOverride;
+begin
+  Result := Default(TAtlasProjectGateOverride);
+  Result.At := EncodeDate(2026, 12, ADay);
+  Result.Branch := 'main';
+  Result.Commit := 'a1b2c3d';
+  Result.Reason := AReason;
+end;
+
+procedure TAtlasProjectContractSummaryTests.GateRemembersOverridesNewestFirstAndIsLimited;
+var
+  mGate: TAtlasProjectGate;
+  mDay: Integer;
+begin
+  mGate := TAtlasProjectGate.Empty;
+  Assert.IsFalse(mGate.Known);
+  for mDay := 1 to TAtlasProjectGate.cMaxOverrides + 2 do
+  begin
+    mGate.Remember(Override_('Grund ' + IntToStr(mDay), mDay));
+  end;
+  Assert.IsTrue(mGate.Known);
+  Assert.AreEqual(TAtlasProjectGate.cMaxOverrides, Integer(Length(mGate.Overrides)), 'höchstens cMaxOverrides');
+  Assert.AreEqual('Grund 12', mGate.Overrides[0].Reason, 'neueste vorn');
+  Assert.AreEqual('Grund 3', mGate.Overrides[High(mGate.Overrides)].Reason, 'älteste fallen weg');
+end;
+
+procedure TAtlasProjectContractSummaryTests.GateReasonNeedsText;
+begin
+  Assert.IsFalse(TAtlasProjectGate.ReasonValid(''));
+  Assert.IsFalse(TAtlasProjectGate.ReasonValid('   '));
+  Assert.IsFalse(TAtlasProjectGate.ReasonValid(#13#10 + ' ' + #9));
+  Assert.IsTrue(TAtlasProjectGate.ReasonValid('Probe für den Absturz'));
+end;
+
+procedure TAtlasProjectContractSummaryTests.GateOverrideIsBounded;
+var
+  mGate: TAtlasProjectGate;
+  mEntry: TAtlasProjectGateOverride;
+  mKind: TAtlasProjectGateKind;
+  mIndex: Integer;
+begin
+  mEntry := Override_('Probe für' + #13#10 + 'den Absturz' + StringOfChar('x', 400), 1);
+  for mIndex := 1 to TAtlasProjectGate.cMaxKinds + 3 do
+  begin
+    mKind.Rule := 'rule-' + IntToStr(mIndex);
+    mKind.Count := mIndex;
+    mEntry.Kinds := mEntry.Kinds + [mKind];
+  end;
+  mGate := TAtlasProjectGate.Empty;
+  mGate.Remember(mEntry);
+  Assert.IsTrue(Length(mGate.Overrides[0].Reason) <= TAtlasProjectGate.cMaxReasonLength, 'Grund gekürzt');
+  Assert.IsTrue(mGate.Overrides[0].Reason.StartsWith('Probe für den Absturz'), 'Zeilenumbruch wird Leerzeichen');
+  Assert.AreEqual(TAtlasProjectGate.cMaxKinds, Integer(Length(mGate.Overrides[0].Kinds)), 'Befundarten begrenzt');
 end;
 
 initialization

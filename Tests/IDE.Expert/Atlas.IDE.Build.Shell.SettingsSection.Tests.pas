@@ -67,16 +67,19 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'BuildToolsEnabled').Checked, 'Modulschalter');
     Assert.IsTrue(CheckOf(mPage, 'BuildCompilerSwitches').Checked);
     Assert.IsFalse(CheckOf(mPage, 'BuildSwitchesInStatusBar').Checked);
+    Assert.IsTrue(CheckOf(mPage, 'BuildDimFollowUpErrors').Checked, 'Folgefehler abschwächen standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'StartProfiles').Checked, 'Startprofile standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'StartProfilesStatusField').Checked, 'Statusfeld standardmäßig an');
     CheckOf(mPage, 'BuildCompilerSwitches').Checked := False;
     CheckOf(mPage, 'BuildSwitchesInStatusBar').Checked := True;
+    CheckOf(mPage, 'BuildDimFollowUpErrors').Checked := False;
     CheckOf(mPage, 'StartProfiles').Checked := False;
     CheckOf(mPage, 'StartProfilesStatusField').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.BuildCompilerSwitches);
     Assert.IsTrue(mSaved.BuildSwitchesInStatusBar);
+    Assert.IsFalse(mSaved.BuildDimFollowUpErrors);
     Assert.IsFalse(mSaved.StartProfiles);
     Assert.IsFalse(mSaved.StartProfilesStatusField);
     mSaved.StartProfilesStatusField := True;
@@ -153,6 +156,7 @@ begin
     Assert.IsFalse(CheckOf(mPage, 'TasksOnlyFindings').Checked);
     Assert.IsTrue(CheckOf(mPage, 'TasksSuggestSetup').Checked, 'Einrichtung vorschlagen: standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'TasksRunOnSave').Checked, 'Aufgaben nach dem Speichern: standardmäßig an (#2299)');
+    Assert.IsTrue(CheckOf(mPage, 'TasksStartProfiles').Checked, 'Aufgaben der Startprofile: standardmäßig an (#2300)');
     CheckOf(mPage, 'TasksEnabled').Checked := False;
     CheckOf(mPage, 'TasksProblemsFromOutput').Checked := False;
     ChoiceOf(mPage, 'TasksBeforeBuild').Choice := 2;
@@ -161,6 +165,7 @@ begin
     CheckOf(mPage, 'TasksOnlyFindings').Checked := True;
     CheckOf(mPage, 'TasksSuggestSetup').Checked := False;
     CheckOf(mPage, 'TasksRunOnSave').Checked := False;
+    CheckOf(mPage, 'TasksStartProfiles').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.TasksEnabled, 'abschaltbar');
@@ -171,6 +176,7 @@ begin
     Assert.IsTrue(mSaved.TasksOnlyFindings);
     Assert.IsFalse(mSaved.TasksSuggestSetup);
     Assert.IsFalse(mSaved.TasksRunOnSave);
+    Assert.IsFalse(mSaved.TasksStartProfiles);
     mPage.LoadFrom(mSaved);
     Assert.AreEqual(2, ChoiceOf(mPage, 'TasksBeforeBuild').Choice);
     Assert.IsFalse(CheckOf(mPage, 'TasksEnabled').Checked);

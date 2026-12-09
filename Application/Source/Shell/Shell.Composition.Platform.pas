@@ -14,6 +14,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Core.Workspace.Setup,
   Core.VersionControlChanges,
+  Core.Sbom,
   Atlas.Common.Http.Contract,
 {$IFDEF MSWINDOWS}
   Atlas.Windows.Compiler.Adapters.ProcessRunner,
@@ -49,6 +50,9 @@ type
     class function ProfileSampler: IAtlasProfileSampler; static;
     /// <summary>Installation, Dateizugriff des Index und Unit-Suche für die Arbeitsbereiche.</summary>
     class function WorkspaceFactories: TCoreWorkspaceFactories; static;
+    /// <summary>Was die Stückliste (#3613) vom Host braucht: die Installationen, die Platte und Git für die Version
+    /// der Bibliotheken (#3614); gemeinsam für --sbom, get_sbom und die Regel sbom-component-incomplete.</summary>
+    class function SbomHost: TCoreSbomHost; static;
     /// <summary>git und svn für Kommandozeile und Server: neuer Prozess, Prozessläufer der gemeinsamen Umsetzung
     /// (der Hauptthread darf warten, ohne Abbruch) und ihr Erzeuger.</summary>
     class function VcsAccess: TCoreVcsAccess; static;
@@ -70,7 +74,13 @@ uses
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Architecture.Adapters.GroupFiles,
+  Atlas.Common.Sbom.Contract,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Checks.Contract,
   Atlas.VersionControl.Repository.Composition,
+  Adapters.Sbom.Files,
+  Adapters.Sbom.Repository,
+  Core.Sbom.Libraries,
 {$IFDEF MSWINDOWS}
   Atlas.Windows.Diagnostics.Adapters.DebugOutputSink,
   Atlas.Windows.Profiling.Adapters.Sampler,
@@ -148,6 +158,30 @@ begin
   Result := TLspConfigurationProtocol.Publisher(ATransport);
 end;
 
+function SbomDiskFiles: ISbomFiles;
+begin
+  Result := TSbomDiskFiles.New;
+end;
+
+function SbomGitRepository(AGitPath: string; ATimeoutSeconds: Integer): ISbomRepository;
+begin
+  Result := TSbomGitRepository.New(TShellPlatformAdapters.CreateVcsRunner(True, nil), AGitPath, ATimeoutSeconds);
+end;
+
+/// <summary>Unvollständige Bibliotheken zu den Einstellungen eines Arbeitsbereichs (#3614).</summary>
+function LibrariesOf(const ASettings: TServerSettings): ICheckLibraries;
+begin
+  Result := TCoreSbomLibraries.Create(ASettings, TShellPlatformAdapters.SbomHost);
+end;
+
+class function TShellPlatformAdapters.SbomHost: TCoreSbomHost;
+begin
+  Result := Default(TCoreSbomHost);
+  Result.Factories := WorkspaceFactories;
+  Result.Files := SbomDiskFiles;
+  Result.Repository := SbomGitRepository;
+end;
+
 class function TShellPlatformAdapters.WorkspaceFactories: TCoreWorkspaceFactories;
 begin
   Result := Default(TCoreWorkspaceFactories);
@@ -157,6 +191,7 @@ begin
   Result.UnitLookup := UnitLookupOf;
   Result.GroupFiles := GroupFilesOf;
   Result.ConfigurationPublisher := ConfigurationPublisherOf;
+  Result.Libraries := LibrariesOf;
 end;
 
 class function TShellPlatformAdapters.VcsAccess: TCoreVcsAccess;
