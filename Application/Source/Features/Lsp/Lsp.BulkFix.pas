@@ -8,13 +8,14 @@
 //   URI, …], "minConfidence": "high" | "medium" (optional; nie unter
 //   fix.minConfidence der Datei)}].
 //   Korrigiert jede Datei wie AtlasServer --check --fix (TBulkFix: Konfidenz,
-//   Katalogfeld safeFix, bis zu drei Durchgänge, keine neuen Syntaxfehler)
+//   Katalogfeld safeFix, bis zu drei Durchgänge, keine neuen Syntaxfehler, Kreise werden erkannt)
 //   mit dem Text des Editors (offene Dokumente vor der Platte) und schreibt
 //   nichts. Treffer der Baseline (#97) bleiben, wie im Editor ausgeblendet.
 //   Antwort {"summary": Text wie auf stderr des Linters, "files": [{"file":
 //   Pfad, "fixes": n, "rules": [{"rule", "count"}], "rejected": false,
-//   "diff": vereinigter Diff, "edit": WorkspaceEdit}]} nur mit Dateien, die
-//   sich ändern oder verworfen wurden (dann ohne "diff" und "edit"). Das
+//   "cycle": "a ↔ b" (nur bei einem Kreis, #2612), "diff": vereinigter Diff,
+//   "edit": WorkspaceEdit}]} nur mit Dateien, die sich ändern, verworfen
+//   wurden oder kreisen (dann ohne "diff" und "edit"). Das
 //   Plugin zeigt die Vorschau und wendet die gewählten Edits an, ein
 //   Rückgängig-Schritt je Datei (#397). Ändern die Korrekturen eine andere
 //   Datei mit (.dproj zum Formular-Kommentar der .dpr), stehen deren Änderungen
@@ -108,6 +109,10 @@ begin
   Result.AddPair('file', AFile.FileName);
   Result.AddPair('fixes', TJSONNumber.Create(AFile.FixCount));
   Result.AddPair('rejected', TJSONBool.Create(AFile.Rejected));
+  if AFile.Cycle <> '' then
+  begin
+    Result.AddPair('cycle', AFile.Cycle);
+  end;
   mRules := TJSONArray.Create;
   Result.AddPair('rules', mRules);
   for mCount in AFile.Applied do
@@ -137,7 +142,7 @@ begin
     Result.AddPair('files', mItems);
     for mFile in ARun.Files do
     begin
-      if mFile.Changed or mFile.Rejected then
+      if mFile.Changed or mFile.Rejected or (mFile.Cycle <> '') then
       begin
         mItems.AddElement(FileJson(mFile));
       end;

@@ -1223,6 +1223,8 @@ Atlas.Common.Rationale.References.Tests
 Atlas.Common.Rationale.Scanner.Tests
 Atlas.Common.Findings.Baseline.Tests
 Atlas.Common.Findings.BulkFix.Tests
+Atlas.Common.Findings.BulkFix.Cycle.Tests
+Rules.BulkFixGuard.Tests
 Rules.Builtin.Architecture.Tests
 Rules.Builtin.FeatureCycles.Tests
 Rules.Builtin.Assembler.Tests
@@ -1991,6 +1993,8 @@ Atlas.IDE.Search.Find.KeptLists.Tests
 Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
+Atlas.IDE.Rules.RuleEditor.Conflicts.Tests
+Atlas.IDE.Rules.RuleEditor.Ignored.Tests
 Atlas.IDE.Rules.Shell.RuleDraftRun.Tests
 Atlas.IDE.Rules.RuleFromExample.Hosting.Summary.Tests
 Atlas.IDE.Rules.RuleFromExample.Command.Tests

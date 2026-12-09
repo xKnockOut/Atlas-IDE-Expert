@@ -126,6 +126,11 @@
         <DCCReference Include="Source\Ownership\Hosting\Atlas.IDE.Rules.Ownership.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Marks.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Plan.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RuleConflicts.pas"/>
+        <DCCReference Include="Source\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Conflict.pas"/>
+        <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Ignored.pas"/>
+        <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Conflicts.pas"/>
+        <DCCReference Include="Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Texts.pas"/>
         <DCCReference Include="Source\RuleFromExample\Hosting\Atlas.IDE.Rules.RuleFromExample.Hosting.Probe.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RuleFromExample.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RuleDraftRun.pas"/>

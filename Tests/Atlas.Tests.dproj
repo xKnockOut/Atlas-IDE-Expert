@@ -789,6 +789,7 @@
         <DCCReference Include="Application\Features\Rules\Rules.Providers.RulePreview.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.RuleExample.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.BulkFixRules.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Rules.BulkFixGuard.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.TextChecks.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.RuleDocs.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.IndexDependency.Tests.pas"/>
@@ -827,6 +828,8 @@
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Explain.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.BulkFix.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.BulkFix.Tests.pas"/>
+        <DCCReference Include="Common\Findings\Atlas.Common.Findings.BulkFix.Cycle.Tests.pas"/>
+        <DCCReference Include="Common\Findings\Atlas.Common.Findings.BulkFix.TestSupport.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Unicode.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.CodeActions.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.UsesEdits.Tests.pas"/>
@@ -2634,6 +2637,11 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Ownership\Atlas.IDE.Rules.Ownership.Marks.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Ownership.Marks.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Ownership\Atlas.IDE.Rules.Ownership.Plan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Shell\Atlas.IDE.Rules.Shell.RuleConflicts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Conflict.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Ignored.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Conflicts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RuleEditor\Atlas.IDE.Rules.RuleEditor.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RuleFromExample\Hosting\Atlas.IDE.Rules.RuleFromExample.Hosting.Probe.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Shell\Atlas.IDE.Rules.Shell.RuleFromExample.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Shell\Atlas.IDE.Rules.Shell.RuleDraftRun.pas"/>
@@ -2653,6 +2661,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RulePreview\Atlas.IDE.Rules.RulePreview.Run.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\RulePreview\Atlas.IDE.Rules.RulePreview.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Ownership.Plan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RuleEditor.Hosting.Conflict.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RuleEditor.Ignored.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RuleEditor.Conflicts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RuleFromExample.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Shell.RuleDraftRun.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.RuleFromExample.Hosting.Summary.Tests.pas"/>

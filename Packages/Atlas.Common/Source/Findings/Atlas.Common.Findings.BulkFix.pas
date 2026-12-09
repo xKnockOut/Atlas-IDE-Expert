@@ -19,8 +19,13 @@
 //   derselben Stelle ersetzt die frühere. Das Ergebnis steht in Others.
 // - Je Durchgang werden die Korrekturen nach Position von hinten nach vorn
 //   genommen; überlappt eine eine schon genommene, bleibt sie für den nächsten
-//   Durchgang, der den geänderten Text neu prüft. Höchstens MaxPasses
-//   Durchgänge; was danach noch überlappt, zählt als Konflikt.
+//   Durchgang, der den geänderten Text neu prüft. Neue sichere Treffer, die erst durch eine Korrektur entstehen
+//   (die Korrektur einer Regel erzeugt einen Treffer einer anderen, #2612), bekommen ebenfalls einen Durchgang.
+//   Höchstens MaxPasses Durchgänge; was danach noch überlappt, zählt als Konflikt.
+// - Kehrt ein Durchgang zu einem früheren Text zurück (zwei Korrekturen heben einander auf), kreisen die Regeln
+//   der Durchgänge dazwischen (#2612): Die Datei bleibt unverändert (Cycle nennt die Regeln, "a ↔ b") und die
+//   Zusammenfassung führt den Kreis auf, statt nur einen Konflikt zu zählen. Der Vergleich braucht keinen weiteren
+//   Prüflauf: Die Texte und die Regeln der Durchgänge stehen schon fest.
 // - Am Ende darf der Text nicht mehr Syntaxfehler haben als vorher, sonst
 //   bleibt die Datei unverändert (Rejected).
 // - Die Zeilentabelle (TBulkFixLineMap) führt jede Zeile des geänderten Texts
@@ -129,6 +134,9 @@ type
     Passes: Integer;
     /// <summary>Verworfen, weil neue Syntaxfehler entstanden wären; NewText = OldText.</summary>
     Rejected: Boolean;
+    /// <summary>Regeln, deren Korrekturen einander aufheben ("a ↔ b"; eine einzelne Regel allein); '' ohne Kreis.
+    /// Mit Kreis bleibt die Datei unverändert (NewText = OldText) und ohne angewendete Korrekturen.</summary>
+    Cycle: string;
     /// <summary>Zeilen von NewText im Ausgangstext, etwa um danach verbliebene Treffer zu filtern.</summary>
     Lines: TBulkFixLineMap;
     /// <summary>Geänderte andere Dateien (nur mit TBulkFixOptions.ReadOther); nil, wenn verworfen.</summary>
@@ -218,7 +226,7 @@ uses
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TBulkFixText = (MinConfidenceValues, MinConfidenceBelow, Skipped, Preview, Written, Discarded, NoFixMessage,
-    MoreNoFix);
+    MoreNoFix, CycleOne, CycleMany);
 
 const
   /// <summary>Höchstens so viele Treffer ohne Korrektur in der Zusammenfassung.</summary>
@@ -235,7 +243,9 @@ const
     (De: 'Verworfen (die Korrekturen hätten Syntaxfehler erzeugt): %s';
      En: 'Discarded (the fixes would have caused syntax errors): %s'),
     (De: '  Ohne Korrektur in %s: %s'; En: '  Without fix in %s: %s'),
-    (De: '  … und %d weitere ohne Korrektur'; En: '  … and %d more without fix'));
+    (De: '  … und %d weitere ohne Korrektur'; En: '  … and %d more without fix'),
+    (De: 'Kreis in 1 Datei: %s, nicht korrigiert'; En: 'Cycle in 1 file: %s, not fixed'),
+    (De: 'Kreis in %d Dateien: %s, nicht korrigiert'; En: 'Cycle in %d files: %s, not fixed'));
 
 {$SCOPEDENUMS OFF}
 
@@ -246,6 +256,23 @@ type
     Fix: TRuleFix;
     /// <summary>Früheste Stelle der Edits.</summary>
     Start: TTextPosition;
+  end;
+
+  /// <summary>Texte nach jedem Durchgang und die Regeln, die ihn erzeugt haben (#2612): Kehrt ein Durchgang zu einem
+  /// früheren Text zurück, kreisen die Korrekturen der Durchgänge dazwischen.</summary>
+  TPassHistory = record
+  private
+    /// <summary>Text vor dem ersten und nach jedem Durchgang.</summary>
+    FTexts: TArray<string>;
+    /// <summary>Regeln der Durchgänge; Eintrag n gehört zu Durchgang n + 1.</summary>
+    FRules: TArray<TArray<string>>;
+  public
+    /// <summary>Verlauf, der mit dem Text AText beginnt.</summary>
+    class function Start(const AText: string): TPassHistory; static;
+    /// <summary>Text nach einem Durchgang, der die Regeln ARules angewendet hat.</summary>
+    procedure Add(const AText: string; const ARules: TArray<string>);
+    /// <summary>Regeln des Kreises (" ↔ " getrennt), wenn der letzte Text schon einmal da war; sonst ''.</summary>
+    function Cycle: string;
   end;
 
   /// <summary>Änderung in einer anderen Datei und der Durchgang, der sie genommen hat.</summary>
@@ -308,6 +335,51 @@ end;
 function SameRange(const A, B: TTextRange): Boolean;
 begin
   Result := (ComparePosition(A.StartPos, B.StartPos) = 0) and (ComparePosition(A.EndPos, B.EndPos) = 0);
+end;
+
+{ TPassHistory }
+
+class function TPassHistory.Start(const AText: string): TPassHistory;
+begin
+  Result.FTexts := TArray<string>.Create(AText);
+  Result.FRules := nil;
+end;
+
+procedure TPassHistory.Add(const AText: string; const ARules: TArray<string>);
+begin
+  FTexts := FTexts + [AText];
+  FRules := FRules + [ARules];
+end;
+
+function TPassHistory.Cycle: string;
+var
+  mLast, mFrom, mPass: Integer;
+  mRule: string;
+  mNames: TArray<string>;
+begin
+  Result := '';
+  mLast := High(FTexts);
+  // Ein Kreis ändert den Text und führt zu ihm zurück: Folgt dem früheren Text derselbe Text (ein Durchgang ohne
+  // Wirkung), ist es keiner.
+  for mFrom := 0 to mLast - 2 do
+  begin
+    if (FTexts[mFrom] = FTexts[mLast]) and (FTexts[mFrom + 1] <> FTexts[mFrom]) then
+    begin
+      // Die Durchgänge mFrom + 1 bis mLast haben den Kreis gelaufen: ihre Regeln, jede einmal.
+      mNames := nil;
+      for mPass := mFrom to mLast - 1 do
+      begin
+        for mRule in FRules[mPass] do
+        begin
+          if not MatchStr(mRule, mNames) then
+          begin
+            mNames := mNames + [mRule];
+          end;
+        end;
+      end;
+      Exit(string.Join(' ↔ ', mNames));
+    end;
+  end;
 end;
 
 { TOtherText }
@@ -743,6 +815,30 @@ begin
   AApplied[High(AApplied)].Count := ACount;
 end;
 
+/// <summary>Regeln, deren Zahl in AAfter über der in ABefore liegt: die eines Durchgangs.</summary>
+function RulesSince(const ABefore, AAfter: TArray<TBulkFixRuleCount>): TArray<string>;
+var
+  mCount, mOld: TBulkFixRuleCount;
+  mWas: Integer;
+begin
+  Result := nil;
+  for mCount in AAfter do
+  begin
+    mWas := 0;
+    for mOld in ABefore do
+    begin
+      if SameText(mOld.RuleId, mCount.RuleId) then
+      begin
+        mWas := mOld.Count;
+      end;
+    end;
+    if mCount.Count > mWas then
+    begin
+      Result := Result + [mCount.RuleId];
+    end;
+  end;
+end;
+
 /// <summary>Kandidat zu AFix mit der frühesten Stelle seiner Edits.</summary>
 function CandidateOf(const ARuleId: string; const AFix: TRuleFix): TCandidate;
 var
@@ -863,6 +959,16 @@ begin
   end;
 end;
 
+/// <summary>Ergebnis einer Datei ohne Änderung: Text und Zeilen bleiben, wie sie sind.</summary>
+function UnchangedFile(const AFileName, AText: string): TBulkFixFile;
+begin
+  Result := Default(TBulkFixFile);
+  Result.FileName := AFileName;
+  Result.OldText := AText;
+  Result.NewText := AText;
+  Result.Lines := TBulkFixLineMap.Identity;
+end;
+
 class function TBulkFix.Run(const AFileName, AText: string; const AOptions: TBulkFixOptions;
   const ACheck: TBulkFixCheck; const ASyntaxErrors: TBulkFixSyntaxErrors): TBulkFixFile;
 var
@@ -871,16 +977,15 @@ var
   mPass, mDeferred: Integer;
   mCandidates: TArray<TCandidate>;
   mTaken: TArray<TTextEdit>;
+  mBefore: TArray<TBulkFixRuleCount>;
   mOthers: TOtherTexts;
+  mHistory: TPassHistory;
 begin
-  Result := Default(TBulkFixFile);
-  Result.FileName := AFileName;
-  Result.OldText := AText;
-  Result.NewText := AText;
-  Result.Lines := TBulkFixLineMap.Identity;
+  Result := UnchangedFile(AFileName, AText);
   mText := AText;
-  mLines := TBulkFixLineMap.Identity;
+  mLines := Result.Lines;
   mOthers := TOtherTexts.Create(AFileName, AOptions.ReadOther);
+  mHistory := TPassHistory.Start(AText);
   try
     for mPass := 1 to cMaxPasses do
     begin
@@ -890,21 +995,29 @@ begin
       begin
         Break;
       end;
+      mBefore := Copy(Result.Applied);
       mTaken := TakeFitting(mCandidates, mOthers, mPass, Result.Applied, mDeferred);
       mLines := mLines.After(TLineTable.Build(mText).LineCount, mTaken);
       mText := TTextChanges.Apply(mText, mTaken);
       Result.Passes := mPass;
+      mHistory.Add(mText, RulesSince(mBefore, Result.Applied));
+      Result.Cycle := mHistory.Cycle;
+      if Result.Cycle <> '' then
+      begin
+        Break;
+      end;
       if (mDeferred > 0) and (mPass = cMaxPasses) then
       begin
         Inc(Result.Skipped[TBulkFixSkip.Conflict], mDeferred);
       end;
-      if mDeferred = 0 then
-      begin
-        Break;
-      end;
     end;
+    // Ein Kreis: Die Datei bleibt, wie sie ist, ohne angewendete Korrekturen.
+    if Result.Cycle <> '' then
+    begin
+      Result.Applied := nil;
+    end
     // Keine neuen Syntaxfehler: sonst bleibt die Datei, wie sie ist, und die anderen auch.
-    if (mText <> AText) and (ASyntaxErrors(mText) > ASyntaxErrors(AText)) then
+    else if (mText <> AText) and (ASyntaxErrors(mText) > ASyntaxErrors(AText)) then
     begin
       Result.Rejected := True;
     end
@@ -992,6 +1105,31 @@ begin
   end;
 end;
 
+/// <summary>Zeile "Kreis in n Dateien: …"; '' ohne Kreis (#2612).</summary>
+function CycleLine(const AFiles: TArray<TBulkFixFile>): string;
+var
+  mFile: TBulkFixFile;
+  mItems: TArray<string>;
+begin
+  mItems := nil;
+  for mFile in AFiles do
+  begin
+    if mFile.Cycle <> '' then
+    begin
+      mItems := mItems + [Format('%s (%s)', [mFile.Cycle, mFile.FileName])];
+    end;
+  end;
+  Result := '';
+  if Length(mItems) = 1 then
+  begin
+    Result := cTexts[TBulkFixText.CycleOne].Fmt([mItems[0]]);
+  end
+  else if Length(mItems) > 1 then
+  begin
+    Result := cTexts[TBulkFixText.CycleMany].Fmt([Length(mItems), string.Join(', ', mItems)]);
+  end;
+end;
+
 /// <summary>Summen über alle geänderten Dateien: Korrekturen je Regel (nach Kennung sortiert), Übersprungene
 /// über alle Dateien.</summary>
 procedure AddTotals(const AFiles: TArray<TBulkFixFile>; var ATotals: TArray<TBulkFixRuleCount>;
@@ -1076,6 +1214,10 @@ begin
   if mShown > cMaxNoFixMessages then
   begin
     mLines := mLines + [cTexts[TBulkFixText.MoreNoFix].Fmt([mShown - cMaxNoFixMessages])];
+  end;
+  if CycleLine(AFiles) <> '' then
+  begin
+    mLines := mLines + [CycleLine(AFiles)];
   end;
   for mFile in AFiles do
   begin

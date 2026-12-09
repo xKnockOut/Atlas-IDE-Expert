@@ -377,7 +377,7 @@ begin
     Assert.IsFalse(mEditor.RulesJson.Contains('maxDigits'), mEditor.RulesJson);
     Assert.IsTrue(FChanges >= 5);
     // Vorgabe: Schweregrad weg, Ausnahmen und Optionen bleiben.
-    mEditor.SetSeverity('');
+    mEditor.SetRuleSeverity('magic-number', '');
     Assert.IsFalse(mEditor.RulesJson.Contains('severity'), mEditor.RulesJson);
     Assert.IsTrue(mEditor.RulesJson.Contains('exclude'), mEditor.RulesJson);
   finally

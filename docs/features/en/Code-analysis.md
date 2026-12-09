@@ -144,6 +144,19 @@ From marked code to a ready entry: put the cursor on a call, a type, a constant 
 - Setting `rules.fromExample` (*Tools › Options › Atlas › Check rules*, default on); when off, menu entry and command are gone.
 - Server command for it: [Command line](Command-line.md#rule-from-example-2609).
 
+### Contradictions and cycling fixes (#2612)
+
+Two things can contradict each other without anyone noticing: a rule option and a plugin setting, and two rules whose fixes undo each other. Atlas names both instead of cycling silently.
+
+- **Rule option against setting** (rule editor): If a feature of Atlas shapes code after a setting and the rule reports exactly the opposite, a note under the rule description shows the value of the rule, the setting and the consequence. The first known case: `method-order` with the option `placement` and *Tools › Options › Atlas › Editor › Order method bodies* (`editor.methodPlacement`). Class completion creates new bodies by the setting, the rule reports them, "Order method bodies" rearranges them by the rule, and the next completion puts them back.
+  - **"Set placement = alphabetical"** (the caption names the option and the value of the setting) aligns the option; if the value equals the default of the rule, the option is removed from the file.
+  - **"Ignore"** hides the note and remembers it per settings file, locally in `%LOCALAPPDATA%\Atlas\ruleconflicts` and not in the repository.
+  - No note if the rule is off or the option or the setting is `off`.
+  - Further known pairs are added as an entry of the table `Atlas.IDE.Rules.RuleEditor.Conflicts`.
+- **Cycling fixes** (bulk fix: "Fix all safe findings of …", `AtlasServer --check --fix`, MCP `fix_findings`): The passes run until nothing safe is left (at most three), so findings that only a fix creates get a pass too. If the text after a pass equals an earlier one, two fixes undo each other: the file stays unchanged and the summary names the cycle (`Cycle in 1 file: A ↔ B (file), not fixed`), the preview window shows it at the file.
+- A guard test (`Rules.BulkFixGuard.Tests`) fixes the catalog example "With finding" of every rule with `safeFix` using all safe fixes and fails if they cycle: a new pair shows up when a rule is added, not for the user.
+- Server command: `atlas.server.fixFindings` (answer per file with `cycle`), see [Command line](Command-line.md).
+
 ## Check rules
 
 **406 check rules** in four categories: 266 bugs, 129 code smells, 6 vulnerabilities, 5 security hotspots. Among them:

@@ -97,6 +97,7 @@ begin
     mFile.FileName := mItem.GetValue<string>('file', '');
     mFile.Fixes := mItem.GetValue<Integer>('fixes', 0);
     mFile.Rejected := mItem.GetValue<Boolean>('rejected', False);
+    mFile.Cycle := mItem.GetValue<string>('cycle', '');
     mFile.Diff := mItem.GetValue<string>('diff', '');
     mEdit := TLspWorkspaceEditReader.FromJson(mItem.GetValue('edit'));
     // Ohne lesbares Edit lässt sich die Datei nicht anwenden: wie verworfen nicht wählbar.

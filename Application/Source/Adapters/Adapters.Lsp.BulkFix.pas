@@ -35,6 +35,7 @@ begin
   Result.NewText := AOutput.NewText;
   Result.Changed := AOutput.Changed;
   Result.Rejected := AOutput.Rejected;
+  Result.Cycle := AOutput.Cycle;
   Result.FixCount := AOutput.FixCount;
   SetLength(Result.Applied, Length(AOutput.Applied));
   for mIndex := 0 to High(AOutput.Applied) do

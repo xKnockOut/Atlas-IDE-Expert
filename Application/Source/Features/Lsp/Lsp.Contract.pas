@@ -236,6 +236,8 @@ type
     Changed: Boolean;
     /// <summary>Verworfen, weil neue Syntaxfehler entstanden wären.</summary>
     Rejected: Boolean;
+    /// <summary>Regeln, deren Korrekturen einander aufheben (#2612); '' ohne Kreis.</summary>
+    Cycle: string;
     FixCount: Integer;
     Applied: TArray<TLspBulkFixCount>;
     /// <summary>Vereinigter Diff, danach die anderen Dateien; leer ohne Änderung.</summary>

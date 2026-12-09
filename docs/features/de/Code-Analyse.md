@@ -135,6 +135,19 @@ Vom markierten Code zum fertigen Eintrag: Cursor auf einen Aufruf, einen Typ, ei
 - Einstellung `rules.fromExample` (*Tools › Optionen › Atlas › Prüfregeln*, Vorgabe an); aus, verschwinden Menüeintrag und Befehl.
 - Server-Befehl dazu: [Kommandozeile](Kommandozeile.md#regel-aus-beispiel-2609).
 
+### Widersprüche und kreisende Korrekturen (#2612)
+
+Zwei Dinge können einander widersprechen, ohne dass es auffällt: eine Regeloption und eine Einstellung des Plugins, und zwei Regeln, deren Korrekturen einander aufheben. Atlas nennt beides, statt still zu kreisen.
+
+- **Regeloption gegen Einstellung** (Regeleditor): Richtet eine Funktion von Atlas Code nach einer Einstellung aus und meldet die Regel genau das Gegenteil, steht unter der Beschreibung der Regel ein Hinweis mit dem Wert der Regel, der Einstellung und der Folge. Der erste bekannte Fall: `method-order` mit der Option `placement` und *Tools › Optionen › Atlas › Editor › Methodenrümpfe ordnen* (`editor.methodPlacement`). Die Klassenvervollständigung legt neue Rümpfe nach der Einstellung an, die Regel meldet sie, „Rümpfe ordnen“ stellt sie nach der Regel um, die nächste Vervollständigung wieder zurück.
+  - **„placement = alphabetical setzen“** (die Beschriftung nennt Option und Wert der Einstellung) gleicht die Option an; entspricht der Wert der Vorgabe der Regel, entfällt die Option aus der Datei.
+  - **„Ignorieren“** blendet den Hinweis aus und merkt es sich je Einstellungsdatei, lokal unter `%LOCALAPPDATA%\Atlas\ruleconflicts` und nicht im Repository.
+  - Kein Hinweis, wenn die Regel aus ist oder die Option oder die Einstellung `off` ist.
+  - Weitere bekannte Paare kommen als Eintrag in die Tabelle `Atlas.IDE.Rules.RuleEditor.Conflicts`.
+- **Kreisende Korrekturen** (Sammelkorrektur: „Alle sicheren Treffer von … korrigieren …“, `AtlasServer --check --fix`, MCP `fix_findings`): Die Durchgänge laufen, bis nichts Sicheres mehr übrig ist (höchstens drei), auch Treffer, die erst eine Korrektur erzeugt, bekommen also einen Durchgang. Ist der Text nach einem Durchgang wieder ein früherer, heben zwei Korrekturen einander auf: Die Datei bleibt unverändert und die Zusammenfassung nennt den Kreis (`Kreis in 1 Datei: A ↔ B (Datei), nicht korrigiert`), im Fenster der Vorschau steht er bei der Datei.
+- Ein Wächtertest (`Rules.BulkFixGuard.Tests`) lässt für jede Regel mit `safeFix` das Katalogbeispiel „Mit Treffer“ mit allen sicheren Korrekturen korrigieren und schlägt an, wenn sie kreisen: Ein neues Paar fällt beim Hinzufügen einer Regel auf, nicht beim Benutzer.
+- Server-Befehl dazu: `atlas.server.fixFindings` (Antwort je Datei mit `cycle`), siehe [Kommandozeile](Kommandozeile.md).
+
 ## Prüfregeln
 
 **406 Prüfregeln** in vier Kategorien: 266 Fehler, 129 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:

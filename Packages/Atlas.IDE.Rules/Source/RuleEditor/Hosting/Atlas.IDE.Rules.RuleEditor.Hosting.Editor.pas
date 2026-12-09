@@ -17,6 +17,9 @@
 //   - Neben dem Schweregrad „Folgen prüfen …“ (#2602), sobald PreviewButton.OnPreview gesetzt ist: Der Editor
 //     meldet die Regel und ihren Eintrag, wie er nach dem Einschalten unter "rules" stünde; Probelauf und Dialog
 //     liegen beim Besitzer. EnableRule schaltet die Regel danach ein.
+//   - Unter der Beschreibung der Hinweis „Widerspruch mit einer Einstellung“ (#2612), wenn der Besitzer über
+//     ConflictBar.Finder einen Widerspruch der markierten Regel meldet (TAtlasRulesConflictBar). „setzen“ und
+//     „Ignorieren“ bearbeitet der Besitzer über ConflictBar.OnSetValue/OnIgnore; SetRuleOption gleicht eine Option an.
 // Reine VCL; die Logik der Tabelle kommt über IAtlasRuleTable (Table). Der Editor kennt weder Dateien
 // noch Server: Er bekommt den Katalog und den Wert von "rules" und meldet
 // Änderungen über OnChange; RulesJson ist der neue Wert. Tabelle und Auswahl-
@@ -41,7 +44,8 @@ uses
   Vcl.ExtCtrls,
   Vcl.Grids,
   Atlas.Vcl.Controls.FilterBar,
-  Atlas.IDE.Rules.RuleEditor.Contract;
+  Atlas.IDE.Rules.RuleEditor.Contract,
+  Atlas.IDE.Rules.RuleEditor.Hosting.Conflict;
 
 type
   /// <summary>„Folgen prüfen …“ der Regel ARuleId (#2602): AEntryJson ist ihr Eintrag unter "rules" wie nach dem
@@ -54,6 +58,7 @@ type
     FOnPreview: TAtlasRulePreviewEvent;
     procedure SetOnPreview(const AValue: TAtlasRulePreviewEvent);
   public
+    constructor Create(AOwner: TComponent); override;
     property OnPreview: TAtlasRulePreviewEvent read FOnPreview write SetOnPreview;
   end;
 
@@ -134,6 +139,7 @@ type
     FTitle: TLabel;
     FMark: TLabel;
     FDescription: TLabel;
+    FConflictBar: TAtlasRulesConflictBar;
     FSeverityRow: TAtlasRulesBox;
     FSeverity: TComboBox;
     FPreviewButton: TAtlasRulesPreviewButton;
@@ -167,6 +173,9 @@ type
     property TitleLabel: TLabel read FTitle;
     property MarkLabel: TLabel read FMark;
     property DescriptionLabel: TLabel read FDescription;
+    /// <summary>Hinweis „Widerspruch mit einer Einstellung“ (#2612); sichtbar nur mit einem Widerspruch, den sein
+    /// Finder für die markierte Regel meldet.</summary>
+    property ConflictBar: TAtlasRulesConflictBar read FConflictBar;
     property SeverityChoice: TComboBox read FSeverity;
     /// <summary>„Folgen prüfen …“ (#2602); nur sichtbar, wenn der Besitzer PreviewButton.OnPreview setzt.</summary>
     property PreviewButton: TAtlasRulesPreviewButton read FPreviewButton;
@@ -225,8 +234,6 @@ type
     /// <summary>Markiert die Regel AId (setzt Suche und Gruppenauswahl zurück, wenn sie sie verbergen);
     /// False ohne sie.</summary>
     function SelectRule(const AId: string): Boolean;
-    /// <summary>Schweregrad der markierten Regel setzen wie über die Auswahl ('' = Vorgabe).</summary>
-    procedure SetSeverity(const ASeverity: string);
     /// <summary>Schweregrad der Regel AId setzen ('' = Vorgabe), ohne sie zu markieren; False ohne sie.</summary>
     function SetRuleSeverity(const AId, ASeverity: string): Boolean;
     /// <summary>Gruppe abgeschaltet ("group:&lt;gruppe&gt;": "off")?</summary>
@@ -235,6 +242,9 @@ type
     /// <summary>Regel AId einschalten wie über den Haken in der Tabelle (eine eingeschaltete bleibt, wie sie ist);
     /// False ohne die Regel.</summary>
     function EnableRule(const AId: string): Boolean;
+    /// <summary>Option AOption der Regel AId auf AValueJson setzen wie über das Feld der Option (gleich der Vorgabe:
+    /// Option entfernen); False ohne die Regel (#2612).</summary>
+    function SetRuleOption(const AId, AOption, AValueJson: string): Boolean;
     /// <summary>Feste Gruppe (Knoten der Optionsseite); '' = alle Regeln mit Suche und Gruppenauswahl.
     /// </summary>
     property FixedGroup: string read FFixedGroup write SetFixedGroup;
@@ -301,6 +311,19 @@ const
     TAtlasRulesEditorTextId.RulesGroupInternal);
 
 { TAtlasRulesPreviewButton }
+
+constructor TAtlasRulesPreviewButton.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Align := alLeft;
+  AlignWithMargins := True;
+  TAtlasControlScaling.SetMargins(Self, cGap, 0, 0, 0);
+  Width := ScaleValue(cPreviewWidth);
+  Caption := TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId.RulesPreview);
+  Hint := TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId.RulesPreviewHint);
+  ShowHint := True;
+  Visible := False;
+end;
 
 procedure TAtlasRulesPreviewButton.SetOnPreview(const AValue: TAtlasRulePreviewEvent);
 begin
@@ -766,6 +789,9 @@ begin
   FMark.Visible := False;
   FDescription := TAtlasWrapLabel.Create(Self);
   Stack(FDetails, FDescription);
+  FConflictBar := TAtlasRulesConflictBar.Create(Self);
+  FConflictBar.OnVisibleChanged := Restack;
+  Stack(FDetails, FConflictBar);
   FSeverityRow := TAtlasRulesBox.Create(Self);
   FSeverityRow.Height := FSeverityRow.ScaleValue(cOptionRowHeight);
   Stack(FDetails, FSeverityRow);
@@ -783,14 +809,6 @@ begin
   FSeverity.Style := csDropDownList;
   FPreviewButton := TAtlasRulesPreviewButton.Create(Self);
   FPreviewButton.Parent := FSeverityRow;
-  FPreviewButton.Align := alLeft;
-  FPreviewButton.AlignWithMargins := True;
-  TAtlasControlScaling.SetMargins(FPreviewButton, cGap, 0, 0, 0);
-  FPreviewButton.Width := FPreviewButton.ScaleValue(cPreviewWidth);
-  FPreviewButton.Caption := TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId.RulesPreview);
-  FPreviewButton.Hint := TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId.RulesPreviewHint);
-  FPreviewButton.ShowHint := True;
-  FPreviewButton.Visible := False;
   FExcludeLabel := AddLabel(FDetails, TAtlasRulesEditorStrings.Text(TAtlasRulesEditorTextId.RulesExclude));
   FExclude := TEdit.Create(Self);
   Stack(FDetails, FExclude);
@@ -937,6 +955,7 @@ begin
   FGoodLabel.Visible := APresent and (ARow.Good <> '');
   FGood.Visible := FGoodLabel.Visible;
   FInvalid.Visible := False;
+  FConflictBar.PresentRule(ARow.Id, APresent);
 end;
 
 procedure TAtlasRulesDetailsView.FillSeverities;
@@ -1221,6 +1240,10 @@ begin
   end;
   ShowMaster(FRulesJson);
   SetEditable(not GroupOff, SelectedRow >= 0);
+  if SelectedRow >= 0 then
+  begin
+    FConflictBar.PresentRule(FRows[SelectedRow].Id, True);
+  end;
   if Assigned(FOnChange) then
   begin
     FOnChange(Self);
@@ -1299,7 +1322,10 @@ begin
   begin
     Exit;
   end;
-  SetSeverity(cSeverityValues[SeverityChoice.ItemIndex]);
+  if SelectedRow >= 0 then
+  begin
+    SetRuleSeverity(FRows[SelectedRow].Id, cSeverityValues[SeverityChoice.ItemIndex]);
+  end;
 end;
 
 procedure TAtlasRulesEditor.ExcludeChange(Sender: TObject);
@@ -1397,19 +1423,6 @@ begin
   end;
 end;
 
-procedure TAtlasRulesEditor.SetSeverity(const ASeverity: string);
-var
-  mRow: Integer;
-begin
-  mRow := SelectedRow;
-  if mRow < 0 then
-  begin
-    Exit;
-  end;
-  Apply(FTable.WithSeverity(FRulesJson, FRows[mRow].Id, ASeverity));
-  ShowDetails;
-end;
-
 function TAtlasRulesEditor.SetRuleSeverity(const AId, ASeverity: string): Boolean;
 var
   mRow: Integer;
@@ -1435,6 +1448,33 @@ end;
 function TAtlasRulesEditor.HasRule(const AId: string): Boolean;
 begin
   Result := RowOf(AId) >= 0;
+end;
+
+function TAtlasRulesEditor.SetRuleOption(const AId, AOption, AValueJson: string): Boolean;
+var
+  mRow: Integer;
+  mJson: string;
+  mOption: TAtlasRuleOption;
+begin
+  mRow := RowOf(AId);
+  Result := mRow >= 0;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mJson := AValueJson;
+  for mOption in FRows[mRow].Options do
+  begin
+    if SameText(mOption.Name, AOption) and (mOption.DefaultJson = AValueJson) then
+    begin
+      mJson := '';
+    end;
+  end;
+  Apply(FTable.WithOption(FRulesJson, AId, AOption, mJson));
+  if mRow = SelectedRow then
+  begin
+    ShowDetails;
+  end;
 end;
 
 function TAtlasRulesEditor.EnableRule(const AId: string): Boolean;
