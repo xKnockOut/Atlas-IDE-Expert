@@ -9,6 +9,7 @@
 // - Beenden: WM_CLOSE, nach 2 s TerminateProcess. Gelingt es nicht, bricht der Compile mit
 //   Grund ab, statt erst am Ende zu scheitern.
 // - Package: Hinweis in der Gruppe Atlas des Meldungsfensters mit den Prozessen.
+// - Schritt „Laufendes Programm“ für die Schrittübersicht (#2302), wenn ein Programm lief.
 // Nur im Hauptthread (BeforeCompile der IDE).
 
 interface
@@ -34,17 +35,26 @@ uses
   Atlas.IDE.Build.RunningProgram.Processes,
   Atlas.IDE.Build.RunningProgram.Hosting.Debugger,
   Atlas.IDE.Build.RunningProgram.Hosting.Prompt,
+  Atlas.IDE.Build.RunningProgram.Hosting.Steps,
   Atlas.IDE.Build.RunningProgram.Hosting.Texts;
 
 type
   TParticipant = class(TAtlasCompileParticipant)
   private
     FMessage: TProc<string>;
-    class function Stop(const APlan: TAtlasRunningProgramPlan; out AReason: string): Boolean; static;
-    class function Ask(const APlan: TAtlasRunningProgramPlan; out AReason: string): Boolean; static;
+    /// <summary>Schritt des letzten Compiles (#2302); FHasStep = noch nicht abgeholt.</summary>
+    FStep: TAtlasBuildStep;
+    FHasStep: Boolean;
+    function Stop(const APlan: TAtlasRunningProgramPlan; out AReason: string): Boolean;
+    function Ask(const APlan: TAtlasRunningProgramPlan; out AReason: string): Boolean;
+    /// <summary>Gilt build.stopRunningProgram für diesen Compile? Sonst gibt es nichts zu melden.</summary>
+    class function Applies(const AProject: TAtlasCompileProject): Boolean; static;
+    procedure Note(const AStep: TAtlasBuildStep);
   public
     constructor Create(const AMessage: TProc<string>);
     function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; override;
+    function StepReport(const AProject: TAtlasCompileProject; ARan: Boolean; out AStep: TAtlasBuildStep): Boolean;
+      override;
   end;
 
 /// <summary>build.stopRunningProgram auf always stellen (Antwort „Immer“).</summary>
@@ -65,6 +75,36 @@ begin
   FMessage := AMessage;
 end;
 
+class function TParticipant.Applies(const AProject: TAtlasCompileProject): Boolean;
+begin
+  Result := (TAtlasRunningProgram.ModeOf(TAtlasSettings.Current.BuildStopRunningProgram) <>
+    TAtlasStopRunningMode.Never) and (Trim(AProject.OutputFile) <> '');
+end;
+
+procedure TParticipant.Note(const AStep: TAtlasBuildStep);
+begin
+  FStep := AStep;
+  FHasStep := True;
+end;
+
+function TParticipant.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
+  out AStep: TAtlasBuildStep): Boolean;
+begin
+  AStep := Default(TAtlasBuildStep);
+  if ARan then
+  begin
+    Result := FHasStep;
+    AStep := FStep;
+    FHasStep := False;
+    Exit;
+  end;
+  Result := Applies(AProject);
+  if Result then
+  begin
+    AStep := TAtlasRunningProgramSteps.NotRun;
+  end;
+end;
+
 function TParticipant.CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
 var
   mMode: TAtlasStopRunningMode;
@@ -73,11 +113,12 @@ var
 begin
   AReason := '';
   Result := False;
-  mMode := TAtlasRunningProgram.ModeOf(TAtlasSettings.Current.BuildStopRunningProgram);
-  if (mMode = TAtlasStopRunningMode.Never) or (Trim(AProject.OutputFile) = '') then
+  FHasStep := False;
+  if not Applies(AProject) then
   begin
     Exit;
   end;
+  mMode := TAtlasRunningProgram.ModeOf(TAtlasSettings.Current.BuildStopRunningProgram);
   if TAtlasRunningProgram.IsPackage(AProject.OutputFile) then
   begin
     mRunning := TAtlasIdeRunningProcesses.LoadingModule(AProject.OutputFile);
@@ -96,12 +137,15 @@ begin
     TAtlasRunningProgramAction.Stop:
       Result := Stop(mPlan, AReason);
     TAtlasRunningProgramAction.Notice:
-      FMessage(TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.PackageLoaded,
-        [mPlan.ProgramName, mPlan.ProcessNames]));
+      begin
+        FMessage(TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.PackageLoaded,
+          [mPlan.ProgramName, mPlan.ProcessNames]));
+        Note(TAtlasRunningProgramSteps.Package(mPlan.ProgramName, mPlan.ProcessNames));
+      end;
   end;
 end;
 
-class function TParticipant.Stop(const APlan: TAtlasRunningProgramPlan; out AReason: string): Boolean;
+function TParticipant.Stop(const APlan: TAtlasRunningProgramPlan; out AReason: string): Boolean;
 var
   mProcess: TAtlasRunningProcess;
 begin
@@ -111,13 +155,15 @@ begin
     if not TAtlasIdeRunningProcesses.Stop(mProcess.Pid, TAtlasRunningProgram.cGraceMs) then
     begin
       AReason := TAtlasRunningProgramTexts.Fmt(TAtlasRunningProgramTextId.NotStopped, [mProcess.Name, mProcess.Pid]);
+      Note(TAtlasRunningProgramSteps.NotStopped(AReason));
       Exit(True);
     end;
   end;
+  Note(TAtlasRunningProgramSteps.Stopped(APlan.ProgramName));
   Result := False;
 end;
 
-class function TParticipant.Ask(const APlan: TAtlasRunningProgramPlan; out AReason: string): Boolean;
+function TParticipant.Ask(const APlan: TAtlasRunningProgramPlan; out AReason: string): Boolean;
 begin
   AReason := '';
   case TAtlasRunningPrompt.Ask(APlan.ProgramName, APlan.ProcessNames) of
@@ -130,6 +176,7 @@ begin
       end;
   else
     // Nein: der Build läuft wie bisher.
+    Note(TAtlasRunningProgramSteps.Kept(APlan.ProgramName));
     Result := False;
   end;
 end;

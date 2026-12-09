@@ -62,6 +62,8 @@ type
     procedure SeriesSubjectAndShuffleNames;
     [Test]
     procedure BenchmarkNamesOfChosenNodes;
+    [Test]
+    procedure TraceStepsAreOnePerFixture;
   end;
 
   [TestFixture]
@@ -90,6 +92,7 @@ uses
   Atlas.IDE.Tests.Testing.Flaky,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Series,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Explorer,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
@@ -626,6 +629,41 @@ begin
   Assert.AreEqual(0, Integer(Length(mNames)), 'ein Test ohne die Kategorie');
   mNames := TAtlasTestExplorerChoice.BenchmarkNames(mUnits, mNodes, TArray<Integer>.Create(cBenchUnit), 'Messung');
   Assert.AreEqual(0, Integer(Length(mNames)), 'andere Kategorie');
+end;
+
+procedure TAtlasTestExplorerChoiceTests.TraceStepsAreOnePerFixture;
+const
+  cUnitNode = 0;
+  cBenchFast = 3;
+  cBenchSlow = 2;
+  cOtherRun = 5;
+  cOtherFixture = 4;
+var
+  mUnits: TArray<TAtlasTestUnitInput>;
+  mNodes: TArray<TAtlasTestNode>;
+  mSteps: TArray<TAtlasTraceStep>;
+  mGroups: TArray<TArray<string>>;
+begin
+  mUnits := TArray<TAtlasTestUnitInput>.Create(Default(TAtlasTestUnitInput));
+  mUnits[0].FileName := cFile;
+  mUnits[0].Found := TDUnitXSource.Scan(TArray<string>.Create('unit Demo.Bench;', 'interface', 'type',
+    '  [TestFixture]', '  TBench = class', '  public', '    [Test]', '    procedure Slow;', '    [Test]',
+    '    procedure Fast;', '  end;', '  [TestFixture]', '  TOther = class', '  public', '    [Test]',
+    '    procedure Run;', '  end;', 'implementation', 'end.'));
+  mNodes := TAtlasTestExplorer.Build(mUnits, nil);
+  mSteps := TAtlasTestExplorerChoice.TraceSteps(mUnits, mNodes, TArray<Integer>.Create(cUnitNode), mGroups);
+  Assert.AreEqual(2, Integer(Length(mSteps)), 'eine Testunit bringt alle ihre Fixtures');
+  Assert.AreEqual('Demo.Bench.TBench', mSteps[0].Caption);
+  Assert.AreEqual('Demo.Bench.TOther', mSteps[1].Caption);
+  Assert.AreEqual(cFile, mSteps[0].FileName, 'Sprungziel ist die Datei der Testunit');
+  mSteps := TAtlasTestExplorerChoice.TraceSteps(mUnits, mNodes, TArray<Integer>.Create(cBenchFast, cBenchSlow),
+    mGroups);
+  Assert.AreEqual(1, Integer(Length(mSteps)), 'zwei Tests einer Fixture sind ein Schritt');
+  Assert.AreEqual(1, Integer(Length(mGroups)));
+  mSteps := TAtlasTestExplorerChoice.TraceSteps(mUnits, mNodes, TArray<Integer>.Create(cOtherRun, cOtherFixture,
+    cUnitNode), mGroups);
+  Assert.AreEqual(2, Integer(Length(mSteps)), 'ohne doppelte');
+  Assert.AreEqual('Demo.Bench.TOther', mSteps[0].Caption, 'in der Reihenfolge der Auswahl');
 end;
 
 { TAtlasTestExplorerLayoutTests }

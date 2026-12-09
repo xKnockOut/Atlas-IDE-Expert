@@ -80,7 +80,7 @@ begin
     Assert.AreEqual('C:\p\A.dproj', mGate.Project.FileName);
     Assert.IsTrue(mGate.Finish(True, 40), 'bestanden: neu bauen');
     Assert.IsFalse(mGate.Running);
-    Assert.AreEqual<TAtlasTaskPreBuildAction>(TAtlasTaskPreBuildAction.None,
+    Assert.AreEqual<TAtlasTaskPreBuildAction>(TAtlasTaskPreBuildAction.Passed,
       mGate.Decide(A, True, True, 50), 'Freischein');
     Assert.AreEqual<TAtlasTaskPreBuildAction>(TAtlasTaskPreBuildAction.StartAndCancel, mGate.Decide(A, True, True, 60),
       'der Freischein gilt einmal');

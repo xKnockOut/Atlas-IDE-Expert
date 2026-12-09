@@ -324,6 +324,19 @@ With the diagnostic mode on, *Atlas diagnostics* shows what in Atlas is slow rig
 - *Pause*, *Reset* and *Copy report* (without source code and file names)
 - Switched off, no measuring point runs
 
+<a id="analyze-diagnostic-package"></a>
+### Analyzing the diagnostic package (#3636)
+
+The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of “Report a problem” (ZIP) or in `atlas.log` (example: “Analyze the diagnostic package `atlas-diagnose.zip`”):
+
+- Hangs are grouped by cause, longest total time first: per group the count, total and longest time, the Atlas activity and the Atlas frames or IDE module the hang was in.
+- Each group gets a verdict: *new*, *known (#issue)*, *fixed in version x* (if the package is older: “gone after the update”; if the cause still shows in a package from that version on, the analysis says so) or *not Atlas* (open IDE menu, message loop hook, waits inside IDE parts).
+- The section “Not solvable in Atlas” collects the causes in the IDE and the environment; entries without an Atlas caller get a hint on how to narrow them down.
+- The verdicts come from `known-hangs.json`, which every release ships next to `AtlasServer` (source `Setup/known-hangs.json`, schema `schemas/known-hangs.schema.json`, checked by `Tools/Check-KnownHangs.ps1`). If the file is broken or missing, the analysis runs without verdicts and names the reason.
+- Routines in Atlas frames are recognized only with the symbols of the package's version (map file, arguments `map`, `exe` or `project`); without them the analysis assigns by activity and module and says so.
+- The output contains nothing the package does not already contain: no window names, paths or user names (#1478).
+- A new known cause goes into `Setup/known-hangs.json`: `id`, `origin` (`atlas`, `ide`, `environment`), how to recognize it (`activity`, `routines`, `module`), `issue`, `fixedIn` (only for `atlas`) and title and explanation in German and English; if several entries match, the first one wins.
+
 ## Files
 
 - **Silent reload** of files changed outside the IDE

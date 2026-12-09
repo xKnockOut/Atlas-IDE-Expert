@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "hangs": [
+    {
+      "id": "ide-menu-open",
+      "origin": "ide",
+      "module": "vclactnband",
+      "title": "Offenes Menü der IDE",
+      "titleEn": "Open IDE menu",
+      "explanation": "Ein offenes Menü der IDE (Hauptmenü oder Kontextmenü) nimmt nur Eingaben entgegen und lässt die Messnachricht des Wächters liegen. Bis 2.3.2 zählte das als Hänger, seit 2.3.3 prüft der Wächter mit einer gesendeten Nachricht. Taucht dieser Hänger in einem neueren Paket auf, wartet die IDE selbst im Menü; in Atlas lässt sich nichts daran ändern.",
+      "explanationEn": "An open IDE menu (main menu or context menu) only takes input and leaves the watchdog's measuring message lying. Up to 2.3.2 this counted as a hang; since 2.3.3 the watchdog checks with a sent message. If this hang shows up in a newer package, the IDE itself is waiting in the menu; nothing in Atlas can change that."
+    },
+    {
+      "id": "message-loop-hook",
+      "origin": "ide",
+      "routines": ["LoopProc"],
+      "issue": 3504,
+      "title": "Haken der Nachrichtenschleifen im Stapel",
+      "titleEn": "Message loop hook on the stack",
+      "explanation": "Der Haken, der die Nachrichtenschleifen der IDE misst, läuft bei jeder gesendeten Nachricht. Seine Rücksprungadressen bleiben als Reste im Stapel liegen. Bis 2.4.0-rc.1 stand der Hänger deshalb als „Atlas im Aufrufstapel“, obwohl die IDE selbst wartete (zum Beispiel beim Öffnen eines großen Formulars). Seit 2.4.0-rc.1 zählt der Haken nicht mehr als Atlas-Rahmen.",
+      "explanationEn": "The hook that measures the IDE's message loops runs on every sent message. Its return addresses linger as remnants on the stack. Up to 2.4.0-rc.1 the hang was therefore shown as \"Atlas on the call stack\" although the IDE itself was waiting (for example while opening a large form). Since 2.4.0-rc.1 the hook no longer counts as an Atlas frame."
+    },
+    {
+      "id": "unit-relations-all-levels",
+      "origin": "atlas",
+      "routines": ["UnitRelations.Hosting.Frame.AddEntries"],
+      "issue": 3603,
+      "fixedIn": "2.4.0-rc.2",
+      "title": "Unit-Beziehungen mit „alle Ebenen“",
+      "titleEn": "Unit relations with \"all levels\"",
+      "explanation": "Mit „alle Ebenen“ legte das Fenster die Knoten aller Ebenen auf einmal an und hielt die IDE in großen Projekten bis zu 30 Sekunden an. Seit 2.4.0-rc.2 entstehen die tieferen Ebenen erst beim Aufklappen.",
+      "explanationEn": "With \"all levels\" the window created the nodes of every level at once and held the IDE up for as long as 30 seconds in large projects. Since 2.4.0-rc.2 the deeper levels are created when they are expanded."
+    }
+  ]
+}

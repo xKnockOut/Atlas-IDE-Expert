@@ -1,15 +1,16 @@
 ﻿unit Atlas.IDE.Rules.Shell.ServerServices;
 
 // Dienste von Base mit Befehlen an den Server für die Features des Moduls Prüfregeln (#3093): Marke „Wer gibt das
-// frei?“ (#1877) und Sammelkorrektur (#1352). Befehle sind an den Scope des Moduls gebunden: Antworten kommen im
-// Hauptthread und nur, solange das Modul angemeldet ist (Regel 3).
+// frei?“ (#1877), Sammelkorrektur (#1352) und „Fehlalarm melden …“ (#2604). Befehle sind an den Scope des Moduls
+// gebunden: Antworten kommen im Hauptthread und nur, solange das Modul angemeldet ist (Regel 3).
 
 interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Rules.Ownership.Hosting.Hints,
-  Atlas.IDE.Rules.BulkFix.Adapters.Fixer;
+  Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
+  Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
 
 type
   TAtlasRulesServerServices = class
@@ -18,14 +19,24 @@ type
     class function Ownership(const AScope: IAtlasModuleScope): TAtlasOwnershipServices; static;
     /// <summary>Sammelkorrektur (#1352); Befehle über AScope.</summary>
     class function BulkFix(const AScope: IAtlasModuleScope): TAtlasBulkFixServices; static;
+    /// <summary>„Fehlalarm melden …“ (#2604); Befehle über AScope.</summary>
+    class function FalseAlarm(const AScope: IAtlasModuleScope): TAtlasFalseAlarmServices; static;
   end;
 
 implementation
 
 uses
+  Winapi.Windows,
+  Winapi.ShellAPI,
   System.SysUtils,
   System.Types,
+  System.IOUtils,
+  Vcl.Clipbrd,
+  Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.Package,
+  Atlas.Plugin.Product.Version,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.WorkspacePlan,
@@ -38,7 +49,9 @@ uses
   Atlas.IDE.Rules.BulkFix.Contract,
   Atlas.IDE.Rules.BulkFix.Preview,
   Atlas.IDE.Rules.BulkFix.Providers.Preview,
-  Atlas.IDE.Rules.BulkFix.Hosting.Dialog;
+  Atlas.IDE.Rules.BulkFix.Hosting.Dialog,
+  Atlas.IDE.Rules.FalseAlarm.Contract,
+  Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog;
 
 procedure HostMessage(AText: string);
 begin
@@ -113,6 +126,94 @@ begin
     TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits), AAction).Error;
 end;
 
+{ Fehlalarm melden }
+
+function FalseAlarmAsk(const AScope: IAtlasModuleScope): TAtlasFalseAlarmAsk;
+var
+  mScope: IAtlasModuleScope;
+begin
+  mScope := AScope;
+  Result :=
+    function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
+    begin
+      Result := TAtlasIdeHost.RunServerCommandAsync(mScope, TAtlasFeature.Problems, ACommand, AArgumentsJson,
+        ATimeoutMs, ADone);
+    end;
+end;
+
+function FalseAlarmEnabled: Boolean;
+begin
+  Result := TAtlasIdeSettings.Current.ProblemsReportFalseAlarm;
+end;
+
+function FalseAlarmTopFile: string;
+begin
+  Result := TAtlasEditorBuffer.TopFileName;
+end;
+
+function FalseAlarmVersion: string;
+begin
+  Result := TAtlasPluginVersion.cVersion;
+end;
+
+/// <summary>Seite für neue Issues; ist die Einstellung keine Webadresse, die Vorgabe.</summary>
+function FalseAlarmReportUrl: string;
+begin
+  Result := TAtlasIdeSettings.Current.WelcomePageHelpReportUrl;
+  if not TAtlasDiagnosticPackage.IsWebUrl(Result) then
+  begin
+    Result := TAtlasPluginSettings.cDefaultHelpReportUrl;
+  end;
+end;
+
+procedure FalseAlarmCopy(AText: string);
+begin
+  Clipboard.AsText := AText;
+end;
+
+procedure FalseAlarmOpen(AUrl: string);
+begin
+  // Nur Webadressen; der Dialog hat sie schon geprüft.
+  if TAtlasDiagnosticPackage.IsWebUrl(AUrl) then
+  begin
+    ShellExecute(0, 'open', PChar(AUrl), nil, nil, SW_SHOWNORMAL);
+  end;
+end;
+
+/// <summary>Text in eine Datei nach Wahl des Nutzers (UTF-8 ohne BOM); der Pfad, '' ohne Wahl.</summary>
+function FalseAlarmSave(AName, AText: string): string;
+var
+  mDialog: TSaveDialog;
+begin
+  Result := '';
+  mDialog := TSaveDialog.Create(nil);
+  try
+    mDialog.FileName := AName;
+    mDialog.DefaultExt := 'md';
+    mDialog.Filter := 'Markdown|*.md';
+    mDialog.Options := [ofOverwritePrompt, ofPathMustExist, ofHideReadOnly];
+    if mDialog.Execute then
+    begin
+      TFile.WriteAllBytes(mDialog.FileName, TEncoding.UTF8.GetBytes(AText));
+      Result := mDialog.FileName;
+    end;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+/// <summary>Dialog mit Zwischenablage, Datei und Browser dieses Rechners.</summary>
+procedure FalseAlarmShow(const ASession: TAtlasFalseAlarmSession);
+var
+  mActions: TAtlasFalseAlarmActions;
+begin
+  mActions := Default(TAtlasFalseAlarmActions);
+  mActions.CopyText := FalseAlarmCopy;
+  mActions.SaveText := FalseAlarmSave;
+  mActions.OpenUrl := FalseAlarmOpen;
+  TAtlasFalseAlarmDialog.Execute(ASession, mActions);
+end;
+
 { TAtlasRulesServerServices }
 
 class function TAtlasRulesServerServices.Ownership(const AScope: IAtlasModuleScope): TAtlasOwnershipServices;
@@ -132,6 +233,18 @@ begin
   Result.Message := HostMessage;
   Result.Confirm := BulkFixConfirm;
   Result.Apply := BulkFixApply;
+end;
+
+class function TAtlasRulesServerServices.FalseAlarm(const AScope: IAtlasModuleScope): TAtlasFalseAlarmServices;
+begin
+  Result := Default(TAtlasFalseAlarmServices);
+  Result.Ask := FalseAlarmAsk(AScope);
+  Result.Message := HostMessage;
+  Result.Show := FalseAlarmShow;
+  Result.TopFile := FalseAlarmTopFile;
+  Result.Version := FalseAlarmVersion;
+  Result.ReportUrl := FalseAlarmReportUrl;
+  Result.Enabled := FalseAlarmEnabled;
 end;
 
 end.

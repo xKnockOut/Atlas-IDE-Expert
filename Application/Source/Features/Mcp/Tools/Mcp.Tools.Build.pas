@@ -51,9 +51,14 @@ type
 const
   cTexts: array[TMcpBuildText] of TAtlasText = (
     (De: 'Ergebnis des letzten Builds, den der Benutzer in der IDE gestartet hat: Erfolg, Art, Zeitpunkt, Dauer, ' +
-    'Projekt, Konfiguration, Plattform und alle Compilermeldungen mit Datei, Zeile, Spalte, Code und Text.';
+    'Projekt, Konfiguration, Plattform und alle Compilermeldungen mit Datei, Zeile, Spalte, Code und Text. ' +
+    'steps nennt den Ablauf (Programm beenden, Aufgaben, Prüfung vor dem Compile, Release-Wächter, Compile) mit ' +
+    'Ergebnis und Dauer je Schritt; result cancelled mit reason heißt: Ein Schritt hat den Build vor dem Compile ' +
+    'abgebrochen.';
     En: 'Result of the last build the user started in the IDE: success, kind, time, duration, project, ' +
-    'configuration, platform and all compiler messages with file, line, column, code and text.'),
+    'configuration, platform and all compiler messages with file, line, column, code and text. steps lists the ' +
+    'run (stop program, tasks, check before compile, release guard, compile) with result and duration per step; ' +
+    'result cancelled with reason means a step cancelled the build before the compile.'),
     (De: 'Projekt (Name oder .dproj) zum Filtern; leer = letzter Build';
     En: 'Project (name or .dproj) to filter by; empty = last build'),
     (De: 'Baut ein Projekt in der laufenden RAD-Studio-IDE über das Atlas-Plugin (#261), auch ohne ' +
