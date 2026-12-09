@@ -170,6 +170,7 @@ begin
   Assert.AreEqual(20, ASettings.TestsRepeatCount, 'N-mal ausführen: Vorgabe 20 (#1782)');
   Assert.IsTrue(ASettings.TestsFlaky, 'wackelnde Tests standardmäßig an (#1773)');
   Assert.AreEqual(10, ASettings.TestsFlakyRuns, 'zehn Läufe je Test (#1773)');
+  Assert.AreEqual(7, ASettings.TestsBenchmarkRuns, 'sieben Läufe je Benchmark-Messung (#2622)');
   Assert.IsFalse(ASettings.TestsMutation, 'Mutationslauf standardmäßig aus, experimentell (#1460)');
   Assert.IsTrue(ASettings.TestsMutationMarks, 'Symbole des Mutationslaufs standardmäßig an (#1460)');
   Assert.AreEqual(60, ASettings.TestsMutationTimeoutSec, '60 s je Mutant (#1460)');
@@ -420,6 +421,7 @@ begin
   ASettings.TestsRepeatCount := 50;
   ASettings.TestsFlaky := False;
   ASettings.TestsFlakyRuns := 20;
+  ASettings.TestsBenchmarkRuns := 12;
   ASettings.TestsMutation := True;
   ASettings.TestsMutationMarks := False;
   ASettings.TestsMutationTimeoutSec := 30;
@@ -648,6 +650,7 @@ begin
   Assert.AreEqual(50, ALoaded.TestsRepeatCount, 'tests.repeat.count (#1782)');
   Assert.IsFalse(ALoaded.TestsFlaky, 'tests.flaky (#1773)');
   Assert.AreEqual(20, ALoaded.TestsFlakyRuns, 'tests.flaky.runs (#1773)');
+  Assert.AreEqual(12, ALoaded.TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
   Assert.IsTrue(ALoaded.TestsMutation, 'tests.mutation (#1460)');
   Assert.IsFalse(ALoaded.TestsMutationMarks, 'tests.mutation.marks (#1460)');
   Assert.AreEqual(30, ALoaded.TestsMutationTimeoutSec, 'tests.mutation.timeoutSec (#1460)');
@@ -1194,6 +1197,13 @@ begin
   ASettings.TestsFlakyRuns := 500;
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsFlakyRuns, ASettings.TestsFlakyRuns);
+  // tests.benchmark.runs (#2622): 3 bis 50.
+  ASettings.TestsBenchmarkRuns := 1;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinTestsBenchmarkRuns, ASettings.TestsBenchmarkRuns);
+  ASettings.TestsBenchmarkRuns := 500;
+  ASettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsBenchmarkRuns, ASettings.TestsBenchmarkRuns);
   // tests.boundaryCases.maxCases (#2173): 1 bis 200.
   ASettings.TestsBoundaryMax := 0;
   ASettings.Normalize;

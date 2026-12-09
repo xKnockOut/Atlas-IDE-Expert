@@ -38,6 +38,12 @@ type
     procedure KeysAreParsed;
     [Test]
     procedure BeforeBuildFollowsTaskThenGlobalForChecks;
+    /// <summary>runOn und files (#2299): Vorgabe von Hand, Masken getrimmt, leere fallen weg.</summary>
+    [Test]
+    procedure RunOnAndFilesAreRead;
+    /// <summary>Unbekanntes runOn und falsche Masken werden gemeldet; die Aufgabe bleibt, von Hand (#2299).</summary>
+    [Test]
+    procedure InvalidRunOnAndFilesAreReported;
   end;
 
 implementation
@@ -311,6 +317,42 @@ begin
   Assert.AreEqual(0, Integer(TAtlasTasks.ParseKey('Shift+A')));
   Assert.AreEqual(0, Integer(TAtlasTasks.ParseKey('')));
   Assert.AreEqual(0, Integer(TAtlasTasks.ParseKey('F25')));
+end;
+
+procedure TAtlasTaskDefinitionsTests.RunOnAndFilesAreRead;
+var
+  mTasks: TAtlasTaskDefinitions;
+  mIssues: TAtlasTaskIssues;
+begin
+  mIssues := nil;
+  mTasks := TAtlasTasks.Parse('{"tasks":[{"name":"Prüfung","command":"a","runOn":"SAVE",' +
+    '"files":["Packages/**/*.pas"," !**/Tests/** ","",""]},{"name":"Hand","command":"b"},' +
+    '{"name":"Ausdrücklich","command":"c","runOn":"manual"}]}', TAtlasTaskOrigin.Project, mIssues);
+  Assert.AreEqual('', IssueList(mIssues));
+  Assert.AreEqual(3, Integer(Length(mTasks)));
+  Assert.AreEqual<TAtlasTaskRunOn>(TAtlasTaskRunOn.Save, mTasks[0].RunOn, 'Groß-/Kleinschreibung egal');
+  Assert.AreEqual(2, Integer(Length(mTasks[0].Files)));
+  Assert.AreEqual('Packages/**/*.pas', mTasks[0].Files[0]);
+  Assert.AreEqual('!**/Tests/**', mTasks[0].Files[1], 'getrimmt, leere fallen weg');
+  Assert.AreEqual<TAtlasTaskRunOn>(TAtlasTaskRunOn.Manual, mTasks[1].RunOn, 'Vorgabe');
+  Assert.AreEqual(0, Integer(Length(mTasks[1].Files)), 'Vorgabe der Masken kommt von TAtlasTaskMasks');
+  Assert.AreEqual<TAtlasTaskRunOn>(TAtlasTaskRunOn.Manual, mTasks[2].RunOn);
+end;
+
+procedure TAtlasTaskDefinitionsTests.InvalidRunOnAndFilesAreReported;
+var
+  mTasks: TAtlasTaskDefinitions;
+  mIssues: TAtlasTaskIssues;
+begin
+  mIssues := nil;
+  mTasks := TAtlasTasks.Parse('{"tasks":[{"name":"A","command":"a","runOn":"watch"},' +
+    '{"name":"B","command":"b","runOn":"save","files":"**/*.pas"},' +
+    '{"name":"C","command":"c","runOn":"save","files":["**/*.pas",3,true]}]}', TAtlasTaskOrigin.Project, mIssues);
+  Assert.AreEqual('A RunOnValue watch|B FilesType|C FilesValue|C FilesValue', IssueList(mIssues));
+  Assert.AreEqual(3, Integer(Length(mTasks)), 'die Aufgaben bleiben');
+  Assert.AreEqual<TAtlasTaskRunOn>(TAtlasTaskRunOn.Manual, mTasks[0].RunOn, 'unbekannt: von Hand');
+  Assert.AreEqual<TAtlasTaskRunOn>(TAtlasTaskRunOn.Save, mTasks[2].RunOn);
+  Assert.AreEqual(1, Integer(Length(mTasks[2].Files)), 'nur die Textmaske');
 end;
 
 procedure TAtlasTaskDefinitionsTests.BeforeBuildFollowsTaskThenGlobalForChecks;

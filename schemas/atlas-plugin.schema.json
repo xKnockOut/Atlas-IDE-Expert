@@ -2242,6 +2242,21 @@
       "x-captionEn": "Runs kept per test",
       "x-issue": "#1773"
     },
+    "TestsBenchmarkRuns": {
+      "description": "Läufe je Benchmark-Messung nach dem Aufwärmlauf (3 bis 50): „Benchmark messen“ an der Testlinse eines Tests oder einer Fixture mit der Kategorie aus tests.benchmark.category (atlas.json, Vorgabe Benchmark) startet das Testprogramm einmal zum Aufwärmen und dann so oft nacheinander (ohne neuen Build); Atlas wertet die Dauer je Test aus dem Bericht aus (Median, Streuung, kleinster und größter Wert, Ausreißer) und vergleicht mit dem letzten gespeicherten Ergebnis eines anderen Commits.",
+      "type": "integer",
+      "default": 7,
+      "minimum": 3,
+      "maximum": 50,
+      "x-key": "tests.benchmark.runs",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Zahl",
+      "x-caption": "Läufe je Benchmark-Messung",
+      "x-captionEn": "Runs per benchmark measurement",
+      "x-issue": "#2622"
+    },
     "TestsWindow": {
       "description": "Andockbares Fenster „Atlas-Tests“ (Ansicht › Atlas, Atlas-Menü, Befehlspalette) mit allen Tests des Testprojekts: Baum Testunit › Fixture › Test › Fall mit Stand (grün, rot, gelb, grau für nicht gelaufen bzw. veraltet), Zählern und Dauer, Filtern, Suche und Mehrfachauswahl zum Ausführen oder Debuggen; unten Meldung, erwartet, erhalten und Stacktrace mit anklickbaren Zeilen. Aus: kein Menüeintrag, das Fenster wird nicht wiederhergestellt.",
       "type": "boolean",
@@ -4023,6 +4038,19 @@
       "x-control": "Kontrollkästchen",
       "description": "Die Willkommensseite bietet bei einem Projekt mit Skripten (Tools, Scripts, Build, Wurzel) oder CI-Schritten, aber ohne Projektaufgaben, die Schnellaktion „Aufgaben einrichten …“ an. Der Befehl „Projektaufgaben einrichten …“ gilt immer",
       "x-issue": "#2298"
+    },
+    "TasksRunOnSave": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "taskRunner.runOnSave",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "taskRunner.enabled",
+      "x-caption": "Aufgaben nach dem Speichern",
+      "x-captionEn": "Tasks after saving",
+      "x-control": "Kontrollkästchen",
+      "description": "Aufgaben mit runOn \"save\" in der atlas.json starten 2 s nach dem Speichern einer Datei, die auf ihre Masken (files) passt; läuft die Aufgabe schon, wird sie abgebrochen und neu gestartet. Nicht während eines Builds, des Debuggers oder einer Compilerprüfung; Vorgemerktes läuft danach einmal. Aus = nur von Hand",
+      "x-issue": "#2299"
     },
     "BuildSummary": {
       "type": "boolean",

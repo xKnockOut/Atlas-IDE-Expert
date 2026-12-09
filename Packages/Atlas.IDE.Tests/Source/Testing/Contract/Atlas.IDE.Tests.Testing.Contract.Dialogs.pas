@@ -9,6 +9,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  Atlas.IDE.Tests.Testing.Contract.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -45,6 +46,8 @@ type
       out AFileReport: Boolean): Boolean;
     /// <summary>Langsamste Tests; Index der gewählten Zeile in ARows, sonst -1.</summary>
     function Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+    /// <summary>Ergebnis einer Benchmark-Messung (#2622): Tabelle mit Median, Streuung und Vergleich.</summary>
+    procedure Benchmark(const AView: TAtlasBenchmarkView);
     /// <summary>Grenzfälle wählen; ATodayLocked sperrt „Heutiges Ergebnis“ (kein Testprojekt). Die gewählten
     /// Fälle in ACases.</summary>
     function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
