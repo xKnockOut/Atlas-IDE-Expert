@@ -175,6 +175,10 @@ type
       const AStyle: TFormatStyle; ATryFinally: Boolean): TArray<TCodeAction>;
     /// <summary>Alle sicheren Korrekturen in einer Aktion; False ohne.</summary>
     function FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean;
+    /// <summary>Überblick über die Datei (#2571): wie viele der angezeigten Treffer (ohne die der Baseline) FixAll
+    /// korrigiert und wie viele die Baseline abzieht. False, solange die Treffer des Texts nicht vorliegen.
+    /// </summary>
+    function UnitSummary(const ADocument: ITextDocument; out AFixable, ABaselined: Integer): Boolean;
     /// <summary>Befund als Auftrag für KI-Assistenten (#158, #2570).</summary>
     function Prompt(const AFinding: TRuleFinding; const AFileName, AText: string): string;
     /// <summary>Index des Umfelds; nil ohne.</summary>
