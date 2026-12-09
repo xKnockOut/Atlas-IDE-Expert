@@ -1096,6 +1096,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Parts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreValues.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Exchange.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Memory.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.ServerEdits.Tests.pas"/>
@@ -1289,6 +1290,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Completion.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Debug.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.StickyScroll.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.UnitSearch.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.General.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Highlighting.pas"/>

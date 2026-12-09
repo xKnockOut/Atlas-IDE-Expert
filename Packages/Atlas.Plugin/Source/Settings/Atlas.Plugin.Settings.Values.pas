@@ -23,6 +23,7 @@ uses
   Atlas.Plugin.Settings.Values.Completion,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.Values.Editor,
+  Atlas.Plugin.Settings.Values.Editor.StickyScroll,
   Atlas.Plugin.Settings.Values.Editor.UnitSearch,
   Atlas.Plugin.Settings.Values.General,
   Atlas.Plugin.Settings.Values.Highlighting,
@@ -116,9 +117,9 @@ type
     cMaxAssistantsLogMax = Atlas.Plugin.Settings.Values.Build.cMaxAssistantsLogMax;
     cMinDataFlowDepth = Atlas.Plugin.Settings.Values.Editor.cMinDataFlowDepth;
     cMaxDataFlowDepth = Atlas.Plugin.Settings.Values.Editor.cMaxDataFlowDepth;
-    cMinStickyLines = Atlas.Plugin.Settings.Values.Editor.cMinStickyLines;
-    cMaxStickyLines = Atlas.Plugin.Settings.Values.Editor.cMaxStickyLines;
-    cMinStickyBlockLines = Atlas.Plugin.Settings.Values.Editor.cMinStickyBlockLines;
+    cMinStickyLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMinStickyLines;
+    cMaxStickyLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMaxStickyLines;
+    cMinStickyBlockLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMinStickyBlockLines;
     cMinSelectionMatchLength = Atlas.Plugin.Settings.Values.Highlighting.cMinSelectionMatchLength;
     cMaxSelectionMatchLength = Atlas.Plugin.Settings.Values.Highlighting.cMaxSelectionMatchLength;
     cMinSelectionMatches = Atlas.Plugin.Settings.Values.Highlighting.cMinSelectionMatches;
