@@ -32,6 +32,12 @@ type
     /// </summary>
     [Test]
     procedure ReleaseRoundTrip;
+    /// <summary>Vorgaben der Seite des Wächters.</summary>
+    procedure CheckReleaseDefaults(APage: TAtlasSettingsPage);
+    /// <summary>Gespeicherte Werte nach den Änderungen von ReleaseRoundTrip.</summary>
+    procedure CheckReleaseSaved(const ASaved: TAtlasPluginSettings);
+    /// <summary>Seite nach dem Laden der gespeicherten Werte.</summary>
+    procedure CheckReleaseReloaded(APage: TAtlasSettingsPage);
   end;
 
 implementation
@@ -113,28 +119,45 @@ procedure TBuildPipelineSettingsSectionTests.ReleaseRoundTrip;
 var
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
-  mChecks: TAtlasReleaseChecks;
 begin
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
-    Assert.IsTrue(CheckOf(mPage, 'ReleaseGuard').Checked, 'Wächter standardmäßig an');
-    Assert.AreEqual('Release', FRelease.ConfigsEdit.Text);
-    Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.DebugDefine).Checked);
-    Assert.IsNull(FRelease.CheckChoice(TAtlasReleaseCheck.DebugDefine));
-    Assert.IsNull(FRelease.CheckBox(TAtlasReleaseCheck.RangeChecks));
-    Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.RangeChecks).Choice, 'prüfen, Soll aus');
-    // #2301: Optimierung prüft mit Soll an; Laufzeit-Packages haben eine Auswahl mehr („wie Debug“).
-    Assert.AreEqual(2, FRelease.CheckChoice(TAtlasReleaseCheck.Optimization).Choice, 'prüfen, Soll an');
-    Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.DebugDcus).Choice, 'prüfen, Soll aus');
-    Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice, 'prüfen, Soll wie Debug');
-    Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked);
-    Assert.AreEqual('TestInsight.*', FRelease.DebugUnitsEdit.Text);
-    // #2642: Versionsvergleich und DPI ohne Sollwert, Map-Datei mit Sollwert „detailliert“.
-    Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.VersionMatches).Checked);
-    Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.DpiAware).Checked);
-    Assert.AreEqual(2, FRelease.CheckChoice(TAtlasReleaseCheck.MapFile).Choice, 'prüfen: detailliert');
-    Assert.AreEqual('', FRelease.VersionSourceEdit.Text);
+    CheckReleaseDefaults(mPage);
+    CheckOf(mPage, 'ReleaseGuard').Checked := False;
+    FRelease.ConfigsEdit.Text := 'Release; Ship ,ship';
+    FRelease.CheckBox(TAtlasReleaseCheck.OutputFolder).Checked := False;
+    FRelease.CheckChoice(TAtlasReleaseCheck.Assertions).Choice := 0;
+    FRelease.CheckChoice(TAtlasReleaseCheck.StackFrames).Choice := 2;
+    FRelease.CheckChoice(TAtlasReleaseCheck.Optimization).Choice := 1;
+    FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice := 3;
+    FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked := False;
+    FRelease.DebugUnitsEdit.Text := 'TestInsight.*; FastMM4Debug';
+    FRelease.CheckBox(TAtlasReleaseCheck.DpiAware).Checked := False;
+    FRelease.CheckChoice(TAtlasReleaseCheck.MapFile).Choice := 1;
+    FRelease.VersionSourceEdit.Text := ' TAG ';
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    CheckReleaseSaved(mSaved);
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    mPage.LoadFrom(mSaved);
+    Assert.AreEqual(2, ChoiceOf(mPage, 'BuildGate').Choice);
+    Assert.AreEqual('W1035, H2164', EditOf(mPage, 'BuildWarningsAsErrors').Text);
+    Assert.AreEqual('main=block; claude/*=off', EditOf(mPage, 'BuildGateByBranch').Text);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TBuildPipelineSettingsSectionTests.ReleaseRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    CheckReleaseDefaults(mPage);
     CheckOf(mPage, 'ReleaseGuard').Checked := False;
     FRelease.ConfigsEdit.Text := 'Release; Ship ,ship';
     FRelease.CheckBox(TAtlasReleaseCheck.OutputFolder).Checked := False;
@@ -169,21 +192,53 @@ begin
     Assert.AreEqual('tag', mSaved.ReleaseVersionSource);
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
-    Assert.IsFalse(CheckOf(mPage, 'ReleaseGuard').Checked);
-    Assert.AreEqual('Release, Ship', FRelease.ConfigsEdit.Text);
-    Assert.AreEqual(0, FRelease.CheckChoice(TAtlasReleaseCheck.Assertions).Choice);
-    Assert.AreEqual(2, FRelease.CheckChoice(TAtlasReleaseCheck.StackFrames).Choice);
-    Assert.IsFalse(FRelease.CheckBox(TAtlasReleaseCheck.OutputFolder).Checked);
-    Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.Optimization).Choice);
-    Assert.AreEqual(3, FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice);
-    Assert.IsFalse(FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked);
-    Assert.AreEqual('TestInsight.*, FastMM4Debug', FRelease.DebugUnitsEdit.Text);
-    Assert.IsFalse(FRelease.CheckBox(TAtlasReleaseCheck.DpiAware).Checked);
-    Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.MapFile).Choice);
-    Assert.AreEqual('tag', FRelease.VersionSourceEdit.Text);
+    CheckReleaseReloaded(mPage);
   finally
     mPage.Free;
   end;
+end;
+
+procedure TBuildPipelineSettingsSectionTests.CheckReleaseDefaults(APage: TAtlasSettingsPage);
+begin
+  Assert.IsTrue(CheckOf(APage, 'ReleaseGuard').Checked, 'Wächter standardmäßig an');
+  Assert.AreEqual('Release', FRelease.ConfigsEdit.Text);
+  Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.DebugDefine).Checked);
+  Assert.IsNull(FRelease.CheckChoice(TAtlasReleaseCheck.DebugDefine));
+  Assert.IsNull(FRelease.CheckBox(TAtlasReleaseCheck.RangeChecks));
+  Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.RangeChecks).Choice, 'prüfen, Soll aus');
+  // #2301: Optimierung prüft mit Soll an; Laufzeit-Packages haben eine Auswahl mehr („wie Debug“).
+  Assert.AreEqual(2, FRelease.CheckChoice(TAtlasReleaseCheck.Optimization).Choice, 'prüfen, Soll an');
+  Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.DebugDcus).Choice, 'prüfen, Soll aus');
+  Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice, 'prüfen, Soll wie Debug');
+  Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked);
+  Assert.AreEqual('TestInsight.*', FRelease.DebugUnitsEdit.Text);
+  // #2642: Versionsvergleich und DPI ohne Sollwert, Map-Datei mit Sollwert „detailliert“.
+  Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.VersionMatches).Checked);
+  Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.DpiAware).Checked);
+  Assert.AreEqual(2, FRelease.CheckChoice(TAtlasReleaseCheck.MapFile).Choice, 'prüfen: detailliert');
+  Assert.AreEqual('', FRelease.VersionSourceEdit.Text);
+end;
+
+procedure TBuildPipelineSettingsSectionTests.CheckReleaseSaved(const ASaved: TAtlasPluginSettings);
+var
+  mChecks: TAtlasReleaseChecks;
+begin
+end;
+
+procedure TBuildPipelineSettingsSectionTests.CheckReleaseReloaded(APage: TAtlasSettingsPage);
+begin
+  Assert.IsFalse(CheckOf(APage, 'ReleaseGuard').Checked);
+  Assert.AreEqual('Release, Ship', FRelease.ConfigsEdit.Text);
+  Assert.AreEqual(0, FRelease.CheckChoice(TAtlasReleaseCheck.Assertions).Choice);
+  Assert.AreEqual(2, FRelease.CheckChoice(TAtlasReleaseCheck.StackFrames).Choice);
+  Assert.IsFalse(FRelease.CheckBox(TAtlasReleaseCheck.OutputFolder).Checked);
+  Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.Optimization).Choice);
+  Assert.AreEqual(3, FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice);
+  Assert.IsFalse(FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked);
+  Assert.AreEqual('TestInsight.*, FastMM4Debug', FRelease.DebugUnitsEdit.Text);
+  Assert.IsFalse(FRelease.CheckBox(TAtlasReleaseCheck.DpiAware).Checked);
+  Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.MapFile).Choice);
+  Assert.AreEqual('tag', FRelease.VersionSourceEdit.Text);
 end;
 
 initialization

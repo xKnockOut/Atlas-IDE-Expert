@@ -32,6 +32,13 @@ Settings: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.d
 
 Setting: `build.summary`
 
+### Delivery on one page
+
+- the command “Check delivery” (`buildPipeline.delivery`, on by default) summarises for the active project what has to be right before a release, with one light per point in the message window, without building
+- points: release options (release guard), version (options against tag or constant, #2642), manifest (DPI awareness), icon (the .ico holds 16, 32, 48 and 256 pixels), resources (no name twice with the same type in an .rc file), deployment (libraries and required files, #2659)
+- lights: ok, hint (unchanged version, missing icon sizes, no DPI awareness), violation, unknown (not readable) and off
+- `buildPipeline.delivery.checks` switches points on or off: `release, version, manifest, icon, resources, deployment`; only the named ones apply, `-icon` switches a point off, empty = all
+
 ### Source state as include file
 
 - with `build.sourceInfo` Atlas writes `<project>.BuildInfo.inc` next to the `.dproj` before `make` and `build` (not for background checks, syntax checks and jobs of AI assistants; name in `build.sourceInfo.file`) (#2628)
