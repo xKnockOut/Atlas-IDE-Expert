@@ -54,6 +54,35 @@ implementation
 
 const
   cInternalCode = 'F2084';
+  cDriveColonPos = 2;
+  cDriveSlashPos = 3;
+  cDcuExtension = '.dcu';
+  cDcuExtensionLength = 4;
+  cNoCode = '-';
+  cCrLf = #13#10;
+  cReportHeader = 'Internal compiler error';
+  cReportMessage = 'Message: ';
+  cReportCode = 'Code: ';
+  cReportUnit = 'Unit: ';
+  cReportCompiler = 'Compiler: ';
+  cReportProject = 'Project: ';
+  cReportConfiguration = 'Configuration: ';
+  cReportPlatform = 'Platform: ';
+  cReportNote = 'The project file (project options) is in this folder. The source code is not included: add the unit ' +
+    'and the files it uses only if you want to.';
+  cFolderProject = 'project';
+  cFolderPrefix = 'InternalError-';
+  cFolderTime = 'yyyymmdd-hhnnss';
+  cRestartHead = '@echo off' + cCrLf + 'chcp 65001 >nul' + cCrLf + 'set /a n=0' + cCrLf + ':wait' + cCrLf;
+  cRestartWait = 'if errorlevel 1 goto start' + cCrLf + 'set /a n+=1' + cCrLf + 'if %n% gtr 180 goto done' + cCrLf +
+    'ping -n 2 127.0.0.1 >nul' + cCrLf + 'goto wait' + cCrLf + ':start' + cCrLf;
+  cTaskPrefix = 'tasklist /fi "PID eq ';
+  cTaskMiddle = '" /fo csv /nh | find """';
+  cTaskTail = '""" >nul';
+  cStartPrefix = 'start "" "';
+  cQuoteSep = '" "';
+  cQuote = '"';
+  cRestartTail = ':done' + cCrLf + 'del "%~f0"' + cCrLf;
 
   cInternalTexts: array[0..1] of string = ('internal error', 'interner fehler'); // german-ok Meldung des Compilers
   cMemoryTexts: array[0..4] of string = (
@@ -125,7 +154,8 @@ end;
 
 function IsAbsolute(const APath: string): Boolean;
 begin
-  Result := (Copy(APath, 1, 2) = '\\') or ((Length(APath) >= 3) and (APath[2] = ':') and (APath[3] = '\'));
+  Result := (Copy(APath, 1, 2) = '\\') or ((Length(APath) >= cDriveSlashPos) and (APath[cDriveColonPos] = ':') and
+    (APath[cDriveSlashPos] = '\'));
 end;
 
 function BatchText(const AText: string): string;
@@ -270,7 +300,7 @@ begin
   for mFile in ADcuFiles do
   begin
     mBase := BaseName(mFile);
-    if not SameText(Copy(mBase, Length(mBase) - 3, 4), '.dcu') then
+    if not SameText(Copy(mBase, Length(mBase) - cDcuExtensionLength + 1, cDcuExtensionLength), cDcuExtension) then
     begin
       Continue;
     end;
@@ -332,19 +362,18 @@ begin
   mCode := AError.Code;
   if mCode = '' then
   begin
-    mCode := '-';
+    mCode := cNoCode;
   end;
   Result :=
-    'Internal compiler error' + #13#10 +
-    'Message: ' + AError.Text + #13#10 +
-    'Code: ' + mCode + #13#10 +
-    'Unit: ' + BaseName(AError.FileName) + #13#10 +
-    'Compiler: ' + ACompiler + #13#10 +
-    'Project: ' + BaseName(AProjectFile) + #13#10 +
-    'Configuration: ' + AConfiguration + #13#10 +
-    'Platform: ' + APlatform + #13#10 + #13#10 +
-    'The project file (project options) is in this folder. The source code is not included: add the unit ' +
-    'and the files it uses only if you want to.' + #13#10;
+    cReportHeader + cCrLf +
+    cReportMessage + AError.Text + cCrLf +
+    cReportCode + mCode + cCrLf +
+    cReportUnit + BaseName(AError.FileName) + cCrLf +
+    cReportCompiler + ACompiler + cCrLf +
+    cReportProject + BaseName(AProjectFile) + cCrLf +
+    cReportConfiguration + AConfiguration + cCrLf +
+    cReportPlatform + APlatform + cCrLf + cCrLf +
+    cReportNote + cCrLf;
 end;
 
 class function TAtlasInternalErrors.ReportFolder(const AUnit: string; ANow: TDateTime): string;
@@ -354,9 +383,9 @@ begin
   mUnit := AUnit;
   if mUnit = '' then
   begin
-    mUnit := 'project';
+    mUnit := cFolderProject;
   end;
-  Result := 'InternalError-' + mUnit + '-' + FormatDateTime('yyyymmdd-hhnnss', ANow);
+  Result := cFolderPrefix + mUnit + '-' + FormatDateTime(cFolderTime, ANow, TFormatSettings.Invariant);
 end;
 
 class function TAtlasInternalErrors.RestartScript(APid: Cardinal; const AIdeExe, AProject: string): string;
@@ -364,21 +393,11 @@ var
   mPid: string;
 begin
   mPid := IntToStr(APid);
-  Result :=
-    '@echo off' + #13#10 +
-    'chcp 65001 >nul' + #13#10 +
-    'set /a n=0' + #13#10 +
-    ':wait' + #13#10 +
-    'tasklist /fi "PID eq ' + mPid + '" /fo csv /nh | find """' + mPid + '""" >nul' + #13#10 +
-    'if errorlevel 1 goto start' + #13#10 +
-    'set /a n+=1' + #13#10 +
-    'if %n% gtr 180 goto done' + #13#10 +
-    'ping -n 2 127.0.0.1 >nul' + #13#10 +
-    'goto wait' + #13#10 +
-    ':start' + #13#10 +
-    'start "" "' + BatchText(AIdeExe) + '" "' + BatchText(AProject) + '"' + #13#10 +
-    ':done' + #13#10 +
-    'del "%~f0"' + #13#10;
+  Result := cRestartHead +
+    cTaskPrefix + mPid + cTaskMiddle + mPid + cTaskTail + cCrLf +
+    cRestartWait +
+    cStartPrefix + BatchText(AIdeExe) + cQuoteSep + BatchText(AProject) + cQuote + cCrLf +
+    cRestartTail;
 end;
 
 end.

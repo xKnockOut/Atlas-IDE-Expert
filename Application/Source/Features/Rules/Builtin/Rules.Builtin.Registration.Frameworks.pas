@@ -32,6 +32,7 @@ uses
   Rules.Builtin.ProjectFiles,
   Rules.Builtin.ProjectUnits,
   Rules.Builtin.SbomComponents,
+  Rules.Builtin.SbomLicenses,
   Rules.Builtin.ProjectSourceLayout,
   Rules.Builtin.ProjectFormComment,
   Rules.Builtin.ProjectStartup,
@@ -49,6 +50,7 @@ uses
   Rules.Builtin.Files,
   Rules.Builtin.Forms,
   Rules.Builtin.ControlWithoutParent,
+  Rules.Builtin.SenderCasts,
   Rules.Builtin.SharedState,
   Rules.Builtin.Platform,
   Rules.Builtin.Collections,
@@ -74,6 +76,7 @@ begin
   RegisterProjectFileRules(ARegistry);
   RegisterProjectUnitRules(ARegistry);
   RegisterSbomComponentRules(ARegistry);
+  RegisterSbomLicenseRules(ARegistry);
   RegisterProjectSourceLayoutRules(ARegistry);
   RegisterProjectFormCommentRules(ARegistry);
   RegisterProjectStartupRules(ARegistry);
@@ -90,6 +93,7 @@ begin
   RegisterFileRules(ARegistry);
   RegisterFormRules(ARegistry);
   RegisterControlWithoutParentRules(ARegistry);
+  RegisterSenderCastRules(ARegistry);
   RegisterSharedStateRules(ARegistry);
   RegisterPlatformRules(ARegistry);
   RegisterCollectionRules(ARegistry);

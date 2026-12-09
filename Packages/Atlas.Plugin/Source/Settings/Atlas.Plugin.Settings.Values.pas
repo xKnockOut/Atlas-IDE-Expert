@@ -436,6 +436,8 @@ type
     property FixBulk: Boolean read FRules.FixBulk write FRules.FixBulk;
     property ProblemsReportFalseAlarm: Boolean read FRules.ProblemsReportFalseAlarm
       write FRules.ProblemsReportFalseAlarm;
+    property RuleChecksSuppressionPatterns: Boolean read FRules.RuleChecksSuppressionPatterns
+      write FRules.RuleChecksSuppressionPatterns;
     property FixCompilerBulk: Boolean read FRules.FixCompilerBulk write FRules.FixCompilerBulk;
     property HoverProblemActions: Boolean read FEditorInsight.HoverProblemActions
       write FEditorInsight.HoverProblemActions;
@@ -555,6 +557,7 @@ type
     property TestsShowDuration: Boolean read FBuild.TestsShowDuration write FBuild.TestsShowDuration;
     property TestsWindow: Boolean read FBuild.TestsWindow write FBuild.TestsWindow;
     property TestsWindowOnFailure: Boolean read FBuild.TestsWindowOnFailure write FBuild.TestsWindowOnFailure;
+    property TestsFailedFirst: Boolean read FBuild.TestsFailedFirst write FBuild.TestsFailedFirst;
     property TestsLists: Boolean read FBuild.TestsLists write FBuild.TestsLists;
     property TestsListsRunKey: Integer read FBuild.TestsListsRunKey write FBuild.TestsListsRunKey;
     property TestsLog: Boolean read FBuild.TestsLog write FBuild.TestsLog;
@@ -828,6 +831,8 @@ type
       write FKeyPriorities.DiagnosticModeKeyPriority;
     property DiagnosticsProcesses: Boolean read FGeneralServer.DiagnosticsProcesses
       write FGeneralServer.DiagnosticsProcesses;
+    property DiagnosticsHangAnalysis: Boolean read FGeneralServer.DiagnosticsHangAnalysis
+      write FGeneralServer.DiagnosticsHangAnalysis;
     property ServerStatusWindow: Boolean read FGeneralServer.ServerStatusWindow write FGeneralServer.ServerStatusWindow;
     property ArchitectureEnabled: Boolean read FGeneralServer.ArchitectureEnabled
       write FGeneralServer.ArchitectureEnabled;

@@ -9,7 +9,8 @@
 //   Fenster in seiner Startgröße), stehen die Knöpfe in einer zweiten Zeile,
 //   statt über Verlauf und Schwelle zu liegen.
 // - TAtlasTablePage: eine Seite mit Kopfzeile und Tabelle (Server,
-//   Hintergrund, Hänger).
+//   Hintergrund, Hänger), auf Wunsch mit einem Knopf unter der Tabelle
+//   („Auswerten“ auf dem Reiter Hänger, #3636).
 // - TAtlasFeatureMenu: Kontextmenü der Funktionen (nur diese zeigen, alle
 //   zeigen, bis zum Neustart ausschalten, Zeile kopieren).
 
@@ -124,11 +125,18 @@ type
   private
     FHeader: TLabel;
     FGrid: TAtlasDiagnosticGrid;
+    FFooter: TPanel;
+    FFooterButton: TButton;
   public
     /// <summary>AWithHeader: Zeile über der Tabelle (Arbeiter, Zahl der Hänger).</summary>
     constructor CreatePage(AOwner: TComponent; AWithHeader: Boolean);
+    /// <summary>Leiste unter der Tabelle mit einem Knopf ACaption links; liefert den Knopf.</summary>
+    function AddFooterButton(const ACaption: string; AWidth96: Integer): TButton;
     property Header: TLabel read FHeader;
     property Grid: TAtlasDiagnosticGrid read FGrid;
+    /// <summary>Leiste unter der Tabelle; nil ohne AddFooterButton.</summary>
+    property Footer: TPanel read FFooter;
+    property FooterButton: TButton read FFooterButton;
   end;
 
   TAtlasFeatureMenu = class(TPopupMenu)
@@ -154,6 +162,7 @@ uses
   Atlas.Plugin.Style.Color,
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.PluginReport,
+  Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service;
 
 const
@@ -173,6 +182,10 @@ const
   cNoteLeft = 800;
   // Knöpfe rechts: Kopieren, Zurücksetzen, Anhalten.
   cBarButtonCount = 3;
+  // Leiste unter einer Tabelle bei 96 dpi: Höhe, Rand und Höhe des Knopfs.
+  cFooterHeight = 36;
+  cFooterGap = 6;
+  cFooterButtonHeight = 26;
 
 function ToColor(AColor: TAtlasColor): TColor;
 begin
@@ -522,6 +535,22 @@ begin
   FGrid.Parent := Self;
   FGrid.Align := alClient;
   FGrid.EmptyText := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagEmpty);
+end;
+
+function TAtlasTablePage.AddFooterButton(const ACaption: string; AWidth96: Integer): TButton;
+begin
+  FFooter := TPanel.Create(Self);
+  FFooter.Parent := Self;
+  FFooter.Align := alBottom;
+  FFooter.BevelOuter := bvNone;
+  FFooter.ParentBackground := True;
+  FFooter.ShowCaption := False;
+  FFooter.Height := FFooter.ScaleValue(cFooterHeight);
+  FFooterButton := TButton.Create(Self);
+  FFooterButton.Parent := FFooter;
+  TAtlasControlScaling.Place(FFooterButton, cFooterGap, cFooterGap, AWidth96, cFooterButtonHeight);
+  FFooterButton.Caption := ACaption;
+  Result := FFooterButton;
 end;
 
 { TAtlasFeatureMenu }

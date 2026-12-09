@@ -5,7 +5,7 @@
 //   Kurzbeschreibung [Memo]
 //   Ins Paket kommen: [x] Logs  [x] Versionen  [x] Einstellungen  [ ] Diagnosedaten
 //   Vorschau: Datei | Größe       (Doppelklick oder „Ansehen“ zeigt den Inhalt)
-//   3 Dateien, zusammen 41,2 KB
+//   3 Dateien, zusammen 41,2 KB                          [Auswerten …] [Ansehen]
 //   Ordner: C:\Users\…\Desktop                                  [Ordner …]
 //   Angelegt: Atlas-Diagnose-2026-10-15.zip
 //   [ZIP anlegen] [Issue-Seite öffnen]                           [Schließen]
@@ -17,6 +17,10 @@
 // nicht aufs Netz zu und sendet nichts. Explorer, Zwischenablage, Browser und
 // Ordnerwahl kommen über TAtlasReportActions aus der IDE-Schicht (Tests
 // setzen eigene).
+// „Auswerten …“ (#3636) wertet die Dateien der Vorschau im Hintergrund aus und
+// zeigt die Hänger nach Ursache mit Urteil (neu, bekannt, behoben); es sendet
+// nichts und nennt nur, was im Paket steht. Der Knopf fehlt mit der Einstellung
+// diagnostics.hangAnalysis aus (TAtlasReportActions.HangAnalysis.Enabled).
 
 interface
 
@@ -30,7 +34,8 @@ uses
   Vcl.ComCtrls,
   Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Package,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Base.Platform.Diagnostics.HangEvaluation;
 
 type
   TAtlasReportActions = record
@@ -44,6 +49,10 @@ type
     PickFolder: TFunc<string, string>;
     /// <summary>Inhalt einer Datei zeigen (Name, Text). nil = eingebautes Fenster.</summary>
     ShowText: TProc<string, string>;
+    /// <summary>Knopf „Auswerten“ (#3636): Einstellung, known-hangs.json und wie das Ergebnis erscheint. Ohne
+    /// OpenUrl nimmt der Dialog das OpenUrl dieser Aktionen. Enabled = False (Vorgabe im Record): kein Knopf.
+    /// </summary>
+    HangAnalysis: TAtlasHangSetup;
   end;
 
   TAtlasReportDialog = class(TAtlasDialog)
@@ -59,6 +68,7 @@ type
       FolderLabel: TLabel;
       Status: TLabel;
       ViewButton: TButton;
+      Hang: TAtlasHangButton;
       FolderButton: TButton;
       ZipButton: TButton;
       IssueButton: TButton;
@@ -120,6 +130,9 @@ type
     property ZipButton: TButton read FParts.ZipButton;
     property IssueButton: TButton read FParts.IssueButton;
     property ViewButton: TButton read FParts.ViewButton;
+    /// <summary>„Auswerten“ (#3636): wertet die Dateien der Vorschau im Hintergrund aus und zeigt das Ergebnis; nil,
+    /// wenn die Einstellung die Funktion ausschaltet.</summary>
+    property Hang: TAtlasHangButton read FParts.Hang;
   end;
 
 implementation
@@ -140,6 +153,7 @@ const
   cPreviewTop = 500;
   // Breiten der Knöpfe in der Fußleiste.
   cViewButtonWidth = 110;
+  cHangButtonWidth = 130;
   cFolderButtonWidth = 110;
   cZipButtonWidth = 130;
   cIssueButtonWidth = 160;
@@ -259,6 +273,20 @@ begin
   Result.OnClick := AClick;
 end;
 
+/// <summary>Auswertung für den Knopf AButton (#3636); ohne eigenes OpenUrl nimmt sie das der Aktionen.</summary>
+function NewHang(AOwner: TComponent; AButton: TButton; AStatus: TLabel; const AActions: TAtlasReportActions;
+  const AFiles: TFunc<TAtlasPackageFiles>): TAtlasHangButton;
+var
+  mSetup: TAtlasHangSetup;
+begin
+  mSetup := AActions.HangAnalysis;
+  if not Assigned(mSetup.OpenUrl) then
+  begin
+    mSetup.OpenUrl := AActions.OpenUrl;
+  end;
+  Result := TAtlasHangButton.CreateHang(AOwner, AButton, AStatus, mSetup, AFiles);
+end;
+
 { TAtlasReportDialog }
 
 constructor TAtlasReportDialog.CreateDialog(AOwner: TComponent; const AInput: TAtlasPackageInput; const AFolder,
@@ -348,7 +376,9 @@ end;
 procedure TAtlasReportDialog.CreateFoot;
 var
   mFoot: TPanel;
+  mHangButton: TButton;
 begin
+  mHangButton := nil;
   // Fuß mit festen Zeilen: Summe und „Ansehen“, Ordner, Status, Knöpfe.
   // Die Lage nach der Breite setzt FootResize (die Breite steht erst nach dem Ausrichten fest).
   mFoot := TPanel.Create(Self);
@@ -361,6 +391,11 @@ begin
   FParts.ViewButton := NewButton(Self, mFoot, TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.ReportView),
     cViewButtonWidth,
     ViewClick);
+  if FActions.HangAnalysis.Enabled then
+  begin
+    mHangButton := NewButton(Self, mFoot, TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalButton),
+      cHangButtonWidth, nil);
+  end;
   FParts.FolderLabel := NewFootLabel(Self, mFoot);
   FParts.FolderLabel.EllipsisPosition := epPathEllipsis;
   FParts.FolderButton := NewButton(Self, mFoot,
@@ -375,6 +410,14 @@ begin
     cCloseButtonWidth, nil);
   FParts.CloseButton.Cancel := True;
   FParts.CloseButton.ModalResult := mrCancel;
+  if mHangButton <> nil then
+  begin
+    FParts.Hang := NewHang(Self, mHangButton, FParts.Status, FActions,
+      function: TAtlasPackageFiles
+      begin
+        Result := FFiles;
+      end);
+  end;
   mFoot.OnResize := FootResize;
   FootResize(mFoot);
 end;
@@ -413,7 +456,7 @@ end;
 
 procedure TAtlasReportDialog.FootResize(Sender: TObject);
 var
-  mRight, mGap, mButtonHeight, mLabelHeight: Integer;
+  mRight, mGap, mButtonHeight, mLabelHeight, mSummaryRight: Integer;
 begin
   mGap := ScaleValue(cGap);
   mButtonHeight := ScaleValue(cButtonHeight);
@@ -421,7 +464,15 @@ begin
   mRight := (Sender as TPanel).ClientWidth - mGap;
   FParts.ViewButton.SetBounds(mRight - ScaleValue(cViewButtonWidth), ScaleValue(cSummaryButtonTop),
     ScaleValue(cViewButtonWidth), mButtonHeight);
-  FParts.Summary.SetBounds(mGap, ScaleValue(cSummaryLabelTop), Max(0, FParts.ViewButton.Left - 2 * mGap), mLabelHeight);
+  mSummaryRight := FParts.ViewButton.Left;
+  if FParts.Hang <> nil then
+  begin
+    // „Auswerten“ steht links neben „Ansehen“.
+    FParts.Hang.Button.SetBounds(FParts.ViewButton.Left - mGap - ScaleValue(cHangButtonWidth),
+      ScaleValue(cSummaryButtonTop), ScaleValue(cHangButtonWidth), mButtonHeight);
+    mSummaryRight := FParts.Hang.Button.Left;
+  end;
+  FParts.Summary.SetBounds(mGap, ScaleValue(cSummaryLabelTop), Max(0, mSummaryRight - 2 * mGap), mLabelHeight);
   FParts.FolderButton.SetBounds(mRight - ScaleValue(cFolderButtonWidth), ScaleValue(cFolderButtonTop),
     ScaleValue(cFolderButtonWidth), mButtonHeight);
   FParts.FolderLabel.SetBounds(mGap, ScaleValue(cFolderLabelTop), Max(0, FParts.FolderButton.Left - 2 * mGap),
@@ -544,6 +595,10 @@ begin
   end;
   FParts.ZipButton.Enabled := Length(FFiles) > 0;
   FParts.ViewButton.Enabled := FParts.List.Selected <> nil;
+  if FParts.Hang <> nil then
+  begin
+    FParts.Hang.Refresh;
+  end;
 end;
 
 function TAtlasReportDialog.ViewFile(AIndex: Integer): string;

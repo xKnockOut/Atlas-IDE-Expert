@@ -428,6 +428,15 @@
       "x-page": "Allgemein",
       "x-issue": "#62"
     },
+    "DiagnosticsHangAnalysis": {
+      "type": "boolean",
+      "default": true,
+      "description": "Knopf „Auswerten“ im Dialog „Problem melden“ und unter den Hängern im Fenster „Atlas-Diagnose“: gruppiert die Hänger des Diagnosepakets nach Ursache und nennt je Gruppe, ob sie neu, bekannt (mit Issue) oder in einer neueren Version behoben ist; die Auswertung läuft im Hintergrund, nichts wird gesendet; aus = kein Knopf.",
+      "x-key": "diagnostics.hangAnalysis",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-issue": "#3636"
+    },
     "ServerStatusWindow": {
       "type": "boolean",
       "default": true,
@@ -2338,6 +2347,19 @@
       "x-caption": "Bei Fehlschlägen von selbst öffnen",
       "x-captionEn": "Open automatically when tests fail",
       "x-issue": "#2467"
+    },
+    "TestsFailedFirst": {
+      "description": "Bei „Alle Tests“ erst die Tests laufen lassen, die beim letzten Lauf rot waren, danach den Rest. So steht nach wenigen Sekunden fest, ob eine Reparatur gewirkt hat, statt erst nach dem ganzen Lauf. Das Ergebnis des kurzen Laufs erscheint sofort im Fenster „Atlas-Tests“ und in der Ausgabe, dort bricht „Rest abbrechen“ den zweiten Lauf ab. Beide Läufe ergeben einen gemeinsamen Stand (Marken, Statusleiste, ein Lauf im Verlauf für wackelnde Tests). Der Umweg lohnt sich erst, wenn der letzte Lauf aller Tests mindestens 20 Sekunden gedauert hat; darunter läuft alles in einem Lauf, ebenso wenn kein Test rot war. Aus: Alle Tests laufen in einem Lauf. Ein Schalter „Zuletzt rote zuerst“ im Fenster „Atlas-Tests“ stellt dieselbe Einstellung um.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "tests.failedFirst",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Zuletzt rote Tests zuerst ausführen",
+      "x-captionEn": "Run the tests that failed last time first",
+      "x-issue": "#2401"
     },
     "TestsLists": {
       "description": "Testlisten im Fenster „Atlas-Tests“: Reiter neben „Alle“ mit festen Listen (Tests, Fixtures oder Units über „Zu Liste hinzufügen“) und dynamischen (Regeln mit „und“: Kategorie, Muster für Unit bzw. Fixture, Stand), „Liste ausführen“ im Reiter, in der Befehlspalette und mit Taste. Ablage je Liste in atlas.json (testLists, für das Team) oder nur für mich. Aus: keine Reiter, kein Eintrag in der Palette, testLists wird nicht gelesen.",
@@ -5600,6 +5622,18 @@
       "x-node": "rules.window",
       "x-control": "Schalter „Fehlalarm melden“",
       "x-issue": "#2604"
+    },
+    "RuleChecksSuppressionPatterns": {
+      "type": "boolean",
+      "default": true,
+      "description": "„Muster erkennen …“ auf der Seite Prüfregeln: Der Server fasst die Stellen, an denen eine Regel mit lsp-ignore unterdrückt oder in die Baseline gelegt wurde, nach gemeinsamen Merkmalen zusammen (Rumpf des Handlers, Aufruf und Stelle des Arguments, Zahl, Begründung, Ordner) und schlägt je Gruppe eine Option, eine Pfadausnahme, eine neue Option oder „Muster als Fehlalarm melden“ vor. Geändert oder gesendet wird erst nach einem Klick im Dialog. Aus = kein Knopf.",
+      "x-key": "ruleChecks.suppressionPatterns",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-node": "rules.window",
+      "x-control": "Schalter „Muster in Unterdrückungen erkennen“",
+      "x-issue": "#2614"
     },
     "ProblemsMessageList": {
       "type": "boolean",

@@ -51,12 +51,15 @@ type
     FComplete: Boolean;
     FTexts: TArray<string>;
     FProjects: TArray<string>;
+    FTestProject: Boolean;
   public
     constructor Create(const AEdges: TArray<string>; AComplete: Boolean);
     /// <summary>Texte als "Unit=Quelltext"; ReadText liefert sie für die Datei der Unit.</summary>
     property Texts: TArray<string> read FTexts write FTexts;
     /// <summary>Quelltexte eines weiteren Projekts der Gruppe.</summary>
     property Projects: TArray<string> read FProjects write FProjects;
+    /// <summary>Das Projekt aus Projects ist ein Testprojekt.</summary>
+    property TestProject: Boolean read FTestProject write FTestProject;
     function Complete(out AReason: string): Boolean;
     function ProjectsOf(const AFileName: string; AWholeGroup: Boolean): TArray<TGroupProject>;
     function NameIn(const AFileName, AName: string): TNameAnswer;
@@ -160,6 +163,7 @@ begin
   begin
     mProject := Default(TGroupProject);
     mProject.Sources := FProjects;
+    mProject.IsTest := FTestProject;
     Result := [mProject];
   end;
 end;

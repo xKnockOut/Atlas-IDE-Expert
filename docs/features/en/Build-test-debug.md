@@ -501,6 +501,42 @@ Open it from the command palette and the context menu of a test unit (*Atlas ›
 
 Settings (project, `atlas.json`): `tests.traces.folders`, `tests.traces.registry`, `tests.traces.allow`
 
+### Property tests with random inputs (#2629)
+
+Fixed examples only find what someone thought of. A property test states what must hold for **all** inputs (“formatting twice gives the same as formatting once”), generates many random inputs and shrinks a violation to the smallest case that still fails.
+
+The helper unit `Atlas.Testing.Properties` lives in `Setup\Vorlagen` (MIT license, RTL and DUnitX only, Delphi 12 and newer, no dependency on Atlas); copy it into the test project or add its folder to the search path:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotent;
+begin
+  TProperty.Check<string>(Gen.UnitText, 200,
+    function(const ASource: string): Boolean
+    begin
+      Result := Format(Format(ASource)) = Format(ASource);
+    end);
+end;
+```
+
+- **Generators** (`Gen`): `Int`, `Bool`, `OneOf` (choice from a list), `Text` (printable ASCII), `Unicode` (including characters outside the BMP), `Controls` (with control characters), `ArrayOf<T>`, `Custom<T>` for your own types and, for Pascal source, `PascalIdent`, `Expression` and `UnitText` (from a small grammar, with comments, directives and long lines in unusual places). Every generator knows its shrinker.
+- **Run:** `TProperty.Check<T>(generator, runs, property[, seed])`. The property holds if it returns `True` and raises nothing. Inputs grow with the number of the run (small ones first). On a failure `Check` shrinks the case (at most `MaxShrinkTries` attempts and `ShrinkLimitMs` milliseconds) and calls `Assert.Fail` with the smallest case and the seed. The same seed with the same runs and generator produces the same cases.
+- **Seed:** the parameter, else `TProperty.Seed`, else the environment variable `ATLAS_PROPERTY_SEED`, else random. In CI always give a fixed seed and a fixed number of runs, or CI itself turns flaky; free runs only locally. `TimeLimitMs` limits the runs per property.
+- **Message:** it ends with the line `##atlas-property seed=… runs=… shrinks=… pinned=… type=… case=…` (seed, runs, shrinking steps, whether the case was already pinned, the generator's type and the smallest case as a Pascal expression). With `TProperty.English := True` the rest of the text is English.
+
+**Keeping a case:** select a failed test in the “Atlas Tests” window whose message names a **new** shrunk case, and the *Details* tab shows the button *Keep as [TestCase]*. Atlas adds a method `<Name>Pinned` next to the property's test method; it pins the case with `TProperty.Pin<T>(<case>)` and then runs the property once more with only that case:
+
+```pascal
+procedure TTestFormatter.FormatIsIdempotentPinned;
+begin
+  TProperty.Pin<string>('unit A; var B: (*{*) Integer; end.');
+  FormatIsIdempotent;
+end;
+```
+
+The change is one undo step in the test unit. A case that `TProperty.Pin` already pins does not offer the button again; Atlas refuses a case over 900 characters or with a line break and says why. The way runs through the server command `atlas.server.propertyCase` (read-only, concurrent, like the TestCase table).
+
+**In Atlas itself:** `Editing.Properties.Tests` checks, with a fixed seed and 150 runs, the formatter (formatting twice gives the same as once, the tokens stay), the tokenizer (the tokens reassemble the text without gaps) and the parser (no crash on any text, error positions lie inside the text, generated units read without syntax errors in at least 90 % of the cases). The rule `dunitx-test-without-assert` counts `TProperty.Check` as an assertion.
+
 ### Flaky tests (#1773)
 A test is flaky when it is sometimes green and sometimes red without a change to its body (time, threads, order, files).
 - After every run from the IDE, Atlas keeps the last results of each test (`tests.flaky.runs`, default 10) with the checksum of the method body, as for “outdated” (#1770). A test with `[TestCase]` counts as red in a run if one of its cases was red; skipped only does not count.
@@ -538,6 +574,14 @@ DUnitX has no time limit per test, and the test EXE writes its report only at th
 - A hung test stays marked until the test has a result again (green or red in a later run).
 - Applies to every run from Atlas: run tests, re-run failed, series, test lists, tests on save, test lens. Not to runs in the debugger (there the user pauses) and not to the mutation run (own limit `tests.mutation.timeoutSec`).
 Settings: `tests.testTimeoutSec`
+
+### Run the tests that failed last time first (#2401)
+With a test suite that runs for minutes, after a fix you only want to know whether the tests that were red are green now. With `tests.failedFirst` (default off) “Run all tests” first runs only the tests that failed in the last run, and then the rest.
+- The result of the short first run appears at once in the *Atlas Tests* window and in the message view (“Tests: Tests that failed last time: 3 now green, 1 still red.”), then the rest runs without a new build (“The rest is running …”). Both runs make one combined state: marks, status bar, summary and problems show the whole, and the history for flaky tests counts every test once.
+- The detour only pays off when the last run of all tests took at least 20 seconds (measured in this IDE session); below that everything runs in one run, as it does when no test was red or a red test no longer exists (renamed, deleted).
+- *Cancel test series or rest* (context menu of the tree and command palette) ends the second run; the results of the first part stay, the message view says “rest cancelled”.
+- In the context menu of the tree the entry *Failed first* (with a check mark) switches the same setting. Runs of single tests, series, test lists and “Tests on save” stay one run.
+Settings: `tests.failedFirst`
 
 ### Leaks per test (#1774)
 
@@ -614,6 +658,20 @@ Settings: `tests.affected`, `tests.affectedDepth`, `tests.affectedBeforeCommit`
 ### Launch profiles
 
 - For parameters, working folder, environment and host application
+
+<a id="window-atlasselftest"></a>
+### “Atlas Self-test” window (#3638)
+
+Open it with *Atlas › Self-test* or the command palette. The window can be docked and comes back with the desktop. It plays scenarios that describe what a person would do and see in the IDE: open a file, place the caret, press a key, run a command, check what Atlas shows. It is meant for Atlas development and for teams that check their plugin against the real IDE. The module belongs to the test profile and is not part of the default set.
+
+- The scenarios are `*.json` files under `Tests\Ide\Scenarios` next to the project group (up to three levels above; the environment variable `ATLAS_SELFTEST_FOLDER` can name the folder). The *Scenario set* list chooses a set; the tree shows area › scenario with the duration in milliseconds.
+- Every row has a dot with its state: green passed, red failed, yellow invalid, grey not run, hand for scenarios that are checked by hand. Below, the selected scenario shows the step that failed with checkpoint, expected and actual value and, if an exception was in the log, the excerpt from `atlas.log`.
+- *Run all*, *Run failed* and *Run selected* (Ctrl+R) start the run, *Stop* ends it after the current step. *Only failed* and the search box filter at once. If Atlas is not ready yet (server starting, index being built), the run waits and the status line names the reason.
+- A scenario fails if a step fails, a checkpoint returns another value or is not ready in time, the time budget is exceeded, or an exception appears in `atlas.log` during the scenario. An exception in one scenario ends only that scenario.
+- *Save report …* writes the result as JSON; without manual work the same file is written to `%LOCALAPPDATA%\Atlas\selftest\<timestamp>.json`.
+- Key presses go to the editor window of the IDE as real keyboard input; the IDE must be in the foreground, otherwise the step fails with a message.
+
+More on scenarios, checkpoints and the report: [docs/Selbsttest.md](../../Selbsttest.md).
 
 ## Debug: values and display
 

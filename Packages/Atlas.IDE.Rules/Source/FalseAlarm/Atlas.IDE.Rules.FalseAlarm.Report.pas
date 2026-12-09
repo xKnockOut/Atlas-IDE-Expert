@@ -225,6 +225,11 @@ var
   mCase, mFence: string;
 begin
   Result := '## ' + TAtlasRulesFalseAlarmStrings.Text(TAtlasRulesFalseAlarmTextId.IssueCase) + #10#10;
+  if ADraft.Pattern then
+  begin
+    Result := Result + TAtlasRulesFalseAlarmStrings.Text(TAtlasRulesFalseAlarmTextId.IssuePattern) + #10;
+    Exit;
+  end;
   if not AWithCase then
   begin
     Result := Result + TAtlasRulesFalseAlarmStrings.Text(TAtlasRulesFalseAlarmTextId.IssueUrlShort) + #10;

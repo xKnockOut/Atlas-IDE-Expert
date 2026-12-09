@@ -98,6 +98,9 @@ type
     class function IsBuiltin(const ARuleId: string): Boolean; static;
     /// <summary>Leerer Regelkontext mit den Refactorings des Hosts, für Tests, die ihn selbst füllen.</summary>
     class function EmptyContext: TRuleContext; static;
+    /// <summary>Leser für TRuleContext.ReadFile: die Dateien ANames mit den Texten ATexts (UTF-8), die Namen ohne
+    /// Beachtung der Schreibweise; andere Dateien gibt es nicht.</summary>
+    class function FileReader(const ANames, ATexts: TArray<string>): TRuleFileReader; static;
   end;
 
   /// <summary>Testregel "marker": meldet jeden Bezeichner Marker.</summary>
@@ -147,6 +150,25 @@ end;
 class function TRuleAssert.EmptyContext: TRuleContext;
 begin
   Result := NewContext;
+end;
+
+class function TRuleAssert.FileReader(const ANames, ATexts: TArray<string>): TRuleFileReader;
+begin
+  Result :=
+    function(const AName: string; out AData: TBytes): Boolean
+    var
+      mIndex: Integer;
+    begin
+      Result := False;
+      for mIndex := 0 to High(ANames) do
+      begin
+        if SameText(ANames[mIndex], AName) then
+        begin
+          AData := TEncoding.UTF8.GetBytes(ATexts[mIndex]);
+          Result := True;
+        end;
+      end;
+    end;
 end;
 
 class function TRuleAssert.Findings(ARule: IRule; const ASource: string): TArray<TRuleFinding>;

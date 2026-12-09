@@ -62,6 +62,7 @@ uses
   Atlas.Common.Findings.Output,
   Core.Bootstrap,
   Core.Linter.Output,
+  Core.Linter.Patterns,
   Atlas.Common.Localization.Texts;
 
 type
@@ -280,6 +281,10 @@ begin
   else if AOptions.Todos and AOptions.Metrics then
   begin
     Result := cTexts[TLinterSettingsText.TodosMetrics].Text;
+  end
+  else
+  begin
+    Result := TLinterPatterns.OptionError(AOptions);
   end;
 end;
 
