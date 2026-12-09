@@ -10,6 +10,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Build.Adapters.Module;
 
 type
@@ -18,6 +19,8 @@ type
     /// <summary>Was die Modulklasse braucht; AStopStartProfiles hält die Startprofile an (startProfiles.enabled
     /// aus).</summary>
     class function Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks; static;
+    /// <summary>Teil „Kompilierreihenfolge der Projektgruppe“ (#557) für die Feature-Tabelle.</summary>
+    class function GroupOrderPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
   end;
 
 implementation
@@ -27,7 +30,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.StartProfiles.Store,
-  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
@@ -398,6 +400,11 @@ begin
 end;
 
 { TAtlasBuildShellCommands }
+
+class function TAtlasBuildShellCommands.GroupOrderPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
+begin
+  Result := TAtlasBuildShellGroupOrder.Part(AScope);
+end;
 
 class function TAtlasBuildShellCommands.Hooks(const AStopStartProfiles: TProc): TAtlasBuildModuleHooks;
 begin

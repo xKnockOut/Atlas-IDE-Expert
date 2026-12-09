@@ -519,7 +519,7 @@ begin
   Assert.AreEqual(0, Integer(Length(mMembers[0].Dependencies)));
   Assert.AreEqual('C:\Work\Gruppe\App\App.dproj', mMembers[1].FileName);
   Assert.AreEqual(2, Integer(Length(mMembers[1].Dependencies)));
-  Assert.AreEqual('C:\Work\Gruppe\Lib\Lib.dproj', mMembers[1].Dependencies[0]);
+  Assert.AreEqual('C:\Work\Lib\Lib.dproj', mMembers[1].Dependencies[0]);
   Assert.AreEqual('C:\Work\Gruppe\Tools.dproj', mMembers[1].Dependencies[1]);
 end;
 

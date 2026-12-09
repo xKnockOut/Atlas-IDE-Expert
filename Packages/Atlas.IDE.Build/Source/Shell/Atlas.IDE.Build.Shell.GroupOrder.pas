@@ -19,6 +19,9 @@ type
     /// <summary>Teilnehmer abmelden.</summary>
     class procedure Stop; static;
     class function Started: Boolean; static;
+    /// <summary>Der Teil der Feature-Tabelle: mit den Compile-Ereignissen; build.checkGroupOrder entscheidet je
+    /// Gruppenlauf, der Befehl geht auch bei ausgeschalteter Prüfung.</summary>
+    class function Part(const AScope: IAtlasModuleScope): IAtlasFeaturePart; static;
     /// <summary>Befehl „Projektgruppe prüfen“: prüft ohne Build und bietet Korrekturen an.</summary>
     class procedure Check; static;
   end;
@@ -36,6 +39,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Build.GroupOrder.Contract,
   Atlas.IDE.Build.GroupOrder.Hosting.Service;
 
@@ -152,6 +156,19 @@ begin
   GParticipant := nil;
   FreeAndNil(GService);
   GScope := nil;
+end;
+
+class function TAtlasBuildShellGroupOrder.Part(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
+begin
+  Result := TAtlasFeaturePart.When('GroupOrder',
+    function(ALevel: TAtlasSafeLevel): Boolean
+    begin
+      Result := (ALevel = TAtlasSafeLevel.Normal) and (TAtlasIdeHost.CompileEvents <> nil);
+    end, Started,
+    procedure
+    begin
+      Start(AScope);
+    end, Stop);
 end;
 
 class function TAtlasBuildShellGroupOrder.Started: Boolean;
