@@ -243,6 +243,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.FixedSleep.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas"/>
@@ -354,6 +355,7 @@
         <DCCReference Include="Source\Features\Rules\Rules.Providers.InheritanceDepths.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.OwnershipReport.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.RuleDocs.pas"/>
+        <DCCReference Include="Source\Features\Rules\Rules.IndexDependency.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.TextChecks.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Registry.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.ResourceNames.pas"/>
@@ -466,6 +468,7 @@
         <DCCReference Include="Source\Core\Core.Workspace.RuleProjects.pas"/>
         <DCCReference Include="Source\Core\Core.Workspace.Loader.pas"/>
         <DCCReference Include="Source\Core\Core.Workspace.Requests.pas"/>
+        <DCCReference Include="Source\Core\Core.Workspace.IndexGaps.pas"/>
         <DCCReference Include="Source\Core\Core.Workspace.Encodings.pas"/>
         <DCCReference Include="Source\Core\Core.Workspace.Jobs.pas"/>
         <DCCReference Include="Source\Core\Core.Workspace.Indexing.pas"/>
@@ -477,6 +480,8 @@
         <DCCReference Include="Source\Core\Core.Linter.Files.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Changes.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Index.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.IndexCoverage.pas"/>
+        <DCCReference Include="Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Architecture.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Query.pas"/>
@@ -916,6 +921,7 @@
         <DCCReference Include="Source\Shell\Shell.Mcp.RefactorHost.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.RefactorSources.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Project.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IndexCoverage.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Change.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IssueText.pas"/>
