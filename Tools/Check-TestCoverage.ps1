@@ -24,12 +24,8 @@
        gilt für Plugin-Units (Packages/Atlas.IDE.*/Source) ebenso wie für
        Server-Units (Application/Source): Eine Server-Unit, die eine neue
        Server-Unit einbindet, zieht diese ins Testprojekt (#2309).
-    5. Testkategorie je Modul (#1455): Jede Testklasse einer Testunit,
-       deren Unit zu einem Modul gehört, trägt [Category('<Package>')], z. B.
-       [Category('Atlas.IDE.Debugger')]; damit laufen die Tests eines Moduls
-       allein (--include:Atlas.IDE.Debugger). Das Package der Unit "<Unit>"
-       steht in ihrem Namen (<Package>.*, #3093). Tests des Kerns und von
-       Atlas.IDE.Base tragen keine Modulkategorie.
+    Die Testkategorie je Modul (#1455) prüft die Regel dunitx-category-required (#2747, Tabelle in
+    atlas.json), nicht mehr dieses Skript.
     6. Keine Unit mit ToolsAPI (oder DesignIntf, DockForm, …) im Abschluss von
        Tests/Atlas.Tests.dpr (#3536): Diese Units gibt es nur in designide.dcp, das
        Testprojekt läuft ohne Laufzeit-Packages. Sie gehören mit ihren Tests
@@ -243,36 +239,6 @@ foreach ($key in $main.Needed.Keys) {
 }
 if (-not [regex]::IsMatch($plugin.Dproj, '<DCC_UsePackage>[^<]*\bdesignide\b[^<]*</DCC_UsePackage>')) {
     $problems += 'Tests/Atlas.Plugin.Tests.dproj: DCC_UsePackage nennt designide nicht (Laufzeit-Packages rtl;vcl;designide, #3536)'
-}
-
-# Testkategorie je Modul (#1455).
-# Das Package einer Unit steht in ihrem Namen (<Package>.*, #3093); Modul-Packages sind die Ordner
-# Packages/Atlas.IDE.*, längster Name zuerst.
-$domainFolders = @(Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory -Filter 'Atlas.IDE.*' |
-    ForEach-Object { $_.Name } | Sort-Object Length -Descending)
-if ($domainFolders.Count -gt 0) {
-    foreach ($file in $testFiles | Where-Object { $_.Name -like '*.Tests.pas' }) {
-        $unit = $file.BaseName.Substring(0, $file.BaseName.Length - '.Tests'.Length)
-        $text = [IO.File]::ReadAllText($file.FullName)
-        $relative = [IO.Path]::GetRelativePath($Root, $file.FullName)
-        $package = $domainFolders | Where-Object { $unit.StartsWith("$_.", [StringComparison]::OrdinalIgnoreCase) } |
-            Select-Object -First 1
-        if ($package -eq 'Atlas.IDE.Base') { $package = $null }
-        foreach ($m in [regex]::Matches($text, '(?m)^[ \t]*\[TestFixture[^\]\r\n]*\]\s*((?:\[[^\]\r\n]*\]\s*)*)(\w+)\s*=\s*class\b')) {
-            $attributes = $m.Groups[1].Value
-            $class = $m.Groups[2].Value
-            $categories = @([regex]::Matches($attributes, "Category\('(Atlas\.IDE\.\w+)'\)") | ForEach-Object { $_.Groups[1].Value })
-            if ($package -and $categories -notcontains $package) {
-                $problems += "${relative}: $class ohne [Category('$package')] (Testkategorie je Modul, #1455)"
-            }
-            foreach ($category in $categories) {
-                if ($category -ne $package) {
-                    $expected = if ($package) { $package } else { 'Kern, ohne Modulkategorie' }
-                    $problems += "${relative}: $class trägt [Category('$category')], gehört aber zu $expected"
-                }
-            }
-        }
-    }
 }
 
 if ($problems.Count -gt 0) {

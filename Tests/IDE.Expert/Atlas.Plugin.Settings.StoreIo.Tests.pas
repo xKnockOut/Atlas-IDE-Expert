@@ -124,6 +124,9 @@ type
     procedure LeavesBrokenFileAlone;
     [Test]
     procedure SplitsSchemaByScope;
+    /// <summary>Felder, die die Optionsseite selbst anbietet oder die IDE setzt, sind im Schema global.</summary>
+    [Test]
+    procedure RoutedSettingsAreGlobal;
     /// <summary>Jede Beschreibung des Schemas gibt es auch englisch (#1458); ohne englischen Text die deutsche.
     /// </summary>
     [Test]
@@ -1330,11 +1333,14 @@ begin
   mSettings.IndexLibraryPaths := True;
   mSettings.IndexUsages := False;
   mSettings.MemoryBudgetMb := 512;
+  Assert.AreEqual(1, mSettings.CheckThreads, 'Vorgabe: ein Thread wie bisher (#2952)');
+  mSettings.CheckThreads := 4;
   mSettings.Save(mStore);
   Assert.AreEqual(-1, mRegistry.ReadInteger('IndexSearchPaths', -1), 'nicht in der Registry');
   Assert.Contains(mStore.Text, '"searchPaths": false');
   Assert.Contains(mStore.Text, '"libraryPaths": true');
   Assert.Contains(mStore.Text, '"memoryBudgetMb": 512');
+  Assert.Contains(mStore.Text, '"checkThreads": 4');
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   Assert.IsTrue(mLoaded.IndexProjectGroup);
@@ -1342,6 +1348,15 @@ begin
   Assert.IsTrue(mLoaded.IndexLibraryPaths);
   Assert.IsFalse(mLoaded.IndexUsages);
   Assert.AreEqual(512, mLoaded.MemoryBudgetMb);
+  Assert.AreEqual(4, mLoaded.CheckThreads);
+  // Threads für Prüfläufe (#2952): 0 = automatisch, nicht negativ, höchstens 64.
+  mStore.WriteInteger('CheckThreads', -2);
+  mLoaded.Load(mStore);
+  Assert.AreEqual(0, mLoaded.CheckThreads);
+  mStore.WriteInteger('CheckThreads', 500);
+  mLoaded.Load(mStore);
+  Assert.AreEqual(TAtlasPluginSettings.cMaxCheckThreads, mLoaded.CheckThreads);
+  mStore.WriteInteger('CheckThreads', 4);
   // Speichergrenze (#492): 0 = unbegrenzt, nicht negativ, höchstens 64 GB.
   mStore.WriteInteger('MemoryBudgetMb', -5);
   mLoaded.Load(mStore);
@@ -1997,11 +2012,18 @@ begin
   Assert.DoesNotContain(mPaths, '|delphiVersion|');
   // rules gilt an beiden Orten (x-scope "both"): Tabelle auch in den globalen Einstellungen.
   Assert.Contains(mPaths, '|rules|');
+end;
+
+procedure TAtlasSettingsScopesTests.RoutedSettingsAreGlobal;
+var
+  mField: TAtlasSettingField;
+begin
   // Jedes umgeleitete Feld ist im Schema global.
-  for mField in mFields do
+  for mField in TAtlasSettingsSchema.Fields(AtlasSchemaJson) do
   begin
     if Pos('|' + mField.Path + '|',
-      '|index.projectGroup|memoryBudgetMb|compiler.onSave|slashCommands.enabled|references.inferred|') > 0 then
+      '|index.projectGroup|memoryBudgetMb|checkThreads|compiler.onSave|slashCommands.enabled|' +
+      'references.inferred|') > 0 then
     begin
       Assert.IsTrue(mField.Global, mField.Path);
     end;
