@@ -112,11 +112,11 @@ end;
 /// <summary>Projektdatei von AProject; '' ohne Projekt.</summary>
 function FileOf(const AProject: IOTAProject): string;
 begin
-  Result := '';
-  if AProject <> nil then
+  if AProject = nil then
   begin
-    Result := AProject.FileName;
+    Exit('');
   end;
+  Result := AProject.FileName;
 end;
 
 class procedure TAtlasPipelineDeliveryPage.Show;
