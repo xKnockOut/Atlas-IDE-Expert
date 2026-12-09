@@ -442,6 +442,7 @@ type
     property FixCompilerBulk: Boolean read FRules.FixCompilerBulk write FRules.FixCompilerBulk;
     property RuleChecksBaselineView: Boolean read FRules.RuleChecksBaselineView
       write FRules.RuleChecksBaselineView;
+    property RulesFromExample: Boolean read FRules.RulesFromExample write FRules.RulesFromExample;
     property HoverProblemActions: Boolean read FEditorInsight.HoverProblemActions
       write FEditorInsight.HoverProblemActions;
     property HoverExplainMessages: Boolean read FEditorInsight.HoverExplainMessages

@@ -137,6 +137,16 @@
         <DCCReference Include="Source\Ownership\Hosting\Atlas.IDE.Rules.Ownership.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Marks.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Plan.pas"/>
+        <DCCReference Include="Source\RuleFromExample\Hosting\Atlas.IDE.Rules.RuleFromExample.Hosting.Probe.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RuleFromExample.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RuleDraftRun.pas"/>
+        <DCCReference Include="Source\RuleFromExample\Hosting\Atlas.IDE.Rules.RuleFromExample.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\RuleFromExample\Hosting\Atlas.IDE.Rules.RuleFromExample.Hosting.Summary.pas"/>
+        <DCCReference Include="Source\RuleFromExample\Hosting\Atlas.IDE.Rules.RuleFromExample.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\RuleFromExample\Atlas.IDE.Rules.RuleFromExample.Command.pas"/>
+        <DCCReference Include="Source\RuleFromExample\Atlas.IDE.Rules.RuleFromExample.Texts.pas"/>
+        <DCCReference Include="Source\RuleFromExample\Atlas.IDE.Rules.RuleFromExample.Draft.pas"/>
+        <DCCReference Include="Source\RuleFromExample\Atlas.IDE.Rules.RuleFromExample.Contract.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RulePreview.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.RulePreviewServices.pas"/>
         <DCCReference Include="Source\RulePreview\Hosting\Atlas.IDE.Rules.RulePreview.Hosting.Dialog.pas"/>

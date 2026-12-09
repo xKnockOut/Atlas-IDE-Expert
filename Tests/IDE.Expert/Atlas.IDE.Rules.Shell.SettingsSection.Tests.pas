@@ -123,6 +123,7 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked, 'Muster erkennen standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen standardmäßig an (#2631)');
     Assert.IsTrue(CheckOf(mPage, 'RuleChecksBaselineView').Checked, 'Baseline-Ansicht standardmäßig an');
+    Assert.IsTrue(CheckOf(mPage, 'RulesFromExample').Checked, 'Regel daraus … standardmäßig an (#2609)');
     Assert.IsTrue(CheckOf(mPage, 'BaselineUpdate').Checked);
     Assert.IsTrue(CheckOf(mPage, 'DfmPropertyRules').Checked);
     Assert.IsFalse(CheckOf(mPage, 'OwnershipHints').Checked, '„Wer gibt das frei?“ standardmäßig aus (#1877)');
@@ -133,6 +134,7 @@ begin
     CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked := False;
     CheckOf(mPage, 'FixCompilerBulk').Checked := False;
     CheckOf(mPage, 'RuleChecksBaselineView').Checked := False;
+    CheckOf(mPage, 'RulesFromExample').Checked := False;
     CheckOf(mPage, 'OwnershipHints').Checked := True;
     CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked := True;
     CheckOf(mPage, 'BaselineUpdate').Checked := False;
@@ -145,12 +147,14 @@ begin
     Assert.IsFalse(mSaved.RuleChecksSuppressionPatterns, 'Muster erkennen gespeichert');
     Assert.IsFalse(mSaved.FixCompilerBulk, 'Compilerkorrekturen gespeichert');
     Assert.IsFalse(mSaved.RuleChecksBaselineView, 'Baseline-Ansicht gespeichert');
+    Assert.IsFalse(mSaved.RulesFromExample, 'Regel daraus … gespeichert');
     Assert.IsFalse(mSaved.BaselineUpdate);
     Assert.IsFalse(mSaved.DfmPropertyRules);
     Assert.IsTrue(mSaved.OwnershipHints, 'editor.ownershipHints gespeichert');
     Assert.IsTrue(mSaved.OwnershipHintsOnlyProblems, 'editor.ownershipHints.onlyProblems gespeichert');
     mSaved.DfmPropertyRules := True;
     mSaved.RulesPreview := True;
+    mSaved.RulesFromExample := True;
     mSaved.OwnershipHintsOnlyProblems := False;
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'FixBulk').Checked, 'Sammelkorrektur geladen');
@@ -159,6 +163,7 @@ begin
     Assert.IsFalse(CheckOf(mPage, 'RuleChecksSuppressionPatterns').Checked, 'Muster erkennen geladen');
     Assert.IsFalse(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen geladen');
     Assert.IsFalse(CheckOf(mPage, 'RuleChecksBaselineView').Checked, 'Baseline-Ansicht geladen');
+    Assert.IsTrue(CheckOf(mPage, 'RulesFromExample').Checked, 'Regel daraus … geladen');
     Assert.IsFalse(CheckOf(mPage, 'BaselineUpdate').Checked);
     Assert.IsTrue(CheckOf(mPage, 'DfmPropertyRules').Checked);
     Assert.IsTrue(CheckOf(mPage, 'OwnershipHints').Checked, 'editor.ownershipHints geladen');

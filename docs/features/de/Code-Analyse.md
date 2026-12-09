@@ -121,6 +121,20 @@ Einstellungen: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools �
 - Einstellung `rules.preview` (*Tools › Optionen › Atlas › Prüfregeln*, Vorgabe an); aus, verschwindet der Knopf.
 - Server-Befehle dazu: [Kommandozeile](Kommandozeile.md#regel-vorschau-2602).
 
+### „Regel daraus …“ im Editor (#2609)
+
+Vom markierten Code zum fertigen Eintrag: Cursor auf einen Aufruf, einen Typ, eine Konstante oder in die `uses`-Klausel, dann **„Regel daraus …“** im Kontextmenü des Editors oder in der Befehlspalette.
+
+- Atlas löst das Symbol unter dem Cursor über den Index auf und schlägt vor:
+  - **Symbol:** einen Eintrag für `forbidden-symbol` mit dem qualifizierten Namen (so, wie die Regel ihn vergleicht), der Art (`routine`, `type`, `constant`, `field`, `property`, `enumValue`) und, wenn das erste Argument des Aufrufs ein Literal oder `nil` ist, `firstArgument`
+  - **Unit der `uses`-Klausel:** eine Schicht für `forbidden-uses` (`layers`: `from` ist der Namensraum der Unit im Editor, `deny` die markierte Unit)
+- Der Dialog „Regel aus Beispiel“ zeigt den Entwurf zum Ändern: Symbol, Art, „Nur mit erstem Argument“, Units (Muster mit `;` getrennt, `!` schließt aus, etwa `Demo.UI.*; !Demo.Core.MainThread`), Meldung, Ersatz und Schweregrad.
+- Während Sie Muster, Units oder Ausnahmen ändern, zählt Atlas nach einer kurzen Pause die Treffer des Entwurfs im Projekt (Probelauf nur dieser Regel, derselbe wie bei „Folgen prüfen …“) und zeigt die ersten Stellen; ein Doppelklick springt hin. Die Zahl gehört dem Entwurf allein: Nach dem Eintragen meldet `AtlasServer --check` sie zusammen mit den schon vorhandenen Einträgen der Regel, abzüglich der Baseline.
+- Hat der markierte Name mehrere Überladungen, sagt der Dialog es: `forbidden-symbol` trifft alle Überladungen eines Namens, nicht nur die markierte.
+- **„In atlas.json eintragen“** hängt den Eintrag an `rules` der Projektdatei: Kommentare, andere Schlüssel und vorhandene Einträge bleiben, eine abgeschaltete Regel wird eingeschaltet. Ist kein Projekt geöffnet, geht der Eintrag mit einem Hinweis in die globale Datei `settings.json` und gilt für alle Projekte. Auf Wunsch öffnet sich danach der Regeleditor bei der Regel.
+- Einstellung `rules.fromExample` (*Tools › Optionen › Atlas › Prüfregeln*, Vorgabe an); aus, verschwinden Menüeintrag und Befehl.
+- Server-Befehl dazu: [Kommandozeile](Kommandozeile.md#regel-aus-beispiel-2609).
+
 ## Prüfregeln
 
 **406 Prüfregeln** in vier Kategorien: 266 Fehler, 129 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:

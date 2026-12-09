@@ -5684,6 +5684,17 @@
       "x-control": "Schalter „Baseline-Ansicht“",
       "x-issue": "#2606"
     },
+    "RulesFromExample": {
+      "type": "boolean",
+      "default": true,
+      "description": "„Regel daraus …“ im Kontextmenü des Editors und in der Befehlspalette: macht aus dem Symbol oder der uses-Klausel unter dem Cursor einen Eintrag für forbidden-symbol bzw. forbidden-uses in atlas.json; der Dialog zeigt vorher laufend, wie viele Treffer der Entwurf im Projekt hätte (mit den ersten Stellen); aus = kein Menüeintrag und kein Befehl.",
+      "x-key": "rules.fromExample",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-control": "Schalter „Regel daraus … im Editor“",
+      "x-issue": "#2609"
+    },
     "ProblemsMessageList": {
       "type": "boolean",
       "default": false,

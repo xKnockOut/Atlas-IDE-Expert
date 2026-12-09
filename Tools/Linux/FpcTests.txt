@@ -965,6 +965,7 @@ Atlas.Common.Testing.AffectedTests.Report.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
 Lsp.Baseline.Tests
 Lsp.RulePreview.Tests
+Lsp.RuleExample.Tests
 Rules.InstructionFiles.Tests
 Rules.Instructions.Tests
 Lsp.FindingsPrompt.Tests
@@ -1391,6 +1392,7 @@ Rules.Engine.Tests
 Rules.Providers.InheritanceDepths.Tests
 Rules.Providers.BulkFix.Tests
 Rules.Providers.RulePreview.Tests
+Rules.Providers.RuleExample.Tests
 Rules.Providers.TextChecks.Tests
 Rules.Providers.RuleDocs.Tests
 Rules.Providers.DeadCode.Tests
@@ -1989,6 +1991,10 @@ Atlas.IDE.Search.Find.KeptLists.Tests
 Atlas.IDE.Search.Find.BookmarkPlaces.Tests
 Atlas.IDE.Search.UnitSearch.Plan.Tests
 Atlas.IDE.Rules.Ownership.Plan.Tests
+Atlas.IDE.Rules.Shell.RuleDraftRun.Tests
+Atlas.IDE.Rules.RuleFromExample.Hosting.Summary.Tests
+Atlas.IDE.Rules.RuleFromExample.Command.Tests
+Atlas.IDE.Rules.RuleFromExample.Draft.Tests
 Atlas.IDE.Rules.RulePreview.Hosting.Summary.Tests
 Atlas.IDE.Rules.RulePreview.Review.Tests
 Atlas.IDE.Rules.RulePreview.Run.Tests
@@ -2070,6 +2076,7 @@ Adapters.Lsp.FindingsPrompt.Tests
 Adapters.Lsp.BulkFix.Tests
 Adapters.Lsp.RulePreview.Tests
 Adapters.Lsp.MinimalCase.Tests
+Adapters.Lsp.RuleExample.Tests
 Mcp.Tools.Issue.Tests
 Mcp.Tools.IssueText.Tests
 Atlas.IDE.Designer.Forms.Names.Tests

@@ -4,7 +4,8 @@
 // als Methodenreferenz bekommt: Baseline des Projekts aktualisieren (#97, Atlas.IDE.Rules.Shell.BaselineUpdate),
 // Compilermeldungen in die Baseline (#530), Eigenschaftsregeln anwenden (#309,
 // Atlas.IDE.Rules.DfmRules.Hosting.Apply) und den Assistenten „Eigene Prüfregel“ (#1821,
-// Atlas.IDE.Rules.CustomRule.Command), auch in Datei › Neu › Weitere, und die Ansicht „Baseline“ (#2606,
+// Atlas.IDE.Rules.CustomRule.Command), auch in Datei › Neu › Weitere, „Regel daraus …“ (#2609,
+// Atlas.IDE.Rules.Shell.RuleFromExample), auch im Kontextmenü des Editors, und die Ansicht „Baseline“ (#2606,
 // Atlas.IDE.Rules.Shell.BaselineViewServices; Atlas-Menü, Ansicht und Palette).
 
 interface
@@ -38,6 +39,7 @@ uses
   Atlas.IDE.Rules.CustomRule.Command,
   Atlas.IDE.Rules.Adapters.Module,
   Atlas.IDE.Rules.Shell.BaselineUpdate,
+  Atlas.IDE.Rules.Shell.RuleFromExample,
   Atlas.IDE.Rules.Shell.Services,
   Atlas.IDE.Rules.Shell.Texts;
 
@@ -110,6 +112,18 @@ begin
   Result := TAtlasIdeSettings.Current.RuleChecksBaselineView;
 end;
 
+{ Regel daraus … (#2609) }
+
+function RuleFromExampleVisible: Boolean;
+begin
+  Result := TAtlasRuleFromExampleHost.Available;
+end;
+
+procedure RuleFromExample;
+begin
+  TAtlasRuleFromExampleHost.Run;
+end;
+
 { Befehle }
 
 function Command(const AId: string; ACaption: TAtlasRulesShellTextId; const ARun: TProc;
@@ -164,8 +178,13 @@ begin
       DfmPropertyRulesVisible),
     // Assistent in Datei › Neu › Weitere (#1821); auch in der Palette.
     Command(TAtlasRulesModule.cNewCustomRuleCommand, TAtlasRulesShellTextId.RulesGalleryCustomRule, NewCustomRule,
-      nil)];
-  Result[High(Result)].Description := TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.RulesGalleryCustomRuleHint);
+      nil),
+    // Regel aus dem Code unter dem Cursor (#2609); nur sichtbar, solange rules.fromExample an ist.
+    Command(TAtlasRulesModule.cRuleFromExampleCommand, TAtlasRulesShellTextId.RuleFromExampleCommand,
+      RuleFromExample, RuleFromExampleVisible)];
+  Result[High(Result) - 1].Description := TAtlasRulesShellStrings.Text(
+    TAtlasRulesShellTextId.RulesGalleryCustomRuleHint);
+  Result[High(Result)].Description := TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.RuleFromExampleHint);
 end;
 
 end.

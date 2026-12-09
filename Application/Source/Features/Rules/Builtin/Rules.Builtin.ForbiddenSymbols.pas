@@ -29,6 +29,7 @@ interface
 
 uses
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Documents.Contract,
   Rules.Contract,
   Rules.Registry;
 
@@ -62,6 +63,25 @@ type
     function MayMatch(const ALastName: string): Boolean;
   end;
 
+  /// <summary>Vorschlag für einen Eintrag der Option symbols zu einer Stelle im Code (#2609, „Regel daraus …“).
+  /// </summary>
+  TForbiddenSuggestion = record
+    /// <summary>Name, wie ihn die Regel vergleicht (Unit.Typ.Mitglied); bei nicht auflösbarem linken Teil der
+    /// geschriebene Name.</summary>
+    Name: string;
+    /// <summary>Name, wie er im Code steht.</summary>
+    Written: string;
+    Kind: TForbiddenKind;
+    /// <summary>Text des ersten Arguments, wenn es ein Literal oder nil ist; sonst ''.</summary>
+    FirstArgument: string;
+    /// <summary>Zahl der Deklarationen gleichen Namens (Überladungen), mindestens 1.</summary>
+    Overloads: Integer;
+    /// <summary>Unit der Deklaration; '' bei nicht auflösbarem Namen.</summary>
+    DeclaringUnit: string;
+    /// <summary>Art als Text der Option kind (routine, type …); '' bei jeder Art.</summary>
+    function KindName: string;
+  end;
+
   TForbiddenSymbolRule = class(TInterfacedObject, IRule)
   public
     function Descriptor: TRuleDescriptor;
@@ -71,6 +91,10 @@ type
     class function ParseSymbols(const AOptions: string): TArray<TForbiddenSymbol>; static;
     /// <summary>Art zum Text von "kind" (routine, type …); False bei unbekanntem Text.</summary>
     class function TryParseKind(const AText: string; out AKind: TForbiddenKind): Boolean; static;
+    /// <summary>Vorschlag für den Eintrag zur Stelle APosition: das Symbol, das die Regel an dieser Stelle auflöst
+    /// (Aufruf: die aufgerufene Routine). False ohne auflösbares Symbol an der Stelle (#2609).</summary>
+    class function Suggest(const AContext: TRuleContext; const APosition: TTextPosition;
+      out ASuggestion: TForbiddenSuggestion): Boolean; static;
   end;
 
 procedure RegisterForbiddenSymbolRules(const ARegistry: TRuleRegistry);
@@ -80,9 +104,9 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Math,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.UsesClauses,
@@ -291,9 +315,15 @@ type
     procedure CheckNode(ANode: TSyntaxNode);
     function Checked(ANode: TSyntaxNode): Boolean;
     procedure Visit(ARoot: TSyntaxNode);
+    function PathTo(const APosition: TTextPosition): TArray<TSyntaxNode>;
+    function KindOf(const ASymbol: TResolvedSymbol): TForbiddenKind;
+    function LiteralArgument(ANode: TSyntaxNode): string;
+    function OverloadCount(const ASymbol: TResolvedSymbol): Integer;
+    function Describe(ANode: TSyntaxNode; out ASuggestion: TForbiddenSuggestion): Boolean;
   public
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
     procedure Run;
+    function Suggest(const APosition: TTextPosition; out ASuggestion: TForbiddenSuggestion): Boolean;
   end;
 
 { TForbiddenSymbolScan }
@@ -732,6 +762,171 @@ begin
   end;
 end;
 
+/// <summary>Knoten von der Wurzel bis zum tiefsten, der APosition umschließt (Enden eingeschlossen).</summary>
+function TForbiddenSymbolScan.PathTo(const APosition: TTextPosition): TArray<TSyntaxNode>;
+var
+  mNode, mNext: TSyntaxNode;
+  mIndex: Integer;
+begin
+  Result := nil;
+  mNode := FContext.Tree.Root;
+  while mNode <> nil do
+  begin
+    Result := Result + [mNode];
+    mNext := nil;
+    for mIndex := 0 to mNode.ChildCount - 1 do
+    begin
+      if TTextRange.Create(mNode[mIndex].StartPos, mNode[mIndex].EndPos).Encloses(APosition) then
+      begin
+        mNext := mNode[mIndex];
+        Break;
+      end;
+    end;
+    mNode := mNext;
+  end;
+end;
+
+/// <summary>Art des Eintrags zu ASymbol; Any bei Arten, die kein Eintrag unterscheidet (Variablen).</summary>
+function TForbiddenSymbolScan.KindOf(const ASymbol: TResolvedSymbol): TForbiddenKind;
+var
+  mKind: TForbiddenKind;
+begin
+  for mKind := TForbiddenKind.Routine to TForbiddenKind.EnumValue do
+  begin
+    if KindMatches(mKind, ASymbol) then
+    begin
+      Exit(mKind);
+    end;
+  end;
+  Result := TForbiddenKind.Any;
+end;
+
+/// <summary>Text des ersten Arguments von ANode, wenn es ein Literal oder nil ist; sonst ''.</summary>
+function TForbiddenSymbolScan.LiteralArgument(ANode: TSyntaxNode): string;
+var
+  mArgument: TSyntaxNode;
+begin
+  Result := '';
+  mArgument := FirstArgument(ANode);
+  if mArgument = nil then
+  begin
+    Exit;
+  end;
+  Result := FScope.Text(mArgument);
+  if (mArgument.Kind <> TSyntaxKind.Literal) and not SameText(Result, 'nil') then
+  begin
+    Result := '';
+  end;
+end;
+
+/// <summary>Zahl der Überladungen von ASymbol: Deklarationen gleichen Namens im selben Abschnitt derselben Unit und
+/// Klasse mit anderen Parametertypen (Rümpfe in implementation zählen nicht); 1 bei allem außer Routinen.</summary>
+function TForbiddenSymbolScan.OverloadCount(const ASymbol: TResolvedSymbol): Integer;
+var
+  mLocation: TSymbolLocation;
+  mVariants: TArray<string>;
+  mParams: string;
+begin
+  Result := Max(1 + Length(ASymbol.Overloads), Length(ASymbol.VariantParams));
+  if (ASymbol.SymbolKind in [TIndexSymbolKind.Routine, TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_]) and
+    (FContext.Index <> nil) then
+  begin
+    mVariants := nil;
+    for mLocation in FContext.Index.FindSymbols(ASymbol.Name) do
+    begin
+      if SameText(mLocation.UnitName, ASymbol.UnitName) and SameText(mLocation.Symbol.Container, ASymbol.Container) and
+        (mLocation.Symbol.InInterface = ASymbol.InInterface) and
+        (mLocation.Symbol.Kind in [TIndexSymbolKind.Routine, TIndexSymbolKind.Method,
+        TIndexSymbolKind.Constructor_]) then
+      begin
+        mParams := string.Join(';', mLocation.Symbol.ParamTypes);
+        if not MatchText(mParams, mVariants) then
+        begin
+          mVariants := mVariants + [mParams];
+        end;
+      end;
+    end;
+    Result := Max(Result, Length(mVariants));
+  end;
+end;
+
+/// <summary>Beschreibt ANode wie die Regel ihn auflöst; False bei lokalen Namen und nicht auflösbaren Namen.
+/// </summary>
+function TForbiddenSymbolScan.Describe(ANode: TSyntaxNode; out ASuggestion: TForbiddenSuggestion): Boolean;
+var
+  mLookup: TNodeLookup;
+begin
+  ASuggestion := Default(TForbiddenSuggestion);
+  if ANode.Kind = TSyntaxKind.TypeReference then
+  begin
+    ASuggestion.Written := ANode.Name;
+  end
+  else
+  begin
+    ASuggestion.Written := WrittenName(ANode);
+  end;
+  mLookup := Default(TNodeLookup);
+  Lookup(ANode, ASuggestion.Written, mLookup);
+  ASuggestion.Overloads := 1;
+  if mLookup.HasSymbol and (mLookup.Symbol.Kind = TResolvedKind.Symbol) then
+  begin
+    ASuggestion.Name := mLookup.Names[0];
+    ASuggestion.Kind := KindOf(mLookup.Symbol);
+    ASuggestion.DeclaringUnit := mLookup.Symbol.UnitName;
+    ASuggestion.Overloads := OverloadCount(mLookup.Symbol);
+  end
+  else if mLookup.LeftUnknown then
+  begin
+    ASuggestion.Name := ASuggestion.Written;
+  end
+  else
+  begin
+    Exit(False);
+  end;
+  ASuggestion.FirstArgument := LiteralArgument(ANode);
+  Result := True;
+end;
+
+/// <summary>Beschreibt das Symbol an APosition: der tiefste geprüfte Knoten dort; steht der Cursor auf einem
+/// Argument, auf einem lokalen Namen oder auf der Klammer, der aufgerufene Name. Nicht über Anweisungen, Blöcke und
+/// anonyme Methoden hinaus.</summary>
+function TForbiddenSymbolScan.Suggest(const APosition: TTextPosition; out ASuggestion: TForbiddenSuggestion): Boolean;
+var
+  mPath: TArray<TSyntaxNode>;
+  mIndex: Integer;
+  mNode: TSyntaxNode;
+begin
+  Result := False;
+  ASuggestion := Default(TForbiddenSuggestion);
+  if (FContext.Tree = nil) or (FContext.Tree.Root = nil) then
+  begin
+    Exit;
+  end;
+  FScope := TTypedScope.Create(FContext);
+  try
+    mPath := PathTo(APosition);
+    for mIndex := High(mPath) downto 0 do
+    begin
+      mNode := mPath[mIndex];
+      if mNode.Kind in [TSyntaxKind.Block, TSyntaxKind.AnonymousMethod, TSyntaxKind.RoutineDecl,
+        TSyntaxKind.TypeDecl] then
+      begin
+        Break;
+      end;
+      if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount > 0) then
+      begin
+        mNode := mNode[0];
+      end;
+      if Checked(mNode) and Describe(mNode, ASuggestion) then
+      begin
+        Exit(True);
+      end;
+    end;
+  finally
+    FScope.Free;
+  end;
+end;
+
 procedure TForbiddenSymbolRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mScan: TForbiddenSymbolScan;
@@ -783,6 +978,15 @@ begin
   end;
 end;
 
+class function TForbiddenSymbolRule.Suggest(const AContext: TRuleContext; const APosition: TTextPosition;
+  out ASuggestion: TForbiddenSuggestion): Boolean;
+var
+  mScan: TForbiddenSymbolScan;
+begin
+  mScan := TForbiddenSymbolScan.Create(AContext, nil);
+  Result := mScan.Suggest(APosition, ASuggestion);
+end;
+
 class function TForbiddenSymbolRule.TryParseKind(const AText: string; out AKind: TForbiddenKind): Boolean;
 var
   mKind: TForbiddenKind;
@@ -797,6 +1001,11 @@ begin
   end;
   AKind := TForbiddenKind.Any;
   Result := False;
+end;
+
+function TForbiddenSuggestion.KindName: string;
+begin
+  Result := cKindNames[Kind];
 end;
 
 procedure RegisterForbiddenSymbolRules(const ARegistry: TRuleRegistry);

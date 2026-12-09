@@ -18,7 +18,7 @@ type
     RulesGlobalButton, ServerPageBaselineTitle, RulesGalleryCustomRule, RulesGalleryCustomRuleHint,
     SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName, SettingsRulesPreview,
     SettingsReportFalseAlarm, SettingsSuppressionPatterns, ServerPagePatterns, BaselineViewCommand, BaselineViewMenu,
-    SettingsBaselineView, ServerPageBaselineView);
+    SettingsBaselineView, ServerPageBaselineView, RuleFromExampleCommand, RuleFromExampleHint, SettingsRuleFromExample);
 
   TAtlasRulesShellStrings = class
   public
@@ -69,6 +69,10 @@ const
      'Atlas-Baseline',
      'Fenster „Atlas-Baseline“ (Abbauplan und Verlauf der Baseline)',
      'Baseline-Ansicht öffnen …'),
+     'Regel daraus …',
+     'Macht aus dem Symbol oder der uses-Klausel unter dem Cursor einen Eintrag für forbidden-symbol bzw. ' +
+     'forbidden-uses in atlas.json; der Dialog zeigt vorher, wie viele Treffer er im Projekt hätte.',
+     'Regel daraus … (Kontextmenü des Editors und Befehlspalette)'),
     ('Update project baseline',
      'Apply property rules: form',
      'Apply property rules: project',
@@ -102,7 +106,11 @@ const
      'Open baseline view',
      'Atlas baseline',
      '“Atlas baseline” window (reduction plan and history of the baseline)',
-     'Open baseline view …'));
+     'Open baseline view …'),
+     'Rule from code …',
+     'Turns the symbol or uses clause under the cursor into an entry for forbidden-symbol or forbidden-uses in ' +
+     'atlas.json; the dialog first shows how many findings it would have in the project.',
+     'Rule from code … (editor context menu and command palette)'));
 
 { TAtlasRulesShellStrings }
 
