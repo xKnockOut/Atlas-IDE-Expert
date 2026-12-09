@@ -136,6 +136,12 @@ contains
   Atlas.IDE.Build.ErrorInsight.Hosting.Dialog in 'Source\ErrorInsight\Hosting\Atlas.IDE.Build.ErrorInsight.Hosting.Dialog.pas',
   Atlas.IDE.Build.ErrorInsight.Hosting.Service in 'Source\ErrorInsight\Hosting\Atlas.IDE.Build.ErrorInsight.Hosting.Service.pas',
   Atlas.IDE.Build.Shell.ErrorInsight in 'Source\Shell\Atlas.IDE.Build.Shell.ErrorInsight.pas',
+  Atlas.IDE.Build.TabMarkers.Contract in 'Source\TabMarkers\Atlas.IDE.Build.TabMarkers.Contract.pas',
+  Atlas.IDE.Build.TabMarkers.Hosting.Texts in 'Source\TabMarkers\Hosting\Atlas.IDE.Build.TabMarkers.Hosting.Texts.pas',
+  Atlas.IDE.Build.TabMarkers.Hosting.Strip in 'Source\TabMarkers\Hosting\Atlas.IDE.Build.TabMarkers.Hosting.Strip.pas',
+  Atlas.IDE.Build.TabMarkers.Hosting.Hook in 'Source\TabMarkers\Hosting\Atlas.IDE.Build.TabMarkers.Hosting.Hook.pas',
+  Atlas.IDE.Build.TabMarkers.Hosting.Service in 'Source\TabMarkers\Hosting\Atlas.IDE.Build.TabMarkers.Hosting.Service.pas',
+  Atlas.IDE.Build.Shell.TabMarkers in 'Source\Shell\Atlas.IDE.Build.Shell.TabMarkers.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Prompt in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas';
 
 end.

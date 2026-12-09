@@ -243,6 +243,16 @@ The built-in Error Insight of the IDE sometimes reports errors the compiler does
 - Readability of Error Insight: Atlas reads it like the window "Atlas check" (source "IDE", Open Tools API `IOTAModuleErrors`). If the source is switched off (`problems.ideErrors`) or the IDE answers too slowly, Atlas shows no number; the command then explains that Atlas cannot read the messages and still offers the switch
 - Setting `build.errorInsightCheck` (options › Compiler, default on): off = no comparison, no status field, no offer, and the command disappears
 
+### Marks on the editor tabs (#563)
+
+Whether a unit has errors or warnings shows up only in the editor or in the message view. Atlas therefore puts a thin strip on the lower edge of the tab: red for errors, yellow for warnings without errors.
+
+- What counts: messages of the compiler (from the last build or the check in the background, #548) and findings of Atlas (syntax, check rules with severity error or warning). Not counted are errors of the IDE Error Insight, failed tests, findings of project tasks and inactive regions. A finding the compiler confirms counts once
+- Hint: If the IDE shows a hint for the tab (the path of the file), Atlas appends the numbers: "Errors: 2, Warnings: 3"
+- When the marks change: with the state of the findings. Findings of Atlas follow typing and checking; messages of the compiler stay until the next build or the check in the background replaces them. Files with the same name in different folders are assigned to the tabs in order, like "Continue" on the welcome page
+- How it draws: The IDE draws its tabs unchanged; after every paint Atlas lays the strip on top (the Open Tools API has no way to decorate tabs). The tab control is not documented. Atlas therefore checks before the first paint that it has the property `Tabs` and the method `ItemRect`; if one is missing Atlas draws nothing, the tabs stay as they are, and a line in the diagnostic log names the reason
+- Setting `build.tabMarkers` (Options › Compiler, default "Compiler and Atlas"): `compiler` counts only messages of the compiler, `off` draws nothing, unhooks and lets the timer rest
+
 ### Build tool for Claude Code
 
 - `build_project` builds open projects with the IDE's compiler, even in the Starter edition

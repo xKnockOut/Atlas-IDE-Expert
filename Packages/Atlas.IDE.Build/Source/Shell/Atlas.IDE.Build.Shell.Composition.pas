@@ -42,6 +42,8 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Problems.Contract.TabMarks,
+  Atlas.Plugin.Problems.TabMarks,
   Atlas.IDE.Build.RunningProgram.Plan,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
@@ -57,6 +59,7 @@ uses
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.ErrorInsight,
+  Atlas.IDE.Build.Shell.TabMarkers,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Adapters.Module;
@@ -259,6 +262,18 @@ begin
   TAtlasBuildShellErrorInsight.Stop;
 end;
 
+{ Marken an den Editor-Reitern (#563) }
+
+procedure StartTabMarkers;
+begin
+  TAtlasBuildShellTabMarkers.Start;
+end;
+
+procedure StopTabMarkers;
+begin
+  TAtlasBuildShellTabMarkers.Stop;
+end;
+
 { Compilermeldungen (#518) }
 
 procedure StartMessages;
@@ -333,7 +348,15 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildErrorInsightCheck;
-      end, TAtlasBuildShellErrorInsight.Started, StartErrorInsight, StopErrorInsight)];
+      end, TAtlasBuildShellErrorInsight.Started, StartErrorInsight, StopErrorInsight),
+    // Marken an den Reitern des Editors (#563): ein Zeitgeber und je Editorfenster ein Haken; ausgeschaltet
+    // (build.tabMarkers = off, „Keine“) läuft nichts und die IDE zeichnet ihre Reiter wie vorher.
+    TAtlasFeaturePart.When('TabMarkers',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and
+          (TAtlasTabMarks.ModeOf(TAtlasIdeSettings.Current.BuildTabMarkers) <> TAtlasTabMarkMode.Off);
+      end, TAtlasBuildShellTabMarkers.Started, StartTabMarkers, StopTabMarkers)];
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch

@@ -347,6 +347,9 @@ type
     /// <summary>Internes Merkmal: Das einmalige Angebot, die Error Insight abzuschalten, wurde schon gezeigt (#567,
     /// build.errorInsightOffered).</summary>
     BuildErrorInsightOffered: Boolean;
+    /// <summary>Marken an den Editor-Reitern für Fehler und Warnungen (#563, build.tabMarkers): all = Compiler und
+    /// Atlas, compiler = nur Compilermeldungen, off = keine.</summary>
+    BuildTabMarkers: string;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
@@ -482,7 +485,8 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.Verdict;
 
-/// <summary>Bekannter Wert aus ANames klein (tasks.beforeBuild, build.stopRunningProgram), sonst der erste.</summary>
+/// <summary>Bekannter Wert aus ANames klein (tasks.beforeBuild, build.stopRunningProgram, build.tabMarkers), sonst
+/// der erste.</summary>
 function NormalizedName(const AText: string; const ANames: array of string): string;
 var
   mName: string;
@@ -567,6 +571,7 @@ begin
   BuildOnOpenConfig := Trim(BuildOnOpenConfig);
   BuildOnOpenPlatform := Trim(BuildOnOpenPlatform);
   BuildStopRunningProgram := NormalizedName(BuildStopRunningProgram, cStopRunningProgramNames);
+  BuildTabMarkers := NormalizedName(BuildTabMarkers, cBuildTabMarkerNames);
   // Nach dem Speichern genau eins von beiden: Die Syntaxprüfung der IDE gewinnt.
   if CheckOnSave then
   begin
@@ -754,6 +759,7 @@ begin
   BuildDimFollowUpErrors := True;
   BuildErrorInsightCheck := True;
   BuildErrorInsightOffered := False;
+  BuildTabMarkers := cBuildTabMarkerNames[0];
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeCompilerMessages(const AIo: TAtlasSettingsExchange);
@@ -763,6 +769,7 @@ begin
   AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
   AIo.Flag('BuildErrorInsightCheck', BuildErrorInsightCheck);
   AIo.Flag('BuildErrorInsightOffered', BuildErrorInsightOffered);
+  AIo.Text('BuildTabMarkers', BuildTabMarkers);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;

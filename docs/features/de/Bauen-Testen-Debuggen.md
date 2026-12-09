@@ -217,6 +217,16 @@ Die eingebaute Error Insight der IDE meldet manchmal Fehler, die der Compiler ni
 - Lesbarkeit der Error Insight: Atlas liest sie wie das Fenster „Atlas-Prüfung“ (Quelle „IDE“, Open Tools API `IOTAModuleErrors`). Ist die Quelle abgeschaltet (`problems.ideErrors`) oder antwortet die IDE zu langsam, zeigt Atlas keine Zahl; der Befehl erklärt dann, dass Atlas die Meldungen nicht lesen kann, und bietet trotzdem den Schalter an.
 - Einstellung `build.errorInsightCheck` (Optionen › Compiler, Vorgabe an): Aus = kein Vergleich, kein Statusfeld, kein Angebot, und der Befehl verschwindet.
 
+### Marken an den Editor-Reitern (#563)
+
+Ob eine Unit Fehler oder Warnungen hat, sieht man heute erst im Editor oder in der Meldungsansicht. Atlas legt deshalb einen schmalen Streifen an den unteren Rand des Reiters: rot bei Fehlern, gelb bei Warnungen ohne Fehler.
+
+- Was zählt: Meldungen des Compilers (aus dem letzten Build oder der Prüfung im Hintergrund, #548) und Befunde von Atlas (Syntax, Prüfregeln mit Schweregrad Fehler oder Warnung). Nicht gezählt werden Fehler der Error Insight der IDE, fehlgeschlagene Tests, Befunde von Projektaufgaben und inaktive Bereiche. Ein Befund, den der Compiler bestätigt, zählt einmal.
+- Hinweis: Zeigt die IDE einen Hinweis zum Reiter (Pfad der Datei), hängt Atlas die Zahlen an: „Fehler: 2, Warnungen: 3“.
+- Wann sich die Marken ändern: mit dem Stand der Befunde. Befunde von Atlas folgen dem Tippen und Prüfen; Meldungen des Compilers bleiben, bis der nächste Build oder die Prüfung im Hintergrund sie ersetzt. Gleich benannte Dateien in verschiedenen Ordnern ordnet Atlas den Reitern der Reihe nach zu, wie das „Fortsetzen“ der Willkommensseite.
+- Wie es zeichnet: Die IDE zeichnet ihre Reiter unverändert; Atlas legt den Streifen nach jedem Zeichnen darüber (die Open Tools API bietet keinen Weg, Reiter zu schmücken). Das Steuerelement der Reiter ist nicht dokumentiert. Atlas prüft deshalb vor dem ersten Zeichnen, ob es die Eigenschaft `Tabs` und die Methode `ItemRect` hat; fehlt eines, zeichnet Atlas nichts, die Reiter bleiben wie sie sind, und eine Zeile im Diagnoseprotokoll nennt den Grund.
+- Einstellung `build.tabMarkers` (Optionen › Compiler, Vorgabe „Compiler und Atlas“): `compiler` zählt nur Meldungen des Compilers, `off` zeichnet nichts, hängt den Haken aus und lässt den Zeitgeber ruhen.
+
 ### Bauen-Werkzeug für Claude Code
 
 `build_project` baut offene Projekte über den Compiler der IDE, auch in der Starter-Edition.
