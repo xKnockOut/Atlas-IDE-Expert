@@ -2297,6 +2297,19 @@
       "x-captionEn": "Open automatically when tests fail",
       "x-issue": "#2467"
     },
+    "TestsFailedFirst": {
+      "description": "Bei „Alle Tests“ erst die Tests laufen lassen, die beim letzten Lauf rot waren, danach den Rest. So steht nach wenigen Sekunden fest, ob eine Reparatur gewirkt hat, statt erst nach dem ganzen Lauf. Das Ergebnis des kurzen Laufs erscheint sofort im Fenster „Atlas-Tests“ und in der Ausgabe, dort bricht „Rest abbrechen“ den zweiten Lauf ab. Beide Läufe ergeben einen gemeinsamen Stand (Marken, Statusleiste, ein Lauf im Verlauf für wackelnde Tests). Der Umweg lohnt sich erst, wenn der letzte Lauf aller Tests mindestens 20 Sekunden gedauert hat; darunter läuft alles in einem Lauf, ebenso wenn kein Test rot war. Aus: Alle Tests laufen in einem Lauf. Ein Schalter „Zuletzt rote zuerst“ im Fenster „Atlas-Tests“ stellt dieselbe Einstellung um.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "tests.failedFirst",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Zuletzt rote Tests zuerst ausführen",
+      "x-captionEn": "Run the tests that failed last time first",
+      "x-issue": "#2401"
+    },
     "TestsLists": {
       "description": "Testlisten im Fenster „Atlas-Tests“: Reiter neben „Alle“ mit festen Listen (Tests, Fixtures oder Units über „Zu Liste hinzufügen“) und dynamischen (Regeln mit „und“: Kategorie, Muster für Unit bzw. Fixture, Stand), „Liste ausführen“ im Reiter, in der Befehlspalette und mit Taste. Ablage je Liste in atlas.json (testLists, für das Team) oder nur für mich. Aus: keine Reiter, kein Eintrag in der Palette, testLists wird nicht gelesen.",
       "type": "boolean",

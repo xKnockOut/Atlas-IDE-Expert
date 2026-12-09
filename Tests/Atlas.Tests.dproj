@@ -723,6 +723,7 @@
         <DCCReference Include="Support\Atlas.Tests.MenuItems.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LeakMonitor.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LeakMonitor.Tests.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.DUnitXProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.RuleAssert.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LspRules.pas"/>
         <DCCReference Include="Support\Atlas.Tests.RtlStubs.pas"/>
@@ -2130,6 +2131,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.RestRun.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.ResultBook.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.ResultBook.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.FailedFirst.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.FailedFirst.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.LastRun.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Explorer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.StatusField.pas"/>

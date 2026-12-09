@@ -425,6 +425,14 @@ DUnitX kennt keine Zeitgrenze je Test, und die Test-EXE schreibt ihren Bericht e
 - Gilt für jeden Lauf aus Atlas: Tests ausführen, Fehlgeschlagene erneut, Serien, Testlisten, Tests beim Speichern, Testlinse. Nicht für Läufe im Debugger (dort hält der Benutzer an) und nicht für den Mutationslauf (eigene Grenze `tests.mutation.timeoutSec`).
 Einstellungen: `tests.testTimeoutSec`
 
+### Zuletzt rote Tests zuerst (#2401)
+Bei einer Testsuite, die Minuten läuft, will man nach einer Reparatur nur wissen: Sind die Tests, die eben rot waren, jetzt grün? Mit `tests.failedFirst` (Vorgabe aus) führt „Alle Tests ausführen“ zuerst nur die Tests aus, die beim letzten Lauf rot waren, und danach den Rest.
+- Das Ergebnis des kurzen ersten Laufs steht sofort im Fenster *Atlas-Tests* und in der Meldungsansicht („Tests: Zuletzt rote Tests: 3 jetzt grün, 1 weiter rot.“), danach läuft der Rest ohne neuen Bau („Der Rest läuft …“). Beide Läufe ergeben einen gemeinsamen Stand: Marken, Statusleiste, Zusammenfassung und Probleme zeigen das Ganze, der Verlauf für wackelnde Tests zählt jeden Test einmal.
+- Der Umweg lohnt erst, wenn der letzte Lauf aller Tests mindestens 20 Sekunden gedauert hat (gemessen in dieser IDE-Sitzung); darunter läuft alles in einem Lauf, ebenso wenn kein Test rot war oder ein roter Test nicht mehr existiert (umbenannt, gelöscht).
+- *Testserie oder Rest abbrechen* (Kontextmenü des Baums und Befehlspalette) beendet den zweiten Lauf; die Ergebnisse des ersten Teils bleiben, die Meldungsansicht sagt „Rest abgebrochen“.
+- Im Kontextmenü des Baums schaltet der Eintrag *Zuletzt rote zuerst* (mit Häkchen) dieselbe Einstellung um. Läufe einzelner Tests, Serien, Testlisten und „Tests beim Speichern“ bleiben ein Lauf.
+Einstellungen: `tests.failedFirst`
+
 ### Lecks je Test (#1774)
 
 - Mit Leckmonitor im Testprojekt (`DUnitX.MemoryLeakMonitor.FastMM4` bzw. `FastMM5`) meldet DUnitX einen Test, der Speicher nicht freigibt, als Fehlschlag („40 bytes were leaked in the test method“). Atlas zeigt ihn als bestanden mit Leck: Die Marke wird gelb, „Test ausführen · bestanden · Leck: 40 Bytes“.

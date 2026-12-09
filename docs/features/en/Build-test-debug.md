@@ -449,6 +449,14 @@ DUnitX has no time limit per test, and the test EXE writes its report only at th
 - Applies to every run from Atlas: run tests, re-run failed, series, test lists, tests on save, test lens. Not to runs in the debugger (there the user pauses) and not to the mutation run (own limit `tests.mutation.timeoutSec`).
 Settings: `tests.testTimeoutSec`
 
+### Run the tests that failed last time first (#2401)
+With a test suite that runs for minutes, after a fix you only want to know whether the tests that were red are green now. With `tests.failedFirst` (default off) “Run all tests” first runs only the tests that failed in the last run, and then the rest.
+- The result of the short first run appears at once in the *Atlas Tests* window and in the message view (“Tests: Tests that failed last time: 3 now green, 1 still red.”), then the rest runs without a new build (“The rest is running …”). Both runs make one combined state: marks, status bar, summary and problems show the whole, and the history for flaky tests counts every test once.
+- The detour only pays off when the last run of all tests took at least 20 seconds (measured in this IDE session); below that everything runs in one run, as it does when no test was red or a red test no longer exists (renamed, deleted).
+- *Cancel test series or rest* (context menu of the tree and command palette) ends the second run; the results of the first part stay, the message view says “rest cancelled”.
+- In the context menu of the tree the entry *Failed first* (with a check mark) switches the same setting. Runs of single tests, series, test lists and “Tests on save” stay one run.
+Settings: `tests.failedFirst`
+
 ### Leaks per test (#1774)
 
 - With a leak monitor in the test project (`DUnitX.MemoryLeakMonitor.FastMM4` or `FastMM5`), DUnitX reports a test that does not free memory as a failure (“40 bytes were leaked in the test method”). Atlas shows it as passed with a leak: the mark turns yellow, “Run test · passed · leak: 40 bytes”.
