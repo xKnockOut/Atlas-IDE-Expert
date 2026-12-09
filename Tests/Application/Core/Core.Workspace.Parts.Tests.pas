@@ -36,6 +36,9 @@ type
     procedure CacheDiscardsFiles;
     [Test]
     procedure RequestsKeyAndExclude;
+    /// <summary>Ein Prüflauf wartet nur ohne Cache auf die andere Instanz (#2995); LSP und MCP immer (#62).</summary>
+    [Test]
+    procedure CheckRunReadsExistingCacheWithoutWaiting;
     [Test]
     procedure RuleProjectsMembersAndWarnings;
     /// <summary>Präfixe aus dem Projektkontext der IDE für die Prüfregeln (#1111), mit Konstanten.</summary>
@@ -338,6 +341,21 @@ begin
     mEvents.Free;
     mSetup.Free;
   end;
+end;
+
+procedure TCoreWorkspacePartsTests.CheckRunReadsExistingCacheWithoutWaiting;
+var
+  mCache, mMissing: string;
+begin
+  mCache := TPath.Combine(FFolder, 'index-wait.atlasidx');
+  mMissing := TPath.Combine(FFolder, 'index-missing.atlasidx');
+  TFile.WriteAllText(mCache, 'x');
+  Assert.IsFalse(TCoreIndexRequests.WaitsForWriter(TIndexProcessInfo.cKindCheck, mCache),
+    'Prüflauf liest den vorhandenen Cache sofort');
+  Assert.IsTrue(TCoreIndexRequests.WaitsForWriter(TIndexProcessInfo.cKindCheck, mMissing),
+    'Ohne Cache wartet auch der Prüflauf');
+  Assert.IsTrue(TCoreIndexRequests.WaitsForWriter(TIndexProcessInfo.cKindLsp, mCache), 'LSP wartet wie bisher');
+  Assert.IsTrue(TCoreIndexRequests.WaitsForWriter(TIndexProcessInfo.cKindMcp, mCache), 'MCP wartet wie bisher');
 end;
 
 procedure TCoreWorkspacePartsTests.RequestsKeyAndExclude;

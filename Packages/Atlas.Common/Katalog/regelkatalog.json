@@ -487,7 +487,7 @@
       "category": "bug",
       "severity": "warning",
       "group": "find-bugs",
-      "description": "A local variable is read on a path where it was never assigned.",
+      "description": "A local variable is read on a path where it was never assigned. The finding carries the way (path): the conditions and loops on the way and the read as numbered steps (①②③), shown in the editor with a bar \"Step n of m\", in the Atlas Findings window as sub-rows, and in --check as path (JSON) and codeFlows (SARIF); setting problems.findingPath.",
       "bad": "var I: Integer;\nbegin\n  if Ok then\n    I := 1;\n  Writeln(I);\nend;",
       "good": "var I: Integer;\nbegin\n  I := 0;\n  if Ok then\n    I := 1;\n  Writeln(I);\nend;",
       "safeFix": false
@@ -1794,7 +1794,7 @@
       "category": "bug",
       "severity": "warning",
       "group": "find-bugs",
-      "description": "An identifier in a statement is declared neither in the unit nor in the units it uses (like compiler error E2003). Checked while typing, without the compiler; with blocks and asm are skipped. After a dot the rule also reports a member that the type before it lacks, even invisibly (like E2003), when that type is surely and completely known: a class, object, record, interface or enumeration from the index, not generic, with known ancestors. While a unit from uses is missing from the index, the rule stays silent except for members without an object (see below). Old object syntax: in New(P, Init) and Dispose(P, Done) the second argument is a constructor or destructor of the object type behind P; if that type lacks it, the rule reports like E2601 or E2602, and Fail outside a constructor like E2078. A member of a class of this file used without an object in a free routine (List.OnSelectItem := ListSelectItem in procedure CreateList(AFrame: TFrame)) gets its own message, even without System in the index, but then only for methods used as a value; quick fix: put the parameter of the class type in front (AFrame.ListSelectItem).",
+      "description": "An identifier in a statement is declared neither in the unit nor in the units it uses (like compiler error E2003). Checked while typing, without the compiler; with blocks and asm are skipped. After a dot the rule also reports a member that the type before it lacks, even invisibly (like E2003), when that type is surely and completely known: a class, object, record, interface or enumeration from the index, not generic, with known ancestors. While a unit from uses is missing from the index, the rule stays silent except for members without an object (see below). Old object syntax: in New(P, Init) and Dispose(P, Done) the second argument is a constructor or destructor of the object type behind P; if that type lacks it, the rule reports like E2601 or E2602, and Fail outside a constructor like E2078. A member of a class of this file used without an object in a free routine (List.OnSelectItem := ListSelectItem in procedure CreateList(AFrame: TFrame)) gets its own message, even without System in the index, but then only for methods used as a value; quick fix: put the parameter of the class type in front (AFrame.ListSelectItem). Needs the units of the `uses` clauses in the index (#2993): for a unit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule checks only partly; `get_index_coverage` lists the gaps and the rules they affect.",
       "bad": "procedure Foo;\nbegin\n  Lst.Add('x');\nend;",
       "good": "procedure Foo;\nvar\n  Lst: TStringList;\nbegin\n  Lst := TStringList.Create;\n  Lst.Add('x');\nend;",
       "compilerCodes": [
@@ -1923,6 +1923,17 @@
           "description": "Globs relative to the project folder whose files are not reported, e.g. Fremd/**."
         }
       ],
+      "safeFix": false
+    },
+    {
+      "id": "sbom-component-incomplete",
+      "name": "Library without version or license in the SBOM",
+      "category": "code-smell",
+      "severity": "hint",
+      "group": "packages",
+      "description": "A library that the program includes, outside the project folders and the Delphi installation, has no version or no license in the software bill of materials (--sbom, get_sbom): neither detected (version from the git tag or commit, license from LICENSE or COPYING by text comparison) nor entered under sbom.components in atlas.json. Without both the SBOM names the library without version or license, which a bill of materials for the EU Cyber Resilience Act and BSI TR-03183-2 must not leave open. Reported at the .dpr entry through which the program first reaches a unit of the library; the message names the library, its folder, the units used and the license found. Quick fix: Add to atlas.json creates an entry under sbom.components with the detected values; what is missing stays empty to fill in. Runs project-wide (--check, background check) once the project group is indexed, not while typing. Units of the project, the project group and the Delphi installation do not count.",
+      "bad": "// Kasse.dpr: ZeosLib (C:\\\\Komponenten\\\\zeoslib) has no version, license found: LGPL-2.1 (COPYING)\nuses\n  ZDbcIntfs,\n  Haupt in 'Haupt.pas' {frmHaupt};",
+      "good": "// atlas.json\n{\n  \"sbom\": {\n    \"components\": [\n      {\n        \"match\": \"C:\\\\\\\\Komponenten\\\\\\\\zeoslib\",\n        \"name\": \"ZeosLib\",\n        \"version\": \"7.3.5\",\n        \"license\": \"LGPL-2.1-only\"\n      }\n    ]\n  }\n}",
       "safeFix": false
     },
     {
@@ -2293,7 +2304,7 @@
       "category": "bug",
       "severity": "error",
       "group": "find-bugs",
-      "description": "After X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X) or Dispose(X), X is used again without a new assignment: a method, field, index or X^, with X, and after Free also Assigned(X) (always True) or a second Free. The rule follows the data flow of the routine; an assignment to X, passing X to a routine, @X and after FreeAndNil a check for nil end the path, ways only through a possible exception are left out. Confidence high when release and access stand one after the other in the same block, otherwise medium. No automatic fix; the action jumps to the release.",
+      "description": "After X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X) or Dispose(X), X is used again without a new assignment: a method, field, index or X^, with X, and after Free also Assigned(X) (always True) or a second Free. The rule follows the data flow of the routine; an assignment to X, passing X to a routine, @X and after FreeAndNil a check for nil end the path, ways only through a possible exception are left out. Confidence high when release and access stand one after the other in the same block, otherwise medium. No automatic fix; the action jumps to the release. The finding carries the way (path): the conditions and loops on the way, the release and the access as numbered steps (①②③), shown in the editor with a bar \"Step n of m\", in the Atlas Findings window as sub-rows, and in --check as path (JSON) and codeFlows (SARIF); setting problems.findingPath.",
       "bad": "Bericht.Free;\nProtokoll.Add('Seiten: ' + IntToStr(Bericht.Seiten));",
       "good": "Protokoll.Add('Seiten: ' + IntToStr(Bericht.Seiten));\nBericht.Free;",
       "safeFix": false
@@ -2307,6 +2318,41 @@
       "description": "X is dereferenced (X.Field, X.Method, X^) and only afterwards checked with Assigned(X), X <> nil or X = nil. Either the check is superfluous or the access before it can crash. Reported only when every path to the check passes the access and X was not checked before; a new assignment, FreeAndNil(X), passing X or one of its fields or elements (X.Field, X[I]) to a routine and, for fields and global variables, any call in between end the path. Medium confidence. When the check is an if without else directly after the access in the same block, the quick fix moves the access into it.",
       "bad": "Titel := Kunde.Name;\nif Assigned(Kunde) then\n  Anzeigen(Kunde);",
       "good": "if Assigned(Kunde) then\nbegin\n  Titel := Kunde.Name;\n  Anzeigen(Kunde);\nend;",
+      "safeFix": false
+    },
+    {
+      "id": "nil-result-dereferenced",
+      "name": "Result that can be nil used without a check",
+      "category": "bug",
+      "severity": "warning",
+      "group": "find-bugs",
+      "description": "A function that returns nil when nothing is found (FindComponent, FindField, TJSONObject.GetValue, FindValue, Get, TRttiContext.GetType and FindType, TRttiType.GetProperty, GetField, GetMethod and GetIndexedProperty, FindControl, GetParentForm, Screen.ActiveForm, GetClass) is dereferenced directly (member access, hard cast or as with access), or the result is stored in a local variable that is used without Assigned, <> nil, an = nil exit or is before. The access violation does not name the missing entry. Silent when the same query is checked earlier in the routine (a check on a cast or alias of the same object with the same arguments counts), in a try with except, for GetValue<T> (raises its own exception), for GetType(X.ClassType) (every class has RTTI), for Free, for own methods of the same name (resolved through the symbol index) and for FindComponent('Name') of the own form when the form file contains the name. The quick fix (never safe) is offered only for X := J.GetValue('k').Value with a string target and writes TryGetValue<string>; a missing name then leaves X empty.",
+      "bad": "TButton(FindComponent('btnAbbrechen')).Caption := 'Cancel';\nmName := AJson.GetValue('name').Value;",
+      "good": "if not AJson.TryGetValue<string>('name', mName) then\n  mName := '';\nmButton := FindComponent('btnAbbrechen') as TButton;\nif Assigned(mButton) then\n  mButton.Caption := 'Cancel';",
+      "options": [
+        {
+          "name": "nilSources",
+          "type": "string-list",
+          "default": [
+            "TComponent.FindComponent",
+            "TDataSet.FindField",
+            "TJSONObject.GetValue",
+            "TJSONValue.FindValue",
+            "TJSONObject.Get",
+            "TRttiContext.GetType",
+            "TRttiContext.FindType",
+            "TRttiType.GetProperty",
+            "TRttiType.GetField",
+            "TRttiType.GetMethod",
+            "TRttiType.GetIndexedProperty",
+            "FindControl",
+            "GetParentForm",
+            "TScreen.ActiveForm",
+            "GetClass"
+          ],
+          "description": "Functions and properties whose result can be nil, as Type.Member or the name of a free routine."
+        }
+      ],
       "safeFix": false
     },
     {
@@ -2592,11 +2638,11 @@
     },
     {
       "id": "unchecked-conversion",
-      "name": "Unchecked conversion of user input",
+      "name": "Unchecked conversion of input from outside",
       "category": "bug",
       "severity": "hint",
       "group": "find-bugs",
-      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime or StrToCurr applied directly to user input (Edit.Text, Grid.Cells[...], Memo.Lines[...], also inside Trim) outside the try part of a try/except. Invalid input raises EConvertError with an English message. try/finally does not count as protection. Medium confidence. Quick fix for X := StrToInt(Edit.Text); as its own statement, when X is a variable or field of the matching type: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create('X ist keine Zahl'). format-without-settings additionally reports locale-dependent conversions without TFormatSettings. Options functions and sources choose the checked conversions and the properties that count as input.",
+      "description": "StrToInt, StrToInt64, StrToFloat, StrToDate, StrToDateTime or StrToCurr applied directly to input from outside (Edit.Text, Grid.Cells[...], Memo.Lines[...], also inside Trim) outside the try part of a try/except. The input also comes from INI files and the registry (ReadString), list entries (Values[...], ValueFromIndex[...]), the command line (ParamStr), the environment (GetEnvironmentVariable), JSON (TJSONValue.Value) and database fields (TField.AsString). Invalid input or an empty value raises EConvertError with an English message. try/finally does not count as protection. Medium confidence. Quick fix for X := StrToInt(Edit.Text); as its own statement, when X is a variable or field of the matching type: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create('X ist keine Zahl'). For StrToInt(Ini.ReadString(S, K, '8080')) with a number as the default, the safe quick fix is Ini.ReadInteger(S, K, 8080); it returns the default for an empty or invalid value instead of raising. format-without-settings additionally reports locale-dependent conversions without TFormatSettings; conversion-always-fails reports conversions whose fixed argument always fails. Options functions and sources choose the checked conversions and the sources that count as input.",
       "bad": "Menge := StrToInt(edtMenge.Text);",
       "good": "if not TryStrToInt(edtMenge.Text, Menge) then\n  raise EConvertError.Create('Menge ist keine Zahl');",
       "options": [
@@ -2619,11 +2665,33 @@
           "default": [
             "Text",
             "Cells",
-            "Lines"
+            "Lines",
+            "Values",
+            "ValueFromIndex",
+            "ParamStr",
+            "GetEnvironmentVariable",
+            "TIniFile.ReadString",
+            "TMemIniFile.ReadString",
+            "TCustomIniFile.ReadString",
+            "TRegistryIniFile.ReadString",
+            "TRegistry.ReadString",
+            "TJSONValue.Value",
+            "TField.AsString"
           ],
-          "description": "Properties that count as user input."
+          "description": "Sources that count as input from outside: a property name (Text, Cells, Values), a routine name (ParamStr) or Type.Member (TIniFile.ReadString, TField.AsString), the latter resolved through the declaration."
         }
       ],
+      "safeFix": true
+    },
+    {
+      "id": "conversion-always-fails",
+      "name": "Conversion with a fixed argument always fails",
+      "category": "bug",
+      "severity": "error",
+      "group": "find-bugs",
+      "description": "StrToInt, StrToInt64, StrToUInt, StrToUInt64, EncodeDate, EncodeTime, EncodeDateTime, StrToBool or StringToGUID with fixed arguments (literals, constants of the unit and +) that always raise EConvertError: a text that is no number or exceeds the range of the type (decimal and hexadecimal), a date outside the calendar (leap years respected, also when only some arguments are fixed, such as month 13, April 31 or February 30), a time outside 0..23:0..59:0..59.0..999, a text other than True, False and numbers for StrToBool and a malformed GUID. Silent for variables, in the try part of a try/except, in a method passed to WillRaise, Throws, CheckException or ExpectException, in a test with [WillRaise] or [ExpectedException], for a routine of the same name in the project and when the unit changes TrueBoolStrs. High confidence. There is no quick fix, because the right value is unknown. The locale-dependent StrToFloat('1.5') is reported by format-without-settings; unchecked-conversion reports conversions of input from outside.",
+      "bad": "mDatum := EncodeDate(2026, 2, 30);\nmPort := StrToInt('');",
+      "good": "mDatum := EncodeDate(2028, 2, 29);\nmPort := StrToIntDef('', 8080);",
       "safeFix": false
     },
     {
@@ -3038,7 +3106,7 @@
       "category": "code-smell",
       "severity": "hint",
       "group": "style",
-      "description": "A /// comment does not match its declaration or is not well-formed XML, like the compiler warnings W1201 to W1208 with XML documentation enabled. The message names a code only where dcc reports it (#1383): for comments in the interface section of a unit (dcc documents nothing else), and among the XML errors only a stray character after a tag name (W1205); Delphi 13 compiles '<' followed by a space, unknown entities, empty attribute values and unclosed tags without a warning. Reported: <param> for a parameter that does not exist; missing <param> when the block describes parameters at all (like W1208, 'but other parameters do'); with checkReturns, <returns> on a routine without a result and missing <returns> on a function whose block describes parameters. <inheritdoc/> fills in what is missing. A method also counts as documented when the /// comment sits above its body in the implementation (#2426, setting hints.xmlDocAtBody, default on); switched off, only the declaration counts. Also '<' and '&' outside tags and entities, unknown entities, attribute values without quotes, unclosed and stray end tags, and cref targets that do not exist (W1206, only with an index and when every unit in uses is known; generic targets, unit names and types with unknown ancestors stay silent). With requirePublic, public and published methods and properties of types in the interface section without a /// comment are reported too (not override, not properties without a type). Quick fixes: rename unknown <param> in order to the missing ones, add the rest as empty lines in signature order, remove surplus <param> and stray <returns>; escape the character, add quotes, add or remove the end tag, write an unknown empty tag like TList<T> as text; set cref to the most similar symbol; generate the comment skeleton.",
+      "description": "A /// comment does not match its declaration or is not well-formed XML, like the compiler warnings W1201 to W1208 with XML documentation enabled. The message names a code only where dcc reports it (#1383): for comments in the interface section of a unit (dcc documents nothing else), and among the XML errors only a stray character after a tag name (W1205); Delphi 13 compiles '<' followed by a space, unknown entities, empty attribute values and unclosed tags without a warning. Reported: <param> for a parameter that does not exist; missing <param> when the block describes parameters at all (like W1208, 'but other parameters do'); with checkReturns, <returns> on a routine without a result and missing <returns> on a function whose block describes parameters. <inheritdoc/> fills in what is missing. A method also counts as documented when the /// comment sits above its body in the implementation (#2426, setting hints.xmlDocAtBody, default on); switched off, only the declaration counts. Also '<' and '&' outside tags and entities, unknown entities, attribute values without quotes, unclosed and stray end tags, and cref targets that do not exist (W1206, only with an index and when every unit in uses is known; generic targets, unit names and types with unknown ancestors stay silent). With requirePublic, public and published methods and properties of types in the interface section without a /// comment are reported too (not override, not properties without a type). Quick fixes: rename unknown <param> in order to the missing ones, add the rest as empty lines in signature order, remove surplus <param> and stray <returns>; escape the character, add quotes, add or remove the end tag, write an unknown empty tag like TList<T> as text; set cref to the most similar symbol; generate the comment skeleton. Needs the units of the `uses` clauses in the index (#2993): for a unit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule checks only partly; `get_index_coverage` lists the gaps and the rules they affect.",
       "bad": "/// <summary>Sucht einen Kunden.</summary>\n/// <param name=\"Nummer\">Kundennummer</param>\nfunction Suchen(const Id: Integer; Aktive: Boolean): TKunde;",
       "good": "/// <summary>Sucht einen Kunden.</summary>\n/// <param name=\"Id\">Kundennummer</param>\n/// <param name=\"Aktive\"></param>\nfunction Suchen(const Id: Integer; Aktive: Boolean): TKunde;",
       "compilerCodes": [
@@ -3687,6 +3755,28 @@
       "safeFix": false
     },
     {
+      "id": "inactive-branch-syntax",
+      "name": "Syntax error in an inactive branch",
+      "category": "bug",
+      "severity": "warning",
+      "group": "find-bugs",
+      "description": "Code in a branch of conditional compilation that does not apply to the active configuration ({$IFDEF RELEASE} while working in Debug, {$IFDEF WIN32} under Win64) is never seen by the compiler, so a syntax error in it shows up only when someone builds the other configuration. The rule reads the file again under symbols that switch such a branch on (one run per symbol named in the conditions of the inactive branches, at most eight) and reports the first syntax error of each branch as a warning with the note \"only active in: Release\", \"only active with symbol X\" or \"only active without symbol X\". Begin/end pairs spread over several branches are read together with the counterpart that applies, so they raise no false alarm; errors that exist in the active configuration as well and errors outside the branch are not reported. Not checked are branches whose condition names an ignored symbol (option ignoreSymbols, default NEVER and FPC) and branches that no symbol can switch on ({$IF False}, {$IF CompilerVersion >= 30}). The rule finds syntax errors only, without a compiler; type and name errors in the other configuration still need a real build.",
+      "bad": "procedure TLog.Write(const AText: string);\nbegin\n{$IFDEF RELEASE}\n  FFile.Add(AText)\n  FFile.Flush;\n{$ELSE}\n  OutputDebugString(PChar(AText));\n{$ENDIF}\nend;",
+      "good": "procedure TLog.Write(const AText: string);\nbegin\n{$IFDEF RELEASE}\n  FFile.Add(AText);\n  FFile.Flush;\n{$ELSE}\n  OutputDebugString(PChar(AText));\n{$ENDIF}\nend;",
+      "options": [
+        {
+          "name": "ignoreSymbols",
+          "type": "string-list",
+          "default": [
+            "NEVER",
+            "FPC"
+          ],
+          "description": "Symbols whose branches are not checked: a branch whose condition names one of them is skipped. Replaces the default list; an empty list checks every branch."
+        }
+      ],
+      "safeFix": false
+    },
+    {
       "id": "except-handler-order",
       "name": "General exception handler before a specific one",
       "category": "bug",
@@ -3714,7 +3804,7 @@
       "category": "code-smell",
       "severity": "warning",
       "group": "threads",
-      "description": "Sleep, WaitFor, WaitForSingleObject, WaitForMultipleObjects or Wait in methods of forms and frames (classes that inherit from TForm, TCustomForm, TFrame or TCustomFrame) and in event handlers (methods with a Sender parameter) outside thread classes. The user interface freezes while the call waits; if the other thread waits for Synchronize, the program hangs. WaitFor without a timeout on a variable names the risk of the Synchronize deadlock. Sleep, WaitForSingleObject and WaitForMultipleObjects count only without a receiver (or with Winapi.Windows), WaitFor and Wait only on a receiver. A literal timeout below maxSleepMs (Sleep(10), WaitForSingleObject(H, 0)) stays silent, except a short Sleep in a waiting loop without Application.ProcessMessages. Anonymous methods are skipped (TTask.Run, TThread.Queue), nested routines belong to their method. Medium confidence. No quick fix: move the work into TTask.Run and report the result with TThread.Queue.",
+      "description": "Sleep, WaitFor, WaitForSingleObject, WaitForMultipleObjects or Wait in methods of forms and frames (classes that inherit from TForm, TCustomForm, TFrame or TCustomFrame) and in event handlers (methods with a Sender parameter) outside thread classes. The user interface freezes while the call waits; if the other thread waits for Synchronize, the program hangs. WaitFor without a timeout on a variable names the risk of the Synchronize deadlock. Sleep, WaitForSingleObject and WaitForMultipleObjects count only without a receiver (or with Winapi.Windows), WaitFor and Wait only on a receiver. A literal timeout below maxSleepMs (Sleep(10), WaitForSingleObject(H, 0)) stays silent, except a short Sleep in a waiting loop without Application.ProcessMessages. Anonymous methods are skipped (TTask.Run, TThread.Queue), nested routines belong to their method. Calls in helper routines count too, also in other units: the finding stands at the blocking call and names the chain from the entry point of the main thread (maxDepth call levels, default 3; 0 reports only the entry point itself, as before 2.5). Entry points (entryPoints): event handlers, methods of forms and frames, Timer of TTimer descendants and methods assigned to an OnTimer, Paint, CreateWnd and WndProc of controls, methods of classes that implement ToolsAPI notifiers. The chain ends at a call in an anonymous method (TTask.Run, TThread.CreateAnonymousThread, TParallel.For), in a thread class, in a cycle and at a call through an interface or virtual method that the index knows with more than one implementation; with exactly one implementation the finding has medium confidence. If several entry points reach the call, the finding names the shortest chain and counts the others. The hover lists every link with file and line. ioCalls name calls that block only in some situations: TFile.*, TDirectory.GetFiles and TStringList.LoadFromFile in a loop, synchronous HTTP calls (TNetHTTPClient, THTTPClient, TIdHTTP) anywhere. Chains need the project of the unit and a complete index; without them only calls in the entry point itself are reported. The search looks only in the projects that compile the unit, and only as far as it stays cheap: a name used in more than 16 files and callers beyond 24 files read for one routine stay unseen. Medium confidence for calls in the entry point itself, high for chains through certain calls. No quick fix: move the work into TTask.Run and report the result with TThread.Queue.",
       "bad": "procedure TfrmHaupt.btnExportClick(Sender: TObject);\nbegin\n  FExport.Start;\n  FExport.WaitFor;\nend;",
       "good": "procedure TfrmHaupt.btnExportClick(Sender: TObject);\nbegin\n  btnExport.Enabled := False;\n  TTask.Run(\n    procedure\n    begin\n      FExport.Ausfuehren;\n      TThread.Queue(nil, procedure begin btnExport.Enabled := True; end);\n    end);\nend;",
       "options": [
@@ -3735,6 +3825,52 @@
             "Wait"
           ],
           "description": "Calls that block. Other names are reported regardless of their arguments."
+        },
+        {
+          "name": "maxDepth",
+          "type": "integer",
+          "default": 3,
+          "description": "Call levels from the entry point of the main thread in which blocking calls of helper routines are reported; 0 reports only calls in the entry point itself (behavior up to 2.4) and ignores ioCalls."
+        },
+        {
+          "name": "ioCalls",
+          "type": "string-list",
+          "default": [
+            "TFile.*",
+            "TDirectory.GetFiles",
+            "TDirectory.GetDirectories",
+            "TDirectory.GetFileSystemEntries",
+            "TStringList.LoadFromFile",
+            "TNetHTTPClient.Get",
+            "THTTPClient.Get",
+            "TNetHTTPClient.Post",
+            "THTTPClient.Post",
+            "TNetHTTPClient.Put",
+            "THTTPClient.Put",
+            "TNetHTTPClient.Delete",
+            "THTTPClient.Delete",
+            "TNetHTTPClient.Head",
+            "THTTPClient.Head",
+            "TNetHTTPClient.Patch",
+            "THTTPClient.Patch",
+            "TNetHTTPClient.Execute",
+            "THTTPClient.Execute",
+            "TIdHTTP.Get",
+            "TIdHTTP.Post"
+          ],
+          "description": "Calls that block only in some situations, as Type.Method (Type.* for every method of the type name in the call). File calls count in a loop, calls whose type name contains HTTP anywhere. An empty list turns them off."
+        },
+        {
+          "name": "entryPoints",
+          "type": "string-list",
+          "default": [
+            "handlers",
+            "forms",
+            "timers",
+            "paint",
+            "notifiers"
+          ],
+          "description": "Entry points of the main thread: handlers, forms, timers, paint, notifiers. An empty list selects all."
         }
       ],
       "safeFix": false
@@ -3814,6 +3950,42 @@
       "description": "After Edit, Append or Insert (without arguments) on a dataset, the same routine calls neither Post nor Cancel (nor CheckBrowseMode). The change stays open and is silently lost on scrolling or saved unexpectedly later; on an exception in between, nothing cancels it. Silent when another routine of the unit posts or cancels the same dataset (an Edit button with a separate Save button) and when the dataset is passed on after Edit (argument, assignment, with). A type parameter with a class constraint (TStore<T: TRecord>) has the type of its constraint; if that does not descend from TDataSet, the rule stays silent. Medium confidence. Quick fix: wrap the following statements that use the dataset in try … except, with Post at the end of the try part and Cancel; raise; in the except part.",
       "bad": "tblKunde.Edit;\ntblKunde.FieldByName('Status').AsInteger := Ord(ksAktiv);\nProtokollieren;",
       "good": "tblKunde.Edit;\ntry\n  tblKunde.FieldByName('Status').AsInteger := Ord(ksAktiv);\n  tblKunde.Post;\nexcept\n  tblKunde.Cancel;\n  raise;\nend;\nProtokollieren;",
+      "safeFix": false
+    },
+    {
+      "id": "variant-null-to-scalar",
+      "name": "Variant value of a database field assigned to a scalar without Null check",
+      "category": "bug",
+      "severity": "warning",
+      "group": "database",
+      "description": "A Variant value from the database (TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues[] and TDataSet.Lookup, also through Fields[I]) is assigned directly to a variable, field, Result or parameter of a scalar type (integer, floating point, Currency, TDateTime, Boolean, string). If the value is Null, the conversion raises EVariantTypeCastError, which usually shows up only at the first empty column at the customer. Silent when the same expression is checked earlier in the routine (IsNull, VarIsNull, VarIsClear, VarIsEmpty, = Null), when a conversion such as VarToStr, VarToStrDef or VarToIntDef stands in between, for Variant and OleVariant targets, for fields the form file knows as Required = True, in a try with except and, for string targets, when the file sets NullStrictConvert to False. The sources are the option sources as Type.Member. Medium confidence, because the schema (NOT NULL) is unknown. The quick fix replaces .Value with the matching As property (AsInteger, AsFloat, AsCurrency, AsDateTime, AsBoolean, AsString); the meaning changes for Null (0, False or empty instead of the exception), so it is applied in bulk only at medium confidence.",
+      "bad": "mAlter := qryKunde.FieldByName('Alter').Value;\nmName := qryKunde.FieldByName('Name').Value;",
+      "good": "if not qryKunde.FieldByName('Alter').IsNull then\n  mAlter := qryKunde.FieldByName('Alter').Value;\nmName := qryKunde.FieldByName('Name').AsString;",
+      "options": [
+        {
+          "name": "sources",
+          "type": "string-list",
+          "default": [
+            "TField.Value",
+            "TParam.Value",
+            "TFDParam.Value",
+            "TDataSet.FieldValues",
+            "TDataSet.Lookup"
+          ],
+          "description": "Properties and calls whose Variant result can be Null, as Type.Member."
+        }
+      ],
+      "safeFix": true
+    },
+    {
+      "id": "fieldbyname-not-selected",
+      "name": "Field name is not in the SELECT list of the dataset",
+      "category": "bug",
+      "severity": "error",
+      "group": "database",
+      "description": "FieldByName('X'), Fields.FieldByName('X') and FieldValues['X'] on a dataset whose SQL the code knows for sure and whose SELECT list does not return X raise EDatabaseError \"Field 'X' not found\" at runtime, often only after the SQL was changed and the field access was forgotten. The SQL comes from the code of the routine (SQL.Text := …, SQL.Clear and SQL.Add, Open('…') with literals, constants and +) or, if the code changes it nowhere, from the form file (SQL.Strings, CommandText). Persistent fields of the form file, including calculated and lookup fields, count as present. Column names are read with alias (AS or blank), table prefix and quotes. Silent for *, expressions without a name, macros, several statements, SQL that may change between setting and access (branch, loop, try, anonymous method, dataset or SQL handed on) and FindField (returns nil). High confidence; no quick fix, because it is open whether the SQL or the field name is wrong.",
+      "bad": "qryKunde.SQL.Text := 'SELECT Name, Ort FROM Kunde';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName('Strasse').AsString;",
+      "good": "qryKunde.SQL.Text := 'SELECT Name, Ort, Strasse FROM Kunde';\nqryKunde.Open;\nmStrasse := qryKunde.FieldByName('Strasse').AsString;",
       "safeFix": false
     },
     {
@@ -3937,7 +4109,7 @@
       "category": "bug",
       "severity": "error",
       "group": "compiler",
-      "description": "An attribute [Name] resolves neither to a class NameAttribute nor to Name, usually because a unit is missing in uses. Delphi only warns (W1074, E1074 after {$WARN UNKNOWN_CUSTOM_ATTRIBUTE ERROR}) and skips the attribute: DUnitX tests do not run, JSON or ORM mappings are missing. The message names the unit that declares the attribute in the index; a facade unit that passes the type on from another candidate (DUnitX.TestFramework instead of DUnitX.Attributes) comes first, and the DUnitX attributes are known even without DUnitX in the index. Compiler attributes such as Weak, Unsafe, Ref and Volatile always count. Silent without the unit System in the index, when a unit from uses is not in the index (it could declare the attribute), inside {$IF} blocks and when an ancestor of the surrounding class is unknown; with include files the confidence is medium. Quick fix: add the unit to uses.",
+      "description": "An attribute [Name] resolves neither to a class NameAttribute nor to Name, usually because a unit is missing in uses. Delphi only warns (W1074, E1074 after {$WARN UNKNOWN_CUSTOM_ATTRIBUTE ERROR}) and skips the attribute: DUnitX tests do not run, JSON or ORM mappings are missing. The message names the unit that declares the attribute in the index; a facade unit that passes the type on from another candidate (DUnitX.TestFramework instead of DUnitX.Attributes) comes first, and the DUnitX attributes are known even without DUnitX in the index. Compiler attributes such as Weak, Unsafe, Ref and Volatile always count. Silent without the unit System in the index, when a unit from uses is not in the index (it could declare the attribute), inside {$IF} blocks and when an ancestor of the surrounding class is unknown; with include files the confidence is medium. Quick fix: add the unit to uses. Needs the units of the `uses` clauses in the index (#2993): for a unit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule stays silent; `get_index_coverage` lists the gaps and the rules they affect.",
       "bad": "uses\n  System.SysUtils;\ntype\n  [TestFixture]\n  TKundeTests = class",
       "good": "uses\n  System.SysUtils, DUnitX.TestFramework;\ntype\n  [TestFixture]\n  TKundeTests = class",
       "compilerCodes": [
@@ -5634,6 +5806,74 @@
       "safeFix": true
     },
     {
+      "id": "index-beyond-known-count",
+      "name": "Index beyond the known count of a list",
+      "category": "bug",
+      "severity": "error",
+      "group": "find-bugs",
+      "description": "A list or an array is created and filled in a straight stretch of code, then a constant index reaches behind its end: EListError (TStringList: EStringListError) \"List index out of bounds\", for dynamic arrays ERangeError with {$R+}, without range checking a read of foreign memory. Counted only in one statement sequence: TStringList.Create, TList.Create, TList<T>.Create and TObjectList<T>.Create (without an argument that brings items, True/False for OwnsObjects is fine) start with 0 items; SetLength(A, N) with a constant N, A := [...] and TArray<T>.Create(...) set the length; every Add, AddObject and Append as a statement counts one more. Branches of an if are followed when no branch changes the count, the body of a try … finally as well. Any other use of the list ends the count: Clear, Delete, Insert, Remove, Assign, AddStrings, LoadFrom…, Text :=, Sorted :=, passing it as an argument (also const), assignment to another variable, with, a loop or case that names it, a nested routine or anonymous method that names it, and for fields and global variables every statement in between that does not name the list (a call of an own method may change it). Index: only literals and real constants (also from other units), and First and Last on a list that is surely empty. Silent when {$IFDEF} branches lie between creation and access and when the type is not surely a list of these kinds. High confidence, no quick fix (a wrong index or a missing Add is not clear); the message names the lines that fix the count.",
+      "bad": "mList := TStringList.Create;\nmList.Add('a');\nmList.Add('b');\nS := mList[2];  // only 0..1",
+      "good": "S := mList[1];  // or add the third item first",
+      "safeFix": false
+    },
+    {
+      "id": "index-equals-count",
+      "name": "Index equal to Count or Length",
+      "category": "bug",
+      "severity": "error",
+      "group": "find-bugs",
+      "description": "An index that is exactly X.Count, Length(X) or one of them plus a constant K >= 0, where X is the very object that is indexed: with zero-based lists and arrays the access is always at least one past the end, without any data flow (EListError, EStringListError, with {$R+} ERangeError for arrays). Reported: X[...], X.Items[...], X.Strings[...], X.Objects[...], X.Names[...], X.ValueFromIndex[...] (reading and writing) and the methods Delete, Exchange and Move of TStrings and TList. X must be a plain name or chain (no call, no index) whose type is surely TStrings, TStringList, TList, TList<T>, TObjectList<T> or a related list of the RTL, or a dynamic array (TArray<T>, array of T); strings only with {$ZEROBASEDSTRINGS ON} (otherwise S[Length(S)] is the last character). Silent for unknown types, own classes (also with their own default property), another object in the index (A[B.Count]), dictionaries, Length of a list, Count - 1 and Insert(Count, ...), which is allowed. High confidence. Quick fix (safe, only when the index is exactly Count or Length): append - 1; for dynamic arrays High(X).",
+      "bad": "mLast := AList[AList.Count];\nmValue := AItems[Length(AItems)];",
+      "good": "mLast := AList[AList.Count - 1];\nmValue := AItems[High(AItems)];",
+      "safeFix": true
+    },
+    {
+      "id": "access-after-negative-check",
+      "name": "Access in the branch that proved emptiness or a missing key",
+      "category": "bug",
+      "severity": "error",
+      "group": "find-bugs",
+      "description": "A branch has just proved that a list is empty, that a key is missing or already there, or that a search found nothing, and still reaches in: X[0], X.First, X.Last or X.Items[0] on the empty list (EListError, EStringListError, with {$R+} ERangeError for arrays), D[K] without the key (EListError: key not found), D.Add(K, ...) where D.ContainsKey(K) is true (EListError: duplicate key), X.Delete(X.IndexOf(Y)) and X[X.IndexOf(Y)] after IndexOf < 0 (index -1). Proofs: X.Count = 0, < 1, <= 0 (also with the constant on the left), Length(X) = 0, X = nil for a dynamic array and X.IsEmpty; not D.ContainsKey(K) and not D.TryGetValue(K, V); X.IndexOf(Y) < 0, <= -1 and = -1; each also with not, joined by and (then branch) or or (else branch). A proof holds in the then branch, in the else branch (with the opposite condition), after a branch that always ends with Exit, Break, Continue or raise, in the body of a while loop and in the right operand of and and or: (L.Count = 0) or (L[0] = '') is silent, (L.Count = 0) and (L[0] = '') is reported. It holds only until something can change the list: Add, Insert, Clear, Delete, Assign, passing the list as an argument, an assignment, a loop, case or anonymous method that names it, and for fields and global variables a call of an own method or any statement that does not name the list. Only queries (Count, ContainsKey, TryGetValue, IndexOf, Contains) and reads with another key or index keep it. The key and the search value must be the same text on both sides and free of calls. Silent for TryAdd and AddOrSetValue, for the correct branch and for types that are not surely a list, dictionary or dynamic array. High confidence, no quick fix; the message names the line of the check.",
+      "bad": "if AList.Count = 0 then\n  mFirst := AList[0]  // EListError\nelse\n  mFirst := '';\nif ADict.ContainsKey(AName) then\n  ADict.Add(AName, 1);  // duplicate key",
+      "good": "if AList.Count = 0 then\n  mFirst := ''\nelse\n  mFirst := AList[0];\nif not ADict.ContainsKey(AName) then\n  ADict.Add(AName, 1);",
+      "safeFix": false
+    },
+    {
+      "id": "indexof-result-unchecked",
+      "name": "IndexOf result used as an index without a check",
+      "category": "bug",
+      "severity": "warning",
+      "group": "find-bugs",
+      "description": "IndexOf returns -1 when nothing is found. If the result is used as an index without a comparison, EListError \"List index out of bounds (-1)\" follows, exactly in the rare case in which the entry is missing; tests with an existing entry stay green. Sources: IndexOf, IndexOfName, IndexOfObject and IndexOfItem on TStrings, TList, TList<T> and descendants (option sources). Reported only inside one routine: the result stands directly as an index (X[...], X.Items[...], X.Strings[...], X.Objects[...], Delete, Exchange, Move of a list), or it is assigned to a local variable (also var X := ...) that is next used as such an index; any other use of the variable counts as a check (comparison, Assert, hand-over, calculation, new assignment), and one finding is reported per search. Fields and global variables are not followed, because a call can change them. Silent when the list and the searched value occur in an enclosing if or while condition, in the left operand of and or or, or in an earlier statement of the same sequence (check, Add of the same value), when the value comes from the list itself (X.IndexOf(X[I])), for unknown receiver types and for classes with their own IndexOf. When a check proves the opposite (IndexOf < 0), access-after-negative-check reports instead. The option sources replaces the names of the sources; names outside the default apply to every object. High confidence. Quick fix (not safe; only a single-line statement of its own in a begin-end): wrap it in if X >= 0 then, for a direct call with the search repeated in the condition.",
+      "bad": "mIndex := AList.IndexOf(AName);\nAList.Delete(mIndex);  // -1 when AName is missing\nAList.Objects[AList.IndexOf('Kopf')] := nil;",
+      "good": "mIndex := AList.IndexOf(AName);\nif mIndex >= 0 then\n  AList.Delete(mIndex);",
+      "options": [
+        {
+          "name": "sources",
+          "type": "string-list",
+          "default": [
+            "IndexOf",
+            "IndexOfName",
+            "IndexOfObject",
+            "IndexOfItem"
+          ],
+          "description": "Names of the methods whose result is -1 when nothing is found. The names of the default need a list (TStrings, TList, TList<T>) as receiver; other names, e.g. an own FindIndex, apply to every object. Replaces the default list; an empty list switches the rule off."
+        }
+      ],
+      "safeFix": false
+    },
+    {
+      "id": "sorted-list-modify",
+      "name": "Insert, Move, Exchange or assignment on a sorted TStringList",
+      "category": "bug",
+      "severity": "error",
+      "group": "find-bugs",
+      "description": "A TStringList with Sorted := True rejects Insert, InsertObject, Move, Exchange and assigning Strings[I] (or the default property [I]) with EStringListError \"Operation not allowed on sorted list\"; with Duplicates = dupError every Add of a value that is already in the list fails as well (\"List does not allow duplicates\"). Reported only while the sorting is surely known: the rule starts behind X.Sorted := True or X := TStringList.Create(Duplicates, True, ...) in the same routine (local variable) or method (field) and follows the straight stretch of code: begin-end blocks, the branches of an if (a branch that changes the state ends the tracking) and the body of try ... finally. Sorted := False and every use of the list that is not known end it: hand-over as an argument, assignment to another variable, Assign, LoadFrom..., Sort, a loop, case or with that names it, and for fields and global variables every statement that does not name the list or calls an own method. Add, AddObject, Find, IndexOf, Delete, Clear, Count, Objects[I] and reading Strings[I] do not disturb the sorting. Duplicates: the second Add of the same string literal while Duplicates = dupError applies (from the constructor, or Duplicates := dupError before or behind Sorted := True); Delete and Clear forget the added values. Also THashedStringList; silent for unknown types and own descendants (which can override Insert). Fields across methods (Sorted set in the constructor) are not followed. High confidence. Quick fix (not safe): Insert(I, S) becomes Add(S), InsertObject(I, S, O) becomes AddObject(S, O); Move and Exchange have none.",
+      "bad": "mUnits := TStringList.Create;\nmUnits.Sorted := True;\nmUnits.Add('System.Classes');\nmUnits.Insert(0, 'System.SysUtils');  // EStringListError",
+      "good": "mUnits := TStringList.Create;\nmUnits.Sorted := True;\nmUnits.Add('System.Classes');\nmUnits.Add('System.SysUtils');",
+      "safeFix": false
+    },
+    {
       "id": "ignored-result",
       "name": "Result of a function without side effects discarded",
       "category": "bug",
@@ -6013,7 +6253,7 @@
       "category": "bug",
       "severity": "error",
       "group": "compiler",
-      "description": "An operation needs a certain kind of type that the operand surely does not have: an index on a number, Boolean, character or enumeration (like E2016); ^ on such a value, a class, a record or an interface (like E2017); a dot or with on such a value (like E2018); an object type whose ancestor is not an object type, TypeOf on a simple value and Dispose with destructor on a pointer to a simple type (like E2019); a class whose ancestor is a record, class reference, enumeration or simple type (like E2021); a class helper whose ancestor is not a helper (like E2022); New with constructor on a pointer to a simple type (like E2467); a record helper for a class or interface (like E2474); a method without class called through the class type outside methods of that class and its descendants (like E2076); Slice outside an open array argument (like E2193); a record inside an array passed to array of const (like E2150); Write/Writeln or Read/Readln with a class, record or interface (like E2054, E2055). Reported only when the type is certain: unknown types, conditional declarations, visible helpers, units missing from the index, records with an Implicit operator and unknown ancestors stay silent. Quick fixes: remove ^ before a dot for classes, records and interfaces; write Object.ToString in Write/Writeln.",
+      "description": "An operation needs a certain kind of type that the operand surely does not have: an index on a number, Boolean, character or enumeration (like E2016); ^ on such a value, a class, a record or an interface (like E2017); a dot or with on such a value (like E2018); an object type whose ancestor is not an object type, TypeOf on a simple value and Dispose with destructor on a pointer to a simple type (like E2019); a class whose ancestor is a record, class reference, enumeration or simple type (like E2021); a class helper whose ancestor is not a helper (like E2022); New with constructor on a pointer to a simple type (like E2467); a record helper for a class or interface (like E2474); a method without class called through the class type outside methods of that class and its descendants (like E2076); Slice outside an open array argument (like E2193); a record inside an array passed to array of const (like E2150); Write/Writeln or Read/Readln with a class, record or interface (like E2054, E2055). Reported only when the type is certain: unknown types, conditional declarations, visible helpers, units missing from the index, records with an Implicit operator and unknown ancestors stay silent. Quick fixes: remove ^ before a dot for classes, records and interfaces; write Object.ToString in Write/Writeln. Needs the units of the `uses` clauses in the index (#2993): for a unit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule checks only partly; `get_index_coverage` lists the gaps and the rules they affect.",
       "bad": "Kunde^.Name := 'A';\nWriteln(ErrOutput, Kunde);",
       "good": "Kunde.Name := 'A';\nWriteln(ErrOutput, Kunde.ToString);",
       "compilerCodes": [
@@ -6158,6 +6398,80 @@
       "description": "Sleep, SleepEx or TThread.Sleep as a statement of a test method ([Test], [TestCase], [Setup], [TearDown] ...) outside a loop and an anonymous method. A fixed wait \"until the background is done\" is too short on a loaded machine and wasted on a fast one. Wait for a condition instead: TWait.ForCondition(...) from the helper unit Atlas.Testing.Wait (Setup/Vorlagen). Silent: Sleep in a loop with an exit condition, in an anonymous method (work of a helper thread) and in helper routines that are not test methods. For deliberate waiting (timers, deadlines) use // lsp-ignore: dunitx-fixed-sleep with a reason. No fix: only the test knows which condition applies.",
       "bad": "mFixture.Check.Want;\nSleep(300);\nmRun := mFixture.Check.Run;",
       "good": "mFixture.Check.Want;\nTWait.ForCondition(\n  function: Boolean\n  begin\n    Result := mFixture.Check.Settled;\n  end, 5000, 'check settles');\nmRun := mFixture.Check.Run;",
+      "safeFix": false
+    },
+    {
+      "id": "dunitx-category-required",
+      "name": "Test class without the category of its module",
+      "category": "code-smell",
+      "severity": "hint",
+      "group": "packages",
+      "description": "A DUnitX test class ([TestFixture]) without the category of its module, or with the category of another area. Without a category the tests of a module cannot be run on their own (--include:Atlas.IDE.Debugger). The tested unit is the name of the test unit without \".Tests\"; a test unit without such a name counts the units of its uses clause. The category per unit comes from the option categories (first matching row wins). Without the option, and for units no row matches, the rule is silent. Quick fixes: insert [Category('...')] above the class, or replace the category of another area. Several [Category] attributes and comma separated names in one bracket count together.",
+      "bad": "[TestFixture]\nTWatchesTests = class\n  …\nend;",
+      "good": "[TestFixture]\n[Category('Atlas.IDE.Debugger')]\nTWatchesTests = class\n  …\nend;",
+      "options": [
+        {
+          "name": "categories",
+          "type": "object-list",
+          "columns": [
+            {
+              "name": "units"
+            },
+            {
+              "name": "category"
+            }
+          ],
+          "default": [],
+          "description": "Table of categories, one object per row: units (pattern of the tested units with * and ?, first matching row wins) and category (e.g. {\"units\": \"Atlas.IDE.Debugger.*\", \"category\": \"Atlas.IDE.Debugger\"})."
+        }
+      ],
+      "safeFix": false
+    },
+    {
+      "id": "unit-without-test",
+      "name": "Unit with logic without a test unit",
+      "category": "code-smell",
+      "severity": "hint",
+      "group": "packages",
+      "description": "A unit under the paths of the option sources that has logic (a routine whose body is more than a single assignment; interfaces, records, enumerations, constants and plain accessors do not count) but no test: no unit under tests names it in its uses clause and <Unit>.Tests does not exist. Reported at the unit head, only with a project index. Second part with the option testProject (one or more test programs): a test unit with [TestFixture] that is missing in all test programs (.dpr: <Unit> in '...', .dproj: DCCReference) never runs. Units that stay without a test on purpose (operating system, network, entry point) are listed in exceptions with a reason; an exception whose unit has tests by now is reported as unnecessary. Without the option sources the rule is silent. No quick fix: the tests are written by hand.",
+      "bad": "unit Core.Strings;\ninterface\nprocedure Trim;\nimplementation\nprocedure Trim;\nbegin\n  …\nend;\nend.",
+      "good": "unit Core.Strings.Tests;\n[TestFixture]\nTStringsTests = class\n  [Test] procedure TrimRemovesBlanks;\nend;",
+      "options": [
+        {
+          "name": "sources",
+          "type": "string-list",
+          "default": [],
+          "description": "Patterns of the unit files that need a test, relative to atlas.json (* and ?), e.g. Application/Source/**. Without the option the rule is silent."
+        },
+        {
+          "name": "tests",
+          "type": "string-list",
+          "default": [
+            "Tests/**"
+          ],
+          "description": "Patterns of the files with tests. A unit counts as tested when <Unit>.Tests exists or a unit here names it in uses."
+        },
+        {
+          "name": "testProject",
+          "type": "string-list",
+          "default": [],
+          "description": "Test programs (.dpr or .dproj) relative to atlas.json. A test unit with [TestFixture] that is in none of them never runs; unreadable files do not count. Without it this is not checked."
+        },
+        {
+          "name": "exceptions",
+          "type": "object-list",
+          "columns": [
+            {
+              "name": "unit"
+            },
+            {
+              "name": "reason"
+            }
+          ],
+          "default": [],
+          "description": "Units that stay without a test on purpose, one object per row: unit and reason. An exception that has tests by now is reported."
+        }
+      ],
       "safeFix": false
     },
     {
@@ -6363,7 +6677,7 @@
       "category": "bug",
       "severity": "error",
       "group": "compiler",
-      "description": "A type name in a declaration (field, parameter, result, ancestor, interface list, variable, type argument) is not declared (like E2003, for the target of a pointer type like E2564) or is not a type: a variable or a member after a dot like E2005, a routine like E2007, a constant like E2029 (Delphi reads it as the start of a subrange and expects '..'). Types the compiler knows without a declaration in System.pas (Text, TextFile, Real48, OpenString …) count as declared. Complements unresolved-identifier, which only checks statements. Same preconditions as unresolved-attribute: System in the symbol index, every unit from uses known, not inside {$IF…} blocks. Type parameters, names the file declares as a type anywhere (also nested) and names the index knows as a nested type (inherited inner types) are not reported. Quick fix: add the unit that declares the type (with the same number of type parameters) to uses.",
+      "description": "A type name in a declaration (field, parameter, result, ancestor, interface list, variable, type argument) is not declared (like E2003, for the target of a pointer type like E2564) or is not a type: a variable or a member after a dot like E2005, a routine like E2007, a constant like E2029 (Delphi reads it as the start of a subrange and expects '..'). Types the compiler knows without a declaration in System.pas (Text, TextFile, Real48, OpenString …) count as declared. Complements unresolved-identifier, which only checks statements. Same preconditions as unresolved-attribute: System in the symbol index, every unit from uses known, not inside {$IF…} blocks. Type parameters, names the file declares as a type anywhere (also nested) and names the index knows as a nested type (inherited inner types) are not reported. Quick fix: add the unit that declares the type (with the same number of type parameters) to uses. Needs the units of the `uses` clauses in the index (#2993): for a unit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule stays silent; `get_index_coverage` lists the gaps and the rules they affect.",
       "bad": "uses\n  System.SysUtils;\ntype\n  TKunden = TObjectList<TKunde>;",
       "good": "uses\n  System.SysUtils, System.Generics.Collections;\ntype\n  TKunden = TObjectList<TKunde>;",
       "compilerCodes": [
@@ -6492,7 +6806,7 @@
       "category": "bug",
       "severity": "error",
       "group": "compiler",
-      "description": "A call of an overloaded routine or method matches no overload (like E2250), for example a floating-point value where only Integer and string are offered, or is ambiguous (like E2251) because the matching overloads only differ in parameters with default values. Checked only when the list of overloads is certainly complete: System and all units in uses are indexed, no other unit declares a free routine of the same name, ancestors are known, no conditional, generic, nested or varargs declarations, no with. Only built-in type families without implicit conversion count as mismatching (float to integer, string to Char, Boolean to number …), aliases like their base type; records with an Implicit operator, classes, pointers, open arrays, Variant and overloaded calls inside the argument are left to the compiler. Ambiguous means: all matching overloads of the same class or unit have exactly the argument types for the passed arguments. Quick fix: Signature help shows all overloads.",
+      "description": "A call of an overloaded routine or method matches no overload (like E2250), for example a floating-point value where only Integer and string are offered, or is ambiguous (like E2251) because the matching overloads only differ in parameters with default values. Checked only when the list of overloads is certainly complete: System and all units in uses are indexed, no other unit declares a free routine of the same name, ancestors are known, no conditional, generic, nested or varargs declarations, no with. Only built-in type families without implicit conversion count as mismatching (float to integer, string to Char, Boolean to number …), aliases like their base type; records with an Implicit operator, classes, pointers, open arrays, Variant and overloaded calls inside the argument are left to the compiler. Ambiguous means: all matching overloads of the same class or unit have exactly the argument types for the passed arguments. Quick fix: Signature help shows all overloads. Needs the units of the `uses` clauses in the index (#2993): for a unit that is missing there (not on the search paths, only as .dcu, excluded by `index.exclude`, parse error) the rule checks only partly; `get_index_coverage` lists the gaps and the rules they affect.",
       "bad": "procedure Nimm(AWert: Integer); overload;\nprocedure Nimm(const AWert: string); overload;\n\nNimm(1.5);  // no overload takes a float",
       "good": "Nimm(Round(1.5));",
       "compilerCodes": [

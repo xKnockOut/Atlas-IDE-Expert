@@ -145,6 +145,52 @@ type
     procedure Remember(const AConfiguration, APlatform, AVersion: string; AAtUtc: TDateTime);
   end;
 
+  /// <summary>Befundart einer Übersteuerung (#2639): Regel-ID und Zahl der Treffer.</summary>
+  TAtlasProjectGateKind = record
+    Rule: string;
+    Count: Integer;
+    class function Create(const ARule: string; ACount: Integer): TAtlasProjectGateKind; static;
+  end;
+
+  /// <summary>Ein blockierter Build, der einmal mit Grund übersteuert wurde (#2639).</summary>
+  TAtlasProjectGateOverride = record
+    /// <summary>Zeitpunkt der Entscheidung (UTC).</summary>
+    At: TDateTime;
+    /// <summary>"gate" (Prüfung vor dem Compile) oder "release" (Release-Build-Wächter); '' = unbekannt.</summary>
+    Source: string;
+    /// <summary>Branch bzw. SVN-Pfad der Arbeitskopie; '' = unbekannt.</summary>
+    Branch: string;
+    /// <summary>Commit bzw. Revision; '' = unbekannt.</summary>
+    Commit: string;
+    /// <summary>Befundarten mit Zahl der Treffer, die häufigste zuerst.</summary>
+    Kinds: TArray<TAtlasProjectGateKind>;
+    /// <summary>Grund in einer Zeile; Pflicht.</summary>
+    Reason: string;
+  end;
+
+  /// <summary>Übersteuerte Builds des Gates (#2639): die letzten Entscheidungen, die neueste vorn.</summary>
+  TAtlasProjectGate = record
+  public const
+    /// <summary>Höchstens so viele Übersteuerungen stehen in der Datei.</summary>
+    cMaxOverrides = 10;
+    /// <summary>Höchstens so viele Befundarten je Übersteuerung.</summary>
+    cMaxKinds = 20;
+    /// <summary>Der Grund wird auf diese Länge gekürzt.</summary>
+    cMaxReasonLength = 200;
+  public
+    Known: Boolean;
+    Overrides: TArray<TAtlasProjectGateOverride>;
+    class function Empty: TAtlasProjectGate; static;
+    /// <summary>Merkt AEntry vorn; der Grund verliert Zeilenumbrüche und wird gekürzt, die Befundarten werden
+    /// begrenzt; bei mehr als cMaxOverrides fallen die ältesten weg.</summary>
+    procedure Remember(const AEntry: TAtlasProjectGateOverride);
+    /// <summary>Grund in einer Zeile, getrimmt und auf cMaxReasonLength gekürzt.</summary>
+    class function CleanReason(const AReason: string): string; static;
+    /// <summary>Hat AReason einen Text (nicht nur Leerraum und Zeilenumbrüche)? Ohne Grund gibt es keine
+    /// Übersteuerung.</summary>
+    class function ReasonValid(const AReason: string): Boolean; static;
+  end;
+
   /// <summary>Letzter Abruf vom Build-Server (#763).</summary>
   TAtlasProjectCi = record
     Known: Boolean;
@@ -188,6 +234,9 @@ type
     Kind: string;
     /// <summary>Git: Branch ('' bei losgelöstem HEAD); SVN: Pfad wie "trunk".</summary>
     Branch: string;
+    /// <summary>Git: Tags am HEAD beim letzten Abfragen, höchste Version zuerst, durch Komma getrennt (#2642,
+    /// Quelle von build.releaseVersionSource = tag); SVN und ohne Tag ''. SVN-Tags stehen im Pfad (Branch).</summary>
+    Tags: string;
     Revision: string;
     /// <summary>Geänderte und neue Dateien; -1 unbekannt.</summary>
     Changed: Integer;
@@ -199,8 +248,34 @@ type
     function InWorkingCopy: Boolean;
   end;
 
+  /// <summary>Stand eines erfolgreichen Builds für den Vergleich mit dem nächsten (#2637): je Konfiguration,
+  /// Plattform und Art (make, build) einer. Nur Zahlen und Schlüssel der Meldungen, keine Quelltexte.</summary>
+  TAtlasProjectBuildReference = record
+    Configuration: string;
+    Platform: string;
+    /// <summary>make oder build.</summary>
+    Kind: string;
+    /// <summary>Ende des Builds (UTC).</summary>
+    At: TDateTime;
+    /// <summary>Dauer des Compiles in ms; 0 = unbekannt.</summary>
+    DurationMs: Integer;
+    /// <summary>Dateiname der Ausgabe ohne Pfad; '' = unbekannt.</summary>
+    OutputName: string;
+    /// <summary>Größe der Ausgabe in Byte; 0 = unbekannt.</summary>
+    OutputBytes: Int64;
+    /// <summary>Schlüssel der Warnungen und Hinweise (Code, Datei, Text), nur bei build: make meldet nur die neu
+    /// übersetzten Units. Höchstens TAtlasProjectBuild.cMaxMessages.</summary>
+    Messages: TArray<string>;
+  end;
+
   /// <summary>Letzter Build des Benutzers (#527).</summary>
   TAtlasProjectBuild = record
+  public const
+    /// <summary>Höchstens so viele Vergleichsstände stehen in der Datei.</summary>
+    cMaxReferences = 8;
+    /// <summary>Höchstens so viele Meldungsschlüssel je Vergleichsstand.</summary>
+    cMaxMessages = 200;
+  public
     Known: Boolean;
     At: TDateTime;
     Kind: string;
@@ -213,7 +288,15 @@ type
     /// <summary>Dauer des Compiles in ms (#758); 0 = unbekannt.</summary>
     DurationMs: Integer;
     First: TAtlasProjectLocation;
+    /// <summary>Vergleichsstände der letzten erfolgreichen Builds (#2637), der neueste vorn.</summary>
+    References: TArray<TAtlasProjectBuildReference>;
     class function Empty: TAtlasProjectBuild; static;
+    /// <summary>Der Stand zu Konfiguration, Plattform und Art (Groß- und Kleinschreibung egal).</summary>
+    function ReferenceOf(const AConfiguration, APlatform, AKind: string;
+      out AReference: TAtlasProjectBuildReference): Boolean;
+    /// <summary>Merkt AReference vorn und ersetzt den Stand gleicher Konfiguration, Plattform und Art; bei mehr
+    /// als cMaxReferences fallen die ältesten weg, Schlüssel über cMaxMessages werden abgeschnitten.</summary>
+    procedure Remember(const AReference: TAtlasProjectBuildReference);
   end;
 
   /// <summary>Letzte Hintergrundprüfung (#548).</summary>
@@ -345,6 +428,7 @@ type
     Setup: TAtlasProjectSetup;
     Tests: TAtlasProjectTests;
     Release: TAtlasProjectRelease;
+    Gate: TAtlasProjectGate;
     Ci: TAtlasProjectCi;
     /// <summary>Gelesener Text der Datei; ToJson behält daraus alle unbekannten Felder.</summary>
     Raw: string;
@@ -476,6 +560,63 @@ begin
   Known := True;
 end;
 
+{ TAtlasProjectGateKind }
+
+class function TAtlasProjectGateKind.Create(const ARule: string; ACount: Integer): TAtlasProjectGateKind;
+begin
+  Result.Rule := ARule;
+  Result.Count := ACount;
+end;
+
+{ TAtlasProjectGate }
+
+class function TAtlasProjectGate.Empty: TAtlasProjectGate;
+begin
+  Result := Default(TAtlasProjectGate);
+  Result.Overrides := nil;
+end;
+
+class function TAtlasProjectGate.CleanReason(const AReason: string): string;
+begin
+  // Zuerst das Paar, sonst würde aus #13#10 ein doppeltes Leerzeichen.
+  Result := StringReplace(AReason, #13#10, ' ', [rfReplaceAll]);
+  Result := Trim(StringReplace(StringReplace(Result, #13, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]));
+  if Length(Result) > cMaxReasonLength then
+  begin
+    Result := Copy(Result, 1, cMaxReasonLength);
+  end;
+end;
+
+class function TAtlasProjectGate.ReasonValid(const AReason: string): Boolean;
+begin
+  Result := CleanReason(AReason) <> '';
+end;
+
+procedure TAtlasProjectGate.Remember(const AEntry: TAtlasProjectGateOverride);
+var
+  mEntry: TAtlasProjectGateOverride;
+  mKept: TArray<TAtlasProjectGateOverride>;
+  mOld: TAtlasProjectGateOverride;
+begin
+  mEntry := AEntry;
+  mEntry.Reason := CleanReason(AEntry.Reason);
+  if Length(mEntry.Kinds) > cMaxKinds then
+  begin
+    SetLength(mEntry.Kinds, cMaxKinds);
+  end;
+  mKept := nil;
+  mKept := mKept + [mEntry];
+  for mOld in Overrides do
+  begin
+    if Length(mKept) < cMaxOverrides then
+    begin
+      mKept := mKept + [mOld];
+    end;
+  end;
+  Overrides := mKept;
+  Known := True;
+end;
+
 { TAtlasProjectCi }
 
 class function TAtlasProjectCi.Empty: TAtlasProjectCi;
@@ -522,6 +663,48 @@ end;
 class function TAtlasProjectBuild.Empty: TAtlasProjectBuild;
 begin
   Result := Default(TAtlasProjectBuild);
+end;
+
+function TAtlasProjectBuild.ReferenceOf(const AConfiguration, APlatform, AKind: string;
+  out AReference: TAtlasProjectBuildReference): Boolean;
+var
+  mReference: TAtlasProjectBuildReference;
+begin
+  AReference := Default(TAtlasProjectBuildReference);
+  Result := False;
+  for mReference in References do
+  begin
+    if SameText(mReference.Configuration, AConfiguration) and SameText(mReference.Platform, APlatform) and
+      SameText(mReference.Kind, AKind) then
+    begin
+      AReference := mReference;
+      Exit(True);
+    end;
+  end;
+end;
+
+procedure TAtlasProjectBuild.Remember(const AReference: TAtlasProjectBuildReference);
+var
+  mEntry: TAtlasProjectBuildReference;
+  mKept: TArray<TAtlasProjectBuildReference>;
+  mReference: TAtlasProjectBuildReference;
+begin
+  mEntry := AReference;
+  if Length(mEntry.Messages) > cMaxMessages then
+  begin
+    SetLength(mEntry.Messages, cMaxMessages);
+  end;
+  mKept := nil;
+  mKept := mKept + [mEntry];
+  for mReference in References do
+  begin
+    if (Length(mKept) < cMaxReferences) and not (SameText(mReference.Configuration, AReference.Configuration) and
+      SameText(mReference.Platform, AReference.Platform) and SameText(mReference.Kind, AReference.Kind)) then
+    begin
+      mKept := mKept + [mReference];
+    end;
+  end;
+  References := mKept;
 end;
 
 { TAtlasProjectCheck }
@@ -607,6 +790,7 @@ begin
   Result.Setup := TAtlasProjectSetup.Empty;
   Result.Tests := TAtlasProjectTests.Empty;
   Result.Release := TAtlasProjectRelease.Empty;
+  Result.Gate := TAtlasProjectGate.Empty;
   Result.Ci := TAtlasProjectCi.Empty;
 end;
 

@@ -10,6 +10,7 @@ interface
 
 uses
   Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Lsp.Contract.UnitSummary,
   Atlas.Plugin.Problems.Contract;
 
 type
@@ -22,6 +23,10 @@ type
     ReplaceCompiler: Boolean;
     /// <summary>Dauer der Anfrage; setzt, wer sie stellt.</summary>
     DurationMs: Cardinal;
+    /// <summary>Nach der Prüfung auch die Zahlen des Servers holen (#2571, problems.unitSummary).</summary>
+    WantFacts: Boolean;
+    /// <summary>Die Zahlen dazu; setzt, wer die Anfrage stellt (Known = False ohne).</summary>
+    Facts: TAtlasUnitFacts;
   end;
 
   TAtlasProblemsPulls = TArray<TAtlasProblemsPull>;
@@ -34,6 +39,8 @@ type
     Version: Cardinal;
     Modified: Boolean;
     CodeInFront: Boolean;
+    /// <summary>Zeile der Schreibmarke (1-basiert wie in der IDE); 0 = unbekannt.</summary>
+    CaretLine: Integer;
   end;
 
   TAtlasProblemsLogProc = reference to procedure(const AMessage: string);
@@ -102,6 +109,10 @@ type
     /// <summary>Fehler der IDE zu AFileName als Probleme; False ohne Modul oder wenn die IDE die Datei nicht kennt.
     /// </summary>
     function IdeErrors(const AFileName: string; out AErrors: TArray<TAtlasProblem>): Boolean;
+    /// <summary>Zeilen (0-basiert, im Text AText) des Rumpfs der Routine, in der die Zeile ALine von AText liegt
+    /// (#2573); unbekannt ohne Gliederung der Datei oder außerhalb von Routinen. Nur für die Datei des oberen
+    /// Editors.</summary>
+    function RoutineAt(const AFileName, AText: string; ALine: Integer): TAtlasLineRange;
   end;
 
 implementation

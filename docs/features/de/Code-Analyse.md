@@ -48,6 +48,35 @@ Einstellungen: `fix.bulk`
 - Hat ein Befund genau eine weitere Stelle in derselben Datei, steht am Zeilenende hinter dem gekürzten Text „→ Zeile n“.
 - Auch die Ausgabe von `--check` führt die Stellen: JSON im Feld `related` (`path`, `message`, `range`), SARIF als `relatedLocations`. Der LSP-Server liefert sie als `relatedInformation`.
 
+#### Weg zum Befund (#2574)
+
+- `use-after-free` und `possibly-uninitialized` zeigen, auf welchem Weg das Problem entsteht, als nummerierte Schritte:
+  - eine Bedingung, deren Zweig genommen wird („Bedingung wahr“, „Bedingung falsch“, „case-Zweig gewählt“, „kein case-Zweig passt“)
+  - eine Schleife („Schleife 0× durchlaufen“, „Schleife wird durchlaufen“, „nächster Durchlauf“, „Schleife wird verlassen“)
+  - die Freigabe (use-after-free) bzw. die Stelle, an der ein Wert fehlt (possibly-uninitialized), und der Zugriff
+  - Der Weg ist der kürzeste; ein Weg mit weniger als zwei Schritten wird nicht gezeigt.
+- Im Editor erscheint er, sobald die Schreibmarke auf dem Befund steht, oder mit „Pfad zeigen“ im Hover des Befunds:
+  - Unter dem Bereich jedes Schritts steht eine Linie in der Farbe seiner Art (Freigabe rot, Zugriff gelb, übrige im Akzent), hinter dem Zeilenende die Nummer ①②③ mit der Beschriftung.
+  - Oben im Editorfenster steht die Leiste „◀ Schritt n von m ▶ ✕“: ◀ und ▶ springen zur Zeile des vorigen bzw. nächsten Schritts, ✕ und Esc blenden den Weg aus. Auf demselben Befund erscheint er erst wieder, wenn die Schreibmarke ihn verlassen hat.
+  - Er bleibt, solange die Schreibmarke auf dem Befund oder einer Schrittzeile steht; „Pfad zeigen“ hält ihn bis zum Schließen.
+- Im Fenster „Atlas-Prüfung“ zeigt der aufgeklappte Befund die Schritte statt der weiteren Stellen als Unterzeilen.
+- `--check` führt den Weg: JSON im Feld `path` (Art, Beschriftung, Bereich), SARIF als `codeFlows`; der LSP-Server als `data.atlasPath`. Baseline-Schlüssel und Unterdrückungen ändern sich nicht.
+- Weitere Regeln folgen: `deref-before-nil-check` und `out-param-read` führen vorerst nur weitere Stellen (#2569), keinen Weg (#3670).
+
+Einstellungen: `problems.findingPath`
+
+#### Befundzahlen je Unit (#2571)
+
+- Oben im Editorfenster steht eine schmale Leiste mit den Zahlen der Unit: „2 Fehler · 7 Warnungen · 12 Hinweise – 9 automatisch behebbar · 31 in der Baseline“, rechts „Alle behebbaren beheben“ und ✕. Arten ohne Befunde fehlen; „automatisch behebbar“ und „in der Baseline“ stehen erst, wenn der Server sie geliefert hat und sie nicht null sind.
+- Sie erscheint erst nach der ersten vollständigen Prüfung der Unit (ein Teilergebnis des Servers zählt nicht), nur wenn es etwas zu sagen gibt (mindestens `problems.unitSummaryMin` Befunde, Hinweise mitgezählt) und nicht, nachdem du sie für diese Unit geschlossen hast. Sie sitzt über den Leisten, die nur kurz erscheinen (Weg zum Befund, Rundgang): Diese stehen direkt am Editor, die Befundzahlen springen nicht.
+- Die Zahlen der Fehler, Warnungen und Hinweise stammen aus derselben Prüfung wie die Statusleiste. Der Server liefert dazu, wie viele Befunde die Code-Aktion `source.fixAll` sicher behebt und wie viele Treffer die Baseline des Projekts der Datei abzieht (`atlas.server.unitSummary`).
+- Ein Klick auf „Fehler“, „Warnungen“ oder „Hinweise“ öffnet das Fenster „Atlas-Prüfung“ mit dem Bereich „Aktuelle Datei“ und nur dieser Art.
+- „Alle behebbaren beheben“ führt die Sammelkorrektur für diese Unit aus, mit Vorschau und als ein Rückgängig-Schritt (wie `fix.bulk`); Treffer der Baseline bleiben stehen. Der Knopf fehlt, solange der Server nichts Behebbares meldet oder die Sammelkorrektur ausgeschaltet ist.
+- ✕ blendet die Leiste für diese Unit bis zum Ende der Sitzung aus.
+- Mit `problems.update` = `save` oder `manual` zeigt sie wie die Statusleiste den Stand der letzten Prüfung.
+
+Einstellungen: `problems.unitSummary`, `problems.unitSummaryMin`
+
 ### Befunde als Auftrag für einen KI-Assistenten (#2570)
 
 - „Als Auftrag für KI-Assistenten kopieren“ im Kontextmenü des Fensters „Atlas-Prüfung“ und die Glühbirne „Befund … als Auftrag für KI-Assistenten kopieren“ im Editor liefern denselben Text wie das MCP-Werkzeug `explain_finding`.
@@ -64,6 +93,15 @@ Einstellungen: `fix.bulk`
   - nur auf Anforderung über „Datei jetzt prüfen“ (Befehlspalette, Editor-Kontextmenü, eigenes Kürzel Strg+Umschalt+Alt+P `keys.checkFile`, Klick auf die Schaltfläche der Prüfung in der Atlas-Statusleiste, z. B. „beim Speichern · Projekt 91 %“)
 - Die frühere Einstellung „Laufende Prüfung beim Tippen“ wird übernommen
 
+#### Neue Befunde beim Tippen zurückhalten (#2573)
+
+- Beim Tippen einer neuen Routine melden Regeln halb fertigen Code (ungenutzte lokale Variable, `Result` nicht gesetzt, fehlendes `begin`/`end`). Mit der Live-Prüfung hält Atlas **neue** Hinweise und Warnungen in der gerade getippten Routine zurück, bis du kurz aufhörst: Das Unterstreichen, der Hinweis am Zeilenende, der Übersichtsstreifen, das Fenster „Atlas-Prüfung“ und die Statusleiste zeigen sie gleichzeitig erst dann.
+- Sie erscheinen, sobald seit der letzten Änderung `problems.typingHoldMs` Millisekunden vergangen sind (Vorgabe 2000), die Schreibmarke die Routine verlässt, du speicherst oder eine andere Datei nach vorn holst. Ändert sich ein Befund beim Tippen und gilt damit als neu, wartet er erneut, spätestens aber die doppelte Ruhezeit.
+- Zurückgehalten wird nur, was die Anzeige noch nicht zeigt (gleiche Regel und Meldung gelten als bekannt), nur in der Routine, in der du tippst (Kopfzeile, lokale Deklarationen und Anweisungsteil), und nur Hinweise oder Hinweise und Warnungen, wie du es wählst. Fehler erscheinen immer sofort, ebenso Befunde in anderen Routinen und der übrigen Datei. Die Prüfung selbst läuft wie bisher.
+- `0` schaltet die Haltefrist aus; mit `problems.update` = `save` oder `manual` hat sie keine Wirkung (die Prüfung läuft dann ohnehin nicht beim Tippen).
+
+Einstellungen: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools › Optionen › Atlas › Prüfregeln*)
+
 ### Befund-Hover und Optionen
 
 - **Befund-Hover** mit Schweregrad, Regel und Aktionszeile „Alt+Enter: Korrektur“, „Für diese Zeile unterdrücken“, „Regel einstellen…“
@@ -73,7 +111,7 @@ Einstellungen: `fix.bulk`
 
 ## Prüfregeln
 
-**391 Prüfregeln** in vier Kategorien: 256 Fehler, 124 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**403 Prüfregeln** in vier Kategorien: 265 Fehler, 127 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 
@@ -504,6 +542,7 @@ Absichtlich Ungenutztes per `deadCode.keepAttributes` (z. B. `[Schnittstelle]`) 
 
 - **Compilerprüfung nach dem Speichern** und Übernahme der Meldungen aus dem Reiter „Build“
 - **Suchpfade und Defines prüfen** für das aktive Projekt (Karte auf der Atlas-Willkommensseite)
+- **Lücken im Index (#2993, `index.coverage`, Vorgabe an):** Fehlt eine Unit aus einer `uses`-Liste im Index (nicht auf den Suchpfaden, nur als `.dcu`, durch `index.exclude` ausgeschlossen, Parserfehler), schweigen einige Regeln dort oder prüfen nur teilweise (`unresolved-identifier`, `unresolved-type`, `unresolved-attribute`, `overload-resolution`, `type-kind-required`, `xmldoc-mismatch`). Das Statusfeld zeigt „Index: 3 Units fehlen“ (Klick öffnet „Atlas-Einrichtung“ mit der Liste samt Gründen), `get_index_coverage` und `AtlasServer --check . --index-coverage` nennen Grund, Nutzer und betroffene Regeln, `get_diagnostics` und `check_code` hängen einen Hinweis an, wenn für die geprüfte Unit etwas fehlt
 - **Linter ohne IDE:**
   - `AtlasServer.exe --check` für Pre-Commit-Hooks und CI
   - als Text, JSON oder SARIF für GitHub Code Scanning

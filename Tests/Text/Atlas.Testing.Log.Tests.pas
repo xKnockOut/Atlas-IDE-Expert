@@ -21,6 +21,14 @@ type
     procedure SameNamesAsAtlas;
     [Test]
     procedure WrittenLinesReadBackPerTest;
+    [Test]
+    procedure ResultLinesWithMessageAndStack;
+    [Test]
+    procedure ResultWithoutMessageIsOneLine;
+    [Test]
+    procedure ResultCodesMatchAtlas;
+    [Test]
+    procedure WrittenResultsReadBackAsPartialReport;
   end;
 
 implementation
@@ -29,6 +37,8 @@ uses
   System.SysUtils,
   Atlas.Testing.Log,
   Atlas.IDE.Tests.Testing.Log,
+  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.Text.TestResults,
   Atlas.Tests.SourceText;
 
 { TAtlasTestingLogTests }
@@ -76,6 +86,53 @@ begin
   Assert.IsTrue(mRun.HasLogger);
   Assert.AreEqual(2, TAtlasTestLog.CountOf(mRun, cTest));
   Assert.AreEqual<TAtlasTestLogLevel>(TAtlasTestLogLevel.Warning, mRun.Entries[mRun.IndexOf(cTest)].Lines[1].Level);
+end;
+
+procedure TAtlasTestingLogTests.ResultLinesWithMessageAndStack;
+var
+  mLines: TArray<string>;
+begin
+  mLines := TAtlasTestLogger.ResultLines(7, 'F', 'erste' + #10 + 'zweite', 'Kunden.pas(42)');
+  Assert.AreEqual(4, Integer(Length(mLines)));
+  Assert.AreEqual('7' + #9 + 'R' + #9 + 'F', mLines[0]);
+  Assert.AreEqual('7' + #9 + 'RM' + #9 + 'erste', mLines[1]);
+  Assert.AreEqual('7' + #9 + 'RM' + #9 + 'zweite', mLines[2]);
+  Assert.AreEqual('7' + #9 + 'RS' + #9 + 'Kunden.pas(42)', mLines[3]);
+end;
+
+procedure TAtlasTestingLogTests.ResultWithoutMessageIsOneLine;
+begin
+  Assert.AreEqual(1, Integer(Length(TAtlasTestLogger.ResultLines(7, 'P', '', ''))));
+  Assert.AreEqual(0, Integer(Length(TAtlasTestLogger.ResultLines(7, '', 'ohne Ergebnis', ''))),
+    'ohne Ergebnis schreibt der Logger nichts');
+end;
+
+procedure TAtlasTestingLogTests.ResultCodesMatchAtlas;
+begin
+  Assert.AreEqual(TAtlasTestLog.cResultPassed, TAtlasTestLogger.cResultPassed);
+  Assert.AreEqual(TAtlasTestLog.cResultFailed, TAtlasTestLogger.cResultFailed);
+  Assert.AreEqual(TAtlasTestLog.cResultError, TAtlasTestLogger.cResultError);
+  Assert.AreEqual(TAtlasTestLog.cResultIgnored, TAtlasTestLogger.cResultIgnored);
+  Assert.AreEqual(TAtlasTestLog.cResultLeak, TAtlasTestLogger.cResultLeak);
+end;
+
+procedure TAtlasTestingLogTests.WrittenResultsReadBackAsPartialReport;
+const
+  cTest = 'Kunden.Tests.TKundenTests.Laedt';
+var
+  mSide: string;
+  mPartial: TAtlasTestPartial;
+begin
+  mSide := TTestSource.Lines(TAtlasTestLogger.Lines(0, 'A', TAtlasTestLogger.cFormat)) +
+    TTestSource.Lines(TAtlasTestLogger.Lines(1, 'F+', 'Kunden.Tests.TKundenTests')) +
+    TTestSource.Lines(TAtlasTestLogger.Lines(2, 'T+', cTest)) +
+    TTestSource.Lines(TAtlasTestLogger.ResultLines(30, TAtlasTestLogger.cResultFailed, 'Expected 3 but got 4', '')) +
+    TTestSource.Lines(TAtlasTestLogger.Lines(31, 'T-', ''));
+  mPartial := TAtlasTestHangs.Partial(mSide);
+  Assert.IsTrue(mPartial.HasResults);
+  Assert.AreEqual<TTestOutcome>(TTestOutcome.Failed, mPartial.Run.Cases[0].Outcome);
+  Assert.AreEqual('3', mPartial.Run.Cases[0].Expected);
+  Assert.AreEqual('4', mPartial.Run.Cases[0].Actual);
 end;
 
 end.

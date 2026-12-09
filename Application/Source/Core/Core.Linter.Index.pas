@@ -64,7 +64,8 @@ const
     (De: 'Symbolindex nach %d Minuten nicht fertig; Prüfung mit dem bisher aufgebauten Index';
     En: 'Symbol index not ready after %d minutes; checking with the index built so far'),
     (De: 'Kein Projekt gefunden; Prüfung ohne Symbolindex'; En: 'No project found; checking without symbol index'),
-    (De: 'Symbolindex: %d Units in %.1f s'; En: 'Symbol index: %d units in %.1f s'));
+    (De: 'Symbolindex: %d Units in %.1f s (%d aus dem Cache)';
+    En: 'Symbol index: %d units in %.1f s (%d from the cache)'));
 
 /// <summary>Projektdatei, Cache-Ordner und Anmeldung am Index-Cache für „Prozesse am Projekt“ (#62).</summary>
 procedure Configure(AGroup: TCoreWorkspaceGroup; const AOptions: TCommandLineOptions);
@@ -124,7 +125,7 @@ begin
   begin
     // Anzeige für Menschen auf stderr: Dezimaltrenner des Gebietsschemas.
     TLinterOutput.Error(Format(cTexts[TLinterIndexText.Ready].Text, [AIndex.UnitCount,
-      AWatch.ElapsedMilliseconds / 1000], FormatSettings));
+      AWatch.ElapsedMilliseconds / 1000, AGroup.Main.IndexStatus.FromCache], FormatSettings));
   end;
 end;
 

@@ -361,11 +361,17 @@ begin
   ATexts.UsesRemoveAll := TAtlasHoverStrings.Text(TAtlasHoverTextId.UsesRemoveAll);
   ATexts.UsesMove := TAtlasHoverStrings.Text(TAtlasHoverTextId.UsesMove);
   ATexts.ShowGraph := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverShowGraph);
+  ATexts.ShowPath := TAtlasHoverStrings.ShowPathText;
   ATexts.KindError := TAtlasStrings.Text(TAtlasTextId.ProblemsKindError);
   ATexts.KindWarning := TAtlasStrings.Text(TAtlasTextId.ProblemsKindWarning);
   ATexts.KindInfo := TAtlasStrings.Text(TAtlasTextId.ProblemsKindInfo);
   ATexts.Suppress := TAtlasStrings.Text(TAtlasTextId.ProblemsMenuSuppress);
   ATexts.Configure := TAtlasStrings.Text(TAtlasTextId.ProblemsMenuConfigure);
+  ATexts.ReportFalseAlarm := '';
+  if TAtlasHoverFalseAlarm.Offered then
+  begin
+    ATexts.ReportFalseAlarm := TAtlasHoverStrings.Text(TAtlasHoverTextId.HoverReportFalseAlarm);
+  end;
   ATexts.Explain := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsExplain);
   ATexts.DocWiki := TAtlasHoverStrings.Text(TAtlasHoverTextId.ProblemsDocWiki);
   ATexts.Compare := TAtlasStrings.Text(TAtlasTextId.TestsCompareValues);

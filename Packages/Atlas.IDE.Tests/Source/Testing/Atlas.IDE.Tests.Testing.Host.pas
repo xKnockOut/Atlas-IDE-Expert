@@ -186,6 +186,8 @@ implementation
 
 uses
   Atlas.Plugin.Calls.Optional,
+  Atlas.IDE.Tests.Testing.Contract.Benchmark,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
   Atlas.IDE.Tests.Testing.Contract.Compare,
@@ -217,6 +219,7 @@ type
     procedure ShowMessageView(const AGroup: string);
     function Debugging: Boolean;
     function ProcessStopped: Boolean;
+    procedure PauseProcess;
     function AddBreakpoint(const AFileName: string; ALine: Integer): IInterface;
     procedure RemoveBreakpoint(const ABreakpoint: IInterface);
     procedure ActivateProject(const AProject: string);
@@ -243,6 +246,8 @@ type
     function LeakSetup(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
       out AFileReport: Boolean): Boolean;
     function Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+    procedure Benchmark(const AView: TAtlasBenchmarkView);
+    function Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
     function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
       out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
     function CaseTable(const ATable: TAtlasTestCaseTable;
@@ -358,6 +363,10 @@ begin
   Result := False;
 end;
 
+procedure TAtlasTestsNoIde.PauseProcess;
+begin
+end;
+
 function TAtlasTestsNoIde.ProcessStopped: Boolean;
 begin
   Result := False;
@@ -421,6 +430,16 @@ begin
 end;
 
 function TAtlasTestsNoDialogs.Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+begin
+  Result := -1;
+end;
+
+procedure TAtlasTestsNoDialogs.Benchmark(const AView: TAtlasBenchmarkView);
+begin
+  // Ohne Fenster nichts zu zeigen.
+end;
+
+function TAtlasTestsNoDialogs.Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
 begin
   Result := -1;
 end;

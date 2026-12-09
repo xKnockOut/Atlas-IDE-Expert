@@ -22,12 +22,6 @@ const
   /// <summary>Grenzen für navigation.dataFlow.maxDepth (#690).</summary>
   cMinDataFlowDepth = 1;
   cMaxDataFlowDepth = 20;
-  /// <summary>Grenzen für editor.stickyScrollMaxLines (#506).</summary>
-  cMinStickyLines = 1;
-  cMaxStickyLines = 10;
-  /// <summary>Grenzen für editor.stickyScrollBlockMinLines (#1230).</summary>
-  cMinStickyBlockLines = 5;
-  cMaxStickyBlockLines = 1000;
   /// <summary>Grenzen für editor.minimap.width, .scale und .maxColumn (#873).</summary>
   cMinMinimapWidth = 40;
   cMaxMinimapWidth = 400;
@@ -55,6 +49,10 @@ const
   cMaxUndoDepth = 200;
   cMinUndoMaxSizeMb = 1;
   cMaxUndoMaxSizeMb = 1024;
+  /// <summary>problems.newCode.days (#2405): Tage für die Basis „letzte Tage“.</summary>
+  cMinNewCodeDays = 1;
+  cMaxNewCodeDays = 365;
+  cDefaultNewCodeDays = 30;
   /// <summary>search.history (#893): Vorgabe und Höchstwert.</summary>
   cDefaultSearchHistory = 20;
   cMaxSearchHistory = 100;
@@ -286,6 +284,9 @@ type
     /// <summary>Compilermeldungen im Hover erklären (#54, hover.explainMessages): typische Ursache, Links
     /// „Erklären“ und „DocWiki“.</summary>
     HoverExplainMessages: Boolean;
+    /// <summary>„Erklären“ liest die Stelle der Meldung (#2618, hover.explainAtLocation); aus = nur die Erklärung.
+    /// </summary>
+    HoverExplainAtLocation: Boolean;
     /// <summary>Link „Beispiel zeigen“ in der Aktionszeile des Befund-Hovers (#145, hover.ruleExamples): klappt
     /// Beschreibung und Beispiel falsch/richtig aus dem Regelkatalog auf.</summary>
     HoverRuleExamples: Boolean;
@@ -325,6 +326,11 @@ type
     /// <summary>Zweigabdeckung neben dem Zeilenbalken (#2617, tests.coverage.branches): aus dem Zeilenbericht
     /// abgeleitet, welche Seite von if, case und while nie lief; halb gefüllte bzw. hohle Marke.</summary>
     TestCoverageBranches: Boolean;
+    /// <summary>Was als neuer Code gilt (#2405, problems.newCode.base): branch (Abzweig vom Hauptzweig, Vorgabe),
+    /// uncommitted (nicht übertragen) oder days (letzte problems.newCode.days Tage). Gemeinsame Wahl für „Geänderter
+    /// Code ohne Test“ und, mit #2374, für „Nur neuer Code“ in der Atlas-Prüfung.</summary>
+    ProblemsNewCodeBase: string;
+    ProblemsNewCodeDays: Integer;
     /// <summary>Befehl „TODOs des Projekts“ (#68, Atlas.TodoList); aus = der Befehl verschwindet.</summary>
     TodoList: Boolean;
     /// <summary>Befehl „Baseline des Projekts aktualisieren“ (#97, Atlas.UpdateBaseline) in der Befehlspalette;
@@ -505,78 +511,6 @@ type
     SearchEnabled: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginEditorNavigationSettings; static;
-    /// <summary>Werte in ihre Grenzen bringen.</summary>
-    procedure Normalize;
-    /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
-    procedure Exchange(const AIo: TAtlasSettingsExchange);
-  end;
-
-  /// <summary>Plugin-Einstellungen: Sticky Scroll und Brotkrumen.</summary>
-  TAtlasPluginStickyScrollSettings = record
-    /// <summary>Brotkrumenleiste über dem Editor (#590, editor.breadcrumbs).</summary>
-    Breadcrumbs: Boolean;
-    /// <summary>Unit-Namen als erstes Glied (#590, editor.breadcrumbsShowUnit).</summary>
-    BreadcrumbsShowUnit: Boolean;
-    /// <summary>Sichtbarkeitsabschnitt als Glied hinter dem Typ (#1759, editor.breadcrumbsVisibility).</summary>
-    BreadcrumbsVisibility: Boolean;
-    /// <summary>Unterblock (const, type, class var) als Glied (#1767, editor.breadcrumbsMemberBlocks).</summary>
-    BreadcrumbsMemberBlocks: Boolean;
-    /// <summary>Sichtbarkeitsmarke am Methodenglied im implementation-Teil (#1765,
-    /// editor.breadcrumbsVisibilityMark).</summary>
-    BreadcrumbsVisibilityMark: Boolean;
-    /// <summary>Deklarationsblock der Unit als Glied (#1766, editor.breadcrumbsDeclarationBlocks).</summary>
-    BreadcrumbsDeclarationBlocks: Boolean;
-    /// <summary>Bedingungszweig ({$IFDEF …}) als Glied (#1763, editor.breadcrumbsConditionals).</summary>
-    BreadcrumbsConditionals: Boolean;
-    /// <summary>Region ({$REGION}) als Glied (#1764, editor.breadcrumbsRegions).</summary>
-    BreadcrumbsRegions: Boolean;
-    /// <summary>try/except/finally und case-Zweig als Glied (#1769, editor.breadcrumbsStatements).</summary>
-    BreadcrumbsStatements: Boolean;
-    /// <summary>Mitgliederzahl je Abschnitt im Menü des Sichtbarkeitsglieds (#1768,
-    /// editor.breadcrumbsSectionCounts).</summary>
-    BreadcrumbsSectionCounts: Boolean;
-    /// <summary>Einträge „Neue Zeile am Ende von …“ im Menü des Sichtbarkeitsglieds (#1768,
-    /// editor.breadcrumbsSectionAppend); auch Befehl und Taste keys.sectionAppend.</summary>
-    BreadcrumbsSectionAppend: Boolean;
-    /// <summary>Einträge „Abschnitt anlegen: …“ für fehlende Abschnitte (#1768,
-    /// editor.breadcrumbsSectionCreate).</summary>
-    BreadcrumbsSectionCreate: Boolean;
-    /// <summary>Rechtsklick-Menü an den Gliedern der Leiste (#1786, editor.breadcrumbsContextMenu).</summary>
-    BreadcrumbsContextMenu: Boolean;
-    /// <summary>Zähler und Parameter bei Überladungen (#1784, editor.breadcrumbsOverloads).</summary>
-    BreadcrumbsOverloads: Boolean;
-    /// <summary>Interface-Marke an Methodengliedern (#1785, editor.breadcrumbsInterfaces).</summary>
-    BreadcrumbsInterfaces: Boolean;
-    /// <summary>Kennzahlen-Karte an Methoden- und Typgliedern (#1787, editor.breadcrumbsMetrics).</summary>
-    BreadcrumbsMetrics: Boolean;
-    /// <summary>Brotkrumenleiste in den Farben der IDE-Werkzeugleisten statt der Atlas-Palette
-    /// (editor.breadcrumbsIdeColors).</summary>
-    BreadcrumbsIdeColors: Boolean;
-    /// <summary>Navigationsleiste der IDE („Typ suchen“/„Methode suchen“) ausblenden, solange die
-    /// Brotkrumenleiste an ist (editor.breadcrumbsHideIdeToolbar).</summary>
-    BreadcrumbsHideIdeToolbar: Boolean;
-    /// <summary>Mitlaufender Kopf (#506, editor.stickyScroll, experimentell).</summary>
-    StickyScroll: Boolean;
-    /// <summary>Höchstzahl seiner Zeilen, MinStickyLines bis MaxStickyLines (#506,
-    /// editor.stickyScrollMaxLines).</summary>
-    StickyScrollMaxLines: Integer;
-    /// <summary>Was der Kopf zeigt (editor.stickyScrollTypes, …Routines): Klassen/Records und Routinen der
-    /// Gliederung.</summary>
-    StickyScrollTypes: Boolean;
-    StickyScrollRoutines: Boolean;
-    /// <summary>Große if/else-Blöcke im Kopf (#1230, editor.stickyScrollBlocks).</summary>
-    StickyScrollBlocks: Boolean;
-    /// <summary>Weitere große Anweisungsblöcke im Kopf: for/while/repeat, try, case, with
-    /// (editor.stickyScrollLoops, …Try, …Case, …With).</summary>
-    StickyScrollLoops: Boolean;
-    StickyScrollTry: Boolean;
-    StickyScrollCase: Boolean;
-    StickyScrollWith: Boolean;
-    /// <summary>Mindestlänge solcher Blöcke in Zeilen, MinStickyBlockLines bis MaxStickyBlockLines (#1230,
-    /// editor.stickyScrollBlockMinLines).</summary>
-    StickyScrollBlockMinLines: Integer;
-    /// <summary>Vorgaben.</summary>
-    class function Defaults: TAtlasPluginStickyScrollSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
     procedure Normalize;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
@@ -1003,7 +937,6 @@ const
   cDefaultBlockFoldLines = 15;
   cDefaultHoverMembersLines = 15;
   cDefaultPeekLines = 15;
-  cDefaultStickyLines = 3;
   /// <summary>Vorgaben für editor.recursionMarkers.depth und navigation.dataFlow.maxDepth.</summary>
   cDefaultRecursionDepth = 4;
   cDefaultDataFlowDepth = 6;
@@ -1199,6 +1132,7 @@ begin
   Result.Problems := True;
   Result.HoverProblemActions := True;
   Result.HoverExplainMessages := True;
+  Result.HoverExplainAtLocation := True;
   Result.HoverRuleExamples := True;
   Result.HoverMembersMaxLines := cDefaultHoverMembersLines;
   Result.HoverSignatureParams := True;
@@ -1212,6 +1146,8 @@ begin
   Result.CodeLensUntested := True;
   Result.TestCoverage := True;
   Result.TestCoverageBranches := True;
+  Result.ProblemsNewCodeBase := 'branch';
+  Result.ProblemsNewCodeDays := cDefaultNewCodeDays;
   Result.TodoList := True;
   Result.BaselineUpdate := True;
   Result.MetricsReport := True;
@@ -1238,6 +1174,8 @@ begin
   XmlDocMaxLines := EnsureRange(XmlDocMaxLines, 0, cMaxXmlDocLines);
   HoverMembersMaxLines := EnsureRange(HoverMembersMaxLines, 0, cMaxHoverMembersLines);
   XmlDocExpand := Choice(XmlDocExpand, ['last', 'collapsed', 'expanded']);
+  ProblemsNewCodeBase := Choice(ProblemsNewCodeBase, ['branch', 'uncommitted', 'days']);
+  ProblemsNewCodeDays := EnsureRange(ProblemsNewCodeDays, cMinNewCodeDays, cMaxNewCodeDays);
   UndoMultiFileDepth := EnsureRange(UndoMultiFileDepth, cMinUndoDepth, cMaxUndoDepth);
   UndoMultiFileMaxSizeMb := EnsureRange(UndoMultiFileMaxSizeMb, cMinUndoMaxSizeMb, cMaxUndoMaxSizeMb);
   if SameText(Trim(UndoMultiFileOnConflict), 'abort') then
@@ -1273,6 +1211,7 @@ begin
   AIo.Flag('Problems', Problems);
   AIo.Flag('HoverProblemActions', HoverProblemActions);
   AIo.Flag('HoverExplainMessages', HoverExplainMessages);
+  AIo.Flag('HoverExplainAtLocation', HoverExplainAtLocation);
   AIo.Flag('HoverRuleExamples', HoverRuleExamples);
   AIo.Number('HoverMembersMaxLines', HoverMembersMaxLines);
   AIo.Flag('HoverSignatureParams', HoverSignatureParams);
@@ -1286,6 +1225,8 @@ begin
   AIo.Flag('CodeLensUntested', CodeLensUntested);
   AIo.Flag('TestCoverage', TestCoverage);
   AIo.Flag('TestCoverageBranches', TestCoverageBranches);
+  AIo.Text('ProblemsNewCodeBase', ProblemsNewCodeBase);
+  AIo.Number('ProblemsNewCodeDays', ProblemsNewCodeDays);
   AIo.Flag('TodoList', TodoList);
   AIo.Flag('BaselineUpdate', BaselineUpdate);
   AIo.Flag('MetricsReport', MetricsReport);
@@ -1448,78 +1389,6 @@ begin
   AIo.Text('OutlineStructureView', OutlineStructureView);
   AIo.Flag('OutlineStructureViewFindings', OutlineStructureViewFindings);
   AIo.Flag('SearchEnabled', SearchEnabled);
-end;
-
-{ TAtlasPluginStickyScrollSettings }
-
-class function TAtlasPluginStickyScrollSettings.Defaults: TAtlasPluginStickyScrollSettings;
-begin
-  Result.Breadcrumbs := True;
-  Result.BreadcrumbsShowUnit := False;
-  Result.BreadcrumbsVisibility := True;
-  Result.BreadcrumbsMemberBlocks := True;
-  Result.BreadcrumbsVisibilityMark := True;
-  Result.BreadcrumbsDeclarationBlocks := True;
-  Result.BreadcrumbsConditionals := True;
-  Result.BreadcrumbsRegions := True;
-  Result.BreadcrumbsStatements := False;
-  Result.BreadcrumbsSectionCounts := True;
-  Result.BreadcrumbsSectionAppend := True;
-  Result.BreadcrumbsSectionCreate := True;
-  Result.BreadcrumbsContextMenu := True;
-  Result.BreadcrumbsOverloads := True;
-  Result.BreadcrumbsInterfaces := True;
-  Result.BreadcrumbsMetrics := True;
-  Result.BreadcrumbsIdeColors := True;
-  Result.BreadcrumbsHideIdeToolbar := True;
-  Result.StickyScroll := True;
-  Result.StickyScrollMaxLines := cDefaultStickyLines;
-  Result.StickyScrollTypes := True;
-  Result.StickyScrollRoutines := True;
-  Result.StickyScrollBlocks := True;
-  Result.StickyScrollLoops := False;
-  Result.StickyScrollTry := False;
-  Result.StickyScrollCase := False;
-  Result.StickyScrollWith := False;
-  Result.StickyScrollBlockMinLines := cDefaultBlockEndLines;
-end;
-
-procedure TAtlasPluginStickyScrollSettings.Normalize;
-begin
-  StickyScrollMaxLines := EnsureRange(StickyScrollMaxLines, cMinStickyLines, cMaxStickyLines);
-  StickyScrollBlockMinLines := EnsureRange(StickyScrollBlockMinLines, cMinStickyBlockLines, cMaxStickyBlockLines);
-end;
-
-procedure TAtlasPluginStickyScrollSettings.Exchange(const AIo: TAtlasSettingsExchange);
-begin
-  AIo.Flag('Breadcrumbs', Breadcrumbs);
-  AIo.Flag('BreadcrumbsShowUnit', BreadcrumbsShowUnit);
-  AIo.Flag('BreadcrumbsVisibility', BreadcrumbsVisibility);
-  AIo.Flag('BreadcrumbsMemberBlocks', BreadcrumbsMemberBlocks);
-  AIo.Flag('BreadcrumbsVisibilityMark', BreadcrumbsVisibilityMark);
-  AIo.Flag('BreadcrumbsDeclarationBlocks', BreadcrumbsDeclarationBlocks);
-  AIo.Flag('BreadcrumbsConditionals', BreadcrumbsConditionals);
-  AIo.Flag('BreadcrumbsRegions', BreadcrumbsRegions);
-  AIo.Flag('BreadcrumbsStatements', BreadcrumbsStatements);
-  AIo.Flag('BreadcrumbsSectionCounts', BreadcrumbsSectionCounts);
-  AIo.Flag('BreadcrumbsSectionAppend', BreadcrumbsSectionAppend);
-  AIo.Flag('BreadcrumbsSectionCreate', BreadcrumbsSectionCreate);
-  AIo.Flag('BreadcrumbsContextMenu', BreadcrumbsContextMenu);
-  AIo.Flag('BreadcrumbsOverloads', BreadcrumbsOverloads);
-  AIo.Flag('BreadcrumbsInterfaces', BreadcrumbsInterfaces);
-  AIo.Flag('BreadcrumbsMetrics', BreadcrumbsMetrics);
-  AIo.Flag('BreadcrumbsIdeColors', BreadcrumbsIdeColors);
-  AIo.Flag('BreadcrumbsHideIdeToolbar', BreadcrumbsHideIdeToolbar);
-  AIo.Flag('StickyScroll', StickyScroll);
-  AIo.Number('StickyScrollMaxLines', StickyScrollMaxLines);
-  AIo.Flag('StickyScrollTypes', StickyScrollTypes);
-  AIo.Flag('StickyScrollRoutines', StickyScrollRoutines);
-  AIo.Flag('StickyScrollBlocks', StickyScrollBlocks);
-  AIo.Flag('StickyScrollLoops', StickyScrollLoops);
-  AIo.Flag('StickyScrollTry', StickyScrollTry);
-  AIo.Flag('StickyScrollCase', StickyScrollCase);
-  AIo.Flag('StickyScrollWith', StickyScrollWith);
-  AIo.Number('StickyScrollBlockMinLines', StickyScrollBlockMinLines);
 end;
 
 { TAtlasPluginEditorViewSettings }

@@ -13,6 +13,17 @@ Viele Pull Requests laufen gleichzeitig gegen den Integrationsbranch `main-mergi
 
 Erzeugte Dateien tragen in `.gitattributes` die Markierung `linguist-generated`; GitHub klappt sie im Diff zu.
 
+## Erzeugte Dateien auf Prepare/**
+
+Auf `Prepare/**` (derzeit `Prepare/v2.5.0`) ändern Pull Requests erzeugte Dateien nicht, denn parallele Pull Requests kollidierten sonst bei fast jedem Merge (GitHub wendet keine Merge-Treiber aus `.gitattributes` an):
+
+- `Tools/Check-GeneratedUntouched.ps1 -Base <Ziel>` lässt die CI scheitern, wenn ein Pull Request sie ändert (`Tools/Check-GeneratedUntouched.ps1 -ListFiles` nennt sie; in README.md, README_DE.md und den Seiten Code-Analyse zählen nur die Regelzahlen).
+- Vor Bau und Prüfungen erzeugt die CI sie im Lauf neu (`Tools/Update-Generated.ps1`), die Schritte „aktuell“ gelten also für den Stand mit dem Pull Request.
+- Der Workflow `erzeugte-dateien.yml` schreibt sie nach jedem Push auf `Prepare/**` zurück (Commit „Erzeugte Dateien aktualisiert (automatisch)“), damit der Branch mit Delphi baut.
+- Lokal: nach Quelländerungen `pwsh Tools/Update-Generated.ps1`, bauen und testen, vor dem Commit zurücksetzen: `git checkout origin/Prepare/v2.5.0 -- $(pwsh Tools/Check-GeneratedUntouched.ps1 -ListFiles)`, in den vier gemischten Dateien nur die Regelzahlen.
+- Abgleich von `main-merging` nach `Prepare/**`: Der Merge bringt erzeugte Dateien mit; Label `erzeugte-dateien-ok` am Pull Request setzen.
+- Nach `main-merging` (geschützt, kein Zurückschreiben) gilt weiter der Ablauf unten; der Abschluss-Pull-Request von `Prepare/**` erzeugt sie neu.
+
 ## Ablauf vor dem Push
 
 1. Arbeit committen.
@@ -68,6 +79,7 @@ Die drei Pflichtprüfungen `check`, `bauen` und `fpc-tests` sammeln nur Ergebnis
 
 - „Package-Abhängigkeiten“: `pruefungen` (alle Check-Skripte nacheinander, etwa acht Minuten) und `modulgrenzen` (Selbsttest der Modulgrenzen `Tools/Test-PackageDependencies.ps1`, fünf Teile über `-Shard`/`-Shards`). `check` ist grün, wenn beide grün sind. Der Selbsttest ruft je Fall die ganze Prüfung auf (etwa zwei Minuten je Fall, nacheinander über 40 Minuten). Im Pull Request läuft er nur, wenn sich die Prüfung selbst, die Verträge in Base oder der Workflow ändern oder Units unter `Packages` gelöscht oder verschoben werden. Nach jedem Merge auf `main-merging` läuft er immer.
 - „AtlasServer für Linux“: `server` übersetzt den Server (etwa sechs Minuten) und reicht ihn als Artefakt weiter. `pruefen` prüft damit in vier Jobs: drei Teile der Plugin-Packages (`ATLAS_SHARD` in `Tools/Linux/Check-PluginPackages.sh`, verteilt nach Zahl der Units; Base ist allein ein Teil) und ein Teil mit Metriken, Kopien und Regex-Probe. `bauen` ist grün, wenn Bau und alle Teile grün sind, und ersetzt auf `main` danach das Release `cloud-linux`. Parallel laufen die DUnitX-Tests unter FPC in `fpc-tests`.
+- Index-Cache (#2995): Der Symbolindex ist der größte Teil eines Prüflaufs (etwa 90 s je Plugin-Package, warm etwa 6 s). Jeder Push auf `main`, `main-merging` oder `Release/**` speichert den Cache-Ordner der drei Teile mit `actions/cache/save` unter `atlas-index-f<Formatversion>-t<Teil>-<sha>` (die Formatversion liest `Tools/Linux/Fetch-IndexCache.sh --format-version` aus `Atlas.Common.Index.Cache`); Pull Requests stellen den jüngsten Stand ihres Teils mit `actions/cache/restore` wieder her (GitHub gibt ihnen die Caches ihres Zielbranches und des Standardbranches, ein Pull Request nach `Prepare/**` bekommt also die von `main`) und geben ihn mit `--index-cache` an `Check-PluginPackages.sh` weiter. Fehlt der Cache, hat er eine andere Formatversion oder ist er beschädigt, baut der Server den Index neu auf; der Job bricht deshalb nie ab. Geänderte Units erkennt der Server an Zeitstempel oder Inhaltshash (nach `actions/checkout` sind alle Zeitstempel neu, es entscheidet der Hash), die Befunde bleiben gleich. Der Index nennt Dateien mit absolutem Pfad, auch im Schlüssel des Projekt-Caches: Die Prüfläufe gehen deshalb über einen Verweis unter `ATLAS_CLOUD_ROOT` (`/home/user/<Repository>`, der Ordner der Cloud-Umgebungen) auf den Checkout. Auf `main` legt `bauen` aus den drei Teilen ein Paket `AtlasIndex-f<Format>-x86_64-linux.tar.xz` in das Release `cloud-linux`; `Tools/Linux/Fetch-IndexCache.sh` lädt es in frischen Cloud-Umgebungen (README, „Bauen unter Linux“).
 - Ändert ein Pull Request nur Module (`Packages/Atlas.IDE.<Modul>`, nicht Base) und daneben nur Doku, Changelog-Fragmente, Workflows oder Prüfskripte unter `Tools/` (außer `Tools/Linux`), prüft `pruefen` nur diese Module (`--seit` in `Check-PluginPackages.sh`). Module verwenden nur Base und Base kein Modul; deshalb ändern sich die Befunde anderer Packages dabei nicht. Nach dem Merge auf `main-merging` prüft der Lauf alle Packages.
 - Beide Workflows halten je Branch einen laufenden und höchstens einen wartenden Lauf. Folgen mehrere Merges auf `main-merging` kurz hintereinander, prüft der Lauf danach den letzten Stand; ein rotes Ergebnis meldet `Tools/CI/Melde-Integrationsstand.py` am zuletzt gemergten Pull Request.
 - FPC trunk kommt aus dem Zwischenspeicher; die Paketquellen werden bei einem Aussetzer bis zu viermal angefragt.

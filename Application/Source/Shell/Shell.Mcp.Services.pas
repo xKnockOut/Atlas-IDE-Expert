@@ -73,6 +73,7 @@ uses
   Rules.Checker,
   Mcp.Contract.DeadCode,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Coverage,
   Atlas.Common.Index.Processes,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Configuration.Contract,
@@ -95,6 +96,9 @@ uses
   Adapters.Mcp.Process,
   Adapters.Mcp.Vcs,
   Adapters.Mcp.AffectedTests,
+  Adapters.Mcp.Sbom,
+  Shell.Composition.Sbom,
+  Core.Sbom,
   Atlas.Common.Checks.Contract;
 
 function NewProcess: ICompilerProcess;
@@ -107,9 +111,19 @@ begin
   Result := TShellPlatformAdapters.VcsAccess;
 end;
 
+function SbomHost: TCoreSbomHost;
+begin
+  Result := TShellSbom.Host;
+end;
+
 function GitDirOf(AFolder: string): string;
 begin
   Result := TAtlasGitVersionControl.GitDir(AFolder);
+end;
+
+function IndexRulesOf: TArray<TIndexDependentRule>;
+begin
+  Result := TMcpComposition.IndexRules;
 end;
 
 function NewStore: IDocumentStore;
@@ -483,6 +497,7 @@ begin
   Result.ImpactOptionsFor := Code.ImpactOptionsFor;
   Result.Adapters := GroupAdapters(Group);
   Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor);
+  Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, SbomHost);
   Result.Started := Now;
 end;
 
@@ -498,6 +513,7 @@ begin
   Result.FindingPrompts := TMcpComposition.FindingPrompts;
   Result.RuleDocs := TMcpComposition.RuleDocs;
   Result.BoundaryCases := TMcpComposition.BoundaryCases;
+  Result.IndexRules := IndexRulesOf;
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;

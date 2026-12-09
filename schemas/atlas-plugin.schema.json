@@ -1097,6 +1097,48 @@
       ],
       "x-issue": "#2617"
     },
+    "ProblemsNewCodeBase": {
+      "description": "Was als „neuer Code“ gilt, für „Geänderter Code ohne Test“ (Befehl in der Befehlspalette; dieselbe Wahl gilt später für „Nur neuer Code“ in der Atlas-Prüfung): uncommitted = die noch nicht übertragenen Änderungen, branch = alles seit dem Abzweig vom Hauptzweig main (Merge-Base), nicht Übertragenes eingeschlossen, days = alles, was in den letzten problems.newCode.days Tagen dazukam, nicht Übertragenes eingeschlossen. SVN kennt keinen Abzweig: dort gilt bei branch uncommitted, und die Ausgabe sagt es.",
+      "type": "string",
+      "enum": [
+        "branch",
+        "uncommitted",
+        "days"
+      ],
+      "default": "branch",
+      "x-key": "problems.newCode.base",
+      "x-area": "editor",
+      "x-feature": "Build",
+      "x-page": "Editor",
+      "x-parent": "tests.coverage",
+      "x-control": "Auswahl „Abzweig vom Hauptzweig / Nicht übertragen / Letzte Tage“",
+      "x-caption": "Neuer Code gegenüber",
+      "x-captionEn": "New code compared with",
+      "x-keywords": [
+        "Patch",
+        "Abdeckung",
+        "geänderter Code",
+        "neuer Code",
+        "Basis"
+      ],
+      "x-issue": "#2405"
+    },
+    "ProblemsNewCodeDays": {
+      "description": "Tage für die Basis days von problems.newCode.base (1 bis 365): Als neu gilt, was in so vielen letzten Tagen laut Versionsverwaltung geändert wurde (Stand vor N Tagen gegen heute).",
+      "type": "integer",
+      "default": 30,
+      "minimum": 1,
+      "maximum": 365,
+      "x-key": "problems.newCode.days",
+      "x-area": "editor",
+      "x-feature": "Build",
+      "x-page": "Editor",
+      "x-parent": "tests.coverage",
+      "x-control": "Zahl",
+      "x-caption": "Tage für „Letzte Tage“",
+      "x-captionEn": "Days for “last days”",
+      "x-issue": "#2405"
+    },
     "GenerateMenu": {
       "type": "boolean",
       "default": true,
@@ -2214,6 +2256,20 @@
       "x-captionEn": "Slow from (ms)",
       "x-issue": "#1772"
     },
+    "TestsTestTimeoutSec": {
+      "description": "Zeitgrenze je Test in Sekunden (0 bis 3600, 0 = aus). Läuft ein Test länger, gilt er als hängend: Atlas beendet die Testanwendung, zeigt den Test im Fenster „Atlas-Tests“ als „hängt“ (nicht als rot) und behält alle Ergebnisse, die bis dahin vorlagen. Danach lässt sich der Rest ohne diesen Test fortsetzen oder der Test mit dem Debugger erneut starten. Die Zeit zählt ab dem Beginn des einzelnen Tests, nicht ab dem Start der Testanwendung; die Zeitgrenze des ganzen Laufs (zehn Minuten) bleibt daneben bestehen. Benötigt eine Testanwendung mit dem Atlas-Protokoll (Format 2 der Vorlage Atlas.Testing.Log.pas); ohne es gilt nur die Grenze des ganzen Laufs.",
+      "type": "integer",
+      "default": 60,
+      "minimum": 0,
+      "maximum": 3600,
+      "x-key": "tests.testTimeoutSec",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-caption": "Zeitgrenze je Test (Sekunden, 0 = aus)",
+      "x-captionEn": "Time limit per test (seconds, 0 = off)",
+      "x-issue": "#2397"
+    },
     "TestsFlaky": {
       "description": "Wackelnde Tests erkennen: Atlas merkt sich je Test die letzten Läufe mit der Prüfsumme des Methodenrumpfs. Ist ein Test bei unverändertem Rumpf grün, dann rot, dann wieder grün, steht an seiner Marke der Testlinse gelb „wackelt (3 von 10 rot)“, das Fenster „Atlas-Tests“ zeigt ihn unter dem Filter „wackelt“ mit dem Verlauf, und „Fehlgeschlagene erneut ausführen“ meldet „bestanden, wackelt aber“. Der Verlauf liegt je Testprojekt unter %LOCALAPPDATA%\\Atlas\\projects\\tests-history und übersteht einen Neustart. Aus: kein Verlauf wird geschrieben, keine Marke.",
       "type": "boolean",
@@ -2241,6 +2297,21 @@
       "x-caption": "Gemerkte Läufe je Test",
       "x-captionEn": "Runs kept per test",
       "x-issue": "#1773"
+    },
+    "TestsBenchmarkRuns": {
+      "description": "Läufe je Benchmark-Messung nach dem Aufwärmlauf (3 bis 50): „Benchmark messen“ an der Testlinse eines Tests oder einer Fixture mit der Kategorie aus tests.benchmark.category (atlas.json, Vorgabe Benchmark) startet das Testprogramm einmal zum Aufwärmen und dann so oft nacheinander (ohne neuen Build); Atlas wertet die Dauer je Test aus dem Bericht aus (Median, Streuung, kleinster und größter Wert, Ausreißer) und vergleicht mit dem letzten gespeicherten Ergebnis eines anderen Commits.",
+      "type": "integer",
+      "default": 7,
+      "minimum": 3,
+      "maximum": 50,
+      "x-key": "tests.benchmark.runs",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Zahl",
+      "x-caption": "Läufe je Benchmark-Messung",
+      "x-captionEn": "Runs per benchmark measurement",
+      "x-issue": "#2622"
     },
     "TestsWindow": {
       "description": "Andockbares Fenster „Atlas-Tests“ (Ansicht › Atlas, Atlas-Menü, Befehlspalette) mit allen Tests des Testprojekts: Baum Testunit › Fixture › Test › Fall mit Stand (grün, rot, gelb, grau für nicht gelaufen bzw. veraltet), Zählern und Dauer, Filtern, Suche und Mehrfachauswahl zum Ausführen oder Debuggen; unten Meldung, erwartet, erhalten und Stacktrace mit anklickbaren Zeilen. Aus: kein Menüeintrag, das Fenster wird nicht wiederhergestellt.",
@@ -2412,6 +2483,33 @@
       "x-captionEn": "Time limit per mutant (seconds)",
       "x-issue": "#1460"
     },
+    "TestsMutationSuggest": {
+      "description": "Test für eine überlebende Mutante vorschlagen: Der Befehl „Test für überlebende Mutante vorschlagen“ (Rinne, Atlas-Menü, Befehlspalette) nimmt die Mutante der Zeile, bestimmt aus dem Vergleich die Werte, bei denen Original und Mutante verschieden entscheiden (bei < gegen <= der Grenzwert), und legt sie nach einer Vorschau als [TestCase] in der zugeordneten Testunit an (ein Rückgängig-Schritt). Danach speichert Atlas die Testunit und prüft die Routine gezielt erneut. Wo sich kein Wert bestimmen lässt (Anweisung entfernt, Konstante), gibt es nur ein Gerüst mit Hinweis.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.mutation.suggest",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.mutation",
+      "x-caption": "Tests zu überlebenden Mutanten vorschlagen",
+      "x-captionEn": "Suggest tests for surviving mutants",
+      "x-issue": "#2406"
+    },
+    "TestsProfileWideUnits": {
+      "description": "Steckbrief eines Tests („Was läuft durch diesen Test?“): Ab so vielen berührten Units (1 bis 200) gilt der Test als „breit“, also eher als Integrationstest denn als schmaler Unit-Test. Testunits, RTL und VCL zählen nicht.",
+      "type": "integer",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 200,
+      "x-key": "tests.profile.wideUnits",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Zahl",
+      "x-caption": "Test gilt als breit ab Units",
+      "x-captionEn": "Test counts as wide from units",
+      "x-issue": "#2627"
+    },
     "TestsMutationOperators": {
       "description": "Operatoren des Mutationslaufs, getrennt durch Komma: boundary, equality, logical, not, arithmetic, increment, boolean, number, statement, exit. Leer = alle.",
       "type": "string",
@@ -2423,6 +2521,29 @@
       "x-caption": "Operatoren (leer = alle)",
       "x-captionEn": "Operators (empty = all)",
       "x-issue": "#1460"
+    },
+    "TestsMutationTests": {
+      "description": "Welche Tests der Mutationslauf je Mutant ausführt: reaching = nur die, die die mutierte Routine erreichen („getestet von“, Tiefe mindestens 3, auch private Methoden); Mutanten, die kein Test erreicht, werden nicht gebaut und gelten als „ohne Abdeckung“ (nicht erkannt). Im Zweifel (Routine nicht zuzuordnen, Antwort mit Grenze, Abdeckungsbericht zeigt Durchläufe) laufen alle Tests. all = immer alle Tests wie bisher, als Rückfall, falls die Zuordnung etwas übersieht.",
+      "type": "string",
+      "enum": [
+        "reaching",
+        "all"
+      ],
+      "default": "reaching",
+      "x-key": "tests.mutation.tests",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.mutation",
+      "x-control": "Auswahl „Nur die erreichenden Tests / Alle Tests“",
+      "x-caption": "Tests je Mutant",
+      "x-captionEn": "Tests per mutant",
+      "x-keywords": [
+        "Mutation",
+        "erreichende Tests",
+        "ohne Abdeckung",
+        "Filter"
+      ],
+      "x-issue": "#2399"
     },
     "TestsLeaks": {
       "description": "Lecks je Test zeigen: Mit Leckmonitor (DUnitX.MemoryLeakMonitor.FastMM4/FastMM5) meldet DUnitX einen Test, der Speicher nicht freigibt, als Fehlschlag. Atlas zeigt ihn dann als bestanden mit Leck: Marke gelb „bestanden · Leck: 40 Bytes“, Warnung in Atlas-Probleme am Methodenkopf (Quelle DUnitX), eine Zeile in der Meldungsansicht. Aus = wie im Bericht (Fehlschlag).",
@@ -4011,6 +4132,45 @@
       "description": "Register „Atlas-Aufgaben“ zeigt je Lauf nur die Kopfzeile und die erkannten Fundstellen; aus = die ganze Ausgabe. Auch über den Befehl „Aufgaben: nur Befunde / ganze Ausgabe“",
       "x-issue": "#900"
     },
+    "TasksSuggestSetup": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "taskRunner.suggestSetup",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "taskRunner.enabled",
+      "x-caption": "Aufgaben vorschlagen",
+      "x-captionEn": "Suggest tasks",
+      "x-control": "Kontrollkästchen",
+      "description": "Die Willkommensseite bietet bei einem Projekt mit Skripten (Tools, Scripts, Build, Wurzel) oder CI-Schritten, aber ohne Projektaufgaben, die Schnellaktion „Aufgaben einrichten …“ an. Der Befehl „Projektaufgaben einrichten …“ gilt immer",
+      "x-issue": "#2298"
+    },
+    "TasksRunOnSave": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "taskRunner.runOnSave",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "taskRunner.enabled",
+      "x-caption": "Aufgaben nach dem Speichern",
+      "x-captionEn": "Tasks after saving",
+      "x-control": "Kontrollkästchen",
+      "description": "Aufgaben mit runOn \"save\" in der atlas.json starten 2 s nach dem Speichern einer Datei, die auf ihre Masken (files) passt; läuft die Aufgabe schon, wird sie abgebrochen und neu gestartet. Nicht während eines Builds, des Debuggers oder einer Compilerprüfung; Vorgemerktes läuft danach einmal. Aus = nur von Hand",
+      "x-issue": "#2299"
+    },
+    "TasksStartProfiles": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "taskRunner.startProfiles",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "taskRunner.enabled",
+      "x-caption": "Aufgaben der Startprofile",
+      "x-captionEn": "Start profile tasks",
+      "x-control": "Kontrollkästchen",
+      "description": "Ein Startprofil kann in .atlas oder in den persönlichen Profilen die Aufgaben before und after nennen: before läuft vor „Start“ bzw. „Ohne Debugger starten“ und lässt das Programm nur bei Exit-Code 0 starten, after läuft einmal, wenn das Programm endet (auch nach dem Debuggen). Nicht bei Test debuggen und nicht beim Fortsetzen im Debugger. Aus = Start wie ohne Atlas",
+      "x-issue": "#2300"
+    },
     "BuildSummary": {
       "type": "boolean",
       "default": true,
@@ -4021,6 +4181,39 @@
       "x-captionEn": "Summary after every build",
       "x-issue": "#530",
       "x-parent": "buildPipeline.enabled"
+    },
+    "BuildSummaryCompare": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.summary.compare",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Mit dem letzten Build vergleichen",
+      "x-captionEn": "Compare with the last build",
+      "x-issue": "#2637",
+      "x-parent": "build.summary"
+    },
+    "BuildSummarySizePercent": {
+      "type": "integer",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 1000,
+      "x-key": "build.summary.sizePercent",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2637",
+      "x-parent": "build.summary.compare"
+    },
+    "BuildSummaryDurationPercent": {
+      "type": "integer",
+      "default": 50,
+      "minimum": 1,
+      "maximum": 1000,
+      "x-key": "build.summary.durationPercent",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2637",
+      "x-parent": "build.summary.compare"
     },
     "BuildWarningsAsErrors": {
       "type": "string",
@@ -4054,6 +4247,35 @@
       "x-caption": "Abweichende Compiler-Schalter in der Statusleiste",
       "x-captionEn": "Deviating compiler switches in the status bar",
       "x-issue": "#558"
+    },
+    "BuildDimFollowUpErrors": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.dimFollowUpErrors",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Wahrscheinliche Folgefehler abschwächen (Fenster „Compilermeldungen“)",
+      "x-captionEn": "Dim probable follow-up errors (window “Compiler messages”)",
+      "x-issue": "#560"
+    },
+    "BuildErrorInsightCheck": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.errorInsightCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)",
+      "x-captionEn": "Compare Error Insight with the compiler after a build (status field)",
+      "x-issue": "#567"
+    },
+    "BuildErrorInsightOffered": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.errorInsightOffered",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-state": true,
+      "x-issue": "#567"
     },
     "WelcomePage": {
       "type": "boolean",
@@ -5312,6 +5534,18 @@
       "x-control": "Zahl",
       "x-issue": "#909"
     },
+    "FixCompilerBulk": {
+      "type": "boolean",
+      "default": true,
+      "description": "Sichere Korrekturen für Compilermeldungen im Fenster „Atlas-Prüfung“ (#2631): Meldungen mit genau einer Korrektur ohne Wahl tragen eine Glühbirne; „Sichere Korrektur anwenden“ und „Alle sicheren Compilerkorrekturen anwenden …“ zeigen die Änderungen je Datei vorab (abwählbar), ein Rückgängig-Schritt je Datei; aus = keine Glühbirne und keine Einträge, der Server wird nicht gefragt.",
+      "x-key": "fix.compilerBulk",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-node": "rules.window",
+      "x-control": "Schalter „Sichere Korrekturen für Compilermeldungen im Fenster Atlas-Prüfung“",
+      "x-issue": "#2631"
+    },
     "FixBulk": {
       "type": "boolean",
       "default": true,
@@ -5324,6 +5558,18 @@
       "x-control": "Schalter „Sammelkorrektur im Fenster Atlas-Prüfung“",
       "x-issue": "#1352"
     },
+    "ProblemsReportFalseAlarm": {
+      "type": "boolean",
+      "default": true,
+      "description": "„Fehlalarm melden …“ im Kontextmenü des Fensters „Atlas-Prüfung“ und am Befund im Tooltip: Der Server verkleinert den Code zum Befund automatisch zu einem Minimalfall, ersetzt auf Wunsch Namen, Zeichenketten und Kommentare und zeigt ihn im Dialog; er lässt sich als Issue-Text kopieren, als Datei speichern oder mit der Issue-Seite (welcomePage.help.reportUrl) im Browser öffnen. Atlas sendet nichts von selbst. Aus = kein Eintrag.",
+      "x-key": "problems.reportFalseAlarm",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-parent": "ruleChecks.enabled",
+      "x-node": "rules.window",
+      "x-control": "Schalter „Fehlalarm melden“",
+      "x-issue": "#2604"
+    },
     "ProblemsMessageList": {
       "type": "boolean",
       "default": false,
@@ -5332,6 +5578,69 @@
       "x-page": "Prüfregeln",
       "x-node": "rules.window",
       "description": "Probleme zusätzlich im Meldungsfenster (Gruppe „Atlas-Probleme“) auflisten; seit dem Fenster „Atlas-Prüfung“ Vorgabe aus."
+    },
+    "ProblemsFindingPath": {
+      "type": "boolean",
+      "default": true,
+      "description": "Weg eines Datenflussbefunds (use-after-free, possibly-uninitialized) zeigen: Bedingungen, Schleifen, Freigabe und Zugriff als nummerierte Schritte ①②③ im Editor mit der Leiste „◀ Schritt n von m ▶ ✕“, als Unterzeilen im Fenster „Atlas-Prüfung“ und mit „Pfad zeigen“ im Hover.",
+      "x-key": "problems.findingPath",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Schalter „Weg des Befunds zeigen“",
+      "x-issue": "#2574"
+    },
+    "ProblemsUnitSummary": {
+      "type": "boolean",
+      "default": true,
+      "description": "Schlanke Leiste oben im Editor je Unit, nach der ersten Prüfung und nur, wenn es etwas zu sagen gibt: „2 Fehler · 7 Warnungen · 12 Hinweise – 9 automatisch behebbar · 31 in der Baseline“ mit „Alle behebbaren beheben“ (Vorschau, ein Rückgängig-Schritt je Datei) und ✕ (blendet die Leiste dieser Unit bis zum Ende der Sitzung aus). Ein Klick auf eine Zahl öffnet das Fenster „Atlas-Prüfung“ mit dem Bereich „Aktuelle Datei“ und dem Filter dieser Art. Mit problems.update save oder manual zeigt sie den Stand der letzten Prüfung.",
+      "x-key": "problems.unitSummary",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Schalter „Zusammenfassung oben im Editor zeigen“",
+      "x-issue": "#2571"
+    },
+    "ProblemsUnitSummaryMin": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999,
+      "default": 1,
+      "description": "Ab wie vielen Befunden einer Unit die Leiste oben im Editor erscheint (1 bis 9999); Hinweise zählen mit. Gilt mit problems.unitSummary.",
+      "x-key": "problems.unitSummaryMin",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Zahl",
+      "x-issue": "#2571"
+    },
+    "ProblemsTypingHoldMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000,
+      "default": 2000,
+      "description": "Neue Hinweise und Warnungen in der gerade getippten Routine erst nach so vielen Millisekunden ohne Änderung zeigen (0 = aus, bis 30000). Sie erscheinen früher, wenn die Schreibmarke die Routine verlässt oder gespeichert wird, spätestens nach der doppelten Zeit; ein Befund, der sich in der Zeit erledigt, erscheint nie. Fehler und bestehende Befunde sind nie betroffen. Unterstreichung, Zeilenende-Hinweis, Übersichtsleiste, Fenster „Atlas-Prüfung“ und Statusleiste zeigen dieselbe Menge. Gilt nur mit problems.update live; die Prüfung selbst läuft wie bisher.",
+      "x-key": "problems.typingHoldMs",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Zahl",
+      "x-issue": "#2573"
+    },
+    "ProblemsTypingHoldSeverity": {
+      "type": "string",
+      "enum": [
+        "hints",
+        "hintsAndWarnings"
+      ],
+      "default": "hintsAndWarnings",
+      "description": "Was problems.typingHoldMs zurückhält: hints nur Hinweise, hintsAndWarnings Hinweise und Warnungen. Fehler kommen immer sofort.",
+      "x-key": "problems.typingHoldSeverity",
+      "x-node": "rules.window",
+      "x-area": "rules",
+      "x-page": "Prüfregeln",
+      "x-control": "Auswahl „Nur Hinweise / Hinweise und Warnungen“",
+      "x-issue": "#2573"
     },
     "ProblemsIdeErrors": {
       "type": "boolean",
@@ -5375,6 +5684,16 @@
       "x-page": "Hints",
       "x-parent": "editor.hoverTooltip",
       "x-issue": "#54"
+    },
+    "HoverExplainAtLocation": {
+      "type": "boolean",
+      "default": true,
+      "description": "Compilermeldungen an der Stelle erklären: „Erklären“ schaut den Code an der gemeldeten Zeile an und nennt unter „Wahrscheinlich hier“ die Falle, die dort zutrifft, mit der sicheren Korrektur („Korrigieren …“ mit Vorschau) und der Atlas-Regel, die das schon beim Tippen meldet. Weitere Ursachen stehen darunter. Zusätzliche Fallen des Projekts: compiler.trapCatalog in der atlas.json. Aus: nur die allgemeine Erklärung der Meldung.",
+      "x-key": "hover.explainAtLocation",
+      "x-area": "editor",
+      "x-page": "Hints",
+      "x-parent": "hover.explainMessages",
+      "x-issue": "#2618"
     },
     "HoverRuleExamples": {
       "type": "boolean",
@@ -6428,6 +6747,83 @@
       "x-issue": "#2634",
       "x-parent": "buildPipeline.enabled"
     },
+    "BuildGateOverride": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.gateOverride",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Blockierten Build einmal mit Grund übersteuern anbieten",
+      "x-captionEn": "Offer to override a blocked build once, with a reason",
+      "x-issue": "#2639",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildSdkCheck": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "buildPipeline.sdkCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "SDK der Zielplattform vor dem Bauen prüfen",
+      "x-captionEn": "Check the SDK of the target platform before building",
+      "x-issue": "#2659",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildDeploymentCheck": {
+      "type": "string",
+      "enum": [
+        "off",
+        "warn",
+        "block"
+      ],
+      "default": "warn",
+      "x-key": "buildPipeline.deploymentCheck",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2659",
+      "x-parent": "buildPipeline.enabled",
+      "x-offValue": "off"
+    },
+    "BuildSourceInfo": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.sourceInfo",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Vor dem Build Quelltextstand in eine Include-Datei schreiben",
+      "x-captionEn": "Write the source state to an include file before building",
+      "x-issue": "#2628",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildSourceInfoFile": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.sourceInfo.file",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2628",
+      "x-parent": "build.sourceInfo"
+    },
+    "BuildSourceInfoVersionKey": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.sourceInfo.versionKey",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2628",
+      "x-parent": "build.sourceInfo"
+    },
+    "BuildSourceInfoIncrement": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "build.sourceInfo.incrementBuild",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Build-Nummer der Versionsinformationen bei jedem Build erhöhen",
+      "x-captionEn": "Raise the build number of the version information with every build",
+      "x-issue": "#532",
+      "x-parent": "build.sourceInfo"
+    },
     "ReleaseConfigs": {
       "type": "string",
       "default": "Release",
@@ -6438,10 +6834,29 @@
     },
     "ReleaseChecks": {
       "type": "string",
-      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,memoryLeaks,versionInfo,outputFolder",
+      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed",
       "x-key": "build.releaseChecks",
       "x-area": "build",
       "x-page": "Release-Build",
+      "x-issue": "#533, #2301, #2642",
+      "x-parent": "build.releaseGuard"
+    },
+    "ReleaseDebugUnits": {
+      "type": "string",
+      "default": "TestInsight.*",
+      "x-key": "build.releaseDebugUnits",
+      "x-area": "build",
+      "x-page": "Release-Build",
+      "x-issue": "#2301",
+      "x-parent": "build.releaseGuard"
+    },
+    "ReleaseVersionSource": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.releaseVersionSource",
+      "x-area": "build",
+      "x-page": "Release-Build",
+      "x-issue": "#2642",
       "x-parent": "build.releaseGuard"
     },
     "EditorKeysPriority": {
@@ -6629,6 +7044,14 @@
       "x-key": "memoryBudgetMb",
       "x-area": "general",
       "x-page": "Index"
+    },
+    "CheckThreads": {
+      "type": "integer",
+      "default": 1,
+      "x-key": "checkThreads",
+      "x-area": "general",
+      "x-page": "Index",
+      "x-issue": "#2952"
     },
     "XmlDocExpand": {
       "type": "string",

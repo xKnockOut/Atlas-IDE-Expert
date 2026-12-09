@@ -160,9 +160,9 @@ begin
   for mSite in AChange.Sites do
   begin
     if TAtlasIdeOptionLevels.OwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option,
-      mCurrent) and
-      TAtlasProjectChangeUndo.NewValue(AChange, mCurrent, mNew) and
-      TAtlasIdeOptionLevels.SetOwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option, mNew) then
+      mCurrent) and TAtlasProjectChangeUndo.NewValue(AChange, mCurrent, mNew) and
+      TAtlasIdeOptionLevels.SetOwnValue(AProject, mSite.IsBase, mSite.Config, mSite.Platform, AChange.Option,
+      mNew) then
     begin
       Inc(mDone);
     end

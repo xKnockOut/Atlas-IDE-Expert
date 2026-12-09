@@ -104,6 +104,8 @@ begin
     ContextEntry('Atlas.RepeatTest'),
     ContextEntry('Atlas.ShuffleTests'),
     ContextEntry('Atlas.ShuffleTestsAgain'),
+    ContextEntry('Atlas.MeasureBenchmark'),
+    ContextEntry('Atlas.TraceTests'),
     ContextEntry('Atlas.CancelTestSeries'),
     DebugContextEntry(TAtlasIdeTestFromDebug.cCommand),
     ContextEntry('Atlas.CompareTestValues'),
@@ -112,6 +114,7 @@ begin
     CodeContextEntry('Atlas.SuggestBoundaryCases'),
     // Mutationslauf (#1460) an Methoden normaler Units.
     CodeContextEntry('Atlas.MutateMethod'),
+    CodeContextEntry('Atlas.SuggestMutantTest'),
     CodeContextEntry('Atlas.MutateUnit'),
     CodeContextEntry('Atlas.CancelMutation'),
     MenuEntry('-', TAtlasMenuPlace.ProjectContext),

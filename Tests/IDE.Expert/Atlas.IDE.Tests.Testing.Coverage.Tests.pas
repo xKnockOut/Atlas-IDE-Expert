@@ -28,6 +28,9 @@ type
     procedure VersionCountsAcceptedAndClearedReports;
     [Test]
     procedure TotalsAndPercent;
+    /// <summary>#2405: Zeilen mit Code einer Datei für die Abdeckung des geänderten Codes.</summary>
+    [Test]
+    procedure LinesOfFileWithCode;
     [Test]
     procedure InvalidReportKeepsOld;
     [Test]
@@ -119,6 +122,29 @@ begin
     Assert.AreEqual(mStart + 2, mState.Version);
     mState.Clear;
     Assert.AreEqual(mStart + 3, mState.Version);
+  finally
+    mState.Free;
+  end;
+end;
+
+procedure TAtlasCoverageStateTests.LinesOfFileWithCode;
+var
+  mState: TAtlasCoverageState;
+  mProblem: TCoverageProblem;
+  mLines: TArray<TCoverageLine>;
+begin
+  mState := TAtlasCoverageState.Create;
+  try
+    Assert.IsFalse(mState.LinesOf('X\Rechner.pas', mLines));
+    Assert.IsTrue(mState.Accept('R.xml', cReport, Now, mProblem));
+    Assert.IsTrue(mState.LinesOf('X\Rechner.pas', mLines));
+    // Wie im Bericht: Zeilen ab 1, aufsteigend, mit Durchläufen.
+    Assert.AreEqual(3, Integer(Length(mLines)));
+    Assert.AreEqual(3, mLines[0].Line);
+    Assert.AreEqual(2, mLines[0].Hits);
+    Assert.AreEqual(0, mLines[1].Hits);
+    Assert.IsFalse(mState.LinesOf('X\Fehlt.pas', mLines));
+    Assert.AreEqual(0, Integer(Length(mLines)));
   finally
     mState.Free;
   end;

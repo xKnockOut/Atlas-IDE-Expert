@@ -23,7 +23,9 @@ uses
   Mcp.Tools.Architecture,
   Mcp.Tools.Editing,
   Mcp.Tools.Project,
+  Mcp.Tools.IndexCoverage,
   Mcp.Tools.Change,
+  Mcp.Tools.Sbom,
   Mcp.Tools.History,
   Mcp.Tools.Issue;
 
@@ -45,7 +47,9 @@ begin
   RegisterEditingTools(mContext);
   RegisterDeadCodeTools(mContext);
   RegisterDocCoverageTools(mContext);
+  RegisterIndexCoverageTools(mContext);
   RegisterAffectedTestsTool(mContext);
+  RegisterSbomTool(mContext);
   RegisterQueryTools(mContext);
   RegisterHotspotTools(mContext);
   RegisterSymbolHistoryTool(mContext);

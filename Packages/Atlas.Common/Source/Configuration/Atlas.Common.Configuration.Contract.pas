@@ -24,6 +24,8 @@ uses
 const
   /// <summary>Eingebaute Regelprofile (#146).</summary>
   cBuiltinProfileNames: array[0..4] of string = ('standard', 'fast', 'strict', 'security', 'style');
+  /// <summary>Obergrenze von checkThreads und --threads (#2952).</summary>
+  cMaxCheckThreads = 64;
 
 type
   /// <summary>Schweregrad einer Prüfregel; Default = Vorgabe der Regel.</summary>
@@ -306,6 +308,8 @@ type
     cMaxAffectedDepth = 5;
     /// <summary>Vorgabe für tests.approvalFolder (#1881), relativ zum Ordner der atlas.json.</summary>
     cDefaultApprovalFolder = 'Tests\Erwartet';
+    /// <summary>Vorgabe für tests.benchmark.category (#2622).</summary>
+    cDefaultBenchmarkCategory = 'Benchmark';
   public
     /// <summary>tests.affected: Befehl, MCP-Werkzeug und --affected-tests.</summary>
     Affected: Boolean;
@@ -314,6 +318,16 @@ type
     /// <summary>tests.approvalFolder (#1881): Ordner der Vergleichsdateien (*.approved.*, *.received.*) der
     /// Hilfs-Unit Atlas.Testing.Approval, relativ zum Ordner der atlas.json oder absolut.</summary>
     ApprovalFolder: string;
+    /// <summary>tests.benchmark.category (#2622): DUnitX-Kategorie der Benchmark-Tests; „Benchmark messen“ erscheint
+    /// nur an Tests und Fixtures mit ihr.</summary>
+    BenchmarkCategory: string;
+    /// <summary>tests.traces.folders (#2625): Ordner, die „Tests mit Spurensuche ausführen“ durchsucht; leer = die
+    /// Vorgabe des Plugins (%APPDATA%, %LOCALAPPDATA%, %USERPROFILE%, Projektordner).</summary>
+    TracesFolders: TArray<string>;
+    /// <summary>tests.traces.registry (#2625): Registry-Schlüssel der Spurensuche; leer = HKCU\Software.</summary>
+    TracesRegistry: TArray<string>;
+    /// <summary>tests.traces.allow (#2625): erlaubte Orte (mit * und ?), die nie als Spur gelten.</summary>
+    TracesAllow: TArray<string>;
     class function Default: TTestsSettings; static;
   end;
 
@@ -414,6 +428,9 @@ type
     OnSave: Boolean;
     /// <summary>compiler.backend (#261); Vorgabe Auto.</summary>
     Backend: TCompilerBackendSetting;
+    /// <summary>compiler.trapCatalog (#2618): JSON-Datei mit den Fallen des Projekts (Ursachen zu Compilermeldungen),
+    /// relativ zum Ordner der atlas.json oder absolut; leer = keine.</summary>
+    TrapCatalog: string;
     class function Default: TCompilerSettings; static;
   end;
 
@@ -693,6 +710,22 @@ type
     Use: string;
   end;
 
+  /// <summary>Eintrag aus sbom.components (#3614): Angaben zu einer Bibliothek, die der Erkennung vorgehen.</summary>
+  TSbomComponentSetting = record
+    /// <summary>Maske auf den Ordner der Bibliothek wie ein Glob (* ohne Trenner, ** über Ordner, ? ein Zeichen), "/"
+    /// wie "\", ohne Groß-/Kleinschreibung; Makros wie $(BDSCatalogRepository) löst der Host vorher auf.</summary>
+    Match: string;
+    Name: string;
+    /// <summary>'' = nicht angegeben (die Erkennung gilt).</summary>
+    Version: string;
+    /// <summary>SPDX-Ausdruck in der Schreibweise der SPDX-Liste (MIT, MPL-1.1 OR LGPL-2.1-or-later); '' = nicht
+    /// angegeben.</summary>
+    License: string;
+    Supplier: string;
+    /// <summary>Package-URL (pkg:github/pyscripter/synedit@2.1.6); '' = nicht angegeben.</summary>
+    Purl: string;
+  end;
+
   /// <summary>Eigener MCP-Prompt aus mcp.customPrompts (#1357): Text mit Platzhaltern {argument} und
   /// eingebettete Inhalte aus Include.</summary>
   TMcpCustomPrompt = record
@@ -787,6 +820,15 @@ type
     /// <summary>Stufe der Prüfung vor dem Compile je Branch (build.gateByBranch, #2634) als JSON-Objekt (Text),
     /// sonst ''. Auswerten tut sie das Plugin; der Server prüft nur die Datei.</summary>
     BuildGateByBranch: string;
+    /// <summary>Angaben je Bibliothek für die Stückliste (sbom.components, #3614); Einträge des Projekts stehen vor
+    /// denen der globalen Einstellungen (die Listen werden beim Zusammensetzen der Ebenen verbunden).</summary>
+    SbomComponents: TArray<TSbomComponentSetting>;
+    /// <summary>Quelltextstand als Include-Datei (build.sourceInfo, #2628) als JSON-Objekt (Text), sonst ''. Auswerten
+    /// tut es das Plugin; der Server prüft nur die Datei.</summary>
+    BuildSourceInfo: string;
+    /// <summary>Pflichtdateien je Plattform (deployment.required, #2659) als JSON-Objekt (Text), sonst ''. Nutzen
+    /// tut sie die Bereitstellungsprüfung des Plugins über atlas.server.loadedLibraries.</summary>
+    DeploymentRequired: string;
     /// <summary>Persönliche Tracker-Verbindungen (issues.connections, #1260) als JSON-Liste (Text), sonst ''.
     /// Nutzen tut sie das Plugin; der Server prüft nur die Datei.</summary>
     IssueConnections: string;
@@ -875,6 +917,9 @@ type
     DfmPropertyRules: TArray<TDfmPropertyRule>;
     /// <summary>Obergrenze für den Symbolindex in MB; 0 = unbegrenzt (#185).</summary>
     MemoryBudgetMb: Integer;
+    /// <summary>Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952, checkThreads): 1 = einer wie bisher,
+    /// 0 = automatisch (Kerne - 1), höchstens cMaxCheckThreads. --threads übersteuert.</summary>
+    CheckThreads: Integer;
     /// <summary>Zeitlimit für Anfragen in ms (#283); länger laufende werden abgebrochen.</summary>
     RequestTimeoutMs: Integer;
     /// <summary>Absturzfälle sichern und melden (#1355, server.crashCases).</summary>
@@ -906,6 +951,10 @@ type
     IndexLibraryPaths: Boolean;
     /// <summary>Verwendungen der Bezeichner in Projekt-Units mit indizieren (#492, für #470).</summary>
     IndexUsages: Boolean;
+    /// <summary>Lücken im Index auswerten (#2993): fehlende Units aus uses im Status des Servers, Hinweis bei
+    /// get_diagnostics und check_code, Plakette im Statusfeld der IDE; aus = nichts davon (get_index_coverage und
+    /// --index-coverage bleiben).</summary>
+    IndexCoverage: Boolean;
     /// <summary>Glob-Muster gegen den vollen Pfad ("/" oder ""), die nicht indiziert werden, z. B.
     /// **/Demos/**.</summary>
     IndexExclude: TArray<string>;
@@ -1021,6 +1070,9 @@ function BdsVersionOf(const AText: string): string;
 
 implementation
 
+uses
+  Atlas.Text.Glob;
+
 { TRuleSetting }
 
 class function TRuleSetting.OptionsOf(const ARules: TArray<TRuleSetting>; const AId: string): string;
@@ -1123,113 +1175,9 @@ begin
   end;
 end;
 
-function NormalizeSlashes(const APath: string): string;
-begin
-  Result := LowerCase(StringReplace(APath, '\', '/', [rfReplaceAll]));
-  while (Result <> '') and (Result[1] = '/') do
-  begin
-    Delete(Result, 1, 1);
-  end;
-  if Copy(Result, 1, 2) = './' then
-  begin
-    Delete(Result, 1, 2);
-  end;
-end;
-
-function MatchAt(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean; forward;
-
-/// <summary>Passt das Zeichen des Musters ('?' oder ein festes Zeichen) auf APath[AIndex]?</summary>
-function CharMatches(APatternChar: Char; const APath: string; AIndex: Integer): Boolean;
-begin
-  Result := AIndex <= Length(APath);
-  if Result then
-  begin
-    if APatternChar = '?' then
-    begin
-      Result := APath[AIndex] <> '/';
-    end
-    else
-    begin
-      Result := APatternChar = APath[AIndex];
-    end;
-  end;
-end;
-
-/// <summary>Rest des Musters hinter "**": passt auf beliebig viele Ordner, mit "**/" auch auf keinen.</summary>
-function MatchAnyFolders(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean;
-var
-  mIndex: Integer;
-begin
-  if (APatternIndex <= Length(APattern)) and (APattern[APatternIndex] = '/')
-    and MatchAt(APattern, APatternIndex + 1, APath, APathIndex) then
-  begin
-    Exit(True);
-  end;
-  for mIndex := APathIndex to Length(APath) + 1 do
-  begin
-    if MatchAt(APattern, APatternIndex, APath, mIndex) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
-/// <summary>Rest des Musters hinter "*": passt auf beliebig viele Zeichen innerhalb eines Ordners.</summary>
-function MatchAnyChars(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean;
-var
-  mIndex: Integer;
-  mStop: Boolean;
-begin
-  mIndex := APathIndex;
-  repeat
-    if MatchAt(APattern, APatternIndex, APath, mIndex) then
-    begin
-      Exit(True);
-    end;
-    mStop := (mIndex > Length(APath)) or (APath[mIndex] = '/');
-    Inc(mIndex);
-  until mStop;
-  Result := False;
-end;
-
-function MatchAt(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean;
-begin
-  if APatternIndex > Length(APattern) then
-  begin
-    Result := APathIndex > Length(APath);
-  end
-  else if APattern[APatternIndex] <> '*' then
-  begin
-    Result := CharMatches(APattern[APatternIndex], APath, APathIndex)
-      and MatchAt(APattern, APatternIndex + 1, APath, APathIndex + 1);
-  end
-  else if (APatternIndex < Length(APattern)) and (APattern[APatternIndex + 1] = '*') then
-  begin
-    Result := MatchAnyFolders(APattern, APatternIndex + 2, APath, APathIndex);
-  end
-  else
-  begin
-    Result := MatchAnyChars(APattern, APatternIndex + 1, APath, APathIndex);
-  end;
-end;
-
 function MatchesGlob(const APattern, APath: string): Boolean;
-var
-  mPattern: string;
 begin
-  mPattern := NormalizeSlashes(APattern);
-  // Ein Ordnername ohne Platzhalter schließt alles darunter aus.
-  if (mPattern <> '') and (mPattern[Length(mPattern)] = '/') then
-  begin
-    mPattern := mPattern + '**';
-  end;
-  Result := MatchAt(mPattern, 1, NormalizeSlashes(APath), 1) or
-    ((Pos('*', mPattern) = 0) and (Pos('?', mPattern) = 0) and MatchAt(mPattern + '/**', 1, NormalizeSlashes(APath), 1));
+  Result := TTextGlob.Matches(APattern, APath);
 end;
 
 { TMcpCustomPrompt }
@@ -1355,6 +1303,10 @@ begin
   Result.Affected := True;
   Result.AffectedDepth := 3;
   Result.ApprovalFolder := cDefaultApprovalFolder;
+  Result.BenchmarkCategory := cDefaultBenchmarkCategory;
+  Result.TracesFolders := nil;
+  Result.TracesRegistry := nil;
+  Result.TracesAllow := nil;
 end;
 
 { TDirectiveSettings }
@@ -1440,6 +1392,7 @@ class function TCompilerSettings.Default: TCompilerSettings;
 begin
   Result.OnSave := False;
   Result.Backend := TCompilerBackendSetting.Auto;
+  Result.TrapCatalog := '';
 end;
 
 { TRefactoringSettings }
@@ -1648,6 +1601,7 @@ procedure SetServerDefaults(var ASettings: TServerSettings);
 begin
   // Wie die Vorgabe des Plugins (#492): darüber zuerst Verwendungen auslagern.
   ASettings.MemoryBudgetMb := 768;
+  ASettings.CheckThreads := 1;
   ASettings.RequestTimeoutMs := 10000;
   ASettings.ServerCrashCases := True;
   ASettings.ServerCrashSkip := True;
@@ -1674,6 +1628,7 @@ begin
   // Bibliothekspfade ganz zu indizieren dauert bei großen Installationen Minuten; nur auf Wunsch.
   ASettings.IndexLibraryPaths := False;
   ASettings.IndexUsages := True;
+  ASettings.IndexCoverage := True;
   ASettings.IndexExclude := nil;
   ASettings.IndexRemoveOrphans := True;
   ASettings.IndexCacheMaxAgeDays := 14;

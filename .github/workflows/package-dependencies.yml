@@ -47,6 +47,16 @@ jobs:
             basis=$(git merge-base HEAD origin/main-merging)
           fi
           echo "basis=$basis" >> "$GITHUB_OUTPUT"
+      - name: Erzeugte Dateien nicht im Pull Request, hier erzeugen (Prepare/**)
+        if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')
+        shell: pwsh
+        env:
+          BASIS: ${{ steps.stand.outputs.basis }}
+          ALLOW_GENERATED: ${{ contains(github.event.pull_request.labels.*.name, 'erzeugte-dateien-ok') && '1' || '0' }}
+        run: |
+          ./Tools/Check-GeneratedUntouched.ps1 -Base $env:BASIS
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./Tools/Update-Generated.ps1
       - name: Merge-Helfer, Selbsttest
         run: python3 Tools/Merge-Integration.py --selbsttest
       - name: Units umbenennen, Selbsttest
@@ -208,6 +218,9 @@ jobs:
       - name: Tipps für „Atlas entdecken“ vollständig (#757)
         shell: pwsh
         run: ./Tools/Check-Tips.ps1
+      - name: Bekannte Hänger für die Auswertung des Diagnosepakets gültig (#3636)
+        shell: pwsh
+        run: ./Tools/Check-KnownHangs.ps1
       - name: Lokale HTML-Doku erzeugbar (#766)
         shell: pwsh
         run: ./Tools/Build-Docs.ps1 -OutDir "$env:RUNNER_TEMP/Doku"

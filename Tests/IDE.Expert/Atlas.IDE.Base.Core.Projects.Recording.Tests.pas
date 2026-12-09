@@ -15,10 +15,17 @@ type
   public
     [Test]
     procedure RecordsBuildAndCheck;
+    /// <summary>#2637: Die Vergleichsstände überleben jeden Build; die Hintergrundprüfung lässt sie ohnehin
+    /// stehen.</summary>
+    [Test]
+    procedure RecordKeepsBuildReferences;
     [Test]
     procedure ProbeReadsHeadAndChanges;
     [Test]
     procedure ProbeWithoutWorkingCopyIsNone;
+    /// <summary>Tags am HEAD (#2642) kommen in die Zusammenfassung; ohne die Fähigkeit oder bei Fehler leer.</summary>
+    [Test]
+    procedure ProbeReadsTagsAtHead;
     [Test]
     procedure ProbeFailureKeepsStoredState;
     [Test]
@@ -66,6 +73,14 @@ type
     function ChangeMarker: string;
   end;
 
+  /// <summary>Git mit Tags (IAtlasVcsTags).</summary>
+  TFakeTagsVcs = class(TFakeVcs, IAtlasVcsTags)
+  public
+    FTagsOutcome: TAtlasVcsOutcome;
+    FTags: TArray<string>;
+    function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
+  end;
+
 function VcsChange(const APath, AOldPath: string): TAtlasVcsChange;
 begin
   Result := Default(TAtlasVcsChange);
@@ -80,6 +95,14 @@ begin
   Result.HasSummary := True;
 end;
 
+
+{ TFakeTagsVcs }
+
+function TFakeTagsVcs.TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
+begin
+  ATags := FTags;
+  Result := FTagsOutcome;
+end;
 
 { TFakeVcs }
 
@@ -190,6 +213,30 @@ begin
   Assert.IsTrue(mSummary.Build.Succeeded);
 end;
 
+procedure TAtlasProjectRecordingTests.RecordKeepsBuildReferences;
+var
+  mSummary: TAtlasProjectSummary;
+  mReference: TAtlasProjectBuildReference;
+  mNow_: TDateTime;
+begin
+  mSummary := TAtlasProjectSummary.Create('C:\Projekte\Demo.dproj');
+  mNow_ := EncodeDate(2026, 12, 9) + EncodeTime(8, 0, 0, 0);
+  mReference := Default(TAtlasProjectBuildReference);
+  mReference.Configuration := 'Release';
+  mReference.Platform := 'Win32';
+  mReference.Kind := 'build';
+  mReference.DurationMs := 41000;
+  mSummary.Build.Remember(mReference);
+  TAtlasProjectRecording.RecordCompile(mSummary, [],
+    TAtlasProjectCompileRun.Create(False, True, 'build', 'Release', 'Win32'), mNow_);
+  Assert.IsTrue(mSummary.Build.Known);
+  Assert.AreEqual(1, Integer(Length(mSummary.Build.References)), 'nach einem Build');
+  Assert.AreEqual(41000, mSummary.Build.References[0].DurationMs);
+  TAtlasProjectRecording.RecordCompile(mSummary, [],
+    TAtlasProjectCompileRun.Create(True, True, 'check', 'Release', 'Win32'), mNow_ + 1 / 24);
+  Assert.AreEqual(1, Integer(Length(mSummary.Build.References)), 'nach der Hintergrundprüfung');
+end;
+
 procedure TAtlasProjectRecordingTests.ProbeReadsHeadAndChanges;
 var
   mFake: TFakeVcs;
@@ -227,6 +274,30 @@ begin
   mFake.FChangesOutcome := TAtlasVcsOutcome.Ok;
   Assert.IsTrue(TAtlasProjectRecording.Probe(mVcs, 46000, mState));
   Assert.AreEqual('svn', mState.Kind);
+end;
+
+procedure TAtlasProjectRecordingTests.ProbeReadsTagsAtHead;
+var
+  mFake: TFakeTagsVcs;
+  mVcs: IAtlasVersionControl;
+  mState: TAtlasProjectVcs;
+begin
+  mFake := TFakeTagsVcs.Create;
+  mVcs := mFake;
+  mFake.FKind := TAtlasVcsKind.Git;
+  mFake.FHeadOutcome := TAtlasVcsOutcome.Ok;
+  mFake.FChangesOutcome := TAtlasVcsOutcome.Ok;
+  mFake.FHead := TAtlasVcsHead.Empty;
+  mFake.FHead.Branch := 'main';
+  mFake.FTagsOutcome := TAtlasVcsOutcome.Ok;
+  mFake.FTags := TArray<string>.Create('v2.1.0', 'v2.1.0-rc1');
+  Assert.IsTrue(TAtlasProjectRecording.Probe(mVcs, 46000, mState));
+  Assert.AreEqual('v2.1.0,v2.1.0-rc1', mState.Tags);
+  // Abfrage der Tags scheitert: der Stand gilt trotzdem, nur ohne Tags.
+  mFake.FTagsOutcome := TAtlasVcsOutcome.TimedOut;
+  Assert.IsTrue(TAtlasProjectRecording.Probe(mVcs, 46000, mState));
+  Assert.AreEqual('main', mState.Branch);
+  Assert.AreEqual('', mState.Tags);
 end;
 
 procedure TAtlasProjectRecordingTests.ProbeWithoutWorkingCopyIsNone;

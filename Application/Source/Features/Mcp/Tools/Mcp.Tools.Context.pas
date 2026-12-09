@@ -22,6 +22,7 @@ uses
   Mcp.Contract.Process,
   Mcp.Contract.Vcs,
   Mcp.Contract.AffectedTests,
+  Mcp.Contract.Sbom,
   Mcp.Contract.BoundaryCases,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Architecture.Report,
@@ -29,6 +30,7 @@ uses
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Coverage,
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Index.Meaning.Service,
   Atlas.Common.Semantics.OutputSource,
@@ -62,6 +64,8 @@ type
     /// <summary>Betroffene Tests (get_affected_tests); nil, wenn die Adapter ohne Arbeitsbereich entstanden sind.
     /// </summary>
     AffectedTests: IMcpAffectedTests;
+    /// <summary>Stückliste (get_sbom, #3613); nil, wenn die Adapter ohne Arbeitsbereich entstanden sind.</summary>
+    Sbom: IMcpSbom;
     /// <summary>Git-Verzeichnis des Ordners ('' ohne Git).</summary>
     GitDir: TFunc<string, string>;
     /// <summary>Sichere Korrekturen zu Compilermeldungen (explain_compiler_message).</summary>
@@ -81,6 +85,9 @@ type
     RuleDocs: IMcpRuleDocs;
     /// <summary>Grenzfälle einer Routine (suggest_test_cases).</summary>
     BoundaryCases: IMcpBoundaryCases;
+    /// <summary>Regeln, die bei fehlenden uses-Units schweigen oder nur teilweise prüfen (#2993,
+    /// get_index_coverage); nil = ohne Angabe der Folgen.</summary>
+    IndexRules: TFunc<TArray<TIndexDependentRule>>;
   end;
 
   /// <summary>Was die Werkzeuge des MCP-Modus brauchen; ToolNames füllt nur Server (die Werkzeuge greifen erst

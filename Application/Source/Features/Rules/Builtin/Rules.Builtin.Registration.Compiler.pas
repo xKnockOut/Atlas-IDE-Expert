@@ -22,6 +22,7 @@ uses
   Rules.Builtin.CompilerTraps.MethodRefs,
   Rules.Builtin.CompilerHints,
   Rules.Builtin.DelphiSemantics,
+  Rules.Builtin.InactiveBranches,
   Rules.Builtin.LineBreaks,
   Rules.Builtin.Migration,
   Rules.Builtin.Unicode,
@@ -36,6 +37,7 @@ begin
   RegisterCompilerTrapMethodRefRules(ARegistry);
   RegisterCompilerHintRules(ARegistry);
   RegisterDelphiSemanticsRules(ARegistry);
+  RegisterInactiveBranchRules(ARegistry);
   RegisterLineBreakRules(ARegistry);
   RegisterMigrationRules(ARegistry);
   RegisterUnicodeRules(ARegistry);

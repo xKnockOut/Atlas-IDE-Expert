@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeForms: array[0..79] of string = (
+  cCatalogLinesDeForms: array[0..74] of string = (
     '{',
     '      "id": "form-field-without-object",',
     '      "name": "Formularfeld ohne Objekt",',
@@ -99,17 +99,6 @@ const
     'nd Methoden mit einem Parameter Sender: TObject; ein Formular ist die Wurzelklasse der Formulardatei mit ClientWidth bzw. ClientHeight oder eine direkt von TForm bzw. TCustomForm abgeleitete Klasse (R' +
     'ahmen und Datenmodule haben kein Release). Anweisungen in anonymen Methoden und with-Blöcken zählen nicht. Still ohne Formulardatei. Sicherheit hoch. Korrektur: Free durch Release ersetzen, in OnClose' +
     ' (var Action: TCloseAction) durch Action := caFree."',
-    '    },',
-    '{',
-    '      "id": "sender-cast-mismatch",',
-    '      "name": "Umwandlung von Sender passt nicht zu allen gebundenen Komponenten",',
-    '      "description": "Ein Ereignis-Handler ist an mehrere Komponenten gebunden, in der Formulardatei, in einem geerbten Formular oder durch eine Zuweisung wie Button.OnClick := Handler in der Unit: Ei' +
-    'n Button und ein Menüpunkt teilen sich zum Beispiel OnClick. Wandelt der Handler Sender in einen Typ um, den eine der gebundenen Komponenten nicht hat, löst Sender as T beim Auslösen der anderen Kompo' +
-    'nente EInvalidCast aus, und T(Sender) greift auf ein fremdes Objekt zu (als Fehler gemeldet). Ein Handler an TAction.OnExecute bekommt die Aktion als Sender, dort ist Sender as TButton immer falsch. G' +
-    'emeldet wird nur nach bekannten Bindungen und bekannten Klassen (Tabelle der VCL, Klassen der Unit und des Index); eine Komponente aus der Formulardatei hat genau ihre Klasse, eine im Code zugewiesene' +
-    ' nur ihren deklarierten Feldtyp. Still nach einer Bedingung, die Sender nennt (if Sender is T, Sender = Komponente, if not (Sender is T) then Exit, Assert), wenn alle gebundenen Komponenten den Zielty' +
-    'p teilen (TControl, TComponent, TObject), bei unbekannten Klassen und ohne Formulardatei oder Zuweisung; nur VCL. Konfidenz hoch. Korrektur: die einzeilige Anweisung in if Sender is T then einschließe' +
-    'n (nicht sicher)."',
     '    },',
     '{',
     '      "id": "dfm-reference-unit-missing",',

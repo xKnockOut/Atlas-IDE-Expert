@@ -48,11 +48,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Rules.Engine,
   Rules.Checker,
-  Atlas.Common.Findings.Scopes,
   Rules.Builtin.DeadCode;
 
 { TRuleDocumentChecks }
@@ -101,18 +99,6 @@ begin
   Result := TFileChecker.LanguageFeatureFindings(mTree.Tree, FContext.Settings, ADelphiVersion, AInactive);
 end;
 
-/// <summary>AFindings ohne die bekannten der Baseline von AContext; Routinen aus ATree für deren Schlüssel.
-/// </summary>
-function WithoutBaseline(const AContext: TRuleCheckContext; const AText: string; ATree: TSyntaxTree;
-  const AFindings: TArray<TRuleFinding>): TArray<TRuleFinding>;
-begin
-  Result := AFindings;
-  if AContext.Baseline <> nil then
-  begin
-    Result := AContext.Baseline.Filter(AContext.RelativePath, AText, TFindingScopes.FromTree(ATree), AFindings);
-  end;
-end;
-
 /// <summary>AInterim mit den Treffern ohne die Baseline von AContext; nil bleibt nil.</summary>
 function InterimWithoutBaseline(const AContext: TRuleCheckContext; const AText: string; const ATree: ISharedSyntaxTree;
   const AInterim: TRuleInterim): TRuleInterim;
@@ -123,7 +109,7 @@ begin
     Result :=
       procedure(const AFindings: TArray<TRuleFinding>)
       begin
-        AInterim(WithoutBaseline(AContext, AText, ATree.Tree, AFindings));
+        AInterim(AContext.WithoutBaseline(AText, ATree.Tree, AFindings));
       end;
   end;
 end;
@@ -144,7 +130,7 @@ begin
   mText := ADocument.Text;
   mContext := FContext;
   mContext.Interim := InterimWithoutBaseline(FContext, mText, mTree, AInterim);
-  Result := WithoutBaseline(FContext, mText, mTree.Tree,
+  Result := FContext.WithoutBaseline(mText, mTree.Tree,
     mContext.SharedFindings(mText, mTree.Tree, FContext.Cancelled));
 end;
 

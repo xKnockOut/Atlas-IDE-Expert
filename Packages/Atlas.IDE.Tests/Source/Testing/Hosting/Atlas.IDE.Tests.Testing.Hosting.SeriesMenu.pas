@@ -4,8 +4,12 @@
 // - Frage nach der Anzahl für „N-mal ausführen …“ (Vorgabe tests.repeat.count).
 // - Kontextmenü des Baums im Fenster „Atlas-Tests“: „Ausgewählte N-mal
 //   ausführen …“, „Ausgewählte in zufälliger Reihenfolge ausführen“, „Mit
-//   dieser Reihenfolge erneut ausführen“ und „Testserie abbrechen“. Gesperrt
+//   dieser Reihenfolge erneut ausführen“, „Benchmark messen“ (#2622, nur mit einem Benchmark in der Auswahl), „Mit
+//   Spurensuche ausführen“ (#2625, je Fixture bzw. ein Lauf) und „Testserie abbrechen“. Gesperrt
 //   ist, was gerade nicht geht: Während einer Serie bleibt nur Abbrechen.
+//   Dazu für einen hängenden Test (#2397): „Rest ohne den hängenden Test
+//   ausführen“ und „Hängenden Test mit Debugger erneut ausführen und anhalten“;
+//   gesperrt, solange nichts hängt oder ein Lauf bzw. eine Serie läuft.
 // - Hat der Baum schon ein Kontextmenü (Testlisten, #2167, setzen und
 //   nehmen es je nach Einstellung), hängen die Einträge unter einem Strich
 //   daran; sonst ist dieses Menü das Kontextmenü. Das entscheidet sich bei
@@ -28,7 +32,12 @@ type
     FRepeat: TMenuItem;
     FShuffle: TMenuItem;
     FAgain: TMenuItem;
+    FBenchmark: TMenuItem;
+    FTraces: TMenuItem;
+    FTracesRun: TMenuItem;
     FCancel: TMenuItem;
+    FRunRest: TMenuItem;
+    FDebugHung: TMenuItem;
     /// <summary>Strich vor den Einträgen, wenn sie an einem fremden Menü hängen.</summary>
     FLine: TMenuItem;
     function NewItem(const ACaption: string): TMenuItem;
@@ -84,9 +93,29 @@ begin
   begin
     TAtlasCalls.Call(FHandlers.OnShuffleAgain);
   end
+  else if Sender = FBenchmark then
+  begin
+    TAtlasCalls.Call(FHandlers.OnBenchmark);
+  end
+  else if Sender = FTraces then
+  begin
+    TAtlasCalls.Call(FHandlers.OnTraces);
+  end
+  else if Sender = FTracesRun then
+  begin
+    TAtlasCalls.Call(FHandlers.OnTracesRun);
+  end
   else if Sender = FCancel then
   begin
     TAtlasCalls.Call(FHandlers.OnCancel);
+  end
+  else if Sender = FRunRest then
+  begin
+    TAtlasCalls.Call(FHandlers.OnRunRest);
+  end
+  else if Sender = FDebugHung then
+  begin
+    TAtlasCalls.Call(FHandlers.OnDebugHung);
   end;
 end;
 
@@ -103,7 +132,8 @@ begin
     mTree.PopupMenu := Self;
   end;
   mTarget := mTree.PopupMenu.Items;
-  for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FCancel) do
+  for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FBenchmark, FTraces, FTracesRun,
+    FCancel, FRunRest, FDebugHung) do
   begin
     if mItem.Parent <> mTarget then
     begin
@@ -119,7 +149,12 @@ begin
   FRepeat.Enabled := not mRunning;
   FShuffle.Enabled := not mRunning;
   FAgain.Enabled := not mRunning and Answer(FHandlers.CanShuffleAgain);
+  FBenchmark.Enabled := not mRunning and Answer(FHandlers.CanBenchmark);
+  FTraces.Enabled := not mRunning;
+  FTracesRun.Enabled := not mRunning;
   FCancel.Enabled := mRunning;
+  FRunRest.Enabled := not mRunning and Answer(FHandlers.HasHung);
+  FDebugHung.Enabled := FRunRest.Enabled;
 end;
 
 class procedure TAtlasTestsSeriesMenu.Attach(ATree: TTreeView; const AHandlers: TAtlasTestsSeriesHandlers);
@@ -132,7 +167,12 @@ begin
   mMenu.FRepeat := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesMenuRepeat));
   mMenu.FShuffle := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesMenuShuffle));
   mMenu.FAgain := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesShuffleAgainCommand));
+  mMenu.FBenchmark := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.BenchmarkMenu));
+  mMenu.FTraces := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TracesMenu));
+  mMenu.FTracesRun := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TracesMenuRun));
   mMenu.FCancel := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesCancelCommand));
+  mMenu.FRunRest := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuRunRest));
+  mMenu.FDebugHung := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuDebug));
   ATree.OnContextPopup := mMenu.TreeContextPopup;
 end;
 

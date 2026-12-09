@@ -32,6 +32,10 @@ type
     function Path(const AName: string): string;
     function Run(const AArgs: TArray<string>): Integer;
     function OutputText: string;
+    /// <summary>Viele kleine Units mit Treffern, TODOs und Unterdrückungen im Ordner Many.</summary>
+    procedure WriteManyUnits;
+    /// <summary>Lauf mit 1 und mit 8 Threads: gleicher Exit-Code und gleiche Ausgabe; liefert die Ausgabe.</summary>
+    function SameWithThreads(const AArgs: TArray<string>): string;
   public
     [Setup]
     procedure Setup;
@@ -90,6 +94,17 @@ type
     procedure MutateFormatsAndExitCodes;
     [Test]
     procedure SuppressionStatsGiveZero;
+    /// <summary>#2952: --threads ändert nur die Dauer: SARIF, JSON, Text, --metrics, --todos und
+    /// --suppression-stats sind mit 1 und mit 8 Threads gleich, auch mit Syntaxfehler in einer Unit.</summary>
+    [Test]
+    procedure ThreadsGiveTheSameOutput;
+    /// <summary>#2952: --update-baseline schreibt mit 1 und mit 8 Threads dieselbe Datei; der Lauf mit dieser
+    /// Baseline ist mit beiden gleich und sauber.</summary>
+    [Test]
+    procedure ThreadsGiveTheSameBaseline;
+    /// <summary>#2952: Ein Lauf mit mehr Threads als Dateien und mit automatischer Zahl (0) geht ebenso.</summary>
+    [Test]
+    procedure ThreadsBeyondFileCountAndAutomatic;
     [Test]
     procedure UpdatedBaselineHidesFindings;
     [Test]
@@ -100,6 +115,10 @@ type
     /// </summary>
     [Test]
     procedure IndexKnowsTypesOfOtherUnits;
+    /// <summary>#2993: --index-coverage schreibt nach der Prüfung die fehlenden Units aus uses mit Grund in die Datei;
+    /// Treffer und Exit-Code bleiben dieselben, auch mit --no-index (dann ohne Bericht).</summary>
+    [Test]
+    procedure IndexCoverageReportsMissingUnitsAfterCheck;
     /// <summary>#1321 (Minimalfall F14): {$IF CompilerVersion} in einer Zeile ergibt keinen Syntaxfehler, auch
     /// ohne installiertes Delphi (Version aus ProjectVersion) und ohne .dproj.</summary>
     [Test]
@@ -272,6 +291,8 @@ begin
   Assert.IsTrue(Assigned(mHost.NewGroup), 'NewGroup');
   Assert.IsTrue(Assigned(mHost.Instructions), 'Instructions');
   Assert.IsTrue(Assigned(mHost.Rules.CheckAll), 'Rules');
+  Assert.IsTrue(Assigned(mHost.Rules.IndexRules), 'IndexRules');
+  Assert.IsTrue(Length(mHost.Rules.IndexRules()) > 0, 'Regeln mit IRuleIndexDependency');
 end;
 
 procedure TShellLinterTests.ConfigurationFoundInParentFolder;
@@ -531,6 +552,101 @@ begin
   Assert.AreNotEqual('', Trim(OutputText));
 end;
 
+procedure TShellLinterTests.WriteManyUnits;
+const
+  cManyUnit = 'unit Viel%0:d;'#13#10'interface'#13#10'implementation'#13#10'// TODO: Nr. %0:d'#13#10 +
+    'procedure Lauf;'#13#10'begin'#13#10'%1:s  with TObject.Create do'#13#10'    Free;'#13#10'end;'#13#10'end.'#13#10;
+var
+  mIndex: Integer;
+  mIgnore: string;
+begin
+  ForceDirectories(Path('Many'));
+  for mIndex := 1 to 40 do
+  begin
+    mIgnore := '';
+    if mIndex mod 5 = 0 then
+    begin
+      mIgnore := '  // lsp-ignore: with-statement'#13#10;
+    end;
+    TFile.WriteAllText(Path(Format('Many/Viel%d.pas', [mIndex])), Format(cManyUnit, [mIndex, mIgnore]));
+  end;
+  TFile.WriteAllText(Path('Many/Kaputt.pas'), cBrokenUnit);
+end;
+
+function TShellLinterTests.SameWithThreads(const AArgs: TArray<string>): string;
+var
+  mArgs: TArray<string>;
+  mCode: Integer;
+  mText: string;
+  mThreads: string;
+begin
+  Result := '';
+  mCode := -1;
+  for mThreads in TArray<string>.Create('1', '8') do
+  begin
+    mArgs := TArray<string>.Create('--check', Path('Many'), '--no-index', '--threads', mThreads);
+    mArgs := mArgs + AArgs;
+    if mThreads = '1' then
+    begin
+      mCode := Run(mArgs);
+      Result := OutputText;
+    end
+    else
+    begin
+      mText := string.Join(' ', AArgs);
+      Assert.AreEqual(mCode, Run(mArgs), 'Exit-Code ' + mText);
+      Assert.IsTrue(Result = OutputText, 'Ausgabe weicht mit 8 Threads ab: ' + mText);
+    end;
+  end;
+end;
+
+procedure TShellLinterTests.ThreadsGiveTheSameOutput;
+begin
+  WriteManyUnits;
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--format', 'sarif')), 'with-statement');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--format', 'json')), 'Kaputt.pas');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--format', 'text')), 'Viel40.pas');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--metrics')), 'Viel1');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--metrics', '--format', 'json')), 'Viel1');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--todos')), 'Nr. 7');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--todos', '--format', 'json')), 'Nr. 7');
+  Assert.Contains(SameWithThreads(TArray<string>.Create('--suppression-stats', '--format', 'json')),
+    'with-statement');
+end;
+
+procedure TShellLinterTests.ThreadsGiveTheSameBaseline;
+var
+  mFirst, mSecond: string;
+begin
+  WriteManyUnits;
+  Assert.AreEqual(0, Run(['--check', Path('Many'), '--no-index', '--threads', '1', '--update-baseline',
+    '--baseline=' + Path('b1.json')]));
+  Assert.AreEqual(0, Run(['--check', Path('Many'), '--no-index', '--threads', '8', '--update-baseline',
+    '--baseline=' + Path('b8.json')]));
+  mFirst := TFile.ReadAllText(Path('b1.json'));
+  mSecond := TFile.ReadAllText(Path('b8.json'));
+  Assert.IsTrue(mFirst <> '', 'Baseline geschrieben');
+  Assert.IsTrue(mFirst = mSecond, 'Baseline-Datei weicht mit 8 Threads ab');
+  // Mit der Baseline ist nichts neu: gleicher Exit-Code und gleiche Ausgabe.
+  SameWithThreads(TArray<string>.Create('--baseline', Path('b1.json'), '--format', 'sarif'));
+  SameWithThreads(TArray<string>.Create('--baseline', Path('b1.json'), '--format', 'json'));
+end;
+
+procedure TShellLinterTests.ThreadsBeyondFileCountAndAutomatic;
+var
+  mExpected: string;
+begin
+  mExpected := '';
+  Assert.AreEqual(1, Run(['--check', Path('Src'), '--no-index', '--format', 'json', '--threads', '1']));
+  mExpected := OutputText;
+  Assert.AreEqual(1, Run(['--check', Path('Src'), '--no-index', '--format', 'json', '--threads', '64']));
+  Assert.IsTrue(mExpected = OutputText, '64 Threads für zwei Dateien');
+  Assert.AreEqual(1, Run(['--check', Path('Src'), '--no-index', '--format', 'json', '--threads', '0']));
+  Assert.IsTrue(mExpected = OutputText, 'automatische Zahl');
+  Assert.AreEqual(1, Run(['--check', Path('Src/Kaputt.pas'), '--no-index', '--format', 'json', '--threads', '8']));
+  Assert.Contains(OutputText, 'Kaputt.pas');
+end;
+
 procedure TShellLinterTests.UpdatedBaselineHidesFindings;
 var
   mBaseline: string;
@@ -621,6 +737,42 @@ begin
   Assert.AreEqual(0, Run(['--check', Path('Idx/Lauf.dproj'), '--format', 'json', '--fail-on', 'never',
     '--units', 'Suche', '--no-index']));
   Assert.IsFalse(Pos('"legacy-stack-queue"', OutputText) > 0, OutputText);
+end;
+
+procedure TShellLinterTests.IndexCoverageReportsMissingUnitsAfterCheck;
+const
+  cDproj = '<?xml version="1.0" encoding="utf-8"?>'#13#10 +
+    '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'#13#10 +
+    '  <PropertyGroup>'#13#10'    <MainSource>Lauf.dpr</MainSource>'#13#10 +
+    '    <Config Condition="''$(Config)''==''''">Debug</Config>'#13#10 +
+    '    <Platform Condition="''$(Platform)''==''''">Win32</Platform>'#13#10'  </PropertyGroup>'#13#10 +
+    '  <ItemGroup>'#13#10 +
+    '    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#13#10 +
+    '    <DCCReference Include="Suche.pas"/>'#13#10 +
+    '  </ItemGroup>'#13#10'</Project>'#13#10;
+  cSuche = 'unit Suche;'#13#10'interface'#13#10'uses'#13#10'  Fehlt.Komponente;'#13#10'implementation'#13#10'end.'#13#10;
+  cProgramm = 'program Lauf;'#13#10'uses'#13#10'  Suche in ''Suche.pas'';'#13#10'begin'#13#10'end.'#13#10;
+var
+  mWithout: string;
+  mReport: string;
+begin
+  ForceDirectories(Path('Luecke'));
+  TFile.WriteAllText(Path('Luecke/Lauf.dproj'), cDproj);
+  TFile.WriteAllText(Path('Luecke/Lauf.dpr'), cProgramm);
+  TFile.WriteAllText(Path('Luecke/Suche.pas'), cSuche);
+  Assert.AreEqual(0, Run(['--check', Path('Luecke/Lauf.dproj'), '--format', 'json', '--fail-on', 'never']));
+  mWithout := OutputText;
+  mReport := Path('luecken.json');
+  Assert.AreEqual(0, Run(['--check', Path('Luecke/Lauf.dproj'), '--format', 'json', '--fail-on', 'never',
+    '--index-coverage', mReport]));
+  Assert.AreEqual(mWithout, OutputText, 'Treffer unverändert');
+  Assert.IsTrue(TFile.Exists(mReport), 'Bericht geschrieben');
+  Assert.IsTrue(Pos('"unit":"Fehlt.Komponente"', TFile.ReadAllText(mReport)) > 0, TFile.ReadAllText(mReport));
+  Assert.IsTrue(Pos('"reason":"notOnPaths"', TFile.ReadAllText(mReport)) > 0, TFile.ReadAllText(mReport));
+  TFile.Delete(mReport);
+  Assert.AreEqual(0, Run(['--check', Path('Luecke/Lauf.dproj'), '--format', 'json', '--fail-on', 'never',
+    '--no-index', '--index-coverage', mReport]));
+  Assert.IsFalse(TFile.Exists(mReport), 'ohne Index kein Bericht');
 end;
 
 procedure TShellLinterTests.InlineCompilerVersionWithoutInstallation;

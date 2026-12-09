@@ -18,6 +18,10 @@
 // - Auswertung: Ein Start gilt als bestanden, wenn keiner seiner Tests
 //   fehlschlug; dazu je Test bestanden und rot über alle Starts und die
 //   Beschriftung der Marke („20× ausgeführt · 18 bestanden, 2 rot“).
+// - Benchmark (#2622): Aufwärmläufe und Läufe mit denselben Namen, je Test zusätzlich die Dauer aus dem Bericht
+//   (Millisekunden) der Läufe nach dem Aufwärmen; Median und Vergleich in Atlas.IDE.Tests.Testing.Benchmark.
+// - Spuren (#2625): je Schritt eine Gruppe von Namen (eine Fixture bzw. alle des Laufs); zwischen den Starten nimmt
+//   Atlas.IDE.Tests.Testing.TracesRun den Stand der überwachten Orte (Atlas.IDE.Tests.Testing.Traces).
 
 interface
 
@@ -28,7 +32,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasTestSeriesKind = (Repeated, Shuffled);
+  TAtlasTestSeriesKind = (Repeated, Shuffled, Benchmark, Traces);
   /// <summary>Stand einer Serie an der Marke: alle Starts bestanden, alle rot oder gemischt (gelb).</summary>
   TAtlasTestSeriesState = (Passed, Failed, Mixed);
 {$SCOPEDENUMS OFF}
@@ -55,6 +59,11 @@ type
     Failed: Integer;
     /// <summary>Meldung des letzten Fehlschlags; '' ohne.</summary>
     Message: string;
+    /// <summary>Benchmark: Dauern in Millisekunden aus dem Bericht je Lauf nach dem Aufwärmen, in der Reihenfolge der
+    /// Läufe (auch bei Fehlschlag).</summary>
+    Durations: TArray<Int64>;
+    /// <summary>Benchmark: Fehlschläge unter den Läufen nach dem Aufwärmen.</summary>
+    MeasuredFailed: Integer;
   end;
 
   /// <summary>Texte der Marke: Repeated (%d Starts, %d bestanden, %d rot), Shuffled (%d Startwert, %d bestanden,
@@ -69,6 +78,8 @@ type
   TAtlasTestSeries = record
   private
     function IndexOfTest(const AFullName: string): Integer;
+    function TallyOf(const AFullName: string): Integer;
+    procedure CountCase(const ACase: TTestCaseResult; AMeasured: Boolean);
   public
     Kind: TAtlasTestSeriesKind;
     Subject: TAtlasTestSeriesSubject;
@@ -76,6 +87,8 @@ type
     Project: string;
     /// <summary>Startwert der Reihenfolge (nur Shuffled).</summary>
     Seed: Cardinal;
+    /// <summary>Benchmark: Aufwärmläufe vor den gezählten Läufen.</summary>
+    Warmup: Integer;
     /// <summary>Namen wie gewählt (Shuffled: ungemischt), für „Mit dieser Reihenfolge erneut“.</summary>
     Names: TArray<string>;
     /// <summary>Namen für --run je Start, in der Reihenfolge der Starts.</summary>
@@ -91,6 +104,13 @@ type
     /// <summary>ACount Starts mit den Namen ANames.</summary>
     class function Repeating(const ASubject: TAtlasTestSeriesSubject; const ANames: TArray<string>;
       ACount: Integer): TAtlasTestSeries; static;
+    /// <summary>AWarmup Aufwärmläufe, danach ARuns Läufe mit den Namen ANames (Benchmark).</summary>
+    class function Benchmarking(const ASubject: TAtlasTestSeriesSubject; const ANames: TArray<string>;
+      AWarmup, ARuns: Integer): TAtlasTestSeries; static;
+    /// <summary>Spurensuche (#2625): je Gruppe von Namen ein Start, in der Reihenfolge der Gruppen; leere Gruppen
+    /// fallen weg.</summary>
+    class function Tracing(const ASubject: TAtlasTestSeriesSubject;
+      const AGroups: TArray<TArray<string>>): TAtlasTestSeries; static;
     /// <summary>Je Name ein Start, gemischt mit ASeed.</summary>
     class function Shuffling(const ASubject: TAtlasTestSeriesSubject; const ANames: TArray<string>;
       ASeed: Cardinal): TAtlasTestSeries; static;
@@ -132,6 +152,7 @@ type
 implementation
 
 uses
+  System.Math,
   Atlas.Text.DUnitX.CommandLine;
 
 const
@@ -177,6 +198,44 @@ begin
   end;
 end;
 
+function TAtlasTestSeries.TallyOf(const AFullName: string): Integer;
+var
+  mTally: TAtlasTestSeriesTally;
+begin
+  Result := IndexOfTest(AFullName);
+  if Result < 0 then
+  begin
+    mTally := Default(TAtlasTestSeriesTally);
+    mTally.FullName := AFullName;
+    Tests := Tests + [mTally];
+    Result := High(Tests);
+  end;
+end;
+
+procedure TAtlasTestSeries.CountCase(const ACase: TTestCaseResult; AMeasured: Boolean);
+var
+  mIndex: Integer;
+begin
+  mIndex := TallyOf(ACase.FullName);
+  if ACase.IsFailure then
+  begin
+    Inc(Tests[mIndex].Failed);
+    Tests[mIndex].Message := ACase.Message;
+  end
+  else
+  begin
+    Inc(Tests[mIndex].Passed);
+  end;
+  if AMeasured then
+  begin
+    Tests[mIndex].Durations := Tests[mIndex].Durations + [ACase.DurationMs];
+    if ACase.IsFailure then
+    begin
+      Inc(Tests[mIndex].MeasuredFailed);
+    end;
+  end;
+end;
+
 class function TAtlasTestSeries.Repeating(const ASubject: TAtlasTestSeriesSubject; const ANames: TArray<string>;
   ACount: Integer): TAtlasTestSeries;
 var
@@ -194,6 +253,32 @@ begin
   for mIndex := 0 to ACount - 1 do
   begin
     Result.Steps[mIndex] := ANames;
+  end;
+end;
+
+class function TAtlasTestSeries.Benchmarking(const ASubject: TAtlasTestSeriesSubject; const ANames: TArray<string>;
+  AWarmup, ARuns: Integer): TAtlasTestSeries;
+begin
+  Result := Repeating(ASubject, ANames, Max(AWarmup, 0) + ARuns);
+  Result.Kind := TAtlasTestSeriesKind.Benchmark;
+  Result.Warmup := Max(AWarmup, 0);
+end;
+
+class function TAtlasTestSeries.Tracing(const ASubject: TAtlasTestSeriesSubject;
+  const AGroups: TArray<TArray<string>>): TAtlasTestSeries;
+var
+  mGroup: TArray<string>;
+begin
+  Result := Default(TAtlasTestSeries);
+  Result.Kind := TAtlasTestSeriesKind.Traces;
+  Result.Subject := ASubject;
+  for mGroup in AGroups do
+  begin
+    if Length(mGroup) > 0 then
+    begin
+      Result.Steps := Result.Steps + [mGroup];
+      Result.Names := Result.Names + mGroup;
+    end;
   end;
 end;
 
@@ -238,13 +323,14 @@ end;
 procedure TAtlasTestSeries.Add(const ARun: TTestRunResult);
 var
   mCase: TTestCaseResult;
-  mIndex: Integer;
-  mTally: TAtlasTestSeriesTally;
+  mMeasured: Boolean;
 begin
   if Finished then
   begin
     Exit;
   end;
+  // Die Aufwärmläufe zählen bei bestanden und rot mit, aber nicht für die Dauer.
+  mMeasured := (Kind = TAtlasTestSeriesKind.Benchmark) and (Done >= Warmup);
   Inc(Done);
   if ARun.Count(TTestOutcome.Failed) + ARun.Count(TTestOutcome.Error) > 0 then
   begin
@@ -256,26 +342,9 @@ begin
   end;
   for mCase in ARun.Cases do
   begin
-    if mCase.Outcome = TTestOutcome.Skipped then
+    if mCase.Outcome <> TTestOutcome.Skipped then
     begin
-      Continue;
-    end;
-    mIndex := IndexOfTest(mCase.FullName);
-    if mIndex < 0 then
-    begin
-      mTally := Default(TAtlasTestSeriesTally);
-      mTally.FullName := mCase.FullName;
-      Tests := Tests + [mTally];
-      mIndex := High(Tests);
-    end;
-    if mCase.IsFailure then
-    begin
-      Inc(Tests[mIndex].Failed);
-      Tests[mIndex].Message := mCase.Message;
-    end
-    else
-    begin
-      Inc(Tests[mIndex].Passed);
+      CountCase(mCase, mMeasured);
     end;
   end;
 end;

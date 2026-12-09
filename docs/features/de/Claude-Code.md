@@ -4,7 +4,7 @@ Zurück zum [README](../../../README_DE.md)
 
 ## MCP-Werkzeuge
 
-Der Server bietet Claude Code 60 MCP-Werkzeuge, jeweils mit Vorschau:
+Der Server bietet Claude Code 62 MCP-Werkzeuge, jeweils mit Vorschau:
 
 - **Code verstehen:**
   - Symbole suchen
@@ -20,6 +20,7 @@ Der Server bietet Claude Code 60 MCP-Werkzeuge, jeweils mit Vorschau:
   - Komponenten- und Formularinfos, Diagnosen, Metriken und TODOs abfragen
   - ungenutzten Code finden (`find_unused_code`)
   - die Doku-Abdeckung samt der wichtigsten Lücken nach Verwendungen lesen (`get_doc_coverage`)
+  - Lücken im Index lesen: welche Units aus `uses` fehlen, warum, wer sie einbindet und welche Prüfregeln deshalb nur teilweise prüfen (`get_index_coverage`)
   - die Abhängigkeiten einer Unit samt Zyklen lesen (`get_unit_dependencies`)
   - Umsetzungen einer Interface- oder virtuellen Methode finden, mit Art (umgesetzt, überschrieben, abstrakt, Zuordnung, Delegation über `implements`) und auf Wunsch mit Rumpf (`find_implementations`)
   - bis zu 10 lesende Abfragen in einem Aufruf auf einem gemeinsamen Indexstand (`batch`)
@@ -33,6 +34,7 @@ Der Server bietet Claude Code 60 MCP-Werkzeuge, jeweils mit Vorschau:
   - das in der IDE begonnene Issue mit Checkliste und Codeverweisen lesen (`get_current_issue`)
   - Compilermeldungen an ihrer Stelle erklären, mit der bekannten Delphi-Falle und einer sicheren Korrektur als Diff (`explain_compiler_message`)
   - DUnitX-Tests ausführen
+  - die Stückliste (SBOM) des Projekts als CycloneDX oder SPDX schreiben (`get_sbom`, wie `AtlasServer --sbom`)
   - den letzten Testlauf der IDE lesen, ohne neu zu laufen (`get_last_tests`: rote Tests mit Datei:Zeile, erwartet/erhalten, Protokoll, neu rot, wackelig, Leck, veraltet)
   - sehen, wo der Entwickler in der IDE gerade ist (`get_ide_context`: Datei, Cursor, Methode, Auswahl, aktives Projekt, letzter Build, Reiter)
 - **Debuggen in der laufenden IDE** (#1874, `debug.mcp`, Vorgabe aus):

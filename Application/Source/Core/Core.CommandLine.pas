@@ -32,6 +32,9 @@
 //   --no-index            ohne Symbolindex prüfen (#1112); Regeln, die Typen anderer Units
 //                         oder der RTL brauchen, schweigen dann
 //   --index-cache <Ordner> Ordner der Index-Caches (Standard wie der Server, %LOCALAPPDATA%\Atlas)
+//   --threads <N>         Arbeitsthreads der Prüfung (#2952): 1 = ein Thread, 0 = automatisch (Kerne minus 1),
+//                         höchstens 64; übersteuert die Einstellung checkThreads. Das Ergebnis ist von der Zahl
+//                         unabhängig (Reihenfolge, SARIF, Baseline, --metrics, --todos, --suppression-stats)
 //   --fix <a,b|all>       Sammelkorrektur (#1352): sichere Korrekturen dieser Regeln anwenden (fix.minConfidence)
 //   --fix-dry-run         mit --fix nur den vereinigten Diff ausgeben (stdout bzw. --output), nichts schreiben
 //   --timings [<Datei>]   nach dem Lauf das Zeitprofil (#1356): langsamste Units und Regeln,
@@ -40,6 +43,10 @@
 //                         Datei auf stderr. Die Treffer bleiben unverändert auf stdout bzw. --output.
 //                         (Nicht --profile: Das wählt seit #146 das Regelprofil.) Unit-Namen anonym
 //                         (name#N, #1478); mit --log-names im Klartext.
+//   --index-coverage [<Datei>] nach dem Lauf die Lücken im Symbolindex (#2993): welche Units aus uses
+//                         fehlen, aus welchem Grund, wer sie einbindet und welche Regeln deshalb schweigen;
+//                         als Markdown, mit Endung .json als JSON; ohne Datei auf stderr. Treffer und
+//                         Exit-Code bleiben unverändert.
 //
 // Formatieren ohne IDE (#1358), Ziel wie bei --check:
 //   --format-check        prüft, ob die Dateien den Formatregeln (format.*, .editorconfig) entsprechen;
@@ -98,6 +105,18 @@
 //                         (.html) oder Daten (.json) schreiben; Exit-Code 3 ohne
 //                         Versionsverwaltung oder mit hotspots.enabled = false
 //
+// Stückliste (#3613):
+//   --sbom <Projekt>      Stückliste (Software Bill of Materials) des Projekts (.dproj) bzw. je Projekt einer
+//                         Projektgruppe (.groupproj): Delphi-Installation je Bibliotheksgruppe, Bibliotheken,
+//                         Projektgruppen-Packages und Laufzeitdateien mit Version, Lizenz und SHA-256; aus der
+//                         uses-Hülle des Projekts, ohne Build. Standard CycloneDX 1.6 JSON nach
+//                         <Ausgabeordner>\<Projekt>.cdx.json, mit --output eine Datei (bei einer Gruppe ein Ordner)
+//   --sbom-format <f>     cyclonedx (Standard) oder spdx (SPDX 3.0.1 JSON, <Projekt>.spdx.json)
+//   --config <Name>       Konfiguration (Standard Release), --platform <Name> Plattform (Standard Win32)
+//   --map <Datei>         detaillierte Map-Datei des Linkers: gelinkte Units abgleichen (Standard: <Projekt>.map
+//                         neben der exe, wenn sie jünger ist als die Quellen)
+//                         Auf stdout steht die Zusammenfassung (--format text) oder JSON (--format json).
+//
 // Anweisungsdateien für KI-Assistenten (#2615), Ordner aus --check (Standard: aktueller Ordner):
 //   --write-instructions  Abschnitt aus atlas.json in jede Datei aus assistants.instructions.file schreiben
 //   --check-instructions  nur prüfen: Exit-Code 1, wenn ein Abschnitt fehlt oder veraltet ist
@@ -121,7 +140,7 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Art eines Hinweises zur Befehlszeile.</summary>
   TCommandLineWarningKind = (MissingValue, LogLevel, Format, FixRules, Severity, FailOn, ProcessId, Locale,
-    UnknownParameter);
+    UnknownParameter, Threads);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Hinweis zu einem ungültigen oder unbekannten Parameter. Der Text entsteht erst bei der Ausgabe, weil
@@ -176,9 +195,17 @@ type
     NoIndex: Boolean;
     /// <summary>Ordner der Index-Caches für --check (#1112); '' = wie der Server.</summary>
     IndexCacheFolder: string;
+    /// <summary>--threads (#2952): Arbeitsthreads der Prüfung, 0 = automatisch; gilt nur mit ThreadsGiven, sonst
+    /// die Einstellung checkThreads.</summary>
+    Threads: Integer;
+    ThreadsGiven: Boolean;
     /// <summary>--timings (#1356): Zeitprofil nach dem Lauf; TimingsFile '' = auf stderr.</summary>
     Timings: Boolean;
     TimingsFile: string;
+    /// <summary>--index-coverage (#2993): nach der Prüfung die Lücken im Index (fehlende Units aus uses, Grund,
+    /// Folgen für die Regeln); IndexCoverageFile '' = auf stderr, Endung .json = JSON.</summary>
+    IndexCoverage: Boolean;
+    IndexCoverageFile: string;
     /// <summary>--architecture: Zieldatei des Architekturberichts (#1118, .md oder .html); '' = keiner.</summary>
     ArchitectureFile: string;
     /// <summary>--hotspots: Zieldatei des Hotspot-Berichts (#1354, .md, .html oder .json); '' = keiner.</summary>
@@ -197,6 +224,15 @@ type
     DocPortText: string;
     /// <summary>--fail-on-match: Exit-Code 1, wenn --query etwas findet (#1351).</summary>
     FailOnMatch: Boolean;
+    /// <summary>--sbom: Projekt der Stückliste (#3613); '' = keine.</summary>
+    SbomTarget: string;
+    /// <summary>--sbom-format: cyclonedx oder spdx wie angegeben; '' = cyclonedx.</summary>
+    SbomFormatText: string;
+    /// <summary>--config und --platform: Konfiguration und Plattform der Stückliste; '' = Release bzw. Win32.</summary>
+    SbomConfig: string;
+    SbomPlatform: string;
+    /// <summary>--map: Map-Datei des Linkers für die Stückliste; '' = neben der exe.</summary>
+    SbomMap: string;
     /// <summary>--mutate: Unit, deren Mutanten ausgegeben werden (#1460); '' = keine.</summary>
     MutateFile: string;
     /// <summary>--routine: mit --mutate nur diese Routine; '' = alle.</summary>
@@ -253,7 +289,7 @@ type
     class function FromProcess: TCommandLineOptions; static;
     class function TryParseLogLevel(const AText: string; out ALevel: TLogLevel): Boolean; static;
     /// <summary>Befehl eines Laufs ohne Editor für die Statusdatei (#1901): check, fix, format-check, format-write,
-    /// check-duplicates, metrics, todos, architecture, affected-tests, query, hotspots, write-instructions,
+    /// check-duplicates, metrics, todos, architecture, affected-tests, query, sbom, hotspots, write-instructions,
     /// check-instructions; '' für LSP- und
     /// MCP-Server.</summary>
     function RunCommand: string;
@@ -284,7 +320,9 @@ const
     (De: 'Ungültige Prozess-ID "%s" wird ignoriert'; En: 'Invalid process ID "%s" is ignored'),
     (De: 'Unbekannte Sprache "%s" für --locale, erlaubt sind de und en';
     En: 'Unknown language "%s" for --locale, allowed are de and en'),
-    (De: 'Unbekannter Parameter "%s" wird ignoriert'; En: 'Unknown parameter "%s" is ignored'));
+    (De: 'Unbekannter Parameter "%s" wird ignoriert'; En: 'Unknown parameter "%s" is ignored'),
+    (De: 'Ungültige Threadzahl "%s" für --threads (erlaubt: 0 bis 64), die Einstellung checkThreads gilt';
+    En: 'Invalid thread count "%s" for --threads (allowed: 0 to 64), the checkThreads setting applies'));
 
 { TCommandLineWarning }
 
@@ -572,6 +610,21 @@ begin
   end;
 end;
 
+procedure ApplyThreads(var AOptions: TCommandLineOptions; const AValue: string);
+var
+  mThreads: Integer;
+begin
+  if TryStrToInt(Trim(AValue), mThreads) and (mThreads >= 0) and (mThreads <= cMaxCheckThreads) then
+  begin
+    AOptions.Threads := mThreads;
+    AOptions.ThreadsGiven := True;
+  end
+  else
+  begin
+    AddWarning(AOptions, TCommandLineWarningKind.Threads, AValue);
+  end;
+end;
+
 /// <summary>Tabellen mit Zeigern in AOptions; AOptions muss so lange leben wie die Tabellen.</summary>
 function OptionTables(var AOptions: TCommandLineOptions): TOptionTables;
 begin
@@ -584,6 +637,9 @@ begin
     StringOption('--replay', @AOptions.ReplayFile), StringOption('--hotspots', @AOptions.HotspotsFile),
     StringOption('--query', @AOptions.QueryText), StringOption('--locale', @AOptions.Locale),
     StringOption('--doc-coverage', @AOptions.DocCoverageTarget),
+    StringOption('--sbom', @AOptions.SbomTarget), StringOption('--sbom-format', @AOptions.SbomFormatText),
+    StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
+    StringOption('--map', @AOptions.SbomMap),
     StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
     StringOption('--operators', @AOptions.MutateOperators)];
@@ -601,7 +657,8 @@ begin
   Result.Values := [ValueOption('--log-level', ApplyLogLevel), ValueOption('--format', ApplyFormat),
     ValueOption('--rules', ApplyRules), ValueOption('--units', ApplyUnits), ValueOption('--fix', ApplyFix),
     ValueOption('--min-severity', ApplyMinSeverity), ValueOption('--fail-on', ApplyFailOn),
-    ValueOption('--diff', ApplyDiff), ValueOption('--clientprocessid', ApplyClientProcessId)];
+    ValueOption('--diff', ApplyDiff), ValueOption('--clientprocessid', ApplyClientProcessId),
+    ValueOption('--threads', ApplyThreads)];
 end;
 
 /// <summary>Parameter aus den Tabellen; False, wenn AReader.Name in keiner steht.</summary>
@@ -646,7 +703,8 @@ begin
   Result := False;
 end;
 
-/// <summary>Parameter mit optionalem Wert (--changed, --affected-tests, --timings); False bei anderen.</summary>
+/// <summary>Parameter mit optionalem Wert (--changed, --affected-tests, --timings, --index-coverage); False bei
+/// anderen.</summary>
 function ApplyOptional(var AOptions: TCommandLineOptions; var AReader: TArgReader): Boolean;
 var
   mValue: string;
@@ -678,6 +736,15 @@ begin
     if AReader.OptionalValue(mValue) then
     begin
       AOptions.TimingsFile := mValue;
+    end;
+  end
+  else if AReader.Name = '--index-coverage' then
+  begin
+    // Datei optional wie bei --timings: --index-coverage, --index-coverage=luecken.json oder mit Leerzeichen
+    AOptions.IndexCoverage := True;
+    if AReader.OptionalValue(mValue) then
+    begin
+      AOptions.IndexCoverageFile := mValue;
     end;
   end
   else
@@ -809,6 +876,10 @@ begin
   begin
     Result := 'doc-coverage';
   end
+  else if SbomTarget <> '' then
+  begin
+    Result := 'sbom';
+  end
   else if DocServeTarget <> '' then
   begin
     Result := 'doc-serve';
@@ -850,7 +921,7 @@ begin
   mOptions := Default(TCommandLineOptions);
   mTables := OptionTables(mOptions);
   // Schalter mit optionalem Wert (ApplyOptional) und --stdio, das Parse übergeht.
-  Result := TArray<string>.Create('--changed', '--affected-tests', '--timings', '--stdio');
+  Result := TArray<string>.Create('--changed', '--affected-tests', '--timings', '--index-coverage', '--stdio');
   for mString in mTables.Strings do
   begin
     Result := Result + [mString.Name];

@@ -156,6 +156,8 @@ begin
   PutVar(ABody, StringIndex(AStrings, 'System.SysUtils'));
   PutVar(ABody, StringIndex(AStrings, 'System.Classes'));
   PutVar(ABody, 0); // uses (implementation)
+  PutVar(ABody, 0); // Units nur in inaktiven Zweigen (#2993)
+  PutVar(ABody, 0); // Zeile des ersten Parserfehlers (#2993)
   PutVar(ABody, 1); // Include-Dateien
   PutVar(ABody, StringIndex(AStrings, 'Atlas.inc'));
   PutVar(ABody, 1); // Include-Zeitstempel

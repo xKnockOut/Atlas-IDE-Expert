@@ -31,6 +31,7 @@ uses
   Rules.Builtin.Packages,
   Rules.Builtin.ProjectFiles,
   Rules.Builtin.ProjectUnits,
+  Rules.Builtin.SbomComponents,
   Rules.Builtin.ProjectSourceLayout,
   Rules.Builtin.ProjectFormComment,
   Rules.Builtin.ProjectStartup,
@@ -41,6 +42,8 @@ uses
   Rules.Builtin.Testing,
   Rules.Builtin.Events,
   Rules.Builtin.Database,
+  Rules.Builtin.Database.VariantNull,
+  Rules.Builtin.Database.FieldNames,
   Rules.Builtin.Credentials,
   Rules.Builtin.DllExports,
   Rules.Builtin.Files,
@@ -71,6 +74,7 @@ begin
   RegisterPackageRules(ARegistry);
   RegisterProjectFileRules(ARegistry);
   RegisterProjectUnitRules(ARegistry);
+  RegisterSbomComponentRules(ARegistry);
   RegisterProjectSourceLayoutRules(ARegistry);
   RegisterProjectFormCommentRules(ARegistry);
   RegisterProjectStartupRules(ARegistry);
@@ -81,6 +85,8 @@ begin
   RegisterTestingRules(ARegistry);
   RegisterEventRules(ARegistry);
   RegisterDatabaseRules(ARegistry);
+  RegisterVariantNullRules(ARegistry);
+  RegisterFieldNameRules(ARegistry);
   RegisterDllExportRules(ARegistry);
   RegisterFileRules(ARegistry);
   RegisterFormRules(ARegistry);

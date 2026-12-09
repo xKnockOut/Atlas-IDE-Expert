@@ -85,6 +85,8 @@ type
     /// <summary>#909: Aktionszeile nur an Regelbefunden und nur mit hover.problemActions.</summary>
     [Test]
     procedure RuleFindingsOfferActions;
+    [Test]
+    procedure RuleFindingsOfferFalseAlarm;
     /// <summary>#54: Compilermeldung mit Katalogeintrag zeigt die Ursache und „Erklären“/„DocWiki“.</summary>
     [Test]
     procedure ExplainedMessagesShowCauseAndLinks;
@@ -100,6 +102,9 @@ type
     /// <summary>#896: Unit-Zyklus mit anklickbaren Units und „Graph zeigen“.</summary>
     [Test]
     procedure CycleUnitsAreLinks;
+    /// <summary>#2574: Ein Datenflussbefund mit Weg bietet „Pfad zeigen“ an, ohne Weg oder ohne Text nicht.</summary>
+    [Test]
+    procedure PathProblemOffersShowPath;
   end;
 
 implementation
@@ -110,6 +115,7 @@ uses
   Atlas.IDE.Editor.Hover.Contract.Rules,
   System.SysUtils,
   Atlas.Plugin.Style.Palette,
+  Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Hover.Contract.DebugValue,
@@ -892,6 +898,30 @@ begin
     TextsOf(mLayout, TAtlasHoverItemKind.Text)) > 0, TextsOf(mLayout, TAtlasHoverItemKind.Text));
 end;
 
+procedure THoverLayoutTests.RuleFindingsOfferFalseAlarm;
+var
+  mHoverView: TAtlasHoverView;
+  mHoverInput: TAtlasHoverInput;
+  mLayout: TAtlasHoverLayout;
+begin
+  mHoverView := View('');
+  mHoverView.Problems := [Finding(TAtlasProblemSeverity.Warning, 'Atlas', 'empty-routine', 'Leer', ''),
+    Finding(TAtlasProblemSeverity.Error, 'Atlas', '', 'Syntax', '')];
+  mHoverInput := Input(mHoverView, 460);
+  mHoverInput.Texts.Suppress := 'Unterdrücken';
+  mHoverInput.Texts.Configure := 'Einstellen';
+  mHoverInput.ProblemActions := True;
+  // Ohne Text (Modul fehlt oder Funktion aus): wie bisher unterdrücken (4) und einstellen (5).
+  Assert.AreEqual('0:4|0:5|', ActionCodes(Build(mHoverInput)));
+  mHoverInput.Texts.ReportFalseAlarm := 'Fehlalarm melden';
+  mLayout := Build(mHoverInput);
+  // Fehlalarm melden ist die Aktion 13 (nach „Pfad zeigen“, #2574); ein Syntaxfehler (ohne Regel, nicht zu
+  // unterdrücken) bekommt keinen Link.
+  Assert.AreEqual('0:4|0:5|0:13|', ActionCodes(mLayout));
+  Assert.IsTrue(Pos('Fehlalarm melden', TextsOf(mLayout, TAtlasHoverItemKind.Text)) > 0,
+    TextsOf(mLayout, TAtlasHoverItemKind.Text));
+end;
+
 procedure THoverLayoutTests.ExplainedMessagesShowCauseAndLinks;
 var
   mHoverView: TAtlasHoverView;
@@ -1120,6 +1150,65 @@ begin
   mHoverView.Problems := [mPlain, mCycle];
   mHoverInput.View := mHoverView;
   Assert.AreEqual('', Codes(Build(mHoverInput)));
+end;
+
+procedure THoverLayoutTests.PathProblemOffersShowPath;
+
+  function Step(ALine: Integer): TAtlasProblemStep;
+  begin
+    Result := Default(TAtlasProblemStep);
+    Result.Line := ALine;
+    Result.EndLine := ALine;
+    Result.Message := 'Schritt';
+  end;
+
+  function PathHits(const ALayout: TAtlasHoverLayout): Integer;
+  var
+    mHit: TAtlasHoverHit;
+    mProblem, mItem: Integer;
+    mAction: TAtlasHoverProblemAction;
+  begin
+    Result := 0;
+    for mHit in ALayout.Hits do
+    begin
+      if mHit.Kind = TAtlasHoverHitKind.ProblemAction then
+      begin
+        TAtlasHoverProblemActionCode.Decode(mHit.Index, mProblem, mAction, mItem);
+        if mAction = TAtlasHoverProblemAction.ShowPath then
+        begin
+          Inc(Result);
+        end;
+      end;
+    end;
+  end;
+
+var
+  mHoverView: TAtlasHoverView;
+  mProblem: TAtlasProblem;
+  mHoverInput: TAtlasHoverInput;
+begin
+  mProblem := Default(TAtlasProblem);
+  mProblem.Severity := TAtlasProblemSeverity.Warning;
+  mProblem.Source := 'Atlas';
+  mProblem.Code := 'use-after-free';
+  mProblem.Message := 'L wurde freigegeben';
+  mProblem.Path := [Step(3), Step(5), Step(8)];
+  mHoverView := View('');
+  mHoverView.Problems := [mProblem];
+  mHoverInput := Input(mHoverView, 600);
+  mHoverInput.Texts.ShowPath := 'Pfad zeigen';
+  Assert.AreEqual(1, PathHits(Build(mHoverInput)), 'ein Link „Pfad zeigen“ unter dem Befund');
+  mHoverInput.Texts.ShowPath := '';
+  Assert.AreEqual(0, PathHits(Build(mHoverInput)), 'ohne Text (problems.findingPath aus) kein Link');
+  mHoverInput.Texts.ShowPath := 'Pfad zeigen';
+  mProblem.Path := [Step(3)];
+  mHoverView.Problems := [mProblem];
+  mHoverInput.View := mHoverView;
+  Assert.AreEqual(0, PathHits(Build(mHoverInput)), 'ein einziger Schritt sagt nicht mehr als die Meldung');
+  mProblem.Path := nil;
+  mHoverView.Problems := [mProblem];
+  mHoverInput.View := mHoverView;
+  Assert.AreEqual(0, PathHits(Build(mHoverInput)), 'ohne Weg kein Link');
 end;
 
 initialization

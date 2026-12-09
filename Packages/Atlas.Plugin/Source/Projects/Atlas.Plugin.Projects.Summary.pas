@@ -60,6 +60,10 @@
 //                 "rules": ["release-debug-define", …],
 //                 "builds": [{"configuration": "Release", "platform": "Win64",
 //                             "version": "1.2.0.0", "at": "…"}, …]},
+//     "gate": {"overrides": [{"at": "…", "source": "gate", "branch": "main",
+//                             "commit": "a1b2c3d",
+//                             "kinds": [{"rule": "unused-uses", "count": 1}, …],
+//                             "reason": "Probe für den Absturz"}, …]},
 //     "ci": {"provider": "jenkins", "server": "https://ci.firma.de",
 //            "job": "team/kasse", "branch": "main", "attempt": "…",
 //            "error": "timeout", "at": "…", "number": 482,
@@ -127,6 +131,11 @@
 // Doppelte), "builds" je Konfiguration und Plattform die Version des letzten
 // erfolgreichen Release-Builds (Grundlage von „unveränderte Version“; auch
 // für die Schnellaktion „Öffnen und bauen“ #764).
+// "gate" sind die letzten Builds, die ein blockiertes Gate einmal mit Grund
+// übersteuert haben (#2639, höchstens TAtlasProjectGate.cMaxOverrides, der
+// neueste vorn): Zeit, "source" (gate, release oder delivery), Branch, Commit, die
+// Befundarten mit Zahl der Treffer und der Grund (eine Zeile, höchstens
+// TAtlasProjectGate.cMaxReasonLength Zeichen).
 // "ci" ist der letzte Abruf vom Build-Server (#763, Bereich Testergebnisse):
 // Anbieter, Server (nur Schema, Rechner und Port, nie Zugangsdaten), Job und
 // bei Multibranch der Branch, zu dem der Stand gehört; "attempt" der letzte
@@ -156,6 +165,7 @@ uses
 type
   TAtlasProjectLocation = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectLocation;
   TAtlasProjectVcs = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectVcs;
+  TAtlasProjectBuildReference = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectBuildReference;
   TAtlasProjectBuild = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectBuild;
   TAtlasProjectCheck = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectCheck;
   TAtlasMetricNumbers = Atlas.Plugin.Projects.Contract.Summary.TAtlasMetricNumbers;
@@ -176,6 +186,9 @@ type
   TAtlasProjectTests = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectTests;
   TAtlasProjectRelease = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectRelease;
   TAtlasProjectCi = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectCi;
+  TAtlasProjectGateKind = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectGateKind;
+  TAtlasProjectGateOverride = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectGateOverride;
+  TAtlasProjectGate = Atlas.Plugin.Projects.Summary.Sections.TAtlasProjectGate;
 
   TAtlasProjectSummary = Atlas.Plugin.Projects.Contract.Summary.TAtlasProjectSummary;
 
@@ -261,9 +274,9 @@ const
   // Bekannte Felder; alles andere übernimmt ToJson unverändert aus Raw.
   cTopKeys: array[0..16] of string = ('format', 'project', 'lastOpened', 'lastClosed', 'hidden', 'vcs', 'build',
     'check', 'rules', 'metrics', 'todos', 'baseline', 'trends', 'setup', 'tests', 'release', 'ci');
-  cVcsKeys: array[0..6] of string = ('at', 'kind', 'branch', 'revision', 'changed', 'ahead', 'behind');
-  cBuildKeys: array[0..9] of string = ('at', 'kind', 'configuration', 'platform', 'succeeded', 'errors', 'warnings',
-    'hints', 'durationMs', 'first');
+  cVcsKeys: array[0..7] of string = ('at', 'kind', 'branch', 'tags', 'revision', 'changed', 'ahead', 'behind');
+  cBuildKeys: array[0..10] of string = ('at', 'kind', 'configuration', 'platform', 'succeeded', 'errors', 'warnings',
+    'hints', 'durationMs', 'first', 'references');
   cCheckKeys: array[0..2] of string = ('at', 'errors', 'first');
   cRulesKeys: array[0..1] of string = ('at', 'newHits');
   cMetricsKeys: array[0..6] of string = ('at', 'files', 'methods', 'overLimits', 'average', 'maximum', 'exceeded');
@@ -554,6 +567,7 @@ begin
   Result.At := TAtlasProjectSummaries.TimeOf(TJsonRead.Text(ASection, 'at'));
   Result.Kind := LowerCase(TJsonRead.Text(ASection, 'kind'));
   Result.Branch := TJsonRead.Text(ASection, 'branch');
+  Result.Tags := TJsonRead.Text(ASection, 'tags');
   Result.Revision := TJsonRead.Text(ASection, 'revision');
   Result.Changed := TJsonRead.IntOr(ASection, 'changed', -1);
   Result.Ahead := TJsonRead.IntOr(ASection, 'ahead', -1);
@@ -579,6 +593,7 @@ begin
   Result.Hints := TJsonRead.IntOr(ASection, 'hints', 0);
   Result.DurationMs := TJsonRead.IntOr(ASection, 'durationMs', 0);
   Result.First := LocationOf(TJsonRead.Obj(ASection, 'first'));
+  Result.References := TAtlasSummarySections.ReferencesOf(ASection);
 end;
 
 /// <summary>Abschnitt "check"; Empty ohne Abschnitt.</summary>
@@ -637,6 +652,10 @@ begin
   begin
     Result.AddPair('branch', AVcs.Branch);
   end;
+  if AVcs.Tags <> '' then
+  begin
+    Result.AddPair('tags', AVcs.Tags);
+  end;
   if AVcs.Revision <> '' then
   begin
     Result.AddPair('revision', AVcs.Revision);
@@ -665,6 +684,10 @@ begin
   if not ABuild.First.IsEmpty then
   begin
     Result.AddPair('first', LocationJson(ABuild.First));
+  end;
+  if Length(ABuild.References) > 0 then
+  begin
+    Result.AddPair('references', TAtlasSummarySections.ReferencesJson(ABuild.References, AOriginal));
   end;
   KeepUnknown(Result, AOriginal, cBuildKeys);
 end;
@@ -785,6 +808,10 @@ begin
   if ASummary.Release.Known then
   begin
     ARoot.AddPair('release', TAtlasSummarySections.ReleaseJson(ASummary.Release, TJsonRead.Obj(AOriginal, 'release')));
+  end;
+  if ASummary.Gate.Known then
+  begin
+    ARoot.AddPair('gate', TAtlasSummarySections.GateJson(ASummary.Gate, TJsonRead.Obj(AOriginal, 'gate')));
   end;
   if ASummary.Ci.Known then
   begin
@@ -933,6 +960,7 @@ begin
     ASummary.Setup := TAtlasSummarySections.SetupOf(TJsonRead.Obj(mRoot, 'setup'));
     ASummary.Tests := TAtlasSummarySections.TestsOf(TJsonRead.Obj(mRoot, 'tests'));
     ASummary.Release := TAtlasSummarySections.ReleaseOf(TJsonRead.Obj(mRoot, 'release'));
+    ASummary.Gate := TAtlasSummarySections.GateOf(TJsonRead.Obj(mRoot, 'gate'));
     ASummary.Ci := TAtlasSummarySections.CiOf(TJsonRead.Obj(mRoot, 'ci'));
     Result := True;
   finally

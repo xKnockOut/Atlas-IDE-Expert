@@ -162,6 +162,16 @@ begin
     begin
       TAtlasRuleActions.Disable(ARule);
     end;
+  Result.ReportFalseAlarm :=
+    procedure(AFileName: string; AProblem: TAtlasProblem)
+    begin
+      TAtlasRuleActions.ReportFalseAlarm(TAtlasRuleActions.Place(AFileName, AProblem));
+    end;
+  Result.CanReportFalseAlarm :=
+    function: Boolean
+    begin
+      Result := TAtlasRuleActions.CanReportFalseAlarm;
+    end;
 end;
 
 /// <summary>Sammelkorrektur (#1352) eines laufenden Moduls; nil ohne.</summary>
@@ -172,6 +182,21 @@ begin
   for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasBulkFixer) do
   begin
     if Supports(mItem, IAtlasBulkFixer, Result) then
+    begin
+      Exit;
+    end;
+  end;
+  Result := nil;
+end;
+
+/// <summary>Sichere Korrektur einer Compilermeldung (#2618) eines laufenden Moduls; nil ohne.</summary>
+function ProblemsCompilerFixer: IAtlasCompilerFixer;
+var
+  mItem: IInterface;
+begin
+  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasCompilerFixer) do
+  begin
+    if Supports(mItem, IAtlasCompilerFixer, Result) then
     begin
       Exit;
     end;
@@ -205,6 +230,7 @@ begin
   mHooks.OpenUrl := OpenWebUrl;
   mHooks.Rules := ProblemsRuleHooks;
   mHooks.BulkFixer := ProblemsBulkFixer;
+  mHooks.CompilerFixer := ProblemsCompilerFixer;
   mHooks.IdeErrorsEnabled := ProblemsIdeErrorsEnabled;
   TAtlasIdeProblems.Start(mHooks);
   ProblemsWindowRunning := True;

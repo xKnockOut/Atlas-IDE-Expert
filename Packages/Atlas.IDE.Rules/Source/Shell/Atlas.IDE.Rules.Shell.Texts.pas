@@ -11,11 +11,12 @@ interface
 type
   TAtlasRulesShellTextId = (
     BaselineUpdateCommand, DfmRulesFormCommand, DfmRulesProjectCommand, DfmRulesGroupCommand,
-    CompilerBaselineCommand, SettingsBaselineUpdate, SettingsDfmPropertyRules, SettingsFixBulk, RulesGlobalNote,
+    CompilerBaselineCommand, SettingsBaselineUpdate, SettingsDfmPropertyRules, SettingsFixBulk,
+    SettingsFixCompilerBulk, RulesGlobalNote,
     RulesProfilesNode, RulesProfilesText, ServerPageBaselineDelete, ServerPageBaselineDeleteConfirm,
     ServerPageBaselineUpdate, ServerPageSuppressionsRefresh, ServerPageSuppressionsTitle, RulesProjectButton,
     RulesGlobalButton, ServerPageBaselineTitle, RulesGalleryCustomRule, RulesGalleryCustomRuleHint,
-    SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName);
+    SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName, SettingsReportFalseAlarm);
 
   TAtlasRulesShellStrings = class
   public
@@ -40,6 +41,7 @@ const
      'Befehl „Baseline des Projekts aktualisieren“ in der Befehlspalette',
      'Befehle „Eigenschaftsregeln anwenden“ in der Befehlspalette',
      'Sammelkorrektur im Fenster Atlas-Prüfung („Alle sicheren Treffer korrigieren …“)',
+     'Sichere Korrekturen für Compilermeldungen im Fenster Atlas-Prüfung (Glühbirne, „Alle sicheren Compilerkorrekturen anwenden …“)',
      'Die Prüfregeln stehen im Projekt (atlas.json) und für alle Projekte in settings.json, je Gruppe mit Hauptschalter; atlas.json übersteuert je Regel.',
      'Profile und Baseline',
      'Profil, eigene Profile, Mindestkonfidenz und die Regeln des Projekts stehen in atlas.json des aktiven Projekts. Die Baseline hält bekannte Befunde fest, damit nur neue gemeldet werden.',
@@ -56,7 +58,8 @@ const
      'welche anderen nicht verwenden dürfen) und öffnet den Regel-Editor dazu.',
      'Marke „Wer gibt das frei?“ an jedem Create',
      'Nur Problemfälle zeigen',
-     'Prüfregeln'),
+     'Prüfregeln',
+     '„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover'),
     ('Update project baseline',
      'Apply property rules: form',
      'Apply property rules: project',
@@ -65,6 +68,7 @@ const
      'Command "Update project baseline" in the command palette',
      'Commands “Apply property rules” in the command palette',
      'Bulk fix in the Atlas check window ("Fix all safe findings …")',
+     'Safe fixes for compiler messages in the Atlas check window (light bulb, "Apply all safe compiler fixes …")',
      'Rules are set per project (atlas.json) and for all projects (settings.json), with a master switch per group; atlas.json overrides per rule.',
      'Profiles and baseline',
      'Profile, custom profiles, minimum confidence and the project''s rules live in the active project''s atlas.json. The baseline records known findings so that only new ones are reported.',
@@ -81,7 +85,8 @@ const
      'which others) and opens the rule editor for it.',
      '“Who frees this?” mark on every Create',
      'Show problem cases only',
-     'Check rules'));
+     'Check rules',
+     '“Report false alarm …” in the Atlas check window and in the finding hover'));
 
 { TAtlasRulesShellStrings }
 

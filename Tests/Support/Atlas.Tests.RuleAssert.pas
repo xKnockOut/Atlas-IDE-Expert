@@ -63,6 +63,8 @@ type
     /// <summary>Positiver Testfall: genau ACount Treffer.</summary>
     class procedure Reports(ARule: IRule; const ASource: string); overload; static;
     class procedure Reports(ARule: IRule; const ASource: string; ACount: Integer); overload; static;
+    /// <summary>Anzahl der Treffer von ARule in ASource.</summary>
+    class function FindingCount(ARule: IRule; const ASource: string): Integer; static;
     /// <summary>Negativer Testfall: kein Treffer.</summary>
     class procedure Silent(ARule: IRule; const ASource: string); static;
     /// <summary>Treffer aller ARules in einem Lauf der Engine (gemeinsamer Ableitungscache).</summary>
@@ -431,6 +433,15 @@ class procedure TRuleAssert.Reports(ARule: IRule; const ASource: string; ACount:
 begin
   Assert.AreEqual(ACount, Integer(Length(Findings(ARule, ASource))),
     'Treffer von ' + ARule.Descriptor.Id);
+end;
+
+class function TRuleAssert.FindingCount(ARule: IRule; const ASource: string): Integer;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := Findings(ARule, ASource);
+  Result := Length(mFound);
+  mFound := nil;
 end;
 
 class procedure TRuleAssert.Silent(ARule: IRule; const ASource: string);

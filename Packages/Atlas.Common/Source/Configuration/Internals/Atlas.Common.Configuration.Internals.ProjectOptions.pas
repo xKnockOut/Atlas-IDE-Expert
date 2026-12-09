@@ -31,7 +31,7 @@ type
     TestUnitsProjectMustBeA, AllowedAreContainsNotContainsEmpty, AllowedAreAutoPromptAnd, ExcludeMustBeAList,
     UnknownEntryInAProperty, APropertyRuleNeedsClass, ThisConditionNeedsAValue, APropertyRuleMustBe,
     DfmPropertyRulesMustBeAList, UnknownSeverityAllowedOffHint, ApprovalFolderMustNotBeEmpty,
-    UnknownPlaceholderInTestUnitsFolder);
+    UnknownPlaceholderInTestUnitsFolder, BenchmarkCategoryMustNotBeEmpty);
 
 const
   cTexts: array[TProjectOptionsText] of TAtlasText = (
@@ -60,7 +60,8 @@ const
      En: 'Unknown severity "%s"; allowed: off, hint, info, warning, error'),
     (De: '"approvalFolder" darf nicht leer sein'; En: '"approvalFolder" must not be empty'),
     (De: '"testUnits.folder" kennt nur die Platzhalter {path} und {namespace}';
-     En: '"testUnits.folder" only knows the placeholders {path} and {namespace}'));
+     En: '"testUnits.folder" only knows the placeholders {path} and {namespace}'),
+    (De: '"tests.benchmark.category" darf nicht leer sein'; En: '"tests.benchmark.category" must not be empty'));
 
 {$SCOPEDENUMS OFF}
 
@@ -239,9 +240,21 @@ begin
   // compiler.ideCommand ist entfallen (#1904); ein solcher Eintrag in älteren Dateien wird ohne Meldung übergangen.
 end;
 
+/// <summary>compiler.trapCatalog (#2618): Pfad der Datei mit den Fallen des Projekts; leer schaltet sie ab.</summary>
+procedure ReadTrapCatalog(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mText: string;
+begin
+  if AReader.ExpectString(AValue, AKey, mText) then
+  begin
+    ASettings.Compiler.TrapCatalog := Trim(mText);
+  end;
+end;
+
 const
-  cCompilerMembers: array[0..1] of TMemberOption = ((Key: 'backend'; Read: ReadCompilerBackend),
-    (Key: 'ideCommand'; Read: IgnoreIdeCommand));
+  cCompilerMembers: array[0..2] of TMemberOption = ((Key: 'backend'; Read: ReadCompilerBackend),
+    (Key: 'ideCommand'; Read: IgnoreIdeCommand), (Key: 'trapCatalog'; Read: ReadTrapCatalog));
 
 procedure ReadCompiler(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin
@@ -283,9 +296,85 @@ begin
   end;
 end;
 
+/// <summary>tests.benchmark.category (#2622): Kategorie der Benchmark-Tests; leer bleibt die Vorgabe.</summary>
+procedure ReadBenchmarkCategory(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mText: string;
+begin
+  if not AReader.ExpectString(AValue, AKey, mText) then
+  begin
+    Exit;
+  end;
+  if Trim(mText) = '' then
+  begin
+    AReader.ReportNode(AValue, cTexts[TProjectOptionsText.BenchmarkCategoryMustNotBeEmpty].Text);
+  end
+  else
+  begin
+    ASettings.Tests.BenchmarkCategory := Trim(mText);
+  end;
+end;
+
 const
-  cTestsMembers: array[0..1] of TMemberOption = ((Key: 'affectedDepth'; Read: ReadAffectedDepth),
-    (Key: 'approvalFolder'; Read: ReadApprovalFolder));
+  cBenchmarkMembers: array[0..0] of TMemberOption = ((Key: 'category'; Read: ReadBenchmarkCategory));
+
+procedure ReadBenchmark(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+begin
+  AReader.ReadObject(AValue, 'tests.benchmark', [], cBenchmarkMembers, ASettings);
+end;
+
+/// <summary>tests.traces.folders (#2625): Ordner der Spurensuche.</summary>
+procedure ReadTracesFolders(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mItems: TArray<string>;
+begin
+  if AReader.ParseStrings(AValue, 'tests.traces.' + AKey, mItems) then
+  begin
+    ASettings.Tests.TracesFolders := mItems;
+  end;
+end;
+
+/// <summary>tests.traces.registry (#2625): Registry-Schlüssel der Spurensuche.</summary>
+procedure ReadTracesRegistry(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mItems: TArray<string>;
+begin
+  if AReader.ParseStrings(AValue, 'tests.traces.' + AKey, mItems) then
+  begin
+    ASettings.Tests.TracesRegistry := mItems;
+  end;
+end;
+
+/// <summary>tests.traces.allow (#2625): erlaubte Orte.</summary>
+procedure ReadTracesAllow(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mItems: TArray<string>;
+begin
+  if AReader.ParseStrings(AValue, 'tests.traces.' + AKey, mItems) then
+  begin
+    ASettings.Tests.TracesAllow := mItems;
+  end;
+end;
+
+const
+  cTracesMembers: array[0..2] of TMemberOption = ((Key: 'folders'; Read: ReadTracesFolders),
+    (Key: 'registry'; Read: ReadTracesRegistry), (Key: 'allow'; Read: ReadTracesAllow));
+
+procedure ReadTraces(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+begin
+  AReader.ReadObject(AValue, 'tests.traces', [], cTracesMembers, ASettings);
+end;
+
+const
+  cTestsMembers: array[0..3] of TMemberOption = ((Key: 'affectedDepth'; Read: ReadAffectedDepth),
+    (Key: 'approvalFolder'; Read: ReadApprovalFolder), (Key: 'benchmark'; Read: ReadBenchmark),
+    (Key: 'traces'; Read: ReadTraces));
 
 procedure ReadTests(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin

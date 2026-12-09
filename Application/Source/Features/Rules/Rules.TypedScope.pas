@@ -36,6 +36,9 @@ type
     function Text(ANode: TSyntaxNode): string;
     /// <summary>Index des ersten Tokens, das bei APosition oder dahinter beginnt.</summary>
     function TokenAtPosition(const APosition: TTextPosition): Integer;
+    /// <summary>Bedingungspfad der Stelle ANode (Zweige von {$IFDEF} … {$ELSE}, siehe TConditionalBranches); '' ohne
+    /// bedingte Übersetzung. Zwei Stellen mit gleichem Pfad werden immer zusammen übersetzt.</summary>
+    function PathOf(ANode: TSyntaxNode): string;
     /// <summary>Wird die Deklaration ASymbol immer übersetzt, wenn ANode übersetzt wird?</summary>
     function DeclarationSure(const ASymbol: TResolvedSymbol; ANode: TSyntaxNode): Boolean;
     /// <summary>Deklaration und Typ von ANode wie TNameResolver.NodeType, aber nur bei sicher bekanntem Typ und
@@ -164,6 +167,11 @@ begin
     end;
   end;
   Result := mLow;
+end;
+
+function TTypedScope.PathOf(ANode: TSyntaxNode): string;
+begin
+  Result := TConditionalBranches.PathAt(FPaths, TokenFrom(FTokens, ANode.StartOffset));
 end;
 
 function TTypedScope.DeclarationSure(const ASymbol: TResolvedSymbol; ANode: TSyntaxNode): Boolean;

@@ -51,6 +51,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
@@ -63,6 +64,7 @@ begin
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Global, TConfigurationScopes.ScopeOf('index.projectGroup'));
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Project, TConfigurationScopes.ScopeOf('index.exclude'));
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Global, TConfigurationScopes.ScopeOf('memoryBudgetMb'));
+  Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Global, TConfigurationScopes.ScopeOf('checkThreads'));
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Global,
     TConfigurationScopes.ScopeOf('hints.xmlDocFull'), 'erbt von hints');
   Assert.AreEqual<TConfigurationScope>(TConfigurationScope.Both,
@@ -86,9 +88,9 @@ begin
   begin
     for mProjectPath in cProjectSettingPaths do
     begin
-      // rules, tasks (#900), excludeTests und format (x-scope "both") stehen absichtlich in beiden Listen.
-      if (mGlobalPath = mProjectPath) and ((mGlobalPath = 'rules') or (mGlobalPath = 'tasks') or
-        (mGlobalPath = 'excludeTests') or (mGlobalPath = 'format')) then
+      // rules, tasks (#900), excludeTests, format und sbom (#3614; x-scope "both") stehen absichtlich in beiden
+      // Listen.
+      if (mGlobalPath = mProjectPath) and MatchStr(mGlobalPath, ['rules', 'tasks', 'excludeTests', 'format', 'sbom']) then
       begin
         Continue;
       end;
