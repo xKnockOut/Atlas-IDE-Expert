@@ -113,6 +113,7 @@ begin
     TFlagOption.Create('searchPaths', ASettings.IndexSearchPaths),
     TFlagOption.Create('libraryPaths', ASettings.IndexLibraryPaths),
     TFlagOption.Create('usages', ASettings.IndexUsages),
+    TFlagOption.Create('coverage', ASettings.IndexCoverage),
     TFlagOption.Create('removeOrphans', ASettings.IndexRemoveOrphans)], cIndexMembers, ASettings);
 end;
 
@@ -122,6 +123,7 @@ begin
   ATarget.IndexSearchPaths := ASource.IndexSearchPaths;
   ATarget.IndexLibraryPaths := ASource.IndexLibraryPaths;
   ATarget.IndexUsages := ASource.IndexUsages;
+  ATarget.IndexCoverage := ASource.IndexCoverage;
   ATarget.IndexExclude := ASource.IndexExclude;
   ATarget.IndexRemoveOrphans := ASource.IndexRemoveOrphans;
   ATarget.IndexCacheMaxAgeDays := ASource.IndexCacheMaxAgeDays;

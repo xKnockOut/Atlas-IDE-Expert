@@ -44,6 +44,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Gaps,
   Atlas.Common.Index.Cache;
 
 type
@@ -131,6 +132,9 @@ type
     FCache: TIndexCacheEntries;
     // Von EnsureUnit aus Anfrage-Threads genutzt.
     FFailedUnits: TIndexKeySet;
+    // Gründe fehlender Units (#2993): die des Index, nil bei einem Index ohne sie.
+    FGaps: IIndexGaps;
+    FGapProbe: TUnitGapProbe;
     // Dateien, die gerade ein Thread liest.
     FInFlight: TIndexKeySet;
     FIncludePaths: TArray<string>;
@@ -138,6 +142,9 @@ type
     FUsages: Boolean;
     FOnProjectDone: TIndexStageDone;
     function WantsUsages(ALibrary: Boolean): Boolean;
+    /// <summary>Hält fest, warum AUnitName nicht in den Index kam (#2993): AFound = der Auflöser fand eine Datei, sie
+    /// ließ sich aber nicht lesen; sonst fragt es die Probe.</summary>
+    procedure NoteGap(const AUnitName: string; AFound: Boolean);
     /// <summary>Taugt der Cache-Eintrag? AMiss nennt bei False den Grund.</summary>
     function CacheFits(const AEntry: TIndexCacheEntry; ALibrary: Boolean; out AMiss: TIndexCacheMiss): Boolean;
     function FromCache(const AEntry: TIndexCacheEntry; ALibrary: Boolean; out AUnit: TUnitIndex): Boolean;
@@ -194,6 +201,8 @@ type
     property IncludePaths: TArray<string> read FIncludePaths write FIncludePaths;
     /// <summary>Verwendungen der Bezeichner in Projekt-Units erfassen (#492); Standard aus.</summary>
     property Usages: Boolean read FUsages write FUsages;
+    /// <summary>Ordnet eine Unit, die der Auflöser nicht findet, einem Grund zu (#2993); nil = nicht auf den Pfaden.</summary>
+    property GapProbe: TUnitGapProbe read FGapProbe write FGapProbe;
     /// <summary>Verwendungen einer Unit frisch aus der Datei (ausgelagert und nicht im Cache).</summary>
     function ReadUsages(const AFileName: string; out AUsages: TArray<TIndexUsage>): Boolean;
     /// <summary>Ordner der Delphi-Installation (BDS-Ordner) samt Unterordnern.
@@ -500,6 +509,7 @@ begin
   FCache := TIndexCacheEntries.Create;
   FFailedUnits := TIndexKeySet.Create;
   FInFlight := TIndexKeySet.Create;
+  Supports(AIndex, IIndexGaps, FGaps);
 end;
 
 destructor TIndexBuilder.Destroy;
@@ -513,6 +523,30 @@ end;
 function TIndexBuilder.WantsUsages(ALibrary: Boolean): Boolean;
 begin
   Result := FUsages and not ALibrary;
+end;
+
+procedure TIndexBuilder.NoteGap(const AUnitName: string; AFound: Boolean);
+var
+  mGap: TIndexGap;
+begin
+  if FGaps = nil then
+  begin
+    Exit;
+  end;
+  if AFound then
+  begin
+    mGap := TIndexGap.Make(AUnitName, TIndexGapReason.ParseError);
+  end
+  else if Assigned(FGapProbe) then
+  begin
+    mGap := FGapProbe(AUnitName);
+  end
+  else
+  begin
+    mGap := TIndexGap.Make(AUnitName, TIndexGapReason.NotOnPaths);
+  end;
+  mGap.UnitName := AUnitName;
+  FGaps.Note(mGap);
 end;
 
 function TIndexBuilder.CacheFits(const AEntry: TIndexCacheEntry; ALibrary: Boolean;
@@ -743,6 +777,7 @@ begin
   Inc(AResult.ResolveMs, mWatch.ElapsedMilliseconds);
   if mFileName = '' then
   begin
+    NoteGap(AName, False);
     Exit(False);
   end;
   // Unter anderem Namen schon im Index, z. B. "Forms" als Vcl.Forms aus einem anderen Projekt
@@ -756,6 +791,7 @@ begin
     end;
     if not (IndexFile(mFileName, True, AResult) and FIndex.FindFile(mFileName, mExisting)) then
     begin
+      NoteGap(AName, True);
       Exit(False);
     end;
   end;
@@ -947,6 +983,7 @@ begin
   if not Result then
   begin
     FFailedUnits.Add(AUnitName);
+    NoteGap(AUnitName, mFileName <> '');
   end;
 end;
 

@@ -1,0 +1,5 @@
+### Neu
+- Lücken im Index sichtbar (#2993, `index.coverage`, Vorgabe an): Fehlt eine Unit aus einer `uses`-Liste im Index (nicht auf den Suchpfaden, nur als `.dcu`, durch `index.exclude` ausgeschlossen, Parserfehler), schweigen sechs Prüfregeln dort oder prüfen nur teilweise (`unresolved-identifier`, `unresolved-type`, `unresolved-attribute`, `overload-resolution`, `type-kind-required`, `xmldoc-mismatch`). Das MCP-Werkzeug `get_index_coverage` und `AtlasServer --check <Ziel> --index-coverage [<Datei>]` nennen je Lücke den Grund, die Units, die sie einbinden, und die betroffenen Regeln (Text, Markdown, JSON); `get_diagnostics` und `check_code` hängen einen Hinweis an, wenn für die geprüfte Unit etwas fehlt. Im Statusfeld steht „Index: 3 Units fehlen“ (neutral, Klick öffnet „Atlas-Einrichtung“), dort zeigt die achte Prüfung die Liste samt Gründen unter „Warum?“.
+
+### Geändert
+- `index.exclude` gilt jetzt auch für Units, die der Index nur über `uses` erreicht (bisher nur für Dateien der Suchpfade): Eine ausgeschlossene Unit fehlt im Index und erscheint in den Index-Lücken mit dem Grund „ausgeschlossen“.

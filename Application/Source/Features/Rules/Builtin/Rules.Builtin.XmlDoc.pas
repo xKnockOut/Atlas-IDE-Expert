@@ -48,10 +48,11 @@ const
   cXmlDocMismatchRuleId = 'xmldoc-mismatch';
 
 type
-  TXmlDocMismatchRule = class(TInterfacedObject, IRule)
+  TXmlDocMismatchRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
     function Descriptor: TRuleDescriptor;
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    function IndexDependency: TRuleIndexDependency;
   end;
 
 procedure RegisterXmlDocRules(const ARegistry: TRuleRegistry);
@@ -1189,6 +1190,11 @@ function TXmlDocMismatchRule.Descriptor: TRuleDescriptor;
 begin
   Result := TRuleDescriptor.Create(cXmlDocMismatchRuleId, TRuleSeverity.Hint,
     cTexts[TXmlDocText.Title].Text);
+end;
+
+function TXmlDocMismatchRule.IndexDependency: TRuleIndexDependency;
+begin
+  Result := TRuleIndexDependency.Partial;
 end;
 
 procedure TXmlDocMismatchRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
