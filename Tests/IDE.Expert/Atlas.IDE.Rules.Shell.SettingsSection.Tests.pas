@@ -119,12 +119,14 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'RuleChecksEnabled').Checked, 'Modulschalter');
     Assert.IsTrue(CheckOf(mPage, 'FixBulk').Checked, 'Sammelkorrektur standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked, 'Fehlalarm melden standardmäßig an');
+    Assert.IsTrue(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen standardmäßig an (#2631)');
     Assert.IsTrue(CheckOf(mPage, 'BaselineUpdate').Checked);
     Assert.IsTrue(CheckOf(mPage, 'DfmPropertyRules').Checked);
     Assert.IsFalse(CheckOf(mPage, 'OwnershipHints').Checked, '„Wer gibt das frei?“ standardmäßig aus (#1877)');
     Assert.IsFalse(CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked);
     CheckOf(mPage, 'FixBulk').Checked := False;
     CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked := False;
+    CheckOf(mPage, 'FixCompilerBulk').Checked := False;
     CheckOf(mPage, 'OwnershipHints').Checked := True;
     CheckOf(mPage, 'OwnershipHintsOnlyProblems').Checked := True;
     CheckOf(mPage, 'BaselineUpdate').Checked := False;
@@ -133,6 +135,7 @@ begin
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.FixBulk, 'Sammelkorrektur gespeichert');
     Assert.IsFalse(mSaved.ProblemsReportFalseAlarm, 'Fehlalarm melden gespeichert');
+    Assert.IsFalse(mSaved.FixCompilerBulk, 'Compilerkorrekturen gespeichert');
     Assert.IsFalse(mSaved.BaselineUpdate);
     Assert.IsFalse(mSaved.DfmPropertyRules);
     Assert.IsTrue(mSaved.OwnershipHints, 'editor.ownershipHints gespeichert');
@@ -142,6 +145,7 @@ begin
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'FixBulk').Checked, 'Sammelkorrektur geladen');
     Assert.IsFalse(CheckOf(mPage, 'ProblemsReportFalseAlarm').Checked, 'Fehlalarm melden geladen');
+    Assert.IsFalse(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen geladen');
     Assert.IsFalse(CheckOf(mPage, 'BaselineUpdate').Checked);
     Assert.IsTrue(CheckOf(mPage, 'DfmPropertyRules').Checked);
     Assert.IsTrue(CheckOf(mPage, 'OwnershipHints').Checked, 'editor.ownershipHints geladen');

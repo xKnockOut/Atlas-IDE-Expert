@@ -68,10 +68,21 @@ Einstellungen: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.tra
 | H2077 | entfernt eine wirkungslose Zuweisung (ein Aufruf bleibt) |
 | W1035 | fügt `Result := Default(T);` ein |
 | W1057/W1058 | setzen eine explizite String-Umwandlung |
+| E2003/E2018 `TMonitor` | schreibt `System.TMonitor`, wenn `Vcl.Forms` den Namen verdeckt |
+| W1010 | ergänzt `override` bzw. `reintroduce` an der Methode |
 
 „Alle in der Datei beheben“ in einem Rückgängig-Schritt.
 
 Einstellungen: `refactoring.compilerFixes`
+
+### Sichere Korrekturen für alle Compilermeldungen
+
+- In „Atlas-Prüfung“ trägt eine Compilermeldung mit genau einer Korrektur ohne Wahl eine Glühbirne vor dem Meldungstext; Atlas fragt den Server nach dem letzten Build einmal für alle Meldungen (`atlas.server.fixCompilerMessages`), gelesen werden nur die Dateien der Meldungen.
+- „Sichere Korrektur anwenden …“ im Kontextmenü korrigiert die Meldung, „Alle sicheren Treffer von H2443 korrigieren …“ alle Meldungen derselben Nummer in allen Dateien. Beides zeigt zuerst die Änderungen je Datei als Diff (Dateien abwählbar), ein Rückgängig-Schritt je Datei, ein Satz im Änderungsprotokoll.
+- „Sicher“ heißt: genau eine Korrektur ohne Wahl. Meldungen mit mehreren Möglichkeiten (etwa E2003 mit mehreren Units) bleiben für „Erklären“ und die Auswahl im Editor. Gleiche Änderungen gelten einmal, zwei Einträge in dieselbe `uses`-Liste werden hintereinander gesetzt; eine Datei, die dadurch einen Syntaxfehler bekäme, wird verworfen.
+- Die Zeile einer Meldung wird auch gefunden, wenn die Datei sich seit dem Build verschoben hat.
+
+Einstellungen: `fix.compilerBulk`
 
 ### Unit nicht gefunden
 

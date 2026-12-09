@@ -887,6 +887,7 @@ begin
   ASettings.ProblemsLiveDelayMs := 900;
   ASettings.FixBulk := False;
   ASettings.ProblemsReportFalseAlarm := False;
+  ASettings.FixCompilerBulk := False;
   ASettings.HoverProblemActions := False;
   ASettings.ProblemsMessageList := True;
   ASettings.ProblemsCompilerMerge := 'both';
@@ -911,6 +912,7 @@ begin
   Assert.AreEqual(900, ALoaded.ProblemsLiveDelayMs);
   Assert.IsFalse(ALoaded.FixBulk);
   Assert.IsFalse(ALoaded.ProblemsReportFalseAlarm);
+  Assert.IsFalse(ALoaded.FixCompilerBulk);
   Assert.IsFalse(ALoaded.HoverProblemActions);
   Assert.AreEqual('both', ALoaded.ProblemsCompilerMerge);
   Assert.IsFalse(ALoaded.ProblemsShowCompilerCode);
@@ -967,6 +969,7 @@ begin
   Assert.AreEqual($C050, mSettings.ProblemsWindowKey, 'Strg+Alt+P');
   Assert.IsTrue(mSettings.FixBulk, 'Sammelkorrektur (#1352) an');
   Assert.IsTrue(mSettings.ProblemsReportFalseAlarm, 'Fehlalarm melden (#2604) an');
+  Assert.IsTrue(mSettings.FixCompilerBulk, 'Compilerkorrekturen (#2631) an');
   Assert.IsTrue(mSettings.HoverProblemActions);
   Assert.IsFalse(mSettings.ProblemsMessageList, 'Meldungsfenster-Gruppe seit dem Prüffenster aus');
   // Gruppe „Compiler vorab“ (#1024).
