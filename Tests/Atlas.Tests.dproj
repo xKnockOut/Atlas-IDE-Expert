@@ -299,6 +299,8 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.RuntimeReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.TestCases.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.BoundaryCases.Protocol.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.MutantCases.Tests.pas"/>
+        <DCCReference Include="Application\Features\Editing\Editing.MutantCases.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Mutants.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Branches.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.TestProfile.Tests.pas"/>
@@ -1094,6 +1096,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Parts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreValues.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Exchange.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Memory.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.ServerEdits.Tests.pas"/>
@@ -1287,6 +1290,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Completion.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Debug.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.StickyScroll.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.UnitSearch.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.General.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Highlighting.pas"/>
@@ -2121,6 +2125,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationReach.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutationReachTexts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationReachTexts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutantSuggestTexts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutantSuggestTexts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutantSuggest.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutantSuggest.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.MutationFlow.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.MutationFlow.Tests.pas"/>
@@ -2469,6 +2477,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.PipelineSettings.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.GateBranches.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.GateBranches.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.SourceInfoProject.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.SourceInfoProject.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Projects.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Projects.Recording.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Generate\Atlas.IDE.Base.Core.Generate.Gallery.pas"/>
@@ -3424,6 +3434,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Delivery.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.pas"/>
@@ -3970,6 +3982,8 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.TestUnits.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.TestFromDebug.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.BoundaryCases.Protocol.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MutantCases.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Editing.MutantCases.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.BoundaryTests.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.SuggestConst.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Editing.VarBlock.pas"/>

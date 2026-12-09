@@ -90,7 +90,6 @@ type
     function NewShadowProject: IAtlasMutationShadowProject;
     procedure StartFlow(const AJobs: TArray<TAtlasMutationJob>; const AReaches: TArray<TAtlasMutationReach>);
     procedure FlowNote(const ANote: TAtlasMutationNote);
-    procedure SayIfAny(const AText: string);
     procedure FlowEnded(AEnd: TAtlasMutationEnd);
     procedure StopWith(const AText: string);
     procedure Remember;
@@ -105,6 +104,9 @@ type
     destructor Destroy; override;
     /// <summary>Lauf für AScope im oberen Editor starten.</summary>
     procedure Start(AScope: TAtlasMutationScope);
+    /// <summary>Lauf für AScope in der Datei AFileName ab Zeile ALine (ab 0) starten, auch wenn sie nicht oben
+    /// liegt (nach „Test vorschlagen“, #2406).</summary>
+    procedure StartAt(AScope: TAtlasMutationScope; const AFileName: string; ALine: Integer);
     /// <summary>Laufenden Mutationslauf nach dem aktuellen Schritt beenden.</summary>
     procedure Cancel;
     function Running: Boolean;
@@ -134,6 +136,7 @@ uses
   Atlas.IDE.Tests.Testing.CoveredBy,
   Atlas.IDE.Tests.Testing.CoverageMarks,
   Atlas.IDE.Tests.Testing.MutationReachTexts,
+  Atlas.IDE.Tests.Testing.GutterTarget,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Files.Service,
@@ -144,25 +147,6 @@ uses
 function ProjectName(const AFileName: string): string;
 begin
   Result := ChangeFileExt(ExtractFileName(AFileName), '');
-end;
-
-/// <summary>Datei und Zeile (ab 0) im oberen Editor: zuletzt rechts geklickte Zeile der Rinne, sonst der Cursor.
-/// False ohne Unit.</summary>
-function TopUnit(out AFileName: string; out ALine: Integer): Boolean;
-var
-  mCursor: Integer;
-begin
-  if not TAtlasTestsHost.Ide.TopEditor(AFileName, mCursor) or not SameText(ExtractFileExt(AFileName), '.pas') then
-  begin
-    AFileName := '';
-    ALine := -1;
-    Exit(False);
-  end;
-  if not TAtlasTestsHost.TakeGutterLine(AFileName, ALine) then
-  begin
-    ALine := mCursor;
-  end;
-  Result := True;
 end;
 
 /// <summary>Rückruf der Projektwahl, solange der Lauf lebt.</summary>
@@ -554,15 +538,11 @@ begin
   end
   else if ANote.Kind = TAtlasMutationNoteKind.Finished then
   begin
-    SayIfAny(TAtlasMutationReachStrings.SavingLine(ANote));
-  end;
-end;
-
-procedure TAtlasIdeMutationRun.SayIfAny(const AText: string);
-begin
-  if AText <> '' then
-  begin
-    FOutput.Say(AText);
+    mText := TAtlasMutationReachStrings.SavingLine(ANote);
+    if mText <> '' then
+    begin
+      FOutput.Say(mText);
+    end;
   end;
 end;
 
@@ -599,9 +579,19 @@ begin
     FOutput.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationBusy));
     Exit;
   end;
-  if not TopUnit(mFileName, mLine) then
+  if not TAtlasGutterTarget.TopUnit(mFileName, mLine) then
   begin
     FOutput.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationNoUnit));
+    Exit;
+  end;
+  StartAt(AScope, mFileName, mLine);
+end;
+
+procedure TAtlasIdeMutationRun.StartAt(AScope: TAtlasMutationScope; const AFileName: string; ALine: Integer);
+begin
+  if FState.Active or FTests.Busy then
+  begin
+    FOutput.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationBusy));
     Exit;
   end;
   if TAtlasTestsHost.ActiveSession = nil then
@@ -611,9 +601,9 @@ begin
   end;
   FState := Default(TState);
   FState.Scope := AScope;
-  FState.FileName := mFileName;
-  FState.Line := mLine;
-  FTests.ResolveProject(mFileName, ChosenProc(Self, FAlive, FAliveRef));
+  FState.FileName := AFileName;
+  FState.Line := ALine;
+  FTests.ResolveProject(AFileName, ChosenProc(Self, FAlive, FAliveRef));
 end;
 
 procedure TAtlasIdeMutationRun.Remember;

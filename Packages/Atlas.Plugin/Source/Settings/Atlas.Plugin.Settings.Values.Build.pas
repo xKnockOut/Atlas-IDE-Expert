@@ -291,6 +291,9 @@ type
     /// <summary>Symbole des Mutationslaufs im Editor anzeigen (#1460, tests.mutation.marks); nur die Anzeige,
     /// der Lauf hängt an TestsMutation.</summary>
     TestsMutationMarks: Boolean;
+    /// <summary>Test für eine überlebende Mutante vorschlagen (#2406, tests.mutation.suggest): Befehl, der aus der
+    /// Mutante Werte bestimmt, einen [TestCase] anlegt und die Routine danach erneut prüft.</summary>
+    TestsMutationSuggest: Boolean;
     /// <summary>Zeitlimit je Mutant für die Tests in Sekunden (#1460, tests.mutation.timeoutSec),
     /// cMinTestsMutationTimeoutSec bis cMaxTestsMutationTimeoutSec; überschritten zählt als erkannt.</summary>
     TestsMutationTimeoutSec: Integer;
@@ -400,6 +403,19 @@ type
     /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
     /// es; nur mit block bricht sie den Lauf ab.</summary>
     BuildDeploymentCheck: string;
+    /// <summary>Quelltextstand vor dem Build in eine Include-Datei schreiben (build.sourceInfo, #2628, #532): Commit,
+    /// Branch, geänderte Dateien, Datum, Konfiguration und Plattform als Konstanten für {$I Projekt.BuildInfo.inc}.
+    /// </summary>
+    BuildSourceInfo: Boolean;
+    /// <summary>Name der Include-Datei (build.sourceInfo.file), relativ zur .dproj; leer =
+    /// &lt;Projekt&gt;.BuildInfo.inc.</summary>
+    BuildSourceInfoFile: string;
+    /// <summary>Schlüssel der Versionsinformationen, der für den Build „Branch Commit“ trägt
+    /// (build.sourceInfo.versionKey); leer = keiner.</summary>
+    BuildSourceInfoVersionKey: string;
+    /// <summary>Build-Nummer der Versionsinformationen mit jedem Build um eins erhöhen
+    /// (build.sourceInfo.incrementBuild, #532).</summary>
+    BuildSourceInfoIncrement: Boolean;
     /// <summary>Konfigurationen, die außer „Release“ als Release gelten (build.releaseConfigs), durch Komma
     /// getrennt.</summary>
     ReleaseConfigs: string;
@@ -563,6 +579,8 @@ begin
   BuildGateByBranch := TAtlasGateBranches.Normalized(BuildGateByBranch);
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildPipelineSettings.GateOf(
     BuildDeploymentCheck)];
+  BuildSourceInfoFile := Trim(BuildSourceInfoFile);
+  BuildSourceInfoVersionKey := Trim(BuildSourceInfoVersionKey);
   BuildSummarySizePercent := EnsureRange(BuildSummarySizePercent, TAtlasBuildPipelineSettings.cCompareMinPercent,
     TAtlasBuildPipelineSettings.cCompareMaxPercent);
   BuildSummaryDurationPercent := EnsureRange(BuildSummaryDurationPercent,
@@ -697,12 +715,20 @@ procedure TAtlasPluginBuildSettings.DefaultDelivery;
 begin
   BuildSdkCheck := True;
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildGate.Warn];
+  BuildSourceInfo := False;
+  BuildSourceInfoFile := '';
+  BuildSourceInfoVersionKey := '';
+  BuildSourceInfoIncrement := False;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeDelivery(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('BuildSdkCheck', BuildSdkCheck);
   AIo.Text('BuildDeploymentCheck', BuildDeploymentCheck);
+  AIo.Flag('BuildSourceInfo', BuildSourceInfo);
+  AIo.Text('BuildSourceInfoFile', BuildSourceInfoFile);
+  AIo.Text('BuildSourceInfoVersionKey', BuildSourceInfoVersionKey);
+  AIo.Flag('BuildSourceInfoIncrement', BuildSourceInfoIncrement);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultRelease;
@@ -780,6 +806,7 @@ begin
   TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
   TestsMutation := False;
   TestsMutationMarks := True;
+  TestsMutationSuggest := True;
   TestsMutationTimeoutSec := cDefaultTestsMutationTimeoutSec;
   TestsProfileWideUnits := cDefaultTestsProfileWideUnits;
   TestsMutationOperators := '';
@@ -827,6 +854,7 @@ begin
   AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
+  AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);
   AIo.Number('TestsMutationTimeoutSec', TestsMutationTimeoutSec);
   AIo.Number('TestsProfileWideUnits', TestsProfileWideUnits);
   AIo.Text('TestsMutationOperators', TestsMutationOperators);
