@@ -26,6 +26,10 @@ type
     procedure SelectsChangedOnly;
     [Test]
     procedure StatusOfRun;
+    [Test]
+    procedure SelectsUncoveredRoutinesAgain;
+    [Test]
+    procedure CountsTestsOfReport;
   end;
 
   [TestFixture]
@@ -149,6 +153,49 @@ begin
   finally
     mResults.Free;
   end;
+end;
+
+procedure TAtlasMutationPlanTests.SelectsUncoveredRoutinesAgain;
+var
+  mResults: TAtlasMutationResults;
+  mResult: TAtlasMutationRoutineResult;
+  mRoutine: TAtlasMutantRoutine;
+  mOutcome: TAtlasMutationOutcome;
+  mLines: TArray<string>;
+  mJobs: TArray<TAtlasMutationJob>;
+begin
+  mLines := SampleLines;
+  Assert.IsTrue(List.RoutineOf('Satz', mRoutine));
+  mResults := TAtlasMutationResults.Create;
+  try
+    mOutcome := Default(TAtlasMutationOutcome);
+    mOutcome.Status := TAtlasMutationStatus.NoCoverage;
+    mResult := Default(TAtlasMutationRoutineResult);
+    mResult.FileName := cFile;
+    mResult.Routine := 'Satz';
+    mResult.Body := TAtlasMutants.RoutineBody(mLines, mRoutine);
+    mResult.Outcomes := TArray<TAtlasMutationOutcome>.Create(mOutcome);
+    mResults.Put(mResult);
+    // Ein neuer Test kann die Routine erreichen, ohne dass sie sich ändert: Satz ist wieder dabei (#2399).
+    mJobs := TAtlasMutationPlan.Select(List, TAtlasMutationScope.Changed, -1, cFile, mLines, mResults);
+    Assert.AreEqual(3, Integer(Length(mJobs)));
+    // Mit erkannten Mutanten bleibt das Ergebnis gültig.
+    mResult.Outcomes[0].Status := TAtlasMutationStatus.Killed;
+    mResults.Put(mResult);
+    mJobs := TAtlasMutationPlan.Select(List, TAtlasMutationScope.Changed, -1, cFile, mLines, mResults);
+    Assert.AreEqual(1, Integer(Length(mJobs)));
+  finally
+    mResults.Free;
+  end;
+end;
+
+procedure TAtlasMutationPlanTests.CountsTestsOfReport;
+begin
+  Assert.AreEqual(2, TAtlasMutationPlan.TestsIn('<test-run total="2"><test-suite type="TestFixture" name="T" ' +
+    'fullname="U.T"><test-case fullname="U.T.A" name="A" result="Passed"/>' +
+    '<test-case fullname="U.T.B" name="B" result="Passed"/></test-suite></test-run>'));
+  Assert.AreEqual(-1, TAtlasMutationPlan.TestsIn(''), 'kein Bericht');
+  Assert.AreEqual(-1, TAtlasMutationPlan.TestsIn('kein XML'), 'unlesbar');
 end;
 
 procedure TAtlasMutationPlanTests.StatusOfRun;

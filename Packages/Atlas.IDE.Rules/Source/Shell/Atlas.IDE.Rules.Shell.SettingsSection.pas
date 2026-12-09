@@ -139,6 +139,7 @@ begin
   Switch('problems.reportFalseAlarm', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsReportFalseAlarm));
   Switch('ruleChecks.suppressionPatterns',
     TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsSuppressionPatterns));
+  Switch('fix.compilerBulk', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsFixCompilerBulk));
 end;
 
 function TAtlasRulesChecksSection.OwnerId: string;

@@ -42,9 +42,10 @@ type
   /// <summary>Stand eines Tests bzw. einer Fixture nach dem letzten Lauf. Partial: Von mehreren Tests (Fixture,
   /// [TestCase]-Methode) lief erst ein Teil, keiner schlug fehl.</summary>
   TAtlasTestStatus = (Unknown, Passed, Failed, Partial);
-  /// <summary>Ende eines Laufs der Test-EXE: abgebrochen (Serie, #1782), Zeitgrenze, ohne gültigen Bericht oder mit
+  /// <summary>Ende eines Laufs der Test-EXE: abgebrochen (Serie, #1782), Zeitgrenze des Laufs, ein Test hing und die
+  /// EXE wurde beendet (Zeitgrenze je Test, #2397; der Teilbericht liegt vor), ohne gültigen Bericht oder mit
   /// Bericht.</summary>
-  TAtlasTestFinish = (Cancelled, TimedOut, NoReport, Report);
+  TAtlasTestFinish = (Cancelled, TimedOut, Hung, NoReport, Report);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Ein Test, den der Lauf einer Marke ergibt: Methode und Fall ('' ohne [TestCase]).</summary>
@@ -220,8 +221,8 @@ type
     /// </summary>
     class function FinishOf(AOutcome: TAtlasVcsOutcome; AValid: Boolean): TAtlasTestFinish; static;
     /// <summary>Lauf mit Ende AFinish und Bericht ARun ging schief (#2467): mindestens ein Test fehlgeschlagen
-    /// oder mit Fehler, bzw. ohne Bericht oder nach der Zeitgrenze abgebrochen. Nicht nach einem Abbruch durch den
-    /// Benutzer.</summary>
+    /// oder mit Fehler, bzw. ohne Bericht, nach der Zeitgrenze oder mit einem hängenden Test abgebrochen. Nicht nach
+    /// einem Abbruch durch den Benutzer.</summary>
     class function WentWrong(AFinish: TAtlasTestFinish; const ARun: TTestRunResult): Boolean; static;
     /// <summary>Die letzten ACount Zeilen von ALines (alle, wenn es weniger sind).</summary>
     class function LastLines(const ALines: TArray<string>; ACount: Integer): TArray<string>; static;
@@ -856,7 +857,7 @@ end;
 class function TAtlasTestRun.WentWrong(AFinish: TAtlasTestFinish; const ARun: TTestRunResult): Boolean;
 begin
   case AFinish of
-    TAtlasTestFinish.TimedOut, TAtlasTestFinish.NoReport:
+    TAtlasTestFinish.TimedOut, TAtlasTestFinish.Hung, TAtlasTestFinish.NoReport:
       Result := True;
     TAtlasTestFinish.Report:
       Result := Length(ARun.Failures) > 0;

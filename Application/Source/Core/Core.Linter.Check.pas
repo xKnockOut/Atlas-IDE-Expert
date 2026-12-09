@@ -7,6 +7,12 @@
 // partialFingerprints und mit Baseline baselineState. Mit --timings (#1356) misst der Lauf die Prüfung je Unit und
 // je Regel, mit --index-coverage (#2993) folgen danach die Lücken im Index. Exit-Code: 1, wenn ein Treffer --fail-on
 // erreicht, sonst 0; 3 Aufruf- oder Lesefehler.
+//
+// Threads (#2952): Mit checkThreads bzw. --threads verteilt der Lauf die Dateien auf Arbeitsthreads (TOrderedRun).
+// Jeder Thread liest und prüft eine Datei und legt das Ergebnis im Platz der Datei ab (TCheckSlot); übernommen
+// werden die Plätze im Thread des Aufrufers in Dateireihenfolge. Ergebnislisten, Baseline, Unterdrückungsauswertung,
+// Fehlermeldungen und Fortschritt entstehen damit genau wie mit einem Thread; die Ausgabe hängt nicht von der Zahl
+// der Threads ab.
 
 interface
 
@@ -25,6 +31,7 @@ uses
   Atlas.Common.Todos.Contract,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Diagnostics.CheckMemory,
+  Atlas.Common.Checks.OrderedRun,
   Core.CommandLine,
   Core.VersionControlChanges,
   Core.WorkspaceGroup,
@@ -34,6 +41,24 @@ uses
 
 type
   TLinterCheck = class
+  private type
+    /// <summary>Ergebnis der Arbeit an einer Datei, bis der Aufrufer es in Dateireihenfolge übernimmt (#2952). Ein
+    /// Thread schreibt nur den Platz seiner Datei.</summary>
+    TCheckSlot = record
+      FileName: string;
+      RelativePath: string;
+      Text: string;
+      /// <summary>Lesefehler mit Dateiname; '' = gelesen oder von --units/--rules ausgeschlossen.</summary>
+      Error: string;
+      /// <summary>Die Datei wurde gelesen und geprüft bzw. ausgewertet.</summary>
+      Checked: Boolean;
+      Scopes: TFindingScopes;
+      Findings: TArray<TRuleFinding>;
+      /// <summary>--suppression-patterns hat die Regeln für diese Datei gelaufen (Treffer hinter der Baseline).</summary>
+      RanRules: Boolean;
+      Metrics: TFileMetrics;
+      Todos: TArray<TFileTodos>;
+    end;
   private
     FOptions: TCommandLineOptions;
     FHost: TCoreLinterHost;
@@ -60,18 +85,22 @@ type
     FPatterns: TLinterPatterns;
     FCheckedPaths: TList<string>;
     FFiles: TArray<TCheckedFile>;
+    FSlots: TArray<TCheckSlot>;
     FBaselineSources: TArray<TBaselineSource>;
     FMetrics: TArray<TFileMetrics>;
     FTodos: TArray<TFileTodos>;
     function Prepare: Boolean;
     function Candidates(out ASources: TPascalSourceFunc): TArray<string>;
     function MarkFilter(AGit: TVcsChanges; AChangedLines: Boolean): TLinterMarkFilter;
-    procedure CheckFile(const AFileName: string; const ASource: TPascalSource);
+    procedure CheckFiles(const AFiles: TArray<string>; const ASources: TPascalSourceFunc);
+    function ThreadCount(AFiles: Integer): Integer;
+    procedure CheckFile(AIndex: Integer; const AFileName: string; const ASources: TPascalSourceFunc);
+    procedure TakeFile(AIndex, ATotal: Integer);
     function RunRules(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource;
       out AScopes: TFindingScopes): TArray<TRuleFinding>;
     procedure AddFindings(const AFileName, ARelativePath, AText: string; const AScopes: TFindingScopes;
       const AFindings: TArray<TRuleFinding>);
-    procedure AddPatterns(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource);
+    procedure TakePatterns(const ASlot: TCheckSlot);
     /// <summary>--suppression-patterns zählt Baseline-Treffer, braucht also einen Lauf der Regeln (und den Index).
     /// </summary>
     function PatternsNeedRules: Boolean;
@@ -176,43 +205,125 @@ begin
   Result.ChangedLines := AChangedLines;
 end;
 
-procedure TLinterCheck.CheckFile(const AFileName: string; const ASource: TPascalSource);
+function TLinterCheck.ThreadCount(AFiles: Integer): Integer;
 var
-  mRelativePath, mText: string;
-  mFormat: TFileFormat;
-  mScopes: TFindingScopes;
+  mConfigured: Integer;
 begin
-  mRelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(FRoot), AFileName);
-  if not FFilter.AcceptsFile(mRelativePath) then
+  mConfigured := FSettings.CheckThreads;
+  if FOptions.ThreadsGiven then
   begin
-    Exit;
+    mConfigured := FOptions.Threads;
   end;
-  try
-    mText := TFileEncoding.LoadFromFile(AFileName, mFormat);
-  except
-    on E: Exception do
+  Result := TOrderedRun.ThreadsFor(mConfigured, AFiles);
+end;
+
+procedure TLinterCheck.CheckFiles(const AFiles: TArray<string>; const ASources: TPascalSourceFunc);
+var
+  mTotal: Integer;
+begin
+  mTotal := Length(AFiles);
+  FSlots := nil;
+  SetLength(FSlots, mTotal);
+  // Fortschritt für die Statusdatei (#1901); TakeFile zählt nach jeder übernommenen Datei weiter.
+  TServerActivity.Shared.SetProgress(0, mTotal);
+  TOrderedRun.Execute(mTotal, ThreadCount(mTotal),
+    procedure(AIndex: Integer)
     begin
-      TLinterOutput.Error(Format('%s: %s', [AFileName, E.Message]));
-      Exit;
+      CheckFile(AIndex, AFiles[AIndex], ASources);
+    end,
+    procedure(AIndex: Integer)
+    begin
+      TakeFile(AIndex, mTotal);
+    end);
+  FSlots := nil;
+end;
+
+/// <summary>Arbeit an einer Datei, auf einem Arbeitsthread: lesen, prüfen bzw. auswerten. Schreibt nur den Platz
+/// AIndex.</summary>
+procedure TLinterCheck.CheckFile(AIndex: Integer; const AFileName: string; const ASources: TPascalSourceFunc);
+var
+  mSlot: TCheckSlot;
+  mFormat: TFileFormat;
+begin
+  mSlot := Default(TCheckSlot);
+  mSlot.FileName := AFileName;
+  mSlot.RelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(FRoot), AFileName);
+  if FFilter.AcceptsFile(mSlot.RelativePath) then
+  begin
+    try
+      mSlot.Text := TFileEncoding.LoadFromFile(AFileName, mFormat);
+      mSlot.Checked := True;
+    except
+      on E: Exception do
+      begin
+        mSlot.Error := Format('%s: %s', [AFileName, E.Message]);
+      end;
     end;
   end;
-  if FOptions.Metrics then
+  if mSlot.Checked then
   begin
-    FMetrics := FMetrics + [TLinterReports.MetricsOf(mRelativePath, mText)];
-  end
-  else if FOptions.Todos then
-  begin
-    FTodos := FTodos + TLinterReports.TodosOf(mRelativePath, mText, FSettings);
-  end
-  else if FOptions.SuppressionPatterns then
-  begin
-    AddPatterns(AFileName, mRelativePath, mText, ASource);
-  end
-  else
-  begin
-    AddFindings(AFileName, mRelativePath, mText, mScopes, RunRules(AFileName,
-      TLinterFiles.RulePathOf(FRulesRoot, AFileName, mRelativePath), mText, ASource, mScopes));
+    if FOptions.Metrics then
+    begin
+      mSlot.Metrics := TLinterReports.MetricsOf(mSlot.RelativePath, mSlot.Text);
+    end
+    else if FOptions.Todos then
+    begin
+      mSlot.Todos := TLinterReports.TodosOf(mSlot.RelativePath, mSlot.Text, FSettings);
+    end
+    else if FOptions.SuppressionPatterns then
+    begin
+      // Die Treffer hinter der Baseline kennt nur ein Lauf der Regeln, und nur Dateien mit Einträgen brauchen ihn.
+      mSlot.RanRules := PatternsNeedRules and (FBaseline.CountOf(mSlot.RelativePath) > 0);
+      if mSlot.RanRules then
+      begin
+        mSlot.Findings := RunRules(AFileName, TLinterFiles.RulePathOf(FRulesRoot, AFileName, mSlot.RelativePath),
+          mSlot.Text, ASources(AFileName), mSlot.Scopes);
+      end;
+    end
+    else
+    begin
+      mSlot.Findings := RunRules(AFileName, TLinterFiles.RulePathOf(FRulesRoot, AFileName, mSlot.RelativePath),
+        mSlot.Text, ASources(AFileName), mSlot.Scopes);
+    end;
   end;
+  FSlots[AIndex] := mSlot;
+end;
+
+/// <summary>Übernimmt das Ergebnis der Datei AIndex im Thread des Aufrufers, in Dateireihenfolge.</summary>
+procedure TLinterCheck.TakeFile(AIndex, ATotal: Integer);
+var
+  mSlot: TCheckSlot;
+begin
+  mSlot := FSlots[AIndex];
+  FSlots[AIndex] := Default(TCheckSlot);
+  if mSlot.Error <> '' then
+  begin
+    TLinterOutput.Error(mSlot.Error);
+  end
+  else if mSlot.Checked then
+  begin
+    if FOptions.Metrics then
+    begin
+      FMetrics := FMetrics + [mSlot.Metrics];
+    end
+    else if FOptions.Todos then
+    begin
+      FTodos := FTodos + mSlot.Todos;
+    end
+    else if FOptions.SuppressionPatterns then
+    begin
+      TakePatterns(mSlot);
+    end
+    else
+    begin
+      if FOptions.SuppressionStats then
+      begin
+        FStats.Add(mSlot.Text, mSlot.Findings);
+      end;
+      AddFindings(mSlot.FileName, mSlot.RelativePath, mSlot.Text, mSlot.Scopes, mSlot.Findings);
+    end;
+  end;
+  TServerActivity.Shared.SetProgress(AIndex + 1, ATotal);
 end;
 
 function TLinterCheck.RunRules(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource;
@@ -234,10 +345,6 @@ begin
     begin
       FProfiler.AddUnit(AFileName, TCheckProfiler.TicksToMicroseconds(mWatch.ElapsedTicks, TStopwatch.Frequency));
     end;
-  end;
-  if FOptions.SuppressionStats then
-  begin
-    FStats.Add(AText, Result);
   end;
 end;
 
@@ -285,21 +392,16 @@ begin
   FFiles := FFiles + [mChecked];
 end;
 
-procedure TLinterCheck.AddPatterns(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource);
+procedure TLinterCheck.TakePatterns(const ASlot: TCheckSlot);
 var
-  mScopes: TFindingScopes;
-  mFindings: TArray<TRuleFinding>;
   mMarks: TArray<TBaselineMark>;
 begin
-  // Die Treffer hinter der Baseline kennt nur ein Lauf der Regeln, und nur Dateien mit Einträgen brauchen ihn.
   mMarks := nil;
-  if PatternsNeedRules and (FBaseline.CountOf(ARelativePath) > 0) then
+  if ASlot.RanRules then
   begin
-    mFindings := RunRules(AFileName, TLinterFiles.RulePathOf(FRulesRoot, AFileName, ARelativePath), AText, ASource,
-      mScopes);
-    mMarks := FBaseline.Classify(ARelativePath, AText, mScopes, mFindings);
+    mMarks := FBaseline.Classify(ASlot.RelativePath, ASlot.Text, ASlot.Scopes, ASlot.Findings);
   end;
-  FPatterns.Add(ARelativePath, AText, mMarks);
+  FPatterns.Add(ASlot.RelativePath, ASlot.Text, mMarks);
 end;
 
 function TLinterCheck.PatternsNeedRules: Boolean;
@@ -423,7 +525,6 @@ function TLinterCheck.Execute: Integer;
 var
   mOutput: string;
   mFiles: TArray<string>;
-  mIndex: Integer;
   mSources: TPascalSourceFunc;
   mWatch: TStopwatch;
 begin
@@ -448,12 +549,7 @@ begin
   end;
   mWatch := TStopwatch.StartNew;
   mFiles := Candidates(mSources);
-  // Fortschritt für die Statusdatei (#1901).
-  for mIndex := 0 to High(mFiles) do
-  begin
-    TServerActivity.Shared.SetProgress(mIndex, Length(mFiles));
-    CheckFile(mFiles[mIndex], mSources(mFiles[mIndex]));
-  end;
+  CheckFiles(mFiles, mSources);
   TServerActivity.Shared.SetProgress(Length(mFiles), Length(mFiles));
   if FOptions.UpdateBaseline then
   begin

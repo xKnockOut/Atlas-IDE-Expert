@@ -224,6 +224,8 @@ begin
   mItem.WorkingDir := 'C:\Daten';
   mItem.Host := '..\Host\host.exe';
   mItem.Environment := TAtlasStartProfiles.DecodeEnvironment('MODUS=test;LEER=');
+  mItem.Before := 'Testdaten laden';
+  mItem.After := 'Protokolle "einsammeln"';
   mState.Profiles := [mItem, Profile('Zweites', '')];
   mState.HasOriginal := True;
   mState.Original.Parameters := '-alt';
@@ -240,6 +242,11 @@ begin
   Assert.AreEqual('LEER', mBack.Profiles[0].Environment[1].Name);
   Assert.AreEqual('', mBack.Profiles[0].Environment[1].Value);
   Assert.AreEqual('Zweites', mBack.Profiles[1].Name);
+  // Aufgaben vor dem Start und nach dem Ende des Programms (#2300); ohne Aufgaben steht kein Schlüssel in der Datei.
+  Assert.AreEqual('Testdaten laden', mBack.Profiles[0].Before);
+  Assert.AreEqual('Protokolle "einsammeln"', mBack.Profiles[0].After);
+  Assert.AreEqual('', mBack.Profiles[1].Before);
+  Assert.AreEqual('', mBack.Profiles[1].After);
   Assert.IsTrue(mBack.HasOriginal);
   Assert.AreEqual('-alt', mBack.Original.Parameters);
   Assert.AreEqual('A=1;$(Debugger_EnvVars)', mBack.Original.Environment);

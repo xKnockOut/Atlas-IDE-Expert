@@ -30,6 +30,13 @@ type
     procedure WarnsAboutInvalidClientProcessId;
     [Test]
     procedure WarnsAboutInvalidLogLevel;
+    /// <summary>#2952: --threads 0 bis 64, getrennt oder mit "="; ohne Angabe gilt die Einstellung checkThreads.
+    /// </summary>
+    [Test]
+    procedure ReadsThreads;
+    /// <summary>#2952: Keine Zahl, negativ oder über 64: Hinweis, die Einstellung gilt weiter.</summary>
+    [Test]
+    procedure WarnsAboutInvalidThreads;
     [Test]
     procedure WarnsAboutMissingValue;
     [Test]
@@ -197,6 +204,41 @@ begin
   Assert.AreEqual(Cardinal(0), mOptions.ClientProcessId);
   Assert.AreEqual<NativeInt>(1, Length(mOptions.Warnings));
   Assert.Contains(mOptions.Warnings[0].Text, 'abc');
+end;
+
+procedure TCommandLineOptionsTests.ReadsThreads;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--check', 'App.dproj']);
+  Assert.IsFalse(mOptions.ThreadsGiven, 'ohne --threads gilt die Einstellung');
+  mOptions := TCommandLineOptions.Parse(['--check', 'App.dproj', '--threads', '4']);
+  Assert.AreEqual<NativeInt>(0, Length(mOptions.Warnings));
+  Assert.IsTrue(mOptions.ThreadsGiven);
+  Assert.AreEqual(4, mOptions.Threads);
+  mOptions := TCommandLineOptions.Parse(['--check', 'App.dproj', '--threads=0']);
+  Assert.IsTrue(mOptions.ThreadsGiven, '0 = automatisch ist eine Angabe');
+  Assert.AreEqual(0, mOptions.Threads);
+  mOptions := TCommandLineOptions.Parse(['--check', 'App.dproj', '--THREADS=64']);
+  Assert.AreEqual(64, mOptions.Threads);
+  Assert.IsTrue(MatchStr('--threads', TCommandLineOptions.Switches), 'Schalter ist bekannt');
+end;
+
+procedure TCommandLineOptionsTests.WarnsAboutInvalidThreads;
+var
+  mValue: string;
+  mOptions: TCommandLineOptions;
+begin
+  for mValue in TArray<string>.Create('acht', '-1', '65', '') do
+  begin
+    mOptions := TCommandLineOptions.Parse(['--check', 'App.dproj', '--threads=' + mValue]);
+    Assert.IsFalse(mOptions.ThreadsGiven, mValue);
+    Assert.AreEqual<NativeInt>(1, Length(mOptions.Warnings), mValue);
+    Assert.AreEqual(Ord(TCommandLineWarningKind.Threads), Ord(mOptions.Warnings[0].Kind), mValue);
+  end;
+  mOptions := TCommandLineOptions.Parse(['--check', 'App.dproj', '--threads']);
+  Assert.IsFalse(mOptions.ThreadsGiven);
+  Assert.AreEqual(Ord(TCommandLineWarningKind.MissingValue), Ord(mOptions.Warnings[0].Kind));
 end;
 
 procedure TCommandLineOptionsTests.WarnsAboutInvalidLogLevel;

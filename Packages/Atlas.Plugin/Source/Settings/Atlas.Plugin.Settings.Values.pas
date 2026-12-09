@@ -23,6 +23,7 @@ uses
   Atlas.Plugin.Settings.Values.Completion,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.Values.Editor,
+  Atlas.Plugin.Settings.Values.Editor.StickyScroll,
   Atlas.Plugin.Settings.Values.Editor.UnitSearch,
   Atlas.Plugin.Settings.Values.General,
   Atlas.Plugin.Settings.Values.Highlighting,
@@ -94,6 +95,8 @@ type
     cMaxTestsOnSaveMax = Atlas.Plugin.Settings.Values.Build.cMaxTestsOnSaveMax;
     cMinTestsSlowMs = Atlas.Plugin.Settings.Values.Build.cMinTestsSlowMs;
     cMaxTestsSlowMs = Atlas.Plugin.Settings.Values.Build.cMaxTestsSlowMs;
+    cMinTestsTestTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMinTestsTestTimeoutSec;
+    cMaxTestsTestTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMaxTestsTestTimeoutSec;
     cMinTestsRepeatCount = Atlas.Plugin.Settings.Values.Build.cMinTestsRepeatCount;
     cMaxTestsRepeatCount = Atlas.Plugin.Settings.Values.Build.cMaxTestsRepeatCount;
     cMinTestsFlakyRuns = Atlas.Plugin.Settings.Values.Build.cMinTestsFlakyRuns;
@@ -102,6 +105,8 @@ type
     cMaxTestsBenchmarkRuns = Atlas.Plugin.Settings.Values.Build.cMaxTestsBenchmarkRuns;
     cMinTestsMutationTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMinTestsMutationTimeoutSec;
     cMaxTestsMutationTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMaxTestsMutationTimeoutSec;
+    cMinTestsProfileWideUnits = Atlas.Plugin.Settings.Values.Build.cMinTestsProfileWideUnits;
+    cMaxTestsProfileWideUnits = Atlas.Plugin.Settings.Values.Build.cMaxTestsProfileWideUnits;
     cMinTestsBoundaryMax = Atlas.Plugin.Settings.Values.Build.cMinTestsBoundaryMax;
     cMaxTestsBoundaryMax = Atlas.Plugin.Settings.Values.Build.cMaxTestsBoundaryMax;
     cMinTestsLogMaxLines = Atlas.Plugin.Settings.Values.Build.cMinTestsLogMaxLines;
@@ -112,9 +117,9 @@ type
     cMaxAssistantsLogMax = Atlas.Plugin.Settings.Values.Build.cMaxAssistantsLogMax;
     cMinDataFlowDepth = Atlas.Plugin.Settings.Values.Editor.cMinDataFlowDepth;
     cMaxDataFlowDepth = Atlas.Plugin.Settings.Values.Editor.cMaxDataFlowDepth;
-    cMinStickyLines = Atlas.Plugin.Settings.Values.Editor.cMinStickyLines;
-    cMaxStickyLines = Atlas.Plugin.Settings.Values.Editor.cMaxStickyLines;
-    cMinStickyBlockLines = Atlas.Plugin.Settings.Values.Editor.cMinStickyBlockLines;
+    cMinStickyLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMinStickyLines;
+    cMaxStickyLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMaxStickyLines;
+    cMinStickyBlockLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMinStickyBlockLines;
     cMinSelectionMatchLength = Atlas.Plugin.Settings.Values.Highlighting.cMinSelectionMatchLength;
     cMaxSelectionMatchLength = Atlas.Plugin.Settings.Values.Highlighting.cMaxSelectionMatchLength;
     cMinSelectionMatches = Atlas.Plugin.Settings.Values.Highlighting.cMinSelectionMatches;
@@ -149,12 +154,15 @@ type
     cMaxRecursionDepth = Atlas.Plugin.Settings.Values.Editor.cMaxRecursionDepth;
     cMaxOpenDelay = Atlas.Plugin.Settings.Values.Completion.cMaxOpenDelay;
     cMaxMemoryBudgetMb = Atlas.Plugin.Settings.Values.General.cMaxMemoryBudgetMb;
+    cMaxCheckThreads = Atlas.Plugin.Settings.Values.General.cMaxCheckThreads;
     cMinSafeStartupTimeout = Atlas.Plugin.Settings.Values.General.cMinSafeStartupTimeout;
     cMaxSafeSettingsHistory = Atlas.Plugin.Settings.Values.General.cMaxSafeSettingsHistory;
     cMinUndoDepth = Atlas.Plugin.Settings.Values.Editor.cMinUndoDepth;
     cMaxUndoDepth = Atlas.Plugin.Settings.Values.Editor.cMaxUndoDepth;
     cMinUndoMaxSizeMb = Atlas.Plugin.Settings.Values.Editor.cMinUndoMaxSizeMb;
     cMaxUndoMaxSizeMb = Atlas.Plugin.Settings.Values.Editor.cMaxUndoMaxSizeMb;
+    cMinNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMinNewCodeDays;
+    cMaxNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMaxNewCodeDays;
     cMaxSearchHistory = Atlas.Plugin.Settings.Values.Editor.cMaxSearchHistory;
     cMinContinueCount = Atlas.Plugin.Settings.Values.Welcome.cMinContinueCount;
     cMaxContinueCount = Atlas.Plugin.Settings.Values.Welcome.cMaxContinueCount;
@@ -430,10 +438,13 @@ type
       write FRules.ProblemsReportFalseAlarm;
     property RuleChecksSuppressionPatterns: Boolean read FRules.RuleChecksSuppressionPatterns
       write FRules.RuleChecksSuppressionPatterns;
+    property FixCompilerBulk: Boolean read FRules.FixCompilerBulk write FRules.FixCompilerBulk;
     property HoverProblemActions: Boolean read FEditorInsight.HoverProblemActions
       write FEditorInsight.HoverProblemActions;
     property HoverExplainMessages: Boolean read FEditorInsight.HoverExplainMessages
       write FEditorInsight.HoverExplainMessages;
+    property HoverExplainAtLocation: Boolean read FEditorInsight.HoverExplainAtLocation
+      write FEditorInsight.HoverExplainAtLocation;
     property HoverRuleExamples: Boolean read FEditorInsight.HoverRuleExamples
       write FEditorInsight.HoverRuleExamples;
     property HoverMembersMaxLines: Integer read FEditorInsight.HoverMembersMaxLines
@@ -511,6 +522,10 @@ type
     property TestCoverage: Boolean read FEditorInsight.TestCoverage write FEditorInsight.TestCoverage;
     property TestCoverageBranches: Boolean read FEditorInsight.TestCoverageBranches
       write FEditorInsight.TestCoverageBranches;
+    property ProblemsNewCodeBase: string read FEditorInsight.ProblemsNewCodeBase
+      write FEditorInsight.ProblemsNewCodeBase;
+    property ProblemsNewCodeDays: Integer read FEditorInsight.ProblemsNewCodeDays
+      write FEditorInsight.ProblemsNewCodeDays;
     property TestRun: Boolean read FBuild.TestRun write FBuild.TestRun;
     property TestsAfterBuild: Boolean read FBuild.TestsAfterBuild write FBuild.TestsAfterBuild;
     property TestsBuildFirst: Boolean read FBuild.TestsBuildFirst write FBuild.TestsBuildFirst;
@@ -548,6 +563,7 @@ type
     property TestsLogMaxLines: Integer read FBuild.TestsLogMaxLines write FBuild.TestsLogMaxLines;
     property TestsLastRun: Boolean read FBuild.TestsLastRun write FBuild.TestsLastRun;
     property TestsSlowMs: Integer read FBuild.TestsSlowMs write FBuild.TestsSlowMs;
+    property TestsTestTimeoutSec: Integer read FBuild.TestsTestTimeoutSec write FBuild.TestsTestTimeoutSec;
     property TestsCaseTable: Boolean read FBuild.TestsCaseTable write FBuild.TestsCaseTable;
     property TestsBoundaryCases: Boolean read FBuild.TestsBoundaryCases write FBuild.TestsBoundaryCases;
     property TestsBoundaryMax: Integer read FBuild.TestsBoundaryMax write FBuild.TestsBoundaryMax;
@@ -558,16 +574,28 @@ type
     property TestsBenchmarkRuns: Integer read FBuild.TestsBenchmarkRuns write FBuild.TestsBenchmarkRuns;
     property TestsMutation: Boolean read FBuild.TestsMutation write FBuild.TestsMutation;
     property TestsMutationMarks: Boolean read FBuild.TestsMutationMarks write FBuild.TestsMutationMarks;
+    property TestsMutationSuggest: Boolean read FBuild.TestsMutationSuggest write FBuild.TestsMutationSuggest;
     property TestsMutationTimeoutSec: Integer read FBuild.TestsMutationTimeoutSec
       write FBuild.TestsMutationTimeoutSec;
     property TestsMutationOperators: string read FBuild.TestsMutationOperators write FBuild.TestsMutationOperators;
+    property TestsMutationTests: string read FBuild.TestsMutationTests write FBuild.TestsMutationTests;
+    property TestsProfileWideUnits: Integer read FBuild.TestsProfileWideUnits write FBuild.TestsProfileWideUnits;
     property BuildZeroHints: Boolean read FBuild.BuildZeroHints write FBuild.BuildZeroHints;
     property ShowInterfaceCost: Boolean read FBuild.ShowInterfaceCost write FBuild.ShowInterfaceCost;
     property BuildSummary: Boolean read FBuild.BuildSummary write FBuild.BuildSummary;
+    property BuildSummaryCompare: Boolean read FBuild.BuildSummaryCompare write FBuild.BuildSummaryCompare;
+    property BuildSummarySizePercent: Integer read FBuild.BuildSummarySizePercent
+      write FBuild.BuildSummarySizePercent;
+    property BuildSummaryDurationPercent: Integer read FBuild.BuildSummaryDurationPercent
+      write FBuild.BuildSummaryDurationPercent;
     property BuildWarningsAsErrors: string read FBuild.BuildWarningsAsErrors write FBuild.BuildWarningsAsErrors;
     property BuildCompilerSwitches: Boolean read FBuild.BuildCompilerSwitches write FBuild.BuildCompilerSwitches;
     property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
       write FBuild.BuildSwitchesInStatusBar;
+    property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;
+    property BuildErrorInsightCheck: Boolean read FBuild.BuildErrorInsightCheck write FBuild.BuildErrorInsightCheck;
+    property BuildErrorInsightOffered: Boolean read FBuild.BuildErrorInsightOffered
+      write FBuild.BuildErrorInsightOffered;
     property ReleaseGuard: Boolean read FBuild.ReleaseGuard write FBuild.ReleaseGuard;
     property BuildGate: string read FBuild.BuildGate write FBuild.BuildGate;
     property TasksEnabled: Boolean read FBuild.TasksEnabled write FBuild.TasksEnabled;
@@ -578,10 +606,22 @@ type
     property TasksOnlyFindings: Boolean read FBuild.TasksOnlyFindings write FBuild.TasksOnlyFindings;
     property TasksSuggestSetup: Boolean read FBuild.TasksSuggestSetup write FBuild.TasksSuggestSetup;
     property TasksRunOnSave: Boolean read FBuild.TasksRunOnSave write FBuild.TasksRunOnSave;
+    property TasksStartProfiles: Boolean read FBuild.TasksStartProfiles write FBuild.TasksStartProfiles;
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
+    property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
+    property BuildSdkCheck: Boolean read FBuild.BuildSdkCheck write FBuild.BuildSdkCheck;
+    property BuildDeploymentCheck: string read FBuild.BuildDeploymentCheck write FBuild.BuildDeploymentCheck;
+    property BuildSourceInfo: Boolean read FBuild.BuildSourceInfo write FBuild.BuildSourceInfo;
+    property BuildSourceInfoFile: string read FBuild.BuildSourceInfoFile write FBuild.BuildSourceInfoFile;
+    property BuildSourceInfoVersionKey: string read FBuild.BuildSourceInfoVersionKey
+      write FBuild.BuildSourceInfoVersionKey;
+    property BuildSourceInfoIncrement: Boolean read FBuild.BuildSourceInfoIncrement
+      write FBuild.BuildSourceInfoIncrement;
     property ReleaseConfigs: string read FBuild.ReleaseConfigs write FBuild.ReleaseConfigs;
     property ReleaseChecks: string read FBuild.ReleaseChecks write FBuild.ReleaseChecks;
+    property ReleaseDebugUnits: string read FBuild.ReleaseDebugUnits write FBuild.ReleaseDebugUnits;
+    property ReleaseVersionSource: string read FBuild.ReleaseVersionSource write FBuild.ReleaseVersionSource;
     property TestDebug: Boolean read FDebug.TestDebug write FDebug.TestDebug;
     property TestBreakAtStart: Boolean read FDebug.TestBreakAtStart write FDebug.TestBreakAtStart;
     property DebugHoverValues: Boolean read FDebug.DebugHoverValues write FDebug.DebugHoverValues;
@@ -764,6 +804,7 @@ type
     property IndexLibraryPaths: Boolean read FGeneralServer.IndexLibraryPaths write FGeneralServer.IndexLibraryPaths;
     property IndexUsages: Boolean read FGeneralServer.IndexUsages write FGeneralServer.IndexUsages;
     property MemoryBudgetMb: Integer read FGeneralServer.MemoryBudgetMb write FGeneralServer.MemoryBudgetMb;
+    property CheckThreads: Integer read FGeneralServer.CheckThreads write FGeneralServer.CheckThreads;
     property XmlDocExpand: string read FEditorInsight.XmlDocExpand write FEditorInsight.XmlDocExpand;
     property XmlDocMaxLines: Integer read FEditorInsight.XmlDocMaxLines write FEditorInsight.XmlDocMaxLines;
     property StatusField: Boolean read FGeneral.StatusField write FGeneral.StatusField;

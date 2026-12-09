@@ -65,8 +65,6 @@ const
     (De: '"- 1" ergänzen'; En: 'Append "- 1"'),
     (De: 'Durch High ersetzen'; En: 'Replace with High'));
 
-  /// <summary>Eigenschaften einer Liste, die einen Index nehmen.</summary>
-  cIndexedProperties: array[0..4] of string = ('Items', 'Strings', 'Objects', 'Names', 'ValueFromIndex');
   cIndexingMethods: array[0..2] of string = ('Delete', 'Exchange', 'Move');
   cStringTypes: array[0..3] of string = ('string', 'unicodestring', 'ansistring', 'widestring');
 
@@ -172,7 +170,7 @@ begin
   begin
     Result := ABase;
   end
-  else if (ABase.Kind = TSyntaxKind.MemberAccess) and MatchText(ABase.Name, cIndexedProperties) then
+  else if (ABase.Kind = TSyntaxKind.MemberAccess) and MatchText(ABase.Name, cElementProperties) then
   begin
     Result := ABase[0];
   end;

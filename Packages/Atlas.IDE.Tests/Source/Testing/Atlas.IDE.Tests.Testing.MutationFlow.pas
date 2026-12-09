@@ -21,6 +21,12 @@
 //   Jobs, Outcomes und DoneCount in beiden noch bereit (Ergebnisse merken).
 // - Rückrufe des Schattenprojekts zählen nur für den Lauf, der sie angestoßen
 //   hat; spätere (nach Abbruch oder Ende) verfallen.
+// - Je Mutant nur die Tests, die seine Routine erreichen (#2399, Source.Reaches
+//   aus Atlas.IDE.Tests.Testing.MutationReach): Die Test-EXE bekommt sie als
+//   Filter; erreicht keiner die Routine, wird der Mutant weder geschrieben noch
+//   gebaut, sondern gleich als „ohne Abdeckung“ geführt. Der Lauf ohne Mutation
+//   nimmt immer alle Tests; ist kein Mutant zu bauen, entfällt er mit dem
+//   Schattenprojekt. Die Meldung am Ende nennt die geschätzte gesparte Zeit.
 // Nur im Hauptthread verwenden; das Schattenprojekt ruft dort zurück.
 
 interface
@@ -29,7 +35,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tests.Testing.Contract,
   Atlas.IDE.Tests.Testing.MutationResults,
-  Atlas.IDE.Tests.Testing.MutationPlan;
+  Atlas.IDE.Tests.Testing.MutationPlan,
+  Atlas.IDE.Tests.Testing.MutationReach;
 
 type
   TAtlasMutationRunStates = class
@@ -44,6 +51,8 @@ type
     Jobs: TArray<TAtlasMutationJob>;
     /// <summary>Text der Unit ohne Mutation.</summary>
     Lines: TArray<string>;
+    /// <summary>Welche Tests je Job nötig sind (#2399); fehlende Einträge heißen: alle Tests.</summary>
+    Reaches: TArray<TAtlasMutationReach>;
   end;
 
   {$SCOPEDENUMS ON}
@@ -52,8 +61,9 @@ type
   /// <summary>Started: Schattenprojekt offen, Lauf ohne Mutation folgt. OpenFailed: Text = Grund. WriteFailed: Text =
   /// Fehler beim Schreiben der Kopie. BuildRefused: Text = Grund. NoExecutable: gebaut, aber keine Test-EXE.
   /// NotStarted: Test-EXE ließ sich nicht starten. BaselineFailed: Lauf ohne Mutation nicht grün (Status, By).
-  /// Outcome: Ausgang des Mutanten Position. Survivor: Mutant Position überlebt (am Ende). Cancelled: abgebrochen nach
-  /// Done von Total. Finished: Totals. CloseFailed: Text = Fehler beim Schließen.</summary>
+  /// Outcome: Ausgang des Mutanten Position (Tests, Fixtures, Filter: welche Tests liefen). Survivor: Mutant Position
+  /// überlebt (am Ende). Cancelled: abgebrochen nach Done von Total. Finished: Totals, SavedMs, ElapsedMs.
+  /// CloseFailed: Text = Fehler beim Schließen.</summary>
   TAtlasMutationNoteKind = (Started, OpenFailed, WriteFailed, BuildRefused, NoExecutable, NotStarted, BaselineFailed,
     Outcome, Survivor, Cancelled, Finished, CloseFailed);
   {$SCOPEDENUMS OFF}
@@ -71,6 +81,18 @@ type
     Done: Integer;
     Total: Integer;
     Totals: TAtlasMutationTotals;
+    /// <summary>Started: Der Lauf ohne Mutation folgt (False: kein Mutant ist zu bauen).</summary>
+    Baseline: Boolean;
+    /// <summary>Outcome: Zahl der gelaufenen Tests laut Bericht (-1 unbekannt, auch ohne Lauf) und ihrer Fixtures
+    /// (nur bei ausgewählten Tests); Filter sagt, wie die Tests bestimmt wurden.</summary>
+    Tests: Integer;
+    Fixtures: Integer;
+    Filter: TAtlasMutationReachKind;
+    /// <summary>Finished/Cancelled: geschätzte gesparte Zeit und Dauer des Laufs in Millisekunden.</summary>
+    SavedMs: Integer;
+    ElapsedMs: Integer;
+    /// <summary>Finished/Cancelled: Mutanten, die nur mit den erreichenden Tests liefen.</summary>
+    Filtered: Integer;
   end;
 
   TAtlasMutationNoted = reference to procedure(const ANote: TAtlasMutationNote);
@@ -84,6 +106,10 @@ type
     /// <summary>-1 = Lauf ohne Mutation, sonst Index in Jobs.</summary>
     FPosition: Integer;
     FStartedAt: UInt64;
+    /// <summary>Zeiten und Zahl der Tests des Laufs, daraus die geschätzte gesparte Zeit.</summary>
+    FSavings: TAtlasMutationSavings;
+    /// <summary>Das Schattenprojekt wurde geöffnet (versucht): nur dann schließen.</summary>
+    FOpened: Boolean;
     FActive: Boolean;
     FCancelled: Boolean;
     /// <summary>Zählt die Läufe; Rückrufe eines früheren verfallen.</summary>
@@ -92,6 +118,8 @@ type
     FOnEnded: TAtlasMutationEnded;
     procedure Note(const ANote: TAtlasMutationNote);
     procedure NoteText(AKind: TAtlasMutationNoteKind; const AText: string);
+    /// <summary>Schattenprojekt öffnen; scheitert das, ist der Lauf beendet (False).</summary>
+    function OpenShadow: Boolean;
     procedure CloseProject;
     procedure Step;
     /// <summary>Stand ALines ins Schattenprojekt schreiben; False, wenn das scheiterte (Lauf dann beendet).</summary>
@@ -101,6 +129,9 @@ type
     /// <summary>Test-EXE AExecutable zum Lauf ARun starten; wirft das, endet der Lauf.</summary>
     procedure RunTests(ARun: Integer; const AExecutable: string);
     procedure Rate(AStatus: TAtlasMutationStatus; const ABy: string);
+    /// <summary>Hat der Mutant FPosition keinen Test, der ihn erreicht? Dann ist er bewertet (ohne Abdeckung).
+    /// </summary>
+    function SkipUncovered: Boolean;
     procedure Advance;
     procedure Finish(ACancelled: Boolean);
     procedure StopWith(AKind: TAtlasMutationNoteKind; const AText: string);
@@ -199,6 +230,13 @@ begin
   Result.Kind := AKind;
 end;
 
+/// <summary>Meldung „Started“; ABaseline: Der Lauf ohne Mutation folgt.</summary>
+function StartedNote(ABaseline: Boolean): TAtlasMutationNote;
+begin
+  Result := NoteOf(TAtlasMutationNoteKind.Started);
+  Result.Baseline := ABaseline;
+end;
+
 { TAtlasMutationFlow }
 
 procedure TAtlasMutationFlow.Note(const ANote: TAtlasMutationNote);
@@ -228,6 +266,10 @@ end;
 
 procedure TAtlasMutationFlow.CloseProject;
 begin
+  if not FOpened then
+  begin
+    Exit;
+  end;
   try
     FProject.Close;
   except
@@ -236,13 +278,37 @@ begin
   end;
 end;
 
-procedure TAtlasMutationFlow.Start(const AProject: IAtlasMutationShadowProject;
-  const ASource: TAtlasMutationFlowSource);
+function TAtlasMutationFlow.OpenShadow: Boolean;
 var
   mProject: IAtlasMutationShadowProject;
   mProblem: string;
-  mOpened: Boolean;
   mRun: Integer;
+begin
+  // Eigene Referenz: Antwortet das Schattenprojekt sofort, kann der Lauf darin enden und FProject freigeben.
+  mProject := FProject;
+  mRun := FRun;
+  FOpened := True;
+  Result := False;
+  try
+    Result := mProject.Open(mProblem);
+  except
+    on E: Exception do
+    begin
+      if not StopOnError(mRun, TAtlasMutationNoteKind.OpenFailed, E.Message) then
+      begin
+        raise;
+      end;
+      Exit;
+    end;
+  end;
+  if not Result then
+  begin
+    StopWith(TAtlasMutationNoteKind.OpenFailed, mProblem);
+  end;
+end;
+
+procedure TAtlasMutationFlow.Start(const AProject: IAtlasMutationShadowProject;
+  const ASource: TAtlasMutationFlowSource);
 begin
   if FActive or (Length(ASource.Jobs) = 0) then
   begin
@@ -256,28 +322,19 @@ begin
   FPosition := -1;
   FCancelled := False;
   FActive := True;
-  // Eigene Referenz: Antwortet das Schattenprojekt sofort, kann der Lauf darin enden und FProject freigeben.
-  mProject := FProject;
-  mRun := FRun;
-  try
-    mOpened := mProject.Open(mProblem);
-  except
-    on E: Exception do
-    begin
-      if not StopOnError(mRun, TAtlasMutationNoteKind.OpenFailed, E.Message) then
-      begin
-        raise;
-      end;
-      Exit;
-    end;
-  end;
-  if not mOpened then
+  FOpened := False;
+  FSavings.Restart(TAtlasTicks.Now);
+  // Ohne einen Mutanten, der Tests braucht, gibt es nichts zu bauen: weder Schattenprojekt noch Lauf ohne Mutation.
+  if TAtlasMutationReaches.NeedsNoTest(FSource.Reaches, Length(FSource.Jobs)) then
   begin
-    StopWith(TAtlasMutationNoteKind.OpenFailed, mProblem);
-    Exit;
+    Note(StartedNote(False));
+    Advance;
+  end
+  else if OpenShadow then
+  begin
+    Note(StartedNote(True));
+    Step;
   end;
-  Note(NoteOf(TAtlasMutationNoteKind.Started));
-  Step;
 end;
 
 procedure TAtlasMutationFlow.Step;
@@ -290,6 +347,7 @@ begin
     Exit;
   end;
   mLines := FSource.Lines;
+  FSavings.NextStep;
   if (FPosition >= 0) and not TAtlasMutants.Apply(FSource.Lines, FSource.Jobs[FPosition].Mutant, mLines) then
   begin
     Rate(TAtlasMutationStatus.Invalid, '');
@@ -384,8 +442,9 @@ var
   mProject: IAtlasMutationShadowProject;
 begin
   mProject := FProject;
+  FSavings.RunStartedAt := TAtlasTicks.Now;
   try
-    mProject.Run(AExecutable, RanProc(Self, ARun));
+    mProject.Run(AExecutable, TAtlasMutationReaches.NamesOf(FSource.Reaches, FPosition), RanProc(Self, ARun));
   except
     on E: Exception do
     begin
@@ -418,6 +477,8 @@ begin
     StopWith(TAtlasMutationNoteKind.NotStarted, '');
     Exit;
   end;
+  FSavings.RunMs := Integer(TAtlasTicks.SinceMs(FSavings.RunStartedAt));
+  FSavings.TestsRun := TAtlasMutationPlan.TestsIn(AXml);
   mStatus := TAtlasMutationPlan.StatusOf(AState = TAtlasMutationRunState.TimedOut, AExitCode, AXml, mBy);
   Rate(mStatus, mBy);
 end;
@@ -438,19 +499,50 @@ begin
     StopWith(TAtlasMutationNoteKind.BaselineFailed, '');
     Exit;
   end;
+  FSavings.Account(FPosition, TAtlasMutationReaches.At(FSource.Reaches, FPosition).Kind,
+    Integer(TAtlasTicks.SinceMs(FStartedAt)));
   if FPosition >= 0 then
   begin
     FOutcomes[FPosition] := TAtlasMutationSteps.OutcomeOf(FSource.Jobs[FPosition], AStatus, ABy,
       Integer(TAtlasTicks.SinceMs(FStartedAt)));
     mNote.Kind := TAtlasMutationNoteKind.Outcome;
+    mNote.Tests := FSavings.TestsRun;
+    mNote.Fixtures := TAtlasMutationReaches.At(FSource.Reaches, FPosition).Fixtures;
+    mNote.Filter := TAtlasMutationReaches.At(FSource.Reaches, FPosition).Kind;
     Note(mNote);
   end;
   Advance;
 end;
 
+function TAtlasMutationFlow.SkipUncovered: Boolean;
+var
+  mNote: TAtlasMutationNote;
+begin
+  Result := not FCancelled and (FPosition <= High(FSource.Jobs)) and
+    (TAtlasMutationReaches.At(FSource.Reaches, FPosition).Kind = TAtlasMutationReachKind.None);
+  if not Result then
+  begin
+    Exit;
+  end;
+  FSavings.NextStep;
+  FOutcomes[FPosition] := TAtlasMutationSteps.OutcomeOf(FSource.Jobs[FPosition], TAtlasMutationStatus.NoCoverage,
+    '', 0);
+  FSavings.Account(FPosition, TAtlasMutationReachKind.None, 0);
+  mNote := NoteOf(TAtlasMutationNoteKind.Outcome);
+  mNote.Status := TAtlasMutationStatus.NoCoverage;
+  mNote.Position := FPosition;
+  mNote.Tests := -1;
+  mNote.Filter := TAtlasMutationReachKind.None;
+  Note(mNote);
+end;
+
 procedure TAtlasMutationFlow.Advance;
 begin
   Inc(FPosition);
+  while SkipUncovered do
+  begin
+    Inc(FPosition);
+  end;
   if FPosition > High(FSource.Jobs) then
   begin
     Finish(False);
@@ -484,6 +576,9 @@ begin
   mNote := NoteOf(TAtlasMutationNoteKind.Finished);
   mNote.Done := Done;
   mNote.Totals := TAtlasMutationSteps.Totals(FOutcomes, Done);
+  mNote.SavedMs := FSavings.SavedMs;
+  mNote.ElapsedMs := Integer(TAtlasTicks.SinceMs(FSavings.BeganAt));
+  mNote.Filtered := TAtlasMutationReaches.CountOf(Copy(FSource.Reaches, 0, Done), TAtlasMutationReachKind.Tests);
   Note(mNote);
   if ACancelled then
   begin

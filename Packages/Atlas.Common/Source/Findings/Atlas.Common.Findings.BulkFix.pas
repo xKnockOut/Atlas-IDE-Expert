@@ -124,6 +124,8 @@ type
     /// <summary>Korrekturen je Regel, in der Reihenfolge des ersten Auftretens.</summary>
     Applied: TArray<TBulkFixRuleCount>;
     Skipped: TBulkFixSkipCounts;
+    /// <summary>Meldungen der Treffer ohne Korrektur ("regel: Meldung"); sie sagen oft, was stattdessen hilft.</summary>
+    NoFixMessages: TArray<string>;
     Passes: Integer;
     /// <summary>Verworfen, weil neue Syntaxfehler entstanden wären; NewText = OldText.</summary>
     Rejected: Boolean;
@@ -215,9 +217,12 @@ uses
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TBulkFixText = (MinConfidenceValues, MinConfidenceBelow, Skipped, Preview, Written, Discarded);
+  TBulkFixText = (MinConfidenceValues, MinConfidenceBelow, Skipped, Preview, Written, Discarded, NoFixMessage,
+    MoreNoFix);
 
 const
+  /// <summary>Höchstens so viele Treffer ohne Korrektur in der Zusammenfassung.</summary>
+  cMaxNoFixMessages = 5;
   cTexts: array[TBulkFixText] of TAtlasText = (
     (De: 'minConfidence ist "medium" oder "high"'; En: 'minConfidence is "medium" or "high"'),
     (De: 'minConfidence "%s" liegt unter fix.minConfidence (%s)';
@@ -228,7 +233,9 @@ const
      En: 'Preview: %d fixes in %d files, nothing written'),
     (De: '%d Korrekturen in %d Dateien geschrieben'; En: '%d fixes written in %d files'),
     (De: 'Verworfen (die Korrekturen hätten Syntaxfehler erzeugt): %s';
-     En: 'Discarded (the fixes would have caused syntax errors): %s'));
+     En: 'Discarded (the fixes would have caused syntax errors): %s'),
+    (De: '  Ohne Korrektur in %s: %s'; En: '  Without fix in %s: %s'),
+    (De: '  … und %d weitere ohne Korrektur'; En: '  … and %d more without fix'));
 
 {$SCOPEDENUMS OFF}
 
@@ -757,7 +764,8 @@ end;
 /// damit die Reihenfolge feststeht (Sort ist nicht stabil). Übersprungene zählen nur mit ACountSkipped, also nach
 /// dem Ausgangstext; spätere Durchgänge sehen dieselben Treffer noch einmal.</summary>
 function CandidatesOf(const AFindings: TArray<TRuleFinding>; const AOptions: TBulkFixOptions;
-  AOthers: TOtherTexts; ACountSkipped: Boolean; var ASkipped: TBulkFixSkipCounts): TArray<TCandidate>;
+  AOthers: TOtherTexts; ACountSkipped: Boolean; var ASkipped: TBulkFixSkipCounts;
+  var ANoFixMessages: TArray<string>): TArray<TCandidate>;
 var
   mFinding: TRuleFinding;
   mFix: TRuleFix;
@@ -778,6 +786,11 @@ begin
     else if ACountSkipped then
     begin
       Inc(ASkipped[mSkip]);
+      if mSkip = TBulkFixSkip.NoFix then
+      begin
+        SetLength(ANoFixMessages, Length(ANoFixMessages) + 1);
+        ANoFixMessages[High(ANoFixMessages)] := mFinding.RuleId + ': ' + mFinding.Message;
+      end;
     end;
   end;
   TArray.Sort<TCandidate>(Result, TComparer<TCandidate>.Construct(
@@ -864,7 +877,8 @@ begin
   try
     for mPass := 1 to cMaxPasses do
     begin
-      mCandidates := CandidatesOf(ACheck(mText, mLines), AOptions, mOthers, mPass = 1, Result.Skipped);
+      mCandidates := CandidatesOf(ACheck(mText, mLines), AOptions, mOthers, mPass = 1, Result.Skipped,
+        Result.NoFixMessages);
       if mCandidates = nil then
       begin
         Break;
@@ -1011,8 +1025,9 @@ var
   mTotals: TArray<TBulkFixRuleCount>;
   mTotal: TBulkFixRuleCount;
   mSkipped: TBulkFixSkipCounts;
-  mChanged, mFixes: Integer;
+  mChanged, mFixes, mShown: Integer;
   mLines: TArray<string>;
+  mMessage: string;
 begin
   mSkipped := Default(TBulkFixSkipCounts);
   mTotals := nil;
@@ -1037,6 +1052,23 @@ begin
   if SkippedLine(mSkipped) <> '' then
   begin
     mLines := mLines + [SkippedLine(mSkipped)];
+  end;
+  // Treffer ohne Korrektur mit Meldung: Sie nennt oft die Regel, die es korrigieren kann (Handtest 08.12.2026).
+  mShown := 0;
+  for mFile in AFiles do
+  begin
+    for mMessage in mFile.NoFixMessages do
+    begin
+      if mShown < cMaxNoFixMessages then
+      begin
+        mLines := mLines + [cTexts[TBulkFixText.NoFixMessage].Fmt([mFile.FileName, mMessage])];
+      end;
+      Inc(mShown);
+    end;
+  end;
+  if mShown > cMaxNoFixMessages then
+  begin
+    mLines := mLines + [cTexts[TBulkFixText.MoreNoFix].Fmt([mShown - cMaxNoFixMessages])];
   end;
   for mFile in AFiles do
   begin

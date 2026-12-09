@@ -38,6 +38,12 @@ type
     procedure HashesAndLicensesAreWritten;
     [Test]
     procedure WithoutMapOnlyIndexIsNamed;
+    /// <summary>#3614: Ausdruck, Kennung, LicenseRef und purl aus sbom.components gelten für das Schema.</summary>
+    [Test]
+    procedure DetailsValidateAgainstOfficialSchema;
+    /// <summary>#3614: Jede Kennung, die die Erkennung liefern kann, steht als "id" im Schema.</summary>
+    [Test]
+    procedure EveryDetectableLicenseIsAKnownSchemaId;
   end;
 
   [TestFixture]
@@ -49,6 +55,8 @@ type
     procedure RelationshipsPointToElements;
     [Test]
     procedure LicenseIsLinkedToPackage;
+    [Test]
+    procedure ExpressionAndPurlAreWritten;
   end;
 
   [TestFixture]
@@ -101,6 +109,8 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Licenses.TextSamples,
   Atlas.Common.Sbom.Contract,
   Atlas.Common.Sbom.CycloneDx,
   Atlas.Common.Sbom.JsonWriter,
@@ -171,10 +181,14 @@ end;
 
 function LicenseNameOf(AComponent: TJSONObject): string;
 var
-  mLicense: TJSONObject;
+  mLicense: TJSONValue;
 begin
-  mLicense := TJSONObject(FirstOf(AComponent, 'licenses').GetValue('license'));
-  Result := mLicense.GetValue<string>('name');
+  Result := '';
+  mLicense := FirstOf(AComponent, 'licenses').GetValue('license');
+  if Assigned(mLicense) then
+  begin
+    Result := TJSONObject(mLicense).GetValue<string>('name');
+  end;
 end;
 
 function ComponentNamed(AComponents: TJSONArray; const AName: string): TJSONObject;
@@ -189,6 +203,14 @@ begin
       Exit(TJSONObject(mItem));
     end;
   end;
+end;
+
+function EntryOf(const AMatch, ALicense, APurl: string): TSbomComponentSetting;
+begin
+  Result := Default(TSbomComponentSetting);
+  Result.Match := AMatch;
+  Result.License := ALicense;
+  Result.Purl := APurl;
 end;
 
 { TSbomCycloneDxTests }
@@ -258,6 +280,46 @@ begin
     Assert.IsFalse(FValidator.Validate('bom-1.6.schema.json', mDocument, FErrors));
   finally
     mDocument.Free;
+  end;
+end;
+
+procedure TSbomCycloneDxTests.DetailsValidateAgainstOfficialSchema;
+var
+  mDocument: TJSONObject;
+  mText: string;
+begin
+  FFixture.Inputs.Settings := [EntryOf('C:\Komponenten\Spring4D\**', 'MPL-1.1 OR LGPL-2.1-or-later',
+    'pkg:github/spring4d/spring4d@2.0.1'), EntryOf('C:\Komponenten\Jedi\**', 'Apache-2.0+', ''),
+    EntryOf('C:\Komponenten\Vendor\**', 'LicenseRef-Vendor', '')];
+  mText := CycloneDxOf(FFixture);
+  Assert.IsTrue(mText.Contains('"expression": "MPL-1.1 OR LGPL-2.1-or-later"'), 'Ausdruck als expression');
+  Assert.IsTrue(mText.Contains('"purl": "pkg:github/spring4d/spring4d@2.0.1"'), 'purl');
+  Assert.IsTrue(mText.Contains('"name": "LicenseRef-Vendor"'), 'LicenseRef als Name');
+  mDocument := ParseObject(mText);
+  try
+    Assert.IsTrue(FValidator.Validate('bom-1.6.schema.json', mDocument, FErrors), FErrors.Text);
+  finally
+    mDocument.Free;
+  end;
+end;
+
+procedure TSbomCycloneDxTests.EveryDetectableLicenseIsAKnownSchemaId;
+var
+  mEntry: TLicenseSample;
+  mDocument: TJSONObject;
+  mText: string;
+begin
+  for mEntry in cLicenseEntries do
+  begin
+    FFixture.Inputs.Settings := [EntryOf('C:\Komponenten\Spring4D\**', mEntry.Id, '')];
+    mText := CycloneDxOf(FFixture);
+    Assert.IsTrue(mText.Contains('"id": "' + mEntry.Id + '"'), mEntry.Id);
+    mDocument := ParseObject(mText);
+    try
+      Assert.IsTrue(FValidator.Validate('bom-1.6.schema.json', mDocument, FErrors), mEntry.Id + ': ' + FErrors.Text);
+    finally
+      mDocument.Free;
+    end;
   end;
 end;
 
@@ -486,6 +548,44 @@ begin
     end;
   finally
     mIds.Free;
+    mFixture.Free;
+  end;
+end;
+
+procedure TSbomSpdxTests.ExpressionAndPurlAreWritten;
+var
+  mDocument: TJSONObject;
+  mFixture: TSbomFixture;
+  mGraph: TJSONArray;
+  mItem: TJSONValue;
+  mExpression, mUrl: string;
+begin
+  mFixture := TSbomFixture.Create;
+  try
+    mFixture.Inputs.Settings := [EntryOf('C:\Komponenten\Spring4D\**', 'MPL-1.1 OR LGPL-2.1-or-later',
+      'pkg:github/spring4d/spring4d@2.0.1')];
+    mGraph := SpdxGraph(mFixture, mDocument);
+    try
+      mExpression := '';
+      mUrl := '';
+      for mItem in mGraph do
+      begin
+        if TJSONObject(mItem).GetValue<string>('type') = 'simplelicensing_LicenseExpression' then
+        begin
+          mExpression := TJSONObject(mItem).GetValue<string>('simplelicensing_licenseExpression');
+        end
+        else if (TJsonRead.Value(TJSONObject(mItem), 'name') <> nil) and
+          (TJSONObject(mItem).GetValue<string>('name') = 'Spring4D') then
+        begin
+          mUrl := TJSONObject(mItem).GetValue<string>('software_packageUrl');
+        end;
+      end;
+      Assert.AreEqual('MPL-1.1 OR LGPL-2.1-or-later', mExpression);
+      Assert.AreEqual('pkg:github/spring4d/spring4d@2.0.1', mUrl);
+    finally
+      mDocument.Free;
+    end;
+  finally
     mFixture.Free;
   end;
 end;

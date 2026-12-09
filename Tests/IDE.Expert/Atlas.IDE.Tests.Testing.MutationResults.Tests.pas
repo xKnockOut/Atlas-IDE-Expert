@@ -2,7 +2,8 @@
 
 // Tests der Ergebnisse des Mutationslaufs (#1460): merken und nachschlagen
 // mit Prüfsumme, veraltet, Zahlen und Anteil, vergessen, JSON hin und zurück,
-// Marken je Zeile nur bei unveränderter Routine.
+// Marken je Zeile nur bei unveränderter Routine; ohne Abdeckung (#2399) zählt
+// als nicht erkannt, wird gespeichert und markiert.
 
 interface
 
@@ -28,6 +29,12 @@ type
     procedure StatusIds;
     [Test]
     procedure MarksFollowBody;
+    [Test]
+    procedure NoCoverageCountsAsNotDetected;
+    [Test]
+    procedure NoCoverageRoundTrips;
+    [Test]
+    procedure UncoveredMarksAndRoutines;
   end;
 
 implementation
@@ -253,6 +260,67 @@ begin
   finally
     mResults.Free;
   end;
+end;
+
+procedure TAtlasMutationResultsTests.NoCoverageCountsAsNotDetected;
+var
+  mTotals: TAtlasMutationTotals;
+begin
+  mTotals := Default(TAtlasMutationTotals);
+  mTotals.Add(TAtlasMutationStatus.Killed);
+  mTotals.Add(TAtlasMutationStatus.TimedOut);
+  mTotals.Add(TAtlasMutationStatus.Survived);
+  mTotals.Add(TAtlasMutationStatus.NoCoverage);
+  Assert.AreEqual(1, mTotals.NoCoverage);
+  // Ein Mutant, den kein Test erreicht, ist nicht erkannt: 2 von 4.
+  Assert.AreEqual(50, mTotals.Score);
+  mTotals := Default(TAtlasMutationTotals);
+  mTotals.Add(TAtlasMutationStatus.NoCoverage);
+  Assert.AreEqual(0, mTotals.Score, 'nur Mutanten ohne Abdeckung: 0 %, nicht „keine bewertet“');
+  mTotals.Add(TAtlasMutationStatus.BuildFailed);
+  Assert.AreEqual(0, mTotals.Score);
+end;
+
+procedure TAtlasMutationResultsTests.NoCoverageRoundTrips;
+var
+  mResults, mLoaded: TAtlasMutationResults;
+  mJson: string;
+  mResult: TAtlasMutationRoutineResult;
+begin
+  mResults := nil;
+  mLoaded := nil;
+  try
+    mResults := TAtlasMutationResults.Create;
+    mLoaded := TAtlasMutationResults.Create;
+    mResults.Put(Routine(cFile, 'Satz', 'abc', [Outcome(0, TAtlasMutationStatus.NoCoverage)]));
+    mJson := mResults.ToJson('C:\P\Demo.Tests.dproj');
+    Assert.Contains(mJson, '"status":"noCoverage"');
+    Assert.IsTrue(mLoaded.LoadJson(mJson));
+    Assert.IsTrue(mLoaded.Lookup(cFile, 'Satz', 'abc', mResult));
+    Assert.AreEqual(Ord(TAtlasMutationStatus.NoCoverage), Ord(mResult.Outcomes[0].Status));
+    Assert.AreEqual(1, mLoaded.Totals(cFile).NoCoverage);
+  finally
+    mLoaded.Free;
+    mResults.Free;
+  end;
+end;
+
+procedure TAtlasMutationResultsTests.UncoveredMarksAndRoutines;
+var
+  mResult: TAtlasMutationRoutineResult;
+  mMark: TAtlasMutationLineMark;
+begin
+  mResult := Routine(cFile, 'Satz', 'a', [Outcome(0, TAtlasMutationStatus.Killed)]);
+  Assert.IsFalse(mResult.AnyUncovered);
+  mResult := Routine(cFile, 'Satz', 'a', [Outcome(0, TAtlasMutationStatus.Killed),
+    Outcome(1, TAtlasMutationStatus.NoCoverage)]);
+  Assert.IsTrue(mResult.AnyUncovered);
+  mMark := Default(TAtlasMutationLineMark);
+  Assert.IsFalse(mMark.AnyUncovered);
+  mMark.Outcomes := mResult.Outcomes;
+  Assert.IsTrue(mMark.AnyUncovered);
+  Assert.IsFalse(mMark.AnySurvived, 'ohne Abdeckung ist nicht überlebt');
+  Assert.IsTrue(mMark.AnyKilled);
 end;
 
 initialization

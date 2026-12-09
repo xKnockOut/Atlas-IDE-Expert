@@ -477,6 +477,15 @@
                 "description": "Nur control-without-parent (#3390): Mitglieder, die das Fenster eines Steuerelements ohne Parent brauchen, als Klasse.Mitglied oder Klasse.Mitglied:Art (write, virtual, tab, ownerdata); ohne Art zählt jeder Zugriff. Ersetzt die Vorgabe, eine leere Liste schaltet die Regel ab.",
                 "x-description-en": "Only control-without-parent (#3390): members that need the window of a control without Parent as Class.Member or Class.Member:kind (write, virtual, tab, ownerdata); without a kind every access counts. Replaces the default, an empty list switches the rule off."
               },
+              "ignoreSymbols": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["NEVER", "FPC"],
+                "description": "Nur inactive-branch-syntax (#564): Symbole, deren Zweige nicht geprüft werden; ein Zweig, dessen Bedingung eines davon nennt, wird übergangen. Ersetzt die Vorgabe, eine leere Liste prüft jeden Zweig.",
+                "x-description-en": "Only inactive-branch-syntax (#564): symbols whose branches are not checked; a branch whose condition names one of them is skipped. Replaces the default, an empty list checks every branch."
+              },
               "mutatingMethods": {
                 "type": "array",
                 "items": {
@@ -653,6 +662,70 @@
                 "default": ["routine", "constant", "type", "variable"],
                 "description": "Nur unused-public-member: mit unitLevel geprüfte Arten auf Unit-Ebene routine, constant, type, variable. Helfer werden nie gemeldet (sie werden über den erweiterten Typ verwendet).",
                 "x-description-en": "Only unused-public-member: unit-level kinds checked with unitLevel: routine, constant, type, variable. Helpers are never reported (they are used through the extended type)."
+              },
+              "categories": {
+                "type": "array",
+                "default": [],
+                "description": "Nur dunitx-category-required (#2747): Kategorie je Unit des getesteten Moduls, die erste passende Zeile gewinnt. Ohne Liste ist die Regel stumm.",
+                "x-description-en": "Only dunitx-category-required (#2747): category per unit of the tested module, the first matching row wins. Without a list the rule is silent.",
+                "items": {
+                  "type": "object",
+                  "required": ["units", "category"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "units": {
+                      "type": "string",
+                      "description": "Muster der getesteten Units mit * und ?, z. B. \"Atlas.IDE.Debugger.*\".",
+                      "x-description-en": "Pattern of the tested units with * and ?, e.g. \"Atlas.IDE.Debugger.*\"."
+                    },
+                    "category": {
+                      "type": "string",
+                      "description": "Kategorie, die die Testklassen dieser Units tragen, z. B. \"Atlas.IDE.Debugger\".",
+                      "x-description-en": "Category carried by the test classes of these units, e.g. \"Atlas.IDE.Debugger\"."
+                    }
+                  }
+                }
+              },
+              "tests": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["Tests/**"],
+                "description": "Nur unit-without-test (#2748): Muster der Dateien mit Tests, relativ zur atlas.json (* und ?). Eine Unit gilt als getestet, wenn <Unit>.Tests existiert oder eine Unit hier sie in uses nennt; gemeinsam mit sources.",
+                "x-description-en": "Only unit-without-test (#2748): patterns of the files with tests, relative to atlas.json (* and ?). A unit counts as tested when <Unit>.Tests exists or a unit here names it in uses; together with sources."
+              },
+              "testProject": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": [],
+                "description": "Nur unit-without-test (#2748): Testprogramme (.dpr oder .dproj) relativ zur atlas.json. Eine Testunit mit [TestFixture], die in keinem davon steht, läuft nie; nicht lesbare Dateien zählen nicht. Ohne Angabe wird das nicht geprüft.",
+                "x-description-en": "Only unit-without-test (#2748): test programs (.dpr or .dproj) relative to atlas.json. A test unit with [TestFixture] that is in none of them never runs; unreadable files do not count. Without it this is not checked."
+              },
+              "exceptions": {
+                "type": "array",
+                "default": [],
+                "description": "Nur unit-without-test (#2748): Units ohne Testunit, die bewusst so bleiben (Betriebssystem, Netz, Einstieg), je mit Begründung. Eine Ausnahme, die inzwischen Tests hat, meldet die Regel als überflüssig.",
+                "x-description-en": "Only unit-without-test (#2748): units without a test unit that stay that way on purpose (operating system, network, entry point), each with a reason. An exception that has tests by now is reported as unnecessary.",
+                "items": {
+                  "type": "object",
+                  "required": ["unit", "reason"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "unit": {
+                      "type": "string",
+                      "description": "Name der Unit, z. B. \"Shell.Monitor\".",
+                      "x-description-en": "Name of the unit, e.g. \"Shell.Monitor\"."
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "Begründung, warum die Unit ohne Test bleibt.",
+                      "x-description-en": "Reason why the unit stays without a test."
+                    }
+                  }
+                }
               },
               "assertPatterns": {
                 "type": "array",
@@ -867,8 +940,8 @@
                   "type": "string"
                 },
                 "default": ["Text", "Cells", "Lines"],
-                "description": "Nur unchecked-conversion, unchecked-enum-cast und variant-null-to-scalar. unchecked-conversion: Eigenschaften, die als Benutzereingabe gelten, z. B. Text in Edit.Text oder Cells in Grid.Cells[…] (#932); Vorgabe Text, Cells, Lines. unchecked-enum-cast: Aufrufe, deren Ergebnis als ungeprüft gilt; Vorgabe FieldByName, ReadInteger, AsInteger, StrToInt. variant-null-to-scalar: Eigenschaften und Aufrufe, deren Variant-Ergebnis Null sein kann, als Typ.Mitglied (#3398); Vorgabe TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues, TDataSet.Lookup.",
-                "x-description-en": "Only unchecked-conversion, unchecked-enum-cast and variant-null-to-scalar. unchecked-conversion: properties that count as user input, e.g. Text in Edit.Text or Cells in Grid.Cells[…] (#932); default Text, Cells, Lines. unchecked-enum-cast: calls whose result counts as unchecked; default FieldByName, ReadInteger, AsInteger, StrToInt. variant-null-to-scalar: properties and calls whose Variant result can be Null, as Type.Member (#3398); default TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues, TDataSet.Lookup."
+                "description": "Nur unchecked-conversion, unchecked-enum-cast, variant-null-to-scalar, indexof-result-unchecked und unit-without-test. indexof-result-unchecked: Namen der Methoden, deren Ergebnis -1 ist, wenn nichts gefunden wird (#3388); Vorgabe IndexOf, IndexOfName, IndexOfObject, IndexOfItem; andere Namen gelten für jedes Objekt, eine leere Liste schaltet die Regel ab. unchecked-conversion: Eigenschaften, die als Benutzereingabe gelten, z. B. Text in Edit.Text oder Cells in Grid.Cells[…] (#932); Vorgabe Text, Cells, Lines. unchecked-enum-cast: Aufrufe, deren Ergebnis als ungeprüft gilt; Vorgabe FieldByName, ReadInteger, AsInteger, StrToInt. variant-null-to-scalar: Eigenschaften und Aufrufe, deren Variant-Ergebnis Null sein kann, als Typ.Mitglied (#3398); Vorgabe TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues, TDataSet.Lookup. unit-without-test (#2748): Muster der Unit-Dateien, die einen Test brauchen, relativ zur atlas.json (* und ?); ohne die Option ist die Regel stumm.",
+                "x-description-en": "Only unchecked-conversion, unchecked-enum-cast, variant-null-to-scalar, indexof-result-unchecked and unit-without-test. indexof-result-unchecked: names of the methods whose result is -1 when nothing is found (#3388); default IndexOf, IndexOfName, IndexOfObject, IndexOfItem; other names apply to every object, an empty list switches the rule off. unchecked-conversion: properties that count as user input, e.g. Text in Edit.Text or Cells in Grid.Cells[…] (#932); default Text, Cells, Lines. unchecked-enum-cast: calls whose result counts as unchecked; default FieldByName, ReadInteger, AsInteger, StrToInt. variant-null-to-scalar: properties and calls whose Variant result can be Null, as Type.Member (#3398); default TField.Value, TParam.Value, TFDParam.Value, TDataSet.FieldValues, TDataSet.Lookup. unit-without-test (#2748): patterns of the unit files that need a test, relative to atlas.json (* and ?); without the option the rule is silent."
               },
               "nilSources": {
                 "type": "array",
@@ -1472,13 +1545,20 @@
           "x-control": "Auswahl",
           "description": "Weg zum Compiler. auto: Atlas erkennt vorher je Delphi-Installation, ob dcc32/dcc64 vorhanden und nutzbar ist (die Starter und Community Edition melden einen Lizenztext statt zu kompilieren), merkt sich das und nimmt dann dcc, sonst off. dcc: nur der Kommandozeilen-Compiler. off: Atlas kompiliert nie selbst. Ist kein Compiler nutzbar, meldet Atlas das einmal mit Grund und Ausweg, zeigt es im Status (atlas.server.status) und der Befehl „Projekt kompilieren“ antwortet mit dem Grund. Ein alter Wert \"ide\" gilt als off, ein alter Eintrag ideCommand wird übergangen.",
           "x-description-en": "Way to the compiler. auto: Atlas first detects per Delphi installation whether dcc32/dcc64 exists and is usable (the Starter and Community Edition print a license text instead of compiling), remembers it and then takes dcc, otherwise off. dcc: only the command line compiler. off: Atlas never compiles itself. If no compiler is usable, Atlas reports it once with reason and way out, shows it in the status (atlas.server.status), and the command “Compile project” answers with the reason. An old value \"ide\" counts as off, an old entry ideCommand is skipped."
+        },
+        "trapCatalog": {
+          "type": "string",
+          "default": "",
+          "description": "JSON-Datei mit den Fallen des Projekts (#2618), relativ zum Ordner der atlas.json oder absolut. „Erklären an der Stelle“ und das MCP-Werkzeug explain_compiler_message prüfen sie vor den eingebauten Fallen. Eintrag: {\"id\", \"codes\" (z. B. [\"E2003\"]), \"names\" (Namen aus der Meldung), \"line\" (Muster der Quelltextzeile), \"lineAlso\", \"lineNot\", \"rule\", \"title\", \"reason\", \"fix\"}; Texte als Zeichenkette oder {\"de\", \"en\"}. Leer = keine Datei.",
+          "x-description-en": "JSON file with the traps of the project (#2618), relative to the folder of atlas.json or absolute. “Explain at this place” and the MCP tool explain_compiler_message check it before the built-in traps. Entry: {\"id\", \"codes\" (e.g. [\"E2003\"]), \"names\" (names from the message), \"line\" (pattern of the source line), \"lineAlso\", \"lineNot\", \"rule\", \"title\", \"reason\", \"fix\"}; texts as a string or {\"de\", \"en\"}. Empty = no file.",
+          "x-scope": "project"
         }
       },
       "x-scope": "global",
       "x-area": "build",
       "x-page": "Compiler",
-      "x-control": "Kontrollkästchen, Auswahl",
-      "x-issue": "#40, #261"
+      "x-control": "Kontrollkästchen, Auswahl, Textfeld",
+      "x-issue": "#40, #261, #2618"
     },
     "vcs": {
       "type": "object",
@@ -2647,6 +2727,19 @@
       "x-page": "Speicher",
       "x-control": "Zahlenfeld (MB)",
       "x-issue": "#185, #492"
+    },
+    "checkThreads": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64,
+      "default": 1,
+      "description": "Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952): AtlasServer --check und die Projektprüfung in der IDE verteilen die Dateien auf so viele Threads. 1 = ein Thread wie bisher, 0 = automatisch (Kerne minus 1), höchstens 64. Das Ergebnis ist unabhängig von der Zahl gleich; mehr Threads brauchen mehr Arbeitsspeicher und Kerne. --threads <N> übersteuert die Einstellung.",
+      "x-description-en": "Worker threads for check runs over several files (#2952): AtlasServer --check and the project check in the IDE spread the files over this many threads. 1 = one thread as before, 0 = automatic (cores minus 1), at most 64. The result is the same regardless of the number; more threads need more memory and cores. --threads <N> overrides the setting.",
+      "x-scope": "global",
+      "x-area": "general",
+      "x-page": "Speicher",
+      "x-control": "Zahlenfeld (0 = automatisch)",
+      "x-issue": "#2952"
     },
     "index": {
       "type": "object",
@@ -4495,6 +4588,34 @@
           "description": "Stufe der Prüfung vor dem Compile und des Release-Wächters je Branch (#2634): Branch-Muster → \"off\", \"warn\" oder \"block\", z. B. {\"main\": \"block\", \"release/*\": \"block\", \"claude/*\": \"off\"}. Muster mit * wie bei issues.branchPattern; die erste passende Zeile gilt, sonst build.gate des Plugins. Git: Name des Branchs; SVN: Ordner unter branches/ bzw. trunk. Überdeckt die persönliche Zuordnung des Plugins (build.gateByBranch).",
           "x-description-en": "Level of the check before compiling and of the release guard per branch (#2634): branch pattern → \"off\", \"warn\" or \"block\", for example {\"main\": \"block\", \"release/*\": \"block\", \"claude/*\": \"off\"}. Patterns with * as for issues.branchPattern; the first matching line applies, otherwise build.gate of the plugin. Git: name of the branch; SVN: folder below branches/ or trunk. Overrides the personal mapping of the plugin (build.gateByBranch).",
           "x-plugin": "BuildGateByBranch"
+        },
+        "sourceInfo": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Vor make und build die Include-Datei mit dem Quelltextstand schreiben (#2628); überdeckt den persönlichen Schalter build.sourceInfo des Plugins für dieses Projekt.",
+              "x-description-en": "Write the include file with the source state before make and build (#2628); overrides the personal switch build.sourceInfo of the plugin for this project."
+            },
+            "file": {
+              "type": "string",
+              "description": "Name der Include-Datei, relativ zur .dproj oder vollständig; leer = <Projekt>.BuildInfo.inc (build.sourceInfo.file).",
+              "x-description-en": "Name of the include file, relative to the .dproj or complete; empty = <project>.BuildInfo.inc (build.sourceInfo.file)."
+            },
+            "versionKey": {
+              "type": "string",
+              "description": "Schlüssel der Versionsinformationen, der für den Build \"Branch Commit\" trägt, z. B. Comments (build.sourceInfo.versionKey).",
+              "x-description-en": "Key of the version information that carries \"branch commit\" for the build, for example Comments (build.sourceInfo.versionKey)."
+            },
+            "incrementBuild": {
+              "type": "boolean",
+              "description": "Build-Nummer der Versionsinformationen bei jedem Build um eins erhöhen (build.sourceInfo.incrementBuild, #532).",
+              "x-description-en": "Raise the build number of the version information by one with every build (build.sourceInfo.incrementBuild, #532)."
+            }
+          },
+          "description": "Quelltextstand als Include-Datei (#2628, #532) für dieses Projekt: Die Schlüssel überdecken die persönlichen Einstellungen build.sourceInfo, build.sourceInfo.file, build.sourceInfo.versionKey und build.sourceInfo.incrementBuild des Plugins; was fehlt, bleibt persönlich.",
+          "x-description-en": "Source state as include file (#2628, #532) for this project: the keys override the personal settings build.sourceInfo, build.sourceInfo.file, build.sourceInfo.versionKey and build.sourceInfo.incrementBuild of the plugin; what is missing stays personal."
         }
       },
       "x-scope": "project",
@@ -4502,6 +4623,87 @@
       "x-page": "Compiler",
       "x-control": "Textfeld Muster=Stufe",
       "x-issue": "#2634"
+    },
+    "sbom": {
+      "type": "object",
+      "description": "Stückliste (SBOM) des Projekts (#3613, #3614). components: Angaben zu Bibliotheken, die der Erkennung vorgehen. Global in settings.json für alle Projekte, in der atlas.json des Projekts für dieses; beide Listen gelten, die des Projekts steht vorn (der erste passende Eintrag je Bibliothek gewinnt).",
+      "x-description-en": "Software bill of materials (SBOM) of the project (#3613, #3614). components: details about libraries that take precedence over the detection. Globally in settings.json for all projects, in the atlas.json of the project for that project; both lists apply, the one of the project comes first (the first matching entry per library wins).",
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "match": {
+                "type": "string",
+                "description": "Ordner der Bibliothek als Maske (* ohne Trenner, ** über Ordner, ? ein Zeichen; \"/\" wie \"\\\"; ohne Groß-/Kleinschreibung), z. B. \"C:\\Komponenten\\SynEdit\\**\". Makros wie $(BDSCatalogRepository) und $(BDS) sind erlaubt. Pflicht.",
+                "x-description-en": "Folder of the library as a mask (* without separator, ** across folders, ? one character; \"/\" as \"\\\"; case-insensitive), for example \"C:\\Components\\SynEdit\\**\". Macros such as $(BDSCatalogRepository) and $(BDS) are allowed. Required."
+              },
+              "name": {
+                "type": "string",
+                "description": "Name der Komponente; leer = der erkannte Name.",
+                "x-description-en": "Name of the component; empty = the detected name."
+              },
+              "version": {
+                "type": "string",
+                "description": "Version, z. B. \"2.1.6\"; leer = die erkannte (Git-Tag am ausgecheckten Stand, sonst Commit).",
+                "x-description-en": "Version, for example \"2.1.6\"; empty = the detected one (git tag at the checked-out state, otherwise commit)."
+              },
+              "license": {
+                "type": "string",
+                "description": "Lizenz als SPDX-Ausdruck, z. B. \"MPL-1.1 OR LGPL-2.1-or-later\"; ein ungültiger Ausdruck ist ein Fehler. Leer = die erkannte Lizenz (Lizenzdatei im Ordner der Bibliothek).",
+                "x-description-en": "License as an SPDX expression, for example \"MPL-1.1 OR LGPL-2.1-or-later\"; an invalid expression is an error. Empty = the detected license (license file in the folder of the library)."
+              },
+              "supplier": {
+                "type": "string",
+                "description": "Lieferant der Komponente (Projekt oder Firma).",
+                "x-description-en": "Supplier of the component (project or company)."
+              },
+              "purl": {
+                "type": "string",
+                "description": "Package-URL der Komponente, z. B. \"pkg:github/pyscripter/synedit@2.1.6\".",
+                "x-description-en": "Package URL of the component, for example \"pkg:github/pyscripter/synedit@2.1.6\"."
+              }
+            },
+            "required": ["match"]
+          },
+          "default": [],
+          "description": "Angaben zu Bibliotheken (#3614): je Eintrag der Ordner der Bibliothek (match) und das, was die Erkennung nicht oder falsch findet. Die Regel sbom-component-incomplete weist auf Bibliotheken hin, zu denen Version oder Lizenz fehlen; ihre Code-Aktion legt den Eintrag an.",
+          "x-description-en": "Details about libraries (#3614): per entry the folder of the library (match) and what the detection does not find or gets wrong. The rule sbom-component-incomplete points at libraries whose version or license is missing; its code action creates the entry."
+        }
+      },
+      "x-scope": "both",
+      "x-area": "build",
+      "x-page": "Projekt",
+      "x-control": "JSON in atlas.json bzw. settings.json (Liste der Bibliotheken)",
+      "x-issue": "#3614"
+    },
+    "deployment": {
+      "type": "object",
+      "description": "Bereitstellung der Anwendung für die Build-Pipeline des IDE-Plugins (Tools › Optionen › Atlas › Compiler, Prüfung der Bereitstellung vor dem Bauen).",
+      "x-description-en": "Deployment of the application for the build pipeline of the IDE plugin (Tools › Options › Atlas › Compiler, deployment check before building).",
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default": {},
+          "description": "Zusätzliche Pflichtdateien je Plattform (#2659), z. B. {\"Win64\": [\"sqlite3.dll\", \"config\\\\app.ini\"], \"*\": [\"license.dat\"]}. Der Schlüssel ist der Plattformname der IDE (Win32, Win64, Linux64, OSX64, Android …), \"*\" gilt für alle. Die Bereitstellungsprüfung des Plugins meldet jede Datei, die in der Bereitstellung der Plattform (Deployment Manager) bzw. bei Windows im Ausgabeordner fehlt, neben den Bibliotheken, die der Quelltext lädt.",
+          "x-description-en": "Additional required files per platform (#2659), for example {\"Win64\": [\"sqlite3.dll\", \"config\\\\app.ini\"], \"*\": [\"license.dat\"]}. The key is the platform name of the IDE (Win32, Win64, Linux64, OSX64, Android …), \"*\" applies to all. The deployment check of the plugin reports every file that is missing in the deployment of the platform (Deployment Manager) or, on Windows, in the output folder, next to the libraries the source code loads."
+        }
+      },
+      "x-scope": "project",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-control": "JSON in atlas.json (Plattform → Dateien)",
+      "x-issue": "#2659"
     },
     "issues": {
       "type": "object",

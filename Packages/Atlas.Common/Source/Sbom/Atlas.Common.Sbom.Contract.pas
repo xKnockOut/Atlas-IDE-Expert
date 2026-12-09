@@ -12,6 +12,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.RuntimeFiles.Contract;
 
@@ -51,6 +52,49 @@ type
     function FileStamp(const AFileName: string; out AStamp: TDateTime): Boolean;
   end;
 
+  /// <summary>Hinweise einer Komponente (TSbomComponent.Notes): Was fehlt und woher die Angaben kommen. Sie stehen
+  /// in der Stückliste (atlas:note) und sind Daten, deshalb englisch.</summary>
+  TSbomNotes = record
+  public const
+    cVersionUnknown = 'version unknown';
+    cLicenseUnknown = 'license unknown';
+    cFileNotFound = 'file not found';
+    cVersionFromTag = 'version from git tag';
+    cVersionFromCommit = 'version from git commit';
+    /// <summary>Angaben aus sbom.components in atlas.json.</summary>
+    cFromSettings = 'details from sbom.components';
+    /// <summary>Vorder- und Hinterteil von cLicenseFromFile.</summary>
+    cLicenseFromFilePrefix = 'license from ';
+    cLicenseFromFileSuffix = ' (text match)';
+    /// <summary>Format: license from LICENSE (text match).</summary>
+    cLicenseFromFile = cLicenseFromFilePrefix + '%s' + cLicenseFromFileSuffix;
+    /// <summary>Format: Dateien mit "Name: Kennung", z. B. LICENSE: MPL-2.0; COPYING: GPL-2.0-only.</summary>
+    cSeveralLicenses = 'several license files, no choice made (%s)';
+    /// <summary>Format: Namen der Lizenzdateien, deren Text keiner bekannten Lizenz entspricht.</summary>
+    cLicenseNotRecognised = 'license text not recognised (%s)';
+    /// <summary>Name der Datei, aus der die Lizenz erkannt wurde (cLicenseFromFile); '' ohne so einen Hinweis.
+    /// </summary>
+    class function LicenseFileOf(const ANotes: TArray<string>): string; static;
+  end;
+
+  /// <summary>Stand einer Arbeitskopie (nur lesen): wo der ausgecheckte Stand einer Bibliothek herkommt.</summary>
+  TSbomRepositoryState = record
+    /// <summary>Tag, der genau auf dem ausgecheckten Commit liegt (git describe --tags --exact-match); '' ohne.
+    /// </summary>
+    Tag: string;
+    /// <summary>Der ausgecheckte Commit (volle Kennung); '' ohne.</summary>
+    Commit: string;
+  end;
+
+  /// <summary>Zugriff auf die Versionsverwaltung für die Version der Bibliotheken (#3614). Jeder Aufruf kann einen
+  /// Prozess starten.</summary>
+  ISbomRepository = interface
+    ['{B4E27A91-0C5D-4F38-9A6E-2D81C7F40B53}']
+    /// <summary>Stand der Arbeitskopie, in der AFolder liegt; False ohne Arbeitskopie (ZIP, GetIt) oder wenn sich
+    /// der Stand nicht lesen lässt.</summary>
+    function StateOf(const AFolder: string; out AState: TSbomRepositoryState): Boolean;
+  end;
+
   /// <summary>Eine Unit der uses-Hülle.</summary>
   TSbomUnit = record
     /// <summary>Name wie die Datei ihn trägt (System.SysUtils), ohne Datei der Name aus der uses-Liste.</summary>
@@ -77,10 +121,13 @@ type
     /// <summary>'' = unbekannt.</summary>
     Version: string;
     Supplier: string;
-    /// <summary>SPDX-Kennung der Lizenz; '' = unbekannt oder keine Kennung (siehe LicenseName).</summary>
+    /// <summary>SPDX-Kennung oder -Ausdruck der Lizenz (MIT, MPL-1.1 OR LGPL-2.1-or-later); '' = unbekannt oder keine
+    /// Kennung (siehe LicenseName).</summary>
     LicenseId: string;
     /// <summary>Name der Lizenz, wo es keine SPDX-Kennung gibt (Embarcadero EULA).</summary>
     LicenseName: string;
+    /// <summary>Package-URL (pkg:github/pyscripter/synedit@2.1.6) aus sbom.components; '' ohne.</summary>
+    Purl: string;
     /// <summary>Quelle der Angaben und Hinweise, was fehlt ("version unknown"), in fester Reihenfolge.</summary>
     Notes: TArray<string>;
     /// <summary>Datei der Komponente (Laufzeitdateien); '' ohne.</summary>
@@ -117,6 +164,11 @@ type
     /// <summary>Gewünschte Map-Datei; '' = neben der exe suchen.</summary>
     MapFile: string;
     Files: ISbomFiles;
+    /// <summary>Versionsverwaltung für die Version der Bibliotheken; nil = keine Version aus Git.</summary>
+    Repository: ISbomRepository;
+    /// <summary>Angaben je Bibliothek aus sbom.components (#3614), Projekt vor global; sie gehen der Erkennung vor.
+    /// Die Masken sind schon ohne Makros.</summary>
+    Settings: TArray<TSbomComponentSetting>;
     /// <summary>Name und Version des erzeugenden Werkzeugs (metadata.tools).</summary>
     ToolName: string;
     ToolVersion: string;
@@ -150,5 +202,22 @@ type
   end;
 
 implementation
+
+{ TSbomNotes }
+
+class function TSbomNotes.LicenseFileOf(const ANotes: TArray<string>): string;
+var
+  mNote: string;
+begin
+  for mNote in ANotes do
+  begin
+    if mNote.StartsWith(cLicenseFromFilePrefix) and mNote.EndsWith(cLicenseFromFileSuffix) then
+    begin
+      Exit(Copy(mNote, Length(cLicenseFromFilePrefix) + 1,
+        Length(mNote) - Length(cLicenseFromFilePrefix) - Length(cLicenseFromFileSuffix)));
+    end;
+  end;
+  Result := '';
+end;
 
 end.

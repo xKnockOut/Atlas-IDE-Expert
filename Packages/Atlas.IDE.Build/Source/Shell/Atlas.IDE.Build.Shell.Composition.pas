@@ -55,6 +55,8 @@ uses
   Atlas.IDE.Build.Shell.Commands,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
+  Atlas.IDE.Build.Shell.Messages,
+  Atlas.IDE.Build.Shell.ErrorInsight,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Adapters.Module;
@@ -245,6 +247,30 @@ begin
   TAtlasBuildShellProjectChanges.Stop;
 end;
 
+{ Error Insight vergleichen (#567) }
+
+procedure StartErrorInsight;
+begin
+  TAtlasBuildShellErrorInsight.Start(GScope);
+end;
+
+procedure StopErrorInsight;
+begin
+  TAtlasBuildShellErrorInsight.Stop;
+end;
+
+{ Compilermeldungen (#518) }
+
+procedure StartMessages;
+begin
+  TAtlasBuildShellMessages.Start(GScope);
+end;
+
+procedure StopMessages;
+begin
+  TAtlasBuildShellMessages.Stop;
+end;
+
 function Parts: TArray<IAtlasFeaturePart>;
 begin
   Result := [
@@ -293,7 +319,21 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := ALevel <> TAtlasSafeLevel.Minimal;
-      end, TAtlasBuildShellProjectChanges.Started, StartProjectChanges, StopProjectChanges)];
+      end, TAtlasBuildShellProjectChanges.Started, StartProjectChanges, StopProjectChanges),
+    // Compilermeldungen gruppieren und vergleichen (#518): Befehl auf Abruf; der Teil hält über den Hörer auf bewertete
+    // Builds den Verlauf der letzten Builds, solange er läuft.
+    TAtlasFeaturePart.When('Messages',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := ALevel <> TAtlasSafeLevel.Minimal;
+      end, TAtlasBuildShellMessages.Started, StartMessages, StopMessages),
+    // Error Insight mit dem Compiler vergleichen (#567): Befehl auf Abruf und Statusfeld; der Teil hört auf beendete
+    // Compilerläufe, solange er läuft.
+    TAtlasFeaturePart.When('ErrorInsight',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildErrorInsightCheck;
+      end, TAtlasBuildShellErrorInsight.Started, StartErrorInsight, StopErrorInsight)];
 end;
 
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
