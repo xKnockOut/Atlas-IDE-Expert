@@ -30,6 +30,7 @@ uses
   Rules.Builtin.Inlining,
   Rules.Builtin.FormatArgs,
   Rules.Builtin.PowerArguments,
+  Rules.Builtin.Lists,
   Rules.Builtin.Texts.Concat;
 
 procedure RegisterBuiltinStatementRules(const ARegistry: TRuleRegistry);
@@ -49,6 +50,7 @@ begin
   RegisterInliningRules(ARegistry);
   RegisterFormatArgsRules(ARegistry);
   RegisterPowerArgumentsRules(ARegistry);
+  RegisterListRules(ARegistry);
   RegisterTextRules(ARegistry);
 end;
 

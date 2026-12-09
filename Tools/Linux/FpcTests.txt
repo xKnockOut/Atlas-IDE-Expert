@@ -508,6 +508,9 @@ Rules.Builtin.CompilerTraps.Rtl.Tests
 Rules.Builtin.CompilerTraps.Scopes.Tests
 Rules.Builtin.CompilerTraps.MethodRefs.Tests
 Rules.Builtin.LineBreaks.Tests
+Rules.Builtin.Lists.Shared.Tests
+Rules.Builtin.Lists.Tests
+Rules.Builtin.Lists.BeyondKnownCount.Tests
 Rules.Builtin.Texts.Concat.Tests
 Rules.Builtin.Texts.Shared.Tests
 Rules.Builtin.Components.Tests
@@ -545,6 +548,7 @@ Rules.Builtin.Flow.HandleLeak.Tests
 Rules.Builtin.Flow.OutParamRead.Tests
 Rules.Builtin.Flow.Shared.Tests
 Rules.Builtin.Flow.Uninitialized.Tests
+Rules.Builtin.Flow.Paths.Tests
 Rules.Builtin.Flow.UseAfterFree.Tests
 Rules.Builtin.FormFields.Tests
 Rules.Builtin.ControlWithoutParent.Tests
@@ -771,6 +775,8 @@ Atlas.Plugin.Settings.Values.Assistants.Tests
 Atlas.Plugin.Problems.Findings.Tests
 Atlas.Plugin.Problems.FindingsRelated.Tests
 Atlas.Plugin.Problems.RelatedCells.Tests
+Atlas.Plugin.Problems.Places.Tests
+Atlas.Plugin.Problems.PathTrace.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Plugin.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.Explanation.Tests
