@@ -38,6 +38,10 @@ type
     /// Grenzen, Speichern und Laden.</summary>
     [Test]
     procedure BuildSummaryCompareOptions;
+    /// <summary>Blockierten Build einmal mit Grund übersteuern (#2639): build.gateOverride mit Vorgabe an, Speichern
+    /// und Laden.</summary>
+    [Test]
+    procedure BuildGateOverrideOption;
     /// <summary>Stufe der Prüfung je Branch (#2634): build.gateByBranch mit Vorgabe (leer), Normalisieren, Speichern
     /// und Laden.</summary>
     [Test]
@@ -427,6 +431,21 @@ begin
   Assert.IsFalse(mLoaded.BuildSummaryCompare);
   Assert.AreEqual(25, mLoaded.BuildSummarySizePercent);
   Assert.AreEqual(80, mLoaded.BuildSummaryDurationPercent);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.BuildGateOverrideOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.BuildGateOverride, 'Vorgabe an');
+  mSettings.BuildGateOverride := False;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.BuildGateOverride);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.BuildGateByBranchOption;

@@ -1241,6 +1241,8 @@ Atlas.IDE.BuildPipeline.Pipeline.Compare.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare.Tests
 Atlas.Plugin.Build.GateBranches.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
+Atlas.IDE.BuildPipeline.Pipeline.GateOverride.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
 Atlas.Plugin.Projects.Version.Tests
 Atlas.Plugin.Settings.DataBreakClasses.Tests
