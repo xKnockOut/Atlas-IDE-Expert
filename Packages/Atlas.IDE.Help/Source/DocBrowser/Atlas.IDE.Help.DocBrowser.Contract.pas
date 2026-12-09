@@ -146,7 +146,7 @@ type
   /// </summary>
   IAtlasDocBrowserProtocol = interface
     ['{4C2E7A19-6B3D-4F58-9A1E-0D7C5B82E643}']
-    function TreeParams(const AVisibility: string): string;
+    function TreeParams(const AVisibility, AExpectedProject: string): string;
     function PageParams(const AAddress: TAtlasDocAddress; const AVisibility: string): string;
     function SearchParams(const AQuery: string; ALimit: Integer; const AVisibility: string): string;
     /// <summary>False bei Fehler oder unlesbarer Antwort.</summary>
