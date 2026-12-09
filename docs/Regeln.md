@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 94 |
+| [Fehler finden](#gruppe-find-bugs) | 95 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 5 |
@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 27 |
+| [Packages und Tests](#gruppe-packages) | 29 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -109,6 +109,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`unchecked-enum-cast`](#unchecked-enum-cast) | Zahl ungeprüft in Aufzählung umgewandelt | Bug | Hinweis |
 | [`createprocess-readonly-commandline`](#createprocess-readonly-commandline) | CreateProcess mit unveränderlicher Befehlszeile | Bug | Fehler |
 | [`form-access-before-create`](#form-access-before-create) | Zugriff auf ein Formular, das noch nicht erzeugt ist | Bug | Warnung |
+| [`control-without-parent`](#control-without-parent) | Steuerelement vor dem Parent benutzt | Bug | Warnung |
 | [`destructor-not-nil-safe`](#destructor-not-nil-safe) | Destruktor benutzt Felder, die nil sein können | Bug | Warnung |
 | [`handle-leak`](#handle-leak) | Windows-Handle wird nicht geschlossen | Bug | Warnung |
 | [`component-interface-dangling`](#component-interface-dangling) | Komponente als Interface gespeichert und freigegeben | Bug | Warnung |
@@ -488,6 +489,8 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-category-empty`](#dunitx-category-empty) | [Category] ohne Namen | Bug | Warnung |
 | [`dunitx-fixture-without-test`](#dunitx-fixture-without-test) | [TestFixture] ohne Test | Bug | Warnung |
 | [`dunitx-duplicate-attribute`](#dunitx-duplicate-attribute) | Attribut doppelt | Code Smell | Hinweis |
+| [`dunitx-assert-pass`](#dunitx-assert-pass) | Assert.Pass verfälscht die Leckmessung | Code Smell | Hinweis |
+| [`dunitx-willraise-any`](#dunitx-willraise-any) | Erwartete Ausnahme ohne Klasse | Code Smell | Hinweis |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -6348,6 +6351,34 @@ begin
 end;
 ```
 
+<a id="control-without-parent"></a>
+### control-without-parent
+
+**Steuerelement vor dem Parent benutzt** · Bug · Warnung · Gruppe Fehler finden
+
+Ein Steuerelement, das der Code selbst anlegt (TXyz.Create, Ableitung von TWinControl, kein Formular), hat erst mit einem Parent ein Fenster. Mitglieder, die das Fenster brauchen, lösen EInvalidOperation aus ("Element X hat kein übergeordnetes Fenster"): Schreiben in Items einer TListBox (Add, Clear, Items := …), Style := lbVirtual oder lbVirtualOwnerDraw, Tabs eines TTabControl, ActivePage eines TPageControl, die Zuweisung eines TTabSheet mit sichtbarem Reiter an ein PageControl ohne Parent, Handle, HandleNeeded, SetFocus, ClientWidth und ClientHeight einer TScrollBox sowie Items.Count einer Liste mit OwnerData. Die Regel verfolgt das Steuerelement in der Routine, die es anlegt (Result, lokale oder Inline-Variable, Feld), solange nichts den Parent gesetzt haben kann: Übergabe an eine Routine, Aufruf einer seiner Methoden, Zuweisung an eine andere Variable, ein if, for, try oder with, das es nennt, und bei Feldern der Aufruf einer eigenen Methode beenden die Verfolgung. Zweiter Fall: Im Konstruktor eines Rahmens, Panels oder eigenen TWinControl-Nachkommen hat das Steuerelement selbst noch keinen Parent (den setzt der Aufrufer nach Create). Der Zugriff auf eigene Fenstermitglieder, auf Kinder aus der Formulardatei (ListBox1.Items.Add) oder auf Kinder, die mit Parent := Self eingehängt sind, löst dieselbe Exception aus; in CreateWnd füllen oder erst nach dem Einhängen. Still bei FMX-Units, Formularen (kein WS_CHILD), Klassen mit unbekannter Vorfahrenkette, Klassen mit überschriebenem CreateParams und Code in anonymen Methoden. Die Option needsWindow nennt die Mitglieder als Klasse.Mitglied oder Klasse.Mitglied:Art (write, virtual, tab, ownerdata); die Vorgabe enthält nur Mitglieder, von denen bekannt ist, dass sie das Fenster brauchen. Keine Korrektur: wo das Steuerelement eingehängt wird, hängt vom Code ab.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `needsWindow` | string-list | `["TWinControl.Handle","TWinControl.HandleNeeded","TWinControl.SetFocus","TCustomListBox.Items:write","TCustomListBox.Style:virtual","TTabControl.Tabs:write","TPageControl.ActivePage:write","TTabSheet.PageControl:tab","TScrollBox.ClientWidth","TScrollBox.ClientHeight","TCustomListView.Items:ownerdata"]` | Mitglieder, die das Fenster eines Steuerelements ohne Parent brauchen, als Klasse.Mitglied oder Klasse.Mitglied:Art. Arten: write (Zuweisung oder verändernder Aufruf wie Add), virtual (Style := lbVirtual*), tab (TTabSheet.PageControl mit sichtbarem Reiter), ownerdata (Items.Count bei OwnerData); ohne Art zählt jeder Zugriff. Ersetzt die Vorgabe; eine leere Liste schaltet die Regel ab. |
+
+Mit Treffer:
+
+```pascal
+Result := TListBox.Create(AOwner);
+Result.Style := lbVirtualOwnerDraw;
+Result.Items.Add('Erste Zeile');
+```
+
+Richtig:
+
+```pascal
+Result := TListBox.Create(AOwner);
+Result.Parent := APanel;
+Result.Style := lbVirtualOwnerDraw;
+Result.Items.Add('Erste Zeile');
+```
+
 <a id="except-handler-order"></a>
 ### except-handler-order
 
@@ -10142,6 +10173,56 @@ Richtig:
 ```pascal
 Zahl := TFabrik.Neu<Integer>;
 TFabrik.Paar<string>('1', 'a');
+```
+
+<a id="dunitx-assert-pass"></a>
+### dunitx-assert-pass
+
+**Assert.Pass verfälscht die Leckmessung** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Assert.Pass in einer Unit, die DUnitX.TestFramework einbindet (Testmethoden und ihre Hilfsroutinen). Assert.Pass beendet den Test über eine Ausnahme, deren Objekt und Meldung der Leckmonitor von DUnitX (DUnitX.MemoryLeakMonitor.FastMM4 oder .FastMM5) als Leck des Tests zählt. Eine echte Prüfung schreiben oder den Test abtrennen ([Ignore('...')] oder eigene Kategorie); für „übersprungen, weil ein Werkzeug fehlt“ beendet Exit den Test ohne Ausnahme. Still in Units ohne DUnitX.TestFramework (dort ist Assert.Pass etwas anderes) und in Kommentaren und Zeichenketten. Die Schnellkorrektur von dunitx-test-without-assert fügt stattdessen Assert.Fail('Prüfung fehlt'); ein, das als Prüfung zählt, aber rot bleibt. Konfidenz hoch, keine Schnellkorrektur: Was an die Stelle gehört, entscheidet der Mensch.
+
+Mit Treffer:
+
+```pascal
+if not FileExists(mGit) then
+  Assert.Pass('git not installed');
+```
+
+Richtig:
+
+```pascal
+if not FileExists(mGit) then
+  Exit;
+```
+
+<a id="dunitx-willraise-any"></a>
+### dunitx-willraise-any
+
+**Erwartete Ausnahme ohne Klasse** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Assert.WillRaise ohne Ausnahmeklasse (ein Argument oder nil als Klasse) und Assert.WillRaiseAny in einer Unit, die DUnitX.TestFramework einbindet. Der Test ist auch bei einer Zugriffsverletzung oder einem EListError grün, obwohl der Code an ganz anderer Stelle abstürzt. Still bei Assert.WillRaise(Proc, EKlasse) und WillRaiseDescendant. Bei bewusst „irgendeiner Ausnahme“ (Fuzz-Tests) // lsp-ignore: dunitx-willraise-any mit Begründung schreiben. Benannte Konstanten (cAny = nil) erkennt die Regel nicht. Schnellkorrektur: Besteht die anonyme Methode aus genau einem Aufruf einer Routine, deren Auslösungen die Analyse über den Index vollständig kennt (auch über mehrere Aufrufebenen), wird die Klasse eingesetzt: sicher bei genau einer Klasse, sonst je Klasse eine Alternative. Die Klasse muss in der Unit sichtbar sein. Konfidenz hoch.
+
+Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix dunitx-willraise-any`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
+
+Mit Treffer:
+
+```pascal
+Assert.WillRaise(
+  procedure
+  begin
+    TLspResourceStrings.Execute(nil);
+  end);
+```
+
+Richtig:
+
+```pascal
+Assert.WillRaise(
+  procedure
+  begin
+    TLspResourceStrings.Execute(nil);
+  end, EArgumentException);
 ```
 
 <a id="dunitx-areequal-length"></a>

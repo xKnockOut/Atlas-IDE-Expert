@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnPackages: array[0..573] of string = (
+  cCatalogLinesEnPackages: array[0..595] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -698,6 +698,35 @@ const
     'ist together with its comma.",',
     '      "bad": "[Test]\n[Test]\nprocedure Speichern;",',
     '      "good": "[Test]\nprocedure Speichern;",',
+    '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "dunitx-assert-pass",',
+    '      "name": "Assert.Pass distorts the leak measurement",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "Assert.Pass in a unit that uses DUnitX.TestFramework (test methods and their helper routines). Assert.Pass ends the test with an exception whose object and message the leak monit' +
+    'or of DUnitX (DUnitX.MemoryLeakMonitor.FastMM4 or .FastMM5) counts as a leak of the test. Write a real check or separate the test ([Ignore(''...'')] or its own category); for \"skipped because a tool is' +
+    ' missing\" Exit ends the test without an exception. Silent in units without DUnitX.TestFramework (Assert.Pass means something else there) and in comments and strings. The quick fix of dunitx-test-with' +
+    'out-assert inserts Assert.Fail(''Check missing''); instead, which counts as a check but stays red. High confidence, no quick fix: what belongs in its place is for you to decide.",',
+    '      "bad": "if not FileExists(mGit) then\n  Assert.Pass(''git not installed'');",',
+    '      "good": "if not FileExists(mGit) then\n  Exit;",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "dunitx-willraise-any",',
+    '      "name": "Expected exception without a class",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "packages",',
+    '      "description": "Assert.WillRaise without an exception class (one argument, or nil as the class) and Assert.WillRaiseAny in a unit that uses DUnitX.TestFramework. The test is also green for an ac' +
+    'cess violation or an EListError, although the code crashes at a completely different place. Silent for Assert.WillRaise(Proc, EClass) and WillRaiseDescendant. For a deliberate \"any exception\" (fuzz ' +
+    'tests) write // lsp-ignore: dunitx-willraise-any with a reason. Named constants (cAny = nil) are not recognized. Quick fix: when the anonymous method is exactly one call of a routine whose raises the ' +
+    'index analysis knows completely (also over several call levels), the class is inserted: safe for exactly one class, otherwise one alternative per class. The class must be visible in the unit. High con' +
+    'fidence.",',
+    '      "bad": "Assert.WillRaise(\n  procedure\n  begin\n    TLspResourceStrings.Execute(nil);\n  end);",',
+    '      "good": "Assert.WillRaise(\n  procedure\n  begin\n    TLspResourceStrings.Execute(nil);\n  end, EArgumentException);",',
     '      "safeFix": true',
     '    }');
 
