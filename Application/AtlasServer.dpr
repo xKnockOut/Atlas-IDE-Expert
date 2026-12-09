@@ -742,6 +742,7 @@ uses
   Lsp.Baseline in 'Source\Features\Lsp\Lsp.Baseline.pas',
   Lsp.BulkFix in 'Source\Features\Lsp\Lsp.BulkFix.pas',
   Lsp.CompilerExplain in 'Source\Features\Lsp\Lsp.CompilerExplain.pas',
+  Lsp.CompilerBulkFix in 'Source\Features\Lsp\Lsp.CompilerBulkFix.pas',
   Lsp.FindingsPrompt in 'Source\Features\Lsp\Lsp.FindingsPrompt.pas',
   Lsp.CompilerBaseline in 'Source\Features\Lsp\Lsp.CompilerBaseline.pas',
   Lsp.MissingUnit in 'Source\Features\Lsp\Lsp.MissingUnit.pas',

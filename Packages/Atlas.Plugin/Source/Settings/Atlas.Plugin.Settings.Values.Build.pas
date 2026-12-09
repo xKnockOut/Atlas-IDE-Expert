@@ -37,6 +37,10 @@ const
   cMinTestsSlowMs = 50;
   cMaxTestsSlowMs = 60000;
   cDefaultTestsSlowMs = 500;
+  /// <summary>Grenzen und Vorgabe für tests.testTimeoutSec (#2397); 0 schaltet die Zeitgrenze je Test ab.</summary>
+  cMinTestsTestTimeoutSec = 0;
+  cMaxTestsTestTimeoutSec = 3600;
+  cDefaultTestsTestTimeoutSec = 60;
   /// <summary>Grenzen und Vorgabe für tests.repeat.count (#1782).</summary>
   cMinTestsRepeatCount = 2;
   cMaxTestsRepeatCount = 1000;
@@ -252,6 +256,10 @@ type
     /// <summary>Ab dieser Dauer (Millisekunden) gilt ein Test als langsam (#1772, tests.slowMs), cMinTestsSlowMs bis
     /// cMaxTestsSlowMs.</summary>
     TestsSlowMs: Integer;
+    /// <summary>Zeitgrenze je Test in Sekunden (#2397, tests.testTimeoutSec): Läuft ein Test länger, gilt er als
+    /// hängend, die Testanwendung wird beendet und der Rest des Laufs bleibt erhalten; 0 = aus,
+    /// cMinTestsTestTimeoutSec bis cMaxTestsTestTimeoutSec.</summary>
+    TestsTestTimeoutSec: Integer;
     /// <summary>[TestCase]-Fälle als Tabelle: Marke an der Testmethode und Befehl (#1879, tests.testCaseTable).
     /// </summary>
     TestsCaseTable: Boolean;
@@ -516,6 +524,7 @@ begin
     cMaxTestsUntestedWarnPercent);
   TestsOnSaveMax := EnsureRange(TestsOnSaveMax, cMinTestsOnSaveMax, cMaxTestsOnSaveMax);
   TestsSlowMs := EnsureRange(TestsSlowMs, cMinTestsSlowMs, cMaxTestsSlowMs);
+  TestsTestTimeoutSec := EnsureRange(TestsTestTimeoutSec, cMinTestsTestTimeoutSec, cMaxTestsTestTimeoutSec);
   TestsRepeatCount := EnsureRange(TestsRepeatCount, cMinTestsRepeatCount, cMaxTestsRepeatCount);
   TestsFlakyRuns := EnsureRange(TestsFlakyRuns, cMinTestsFlakyRuns, cMaxTestsFlakyRuns);
   TestsBenchmarkRuns := EnsureRange(TestsBenchmarkRuns, cMinTestsBenchmarkRuns, cMaxTestsBenchmarkRuns);
@@ -689,6 +698,7 @@ begin
   TestsLogMaxLines := cDefaultTestsLogMaxLines;
   TestsLastRun := True;
   TestsSlowMs := cDefaultTestsSlowMs;
+  TestsTestTimeoutSec := cDefaultTestsTestTimeoutSec;
   TestsCaseTable := True;
   TestsBoundaryCases := True;
   TestsBoundaryMax := cDefaultTestsBoundaryMax;
@@ -734,6 +744,7 @@ begin
   AIo.Number('TestsLogMaxLines', TestsLogMaxLines);
   AIo.Flag('TestsLastRun', TestsLastRun);
   AIo.Number('TestsSlowMs', TestsSlowMs);
+  AIo.Number('TestsTestTimeoutSec', TestsTestTimeoutSec);
   AIo.Flag('TestsCaseTable', TestsCaseTable);
   AIo.Flag('TestsBoundaryCases', TestsBoundaryCases);
   AIo.Number('TestsBoundaryMax', TestsBoundaryMax);

@@ -66,6 +66,9 @@ type
     function Debugging: Boolean;
     /// <summary>Hält der laufende Prozess (Haltepunkt, Fehler, Ausnahme)?</summary>
     function ProcessStopped: Boolean;
+    /// <summary>Hält den laufenden Prozess an (wie „Programm Pause“), damit der Stapel zeigt, worauf er wartet
+    /// (#2397); ohne Prozess nichts.</summary>
+    procedure PauseProcess;
     /// <summary>Haltepunkt in AFileName an ALine (1-basiert); nil, wenn dort schon einer steht oder er sich nicht
     /// setzen lässt.</summary>
     function AddBreakpoint(const AFileName: string; ALine: Integer): IInterface;
