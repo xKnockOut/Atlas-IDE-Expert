@@ -60,6 +60,7 @@ var
   /// <summary>Serien und ihr Abbruchwunsch, den der Prozessläufer liest; GStopRef hält ihn.</summary>
   GStop: TAtlasIdeTestStop;
   GStopRef: IInterface;
+  GTests: TAtlasIdeTests;
   GSeries: TAtlasIdeTestSeries;
   /// <summary>Benchmark-Messungen (#2622) über die Serien.</summary>
   GBenchmark: TAtlasIdeTestBenchmark;
@@ -79,6 +80,7 @@ end;
 
 procedure StartMeasuring(ATests: TAtlasIdeTests; AOutput: TAtlasIdeTestsOutput);
 begin
+  GTests := ATests;
   // Tests N-mal bzw. in zufälliger Reihenfolge (#1782): Läufe im Hintergrund über den Läufer.
   GSeries := TAtlasIdeTestSeries.Create(ATests, AOutput, MeasuringStop);
   // Benchmarks (#2622): Messungen über die Serien, Speicher je Testprojekt.
@@ -86,7 +88,7 @@ begin
   // Spuren (#2625): Dateien und Registry vor und nach jedem Test; die Registry-Quelle gibt es nur unter Windows.
   GTraces := TAtlasIdeTestTraces.Create(ATests, GSeries,
     TArray<IAtlasTraceSource>.Create(TAtlasTraceFiles.Create, TAtlasTraceRegistry.Create));
-  GMenu := TAtlasIdeExplorerSeries.Create(GSeries, GBenchmark, GTraces);
+  GMenu := TAtlasIdeExplorerSeries.Create(ATests, GSeries, GBenchmark, GTraces);
 end;
 
 procedure StopMeasuring;
@@ -96,6 +98,7 @@ begin
   FreeAndNil(GTraces);
   FreeAndNil(GBenchmark);
   FreeAndNil(GSeries);
+  GTests := nil;
   GStop := nil;
   GStopRef := nil;
 end;
@@ -128,7 +131,8 @@ end;
 
 function CancelSeriesVisible: Boolean;
 begin
-  Result := SeriesVisible and GSeries.Running;
+  // Der Rest eines geteilten Laufs (#2401) lässt sich über denselben Befehl abbrechen.
+  Result := SeriesVisible and (GSeries.Running or GTests.Report.RestPending);
 end;
 
 procedure RepeatTest;
@@ -157,7 +161,11 @@ end;
 
 procedure CancelSeries;
 begin
-  if GSeries <> nil then
+  if (GTests <> nil) and GTests.Report.RestPending then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Build, GTests.Report.CancelRest);
+  end
+  else if GSeries <> nil then
   begin
     TAtlasGuard.Run(TAtlasFeature.Build, GSeries.Cancel);
   end;

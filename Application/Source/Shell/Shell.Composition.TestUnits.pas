@@ -63,8 +63,8 @@ type
     /// (#2173).</summary>
     procedure RegisterCommand(ACommands: TLspCommands);
     /// <summary>Befehle atlas.server.testCases (#1879), atlas.server.boundaryCases (#2173),
-    /// atlas.server.mutants (#1460) und atlas.server.mutantCases (#2406); sie lesen über ReadText, geöffnete
-    /// Dokumente vor der Platte.</summary>
+    /// atlas.server.propertyCase (#2629), atlas.server.mutants (#1460) und atlas.server.mutantCases (#2406); sie
+    /// lesen über ReadText, geöffnete Dokumente vor der Platte.</summary>
     procedure RegisterCaseCommands(ACommands: TLspCommands);
   end;
 
@@ -80,6 +80,7 @@ uses
   Editing.BoundaryTests.Protocol,
   Lsp.TestCases,
   Editing.BoundaryCases.Protocol,
+  Editing.PropertyCases,
   Editing.MutantCases.Protocol,
   Lsp.Mutants,
   Lsp.Branches,
@@ -296,6 +297,11 @@ begin
     function(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue
     begin
       Result := TBoundaryCasesProtocol.Execute(AArguments, AReadText);
+    end, mReadUri);
+  TLspTestCases.AttachReading(ACommands, TPropertyCases.cCommand,
+    function(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue
+    begin
+      Result := TPropertyCases.Execute(AArguments, AReadText);
     end, mReadUri);
   TLspTestCases.AttachReading(ACommands, TMutantCasesProtocol.cCommand,
     function(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue

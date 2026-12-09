@@ -6,6 +6,8 @@
 // - Die hängenden Tests je Testprojekt (Atlas.IDE.Tests.Testing.Hang): Ein Test hängt, bis er ein Ergebnis hat; ein
 //   Lauf ohne ihn (Rest-Lauf) lässt die Marke stehen.
 // - Die zuletzt fehlgeschlagenen Tests je Testprojekt für „Fehlgeschlagene erneut ausführen“.
+// - Die Dauer des letzten Laufs aller Tests je Testprojekt: Daran misst „Zuletzt rote zuerst“ (#2401), ob sich ein
+//   kurzer Lauf vorab lohnt.
 // Der Läufer (Atlas.IDE.Tests.Testing.Runner) und der Bericht (Atlas.IDE.Tests.Testing.Report) schreiben hinein, die
 // Fenster lesen. Testprojekte unterscheiden sich im Pfad ohne Beachtung der Schreibweise.
 
@@ -26,6 +28,9 @@ type
     FFailed: TDictionary<string, TArray<string>>;
     /// <summary>Hängende Tests je Testprojekt (Schlüssel klein) in dieser Sitzung (#2397).</summary>
     FHungs: TDictionary<string, TArray<TAtlasTestHung>>;
+    /// <summary>Dauer des letzten Laufs aller Tests je Testprojekt (Schlüssel klein) in dieser Sitzung, in
+    /// Millisekunden (#2401).</summary>
+    FTotals: TDictionary<string, Int64>;
     /// <summary>Tests aus ACases haben ein Ergebnis: Sie hängen nicht mehr.</summary>
     procedure ForgetAnswered(const AKey: string; const ACases: TArray<TTestCaseResult>);
   public
@@ -45,6 +50,11 @@ type
     /// <summary>Die fehlgeschlagenen Tests des letzten Laufs in AProject; False (ANames leer), wenn die Sitzung noch
     /// keinen Lauf dieses Testprojekts kennt.</summary>
     function FailedOf(const AProject: string; out ANames: TArray<string>): Boolean;
+    /// <summary>Die Dauer AMs des Laufs aller Tests im Testprojekt AProject merken (#2401).</summary>
+    procedure NoteTotal(const AProject: string; AMs: Int64);
+    /// <summary>Dauer des letzten Laufs aller Tests im Testprojekt AProject in dieser Sitzung; 0, wenn es keinen
+    /// gab.</summary>
+    function TotalOf(const AProject: string): Int64;
     /// <summary>Stand der Tests AKeys (Marke der Code Lens: Fixture, Test oder Fall, #585) nach den Läufen dieser
     /// Sitzung; AStale nennt Tests mit veraltetem Ergebnis (#1770), nil = keine.</summary>
     function TallyOf(const AUnitName, AFixture: string; const AKeys: TArray<TAtlasTestKey>;
@@ -65,12 +75,14 @@ begin
   inherited Create;
   FFailed := TDictionary<string, TArray<string>>.Create;
   FHungs := TDictionary<string, TArray<TAtlasTestHung>>.Create;
+  FTotals := TDictionary<string, Int64>.Create;
 end;
 
 destructor TAtlasTestResultBook.Destroy;
 begin
   FFailed.Free;
   FHungs.Free;
+  FTotals.Free;
   inherited Destroy;
 end;
 
@@ -119,6 +131,17 @@ function TAtlasTestResultBook.FailedOf(const AProject: string; out ANames: TArra
 begin
   ANames := nil;
   Result := FFailed.TryGetValue(KeyOf(AProject), ANames);
+end;
+
+procedure TAtlasTestResultBook.NoteTotal(const AProject: string; AMs: Int64);
+begin
+  FTotals.AddOrSetValue(KeyOf(AProject), AMs);
+end;
+
+function TAtlasTestResultBook.TotalOf(const AProject: string): Int64;
+begin
+  Result := 0;
+  FTotals.TryGetValue(KeyOf(AProject), Result);
 end;
 
 function TAtlasTestResultBook.TallyOf(const AUnitName, AFixture: string; const AKeys: TArray<TAtlasTestKey>;

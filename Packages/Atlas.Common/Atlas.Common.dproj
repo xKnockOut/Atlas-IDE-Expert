@@ -544,6 +544,8 @@
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Reducer.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Stubs.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.SuppressionPatterns.Features.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.SuppressionPatterns.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Providers.ServerActivityObserver.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Contract.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Cancellation.pas"/>
