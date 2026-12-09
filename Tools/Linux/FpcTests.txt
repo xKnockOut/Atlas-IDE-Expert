@@ -397,6 +397,8 @@ Adapters.Mcp.Workspace.Tests
 Adapters.Mcp.Process.Tests
 Adapters.Mcp.Vcs.Tests
 Adapters.Mcp.AffectedTests.Tests
+Adapters.Sbom.Files.Tests
+Adapters.Mcp.Sbom.Tests
 Adapters.Mcp.DeadCode.Tests
 Adapters.Mcp.Conventions.Tests
 Atlas.Common.Compiler.MessageTexts.Tests
@@ -420,6 +422,8 @@ Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
 Core.Linter.DocCoverage.Tests
+Core.Sbom.Tests
+Core.Linter.Sbom.Tests
 Core.Linter.IndexCoverage.Tests
 Core.IndexGapStatus.Tests
 Core.Linter.ProjectIndex.Tests
@@ -705,6 +709,9 @@ Atlas.Common.Http.Messages.Tests
 Atlas.Common.Http.Server.Tests
 Atlas.Common.Index.Freshness.Tests
 Atlas.Common.Todos.Keywords.Tests
+Atlas.Common.RuntimeFiles.Tests
+Atlas.Common.Sbom.Tests
+Atlas.Common.Sbom.Format.Tests
 Atlas.Common.Todos.Scanner.Tests
 Atlas.Common.Updates.Apply.Tests
 Atlas.Common.Updates.ManifestSignature.Tests
@@ -1262,6 +1269,7 @@ Shell.Mcp.RefactorSources.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
 Shell.Composition.SearchCommands.Tests
+Shell.Composition.Sbom.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
