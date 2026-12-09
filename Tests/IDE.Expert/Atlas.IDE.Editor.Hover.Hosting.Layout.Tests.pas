@@ -915,7 +915,8 @@ begin
   Assert.AreEqual('0:4|0:5|', ActionCodes(Build(mHoverInput)));
   mHoverInput.Texts.ReportFalseAlarm := 'Fehlalarm melden';
   mLayout := Build(mHoverInput);
-  // Fehlalarm melden ist die Aktion 13 (nach „Pfad zeigen“, #2574); ein Syntaxfehler (ohne Regel, nicht zu unterdrücken) bekommt keinen Link.
+  // Fehlalarm melden ist die Aktion 13 (nach „Pfad zeigen“, #2574); ein Syntaxfehler (ohne Regel, nicht zu
+  // unterdrücken) bekommt keinen Link.
   Assert.AreEqual('0:4|0:5|0:13|', ActionCodes(mLayout));
   Assert.IsTrue(Pos('Fehlalarm melden', TextsOf(mLayout, TAtlasHoverItemKind.Text)) > 0,
     TextsOf(mLayout, TAtlasHoverItemKind.Text));

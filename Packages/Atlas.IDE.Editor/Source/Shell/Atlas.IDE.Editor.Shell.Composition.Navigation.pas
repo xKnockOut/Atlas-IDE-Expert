@@ -275,6 +275,13 @@ begin
     TAtlasIdeEditorCommands.ApplyEditToDisk);
 end;
 
+/// <summary>Der Tooltip bietet „Fehlalarm melden …“ (#2604) nur an, solange das Modul Prüfregeln angemeldet und die
+/// Funktion an ist.</summary>
+function FalseAlarmOffered: Boolean;
+begin
+  Result := TAtlasRuleActions.CanReportFalseAlarm;
+end;
+
 procedure InstallNavigation;
 begin
   TAtlasIdeResults.Install(TAtlasIdeHost.ActiveSession, TAtlasIdeHost.Warnings());
@@ -288,6 +295,7 @@ begin
   TAtlasEditorHover.OnVisualize := HoverValue;
   TAtlasEditorHover.OnExplanation := HoverExplanation;
   TAtlasEditorHover.OnComparable := HoverComparable;
+  TAtlasHoverFalseAlarm.Source := FalseAlarmOffered;
   TAtlasEditorHover.UseWorkbench(TAtlasDebugValues.Proxy, TAtlasResultsCommands.Proxy);
   InstallEditorCommandHooks;
   InstallGenerate;
@@ -302,6 +310,7 @@ begin
   TAtlasEditorHover.OnVisualize := nil;
   TAtlasEditorHover.OnExplanation := nil;
   TAtlasEditorHover.OnComparable := nil;
+  TAtlasHoverFalseAlarm.Source := nil;
   TAtlasEditorHover.UseWorkbench(nil, nil);
   TAtlasIdeEditorCommands.Uninstall;
   TAtlasIdeImpact.Uninstall;

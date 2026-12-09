@@ -4,7 +4,8 @@
 // „Alle sicheren Treffer von <Regel> korrigieren …“ (#1352, OnFixAll; nur mit CanFixAll, fix.bulk), „Für diese Zeile
 // unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Fehlalarm melden …“ (#2604), „Regel erklären“, Kopieren,
 // „Als Auftrag für KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch mehrere; Text vom Server in die
-// Zwischenablage), Spalten, Sortierung zurücksetzen. Aufbau, Leiste und Tasten stehen in Atlas.IDE.Base.Platform.Problems.Frame.
+// Zwischenablage), Spalten, Sortierung zurücksetzen. Aufbau, Leiste und Tasten stehen in
+// Atlas.IDE.Base.Platform.Problems.Frame.
 
 interface
 
