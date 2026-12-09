@@ -983,6 +983,7 @@ Lsp.CompilerBulkFix.Tests
 Lsp.CompilerSwitches.Tests
 Lsp.ProjectOptions.Tests
 Lsp.ProjectChanges.Tests
+Lsp.DeprecatedUsages.Tests
 Lsp.UnitSummary.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests

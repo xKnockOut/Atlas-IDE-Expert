@@ -14,6 +14,7 @@ uses
   Lsp.Metrics,
   Lsp.Baseline,
   Lsp.BulkFix,
+  Lsp.DeprecatedUsages,
   Lsp.FindingsPrompt,
   Lsp.MinimalCase,
   Lsp.CompilerBaseline,
@@ -46,6 +47,7 @@ type
     FServices: TShellBaselineServices;
     FBaseline: TLspBaseline;
     FBulkFix: TLspBulkFix;
+    FDeprecatedUsages: TLspDeprecatedUsages;
     FFindingsPrompt: TLspFindingsPrompt;
     FMinimalCase: TLspMinimalCase;
     FCompilerBaseline: TLspCompilerBaseline;
@@ -58,13 +60,14 @@ type
     function RunBaseline(const AArguments: TJSONArray): TJSONValue;
     function RunFindingsPrompt(const AArguments: TJSONArray): TJSONValue;
     function RunBulkFix(const AArguments: TJSONArray): TJSONValue;
+    function RunDeprecatedUsages(const AArguments: TJSONArray): TJSONValue;
     function RunMinimalCase(const AArguments: TJSONArray): TJSONValue;
     function RunCompilerBaselineAdd(const AArguments: TJSONArray): TJSONValue;
     function RunCompilerBaselineClassify(const AArguments: TJSONArray): TJSONValue;
   public
     constructor Create(const AServices: TShellBaselineServices);
     destructor Destroy; override;
-    /// <summary>Baseline aktualisieren, Sammelkorrektur, Compilermeldungen in die Baseline und Auftrag aus Befunden.
+    /// <summary>Baseline aktualisieren, Sammelkorrektur, veraltete Aufrufe, Compilermeldungen in die Baseline und Auftrag aus Befunden.
     /// </summary>
     procedure RegisterCommands(ACommands: TLspCommands);
     /// <summary>Compilermeldungen einordnen (Schnellbefehl im Editor).</summary>
@@ -180,6 +183,8 @@ begin
   // nicht Live (unused-uses meldet sich nur außerhalb des Editors) und mit den Symbolen des Projekts wie der Linter.
   mBulkFix := TRuleBulkFixProvider.CreateForWorkspace(BulkFixContext, ReadText, BulkFixSource);
   FBulkFix := TLspBulkFix.Create(TLspBulkFixAdapter.Wrap(mBulkFix));
+  // Veraltete Aufrufe projektweit (#568): Befunde der Regel deprecated-symbol wie im Editor, je Symbol gruppiert.
+  FDeprecatedUsages := TLspDeprecatedUsages.Create(CheckFor);
   // Compilermeldungen in derselben Baseline (#530): Text wie im Editor, offene Dokumente vor der Platte.
   FCompilerBaseline := TLspCompilerBaseline.Create(MetricsSource, ReadText, BaselineFiles);
   FCompilerBaseline.OnWritten := Written;
@@ -196,6 +201,7 @@ begin
   FreeAndNil(FCompilerBaseline);
   FreeAndNil(FBaseline);
   FreeAndNil(FBulkFix);
+  FreeAndNil(FDeprecatedUsages);
   FreeAndNil(FFindingsPrompt);
   FreeAndNil(FMinimalCase);
   inherited Destroy;
@@ -278,6 +284,21 @@ begin
   end;
 end;
 
+function TShellBaselines.RunDeprecatedUsages(const AArguments: TJSONArray): TJSONValue;
+var
+  mWatch: TStopwatch;
+begin
+  // Nur die Übersicht; ersetzt wird im Plugin. Ins Log nur Zahlen, keine Pfade oder Namen.
+  mWatch := TStopwatch.StartNew;
+  Result := FDeprecatedUsages.Execute(AArguments);
+  if Result is TJSONObject then
+  begin
+    FServices.Logger.Info(Format('Veraltete Aufrufe berechnet: %d Dateien, %d Gruppen, %d ms',
+      [TJSONObject(Result).GetValue<Integer>('files', -1),
+      (TJSONObject(Result).GetValue('groups') as TJSONArray).Count, mWatch.ElapsedMilliseconds]));
+  end;
+end;
+
 function TShellBaselines.RunBulkFix(const AArguments: TJSONArray): TJSONValue;
 var
   mWatch: TStopwatch;
@@ -352,6 +373,7 @@ procedure TShellBaselines.RegisterCommands(ACommands: TLspCommands);
 begin
   ACommands.Register(TLspBaseline.cCommand, RunBaseline);
   ACommands.Register(TLspBulkFix.cCommand, RunBulkFix);
+  ACommands.Register(TLspDeprecatedUsages.cCommand, RunDeprecatedUsages);
   ACommands.Register(TLspCompilerBaseline.cAddCommand, RunCompilerBaselineAdd);
   ACommands.Register(TLspFindingsPrompt.cCommand, RunFindingsPrompt);
   ACommands.Register(TLspMinimalCase.cCommand, RunMinimalCase);
