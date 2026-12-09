@@ -100,6 +100,12 @@ contains
   Atlas.IDE.Build.RunningProgram.Processes in 'Source\RunningProgram\Atlas.IDE.Build.RunningProgram.Processes.pas',
   Atlas.IDE.Build.RunningProgram.Composition in 'Source\RunningProgram\Atlas.IDE.Build.RunningProgram.Composition.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Debugger in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Debugger.pas',
+  Atlas.IDE.Build.ProjectOptions.Contract in 'Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.Contract.pas',
+  Atlas.IDE.Build.ProjectOptions.View in 'Source\ProjectOptions\Atlas.IDE.Build.ProjectOptions.View.pas',
+  Atlas.IDE.Build.ProjectOptions.Hosting.Texts in 'Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Texts.pas',
+  Atlas.IDE.Build.ProjectOptions.Hosting.Dialog in 'Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas',
+  Atlas.IDE.Build.ProjectOptions.Hosting.Service in 'Source\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas',
+  Atlas.IDE.Build.Shell.ProjectOptions in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectOptions.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Prompt in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas';
 
 end.
