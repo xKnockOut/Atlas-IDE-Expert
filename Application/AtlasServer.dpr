@@ -447,6 +447,7 @@ uses
   Core.Linter.Check in 'Source\Core\Core.Linter.Check.pas',
   Core.Linter.Reports in 'Source\Core\Core.Linter.Reports.pas',
   Adapters.Editing.SlashHost in 'Source\Adapters\Adapters.Editing.SlashHost.pas',
+  Adapters.Lsp.MinimalCase in 'Source\Adapters\Adapters.Lsp.MinimalCase.pas',
   Core.VersionControlChanges in 'Source\Core\Core.VersionControlChanges.pas',
   Core.AffectedTests in 'Source\Core\Core.AffectedTests.pas',
   Core.Hotspots in 'Source\Core\Core.Hotspots.pas',
@@ -880,7 +881,9 @@ uses
   Core.Commands.Build in 'Source\Core\Core.Commands.Build.pas',
   Core.Commands.Index in 'Source\Core\Core.Commands.Index.pas',
   Core.Compiler in 'Source\Core\Core.Compiler.pas',
+  Lsp.MinimalCase in 'Source\Features\Lsp\Lsp.MinimalCase.pas',
   Platform.Server in 'Source\Platform\Platform.Server.pas',
+  Rules.Providers.MinimalCase in 'Source\Features\Rules\Rules.Providers.MinimalCase.pas',
   Shell.Composition.Platform in 'Source\Shell\Shell.Composition.Platform.pas';
 
 // Atlas-Symbol (#751) als Programmsymbol (MAINICON).

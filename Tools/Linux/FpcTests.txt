@@ -1205,6 +1205,7 @@ Adapters.Lsp.SourceActions.Tests
 Adapters.Lsp.RuleCatalog.Tests
 Adapters.Lsp.FindingsPrompt.Tests
 Adapters.Lsp.BulkFix.Tests
+Adapters.Lsp.MinimalCase.Tests
 Mcp.Tools.Issue.Tests
 Mcp.Tools.IssueText.Tests
 Atlas.IDE.Designer.Forms.Names.Tests
@@ -1218,6 +1219,7 @@ Shell.Composition.DocBrowser.Tests
 Shell.Composition.SearchCommands.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
+Atlas.Common.Findings.MinimalCase.Tests
 Lsp.ConfigurationProtocol.Tests
 Atlas.Plugin.Hover.DebugValue.Tests
 Atlas.IDE.Debugger.Debug.Visualizers.Tests
@@ -1261,6 +1263,8 @@ Atlas.IDE.SelfTest.Scenarios.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Reader.Tests
 Atlas.IDE.SelfTest.Shell.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Schema.Tests
+Lsp.MinimalCase.Tests
+Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests

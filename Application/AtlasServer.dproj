@@ -514,6 +514,7 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.Files.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CommitPrefix.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CurrentIssue.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Lsp.MinimalCase.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.DocumentLinks.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MethodOrder.Protocol.pas"/>
@@ -926,6 +927,8 @@
         <DCCReference Include="Source\Core\Core.Commands.Build.pas"/>
         <DCCReference Include="Source\Core\Core.Commands.Index.pas"/>
         <DCCReference Include="Source\Core\Core.Compiler.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.MinimalCase.pas"/>
+        <DCCReference Include="Source\Features\Rules\Rules.Providers.MinimalCase.pas"/>
         <DCCReference Include="Source\Platform\Platform.Server.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Platform.pas"/>
         <BuildConfiguration Include="Base">
