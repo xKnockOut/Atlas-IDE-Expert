@@ -67,6 +67,7 @@ begin
   Number('tests.onSave.max', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsOnSaveMax));
   Switch('tests.failureAtAssert', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFailureAtAssert));
   Switch('tests.failureInline', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsFailureInline));
+  Number('tests.testTimeoutSec', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsTestTimeout));
   Switch('tests.leaks', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsLeaks));
   Switch('tests.compare', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsCompare));
   Switch('tests.compare.format', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsCompareFormat));

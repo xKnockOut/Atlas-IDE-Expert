@@ -24,7 +24,7 @@ type
     SettingsBuildSwitchesInStatusBar, SettingsStopRunningProgram, SettingsStopRunningProgramAsk,
     SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, TasksSetupCommand,
     SettingsTasksSuggestSetup, ModuleName, ProjectOptionsCommand, ProjectChangesCommand, SettingsTasksRunOnSave,
-    MessagesCommand);
+    MessagesCommand, SettingsBuildDimFollowUpErrors);
 
   TAtlasBuildTexts = class
   public
@@ -88,7 +88,8 @@ const
      'Atlas: Projektoptionen vergleichen …',
      'Atlas: Projektänderungen anzeigen …',
      'Aufgaben mit runOn „save“ nach dem Speichern starten (2 s entprellt, nicht während Build oder Debugger)',
-     'Atlas: Compilermeldungen gruppieren und vergleichen …'),
+     'Atlas: Compilermeldungen gruppieren und vergleichen …',
+     'Wahrscheinliche Folgefehler abschwächen (Fenster „Compilermeldungen“)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -136,7 +137,8 @@ const
      'Atlas: Compare project options…',
      'Atlas: Show project changes…',
      'Start tasks with runOn "save" after saving (debounced by 2 s, not during a build or the debugger)',
-     'Atlas: Group and compare compiler messages…'));
+     'Atlas: Group and compare compiler messages…',
+     'Dim probable follow-up errors (window “Compiler messages”)'));
 
 { TAtlasBuildTexts }
 

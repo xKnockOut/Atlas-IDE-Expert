@@ -17,7 +17,7 @@ type
     HistoryLabel, ColumnTime, ColumnTarget, ColumnDuration, ColumnResult, ColumnErrors, ColumnWarnings, ColumnHints,
     Jump, Close, NoBuild, NoUnit, NoCode, SeverityFatal, SeverityError, SeverityWarning, SeverityHint, FixedGroup,
     GroupCaption, StateNew, StateFixed, ResultOk, ResultFailed, SummaryFirst, SummaryCompared, Place, HoverFixed,
-    HoverNew, DecimalMark);
+    HoverNew, DimFollowUps, StateFollowUp, HoverFollowUp, HoverFollowUpIn, SummaryFollowUps, DecimalMark);
 
   TAtlasMessagesStrings = class
   public
@@ -82,6 +82,11 @@ const
      '%s (%d)',
      'Behoben: Im vorigen Build stand die Meldung noch da.',
      'Neu seit dem vorigen Build.',
+     'Folgefehler abschwächen',
+     'Folgefehler',
+     'Wahrscheinlich Folgefehler von Zeile %d (%s).',
+     'Wahrscheinlich Folgefehler von %s, Zeile %d (%s).',
+     'Davon %d wahrscheinliche Folgefehler.',
      ','),
     ('Compiler messages: %s',
      'Project',
@@ -127,6 +132,11 @@ const
      '%s (%d)',
      'Fixed: the previous build still had this message.',
      'New since the previous build.',
+     'Dim follow-up errors',
+     'follow-up',
+     'Probably a follow-up error of line %d (%s).',
+     'Probably a follow-up error of %s, line %d (%s).',
+     '%d of them probable follow-up errors.',
      '.'));
 
 class function TAtlasMessagesStrings.Text(AId: TAtlasMessagesTextId): string;
@@ -159,6 +169,10 @@ begin
   Result.Place := Text(TAtlasMessagesTextId.Place);
   Result.HoverFixed := Text(TAtlasMessagesTextId.HoverFixed);
   Result.HoverNew := Text(TAtlasMessagesTextId.HoverNew);
+  Result.StateFollowUp := Text(TAtlasMessagesTextId.StateFollowUp);
+  Result.HoverFollowUp := Text(TAtlasMessagesTextId.HoverFollowUp);
+  Result.HoverFollowUpIn := Text(TAtlasMessagesTextId.HoverFollowUpIn);
+  Result.SummaryFollowUps := Text(TAtlasMessagesTextId.SummaryFollowUps);
 end;
 
 class function TAtlasMessagesStrings.Decimal: Char;

@@ -1,0 +1,205 @@
+﻿unit Atlas.IDE.Tests.Testing.ResultBook.Tests;
+
+// Tests des Ergebnisbuchs der Läufe einer Sitzung (#69, #2397): Ergebnisse über Läufe zusammenführen, hängende Tests
+// je Testprojekt und die zuletzt fehlgeschlagenen Tests.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Atlas.IDE.Tests.Testing.ResultBook;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.Tests')]
+  TAtlasTestResultBookTests = class
+  private
+    FBook: TAtlasTestResultBook;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure MergeKeepsResultsOfEarlierRuns;
+    [Test]
+    procedure MergeReplacesResultOfSameTest;
+    [Test]
+    procedure TallyCountsMergedResults;
+    [Test]
+    procedure HungOfIsEmptyForUnknownProject;
+    [Test]
+    procedure NoteHungIsFoundWithoutRegardToCase;
+    [Test]
+    procedure ResultEndsHang;
+    [Test]
+    procedure RunWithoutHungTestKeepsHang;
+    [Test]
+    procedure NewHangDropsAnsweredOnes;
+    [Test]
+    procedure HangsOfProjectsAreSeparate;
+    [Test]
+    procedure FailedOfIsUnknownBeforeFirstRun;
+    [Test]
+    procedure NoteFailedIsFoundWithoutRegardToCase;
+    [Test]
+    procedure NoteFailedWithoutFailuresIsKnown;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Text.TestResults,
+  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.Run;
+
+const
+  cProject = 'C:\Proj\Tests.dproj';
+  cOther = 'C:\Proj\Other.dproj';
+  cUnit = 'Kunden.Tests';
+  cFixture = 'TKundenTests';
+
+function CaseOf(const AMethod: string; AOutcome: TTestOutcome): TTestCaseResult;
+begin
+  Result := Default(TTestCaseResult);
+  Result.UnitName := cUnit;
+  Result.Fixture := cFixture;
+  Result.Method := AMethod;
+  Result.FullName := cUnit + '.' + cFixture + '.' + AMethod;
+  Result.Outcome := AOutcome;
+end;
+
+function HungOf(const AMethod: string): TAtlasTestHung;
+begin
+  Result := Default(TAtlasTestHung);
+  Result.Running.Kind := TAtlasTestRunningKind.Test;
+  Result.Running.Name := cUnit + '.' + cFixture + '.' + AMethod;
+  Result.Running.Fixture := cUnit + '.' + cFixture;
+  Result.Seconds := 60;
+end;
+
+function KeyOf(const AMethod: string): TAtlasTestKey;
+begin
+  Result := Default(TAtlasTestKey);
+  Result.Method := AMethod;
+end;
+
+procedure TAtlasTestResultBookTests.Setup;
+begin
+  FBook := TAtlasTestResultBook.Create;
+end;
+
+procedure TAtlasTestResultBookTests.TearDown;
+begin
+  FreeAndNil(FBook);
+end;
+
+procedure TAtlasTestResultBookTests.MergeKeepsResultsOfEarlierRuns;
+begin
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed)]);
+  FBook.Merge(cProject, [CaseOf('Speichert', TTestOutcome.Failed)]);
+  Assert.AreEqual(2, Integer(Length(FBook.Cases)));
+end;
+
+procedure TAtlasTestResultBookTests.MergeReplacesResultOfSameTest;
+begin
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Failed)]);
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed)]);
+  Assert.AreEqual(1, Integer(Length(FBook.Cases)));
+  Assert.AreEqual(Ord(TTestOutcome.Passed), Ord(FBook.Cases[0].Outcome));
+end;
+
+procedure TAtlasTestResultBookTests.TallyCountsMergedResults;
+var
+  mTally: TAtlasTestTally;
+begin
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed), CaseOf('Speichert', TTestOutcome.Failed)]);
+  mTally := FBook.TallyOf(cUnit, cFixture, [KeyOf('Laedt'), KeyOf('Speichert'), KeyOf('Loescht')], nil);
+  Assert.AreEqual(3, mTally.Total);
+  Assert.AreEqual(2, mTally.Ran);
+  Assert.AreEqual(1, mTally.Passed);
+  Assert.AreEqual(1, mTally.Failed);
+end;
+
+procedure TAtlasTestResultBookTests.HungOfIsEmptyForUnknownProject;
+begin
+  Assert.AreEqual(0, Integer(Length(FBook.HungOf(cProject))));
+end;
+
+procedure TAtlasTestResultBookTests.NoteHungIsFoundWithoutRegardToCase;
+var
+  mHung: TArray<TAtlasTestHung>;
+begin
+  FBook.NoteHung(cProject, nil, HungOf('Laedt'));
+  mHung := FBook.HungOf(AnsiUpperCase(cProject));
+  Assert.AreEqual(1, Integer(Length(mHung)));
+  Assert.AreEqual(cUnit + '.' + cFixture + '.Laedt', mHung[0].Running.Name);
+end;
+
+procedure TAtlasTestResultBookTests.ResultEndsHang;
+begin
+  FBook.NoteHung(cProject, nil, HungOf('Laedt'));
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed)]);
+  Assert.AreEqual(0, Integer(Length(FBook.HungOf(cProject))));
+end;
+
+procedure TAtlasTestResultBookTests.RunWithoutHungTestKeepsHang;
+begin
+  // Der Rest-Lauf (#2397) lässt den Hänger aus: Ohne sein Ergebnis hängt er weiter.
+  FBook.NoteHung(cProject, nil, HungOf('Laedt'));
+  FBook.Merge(cProject, [CaseOf('Speichert', TTestOutcome.Passed)]);
+  Assert.AreEqual(1, Integer(Length(FBook.HungOf(cProject))));
+end;
+
+procedure TAtlasTestResultBookTests.NewHangDropsAnsweredOnes;
+var
+  mHung: TArray<TAtlasTestHung>;
+begin
+  FBook.NoteHung(cProject, nil, HungOf('Laedt'));
+  // Der nächste Lauf hat für den ersten Hänger ein Ergebnis, bevor der zweite Test hängt.
+  FBook.NoteHung(cProject, [CaseOf('Laedt', TTestOutcome.Passed)], HungOf('Speichert'));
+  mHung := FBook.HungOf(cProject);
+  Assert.AreEqual(1, Integer(Length(mHung)));
+  Assert.AreEqual(cUnit + '.' + cFixture + '.Speichert', mHung[0].Running.Name);
+end;
+
+procedure TAtlasTestResultBookTests.HangsOfProjectsAreSeparate;
+begin
+  FBook.NoteHung(cProject, nil, HungOf('Laedt'));
+  Assert.AreEqual(0, Integer(Length(FBook.HungOf(cOther))));
+  FBook.Merge(cOther, [CaseOf('Laedt', TTestOutcome.Passed)]);
+  Assert.AreEqual(1, Integer(Length(FBook.HungOf(cProject))), 'das Ergebnis eines anderen Testprojekts zählt nicht');
+end;
+
+procedure TAtlasTestResultBookTests.FailedOfIsUnknownBeforeFirstRun;
+var
+  mNames: TArray<string>;
+begin
+  Assert.IsFalse(FBook.FailedOf(cProject, mNames));
+  Assert.AreEqual(0, Integer(Length(mNames)));
+end;
+
+procedure TAtlasTestResultBookTests.NoteFailedIsFoundWithoutRegardToCase;
+var
+  mNames: TArray<string>;
+begin
+  FBook.NoteFailed(cProject, ['Kunden.Tests.TKundenTests.Laedt']);
+  Assert.IsTrue(FBook.FailedOf(AnsiLowerCase(cProject), mNames));
+  Assert.AreEqual(1, Integer(Length(mNames)));
+  Assert.AreEqual('Kunden.Tests.TKundenTests.Laedt', mNames[0]);
+  Assert.IsFalse(FBook.FailedOf(cOther, mNames), 'ein anderes Testprojekt');
+end;
+
+procedure TAtlasTestResultBookTests.NoteFailedWithoutFailuresIsKnown;
+var
+  mNames: TArray<string>;
+begin
+  // Ein grüner Lauf ist ein bekannter Stand: Er ersetzt die roten Tests, die Atlas vom letzten Start kennt.
+  FBook.NoteFailed(cProject, ['Kunden.Tests.TKundenTests.Laedt']);
+  FBook.NoteFailed(cProject, nil);
+  Assert.IsTrue(FBook.FailedOf(cProject, mNames));
+  Assert.AreEqual(0, Integer(Length(mNames)));
+end;
+
+end.
