@@ -52,6 +52,13 @@ const
   cIcoHeader = 6;
   cIcoEntry = 16;
   cIcoType = 1;
+  /// <summary>Lage der Felder im Kopf einer .ico: Reserviert (2 Bytes), Typ (2), Zahl der Bilder (2).</summary>
+  cReservedAt = 0;
+  cTypeAt = 2;
+  cCountAt = 4;
+  cByteBits = 8;
+  cListSeparator = ', ';
+  cDetailSeparator = '; ';
   cFullSize = 256;
   /// <summary>Typen, die eine Ressourcenzeile "Name TYP Datei" einleiten.</summary>
   cResourceTypes: array[0..8] of string = ('ICON', 'BITMAP', 'CURSOR', 'RCDATA', 'FONT', 'WAVE', 'AVI', 'MESSAGETABLE',
@@ -67,12 +74,12 @@ var
   mCount, mIndex, mWidth: Integer;
 begin
   Result := nil;
-  if (Length(ABytes) < cIcoHeader) or (ABytes[0] <> 0) or (ABytes[1] <> 0) or (ABytes[2] <> cIcoType) or
-    (ABytes[3] <> 0) then
+  if (Length(ABytes) < cIcoHeader) or (ABytes[cReservedAt] <> 0) or (ABytes[cReservedAt + 1] <> 0) or
+    (ABytes[cTypeAt] <> cIcoType) or (ABytes[cTypeAt + 1] <> 0) then
   begin
     Exit;
   end;
-  mCount := ABytes[4] or (ABytes[5] shl 8);
+  mCount := ABytes[cCountAt] or (ABytes[cCountAt + 1] shl cByteBits);
   if Length(ABytes) < cIcoHeader + cIcoEntry * mCount then
   begin
     Exit;
@@ -275,7 +282,7 @@ function IconRow(const AInput: TAtlasDeliveryPageInput): TAtlasDeliveryRow;
 var
   mSizes, mMissing: TArray<Integer>;
   mSize: Integer;
-  mText: string;
+  mTexts: TArray<string>;
 begin
   mSizes := TAtlasDeliveryPage.IcoSizes(AInput.IconBytes);
   if Length(mSizes) = 0 then
@@ -283,12 +290,13 @@ begin
     Exit(Row(TAtlasDeliveryPoint.Icon, TAtlasDeliveryLight.Red, 1, ''));
   end;
   mMissing := TAtlasDeliveryPage.MissingIconSizes(mSizes);
-  mText := '';
+  mTexts := nil;
   for mSize in mMissing do
   begin
-    mText := mText + IfThen(mText = '', '', ', ') + IntToStr(mSize);
+    mTexts := mTexts + [IntToStr(mSize)];
   end;
-  Result := Row(TAtlasDeliveryPoint.Icon, LightOf(Length(mMissing), Length(mMissing)), Length(mMissing), mText);
+  Result := Row(TAtlasDeliveryPoint.Icon, LightOf(Length(mMissing), Length(mMissing)), Length(mMissing),
+    string.Join(cListSeparator, mTexts));
   if Length(mMissing) > 0 then
   begin
     Result.Light := TAtlasDeliveryLight.Yellow;
@@ -298,37 +306,36 @@ end;
 function ResourcesRow(const AInput: TAtlasDeliveryPageInput): TAtlasDeliveryRow;
 var
   mFile: TAtlasResourceFile;
-  mKey, mText: string;
-  mCount: Integer;
+  mKey: string;
+  mTexts: TArray<string>;
 begin
-  mCount := 0;
-  mText := '';
+  mTexts := nil;
   for mFile in AInput.Resources do
   begin
     for mKey in TAtlasDeliveryPage.DuplicateResources(mFile.Text) do
     begin
-      Inc(mCount);
-      mText := mText + IfThen(mText = '', '', '; ') + mFile.FileName + ': ' + mKey;
+      mTexts := mTexts + [mFile.FileName + ': ' + mKey];
     end;
   end;
-  Result := Row(TAtlasDeliveryPoint.Resources, LightOf(mCount, 0), mCount, mText);
+  Result := Row(TAtlasDeliveryPoint.Resources, LightOf(Length(mTexts), 0), Length(mTexts),
+    string.Join(cDetailSeparator, mTexts));
 end;
 
 function DeploymentRow(const AInput: TAtlasDeliveryPageInput): TAtlasDeliveryRow;
 var
   mFinding: TAtlasDeliveryFinding;
-  mText: string;
+  mTexts: TArray<string>;
 begin
-  mText := '';
+  mTexts := nil;
   for mFinding in AInput.Deployment do
   begin
     if mFinding.Value <> '' then
     begin
-      mText := mText + IfThen(mText = '', '', ', ') + mFinding.Value;
+      mTexts := mTexts + [mFinding.Value];
     end;
   end;
   Result := Row(TAtlasDeliveryPoint.Deployment, LightOf(Length(AInput.Deployment), 0), Length(AInput.Deployment),
-    mText);
+    string.Join(cListSeparator, mTexts));
 end;
 
 function KnownOf(APoint: TAtlasDeliveryPoint; const AInput: TAtlasDeliveryPageInput): Boolean;

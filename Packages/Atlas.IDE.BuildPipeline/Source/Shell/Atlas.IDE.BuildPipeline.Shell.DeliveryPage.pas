@@ -27,7 +27,6 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Build.Contract,
   Atlas.ToolsApi.Windows.Messages,
