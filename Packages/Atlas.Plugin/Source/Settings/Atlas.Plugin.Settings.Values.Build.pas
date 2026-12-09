@@ -365,6 +365,10 @@ type
     procedure Normalize;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Schalter für MCP und KI-Assistenten (aus Defaults ausgelagert, Längengrenze).</summary>
+    procedure DefaultAssistants;
+    /// <summary>Schalter für MCP und KI-Assistenten über AIo lesen bzw. schreiben (aus Exchange ausgelagert).</summary>
+    procedure ExchangeAssistants(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Tests (tests.*).</summary>
     procedure DefaultTests;
     /// <summary>Einstellungen der Tests (tests.*) über AIo lesen bzw. schreiben.</summary>
@@ -406,28 +410,7 @@ begin
   Result.CompileOnSave := False;
   Result.CheckOnSaveDelayMs := cDefaultCheckDelay;
   Result.CheckOnSaveMaxMs := cDefaultCheckMax;
-  Result.McpBuild := True;
-  Result.AssistantsEnabled := True;
-  Result.AssistantsEdit := True;
-  Result.DebugMcp := False;
-  Result.DebugMcpSideEffects := False;
-  Result.DebugMcpModify := False;
-  Result.DebugMcpAttach := False;
-  Result.DebugMcpBanner := True;
-  Result.AssistantsBanner := True;
-  Result.AssistantsContext := True;
-  Result.AssistantsContextSelection := True;
-  Result.AssistantsContextSelectionMax := cDefaultAssistantsContextSelectionMax;
-  Result.AssistantsInstructionsHint := True;
-  Result.AssistantsLink := False;
-  Result.AssistantsLinkShareSelection := True;
-  Result.AssistantsLinkDiffPreview := True;
-  Result.AssistantsLinkMentionKey := cDefaultAssistantsLinkMentionKey;
-  Result.AssistantsEditHoldModified := True;
-  Result.AssistantsEditMarks := True;
-  Result.AssistantsQuestionsInIde := True;
-  Result.AssistantsLog := True;
-  Result.AssistantsLogMax := cDefaultAssistantsLogMax;
+  Result.DefaultAssistants;
   Result.BuildOnOpen := False;
   Result.BuildOnOpenKind := TAtlasOpenBuildSettings.KindName(TAtlasCompileKind.Make);
   Result.BuildOnOpenScope := TAtlasOpenBuildSettings.cScopeNames[TAtlasOpenBuildScope.All];
@@ -514,28 +497,7 @@ begin
   AIo.Flag('CompileOnSave', CompileOnSave);
   AIo.Number('CheckOnSaveDelayMs', CheckOnSaveDelayMs);
   AIo.Number('CheckOnSaveMaxMs', CheckOnSaveMaxMs);
-  AIo.Flag('McpBuild', McpBuild);
-  AIo.Flag('AssistantsEnabled', AssistantsEnabled);
-  AIo.Flag('AssistantsEdit', AssistantsEdit);
-  AIo.Flag('DebugMcp', DebugMcp);
-  AIo.Flag('DebugMcpSideEffects', DebugMcpSideEffects);
-  AIo.Flag('DebugMcpModify', DebugMcpModify);
-  AIo.Flag('DebugMcpAttach', DebugMcpAttach);
-  AIo.Flag('DebugMcpBanner', DebugMcpBanner);
-  AIo.Flag('AssistantsBanner', AssistantsBanner);
-  AIo.Flag('AssistantsContext', AssistantsContext);
-  AIo.Flag('AssistantsContextSelection', AssistantsContextSelection);
-  AIo.Number('AssistantsContextSelectionMax', AssistantsContextSelectionMax);
-  AIo.Flag('AssistantsInstructionsHint', AssistantsInstructionsHint);
-  AIo.Flag('AssistantsLink', AssistantsLink);
-  AIo.Flag('AssistantsLinkShareSelection', AssistantsLinkShareSelection);
-  AIo.Flag('AssistantsLinkDiffPreview', AssistantsLinkDiffPreview);
-  AIo.Number('AssistantsLinkMentionKey', AssistantsLinkMentionKey);
-  AIo.Flag('AssistantsEditHoldModified', AssistantsEditHoldModified);
-  AIo.Flag('AssistantsEditMarks', AssistantsEditMarks);
-  AIo.Flag('AssistantsQuestionsInIde', AssistantsQuestionsInIde);
-  AIo.Flag('AssistantsLog', AssistantsLog);
-  AIo.Number('AssistantsLogMax', AssistantsLogMax);
+  ExchangeAssistants(AIo);
   AIo.Flag('BuildOnOpen', BuildOnOpen);
   AIo.Text('BuildOnOpenKind', BuildOnOpenKind);
   AIo.Text('BuildOnOpenScope', BuildOnOpenScope);
@@ -568,6 +530,58 @@ begin
   AIo.Flag('TestsEnabled', TestsEnabled);
   AIo.Flag('BuildToolsEnabled', BuildToolsEnabled);
   AIo.Flag('BuildPipelineEnabled', BuildPipelineEnabled);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultAssistants;
+begin
+  McpBuild := True;
+  AssistantsEnabled := True;
+  AssistantsEdit := True;
+  DebugMcp := False;
+  DebugMcpSideEffects := False;
+  DebugMcpModify := False;
+  DebugMcpAttach := False;
+  DebugMcpBanner := True;
+  AssistantsBanner := True;
+  AssistantsContext := True;
+  AssistantsContextSelection := True;
+  AssistantsContextSelectionMax := cDefaultAssistantsContextSelectionMax;
+  AssistantsInstructionsHint := True;
+  AssistantsLink := False;
+  AssistantsLinkShareSelection := True;
+  AssistantsLinkDiffPreview := True;
+  AssistantsLinkMentionKey := cDefaultAssistantsLinkMentionKey;
+  AssistantsEditHoldModified := True;
+  AssistantsEditMarks := True;
+  AssistantsQuestionsInIde := True;
+  AssistantsLog := True;
+  AssistantsLogMax := cDefaultAssistantsLogMax;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeAssistants(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('McpBuild', McpBuild);
+  AIo.Flag('AssistantsEnabled', AssistantsEnabled);
+  AIo.Flag('AssistantsEdit', AssistantsEdit);
+  AIo.Flag('DebugMcp', DebugMcp);
+  AIo.Flag('DebugMcpSideEffects', DebugMcpSideEffects);
+  AIo.Flag('DebugMcpModify', DebugMcpModify);
+  AIo.Flag('DebugMcpAttach', DebugMcpAttach);
+  AIo.Flag('DebugMcpBanner', DebugMcpBanner);
+  AIo.Flag('AssistantsBanner', AssistantsBanner);
+  AIo.Flag('AssistantsContext', AssistantsContext);
+  AIo.Flag('AssistantsContextSelection', AssistantsContextSelection);
+  AIo.Number('AssistantsContextSelectionMax', AssistantsContextSelectionMax);
+  AIo.Flag('AssistantsInstructionsHint', AssistantsInstructionsHint);
+  AIo.Flag('AssistantsLink', AssistantsLink);
+  AIo.Flag('AssistantsLinkShareSelection', AssistantsLinkShareSelection);
+  AIo.Flag('AssistantsLinkDiffPreview', AssistantsLinkDiffPreview);
+  AIo.Number('AssistantsLinkMentionKey', AssistantsLinkMentionKey);
+  AIo.Flag('AssistantsEditHoldModified', AssistantsEditHoldModified);
+  AIo.Flag('AssistantsEditMarks', AssistantsEditMarks);
+  AIo.Flag('AssistantsQuestionsInIde', AssistantsQuestionsInIde);
+  AIo.Flag('AssistantsLog', AssistantsLog);
+  AIo.Number('AssistantsLogMax', AssistantsLogMax);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
