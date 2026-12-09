@@ -37,7 +37,8 @@ type
     ProcessesDirtyFile, ProcessesDirtyIde, ProcessesDirtyMcp, DiagPause, DiagReset, DiagColFeature, DiagColCalls,
     DiagColTotal, DiagColMean, DiagColMax, DiagColSlow, DiagColShare, DiagColTime, DiagColAction, DiagColDuration,
     DiagColRequest, DiagColCount, DiagColWaitedCount, DiagColWaited, DiagColTimedOut, DiagColCancelled, DiagColFailed,
-    DiagColSource, DiagColTooSlow, DiagColWithAtlas);
+    DiagColSource, DiagColTooSlow, DiagColWithAtlas, HangEvalButton, HangEvalHint, HangEvalRunning, HangEvalTitle,
+    HangEvalNothing, HangEvalIssues, HangEvalCopy);
 
   TAtlasDiagnosticsStrings = class
   public
@@ -229,7 +230,14 @@ const
      'Fehler',
      'Quelle',
      'zu langsam',
-     'Atlas beteiligt'),
+     'Atlas beteiligt',
+     'Auswerten …',
+     'Gruppiert die Hänger nach Ursache und sagt, ob sie neu, bekannt oder behoben sind. Nichts wird gesendet.',
+     'Auswertung läuft …',
+     'Hänger auswerten',
+     'Nichts auszuwerten: %s',
+     'Issues:',
+     'Kopieren'),
     ('No command-line compiler',
      'RAD Studio without a command-line compiler detected (Starter or Community). Builds for AI assistants run ' +
        'through the IDE; project tasks using dcc or MSBuild do not run here.',
@@ -405,7 +413,14 @@ const
      'Failed',
      'Source',
      'Too slow',
-     'Atlas involved'));
+     'Atlas involved',
+     'Analyze …',
+     'Groups the hangs by cause and says whether they are new, known or fixed. Nothing is sent.',
+     'Analyzing …',
+     'Hang analysis',
+     'Nothing to analyze: %s',
+     'Issues:',
+     'Copy'));
 
 { TAtlasDiagnosticsStrings }
 

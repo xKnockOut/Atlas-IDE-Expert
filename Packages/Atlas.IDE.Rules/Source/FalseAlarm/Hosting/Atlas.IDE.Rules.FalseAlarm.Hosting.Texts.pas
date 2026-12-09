@@ -11,7 +11,7 @@ interface
 type
   TAtlasRulesFalseAlarmDialogTextId = (
     Title, Note, NoCase, Names, CaseLabel, ReasonLabel, Rebuilding, RebuildFailed, Copy, Save, Browser, Close, Copied,
-    Saved, SaveFailed, Opened, NoUrl);
+    Saved, SaveFailed, Opened, NoUrl, PatternNote);
 
   TAtlasRulesFalseAlarmDialogStrings = class
   public
@@ -45,7 +45,9 @@ const
      'Gespeichert: %s',
      'Datei nicht gespeichert: %s',
      'Issue-Seite im Browser geöffnet; der Text liegt in der Zwischenablage.',
-     'Die Adresse der Issue-Seite ist keine Webadresse (welcomePage.help.reportUrl).'),
+     'Die Adresse der Issue-Seite ist keine Webadresse (welcomePage.help.reportUrl).',
+     'Gemeldet wird ein Muster aus Unterdrückungen und Baseline, kein einzelner Fall. Die Merkmale stehen im Text; ' +
+       'Pfade und Namen Ihres Projekts nicht. Ergänzen Sie, warum die Regel hier nichts melden sollte.'),
     ('Report false alarm: %s',
      'The case was built on this computer. Nothing is sent before you press one of the buttons.',
      'The rule no longer fires in a smaller case; its finding depends on other units. ' +
@@ -63,7 +65,9 @@ const
      'Saved: %s',
      'File not saved: %s',
      'Issue page opened in the browser; the text is on the clipboard.',
-     'The address of the issue page is not a web address (welcomePage.help.reportUrl).'));
+     'The address of the issue page is not a web address (welcomePage.help.reportUrl).',
+     'A pattern from suppressions and baseline is reported, not a single case. The text lists the features, but no ' +
+       'paths or names of your project. Add why the rule should not report here.'));
 
 { TAtlasRulesFalseAlarmDialogStrings }
 

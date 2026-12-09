@@ -5,6 +5,8 @@
 // experimentellen Funktionen für den Fehlerbericht (#108), das Umschalten, die Taste und das Warten auf das Ende
 // eines Compiles für den Diagnosemodus (#479) und Ordner
 // und Registrierungsschlüssel der IDE für das Update.
+// Auch die Eingabe des Diagnosepakets für „Auswerten“ (#3636) kommt von hier: Sie liest Projekte der IDE (ToolsAPI),
+// was der Diagnosemodus nicht einbinden darf.
 // Fehlerbericht und Diagnosemodus bekommen ihre Zugänge ab der Unit-Initialisierung bis zur Finalisierung.
 
 interface
@@ -37,9 +39,11 @@ uses
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Platform.Compile.IdleGate,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.Package,
   Atlas.IDE.Base.Platform.Diagnostics.PluginFrame,
   Atlas.IDE.Base.Platform.Diagnostics.TimingWindow,
-  Atlas.IDE.Base.Platform.Diagnostics.BugReport;
+  Atlas.IDE.Base.Platform.Diagnostics.BugReport,
+  Atlas.IDE.Base.Platform.Diagnostics.PackageInput;
 
 var
   DiagnosticModeKey: TAtlasIdeKeyBinding;
@@ -183,6 +187,11 @@ begin
       end;
     end;
   Result.Window := DiagnosticWindow;
+  Result.PackageInput :=
+    function: TAtlasPackageInput
+    begin
+      Result := TAtlasIdePackageInput.Current;
+    end;
 end;
 
 procedure ReleaseDiagnosticModeHost;

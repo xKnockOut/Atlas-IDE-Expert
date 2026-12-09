@@ -21,12 +21,15 @@
 // indiziert ist. Dieselbe Suche liefert EntriesReaching für sbom-component-
 // incomplete (#3614): zu jedem Ordner den ersten Eintrag der .dpr, über den das
 // Programm eine Unit des Ordners erreicht (auch Bibliotheken außerhalb des
-// Projektordners).
+// Projektordners). EntriesUsing nimmt nur Einträge, die selbst eine Unit des
+// Ordners nennen, OutgoingUses liefert die uses-Einträge einer Unit aus dem
+// Uses-Graphen (license-not-allowed und license-review, #3615).
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.PackageReader,
   Rules.Contract,
   Rules.Registry;
@@ -57,6 +60,20 @@ procedure RegisterProjectUnitRules(ARegistry: TRuleRegistry);
 function EntriesReaching(const AContext: TRuleContext; const AFolders: TFunc<TArray<string>>;
   out ASource: TPackageSource; out AEntries: TArray<Integer>): Boolean;
 
+/// <summary>Wie EntriesReaching, aber nur Einträge der .dpr, die selbst eine Datei des Ordners nennen (nicht über
+/// andere Units).</summary>
+function EntriesUsing(const AContext: TRuleContext; const AFolders: TFunc<TArray<string>>;
+  out ASource: TPackageSource; out AEntries: TArray<Integer>): Boolean;
+
+/// <summary>Die uses-Einträge der Datei AFileName im Uses-Graphen der Gruppe: je Eintrag die Unit und die Datei, zu
+/// der er führt. False, wenn die Prüfung schweigt (live, Gruppe nicht fertig indiziert, kein Uses-Graph oder der
+/// Graph kennt die Datei nicht).</summary>
+function OutgoingUses(const AContext: TRuleContext; const AFileName: string;
+  out AEdges: TArray<TGroupUsesEdge>): Boolean;
+
+/// <summary>Liegt die Datei AFileName in AFolder oder darunter (ohne Groß-/Kleinschreibung)?</summary>
+function FileInFolder(const AFileName, AFolder: string): Boolean;
+
 implementation
 
 uses
@@ -64,7 +81,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.ProjectFileEdits,
   Atlas.Common.Pascal.Lexer,
@@ -174,8 +190,9 @@ type
     /// <summary>project-unit-orphan: erreicht ab den Einträgen von .dpr und .dproj, mit AWholeGroup auch ab den
     /// Quelltexten aller Projekte der Gruppe; AIgnore sind Globs relativ zum Projektordner.</summary>
     procedure RunOrphans(AWholeGroup: Boolean; const AIgnore: TArray<string>);
-    /// <summary>Zu jedem Ordner der erste Eintrag der .dpr, der eine seiner Dateien erreicht; -1 ohne.</summary>
-    function EntriesReaching(const AFolders: TArray<string>): TArray<Integer>;
+    /// <summary>Zu jedem Ordner der erste Eintrag der .dpr, der eine seiner Dateien erreicht, mit ADirect nur einer,
+    /// der sie selbst nennt; -1 ohne.</summary>
+    function EntriesReaching(const AFolders: TArray<string>; ADirect: Boolean): TArray<Integer>;
     property Source: TPackageSource read FSource;
   end;
 
@@ -191,6 +208,16 @@ begin
     mFileName := ExpandFileName(mFileName);
   end;
   Result := UpperCase(TProjectPaths.Normalize(mFileName));
+end;
+
+function FileInFolder(const AFileName, AFolder: string): Boolean;
+var
+  mFolder, mKey: string;
+begin
+  mFolder := FileKey(AFolder);
+  mKey := FileKey(AFileName);
+  Result := (Length(mKey) > Length(mFolder) + 1) and (Copy(mKey, 1, Length(mFolder)) = mFolder) and
+    CharInSet(mKey[Length(mFolder) + 1], ['\', '/']);
 end;
 
 { TProjectUsesMap }
@@ -340,13 +367,8 @@ begin
 end;
 
 function TProjectUnitsCheck.InFolder(const AFileName, AFolder: string): Boolean;
-var
-  mFolder, mKey: string;
 begin
-  mFolder := FileKey(AFolder);
-  mKey := FileKey(AFileName);
-  Result := (Length(mKey) > Length(mFolder) + 1) and (Copy(mKey, 1, Length(mFolder)) = mFolder) and
-    CharInSet(mKey[Length(mFolder) + 1], ['\', '/']);
+  Result := FileInFolder(AFileName, AFolder);
 end;
 
 function TProjectUnitsCheck.Listed(const AReached: TReachedUnit): Boolean;
@@ -599,7 +621,7 @@ begin
   ReportOrphans;
 end;
 
-function TProjectUnitsCheck.EntriesReaching(const AFolders: TArray<string>): TArray<Integer>;
+function TProjectUnitsCheck.EntriesReaching(const AFolders: TArray<string>; ADirect: Boolean): TArray<Integer>;
 var
   mReached: TReachedUnit;
   mIndex: Integer;
@@ -615,8 +637,8 @@ begin
   begin
     for mIndex := 0 to High(AFolders) do
     begin
-      if ((Result[mIndex] < 0) or (mReached.Entry < Result[mIndex])) and InFolder(mReached.FileName, AFolders[mIndex])
-      then
+      if ((Result[mIndex] < 0) or (mReached.Entry < Result[mIndex])) and (not ADirect or (mReached.Parent < 0)) and
+        InFolder(mReached.FileName, AFolders[mIndex]) then
       begin
         Result[mIndex] := mReached.Entry;
       end;
@@ -714,7 +736,8 @@ begin
   ARegistry.Register(TProjectUnitOrphanRule.Create);
 end;
 
-function EntriesReaching(const AContext: TRuleContext; const AFolders: TFunc<TArray<string>>;
+/// <summary>EntriesReaching und EntriesUsing: der Lauf über die .dpr des Kontexts; False, wenn er schweigt.</summary>
+function FirstEntries(const AContext: TRuleContext; const AFolders: TFunc<TArray<string>>; ADirect: Boolean;
   out ASource: TPackageSource; out AEntries: TArray<Integer>): Boolean;
 var
   mCheck: TProjectUnitsCheck;
@@ -727,10 +750,42 @@ begin
     Exit;
   end;
   try
-    AEntries := mCheck.EntriesReaching(AFolders());
+    AEntries := mCheck.EntriesReaching(AFolders(), ADirect);
     ASource := mCheck.Source;
   finally
     mCheck.Free;
+  end;
+end;
+
+function EntriesReaching(const AContext: TRuleContext; const AFolders: TFunc<TArray<string>>;
+  out ASource: TPackageSource; out AEntries: TArray<Integer>): Boolean;
+begin
+  Result := FirstEntries(AContext, AFolders, False, ASource, AEntries);
+end;
+
+function EntriesUsing(const AContext: TRuleContext; const AFolders: TFunc<TArray<string>>;
+  out ASource: TPackageSource; out AEntries: TArray<Integer>): Boolean;
+begin
+  Result := FirstEntries(AContext, AFolders, True, ASource, AEntries);
+end;
+
+function OutgoingUses(const AContext: TRuleContext; const AFileName: string;
+  out AEdges: TArray<TGroupUsesEdge>): Boolean;
+var
+  mReason: string;
+  mMap: IProjectUsesMap;
+begin
+  AEdges := nil;
+  Result := False;
+  if AContext.Live or (AContext.ProjectFiles = nil) or not AContext.ProjectFiles.Complete(mReason) then
+  begin
+    Exit;
+  end;
+  mMap := UsesMap(AContext);
+  Result := (mMap <> nil) and mMap.Knows(FileKey(AFileName));
+  if Result then
+  begin
+    AEdges := mMap.Outgoing(FileKey(AFileName));
   end;
 end;
 

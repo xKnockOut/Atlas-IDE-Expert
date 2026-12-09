@@ -49,7 +49,8 @@ uses
   System.Generics.Defaults,
   Atlas.Text.Files,
   Atlas.Text.Json,
-  Atlas.IDE.SelfTest.Scenarios.Conditions;
+  Atlas.IDE.SelfTest.Scenarios.Conditions,
+  Atlas.IDE.SelfTest.Scenarios.Keys;
 
 type
   /// <summary>Fehler in einem Szenario; der Text wird sein Grund (Invalid).</summary>
@@ -67,6 +68,7 @@ const
   cOneCompare = '"%s" needs exactly one of %s';
   cMustBeTrue = '"%s" must be true';
   cStepKind = 'a step needs exactly one of command, key, waitFor';
+  cBadKey = 'unknown key combination "%s" (examples: "Ctrl+Space", "Alt+Enter", "Shift+F10", "Esc")';
   cWhereWait = 'a waitFor step';
   cStepsList = '"steps" must be a list of objects';
   cExpectList = '"expect" must be a list of objects';
@@ -302,6 +304,8 @@ end;
 /// <summary>Ein Schritt. Ein Befehl und eine Taste tragen nur ihren Text, ein waitFor eine Bedingung und
 /// optional timeoutMs.</summary>
 function ReadStep(AObject: TJSONObject; ADefaultTimeout: Integer): TAtlasScenarioStep;
+var
+  mKey: TAtlasScenarioKey;
 begin
   Result := Default(TAtlasScenarioStep);
   Result.Kind := StepKindOf(AObject);
@@ -315,6 +319,10 @@ begin
   end;
   RejectUnknown(AObject, [cStepKeys[Result.Kind]], False, Format(cWhereStep, [cStepKeys[Result.Kind]]));
   Result.Command := FieldText(AObject, cStepKeys[Result.Kind], True);
+  if (Result.Kind = TAtlasScenarioStepKind.Key) and not TAtlasScenarioKeys.Parse(Result.Command, mKey) then
+  begin
+    raise EScenarioInvalid.CreateFmt(cBadKey, [Result.Command]);
+  end;
 end;
 
 /// <summary>Die Schritte aus dem Array „steps“; fehlt es, gibt es keine.</summary>

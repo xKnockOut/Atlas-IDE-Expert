@@ -6,8 +6,9 @@
 //                               Freie Routinen anderer Units (AssertTextPair aus einer gemeinsamen Testunit) löst
 //                               der Symbolindex auf; ihr Rumpf wird gelesen und ebenso durchsucht.
 //                               Als Prüfung zählen Aufrufe nach "assertPatterns" (Vorgabe Assert.*, WillRaise*,
-//                               Check*), System.Assert und Aufrufe an Klassen mit Assert im Namen
-//                               (TRuleAssert.Reports). Tests mit [WillRaise] oder [Ignore] bleiben still.
+//                               Check*), System.Assert, TProperty.Check (Atlas.Testing.Properties, #2629) und
+//                               Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit
+//                               [WillRaise] oder [Ignore] bleiben still.
 //                               Korrekturen: Assert.Fail('Prüfung fehlt') als Platzhalter (zählt als Prüfung, ist aber
 //                               rot, ein leerer Test gilt so nie als fertig; Assert.Pass zählt der Leckmonitor als
 //                               Leck, #3321) oder Sprung zur Methode.
@@ -617,6 +618,11 @@ var
 begin
   // System.Assert(Bedingung) löst EAssertionFailed aus und lässt den Test scheitern.
   if SameText(AChain, 'Assert') or SameText(AChain, 'System.Assert') then
+  begin
+    Exit(True);
+  end;
+  // Eigenschaftstests der Vorlage Atlas.Testing.Properties (#2629): Check ruft Assert.Fail bei einem Gegenbeispiel.
+  if SameText(AChain, 'TProperty.Check') then
   begin
     Exit(True);
   end;

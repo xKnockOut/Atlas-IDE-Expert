@@ -54,10 +54,12 @@ type
     OnSelect: TProc<Integer>;
     /// <summary>Zeile des Stacktraces öffnen (Datei, Zeile 0-basiert).</summary>
     OnOpenLine: TProc<string, Integer>;
+    /// <summary>Verkleinerten Fall einer Eigenschaftsprüfung als festen Test übernehmen (#2629).</summary>
+    OnPinCase: TProc;
   end;
 
-  /// <summary>Ereignisse des Kontextmenüs des Baums: Serien (#1782) und der hängende Test (#2397); nil = keins bzw.
-  /// „nein“.</summary>
+  /// <summary>Ereignisse des Kontextmenüs des Baums: Serien (#1782), der hängende Test (#2397) und „Zuletzt rote
+  /// zuerst“ (#2401); nil = keins bzw. „nein“.</summary>
   TAtlasTestsSeriesHandlers = record
     OnRepeat: TProc;
     OnShuffle: TProc;
@@ -81,6 +83,10 @@ type
     OnDebugHung: TProc;
     /// <summary>Hängt ein Test des gewählten Testprojekts (die beiden Einträge gelten)?</summary>
     HasHung: TFunc<Boolean>;
+    /// <summary>Ist „Zuletzt rote zuerst“ (#2401, tests.failedFirst) an? Der Eintrag zeigt dann ein Häkchen.</summary>
+    FailedFirst: TFunc<Boolean>;
+    /// <summary>„Zuletzt rote zuerst“ umschalten (#2401).</summary>
+    OnFailedFirst: TProc;
   end;
 
   /// <summary>Ein Reiter einer Liste.</summary>
@@ -128,6 +134,9 @@ type
     procedure SetDetails(const ALines: TArray<TAtlasTestStackLine>);
     /// <summary>Protokoll zum gewählten Test (#2168), ACount für den Reiter; AEnabled False = kein Reiter.</summary>
     procedure SetLog(const ALines: TArray<TAtlasTestStackLine>; ACount: Integer; AEnabled: Boolean);
+    /// <summary>Knopf „Als [TestCase] übernehmen“ (#2629) zeigen: Der gewählte Test meldet einen neuen verkleinerten
+    /// Fall.</summary>
+    procedure SetPinCase(AOffered: Boolean);
     /// <summary>Knöpfe zum Ausführen sperren, solange ein Lauf im Gange ist.</summary>
     procedure SetBusy(ABusy: Boolean);
     function Filters: TAtlasTestFilters;

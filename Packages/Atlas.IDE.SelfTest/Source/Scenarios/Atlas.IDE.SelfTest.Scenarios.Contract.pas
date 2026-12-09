@@ -10,6 +10,9 @@
 
 interface
 
+uses
+  Atlas.IDE.Base.Foundation.SelfTest;
+
 type
 {$SCOPEDENUMS ON}
   /// <summary>Art eines Schritts: Atlas-Befehl ausführen, Taste drücken, auf einen Prüfpunkt warten.</summary>
@@ -135,6 +138,67 @@ type
     StepCount: Integer;
     StepText: string;
     LogExcerpt: TArray<string>;
+  end;
+
+  /// <summary>Eine Taste: Code ist der Code der virtuellen Taste von Windows (VK_…), dazu die gehaltenen
+  /// Umschalttasten. Den Text („Ctrl+Space“) liest Atlas.IDE.SelfTest.Scenarios.Keys.</summary>
+  TAtlasScenarioKey = record
+    Code: Word;
+    Ctrl: Boolean;
+    Shift: Boolean;
+    Alt: Boolean;
+  end;
+
+  /// <summary>Was der Ablauf von der laufenden IDE braucht (SPI; der Adapter des Moduls bedient die Open Tools API,
+  /// die Befehle und Tasten der Module und die Prüfpunkte, Tests eine Attrappe). Alles läuft im Hauptthread und
+  /// kehrt sofort zurück: Wartet etwas, fragt der Ablauf später noch einmal. Fehler meldet die Methode als
+  /// Rückgabe False mit Text in AError, nie als Ausnahme (eine Ausnahme bricht nur das Szenario ab).</summary>
+  IAtlasScenarioHost = interface
+    ['{7B0E2A6D-5C41-4B8E-9F3A-2D6C8E41A0B7}']
+    /// <summary>Zeit in Millisekunden, nur steigend (nicht die Uhrzeit); der Ablauf misst damit alle Zeiten.
+    /// </summary>
+    function NowMs: Int64;
+    /// <summary>Ist Atlas bereit (Server läuft und hat indiziert)? Sonst False und der Grund in der Sprache der
+    /// Oberfläche, z. B. „Server indexiert (62 %)“.</summary>
+    function IsReady(out AReason: string): Boolean;
+    /// <summary>Datei AFilePath im Editor öffnen (vorher das Projekt AProjectPath, wenn es nicht schon offen ist;
+    /// '' = kein Projekt nötig). AText ist der Text der Editoransicht.</summary>
+    function OpenFile(const AProjectPath, AFilePath: string; out AText, AError: string): Boolean;
+    /// <summary>Schreibmarke der obersten Editoransicht auf Zeile und Zeichenindex (beide ab 0) setzen.</summary>
+    function MoveCaret(ALine, ACharacter: Integer; out AError: string): Boolean;
+    /// <summary>Atlas-Befehl AId (Befehlsliste in Base) auslösen.</summary>
+    function RunCommand(const AId: string; out AError: string): Boolean;
+    /// <summary>Taste AKey („Ctrl+Space“) im Editor drücken.</summary>
+    function PressKey(const AKey: TAtlasScenarioKey; out AError: string): Boolean;
+    /// <summary>Meldet ein laufendes Modul den Prüfpunkt AId?</summary>
+    function HasProbe(const AId: string): Boolean;
+    /// <summary>Prüfpunkt AId mit Argument AArgument lesen; nicht bereit, wenn es ihn nicht gibt.</summary>
+    function ReadProbe(const AId, AArgument: string): TAtlasSelfTestValue;
+    /// <summary>Stand des Protokolls atlas.log (Zahl der Zeilen oder Bytes, nur steigend).</summary>
+    function LogMark: Int64;
+    /// <summary>Zeilen, die seit AMark im Protokoll dazukamen.</summary>
+    function LogLinesSince(AMark: Int64): TArray<string>;
+  end;
+
+  /// <summary>Was die Sitzung des Selbsttests sonst von der IDE braucht (SPI; der Adapter des Moduls bedient die Open
+  /// Tools API, das Dateisystem und den Zeitgeber, Tests eine Attrappe). Alles läuft im Hauptthread.</summary>
+  IAtlasSelfTestEnvironment = interface
+    ['{5D2C8F13-6B4A-47E0-A1C9-3E7B90D2F4A8}']
+    /// <summary>Ordner der Szenariodateien (Tests\Ide\Scenarios neben der Projektgruppe); '' unbekannt.</summary>
+    function ScenarioFolder: string;
+    /// <summary>Version von Atlas („2.5.0“); '' unbekannt.</summary>
+    function AtlasVersion: string;
+    /// <summary>Uhrzeit jetzt in Ortszeit (für „heute 15:42“) und in UTC (für den Bericht).</summary>
+    function Now: TDateTime;
+    function NowUtc: TDateTime;
+    /// <summary>Fragt nach der Datei für den Bericht (Vorschlag ADefaultName); False bei Abbruch.</summary>
+    function ChooseReportFile(const ADefaultName: string; out AFileName: string): Boolean;
+    /// <summary>Schreibt den Bericht atomar (ganz oder gar nicht); bei Fehler False und der Grund in AError.</summary>
+    function WriteReport(const AFileName, AText: string; out AError: string): Boolean;
+    /// <summary>Öffnet AFileName im Editor an Zeile ALine (ab 1; 0 = Anfang).</summary>
+    procedure OpenAt(const AFileName: string; ALine: Integer);
+    /// <summary>Die Sitzung will während eines Laufs regelmäßig (etwa alle 100 ms) Tick aufgerufen bekommen.</summary>
+    procedure SetTicking(AOn: Boolean);
   end;
 
 implementation

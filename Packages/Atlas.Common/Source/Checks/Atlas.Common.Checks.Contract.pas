@@ -9,6 +9,7 @@ interface
 
 uses
   Atlas.Common.Index.Contract,
+  Atlas.Common.Licenses.Contract,
   Atlas.Common.Query.Contract,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.Contract.UnitLookup,
@@ -38,8 +39,8 @@ type
     procedure Keep(const AKey, AFingerprint: string; AValue: TObject);
   end;
 
-  /// <summary>Eine Bibliothek eines Projekts, die in der Stückliste unvollständig ist (#3614): Es fehlt die Version
-  /// oder die Lizenz, weder erkannt noch in sbom.components eingetragen.</summary>
+  /// <summary>Eine Bibliothek eines Projekts aus der Stückliste (#3614, #3615), mit Version, Lizenz und der Stufe,
+  /// die sbom.licenses der Lizenz gibt.</summary>
   TCheckLibrary = record
     /// <summary>Name der Komponente in der Stückliste, meist der Ordnername.</summary>
     Name: string;
@@ -53,6 +54,9 @@ type
     License: string;
     /// <summary>Datei, aus der die Lizenz erkannt wurde (COPYING); '' = nicht erkannt.</summary>
     LicenseFile: string;
+    /// <summary>Stufe der Lizenz nach sbom.licenses.deny und .review (#3615), mit der Kennung und dem Muster, die sie
+    /// bestimmen; Allowed ohne Lizenz.</summary>
+    Verdict: TLicenseVerdict;
   end;
 
   /// <summary>Die unvollständigen Bibliotheken eines Projekts (#3614), vom Host aus derselben Stückliste wie
@@ -62,6 +66,13 @@ type
     /// <summary>Bibliotheken des Projekts mit Hauptquelltext AMainSource (.dpr/.dpk), denen Version oder Lizenz
     /// fehlt; nil, wenn alle vollständig sind oder die Stückliste sich nicht bilden lässt.</summary>
     function Incomplete(const AMainSource: string): TArray<TCheckLibrary>;
+    /// <summary>Alle Bibliotheken des Projekts mit Hauptquelltext oder Projektdatei AMainSource (#3615), je mit der
+    /// Stufe ihrer Lizenz; nil, wenn die Stückliste sich nicht bilden lässt. Das Bilden kostet (Lizenzdateien,
+    /// Git): wer es je Datei braucht, hebt das Ergebnis auf (UsesDerived).</summary>
+    function Used(const AMainSource: string): TArray<TCheckLibrary>;
+    /// <summary>Stand der Einstellungen, von denen die Antworten abhängen (sbom.components, sbom.licenses): Ändert er
+    /// sich, ist ein aufgehobenes Ergebnis veraltet.</summary>
+    function Fingerprint: string;
   end;
 
   /// <summary>Dienste des Projekts für die Prüfung (#1112): Symbolindex, Nachladen von Units, Unit-Suche,

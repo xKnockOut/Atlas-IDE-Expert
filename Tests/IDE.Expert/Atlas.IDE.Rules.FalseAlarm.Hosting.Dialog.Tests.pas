@@ -38,6 +38,10 @@ type
     [Test]
     procedure NoCaseDisablesFieldAndExplains;
     [Test]
+    procedure PatternHidesCaseAndNamesAndPresetsTheReason;
+    [Test]
+    procedure PatternCopyHasNoCaseText;
+    [Test]
     procedure CopyPutsIssueTextOnClipboard;
     [Test]
     procedure EditedCaseAndReasonReachTheText;
@@ -168,6 +172,49 @@ begin
     // Melden bleibt möglich: der Nutzer beschreibt den Fall.
     mDialog.View.CopyButton.Click;
     Assert.AreEqual(0, Pos('procedure A;', FCopied), 'kein Text der Unit im Issue');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.PatternHidesCaseAndNamesAndPresetsTheReason;
+var
+  mSession: TAtlasFalseAlarmSession;
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  mSession := Session;
+  mSession.Pattern := True;
+  mSession.Found := Default(TAtlasFalseAlarmCase);
+  mSession.Reason := 'Muster in 33 Unterdrückungen';
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, mSession, Actions);
+  try
+    Assert.IsFalse(mDialog.View.CaseMemo.Visible, 'kein Fall');
+    Assert.IsFalse(mDialog.View.NamesCheck.Visible, 'keine Namen zu ersetzen');
+    Assert.AreEqual('Muster in 33 Unterdrückungen', Trim(mDialog.View.ReasonMemo.Lines.Text));
+    Assert.IsTrue(mDialog.View.InfoLabel.Caption <> '', 'Hinweis zum Muster');
+    // Der Grund nimmt den Platz des Falls ein.
+    Assert.IsTrue(mDialog.View.ReasonMemo.Top < mDialog.View.StatusLabel.Top);
+    Assert.IsTrue(mDialog.View.ReasonMemo.Height > mDialog.View.StatusLabel.Height * 2);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasFalseAlarmDialogTests.PatternCopyHasNoCaseText;
+var
+  mSession: TAtlasFalseAlarmSession;
+  mDialog: TAtlasFalseAlarmDialog;
+begin
+  mSession := Session;
+  mSession.Pattern := True;
+  mSession.Found := Default(TAtlasFalseAlarmCase);
+  mSession.Reason := 'Muster in 33 Unterdrückungen';
+  mDialog := TAtlasFalseAlarmDialog.CreateDialog(nil, mSession, Actions);
+  try
+    mDialog.View.CopyButton.Click;
+    Assert.IsTrue(Pos('Muster in 33 Unterdrückungen', FCopied) > 0, FCopied);
+    Assert.IsTrue(mDialog.Draft.Pattern);
+    Assert.AreEqual(0, Pos('```', FCopied), FCopied);
   finally
     mDialog.Free;
   end;

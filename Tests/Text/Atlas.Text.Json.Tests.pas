@@ -48,6 +48,8 @@ type
     [Test]
     procedure AddFlagOnlyWhenTrue;
     [Test]
+    procedure AddNumberLeavesOutZero;
+    [Test]
     procedure UriLineIsArrayOfUriAndLine;
   end;
 
@@ -588,6 +590,21 @@ begin
     TJsonBuild.AddFlag(mObject, 'aus', False);
     TJsonBuild.AddFlag(mObject, 'an', True);
     Assert.AreEqual('{"an":true}', mObject.ToJSON);
+  finally
+    mObject.Free;
+  end;
+end;
+
+procedure TJsonBuildTests.AddNumberLeavesOutZero;
+var
+  mObject: TJSONObject;
+begin
+  mObject := TJSONObject.Create;
+  try
+    TJsonBuild.AddNumber(mObject, 'null', 0);
+    TJsonBuild.AddNumber(mObject, 'ms', 1500);
+    TJsonBuild.AddNumber(mObject, 'minus', -2);
+    Assert.AreEqual('{"ms":1500,"minus":-2}', mObject.ToJSON);
   finally
     mObject.Free;
   end;

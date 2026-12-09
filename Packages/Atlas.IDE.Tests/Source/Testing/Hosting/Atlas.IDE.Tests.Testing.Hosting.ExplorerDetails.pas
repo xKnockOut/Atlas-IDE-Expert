@@ -29,11 +29,14 @@ type
     FTabs: TTabControl;
     FList: TListBox;
     FCopy: TButton;
+    FPin: TButton;
+    FPinOffered: Boolean;
     FDetailLines: TArray<TAtlasTestStackLine>;
     FLogLines: TArray<TAtlasTestStackLine>;
     FLogCount: Integer;
     FLogEnabled: Boolean;
     FOnOpenLine: TProc<string, Integer>;
+    FOnPin: TProc;
     function Scaled96(AValue: Integer): Integer;
     function ShowsLog: Boolean;
     function Shown: TArray<TAtlasTestStackLine>;
@@ -43,6 +46,7 @@ type
     procedure ListDblClick(Sender: TObject);
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure CopyClick(Sender: TObject);
+    procedure PinClick(Sender: TObject);
     procedure OpenLine;
   public
     /// <summary>Teil unten auf AFrame anlegen (alBottom, AHeight in 96 dpi).</summary>
@@ -52,6 +56,9 @@ type
     /// <summary>Protokoll zum gewählten Test mit der Zahl ACount für den Reiter; AEnabled False = kein Reiter.
     /// </summary>
     procedure SetLog(const ALines: TArray<TAtlasTestStackLine>; ACount: Integer; AEnabled: Boolean);
+    /// <summary>Knopf „Als [TestCase] übernehmen“ (#2629) zeigen bzw. verstecken; gezeigt wird er nur auf dem Reiter
+    /// „Einzelheiten“.</summary>
+    procedure SetPinCase(AOffered: Boolean);
     /// <summary>Reiter und Liste füllen (braucht ein Fenster).</summary>
     procedure Fill;
     /// <summary>Text des Protokolls für die Zwischenablage.</summary>
@@ -60,6 +67,8 @@ type
     property List: TListBox read FList;
     property Tabs: TTabControl read FTabs;
     property OnOpenLine: TProc<string, Integer> read FOnOpenLine write FOnOpenLine;
+    /// <summary>Knopf „Als [TestCase] übernehmen“ gedrückt (#2629).</summary>
+    property OnPin: TProc read FOnPin write FOnPin;
   end;
 
 implementation
@@ -74,6 +83,7 @@ const
   cGap = 6;
   cCopyHeight = 28;
   cCopyWidth = 110;
+  cPinWidth = 200;
   /// <summary>Index der Reiter.</summary>
   cDetailsTab = 0;
   cLogTab = 1;
@@ -102,6 +112,12 @@ begin
   FCopy.OnClick := CopyClick;
   FCopy.Visible := False;
   FCopy.Parent := mStrip;
+  FPin := TButton.Create(FFrame);
+  FPin.Caption := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerPinCase);
+  FPin.SetBounds(Scaled96(cGap), Scaled96(cGap) div 2, Scaled96(cPinWidth), Scaled96(cCopyHeight));
+  FPin.OnClick := PinClick;
+  FPin.Visible := False;
+  FPin.Parent := mStrip;
   FTabs := TTabControl.Create(FFrame);
   FTabs.Align := alClient;
   FTabs.OnChange := TabChange;
@@ -172,6 +188,7 @@ begin
     FList.Items.EndUpdate;
   end;
   FCopy.Visible := ShowsLog;
+  FPin.Visible := FPinOffered and not ShowsLog;
 end;
 
 procedure TAtlasTestsExplorerDetails.TabChange(Sender: TObject);
@@ -201,6 +218,20 @@ end;
 procedure TAtlasTestsExplorerDetails.CopyClick(Sender: TObject);
 begin
   Clipboard.AsText := LogText;
+end;
+
+procedure TAtlasTestsExplorerDetails.PinClick(Sender: TObject);
+begin
+  if Assigned(FOnPin) then
+  begin
+    FOnPin();
+  end;
+end;
+
+procedure TAtlasTestsExplorerDetails.SetPinCase(AOffered: Boolean);
+begin
+  FPinOffered := AOffered;
+  FPin.Visible := FPinOffered and not ShowsLog;
 end;
 
 procedure TAtlasTestsExplorerDetails.OpenLine;

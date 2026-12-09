@@ -292,6 +292,7 @@ begin
   AssertInvalid(WithFields('"steps":[{"waitFor":"p.x","file":"b"}],' + cExpect), 'in a waitFor step');
   AssertInvalid(WithFields('"steps":[{"waitFor":"p.x"}],' + cExpect), 'needs exactly one of');
   AssertInvalid(WithFields('"steps":[{"command":""}],' + cExpect), '"command" must not be empty');
+  AssertInvalid(WithFields('"steps":[{"key":"Ctrl+Foo"}],' + cExpect), 'unknown key combination "Ctrl+Foo"');
   AssertInvalid(WithFields('"expect":[{"probe":"p.a","contain":"x"}]'), 'unknown key "contain" in an expectation');
   AssertInvalid(WithFields('"expect":[{"probe":"p.a","contains":"x","count":1}]'), 'needs exactly one of');
   AssertInvalid(WithFields('"expect":[{"probe":"p.a"}]'), 'needs exactly one of');

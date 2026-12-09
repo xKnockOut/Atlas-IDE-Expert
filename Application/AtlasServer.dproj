@@ -147,9 +147,14 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Texts.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Texts.Concat.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Forms.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Forms.Ancestors.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.WindowControls.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.VclClasses.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ControlWithoutParent.Constructors.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ControlWithoutParent.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.SenderCasts.Casts.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.SenderCasts.Bindings.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.SenderCasts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ForwardDeclarations.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.FreeFields.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.General.pas"/>
@@ -198,6 +203,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectFiles.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectUnits.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.SbomComponents.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.SbomLicenses.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PackageKind.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas"/>
@@ -721,6 +727,7 @@
         <DCCReference Include="Source\Features\Editing\Editing.MutantCases.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.MutantCases.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.BoundaryTests.Protocol.pas"/>
+        <DCCReference Include="Source\Features\Editing\Editing.PropertyCases.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.SuggestConst.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.VarBlock.pas"/>
         <DCCReference Include="Source\Features\Editing\Editing.Formatting.Protocol.pas"/>
@@ -987,6 +994,7 @@
         <DCCReference Include="Source\Core\Core.Compiler.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MinimalCase.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Providers.MinimalCase.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.Patterns.pas"/>
         <DCCReference Include="Source\Platform\Platform.Server.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Platform.pas"/>
         <BuildConfiguration Include="Base">

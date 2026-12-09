@@ -17,7 +17,7 @@ type
     ServerPageBaselineUpdate, ServerPageSuppressionsRefresh, ServerPageSuppressionsTitle, RulesProjectButton,
     RulesGlobalButton, ServerPageBaselineTitle, RulesGalleryCustomRule, RulesGalleryCustomRuleHint,
     SettingsOwnershipHints, SettingsOwnershipHintsOnlyProblems, ModuleName, SettingsRulesPreview,
-    SettingsReportFalseAlarm);
+    SettingsReportFalseAlarm, SettingsSuppressionPatterns, ServerPagePatterns);
 
   TAtlasRulesShellStrings = class
   public
@@ -61,7 +61,9 @@ const
      'Nur Problemfälle zeigen',
      'Prüfregeln',
      'Folgen prüfen im Regel-Editor („Folgen prüfen …“ vor dem Einschalten einer Regel)',
-     '„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover'),
+     '„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover',
+     '„Muster erkennen …“ in Unterdrückungen und Baseline',
+     'Muster erkennen …'),
     ('Update project baseline',
      'Apply property rules: form',
      'Apply property rules: project',
@@ -89,7 +91,9 @@ const
      'Show problem cases only',
      'Check rules',
      'Check consequences in the rule editor ("Check consequences …" before enabling a rule)',
-     '“Report false alarm …” in the Atlas check window and in the finding hover'));
+     '“Report false alarm …” in the Atlas check window and in the finding hover',
+     '“Detect patterns …” in suppressions and baseline',
+     'Detect patterns …'));
 
 { TAtlasRulesShellStrings }
 
