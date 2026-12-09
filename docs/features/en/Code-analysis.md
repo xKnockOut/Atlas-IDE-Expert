@@ -26,6 +26,7 @@ Marks move along while typing.
   |---|---|
   | Enter | jumps |
   | Alt+Enter | fixes |
+  | Space, →, ← | opens or closes the further places of a finding |
 
 - Context menu:
   - suppress, configure, disable and explain the rule
@@ -36,6 +37,21 @@ Marks move along while typing.
   - the other open units follow
   - units that are not open come last, dimmed (or shown normally or hidden)
   - optionally the active unit also shows without findings ("No findings")
+
+#### Further places of a finding (#2569)
+
+- Some rules report further places that explain a finding:
+  - `use-after-free`: every free on the way to the access (at most five), `FreeAndNil` included
+  - `deref-before-nil-check`: the later nil check
+  - `duplicate-declaration`: the first declaration
+  - `hides-virtual`: the hidden ancestor method, also in another unit
+  - `declared-not-implemented`: the place where the body would go
+- Such findings carry an arrow in the window (▸ closed, ▾ open). A click on the arrow, the space bar or → shows one indented sub-row per place below the finding, with a label ("freed in Run") and the place (`Unit.pas:12:5`); ← closes it.
+- A click on a sub-row or Enter jumps to the place, also into another unit.
+- Sub-rows are not findings: filters, sorting, grouping, counters and "next finding" only know findings; when copying, for multi-select, issue and AI task a sub-row stands for its finding.
+- The open state stays while the finding stays, even when its line moves. The baseline key of a finding does not change.
+- A finding with exactly one further place in the same file shows "→ line n" after the shortened text at the end of the line.
+- The output of `--check` carries the places as well: JSON in the field `related` (`path`, `message`, `range`), SARIF as `relatedLocations`. The LSP server delivers them as `relatedInformation`.
 
 ### Findings as a task for an AI assistant (#2570)
 
@@ -66,7 +82,7 @@ Marks move along while typing.
 
 ## Check rules
 
-**390 check rules** in four categories: 256 bugs, 123 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**391 check rules** in four categories: 256 bugs, 124 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 

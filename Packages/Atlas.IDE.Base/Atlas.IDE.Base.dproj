@@ -589,6 +589,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Marks.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.Findings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsView.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.RelatedCells.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.ScopeProjects.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.FindingsCache.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Problems\Atlas.Plugin.Problems.IdeErrors.pas"/>

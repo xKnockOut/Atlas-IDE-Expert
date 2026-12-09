@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 29 |
+| [Packages und Tests](#gruppe-packages) | 30 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -492,6 +492,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-duplicate-attribute`](#dunitx-duplicate-attribute) | Attribut doppelt | Code Smell | Hinweis |
 | [`dunitx-assert-pass`](#dunitx-assert-pass) | Assert.Pass verfälscht die Leckmessung | Code Smell | Hinweis |
 | [`dunitx-willraise-any`](#dunitx-willraise-any) | Erwartete Ausnahme ohne Klasse | Code Smell | Hinweis |
+| [`dunitx-fixed-sleep`](#dunitx-fixed-sleep) | Feste Wartezeit im Test | Code Smell | Hinweis |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -10251,6 +10252,33 @@ Assert.WillRaise(
   begin
     TLspResourceStrings.Execute(nil);
   end, EArgumentException);
+```
+
+<a id="dunitx-fixed-sleep"></a>
+### dunitx-fixed-sleep
+
+**Feste Wartezeit im Test** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Sleep, SleepEx oder TThread.Sleep als Anweisung einer Testmethode ([Test], [TestCase], [Setup], [TearDown] ...) außerhalb einer Schleife und einer anonymen Methode. Eine feste Wartezeit „bis der Hintergrund fertig ist“ ist auf einem belasteten Rechner zu kurz und auf einem schnellen verschenkt. Stattdessen auf eine Bedingung warten: TWait.ForCondition(...) aus der Hilfs-Unit Atlas.Testing.Wait (Setup/Vorlagen). Still: Sleep in einer Schleife mit Abbruchbedingung, in einer anonymen Methode (Arbeit eines Hilfsthreads) und in Hilfsroutinen, die keine Testmethode sind. Bewusstes Warten (Zeitgeber, Fristen) mit // lsp-ignore: dunitx-fixed-sleep und Begründung. Keine Korrektur: Welche Bedingung gilt, kennt nur der Test.
+
+Mit Treffer:
+
+```pascal
+mFixture.Check.Want;
+Sleep(300);
+mRun := mFixture.Check.Run;
+```
+
+Richtig:
+
+```pascal
+mFixture.Check.Want;
+TWait.ForCondition(
+  function: Boolean
+  begin
+    Result := mFixture.Check.Settled;
+  end, 5000, 'check settles');
+mRun := mFixture.Check.Run;
 ```
 
 <a id="dunitx-areequal-length"></a>

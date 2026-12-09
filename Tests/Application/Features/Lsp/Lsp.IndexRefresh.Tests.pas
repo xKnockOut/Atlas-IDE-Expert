@@ -72,6 +72,7 @@ begin
       mRefresh.Changed('C:\P\A.pas', 'zwei');
       mRefresh.Changed('C:\P\A.pas', 'drei');
       Assert.AreEqual<TWaitResult>(wrSignaled, mDone.WaitFor(2000), 'nach der Pause übernommen');
+      // lsp-ignore: dunitx-fixed-sleep -- prüft, dass kein weiterer Aufruf folgt
       Sleep(100);
     finally
       mRefresh.Free;
