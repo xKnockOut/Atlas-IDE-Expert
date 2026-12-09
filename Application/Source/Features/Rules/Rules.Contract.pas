@@ -285,6 +285,24 @@ type
     function Decides(const AContext: TRuleContext; ALine: Integer): Boolean;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Wie eine Regel auf eine Unit aus uses reagiert, die der Index nicht kennt (#2993).</summary>
+  TRuleIndexDependency = (
+    /// <summary>Die Regel schweigt für die ganze Unit: Aus der fehlenden Unit könnte jeder Name stammen.</summary>
+    Silent,
+    /// <summary>Die Regel prüft die Unit nur teilweise: Ein Teil ihrer Prüfungen entfällt.</summary>
+    Partial);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Regel, die für eine Unit schweigt oder nur teilweise prüft, solange eine Unit aus deren uses-Liste im
+  /// Index fehlt (TUnresolvedNames.UsesKnown). get_index_coverage nennt sie als Folge der Lücken; „0 Befunde“ heißt
+  /// dort nicht „alles geprüft“. Ein Wächtertest sorgt dafür, dass jede Regel, die UsesKnown nutzt, sie anbietet.
+  /// </summary>
+  IRuleIndexDependency = interface
+    ['{3A5E7C19-D2B4-4F86-9C03-71E8B6A4D5F2}']
+    function IndexDependency: TRuleIndexDependency;
+  end;
+
   /// <summary>Regel, die für ihre Treffer andere Dateien des Projekts liest (unused-public-member). Mit Zwischenstand
   /// (TRuleEngine.Run mit TRuleInterim) läuft sie nach den übrigen Regeln: Deren Treffer zeigt der Editor schon,
   /// während sie rechnet.</summary>

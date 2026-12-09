@@ -97,6 +97,7 @@ implementation
 
 uses
   Core.Workspace.Requests,
+  Core.Workspace.IndexGaps,
   System.StrUtils,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.Processes,
@@ -146,16 +147,6 @@ begin
   begin
     Result := ASearch;
   end;
-end;
-
-/// <summary>Rückruf für TIndexRequest.ResolveUnit; fängt nur den Resolver ein.</summary>
-function ResolveUnitOf(AResolver: TUnitResolver): TUnitFileResolver;
-begin
-  Result :=
-    function(const AUnitName: string): string
-    begin
-      Result := AResolver.Resolve(AUnitName);
-    end;
 end;
 
 /// <summary>Rückruf für TIndexRequest.CacheBusy; fängt nur die Datei ein.</summary>
@@ -410,6 +401,7 @@ var
   mFiles: TCoreIndexFiles;
   mTarget: TCoreRequestTarget;
   mRequest: TIndexRequest;
+  mResolver: TUnitResolver;
   mKey: string;
 begin
   mFiles := TCoreIndexRequests.FilesOf(ALoaded, ASettings);
@@ -425,7 +417,9 @@ begin
   mTarget.Priority := FParts.Setup.Priority;
   mTarget.Usages := ASettings.IndexUsages;
   mRequest := TCoreIndexRequests.RequestOf(ALoaded, mFiles, mTarget);
-  mRequest.ResolveUnit := ResolveUnitOf(NewResolver(ALoaded));
+  mResolver := NewResolver(ALoaded);
+  mRequest.ResolveUnit := TCoreIndexGaps.ResolverOf(mResolver, ASettings.IndexExclude, mRequest.Files);
+  mRequest.GapProbe := TCoreIndexGaps.ProbeOf(mResolver, ASettings.IndexExclude);
   FService.Scheduler := FParts.Setup.Scheduler;
   PrepareCache(ALoaded, ASettings, mRequest);
   Publish(ALoaded, mRequest);

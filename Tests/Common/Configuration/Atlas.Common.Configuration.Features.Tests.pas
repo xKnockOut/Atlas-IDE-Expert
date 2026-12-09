@@ -1111,6 +1111,14 @@ begin
   Assert.IsTrue(mSettings.IndexProjectGroup and mSettings.IndexSearchPaths);
   Assert.IsFalse(mSettings.IndexLibraryPaths, 'Bibliothekspfade nur auf Wunsch (Dauer)');
   Assert.IsTrue(mSettings.IndexUsages, 'Verwendungen standardmäßig an (#492)');
+  Assert.IsTrue(mSettings.IndexCoverage, 'Lücken im Index standardmäßig auswerten (#2993)');
+  mSettings := Parse('{"index": {"coverage": false}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsFalse(mSettings.IndexCoverage);
+  mSettings := Parse('{"index": {"coverage": "nein"}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.IsTrue(mSettings.IndexCoverage, 'ungültiger Wert: Vorgabe bleibt');
+  mSettings := Parse('{}', mIssues);
   Assert.AreEqual<NativeInt>(0, Length(mSettings.IndexExclude));
   mSettings := Parse('{"index": {"projectGroup": false, "searchPaths": false, "libraryPaths": false, ' +
     '"usages": false, "exclude": ["**/Demos/**"]}}', mIssues);

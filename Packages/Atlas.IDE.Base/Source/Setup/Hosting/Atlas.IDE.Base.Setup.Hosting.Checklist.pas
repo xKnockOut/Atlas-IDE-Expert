@@ -22,6 +22,8 @@
 // - Zeile atlas.setup im Atlas-Statusfeld (#591): „Einrichtung: 5 von 6
 //   erledigt“, gelb solange unvollständig, Klick öffnet die Prüfliste. Die
 //   Zustandskachel (#754) liest dieselbe Zeile oder Progress/ShowWindow.
+// - Zeile atlas.indexGaps im Atlas-Statusfeld (#2993): „Index: 3 Units fehlen“, nur solange Units fehlen, die
+//   Projekt-Units einbinden; neutral (kein Fehler des Plugins), Klick öffnet die Prüfliste mit der Liste samt Gründen.
 // - „Bericht kopieren“ (#108): Ergebnis als Text ohne Pfade und Namen.
 
 interface
@@ -89,6 +91,9 @@ type
     FWindow: TAtlasSetupWindow;
     FLine: TAtlasStatusLine;
     FLineRef: IAtlasStatusItem;
+    /// <summary>Plakette der Index-Lücken (#2993); nil, solange keine fehlen.</summary>
+    FGapsLine: TAtlasStatusLine;
+    FGapsRef: IAtlasStatusItem;
     FTimer: TTimer;
     FStarting: Boolean;
     FStartedAt: UInt64;
@@ -98,6 +103,8 @@ type
     procedure TimerTick(Sender: TObject);
     procedure Refresh;
     procedure UpdateLine;
+    procedure UpdateGapsLine;
+    procedure DropGapsLine;
     procedure UpdateWindow(AForce: Boolean);
     procedure Fix(const AResult: TAtlasSetupResult);
     procedure CopyReport;
@@ -180,6 +187,7 @@ begin
   end;
   FreeAndNil(FTimer);
   FreeAndNil(FWindow);
+  DropGapsLine;
   if FLine <> nil then
   begin
     FLine.Detach;
@@ -228,10 +236,88 @@ begin
   UpdateWindow(False);
 end;
 
+/// <summary>Zahl der fehlenden Units aus der Prüfung der Index-Lücken (#2993); 0 ohne Lücken oder ohne Angabe.
+/// </summary>
+function GapCountOf(const AResults: TArray<TAtlasSetupResult>): Integer;
+var
+  mItem: TAtlasSetupResult;
+begin
+  Result := 0;
+  for mItem in AResults do
+  begin
+    if (mItem.Finding = TAtlasSetupFinding.IndexGapsSome) and (Length(mItem.Args) > 0) then
+    begin
+      Result := StrToIntDef(mItem.Args[0], 0);
+    end;
+  end;
+end;
+
+procedure TAtlasIdeSetupChecklist.DropGapsLine;
+begin
+  if FGapsLine = nil then
+  begin
+    Exit;
+  end;
+  // Die Registry löst die Zeile beim Abgeben selbst (Detach); ohne Registry (entladen) tut es die Zeile.
+  if FRegistry <> nil then
+  begin
+    FRegistry.Remove(TAtlasSetupChecklist.cGapsStatusId);
+  end
+  else
+  begin
+    FGapsLine.Detach;
+  end;
+  FGapsRef := nil;
+  FGapsLine := nil;
+end;
+
+procedure TAtlasIdeSetupChecklist.UpdateGapsLine;
+var
+  mCount: Integer;
+  mText: string;
+begin
+  if FRegistry = nil then
+  begin
+    Exit;
+  end;
+  mCount := GapCountOf(FController.Results);
+  if mCount <= 0 then
+  begin
+    DropGapsLine;
+    Exit;
+  end;
+  if FGapsLine = nil then
+  begin
+    FGapsLine := TAtlasStatusLine.Create(FRegistry, TAtlasSetupChecklist.cGapsStatusId,
+      TAtlasSetupChecklist.cGapsStatusOrder,
+      procedure
+      begin
+        if FInstance <> nil then
+        begin
+          FInstance.ShowWindow;
+        end;
+      end);
+    FGapsRef := FGapsLine;
+    FRegistry.Add(FGapsRef);
+  end;
+  if mCount = 1 then
+  begin
+    mText := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupGapsStatusLineOne);
+  end
+  else
+  begin
+    mText := TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupGapsStatusLine, [mCount]);
+  end;
+  // Neutral: Eine fehlende Fremd-Unit ist kein Fehler des Plugins und färbt das Statusfeld nicht.
+  FGapsLine.Update(mText, TAtlasStatusState.Neutral,
+    TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupGapsStatusSummary, [mCount]));
+end;
+
 procedure TAtlasIdeSetupChecklist.UpdateLine;
 var
   mDone, mTotal: Integer;
 begin
+  UpdateGapsLine;
   if FLine = nil then
   begin
     Exit;
