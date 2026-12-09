@@ -2374,6 +2374,19 @@
       "x-captionEn": "Run the tests that failed last time first",
       "x-issue": "#2401"
     },
+    "TestsGroupByCause": {
+      "description": "Fenster „Atlas-Tests“: Fehlschläge nach Ursache gruppieren statt nach Unit. Je Ursache eine Kopfzeile mit der Zahl der Tests („38 Tests · EAccessViolation in TSymbolIndex.Lookup (Atlas.Common.Index.pas:413)“), darunter die Tests; Ursache ist die Ausnahmeklasse zusammen mit der obersten eigenen Stapelzeile, ohne Stapel die um Zahlen, Adressen, Pfade und Namen in Anführungszeichen bereinigte Meldung. Doppelklick auf die Kopfzeile springt zur Stelle; Ausführen und Debuggen der Kopfzeile gelten für ihre Tests. Umschalten im Kontextmenü des Baums, die Wahl bleibt erhalten.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "tests.groupByCause",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.window",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Fehlschläge nach Ursache gruppieren",
+      "x-captionEn": "Group failures by cause",
+      "x-issue": "#2402"
+    },
     "TestsLists": {
       "description": "Testlisten im Fenster „Atlas-Tests“: Reiter neben „Alle“ mit festen Listen (Tests, Fixtures oder Units über „Zu Liste hinzufügen“) und dynamischen (Regeln mit „und“: Kategorie, Muster für Unit bzw. Fixture, Stand), „Liste ausführen“ im Reiter, in der Befehlspalette und mit Taste. Ablage je Liste in atlas.json (testLists, für das Team) oder nur für mich. Aus: keine Reiter, kein Eintrag in der Palette, testLists wird nicht gelesen.",
       "type": "boolean",

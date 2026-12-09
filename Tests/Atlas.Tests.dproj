@@ -2180,6 +2180,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Flaky.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.RunChanges.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.RunChanges.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Causes.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Causes.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.CauseView.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.CauseView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Hang.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hang.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.RestRun.pas"/>

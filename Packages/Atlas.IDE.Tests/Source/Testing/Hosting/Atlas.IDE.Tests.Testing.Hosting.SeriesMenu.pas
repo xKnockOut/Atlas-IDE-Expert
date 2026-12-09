@@ -41,6 +41,7 @@ type
     FRunRest: TMenuItem;
     FDebugHung: TMenuItem;
     FFailedFirst: TMenuItem;
+    FByCause: TMenuItem;
     /// <summary>Strich vor den Einträgen, wenn sie an einem fremden Menü hängen.</summary>
     FLine: TMenuItem;
     function NewItem(const ACaption: string): TMenuItem;
@@ -123,6 +124,10 @@ begin
   else if Sender = FFailedFirst then
   begin
     TAtlasCalls.Call(FHandlers.OnFailedFirst);
+  end
+  else if Sender = FByCause then
+  begin
+    TAtlasCalls.Call(FHandlers.OnByCause);
   end;
 end;
 
@@ -140,7 +145,7 @@ begin
   end;
   mTarget := mTree.PopupMenu.Items;
   for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FBenchmark, FTraces, FTracesRun,
-    FCancel, FRunRest, FDebugHung, FFailedFirst) do
+    FCancel, FRunRest, FDebugHung, FFailedFirst, FByCause) do
   begin
     if mItem.Parent <> mTarget then
     begin
@@ -163,6 +168,7 @@ begin
   FRunRest.Enabled := not mRunning and Answer(FHandlers.HasHung);
   FDebugHung.Enabled := FRunRest.Enabled;
   FFailedFirst.Checked := Answer(FHandlers.FailedFirst);
+  FByCause.Checked := Answer(FHandlers.ByCause);
 end;
 
 class procedure TAtlasTestsSeriesMenu.Attach(ATree: TTreeView; const AHandlers: TAtlasTestsSeriesHandlers);
@@ -183,6 +189,8 @@ begin
   mMenu.FDebugHung := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuDebug));
   mMenu.FFailedFirst := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFailedFirst));
   mMenu.FFailedFirst.Hint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFailedFirstHint);
+  mMenu.FByCause := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerByCause));
+  mMenu.FByCause.Hint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerByCauseHint);
   ATree.OnContextPopup := mMenu.TreeContextPopup;
 end;
 
