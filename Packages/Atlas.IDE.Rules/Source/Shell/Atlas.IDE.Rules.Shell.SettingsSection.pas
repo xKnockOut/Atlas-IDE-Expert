@@ -2,11 +2,11 @@
 
 // Abschnitte des Moduls Prüfregeln im Optionsdialog (#1456) auf den Seiten „Prüfregeln“ und
 // „Editor“. Fenster „Atlas-Prüfung“, Prüfen beim Speichern und deren Einstellungen bleiben in Base.
-// - „Prüfregeln“: Modulschalter, „Folgen prüfen“ im Regel-Editor (#2602), Sammelkorrektur im Kontextmenü des
-//   Fensters (#1352), der Weg zu den Regeln (sie stehen in den Dialogen der Einstellungsdateien, Projekt und
-//   global), Profile, Stand der Baseline mit „neu erzeugen“ und „löschen“ und die Unterdrückungen je Regel (#909,
-//   #97, #147, #1755). Was dafür Dateien oder den Server braucht, kommt über Hooks
-//   (Atlas.IDE.Rules.Shell.SettingsProvider).
+// - „Prüfregeln“: Modulschalter, „Folgen prüfen“ im Regel-Editor (#2602), „Regel daraus …“ im Kontextmenü des
+//   Editors (#2609), Sammelkorrektur im Kontextmenü des Fensters (#1352), der Weg zu den Regeln (sie stehen in den
+//   Dialogen der Einstellungsdateien, Projekt und global), Profile, Stand der Baseline mit „neu erzeugen“ und
+//   „löschen“ und die Unterdrückungen je Regel (#909, #97, #147, #1755). Was dafür Dateien oder den Server braucht,
+//   kommt über Hooks (Atlas.IDE.Rules.Shell.SettingsProvider).
 // - „Editor“: Basislinie aktualisieren, DFM-Eigenschaftsregeln anwenden und die Marke „Wer gibt das frei?“
 //   (#1877) samt „nur Problemfälle“.
 
@@ -135,6 +135,7 @@ begin
   FControls := TComponent.Create(nil);
   FSwitch := ModuleSwitch('ruleChecks.enabled');
   Switch('rules.preview', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsRulesPreview));
+  Switch('rules.fromExample', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsRuleFromExample));
   AddRulesLinks;
   AddBaseline;
   AddSuppressions;
