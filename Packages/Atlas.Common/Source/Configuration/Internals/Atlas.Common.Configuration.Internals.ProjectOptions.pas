@@ -313,9 +313,56 @@ begin
   AReader.ReadObject(AValue, 'tests.benchmark', [], cBenchmarkMembers, ASettings);
 end;
 
+/// <summary>tests.traces.folders (#2625): Ordner der Spurensuche.</summary>
+procedure ReadTracesFolders(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mItems: TArray<string>;
+begin
+  if AReader.ParseStrings(AValue, 'tests.traces.' + AKey, mItems) then
+  begin
+    ASettings.Tests.TracesFolders := mItems;
+  end;
+end;
+
+/// <summary>tests.traces.registry (#2625): Registry-Schlüssel der Spurensuche.</summary>
+procedure ReadTracesRegistry(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mItems: TArray<string>;
+begin
+  if AReader.ParseStrings(AValue, 'tests.traces.' + AKey, mItems) then
+  begin
+    ASettings.Tests.TracesRegistry := mItems;
+  end;
+end;
+
+/// <summary>tests.traces.allow (#2625): erlaubte Orte.</summary>
+procedure ReadTracesAllow(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+var
+  mItems: TArray<string>;
+begin
+  if AReader.ParseStrings(AValue, 'tests.traces.' + AKey, mItems) then
+  begin
+    ASettings.Tests.TracesAllow := mItems;
+  end;
+end;
+
 const
-  cTestsMembers: array[0..2] of TMemberOption = ((Key: 'affectedDepth'; Read: ReadAffectedDepth),
-    (Key: 'approvalFolder'; Read: ReadApprovalFolder), (Key: 'benchmark'; Read: ReadBenchmark));
+  cTracesMembers: array[0..2] of TMemberOption = ((Key: 'folders'; Read: ReadTracesFolders),
+    (Key: 'registry'; Read: ReadTracesRegistry), (Key: 'allow'; Read: ReadTracesAllow));
+
+procedure ReadTraces(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+begin
+  AReader.ReadObject(AValue, 'tests.traces', [], cTracesMembers, ASettings);
+end;
+
+const
+  cTestsMembers: array[0..3] of TMemberOption = ((Key: 'affectedDepth'; Read: ReadAffectedDepth),
+    (Key: 'approvalFolder'; Read: ReadApprovalFolder), (Key: 'benchmark'; Read: ReadBenchmark),
+    (Key: 'traces'; Read: ReadTraces));
 
 procedure ReadTests(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin
