@@ -1495,13 +1495,20 @@
           "x-control": "Auswahl",
           "description": "Weg zum Compiler. auto: Atlas erkennt vorher je Delphi-Installation, ob dcc32/dcc64 vorhanden und nutzbar ist (die Starter und Community Edition melden einen Lizenztext statt zu kompilieren), merkt sich das und nimmt dann dcc, sonst off. dcc: nur der Kommandozeilen-Compiler. off: Atlas kompiliert nie selbst. Ist kein Compiler nutzbar, meldet Atlas das einmal mit Grund und Ausweg, zeigt es im Status (atlas.server.status) und der Befehl „Projekt kompilieren“ antwortet mit dem Grund. Ein alter Wert \"ide\" gilt als off, ein alter Eintrag ideCommand wird übergangen.",
           "x-description-en": "Way to the compiler. auto: Atlas first detects per Delphi installation whether dcc32/dcc64 exists and is usable (the Starter and Community Edition print a license text instead of compiling), remembers it and then takes dcc, otherwise off. dcc: only the command line compiler. off: Atlas never compiles itself. If no compiler is usable, Atlas reports it once with reason and way out, shows it in the status (atlas.server.status), and the command “Compile project” answers with the reason. An old value \"ide\" counts as off, an old entry ideCommand is skipped."
+        },
+        "trapCatalog": {
+          "type": "string",
+          "default": "",
+          "description": "JSON-Datei mit den Fallen des Projekts (#2618), relativ zum Ordner der atlas.json oder absolut. „Erklären an der Stelle“ und das MCP-Werkzeug explain_compiler_message prüfen sie vor den eingebauten Fallen. Eintrag: {\"id\", \"codes\" (z. B. [\"E2003\"]), \"names\" (Namen aus der Meldung), \"line\" (Muster der Quelltextzeile), \"lineAlso\", \"lineNot\", \"rule\", \"title\", \"reason\", \"fix\"}; Texte als Zeichenkette oder {\"de\", \"en\"}. Leer = keine Datei.",
+          "x-description-en": "JSON file with the traps of the project (#2618), relative to the folder of atlas.json or absolute. “Explain at this place” and the MCP tool explain_compiler_message check it before the built-in traps. Entry: {\"id\", \"codes\" (e.g. [\"E2003\"]), \"names\" (names from the message), \"line\" (pattern of the source line), \"lineAlso\", \"lineNot\", \"rule\", \"title\", \"reason\", \"fix\"}; texts as a string or {\"de\", \"en\"}. Empty = no file.",
+          "x-scope": "project"
         }
       },
       "x-scope": "global",
       "x-area": "build",
       "x-page": "Compiler",
-      "x-control": "Kontrollkästchen, Auswahl",
-      "x-issue": "#40, #261"
+      "x-control": "Kontrollkästchen, Auswahl, Textfeld",
+      "x-issue": "#40, #261, #2618"
     },
     "vcs": {
       "type": "object",
@@ -2670,6 +2677,19 @@
       "x-page": "Speicher",
       "x-control": "Zahlenfeld (MB)",
       "x-issue": "#185, #492"
+    },
+    "checkThreads": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64,
+      "default": 1,
+      "description": "Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952): AtlasServer --check und die Projektprüfung in der IDE verteilen die Dateien auf so viele Threads. 1 = ein Thread wie bisher, 0 = automatisch (Kerne minus 1), höchstens 64. Das Ergebnis ist unabhängig von der Zahl gleich; mehr Threads brauchen mehr Arbeitsspeicher und Kerne. --threads <N> übersteuert die Einstellung.",
+      "x-description-en": "Worker threads for check runs over several files (#2952): AtlasServer --check and the project check in the IDE spread the files over this many threads. 1 = one thread as before, 0 = automatic (cores minus 1), at most 64. The result is the same regardless of the number; more threads need more memory and cores. --threads <N> overrides the setting.",
+      "x-scope": "global",
+      "x-area": "general",
+      "x-page": "Speicher",
+      "x-control": "Zahlenfeld (0 = automatisch)",
+      "x-issue": "#2952"
     },
     "index": {
       "type": "object",
