@@ -424,18 +424,95 @@ begin
   FCheck := ACheck;
 end;
 
-function TLspDeprecatedUsages.Execute(const AArguments: TJSONArray): TJSONValue;
+function ReadFiles(const AOptions: TJSONObject): TArray<string>;
 var
-  mOptions, mMessage: TJSONObject;
-  mFiles: TArray<string>;
   mFile: string;
-  mItem: TJSONValue;
+begin
+  Result := nil;
+  for mFile in TJsonRead.TrimmedStrings(AOptions.GetValue('files')) do
+  begin
+    Result := Result + [TDocumentUris.PathOrSelf(mFile)];
+  end;
+  if Result = nil then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TDeprecatedUsagesText.BadArguments].Text);
+  end;
+end;
+
+procedure CollectFiles(const ACheck: TLspBaselineCheckFunc; const ACollector: TDeprecatedCollector; const AFiles: TArray<string>;
+  out AChecked, ASkipped: Integer);
+var
+  mFile: string;
   mCheck: TLspBaselineCheck;
-  mCollector: TDeprecatedCollector;
+begin
+  AChecked := 0;
+  ASkipped := 0;
+  for mFile in AFiles do
+  begin
+    if Assigned(ACheck) and ACheck(mFile, mCheck) then
+    begin
+      Inc(AChecked);
+      ACollector.AddFindings(mFile, mCheck);
+    end
+    else
+    begin
+      Inc(ASkipped);
+    end;
+  end;
+end;
+
+procedure CollectMessages(const ACollector: TDeprecatedCollector; const AOptions: TJSONObject);
+var
+  mItem: TJSONValue;
+  mMessage: TJSONObject;
+begin
+  if not (AOptions.GetValue('messages') is TJSONArray) then
+  begin
+    Exit;
+  end;
+  for mItem in TJSONArray(AOptions.GetValue('messages')) do
+  begin
+    if mItem is TJSONObject then
+    begin
+      mMessage := TJSONObject(mItem);
+      ACollector.AddBuildMessage(TDocumentUris.PathOrSelf(TJsonRead.Text(mMessage, 'file')),
+        TJsonRead.Text(mMessage, 'code'), TJsonRead.Text(mMessage, 'message'), TJsonRead.Int(mMessage, 'line'),
+        TJsonRead.Int(mMessage, 'column'));
+    end;
+  end;
+end;
+
+function BuildAnswer(const ACollector: TDeprecatedCollector; AChecked,
+  ASkipped: Integer): TJSONObject;
+var
   mGroups: TArray<TDeprecatedGroup>;
   mGroup: TDeprecatedGroup;
-  mAnswer: TJSONObject;
   mItems: TJSONArray;
+begin
+  mGroups := ACollector.Sorted;
+  Result := TJSONObject.Create;
+  try
+    Result.AddPair('summary', cTexts[TDeprecatedUsagesText.Summary].Fmt([ACollector.Total, Length(mGroups), AChecked,
+      ASkipped]));
+    Result.AddPair('files', TJSONNumber.Create(AChecked));
+    Result.AddPair('skipped', TJSONNumber.Create(ASkipped));
+    mItems := TJSONArray.Create;
+    Result.AddPair('groups', mItems);
+    for mGroup in mGroups do
+    begin
+      mItems.AddElement(GroupJson(mGroup));
+    end;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+function TLspDeprecatedUsages.Execute(const AArguments: TJSONArray): TJSONValue;
+var
+  mOptions: TJSONObject;
+  mFiles: TArray<string>;
+  mCollector: TDeprecatedCollector;
   mChecked, mSkipped: Integer;
 begin
   if (AArguments = nil) or (AArguments.Count < 1) or not (AArguments.Items[0] is TJSONObject) then
@@ -443,62 +520,12 @@ begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TDeprecatedUsagesText.BadArguments].Text);
   end;
   mOptions := TJSONObject(AArguments.Items[0]);
-  mFiles := nil;
-  for mFile in TJsonRead.TrimmedStrings(mOptions.GetValue('files')) do
-  begin
-    mFiles := mFiles + [TDocumentUris.PathOrSelf(mFile)];
-  end;
-  if mFiles = nil then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TDeprecatedUsagesText.BadArguments].Text);
-  end;
-  mChecked := 0;
-  mSkipped := 0;
+  mFiles := ReadFiles(mOptions);
   mCollector := TDeprecatedCollector.Create;
   try
-    for mFile in mFiles do
-    begin
-      if Assigned(FCheck) and FCheck(mFile, mCheck) then
-      begin
-        Inc(mChecked);
-        mCollector.AddFindings(mFile, mCheck);
-      end
-      else
-      begin
-        Inc(mSkipped);
-      end;
-    end;
-    if mOptions.GetValue('messages') is TJSONArray then
-    begin
-      for mItem in TJSONArray(mOptions.GetValue('messages')) do
-      begin
-        if mItem is TJSONObject then
-        begin
-          mMessage := TJSONObject(mItem);
-          mCollector.AddBuildMessage(TDocumentUris.PathOrSelf(TJsonRead.Text(mMessage, 'file')),
-            TJsonRead.Text(mMessage, 'code'), TJsonRead.Text(mMessage, 'message'), TJsonRead.Int(mMessage, 'line'),
-            TJsonRead.Int(mMessage, 'column'));
-        end;
-      end;
-    end;
-    mGroups := mCollector.Sorted;
-    mAnswer := TJSONObject.Create;
-    try
-      mAnswer.AddPair('summary', cTexts[TDeprecatedUsagesText.Summary].Fmt([mCollector.Total, Length(mGroups),
-        mChecked, mSkipped]));
-      mAnswer.AddPair('files', TJSONNumber.Create(mChecked));
-      mAnswer.AddPair('skipped', TJSONNumber.Create(mSkipped));
-      mItems := TJSONArray.Create;
-      mAnswer.AddPair('groups', mItems);
-      for mGroup in mGroups do
-      begin
-        mItems.AddElement(GroupJson(mGroup));
-      end;
-    except
-      mAnswer.Free;
-      raise;
-    end;
-    Result := mAnswer;
+    CollectFiles(FCheck, mCollector, mFiles, mChecked, mSkipped);
+    CollectMessages(mCollector, mOptions);
+    Result := BuildAnswer(mCollector, mChecked, mSkipped);
   finally
     mCollector.Free;
   end;
