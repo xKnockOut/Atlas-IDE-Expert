@@ -124,11 +124,21 @@ begin
     Assert.IsNull(FRelease.CheckChoice(TAtlasReleaseCheck.DebugDefine));
     Assert.IsNull(FRelease.CheckBox(TAtlasReleaseCheck.RangeChecks));
     Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.RangeChecks).Choice, 'prüfen, Soll aus');
+    // #2301: Optimierung prüft mit Soll an; Laufzeit-Packages haben eine Auswahl mehr („wie Debug“).
+    Assert.AreEqual(2, FRelease.CheckChoice(TAtlasReleaseCheck.Optimization).Choice, 'prüfen, Soll an');
+    Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.DebugDcus).Choice, 'prüfen, Soll aus');
+    Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice, 'prüfen, Soll wie Debug');
+    Assert.IsTrue(FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked);
+    Assert.AreEqual('TestInsight.*', FRelease.DebugUnitsEdit.Text);
     CheckOf(mPage, 'ReleaseGuard').Checked := False;
     FRelease.ConfigsEdit.Text := 'Release; Ship ,ship';
     FRelease.CheckBox(TAtlasReleaseCheck.OutputFolder).Checked := False;
     FRelease.CheckChoice(TAtlasReleaseCheck.Assertions).Choice := 0;
     FRelease.CheckChoice(TAtlasReleaseCheck.StackFrames).Choice := 2;
+    FRelease.CheckChoice(TAtlasReleaseCheck.Optimization).Choice := 1;
+    FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice := 3;
+    FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked := False;
+    FRelease.DebugUnitsEdit.Text := 'TestInsight.*; FastMM4Debug';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.ReleaseGuard);
@@ -139,6 +149,12 @@ begin
     Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.StackFrames].Enabled);
     Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.StackFrames].Expected);
     Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.DebugDefine].Enabled);
+    Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.Optimization].Enabled);
+    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.Optimization].Expected, 'Soll aus');
+    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].FollowsDebug);
+    Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].Expected, 'Soll an');
+    Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DebugUnits].Enabled);
+    Assert.AreEqual('TestInsight.*, FastMM4Debug', mSaved.ReleaseDebugUnits);
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'ReleaseGuard').Checked);
@@ -146,6 +162,10 @@ begin
     Assert.AreEqual(0, FRelease.CheckChoice(TAtlasReleaseCheck.Assertions).Choice);
     Assert.AreEqual(2, FRelease.CheckChoice(TAtlasReleaseCheck.StackFrames).Choice);
     Assert.IsFalse(FRelease.CheckBox(TAtlasReleaseCheck.OutputFolder).Checked);
+    Assert.AreEqual(1, FRelease.CheckChoice(TAtlasReleaseCheck.Optimization).Choice);
+    Assert.AreEqual(3, FRelease.CheckChoice(TAtlasReleaseCheck.RuntimePackages).Choice);
+    Assert.IsFalse(FRelease.CheckBox(TAtlasReleaseCheck.DebugUnits).Checked);
+    Assert.AreEqual('TestInsight.*, FastMM4Debug', FRelease.DebugUnitsEdit.Text);
   finally
     mPage.Free;
   end;

@@ -304,7 +304,9 @@ begin
   Assert.AreEqual('off', mSettings.BuildGate, 'build.gate standardmäßig off (#529)');
   Assert.AreEqual('Release', mSettings.ReleaseConfigs);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'memoryLeaks,versionInfo,outputFolder', mSettings.ReleaseChecks, 'alle Prüfungen an, Sollwerte aus');
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,outputFolder',
+    mSettings.ReleaseChecks, 'alle Prüfungen an, Sollwerte aus (Optimierung an, Laufzeit-Packages wie Debug)');
+  Assert.AreEqual('TestInsight.*', mSettings.ReleaseDebugUnits, 'Entwickler-Units der .dpr (#2301)');
   // Leeres Speicher-Objekt: Vorgaben.
   mStore := TMemoryStore.Create;
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -314,11 +316,14 @@ begin
   mSettings.BuildGate := 'BLOCK';
   mSettings.ReleaseConfigs := 'Release; Ship,, ship';
   mSettings.ReleaseChecks := '-assertions, rangeChecks=on, quatsch';
+  mSettings.ReleaseDebugUnits := '["TestInsight.*", "FastMM4Debug",, testinsight.*]';
   mSettings.Normalize;
   Assert.AreEqual('block', mSettings.BuildGate);
   Assert.AreEqual('Release, Ship', mSettings.ReleaseConfigs);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,-assertions=off,rangeChecks=on,overflowChecks=off,' +
-    'memoryLeaks,versionInfo,outputFolder', mSettings.ReleaseChecks);
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,outputFolder',
+    mSettings.ReleaseChecks);
+  Assert.AreEqual('TestInsight.*, FastMM4Debug', mSettings.ReleaseDebugUnits);
   mSettings.BuildGate := 'streng';
   mSettings.Normalize;
   Assert.AreEqual('off', mSettings.BuildGate);
@@ -333,6 +338,7 @@ begin
   Assert.AreEqual('warn', mLoaded.BuildGate);
   Assert.AreEqual('Release, Ship', mLoaded.ReleaseConfigs);
   Assert.AreEqual(mSettings.ReleaseChecks, mLoaded.ReleaseChecks);
+  Assert.AreEqual('TestInsight.*, FastMM4Debug', mLoaded.ReleaseDebugUnits);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.TasksOptions;
