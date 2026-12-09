@@ -46,6 +46,8 @@ var
 begin
   Assert.AreEqual(Ord(TAtlasStartProfilePick.NoProfile),
     Ord(TAtlasStartProfilePicker.Parse(TAtlasStartProfilePicker.cNoneId, mName)));
+  Assert.AreEqual(Ord(TAtlasStartProfilePick.Edit),
+    Ord(TAtlasStartProfilePicker.Parse(TAtlasStartProfilePicker.cEditId, mName)));
   Assert.AreEqual(Ord(TAtlasStartProfilePick.SaveCurrent),
     Ord(TAtlasStartProfilePicker.Parse(TAtlasStartProfilePicker.cSaveId, mName)));
   Assert.AreEqual(Ord(TAtlasStartProfilePick.EditPersonal),

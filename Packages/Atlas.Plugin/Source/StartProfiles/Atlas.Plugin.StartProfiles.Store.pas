@@ -151,6 +151,9 @@ type
     class function EnvironmentValue(const AVariables: TArray<TAtlasTeamVariable>): string; static;
     /// <summary>Umkehrung: Einträge "NAME=Wert"; Erbe und Einträge ohne „=“ fallen weg.</summary>
     class function DecodeEnvironment(const AText: string): TArray<TAtlasTeamVariable>; static;
+    /// <summary>Hat jeder Eintrag von AText die Form "NAME=Wert" (leere Einträge und der Erbe zählen nicht)?
+    /// Sonst ließe DecodeEnvironment ihn still weg.</summary>
+    class function ValidEnvironment(const AText: string): Boolean; static;
     /// <summary>Persönliches Profil AName aus den Startoptionen der IDE („Aktuelle Startoptionen speichern“).
     /// </summary>
     class function ProfileFromOptions(const AName: string; const AOptions: TAtlasStartOptions): TAtlasStartProfile;
@@ -719,6 +722,23 @@ begin
     begin
       Result := Result + [mVariable];
     end;
+  end;
+end;
+
+class function TAtlasStartProfiles.ValidEnvironment(const AText: string): Boolean;
+var
+  mItem: string;
+  mEquals: Integer;
+begin
+  Result := True;
+  for mItem in SplitEnvironment(AText) do
+  begin
+    if (Trim(mItem) = '') or SameText(Trim(mItem), cInheritEnvironment) then
+    begin
+      Continue;
+    end;
+    mEquals := Pos('=', mItem);
+    Result := Result and (mEquals > 1) and (Trim(Copy(mItem, 1, mEquals - 1)) <> '');
   end;
 end;
 

@@ -137,6 +137,7 @@
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.ProcessRuns.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Edition.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Backend.pas"/>
+        <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.TwinPlan.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.Contract.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.Anonymizer.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.BugReport.pas"/>
@@ -287,6 +288,7 @@
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Spdx.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Report.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Problems.pas"/>
+        <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Usage.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Root.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Contract.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Generator.pas"/>

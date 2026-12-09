@@ -20,6 +20,10 @@ type
     /// <summary>Takt anhalten und das Statusfeld entfernen.</summary>
     class procedure Stop; static;
     class function Started: Boolean; static;
+    /// <summary>Namen der Projektaufgaben für den Dialog „Startprofile bearbeiten“ (before und after); die
+    /// Zusammensetzung des Moduls kennt den Läufer der Aufgaben, dieser Teil nicht (kein Zyklus). nil = keine.
+    /// </summary>
+    class procedure UseTaskNames(const AValue: TAtlasStartTaskNames); static;
     /// <summary>Beim Abmelden des Moduls: Takt und Ablauf freigeben.</summary>
     class procedure Release; static;
   end;
@@ -34,6 +38,9 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.StartProfiles.Store,
+  Atlas.IDE.Build.StartProfiles.Edit.Contract,
+  Atlas.IDE.Build.StartProfiles.Edit.Texts,
+  Atlas.IDE.Build.StartProfiles.Hosting.EditDialog,
   Atlas.IDE.Build.StartProfiles.Hosting.Service,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
@@ -46,6 +53,7 @@ const
 var
   GStartProfiles: TAtlasStartProfileCoordinator;
   GStartProfileTicker: TAtlasIdeStartProfileTicker;
+  GTaskNames: TAtlasStartTaskNames;
 
 /// <summary>Startoptionen und .atlas aus Base.</summary>
 procedure AddAccess(var AHost: TAtlasStartProfileHost);
@@ -183,6 +191,20 @@ begin
     begin
       TAtlasIdeStartProfileWindows.ShowPicker(ACommands, AOnPick, TAtlasIdeHost.PopupArea);
     end;
+  AHost.TaskNames :=
+    function(const AProject: string): TArray<string>
+    begin
+      Result := nil;
+      if Assigned(GTaskNames) then
+      begin
+        Result := GTaskNames(AProject);
+      end;
+    end;
+  AHost.EditProfiles :=
+    function(const AModel: IAtlasStartEditModel; const AProjectName: string): TAtlasStartEditOutcome
+    begin
+      Result := TAtlasStartEditDialog.Execute(AModel, TAtlasStartEditTexts.ForDialog, AProjectName);
+    end;
 end;
 
 /// <summary>Was der Ablauf der Startprofile von der IDE braucht: Base (Startoptionen, .atlas, Meldungen) und die
@@ -248,10 +270,16 @@ begin
   Result := (GStartProfiles <> nil) and GStartProfiles.Started;
 end;
 
+class procedure TAtlasBuildShellStartProfiles.UseTaskNames(const AValue: TAtlasStartTaskNames);
+begin
+  GTaskNames := AValue;
+end;
+
 class procedure TAtlasBuildShellStartProfiles.Release;
 begin
   FreeAndNil(GStartProfileTicker);
   FreeAndNil(GStartProfiles);
+  GTaskNames := nil;
 end;
 
 end.

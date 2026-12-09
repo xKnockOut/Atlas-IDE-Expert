@@ -216,6 +216,26 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
 - Read only until you press "Undo"; the server computes the lines (`atlas.server.projectChanges`, core in `Atlas.Common.Projects.Changes`)
 - Command `Atlas.ProjectChanges` (Atlas menu › Build › Show project changes…)
 
+<a id="window-atlasversioninfo"></a>
+### Version info of all configurations
+
+"Does Release Win32 still carry the old version number or an empty company name?" The window shows the version info of the whole project in one table, instead of clicking through the project options for every configuration and platform.
+
+- Rows: version (major, minor, release, build), "include version info", "auto increment build (IDE)", locale, and every entry of `VerInfo_Keys` (CompanyName, FileDescription, FileVersion, InternalName, LegalCopyright, LegalTrademarks, OriginalFilename, ProductName, ProductVersion, Comments, and any other the project has)
+- Columns: the base and each configuration with its platforms (a configuration without platforms stands alone)
+  - Inherited values are gray, the cell of a configuration that differs from the base is bold in the warning colour; hovering a cell names the entry, the column and where the value comes from
+- Edit in the cell: double-click, `F2` or `Enter` opens the field over the cell, `Enter` applies, `Esc` discards; arrow keys move between cells
+  - Numbers must be whole numbers, switches `true` or `false`; the message names what is missing and the field stays open
+  - A value equal to the inherited one is not written (no needless own value); an empty value of a number or switch is "remove deviation"; for `VerInfo_Keys` entries, empty is a valid value
+  - An entry of `VerInfo_Keys` is written as the whole list of the level (the IDE stores the list as one option); a list equal to the inherited one is removed again
+- "Set for all" writes the value of the selected cell to the base and removes the deviations of that row in all configurations and platforms; "Remove deviation" makes the selected cell inherit again (not available for the base)
+- The window changes the IDE project options (not saved until you save the project) and shows unsaved changes, too; it never touches the `.dproj` file directly
+- Build number: `dialogs.versionInfo.autoIncrement` is `off` (default), `release` (after a successful build of a configuration whose name contains "release") or `always` (after every successful build); Atlas raises `VerInfo_Build` in the project options where the value is set (the base if no configuration sets it) and reports "build number of App.dproj increased to 42"
+  - Not for Atlas' own background checks, for Code Insight and for "build on open"
+  - If the IDE counts itself (`VerInfo_AutoGenVersion`), Atlas does not increase in addition and says so once per project
+- Command `Atlas.VersionInfo` (Atlas menu › Build › Version info (Atlas)…); with `dialogs.versionInfo` off the window and the increment are off; the IDE page in the project options stays as it is
+- Core without VCL and IDE: `Atlas.IDE.Build.VersionInfo.View` (table, inheritance, plans for edit, set for all, remove, increment) and `Atlas.IDE.Build.VersionInfo.Keys` (parse and compose `VerInfo_Keys`)
+
 <a id="window-atlascompilermessages"></a>
 ### Group and compare compiler messages (#518)
 
@@ -593,6 +613,14 @@ After a run, what changed counts first: which tests are newly red, which are gre
 - The classification is kept per test project for the running IDE session; runs that contain only part of the tests complete it test by test. It rests on the history of the runs per test (`tests.flaky.runs`, #1773), which Atlas also keeps with `tests.flaky` off as long as `tests.runChanges` is on.
 - `tests.runChanges` off: no header row, no marks, nothing added to details, test mark and status bar.
 Setting: `tests.runChanges`
+
+### Group failures by cause (#2402)
+When a shared helper routine breaks, 40 tests in twelve fixtures turn red, and the tree by unit shows 40 single red rows. With `tests.groupByCause` (default off) the *Atlas Tests* window shows the failures per cause instead: a header row “38 tests · EAccessViolation in TSymbolIndex.Lookup (Atlas.Common.Index.pas:413)” with the tests of that cause below it as “Fixture.Method”.
+- Cause: the exception class (from the start of the message) and the topmost own stack line, that is the first line of the stack trace in a unit of the test project. What was expected and received does not count: assert failures on different lines stay apart, on the same line (shared helper routine) they belong together.
+- Without an own stack line (no stack provider in the test project) the message counts, cleaned of numbers, addresses, paths and names in quotation marks: “Expected 3, got 4” and “Expected 5, got 6” are one cause. The header row then names only the message, without a place.
+- The causes come with the most tests first. Filters and search apply to the tests; a cause without a visible test has no header row. Selection, details and running work as usual: with a header row selected, run executes all tests of the cause, the details show the first one, a double click jumps to the place of the header row (without a stack line to the first test).
+- Without a run, without a failure or with `tests.groupByCause` off the window shows the tree by unit as before. In the tree's context menu the entry *Group by cause* (with a check mark) switches the same setting; it is kept.
+Setting: `tests.groupByCause`
 
 ### Leaks per test (#1774)
 

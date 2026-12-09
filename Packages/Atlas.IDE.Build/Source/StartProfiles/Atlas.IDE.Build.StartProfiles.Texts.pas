@@ -15,7 +15,7 @@ type
     SaveCurrent, EditPersonal, EditTeam, Actions, NameTitle, NamePrompt, NoProject, Unknown, Applied, Restored,
     Saved, Parameters, WorkingDir, Host, Environment, NoOptions, InvalidName, TeamOff, BeforeMissing, AfterMissing,
     BeforeNotStarted, AfterNotStarted, StillWaiting, BeforeFailed, AfterFailed, OutcomeExit, OutcomeTimeout,
-    OutcomeCancelled, OutcomeNotRun, TriggerBefore, TriggerAfter);
+    OutcomeCancelled, OutcomeNotRun, TriggerBefore, TriggerAfter, EditDialog, EditSaved);
 
   TAtlasStartProfilesTexts = class
   public
@@ -72,7 +72,9 @@ const
      'abgebrochen',
      'lief nicht: %s',
      'vor „%s“',
-     'nach Ende von %s'),
+     'nach Ende von %s',
+     'Startprofile bearbeiten …',
+     'Atlas: Persönliche Startprofile gespeichert.'),
     ('Start profile: %s',
      'Start profile: –',
      'Start profile: %s (missing)',
@@ -113,7 +115,9 @@ const
      'cancelled',
      'did not run: %s',
      'before “%s”',
-     'after %s ended'));
+     'after %s ended',
+     'Edit start profiles …',
+     'Atlas: Personal start profiles saved.'));
 
 { TAtlasStartProfilesTexts }
 

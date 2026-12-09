@@ -2374,6 +2374,19 @@
       "x-captionEn": "Run the tests that failed last time first",
       "x-issue": "#2401"
     },
+    "TestsGroupByCause": {
+      "description": "Fenster „Atlas-Tests“: Fehlschläge nach Ursache gruppieren statt nach Unit. Je Ursache eine Kopfzeile mit der Zahl der Tests („38 Tests · EAccessViolation in TSymbolIndex.Lookup (Atlas.Common.Index.pas:413)“), darunter die Tests; Ursache ist die Ausnahmeklasse zusammen mit der obersten eigenen Stapelzeile, ohne Stapel die um Zahlen, Adressen, Pfade und Namen in Anführungszeichen bereinigte Meldung. Doppelklick auf die Kopfzeile springt zur Stelle; Ausführen und Debuggen der Kopfzeile gelten für ihre Tests. Umschalten im Kontextmenü des Baums, die Wahl bleibt erhalten.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "tests.groupByCause",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.window",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Fehlschläge nach Ursache gruppieren",
+      "x-captionEn": "Group failures by cause",
+      "x-issue": "#2402"
+    },
     "TestsLists": {
       "description": "Testlisten im Fenster „Atlas-Tests“: Reiter neben „Alle“ mit festen Listen (Tests, Fixtures oder Units über „Zu Liste hinzufügen“) und dynamischen (Regeln mit „und“: Kategorie, Muster für Unit bzw. Fixture, Stand), „Liste ausführen“ im Reiter, in der Befehlspalette und mit Taste. Ablage je Liste in atlas.json (testLists, für das Team) oder nur für mich. Aus: keine Reiter, kein Eintrag in der Palette, testLists wird nicht gelesen.",
       "type": "boolean",
@@ -5947,6 +5960,50 @@
       "x-captionEn": "Stop the running program before the build",
       "x-issue": "#551",
       "x-offValue": "never"
+    },
+    "DialogsVersionInfo": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fenster „Versionsinfo“ (Befehl „Versionsinfo (Atlas)“): Alle Versionsoptionen des Projekts stehen je Konfiguration und Plattform in einer Tabelle (Version, Build, Versionsinfo einbinden, Sprache und alle Einträge von VerInfo_Keys wie CompanyName). Geerbte Werte sind grau, abweichende fett markiert; ein Wert lässt sich in der Zelle bearbeiten, „Für alle setzen“ schreibt ihn in die Basis und entfernt die Abweichungen, „Abweichung entfernen“ lässt die Zelle wieder erben. Die Werte stammen live aus den Projektoptionen der IDE, auch ungespeicherte; die Seite der IDE bleibt unverändert. Aus = der Befehl verschwindet und Atlas zählt die Buildnummer nicht.",
+      "x-key": "dialogs.versionInfo",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "buildTools.enabled",
+      "x-caption": "Fenster „Versionsinfo“",
+      "x-captionEn": "Version info window",
+      "x-keywords": [
+        "Version",
+        "Build",
+        "VerInfo",
+        "CompanyName",
+        "Versionsinformation"
+      ],
+      "x-issue": "#790"
+    },
+    "DialogsVersionInfoAutoIncrement": {
+      "type": "string",
+      "enum": [
+        "off",
+        "release",
+        "always"
+      ],
+      "default": "off",
+      "description": "Buildnummer durch Atlas erhöhen: off tut nichts, release erhöht VerInfo_Build um 1, nachdem ein Release-Build gelungen ist (Konfiguration mit „release“ im Namen), always nach jedem gelungenen Build. Geschrieben wird dort, wo der Wert steht (sonst in der Basis); das Projekt gilt danach als geändert und wird mit dem Speichern gesichert. Nur für Projekte, die die Versionsinfo einbinden. Zählt die IDE selbst (Projektoptionen › Versionsinfo › „Buildnummer automatisch erzeugen“, VerInfo_AutoGenVersion), erhöht Atlas nicht zusätzlich und weist darauf hin.",
+      "x-key": "dialogs.versionInfo.autoIncrement",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "dialogs.versionInfo",
+      "x-control": "Auswahl",
+      "x-caption": "Buildnummer erhöhen",
+      "x-captionEn": "Increment build number",
+      "x-keywords": [
+        "Buildnummer",
+        "Build",
+        "erhöhen",
+        "AutoGenVersion"
+      ],
+      "x-issue": "#790",
+      "x-offValue": "off"
     },
     "CompileOnSave": {
       "type": "boolean",
