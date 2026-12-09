@@ -4,7 +4,7 @@ Back to the [README](../../../README.md)
 
 ## MCP tools
 
-The server offers Claude Code 60 MCP tools:
+The server offers Claude Code 61 MCP tools:
 
 ### Search and understand
 
@@ -22,6 +22,7 @@ The server offers Claude Code 60 MCP tools:
 - query diagnostics, metrics and TODOs
 - find unused code (`find_unused_code`)
 - read the documentation coverage with the most important gaps by references (`get_doc_coverage`)
+- read the gaps in the index: which units from `uses` are missing, why, who uses them and which rules therefore check only partly (`get_index_coverage`)
 - read a unit's dependencies including cycles (`get_unit_dependencies`)
 - find the implementations of an interface or virtual method, with their kind (implemented, overridden, abstract, method resolution, delegation via `implements`) and optionally the body (`find_implementations`)
 - run up to 10 read-only queries in one call on one shared index state (`batch`)

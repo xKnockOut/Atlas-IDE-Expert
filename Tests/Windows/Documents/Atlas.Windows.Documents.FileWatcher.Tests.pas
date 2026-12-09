@@ -94,6 +94,7 @@ begin
       end, mLogger);
     try
       mWatcher.SetFiles([mConfig, mOther]);
+      // lsp-ignore: dunitx-fixed-sleep -- der Beobachter meldet nicht, wann er lauscht
       Sleep(200);
       TFile.WriteAllText(mConfig, '{"platform": "Win64"}');
       Assert.AreEqual<TWaitResult>(wrSignaled, mSignal.WaitFor(5000));
@@ -102,6 +103,7 @@ begin
       TFile.WriteAllText(TPath.Combine(FFolder, 'Unit1.pas'), 'unit Unit1;');
       TFile.WriteAllText(mOther, '{}');
       Assert.AreEqual<TWaitResult>(wrSignaled, mSignal.WaitFor(5000));
+      // lsp-ignore: dunitx-fixed-sleep -- andere Dateien dürfen nicht gemeldet werden
       Sleep(300);
       Assert.AreEqual('settings.json;', TakeSeen(mLock, mSeen));
     finally

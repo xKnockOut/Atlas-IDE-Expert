@@ -4,7 +4,7 @@ Zurück zum [README](../../../README_DE.md)
 
 ## MCP-Werkzeuge
 
-Der Server bietet Claude Code 60 MCP-Werkzeuge, jeweils mit Vorschau:
+Der Server bietet Claude Code 61 MCP-Werkzeuge, jeweils mit Vorschau:
 
 - **Code verstehen:**
   - Symbole suchen
@@ -20,6 +20,7 @@ Der Server bietet Claude Code 60 MCP-Werkzeuge, jeweils mit Vorschau:
   - Komponenten- und Formularinfos, Diagnosen, Metriken und TODOs abfragen
   - ungenutzten Code finden (`find_unused_code`)
   - die Doku-Abdeckung samt der wichtigsten Lücken nach Verwendungen lesen (`get_doc_coverage`)
+  - Lücken im Index lesen: welche Units aus `uses` fehlen, warum, wer sie einbindet und welche Prüfregeln deshalb nur teilweise prüfen (`get_index_coverage`)
   - die Abhängigkeiten einer Unit samt Zyklen lesen (`get_unit_dependencies`)
   - Umsetzungen einer Interface- oder virtuellen Methode finden, mit Art (umgesetzt, überschrieben, abstrakt, Zuordnung, Delegation über `implements`) und auf Wunsch mit Rumpf (`find_implementations`)
   - bis zu 10 lesende Abfragen in einem Aufruf auf einem gemeinsamen Indexstand (`batch`)
