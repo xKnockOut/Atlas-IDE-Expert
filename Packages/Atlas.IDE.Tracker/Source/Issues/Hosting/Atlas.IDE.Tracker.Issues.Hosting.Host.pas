@@ -4,6 +4,8 @@
 // API) und Kontextmenü als TPopupMenu. Ein Menü für die ganze Sitzung: Die Klicks kommen erst nach Popup an.
 // Commit-Dialog der Versionsverwaltung der IDE (Git, SVN, Mercurial): am Namen der Formularklasse erkannt, das
 // erste beschreibbare, sichtbare Memo ist das Nachrichtenfeld.
+// Ohne Open Tools API (#3536): Ob der Debugger einen Prozess hat, reicht die Shell herein; die Klasse ist so ohne IDE
+// prüfbar (Atlas.Tests).
 
 interface
 
@@ -21,8 +23,11 @@ type
     FEntries: TAtlasTrackerMenuEntries;
     // Nachrichtenfelder von Commit-Dialogen, die schon ergänzt wurden.
     FFilled: TList<THandle>;
+    FDebuggerRunning: TFunc<Boolean>;
     procedure EntryClick(Sender: TObject);
   public
+    /// <summary>ADebuggerRunning: Hat der Debugger der IDE einen Prozess? Ohne Angabe gilt: nein.</summary>
+    constructor Create(const ADebuggerRunning: TFunc<Boolean>);
     destructor Destroy; override;
     function StartTicker(AIntervalMs: Integer; const AOnTick: TProc): IInterface;
     function AppActive: Boolean;
@@ -42,7 +47,6 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Forms,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard;
 
 const
@@ -126,11 +130,18 @@ end;
 
 { TAtlasTrackerHost }
 
+constructor TAtlasTrackerHost.Create(const ADebuggerRunning: TFunc<Boolean>);
+begin
+  inherited Create;
+  FDebuggerRunning := ADebuggerRunning;
+end;
+
 destructor TAtlasTrackerHost.Destroy;
 begin
   FreeAndNil(FMenu);
   FreeAndNil(FFilled);
   FEntries := nil;
+  FDebuggerRunning := nil;
   inherited;
 end;
 
@@ -145,10 +156,8 @@ begin
 end;
 
 function TAtlasTrackerHost.DebuggerRunning: Boolean;
-var
-  mDebugger: IOTADebuggerServices;
 begin
-  Result := Supports(BorlandIDEServices, IOTADebuggerServices, mDebugger) and (mDebugger.ProcessCount > 0);
+  Result := Assigned(FDebuggerRunning) and FDebuggerRunning();
 end;
 
 procedure TAtlasTrackerHost.PopupMenu(const AEntries: TAtlasTrackerMenuEntries; const APoint: TPoint);

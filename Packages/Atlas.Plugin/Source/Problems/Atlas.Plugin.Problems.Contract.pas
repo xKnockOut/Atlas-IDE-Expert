@@ -77,6 +77,20 @@ type
     class function Covers(const ASpans: TArray<TAtlasColumnSpan>; AColumn, ACount: Integer): Boolean; static;
   end;
 
+  /// <summary>Zeilen von First bis Last (0-basiert, einschließlich) des Texts; Known = False: unbekannt.</summary>
+  TAtlasLineRange = record
+    Known: Boolean;
+    First: Integer;
+    Last: Integer;
+    class function Create(AFirst, ALast: Integer): TAtlasLineRange; static;
+    /// <summary>Bereich, der nichts kennt.</summary>
+    class function Unknown: TAtlasLineRange; static;
+    /// <summary>Liegt die Zeile (0-basiert) im bekannten Bereich?</summary>
+    function Contains(ALine: Integer): Boolean;
+    /// <summary>Kleinster Bereich, der beide umfasst; ein unbekannter zählt nicht.</summary>
+    function Union(const AOther: TAtlasLineRange): TAtlasLineRange;
+  end;
+
   /// <summary>Sammelkorrektur (#1352) im Kontextmenü von „Atlas-Prüfung“; ein Modul stellt sie bereit (#1455, Modul
   /// Prüfregeln), das Fenster fragt laufende Module. Ohne Modul fehlt der Eintrag.</summary>
   IAtlasBulkFixer = interface
@@ -86,12 +100,16 @@ type
     /// <summary>Alle sicheren Treffer von ARule in den Dateien von AFindings (den angezeigten Befunden) korrigieren:
     /// Vorschau, dann die gewählten Dateien. Nur im Hauptthread.</summary>
     procedure FixAll(const ARule: string; const AFindings: TArray<TAtlasFinding>);
+    /// <summary>Alle sicheren Treffer aller Regeln in AFileName korrigieren (#2571, „Alle behebbaren beheben“ in
+    /// der Leiste oben im Editor): Vorschau, dann anwenden, ein Rückgängig-Schritt. Nur im Hauptthread.</summary>
+    procedure FixUnit(const AFileName: string);
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Math;
 
 { TAtlasFinding }
 
@@ -135,6 +153,38 @@ begin
   begin
     Result := Copy(Result, 1, AMax - 1).TrimRight + '…';
   end;
+end;
+
+{ TAtlasLineRange }
+
+class function TAtlasLineRange.Create(AFirst, ALast: Integer): TAtlasLineRange;
+begin
+  Result.Known := True;
+  Result.First := AFirst;
+  Result.Last := ALast;
+end;
+
+class function TAtlasLineRange.Unknown: TAtlasLineRange;
+begin
+  Result := Default(TAtlasLineRange);
+end;
+
+function TAtlasLineRange.Contains(ALine: Integer): Boolean;
+begin
+  Result := Known and (ALine >= First) and (ALine <= Last);
+end;
+
+function TAtlasLineRange.Union(const AOther: TAtlasLineRange): TAtlasLineRange;
+begin
+  if not Known then
+  begin
+    Exit(AOther);
+  end;
+  if not AOther.Known then
+  begin
+    Exit(Self);
+  end;
+  Result := Create(Min(First, AOther.First), Max(Last, AOther.Last));
 end;
 
 { TAtlasColumnSpan }

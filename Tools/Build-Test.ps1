@@ -14,12 +14,18 @@
     1. Projektgruppe Win64 bauen: ok gesetzt, 0 Fehler, 0 Warnungen,
        0 Hinweise; die Test-exe und die Win64-Plugin-BPL für die 64-Bit-IDE
        müssen neu geschrieben sein.
-    2. Mit -Win32 zusätzlich Win32; dort darf nur Atlas.Tests scheitern
-       (DUnitX gibt es nur für Win64). Die Plugin-BPL für die klassische IDE
-       muss dabei neu geschrieben sein (#78). Die BPL heißt wegen LIBSUFFIX
-       AUTO je IDE-Version anders, z. B. Atlas.IDE.Base370.bpl (#281).
+    2. Mit -Win32 zusätzlich Win32; dort dürfen nur Atlas.Tests und
+       Atlas.Plugin.Tests scheitern (DUnitX gibt es nur für Win64). Die
+       Plugin-BPL für die klassische IDE muss dabei neu geschrieben sein
+       (#78). Die BPL heißt wegen LIBSUFFIX AUTO je IDE-Version anders,
+       z. B. Atlas.IDE.Base370.bpl (#281).
     3. Atlas.Tests.exe --exitbehavior:Continue mit NUnit-XML als Ergebnis;
        die Benchmarks (Kategorie Benchmark, #415) nur mit -Benchmarks.
+       Danach Atlas.Plugin.Tests.exe (#3536, Units mit ToolsAPI): Es linkt
+       rtl, vcl und designide als Laufzeit-Packages und braucht deren BPLs der
+       IDE auf dem Suchpfad; der Ordner bin64 der Installation kommt aus der
+       Umgebungsvariablen BDS (oder -BdsDir). Ohne ihn scheitert der Lauf
+       beim Start. Sein Speicherrest zählt nicht (kein Leckmonitor).
     4. Im Debug-Build ist der Speicherrest beim Beenden ein Kriterium: Die
        Test-exe schreibt am Ende "Speicherrest beim Beenden: n Bytes
        (erlaubt: m)". Fehlt die Zeile oder liegt n über m, scheitert der
@@ -47,7 +53,11 @@ param(
     # Leer: Output/dunitx-ergebnisse.xml unter $Root.
     [string] $ResultFile = '',
     [switch] $SkipTests,
-    [switch] $Benchmarks
+    [switch] $Benchmarks,
+    # Installationsordner von RAD Studio (für die BPLs von Atlas.Plugin.Tests.exe); leer: Umgebungsvariable BDS.
+    [string] $BdsDir = $env:BDS,
+    # Leer: Output/dunitx-plugin-ergebnisse.xml unter $Root.
+    [string] $PluginResultFile = ''
 )
 
 Set-StrictMode -Version Latest
@@ -57,9 +67,15 @@ if (-not $Root) { $Root = Split-Path -Parent $PSScriptRoot }
 # (EInOutError "Verzeichnis kann nicht erstellt werden"): immer einen vollen Pfad übergeben.
 if (-not $ResultFile) { $ResultFile = Join-Path $Root 'Output/dunitx-ergebnisse.xml' }
 if (-not [System.IO.Path]::IsPathRooted($ResultFile)) { $ResultFile = Join-Path (Get-Location).Path $ResultFile }
+if (-not $PluginResultFile) { $PluginResultFile = Join-Path $Root 'Output/dunitx-plugin-ergebnisse.xml' }
+if (-not [System.IO.Path]::IsPathRooted($PluginResultFile)) {
+    $PluginResultFile = Join-Path (Get-Location).Path $PluginResultFile
+}
 
 $GroupProject = Join-Path $Root 'Atlas.groupproj'
 $TestExe = Join-Path $Root (Join-Path "Output/Win64/$Config/Bin" 'Atlas.Tests.exe')
+# Zweites Testprojekt für Units mit ToolsAPI (#3536).
+$PluginTestExe = Join-Path $Root (Join-Path "Output/Win64/$Config/Bin" 'Atlas.Plugin.Tests.exe')
 # Plugin-BPLs für die klassische (Win32) und die 64-Bit-IDE (Win64): das Kern-Package und jedes
 # Modul-Package unter Packages/Atlas.IDE.* (#1456). LIBSUFFIX AUTO hängt die Package-Version an:
 # Atlas.IDE.Base290.bpl (Delphi 12), …370.bpl (Delphi 13).
@@ -122,7 +138,7 @@ function Test-Build($Result, [string] $Platform, [bool] $TestsMayFail) {
     $problems = @()
     foreach ($step in @(Get-Property $Result 'steps')) {
         if ($null -eq $step) { continue }
-        $isTests = [string] (Get-Property $step 'project') -match 'Atlas\.Tests'
+        $isTests = [string] (Get-Property $step 'project') -match 'Atlas\.(Plugin\.)?Tests'
         foreach ($message in @(Get-Property $step 'messages')) {
             if ($null -eq $message) { continue }
             $line = "$Platform`: [$($message.severity)] $($message.file)($($message.line)): $($message.code) $($message.text)"
@@ -165,6 +181,11 @@ try {
     } elseif ((Get-Item $TestExe).LastWriteTime -lt $started) {
         $problems += "Win64: Test-exe wurde nicht neu geschrieben: $TestExe"
     }
+    if (-not (Test-Path $PluginTestExe)) {
+        $problems += "Win64: Test-exe der Plugin-Tests fehlt: $PluginTestExe"
+    } elseif ((Get-Item $PluginTestExe).LastWriteTime -lt $started) {
+        $problems += "Win64: Test-exe der Plugin-Tests wurde nicht neu geschrieben: $PluginTestExe"
+    }
     $pluginProblem = Test-PluginBpl 'Win64' $started
     if ($pluginProblem) { $problems += $pluginProblem }
 
@@ -195,8 +216,25 @@ try {
         } elseif ($restProblem) {
             Write-Step $restProblem
             $exitCode = 2
+        } elseif ($Benchmarks) {
+            Write-Step 'Build und Benchmarks grün'
         } else {
-            Write-Step 'Build und Tests grün'
+            # Units mit ToolsAPI laufen im zweiten Testprojekt (#3536); es braucht die BPLs der IDE auf dem Pfad.
+            Write-Step 'DUnitX-Tests der Plugin-Units ausführen (Atlas.Plugin.Tests)'
+            $oldPath = $env:PATH
+            try {
+                if ($BdsDir) { $env:PATH = (Join-Path $BdsDir 'bin64') + ';' + $env:PATH }
+                & $PluginTestExe '--exitbehavior:Continue' "--xmlfile:$PluginResultFile" | Out-Host
+                $pluginExit = $LASTEXITCODE
+            } finally {
+                $env:PATH = $oldPath
+            }
+            if ($pluginExit -ne 0) {
+                Write-Step "Plugin-Tests fehlgeschlagen (Exit-Code $pluginExit)"
+                $exitCode = 2
+            } else {
+                Write-Step 'Build und Tests grün'
+            }
         }
     }
 } catch {

@@ -47,7 +47,10 @@ type
     TestsBoundaryNoTestProject,
     // Wackelnde Tests (#1773).
     ExplorerFilterFlaky, SeriesShuffleAgainCommand, SeriesCancelCommand, SeriesMenuRepeat, SeriesMenuShuffle,
-    SeriesAskTitle, SeriesAskPrompt);
+    SeriesAskTitle, SeriesAskPrompt,
+    // Benchmarks (#2622).
+    BenchmarkMenu, BenchmarkTitle, BenchmarkColumnTest, BenchmarkColumnMedian, BenchmarkColumnSpread,
+    BenchmarkColumnRange, BenchmarkColumnRuns, BenchmarkColumnChange, BenchmarkHint);
 
   TAtlasTestsHostingTexts = class
   public
@@ -222,7 +225,17 @@ const
      'Ausgewählte N-mal ausführen …',
      'Ausgewählte in zufälliger Reihenfolge ausführen',
      'N-mal ausführen',
-     'Wie oft (%d bis %d)?'),
+     'Wie oft (%d bis %d)?',
+     // Benchmarks (#2622).
+     'Benchmark messen',
+     'Benchmark',
+     'Messung',
+     'Median',
+     'Streuung',
+     'min … max',
+     'Läufe',
+     'Unterschied',
+     'Streuung ist die mittlere Abweichung vom Median. Verglichen wird mit dem letzten gespeicherten Ergebnis eines anderen Commits; „belastbar“ heißt: Die Bereiche überlappen nicht oder der Rangtest liegt unter 5 %. Die Messungen bleiben nur auf diesem Rechner.'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -381,7 +394,17 @@ const
      'Run selected N times …',
      'Run selected in random order',
      'Run N times',
-     'How many times (%d to %d)?'));
+     'How many times (%d to %d)?',
+     // Benchmarks (#2622).
+     'Measure benchmark',
+     'Benchmark',
+     'Measurement',
+     'Median',
+     'Spread',
+     'min … max',
+     'Runs',
+     'Difference',
+     'Spread is the mean deviation from the median. The comparison uses the last saved result of another commit; “reliable” means: the ranges do not overlap or the rank test is below 5 %. Measurements stay on this machine only.'));
 
 { TAtlasTestsHostingTexts }
 

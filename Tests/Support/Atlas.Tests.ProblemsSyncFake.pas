@@ -74,6 +74,9 @@ type
     FDebugging: Boolean;
     FIdeErrorsOn: Boolean;
     FIdeErrors: TDictionary<string, TArray<TAtlasProblem>>;
+    FCaretLine: Integer;
+    FRoutine: TAtlasLineRange;
+    FRoutineAsked: Integer;
   public
     constructor Create;
     destructor Destroy; override;
@@ -84,6 +87,7 @@ type
     function Debugging: Boolean;
     function IdeErrorsEnabled: Boolean;
     function IdeErrors(const AFileName: string; out AErrors: TArray<TAtlasProblem>): Boolean;
+    function RoutineAt(const AFileName, AText: string; ALine: Integer): TAtlasLineRange;
     { Steuerung durch den Test }
     /// <summary>Oberer Editor mit AFileName und AText; jeder Aufruf mit anderem Text ist ein neuer Pufferstand.
     /// AFileName '' = kein Editor.</summary>
@@ -95,6 +99,12 @@ type
     property IdeErrorsOn: Boolean read FIdeErrorsOn write FIdeErrorsOn;
     /// <summary>Code vorn (sonst Designer oder Willkommensseite); anfangs True.</summary>
     property CodeInFront: Boolean read FCodeInFront write FCodeInFront;
+    /// <summary>Zeile der Schreibmarke (1-basiert, 0 = unbekannt).</summary>
+    property CaretLine: Integer read FCaretLine write FCaretLine;
+    /// <summary>Was RoutineAt liefert; anfangs unbekannt.</summary>
+    property Routine: TAtlasLineRange read FRoutine write FRoutine;
+    /// <summary>Wie oft RoutineAt gefragt wurde.</summary>
+    property RoutineAsked: Integer read FRoutineAsked;
   end;
 
 implementation
@@ -280,6 +290,7 @@ function TAtlasProblemsEditorsFake.ActiveEditor(out AEditor: TAtlasProblemsEdito
 begin
   AEditor := FEditor;
   AEditor.CodeInFront := FCodeInFront;
+  AEditor.CaretLine := FCaretLine;
   Result := FHasEditor;
 end;
 
@@ -306,6 +317,12 @@ end;
 function TAtlasProblemsEditorsFake.IdeErrors(const AFileName: string; out AErrors: TArray<TAtlasProblem>): Boolean;
 begin
   Result := FIdeErrors.TryGetValue(AFileName, AErrors);
+end;
+
+function TAtlasProblemsEditorsFake.RoutineAt(const AFileName, AText: string; ALine: Integer): TAtlasLineRange;
+begin
+  Inc(FRoutineAsked);
+  Result := FRoutine;
 end;
 
 procedure TAtlasProblemsEditorsFake.ShowEditor(const AFileName, AText: string; AModified: Boolean);

@@ -66,7 +66,7 @@ Back to the [README](../../../README.md)
 | Parameter | Meaning |
 |---|---|
 | `--no-index` | check without the symbol index (faster, but rules that need other units stay silent) |
-| `--index-cache <folder>` | folder for the index cache instead of `%LOCALAPPDATA%\Atlas`, e.g. a cache folder kept between CI runs |
+| `--index-cache <folder>` | folder for the index cache instead of `%LOCALAPPDATA%\Atlas`, e.g. a cache folder kept between CI runs (`linux-server.yml`, #2995); the message "Symbol index: N units in X s (M from the cache)" on stderr shows how much the cache saved |
 | `--format <kind>` | `text` (default, like compiler messages), `json`, `sarif` (SARIF 2.1.0 for GitHub code scanning) |
 | `--output <file>` | result into a file instead of stdout |
 | `--rules <a,b>` | only these rules, e.g. `syntax` |

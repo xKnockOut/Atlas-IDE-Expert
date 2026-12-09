@@ -293,6 +293,19 @@ Aufruf: Kontextmenü einer Testunit (*Atlas › Tests*), Befehlspalette, im Fens
 
 Einstellung: `tests.repeat.count`
 
+### Benchmarks mit Wiederholungen, Median und Streuung (#2622)
+
+Aufruf: Knopf *Benchmark messen* der Testlinse, Kontextmenü einer Testunit (*Atlas › Tests*), Befehlspalette, im Fenster „Atlas-Tests“ Rechtsklick auf die Auswahl (*Benchmark messen*).
+
+- Ein Benchmark ist ein Test, an dem oder an dessen Fixture die Kategorie aus `tests.benchmark.category` steht (Vorgabe `Benchmark`, je Projekt). Der Knopf erscheint nur dort; an einer Fixture misst er alle ihre Benchmarks, im Fenster „Atlas-Tests“ die Benchmarks der Auswahl.
+- Ein Lauf ist eine Testserie: Der erste Start baut wie „Vor den Tests bauen“, die übrigen nehmen dieselbe EXE; *Testserie abbrechen* bricht auch die Messung ab. Atlas startet einmal zum Aufwärmen (zählt nicht) und danach `tests.benchmark.runs`-mal (Vorgabe 7, 3 bis 50). Die Dauern stammen aus dem Bericht von DUnitX, nicht aus der Prozesszeit.
+- **Median** ist die Mitte der sortierten Dauern, **Streuung** die mittlere Abweichung der behaltenen Werte vom Median („Median 2,12 s ±0,05“, so steht es an der Marke). **Ausreißer** (ab vier Läufen: außerhalb von Q1 − B bis Q3 + B, B = 1,5-facher Quartilsabstand, mindestens 5 % des Medians) werden verworfen und im Fenster genannt; Median, Streuung und Bereich zählen ohne sie.
+- Das Fenster „Benchmark“ zeigt je Test Median, Streuung, kleinsten und größten Wert, Läufe („6 von 7“) und die Veränderung gegenüber dem Vergleichsstand („12 % schneller“). Darunter stehen die Hinweise: Ausreißer, fehlgeschlagene Läufe, Grundlage des Vergleichs.
+- **Vergleichsstand** ist die letzte Messung eines *anderen* Commits (Git/SVN der Arbeitskopie; ein „*“ am Commit heißt ungespeicherte Änderungen). Ohne Versionsverwaltung gilt die letzte Messung, und das Fenster sagt es. „belastbar“ steht nur dort, wo sich die Bereiche (kleinster bis größter Wert) beider Messungen nicht überlappen oder der Rangtest von Mann und Whitney (ab vier Werten je Messung) unter 5 % liegt; sonst „nicht belastbar“, auch bei großem Unterschied der Mediane.
+- Gespeichert wird je Test und Commit, nur auf diesem Rechner (`%LOCALAPPDATA%\Atlas\projects\tests-benchmarks\<Schlüssel>.json`, die letzten 20 Messungen je Test), und nur, wenn alle Läufe bestanden haben. Ein Vergleich über Rechner hinweg sagt nichts; die Dateien gehören deshalb nicht ins Projekt.
+
+Einstellungen: `tests.benchmark.runs`, `tests.benchmark.category`
+
 ### Wackelnde Tests (#1773)
 Ein Test wackelt, wenn er ohne Änderung an seinem Rumpf mal grün und mal rot ist (Zeit, Threads, Reihenfolge, Dateien).
 - Atlas merkt sich nach jedem Lauf aus der IDE je Test die letzten Ergebnisse (`tests.flaky.runs`, Vorgabe 10) mit der Prüfsumme des Methodenrumpfs wie bei „veraltet“ (#1770). Ein Test mit `[TestCase]` gilt in einem Lauf als rot, wenn einer seiner Fälle rot war; nur übersprungen zählt nicht.
