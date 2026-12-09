@@ -650,3 +650,19 @@ Compiler errors while typing, without a build.
   - `--format-check` and `--format-write` check or apply the formatting rules
 
 Every rule with description and before/after example: [docs/Regeln.md](../../../docs/Regeln.md).
+
+<a id="window-atlasbaseline"></a>
+## "Baseline" view with reduction plan and history (#2606)
+
+A window shows how to reduce the baseline.
+
+- Call: "Check rules" options page ("Open baseline view …"), command palette ("Open baseline view"), Atlas menu › Check rules and View › Atlas › "Atlas baseline"; the window docks like the other Atlas windows. With a project group a list chooses the project, otherwise the active one applies.
+- The table groups the baseline entries by rule and expands each rule by file and routine; columns: entries, fixable automatically, files and estimated effort. "Fixable automatically" are the hits that `--fix <rule>` would fix without the baseline.
+- The effort is an estimate from what the fix would do: safe fix, fix with a choice or no fix; it is not a promise.
+- Double-clicking a file or routine jumps to the finding; the details of the row are shown below the table.
+- "Fix all automatic ones" (for the selected rules) shows the preview of the bulk fix (`fix.bulk` must be on) and afterwards writes a smaller baseline: the fixed hits disappear, and so do all entries without a hit.
+- "Remove entries without a hit" takes out the entries for which the code no longer produces a hit (code changed, rule switched off, file deleted). If the project has no baseline, the view offers "Create baseline".
+- The "History" tab shows the size of the baseline per rule over the measuring points of the project history (every build); older points only know the total.
+- "Split into tasks" creates a text per rule and package for the clipboard (task list, one entry per rule and package).
+- Also without the IDE: `AtlasServer --check . --baseline-report` (see [Command line](Command-line.md)) and `--prune-baseline`.
+- Nothing is changed before a click. Setting: `ruleChecks.baselineView` (default on; off = no window, no button, no command).

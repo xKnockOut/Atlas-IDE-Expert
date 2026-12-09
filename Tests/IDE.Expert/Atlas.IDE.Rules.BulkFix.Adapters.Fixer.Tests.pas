@@ -49,6 +49,14 @@ type
     procedure FixMessagesAsksForTheFixes;
     [Test]
     procedure FixMessagesOffWithoutSetting;
+    [Test]
+    procedure BaselineFixAsksForAllRulesAndIgnoresTheBaseline;
+    [Test]
+    procedure BaselineFixIsOffWithoutFixBulk;
+    [Test]
+    procedure BaselineFixWithoutServerIsNotStarted;
+    [Test]
+    procedure BaselineFixReportsNoFilesWhenTheAnswerIsUnusable;
   end;
 
 implementation
@@ -324,6 +332,49 @@ begin
   finally
     mFixer.Free;
   end;
+procedure TAtlasBulkFixFixerTests.BaselineFixAsksForAllRulesAndIgnoresTheBaseline;
+var
+  mRules, mFiles: TArray<string>;
+begin
+  mRules := TArray<string>.Create('no-with', 'unused-uses');
+  mFiles := TArray<string>.Create('C:\P\A.pas', 'C:\P\B.pas');
+  Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, mRules, mFiles, nil));
+  Assert.AreEqual(TAtlasBulkFixPreview.cCommand, FCommand);
+  Assert.AreEqual(TAtlasBulkFixPreview.ArgumentsJson(mRules, mFiles, True), FArguments);
+end;
+
+procedure TAtlasBulkFixFixerTests.BaselineFixIsOffWithoutFixBulk;
+begin
+  FValues.FixBulk := False;
+  Assert.IsFalse(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
+    TArray<string>.Create('C:\P\A.pas'), nil));
+  Assert.AreEqual('', FCommand);
+end;
+
+procedure TAtlasBulkFixFixerTests.BaselineFixWithoutServerIsNotStarted;
+begin
+  FStarted := False;
+  Assert.IsFalse(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
+    TArray<string>.Create('C:\P\A.pas'), nil));
+end;
+
+procedure TAtlasBulkFixFixerTests.BaselineFixReportsNoFilesWhenTheAnswerIsUnusable;
+var
+  mCalls, mCount: Integer;
+begin
+  mCalls := 0;
+  mCount := -1;
+  Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
+    TArray<string>.Create('C:\P\A.pas'),
+    procedure(AApplied: TArray<string>)
+    begin
+      Inc(mCalls);
+      mCount := Length(AApplied);
+    end));
+  FAnswer('');
+  Assert.AreEqual(1, mCalls, 'Der Abschluss läuft genau einmal.');
+  Assert.AreEqual(0, mCount, 'Nichts geändert.');
+  Assert.AreEqual(1, Integer(Length(FMessages)), 'Kein Server oder keine Antwort wird gemeldet.');
 end;
 
 initialization

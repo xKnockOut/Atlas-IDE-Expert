@@ -7,8 +7,9 @@
 //   Weitere,
 // - das Aktualisieren der Baseline (IAtlasBaselineSource) für die Einrichtung der Willkommensseite (#759),
 // - übernommene Einstellungen an die Marke „Wer gibt das frei?“ (#1877); die Marke selbst startet die
-//   Composition als Teil der Feature-Tabelle.
-// Befehle, Aktualisieren der Baseline und Übernehmen der Einstellungen reicht die Shell
+//   Composition als Teil der Feature-Tabelle,
+// - das IDE-Thema für das Fenster „Atlas-Baseline“ (#2606).
+// Befehle, Menüeinträge, Aktualisieren der Baseline, Übernehmen der Einstellungen und das Thema reicht die Shell
 // (Atlas.IDE.Rules.Shell.Commands, .Composition) als Methodenreferenzen im Konstruktor; die Modulklasse kennt
 // keine Unit eines Features.
 
@@ -25,7 +26,7 @@ type
     const ADone: TAtlasBaselineUpdateDone): string;
 
   TAtlasRulesModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
-    IAtlasBaselineSource, IAtlasAppliesSettings)
+    IAtlasBaselineSource, IAtlasAppliesSettings, IAtlasFollowsTheme)
   public const
     cModuleId = 'atlas.rules';
     cSwitch = 'ruleChecks';
@@ -35,14 +36,18 @@ type
     FName: string;
     FActive: Boolean;
     FCommands: TFunc<TArray<TAtlasModuleCommand>>;
+    FMenu: TFunc<TArray<TAtlasMenuEntry>>;
     FStartUpdate: TAtlasRulesBaselineStart;
     FApplySettings: TProc;
+    FThemeChanged: TProc;
   public
     /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module);
-    /// ACommands: Befehle des Moduls; AStartUpdate: Baseline aktualisieren; AApplySettings: geänderte
-    /// Einstellungen an die laufenden Teile der Feature-Tabelle.</summary>
+    /// ACommands: Befehle des Moduls; AMenu: Einträge im Atlas-Menü und unter Ansicht (die Datei › Neu › Weitere
+    /// bleibt hier); AStartUpdate: Baseline aktualisieren; AApplySettings: geänderte Einstellungen an die laufenden
+    /// Teile der Feature-Tabelle; AThemeChanged: neues IDE-Thema an die Fenster des Moduls.</summary>
     constructor Create(const AName: string; const ACommands: TFunc<TArray<TAtlasModuleCommand>>;
-      const AStartUpdate: TAtlasRulesBaselineStart; const AApplySettings: TProc);
+      const AMenu: TFunc<TArray<TAtlasMenuEntry>>; const AStartUpdate: TAtlasRulesBaselineStart;
+      const AApplySettings, AThemeChanged: TProc);
     function Info: TAtlasModuleInfo;
     procedure Start;
     procedure Stop;
@@ -51,6 +56,7 @@ type
     function MenuEntries: TArray<TAtlasMenuEntry>;
     function StartUpdate(const AProject: string; const ADone: TAtlasBaselineUpdateDone): string;
     procedure ApplySettings;
+    procedure ThemeChanged;
   end;
 
 implementation
@@ -62,13 +68,16 @@ uses
 { TAtlasRulesModule }
 
 constructor TAtlasRulesModule.Create(const AName: string; const ACommands: TFunc<TArray<TAtlasModuleCommand>>;
-  const AStartUpdate: TAtlasRulesBaselineStart; const AApplySettings: TProc);
+  const AMenu: TFunc<TArray<TAtlasMenuEntry>>; const AStartUpdate: TAtlasRulesBaselineStart;
+  const AApplySettings, AThemeChanged: TProc);
 begin
   inherited Create;
   FName := AName;
   FCommands := ACommands;
+  FMenu := AMenu;
   FStartUpdate := AStartUpdate;
   FApplySettings := AApplySettings;
+  FThemeChanged := AThemeChanged;
 end;
 
 function TAtlasRulesModule.Info: TAtlasModuleInfo;
@@ -99,11 +108,17 @@ begin
 end;
 
 function TAtlasRulesModule.MenuEntries: TArray<TAtlasMenuEntry>;
+var
+  mGallery: TAtlasMenuEntry;
 begin
-  SetLength(Result, 1);
-  Result[0] := Default(TAtlasMenuEntry);
-  Result[0].CommandId := cNewCustomRuleCommand;
-  Result[0].Place := TAtlasMenuPlace.Gallery;
+  mGallery := Default(TAtlasMenuEntry);
+  mGallery.CommandId := cNewCustomRuleCommand;
+  mGallery.Place := TAtlasMenuPlace.Gallery;
+  Result := [mGallery];
+  if Assigned(FMenu) then
+  begin
+    Result := Result + FMenu();
+  end;
 end;
 
 function TAtlasRulesModule.StartUpdate(const AProject: string; const ADone: TAtlasBaselineUpdateDone): string;
@@ -115,6 +130,14 @@ procedure TAtlasRulesModule.ApplySettings;
 begin
   // editor.ownershipHints, editor.ownershipHints.onlyProblems (#1877): nur, solange die Marke läuft.
   FApplySettings();
+end;
+
+procedure TAtlasRulesModule.ThemeChanged;
+begin
+  if Assigned(FThemeChanged) then
+  begin
+    FThemeChanged();
+  end;
 end;
 
 end.

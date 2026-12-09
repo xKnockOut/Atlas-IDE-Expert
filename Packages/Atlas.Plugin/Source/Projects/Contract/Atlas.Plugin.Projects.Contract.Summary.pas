@@ -351,13 +351,13 @@ type
     class function Empty: TAtlasProjectRules; static;
   end;
 
-  /// <summary>Baseline des Projekts (#97); Grundlage für Projektverlauf (#758) und Einrichtung (#759).</summary>
   /// <summary>Einträge einer Regel in der Baseline (#2606).</summary>
   TAtlasRuleCount = record
     Rule: string;
     Count: Integer;
   end;
 
+  /// <summary>Baseline des Projekts (#97); Grundlage für Projektverlauf (#758) und Einrichtung (#759).</summary>
   TAtlasProjectBaseline = record
     Known: Boolean;
     /// <summary>Zeitpunkt des Lesens (UTC): Build oder Aktualisieren.</summary>
