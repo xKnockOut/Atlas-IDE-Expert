@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 98 |
+| [Fehler finden](#gruppe-find-bugs) | 99 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
 | [Datenbank](#gruppe-database) | 6 |
@@ -124,6 +124,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`power-integer-arguments`](#power-integer-arguments) | Power mit ganzzahligen Argumenten | Bug | Warnung |
 | [`index-beyond-known-count`](#index-beyond-known-count) | Index hinter der bekannten Anzahl einer Liste | Bug | Fehler |
 | [`index-equals-count`](#index-equals-count) | Index gleich Count oder Length | Bug | Fehler |
+| [`access-after-negative-check`](#access-after-negative-check) | Zugriff im Zweig, der Leere oder fehlenden Schlüssel bewiesen hat | Bug | Fehler |
 | [`ignored-result`](#ignored-result) | Ergebnis einer Funktion ohne Seiteneffekte verworfen | Bug | Warnung |
 | [`virtual-call-in-constructor`](#virtual-call-in-constructor) | Virtuelle Methode im Konstruktor liest ein Feld, das der Nachfahr später setzt | Bug | Warnung |
 | [`class-reference-nonvirtual-constructor`](#class-reference-nonvirtual-constructor) | Konstruktor über Klassenreferenz nicht virtuell | Bug | Warnung |
@@ -9468,6 +9469,35 @@ Richtig:
 ```pascal
 mLast := AList[AList.Count - 1];
 mValue := AItems[High(AItems)];
+```
+
+<a id="access-after-negative-check"></a>
+### access-after-negative-check
+
+**Zugriff im Zweig, der Leere oder fehlenden Schlüssel bewiesen hat** · Bug · Fehler · Gruppe Fehler finden
+
+Ein Zweig hat gerade bewiesen, dass eine Liste leer ist, ein Schlüssel fehlt oder schon da ist oder eine Suche nichts fand, und greift trotzdem zu: X[0], X.First, X.Last oder X.Items[0] auf der leeren Liste (EListError, EStringListError, bei Arrays mit {$R+} ERangeError), D[K] ohne den Schlüssel (EListError: Schlüssel nicht gefunden), D.Add(K, ...) dort, wo D.ContainsKey(K) wahr ist (EListError: doppelter Schlüssel), X.Delete(X.IndexOf(Y)) und X[X.IndexOf(Y)] nach IndexOf < 0 (Index -1). Beweise: X.Count = 0, < 1, <= 0 (auch mit der Konstanten links), Length(X) = 0, X = nil bei einem dynamischen Array und X.IsEmpty; not D.ContainsKey(K) und not D.TryGetValue(K, V); X.IndexOf(Y) < 0, <= -1 und = -1; jeweils auch mit not, verbunden mit and (then-Zweig) oder or (else-Zweig). Ein Beweis gilt im then-Zweig, im else-Zweig (mit der Gegenbedingung), hinter einem Zweig, der immer mit Exit, Break, Continue oder raise endet, im Rumpf einer while-Schleife und im rechten Operand von and und or: (L.Count = 0) or (L[0] = '') bleibt still, (L.Count = 0) and (L[0] = '') wird gemeldet. Er gilt nur, bis etwas die Liste ändern kann: Add, Insert, Clear, Delete, Assign, Übergabe der Liste als Argument, eine Zuweisung, eine Schleife, ein case oder eine anonyme Methode, die sie nennt, und bei Feldern und globalen Variablen der Aufruf einer eigenen Methode oder jede Anweisung, die die Liste nicht nennt. Nur Abfragen (Count, ContainsKey, TryGetValue, IndexOf, Contains) und Lesezugriffe mit anderem Schlüssel oder Index lassen ihn bestehen. Schlüssel und Suchwert müssen auf beiden Seiten derselbe Text und ohne Aufruf sein. Still bei TryAdd und AddOrSetValue, im richtigen Zweig und bei Typen, die nicht sicher Liste, Wörterbuch oder dynamisches Array sind. Konfidenz hoch, keine Korrektur; die Meldung nennt die Zeile der Prüfung.
+
+Mit Treffer:
+
+```pascal
+if AList.Count = 0 then
+  mFirst := AList[0]  // EListError
+else
+  mFirst := '';
+if ADict.ContainsKey(AName) then
+  ADict.Add(AName, 1);  // duplicate key
+```
+
+Richtig:
+
+```pascal
+if AList.Count = 0 then
+  mFirst := ''
+else
+  mFirst := AList[0];
+if not ADict.ContainsKey(AName) then
+  ADict.Add(AName, 1);
 ```
 
 <a id="ignored-result"></a>

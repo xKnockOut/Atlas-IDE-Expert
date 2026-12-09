@@ -1,0 +1,230 @@
+﻿unit Atlas.Common.RuntimeFiles.Finder;
+
+// Laufzeitdateien eines Programms (#573, #3613): Welche DLLs und Laufzeit-Packages braucht es neben seiner exe?
+//
+//   - DLLs, die der Quelltext zur Laufzeit lädt (external mit festem Namen, LoadLibrary mit Literal),
+//   - alle weiteren DLLs im Ausgabeordner neben der exe (ohne Systemdateien von Windows),
+//   - Laufzeit-Packages (.bpl), mit denen das Programm gelinkt ist, in ihrer Fassung der Installation
+//     (vcl → vcl290.bpl).
+//
+// Zu jeder gefundenen Datei gehören Version und Hersteller aus der Versionsressource und der SHA-256 des Inhalts.
+// Eine Datei, die gebraucht wird, aber fehlt, steht mit leerem Fundort im Ergebnis, damit der Aufrufer sie
+// melden kann.
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Common.RuntimeFiles.Contract;
+
+type
+  TRuntimeFileFinder = class
+  public
+    /// <summary>AExeFolder: Ordner mit der exe (Ausgabeordner), '' ohne. ADeclared: Ergebnis von
+    /// TLibraryDeclarations.Scan über alle Quelltexte. APackages: Namen der Laufzeit-Packages ohne Endung.
+    /// APackageFolders: weitere Ordner für Packages nach dem Ausgabeordner (Installation, bin und bin64). Ergebnis
+    /// nach Art und Namen sortiert.</summary>
+    class function Find(const AFiles: IRuntimeFileSystem; const AExeFolder: string;
+      const ADeclared: TArray<TDeclaredLibrary>; const APackages, APackageFolders: TArray<string>):
+      TArray<TRuntimeFile>; static;
+  end;
+
+implementation
+
+uses
+  System.Generics.Collections,
+  System.Generics.Defaults,
+  System.StrUtils,
+  Atlas.Common.Projects.Paths,
+  Atlas.Common.RuntimeFiles.PeVersion,
+  Atlas.Common.RuntimeFiles.SystemFiles;
+
+const
+  cNextToExe = 'next to the exe';
+  cPackageReason = 'runtime package';
+  cBplMask = '.bpl';
+
+/// <summary>Dateiname eines Pfads mit \ oder / (unabhängig vom Betriebssystem).</summary>
+function NameOf(const APath: string): string;
+begin
+  Result := Copy(APath, LastDelimiter('\/', APath) + 1, MaxInt);
+end;
+
+/// <summary>Setzt Fundort, Version, Hersteller und SHA-256 von AFileName in AFile.</summary>
+procedure Describe(const AFiles: IRuntimeFileSystem; const AFileName: string; var AFile: TRuntimeFile);
+var
+  mBytes: TBytes;
+  mVersion: TRuntimeVersion;
+begin
+  AFile.FileName := AFileName;
+  AFile.Sha256 := AFiles.Sha256(AFileName);
+  if AFiles.ReadBytes(AFileName, mBytes) then
+  begin
+    mVersion := TPeVersionReader.Read(mBytes);
+    if mVersion.Valid then
+    begin
+      AFile.Version := mVersion.FileVersion;
+      AFile.Supplier := mVersion.CompanyName;
+      AFile.ProductName := mVersion.ProductName;
+    end;
+  end;
+end;
+
+/// <summary>Besteht ARest nur aus Ziffern (die Versionsnummer im Namen eines Packages: 290)?</summary>
+function IsNumeric(const ARest: string): Boolean;
+var
+  mChar: Char;
+begin
+  Result := True;
+  for mChar in ARest do
+  begin
+    Result := Result and CharInSet(mChar, ['0'..'9']);
+  end;
+end;
+
+/// <summary>Datei des Packages APackage in AFolder: Name mit Ziffern vor ".bpl" (vcl290.bpl), sonst der Name
+/// selbst (MyPackage.bpl); '' ohne.</summary>
+function PackageIn(const AFiles: IRuntimeFileSystem; const AFolder, APackage: string): string;
+var
+  mFile, mRest: string;
+begin
+  Result := '';
+  for mFile in AFiles.ListFiles(AFolder, APackage + '*' + cBplMask) do
+  begin
+    mRest := ChangeFileExt(NameOf(mFile), '');
+    mRest := Copy(mRest, Length(APackage) + 1, MaxInt);
+    if IsNumeric(mRest) then
+    begin
+      Exit(mFile);
+    end;
+  end;
+end;
+
+procedure AddLibraries(const AFiles: IRuntimeFileSystem; const AExeFolder: string;
+  const ADeclared: TArray<TDeclaredLibrary>; AResult: TList<TRuntimeFile>; ASeen: TDictionary<string, Boolean>);
+var
+  mDeclared: TDeclaredLibrary;
+  mFile: TRuntimeFile;
+  mPath: string;
+begin
+  for mDeclared in ADeclared do
+  begin
+    if ASeen.ContainsKey(LowerCase(mDeclared.Name)) then
+    begin
+      Continue;
+    end;
+    ASeen.Add(LowerCase(mDeclared.Name), True);
+    mFile := Default(TRuntimeFile);
+    mFile.Name := mDeclared.Name;
+    mFile.Kind := TRuntimeFileKind.Library_;
+    mFile.Reason := Format('%s (%s)', [mDeclared.UnitName, mDeclared.Declaration]);
+    mPath := '';
+    if AExeFolder <> '' then
+    begin
+      mPath := TProjectPaths.Combine(AExeFolder, mDeclared.Name);
+    end;
+    if (mPath <> '') and AFiles.FileExists(mPath) then
+    begin
+      Describe(AFiles, mPath, mFile);
+    end;
+    AResult.Add(mFile);
+  end;
+  if AExeFolder = '' then
+  begin
+    Exit;
+  end;
+  for mPath in AFiles.ListFiles(AExeFolder, '*.dll') do
+  begin
+    if TSystemFiles.IsSystemFile(mPath) or ASeen.ContainsKey(LowerCase(NameOf(mPath))) then
+    begin
+      Continue;
+    end;
+    mFile := Default(TRuntimeFile);
+    mFile.Name := NameOf(mPath);
+    ASeen.Add(LowerCase(mFile.Name), True);
+    mFile.Kind := TRuntimeFileKind.Library_;
+    mFile.Reason := cNextToExe;
+    Describe(AFiles, mPath, mFile);
+    AResult.Add(mFile);
+  end;
+end;
+
+procedure AddPackages(const AFiles: IRuntimeFileSystem; const AExeFolder: string;
+  const APackages, AFolders: TArray<string>; AResult: TList<TRuntimeFile>);
+var
+  mPackage, mFolder, mPath: string;
+  mFile: TRuntimeFile;
+  mSeen: TDictionary<string, Boolean>;
+begin
+  mSeen := TDictionary<string, Boolean>.Create;
+  try
+    for mPackage in APackages do
+    begin
+      if (Trim(mPackage) = '') or (Pos('$(', mPackage) > 0) or mSeen.ContainsKey(LowerCase(mPackage)) then
+      begin
+        Continue;
+      end;
+      mSeen.Add(LowerCase(mPackage), True);
+      mFile := Default(TRuntimeFile);
+      mFile.Name := mPackage + cBplMask;
+      mFile.Kind := TRuntimeFileKind.Package;
+      mFile.Reason := cPackageReason;
+      mPath := '';
+      if AExeFolder <> '' then
+      begin
+        mPath := PackageIn(AFiles, AExeFolder, mPackage);
+      end;
+      for mFolder in AFolders do
+      begin
+        if mPath = '' then
+        begin
+          mPath := PackageIn(AFiles, mFolder, mPackage);
+        end;
+      end;
+      if mPath <> '' then
+      begin
+        mFile.Name := NameOf(mPath);
+        Describe(AFiles, mPath, mFile);
+      end;
+      AResult.Add(mFile);
+    end;
+  finally
+    mSeen.Free;
+  end;
+end;
+
+{ TRuntimeFileFinder }
+
+class function TRuntimeFileFinder.Find(const AFiles: IRuntimeFileSystem; const AExeFolder: string;
+  const ADeclared: TArray<TDeclaredLibrary>; const APackages, APackageFolders: TArray<string>):
+  TArray<TRuntimeFile>;
+var
+  mResult: TList<TRuntimeFile>;
+  mSeen: TDictionary<string, Boolean>;
+begin
+  mResult := TList<TRuntimeFile>.Create;
+  mSeen := TDictionary<string, Boolean>.Create;
+  try
+    AddPackages(AFiles, AExeFolder, APackages, APackageFolders, mResult);
+    AddLibraries(AFiles, AExeFolder, ADeclared, mResult, mSeen);
+    mResult.Sort(TComparer<TRuntimeFile>.Construct(
+      function(const ALeft, ARight: TRuntimeFile): Integer
+      begin
+        Result := Ord(ALeft.Kind) - Ord(ARight.Kind);
+        if Result = 0 then
+        begin
+          Result := CompareText(ALeft.Name, ARight.Name);
+        end;
+        if Result = 0 then
+        begin
+          Result := CompareStr(ALeft.Name, ARight.Name);
+        end;
+      end));
+    Result := mResult.ToArray;
+  finally
+    mSeen.Free;
+    mResult.Free;
+  end;
+end;
+
+end.

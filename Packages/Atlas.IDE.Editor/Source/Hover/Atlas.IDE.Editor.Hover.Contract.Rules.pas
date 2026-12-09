@@ -26,9 +26,9 @@ type
   /// ShowGraph: Unit-Beziehungen zeigen (#896), Explain: Erklärung im Dialog, DocWiki: Seite im Browser (#54),
   /// Example: Beschreibung und Beispiel auf- bzw. zuklappen (#145), Compare: erwartet und erhalten eines
   /// fehlgeschlagenen Tests vergleichen (#1779), ShowPath: den Weg zu einem Datenflussbefund im Editor zeigen
-  /// (#2574).</summary>
+  /// (#2574), ReportFalseAlarm: Minimalfall des Befunds im Dialog zeigen (#2604).</summary>
   TAtlasHoverProblemAction = (RemoveUses, RemoveAllUses, MoveUses, Fix, SuppressLine, Configure, Related, ShowGraph,
-    Explain, DocWiki, Example, Compare, ShowPath);
+    Explain, DocWiki, Example, Compare, ShowPath, ReportFalseAlarm);
 
   /// <summary>Woher Strg+C im Tooltip den Text nimmt.</summary>
   TAtlasHoverCopySource = (

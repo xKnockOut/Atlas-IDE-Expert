@@ -24,7 +24,7 @@ type
     HoverDebugEvaluateCalls, FactsBindingsFrom, FactsWired, FactsNoHandler, FactsForm, FactsCode, FactsCleared,
     FactsMoreEvents, FactsRaises, FactsRtl, FactsIncomplete, FactsVirtuals, FactsPointers, FactsLimit,
     FactsMoreRaises, MembersHeading, MembersMethods, MembersMore, MembersOmitted, MembersImplements, MembersAll,
-    MembersPublished, HoverShowPath);
+    MembersPublished, HoverShowPath, HoverReportFalseAlarm);
 
   /// <summary>Texte der Abschnitte Typargumente (#2566), verdrahtete Handler (#2592) und „Kann auslösen“
   /// (#2598).</summary>
@@ -98,6 +98,8 @@ type
     KindInfo: string;
     Suppress: string;
     Configure: string;
+    /// <summary>„Fehlalarm melden …“ (#2604); '' = kein Link (Modul fehlt oder Funktion aus).</summary>
+    ReportFalseAlarm: string;
     /// <summary>Erklärungen (#54): Links „Erklären“ und „DocWiki“, Format mit %s für die typische Ursache.
     /// </summary>
     Explain: string;
@@ -246,7 +248,8 @@ const
      'setzt um: %s',
      'Alle Mitglieder (%d)',
      'published-Ansicht',
-     'Pfad zeigen'),
+     'Pfad zeigen',
+     'Fehlalarm melden …'),
     ('Inheritance',
      'Target type %s',
      'pinned',
@@ -321,7 +324,8 @@ const
      'implements: %s',
      'All members (%d)',
      'Published view',
-     'Show path'));
+     'Show path',
+     'Report false alarm …'));
 
 { TAtlasHoverFactTexts }
 
