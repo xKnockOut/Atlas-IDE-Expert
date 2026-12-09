@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesEnFindBugs: array[0..1394] of string = (
+  cCatalogLinesEnFindBugs: array[0..1429] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -675,6 +675,46 @@ const
     'to it.",',
     '      "bad": "Titel := Kunde.Name;\nif Assigned(Kunde) then\n  Anzeigen(Kunde);",',
     '      "good": "if Assigned(Kunde) then\nbegin\n  Titel := Kunde.Name;\n  Anzeigen(Kunde);\nend;",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "nil-result-dereferenced",',
+    '      "name": "Result that can be nil used without a check",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "find-bugs",',
+    '      "description": "A function that returns nil when nothing is found (FindComponent, FindField, TJSONObject.GetValue, FindValue, Get, TRttiContext.GetType and FindType, TRttiType.GetProperty, GetFi' +
+    'eld, GetMethod and GetIndexedProperty, FindControl, GetParentForm, Screen.ActiveForm, GetClass) is dereferenced directly (member access, hard cast or as with access), or the result is stored in a loca' +
+    'l variable that is used without Assigned, <> nil, an = nil exit or is before. The access violation does not name the missing entry. Silent when the same query is checked earlier in the routine (a chec' +
+    'k on a cast or alias of the same object with the same arguments counts), in a try with except, for GetValue<T> (raises its own exception), for GetType(X.ClassType) (every class has RTTI), for Free, fo' +
+    'r own methods of the same name (resolved through the symbol index) and for FindComponent(''Name'') of the own form when the form file contains the name. The quick fix (never safe) is offered only for X ' +
+    ':= J.GetValue(''k'').Value with a string target and writes TryGetValue<string>; a missing name then leaves X empty.",',
+    '      "bad": "TButton(FindComponent(''btnAbbrechen'')).Caption := ''Cancel'';\nmName := AJson.GetValue(''name'').Value;",',
+    '      "good": "if not AJson.TryGetValue<string>(''name'', mName) then\n  mName := '''';\nmButton := FindComponent(''btnAbbrechen'') as TButton;\nif Assigned(mButton) then\n  mButton.Caption := ''Cancel'';",',
+    '      "options": [',
+    '        {',
+    '          "name": "nilSources",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "TComponent.FindComponent",',
+    '            "TDataSet.FindField",',
+    '            "TJSONObject.GetValue",',
+    '            "TJSONValue.FindValue",',
+    '            "TJSONObject.Get",',
+    '            "TRttiContext.GetType",',
+    '            "TRttiContext.FindType",',
+    '            "TRttiType.GetProperty",',
+    '            "TRttiType.GetField",',
+    '            "TRttiType.GetMethod",',
+    '            "TRttiType.GetIndexedProperty",',
+    '            "FindControl",',
+    '            "GetParentForm",',
+    '            "TScreen.ActiveForm",',
+    '            "GetClass"',
+    '          ],',
+    '          "description": "Functions and properties whose result can be nil, as Type.Member or the name of a free routine."',
+    '        }',
+    '      ],',
     '      "safeFix": false',
     '    },',
     '{',
