@@ -360,6 +360,7 @@ contains
   Atlas.Common.Semantics.UsesUsage in 'Source\Semantics\Atlas.Common.Semantics.UsesUsage.pas',
   Atlas.Common.Semantics.Ancestry in 'Source\Semantics\Atlas.Common.Semantics.Ancestry.pas',
   Atlas.Common.History.ChangedFiles in 'Source\History\Atlas.Common.History.ChangedFiles.pas',
+  Atlas.Common.History.ChangedLinesReport in 'Source\History\Atlas.Common.History.ChangedLinesReport.pas',
   Atlas.Common.Pascal.DeclaredTypes in 'Source\Pascal\Atlas.Common.Pascal.DeclaredTypes.pas',
   Atlas.Common.Semantics.ClassCompletion in 'Source\Semantics\Atlas.Common.Semantics.ClassCompletion.pas',
   Atlas.Common.Dfm.Contract in 'Source\Dfm\Atlas.Common.Dfm.Contract.pas',

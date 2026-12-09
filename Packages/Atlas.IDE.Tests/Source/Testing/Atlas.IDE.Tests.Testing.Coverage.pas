@@ -61,6 +61,9 @@ type
     /// <summary>Durchläufe in Zeile ALine (0-basiert wie im Editor) von AFileName; -1 ohne Code oder ohne
     /// Datei im Bericht.</summary>
     function HitsAt(const AFileName: string; ALine: Integer): Integer;
+    /// <summary>Zeilen mit Code von AFileName wie im Bericht (ab 1, aufsteigend, mit Durchläufen), für die Abdeckung
+    /// des geänderten Codes (#2405); False ohne Datei im Bericht.</summary>
+    function LinesOf(const AFileName: string; out ALines: TArray<TCoverageLine>): Boolean;
     /// <summary>Abgedeckte und alle Zeilen von AFileName; False ohne Datei im Bericht.</summary>
     function FileTotals(const AFileName: string; out ACovered, ALines: Integer): Boolean;
     function Totals: TAtlasCoverageTotals;
@@ -239,6 +242,16 @@ begin
   end;
   mIndex := IndexFor(AFileName);
   Result := FReport.Files[mIndex].HitsAt(ALine + 1);
+end;
+
+function TAtlasCoverageState.LinesOf(const AFileName: string; out ALines: TArray<TCoverageLine>): Boolean;
+begin
+  ALines := nil;
+  Result := HasFile(AFileName);
+  if Result then
+  begin
+    ALines := FReport.Files[IndexFor(AFileName)].Lines;
+  end;
 end;
 
 function TAtlasCoverageState.FileTotals(const AFileName: string; out ACovered, ALines: Integer): Boolean;
