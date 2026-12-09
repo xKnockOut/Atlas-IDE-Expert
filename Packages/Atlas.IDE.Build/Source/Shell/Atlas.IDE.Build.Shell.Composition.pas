@@ -130,6 +130,13 @@ begin
   Result := TAtlasBuildShellTasks.Current <> nil;
 end;
 
+/// <summary>Namen der Projektaufgaben für before und after im Dialog „Startprofile bearbeiten“ (#2300); ohne
+/// laufenden Teil Tasks keine.</summary>
+function ProjectTaskNames(const AProject: string): TArray<string>;
+begin
+  Result := TAtlasBuildShellTasks.TaskNames(AProject);
+end;
+
 { Laufendes Programm vor dem Build beenden (#551) }
 
 function HostMessage: TProc<string>;
@@ -408,6 +415,7 @@ begin
   GScope.Provide(IAtlasFollowsSaves, mRef);
   // Vertrag zwischen Modulen: Startprofile und Projektaufgaben für die Schnellaktionen der Willkommensseite (#764).
   GScope.Provide(IAtlasBuildToolsSource, mRef);
+  TAtlasBuildShellStartProfiles.UseTaskNames(ProjectTaskNames);
   ProvideSettingsSections;
   Result := True;
 end;

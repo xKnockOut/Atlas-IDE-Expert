@@ -122,6 +122,9 @@
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Picker.pas"/>
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Launch.pas"/>
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.AfterWatch.pas"/>
+        <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Edit.Contract.pas"/>
+        <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Edit.Model.pas"/>
+        <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Edit.Texts.pas"/>
         <DCCReference Include="Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Service.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Build.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Tasks.pas"/>
@@ -134,6 +137,8 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Composition.pas"/>
         <DCCReference Include="Source\OpenBuild\Hosting\Atlas.IDE.Build.OpenBuild.Hosting.Service.pas"/>
         <DCCReference Include="Source\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Window.pas"/>
+        <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.EditParts.pas"/>
+        <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.pas"/>
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.Service.pas"/>
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.Hook.pas"/>
         <DCCReference Include="Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.FastTimer.pas"/>

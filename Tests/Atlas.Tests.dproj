@@ -3355,6 +3355,15 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Launch.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.AfterWatch.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.AfterWatch.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Edit.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Edit.Model.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Edit.Model.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Edit.Texts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Edit.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.EditParts.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Hosting.EditParts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Commands.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Reports.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.PreBuild.pas"/>
@@ -5587,6 +5596,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListKeys.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.TracesDialog.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DialogSmoke.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.StartProfileEntries.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Foundation.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.DialogSmoke.Tests.pas"/>

@@ -1,13 +1,16 @@
 ﻿unit Atlas.IDE.Build.StartProfiles.Coordinator.Tests;
 
 // Tests für den Ablauf der Startprofile mit der IDE (#575, #764) ohne IDE: Einträge der Auswahl, Profil setzen
-// über die Auswahl, Statusfeld nach Start und Stop, Start für die Willkommensseite.
+// über die Auswahl, Statusfeld nach Start und Stop, Start für die Willkommensseite, Dialog „Startprofile
+// bearbeiten“ (#2300).
 
 interface
 
 uses
   DUnitX.TestFramework,
+  System.SysUtils,
   Atlas.Plugin.StartProfiles.Store,
+  Atlas.IDE.Build.StartProfiles.Edit.Contract,
   Atlas.IDE.Build.StartProfiles.Coordinator;
 
 type
@@ -23,6 +26,14 @@ type
     FPicked: TArray<string>;
     FStatus: string;
     FExecuted: Integer;
+    FEditOutcome: TAtlasStartEditOutcome;
+    FEditProject: string;
+    FEditRows: Integer;
+    FEditTasks: Integer;
+    FEditCalls: Integer;
+    FOpenedTeam: Integer;
+    /// <summary>Was der Dialog der Fälschung mit dem Stand tut, bevor er endet; nil = nichts.</summary>
+    FOnEdit: TProc<IAtlasStartEditModel>;
     function NewCoordinator: TAtlasStartProfileCoordinator;
     /// <summary>Startoptionen und .atlas der Fälschung.</summary>
     procedure AddAccess(var AHost: TAtlasStartProfileHost);
@@ -50,12 +61,24 @@ type
     /// <summary>Kurzbeschreibung der Startoptionen.</summary>
     [Test]
     procedure SummaryNamesOptions;
+    /// <summary>Der Dialog bekommt die Profile der Auswahl und die Projektaufgaben; Abbrechen ändert nichts.</summary>
+    [Test]
+    procedure EditDialogGetsProfilesAndTasksAndCancelChangesNothing;
+    /// <summary>Speichern ersetzt die persönlichen Profile und meldet es.</summary>
+    [Test]
+    procedure SavedEditReplacesPersonalProfiles;
+    /// <summary>Wird das aktive Profil umbenannt und geändert, setzt Speichern es gleich neu.</summary>
+    [Test]
+    procedure SavedEditUpdatesTheActiveProfile;
+    /// <summary>Team-Datei öffnen aus dem Dialog öffnet die Datei (oder meldet, dass die Projektdatei aus ist).
+    /// </summary>
+    [Test]
+    procedure OpenTeamFileOutcomeOpensTheTeamFile;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Settings.TeamFile,
@@ -78,6 +101,13 @@ begin
   FPicked := nil;
   FStatus := '';
   FExecuted := 0;
+  FEditOutcome := TAtlasStartEditOutcome.Cancelled;
+  FEditProject := '';
+  FEditRows := 0;
+  FEditTasks := 0;
+  FEditCalls := 0;
+  FOpenedTeam := 0;
+  FOnEdit := nil;
 end;
 
 procedure TAtlasStartProfileCoordinatorTests.TearDown;
@@ -87,6 +117,8 @@ begin
   FSaid := nil;
   FPicked := nil;
   FStatus := '';
+  FEditProject := '';
+  FOnEdit := nil;
 end;
 
 procedure TAtlasStartProfileCoordinatorTests.AddAccess(var AHost: TAtlasStartProfileHost);
@@ -179,6 +211,29 @@ begin
         FPicked := FPicked + [mCommand.Id];
       end;
     end;
+  AHost.OpenTeamFile :=
+    procedure
+    begin
+      Inc(FOpenedTeam);
+    end;
+  AHost.TaskNames :=
+    function(const AProject: string): TArray<string>
+    begin
+      Result := TArray<string>.Create('Mock-Server starten', 'Protokolle einsammeln');
+    end;
+  AHost.EditProfiles :=
+    function(const AModel: IAtlasStartEditModel; const AProjectName: string): TAtlasStartEditOutcome
+    begin
+      Inc(FEditCalls);
+      FEditProject := AProjectName;
+      FEditRows := AModel.Count;
+      FEditTasks := Length(AModel.Tasks);
+      if Assigned(FOnEdit) then
+      begin
+        FOnEdit(AModel);
+      end;
+      Result := FEditOutcome;
+    end;
 end;
 
 function TAtlasStartProfileCoordinatorTests.NewCoordinator: TAtlasStartProfileCoordinator;
@@ -199,10 +254,11 @@ begin
   mCoordinator := NewCoordinator;
   try
     mCoordinator.ShowPicker;
-    Assert.AreEqual(4, Integer(Length(FPicked)));
+    Assert.AreEqual(5, Integer(Length(FPicked)));
     Assert.AreEqual(TAtlasStartProfilePicker.ProfileId('Demo'), FPicked[0]);
-    Assert.AreEqual(TAtlasStartProfilePicker.cSaveId, FPicked[1], 'ohne aktives Profil kein „Kein Startprofil“');
-    Assert.AreEqual(TAtlasStartProfilePicker.cEditTeamId, FPicked[3]);
+    Assert.AreEqual(TAtlasStartProfilePicker.cEditId, FPicked[1], 'ohne aktives Profil kein „Kein Startprofil“');
+    Assert.AreEqual(TAtlasStartProfilePicker.cSaveId, FPicked[2]);
+    Assert.AreEqual(TAtlasStartProfilePicker.cEditTeamId, FPicked[4]);
     FOpen := False;
     FPicked := nil;
     mCoordinator.ShowPicker;
@@ -225,8 +281,9 @@ begin
     Assert.AreEqual('Demo', mCoordinator.ActiveName(cProject));
     Assert.AreEqual(1, Integer(Length(FSaid)), 'gesetztes Profil gemeldet');
     mCommands := mCoordinator.PickerCommands(cProject);
-    Assert.AreEqual(5, Integer(Length(mCommands)));
+    Assert.AreEqual(6, Integer(Length(mCommands)));
     Assert.AreEqual(TAtlasStartProfilePicker.cNoneId, mCommands[1].Id);
+    Assert.AreEqual(TAtlasStartProfilePicker.cEditId, mCommands[2].Id, 'Dialog gleich nach „Kein Startprofil“');
     Assert.AreNotEqual('', mCommands[0].ShortCut, 'aktives Profil markiert');
   finally
     mCoordinator.Free;
@@ -291,6 +348,108 @@ begin
   Assert.IsTrue(mText.Contains('-demo'));
   Assert.IsTrue(mText.Contains('C:\Daten'));
   mOptions := Default(TAtlasStartOptions);
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.EditDialogGetsProfilesAndTasksAndCancelChangesNothing;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+begin
+  mCoordinator := NewCoordinator;
+  try
+    FOnEdit :=
+      procedure(AModel: IAtlasStartEditModel)
+      begin
+        AModel.AddNew;
+      end;
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cEditId);
+    Assert.AreEqual(1, FEditCalls);
+    Assert.AreEqual('App.dproj', FEditProject, 'Name der Projektdatei');
+    Assert.AreEqual(1, FEditRows, 'das gemeinsame „Demo“');
+    Assert.AreEqual(2, FEditTasks);
+    Assert.AreEqual(1, Integer(Length(mCoordinator.Profiles(cProject))), 'abgebrochen: nichts gespeichert');
+    Assert.AreEqual(0, Integer(Length(FSaid)));
+  finally
+    mCoordinator.Free;
+  end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.SavedEditReplacesPersonalProfiles;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+  mEntries: TArray<TAtlasStartProfileEntry>;
+begin
+  mCoordinator := NewCoordinator;
+  try
+    FEditOutcome := TAtlasStartEditOutcome.Saved;
+    FOnEdit :=
+      procedure(AModel: IAtlasStartEditModel)
+      var
+        mIndex: Integer;
+      begin
+        mIndex := AModel.AddNew;
+        AModel.SetField(mIndex, TAtlasStartEditField.Name, 'Lokal');
+        AModel.SetField(mIndex, TAtlasStartEditField.Parameters, '-x');
+        AModel.SetField(mIndex, TAtlasStartEditField.Before, 'Mock-Server starten');
+      end;
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cEditId);
+    mEntries := mCoordinator.Profiles(cProject);
+    Assert.AreEqual(2, Integer(Length(mEntries)), 'gemeinsames Demo und das neue');
+    Assert.AreEqual('Lokal', mEntries[1].Profile.Name);
+    Assert.AreEqual('-x', mEntries[1].Profile.Parameters);
+    Assert.AreEqual('Mock-Server starten', mEntries[1].Profile.Before);
+    Assert.IsTrue(mEntries[1].Source = TAtlasStartProfileSource.Personal);
+    Assert.AreEqual(1, Integer(Length(FSaid)), 'Speichern gemeldet');
+  finally
+    mCoordinator.Free;
+  end;
+  mEntries := nil;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.SavedEditUpdatesTheActiveProfile;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+  mReason: string;
+begin
+  mCoordinator := NewCoordinator;
+  try
+    mCoordinator.Start;
+    FEditOutcome := TAtlasStartEditOutcome.Saved;
+    FOnEdit :=
+      procedure(AModel: IAtlasStartEditModel)
+      begin
+        AModel.SetField(AModel.AddNew, TAtlasStartEditField.Parameters, '-a');
+      end;
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cEditId);
+    Assert.IsTrue(mCoordinator.Activate(cProject, 'Neues Profil', mReason), mReason);
+    Assert.AreEqual('-a', FOptions.Parameters);
+    FOnEdit :=
+      procedure(AModel: IAtlasStartEditModel)
+      begin
+        AModel.SetField(1, TAtlasStartEditField.Name, 'Umbenannt');
+        AModel.SetField(1, TAtlasStartEditField.Parameters, '-b');
+      end;
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cEditId);
+    Assert.AreEqual('Umbenannt', mCoordinator.ActiveName(cProject), 'das aktive Profil folgt der Umbenennung');
+    Assert.AreEqual('-b', FOptions.Parameters, 'und gilt gleich in den Startoptionen');
+    mCoordinator.Stop;
+  finally
+    mCoordinator.Free;
+  end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.OpenTeamFileOutcomeOpensTheTeamFile;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+begin
+  mCoordinator := NewCoordinator;
+  try
+    FEditOutcome := TAtlasStartEditOutcome.OpenTeamFile;
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cEditId);
+    Assert.AreEqual(1, FOpenedTeam + Length(FSaid), 'geöffnet, oder gemeldet, dass die Projektdatei aus ist');
+    Assert.AreEqual(1, Integer(Length(mCoordinator.Profiles(cProject))), 'nichts gespeichert');
+  finally
+    mCoordinator.Free;
+  end;
 end;
 
 initialization
