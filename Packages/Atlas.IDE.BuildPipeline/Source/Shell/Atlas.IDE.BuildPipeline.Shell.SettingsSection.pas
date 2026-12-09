@@ -21,6 +21,7 @@ type
   TAtlasBuildPipelineCompilerSection = class(TAtlasSettingsSection)
   private
     FWarningsAsErrors: TEdit;
+    FGateByBranch: TEdit;
   protected
     procedure BuildRows; override;
   public
@@ -30,6 +31,7 @@ type
     procedure Save(const AValues: IAtlasSettingsValues); override;
     procedure Close; override;
     property WarningsAsErrorsEdit: TEdit read FWarningsAsErrors;
+    property GateByBranchEdit: TEdit read FGateByBranch;
   end;
 
   TAtlasBuildPipelineReleaseSection = class(TAtlasSettingsSection)
@@ -60,12 +62,14 @@ const
 implementation
 
 uses
+  Atlas.Plugin.Build.GateBranches,
   Atlas.Plugin.Build.Verdict,
   Atlas.IDE.BuildPipeline.Shell.Texts;
 
 const
   cWarningsAsErrorsKey = 'build.warningsAsErrors';
   cReleaseConfigsKey = 'build.releaseConfigs';
+  cGateByBranchKey = 'build.gateByBranch';
   cReleaseChecksKey = 'build.releaseChecks';
 
 { TAtlasBuildPipelineCompilerSection }
@@ -93,6 +97,9 @@ begin
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateWarn),
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateBlock)], mGates);
   Number('build.gateTimeoutMs', TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateTimeout));
+  // Stufe je Branch (#2634): ein Textfeld „Muster=Stufe“; atlas.json des Projekts überdeckt es.
+  FGateByBranch := Line(cGateByBranchKey,
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateByBranch));
 end;
 
 function TAtlasBuildPipelineCompilerSection.OwnerId: string;
@@ -112,6 +119,7 @@ begin
     Exit;
   end;
   FWarningsAsErrors.Text := TAtlasBuildVerdicts.NormalizeCodes(AValues.ReadString(cWarningsAsErrorsKey));
+  FGateByBranch.Text := TAtlasGateBranches.Normalized(AValues.ReadString(cGateByBranchKey));
 end;
 
 procedure TAtlasBuildPipelineCompilerSection.Save(const AValues: IAtlasSettingsValues);
@@ -123,12 +131,14 @@ begin
   // Ungültige Einträge fallen weg; gespeichert wird die einheitliche Form „W1035, H2164“.
   AValues.WriteString(cWarningsAsErrorsKey,
     TAtlasBuildVerdicts.NormalizeCodes(AValues.ReadString(cWarningsAsErrorsKey)));
+  AValues.WriteString(cGateByBranchKey, TAtlasGateBranches.Normalized(AValues.ReadString(cGateByBranchKey)));
 end;
 
 procedure TAtlasBuildPipelineCompilerSection.Close;
 begin
   // Die Elemente gehören der Seite: nur den Verweis lösen.
   FWarningsAsErrors := nil;
+  FGateByBranch := nil;
   inherited Close;
 end;
 
