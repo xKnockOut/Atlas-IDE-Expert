@@ -9,6 +9,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Sbom.Contract,
   Core.Workspace.Setup;
@@ -20,6 +21,9 @@ type
     Factories: TCoreWorkspaceFactories;
     /// <summary>Dateizugriff der Stückliste (Platte).</summary>
     Files: TFunc<ISbomFiles>;
+    /// <summary>Version der Bibliotheken aus Git (#3614): nach vcs.git.path ('' = suchen) und vcs.timeoutSeconds;
+    /// nil = keine Version aus Git.</summary>
+    Repository: TFunc<string, Integer, ISbomRepository>;
     /// <summary>Jetzt in UTC; nil = die Uhr des Rechners.</summary>
     Clock: TFunc<TDateTime>;
   end;
@@ -60,6 +64,10 @@ type
     /// </summary>
     class function ProjectsOf(const ATarget: string; out AProjects: TArray<string>; out AIsGroup: Boolean;
       out AError: string): Boolean; static;
+    /// <summary>Einträge aus sbom.components mit aufgelösten Makros ($(Name) aus AVariables) in der Maske; die
+    /// Reihenfolge bleibt.</summary>
+    class function ExpandedSettings(const AEntries: TArray<TSbomComponentSetting>;
+      const AVariables: TArray<TPair<string, string>>): TArray<TSbomComponentSetting>; static;
     /// <summary>Stückliste je Projekt bilden und, außer bei DryRun, schreiben. False mit Grund in AError, wenn das
     /// Ziel fehlt, ein Projekt sich nicht lesen oder die Zieldatei sich nicht schreiben lässt; AEntries enthält
     /// dann, was bis dahin entstand.</summary>
@@ -73,7 +81,6 @@ uses
   System.DateUtils,
   System.IOUtils,
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Common.Compiler.CommandLine,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.FileEncoding,
@@ -83,6 +90,7 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.DelphiVersions,
   Atlas.Common.Projects.DprojReader,
+  Atlas.Common.Projects.Paths,
   Atlas.Common.Sbom.Root,
   Core.Bootstrap,
   Core.Workspace.Listings;
@@ -108,6 +116,8 @@ const
 
   cDefaultConfig = 'Release';
   cDefaultPlatform = 'Win32';
+  /// <summary>Makro für den Ordner des Katalogs von GetIt; in den Variablen der Installation steht es nicht.</summary>
+  cCatalogRepository = 'BDSCatalogRepository';
 
 type
   /// <summary>Ein Lauf: der Auftrag, die Einstellungen und der Host; ein Projekt nach dem anderen.</summary>
@@ -125,6 +135,8 @@ type
     procedure ChooseInstallation(const AProjectFile: string);
     function ChooseTarget(const AProjectFile: string; out AError: string): Boolean;
     function InputsFor(const AProjectFile: string; const AGroup: TArray<string>): TSbomInputs;
+    function MacroVariables: TArray<TPair<string, string>>;
+    function SettingsFor: TArray<TSbomComponentSetting>;
     function TargetFor(const AProject: TProjectInfo; const ADocument: TSbomDocument): string;
     function Now: TDateTime;
   public
@@ -172,6 +184,20 @@ begin
 end;
 
 { TCoreSbom }
+
+class function TCoreSbom.ExpandedSettings(const AEntries: TArray<TSbomComponentSetting>;
+  const AVariables: TArray<TPair<string, string>>): TArray<TSbomComponentSetting>;
+var
+  mEntry, mExpanded: TSbomComponentSetting;
+begin
+  Result := nil;
+  for mEntry in AEntries do
+  begin
+    mExpanded := mEntry;
+    mExpanded.Match := TProjectPaths.ExpandVariables(mEntry.Match, AVariables);
+    Result := Result + [mExpanded];
+  end;
+end;
 
 class function TCoreSbom.ProjectsOf(const ATarget: string; out AProjects: TArray<string>; out AIsGroup: Boolean;
   out AError: string): Boolean;
@@ -373,9 +399,46 @@ begin
   end;
   Result.MapFile := FRequest.MapFile;
   Result.Files := FHost.Files();
+  if Assigned(FHost.Repository) then
+  begin
+    Result.Repository := FHost.Repository(FSettings.VcsGitPath, FSettings.VcsTimeoutSeconds);
+  end;
+  Result.Settings := SettingsFor;
   Result.ToolName := TProductVersion.cName;
   Result.ToolVersion := TProductVersion.cVersion;
   Result.Timestamp := Now;
+end;
+
+/// <summary>Variablen für die Masken aus sbom.components: die der Installation und der Ordner des Katalogs von GetIt
+/// (BDSCatalogRepository), den nur die IDE selbst setzt.</summary>
+function TSbomJob.MacroVariables: TArray<TPair<string, string>>;
+var
+  mPair: TPair<string, string>;
+  mKnown: Boolean;
+begin
+  Result := nil;
+  if FInstallation <> nil then
+  begin
+    Result := FInstallation.Variables;
+  end;
+  mKnown := False;
+  for mPair in Result do
+  begin
+    mKnown := mKnown or SameText(mPair.Key, cCatalogRepository);
+  end;
+  if (FVersion <> '') and not mKnown then
+  begin
+    Result := Result + [TPair<string, string>.Create(cCatalogRepository,
+      IncludeTrailingPathDelimiter(TPath.GetDocumentsPath) + 'Embarcadero' + PathDelim + 'Studio' + PathDelim +
+      FVersion + PathDelim + 'CatalogRepository')];
+  end;
+end;
+
+/// <summary>Einträge aus sbom.components (Projekt vor global, schon in dieser Reihenfolge) mit aufgelösten Makros
+/// in der Maske.</summary>
+function TSbomJob.SettingsFor: TArray<TSbomComponentSetting>;
+begin
+  Result := TCoreSbom.ExpandedSettings(FSettings.SbomComponents, MacroVariables);
 end;
 
 /// <summary>Zieldatei: bei einer Gruppe oder einem Ordner als Ziel der Vorgabename dort, sonst die genannte Datei;

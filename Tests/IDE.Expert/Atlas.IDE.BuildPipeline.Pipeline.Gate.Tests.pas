@@ -73,6 +73,20 @@ type
     /// <summary>#2302: Mit build.gate off meldet die Prüfung keinen Schritt.</summary>
     [Test]
     procedure NoStepWhenGateIsOff;
+    /// <summary>#2639: Mit build.gateOverride fragt Atlas nach dem Abbruch (Befundarten, Zahl, Branch) und übergeht
+    /// nicht mehr still, auch nicht binnen 10 s.</summary>
+    [Test]
+    procedure OverrideOfferedAsksAfterTheCancelInsteadOfSilentOverride;
+    /// <summary>#2639: Ohne build.gateOverride bleibt alles wie vor dem Dialog: keine Frage, stilles Übergehen.
+    /// </summary>
+    [Test]
+    procedure WithoutTheSettingThereIsNoQuestion;
+    /// <summary>#2639: Mit Erlaubnis läuft genau ein Build trotz block; danach prüft das Gate wieder.</summary>
+    [Test]
+    procedure GrantLetsExactlyOneBuildRun;
+    /// <summary>#2639: Bricht ein anderer Teilnehmer den Build ab, verfällt die Erlaubnis.</summary>
+    [Test]
+    procedure GrantEndsWhenAnotherParticipantCancels;
   end;
 
 implementation
@@ -84,7 +98,10 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
+  Atlas.IDE.BuildPipeline.Pipeline.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Gate;
 
 const
@@ -155,13 +172,19 @@ type
     StepInfo: string;
     /// <summary>#2302: Ein Teilnehmer vor der Prüfung bricht jeden Compile ab.</summary>
     CancelBefore: Boolean;
+    /// <summary>#2639: build.gateOverride, die Erlaubnisse und die gestellten Fragen als Text.</summary>
+    OverrideOffered: Boolean;
+    Grants: TAtlasGateOverrideGrants;
+    Asked: string;
+    /// <summary>#2639: je Meldung „Y“, wenn Atlas nach dem Abbruch fragt, sonst „N“.</summary>
+    ReportAsking: string;
     constructor Create;
     destructor Destroy; override;
     function Make: TAtlasCompileEvents;
     function SettingsFor(const AProject: TAtlasCompileProject): TAtlasGateSettings;
     function StepOf(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep;
     function ReportOf(const AFindings: TAtlasGateFindings; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean;
-      const ALevel: TAtlasGateLevel): string;
+      const ALevel: TAtlasGateLevel; AAsking: Boolean): string;
   end;
 
 { TGateRun }
@@ -172,10 +195,16 @@ begin
   Gate := 'block';
   TimeoutMs := 300;
   Problems := TDictionary<string, TArray<TAtlasProblem>>.Create;
+  Grants := TAtlasGateOverrideGrants.Create(
+    function: Int64
+    begin
+      Result := Clock;
+    end);
 end;
 
 destructor TGateRun.Destroy;
 begin
+  Grants.Free;
   Problems.Free;
   inherited;
 end;
@@ -228,15 +257,28 @@ begin
       Result := True;
     end,
     function(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings; ACheckedUnits: Integer;
-      AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel): string
+      AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel; AAsking: Boolean): string
     begin
-      Result := ReportOf(AFindings, AOutcome, ANotifyTimeout, ALevel);
+      Result := ReportOf(AFindings, AOutcome, ANotifyTimeout, ALevel, AAsking);
     end,
     function: Int64
     begin
       Result := Clock;
     end);
   mParticipant.OnStep := StepOf;
+  mParticipant.Grants := Grants;
+  mParticipant.OnBlocked :=
+    procedure(const AAsk: TAtlasGateOverrideAsk)
+    var
+      mKind: TAtlasProjectGateKind;
+    begin
+      Asked := Asked + IntToStr(AAsk.Count);
+      for mKind in AAsk.Kinds do
+      begin
+        Asked := Asked + Format(' %s=%d', [mKind.Rule, mKind.Count]);
+      end;
+      Asked := Asked + ' | ';
+    end;
   if CancelBefore then
   begin
     Result.Add(TCancelFirst.Create);
@@ -249,14 +291,18 @@ var
   mPlain: TAtlasGateSettings;
 begin
   mPlain := TAtlasGateSettings.Create(Gate, TimeoutMs);
-  Result := mPlain.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse(Mapping), Branch, mPlain.Gate));
+  Result := mPlain.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse(Mapping), Branch, mPlain.Gate))
+    .WithOverride(OverrideOffered);
 end;
 
 function TGateRun.ReportOf(const AFindings: TAtlasGateFindings; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean;
-  const ALevel: TAtlasGateLevel): string;
+  const ALevel: TAtlasGateLevel; AAsking: Boolean): string;
+const
+  cAsking: array[Boolean] of string = ('N', 'Y');
 var
   mFinding: TAtlasGateFinding;
 begin
+  ReportAsking := ReportAsking + cAsking[AAsking];
   Reported := Reported + cOutcomeNames[AOutcome];
   if ALevel.ByBranch then
   begin
@@ -743,6 +789,123 @@ begin
       mEvents.ProjectFinished(cProjectFile, True);
       Assert.AreEqual('', mRun.StepInfo);
       Assert.AreEqual(1, Integer(Length(mEvents.StepsOf(cProjectFile))), 'nur der Compile');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.OverrideOfferedAsksAfterTheCancelInsteadOfSilentOverride;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.OverrideOffered := True;
+    mRun.Mapping := 'main=block';
+    mRun.Branch := 'main';
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mRun.Problems.Add(UpperCase(cMainUnit), [Problem(TAtlasProblemSeverity.Error, 'syntax', 'Atlas', 3),
+      Problem(TAtlasProblemSeverity.Error, 'unused-uses', 'Atlas', 4),
+      Problem(TAtlasProblemSeverity.Error, 'unused-uses', 'Atlas', 5)]);
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason));
+      Assert.AreEqual('3 unused-uses=2 syntax=1 | ', mRun.Asked, 'nach dem Abbruch, häufigste Art zuerst');
+      Inc(mRun.Clock, 5000);
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason),
+        'kein stilles Übergehen binnen 10 s');
+      Assert.AreEqual('blocked[main]:Main.pas/syntax,Main.pas/unused-uses,Main.pas/unused-uses, ' +
+        'blocked[main]:Main.pas/syntax,Main.pas/unused-uses,Main.pas/unused-uses, ', mRun.Reported);
+      Assert.AreEqual(2, Length(mRun.Asked.Split(['|'])) - 1, 'jedes Mal gefragt');
+      Assert.AreEqual('YY', mRun.ReportAsking, 'die Meldung weiß, dass Atlas fragt');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.WithoutTheSettingThereIsNoQuestion;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mRun.Problems.Add(UpperCase(cMainUnit), [Problem(TAtlasProblemSeverity.Error, 'syntax', 'Atlas', 3)]);
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason));
+      Inc(mRun.Clock, 5000);
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'stilles Übergehen');
+      Assert.AreEqual('', mRun.Asked, 'keine Frage');
+      Assert.AreEqual('NN', mRun.ReportAsking, 'die Meldung nennt das Übergehen binnen 10 s');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.GrantLetsExactlyOneBuildRun;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.OverrideOffered := True;
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mRun.Problems.Add(UpperCase(cMainUnit), [Problem(TAtlasProblemSeverity.Error, 'syntax', 'Atlas', 3)]);
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'blockiert');
+      mRun.Grants.Grant(cProjectFile);
+      mRun.Reported := '';
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'einmal trotzdem');
+      Assert.AreEqual('overridden:Main.pas/syntax, ', mRun.Reported, 'der Befund wird trotzdem gemeldet');
+      Assert.AreEqual(1, Length(mRun.Asked.Split(['|'])) - 1, 'der übersteuerte Build fragt nicht noch einmal');
+      mEvents.ProjectStarted(Project(TAtlasCompileKind.Make));
+      mEvents.ProjectFinished(cProjectFile, True);
+      Assert.IsFalse(mRun.Grants.Active(cProjectFile), 'nach dem Build erloschen');
+      // Das Gate blieb an: Der nächste Build prüft wieder und blockiert.
+      mRun.Units := [UnitOf(cMainUnit, 'b:2', 100)];
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'Gate bleibt an');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.GrantEndsWhenAnotherParticipantCancels;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.OverrideOffered := True;
+    mRun.CancelBefore := True;
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mEvents := mRun.Make;
+    try
+      mRun.Grants.Grant(cProjectFile);
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'vorher abgebrochen');
+      Assert.IsFalse(mRun.Grants.Active(cProjectFile), 'die Erlaubnis verfällt mit dem Abbruch');
+      Assert.AreEqual('', mRun.Asked, 'die Prüfung lief nicht, also keine Frage');
     finally
       mEvents.Free;
     end;

@@ -24,7 +24,8 @@ type
     SettingsBuildSwitchesInStatusBar, SettingsStopRunningProgram, SettingsStopRunningProgramAsk,
     SettingsStopRunningProgramAlways, SettingsStopRunningProgramNever, TasksSetupCommand,
     SettingsTasksSuggestSetup, ModuleName, ProjectOptionsCommand, ProjectChangesCommand, SettingsTasksRunOnSave,
-    MessagesCommand, SettingsBuildDimFollowUpErrors);
+    MessagesCommand, SettingsBuildDimFollowUpErrors, SettingsTasksStartProfiles,
+    ErrorInsightCommand, SettingsBuildErrorInsightCheck);
 
   TAtlasBuildTexts = class
   public
@@ -89,7 +90,10 @@ const
      'Atlas: Projektänderungen anzeigen …',
      'Aufgaben mit runOn „save“ nach dem Speichern starten (2 s entprellt, nicht während Build oder Debugger)',
      'Atlas: Compilermeldungen gruppieren und vergleichen …',
-     'Wahrscheinliche Folgefehler abschwächen (Fenster „Compilermeldungen“)'),
+     'Wahrscheinliche Folgefehler abschwächen (Fenster „Compilermeldungen“)',
+     'Aufgaben der Startprofile ausführen (before vor dem Start, after nach dem Ende des Programms)',
+     'Atlas: Error Insight mit dem Compiler vergleichen …',
+     'Error Insight nach dem Bauen mit dem Compiler vergleichen (Statusfeld)'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -138,7 +142,10 @@ const
      'Atlas: Show project changes…',
      'Start tasks with runOn "save" after saving (debounced by 2 s, not during a build or the debugger)',
      'Atlas: Group and compare compiler messages…',
-     'Dim probable follow-up errors (window “Compiler messages”)'));
+     'Dim probable follow-up errors (window “Compiler messages”)',
+     'Run the tasks of start profiles (before: before the start, after: when the program ends)',
+     'Atlas: Compare Error Insight with the compiler…',
+     'Compare Error Insight with the compiler after a build (status field)'));
 
 { TAtlasBuildTexts }
 

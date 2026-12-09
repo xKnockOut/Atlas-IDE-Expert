@@ -32,8 +32,9 @@ type
     procedure Write(const ALines: TArray<string>);
     /// <summary>Vollständig bauen; False mit AReason, wenn nicht gebaut wird, sonst kommt ADone.</summary>
     function Build(const ADone: TAtlasMutationBuilt; out AReason: string): Boolean;
-    /// <summary>Test-EXE AExecutable ausführen; ADone kommt im Hauptthread.</summary>
-    procedure Run(const AExecutable: string; const ADone: TAtlasMutationRan);
+    /// <summary>Test-EXE AExecutable ausführen, nur mit den Tests ATests (Namen für --run, #2399; nil = alle); ADone
+    /// kommt im Hauptthread.</summary>
+    procedure Run(const AExecutable: string; const ATests: TArray<string>; const ADone: TAtlasMutationRan);
     /// <summary>Schließen; auch nach gescheitertem Open. Wirft bei Fehler, der Ablauf meldet ihn.</summary>
     procedure Close;
   end;

@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 32 |
+| [Packages und Tests](#gruppe-packages) | 33 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -477,6 +477,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`search-path-invalid`](#search-path-invalid) | Ungültiger Suchpfad | Code Smell | Hinweis |
 | [`project-unit-not-listed`](#project-unit-not-listed) | Projekt-Unit nicht eingetragen | Code Smell | Warnung |
 | [`project-unit-orphan`](#project-unit-orphan) | Verwaiste Unit im Projektordner | Code Smell | Hinweis |
+| [`sbom-component-incomplete`](#sbom-component-incomplete) | Bibliothek ohne Version oder Lizenz in der Stückliste | Code Smell | Hinweis |
 | [`project-source-layout`](#project-source-layout) | Projektquelle nicht so aufgebaut, wie die IDE sie erwartet | Code Smell | Hinweis |
 | [`project-form-comment`](#project-form-comment) | Formular-Kommentar eines Projekteintrags fehlt oder stimmt nicht | Code Smell | Warnung |
 | [`memory-manager-not-first`](#memory-manager-not-first) | Speichermanager nicht als erste Unit der .dpr | Bug | Warnung |
@@ -3649,6 +3650,40 @@ Kasse/
 // AlteDruckroutinen.pas deleted, moved out of the project folder or added to ignore
 ```
 
+<a id="sbom-component-incomplete"></a>
+### sbom-component-incomplete
+
+**Bibliothek ohne Version oder Lizenz in der Stückliste** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine Bibliothek, die das Programm einbindet und die außerhalb der Projektordner und der Delphi-Installation liegt, hat in der Stückliste (--sbom, get_sbom) keine Version oder keine Lizenz: weder erkannt (Version aus Git-Tag oder Commit, Lizenz aus LICENSE oder COPYING durch Textvergleich) noch unter sbom.components in atlas.json eingetragen. Ohne beides nennt die Stückliste die Bibliothek ohne Version oder Lizenz; das darf eine Stückliste für den EU Cyber Resilience Act und die BSI TR-03183-2 nicht offenlassen. Gemeldet am Eintrag der .dpr, über den das Programm eine Unit der Bibliothek zuerst erreicht; die Meldung nennt die Bibliothek, ihren Ordner, die verwendeten Units und die gefundene Lizenz. Schnellkorrektur: In atlas.json ergänzen legt unter sbom.components einen Eintrag mit den erkannten Werten an; was fehlt, bleibt leer zum Ausfüllen. Läuft projektweit (--check, Hintergrundprüfung), sobald die Projektgruppe indiziert ist, nicht beim Tippen. Units des Projekts, der Projektgruppe und der Delphi-Installation zählen nicht.
+
+Mit Treffer:
+
+```pascal
+// Kasse.dpr: ZeosLib (C:\\Komponenten\\zeoslib) has no version, license found: LGPL-2.1 (COPYING)
+uses
+  ZDbcIntfs,
+  Haupt in 'Haupt.pas' {frmHaupt};
+```
+
+Richtig:
+
+```pascal
+// atlas.json
+{
+  "sbom": {
+    "components": [
+      {
+        "match": "C:\\\\Komponenten\\\\zeoslib",
+        "name": "ZeosLib",
+        "version": "7.3.5",
+        "license": "LGPL-2.1-only"
+      }
+    ]
+  }
+}
+```
+
 <a id="project-source-layout"></a>
 ### project-source-layout
 
@@ -5555,7 +5590,7 @@ end;
 
 **DUnitX-Test ohne Assert** · Code Smell · Hinweis · Gruppe Packages und Tests
 
-Eine [Test]- oder [TestCase]-Methode, die keine Prüfung aufruft, weder selbst noch über ihre lokalen Routinen, Methoden derselben Klasse, Routinen der Unit oder freie Routinen anderer Units, die der Symbolindex kennt (AssertTextPair aus einer gemeinsamen Testunit): Sie ist immer grün. Als Prüfung zählen Aufrufe nach assertPatterns (Vorgabe Assert.*, WillRaise*, Check*), System.Assert, TProperty.Check (Atlas.Testing.Properties) und Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit [WillRaise] oder [Ignore] bleiben still. Sicherheit hoch. Korrekturen: Assert.Pass als Platzhalter einfügen oder zur Methode springen.
+Eine [Test]- oder [TestCase]-Methode, die keine Prüfung aufruft, weder selbst noch über ihre lokalen Routinen, Methoden derselben Klasse, Routinen der Unit oder freie Routinen anderer Units, die der Symbolindex kennt (AssertTextPair aus einer gemeinsamen Testunit): Sie ist immer grün. Als Prüfung zählen Aufrufe nach assertPatterns (Vorgabe Assert.*, WillRaise*, Check*), System.Assert und Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit [WillRaise] oder [Ignore] bleiben still. Sicherheit hoch. Korrekturen: Assert.Pass als Platzhalter einfügen oder zur Methode springen.
 
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|

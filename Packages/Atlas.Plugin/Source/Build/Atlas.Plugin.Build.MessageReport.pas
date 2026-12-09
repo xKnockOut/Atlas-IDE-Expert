@@ -67,6 +67,16 @@ uses
   Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.FollowUps;
 
+const
+  cMsPerTenth = 100;
+  cMsPerSecond = 1000;
+  cSecondsPerMinute = 60;
+  cMsPerMinute = cMsPerSecond * cSecondsPerMinute;
+  /// <summary>Dauer unter einer Minute: Sekunden, Dezimalzeichen, Zehntel.</summary>
+  cSecondsFormat = '%d%s%d s';
+  /// <summary>Dauer ab einer Minute: Minuten und Sekunden.</summary>
+  cMinutesFormat = '%d:%.2d min';
+
 type
   /// <summary>Stand eines Ziels: der jüngste Build und der davor.</summary>
   TTargetState = record
@@ -373,13 +383,13 @@ begin
   begin
     AMs := 0;
   end;
-  if AMs < 60000 then
+  if AMs < cMsPerMinute then
   begin
-    Result := Format('%d%s%d s', [AMs div 1000, ADecimal, (AMs mod 1000) div 100]);
+    Result := Format(cSecondsFormat, [AMs div cMsPerSecond, ADecimal, (AMs mod cMsPerSecond) div cMsPerTenth]);
     Exit;
   end;
-  mSeconds := (AMs + 500) div 1000;
-  Result := Format('%d:%.2d min', [mSeconds div 60, mSeconds mod 60]);
+  mSeconds := (AMs + cMsPerSecond div 2) div cMsPerSecond;
+  Result := Format(cMinutesFormat, [mSeconds div cSecondsPerMinute, mSeconds mod cSecondsPerMinute]);
 end;
 
 /// <summary>Index des jüngsten Builds von AProject und ATarget vor Index ABefore; -1 ohne.</summary>

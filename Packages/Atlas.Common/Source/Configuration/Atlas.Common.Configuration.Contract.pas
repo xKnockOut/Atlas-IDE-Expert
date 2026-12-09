@@ -710,6 +710,22 @@ type
     Use: string;
   end;
 
+  /// <summary>Eintrag aus sbom.components (#3614): Angaben zu einer Bibliothek, die der Erkennung vorgehen.</summary>
+  TSbomComponentSetting = record
+    /// <summary>Maske auf den Ordner der Bibliothek wie ein Glob (* ohne Trenner, ** über Ordner, ? ein Zeichen), "/"
+    /// wie "\", ohne Groß-/Kleinschreibung; Makros wie $(BDSCatalogRepository) löst der Host vorher auf.</summary>
+    Match: string;
+    Name: string;
+    /// <summary>'' = nicht angegeben (die Erkennung gilt).</summary>
+    Version: string;
+    /// <summary>SPDX-Ausdruck in der Schreibweise der SPDX-Liste (MIT, MPL-1.1 OR LGPL-2.1-or-later); '' = nicht
+    /// angegeben.</summary>
+    License: string;
+    Supplier: string;
+    /// <summary>Package-URL (pkg:github/pyscripter/synedit@2.1.6); '' = nicht angegeben.</summary>
+    Purl: string;
+  end;
+
   /// <summary>Eigener MCP-Prompt aus mcp.customPrompts (#1357): Text mit Platzhaltern {argument} und
   /// eingebettete Inhalte aus Include.</summary>
   TMcpCustomPrompt = record
@@ -804,6 +820,15 @@ type
     /// <summary>Stufe der Prüfung vor dem Compile je Branch (build.gateByBranch, #2634) als JSON-Objekt (Text),
     /// sonst ''. Auswerten tut sie das Plugin; der Server prüft nur die Datei.</summary>
     BuildGateByBranch: string;
+    /// <summary>Angaben je Bibliothek für die Stückliste (sbom.components, #3614); Einträge des Projekts stehen vor
+    /// denen der globalen Einstellungen (die Listen werden beim Zusammensetzen der Ebenen verbunden).</summary>
+    SbomComponents: TArray<TSbomComponentSetting>;
+    /// <summary>Quelltextstand als Include-Datei (build.sourceInfo, #2628) als JSON-Objekt (Text), sonst ''. Auswerten
+    /// tut es das Plugin; der Server prüft nur die Datei.</summary>
+    BuildSourceInfo: string;
+    /// <summary>Pflichtdateien je Plattform (deployment.required, #2659) als JSON-Objekt (Text), sonst ''. Nutzen
+    /// tut sie die Bereitstellungsprüfung des Plugins über atlas.server.loadedLibraries.</summary>
+    DeploymentRequired: string;
     /// <summary>Persönliche Tracker-Verbindungen (issues.connections, #1260) als JSON-Liste (Text), sonst ''.
     /// Nutzen tut sie das Plugin; der Server prüft nur die Datei.</summary>
     IssueConnections: string;

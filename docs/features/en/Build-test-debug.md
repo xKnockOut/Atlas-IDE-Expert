@@ -32,6 +32,18 @@ Settings: `build.summary.compare`, `build.summary.sizePercent`, `build.summary.d
 
 Setting: `build.summary`
 
+### Source state as include file
+
+- with `build.sourceInfo` Atlas writes `<project>.BuildInfo.inc` next to the `.dproj` before `make` and `build` (not for background checks, syntax checks and jobs of AI assistants; name in `build.sourceInfo.file`) (#2628)
+- constants: `cBuildVcs`, `cBuildCommit` (short Git commit or SVN revision), `cBuildBranch`, `cBuildDirty` (changed files), `cBuildDate` (UTC, ISO 8601), `cBuildConfig`, `cBuildPlatform`; the program includes the file with `{$I Project.BuildInfo.inc}` in the info dialog or a crash report
+- `make` writes only when the state changed (nothing is recompiled for the date alone), `build` always; without version control the texts are empty and `cBuildDirty` is False
+- `build.sourceInfo.versionKey` (for example `Comments`) carries “branch commit” for the build in the version information of the EXE and is reset afterwards; `build.sourceInfo.incrementBuild` raises the build number with every build (#532)
+- the command *Create BuildInfo.inc* writes the file at once and names the line to include it
+- the object `build.sourceInfo` in the `atlas.json` of the project (`enabled`, `file`, `versionKey`, `incrementBuild`) overrides the personal settings for this project
+- the crash and leak report of the debugger (*Paste crash or leak report …*) names commit, branch, date, configuration and platform from the file of the last build
+
+Settings: `build.sourceInfo`, `build.sourceInfo.file`, `build.sourceInfo.versionKey`, `build.sourceInfo.incrementBuild`
+
 ### Without a command-line compiler (Starter, Community)
 
 - At startup Atlas looks for `dcc32.exe` or `dcc64.exe` in the installation folder (#1822); RAD Studio Starter and, depending on the version, Community have no command-line compiler
@@ -110,12 +122,36 @@ Settings: `refactoring.missingUnit`
   - in a team as the object `build.gateByBranch` in the `atlas.json` of the project; it replaces the personal mapping
   - the Atlas status field shows "Gate: block (main)" while a mapping applies; a click opens the setting
   - the compile never waits for git or svn: the branch comes from the project summary, which is kept fresh in the background
+- **Build once anyway:** when the check or the release guard blocks a build (`build.gate` = block), Atlas asks after the cancel in the dialog "Build blocked" (`build.gateOverride`, on by default).
+  - the dialog names the kinds of findings ("metric-method-length (2), unused-uses (1)") and asks for a reason; "Build once anyway" stays disabled without one
+  - "Build once anyway" starts the same build again without a cancel; the gate stays on, the next build checks again
+  - "Show findings" opens the Atlas group of the messages window, the build stays cancelled
+  - the note (with the reason) goes to the messages window and to the project summary (section `gate`: time, branch, commit, kinds of findings, reason; the last ten), to the log without the reason
+  - jobs without a user (Claude Code, quick actions) get no dialog, the cancel stays
+  - the dialog replaces the silent override within 10 s; without the setting it works as before
 
-Settings: `build.gate`, `build.gateByBranch`
+Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
 
 ### Release build guard
 
 - Checks the project options before a release build (DEBUG symbol, debug information, …)
+- Optimization (expected on), “Use debug DCUs” (expected off) and “Link with runtime packages” (expected as in Debug, can be set to off or on; message e.g. “Runtime packages are on, in Debug off”)
+- Units for development only in the `uses` of the `.dpr` without `{$IFDEF DEBUG}` (also `{$IFNDEF RELEASE}`): `TestInsight.*` by default, masks with `*` in `build.releaseDebugUnits`; `FastMM4` only when `FullDebugMode` is among the conditional symbols of the release configuration; the message jumps to the line in the `.dpr`
+- Every check can be switched off individually in the “Release build” area; with `build.gate` = block the new findings cancel the build like the others
+- `versionMatches`: the version of the project options against the version the program carries: a text constant (`build.releaseVersionSource = App.Version.cProduct`, text literals also with `+`) or the tag at HEAD (`tag`; Git: state of the last version control query, SVN: path `tags/2.2.1`); the parts both have are compared (`2.4.0` matches `2.4.0.17`). Without a source, or when it cannot be determined, Atlas checks nothing and says so once per session
+- `dpiAware`: the program carries a manifest that does not declare PerMonitorV2 (the IDE template with the DPI mode from the project options, or an own manifest); packages and programs without a manifest are not reported
+- `mapFile`: the map file is not detailed (target `publics`: not at least publics); crash reports and `resolve_address` cannot resolve addresses otherwise
+
+### SDK and deployment before the build
+
+- Two steps before the compile for platforms other than Win32 and Win64 (`buildPipeline.sdkCheck`, `buildPipeline.deploymentCheck`)
+- SDK: no SDK set up for the platform, none assigned as the default, or its folder is missing; when the IDE gives no answer (Starter edition) Atlas reports nothing. The level is that of `build.gate` (also per branch, `build.gateByBranch`)
+- Deployment: libraries the source loads at runtime (`external` declarations, `LoadLibrary` with a literal, FireDAC driver units) and the files from `deployment.required` in `atlas.json` against the Deployment Manager files in the `.dproj` (`sqlite3` matches `sqlite3.dll`, `libfoo.so.1` matches `libfoo.so`); the check needs the running server and reads only names that appear as a literal in the source. Own level `buildPipeline.deploymentCheck` (off, warn, block; default warn)
+- Under Windows after the build: the same files next to the EXE; nothing is left to cancel, the message is enough
+- One message per finding with rule ID (`delivery-sdk`, `delivery-files`), a location in the source to jump to and a hint where to change it; at level block the build is cancelled, overridable once like the other checks
+- The deployment files come from the `.dproj` on disk: changes in the Deployment Manager are seen after saving
+
+Settings: `buildPipeline.sdkCheck`, `buildPipeline.deploymentCheck`
 
 ### Build once on opening
 
@@ -195,6 +231,17 @@ With many warnings the IDE message view is hard to read. The window shows the me
 - History: per build time, target, duration, result and the number of errors, warnings and hints, the last 20 builds per project (up to 8 projects). Atlas keeps the messages themselves only for the last two builds of each target
 - The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
 - Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own
+
+### Detect false Error Insight messages (#567)
+
+The built-in Error Insight of the IDE sometimes reports errors the compiler does not know (red squiggles under valid code, especially in large projects, with generics or include files). After a build Atlas compares them with the compiler and shows which errors of Error Insight are not confirmed.
+
+- When: If a compiler run ends without errors (a build by the user or the check in the background after saving, #548), Atlas reads the errors of Error Insight in the open files of the project and compares them with the messages of the compiler. An Error Insight error counts as confirmed if the compiler reports an error in the same file and line. Where the compiler has no error, the Error Insight error stands as unconfirmed
+- Where: The status bar shows "Error Insight: n unconfirmed"; a click (or the command `Atlas.ErrorInsightCheck`, Atlas menu › Build › Compare Error Insight with the compiler…) opens the list with file, line and message; double-click, Enter or "Go to place" jumps to the editor. Without unconfirmed errors the field stays away
+- If the run ends with errors, Atlas does not judge: the compiler has not seen all files then, an Error Insight error in an untouched file would be no proof
+- The one-time offer: on the first finding Atlas shows the dialog once by itself and offers to switch the built-in Error Insight off, with the reason that the compiler message is reliable and Atlas provides its own check of the source. The switch only changes the value of the IDE (value "Error Insight" of the IDE in the registry), takes effect at the next start of the IDE and can be reverted at any time in the same dialog (or through the command). After that Atlas does not ask by itself again (marker `build.errorInsightOffered`, not visible in the options)
+- Readability of Error Insight: Atlas reads it like the window "Atlas check" (source "IDE", Open Tools API `IOTAModuleErrors`). If the source is switched off (`problems.ideErrors`) or the IDE answers too slowly, Atlas shows no number; the command then explains that Atlas cannot read the messages and still offers the switch
+- Setting `build.errorInsightCheck` (options › Compiler, default on): off = no comparison, no status field, no offer, and the command disappears
 
 ### Build tool for Claude Code
 
@@ -296,6 +343,9 @@ Settings: `tests.compare`, `tests.compare.format`
 - **Branch coverage (#2617, `tests.coverage.branches`)**: Next to the bar, the gutter shows which side of a condition never ran. For every `if`, `case`, `while` and `repeat`, Atlas determines the targets from the syntax tree (first statement of the `then` and `else` branch or of the statement after it, each `case` branch and `else`, the loop body) and derives from the line report whether the target's line ran. A **half-filled** mark on the line of the condition says “then branch”, “else branch” or “loop body never reached in tests”; a **hollow** mark on a `case` branch says that branch never ran. The tooltip names the side and warns, as for line coverage, when the source was saved after the report.
 - The derivation only reports what can be said for sure: if the targets are on the same line as the condition (`if … then Exit;`), the mark stays off instead of reporting wrongly. If the condition itself never ran, the red line already shows it. Short-circuit expressions (`A and B`) per sub-condition and branch counters from a measuring run of their own come later.
 - A new run overwrites the report: Atlas reads it again on the next switch or after a typing pause. “Hide test coverage” forgets it.
+- **Changed code without a test (#2405)**: The command “Changed code without a test” (command palette, `Atlas.ShowPatchCoverage`, visible with `tests.coverage`) answers before the commit whether a test ran the lines you just changed (like Codecov's “patch coverage”). The server (new request `atlas/changedLines`, Git and SVN as with `--changed`) reports the changed lines of the new version per source file; Atlas intersects them with the loaded report. Only lines with code count (comments, blank lines and an `end;` without code are not in the report); deleted lines do not count, a moved block counts at its new place. The message view shows the summary (“Changed code against main: 41 lines in 3 units, 33 covered (80 %)”) and a line per unit with the uncovered line ranges; a click jumps to the first gap. Files the report does not know are named and do not count towards the percentage.
+- What counts as “changed” is chosen by `problems.newCode.base`: `branch` (default) everything since the branch point from the main branch `main`, `uncommitted` only what is not yet committed, `days` everything of the last `problems.newCode.days` days (default 30); uncommitted changes count with `branch` and `days`. SVN has no branch point: with `branch` the uncommitted changes apply there, and the output says so. “New code only” in the Atlas check (#2374) will use the same choice.
+- If a changed file was saved after the report, “Coverage out of date” appears: the lines in the report may no longer match. Atlas does not run coverage itself; the message says to run the tests with coverage again and to reload the report with “Load test coverage …”.
 - Example (test program with a detailed map file; full paths for `-e` and `-m`, `-ife` before `-u` for unit names with dots):
 
   ```
@@ -311,9 +361,12 @@ A mutation run checks whether the tests notice faults in the code at all: Atlas 
 - First the tests run against the unchanged copy; if they already fail, the run stops. Then for every mutant: build, run the tests with a time limit. A failing test (or a crash, or the time limit) **kills** the mutant, all green means it **survived**; mutants that do not compile or cannot be applied do not count.
 - If the environment ends the run after the tests without mutation (build refused because the debugger or another build is running; no test executable; copy not writable), everything checked so far counts as after "Cancel mutation run". A test executable that cannot be started kills no mutant; it ends the run.
 - The Messages view lists the outcome of every mutant, at the end the totals and the mutation score, and a clickable line for every surviving mutant.
+- **Only the reaching tests per mutant** (#2399): before the run Atlas asks which tests reach the mutated methods (“tested by”, depth of at least 3, private methods included) and starts the test executable for each mutant with those tests only (`--run`). The line for each mutant names the number of tests and fixtures that ran (“14 tests (2 fixtures)”). If no test reaches the method, the mutant is neither built nor run and counts as **no coverage**: it counts as not killed in the mutation score, the gutter shows it red, and “Mutation-test changed methods” takes such methods up again later because a new test can reach them. If no mutant of a method is reachable, the run without mutation and the shadow project are skipped as well. A closing line gives the duration and the estimated time saved.
+- When in doubt all tests run (better too many than too few): a routine the answer does not know (local routines count with the outer method, destructors are missing), an answer that hit a limit (time, number of places), a loaded coverage report that shows hits in the method although the mapping found no test, and too many names for a command line. The run without mutation always takes all tests. With `tests.mutation.tests` = `all` all tests always run as before.
 - The gutter shows a dot on every line with mutants: green all killed, red one survived, grey not rated; the tooltip names original, replacement and the killing test. Results are stored in `.atlas-local\mutation\results.json` of the test project and stay valid as long as the method is unchanged (indentation and comments do not count). Hide them per file or everywhere from the gutter context menu.
+- **Suggest a test for a surviving mutant** (#2406): “Suggest a test for the surviving mutant …” (context menu of the line, command palette) takes the mutant of the line that survived – if there is none, one without coverage – and asks the server for values for which the original and the mutant decide differently (`>=` by `>`: a value exactly on the bound; `=` by `<>`: one hit, one miss; `and` by `or`: one side true and false each; `not` removed: both sides; `+` by `-`: operand not 0; `Inc` by `Dec`: step not 0). The window is the one of the boundary cases (preview, name, expected); a `[TestCase]` is added to the test unit. If no value can be found (a field or constant as operand, statement removed, number changed), Atlas gives a scaffold with neutral values and says why in the window. After adding, Atlas saves the test unit and checks the routine again; the dot in the gutter changes once a test kills the mutant. The expected value stays open or comes from “Today’s result”.
 
-Settings: `tests.mutation` (off), `tests.mutation.timeoutSec` (60), `tests.mutation.operators` (empty = all)
+Settings: `tests.mutation` (off), `tests.mutation.timeoutSec` (60), `tests.mutation.operators` (empty = all), `tests.mutation.tests` (`reaching` = only the reaching tests, `all` = all), `tests.mutation.suggest` (on; the command “Suggest a test for the surviving mutant”)
 
 ### Approval files for tests (#1881)
 For exports, reports, generated code or JSON a test checks the result against a stored file instead of one assert per line (“approval”). The helper unit `Atlas.Testing.Approval` ships in `Setup\Vorlagen` (MIT licence, RTL and DUnitX only); copy it into the test project or add its folder to the search path. Example: [approval-tests.pas](../../Beispiele/approval-tests.pas).

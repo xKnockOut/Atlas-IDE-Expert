@@ -11,6 +11,9 @@
 //   „// heutiges Verhalten, nicht geprüft“ darüber. Dann baut Atlas das Testprojekt, führt die Fälle aus und
 //   trägt im nächsten gemeldeten Lauf (Haken Remember vor den übrigen Haken von OnReported) die erhaltenen Werte
 //   über die TestCase-Tabelle (atlas.server.testCases, #1879) ein, wieder ein Rückgängig-Schritt.
+// - Testvorschlag zu einer überlebenden Mutante (#2406): OpenForMutant fragt atlas.server.mutantCases statt der
+//   Grenzfälle, zeigt dasselbe Fenster (mit der Stelle als Titel und dem Hinweis) und übernimmt wie oben; sobald der
+//   Test mit seiner Erwartung im Puffer steht, ruft es den Haken ARecheck mit der Datei der Testunit.
 // Antworten des Servers erreichen das Objekt nur, solange das Modul es hält (Scope von RunServerCommandAsync).
 
 interface
@@ -45,6 +48,8 @@ type
     FUri: string;
     FLine: Integer;
     FToday: TToday;
+    /// <summary>Haken nach dem Anlegen eines Tests zur Mutante (#2406); nil sonst.</summary>
+    FRecheck: TProc<string>;
     function Ask(const ACommand, AArgumentsJson: string; const ADone: TProc<string>): Boolean;
     class function TodayLocked: Boolean; static;
     procedure Show(const ASuggestion: TAtlasBoundarySuggestion);
@@ -54,6 +59,7 @@ type
     procedure StartToday(const AApplied: TAtlasBoundaryApplied; const AOpen: TArray<Boolean>);
     procedure FillToday(const AToday: TToday; const ARun: TTestRunResult);
     procedure TodayTable(const AToday: TToday; const ARun: TTestRunResult; const ATable: TAtlasTestCaseTable);
+    procedure Recheck(const ATestUri: string);
   public
     /// <summary>AScope und ATests gehören dem Modul und leben länger; ANext ist der bisherige Haken OnReported.
     /// </summary>
@@ -64,6 +70,11 @@ type
     procedure OpenAtCursor;
     /// <summary>Grenzfälle der Routine an ALine (0-basiert) der Datei AFileName.</summary>
     procedure OpenAt(const AFileName: string; ALine: Integer);
+    /// <summary>Testvorschlag zu einer überlebenden Mutante an ALine (0-basiert) der Datei AFileName (#2406);
+    /// AArgumentsJson sind die Argumente von atlas.server.mutantCases. ARecheck bekommt die Datei der Testunit,
+    /// sobald der Test dort steht.</summary>
+    procedure OpenForMutant(const AFileName: string; ALine: Integer; const AArgumentsJson: string;
+      const ARecheck: TProc<string>);
     /// <summary>Haken OnReported: heutiges Ergebnis eintragen, dann an ANext weiter.</summary>
     procedure Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
   end;
@@ -86,6 +97,8 @@ uses
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Contract.Dialogs,
   Atlas.IDE.Tests.Testing.Texts,
+  Atlas.IDE.Tests.Testing.MutantSuggest,
+  Atlas.IDE.Tests.Testing.MutantSuggestTexts,
   Atlas.IDE.Tests.Testing.CaseTable;
 
 { TAtlasIdeBoundaryCases }
@@ -186,6 +199,22 @@ begin
   if AToday then
   begin
     StartToday(mApplied, TAtlasBoundaryCases.OpenCases(ACases));
+  end
+  else
+  begin
+    Recheck(mApplied.Uri);
+  end;
+end;
+
+procedure TAtlasIdeBoundaryCases.Recheck(const ATestUri: string);
+var
+  mRecheck: TProc<string>;
+begin
+  mRecheck := FRecheck;
+  FRecheck := nil;
+  if Assigned(mRecheck) then
+  begin
+    mRecheck(TLspUris.ToPath(ATestUri));
   end;
 end;
 
@@ -216,6 +245,7 @@ var
   mSelf: TAtlasIdeBoundaryCases;
   mRows: TArray<TAtlasTestCaseRow>;
   mFilled, mCount: Integer;
+  mUri: string;
 begin
   mRows := TAtlasBoundaryCases.TodayRows(ATable, AToday.Open, ARun, mFilled);
   if mFilled = 0 then
@@ -225,6 +255,7 @@ begin
   end;
   mSelf := Self;
   mCount := Length(AToday.Open);
+  mUri := ATable.Uri;
   Ask(TAtlasTestCaseTables.cCommand, TAtlasTestCaseTables.ProposalJson(ATable.Uri, ATable.MethodLine, mRows),
     procedure(AAnswer: string)
     var
@@ -237,6 +268,7 @@ begin
       else if mSelf.WriteEdit(mProposal.EditJson) then
       begin
         mSelf.FTests.Say(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsBoundaryTodayDone, [mFilled, mCount]));
+        mSelf.Recheck(mUri);
       end;
     end);
 end;
@@ -335,6 +367,7 @@ begin
   begin
     Exit;
   end;
+  FRecheck := nil;
   FUri := TLspUris.FromPath(AFileName);
   FLine := ALine;
   mSelf := Self;
@@ -353,6 +386,38 @@ begin
     end) then
   begin
     FTests.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBoundaryNoServer));
+  end;
+end;
+
+procedure TAtlasIdeBoundaryCases.OpenForMutant(const AFileName: string; ALine: Integer;
+  const AArgumentsJson: string; const ARecheck: TProc<string>);
+var
+  mSelf: TAtlasIdeBoundaryCases;
+begin
+  if FShowing then
+  begin
+    Exit;
+  end;
+  FRecheck := ARecheck;
+  FUri := TLspUris.FromPath(AFileName);
+  FLine := ALine;
+  mSelf := Self;
+  if not Ask(TAtlasMutantSuggest.cCommand, AArgumentsJson,
+    procedure(AAnswer: string)
+    var
+      mSuggestion: TAtlasBoundarySuggestion;
+    begin
+      if not TAtlasMutantSuggest.Parse(AAnswer, mSuggestion) then
+      begin
+        mSelf.FRecheck := nil;
+        mSelf.FTests.Say(TAtlasMutantSuggestStrings.Fmt(TAtlasMutantSuggestTextId.Gone, [ALine + 1]));
+        Exit;
+      end;
+      mSelf.Show(mSuggestion);
+    end) then
+  begin
+    FRecheck := nil;
+    FTests.Say(TAtlasMutantSuggestStrings.Text(TAtlasMutantSuggestTextId.NoServer));
   end;
 end;
 
