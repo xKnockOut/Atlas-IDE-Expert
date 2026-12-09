@@ -42,6 +42,7 @@ uses
   Atlas.Plugin.ActivityBar.Layout in '..\Packages\Atlas.Plugin\Source\ActivityBar\Atlas.Plugin.ActivityBar.Layout.pas',
   Atlas.Plugin.Build.Contract in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.pas',
   Atlas.Plugin.Build.Events in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Events.pas',
+  Atlas.Plugin.Build.GateBranches in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.GateBranches.pas',
   Atlas.Plugin.Build.OpenBuildSettings in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.OpenBuildSettings.pas',
   Atlas.Plugin.Build.PipelineSettings in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.PipelineSettings.pas',
   Atlas.Plugin.Build.Verdict in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Verdict.pas',
