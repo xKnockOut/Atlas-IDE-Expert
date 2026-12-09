@@ -6788,6 +6788,26 @@
       "x-issue": "#2659",
       "x-parent": "buildPipeline.enabled"
     },
+    "BuildDelivery": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "buildPipeline.delivery",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Befehl „Auslieferung prüfen“ anbieten",
+      "x-captionEn": "Offer the “Check delivery” command",
+      "x-issue": "#2661",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildDeliveryChecks": {
+      "type": "string",
+      "default": "",
+      "x-key": "buildPipeline.delivery.checks",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2661",
+      "x-parent": "buildPipeline.delivery"
+    },
     "BuildDeploymentCheck": {
       "type": "string",
       "enum": [

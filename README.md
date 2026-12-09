@@ -393,9 +393,11 @@ Without Delphi, the platform-independent tests (Atlas.Text, Atlas.Common, the pl
 
 ```bash
 Tools/Linux/Test-Fpc.sh      # test units from Tools/Linux/FpcTests.txt
+Output/Linux64/FpcTests/Bin/AtlasFpcTests Atlas.Text.Json.Tests   # afterwards: only the tests of one unit
 ```
 
-The list only contains test units that pass completely under FPC. A new test unit without Windows or VCL dependencies belongs in it. Without a Delphi runner, `server.yml` reports the Delphi run as neutral; pull requests into `main` or `release/*` then fail.
+The list only contains test units that pass completely under FPC. A new test unit without Windows or VCL dependencies belongs in it.
+Units without Windows or VCL dependencies that do not run under FPC yet are named with their reason in `Tools/Linux/FpcTestsOffen.txt`. The nightly job `coverage.yml` runs the same program under Callgrind (`Tools/Linux/Measure-Coverage.sh`, about two hours), writes the line coverage per area and per unit, and fails if an area falls below its floor in `Tools/Linux/CoverageBaseline.json` (`Check-Coverage.py`); raise the floors with `python3 Tools/Linux/Check-Coverage.py <coverage-units.tsv> Tools/Linux/CoverageBaseline.json --update` after a measurement, they never go down by themselves (#3140). Without a Delphi runner, `server.yml` reports the Delphi run as neutral; pull requests into `main` or `release/*` then fail.
 
 Check scripts (also run as GitHub Actions):
 
