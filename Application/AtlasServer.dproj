@@ -98,6 +98,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DataBinding.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.Statements.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.VariantNull.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DeadCode.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DebugDisplay.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Declarations.pas"/>

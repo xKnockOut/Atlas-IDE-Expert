@@ -16,11 +16,15 @@ type
   public
     /// <summary>Legt die Stub-Units in AIndex an (Pfade unter C:\BDS\source).</summary>
     class procedure AddTo(const AIndex: ISymbolIndex); static;
+    /// <summary>Neuer Index aus den Quelltexten AUnits (je eine Unit, "unit X;" am Anfang); Pfad C:\BDS\source\X.pas.
+    /// </summary>
+    class function FromUnits(const AUnits: array of string): ISymbolIndex; static;
   end;
 
 implementation
 
 uses
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor;
 
 { TRtlStubs }
@@ -61,6 +65,18 @@ begin
     '  TObjectStack<T: class> = class(TStack<T>)'#10'  end;'#10'  TObjectQueue<T: class> = class(TQueue<T>)'#10 +
     '  end;'#10 +
     'implementation'#10'end.', 'C:\BDS\source\System.Generics.Collections.pas', nil));
+end;
+
+class function TRtlStubs.FromUnits(const AUnits: array of string): ISymbolIndex;
+var
+  mText: string;
+begin
+  Result := TSymbolIndex.Create;
+  for mText in AUnits do
+  begin
+    Result.AddUnit(TIndexExtractor.ExtractText(mText, 'C:\BDS\source\' + Copy(mText, 6, Pos(';', mText) - 6) + '.pas',
+      nil));
+  end;
 end;
 
 end.
