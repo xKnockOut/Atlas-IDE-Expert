@@ -45,6 +45,7 @@ uses
   Atlas.Plugin.Build.GateBranches in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.GateBranches.pas',
   Atlas.Plugin.Build.OpenBuildSettings in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.OpenBuildSettings.pas',
   Atlas.Plugin.Build.PipelineSettings in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.PipelineSettings.pas',
+  Atlas.Plugin.Build.Steps in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Steps.pas',
   Atlas.Plugin.Build.Verdict in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Verdict.pas',
   Atlas.Plugin.Diagnostics.BugReport in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.BugReport.pas',
   Atlas.Plugin.Diagnostics.Contract in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.pas',

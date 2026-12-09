@@ -79,6 +79,10 @@ type
     /// <summary>Spaltennamen der ersten SELECT-Liste in ASql: Aliasname, sonst der letzte Teil von
     /// "T.Spalte"; Ausdrücke ohne Alias entfallen. AStar: Die Liste enthält * oder T.*.</summary>
     class function SelectColumns(const ASql: string; out AStar: Boolean): TArray<string>; static;
+    /// <summary>Spaltennamen der ersten SELECT-Liste, wenn sie sicher feststehen (#3399): Die Anweisung beginnt mit
+    /// SELECT, ist eine einzige, hat weder Makros (&amp;Name, !Name) noch Escape-Folgen ({fn …}), kein * und keinen Eintrag
+    /// ohne Namen oder Alias. Sonst False: Der Name einer Spalte ohne Alias hängt vom Datenbanksystem ab.</summary>
+    class function SelectedColumns(const ASql: string; out AColumns: TArray<string>): Boolean; static;
     /// <summary>Namen für ADataSet aus der Formulardatei, ohne Doppelte. ASql ist die SQL-Anweisung der
     /// Datenmenge ('' ohne). AFound: Die Datenmenge steht in der Formulardatei.</summary>
     class function FromForm(const AFormText, ADataSet: string; AKind: TDataNameKind; out ASql: string;
@@ -602,6 +606,103 @@ begin
     Inc(mIndex);
   end;
   AddColumn(Result, mItem, AStar);
+end;
+
+/// <summary>Steht in der Anweisung eine Makro- oder Escape-Folge des Treibers (&amp;Name, !Name, {fn …})?</summary>
+function HasDriverSyntax(const ATokens: TSqlTokens): Boolean;
+var
+  mIndex: Integer;
+  mFollowedByName: Boolean;
+begin
+  Result := False;
+  for mIndex := 0 to High(ATokens) do
+  begin
+    mFollowedByName := (mIndex < High(ATokens)) and IsName(ATokens[mIndex + 1]);
+    if ATokens[mIndex].IsSymbol('{') or ((ATokens[mIndex].IsSymbol('&') or ATokens[mIndex].IsSymbol('!')) and
+      mFollowedByName) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>Folgt hinter einem ";" noch etwas? Dann gibt es mehr als eine Anweisung.</summary>
+function HasSecondStatement(const ATokens: TSqlTokens): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to High(ATokens) - 1 do
+  begin
+    Result := Result or ATokens[mIndex].IsSymbol(';');
+  end;
+end;
+
+/// <summary>Die Einträge der ersten SELECT-Liste, getrennt an Kommas außerhalb von Klammern.</summary>
+function ListItems(const ATokens: TSqlTokens): TArray<TSqlTokens>;
+var
+  mIndex, mDepth: Integer;
+  mItem: TSqlTokens;
+begin
+  Result := nil;
+  mItem := nil;
+  mDepth := 0;
+  mIndex := ListStart(ATokens);
+  while (mIndex <= High(ATokens)) and ((mDepth <> 0) or not IsListEnd(ATokens[mIndex])) do
+  begin
+    if (mDepth = 0) and ATokens[mIndex].IsSymbol(',') then
+    begin
+      Result := Result + [mItem];
+      mItem := nil;
+    end
+    else
+    begin
+      mDepth := mDepth + DepthChange(ATokens[mIndex]);
+      mItem := mItem + [ATokens[mIndex]];
+    end;
+    Inc(mIndex);
+  end;
+  Result := Result + [mItem];
+end;
+
+/// <summary>Name des Eintrags AItem, wenn er sicher feststeht: ein Alias oder eine Spalte "T.Spalte", kein *, keine
+/// Sortierfolge (COLLATE) und kein DISTINCT ON.</summary>
+function SureColumnName(const AItem: TSqlTokens; out AName: string): Boolean;
+var
+  mStar: Boolean;
+  mToken: TSqlToken;
+begin
+  AName := ColumnName(AItem, mStar);
+  Result := (AName <> '') and not mStar and not AItem[0].IsWord('on');
+  for mToken in AItem do
+  begin
+    Result := Result and not mToken.IsWord('collate');
+  end;
+end;
+
+class function TDataFieldNames.SelectedColumns(const ASql: string; out AColumns: TArray<string>): Boolean;
+var
+  mTokens: TSqlTokens;
+  mItem: TSqlTokens;
+  mName: string;
+begin
+  AColumns := nil;
+  mTokens := Tokenize(ASql);
+  Result := (Length(mTokens) > 0) and mTokens[0].IsWord('select') and not HasDriverSyntax(mTokens) and
+    not HasSecondStatement(mTokens);
+  if not Result then
+  begin
+    Exit;
+  end;
+  for mItem in ListItems(mTokens) do
+  begin
+    Result := Result and (Length(mItem) > 0) and SureColumnName(mItem, mName);
+    if Result and (IndexText(mName, AColumns) < 0) then
+    begin
+      AColumns := AColumns + [mName];
+    end;
+  end;
+  Result := Result and (Length(AColumns) > 0);
 end;
 
 function FindObject(AObject: TDfmObject; const AName: string): TDfmObject;

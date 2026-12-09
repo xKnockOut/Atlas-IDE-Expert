@@ -99,6 +99,9 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.Statements.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.VariantNull.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.SqlTracking.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ConstantStrings.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Database.FieldNames.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DeadCode.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.DebugDisplay.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Declarations.pas"/>
@@ -248,6 +251,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.AssertPass.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.CategoryRequired.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.FixedSleep.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.WillRaise.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PowerArguments.pas"/>
@@ -258,6 +262,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.EqualsCount.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.Facts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.NegativeCheck.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Lists.IndexOfUnchecked.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.Asserts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.Attributes.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Testing.LeakMonitor.pas"/>

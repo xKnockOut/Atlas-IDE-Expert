@@ -8,10 +8,10 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 99 |
+| [Fehler finden](#gruppe-find-bugs) | 100 |
 | [Exceptions](#gruppe-exceptions) | 8 |
 | [Threads](#gruppe-threads) | 18 |
-| [Datenbank](#gruppe-database) | 6 |
+| [Datenbank](#gruppe-database) | 7 |
 | [Compiler vorab](#gruppe-compiler) | 101 |
 | [Robustheit und Muster](#gruppe-robustness) | 15 |
 | [Migration](#gruppe-migration) | 6 |
@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 15 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 30 |
+| [Packages und Tests](#gruppe-packages) | 31 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -125,6 +125,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`index-beyond-known-count`](#index-beyond-known-count) | Index hinter der bekannten Anzahl einer Liste | Bug | Fehler |
 | [`index-equals-count`](#index-equals-count) | Index gleich Count oder Length | Bug | Fehler |
 | [`access-after-negative-check`](#access-after-negative-check) | Zugriff im Zweig, der Leere oder fehlenden Schlüssel bewiesen hat | Bug | Fehler |
+| [`indexof-result-unchecked`](#indexof-result-unchecked) | IndexOf-Ergebnis ungeprüft als Index | Bug | Warnung |
 | [`ignored-result`](#ignored-result) | Ergebnis einer Funktion ohne Seiteneffekte verworfen | Bug | Warnung |
 | [`virtual-call-in-constructor`](#virtual-call-in-constructor) | Virtuelle Methode im Konstruktor liest ein Feld, das der Nachfahr später setzt | Bug | Warnung |
 | [`class-reference-nonvirtual-constructor`](#class-reference-nonvirtual-constructor) | Konstruktor über Klassenreferenz nicht virtuell | Bug | Warnung |
@@ -175,6 +176,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dataset-loop-without-next`](#dataset-loop-without-next) | Datenmengen-Schleife ohne Next | Bug | Fehler |
 | [`dataset-edit-without-post`](#dataset-edit-without-post) | Edit oder Append ohne Post | Bug | Warnung |
 | [`variant-null-to-scalar`](#variant-null-to-scalar) | Variant-Wert eines Datenbankfelds ohne Null-Prüfung an einen skalaren Typ | Bug | Warnung |
+| [`fieldbyname-not-selected`](#fieldbyname-not-selected) | Feldname steht nicht in der SELECT-Liste der Datenmenge | Bug | Fehler |
 | [`transaction-without-rollback`](#transaction-without-rollback) | Transaktion ohne Rollback | Bug | Warnung |
 | [`sql-write-without-where`](#sql-write-without-where) | UPDATE oder DELETE ohne WHERE | Bug | Warnung |
 | [`sql-select-star`](#sql-select-star) | SELECT * im Code | Code Smell | Hinweis |
@@ -497,6 +499,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-assert-pass`](#dunitx-assert-pass) | Assert.Pass verfälscht die Leckmessung | Code Smell | Hinweis |
 | [`dunitx-willraise-any`](#dunitx-willraise-any) | Erwartete Ausnahme ohne Klasse | Code Smell | Hinweis |
 | [`dunitx-fixed-sleep`](#dunitx-fixed-sleep) | Feste Wartezeit im Test | Code Smell | Hinweis |
+| [`dunitx-category-required`](#dunitx-category-required) | Testklasse ohne Kategorie ihres Moduls | Code Smell | Hinweis |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -6755,6 +6758,29 @@ if not qryKunde.FieldByName('Alter').IsNull then
 mName := qryKunde.FieldByName('Name').AsString;
 ```
 
+<a id="fieldbyname-not-selected"></a>
+### fieldbyname-not-selected
+
+**Feldname steht nicht in der SELECT-Liste der Datenmenge** · Bug · Fehler · Gruppe Datenbank
+
+FieldByName('X'), Fields.FieldByName('X') und FieldValues['X'] auf einer Datenmenge, deren SQL der Code sicher kennt und deren SELECT-Liste X nicht liefert, lösen zur Laufzeit EDatabaseError "Field 'X' not found" aus, oft erst, nachdem das SQL geändert und der Feldzugriff vergessen wurde. Das SQL kommt aus dem Code der Routine (SQL.Text := …, SQL.Clear und SQL.Add, Open('…') mit Literalen, Konstanten und +) oder, wenn der Code es nirgends ändert, aus der Formulardatei (SQL.Strings, CommandText). Persistente Felder der Formulardatei, auch berechnete und Lookup-Felder, zählen als vorhanden. Spaltennamen werden mit Alias (AS oder Leerzeichen), Tabellenpräfix und Anführungszeichen gelesen. Still bleibt die Regel bei *, Ausdrücken ohne Namen, Makros, mehreren Anweisungen, SQL, das sich zwischen Setzen und Zugriff ändern kann (Zweig, Schleife, try, anonyme Methode, Datenmenge oder SQL weitergereicht) und bei FindField (liefert nil). Konfidenz hoch; keine Schnellkorrektur, weil offen ist, ob das SQL oder der Feldname falsch ist.
+
+Mit Treffer:
+
+```pascal
+qryKunde.SQL.Text := 'SELECT Name, Ort FROM Kunde';
+qryKunde.Open;
+mStrasse := qryKunde.FieldByName('Strasse').AsString;
+```
+
+Richtig:
+
+```pascal
+qryKunde.SQL.Text := 'SELECT Name, Ort, Strasse FROM Kunde';
+qryKunde.Open;
+mStrasse := qryKunde.FieldByName('Strasse').AsString;
+```
+
 <a id="transaction-without-rollback"></a>
 ### transaction-without-rollback
 
@@ -9500,6 +9526,33 @@ if not ADict.ContainsKey(AName) then
   ADict.Add(AName, 1);
 ```
 
+<a id="indexof-result-unchecked"></a>
+### indexof-result-unchecked
+
+**IndexOf-Ergebnis ungeprüft als Index** · Bug · Warnung · Gruppe Fehler finden
+
+IndexOf liefert -1, wenn nichts gefunden wird. Wird das Ergebnis ohne Vergleich als Index benutzt, folgt EListError „List index out of bounds (-1)“, und zwar genau in dem seltenen Fall, in dem der Eintrag fehlt; Tests mit vorhandenem Eintrag bleiben grün. Quellen: IndexOf, IndexOfName, IndexOfObject und IndexOfItem auf TStrings, TList, TList<T> und Ableitungen (Option sources). Gemeldet wird nur innerhalb einer Routine: Das Ergebnis steht direkt als Index (X[...], X.Items[...], X.Strings[...], X.Objects[...], Delete, Exchange, Move einer Liste), oder es wird einer lokalen Variablen zugewiesen (auch var X := ...), die als Nächstes als solcher Index dient; jede andere Verwendung der Variablen gilt als Prüfung (Vergleich, Assert, Übergabe, Rechnung, neue Zuweisung), und je Suche kommt ein Befund. Felder und globale Variablen werden nicht verfolgt, weil ein Aufruf sie ändern kann. Still, wenn die Liste und der gesuchte Wert in einer Bedingung von if oder while um den Zugriff, im linken Operand von and oder or oder in einer früheren Anweisung derselben Folge vorkommen (Prüfung, Add desselben Werts), wenn der Wert aus der Liste selbst stammt (X.IndexOf(X[I])), bei unbekanntem Typ des Empfängers und bei Klassen mit eigenem IndexOf. Beweist eine Prüfung das Gegenteil (IndexOf < 0), meldet access-after-negative-check. Die Option sources ersetzt die Namen der Quellen; Namen außerhalb der Vorgabe gelten für jedes Objekt. Konfidenz hoch. Korrektur (nicht sicher; nur eine einzeilige eigene Anweisung in einem begin-end): in if X >= 0 then einschließen, bei einem direkten Aufruf mit der Suche in der Bedingung.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `sources` | string-list | `["IndexOf","IndexOfName","IndexOfObject","IndexOfItem"]` | Namen der Methoden, deren Ergebnis -1 ist, wenn nichts gefunden wird. Die Namen der Vorgabe brauchen eine Liste (TStrings, TList, TList<T>) als Empfänger; andere Namen, z. B. ein eigenes FindIndex, gelten für jedes Objekt. Ersetzt die Vorgabe; eine leere Liste schaltet die Regel ab. |
+
+Mit Treffer:
+
+```pascal
+mIndex := AList.IndexOf(AName);
+AList.Delete(mIndex);  // -1 when AName is missing
+AList.Objects[AList.IndexOf('Kopf')] := nil;
+```
+
+Richtig:
+
+```pascal
+mIndex := AList.IndexOf(AName);
+if mIndex >= 0 then
+  AList.Delete(mIndex);
+```
+
 <a id="ignored-result"></a>
 ### ignored-result
 
@@ -10389,6 +10442,36 @@ TWait.ForCondition(
     Result := mFixture.Check.Settled;
   end, 5000, 'check settles');
 mRun := mFixture.Check.Run;
+```
+
+<a id="dunitx-category-required"></a>
+### dunitx-category-required
+
+**Testklasse ohne Kategorie ihres Moduls** · Code Smell · Hinweis · Gruppe Packages und Tests
+
+Eine DUnitX-Testklasse ([TestFixture]) ohne die Kategorie ihres Moduls oder mit der Kategorie eines anderen Bereichs. Ohne Kategorie lassen sich die Tests eines Moduls nicht allein starten (--include:Atlas.IDE.Debugger). Getestete Unit ist der Name der Testunit ohne „.Tests“; hat die Testunit keinen solchen Namen, zählen die Units ihrer uses-Klausel. Die Kategorie je Unit steht in der Option categories (die erste passende Zeile gewinnt). Ohne die Option und für Units, auf die keine Zeile passt, ist die Regel stumm. Korrekturen: [Category('...')] über der Klasse einfügen bzw. die Kategorie eines anderen Bereichs ersetzen. Mehrere [Category] und kommagetrennte Namen in einer Klammer zählen zusammen.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `categories` | object-list | `[]` | Tabelle der Kategorien, ein Objekt je Zeile: units (Muster der getesteten Units mit * und ?, die erste passende Zeile gewinnt) und category (z. B. {"units": "Atlas.IDE.Debugger.*", "category": "Atlas.IDE.Debugger"}). |
+
+Mit Treffer:
+
+```pascal
+[TestFixture]
+TWatchesTests = class
+  …
+end;
+```
+
+Richtig:
+
+```pascal
+[TestFixture]
+[Category('Atlas.IDE.Debugger')]
+TWatchesTests = class
+  …
+end;
 ```
 
 <a id="dunitx-areequal-length"></a>

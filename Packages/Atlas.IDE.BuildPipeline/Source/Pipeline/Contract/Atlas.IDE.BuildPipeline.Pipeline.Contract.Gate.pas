@@ -34,6 +34,15 @@ type
 
   TAtlasGateFindings = TArray<TAtlasGateFinding>;
 
+  /// <summary>Was die Prüfung eines Laufs ergeben hat, für die Schrittübersicht (#2302). Ran = False: keine Unit
+  /// geändert, nichts geprüft.</summary>
+  TAtlasGateRunInfo = record
+    Ran: Boolean;
+    Outcome: TAtlasGateOutcome;
+    Findings: TAtlasGateFindings;
+    CheckedUnits: Integer;
+  end;
+
 implementation
 
 end.

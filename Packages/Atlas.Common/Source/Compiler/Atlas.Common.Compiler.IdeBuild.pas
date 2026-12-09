@@ -11,6 +11,9 @@
 // Laufende Compiles (#1247): Beginn und Ende je Projekt bzw. Gruppenlauf
 // ("group") ergeben Compiling; OnCompiling meldet den Wechsel, damit die
 // Projektprüfung solange pausiert. Das Ende eines Gruppenlaufs beendet alle.
+// Schritte (#2302): atlas/compileFinished trägt den Ablauf des Builds als steps (Teilnehmer vor dem Compile, dann der
+// Compile); ein Abbruch vor dem Compile kommt als atlas/compileFinished mit cancelled und reason und ersetzt den
+// letzten Build samt Meldungen.
 
 interface
 
@@ -22,6 +25,23 @@ uses
   Atlas.Common.Compiler.Contract;
 
 type
+  /// <summary>Ein Schritt im Ablauf eines Builds (#2302); Result: passed, finding, cancelled, skipped.</summary>
+  TIdeBuildStep = record
+    Id: string;
+    Name: string;
+    Result: string;
+    Text: string;
+    /// <summary>Zusatz hinter dem Namen, z. B. die Stufe „block“; '' ohne.</summary>
+    Detail: string;
+    /// <summary>Dauer in ms; -1 = nicht gemessen.</summary>
+    DurationMs: Int64;
+    /// <summary>Erste Fundstelle, Zeile und Spalte 1-basiert; '' und 0 ohne.</summary>
+    FileName: string;
+    Line: Integer;
+    Column: Integer;
+    class function Make(const AId, AName, AResult, AText: string): TIdeBuildStep; static;
+  end;
+
   TIdeBuild = record
     Known: Boolean;
     Project: string;
@@ -35,6 +55,10 @@ type
     /// <summary>Wer den Build angestoßen hat: '' = Benutzer, "mcp" = ein KI-Assistent über build_project
     /// (#261).</summary>
     RequestedBy: string;
+    /// <summary>Ein Teilnehmer vor dem Compile hat den Build abgebrochen (#2302); Reason nennt den Grund.</summary>
+    Cancelled: Boolean;
+    Reason: string;
+    Steps: TArray<TIdeBuildStep>;
   end;
 
   TIdeBuildMessagesEvent = reference to procedure(const AMessages: TArray<TCompilerMessage>);
@@ -65,6 +89,8 @@ type
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Meldungen aus den Parametern von atlas/compilerMessages, 0-basiert.</summary>
     class function ParseMessages(const AParams: TJSONValue): TArray<TCompilerMessage>; static;
+    /// <summary>Schritte aus dem Feld steps von atlas/compileFinished.</summary>
+    class function ParseSteps(const AParams: TJSONValue): TArray<TIdeBuildStep>; static;
     /// <summary>Letzter Build aus der IDE; Known = False ohne.</summary>
     function LastBuild: TIdeBuild;
     property OnMessages: TIdeBuildMessagesEvent read FOnMessages write FOnMessages;
@@ -78,6 +104,18 @@ type
   end;
 
 implementation
+
+{ TIdeBuildStep }
+
+class function TIdeBuildStep.Make(const AId, AName, AResult, AText: string): TIdeBuildStep;
+begin
+  Result := Default(TIdeBuildStep);
+  Result.Id := AId;
+  Result.Name := AName;
+  Result.Result := AResult;
+  Result.Text := AText;
+  Result.DurationMs := -1;
+end;
 
 { TIdeBuildTracker }
 
@@ -199,6 +237,14 @@ begin
     FLast.Success := mParams.GetValue<Boolean>('success', False);
     FLast.DurationMs := mParams.GetValue<Int64>('durationMs', 0);
     FLast.FinishedAt := Now;
+    FLast.Cancelled := mParams.GetValue<Boolean>('cancelled', False);
+    FLast.Reason := mParams.GetValue<string>('reason', '');
+    FLast.Steps := ParseSteps(mParams);
+    if FLast.Cancelled then
+    begin
+      // Es lief kein Compile: Die Meldungen des Builds davor gehören nicht zu diesem.
+      FLast.Messages := nil;
+    end;
   finally
     TMonitor.Exit(FLock);
   end;
@@ -288,6 +334,36 @@ begin
     mMessage.Code := mItem.GetValue<string>('code', '');
     mMessage.Text := mItem.GetValue<string>('text', '');
     Result := Result + [mMessage];
+  end;
+end;
+
+class function TIdeBuildTracker.ParseSteps(const AParams: TJSONValue): TArray<TIdeBuildStep>;
+var
+  mItems: TJSONArray;
+  mValue: TJSONValue;
+  mItem: TJSONObject;
+  mStep: TIdeBuildStep;
+begin
+  Result := nil;
+  if not ((AParams is TJSONObject) and TJSONObject(AParams).TryGetValue<TJSONArray>('steps', mItems)) then
+  begin
+    Exit;
+  end;
+  for mValue in mItems do
+  begin
+    if not (mValue is TJSONObject) then
+    begin
+      Continue;
+    end;
+    mItem := TJSONObject(mValue);
+    mStep := TIdeBuildStep.Make(mItem.GetValue<string>('id', ''), mItem.GetValue<string>('name', ''),
+      mItem.GetValue<string>('result', ''), mItem.GetValue<string>('text', ''));
+    mStep.Detail := mItem.GetValue<string>('detail', '');
+    mStep.DurationMs := mItem.GetValue<Int64>('durationMs', -1);
+    mStep.FileName := mItem.GetValue<string>('file', '');
+    mStep.Line := mItem.GetValue<Integer>('line', 0);
+    mStep.Column := mItem.GetValue<Integer>('column', 0);
+    Result := Result + [mStep];
   end;
 end;
 

@@ -71,6 +71,8 @@ type
     [Test]
     procedure ChecksFactoriesOption;
     [Test]
+    procedure ChecksCategoriesOption;
+    [Test]
     procedure ChecksTodoKeywordsOption;
     [Test]
     procedure ChecksForbiddenSymbolsOption;
@@ -892,6 +894,19 @@ begin
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.Contains(mIssues[0].Message, '"allowTypes"');
   ChecksListAndSwitchOptions;
+end;
+procedure TConfigurationParserTests.ChecksCategoriesOption;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  // categories von dunitx-category-required (#2747).
+  Parse('{"rules": {"dunitx-category-required": {"categories": [{"units": "A.*", "category": "A"}]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Parse('{"rules": {"dunitx-category-required": {"categories": [{"units": "A.*"}]}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.Contains(mIssues[0].Message, '"categories"');
+  Parse('{"rules": {"dunitx-category-required": {"categories": "A"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
 end;
 procedure TConfigurationParserTests.ChecksFactoriesOption;
 var
