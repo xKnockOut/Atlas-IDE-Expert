@@ -45,8 +45,8 @@ type
     /// <summary>Lecksuche einrichten; True mit „Einrichten“.</summary>
     function LeakSetup(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
       out AFileReport: Boolean): Boolean;
-    /// <summary>Langsamste Tests; Index der gewählten Zeile in ARows, sonst -1.</summary>
-    function Slowest(const ARows: TArray<TAtlasTestSlowRow>; ASlowMs: Integer): Integer;
+    /// <summary>Langsamste Tests; Index der gewählten Zeile in AList.Rows, sonst -1.</summary>
+    function Slowest(const AList: TAtlasTestSlowList): Integer;
     /// <summary>Ergebnis einer Benchmark-Messung (#2622): Tabelle mit Median, Streuung und Vergleich.</summary>
     procedure Benchmark(const AView: TAtlasBenchmarkView);
     /// <summary>Spuren der Tests (#2625): Liste je Fixture mit „Zur Fixture“ und „Spuren entfernen …“ (ARemove

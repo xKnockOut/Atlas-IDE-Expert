@@ -32,6 +32,7 @@ uses
   Atlas.IDE.Tests.Testing.Series,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Contract.Changes,
+  Atlas.IDE.Tests.Testing.Contract.Slowdown,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
@@ -51,6 +52,8 @@ type
     Flaky: TArray<TAtlasFlakyTest>;
     /// <summary>Einteilung ihrer Tests nach dem letzten Lauf (#2404).</summary>
     Changes: TArray<TAtlasTestChangeEntry>;
+    /// <summary>Ihre langsamer gewordenen Tests (#2398).</summary>
+    Slowdowns: TArray<TAtlasTestTrend>;
   end;
 
   /// <summary>Eine Unit des Testprojekts für anklickbare Zeilen im Stacktrace.</summary>
@@ -82,6 +85,9 @@ type
     Flaky: Integer;
     /// <summary>Tests darunter je Einteilung nach dem letzten Lauf (#2404); ein Fall zählt seinen Test.</summary>
     Changes: TAtlasTestChangeCounts;
+    /// <summary>Faktor in Zehnteln, um den der Test langsamer geworden ist (#2398, 31 = 3,1×); 0 = nicht; ein Fall
+    /// zeigt die Marke seines Tests.</summary>
+    SlowFactor10: Integer;
     /// <summary>Sekunden, die der Test (bzw. das Setup der Fixture) hing, als Atlas die Test-EXE beendete (#2397);
     /// 0 = hängt nicht.</summary>
     HungSeconds: Integer;
@@ -95,6 +101,8 @@ type
     Hung: string;
     /// <summary>Marke je Einteilung (#2404, %s Name samt Zählern; '' = ohne); nur an Test und Fall.</summary>
     Changes: TAtlasTestChangeTexts;
+    /// <summary>Marke „langsamer geworden“ (#2398, %s Name samt Zählern, %s Faktor wie „3,1“); '' = ohne.</summary>
+    Slower: string;
     DecimalSeparator: Char;
   end;
 
@@ -231,6 +239,7 @@ uses
   Atlas.IDE.Tests.Testing.Benchmark,
   Atlas.IDE.Tests.Testing.Traces,
   Atlas.IDE.Tests.Testing.Durations,
+  Atlas.IDE.Tests.Testing.Slowdown,
   Atlas.IDE.Tests.Testing.AssertLine,
   Atlas.IDE.Tests.Testing.Stale,
   Atlas.Text.DUnitX.CommandLine;
@@ -312,6 +321,24 @@ begin
   Result := -1;
 end;
 
+/// <summary>Faktor in Zehnteln, um den der Test AMethod der Fixture AFixture langsamer geworden ist (#2398); 0 ohne.
+/// </summary>
+function SlowFactorOf(const AInput: TAtlasTestUnitInput; const AFixture, AMethod: string): Integer;
+var
+  mKey: string;
+  mTrend: TAtlasTestTrend;
+begin
+  mKey := TAtlasTestStamps.KeyOf(AInput.Found.UnitName, AFixture, AMethod);
+  Result := 0;
+  for mTrend in AInput.Slowdowns do
+  begin
+    if mTrend.Key = mKey then
+    begin
+      Result := mTrend.Factor10;
+    end;
+  end;
+end;
+
 /// <summary>Neuer Knoten mit Index und Elternteil.</summary>
 function NewNode(AKind: TAtlasTestNodeKind; AParent, AUnitIndex: Integer; const AFileName: string): TAtlasTestNode;
 begin
@@ -334,7 +361,8 @@ begin
   Result := TAtlasTestRun.ResultsOf(ACases, AUnitName, AFixture, '', '');
 end;
 
-/// <summary>Wackeln (#1773) und Veränderung zum letzten Lauf (#2404) des Tests AMethod auf ANode vermerken.</summary>
+/// <summary>Wackeln (#1773), Veränderung zum letzten Lauf (#2404) und Verlangsamung (#2398) des Tests AMethod auf ANode
+/// vermerken.</summary>
 procedure MarkHistory(var ANode: TAtlasTestNode; const AInput: TAtlasTestUnitInput; const AFixture,
   AMethod: string);
 var
@@ -349,6 +377,7 @@ begin
   begin
     ANode.Changes[AInput.Changes[mChange].Change] := 1;
   end;
+  ANode.SlowFactor10 := SlowFactorOf(AInput, AFixture, AMethod);
 end;
 
 /// <summary>Knoten der Tests und Fälle von Fixture AFixtureIndex anhängen.</summary>
@@ -404,6 +433,7 @@ begin
       // Der Verlauf gilt je Methode: Jeder Fall eines wackelnden Tests wackelt mit.
       mNode.Flaky := ANodes[mTestNode].Flaky;
       mNode.Changes := ANodes[mTestNode].Changes;
+      mNode.SlowFactor10 := ANodes[mTestNode].SlowFactor10;
       ANodes := ANodes + [mNode];
     end;
   end;
@@ -546,6 +576,12 @@ begin
     Result := Format(ATexts.Flaky, [Result]);
   end;
   Result := ChangeMark(ANode, Result, ATexts);
+  // Langsamer geworden (#2398): an Test und Fall.
+  if (ANode.SlowFactor10 > 0) and (ATexts.Slower <> '') then
+  begin
+    Result := Format(ATexts.Slower, [Result, TAtlasTestSlowdowns.FactorText(ANode.SlowFactor10,
+      ATexts.DecimalSeparator)]);
+  end;
   // Hängt (#2397): Die Zeitgrenze je Test ist überschritten.
   if (ANode.HungSeconds > 0) and (ATexts.Hung <> '') then
   begin

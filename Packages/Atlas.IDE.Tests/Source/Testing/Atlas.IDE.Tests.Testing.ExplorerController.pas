@@ -439,6 +439,7 @@ begin
     mInput.StaleKeys := mState.StaleKeys;
     mInput.Flaky := mState.Flaky;
     mInput.Changes := mState.Changes;
+    mInput.Slowdowns := mState.Slowdowns;
     FUnits := FUnits + [mInput];
   end;
 end;
@@ -494,6 +495,7 @@ begin
   mTexts.Ignored := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerIgnored);
   mTexts.Flaky := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerFlakyMark);
   mTexts.Hung := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerHungMark);
+  mTexts.Slower := TAtlasTestsStrings.Text(TAtlasTestsTextId.SlowerMark);
   TAtlasIdeExplorerChanges.FillMarks(mTexts);
   mTexts.DecimalSeparator := FormatSettings.DecimalSeparator;
   // Vor den Filtern: Ohne Kopfzeile gelten ihre Filter nicht mehr.

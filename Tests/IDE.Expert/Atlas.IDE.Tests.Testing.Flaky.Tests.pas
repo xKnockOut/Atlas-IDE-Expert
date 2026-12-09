@@ -58,6 +58,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.IDE.Tests.Testing.Flaky,
+  Atlas.IDE.Tests.Testing.Flaky.TestSupport,
   Atlas.IDE.Tests.Testing.Stale,
   Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.Text.DUnitX,
@@ -66,34 +67,6 @@ uses
 const
   cAddiert = 'rechner.tests.trechnertests.addiert';
   cSumme = 'rechner.tests.trechnertests.summe';
-
-function Source: TArray<string>;
-begin
-  Result := TArray<string>.Create(
-    'unit Rechner.Tests;',
-    'interface',
-    'uses DUnitX.TestFramework, Rechner;',
-    'type',
-    '  [TestFixture]',
-    '  TRechnerTests = class',
-    '  public',
-    '    [Test]',
-    '    procedure Addiert;',
-    '    [TestCase(''Klein'', ''1,2,3'')]',
-    '    [TestCase(''Gross'', ''10,20,30'')]',
-    '    procedure Summe(A, B, C: Integer);',
-    '  end;',
-    'implementation',
-    'procedure TRechnerTests.Addiert;',
-    'begin',
-    '  Assert.AreEqual(4, Add(2, 2));',
-    'end;',
-    'procedure TRechnerTests.Summe(A, B, C: Integer);',
-    'begin',
-    '  Assert.AreEqual(C, Add(A, B));',
-    'end;',
-    'end.');
-end;
 
 /// <summary>Bericht eines Laufs: je Eintrag "Name=Ergebnis" (Success, Failure, Ignored).</summary>
 function Cases(const AResults: array of string): TArray<TTestCaseResult>;
@@ -133,11 +106,13 @@ begin
   begin
     if AResults[mIndex] then
     begin
-      AHistory.Remember(TDUnitXSource.Scan(ALines), ALines, Cases(['Addiert=Success']), At(AFirstMinute + mIndex));
+      AHistory.Remember(TDUnitXSource.Scan(ALines), ALines, Cases(['Addiert=Success']),
+        At(AFirstMinute + mIndex), '');
     end
     else
     begin
-      AHistory.Remember(TDUnitXSource.Scan(ALines), ALines, Cases(['Addiert=Failure']), At(AFirstMinute + mIndex));
+      AHistory.Remember(TDUnitXSource.Scan(ALines), ALines, Cases(['Addiert=Failure']),
+        At(AFirstMinute + mIndex), '');
     end;
   end;
 end;
@@ -146,8 +121,8 @@ end;
 
 procedure TAtlasTestHistoryTests.Setup;
 begin
-  FSource := Source;
-  FChanged := Source;
+  FSource := RechnerSource;
+  FChanged := RechnerSource;
   FChanged[16] := '  Assert.AreEqual(4, Add(3, 1));';
 end;
 
@@ -217,9 +192,9 @@ begin
   mHistory := TAtlasTestHistory.Create;
   try
     mHistory.Remember(TDUnitXSource.Scan(FSource), FSource, Cases(['Summe.Klein=Success', 'Summe.Gross=Failure']),
-      At(0));
+      At(0), '');
     mHistory.Remember(TDUnitXSource.Scan(FSource), FSource, Cases(['Summe.Klein=Success', 'Summe.Gross=Success']),
-      At(1));
+      At(1), '');
     mMarks := mHistory.MarksOf(cSumme);
     Assert.AreEqual(2, Integer(Length(mMarks)), 'ein Ergebnis je Lauf, nicht je Fall');
     Assert.IsFalse(mMarks[0].Passed, 'ein roter Fall macht den Test rot');
@@ -239,7 +214,7 @@ begin
   mHistory := TAtlasTestHistory.Create;
   try
     Assert.AreEqual(0, Integer(Length(mHistory.Remember(TDUnitXSource.Scan(FSource), FSource,
-      Cases(['Addiert=Ignored']), At(0)))));
+      Cases(['Addiert=Ignored']), At(0), ''))));
     Assert.AreEqual(0, Integer(mHistory.Count));
   finally
     mHistory.Free;
@@ -304,7 +279,7 @@ begin
     mLoaded := TAtlasTestHistory.Create;
     RunAddiert(mHistory, FSource, [True, False, True], 0);
     mJson := mHistory.ToJson('C:\Projekt\Tests\RechnerTests.dproj');
-    Assert.IsTrue(Pos('"format":1', mJson) > 0, mJson);
+    Assert.IsTrue(Pos('"format":2', mJson) > 0, mJson);
     Assert.IsTrue(Pos('"test":"' + cAddiert + '"', mJson) > 0, mJson);
     Assert.IsTrue(Pos('"at":"2026-11-13T09:01:00Z"', mJson) > 0, 'Zeit in UTC wie die Projekt-Zusammenfassung');
     Assert.IsTrue(mLoaded.LoadJson(mJson));
@@ -327,7 +302,7 @@ var
 begin
   mHistory := TAtlasTestHistory.Create;
   try
-    Assert.IsFalse(mHistory.LoadJson('{"format":2,"tests":[]}'), 'neueres Format');
+    Assert.IsFalse(mHistory.LoadJson('{"format":3,"tests":[]}'), 'neueres Format');
     Assert.IsFalse(mHistory.LoadJson('kein JSON'));
     Assert.IsTrue(mHistory.LoadJson('{"format":1,"tests":[{"test":"a.b.c","runs":[{"at":"x"}]},{"runs":[]}]}'));
     Assert.AreEqual(0, Integer(mHistory.Count), 'Einträge ohne Ergebnis bzw. ohne Namen fallen weg');

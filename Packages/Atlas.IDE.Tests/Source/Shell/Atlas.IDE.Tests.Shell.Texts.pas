@@ -55,7 +55,9 @@ type
     // Vergleich zum letzten Lauf (#2404).
     SettingsTestsRunChanges,
     // Gruppieren nach Ursache (#2402).
-    SettingsTestsGroupByCause);
+    SettingsTestsGroupByCause,
+    // Langsamer gewordene Tests (#2398).
+    SettingsTestsSlowdown, SettingsTestsSlowdownFactor, SettingsTestsSlowdownMinMs);
 
   TAtlasTestsShellTexts = class
   public
@@ -161,7 +163,10 @@ const
      'Tests mit Spurensuche ausführen',
      'Zuletzt rote Tests zuerst ausführen',
      'Vergleich zum letzten Lauf zeigen',
-     'Fehlschläge nach Ursache gruppieren'),
+     'Fehlschläge nach Ursache gruppieren',
+     'Langsamer gewordene Tests erkennen',
+     'Faktor gegen den Median',
+     'Mindestens länger um (ms)'),
     ('Run tests',
      'Re-run failed tests',
      'Debug test at cursor',
@@ -251,7 +256,10 @@ const
      'Run tests and look for traces',
      'Run the tests that failed last time first',
      'Show the comparison with the last run',
-     'Group failures by cause'));
+     'Group failures by cause',
+     'Detect tests that became slower',
+     'Factor against the median',
+     'At least longer by (ms)'));
 
 { TAtlasTestsShellTexts }
 

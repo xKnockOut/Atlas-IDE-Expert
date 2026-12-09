@@ -1901,6 +1901,7 @@ Atlas.IDE.Tests.Testing.FailedFirst.Tests
 Atlas.IDE.Tests.Testing.RunChanges.Tests
 Atlas.IDE.Tests.Testing.Causes.Tests
 Atlas.IDE.Tests.Testing.CauseView.Tests
+Atlas.IDE.Tests.Testing.Slowdown.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests
 Atlas.IDE.Tests.Testing.StatusField.Tests
