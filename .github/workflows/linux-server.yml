@@ -16,6 +16,14 @@ name: AtlasServer für Linux
 # bauen ist der Name der Pflichtprüfung; so bleibt der Branch-Schutz gleich, und der längste Teil (Base) bestimmt die
 # Dauer statt der Summe.
 #
+# Index-Cache (#2995): Der Symbolindex der Plugin-Packages ist der größte Teil eines Prüflaufs (etwa 90 s je Package).
+# Jeder Push auf main, main-merging oder Release/** speichert den Cache-Ordner der drei Teile mit actions/cache/save
+# (atlas-index-f<Formatversion>-t<Teil>-<sha>); Pull Requests stellen den jüngsten Stand ihres Teils wieder her (GitHub
+# gibt ihnen die Caches ihres Zielbranches und des Standardbranches). Der Server liest nur die Units neu, deren Inhalt
+# sich geändert hat. Auf main kommt der Index zusätzlich als Datei in das Release cloud-linux, für frische
+# Cloud-Umgebungen (Tools/Linux/Fetch-IndexCache.sh). Der Index nennt Dateien mit absolutem Pfad: Die Prüfläufe laufen
+# über einen Verweis unter dem Ordner der Cloud-Umgebungen (ATLAS_CLOUD_ROOT), damit ein Index für beide gilt.
+#
 # Außerdem laufen in jedem Pull Request die plattformunabhängigen DUnitX-Tests unter FPC
 # (Tools/Linux/Test-Fpc.sh, Liste Tools/Linux/FpcTests.txt) im eigenen Job fpc-tests, parallel zu bauen. Ohne
 # Delphi-Runner ist das die einzige Testausführung in der CI; deshalb hat pull_request keinen Pfadfilter.
@@ -38,6 +46,11 @@ on:
 
 permissions:
   contents: write
+
+env:
+  # Ordner des Checkouts in Cloud-Umgebungen (Claude Code); der Index-Cache gilt nur unter dem Pfad, unter dem er
+  # gebaut wurde.
+  ATLAS_CLOUD_ROOT: /home/user/${{ github.event.repository.name }}
 
 concurrency:
   group: linux-server-${{ github.ref }}
@@ -135,6 +148,29 @@ jobs:
       - name: Server ausführbar
         run: chmod +x Output/Linux64/Bin/AtlasServer
 
+      - name: Pfad wie in Cloud-Sitzungen
+        # Der Index-Cache nennt Dateien mit absolutem Pfad. Der Verweis legt den Checkout unter den Ordner der
+        # Cloud-Umgebungen; die Prüfung läuft über ihn, sodass derselbe Index auch dort (Fetch-IndexCache.sh) gilt.
+        if: matrix.teil != 'repo'
+        run: |
+          sudo mkdir -p "$(dirname "$ATLAS_CLOUD_ROOT")"
+          sudo ln -sfn "$GITHUB_WORKSPACE" "$ATLAS_CLOUD_ROOT"
+
+      - name: Formatversion des Index-Caches
+        id: indexformat
+        if: matrix.teil != 'repo'
+        run: echo "format=$(Tools/Linux/Fetch-IndexCache.sh --format-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Index-Cache wiederherstellen
+        # Fehlt der Cache (neuer Branch, abgelaufen, andere Formatversion), baut der Server den Index wie bisher auf.
+        id: indexcache
+        if: matrix.teil != 'repo'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/atlas-index
+          key: atlas-index-f${{ steps.indexformat.outputs.format }}-t${{ strategy.job-index }}-${{ github.sha }}
+          restore-keys: atlas-index-f${{ steps.indexformat.outputs.format }}-t${{ strategy.job-index }}-
+
       - name: Selbstprüfung je Plugin-Package, Teil ${{ matrix.teil }}
         # Jedes Packages/Atlas.IDE.* mit seiner atlas.json und Baseline; jeder neue Treffer bricht ab. Im Pull Request
         # nur die betroffenen Packages (ändert er nur Module, nur diese; Tools/Linux/Check-PluginPackages.sh), nach dem
@@ -143,11 +179,39 @@ jobs:
         env:
           ATLAS_SHARD: ${{ matrix.teil }}
         run: |
+          cd "$ATLAS_CLOUD_ROOT"
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            Tools/Linux/Check-PluginPackages.sh Output/Linux64/Bin/AtlasServer --seit HEAD^1
+            Tools/Linux/Check-PluginPackages.sh Output/Linux64/Bin/AtlasServer --index-cache ~/.cache/atlas-index \
+              --seit HEAD^1
           else
-            Tools/Linux/Check-PluginPackages.sh Output/Linux64/Bin/AtlasServer
+            Tools/Linux/Check-PluginPackages.sh Output/Linux64/Bin/AtlasServer --index-cache ~/.cache/atlas-index
           fi
+
+      - name: Index-Cache aufräumen
+        # Sperr- und Prozessdateien gehören nicht in den Zwischenspeicher.
+        if: ${{ !cancelled() && github.event_name == 'push' && matrix.teil != 'repo' }}
+        run: |
+          find ~/.cache/atlas-index -name '*.lock' -delete 2>/dev/null || true
+          find ~/.cache/atlas-index -name '*.prozesse' -type d -prune -exec rm -rf {} + 2>/dev/null || true
+
+      - name: Index-Cache speichern
+        # Nur nach einem Push (main, main-merging, Release/**): Pull Requests schreiben den Zwischenspeicher nicht voll.
+        # Auch nach roten Prüfungen; der Index hängt nicht von den Befunden ab.
+        if: >-
+          ${{ !cancelled() && github.event_name == 'push' && matrix.teil != 'repo'
+          && steps.indexcache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/atlas-index
+          key: atlas-index-f${{ steps.indexformat.outputs.format }}-t${{ strategy.job-index }}-${{ github.sha }}
+
+      - name: Index für Cloud-Umgebungen
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.teil != 'repo' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: index-${{ strategy.job-index }}
+          path: ~/.cache/atlas-index
+          retention-days: 1
 
       - name: Metrikregeln und Syntax außerhalb der Plugin-Packages
         # Atlas.Common, Atlas.Windows, Application und Tests laufen mit der atlas.json im Wurzelordner. Dort sind
@@ -229,6 +293,35 @@ jobs:
           name: cloud-linux
           path: ${{ runner.temp }}/cloud-linux
 
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          sparse-checkout: |
+            Tools/Linux
+            Packages/Atlas.Common/Source/Index/Atlas.Common.Index.Cache.pas
+          sparse-checkout-cone-mode: false
+
+      - name: Index holen
+        # Die drei Prüfteile haben ihren Cache-Ordner als Artefakt abgelegt; zusammengelegt ergibt das den Index aller
+        # Plugin-Packages. Fehlt er (ein Teil rot bis zum Abbruch), bleibt das Release ohne neuen Index.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: index-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/index
+
+      - name: Index-Cache packen
+        # Der Index gilt unter dem Ordner der Cloud-Umgebungen (ATLAS_CLOUD_ROOT), unter dem die Teile ihn gebaut haben.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if [ -d "$RUNNER_TEMP/index/Index" ]; then
+            Tools/Linux/Fetch-IndexCache.sh --pack "$RUNNER_TEMP/index" "$RUNNER_TEMP/cloud-linux" --root "$ATLAS_CLOUD_ROOT"
+          else
+            echo "::warning::Kein Index aus den Prüfteilen; das Release cloud-linux bleibt ohne neuen Index-Cache"
+          fi
+
       - name: Release cloud-linux aktualisieren
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -240,6 +333,10 @@ jobs:
               --notes "Wird bei jedem Push auf main ersetzt (linux-server.yml). Kein ausgeliefertes Produkt; nur für Tools/Linux/Build-AtlasServer.sh in Cloud-Sitzungen."
           fi
           gh release upload cloud-linux "$RUNNER_TEMP"/cloud-linux/* --clobber
+          # Index-Caches älterer Formatversion räumen.
+          for mName in $(gh release view cloud-linux --json assets --jq '.assets[].name' | grep '^AtlasIndex-f' || true); do
+            [ -f "$RUNNER_TEMP/cloud-linux/$mName" ] || gh release delete-asset cloud-linux "$mName" --yes
+          done
 
   fpc-tests:
     runs-on: ubuntu-24.04
@@ -274,6 +371,10 @@ jobs:
 
       - name: Tests unter Free Pascal
         run: Tools/Linux/Test-Fpc.sh
+
+      - name: Tests der Linux-Skripte
+        # Fetch-IndexCache.sh (#2995) und Coverage-Report.py; nur Python und Bash, dauert Sekunden.
+        run: python3 -I -m unittest discover Tools/Linux/Tests
 
   # Rot auf main-merging sofort sichtbar machen (wie in package-dependencies.yml).
   melden:

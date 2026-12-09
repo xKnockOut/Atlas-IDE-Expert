@@ -69,7 +69,13 @@ type
     MutationDprUnclosed, MutationStarted, MutationBaseline, MutationBaselineFailed, MutationOutcome, MutationSurvivor,
     MutationFinished, MutationCancelled, MutationScore, MutationNoScore, MutationStatusKilledBy,
     MutationStatusKilledExit, MutationStatusKilled, MutationStatusSurvived, MutationStatusTimedOut,
-    MutationStatusBuildFailed, MutationStatusInvalid, MutationTipTitle, MutationTipLine);
+    MutationStatusBuildFailed, MutationStatusInvalid, MutationTipTitle, MutationTipLine,
+    // Benchmarks mit Wiederholungen, Median und Streuung (#2622).
+    BenchmarkLens, BenchmarkNone, BenchmarkStarted, BenchmarkNoData, BenchmarkFinished, BenchmarkMark,
+    BenchmarkMarkFixture, BenchmarkMarkRunning, BenchmarkFaster, BenchmarkSlower, BenchmarkUnchanged,
+    BenchmarkReliableApart, BenchmarkReliableRank, BenchmarkNotReliable, BenchmarkSpreadLow, BenchmarkSpreadHigh,
+    BenchmarkBasisCommit, BenchmarkBasisLast, BenchmarkBasisNone, BenchmarkNoteNoVcs, BenchmarkNoteOutlier,
+    BenchmarkNoteFailed, BenchmarkTitle);
 
   TAtlasTestsStrings = class
   public
@@ -355,7 +361,31 @@ const
      'nicht übersetzbar',
      'nicht anwendbar',
      'Mutationslauf: %d erkannt, %d überlebt',
-     '%s → %s: %s'),
+     '%s → %s: %s',
+     // Benchmarks (#2622).
+     'Benchmark messen',
+     'Tests: Am Cursor steht kein Benchmark (Test oder Fixture mit der Kategorie „%s“).',
+     'Benchmark %s: ein Aufwärmlauf und %d Läufe …',
+     'Benchmark %s: Der Bericht enthält keine Dauer; nichts gespeichert.',
+     'Benchmark %s: %d Tests gemessen.',
+     'Median %s ±%s',
+     '%d Benchmarks gemessen',
+     'Benchmark läuft … %d/%d',
+     '%s schneller',
+     '%s langsamer',
+     'unverändert',
+     'belastbar (Bereiche überlappen nicht)',
+     'belastbar (Rangtest)',
+     'nicht belastbar',
+     'Streuung gering',
+     'Streuung hoch',
+     'letzter Commit %s',
+     'letzte Messung',
+     'kein früherer Stand',
+     'Ohne Versionsverwaltung: Vergleich mit der letzten Messung.',
+     'Ausreißer verworfen: Lauf %d (%s)',
+     '%s: %d von %d Läufen fehlgeschlagen',
+     '%s (%d Aufwärmlauf + %d Läufe)'),
     ('Tests: No DUnitX test project in the project group (main file using DUnitX.TestFramework).',
      'Tests: No failed tests of %s known.',
      'Tests: A test run is already in progress.',
@@ -624,7 +654,31 @@ const
      'does not compile',
      'could not be applied',
      'Mutation run: %d killed, %d survived',
-     '%s → %s: %s'));
+     '%s → %s: %s',
+     // Benchmarks (#2622).
+     'Measure benchmark',
+     'Tests: No benchmark at the cursor (test or fixture with the category “%s”).',
+     'Benchmark %s: one warm-up run and %d runs …',
+     'Benchmark %s: The report holds no duration; nothing saved.',
+     'Benchmark %s: %d tests measured.',
+     'Median %s ±%s',
+     '%d benchmarks measured',
+     'Benchmark running … %d/%d',
+     '%s faster',
+     '%s slower',
+     'unchanged',
+     'reliable (ranges do not overlap)',
+     'reliable (rank test)',
+     'not reliable',
+     'low spread',
+     'high spread',
+     'last commit %s',
+     'last measurement',
+     'no earlier result',
+     'Without version control: compared with the last measurement.',
+     'Outlier discarded: run %d (%s)',
+     '%s: %d of %d runs failed',
+     '%s (%d warm-up run + %d runs)'));
 
 { TAtlasTestsStrings }
 

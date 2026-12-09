@@ -34,7 +34,15 @@ type
     ProblemsIdeErrorsPaused,
     // Leiste anpassen (#3541): Einträge, die kein Steuerelement beschriften.
     ProblemsBarScope, ProblemsBarCategory, ProblemsBarGrouping, ProblemsBarFilter, ProblemsBarSource, ProblemsBarLive,
-    ProblemsBarStatus);
+    ProblemsBarStatus,
+    // Weitere Stelle in derselben Datei am Zeilenende (#2569): „→ Zeile 12“.
+    ProblemsRelatedLine,
+    // Weg eines Datenflussbefunds (#2574): Leiste im Editor „◀ Schritt n von m ▶ ✕“.
+    PathStep, PathPreviousHint, PathNextHint, PathCloseHint,
+    // Leiste mit den Befundzahlen der Unit oben im Editor (#2571).
+    SummaryError, SummaryErrors, SummaryWarning, SummaryWarnings, SummaryHint, SummaryHints, SummaryFixable,
+    SummaryBaseline, SummaryFixAll, SummaryKindHint, SummaryFixAllHint, SummaryCloseHint, SummaryNothingFixable,
+    SummaryFixUnitLabel);
 
   TAtlasProblemsStrings = class
   public
@@ -132,7 +140,26 @@ const
      'Filter',
      'Quelle (Atlas und IDE)',
      'Live-Anzeige',
-     'Statuszeile'),
+     'Statuszeile',
+     '→ Zeile %d',
+     'Schritt %d von %d',
+     'Voriger Schritt',
+     'Nächster Schritt',
+     'Weg ausblenden (Esc)',
+     '%d Fehler',
+     '%d Fehler',
+     '%d Warnung',
+     '%d Warnungen',
+     '%d Hinweis',
+     '%d Hinweise',
+     '%d automatisch behebbar',
+     '%d in der Baseline',
+     'Alle behebbaren beheben',
+     'Befunde dieser Art im Fenster „Atlas-Prüfung“ zeigen (Bereich: aktuelle Datei)',
+     'Alle sicher behebbaren Befunde dieser Datei beheben, mit Vorschau (ein Rückgängig-Schritt)',
+     'Leiste für diese Unit bis zum Ende der Sitzung ausblenden',
+     'Keine sicher behebbaren Befunde in dieser Datei.',
+     'alle behebbaren Befunde'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -214,7 +241,26 @@ const
      'Filter',
      'Source (Atlas and IDE)',
      'Live indicator',
-     'Status line'));
+     'Status line',
+     '→ line %d',
+     'Step %d of %d',
+     'Previous step',
+     'Next step',
+     'Hide the path (Esc)',
+     '%d error',
+     '%d errors',
+     '%d warning',
+     '%d warnings',
+     '%d hint',
+     '%d hints',
+     '%d fixable automatically',
+     '%d in the baseline',
+     'Fix all fixable',
+     'Show findings of this kind in the “Atlas Check” window (scope: current file)',
+     'Fix all safely fixable findings of this file, with a preview (one undo step)',
+     'Hide the bar for this unit until the end of the session',
+     'No safely fixable findings in this file.',
+     'all fixable findings'));
 
 { TAtlasProblemsStrings }
 

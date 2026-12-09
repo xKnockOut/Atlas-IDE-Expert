@@ -232,6 +232,8 @@ Einstellungen: `tests.mutation` (aus), `tests.mutation.timeoutSec` (60), `tests.
 Für Exporte, Berichte, erzeugten Code oder JSON prüft ein Test das Ergebnis gegen eine gespeicherte Datei statt mit einem Assert je Zeile („Approval“). Die Hilfs-Unit `Atlas.Testing.Approval` liegt unter `Setup\Vorlagen` (MIT-Lizenz, nur RTL und DUnitX); ins Testprojekt kopieren oder ihren Ordner in den Suchpfad aufnehmen. Beispiel: [approval-tests.pas](../../Beispiele/approval-tests.pas).
 - `TApproval.Verify(Ergebnis, 'TFixture.Methode')` vergleicht mit `TFixture.Methode.approved.txt`; eine eigene Endung (`'.json'`) und ein Normalisierer für Datum oder GUID sind möglich.
 - Zeilenenden (CRLF, LF, CR) zählen nicht als Abweichung; Dateien sind UTF-8.
+
+Statt eines festen `Sleep(300)` vor dem Assert wartet die Hilfs-Unit `Atlas.Testing.Wait` (ebenfalls unter `Setup\Vorlagen`) auf eine Bedingung: `TWait.ForCondition(Bedingung, 5000, 'Prüfung kommt zur Ruhe')` prüft in kurzen Abständen, lässt Aufrufe im Hauptthread laufen und meldet nach der Zeitgrenze, worauf gewartet wurde. Die Prüfregel `dunitx-fixed-sleep` meldet feste Wartezeiten in Testmethoden; Sleep in Schleifen und anonymen Methoden bleibt still, bewusstes Warten (Zeitgeber, Fristen) bekommt `// lsp-ignore: dunitx-fixed-sleep -- Begründung`.
 - Weicht das Ergebnis ab, liegt daneben `….received.txt` und der Test schlägt fehl mit „Approval: Abweichung ab Zeile 3, siehe …“; ohne approved-Datei mit „neu, bitte prüfen“.
 - Übernehmen heißt: received in approved umbenennen und die approved-Datei einchecken; `.received.*` gehört in die Ignorierliste.
 - Ordner: `tests.approvalFolder` der nächsten `atlas.json` über dem Testprogramm (Vorgabe `Tests\Erwartet`, relativ zu ihrem Ordner); ohne `atlas.json` neben der nächsten `.dproj`. `TApproval.Folder` setzt ihn im Code.
@@ -300,6 +302,19 @@ Aufruf: Kontextmenü einer Testunit (*Atlas › Tests*), Befehlspalette, im Fens
 - Am Ende: eine Zeile mit den Zahlen, je Test mit Fehlschlag „2 von 20 rot“ und die letzte Meldung. Jeder Start meldet sich wie ein normaler Lauf (Probleme, Testlinse, Fenster). Das Ergebnis der Serie steht an der Marke bis zum nächsten Lauf.
 
 Einstellung: `tests.repeat.count`
+
+### Benchmarks mit Wiederholungen, Median und Streuung (#2622)
+
+Aufruf: Knopf *Benchmark messen* der Testlinse, Kontextmenü einer Testunit (*Atlas › Tests*), Befehlspalette, im Fenster „Atlas-Tests“ Rechtsklick auf die Auswahl (*Benchmark messen*).
+
+- Ein Benchmark ist ein Test, an dem oder an dessen Fixture die Kategorie aus `tests.benchmark.category` steht (Vorgabe `Benchmark`, je Projekt). Der Knopf erscheint nur dort; an einer Fixture misst er alle ihre Benchmarks, im Fenster „Atlas-Tests“ die Benchmarks der Auswahl.
+- Ein Lauf ist eine Testserie: Der erste Start baut wie „Vor den Tests bauen“, die übrigen nehmen dieselbe EXE; *Testserie abbrechen* bricht auch die Messung ab. Atlas startet einmal zum Aufwärmen (zählt nicht) und danach `tests.benchmark.runs`-mal (Vorgabe 7, 3 bis 50). Die Dauern stammen aus dem Bericht von DUnitX, nicht aus der Prozesszeit.
+- **Median** ist die Mitte der sortierten Dauern, **Streuung** die mittlere Abweichung der behaltenen Werte vom Median („Median 2,12 s ±0,05“, so steht es an der Marke). **Ausreißer** (ab vier Läufen: außerhalb von Q1 − B bis Q3 + B, B = 1,5-facher Quartilsabstand, mindestens 5 % des Medians) werden verworfen und im Fenster genannt; Median, Streuung und Bereich zählen ohne sie.
+- Das Fenster „Benchmark“ zeigt je Test Median, Streuung, kleinsten und größten Wert, Läufe („6 von 7“) und die Veränderung gegenüber dem Vergleichsstand („12 % schneller“). Darunter stehen die Hinweise: Ausreißer, fehlgeschlagene Läufe, Grundlage des Vergleichs.
+- **Vergleichsstand** ist die letzte Messung eines *anderen* Commits (Git/SVN der Arbeitskopie; ein „*“ am Commit heißt ungespeicherte Änderungen). Ohne Versionsverwaltung gilt die letzte Messung, und das Fenster sagt es. „belastbar“ steht nur dort, wo sich die Bereiche (kleinster bis größter Wert) beider Messungen nicht überlappen oder der Rangtest von Mann und Whitney (ab vier Werten je Messung) unter 5 % liegt; sonst „nicht belastbar“, auch bei großem Unterschied der Mediane.
+- Gespeichert wird je Test und Commit, nur auf diesem Rechner (`%LOCALAPPDATA%\Atlas\projects\tests-benchmarks\<Schlüssel>.json`, die letzten 20 Messungen je Test), und nur, wenn alle Läufe bestanden haben. Ein Vergleich über Rechner hinweg sagt nichts; die Dateien gehören deshalb nicht ins Projekt.
+
+Einstellungen: `tests.benchmark.runs`, `tests.benchmark.category`
 
 ### Wackelnde Tests (#1773)
 Ein Test wackelt, wenn er ohne Änderung an seinem Rumpf mal grün und mal rot ist (Zeit, Threads, Reihenfolge, Dateien).

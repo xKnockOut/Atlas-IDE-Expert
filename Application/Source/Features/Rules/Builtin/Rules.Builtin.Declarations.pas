@@ -171,6 +171,7 @@ uses
   Rules.Builtin.Declarations.Includes,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
+  Rules.Related,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}
@@ -179,7 +180,7 @@ type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TDeclarationsText = (NotImplementedTitle, NotImplemented, NoDeclTitle, AddDeclaration, NoDecl, InterfaceTitle,
     Differs, MissingOne, MissingMany, NotInList, MismatchTitle, WithoutModifier, WithModifier, InsteadOf,
-    NoTypeInstead, InsteadOfNoType, Instead, ParamCount, ResultInstead, DiffersFrom);
+    NoTypeInstead, InsteadOfNoType, Instead, ParamCount, ResultInstead, DiffersFrom, BodyHere);
 
 const
   cTexts: array[TDeclarationsText] of TAtlasText = (
@@ -205,7 +206,8 @@ const
     (De: '%s statt %s'; En: '%s instead of %s'),
     (De: '%d statt %d Parameter'; En: '%d instead of %d parameters'),
     (De: 'Ergebnis %s statt %s'; En: 'result %s instead of %s'),
-    (De: '%s weicht von der Deklaration ab: %s (wie E2037).'; En: '%s differs from the declaration: %s (like E2037).'));
+    (De: '%s weicht von der Deklaration ab: %s (wie E2037).'; En: '%s differs from the declaration: %s (like E2037).'),
+    (De: 'hier käme der Rumpf'; En: 'the body would go here'));
 
 {$SCOPEDENUMS OFF}
 
@@ -357,6 +359,7 @@ var
   mMethod: TUnmatchedMethod;
   mAction: TCodeAction;
   mFixes: TArray<TRuleFix>;
+  mPlaces: TArray<TRuleRelated>;
   mLevel: TRuleConfidence;
   mIncluded: TStringList;
 begin
@@ -382,12 +385,20 @@ begin
         Continue;
       end;
       mFixes := nil;
+      mPlaces := nil;
       if mScan.MissingBodies(mMethod.Symbol.SelectionRange.StartPos, mAction) then
       begin
         mFixes := [TRuleFix.Create(mAction.Title, mAction.Edits)];
+        // Die Einfügestelle des Rumpfs ist die weitere Stelle (#2569).
+        if mAction.Edits <> nil then
+        begin
+          mPlaces := [TRuleRelatedPlaces.Place(AContext.FileName,
+            TTextRange.Create(mAction.Edits[0].Range.StartPos, mAction.Edits[0].Range.StartPos),
+            cTexts[TDeclarationsText.BodyHere].Text)];
+        end;
       end;
-      AReport.Add(mMethod.Symbol.SelectionRange, cTexts[TDeclarationsText.NotImplemented].Fmt(
-        [mMethod.TypeName, mMethod.Symbol.Name]), mLevel, mFixes);
+      TRuleRelatedPlaces.Add(AReport, mMethod.Symbol.SelectionRange, cTexts[TDeclarationsText.NotImplemented].Fmt(
+        [mMethod.TypeName, mMethod.Symbol.Name]), mLevel, mFixes, mPlaces);
     end;
   finally
     mIncluded.Free;
@@ -609,10 +620,12 @@ var
   mMember: TResolvedSymbol;
   mOwn: TIndexSymbol;
   mNames: TList<string>;
+  mSeen: TDictionary<string, Boolean>;
   mName: string;
 begin
   ADiffers := False;
   mNames := TList<string>.Create;
+  mSeen := TDictionary<string, Boolean>.Create;
   try
     for mMember in AMissing do
     begin
@@ -624,7 +637,7 @@ begin
         FReport.Add(mOwn.SelectionRange, cTexts[TDeclarationsText.Differs].Fmt(
           [mOwn.Name, BareName(mMember.Container)]), FLevel);
       end
-      else if not mNames.Contains(mName) then
+      else if mSeen.TryAdd(mName, True) then
       begin
         mNames.Add(mName);
       end;
@@ -632,6 +645,7 @@ begin
     mNames.Sort;
     Result := mNames.ToArray;
   finally
+    mSeen.Free;
     mNames.Free;
   end;
 end;

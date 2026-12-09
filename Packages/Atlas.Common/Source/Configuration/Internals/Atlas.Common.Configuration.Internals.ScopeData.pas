@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>Schlüssel für alle Projekte (settings.json).</summary>
-  cGlobalSettingPaths: array[0..81] of string = (
+  cGlobalSettingPaths: array[0..82] of string = (
     'delphiVersion',
     'language',
     'rules',
@@ -49,6 +49,7 @@ const
     'index.searchPaths',
     'index.libraryPaths',
     'index.usages',
+    'index.coverage',
     'index.removeOrphans',
     'index.cacheMaxAgeDays',
     'index.cacheMaxMb',
@@ -93,7 +94,7 @@ const
     'logFile',
     'traceFile');
   /// <summary>Schlüssel des Projekts (atlas.json).</summary>
-  cProjectSettingPaths: array[0..45] of string = (
+  cProjectSettingPaths: array[0..46] of string = (
     'minDelphiVersion',
     'encoding',
     'project',
@@ -130,6 +131,7 @@ const
     'memberOrder',
     'testUnits',
     'tests.approvalFolder',
+    'tests.benchmark',
     'testLists',
     'minConfidence',
     'fix',

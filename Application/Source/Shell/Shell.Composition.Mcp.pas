@@ -7,6 +7,7 @@ interface
 
 uses
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Coverage,
   Rules.Contract,
   Rules.Checker,
   Mcp.Contract.BoundaryCases,
@@ -52,6 +53,9 @@ type
     class function FindingPrompts: IMcpFindingPrompts; static;
     /// <summary>Regelkatalog zum Nachschlagen aus Rules.</summary>
     class function RuleDocs: IMcpRuleDocs; static;
+    /// <summary>Die eingebauten Regeln, die bei fehlenden uses-Units schweigen oder nur teilweise prüfen (#2993).
+    /// </summary>
+    class function IndexRules: TArray<TIndexDependentRule>; static;
   end;
 
 implementation
@@ -59,6 +63,7 @@ implementation
 uses
   Rules.Contract.Api,
   Rules.Builtin,
+  Rules.IndexDependency,
   Rules.Providers.BulkFix,
   Rules.Providers.Conventions,
   Rules.Providers.DeadCode,
@@ -153,6 +158,11 @@ var
 begin
   mDocs := TRuleDocsProvider.Create;
   Result := TMcpRuleDocsAdapter.Create(mDocs);
+end;
+
+class function TMcpComposition.IndexRules: TArray<TIndexDependentRule>;
+begin
+  Result := TRuleIndexDependencies.Collect(BuiltinRules);
 end;
 
 end.

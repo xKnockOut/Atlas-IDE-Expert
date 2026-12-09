@@ -78,6 +78,9 @@ type
     procedure DataCarriesGroupCategoryAndFixTitle;
     [Test]
     procedure RelatedPlacesBecomeRelatedInformation;
+    /// <summary>Weg zum Befund (#2574) als data.atlasPath; ohne Weg kein Feld.</summary>
+    [Test]
+    procedure PathBecomesAtlasPath;
     [Test]
     procedure DataSkipsAlternativeFixesAndUnknownRules;
     [Test]
@@ -352,6 +355,7 @@ begin
     Assert.IsTrue(FCapture.WaitForCount(1, 1000), 'Keine Diagnose gemeldet');
     Assert.IsTrue(mWatch.ElapsedMilliseconds < 200,
       Format('Diagnose nach %d ms', [mWatch.ElapsedMilliseconds]));
+    // lsp-ignore: dunitx-fixed-sleep -- prüft, dass nur der letzte Stand ausgewertet wird
     Sleep(TLspSyntaxDiagnostics.cDefaultDelayMs * 2);
     Assert.AreEqual(1, Integer(FCapture.Count), 'Nur der letzte Stand wird ausgewertet');
     mMessage := FCapture.MessageAt(0);
@@ -386,6 +390,7 @@ begin
       mDiagnostics.RefreshLater;
     end;
     Assert.AreEqual(0, TInterlocked.CompareExchange(mCalls, 0, 0), 'erst nach der Pause');
+    // lsp-ignore: dunitx-fixed-sleep -- wartet die Verzögerung der Aktualisierung ab
     Sleep(TLspSyntaxDiagnostics.cRefreshDelayMs + 500);
     Assert.AreEqual(1, TInterlocked.CompareExchange(mCalls, 0, 0));
   finally
@@ -752,6 +757,49 @@ begin
   mItem := TLspDiagnosticItems.FindingToJson(mFinding, TTestLspRules.Catalog);
   try
     Assert.IsNull(mItem.FindValue('relatedInformation'));
+  finally
+    mItem.Free;
+  end;
+end;
+
+procedure TLspSyntaxDiagnosticsTests.PathBecomesAtlasPath;
+var
+  mFinding: TRuleFinding;
+  mStep: TRuleStep;
+  mItem: TJSONObject;
+  mSteps: TJSONArray;
+begin
+  mFinding := Default(TRuleFinding);
+  mFinding.RuleId := 'use-after-free';
+  mFinding.Message := 'L wurde in Zeile 2 freigegeben';
+  mStep := Default(TRuleStep);
+  mStep.Kind := TRuleStepKind.Freeing;
+  mStep.Range := TTextRange.Create(1, 2, 1, 10);
+  mStep.Message := 'L freigegeben';
+  mFinding.Path := [mStep];
+  mStep := Default(TRuleStep);
+  mStep.FileName := 'C:\P\A.pas';
+  mStep.Kind := TRuleStepKind.Access;
+  mStep.Range := TTextRange.Create(5, 2, 5, 9);
+  mStep.Message := 'Zugriff';
+  mFinding.Path := mFinding.Path + [mStep];
+  mItem := TLspDiagnosticItems.FindingToJson(mFinding, TTestLspRules.Catalog);
+  try
+    mSteps := mItem.GetValue<TJSONArray>('data.atlasPath');
+    Assert.AreEqual(2, mSteps.Count);
+    Assert.AreEqual('freeing', (mSteps.Items[0] as TJSONObject).GetValue<string>('kind'));
+    Assert.AreEqual('L freigegeben', (mSteps.Items[0] as TJSONObject).GetValue<string>('message'));
+    Assert.AreEqual(1, (mSteps.Items[0] as TJSONObject).GetValue<Integer>('range.start.line'));
+    Assert.IsNull((mSteps.Items[0] as TJSONObject).FindValue('uri'), 'ohne Datei in der geprüften Datei');
+    Assert.AreEqual('access', (mSteps.Items[1] as TJSONObject).GetValue<string>('kind'));
+    Assert.IsTrue(EndsText('A.pas', (mSteps.Items[1] as TJSONObject).GetValue<string>('uri')));
+  finally
+    mItem.Free;
+  end;
+  mFinding.Path := nil;
+  mItem := TLspDiagnosticItems.FindingToJson(mFinding, TTestLspRules.Catalog);
+  try
+    Assert.IsNull(mItem.FindValue('data.atlasPath'));
   finally
     mItem.Free;
   end;

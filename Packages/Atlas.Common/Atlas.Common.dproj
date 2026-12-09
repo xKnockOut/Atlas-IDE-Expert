@@ -468,6 +468,10 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.CacheDirectory.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Processes.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Freshness.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Gaps.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Extractor.InactiveUses.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Coverage.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Coverage.Report.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.ProcessFiles.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.WorkDoneProgress.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Contract.pas"/>
@@ -498,6 +502,12 @@
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Memo.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.StatusFile.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.ServerActivity.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Candidates.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Contract.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Neutralizer.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Reducer.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Stubs.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Providers.ServerActivityObserver.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Contract.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Cancellation.pas"/>

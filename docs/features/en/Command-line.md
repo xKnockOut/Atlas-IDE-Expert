@@ -66,7 +66,7 @@ Back to the [README](../../../README.md)
 | Parameter | Meaning |
 |---|---|
 | `--no-index` | check without the symbol index (faster, but rules that need other units stay silent) |
-| `--index-cache <folder>` | folder for the index cache instead of `%LOCALAPPDATA%\Atlas`, e.g. a cache folder kept between CI runs |
+| `--index-cache <folder>` | folder for the index cache instead of `%LOCALAPPDATA%\Atlas`, e.g. a cache folder kept between CI runs (`linux-server.yml`, #2995); the message "Symbol index: N units in X s (M from the cache)" on stderr shows how much the cache saved |
 | `--format <kind>` | `text` (default, like compiler messages), `json`, `sarif` (SARIF 2.1.0 for GitHub code scanning) |
 | `--output <file>` | result into a file instead of stdout |
 | `--rules <a,b>` | only these rules, e.g. `syntax` |
@@ -95,6 +95,7 @@ Back to the [README](../../../README.md)
 | `--query "<query>"` | instead of findings: code query (#1351) over the `--check` target (without a project over the folder's files), also `@name` of a saved query from `queries`; `--format text` (default), `json` or `csv`, `--output`; exit code 0, 3 for an error in the query (message with column on stderr), an unknown `@name` or `query.enabled` off |
 | `--fail-on-match` | with `--query`: exit code 1 as soon as the query finds something (also for `@name` with `failIfAny`) |
 | `--doc-coverage <path>` | instead of the check: documentation coverage (#2428) of a package, folder or unit with the symbol index as with `--check`: in total, per folder or unit and the 20 most important gaps by references (visibility `public`, documentation at the body according to `hints.xmlDocAtBody`); `--format text` (Markdown, default) or `json`, `--output`; with `--fail-on <percent>` (e.g. `80`) exit code 1 below the lower limit, otherwise 0; 3 on invocation errors |
+| `--index-coverage [<file>]` | in addition to the check (#2993): gaps in the symbol index of the run, i.e. which units from `uses` clauses are missing (not on the search paths, only as `.dcu`, excluded, parse error), who uses them and which rules stay silent or check only partly because of them; Markdown, JSON with the extension `.json`; without a file on stderr, findings and exit code stay as without the option; not with `--no-index`, `--metrics` or `--todos` |
 | `--doc-serve <path>` | instead of the check: documentation server (#2429) for a package, folder or unit with the symbol index as with `--check`: web pages at `http://127.0.0.1:<port>/` with coverage, units on the left, pages per unit, type (ancestors, interfaces, descendants, members) and member (documentation with resolved `<inheritdoc/>`, overloads) and a search over names and summaries (`/search?q=`); light and dark color scheme following the system. Listens on 127.0.0.1 only; after a file is saved the next page shows the new state. The address is printed on stderr, Ctrl+C stops; exit code 3 on invocation errors or a port in use |
 | `--doc-port <port>` | with `--doc-serve`: fixed port (1 to 65535); without it or with `0` Atlas picks a free one |
 | `--write-instructions` | instead of the check: write the section with the rules from `atlas.json` into the instruction files for AI assistants (`assistants.instructions.file`, default `AGENTS.md`; #2615); one line per file on stderr, exit code 3 on write errors |

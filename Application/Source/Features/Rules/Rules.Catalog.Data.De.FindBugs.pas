@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDeFindBugs: array[0..662] of string = (
+  cCatalogLinesDeFindBugs: array[0..683] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -16,7 +16,9 @@ const
     '{',
     '      "id": "possibly-uninitialized",',
     '      "name": "Variable eventuell nicht initialisiert",',
-    '      "description": "Eine lokale Variable wird auf einem Pfad gelesen, auf dem ihr nie ein Wert zugewiesen wurde."',
+    '      "description": "Eine lokale Variable wird auf einem Pfad gelesen, auf dem ihr nie ein Wert zugewiesen wurde. Der Befund trägt seinen Weg (path): die Bedingungen und Schleifen auf dem Weg und das' +
+    ' Lesen als nummerierte Schritte (①②③), im Editor mit der Leiste „Schritt n von m“, im Fenster „Atlas-Prüfung“ als Unterzeilen und in --check als path (JSON) und codeFlows (SARIF); Einstellung problems' +
+    '.findingPath."',
     '    },',
     '{',
     '      "id": "managed-result-read-before-set",',
@@ -273,7 +275,9 @@ const
     'sse, object, Record, Interface oder Aufzählung aus dem Index, nicht generisch, mit bekannten Vorfahren. Solange eine Unit aus uses im Index fehlt, schweigt die Regel bis auf Mitglieder ohne Objekt (si' +
     'ehe unten). Alte object-Syntax: In New(P, Init) und Dispose(P, Done) ist das zweite Argument ein Konstruktor bzw. Destruktor des object-Typs hinter P; fehlt er dort, meldet die Regel wie E2601 bzw. E2' +
     '602, Fail außerhalb eines Konstruktors wie E2078. Ein Mitglied einer Klasse dieser Datei ohne Objekt in einer freien Routine (List.OnSelectItem := ListSelectItem in procedure CreateList(AFrame: TFrame' +
-    ')) meldet sie eigens, auch ohne System im Index, dann aber nur für Methoden, die als Wert stehen; Korrektur: den Parameter vom Typ der Klasse davorsetzen (AFrame.ListSelectItem)."',
+    ')) meldet sie eigens, auch ohne System im Index, dann aber nur für Methoden, die als Wert stehen; Korrektur: den Parameter vom Typ der Klasse davorsetzen (AFrame.ListSelectItem). Braucht die Units der' +
+    ' `uses`-Klauseln im Index (#2993): Fehlt eine Unit dort (nicht auf den Suchpfaden, nur als .dcu, durch `index.exclude` ausgeschlossen, Parserfehler), prüft die Regel nur teilweise; `get_index_coverage' +
+    '` nennt die Lücken und die betroffenen Regeln."',
     '    },',
     '{',
     '      "id": "type-used-before-declaration",',
@@ -360,7 +364,8 @@ const
     '      "description": "Nach X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X) oder Dispose(X) wird X ohne neue Zuweisung wieder benutzt: Methode, Feld, Index oder X^, with X, nach Free auch Assigned(X) (im' +
     'mer True) oder ein zweites Free. Die Regel folgt dem Datenfluss der Routine; eine Zuweisung an X, die Übergabe von X an eine Routine, @X und nach FreeAndNil eine Abfrage auf nil beenden den Weg, Wege ' +
     'nur über eine mögliche Ausnahme bleiben aus. Konfidenz hoch, wenn Freigabe und Zugriff im selben Block nacheinander stehen, sonst mittel. Keine automatische Korrektur; die Aktion springt zur Freigabe.' +
-    '"',
+    ' Der Befund trägt seinen Weg (path): die Bedingungen und Schleifen auf dem Weg, die Freigabe und den Zugriff als nummerierte Schritte (①②③), im Editor mit der Leiste „Schritt n von m“, im Fenster „Atl' +
+    'as-Prüfung“ als Unterzeilen und in --check als path (JSON) und codeFlows (SARIF); Einstellung problems.findingPath."',
     '    },',
     '{',
     '      "id": "deref-before-nil-check",',
@@ -369,6 +374,23 @@ const
     'llen. Gemeldet wird nur, wenn jeder Weg zur Prüfung durch den Zugriff führt und X vorher nicht geprüft wurde; eine neue Zuweisung, FreeAndNil(X), die Übergabe von X oder eines seiner Felder oder Eleme' +
     'nte (X.Feld, X[I]) an eine Routine und bei Feldern und globalen Variablen jeder Aufruf dazwischen beenden den Weg. Konfidenz mittel. Ist die Prüfung ein if ohne else direkt nach dem Zugriff im selben ' +
     'Block, zieht die Schnellkorrektur den Zugriff hinein."',
+    '    },',
+    '{',
+    '      "id": "nil-result-dereferenced",',
+    '      "name": "Ergebnis, das nil sein kann, ohne Prüfung benutzt",',
+    '      "description": "Eine Funktion, die nil liefert, wenn nichts gefunden wird (FindComponent, FindField, TJSONObject.GetValue, FindValue, Get, TRttiContext.GetType und FindType, TRttiType.GetPropert' +
+    'y, GetField, GetMethod und GetIndexedProperty, FindControl, GetParentForm, Screen.ActiveForm, GetClass), wird direkt dereferenziert (Mitgliedszugriff, harte Umwandlung oder as mit Zugriff), oder das E' +
+    'rgebnis liegt in einer lokalen Variablen, die ohne vorheriges Assigned, <> nil, Verlassen bei = nil oder is benutzt wird. Die Zugriffsverletzung verrät den fehlenden Namen nicht. Still bleibt die Rege' +
+    'l, wenn dieselbe Abfrage vorher in der Routine geprüft wird (eine Prüfung an einer Umwandlung oder einem Alias desselben Objekts mit denselben Argumenten zählt), in einem try mit except, bei GetValue<' +
+    'T> (wirft eine eigene Ausnahme), bei GetType(X.ClassType) (jede Klasse hat RTTI), bei Free, bei eigenen Methoden gleichen Namens (aufgelöst über den Symbolindex) und bei FindComponent(''Name'') des eige' +
+    'nen Formulars, wenn die Formulardatei den Namen enthält. Die Schnellkorrektur (nie sicher) gibt es nur für X := J.GetValue(''k'').Value mit String-Ziel; sie schreibt TryGetValue<string>, bei fehlendem N' +
+    'amen bleibt X leer.",',
+    '      "options": [',
+    '        {',
+    '          "name": "nilSources",',
+    '          "description": "Funktionen und Eigenschaften, deren Ergebnis nil sein kann, als Typ.Mitglied oder Name einer freien Routine."',
+    '        }',
+    '      ]',
     '    },',
     '{',
     '      "id": "field-free-without-nil",',
@@ -935,6 +957,30 @@ const
     'enauer, Tests unter FPC bleiben grün. Auch Math.Power und System.Math.Power. Still, wenn ein Argument Gleitkomma oder unbekannten Typs ist, bei Int64, UInt64 und NativeInt (welche Überladung Delphi do' +
     'rt nimmt, ist nicht nachgemessen), mit Typargument, ohne System.Math bzw. Math in uses und wenn die Namensauflösung ein Power außerhalb von System.Math findet (eigene Routine). Korrektur (sicher): bei' +
     'de Argumente in Double(...) setzen."',
+    '    },',
+    '{',
+    '      "id": "index-beyond-known-count",',
+    '      "name": "Index hinter der bekannten Anzahl einer Liste",',
+    '      "description": "Eine Liste oder ein Array wird in einem geraden Stück Code erzeugt und gefüllt, danach greift ein konstanter Index hinter das Ende: EListError (bei TStringList EStringListError) ' +
+    '„List index out of bounds“, bei dynamischen Arrays mit {$R+} ERangeError, ohne Bereichsprüfung ein Zugriff auf fremden Speicher. Gezählt wird nur in einer Anweisungsfolge: TStringList.Create, TList.Cr' +
+    'eate, TList<T>.Create und TObjectList<T>.Create (ohne Argument, das Elemente mitbringt; True/False für OwnsObjects ist erlaubt) beginnen mit 0 Einträgen; SetLength(A, N) mit konstantem N, A := [...] u' +
+    'nd TArray<T>.Create(...) setzen die Länge; jedes Add, AddObject und Append als Anweisung zählt eins dazu. Zweige eines if werden verfolgt, wenn kein Zweig die Anzahl ändert, ebenso der Rumpf eines try' +
+    ' … finally. Jeder andere Gebrauch der Liste beendet die Zählung: Clear, Delete, Insert, Remove, Assign, AddStrings, LoadFrom…, Text :=, Sorted :=, Übergabe als Argument (auch const), Zuweisung an eine' +
+    ' andere Variable, with, eine Schleife oder ein case, die sie nennen, eine lokale Routine oder anonyme Methode, die sie nennt, und bei Feldern und globalen Variablen jede Anweisung dazwischen, die die ' +
+    'Liste nicht nennt (ein Aufruf einer eigenen Methode kann sie ändern). Index: nur Literale und echte Konstanten (auch aus anderen Units) sowie First und Last auf einer sicher leeren Liste. Still, wenn ' +
+    '{$IFDEF}-Zweige zwischen Erzeugen und Zugriff liegen und wenn der Typ nicht sicher eine Liste dieser Arten ist. Konfidenz hoch, keine Korrektur (falscher Index oder fehlendes Add ist nicht klar); die ' +
+    'Meldung nennt die Zeilen, die die Anzahl festlegen."',
+    '    },',
+    '{',
+    '      "id": "index-equals-count",',
+    '      "name": "Index gleich Count oder Length",',
+    '      "description": "Ein Index, der genau X.Count, Length(X) oder eins davon plus eine Konstante K >= 0 ist, wobei X genau das Objekt ist, das indiziert wird: Bei nullbasierten Listen und Arrays lieg' +
+    't der Zugriff immer mindestens ein Element hinter dem Ende, ganz ohne Datenfluss (EListError, EStringListError, bei Arrays mit {$R+} ERangeError). Gemeldet werden X[...], X.Items[...], X.Strings[...],' +
+    ' X.Objects[...], X.Names[...], X.ValueFromIndex[...] (Lesen und Schreiben) sowie die Methoden Delete, Exchange und Move von TStrings und TList. X muss ein einfacher Name oder eine Kette sein (kein Auf' +
+    'ruf, kein Index), deren Typ sicher TStrings, TStringList, TList, TList<T>, TObjectList<T> oder eine verwandte Liste der RTL oder ein dynamisches Array (TArray<T>, array of T) ist; Strings nur mit {$ZE' +
+    'ROBASEDSTRINGS ON} (sonst ist S[Length(S)] das letzte Zeichen). Still bei unbekanntem Typ, eigenen Klassen (auch mit eigener Standardeigenschaft), anderem Objekt im Index (A[B.Count]), Wörterbüchern, ' +
+    'Length einer Liste, Count - 1 und Insert(Count, ...), das erlaubt ist. Konfidenz hoch. Korrektur (sicher, nur wenn der Index genau Count oder Length ist): - 1 ergänzen; bei dynamischen Arrays High(X).' +
+    '"',
     '    },',
     '{',
     '      "id": "ignored-result",',

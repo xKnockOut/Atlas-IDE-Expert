@@ -34,20 +34,22 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
+  Rules.Related,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TFlowDerefBeforeNilCheckText = (MoveCheck, UsedBeforeCheck, Title);
+  TFlowDerefBeforeNilCheckText = (MoveCheck, UsedBeforeCheck, Title, LaterCheck);
 
 const
   cTexts: array[TFlowDerefBeforeNilCheckText] of TAtlasText = (
     (De: 'Prüfung vor den Zugriff ziehen'; En: 'Move the check before the access'),
     (De: '%s wird hier benutzt, aber erst in Zeile %d auf nil geprüft.';
      En: '%s is used here but only checked for nil in line %d.'),
-    (De: 'Erst benutzt, dann auf nil geprüft'; En: 'Used first, checked for nil later'));
+    (De: 'Erst benutzt, dann auf nil geprüft'; En: 'Used first, checked for nil later'),
+    (De: 'spätere nil-Prüfung'; En: 'later nil check'));
 
 {$SCOPEDENUMS OFF}
 
@@ -573,8 +575,10 @@ begin
   begin
     mFixes := [mFix];
   end;
-  FReport.Add(NodeRange(ADeref), cTexts[TFlowDerefBeforeNilCheckText.UsedBeforeCheck].Fmt(
-    [APath, ACheck.Syntax.StartPos.Line + 1]), TRuleConfidence.Medium, mFixes);
+  TRuleRelatedPlaces.Add(FReport, NodeRange(ADeref), cTexts[TFlowDerefBeforeNilCheckText.UsedBeforeCheck].Fmt(
+    [APath, ACheck.Syntax.StartPos.Line + 1]), TRuleConfidence.Medium, mFixes,
+    [TRuleRelatedPlaces.Place(FContext.FileName, HeadRange(ACheck.Syntax),
+    cTexts[TFlowDerefBeforeNilCheckText.LaterCheck].Text)]);
 end;
 
 procedure TDerefCheck.CheckDeref(ANode: TFlowNode; ADeref: TSyntaxNode);

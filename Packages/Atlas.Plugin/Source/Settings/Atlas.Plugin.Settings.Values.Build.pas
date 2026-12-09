@@ -45,6 +45,10 @@ const
   cMinTestsFlakyRuns = 3;
   cMaxTestsFlakyRuns = 50;
   cDefaultTestsFlakyRuns = 10;
+  /// <summary>Grenzen und Vorgabe für tests.benchmark.runs (#2622).</summary>
+  cMinTestsBenchmarkRuns = 3;
+  cMaxTestsBenchmarkRuns = 50;
+  cDefaultTestsBenchmarkRuns = 7;
   /// <summary>Grenzen und Vorgabe für tests.mutation.timeoutSec (#1460).</summary>
   cMinTestsMutationTimeoutSec = 5;
   cMaxTestsMutationTimeoutSec = 3600;
@@ -269,6 +273,9 @@ type
     /// <summary>So viele Läufe merkt sich der Verlauf je Test (#1773, tests.flaky.runs), cMinTestsFlakyRuns bis
     /// cMaxTestsFlakyRuns.</summary>
     TestsFlakyRuns: Integer;
+    /// <summary>Läufe je Benchmark-Messung nach dem Aufwärmlauf (#2622, tests.benchmark.runs),
+    /// cMinTestsBenchmarkRuns bis cMaxTestsBenchmarkRuns.</summary>
+    TestsBenchmarkRuns: Integer;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -334,6 +341,13 @@ type
     /// <summary>Register „Atlas-Aufgaben“ zeigt nur die erkannten Fundstellen (tasks.onlyFindings); aus = die ganze
     /// Ausgabe. Umschaltbar über den Befehl „Aufgaben: nur Befunde / ganze Ausgabe“.</summary>
     TasksOnlyFindings: Boolean;
+    /// <summary>Die Schnellaktion „Aufgaben einrichten …“ der Willkommensseite schlägt vor, Projektaufgaben aus
+    /// vorhandenen Skripten anzulegen, wenn das Projekt Kandidaten, aber keine Aufgaben hat
+    /// (taskRunner.suggestSetup, #2298).</summary>
+    TasksSuggestSetup: Boolean;
+    /// <summary>Aufgaben mit runOn "save" starten nach dem Speichern einer passenden Datei, 2 s entprellt
+    /// (taskRunner.runOnSave, #2299). Hauptschalter; ohne ihn gelten nur die von Hand gestarteten.</summary>
+    TasksRunOnSave: Boolean;
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
@@ -368,6 +382,10 @@ type
     procedure DefaultTests;
     /// <summary>Einstellungen der Tests (tests.*) über AIo lesen bzw. schreiben.</summary>
     procedure ExchangeTests(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Projektaufgaben (tasks.*).</summary>
+    procedure DefaultTasks;
+    /// <summary>Einstellungen der Projektaufgaben (tasks.*) über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeTasks(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
@@ -444,12 +462,7 @@ begin
   Result.BuildSwitchesInStatusBar := False;
   Result.ReleaseGuard := True;
   Result.BuildGate := 'off';
-  Result.TasksEnabled := True;
-  Result.TasksProblemsFromOutput := True;
-  Result.TasksBeforeBuild := 'off';
-  Result.TasksSaveBeforeRun := True;
-  Result.TasksRunChecksParallel := False;
-  Result.TasksOnlyFindings := False;
+  Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
   Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
@@ -493,6 +506,7 @@ begin
   TestsSlowMs := EnsureRange(TestsSlowMs, cMinTestsSlowMs, cMaxTestsSlowMs);
   TestsRepeatCount := EnsureRange(TestsRepeatCount, cMinTestsRepeatCount, cMaxTestsRepeatCount);
   TestsFlakyRuns := EnsureRange(TestsFlakyRuns, cMinTestsFlakyRuns, cMaxTestsFlakyRuns);
+  TestsBenchmarkRuns := EnsureRange(TestsBenchmarkRuns, cMinTestsBenchmarkRuns, cMaxTestsBenchmarkRuns);
   TestsMutationTimeoutSec := EnsureRange(TestsMutationTimeoutSec, cMinTestsMutationTimeoutSec,
     cMaxTestsMutationTimeoutSec);
   TestsProfileWideUnits := EnsureRange(TestsProfileWideUnits, cMinTestsProfileWideUnits, cMaxTestsProfileWideUnits);
@@ -550,12 +564,7 @@ begin
   AIo.Flag('BuildSwitchesInStatusBar', BuildSwitchesInStatusBar);
   AIo.Flag('ReleaseGuard', ReleaseGuard);
   AIo.Text('BuildGate', BuildGate);
-  AIo.Flag('TasksEnabled', TasksEnabled);
-  AIo.Flag('TasksProblemsFromOutput', TasksProblemsFromOutput);
-  AIo.Text('TasksBeforeBuild', TasksBeforeBuild);
-  AIo.Flag('TasksSaveBeforeRun', TasksSaveBeforeRun);
-  AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
-  AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
+  ExchangeTasks(AIo);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
@@ -563,6 +572,30 @@ begin
   AIo.Flag('TestsEnabled', TestsEnabled);
   AIo.Flag('BuildToolsEnabled', BuildToolsEnabled);
   AIo.Flag('BuildPipelineEnabled', BuildPipelineEnabled);
+end;
+
+procedure TAtlasPluginBuildSettings.DefaultTasks;
+begin
+  TasksEnabled := True;
+  TasksProblemsFromOutput := True;
+  TasksBeforeBuild := 'off';
+  TasksSaveBeforeRun := True;
+  TasksRunChecksParallel := False;
+  TasksOnlyFindings := False;
+  TasksSuggestSetup := True;
+  TasksRunOnSave := True;
+end;
+
+procedure TAtlasPluginBuildSettings.ExchangeTasks(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('TasksEnabled', TasksEnabled);
+  AIo.Flag('TasksProblemsFromOutput', TasksProblemsFromOutput);
+  AIo.Text('TasksBeforeBuild', TasksBeforeBuild);
+  AIo.Flag('TasksSaveBeforeRun', TasksSaveBeforeRun);
+  AIo.Flag('TasksRunChecksParallel', TasksRunChecksParallel);
+  AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
+  AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
+  AIo.Flag('TasksRunOnSave', TasksRunOnSave);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultTests;
@@ -602,6 +635,7 @@ begin
   TestsRepeatCount := cDefaultTestsRepeatCount;
   TestsFlaky := True;
   TestsFlakyRuns := cDefaultTestsFlakyRuns;
+  TestsBenchmarkRuns := cDefaultTestsBenchmarkRuns;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationTimeoutSec := cDefaultTestsMutationTimeoutSec;
@@ -646,6 +680,7 @@ begin
   AIo.Number('TestsRepeatCount', TestsRepeatCount);
   AIo.Flag('TestsFlaky', TestsFlaky);
   AIo.Number('TestsFlakyRuns', TestsFlakyRuns);
+  AIo.Number('TestsBenchmarkRuns', TestsBenchmarkRuns);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Number('TestsMutationTimeoutSec', TestsMutationTimeoutSec);

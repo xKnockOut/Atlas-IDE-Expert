@@ -26,6 +26,7 @@ Marks move along while typing.
   |---|---|
   | Enter | jumps |
   | Alt+Enter | fixes |
+  | Space, →, ← | opens or closes the further places of a finding |
 
 - Context menu:
   - suppress, configure, disable and explain the rule
@@ -36,6 +37,50 @@ Marks move along while typing.
   - the other open units follow
   - units that are not open come last, dimmed (or shown normally or hidden)
   - optionally the active unit also shows without findings ("No findings")
+
+#### Further places of a finding (#2569)
+
+- Some rules report further places that explain a finding:
+  - `use-after-free`: every free on the way to the access (at most five), `FreeAndNil` included
+  - `deref-before-nil-check`: the later nil check
+  - `duplicate-declaration`: the first declaration
+  - `hides-virtual`: the hidden ancestor method, also in another unit
+  - `declared-not-implemented`: the place where the body would go
+- Such findings carry an arrow in the window (▸ closed, ▾ open). A click on the arrow, the space bar or → shows one indented sub-row per place below the finding, with a label ("freed in Run") and the place (`Unit.pas:12:5`); ← closes it.
+- A click on a sub-row or Enter jumps to the place, also into another unit.
+- Sub-rows are not findings: filters, sorting, grouping, counters and "next finding" only know findings; when copying, for multi-select, issue and AI task a sub-row stands for its finding.
+- The open state stays while the finding stays, even when its line moves. The baseline key of a finding does not change.
+- A finding with exactly one further place in the same file shows "→ line n" after the shortened text at the end of the line.
+- The output of `--check` carries the places as well: JSON in the field `related` (`path`, `message`, `range`), SARIF as `relatedLocations`. The LSP server delivers them as `relatedInformation`.
+
+#### Path of a finding (#2574)
+
+- `use-after-free` and `possibly-uninitialized` show on which way the problem arises as numbered steps:
+  - a condition whose branch is taken ("Condition true", "Condition false", "case branch taken", "no case branch matches")
+  - a loop ("loop runs 0 times", "loop is entered", "next iteration", "loop is left")
+  - the free (use-after-free) or the place where a value is missing (possibly-uninitialized), and the access
+  - The way is the shortest one; a way with fewer than two steps is not shown.
+- In the editor it appears as soon as the caret stands on the finding, or with "Show path" in the hover of the finding:
+  - Below the range of each step a line in the colour of its kind (free red, access yellow, others in the accent colour); after the end of the line the number ①②③ with the label.
+  - At the top of the editor window the bar "◀ Step n of m ▶ ✕": ◀ and ▶ jump to the line of the previous or next step, ✕ and Esc hide the path. On the same finding it only appears again after the caret has left it.
+  - It stays while the caret is on the finding or on a step line; "Show path" keeps it until closed.
+- In the "Atlas Findings" window the open finding shows the steps instead of the further places as sub-rows.
+- `--check` carries the way: JSON in the field `path` (kind, label, range), SARIF as `codeFlows`; the LSP server as `data.atlasPath`. Baseline keys and suppressions do not change.
+- More rules will follow: `deref-before-nil-check` and `out-param-read` only carry further places for now (#2569), no path (#3670).
+
+Settings: `problems.findingPath`
+
+#### Finding counts per unit (#2571)
+
+- At the top of the editor window a slim bar shows the numbers of the unit: "2 errors · 7 warnings · 12 hints – 9 fixable automatically · 31 in the baseline", and on the right "Fix all fixable" and ✕. Kinds without findings are left out; "fixable automatically" and "in the baseline" only appear once the server has delivered them and they are not zero.
+- It appears only after the first complete check of the unit (a partial result of the server does not count), only if there is something to say (at least `problems.unitSummaryMin` findings, hints counted) and not after you closed it for this unit. It sits above the bars that only appear briefly (path of a finding, tour): those stand directly at the editor, the counts do not jump.
+- The numbers of errors, warnings and hints come from the same check as the status bar. The server adds how many findings the code action `source.fixAll` fixes safely and how many hits the baseline of the file's project removes (`atlas.server.unitSummary`).
+- A click on "errors", "warnings" or "hints" opens the "Atlas Findings" window with the scope "Current file" and only that kind.
+- "Fix all fixable" runs the bulk fix for this unit, with a preview and as one undo step (like `fix.bulk`); hits of the baseline stay. The button is missing while the server reports nothing fixable or the bulk fix is switched off.
+- ✕ hides the bar for this unit until the end of the session.
+- With `problems.update` = `save` or `manual` it shows, like the status bar, the state of the last check.
+
+Settings: `problems.unitSummary`, `problems.unitSummaryMin`
 
 ### Findings as a task for an AI assistant (#2570)
 
@@ -53,6 +98,15 @@ Marks move along while typing.
   - only on request via "Check file now" (command palette, editor context menu, own shortcut Ctrl+Shift+Alt+P `keys.checkFile`, click on the check field in the Atlas status bar, e.g. "on save · project 91 %")
 - The former setting "Check while typing" is carried over
 
+#### Hold back new findings while typing (#2573)
+
+- While you type a new routine, rules report half-finished code (unused local variable, `Result` not set, missing `begin`/`end`). With the live check Atlas holds back **new** hints and warnings in the routine you are typing in until you pause: the underline, the hint at the end of the line, the overview bar, the "Atlas Findings" window and the status bar show them together only then.
+- They appear once `problems.typingHoldMs` milliseconds have passed since the last change (default 2000), the caret leaves the routine, you save or you bring another file to the front. If a finding changes while you type and so counts as new, it waits again, but at most twice the quiet time.
+- Only what the display does not show yet is held back (the same rule and message count as known), only in the routine you type in (header, local declarations and statement part), and only hints or hints and warnings, as you choose. Errors always appear at once, as do findings in other routines and the rest of the file. The check itself runs as before.
+- `0` switches the hold off; with `problems.update` = `save` or `manual` it has no effect (the check does not run while typing then anyway).
+
+Settings: `problems.typingHoldMs`, `problems.typingHoldSeverity` (*Tools › Options › Atlas › Rules*)
+
 ### Finding hover
 
 - Shows severity and rule
@@ -66,7 +120,7 @@ Marks move along while typing.
 
 ## Check rules
 
-**389 check rules** in four categories: 255 bugs, 123 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**393 check rules** in four categories: 258 bugs, 124 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 
@@ -579,6 +633,7 @@ Compiler errors while typing, without a build.
 - **Baseline** for legacy projects: hide known findings, report only new ones
 - **Compiler check after saving** and the messages of the "Build" tab
 - **Check search paths and defines** of the active project (card on the Atlas welcome page)
+- **Gaps in the index (#2993, `index.coverage`, default on):** If a unit from a `uses` clause is missing in the index (not on the search paths, only as `.dcu`, excluded by `index.exclude`, parse error), some rules stay silent there or check only partly (`unresolved-identifier`, `unresolved-type`, `unresolved-attribute`, `overload-resolution`, `type-kind-required`, `xmldoc-mismatch`). The status field shows "Index: 3 units missing" (a click opens "Atlas setup" with the list and reasons), `get_index_coverage` and `AtlasServer --check . --index-coverage` name reason, users and affected rules, `get_diagnostics` and `check_code` append a hint when something is missing for the checked unit
 - **Linter without the IDE:**
   - `AtlasServer.exe --check` for pre-commit hooks and CI
   - as text, JSON or SARIF for GitHub code scanning

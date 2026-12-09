@@ -59,6 +59,10 @@ type
     /// <summary>Ohne geöffnete Gruppe zählt eine atlas.json im Ordner darüber nicht (#2297).</summary>
     [Test]
     procedure WithoutGroupTheFolderAboveDoesNotCount;
+    /// <summary>Mit Auslöser (#2299) startet die Aufgabe; ein zweiter Auslöser bricht den laufenden Lauf ab und
+    /// stapelt nichts.</summary>
+    [Test]
+    procedure TriggeredRunRestartsInsteadOfStacking;
   end;
 
 implementation
@@ -335,6 +339,28 @@ begin
   mRunner := NewRunner;
   try
     Assert.AreEqual(-1, TAtlasTasks.IndexOf(mRunner.Definitions, cTask), 'nur Projekt und global');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.TriggeredRunRestartsInsteadOfStacking;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+begin
+  mRunner := NewRunner;
+  try
+    Assert.IsTrue(mRunner.RunInProject(FProject, cTask, 'nach Speichern von A.pas', mReason), mReason);
+    Assert.IsTrue(FFake.CallText.Contains('launch:'), FFake.CallText);
+    Assert.AreEqual(1, FFake.LastId, 'erster Lauf');
+    FFake.Calls.Clear;
+    Assert.IsTrue(mRunner.RunInProject(FProject, cTask, 'nach Speichern von B.pas', mReason), mReason);
+    Assert.IsTrue(FFake.CallText.Contains('cancel:1'), 'laufender Lauf abgebrochen: ' + FFake.CallText);
+    Assert.IsFalse(FFake.CallText.Contains('launch:'), 'nicht gestapelt: ' + FFake.CallText);
+    FFake.Calls.Clear;
+    Assert.IsFalse(mRunner.RunInProject(FProject, cTask, '', mReason), 'von Hand: läuft schon');
+    Assert.AreNotEqual('', mReason);
   finally
     mRunner.Free;
   end;

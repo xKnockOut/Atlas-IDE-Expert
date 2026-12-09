@@ -257,6 +257,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `index.searchPaths` | global (settings.json) | boolean | `true` |  | Index all units of the project search paths; off = only those reachable via uses. |
 | `index.libraryPaths` | global (settings.json) | boolean | `false` |  | Index all units of the library and search paths of the installation (RTL, VCL, components); off = only those reachable via uses. |
 | `index.usages` | global (settings.json) | boolean | `true` |  | Also index usages of identifiers in project units (usage examples); off = declarations only, smaller index. |
+| `index.coverage` | global (settings.json) | boolean | `true` |  | Evaluate gaps in the index (#2993): if units from uses are missing in the index, the server reports their number in the status, the IDE shows "Index: N units missing" in the status field and get_diagnostics/check_code append a hint; off = none of this. get_index_coverage and --index-coverage always remain. |
 | `index.removeOrphans` | global (settings.json) | boolean | `true` |  | Delete index caches of deleted projects (e.g. removed branch folders) and caches in the old format when loading a project. If the project is on a drive that is currently not connected, the cache stays. |
 | `index.cacheMaxAgeDays` | global (settings.json) | integer | `14` | 0…3650 | Delete index caches not used for this many days (loading the project counts as use); 0 = off. This also affects the library caches of uninstalled Delphi versions. |
 | `index.cacheMaxMb` | global (settings.json) | integer | `1024` | 0…1048576 | Maximum size of the cache folder in MB; above it the caches unused for the longest time go first. 0 = no limit. |
@@ -436,6 +437,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `tests.affected` | global (settings.json) | boolean | `true` |  | Determine affected tests; off: plugin command and MCP tool are missing, --affected-tests ends with exit code 3. |
 | `tests.affectedDepth` | global (settings.json) | integer | `3` | 1…5 | Levels of the impact analysis from the change to the test: 1 = only tests that use the changed symbol directly. |
 | `tests.approvalFolder` | project (atlas.json) | string | `"Tests\Erwartet"` |  | Folder of the approval files (*.approved.*, *.received.*) of the helper unit Atlas.Testing.Approval (#1881), relative to the folder of atlas.json or absolute. The helper unit looks for the nearest atlas.json above the test program; the plugin cleans up leftover .received files here. |
+| `tests.benchmark` | project (atlas.json) | object | – |  | Benchmarks with repetitions, median and spread (#2622): the command “Measure benchmark” appears at tests and fixtures with the category from category. Runs per measurement are a plugin setting (tests.benchmark.runs). |
 
 ## fix
 

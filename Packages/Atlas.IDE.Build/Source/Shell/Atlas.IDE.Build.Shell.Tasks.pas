@@ -23,6 +23,8 @@ type
     class procedure Stop; static;
     /// <summary>Läufer; nil, solange der Teil Tasks nicht läuft.</summary>
     class function Current: TAtlasTaskRunner; static;
+    /// <summary>Meldung in der Meldungsansicht (Gruppe Atlas); AShow bringt die Ansicht nach vorn (#2298).</summary>
+    class procedure Announce(const AText: string; AShow: Boolean); static;
   end;
 
 implementation
@@ -48,6 +50,7 @@ uses
   Atlas.IDE.Build.Tasks.Hosting.Output,
   Atlas.IDE.Build.Tasks.Hosting.Pickers,
   Atlas.IDE.Build.Tasks.Hosting.Ticker,
+  Atlas.IDE.Build.Shell.TaskSaves,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
@@ -341,6 +344,15 @@ begin
   GRunner := TAtlasTaskRunner.Create(RunnerHost);
   GRunner.OnRebuild := RebuildAfterTasks;
   GRunner.OnFinished := AnnounceTask;
+  TAtlasBuildShellTaskSaves.Start(
+    function: TAtlasTaskRunner
+    begin
+      Result := GRunner;
+    end,
+    procedure(AText: string)
+    begin
+      Say(AText, False);
+    end);
   GTicker := TAtlasIdeTaskTicker.Create(
     procedure
     begin
@@ -348,6 +360,10 @@ begin
       begin
         GRunner.Tick;
       end;
+    end,
+    procedure
+    begin
+      TAtlasBuildShellTaskSaves.Poll;
     end);
   // Projektaufgaben vor dem Build (tasks.beforeBuild); beim Stoppen wieder abgemeldet.
   mEvents := TAtlasIdeHost.CompileEvents;
@@ -373,6 +389,7 @@ begin
   end;
   GParticipant := nil;
   FreeAndNil(GTicker);
+  TAtlasBuildShellTaskSaves.Stop;
   // Laufende Aufgaben enden mit dem Läufer; ihre Befunde verschwinden mit ihm. Schutznetz: Die Befunde
   // gehen auch dann weg, wenn der Abbau des Läufers scheitert.
   try
@@ -388,6 +405,11 @@ end;
 class function TAtlasBuildShellTasks.Current: TAtlasTaskRunner;
 begin
   Result := GRunner;
+end;
+
+class procedure TAtlasBuildShellTasks.Announce(const AText: string; AShow: Boolean);
+begin
+  Say(AText, AShow);
 end;
 
 end.

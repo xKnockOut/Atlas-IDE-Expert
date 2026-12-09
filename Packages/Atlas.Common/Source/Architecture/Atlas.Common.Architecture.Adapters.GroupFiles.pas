@@ -255,6 +255,7 @@ begin
       if SameText(mSource, AFileName) then
       begin
         mMember := True;
+        Break;
       end;
     end;
     if mMember then

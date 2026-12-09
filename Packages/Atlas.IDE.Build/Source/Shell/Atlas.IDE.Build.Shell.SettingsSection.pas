@@ -188,6 +188,8 @@ begin
   Switch('taskRunner.saveBeforeRun', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTasksSaveBeforeRun));
   Switch('taskRunner.runChecksParallel', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTasksRunChecksParallel));
   Switch('taskRunner.onlyFindings', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTasksOnlyFindings));
+  Switch('taskRunner.suggestSetup', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTasksSuggestSetup));
+  Switch('taskRunner.runOnSave', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTasksRunOnSave));
 end;
 
 end.

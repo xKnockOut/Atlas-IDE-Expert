@@ -306,6 +306,8 @@ type
     cMaxAffectedDepth = 5;
     /// <summary>Vorgabe für tests.approvalFolder (#1881), relativ zum Ordner der atlas.json.</summary>
     cDefaultApprovalFolder = 'Tests\Erwartet';
+    /// <summary>Vorgabe für tests.benchmark.category (#2622).</summary>
+    cDefaultBenchmarkCategory = 'Benchmark';
   public
     /// <summary>tests.affected: Befehl, MCP-Werkzeug und --affected-tests.</summary>
     Affected: Boolean;
@@ -314,6 +316,9 @@ type
     /// <summary>tests.approvalFolder (#1881): Ordner der Vergleichsdateien (*.approved.*, *.received.*) der
     /// Hilfs-Unit Atlas.Testing.Approval, relativ zum Ordner der atlas.json oder absolut.</summary>
     ApprovalFolder: string;
+    /// <summary>tests.benchmark.category (#2622): DUnitX-Kategorie der Benchmark-Tests; „Benchmark messen“ erscheint
+    /// nur an Tests und Fixtures mit ihr.</summary>
+    BenchmarkCategory: string;
     class function Default: TTestsSettings; static;
   end;
 
@@ -906,6 +911,10 @@ type
     IndexLibraryPaths: Boolean;
     /// <summary>Verwendungen der Bezeichner in Projekt-Units mit indizieren (#492, für #470).</summary>
     IndexUsages: Boolean;
+    /// <summary>Lücken im Index auswerten (#2993): fehlende Units aus uses im Status des Servers, Hinweis bei
+    /// get_diagnostics und check_code, Plakette im Statusfeld der IDE; aus = nichts davon (get_index_coverage und
+    /// --index-coverage bleiben).</summary>
+    IndexCoverage: Boolean;
     /// <summary>Glob-Muster gegen den vollen Pfad ("/" oder ""), die nicht indiziert werden, z. B.
     /// **/Demos/**.</summary>
     IndexExclude: TArray<string>;
@@ -1021,6 +1030,9 @@ function BdsVersionOf(const AText: string): string;
 
 implementation
 
+uses
+  Atlas.Text.Glob;
+
 { TRuleSetting }
 
 class function TRuleSetting.OptionsOf(const ARules: TArray<TRuleSetting>; const AId: string): string;
@@ -1123,113 +1135,9 @@ begin
   end;
 end;
 
-function NormalizeSlashes(const APath: string): string;
-begin
-  Result := LowerCase(StringReplace(APath, '\', '/', [rfReplaceAll]));
-  while (Result <> '') and (Result[1] = '/') do
-  begin
-    Delete(Result, 1, 1);
-  end;
-  if Copy(Result, 1, 2) = './' then
-  begin
-    Delete(Result, 1, 2);
-  end;
-end;
-
-function MatchAt(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean; forward;
-
-/// <summary>Passt das Zeichen des Musters ('?' oder ein festes Zeichen) auf APath[AIndex]?</summary>
-function CharMatches(APatternChar: Char; const APath: string; AIndex: Integer): Boolean;
-begin
-  Result := AIndex <= Length(APath);
-  if Result then
-  begin
-    if APatternChar = '?' then
-    begin
-      Result := APath[AIndex] <> '/';
-    end
-    else
-    begin
-      Result := APatternChar = APath[AIndex];
-    end;
-  end;
-end;
-
-/// <summary>Rest des Musters hinter "**": passt auf beliebig viele Ordner, mit "**/" auch auf keinen.</summary>
-function MatchAnyFolders(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean;
-var
-  mIndex: Integer;
-begin
-  if (APatternIndex <= Length(APattern)) and (APattern[APatternIndex] = '/')
-    and MatchAt(APattern, APatternIndex + 1, APath, APathIndex) then
-  begin
-    Exit(True);
-  end;
-  for mIndex := APathIndex to Length(APath) + 1 do
-  begin
-    if MatchAt(APattern, APatternIndex, APath, mIndex) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
-/// <summary>Rest des Musters hinter "*": passt auf beliebig viele Zeichen innerhalb eines Ordners.</summary>
-function MatchAnyChars(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean;
-var
-  mIndex: Integer;
-  mStop: Boolean;
-begin
-  mIndex := APathIndex;
-  repeat
-    if MatchAt(APattern, APatternIndex, APath, mIndex) then
-    begin
-      Exit(True);
-    end;
-    mStop := (mIndex > Length(APath)) or (APath[mIndex] = '/');
-    Inc(mIndex);
-  until mStop;
-  Result := False;
-end;
-
-function MatchAt(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean;
-begin
-  if APatternIndex > Length(APattern) then
-  begin
-    Result := APathIndex > Length(APath);
-  end
-  else if APattern[APatternIndex] <> '*' then
-  begin
-    Result := CharMatches(APattern[APatternIndex], APath, APathIndex)
-      and MatchAt(APattern, APatternIndex + 1, APath, APathIndex + 1);
-  end
-  else if (APatternIndex < Length(APattern)) and (APattern[APatternIndex + 1] = '*') then
-  begin
-    Result := MatchAnyFolders(APattern, APatternIndex + 2, APath, APathIndex);
-  end
-  else
-  begin
-    Result := MatchAnyChars(APattern, APatternIndex + 1, APath, APathIndex);
-  end;
-end;
-
 function MatchesGlob(const APattern, APath: string): Boolean;
-var
-  mPattern: string;
 begin
-  mPattern := NormalizeSlashes(APattern);
-  // Ein Ordnername ohne Platzhalter schließt alles darunter aus.
-  if (mPattern <> '') and (mPattern[Length(mPattern)] = '/') then
-  begin
-    mPattern := mPattern + '**';
-  end;
-  Result := MatchAt(mPattern, 1, NormalizeSlashes(APath), 1) or
-    ((Pos('*', mPattern) = 0) and (Pos('?', mPattern) = 0) and MatchAt(mPattern + '/**', 1, NormalizeSlashes(APath), 1));
+  Result := TTextGlob.Matches(APattern, APath);
 end;
 
 { TMcpCustomPrompt }
@@ -1355,6 +1263,7 @@ begin
   Result.Affected := True;
   Result.AffectedDepth := 3;
   Result.ApprovalFolder := cDefaultApprovalFolder;
+  Result.BenchmarkCategory := cDefaultBenchmarkCategory;
 end;
 
 { TDirectiveSettings }
@@ -1674,6 +1583,7 @@ begin
   // Bibliothekspfade ganz zu indizieren dauert bei großen Installationen Minuten; nur auf Wunsch.
   ASettings.IndexLibraryPaths := False;
   ASettings.IndexUsages := True;
+  ASettings.IndexCoverage := True;
   ASettings.IndexExclude := nil;
   ASettings.IndexRemoveOrphans := True;
   ASettings.IndexCacheMaxAgeDays := 14;

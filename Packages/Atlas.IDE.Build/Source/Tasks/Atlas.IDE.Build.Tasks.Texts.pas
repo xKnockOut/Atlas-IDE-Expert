@@ -33,7 +33,8 @@ type
     IssueMatcherWithoutRegex, IssueMatcherType, IssueArgsValue, IssueArgsType, IssueKeyUnreadable,
     IssueTimeoutValue, IssueUnknownGroup, IssueBeforeBuildValue, IssueMissingName, IssueMissingCommand,
     IssueTasksType, IssueTaskType, IssueDuplicateName, OriginProject, OriginGroup, OriginGlobal,
-    SourceGroupFile, SourceGlobalFile);
+    SourceGroupFile, SourceGlobalFile, IssueRunOnValue, IssueFilesType, IssueFilesValue, HeaderTrigger, TriggerSaved,
+    TriggerSavedMore);
 
   TAtlasTasksTexts = class
   public
@@ -43,6 +44,9 @@ type
   end;
 
   TAtlasTaskTexts = class
+  private
+    /// <summary>Kopfzeile eines fertigen Laufs ohne den Auslöser.</summary>
+    class function Outcome(const ARun: TAtlasTaskRun; ATimeoutSec: Integer): string; static;
   public
     /// <summary>„0,4 s“, „12,3 s“, „2:05 min“.</summary>
     class function Duration(AMs: Int64): string; static;
@@ -51,8 +55,12 @@ type
     class function Findings(ACount: Integer): string; static;
     /// <summary>Kopfzeile eines laufenden Laufs.</summary>
     class function Running(const AName, ACommandLine: string): string; static;
-    /// <summary>Kopfzeile eines fertigen Laufs; ATimeoutSec für den Text beim Zeitlimit.</summary>
+    /// <summary>Kopfzeile eines fertigen Laufs; ATimeoutSec für den Text beim Zeitlimit. Ein Lauf nach dem
+    /// Speichern nennt den Auslöser am Ende (#2299).</summary>
     class function Header(const ARun: TAtlasTaskRun; ATimeoutSec: Integer): string; static;
+    /// <summary>Auslöser eines Laufs nach dem Speichern: „nach Speichern von A.pas“, bei mehreren Dateien mit
+    /// „(+n weitere)“; '' ohne Dateien (#2299).</summary>
+    class function SaveTrigger(const AFiles: TArray<string>): string; static;
     /// <summary>Grund des Abbruchs vor dem Build durch ARun.</summary>
     class function Blocked(const ARun: TAtlasTaskRun): string; static;
     /// <summary>Kurzes letztes Ergebnis („bestanden 14:03“, „2 Fehler 14:03“); ohne Lauf „noch nicht gelaufen“.
@@ -150,7 +158,13 @@ const
      'Gruppe',
      'Global',
      'atlas.json der Gruppe %s',
-     'settings.json'),
+     'settings.json',
+     '%s: runOn "%s" ist weder manual noch save, gilt als manual',
+     '%s: files muss eine Liste von Masken sein, gilt als Vorgabe',
+     '%s: files enthält einen Wert, der kein Text ist',
+     '%s, %s',
+     'nach Speichern von %s',
+     'nach Speichern von %s (+%d weitere)'),
     ('Atlas tasks',
      'Choose a task',
      'Show or hide the findings of a task',
@@ -219,7 +233,13 @@ const
      'Group',
      'Global',
      'atlas.json of the group %s',
-     'settings.json'));
+     'settings.json',
+     '%s: runOn "%s" is neither manual nor save, treated as manual',
+     '%s: files must be a list of masks, the default applies',
+     '%s: files contains a value that is not text',
+     '%s, %s',
+     'after saving %s',
+     'after saving %s (+%d more)'));
 
 { TAtlasTasksTexts }
 
@@ -244,7 +264,8 @@ const
     TAtlasTasksTextId.IssueTimeoutValue, TAtlasTasksTextId.IssueUnknownGroup,
     TAtlasTasksTextId.IssueBeforeBuildValue, TAtlasTasksTextId.IssueMissingName,
     TAtlasTasksTextId.IssueMissingCommand, TAtlasTasksTextId.IssueTasksType,
-    TAtlasTasksTextId.IssueTaskType, TAtlasTasksTextId.IssueDuplicateName);
+    TAtlasTasksTextId.IssueTaskType, TAtlasTasksTextId.IssueDuplicateName, TAtlasTasksTextId.IssueRunOnValue,
+    TAtlasTasksTextId.IssueFilesType, TAtlasTasksTextId.IssueFilesValue);
 
 { TAtlasTaskTexts }
 
@@ -305,6 +326,29 @@ begin
 end;
 
 class function TAtlasTaskTexts.Header(const ARun: TAtlasTaskRun; ATimeoutSec: Integer): string;
+begin
+  Result := Outcome(ARun, ATimeoutSec);
+  if ARun.Trigger <> '' then
+  begin
+    Result := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.HeaderTrigger, [Result, ARun.Trigger]);
+  end;
+end;
+
+class function TAtlasTaskTexts.SaveTrigger(const AFiles: TArray<string>): string;
+begin
+  Result := '';
+  if Length(AFiles) = 1 then
+  begin
+    Result := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TriggerSaved, [ExtractFileName(AFiles[0])]);
+  end
+  else if Length(AFiles) > 1 then
+  begin
+    Result := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TriggerSavedMore,
+      [ExtractFileName(AFiles[0]), Length(AFiles) - 1]);
+  end;
+end;
+
+class function TAtlasTaskTexts.Outcome(const ARun: TAtlasTaskRun; ATimeoutSec: Integer): string;
 begin
   case ARun.Outcome of
     TAtlasTaskOutcome.TimedOut:
