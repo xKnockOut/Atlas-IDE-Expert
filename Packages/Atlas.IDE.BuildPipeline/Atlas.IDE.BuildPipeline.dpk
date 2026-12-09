@@ -54,6 +54,7 @@ contains
   Atlas.IDE.BuildPipeline.Pipeline.StepOverview in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.StepOverview.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Compare in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Compare.pas',
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Gate in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Gate.pas',
   Atlas.IDE.BuildPipeline.Pipeline.GateOverride in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.GateOverride.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts in 'Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.pas',

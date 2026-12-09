@@ -3156,6 +3156,7 @@ uses
   Atlas.IDE.Assistants.Access.Hosting.QuestionDialog.Tests in 'IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.QuestionDialog.Tests.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard.pas',
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource.pas',
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests in 'IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Plan in '..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Plan.pas',
