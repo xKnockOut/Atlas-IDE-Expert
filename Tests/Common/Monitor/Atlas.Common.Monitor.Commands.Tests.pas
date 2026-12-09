@@ -23,6 +23,10 @@ type
     procedure OptionsBecomeSwitches;
     [Test]
     procedure CopiedCallHasNoOutputFile;
+    /// <summary>#2952: Threads als --threads für Prüfen, Metriken und TODOs, auch im kopierten Aufruf; ohne Wahl
+    /// entfällt der Schalter, andere Befehle kennen ihn nicht.</summary>
+    [Test]
+    procedure ThreadsBecomeSwitchForChecks;
     [Test]
     procedure ReportsUseTheirOwnFile;
     [Test]
@@ -39,6 +43,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Monitor.Commands;
 
@@ -107,6 +112,31 @@ begin
   mText := TMonitorCommands.CommandLine('AtlasServer.exe', TMonitorCommands.Arguments(TMonitorCommand.Check,
     'C:\Projekte\Mein App', Default(TMonitorOptions), '', ''));
   Assert.AreEqual('AtlasServer.exe --check "C:\Projekte\Mein App" --format sarif', mText);
+end;
+
+procedure TMonitorCommandsTests.ThreadsBecomeSwitchForChecks;
+var
+  mOptions: TMonitorOptions;
+begin
+  mOptions := Default(TMonitorOptions);
+  Assert.IsFalse(Joined(TMonitorCommands.Arguments(TMonitorCommand.Check, 'Src', mOptions, 'o.sarif', '')).Contains(
+    '--threads'), 'ohne Wahl gilt die Einstellung');
+  mOptions.Threads := '4';
+  Assert.AreEqual('--check Src --format sarif --fail-on never --threads 4 --output o.sarif', Joined(
+    TMonitorCommands.Arguments(TMonitorCommand.Check, 'Src', mOptions, 'o.sarif', '')));
+  Assert.AreEqual('AtlasServer.exe --check Src --format sarif --threads 4', TMonitorCommands.CommandLine(
+    'AtlasServer.exe', TMonitorCommands.Arguments(TMonitorCommand.Check, 'Src', mOptions, '', '')),
+    'Aufruf kopieren zeigt den Schalter');
+  mOptions.Threads := '0';
+  Assert.IsTrue(Joined(TMonitorCommands.Arguments(TMonitorCommand.Metrics, 'Src', mOptions, 'm.md', '')).Contains(
+    '--metrics --threads 0'), '0 = automatisch');
+  Assert.IsTrue(Joined(TMonitorCommands.Arguments(TMonitorCommand.Todos, 'Src', mOptions, 't.md', '')).Contains(
+    '--todos --threads 0'));
+  Assert.IsFalse(Joined(TMonitorCommands.Arguments(TMonitorCommand.FormatCheck, 'Src', mOptions, 'f.diff', '')).Contains(
+    '--threads'));
+  Assert.IsFalse(Joined(TMonitorCommands.Arguments(TMonitorCommand.Fix, 'Src', mOptions, 'f.diff', '')).Contains(
+    '--threads'));
+  Assert.IsTrue(MatchStr('--threads', TMonitorCommands.CoveredSwitches), 'Schalter ist abgedeckt');
 end;
 
 procedure TMonitorCommandsTests.ReportsUseTheirOwnFile;

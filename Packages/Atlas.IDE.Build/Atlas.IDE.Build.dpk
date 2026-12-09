@@ -124,6 +124,13 @@ contains
   Atlas.IDE.Build.VersionInfo.Hosting.Texts in 'Source\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Texts.pas',
   Atlas.IDE.Build.VersionInfo.Hosting.Dialog in 'Source\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Dialog.pas',
   Atlas.IDE.Build.VersionInfo.Hosting.Service in 'Source\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Service.pas',
+  Atlas.IDE.Build.Messages.Contract in 'Source\Messages\Atlas.IDE.Build.Messages.Contract.pas',
+  Atlas.IDE.Build.Messages.View in 'Source\Messages\Atlas.IDE.Build.Messages.View.pas',
+  Atlas.IDE.Build.Messages.Adapters.Listener in 'Source\Messages\Adapters\Atlas.IDE.Build.Messages.Adapters.Listener.pas',
+  Atlas.IDE.Build.Messages.Hosting.Texts in 'Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Texts.pas',
+  Atlas.IDE.Build.Messages.Hosting.Dialog in 'Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Dialog.pas',
+  Atlas.IDE.Build.Messages.Hosting.Service in 'Source\Messages\Hosting\Atlas.IDE.Build.Messages.Hosting.Service.pas',
+  Atlas.IDE.Build.Shell.Messages in 'Source\Shell\Atlas.IDE.Build.Shell.Messages.pas',
   Atlas.IDE.Build.RunningProgram.Hosting.Prompt in 'Source\RunningProgram\Hosting\Atlas.IDE.Build.RunningProgram.Hosting.Prompt.pas';
 
 end.

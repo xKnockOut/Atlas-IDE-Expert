@@ -18,6 +18,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.NameResolver,
   Lsp.Commands,
+  Lsp.CompilerExplain,
   Lsp.CodeActions,
   Editing.Refactorings,
   Atlas.Common.Semantics.References,
@@ -69,6 +70,8 @@ type
     /// <summary>Umfeld der Prüfregeln einer Datei, z. B. für die Prüfung nach „Typ ändern“ (#2153); nil = keine
     /// Prüfung.</summary>
     RuleContextFor: TRuleContextProvider;
+    /// <summary>Fallen des Projekts zu einer Datei (compiler.trapCatalog, #2618); nil = keine.</summary>
+    TrapCatalogFor: TLspTrapCatalogFunc;
   end;
 
   /// <summary>Basis der Teile: Zugriff auf die Dienste und die Prüfungen, die jeder Befehl braucht.</summary>
@@ -127,6 +130,7 @@ type
     property UsesProvider: TUsesContextProvider read FServices.UsesContextFor;
     property SetupProvider: TShellMissingUnitSetupFunc read FServices.MissingUnitSetupFor;
     property RuleContextProvider: TRuleContextProvider read FServices.RuleContextFor;
+    property TrapCatalogProvider: TLspTrapCatalogFunc read FServices.TrapCatalogFor;
     property Index: ISymbolIndex read FServices.Index;
     property Documents: IDocumentStore read FServices.Documents;
   public

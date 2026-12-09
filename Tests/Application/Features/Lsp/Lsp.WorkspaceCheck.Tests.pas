@@ -59,6 +59,32 @@ type
     /// <summary>#1356: wartende Dateien und älteste Wartezeit für das Fenster „Atlas-Server“.</summary>
     [Test]
     procedure QueueCountsWaitingFiles;
+    /// <summary>#2952: Ein Thread ist der Standard; nie zwei Dateien zugleich.</summary>
+    [Test]
+    procedure OneThreadByDefault;
+    /// <summary>#2952: Mit mehreren Threads laufen mehrere Dateien zugleich.</summary>
+    [Test]
+    procedure ThreadsCheckFilesAtTheSameTime;
+    /// <summary>#2952: Die Einstellung 0 heißt automatisch, große Werte werden gekappt.</summary>
+    [Test]
+    procedure ThreadsSettingIsResolved;
+    /// <summary>#2952: Der Lauf endet erst mit der letzten Datei aller Threads, und nur einmal.</summary>
+    [Test]
+    procedure RunEndsWithTheLastThread;
+    /// <summary>#2952: Tippen unterbricht die Dateien aller Threads.</summary>
+    [Test]
+    procedure TypingInterruptsAllRunningFiles;
+    /// <summary>#2952: Eine Datei, die neu eingestellt wird, während sie läuft, wartet auf das Ende der laufenden
+    /// Prüfung; sonst überschriebe die ältere Prüfung die neuere.</summary>
+    [Test]
+    procedure SameFileIsNotCheckedTwiceAtOnce;
+    /// <summary>#2952: Die Zahl der Threads lässt sich zur Laufzeit senken und wieder erhöhen.</summary>
+    [Test]
+    procedure ThreadsFollowTheSetting;
+    /// <summary>#2952: Eine Datei, die den Abbruch erst spät fragt, sieht ihn auch dann, wenn ein anderer Thread
+    /// inzwischen eine neue Datei begonnen hat.</summary>
+    [Test]
+    procedure LateFileStillSeesTheInterrupt;
   end;
 
 implementation
@@ -74,6 +100,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Checks.OrderedRun,
+  Atlas.Tests.Wait,
   Lsp.WorkspaceCheck,
   Atlas.Common.Diagnostics.CheckProfile;
 
@@ -96,9 +124,31 @@ type
     Order: TStringList;
     Lines: TStringList;
     Lock: TObject;
+    // #2952: Zähler der Prüfungen, die gerade laufen (unter Lock).
+    Active: TDictionary<string, Integer>;
+    Concurrent: Integer;
+    MaxConcurrent: Integer;
+    Starts: Integer;
+    Overlap: Boolean;
     constructor Create;
     destructor Destroy; override;
     function Diagnose(const ADocument: ITextDocument; const ACancellation: IJsonRpcCancellationToken): TJSONArray;
+    /// <summary>Verhalten der Datei: 'slow' bis Abbruch bzw. 300 ms, 'meet' bis drei Prüfungen zugleich laufen,
+    /// 'work' 60 ms, 'stubborn' 400 ms ohne Abbruch zu fragen (dann einmal).</summary>
+    procedure Behave(const AKind: string; const ACancellation: IJsonRpcCancellationToken);
+    /// <summary>Meldet den Beginn einer Prüfung von AFileName.</summary>
+    procedure Enter(const AFileName: string);
+    procedure Leave(const AFileName: string);
+    /// <summary>Wartet, bis AWanted Prüfungen zugleich laufen, höchstens zwei Sekunden (unter der Frist je Datei).
+    /// </summary>
+    procedure Meet(AWanted: Integer; const ACancellation: IJsonRpcCancellationToken);
+    /// <summary>Alle Dateien verhalten sich wie AKind.</summary>
+    procedure SetAll(const AKind: string);
+    function Started: Integer;
+    function Peak: Integer;
+    /// <summary>True, wenn AFileName gerade geprüft wird.</summary>
+    function IsActive(const AFileName: string): Boolean;
+    function Count(const AText: string): Integer;
     function Collect: TJSONArray;
     function Ids: TDictionary<string, string>;
     function Logged: string;
@@ -118,6 +168,7 @@ begin
   Order := TStringList.Create;
   Lines := TStringList.Create;
   Lock := TObject.Create;
+  Active := TDictionary<string, Integer>.Create;
   Check := TLspWorkspaceCheck.Create(
     function: TArray<string>
     begin
@@ -161,6 +212,7 @@ end;
 destructor TFixture.Destroy;
 begin
   Check.Free;
+  Active.Free;
   Lock.Free;
   Lines.Free;
   Order.Free;
@@ -174,7 +226,6 @@ function TFixture.Diagnose(const ADocument: ITextDocument;
 var
   mFileName, mKind: string;
   mPair: TPair<string, string>;
-  mClock: TStopwatch;
 begin
   // Laufwerksbuchstaben kommen aus der Uri klein zurück.
   mFileName := TDocumentUris.ToPath(ADocument.Uri);
@@ -186,11 +237,31 @@ begin
       mKind := mPair.Value;
     end;
   end;
-  if mKind = 'fail' then
-  begin
-    raise EArgumentException.Create('Unit kaputt');
+  Enter(mFileName);
+  try
+    if mKind = 'fail' then
+    begin
+      raise EArgumentException.Create('Unit kaputt');
+    end;
+    Behave(mKind, ACancellation);
+    TMonitor.Enter(Lock);
+    try
+      Order.Add(ExtractFileName(mFileName));
+    finally
+      TMonitor.Exit(Lock);
+    end;
+  finally
+    Leave(mFileName);
   end;
-  if mKind = 'slow' then
+  Result := TJSONArray.Create;
+  Result.AddElement(TJSONObject.Create.AddPair('message', ADocument.Uri));
+end;
+
+procedure TFixture.Behave(const AKind: string; const ACancellation: IJsonRpcCancellationToken);
+var
+  mClock: TStopwatch;
+begin
+  if AKind = 'slow' then
   begin
     mClock := TStopwatch.StartNew;
     while mClock.ElapsedMilliseconds < 300 do
@@ -198,15 +269,132 @@ begin
       ACancellation.ThrowIfCancellationRequested;
       Sleep(5);
     end;
+  end
+  else if AKind = 'meet' then
+  begin
+    Meet(3, ACancellation);
+  end
+  else if AKind = 'work' then
+  begin
+    // lsp-ignore: dunitx-fixed-sleep -- die Arbeit einer Datei dauert
+    Sleep(60);
+  end
+  else if AKind = 'stubborn' then
+  begin
+    // Rechnet, ohne die Unterbrechung zu fragen; erst am Ende zeigt sich, ob sie anlag.
+    // lsp-ignore: dunitx-fixed-sleep -- die Arbeit einer Datei dauert
+    Sleep(400);
+    ACancellation.ThrowIfCancellationRequested;
   end;
+end;
+
+procedure TFixture.Enter(const AFileName: string);
+var
+  mKey: string;
+  mOthers: Integer;
+begin
+  mKey := LowerCase(AFileName);
   TMonitor.Enter(Lock);
   try
-    Order.Add(ExtractFileName(mFileName));
+    Inc(Starts);
+    Inc(Concurrent);
+    if Concurrent > MaxConcurrent then
+    begin
+      MaxConcurrent := Concurrent;
+    end;
+    // Dieselbe Datei zweimal zugleich: die ältere Prüfung könnte die neuere überschreiben.
+    if Active.TryGetValue(mKey, mOthers) and (mOthers > 0) then
+    begin
+      Overlap := True;
+    end;
+    Active.AddOrSetValue(mKey, 1);
   finally
     TMonitor.Exit(Lock);
   end;
-  Result := TJSONArray.Create;
-  Result.AddElement(TJSONObject.Create.AddPair('message', ADocument.Uri));
+end;
+
+procedure TFixture.Leave(const AFileName: string);
+begin
+  TMonitor.Enter(Lock);
+  try
+    Dec(Concurrent);
+    Active.AddOrSetValue(LowerCase(AFileName), 0);
+  finally
+    TMonitor.Exit(Lock);
+  end;
+end;
+
+procedure TFixture.Meet(AWanted: Integer; const ACancellation: IJsonRpcCancellationToken);
+var
+  mClock: TStopwatch;
+begin
+  mClock := TStopwatch.StartNew;
+  while (Peak < AWanted) and (mClock.ElapsedMilliseconds < 2000) do
+  begin
+    ACancellation.ThrowIfCancellationRequested;
+    Sleep(2);
+  end;
+end;
+
+procedure TFixture.SetAll(const AKind: string);
+var
+  mFileName: string;
+begin
+  for mFileName in Files do
+  begin
+    Behavior.AddOrSetValue(mFileName, AKind);
+  end;
+end;
+
+function TFixture.Started: Integer;
+begin
+  TMonitor.Enter(Lock);
+  try
+    Result := Starts;
+  finally
+    TMonitor.Exit(Lock);
+  end;
+end;
+
+function TFixture.Peak: Integer;
+begin
+  TMonitor.Enter(Lock);
+  try
+    Result := MaxConcurrent;
+  finally
+    TMonitor.Exit(Lock);
+  end;
+end;
+
+function TFixture.IsActive(const AFileName: string): Boolean;
+var
+  mCount: Integer;
+begin
+  TMonitor.Enter(Lock);
+  try
+    Result := Active.TryGetValue(LowerCase(AFileName), mCount) and (mCount > 0);
+  finally
+    TMonitor.Exit(Lock);
+  end;
+end;
+
+function TFixture.Count(const AText: string): Integer;
+var
+  mLine: string;
+begin
+  Result := 0;
+  TMonitor.Enter(Lock);
+  try
+    for mLine in Lines do
+    begin
+      if mLine.Contains(AText) then
+      begin
+        Inc(Result);
+      end;
+    end;
+  finally
+    TMonitor.Exit(Lock);
+  end;
 end;
 
 function TFixture.Collect: TJSONArray;
@@ -279,7 +467,12 @@ begin
     finally
       mReports.Free;
     end;
-    Assert.Contains(mFixture.Logged, 'Projektprüfung fertig: 3 Units');
+    // Der Thread meldet das Ende nach dem Freigeben der Sperre: darauf warten, nicht darauf hoffen.
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := mFixture.Count('Projektprüfung fertig: 3 Units') = 1;
+      end, 2000), 'Lauf meldet sein Ende');
     // Danach ruht die Prüfung.
     // lsp-ignore: dunitx-fixed-sleep -- Ruhephase: prüft, dass danach nichts mehr rechnet
     Sleep(200);
@@ -852,6 +1045,207 @@ begin
     mQueue := mFixture.Check.Queue;
     Assert.AreEqual(0, mQueue.Waiting);
     Assert.AreEqual<Int64>(0, mQueue.OldestWaitMs);
+  finally
+    mFixture.Free;
+  end;
+end;
+procedure TLspWorkspaceCheckTests.OneThreadByDefault;
+var
+  mFixture: TFixture;
+begin
+  mFixture := TFixture.Create;
+  try
+    mFixture.SetAll('work');
+    Assert.AreEqual(1, mFixture.Check.Threads);
+    mFixture.Check.Want;
+    Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs), 'Lauf endet');
+    Assert.AreEqual(3, mFixture.Check.Computed);
+    Assert.AreEqual(1, mFixture.Peak, 'nie zwei Dateien zugleich');
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TLspWorkspaceCheckTests.ThreadsCheckFilesAtTheSameTime;
+var
+  mFixture: TFixture;
+begin
+  mFixture := TFixture.Create;
+  try
+    // Jede Datei wartet, bis drei zugleich laufen: mit weniger Threads endet der Lauf nicht.
+    mFixture.SetAll('meet');
+    mFixture.Check.Threads := 3;
+    mFixture.Check.Want;
+    Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs), 'Lauf endet');
+    Assert.AreEqual(3, mFixture.Peak, 'drei Dateien zugleich');
+    Assert.AreEqual(3, mFixture.Check.Computed);
+    Assert.AreEqual(3, mFixture.Check.Run.Done);
+    Assert.AreEqual(3, mFixture.Check.Run.Total);
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TLspWorkspaceCheckTests.ThreadsSettingIsResolved;
+var
+  mFixture: TFixture;
+begin
+  mFixture := TFixture.Create;
+  try
+    mFixture.Check.Threads := 4;
+    Assert.AreEqual(4, mFixture.Check.Threads);
+    mFixture.Check.Threads := 500;
+    Assert.AreEqual(TOrderedRun.cMaxThreads, mFixture.Check.Threads, 'gekappt');
+    mFixture.Check.Threads := 0;
+    Assert.AreEqual(TOrderedRun.ThreadsFor(0, TOrderedRun.cMaxThreads), mFixture.Check.Threads, 'automatisch');
+    Assert.IsTrue(mFixture.Check.Threads >= 1);
+    mFixture.Check.Threads := -3;
+    Assert.AreEqual(TOrderedRun.ThreadsFor(0, TOrderedRun.cMaxThreads), mFixture.Check.Threads, 'negativ: automatisch');
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TLspWorkspaceCheckTests.RunEndsWithTheLastThread;
+var
+  mFixture: TFixture;
+  mCheck: TLspWorkspaceCheck;
+begin
+  mFixture := TFixture.Create;
+  try
+    mCheck := mFixture.Check;
+    mFixture.Behavior.Add(cFileA, 'slow');
+    mCheck.Threads := 2;
+    mCheck.Want;
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := mCheck.Computed >= 2;
+      end, 2000), 'B und C sind fertig');
+    // Die Schlange ist leer, aber A läuft noch: Der Lauf geht weiter.
+    Assert.IsTrue(mCheck.Run.Active, 'Lauf aktiv');
+    Assert.AreEqual(1, mCheck.Queue.Running);
+    Assert.AreEqual(0, mCheck.Queue.Waiting);
+    Assert.AreEqual(0, mFixture.Count('Projektprüfung fertig'), 'noch nicht beendet');
+    Assert.IsTrue(mCheck.WaitIdle(cIdleMs), 'Lauf endet');
+    Assert.AreEqual(1, mCheck.Run.Serial, 'ein Lauf');
+    Assert.AreEqual(3, mCheck.Run.Done);
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := mFixture.Count('Projektprüfung fertig: 3 Units') > 0;
+      end, 2000), 'Lauf meldet sein Ende');
+    Assert.AreEqual(1, mFixture.Count('Projektprüfung fertig: 3 Units'), 'einmal beendet');
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TLspWorkspaceCheckTests.TypingInterruptsAllRunningFiles;
+var
+  mFixture: TFixture;
+  mCheck: TLspWorkspaceCheck;
+begin
+  mFixture := TFixture.Create;
+  try
+    mCheck := mFixture.Check;
+    mFixture.SetAll('slow');
+    mCheck.Threads := 3;
+    mCheck.TypingQuietMs := 300;
+    mCheck.Want;
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := mFixture.Started >= 3;
+      end, 2000), 'alle drei Dateien laufen');
+    mCheck.Typed;
+    Assert.IsTrue(mCheck.WaitIdle(cIdleMs), 'Lauf endet');
+    Assert.AreEqual(3, mCheck.Computed, 'jede Datei einmal gezählt');
+    Assert.AreEqual(6, mFixture.Started, 'jede Datei abgebrochen und neu begonnen');
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TLspWorkspaceCheckTests.SameFileIsNotCheckedTwiceAtOnce;
+var
+  mFixture: TFixture;
+  mCheck: TLspWorkspaceCheck;
+begin
+  mFixture := TFixture.Create;
+  try
+    mCheck := mFixture.Check;
+    mFixture.Behavior.Add(cFileA, 'slow');
+    mCheck.Threads := 2;
+    mCheck.Want;
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := mFixture.IsActive(cFileA);
+      end, 2000), 'A läuft');
+    // A steht wieder in der Schlange, während sie läuft; ein freier Thread darf sie nicht anfassen.
+    mCheck.Affected(TArray<string>.Create(cFileA), False);
+    Assert.IsTrue(mCheck.WaitIdle(cIdleMs), 'Lauf endet');
+    Assert.IsFalse(mFixture.Overlap, 'A nie zweimal zugleich');
+    Assert.AreEqual(4, mFixture.Started, 'A zweimal, B und C einmal');
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TLspWorkspaceCheckTests.ThreadsFollowTheSetting;
+var
+  mFixture: TFixture;
+  mCheck: TLspWorkspaceCheck;
+begin
+  mFixture := TFixture.Create;
+  try
+    mCheck := mFixture.Check;
+    mFixture.SetAll('meet');
+    mCheck.Threads := 3;
+    mCheck.Want;
+    Assert.IsTrue(mCheck.WaitIdle(cIdleMs), 'erster Lauf endet');
+    Assert.AreEqual(3, mFixture.Peak, 'drei Threads');
+    // Senken: Die überzähligen Threads nehmen keine Datei mehr.
+    mCheck.Threads := 1;
+    mFixture.SetAll('work');
+    mFixture.MaxConcurrent := 0;
+    mCheck.Start(True);
+    Assert.IsTrue(mCheck.WaitIdle(cIdleMs), 'zweiter Lauf endet');
+    Assert.AreEqual(1, mFixture.Peak, 'nur noch ein Thread');
+    // Wieder erhöhen: Es starten neue Threads.
+    mCheck.Threads := 3;
+    mFixture.SetAll('meet');
+    mFixture.MaxConcurrent := 0;
+    mCheck.Start(True);
+    Assert.IsTrue(mCheck.WaitIdle(cIdleMs), 'dritter Lauf endet');
+    Assert.AreEqual(3, mFixture.Peak, 'wieder drei Threads');
+  finally
+    mFixture.Free;
+  end;
+end;
+procedure TLspWorkspaceCheckTests.LateFileStillSeesTheInterrupt;
+var
+  mFixture: TFixture;
+  mCheck: TLspWorkspaceCheck;
+begin
+  mFixture := TFixture.Create;
+  try
+    mCheck := mFixture.Check;
+    mFixture.Behavior.Add(cFileA, 'stubborn');
+    mCheck.Threads := 2;
+    mCheck.TypingQuietMs := 50;
+    mCheck.Want;
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := mFixture.IsActive(cFileA);
+      end, 2000), 'A läuft');
+    // Tippen: A ist gemeint. Nach der Ruhezeit beginnt der andere Thread B neu, noch während A rechnet.
+    mCheck.Typed;
+    mCheck.Affected(TArray<string>.Create(cFileB), False);
+    Assert.IsTrue(mCheck.WaitIdle(cIdleMs), 'Lauf endet');
+    Assert.AreEqual(5, mFixture.Started, 'A zweimal (unterbrochen), B zweimal, C einmal');
   finally
     mFixture.Free;
   end;

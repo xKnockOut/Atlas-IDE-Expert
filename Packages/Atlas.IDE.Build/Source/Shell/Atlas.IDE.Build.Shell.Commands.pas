@@ -35,6 +35,7 @@ uses
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
+  Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Tasks.Texts,
   Atlas.IDE.Build.Shell.Tasks,
@@ -65,6 +66,11 @@ end;
 function VersionInfoVisible: Boolean;
 begin
   Result := TAtlasBuildShellVersionInfo.Started;
+end;
+
+function MessagesVisible: Boolean;
+begin
+  Result := TAtlasBuildShellMessages.Started;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -192,6 +198,9 @@ begin
     // Versionsinfo aller Konfigurationen in einer Tabelle (#790): ein Befehl auf Abruf, sichtbar, solange
     // dialogs.versionInfo an ist.
     VersionInfoCommand,
+    // Compilermeldungen gruppieren und vergleichen (#518): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.CompilerMessages', TAtlasBuildTextId.MessagesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellMessages.Show), MessagesVisible),
     // Projektaufgaben (#900): sichtbar, solange tasks.enabled an ist und der Läufer läuft.
     Command('Atlas.RunTask', TAtlasBuildTextId.TasksRunCommand, TasksCommand(ChooseTask), TasksVisible),
     Command('Atlas.RunChecks', TAtlasBuildTextId.TasksRunChecksCommand, TasksCommand(RunChecks), TasksVisible),
@@ -243,7 +252,8 @@ var
 begin
   // Wirksame Compiler-Schalter an der Cursorposition (#558), auch als Fenster unter Ansicht › Atlas.
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
-    MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.VersionInfo')];
+    MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.CompilerMessages'),
+    MenuEntry('Atlas.VersionInfo')];
   // Projektaufgaben (#900) hinter einer Trennlinie: ohne Läufer bzw. mit tasks.enabled aus fehlen sie; Base fragt
   // bei jedem Öffnen.
   if not TasksVisible then

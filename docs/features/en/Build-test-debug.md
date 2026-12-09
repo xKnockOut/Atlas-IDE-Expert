@@ -40,6 +40,15 @@ Setting: `diagnostics.editionCheck` (off = behaves as before)
 
 Settings: `refactoring.disableWarning`
 
+### Explain compiler messages at their place
+
+- “Explain” in the hover of a message (and in “Atlas Findings”) reads the reported line and names under “Probably here” the pitfall that really applies there (such as two method reference types of the same shape under Delphi 12, or `TMonitor` hidden by `Vcl.Forms`); the other causes of the number follow below.
+- If Atlas knows a safe fix, the dialog offers “Fix …” with a diff preview; nothing changes without confirmation, and one undo step reverts it.
+- Follow-up errors (`E2250` after `E2003`/`E2010`, `F2063`) are marked.
+- Your team's own pitfalls: `compiler.trapCatalog` names a JSON file (relative to `atlas.json`) with entries `{id, codes, names, line, lineAlso, lineNot, rule, title, reason, fix}`; they apply before the built-in pitfalls, in the IDE and in the MCP tool `explain_compiler_message`. An error in the file shows up as a note in the answer, never as an exception.
+
+Settings: `hover.explainMessages`, `hover.explainAtLocation`, `compiler.trapCatalog`
+
 ### Quick fixes for compiler messages
 
 | Message | Quick fix |
@@ -162,6 +171,23 @@ Settings: `build.compilerSwitches`, `build.showSwitchesInStatusBar`
   - If the IDE counts itself (`VerInfo_AutoGenVersion`), Atlas does not increase in addition and says so once per project
 - Command `Atlas.VersionInfo` (Atlas menu › Build › Version info (Atlas)…); with `dialogs.versionInfo` off the window and the increment are off; the IDE page in the project options stays as it is
 - Core without VCL and IDE: `Atlas.IDE.Build.VersionInfo.View` (table, inheritance, plans for edit, set for all, remove, increment) and `Atlas.IDE.Build.VersionInfo.Keys` (parse and compose `VerInfo_Keys`)
+
+<a id="window-atlascompilermessages"></a>
+### Group and compare compiler messages (#518)
+
+With many warnings the IDE message view is hard to read. The window shows the messages of the last build grouped, filtered and compared with the build before.
+
+- The source is the messages of every build you start in the IDE (build project, make, build); the history lives until the IDE closes and is not saved
+- Grouped by unit, number (`W1036`, `H2164`) or severity; errors, warnings and hints can be hidden one by one, and the search looks at file, number, text and platform
+- The same message from several platforms appears once, with the list of platforms ("Win32, Win64"); if the configurations differ as well, they are named too ("Win32 Debug, Win32 Release")
+- "new" marks what the previous build of the same target (platform and configuration) did not have; what is missing now stands as "fixed" in a group of its own at the end. "Only changes" shows just these two
+  - Messages are compared by file, number and text, not by line: a warning that only moves because lines were added above it is neither new nor fixed. If the same message occurs several times in a file, the occurrences are counted
+  - The first build of a target has nothing to compare with; the summary under the list says so
+- "Go to place" (or double-click, Enter) closes the window and jumps to the message in the editor; messages without a file and fixed messages have no place
+- Hovering a message shows the explanation of its number (#54: name and cause) and whether it is new or fixed
+- History: per build time, target, duration, result and the number of errors, warnings and hints, the last 20 builds per project (up to 8 projects). Atlas keeps the messages themselves only for the last two builds of each target
+- The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
+- Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own
 
 ### Build tool for Claude Code
 

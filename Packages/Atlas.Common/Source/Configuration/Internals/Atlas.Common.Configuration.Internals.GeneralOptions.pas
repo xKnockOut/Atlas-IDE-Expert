@@ -31,7 +31,7 @@ type
   TGeneralOptionsText = (UnknownDelphiVersionExpectedE, UnknownDelphiVersionExpectedE2, AllowedAreDeEnAnd,
     UnknownEncodingExpectedUtf8, MemoryBudgetMbMustBeAWhole, RequestTimeoutMsMustBeAWhole, AllowedAreDebugInfoWarning,
     DiagnosticsLogDaysMustBeA, AllowedAreTrueFalseAlphabetic, UsesKeepMustBeAList, DeadCodeMustBeAList,
-    SlashCommandsDisabledMustBeA, AllowedAreCommentsLines, AllowedAreOriginAlphabetic);
+    SlashCommandsDisabledMustBeA, AllowedAreCommentsLines, AllowedAreOriginAlphabetic, CheckThreadsMustBeAWhole);
 
 const
   cTexts: array[TGeneralOptionsText] of TAtlasText = (
@@ -57,7 +57,9 @@ const
      En: '"slashCommands.disabled" must be a list of command names'),
     (De: 'Erlaubt sind "comments" und "lines"'; En: 'Allowed are "comments" and "lines"'),
     (De: 'Erlaubt sind "origin", "alphabetic" und "namespace"';
-     En: 'Allowed are "origin", "alphabetic" and "namespace"'));
+     En: 'Allowed are "origin", "alphabetic" and "namespace"'),
+    (De: '"checkThreads" muss eine ganze Zahl von 0 (automatisch) bis 64 sein';
+     En: '"checkThreads" must be a whole number from 0 (automatic) to 64'));
 
 {$SCOPEDENUMS OFF}
 
@@ -222,6 +224,17 @@ end;
 procedure TakeMemoryBudget(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
 begin
   ATarget.MemoryBudgetMb := ASource.MemoryBudgetMb;
+end;
+
+procedure ReadCheckThreads(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
+begin
+  AReader.ExpectInteger(ANode, 0, cMaxCheckThreads, cTexts[TGeneralOptionsText.CheckThreadsMustBeAWhole].Text,
+    ASettings.CheckThreads);
+end;
+
+procedure TakeCheckThreads(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
+begin
+  ATarget.CheckThreads := ASource.CheckThreads;
 end;
 
 procedure ReadRequestTimeout(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
@@ -570,7 +583,7 @@ begin
 end;
 
 const
-  cSections: array[0..22] of TConfigurationSection = (
+  cSections: array[0..23] of TConfigurationSection = (
     (Section: 'delphiVersion'; Read: ReadDelphiVersion; Take: TakeDelphiVersion),
     (Section: 'minDelphiVersion'; Read: ReadMinDelphiVersion; Take: TakeMinDelphiVersion),
     (Section: 'language'; Read: ReadLanguage; Take: TakeLanguage),
@@ -579,6 +592,7 @@ const
     (Section: 'config'; Read: ReadConfig; Take: TakeConfig),
     (Section: 'platform'; Read: ReadPlatform; Take: TakePlatform),
     (Section: 'memoryBudgetMb'; Read: ReadMemoryBudget; Take: TakeMemoryBudget),
+    (Section: 'checkThreads'; Read: ReadCheckThreads; Take: TakeCheckThreads),
     (Section: 'requestTimeoutMs'; Read: ReadRequestTimeout; Take: TakeRequestTimeout),
     (Section: 'logLevel'; Read: ReadLogLevel; Take: TakeLogLevel),
     (Section: 'logFile'; Read: ReadLogFile; Take: TakeLogFile),

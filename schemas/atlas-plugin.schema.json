@@ -5492,6 +5492,16 @@
       "x-parent": "editor.hoverTooltip",
       "x-issue": "#54"
     },
+    "HoverExplainAtLocation": {
+      "type": "boolean",
+      "default": true,
+      "description": "Compilermeldungen an der Stelle erklären: „Erklären“ schaut den Code an der gemeldeten Zeile an und nennt unter „Wahrscheinlich hier“ die Falle, die dort zutrifft, mit der sicheren Korrektur („Korrigieren …“ mit Vorschau) und der Atlas-Regel, die das schon beim Tippen meldet. Weitere Ursachen stehen darunter. Zusätzliche Fallen des Projekts: compiler.trapCatalog in der atlas.json. Aus: nur die allgemeine Erklärung der Meldung.",
+      "x-key": "hover.explainAtLocation",
+      "x-area": "editor",
+      "x-page": "Hints",
+      "x-parent": "hover.explainMessages",
+      "x-issue": "#2618"
+    },
     "HoverRuleExamples": {
       "type": "boolean",
       "default": true,
@@ -6789,6 +6799,14 @@
       "x-key": "memoryBudgetMb",
       "x-area": "general",
       "x-page": "Index"
+    },
+    "CheckThreads": {
+      "type": "integer",
+      "default": 1,
+      "x-key": "checkThreads",
+      "x-area": "general",
+      "x-page": "Index",
+      "x-issue": "#2952"
     },
     "XmlDocExpand": {
       "type": "string",
