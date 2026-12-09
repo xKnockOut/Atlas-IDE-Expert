@@ -2358,6 +2358,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.BuildPipeline.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.PipelineSettings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.GateBranches.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Build.GateBranches.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Projects.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Projects.Recording.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Generate\Atlas.IDE.Base.Core.Generate.Gallery.pas"/>
@@ -4714,6 +4716,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.DataBreakClasses.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.StepFilter.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.StepFilter.Contract.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.Wildcards.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.StepFilter.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BreakpointCheck.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.MethodBreakpoints.Tests.pas"/>

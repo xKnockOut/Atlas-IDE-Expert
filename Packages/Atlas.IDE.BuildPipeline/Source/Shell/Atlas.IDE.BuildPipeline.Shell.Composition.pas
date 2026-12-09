@@ -20,6 +20,8 @@
 // nach dem Abmelden nicht mehr an (Regel 3). Abmelden in der Finalisierung,
 // solange Base läuft (Regel 5); passt die Vertragsversion von Base nicht,
 // meldet sich das Modul nicht an (Regel 7).
+// - für die Projekt-Zusammenfassungen einen Hörer, der das Statusfeld mit der Stufe der Prüfung je Branch
+//   nachführt (#2634, Atlas.IDE.BuildPipeline.Shell.GateLevel).
 // Die Modulklasse (Atlas.IDE.BuildPipeline.Adapters.Module) bekommt ihre Teile als Methodenreferenzen:
 // Prüfung und Wächter aus Atlas.IDE.BuildPipeline.Shell.Checks, Builds auf Auftrag und Bewertung aus
 // Atlas.IDE.BuildPipeline.Shell.Builds.
@@ -37,11 +39,13 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.BuildPipeline,
   Atlas.IDE.Base.Foundation.BuildRequests,
+  Atlas.IDE.Base.Foundation.Projects,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.BuildPipeline.Shell.Texts,
   Atlas.IDE.BuildPipeline.Shell.Checks,
+  Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.Builds,
   Atlas.IDE.BuildPipeline.Shell.SettingsSection,
   Atlas.IDE.BuildPipeline.Adapters.Module;
@@ -62,10 +66,12 @@ begin
   end;
   TAtlasPipelineChecks.Start(mEvents);
   TAtlasPipelineBuilds.Start(mEvents);
+  TAtlasPipelineGateLevel.Start;
 end;
 
 procedure StopPipeline;
 begin
+  TAtlasPipelineGateLevel.Stop;
   // Der Eingang hält den Läufer: zuerst gehen.
   TAtlasPipelineBuilds.Stop;
   TAtlasPipelineChecks.Stop(TAtlasIdeHost.CompileEvents);
@@ -176,6 +182,8 @@ begin
   GScope.Provide(IAtlasCommandSource, mRef);
   // Für Base: gelesene Compilermeldungen und Bewertung eines Builds des Benutzers.
   GScope.Provide(IAtlasCompilerMessagesListener, mRef);
+  // Branch geändert (Projekt-Zusammenfassung): Statusfeld mit der Stufe der Prüfung nachführen (#2634).
+  GScope.Provide(IAtlasProjectSummaryListener, TAtlasPipelineGateLevel.Listener);
   GScope.Provide(IAtlasBuildEvaluator, mRef);
   // Vertrag zwischen Modulen: Builds auf Auftrag für Tests, Build-Werkzeuge und Willkommensseite.
   GScope.Provide(IAtlasBuildJobs, mRef);
