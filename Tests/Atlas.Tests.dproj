@@ -4228,6 +4228,7 @@
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.FindingsPrompt.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.FindingsPrompt.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.BulkFix.pas"/>
+        <DCCReference Include="..\Application\Source\Adapters\Adapters.Lsp.MinimalCase.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Lsp.BulkFix.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.FeatureWiring.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.CommandWiring.pas"/>
@@ -4335,6 +4336,8 @@
         <DCCReference Include="Application\Shell\Shell.Composition.LinterRules.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Hotspots.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.SymbolHistory.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.MinimalCase.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.MinimalCase.pas"/>
         <DCCReference Include="Application\Core\Core.VersionControl.TestSupport.pas"/>
         <DCCReference Include="Application\Core\Core.Hotspots.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.SymbolHistory.Tests.pas"/>
@@ -5260,6 +5263,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Analysis.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.BulkFix.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.pas"/>
+        <DCCReference Include="Application\Adapters\Adapters.Lsp.MinimalCase.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.MinimalCase.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Rules.Providers.MinimalCase.Tests.pas"/>
+        <DCCReference Include="Common\Findings\Atlas.Common.Findings.MinimalCase.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.SelfTest.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Contract.pas"/>

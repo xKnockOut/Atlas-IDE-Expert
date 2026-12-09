@@ -4219,6 +4219,8 @@ uses
   Adapters.Lsp.FindingsPrompt.Tests in 'Application\Adapters\Adapters.Lsp.FindingsPrompt.Tests.pas',
   Adapters.Lsp.BulkFix in '..\Application\Source\Adapters\Adapters.Lsp.BulkFix.pas',
   Adapters.Lsp.BulkFix.Tests in 'Application\Adapters\Adapters.Lsp.BulkFix.Tests.pas',
+  Adapters.Lsp.MinimalCase in '..\Application\Source\Adapters\Adapters.Lsp.MinimalCase.pas',
+  Adapters.Lsp.MinimalCase.Tests in 'Application\Adapters\Adapters.Lsp.MinimalCase.Tests.pas',
   Shell.Composition.FeatureWiring in '..\Application\Source\Shell\Shell.Composition.FeatureWiring.pas',
   Shell.Composition.CommandWiring in '..\Application\Source\Shell\Shell.Composition.CommandWiring.pas',
   Shell.Composition.ClientStart in '..\Application\Source\Shell\Shell.Composition.ClientStart.pas',
@@ -4354,6 +4356,7 @@ uses
   Editing.ProjectCommands.Tests in 'Application\Features\Editing\Editing.ProjectCommands.Tests.pas',
   Atlas.Common.Dfm.SqlText.Tests in 'Common\Dfm\Atlas.Common.Dfm.SqlText.Tests.pas',
   Atlas.Common.Dfm.DataFieldNames.Tests in 'Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas',
+  Atlas.Common.Findings.MinimalCase.Tests in 'Common\Findings\Atlas.Common.Findings.MinimalCase.Tests.pas',
   Atlas.Common.Pascal.GuardFree.Tests in 'Common\Pascal\Atlas.Common.Pascal.GuardFree.Tests.pas',
   Atlas.Common.Pascal.TryFinally.Tests in 'Common\Pascal\Atlas.Common.Pascal.TryFinally.Tests.pas',
   Editing.DatabaseCommands.Tests in 'Application\Features\Editing\Editing.DatabaseCommands.Tests.pas',
@@ -5090,7 +5093,12 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Reader.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Reader.Tests.pas',
   Atlas.IDE.SelfTest.Shell.Texts in '..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Texts.pas',
   Atlas.IDE.SelfTest.Shell.Texts.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas',
+  Lsp.MinimalCase in '..\Application\Source\Features\Lsp\Lsp.MinimalCase.pas',
+  Lsp.MinimalCase.Tests in 'Application\Features\Lsp\Lsp.MinimalCase.Tests.pas',
+  Rules.Providers.MinimalCase in '..\Application\Source\Features\Rules\Rules.Providers.MinimalCase.pas',
+  Rules.Providers.MinimalCase.Tests in 'Application\Features\Rules\Rules.Providers.MinimalCase.Tests.pas',
   Atlas.IDE.SelfTest.Scenarios.Schema.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas';
+
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}
 

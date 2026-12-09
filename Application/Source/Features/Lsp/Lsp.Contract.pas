@@ -269,6 +269,38 @@ type
     function DefaultLimit: Integer;
   end;
 
+  /// <summary>Anfrage an atlas.server.minimalCase (#2604).</summary>
+  TLspMinimalCaseRequest = record
+    FileName: string;
+    RuleId: string;
+    Line: Integer;
+    Character: Integer;
+    Neutralize: Boolean;
+  end;
+
+  /// <summary>Antwort von atlas.server.minimalCase: der Minimalfall und was mit ihm geschah.</summary>
+  TLspMinimalCaseAnswer = record
+    Text: string;
+    FiresStill: Boolean;
+    Reduced: Boolean;
+    Applied: TArray<string>;
+    Kept: TArray<string>;
+    Checks: Integer;
+    OriginalLines: Integer;
+    Lines: Integer;
+    FindingLine: Integer;
+    FindingMessage: string;
+    Routine: string;
+  end;
+
+  /// <summary>Minimalfall zu einem Befund (#2604); der Host fragt die Prüfregeln.</summary>
+  ILspMinimalCase = interface
+    ['{A5464B7C-2609-4768-BAEF-2FFFBF305E32}']
+    /// <summary>Baut den Fall; False mit Grund in AError.</summary>
+    function Build(const ARequest: TLspMinimalCaseRequest; out AAnswer: TLspMinimalCaseAnswer;
+      out AError: string): Boolean;
+  end;
+
   /// <summary>Typen der laufenden IDE (atlas/ideTypes); threadsicher. Ohne Plugin leer.</summary>
   ILspIdeTypes = interface
     ['{9EEBF436-AD07-4D64-B8AB-436A346A4F28}']
