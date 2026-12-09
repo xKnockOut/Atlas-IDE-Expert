@@ -76,6 +76,10 @@ type
     /// Laufs am selben Text. False ohne beides. Ohne Memo, Dateiname oder Regeln wie Findings.</summary>
     function CachedFindings(const AText: string; ATree: TSyntaxTree; const AWaitCancelled: TRuleCancelled;
       out AFindings: TArray<TRuleFinding>): Boolean;
+    /// <summary>AFindings ohne die bekannten der Baseline (#97); Routinen aus ATree für deren Schlüssel. Ohne
+    /// Baseline unverändert.</summary>
+    function WithoutBaseline(const AText: string; ATree: TSyntaxTree;
+      const AFindings: TArray<TRuleFinding>): TArray<TRuleFinding>;
   end;
 
   /// <summary>Regeln und Einstellungen für AUri; False = keine Regeln prüfen. Hintergrund-Thread.</summary>
@@ -92,6 +96,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Findings.Scopes,
   Rules.Engine,
   Rules.Trees;
 
@@ -147,6 +152,16 @@ begin
     Exit(Findings(AText, ATree));
   end;
   Result := Memo.Obtain(FileName, AText, RuleRun(AText, ATree, Self), AWaitCancelled);
+end;
+
+function TRuleCheckContext.WithoutBaseline(const AText: string; ATree: TSyntaxTree;
+  const AFindings: TArray<TRuleFinding>): TArray<TRuleFinding>;
+begin
+  Result := AFindings;
+  if Baseline <> nil then
+  begin
+    Result := Baseline.Filter(RelativePath, AText, TFindingScopes.FromTree(ATree), AFindings);
+  end;
 end;
 
 { TRuleContexts }

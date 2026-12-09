@@ -184,6 +184,11 @@ type
     function TaskNames(const AProject: string): TArray<string>;
     /// <summary>Projektaufgabe AName von AProject im Hintergrund starten.</summary>
     procedure RunTask(const AProject, AName: string);
+    /// <summary>Hat AProject noch keine Projektaufgabe, die Suche in seinem Ordner aber Vorschläge (#2298)? Dann bietet
+    /// „Aufgaben ▾“ die Einrichtung an.</summary>
+    function TaskSetupOffered(const AProject: string): Boolean;
+    /// <summary>Dialog „Projektaufgaben einrichten“ für AProject zeigen (#2298).</summary>
+    procedure SetupTasks(const AProject: string);
     /// <summary>Aktualisieren mit bzw. ohne Externals (#1292, Auswahl bei vcs.externals.update = ask).</summary>
     procedure Pull(const AProject: string; AIgnoreExternals: Boolean);
     /// <summary>Strg+B bzw. Strg+T als TShortCut; 0 = keine Taste.</summary>

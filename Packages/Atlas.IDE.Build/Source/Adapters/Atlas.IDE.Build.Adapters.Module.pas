@@ -18,6 +18,8 @@ type
   TAtlasBuildProfilesFunc = reference to function(const AProject: string; out AActive: string): TArray<string>;
   /// <summary>AName in AProject starten; False mit Grund.</summary>
   TAtlasBuildRunFunc = reference to function(const AProject, AName: string; out AReason: string): Boolean;
+  /// <summary>Den Dialog „Projektaufgaben einrichten“ für AProject zeigen; False mit Grund (#2298).</summary>
+  TAtlasBuildSetupFunc = reference to function(const AProject: string; out AReason: string): Boolean;
 
   /// <summary>Was die Modulklasse von der Shell braucht.</summary>
   TAtlasBuildModuleHooks = record
@@ -30,6 +32,8 @@ type
     RunStartProfile: TAtlasBuildRunFunc;
     TaskNames: TFunc<string, TArray<string>>;
     RunTask: TAtlasBuildRunFunc;
+    TaskSetupOffered: TFunc<string, Boolean>;
+    SetupTasks: TAtlasBuildSetupFunc;
   end;
 
   TAtlasBuildModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
@@ -54,6 +58,8 @@ type
     function RunStartProfile(const AProject, AProfile: string; out AReason: string): Boolean;
     function TaskNames(const AProject: string): TArray<string>;
     function RunTask(const AProject, AName: string; out AReason: string): Boolean;
+    function TaskSetupOffered(const AProject: string): Boolean;
+    function SetupTasks(const AProject: string; out AReason: string): Boolean;
   end;
 
 implementation
@@ -124,6 +130,16 @@ end;
 function TAtlasBuildModule.RunTask(const AProject, AName: string; out AReason: string): Boolean;
 begin
   Result := FHooks.RunTask(AProject, AName, AReason);
+end;
+
+function TAtlasBuildModule.TaskSetupOffered(const AProject: string): Boolean;
+begin
+  Result := FHooks.TaskSetupOffered(AProject);
+end;
+
+function TAtlasBuildModule.SetupTasks(const AProject: string; out AReason: string): Boolean;
+begin
+  Result := FHooks.SetupTasks(AProject, AReason);
 end;
 
 end.
