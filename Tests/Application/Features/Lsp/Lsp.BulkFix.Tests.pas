@@ -156,11 +156,11 @@ type
   /// <summary>Sammelkorrektur, die für eine Datei einen Kreis meldet (#2612).</summary>
   TCycleFix = class(TInterfacedObject, ILspBulkFix)
     function Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>; const AMinConfidence: string;
-      out ARun: TLspBulkFixRun; out AError: string): Boolean;
+      AIgnoreBaseline: Boolean; out ARun: TLspBulkFixRun; out AError: string): Boolean;
   end;
 
 function TCycleFix.Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>;
-  const AMinConfidence: string; out ARun: TLspBulkFixRun; out AError: string): Boolean;
+  const AMinConfidence: string; AIgnoreBaseline: Boolean; out ARun: TLspBulkFixRun; out AError: string): Boolean;
 begin
   ARun := Default(TLspBulkFixRun);
   ARun.Summary := 'Kreis in 1 Datei: a-rule ↔ b-rule (U.pas), nicht korrigiert';
