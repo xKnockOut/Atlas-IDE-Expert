@@ -90,7 +90,8 @@ uses
   Atlas.Common.Pascal.Preprocessor,
   Editing.TestUnits.Protocol,
   Shell.Composition.Platform,
-  Shell.Composition.CoveredBy;
+  Shell.Composition.CoveredBy,
+  Shell.Composition.ChangedLines;
 
 { TShellAnalysisArea }
 
@@ -103,6 +104,7 @@ begin
   FAnalysis.Attach(FServices.Dispatcher);
   TShellAffectedTestsRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   TShellCoveredByRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
+  TShellChangedLinesRequest.Attach(FServices.Dispatcher, AffectedTestsServices);
   // Webseiten des Doku-Browsers (#2430) erst auf Anfrage; sie enden mit dieser Teilwurzel.
   FDocServer := TShellDocServer.Create(AffectedTestsServices, TShellPlatformAdapters.HttpListeners(),
     FServices.Logger);

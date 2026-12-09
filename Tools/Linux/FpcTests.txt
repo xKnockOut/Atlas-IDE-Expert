@@ -433,6 +433,7 @@ Mcp.StatisticsHistory.Tests
 Mcp.StatisticsText.Tests
 Mcp.HistoryTools.Tests
 Core.SymbolHistory.Tests
+Core.ChangedLines.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
@@ -674,6 +675,7 @@ Rules.Builtin.Unresolved.Tests
 Rules.Builtin.Unused.Tests
 Rules.Builtin.UsesOnlyInImplementation.Tests
 Atlas.Common.History.ChangedFiles.Tests
+Atlas.Common.History.ChangedLinesReport.Tests
 Rules.CodeActions.Tests
 Atlas.Common.Rules.Confidence.Tests
 Atlas.Common.Findings.Contract.Tests
@@ -1146,6 +1148,8 @@ Atlas.IDE.Tests.Testing.BranchTexts.Tests
 Atlas.IDE.Tests.Testing.Profile.Tests
 Atlas.IDE.Tests.Testing.TestProfileTexts.Tests
 Atlas.IDE.Tests.Testing.TestProfile.Tests
+Atlas.IDE.Tests.Testing.PatchCoverage.Tests
+Atlas.IDE.Tests.Testing.PatchTexts.Tests
 Atlas.IDE.Help.UnitDocs.Profile.Tests
 Atlas.IDE.Tests.Testing.Mutants.Tests
 Atlas.IDE.Tests.Testing.MutationShadow.Tests
@@ -1217,6 +1221,8 @@ Atlas.IDE.Build.Tasks.Setup.Json.Tests
 Atlas.IDE.Build.Tasks.Setup.Flow.Tests
 Atlas.IDE.Build.Tasks.Setup.Model.Tests
 Atlas.IDE.Build.StartProfiles.Picker.Tests
+Atlas.IDE.Build.StartProfiles.Launch.Tests
+Atlas.IDE.Build.StartProfiles.AfterWatch.Tests
 Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
 Atlas.IDE.VersionControl.Repository.Plan.Tests
@@ -1261,6 +1267,8 @@ Atlas.IDE.BuildPipeline.Pipeline.Compare.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare.Tests
 Atlas.Plugin.Build.GateBranches.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
+Atlas.IDE.BuildPipeline.Pipeline.GateOverride.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
 Atlas.Plugin.Projects.Version.Tests
 Atlas.Plugin.Settings.DataBreakClasses.Tests

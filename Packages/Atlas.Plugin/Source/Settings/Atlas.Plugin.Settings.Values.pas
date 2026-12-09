@@ -160,6 +160,8 @@ type
     cMaxUndoDepth = Atlas.Plugin.Settings.Values.Editor.cMaxUndoDepth;
     cMinUndoMaxSizeMb = Atlas.Plugin.Settings.Values.Editor.cMinUndoMaxSizeMb;
     cMaxUndoMaxSizeMb = Atlas.Plugin.Settings.Values.Editor.cMaxUndoMaxSizeMb;
+    cMinNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMinNewCodeDays;
+    cMaxNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMaxNewCodeDays;
     cMaxSearchHistory = Atlas.Plugin.Settings.Values.Editor.cMaxSearchHistory;
     cMinContinueCount = Atlas.Plugin.Settings.Values.Welcome.cMinContinueCount;
     cMaxContinueCount = Atlas.Plugin.Settings.Values.Welcome.cMaxContinueCount;
@@ -517,6 +519,10 @@ type
     property TestCoverage: Boolean read FEditorInsight.TestCoverage write FEditorInsight.TestCoverage;
     property TestCoverageBranches: Boolean read FEditorInsight.TestCoverageBranches
       write FEditorInsight.TestCoverageBranches;
+    property ProblemsNewCodeBase: string read FEditorInsight.ProblemsNewCodeBase
+      write FEditorInsight.ProblemsNewCodeBase;
+    property ProblemsNewCodeDays: Integer read FEditorInsight.ProblemsNewCodeDays
+      write FEditorInsight.ProblemsNewCodeDays;
     property TestRun: Boolean read FBuild.TestRun write FBuild.TestRun;
     property TestsAfterBuild: Boolean read FBuild.TestsAfterBuild write FBuild.TestsAfterBuild;
     property TestsBuildFirst: Boolean read FBuild.TestsBuildFirst write FBuild.TestsBuildFirst;
@@ -592,8 +598,10 @@ type
     property TasksOnlyFindings: Boolean read FBuild.TasksOnlyFindings write FBuild.TasksOnlyFindings;
     property TasksSuggestSetup: Boolean read FBuild.TasksSuggestSetup write FBuild.TasksSuggestSetup;
     property TasksRunOnSave: Boolean read FBuild.TasksRunOnSave write FBuild.TasksRunOnSave;
+    property TasksStartProfiles: Boolean read FBuild.TasksStartProfiles write FBuild.TasksStartProfiles;
     property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
+    property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
     property ReleaseConfigs: string read FBuild.ReleaseConfigs write FBuild.ReleaseConfigs;
     property ReleaseChecks: string read FBuild.ReleaseChecks write FBuild.ReleaseChecks;
     property TestDebug: Boolean read FDebug.TestDebug write FDebug.TestDebug;

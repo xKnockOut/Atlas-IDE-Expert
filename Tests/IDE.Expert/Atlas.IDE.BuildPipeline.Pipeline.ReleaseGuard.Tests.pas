@@ -48,6 +48,14 @@ type
     /// <summary>Zweiter Build mit denselben Verstößen binnen 10 s läuft (bewusst übergangen).</summary>
     [Test]
     procedure SecondBuildWithinOverrideRuns;
+    /// <summary>#2639: Mit build.gateOverride fragt der Wächter nach dem Abbruch und übergeht nicht mehr still;
+    /// ein Auftrag ohne Benutzer wird blockiert, ohne dass gefragt wird.</summary>
+    [Test]
+    procedure OverrideOfferedAsksAfterTheCancelAndNeverForJobs;
+    /// <summary>#2639: Mit Erlaubnis läuft genau ein Build trotz block, der Wächter meldet ihn als übersteuert; der
+    /// nächste Build wird wieder geprüft.</summary>
+    [Test]
+    procedure GrantLetsExactlyOneBuildRun;
     [Test]
     procedure RemembersVersionAfterSuccess;
     [Test]
@@ -75,7 +83,10 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
+  Atlas.IDE.BuildPipeline.Pipeline.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
 const
@@ -390,11 +401,35 @@ type
     Clock: Int64;
     /// <summary>#2302: Ergebnis des Schritts als Text „Ausgang/Verstöße“.</summary>
     StepInfo: string;
+    /// <summary>#2639: build.gateOverride, die Erlaubnisse und die gestellten Fragen als Text.</summary>
+    OverrideOffered: Boolean;
+    Grants: TAtlasGateOverrideGrants;
+    Asked: string;
+    /// <summary>#2639: je Meldung „Y“, wenn Atlas nach dem Abbruch fragt, sonst „N“.</summary>
+    ReportAsking: string;
+    constructor Create;
+    destructor Destroy; override;
     function Make: TAtlasCompileEvents;
     function StepOf(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep;
   end;
 
 { TGuardRun }
+
+constructor TGuardRun.Create;
+begin
+  inherited Create;
+  Grants := TAtlasGateOverrideGrants.Create(
+    function: Int64
+    begin
+      Result := Clock;
+    end);
+end;
+
+destructor TGuardRun.Destroy;
+begin
+  Grants.Free;
+  inherited;
+end;
 
 function TGuardRun.StepOf(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel;
   ARan: Boolean): TAtlasBuildStep;
@@ -421,7 +456,8 @@ begin
       mPlain: TAtlasReleaseSettings;
     begin
       mPlain := Settings(Gate, cDefaultChecks);
-      Result := mPlain.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse(Mapping), Branch, mPlain.Gate));
+      Result := mPlain.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse(Mapping), Branch, mPlain.Gate))
+        .WithOverride(OverrideOffered);
     end,
     function(const AProject: TAtlasCompileProject; out AOptions: TAtlasReleaseOptions): Boolean
     begin
@@ -430,8 +466,11 @@ begin
       Result := True;
     end,
     function(const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings;
-      AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel): string
+      AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel; AAsking: Boolean): string
+    const
+      cAsking: array[Boolean] of string = ('N', 'Y');
     begin
+      ReportAsking := ReportAsking + cAsking[AAsking];
       Reported := Reported + cOutcomeNames[AOutcome];
       if ALevel.ByBranch then
       begin
@@ -449,6 +488,19 @@ begin
       Result := Clock;
     end);
   mParticipant.OnStep := StepOf;
+  mParticipant.Grants := Grants;
+  mParticipant.OnBlocked :=
+    procedure(const AAsk: TAtlasGateOverrideAsk)
+    var
+      mKind: TAtlasProjectGateKind;
+    begin
+      Asked := Asked + Format('%d', [AAsk.Count]);
+      for mKind in AAsk.Kinds do
+      begin
+        Asked := Asked + Format(' %s=%d', [mKind.Rule, mKind.Count]);
+      end;
+      Asked := Asked + ' | ';
+    end;
   Result.Add(mParticipant);
 end;
 
@@ -476,6 +528,77 @@ begin
       mRun.Gate := 'off';
       Assert.IsFalse(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason));
       Assert.AreEqual('reported:DCC_Define reported:DCC_Define ', mRun.Reported, 'warn und off melden nur');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasReleaseGuardTests.OverrideOfferedAsksAfterTheCancelAndNeverForJobs;
+var
+  mRun: TGuardRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGuardRun.Create;
+  try
+    mRun.Options := GoodOptions;
+    mRun.Options.Defines := ['DEBUG'];
+    mRun.Gate := 'block';
+    mRun.OverrideOffered := True;
+    mRun.Clock := 1000;
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason));
+      Assert.AreEqual('1 release-debug-define=1 | ', mRun.Asked, 'nach dem Abbruch gefragt');
+      Assert.AreEqual('Y', mRun.ReportAsking, 'die Meldung weiß, dass Atlas fragt');
+      mRun.Clock := 1000 + TAtlasReleaseGuard.cOverrideMs;
+      Assert.IsTrue(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason),
+        'kein stilles Übergehen binnen 10 s');
+      mRun.Asked := '';
+      mRun.ReportAsking := '';
+      // Der Läufer der Builds auf Auftrag nennt den Auftraggeber an den Ereignissen (#261).
+      mEvents.RequestedBy := 'mcp';
+      Assert.IsTrue(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason),
+        'Auftrag: Abbruch bleibt');
+      Assert.AreEqual('', mRun.Asked, 'Aufträge ohne Benutzer bekommen keinen Dialog');
+      Assert.AreEqual('N', mRun.ReportAsking, 'Aufträge: die Meldung nennt nichts von einer Frage');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasReleaseGuardTests.GrantLetsExactlyOneBuildRun;
+var
+  mRun: TGuardRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGuardRun.Create;
+  try
+    mRun.Options := GoodOptions;
+    mRun.Options.Defines := ['DEBUG'];
+    mRun.Gate := 'block';
+    mRun.OverrideOffered := True;
+    mRun.Clock := 1000;
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason));
+      mRun.Grants.Grant(mRun.Options.Project);
+      mRun.Reported := '';
+      Assert.IsFalse(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason),
+        'einmal trotzdem');
+      Assert.AreEqual('overridden:DCC_Define ', mRun.Reported);
+      mEvents.ProjectStarted(Project('Release', TAtlasCompileKind.Build));
+      mEvents.ProjectFinished(mRun.Options.Project, True);
+      Assert.IsFalse(mRun.Grants.Active(mRun.Options.Project), 'nach dem Build erloschen');
+      Assert.IsTrue(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason),
+        'der nächste Build wird wieder geprüft');
     finally
       mEvents.Free;
     end;

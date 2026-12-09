@@ -369,6 +369,9 @@ type
     /// <summary>Aufgaben mit runOn "save" starten nach dem Speichern einer passenden Datei, 2 s entprellt
     /// (taskRunner.runOnSave, #2299). Hauptschalter; ohne ihn gelten nur die von Hand gestarteten.</summary>
     TasksRunOnSave: Boolean;
+    /// <summary>Startprofile führen ihre Aufgaben before (vor dem Start) und after (nach dem Ende des Programms) aus
+    /// (taskRunner.startProfiles, #2300). Aus = „Start“ und „Ohne Debugger starten“ wie ohne Atlas.</summary>
+    TasksStartProfiles: Boolean;
     /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
     /// Compile ungeprüft.</summary>
     BuildGateTimeoutMs: Integer;
@@ -376,6 +379,10 @@ type
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
     BuildGateByBranch: string;
+    /// <summary>Ein blockierter Build (build.gate = block) lässt sich einmal mit Grund übersteuern
+    /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
+    /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
+    BuildGateOverride: Boolean;
     /// <summary>Konfigurationen, die außer „Release“ als Release gelten (build.releaseConfigs), durch Komma
     /// getrennt.</summary>
     ReleaseConfigs: string;
@@ -491,6 +498,7 @@ begin
   Result.DefaultTasks;
   Result.BuildGateTimeoutMs := TAtlasBuildPipelineSettings.cGateDefaultTimeoutMs;
   Result.BuildGateByBranch := '';
+  Result.BuildGateOverride := True;
   Result.ReleaseConfigs := TAtlasBuildPipelineSettings.cReleaseConfiguration;
   Result.ReleaseChecks := TAtlasReleaseChecks.Defaults.ToText;
   Result.TestsEnabled := True;
@@ -599,6 +607,7 @@ begin
   ExchangeTasks(AIo);
   AIo.Number('BuildGateTimeoutMs', BuildGateTimeoutMs);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
+  AIo.Flag('BuildGateOverride', BuildGateOverride);
   AIo.Text('ReleaseConfigs', ReleaseConfigs);
   AIo.Text('ReleaseChecks', ReleaseChecks);
   AIo.Flag('TestsEnabled', TestsEnabled);
@@ -616,6 +625,7 @@ begin
   TasksOnlyFindings := False;
   TasksSuggestSetup := True;
   TasksRunOnSave := True;
+  TasksStartProfiles := True;
 end;
 
 procedure TAtlasPluginBuildSettings.ExchangeTasks(const AIo: TAtlasSettingsExchange);
@@ -628,6 +638,7 @@ begin
   AIo.Flag('TasksOnlyFindings', TasksOnlyFindings);
   AIo.Flag('TasksSuggestSetup', TasksSuggestSetup);
   AIo.Flag('TasksRunOnSave', TasksRunOnSave);
+  AIo.Flag('TasksStartProfiles', TasksStartProfiles);
 end;
 
 procedure TAtlasPluginBuildSettings.DefaultSummary;

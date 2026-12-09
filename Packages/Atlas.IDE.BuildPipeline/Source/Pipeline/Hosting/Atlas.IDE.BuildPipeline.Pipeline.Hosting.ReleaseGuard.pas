@@ -55,9 +55,11 @@ type
     class function FindingText(const AOptions: TAtlasReleaseOptions;
       const AFinding: TAtlasReleaseFinding): string; static;
     /// <summary>Verstöße im Meldungsfenster; liefert bei Blocked den Grund für den Abbruch mit ARules (Regel-IDs
-    /// ohne Doppelte). ALevel nennt Stufe und Branch, wenn sie aus build.gateByBranch kommt (#2634).</summary>
+    /// ohne Doppelte). ALevel nennt Stufe und Branch, wenn sie aus build.gateByBranch kommt (#2634). AAsking: Atlas
+    /// fragt nach dem Abbruch (#2639); die Meldung nennt dann nicht das Übergehen binnen 10 s.</summary>
     class function Report(const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings;
-      AOutcome: TAtlasReleaseOutcome; const ARules: TArray<string>; const ALevel: TAtlasGateLevel): string; static;
+      AOutcome: TAtlasReleaseOutcome; const ARules: TArray<string>; const ALevel: TAtlasGateLevel;
+      AAsking: Boolean): string; static;
     /// <summary>Meldung im Meldungsfenster; AProject ist die .dproj, AConfiguration und APlatform nur für Clean.
     /// </summary>
     class procedure Notify(ANotice: TAtlasReleaseNotice; const AProject, AConfiguration, APlatform: string); static;
@@ -71,6 +73,8 @@ uses
   Atlas.Plugin.Projects.Contract,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
 function MessageServices(out AMessages: IOTAMessageServices; out AGroup: IOTAMessageGroup): Boolean;
@@ -249,22 +253,9 @@ begin
   Result := '[' + AFinding.Rule + '] ' + mText;
 end;
 
-/// <summary>Meldung zum Abbruch; mit der Stufe aus build.gateByBranch nennt sie den Branch.</summary>
-function BlockedText(const ALevel: TAtlasGateLevel): string;
-begin
-  if ALevel.ByBranch then
-  begin
-    Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.ReleaseBlockedByBranch, [ALevel.Branch]);
-  end
-  else
-  begin
-    Result := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.ReleaseBlocked);
-  end;
-end;
-
 /// <summary>Befunde in der Meldungsansicht; ohne Befund nichts.</summary>
 procedure ShowFindings(const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings;
-  AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel);
+  AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel; AAsking: Boolean);
 var
   mMessages: IOTAMessageServices;
   mGroup: IOTAMessageGroup;
@@ -292,7 +283,8 @@ begin
   end;
   case AOutcome of
     TAtlasReleaseOutcome.Blocked:
-      mMessages.AddTitleMessage(BlockedText(ALevel), mGroup);
+      mMessages.AddTitleMessage(TAtlasGateOverrideTexts.BlockedText(TAtlasGateOverrideSource.Release, ALevel,
+        AAsking), mGroup);
     TAtlasReleaseOutcome.Overridden:
       mMessages.AddTitleMessage(TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.ReleaseOverridden), mGroup);
   else
@@ -303,7 +295,7 @@ end;
 
 class function TAtlasIdeReleaseGuard.Report(const AOptions: TAtlasReleaseOptions;
   const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome; const ARules: TArray<string>;
-  const ALevel: TAtlasGateLevel): string;
+  const ALevel: TAtlasGateLevel; AAsking: Boolean): string;
 begin
   Result := '';
   if AOutcome = TAtlasReleaseOutcome.Blocked then
@@ -311,7 +303,7 @@ begin
     Result := TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.ReleaseBlockReason,
       [Length(AFindings)]) + ': ' + string.Join(', ', ARules);
   end;
-  ShowFindings(AOptions, AFindings, AOutcome, ALevel);
+  ShowFindings(AOptions, AFindings, AOutcome, ALevel, AAsking);
 end;
 
 class procedure TAtlasIdeReleaseGuard.Notify(ANotice: TAtlasReleaseNotice; const AProject, AConfiguration,

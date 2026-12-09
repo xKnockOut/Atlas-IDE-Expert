@@ -107,6 +107,9 @@ begin
   // Stufe je Branch (#2634): ein Textfeld „Muster=Stufe“; atlas.json des Projekts überdeckt es.
   FGateByBranch := Line(cGateByBranchKey,
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateByBranch));
+  // Blockierten Build einmal mit Grund übersteuern (#2639).
+  Switch('build.gateOverride',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateOverride));
 end;
 
 function TAtlasBuildPipelineCompilerSection.OwnerId: string;

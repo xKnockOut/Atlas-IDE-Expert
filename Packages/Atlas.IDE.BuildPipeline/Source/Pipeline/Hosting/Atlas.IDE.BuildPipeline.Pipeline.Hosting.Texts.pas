@@ -25,7 +25,10 @@ type
     StepGatePassed, StepGateFindingOne, StepGateFindingMany, StepGateUnits, StepOverridden, StepGateTimedOut,
     StepRelease, StepReleasePassed, StepReleaseFindings, StepCompile, StepCompileFailed, StepOther,
     SummaryStepsHeader, SummaryNotRun, CompareNew, CompareMoreOne, CompareMoreMany, CompareGone, CompareDuration,
-    CompareDurationHot, CompareSize, CompareSizeHot);
+    CompareDurationHot, CompareSize, CompareSizeHot, OverrideTitleGate, OverrideTitleRelease, OverrideSourceGate,
+    OverrideSourceRelease, OverrideKindsLabel, OverrideReasonLabel, OverrideReasonHint, OverrideBuildOnce,
+    OverrideShowFindings, OverrideCancel, OverrideNeedReason, OverrideNote, OverrideLog, OverrideNotStarted,
+    GateBlockedShort, GateBlockedShortByBranch, ReleaseBlockedShort, ReleaseBlockedShortByBranch);
 
   TAtlasBuildPipelineTexts = class
   public
@@ -114,7 +117,25 @@ const
      'Dauer %s (vorher %s)',
      '! Dauer %s (vorher %s, %s)',
      '%s %s (%s)',
-     '! %s %s (%s, %s)'),
+     '! %s %s (%s, %s)',
+     'Build blockiert · %d Befund(e) vor dem Compile',
+     'Build blockiert · %d Befund(e) des Release-Wächters',
+     'Prüfung vor dem Compile',
+     'Release-Wächter',
+     'Befunde',
+     'Grund',
+     'z. B. Probe für den Absturz beim Speichern',
+     'Einmal trotzdem bauen',
+     'Befunde zeigen',
+     'Abbrechen',
+     'Ohne Grund geht es nicht. Er steht im Meldungsfenster und in der Projekt-Zusammenfassung, nicht im Protokoll.',
+     'Build %s übersteuert (Grund: %s)',
+     'Build blockiert und einmal übersteuert: %s (%s, %d Befund(e))',
+     'Build %s übersteuert, ließ sich aber nicht starten: %s',
+     'Prüfung vor dem Compile: Compile abgebrochen (build.gate = block).',
+     'Prüfung vor dem Compile: Compile abgebrochen (build.gate = block für Branch %s).',
+     'Release-Wächter: Build abgebrochen (build.gate = block).',
+     'Release-Wächter: Build abgebrochen (build.gate = block für Branch %s).'),
     ('Check release build: No project is open.',
      'Check release build: %s has no release configuration (“Release” or build.releaseConfigs).',
      'Release guard: The options of %s cannot be read in the IDE.',
@@ -183,7 +204,25 @@ const
      'Duration %s (before %s)',
      '! Duration %s (before %s, %s)',
      '%s %s (%s)',
-     '! %s %s (%s, %s)'));
+     '! %s %s (%s, %s)',
+     'Build blocked · %d finding(s) before the compile',
+     'Build blocked · %d finding(s) of the release guard',
+     'Check before compile',
+     'Release guard',
+     'Findings',
+     'Reason',
+     'e.g. test for the crash on save',
+     'Build once anyway',
+     'Show findings',
+     'Cancel',
+     'A reason is required. It goes to the messages window and the project summary, not to the log.',
+     'Build %s overridden (reason: %s)',
+     'Build blocked and overridden once: %s (%s, %d finding(s))',
+     'Build %s overridden, but could not be started: %s',
+     'Check before compiling: compile cancelled (build.gate = block).',
+     'Check before compiling: compile cancelled (build.gate = block for branch %s).',
+     'Release guard: Build cancelled (build.gate = block).',
+     'Release guard: Build cancelled (build.gate = block for branch %s).'));
 
 { TAtlasBuildPipelineTexts }
 

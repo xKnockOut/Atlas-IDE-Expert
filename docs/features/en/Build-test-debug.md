@@ -110,8 +110,15 @@ Settings: `refactoring.missingUnit`
   - in a team as the object `build.gateByBranch` in the `atlas.json` of the project; it replaces the personal mapping
   - the Atlas status field shows "Gate: block (main)" while a mapping applies; a click opens the setting
   - the compile never waits for git or svn: the branch comes from the project summary, which is kept fresh in the background
+- **Build once anyway:** when the check or the release guard blocks a build (`build.gate` = block), Atlas asks after the cancel in the dialog "Build blocked" (`build.gateOverride`, on by default).
+  - the dialog names the kinds of findings ("metric-method-length (2), unused-uses (1)") and asks for a reason; "Build once anyway" stays disabled without one
+  - "Build once anyway" starts the same build again without a cancel; the gate stays on, the next build checks again
+  - "Show findings" opens the Atlas group of the messages window, the build stays cancelled
+  - the note (with the reason) goes to the messages window and to the project summary (section `gate`: time, branch, commit, kinds of findings, reason; the last ten), to the log without the reason
+  - jobs without a user (Claude Code, quick actions) get no dialog, the cancel stays
+  - the dialog replaces the silent override within 10 s; without the setting it works as before
 
-Settings: `build.gate`, `build.gateByBranch`
+Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
 
 ### Release build guard
 
@@ -296,6 +303,9 @@ Settings: `tests.compare`, `tests.compare.format`
 - **Branch coverage (#2617, `tests.coverage.branches`)**: Next to the bar, the gutter shows which side of a condition never ran. For every `if`, `case`, `while` and `repeat`, Atlas determines the targets from the syntax tree (first statement of the `then` and `else` branch or of the statement after it, each `case` branch and `else`, the loop body) and derives from the line report whether the target's line ran. A **half-filled** mark on the line of the condition says “then branch”, “else branch” or “loop body never reached in tests”; a **hollow** mark on a `case` branch says that branch never ran. The tooltip names the side and warns, as for line coverage, when the source was saved after the report.
 - The derivation only reports what can be said for sure: if the targets are on the same line as the condition (`if … then Exit;`), the mark stays off instead of reporting wrongly. If the condition itself never ran, the red line already shows it. Short-circuit expressions (`A and B`) per sub-condition and branch counters from a measuring run of their own come later.
 - A new run overwrites the report: Atlas reads it again on the next switch or after a typing pause. “Hide test coverage” forgets it.
+- **Changed code without a test (#2405)**: The command “Changed code without a test” (command palette, `Atlas.ShowPatchCoverage`, visible with `tests.coverage`) answers before the commit whether a test ran the lines you just changed (like Codecov's “patch coverage”). The server (new request `atlas/changedLines`, Git and SVN as with `--changed`) reports the changed lines of the new version per source file; Atlas intersects them with the loaded report. Only lines with code count (comments, blank lines and an `end;` without code are not in the report); deleted lines do not count, a moved block counts at its new place. The message view shows the summary (“Changed code against main: 41 lines in 3 units, 33 covered (80 %)”) and a line per unit with the uncovered line ranges; a click jumps to the first gap. Files the report does not know are named and do not count towards the percentage.
+- What counts as “changed” is chosen by `problems.newCode.base`: `branch` (default) everything since the branch point from the main branch `main`, `uncommitted` only what is not yet committed, `days` everything of the last `problems.newCode.days` days (default 30); uncommitted changes count with `branch` and `days`. SVN has no branch point: with `branch` the uncommitted changes apply there, and the output says so. “New code only” in the Atlas check (#2374) will use the same choice.
+- If a changed file was saved after the report, “Coverage out of date” appears: the lines in the report may no longer match. Atlas does not run coverage itself; the message says to run the tests with coverage again and to reload the report with “Load test coverage …”.
 - Example (test program with a detailed map file; full paths for `-e` and `-m`, `-ife` before `-u` for unit names with dots):
 
   ```
