@@ -109,7 +109,8 @@ type
     SettingsOutlineStructureView, StructureViewReplace, StructureViewFallback, StructureViewOff,
     SettingsOutlineStructureViewFindings, SettingsProblemsFindingPath, SettingsProblemsUnitSummary,
     SettingsProblemsUnitSummaryMin, SettingsProblemsTypingHoldMs, SettingsProblemsTypingHoldSeverity,
-    ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings);
+    ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings,
+    SettingsDiagnosticsHangAnalysis);
 
   TAtlasSettingsStrings = class
   public
@@ -560,7 +561,8 @@ const
      'Neue Befunde in der getippten Routine zurückhalten (ms ohne Änderung, 0 = aus; nur mit Live-Prüfung)',
      'Zurückhalten betrifft',
      'Nur Hinweise',
-     'Hinweise und Warnungen'),
+     'Hinweise und Warnungen',
+     'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Add parentheses when accepting methods',
@@ -994,7 +996,8 @@ const
      'Hold back new findings in the routine being typed (ms without change, 0 = off; live check only)',
      'Holding back covers',
      'Hints only',
-     'Hints and warnings'));
+     'Hints and warnings',
+     '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)'));
 
 { TAtlasSettingsStrings }
 

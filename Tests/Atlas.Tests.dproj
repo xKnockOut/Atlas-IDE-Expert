@@ -1352,7 +1352,14 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.Package.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ServerPackage.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.ServerPackage.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StackCapture.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.HangAnalysis.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.HangResult.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.HangEvaluation.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.ReportDialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.HangAnalysis.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.HangResult.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.HangEvaluation.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.ReportDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.ExportDialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.ExportDialog.Tests.pas"/>

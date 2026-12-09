@@ -428,6 +428,15 @@
       "x-page": "Allgemein",
       "x-issue": "#62"
     },
+    "DiagnosticsHangAnalysis": {
+      "type": "boolean",
+      "default": true,
+      "description": "Knopf „Auswerten“ im Dialog „Problem melden“ und unter den Hängern im Fenster „Atlas-Diagnose“: gruppiert die Hänger des Diagnosepakets nach Ursache und nennt je Gruppe, ob sie neu, bekannt (mit Issue) oder in einer neueren Version behoben ist; die Auswertung läuft im Hintergrund, nichts wird gesendet; aus = kein Knopf.",
+      "x-key": "diagnostics.hangAnalysis",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-issue": "#3636"
+    },
     "ServerStatusWindow": {
       "type": "boolean",
       "default": true,

@@ -12,7 +12,8 @@
 //   Diagnosedaten (#479). Ziel der ZIP ist welcomePage.help.reportFolder
 //   (leer: Desktop), Ziel der Issue-Seite welcomePage.help.reportUrl.
 //   Explorer, Zwischenablage und Browser öffnet nur ein Klick des Nutzers;
-//   Atlas selbst greift nicht aufs Netz zu und sendet nichts.
+//   Atlas selbst greift nicht aufs Netz zu und sendet nichts. „Auswerten …“
+//   zeigt die Hänger des Pakets nach Ursache (#3636, diagnostics.hangAnalysis).
 // - welcomePage.help aus: kein Bereich.
 // Protokoll anonym: nur, dass der Dialog geöffnet wurde.
 
@@ -21,7 +22,6 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Welcome.Page.Sections,
-  Atlas.Plugin.Diagnostics.Package,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 type
@@ -50,8 +50,6 @@ type
     class function DocsTarget: string; static;
     /// <summary>Ordner für die ZIP: welcomePage.help.reportFolder, sonst der Desktop.</summary>
     class function ReportFolder: string; static;
-    /// <summary>Alles für das Diagnosepaket außer den gewählten Teilen.</summary>
-    class function PackageInput: TAtlasPackageInput; static;
     { IAtlasHelpSource }
     function KeysAvailable: Boolean;
     procedure OpenDocs;
@@ -69,17 +67,14 @@ uses
   System.Classes,
   System.IOUtils,
   Vcl.Clipbrd,
-  Atlas.Plugin.Product.Version,
-  Atlas.Plugin.Updates.Check,
-  Atlas.Plugin.Settings.Choices,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.Export,
+  Atlas.Plugin.Diagnostics.Package,
   Atlas.IDE.Welcome.Page.Help,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Base.Platform.Diagnostics.ReportDialog,
+  Atlas.IDE.Base.Platform.Diagnostics.PackageInput,
+  Atlas.IDE.Base.Platform.Diagnostics.HangAnalysis,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Platform.Diagnostics.BugReport,
-  Atlas.IDE.Base.Core.Diagnostics.Timing,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Welcome.Page.Hosting.Help;
 
@@ -194,28 +189,6 @@ begin
   end;
 end;
 
-class function TAtlasIdeHelp.PackageInput: TAtlasPackageInput;
-begin
-  Result := Default(TAtlasPackageInput);
-  Result.AtlasVersion := TAtlasPluginVersion.cVersion;
-  Result.IdeVersion := TAtlasSettingChoices.DelphiCaption(TAtlasUpdates.IdeVersion);
-  Result.WindowsVersion := TOSVersion.ToString;
-  {$IFDEF WIN64}
-  Result.Platform := 'Win64';
-  {$ELSE}
-  Result.Platform := 'Win32';
-  {$ENDIF}
-  Result.PluginLog := TPath.Combine(TAtlasRotatingLog.DefaultFolder, 'atlas.log');
-  Result.ServerLogs := TAtlasDiagnosticExport.Files(TAtlasDiagnosticExport.DefaultFolder,
-    TAtlasDiagnosticExport.cDefaultDays, Now);
-  Result.SettingsJson := TAtlasIdeBugReport.SettingsJson;
-  Result.LastDataFile := TAtlasIdeDiagnosticMode.LastDataFile;
-  Result.Roots := TAtlasIdeBugReport.ProjectRoots;
-  Result.Identity := TAtlasIdeBugReport.Identity;
-  Result.PluginLogNames := TAtlasSettings.Current.LogNames;
-  Result.Created := Now;
-end;
-
 function TAtlasIdeHelp.KeysAvailable: Boolean;
 begin
   Result := Assigned(FShowKeys) and TAtlasSettings.Current.KeyOverview;
@@ -278,9 +251,12 @@ begin
             OpenTarget(AUrl);
           end;
         end;
+      // „Auswerten“ (#3636): bekannte Ursachen neben dem Plugin, Knopf nach diagnostics.hangAnalysis.
+      Actions.HangAnalysis.Enabled := TAtlasSettings.Current.DiagnosticsHangAnalysis;
+      Actions.HangAnalysis.KnownFile := TAtlasIdeHangAnalysis.KnownFile(TAtlasIdeHost.InstallFolder);
       TAtlasGuard.Log('Problem melden (#766): Dialog geöffnet');
-      TAtlasReportDialog.Execute(PackageInput, ReportFolder, TAtlasSettings.Current.WelcomePageHelpReportUrl,
-        Actions);
+      TAtlasReportDialog.Execute(TAtlasIdePackageInput.Current, ReportFolder,
+        TAtlasSettings.Current.WelcomePageHelpReportUrl, Actions);
     end);
 end;
 

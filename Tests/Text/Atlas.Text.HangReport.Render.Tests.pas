@@ -43,6 +43,16 @@ type
     procedure ShowsFramesAndTimes;
     [Test]
     procedure NeverNamesWindowTitles;
+    [Test]
+    procedure PlainRemovesMarkdownMarks;
+    [Test]
+    procedure PlainKeepsIssueNumberWithoutAddress;
+    [Test]
+    procedure PlainKeepsTextAroundBrokenLink;
+    [Test]
+    procedure IssuesListsEachKnownIssueOnce;
+    [Test]
+    procedure IssuesIsEmptyWithoutKnownIssue;
   end;
 
 implementation
@@ -226,6 +236,61 @@ var
 begin
   mText := Report([cRelations, '    Atlas.IDE.Base370.bpl+10'], '', False);
   Assert.DoesNotContain(mText, 'Editorfenster');
+end;
+
+procedure THangRenderTests.PlainRemovesMarkdownMarks;
+var
+  mText: string;
+begin
+  mText := THangRender.Plain(TTestSource.Lines(['## Titel', '', '1. **Name**: neu', '   - Rahmen: `Modul+1`',
+    '> Hinweis']));
+  Assert.AreEqual('Titel' + sLineBreak + sLineBreak + '1. Name: neu' + sLineBreak + '   - Rahmen: Modul+1' + sLineBreak +
+    'Hinweis', mText);
+end;
+
+procedure THangRenderTests.PlainKeepsIssueNumberWithoutAddress;
+var
+  mText: string;
+begin
+  mText := THangRender.Plain(Report([cRelations, '    Atlas.IDE.Base370.bpl+10'],
+    StringReplace(cRelationsEntry, ',"fixedIn":"2.4.0"', '', []), False));
+  Assert.Contains(mText, 'bekannt (#3603)');
+  Assert.DoesNotContain(mText, 'https://');
+  Assert.DoesNotContain(mText, '**');
+  Assert.DoesNotContain(mText, '`');
+  Assert.DoesNotContain(mText, '[');
+  Assert.IsFalse(mText.StartsWith('#'));
+end;
+
+procedure THangRenderTests.PlainKeepsTextAroundBrokenLink;
+begin
+  Assert.AreEqual('Liste [a und b', THangRender.Plain('Liste [a und b'));
+  Assert.AreEqual('Liste [a](b und c', THangRender.Plain('Liste [a](b und c'));
+  Assert.AreEqual('x b y c', THangRender.Plain('x [b](u) y [c](v)'));
+  Assert.AreEqual('', THangRender.Plain(''));
+end;
+
+procedure THangRenderTests.IssuesListsEachKnownIssueOnce;
+var
+  mAnalysis: THangAnalysis;
+  mIssues: TArray<Integer>;
+begin
+  mAnalysis := THangAnalyzer.Run(THangLogReader.Parse(TTestSource.Lines([cRelations, '    Atlas.IDE.Base370.bpl+10',
+    cMenu, '    vclactnband290.bpl+1', cFilter, '    coreide290.bpl+1'])), TKnownHangsFile.Parse(
+    '{"format":1,"hangs":[' + cRelationsEntry + ',' + StringReplace(cMenuEntry, '"origin":"ide",', '"origin":"ide",' +
+    '"issue":3603,', []) + ']}'), '', nil);
+  mIssues := THangRender.Issues(mAnalysis);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.AreEqual(3603, mIssues[0]);
+end;
+
+procedure THangRenderTests.IssuesIsEmptyWithoutKnownIssue;
+var
+  mAnalysis: THangAnalysis;
+begin
+  mAnalysis := THangAnalyzer.Run(THangLogReader.Parse(TTestSource.Lines([cFilter, '    Atlas.IDE.Editor370.bpl+1'])),
+    TKnownHangsFile.Parse('{"format":1,"hangs":[]}'), '', nil);
+  Assert.AreEqual(0, Integer(Length(THangRender.Issues(mAnalysis))));
 end;
 
 initialization
