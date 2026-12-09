@@ -1076,15 +1076,14 @@ begin
     mBar.SetCounter(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchHitPosition, [0, 0]), True);
     Assert.AreEqual('0 von 0', mBar.Parts.CounterLabel.Caption);
     Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color), 'rot umrandet');
-    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color));
     Assert.IsFalse(mBar.HasError, 'kein Fehlertext in der Hinweiszeile');
     mBar.SetCounter('1 von 2', False);
     Assert.AreNotEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color),
       'mit Treffern wieder normal');
     mBar.SetCounter('0 von 0', True);
     mBar.SetError('', False);
-    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color), 'Fehler weg,
-      ohne Treffer bleibt rot');
+    Assert.AreEqual(Integer(TAtlasSearchInfoLine.cErrorColor), Integer(mBar.Parts.TextFrame.Color),
+      'Fehler weg, ohne Treffer bleibt rot');
   finally
     mHost.Free;
   end;
