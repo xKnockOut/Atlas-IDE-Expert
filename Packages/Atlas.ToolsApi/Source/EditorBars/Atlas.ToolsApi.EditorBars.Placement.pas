@@ -37,7 +37,11 @@ type
     constructor Create(const APlace: TPlaceBar);
     destructor Destroy; override;
     /// <summary>Leisten oben neben dem Editor-Bereich einhängen statt über Place, direkt am Editor.</summary>
-    procedure DockTop;
+    procedure DockTop; overload;
+    /// <summary>Wie oben, aber AOrder: kleiner = näher am Editor (TAtlasBarDock.cOrderNearest). Dauerhafte Leisten
+    /// wählen einen größeren Wert als Leisten, die nur kurz erscheinen, damit diese direkt am Editor stehen und die
+    /// dauerhafte nicht springt (#2571).</summary>
+    procedure DockTop(AOrder: Integer); overload;
     /// <summary>Leisten unten neben dem Editor-Bereich einhängen statt über Place; AOrder: kleiner = näher am
     /// Editor (TAtlasBarDock.cOrderNearest; Statusleiste TAtlasBarDock.cOrderStatusBar).</summary>
     procedure DockBottom(AOrder: Integer);
@@ -79,7 +83,12 @@ end;
 
 procedure TAtlasEditorBarPlacement.DockTop;
 begin
-  FDock := TAtlasBarDockPlace.Create(TAtlasBarSide.Top, TAtlasBarDock.cOrderNearest);
+  DockTop(TAtlasBarDock.cOrderNearest);
+end;
+
+procedure TAtlasEditorBarPlacement.DockTop(AOrder: Integer);
+begin
+  FDock := TAtlasBarDockPlace.Create(TAtlasBarSide.Top, AOrder);
 end;
 
 procedure TAtlasEditorBarPlacement.DockBottom(AOrder: Integer);

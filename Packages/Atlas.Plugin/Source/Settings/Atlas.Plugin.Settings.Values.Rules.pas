@@ -49,6 +49,11 @@ type
     /// <summary>Weg eines Datenflussbefunds zeigen (#2574, problems.findingPath): Marken ①②③ und Leiste im Editor,
     /// Unterzeilen im Fenster, „Pfad zeigen“ im Hover.</summary>
     ProblemsFindingPath: Boolean;
+    /// <summary>Leiste mit den Befundzahlen je Unit oben im Editor (#2571, problems.unitSummary).</summary>
+    ProblemsUnitSummary: Boolean;
+    /// <summary>Ab so vielen Befunden einer Unit (Hinweise zählen mit) erscheint die Leiste (#2571,
+    /// problems.unitSummaryMin, 1 bis 9999).</summary>
+    ProblemsUnitSummaryMin: Integer;
     /// <summary>Fehler der IDE (Error Insight) nach jeder Prüfung abfragen und im Fenster „Atlas-Prüfung“ neben die
     /// Atlas-Befunde stellen (#1819, problems.ideErrors); Vorgabe aus.</summary>
     ProblemsIdeErrors: Boolean;
@@ -85,8 +90,15 @@ implementation
 
 uses
   System.SysUtils,
+  System.Math,
   Atlas.Plugin.Settings.ProblemsBar,
   Atlas.Plugin.Settings.ProblemsUpdate;
+
+const
+  /// <summary>Grenzen und Vorgabe von problems.unitSummaryMin (#2571).</summary>
+  cUnitSummaryMinLow = 1;
+  cUnitSummaryMinHigh = 9999;
+  cUnitSummaryMinDefault = 1;
 
 { TAtlasPluginRulesSettings }
 
@@ -107,6 +119,8 @@ begin
   Result.ProblemsCompilerMerge := 'merge';
   Result.ProblemsShowCompilerCode := True;
   Result.ProblemsFindingPath := True;
+  Result.ProblemsUnitSummary := True;
+  Result.ProblemsUnitSummaryMin := cUnitSummaryMinDefault;
   Result.ProblemsIdeErrors := False;
   Result.ProblemsIdeErrorsSlowIn := '';
   Result.ProblemsUpdate := TAtlasProblemsUpdateSetting.Name(TAtlasProblemsUpdate.Live);
@@ -126,6 +140,7 @@ begin
   ProblemsCompilerMerge := Choice(ProblemsCompilerMerge, ['merge', 'both']);
   ProblemsUpdate := TAtlasProblemsUpdateSetting.Normalize(ProblemsUpdate);
   ProblemsLiveDelayMs := TAtlasProblemsUpdateSetting.ClampDelay(ProblemsLiveDelayMs);
+  ProblemsUnitSummaryMin := EnsureRange(ProblemsUnitSummaryMin, cUnitSummaryMinLow, cUnitSummaryMinHigh);
 end;
 
 procedure TAtlasPluginRulesSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -145,6 +160,8 @@ begin
   AIo.Text('ProblemsCompilerMerge', ProblemsCompilerMerge);
   AIo.Flag('ProblemsShowCompilerCode', ProblemsShowCompilerCode);
   AIo.Flag('ProblemsFindingPath', ProblemsFindingPath);
+  AIo.Flag('ProblemsUnitSummary', ProblemsUnitSummary);
+  AIo.Number('ProblemsUnitSummaryMin', ProblemsUnitSummaryMin);
   AIo.Flag('ProblemsIdeErrors', ProblemsIdeErrors);
   AIo.Text('ProblemsIdeErrorsSlowIn', ProblemsIdeErrorsSlowIn);
   // Vor problems.update: problems.live (#909) übernehmen, an = live, aus = beim Speichern.

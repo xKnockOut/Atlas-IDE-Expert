@@ -40,6 +40,7 @@ type
     function Fixes(const AFindings: TArray<TRuleFinding>; const ADocument: ITextDocument; const ARange: TTextRange;
       const AStyle: TFormatStyle; ATryFinally: Boolean): TArray<TCodeAction>;
     function FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean;
+    function UnitSummary(const ADocument: ITextDocument; out AFixable, ABaselined: Integer): Boolean;
     function Prompt(const AFinding: TRuleFinding; const AFileName, AText: string): string;
     function Index: ISymbolIndex;
   end;
@@ -47,6 +48,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Rules.Checker,
   Rules.CodeActions,
@@ -121,6 +123,24 @@ end;
 function TRuleDocumentActions.FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean;
 begin
   Result := TRuleCodeActions.FixAll(AFindings, AAction);
+end;
+
+function TRuleDocumentActions.UnitSummary(const ADocument: ITextDocument; out AFixable, ABaselined: Integer): Boolean;
+var
+  mAll, mShown: TArray<TRuleFinding>;
+  mTree: TSyntaxTree;
+begin
+  AFixable := 0;
+  ABaselined := 0;
+  Result := CachedRuleFindings(ADocument, mAll);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mTree := TSyntaxTreeCache.Get(ADocument).Tree;
+  mShown := FContext.WithoutBaseline(ADocument.Text, mTree, mAll);
+  ABaselined := Length(mAll) - Length(mShown);
+  AFixable := TRuleCodeActions.FixableCount(SyntaxFindings(ADocument) + mShown);
 end;
 
 function TRuleDocumentActions.Prompt(const AFinding: TRuleFinding; const AFileName, AText: string): string;

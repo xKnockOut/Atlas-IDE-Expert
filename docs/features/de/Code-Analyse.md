@@ -65,6 +65,18 @@ Einstellungen: `fix.bulk`
 
 Einstellungen: `problems.findingPath`
 
+#### Befundzahlen je Unit (#2571)
+
+- Oben im Editorfenster steht eine schmale Leiste mit den Zahlen der Unit: „2 Fehler · 7 Warnungen · 12 Hinweise – 9 automatisch behebbar · 31 in der Baseline“, rechts „Alle behebbaren beheben“ und ✕. Arten ohne Befunde fehlen; „automatisch behebbar“ und „in der Baseline“ stehen erst, wenn der Server sie geliefert hat und sie nicht null sind.
+- Sie erscheint erst nach der ersten vollständigen Prüfung der Unit (ein Teilergebnis des Servers zählt nicht), nur wenn es etwas zu sagen gibt (mindestens `problems.unitSummaryMin` Befunde, Hinweise mitgezählt) und nicht, nachdem du sie für diese Unit geschlossen hast. Sie sitzt über den Leisten, die nur kurz erscheinen (Weg zum Befund, Rundgang): Diese stehen direkt am Editor, die Befundzahlen springen nicht.
+- Die Zahlen der Fehler, Warnungen und Hinweise stammen aus derselben Prüfung wie die Statusleiste. Der Server liefert dazu, wie viele Befunde die Code-Aktion `source.fixAll` sicher behebt und wie viele Treffer die Baseline des Projekts der Datei abzieht (`atlas.server.unitSummary`).
+- Ein Klick auf „Fehler“, „Warnungen“ oder „Hinweise“ öffnet das Fenster „Atlas-Prüfung“ mit dem Bereich „Aktuelle Datei“ und nur dieser Art.
+- „Alle behebbaren beheben“ führt die Sammelkorrektur für diese Unit aus, mit Vorschau und als ein Rückgängig-Schritt (wie `fix.bulk`); Treffer der Baseline bleiben stehen. Der Knopf fehlt, solange der Server nichts Behebbares meldet oder die Sammelkorrektur ausgeschaltet ist.
+- ✕ blendet die Leiste für diese Unit bis zum Ende der Sitzung aus.
+- Mit `problems.update` = `save` oder `manual` zeigt sie wie die Statusleiste den Stand der letzten Prüfung.
+
+Einstellungen: `problems.unitSummary`, `problems.unitSummaryMin`
+
 ### Befunde als Auftrag für einen KI-Assistenten (#2570)
 
 - „Als Auftrag für KI-Assistenten kopieren“ im Kontextmenü des Fensters „Atlas-Prüfung“ und die Glühbirne „Befund … als Auftrag für KI-Assistenten kopieren“ im Editor liefern denselben Text wie das MCP-Werkzeug `explain_finding`.

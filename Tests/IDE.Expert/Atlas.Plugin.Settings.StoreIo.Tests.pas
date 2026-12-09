@@ -22,6 +22,9 @@ type
     /// </summary>
     [Test]
     procedure ProblemsUpdateOptions;
+    /// <summary>#2571: problems.unitSummary an und problems.unitSummaryMin 1 mit Grenzen 1..9999, Rundweg.</summary>
+    [Test]
+    procedure ProblemsUnitSummaryOptions;
     /// <summary>#1108: offene Units zuerst, nicht geöffnete Units, aktive Unit ohne Befunde.</summary>
     [Test]
     procedure ProblemsWindowOpenFirstOptions;
@@ -973,6 +976,30 @@ begin
   mLoaded.Load(mStore);
   AssertProblemsWindowLoaded(mLoaded);
 end;
+procedure TAtlasPluginSettingsTests.ProblemsUnitSummaryOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.ProblemsUnitSummary, 'Leiste standardmäßig an');
+  Assert.AreEqual(1, mSettings.ProblemsUnitSummaryMin, 'ab dem ersten Befund');
+  mSettings.ProblemsUnitSummary := False;
+  mSettings.ProblemsUnitSummaryMin := 12;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.ProblemsUnitSummary);
+  Assert.AreEqual(12, mLoaded.ProblemsUnitSummaryMin);
+  mSettings.ProblemsUnitSummaryMin := 0;
+  mSettings.Normalize;
+  Assert.AreEqual(1, mSettings.ProblemsUnitSummaryMin, 'nie unter 1');
+  mSettings.ProblemsUnitSummaryMin := 123456;
+  mSettings.Normalize;
+  Assert.AreEqual(9999, mSettings.ProblemsUnitSummaryMin);
+end;
+
 procedure TAtlasPluginSettingsTests.ProblemsUpdateOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;
