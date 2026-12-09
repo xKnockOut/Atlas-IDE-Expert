@@ -5337,8 +5337,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\FalseAlarm\Atlas.IDE.Rules.FalseAlarm.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\FalseAlarm\Hosting\Atlas.IDE.Rules.FalseAlarm.Hosting.Texts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Adapters.Apply.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Adapters.Runner.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Apply.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Runner.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Report.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Atlas.IDE.Rules.Patterns.Texts.pas"/>
@@ -5357,8 +5357,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.FalseAlarm.Report.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Patterns.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.SuppressionPatterns.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Adapters.Apply.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Adapters.Runner.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Apply.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Runner.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Rules.Patterns.Report.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas"/>

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Rules.Patterns.Adapters.Runner;
+﻿unit Atlas.IDE.Rules.Patterns.Runner;
 
 // „Muster erkennen …“ auf der Seite Prüfregeln im Modul Prüfregeln (#2614), nur mit ruleChecks.suppressionPatterns. Der
 // Läufer lässt den Server die Unterdrückungen (lsp-ignore) und die Baseline des aktiven Projekts auswerten

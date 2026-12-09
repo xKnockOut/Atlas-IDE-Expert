@@ -6,7 +6,7 @@
 // Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply) und
 // die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und
 // „Fehlalarm melden …“ (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter) und
-// „Muster erkennen …“ auf der Seite Prüfregeln (#2614, Atlas.IDE.Rules.Patterns.Adapters.Runner).
+// „Muster erkennen …“ auf der Seite Prüfregeln (#2614, Atlas.IDE.Rules.Patterns.Runner).
 // Modulklasse und Menüeintrag stehen in Atlas.IDE.Rules.Adapters.Module, die
 // Befehle in Atlas.IDE.Rules.Shell.Commands, die Dienste von Base für die
 // Features in Atlas.IDE.Rules.Shell.Services.
@@ -126,7 +126,7 @@ end;
 procedure ProvideSettingsSections;
 begin
   GScope.Provide(IAtlasSettingsSectionProvider,
-    TAtlasIdeRulesSettings.Create(TAtlasRulesServerServices.Patterns) as IAtlasSettingsSectionProvider);
+    TAtlasIdeRulesSettings.Create(TAtlasRulesServerServices.FalseAlarm(GScope)) as IAtlasSettingsSectionProvider);
   TAtlasRulesEditorSection.ProvideIn(GScope);
 end;
 

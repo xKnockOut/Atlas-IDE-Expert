@@ -127,8 +127,8 @@
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Marks.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Plan.pas"/>
         <DCCReference Include="Source\Ownership\Atlas.IDE.Rules.Ownership.Providers.Logic.pas"/>
-        <DCCReference Include="Source\Patterns\Atlas.IDE.Rules.Patterns.Adapters.Apply.pas"/>
-        <DCCReference Include="Source\Patterns\Atlas.IDE.Rules.Patterns.Adapters.Runner.pas"/>
+        <DCCReference Include="Source\Patterns\Atlas.IDE.Rules.Patterns.Apply.pas"/>
+        <DCCReference Include="Source\Patterns\Atlas.IDE.Rules.Patterns.Runner.pas"/>
         <DCCReference Include="Source\Patterns\Atlas.IDE.Rules.Patterns.Contract.pas"/>
         <DCCReference Include="Source\Patterns\Atlas.IDE.Rules.Patterns.Report.pas"/>
         <DCCReference Include="Source\Patterns\Atlas.IDE.Rules.Patterns.Texts.pas"/>
@@ -147,6 +147,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.DialogProvider.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.ServerServices.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.PatternServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Services.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.SettingsDialog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.SettingsProvider.pas"/>

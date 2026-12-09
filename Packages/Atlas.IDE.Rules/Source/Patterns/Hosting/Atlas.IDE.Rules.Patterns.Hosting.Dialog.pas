@@ -74,6 +74,7 @@ implementation
 
 uses
   Atlas.Plugin.Style.Signal,
+  Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Rules.Patterns.Hosting.Texts;
 
@@ -170,7 +171,7 @@ begin
   mGroupsLabel.SetBounds(ScaleValue(cGap), ScaleValue(mTop), ScaleValue(cListWidth), ScaleValue(cLabelHeight));
   mGroupsLabel.ShowAccelChar := False;
   mGroupsLabel.Caption := TAtlasRulesPatternsDialogStrings.Text(TAtlasRulesPatternsDialogTextId.GroupsLabel);
-  FGroupList := TListBox.Create(Self);
+  FGroupList := TAtlasListBox.Create(Self);
   FGroupList.Parent := Self;
   FGroupList.SetBounds(ScaleValue(cGap), ScaleValue(mTop + cLabelHeight), ScaleValue(cListWidth),
     ScaleValue(mBottom - mTop - cLabelHeight));

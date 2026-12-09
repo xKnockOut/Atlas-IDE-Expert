@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Rules.Patterns.Adapters.Runner.Tests;
+﻿unit Atlas.IDE.Rules.Patterns.Runner.Tests;
 
 // Tests zu „Muster erkennen …“ (#2614) ohne VCL: nur mit eingeschalteter Funktion, der Server wird einmal gefragt,
 // die Antwort geht mit den Texten der Gruppen an den Dialog, Fehler und unlesbare Antworten erscheinen als Meldung und
@@ -11,7 +11,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Rules.Patterns.Contract,
-  Atlas.IDE.Rules.Patterns.Adapters.Runner;
+  Atlas.IDE.Rules.Patterns.Runner;
 
 type
   [TestFixture]

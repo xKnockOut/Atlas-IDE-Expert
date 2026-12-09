@@ -12,15 +12,16 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Rules.Patterns.Adapters.Runner;
+  Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
 
 type
   TAtlasIdeRulesSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
   private
-    FPatterns: TAtlasPatternServices;
+    FFalseAlarm: TAtlasFalseAlarmServices;
   public
-    /// <summary>APatterns: „Muster erkennen …“ (#2614); Dienste ohne Haken sperren den Knopf.</summary>
-    constructor Create(const APatterns: TAtlasPatternServices);
+    /// <summary>AFalseAlarm: die Dienste von „Fehlalarm melden …“; „Muster erkennen …“ (#2614) nutzt sie für „Muster
+    /// als Fehlalarm melden“.</summary>
+    constructor Create(const AFalseAlarm: TAtlasFalseAlarmServices);
     destructor Destroy; override;
     function CreateSection: IAtlasSettingsSection;
   end;
@@ -31,6 +32,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Rules.Baseline.Maintenance,
+  Atlas.IDE.Rules.Patterns.Runner,
+  Atlas.IDE.Rules.Shell.PatternServices,
   Atlas.IDE.Rules.Shell.SettingsSection;
 
 procedure OpenProject;
@@ -73,15 +76,15 @@ end;
 
 { TAtlasIdeRulesSettings }
 
-constructor TAtlasIdeRulesSettings.Create(const APatterns: TAtlasPatternServices);
+constructor TAtlasIdeRulesSettings.Create(const AFalseAlarm: TAtlasFalseAlarmServices);
 begin
   inherited Create;
-  FPatterns := APatterns;
+  FFalseAlarm := AFalseAlarm;
 end;
 
 destructor TAtlasIdeRulesSettings.Destroy;
 begin
-  FPatterns := Default(TAtlasPatternServices);
+  FFalseAlarm := Default(TAtlasFalseAlarmServices);
   inherited Destroy;
 end;
 
@@ -101,7 +104,7 @@ begin
   mHooks.BaselineDelete := BaselineDelete;
   mHooks.Suppressions := Suppressions;
   // Der Knopf gilt nur mit eingeschalteter Funktion (ruleChecks.suppressionPatterns).
-  mPatterns := FPatterns;
+  mPatterns := TAtlasRulesPatternServices.Services(FFalseAlarm);
   if TAtlasIdePatterns.CanRun(mPatterns) then
   begin
     mHooks.Patterns :=

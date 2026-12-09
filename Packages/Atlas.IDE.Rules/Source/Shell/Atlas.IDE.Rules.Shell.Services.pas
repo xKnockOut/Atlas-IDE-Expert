@@ -13,7 +13,7 @@ uses
   Atlas.IDE.Base.Foundation.Rules,
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions,
-  Atlas.IDE.Rules.Patterns.Adapters.Apply,
+  Atlas.IDE.Rules.Patterns.Apply,
   Atlas.IDE.Rules.CustomRule.Command;
 
 type

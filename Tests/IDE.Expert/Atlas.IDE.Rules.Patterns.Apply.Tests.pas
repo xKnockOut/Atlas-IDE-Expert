@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Rules.Patterns.Adapters.Apply.Tests;
+﻿unit Atlas.IDE.Rules.Patterns.Apply.Tests;
 
 // Tests zu „Übernehmen“ im Dialog „Muster in Unterdrückungen“ (#2614): Zahlen kommen zu der Option, Pfadmuster zu
 // exclude, beides ohne Doppelte und nur, wo die Regel die Option schon hat; ohne Projekt und bei Schreibfehlern
@@ -12,7 +12,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Rules.Patterns.Contract,
-  Atlas.IDE.Rules.Patterns.Adapters.Apply;
+  Atlas.IDE.Rules.Patterns.Apply;
 
 type
   [TestFixture]
@@ -109,6 +109,21 @@ begin
       FWrites.Add(Pair(APath, AJson));
       Result := FWriteResult;
     end;
+  Result.SetOption :=
+    function(const ARulesJson, AId, AOption, AValueJson: string): string
+    begin
+      Result := Table.WithOption(ARulesJson, AId, AOption, AValueJson);
+    end;
+  Result.SetExclude :=
+    function(const ARulesJson, AId: string; const AExclude: TArray<string>): string
+    begin
+      Result := Table.WithExclude(ARulesJson, AId, AExclude);
+    end;
+  Result.Changes :=
+    function(const AOldJson, ANewJson: string): TArray<TPair<string, string>>
+    begin
+      Result := Table.Changes(AOldJson, ANewJson);
+    end;
 end;
 
 class function TAtlasPatternApplyTests.OptionGroup: TAtlasPatternGroup;
@@ -136,7 +151,7 @@ procedure TAtlasPatternApplyTests.OptionAddsNumbersToTheCurrentValue;
 var
   mMessage: string;
 begin
-  mMessage := TAtlasIdePatternApply.Apply(Table, Services, OptionGroup);
+  mMessage := TAtlasIdePatternApply.Apply(Services, OptionGroup);
   Assert.AreEqual(1, FWrites.Count);
   Assert.AreEqual('rules.' + cRule, FWrites[0].Key);
   Assert.IsTrue(FWrites[0].Value.Contains('"allowed":[1,0,3]'), FWrites[0].Value);
@@ -147,7 +162,7 @@ end;
 procedure TAtlasPatternApplyTests.OptionStartsFromTheDefault;
 begin
   FRules := '{"' + cRule + '":"warning"}';
-  TAtlasIdePatternApply.Apply(Table, Services, OptionGroup);
+  TAtlasIdePatternApply.Apply(Services, OptionGroup);
   Assert.AreEqual(1, FWrites.Count);
   Assert.IsTrue(FWrites[0].Value.Contains('"allowed":[9,0,3]'), FWrites[0].Value);
 end;
@@ -158,7 +173,7 @@ var
 begin
   mGroup := OptionGroup;
   mGroup.Values := TArray<string>.Create('1', '3', '3');
-  TAtlasIdePatternApply.Apply(Table, Services, mGroup);
+  TAtlasIdePatternApply.Apply(Services, mGroup);
   Assert.IsTrue(FWrites[0].Value.Contains('"allowed":[1,3]'), FWrites[0].Value);
 end;
 
@@ -167,7 +182,7 @@ var
   mMessage: string;
 begin
   FRules := '{"' + cRule + '":{"exclude":["Tests/**"]}}';
-  mMessage := TAtlasIdePatternApply.Apply(Table, Services, ExcludeGroup);
+  mMessage := TAtlasIdePatternApply.Apply(Services, ExcludeGroup);
   Assert.AreEqual(1, FWrites.Count);
   Assert.IsTrue(FWrites[0].Value.Contains('"exclude":["Tests/**","Legacy/**"]'), FWrites[0].Value);
   Assert.AreEqual('Übernommen: exclude der Regel ' + cRule + ' in atlas.json.', mMessage);
@@ -181,7 +196,7 @@ begin
   mGroup.Applicable := False;
   Assert.AreEqual('Dieser Vorschlag lässt sich nicht übernehmen: Die Regel hat die Option nicht. ' +
     'Der Issue-Text beschreibt ihn.',
-    TAtlasIdePatternApply.Apply(Table, Services, mGroup));
+    TAtlasIdePatternApply.Apply(Services, mGroup));
   Assert.AreEqual(0, FWrites.Count);
 end;
 
@@ -195,7 +210,7 @@ begin
   begin
     mGroup := OptionGroup;
     mGroup.Suggestion := mKind;
-    TAtlasIdePatternApply.Apply(Table, Services, mGroup);
+    TAtlasIdePatternApply.Apply(Services, mGroup);
   end;
   Assert.AreEqual(0, FWrites.Count, 'auch mit Applicable wird nur eine Option oder eine Ausnahme geschrieben');
 end;
@@ -204,25 +219,24 @@ procedure TAtlasPatternApplyTests.WithoutProjectNothingIsWritten;
 begin
   FFile := '';
   Assert.AreEqual('Kein Projekt geöffnet: atlas.json lässt sich nicht ändern.',
-    TAtlasIdePatternApply.Apply(Table, Services, OptionGroup));
+    TAtlasIdePatternApply.Apply(Services, OptionGroup));
   Assert.AreEqual(0, FWrites.Count);
   Assert.AreEqual('Kein Projekt geöffnet: atlas.json lässt sich nicht ändern.',
-    TAtlasIdePatternApply.Apply(Table, Default(TAtlasPatternApplyServices),
-    OptionGroup), 'ohne Dienste');
+    TAtlasIdePatternApply.Apply(Default(TAtlasPatternApplyServices), OptionGroup), 'ohne Dienste');
 end;
 
 procedure TAtlasPatternApplyTests.FailedWriteIsReported;
 begin
   FWriteResult := False;
   Assert.AreEqual('Die Datei atlas.json ließ sich nicht schreiben.',
-    TAtlasIdePatternApply.Apply(Table, Services, OptionGroup));
+    TAtlasIdePatternApply.Apply(Services, OptionGroup));
 end;
 
 procedure TAtlasPatternApplyTests.ActionAppliesWithTheGivenServices;
 var
   mAction: TAtlasPatternApply;
 begin
-  mAction := TAtlasIdePatternApply.Action(Table, Services);
+  mAction := TAtlasIdePatternApply.Action(Services);
   Assert.AreEqual('Übernommen: allowed der Regel ' + cRule + ' in atlas.json.', mAction(OptionGroup));
   Assert.AreEqual(1, FWrites.Count);
 end;

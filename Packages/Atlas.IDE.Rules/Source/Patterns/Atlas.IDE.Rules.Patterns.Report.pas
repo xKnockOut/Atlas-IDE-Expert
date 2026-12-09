@@ -21,7 +21,8 @@ type
   TAtlasPatternReport = class
   private
     class function KindOf(const AName: string): TAtlasPatternSuggestion; static;
-    class function StringsOf(AValue: TJSONValue): TArray<string>; static;
+    /// <summary>Die Elemente eines JSON-Arrays von Zahlen als Text (so, wie sie in atlas.json stehen).</summary>
+    class function NumberTexts(AValue: TJSONValue): TArray<string>; static;
     class function ReadGroup(const ARule: string; AGroup: TJSONObject): TAtlasPatternGroup; static;
     class function ReadRule(ARule: TJSONObject): TAtlasRulePatterns; static;
     class function RuleObject(const ARulesJson, ARule: string; out AValue: TJSONValue): TJSONObject; static;
@@ -59,36 +60,32 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.Json,
   Atlas.IDE.Rules.Patterns.Texts;
 
 { TAtlasPatternReport }
 
+const
+  // Die Namen von "kind" in der Antwort des Servers und was sie meinen (gleiche Reihenfolge).
+  cKindNames: array[0..3] of string = ('option', 'exclude', 'newOption', 'reportFalseAlarm');
+  cKinds: array[0..3] of TAtlasPatternSuggestion = (TAtlasPatternSuggestion.Option, TAtlasPatternSuggestion.Exclude,
+    TAtlasPatternSuggestion.NewOption, TAtlasPatternSuggestion.ReportFalseAlarm);
+
 class function TAtlasPatternReport.KindOf(const AName: string): TAtlasPatternSuggestion;
+var
+  mIndex: Integer;
 begin
-  if AName = 'option' then
+  Result := TAtlasPatternSuggestion.None;
+  mIndex := IndexStr(AName, cKindNames);
+  if mIndex >= 0 then
   begin
-    Result := TAtlasPatternSuggestion.Option;
-  end
-  else if AName = 'exclude' then
-  begin
-    Result := TAtlasPatternSuggestion.Exclude;
-  end
-  else if AName = 'newOption' then
-  begin
-    Result := TAtlasPatternSuggestion.NewOption;
-  end
-  else if AName = 'reportFalseAlarm' then
-  begin
-    Result := TAtlasPatternSuggestion.ReportFalseAlarm;
-  end
-  else
-  begin
-    Result := TAtlasPatternSuggestion.None;
+    Result := cKinds[mIndex];
   end;
 end;
 
-class function TAtlasPatternReport.StringsOf(AValue: TJSONValue): TArray<string>;
+class function TAtlasPatternReport.NumberTexts(AValue: TJSONValue): TArray<string>;
 var
   mArray: TJSONArray;
   I: Integer;
@@ -100,7 +97,7 @@ begin
     SetLength(Result, mArray.Count);
     for I := 0 to mArray.Count - 1 do
     begin
-      Result[I] := mArray.Items[I].Value;
+      Result[I] := mArray.Items[I].ToJSON;
     end;
   end;
 end;
@@ -135,7 +132,7 @@ begin
   begin
     Result.Suggestion := KindOf(mSuggestion.GetValue<string>('kind', ''));
     Result.Option := mSuggestion.GetValue<string>('option', '');
-    Result.Values := StringsOf(mSuggestion.GetValue('values'));
+    Result.Values := TJsonRead.Strings(mSuggestion.GetValue('values'));
     Result.Applicable := mSuggestion.GetValue<Boolean>('applicable', False);
     Result.DefaultJson := mSuggestion.GetValue<string>('default', '');
     Result.SuggestionText := mSuggestion.GetValue<string>('text', '');
@@ -321,7 +318,7 @@ begin
   try
     if mRule <> nil then
     begin
-      Result := StringsOf(mRule.GetValue('exclude'));
+      Result := TJsonRead.Strings(mRule.GetValue('exclude'));
     end;
   finally
     mRoot.Free;
@@ -331,26 +328,23 @@ end;
 class function TAtlasPatternReport.MergedList(const AExisting, AAdded: TArray<string>): TArray<string>;
 var
   mItems: TList<string>;
+  mTaken: TDictionary<string, Boolean>;
   mItem: string;
 begin
   mItems := TList<string>.Create;
+  mTaken := TDictionary<string, Boolean>.Create;
   try
-    for mItem in AExisting do
+    for mItem in AExisting + AAdded do
     begin
-      if not mItems.Contains(mItem) then
+      if not mTaken.ContainsKey(mItem) then
       begin
-        mItems.Add(mItem);
-      end;
-    end;
-    for mItem in AAdded do
-    begin
-      if not mItems.Contains(mItem) then
-      begin
+        mTaken.Add(mItem, True);
         mItems.Add(mItem);
       end;
     end;
     Result := mItems.ToArray;
   finally
+    mTaken.Free;
     mItems.Free;
   end;
 end;
@@ -372,7 +366,7 @@ begin
   begin
     mValue := TJSONObject.ParseJSONValue(mBase);
     try
-      mKnown := StringsOf(mValue);
+      mKnown := NumberTexts(mValue);
     finally
       mValue.Free;
     end;
