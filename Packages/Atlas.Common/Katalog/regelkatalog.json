@@ -1,4 +1,4 @@
-﻿{
+{
   "rules": [
     {
       "id": "syntax",
@@ -5795,6 +5795,30 @@
       "safeFix": false
     },
     {
+      "id": "indexof-result-unchecked",
+      "name": "IndexOf result used as an index without a check",
+      "category": "bug",
+      "severity": "warning",
+      "group": "find-bugs",
+      "description": "IndexOf returns -1 when nothing is found. If the result is used as an index without a comparison, EListError \"List index out of bounds (-1)\" follows, exactly in the rare case in which the entry is missing; tests with an existing entry stay green. Sources: IndexOf, IndexOfName, IndexOfObject and IndexOfItem on TStrings, TList, TList<T> and descendants (option sources). Reported only inside one routine: the result stands directly as an index (X[...], X.Items[...], X.Strings[...], X.Objects[...], Delete, Exchange, Move of a list), or it is assigned to a local variable (also var X := ...) that is next used as such an index; any other use of the variable counts as a check (comparison, Assert, hand-over, calculation, new assignment), and one finding is reported per search. Fields and global variables are not followed, because a call can change them. Silent when the list and the searched value occur in an enclosing if or while condition, in the left operand of and or or, or in an earlier statement of the same sequence (check, Add of the same value), when the value comes from the list itself (X.IndexOf(X[I])), for unknown receiver types and for classes with their own IndexOf. When a check proves the opposite (IndexOf < 0), access-after-negative-check reports instead. The option sources replaces the names of the sources; names outside the default apply to every object. High confidence. Quick fix (not safe; only a single-line statement of its own in a begin-end): wrap it in if X >= 0 then, for a direct call with the search repeated in the condition.",
+      "bad": "mIndex := AList.IndexOf(AName);\nAList.Delete(mIndex);  // -1 when AName is missing\nAList.Objects[AList.IndexOf('Kopf')] := nil;",
+      "good": "mIndex := AList.IndexOf(AName);\nif mIndex >= 0 then\n  AList.Delete(mIndex);",
+      "options": [
+        {
+          "name": "sources",
+          "type": "string-list",
+          "default": [
+            "IndexOf",
+            "IndexOfName",
+            "IndexOfObject",
+            "IndexOfItem"
+          ],
+          "description": "Names of the methods whose result is -1 when nothing is found. The names of the default need a list (TStrings, TList, TList<T>) as receiver; other names, e.g. an own FindIndex, apply to every object. Replaces the default list; an empty list switches the rule off."
+        }
+      ],
+      "safeFix": false
+    },
+    {
       "id": "ignored-result",
       "name": "Result of a function without side effects discarded",
       "category": "bug",
@@ -6308,6 +6332,33 @@
       "description": "Sleep, SleepEx or TThread.Sleep as a statement of a test method ([Test], [TestCase], [Setup], [TearDown] ...) outside a loop and an anonymous method. A fixed wait \"until the background is done\" is too short on a loaded machine and wasted on a fast one. Wait for a condition instead: TWait.ForCondition(...) from the helper unit Atlas.Testing.Wait (Setup/Vorlagen). Silent: Sleep in a loop with an exit condition, in an anonymous method (work of a helper thread) and in helper routines that are not test methods. For deliberate waiting (timers, deadlines) use // lsp-ignore: dunitx-fixed-sleep with a reason. No fix: only the test knows which condition applies.",
       "bad": "mFixture.Check.Want;\nSleep(300);\nmRun := mFixture.Check.Run;",
       "good": "mFixture.Check.Want;\nTWait.ForCondition(\n  function: Boolean\n  begin\n    Result := mFixture.Check.Settled;\n  end, 5000, 'check settles');\nmRun := mFixture.Check.Run;",
+      "safeFix": false
+    },
+    {
+      "id": "dunitx-category-required",
+      "name": "Test class without the category of its module",
+      "category": "code-smell",
+      "severity": "hint",
+      "group": "packages",
+      "description": "A DUnitX test class ([TestFixture]) without the category of its module, or with the category of another area. Without a category the tests of a module cannot be run on their own (--include:Atlas.IDE.Debugger). The tested unit is the name of the test unit without \".Tests\"; a test unit without such a name counts the units of its uses clause. The category per unit comes from the option categories (first matching row wins). Without the option, and for units no row matches, the rule is silent. Quick fixes: insert [Category('...')] above the class, or replace the category of another area. Several [Category] attributes and comma separated names in one bracket count together.",
+      "bad": "[TestFixture]\nTWatchesTests = class\n  …\nend;",
+      "good": "[TestFixture]\n[Category('Atlas.IDE.Debugger')]\nTWatchesTests = class\n  …\nend;",
+      "options": [
+        {
+          "name": "categories",
+          "type": "object-list",
+          "columns": [
+            {
+              "name": "units"
+            },
+            {
+              "name": "category"
+            }
+          ],
+          "default": [],
+          "description": "Table of categories, one object per row: units (pattern of the tested units with * and ?, first matching row wins) and category (e.g. {\"units\": \"Atlas.IDE.Debugger.*\", \"category\": \"Atlas.IDE.Debugger\"})."
+        }
+      ],
       "safeFix": false
     },
     {

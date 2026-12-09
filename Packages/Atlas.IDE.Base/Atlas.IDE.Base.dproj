@@ -534,6 +534,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.LiveTemplates.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.SnippetCatalog.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Documentation\Atlas.Vcl.Documentation.View.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Steps.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Events.pas"/>
         <DCCReference Include="Source\Platform\Compile\Atlas.IDE.Base.Platform.Compile.Notifier.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Processes\Atlas.Plugin.Processes.LoadedModules.pas"/>

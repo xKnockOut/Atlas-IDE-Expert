@@ -31,6 +31,9 @@ type
     /// <summary>diagnosticProvider nur mit capabilities.textDocument.diagnostic.</summary>
     [Test]
     procedure ProviderOnlyForPullClients;
+    /// <summary>#2952: Die Einstellung checkThreads gilt für die Projektprüfung.</summary>
+    [Test]
+    procedure SettingsSetTheCheckThreads;
   end;
 
 implementation
@@ -38,6 +41,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Providers.Logger,
   Lsp.PullDiagnostics;
@@ -119,6 +123,23 @@ begin
   Assert.IsTrue(Pos('diagnosticProvider', CapabilitiesFor('{"capabilities":{"textDocument":{"diagnostic":{}}}}')) > 0);
   Assert.IsTrue(FArea.Syntax.PullMode);
   Assert.AreEqual('{}', CapabilitiesFor('{"capabilities":{}}'));
+end;
+procedure TShellDiagnosticsAreaTests.SettingsSetTheCheckThreads;
+var
+  mSettings: TServerSettings;
+begin
+  mSettings := TServerSettings.Default;
+  Assert.AreEqual(1, FArea.Pull.Check.Threads, 'ein Thread ohne Einstellung');
+  mSettings.CheckThreads := 3;
+  FArea.ApplySettings(mSettings);
+  Assert.AreEqual(3, FArea.Pull.Check.Threads);
+  mSettings.CheckThreads := 500;
+  FArea.ApplySettings(mSettings);
+  Assert.AreEqual(Integer(cMaxCheckThreads), FArea.Pull.Check.Threads, 'gekappt');
+  // Nach dem Beenden der Prüfungen gibt es nichts mehr zu setzen.
+  FArea.FreeChecks;
+  FArea.ApplySettings(mSettings);
+  Assert.IsNull(FArea.Pull);
 end;
 
 initialization

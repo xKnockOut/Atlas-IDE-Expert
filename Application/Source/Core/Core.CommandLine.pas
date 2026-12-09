@@ -32,6 +32,9 @@
 //   --no-index            ohne Symbolindex prüfen (#1112); Regeln, die Typen anderer Units
 //                         oder der RTL brauchen, schweigen dann
 //   --index-cache <Ordner> Ordner der Index-Caches (Standard wie der Server, %LOCALAPPDATA%\Atlas)
+//   --threads <N>         Arbeitsthreads der Prüfung (#2952): 1 = ein Thread, 0 = automatisch (Kerne minus 1),
+//                         höchstens 64; übersteuert die Einstellung checkThreads. Das Ergebnis ist von der Zahl
+//                         unabhängig (Reihenfolge, SARIF, Baseline, --metrics, --todos, --suppression-stats)
 //   --fix <a,b|all>       Sammelkorrektur (#1352): sichere Korrekturen dieser Regeln anwenden (fix.minConfidence)
 //   --fix-dry-run         mit --fix nur den vereinigten Diff ausgeben (stdout bzw. --output), nichts schreiben
 //   --timings [<Datei>]   nach dem Lauf das Zeitprofil (#1356): langsamste Units und Regeln,
@@ -137,7 +140,7 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Art eines Hinweises zur Befehlszeile.</summary>
   TCommandLineWarningKind = (MissingValue, LogLevel, Format, FixRules, Severity, FailOn, ProcessId, Locale,
-    UnknownParameter);
+    UnknownParameter, Threads);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Hinweis zu einem ungültigen oder unbekannten Parameter. Der Text entsteht erst bei der Ausgabe, weil
@@ -192,6 +195,10 @@ type
     NoIndex: Boolean;
     /// <summary>Ordner der Index-Caches für --check (#1112); '' = wie der Server.</summary>
     IndexCacheFolder: string;
+    /// <summary>--threads (#2952): Arbeitsthreads der Prüfung, 0 = automatisch; gilt nur mit ThreadsGiven, sonst
+    /// die Einstellung checkThreads.</summary>
+    Threads: Integer;
+    ThreadsGiven: Boolean;
     /// <summary>--timings (#1356): Zeitprofil nach dem Lauf; TimingsFile '' = auf stderr.</summary>
     Timings: Boolean;
     TimingsFile: string;
@@ -313,7 +320,9 @@ const
     (De: 'Ungültige Prozess-ID "%s" wird ignoriert'; En: 'Invalid process ID "%s" is ignored'),
     (De: 'Unbekannte Sprache "%s" für --locale, erlaubt sind de und en';
     En: 'Unknown language "%s" for --locale, allowed are de and en'),
-    (De: 'Unbekannter Parameter "%s" wird ignoriert'; En: 'Unknown parameter "%s" is ignored'));
+    (De: 'Unbekannter Parameter "%s" wird ignoriert'; En: 'Unknown parameter "%s" is ignored'),
+    (De: 'Ungültige Threadzahl "%s" für --threads (erlaubt: 0 bis 64), die Einstellung checkThreads gilt';
+    En: 'Invalid thread count "%s" for --threads (allowed: 0 to 64), the checkThreads setting applies'));
 
 { TCommandLineWarning }
 
@@ -601,6 +610,21 @@ begin
   end;
 end;
 
+procedure ApplyThreads(var AOptions: TCommandLineOptions; const AValue: string);
+var
+  mThreads: Integer;
+begin
+  if TryStrToInt(Trim(AValue), mThreads) and (mThreads >= 0) and (mThreads <= cMaxCheckThreads) then
+  begin
+    AOptions.Threads := mThreads;
+    AOptions.ThreadsGiven := True;
+  end
+  else
+  begin
+    AddWarning(AOptions, TCommandLineWarningKind.Threads, AValue);
+  end;
+end;
+
 /// <summary>Tabellen mit Zeigern in AOptions; AOptions muss so lange leben wie die Tabellen.</summary>
 function OptionTables(var AOptions: TCommandLineOptions): TOptionTables;
 begin
@@ -633,7 +657,8 @@ begin
   Result.Values := [ValueOption('--log-level', ApplyLogLevel), ValueOption('--format', ApplyFormat),
     ValueOption('--rules', ApplyRules), ValueOption('--units', ApplyUnits), ValueOption('--fix', ApplyFix),
     ValueOption('--min-severity', ApplyMinSeverity), ValueOption('--fail-on', ApplyFailOn),
-    ValueOption('--diff', ApplyDiff), ValueOption('--clientprocessid', ApplyClientProcessId)];
+    ValueOption('--diff', ApplyDiff), ValueOption('--clientprocessid', ApplyClientProcessId),
+    ValueOption('--threads', ApplyThreads)];
 end;
 
 /// <summary>Parameter aus den Tabellen; False, wenn AReader.Name in keiner steht.</summary>

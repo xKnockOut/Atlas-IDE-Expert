@@ -6,7 +6,7 @@
 interface
 
 const
-  cCatalogLinesDePackages: array[0..282] of string = (
+  cCatalogLinesDePackages: array[0..293] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -425,6 +425,21 @@ const
     'rtezeit „bis der Hintergrund fertig ist“ ist auf einem belasteten Rechner zu kurz und auf einem schnellen verschenkt. Stattdessen auf eine Bedingung warten: TWait.ForCondition(...) aus der Hilfs-Unit ' +
     'Atlas.Testing.Wait (Setup/Vorlagen). Still: Sleep in einer Schleife mit Abbruchbedingung, in einer anonymen Methode (Arbeit eines Hilfsthreads) und in Hilfsroutinen, die keine Testmethode sind. Bewuss' +
     'tes Warten (Zeitgeber, Fristen) mit // lsp-ignore: dunitx-fixed-sleep und Begründung. Keine Korrektur: Welche Bedingung gilt, kennt nur der Test."',
+    '    },',
+    '{',
+    '      "id": "dunitx-category-required",',
+    '      "name": "Testklasse ohne Kategorie ihres Moduls",',
+    '      "description": "Eine DUnitX-Testklasse ([TestFixture]) ohne die Kategorie ihres Moduls oder mit der Kategorie eines anderen Bereichs. Ohne Kategorie lassen sich die Tests eines Moduls nicht alle' +
+    'in starten (--include:Atlas.IDE.Debugger). Getestete Unit ist der Name der Testunit ohne „.Tests“; hat die Testunit keinen solchen Namen, zählen die Units ihrer uses-Klausel. Die Kategorie je Unit ste' +
+    'ht in der Option categories (die erste passende Zeile gewinnt). Ohne die Option und für Units, auf die keine Zeile passt, ist die Regel stumm. Korrekturen: [Category(''...'')] über der Klasse einfügen b' +
+    'zw. die Kategorie eines anderen Bereichs ersetzen. Mehrere [Category] und kommagetrennte Namen in einer Klammer zählen zusammen.",',
+    '      "options": [',
+    '        {',
+    '          "name": "categories",',
+    '          "description": "Tabelle der Kategorien, ein Objekt je Zeile: units (Muster der getesteten Units mit * und ?, die erste passende Zeile gewinnt) und category (z. B. {\"units\": \"Atlas.IDE.Deb' +
+    'ugger.*\", \"category\": \"Atlas.IDE.Debugger\"})."',
+    '        }',
+    '      ]',
     '    }');
 
 implementation

@@ -20,6 +20,10 @@ uses
   Atlas.Common.Semantics.NameResolver.Symbols,
   Rules.TypedScope;
 
+const
+  /// <summary>Eigenschaften einer Liste, die mit [Index] ein Element liefern (X.Items[I], X.Strings[I] …).</summary>
+  cElementProperties: array[0..4] of string = ('Items', 'Strings', 'Objects', 'Names', 'ValueFromIndex');
+
 type
   /// <summary>Art eines Typs für die Listen-Regeln.</summary>
   TListKind = (None, Strings, Items, DynArray, Dictionary);
