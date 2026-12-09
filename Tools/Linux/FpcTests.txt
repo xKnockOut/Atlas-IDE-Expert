@@ -914,7 +914,6 @@ Atlas.IDE.Build.Messages.Hosting.Texts.Tests
 Atlas.IDE.Build.ErrorInsight.Adapters.Listener.Tests
 Atlas.IDE.Build.ErrorInsight.Hosting.Texts.Tests
 Atlas.IDE.Build.TabMarkers.Hosting.Texts.Tests
-Atlas.ToolsApi.Editor.TabOrder.Tests
 Atlas.Plugin.Build.LastMessages.Tests
 Atlas.Plugin.Editor.GutterColumn.Tests
 Atlas.IDE.Editor.ExpressionType.Answer.Tests

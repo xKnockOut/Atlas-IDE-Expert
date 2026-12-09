@@ -1,12 +1,11 @@
 ﻿unit Atlas.IDE.Build.Shell.TabMarkers;
 
 // Marken an den Editor-Reitern (#563) in der IDE: setzt den Dienst (Atlas.IDE.Build.TabMarkers.Hosting.Service)
-// mit
-// allem zusammen, was nur die IDE und Base wissen:
+// mit allem zusammen, was nur die IDE und Base wissen:
 // - Steuerelement der Reiter des obersten Editorfensters (Atlas.ToolsApi.Editor.Tabs).
-// - Zählung je Reiter: Die offenen Dateien ordnet TAtlasEditorTabOrder den Beschriftungen zu (gleich benannte Dateien in
-//   verschiedenen Ordnern der Reihe nach); gezählt werden ihre Befunde im Problemspeicher von Base (IAtlasProblemStore,
-//   gefunden über die Registry), nach build.tabMarkers (Atlas.Plugin.Problems.TabMarks).
+// - Zählung je Reiter: Die offenen Dateien ordnet TAtlasEditorTabOrder den Beschriftungen zu (gleich benannte
+//   Dateien in verschiedenen Ordnern der Reihe nach); gezählt werden ihre Befunde im Problemspeicher von Base
+//   (IAtlasProblemStore, gefunden über die Registry), nach build.tabMarkers (Atlas.Plugin.Problems.TabMarks).
 // - Stand des Problemspeichers (wächst mit jeder Änderung) und Einstellung build.tabMarkers.
 // Nur im Hauptthread.
 
