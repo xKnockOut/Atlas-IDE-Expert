@@ -60,7 +60,6 @@ uses
   Atlas.IDE.Build.Shell.TabMarkers,
   Atlas.IDE.Build.Shell.StartProfiles,
   Atlas.IDE.Build.Shell.Tasks,
-  Atlas.IDE.Build.Tasks.Runner,
   Atlas.IDE.Build.Adapters.Module;
 
 const
@@ -134,15 +133,8 @@ end;
 /// <summary>Namen der Projektaufgaben für before und after im Dialog „Startprofile bearbeiten“ (#2300); ohne
 /// laufenden Teil Tasks keine.</summary>
 function ProjectTaskNames(const AProject: string): TArray<string>;
-var
-  mRunner: TAtlasTaskRunner;
 begin
-  Result := nil;
-  mRunner := TAtlasBuildShellTasks.Current;
-  if mRunner <> nil then
-  begin
-    Result := mRunner.TaskNamesOf(AProject);
-  end;
+  Result := TAtlasBuildShellTasks.TaskNames(AProject);
 end;
 
 { Laufendes Programm vor dem Build beenden (#551) }
