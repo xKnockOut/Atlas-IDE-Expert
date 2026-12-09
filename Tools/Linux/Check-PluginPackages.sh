@@ -3,10 +3,13 @@
 # atlas.json und der atlas-baseline.json des Packages. Jeder Treffer außerhalb der Baseline ist neu und lässt das
 # Skript scheitern, auch Hinweise.
 #
-# Aufruf: Tools/Linux/Check-PluginPackages.sh [<AtlasServer>] [--seit <Ref>] [<Package> ...]
+# Aufruf: Tools/Linux/Check-PluginPackages.sh [<AtlasServer>] [--seit <Ref>] [--index-cache <Ordner>] [<Package> ...]
 #
 #   <AtlasServer>  Programm (Standard: Output/Linux64/Bin/AtlasServer, sonst AtlasServer aus PATH)
 #   --seit <Ref>   nur Packages, die die Änderungen seit <Ref> betreffen (Pull Request, siehe betroffene_packages)
+#   --index-cache <Ordner>  Ordner der Index-Caches, an jeden AtlasServer-Aufruf weitergereicht (#2995); die CI stellt
+#                  ihn vom Lauf auf main-merging wieder her (Tools/Linux/Fetch-IndexCache.sh für frische
+#                  Umgebungen). Ein fehlender, fremder oder beschädigter Cache kostet nur den Neuaufbau.
 #   <Package>      nur diese Packages, z. B. Atlas.IDE.Designer (Standard: alle)
 #
 #   Umgebung: ATLAS_CHECK_JOBS (gleichzeitige Prüfläufe, Standard: Zahl der Kerne)
@@ -31,10 +34,15 @@ else
 fi
 
 SEIT=""
-if [[ $# -gt 1 && "$1" == "--seit" ]]; then
-  SEIT="$2"
+INDEX_CACHE=""
+while [[ $# -gt 1 && ( "$1" == "--seit" || "$1" == "--index-cache" ) ]]; do
+  if [[ "$1" == "--seit" ]]; then
+    SEIT="$2"
+  else
+    INDEX_CACHE="$2"
+  fi
   shift 2
-fi
+done
 
 PACKAGES=("$@")
 if [[ ${#PACKAGES[@]} -eq 0 ]]; then
@@ -119,7 +127,10 @@ trap 'rm -rf "$WORK"' EXIT
 check_package() {
   local NAME="$1"
   local PROJECT="$ROOT/Packages/$NAME/$NAME.dproj"
-  if ! "$SERVER" --check "$PROJECT" --format json --fail-on never --output "$WORK/$NAME.json" 2> "$WORK/$NAME.err"; then
+  local CACHE=()
+  [[ -n "$INDEX_CACHE" ]] && CACHE=(--index-cache "$INDEX_CACHE")
+  if ! "$SERVER" --check "$PROJECT" "${CACHE[@]}" --format json --fail-on never --output "$WORK/$NAME.json" \
+      2> "$WORK/$NAME.err"; then
     cat "$WORK/$NAME.err"
     echo "$NAME: Prüflauf gescheitert"
     return 3
