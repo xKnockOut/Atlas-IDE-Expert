@@ -508,6 +508,7 @@ Rules.Builtin.Concurrency.Syntax.Tests
 Rules.Builtin.Concurrency.Tests
 Rules.Builtin.Concurrency.ThreadExecute.Tests
 Rules.Builtin.Concurrency.Polling.Tests
+Rules.Builtin.Concurrency.CallChain.Tests
 Rules.Builtin.Concurrency.QueueRemove.Tests
 Rules.Builtin.Conditions.Jumps.Tests
 Rules.Builtin.Constants.Tests

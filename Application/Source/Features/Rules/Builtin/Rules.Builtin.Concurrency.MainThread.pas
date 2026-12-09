@@ -57,6 +57,9 @@ uses
   Rules.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Concurrency.Syntax,
+  Rules.Builtin.Concurrency.EntryPoints,
+  Rules.Builtin.Concurrency.IoCalls,
+  Rules.Builtin.Concurrency.CallChain,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Facts,
   Atlas.Common.Findings.Contract,
@@ -69,7 +72,9 @@ type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TConcurrencyMainThreadText = (ProcessMessagesTitle, ReentryLoop, ReentryHandler, QueueTitle, ReplaceWith,
     ReplaceWithEnd, AfterUnload, ThisPackage, BlockingTitle, InClickHandler, InEventHandler, WaitForSync, Blocks,
-    SleepLoop, ProcessMessagesAdvice, BlockingCallAdvice);
+    SleepLoop, ProcessMessagesAdvice, BlockingCallAdvice, ChainBlocks, ChainSleepLoop, ChainThreadWait, ChainIoFile,
+    ChainIoNet, ChainOthers, ChainOthersAtLeast, ChainDetailsHeader, ChainCallLine, ChainBlockLine, ChainMediumNote,
+    ChainSleepLoopLine, ChainWaitForLine);
 
 const
   cTexts: array[TConcurrencyMainThreadText] of TAtlasText = (
@@ -96,67 +101,37 @@ const
     (De: ' Besser die Arbeit in einen Thread oder TTask auslagern oder den Auslöser bis zum Ende sperren.';
      En: ' Better move the work into a thread or TTask or disable the trigger until the end.'),
     (De: ' Besser die Arbeit mit TTask.Run auslagern und das Ergebnis über TThread.Queue melden.';
-     En: ' Better move the work to TTask.Run and report the result via TThread.Queue.'));
+     En: ' Better move the work to TTask.Run and report the result via TThread.Queue.'),
+    (De: '%s blockiert den Hauptthread: %s.'; En: '%s blocks the main thread: %s.'),
+    (De: 'Warteschleife mit Sleep blockiert den Hauptthread: %s.';
+     En: 'Waiting loop with Sleep blocks the main thread: %s.'),
+    (De: 'WaitFor %s blockiert den Hauptthread: %s; ruft der Thread Synchronize auf, hängt das Programm.';
+     En: 'WaitFor %s blocks the main thread: %s; if the thread calls Synchronize, the program hangs.'),
+    (De: '%s in einer Schleife blockiert den Hauptthread: %s.'; En: '%s in a loop blocks the main thread: %s.'),
+    (De: 'Synchroner Netzaufruf %s blockiert den Hauptthread: %s.';
+     En: 'Synchronous network call %s blocks the main thread: %s.'),
+    (De: ' (weitere Einstiegspunkte: %d)'; En: ' (more entry points: %d)'),
+    (De: ' (weitere Einstiegspunkte: mindestens %d)'; En: ' (more entry points: at least %d)'),
+    (De: 'Aufrufkette vom Hauptthread:'; En: 'Call chain from the main thread:'),
+    (De: '%s:%d  %s ruft %s auf'; En: '%s:%d  %s calls %s'),
+    (De: '%s:%d  %s: %s'; En: '%s:%d  %s: %s'),
+    (De: 'Mindestens ein Aufruf geht über ein Interface oder eine virtuelle Methode, die der Index nur einmal umgesetzt kennt.';
+     En: 'At least one call goes through an interface or a virtual method that the index knows with a single implementation.'),
+    (De: 'Sleep in einer Warteschleife'; En: 'Sleep in a waiting loop'),
+    (De: 'WaitFor %s'; En: 'WaitFor %s'));
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Methode mit einem Parameter Sender: OnClick, OnTimer und Verwandte.</summary>
-function IsEventHandler(ARoutine: TSyntaxNode): Boolean;
-var
-  mHeader, mParams: TSyntaxNode;
-  mIndex: Integer;
-  mName: string;
-begin
-  Result := False;
-  if Pos('.', ARoutine.Name) = 0 then
-  begin
-    Exit;
-  end;
-  mHeader := ARoutine.FindChild(TSyntaxKind.RoutineHeader);
-  if mHeader = nil then
-  begin
-    Exit;
-  end;
-  mParams := mHeader.FindChild(TSyntaxKind.Parameters);
-  if mParams = nil then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mParams.ChildCount - 1 do
-  begin
-    if mParams[mIndex].Kind = TSyntaxKind.Parameter then
-    begin
-      for mName in SplitString(mParams[mIndex].Name, ',') do
-      begin
-        if SameText(Trim(mName), 'Sender') then
-        begin
-          Exit(True);
-        end;
-      end;
-    end;
-  end;
-end;
-
-const
-  cFormBaseClasses: array[0..3] of string = ('TCustomForm', 'TForm', 'TCustomFrame', 'TFrame');
-
 function RunsInMainThread(AAncestry: TAncestry; const AThreads: TArray<string>; ARoutine: TSyntaxNode): Boolean;
 var
-  mOwner, mBase: string;
+  mOwner: string;
 begin
   mOwner := ClassPart(ARoutine.Name);
-  if (mOwner = '') or MatchText(mOwner, AThreads) or AAncestry.DescendsFrom(mOwner, 'TThread') then
+  if (mOwner = '') or IsThreadClass(AAncestry, AThreads, mOwner) then
   begin
     Exit(False);
   end;
-  for mBase in cFormBaseClasses do
-  begin
-    if AAncestry.DescendsFrom(mOwner, mBase) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := IsEventHandler(ARoutine);
+  Result := IsFormClass(AAncestry, mOwner) or IsEventHandler(ARoutine);
 end;
 
 
@@ -466,10 +441,39 @@ begin
     cTexts[TConcurrencyMainThreadText.BlockingTitle].Text);
 end;
 
+{$SCOPEDENUMS ON}
 type
+  /// <summary>Art eines blockierenden Aufrufs: lange Wartezeit aus calls, kurzes Sleep in einer Warteschleife, WaitFor
+  /// auf einem Thread, Dateiaufruf in einer Schleife und synchroner Netzaufruf aus ioCalls.</summary>
+  TBlockingKind = (Long, SleepLoop, ThreadWait, IoFile, IoNet);
+
+  /// <summary>Rolle der Routine, die der Abstieg gerade besucht: Main läuft im Hauptthread (Befunde dort direkt),
+  /// Candidate nicht (Befunde nur mit Kette zu einem Einstiegspunkt), Other nie. Die Rolle steht erst fest, wenn ein
+  /// blockierender Aufruf in der Routine vorkommt (Undecided): Die meisten Routinen haben keinen.</summary>
+  TRoutineRole = (Undecided, Main, Candidate, Other);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Blockierender Aufruf in einer Routine.</summary>
+  TBlockingSite = record
+    Routine: TSyntaxNode;
+    Range: TTextRange;
+    Kind: TBlockingKind;
+    /// <summary>Long und die Aufrufe aus ioCalls: Text des Aufrufs; ThreadWait: der Thread; sonst leer.</summary>
+    Subject: string;
+  end;
+
+  /// <summary>Stand des Abstiegs durch den Baum.</summary>
+  TScanFrame = record
+    Node: TSyntaxNode;
+    /// <summary>Routine mit Rumpf auf oberster Ebene, in der der Knoten steht; nil außerhalb.</summary>
+    Routine: TSyntaxNode;
+    Loop: TSyntaxNode;
+    Role: TRoutineRole;
+  end;
+
   /// <summary>Ein Lauf von TBlockingCallInMainThreadRule über eine Unit: Kontext, Bericht und der gemeinsame
   /// Zustand der Prüfschritte. Check legt ihn an und ruft Run.</summary>
-  TBlockingCallInMainThreadScan = record
+  TBlockingCallInMainThreadScan = class
   private
     FContext: TRuleContext;
     FReport: IRuleReport;
@@ -477,7 +481,14 @@ type
     FMaxSleep: Integer;
     FAncestry: TAncestry;
     FThreads: TArray<string>;
+    // Nur mit maxDepth > 0: Einstiegspunkte der Datei, ioCalls, Kettensuche und die Aufrufe, die auf eine Kette warten.
+    FEntries: TMainThreadEntryPoints;
+    FIo: TBlockingIoCalls;
+    FChains: TBlockingCallChains;
+    FSites: TList<TBlockingSite>;
+    FChainCache: TDictionary<TSyntaxNode, TBlockingChain>;
     function InMainThread(ARoutine: TSyntaxNode): Boolean;
+    function RoleOf(ARoutine: TSyntaxNode): TRoutineRole;
     function Milliseconds(ANode: TSyntaxNode): Integer;
     function MentionsProcessMessages(ANode: TSyntaxNode): Boolean;
     function Where(ARoutine: TSyntaxNode): string;
@@ -487,13 +498,26 @@ type
     class function MentionsExit(ANode: TSyntaxNode): Boolean; static;
     function FinishedKnown(ACallee, ARoutine: TSyntaxNode): Boolean;
     function TimeoutOf(const AName: string; AArgs: TSyntaxNode; out ATimeout: Integer): Boolean;
-    procedure ReportBlocking(ACallee, AArgs, ARoutine: TSyntaxNode);
-    procedure CheckCall(ACallee, AArgs: TSyntaxNode; ARoutine, ALoop: TSyntaxNode);
-    procedure Enter(ANode: TSyntaxNode; var ARoutine, ALoop: TSyntaxNode);
-    procedure CheckNode(ANode, ARoutine, ALoop: TSyntaxNode);
-    procedure Visit(ANode: TSyntaxNode; ARoutine, ALoop: TSyntaxNode);
+    function LongVerdict(ACallee, AArgs, ARoutine: TSyntaxNode; var ASite: TBlockingSite): Boolean;
+    function CallsVerdict(ACallee, AArgs: TSyntaxNode; const AFrame: TScanFrame; var ASite: TBlockingSite): Boolean;
+    function IoVerdict(ACallee, ANode: TSyntaxNode; var ASite: TBlockingSite): Boolean;
+    function ConfidenceOf(const ASite: TBlockingSite; const AChain: TBlockingChain): TRuleConfidence;
+    function Describe(const ASite: TBlockingSite): string;
+    function ChainText(const AChain: TBlockingChain): string;
+    function ChainDetails(const ASite: TBlockingSite; const AChain: TBlockingChain): string;
+    procedure ReportChained(const ASite: TBlockingSite; const AChain: TBlockingChain);
+    procedure ReportDirect(const ASite: TBlockingSite);
+    function ChainOf(ARoutine: TSyntaxNode; out AChain: TBlockingChain): Boolean;
+    procedure ReportSites;
+    procedure CheckCall(ACallee, AArgs, ANode: TSyntaxNode; var AFrame: TScanFrame);
+    procedure Enter(ANode: TSyntaxNode; var AFrame: TScanFrame);
+    procedure CheckNode(ANode: TSyntaxNode; var AFrame: TScanFrame);
+    procedure Visit(ANode: TSyntaxNode);
+    procedure Prepare;
+    procedure Release;
   public
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    destructor Destroy; override;
     procedure Run;
   end;
 
@@ -501,14 +525,45 @@ type
 
 constructor TBlockingCallInMainThreadScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
 begin
+  inherited Create;
   FContext := AContext;
   FReport := AReport;
 end;
 
-// Methode eines Formulars oder Frames bzw. Ereignis-Handler außerhalb eines Threads.
+destructor TBlockingCallInMainThreadScan.Destroy;
+begin
+  Release;
+  inherited;
+end;
+
+// Alles, was nur mit maxDepth > 0 gebraucht wird, freigeben (vor FAncestry: Die Kettensuche hält sie).
+procedure TBlockingCallInMainThreadScan.Release;
+begin
+  FreeAndNil(FChainCache);
+  FreeAndNil(FSites);
+  FreeAndNil(FChains);
+  FreeAndNil(FIo);
+  FreeAndNil(FEntries);
+end;
+
+// Läuft ARoutine im Hauptthread: Methode eines Formulars oder Frames bzw. Ereignis-Handler außerhalb eines Threads, mit
+// maxDepth > 0 auch jeder gewählte Einstiegspunkt (entryPoints).
 function TBlockingCallInMainThreadScan.InMainThread(ARoutine: TSyntaxNode): Boolean;
 begin
-  Result := RunsInMainThread(FAncestry, FThreads, ARoutine);
+  Result := RunsInMainThread(FAncestry, FThreads, ARoutine) or ((FEntries <> nil) and FEntries.IsEntry(ARoutine));
+end;
+
+function TBlockingCallInMainThreadScan.RoleOf(ARoutine: TSyntaxNode): TRoutineRole;
+begin
+  Result := TRoutineRole.Other;
+  if InMainThread(ARoutine) then
+  begin
+    Result := TRoutineRole.Main;
+  end
+  else if (FChains <> nil) and not FEntries.IsThreadMethod(ARoutine) and FChains.Usable then
+  begin
+    Result := TRoutineRole.Candidate;
+  end;
 end;
 
 // Timeout in Millisekunden: Zahl, INFINITE = MaxInt; -1 = unbekannt.
@@ -685,10 +740,12 @@ begin
   end;
 end;
 
-// Meldung für einen langen oder unbegrenzten blockierenden Aufruf; WaitFor auf einem Thread warnt vor Synchronize.
-procedure TBlockingCallInMainThreadScan.ReportBlocking(ACallee, AArgs, ARoutine: TSyntaxNode);
+// Ist der Aufruf ACallee ein langer oder unbegrenzter blockierender Aufruf? WaitFor auf einem Thread warnt vor dem
+// Synchronize-Stillstand (ThreadWait), außer der Thread ist schon fertig.
+function TBlockingCallInMainThreadScan.LongVerdict(ACallee, AArgs, ARoutine: TSyntaxNode;
+  var ASite: TBlockingSite): Boolean;
 var
-  mText, mReceiver: string;
+  mReceiver: string;
 begin
   mReceiver := '';
   if ACallee.Kind = TSyntaxKind.MemberAccess then
@@ -697,123 +754,341 @@ begin
   end;
   if SameText(ACallee.Name, 'WaitFor') and ((AArgs = nil) or (AArgs.ChildCount = 1)) and (mReceiver <> '') then
   begin
-    if FinishedKnown(ACallee, ARoutine) then
-    begin
-      Exit;
-    end;
-    FReport.Add(NameRange(ACallee), cTexts[TConcurrencyMainThreadText.WaitForSync].Fmt([Where(ARoutine), mReceiver]) +
-      cTexts[TConcurrencyMainThreadText.BlockingCallAdvice].Text, TRuleConfidence.Medium);
-    Exit;
+    ASite.Kind := TBlockingKind.ThreadWait;
+    ASite.Subject := mReceiver;
+    Exit(not FinishedKnown(ACallee, ARoutine));
   end;
+  ASite.Kind := TBlockingKind.Long;
   if AArgs <> nil then
   begin
-    mText := SourceText(FContext.Text, AArgs);
+    ASite.Subject := SourceText(FContext.Text, AArgs);
   end
   else
   begin
-    mText := SourceText(FContext.Text, ACallee);
+    ASite.Subject := SourceText(FContext.Text, ACallee);
   end;
-  FReport.Add(NameRange(ACallee), cTexts[TConcurrencyMainThreadText.Blocks].Fmt(
-    [mText, Where(ARoutine)]) + cTexts[TConcurrencyMainThreadText.BlockingCallAdvice].Text, TRuleConfidence.Medium);
+  Result := True;
 end;
 
-// ACallee: Identifier oder MemberAccess mit dem Namen; AArgs: Aufruf mit Argumenten oder nil.
-procedure TBlockingCallInMainThreadScan.CheckCall(ACallee, AArgs: TSyntaxNode; ARoutine, ALoop: TSyntaxNode);
+// Steht ACallee in der Liste calls und blockiert es? ACallee: Identifier oder MemberAccess mit dem Namen; AArgs: Aufruf
+// mit Argumenten oder nil.
+function TBlockingCallInMainThreadScan.CallsVerdict(ACallee, AArgs: TSyntaxNode; const AFrame: TScanFrame;
+  var ASite: TBlockingSite): Boolean;
 var
   mTimeout: Integer;
 begin
+  Result := False;
   if not IsBlockingCall(ACallee) or not TimeoutOf(ACallee.Name, AArgs, mTimeout) then
   begin
     Exit;
   end;
   if (mTimeout < 0) or (mTimeout >= FMaxSleep) then
   begin
-    ReportBlocking(ACallee, AArgs, ARoutine);
+    Result := LongVerdict(ACallee, AArgs, AFrame.Routine, ASite);
   end
   // Kurzes Sleep nur in einer Warteschleife ohne ProcessMessages.
-  else if SameText(ACallee.Name, 'Sleep') and (ALoop <> nil) and not MentionsProcessMessages(ALoop) then
+  else if SameText(ACallee.Name, 'Sleep') and (AFrame.Loop <> nil) and not MentionsProcessMessages(AFrame.Loop) then
   begin
-    FReport.Add(NameRange(ACallee), cTexts[TConcurrencyMainThreadText.SleepLoop].Fmt([Where(ARoutine)]) +
-      cTexts[TConcurrencyMainThreadText.BlockingCallAdvice].Text, TRuleConfidence.Medium);
+    ASite.Kind := TBlockingKind.SleepLoop;
+    Result := True;
   end;
 end;
 
-// Routine und Schleife für die Kinder von ANode: eine Methode setzt beide neu (eingebettete Routinen gehören zur
-// äußeren Methode), eine Schleife setzt ALoop.
-procedure TBlockingCallInMainThreadScan.Enter(ANode: TSyntaxNode; var ARoutine, ALoop: TSyntaxNode);
+// Steht ACallee (im Aufruf ANode) in der Liste ioCalls und blockiert es in dieser Lage?
+function TBlockingCallInMainThreadScan.IoVerdict(ACallee, ANode: TSyntaxNode; var ASite: TBlockingSite): Boolean;
+var
+  mKind: TIoCallKind;
 begin
-  if (ANode.Kind = TSyntaxKind.RoutineDecl) and (Pos('.', ANode.Name) > 0) then
+  Result := False;
+  if (FIo = nil) or (ACallee.Kind <> TSyntaxKind.MemberAccess) then
   begin
-    ARoutine := nil;
-    if InMainThread(ANode) then
+    Exit;
+  end;
+  mKind := FIo.Classify(ACallee, TBlockingIoCalls.InLoopBody(ANode));
+  if mKind = TIoCallKind.None then
+  begin
+    Exit;
+  end;
+  ASite.Kind := TBlockingKind.IoFile;
+  if mKind = TIoCallKind.Network then
+  begin
+    ASite.Kind := TBlockingKind.IoNet;
+  end;
+  ASite.Subject := SourceText(FContext.Text, ACallee);
+  Result := True;
+end;
+
+// Sichere Kette und Aufrufe, die schon heute nur mittlere Sicherheit haben: hoch; sonst mittel.
+function TBlockingCallInMainThreadScan.ConfidenceOf(const ASite: TBlockingSite;
+  const AChain: TBlockingChain): TRuleConfidence;
+begin
+  Result := TRuleConfidence.High;
+  if AChain.Medium or (ASite.Kind in [TBlockingKind.SleepLoop, TBlockingKind.ThreadWait]) then
+  begin
+    Result := TRuleConfidence.Medium;
+  end;
+end;
+
+// Der blockierende Aufruf in wenigen Worten, für die letzte Zeile der Kette.
+function TBlockingCallInMainThreadScan.Describe(const ASite: TBlockingSite): string;
+begin
+  case ASite.Kind of
+    TBlockingKind.SleepLoop:
+      Result := cTexts[TConcurrencyMainThreadText.ChainSleepLoopLine].Text;
+    TBlockingKind.ThreadWait:
+      Result := cTexts[TConcurrencyMainThreadText.ChainWaitForLine].Fmt([ASite.Subject]);
+  else
+    Result := ASite.Subject;
+  end;
+end;
+
+// Die Kette für die Meldung: TfrmExport.btnExportClick → TVorlagenLader.WarteAufDienst, gegebenenfalls mit der Zahl
+// der übrigen Einstiegspunkte.
+function TBlockingCallInMainThreadScan.ChainText(const AChain: TBlockingChain): string;
+var
+  mLink: TChainLink;
+begin
+  Result := '';
+  for mLink in AChain.Links do
+  begin
+    if Result <> '' then
     begin
-      ARoutine := ANode;
+      Result := Result + ' → ';
     end;
-    ALoop := nil;
+    Result := Result + mLink.Routine;
+  end;
+  if AChain.Others > 0 then
+  begin
+    if AChain.Truncated then
+    begin
+      Result := Result + cTexts[TConcurrencyMainThreadText.ChainOthersAtLeast].Fmt([AChain.Others]);
+    end
+    else
+    begin
+      Result := Result + cTexts[TConcurrencyMainThreadText.ChainOthers].Fmt([AChain.Others]);
+    end;
+  end;
+end;
+
+// Die ganze Kette mit Datei:Zeile je Glied für Hover und explain_finding.
+function TBlockingCallInMainThreadScan.ChainDetails(const ASite: TBlockingSite; const AChain: TBlockingChain): string;
+var
+  mIndex: Integer;
+  mLink: TChainLink;
+begin
+  Result := cTexts[TConcurrencyMainThreadText.ChainDetailsHeader].Text;
+  for mIndex := 0 to High(AChain.Links) - 1 do
+  begin
+    mLink := AChain.Links[mIndex];
+    Result := Result + #10 + cTexts[TConcurrencyMainThreadText.ChainCallLine].Fmt([ExtractFileName(mLink.FileName),
+      mLink.Site.StartPos.Line + 1, mLink.Routine, AChain.Links[mIndex + 1].Routine]);
+  end;
+  mLink := AChain.Links[High(AChain.Links)];
+  Result := Result + #10 + cTexts[TConcurrencyMainThreadText.ChainBlockLine].Fmt([ExtractFileName(mLink.FileName),
+    ASite.Range.StartPos.Line + 1, mLink.Routine, Describe(ASite)]);
+  if AChain.Medium then
+  begin
+    Result := Result + #10 + cTexts[TConcurrencyMainThreadText.ChainMediumNote].Text;
+  end;
+end;
+
+// Befund mit Kette: Die Meldung nennt sie, der Zusatz für den Hover zeigt jedes Glied mit Datei und Zeile.
+procedure TBlockingCallInMainThreadScan.ReportChained(const ASite: TBlockingSite; const AChain: TBlockingChain);
+var
+  mChain, mMessage: string;
+begin
+  mChain := ChainText(AChain);
+  case ASite.Kind of
+    TBlockingKind.SleepLoop:
+      mMessage := cTexts[TConcurrencyMainThreadText.ChainSleepLoop].Fmt([mChain]);
+    TBlockingKind.ThreadWait:
+      mMessage := cTexts[TConcurrencyMainThreadText.ChainThreadWait].Fmt([ASite.Subject, mChain]);
+    TBlockingKind.IoFile:
+      mMessage := cTexts[TConcurrencyMainThreadText.ChainIoFile].Fmt([ASite.Subject, mChain]);
+    TBlockingKind.IoNet:
+      mMessage := cTexts[TConcurrencyMainThreadText.ChainIoNet].Fmt([ASite.Subject, mChain]);
+  else
+    mMessage := cTexts[TConcurrencyMainThreadText.ChainBlocks].Fmt([ASite.Subject, mChain]);
+  end;
+  FReport.AddWithDetails(ASite.Range, mMessage + cTexts[TConcurrencyMainThreadText.BlockingCallAdvice].Text,
+    ChainDetails(ASite, AChain), ConfidenceOf(ASite, AChain), nil);
+end;
+
+// Befund in einer Routine, die im Hauptthread läuft: Aufrufe aus calls melden wie vor 2.5, die aus ioCalls als Kette
+// aus dem Einstiegspunkt allein.
+procedure TBlockingCallInMainThreadScan.ReportDirect(const ASite: TBlockingSite);
+var
+  mAdvice: string;
+  mChain: TBlockingChain;
+  mLink: TChainLink;
+begin
+  mAdvice := cTexts[TConcurrencyMainThreadText.BlockingCallAdvice].Text;
+  case ASite.Kind of
+    TBlockingKind.Long:
+      FReport.Add(ASite.Range, cTexts[TConcurrencyMainThreadText.Blocks].Fmt([ASite.Subject, Where(ASite.Routine)]) +
+        mAdvice, TRuleConfidence.Medium);
+    TBlockingKind.ThreadWait:
+      FReport.Add(ASite.Range, cTexts[TConcurrencyMainThreadText.WaitForSync].Fmt([Where(ASite.Routine),
+        ASite.Subject]) + mAdvice, TRuleConfidence.Medium);
+    TBlockingKind.SleepLoop:
+      FReport.Add(ASite.Range, cTexts[TConcurrencyMainThreadText.SleepLoop].Fmt([Where(ASite.Routine)]) + mAdvice,
+        TRuleConfidence.Medium);
+  else
+    mChain := Default(TBlockingChain);
+    mLink := Default(TChainLink);
+    mLink.Routine := ASite.Routine.Name;
+    mLink.FileName := FContext.FileName;
+    mChain.Links := [mLink];
+    ReportChained(ASite, mChain);
+  end;
+end;
+
+// Kette zur Routine ARoutine, je Routine nur einmal gesucht; False ohne Einstiegspunkt in Reichweite.
+function TBlockingCallInMainThreadScan.ChainOf(ARoutine: TSyntaxNode; out AChain: TBlockingChain): Boolean;
+begin
+  if not FChainCache.TryGetValue(ARoutine, AChain) then
+  begin
+    FChains.Find(ARoutine, AChain);
+    FChainCache.Add(ARoutine, AChain);
+  end;
+  Result := AChain.Links <> nil;
+end;
+
+// Meldet die gesammelten Aufrufe der Routinen außerhalb des Hauptthreads, soweit eine Kette zu einem Einstiegspunkt
+// führt.
+procedure TBlockingCallInMainThreadScan.ReportSites;
+var
+  mSite: TBlockingSite;
+  mChain: TBlockingChain;
+begin
+  if FSites = nil then
+  begin
+    Exit;
+  end;
+  for mSite in FSites do
+  begin
+    if ChainOf(mSite.Routine, mChain) then
+    begin
+      ReportChained(mSite, mChain);
+    end;
+  end;
+end;
+
+// ACallee: Identifier oder MemberAccess mit dem Namen; AArgs: Aufruf mit Argumenten oder nil; ANode: der Aufruf.
+procedure TBlockingCallInMainThreadScan.CheckCall(ACallee, AArgs, ANode: TSyntaxNode; var AFrame: TScanFrame);
+var
+  mSite: TBlockingSite;
+begin
+  mSite := Default(TBlockingSite);
+  mSite.Routine := AFrame.Routine;
+  mSite.Range := NameRange(ACallee);
+  if not (CallsVerdict(ACallee, AArgs, AFrame, mSite) or IoVerdict(ACallee, ANode, mSite)) then
+  begin
+    Exit;
+  end;
+  if AFrame.Role = TRoutineRole.Undecided then
+  begin
+    AFrame.Role := RoleOf(AFrame.Routine);
+  end;
+  if AFrame.Role = TRoutineRole.Main then
+  begin
+    ReportDirect(mSite);
+  end
+  else if AFrame.Role = TRoutineRole.Candidate then
+  begin
+    FSites.Add(mSite);
+  end;
+end;
+
+// Routine und Schleife für die Kinder von ANode: eine Routine mit Rumpf auf oberster Ebene setzt beide neu
+// (eingebettete Routinen gehören zur äußeren), eine Schleife setzt Loop.
+procedure TBlockingCallInMainThreadScan.Enter(ANode: TSyntaxNode; var AFrame: TScanFrame);
+begin
+  if (ANode.Kind = TSyntaxKind.RoutineDecl) and (AFrame.Routine = nil) and
+    (ANode.FindChild(TSyntaxKind.Block) <> nil) then
+  begin
+    AFrame.Routine := ANode;
+    AFrame.Role := TRoutineRole.Undecided;
+    AFrame.Loop := nil;
   end
   else if ANode.Kind in [TSyntaxKind.WhileStatement, TSyntaxKind.RepeatStatement, TSyntaxKind.ForStatement,
     TSyntaxKind.ForInStatement] then
   begin
-    ALoop := ANode;
+    AFrame.Loop := ANode;
   end;
 end;
 
-// Prüft Aufrufe an ANode in der Hauptthread-Methode ARoutine.
-procedure TBlockingCallInMainThreadScan.CheckNode(ANode, ARoutine, ALoop: TSyntaxNode);
+// Prüft Aufrufe an ANode in einer Routine.
+procedure TBlockingCallInMainThreadScan.CheckNode(ANode: TSyntaxNode; var AFrame: TScanFrame);
 begin
+  if AFrame.Routine = nil then
+  begin
+    Exit;
+  end;
   if (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount > 0) and
     (ANode[0].Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) then
   begin
-    CheckCall(ANode[0], ANode, ARoutine, ALoop);
+    CheckCall(ANode[0], ANode, ANode, AFrame);
   end
   else if (ANode.Kind = TSyntaxKind.CallStatement) and (ANode.ChildCount > 0) and
     (ANode[0].Kind = TSyntaxKind.MemberAccess) then
   begin
-    CheckCall(ANode[0], nil, ARoutine, ALoop);
+    CheckCall(ANode[0], nil, ANode, AFrame);
   end;
 end;
 
-procedure TBlockingCallInMainThreadScan.Visit(ANode: TSyntaxNode; ARoutine, ALoop: TSyntaxNode);
+procedure TBlockingCallInMainThreadScan.Visit(ANode: TSyntaxNode);
 var
-  mPending, mRoutineStack, mLoopStack: TStack<TSyntaxNode>;
-  mNode, mRoutine, mLoop: TSyntaxNode;
+  mPending: TStack<TScanFrame>;
+  mFrame, mChild: TScanFrame;
   mIndex: Integer;
 begin
-  // Iterativ (tiefe Bäume sprengen den Stapel nicht); parallele Stapel führen ARoutine und ALoop je Knoten mit.
-  mPending := TStack<TSyntaxNode>.Create;
-  mRoutineStack := TStack<TSyntaxNode>.Create;
-  mLoopStack := TStack<TSyntaxNode>.Create;
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht); jeder Eintrag führt Routine, Schleife und Rolle mit.
+  mPending := TStack<TScanFrame>.Create;
   try
-    mPending.Push(ANode);
-    mRoutineStack.Push(ARoutine);
-    mLoopStack.Push(ALoop);
+    mFrame := Default(TScanFrame);
+    mFrame.Node := ANode;
+    mPending.Push(mFrame);
     while mPending.Count > 0 do
     begin
-      mNode := mPending.Pop;
-      mRoutine := mRoutineStack.Pop;
-      mLoop := mLoopStack.Pop;
+      mFrame := mPending.Pop;
       // Anonyme Methoden laufen oft in einem Thread oder später.
-      if mNode.Kind = TSyntaxKind.AnonymousMethod then
+      if mFrame.Node.Kind = TSyntaxKind.AnonymousMethod then
       begin
         Continue;
       end;
-      Enter(mNode, mRoutine, mLoop);
-      if mRoutine <> nil then
+      Enter(mFrame.Node, mFrame);
+      CheckNode(mFrame.Node, mFrame);
+      mChild := mFrame;
+      for mIndex := mFrame.Node.ChildCount - 1 downto 0 do
       begin
-        CheckNode(mNode, mRoutine, mLoop);
-      end;
-      for mIndex := mNode.ChildCount - 1 downto 0 do
-      begin
-        mPending.Push(mNode[mIndex]);
-        mRoutineStack.Push(mRoutine);
-        mLoopStack.Push(mLoop);
+        mChild.Node := mFrame.Node[mIndex];
+        mPending.Push(mChild);
       end;
     end;
   finally
-    mLoopStack.Free;
-    mRoutineStack.Free;
     mPending.Free;
   end;
+end;
+
+// Einstellungen und Hilfen für maxDepth > 0 (Vorgabe 3); mit 0 bleibt alles wie vor 2.5.
+procedure TBlockingCallInMainThreadScan.Prepare;
+var
+  mDepth: Integer;
+  mKinds: TMainThreadEntries;
+begin
+  mDepth := TRuleOptions.Int(FContext.Options, 'maxDepth', 3);
+  if mDepth <= 0 then
+  begin
+    Exit;
+  end;
+  mKinds := TMainThreadEntryOptions.Parse(FContext.Options);
+  FEntries := TMainThreadEntryPoints.Create(FAncestry, FThreads, mKinds, FContext.Tree);
+  FIo := TBlockingIoCalls.Create(FContext, TRuleOptions.Strings(FContext.Options, 'ioCalls',
+    TBlockingIoCalls.DefaultEntries));
+  FChains := TBlockingCallChains.Create(FContext, mDepth, mKinds, FAncestry, FThreads);
+  FSites := TList<TBlockingSite>.Create;
+  FChainCache := TDictionary<TSyntaxNode, TBlockingChain>.Create;
 end;
 
 procedure TBlockingCallInMainThreadScan.Run;
@@ -828,8 +1103,11 @@ begin
   FThreads := ThreadClasses(FContext.Tree.Root);
   FAncestry := TAncestry.Create(FContext.Index, TRuleDerived.UnitIndex(TRuleDerived.Open(FContext), FContext));
   try
-    Visit(FContext.Tree.Root, nil, nil);
+    Prepare;
+    Visit(FContext.Tree.Root);
+    ReportSites;
   finally
+    Release;
     FAncestry.Free;
   end;
 end;
@@ -839,7 +1117,11 @@ var
   mScan: TBlockingCallInMainThreadScan;
 begin
   mScan := TBlockingCallInMainThreadScan.Create(AContext, AReport);
-  mScan.Run;
+  try
+    mScan.Run;
+  finally
+    mScan.Free;
+  end;
 end;
 
 class function TBlockingCallInMainThreadRule.TimeoutArgument(const ACall: string): Integer;
